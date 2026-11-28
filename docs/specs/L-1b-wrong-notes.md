@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #263) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | L-1b (로드맵 트랙 2, 기획서 6.1절 "오답 노트(L-1b)") |
 | 우선순위 | T0 (기획서 7.4b) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
@@ -212,8 +212,8 @@
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영
 - [x] 산출물 반영: 화면 설계서 06(SC-07·SC-08 바뀐 부분, SC-27 새 행·흐름도·스크린샷), 요구사항 정의서 01(오답 노트 행), 유스케이스 02(퀴즈 다시 풀기·오답 노트), 07 API 명세 재생성 (07 재생성함. 유스케이스 PNG는 PlantUML jar가 없어 .puml만 고침)
 - [x] #250 체크 (`AnalysisQuizTab.vue`·`QuizView.vue`)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 후)
