@@ -121,8 +121,8 @@ ui-verifier 데이터: 수준 글이 있는 카드는 로컬 `mock` 분석의 �
 - [x] FE 구현 (green) — AC1~8 (conceptLevels.js·ConceptLevelTabs·상세 절), AC9 이전 12개, AC11 기존 테스트 통과(클래스 선택자 → `data-field`·`data-on`·`data-role`)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
 - [x] contract-checker 통과 (`levels`·`viewerLevel` 사용처, 불일치 0건)
-- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일, 라이트·다크. 수준 탭은 응답에 예시 글을 넣어 확인, 로그인 리뷰 폼 다크는 미확인)
-- [ ] reviewer 지적 사항 반영
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일, 라이트·다크. 수준 탭은 응답에 예시 글을 넣어 확인, 로그인 리뷰 폼·내 리뷰 상자 다크 확인)
+- [x] reviewer 지적 사항 반영 (반드시 수정 0, 권장: 제목·별 크기, 헤더 버튼 폭, BaseTabs 슬롯 문서, 스크린샷 재촬영, 로그인 다크 확인)
 - [x] 산출물 반영 (화면 설계서 SC-09·SC-10 설명·스크린샷 `screens/CD-1a-*.png`, 요구사항 정의서 K-1 행은 이미 CD-1a)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
