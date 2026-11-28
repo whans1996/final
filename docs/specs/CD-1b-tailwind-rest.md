@@ -99,9 +99,9 @@ ui-verifier 데이터: 로컬 `mock` 프로필에 회원 2명(팔로우 관계)�
 - [x] BE 구현 (없음)
 - [x] FE 구현 (green) — 27개 파일 이전, AC2 기존 테스트 통과 (클래스 선택자는 `data-*`로, FormField 칸 에러는 `[data-field=x] [data-error]`로)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
-- [ ] contract-checker 통과 (API 변경 없음 확인)
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
+- [ ] contract-checker 통과 (API 변경 없음 확인, /pr-review)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 일반 15개·관리자 8개 라우트. 관리자 표 전체 탭 넘침 1건 수정(e6db7f1)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 SC-02·03·14~20 스크린샷 `screens/CD-1b-*.png`)
+- [x] 산출물 반영 (화면 설계서 SC-02·03·14~20 스크린샷 `screens/CD-1b-*.png` 23장, vite preview 빌드본)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
