@@ -170,7 +170,7 @@ const iconButton =
                 />
               </div>
             </template>
-            <ul class="space-y-0.5">
+            <ul class="list-none space-y-0.5 p-0">
               <li v-for="item in list.items.value" :key="item.id">
                 <NotificationItem :notification="item" @select="select" />
               </li>

@@ -207,10 +207,10 @@ CREATE TABLE notifications (
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] `docs/conventions.md` 5절 `NOTIFICATION` 에러 접두사·8절 `알림` 태그
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
+- [x] contract-checker 통과
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (ERD·기획서 API 표·화면 설계서 2-1절·요구사항 정의서)
+- [x] 산출물 반영 (ERD·기획서 API 표·화면 설계서 2-1절·요구사항 정의서)
 - [ ] PR 본문 "공통 코드 변경"에 @whans1996 (`ChallengeProgressService` A 영역 한 줄, `UserWithdrawalService` 공통, `AppShell`)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
