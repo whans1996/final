@@ -16,138 +16,141 @@ const date = (iso) => (typeof iso === 'string' ? iso.slice(0, 10) : '')
 
 <template>
   <!-- 640 미만은 행을 카드로 쌓고 칸 이름을 data-label로 앞에 붙인다. 640 이상은 표로 보인다 (F-13 AC13) -->
-  <table class="mt-4 block w-full border-collapse sm:table sm:bg-surface">
-    <thead class="hidden sm:table-header-group">
-      <tr>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          이름
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          카테고리
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          난이도
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          출처
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          상태
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
-        >
-          찜
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
-        >
-          평점
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          수정일
-        </th>
-        <th
-          scope="col"
-          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
-        >
-          <span class="sr-only">작업</span>
-        </th>
-      </tr>
-    </thead>
-    <tbody class="block sm:table-row-group">
-      <tr
-        v-for="concept in items"
-        :key="concept.id"
-        :data-concept-id="concept.id"
-        class="mb-3 block rounded-sm border border-border bg-surface p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
-      >
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none font-semibold sm:whitespace-normal"
-          data-label="이름"
-        >
-          {{ concept.name }}
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
-          data-label="카테고리"
-        >
-          {{ categoryLabel(concept.category) }}
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
-          data-label="난이도"
-        >
-          {{ difficultyLabel(concept.difficulty) }}
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
-          data-label="출처"
-        >
-          {{ sourceLabel(concept.source) }}
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
-          data-label="상태"
-        >
-          <BaseBadge
-            :tone="STATUS_TONES[concept.status] ?? 'neutral'"
-            :data-status="concept.status"
+  <!-- 칸이 많아 좁은 데스크톱에서 넘치면 표 상자 안에서만 가로로 스크롤한다 (CD-1b AC6) -->
+  <div class="mt-4 sm:overflow-x-auto">
+    <table class="block w-full border-collapse sm:table sm:bg-surface">
+      <thead class="hidden sm:table-header-group">
+        <tr>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
-            {{ statusLabel(concept.status) }}
-          </BaseBadge>
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none sm:text-end"
-          data-label="찜"
-        >
-          {{ concept.wishCount }}
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none sm:text-end"
-          data-label="평점"
-        >
-          {{ concept.avgRating.toFixed(1) }}
-        </td>
-        <td
-          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
-          data-label="수정일"
-        >
-          {{ date(concept.updatedAt) }}
-        </td>
-        <td
-          class="flex justify-end pt-2 sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2"
-        >
-          <BaseButton
-            size="sm"
-            :variant="concept.status === 'DRAFT' ? 'primary' : 'secondary'"
-            :to="{ name: 'admin-concept-edit', params: { id: concept.id } }"
-            data-action="edit"
+            이름
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
-            {{ concept.status === 'DRAFT' ? '검수' : '수정' }}
-          </BaseButton>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+            카테고리
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+          >
+            난이도
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+          >
+            출처
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+          >
+            상태
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+          >
+            찜
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+          >
+            평점
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+          >
+            수정일
+          </th>
+          <th
+            scope="col"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+          >
+            <span class="sr-only">작업</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody class="block sm:table-row-group">
+        <tr
+          v-for="concept in items"
+          :key="concept.id"
+          :data-concept-id="concept.id"
+          class="mb-3 block rounded-sm border border-border bg-surface p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
+        >
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:before:content-none font-semibold"
+            data-label="이름"
+          >
+            {{ concept.name }}
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+            data-label="카테고리"
+          >
+            {{ categoryLabel(concept.category) }}
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+            data-label="난이도"
+          >
+            {{ difficultyLabel(concept.difficulty) }}
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+            data-label="출처"
+          >
+            {{ sourceLabel(concept.source) }}
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+            data-label="상태"
+          >
+            <BaseBadge
+              :tone="STATUS_TONES[concept.status] ?? 'neutral'"
+              :data-status="concept.status"
+            >
+              {{ statusLabel(concept.status) }}
+            </BaseBadge>
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none sm:text-end"
+            data-label="찜"
+          >
+            {{ concept.wishCount }}
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none sm:text-end"
+            data-label="평점"
+          >
+            {{ concept.avgRating.toFixed(1) }}
+          </td>
+          <td
+            class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+            data-label="수정일"
+          >
+            {{ date(concept.updatedAt) }}
+          </td>
+          <td
+            class="flex justify-end pt-2 sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap"
+          >
+            <BaseButton
+              size="sm"
+              :variant="concept.status === 'DRAFT' ? 'primary' : 'secondary'"
+              :to="{ name: 'admin-concept-edit', params: { id: concept.id } }"
+              data-action="edit"
+            >
+              {{ concept.status === 'DRAFT' ? '검수' : '수정' }}
+            </BaseButton>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </template>
