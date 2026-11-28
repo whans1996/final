@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { fetchAnalyses } from '@/api/analyses'
 import { fetchConcepts } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { ATTACHMENT_ICONS, analysisLabel } from './boardTypes'
@@ -113,35 +114,54 @@ function clear() {
 </script>
 
 <template>
-  <fieldset class="picker">
-    <legend>첨부 (선택)</legend>
-    <div class="modes">
+  <fieldset class="m-0 rounded-sm border border-border px-4 py-3">
+    <legend class="px-1">첨부 (선택)</legend>
+    <div class="flex flex-wrap gap-4">
       <label v-for="option in MODES" :key="option.value">
         <input
           type="radio"
           name="attachmentMode"
           :value="option.value"
           :checked="mode === option.value"
+          class="accent-primary"
           @change="selectMode(option.value)"
         />
         {{ option.label }}
       </label>
     </div>
 
-    <div v-if="modelValue" class="chip" data-role="attachment-chip">
-      <span>{{ ATTACHMENT_ICONS[modelValue.type] }} {{ modelValue.label }}</span>
-      <button type="button" data-action="clear-attachment" aria-label="첨부 해제" @click="clear">
+    <div
+      v-if="modelValue"
+      class="mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-bg px-3 py-1"
+      data-role="attachment-chip"
+    >
+      <span class="truncate">{{ ATTACHMENT_ICONS[modelValue.type] }} {{ modelValue.label }}</span>
+      <button
+        type="button"
+        class="cursor-pointer border-0 bg-transparent text-text"
+        data-action="clear-attachment"
+        aria-label="첨부 해제"
+        @click="clear"
+      >
         ✕
       </button>
     </div>
 
-    <div v-else-if="mode === 'analysis'" class="choose">
-      <p v-if="analyses === null" class="hint">불러오는 중…</p>
-      <p v-else-if="analysesError" class="error">{{ analysesError }}</p>
-      <p v-else-if="analyses.length === 0" class="hint">
+    <div v-else-if="mode === 'analysis'" class="mt-3">
+      <p v-if="analyses === null" class="text-text-muted">불러오는 중…</p>
+      <p v-else-if="analysesError" class="text-danger" data-role="attachment-error">
+        {{ analysesError }}
+      </p>
+      <p v-else-if="analyses.length === 0" class="text-text-muted">
         첨부할 수 있는 분석(완료된 분석)이 없습니다
       </p>
-      <select v-else name="analysisId" aria-label="첨부할 분석" @change="onAnalysisChange">
+      <select
+        v-else
+        name="analysisId"
+        aria-label="첨부할 분석"
+        class="w-full max-w-full rounded-sm border border-border bg-surface p-2 text-text"
+        @change="onAnalysisChange"
+      >
         <option value="">분석을 고르세요</option>
         <option
           v-for="analysis in analyses"
@@ -152,11 +172,11 @@ function clear() {
           {{ analysisLabel(analysis) }}{{ analysis.isPublic ? '' : ' (비공개)' }}
         </option>
       </select>
-      <p v-if="hasPrivate" class="hint" data-role="private-hint">{{ PRIVATE_HINT }}</p>
+      <p v-if="hasPrivate" class="text-text-muted" data-role="private-hint">{{ PRIVATE_HINT }}</p>
     </div>
 
-    <div v-else-if="mode === 'concept'" class="choose">
-      <div class="search">
+    <div v-else-if="mode === 'concept'" class="mt-3">
+      <div class="flex gap-2">
         <input
           v-model="keyword"
           name="conceptKeyword"
@@ -164,115 +184,36 @@ function clear() {
           maxlength="50"
           placeholder="카드 이름으로 찾기"
           aria-label="개념 카드 검색어"
+          class="min-w-0 flex-1 rounded-sm border border-border bg-surface p-2 text-text"
           @keydown.enter.prevent="searchConcepts"
         />
-        <button
-          type="button"
+        <BaseButton
+          variant="secondary"
           data-action="search-concepts"
           :disabled="searching"
           @click="searchConcepts"
         >
           찾기
-        </button>
+        </BaseButton>
       </div>
-      <p v-if="conceptsError" class="error">{{ conceptsError }}</p>
-      <p v-else-if="concepts && concepts.length === 0" class="hint">검색 결과가 없습니다</p>
-      <ul v-else-if="concepts" class="results">
+      <p v-if="conceptsError" class="text-danger" data-role="attachment-error">
+        {{ conceptsError }}
+      </p>
+      <p v-else-if="concepts && concepts.length === 0" class="text-text-muted">검색 결과가 없습니다</p>
+      <ul v-else-if="concepts" class="mt-3 mb-0 flex list-none flex-wrap gap-2 p-0">
         <li v-for="concept in concepts" :key="concept.id">
-          <button type="button" :data-concept-option="concept.id" @click="chooseConcept(concept)">
-            {{ concept.name }} <span class="hint">{{ categoryLabel(concept.category) }}</span>
+          <!-- 이름과 분류를 한 칸에 담는 고르기 칩이라 BaseButton 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
+          <button
+            type="button"
+            class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-2 text-text hover:bg-bg"
+            :data-concept-option="concept.id"
+            @click="chooseConcept(concept)"
+          >
+            {{ concept.name }}
+            <span class="text-text-muted">{{ categoryLabel(concept.category) }}</span>
           </button>
         </li>
       </ul>
     </div>
   </fieldset>
 </template>
-
-<style scoped>
-.picker {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.modes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  margin-top: var(--space-3);
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  background: var(--color-background);
-}
-
-.chip span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chip button {
-  border: none;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.choose {
-  margin-top: var(--space-3);
-}
-
-.choose select {
-  width: 100%;
-  max-width: 100%;
-  padding: var(--space-2);
-  font: inherit;
-}
-
-.search {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2);
-  font: inherit;
-}
-
-.search button,
-.results button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.results {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.error {
-  color: var(--color-danger);
-}
-</style>

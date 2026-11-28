@@ -1,5 +1,5 @@
-// Tailwind 이전 확인 (CD-1a AC9). 옮긴 파일에 scoped 스타일·별칭 변수·16진 색이 남지 않았는지 원문으로 본다.
-// 이 배열이 이전 대상의 정본이다. CD-1b가 나머지 화면을 이어 붙인다.
+// Tailwind 이전 확인 (CD-1a AC9, CD-1b AC1). 옮긴 파일에 scoped 스타일·별칭 변수·16진 색이 남지 않았는지 원문으로 본다.
+// 이 배열이 이전 대상의 정본이다. A 화면은 AM-1이 이어 붙인다.
 import { describe, expect, it } from 'vitest'
 
 const sources = import.meta.glob(
@@ -16,6 +16,34 @@ const sources = import.meta.glob(
     '../components/concept/StarRating.vue',
     '../components/concept/UserWishes.vue',
     '../components/concept/WishButton.vue',
+    // CD-1b: B 나머지 화면 24개 + 공통 셸 3개
+    '../views/LoginView.vue',
+    '../views/SignupView.vue',
+    '../views/MySettingsView.vue',
+    '../views/UserProfileView.vue',
+    '../views/UserFollowsView.vue',
+    '../views/community/FeedView.vue',
+    '../views/community/PostDetailView.vue',
+    '../views/community/PostListView.vue',
+    '../views/community/PostWriteView.vue',
+    '../views/admin/concept/AdminConceptEditView.vue',
+    '../views/admin/concept/AdminConceptListView.vue',
+    '../components/community/AttachmentPicker.vue',
+    '../components/community/BoardTabs.vue',
+    '../components/community/CommentForm.vue',
+    '../components/community/CommentItem.vue',
+    '../components/community/PostAttachment.vue',
+    '../components/community/PostComments.vue',
+    '../components/community/PostRow.vue',
+    '../components/follow/FollowSummary.vue',
+    '../components/follow/FollowUserItem.vue',
+    '../components/feed/FeedItem.vue',
+    '../components/concept/admin/AdminConceptForm.vue',
+    '../components/concept/admin/AdminConceptStatusTabs.vue',
+    '../components/concept/admin/AdminConceptTable.vue',
+    '../layouts/AdminLayout.vue',
+    '../views/admin/AdminHomeView.vue',
+    '../views/NotFoundView.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -29,14 +57,21 @@ const FORBIDDEN = [
   { name: '16진 색', pattern: /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9A-Za-z_-])/ },
 ]
 
-describe('Tailwind 이전 (CD-1a AC9)', () => {
-  it('AC9 대상 12개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(12)
+// 주석의 이슈 번호(#206)가 3자리 16진 색으로 잡히지 않게 주석을 빼고 본다 (CD-1b)
+const withoutComments = (source) =>
+  source
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '')
+
+describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1)', () => {
+  it('AC9·CD-1b AC1 대상 39개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(39)
   })
 
   for (const [path, source] of Object.entries(sources)) {
-    it(`AC9 ${path.replace('../', '')}에 scoped 스타일·별칭 변수·16진 색이 없다`, () => {
-      const found = FORBIDDEN.filter(({ pattern }) => pattern.test(source)).map(({ name }) => name)
+    it(`AC9·AC1 ${path.replace('../', '')}에 scoped 스타일·별칭 변수·16진 색이 없다`, () => {
+      const found = FORBIDDEN.filter(({ pattern }) => pattern.test(withoutComments(source))).map(({ name }) => name)
       expect(found).toEqual([])
     })
   }

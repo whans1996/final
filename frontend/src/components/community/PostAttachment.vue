@@ -17,86 +17,34 @@ const difficultyLabel = computed(
 </script>
 
 <template>
-  <section v-if="analysis" class="attachment" data-attachment="analysis">
+  <section v-if="analysis" class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4" data-attachment="analysis">
     <template v-if="analysis.viewable">
-      <span class="kind">{{ ATTACHMENT_ICONS.ANALYSIS }} 분석</span>
+      <span class="text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 분석</span>
       <strong>{{ analysis.title || analysis.projectName }}</strong>
-      <span v-if="analysis.title && analysis.projectName" class="muted">{{
+      <span v-if="analysis.title && analysis.projectName" class="text-text-muted">{{
         analysis.projectName
       }}</span>
-      <RouterLink :to="`/analyses/${analysis.id}`" class="go">분석 보기</RouterLink>
+      <RouterLink :to="`/analyses/${analysis.id}`" class="ms-auto text-primary">분석 보기</RouterLink>
     </template>
-    <p v-else class="muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 볼 수 없는 분석입니다</p>
+    <p v-else class="m-0 text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 볼 수 없는 분석입니다</p>
   </section>
 
-  <section v-else-if="concept" class="attachment" data-attachment="concept">
-    <RouterLink v-if="concept.viewable" :to="`/concepts/${concept.id}`" class="concept">
-      <span class="kind">{{ ATTACHMENT_ICONS.CONCEPT }} 개념 카드</span>
-      <strong>{{ concept.name }}</strong>
-      <span class="tags">
-        <span class="tag">{{ categoryLabel(concept.category) }}</span>
-        <span class="tag">{{ difficultyLabel }}</span>
+  <section v-else-if="concept" class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4" data-attachment="concept">
+    <RouterLink
+      v-if="concept.viewable"
+      :to="`/concepts/${concept.id}`"
+      class="group flex w-full flex-col gap-1 text-text no-underline"
+    >
+      <span class="text-text-muted">{{ ATTACHMENT_ICONS.CONCEPT }} 개념 카드</span>
+      <strong class="group-hover:underline">{{ concept.name }}</strong>
+      <span class="flex gap-2">
+        <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{
+          categoryLabel(concept.category)
+        }}</span>
+        <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{ difficultyLabel }}</span>
       </span>
-      <span class="summary">{{ concept.summary }}</span>
+      <span class="text-text-muted">{{ concept.summary }}</span>
     </RouterLink>
-    <p v-else class="muted">{{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드입니다</p>
+    <p v-else class="m-0 text-text-muted">{{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드입니다</p>
   </section>
 </template>
-
-<style scoped>
-.attachment {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-6);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.attachment p {
-  margin: 0;
-}
-
-.kind,
-.muted {
-  color: var(--color-text-muted);
-}
-
-.go {
-  margin-left: auto;
-  color: var(--color-primary);
-}
-
-.concept {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 100%;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.concept:hover strong {
-  text-decoration: underline;
-}
-
-.tags {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.tag {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-.summary {
-  color: var(--color-text-muted);
-}
-</style>
