@@ -310,6 +310,26 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     wrapper.unmount()
   })
 
+  it('AC16 목록을 불러오는 중에 모두 읽음이 먼저 끝나면 늦게 온 목록이 안 읽음으로 되돌리지 않는다', async () => {
+    let resolveStale
+    api.fetchNotifications
+      .mockReturnValueOnce(new Promise((r) => (resolveStale = r)))
+      .mockResolvedValue(page([notification(2, { read: true }), notification(1, { read: true })]))
+    api.markAllNotificationsRead.mockResolvedValue()
+    const { wrapper } = await mountBell({ count: 2 })
+
+    await openPanel(wrapper)
+    document.querySelector('[data-testid="mark-all-read"]').click()
+    await flushPromises()
+    resolveStale(page([notification(2), notification(1)]))
+    await flushPromises()
+
+    expect(items()).toHaveLength(2)
+    expect(items().every((el) => el.dataset.read === 'true')).toBe(true)
+    expect(badge(wrapper).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('AC16 모두 읽음이 실패하면 버튼 옆에 서버 message', async () => {
     api.fetchNotifications.mockResolvedValue(page([notification(1)]))
     api.markAllNotificationsRead.mockRejectedValue({

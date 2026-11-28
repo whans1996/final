@@ -102,6 +102,8 @@ async function markAll() {
     list.items.value.forEach((item) => {
       item.read = true
     })
+    // 진행 중인 목록 응답은 읽음 처리 전 상태라 버리고 다시 부른다 (PR #264 Codex)
+    if (list.loading.value) list.reset()
   } catch (e) {
     markAllError.value = errorMessage(e)
   } finally {
