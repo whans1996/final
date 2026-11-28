@@ -3,6 +3,8 @@
 import { reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
 import { validateLogin } from '@/utils/authValidation'
@@ -35,116 +37,57 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section class="auth">
+  <section class="mx-auto max-w-[420px] py-8">
     <h1>로그인</h1>
-    <form class="auth-form" novalidate @submit.prevent="onSubmit">
-      <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
-      <p v-else-if="route.query.joined" class="form-notice" role="status">
+    <form class="mt-6 flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
+      <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
+      <p v-else-if="route.query.joined" class="m-0 text-primary" role="status">
         가입되었습니다. 로그인해 주세요.
       </p>
 
-      <label class="field">
-        <span>이메일</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="이메일"
+        :error="fieldErrors.email"
+        data-field="email"
+      >
         <input
+          :id="id"
           v-model="form.email"
           name="email"
           type="email"
           autocomplete="email"
-          :aria-invalid="!!fieldErrors.email"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-        <small v-if="fieldErrors.email" class="field-error" data-error="email">
-          {{ fieldErrors.email }}
-        </small>
-      </label>
+      </FormField>
 
-      <label class="field">
-        <span>비밀번호</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="비밀번호"
+        :error="fieldErrors.password"
+        data-field="password"
+      >
         <input
+          :id="id"
           v-model="form.password"
           name="password"
           type="password"
           autocomplete="current-password"
-          :aria-invalid="!!fieldErrors.password"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-        <small v-if="fieldErrors.password" class="field-error" data-error="password">
-          {{ fieldErrors.password }}
-        </small>
-      </label>
+      </FormField>
 
-      <button class="submit" type="submit" :disabled="submitting">
+      <BaseButton type="submit" :disabled="submitting">
         {{ submitting ? '로그인 중…' : '로그인' }}
-      </button>
+      </BaseButton>
     </form>
-    <p class="switch">
+    <p class="mt-6 text-center text-text-muted">
       계정이 없나요?
       <RouterLink :to="{ name: 'signup', query: route.query }">회원가입</RouterLink>
     </p>
   </section>
 </template>
-
-<style scoped>
-.auth {
-  max-width: 420px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-6);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.field input {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: 400;
-  background: var(--color-surface);
-}
-
-.field input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.field-error,
-.form-error {
-  color: var(--color-danger);
-  font-weight: 400;
-}
-
-.form-notice {
-  color: var(--color-primary);
-}
-
-.submit {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  color: #fff;
-  background: var(--color-primary);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.submit:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.switch {
-  margin-top: var(--space-6);
-  text-align: center;
-  color: var(--color-text-muted);
-}
-</style>

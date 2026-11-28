@@ -6,6 +6,7 @@ import { fetchUser } from '@/api/users'
 import { FOLLOW_PAGE_SIZE, fetchFollowStatus, fetchFollowers, fetchFollowings } from '@/api/follows'
 import { errorCode, errorMessage } from '@/api/http'
 import { useMoreList } from '@/composables/useMoreList'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FollowUserItem from '@/components/follow/FollowUserItem.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -92,110 +93,42 @@ watch(
 </script>
 
 <template>
-  <section class="follows">
-    <RouterLink :to="`/users/${userId}`" class="back" data-link="profile">← 프로필로</RouterLink>
+  <section class="mx-auto max-w-[720px] py-8">
+    <RouterLink :to="`/users/${userId}`" class="mb-4 inline-block" data-link="profile"
+      >← 프로필로</RouterLink
+    >
 
-    <p v-if="notFound" class="status">탈퇴했거나 없는 사용자입니다.</p>
+    <p v-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자입니다.</p>
     <template v-else>
-      <h1>{{ nickname ? `${nickname}님의 팔로우` : '팔로우' }}</h1>
+      <h1 class="mt-0 mb-4">{{ nickname ? `${nickname}님의 팔로우` : '팔로우' }}</h1>
 
-      <div class="tabs" role="tablist">
+      <!-- BaseTabs(Reka)는 탭마다 패널을 두고 mousedown으로 바뀌어, 쿼리(tab)만 바꾸는 이 탭에는 토큰 클래스로 둔다 (CD-1b AC8) -->
+      <div class="flex gap-2 border-b border-border" role="tablist">
         <button
           v-for="t in TABS"
           :key="t.value"
           type="button"
           role="tab"
           :aria-selected="t.value === tab.value ? 'true' : 'false'"
-          :class="{ active: t.value === tab.value }"
           :data-tab="t.value"
+          class="-mb-px cursor-pointer border-b-2 border-transparent bg-transparent px-4 py-2 text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:font-semibold aria-selected:text-text"
           @click="selectTab(t.value)"
         >
           {{ t.label }}{{ status ? ` ${status[t.countKey]}` : '' }}
         </button>
       </div>
 
-      <ul v-if="list.items.value.length" class="list">
+      <ul v-if="list.items.value.length" class="m-0 list-none p-0">
         <FollowUserItem v-for="user in list.items.value" :key="user.id" :user="user" />
       </ul>
 
-      <p v-if="list.loading.value" class="status">불러오는 중…</p>
-      <p v-else-if="errorText" class="form-error" role="alert">{{ errorText }}</p>
+      <p v-if="list.loading.value" class="text-text-muted">불러오는 중…</p>
+      <p v-else-if="errorText" class="text-danger" role="alert">{{ errorText }}</p>
       <EmptyState v-else-if="list.total.value === 0" :message="tab.empty" />
 
-      <button
-        v-if="list.hasMore.value && !list.loading.value"
-        type="button"
-        class="more"
-        data-action="more"
-        @click="list.more()"
-      >
-        더 보기
-      </button>
+      <div v-if="list.hasMore.value && !list.loading.value" class="mt-4 flex justify-center">
+        <BaseButton variant="secondary" data-action="more" @click="list.more()">더 보기</BaseButton>
+      </div>
     </template>
   </section>
 </template>
-
-<style scoped>
-.follows {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-.back {
-  display: inline-block;
-  margin-bottom: var(--space-4);
-}
-
-h1 {
-  margin: 0 0 var(--space-4);
-  overflow-wrap: anywhere;
-}
-
-.tabs {
-  display: flex;
-  gap: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tabs button {
-  padding: var(--space-2) var(--space-4);
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--color-text-muted);
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-.tabs button.active {
-  border-bottom-color: var(--color-primary);
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.status {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.more {
-  display: block;
-  margin: var(--space-4) auto 0;
-  padding: var(--space-2) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-</style>
