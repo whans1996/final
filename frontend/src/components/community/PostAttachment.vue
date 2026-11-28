@@ -17,19 +17,29 @@ const difficultyLabel = computed(
 </script>
 
 <template>
-  <section v-if="analysis" class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4" data-attachment="analysis">
+  <section
+    v-if="analysis"
+    class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4"
+    data-attachment="analysis"
+  >
     <template v-if="analysis.viewable">
       <span class="text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 분석</span>
       <strong>{{ analysis.title || analysis.projectName }}</strong>
       <span v-if="analysis.title && analysis.projectName" class="text-text-muted">{{
         analysis.projectName
       }}</span>
-      <RouterLink :to="`/analyses/${analysis.id}`" class="ms-auto text-primary">분석 보기</RouterLink>
+      <RouterLink :to="`/analyses/${analysis.id}`" class="ms-auto text-primary"
+        >분석 보기</RouterLink
+      >
     </template>
     <p v-else class="m-0 text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 볼 수 없는 분석입니다</p>
   </section>
 
-  <section v-else-if="concept" class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4" data-attachment="concept">
+  <section
+    v-else-if="concept"
+    class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4"
+    data-attachment="concept"
+  >
     <RouterLink
       v-if="concept.viewable"
       :to="`/concepts/${concept.id}`"
@@ -41,10 +51,14 @@ const difficultyLabel = computed(
         <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{
           categoryLabel(concept.category)
         }}</span>
-        <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{ difficultyLabel }}</span>
+        <span class="rounded-sm bg-surface px-2 text-xs text-text-muted">{{
+          difficultyLabel
+        }}</span>
       </span>
       <span class="text-text-muted">{{ concept.summary }}</span>
     </RouterLink>
-    <p v-else class="m-0 text-text-muted">{{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드입니다</p>
+    <p v-else class="m-0 text-text-muted">
+      {{ ATTACHMENT_ICONS.CONCEPT }} 볼 수 없는 개념 카드입니다
+    </p>
   </section>
 </template>

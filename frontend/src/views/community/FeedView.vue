@@ -9,6 +9,7 @@ import { errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { useMoreList } from '@/composables/useMoreList'
 import { isKnownFeedType } from '@/components/feed/feedTypes'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FeedItem from '@/components/feed/FeedItem.vue'
 
@@ -44,15 +45,15 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="feed">
-    <h1>피드</h1>
+  <section class="mx-auto max-w-[720px] py-8">
+    <h1 class="mt-0 mb-4">피드</h1>
 
-    <ul v-if="visibleItems.length" class="list">
+    <ul v-if="visibleItems.length" class="m-0 list-none p-0">
       <FeedItem v-for="item in visibleItems" :key="item.id" :item="item" :now="now" />
     </ul>
 
-    <p v-if="loading" class="status">불러오는 중…</p>
-    <p v-else-if="list.error.value" class="form-error" role="alert">
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <p v-else-if="list.error.value" class="text-danger" role="alert">
       {{ errorMessage(list.error.value) }}
     </p>
     <template v-else-if="list.total.value === 0">
@@ -64,51 +65,8 @@ onMounted(load)
       <EmptyState v-else message="새 활동이 없습니다" />
     </template>
 
-    <button
-      v-if="list.hasMore.value && !loading"
-      type="button"
-      class="more"
-      data-action="more"
-      @click="list.more()"
-    >
-      더 보기
-    </button>
+    <div v-if="list.hasMore.value && !loading" class="mt-4 flex justify-center">
+      <BaseButton variant="secondary" data-action="more" @click="list.more()">더 보기</BaseButton>
+    </div>
   </section>
 </template>
-
-<style scoped>
-.feed {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-h1 {
-  margin: 0 0 var(--space-4);
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.status {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.more {
-  display: block;
-  margin: var(--space-4) auto 0;
-  padding: var(--space-2) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-</style>

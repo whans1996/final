@@ -71,7 +71,9 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1)', () => {
 
   for (const [path, source] of Object.entries(sources)) {
     it(`AC9·AC1 ${path.replace('../', '')}에 scoped 스타일·별칭 변수·16진 색이 없다`, () => {
-      const found = FORBIDDEN.filter(({ pattern }) => pattern.test(withoutComments(source))).map(({ name }) => name)
+      const found = FORBIDDEN.filter(({ pattern }) => pattern.test(withoutComments(source))).map(
+        ({ name }) => name,
+      )
       expect(found).toEqual([])
     })
   }

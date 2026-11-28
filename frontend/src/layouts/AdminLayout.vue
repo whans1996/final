@@ -12,7 +12,9 @@ const items = computed(() => adminNavItems(route.matched[0]))
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-4 pt-4 pb-8 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6 sm:pt-8">
+  <div
+    class="grid grid-cols-[minmax(0,1fr)] gap-4 pt-4 pb-8 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6 sm:pt-8"
+  >
     <nav
       class="self-start rounded-sm border border-border bg-surface p-2 sm:p-4"
       aria-label="관리 메뉴"

@@ -17,7 +17,11 @@ const TABS = [...CONCEPT_STATUSES, { value: 'ALL', label: '전체' }]
 
 <template>
   <!-- BaseTabs(Reka)는 탭마다 패널을 두고 mousedown으로 바뀌어, 패널 없이 목록 쿼리만 바꾸는 이 탭에는 토큰 클래스로 둔다 (CD-1b AC8) -->
-  <div class="mt-4 flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="카드 상태">
+  <div
+    class="mt-4 flex gap-1 overflow-x-auto border-b border-border"
+    role="tablist"
+    aria-label="카드 상태"
+  >
     <button
       v-for="tab in TABS"
       :key="tab.value"

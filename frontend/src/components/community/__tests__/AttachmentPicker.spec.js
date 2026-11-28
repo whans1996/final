@@ -214,7 +214,9 @@ describe('AttachmentPicker (F-17 AC17)', () => {
     pending[0].resolve({ items: [concept()], total: 1 })
     await flushPromises()
 
-    expect(wrapper.find('[data-role="attachment-error"]').text()).toBe('잠시 후 다시 시도해 주세요.')
+    expect(wrapper.find('[data-role="attachment-error"]').text()).toBe(
+      '잠시 후 다시 시도해 주세요.',
+    )
     expect(wrapper.findAll('[data-concept-option]')).toHaveLength(0)
     expect(wrapper.find('[data-action="search-concepts"]').element.disabled).toBe(false)
   })

@@ -199,7 +199,9 @@ function clear() {
       <p v-if="conceptsError" class="text-danger" data-role="attachment-error">
         {{ conceptsError }}
       </p>
-      <p v-else-if="concepts && concepts.length === 0" class="text-text-muted">검색 결과가 없습니다</p>
+      <p v-else-if="concepts && concepts.length === 0" class="text-text-muted">
+        검색 결과가 없습니다
+      </p>
       <ul v-else-if="concepts" class="mt-3 mb-0 flex list-none flex-wrap gap-2 p-0">
         <li v-for="concept in concepts" :key="concept.id">
           <!-- 이름과 분류를 한 칸에 담는 고르기 칩이라 BaseButton 대신 토큰 클래스로 둔다 (CD-1b AC8) -->

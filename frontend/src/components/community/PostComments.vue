@@ -110,7 +110,12 @@ function onChanged() {
           :field-error="fieldError"
           @submit="onCreate"
         />
-        <p v-if="formError" class="mt-2 mb-0 text-danger" role="alert" data-role="comment-form-error">
+        <p
+          v-if="formError"
+          class="mt-2 mb-0 text-danger"
+          role="alert"
+          data-role="comment-form-error"
+        >
           {{ formError }}
         </p>
       </template>

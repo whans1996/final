@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 import BoardTabs from '@/components/community/BoardTabs.vue'
 import PostRow from '@/components/community/PostRow.vue'
 import { isBoardType } from '@/components/community/boardTypes'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
@@ -122,15 +123,15 @@ function goWrite() {
 </script>
 
 <template>
-  <section class="list">
-    <div class="heading">
-      <h1>커뮤니티</h1>
-      <button type="button" class="write" data-action="write" @click="goWrite">글쓰기</button>
+  <section class="flex flex-col gap-4 py-8">
+    <div class="flex items-center justify-between gap-2">
+      <h1 class="m-0">커뮤니티</h1>
+      <BaseButton data-action="write" @click="goWrite">글쓰기</BaseButton>
     </div>
 
     <BoardTabs :model-value="conditions.boardType" @change="onBoardChange" />
 
-    <form class="search" role="search" @submit.prevent="onSearch">
+    <form class="flex gap-2" role="search" @submit.prevent="onSearch">
       <input
         v-model="keywordInput"
         name="keyword"
@@ -138,23 +139,24 @@ function goWrite() {
         maxlength="50"
         placeholder="제목·본문 검색"
         aria-label="게시글 검색어"
+        class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
       />
-      <button type="submit">검색</button>
+      <BaseButton type="submit" variant="secondary">검색</BaseButton>
     </form>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
 
     <EmptyState v-else-if="items.length === 0" message="게시글이 없습니다">
       <template v-if="conditions.keyword" #action>
-        <button type="button" class="reset" data-action="reset-search" @click="resetSearch">
+        <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
           검색 초기화
-        </button>
+        </BaseButton>
       </template>
     </EmptyState>
 
     <template v-else>
-      <ul class="rows">
+      <ul class="m-0 list-none border-t border-border p-0">
         <li v-for="post in items" :key="post.id">
           <PostRow :post="post" />
         </li>
@@ -163,72 +165,3 @@ function goWrite() {
     </template>
   </section>
 </template>
-
-<style scoped>
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-8) 0;
-}
-
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-h1 {
-  margin: 0;
-}
-
-.write {
-  padding: var(--space-2) var(--space-4);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-
-.search {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-}
-
-.search button,
-.reset {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--color-border);
-}
-</style>
