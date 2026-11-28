@@ -11,6 +11,8 @@ import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptReviews from '@/components/concept/ConceptReviews.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import WishButton from '@/components/concept/WishButton.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import ReviewPlanAddButton from '@/components/reviewplan/ReviewPlanAddButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
@@ -41,6 +43,10 @@ const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.refer
 
 // 관련 카드로 :id를 빠르게 바꾸거나 화면을 떠나면 늦게 도착한 이전 요청의 응답은 버린다 (V-4)
 const latest = useLatestRequest()
+
+// 절 공통 모양 (CD-1a: scoped 스타일 대신 Tailwind 클래스)
+const SECTION = 'mt-8 min-w-0'
+const SECTION_TITLE = 'mt-0 mb-3 text-xl'
 
 async function load(id) {
   const request = latest.begin()
@@ -101,216 +107,108 @@ function backToList() {
 </script>
 
 <template>
-  <article class="detail">
-    <button type="button" class="back" data-action="back-to-list" @click="backToList">
+  <article class="mx-auto min-w-0 max-w-[760px] py-8">
+    <BaseButton variant="ghost" size="sm" data-action="back-to-list" @click="backToList">
       ← 목록으로
-    </button>
+    </BaseButton>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
+    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
-    <div v-else-if="notFound" class="not-found">
+    <div v-else-if="notFound" class="mt-6 grid justify-items-start gap-3">
       <p>개념 카드를 찾을 수 없습니다.</p>
-      <button type="button" data-action="not-found-to-list" @click="router.push('/concepts')">
+      <BaseButton
+        variant="secondary"
+        data-action="not-found-to-list"
+        @click="router.push('/concepts')"
+      >
         목록으로
-      </button>
+      </BaseButton>
     </div>
 
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+    <p v-else-if="loadError" class="mt-6 text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="concept">
-      <header>
-        <div class="title-row">
-          <h1>{{ concept.name }}</h1>
-          <span class="stats">
+      <header class="mt-4 grid justify-items-start gap-2">
+        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 class="m-0 [overflow-wrap:anywhere]">{{ concept.name }}</h1>
+          <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <WishButton
               :concept-id="concept.id"
               :wished="concept.wished"
               :wish-count="concept.wishCount"
               @change="onWishChange"
             />
-            <span class="rating" :aria-label="`평점 ${rating}`">★ {{ rating }}</span>
-            <span v-if="reviewCount !== null" class="review-count" data-role="review-count"
+            <span class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
+              >★ {{ rating }}</span
+            >
+            <span v-if="reviewCount !== null" class="text-text-muted" data-role="review-count"
               >· 리뷰 {{ reviewCount }}</span
             >
           </span>
         </div>
-        <span class="tags">
-          <span class="tag">{{ categoryLabel(concept.category) }}</span>
-          <span class="tag">{{ difficultyLabel }}</span>
+        <span class="flex flex-wrap gap-2">
+          <BaseBadge>{{ categoryLabel(concept.category) }}</BaseBadge>
+          <BaseBadge>{{ difficultyLabel }}</BaseBadge>
         </span>
-        <p class="summary">{{ concept.summary }}</p>
+        <p class="m-0 text-text-muted [overflow-wrap:anywhere]">{{ concept.summary }}</p>
         <ReviewPlanAddButton :concept-id="concept.id" />
-        <button type="button" class="write-post" data-action="write-post" @click="writePost">
+        <BaseButton variant="secondary" class="mt-1" data-action="write-post" @click="writePost">
           이 카드로 글쓰기
-        </button>
+        </BaseButton>
       </header>
 
-      <section v-if="hasLevels" data-section="body">
-        <h2>수준별 설명</h2>
+      <section v-if="hasLevels" :class="SECTION" data-section="body">
+        <h2 :class="SECTION_TITLE">수준별 설명</h2>
         <ConceptLevelTabs
           :levels="concept.levels"
           :viewer-level="concept.viewerLevel ?? null"
           :body="concept.body ?? null"
         />
       </section>
-      <section v-else-if="concept.body" data-section="body">
-        <h2>쉬운 설명</h2>
+      <section v-else-if="concept.body" :class="SECTION" data-section="body">
+        <h2 :class="SECTION_TITLE">쉬운 설명</h2>
         <MarkdownBody :source="concept.body" />
       </section>
 
-      <section v-if="concept.exampleCode" data-section="example">
-        <h2>예제 코드</h2>
+      <section v-if="concept.exampleCode" :class="SECTION" data-section="example">
+        <h2 :class="SECTION_TITLE">예제 코드</h2>
         <CodeBlock :code="concept.exampleCode" />
       </section>
 
-      <section v-if="concept.referenceUrl" data-section="reference">
-        <h2>출처</h2>
+      <section v-if="concept.referenceUrl" :class="SECTION" data-section="reference">
+        <h2 :class="SECTION_TITLE">출처</h2>
         <a
           v-if="referenceIsLink"
           :href="concept.referenceUrl"
           target="_blank"
           rel="noopener noreferrer"
+          class="[overflow-wrap:anywhere]"
         >
           {{ concept.referenceUrl }}
         </a>
-        <span v-else>{{ concept.referenceUrl }}</span>
+        <span v-else class="[overflow-wrap:anywhere]">{{ concept.referenceUrl }}</span>
       </section>
 
-      <section v-if="concept.appearances?.length" data-section="appearances">
-        <h2>내 코드에서 등장한 위치</h2>
+      <section v-if="concept.appearances?.length" :class="SECTION" data-section="appearances">
+        <h2 :class="SECTION_TITLE">내 코드에서 등장한 위치</h2>
         <ConceptAppearances :items="concept.appearances" />
       </section>
 
-      <section v-if="concept.related?.length" data-section="related">
-        <h2>관련 카드</h2>
-        <ul class="related">
+      <section v-if="concept.related?.length" :class="SECTION" data-section="related">
+        <h2 :class="SECTION_TITLE">관련 카드</h2>
+        <ul
+          class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-4 p-0"
+        >
           <li v-for="card in concept.related" :key="card.id">
             <ConceptCard :concept="card" />
           </li>
         </ul>
       </section>
 
-      <section data-section="reviews">
-        <h2>리뷰</h2>
+      <section :class="SECTION" data-section="reviews">
+        <h2 :class="SECTION_TITLE">리뷰</h2>
         <ConceptReviews :concept-id="concept.id" @rating-change="onRatingChange" />
       </section>
     </template>
   </article>
 </template>
-
-<style scoped>
-.write-post {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-primary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.detail {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-  min-width: 0;
-}
-
-.back {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.hint {
-  margin-top: var(--space-6);
-  color: var(--color-text-muted);
-}
-
-.not-found {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-}
-
-header {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-4);
-  row-gap: var(--space-1);
-}
-
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.stats {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-}
-
-.rating {
-  color: #b45309;
-}
-
-.review-count {
-  color: var(--color-text-muted);
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  font-size: 0.85em;
-}
-
-.tag {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  background: var(--color-background);
-  color: var(--color-text-muted);
-}
-
-.summary {
-  margin: 0;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
-section {
-  margin-top: var(--space-8);
-  min-width: 0;
-}
-
-h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.2em;
-}
-
-section a {
-  overflow-wrap: anywhere;
-}
-
-.related {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-</style>

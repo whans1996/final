@@ -75,11 +75,13 @@ async function toggle() {
 </script>
 
 <template>
-  <span class="wish-box">
+  <!-- contents: 버튼과 안내를 부모(헤더 통계 줄, flex-wrap)에 바로 올린다. 안내는 아래 한 줄(basis-full·order-1)을 차지한다 -->
+  <span class="contents">
     <button
       type="button"
-      class="wish-button"
-      :class="{ on }"
+      class="min-h-8 min-w-8 cursor-pointer rounded-sm border bg-surface px-2 disabled:cursor-default disabled:opacity-70"
+      :class="on ? 'border-danger text-danger' : 'border-border text-text-muted'"
+      :data-on="on ? 'true' : 'false'"
       :disabled="pending"
       :aria-pressed="on ? 'true' : 'false'"
       :aria-label="`${on ? '찜 해제' : '찜하기'} ${count}`"
@@ -88,52 +90,17 @@ async function toggle() {
     >
       {{ on ? '♥' : '♡' }} {{ count }}
     </button>
-    <span v-if="planDate" class="note" data-message="wish-review-plan">
+    <span v-if="planDate" class="order-1 basis-full text-sm" data-message="wish-review-plan">
       {{ planDateLabel(planDate) }} 복습 계획에 추가했습니다.
       <RouterLink to="/review-plans">복습 계획 보기</RouterLink>
     </span>
-    <span v-else-if="error" class="form-error" role="alert" data-message="wish-error">
+    <span
+      v-else-if="error"
+      class="order-1 basis-full text-sm text-danger"
+      role="alert"
+      data-message="wish-error"
+    >
       {{ error }}
     </span>
   </span>
 </template>
-
-<style scoped>
-/* 버튼과 안내를 부모(헤더 .stats, flex-wrap) 줄에 바로 올린다. 안내가 버튼 상자를 넓혀 옆 평점을 밀지 않고 아래 한 줄을 차지한다 */
-.wish-box {
-  display: contents;
-}
-
-.wish-button {
-  min-height: 32px;
-  min-width: 32px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.wish-button.on {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.wish-button:disabled {
-  cursor: default;
-  opacity: 0.7;
-}
-
-.note,
-.form-error {
-  flex-basis: 100%;
-  order: 1;
-  font-size: 0.85em;
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-</style>

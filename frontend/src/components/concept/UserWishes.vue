@@ -70,17 +70,20 @@ watch(
 </script>
 
 <template>
-  <section class="wishes" data-section="wishes">
-    <h2>찜한 카드 {{ total ?? '' }}</h2>
+  <section class="min-w-0" data-section="wishes">
+    <h2 class="mt-6 text-lg">찜한 카드 {{ total ?? '' }}</h2>
 
-    <ul v-if="items.length" class="grid">
+    <ul
+      v-if="items.length"
+      class="mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
+    >
       <li v-for="card in items" :key="card.id">
         <ConceptCard :concept="card" />
       </li>
     </ul>
 
-    <p v-if="loading" class="status">찜한 카드를 불러오는 중…</p>
-    <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
+    <p v-if="loading" class="text-text-muted">찜한 카드를 불러오는 중…</p>
+    <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>
     <EmptyState v-else-if="total === 0" message="아직 찜한 카드가 없습니다.">
       <template v-if="isMe" #action>
         <RouterLink to="/concepts" data-action="browse-concepts">개념 카드 둘러보기</RouterLink>
@@ -90,7 +93,7 @@ watch(
     <button
       v-if="hasMore && !loading"
       type="button"
-      class="more"
+      class="mx-auto mt-4 block h-10 cursor-pointer rounded-sm border border-border bg-surface px-6 text-text hover:bg-bg"
       data-action="more-wishes"
       @click="load(page + 1)"
     >
@@ -98,48 +101,3 @@ watch(
     </button>
   </section>
 </template>
-
-<style scoped>
-.wishes {
-  min-width: 0;
-}
-
-h2 {
-  margin-top: var(--space-6);
-  font-size: 1.1em;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-4);
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.status {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.more {
-  display: block;
-  margin: var(--space-4) auto 0;
-  padding: var(--space-2) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-@media (max-width: 480px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

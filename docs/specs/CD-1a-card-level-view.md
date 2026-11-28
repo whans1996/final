@@ -116,10 +116,10 @@ ui-verifier 데이터: 수준 글이 있는 카드는 로컬 `mock` 분석의 �
 
 - [x] 브랜치 `feature/CD-1a-card-level-view`
 - [x] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC1~8 ✅, AC9 남음
+- [x] AC별 실패 테스트 작성 (red 확인) — AC1~9
 - [x] BE 구현 (없음)
-- [ ] FE 구현 (green) — AC1~8 ✅ (conceptLevels.js·ConceptLevelTabs·상세 절), AC9 이전 12개 남음
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
+- [x] FE 구현 (green) — AC1~8 (conceptLevels.js·ConceptLevelTabs·상세 절), AC9 이전 12개, AC11 기존 테스트 통과(클래스 선택자 → `data-field`·`data-on`·`data-role`)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
 - [ ] contract-checker 통과 (`levels`·`viewerLevel` 사용처)
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영

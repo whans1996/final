@@ -10,18 +10,22 @@ const SCORES = [1, 2, 3, 4, 5]
 </script>
 
 <template>
-  <span v-if="readonly" class="stars readonly" :aria-label="`별점 ${modelValue}점`">
-    <span v-for="n in SCORES" :key="n" aria-hidden="true" :class="{ on: n <= modelValue }">{{
-      n <= modelValue ? '★' : '☆'
-    }}</span>
+  <span v-if="readonly" class="inline-flex text-text-muted" :aria-label="`별점 ${modelValue}점`">
+    <span
+      v-for="n in SCORES"
+      :key="n"
+      aria-hidden="true"
+      :class="{ 'text-warning': n <= modelValue }"
+      >{{ n <= modelValue ? '★' : '☆' }}</span
+    >
   </span>
-  <span v-else class="stars" role="group" aria-label="별점 선택">
+  <span v-else class="inline-flex text-text-muted" role="group" aria-label="별점 선택">
     <button
       v-for="n in SCORES"
       :key="n"
       type="button"
-      class="star"
-      :class="{ on: modelValue !== null && n <= modelValue }"
+      class="min-h-8 min-w-8 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-xl leading-none focus-visible:outline-2 focus-visible:outline-primary"
+      :class="{ 'text-warning': modelValue !== null && n <= modelValue }"
       :aria-label="`별점 ${n}점`"
       :aria-pressed="modelValue === n"
       :data-score="n"
@@ -31,30 +35,3 @@ const SCORES = [1, 2, 3, 4, 5]
     </button>
   </span>
 </template>
-
-<style scoped>
-.stars {
-  display: inline-flex;
-  color: var(--color-text-muted);
-}
-
-.on {
-  color: #b45309;
-}
-
-.star {
-  min-width: 32px;
-  min-height: 32px;
-  padding: 0;
-  border: none;
-  background: none;
-  font-size: 1.4em;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.star:focus-visible {
-  outline: 2px solid var(--color-primary);
-  border-radius: var(--radius);
-}
-</style>

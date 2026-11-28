@@ -336,7 +336,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
       .vm.$emit('rating-change', { avgRating: 3.7, reviewCount: 5 })
     await flushPromises()
 
-    expect(wrapper.find('.rating').text()).toBe('★ 3.7')
+    expect(wrapper.find('[data-field="rating"]').text()).toBe('★ 3.7')
     expect(wrapper.find('[data-role="review-count"]').text()).toBe('· 리뷰 5')
   })
 

@@ -31,46 +31,18 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="code-block">
-    <div class="toolbar">
-      <span v-if="failed" class="form-error" role="alert">복사하지 못했습니다.</span>
-      <button type="button" class="copy" data-action="copy-code" @click="copy">
+  <div class="min-w-0 rounded-sm border border-border bg-code-bg text-code-text">
+    <div class="flex items-center justify-end gap-2 px-3 pt-2 text-sm">
+      <span v-if="failed" class="text-danger" role="alert">복사하지 못했습니다.</span>
+      <button
+        type="button"
+        class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-text hover:bg-bg"
+        data-action="copy-code"
+        @click="copy"
+      >
         {{ copied ? '복사됨' : '복사' }}
       </button>
     </div>
-    <pre><code>{{ code }}</code></pre>
+    <pre class="m-0 overflow-x-auto p-3 text-sm leading-normal"><code>{{ code }}</code></pre>
   </div>
 </template>
-
-<style scoped>
-.code-block {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) 0;
-  font-size: 0.9em;
-}
-
-.copy {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-pre {
-  margin: 0;
-  padding: var(--space-3);
-  overflow-x: auto;
-  font-size: 0.9em;
-  line-height: 1.5;
-}
-</style>

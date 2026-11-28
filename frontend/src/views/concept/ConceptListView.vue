@@ -6,6 +6,7 @@ import { fetchConcepts } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptFilterBar from '@/components/concept/ConceptFilterBar.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
@@ -114,28 +115,31 @@ function resetFilters() {
 </script>
 
 <template>
-  <section class="list">
-    <div class="heading">
-      <h1>개념 카드</h1>
-      <span v-if="!loading && !loadError" class="total" data-testid="concept-total">
+  <section class="py-8">
+    <div class="flex items-baseline gap-2">
+      <h1 class="m-0">개념 카드</h1>
+      <span v-if="!loading && !loadError" class="text-text-muted" data-testid="concept-total">
         {{ total }}개
       </span>
     </div>
     <ConceptFilterBar :filters="filters" @change="onFilterChange" />
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+    <p v-else-if="loadError" class="mt-6 text-danger" role="alert">{{ loadError }}</p>
 
     <EmptyState v-else-if="items.length === 0" message="조건에 맞는 개념 카드가 없습니다">
       <template #action>
-        <button type="button" class="reset" data-action="reset-filters" @click="resetFilters">
+        <BaseButton variant="secondary" data-action="reset-filters" @click="resetFilters">
           필터 초기화
-        </button>
+        </BaseButton>
       </template>
     </EmptyState>
 
     <template v-else>
-      <ul class="cards">
+      <ul
+        class="mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4 p-0"
+        data-role="cards"
+      >
         <li v-for="concept in items" :key="concept.id">
           <ConceptCard :concept="concept" />
         </li>
@@ -144,51 +148,3 @@ function resetFilters() {
     </template>
   </section>
 </template>
-
-<style scoped>
-.list {
-  padding: var(--space-8) 0;
-}
-
-.heading {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-h1 {
-  margin: 0;
-}
-
-.total {
-  color: var(--color-text-muted);
-}
-
-.hint {
-  margin-top: var(--space-6);
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  margin-top: var(--space-6);
-  color: var(--color-danger);
-}
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: var(--space-4);
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.reset {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-</style>
