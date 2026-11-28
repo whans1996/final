@@ -46,7 +46,7 @@ const latest = useLatestRequest()
 
 // 절 공통 모양 (CD-1a: scoped 스타일 대신 Tailwind 클래스)
 const SECTION = 'mt-8 min-w-0'
-const SECTION_TITLE = 'mt-0 mb-3 text-xl'
+const SECTION_TITLE = 'mt-0 mb-3 text-lg'
 
 async function load(id) {
   const request = latest.begin()
@@ -128,7 +128,7 @@ function backToList() {
     <p v-else-if="loadError" class="mt-6 text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="concept">
-      <header class="mt-4 grid justify-items-start gap-2">
+      <header class="mt-4 grid gap-2">
         <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 class="m-0 [overflow-wrap:anywhere]">{{ concept.name }}</h1>
           <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -152,7 +152,7 @@ function backToList() {
         </span>
         <p class="m-0 text-text-muted [overflow-wrap:anywhere]">{{ concept.summary }}</p>
         <ReviewPlanAddButton :concept-id="concept.id" />
-        <BaseButton variant="secondary" class="mt-1" data-action="write-post" @click="writePost">
+        <BaseButton variant="secondary" class="mt-3" data-action="write-post" @click="writePost">
           이 카드로 글쓰기
         </BaseButton>
       </header>

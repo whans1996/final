@@ -24,7 +24,7 @@ const SCORES = [1, 2, 3, 4, 5]
       v-for="n in SCORES"
       :key="n"
       type="button"
-      class="min-h-8 min-w-8 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-xl leading-none focus-visible:outline-2 focus-visible:outline-primary"
+      class="min-h-8 min-w-8 cursor-pointer rounded-sm border-0 bg-transparent p-0 text-lg leading-none focus-visible:outline-2 focus-visible:outline-primary"
       :class="{ 'text-warning': modelValue !== null && n <= modelValue }"
       :aria-label="`별점 ${n}점`"
       :aria-pressed="modelValue === n"
