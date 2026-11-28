@@ -511,3 +511,69 @@ describe('ConceptDetailView 늦은 응답 (V-4 AC6·AC7)', () => {
     expect(wrapper.vm.concept).toMatchObject({ id: 58, wished: false, wishCount: 3 })
   })
 })
+
+describe('ConceptDetailView 수준별 설명 (CD-1a)', () => {
+  const lv = (level, summaryText = null, body = null) => ({ level, summary: summaryText, body })
+  const emptyLevels = [lv('BEGINNER'), lv('JUNIOR', ''), lv('SENIOR')]
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    conceptsApi.fetchReviews.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 })
+  })
+
+  it('AC1 수준 글이 모두 비었거나 levels가 깨졌으면 탭 없이 "쉬운 설명"에 공통 본문', async () => {
+    for (const levels of [emptyLevels, undefined, 'BEGINNER']) {
+      conceptsApi.fetchConcept.mockResolvedValueOnce(detail({ levels, viewerLevel: null }))
+      const { wrapper } = await mountDetail()
+
+      const body = section(wrapper, 'body')
+      expect(body.find('h2').text()).toBe('쉬운 설명')
+      expect(body.find('[role="tablist"]').exists()).toBe(false)
+      expect(body.find('li strong').text()).toBe('서명')
+    }
+  })
+
+  it('AC1 수준 글도 공통 본문도 없으면 절을 제목째 숨긴다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValueOnce(detail({ levels: emptyLevels, body: null }))
+    const { wrapper } = await mountDetail()
+    expect(section(wrapper, 'body').exists()).toBe(false)
+  })
+
+  it('AC2 수준 글이 있으면 절 제목이 "수준별 설명"이고 탭이 보인다 (공통 본문이 없어도)', async () => {
+    conceptsApi.fetchConcept.mockResolvedValueOnce(
+      detail({
+        body: null,
+        viewerLevel: 'JUNIOR',
+        levels: [lv('BEGINNER', '입문 요약'), lv('JUNIOR', '주니어 요약'), lv('SENIOR')],
+      }),
+    )
+    const { wrapper } = await mountDetail()
+
+    const body = section(wrapper, 'body')
+    expect(body.find('h2').text()).toBe('수준별 설명')
+    expect(body.find('[role="tablist"]').attributes('aria-label')).toBe('설명 수준')
+    expect(body.findAll('[role="tab"]')).toHaveLength(2)
+    expect(body.find('[role="tab"][data-state="active"]').text()).toContain('주니어')
+  })
+
+  it('AC8 탭을 바꾼 뒤 관련 카드로 :id만 바뀌면 새 카드 기준으로 처음 탭을 다시 고른다', async () => {
+    const levels = [lv('BEGINNER', '입문 요약'), lv('SENIOR', '숙련 요약')]
+    conceptsApi.fetchConcept
+      .mockResolvedValueOnce(detail({ levels, viewerLevel: 'BEGINNER', related: [summary()] }))
+      .mockResolvedValueOnce(
+        detail({ id: 58, levels: [lv('BEGINNER', '새 입문'), lv('SENIOR', '새 숙련')] }),
+      )
+    const { wrapper, router } = await mountDetail()
+    await wrapper.findAll('[role="tab"]')[1].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(wrapper.find('[role="tab"][data-state="active"]').text()).toBe('숙련')
+
+    await router.push('/concepts/58')
+    await flushPromises()
+
+    expect(wrapper.find('[role="tab"][data-state="active"]').text()).toBe('입문')
+    expect(wrapper.find('[data-role="level-summary"]').text()).toBe('새 입문')
+    expect(router.currentRoute.value.fullPath).toBe('/concepts/58')
+  })
+})

@@ -7,6 +7,7 @@ import { errorCode, errorMessage } from '@/api/http'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptReviews from '@/components/concept/ConceptReviews.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import WishButton from '@/components/concept/WishButton.vue'
@@ -14,6 +15,7 @@ import ReviewPlanAddButton from '@/components/reviewplan/ReviewPlanAddButton.vue
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
+import { availableLevels } from '@/utils/conceptLevels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const route = useRoute()
@@ -31,6 +33,8 @@ const difficultyLabel = computed(
   () =>
     LEVELS.find((l) => l.value === concept.value?.difficulty)?.label ?? concept.value?.difficulty,
 )
+// 수준 글이 하나라도 있으면 탭, 없으면 공통 본문 (CD-1a AC1·AC2)
+const hasLevels = computed(() => availableLevels(concept.value?.levels).length > 0)
 const rating = computed(() => Number(concept.value?.avgRating ?? 0).toFixed(1))
 // javascript: 같은 URL이 링크가 되지 않게 http(s)만 <a>로 그린다
 const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.referenceUrl ?? ''))
@@ -141,7 +145,15 @@ function backToList() {
         </button>
       </header>
 
-      <section v-if="concept.body" data-section="body">
+      <section v-if="hasLevels" data-section="body">
+        <h2>수준별 설명</h2>
+        <ConceptLevelTabs
+          :levels="concept.levels"
+          :viewer-level="concept.viewerLevel ?? null"
+          :body="concept.body ?? null"
+        />
+      </section>
+      <section v-else-if="concept.body" data-section="body">
         <h2>쉬운 설명</h2>
         <MarkdownBody :source="concept.body" />
       </section>
