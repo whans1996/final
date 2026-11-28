@@ -60,7 +60,9 @@ describe('LoginView (F-02 AC8)', () => {
 
     expect(authApi.login).not.toHaveBeenCalled()
     expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe('이메일을 입력하세요.')
-    expect(wrapper.find('[data-field="password"] [data-error]').text()).toBe('비밀번호를 입력하세요.')
+    expect(wrapper.find('[data-field="password"] [data-error]').text()).toBe(
+      '비밀번호를 입력하세요.',
+    )
   })
 
   it('AC8 가입 직후(joined)로 오면 가입 완료 안내를 보여 준다', async () => {

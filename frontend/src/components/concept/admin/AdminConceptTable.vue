@@ -1,7 +1,10 @@
 <script setup>
 // SC-20 관리자 카드 표 (F-13 AC13). 640px 이하에서는 같은 마크업을 CSS로 카드형 행으로 바꾼다 (각 칸 앞에 data-label을 보인다).
-import { RouterLink } from 'vue-router'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { categoryLabel, difficultyLabel, sourceLabel, statusLabel } from './labels'
+
+const STATUS_TONES = { DRAFT: 'warning', PUBLISHED: 'success', HIDDEN: 'neutral' }
 
 defineProps({
   /** AdminConceptSummaryResponse[] */
@@ -12,172 +15,139 @@ const date = (iso) => (typeof iso === 'string' ? iso.slice(0, 10) : '')
 </script>
 
 <template>
-  <table class="concepts">
-    <thead>
+  <!-- 640 미만은 행을 카드로 쌓고 칸 이름을 data-label로 앞에 붙인다. 640 이상은 표로 보인다 (F-13 AC13) -->
+  <table class="mt-4 block w-full border-collapse sm:table sm:bg-surface">
+    <thead class="hidden sm:table-header-group">
       <tr>
-        <th scope="col">이름</th>
-        <th scope="col">카테고리</th>
-        <th scope="col">난이도</th>
-        <th scope="col">출처</th>
-        <th scope="col">상태</th>
-        <th scope="col" class="num">찜</th>
-        <th scope="col" class="num">평점</th>
-        <th scope="col">수정일</th>
-        <th scope="col"><span class="sr-only">작업</span></th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          이름
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          카테고리
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          난이도
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          출처
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          상태
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+        >
+          찜
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+        >
+          평점
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          수정일
+        </th>
+        <th
+          scope="col"
+          class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+        >
+          <span class="sr-only">작업</span>
+        </th>
       </tr>
     </thead>
-    <tbody>
-      <tr v-for="concept in items" :key="concept.id" :data-concept-id="concept.id">
-        <td class="name" data-label="이름">{{ concept.name }}</td>
-        <td data-label="카테고리">{{ categoryLabel(concept.category) }}</td>
-        <td data-label="난이도">{{ difficultyLabel(concept.difficulty) }}</td>
-        <td data-label="출처">{{ sourceLabel(concept.source) }}</td>
-        <td data-label="상태">
-          <span class="status" :class="concept.status.toLowerCase()">
-            {{ statusLabel(concept.status) }}
-          </span>
+    <tbody class="block sm:table-row-group">
+      <tr
+        v-for="concept in items"
+        :key="concept.id"
+        :data-concept-id="concept.id"
+        class="mb-3 block rounded-sm border border-border bg-surface p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
+      >
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none font-semibold sm:whitespace-normal"
+          data-label="이름"
+        >
+          {{ concept.name }}
         </td>
-        <td class="num" data-label="찜">{{ concept.wishCount }}</td>
-        <td class="num" data-label="평점">{{ concept.avgRating.toFixed(1) }}</td>
-        <td data-label="수정일">{{ date(concept.updatedAt) }}</td>
-        <td class="action">
-          <RouterLink
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+          data-label="카테고리"
+        >
+          {{ categoryLabel(concept.category) }}
+        </td>
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+          data-label="난이도"
+        >
+          {{ difficultyLabel(concept.difficulty) }}
+        </td>
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+          data-label="출처"
+        >
+          {{ sourceLabel(concept.source) }}
+        </td>
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+          data-label="상태"
+        >
+          <BaseBadge
+            :tone="STATUS_TONES[concept.status] ?? 'neutral'"
+            :data-status="concept.status"
+          >
+            {{ statusLabel(concept.status) }}
+          </BaseBadge>
+        </td>
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none sm:text-end"
+          data-label="찜"
+        >
+          {{ concept.wishCount }}
+        </td>
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none sm:text-end"
+          data-label="평점"
+        >
+          {{ concept.avgRating.toFixed(1) }}
+        </td>
+        <td
+          class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2 sm:whitespace-nowrap sm:before:content-none"
+          data-label="수정일"
+        >
+          {{ date(concept.updatedAt) }}
+        </td>
+        <td
+          class="flex justify-end pt-2 sm:table-cell sm:border-b sm:border-border sm:px-3 sm:py-2"
+        >
+          <BaseButton
+            size="sm"
+            :variant="concept.status === 'DRAFT' ? 'primary' : 'secondary'"
             :to="{ name: 'admin-concept-edit', params: { id: concept.id } }"
             data-action="edit"
-            :class="{ primary: concept.status === 'DRAFT' }"
           >
             {{ concept.status === 'DRAFT' ? '검수' : '수정' }}
-          </RouterLink>
+          </BaseButton>
         </td>
       </tr>
     </tbody>
   </table>
 </template>
-
-<style scoped>
-.concepts {
-  width: 100%;
-  margin-top: var(--space-4);
-  border-collapse: collapse;
-  background: var(--color-surface);
-}
-
-th,
-td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  white-space: nowrap;
-}
-
-th {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-  font-weight: 600;
-}
-
-.name {
-  white-space: normal;
-  font-weight: 600;
-}
-
-.num {
-  text-align: right;
-}
-
-.status {
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  font-size: 0.85em;
-  background: var(--color-background);
-}
-
-.status.draft {
-  color: #b45309;
-  background: #fef3c7;
-}
-
-.status.published {
-  color: #047857;
-  background: #d1fae5;
-}
-
-.status.hidden {
-  color: var(--color-text-muted);
-}
-
-.action a {
-  display: inline-block;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: inherit;
-  text-decoration: none;
-}
-
-.action a.primary {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  font-weight: 700;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  thead {
-    display: none;
-  }
-
-  table,
-  tbody,
-  tr,
-  td {
-    display: block;
-  }
-
-  .concepts {
-    background: none;
-  }
-
-  tr {
-    margin-bottom: var(--space-3);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    background: var(--color-surface);
-  }
-
-  td {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-1) 0;
-    border: 0;
-    white-space: normal;
-  }
-
-  td[data-label]::before {
-    content: attr(data-label);
-    color: var(--color-text-muted);
-    font-size: 0.9em;
-    font-weight: 400;
-  }
-
-  td.name {
-    font-size: 1.05em;
-  }
-
-  td.action {
-    justify-content: flex-end;
-    padding-top: var(--space-2);
-  }
-}
-</style>

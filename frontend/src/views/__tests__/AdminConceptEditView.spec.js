@@ -37,10 +37,10 @@ async function mountEdit(path) {
   return mounted
 }
 
-const buttons = (wrapper) => wrapper.findAll('.actions button').map((b) => b.text())
+const buttons = (wrapper) => wrapper.findAll('[data-role="actions"] button').map((b) => b.text())
 const click = async (wrapper, label) => {
   await wrapper
-    .findAll('.actions button')
+    .findAll('[data-role="actions"] button')
     .find((b) => b.text() === label)
     .trigger('click')
   await flushPromises()
@@ -152,11 +152,13 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     adminApi.createAdminConcept.mockReturnValue(new Promise((r) => (resolve = r)))
     const { wrapper } = await mountEdit('/admin/concepts/new')
 
-    await wrapper.findAll('.actions button')[0].trigger('click')
+    await wrapper.findAll('[data-role="actions"] button')[0].trigger('click')
     expect(
-      wrapper.findAll('.actions button').every((b) => b.attributes('disabled') !== undefined),
+      wrapper
+        .findAll('[data-role="actions"] button')
+        .every((b) => b.attributes('disabled') !== undefined),
     ).toBe(true)
-    await wrapper.findAll('.actions button')[0].trigger('click')
+    await wrapper.findAll('[data-role="actions"] button')[0].trigger('click')
     expect(adminApi.createAdminConcept).toHaveBeenCalledTimes(1)
     resolve({ id: 1 })
     await flushPromises()
@@ -179,10 +181,10 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     await field(wrapper, 'referenceUrl').setValue('ftp://x')
     await click(wrapper, '초안으로 저장')
 
-    expect(wrapper.find('[data-error-for="referenceUrl"]').text()).toBe(
+    expect(wrapper.find('[data-field="referenceUrl"] [data-error]').text()).toBe(
       'http:// 또는 https://로 시작해야 합니다.',
     )
-    expect(wrapper.find('[data-error-for="category"]').text()).toBe('허용되지 않은 값')
+    expect(wrapper.find('[data-field="category"] [data-error]').text()).toBe('허용되지 않은 값')
     expect(field(wrapper, 'name').element.value).toBe('JWT 인증')
     expect(field(wrapper, 'referenceUrl').element.value).toBe('ftp://x')
     expect(router.currentRoute.value.name).toBe('admin-concept-new')
@@ -202,7 +204,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     await field(wrapper, 'name').setValue('JWT 인증')
     await click(wrapper, '공개')
 
-    expect(wrapper.find('[data-error-for="name"]').text()).toBe(
+    expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe(
       '같은 이름의 개념 카드가 이미 있습니다.',
     )
     expect(field(wrapper, 'name').element.value).toBe('JWT 인증')
@@ -266,7 +268,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
 
     await click(wrapper, '공개')
 
-    expect(wrapper.find('[data-error-for="name"]').text()).toBe('이름을 입력하세요.')
+    expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe('이름을 입력하세요.')
     expect(wrapper.find('[data-testid="submit-error"]').text()).toBe(
       '입력값이 올바르지 않습니다. (status: 허용되지 않은 값)',
     )

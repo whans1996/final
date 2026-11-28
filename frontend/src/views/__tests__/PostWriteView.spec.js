@@ -152,7 +152,9 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
       }),
     )
     await submitForm(wrapper)
-    expect(wrapper.find('[data-field="title"] [data-error]').text()).toBe('제목은 100자 이하로 입력해 주세요.')
+    expect(wrapper.find('[data-field="title"] [data-error]').text()).toBe(
+      '제목은 100자 이하로 입력해 주세요.',
+    )
     expect(wrapper.find('[data-error="attachment"]').text()).toBe('하나만 첨부할 수 있습니다.')
 
     postsApi.createPost.mockRejectedValueOnce(

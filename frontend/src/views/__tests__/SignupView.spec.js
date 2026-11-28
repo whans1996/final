@@ -35,7 +35,9 @@ describe('SignupView (F-01 AC7)', () => {
     await submit(wrapper)
 
     expect(authApi.signup).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe('올바른 이메일 형식이 아닙니다.')
+    expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
+      '올바른 이메일 형식이 아닙니다.',
+    )
     expect(wrapper.find('[data-field="password"] [data-error]').text()).toBe(
       '비밀번호는 8~64자의 영문·숫자·특수문자이며 영문과 숫자를 모두 포함해야 합니다.',
     )
@@ -74,7 +76,9 @@ describe('SignupView (F-01 AC7)', () => {
     await chooseLevel(wrapper, 'BEGINNER')
     await submit(wrapper)
 
-    expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe('이미 사용 중인 이메일입니다.')
+    expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
+      '이미 사용 중인 이메일입니다.',
+    )
     expect(authApi.login).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/signup')
   })

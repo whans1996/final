@@ -70,7 +70,7 @@ describe('AdminConceptForm (F-13 AC14·AC15)', () => {
   it('AC14 편집/미리보기 탭으로 보이는 칸을 바꾼다 (좁은 화면용)', async () => {
     const wrapper = mountForm()
 
-    const editor = wrapper.find('.editor')
+    const editor = wrapper.find('[data-role="editor"]')
     expect(editor.attributes('data-pane')).toBe('edit')
     await wrapper.find('[data-pane-tab="preview"]').trigger('click')
     expect(editor.attributes('data-pane')).toBe('preview')
@@ -87,11 +87,11 @@ describe('AdminConceptForm (F-13 AC14·AC15)', () => {
       errors: { name: '같은 이름의 개념 카드가 이미 있습니다.', referenceUrl: 'http(s) 주소만' },
     })
 
-    expect(wrapper.find('[data-error-for="name"]').text()).toBe(
+    expect(wrapper.find('[data-field="name"] [data-error]').text()).toBe(
       '같은 이름의 개념 카드가 이미 있습니다.',
     )
-    expect(wrapper.find('[data-error-for="referenceUrl"]').text()).toBe('http(s) 주소만')
-    expect(wrapper.find('[data-error-for="summary"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="referenceUrl"] [data-error]').text()).toBe('http(s) 주소만')
+    expect(wrapper.find('[data-field="summary"] [data-error]').exists()).toBe(false)
     expect(field(wrapper, 'name').attributes('aria-invalid')).toBe('true')
   })
 })

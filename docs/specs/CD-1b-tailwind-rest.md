@@ -92,12 +92,13 @@ ui-verifier 데이터: 로컬 `mock` 프로필에 회원 2명(팔로우 관계)�
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/CD-1b-tailwind-rest`
-- [ ] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC1 배열 39개, AC10·AC11(합의 시)
-- [ ] BE 구현 (없음)
-- [ ] FE 구현 (green) — 27개 파일 이전, AC2 기존 테스트 통과
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
+- [x] 브랜치 `feature/CD-1b-tailwind-rest`
+- [x] Flyway 마이그레이션 (없음)
+- [x] AC별 실패 테스트 작성 (red 확인) — AC1 배열 39개 (27개 실패 확인). AC10·AC11은 #205 합의 대기
+  - 주석의 이슈 번호(`#206`)가 3자리 16진 색에 걸려 검사 전에 주석을 뺀다 (11-29)
+- [x] BE 구현 (없음)
+- [x] FE 구현 (green) — 27개 파일 이전, AC2 기존 테스트 통과 (클래스 선택자는 `data-*`로, FormField 칸 에러는 `[data-field=x] [data-error]`로)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
 - [ ] contract-checker 통과 (API 변경 없음 확인)
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
