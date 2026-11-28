@@ -2,9 +2,9 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #264) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | NT-1 (로드맵 항목. 후속 NT-2는 A의 분석·복습·팀 이벤트) |
-| 우선순위 | T1 (12/14 기능 동결 전, 12/02 B→A 넘겨주기) |
+| 우선순위 | T1 (12/14 기능 동결 전, 11/29 B→A 넘겨주기, 계획 12/02) |
 | 영역 오너 | B 김준섭 (카드·소셜) |
 | 관련 필수 요구사항 | 없음 (결정로그 11-27 "새 기능: 헤더 알림") |
 | 의존 spec | F-02 (로그인), F-29b (앱 셸 `AppHeader` `#notifications` 슬롯, AC12), F-18 (댓글 `CommentService.create`), F-04 (팔로우 `FollowService.follow`), F-25 (챌린지 달성 `ChallengeProgressService.recount`, **A 영역**), F-03 (탈퇴 `UserWithdrawalService`, 공통) |
@@ -15,7 +15,7 @@
 
 로그인한 회원이 헤더의 종 아이콘에서 **나에게 생긴 일**(내 글에 달린 댓글, 새 팔로워, 챌린지 달성)을 보고 눌러서 그 화면으로 간다.
 학습 루프(복습)·팀 시나리오로 다시 불러오는 장치이며 (결정로그 11-27), 이 항목은 **기반**(테이블·API·읽음 처리·드롭다운·알림 생성 공통 서비스)과 B 소셜 이벤트를 만든다.
-A는 NT-2(12/12~12/14)에서 `NotificationService.notify(...)` 한 줄 호출과 `NotificationType` 상수 추가만으로 분석 완료·실패·오늘 복습·팀 알림을 붙인다 (12/02 넘겨주기).
+A는 NT-2(12/12~12/14)에서 `NotificationService.notify(...)` 한 줄 호출과 `NotificationType` 상수 추가만으로 분석 완료·실패·오늘 복습·팀 알림을 붙인다 (11/29 넘겨주기, 계획 12/02).
 
 ## 2. 수용 기준 (Acceptance Criteria)
 
@@ -31,7 +31,7 @@ A는 NT-2(12/12~12/14)에서 `NotificationService.notify(...)` 한 줄 호출과
 | AC4 | A에게 안 읽은 알림 3개, B에게 안 읽은 알림 1개가 있을 때 | A가 `PATCH /api/notifications/read-all` | 204. A의 알림이 모두 읽음이 되고 B의 알림은 그대로다. 안 읽은 알림이 없어도 204 |
 | AC5 | | 남의 알림·없는 id로 `PATCH /{id}/read` / 토큰 없이 네 API 중 아무거나 / 탈퇴한 회원의 남은 Access 토큰으로 `PATCH` | 각각 404 `NOTIFICATION_404`(남의 것과 없는 것을 구분하지 않는다) / 401 `AUTH_401` / 401 `AUTH_401`. 어느 경우든 알림 행은 바뀌지 않는다 |
 
-### 알림 생성 공통 서비스 (BE, 12/02 A에 넘기는 계약)
+### 알림 생성 공통 서비스 (BE, 11/29 A에 넘기는 계약)
 
 | ID | Given | When | Then |
 |---|---|---|---|
@@ -209,8 +209,8 @@ CREATE TABLE notifications (
 - [x] `docs/conventions.md` 5절 `NOTIFICATION` 에러 접두사·8절 `알림` 태그
 - [x] contract-checker 통과
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (reviewer 권장 1, Codex P2 2건)
 - [x] 산출물 반영 (ERD·기획서 API 표·화면 설계서 2-1절·요구사항 정의서)
-- [ ] PR 본문 "공통 코드 변경"에 @whans1996 (`ChallengeProgressService` A 영역 한 줄, `UserWithdrawalService` 공통, `AppShell`)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR 본문 "공통 코드 변경"에 @whans1996 (`ChallengeProgressService` A 영역 한 줄, `UserWithdrawalService` 공통, `AppShell`)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #264, 머지 전 완료 표시)
