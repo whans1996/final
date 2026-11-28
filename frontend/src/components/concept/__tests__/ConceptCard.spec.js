@@ -26,12 +26,12 @@ describe('ConceptCard (F-00b AC10)', () => {
   it('AC10 이름, 카테고리, 난이도 라벨, 요약, 평점(소수 1자리), 찜 수를 보인다', () => {
     const wrapper = mountCard({ concept })
 
-    expect(wrapper.find('.name').text()).toBe('JWT 인증')
-    expect(wrapper.find('.category').text()).toBe('Security') // K-1 AC12: 원문 대신 라벨
-    expect(wrapper.find('.difficulty').text()).toBe('주니어')
-    expect(wrapper.find('.summary').text()).toBe(concept.summary)
-    expect(wrapper.find('.rating').text()).toContain('4.0')
-    expect(wrapper.find('.wish').text()).toContain('12')
+    expect(wrapper.find('[data-field="name"]').text()).toBe('JWT 인증')
+    expect(wrapper.find('[data-field="category"]').text()).toBe('Security') // K-1 AC12: 원문 대신 라벨
+    expect(wrapper.find('[data-field="difficulty"]').text()).toBe('주니어')
+    expect(wrapper.find('[data-field="summary"]').text()).toBe(concept.summary)
+    expect(wrapper.find('[data-field="rating"]').text()).toContain('4.0')
+    expect(wrapper.find('[data-field="wish"]').text()).toContain('12')
   })
 
   it('AC10 카드 전체가 /concepts/{id} 링크다', () => {
@@ -44,12 +44,12 @@ describe('ConceptCard (F-00b AC10)', () => {
   it('AC10 다른 난이도도 LEVELS 라벨로 보인다', () => {
     expect(
       mountCard({ concept: { ...concept, difficulty: 'BEGINNER' } })
-        .find('.difficulty')
+        .find('[data-field="difficulty"]')
         .text(),
     ).toBe('입문')
     expect(
       mountCard({ concept: { ...concept, difficulty: 'SENIOR' } })
-        .find('.difficulty')
+        .find('[data-field="difficulty"]')
         .text(),
     ).toBe('숙련')
   })

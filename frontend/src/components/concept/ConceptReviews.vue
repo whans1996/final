@@ -13,6 +13,7 @@ import {
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import ReviewForm from '@/components/concept/ReviewForm.vue'
 import StarRating from '@/components/concept/StarRating.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const PAGE_SIZE = 10
@@ -233,11 +234,16 @@ watch(() => props.conceptId, load, { immediate: true })
 </script>
 
 <template>
-  <div class="reviews">
-    <div class="mine">
-      <button v-if="!auth.isLoggedIn" type="button" data-action="login-to-review" @click="goLogin">
+  <div class="grid min-w-0 gap-4">
+    <div>
+      <BaseButton
+        v-if="!auth.isLoggedIn"
+        variant="secondary"
+        data-action="login-to-review"
+        @click="goLogin"
+      >
         로그인하고 리뷰 남기기
-      </button>
+      </BaseButton>
 
       <ReviewForm
         v-else-if="myReview && editing"
@@ -252,19 +258,38 @@ watch(() => props.conceptId, load, { immediate: true })
         @cancel="cancelEdit"
       />
 
-      <div v-else-if="myReview" class="my-box" data-role="my-review">
-        <div class="my-head">
+      <div
+        v-else-if="myReview"
+        class="grid gap-2 rounded-sm border border-border bg-surface p-3"
+        data-role="my-review"
+      >
+        <div class="flex flex-wrap items-center gap-2">
           <strong>내 리뷰</strong>
           <StarRating :model-value="myReview.rating" readonly />
         </div>
-        <p class="content">{{ myReview.content }}</p>
-        <div class="my-actions">
-          <button type="button" data-action="edit" :disabled="busy" @click="startEdit">수정</button>
-          <button type="button" data-action="delete" :disabled="busy" @click="onDelete">
+        <p class="m-0 [overflow-wrap:anywhere] whitespace-pre-wrap" data-field="content">
+          {{ myReview.content }}
+        </p>
+        <div class="flex gap-2">
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="edit"
+            :disabled="busy"
+            @click="startEdit"
+            >수정</BaseButton
+          >
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="delete"
+            :disabled="busy"
+            @click="onDelete"
+          >
             삭제
-          </button>
+          </BaseButton>
         </div>
-        <p v-if="boxError" class="form-error" role="alert">{{ boxError }}</p>
+        <p v-if="boxError" class="m-0 text-danger" role="alert">{{ boxError }}</p>
       </div>
 
       <ReviewForm
@@ -279,115 +304,53 @@ watch(() => props.conceptId, load, { immediate: true })
       />
     </div>
 
-    <p v-if="loadingList" class="hint">리뷰를 불러오는 중…</p>
-    <p v-else-if="listError" class="form-error" role="alert" data-role="list-error">
+    <p v-if="loadingList" class="m-0 text-text-muted">리뷰를 불러오는 중…</p>
+    <p v-else-if="listError" class="m-0 text-danger" role="alert" data-role="list-error">
       {{ listError }}
     </p>
-    <p v-else-if="items.length === 0" class="hint" data-role="empty">
+    <p v-else-if="items.length === 0" class="m-0 text-text-muted" data-role="empty">
       아직 리뷰가 없습니다. 첫 리뷰를 남겨 주세요
     </p>
     <template v-else>
-      <ul class="list">
-        <li v-for="review in items" :key="review.id" data-role="review" :data-id="review.id">
-          <div class="item-head">
+      <ul class="m-0 grid list-none gap-3 p-0">
+        <li
+          v-for="review in items"
+          :key="review.id"
+          class="grid min-w-0 gap-1 border-b border-border pb-3"
+          data-role="review"
+          :data-id="review.id"
+        >
+          <div class="flex flex-wrap items-center gap-2">
             <StarRating :model-value="review.rating" readonly />
             <RouterLink
               v-if="review.authorId !== null"
               :to="`/users/${review.authorId}`"
-              class="author"
+              class="[overflow-wrap:anywhere]"
               >{{ review.authorNickname }}</RouterLink
             >
-            <span v-else class="author withdrawn">{{ review.authorNickname }}</span>
-            <time :datetime="review.createdAt" class="date">{{ date(review.createdAt) }}</time>
+            <span v-else class="text-text-muted [overflow-wrap:anywhere]">{{
+              review.authorNickname
+            }}</span>
+            <time :datetime="review.createdAt" class="text-sm text-text-muted">{{
+              date(review.createdAt)
+            }}</time>
           </div>
-          <p class="content">{{ review.content }}</p>
+          <p class="m-0 [overflow-wrap:anywhere] whitespace-pre-wrap" data-field="content">
+            {{ review.content }}
+          </p>
         </li>
       </ul>
-      <p v-if="moreError" class="form-error" role="alert">{{ moreError }}</p>
-      <button
+      <p v-if="moreError" class="m-0 text-danger" role="alert">{{ moreError }}</p>
+      <BaseButton
         v-if="hasMore"
-        type="button"
-        class="more"
+        variant="secondary"
+        class="justify-self-center"
         data-action="more"
         :disabled="busy"
         @click="loadMore"
       >
         더 보기
-      </button>
+      </BaseButton>
     </template>
   </div>
 </template>
-
-<style scoped>
-.reviews {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.my-box {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.my-head,
-.item-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.my-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.list {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.list li {
-  display: grid;
-  gap: var(--space-1);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-  min-width: 0;
-}
-
-.content {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.author {
-  overflow-wrap: anywhere;
-}
-
-.withdrawn,
-.date {
-  color: var(--color-text-muted);
-}
-
-.date {
-  font-size: 0.85em;
-}
-
-.more {
-  justify-self: center;
-}
-</style>

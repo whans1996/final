@@ -4,6 +4,7 @@
 import { reactive, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { CONCEPT_CATEGORIES } from '@/utils/conceptCategories'
+import BaseButton from '@/components/common/BaseButton.vue'
 
 const props = defineProps({
   /** { keyword, category, difficulty, sort } */
@@ -11,6 +12,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['change'])
+
+// 입력란·선택 상자 공통 모양 (토큰 색이라 다크에서도 바뀐다)
+const FIELD = 'h-10 min-w-0 rounded-sm border border-border bg-surface px-3 text-text'
 
 const SORTS = [
   { value: 'POPULAR', label: '인기순' },
@@ -31,8 +35,8 @@ function apply() {
 </script>
 
 <template>
-  <form class="filter-bar" role="search" @submit.prevent="apply">
-    <div class="search">
+  <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="apply">
+    <div class="flex min-w-0 flex-[1_1_260px] gap-2">
       <input
         v-model="form.keyword"
         name="keyword"
@@ -40,66 +44,35 @@ function apply() {
         maxlength="50"
         placeholder="개념 이름이나 요약으로 검색"
         aria-label="검색어"
+        class="flex-1"
+        :class="FIELD"
       />
-      <button type="submit">검색</button>
+      <BaseButton type="submit" class="whitespace-nowrap">검색</BaseButton>
     </div>
-    <select v-model="form.category" name="category" aria-label="카테고리" @change="apply">
+    <select
+      v-model="form.category"
+      name="category"
+      aria-label="카테고리"
+      :class="FIELD"
+      @change="apply"
+    >
       <option value="">전체</option>
       <option v-for="c in CONCEPT_CATEGORIES" :key="c.value" :value="c.value">
         {{ c.label }}
       </option>
     </select>
-    <select v-model="form.difficulty" name="difficulty" aria-label="난이도" @change="apply">
+    <select
+      v-model="form.difficulty"
+      name="difficulty"
+      aria-label="난이도"
+      :class="FIELD"
+      @change="apply"
+    >
       <option value="">전체</option>
       <option v-for="l in LEVELS" :key="l.value" :value="l.value">{{ l.label }}</option>
     </select>
-    <select v-model="form.sort" name="sort" aria-label="정렬" @change="apply">
+    <select v-model="form.sort" name="sort" aria-label="정렬" :class="FIELD" @change="apply">
       <option v-for="s in SORTS" :key="s.value" :value="s.value">{{ s.label }}</option>
     </select>
   </form>
 </template>
-
-<style scoped>
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.search {
-  display: flex;
-  flex: 1 1 260px;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-}
-
-input,
-select,
-button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-}
-
-button {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-select {
-  flex: 0 1 auto;
-  min-width: 0;
-}
-</style>

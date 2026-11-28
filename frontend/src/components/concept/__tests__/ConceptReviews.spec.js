@@ -211,7 +211,7 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     expect(item.find('a').exists()).toBe(false)
     expect(item.text()).toContain('탈퇴한 사용자')
     expect(item.find('img').exists()).toBe(false)
-    expect(item.find('.content').text()).toBe('<img src=x onerror=alert(1)>')
+    expect(item.find('[data-field="content"]').text()).toBe('<img src=x onerror=alert(1)>')
   })
 
   it('AC13 불러오는 동안 안내를 보여 준다', async () => {
