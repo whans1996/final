@@ -97,6 +97,7 @@ watch(
     ref="root"
     class="relative max-h-[28rem] max-w-full overflow-auto rounded-md border border-border bg-code-bg text-code-text"
     role="region"
+    data-code-box
     :aria-label="label"
     tabindex="0"
   >

@@ -121,6 +121,22 @@ describe('AnalysisFlowCard (F-07)', () => {
     expect(wrapper.findAll('[data-step]')).toHaveLength(2)
   })
 
+  it('U-1a AC13 재생을 열면 패널로, "목록으로"면 "흐름 재생" 버튼으로 포커스를 옮긴다', async () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: { flow: flow(), analysisId: 3 },
+      attachTo: document.body,
+    })
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-replay]').element)
+
+    await wrapper.get('[data-action="replay-close"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-action="open-replay"]').element)
+    wrapper.unmount()
+  })
+
   it.each([
     ['PENDING', { status: 'PENDING', summary: null, steps: null }],
     ['FAILED', { status: 'FAILED', errorMessage: '실패', summary: null, steps: null }],

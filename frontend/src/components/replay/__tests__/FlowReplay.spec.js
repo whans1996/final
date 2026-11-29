@@ -2,6 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 vi.mock('@/api/analyses', () => ({ fetchAnalysisFile: vi.fn() }))
+// 진짜 useLatestRequest를 쓰되, 만든 요청을 모아 언마운트 뒤 무효인지 본다 (AC10)
+const begun = []
+vi.mock('@/composables/useLatestRequest', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    useLatestRequest: () => {
+      const latest = actual.useLatestRequest()
+      return {
+        ...latest,
+        begin: () => {
+          const req = latest.begin()
+          begun.push(req)
+          return req
+        },
+      }
+    },
+  }
+})
 const tokenize = vi.fn()
 vi.mock('@/composables/useShiki', () => ({ useShiki: () => ({ tokenize }) }))
 
@@ -280,14 +298,17 @@ describe('FlowReplay 늦은 응답 (U-1a AC10)', () => {
   it('AC10 패널이 사라지면 진행 중인 요청 결과를 버린다', async () => {
     const slow = deferred()
     fetchAnalysisFile.mockReturnValueOnce(slow.promise)
+    begun.length = 0
     const wrapper = mountReplay()
-    const warn = vi.spyOn(console, 'warn')
+    expect(begun).toHaveLength(1)
+    expect(begun[0].isCurrent()).toBe(true)
     wrapper.unmount()
     wrappers.length = 0
+    expect(begun[0].isCurrent()).toBe(false)
+    expect(begun[0].signal.aborted).toBe(true)
     slow.resolve(FILES[10])
     await flushPromises()
-    expect(warn).not.toHaveBeenCalled()
-    warn.mockRestore()
+    expect(fetchAnalysisFile).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -386,6 +407,21 @@ describe('FlowReplay 동작 줄이기 (U-1a AC12)', () => {
 })
 
 describe('FlowReplay 접근성 (U-1a AC13)', () => {
+  it('AC13 "다시 시도" 버튼 이름에 보이는 글자가 들어 있고, 자동 재생은 바뀌는 이름만 쓴다', async () => {
+    fetchAnalysisFile.mockRejectedValueOnce({ response: { data: { message: '실패' } } })
+    const wrapper = mountReplay()
+    await flushPromises()
+
+    expect(button(wrapper, 'replay-retry').attributes('aria-label')).toContain('다시 시도')
+    expect(button(wrapper, 'replay-play').attributes('aria-pressed')).toBeUndefined()
+  })
+
+  it('AC13 열리면 패널에 포커스가 간다 (←→ 키를 바로 쓰게)', async () => {
+    const wrapper = mountReplay()
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-replay]').element)
+  })
+
   it('AC13 버튼은 모두 aria-label이 있다', async () => {
     const wrapper = mountReplay()
     await flushPromises()

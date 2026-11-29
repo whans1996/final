@@ -9,7 +9,7 @@ export const AUTO_PLAY_MS = 4000
 // 범위 첫 줄을 코드 상자 가운데로 옮긴다. 위치는 utils/symbolRange가 찾고, 못 찾으면 파일 전체와 안내를 보여 준다.
 // 파일은 패널이 열린 동안 fileId별로 한 번만 부르고, 늦게 온 앞 단계 응답은 버린다 (useLatestRequest).
 // 동작 줄이기(reduce)면 자동 재생이 없고 형광펜·스크롤도 즉시다.
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, List, Pause, Play } from 'lucide-vue-next'
 import { fetchAnalysisFile } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -29,6 +29,7 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const reduced = useReducedMotion()
+const root = ref(null)
 const latest = useLatestRequest()
 
 const steps = computed(() => props.flow.steps ?? [])
@@ -103,8 +104,9 @@ function stepBy(delta) {
 
 function onKey(event) {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
   // 코드 상자 안에서는 ←→가 가로 스크롤이다
-  if (event.target?.closest?.('[role="region"]')) return
+  if (event.target?.closest?.('[data-code-box]')) return
   event.preventDefault()
   go(index.value + (event.key === 'ArrowRight' ? 1 : -1))
 }
@@ -130,12 +132,15 @@ function schedule() {
 
 watch([index, status, playing, reduced], schedule)
 
+// 열리면 패널에 포커스를 둬 ←→ 키를 바로 쓰게 한다 (AC13)
+onMounted(() => root.value?.focus())
 onBeforeUnmount(clearTimer)
 </script>
 
 <template>
   <section
-    class="flex min-w-0 flex-col gap-3"
+    ref="root"
+    class="flex min-w-0 flex-col gap-3 rounded-md focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     data-replay
     aria-label="흐름 재생"
     tabindex="-1"
@@ -172,7 +177,6 @@ onBeforeUnmount(clearTimer)
           size="sm"
           data-action="replay-play"
           :aria-label="playing ? '자동 재생 일시정지' : '자동 재생 시작'"
-          :aria-pressed="playing ? 'true' : 'false'"
           :disabled="!playing && isLast"
           @click="togglePlay"
         >
@@ -233,7 +237,7 @@ onBeforeUnmount(clearTimer)
         variant="secondary"
         size="sm"
         data-action="replay-retry"
-        aria-label="이 단계 파일 다시 불러오기"
+        aria-label="이 단계 파일 다시 시도"
         @click="retry"
       >
         다시 시도
