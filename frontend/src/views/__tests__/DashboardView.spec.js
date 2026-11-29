@@ -335,6 +335,18 @@ describe('DashboardView (F-16 SC-04)', () => {
       expect(section(wrapper, 'continue').find('[data-action="new-analysis"]').exists()).toBe(false)
     })
 
+    it('AC14 분석이 하나도 없으면 빈 이어서 학습에 분석 요청 링크가 보인다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue({ items: [], page: 1, size: 3, total: 0 })
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ continueQuizzes: [], continueTotal: 0 }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(
+        section(wrapper, 'continue').find('[data-action="new-analysis"]').attributes('href'),
+      ).toBe('/analyses/new')
+    })
+
     it('AC14 조회가 실패하면 오류와 다시 시도가 보이고, 누르면 다시 부른다', async () => {
       learningApi.fetchLearningSummary.mockRejectedValueOnce(
         apiError(500, { code: 'COMMON_500', message: '서버 오류' }),

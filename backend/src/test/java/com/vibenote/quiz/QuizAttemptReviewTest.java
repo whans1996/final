@@ -80,6 +80,24 @@ class QuizAttemptReviewTest extends QuizTestSupport {
     }
 
     @Test
+    void AC3_체크로_읽음이던_카드가_학습함이_되면_체크_계획이_퀴즈_완료로_바뀌고_review는_null이다() throws Exception {
+        long u = createUser("l1c3c");
+        long a = insertConcept("f14-test-l1c3-checked", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        long planId = plan(u, a, "2026-11-18", "DONE");
+        Object doneAt = planRow(planId).get("done_at");
+
+        submit(u, quiz, q.get(0), 0)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review").value(nullValue()));
+
+        Map<String, Object> row = planRow(planId);
+        assertThat(row.get("done_via")).isEqualTo("QUIZ");
+        assertThat(row.get("done_at")).isEqualTo(doneAt); // 완료 시각은 그대로
+    }
+
+    @Test
     void AC3_다른_문항이_오답_노트에_남아_있으면_TODO는_그대로이고_review는_null이다() throws Exception {
         long u = createUser("l1c3b");
         long a = insertConcept("f14-test-l1c3b-a", "PUBLISHED");

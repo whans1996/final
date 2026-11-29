@@ -7,6 +7,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.learning.LearningQueryService;
+import com.vibenote.learning.domain.ConceptLearningState;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
@@ -17,6 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -201,7 +203,7 @@ public class ReviewPlanService {
             throw new BusinessException(ErrorCode.REVIEW_PLAN_409);
         }
         LocalDateTime doneAt = status == ReviewPlanStatus.DONE ? now() : null;
-        ReviewPlanDoneVia doneVia = doneAt != null ? ReviewPlanDoneVia.CHECK : null;
+        ReviewPlanDoneVia doneVia = doneAt != null ? doneVia(userId, plan.getConceptId()) : null;
         mapper.updateStatus(userId, planId, status, doneAt, doneVia);
         refreshChallenges(userId, doneAt != null ? doneAt : plan.getDoneAt());
         plan.setStatus(status);
@@ -222,6 +224,15 @@ public class ReviewPlanService {
         if (plan.getStatus() == ReviewPlanStatus.DONE) {
             refreshChallenges(userId, plan.getDoneAt());
         }
+    }
+
+    /** 체크 완료의 방식. 퀴즈 필요 카드를 이미 퀴즈로 학습했으면 QUIZ, 아니면 CHECK (L-1c AC8, PR 리뷰). */
+    private ReviewPlanDoneVia doneVia(long userId, long conceptId) {
+        ConceptLearningState state =
+                learningQueryService.states(userId, List.of(conceptId)).get(conceptId);
+        return state.quizRequired() && state.learned()
+                ? ReviewPlanDoneVia.QUIZ
+                : ReviewPlanDoneVia.CHECK;
     }
 
     /** 완료 시각이 생기거나 사라진 날짜의 복습 챌린지를 다시 센다. */
@@ -302,22 +313,40 @@ public class ReviewPlanService {
     }
 
     /**
-     * 그 개념이 퀴즈로 학습함이 되었을 때 TODO를 완료(doneVia QUIZ)한다 (L-1c AC3). 그 완료 날짜의 복습 챌린지를 다시 센다. 호출자의 트랜잭션에
-     * 참여한다.
+     * 이번 풀이로 학습함이 된 개념마다 TODO를 완료(doneVia QUIZ, doneAt = 제출 시각)하고 (L-1c AC3), 체크로 "읽음"이던 완료 계획을 퀴즈
+     * 완료로 바꾼다 (완료 시각은 그대로, PR 리뷰). 바뀐 완료 날짜마다 복습 챌린지를 한 번씩 다시 센다. 호출자의 트랜잭션에 참여한다.
      *
-     * @return 완료한 계획의 날짜. TODO가 없으면 비어 있다
+     * @param doneAt 제출 시각
+     * @return TODO를 완료한 개념 id → 그 계획 날짜
      */
     @Transactional
-    public Optional<LocalDate> completeByQuiz(long userId, long conceptId) {
-        Optional<ReviewPlan> todo = mapper.findTodo(userId, conceptId);
-        if (todo.isEmpty()) {
-            return Optional.empty();
+    public Map<Long, LocalDate> completeByQuiz(
+            long userId, Collection<Long> conceptIds, LocalDateTime doneAt) {
+        Map<Long, LocalDate> completed = new HashMap<>();
+        Set<LocalDate> doneDates = new TreeSet<>();
+        for (long conceptId : new TreeSet<>(conceptIds)) {
+            Optional<ReviewPlan> todo = mapper.findTodo(userId, conceptId);
+            if (todo.isPresent()) {
+                mapper.updateStatus(
+                        userId,
+                        todo.get().getId(),
+                        ReviewPlanStatus.DONE,
+                        doneAt,
+                        ReviewPlanDoneVia.QUIZ);
+                completed.put(conceptId, todo.get().getPlanDate());
+                doneDates.add(doneAt.toLocalDate());
+            }
+            List<LocalDate> checked = mapper.findCheckedDoneDates(userId, conceptId);
+            if (!checked.isEmpty()) {
+                mapper.markCheckedAsQuiz(userId, conceptId);
+                doneDates.addAll(checked);
+            }
         }
-        LocalDateTime doneAt = now();
-        mapper.updateStatus(
-                userId, todo.get().getId(), ReviewPlanStatus.DONE, doneAt, ReviewPlanDoneVia.QUIZ);
-        refreshChallenges(userId, doneAt);
-        return Optional.of(todo.get().getPlanDate());
+        doneDates.forEach(
+                date ->
+                        challengeProgressService.refresh(
+                                userId, ChallengeGoalType.REVIEW_COUNT, date));
+        return completed;
     }
 
     /**

@@ -40,8 +40,8 @@ public record ReviewPlanItemResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         nullable = true,
                         description =
-                                "어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈 정답으로 학습함이 되어 자동 완료). TODO면 null"
-                                        + " (L-1c)",
+                                "어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이"
+                                        + " 됨). TODO면 null (L-1c)",
                         example = "CHECK")
                 ReviewPlanDoneVia doneVia,
         @Schema(

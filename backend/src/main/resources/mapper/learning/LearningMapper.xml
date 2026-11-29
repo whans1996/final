@@ -6,7 +6,11 @@
 -->
 <mapper namespace="com.vibenote.learning.LearningMapper">
 
-    <!-- 열 수 있는 문항: 삭제하지 않은 내 분석, 지금 내가 속한 팀에 공유된 삭제하지 않은 분석의 개념 있는 문항 (L-1b와 같은 규칙) -->
+    <!--
+      열 수 있는 문항: 삭제하지 않은 내 분석, 지금 내가 속한 팀에 공유된 삭제하지 않은 분석의 개념 있는 문항 (L-1b와 같은 규칙).
+      분석 조건을 바꾸면 QuizMapper.xml wrongNotes도 같이 바꾼다 ("학습함 = 오답 노트에 없음"이 이 둘의 일치에 기댄다).
+      wrongNotes는 개념 없는 문항도 다뤄 이 조각을 include하지 않는다.
+    -->
     <sql id="openableQuestions">
         SELECT oq_q.id AS question_id, oq_q.concept_id
         FROM quiz_questions oq_q

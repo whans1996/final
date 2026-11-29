@@ -73,6 +73,17 @@
         LIMIT 1
     </select>
 
+    <select id="findCheckedDoneDates" resultType="java.time.LocalDate">
+        SELECT DISTINCT DATE(done_at)
+        FROM review_plans
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'DONE' AND done_via = 'CHECK'
+    </select>
+
+    <update id="markCheckedAsQuiz">
+        UPDATE review_plans SET done_via = 'QUIZ'
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'DONE' AND done_via = 'CHECK'
+    </update>
+
     <!-- findTodo의 잠금 읽기. READ COMMITTED에서는 맞는 행만 잠그고 gap은 잠그지 않는다 -->
     <select id="findTodoLocking" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
         SELECT <include refid="columns"/>

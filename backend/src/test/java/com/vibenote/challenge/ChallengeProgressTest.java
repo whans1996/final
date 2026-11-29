@@ -133,6 +133,31 @@ class ChallengeProgressTest extends ChallengeTestSupport {
         assertThat(progressOf(c, u)).isEqualTo(3);
     }
 
+    @Test
+    void L1c_AC3_정답으로_TODO를_마치면_오늘을_세고_체크로_읽음이던_카드가_학습함이_되면_체크한_날을_센다() throws Exception {
+        long u = insertUser("f25u");
+        long c = insertChallenge("C", "2026-11-20", "2026-11-30", "REVIEW_COUNT", 10);
+        insertParticipant(c, u);
+        long todoCard = insertConcept("f25-test-l1c3-todo");
+        long readCard = insertConcept("f25-test-l1c3-read");
+        long todoQuiz = quizFor(u, todoCard);
+        long readQuiz = quizFor(u, readCard);
+        insertPlan(u, todoCard, "2026-11-26", "TODO", null);
+        donePlan(u, readCard, "2026-11-21 10:00:00", "CHECK"); // 읽음 → 아직 세지 않는다
+
+        submitQuiz(u, todoQuiz); // TODO가 오늘 퀴즈로 완료된다
+        assertThat(progressOf(c, u)).isEqualTo(1);
+        submitQuiz(u, readQuiz); // 11-21 체크가 학습함이 된다
+        assertThat(progressOf(c, u)).isEqualTo(2);
+    }
+
+    /** 그 개념 문항 하나짜리 퀴즈 (정답 0번). */
+    long quizFor(long userId, long conceptId) {
+        long quiz = insertQuiz(insertAnalysis(userId, "DONE", "2026-11-18 09:00:00", false));
+        jdbc.update("UPDATE quiz_questions SET concept_id = ? WHERE quiz_id = ?", conceptId, quiz);
+        return quiz;
+    }
+
     // ── AC6 퀴즈 ──
 
     @Test

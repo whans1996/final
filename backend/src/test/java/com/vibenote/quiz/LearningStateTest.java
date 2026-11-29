@@ -169,4 +169,19 @@ class LearningStateTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.items[1].id").value(p2))
                 .andExpect(jsonPath("$.items[1].quizRequired").value(false));
     }
+
+    @Test
+    void AC8_퀴즈로_이미_학습함인_카드를_체크하면_doneVia가_QUIZ다() throws Exception {
+        long u = createUser("l1c8q");
+        long card = insertConcept("f14-test-l1c8-learned", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, card);
+        insertAttempt(quiz, u, LocalDateTime.of(2026, 11, 19, 9, 0), q, 0);
+        long p = todoPlan(u, card);
+
+        patchPlan(u, p, "DONE")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.doneVia").value("QUIZ"))
+                .andExpect(jsonPath("$.quizRequired").value(true));
+    }
 }

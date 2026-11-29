@@ -163,14 +163,12 @@ public class QuizService {
                         .addWrongAnswers(userId, wrongConcepts, now.toLocalDate().plusDays(1))
                         .stream()
                         .collect(Collectors.toMap(WrongResult::conceptId, Function.identity()));
-        Map<Long, LocalDate> completed = new HashMap<>();
-        learningQueryService.states(userId, correctConcepts).values().stream()
-                .filter(ConceptLearningState::learned)
-                .forEach(
-                        state ->
-                                reviewPlanService
-                                        .completeByQuiz(userId, state.conceptId())
-                                        .ifPresent(date -> completed.put(state.conceptId(), date)));
+        Set<Long> learned =
+                learningQueryService.states(userId, correctConcepts).values().stream()
+                        .filter(ConceptLearningState::learned)
+                        .map(ConceptLearningState::conceptId)
+                        .collect(Collectors.toSet());
+        Map<Long, LocalDate> completed = reviewPlanService.completeByQuiz(userId, learned, now);
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {

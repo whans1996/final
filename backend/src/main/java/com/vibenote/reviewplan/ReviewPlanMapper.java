@@ -61,6 +61,17 @@ public interface ReviewPlanMapper {
     /** 그 회원의 그 개념 TODO 계획 (하나만 둔다). */
     Optional<ReviewPlan> findTodo(@Param("userId") long userId, @Param("conceptId") long conceptId);
 
+    /** 그 개념의 체크 완료(DONE, doneVia CHECK) 계획들의 완료 날짜 (중복 없음). */
+    List<LocalDate> findCheckedDoneDates(
+            @Param("userId") long userId, @Param("conceptId") long conceptId);
+
+    /**
+     * 그 개념의 체크 완료 계획을 모두 퀴즈 완료(doneVia QUIZ)로 바꾼다. 완료 시각은 그대로다.
+     *
+     * @return 바꾼 행 수
+     */
+    int markCheckedAsQuiz(@Param("userId") long userId, @Param("conceptId") long conceptId);
+
     /**
      * {@link #findTodo}와 같지만 잠금 읽기(FOR SHARE)라 트랜잭션 격리 수준과 상관없이 다른 트랜잭션이 막 커밋한 TODO도 본다. 오답 계획을 넣다가
      * 중복으로 무시됐을 때 동시에 들어온 TODO를 확인하는 데만 쓴다 (L-1c PR 리뷰).
