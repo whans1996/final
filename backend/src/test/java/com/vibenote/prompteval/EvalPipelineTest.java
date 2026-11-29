@@ -2,6 +2,7 @@ package com.vibenote.prompteval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.vibenote.analysis.structure.AnalysisStructureResponse;
 import com.vibenote.common.Level;
 import com.vibenote.concept.ConceptStatus;
 import com.vibenote.concept.domain.Concept;
@@ -15,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -308,6 +310,48 @@ class EvalPipelineTest {
                                                     "explanation"));
             assertThat(quiz).anySatisfy(q -> assertThat(q.get("conceptName")).isNotNull());
             assertThat(map(result, "skipped")).isEmpty();
+        }
+    }
+
+    /** SD-1 AC1: 구조 그래프(코드 계산, LLM 없음)를 단계와 상관없이 보고서 최상위에 남긴다. */
+    @Test
+    void SD1_AC1_보고서에_structure가_있다() throws IOException {
+        Path zip = todoZip();
+        for (String stage : List.of("all", "overview")) {
+            List<LlmStage> calls = new ArrayList<>();
+            LlmClient mock = fake();
+            LlmClient llm =
+                    request -> {
+                        calls.add(request.stage());
+                        return mock.complete(request);
+                    };
+
+            Map<String, Object> report =
+                    pipeline(llm).run(fixture(zip), options(stage, List.of(Level.JUNIOR)));
+
+            assertThat(report.get("structure")).isInstanceOf(AnalysisStructureResponse.class);
+            AnalysisStructureResponse structure =
+                    (AnalysisStructureResponse) report.get("structure");
+            Map<Long, String> paths = new HashMap<>();
+            structure.nodes().forEach(n -> paths.put(n.fileId(), n.path()));
+            assertThat(paths.values())
+                    .containsExactlyInAnyOrder(
+                            "src/main/java/todo/TodoController.java",
+                            "src/main/java/todo/TodoService.java",
+                            "src/main/java/todo/TodoMapper.java");
+            assertThat(structure.edges())
+                    .extracting(e -> paths.get(e.from()) + " -> " + paths.get(e.to()))
+                    .contains(
+                            "src/main/java/todo/TodoController.java ->"
+                                    + " src/main/java/todo/TodoService.java",
+                            "src/main/java/todo/TodoService.java ->"
+                                    + " src/main/java/todo/TodoMapper.java");
+            assertThat(structure.edgesTruncated()).isFalse();
+            assertThat(structure.unresolvedTruncated()).isFalse();
+            // 구조 계산은 LLM을 부르지 않는다 (overview 단계는 개요 1회뿐)
+            if (stage.equals("overview")) {
+                assertThat(calls).containsExactly(LlmStage.OVERVIEW);
+            }
         }
     }
 

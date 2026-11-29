@@ -176,8 +176,8 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/SD-1-landing-sample`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] 러너 보고서 `structure` (AC1)
+- [ ] AC별 실패 테스트 작성 (red 확인) — AC1 ✅
+- [x] 러너 보고서 `structure` (AC1). `StructureService.analyze(analyzer, files, apis, budget)` 정적 메서드로 빼 서비스와 러너가 같은 경로
 - [ ] `scripts/landing-sample.mjs` fetch·build·check (AC2~AC8)
 - [ ] 사람 요청 → prompt-evaluator로 GMS 러너 1회
 - [ ] 초안 다듬기 → 사람 확인 → `sample.json` 고정 (AC7)

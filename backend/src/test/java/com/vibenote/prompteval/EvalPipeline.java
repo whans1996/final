@@ -25,6 +25,10 @@ import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.SourceFile;
 import com.vibenote.analysis.pipeline.ZipArchiveReader;
+import com.vibenote.analysis.structure.AnalysisStructureResponse;
+import com.vibenote.analysis.structure.StructureAnalyzer;
+import com.vibenote.analysis.structure.StructureProperties;
+import com.vibenote.analysis.structure.StructureService;
 import com.vibenote.common.Level;
 import com.vibenote.concept.ConceptStatus;
 import com.vibenote.concept.domain.Concept;
@@ -157,10 +161,23 @@ final class EvalPipeline {
         report.put("expectedCalls", expected);
         report.put("index", baseIndex.stream().map(EvalPipeline::indexRow).toList());
         report.put("apis", apis);
+        report.put("structure", structure(baseFiles, apis));
         report.put("results", results);
         report.put("units", units);
         report.put("totals", llm.totals());
         return report;
+    }
+
+    /**
+     * 구조 그래프 (SD-1 AC1). 앱의 구조 탭과 같은 계산이고 LLM을 부르지 않는다. 개요의 API 목록은 같은 선별 파일로 탐지한 값이라 단계와 상관없이 탐지
+     * 결과를 쓴다.
+     */
+    private AnalysisStructureResponse structure(List<AnalysisFile> files, List<ApiEndpoint> apis) {
+        StructureProperties p = settings.structure();
+        StructureAnalyzer analyzer =
+                new StructureAnalyzer(
+                        p.maxEdges(), p.maxUnresolved(), p.maxWorkSteps(), p.maxWorkTime());
+        return StructureService.analyze(analyzer, files, apis, analyzer.newBudget());
     }
 
     private Map<String, Object> runLevel(

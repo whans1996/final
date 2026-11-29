@@ -3,6 +3,7 @@ package com.vibenote.analysis.structure;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiDetector;
 import com.vibenote.analysis.explain.ApiEndpoint;
@@ -54,14 +55,29 @@ public class StructureService {
     /** 자리를 얻은 뒤에 파일을 읽고 예산을 만든다. 예산을 다 쓴 결과(시간에 따라 달라질 수 있음)는 캐시하지 않는다. */
     private Computed compute(long analysisId, AnalysisOverview overview) {
         var files = analysisService.findFiles(analysisId);
-        List<ApiEndpoint> apis = overview == null ? null : overview.apis();
+        WorkBudget budget = analyzer.newBudget();
+        AnalysisStructureResponse response =
+                analyze(analyzer, files, overview == null ? null : overview.apis(), budget);
+        return new Computed(response, !budget.exhausted());
+    }
+
+    /**
+     * 선별 파일과 개요의 API 목록으로 구조를 계산한다. 서비스와 평가 러너(SD-1 AC1, 보고서 {@code structure})가 같은 경로를 쓴다.
+     *
+     * @param apis 개요의 API 목록. 개요가 없으면(진행 중) null이고 HTTP 판정을 건너뛴다
+     */
+    public static AnalysisStructureResponse analyze(
+            StructureAnalyzer analyzer,
+            List<AnalysisFile> files,
+            List<ApiEndpoint> apis,
+            WorkBudget budget) {
         // 개요의 API 목록은 같은 선별 파일로 탐지한 것이다. 잘렸거나 건너뛴 매핑이 있었는지, 다른 파일의 같은 method+path를
         // 목록에서 뺐는지(#122)는 다시 훑어 안다
         boolean incomplete = false;
-        if (overview != null) {
+        if (apis != null) {
             ApiDetector.Detection detection = ApiDetector.scan(files);
             incomplete = detection.incomplete();
-            if (apis != null && !detection.duplicates().isEmpty()) {
+            if (!detection.duplicates().isEmpty()) {
                 // 저장된 개요에 같은 method+path가 있을 때만 덧붙인다. 없으면 중복만 유일한 후보가 되어 틀린 간선을 확정한다
                 Set<String> keys = new HashSet<>();
                 apis.forEach(api -> keys.add(api.method() + " " + api.path()));
@@ -72,9 +88,6 @@ public class StructureService {
                 apis = merged;
             }
         }
-        WorkBudget budget = analyzer.newBudget();
-        AnalysisStructureResponse response =
-                analyzer.analyze(files, apis, ContextPathReader.read(files), incomplete, budget);
-        return new Computed(response, !budget.exhausted());
+        return analyzer.analyze(files, apis, ContextPathReader.read(files), incomplete, budget);
     }
 }
