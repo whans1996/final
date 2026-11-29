@@ -5,6 +5,7 @@ import * as reviewPlansApi from '@/api/reviewPlans'
 import * as analysesApi from '@/api/analyses'
 import * as recommendationsApi from '@/api/recommendations'
 import * as challengesApi from '@/api/challenges'
+import * as learningApi from '@/api/learning'
 import { myChallenge } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, mountAt } from './viewTestUtils'
@@ -13,6 +14,41 @@ vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
 vi.mock('@/api/recommendations')
 vi.mock('@/api/challenges')
+vi.mock('@/api/learning')
+
+function learningSummary(partial = {}) {
+  return {
+    learnedCount: 12,
+    readCount: 3,
+    wrongNoteCount: 4,
+    quizAccuracy: 75,
+    continueQuizzes: [
+      {
+        analysisId: 41,
+        analysisTitle: '인증 흐름',
+        quizId: 19,
+        questionCount: 6,
+        analysisCreatedAt: '2026-11-29T20:41:10+09:00',
+      },
+      {
+        analysisId: 40,
+        analysisTitle: '게시판',
+        quizId: 18,
+        questionCount: 5,
+        analysisCreatedAt: '2026-11-28T20:41:10+09:00',
+      },
+      {
+        analysisId: 39,
+        analysisTitle: '제목 없는 분석',
+        quizId: 17,
+        questionCount: 4,
+        analysisCreatedAt: '2026-11-27T20:41:10+09:00',
+      },
+    ],
+    continueTotal: 5,
+    ...partial,
+  }
+}
 
 function concept(id) {
   return {
@@ -83,6 +119,7 @@ describe('DashboardView (F-16 SC-04)', () => {
       size: 3,
       total: 2,
     })
+    learningApi.fetchLearningSummary.mockResolvedValue(learningSummary())
   })
 
   it('AC8 제목과 세 절을 각각 불러온다', async () => {
@@ -255,5 +292,74 @@ describe('DashboardView (F-16 SC-04)', () => {
 
     expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(2)
     expect(section(wrapper, 'challenges').findAll('[data-challenge-id]')).toHaveLength(2)
+  })
+
+  describe('L-1c', () => {
+    it('AC14 학습 현황(학습함·읽음·정답률·오답 노트)과 이어서 학습 3개·외 n개를 한 요청으로 보여 준다', async () => {
+      const { wrapper } = await mountView()
+
+      expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(1)
+      const stats = section(wrapper, 'learning-stats')
+      expect(stats.find('h2').text()).toBe('학습 현황')
+      expect(stats.find('[data-stat="learned"] dd').text()).toBe('12')
+      expect(stats.find('[data-stat="read"] dd').text()).toBe('3')
+      expect(stats.find('[data-stat="accuracy"] dd').text()).toBe('75%')
+      expect(stats.find('[data-action="stat-wrong-notes"]').text()).toBe('4개')
+      expect(stats.find('[data-action="stat-wrong-notes"]').attributes('href')).toBe('/wrong-notes')
+
+      const cont = section(wrapper, 'continue')
+      expect(cont.find('h2').text()).toBe('이어서 학습')
+      const rows = cont.findAll('[data-continue-analysis]')
+      expect(rows.map((r) => r.attributes('data-continue-analysis'))).toEqual(['41', '40', '39'])
+      expect(rows[0].text()).toContain('인증 흐름')
+      expect(rows[0].find('[data-action="solve-quiz"]').attributes('href')).toBe(
+        '/analyses/41/quiz',
+      )
+      expect(cont.find('[data-message="continue-more"]').text()).toBe('외 2개')
+    })
+
+    it('AC14 정답률이 null이면 "-", 안 푼 퀴즈가 없으면 "모든 퀴즈를 풀었어요"', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ quizAccuracy: null, continueQuizzes: [], continueTotal: 0 }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(section(wrapper, 'learning-stats').find('[data-stat="accuracy"] dd').text()).toBe('-')
+      expect(section(wrapper, 'continue').find('[data-message="continue-empty"]').text()).toBe(
+        '모든 퀴즈를 풀었어요.',
+      )
+      expect(section(wrapper, 'continue').find('[data-message="continue-more"]').exists()).toBe(
+        false,
+      )
+      // 분석이 있으면 분석 요청 링크는 없다
+      expect(section(wrapper, 'continue').find('[data-action="new-analysis"]').exists()).toBe(false)
+    })
+
+    it('AC14 분석이 하나도 없으면 빈 이어서 학습에 분석 요청 링크가 보인다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue({ items: [], page: 1, size: 3, total: 0 })
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ continueQuizzes: [], continueTotal: 0 }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(
+        section(wrapper, 'continue').find('[data-action="new-analysis"]').attributes('href'),
+      ).toBe('/analyses/new')
+    })
+
+    it('AC14 조회가 실패하면 오류와 다시 시도가 보이고, 누르면 다시 부른다', async () => {
+      learningApi.fetchLearningSummary.mockRejectedValueOnce(
+        apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+      )
+      const { wrapper } = await mountView()
+      const panel = section(wrapper, 'learning')
+
+      expect(panel.find('[role="alert"]').text()).toContain('서버 오류')
+      await panel.find('[role="alert"] button').trigger('click')
+      await flushPromises()
+
+      expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(2)
+      expect(section(wrapper, 'learning-stats').exists()).toBe(true)
+    })
   })
 })

@@ -30,6 +30,9 @@ public interface QuizMapper {
     /** id 오름차순. */
     List<QuizQuestion> findQuestions(@Param("quizId") long quizId);
 
+    /** 그 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 id (L-1c AC6). */
+    List<Long> findDraftConceptIds(@Param("quizId") long quizId);
+
     /** 내 가장 최근 풀이 ({@code created_at}, 같으면 id가 큰 것). */
     Optional<QuizAttempt> findLastAttempt(
             @Param("quizId") long quizId, @Param("userId") long userId);

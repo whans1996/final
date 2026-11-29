@@ -4,6 +4,7 @@ import com.vibenote.common.Level;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.domain.Concept;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.learning.LearningQueryService;
 import com.vibenote.recommendation.domain.ConceptCount;
 import com.vibenote.recommendation.domain.RecommendationReason;
 import com.vibenote.recommendation.dto.ReasonSource;
@@ -35,6 +36,7 @@ public class RecommendationService {
     private final ConceptQueryService conceptQueryService;
     private final UserService userService;
     private final RecommendationReasonGenerator generator;
+    private final LearningQueryService learningQueryService;
     private final Clock clock;
 
     public RecommendationService(
@@ -42,11 +44,13 @@ public class RecommendationService {
             ConceptQueryService conceptQueryService,
             UserService userService,
             RecommendationReasonGenerator generator,
+            LearningQueryService learningQueryService,
             Clock clock) {
         this.mapper = mapper;
         this.conceptQueryService = conceptQueryService;
         this.userService = userService;
         this.generator = generator;
+        this.learningQueryService = learningQueryService;
         this.clock = clock;
     }
 
@@ -100,7 +104,8 @@ public class RecommendationService {
             return List.of();
         }
         List<Concept> wished = conceptQueryService.findWishedByUser(userId);
-        Set<Long> excluded = new HashSet<>(mapper.findReviewedConceptIds(userId));
+        // 학습함인 카드는 뺀다 (L-1c AC10, 예전의 "복습 끝남" 제외를 대신함)
+        Set<Long> excluded = new HashSet<>(learningQueryService.learnedConceptIds(userId));
         excluded.addAll(mapper.findDueTodoConceptIds(userId, LocalDate.now(clock)));
         wished.forEach(c -> excluded.add(c.getId()));
 

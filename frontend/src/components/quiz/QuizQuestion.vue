@@ -1,9 +1,11 @@
 <script setup>
 // SC-08 문항 하나 (F-14 AC10). result가 없으면 풀이(라디오), 있으면 결과(정오·내 답·정답·해설·관련 카드)를 보여 준다.
+// 제출 결과에 review가 있으면 복습 처리 한 줄을 붙인다 (L-1c AC12. 지난 풀이 상세는 review가 null).
 // order는 표시 순서다: order[화면 위치] = 저장된 선지 위치 (L-1b AC11 선지 다시 섞기). 라디오 값·v-model과
 // result의 selectedIndex·answerIndex는 모두 저장된 위치라, 섞어 보여도 제출·정답 강조가 맞는 선지에 붙는다.
 import { computed } from 'vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import { reviewLabel } from '@/utils/quizFormat'
 import { identityOrder } from '@/utils/quizShuffle'
 
 const props = defineProps({
@@ -96,6 +98,14 @@ function choiceClass(index) {
         </li>
       </ol>
       <p class="break-words" data-part="explanation">{{ result.explanation }}</p>
+      <p
+        v-if="reviewLabel(result.review)"
+        class="text-sm"
+        :class="result.review.action === 'COMPLETED' ? 'text-success' : 'text-text-muted'"
+        :data-review="result.review.action"
+      >
+        {{ reviewLabel(result.review) }}
+      </p>
       <ConceptCard v-if="result.concept" :concept="result.concept" />
     </template>
   </li>

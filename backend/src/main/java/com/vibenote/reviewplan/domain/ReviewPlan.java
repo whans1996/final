@@ -1,11 +1,12 @@
 package com.vibenote.reviewplan.domain;
 
+import com.vibenote.reviewplan.ReviewPlanDoneVia;
 import com.vibenote.reviewplan.ReviewPlanReason;
 import com.vibenote.reviewplan.ReviewPlanStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** review_plans 행 (V1). {@code doneAt}은 DONE일 때만 값이 있다. */
+/** review_plans 행 (V1, done_via V19). {@code doneAt}·{@code doneVia}는 DONE일 때만 값이 있다. */
 public class ReviewPlan {
 
     private Long id;
@@ -15,6 +16,7 @@ public class ReviewPlan {
     private ReviewPlanStatus status;
     private ReviewPlanReason reason;
     private LocalDateTime doneAt;
+    private ReviewPlanDoneVia doneVia;
     private LocalDateTime createdAt;
 
     public Long getId() {
@@ -67,6 +69,14 @@ public class ReviewPlan {
 
     public LocalDateTime getDoneAt() {
         return doneAt;
+    }
+
+    public ReviewPlanDoneVia getDoneVia() {
+        return doneVia;
+    }
+
+    public void setDoneVia(ReviewPlanDoneVia doneVia) {
+        this.doneVia = doneVia;
     }
 
     public void setDoneAt(LocalDateTime doneAt) {

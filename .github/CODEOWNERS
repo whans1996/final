@@ -71,6 +71,7 @@
 **/vibenote/quiz/                            @whans1996
 **/vibenote/reviewplan/                      @whans1996
 **/vibenote/recommendation/                  @whans1996
+**/vibenote/learning/                         @whans1996
 **/vibenote/challenge/                       @whans1996
 **/vibenote/prompteval/                      @whans1996
 **/vibenote/seedsource/                      @whans1996
@@ -80,6 +81,7 @@
 /backend/src/main/resources/mapper/quiz/     @whans1996
 /backend/src/main/resources/mapper/reviewplan/ @whans1996
 /backend/src/main/resources/mapper/recommendation/ @whans1996
+/backend/src/main/resources/mapper/learning/ @whans1996
 /backend/src/main/resources/mapper/challenge/ @whans1996
 /backend/src/main/resources/mapper/interview/ @whans1996
 /backend/src/main/resources/prompts/         @whans1996
@@ -95,6 +97,7 @@
 /frontend/src/api/**/quizzes.*               @whans1996
 /frontend/src/api/**/reviewPlans.*           @whans1996
 /frontend/src/api/**/recommendations.*       @whans1996
+/frontend/src/api/**/learning.*              @whans1996
 /frontend/src/api/**/challenges.*            @whans1996
 /frontend/src/api/**/adminChallenges.*       @whans1996
 /frontend/src/utils/**/analysisStatus.*      @whans1996
@@ -113,6 +116,7 @@
 /frontend/src/views/**/ReviewPlan*           @whans1996
 /frontend/src/components/reviewplan/         @whans1996
 /frontend/src/views/dashboard/               @whans1996
+/frontend/src/components/dashboard/          @whans1996
 /frontend/src/views/**/Dashboard*            @whans1996
 /frontend/src/components/recommendation/     @whans1996
 /frontend/src/views/challenge/               @whans1996

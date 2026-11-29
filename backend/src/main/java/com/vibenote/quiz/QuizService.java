@@ -21,24 +21,35 @@ import com.vibenote.quiz.dto.QuizAttemptSummaryResponse;
 import com.vibenote.quiz.dto.QuizQuestionResponse;
 import com.vibenote.quiz.dto.QuizResponse;
 import com.vibenote.quiz.dto.QuizResultItem;
+import com.vibenote.quiz.dto.ReviewAction;
 import com.vibenote.quiz.dto.ReviewAddedItem;
+import com.vibenote.quiz.dto.ReviewOutcome;
 import com.vibenote.reviewplan.ReviewPlanService;
+import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
 import com.vibenote.team.TeamAnalysisAccess;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 퀴즈 조회(F-14 AC5)와 풀이 채점·오답 복습 추가(AC6~AC8), 지난 풀이 조회(L-1b AC1~AC4). LLM을 부르지 않는다. */
+/**
+ * 퀴즈 조회(F-14 AC5)와 풀이 채점·오답 복습 추가(AC6~AC8), 지난 풀이 조회(L-1b AC1~AC4), 문항별 복습 처리·정답이면 복습 완료(L-1c
+ * AC3~AC7). LLM을 부르지 않는다.
+ */
 @Service
 public class QuizService {
 
@@ -98,8 +109,9 @@ public class QuizService {
     }
 
     /**
-     * 채점해 풀이·답을 저장하고, 틀린 문항의 공개 개념을 내일 복습 계획에 넣는다. 모두 한 트랜잭션이다. 문항마다 정확히 한 번씩 답하지 않으면 아무것도 저장하지 않고
-     * QUIZ_400. 분석 주인이거나 그 분석을 공유받은 팀 멤버(F-20b AC5)만 낼 수 있고, 아니면 QUIZ_404다. 풀이·복습 계획은 요청자의 것이다.
+     * 채점해 풀이·답을 저장하고, 틀린 문항의 공개·검수 중 개념을 내일부터 빈 날짜의 복습 계획에 넣고, 이번 풀이로 학습함이 된 개념의 TODO를 완료한다. 문항마다
+     * 복습 처리를 {@code review}로 알린다 (L-1c). 모두 한 트랜잭션이다. 문항마다 정확히 한 번씩 답하지 않으면 아무것도 저장하지 않고 QUIZ_400.
+     * 분석 주인이거나 그 분석을 공유받은 팀 멤버(F-20b AC5)만 낼 수 있고, 아니면 QUIZ_404다. 풀이·복습 계획은 요청자의 것이다.
      *
      * <p>READ_COMMITTED: 챌린지 집계가 참여 행 잠금을 기다리는 동안 커밋된 같은 회원의 다른 풀이도 센다 (F-25, #104).
      */
@@ -126,16 +138,44 @@ public class QuizService {
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());
 
         Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
-        List<Long> wrongConcepts = new ArrayList<>();
+        Set<Long> drafts = new HashSet<>(mapper.findDraftConceptIds(quiz.getId()));
+        Set<Long> wrongConcepts = new TreeSet<>();
+        Set<Long> correctConcepts = new HashSet<>();
+        Set<Long> missedConcepts = new HashSet<>();
+        for (int i = 0; i < questions.size(); i++) {
+            Long conceptId = questions.get(i).conceptId();
+            if (conceptId == null) {
+                continue;
+            }
+            if (answers.get(i).correct()) {
+                correctConcepts.add(conceptId);
+            } else {
+                missedConcepts.add(conceptId);
+                if (published.containsKey(conceptId) || drafts.contains(conceptId)) {
+                    wrongConcepts.add(conceptId);
+                }
+            }
+        }
+        // 이번에 틀린 문항이 있는 개념은 학습함이 될 수 없다
+        correctConcepts.removeAll(missedConcepts);
+        // 오답은 복습에 넣고(L-1c AC4~AC6), 학습함이 된 개념은 할 일 계획을 완료한다(AC3). 풀이를 넣은 뒤라 이번 답까지 보고 판정한다
+        Set<Long> touched = new TreeSet<>(correctConcepts);
+        touched.addAll(wrongConcepts);
+        reviewPlanService.lockForQuiz(userId, touched); // 개념 id 순서로 먼저 잠근다 (교착 방지)
+        Map<Long, WrongResult> wrongResults =
+                reviewPlanService
+                        .addWrongAnswers(userId, wrongConcepts, now.toLocalDate().plusDays(1))
+                        .stream()
+                        .collect(Collectors.toMap(WrongResult::conceptId, Function.identity()));
+        Map<Long, LocalDate> completed =
+                reviewPlanService.completeByQuiz(userId, correctConcepts, now);
+
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
             AnswerRow answer = answers.get(i);
             ConceptSummaryResponse concept =
                     q.conceptId() == null ? null : published.get(q.conceptId());
-            if (!answer.correct() && concept != null) {
-                wrongConcepts.add(concept.id());
-            }
             results.add(
                     new QuizResultItem(
                             q.id(),
@@ -146,13 +186,19 @@ public class QuizService {
                             q.answerIndex(),
                             answer.correct(),
                             q.explanation(),
-                            concept));
+                            concept,
+                            review(
+                                    q.conceptId(),
+                                    answer.correct(),
+                                    concept != null,
+                                    wrongResults,
+                                    completed)));
         }
         List<ReviewAddedItem> reviewAdded =
-                reviewPlanService
-                        .addWrongAnswers(userId, wrongConcepts, now.toLocalDate().plusDays(1))
-                        .stream()
-                        .map(a -> new ReviewAddedItem(a.conceptId(), a.planDate()))
+                wrongResults.values().stream()
+                        .filter(r -> r.added() && published.containsKey(r.conceptId()))
+                        .sorted(Comparator.comparingLong(WrongResult::conceptId))
+                        .map(r -> new ReviewAddedItem(r.conceptId(), r.planDate()))
                         .toList();
         return new QuizAttemptResponse(
                 attempt.getId(),
@@ -161,6 +207,29 @@ public class QuizService {
                 now.atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 results,
                 reviewAdded);
+    }
+
+    /** 문항 하나의 복습 처리 (L-1c AC3~AC7). 처리가 없으면 null. */
+    private static ReviewOutcome review(
+            Long conceptId,
+            boolean correct,
+            boolean published,
+            Map<Long, WrongResult> wrongResults,
+            Map<Long, LocalDate> completed) {
+        if (correct) {
+            LocalDate date = conceptId == null ? null : completed.get(conceptId);
+            return date == null ? null : new ReviewOutcome(ReviewAction.COMPLETED, date);
+        }
+        WrongResult wrong = conceptId == null ? null : wrongResults.get(conceptId);
+        if (wrong == null) {
+            return new ReviewOutcome(ReviewAction.NO_CARD, null);
+        }
+        if (!published) {
+            return new ReviewOutcome(ReviewAction.CARD_PENDING, wrong.planDate());
+        }
+        return new ReviewOutcome(
+                wrong.added() ? ReviewAction.ADDED : ReviewAction.ALREADY_PLANNED,
+                wrong.planDate());
     }
 
     /**
@@ -206,7 +275,8 @@ public class QuizService {
                             q.answerIndex(),
                             answer.correct(),
                             q.explanation(),
-                            q.conceptId() == null ? null : published.get(q.conceptId())));
+                            q.conceptId() == null ? null : published.get(q.conceptId()),
+                            null));
         }
         return new QuizAttemptDetailResponse(
                 attempt.getId(),

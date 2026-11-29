@@ -226,7 +226,7 @@ class QuizApiTest extends QuizTestSupport {
     // ── AC7 오답 복습 ──
 
     @Test
-    void AC7_틀린_공개_개념을_중복_없이_내일_복습으로_넣고_새로_넣은_것만_돌려준다() throws Exception {
+    void AC7_틀린_개념을_중복_없이_내일부터_빈_날짜의_복습으로_넣고_새로_넣은_공개_카드만_돌려준다() throws Exception {
         long userId = createUser("f14ac7");
         long analysisId = insertAnalysis(userId, false);
         long quizId = insertQuiz(analysisId);
@@ -236,7 +236,8 @@ class QuizApiTest extends QuizTestSupport {
         long doneTomorrow = insertConcept("f14-test-내일 DONE", "PUBLISHED");
         long draft = insertConcept("f14-test-초안", "DRAFT");
         long right = insertConcept("f14-test-맞힘", "PUBLISHED");
-        // 다른 날짜의 TODO가 있으면 넣지 않는다, 내일 날짜에 DONE이 있으면 UNIQUE가 겹쳐 건너뛴다
+        // 다른 날짜의 TODO가 있으면 넣지 않는다. L-1c AC4·AC6으로 바뀜: 내일 날짜에 DONE이 있으면 모레에 넣고,
+        // 검수 중(DRAFT) 카드도 넣는다 (reviewAdded에는 공개 카드만)
         jdbc.update(
                 "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason)"
                         + " VALUES (?, ?, '2026-11-25', 'TODO', 'WISH'),"
@@ -266,10 +267,12 @@ class QuizApiTest extends QuizTestSupport {
                                 q.get(5), 1, q.get(6), 1, q.get(7), 0))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.score").value(1))
-                .andExpect(jsonPath("$.reviewAdded", hasSize(2)))
+                .andExpect(jsonPath("$.reviewAdded", hasSize(3)))
                 .andExpect(jsonPath("$.reviewAdded[0].conceptId").value(Math.min(a, b)))
                 .andExpect(jsonPath("$.reviewAdded[0].planDate").value("2026-11-20"))
-                .andExpect(jsonPath("$.reviewAdded[1].conceptId").value(Math.max(a, b)));
+                .andExpect(jsonPath("$.reviewAdded[1].conceptId").value(Math.max(a, b)))
+                .andExpect(jsonPath("$.reviewAdded[2].conceptId").value(doneTomorrow))
+                .andExpect(jsonPath("$.reviewAdded[2].planDate").value("2026-11-21"));
 
         assertThat(plans(userId))
                 .extracting(
@@ -285,7 +288,9 @@ class QuizApiTest extends QuizTestSupport {
                         a + " 2026-11-20 TODO WRONG",
                         b + " 2026-11-20 TODO WRONG",
                         todo + " 2026-11-25 TODO WISH",
-                        doneTomorrow + " 2026-11-20 DONE MANUAL");
+                        doneTomorrow + " 2026-11-20 DONE MANUAL",
+                        doneTomorrow + " 2026-11-21 TODO WRONG",
+                        draft + " 2026-11-20 TODO WRONG");
     }
 
     @Test

@@ -11,3 +11,26 @@ export function planDateLabel(value) {
   if (!value) return ''
   return `${Number(value.slice(5, 7))}월 ${Number(value.slice(8, 10))}일`
 }
+
+/**
+ * 제출 결과 문항의 복습 처리 한 줄 (L-1c AC12). review가 없으면 빈 문자열.
+ * @param {{ action: string, planDate: string|null }|null|undefined} review
+ */
+export function reviewLabel(review) {
+  if (!review) return ''
+  const date = planDateLabel(review.planDate)
+  switch (review.action) {
+    case 'ADDED':
+      return `${date} 복습에 넣었어요`
+    case 'ALREADY_PLANNED':
+      return `이미 ${date} 복습에 있어요`
+    case 'CARD_PENDING':
+      return '검수 중인 카드라 공개되면 복습에 나타나요'
+    case 'NO_CARD':
+      return '연결된 카드가 없어 복습에 넣지 않았어요'
+    case 'COMPLETED':
+      return '복습을 마쳤어요 (학습함)'
+    default:
+      return ''
+  }
+}

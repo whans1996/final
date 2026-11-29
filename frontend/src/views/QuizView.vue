@@ -54,6 +54,33 @@ const answeredCount = computed(
 const canSubmit = computed(
   () => !!quiz.value && answeredCount.value === quiz.value.questions.length && !submitting.value,
 )
+/**
+ * 오답 복습 추가 요약. L-1c부터 카드마다 계획이 없는 가장 이른 날에 넣으므로 날짜가 다를 수 있다:
+ * 하나면 그 날짜, 여럿이면 날짜순 개수를 붙인다 (PR #275 Codex 리뷰)
+ */
+const reviewAddedMessage = computed(() => {
+  const added = attempt.value?.reviewAdded ?? []
+  const counts = new Map()
+  for (const { planDate } of added) counts.set(planDate, (counts.get(planDate) ?? 0) + 1)
+  if (counts.size === 1) {
+    return `틀린 개념 ${added.length}개를 ${planDateLabel(added[0].planDate)} 복습 계획에 추가했습니다.`
+  }
+  const byDate = [...counts]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, n]) => `${planDateLabel(date)} ${n}개`)
+    .join(', ')
+  return `틀린 개념 ${added.length}개를 복습 계획에 추가했습니다 (${byDate}).`
+})
+/** 정답으로 복습을 마친 개념 수 (L-1c AC12). 카드가 비공개면 문항마다 하나로 센다 */
+const completedCount = computed(() => {
+  const keys = new Set(
+    (attempt.value?.results ?? [])
+      .filter((r) => r.review?.action === 'COMPLETED')
+      .map((r) => (r.concept ? `c${r.concept.id}` : `q${r.questionId}`)),
+  )
+  return keys.size
+})
+
 const resultsById = computed(() =>
   Object.fromEntries((attempt.value?.results ?? []).map((r) => [r.questionId, r])),
 )
@@ -156,11 +183,17 @@ watch(
             class="rounded-md bg-bg px-4 py-3"
             data-message="review-added"
           >
-            틀린 개념 {{ attempt.reviewAdded.length }}개를
-            {{ planDateLabel(attempt.reviewAdded[0].planDate) }} 복습 계획에 추가했습니다.
+            {{ reviewAddedMessage }}
+          </p>
+          <p
+            v-if="completedCount > 0"
+            class="rounded-md bg-success-soft px-4 py-3"
+            data-message="review-completed"
+          >
+            복습 완료 {{ completedCount }}개
           </p>
           <RouterLink
-            v-if="attempt.reviewAdded.length > 0"
+            v-if="attempt.reviewAdded.length > 0 || completedCount > 0"
             to="/review-plans"
             class="self-start text-sm"
             data-action="review-plans"

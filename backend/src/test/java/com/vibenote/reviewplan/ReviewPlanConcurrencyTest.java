@@ -3,10 +3,12 @@ package com.vibenote.reviewplan;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
 import com.vibenote.user.UserService;
 import com.vibenote.user.dto.SignupRequest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -14,7 +16,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -27,6 +31,7 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 19, 10, 0);
 
     @Autowired ReviewPlanMapper mapper;
+    @Autowired ReviewPlanService service;
     @Autowired UserService userService;
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager txManager;
@@ -95,6 +100,78 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
                                 u1,
                                 u2))
                 .isEqualTo(3);
+    }
+
+    /**
+     * L-1c AC4·AC5 (PR 리뷰 지적): 같은 회원이 같은 개념을 두 탭에서 동시에 틀려도 TODO는 하나다. T1이 내일 TODO를 넣고 커밋을 미루는 동안
+     * T2는 TODO를 못 보고 같은 날짜에 넣으려다 잠금을 기다린다. T1이 커밋하면 T2는 중복으로 무시되는데, 이때 모레로 넘어가지 않고 T1의 TODO를 이미
+     * 있음으로 알린다.
+     */
+    @Test
+    void L1c_AC5_같은_회원이_동시에_같은_개념을_틀려도_TODO는_하나다() throws Exception {
+        long u = user("l1crpc");
+        long c = concept("f14rpc-test-l1c");
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        tx.setIsolationLevel(
+                TransactionDefinition.ISOLATION_READ_COMMITTED); // QuizService.submit과 같다
+        CountDownLatch t1Inserted = new CountDownLatch(1);
+        CountDownLatch t2Started = new CountDownLatch(1);
+
+        CompletableFuture<List<WrongResult>> t1 =
+                CompletableFuture.supplyAsync(
+                        () ->
+                                tx.execute(
+                                        s -> {
+                                            List<WrongResult> r =
+                                                    service.addWrongAnswers(
+                                                            u, List.of(c), TOMORROW);
+                                            t1Inserted.countDown();
+                                            await(t2Started);
+                                            awaitLockWait();
+                                            return r;
+                                        }));
+        CompletableFuture<List<WrongResult>> t2 =
+                CompletableFuture.supplyAsync(
+                        () -> {
+                            await(t1Inserted);
+                            return tx.execute(
+                                    s -> {
+                                        t2Started.countDown();
+                                        return service.addWrongAnswers(u, List.of(c), TOMORROW);
+                                    });
+                        });
+
+        assertThat(t1.get(30, TimeUnit.SECONDS))
+                .containsExactly(new WrongResult(c, true, TOMORROW));
+        assertThat(t2.get(30, TimeUnit.SECONDS))
+                .containsExactly(new WrongResult(c, false, TOMORROW));
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND status ="
+                                        + " 'TODO'",
+                                Integer.class,
+                                u))
+                .isEqualTo(1);
+    }
+
+    /**
+     * 다른 트랜잭션이 행 잠금을 기다리기 시작할 때까지 기다린다 (최대 10초). 앱 계정은 performance_schema를 읽을 수 없어 테스트 컨테이너의 root로
+     * 본다 ({@code ChallengeTallyIsolationTest}와 같다).
+     */
+    private static void awaitLockWait() {
+        JdbcTemplate root =
+                new JdbcTemplate(
+                        new DriverManagerDataSource(
+                                MYSQL.getJdbcUrl(), "root", MYSQL.getPassword()));
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (root.queryForObject(
+                        "SELECT COUNT(*) FROM performance_schema.data_lock_waits", Integer.class)
+                == 0) {
+            if (System.nanoTime() > deadline) {
+                throw new IllegalStateException("T2가 잠금을 기다리지 않음");
+            }
+            sleep(50);
+        }
     }
 
     private static void await(CountDownLatch latch) {
