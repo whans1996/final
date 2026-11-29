@@ -1,0 +1,205 @@
+package com.vibenote.seedsource;
+
+import com.vibenote.llm.LlmClient;
+import com.vibenote.llm.LlmRequest;
+import com.vibenote.llm.LlmResponse;
+import com.vibenote.llm.LlmStage;
+import com.vibenote.seedsource.PassageSelector.Passage;
+import com.vibenote.seedsource.SentenceSplitter.Sentence;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * GMS로 카드 문장마다 근거를 판정한다 (K-3b AC5·AC6). 카드마다 1회 {@link LlmStage#SEED_SOURCE}로 부르고, 문장 번호가 빠지거나 겹치거나
+ * 없는 단락 번호를 가리키면 한 번 더 묻는다. 또 틀리면 판정 실패다. 호출 자체가 실패하면 다시 묻지 않는다(크레딧).
+ */
+final class SourceJudge {
+
+    /** 프롬프트를 바꾸면 올린다. source-check.json의 promptVersion이 다르면 다시 판정한다 (AC8) */
+    static final String PROMPT_VERSION = "seed-source-v1";
+
+    static final String SUPPORTED = "SUPPORTED";
+    static final String CONTRADICTED = "CONTRADICTED";
+    static final String NOT_FOUND = "NOT_FOUND";
+    private static final Set<String> VERDICTS = Set.of(SUPPORTED, CONTRADICTED, NOT_FOUND);
+
+    static final int MAX_REASON = 100;
+    private static final int ATTEMPTS = 2;
+
+    private static final ObjectMapper JSON = JsonMapper.builder().build();
+
+    /**
+     * @param no 카드 문장 번호 (1부터)
+     * @param verdict SUPPORTED·CONTRADICTED·NOT_FOUND
+     * @param passages 근거 단락 번호 (NOT_FOUND면 빈 목록)
+     */
+    record Verdict(int no, String verdict, List<Integer> passages, String reason) {}
+
+    /**
+     * @param verdicts 문장 번호 순. 판정 실패면 빈 목록
+     * @param failure 판정 실패 이유 (성공이면 null)
+     * @param model 응답한 모델 (마지막 응답)
+     * @param calls 부른 횟수
+     */
+    record Judgement(
+            List<Verdict> verdicts,
+            String failure,
+            String model,
+            int inputTokens,
+            int outputTokens,
+            int calls) {
+
+        static Judgement failed(String failure, int calls) {
+            return new Judgement(List.of(), failure, null, 0, 0, calls);
+        }
+    }
+
+    private final LlmClient client;
+    private final String template;
+
+    SourceJudge(LlmClient client) {
+        this.client = client;
+        this.template = resource("seedsource/judge.md");
+    }
+
+    Judgement judge(SeedCard card, List<Sentence> sentences, List<Passage> passages) {
+        String prompt = prompt(card, sentences, passages);
+        String failure = null;
+        String model = null;
+        int in = 0;
+        int out = 0;
+        int calls = 0;
+        for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+            LlmResponse res;
+            calls++;
+            try {
+                res = client.complete(new LlmRequest(LlmStage.SEED_SOURCE, null, prompt));
+            } catch (RuntimeException e) {
+                return new Judgement(List.of(), "호출 실패: " + e.getMessage(), model, in, out, calls);
+            }
+            model = res.model();
+            in += res.inputTokens();
+            out += res.outputTokens();
+            List<String> errors = new ArrayList<>();
+            List<Verdict> verdicts =
+                    parse(res.content(), sentences.size(), passages.size(), errors);
+            if (errors.isEmpty()) {
+                return new Judgement(verdicts, null, model, in, out, calls);
+            }
+            failure = String.join(", ", errors);
+        }
+        return new Judgement(List.of(), failure, model, in, out, calls);
+    }
+
+    String prompt(SeedCard card, List<Sentence> sentences, List<Passage> passages) {
+        StringBuilder s = new StringBuilder();
+        for (Sentence sentence : sentences) {
+            s.append(sentence.no()).append(". ").append(sentence.text()).append('\n');
+        }
+        StringBuilder p = new StringBuilder();
+        for (Passage passage : passages) {
+            if (!p.isEmpty()) p.append("\n\n");
+            p.append('[').append(passage.no()).append("] ").append(passage.text());
+        }
+        return template.replace("{{name}}", card.name())
+                .replace("{{category}}", card.category())
+                .replace("{{sentences}}", s.toString().strip())
+                .replace("{{passages}}", p.toString());
+    }
+
+    /** 응답 JSON을 검증해 문장 번호 순으로 돌려준다. 문제는 errors에 모은다 */
+    static List<Verdict> parse(
+            String content, int sentenceCount, int passageCount, List<String> errors) {
+        JsonNode root;
+        try {
+            root = JSON.readTree(content == null ? "" : content);
+        } catch (JacksonException e) {
+            errors.add("JSON 아님");
+            return List.of();
+        }
+        JsonNode items = root == null ? null : root.path("sentences");
+        if (items == null || !items.isArray()) {
+            errors.add("sentences 배열 없음");
+            return List.of();
+        }
+        Verdict[] byNo = new Verdict[sentenceCount + 1];
+        for (JsonNode item : items) {
+            int no = item.path("no").asInt(-1);
+            String verdict = item.path("verdict").asString("");
+            if (no < 1 || no > sentenceCount) {
+                errors.add("없는 문장 번호 " + no);
+                continue;
+            }
+            if (byNo[no] != null) {
+                errors.add("문장 번호 중복 " + no);
+                continue;
+            }
+            if (!VERDICTS.contains(verdict)) {
+                errors.add(no + "번 판정 값 오류 " + verdict);
+                continue;
+            }
+            List<Integer> refs = new ArrayList<>();
+            Set<Integer> seen = new HashSet<>();
+            for (JsonNode ref : item.path("passages")) {
+                int n = ref.asInt(-1);
+                if (n < 1 || n > passageCount) errors.add("없는 단락 번호 " + n);
+                else if (seen.add(n)) refs.add(n);
+            }
+            String reason = item.path("reason").asString("").strip();
+            if (reason.length() > MAX_REASON) reason = reason.substring(0, MAX_REASON);
+            byNo[no] =
+                    new Verdict(
+                            no,
+                            verdict,
+                            NOT_FOUND.equals(verdict) ? List.of() : List.copyOf(refs),
+                            reason);
+        }
+        List<Verdict> out = new ArrayList<>();
+        for (int no = 1; no <= sentenceCount; no++) {
+            if (byNo[no] == null) errors.add("문장 번호 누락 " + no);
+            else out.add(byNo[no]);
+        }
+        return out;
+    }
+
+    /** AC6 플래그 이유. 빈 목록이면 플래그가 아니다 */
+    static List<String> flagReasons(boolean open, String openNote, Judgement judgement) {
+        List<String> reasons = new ArrayList<>();
+        if (!open) {
+            reasons.add("열리지 않음: " + openNote);
+            return reasons;
+        }
+        if (judgement == null) return reasons;
+        if (judgement.failure() != null) {
+            reasons.add("판정 실패: " + judgement.failure());
+            return reasons;
+        }
+        List<Verdict> v = judgement.verdicts();
+        long contradicted = v.stream().filter(x -> CONTRADICTED.equals(x.verdict())).count();
+        long notFound = v.stream().filter(x -> NOT_FOUND.equals(x.verdict())).count();
+        if (contradicted > 0) reasons.add("어긋남 " + contradicted);
+        // 근거 없음 / 판정 문장 >= 30% (정수로 비교해 경계 오차가 없게)
+        if (notFound > 0 && notFound * 10 >= v.size() * 3L) {
+            reasons.add("근거 없음 " + notFound + "/" + v.size());
+        }
+        return reasons;
+    }
+
+    static String resource(String path) {
+        try (InputStream in = SourceJudge.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) throw new IllegalStateException("리소스 없음: " + path);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

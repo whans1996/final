@@ -1,0 +1,150 @@
+package com.vibenote.seedsource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.sun.net.httpserver.HttpServer;
+import com.vibenote.seedsource.PageFetcher.Fetch;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** 로컬 HTTP 서버로만 확인한다 (외부 네트워크 없음) */
+class PageFetcherTest {
+
+    private HttpServer server;
+    private String base;
+    private final AtomicInteger pageHits = new AtomicInteger();
+    private PageFetcher fetcher;
+
+    @BeforeEach
+    void start() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext(
+                "/page",
+                ex -> {
+                    pageHits.incrementAndGet();
+                    respond(ex, 200, "text/html; charset=utf-8", "<main><p>본문</p></main>");
+                });
+        server.createContext("/missing", ex -> respond(ex, 404, "text/html", "없음"));
+        server.createContext("/json", ex -> respond(ex, 200, "application/json", "{}"));
+        server.createContext(
+                "/moved",
+                ex -> {
+                    ex.getResponseHeaders().add("Location", "/page");
+                    respond(ex, 301, "text/html", "");
+                });
+        server.createContext(
+                "/away",
+                ex -> {
+                    ex.getResponseHeaders().add("Location", "https://evil.example/page");
+                    respond(ex, 302, "text/html", "");
+                });
+        server.createContext(
+                "/slow",
+                ex -> {
+                    try {
+                        Thread.sleep(1_500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    respond(ex, 200, "text/html", "<p>늦음</p>");
+                });
+        server.start();
+        base = "http://127.0.0.1:" + server.getAddress().getPort();
+        fetcher = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500));
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    private static void respond(
+            com.sun.net.httpserver.HttpExchange ex, int status, String type, String body)
+            throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().add("Content-Type", type);
+        ex.sendResponseHeaders(status, bytes.length == 0 ? -1 : bytes.length);
+        if (bytes.length > 0) {
+            try (OutputStream out = ex.getResponseBody()) {
+                out.write(bytes);
+            }
+        }
+        ex.close();
+    }
+
+    @Test
+    void AC2_200_HTML이면_열림이다() {
+        Fetch f = fetcher.fetch(base + "/page");
+
+        assertThat(f.ok()).isTrue();
+        assertThat(f.status()).isEqualTo(200);
+        assertThat(f.html()).contains("본문");
+        assertThat(f.note()).isNull();
+    }
+
+    @Test
+    void AC2_허용_호스트_안의_리다이렉트는_따라가_최종_URL을_남긴다() {
+        Fetch f = fetcher.fetch(base + "/moved");
+
+        assertThat(f.ok()).isTrue();
+        assertThat(f.finalUrl()).isEqualTo(base + "/page");
+    }
+
+    @Test
+    void AC2_404는_열리지_않음이다() {
+        Fetch f = fetcher.fetch(base + "/missing");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.status()).isEqualTo(404);
+        assertThat(f.note()).contains("404");
+    }
+
+    @Test
+    void AC2_HTML이_아니면_열리지_않음이다() {
+        Fetch f = fetcher.fetch(base + "/json");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("HTML 아님").contains("application/json");
+    }
+
+    @Test
+    void AC2_허용_밖_호스트로_리다이렉트하면_따라가지_않고_열리지_않음이다() {
+        Fetch f = fetcher.fetch(base + "/away");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("허용 밖 호스트").contains("evil.example");
+    }
+
+    @Test
+    void AC2_타임아웃이면_열리지_않음이다() {
+        Fetch f = fetcher.fetch(base + "/slow");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("타임아웃");
+    }
+
+    @Test
+    void AC2_허용_밖_호스트는_요청하지_않는다() {
+        Fetch f = fetcher.fetch("https://evil.example/x");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("허용 밖 호스트");
+    }
+
+    @Test
+    void AC2_조각만_다른_같은_URL은_한_번만_받는다() {
+        fetcher.fetch(base + "/page#a");
+        Fetch second = fetcher.fetch(base + "/page#b");
+
+        assertThat(second.ok()).isTrue();
+        assertThat(pageHits.get()).isEqualTo(1);
+    }
+}
