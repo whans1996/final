@@ -108,8 +108,8 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 - [x] AC별 실패 테스트 작성 (red 확인) — AC1~AC15 ✅ (AC10·AC11 화면은 ui-verifier)
 - [x] FE 구현 (green) — AC1~AC15 ✅ (`utils/structureGraph.js`, `components/graph/`, 진입점 `StructureGraphLoader.vue`(탭에서 사용). 빌드: 진입 청크에 `@vue-flow` 없음, `StructureGraph-*.js` 별도 청크)
 - [x] `@vue-flow/core`·`minimap`·`background` 의존성 추가 (버전 고정), CODEOWNERS 줄 추가
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 보류: 하네스 로그인 상태 만료 (11-29) → #274
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 11-29 하네스 로그인 만료로 보류 → #274에서 확인 (11-29~30, 1024 미만 높이 버그 수정·레이어 행 배치 개정)
 - [x] reviewer 지적 사항 반영 (반드시 수정 3건 + 권장 7건)
-- [x] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 01 F-21, README. 스크린샷은 #274)
+- [x] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 01 F-21, README. SC-07 스크린샷 교체는 #274)
 - [x] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisStructureTab.vue`·테스트), Codex ✅ 56e0ae4
 - [x] 상태 DONE (PR #273)

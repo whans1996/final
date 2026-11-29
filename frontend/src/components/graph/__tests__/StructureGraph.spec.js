@@ -492,13 +492,8 @@ describe('StructureGraph', () => {
       flow(w)
         .props('nodes')
         .map((n) => n.id)
-    const positions = flow(w)
-      .props('nodes')
-      .map((n) => n.position)
-    const sorted = [...positions].sort((a, b) => a.y - b.y || a.x - b.x)
-    expect(positions).toEqual(sorted)
-    // fileId 순(f0이 먼저)이 아니다
-    expect(order()[0]).not.toBe('f0')
+    // controller → service → mapper(f0·f3 같은 행, 무게중심 같아 fileId 순) → vue. fileId 순(f0 먼저)이 아니다
+    expect(order()).toEqual(['f1', 'f2', 'f0', 'f3', 'f4'])
     const before = order()
     flow(w).vm.$emit('nodeDragStart', { nodes: [] })
     flow(w).vm.$emit('nodeDragStop', { nodes: [{ id: before[0], position: { x: 9999, y: 9999 } }] })
@@ -510,7 +505,7 @@ describe('StructureGraph', () => {
 
   it('AC13 화면 밖 노드에 포커스가 가면 그 노드를 가운데로 옮기고, 보이는 노드면 그대로 둔다', async () => {
     const w = mountGraph()
-    // 첫 열 첫 행 (0, 0)은 600×400 상자 안이다
+    // 첫 레이어 첫 노드 (0, 0)은 600×400 상자 안이다
     const first = flow(w).props('nodes')[0]
     expect(first.position).toEqual({ x: 0, y: 0 })
     await nodeButton(w, first.id).trigger('focus')
