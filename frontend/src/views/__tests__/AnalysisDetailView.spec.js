@@ -14,8 +14,19 @@ vi.mock('@/api/analyses')
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
 vi.mock('@/api/interviews')
-const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }))
-vi.mock('mermaid', () => ({ default: mermaid }))
+// 구조 탭 그래프는 U-1b Vue Flow(동적 import)다. 화면 테스트에서는 받은 구조만 표시하는 stub으로 둔다
+vi.mock('@/components/graph/StructureGraph.vue', async () => {
+  const { defineComponent, h } = await import('vue')
+  return {
+    __esModule: true,
+    default: defineComponent({
+      name: 'StructureGraph',
+      props: { structure: Object },
+      setup: (props) => () =>
+        h('div', { 'data-role': 'structure-graph' }, String(props.structure.edges.length)),
+    }),
+  }
+})
 
 function login() {
   useAuthStore().setSession({
@@ -431,7 +442,6 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       edgesTruncated: false,
       unresolvedTruncated: false,
     })
-    mermaid.render.mockResolvedValue({ svg: '<svg></svg>' })
 
     const { wrapper, router } = await mountDetail('/analyses/42?tab=structure')
 
@@ -439,7 +449,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(tabs[1].text()).toBe('구조')
     expect(tabs[1].attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42)
-    expect(mermaid.render).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(wrapper.find('[data-role="structure-graph"]').text()).toBe('1'))
 
     await wrapper.find('details[data-section="edges"] li a').trigger('click')
     await flushPromises()

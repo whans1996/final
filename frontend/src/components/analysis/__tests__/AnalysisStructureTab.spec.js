@@ -5,8 +5,29 @@ import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/analyses')
-const mermaid = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }))
-vi.mock('mermaid', () => ({ default: mermaid }))
+// U-1b: 그래프는 동적 import한 StructureGraph다. gate로 첫 불러오기를 붙잡아 로딩 문구를 보고(AC14),
+// graph.fail이면 그리기 중 던져 실패 안내·다시 시도를 본다(AC15). 모듈은 한 번만 평가되므로 로딩 테스트가 맨 앞이다
+const graph = vi.hoisted(() => {
+  let open
+  return { fail: false, gate: new Promise((resolve) => (open = resolve)), open: () => open() }
+})
+vi.mock('@/components/graph/StructureGraph.vue', async () => {
+  await graph.gate
+  const { defineComponent, h } = await import('vue')
+  return {
+    // Vue의 async 로더는 __esModule(또는 Module 태그)을 보고 default를 꺼낸다
+    __esModule: true,
+    default: defineComponent({
+      name: 'StructureGraph',
+      props: { structure: Object },
+      setup(props) {
+        if (graph.fail) throw new Error('그리기 실패')
+        return () =>
+          h('div', { 'data-role': 'structure-graph' }, String(props.structure.edges.length))
+      },
+    }),
+  }
+})
 
 function node(fileId, path, layer) {
   return { fileId, path, name: path.split('/').pop(), layer, role: null }
@@ -58,25 +79,65 @@ function fileLink(fileId) {
 describe('AnalysisStructureTab (F-21a)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    mermaid.render.mockResolvedValue({ svg: '<svg data-test="graph"></svg>' })
+    graph.fail = false
   })
 
-  it('AC14 로딩 문구 뒤 범례와 구조 그림을 보여 주고, 간선 없는 파일은 접힌 목록에 둔다', async () => {
+  it('U-1b AC14 그래프 청크를 불러오는 동안 "그래프를 준비하는 중…"을 보이고, 다 오면 그래프에 구조를 넘긴다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+
+    const wrapper = mountTab()
+    await flushPromises()
+    const pending = wrapper.find('[data-message="graph-loading"]')
+    expect(pending.attributes('role')).toBe('status')
+    expect(pending.text()).toBe('그래프를 준비하는 중…')
+    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+
+    graph.open()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-message="graph-loading"]').exists()).toBe(false)
+    expect(pending.attributes('structure')).toBeUndefined()
+    expect(wrapper.find('[data-role="structure-graph"]').text()).toBe('3')
+  })
+
+  it('U-1b AC15 그래프를 그리지 못하면 안내와 다시 시도를 보이고 범례·목록은 그대로다', async () => {
+    graph.fail = true
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+
+    const wrapper = mountTab()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-message="graph-failed"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-message="graph-failed"]').text()).toContain(
+      '그래프를 그리지 못했어요.',
+    )
+    expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+    expect(wrapper.find('details[data-section="edges"]').exists()).toBe(true)
+    expect(wrapper.find('details[data-section="unresolved"]').exists()).toBe(true)
+
+    graph.fail = false
+    await wrapper.find('[data-action="retry-graph"]').trigger('click')
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
+    )
+    expect(wrapper.find('[data-message="graph-failed"]').exists()).toBe(false)
+  })
+
+  it('AC14 로딩 문구 뒤 범례와 구조 그래프를 보여 주고, 간선 없는 파일은 접힌 목록에 둔다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
 
     const wrapper = mountTab()
     expect(wrapper.text()).toContain('구조를 불러오는 중입니다…')
-    await flushPromises()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
+    )
 
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42)
     expect(wrapper.find('[data-role="legend"]').text()).toBe(
       '실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다',
     )
-    const code = mermaid.render.mock.calls[0][1]
-    expect(code.startsWith('flowchart LR')).toBe(true)
-    expect(code).toContain('f105 -.->|HTTP| f101')
-    expect(code).not.toContain('f107')
-    expect(wrapper.find('[data-role="diagram"] svg').exists()).toBe(true)
 
     const isolated = wrapper.find('details[data-section="isolated"]')
     expect(isolated.attributes('open')).toBeUndefined()
@@ -146,7 +207,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(wrapper.find('[data-message="no-edges"]').text()).toBe(
       '파일 사이 연결을 찾지 못했습니다.',
     )
-    expect(mermaid.render).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="graph-loading"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="legend"]').exists()).toBe(false)
     expect(wrapper.find('details[data-section="edges"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-layer-group]')
