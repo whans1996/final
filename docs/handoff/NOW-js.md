@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 20:28 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
+갱신: 2026-11-29 20:31 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
 
 ## 현재 기능
 
@@ -16,13 +16,14 @@
 - ✅ AC7·AC14 진입: `AnalysisFlowCard.vue`(A) "흐름 재생" 버튼·`FlowReplay`, `AnalysisFlowsTab.vue`(A) `:analysis-id` 한 줄, 카드 spec 5개 추가. verify fe ✅, 빌드에서 Shiki는 core·engine·테마·언어 별도 청크(진입 청크 0)
 - ✅ 산출물 06 SC-07 실행 흐름 탭에 흐름 재생 단락 (4eb9814)
 - ✅ /pr-review: verifier all ✅, reviewer 반드시 1(다크 토큰 색 9addda0)·권장 4(Java 호출 오탐·O(n²) 상한 4a12fd5, 포커스·라벨·useShiki 테스트 b5edcce) 반영, spec 9절에 해석 기록
-- 🔨 AC13 ui-verifier 실행 중 (BE local·FE dev 떠 있음, 테스트 계정·DONE 흐름은 에이전트가 만듦)
+- ✅ AC13 ui-verifier 4조합 통과, 스크린샷 `docs/산출물/screens/SC-07-flow-replay-{desktop,mobile}.png`·06 SC-07 표 (cbbdeed). 로컬 테스트 계정 uicheck-u1a(id 22)·분석 5·6 남아 있음
+- ✅ PR 설명 `.harness/pr-U-1a.md` (roadmap --check-body ✅)
 - 이름 하나만 온 symbol은 타입 선언 줄 → 없으면 같은 이름 함수, `a.b.Type`처럼 끝이 타입이면 그 줄 (spec AC2 해석)
 
 ## 바로 다음 할 일
 
-1. ui-verifier 결과(AC13) 반영 → 스크린샷을 `docs/산출물/screens/SC-07-flow-replay-{desktop,mobile}.png`로 복사, `06-화면설계서.md` SC-07 표에 img 행, 커밋·push 후 `node scripts/pr-screens.mjs SC-07`
-2. `.harness/pr-U-1a.md` 작성(`Roadmap: U-1a`, 공통 코드 변경 @whans1996: AnalysisFlowCard·AnalysisFlowsTab·카드 spec·useShiki·useReducedMotion·package.json·CODEOWNERS) → `node scripts/roadmap.mjs --check-body` → 사용자 확인 후 `gh pr create --base develop` → Codex 루프
+1. 사용자 확인 후 `gh pr create --base develop --title "feat(U-1a): 실행 흐름 재생 (Shiki 문법 색 + 형광펜 이동)" --body-file .harness/pr-U-1a.md`
+2. `gh pr checks` 한 번 확인 → `node scripts/codex-review.mjs <PR> --request --wait --status`를 run_in_background로 → COMPLETE면 완료 표시 커밋(spec DONE, 로드맵·WBS·간트 U-1a 행 끝 날짜)
 
 ## 막힌 점 / 결정 필요
 - 없음
