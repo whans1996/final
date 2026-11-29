@@ -1,0 +1,62 @@
+<script setup>
+// 구조 그래프 진입점 (U-1b AC14·AC15). StructureGraph(Vue Flow) 청크는 이 컴포넌트가 그릴 때만 동적 import한다.
+// 불러오기(청크 reject)나 그리기(setup throw)가 실패하면 이 아래의 오류만 잡아 안내와 다시 시도를 보인다.
+// 다시 시도는 새 async 컴포넌트를 만들어 청크를 다시 부르고, 사라진 버튼 대신 그래프 자리로 포커스를 옮긴다.
+import { defineAsyncComponent, h, nextTick, onErrorCaptured, ref, shallowRef } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+
+const props = defineProps({
+  // F-21a `GET /api/analyses/{id}/structure` 응답
+  structure: { type: Object, required: true },
+  // 테스트에서 청크 불러오기를 바꿔 끼운다
+  loader: { type: Function, default: () => import('@/components/graph/StructureGraph.vue') },
+})
+
+const GraphPending = {
+  inheritAttrs: false,
+  render: () =>
+    h(
+      'p',
+      { class: 'm-0 text-sm text-text-muted', role: 'status', 'data-message': 'graph-loading' },
+      '그래프를 준비하는 중…',
+    ),
+}
+
+function createGraph() {
+  return defineAsyncComponent({ loader: props.loader, loadingComponent: GraphPending, delay: 0 })
+}
+
+const graphComponent = shallowRef(createGraph())
+const failed = ref(false)
+const root = ref(null)
+
+onErrorCaptured((error) => {
+  // 로그는 남기고 위(탭·앱 오류 처리기)로는 올리지 않는다
+  console.error(error)
+  failed.value = true
+  return false
+})
+
+async function retry() {
+  failed.value = false
+  graphComponent.value = createGraph()
+  await nextTick()
+  root.value?.focus()
+}
+</script>
+
+<template>
+  <div ref="root" tabindex="-1" class="outline-none" data-role="graph-loader">
+    <div
+      v-if="failed"
+      class="flex flex-col items-start gap-2 rounded-md border border-border bg-surface p-4"
+      data-message="graph-failed"
+    >
+      <p class="m-0 text-sm text-text-muted">그래프를 그리지 못했어요.</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-graph" @click="retry">
+        다시 시도
+      </BaseButton>
+    </div>
+    <component :is="graphComponent" v-else :structure="structure" />
+  </div>
+</template>

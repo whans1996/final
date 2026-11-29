@@ -1,29 +1,30 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 20:38 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
+갱신: 2026-11-29 21:27 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1b-structure-graph-flow
 
 ## 현재 기능
 
-**U-1a 실행 흐름 재생** · spec `docs/specs/U-1a-flow-replay.md` **DONE (PR #271)** · 브랜치 `feature/U-1a-flow-replay` · **사람 머지 대기**
-PR #271: CI 초록, Codex ✅ beefec2 (P2 2건 → #272). 완료 표시 커밋(spec DONE, 로드맵·WBS·간트 U-1a 11/29 ✅, U-1b 11/30으로 당김, 기획서 7.4b·결정로그) 포함
+**U-1b 인터랙티브 구조 그래프 (mermaid → Vue Flow)** · spec `docs/specs/U-1b-structure-graph-flow.md` APPROVED (11-29) · 브랜치 `feature/U-1b-structure-graph-flow` · 로드맵 U-1b 11/30
 
 ## 진행
 
-- ✅ AC1~AC14 구현·테스트, reviewer 반드시 1·권장 4 반영, ui-verifier 4조합 통과, 스크린샷 SC-07-flow-replay-{desktop,mobile}
-- ✅ follow-up #272 (symbolRange: JS 정규식 리터럴·TS 객체 반환 타입의 `{`)
-- 로컬 테스트 계정 uicheck-u1a(id 22)·분석 5·6이 로컬 DB에 남아 있음
+- ✅ AC1~AC15 구현·테스트 (`utils/structureGraph.js`, `components/graph/StructureGraph·StructureNode·StructureNodePanel·StructureGraphLoader.vue`)
+- ✅ /pr-review 2단계: verifier all 통과, reviewer 반드시 수정 3건(24a045e) + 권장 7건(c27c234 Loader 경계·청크 reject 테스트, 6193933 간선 aria·Tab 순서·화면 밖 포커스·배경 CSS, db055f7 산출물 01·06·README·spec·FE CLAUDE.md) 반영. graph·analysis 테스트 174개 green, 빌드 청크 분리 확인
+- ✅ PR 설명 `.harness/pr-U-1b.md` (Roadmap: U-1b 검사 통과, @whans1996 멘션)
 
 ## 바로 다음 할 일
 
-1. 사람이 GitHub에서 PR #271 머지 (그 전에 develop에 새 머지가 있으면 `git merge origin/develop` → push → CI 확인)
-2. 머지 뒤 `/clear` → `/pickup` → `/spec U-1b` (Opus/high): 구조 탭 mermaid → Vue Flow 인터랙티브 그래프 (로드맵 11/30, 근거 `docs/기획서.md` 6절 U-1·결정로그 11-29). 구조 탭 컴포넌트는 A 파일이라 진입점만 고치는 방식(U-1a와 같게)을 spec에 적는다
+1. 사용자 확인 뒤 `git push -u origin feature/U-1b-structure-graph-flow`(timeout 600000) → `gh pr create --base develop --title "feat(U-1b): 구조 탭을 Vue Flow 인터랙티브 그래프로 교체" --body-file .harness/pr-U-1b.md`
+2. `gh pr checks` 1회, `node scripts/codex-review.mjs <PR> --request --wait --status`(background)로 Codex 루프
+3. 인증 복구되면 ui-verifier: `/analyses/{DONE id}?tab=structure` 데스크톱·375 × 라이트·다크, 노드 선택·필터·끌기·휠·⌘+휠·Tab 이동 → `SC-07-structure-{desktop,mobile}.png`
 
 ## 막힌 점 / 결정 필요
-- 없음
+- ui-verifier 보류(하네스 인증 `.harness/auth.json` 만료, 11-29 사용자 결정). 스크린샷 2장은 복구 뒤
+- 일정: 하루를 넘기면 로드맵 U-1b 끝을 12/01로 미룬다(LP-1 12/03까지 B 일정 비어 있음)
 
 ## 주의
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- PR #271은 A 파일(`AnalysisFlowCard.vue`·`AnalysisFlowsTab.vue`)·공통 composables를 바꿔 @whans1996 멘션함
+- `components/analysis/`는 A(@whans1996) 파일 → PR에서 멘션
 - `feature/issue-241-fe-deps-check`는 하네스(김동환 담당)라 손대지 않음

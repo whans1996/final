@@ -168,6 +168,9 @@
 /frontend/src/components/replay/             @JoonseobKim
 /frontend/src/utils/**/symbolRange.*         @JoonseobKim
 /frontend/src/utils/**/shikiLang.*           @JoonseobKim
+# 인터랙티브 구조 그래프 (U-1b, B). 진입점 AnalysisStructureTab은 A 파일 그대로
+/frontend/src/components/graph/              @JoonseobKim
+/frontend/src/utils/**/structureGraph.*      @JoonseobKim
 
 # ── 하네스 (A가 유지보수) ─────────────────────────────────
 /.claude/                                    @whans1996
