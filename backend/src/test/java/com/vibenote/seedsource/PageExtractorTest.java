@@ -119,4 +119,10 @@ class PageExtractorTest {
                                 .paragraphs())
                 .containsExactly("직접 쓴 글 굵게", "문단");
     }
+
+    @Test
+    void AC3_블록_자식_앞뒤의_글자는_문서_순서대로_따로_단락이_된다() {
+        assertThat(PageExtractor.extract("<main>앞 설명<p>중간 근거</p>뒤 설명</main>", null).paragraphs())
+                .containsExactly("앞 설명", "중간 근거", "뒤 설명");
+    }
 }

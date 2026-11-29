@@ -95,23 +95,23 @@ final class PageExtractor {
             add(el.normalName().equals("pre") ? el.wholeText() : el.text(), el, out, sources);
             return;
         }
-        if (block) {
-            StringBuilder own = new StringBuilder();
-            for (Node child : el.childNodes()) {
-                if (child instanceof TextNode t) own.append(t.text());
-                else if (child instanceof Element e
-                        && !BLOCKS.contains(e.normalName())
-                        && !hasBlockDescendant(e)) {
-                    own.append(e.text());
+        // 자식을 문서 순서대로 한 번에 돈다: 블록 자식을 만나면 그 앞까지 모은 글자를 한 단락으로 내보내고, 뒤의 글자는 새로 모은다
+        // (<main>앞<p>중간</p>뒤</main> → 앞 · 중간 · 뒤. 앞뒤를 합치면 떨어진 설명이 한 근거로 붙는다, Codex 리뷰)
+        StringBuilder inline = new StringBuilder();
+        for (Node child : el.childNodes()) {
+            if (child instanceof TextNode t) {
+                inline.append(t.text());
+            } else if (child instanceof Element e) {
+                if (BLOCKS.contains(e.normalName()) || hasBlockDescendant(e)) {
+                    add(inline.toString(), el, out, sources);
+                    inline.setLength(0);
+                    walk(e, false, out, sources);
+                } else {
+                    inline.append(e.text());
                 }
             }
-            add(own.toString(), el, out, sources);
         }
-        for (Element child : el.children()) {
-            if (block && !BLOCKS.contains(child.normalName()) && !hasBlockDescendant(child))
-                continue;
-            walk(child, false, out, sources);
-        }
+        add(inline.toString(), el, out, sources);
     }
 
     private static boolean hasBlockDescendant(Element el) {

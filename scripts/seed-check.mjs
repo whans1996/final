@@ -115,7 +115,14 @@ try {
   // ③은 오류를 내지 않는다: 결과 파일이 깨져도(병합 충돌 표시 등) CI를 실패시키지 않고 경고로 알린다
   storeError = e.message;
 }
-const source = checkSource(cards, store, pagesDir);
+let source;
+try {
+  source = checkSource(cards, store, pagesDir);
+} catch (e) {
+  // JSON 문법은 맞지만 필드 형식이 틀린 경우(flagReasons가 문자열 등)도 ③은 오류 없이 경고만 낸다 (AC10, Codex 리뷰)
+  storeError = `필드 형식 오류: ${e.message}`;
+  source = checkSource(cards, null, pagesDir);
+}
 issues.push(...source.issues);
 if (storeError) {
   issues.push({ file: rel(sourceFile), stage: '③', severity: 'warn', item: 'source', message: `③ 결과 파일을 읽을 수 없음 (${storeError}) → 병합 충돌을 풀거나 seedSource로 다시 만든다` });

@@ -270,3 +270,17 @@ test('K3b_AC10_reference가_바뀌면_옛_열림_실패보다_판정_낡음을_�
     f.cleanup();
   }
 });
+
+test('K3b_AC10_결과_파일의_필드_형식이_틀려도_종료_코드_0이고_경고로_알린다', () => {
+  const f = fixture([['java/a.md', row()]]);
+  try {
+    const card = readCards(join(f.dir, 'concepts'), ROOT)[0];
+    const storeFile = join(f.dir, 'bad-fields.json');
+    writeFileSync(storeFile, JSON.stringify({ version: 1, cards: { 'java/a': sourceEntry(card, { flagReasons: '어긋남 1' }) } }));
+    const r = f.run('--source-check', storeFile);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.json().issues.some((i) => i.stage === '③' && i.severity === 'warn' && /결과 파일을 읽을 수 없음/.test(i.message)));
+  } finally {
+    f.cleanup();
+  }
+});
