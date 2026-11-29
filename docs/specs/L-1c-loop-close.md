@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #275) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | L-1c (로드맵 트랙 2, 기획서 6.1절 "학습함 정의(L-1c)", 2차 점검 Q-09~13·Q-15·Q-33·34) |
 | 우선순위 | T0 (기획서 7.4b) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
@@ -190,6 +190,6 @@
 - [x] contract-checker 통과
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — 11-29 1280·375 × 라이트·다크 문제 0 (COMPLETED·ALREADY_PLANNED 표시는 데이터 없어 단위 테스트로만)
 - [x] reviewer 지적 사항 반영 (동시 오답 TODO 중복, CHECK 뒤 학습함, 제출 시각·챌린지 1회 집계, 문서)
-- [ ] 산출물 반영 (06 화면 설계서 SC-04·08·11 ✅, 03 ERD ✅, Schema.sql은 `/progress`·제출 전 `export-schema.mjs`)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] 산출물 반영 (06 화면 설계서 SC-04·08·11 ✅, 03 ERD ✅, Schema.sql은 `/progress`·제출 전 `export-schema.mjs`)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 후)
