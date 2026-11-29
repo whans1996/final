@@ -103,11 +103,11 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/U-1b-structure-graph-flow`
-- [ ] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] FE 구현 (green)
-- [ ] `@vue-flow/core`·`minimap`·`background` 의존성 추가 (버전 고정), CODEOWNERS 줄 추가
+- [x] 브랜치 `feature/U-1b-structure-graph-flow`
+- [x] Flyway 마이그레이션 (없음)
+- [ ] AC별 실패 테스트 작성 (red 확인) — AC1~AC4 ✅
+- [ ] FE 구현 (green) — AC1~AC4 ✅ (`utils/structureGraph.js`)
+- [x] `@vue-flow/core`·`minimap`·`background` 의존성 추가 (버전 고정), CODEOWNERS 줄 추가
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 스크린샷)
