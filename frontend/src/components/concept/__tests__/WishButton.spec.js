@@ -52,7 +52,7 @@ describe('WishButton (F-12 AC12~AC14)', () => {
     expect(button(wrapper).text()).toBe('♡ 12')
     expect(button(wrapper).attributes('aria-pressed')).toBe('false')
     expect(button(wrapper).attributes('aria-label')).toBe('찜하기 12')
-    expect(button(wrapper).classes()).not.toContain('on')
+    expect(button(wrapper).attributes('data-on')).toBe('false')
   })
 
   it('AC12 찜했으면 채운 하트와 강조 표시, 찜 해제 라벨이다', async () => {
@@ -61,7 +61,7 @@ describe('WishButton (F-12 AC12~AC14)', () => {
     expect(button(wrapper).text()).toBe('♥ 13')
     expect(button(wrapper).attributes('aria-pressed')).toBe('true')
     expect(button(wrapper).attributes('aria-label')).toBe('찜 해제 13')
-    expect(button(wrapper).classes()).toContain('on')
+    expect(button(wrapper).attributes('data-on')).toBe('true')
   })
 
   it('AC12 비로그인이 누르면 요청 없이 로그인 화면으로 간다', async () => {

@@ -238,7 +238,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
 
     expect(router.currentRoute.value.fullPath).toBe('/concepts?category=vue&page=3')
     expect(lastCall()).toMatchObject({ category: 'vue', page: 3 })
-    expect(wrapper.findAll('.cards li')).toHaveLength(1)
+    expect(wrapper.findAll('[data-role="cards"] li')).toHaveLength(1)
     expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없습니다')
     expect(wrapper.text()).toContain('3 / 3')
   })

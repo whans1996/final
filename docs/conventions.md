@@ -64,6 +64,7 @@
 | `TEAM` | 팀, 초대 코드, 멤버, 공유 분석, 팀 목표 (`TEAM_404` 없는 팀·내가 멤버가 아닌 팀 · `TEAM_403` 팀원이 팀장 전용 작업(형식 검증보다 먼저) · `TEAM_001` 유효하지 않은 초대 코드(404) · `TEAM_409` 이미 가입한 팀 · `TEAM_002` 팀 인원 10명 가득 참(409) · `TEAM_003` 1인 5개 팀 초과(409, `TEAM_002`보다 먼저) · `TEAM_004` 팀장의 탈퇴·자기 내보내기(400) · `TEAM_005` 내보낼 대상이 그 팀 멤버가 아님(404) · `TEAM_006` 팀에 공유되지 않았거나 삭제된 분석(404) · `TEAM_007` 이미 팀에 공유한 분석(409) · `TEAM_008` 팀 공유 분석 10개 초과(409) · `TEAM_009` DONE이 아니거나 퀴즈 없는 분석 공유(409) · `TEAM_010` 공유한 사람·팀장이 아닌 팀원의 공유 해제(403) · `TEAM_011` 그 분석에 예정·진행 중 팀 목표가 이미 있음(409) · `TEAM_012` 팀 목표 20개 초과(409) · `TEAM_013` 없는·다른 팀의·삭제된 분석의 팀 목표(404)) |
 | `LLM` | LLM 호출 실패·한도 (`LLM_503` 폴백까지 모두 응답 없음, `LLM_502` 재시도 후에도 응답 형식 오류. 둘 다 내부용 → 파이프라인 단계 FAILED) |
 | `CHALLENGE` | 학습 챌린지, 참여 (`CHALLENGE_404` 없는 챌린지 · `CHALLENGE_001` 시작한 챌린지의 목표 유형·목표값·시작일 변경(409) · `CHALLENGE_002` 종료된 챌린지 참여·취소(409) · `CHALLENGE_003` 달성한 챌린지 참여 취소(409)) |
+| `NOTIFICATION` | 헤더 알림 (NT-1. `NOTIFICATION_404` 없거나 남의 알림(구분하지 않는다)) |
 | `PROJECT` | 프로젝트·버전 (`PROJECT_404` 없거나 남의 프로젝트, 분석을 모두 삭제한 프로젝트(존재를 드러내지 않는다)) |
 
 "형식 검증보다 먼저"(`POST_403`·`POST_004`·`TEAM_403`)에서 형식 검증은 **읽힌 본문의 필드 값 검증**(Bean Validation·Service 검증)을 말한다. 본문을 객체로 읽지 못하는 경우, 곧 본문이 없거나 JSON `null`·객체가 아닌 루트(`[]` 등), 깨진 JSON, 필드 타입 불일치(숫자 필드에 `"abc"` 등)는 권한 확인 전에 실패하므로 권한 없는 사람에게도 400 `COMMON_400`(`details` 없음)이 먼저 나간다 (본문 1MB 초과는 413 `COMMON_413`, JSON이 아닌 Content-Type은 415 `COMMON_415`). 이 순서를 지키려고 숫자 필드를 문자열로 받지는 않는다 (#96). 날짜·게시판 종류(`boardType`)처럼 형식 오류를 필드별 `details`로 알려야 하는 값만 문자열로 받아 Service에서 파싱한다.
@@ -123,7 +124,7 @@
 ## 8. API 문서 (Swagger)
 
 - 모든 Controller에 `@Tag`, 모든 엔드포인트에 `@Operation(summary)`과 에러 `@ApiResponse`, 모든 요청·응답 DTO 필드에 `@Schema(description, example)`를 단다.
-- Tag 이름은 한국어 도메인 이름으로 통일한다: `인증`, `회원`, `팔로우`, `피드`, `분석`, `개념 카드`, `퀴즈`, `복습 계획`, `추천`, `커뮤니티`, `팀`, `챌린지`, `관리자`.
+- Tag 이름은 한국어 도메인 이름으로 통일한다: `인증`, `회원`, `팔로우`, `피드`, `분석`, `개념 카드`, `퀴즈`, `복습 계획`, `추천`, `커뮤니티`, `팀`, `챌린지`, `알림`, `관리자`.
 - 정본은 테스트가 추출하는 `docs/api/openapi.json`이다. 제출용 REST API 명세(`docs/산출물/07-REST-API-명세.md`)는 제출 단계에 이 파일에서 생성한다 (`node scripts/export-api-doc.mjs`, 주간 `/progress`·제출 전. HP-5).
 
 ## 9. 병렬 개발 경계 (11-19)
@@ -131,7 +132,7 @@
 - **영역 정본은 `.github/CODEOWNERS`**다. 한 사람만 적힌 경로는 그 사람 영역, 두 사람이 적힌 경로는 공통이다. 새 도메인 패키지나 FE 폴더를 만들면 같은 PR에서 한 줄 추가한다. FE views·components는 도메인 폴더(`views/quiz/`, `components/community/` 등)에 둔다.
 - 파일 영역 확인: `node scripts/owners.mjs <경로...>`, PR 전 `node scripts/owners.mjs --diff origin/develop`. Claude가 상대 영역·공통 파일을 고치면 `area-notice` hook이 알리고(차단하지 않음), 상대 NOW 파일은 `guard-files`가 막는다.
 - **공통 기반은 A가 먼저 만든다** (결정로그 11-19): concept 도메인·Mapper·카드 응답 DTO, ErrorCode·ActivityType 도메인 블록, 라우터·nav 영역별 분리, 공용 컴포넌트, 관리자 레이아웃. B는 공통 기반 PR이 develop에 머지된 뒤 그 위에서 작업한다.
-- **공통 enum·배열은 도메인 블록 안에만 추가한다** (ErrorCode, ActivityType, `PUBLIC_GET_PATHS`, `ConceptMapper` Java·XML). 블록은 `// ── 도메인 (영역 기능) ──` 주석으로 나누고 모든 항목 끝에 쉼표를 단다(enum의 `;`는 맨 아래 단독 줄). 파일 끝에 이어 붙이면 두 사람의 추가가 같은 줄에서 충돌한다.
+- **공통 enum·배열은 도메인 블록 안에만 추가한다** (ErrorCode, ActivityType, NotificationType, `PUBLIC_GET_PATHS`, `ConceptMapper` Java·XML). 블록은 `// ── 도메인 (영역 기능) ──` 주석으로 나누고 모든 항목 끝에 쉼표를 단다(enum의 `;`는 맨 아래 단독 줄). 파일 끝에 이어 붙이면 두 사람의 추가가 같은 줄에서 충돌한다.
 - **FE 라우트·메뉴는 도메인 파일과 route 메타로 나눈다** (F-00b): route는 `frontend/src/router/routes/<도메인>.js`, 메뉴(옆 메뉴·하단 탭, F-29b)는 `meta.nav`, 관리자 메뉴는 `/admin` 자식의 `meta.adminNav`. 상세는 `frontend/CLAUDE.md`.
 - **상대 테이블**은 상대 도메인의 Mapper·Service를 통해 읽는다. 쓰기(INSERT·UPDATE)는 그 테이블 주인의 Service만 한다. 필요한 메서드가 없으면 상대에게 요청하거나 PR에서 @멘션하고 최소로 추가한다.
 - **push 시점**: `/implement` 체크포인트 커밋, spec 승인 커밋, `/handoff` 뒤에 feature 브랜치를 push한다. 상대의 세션 시작·peer-watch hook과 Mattermost 알림은 원격의 NOW 파일을 본다.

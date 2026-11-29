@@ -1,27 +1,28 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-27 16:55 · 작업자: JoonseobKim · PC: js-ssafy · 브랜치: feature/V-4-fe-latest-request
+갱신: 2026-11-29 07:28 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/CD-1a-card-level-view
 
 ## 현재 기능
 
-**V-4 FE 늦은 응답 무시·요청 취소** `docs/specs/V-4-fe-latest-request.md` (**DONE (PR #252)**) · 브랜치 `feature/V-4-fe-latest-request` · 로드맵 V-4
+**CD-1a 카드 화면 개편: 카드 상세 내 수준 설명 탭 + 카드 화면 Tailwind 이전** `docs/specs/CD-1a-card-level-view.md` (DONE 표시, 머지 대기) · 브랜치 `feature/CD-1a-card-level-view` · PR #265 · 로드맵 CD-1a 11/29
 
 ## 진행
 
-- ✅ PR #252 생성 (develop 대상, @whans1996 공통 멘션, A 이관 #250)
-- ✅ CI 초록 (Frontend·하네스·제목, Backend는 변경 없어 건너뜀), Codex ✅ 66e7989 (지적 없음)
-- ✅ spec DONE·체크리스트 완료 표시 (이 문서 커밋, docs만이라 Codex 재리뷰 없음)
+- ✅ AC1~AC11, contract-checker 0건, verify all, reviewer 권장 5건 반영
+- ✅ PR #265: CI 초록, Codex ✅ 5fe1418 (지적 없음)
+- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 CD-1a 11/29, CD-1b 11/30~12/02로 당김
 
 ## 바로 다음 할 일
 
-1. 사람이 GitHub에서 PR #252 머지 (머지 전 develop에 새 커밋이 있으면 `git merge origin/develop` → push → CI 초록 재확인)
-2. 머지 뒤 `/clear` → `/pickup`: develop으로 전환, `node scripts/roadmap.mjs`로 다음 B 항목 확인 (LP-1 랜딩은 SD-1·CD-1은 K-1 대기 → 남는 시간엔 내 영역·공통 follow-up 이슈)
+1. 사용자가 GitHub에서 PR #265 머지 (상대 PR이 먼저 머지되면 `git merge origin/develop` → push → CI 재확인)
+2. 머지 뒤 `/clear` → `/pickup` → `/spec CD-1b` (나머지 B 화면 Tailwind 이전: 커뮤니티·팔로우·피드·로그인·가입·설정·프로필·관리자 카드. `src/__tests__/tailwindMigration.spec.js` 대상 배열에 이어 붙임. #205 카드 숨김 확인은 A와 합의되면 흡수)
 
 ## 막힌 점 / 결정 필요
-- 없음. GMS 키 만료 12/09 18:00 → EV-2 전에 재발급·연장 확인. 내 이슈 #243(FOLLOW_SYSTEM)은 화면 이전 뒤
+- 없음. GMS 키 만료 12/09 18:00
 
 ## 주의
 
-- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다.** 점수·개수·SHA만
-- A 영역 화면 26개의 useLatestRequest 이관은 #250 (김동환 담당). 새 조회는 `frontend/CLAUDE.md` V-4 규칙
+- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다.**
+- K-2(A, 12/03~)가 ConceptListView·ConceptFilterBar를 고치므로 PR #265는 12/02까지 머지
+- 로컬 DB에 ui 확인용 테스트 회원 `cd1a-ui@example.com`이 남아 있음 (리뷰는 지움)

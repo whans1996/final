@@ -22,33 +22,13 @@ function label(item) {
 </script>
 
 <template>
-  <ul class="appearances">
+  <ul class="m-0 grid list-none gap-2 p-0">
     <li v-for="item in items" :key="item.analysisId">
-      <RouterLink :to="target(item)">{{ label(item) }}</RouterLink>
+      <RouterLink
+        :to="target(item)"
+        class="block rounded-sm border border-border bg-surface p-3 text-text no-underline [overflow-wrap:anywhere] hover:border-primary"
+        >{{ label(item) }}</RouterLink
+      >
     </li>
   </ul>
 </template>
-
-<style scoped>
-.appearances {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.appearances a {
-  display: block;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: inherit;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.appearances a:hover {
-  border-color: var(--color-primary);
-}
-</style>

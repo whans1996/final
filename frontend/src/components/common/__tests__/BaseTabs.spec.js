@@ -63,4 +63,12 @@ describe('BaseTabs (F-29a AC11)', () => {
     expect(selected()).toEqual(['true', 'false', 'false'])
     expect(wrapper.emitted('update:modelValue')).toEqual([['normal'], ['easy']])
   })
+
+  it('CD-1a AC5 #trigger 슬롯으로 탭 이름 칸을 바꿀 수 있고, 없으면 label을 쓴다', () => {
+    wrapper = mount(BaseTabs, {
+      props: { items, modelValue: 'easy' },
+      slots: { trigger: '<template #trigger="{ item }">{{ item.label }}!</template>' },
+    })
+    expect(tabs().map((t) => t.text())).toEqual(['쉬움!', '보통!', '어려움!'])
+  })
 })

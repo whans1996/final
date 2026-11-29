@@ -10,8 +10,11 @@ const props = defineProps({
 
 const blocks = computed(() => renderMarkdown(props.source))
 
+// 요소별 스타일은 렌더러가 붙이는 Tailwind 클래스로 둔다 (CD-1a, scoped 스타일 없음)
+const INLINE_CODE = 'rounded-sm bg-code-bg px-1 text-sm text-code-text'
+
 function renderToken(token) {
-  if (token.type === 'code') return h('code', token.text)
+  if (token.type === 'code') return h('code', { class: INLINE_CODE }, token.text)
   if (token.type === 'strong') return h('strong', token.children.map(renderToken))
   return token.text
 }
@@ -22,73 +25,29 @@ Inline.props = ['tokens']
 </script>
 
 <template>
-  <div class="markdown">
+  <div class="leading-relaxed [overflow-wrap:anywhere] *:first:mt-0">
     <template v-for="(block, index) in blocks" :key="index">
-      <h3 v-if="block.type === 'h3'"><Inline :tokens="block.inline" /></h3>
-      <h4 v-else-if="block.type === 'h4'"><Inline :tokens="block.inline" /></h4>
-      <pre v-else-if="block.type === 'pre'"><code>{{ block.code }}</code></pre>
-      <ul v-else-if="block.type === 'ul'">
+      <h3 v-if="block.type === 'h3'" class="mt-6 mb-2 text-lg">
+        <Inline :tokens="block.inline" />
+      </h3>
+      <h4 v-else-if="block.type === 'h4'" class="mt-4 mb-2 text-base">
+        <Inline :tokens="block.inline" />
+      </h4>
+      <pre
+        v-else-if="block.type === 'pre'"
+        class="my-3 overflow-x-auto rounded-sm border border-border bg-code-bg p-3 text-sm text-code-text"
+      ><code>{{ block.code }}</code></pre>
+      <ul v-else-if="block.type === 'ul'" class="my-2 ps-6">
         <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
           <Inline :tokens="item.inline" />
-          <ul v-if="item.children.length">
+          <ul v-if="item.children.length" class="my-2 ps-6">
             <li v-for="(child, childIndex) in item.children" :key="childIndex">
               <Inline :tokens="child.inline" />
             </li>
           </ul>
         </li>
       </ul>
-      <p v-else><Inline :tokens="block.inline" /></p>
+      <p v-else class="my-2 whitespace-pre-line"><Inline :tokens="block.inline" /></p>
     </template>
   </div>
 </template>
-
-<style scoped>
-.markdown {
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
-
-.markdown h3 {
-  margin: var(--space-6) 0 var(--space-2);
-  font-size: 1.1em;
-}
-
-.markdown h4 {
-  margin: var(--space-4) 0 var(--space-2);
-  font-size: 1em;
-}
-
-.markdown > :first-child {
-  margin-top: 0;
-}
-
-.markdown p {
-  margin: var(--space-2) 0;
-  white-space: pre-line;
-}
-
-.markdown ul {
-  margin: var(--space-2) 0;
-  padding-left: var(--space-6);
-}
-
-.markdown :deep(code) {
-  padding: 0 var(--space-1);
-  border-radius: 4px;
-  background: var(--color-background);
-  font-size: 0.9em;
-}
-
-.markdown pre {
-  margin: var(--space-3) 0;
-  padding: var(--space-3);
-  overflow-x: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.markdown pre code {
-  padding: 0;
-}
-</style>
