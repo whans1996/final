@@ -1,11 +1,18 @@
 <script setup>
 // 실행 흐름 하나 (F-07 AC15·AC16). PENDING은 안내, DONE은 요약과 단계 목록, FAILED는 사유와 "다시 만들기".
+// DONE이고 단계가 있으면 "흐름 재생"으로 단계 목록 자리에 재생 패널을 연다 (U-1a AC7, 패널은 B의 components/replay).
+import { computed, ref } from 'vue'
+import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FlowReplay from '@/components/replay/FlowReplay.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 
-defineProps({
+const props = defineProps({
   flow: { type: Object, required: true },
+  // 흐름 재생이 파일을 부를 때 쓴다 (U-1a). 없으면 재생 버튼을 숨긴다
+  analysisId: { type: Number, default: null },
   busy: { type: Boolean, default: false },
   // 남의 공개 분석 (F-19 AC14): "다시 만들기"를 숨긴다
   readonly: { type: Boolean, default: false },
@@ -14,6 +21,11 @@ defineProps({
 defineEmits(['retry', 'select-file'])
 
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
+
+const replaying = ref(false)
+const canReplay = computed(
+  () => props.analysisId != null && props.flow.status === 'DONE' && props.flow.steps?.length > 0,
+)
 </script>
 
 <template>
@@ -22,6 +34,16 @@ const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' 
       <MethodBadge :method="flow.method" />
       <span class="endpoint"><FilePath :path="flow.path" /></span>
       <span class="status" :data-status="flow.status">{{ STATUS_LABELS[flow.status] }}</span>
+      <BaseButton
+        v-if="canReplay && !replaying"
+        variant="secondary"
+        size="sm"
+        data-action="open-replay"
+        aria-label="흐름 재생 열기"
+        @click="replaying = true"
+      >
+        <Play class="size-4" aria-hidden="true" />흐름 재생
+      </BaseButton>
     </header>
 
     <p v-if="flow.status === 'PENDING'" class="hint" role="status">실행 흐름을 만드는 중입니다…</p>
@@ -42,7 +64,13 @@ const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' 
 
     <template v-else>
       <p class="summary">{{ flow.summary }}</p>
-      <ol class="steps">
+      <FlowReplay
+        v-if="canReplay && replaying"
+        :analysis-id="analysisId"
+        :flow="flow"
+        @close="replaying = false"
+      />
+      <ol v-else class="steps">
         <li v-for="step in flow.steps ?? []" :key="step.no" class="step" data-step>
           <span class="no">{{ step.no }}</span>
           <div class="body">
