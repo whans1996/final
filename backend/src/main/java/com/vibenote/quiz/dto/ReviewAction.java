@@ -1,0 +1,15 @@
+package com.vibenote.quiz.dto;
+
+/** 제출한 문항의 복습 처리 결과 (L-1c AC3~AC6). */
+public enum ReviewAction {
+    /** 오답: 복습 계획을 새로 넣음 */
+    ADDED,
+    /** 오답: 그 카드의 TODO가 이미 있어 넣지 않음 */
+    ALREADY_PLANNED,
+    /** 오답: 검수 중(DRAFT) 카드라 넣었지만 공개되면 목록에 보임 */
+    CARD_PENDING,
+    /** 오답: 연결된 카드가 없거나 숨김이라 넣지 않음 */
+    NO_CARD,
+    /** 정답: 그 개념이 학습함이 되어 TODO를 완료함 */
+    COMPLETED
+}

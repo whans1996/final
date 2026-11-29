@@ -53,7 +53,8 @@ class ReviewPlanServiceTest extends ReviewPlanTestSupport {
     }
 
     @Test
-    void AC7_TODO가_날짜와_상관없이_있거나_같은_날_DONE이_있으면_건너뛰고_새로_넣은_것만_돌려준다() {
+    // L-1c AC4·AC5로 바뀜: 같은 날 DONE이 있으면 건너뛰지 않고 다음 빈 날짜에 넣고, TODO가 있으면 그 날짜를 돌려준다
+    void AC7_TODO가_날짜와_상관없이_있으면_그_날짜를_같은_날_DONE이_있으면_다음_빈_날에_넣는다() {
         long userId = user("f14rp1");
         long fresh = concept("f14rp-test-새");
         long todoLater = concept("f14rp-test-나중 TODO");
@@ -65,7 +66,7 @@ class ReviewPlanServiceTest extends ReviewPlanTestSupport {
         plan(userId, doneSameDay, "2026-11-20", "DONE");
         plan(userId, doneOtherDay, "2026-11-18", "DONE");
 
-        List<ReviewPlanService.Added> added =
+        List<ReviewPlanService.WrongResult> added =
                 service.addWrongAnswers(
                         userId,
                         List.of(fresh, todoLater, todoPast, doneSameDay, doneOtherDay),
@@ -73,8 +74,13 @@ class ReviewPlanServiceTest extends ReviewPlanTestSupport {
 
         assertThat(added)
                 .containsExactly(
-                        new ReviewPlanService.Added(fresh, PLAN_DATE),
-                        new ReviewPlanService.Added(doneOtherDay, PLAN_DATE));
+                        new ReviewPlanService.WrongResult(fresh, true, PLAN_DATE),
+                        new ReviewPlanService.WrongResult(
+                                todoLater, false, LocalDate.of(2026, 12, 1)),
+                        new ReviewPlanService.WrongResult(
+                                todoPast, false, LocalDate.of(2026, 11, 1)),
+                        new ReviewPlanService.WrongResult(doneSameDay, true, PLAN_DATE.plusDays(1)),
+                        new ReviewPlanService.WrongResult(doneOtherDay, true, PLAN_DATE));
         assertThat(
                         jdbc.queryForObject(
                                 "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND reason ="
@@ -92,7 +98,7 @@ class ReviewPlanServiceTest extends ReviewPlanTestSupport {
         plan(other, c, "2026-11-20", "TODO");
 
         assertThat(service.addWrongAnswers(me, List.of(c), PLAN_DATE))
-                .containsExactly(new ReviewPlanService.Added(c, PLAN_DATE));
+                .containsExactly(new ReviewPlanService.WrongResult(c, true, PLAN_DATE));
     }
 
     // ── F-15 AC8 찜 자동 추가 ──
@@ -161,7 +167,8 @@ class ReviewPlanServiceTest extends ReviewPlanTestSupport {
                                 other,
                                 planId,
                                 ReviewPlanStatus.DONE,
-                                LocalDateTime.of(2026, 11, 20, 9, 0)))
+                                LocalDateTime.of(2026, 11, 20, 9, 0),
+                                ReviewPlanDoneVia.CHECK))
                 .isZero();
         assertThat(
                         jdbc.queryForObject(

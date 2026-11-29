@@ -31,6 +31,8 @@ function plan(id, planDate, partial = {}) {
     status: 'TODO',
     reason: 'WRONG',
     doneAt: null,
+    doneVia: null,
+    quizRequired: false,
     concept: concept(100 + id, `카드${id}`),
     ...partial,
   }
@@ -47,6 +49,7 @@ function response(partial = {}) {
         status: 'DONE',
         reason: 'MANUAL',
         doneAt: '2026-11-20T09:00:00+09:00',
+        doneVia: 'CHECK',
       }),
       plan(4, '2026-11-20', { reason: 'WISH' }),
       plan(5, '2026-11-22'),
@@ -411,5 +414,51 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(wrapper.text()).not.toContain('이런 카드부터 시작해 보세요')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('이 기간에 복습할 카드가 없습니다.')
+  })
+
+  describe('L-1c', () => {
+    const DONE = { status: 'DONE', doneAt: '2026-11-20T09:00:00+09:00' }
+
+    it('AC13 완료 항목에 퀴즈로 학습함 / 읽음 + 오답 노트 링크 / 학습함을 보이고 TODO에는 없다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+        response({
+          overdue: [],
+          items: [
+            plan(3, '2026-11-20', { ...DONE, doneVia: 'QUIZ', quizRequired: true }),
+            plan(4, '2026-11-20', { ...DONE, doneVia: 'CHECK', quizRequired: true }),
+            plan(5, '2026-11-20', { ...DONE, doneVia: 'CHECK', quizRequired: false }),
+            plan(6, '2026-11-21', { quizRequired: true }),
+          ],
+        }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(item(wrapper, 3).find('[data-learn-state]').text()).toBe('퀴즈로 학습함')
+      expect(item(wrapper, 4).find('[data-learn-state="READ"]').text()).toContain(
+        '읽음 · 퀴즈를 맞히면 학습함',
+      )
+      expect(item(wrapper, 4).find('[data-action="item-wrong-notes"]').attributes('href')).toBe(
+        '/wrong-notes',
+      )
+      expect(item(wrapper, 5).find('[data-learn-state]').text()).toBe('학습함')
+      expect(item(wrapper, 6).find('[data-learn-state]').exists()).toBe(false)
+    })
+
+    it('AC13 체크 직후 응답으로 같은 표시로 바뀐다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+        response({ overdue: [], items: [plan(4, '2026-11-20', { quizRequired: true })] }),
+      )
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+      reviewPlansApi.updateReviewPlanStatus.mockResolvedValue(
+        plan(4, '2026-11-20', { ...DONE, doneVia: 'CHECK', quizRequired: true }),
+      )
+      const { wrapper } = await mountView()
+      expect(item(wrapper, 4).find('[data-learn-state]').exists()).toBe(false)
+
+      await item(wrapper, 4).find('input[type="checkbox"]').setValue(true)
+      await flushPromises()
+
+      expect(item(wrapper, 4).find('[data-learn-state="READ"]').exists()).toBe(true)
+    })
   })
 })

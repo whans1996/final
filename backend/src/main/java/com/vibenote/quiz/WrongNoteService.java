@@ -39,6 +39,12 @@ public class WrongNoteService {
         this.conceptQueryService = conceptQueryService;
     }
 
+    /** 오답 노트 문항 수 (= {@link #getWrongNotes}의 totalCount, L-1c AC11). */
+    @Transactional(readOnly = true)
+    public int countWrongNotes(long userId) {
+        return mapper.countWrongNotes(userId);
+    }
+
     @Transactional(readOnly = true)
     public WrongNoteResponse getWrongNotes(long userId) {
         int total = mapper.countWrongNotes(userId);

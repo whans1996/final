@@ -37,4 +37,6 @@ public record QuizResultItem(
                                 "jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에"
                                         + " 넣습니다.")
                 String explanation,
-        @Schema(description = "관련 개념 카드. 없거나 공개되지 않은 카드면 null") ConceptSummaryResponse concept) {}
+        @Schema(description = "관련 개념 카드. 없거나 공개되지 않은 카드면 null") ConceptSummaryResponse concept,
+        @Schema(description = "이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null")
+                ReviewOutcome review) {}

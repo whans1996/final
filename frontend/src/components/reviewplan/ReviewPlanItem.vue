@@ -1,11 +1,14 @@
 <script setup>
 // SC-11 복습 계획 항목 하나 (F-15 AC9·AC10): 완료 체크박스 · 카드 요약 · 이유 배지 · 삭제 · 항목 에러.
 // 체크 상태는 부모가 정한다 (요청 중에는 누른 값, 끝나면 서버 상태라 실패하면 되돌아간다).
+// 완료한 항목은 학습 상태를 보인다 (L-1c AC13): 퀴즈로 학습함 / 읽음(문항이 있는데 체크만 함) / 학습함.
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 
 const REASON_LABELS = { WRONG: '오답', WISH: '찜', MANUAL: '직접' }
 
-defineProps({
+const props = defineProps({
   /** ReviewPlanItemResponse */
   item: { type: Object, required: true },
   checked: { type: Boolean, required: true },
@@ -14,6 +17,13 @@ defineProps({
 })
 
 const emit = defineEmits(['toggle', 'remove'])
+
+/** 'QUIZ' | 'READ' | 'LEARNED' | null (TODO) */
+const learnState = computed(() => {
+  if (props.item.status !== 'DONE') return null
+  if (props.item.doneVia === 'QUIZ') return 'QUIZ'
+  return props.item.quizRequired ? 'READ' : 'LEARNED'
+})
 </script>
 
 <template>
@@ -50,6 +60,19 @@ const emit = defineEmits(['toggle', 'remove'])
         </button>
       </div>
     </div>
+    <p
+      v-if="learnState"
+      class="mt-1 ms-8 text-sm"
+      :class="learnState === 'READ' ? 'text-text-muted' : 'text-success'"
+      :data-learn-state="learnState"
+    >
+      <template v-if="learnState === 'QUIZ'">퀴즈로 학습함</template>
+      <template v-else-if="learnState === 'LEARNED'">학습함</template>
+      <template v-else>
+        읽음 · 퀴즈를 맞히면 학습함 ·
+        <RouterLink to="/wrong-notes" data-action="item-wrong-notes">오답 노트</RouterLink>
+      </template>
+    </p>
     <p v-if="error" class="form-error" role="alert" data-message="item-error">{{ error }}</p>
   </li>
 </template>

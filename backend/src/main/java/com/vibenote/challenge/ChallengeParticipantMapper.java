@@ -71,7 +71,7 @@ public interface ChallengeParticipantMapper {
     Optional<Challenge> findOpenOneForUpdate(
             @Param("challengeId") long challengeId, @Param("userId") long userId);
 
-    /** DONE이고 done_at이 기간 안인 복습 계획 수. */
+    /** DONE이고 done_at이 기간 안이며 학습함이 된(퀴즈로 완료 또는 퀴즈 필요가 아닌 카드) 복습 계획 수 (L-1c AC9). */
     int countDoneReviews(
             @Param("userId") long userId,
             @Param("from") LocalDate from,

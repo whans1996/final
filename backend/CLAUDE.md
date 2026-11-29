@@ -19,6 +19,7 @@ com.vibenote
 ├─ quiz            퀴즈 생성, 풀이, 채점 (F-14)
 ├─ reviewplan      복습 계획 (F-15)
 ├─ recommendation  맞춤 추천 (F-16)
+├─ learning        "학습함" 정의(SQL 조각을 통계·추천·챌린지·퀴즈가 함께 씀)·학습 현황 API (L-1c)
 ├─ post            게시글(게시판 3종), 댓글 (F-17, F-18)
 ├─ challenge       학습 챌린지 관리, 참여·달성도 집계 (F-24, F-25)
 ├─ team            팀·초대 코드, 팀 분석 공유·이해도, 팀 챌린지 (F-20a~c, T-1 팀 프로젝트. 11-26 합의로 B → A 영역)

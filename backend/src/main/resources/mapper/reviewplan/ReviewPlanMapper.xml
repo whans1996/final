@@ -3,7 +3,7 @@
 <mapper namespace="com.vibenote.reviewplan.ReviewPlanMapper">
 
     <sql id="columns">
-        id, user_id, concept_id, plan_date, status, reason, done_at, created_at
+        id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at
     </sql>
 
     <select id="existsTodo" resultType="boolean">
@@ -52,6 +52,7 @@
         SELECT <include refid="columns"/>
         FROM review_plans
         WHERE id = #{planId} AND user_id = #{userId}
+        FOR UPDATE
     </select>
 
     <select id="findByDate" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
@@ -61,9 +62,50 @@
     </select>
 
     <update id="updateStatus">
-        UPDATE review_plans SET status = #{status}, done_at = #{doneAt}
+        UPDATE review_plans SET status = #{status}, done_at = #{doneAt}, done_via = #{doneVia}
         WHERE id = #{planId} AND user_id = #{userId}
     </update>
+
+    <select id="findTodo" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'TODO'
+        ORDER BY plan_date, id
+        LIMIT 1
+    </select>
+
+    <!-- 잠금 읽기라 READ COMMITTED에서도 최신 커밋을 보고, 잠근 뒤의 일반 SELECT(학습함 판정)는 앞선 제출의 커밋된 답을 본다.
+         UNIQUE (user_id, concept_id, plan_date) 순서로 읽어 개념 id 순서로 잠근다 (제출끼리 교착 없음) -->
+    <select id="lockQuizCompletable" resultType="long">
+        SELECT concept_id
+        FROM review_plans
+        WHERE user_id = #{userId}
+          AND concept_id IN <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          AND (status = 'TODO' OR done_via = 'CHECK')
+        ORDER BY concept_id, plan_date
+        FOR UPDATE
+    </select>
+
+    <select id="findCheckedDoneDates" resultType="java.time.LocalDate">
+        SELECT DISTINCT DATE(done_at)
+        FROM review_plans
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'DONE' AND done_via = 'CHECK'
+    </select>
+
+    <update id="markCheckedAsQuiz">
+        UPDATE review_plans SET done_via = 'QUIZ'
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'DONE' AND done_via = 'CHECK'
+    </update>
+
+    <!-- findTodo의 잠금 읽기. READ COMMITTED에서는 맞는 행만 잠그고 gap은 잠그지 않는다 -->
+    <select id="findTodoLocking" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'TODO'
+        ORDER BY plan_date, id
+        LIMIT 1
+        FOR SHARE
+    </select>
 
     <delete id="deleteOwned">
         DELETE FROM review_plans WHERE id = #{planId} AND user_id = #{userId}

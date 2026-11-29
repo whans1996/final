@@ -2,6 +2,7 @@ package com.vibenote.reviewplan.dto;
 
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.reviewplan.ReviewPlanDoneVia;
 import com.vibenote.reviewplan.ReviewPlanReason;
 import com.vibenote.reviewplan.ReviewPlanStatus;
 import com.vibenote.reviewplan.domain.ReviewPlan;
@@ -35,10 +36,26 @@ public record ReviewPlanItemResponse(
                         description = "완료 시각 (DONE일 때만, 아니면 null)",
                         example = "2026-11-20T10:00:00+09:00")
                 OffsetDateTime doneAt,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description =
+                                "어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이"
+                                        + " 됨). TODO면 null (L-1c)",
+                        example = "CHECK")
+                ReviewPlanDoneVia doneVia,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "그 카드의 문항이 지금 열 수 있는 퀴즈에 있는지. true면 체크만으로는 \"읽음\"이고 퀴즈를 맞혀야"
+                                        + " 학습함이다 (L-1c)",
+                        example = "true")
+                boolean quizRequired,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "카드 요약")
                 ConceptSummaryResponse concept) {
 
-    public static ReviewPlanItemResponse of(ReviewPlan plan, ConceptSummaryResponse concept) {
+    public static ReviewPlanItemResponse of(
+            ReviewPlan plan, ConceptSummaryResponse concept, boolean quizRequired) {
         return new ReviewPlanItemResponse(
                 plan.getId(),
                 plan.getPlanDate(),
@@ -47,6 +64,8 @@ public record ReviewPlanItemResponse(
                 plan.getDoneAt() == null
                         ? null
                         : plan.getDoneAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
+                plan.getDoneVia(),
+                quizRequired,
                 concept);
     }
 }

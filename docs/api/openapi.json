@@ -1656,6 +1656,42 @@
         "required" : [ "reviewPlanDate", "wishCount", "wished" ],
         "type" : "object"
       },
+      "ContinueQuizResponse" : {
+        "description" : "아직 풀지 않은 내 분석 퀴즈",
+        "properties" : {
+          "analysisCreatedAt" : {
+            "description" : "분석 요청 시각",
+            "example" : "2026-11-29T20:41:10+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "analysisTitle" : {
+            "description" : "분석 제목 → 프로젝트 이름 → \"제목 없는 분석\"",
+            "example" : "vibenote-backend 인증 흐름",
+            "type" : "string"
+          },
+          "questionCount" : {
+            "description" : "문항 수",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quizId" : {
+            "description" : "퀴즈 ID",
+            "example" : 19,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "analysisCreatedAt", "analysisId", "analysisTitle", "questionCount", "quizId" ],
+        "type" : "object"
+      },
       "CreateAnalysisResponse" : {
         "description" : "분석 요청 접수 결과",
         "properties" : {
@@ -2291,6 +2327,50 @@
           }
         },
         "required" : [ "layer", "role" ],
+        "type" : "object"
+      },
+      "LearningSummaryResponse" : {
+        "description" : "내 학습 현황과 아직 풀지 않은 퀴즈",
+        "properties" : {
+          "continueQuizzes" : {
+            "description" : "아직 풀지 않은 내 분석 퀴즈, 분석 최신순 최대 3개",
+            "items" : {
+              "$ref" : "#/components/schemas/ContinueQuizResponse"
+            },
+            "type" : "array"
+          },
+          "continueTotal" : {
+            "description" : "아직 풀지 않은 내 분석 퀴즈 전체 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "learnedCount" : {
+            "description" : "학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값)",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "quizAccuracy" : {
+            "description" : "퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null",
+            "example" : 75,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "readCount" : {
+            "description" : "읽음인 공개 카드 수: 퀴즈 문항이 있는데 복습 체크만 한 카드",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wrongNoteCount" : {
+            "description" : "오답 노트 문항 수 (GET /api/users/me/wrong-notes의 totalCount)",
+            "example" : 4,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "continueQuizzes", "continueTotal", "learnedCount", "readCount", "wrongNoteCount" ],
         "type" : "object"
       },
       "LoginRequest" : {
@@ -3798,6 +3878,10 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "review" : {
+            "$ref" : "#/components/schemas/ReviewOutcome",
+            "description" : "이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null"
+          },
           "selectedIndex" : {
             "description" : "내가 고른 위치",
             "example" : 3,
@@ -3898,7 +3982,7 @@
             "type" : "boolean"
           },
           "wrongCount" : {
-            "description" : "내 퀴즈 오답 중 이 카드를 다룬 문항 수 (상한 없는 실제 개수. 점수에는 3까지만 넣는다)",
+            "description" : "오답 노트에 있는(마지막 답이 틀린) 이 카드의 문항 수 (L-1c. 상한 없는 실제 개수, 점수에는 3까지만 넣는다)",
             "example" : 2,
             "format" : "int32",
             "type" : "integer"
@@ -3924,6 +4008,25 @@
           }
         },
         "required" : [ "conceptId", "planDate" ],
+        "type" : "object"
+      },
+      "ReviewOutcome" : {
+        "description" : "이 문항의 복습 처리. 처리가 없으면(맞혔는데 완료할 TODO가 없음, 지난 풀이 상세) 필드 자체가 null",
+        "properties" : {
+          "action" : {
+            "description" : "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함",
+            "enum" : [ "ADDED", "ALREADY_PLANNED", "CARD_PENDING", "NO_CARD", "COMPLETED" ],
+            "example" : "ADDED",
+            "type" : "string"
+          },
+          "planDate" : {
+            "description" : "관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
+            "example" : "2026-11-20",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "planDate" ],
         "type" : "object"
       },
       "ReviewPlanCreateRequest" : {
@@ -3959,6 +4062,12 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "doneVia" : {
+            "description" : "어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이 됨). TODO면 null (L-1c)",
+            "enum" : [ "CHECK", "QUIZ" ],
+            "example" : "CHECK",
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "description" : "계획 ID",
             "example" : 31,
@@ -3970,6 +4079,11 @@
             "example" : "2026-11-21",
             "format" : "date",
             "type" : "string"
+          },
+          "quizRequired" : {
+            "description" : "그 카드의 문항이 지금 열 수 있는 퀴즈에 있는지. true면 체크만으로는 \"읽음\"이고 퀴즈를 맞혀야 학습함이다 (L-1c)",
+            "example" : true,
+            "type" : "boolean"
           },
           "reason" : {
             "description" : "추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가)",
@@ -3984,7 +4098,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "concept", "doneAt", "id", "planDate", "reason", "status" ],
+        "required" : [ "concept", "doneAt", "doneVia", "id", "planDate", "quizRequired", "reason", "status" ],
         "type" : "object"
       },
       "ReviewPlanListResponse" : {
@@ -4761,7 +4875,7 @@
             "type" : "integer"
           },
           "learnedConceptCount" : {
-            "description" : "학습한 카드 수: 퀴즈에서 맞힌 카드와 복습을 완료한 카드 (중복 제외)",
+            "description" : "학습한 공개 카드 수 (L-1c 학습함: 그 카드 문항이 열 수 있는 퀴즈에 있으면 마지막 답이 모두 정답, 없으면 복습 완료나 정답 기록)",
             "example" : 12,
             "format" : "int64",
             "type" : "integer"
@@ -10601,6 +10715,36 @@
         },
         "summary" : "내 챌린지",
         "tags" : [ "챌린지" ]
+      }
+    },
+    "/api/users/me/learning-summary" : {
+      "get" : {
+        "description" : "학습함·읽음 공개 카드 수, 오답 노트 문항 수, 퀴즈 정답률과 아직 풀지 않은 내 분석 퀴즈(최신순 3개, 전체 수)를 준다. 학습함: 그 카드 문항이 지금 열 수 있는 퀴즈에 있으면 푼 문항의 마지막 답이 모두 정답, 없으면 복습 완료나 정답 기록. 읽음: 문항이 있는데 복습 체크만 함 (L-1c).",
+        "operationId" : "getSummary",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LearningSummaryResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "내 학습 현황·이어서 학습",
+        "tags" : [ "회원" ]
       }
     },
     "/api/users/me/teams" : {

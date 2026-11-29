@@ -45,6 +45,14 @@
         ORDER BY id
     </select>
 
+    <!-- L-1c AC6: 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 -->
+    <select id="findDraftConceptIds" resultType="long">
+        SELECT DISTINCT q.concept_id
+        FROM quiz_questions q
+        JOIN concepts c ON c.id = q.concept_id AND c.status = 'DRAFT'
+        WHERE q.quiz_id = #{quizId}
+    </select>
+
     <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
         SELECT id, quiz_id, user_id, score, total, created_at
         FROM quiz_attempts
@@ -84,6 +92,7 @@
     <!--
       오답 노트 (L-1b 4절). 내 풀이의 답을 문항별로 최신순 번호를 매겨 마지막 답(rn = 1)이 오답인 문항만 남긴다.
       wrong_count는 그 문항의 내 오답 수. 분석은 삭제되지 않았고 내 것이거나 내가 멤버인 팀에 공유된 것만 (TeamMapper.isSharedWith와 같은 JOIN).
+      분석 조건을 바꾸면 LearningMapper.xml openableQuestions도 같이 바꾼다 (L-1c "학습함 = 오답 노트에 없음").
     -->
     <sql id="wrongNotes">
         WITH my_answers AS (
