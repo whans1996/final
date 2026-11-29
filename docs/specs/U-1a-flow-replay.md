@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #271) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | U-1a (U-1을 a 흐름 재생 / b 구조 그래프 Vue Flow / c 퀴즈·복습 보상 / d 랜딩 GSAP로 나눔, 11-29) |
 | 우선순위 | T1 |
 | 영역 오너 | B 김준섭 (카드·소셜·디자인 공통) |
@@ -112,12 +112,12 @@ BE·프롬프트·API는 바꾸지 않는다. 단계에 줄 번호가 없으므�
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/U-1a-flow-replay`
-- [ ] Flyway 마이그레이션 (없음)
+- [x] Flyway 마이그레이션 (없음)
 - [x] AC별 실패 테스트 작성 (red 확인)
 - [x] FE 구현 (green)
 - [x] `shiki` 의존성 추가 (4.6.0 고정), CODEOWNERS 줄 추가
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [x] reviewer 지적 사항 반영
 - [x] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 실행 흐름 탭에 재생 패널)
-- [ ] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisFlowCard.vue`·`AnalysisFlowsTab.vue`·테스트)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisFlowCard.vue`·`AnalysisFlowsTab.vue`·테스트)
+- [x] 상태 DONE (PR 머지 후)
