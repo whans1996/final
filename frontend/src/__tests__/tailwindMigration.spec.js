@@ -54,7 +54,10 @@ const FORBIDDEN = [
   { name: '별칭 변수 --color-background', pattern: /--color-background\b/ },
   { name: '별칭 변수 --space-*', pattern: /--space-/ },
   { name: '별칭 변수 --radius', pattern: /--radius\b/ },
-  { name: '16진 색', pattern: /#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9A-Za-z_-])/ },
+  {
+    name: '16진 색',
+    pattern: /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_-])/,
+  },
 ]
 
 // 주석의 이슈 번호(#206)가 3자리 16진 색으로 잡히지 않게 주석을 빼고 본다 (CD-1b)
@@ -65,6 +68,16 @@ const withoutComments = (source) =>
     .replace(/^\s*\/\/.*$/gm, '')
 
 describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1)', () => {
+  it('CD-1b AC1 16진 색 검사는 3·4·6·8자리 색을 잡고 이슈 번호·id는 넘긴다', () => {
+    const hex = FORBIDDEN.find(({ name }) => name === '16진 색').pattern
+    for (const color of ['#fff', '#ffff', '#a1b2c3', '#a1b2c3d4']) {
+      expect({ color, hit: hex.test(`color: ${color};`) }).toEqual({ color, hit: true })
+    }
+    for (const text of ['#12345', '#main', '#a1b2c3d4e', 'href="#top"']) {
+      expect({ text, hit: hex.test(text) }).toEqual({ text, hit: false })
+    }
+  })
+
   it('AC9·CD-1b AC1 대상 39개 파일을 모두 읽는다', () => {
     expect(Object.keys(sources)).toHaveLength(39)
   })

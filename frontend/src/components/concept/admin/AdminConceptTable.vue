@@ -53,13 +53,13 @@ const date = (iso) => (typeof iso === 'string' ? iso.slice(0, 10) : '')
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+            class="px-3 py-2 text-sm font-semibold whitespace-nowrap text-text-muted text-end"
           >
             찜
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+            class="px-3 py-2 text-sm font-semibold whitespace-nowrap text-text-muted text-end"
           >
             평점
           </th>

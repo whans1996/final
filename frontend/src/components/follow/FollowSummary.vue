@@ -72,6 +72,7 @@ watch(() => props.userId, load, { immediate: true })
 </script>
 
 <template>
+  <!-- 480px는 이전 전 @media(max-width:480px) 배치를 그대로 지키려고 남긴 임의 브레이크포인트다 (sm: 640이면 480~640px 배치가 바뀜, CD-1b) -->
   <div
     class="flex flex-col flex-wrap items-start gap-3 min-[480px]:flex-row min-[480px]:items-center"
     data-section="follow"

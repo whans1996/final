@@ -122,6 +122,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
       <span class="text-sm font-semibold"
         >본문 <small class="font-normal text-text-muted">(Markdown, 10,000자 이하)</small></span
       >
+      <!-- 패널을 따로 두지 않고 data-pane으로 한 grid의 칸만 숨기는 탭이라 BaseTabs 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
       <div class="flex gap-1 sm:hidden" role="tablist" aria-label="본문 보기">
         <button
           v-for="tab in PANE_TABS"

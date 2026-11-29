@@ -84,6 +84,7 @@ watch(userId, load, { immediate: true })
       </header>
 
       <h2 class="mt-6 text-lg">학습 통계</h2>
+      <!-- 480px는 이전 전 @media(max-width:480px) 배치를 그대로 지키려고 남긴 임의 브레이크포인트다 (sm: 640이면 480~640px 배치가 바뀜, CD-1b) -->
       <ul class="mt-3 mb-0 grid list-none grid-cols-1 gap-3 p-0 min-[480px]:grid-cols-3">
         <li
           data-stat="analysisCount"
