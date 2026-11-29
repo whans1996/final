@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-30 00:14 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/L-1c-loop-close
+갱신: 2026-11-30 00:31 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/L-1c-loop-close
 
 ## 현재 기능
 
@@ -13,7 +13,7 @@
 
 - ✅ AC1~AC14 구현, /pr-review reviewer 반영(4743a965 동시 오답 TODO, 7952283b CHECK→QUIZ 전환, f10963df 스크린샷)
 - ✅ **PR #275** 생성. Codex 1차(dd1bb81) FINDINGS 2건 반영: 3e2614ce [P1] 동시 정답 제출 시 계획 행 잠금 뒤 판정(`QuizSubmitConcurrencyTest`), 63a401e8 [P2] SC-08 요약 날짜별 개수
-- Codex 재리뷰 대기 중 (재리뷰 1회째)
+- Codex 재리뷰 1회(c59065d) FINDINGS [P1] 오답 TODO 조회도 직렬화 → 잠금 읽기 반영(`QuizSubmitConcurrencyTest#AC4_*`), 재리뷰 2회째 대기. 같은 주제(동시성) 또 지적이면 멈추고 사람이 정한다
 
 ## 바로 다음 할 일
 
