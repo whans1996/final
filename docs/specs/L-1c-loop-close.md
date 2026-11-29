@@ -183,7 +183,7 @@
 - [x] FE 구현 (green): QuizView 결과 줄 → ReviewPlanView 완료 표시 → 대시보드 학습 현황·이어서 학습(`useLatestRequest`)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과
-- [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — 11-29 1280·375 × 라이트·다크 문제 0 (COMPLETED·ALREADY_PLANNED 표시는 데이터 없어 단위 테스트로만)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (06 화면 설계서 SC-04·08·11 ✅, 03 ERD ✅, Schema.sql은 `/progress`·제출 전 `export-schema.mjs`)
 - [ ] PR CI 초록
