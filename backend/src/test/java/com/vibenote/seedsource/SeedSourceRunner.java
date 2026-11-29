@@ -8,7 +8,11 @@ import com.vibenote.llm.LlmProperties;
 import com.vibenote.seedsource.SourceCheckJob.Options;
 import com.vibenote.seedsource.SourceCheckJob.Summary;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashSet;
@@ -45,6 +49,7 @@ class SeedSourceRunner {
         SeedSourceSettings s = SeedSourceSettings.from(k -> System.getProperty("seedSource." + k));
         LlmClient llm = null;
         String model = null;
+        LlmProperties.Gms gms = null;
         if (s.judge()) {
             LlmProperties props = binder().bindOrCreate("llm", LlmProperties.class);
             s.requireProvider(props.provider());
@@ -53,6 +58,8 @@ class SeedSourceRunner {
             llm = client.get();
             model = props.gms().stageModels().getOrDefault("seed_source", props.gms().model());
             System.out.println("판정 모델: " + model + " (GMS)");
+            gms = props.gms();
+            System.out.println("GMS key-info(전)=" + keyInfo(gms));
         }
 
         List<SeedCard> cards =
@@ -93,6 +100,29 @@ class SeedSourceRunner {
                 r.calls(),
                 r.inputTokens(),
                 r.outputTokens());
+        if (gms != null) System.out.println("GMS key-info(후)=" + keyInfo(gms));
+    }
+
+    /** 잔여 크레딧 (LlmLiveTest와 같은 방식). 키 값은 출력하지 않는다. 실패해도 실행을 멈추지 않는다 */
+    private static String keyInfo(LlmProperties.Gms gms) {
+        try {
+            HttpClient client =
+                    HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+            HttpRequest req =
+                    HttpRequest.newBuilder(
+                                    URI.create(
+                                            gms.baseUrl()
+                                                    .replaceFirst(
+                                                            "/gmsapi/.*$", "/gmsapi/key-info")))
+                            .timeout(Duration.ofSeconds(10))
+                            .header("Authorization", "Bearer " + gms.apiKey())
+                            .GET()
+                            .build();
+            return client.send(req, HttpResponse.BodyHandlers.ofString()).body();
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            return "조회 실패 " + e.getClass().getSimpleName();
+        }
     }
 
     /** {@code data/datasets.json} DS-01 출처의 호스트 (K-3a AC4 형식 검사와 같은 목록) */
