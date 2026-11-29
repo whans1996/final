@@ -1,0 +1,458 @@
+<script setup>
+// SC-07 구조 탭의 인터랙티브 파일 의존 그래프 (docs/specs/U-1b-structure-graph-flow.md AC5~AC13).
+// 배치는 utils/structureGraph.js(레이어 열). 노드를 고르면 직접 이어진 것만 진하게, 필터 줄로 레이어·연결 종류를 숨긴다.
+// 휠은 페이지 스크롤에 두고 Ctrl·⌘ + 휠·핀치로만 확대한다. 끈 위치는 저장하지 않는다.
+import { computed, nextTick, onScopeDispose, ref, useId, watch } from 'vue'
+import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
+import { MiniMap } from '@vue-flow/minimap'
+import { Background } from '@vue-flow/background'
+import '@vue-flow/core/dist/style.css'
+import '@vue-flow/minimap/dist/style.css'
+import { Maximize, Minus, Plus } from 'lucide-vue-next'
+import BaseButton from '@/components/common/BaseButton.vue'
+import StructureNode from '@/components/graph/StructureNode.vue'
+import StructureNodePanel from '@/components/graph/StructureNodePanel.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
+import { buildGraph, filterGraph, layerColorToken, neighborsOf } from '@/utils/structureGraph'
+
+const props = defineProps({
+  // F-21a `GET /api/analyses/{id}/structure` 응답
+  structure: { type: Object, required: true },
+})
+
+const FIT_PADDING = 0.2
+const MOTION_MS = 300
+
+const flowId = `structure-graph-${useId()}`
+const { fitView, zoomIn, zoomOut } = useVueFlow(flowId)
+
+const reducedMotion = useReducedMotion()
+const duration = computed(() => (reducedMotion.value ? 0 : MOTION_MS))
+
+// 640px 이상에서만 미니맵 (AC9)
+const wideQuery = typeof window !== 'undefined' ? window.matchMedia?.('(min-width: 640px)') : null
+const wide = ref(Boolean(wideQuery?.matches))
+const onWideChange = (event) => {
+  wide.value = event.matches
+}
+wideQuery?.addEventListener?.('change', onWideChange)
+onScopeDispose(() => wideQuery?.removeEventListener?.('change', onWideChange))
+
+const base = computed(() => buildGraph(props.structure))
+const layerChips = computed(() => {
+  const seen = new Map()
+  for (const n of base.value.nodes) {
+    if (!seen.has(n.data.layer)) {
+      seen.set(n.data.layer, {
+        layer: n.data.layer,
+        label: n.data.layerLabel,
+        token: layerColorToken(n.data.layer),
+      })
+    }
+  }
+  // base.nodes는 fileId 순이라 레이어 순서는 열 순서(x)로 맞춘다
+  const columnOf = new Map(base.value.nodes.map((n) => [n.data.layer, n.position.x]))
+  return [...seen.values()].sort((a, b) => columnOf.get(a.layer) - columnOf.get(b.layer))
+})
+const hasApi = computed(() => base.value.edges.some((e) => e.kind === 'api'))
+
+const hiddenLayers = ref(new Set())
+const hiddenKinds = ref(new Set())
+const visible = computed(() =>
+  filterGraph(base.value, { hiddenLayers: hiddenLayers.value, hiddenKinds: hiddenKinds.value }),
+)
+
+function toggled(set, value) {
+  const next = new Set(set)
+  if (next.has(value)) next.delete(value)
+  else next.add(value)
+  return next
+}
+
+function toggleLayer(layer) {
+  hiddenLayers.value = toggled(hiddenLayers.value, layer)
+}
+
+function toggleKind(kind) {
+  hiddenKinds.value = toggled(hiddenKinds.value, kind)
+}
+
+function resetFilters() {
+  hiddenLayers.value = new Set()
+  hiddenKinds.value = new Set()
+}
+
+// 선택 (AC6)
+const selectedId = ref(null)
+const highlight = computed(() =>
+  selectedId.value ? neighborsOf(visible.value, selectedId.value) : null,
+)
+const selectedNode = computed(
+  () => visible.value.nodes.find((n) => n.id === selectedId.value)?.data ?? null,
+)
+const counts = computed(() => {
+  const id = selectedId.value
+  const out = new Set()
+  const inc = new Set()
+  for (const e of visible.value.edges) {
+    if (e.source === id && e.target !== id) out.add(e.target)
+    if (e.target === id && e.source !== id) inc.add(e.source)
+  }
+  return { outgoing: out.size, incoming: inc.size }
+})
+
+// 끈 위치 (AC8). 끌기가 끝난 직후의 click은 선택으로 치지 않는다
+const dragged = ref({})
+const moved = computed(() => Object.keys(dragged.value).length > 0)
+let suppressClick = false
+
+watch(base, () => {
+  dragged.value = {}
+  selectedId.value = null
+})
+watch(visible, (graph) => {
+  if (selectedId.value && !graph.nodes.some((n) => n.id === selectedId.value)) {
+    selectedId.value = null
+  }
+})
+
+function select(id) {
+  if (suppressClick) return
+  selectedId.value = selectedId.value === id ? null : id
+}
+
+function clearSelection() {
+  selectedId.value = null
+}
+
+function onDragStart() {
+  suppressClick = true
+}
+
+function onDragStop({ nodes }) {
+  const next = { ...dragged.value }
+  for (const n of nodes ?? []) next[n.id] = { x: n.position.x, y: n.position.y }
+  dragged.value = next
+  // 끌기 뒤 따라오는 click 한 번을 흘려보낸 다음 다시 받는다
+  setTimeout(() => {
+    suppressClick = false
+  }, 0)
+}
+
+async function resetLayout() {
+  dragged.value = {}
+  await nextTick()
+  fitAll()
+}
+
+function fitAll() {
+  fitView({ padding: FIT_PADDING, duration: duration.value })
+}
+
+function onNodesInitialized() {
+  fitAll()
+}
+
+const flowNodes = computed(() =>
+  visible.value.nodes.map((n) => ({
+    id: n.id,
+    type: 'structure',
+    position: dragged.value[n.id] ?? n.position,
+    connectable: false,
+    selectable: false,
+    focusable: false,
+    data: {
+      ...n.data,
+      colorToken: layerColorToken(n.data.layer),
+      selected: n.id === selectedId.value,
+      dimmed: highlight.value ? !highlight.value.nodeIds.has(n.id) : false,
+      animate: !reducedMotion.value,
+    },
+  })),
+)
+
+const flowEdges = computed(() =>
+  visible.value.edges.map((e) => {
+    const active = highlight.value?.edgeIds.has(e.id) ?? false
+    const dimmed = highlight.value ? !active : false
+    const api = e.kind === 'api'
+    const color = active ? 'var(--color-primary)' : 'var(--color-text-muted)'
+    return {
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      type: 'default',
+      animated: false,
+      selectable: false,
+      focusable: false,
+      updatable: false,
+      label: api ? 'HTTP' : undefined,
+      labelStyle: { fill: 'var(--color-text-muted)', fontSize: '11px' },
+      labelBgStyle: { fill: 'var(--color-surface)' },
+      markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
+      class: [
+        'structure-edge',
+        api ? 'is-api' : 'is-code',
+        active ? 'is-active' : '',
+        dimmed ? 'is-dimmed' : '',
+        reducedMotion.value ? '' : 'is-animated',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      data: { ...e.data, kind: e.kind, dimmed },
+    }
+  }),
+)
+
+const groupLabel = computed(
+  () =>
+    `파일 의존 그래프 (노드 ${visible.value.nodes.length}개, 연결 ${visible.value.edges.length}개)`,
+)
+
+function minimapClass(node) {
+  return `structure-minimap-node layer-${node.data?.colorToken ?? 'text-muted'}`
+}
+
+const chipBase =
+  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+function chipClass(on) {
+  return [
+    chipBase,
+    on ? 'border-primary bg-primary-soft text-text' : 'border-border bg-surface text-text-muted',
+  ]
+}
+const controlClass =
+  'inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface text-text shadow-1 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+</script>
+
+<template>
+  <div class="flex flex-col gap-3" data-role="structure-graph">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="그래프 필터">
+      <button
+        v-for="chip in layerChips"
+        :key="chip.layer"
+        type="button"
+        :class="chipClass(!hiddenLayers.has(chip.layer))"
+        :aria-pressed="hiddenLayers.has(chip.layer) ? 'false' : 'true'"
+        :data-layer-chip="chip.layer"
+        @click="toggleLayer(chip.layer)"
+      >
+        <span
+          class="size-2 rounded-full"
+          :style="{ backgroundColor: `var(--color-${chip.token})` }"
+          aria-hidden="true"
+        />
+        {{ chip.label }}
+      </button>
+      <span class="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+      <button
+        type="button"
+        :class="chipClass(!hiddenKinds.has('code'))"
+        :aria-pressed="hiddenKinds.has('code') ? 'false' : 'true'"
+        data-kind-toggle="code"
+        @click="toggleKind('code')"
+      >
+        코드 참조
+      </button>
+      <button
+        v-if="hasApi"
+        type="button"
+        :class="chipClass(!hiddenKinds.has('api'))"
+        :aria-pressed="hiddenKinds.has('api') ? 'false' : 'true'"
+        data-kind-toggle="api"
+        @click="toggleKind('api')"
+      >
+        API 호출
+      </button>
+      <BaseButton
+        v-if="moved"
+        variant="secondary"
+        size="sm"
+        class="ms-auto"
+        data-action="reset-layout"
+        @click="resetLayout"
+      >
+        배치 되돌리기
+      </BaseButton>
+    </div>
+
+    <div class="flex flex-col gap-3 lg:flex-row">
+      <div
+        class="structure-graph-box relative h-[420px] min-w-0 flex-1 overflow-hidden rounded-md border border-border bg-bg sm:h-[560px]"
+        role="group"
+        :aria-label="groupLabel"
+        data-role="graph-box"
+        @keydown.esc="clearSelection"
+      >
+        <VueFlow
+          :id="flowId"
+          :nodes="flowNodes"
+          :edges="flowEdges"
+          :min-zoom="0.2"
+          :max-zoom="2"
+          :zoom-on-scroll="false"
+          :zoom-on-pinch="true"
+          :zoom-on-double-click="false"
+          :pan-on-scroll="false"
+          :pan-on-drag="true"
+          :prevent-scrolling="false"
+          :zoom-activation-key-code="['Meta', 'Control']"
+          :nodes-draggable="true"
+          :nodes-connectable="false"
+          :elements-selectable="false"
+          :nodes-focusable="false"
+          :edges-focusable="false"
+          :delete-key-code="null"
+          :selection-key-code="null"
+          :multi-selection-key-code="null"
+          @pane-click="clearSelection"
+          @node-drag-start="onDragStart"
+          @node-drag-stop="onDragStop"
+          @nodes-initialized="onNodesInitialized"
+        >
+          <template #node-structure="nodeProps">
+            <StructureNode :id="nodeProps.id" :data="nodeProps.data" @select="select" />
+          </template>
+          <Background variant="dots" :gap="20" :size="1" pattern-color="var(--color-border)" />
+          <MiniMap
+            v-if="wide"
+            position="bottom-right"
+            pannable
+            zoomable
+            aria-label="미니맵"
+            :node-class-name="minimapClass"
+            class="!right-12"
+          />
+        </VueFlow>
+
+        <div class="absolute right-2 bottom-2 z-10 flex flex-col gap-1" data-role="controls">
+          <button
+            type="button"
+            :class="controlClass"
+            aria-label="확대"
+            title="확대"
+            data-action="zoom-in"
+            @click="zoomIn({ duration })"
+          >
+            <Plus class="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            :class="controlClass"
+            aria-label="축소"
+            title="축소"
+            data-action="zoom-out"
+            @click="zoomOut({ duration })"
+          >
+            <Minus class="size-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            :class="controlClass"
+            aria-label="전체 보기"
+            title="전체 보기"
+            data-action="fit-view"
+            @click="fitAll"
+          >
+            <Maximize class="size-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div
+          v-if="visible.edges.length === 0"
+          class="absolute inset-x-0 top-4 z-10 mx-auto flex w-fit flex-col items-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm shadow-2"
+          data-message="filter-empty"
+        >
+          <p class="m-0">선택한 조건에 맞는 연결이 없어요.</p>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="reset-filters"
+            @click="resetFilters"
+          >
+            필터 초기화
+          </BaseButton>
+        </div>
+      </div>
+
+      <StructureNodePanel
+        class="lg:w-72 lg:shrink-0"
+        :node="selectedNode"
+        :outgoing="counts.outgoing"
+        :incoming="counts.incoming"
+        @clear="clearSelection"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Vue Flow 기본 CSS를 토큰 색으로 덮는다 (frontend/CLAUDE.md 예외: 토큰으로 안 되는 그래프 라이브러리 스타일) */
+.structure-graph-box :deep(.vue-flow__node-structure) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.structure-graph-box :deep(.structure-edge .vue-flow__edge-path) {
+  stroke: var(--color-text-muted);
+  stroke-width: 1.5;
+}
+
+.structure-graph-box :deep(.structure-edge.is-api .vue-flow__edge-path) {
+  stroke-dasharray: 6 4;
+}
+
+.structure-graph-box :deep(.structure-edge.is-active .vue-flow__edge-path) {
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+}
+
+.structure-graph-box :deep(.structure-edge.is-dimmed) {
+  opacity: 0.25;
+}
+
+.structure-graph-box :deep(.structure-edge.is-animated) {
+  transition: opacity 300ms ease;
+}
+
+.structure-graph-box :deep(.vue-flow__edge-text) {
+  fill: var(--color-text-muted);
+}
+
+.structure-graph-box :deep(.vue-flow__minimap) {
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 0.5rem);
+}
+
+.structure-graph-box :deep(.vue-flow__minimap-mask) {
+  fill: var(--color-bg);
+  fill-opacity: 0.6;
+}
+
+.structure-graph-box :deep(.structure-minimap-node) {
+  fill: var(--color-text-muted);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-primary) {
+  fill: var(--color-primary);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-accent) {
+  fill: var(--color-accent);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-warning) {
+  fill: var(--color-warning);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-success) {
+  fill: var(--color-success);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-info) {
+  fill: var(--color-info);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-highlight) {
+  fill: var(--color-highlight);
+}
+.structure-graph-box :deep(.structure-minimap-node.layer-danger) {
+  fill: var(--color-danger);
+}
+</style>
