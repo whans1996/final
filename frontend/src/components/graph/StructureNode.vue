@@ -14,7 +14,7 @@ const emit = defineEmits(['select', 'focus'])
 </script>
 
 <template>
-  <Handle type="target" :position="Position.Left" :connectable="false" class="opacity-0" />
+  <Handle type="target" :position="Position.Top" :connectable="false" class="opacity-0" />
   <button
     type="button"
     class="flex w-[200px] items-center gap-2 rounded-md border bg-surface px-2 py-1.5 text-left text-text shadow-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -42,5 +42,5 @@ const emit = defineEmits(['select', 'focus'])
       <span class="truncate text-xs text-text-muted">{{ data.layerLabel }}</span>
     </span>
   </button>
-  <Handle type="source" :position="Position.Right" :connectable="false" class="opacity-0" />
+  <Handle type="source" :position="Position.Bottom" :connectable="false" class="opacity-0" />
 </template>

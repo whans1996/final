@@ -298,7 +298,7 @@ describe('StructureGraph', () => {
         .map((e) => e.id),
     ).toEqual(['e4-1-HTTP'])
     // 남은 노드는 자리를 지킨다
-    expect(flowNode(w, 'f3').position).toEqual({ x: 560, y: 0 })
+    expect(flowNode(w, 'f3').position).toEqual({ x: 0, y: 280 })
 
     await chip.trigger('click')
     expect(flowNode(w, 'f2')).toBeDefined()
@@ -472,7 +472,7 @@ describe('StructureGraph', () => {
     w.unmount()
   })
 
-  it('AC13 Tab 순서는 화면 배치(열 → 위에서 아래) 순이고 노드를 끌어도 바뀌지 않는다', async () => {
+  it('AC13 Tab 순서는 화면 배치(레이어 행 위에서 아래 → 왼쪽에서 오른쪽) 순이고 노드를 끌어도 바뀌지 않는다', async () => {
     const structure = {
       ...STRUCTURE,
       nodes: [
@@ -495,7 +495,7 @@ describe('StructureGraph', () => {
     const positions = flow(w)
       .props('nodes')
       .map((n) => n.position)
-    const sorted = [...positions].sort((a, b) => a.x - b.x || a.y - b.y)
+    const sorted = [...positions].sort((a, b) => a.y - b.y || a.x - b.x)
     expect(positions).toEqual(sorted)
     // fileId 순(f0이 먼저)이 아니다
     expect(order()[0]).not.toBe('f0')

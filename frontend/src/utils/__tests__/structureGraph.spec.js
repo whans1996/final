@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  COLUMN_GAP,
+  LAYER_GAP,
+  NODE_GAP,
   ROW_GAP,
+  ROW_SIZE,
   LAYER_COLOR_TOKENS,
   buildGraph,
   filterGraph,
@@ -65,21 +67,23 @@ describe('buildGraph', () => {
 })
 
 describe('layoutGraph', () => {
-  it('AC2 노드가 있는 레이어만 LAYER_ORDER 순서로 열을 만든다', () => {
+  it('AC2 노드가 있는 레이어만 LAYER_ORDER 순서로 위에서 아래로 행을 만든다', () => {
     const graph = buildGraph({
       nodes: [node(5, 'mapper'), node(1, 'controller'), node(3, 'vue')],
       edges: [edge(3, 1, 'HTTP'), edge(1, 5)],
     })
     const pos = positions(graph)
-    expect(pos.f1.x).toBe(0)
-    expect(pos.f5.x).toBe(COLUMN_GAP)
-    expect(pos.f3.x).toBe(COLUMN_GAP * 2)
-    expect(COLUMN_GAP).toBe(280)
+    expect(pos.f1).toEqual({ x: 0, y: 0 })
+    expect(pos.f5).toEqual({ x: 0, y: LAYER_GAP })
+    expect(pos.f3).toEqual({ x: 0, y: LAYER_GAP * 2 })
+    expect(NODE_GAP).toBe(240)
     expect(ROW_GAP).toBe(72)
+    expect(LAYER_GAP).toBe(140)
+    expect(ROW_SIZE).toBe(3)
   })
 
-  it('AC2 첫 열은 fileId 순, 다음 열은 앞 열 이웃 행 평균이 작은 순으로 둔다', () => {
-    // controller: 1, 2, 3 (행 0, 1, 2) / service: 10 → 3 (평균 2), 11 → 1 (0), 12 → 1·3 (1)
+  it('AC2 첫 행은 fileId 순, 다음 행은 앞 행 이웃 순번 평균이 작은 순으로 왼쪽부터 둔다', () => {
+    // controller: 1, 2, 3 (순번 0, 1, 2) / service: 10 → 3 (평균 2), 11 → 1 (0), 12 → 1·3 (1)
     const graph = buildGraph({
       nodes: [
         node(1, 'controller'),
@@ -92,13 +96,30 @@ describe('layoutGraph', () => {
       edges: [edge(3, 10), edge(1, 11), edge(1, 12), edge(3, 12), edge(2, 2)],
     })
     const pos = positions(graph)
-    expect([pos.f1.y, pos.f2.y, pos.f3.y]).toEqual([0, ROW_GAP, ROW_GAP * 2])
-    expect(pos.f11.y).toBe(0)
-    expect(pos.f12.y).toBe(ROW_GAP)
-    expect(pos.f10.y).toBe(ROW_GAP * 2)
+    expect([pos.f1.x, pos.f2.x, pos.f3.x]).toEqual([0, NODE_GAP, NODE_GAP * 2])
+    expect(pos.f11).toEqual({ x: 0, y: LAYER_GAP })
+    expect(pos.f12).toEqual({ x: NODE_GAP, y: LAYER_GAP })
+    expect(pos.f10).toEqual({ x: NODE_GAP * 2, y: LAYER_GAP })
   })
 
-  it('AC2 무게중심이 같으면 fileId 순이고, 앞 열과 연결이 없는 노드는 맨 아래에 fileId 순으로 둔다', () => {
+  it('AC2 한 레이어가 ROW_SIZE개를 넘으면 그 레이어 안에서 다음 줄로 넘기고 다음 레이어는 그 아래에 둔다', () => {
+    const graph = buildGraph({
+      nodes: [
+        node(1, 'controller'),
+        node(2, 'controller'),
+        node(3, 'controller'),
+        node(4, 'controller'),
+        node(10, 'service'),
+      ],
+      edges: [edge(1, 10), edge(2, 10), edge(3, 10), edge(4, 10)],
+    })
+    const pos = positions(graph)
+    expect(pos.f3).toEqual({ x: NODE_GAP * 2, y: 0 })
+    expect(pos.f4).toEqual({ x: 0, y: ROW_GAP })
+    expect(pos.f10).toEqual({ x: 0, y: ROW_GAP + LAYER_GAP })
+  })
+
+  it('AC2 무게중심이 같으면 fileId 순이고, 앞 행과 연결이 없는 노드는 맨 뒤에 fileId 순으로 둔다', () => {
     const graph = buildGraph({
       nodes: [
         node(1, 'controller'),
@@ -108,20 +129,21 @@ describe('layoutGraph', () => {
         node(30, 'service'),
         node(40, 'mapper'),
       ],
-      // 20·21은 1에 이어짐(평균 0), 30·31은 서로 같은 열 또는 뒤 열과만 이어짐
+      // 20·21은 1에 이어짐(평균 0), 30·31은 서로 같은 레이어 또는 뒤 레이어와만 이어짐
       edges: [edge(1, 21), edge(1, 20), edge(31, 40), edge(30, 31)],
     })
     const pos = positions(graph)
-    expect(pos.f20.y).toBe(0)
-    expect(pos.f21.y).toBe(ROW_GAP)
-    expect(pos.f30.y).toBe(ROW_GAP * 2)
-    expect(pos.f31.y).toBe(ROW_GAP * 3)
-    // mapper 열의 40은 앞 열 31(행 3)에 이어져 있다 → 그 열 유일 노드라 행 0
-    expect(pos.f40).toEqual({ x: COLUMN_GAP * 2, y: 0 })
+    // service 순서: 20, 21, 30 | 31 (ROW_SIZE 3에서 줄바꿈)
+    expect(pos.f20).toEqual({ x: 0, y: LAYER_GAP })
+    expect(pos.f21).toEqual({ x: NODE_GAP, y: LAYER_GAP })
+    expect(pos.f30).toEqual({ x: NODE_GAP * 2, y: LAYER_GAP })
+    expect(pos.f31).toEqual({ x: 0, y: LAYER_GAP + ROW_GAP })
+    // mapper는 service 두 줄 아래
+    expect(pos.f40).toEqual({ x: 0, y: LAYER_GAP + ROW_GAP + LAYER_GAP })
   })
 
-  it('AC2 앞의 모든 열의 이웃을 본다 (바로 앞 열만이 아님)', () => {
-    // controller 1, 2 / service 10 / mapper 20 → 2(행 1), 21 → 10(행 0) : 20은 21 뒤
+  it('AC2 앞의 모든 행의 이웃을 본다 (바로 앞 행만이 아님)', () => {
+    // controller 1, 2 / service 10 / mapper 20 → 2(순번 1), 21 → 10(순번 0) : 20은 21 뒤
     const graph = buildGraph({
       nodes: [
         node(1, 'controller'),
@@ -133,8 +155,8 @@ describe('layoutGraph', () => {
       edges: [edge(1, 10), edge(2, 20), edge(10, 21), edge(2, 1)],
     })
     const pos = positions(graph)
-    expect(pos.f21.y).toBe(0)
-    expect(pos.f20.y).toBe(ROW_GAP)
+    expect(pos.f21.x).toBe(0)
+    expect(pos.f20.x).toBe(NODE_GAP)
   })
 
   it('AC2 위치는 정수 px이고 입력 순서가 달라도 같은 위치를 준다', () => {

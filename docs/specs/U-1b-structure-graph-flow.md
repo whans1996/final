@@ -26,7 +26,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC1 | F-21a 응답 `{ nodes, edges }` | `buildGraph(structure)` 하면 | 간선 정리는 F-21a AC14와 같다: 양 끝이 `nodes`에 없는 간선은 버리고, 같은 `(from, to, type)`은 한 번만, 간선이 있는 파일만 노드로 만든다. 노드 id `f{fileId}`, 간선 id `e{from}-{to}-{type}`. 노드 data는 `{ fileId, name, path, layer, layerLabel, role }`, 간선 data는 `{ type, line }`. `HTTP`는 `kind: 'api'`, `IMPORT`·`MYBATIS`는 `kind: 'code'` |
-| AC2 | AC1 결과 | 배치하면 | **레이어 열 배치**: 노드가 있는 레이어만 `LAYER_ORDER` 순서로 왼쪽에서 오른쪽 열을 만든다(열 간격 `COLUMN_GAP` 280px, 행 간격 `ROW_GAP` 72px, 위치는 정수 px). 첫 열은 `fileId` 오름차순이고, 그다음 열은 앞 열들에서 이어진 노드 행 번호의 평균(무게중심)이 작은 순, 같으면 `fileId` 순이다. 앞 열과 연결이 없는 노드는 그 열 맨 아래에 `fileId` 순으로 둔다. 입력이 같으면 위치도 늘 같다 |
+| AC2 | AC1 결과 | 배치하면 | **레이어 행 배치** (11-29 개정, #274): 노드가 있는 레이어만 `LAYER_ORDER` 순서로 위에서 아래로 놓고(레이어 사이 `LAYER_GAP` 140px), 한 레이어 안은 왼쪽부터 한 줄에 `ROW_SIZE` 3개씩(노드 간격 `NODE_GAP` 240px), 넘치면 그 레이어 안 다음 줄(`ROW_GAP` 72px)에 둔다. 위치는 정수 px. 간선은 노드 아래(나감)에서 위(들어옴)로 붙는다. 순서는 첫 레이어는 `fileId` 오름차순이고, 그다음 레이어는 앞 레이어들에서 이어진 노드 순번의 평균(무게중심)이 작은 순, 같으면 `fileId` 순이다. 앞 레이어와 연결이 없는 노드는 그 레이어 맨 뒤에 `fileId` 순으로 둔다. 레이어 칩·Tab 순서도 이 배치(위→아래, 왼→오)를 따른다. 입력이 같으면 위치도 늘 같다 |
 | AC3 | 노드 id와 AC1 결과 | `neighborsOf(graph, nodeId)` 하면 | `{ nodeIds, edgeIds }`: 그 노드, 그 노드와 간선 하나로 이어진 노드(들어오는·나가는 쪽 모두), 그 간선들. 없는 id면 빈 집합 |
 | AC4 | 숨길 레이어 집합과 숨길 연결 종류(`code`·`api`) | `filterGraph(graph, { hiddenLayers, hiddenKinds })` 하면 | 숨긴 레이어의 노드와 그 노드에 닿은 간선, 숨긴 종류의 간선을 뺀다. 남은 노드는 간선이 없어져도 그 자리(AC2 위치)에 남는다(필터를 바꿀 때 노드가 뛰지 않게). 다시 켜면 원래 상태로 돌아온다 |
 
@@ -65,7 +65,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 |---|---|
 | 화면/라우트 | SC-07 구조 탭 `/analyses/:id?tab=structure` (라우트 변경 없음) |
 | 새 컴포넌트 (B) | `src/components/graph/StructureGraphLoader.vue`(진입점: 동적 import·준비 중·실패 + 다시 시도, 그래프 아래 오류만 잡음. reviewer 지적으로 탭에서 옮김 11-29), `src/components/graph/StructureGraph.vue`(Vue Flow 래퍼, 필터 줄·컨트롤·미니맵·상세 패널), `src/components/graph/StructureNode.vue`(커스텀 노드), `src/components/graph/StructureNodePanel.vue`(상세 패널). Tailwind + 토큰. scoped 스타일은 Vue Flow 기본 CSS 덮어쓰기(`.vue-flow__*`를 토큰 색으로)만 (`frontend/CLAUDE.md` 예외: 토큰으로 안 되는 그래프 라이브러리 스타일) |
-| 새 유틸 (B) | `src/utils/structureGraph.js`(`buildGraph`·`layoutGraph`·`neighborsOf`·`filterGraph`, `COLUMN_GAP`·`ROW_GAP`, 레이어 → 색 토큰 이름) |
+| 새 유틸 (B) | `src/utils/structureGraph.js`(`buildGraph`·`layoutGraph`·`neighborsOf`·`filterGraph`, `NODE_GAP`·`ROW_GAP`·`LAYER_GAP`·`ROW_SIZE`, 레이어 → 색 토큰 이름) |
 | A 파일 최소 수정 | `src/components/analysis/AnalysisStructureTab.vue`: `<MermaidDiagram>` 자리를 `<StructureGraphLoader :structure>`로 바꾼다(로딩·실패 AC14·AC15는 Loader가 한다). `buildStructureMermaid`·`MermaidDiagram` import를 지운다. 그 밖(범례·목록·스타일)은 고치지 않는다(AM-1 이전 안 함). `MermaidDiagram.vue`·`utils/mermaid.js`와 그 테스트는 지우지 않는다(F-21a 5절 "F-21b 재사용"). PR에 @whans1996 멘션 |
 | API 함수 | 기존 `src/api/analyses.js`의 `fetchAnalysisStructure()` (변경 없음) |
 | 의존성 | `@vue-flow/core`(1.48.2)·`@vue-flow/minimap`(1.5.4)·`@vue-flow/background`(1.3.2) 추가, 버전 고정, 모두 MIT. `@vue-flow/controls`는 쓰지 않는다(버튼 이름이 영어라 직접 만든다). 레이아웃 라이브러리(dagre·elk)는 쓰지 않는다 |
@@ -97,7 +97,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 
 ## 9. 결정 필요
 
-- 없음 (11-29 사용자 결정: Vue Flow로 교체(토글 없음), 레이어 열 직접 배치, 이웃 강조·필터·미니맵·노드 드래그 모두, 모바일은 같은 그래프 + 터치)
+- 없음 (11-29 사용자 결정: Vue Flow로 교체(토글 없음), 레이어 열 직접 배치(11-29 #274에서 레이어 행 배치로 개정), 이웃 강조·필터·미니맵·노드 드래그 모두, 모바일은 같은 그래프 + 터치)
 
 ## 10. 구현 체크리스트
 

@@ -1,6 +1,6 @@
 <script setup>
 // SC-07 구조 탭의 인터랙티브 파일 의존 그래프 (docs/specs/U-1b-structure-graph-flow.md AC5~AC13).
-// 배치는 utils/structureGraph.js(레이어 열). 노드를 고르면 직접 이어진 것만 진하게, 필터 줄로 레이어·연결 종류를 숨긴다.
+// 배치는 utils/structureGraph.js(레이어 행, 위→아래). 노드를 고르면 직접 이어진 것만 진하게, 필터 줄로 레이어·연결 종류를 숨긴다.
 // 휠은 페이지 스크롤에 두고 Ctrl·⌘ + 휠·핀치로만 확대한다. 끈 위치는 저장하지 않는다.
 import { computed, nextTick, onScopeDispose, ref, unref, useId, watch } from 'vue'
 import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
@@ -53,9 +53,12 @@ const layerChips = computed(() => {
       })
     }
   }
-  // base.nodes는 fileId 순이라 레이어 순서는 열 순서(x)로 맞춘다
-  const columnOf = new Map(base.value.nodes.map((n) => [n.data.layer, n.position.x]))
-  return [...seen.values()].sort((a, b) => columnOf.get(a.layer) - columnOf.get(b.layer))
+  // base.nodes는 fileId 순이라 레이어 순서는 레이어 행의 맨 위(y)로 맞춘다
+  const topOf = new Map()
+  for (const n of base.value.nodes) {
+    topOf.set(n.data.layer, Math.min(topOf.get(n.data.layer) ?? Infinity, n.position.y))
+  }
+  return [...seen.values()].sort((a, b) => topOf.get(a.layer) - topOf.get(b.layer))
 })
 const hasApi = computed(() => base.value.edges.some((e) => e.kind === 'api'))
 
@@ -187,10 +190,10 @@ function resetScroll(event) {
   if (el.scrollLeft !== 0) el.scrollLeft = 0
 }
 
-// Tab 순서 = 화면 배치(AC2 열 → 위에서 아래). 끈 위치가 아니라 처음 배치로 정해 끌어도 순서가 그대로다
+// Tab 순서 = 화면 배치(AC2 위에서 아래 → 왼쪽에서 오른쪽). 끈 위치가 아니라 처음 배치로 정해 끌어도 순서가 그대로다
 const orderedNodes = computed(() =>
   [...visible.value.nodes].sort(
-    (a, b) => a.position.x - b.position.x || a.position.y - b.position.y,
+    (a, b) => a.position.y - b.position.y || a.position.x - b.position.x,
   ),
 )
 const nameOf = computed(() => new Map(base.value.nodes.map((n) => [n.id, n.data.name])))
