@@ -1,0 +1,314 @@
+package com.vibenote.seedsource;
+
+import com.vibenote.llm.LlmClient;
+import com.vibenote.seedsource.PageExtractor.Page;
+import com.vibenote.seedsource.PageFetcher.Fetch;
+import com.vibenote.seedsource.PassageSelector.Passage;
+import com.vibenote.seedsource.SentenceSplitter.Sentence;
+import com.vibenote.seedsource.SourceCheckStore.Entry;
+import com.vibenote.seedsource.SourceCheckStore.Open;
+import com.vibenote.seedsource.SourceCheckStore.StoredSentence;
+import com.vibenote.seedsource.SourceJudge.Judgement;
+import com.vibenote.seedsource.SourceJudge.Verdict;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * 카드마다 페이지를 받고(AC2) 본문을 뽑아(AC3) 단락을 고른 뒤(AC4) 필요한 카드만 판정해(AC5·AC6) 결과를 저장한다(AC7·AC8). 먼저 모든 페이지를 받아
+ * "판정할 카드 / 그대로 둘 카드 / 예상 호출"을 알리고 나서 LLM을 부른다.
+ */
+final class SourceCheckJob {
+
+    /**
+     * @param judge false면 LLM 없이 열림만 갱신한다 ({@code -Pjudge=none})
+     * @param force 같아도 다시 판정한다
+     * @param limit 판정할 최대 카드 수
+     * @param pauseMs 판정 호출 사이 대기
+     * @param model 요청할 모델 (설정값)
+     * @param today 판정일 (KST, YYYY-MM-DD)
+     * @param prune 전체 실행이면 true: 없어진 카드의 결과를 지운다
+     */
+    record Options(
+            boolean judge,
+            boolean force,
+            int limit,
+            long pauseMs,
+            String model,
+            String today,
+            boolean prune) {}
+
+    record Summary(
+            int judged,
+            int kept,
+            int skippedByLimit,
+            int openFailed,
+            int failed,
+            int flagged,
+            int calls,
+            int inputTokens,
+            int outputTokens) {}
+
+    private enum Action {
+        JUDGE,
+        KEEP,
+        SKIP_LIMIT,
+        OPEN_FAILED,
+        OPEN_ONLY
+    }
+
+    private record Prepared(
+            SeedCard card,
+            Fetch fetch,
+            String openNote,
+            String cardHash,
+            String pageHash,
+            List<Sentence> sentences,
+            List<Passage> passages) {}
+
+    private final Function<String, Fetch> fetch;
+    private final SourceJudge judge;
+    private final Path store;
+    private final Path pages;
+    private final Consumer<String> log;
+
+    SourceCheckJob(
+            Function<String, Fetch> fetch,
+            LlmClient llm,
+            Path store,
+            Path pages,
+            Consumer<String> log) {
+        this.fetch = fetch;
+        this.judge = llm == null ? null : new SourceJudge(llm);
+        this.store = store;
+        this.pages = pages;
+        this.log = log;
+    }
+
+    Summary run(List<SeedCard> cards, Options o) throws IOException {
+        Map<String, Entry> stored = SourceCheckStore.read(store);
+        Map<String, Entry> next = new TreeMap<>(stored);
+        if (o.prune()) {
+            next.clear();
+            for (SeedCard c : cards) {
+                if (stored.containsKey(c.path())) next.put(c.path(), stored.get(c.path()));
+            }
+        }
+
+        List<Prepared> prepared = new ArrayList<>();
+        Map<Prepared, Action> actions = new LinkedHashMap<>();
+        int toJudge = 0;
+        for (SeedCard c : cards) {
+            Prepared p = prepare(c);
+            prepared.add(p);
+            Entry old = stored.get(c.path());
+            Action a;
+            if (!p.fetch().ok()) a = Action.OPEN_FAILED;
+            else if (!o.judge()) a = Action.OPEN_ONLY;
+            else if (!o.force() && upToDate(old, p, o)) a = Action.KEEP;
+            else if (toJudge >= o.limit()) a = Action.SKIP_LIMIT;
+            else {
+                a = Action.JUDGE;
+                toJudge++;
+            }
+            actions.put(p, a);
+        }
+        long openFailed = actions.values().stream().filter(a -> a == Action.OPEN_FAILED).count();
+        log.accept(
+                "판정할 카드 %d장 / 그대로 둘 카드 %d장 / 예상 호출 %d회 (열리지 않음 %d장)"
+                        .formatted(toJudge, cards.size() - toJudge, toJudge, openFailed));
+
+        int judged = 0;
+        int kept = 0;
+        int skipped = 0;
+        int failed = 0;
+        int calls = 0;
+        int in = 0;
+        int out = 0;
+        int index = 0;
+        for (Prepared p : prepared) {
+            index++;
+            String key = p.card().path();
+            Entry old = stored.get(key);
+            Action a = actions.get(p);
+            switch (a) {
+                case JUDGE -> {
+                    if (judged > 0 && o.pauseMs() > 0) pause(o.pauseMs());
+                    Judgement j = judge.judge(p.card(), p.sentences(), p.passages());
+                    judged++;
+                    calls += j.calls();
+                    in += j.inputTokens();
+                    out += j.outputTokens();
+                    if (j.failure() != null) failed++;
+                    Entry e = judged(p, j, o);
+                    next.put(key, e);
+                    log.accept(
+                            "[%d/%d] %s 판정%s"
+                                    .formatted(
+                                            index,
+                                            cards.size(),
+                                            key,
+                                            e.flag()
+                                                    ? " 🚩 " + String.join(", ", e.flagReasons())
+                                                    : ""));
+                }
+                case KEEP -> {
+                    kept++;
+                    next.put(key, reopened(old, p));
+                }
+                case SKIP_LIMIT -> skipped++;
+                case OPEN_FAILED -> {
+                    Entry e =
+                            old != null
+                                    ? reopened(old, p)
+                                    : empty(p, List.of("열리지 않음: " + p.fetch().note()));
+                    next.put(key, e);
+                    log.accept(
+                            "[%d/%d] %s 열리지 않음: %s"
+                                    .formatted(index, cards.size(), key, p.fetch().note()));
+                }
+                case OPEN_ONLY ->
+                        next.put(key, old != null ? reopened(old, p) : empty(p, List.of()));
+            }
+        }
+        SourceCheckStore.write(store, next);
+        int flagged = 0;
+        for (SeedCard c : cards) {
+            Entry e = next.get(c.path());
+            if (e != null && e.flag()) flagged++;
+        }
+        return new Summary(
+                judged, kept, skipped, (int) openFailed, failed, flagged, calls, in, out);
+    }
+
+    private Prepared prepare(SeedCard card) throws IOException {
+        Fetch f = fetch.apply(card.reference());
+        List<Sentence> sentences = SentenceSplitter.split(card);
+        String cardHash = SourceCheckStore.cardHash(card);
+        if (!f.ok()) return new Prepared(card, f, f.note(), cardHash, null, sentences, List.of());
+        Page page = PageExtractor.extract(f.html(), PageFetcher.fragment(card.reference()));
+        String pageHash = SourceCheckStore.hash(page.text());
+        List<Passage> passages =
+                PassageSelector.select(page, sentences, PassageSelector.DEFAULT_LIMIT);
+        String note = page.shortText() ? "본문이 짧음 (스크립트 렌더 페이지일 수 있음)" : null;
+        writePassages(card, f, pageHash, note, passages);
+        return new Prepared(card, f, note, cardHash, pageHash, sentences, passages);
+    }
+
+    /** 보고서의 근거 발췌용 캐시 (.harness, 커밋하지 않음) */
+    private void writePassages(
+            SeedCard card, Fetch f, String pageHash, String note, List<Passage> passages)
+            throws IOException {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("reference", card.reference());
+        m.put("finalUrl", f.finalUrl());
+        m.put("pageHash", pageHash);
+        m.put("note", note);
+        List<Object> list = new ArrayList<>();
+        for (Passage p : passages) {
+            Map<String, Object> pm = new LinkedHashMap<>();
+            pm.put("no", p.no());
+            pm.put("index", p.index());
+            pm.put("text", p.text());
+            list.add(pm);
+        }
+        m.put("passages", list);
+        SourceCheckStore.writeJson(pages.resolve(card.path() + ".json"), m);
+    }
+
+    private static boolean upToDate(Entry old, Prepared p, Options o) {
+        return old != null
+                && old.cardHash() != null
+                && Objects.equals(old.cardHash(), p.cardHash())
+                && Objects.equals(old.reference(), p.card().reference())
+                && Objects.equals(old.pageHash(), p.pageHash())
+                && Objects.equals(old.model(), o.model())
+                && Objects.equals(old.promptVersion(), SourceJudge.PROMPT_VERSION);
+    }
+
+    private static Open open(Prepared p) {
+        Fetch f = p.fetch();
+        return new Open(f.ok(), f.status() == 0 ? null : f.status(), p.openNote());
+    }
+
+    private static Entry judged(Prepared p, Judgement j, Options o) {
+        List<StoredSentence> sentences = new ArrayList<>();
+        if (j.failure() == null) {
+            for (Verdict v : j.verdicts()) {
+                Sentence s = p.sentences().get(v.no() - 1);
+                sentences.add(
+                        new StoredSentence(
+                                s.section(),
+                                s.no(),
+                                s.text(),
+                                v.verdict(),
+                                v.passages(),
+                                v.reason()));
+            }
+        }
+        List<String> reasons = SourceJudge.flagReasons(true, null, j);
+        return new Entry(
+                p.card().reference(),
+                p.fetch().finalUrl(),
+                open(p),
+                p.cardHash(),
+                p.pageHash(),
+                o.model(),
+                j.model(),
+                SourceJudge.PROMPT_VERSION,
+                o.today(),
+                List.copyOf(sentences),
+                !reasons.isEmpty(),
+                reasons);
+    }
+
+    /** 이전 판정은 그대로 두고 열림 결과와 그에 따른 플래그 이유만 바꾼다 */
+    private static Entry reopened(Entry old, Prepared p) {
+        List<String> reasons;
+        if (!p.fetch().ok()) {
+            reasons = List.of("열리지 않음: " + p.fetch().note());
+        } else if (!old.sentences().isEmpty()) {
+            List<Verdict> verdicts = new ArrayList<>();
+            for (StoredSentence s : old.sentences()) {
+                verdicts.add(new Verdict(s.no(), s.verdict(), s.passages(), s.reason()));
+            }
+            reasons =
+                    SourceJudge.flagReasons(
+                            true, null, new Judgement(verdicts, null, null, 0, 0, 0));
+        } else {
+            reasons = old.flagReasons().stream().filter(r -> !r.startsWith("열리지 않음")).toList();
+        }
+        return old.withOpen(p.card().reference(), p.fetch().finalUrl(), open(p), reasons);
+    }
+
+    private static Entry empty(Prepared p, List<String> reasons) {
+        return new Entry(
+                p.card().reference(),
+                p.fetch().finalUrl(),
+                open(p),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of(),
+                !reasons.isEmpty(),
+                reasons);
+    }
+
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
