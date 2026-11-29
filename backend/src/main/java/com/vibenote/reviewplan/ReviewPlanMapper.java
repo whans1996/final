@@ -40,7 +40,10 @@ public interface ReviewPlanMapper {
     /** {@code plan_date < today}인 내 TODO 계획, plan_date·id 오름차순 (F-15 AC2). */
     List<ReviewPlan> findOverdue(@Param("userId") long userId, @Param("today") LocalDate today);
 
-    /** 내 계획 하나. 다른 회원의 계획이면 비어 있다. */
+    /**
+     * 내 계획 하나를 {@code FOR UPDATE}로 잠가 최신 커밋을 읽는다 (완료·되돌림·삭제 전, PR #275 Codex 리뷰). 다른 회원의 계획이면 비어
+     * 있다.
+     */
     Optional<ReviewPlan> findOwned(@Param("userId") long userId, @Param("planId") long planId);
 
     /** (회원, 개념, 날짜)로 계획 하나 (UNIQUE V2). 방금 넣은 행을 다시 읽을 때 쓴다. */
@@ -63,8 +66,8 @@ public interface ReviewPlanMapper {
     Optional<ReviewPlan> findTodo(@Param("userId") long userId, @Param("conceptId") long conceptId);
 
     /**
-     * 퀴즈로 완료하거나 바꿀 수 있는 계획(TODO, 체크 완료)을 {@code FOR UPDATE}로 잠그고 그 개념 id들을 돌려준다 (중복 없음). 같은 개념을 동시에
-     * 맞힌 제출을 직렬화한다 (PR #275 Codex 리뷰).
+     * 퀴즈 제출이 쓸 계획(TODO, 체크 완료)을 개념 id 순서로 {@code FOR UPDATE} 잠그고 그 개념 id들을 돌려준다 (중복될 수 있다). 같은 개념을
+     * 다루는 제출·체크를 직렬화한다 (PR #275 Codex 리뷰).
      */
     List<Long> lockQuizCompletable(
             @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);

@@ -156,9 +156,12 @@ public class QuizService {
                 }
             }
         }
-        // 이번에 틀린 문항이 있는 개념은 학습함이 될 수 없다 (completeByQuiz 잠금 규칙)
+        // 이번에 틀린 문항이 있는 개념은 학습함이 될 수 없다
         correctConcepts.removeAll(missedConcepts);
         // 오답은 복습에 넣고(L-1c AC4~AC6), 학습함이 된 개념은 할 일 계획을 완료한다(AC3). 풀이를 넣은 뒤라 이번 답까지 보고 판정한다
+        Set<Long> touched = new TreeSet<>(correctConcepts);
+        touched.addAll(wrongConcepts);
+        reviewPlanService.lockForQuiz(userId, touched); // 개념 id 순서로 먼저 잠근다 (교착 방지)
         Map<Long, WrongResult> wrongResults =
                 reviewPlanService
                         .addWrongAnswers(userId, wrongConcepts, now.toLocalDate().plusDays(1))

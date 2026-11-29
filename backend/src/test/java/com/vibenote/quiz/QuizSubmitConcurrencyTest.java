@@ -6,6 +6,8 @@ import com.vibenote.quiz.dto.QuizAnswerRequest;
 import com.vibenote.quiz.dto.QuizAttemptRequest;
 import com.vibenote.quiz.dto.QuizAttemptResponse;
 import com.vibenote.quiz.dto.ReviewAction;
+import com.vibenote.reviewplan.ReviewPlanService;
+import com.vibenote.reviewplan.ReviewPlanStatus;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -29,6 +31,7 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
 
     @Autowired QuizService quizService;
     @Autowired PlatformTransactionManager txManager;
+    @Autowired ReviewPlanService reviewPlanService;
 
     /** 모든 문항에 {@code selected}로 답한다 (insertQuestions의 정답은 0). */
     private QuizAttemptRequest answer(List<Long> questionIds, int selected) {
@@ -132,6 +135,128 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
                                 LocalDate.class,
                                 u))
                 .containsExactly(LocalDate.of(2026, 11, 20));
+    }
+
+    /**
+     * L-1c AC3~AC5 (PR #275 Codex 재리뷰 2회): 제출은 정답·오답 개념의 계획 행을 개념 id 순서로 한 번에 먼저 잠근다. 그래서 A를 틀리고 B를
+     * 맞힌 제출과 B를 틀리고 A를 맞힌 제출이 겹쳐도 서로 상대가 잠근 행을 기다리는 교착이 없다. 앞 개념(low)의 행을 다른 트랜잭션이 잡고 있으면 제출은 거기서
+     * 기다리고, 뒤 개념(high)의 행은 아직 잠그지 않는다.
+     */
+    @Test
+    void AC3_제출은_정답과_오답_개념의_계획을_개념_순서로_먼저_잠근다() throws Exception {
+        long u = createUser("l1cqso");
+        long low = insertConcept("f14-test-l1c-qso-low", "PUBLISHED");
+        long high = insertConcept("f14-test-l1c-qso-high", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0}, low, high);
+        long lowPlan = todo(u, low);
+        long highPlan = todo(u, high);
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        CountDownLatch held = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        CompletableFuture<Void> holder =
+                CompletableFuture.runAsync(
+                        () ->
+                                tx.executeWithoutResult(
+                                        s -> {
+                                            jdbc.queryForList(
+                                                    "SELECT id FROM review_plans WHERE id = ? FOR"
+                                                            + " UPDATE",
+                                                    lowPlan);
+                                            held.countDown();
+                                            await(release);
+                                        }));
+        await(held);
+        // low는 맞히고(완료 후보) high는 틀린다(오답 경로)
+        CompletableFuture<QuizAttemptResponse> submit =
+                CompletableFuture.supplyAsync(
+                        () ->
+                                quizService.submit(
+                                        u,
+                                        quiz,
+                                        new QuizAttemptRequest(
+                                                List.of(
+                                                        new QuizAnswerRequest(q.get(0), 0),
+                                                        new QuizAnswerRequest(q.get(1), 1)))));
+        try {
+            awaitLockWait();
+            Boolean highFree =
+                    tx.execute(
+                            s ->
+                                    !jdbc.queryForList(
+                                                    "SELECT id FROM review_plans WHERE id = ? FOR"
+                                                            + " UPDATE NOWAIT",
+                                                    highPlan)
+                                            .isEmpty());
+            assertThat(highFree).isTrue();
+        } finally {
+            release.countDown();
+        }
+
+        holder.get(30, TimeUnit.SECONDS);
+        QuizAttemptResponse r = submit.get(30, TimeUnit.SECONDS);
+        assertThat(r.results().get(0).review().action()).isEqualTo(ReviewAction.COMPLETED);
+        assertThat(r.results().get(1).review().action()).isEqualTo(ReviewAction.ALREADY_PLANNED);
+    }
+
+    /**
+     * L-1c AC8 (PR #275 Codex 재리뷰 2회): 정답 제출이 TODO를 퀴즈로 완료하고 커밋하기 전에 같은 계획을 체크하면, 체크는 그 행 잠금을 기다린 뒤
+     * 이미 완료된 계획을 보고 바꾸지 않는다. 퀴즈 완료(QUIZ)를 체크(CHECK)로 덮어쓰지 않는다.
+     */
+    @Test
+    void AC8_정답_제출이_TODO를_완료하는_동안_체크해도_QUIZ를_덮어쓰지_않는다() throws Exception {
+        long u = createUser("l1cqsk");
+        long c = insertConcept("f14-test-l1c-qsk", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, c);
+        insertAttempt(quiz, u, LocalDateTime.of(2026, 11, 18, 9, 0), q, 1);
+        long plan = todo(u, c);
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        CountDownLatch submitted = new CountDownLatch(1);
+        CountDownLatch checkStarted = new CountDownLatch(1);
+
+        CompletableFuture<QuizAttemptResponse> t1 =
+                CompletableFuture.supplyAsync(
+                        () ->
+                                tx.execute(
+                                        s -> {
+                                            QuizAttemptResponse r =
+                                                    quizService.submit(u, quiz, correct(q));
+                                            submitted.countDown();
+                                            await(checkStarted);
+                                            awaitLockWait();
+                                            return r;
+                                        }));
+        CompletableFuture<Void> t2 =
+                CompletableFuture.runAsync(
+                        () -> {
+                            await(submitted);
+                            checkStarted.countDown();
+                            reviewPlanService.changeStatus(u, plan, ReviewPlanStatus.DONE);
+                        });
+
+        assertThat(t1.get(30, TimeUnit.SECONDS).results().get(0).review().action())
+                .isEqualTo(ReviewAction.COMPLETED);
+        t2.get(30, TimeUnit.SECONDS);
+        Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT status, done_via, done_at FROM review_plans WHERE id = ?", plan);
+        assertThat(row)
+                .containsEntry("status", "DONE")
+                .containsEntry("done_via", "QUIZ")
+                .containsEntry("done_at", FIXED_NOW);
+    }
+
+    private long todo(long userId, long conceptId) {
+        jdbc.update(
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason) VALUES"
+                        + " (?, ?, '2026-11-25', 'TODO', 'MANUAL')",
+                userId,
+                conceptId);
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 
     /**

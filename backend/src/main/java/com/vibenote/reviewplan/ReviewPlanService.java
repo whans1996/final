@@ -185,7 +185,8 @@ public class ReviewPlanService {
 
     /**
      * 완료(DONE, doneAt = 지금)·되돌림(TODO, doneAt = null). 이미 그 상태면 바꾸지 않는다 (AC6). 바꾸면 그 완료 날짜의 복습 챌린지
-     * 달성도를 다시 센다 (F-25 AC5).
+     * 달성도를 다시 센다 (F-25 AC5). 계획 행을 먼저 잠그므로, 퀴즈 제출이 같은 계획을 완료하는 중이면 기다렸다가 완료된 상태를 보고 바꾸지 않는다 (QUIZ를
+     * CHECK로 덮어쓰지 않음, PR #275 Codex 재리뷰). 완료 방식도 잠근 뒤에 판정한다.
      *
      * @throws BusinessException REVIEW_PLAN_404 없는·남의·비공개 카드의 계획, REVIEW_PLAN_409 되돌릴 때 그 카드의 다른
      *     TODO가 있음
@@ -259,6 +260,18 @@ public class ReviewPlanService {
 
     // ── 자동 추가 (F-14 WRONG, F-12 WISH)·퀴즈로 완료 (L-1c) ──
 
+    /**
+     * 퀴즈 제출이 다룰 개념들(정답·오답 모두)의 TODO·체크 완료 계획을 개념 id 순서로 먼저 잠근다. {@link #addWrongAnswers}와 {@link
+     * #completeByQuiz}보다 먼저 부르면, 두 탭에서 A를 틀리고 B를 맞힌 제출과 B를 틀리고 A를 맞힌 제출이 서로 상대가 잠근 행을 기다리는 교착이 없다
+     * (PR #275 Codex 재리뷰). 호출자의 트랜잭션에 참여한다.
+     */
+    @Transactional
+    public void lockForQuiz(long userId, Collection<Long> conceptIds) {
+        if (!conceptIds.isEmpty()) {
+            mapper.lockQuizCompletable(userId, conceptIds);
+        }
+    }
+
     /** 오답 하나를 복습에 넣은 결과. {@code added}가 false면 이미 있던 TODO의 날짜다. */
     public record WrongResult(long conceptId, boolean added, LocalDate planDate) {}
 
@@ -323,8 +336,8 @@ public class ReviewPlanService {
      * <p>학습함 판정 전에 그 개념들의 계획 행을 잠근다. 같은 개념의 다른 퀴즈를 동시에 맞힌 제출은 앞선 제출이 커밋될 때까지 기다린 뒤 그 정답까지 보고 판정하므로,
      * 서로의 미커밋 정답을 못 봐 둘 다 TODO를 남기는 일이 없다 (PR #275 Codex 리뷰). 잠글 계획이 없으면 완료할 것도 없다.
      *
-     * @param conceptIds 이번 풀이에서 맞히고 틀린 문항은 없는 개념 id (틀린 문항이 있으면 학습함이 될 수 없고, {@link
-     *     #addWrongAnswers}가 잡은 공유 잠금을 같은 트랜잭션에서 배타 잠금으로 올리지 않게 뺀다)
+     * @param conceptIds 이번 풀이에서 맞히고 틀린 문항은 없는 개념 id (틀린 문항이 있으면 학습함이 될 수 없다). 제출은 {@link
+     *     #lockForQuiz}로 먼저 잠근다
      * @param doneAt 제출 시각
      * @return TODO를 완료한 개념 id → 그 계획 날짜
      */
