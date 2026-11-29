@@ -57,10 +57,10 @@ describe('UserFollowsView (F-04 AC10)', () => {
     expect(wrapper.find('[data-tab="followers"]').attributes('aria-selected')).toBe('true')
     expect(ids(wrapper)).toEqual([7, 8])
     const first = wrapper.find('[data-follow-user="7"]')
-    expect(first.find('.avatar').text()).toBe('J')
+    expect(first.find('[data-role="avatar"]').text()).toBe('J')
     expect(first.find('a').attributes('href')).toBe('/users/7')
     expect(first.find('a').text()).toContain('java러버')
-    expect(first.find('.level-badge').text()).toBe('주니어')
+    expect(first.find('[data-role="level"]').text()).toBe('주니어')
     expect(wrapper.find('[data-link="profile"]').attributes('href')).toBe('/users/3')
   })
 

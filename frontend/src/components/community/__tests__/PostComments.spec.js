@@ -97,7 +97,7 @@ describe('PostComments (F-18 AC11~AC13)', () => {
     const notice = wrapper.find('[data-role="comments-truncated"]')
     expect(notice.text()).toBe('이전 댓글 12개는 보이지 않습니다')
     // 숨은 것은 오래된 댓글이라 목록 앞에 둔다
-    const list = wrapper.find('ul.list')
+    const list = wrapper.find('[data-role="comment-list"]')
     expect(
       notice.element.compareDocumentPosition(list.element) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()

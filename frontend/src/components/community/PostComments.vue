@@ -98,10 +98,10 @@ function onChanged() {
 </script>
 
 <template>
-  <section class="comments" data-role="comments">
-    <h2>댓글{{ loading || loadError ? '' : ` ${total}` }}</h2>
+  <section class="mt-8 border-t border-border pt-4" data-role="comments">
+    <h2 class="mt-0 mb-4 text-lg">댓글{{ loading || loadError ? '' : ` ${total}` }}</h2>
 
-    <div class="write">
+    <div class="mb-4">
       <template v-if="auth.isLoggedIn">
         <CommentForm
           v-model="draft"
@@ -110,27 +110,32 @@ function onChanged() {
           :field-error="fieldError"
           @submit="onCreate"
         />
-        <p v-if="formError" class="form-error" role="alert" data-role="comment-form-error">
+        <p
+          v-if="formError"
+          class="mt-2 mb-0 text-danger"
+          role="alert"
+          data-role="comment-form-error"
+        >
           {{ formError }}
         </p>
       </template>
-      <RouterLink v-else :to="loginLink" class="login" data-action="login-to-comment">
+      <RouterLink v-else :to="loginLink" class="text-primary" data-action="login-to-comment">
         로그인하고 댓글 남기기
       </RouterLink>
     </div>
 
-    <p v-if="loading" class="hint">댓글을 불러오는 중…</p>
-    <p v-else-if="loadError" class="form-error" role="alert" data-role="comments-error">
+    <p v-if="loading" class="text-text-muted">댓글을 불러오는 중…</p>
+    <p v-else-if="loadError" class="mt-2 mb-0 text-danger" role="alert" data-role="comments-error">
       {{ loadError }}
     </p>
-    <p v-else-if="items.length === 0" class="hint" data-role="comments-empty">
+    <p v-else-if="items.length === 0" class="text-text-muted" data-role="comments-empty">
       첫 댓글을 남겨 주세요
     </p>
     <template v-else>
-      <p v-if="hiddenCount > 0" class="hint" data-role="comments-truncated">
+      <p v-if="hiddenCount > 0" class="text-text-muted" data-role="comments-truncated">
         이전 댓글 {{ hiddenCount }}개는 보이지 않습니다
       </p>
-      <ul class="list">
+      <ul class="m-0 list-none p-0" data-role="comment-list">
         <CommentItem
           v-for="comment in items"
           :key="comment.id"
@@ -146,39 +151,3 @@ function onChanged() {
     </template>
   </section>
 </template>
-
-<style scoped>
-.comments {
-  margin-top: var(--space-8);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-}
-
-h2 {
-  margin: 0 0 var(--space-4);
-  font-size: 1.1em;
-}
-
-.write {
-  margin-bottom: var(--space-4);
-}
-
-.login {
-  color: var(--color-primary);
-}
-
-.list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  margin: var(--space-2) 0 0;
-  color: var(--color-danger);
-}
-</style>

@@ -3,6 +3,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 import { fetchMe, updateMe, withdraw } from '@/api/users'
 import { errorDetails, errorMessage } from '@/api/http'
 import { BIO_MAX, LEVELS, validateProfile } from '@/utils/authValidation'
@@ -83,247 +85,146 @@ async function onWithdraw() {
 </script>
 
 <template>
-  <section class="settings">
+  <section class="mx-auto max-w-[560px] py-8">
     <h1>내 정보</h1>
-    <p v-if="loading" class="status">불러오는 중…</p>
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else>
-      <form class="card" data-form="profile" novalidate @submit.prevent="onSave">
-        <h2>정보 수정</h2>
-        <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+      <form
+        class="mt-6 flex flex-col gap-4 rounded-sm border bg-surface p-6 border-border"
+        data-form="profile"
+        novalidate
+        @submit.prevent="onSave"
+      >
+        <h2 class="m-0 text-lg">정보 수정</h2>
+        <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 
-        <label class="field">
-          <span>이메일</span>
-          <input :value="email" name="email" type="email" disabled />
-        </label>
-
-        <label class="field">
-          <span>닉네임</span>
+        <FormField v-slot="{ id }" label="이메일" data-field="email">
           <input
+            :id="id"
+            :value="email"
+            name="email"
+            type="email"
+            disabled
+            class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:bg-bg disabled:text-text-muted"
+          />
+        </FormField>
+
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="닉네임"
+          :error="fieldErrors.nickname"
+          hint="2~20자, 한글·영문·숫자·_"
+          data-field="nickname"
+        >
+          <input
+            :id="id"
             v-model="form.nickname"
             name="nickname"
             type="text"
             autocomplete="nickname"
-            :aria-invalid="!!fieldErrors.nickname"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:bg-bg disabled:text-text-muted"
           />
-          <small v-if="fieldErrors.nickname" class="field-error" data-error="nickname">
-            {{ fieldErrors.nickname }}
-          </small>
-          <small v-else class="hint">2~20자, 한글·영문·숫자·_</small>
-        </label>
+        </FormField>
 
-        <label class="field">
-          <span>소개</span>
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="소개"
+          :error="fieldErrors.bio"
+          :hint="`${form.bio.trim().length} / ${BIO_MAX}`"
+          data-field="bio"
+        >
           <textarea
+            :id="id"
             v-model="form.bio"
             name="bio"
             rows="4"
-            :aria-invalid="!!fieldErrors.bio"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            class="resize-y rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:bg-bg disabled:text-text-muted"
           ></textarea>
-          <small v-if="fieldErrors.bio" class="field-error" data-error="bio">
-            {{ fieldErrors.bio }}
-          </small>
-          <small v-else class="hint">{{ form.bio.trim().length }} / {{ BIO_MAX }}</small>
-        </label>
+        </FormField>
 
-        <fieldset class="levels">
-          <legend>내 학습 수준</legend>
-          <p class="hint">새로 요청하는 분석 설명의 기본 난이도가 됩니다.</p>
+        <!-- 수준 고르기는 설명이 붙은 라디오 카드 묶음이라 FormField 대신 fieldset으로 둔다 (CD-1b AC8) -->
+        <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+          <legend class="text-sm font-semibold">내 학습 수준</legend>
+          <p class="m-0 text-sm text-text-muted">새로 요청하는 분석 설명의 기본 난이도가 됩니다.</p>
           <label
             v-for="item in LEVELS"
             :key="item.value"
-            class="level"
-            :class="{ selected: form.level === item.value }"
+            class="grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-sm border border-border p-3 has-checked:border-primary has-checked:bg-primary-soft"
           >
-            <input v-model="form.level" type="radio" name="level" :value="item.value" />
+            <input
+              v-model="form.level"
+              type="radio"
+              name="level"
+              :value="item.value"
+              class="row-span-2 self-center accent-primary"
+            />
             <strong>{{ item.label }}</strong>
-            <span>{{ item.description }}</span>
+            <span class="text-sm text-text-muted">{{ item.description }}</span>
           </label>
-          <small v-if="fieldErrors.level" class="field-error" data-error="level">
+          <p v-if="fieldErrors.level" class="m-0 text-sm text-danger" data-error="level">
             {{ fieldErrors.level }}
-          </small>
+          </p>
         </fieldset>
 
-        <p v-if="saved" class="saved" data-message="profile-saved" role="status">저장했습니다.</p>
-        <button class="submit" type="submit" :disabled="saving">
+        <p v-if="saved" class="m-0 text-primary" data-message="profile-saved" role="status">
+          저장했습니다.
+        </p>
+        <BaseButton type="submit" :disabled="saving">
           {{ saving ? '저장 중…' : '저장하기' }}
-        </button>
+        </BaseButton>
       </form>
 
-      <form class="card danger" data-form="withdraw" novalidate @submit.prevent="onWithdraw">
-        <h2>회원 탈퇴</h2>
-        <p class="hint">
+      <form
+        class="mt-6 flex flex-col gap-4 rounded-sm border bg-surface p-6 border-danger/40"
+        data-form="withdraw"
+        novalidate
+        @submit.prevent="onWithdraw"
+      >
+        <h2 class="m-0 text-lg text-danger">회원 탈퇴</h2>
+        <p class="m-0 text-text-muted" data-role="withdraw-notice">
           탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃됩니다. 내 분석(업로드한
           코드와 결과)은 모두 삭제됩니다. 작성한 글과 댓글은 "탈퇴한 사용자"로 남습니다.
         </p>
-        <p v-if="leaveError" class="form-error" role="alert">{{ leaveError }}</p>
+        <p v-if="leaveError" class="m-0 text-danger" role="alert">{{ leaveError }}</p>
 
-        <label class="field">
-          <span>현재 비밀번호</span>
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="현재 비밀번호"
+          :error="leaveErrors.password"
+          data-field="withdraw-password"
+        >
           <input
+            :id="id"
             v-model="leave.password"
             name="withdraw-password"
             type="password"
             autocomplete="current-password"
-            :aria-invalid="!!leaveErrors.password"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:bg-bg disabled:text-text-muted"
           />
-          <small v-if="leaveErrors.password" class="field-error" data-error="withdraw-password">
-            {{ leaveErrors.password }}
-          </small>
-        </label>
+        </FormField>
 
-        <label class="confirm">
-          <input v-model="leave.confirmed" type="checkbox" name="withdraw-confirm" />
+        <label class="flex items-start gap-2">
+          <input
+            v-model="leave.confirmed"
+            type="checkbox"
+            name="withdraw-confirm"
+            class="mt-1.5 accent-danger"
+          />
           <span>탈퇴하면 되돌릴 수 없다는 것을 확인했습니다.</span>
         </label>
 
-        <button class="withdraw" type="submit" data-action="withdraw" :disabled="!canLeave">
+        <BaseButton variant="danger" type="submit" data-action="withdraw" :disabled="!canLeave">
           {{ leaving ? '탈퇴 중…' : '탈퇴하기' }}
-        </button>
+        </BaseButton>
       </form>
     </template>
   </section>
 </template>
-
-<style scoped>
-.settings {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-.status,
-.hint {
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-6);
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.card h2 {
-  margin: 0;
-  font-size: 1.1em;
-}
-
-.card.danger {
-  border-color: color-mix(in srgb, var(--color-danger) 40%, var(--color-border));
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.field input,
-.field textarea {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: 400;
-  background: var(--color-surface);
-}
-
-.field textarea {
-  resize: vertical;
-}
-
-.field input:disabled {
-  color: var(--color-text-muted);
-  background: var(--color-background);
-}
-
-.field input[aria-invalid='true'],
-.field textarea[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.field-error,
-.form-error {
-  color: var(--color-danger);
-  font-weight: 400;
-}
-
-.levels {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0;
-  border: none;
-}
-
-.levels legend {
-  font-weight: 600;
-}
-
-.level {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-
-.level input {
-  grid-row: span 2;
-  align-self: center;
-}
-
-.level span {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.level.selected {
-  border-color: var(--color-primary);
-}
-
-.saved {
-  color: var(--color-primary);
-}
-
-.confirm {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.submit,
-.withdraw {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.submit {
-  background: var(--color-primary);
-}
-
-.withdraw {
-  background: var(--color-danger);
-}
-
-.submit:disabled,
-.withdraw:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

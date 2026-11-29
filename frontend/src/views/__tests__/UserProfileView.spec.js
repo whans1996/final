@@ -302,7 +302,7 @@ describe('UserProfileView 팔로우 영역 (F-04 AC9)', () => {
     await flushPromises()
 
     expect(followsApi.fetchFollowStatus).toHaveBeenCalledWith(3)
-    const follow = wrapper.find('.profile-head [data-section="follow"]')
+    const follow = wrapper.find('[data-section="profile-head"] [data-section="follow"]')
     expect(follow.find('[data-link="followers"]').text()).toBe('팔로워 12')
     expect(follow.find('[data-link="followings"]').text()).toBe('팔로잉 3')
     expect(follow.find('[data-action="follow"]').text()).toBe('팔로우')

@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchFollowStatus, follow, unfollow } from '@/api/follows'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
@@ -71,10 +72,14 @@ watch(() => props.userId, load, { immediate: true })
 </script>
 
 <template>
-  <div class="follow-summary" data-section="follow">
-    <p v-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+  <!-- 480px는 이전 전 @media(max-width:480px) 배치를 그대로 지키려고 남긴 임의 브레이크포인트다 (sm: 640이면 480~640px 배치가 바뀜, CD-1b) -->
+  <div
+    class="flex flex-col flex-wrap items-start gap-3 min-[480px]:flex-row min-[480px]:items-center"
+    data-section="follow"
+  >
+    <p v-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
     <template v-else-if="status">
-      <p class="counts">
+      <p class="m-0">
         <RouterLink
           :to="{ path: `/users/${userId}/follows`, query: { tab: 'followers' } }"
           data-link="followers"
@@ -87,11 +92,14 @@ watch(() => props.userId, load, { immediate: true })
           >팔로잉 {{ status.followingCount }}</RouterLink
         >
       </p>
-      <div v-if="!isMe" class="action">
-        <button
-          type="button"
-          class="follow-button"
-          :class="{ on: status.following }"
+      <div v-if="!isMe" class="flex flex-wrap items-center gap-2">
+        <BaseButton
+          size="sm"
+          :variant="status.following ? 'secondary' : 'primary'"
+          class="min-w-[6.5em]"
+          :class="{
+            'hover:border-danger hover:text-danger focus-visible:text-danger': status.following,
+          }"
           :disabled="pending"
           :aria-pressed="status.following ? 'true' : 'false'"
           data-action="follow"
@@ -102,70 +110,9 @@ watch(() => props.userId, load, { immediate: true })
           @blur="hovering = false"
         >
           {{ label }}
-        </button>
-        <span v-if="actionError" class="form-error" role="alert">{{ actionError }}</span>
+        </BaseButton>
+        <span v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</span>
       </div>
     </template>
   </div>
 </template>
-
-<style scoped>
-.follow-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.counts {
-  margin: 0;
-}
-
-.action {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.follow-button {
-  min-width: 6.5em;
-  padding: var(--space-1) var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: 999px;
-  color: #fff;
-  background: var(--color-primary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.follow-button.on {
-  color: var(--color-text);
-  background: var(--color-surface);
-  border-color: var(--color-border);
-}
-
-.follow-button.on:hover,
-.follow-button.on:focus-visible {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-.follow-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-@media (max-width: 480px) {
-  .follow-summary {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-</style>

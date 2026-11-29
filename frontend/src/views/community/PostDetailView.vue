@@ -10,6 +10,7 @@ import PostAttachment from '@/components/community/PostAttachment.vue'
 import PostComments from '@/components/community/PostComments.vue'
 import { authorName, boardChip, formatDateTime } from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import BaseButton from '@/components/common/BaseButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -95,28 +96,33 @@ async function onDelete() {
 </script>
 
 <template>
-  <article class="detail">
-    <RouterLink to="/community" class="back" data-action="back-to-list">← 목록으로</RouterLink>
+  <article class="py-8">
+    <RouterLink to="/community" class="text-text-muted no-underline" data-action="back-to-list"
+      >← 목록으로</RouterLink
+    >
 
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p v-if="notice" class="mt-4 rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
+    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
-    <div v-else-if="notFound" class="not-found">
+    <div v-else-if="notFound" class="mt-6">
       <p>게시글을 찾을 수 없습니다.</p>
       <RouterLink to="/community">목록으로</RouterLink>
     </div>
 
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+    <p v-else-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="post">
-      <header>
-        <span class="chip" data-role="board">{{ boardChip(post.boardType) }}</span>
-        <h1>{{ post.title }}</h1>
-        <div class="meta">
+      <header class="mt-6 border-b border-border pb-4">
+        <span class="rounded-sm bg-bg px-2 text-xs text-text-muted" data-role="board">{{
+          boardChip(post.boardType)
+        }}</span>
+        <h1 class="my-2">{{ post.title }}</h1>
+        <div class="flex flex-wrap gap-3 text-sm text-text-muted">
           <RouterLink
             v-if="post.authorId !== null"
             :to="`/users/${post.authorId}`"
+            class="text-text"
             data-role="author"
           >
             {{ post.authorNickname }}
@@ -127,120 +133,23 @@ async function onDelete() {
         </div>
       </header>
 
-      <p class="content" data-role="content">{{ post.content }}</p>
+      <p class="mt-6 mb-0 leading-[1.7] whitespace-pre-wrap" data-role="content">
+        {{ post.content }}
+      </p>
 
       <PostAttachment :analysis="post.analysis" :concept="post.concept" />
 
-      <div v-if="isMine" class="actions">
-        <RouterLink :to="`/community/${post.id}/edit`" class="button" data-action="edit">
+      <div v-if="isMine" class="mt-6 flex justify-end gap-2">
+        <BaseButton variant="secondary" :to="`/community/${post.id}/edit`" data-action="edit">
           수정
-        </RouterLink>
-        <button
-          type="button"
-          class="button danger"
-          data-action="delete"
-          :disabled="deleting"
-          @click="onDelete"
-        >
+        </BaseButton>
+        <BaseButton variant="danger" data-action="delete" :disabled="deleting" @click="onDelete">
           삭제
-        </button>
+        </BaseButton>
       </div>
-      <p v-if="actionError" class="form-error" role="alert">{{ actionError }}</p>
+      <p v-if="actionError" class="mt-4 text-danger" role="alert">{{ actionError }}</p>
 
       <PostComments :post-id="post.id" @count="liveCommentCount = $event" />
     </template>
   </article>
 </template>
-
-<style scoped>
-.detail {
-  padding: var(--space-8) 0;
-}
-
-.back {
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-.notice {
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.hint {
-  margin-top: var(--space-6);
-  color: var(--color-text-muted);
-}
-
-.not-found {
-  margin-top: var(--space-6);
-}
-
-header {
-  margin-top: var(--space-6);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.chip {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-h1 {
-  margin: var(--space-2) 0;
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.meta a {
-  color: var(--color-text);
-}
-
-.content {
-  margin: var(--space-6) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.7;
-}
-
-.actions {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: flex-end;
-  margin-top: var(--space-6);
-}
-
-.button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.form-error {
-  margin-top: var(--space-4);
-  color: var(--color-danger);
-}
-</style>

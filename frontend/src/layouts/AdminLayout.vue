@@ -12,85 +12,26 @@ const items = computed(() => adminNavItems(route.matched[0]))
 </script>
 
 <template>
-  <div class="admin">
-    <nav class="admin-nav" aria-label="관리 메뉴">
-      <ul v-if="items.length > 0">
+  <div
+    class="grid grid-cols-[minmax(0,1fr)] gap-4 pt-4 pb-8 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6 sm:pt-8"
+  >
+    <nav
+      class="self-start rounded-sm border border-border bg-surface p-2 sm:p-4"
+      aria-label="관리 메뉴"
+    >
+      <ul v-if="items.length > 0" class="m-0 flex list-none gap-2 overflow-x-auto p-0 sm:flex-col">
         <li v-for="item in items" :key="item.to.name">
-          <RouterLink :to="item.to">{{ item.label }}</RouterLink>
+          <RouterLink
+            :to="item.to"
+            class="block rounded-sm px-3 py-2 whitespace-nowrap text-text no-underline [&.router-link-active]:bg-bg [&.router-link-active]:font-bold [&.router-link-active]:text-primary"
+            >{{ item.label }}</RouterLink
+          >
         </li>
       </ul>
-      <p v-else class="hint">아직 관리 메뉴가 없습니다.</p>
+      <p v-else class="m-0 text-sm text-text-muted">아직 관리 메뉴가 없습니다.</p>
     </nav>
-    <section class="admin-body">
+    <section class="min-w-0">
       <RouterView />
     </section>
   </div>
 </template>
-
-<style scoped>
-.admin {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: var(--space-6);
-  padding: var(--space-8) 0;
-}
-
-.admin-nav {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  align-self: start;
-}
-
-.admin-nav ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-nav a {
-  display: block;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  color: inherit;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.admin-nav a.router-link-active {
-  color: var(--color-primary);
-  background: var(--color-background);
-  font-weight: 700;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.admin-body {
-  min-width: 0;
-}
-
-@media (max-width: 640px) {
-  .admin {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
-    padding-top: var(--space-4);
-  }
-
-  .admin-nav {
-    padding: var(--space-2);
-  }
-
-  .admin-nav ul {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-}
-</style>

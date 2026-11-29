@@ -16,14 +16,24 @@ const attachment = computed(() => {
 </script>
 
 <template>
-  <RouterLink :to="`/community/${post.id}`" class="row" :data-post-id="post.id">
-    <span class="main">
-      <span class="chip" data-role="board">{{ boardChip(post.boardType) }}</span>
-      <span class="title" data-role="title">{{ post.title }}</span>
-      <span v-if="attachment" class="attachment" data-role="attachment">{{ attachment }}</span>
-      <span class="comments" data-role="comments">[{{ post.commentCount }}]</span>
+  <RouterLink
+    :to="`/community/${post.id}`"
+    class="group flex flex-col items-start gap-1 border-b border-border px-2 py-3 text-text no-underline sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+    :data-post-id="post.id"
+  >
+    <span class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+      <span class="flex-none rounded-sm bg-bg px-2 text-xs text-text-muted" data-role="board">{{
+        boardChip(post.boardType)
+      }}</span>
+      <span class="min-w-0 truncate group-hover:underline" data-role="title">{{ post.title }}</span>
+      <span v-if="attachment" class="flex-none text-xs text-text-muted" data-role="attachment">{{
+        attachment
+      }}</span>
+      <span class="flex-none text-xs text-primary" data-role="comments"
+        >[{{ post.commentCount }}]</span
+      >
     </span>
-    <span class="meta">
+    <span class="flex flex-none gap-3 text-xs text-text-muted">
       <span data-role="author">{{ authorName(post) }}</span>
       <span data-role="date">{{ formatShortDate(post.createdAt) }}</span>
       <span data-role="views" :aria-label="`조회 ${post.viewCount}`"
@@ -32,74 +42,3 @@ const attachment = computed(() => {
     </span>
   </RouterLink>
 </template>
-
-<style scoped>
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.row:hover .title {
-  text-decoration: underline;
-}
-
-.main {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.chip {
-  flex: none;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-.title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.attachment,
-.comments {
-  flex: none;
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-.comments {
-  color: var(--color-primary);
-}
-
-.meta {
-  display: flex;
-  flex: none;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-@media (max-width: 640px) {
-  .row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-  }
-
-  .main {
-    width: 100%;
-  }
-}
-</style>

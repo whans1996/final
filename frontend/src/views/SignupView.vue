@@ -3,6 +3,8 @@
 import { reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 import { signup } from '@/api/auth'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
@@ -44,185 +46,100 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section class="auth">
+  <section class="mx-auto max-w-[480px] py-8">
     <h1>회원가입</h1>
-    <form class="auth-form" novalidate @submit.prevent="onSubmit">
-      <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+    <form class="mt-6 flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
+      <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 
-      <label class="field">
-        <span>이메일</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="이메일"
+        :error="fieldErrors.email"
+        data-field="email"
+      >
         <input
+          :id="id"
           v-model="form.email"
           name="email"
           type="email"
           autocomplete="email"
-          :aria-invalid="!!fieldErrors.email"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-        <small v-if="fieldErrors.email" class="field-error" data-error="email">
-          {{ fieldErrors.email }}
-        </small>
-      </label>
+      </FormField>
 
-      <label class="field">
-        <span>비밀번호</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="비밀번호"
+        :error="fieldErrors.password"
+        hint="8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함"
+        data-field="password"
+      >
         <input
+          :id="id"
           v-model="form.password"
           name="password"
           type="password"
           autocomplete="new-password"
-          :aria-invalid="!!fieldErrors.password"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-        <small v-if="fieldErrors.password" class="field-error" data-error="password">
-          {{ fieldErrors.password }}
-        </small>
-        <small v-else class="hint">8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함</small>
-      </label>
+      </FormField>
 
-      <label class="field">
-        <span>닉네임</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="닉네임"
+        :error="fieldErrors.nickname"
+        hint="2~20자, 한글·영문·숫자·_"
+        data-field="nickname"
+      >
         <input
+          :id="id"
           v-model="form.nickname"
           name="nickname"
           type="text"
           autocomplete="nickname"
-          :aria-invalid="!!fieldErrors.nickname"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-        <small v-if="fieldErrors.nickname" class="field-error" data-error="nickname">
-          {{ fieldErrors.nickname }}
-        </small>
-        <small v-else class="hint">2~20자, 한글·영문·숫자·_</small>
-      </label>
+      </FormField>
 
-      <fieldset class="levels">
-        <legend>내 학습 수준</legend>
-        <p class="hint">설명의 기본 난이도가 됩니다. 분석할 때마다 바꿀 수 있어요.</p>
+      <!-- 수준 고르기는 설명이 붙은 라디오 카드 묶음이라 FormField 대신 fieldset으로 둔다 (CD-1b AC8) -->
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="text-sm font-semibold">내 학습 수준</legend>
+        <p class="m-0 text-sm text-text-muted">
+          설명의 기본 난이도가 됩니다. 분석할 때마다 바꿀 수 있어요.
+        </p>
         <label
           v-for="item in LEVELS"
           :key="item.value"
-          class="level"
-          :class="{ selected: form.level === item.value }"
+          class="grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-sm border border-border bg-surface p-3 has-checked:border-primary has-checked:bg-primary-soft"
         >
-          <input v-model="form.level" type="radio" name="level" :value="item.value" />
+          <input
+            v-model="form.level"
+            type="radio"
+            name="level"
+            :value="item.value"
+            class="row-span-2 self-center accent-primary"
+          />
           <strong>{{ item.label }}</strong>
-          <span>{{ item.description }}</span>
+          <span class="text-sm text-text-muted">{{ item.description }}</span>
         </label>
-        <small v-if="fieldErrors.level" class="field-error" data-error="level">
+        <p v-if="fieldErrors.level" class="m-0 text-sm text-danger" data-error="level">
           {{ fieldErrors.level }}
-        </small>
+        </p>
       </fieldset>
 
-      <button class="submit" type="submit" :disabled="submitting">
+      <BaseButton type="submit" :disabled="submitting">
         {{ submitting ? '가입 중…' : '가입하기' }}
-      </button>
+      </BaseButton>
     </form>
-    <p class="switch">
+    <p class="mt-6 text-center text-text-muted">
       이미 계정이 있나요?
       <RouterLink :to="{ name: 'login', query: route.query }">로그인</RouterLink>
     </p>
   </section>
 </template>
-
-<style scoped>
-.auth {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-6);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.field input {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: 400;
-  background: var(--color-surface);
-}
-
-.field input[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.hint {
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
-.field-error,
-.form-error {
-  color: var(--color-danger);
-  font-weight: 400;
-}
-
-.levels {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0;
-  border: none;
-}
-
-.levels legend {
-  font-weight: 600;
-}
-
-.level {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.level input {
-  grid-row: span 2;
-  align-self: center;
-}
-
-.level span {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.level.selected {
-  border-color: var(--color-primary);
-}
-
-.submit {
-  padding: var(--space-3);
-  border: none;
-  border-radius: var(--radius);
-  color: #fff;
-  background: var(--color-primary);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.submit:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.switch {
-  margin-top: var(--space-6);
-  text-align: center;
-  color: var(--color-text-muted);
-}
-</style>

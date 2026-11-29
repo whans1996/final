@@ -97,10 +97,12 @@ describe('MySettingsView (F-03 AC10)', () => {
     await saveProfile(wrapper)
 
     expect(usersApi.updateMe).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-error="nickname"]').text()).toBe(
+    expect(wrapper.find('[data-field="nickname"] [data-error]').text()).toBe(
       '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있습니다.',
     )
-    expect(wrapper.find('[data-error="bio"]').text()).toBe('소개는 300자 이하로 입력하세요.')
+    expect(wrapper.find('[data-field="bio"] [data-error]').text()).toBe(
+      '소개는 300자 이하로 입력하세요.',
+    )
   })
 
   it('AC10 서버의 USER_409 details를 닉네임 아래에 보여 주고 store는 그대로 둔다', async () => {
@@ -116,7 +118,9 @@ describe('MySettingsView (F-03 AC10)', () => {
     await wrapper.find('input[name="nickname"]').setValue('Coder')
     await saveProfile(wrapper)
 
-    expect(wrapper.find('[data-error="nickname"]').text()).toBe('이미 사용 중인 닉네임입니다.')
+    expect(wrapper.find('[data-field="nickname"] [data-error]').text()).toBe(
+      '이미 사용 중인 닉네임입니다.',
+    )
     expect(useAuthStore().user.nickname).toBe('코딩초보')
   })
 
@@ -134,9 +138,9 @@ describe('MySettingsView (F-03 AC10)', () => {
   it('AC10 탈퇴 안내에 내 분석이 삭제된다는 것을 알린다 (#91)', async () => {
     const { wrapper } = await mountSettings()
 
-    expect(wrapper.find('form[data-form="withdraw"] .hint').text()).toContain(
-      '내 분석(업로드한 코드와 결과)은 모두 삭제됩니다',
-    )
+    expect(
+      wrapper.find('form[data-form="withdraw"] [data-role="withdraw-notice"]').text(),
+    ).toContain('내 분석(업로드한 코드와 결과)은 모두 삭제됩니다')
   })
 
   it('AC10 탈퇴에 성공하면 logout 호출 없이 세션만 비우고 홈으로 이동한다', async () => {
@@ -200,7 +204,7 @@ describe('MySettingsView (F-03 AC10)', () => {
     await wrapper.find('form[data-form="withdraw"]').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.find('[data-error="withdraw-password"]').text()).toBe(
+    expect(wrapper.find('[data-field="withdraw-password"] [data-error]').text()).toBe(
       '비밀번호가 올바르지 않습니다.',
     )
     expect(useAuthStore().isLoggedIn).toBe(true)

@@ -8,6 +8,8 @@ import { fetchAnalysis } from '@/api/analyses'
 import { fetchConcept } from '@/api/concepts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 import AttachmentPicker from '@/components/community/AttachmentPicker.vue'
 import { BOARD_TYPES, DEFAULT_BOARD_TYPE, analysisLabel } from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -186,159 +188,89 @@ async function onSubmit() {
 </script>
 
 <template>
-  <section class="write">
-    <h1>{{ isEdit ? '글 수정' : '글쓰기' }}</h1>
+  <section class="py-8">
+    <h1 class="mt-0 mb-4">{{ isEdit ? '글 수정' : '글쓰기' }}</h1>
 
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+    <p v-if="notice" class="rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <p v-else-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
 
-    <form v-else novalidate @submit.prevent="onSubmit">
-      <fieldset class="boards">
-        <legend>게시판</legend>
+    <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
+      <!-- 라디오 묶음은 입력 하나에 라벨을 다는 FormField와 맞지 않아 fieldset으로 둔다 (CD-1b AC8) -->
+      <fieldset class="m-0 flex flex-wrap gap-4 border-0 p-0">
+        <legend class="mb-2 text-sm font-semibold">게시판</legend>
         <label v-for="board in BOARD_TYPES" :key="board.value">
-          <input v-model="form.boardType" type="radio" name="boardType" :value="board.value" />
+          <input
+            v-model="form.boardType"
+            type="radio"
+            name="boardType"
+            :value="board.value"
+            class="accent-primary"
+          />
           {{ board.label }}
         </label>
-        <p v-if="fieldErrors.boardType" class="field-error" data-error="boardType">
+        <p
+          v-if="fieldErrors.boardType"
+          class="m-0 w-full text-sm text-danger"
+          data-error="boardType"
+        >
           {{ fieldErrors.boardType }}
         </p>
       </fieldset>
 
-      <label class="field">
-        <span>제목</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="제목"
+        :error="fieldErrors.title"
+        data-field="title"
+      >
         <input
+          :id="id"
           v-model="form.title"
           name="title"
           type="text"
           :maxlength="TITLE_MAX"
           placeholder="제목을 입력하세요"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-      </label>
-      <p v-if="fieldErrors.title" class="field-error" data-error="title">{{ fieldErrors.title }}</p>
+      </FormField>
 
-      <label class="field">
-        <span>본문</span>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="본문"
+        :error="fieldErrors.content"
+        data-field="content"
+      >
         <textarea
+          :id="id"
           v-model="form.content"
           name="content"
           rows="12"
           :maxlength="CONTENT_MAX"
           placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="resize-y box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
         />
-      </label>
-      <p class="count" data-role="content-count">{{ form.content.length }}/{{ CONTENT_MAX }}</p>
-      <p v-if="fieldErrors.content" class="field-error" data-error="content">
-        {{ fieldErrors.content }}
+      </FormField>
+      <p class="m-0 text-end text-xs text-text-muted" data-role="content-count">
+        {{ form.content.length }}/{{ CONTENT_MAX }}
       </p>
 
       <AttachmentPicker v-model="attachment" />
-      <p v-if="attachmentError" class="field-error" data-error="attachment">
+      <p v-if="attachmentError" class="m-0 text-sm text-danger" data-error="attachment">
         {{ attachmentError }}
       </p>
 
-      <p v-if="submitError" class="form-error" role="alert">{{ submitError }}</p>
+      <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
 
-      <div class="actions">
-        <button type="submit" class="submit" :disabled="!canSubmit">
+      <div class="flex justify-end">
+        <BaseButton type="submit" :disabled="!canSubmit">
           {{ isEdit ? '저장' : '등록' }}
-        </button>
+        </BaseButton>
       </div>
     </form>
   </section>
 </template>
-
-<style scoped>
-.write {
-  padding: var(--space-8) 0;
-}
-
-h1 {
-  margin: 0 0 var(--space-4);
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.boards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.boards legend {
-  margin-bottom: var(--space-2);
-  font-weight: 600;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: normal;
-}
-
-.field textarea {
-  resize: vertical;
-}
-
-.count {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-  text-align: right;
-}
-
-.notice {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.field-error,
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.submit {
-  padding: var(--space-2) var(--space-6);
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-
-.submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

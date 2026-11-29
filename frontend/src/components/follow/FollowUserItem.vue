@@ -2,6 +2,7 @@
 // 팔로워·팔로잉 목록의 한 사람 (F-04 AC10). 이니셜·닉네임(SC-18 링크)·수준 배지.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import { LEVELS } from '@/utils/authValidation'
 
 const props = defineProps({
@@ -13,63 +14,22 @@ const levelLabel = computed(() => LEVELS.find((l) => l.value === props.user.leve
 </script>
 
 <template>
-  <li class="follow-user" :data-follow-user="user.id">
-    <RouterLink :to="`/users/${user.id}`" class="who">
-      <span class="avatar" aria-hidden="true">{{ initial }}</span>
-      <span class="nickname">{{ user.nickname }}</span>
+  <li
+    class="flex items-center justify-between gap-3 border-b border-border py-3"
+    :data-follow-user="user.id"
+  >
+    <RouterLink
+      :to="`/users/${user.id}`"
+      class="group flex min-w-0 items-center gap-3 text-text no-underline"
+    >
+      <span
+        class="inline-flex size-9 flex-none items-center justify-center rounded-full bg-primary-soft font-bold text-primary"
+        aria-hidden="true"
+        data-role="avatar"
+        >{{ initial }}</span
+      >
+      <span class="font-semibold group-hover:underline">{{ user.nickname }}</span>
     </RouterLink>
-    <span v-if="levelLabel" class="level-badge">{{ levelLabel }}</span>
+    <BaseBadge v-if="levelLabel" tone="primary" data-role="level">{{ levelLabel }}</BaseBadge>
   </li>
 </template>
-
-<style scoped>
-.follow-user {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.who {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  color: inherit;
-  text-decoration: none;
-}
-
-.who:hover .nickname {
-  text-decoration: underline;
-}
-
-.avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 2.25em;
-  height: 2.25em;
-  border-radius: 50%;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  font-weight: 700;
-}
-
-.nickname {
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-
-.level-badge {
-  flex: none;
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  font-size: 0.85em;
-  font-weight: 600;
-}
-</style>
