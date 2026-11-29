@@ -48,7 +48,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC14 | 앱을 처음 열 때 / 구조 탭을 열 때 | | 구조 탭을 열기 전에는 Vue Flow를 불러오지 않는다(`StructureGraph`는 `defineAsyncComponent`의 동적 import). `npm run build` 결과에서 `@vue-flow/*`는 진입 청크가 아닌 별도 청크에 있다. 불러오는 동안 그래프 자리에 "그래프를 준비하는 중…"(`role="status"`) |
+| AC14 | 앱을 처음 열 때 / 구조 탭을 열 때 | | 구조 탭을 열기 전에는 Vue Flow를 불러오지 않는다(`StructureGraph`는 `StructureGraphLoader`의 `defineAsyncComponent` 동적 import). `npm run build` 결과에서 `@vue-flow/*`는 진입 청크가 아닌 별도 청크에 있다. 불러오는 동안 그래프 자리에 "그래프를 준비하는 중…"(`role="status"`) |
 | AC15 | 그래프 청크 불러오기나 그리기가 실패할 때 | | 그래프 자리에 "그래프를 그리지 못했어요."와 "다시 시도"(청크를 다시 부름)를 보인다. 범례·연결 목록·확인하지 못한 연결 목록은 그대로 보인다. 간선이 0개인 분석은 F-21a AC15대로 그래프 없이 "파일 사이 연결을 찾지 못했습니다."와 레이어별 목록이다(Vue Flow를 불러오지 않음) |
 
 ## 3. API 계약
@@ -64,9 +64,9 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 | 항목 | 내용 |
 |---|---|
 | 화면/라우트 | SC-07 구조 탭 `/analyses/:id?tab=structure` (라우트 변경 없음) |
-| 새 컴포넌트 (B) | `src/components/graph/StructureGraph.vue`(Vue Flow 래퍼, 필터 줄·컨트롤·미니맵·상세 패널), `src/components/graph/StructureNode.vue`(커스텀 노드), `src/components/graph/StructureNodePanel.vue`(상세 패널). Tailwind + 토큰. scoped 스타일은 Vue Flow 기본 CSS 덮어쓰기(`.vue-flow__*`를 토큰 색으로)만 (`frontend/CLAUDE.md` 예외: 토큰으로 안 되는 그래프 라이브러리 스타일) |
+| 새 컴포넌트 (B) | `src/components/graph/StructureGraphLoader.vue`(진입점: 동적 import·준비 중·실패 + 다시 시도, 그래프 아래 오류만 잡음. reviewer 지적으로 탭에서 옮김 11-29), `src/components/graph/StructureGraph.vue`(Vue Flow 래퍼, 필터 줄·컨트롤·미니맵·상세 패널), `src/components/graph/StructureNode.vue`(커스텀 노드), `src/components/graph/StructureNodePanel.vue`(상세 패널). Tailwind + 토큰. scoped 스타일은 Vue Flow 기본 CSS 덮어쓰기(`.vue-flow__*`를 토큰 색으로)만 (`frontend/CLAUDE.md` 예외: 토큰으로 안 되는 그래프 라이브러리 스타일) |
 | 새 유틸 (B) | `src/utils/structureGraph.js`(`buildGraph`·`layoutGraph`·`neighborsOf`·`filterGraph`, `COLUMN_GAP`·`ROW_GAP`, 레이어 → 색 토큰 이름) |
-| A 파일 최소 수정 | `src/components/analysis/AnalysisStructureTab.vue`: `<MermaidDiagram>` 자리를 `defineAsyncComponent`로 불러온 `<StructureGraph :structure>`로 바꾸고 로딩·실패(AC14·AC15) 처리를 넣는다. `buildStructureMermaid`·`MermaidDiagram` import를 지운다. 그 밖(범례·목록·스타일)은 고치지 않는다(AM-1 이전 안 함). `MermaidDiagram.vue`·`utils/mermaid.js`와 그 테스트는 지우지 않는다(F-21a 5절 "F-21b 재사용"). PR에 @whans1996 멘션 |
+| A 파일 최소 수정 | `src/components/analysis/AnalysisStructureTab.vue`: `<MermaidDiagram>` 자리를 `<StructureGraphLoader :structure>`로 바꾼다(로딩·실패 AC14·AC15는 Loader가 한다). `buildStructureMermaid`·`MermaidDiagram` import를 지운다. 그 밖(범례·목록·스타일)은 고치지 않는다(AM-1 이전 안 함). `MermaidDiagram.vue`·`utils/mermaid.js`와 그 테스트는 지우지 않는다(F-21a 5절 "F-21b 재사용"). PR에 @whans1996 멘션 |
 | API 함수 | 기존 `src/api/analyses.js`의 `fetchAnalysisStructure()` (변경 없음) |
 | 의존성 | `@vue-flow/core`(1.48.2)·`@vue-flow/minimap`(1.5.4)·`@vue-flow/background`(1.3.2) 추가, 버전 고정, 모두 MIT. `@vue-flow/controls`는 쓰지 않는다(버튼 이름이 영어라 직접 만든다). 레이아웃 라이브러리(dagre·elk)는 쓰지 않는다 |
 | CODEOWNERS | `/frontend/src/components/graph/`·`/frontend/src/utils/**/structureGraph.*` → @JoonseobKim |
@@ -82,7 +82,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 |---|---|---|
 | AC1~AC4 | `src/utils/__tests__/structureGraph.spec.js` (직접 쓴 작은 nodes·edges. eval 데이터 쓰지 않음) | Vitest 단위 |
 | AC5~AC9, AC12, AC13 | `src/components/graph/__tests__/StructureGraph.spec.js` (`@vue-flow/core`의 `VueFlow`를 props·이벤트를 받는 stub으로 mock, `useVueFlow`의 `fitView`·`zoomIn` 등 spy, `matchMedia` mock), `StructureNode.spec.js`, `StructureNodePanel.spec.js` | Vitest 컴포넌트 |
-| AC5·AC14·AC15 진입 | `src/components/analysis/__tests__/AnalysisStructureTab.spec.js` 케이스 수정 (A 파일. mermaid mock → `StructureGraph` async mock, 실패 시 다시 시도) | Vitest 컴포넌트 |
+| AC5·AC14·AC15 진입 | `src/components/analysis/__tests__/AnalysisStructureTab.spec.js` 케이스 수정 (A 파일. mermaid mock → `StructureGraph` mock, 그래프 밖 범례·목록), 준비 중·청크 reject·그리기 실패·다시 시도는 `components/graph/__tests__/StructureGraphLoader.spec.js`(loader prop 주입) | Vitest 컴포넌트 |
 | AC14 | 빌드 청크 확인 (`/pr-review` 때 `npm run build` 출력) | 수동 |
 | AC10·AC11 (+AC5~AC9 실제 동작) | ui-verifier: `/analyses/:id?tab=structure` 데스크톱·375px × 라이트·다크, 노드 선택·필터 하나 끄기·노드 끌기·휠 스크롤이 페이지를 움직이는지 | 화면 점검 |
 
