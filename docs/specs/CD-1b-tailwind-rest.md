@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #269) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | CD-1b (로드맵 트랙 B, 계획 11/30~12/02. CD-1을 CD-1a·CD-1b로 나눔, 결정로그 11-29) |
 | 우선순위 | T1 (F-29 "scoped CSS 전부 Tailwind 이전", 기획서 6절 5번 UI) |
 | 영역 오너 | B 김준섭. 로그인·가입·설정·프로필·피드 항목·관리자 카드·관리자 셸은 공통 파일이라 PR에서 @whans1996 멘션 |
@@ -86,7 +86,7 @@ ui-verifier 데이터: 로컬 `mock` 프로필에 회원 2명(팔로우 관계)�
 
 ## 9. 결정 필요
 
-- **#205 흡수 합의**: 지금 담당은 A(AM-1)이다. 11-29 이슈 댓글로 A에게 CD-1b 흡수를 제안했다. A가 동의하면 이 줄을 지우고 AC10·AC11을 그대로 두고 이슈 담당자를 B로 바꾼다. 동의하지 않으면 AC10·AC11을 지우고 문구는 바꾸지 않는다.
+- **#205 흡수 합의 (11-29 결과: 미흡수)**: PR #269까지 A 답이 없어 AC10·AC11은 구현하지 않았고, #205는 AM-1(A)에 그대로 둔다. 아래는 제안 당시 기록. 지금 담당은 A(AM-1)이다. 11-29 이슈 댓글로 A에게 CD-1b 흡수를 제안했다. A가 동의하면 이 줄을 지우고 AC10·AC11을 그대로 두고 이슈 담당자를 B로 바꾼다. 동의하지 않으면 AC10·AC11을 지우고 문구는 바꾸지 않는다.
 
 ## 10. 구현 체크리스트
 
@@ -99,9 +99,9 @@ ui-verifier 데이터: 로컬 `mock` 프로필에 회원 2명(팔로우 관계)�
 - [x] BE 구현 (없음)
 - [x] FE 구현 (green) — 27개 파일 이전, AC2 기존 테스트 통과 (클래스 선택자는 `data-*`로, FormField 칸 에러는 `[data-field=x] [data-error]`로)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (없음)
-- [ ] contract-checker 통과 (API 변경 없음 확인, /pr-review)
+- [x] contract-checker 통과 (API 변경 없음 확인, /pr-review) — API 변경이 없어 생략
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 일반 15개·관리자 8개 라우트. 관리자 표 전체 탭 넘침 1건 수정(e6db7f1)
-- [ ] reviewer 지적 사항 반영
-- [x] 산출물 반영 (화면 설계서 SC-02·03·14~20 스크린샷 `screens/CD-1b-*.png` 23장, vite preview 빌드본)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] reviewer 지적 사항 반영 — 반드시 수정 0, 권장 5건 반영(6b62b49·ecdaf3b: 16진 색 4·8자리, th 정렬, 이유 주석, 다크 데스크톱 7장)
+- [x] 산출물 반영 (화면 설계서 SC-02·03·14~20 스크린샷 `screens/CD-1b-*.png` 30장: 라이트·다크 데스크톱, 다크 모바일, vite preview 빌드본)
+- [x] PR CI 초록 (Codex COMPLETE ecdaf3b)
+- [x] 상태 DONE (PR 머지 후)
