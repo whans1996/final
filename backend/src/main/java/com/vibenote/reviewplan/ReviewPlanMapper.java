@@ -55,7 +55,11 @@ public interface ReviewPlanMapper {
             @Param("userId") long userId,
             @Param("planId") long planId,
             @Param("status") ReviewPlanStatus status,
-            @Param("doneAt") LocalDateTime doneAt);
+            @Param("doneAt") LocalDateTime doneAt,
+            @Param("doneVia") ReviewPlanDoneVia doneVia);
+
+    /** 그 회원의 그 개념 TODO 계획 (하나만 둔다). */
+    Optional<ReviewPlan> findTodo(@Param("userId") long userId, @Param("conceptId") long conceptId);
 
     /**
      * @return 지웠으면 1

@@ -17,16 +17,13 @@
         </constructor>
     </resultMap>
 
-    <!-- idx_quiz_attempts_user_created (user_id, ...)로 내 풀이부터 좁힌다 -->
+    <!-- L-1c AC10: 오답 노트에 있는(지금 열 수 있는 퀴즈에서 마지막 답이 틀린) 문항 수, 카드별 -->
     <select id="countWrongByConcept" resultMap="conceptCount">
-        SELECT qq.concept_id, COUNT(*) AS count
-        FROM quiz_attempts qa
-        JOIN quizzes q ON q.id = qa.quiz_id
-        JOIN analyses a ON a.id = q.analysis_id AND a.deleted_at IS NULL
-        JOIN quiz_answers ans ON ans.attempt_id = qa.id AND ans.is_correct = FALSE
-        JOIN quiz_questions qq ON qq.id = ans.question_id AND qq.concept_id IS NOT NULL
-        WHERE qa.user_id = #{userId}
-        GROUP BY qq.concept_id
+        SELECT oq.concept_id, COUNT(*) AS count
+        FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
+        JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) la
+          ON la.question_id = oq.question_id AND NOT la.is_correct
+        GROUP BY oq.concept_id
     </select>
 
     <select id="findMyConceptIds" resultType="long">
@@ -34,14 +31,6 @@
         FROM analyses a
         JOIN analysis_concepts ac ON ac.analysis_id = a.id
         WHERE a.user_id = #{userId} AND a.deleted_at IS NULL
-    </select>
-
-    <select id="findReviewedConceptIds" resultType="long">
-        SELECT concept_id
-        FROM review_plans
-        WHERE user_id = #{userId}
-        GROUP BY concept_id
-        HAVING SUM(status = 'DONE') &gt; 0 AND SUM(status = 'TODO') = 0
     </select>
 
     <select id="findDueTodoConceptIds" resultType="long">

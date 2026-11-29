@@ -45,6 +45,14 @@
         ORDER BY id
     </select>
 
+    <!-- L-1c AC6: 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 -->
+    <select id="findDraftConceptIds" resultType="long">
+        SELECT DISTINCT q.concept_id
+        FROM quiz_questions q
+        JOIN concepts c ON c.id = q.concept_id AND c.status = 'DRAFT'
+        WHERE q.quiz_id = #{quizId}
+    </select>
+
     <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
         SELECT id, quiz_id, user_id, score, total, created_at
         FROM quiz_attempts

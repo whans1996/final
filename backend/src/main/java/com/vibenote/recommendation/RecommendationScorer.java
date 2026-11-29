@@ -32,10 +32,10 @@ final class RecommendationScorer {
 
     /**
      * @param candidates PUBLISHED 카드 전체
-     * @param wrongCounts 카드 id → 내 오답 문항 수 (없으면 0)
+     * @param wrongCounts 카드 id → 오답 노트에 있는 내 문항 수 (없으면 0, L-1c)
      * @param myConceptIds 삭제되지 않은 내 분석에 나온 카드
      * @param wishedCategories 내가 찜한 PUBLISHED 카드의 카테고리
-     * @param excludedIds 후보에서 뺄 카드 (복습 끝남, 오늘 복습, 찜한 카드)
+     * @param excludedIds 후보에서 뺄 카드 (학습함(L-1c), 오늘 복습, 찜한 카드)
      * @param level 회원 수준
      */
     record Input(

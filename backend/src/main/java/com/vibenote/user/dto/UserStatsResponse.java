@@ -12,7 +12,9 @@ public record UserStatsResponse(
                 long analysisCount,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "학습한 카드 수: 퀴즈에서 맞힌 카드와 복습을 완료한 카드 (중복 제외)",
+                        description =
+                                "학습한 공개 카드 수 (L-1c 학습함: 그 카드 문항이 열 수 있는 퀴즈에 있으면 마지막 답이 모두 정답, 없으면"
+                                        + " 복습 완료나 정답 기록)",
                         example = "12")
                 long learnedConceptCount,
         @Schema(description = "퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null", example = "75", nullable = true)

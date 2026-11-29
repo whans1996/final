@@ -92,10 +92,18 @@
         FOR UPDATE OF p
     </select>
 
+    <!--
+      L-1c AC9: 학습함이 된 복습만 센다. 퀴즈로 완료(QUIZ)했거나, 그 카드가 지금 퀴즈 필요가 아닐 때(열 수 있는 퀴즈에 문항 없음)의 완료.
+      퀴즈 필요 카드의 체크 완료는 "읽음"이라 세지 않는다. 퀴즈 필요 여부는 셀 때 다시 본다.
+    -->
     <select id="countDoneReviews" resultType="int">
-        SELECT COUNT(*) FROM review_plans
-        WHERE user_id = #{userId} AND status = 'DONE'
-          AND done_at &gt;= #{from} AND done_at &lt; #{until}
+        SELECT COUNT(*) FROM review_plans rp
+        WHERE rp.user_id = #{userId} AND rp.status = 'DONE'
+          AND rp.done_at &gt;= #{from} AND rp.done_at &lt; #{until}
+          AND (rp.done_via = 'QUIZ'
+               OR NOT EXISTS (SELECT 1
+                              FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
+                              WHERE oq.concept_id = rp.concept_id))
     </select>
 
     <!-- 같은 퀴즈를 같은 날 여러 번 풀어도 1회 (F-25 결정) -->

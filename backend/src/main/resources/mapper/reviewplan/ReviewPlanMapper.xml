@@ -3,7 +3,7 @@
 <mapper namespace="com.vibenote.reviewplan.ReviewPlanMapper">
 
     <sql id="columns">
-        id, user_id, concept_id, plan_date, status, reason, done_at, created_at
+        id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at
     </sql>
 
     <select id="existsTodo" resultType="boolean">
@@ -61,9 +61,17 @@
     </select>
 
     <update id="updateStatus">
-        UPDATE review_plans SET status = #{status}, done_at = #{doneAt}
+        UPDATE review_plans SET status = #{status}, done_at = #{doneAt}, done_via = #{doneVia}
         WHERE id = #{planId} AND user_id = #{userId}
     </update>
+
+    <select id="findTodo" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'TODO'
+        ORDER BY plan_date, id
+        LIMIT 1
+    </select>
 
     <delete id="deleteOwned">
         DELETE FROM review_plans WHERE id = #{planId} AND user_id = #{userId}

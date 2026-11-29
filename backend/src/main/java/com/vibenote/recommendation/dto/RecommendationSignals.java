@@ -7,7 +7,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record RecommendationSignals(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "내 퀴즈 오답 중 이 카드를 다룬 문항 수 (상한 없는 실제 개수. 점수에는 3까지만 넣는다)",
+                        description =
+                                "오답 노트에 있는(마지막 답이 틀린) 이 카드의 문항 수 (L-1c. 상한 없는 실제 개수, 점수에는 3까지만"
+                                        + " 넣는다)",
                         example = "2")
                 int wrongCount,
         @Schema(

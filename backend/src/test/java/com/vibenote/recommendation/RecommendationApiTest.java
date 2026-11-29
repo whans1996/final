@@ -91,8 +91,9 @@ class RecommendationApiTest extends RecommendationTestSupport {
         long qb = insertQuestion(myQuiz, b);
         long qf = insertQuestion(myQuiz, f);
         long qNone = insertQuestion(myQuiz, null);
+        // L-1c: 오답 점수는 오답 노트(마지막 답이 틀린 문항) 기준이고, 마지막에 모두 맞힌 F는 학습함이라 빠진다
         insertAttempt(myQuiz, me, List.of(qa1, qa2, qb, qNone), List.of(qf));
-        insertAttempt(myQuiz, me, List.of(qa1, qa2), List.of(qb, qf));
+        insertAttempt(myQuiz, me, List.of(qa1, qa2, qb), List.of(qf));
         insertWish(me, wished);
 
         long otherAnalysis = insertAnalysis(other, false);
@@ -110,14 +111,14 @@ class RecommendationApiTest extends RecommendationTestSupport {
                 .andExpect(
                         jsonPath("$.items[*].concept.id")
                                 .value(contains((int) a, (int) b, (int) d, (int) c, (int) e)))
-                .andExpect(jsonPath("$.items[*].score").value(contains(10, 6, 1, 1, 0)))
+                .andExpect(jsonPath("$.items[*].score").value(contains(7, 6, 1, 1, 0)))
                 .andExpect(jsonPath("$.items[0].concept.name").value("f16-test-A"))
                 .andExpect(jsonPath("$.items[0].concept.category").value("security"))
                 .andExpect(jsonPath("$.items[0].concept.difficulty").value("JUNIOR"))
                 .andExpect(jsonPath("$.items[0].concept.summary").value("A 요약"))
                 .andExpect(jsonPath("$.items[0].concept.avgRating").value(0.0))
                 .andExpect(jsonPath("$.items[0].concept.wishCount").value(0))
-                .andExpect(jsonPath("$.items[0].signals.wrongCount").value(4))
+                .andExpect(jsonPath("$.items[0].signals.wrongCount").value(2))
                 .andExpect(jsonPath("$.items[0].signals.inMyCode").value(false))
                 .andExpect(jsonPath("$.items[0].signals.wishedCategory").value(false))
                 .andExpect(jsonPath("$.items[0].signals.levelFit").value(1))
@@ -143,7 +144,9 @@ class RecommendationApiTest extends RecommendationTestSupport {
         long wished = insertConcept("찜", "vue", "JUNIOR");
         insertConcept("숨김", "java", "JUNIOR", "HIDDEN", 0, 0.0);
         insertConcept("초안", "java", "JUNIOR", "DRAFT", 0, 0.0);
+        // L-1c: 문항 없는 카드는 체크하면 학습함이라 TODO가 남아도 빠진다. 문항 있는 카드의 체크는 "읽음"이라 남는다
         long doneThenTodo = insertConcept("다시틀림", "java", "JUNIOR");
+        long readOnly = insertConcept("읽음", "java", "JUNIOR");
         long tomorrow = insertConcept("나중", "java", "JUNIOR");
         long deletedOnly = insertConcept("삭제분석", "java", "JUNIOR");
 
@@ -154,6 +157,8 @@ class RecommendationApiTest extends RecommendationTestSupport {
         insertPlan(me, doneThenTodo, "2026-11-18", "DONE");
         insertPlan(me, doneThenTodo, "2026-11-21", "TODO");
         insertPlan(me, tomorrow, "2026-11-25", "TODO");
+        insertPlan(me, readOnly, "2026-11-18", "DONE");
+        insertQuestion(insertQuiz(insertAnalysis(me, false)), readOnly);
 
         long deletedAnalysis = insertAnalysis(me, true);
         linkConcept(deletedAnalysis, deletedOnly);
@@ -167,9 +172,7 @@ class RecommendationApiTest extends RecommendationTestSupport {
                         jsonPath("$.items[*].concept.id")
                                 .value(
                                         containsInAnyOrder(
-                                                (int) doneThenTodo,
-                                                (int) tomorrow,
-                                                (int) deletedOnly)))
+                                                (int) readOnly, (int) tomorrow, (int) deletedOnly)))
                 .andExpect(
                         jsonPath(
                                         "$.items[?(@.concept.id == "
@@ -185,6 +188,31 @@ class RecommendationApiTest extends RecommendationTestSupport {
                                                 + deletedOnly
                                                 + ")].signals.wishedCategory")
                                 .value(contains(false)));
+    }
+
+    // ── L-1c AC10 오답 노트 기준 오답 점수·학습함 제외 ──
+
+    @Test
+    void L1c_AC10_오답_점수는_오답_노트의_문항_수이고_학습함_카드는_빠진다() throws Exception {
+        long me = createUser("l1c10", "JUNIOR");
+        long relearned = insertConcept("다시맞힘", "java", "JUNIOR");
+        long checked = insertConcept("체크만", "java", "JUNIOR");
+        long weak = insertConcept("약점", "java", "JUNIOR");
+        long quiz = insertQuiz(insertAnalysis(me, false));
+        long qr = insertQuestion(quiz, relearned);
+        long qw1 = insertQuestion(quiz, weak);
+        long qw2 = insertQuestion(quiz, weak);
+        insertAttempt(quiz, me, List.of(qr, qw1, qw2), List.of());
+        insertAttempt(quiz, me, List.of(qr, qw1, qw2), List.of());
+        insertAttempt(quiz, me, List.of(qr), List.of());
+        insertAttempt(quiz, me, List.of(qw1, qw2), List.of(qr));
+        insertPlan(me, checked, "2026-11-18", "DONE");
+
+        recommend(me, "?size=10")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].concept.id").value(contains((int) weak)))
+                .andExpect(jsonPath("$.items[0].signals.wrongCount").value(2))
+                .andExpect(jsonPath("$.items[0].score").value(7));
     }
 
     // ── AC3 새 회원 ──

@@ -1,15 +1,19 @@
 <script setup>
-// SC-04 대시보드 (F-16 AC8, F-25 AC14). 오늘 복습할 카드·맞춤 추천·최근 분석·참여 중 챌린지를 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
+// SC-04 대시보드 (F-16 AC8, F-25 AC14, L-1c AC14). 오늘 복습할 카드·최근 분석·참여 중 챌린지·학습 현황과 이어서 학습·맞춤 추천을
+// 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
 // "오늘"은 복습 계획 응답의 today로 판단한다 (브라우저 시계를 쓰지 않는다).
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchReviewPlans } from '@/api/reviewPlans'
 import { fetchAnalyses } from '@/api/analyses'
 import { fetchMyChallenges } from '@/api/challenges'
+import { fetchLearningSummary } from '@/api/learning'
 import { errorMessage } from '@/api/http'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
+import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import { STATUS_LABELS } from '@/utils/analysisStatus'
 import { todayInSeoul } from '@/utils/seoulDate'
 
@@ -17,20 +21,25 @@ const TODAY_LIMIT = 5
 const RECENT_SIZE = 3
 const CHALLENGE_SIZE = 3
 
-/** 절 하나의 로딩·에러·데이터 상태 */
+/** 절 하나의 로딩·에러·데이터 상태. 화면을 떠난 뒤·다시 시도 전에 온 응답은 버린다 (useLatestRequest, #250) */
 function useSection(loader) {
   const data = ref(null)
   const loading = ref(true)
   const error = ref('')
+  const latest = useLatestRequest()
   async function load() {
+    const request = latest.begin()
     loading.value = true
     error.value = ''
     try {
-      data.value = await loader()
+      const result = await loader()
+      if (!request.isCurrent()) return
+      data.value = result
     } catch (e) {
+      if (!request.isCurrent()) return
       error.value = errorMessage(e)
     } finally {
-      loading.value = false
+      if (request.isCurrent()) loading.value = false
     }
   }
   load()
@@ -39,6 +48,7 @@ function useSection(loader) {
 
 const today = useSection(() => fetchReviewPlans())
 const recent = useSection(() => fetchAnalyses({ page: 1, size: RECENT_SIZE }))
+const learning = useSection(() => fetchLearningSummary())
 const challenges = useSection(() =>
   fetchMyChallenges({ status: 'ONGOING', page: 1, size: CHALLENGE_SIZE }),
 )
@@ -173,6 +183,16 @@ function analysisTitle(a) {
         </RouterLink>
       </div>
       <MyChallengeList v-else :items="myChallenges" :today="seoulToday" />
+    </section>
+
+    <section class="panel" data-section="learning">
+      <LearningSummaryPanel
+        :summary="learning.data.value"
+        :loading="learning.loading.value"
+        :error="learning.error.value"
+        :no-analyses="!!recent.data.value && analyses.length === 0"
+        @retry="learning.load"
+      />
     </section>
 
     <section class="panel" data-section="recommendations">

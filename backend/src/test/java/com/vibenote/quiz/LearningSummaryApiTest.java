@@ -1,0 +1,108 @@
+package com.vibenote.quiz;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** L-1c AC11: {@code GET /api/users/me/learning-summary} (docs/specs/L-1c-loop-close.md). */
+class LearningSummaryApiTest extends QuizTestSupport {
+
+    private static final LocalDateTime T = LocalDateTime.of(2026, 11, 18, 9, 0, 0);
+
+    private ResultActions summary(long userId) throws Exception {
+        return mockMvc.perform(
+                get("/api/users/me/learning-summary")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(userId)));
+    }
+
+    @Test
+    void AC11_학습함_읽음_오답_노트_정답률과_안_푼_내_퀴즈_최신순_3개를_준다() throws Exception {
+        long u = createUser("l1c11u");
+        long other = createUser("l1c11o");
+        long learned = insertConcept("f14-test-l1c11-learned", "PUBLISHED");
+        long read = insertConcept("f14-test-l1c11-read", "PUBLISHED");
+        long weak = insertConcept("f14-test-l1c11-weak", "PUBLISHED");
+
+        // 푼 퀴즈: learned 정답, weak 오답 → 정답률 50%, 오답 노트 1
+        long solved = insertAnalysis(u, "푼 분석", "p");
+        long solvedQuiz = insertQuiz(solved);
+        List<Long> sq = insertQuestions(solvedQuiz, new int[] {0, 0}, learned, weak);
+        insertAttempt(solvedQuiz, u, T, sq, 0, 1);
+
+        // 안 푼 퀴즈 4개 (read 문항 + 체크 → 읽음). 분석 id가 클수록 최근으로 본다 (같은 생성 시각)
+        long first = insertAnalysis(u, "첫째", "p");
+        insertQuestions(insertQuiz(first), new int[] {0, 0}, read, null);
+        long second = insertAnalysis(u, null, "프로젝트 이름");
+        insertQuestions(insertQuiz(second), new int[] {0});
+        long third = insertAnalysis(u, " ", " ");
+        insertQuestions(insertQuiz(third), new int[] {0});
+        long fourth = insertAnalysis(u, "넷째", "p");
+        long fourthQuiz = insertQuiz(fourth);
+        insertQuestions(fourthQuiz, new int[] {0, 0, 0});
+        jdbc.update(
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason, done_at,"
+                        + " done_via) VALUES (?, ?, '2026-11-18', 'DONE', 'WRONG', ?, 'CHECK')",
+                u,
+                read,
+                T);
+
+        // 세지 않는 것: 삭제한 분석, 문항 없는 퀴즈, 다른 회원의 분석, 다른 회원만 푼 내 퀴즈는 센다
+        insertQuestions(insertQuiz(insertAnalysis(u, true)), new int[] {0});
+        insertQuiz(insertAnalysis(u, "문항 없음", "p"));
+        insertQuestions(insertQuiz(insertAnalysis(other, false)), new int[] {0});
+        List<Long> fq =
+                jdbc.queryForList(
+                        "SELECT id FROM quiz_questions WHERE quiz_id = ?", Long.class, fourthQuiz);
+        insertAttempt(fourthQuiz, other, T, fq, 0, 0, 0);
+
+        summary(u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.learnedCount").value(1))
+                .andExpect(jsonPath("$.readCount").value(1))
+                .andExpect(jsonPath("$.wrongNoteCount").value(1))
+                .andExpect(jsonPath("$.quizAccuracy").value(50))
+                .andExpect(jsonPath("$.continueTotal").value(4))
+                .andExpect(jsonPath("$.continueQuizzes", hasSize(3)))
+                .andExpect(
+                        jsonPath("$.continueQuizzes[*].analysisId")
+                                .value(contains((int) fourth, (int) third, (int) second)))
+                .andExpect(jsonPath("$.continueQuizzes[0].analysisTitle").value("넷째"))
+                .andExpect(jsonPath("$.continueQuizzes[0].quizId").value(fourthQuiz))
+                .andExpect(jsonPath("$.continueQuizzes[0].questionCount").value(3))
+                .andExpect(
+                        jsonPath("$.continueQuizzes[0].analysisCreatedAt")
+                                .value("2026-11-19T16:30:00+09:00"))
+                .andExpect(jsonPath("$.continueQuizzes[1].analysisTitle").value("제목 없는 분석"))
+                .andExpect(jsonPath("$.continueQuizzes[2].analysisTitle").value("프로젝트 이름"));
+    }
+
+    @Test
+    void AC11_기록이_없으면_0과_null과_빈_목록이다() throws Exception {
+        long u = createUser("l1c11e");
+
+        summary(u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.learnedCount").value(0))
+                .andExpect(jsonPath("$.readCount").value(0))
+                .andExpect(jsonPath("$.wrongNoteCount").value(0))
+                .andExpect(jsonPath("$.quizAccuracy").value(nullValue()))
+                .andExpect(jsonPath("$.continueQuizzes", hasSize(0)))
+                .andExpect(jsonPath("$.continueTotal").value(0));
+    }
+
+    @Test
+    void AC11_로그인하지_않으면_401() throws Exception {
+        mockMvc.perform(get("/api/users/me/learning-summary"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_401"));
+    }
+}

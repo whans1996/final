@@ -11,9 +11,10 @@ export function fetchAnalysisQuiz(analysisId) {
 }
 
 /**
- * 풀이 제출·채점 (201). 틀린 문항의 공개 개념은 내일 복습 계획에 들어간다 (reviewAdded).
+ * 풀이 제출·채점 (201). 틀린 문항의 공개 개념은 내일부터 빈 날짜의 복습 계획에 들어간다 (reviewAdded).
+ * 문항마다 복습 처리 review(L-1c): { action: ADDED|ALREADY_PLANNED|CARD_PENDING|NO_CARD|COMPLETED, planDate } 또는 null.
  * @param {{ questionId: number, selectedIndex: number }[]} answers 문항마다 정확히 한 번
- * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null }[], reviewAdded: { conceptId: number, planDate: string }[] }>}
+ * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null, review: { action: string, planDate: string | null } | null }[], reviewAdded: { conceptId: number, planDate: string }[] }>}
  */
 export function submitQuizAttempt(quizId, answers) {
   return http.post(`/quizzes/${quizId}/attempts`, { answers }).then((res) => res.data)

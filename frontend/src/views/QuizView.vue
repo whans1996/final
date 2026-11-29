@@ -54,6 +54,16 @@ const answeredCount = computed(
 const canSubmit = computed(
   () => !!quiz.value && answeredCount.value === quiz.value.questions.length && !submitting.value,
 )
+/** 정답으로 복습을 마친 개념 수 (L-1c AC12). 카드가 비공개면 문항마다 하나로 센다 */
+const completedCount = computed(() => {
+  const keys = new Set(
+    (attempt.value?.results ?? [])
+      .filter((r) => r.review?.action === 'COMPLETED')
+      .map((r) => (r.concept ? `c${r.concept.id}` : `q${r.questionId}`)),
+  )
+  return keys.size
+})
+
 const resultsById = computed(() =>
   Object.fromEntries((attempt.value?.results ?? []).map((r) => [r.questionId, r])),
 )
@@ -159,8 +169,15 @@ watch(
             틀린 개념 {{ attempt.reviewAdded.length }}개를
             {{ planDateLabel(attempt.reviewAdded[0].planDate) }} 복습 계획에 추가했습니다.
           </p>
+          <p
+            v-if="completedCount > 0"
+            class="rounded-md bg-success-soft px-4 py-3"
+            data-message="review-completed"
+          >
+            복습 완료 {{ completedCount }}개
+          </p>
           <RouterLink
-            v-if="attempt.reviewAdded.length > 0"
+            v-if="attempt.reviewAdded.length > 0 || completedCount > 0"
             to="/review-plans"
             class="self-start text-sm"
             data-action="review-plans"

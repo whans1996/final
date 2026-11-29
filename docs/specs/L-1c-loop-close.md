@@ -133,9 +133,9 @@
 | 항목 | 내용 |
 |---|---|
 | 화면/라우트 | SC-08 `/analyses/:id/quiz` → `QuizView.vue`(결과 줄), SC-11 `/review-plans` → `ReviewPlanView.vue`(완료 표시), SC-04 `/dashboard` → `DashboardView.vue`(학습 현황·이어서 학습) |
-| 컴포넌트 | 대시보드 두 절은 `components/dashboard/LearningSummaryPanel.vue`(새)로 묶는다. 공통 토큰·Tailwind(F-29) 사용 |
+| 컴포넌트 | 대시보드 두 절은 `components/dashboard/LearningSummaryPanel.vue`(새)로 묶는다. 결과 줄은 `components/quiz/QuizQuestion.vue`, 완료 표시는 `components/reviewplan/ReviewPlanItem.vue`. 공통 토큰·Tailwind(F-29) 사용 |
 | store | 없음 |
-| API 함수 | `src/api/users.js`의 `fetchLearningSummary()` (새). 기존 `submitQuizAttempt`·`fetchReviewPlans` 응답 필드만 늘어남 |
+| API 함수 | `src/api/learning.js`의 `fetchLearningSummary()` (새 파일, 구현 때 공통 `users.js` 대신 A 파일로). 기존 `submitQuizAttempt`·`fetchReviewPlans` 응답 필드만 늘어남 |
 | 상태별 UI | 대시보드: 로딩 / 오류 + "다시 시도" / 빈 "모든 퀴즈를 풀었어요"(분석이 없으면 "분석 요청" 링크) |
 
 ## 6. LLM (AI 기능만)
@@ -146,13 +146,12 @@
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1 | `LearningQueryServiceTest#AC1_*` | MyBatis + Testcontainers 통합 |
-| AC2 | `UserStatsControllerTest#AC2_*` (기존 F-03 테스트 기대값 갱신) | MockMvc 통합 |
-| AC3~AC7 | `QuizAttemptReviewTest#AC3_*`~`AC7_*`, `QuizAttemptDetail` 기존 테스트에 `review` null 단언 | MockMvc 통합 |
-| AC8 | `ReviewPlanControllerTest#AC8_*`, 마이그레이션 백필은 `ReviewPlanDoneViaMigrationTest` | MockMvc 통합 |
-| AC9 | `ChallengeProgressServiceTest#AC9_*` | 통합 |
-| AC10 | `RecommendationServiceTest#AC10_*`, `RecommendationScorerTest` 기존 테스트 유지 | 통합·단위 |
-| AC11 | `LearningSummaryControllerTest#AC11_*` | MockMvc 통합 |
+| AC1·AC2·AC8 | `quiz/LearningStateTest#AC1_*`·`AC2_*`·`AC8_*` (기존 F-03 `UserStatsApiTest`는 기대값 그대로 통과) | MyBatis·MockMvc 통합 |
+| AC3~AC7 | `quiz/QuizAttemptReviewTest#AC3_*`~`AC7_*` (AC7에 지난 풀이 상세 `review` null), F-14 `ReviewPlanServiceTest#AC7_*`는 AC4·AC5 규칙으로 기대값 갱신 | MockMvc 통합 |
+| AC8 백필 | V19 `UPDATE`는 별도 테스트 없이 리뷰로 확인 (Flyway가 최신까지 올린 컨테이너라 이전 버전 데이터를 만들 수 없음) | — |
+| AC9 | `challenge/ChallengeProgressTest#L1c_AC9_*` | 통합 |
+| AC10 | `recommendation/RecommendationApiTest#L1c_AC10_*`, F-16 AC1·AC2 기대값을 새 규칙으로 갱신 | MockMvc 통합 |
+| AC11 | `quiz/LearningSummaryApiTest#AC11_*` | MockMvc 통합 |
 | AC12 | `QuizView.spec.js` (AC12) | Vitest |
 | AC13 | `ReviewPlanView.spec.js` (AC13) | Vitest |
 | AC14 | `DashboardView.spec.js`·`LearningSummaryPanel.spec.js` (AC14), `latestRequestAdoption.spec.js` | Vitest |
@@ -175,15 +174,15 @@
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/L-1c-loop-close`
-- [ ] Flyway 마이그레이션 (`done_via` + 백필)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green): 정의 쿼리 → 통계 → 제출(`review`·자동 완료·빈 날짜·DRAFT) → 복습 계획 필드 → 챌린지 → 추천 → 요약 API
-- [ ] FE 구현 (green): QuizView 결과 줄 → ReviewPlanView 완료 표시 → 대시보드 학습 현황·이어서 학습(`useLatestRequest`)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] 브랜치 `feature/L-1c-loop-close`
+- [x] Flyway 마이그레이션 (`done_via` + 백필)
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] BE 구현 (green): 정의 쿼리 → 통계 → 제출(`review`·자동 완료·빈 날짜·DRAFT) → 복습 계획 필드 → 챌린지 → 추천 → 요약 API
+- [x] FE 구현 (green): QuizView 결과 줄 → ReviewPlanView 완료 표시 → 대시보드 학습 현황·이어서 학습(`useLatestRequest`)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (06 화면 설계서 SC-04·08·11, 03 ERD·Schema.sql, 01 요구사항 정의서 학습 통계 문구)
+- [ ] 산출물 반영 (06 화면 설계서 SC-04·08·11 ✅, 03 ERD ✅, Schema.sql은 `/progress`·제출 전 `export-schema.mjs`)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)

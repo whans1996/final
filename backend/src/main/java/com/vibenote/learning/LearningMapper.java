@@ -1,0 +1,37 @@
+package com.vibenote.learning;
+
+import com.vibenote.learning.domain.ConceptLearningState;
+import com.vibenote.learning.domain.LearningCounts;
+import com.vibenote.learning.domain.UnsolvedQuizRow;
+import java.util.Collection;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** SQL: resources/mapper/learning/LearningMapper.xml. "학습함" 정의 (L-1c). 읽기만 한다. */
+@Mapper
+public interface LearningMapper {
+
+    /** 그 개념들 중 내가 손댄 개념의 상태. 손대지 않은 개념은 행이 없다. {@code conceptIds}는 비어 있으면 안 된다. */
+    List<ConceptLearningState> findStates(
+            @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
+
+    /** 학습함인 개념 id (카드 상태 무관). */
+    List<Long> findLearnedConceptIds(@Param("userId") long userId);
+
+    /** 공개 카드 중 학습함·읽음 수. */
+    LearningCounts countPublished(@Param("userId") long userId);
+
+    /** 그 개념들 중 지금 열 수 있는 퀴즈에 문항이 있는 것. {@code conceptIds}는 비어 있으면 안 된다. */
+    List<Long> findQuizRequiredConceptIds(
+            @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
+
+    /** 이어서 학습할 퀴즈 (L-1c AC11), 분석 생성 최신순 최대 {@code limit}개. 제목은 분석 제목 → 프로젝트 이름, 둘 다 비면 null. */
+    List<UnsolvedQuizRow> findUnsolvedQuizzes(
+            @Param("userId") long userId, @Param("limit") int limit);
+
+    int countUnsolvedQuizzes(@Param("userId") long userId);
+
+    /** 퀴즈 정답률(%, 정수). 풀이가 없으면 null (F-03과 같은 식). */
+    Integer findQuizAccuracy(@Param("userId") long userId);
+}

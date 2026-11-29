@@ -389,4 +389,55 @@ describe('QuizView (F-14 SC-08)', () => {
       ])
     })
   })
+
+  describe('L-1c', () => {
+    async function submitted(results) {
+      quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+      quizzesApi.submitQuizAttempt.mockResolvedValue(attempt({ results, reviewAdded: [] }))
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+      const { wrapper } = await mountQuiz()
+      await choose(wrapper, 21, 0)
+      await choose(wrapper, 22, 3)
+      await submitButton(wrapper).trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    function result(questionId, correct, review, concept = null) {
+      const base = attempt().results.find((r) => r.questionId === questionId)
+      return { ...base, correct, review, concept }
+    }
+
+    it.each([
+      [{ action: 'ADDED', planDate: '2026-11-30' }, '11월 30일 복습에 넣었어요'],
+      [{ action: 'ALREADY_PLANNED', planDate: '2026-12-02' }, '이미 12월 2일 복습에 있어요'],
+      [
+        { action: 'CARD_PENDING', planDate: '2026-11-30' },
+        '검수 중인 카드라 공개되면 복습에 나타나요',
+      ],
+      [{ action: 'NO_CARD', planDate: null }, '연결된 카드가 없어 복습에 넣지 않았어요'],
+    ])('AC12 오답 문항에 복습 처리 %o 한 줄을 보여 준다', async (review, text) => {
+      const wrapper = await submitted([result(21, true, null), result(22, false, review)])
+
+      const items = wrapper.findAll('[data-question]')
+      expect(items[0].find('[data-review]').exists()).toBe(false)
+      expect(items[1].find(`[data-review="${review.action}"]`).text()).toBe(text)
+      expect(wrapper.find('[data-message="review-completed"]').exists()).toBe(false)
+    })
+
+    it('AC12 정답으로 복습을 마친 개념은 "복습을 마쳤어요"와 점수 아래 "복습 완료 n개"를 보여 준다', async () => {
+      const done = { action: 'COMPLETED', planDate: '2026-11-25' }
+      const wrapper = await submitted([
+        result(21, true, done, CONCEPT),
+        result(22, true, done, CONCEPT),
+      ])
+
+      const items = wrapper.findAll('[data-question]')
+      expect(items[0].find('[data-review="COMPLETED"]').text()).toBe('복습을 마쳤어요 (학습함)')
+      expect(items[1].find('[data-review="COMPLETED"]').exists()).toBe(true)
+      // 같은 개념의 두 문항은 1개로 센다
+      expect(wrapper.find('[data-message="review-completed"]').text()).toBe('복습 완료 1개')
+      expect(wrapper.find('[data-action="review-plans"]').exists()).toBe(true)
+    })
+  })
 })
