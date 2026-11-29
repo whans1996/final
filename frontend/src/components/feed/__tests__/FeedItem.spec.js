@@ -28,7 +28,7 @@ describe('FeedItem (F-04 AC11)', () => {
   it('AC11 이니셜·닉네임(SC-18 링크)·상대 시각을 보여 준다', async () => {
     const wrapper = await render(item('POST', { id: 40, title: '@Transactional이 안 먹어요' }))
 
-    expect(wrapper.find('.avatar').text()).toBe('J')
+    expect(wrapper.find('[data-role="avatar"]').text()).toBe('J')
     const actor = wrapper.find('[data-link="actor"]')
     expect(actor.text()).toBe('java러버')
     expect(actor.attributes('href')).toBe('/users/7')
@@ -78,7 +78,7 @@ describe('FeedItem (F-04 AC11)', () => {
     async (type, target, sentence, title, href) => {
       const wrapper = await render(item(type, target))
 
-      expect(wrapper.find('.sentence').text()).toBe(sentence)
+      expect(wrapper.find('[data-role="sentence"]').text()).toBe(sentence)
       const link = wrapper.find('[data-link="target"]')
       expect(link.text()).toContain(title)
       expect(link.attributes('href')).toBe(href)
@@ -87,10 +87,10 @@ describe('FeedItem (F-04 AC11)', () => {
 
   it('AC11 리뷰는 별점을 함께 보여 주고 다른 종류는 보여 주지 않는다', async () => {
     const review = await render(item('REVIEW', { id: 12, title: 'JWT', rating: 4 }))
-    expect(review.find('.rating').text()).toBe('★4')
+    expect(review.find('[data-role="rating"]').text()).toBe('★4')
 
     const wish = await render(item('WISH', { id: 12, title: 'JWT' }))
-    expect(wish.find('.rating').exists()).toBe(false)
+    expect(wish.find('[data-role="rating"]').exists()).toBe(false)
   })
 
   it('AC11 모르는 type이면 항목을 그리지 않는다', async () => {

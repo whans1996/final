@@ -12,7 +12,8 @@ const tabs = [{ value: '', label: '전체' }, ...BOARD_TYPES]
 </script>
 
 <template>
-  <div class="tabs" role="tablist" aria-label="게시판">
+  <!-- BaseTabs(Reka)는 탭마다 패널을 두고 mousedown으로 바뀌어, 패널 없이 목록 쿼리만 바꾸는 이 칩 탭에는 토큰 클래스로 둔다 (CD-1b AC8) -->
+  <div class="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="게시판">
     <button
       v-for="tab in tabs"
       :key="tab.value || 'all'"
@@ -20,37 +21,10 @@ const tabs = [{ value: '', label: '전체' }, ...BOARD_TYPES]
       role="tab"
       :data-board="tab.value || 'ALL'"
       :aria-selected="tab.value === modelValue ? 'true' : 'false'"
-      :class="{ active: tab.value === modelValue }"
+      class="flex-none cursor-pointer rounded-full border border-border bg-surface px-4 py-2 whitespace-nowrap text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:bg-primary aria-selected:text-on-solid"
       @click="emit('change', tab.value)"
     >
       {{ tab.label }}
     </button>
   </div>
 </template>
-
-<style scoped>
-.tabs {
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding-bottom: var(--space-1);
-}
-
-.tabs button {
-  flex: none;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.tabs button.active {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: #fff;
-}
-</style>

@@ -11,6 +11,7 @@ import {
   updateAdminConcept,
 } from '@/api/adminConcepts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
 import AdminConceptForm from '@/components/concept/admin/AdminConceptForm.vue'
 import { sourceLabel, statusLabel } from '@/components/concept/admin/labels'
 
@@ -188,48 +189,62 @@ async function remove() {
 </script>
 
 <template>
-  <section class="admin-concept-edit">
-    <RouterLink :to="{ name: 'admin-concepts' }" class="back">← 목록</RouterLink>
-    <h1>{{ isNew ? '새 개념 카드' : '개념 카드 편집' }}</h1>
+  <section>
+    <RouterLink :to="{ name: 'admin-concepts' }" class="text-text-muted no-underline"
+      >← 목록</RouterLink
+    >
+    <h1 class="mt-2 mb-4">{{ isNew ? '새 개념 카드' : '개념 카드 편집' }}</h1>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <div v-else-if="notFound" class="not-found">
-      <p>카드를 찾을 수 없습니다.</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <div v-else-if="notFound" class="flex flex-col items-start gap-3">
+      <p class="m-0">카드를 찾을 수 없습니다.</p>
       <RouterLink :to="{ name: 'admin-concepts' }" data-action="back-to-list">
         목록으로 돌아가기
       </RouterLink>
     </div>
-    <div v-else-if="loadError" class="error" role="alert">
-      <p>{{ loadError }}</p>
-      <button type="button" data-action="retry" @click="load">다시 시도</button>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3 text-danger" role="alert">
+      <p class="m-0">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load"
+        >다시 시도</BaseButton
+      >
     </div>
 
-    <form v-else @submit.prevent>
-      <dl v-if="concept" class="meta">
-        <div>
+    <form v-else class="flex flex-col gap-4" @submit.prevent>
+      <dl v-if="concept" class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-text-muted">
+        <div class="flex gap-2">
           <dt>상태</dt>
-          <dd>{{ statusLabel(concept.status) }}</dd>
+          <dd class="m-0 font-semibold text-text">{{ statusLabel(concept.status) }}</dd>
         </div>
-        <div>
+        <div class="flex gap-2">
           <dt>출처</dt>
-          <dd>{{ sourceLabel(concept.source) }}</dd>
+          <dd class="m-0 font-semibold text-text">{{ sourceLabel(concept.source) }}</dd>
         </div>
-        <div>
+        <div class="flex gap-2">
           <dt>찜</dt>
-          <dd>{{ concept.wishCount }}</dd>
+          <dd class="m-0 font-semibold text-text">{{ concept.wishCount }}</dd>
         </div>
-        <div>
+        <div class="flex gap-2">
           <dt>평점</dt>
-          <dd>{{ concept.avgRating.toFixed(1) }} ({{ concept.reviewCount }})</dd>
+          <dd class="m-0 font-semibold text-text">
+            {{ concept.avgRating.toFixed(1) }} ({{ concept.reviewCount }})
+          </dd>
         </div>
       </dl>
 
-      <div v-if="concept?.source === 'AI'" class="banner ai" role="note">
-        <p>{{ AI_NOTICE }}</p>
-        <p class="linked">연결된 분석 {{ concept.linkedAnalysisCount }}개</p>
+      <div
+        v-if="concept?.source === 'AI'"
+        class="rounded-sm bg-warning-soft px-4 py-3 text-warning"
+        role="note"
+      >
+        <p class="m-0">{{ AI_NOTICE }}</p>
+        <p class="mt-1 mb-0 font-semibold">연결된 분석 {{ concept.linkedAnalysisCount }}개</p>
       </div>
-      <div v-else-if="concept?.source === 'SEED'" class="banner seed" role="note">
-        <p>{{ SEED_NOTICE }}</p>
+      <div
+        v-else-if="concept?.source === 'SEED'"
+        class="rounded-sm bg-info-soft px-4 py-3 text-info"
+        role="note"
+      >
+        <p class="m-0">{{ SEED_NOTICE }}</p>
       </div>
 
       <AdminConceptForm
@@ -238,150 +253,30 @@ async function remove() {
         :name-readonly="concept?.source === 'SEED'"
       />
 
-      <p v-if="submitError" class="submit-error" role="alert" data-testid="submit-error">
+      <p v-if="submitError" class="m-0 text-danger" role="alert" data-testid="submit-error">
         {{ submitError }}
       </p>
 
-      <div class="actions">
-        <button
+      <div class="flex flex-wrap gap-2" data-role="actions">
+        <BaseButton
           v-for="action in actions"
           :key="action.label"
-          type="button"
-          :class="{ primary: action.status === 'PUBLISHED' }"
+          :variant="action.status === 'PUBLISHED' ? 'primary' : 'secondary'"
           :disabled="saving"
           @click="save(action.status)"
         >
           {{ action.label }}
-        </button>
-        <button
+        </BaseButton>
+        <BaseButton
           v-if="status === 'DRAFT'"
-          type="button"
-          class="danger"
+          variant="danger"
+          class="ms-auto"
           :disabled="saving"
           @click="remove"
         >
           삭제
-        </button>
+        </BaseButton>
       </div>
     </form>
   </section>
 </template>
-
-<style scoped>
-.back {
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-h1 {
-  margin: var(--space-2) 0 var(--space-4);
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.not-found,
-.error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.error {
-  color: var(--color-danger);
-}
-
-.not-found p,
-.error p {
-  margin: 0;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.meta div {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.meta dd {
-  margin: 0;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.banner {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-}
-
-.banner p {
-  margin: 0;
-}
-
-.banner.ai {
-  color: #92400e;
-  background: #fef3c7;
-}
-
-.banner.seed {
-  color: #1e40af;
-  background: #dbeafe;
-}
-
-.linked {
-  margin-top: var(--space-1) !important;
-  font-weight: 600;
-}
-
-.submit-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.actions button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.actions button.primary {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  font-weight: 700;
-}
-
-.actions button.danger {
-  margin-left: auto;
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-
-.actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

@@ -2,12 +2,13 @@
 // SC-20 관리자 개념 카드 목록 (F-13 AC13). 조건의 정본은 라우트 쿼리(?status=&source=&keyword=&page=)다.
 // status가 없으면 검수 대기(DRAFT) 탭이고, 전체 탭은 status=ALL로 표시해 조회 때는 status를 빼고 보낸다.
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { fetchAdminConceptCounts, fetchAdminConcepts } from '@/api/adminConcepts'
 import { errorMessage } from '@/api/http'
 import AdminConceptStatusTabs from '@/components/concept/admin/AdminConceptStatusTabs.vue'
 import AdminConceptTable from '@/components/concept/admin/AdminConceptTable.vue'
 import { CONCEPT_SOURCES } from '@/components/concept/admin/labels'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
@@ -165,15 +166,19 @@ const changePage = (page) => go({ page })
 </script>
 
 <template>
-  <section class="admin-concepts">
-    <div class="heading">
-      <h1>개념 카드</h1>
-      <RouterLink :to="{ name: 'admin-concept-new' }" class="new" data-action="new">
-        새 카드
-      </RouterLink>
+  <section>
+    <div class="flex items-center justify-between gap-4">
+      <h1 class="m-0">개념 카드</h1>
+      <BaseButton :to="{ name: 'admin-concept-new' }" data-action="new">새 카드</BaseButton>
     </div>
 
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    <p
+      v-if="notice"
+      class="mt-4 mb-0 rounded-sm bg-success-soft px-4 py-3 text-success"
+      role="status"
+    >
+      {{ notice }}
+    </p>
 
     <AdminConceptStatusTabs
       :model-value="conditions.tab"
@@ -181,12 +186,18 @@ const changePage = (page) => go({ page })
       @update:model-value="selectTab"
     />
 
-    <form class="filters" role="search" @submit.prevent="applyFilters">
-      <select v-model="form.source" name="source" aria-label="출처" @change="applyFilters">
+    <form class="mt-4 flex flex-wrap gap-2" role="search" @submit.prevent="applyFilters">
+      <select
+        v-model="form.source"
+        name="source"
+        aria-label="출처"
+        class="rounded-sm border border-border bg-surface px-3 py-2 text-text"
+        @change="applyFilters"
+      >
         <option value="">전체 출처</option>
         <option v-for="s in CONCEPT_SOURCES" :key="s.value" :value="s.value">{{ s.label }}</option>
       </select>
-      <div class="search">
+      <div class="flex min-w-0 flex-[1_1_240px] gap-2">
         <input
           v-model="form.keyword"
           name="keyword"
@@ -194,15 +205,18 @@ const changePage = (page) => go({ page })
           maxlength="50"
           placeholder="이름이나 요약으로 검색"
           aria-label="검색어"
+          class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
         />
-        <button type="submit">검색</button>
+        <BaseButton type="submit">검색</BaseButton>
       </div>
     </form>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <div v-else-if="loadError" class="error" role="alert">
-      <p>{{ loadError }}</p>
-      <button type="button" data-action="retry" @click="load">다시 시도</button>
+    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+    <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
+      <p class="m-0">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load"
+        >다시 시도</BaseButton
+      >
     </div>
     <EmptyState v-else-if="items.length === 0" :message="emptyMessage" />
     <template v-else>
@@ -211,93 +225,3 @@ const changePage = (page) => go({ page })
     </template>
   </section>
 </template>
-
-<style scoped>
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-h1 {
-  margin: 0;
-}
-
-.new {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  color: #fff;
-  background: var(--color-primary);
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.notice {
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  background: #ecfdf5;
-  color: #047857;
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.search {
-  display: flex;
-  flex: 1 1 240px;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-}
-
-input,
-select,
-button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-}
-
-.search button {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.hint {
-  margin-top: var(--space-6);
-  color: var(--color-text-muted);
-}
-
-.error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  color: var(--color-danger);
-}
-
-.error p {
-  margin: 0;
-}
-
-.error button {
-  cursor: pointer;
-}
-</style>

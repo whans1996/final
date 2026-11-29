@@ -67,28 +67,36 @@ async function onDelete() {
 </script>
 
 <template>
-  <li class="comment" :data-comment-id="comment.id">
-    <div class="head">
+  <li class="border-b border-border py-3" :data-comment-id="comment.id">
+    <div class="mb-2 flex flex-wrap items-baseline gap-2 text-sm">
       <RouterLink
         v-if="comment.authorId !== null"
         :to="`/users/${comment.authorId}`"
-        class="author"
+        class="font-semibold text-text"
         data-role="comment-author"
       >
         {{ comment.authorNickname }}
       </RouterLink>
-      <span v-else class="author" data-role="comment-author">{{ authorName(comment) }}</span>
-      <time :datetime="comment.createdAt" class="date" data-role="comment-date">
+      <span v-else class="font-semibold text-text" data-role="comment-author">{{
+        authorName(comment)
+      }}</span>
+      <time :datetime="comment.createdAt" class="text-text-muted" data-role="comment-date">
         {{ formatDateTime(comment.createdAt) }}
       </time>
-      <span v-if="comment.edited" class="edited" data-role="edited">(수정됨)</span>
-      <span v-if="mine && !editing" class="actions">
-        <button type="button" class="text-button" data-action="edit-comment" @click="emit('edit')">
+      <span v-if="comment.edited" class="text-text-muted" data-role="edited">(수정됨)</span>
+      <!-- 머리 줄 안의 글자 버튼이라 BaseButton(높이·배경 있음) 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
+      <span v-if="mine && !editing" class="ms-auto flex gap-2">
+        <button
+          type="button"
+          class="cursor-pointer border-0 bg-transparent p-0 text-text-muted hover:underline"
+          data-action="edit-comment"
+          @click="emit('edit')"
+        >
           수정
         </button>
         <button
           type="button"
-          class="text-button danger"
+          class="cursor-pointer border-0 bg-transparent p-0 text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
           data-action="delete-comment"
           :disabled="deleting"
           @click="onDelete"
@@ -108,70 +116,10 @@ async function onDelete() {
       @submit="onSave"
       @cancel="emit('cancel')"
     />
-    <p v-else class="content" data-role="comment-content">{{ comment.content }}</p>
+    <p v-else class="m-0 whitespace-pre-wrap" data-role="comment-content">{{ comment.content }}</p>
 
-    <p v-if="error" class="form-error" role="alert" data-role="comment-error">{{ error }}</p>
+    <p v-if="error" class="mt-2 mb-0 text-danger" role="alert" data-role="comment-error">
+      {{ error }}
+    </p>
   </li>
 </template>
-
-<style scoped>
-.comment {
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
-  margin-bottom: var(--space-2);
-  font-size: 0.9em;
-}
-
-.author {
-  color: var(--color-text);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.date,
-.edited {
-  color: var(--color-text-muted);
-}
-
-.actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.text-button {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.text-button:hover {
-  text-decoration: underline;
-}
-
-.danger {
-  color: var(--color-danger);
-}
-
-.content {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.6;
-}
-
-.form-error {
-  margin: var(--space-2) 0 0;
-  color: var(--color-danger);
-}
-</style>
