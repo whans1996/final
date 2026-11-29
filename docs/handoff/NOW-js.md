@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 19:21 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-267-reka-import
+갱신: 2026-11-29 19:24 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-267-reka-import
 
 ## 현재 기능
 
@@ -16,7 +16,7 @@
 
 ## 바로 다음 할 일
 
-1. PR(`Refs #267`, @whans1996에게 Windows·OneDrive에서 `node_modules/.vite/vitest` 지우고 `verify fe` 확인 요청) CI·Codex 루프. Windows에서 깨지면 이슈 대안(첫 테스트가 라우트 컴포넌트를 `it` 안에서 lazy import하지 않게)으로 전환
+1. PR #270: CI 초록·Codex ✅ 4d356bf. 사람이 GitHub에서 머지 (wip 없음). 머지 전 develop에 새 머지가 있으면 `git merge origin/develop` → push. @whans1996의 Windows·OneDrive 확인 결과가 오면 통과 시 `gh issue close 267`, 실패 시 이슈 대안(첫 테스트가 라우트 컴포넌트를 `it` 안에서 lazy import하지 않게)으로 새 브랜치
 2. 다음 B 항목: LP-1 랜딩 SC-01 (12/03~, SD-1 넘겨주기 대기)
 
 ## 막힌 점 / 결정 필요
