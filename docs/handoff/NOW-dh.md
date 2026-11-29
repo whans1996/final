@@ -3,28 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-29 11:55 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3b-seed-source
+갱신: 2026-11-29 13:19 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3b-seed-source
 
 ## 현재 기능
 
-**K-3b 시드 검수 ③출처 대조 (GMS 판정)** `docs/specs/K-3b-seed-source.md` (**APPROVED** 11-29, AC1~AC11 끝, AC12 진행) · 브랜치 `feature/K-3b-seed-source` · PR 없음 · 로드맵 K-3b 11/28~12/02
+**K-3b 시드 검수 ③출처 대조 (GMS 판정)** `docs/specs/K-3b-seed-source.md` (**APPROVED** 11-29, AC1~AC12 끝) · 브랜치 `feature/K-3b-seed-source` · PR 생성 직전 · 로드맵 K-3b 11/28~12/02
 
 ## 진행
 
-- ✅ AC1~AC11 구현·테스트·문서, verify all·하네스 354 통과
-- ✅ reviewer 반드시 3·권장 7·참고 6 반영 (e5f1b34), 판정 전후 key-info 출력 (f12ee03)
-- 🟡 AC12: prompt-evaluator로 `seedSource -Plimit=5` 시범 중 (사용자 승인 "5장 시범 후 전체", 예상 1,500 크레딧 넘으면 멈추고 묻기)
+- ✅ AC1~AC12, reviewer 1차(e5f1b34)·2차(7294cc6) 모두 반영, Java seedsource 74·하네스 354 통과
+- ✅ AC12 85장 결과 커밋(5db354a): 문장 913 · 근거 있음 373 · 근거 없음 539 · 어긋남 1 · 플래그 77, **1,634 크레딧(승인 기준 1,500 초과 — 보고함)**
+- ✅ follow-up #266 (Git Bash Gradle 한글 출력 cp949), PR 설명 `.harness/pr-K-3b.md`
+- ⛔ push 4커밋(ahead 4, head 7294cc6)이 pre-push FE 테스트 5건 타임아웃으로 거부됨. FE 변경 0, `--testTimeout=30000`이면 통과 → PC 부하
 
 ## 바로 다음 할 일
 
-1. 시범 결과로 85장 예상 크레딧 계산 → 1,500 이하면 prompt-evaluator로 `cd backend && LLM_PROVIDER=gms ./gradlew seedSource --console=plain` 전체 (넘으면 사용자에게 묻기)
-2. `data/seed/source-check.json` 커밋 `data(K-3b): …`가 아니라 `feat(K-3b): AC12 기존 85장 출처 대조 결과` · `node scripts/seed-check.mjs` ③ 줄
-3. 09 DS-05 "85장 판정 결과: (AC12 실행 뒤 기록)" 채우기, 08 1.5에 크레딧 실측, NOT_FOUND 원인 보고(spec 9절 위험)
-4. `/pr-review` (완료 표시: 로드맵·WBS·간트 K-3b 끝 날짜) → PR 생성(@JoonseobKim 공통 파일) → CI·Codex COMPLETE
+1. PC 부하가 풀리면 `git push -u origin feature/K-3b-seed-source` (막히면 사용자에게) → `gh pr create --base develop --title "feat(K-3b): 시드 검수 ③출처 대조 (GMS 문장별 판정)" --body-file .harness/pr-K-3b.md`
+2. `gh pr checks` 1회 → `node scripts/codex-review.mjs <PR> --request --wait --status` (run_in_background) → COMPLETE까지 루프
+3. COMPLETE·CI 초록이면 완료 표시 커밋 `docs(K-3b): 완료 표시 (spec DONE)`: spec DONE (PR #n), 로드맵·04-WBS·05-간트 K-3b 끝 날짜(머지 예정일), NOW·작업로그 한 커밋
 
 ## 막힌 점 / 결정 필요
-- 위험: 영어 문서 약 60장은 단락 고르기가 약할 수 있음 → 85장 판정 뒤 NOT_FOUND 원인 보고 (spec 9절)
-- 사람: 노션 초대, F-05b liveTest + #226 실제 LLM 점검(12/08 전), #251 js PC `--move-env`
+- 막힘: ConceptListView·ConceptReviews·WishButton·ReviewPlanAddButton spec의 첫 테스트가 `/concepts/:id` 지연 import로 5초 초과 (프로세스 조회는 권한 거절)
+- K-3c spec 때 결정: 학습 조언 문장의 근거 없음 처리(빼기/기준 변경/④에서 거르기), 개요 reference 15장 먼저 교체
 
 ## 주의
-- 공통 파일: backend/build.gradle·application.yml·.github/CODEOWNERS → PR에서 @JoonseobKim
+- 공통 파일: backend/build.gradle·application.yml·.github/CODEOWNERS → PR 본문에 @JoonseobKim
