@@ -3,28 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-29 17:15 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/L-1c-loop-close
+갱신: 2026-11-29 19:49 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/L-1c-loop-close
 
 ## 현재 기능
 
-**L-1c 루프 닫기 ("학습함" 정의 통일·이어서 학습·통계 API)** spec 없음 → `/spec L-1c` 할 차례 · 브랜치 `feature/L-1c-loop-close`(이 인수인계 커밋만) · 로드맵 L-1c 11/30~12/05
+**L-1c 루프 닫기 ("학습함" 정의 통일·정답이면 복습 완료·이어서 학습·통계)** `docs/specs/L-1c-loop-close.md` (APPROVED 11-29) · 브랜치 `feature/L-1c-loop-close` · 로드맵 L-1c 11/30~12/05
 
 ## 진행
 
-- ✅ K-3b PR #268 머지 (11/29 17:14 KST, 로드맵 11/29 그대로). Codex ✅ af4656c, CI 초록
-- ✅ K-3b 결과: 85장 판정, 플래그 77, 1,634 크레딧(기준 1,500 초과 보고함), GMS 잔여 27,302(12-09 만료)
-- ⬜ L-1c: spec부터
+- ✅ K-3b PR #268 머지 (11/29), develop(CD-1b #269·#270) 합침, verify all 초록
+- ✅ L-1c spec 초안: AC1~AC14, 새 API `GET /api/users/me/learning-summary`, 제출 응답 `results[].review`, 복습 계획 `doneVia`·`quizRequired`, V19 `review_plans.done_via`
+- ✅ 사용자 선택 4건(마지막 답 기준·챌린지는 학습함 복습만·DRAFT 오답도 복습에·한 PR, #250은 대시보드만) → 결정로그 11-29, 기획서 615줄 보강
 
 ## 바로 다음 할 일
 
-1. `/spec L-1c` (Opus/high): 근거 `docs/기획서.md` 615줄 "학습함 정의(L-1c)"(퀴즈 문항이 있으면 정답을 맞혀야 학습함, 체크만 하면 "읽음", 문항 없는 개념만 체크로 학습함), 6.1절 L-1 범위, 결정로그 11-26 L-1. L-1a·L-1b spec(`docs/specs/L-1a-*.md`·`L-1b-wrong-notes.md`)의 풀이 기록 API를 이어 쓴다
-2. 흡수 검토: #250 V-4 A 영역 FE 조회를 useLatestRequest로 (L-1b에서 퀴즈 화면 3개는 옮김)
-3. 그다음 순서 (11-29 합의): SD-1 12/03 넘겨주기 → K-3c(결정로그 11-29 "K-3c 시드 검수 ③ 보완": ADVICE·reference 15장·`PROMPT_VERSION` seed-source-v2) → P-1b(11/28~12/03 그대로). roadmap --next가 같은 트랙의 K-3c를 가리키지만 합의 순서로 L-1c 먼저
+1. ✅ spec 승인 커밋·push 완료 → 새 세션에서 아래 2번부터
+2. `/clear` 후 `/implement L-1c` (Opus/high). 순서: V19 마이그레이션 → `learning/LearningMapper.xml`·`LearningQueryService`(AC1, 열 수 있는 분석 조건은 `WrongNoteService` 재사용) → `UserStatsMapper`(AC2) → `QuizService.submit` review·자동 완료·빈 날짜·DRAFT(AC3~7) → `ReviewPlanItemResponse` 필드(AC8) → `ChallengeParticipantMapper.countDoneReviews`(AC9) → `RecommendationMapper.countWrongByConcept`·제외 목록(AC10) → 요약 API(AC11) → FE QuizView·ReviewPlanView·DashboardView(AC12~14)
+3. 그다음 (11-29 합의): SD-1 12/03 넘겨주기 → K-3c → P-1b
 
 ## 막힌 점 / 결정 필요
-- 없음. FE pre-push 타임아웃은 개발 서버 등 PC 부하 때 재발 가능 → #267(area:B). Gradle 한글 출력 #266
+- 없음. UserStatsService·UserStatsMapper는 공통 파일 → PR에서 @JoonseobKim 멘션
 - 사람: 노션 초대, F-05b liveTest + #226 실제 LLM 점검(12/08 전), #251 js PC `--move-env`
 
 ## 주의
-- 개발 서버 8080·5173은 K-3b 세션에서 종료함 (FE 테스트 부하 원인). 화면 점검할 때 다시 띄운다
+- 개발 서버 8080·5173 꺼져 있음. 화면 점검 때 다시 띄운다
 - 로컬 `feature/K-3b-seed-source` 브랜치는 원격에서 삭제됨 (지워도 됨)
