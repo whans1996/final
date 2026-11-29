@@ -3,29 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-29 07:36 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/L-1b-wrong-notes
+갱신: 2026-11-29 10:26 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3b-seed-source
 
 ## 현재 기능
 
-**L-1b 풀이 기록·오답 노트·선지 다시 섞기** `docs/specs/L-1b-wrong-notes.md` (**DONE**) · 브랜치 `feature/L-1b-wrong-notes` · **PR #263 머지 대기**
+**K-3b 시드 검수 ③출처 대조 (GMS 판정)** `docs/specs/K-3b-seed-source.md` (**APPROVED** 11-29) · 브랜치 `feature/K-3b-seed-source` · 로드맵 K-3b 11/28~12/02
 
 ## 진행
 
-- ✅ BE AC1~AC9, FE AC10~AC14. 에러 코드 `QUIZ_001`(결정로그 11-28)
-- ✅ contract-checker 0건, 화면 점검 9화면 라이트·다크·375px, 산출물 01·02·06·07, #250 칸 체크
-- ✅ reviewer 반드시 1(회차 상세 로딩 경합)+권장 2 반영 (f3743bc)
-- ✅ PR #263: CI 초록, **Codex ✅ f3743bc** (재리뷰 1회, 지적 없음)
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 L-1b 11/28~11/29, L-1c 11/30~12/05로 당김(의존 L-1b가 일찍 끝남)
+- ✅ 다음 순서 합의: K-3b → L-1c → SD-1 → K-3c → P-1b (P-1b 날짜는 11/28~12/03 그대로, 사용자 "미루지 말자")
+- ✅ K-3b spec 초안 AC1~AC12, 결정 3개(문장별 3단계·source-check.json 커밋·관련 단락 12k자) 결정로그 11-29
 
 ## 바로 다음 할 일
 
-1. 사람이 GitHub에서 PR #263 머지 (머지일이 11/29가 아니면 다음 /pickup이 로드맵 L-1b 끝·L-1c 시작을 바로잡는다)
-2. `/clear` → `/pickup` → 다음 항목: K-3b(시드 ③출처 대조, GMS) · P-1b(증분 재분석) · L-1c(루프 닫기, `/spec L-1c`)
-3. 8081 BE·5174 FE 임시 서버는 이 세션에서 끔. `.harness/vite-l1b.config.mjs`·`.harness/l1b-final.mjs`는 재점검용(gitignore)
+1. `/clear` → `/implement K-3b` (Opus/high). 순서: BE 테스트 소스 `com.vibenote.seedsource` 패키지에 SentenceSplitterTest(AC1)·PageExtractorTest(AC3, jsoup testImplementation)·PassageSelectorTest(AC4)부터 red → green
+2. 그다음 LlmStage.SEED_SOURCE + `llm-schemas/seed_source.json`, SourceJudge(AC5·6), SourceCheckStore(AC7·8·11), `seedSource` Gradle 태스크(AC9), `scripts/seed-check.mjs` ③(AC10)
+3. AC12 85장 GMS 판정은 사람이 요청할 때만 (절대 규칙 6)
 
 ## 막힌 점 / 결정 필요
-- 유스케이스 PNG는 PlantUML jar가 없어 `.puml`만 고침 (I-1a·L-1b 모두 PNG 미반영)
+- 위험: 영어 문서 약 60장은 한국어 카드와 단어가 덜 겹쳐 단락 고르기가 약할 수 있음 → 85장 판정 뒤 NOT_FOUND 원인 보고 (spec 9절)
 - 사람: 노션 초대, F-05b liveTest + #226 실제 LLM 점검(12/08 전), #251 js PC `--move-env`
 
 ## 주의
-- 공통 파일 @JoonseobKim 멘션은 PR #263 본문에 있음. 8080·5173 옛 서버는 건드리지 않음
+- LlmStage·llm-schemas·build.gradle·prompt-evaluator.md는 공통 → PR에서 @JoonseobKim 멘션
+- 유스케이스 PNG는 PlantUML jar 없음 (I-1a·L-1b `.puml`만 반영)
