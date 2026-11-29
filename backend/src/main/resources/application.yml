@@ -158,7 +158,7 @@ llm:
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${GMS_MODEL:gpt-4.1-mini}
-    # 단계별 모델 (키는 overview|file|flow|concept|quiz|recommend|interview, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
+    # 단계별 모델 (키는 overview|file|flow|concept|quiz|recommend|interview|seed_source, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
     stage-models: {}
     timeout: 60s
   gemini:

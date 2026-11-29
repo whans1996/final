@@ -14,7 +14,9 @@ public enum LlmStage {
     QUIZ,
     RECOMMEND,
     /** 분석 파이프라인 밖, 사용자 요청 시 면접 예상 질문 (I-1a). */
-    INTERVIEW;
+    INTERVIEW,
+    /** 분석 밖, 시드 카드 검수 ③출처 대조 판정 (K-3b). 수동 러너({@code seedSource})만 쓴다. */
+    SEED_SOURCE;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {
