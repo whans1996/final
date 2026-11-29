@@ -10,7 +10,7 @@ defineProps({
   data: { type: Object, required: true },
 })
 
-const emit = defineEmits(['select'])
+const emit = defineEmits(['select', 'focus'])
 </script>
 
 <template>
@@ -29,6 +29,7 @@ const emit = defineEmits(['select'])
     :data-node-id="id"
     :data-dimmed="data.dimmed ? 'true' : 'false'"
     @click="emit('select', id)"
+    @focus="emit('focus', id)"
   >
     <span
       class="h-8 w-1 shrink-0 rounded-full"

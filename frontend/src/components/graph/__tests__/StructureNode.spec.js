@@ -47,4 +47,10 @@ describe('StructureNode', () => {
     const w = mount(StructureNode, { props: { id: 'f1', data: DATA } })
     expect(w.find('button').attributes('aria-label')).toBe('TodoService.java, 서비스')
   })
+
+  it('AC13 포커스를 받으면 focus를 id와 함께 낸다 (화면 밖 노드를 보이게 옮기는 데 쓴다)', async () => {
+    const w = mount(StructureNode, { props: { id: 'f1', data: DATA } })
+    await w.find('button').trigger('focus')
+    expect(w.emitted('focus')).toEqual([['f1']])
+  })
 })

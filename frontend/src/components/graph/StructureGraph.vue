@@ -2,7 +2,7 @@
 // SC-07 구조 탭의 인터랙티브 파일 의존 그래프 (docs/specs/U-1b-structure-graph-flow.md AC5~AC13).
 // 배치는 utils/structureGraph.js(레이어 열). 노드를 고르면 직접 이어진 것만 진하게, 필터 줄로 레이어·연결 종류를 숨긴다.
 // 휠은 페이지 스크롤에 두고 Ctrl·⌘ + 휠·핀치로만 확대한다. 끈 위치는 저장하지 않는다.
-import { computed, nextTick, onScopeDispose, ref, useId, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, unref, useId, watch } from 'vue'
 import { MarkerType, VueFlow, useVueFlow } from '@vue-flow/core'
 import { MiniMap } from '@vue-flow/minimap'
 import { Background } from '@vue-flow/background'
@@ -22,9 +22,12 @@ const props = defineProps({
 
 const FIT_PADDING = 0.2
 const MOTION_MS = 300
+// StructureNode 버튼 크기 (w-[200px], 두 줄 글자 + py-1.5). 화면 밖 판정과 가운데 맞추기에 쓴다
+const NODE_WIDTH = 200
+const NODE_HEIGHT = 44
 
 const flowId = `structure-graph-${useId()}`
-const { fitView, zoomIn, zoomOut } = useVueFlow(flowId)
+const { fitView, zoomIn, zoomOut, setCenter, getViewport, dimensions } = useVueFlow(flowId)
 
 const reducedMotion = useReducedMotion()
 const duration = computed(() => (reducedMotion.value ? 0 : MOTION_MS))
@@ -158,8 +161,42 @@ function onNodesInitialized() {
   fitAll()
 }
 
+// 화면 밖 노드로 Tab하면 가운데로 옮긴다 (Vue Flow 1.48에는 노드 포커스 자동 이동이 없다)
+function onNodeFocus(id) {
+  const node = flowNodes.value.find((n) => n.id === id)
+  if (!node) return
+  const { x, y, zoom } = getViewport()
+  const { width, height } = unref(dimensions) ?? {}
+  if (!width || !height) return
+  const left = node.position.x * zoom + x
+  const top = node.position.y * zoom + y
+  const inside =
+    left >= 0 && top >= 0 && left + NODE_WIDTH * zoom <= width && top + NODE_HEIGHT * zoom <= height
+  if (inside) return
+  setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, {
+    zoom,
+    duration: duration.value,
+  })
+}
+
+// 포커스된 버튼을 보이려고 브라우저가 overflow: hidden 상자를 직접 스크롤하면 d3-zoom 좌표와 어긋난다. 늘 0으로 둔다
+function resetScroll(event) {
+  const el = event.target
+  if (!(el instanceof Element)) return
+  if (el.scrollTop !== 0) el.scrollTop = 0
+  if (el.scrollLeft !== 0) el.scrollLeft = 0
+}
+
+// Tab 순서 = 화면 배치(AC2 열 → 위에서 아래). 끈 위치가 아니라 처음 배치로 정해 끌어도 순서가 그대로다
+const orderedNodes = computed(() =>
+  [...visible.value.nodes].sort(
+    (a, b) => a.position.x - b.position.x || a.position.y - b.position.y,
+  ),
+)
+const nameOf = computed(() => new Map(base.value.nodes.map((n) => [n.id, n.data.name])))
+
 const flowNodes = computed(() =>
-  visible.value.nodes.map((n) => ({
+  orderedNodes.value.map((n) => ({
     id: n.id,
     type: 'structure',
     position: dragged.value[n.id] ?? n.position,
@@ -191,6 +228,7 @@ const flowEdges = computed(() =>
       selectable: false,
       focusable: false,
       updatable: false,
+      ariaLabel: `${nameOf.value.get(e.source)} → ${nameOf.value.get(e.target)} (${api ? 'API 호출' : '코드 참조'})`,
       label: api ? 'HTTP' : undefined,
       labelStyle: { fill: 'var(--color-text-muted)', fontSize: '11px' },
       labelBgStyle: { fill: 'var(--color-surface)' },
@@ -288,6 +326,7 @@ const controlClass =
         :aria-label="groupLabel"
         data-role="graph-box"
         @keydown.esc="clearSelection"
+        @scroll.capture="resetScroll"
       >
         <VueFlow
           :id="flowId"
@@ -310,15 +349,21 @@ const controlClass =
           :delete-key-code="null"
           :selection-key-code="null"
           :multi-selection-key-code="null"
+          :disable-keyboard-a11y="true"
           @pane-click="clearSelection"
           @node-drag-start="onDragStart"
           @node-drag-stop="onDragStop"
           @nodes-initialized="onNodesInitialized"
         >
           <template #node-structure="nodeProps">
-            <StructureNode :id="nodeProps.id" :data="nodeProps.data" @select="select" />
+            <StructureNode
+              :id="nodeProps.id"
+              :data="nodeProps.data"
+              @select="select"
+              @focus="onNodeFocus"
+            />
           </template>
-          <Background variant="dots" :gap="20" :size="1" pattern-color="var(--color-border)" />
+          <Background variant="dots" :gap="20" :size="1" />
           <MiniMap
             v-if="wide"
             position="bottom-right"
@@ -419,6 +464,10 @@ const controlClass =
 
 .structure-graph-box :deep(.structure-edge.is-animated) {
   transition: opacity 300ms ease;
+}
+
+.structure-graph-box :deep(.vue-flow__background circle) {
+  fill: var(--color-border);
 }
 
 .structure-graph-box :deep(.vue-flow__edge-text) {

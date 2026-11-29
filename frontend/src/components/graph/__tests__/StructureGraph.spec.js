@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 
 const fitView = vi.fn()
 const zoomIn = vi.fn()
 const zoomOut = vi.fn()
+const setCenter = vi.fn()
+// 화면 밖 노드 포커스 (권장 1): 뷰포트와 그래프 상자 크기를 테스트가 정한다
+const viewport = { x: 0, y: 0, zoom: 1 }
+const dimensions = ref({ width: 600, height: 400 })
 
 // VueFlow는 받은 nodes를 커스텀 노드 슬롯으로 그리기만 하는 stub이다. props와 이벤트는 테스트가 직접 본다
 vi.mock('@vue-flow/core', async () => {
@@ -25,6 +30,7 @@ vi.mock('@vue-flow/core', async () => {
       zoomActivationKeyCode: Array,
       nodesDraggable: Boolean,
       nodesFocusable: Boolean,
+      disableKeyboardA11y: Boolean,
     },
     emits: ['paneClick', 'nodeDragStart', 'nodeDragStop', 'nodesInitialized'],
     setup(props, { slots }) {
@@ -46,7 +52,14 @@ vi.mock('@vue-flow/core', async () => {
     Handle: defineComponent({ name: 'HandleStub', render: () => null }),
     Position: { Left: 'left', Right: 'right' },
     MarkerType: { ArrowClosed: 'arrowclosed' },
-    useVueFlow: () => ({ fitView, zoomIn, zoomOut }),
+    useVueFlow: () => ({
+      fitView,
+      zoomIn,
+      zoomOut,
+      setCenter,
+      getViewport: () => ({ ...viewport }),
+      dimensions,
+    }),
   }
 })
 vi.mock('@vue-flow/minimap', async () => {
@@ -64,6 +77,7 @@ vi.mock('@vue-flow/background', async () => {
   return {
     Background: defineComponent({
       name: 'BackgroundStub',
+      props: { patternColor: String },
       setup: () => () => h('div', { 'data-role': 'background' }),
     }),
   }
@@ -117,6 +131,8 @@ beforeEach(() => {
   fitView.mockClear()
   zoomIn.mockClear()
   zoomOut.mockClear()
+  setCenter.mockClear()
+  Object.assign(viewport, { x: 0, y: 0, zoom: 1 })
 })
 
 afterEach(() => {
@@ -441,5 +457,80 @@ describe('StructureGraph', () => {
 
     await w.find('[data-kind-toggle="api"]').trigger('click')
     expect(box.attributes('aria-label')).toBe('파일 의존 그래프 (노드 4개, 연결 2개)')
+  })
+
+  it('AC13 간선은 한국어 이름(보내는 파일 → 받는 파일, 연결 종류)을 갖고 Vue Flow 영어 안내는 끈다', () => {
+    const w = mountGraph()
+    expect(flowEdge(w, 'e1-2-IMPORT').ariaLabel).toBe(
+      'TodoController.java → TodoService.java (코드 참조)',
+    )
+    expect(flowEdge(w, 'e4-1-HTTP').ariaLabel).toBe('TodoView.vue → TodoController.java (API 호출)')
+    expect(flow(w).props('disableKeyboardA11y')).toBe(true)
+    w.unmount()
+  })
+
+  it('AC13 Tab 순서는 화면 배치(열 → 위에서 아래) 순이고 노드를 끌어도 바뀌지 않는다', async () => {
+    const structure = {
+      ...STRUCTURE,
+      nodes: [
+        ...STRUCTURE.nodes,
+        {
+          fileId: 0,
+          name: 'TodoRepo.java',
+          path: 'src/TodoRepo.java',
+          layer: 'mapper',
+          role: null,
+        },
+      ],
+      edges: [...STRUCTURE.edges, { from: 2, to: 0, type: 'IMPORT', line: 9 }],
+    }
+    const w = mountGraph(structure)
+    const order = () =>
+      flow(w)
+        .props('nodes')
+        .map((n) => n.id)
+    const positions = flow(w)
+      .props('nodes')
+      .map((n) => n.position)
+    const sorted = [...positions].sort((a, b) => a.x - b.x || a.y - b.y)
+    expect(positions).toEqual(sorted)
+    // fileId 순(f0이 먼저)이 아니다
+    expect(order()[0]).not.toBe('f0')
+    const before = order()
+    flow(w).vm.$emit('nodeDragStart', { nodes: [] })
+    flow(w).vm.$emit('nodeDragStop', { nodes: [{ id: before[0], position: { x: 9999, y: 9999 } }] })
+    await flushPromises()
+    expect(order()).toEqual(before)
+    expect(w.findAll('[data-node-id]').map((b) => b.attributes('data-node-id'))).toEqual(before)
+    w.unmount()
+  })
+
+  it('AC13 화면 밖 노드에 포커스가 가면 그 노드를 가운데로 옮기고, 보이는 노드면 그대로 둔다', async () => {
+    const w = mountGraph()
+    // 첫 열 첫 행 (0, 0)은 600×400 상자 안이다
+    const first = flow(w).props('nodes')[0]
+    expect(first.position).toEqual({ x: 0, y: 0 })
+    await nodeButton(w, first.id).trigger('focus')
+    expect(setCenter).not.toHaveBeenCalled()
+
+    Object.assign(viewport, { x: -2000, y: 0, zoom: 0.5 })
+    await nodeButton(w, first.id).trigger('focus')
+    expect(setCenter).toHaveBeenCalledWith(
+      first.position.x + 100,
+      first.position.y + 22,
+      expect.objectContaining({ zoom: 0.5, duration: 300 }),
+    )
+    w.unmount()
+  })
+
+  it('AC13 포커스 때 브라우저가 그래프 상자 안을 직접 스크롤하면 0으로 되돌린다 (좌표 어긋남 방지)', async () => {
+    const w = mountGraph()
+    const inner = w.find('[data-role="vue-flow"]').element
+    inner.scrollTop = 120
+    inner.scrollLeft = 80
+    inner.dispatchEvent(new Event('scroll'))
+    expect(inner.scrollTop).toBe(0)
+    expect(inner.scrollLeft).toBe(0)
+    w.unmount()
   })
 })
