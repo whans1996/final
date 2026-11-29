@@ -62,6 +62,13 @@ public interface ReviewPlanMapper {
     Optional<ReviewPlan> findTodo(@Param("userId") long userId, @Param("conceptId") long conceptId);
 
     /**
+     * {@link #findTodo}와 같지만 잠금 읽기(FOR SHARE)라 트랜잭션 격리 수준과 상관없이 다른 트랜잭션이 막 커밋한 TODO도 본다. 오답 계획을 넣다가
+     * 중복으로 무시됐을 때 동시에 들어온 TODO를 확인하는 데만 쓴다 (L-1c PR 리뷰).
+     */
+    Optional<ReviewPlan> findTodoLocking(
+            @Param("userId") long userId, @Param("conceptId") long conceptId);
+
+    /**
      * @return 지웠으면 1
      */
     int deleteOwned(@Param("userId") long userId, @Param("planId") long planId);

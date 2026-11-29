@@ -73,6 +73,16 @@
         LIMIT 1
     </select>
 
+    <!-- findTodo의 잠금 읽기. READ COMMITTED에서는 맞는 행만 잠그고 gap은 잠그지 않는다 -->
+    <select id="findTodoLocking" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND concept_id = #{conceptId} AND status = 'TODO'
+        ORDER BY plan_date, id
+        LIMIT 1
+        FOR SHARE
+    </select>
+
     <delete id="deleteOwned">
         DELETE FROM review_plans WHERE id = #{planId} AND user_id = #{userId}
     </delete>

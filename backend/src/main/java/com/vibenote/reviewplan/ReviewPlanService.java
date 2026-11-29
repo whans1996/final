@@ -270,22 +270,31 @@ public class ReviewPlanService {
                 results.add(new WrongResult(conceptId, false, todo.get().getPlanDate()));
                 continue;
             }
-            results.add(
-                    new WrongResult(
-                            conceptId, true, insertAtFreeDate(userId, conceptId, firstDate, now)));
+            results.add(insertAtFreeDate(userId, conceptId, firstDate, now));
         }
         return results;
     }
 
-    /** {@code firstDate}부터 그 개념의 계획이 없는 가장 이른 날짜에 WRONG TODO를 넣고 그 날짜를 돌려준다. */
-    private LocalDate insertAtFreeDate(
+    /**
+     * {@code firstDate}부터 그 개념의 계획이 없는 가장 이른 날짜에 WRONG TODO를 넣는다. 넣지 못한 날짜에 다른 트랜잭션(다른 탭의 제출·찜)이
+     * 동시에 넣은 TODO가 있으면 다음 날짜로 가지 않고 그 TODO를 이미 있음으로 돌려준다 (한 회원·카드의 TODO는 하나, L-1c PR 리뷰).
+     */
+    private WrongResult insertAtFreeDate(
             long userId, long conceptId, LocalDate firstDate, LocalDateTime now) {
         for (int i = 0; i <= MAX_PLAN_AHEAD_DAYS; i++) {
             LocalDate date = firstDate.plusDays(i);
             if (mapper.insertIgnoringDuplicate(
                             userId, conceptId, date, ReviewPlanReason.WRONG.name(), now)
                     == 1) {
-                return date;
+                return new WrongResult(conceptId, true, date);
+            }
+            Optional<ReviewPlan> todo = mapper.findTodoLocking(userId, conceptId);
+            if (todo.isPresent()) {
+                return new WrongResult(conceptId, false, todo.get().getPlanDate());
+            }
+            // INSERT IGNORE는 FK 오류(개념이 막 지워짐)도 0으로 바꾼다. 그 날짜에 계획이 없으면 다음 날짜도 같으므로 멈춘다
+            if (mapper.findByDate(userId, conceptId, date).isEmpty()) {
+                throw new IllegalStateException("복습 계획을 넣지 못했습니다: concept " + conceptId);
             }
         }
         // 한 개념의 DONE 계획이 1년 치 날짜를 모두 채운 경우만 온다 (TODO는 하나만 두므로 사실상 없다)
