@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 19:09 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-267-reka-import
+갱신: 2026-11-29 19:15 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-267-reka-import
 
 ## 현재 기능
 
@@ -12,7 +12,7 @@
 - ✅ 원인: `reka-ui` 배럴이 파일 588개를 읽음 (Tabs만은 약 20개). js-home에선 163ms라 재현 안 됨, OneDrive Windows에서 9.6s
 - ✅ `frontend/vitest.config.js` `test.deps.optimizer.client` enabled + include `reka-ui`·`vue-router`·`pinia`·`@vue/test-utils` → reka-ui 1파일(60ms), FE 1128개 3회 통과, verify fe 통과 (7c4fa11)
 - ✅ `frontend/CLAUDE.md` 테스트 절에 한 줄
-- ✅ 로컬 테스트 회원 id 20·21 탈퇴. 글 7은 DB 비번(.env) 때문에 사람이 `DELETE FROM posts WHERE id=7;`
+- ✅ 로컬 테스트 회원 id 20·21 탈퇴. 글 7(로컬 DB)은 남겨 둠 (영향 없음)
 
 ## 바로 다음 할 일
 
