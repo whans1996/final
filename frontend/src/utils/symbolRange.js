@@ -9,6 +9,9 @@ const JS_EXT = new Set(['js', 'mjs', 'ts', 'vue'])
 const XML_TAGS = 'select|insert|update|delete|sql|resultMap'
 // Java에서 `키워드 create(`는 호출이다
 const JAVA_CALL_WORDS = new Set(['new', 'return', 'throw', 'else', 'case', 'yield', 'await'])
+const JAVA_THROWS = /^throws\s+[\w$.]+(?:\s*,\s*[\w$.]+)*/
+// 메서드 축약 앞에 올 수 있는 수식어만큼만 본다 (긴 줄에서 정규식을 돌리지 않게)
+const JS_PREFIX_MAX = 200
 const JS_METHOD_PREFIX =
   /^[ \t]*(?:(?:async|static|public|private|protected|readonly|override|get|set)[ \t]+)*\*?[ \t]*$/
 
@@ -106,13 +109,21 @@ function maskCode(src) {
 }
 
 // .vue는 <script> 블록 안만 남긴다 (template 글의 따옴표·괄호가 지우기를 흔들지 않게)
+// 여는 태그·닫는 태그를 차례로 한 번씩만 찾아 깨진 입력에서도 O(n)이다 (reviewer)
 function onlyScript(src) {
   const out = src.split('')
+  const open = /<script\b[^<>]{0,2000}>/gi
+  const close = /<\/script\s*>/gi
   let kept = 0
-  for (const m of src.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
-    const bodyStart = m.index + m[0].indexOf('>') + 1
+  let m
+  while ((m = open.exec(src))) {
+    const bodyStart = m.index + m[0].length
     blank(out, kept, bodyStart)
-    kept = bodyStart + m[1].length
+    close.lastIndex = bodyStart
+    const end = close.exec(src)
+    if (!end) return out.join('')
+    kept = end.index
+    open.lastIndex = end.index + end[0].length
   }
   blank(out, kept, src.length)
   return out.join('')
@@ -123,7 +134,7 @@ function onlyScript(src) {
 function lineIndex(text) {
   const starts = [0]
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1)
-  return (offset) => {
+  const lineOf = (offset) => {
     let lo = 0
     let hi = starts.length - 1
     while (lo < hi) {
@@ -133,11 +144,17 @@ function lineIndex(text) {
     }
     return lo + 1
   }
+  // n번째 줄 끝(다음 줄 시작) 오프셋. 괄호 짝 찾기를 선언 줄 + 3줄 안으로 묶는 데 쓴다
+  lineOf.endOf = (n) => (n < starts.length ? starts[n] : text.length)
+  return lineOf
 }
 
-function matchPair(text, open, openChar, closeChar) {
+// 선언 줄과 다음 3줄 (매개변수·본문 `{`를 찾는 범위)
+const nearEnd = (lineOf, idx) => lineOf.endOf(lineOf(idx) + 3)
+
+function matchPair(text, open, openChar, closeChar, limit = text.length) {
   let depth = 0
-  for (let i = open; i < text.length; i++) {
+  for (let i = open; i < limit; i++) {
     if (text[i] === openChar) depth++
     else if (text[i] === closeChar && --depth === 0) return i
   }
@@ -151,7 +168,8 @@ function skipSpace(text, i) {
 
 function prevToken(text, idx) {
   let i = idx - 1
-  while (i >= 0 && /\s/.test(text[i])) i--
+  const floor = Math.max(-1, idx - 1000)
+  while (i > floor && /\s/.test(text[i])) i--
   if (i < 0) return { char: undefined, word: '' }
   let j = i
   while (j >= 0 && /[\w$]/.test(text[j])) j--
@@ -229,13 +247,15 @@ function javaBody(masked, lineOf, idx, name) {
       return null
     }
   }
-  // 그 줄이나 다음 3줄 안에 `;`보다 `{`가 먼저 나와야 선언이다
-  const lastLine = lineOf(idx) + 3
-  for (let i = paren; i < masked.length && lineOf(i) <= lastLine; i++) {
-    if (masked[i] === '{') return i
-    if (masked[i] === ';') return null
-  }
-  return null
+  // 그 줄이나 다음 3줄 안에서 매개변수 짝 `)` 뒤에 공백·`throws A, B`만 있고 `{`가 나와야 선언이다.
+  // `create(x, () -> {`·`create(new Cb() {`·`if (n > create(x)) {` 같은 호출을 거른다 (reviewer)
+  const limit = nearEnd(lineOf, idx)
+  const close = matchPair(masked, paren, '(', ')', limit)
+  if (close < 0) return null
+  let i = skipSpace(masked, close + 1)
+  const throwsClause = JAVA_THROWS.exec(masked.slice(i, i + 500))
+  if (throwsClause) i = skipSpace(masked, i + throwsClause[0].length)
+  return i < limit && masked[i] === '{' ? i : null
 }
 
 function jsBody(masked, lineOf, idx, name) {
@@ -253,8 +273,9 @@ function jsBody(masked, lineOf, idx, name) {
   // 메서드 축약 create(…) { (줄 앞에는 수식어만, 닫는 괄호 뒤가 { 또는 TS 반환 타입 :)
   if (masked[after] === '(') {
     const lineStart = masked.lastIndexOf('\n', idx - 1) + 1
+    if (idx - lineStart > JS_PREFIX_MAX) return null
     if (!JS_METHOD_PREFIX.test(masked.slice(lineStart, idx))) return null
-    const close = matchPair(masked, after, '(', ')')
+    const close = matchPair(masked, after, '(', ')', nearEnd(lineOf, idx))
     if (close < 0) return null
     const next = skipSpace(masked, close + 1)
     if (masked[next] !== '{' && masked[next] !== ':') return null
@@ -274,7 +295,7 @@ function jsBody(masked, lineOf, idx, name) {
     return paren < 0 ? null : afterParams(masked, lineOf, paren)
   }
   if (masked[i] === '(') {
-    const close = matchPair(masked, i, '(', ')')
+    const close = matchPair(masked, i, '(', ')', nearEnd(lineOf, idx))
     if (close < 0) return null
     const arrow = skipSpace(masked, close + 1)
     if (!masked.startsWith('=>', arrow) && masked[arrow] !== ':') return null
@@ -286,7 +307,7 @@ function jsBody(masked, lineOf, idx, name) {
 }
 
 function afterParams(masked, lineOf, paren) {
-  const close = matchPair(masked, paren, '(', ')')
+  const close = matchPair(masked, paren, '(', ')', nearEnd(lineOf, paren))
   return close < 0 ? null : bodyFrom(masked, lineOf, close + 1, lineOf(paren) + 3)
 }
 
@@ -308,7 +329,10 @@ function bodyFrom(masked, lineOf, from, lastLine) {
 function findXml(content, name) {
   const masked = content.replace(/<!--[\s\S]*?(?:-->|$)/g, (m) => m.replace(/[^\r\n]/g, ' '))
   const lineOf = lineIndex(masked)
-  const re = new RegExp(`<(${XML_TAGS})\\b[^>]*?\\bid\\s*=\\s*(["'])${escapeRegExp(name)}\\2`, 'g')
+  const re = new RegExp(
+    `<(${XML_TAGS})\\b[^<>]{0,2000}?\\bid\\s*=\\s*(["'])${escapeRegExp(name)}\\2`,
+    'g',
+  )
   const m = re.exec(masked)
   if (!m) return null
   const start = lineOf(m.index)

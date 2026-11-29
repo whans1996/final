@@ -132,6 +132,57 @@ describe('findSymbolRange 위치 찾기 (U-1a AC1)', () => {
   })
 })
 
+describe('findSymbolRange Java 호출 오탐 (U-1a AC1, reviewer)', () => {
+  it.each([
+    ['람다 인자', '    create(x, () -> {'],
+    ['익명 클래스 인자', '    create(new Callback() {'],
+    ['if 조건 안 호출', '    if (n > create(x)) {'],
+    ['문장 앞 호출 뒤 블록', '    create(x); {'],
+  ])('AC1 %s 로 부르는 줄은 선언으로 보지 않는다', (_, call) => {
+    const code = lines(
+      'class A {', // 1
+      '  void run() {', // 2
+      call, // 3
+      '    });', // 4
+      '  }', // 5
+      '  private void create(Object x) {', // 6
+      '    go(x);', // 7
+      '  }', // 8
+      '}', // 9
+    )
+    expect(findSymbolRange(code, 'A.create', 'A.java')).toEqual({ start: 6, end: 8 })
+  })
+
+  it('AC1 throws 절이 여러 개여도 선언으로 본다', () => {
+    const code = lines(
+      'class A {',
+      '  void create() throws IOException, demo.MyError {',
+      '  }',
+      '}',
+    )
+    expect(findSymbolRange(code, 'A.create', 'A.java')).toEqual({ start: 2, end: 3 })
+  })
+})
+
+describe('findSymbolRange 깨진 큰 입력 (U-1a AC4, reviewer)', () => {
+  const quick = (content, symbol, path) => {
+    const started = performance.now()
+    findSymbolRange(content, symbol, path)
+    return performance.now() - started
+  }
+
+  it.each([
+    ['Java 짝 없는 괄호 2만 줄', 'create(a, (b\n'.repeat(20000), 'A.java'],
+    ['JS 짝 없는 괄호 2만 줄', 'create = (a, (b\n'.repeat(20000), 'a.js'],
+    ['짝 없는 ( 한 줄', 'create' + '('.repeat(200000), 'a.js'],
+    ['닫히지 않은 <script 2만 개', '<script\n'.repeat(20000), 'A.vue'],
+    ['닫히지 않은 <select 3만 개', '<select \n'.repeat(30000), 'A.xml'],
+    ['async 뒤 공백 5만 개', 'async' + ' '.repeat(50000) + 'create', 'a.js'],
+  ])('AC4 %s 도 금방 끝난다 (1초 안)', (_, content, path) => {
+    expect(quick(content, 'A.create', path)).toBeLessThan(1000)
+  })
+})
+
 describe('findSymbolRange 오버로드·타입 (U-1a AC2)', () => {
   it('AC2 같은 이름 선언이 여러 개면 첫 번째를 쓴다', () => {
     const code = lines(
