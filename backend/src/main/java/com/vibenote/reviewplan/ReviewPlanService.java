@@ -267,6 +267,9 @@ public class ReviewPlanService {
      * 넣지 않고 그 날짜를 돌려준다. 없으면 {@code firstDate}부터 그 개념의 계획(DONE 포함)이 없는 가장 이른 날짜에 넣는다. 호출자의 트랜잭션에
      * 참여한다. 카드 공개 여부는 보지 않는다 (DRAFT 카드도 넣고 목록은 PUBLISHED만 보인다, L-1c AC6).
      *
+     * <p>기존 TODO는 잠금 읽기로 본다. 다른 제출이 그 TODO를 퀴즈로 완료하고 아직 커밋하지 않았으면 기다렸다가 최신 상태를 보므로, 곧 사라질 TODO를 "이미
+     * 있음"으로 알리고 오답 복습을 빠뜨리지 않는다 (PR #275 Codex 재리뷰).
+     *
      * @param conceptIds 개념 id (중복은 한 번만 본다)
      * @return 개념마다 결과 ({@code conceptId} 오름차순)
      */
@@ -276,7 +279,7 @@ public class ReviewPlanService {
         LocalDateTime now = now();
         List<WrongResult> results = new ArrayList<>();
         for (long conceptId : new TreeSet<>(conceptIds)) {
-            Optional<ReviewPlan> todo = mapper.findTodo(userId, conceptId);
+            Optional<ReviewPlan> todo = mapper.findTodoLocking(userId, conceptId);
             if (todo.isPresent()) {
                 results.add(new WrongResult(conceptId, false, todo.get().getPlanDate()));
                 continue;
@@ -320,7 +323,8 @@ public class ReviewPlanService {
      * <p>학습함 판정 전에 그 개념들의 계획 행을 잠근다. 같은 개념의 다른 퀴즈를 동시에 맞힌 제출은 앞선 제출이 커밋될 때까지 기다린 뒤 그 정답까지 보고 판정하므로,
      * 서로의 미커밋 정답을 못 봐 둘 다 TODO를 남기는 일이 없다 (PR #275 Codex 리뷰). 잠글 계획이 없으면 완료할 것도 없다.
      *
-     * @param conceptIds 이번 풀이에서 맞힌 문항의 개념 id
+     * @param conceptIds 이번 풀이에서 맞히고 틀린 문항은 없는 개념 id (틀린 문항이 있으면 학습함이 될 수 없고, {@link
+     *     #addWrongAnswers}가 잡은 공유 잠금을 같은 트랜잭션에서 배타 잠금으로 올리지 않게 뺀다)
      * @param doneAt 제출 시각
      * @return TODO를 완료한 개념 id → 그 계획 날짜
      */

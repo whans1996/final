@@ -141,6 +141,7 @@ public class QuizService {
         Set<Long> drafts = new HashSet<>(mapper.findDraftConceptIds(quiz.getId()));
         Set<Long> wrongConcepts = new TreeSet<>();
         Set<Long> correctConcepts = new HashSet<>();
+        Set<Long> missedConcepts = new HashSet<>();
         for (int i = 0; i < questions.size(); i++) {
             Long conceptId = questions.get(i).conceptId();
             if (conceptId == null) {
@@ -148,10 +149,15 @@ public class QuizService {
             }
             if (answers.get(i).correct()) {
                 correctConcepts.add(conceptId);
-            } else if (published.containsKey(conceptId) || drafts.contains(conceptId)) {
-                wrongConcepts.add(conceptId);
+            } else {
+                missedConcepts.add(conceptId);
+                if (published.containsKey(conceptId) || drafts.contains(conceptId)) {
+                    wrongConcepts.add(conceptId);
+                }
             }
         }
+        // 이번에 틀린 문항이 있는 개념은 학습함이 될 수 없다 (completeByQuiz 잠금 규칙)
+        correctConcepts.removeAll(missedConcepts);
         // 오답은 복습에 넣고(L-1c AC4~AC6), 학습함이 된 개념은 할 일 계획을 완료한다(AC3). 풀이를 넣은 뒤라 이번 답까지 보고 판정한다
         Map<Long, WrongResult> wrongResults =
                 reviewPlanService

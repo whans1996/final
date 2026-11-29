@@ -31,7 +31,7 @@
 | AC2 | AC1 상태에서 | `GET /api/users/{id}/stats` (F-03) | `learnedConceptCount`가 새 정의로 센 **공개 카드** 수(2)다. DRAFT·HIDDEN 카드는 세지 않는다. `analysisCount`·`quizAccuracy`는 그대로다 |
 | AC3 | 개념 A에 내 복습 TODO가 있고(사유 무관, 날짜가 미래여도) 이번 풀이로 A가 학습함이 될 때 | 퀴즈를 제출하면 (`POST /api/quizzes/{id}/attempts`) | 같은 트랜잭션에서 그 TODO가 DONE(`doneVia = QUIZ`, `doneAt` = 제출 시각)이 되고, A의 맞힌 문항 결과마다 `review = { "action": "COMPLETED", "planDate": <그 계획 날짜> }`가 붙는다. 그날의 복습 챌린지를 다시 센다. 이번 풀이에서 A를 맞혔어도 A의 다른 문항이 오답 노트에 남아 있으면(학습함 아님) TODO는 그대로이고 `review`는 null이다. 학습함이 된 개념에 체크로 "읽음"이던 완료 계획(`doneVia = CHECK`)이 있으면 모두 `QUIZ`로 바꾸고(완료 시각은 그대로, `review`는 null) 그 완료 날짜의 복습 챌린지를 다시 센다. 챌린지는 바뀐 날짜마다 한 번씩만 센다 (PR 리뷰 반영 11-29). 같은 개념의 다른 퀴즈를 동시에 맞힌 제출은 판정 전에 그 개념의 계획 행(TODO·체크 완료)을 잠가 차례로 판정하므로, 뒤 제출이 앞 제출의 정답까지 보고 완료한다 (PR #275 Codex 리뷰) |
 | AC4 | 틀린 문항의 개념 카드가 공개(PUBLISHED)이고 그 카드의 TODO가 없을 때 | 제출하면 | **내일부터 그 카드의 계획이 없는 가장 이른 날짜**에 TODO(사유 WRONG)를 넣는다. 내일 날짜에 완료한 계획이 이미 있으면 모레에 넣는다 (Q-09). 그 개념의 틀린 문항마다 `review = { "action": "ADDED", "planDate": … }`이고, `reviewAdded`에도 들어간다 (F-14 모양 그대로) |
-| AC5 | 틀린 문항의 카드에 TODO가 이미 있을 때 | 제출하면 | 새로 넣지 않고 그 문항에 `review = { "action": "ALREADY_PLANNED", "planDate": <있는 TODO의 날짜> }`. `reviewAdded`에는 없다 |
+| AC5 | 틀린 문항의 카드에 TODO가 이미 있을 때 | 제출하면 | 새로 넣지 않고 그 문항에 `review = { "action": "ALREADY_PLANNED", "planDate": <있는 TODO의 날짜> }`. `reviewAdded`에는 없다. 기존 TODO는 잠금 읽기로 봐서, 다른 제출이 그 TODO를 완료하고 커밋하기 전이면 기다렸다가 완료 뒤 상태로 판단한다 (PR #275 Codex 재리뷰) |
 | AC6 | 틀린 문항의 카드가 DRAFT(검수 중)일 때 / 카드가 없거나(concept null) HIDDEN일 때 | 제출하면 | DRAFT면 AC4 규칙으로 TODO를 넣고 `review.action = CARD_PENDING`(`planDate` 있음)이다. 이 계획은 F-15 규칙대로 목록에 보이지 않다가 카드가 공개되면 보인다. `reviewAdded`에는 없다 (Q-10) / 카드가 없거나 HIDDEN이면 넣지 않고 `review = { "action": "NO_CARD", "planDate": null }` |
 | AC7 | 맞힌 문항이고 AC3에 해당하지 않을 때, 그리고 지난 풀이 상세(L-1b `GET …/attempts/{attemptId}`) | 응답을 보면 | `review`는 null이다 (지난 풀이 상세는 항상 null) |
 | AC8 | 복습 계획을 체크할 때 | `PATCH /api/review-plans/{id}` `{"status":"DONE"}` / `{"status":"TODO"}` | DONE이면 `doneVia = CHECK`(퀴즈 필요 카드를 이미 퀴즈로 학습함이면 `QUIZ`, PR 리뷰 반영 11-29), TODO로 되돌리면 `doneVia = null`이다. 목록·응답 항목에 `doneVia`(CHECK·QUIZ·null)와 `quizRequired`(그 카드가 퀴즈 필요인지)가 있다. 마이그레이션 전에 DONE이던 계획은 `CHECK`로 채운다 |
@@ -152,6 +152,7 @@
 | AC3~AC7 | `quiz/QuizAttemptReviewTest#AC3_*`~`AC7_*` (AC7에 지난 풀이 상세 `review` null), F-14 `ReviewPlanServiceTest#AC7_*`는 AC4·AC5 규칙으로 기대값 갱신 | MockMvc 통합 |
 | AC3 챌린지 | `challenge/ChallengeProgressTest#L1c_AC3_*` (제출로 TODO 완료·읽음 → 학습함이 되면 REVIEW_COUNT가 오름) | 통합 |
 | AC3 동시성 | `quiz/QuizSubmitConcurrencyTest#AC3_*` (같은 개념의 다른 퀴즈 둘을 동시에 맞혀도 TODO 완료) | 통합 (잠금 대기로 순서 고정) |
+| AC4·AC5 동시성 | `quiz/QuizSubmitConcurrencyTest#AC4_*` (정답 제출이 TODO를 완료하는 동안 틀리면 새 TODO) | 통합 (잠금 대기로 순서 고정) |
 | AC4·AC5 동시성 | `reviewplan/ReviewPlanConcurrencyTest#L1c_AC5_*` (같은 회원이 두 탭에서 같은 개념을 틀려도 TODO 하나, 잠금 대기를 `performance_schema`로 확인) | 통합 |
 | AC8 백필 | V19 `UPDATE`는 별도 테스트 없이 리뷰로 확인 (Flyway가 최신까지 올린 컨테이너라 이전 버전 데이터를 만들 수 없음) | — |
 | AC9 | `challenge/ChallengeProgressTest#L1c_AC9_*` | 통합 |
