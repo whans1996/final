@@ -1,30 +1,33 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 21:40 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-274-u1b-ui-verify
+갱신: 2026-11-29 21:41 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-274-u1b-ui-verify
 
 ## 현재 기능
 
-**U-1b 인터랙티브 구조 그래프 (mermaid → Vue Flow)** · spec `docs/specs/U-1b-structure-graph-flow.md` DONE (PR #273) · PR #273 머지됨 · 지금 브랜치 `feature/issue-274-u1b-ui-verify`(develop 기준, 빠진 완료 표시 커밋 a9c57fc를 cherry-pick 7a46c2b) · 로드맵 U-1b 11/29
+**#274 U-1b ui-verifier 화면 확인·SC-07 구조 탭 스크린샷** (U-1b PR #273 머지됨, spec `docs/specs/U-1b-structure-graph-flow.md` DONE) · 브랜치 `feature/issue-274-u1b-ui-verify` (develop 기준) · 인증 재생성 대기
 
 ## 진행
 
-- ✅ PR #273 생성, CI 초록, Codex ✅ 56e0ae4 (지적 없음)
-- ✅ reviewer 반드시 수정 3건 + 권장 7건 반영, verifier all 통과
-- ✅ 완료 표시 커밋: spec DONE, 로드맵·WBS·간트 U-1b 11/29, 06 스크린샷 줄 #274
-- ⏸ ui-verifier·SC-07 구조 탭 스크린샷 → follow-up #274 (하네스 인증 만료)
+- ✅ U-1b PR #273 머지 (head 56e0ae4, CI 초록·Codex ✅)
+- ✅ develop에 빠진 완료 표시 커밋 a9c57fc를 이 브랜치에 cherry-pick (7a46c2b: spec DONE, 로드맵·WBS·간트 U-1b 11/29, 06 스크린샷 줄 #274)
+- ⬜ ui-verifier: 11-29 21:35 실행 → `.harness/auth.json` 만료로 로그인 화면 리다이렉트, 점검 0개
 
 ## 바로 다음 할 일
 
-1. 사람이 `.harness/auth.json`을 새로 만든다 (`cd frontend && npx playwright codegen --save-storage=../.harness/auth.json http://localhost:5173/login` 로그인 후 창 닫기) → ui-verifier 재실행 → 스크린샷 `docs/산출물/screens/SC-07-structure-{desktop,mobile}.png`, 06 SC-07 `<img>` → PR (`Closes #274`, 완료 표시 포함). 원격에 다시 생긴 `feature/U-1b-structure-graph-flow`(a9c57fc)는 지운다
-2. 머지 뒤 새 세션 `/pickup`. B 일정은 11/30~12/02가 비어 있다(LP-1 12/03은 A의 SD-1 넘겨받은 뒤). 그 사이에 내 영역 이슈 #267(reka-ui import 타임아웃), #272(symbolRange 정규식·TS 반환 타입 `{`)를 처리하거나 `/spec LP-1` 초안을 쓴다
-3. 인증이 복구되면 #274: ui-verifier로 `/analyses/{DONE id}?tab=structure`를 데스크톱·375 × 라이트·다크로 연다. 선택·필터·끌기·휠·⌘ + 휠·Tab을 확인한 뒤 `SC-07-structure-{desktop,mobile}.png`를 넣는다
+1. 사람이 로그인 상태 새로 만들기: `! cd frontend && npx playwright codegen --save-storage=../.harness/auth.json http://localhost:5173/login` → 로그인 후 창 닫기 (BE `bootRun --args='--spring.profiles.active=local'`·FE `npm run dev` 실행 중이어야 함)
+2. ui-verifier: DONE이고 간선 있는 분석 `/analyses/{id}?tab=structure`, 데스크톱 1280·375 × 라이트·다크. 노드 선택·레이어 칩 끄기(전체 보기로 안 튀는지)·끌기·휠은 페이지 스크롤·Ctrl/⌘ + 휠 확대·Tab 이동·375 가로 스크롤 없음·미니맵 없음
+3. 문제 있으면 이 브랜치에서 실패 테스트부터 (`components/graph/__tests__/StructureGraph.spec.js`) 고침 → `fix(U-1b): …`
+4. 스크린샷 → `docs/산출물/screens/SC-07-structure-{desktop,mobile}.png`, 06 SC-07 "스크린샷" 줄을 `<img>`로 → push → PR (`Closes #274`, `Roadmap` 줄 없음) → `node scripts/pr-screens.mjs SC-07` → Codex 루프
+5. 원격에 다시 생긴 `feature/U-1b-structure-graph-flow`(a9c57fc, 머지 뒤 실수로 push) 삭제: `git push origin --delete feature/U-1b-structure-graph-flow`
 
 ## 막힌 점 / 결정 필요
-- ui-verifier 보류(하네스 인증 `.harness/auth.json` 만료, 11-29 사용자 결정) → #274
+- ui-verifier 인증 만료: auth.json에 refresh_token 쿠키 하나만 있고 1회용이라 이미 소비됨. 사람이 1번을 해야 진행 가능
 
 ## 주의
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- `components/analysis/`는 A(@whans1996) 파일
+- 이 브랜치 upstream이 `origin/develop`으로 잡혀 있다 → push는 `git push -u origin feature/issue-274-u1b-ui-verify`로 명시
+- B 일정 11/30~12/02 비어 있음(LP-1 12/03은 A SD-1 넘겨받은 뒤). #274 뒤 #267·#272 또는 `/spec LP-1`
+- 김동환 L-1c `/pr-review` 예정: 공통 파일(V19 마이그레이션·`UserStatsMapper.xml`·`UserStatsResponse`)로 나를 멘션할 것
 - `feature/issue-241-fe-deps-check`는 하네스(김동환 담당)라 손대지 않음
