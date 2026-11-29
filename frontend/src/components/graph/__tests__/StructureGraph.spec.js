@@ -20,7 +20,8 @@ vi.mock('@vue-flow/core', async () => {
       zoomOnScroll: Boolean,
       zoomOnPinch: Boolean,
       panOnScroll: Boolean,
-      preventScrolling: Boolean,
+      preventScrolling: { type: Boolean, default: undefined },
+      panActivationKeyCode: { type: [String, Array], default: undefined },
       zoomActivationKeyCode: Array,
       nodesDraggable: Boolean,
       nodesFocusable: Boolean,
@@ -172,6 +173,21 @@ describe('StructureGraph', () => {
     const w = mountGraph()
     flow(w).vm.$emit('nodesInitialized')
     expect(fitView).toHaveBeenCalledWith(expect.objectContaining({ duration: 300 }))
+    w.unmount()
+  })
+
+  it('AC4·AC5 fitView는 처음 한 번만이고, 필터로 노드를 다시 켜도 화면이 전체 보기로 튀지 않는다', async () => {
+    const w = mountGraph()
+    flow(w).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenCalledTimes(1)
+    const chip = w.find('[data-layer-chip="service"]')
+    await chip.trigger('click')
+    await chip.trigger('click')
+    flow(w).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenCalledTimes(1)
+    await w.setProps({ structure: { ...STRUCTURE, nodes: [...STRUCTURE.nodes] } })
+    flow(w).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenCalledTimes(2)
     w.unmount()
   })
 
@@ -380,7 +396,10 @@ describe('StructureGraph', () => {
     const p = flow(w).props()
     expect(p.zoomOnScroll).toBe(false)
     expect(p.panOnScroll).toBe(false)
-    expect(p.preventScrolling).toBe(false)
+    // 기본값(true)을 둔다: false면 macOS ⌘ + 휠(ctrlKey 아님)이 무시된다. 키 없는 휠은 Vue Flow가 preventDefault 없이 넘긴다
+    expect(p.preventScrolling).toBeUndefined()
+    // Space를 문서 전체에서 막지 않게 끈다 (페이지 스크롤·<summary> 여닫기)
+    expect(p.panActivationKeyCode).toBeNull()
     expect(p.zoomOnPinch).toBe(true)
     expect(p.zoomActivationKeyCode).toEqual(['Meta', 'Control'])
     expect(p.minZoom).toBe(0.2)

@@ -105,9 +105,12 @@ const counts = computed(() => {
 const dragged = ref({})
 const moved = computed(() => Object.keys(dragged.value).length > 0)
 let suppressClick = false
+// 처음 그릴 때만 전체 보기 (필터로 노드를 다시 켤 때도 nodesInitialized가 다시 온다)
+let initialFitDone = false
 
 watch(base, () => {
   dragged.value = {}
+  initialFitDone = false
   selectedId.value = null
 })
 watch(visible, (graph) => {
@@ -150,6 +153,8 @@ function fitAll() {
 }
 
 function onNodesInitialized() {
+  if (initialFitDone) return
+  initialFitDone = true
   fitAll()
 }
 
@@ -295,7 +300,7 @@ const controlClass =
           :zoom-on-double-click="false"
           :pan-on-scroll="false"
           :pan-on-drag="true"
-          :prevent-scrolling="false"
+          :pan-activation-key-code="null"
           :zoom-activation-key-code="['Meta', 'Control']"
           :nodes-draggable="true"
           :nodes-connectable="false"
