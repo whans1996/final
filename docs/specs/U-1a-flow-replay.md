@@ -110,6 +110,6 @@ BE·프롬프트·API는 바꾸지 않는다. 단계에 줄 번호가 없으므�
 - [x] `shiki` 의존성 추가 (4.6.0 고정), CODEOWNERS 줄 추가
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 실행 흐름 탭에 재생 패널)
+- [x] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 실행 흐름 탭에 재생 패널)
 - [ ] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisFlowCard.vue`·`AnalysisFlowsTab.vue`·테스트)
 - [ ] 상태 DONE (PR 머지 후)
