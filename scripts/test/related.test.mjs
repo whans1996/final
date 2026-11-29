@@ -108,6 +108,7 @@ test('HP-4 AC3: 하네스가 읽는 설정·NOW 파일은 harness 영역이고 �
     'scripts/test/ci-changes.test.mjs',
     'scripts/test/roadmap.test.mjs',
     'scripts/test/verify.test.mjs',
+    'scripts/test/landing-sample.test.mjs',
   ];
   const cases = {
     'docs/handoff/NOW-dh.md': ['scripts/test/common.test.mjs'],
@@ -120,9 +121,12 @@ test('HP-4 AC3: 하네스가 읽는 설정·NOW 파일은 harness 영역이고 �
     // roadmap.yml은 넘겨주기 알림(AC13), verifier.md는 verify --tests 사용(AC1)
     '.github/workflows/roadmap.yml': ['scripts/test/roadmap.test.mjs'],
     '.claude/agents/verifier.md': ['scripts/test/verify.test.mjs'],
+    // 랜딩 샘플(FE 영역이기도 하다)·NOTICE는 형식 검사 (SD-1)
+    'frontend/src/views/landing/sample.json': ['scripts/test/landing-sample.test.mjs'],
+    NOTICE: ['scripts/test/landing-sample.test.mjs'],
   };
   for (const [file, tests] of Object.entries(cases)) {
-    assert.deepEqual(areasOf([file]), ['harness'], file);
+    assert.deepEqual(areasOf([file]), file.startsWith('frontend/') ? ['fe', 'harness'] : ['harness'], file);
     assert.deepEqual(relatedHarnessTests([file], testFiles, () => ''), tests, file);
     // 검증 캐시의 미커밋 변경 검사(AREA_PATHS)에도 든다
     assert.ok(HARNESS_DATA_FILES.some((p) => file === p || file.startsWith(`${p}/`)), file);

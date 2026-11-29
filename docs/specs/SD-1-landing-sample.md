@@ -38,7 +38,7 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 | AC4 | 보고서의 세 수준 결과로 | `build`를 돌리면 | `levels`에 `BEGINNER`·`JUNIOR`·`SENIOR`가 모두 있고, 수준마다 `overview`와 보여 줄 파일 각각의 `role`·`summary`가 있다. 한 수준이라도 개요나 보여 줄 파일 설명이 비면(실패·`skipped`) exit 1과 빠진 수준·파일을 출력한다 |
 | AC5 | JUNIOR 결과의 개념 중 | `build`를 돌리면 | 시드 카드(`draft: false`)이고, 보여 줄 파일에 걸리고, `lineHint`가 그 파일의 `headerLines` 뒤 ~ 마지막 줄 안인 것만 `concepts.items` 후보로 남긴다. 버린 개념은 이유(초안 카드·다른 파일·범위 밖)와 함께 출력한다. 남은 후보가 2개 미만이면 exit 1 |
 | AC6 | JUNIOR 결과의 퀴즈로 | `build`를 돌리면 | 문항을 모두 `quizCandidates`에 옮긴다 (`question`·`choices` 4개·`answerIndex`·`explanation`·관련 개념). 최종 파일에는 사람이 고른 1문항만 `quiz`로 남긴다 |
-| AC7 | 고정한 `sample.json`을 | `check`로 검사하면 | 통과한다: `source.dataset`이 `DS-02-04`이고 `datasets.json`의 split이 `demo`, `files` 2~3개, 세 수준 모두 모든 보여 줄 파일 설명이 있음, `concepts.items` 2~3개이고 각 `fileId`가 `files`에 있고 `lineHint`가 `headerLines` 뒤 줄 범위 안, 개념 이름이 `R__seed_concepts.sql`에 있음, `quiz` 1문항(보기 4개, `answerIndex` 0~3, 해설 있음), `structure.nodes`에 보여 줄 파일이 모두 있고 `edges`의 `from`·`to`가 노드 ID, `readingOrder[].fileId`가 노드 ID, `quizCandidates`가 없음 |
+| AC7 | 고정한 `sample.json`을 | `check`로 검사하면 | 통과한다: `source.dataset`이 `DS-02-04`이고 `datasets.json`의 split이 `demo`, `files` 2~3개, 세 수준 모두 모든 보여 줄 파일 설명이 있음, `concepts.items` 2~3개이고 각 `fileId`가 `files`에 있고 `lineHint`가 `headerLines` 뒤 줄 범위 안, 개념 이름이 시드 카드(`data/seed/concepts`, `R__seed_concepts.sql`의 원본)에 있음, `quiz` 1문항(보기 4개, `answerIndex` 0~3, 해설 있음), `structure.nodes`에 보여 줄 파일이 모두 있고 `edges`의 `from`·`to`가 노드 ID, `readingOrder[].fileId`가 노드 ID, `quizCandidates`가 없음 |
 | AC8 | 위 조건 중 하나를 어긴 JSON을 | `check`로 검사하면 | exit 1과 어긴 위치(`levels.SENIOR.files[1].summary 없음` 꼴)를 모두 출력한다 |
 | AC9 | 루트 `NOTICE`에 | | DS-02-04 항목이 있다: 저장소·경로·커밋, Apache-2.0, 원본 NOTICE 문구("MyBatis Spring Boot / Copyright 2015-2023 / This product includes software developed by The MyBatis Team"), 바꾼 점(원문 3개 발췌 + 바이브노트 분석 결과 추가). `check`가 `NOTICE`에 `DS-02-04`가 있는지도 본다 |
 
@@ -178,7 +178,7 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 - [x] 브랜치 `feature/SD-1-landing-sample`
 - [ ] AC별 실패 테스트 작성 (red 확인) — AC1 ✅
 - [x] 러너 보고서 `structure` (AC1). `StructureService.analyze(analyzer, files, apis, budget)` 정적 메서드로 빼 서비스와 러너가 같은 경로
-- [ ] `scripts/landing-sample.mjs` fetch·build·check (AC2~AC8)
+- [x] `scripts/landing-sample.mjs` fetch·build·check (AC2~AC8, `scripts/lib/landing-sample.mjs`). fetch는 하위 폴더만 푼다 (저장소의 일본어 경로를 Windows bsdtar가 못 풂). 러너는 mock 공급자를 받지 않아 실데이터 끝까지 확인은 GMS 실행 때
 - [ ] 사람 요청 → prompt-evaluator로 GMS 러너 1회
 - [ ] 초안 다듬기 → 사람 확인 → `sample.json` 고정 (AC7)
 - [ ] 루트 `NOTICE` DS-02-04 항목 (AC9)
