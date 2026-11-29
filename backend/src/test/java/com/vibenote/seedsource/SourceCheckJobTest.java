@@ -336,11 +336,13 @@ class SourceCheckJobTest {
     }
 
     @Test
-    void AC7_판정_단락_캐시에_판정_방식_버전이_남는다() throws IOException {
+    void AC7_판정_단락_캐시에_판정_방식_버전과_카드_해시와_reference가_남는다() throws IOException {
         run(cards, options());
 
         assertThat(Files.readString(pages.resolve("spring/a.json"), StandardCharsets.UTF_8))
-                .contains(SourceJudge.PROMPT_VERSION);
+                .contains(SourceJudge.PROMPT_VERSION)
+                .contains(SourceCheckStore.cardHash(cards.get(0)))
+                .contains("\"reference\" : \"" + REF_A + "\"");
     }
 
     @Test

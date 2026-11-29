@@ -30,13 +30,22 @@ export function readStore(file) {
   return store;
 }
 
-/** 판정에 쓴 단락 캐시(.harness). 페이지 해시와 판정 방식 버전이 판정 때와 같을 때만 발췌로 쓴다 (단락 번호가 같은 단락을 가리키게) */
+/**
+ * 판정에 쓴 단락 캐시(.harness). 단락 고르기·번호는 페이지·판정 방식·카드 문장·reference(URL 조각)에 따르므로, 넷이 모두 판정 때와
+ * 같을 때만 발췌로 쓴다 (-Pjudge=none이 다른 입력으로 캐시를 덮어쓴 뒤 카드를 되돌린 경우 등, Codex 리뷰)
+ */
 function readPassages(pagesDir, key, entry) {
   const file = join(pagesDir, `${key}.json`);
   if (!entry.pageHash || !existsSync(file)) return null;
   try {
     const p = JSON.parse(readFileSync(file, 'utf8'));
-    if (p.pageHash !== entry.pageHash || p.promptVersion !== entry.promptVersion) return null;
+    if (
+      p.pageHash !== entry.pageHash ||
+      p.promptVersion !== entry.promptVersion ||
+      p.cardHash !== entry.cardHash ||
+      p.reference !== entry.reference
+    )
+      return null;
     return new Map((p.passages ?? []).map((x) => [x.no, x.text]));
   } catch {
     return null;

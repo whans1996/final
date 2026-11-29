@@ -191,16 +191,22 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
   const f = sourceFixture();
   try {
     mkdirSync(join(f.pages, 'java'), { recursive: true });
-    const cache = (pageHash, promptVersion = 'seed-source-v1') =>
+    const flaggedCard = readCards(join(f.dir, 'concepts'), ROOT).find((c) => cardKey(c.file) === 'java/flagged');
+    const cache = (pageHash, promptVersion = 'seed-source-v1', hash = cardHash(flaggedCard), reference = flaggedCard.front.reference) =>
       writeFileSync(
         join(f.pages, 'java', 'flagged.json'),
-        JSON.stringify({ pageHash, promptVersion, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
+        JSON.stringify({ pageHash, promptVersion, cardHash: hash, reference, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
       );
     cache('aaaaaaaaaaaaaaaa');
     assert.match(f.runSource().md(), /> \[2\] Only public methods are proxied\./);
     cache('bbbbbbbbbbbbbbbb');
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
     cache('aaaaaaaaaaaaaaaa', 'seed-source-v0'); // 판정 방식이 다르면 단락 번호가 다른 단락을 가리킬 수 있다
+    assert.doesNotMatch(f.runSource().md(), /Only public methods/);
+    // judge=none으로 바뀐 카드·reference의 단락을 받았다가 카드를 되돌리면 캐시는 판정 때 입력이 아니다 (Codex 리뷰)
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v1', '0000000000000000');
+    assert.doesNotMatch(f.runSource().md(), /Only public methods/);
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v1', undefined, 'https://docs.oracle.com/other/');
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
   } finally {
     f.cleanup();

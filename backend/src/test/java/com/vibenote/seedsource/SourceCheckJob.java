@@ -226,6 +226,7 @@ final class SourceCheckJob {
         m.put("note", note);
         // 단락 번호는 추출·고르기 방식에 따른다. 보고서는 판정 때와 버전·페이지 해시가 같을 때만 발췌로 쓴다
         m.put("promptVersion", SourceJudge.PROMPT_VERSION);
+        m.put("cardHash", SourceCheckStore.cardHash(card));
         List<Object> list = new ArrayList<>();
         for (Passage p : passages) {
             Map<String, Object> pm = new LinkedHashMap<>();
