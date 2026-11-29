@@ -57,13 +57,15 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
     testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
     testImplementation 'org.testcontainers:testcontainers-mysql'
+    // 시드 검수 ③출처 대조(K-3b): 공식 문서 HTML 본문 추출. MIT
+    testImplementation 'org.jsoup:jsoup:1.21.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-// @Tag("live")·@Tag("prompt-eval")은 실제 Gemini·Ollama를 부르므로 test(CI·git hook·verify)에서 뺀다 (F-00 AC9)
+// @Tag("live")·@Tag("prompt-eval")·@Tag("seed-source")는 실제 LLM·외부 문서를 부르므로 test(CI·git hook·verify)에서 뺀다 (F-00 AC9)
 tasks.named('test') {
     useJUnitPlatform {
-        excludeTags 'live', 'prompt-eval'
+        excludeTags 'live', 'prompt-eval', 'seed-source'
     }
     testLogging {
         events 'failed'
