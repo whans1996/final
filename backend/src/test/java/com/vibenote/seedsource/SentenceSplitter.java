@@ -90,16 +90,20 @@ final class SentenceSplitter {
     /** 한 줄을 문장 끝(.?! 뒤 공백·줄 끝)에서 나눈다. 인라인 코드 안과 약어 뒤는 건너뛴다 */
     static List<String> splitLine(String line) {
         List<String> out = new ArrayList<>();
-        boolean code = false;
+        int code = 0; // 열린 인라인 코드의 백틱 묶음 길이 (0이면 코드 밖)
         int start = 0;
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
             if (c == '`') {
-                // 짝이 없는 백틱 하나는 인라인 코드가 아니다
-                if (code || line.indexOf('`', i + 1) >= 0) code = !code;
+                // CommonMark: 같은 길이의 백틱 묶음끼리만 인라인 코드를 연다·닫는다. 짝이 없는 묶음은 글자다
+                int run = 1;
+                while (i + run < line.length() && line.charAt(i + run) == '`') run++;
+                if (code == 0 && hasClosingRun(line, i + run, run)) code = run;
+                else if (code == run) code = 0;
+                i += run - 1;
                 continue;
             }
-            if (code || (c != '.' && c != '?' && c != '!')) continue;
+            if (code > 0 || (c != '.' && c != '?' && c != '!')) continue;
             int next = i + 1;
             while (next < line.length() && isCloser(line.charAt(next))) next++;
             boolean end = next >= line.length() || Character.isWhitespace(line.charAt(next));
@@ -110,6 +114,18 @@ final class SentenceSplitter {
         }
         add(out, line.substring(start));
         return out;
+    }
+
+    /** {@code from}부터 길이가 정확히 {@code run}인 백틱 묶음이 있는지 */
+    private static boolean hasClosingRun(String line, int from, int run) {
+        for (int j = from; j < line.length(); j++) {
+            if (line.charAt(j) != '`') continue;
+            int len = 1;
+            while (j + len < line.length() && line.charAt(j + len) == '`') len++;
+            if (len == run) return true;
+            j += len - 1;
+        }
+        return false;
     }
 
     /** 마침표 뒤에 붙는 닫는 따옴표·괄호·강조 표시 */

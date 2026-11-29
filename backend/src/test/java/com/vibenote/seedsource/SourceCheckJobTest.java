@@ -394,6 +394,30 @@ class SourceCheckJobTest {
     }
 
     @Test
+    void AC8_판정_실패_뒤_페이지가_안_열렸다가_복구돼도_다시_판정한다() throws IOException {
+        LlmClient failing =
+                request -> {
+                    llmCalls.incrementAndGet();
+                    throw new IllegalStateException("GMS 429");
+                };
+        new SourceCheckJob(fetch, failing, store, pages, log::add).run(cards, options());
+        String pageA = html.remove(REF_A);
+        run(cards, options());
+        assertThat(SourceCheckStore.read(store).get("spring/a").flagReasons())
+                .contains("열리지 않음: HTTP 404")
+                .anyMatch(r -> r.startsWith("판정 실패"));
+        html.put(REF_A, pageA);
+        llmCalls.set(0);
+
+        run(cards, options());
+
+        assertThat(llmCalls.get()).isEqualTo(1);
+        Entry a = SourceCheckStore.read(store).get("spring/a");
+        assertThat(a.sentences()).isNotEmpty();
+        assertThat(a.flag()).isFalse();
+    }
+
+    @Test
     void AC11_카드_해시가_Node와_같다() throws IOException {
         Path file = Path.of("src/test/resources/seedsource/hash-card.md");
         SeedCard c =

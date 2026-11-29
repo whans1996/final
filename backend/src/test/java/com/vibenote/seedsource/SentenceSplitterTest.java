@@ -159,4 +159,14 @@ class SentenceSplitterTest {
         assertThat(SentenceSplitter.splitText("```a` 이 줄은 펜스가 아니다.\n다음 문장도 여기 있다."))
                 .containsExactly("```a` 이 줄은 펜스가 아니다.", "다음 문장도 여기 있다.");
     }
+
+    @Test
+    void AC1_백틱_여러_개로_감싼_인라인_코드_안에서도_나누지_않는다() {
+        assertThat(
+                        SentenceSplitter.splitLine(
+                                "``first identifier. second identifier`` 뒤 문장이다. 다음 문장이다."))
+                .containsExactly("``first identifier. second identifier`` 뒤 문장이다.", "다음 문장이다.");
+        assertThat(SentenceSplitter.splitLine("``a ` b. c`` 문장이다. 끝 문장이다."))
+                .containsExactly("``a ` b. c`` 문장이다.", "끝 문장이다.");
+    }
 }

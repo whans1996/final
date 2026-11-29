@@ -243,6 +243,9 @@ final class SourceCheckJob {
                 && old.cardHash() != null
                 // 판정 실패(일시적인 429·타임아웃 등)는 다음 실행에서 다시 판정한다 (판정할 문장·단락이 없어 실패한 카드는 부르지 않으니 비용 없음)
                 && old.flagReasons().stream().noneMatch(r -> r.startsWith(FAILED))
+                // 성공한 판정만 그대로 둔다: 문장이 없으면(판정 실패 이유가 다른 이유로 덮였어도) 다시 판정한다.
+                // 판정할 문장이 0개인 카드는 noInput으로 부르지 않으니 비용이 없다 (Codex P1)
+                && !old.sentences().isEmpty()
                 && Objects.equals(old.cardHash(), p.cardHash())
                 && Objects.equals(old.reference(), p.card().reference())
                 && Objects.equals(old.pageHash(), p.pageHash())
@@ -306,7 +309,11 @@ final class SourceCheckJob {
         }
         List<String> reasons;
         if (!p.fetch().ok()) {
-            reasons = List.of("열리지 않음: " + p.fetch().note());
+            // 판정 실패 이유는 열림 실패와 별개로 남긴다 (페이지가 복구되면 다시 판정해야 한다는 표시)
+            List<String> r = new ArrayList<>();
+            r.add("열리지 않음: " + p.fetch().note());
+            old.flagReasons().stream().filter(x -> x.startsWith(FAILED)).forEach(r::add);
+            reasons = List.copyOf(r);
         } else if (!old.sentences().isEmpty()) {
             List<Verdict> verdicts = new ArrayList<>();
             for (StoredSentence s : old.sentences()) {
