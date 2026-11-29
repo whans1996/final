@@ -313,18 +313,35 @@ public class ReviewPlanService {
     }
 
     /**
-     * 이번 풀이로 학습함이 된 개념마다 TODO를 완료(doneVia QUIZ, doneAt = 제출 시각)하고 (L-1c AC3), 체크로 "읽음"이던 완료 계획을 퀴즈
-     * 완료로 바꾼다 (완료 시각은 그대로, PR 리뷰). 바뀐 완료 날짜마다 복습 챌린지를 한 번씩 다시 센다. 호출자의 트랜잭션에 참여한다.
+     * 이번 풀이에서 맞힌 개념 중 학습함이 된 개념마다 TODO를 완료(doneVia QUIZ, doneAt = 제출 시각)하고 (L-1c AC3), 체크로 "읽음"이던
+     * 완료 계획을 퀴즈 완료로 바꾼다 (완료 시각은 그대로, PR 리뷰). 바뀐 완료 날짜마다 복습 챌린지를 한 번씩 다시 센다. 호출자의 트랜잭션(READ
+     * COMMITTED)에 참여한다.
      *
+     * <p>학습함 판정 전에 그 개념들의 계획 행을 잠근다. 같은 개념의 다른 퀴즈를 동시에 맞힌 제출은 앞선 제출이 커밋될 때까지 기다린 뒤 그 정답까지 보고 판정하므로,
+     * 서로의 미커밋 정답을 못 봐 둘 다 TODO를 남기는 일이 없다 (PR #275 Codex 리뷰). 잠글 계획이 없으면 완료할 것도 없다.
+     *
+     * @param conceptIds 이번 풀이에서 맞힌 문항의 개념 id
      * @param doneAt 제출 시각
      * @return TODO를 완료한 개념 id → 그 계획 날짜
      */
     @Transactional
     public Map<Long, LocalDate> completeByQuiz(
             long userId, Collection<Long> conceptIds, LocalDateTime doneAt) {
+        if (conceptIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> locked = new TreeSet<>(mapper.lockQuizCompletable(userId, conceptIds));
+        if (locked.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> learned =
+                learningQueryService.states(userId, locked).values().stream()
+                        .filter(ConceptLearningState::learned)
+                        .map(ConceptLearningState::conceptId)
+                        .collect(Collectors.toCollection(TreeSet::new));
         Map<Long, LocalDate> completed = new HashMap<>();
         Set<LocalDate> doneDates = new TreeSet<>();
-        for (long conceptId : new TreeSet<>(conceptIds)) {
+        for (long conceptId : learned) {
             Optional<ReviewPlan> todo = mapper.findTodo(userId, conceptId);
             if (todo.isPresent()) {
                 mapper.updateStatus(

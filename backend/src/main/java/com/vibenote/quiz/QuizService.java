@@ -8,8 +8,6 @@ import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
-import com.vibenote.learning.LearningQueryService;
-import com.vibenote.learning.domain.ConceptLearningState;
 import com.vibenote.quiz.QuizMapper.AnswerRow;
 import com.vibenote.quiz.domain.Quiz;
 import com.vibenote.quiz.domain.QuizAttempt;
@@ -64,7 +62,6 @@ public class QuizService {
     private final ReviewPlanService reviewPlanService;
     private final TeamAnalysisAccess teamAnalysisAccess;
     private final ChallengeProgressService challengeProgressService;
-    private final LearningQueryService learningQueryService;
     private final Clock clock;
 
     public QuizService(
@@ -74,7 +71,6 @@ public class QuizService {
             ReviewPlanService reviewPlanService,
             TeamAnalysisAccess teamAnalysisAccess,
             ChallengeProgressService challengeProgressService,
-            LearningQueryService learningQueryService,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -82,7 +78,6 @@ public class QuizService {
         this.reviewPlanService = reviewPlanService;
         this.teamAnalysisAccess = teamAnalysisAccess;
         this.challengeProgressService = challengeProgressService;
-        this.learningQueryService = learningQueryService;
         this.clock = clock;
     }
 
@@ -163,12 +158,8 @@ public class QuizService {
                         .addWrongAnswers(userId, wrongConcepts, now.toLocalDate().plusDays(1))
                         .stream()
                         .collect(Collectors.toMap(WrongResult::conceptId, Function.identity()));
-        Set<Long> learned =
-                learningQueryService.states(userId, correctConcepts).values().stream()
-                        .filter(ConceptLearningState::learned)
-                        .map(ConceptLearningState::conceptId)
-                        .collect(Collectors.toSet());
-        Map<Long, LocalDate> completed = reviewPlanService.completeByQuiz(userId, learned, now);
+        Map<Long, LocalDate> completed =
+                reviewPlanService.completeByQuiz(userId, correctConcepts, now);
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {

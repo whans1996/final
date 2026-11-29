@@ -29,7 +29,7 @@
 |---|---|---|---|
 | AC1 | 개념 A(내 분석에 문항 2개), 개념 B(문항 없음), 개념 C(문항 1개)가 있고, A는 두 문항을 1회차 틀리고 2회차 모두 맞혔고, B는 복습 체크만 했고, C는 복습 체크만 했을 때 | 학습함·읽음을 계산하면 (`LearningQueryService`) | A·B는 학습함, C는 읽음이다. A의 한 문항을 3회차에 다시 틀리면 A는 학습함이 아니다. 문항이 삭제한 분석에만 있는 개념은 퀴즈 필요가 아니므로, 예전에 맞혔거나 체크했으면 학습함이다. 공유가 끊긴 팀 분석의 문항도 Q에서 빠진다 |
 | AC2 | AC1 상태에서 | `GET /api/users/{id}/stats` (F-03) | `learnedConceptCount`가 새 정의로 센 **공개 카드** 수(2)다. DRAFT·HIDDEN 카드는 세지 않는다. `analysisCount`·`quizAccuracy`는 그대로다 |
-| AC3 | 개념 A에 내 복습 TODO가 있고(사유 무관, 날짜가 미래여도) 이번 풀이로 A가 학습함이 될 때 | 퀴즈를 제출하면 (`POST /api/quizzes/{id}/attempts`) | 같은 트랜잭션에서 그 TODO가 DONE(`doneVia = QUIZ`, `doneAt` = 제출 시각)이 되고, A의 맞힌 문항 결과마다 `review = { "action": "COMPLETED", "planDate": <그 계획 날짜> }`가 붙는다. 그날의 복습 챌린지를 다시 센다. 이번 풀이에서 A를 맞혔어도 A의 다른 문항이 오답 노트에 남아 있으면(학습함 아님) TODO는 그대로이고 `review`는 null이다. 학습함이 된 개념에 체크로 "읽음"이던 완료 계획(`doneVia = CHECK`)이 있으면 모두 `QUIZ`로 바꾸고(완료 시각은 그대로, `review`는 null) 그 완료 날짜의 복습 챌린지를 다시 센다. 챌린지는 바뀐 날짜마다 한 번씩만 센다 (PR 리뷰 반영 11-29) |
+| AC3 | 개념 A에 내 복습 TODO가 있고(사유 무관, 날짜가 미래여도) 이번 풀이로 A가 학습함이 될 때 | 퀴즈를 제출하면 (`POST /api/quizzes/{id}/attempts`) | 같은 트랜잭션에서 그 TODO가 DONE(`doneVia = QUIZ`, `doneAt` = 제출 시각)이 되고, A의 맞힌 문항 결과마다 `review = { "action": "COMPLETED", "planDate": <그 계획 날짜> }`가 붙는다. 그날의 복습 챌린지를 다시 센다. 이번 풀이에서 A를 맞혔어도 A의 다른 문항이 오답 노트에 남아 있으면(학습함 아님) TODO는 그대로이고 `review`는 null이다. 학습함이 된 개념에 체크로 "읽음"이던 완료 계획(`doneVia = CHECK`)이 있으면 모두 `QUIZ`로 바꾸고(완료 시각은 그대로, `review`는 null) 그 완료 날짜의 복습 챌린지를 다시 센다. 챌린지는 바뀐 날짜마다 한 번씩만 센다 (PR 리뷰 반영 11-29). 같은 개념의 다른 퀴즈를 동시에 맞힌 제출은 판정 전에 그 개념의 계획 행(TODO·체크 완료)을 잠가 차례로 판정하므로, 뒤 제출이 앞 제출의 정답까지 보고 완료한다 (PR #275 Codex 리뷰) |
 | AC4 | 틀린 문항의 개념 카드가 공개(PUBLISHED)이고 그 카드의 TODO가 없을 때 | 제출하면 | **내일부터 그 카드의 계획이 없는 가장 이른 날짜**에 TODO(사유 WRONG)를 넣는다. 내일 날짜에 완료한 계획이 이미 있으면 모레에 넣는다 (Q-09). 그 개념의 틀린 문항마다 `review = { "action": "ADDED", "planDate": … }`이고, `reviewAdded`에도 들어간다 (F-14 모양 그대로) |
 | AC5 | 틀린 문항의 카드에 TODO가 이미 있을 때 | 제출하면 | 새로 넣지 않고 그 문항에 `review = { "action": "ALREADY_PLANNED", "planDate": <있는 TODO의 날짜> }`. `reviewAdded`에는 없다 |
 | AC6 | 틀린 문항의 카드가 DRAFT(검수 중)일 때 / 카드가 없거나(concept null) HIDDEN일 때 | 제출하면 | DRAFT면 AC4 규칙으로 TODO를 넣고 `review.action = CARD_PENDING`(`planDate` 있음)이다. 이 계획은 F-15 규칙대로 목록에 보이지 않다가 카드가 공개되면 보인다. `reviewAdded`에는 없다 (Q-10) / 카드가 없거나 HIDDEN이면 넣지 않고 `review = { "action": "NO_CARD", "planDate": null }` |
@@ -38,7 +38,7 @@
 | AC9 | 챌린지 기간 안에 ① 퀴즈 필요인 카드의 체크 완료, ② 퀴즈 필요가 아닌 카드의 체크 완료, ③ 정답으로 자동 완료(QUIZ)가 하나씩 있을 때 | 복습 챌린지(REVIEW_COUNT) 달성도를 세면 (참여·완료·되돌림·삭제·재집계 job 모두 같은 쿼리) | 2(②·③)다. ①은 "읽음"이라 세지 않는다. 체크한 날 뒤에 그 카드의 분석을 지워 퀴즈 필요가 아니게 되면 다음 집계부터 센다 |
 | AC10 | 개념 A의 문항을 3번 틀렸다가 마지막에 맞혔고, 개념 B는 학습함이고, 개념 C의 문항 2개가 오답 노트에 있을 때 | 추천(`GET /api/recommendations`)을 받으면 | 오답 점수는 **오답 노트에 있는 C의 문항 수**(2)로 매기고 A는 오답 점수 0이다 (누적 오답 수를 쓰지 않음). 학습함인 카드(B)는 후보에서 빠진다 (지금의 "복습 끝남" 제외를 대신함). 오늘 복습할 카드·찜한 카드 제외는 그대로다 |
 | AC11 | 로그인했을 때 | `GET /api/users/me/learning-summary` | 200, `learnedCount`·`readCount`(공개 카드)·`wrongNoteCount`(L-1b 오답 노트 `totalCount`와 같은 값)·`quizAccuracy`(F-03과 같은 값, 풀이 없으면 null)와 `continueQuizzes`를 받는다. `continueQuizzes`는 **삭제하지 않은 내 완료 분석 중 문항이 있는 퀴즈를 내가 한 번도 풀지 않은 것**, 분석 생성 최신순 최대 3개(`analysisId·analysisTitle·quizId·questionCount·analysisCreatedAt`, 제목 규칙은 L-1b AC6)이고 `continueTotal`은 전체 수다. 비로그인이면 401 `AUTH_401` |
-| AC12 | (FE SC-08 퀴즈 결과) 제출 결과에 `review`가 있을 때 | 결과 화면을 보면 | 문항마다 `review.action`에 맞는 한 줄이 보인다: ADDED "11월 30일 복습에 넣었어요", ALREADY_PLANNED "이미 11월 30일 복습에 있어요", CARD_PENDING "검수 중인 카드라 공개되면 복습에 나타나요", NO_CARD "연결된 카드가 없어 복습에 넣지 않았어요", COMPLETED "복습을 마쳤어요 (학습함)". 점수 아래 요약에 "복습 완료 n개"(COMPLETED 개념 수, 0이면 숨김. 카드가 비공개라 `concept`가 null이면 문항마다 하나로 센다)가 있다 |
+| AC12 | (FE SC-08 퀴즈 결과) 제출 결과에 `review`가 있을 때 | 결과 화면을 보면 | 문항마다 `review.action`에 맞는 한 줄이 보인다: ADDED "11월 30일 복습에 넣었어요", ALREADY_PLANNED "이미 11월 30일 복습에 있어요", CARD_PENDING "검수 중인 카드라 공개되면 복습에 나타나요", NO_CARD "연결된 카드가 없어 복습에 넣지 않았어요", COMPLETED "복습을 마쳤어요 (학습함)". 점수 아래 오답 추가 요약 "틀린 개념 k개를 M월 D일 복습 계획에 추가했습니다."는 카드마다 날짜가 다르면 "틀린 개념 k개를 복습 계획에 추가했습니다 (M월 D일 a개, M월 D일 b개)."로 날짜순 개수를 보인다(PR #275 Codex 리뷰). 요약에 "복습 완료 n개"(COMPLETED 개념 수, 0이면 숨김. 카드가 비공개라 `concept`가 null이면 문항마다 하나로 센다)가 있다 |
 | AC13 | (FE SC-11 복습 계획) 완료한 계획이 있을 때 | 목록을 보면 | DONE 항목에 `doneVia = QUIZ`면 "퀴즈로 학습함", `CHECK`이고 `quizRequired`면 "읽음 · 퀴즈를 맞히면 학습함" + 오답 노트 링크, `CHECK`이고 퀴즈 필요가 아니면 "학습함" 표시가 보인다. 체크 직후에도 같은 표시로 바뀐다 |
 | AC14 | (FE SC-04 대시보드) 로그인했을 때 | 대시보드를 열면 | "학습 현황" 절에 학습함·읽음·정답률(null이면 "-")·오답 노트 n개(`/wrong-notes` 링크)가, "이어서 학습" 절에 안 푼 퀴즈 최대 3개(분석 제목 + "퀴즈 풀기" → `/analyses/{id}/quiz`)와 `continueTotal`이 3보다 크면 "외 n개"가 보인다. 비어 있으면 "모든 퀴즈를 풀었어요". 두 절은 한 요청을 쓰고 로딩·오류 + "다시 시도"가 있다. 대시보드의 조회는 `useLatestRequest`를 써 화면을 떠난 뒤 온 응답이 상태를 바꾸지 않는다 (`latestRequestAdoption.spec.js` `ADOPTED` 등록, #250) |
 
@@ -151,12 +151,13 @@
 | AC1·AC2·AC8 | `quiz/LearningStateTest#AC1_*`·`AC2_*`·`AC8_*` (기존 F-03 `UserStatsApiTest`는 기대값 그대로 통과) | MyBatis·MockMvc 통합 |
 | AC3~AC7 | `quiz/QuizAttemptReviewTest#AC3_*`~`AC7_*` (AC7에 지난 풀이 상세 `review` null), F-14 `ReviewPlanServiceTest#AC7_*`는 AC4·AC5 규칙으로 기대값 갱신 | MockMvc 통합 |
 | AC3 챌린지 | `challenge/ChallengeProgressTest#L1c_AC3_*` (제출로 TODO 완료·읽음 → 학습함이 되면 REVIEW_COUNT가 오름) | 통합 |
+| AC3 동시성 | `quiz/QuizSubmitConcurrencyTest#AC3_*` (같은 개념의 다른 퀴즈 둘을 동시에 맞혀도 TODO 완료) | 통합 (잠금 대기로 순서 고정) |
 | AC4·AC5 동시성 | `reviewplan/ReviewPlanConcurrencyTest#L1c_AC5_*` (같은 회원이 두 탭에서 같은 개념을 틀려도 TODO 하나, 잠금 대기를 `performance_schema`로 확인) | 통합 |
 | AC8 백필 | V19 `UPDATE`는 별도 테스트 없이 리뷰로 확인 (Flyway가 최신까지 올린 컨테이너라 이전 버전 데이터를 만들 수 없음) | — |
 | AC9 | `challenge/ChallengeProgressTest#L1c_AC9_*` | 통합 |
 | AC10 | `recommendation/RecommendationApiTest#L1c_AC10_*`, F-16 AC1·AC2 기대값을 새 규칙으로 갱신 | MockMvc 통합 |
 | AC11 | `quiz/LearningSummaryApiTest#AC11_*` | MockMvc 통합 |
-| AC12 | `QuizView.spec.js` (AC12) | Vitest |
+| AC12 | `QuizView.spec.js` (AC12, 날짜가 다른 오답 요약 포함) | Vitest |
 | AC13 | `ReviewPlanView.spec.js` (AC13) | Vitest |
 | AC14 | `DashboardView.spec.js` (AC14, 패널을 대시보드에서 함께 검사), `latestRequestAdoption.spec.js` | Vitest |
 
