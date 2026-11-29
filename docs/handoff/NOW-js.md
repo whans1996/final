@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 20:31 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
+갱신: 2026-11-29 20:33 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
 
 ## 현재 기능
 
@@ -17,13 +17,13 @@
 - ✅ 산출물 06 SC-07 실행 흐름 탭에 흐름 재생 단락 (4eb9814)
 - ✅ /pr-review: verifier all ✅, reviewer 반드시 1(다크 토큰 색 9addda0)·권장 4(Java 호출 오탐·O(n²) 상한 4a12fd5, 포커스·라벨·useShiki 테스트 b5edcce) 반영, spec 9절에 해석 기록
 - ✅ AC13 ui-verifier 4조합 통과, 스크린샷 `docs/산출물/screens/SC-07-flow-replay-{desktop,mobile}.png`·06 SC-07 표 (cbbdeed). 로컬 테스트 계정 uicheck-u1a(id 22)·분석 5·6 남아 있음
-- ✅ PR 설명 `.harness/pr-U-1a.md` (roadmap --check-body ✅)
+- ✅ PR #271 생성 (head 8b59197), CI 진행 중, Codex 재리뷰 대기 중
 - 이름 하나만 온 symbol은 타입 선언 줄 → 없으면 같은 이름 함수, `a.b.Type`처럼 끝이 타입이면 그 줄 (spec AC2 해석)
 
 ## 바로 다음 할 일
 
-1. 사용자 확인 후 `gh pr create --base develop --title "feat(U-1a): 실행 흐름 재생 (Shiki 문법 색 + 형광펜 이동)" --body-file .harness/pr-U-1a.md`
-2. `gh pr checks` 한 번 확인 → `node scripts/codex-review.mjs <PR> --request --wait --status`를 run_in_background로 → COMPLETE면 완료 표시 커밋(spec DONE, 로드맵·WBS·간트 U-1a 행 끝 날짜)
+1. PR #271 Codex 루프: `node scripts/codex-review.mjs 271 --request --wait --status` (run_in_background). FINDINGS면 spec AC·보안 깨는 것만 실패 테스트→`fix(U-1a): … (Codex 리뷰)`, 나머지 P2는 follow-up 이슈(area:B)로 이관 후 `--resolve`
+2. CI 초록 + Codex COMPLETE면 완료 표시 커밋 `docs(U-1a): 완료 표시 (spec DONE)`: spec 헤더 `DONE (PR #271)`·체크리스트, `docs/로드맵.md`·`docs/산출물/04-WBS.md`·`05-간트차트.md` U-1a 행 끝 날짜 = 머지일, 작업로그 `--append-log` → 사람이 GitHub에서 머지
 
 ## 막힌 점 / 결정 필요
 - 없음
