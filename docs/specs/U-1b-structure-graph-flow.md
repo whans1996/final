@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #273) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | U-1b (U-1을 a 흐름 재생 / b 구조 그래프 Vue Flow / c 퀴즈·복습 보상 / d 랜딩 GSAP로 나눔, 11-29) |
 | 우선순위 | T1 |
 | 영역 오너 | B 김준섭 (카드·소셜·디자인 공통) |
@@ -105,11 +105,11 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 
 - [x] 브랜치 `feature/U-1b-structure-graph-flow`
 - [x] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC1~AC15 ✅ (AC10·AC11 화면은 ui-verifier)
-- [ ] FE 구현 (green) — AC1~AC15 ✅ (`utils/structureGraph.js`, `components/graph/`, 진입점 `AnalysisStructureTab.vue`. 빌드: 진입 청크에 `@vue-flow` 없음, `StructureGraph-*.js` 별도 청크)
+- [x] AC별 실패 테스트 작성 (red 확인) — AC1~AC15 ✅ (AC10·AC11 화면은 ui-verifier)
+- [x] FE 구현 (green) — AC1~AC15 ✅ (`utils/structureGraph.js`, `components/graph/`, 진입점 `StructureGraphLoader.vue`(탭에서 사용). 빌드: 진입 청크에 `@vue-flow` 없음, `StructureGraph-*.js` 별도 청크)
 - [x] `@vue-flow/core`·`minimap`·`background` 의존성 추가 (버전 고정), CODEOWNERS 줄 추가
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 보류: 하네스 로그인 상태 만료 (11-29)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 스크린샷)
-- [ ] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisStructureTab.vue`·테스트)
-- [ ] 상태 DONE (PR 머지 후)
+- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 보류: 하네스 로그인 상태 만료 (11-29) → #274
+- [x] reviewer 지적 사항 반영 (반드시 수정 3건 + 권장 7건)
+- [x] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 01 F-21, README. 스크린샷은 #274)
+- [x] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisStructureTab.vue`·테스트), Codex ✅ 56e0ae4
+- [x] 상태 DONE (PR #273)
