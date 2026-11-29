@@ -188,14 +188,16 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
   const f = sourceFixture();
   try {
     mkdirSync(join(f.pages, 'java'), { recursive: true });
-    const cache = (pageHash) =>
+    const cache = (pageHash, promptVersion = 'seed-source-v1') =>
       writeFileSync(
         join(f.pages, 'java', 'flagged.json'),
-        JSON.stringify({ pageHash, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
+        JSON.stringify({ pageHash, promptVersion, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
       );
     cache('aaaaaaaaaaaaaaaa');
     assert.match(f.runSource().md(), /> \[2\] Only public methods are proxied\./);
     cache('bbbbbbbbbbbbbbbb');
+    assert.doesNotMatch(f.runSource().md(), /Only public methods/);
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v0'); // 판정 방식이 다르면 단락 번호가 다른 단락을 가리킬 수 있다
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
   } finally {
     f.cleanup();
@@ -205,7 +207,7 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
 test('K3b_AC11_카드_해시가_BE_SourceCheckStore와_같다', () => {
   const file = join(ROOT, 'backend/src/test/resources/seedsource/hash-card.md');
   // backend SourceCheckJobTest#AC11과 같은 상수
-  assert.equal(cardHash(parseCard(readFileSync(file, 'utf8'), file)), '5355b7e2e77ba09d');
+  assert.equal(cardHash(parseCard(readFileSync(file, 'utf8'), file)), '9866526a3a32bdd9');
 });
 
 test('K3b_AC10_결과_파일이_없으면_카드마다_경고하지_않고_건너뜀으로_알린다', () => {
@@ -215,6 +217,46 @@ test('K3b_AC10_결과_파일이_없으면_카드마다_경고하지_않고_건�
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.equal(r.json().issues.filter((i) => i.stage === '③').length, 0);
     assert.ok(r.json().skipped.some((s) => /③ 출처 대조: .*none\.json 없음/.test(s)));
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3b_AC10_결과_파일이_깨져도_종료_코드_0이고_경고로_알린다', () => {
+  const f = fixture([['java/a.md', row()]]);
+  try {
+    const broken = join(f.dir, 'broken.json');
+    writeFileSync(broken, '<<<<<<< HEAD\n{"version":1}\n=======\n');
+    const r = f.run('--source-check', broken);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.json().issues.some((i) => i.stage === '③' && i.severity === 'warn' && /결과 파일을 읽을 수 없음/.test(i.message)));
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3b_AC10_reference가_바뀌면_옛_열림_실패보다_판정_낡음을_먼저_알린다', () => {
+  const f = fixture([['java/moved.md', row({ name: '옮긴 카드', reference_url: 'https://docs.oracle.com/javase/tutorial/new/' })]]);
+  try {
+    const card = readCards(join(f.dir, 'concepts'), ROOT)[0];
+    const storeFile = join(f.dir, 'source-check.json');
+    writeFileSync(
+      storeFile,
+      JSON.stringify({
+        version: 1,
+        cards: {
+          'java/moved': sourceEntry(card, {
+            reference: 'https://docs.oracle.com/javase/tutorial/old/',
+            open: { ok: false, status: 404, note: 'HTTP 404' },
+            flagReasons: ['열리지 않음: HTTP 404'],
+          }),
+        },
+      }),
+    );
+    const r = f.run('--source-check', storeFile);
+    const msgs = r.json().issues.filter((i) => i.stage === '③').map((i) => i.message);
+    assert.deepEqual(msgs, [`③ 판정 낡음 (판정 뒤 reference가 바뀜) → LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)`]);
+    assert.equal(r.json().source.totals.stale, 1);
   } finally {
     f.cleanup();
   }

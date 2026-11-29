@@ -73,7 +73,8 @@ final class SourceCheckStore {
                     flagReasons);
         }
 
-        Entry withOpen(String reference, String finalUrl, Open open, List<String> flagReasons) {
+        /** 판정 칸(reference·최종 URL 포함)은 그대로 두고 열림 결과와 플래그 이유만 바꾼다 */
+        Entry withOpen(Open open, List<String> flagReasons) {
             return new Entry(
                     reference,
                     finalUrl,

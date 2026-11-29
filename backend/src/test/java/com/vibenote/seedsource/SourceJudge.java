@@ -24,7 +24,11 @@ import tools.jackson.databind.json.JsonMapper;
  */
 final class SourceJudge {
 
-    /** 프롬프트를 바꾸면 올린다. source-check.json의 promptVersion이 다르면 다시 판정한다 (AC8) */
+    /**
+     * 판정 방식 버전. 프롬프트({@code seedsource/judge.md})·문장 나누기({@link SentenceSplitter})·본문 추출·단락
+     * 고르기({@link PageExtractor}·{@link PassageSelector})를 바꿔 판정 입력이 달라지면 올린다. source-check.json의
+     * promptVersion이 다르면 다시 판정한다 (AC8. 카드·페이지 해시만으로는 이 코드의 변경을 알 수 없다)
+     */
     static final String PROMPT_VERSION = "seed-source-v1";
 
     static final String SUPPORTED = "SUPPORTED";
@@ -108,12 +112,17 @@ final class SourceJudge {
         StringBuilder p = new StringBuilder();
         for (Passage passage : passages) {
             if (!p.isEmpty()) p.append("\n\n");
-            p.append('[').append(passage.no()).append("] ").append(passage.text());
+            p.append('[').append(passage.no()).append("] ").append(defang(passage.text()));
         }
         return template.replace("{{name}}", card.name())
                 .replace("{{category}}", card.category())
                 .replace("{{sentences}}", s.toString().strip())
                 .replace("{{passages}}", p.toString());
+    }
+
+    /** 외부 페이지 본문이 구분자를 흉내 내 본문 밖(지시 영역)으로 빠져나가지 못하게 구분자 글자를 지운다 */
+    static String defang(String text) {
+        return text.replace("<<<DOCUMENT", "<DOCUMENT").replace("DOCUMENT>>>", "DOCUMENT>");
     }
 
     /** 응답 JSON을 검증해 문장 번호 순으로 돌려준다. 문제는 errors에 모은다 */
@@ -153,6 +162,10 @@ final class SourceJudge {
                 int n = ref.asInt(-1);
                 if (n < 1 || n > passageCount) errors.add("없는 단락 번호 " + n);
                 else if (seen.add(n)) refs.add(n);
+            }
+            // 근거 있음·어긋남은 근거 단락을 가리켜야 한다 (일반 지식으로 SUPPORTED를 주는 것을 구조로 막는다)
+            if (!NOT_FOUND.equals(verdict) && refs.isEmpty()) {
+                errors.add(no + "번 " + verdict + "에 근거 단락 없음");
             }
             String reason = item.path("reason").asString("").strip();
             if (reason.length() > MAX_REASON) reason = reason.substring(0, MAX_REASON);

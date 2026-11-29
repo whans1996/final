@@ -34,7 +34,18 @@ record SeedCard(
                     "body-junior",
                     "body-senior");
 
-    private static final Pattern SECTION = Pattern.compile("^## ([a-z][a-z0-9-]*)\\s*$");
+    /**
+     * JS 정규식 {@code \s}와 같은 공백 문자. card.mjs와 같게 판정해야 카드 해시가 같다 (Java {@code \s}·{@code isBlank}는
+     * NBSP 등을 공백으로 보지 않는다)
+     */
+    static final String JS_SPACE =
+            "[\\t\\n"
+                    + "\\u000B\\f\\r"
+                    + " \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]";
+
+    private static final Pattern SECTION =
+            Pattern.compile("^## ([a-z][a-z0-9-]*)" + JS_SPACE + "*$");
+    private static final Pattern BLANK = Pattern.compile("^" + JS_SPACE + "*$");
     private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,})(.*)$");
     private static final Pattern FRONT = Pattern.compile("^([A-Za-z][\\w-]*):(.*)$");
 
@@ -89,7 +100,13 @@ record SeedCard(
             String line = lines[i];
             if (fenceChar != null) {
                 if (line.matches(
-                        "^ {0,3}" + Pattern.quote(fenceChar) + "{" + fenceLen + ",}\\s*$")) {
+                        "^ {0,3}"
+                                + Pattern.quote(fenceChar)
+                                + "{"
+                                + fenceLen
+                                + ",}"
+                                + JS_SPACE
+                                + "*$")) {
                     fenceChar = null;
                 }
             } else {
@@ -130,8 +147,8 @@ record SeedCard(
     private static List<String> trimBlank(List<String> rows) {
         int s = 0;
         int e = rows.size();
-        while (s < e && rows.get(s).isBlank()) s++;
-        while (e > s && rows.get(e - 1).isBlank()) e--;
+        while (s < e && BLANK.matcher(rows.get(s)).matches()) s++;
+        while (e > s && BLANK.matcher(rows.get(e - 1)).matches()) e--;
         return rows.subList(s, e);
     }
 }

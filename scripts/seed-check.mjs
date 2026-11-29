@@ -107,9 +107,21 @@ function runBackend() {
 }
 
 // ③출처 대조 (커밋된 판정 결과를 카드와 맞춘다. 경고만)
-const source = checkSource(cards, readStore(sourceFile), pagesDir);
+let store = null;
+let storeError = null;
+try {
+  store = readStore(sourceFile);
+} catch (e) {
+  // ③은 오류를 내지 않는다: 결과 파일이 깨져도(병합 충돌 표시 등) CI를 실패시키지 않고 경고로 알린다
+  storeError = e.message;
+}
+const source = checkSource(cards, store, pagesDir);
 issues.push(...source.issues);
-if (source.absent) skipped.push(`③ 출처 대조: ${rel(sourceFile)} 없음 → cd backend && LLM_PROVIDER=gms ./gradlew seedSource (사람 요청 시만)`);
+if (storeError) {
+  issues.push({ file: rel(sourceFile), stage: '③', severity: 'warn', item: 'source', message: `③ 결과 파일을 읽을 수 없음 (${storeError}) → 병합 충돌을 풀거나 seedSource로 다시 만든다` });
+} else if (source.absent) {
+  skipped.push(`③ 출처 대조: ${rel(sourceFile)} 없음 → cd backend && LLM_PROVIDER=gms ./gradlew seedSource (사람 요청 시만)`);
+}
 const sourceLine = `③ 출처 대조: 판정 ${source.totals.judged} · 플래그 ${source.totals.flagged} · 낡음 ${source.totals.stale} · 판정 없음 ${source.totals.missing}`;
 
 const order = (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.stage.localeCompare(b.stage) || (a.line ?? 0) - (b.line ?? 0);

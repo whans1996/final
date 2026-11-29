@@ -270,12 +270,86 @@ class SourceCheckJobTest {
     }
 
     @Test
+    void AC8_judge_none은_저장된_reference와_최종_URL을_바꾸지_않는다() throws IOException {
+        run(cards, options());
+        html.put("https://docs.spring.io/c.html", "<main><p>새 문서</p></main>");
+
+        run(
+                List.of(
+                        cards.get(0),
+                        card("spring/b", "https://docs.spring.io/c.html", "카드 B의 요약 문장이다.")),
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        Entry b = SourceCheckStore.read(store).get("spring/b");
+        assertThat(b.reference()).isEqualTo(REF_B);
+        assertThat(b.finalUrl()).isEqualTo(REF_B);
+    }
+
+    @Test
+    void AC8_reference를_바꿨는데_새_주소가_열리지_않으면_새_주소의_열림_실패로_남긴다() throws IOException {
+        run(cards, options());
+
+        run(
+                List.of(
+                        cards.get(0),
+                        card("spring/b", "https://docs.spring.io/gone.html", "카드 B의 요약 문장이다.")),
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        Entry b = SourceCheckStore.read(store).get("spring/b");
+        assertThat(b.reference()).isEqualTo("https://docs.spring.io/gone.html");
+        assertThat(b.open().ok()).isFalse();
+        assertThat(b.sentences()).isEmpty();
+        assertThat(b.flagReasons()).containsExactly("열리지 않음: HTTP 404");
+    }
+
+    @Test
+    void AC8_판정에_실패한_카드는_다음_실행에서_다시_판정한다() throws IOException {
+        LlmClient failing =
+                request -> {
+                    llmCalls.incrementAndGet();
+                    throw new IllegalStateException("GMS 429");
+                };
+        new SourceCheckJob(fetch, failing, store, pages, log::add).run(cards, options());
+        assertThat(SourceCheckStore.read(store).get("spring/a").flagReasons().get(0))
+                .startsWith("판정 실패");
+        llmCalls.set(0);
+
+        run(cards, options());
+
+        assertThat(llmCalls.get()).isEqualTo(2);
+        assertThat(SourceCheckStore.read(store).get("spring/a").flag()).isFalse();
+    }
+
+    @Test
+    void AC5_고른_단락이_없으면_부르지_않고_판정_실패로_남긴다() throws IOException {
+        html.put(REF_A, "<main></main>");
+
+        Summary s = run(cards, options());
+
+        assertThat(llmCalls.get()).isEqualTo(1);
+        assertThat(SourceCheckStore.read(store).get("spring/a").flagReasons())
+                .containsExactly("판정 실패: 본문 없음 (고른 단락 0개)");
+        assertThat(s.failed()).isEqualTo(1);
+        assertThat(log).anyMatch(l -> l.contains("예상 호출 1회"));
+    }
+
+    @Test
+    void AC7_판정_단락_캐시에_판정_방식_버전이_남는다() throws IOException {
+        run(cards, options());
+
+        assertThat(Files.readString(pages.resolve("spring/a.json"), StandardCharsets.UTF_8))
+                .contains(SourceJudge.PROMPT_VERSION);
+    }
+
+    @Test
     void AC11_카드_해시가_Node와_같다() throws IOException {
         Path file = Path.of("src/test/resources/seedsource/hash-card.md");
         SeedCard c =
                 SeedCard.parse("spring/hash-card", Files.readString(file, StandardCharsets.UTF_8));
 
         // scripts/test/seed-check.test.mjs AC11과 같은 상수
-        assertThat(SourceCheckStore.cardHash(c)).isEqualTo("5355b7e2e77ba09d");
+        assertThat(SourceCheckStore.cardHash(c)).isEqualTo("9866526a3a32bdd9");
     }
 }

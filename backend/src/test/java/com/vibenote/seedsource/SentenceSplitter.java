@@ -2,6 +2,7 @@ package com.vibenote.seedsource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -41,15 +42,23 @@ final class SentenceSplitter {
     /** 절 하나의 Markdown을 문장 목록으로 */
     static List<String> splitText(String markdown) {
         List<String> pieces = new ArrayList<>();
-        String fence = null;
+        Pattern close = null;
         for (String raw : markdown.split("\n", -1)) {
-            Matcher f = FENCE.matcher(raw);
-            if (fence != null) {
-                if (f.matches() && raw.strip().startsWith(fence)) fence = null;
+            if (close != null) {
+                // 닫는 줄은 여는 펜스와 같은 문자가 그 길이 이상이고 뒤에 아무것도 없다 (```java는 닫는 줄이 아니다)
+                if (close.matcher(raw).matches()) close = null;
                 continue;
             }
+            Matcher f = FENCE.matcher(raw);
             if (f.matches()) {
-                fence = f.group(1);
+                String fence = f.group(1);
+                close =
+                        Pattern.compile(
+                                "^ {0,3}"
+                                        + Pattern.quote(fence.substring(0, 1))
+                                        + "{"
+                                        + fence.length()
+                                        + ",}\\s*$");
                 continue;
             }
             String line = raw.strip();
@@ -83,7 +92,8 @@ final class SentenceSplitter {
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
             if (c == '`') {
-                code = !code;
+                // 짝이 없는 백틱 하나는 인라인 코드가 아니다
+                if (code || line.indexOf('`', i + 1) >= 0) code = !code;
                 continue;
             }
             if (code || (c != '.' && c != '?' && c != '!')) continue;
@@ -107,7 +117,7 @@ final class SentenceSplitter {
     private static boolean abbreviation(String line, int dot) {
         int s = dot;
         while (s > 0 && (Character.isLetter(line.charAt(s - 1)) || line.charAt(s - 1) == '.')) s--;
-        String word = line.substring(s, dot).toLowerCase();
+        String word = line.substring(s, dot).toLowerCase(Locale.ROOT);
         return ABBREVIATIONS.contains(word);
     }
 

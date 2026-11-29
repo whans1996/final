@@ -22,18 +22,21 @@ export const cardKey = (file) => file.split('/').slice(-2).join('/').replace(/\.
 export const RUN_HINT = 'LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)';
 const EXCERPT = 400;
 
+/** 결과 파일. 없으면 null, 읽을 수 없으면(병합 충돌 표시 등) 예외 — 호출부가 경고로 바꾼다 */
 export function readStore(file) {
   if (!existsSync(file)) return null;
-  return JSON.parse(readFileSync(file, 'utf8'));
+  const store = JSON.parse(readFileSync(file, 'utf8'));
+  if (!store || typeof store !== 'object' || typeof store.cards !== 'object') throw new Error('cards 객체 없음');
+  return store;
 }
 
-/** 판정에 쓴 단락 캐시(.harness). 페이지 해시가 판정 때와 같을 때만 발췌로 쓴다 */
-function readPassages(pagesDir, key, pageHash) {
+/** 판정에 쓴 단락 캐시(.harness). 페이지 해시와 판정 방식 버전이 판정 때와 같을 때만 발췌로 쓴다 (단락 번호가 같은 단락을 가리키게) */
+function readPassages(pagesDir, key, entry) {
   const file = join(pagesDir, `${key}.json`);
-  if (!pageHash || !existsSync(file)) return null;
+  if (!entry.pageHash || !existsSync(file)) return null;
   try {
     const p = JSON.parse(readFileSync(file, 'utf8'));
-    if (p.pageHash !== pageHash) return null;
+    if (p.pageHash !== entry.pageHash || p.promptVersion !== entry.promptVersion) return null;
     return new Map((p.passages ?? []).map((x) => [x.no, x.text]));
   } catch {
     return null;
@@ -63,6 +66,12 @@ export function checkSource(cards, store, pagesDir) {
       warn(card.file, 'source', `③ 판정 없음 → ${RUN_HINT}`);
       continue;
     }
+    // reference를 먼저 본다: 고친 reference로 다시 돌리기 전까지 옛 주소의 열림 실패·판정을 보여 주지 않게
+    if (e.reference !== reference) {
+      totals.stale++;
+      warn(card.file, 'source', `③ 판정 낡음 (판정 뒤 reference가 바뀜) → ${RUN_HINT}`);
+      continue;
+    }
     if (e.open && !e.open.ok) {
       totals.flagged++;
       warn(card.file, 'source', `③ 플래그: ${(e.flagReasons ?? []).join(', ') || `열리지 않음: ${e.open.note}`}`);
@@ -74,9 +83,9 @@ export function checkSource(cards, store, pagesDir) {
       warn(card.file, 'source', `③ 판정 없음 (열림만 확인함) → ${RUN_HINT}`);
       continue;
     }
-    if (e.cardHash !== cardHash(card) || e.reference !== reference) {
+    if (e.cardHash !== cardHash(card)) {
       totals.stale++;
-      warn(card.file, 'source', `③ 판정 낡음 (판정 뒤 ${e.reference !== reference ? 'reference' : '카드 문장'}가 바뀜) → ${RUN_HINT}`);
+      warn(card.file, 'source', `③ 판정 낡음 (판정 뒤 카드 문장이 바뀜) → ${RUN_HINT}`);
       continue;
     }
     totals.judged++;
@@ -84,7 +93,7 @@ export function checkSource(cards, store, pagesDir) {
     if (!e.flag) continue;
     totals.flagged++;
     warn(card.file, 'source', `③ 플래그: ${(e.flagReasons ?? []).join(', ')}`);
-    const passages = readPassages(pagesDir, key, e.pageHash);
+    const passages = readPassages(pagesDir, key, e);
     flags.push({
       file: card.file,
       key,

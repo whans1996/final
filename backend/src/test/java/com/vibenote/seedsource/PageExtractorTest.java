@@ -111,4 +111,12 @@ class PageExtractorTest {
                 .hasSize(PageExtractor.MAX_PARAGRAPH + 1)
                 .endsWith("…");
     }
+
+    @Test
+    void AC3_body가_루트면_body에_바로_있는_글자도_단락이다() {
+        assertThat(
+                        PageExtractor.extract("<body>직접 쓴 글 <b>굵게</b><p>문단</p></body>", null)
+                                .paragraphs())
+                .containsExactly("직접 쓴 글 굵게", "문단");
+    }
 }

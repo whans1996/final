@@ -8,6 +8,7 @@ reference: https://docs.spring.io/spring-framework/reference/
 ## summary
 
 Java 러너와 Node 보고서가 같은 카드 해시를 내는지 확인하는 픽스처다.
+ 
 
 ## body
 
@@ -18,9 +19,23 @@ Java 러너와 Node 보고서가 같은 카드 해시를 내는지 확인하는 
 // 코드 블록도 해시에 들어간다
 ```
 
+~~~yaml
+## not-a-section
+~~~
+
+````markdown
+```
+## also-not-a-section
+```
+````
+  
+   
+
 ## body-junior
 
 주니어 본문이다.
+
+## body-senior
 
 ## example
 

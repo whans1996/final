@@ -56,6 +56,19 @@ class PageFetcherTest {
                     }
                     respond(ex, 200, "text/html", "<p>늦음</p>");
                 });
+        server.createContext(
+                "/badlocation",
+                ex -> {
+                    ex.getResponseHeaders().add("Location", "/bad path with space");
+                    respond(ex, 302, "text/html", "");
+                });
+        server.createContext(
+                "/ftp",
+                ex -> {
+                    ex.getResponseHeaders().add("Location", "ftp://127.0.0.1/file");
+                    respond(ex, 302, "text/html", "");
+                });
+        server.createContext("/big", ex -> respond(ex, 200, "text/html", "가".repeat(400)));
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
         fetcher = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500));
@@ -146,5 +159,32 @@ class PageFetcherTest {
 
         assertThat(second.ok()).isTrue();
         assertThat(pageHits.get()).isEqualTo(1);
+    }
+
+    @Test
+    void AC2_Location_형식이_잘못되면_열리지_않음이고_예외로_멈추지_않는다() {
+        Fetch f = fetcher.fetch(base + "/badlocation");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("URL 형식 오류");
+    }
+
+    @Test
+    void AC2_http_https가_아닌_스킴으로는_따라가지_않는다() {
+        Fetch f = fetcher.fetch(base + "/ftp");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("http·https가 아닌 주소").contains("ftp");
+    }
+
+    @Test
+    void AC2_본문이_상한을_넘으면_열리지_않음이다() {
+        PageFetcher small = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500), 1_000);
+
+        Fetch f = small.fetch(base + "/big");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("본문이 너무 큼");
+        assertThat(small.fetch(base + "/page").html()).contains("본문");
     }
 }

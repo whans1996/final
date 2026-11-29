@@ -82,15 +82,15 @@ final class PageExtractor {
 
         List<String> paragraphs = new ArrayList<>();
         List<Element> sources = new ArrayList<>();
-        walk(root, paragraphs, sources);
+        walk(root, true, paragraphs, sources); // 루트(body 등)는 블록으로 본다: 바로 안의 글자도 단락이 된다
 
         int total = paragraphs.stream().mapToInt(String::length).sum();
         return new Page(
                 List.copyOf(paragraphs), fragment(root, fragment, sources), total < SHORT_TEXT);
     }
 
-    private static void walk(Element el, List<String> out, List<Element> sources) {
-        boolean block = BLOCKS.contains(el.normalName());
+    private static void walk(Element el, boolean root, List<String> out, List<Element> sources) {
+        boolean block = root || BLOCKS.contains(el.normalName());
         if (block && !hasBlockDescendant(el)) {
             add(el.normalName().equals("pre") ? el.wholeText() : el.text(), el, out, sources);
             return;
@@ -110,7 +110,7 @@ final class PageExtractor {
         for (Element child : el.children()) {
             if (block && !BLOCKS.contains(child.normalName()) && !hasBlockDescendant(child))
                 continue;
-            walk(child, out, sources);
+            walk(child, false, out, sources);
         }
     }
 

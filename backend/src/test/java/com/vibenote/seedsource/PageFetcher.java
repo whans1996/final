@@ -1,16 +1,21 @@
 package com.vibenote.seedsource;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 카드 reference 페이지를 받는다 (K-3b AC2). 리다이렉트는 직접 따라가며 홉마다 호스트가 허용 목록(DS-01 출처) 안인지 본다. 200·HTML이면
@@ -28,17 +33,28 @@ final class PageFetcher {
     record Fetch(boolean ok, int status, String finalUrl, String html, String note) {}
 
     static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
+
+    /** 본문 상한. 공식 문서 한 페이지는 이보다 훨씬 작다 (느리게 끝없이 보내는 응답에 메모리를 쓰지 않게) */
+    static final int DEFAULT_MAX_BYTES = 5 * 1024 * 1024;
+
     private static final int MAX_REDIRECTS = 5;
     private static final String USER_AGENT = "VibeNote-seed-source-check/1.0";
+    private static final Pattern CHARSET = Pattern.compile("(?i)charset=\"?([\\w.:-]+)");
 
     private final Set<String> allowedHosts;
     private final Duration timeout;
+    private final int maxBytes;
     private final HttpClient client;
     private final Map<String, Fetch> cache = new HashMap<>();
 
     PageFetcher(Set<String> allowedHosts, Duration timeout) {
+        this(allowedHosts, timeout, DEFAULT_MAX_BYTES);
+    }
+
+    PageFetcher(Set<String> allowedHosts, Duration timeout, int maxBytes) {
         this.allowedHosts = Set.copyOf(allowedHosts);
         this.timeout = timeout;
+        this.maxBytes = maxBytes;
         this.client =
                 HttpClient.newBuilder()
                         .followRedirects(HttpClient.Redirect.NEVER)
@@ -69,6 +85,10 @@ final class PageFetcher {
             return new Fetch(false, 0, url, null, "URL 형식 오류");
         }
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+            if (!scheme.equals("https") && !scheme.equals("http")) {
+                return new Fetch(false, 0, uri.toString(), null, "http·https가 아닌 주소: " + scheme);
+            }
             String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
             if (!allowedHosts.contains(host)) {
                 return new Fetch(
@@ -78,7 +98,8 @@ final class PageFetcher {
                         null,
                         (hop == 0 ? "허용 밖 호스트: " : "허용 밖 호스트로 리다이렉트: ") + host);
             }
-            HttpResponse<String> res;
+            HttpResponse<InputStream> res;
+            byte[] bytes;
             try {
                 res =
                         client.send(
@@ -88,24 +109,20 @@ final class PageFetcher {
                                         .header("Accept", "text/html")
                                         .GET()
                                         .build(),
-                                HttpResponse.BodyHandlers.ofString());
+                                HttpResponse.BodyHandlers.ofInputStream());
+                try (InputStream in = res.body()) {
+                    bytes = in.readNBytes(maxBytes + 1);
+                }
             } catch (HttpTimeoutException e) {
-                return new Fetch(
-                        false,
-                        0,
-                        uri.toString(),
-                        null,
-                        "타임아웃("
-                                + (timeout.toMillis() % 1000 == 0
-                                        ? timeout.toSeconds() + "초"
-                                        : timeout.toMillis() + "ms")
-                                + ")");
+                return new Fetch(false, 0, uri.toString(), null, "타임아웃(" + seconds(timeout) + ")");
             } catch (IOException e) {
                 return new Fetch(
                         false, 0, uri.toString(), null, "연결 실패: " + e.getClass().getSimpleName());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return new Fetch(false, 0, uri.toString(), null, "중단됨");
+            } catch (IllegalArgumentException e) {
+                return new Fetch(false, 0, uri.toString(), null, "URL 형식 오류");
             }
             int status = res.statusCode();
             if (status >= 300 && status < 400) {
@@ -114,7 +131,11 @@ final class PageFetcher {
                     return new Fetch(
                             false, status, uri.toString(), null, status + " 리다이렉트에 Location 없음");
                 }
-                uri = URI.create(withoutFragment(uri.resolve(location).toString()));
+                try {
+                    uri = URI.create(withoutFragment(uri.resolve(location).toString()));
+                } catch (IllegalArgumentException e) {
+                    return new Fetch(false, status, uri.toString(), null, "리다이렉트 URL 형식 오류");
+                }
                 continue;
             }
             if (status != 200) {
@@ -124,8 +145,28 @@ final class PageFetcher {
             if (!type.toLowerCase(Locale.ROOT).contains("html")) {
                 return new Fetch(false, status, uri.toString(), null, "HTML 아님 (" + type + ")");
             }
-            return new Fetch(true, status, uri.toString(), res.body(), null);
+            if (bytes.length > maxBytes) {
+                return new Fetch(
+                        false, status, uri.toString(), null, "본문이 너무 큼 (" + maxBytes + "바이트 초과)");
+            }
+            return new Fetch(true, status, uri.toString(), new String(bytes, charset(type)), null);
         }
         return new Fetch(false, 0, uri.toString(), null, "리다이렉트가 " + MAX_REDIRECTS + "번을 넘음");
+    }
+
+    private static Charset charset(String contentType) {
+        Matcher m = CHARSET.matcher(contentType);
+        if (m.find()) {
+            try {
+                return Charset.forName(m.group(1));
+            } catch (IllegalArgumentException e) {
+                return StandardCharsets.UTF_8;
+            }
+        }
+        return StandardCharsets.UTF_8;
+    }
+
+    private static String seconds(Duration d) {
+        return d.toMillis() % 1000 == 0 ? d.toSeconds() + "초" : d.toMillis() + "ms";
     }
 }

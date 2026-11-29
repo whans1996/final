@@ -135,4 +135,20 @@ class SentenceSplitterTest {
         assertThat(c.sections()).containsOnlyKeys("summary", "body", "example");
         assertThat(c.sections().get("body")).startsWith("## 주의");
     }
+
+    @Test
+    void AC1_코드_블록_안의_정보_문자열이_붙은_펜스_줄은_닫는_줄이_아니다() {
+        assertThat(
+                        SentenceSplitter.splitText(
+                                "````markdown\n```java\n코드 안의 문장이다.\n```\n````\n밖의 문장은 여기 있다."))
+                .containsExactly("밖의 문장은 여기 있다.");
+        assertThat(SentenceSplitter.splitText("```\n```java 안\n아직 코드 안이다.\n```\n밖의 문장은 여기 있다."))
+                .containsExactly("밖의 문장은 여기 있다.");
+    }
+
+    @Test
+    void AC1_짝이_없는_백틱은_인라인_코드로_보지_않는다() {
+        assertThat(SentenceSplitter.splitLine("백틱 ` 하나가 있는 문장이다. 다음 문장이다."))
+                .containsExactly("백틱 ` 하나가 있는 문장이다.", "다음 문장이다.");
+    }
 }

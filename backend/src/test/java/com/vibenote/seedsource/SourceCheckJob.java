@@ -121,9 +121,17 @@ final class SourceCheckJob {
             actions.put(p, a);
         }
         long openFailed = actions.values().stream().filter(a -> a == Action.OPEN_FAILED).count();
+        // 고른 단락이 0개인 카드는 부르지 않는다 (결과가 늘 근거 없음이라 크레딧만 쓴다)
+        long noText =
+                actions.entrySet().stream()
+                        .filter(
+                                e ->
+                                        e.getValue() == Action.JUDGE
+                                                && e.getKey().passages().isEmpty())
+                        .count();
         log.accept(
                 "판정할 카드 %d장 / 그대로 둘 카드 %d장 / 예상 호출 %d회 (열리지 않음 %d장)"
-                        .formatted(toJudge, cards.size() - toJudge, toJudge, openFailed));
+                        .formatted(toJudge, cards.size() - toJudge, toJudge - noText, openFailed));
 
         int judged = 0;
         int kept = 0;
@@ -140,8 +148,13 @@ final class SourceCheckJob {
             Action a = actions.get(p);
             switch (a) {
                 case JUDGE -> {
-                    if (judged > 0 && o.pauseMs() > 0) pause(o.pauseMs());
-                    Judgement j = judge.judge(p.card(), p.sentences(), p.passages());
+                    Judgement j;
+                    if (p.passages().isEmpty()) {
+                        j = Judgement.failed("본문 없음 (고른 단락 0개)", 0);
+                    } else {
+                        if (calls > 0 && o.pauseMs() > 0) pause(o.pauseMs());
+                        j = judge.judge(p.card(), p.sentences(), p.passages());
+                    }
                     judged++;
                     calls += j.calls();
                     in += j.inputTokens();
@@ -211,6 +224,8 @@ final class SourceCheckJob {
         m.put("finalUrl", f.finalUrl());
         m.put("pageHash", pageHash);
         m.put("note", note);
+        // 단락 번호는 추출·고르기 방식에 따른다. 보고서는 판정 때와 버전·페이지 해시가 같을 때만 발췌로 쓴다
+        m.put("promptVersion", SourceJudge.PROMPT_VERSION);
         List<Object> list = new ArrayList<>();
         for (Passage p : passages) {
             Map<String, Object> pm = new LinkedHashMap<>();
@@ -226,6 +241,8 @@ final class SourceCheckJob {
     private static boolean upToDate(Entry old, Prepared p, Options o) {
         return old != null
                 && old.cardHash() != null
+                // 판정 실패(일시적인 429·타임아웃 등)는 다음 실행에서 다시 판정한다
+                && !old.sentences().isEmpty()
                 && Objects.equals(old.cardHash(), p.cardHash())
                 && Objects.equals(old.reference(), p.card().reference())
                 && Objects.equals(old.pageHash(), p.pageHash())
@@ -271,6 +288,11 @@ final class SourceCheckJob {
 
     /** 이전 판정은 그대로 두고 열림 결과와 그에 따른 플래그 이유만 바꾼다 */
     private static Entry reopened(Entry old, Prepared p) {
+        boolean moved = !Objects.equals(old.reference(), p.card().reference());
+        if (moved && !p.fetch().ok()) {
+            // 새 reference가 열리지 않으면 옛 reference로 한 판정은 의미가 없다 → 새 주소의 열림 실패로 남긴다
+            return empty(p, List.of("열리지 않음: " + p.fetch().note()));
+        }
         List<String> reasons;
         if (!p.fetch().ok()) {
             reasons = List.of("열리지 않음: " + p.fetch().note());
@@ -285,7 +307,8 @@ final class SourceCheckJob {
         } else {
             reasons = old.flagReasons().stream().filter(r -> !r.startsWith("열리지 않음")).toList();
         }
-        return old.withOpen(p.card().reference(), p.fetch().finalUrl(), open(p), reasons);
+        // reference·최종 URL은 판정 때 값 그대로 둔다. reference가 바뀌었으면 보고서가 "판정 낡음"으로 알린다
+        return old.withOpen(open(p), reasons);
     }
 
     private static Entry empty(Prepared p, List<String> reasons) {

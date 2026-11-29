@@ -87,4 +87,10 @@ class SeedSourceSettingsTest {
         assertThatThrownBy(() -> settings(Map.of("seedSource.limit", "0")))
                 .hasMessageContaining("limit");
     }
+
+    @Test
+    void AC9_값_없이_준_force도_다시_판정이다() {
+        assertThat(settings(Map.of("seedSource.force", "")).force()).isTrue();
+        assertThat(settings(Map.of("seedSource.force", "false")).force()).isFalse();
+    }
 }

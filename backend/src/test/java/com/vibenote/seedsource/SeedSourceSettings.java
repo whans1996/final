@@ -23,12 +23,13 @@ record SeedSourceSettings(
         }
         int limit = Integer.parseInt(value(props, "limit", String.valueOf(Integer.MAX_VALUE)));
         if (limit < 1) throw new IllegalArgumentException("-Plimit는 1 이상이어야 합니다: " + limit);
-        String force = value(props, "force", "false");
+        // -Pforce처럼 값 없이 주면 Gradle이 빈 문자열을 넘긴다 → true
+        String force = props.apply("force");
         return new SeedSourceSettings(
                 blankToNull(props.apply("card")),
                 blankToNull(props.apply("category")),
                 limit,
-                force.isEmpty() || Boolean.parseBoolean(force),
+                force != null && (force.isBlank() || Boolean.parseBoolean(force.strip())),
                 judge.equals("gms"),
                 Long.parseLong(value(props, "pauseMs", "1000")));
     }
