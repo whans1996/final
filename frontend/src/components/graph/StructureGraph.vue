@@ -321,7 +321,7 @@ const controlClass =
 
     <div class="flex flex-col gap-3 lg:flex-row">
       <div
-        class="structure-graph-box relative h-[420px] min-w-0 flex-1 overflow-hidden rounded-md border border-border bg-bg sm:h-[560px]"
+        class="structure-graph-box relative h-[420px] min-w-0 overflow-hidden rounded-md border border-border bg-bg sm:h-[560px] lg:flex-1"
         role="group"
         :aria-label="groupLabel"
         data-role="graph-box"

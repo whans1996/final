@@ -423,6 +423,9 @@ describe('StructureGraph', () => {
     const box = w.find('[data-role="graph-box"]')
     expect(box.classes()).toContain('h-[420px]')
     expect(box.classes()).toContain('sm:h-[560px]')
+    // 세로 배치(1024 미만)에서 flex-1(basis 0)이 높이를 0으로 접지 않게 가로 배치에서만 늘린다 (#274)
+    expect(box.classes()).not.toContain('flex-1')
+    expect(box.classes()).toContain('lg:flex-1')
   })
 
   it('AC12 동작 줄이기면 duration 0이고 강조 전환이 없다', async () => {
