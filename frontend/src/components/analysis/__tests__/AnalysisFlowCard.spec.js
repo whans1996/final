@@ -1,6 +1,18 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
+
+vi.mock('@/api/analyses', () => ({
+  fetchAnalysisFile: vi.fn(() =>
+    Promise.resolve({
+      id: 101,
+      path: 'src/main/java/todo/TodoController.java',
+      content: 'class A {}',
+    }),
+  ),
+}))
+const tokenize = vi.fn(() => Promise.resolve(null))
+vi.mock('@/composables/useShiki', () => ({ useShiki: () => ({ tokenize }) }))
 
 function flow(partial) {
   return {
@@ -91,5 +103,57 @@ describe('AnalysisFlowCard (F-07)', () => {
     expect(wrapper.text()).toContain('AI 응답 형식이 올바르지 않습니다.')
     await wrapper.find('[data-action="retry-flow"]').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+
+  it('U-1a AC7 DONE 카드(남의 공개 분석 포함)에 "흐름 재생"을 누르면 단계 목록 자리에 재생이 열리고 "목록으로"로 돌아온다', async () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: { flow: flow(), analysisId: 3, readonly: true },
+    })
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-replay]').exists()).toBe(true)
+    expect(wrapper.find('[data-step]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="open-replay"]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="replay-close"]').trigger('click')
+    expect(wrapper.find('[data-replay]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-step]')).toHaveLength(2)
+  })
+
+  it('U-1a AC13 재생을 열면 패널로, "목록으로"면 "흐름 재생" 버튼으로 포커스를 옮긴다', async () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: { flow: flow(), analysisId: 3 },
+      attachTo: document.body,
+    })
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-replay]').element)
+
+    await wrapper.get('[data-action="replay-close"]').trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(wrapper.get('[data-action="open-replay"]').element)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['PENDING', { status: 'PENDING', summary: null, steps: null }],
+    ['FAILED', { status: 'FAILED', errorMessage: '실패', summary: null, steps: null }],
+    ['steps 빈 배열', { steps: [] }],
+  ])('U-1a AC7 %s 카드에는 "흐름 재생"이 없다', (_, partial) => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow(partial), analysisId: 3 } })
+    expect(wrapper.find('[data-action="open-replay"]').exists()).toBe(false)
+  })
+
+  it('U-1a AC14 재생을 열기 전에는 Shiki를 부르지 않는다', async () => {
+    tokenize.mockClear()
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow(), analysisId: 3 } })
+    await flushPromises()
+    expect(tokenize).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await flushPromises()
+    expect(tokenize).toHaveBeenCalledWith('class A {}', 'java')
   })
 })
