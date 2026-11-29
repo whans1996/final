@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 22:05 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-274-u1b-ui-verify
+갱신: 2026-11-29 22:07 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-274-u1b-ui-verify
 
 ## 현재 기능
 
@@ -18,7 +18,6 @@
 ## 바로 다음 할 일
 
 1. `/pr-review` (Opus/high): reviewer → PR (`Closes #274`, `Roadmap` 줄 없음, 코드 변경 있음: 배치 개정) → `node scripts/pr-screens.mjs SC-07` → Codex 루프
-2. 원격 `feature/U-1b-structure-graph-flow` 삭제 여부 사용자 확인 대기
 
 ## 막힌 점 / 결정 필요
 - 없음
