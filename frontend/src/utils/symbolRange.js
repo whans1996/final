@@ -1,0 +1,346 @@
+// 실행 흐름 단계의 symbol(`TodoService.create`)로 파일 안 선언 블록의 줄 범위를 찾는다 (U-1a AC1~AC4).
+// BE가 줄 번호를 주지 않으므로 FE가 찾는다. 파서가 아니라 주석·문자열을 공백으로 지운 뒤 정규식과 괄호 짝으로 찾는
+// 근사치라, 못 찾으면 null을 돌려주고 화면이 "위치를 찾지 못했어요"를 알린다 (예외를 던지지 않는다).
+// 지운 자리는 같은 길이의 공백으로 채워 오프셋과 줄 번호가 원문과 같다.
+
+const MAX_LINES = 80
+const IDENT = /^[A-Za-z_$][\w$]*$/
+const JS_EXT = new Set(['js', 'mjs', 'ts', 'vue'])
+const XML_TAGS = 'select|insert|update|delete|sql|resultMap'
+// Java에서 `키워드 create(`는 호출이다
+const JAVA_CALL_WORDS = new Set(['new', 'return', 'throw', 'else', 'case', 'yield', 'await'])
+const JAVA_THROWS = /^throws\s+[\w$.]+(?:\s*,\s*[\w$.]+)*/
+// 메서드 축약 앞에 올 수 있는 수식어만큼만 본다 (긴 줄에서 정규식을 돌리지 않게)
+const JS_PREFIX_MAX = 200
+const JS_METHOD_PREFIX =
+  /^[ \t]*(?:(?:async|static|public|private|protected|readonly|override|get|set)[ \t]+)*\*?[ \t]*$/
+
+/**
+ * @param {string|null} content 파일 내용
+ * @param {string|null} symbol `Class.method`·`Class#method`·`Class::method()`·`Class`
+ * @param {string|null} path 확장자로 언어를 고른다
+ * @returns {{ start: number, end: number } | null} 1부터 센 줄 범위 (최대 80줄)
+ */
+export function findSymbolRange(content, symbol, path) {
+  if (typeof content !== 'string' || typeof symbol !== 'string' || typeof path !== 'string') {
+    return null
+  }
+  const parts = splitSymbol(symbol)
+  if (!parts) return null
+  const ext = extension(path)
+  try {
+    let range = null
+    if (ext === 'xml') range = findXml(content, parts.name)
+    else if (ext === 'java' || JS_EXT.has(ext)) range = findCode(content, parts, ext)
+    if (!range) return null
+    return { start: range.start, end: Math.min(range.end, range.start + MAX_LINES - 1) }
+  } catch {
+    return null
+  }
+}
+
+function splitSymbol(symbol) {
+  const trimmed = symbol.trim().replace(/\(.*\)\s*$/s, '')
+  const parts = trimmed.split(/::|#|\./).filter(Boolean)
+  const name = parts.at(-1)
+  if (!name || !IDENT.test(name)) return null
+  const owner = parts.length >= 2 && IDENT.test(parts.at(-2)) ? parts.at(-2) : null
+  return { name, owner, single: parts.length === 1 }
+}
+
+function extension(path) {
+  const base = path.split(/[/\\]/).pop() ?? ''
+  const dot = base.lastIndexOf('.')
+  return dot < 0 ? '' : base.slice(dot + 1).toLowerCase()
+}
+
+function escapeRegExp(text) {
+  return text.replace(/[$]/g, '\\$')
+}
+
+// ---------- 지우기 (주석·문자열 → 공백) ----------
+
+function blank(chars, from, to) {
+  for (let k = from; k < to && k < chars.length; k++) {
+    if (chars[k] !== '\n' && chars[k] !== '\r') chars[k] = ' '
+  }
+}
+
+function maskCode(src) {
+  const out = src.split('')
+  const n = src.length
+  let i = 0
+  while (i < n) {
+    const c = src[i]
+    const d = src[i + 1]
+    if (c === '/' && d === '/') {
+      const j = src.indexOf('\n', i)
+      const stop = j < 0 ? n : j
+      blank(out, i, stop)
+      i = stop
+    } else if (c === '/' && d === '*') {
+      const j = src.indexOf('*/', i + 2)
+      const stop = j < 0 ? n : j + 2
+      blank(out, i, stop)
+      i = stop
+    } else if (src.startsWith('"""', i)) {
+      const j = src.indexOf('"""', i + 3)
+      const stop = j < 0 ? n : j + 3
+      blank(out, i, stop)
+      i = stop
+    } else if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1
+      while (j < n) {
+        const e = src[j]
+        if (e === '\\') j += 2
+        else if (e === c) {
+          j++
+          break
+        } else if (e === '\n' && c !== '`') break
+        else j++
+      }
+      blank(out, i, j)
+      i = j
+    } else {
+      i++
+    }
+  }
+  return out.join('')
+}
+
+// .vue는 <script> 블록 안만 남긴다 (template 글의 따옴표·괄호가 지우기를 흔들지 않게)
+// 여는 태그·닫는 태그를 차례로 한 번씩만 찾아 깨진 입력에서도 O(n)이다 (reviewer)
+function onlyScript(src) {
+  const out = src.split('')
+  const open = /<script\b[^<>]{0,2000}>/gi
+  const close = /<\/script\s*>/gi
+  let kept = 0
+  let m
+  while ((m = open.exec(src))) {
+    const bodyStart = m.index + m[0].length
+    blank(out, kept, bodyStart)
+    close.lastIndex = bodyStart
+    const end = close.exec(src)
+    if (!end) return out.join('')
+    kept = end.index
+    open.lastIndex = end.index + end[0].length
+  }
+  blank(out, kept, src.length)
+  return out.join('')
+}
+
+// ---------- 위치 계산 ----------
+
+function lineIndex(text) {
+  const starts = [0]
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1)
+  const lineOf = (offset) => {
+    let lo = 0
+    let hi = starts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (starts[mid] <= offset) lo = mid
+      else hi = mid - 1
+    }
+    return lo + 1
+  }
+  // n번째 줄 끝(다음 줄 시작) 오프셋. 괄호 짝 찾기를 선언 줄 + 3줄 안으로 묶는 데 쓴다
+  lineOf.endOf = (n) => (n < starts.length ? starts[n] : text.length)
+  return lineOf
+}
+
+// 선언 줄과 다음 3줄 (매개변수·본문 `{`를 찾는 범위)
+const nearEnd = (lineOf, idx) => lineOf.endOf(lineOf(idx) + 3)
+
+function matchPair(text, open, openChar, closeChar, limit = text.length) {
+  let depth = 0
+  for (let i = open; i < limit; i++) {
+    if (text[i] === openChar) depth++
+    else if (text[i] === closeChar && --depth === 0) return i
+  }
+  return -1
+}
+
+function skipSpace(text, i) {
+  while (i < text.length && /\s/.test(text[i])) i++
+  return i
+}
+
+function prevToken(text, idx) {
+  let i = idx - 1
+  const floor = Math.max(-1, idx - 1000)
+  while (i > floor && /\s/.test(text[i])) i--
+  if (i < 0) return { char: undefined, word: '' }
+  let j = i
+  while (j >= 0 && /[\w$]/.test(text[j])) j--
+  return { char: text[i], at: i, word: text.slice(j + 1, i + 1) }
+}
+
+// ---------- Java·JS ----------
+
+function findCode(content, parts, ext) {
+  const masked = maskCode(ext === 'vue' ? onlyScript(content) : content)
+  const lineOf = lineIndex(masked)
+  const isJava = ext === 'java'
+  const typeLine = (name) => {
+    const at = findType(masked, name)
+    return at < 0 ? null : { start: lineOf(at), end: lineOf(at) }
+  }
+
+  // 이름 하나만 오면 타입 선언 줄을 먼저 보고, 없으면 같은 이름의 함수를 찾는다
+  if (parts.single) {
+    return typeLine(parts.name) ?? findDecl(masked, lineOf, parts.name, 0, masked.length, isJava)
+  }
+
+  // 클래스 부분과 같은 이름의 타입이 있으면 그 타입 블록 안에서 찾는다 (AC2)
+  let from = 0
+  let to = masked.length
+  const ownerAt = parts.owner ? findType(masked, parts.owner) : -1
+  if (ownerAt >= 0) {
+    from = ownerAt
+    const open = masked.indexOf('{', ownerAt)
+    const close = open < 0 ? -1 : matchPair(masked, open, '{', '}')
+    if (close >= 0) to = close
+  }
+  // `com.demo.TodoController`처럼 끝이 타입 이름이면 그 선언 줄
+  return findDecl(masked, lineOf, parts.name, from, to, isJava) ?? typeLine(parts.name)
+}
+
+function findType(masked, name) {
+  const re = new RegExp(
+    `(?<![\\w$.])(?:@interface|class|interface|enum|record)\\s+${escapeRegExp(name)}(?![\\w$])`,
+    'g',
+  )
+  const m = re.exec(masked)
+  return m ? m.index : -1
+}
+
+function findDecl(masked, lineOf, name, from, to, isJava) {
+  const re = new RegExp(`(?<![\\w$])${escapeRegExp(name)}(?![\\w$])`, 'g')
+  re.lastIndex = from
+  let m
+  while ((m = re.exec(masked)) && m.index < to) {
+    const bodyOpen = isJava
+      ? javaBody(masked, lineOf, m.index, name)
+      : jsBody(masked, lineOf, m.index, name)
+    if (bodyOpen === null) continue
+    const start = lineOf(m.index)
+    const close = bodyOpen < 0 ? -1 : matchPair(masked, bodyOpen, '{', '}')
+    return { start, end: close < 0 ? start : lineOf(close) }
+  }
+  return null
+}
+
+// 선언이면 본문 `{` 위치, 선언이 아니면 null
+function javaBody(masked, lineOf, idx, name) {
+  const paren = skipSpace(masked, idx + name.length)
+  if (masked[paren] !== '(') return null
+  // 앞이 `.`·`=`·`(`·`,`·연산자거나 `new`·`return` 같은 키워드면 호출이다.
+  // 반환 타입(`Todo`·`List<Todo>`·`int[]`)이나 줄 시작(`{`·`}`·`;` 뒤)만 선언으로 본다
+  const prev = prevToken(masked, idx)
+  if (prev.char !== undefined) {
+    if (/[\w$]/.test(prev.char)) {
+      if (JAVA_CALL_WORDS.has(prev.word)) return null
+    } else if (prev.char === '>') {
+      if (masked[prev.at - 1] === '-') return null // 람다 `->`
+    } else if (!['{', '}', ';', ']'].includes(prev.char)) {
+      return null
+    }
+  }
+  // 그 줄이나 다음 3줄 안에서 매개변수 짝 `)` 뒤에 공백·`throws A, B`만 있고 `{`가 나와야 선언이다.
+  // `create(x, () -> {`·`create(new Cb() {`·`if (n > create(x)) {` 같은 호출을 거른다 (reviewer)
+  const limit = nearEnd(lineOf, idx)
+  const close = matchPair(masked, paren, '(', ')', limit)
+  if (close < 0) return null
+  let i = skipSpace(masked, close + 1)
+  const throwsClause = JAVA_THROWS.exec(masked.slice(i, i + 500))
+  if (throwsClause) i = skipSpace(masked, i + throwsClause[0].length)
+  return i < limit && masked[i] === '{' ? i : null
+}
+
+function jsBody(masked, lineOf, idx, name) {
+  const after = skipSpace(masked, idx + name.length)
+  const prev = prevToken(masked, idx)
+
+  // function create( · async function* create(
+  if (
+    prev.word === 'function' ||
+    (prev.char === '*' && /function\s*\*\s*$/.test(masked.slice(0, idx)))
+  ) {
+    return masked[after] === '(' ? afterParams(masked, lineOf, after) : null
+  }
+
+  // 메서드 축약 create(…) { (줄 앞에는 수식어만, 닫는 괄호 뒤가 { 또는 TS 반환 타입 :)
+  if (masked[after] === '(') {
+    const lineStart = masked.lastIndexOf('\n', idx - 1) + 1
+    if (idx - lineStart > JS_PREFIX_MAX) return null
+    if (!JS_METHOD_PREFIX.test(masked.slice(lineStart, idx))) return null
+    const close = matchPair(masked, after, '(', ')', nearEnd(lineOf, idx))
+    if (close < 0) return null
+    const next = skipSpace(masked, close + 1)
+    if (masked[next] !== '{' && masked[next] !== ':') return null
+    return bodyFrom(masked, lineOf, next, lineOf(idx) + 3)
+  }
+
+  // create = (…) => · create = async (…) => · create: function (…) · create: (…) =>
+  const op = masked[after]
+  const isAssign = op === '=' && masked[after + 1] !== '=' && masked[after + 1] !== '>'
+  if (!isAssign && op !== ':') return null
+  if (op === ':' && prev.char === '?') return null
+  let i = skipSpace(masked, after + 1)
+  if (masked.startsWith('async', i) && !/[\w$]/.test(masked[i + 5] ?? ''))
+    i = skipSpace(masked, i + 5)
+  if (masked.startsWith('function', i) && !/[\w$]/.test(masked[i + 8] ?? '')) {
+    const paren = masked.indexOf('(', i)
+    return paren < 0 ? null : afterParams(masked, lineOf, paren)
+  }
+  if (masked[i] === '(') {
+    const close = matchPair(masked, i, '(', ')', nearEnd(lineOf, idx))
+    if (close < 0) return null
+    const arrow = skipSpace(masked, close + 1)
+    if (!masked.startsWith('=>', arrow) && masked[arrow] !== ':') return null
+    return bodyFrom(masked, lineOf, arrow, lineOf(idx) + 3)
+  }
+  // create = x => {
+  const single = /^[A-Za-z_$][\w$]*\s*=>/.exec(masked.slice(i, i + 200))
+  return single ? bodyFrom(masked, lineOf, i + single[0].length - 2, lineOf(idx) + 3) : null
+}
+
+function afterParams(masked, lineOf, paren) {
+  const close = matchPair(masked, paren, '(', ')', nearEnd(lineOf, paren))
+  return close < 0 ? null : bodyFrom(masked, lineOf, close + 1, lineOf(paren) + 3)
+}
+
+// 매개변수 뒤에서 본문 `{`를 찾는다. 화살표 뒤가 `{`가 아니면(식 본문) 블록 없음(-1)
+function bodyFrom(masked, lineOf, from, lastLine) {
+  for (let i = from; i < masked.length && lineOf(i) <= lastLine; i++) {
+    if (masked.startsWith('=>', i)) {
+      const next = skipSpace(masked, i + 2)
+      return masked[next] === '{' ? next : -1
+    }
+    if (masked[i] === '{') return i
+    if (masked[i] === ';') return null
+  }
+  return null
+}
+
+// ---------- MyBatis XML ----------
+
+function findXml(content, name) {
+  const masked = content.replace(/<!--[\s\S]*?(?:-->|$)/g, (m) => m.replace(/[^\r\n]/g, ' '))
+  const lineOf = lineIndex(masked)
+  const re = new RegExp(
+    `<(${XML_TAGS})\\b[^<>]{0,2000}?\\bid\\s*=\\s*(["'])${escapeRegExp(name)}\\2`,
+    'g',
+  )
+  const m = re.exec(masked)
+  if (!m) return null
+  const start = lineOf(m.index)
+  const openEnd = masked.indexOf('>', m.index + m[0].length)
+  if (openEnd < 0) return { start, end: start }
+  if (masked[openEnd - 1] === '/') return { start, end: lineOf(openEnd) }
+  const closeRe = new RegExp(`</${m[1]}\\s*>`, 'g')
+  closeRe.lastIndex = openEnd
+  const close = closeRe.exec(masked)
+  return { start, end: close ? lineOf(close.index) : start }
+}

@@ -174,6 +174,7 @@ function retryFlow(flow) {
           v-for="flow in flows"
           :key="flow.id"
           :flow="flow"
+          :analysis-id="analysisId"
           :busy="submitting || remaining <= 0"
           :readonly="readonly"
           @retry="retryFlow"
