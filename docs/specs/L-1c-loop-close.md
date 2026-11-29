@@ -70,6 +70,8 @@
 }
 ```
 
+- `quizAccuracy`는 푼 퀴즈가 없으면 null이다. `continueQuizzes`는 분석 생성 최신순 최대 3개이고, `continueTotal`은 전체 수다 (AC11).
+
 - 에러
 
 | 상태 | 코드 | 언제 |
@@ -180,7 +182,7 @@
 - [x] BE 구현 (green): 정의 쿼리 → 통계 → 제출(`review`·자동 완료·빈 날짜·DRAFT) → 복습 계획 필드 → 챌린지 → 추천 → 요약 API
 - [x] FE 구현 (green): QuizView 결과 줄 → ReviewPlanView 완료 표시 → 대시보드 학습 현황·이어서 학습(`useLatestRequest`)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (06 화면 설계서 SC-04·08·11 ✅, 03 ERD ✅, Schema.sql은 `/progress`·제출 전 `export-schema.mjs`)
