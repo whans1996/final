@@ -49,7 +49,7 @@ src/
 - API는 `vi.mock('@/api/xxx')`로 대체한다. 실제 백엔드에 의존하는 단위 테스트를 쓰지 않는다.
 - **테스트 이름에 spec의 AC 번호를 넣는다**: `it('AC3 빈 목록이면 안내 문구를 보여 준다', ...)`
 - 실제 화면 렌더링 확인은 `ui-verifier` 에이전트(`node scripts/ui-check.mjs`, Playwright)로 한다. PC마다 1회 `npx playwright install chromium`이 필요하다.
-- `vitest.config.js`는 테스트에서만 `reka-ui`·`vue-router`·`pinia`·`@vue/test-utils`를 미리 묶는다 (#267, reka-ui 배럴 600여 파일 때문에 느린 디스크에서 첫 import가 타임아웃). Vue를 쓰는 라이브러리를 새로 넣어 테스트에서 Vue 인스턴스가 갈리는 증상(중복 렌더·inject 실패)이 보이면 이 목록에 같이 넣는다.
+- `vitest.config.js`는 테스트에서만 `reka-ui`를 미리 한 파일로 묶는다 (#267, 배럴 588개 파일 때문에 느린 디스크에서 첫 import가 타임아웃). include에 넣은 패키지는 `vue`를 뺀 의존성이 번들 안에 복사되므로, `@vue/*` 하위 패키지를 끌고 오는 패키지(예: `@vue/test-utils`)는 넣지 않는다. `src`에서 reka-ui가 품은 `@vueuse/*`·`@floating-ui/vue`를 직접 import하면 번들 안 복사본과 갈린다.
 - API 모킹 예: `http.spec.js`처럼 `http.defaults.adapter`를 바꾸거나 `vi.mock('@/api/xxx')`를 쓴다.
 
 ## 명령어 (frontend 폴더에서)
