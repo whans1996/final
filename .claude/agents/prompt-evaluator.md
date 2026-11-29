@@ -59,3 +59,18 @@ Bash 도구는 Git Bash이므로 위처럼 `변수=값 명령` 형식으로 공�
 | level | 스키마 | 사실성 | 개념 재현율 | 비고 |
 문제점과 개선 제안 (프롬프트 파일:줄 + 바꿀 문장)
 ```
+
+## 시드 카드 출처 대조 (K-3b, `seedSource`)
+
+시드 카드 문장을 카드 `reference` 공식 문서 단락으로 GMS가 판정한다 (`docs/specs/K-3b-seed-source.md`). 프롬프트 평가와 별개지만 GMS 크레딧을 쓰므로 이 에이전트가 사람 요청으로만 돌린다.
+
+```
+cd backend && LLM_PROVIDER=gms ./gradlew seedSource --console=plain [-Pcard=<slug|category/slug>] [-Pcategory=<c>] [-Plimit=N] [-Pforce] [-PpauseMs=1000]
+cd backend && ./gradlew seedSource --console=plain -Pjudge=none   # LLM 없이 페이지 열림만 (크레딧 없음, 판정 단락 캐시를 받아 보고서 발췌가 붙음)
+node scripts/seed-check.mjs                                      # ③ 합계·플래그 목록 (.harness/seed-check/report.md)
+```
+
+- 공급자는 **GMS만** (Claude가 쓴 카드를 다른 계열이 판정, 결정로그 11-26). 다른 공급자면 러너가 실패한다. 모델은 `llm.gms.stage-models.seed_source`(없으면 `llm.gms.model`).
+- 러너는 페이지를 모두 받은 뒤 `판정할 카드 n장 / 그대로 둘 카드 m장 / 예상 호출 n회`를 먼저 출력한다. 카드·reference·페이지·모델·프롬프트 버전이 같은 카드는 부르지 않는다. 호출자가 범위를 정하지 않았으면 **`-Plimit=5`로 시범**을 돌려 쓴 크레딧(`GET https://gms.ssafy.io/gmsapi/key-info` 잔여 차이, 키 값은 출력하지 않는다)과 토큰을 보고하고, 전체 실행 전에 확인받는다.
+- 결과 `data/seed/source-check.json`은 커밋 대상이다(문장·판정·이유·단락 번호, 페이지 본문 없음). 페이지 단락 캐시 `.harness/seed-source/pages/`는 커밋하지 않는다.
+- 보고: 러너 마지막 줄의 합계(판정·그대로·열리지 않음·판정 실패·플래그·호출 수·입력/출력 토큰)와 `seed-check.mjs`의 ③ 줄, 플래그 카드 경로·이유. 시드 카드는 eval 데이터가 아니므로 문장을 옮겨도 된다. 근거 없음 비율이 높으면 원인이 단락 고르기인지(카드 하나를 `-Pcard`로 골라 판정 단락 캐시를 열어 본다) 적는다.

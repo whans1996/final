@@ -96,13 +96,13 @@
 |---|---|---|
 | AC1 | `SentenceSplitterTest#AC1_*` (코드 블록·제목 제외, 인라인 코드·약어·숫자, 8자 미만 붙이기, 수준별 절) | BE 단위 |
 | AC2 | `PageFetcherTest#AC2_*` (JDK `HttpServer`로 200·404·타임아웃·허용 밖 호스트 리다이렉트·HTML 아님, 같은 URL 한 번) | BE 단위 |
-| AC3 | `PageExtractorTest#AC3_*` (직접 만든 HTML 픽스처 `backend/src/test/resources/seedsource/*.html`. 실제 문서를 복사하지 않는다) | BE 단위 |
+| AC3 | `PageExtractorTest#AC3_*` (테스트 안에 직접 만든 HTML 문자열. 실제 문서를 복사하지 않는다) | BE 단위 |
 | AC4 | `PassageSelectorTest#AC4_*` (12,000자 이하 전부, 초과 시 첫 단락·조각 절 우선·점수순·원래 순서 번호, 결정성) | BE 단위 |
 | AC5·AC6 | `SourceJudgeTest#AC5_*`·`AC6_*` (가짜 LlmClient: 정상, 번호 누락·중복·범위 밖 → 재시도 → 판정 실패, 플래그 규칙 경계 29%/30%) | BE 단위 |
-| AC7·AC8 | `SourceCheckStoreTest#AC7_*`·`AC8_*` (임시 폴더, 바이트 결정성, 본문 미포함, 그대로 두기·다시 판정 조건, limit·judge=none) | BE 단위 |
+| AC7·AC8 | `SourceCheckJobTest#AC7_*`·`AC8_*` (임시 폴더·가짜 페이지·가짜 LLM, 바이트 결정성, 본문 미포함, 그대로 두기·다시 판정 조건, limit·judge=none, 전체 실행 정리) | BE 단위 |
 | AC9 | `SeedSourceRunner` (`@Tag("seed-source")`) + `build.gradle` `seedSource` 태스크·`test`의 excludeTags. 공급자 검사는 `SeedSourceSettingsTest#AC9_*` | 수동 + BE 단위 |
-| AC10 | `scripts/test/seed-check.test.mjs#AC10_*` (픽스처 `source-check.json`: 판정 없음·낡음·플래그 경고, 오류 없음·종료 코드 0, 플래그 목록 절, 페이지 캐시 있을 때 발췌) | node:test |
-| AC11 | `SourceCheckStoreTest#AC11_카드_해시가_Node와_같다` + `scripts/test/seed-check.test.mjs#AC11_*` (같은 픽스처 카드 → 같은 상수) | BE 단위 + node:test |
+| AC10 | `scripts/test/seed-check.test.mjs#K3b_AC10_*` (픽스처 `source-check.json`: 판정 없음·낡음·플래그 경고, 오류 없음·종료 코드 0, 플래그 목록 절, 페이지 캐시 해시가 같을 때만 발췌, 결과 파일 없음) | node:test |
+| AC11 | `SourceCheckJobTest#AC11_카드_해시가_Node와_같다` + `scripts/test/seed-check.test.mjs#K3b_AC11_*` (같은 픽스처 `backend/src/test/resources/seedsource/hash-card.md` → 같은 상수) | BE 단위 + node:test |
 | AC12 | 사람 요청 후 `prompt-evaluator` 또는 사람이 `seedSource` 실행 → `source-check.json` 커밋, PR 본문 합계·플래그 표 | 수동 (GMS) |
 
 ## 8. 범위 밖
@@ -119,18 +119,19 @@
 
 - (정함, 11-29 사용자 선택) ① 판정은 **문장별 3단계**, 플래그는 어긋남 1개 이상 또는 근거 없음 30% 이상 ② 판정 결과는 **`data/seed/source-check.json`에 커밋**, 페이지 본문은 `.harness`에만 ③ 판정에 보내는 본문은 **관련 단락 ~12,000자**. 결정로그 11-29 행.
 - 위험 (구현 중 확인): 영어 문서(docs.spring.io·docs.oracle.com 등, 85장 중 약 60장)와 한국어 카드는 단어가 덜 겹쳐 AC4 단락 고르기가 식별자·영문 용어에 기댄다. 85장 판정 뒤 `NOT_FOUND` 비율이 높고 그 원인이 단락 선택이면(페이지 전체로 다시 물으면 SUPPORTED) PR에서 알리고 상한·점수 방식을 사용자와 다시 정한다.
-- 알림: `LlmStage`·`llm-schemas/`(BE 공통 LLM 코드)와 `build.gradle`, `.claude/agents/prompt-evaluator.md`를 고친다 → PR에서 @JoonseobKim. jsoup(MIT)을 `testImplementation`으로 더한다.
+- **구현 중 보완 (11-29, PR에서 확인 요청)**: ⓐ AC4 단락 고르기에서 카드 문장과 겹치는 단어가 **0인 단락은 넣지 않는다**(상한이 남아도 관련 없는 단락에 토큰을 쓰지 않게) ⓑ AC3 조각 id의 요소가 제목이 아니면(예: id가 붙은 `div`) **그 요소 안의 단락**을 조각 절로 둔다 ⓒ AC3 단락 하나는 **3,000자에서 자른다**(긴 코드 블록 하나가 12,000자를 다 쓰지 않게) ⓓ AC10 `source-check.json` **파일 자체가 없으면** 카드마다 "판정 없음" 경고를 내지 않고 "건너뜀" 한 줄로 알린다(첫 판정 전 85장 경고 소음과 K-3a 보고서 합계 유지). 파일이 있고 그 카드 결과만 없으면 AC10대로 경고 ⓔ AC7 결과에 `model`(요청한 설정 모델, AC8 비교용)과 `respondedModel`(응답 모델 ID, 예 `gpt-4.1-mini-2025-04-14`)을 따로 둔다. 응답 모델 ID로 비교하면 날짜 접미사 때문에 매번 다시 판정한다 ⓕ AC8 `-Pjudge=none`은 이전 판정·페이지 해시·판정일을 그대로 두고 열림 칸과 그에 따른 플래그 이유만 바꾼다(바뀐 페이지로 판정한 것처럼 보이지 않게) ⓖ 판정 호출이 예외로 실패하면 다시 묻지 않는다(크레딧, 형식 오류만 1회 다시 물음).
+- 알림: 공통 파일 `backend/build.gradle`(jsoup MIT `testImplementation`, `seedSource` 태스크, `test` excludeTags에 `seed-source`)·`backend/src/main/resources/application.yml`(stage-models 주석에 `seed_source`)·`.github/CODEOWNERS`(새 `seedsource` 경로) → PR에서 @JoonseobKim. `LlmStage`·`llm-schemas/`·`llm-fixtures/`·`.claude/agents/prompt-evaluator.md`는 A 영역.
 
 ## 10. 구현 체크리스트
 
-- [ ] 브랜치 `feature/K-3b-seed-source`
-- [ ] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] 문장 나누기·페이지 받기·본문 추출·단락 고르기 (green)
-- [ ] `SEED_SOURCE` 단계·스키마·프롬프트·판정·플래그 (green)
-- [ ] `source-check.json` 저장·다시 판정 조건·`seedSource` 태스크
-- [ ] `seed-check.mjs` ③ 보고서·카드 해시 일치
-- [ ] `prompt-evaluator` 에이전트에 `seedSource` 실행법, `.gitignore` `.harness/seed-source/` 확인
+- [x] 브랜치 `feature/K-3b-seed-source`
+- [x] Flyway 마이그레이션 (없음)
+- [x] AC별 실패 테스트 작성 (red 확인. AC1은 구현을 먼저 써서 테스트가 바로 통과함)
+- [x] 문장 나누기·페이지 받기·본문 추출·단락 고르기 (green)
+- [x] `SEED_SOURCE` 단계·스키마·프롬프트·판정·플래그 (green)
+- [x] `source-check.json` 저장·다시 판정 조건·`seedSource` 태스크
+- [x] `seed-check.mjs` ③ 보고서·카드 해시 일치
+- [x] `prompt-evaluator` 에이전트에 `seedSource` 실행법, `.gitignore` `.harness/seed-source/` 확인 (`.harness/` 전체가 gitignore)
 - [ ] 85장 GMS 판정 (사람 요청) → 결과 커밋, PR 본문 합계·플래그 표
 - [ ] 산출물 09 DS-05(③ 검증 방법·결과), 08(다른 모델 판정 사례) 갱신
 - [ ] reviewer 지적 사항 반영
