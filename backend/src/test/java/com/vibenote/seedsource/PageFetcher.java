@@ -2,6 +2,7 @@ package com.vibenote.seedsource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -14,6 +15,10 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -99,7 +104,6 @@ final class PageFetcher {
                         (hop == 0 ? "허용 밖 호스트: " : "허용 밖 호스트로 리다이렉트: ") + host);
             }
             HttpResponse<InputStream> res;
-            byte[] bytes;
             try {
                 res =
                         client.send(
@@ -110,9 +114,6 @@ final class PageFetcher {
                                         .GET()
                                         .build(),
                                 HttpResponse.BodyHandlers.ofInputStream());
-                try (InputStream in = res.body()) {
-                    bytes = in.readNBytes(maxBytes + 1);
-                }
             } catch (HttpTimeoutException e) {
                 return new Fetch(false, 0, uri.toString(), null, "타임아웃(" + seconds(timeout) + ")");
             } catch (IOException e) {
@@ -125,6 +126,10 @@ final class PageFetcher {
                 return new Fetch(false, 0, uri.toString(), null, "URL 형식 오류");
             }
             int status = res.statusCode();
+            String type = res.headers().firstValue("Content-Type").orElse("");
+            // 상태·형식을 먼저 본다: 리다이렉트·오류·HTML 아닌 응답의 본문은 읽지 않는다
+            if (status != 200 || !type.toLowerCase(Locale.ROOT).contains("html"))
+                closeQuietly(res.body());
             if (status >= 300 && status < 400) {
                 String location = res.headers().firstValue("Location").orElse(null);
                 if (location == null) {
@@ -141,9 +146,22 @@ final class PageFetcher {
             if (status != 200) {
                 return new Fetch(false, status, uri.toString(), null, "HTTP " + status);
             }
-            String type = res.headers().firstValue("Content-Type").orElse("");
             if (!type.toLowerCase(Locale.ROOT).contains("html")) {
                 return new Fetch(false, status, uri.toString(), null, "HTML 아님 (" + type + ")");
+            }
+            byte[] bytes;
+            try {
+                bytes = readBody(res.body());
+            } catch (TimeoutException e) {
+                return new Fetch(
+                        false, status, uri.toString(), null, "타임아웃(본문, " + seconds(timeout) + ")");
+            } catch (IOException e) {
+                return new Fetch(
+                        false,
+                        status,
+                        uri.toString(),
+                        null,
+                        "연결 실패: " + e.getClass().getSimpleName());
             }
             if (bytes.length > maxBytes) {
                 return new Fetch(
@@ -152,6 +170,40 @@ final class PageFetcher {
             return new Fetch(true, status, uri.toString(), new String(bytes, charset(type)), null);
         }
         return new Fetch(false, 0, uri.toString(), null, "리다이렉트가 " + MAX_REDIRECTS + "번을 넘음");
+    }
+
+    /**
+     * 본문을 상한(maxBytes+1)까지 읽는다. 요청 타임아웃은 응답 헤더까지만 걸리므로 본문 읽기에도 같은 시간 상한을 둔다 (넘으면 스트림을 닫아 읽기를 끝낸다)
+     */
+    private byte[] readBody(InputStream in) throws IOException, TimeoutException {
+        CompletableFuture<byte[]> read =
+                CompletableFuture.supplyAsync(
+                        () -> {
+                            try {
+                                return in.readNBytes(maxBytes + 1);
+                            } catch (IOException e) {
+                                throw new UncheckedIOException(e);
+                            }
+                        });
+        try {
+            return read.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof UncheckedIOException u) throw u.getCause();
+            throw new IOException(e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException(e);
+        } finally {
+            closeQuietly(in);
+        }
+    }
+
+    private static void closeQuietly(InputStream in) {
+        try {
+            in.close();
+        } catch (IOException ignored) {
+            // 닫기 실패는 결과에 영향이 없다
+        }
     }
 
     private static Charset charset(String contentType) {

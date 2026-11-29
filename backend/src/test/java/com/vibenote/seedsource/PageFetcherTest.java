@@ -69,6 +69,23 @@ class PageFetcherTest {
                     respond(ex, 302, "text/html", "");
                 });
         server.createContext("/big", ex -> respond(ex, 200, "text/html", "가".repeat(400)));
+        server.createContext(
+                "/slowbody",
+                ex -> {
+                    ex.getResponseHeaders().add("Content-Type", "text/html");
+                    ex.sendResponseHeaders(200, 0);
+                    try (OutputStream out = ex.getResponseBody()) {
+                        out.write("<p>".getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                        Thread.sleep(1_500);
+                        out.write("늦은 본문</p>".getBytes(StandardCharsets.UTF_8));
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } catch (IOException ignored) {
+                        // 클라이언트가 먼저 끊으면 쓰기가 실패한다
+                    }
+                    ex.close();
+                });
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
         fetcher = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500));
@@ -186,5 +203,13 @@ class PageFetcherTest {
         assertThat(f.ok()).isFalse();
         assertThat(f.note()).contains("본문이 너무 큼");
         assertThat(small.fetch(base + "/page").html()).contains("본문");
+    }
+
+    @Test
+    void AC2_본문을_느리게_보내도_타임아웃으로_끝난다() {
+        Fetch f = fetcher.fetch(base + "/slowbody");
+
+        assertThat(f.ok()).isFalse();
+        assertThat(f.note()).contains("타임아웃");
     }
 }

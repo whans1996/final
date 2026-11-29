@@ -122,6 +122,7 @@
 - 위험 (구현 중 확인): 영어 문서(docs.spring.io·docs.oracle.com 등, 85장 중 약 60장)와 한국어 카드는 단어가 덜 겹쳐 AC4 단락 고르기가 식별자·영문 용어에 기댄다. 85장 판정 뒤 `NOT_FOUND` 비율이 높고 그 원인이 단락 선택이면(페이지 전체로 다시 물으면 SUPPORTED) PR에서 알리고 상한·점수 방식을 사용자와 다시 정한다.
 - **구현 중 보완 (11-29, PR에서 확인 요청)**: ⓐ AC4 단락 고르기에서 카드 문장과 겹치는 단어가 **0인 단락은 넣지 않는다**(상한이 남아도 관련 없는 단락에 토큰을 쓰지 않게) ⓑ AC3 조각 id의 요소가 제목이 아니면(예: id가 붙은 `div`) **그 요소 안의 단락**을 조각 절로 둔다 ⓒ AC3 단락 하나는 **3,000자에서 자른다**(긴 코드 블록 하나가 12,000자를 다 쓰지 않게) ⓓ AC10 `source-check.json` **파일 자체가 없으면** 카드마다 "판정 없음" 경고를 내지 않고 "건너뜀" 한 줄로 알린다(첫 판정 전 85장 경고 소음과 K-3a 보고서 합계 유지). 파일이 있고 그 카드 결과만 없으면 AC10대로 경고 ⓔ AC7 결과에 `model`(요청한 설정 모델, AC8 비교용)과 `respondedModel`(응답 모델 ID, 예 `gpt-4.1-mini-2025-04-14`)을 따로 둔다. 응답 모델 ID로 비교하면 날짜 접미사 때문에 매번 다시 판정한다 ⓕ AC8 `-Pjudge=none`은 이전 판정·페이지 해시·판정일을 그대로 두고 열림 칸과 그에 따른 플래그 이유만 바꾼다(바뀐 페이지로 판정한 것처럼 보이지 않게) ⓖ 판정 호출이 예외로 실패하면 다시 묻지 않는다(크레딧, 형식 오류만 1회 다시 물음). ⓗ `promptVersion`은 **판정 방식 버전**이다: 프롬프트뿐 아니라 문장 나누기·본문 추출·단락 고르기를 바꿔 판정 입력이 달라지면 올린다(카드·페이지 해시로는 이 코드 변경을 알 수 없어 예전 판정이 남는다).
 - **reviewer 반영 (11-29)**: ① 값 없는 `-Pforce`가 무시되던 버그 ② `-Pjudge=none`이 저장된 reference를 덮어써 낡은 판정이 최신처럼 보이던 버그 → reference·최종 URL 유지(새 주소가 안 열리면 새 주소의 열림 실패로) ③ 판정 실패가 해시와 함께 저장되어 다시 판정되지 않던 문제 → 다음 실행에서 다시 판정 ④ 구분자 탈출 방지, http·https 아닌 리다이렉트·잘못된 Location을 열림 실패로(실행 중단 없음), 본문 5MB 상한 ⑤ SUPPORTED·CONTRADICTED는 근거 단락 필수, 단락 0개면 호출 안 함 ⑥ Node: 결과 파일이 깨져도 경고만, reference를 열림 실패보다 먼저 비교, 발췌는 판정 방식 버전도 같을 때만 ⑦ Java 카드 파서가 JS `s`와 같은 공백(NBSP 등)을 쓰게 해 해시 일치(픽스처에 `~~~`·4백틱 펜스·빈 수준별 절·NBSP 줄 추가), 문장 나누기의 펜스 닫기(정보 문자열 붙은 줄은 닫는 줄 아님)·짝 없는 백틱, body 바로 안의 글자도 단락.
+- **2차 reviewer 반영 (11-29)**: 겹쳐 쓴 구분자(`DOCUMENT>>>>>>`)도 지움, 판정 실패는 문장 수가 아니라 `판정 실패` 이유로 판단하고 판정할 문장이 0개인 카드는 부르지 않음, 판정한 적 없는 결과는 `-Pjudge=none`에서도 새 reference로, 문장 나누기의 펜스 규칙을 card.mjs와 맞춤(JS 공백·info 백틱), 본문은 상태·형식을 본 뒤에만 읽고 읽기에도 시간 상한. 지금 85장의 판정 입력은 바뀌지 않아 `promptVersion`은 그대로.
 - 알림: 공통 파일 `backend/build.gradle`(jsoup MIT `testImplementation`, `seedSource` 태스크, `test` excludeTags에 `seed-source`)·`backend/src/main/resources/application.yml`(stage-models 주석에 `seed_source`)·`.github/CODEOWNERS`(새 `seedsource` 경로) → PR에서 @JoonseobKim. `LlmStage`·`llm-schemas/`·`llm-fixtures/`·`.claude/agents/prompt-evaluator.md`는 A 영역.
 
 ## 10. 구현 체크리스트
@@ -134,7 +135,7 @@
 - [x] `source-check.json` 저장·다시 판정 조건·`seedSource` 태스크
 - [x] `seed-check.mjs` ③ 보고서·카드 해시 일치
 - [x] `prompt-evaluator` 에이전트에 `seedSource` 실행법, `.gitignore` `.harness/seed-source/` 확인 (`.harness/` 전체가 gitignore)
-- [ ] 85장 GMS 판정 (사람 요청) → 결과 커밋, PR 본문 합계·플래그 표
+- [x] 85장 GMS 판정 (사람 요청, 11-29 시범 5장 + 80장, 1,634 크레딧) → 결과 커밋 (5db354a), PR 본문 합계·플래그 표
 - [x] 산출물 09 DS-05(③ 검증 방법), 08(1.2 기능별 활용) 갱신 — 85장 결과·크레딧 실측은 AC12 뒤
 - [x] reviewer 지적 사항 반영 (반드시 3·권장 7·참고 6, 9절 리뷰 반영)
 - [ ] PR CI 초록

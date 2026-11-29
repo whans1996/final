@@ -56,6 +56,9 @@ final class SourceCheckJob {
             int inputTokens,
             int outputTokens) {}
 
+    /** 판정 실패 플래그 이유의 머리말 (SourceJudge.flagReasons) */
+    private static final String FAILED = "판정 실패";
+
     private enum Action {
         JUDGE,
         KEEP,
@@ -121,13 +124,10 @@ final class SourceCheckJob {
             actions.put(p, a);
         }
         long openFailed = actions.values().stream().filter(a -> a == Action.OPEN_FAILED).count();
-        // 고른 단락이 0개인 카드는 부르지 않는다 (결과가 늘 근거 없음이라 크레딧만 쓴다)
+        // 판정할 문장이나 고른 단락이 0개인 카드는 부르지 않는다 (결과가 비거나 늘 근거 없음이라 크레딧만 쓴다)
         long noText =
                 actions.entrySet().stream()
-                        .filter(
-                                e ->
-                                        e.getValue() == Action.JUDGE
-                                                && e.getKey().passages().isEmpty())
+                        .filter(e -> e.getValue() == Action.JUDGE && noInput(e.getKey()) != null)
                         .count();
         log.accept(
                 "판정할 카드 %d장 / 그대로 둘 카드 %d장 / 예상 호출 %d회 (열리지 않음 %d장)"
@@ -149,8 +149,8 @@ final class SourceCheckJob {
             switch (a) {
                 case JUDGE -> {
                     Judgement j;
-                    if (p.passages().isEmpty()) {
-                        j = Judgement.failed("본문 없음 (고른 단락 0개)", 0);
+                    if (noInput(p) != null) {
+                        j = Judgement.failed(noInput(p), 0);
                     } else {
                         if (calls > 0 && o.pauseMs() > 0) pause(o.pauseMs());
                         j = judge.judge(p.card(), p.sentences(), p.passages());
@@ -241,8 +241,8 @@ final class SourceCheckJob {
     private static boolean upToDate(Entry old, Prepared p, Options o) {
         return old != null
                 && old.cardHash() != null
-                // 판정 실패(일시적인 429·타임아웃 등)는 다음 실행에서 다시 판정한다
-                && !old.sentences().isEmpty()
+                // 판정 실패(일시적인 429·타임아웃 등)는 다음 실행에서 다시 판정한다 (판정할 문장·단락이 없어 실패한 카드는 부르지 않으니 비용 없음)
+                && old.flagReasons().stream().noneMatch(r -> r.startsWith(FAILED))
                 && Objects.equals(old.cardHash(), p.cardHash())
                 && Objects.equals(old.reference(), p.card().reference())
                 && Objects.equals(old.pageHash(), p.pageHash())
@@ -286,9 +286,20 @@ final class SourceCheckJob {
                 reasons);
     }
 
+    /** 부르지 않을 이유 (판정할 문장·고른 단락이 없음). 부를 수 있으면 null */
+    private static String noInput(Prepared p) {
+        if (p.sentences().isEmpty()) return "판정할 문장 없음";
+        if (p.passages().isEmpty()) return "본문 없음 (고른 단락 0개)";
+        return null;
+    }
+
     /** 이전 판정은 그대로 두고 열림 결과와 그에 따른 플래그 이유만 바꾼다 */
     private static Entry reopened(Entry old, Prepared p) {
         boolean moved = !Objects.equals(old.reference(), p.card().reference());
+        if (old.cardHash() == null) {
+            // 판정한 적 없는 결과(열림만 확인)는 지킬 판정이 없으니 지금 reference로 새로 쓴다
+            return empty(p, p.fetch().ok() ? List.of() : List.of("열리지 않음: " + p.fetch().note()));
+        }
         if (moved && !p.fetch().ok()) {
             // 새 reference가 열리지 않으면 옛 reference로 한 판정은 의미가 없다 → 새 주소의 열림 실패로 남긴다
             return empty(p, List.of("열리지 않음: " + p.fetch().note()));

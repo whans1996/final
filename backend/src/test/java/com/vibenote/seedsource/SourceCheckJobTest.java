@@ -344,6 +344,56 @@ class SourceCheckJobTest {
     }
 
     @Test
+    void AC5_판정할_문장이_없는_카드는_부르지_않고_다시_돌려도_부르지_않는다() throws IOException {
+        SeedCard codeOnly =
+                SeedCard.parse(
+                        "spring/code-only",
+                        "---\nname: 코드만\ncategory: spring\ndifficulty: JUNIOR\nreference: "
+                                + REF_A
+                                + "\n"
+                                + "---\n\n"
+                                + "## summary\n\n"
+                                + "```java\n"
+                                + "int a;\n"
+                                + "```\n\n"
+                                + "## body\n\n"
+                                + "## 제목만\n\n"
+                                + "## example\n\n"
+                                + "```text\n"
+                                + "x\n"
+                                + "```\n");
+
+        run(List.of(codeOnly), options());
+        run(List.of(codeOnly), options());
+
+        assertThat(llmCalls.get()).isZero();
+        assertThat(SourceCheckStore.read(store).get("spring/code-only").flagReasons())
+                .containsExactly("판정 실패: 판정할 문장 없음");
+    }
+
+    @Test
+    void AC8_판정한_적_없는_결과는_judge_none에서도_새_reference로_바꾼다() throws IOException {
+        html.remove(REF_B);
+        run(
+                cards,
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-11-30", true));
+        html.put("https://docs.spring.io/c.html", "<main><p>새 문서</p></main>");
+
+        run(
+                List.of(
+                        cards.get(0),
+                        card("spring/b", "https://docs.spring.io/c.html", "카드 B의 요약 문장이다.")),
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        Entry b = SourceCheckStore.read(store).get("spring/b");
+        assertThat(b.reference()).isEqualTo("https://docs.spring.io/c.html");
+        assertThat(b.open().ok()).isTrue();
+        assertThat(b.flag()).isFalse();
+    }
+
+    @Test
     void AC11_카드_해시가_Node와_같다() throws IOException {
         Path file = Path.of("src/test/resources/seedsource/hash-card.md");
         SeedCard c =

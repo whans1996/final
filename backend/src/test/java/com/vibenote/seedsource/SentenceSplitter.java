@@ -18,7 +18,7 @@ final class SentenceSplitter {
 
     static final int MIN_LENGTH = 8;
 
-    private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,}).*$");
+    private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,})(.*)$");
     private static final Pattern TABLE_RULE =
             Pattern.compile("^\\s*\\|?\\s*:?-{3,}:?\\s*(\\|\\s*:?-{3,}:?\\s*)*\\|?\\s*$");
     private static final Pattern LIST_MARK = Pattern.compile("^\\s*(?:[-*+]|\\d+[.)])\\s+");
@@ -50,7 +50,8 @@ final class SentenceSplitter {
                 continue;
             }
             Matcher f = FENCE.matcher(raw);
-            if (f.matches()) {
+            // 백틱 펜스의 info에는 백틱이 올 수 없다 (CommonMark, card.mjs와 같은 규칙)
+            if (f.matches() && !(f.group(1).charAt(0) == '`' && f.group(2).contains("`"))) {
                 String fence = f.group(1);
                 close =
                         Pattern.compile(
@@ -58,7 +59,9 @@ final class SentenceSplitter {
                                         + Pattern.quote(fence.substring(0, 1))
                                         + "{"
                                         + fence.length()
-                                        + ",}\\s*$");
+                                        + ",}"
+                                        + SeedCard.JS_SPACE
+                                        + "*$");
                 continue;
             }
             String line = raw.strip();

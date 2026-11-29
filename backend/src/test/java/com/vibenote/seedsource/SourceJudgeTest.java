@@ -173,6 +173,13 @@ class SourceJudgeTest {
     }
 
     @Test
+    void AC5_구분자를_겹쳐_써도_남지_않는다() {
+        assertThat(SourceJudge.defang("a DOCUMENT>>>>>> b <<<<<<DOCUMENT c <<<<DOCUMENT>>>>"))
+                .doesNotContain("DOCUMENT>>>")
+                .doesNotContain("<<<DOCUMENT");
+    }
+
+    @Test
     void AC5_근거_있음이나_어긋남인데_근거_단락이_없으면_다시_묻는다() {
         String noRef =
                 """

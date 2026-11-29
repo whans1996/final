@@ -122,7 +122,9 @@ final class SourceJudge {
 
     /** 외부 페이지 본문이 구분자를 흉내 내 본문 밖(지시 영역)으로 빠져나가지 못하게 구분자 글자를 지운다 */
     static String defang(String text) {
-        return text.replace("<<<DOCUMENT", "<DOCUMENT").replace("DOCUMENT>>>", "DOCUMENT>");
+        // 겹쳐 쓴 것(<<<<<<DOCUMENT)도 한 번에 지운다 (replace 한 번이면 <<<DOCUMENT가 남는다)
+        return text.replaceAll("<{3,}DOCUMENT", "<DOCUMENT")
+                .replaceAll("DOCUMENT>{3,}", "DOCUMENT>");
     }
 
     /** 응답 JSON을 검증해 문장 번호 순으로 돌려준다. 문제는 errors에 모은다 */

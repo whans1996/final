@@ -151,4 +151,12 @@ class SentenceSplitterTest {
         assertThat(SentenceSplitter.splitLine("백틱 ` 하나가 있는 문장이다. 다음 문장이다."))
                 .containsExactly("백틱 ` 하나가 있는 문장이다.", "다음 문장이다.");
     }
+
+    @Test
+    void AC1_닫는_펜스_뒤의_NBSP는_공백이고_info에_백틱이_있으면_펜스가_아니다() {
+        assertThat(SentenceSplitter.splitText("```\n코드 안이다.\n```\u00A0\n밖의 문장은 여기 있다."))
+                .containsExactly("밖의 문장은 여기 있다.");
+        assertThat(SentenceSplitter.splitText("```a` 이 줄은 펜스가 아니다.\n다음 문장도 여기 있다."))
+                .containsExactly("```a` 이 줄은 펜스가 아니다.", "다음 문장도 여기 있다.");
+    }
 }
