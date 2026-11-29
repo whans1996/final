@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 21:07 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1b-structure-graph-flow
+갱신: 2026-11-29 21:09 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1b-structure-graph-flow
 
 ## 현재 기능
 
@@ -17,12 +17,11 @@
 
 ## 바로 다음 할 일
 
-1. ui-verifier: `/analyses/{DONE id}?tab=structure` 데스크톱·375 × 라이트·다크 (`--storage .harness/auth.json`), 노드 선택·필터·끌기·휠 스크롤이 페이지를 움직이는지, 콘솔 에러
-2. 지적 반영 → 스크린샷 `docs/산출물/screens/SC-07-structure-{desktop,mobile}.png` 교체·06 "스크린샷" 줄 채움
-3. `/pr-review` (PR 본문에 @whans1996 멘션: `components/analysis/AnalysisStructureTab.vue`·그 테스트·`AnalysisDetailView.spec.js`)
+1. `/pr-review` (reviewer·contract-checker, PR 본문에 @whans1996 멘션: `components/analysis/AnalysisStructureTab.vue`·그 테스트·`views/__tests__/AnalysisDetailView.spec.js`). PR 본문에 "ui-verifier 보류(인증 만료)"를 적는다
+2. 인증이 복구되면 ui-verifier: `/analyses/{DONE id}?tab=structure` 데스크톱·375 × 라이트·다크, 노드 선택·필터·끌기·휠 스크롤 → 스크린샷 `SC-07-structure-{desktop,mobile}.png`
 
 ## 막힌 점 / 결정 필요
-- ui-verifier 미실행: `.harness/auth.json` 로그인 만료(refresh 401 AUTH_002). 사람이 다시 로그인해 storageState를 저장해야 함. 분석 찾기 스크립트는 scratchpad `find.cjs`
+- ui-verifier 보류(하네스 인증 `.harness/auth.json` 만료, 11-29 사용자 결정: 하네스 건은 멈춰 둠). 화면 확인·스크린샷 2장 교체는 인증이 복구되면 한다. 분석 찾기 스크립트는 scratchpad `find.cjs`
 - 일정: 하루를 넘기면 로드맵 U-1b 끝을 12/01로 미룬다(LP-1 12/03까지 B 일정 비어 있음)
 
 ## 주의
