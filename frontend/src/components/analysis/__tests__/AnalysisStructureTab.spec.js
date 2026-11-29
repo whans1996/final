@@ -5,14 +5,9 @@ import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/analyses')
-// U-1b: 그래프는 동적 import한 StructureGraph다. gate로 첫 불러오기를 붙잡아 로딩 문구를 보고(AC14),
-// graph.fail이면 그리기 중 던져 실패 안내·다시 시도를 본다(AC15). 모듈은 한 번만 평가되므로 로딩 테스트가 맨 앞이다
-const graph = vi.hoisted(() => {
-  let open
-  return { fail: false, gate: new Promise((resolve) => (open = resolve)), open: () => open() }
-})
+// U-1b: 그래프는 StructureGraphLoader가 동적 import하는 StructureGraph다. 여기서는 구조를 넘겨받는 stub으로 바꾼다.
+// 준비 중·실패·다시 시도(AC14·AC15)는 components/graph/__tests__/StructureGraphLoader.spec.js가 본다
 vi.mock('@/components/graph/StructureGraph.vue', async () => {
-  await graph.gate
   const { defineComponent, h } = await import('vue')
   return {
     // Vue의 async 로더는 __esModule(또는 Module 태그)을 보고 default를 꺼낸다
@@ -20,11 +15,8 @@ vi.mock('@/components/graph/StructureGraph.vue', async () => {
     default: defineComponent({
       name: 'StructureGraph',
       props: { structure: Object },
-      setup(props) {
-        if (graph.fail) throw new Error('그리기 실패')
-        return () =>
-          h('div', { 'data-role': 'structure-graph' }, String(props.structure.edges.length))
-      },
+      setup: (props) => () =>
+        h('div', { 'data-role': 'structure-graph' }, String(props.structure.edges.length)),
     }),
   }
 })
@@ -79,50 +71,25 @@ function fileLink(fileId) {
 describe('AnalysisStructureTab (F-21a)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    graph.fail = false
   })
 
-  it('U-1b AC14 그래프 청크를 불러오는 동안 "그래프를 준비하는 중…"을 보이고, 다 오면 그래프에 구조를 넘긴다', async () => {
-    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
-
-    const wrapper = mountTab()
-    await flushPromises()
-    const pending = wrapper.find('[data-message="graph-loading"]')
-    expect(pending.attributes('role')).toBe('status')
-    expect(pending.text()).toBe('그래프를 준비하는 중…')
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
-
-    graph.open()
-    await vi.waitFor(() =>
-      expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
-    )
-    expect(wrapper.find('[data-message="graph-loading"]').exists()).toBe(false)
-    expect(pending.attributes('structure')).toBeUndefined()
-    expect(wrapper.find('[data-role="structure-graph"]').text()).toBe('3')
-  })
-
-  it('U-1b AC15 그래프를 그리지 못하면 안내와 다시 시도를 보이고 범례·목록은 그대로다', async () => {
-    graph.fail = true
+  it('U-1b AC14·AC15 그래프 진입점에 구조를 넘기고, 범례·연결 목록·확인하지 못한 연결은 그 밖에 그대로 둔다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
 
     const wrapper = mountTab()
     await vi.waitFor(() =>
-      expect(wrapper.find('[data-message="graph-failed"]').exists()).toBe(true),
-    )
-    expect(wrapper.find('[data-message="graph-failed"]').text()).toContain(
-      '그래프를 그리지 못했어요.',
-    )
-    expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(false)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
-    expect(wrapper.find('details[data-section="edges"]').exists()).toBe(true)
-    expect(wrapper.find('details[data-section="unresolved"]').exists()).toBe(true)
-
-    graph.fail = false
-    await wrapper.find('[data-action="retry-graph"]').trigger('click')
-    await vi.waitFor(() =>
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
-    expect(wrapper.find('[data-message="graph-failed"]').exists()).toBe(false)
+    const loader = wrapper.find('[data-role="graph-loader"]')
+    expect(loader.find('[data-role="structure-graph"]').text()).toBe('3')
+    for (const selector of [
+      '[data-role="legend"]',
+      'details[data-section="edges"]',
+      'details[data-section="unresolved"]',
+    ]) {
+      expect(wrapper.find(selector).exists()).toBe(true)
+      expect(loader.find(selector).exists()).toBe(false)
+    }
   })
 
   it('AC14 로딩 문구 뒤 범례와 구조 그래프를 보여 주고, 간선 없는 파일은 접힌 목록에 둔다', async () => {
