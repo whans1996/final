@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 19:56 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
+갱신: 2026-11-29 20:01 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1a-flow-replay
 
 ## 현재 기능
 
@@ -11,12 +11,13 @@
 ## 진행
 
 - ✅ AC1~AC4 `src/utils/symbolRange.js` `findSymbolRange` + `src/utils/__tests__/symbolRange.spec.js` 31개 통과 (주석·문자열을 공백으로 지운 뒤 정규식·괄호 짝. .vue는 <script>만, XML은 `<!-- -->` 지움)
+- ✅ AC5·AC6 `shiki@4.6.0`, `utils/shikiLang.js`, `composables/useShiki.js`(공통 폴더 → PR @멘션), `components/replay/ShikiCode.vue` (+spec 28개). 실제 tokenize로 vue·java 색 확인
 - 이름 하나만 온 symbol은 타입 선언 줄 → 없으면 같은 이름 함수, `a.b.Type`처럼 끝이 타입이면 그 줄 (spec AC2 해석)
 
 ## 바로 다음 할 일
 
-1. AC5·AC6: `npm i -E shiki` → `src/utils/shikiLang.js`(확장자→언어) + `shikiLang.spec.js`, `src/composables/useShiki.js`(`shiki/core` + `shiki/engine/javascript` + 언어·테마 개별 동적 import, 모듈 캐시, `tokenize(code, lang)`), `src/components/replay/ShikiCode.vue` + `__tests__/ShikiCode.spec.js`(`vi.mock('@/composables/useShiki')`)
-2. AC7~AC12: `src/components/replay/FlowReplay.vue` + `useReducedMotion.js`, 그다음 `AnalysisFlowCard.vue` 진입 버튼·`AnalysisFlowsTab.vue` analysisId 한 줄·CODEOWNERS 줄
+1. AC7~AC12: `src/composables/useReducedMotion.js`(matchMedia 구독) → `src/components/replay/__tests__/FlowReplay.spec.js` red(api `fetchAnalysisFile` mock, fake timers, matchMedia mock) → `FlowReplay.vue`(props `analysisId`·`flow`, `ShikiCode`에 `animate=!reduced`, `findSymbolRange`, 파일 캐시 Map, `useLatestRequest`, `AUTO_PLAY_MS=4000`)
+2. 진입: `AnalysisFlowCard.vue` "흐름 재생" 버튼 + `AnalysisFlowCard.spec.js` 케이스, `AnalysisFlowsTab.vue`에서 `:analysis-id` 한 줄
 
 ## 막힌 점 / 결정 필요
 - 없음
