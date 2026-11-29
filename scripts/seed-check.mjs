@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// 시드 카드 검수 ①형식 ②예제 실행 (K-3a AC10). 보고서: .harness/seed-check/report.md·report.json
+// 시드 카드 검수 ①형식 ②예제 실행 (K-3a AC10) + ③출처 대조 결과 (K-3b AC10). 보고서: .harness/seed-check/report.md·report.json
 //
 // 사용법: node scripts/seed-check.mjs [--be] [--card <slug|category/slug>]
 //   (기본)  ①형식(+ 생성본이 원본과 같은지) · ②FE(js·jsx·ts·tsx·vue·json, frontend/node_modules 필요)
 //   --be    ②BE(java·sql·xml·yaml)도: Gradle로 SeedExampleTest를 돌려 backend/build/seed-check/result.json을 합친다.
 //           Docker(Testcontainers)가 없으면 "BE 검사 건너뜀"을 알리고 종료 코드는 바꾸지 않는다
 //   --card  그 카드만 보고한다 (이름 충돌·비슷한 요약은 전체 카드와 비교)
+//   ③출처 대조: 커밋된 data/seed/source-check.json(판정은 cd backend && LLM_PROVIDER=gms ./gradlew seedSource, 사람 요청 시만)을
+//           카드와 맞춰 판정 없음·낡음·플래그를 경고로만 보고한다 (LLM·네트워크 없음). 판정 단락 캐시가 있으면 근거 발췌를 붙인다
 // 종료 코드: 오류가 있으면 1, 경고만 있으면 0. 오류는 CI 실패, 경고는 K-3c 플래그 목록 재료다.
-// 테스트용: --src <카드 폴더> --sql <생성 SQL> --report-dir <보고서 폴더>
+// 테스트용: --src <카드 폴더> --sql <생성 SQL> --report-dir <보고서 폴더> --source-check <판정 결과> --pages <판정 단락 폴더>
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -16,6 +18,7 @@ import { acquireLock } from './lib/lock.mjs';
 import { buildSql, readCards } from './lib/seed/card.mjs';
 import { BE_LANGS, checkFeExamples, loadFeTools } from './lib/seed/examples.mjs';
 import { checkFormat, loadRules } from './lib/seed/format.mjs';
+import { checkSource, readStore, renderFlags } from './lib/seed/source.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -28,6 +31,8 @@ const sqlPath = resolve(ROOT, opt('--sql', 'backend/src/main/resources/db/migrat
 const reportDir = resolve(ROOT, opt('--report-dir', '.harness/seed-check'));
 const cardArg = opt('--card', null);
 const withBe = args.includes('--be');
+const sourceFile = resolve(ROOT, opt('--source-check', 'data/seed/source-check.json'));
+const pagesDir = resolve(ROOT, opt('--pages', '.harness/seed-source/pages'));
 
 const all = readCards(src, ROOT);
 const rules = { ...loadRules(), src: rel(src) };
@@ -101,6 +106,12 @@ function runBackend() {
   for (const [k, v] of Object.entries(be.checked ?? {})) checked[k] = (checked[k] ?? 0) + v;
 }
 
+// ③출처 대조 (커밋된 판정 결과를 카드와 맞춘다. 경고만)
+const source = checkSource(cards, readStore(sourceFile), pagesDir);
+issues.push(...source.issues);
+if (source.absent) skipped.push(`③ 출처 대조: ${rel(sourceFile)} 없음 → cd backend && LLM_PROVIDER=gms ./gradlew seedSource (사람 요청 시만)`);
+const sourceLine = `③ 출처 대조: 판정 ${source.totals.judged} · 플래그 ${source.totals.flagged} · 낡음 ${source.totals.stale} · 판정 없음 ${source.totals.missing}`;
+
 const order = (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.stage.localeCompare(b.stage) || (a.line ?? 0) - (b.line ?? 0);
 issues.sort(order);
 const errors = issues.filter((i) => i.severity === 'error');
@@ -113,9 +124,10 @@ const table = (list) =>
     ? ['| 파일 | 단계 | 항목 | 줄 | 내용 |', '|---|---|---|---|---|', ...list.map((i) => `| ${cell(i.file)} | ${i.stage} | ${cell(i.item)} | ${i.line ?? ''} | ${cell(i.message)} |`)]
     : ['없음'];
 const md = [
-  '# 시드 카드 검사 보고서 (①형식 ②예제 실행)',
+  '# 시드 카드 검사 보고서 (①형식 ②예제 실행 ③출처 대조)',
   '',
   `- 카드 ${totals.cards}장 · 오류 ${totals.errors} · 경고 ${totals.warnings} · 검사 안 한 블록 ${totals.unchecked}`,
+  `- ${sourceLine}`,
   `- 검사한 블록: ${Object.entries(checked).map(([k, v]) => `${k} ${v}`).join(' · ') || '없음'}`,
   ...skipped.map((s) => `- 건너뜀: ${s}`),
   '',
@@ -127,6 +139,10 @@ const md = [
   '',
   ...table(warns),
   '',
+  '## ③ 플래그 목록 (④ 사람 검수: 문장과 근거 단락을 나란히 보고 고친다)',
+  '',
+  ...renderFlags(source.flags),
+  '',
   '## 검사 안 한 블록',
   '',
   ...(unchecked.length ? ['| 파일 | 언어 | 줄 |', '|---|---|---|', ...unchecked.map((u) => `| ${u.file} | ${u.lang} | ${u.line} |`)] : ['없음']),
@@ -134,9 +150,10 @@ const md = [
 ].join('\n');
 mkdirSync(reportDir, { recursive: true });
 writeFileSync(join(reportDir, 'report.md'), md, 'utf8');
-writeFileSync(join(reportDir, 'report.json'), JSON.stringify({ totals, checked, skipped, issues, unchecked }, null, 2), 'utf8');
+writeFileSync(join(reportDir, 'report.json'), JSON.stringify({ totals, checked, skipped, issues, unchecked, source }, null, 2), 'utf8');
 
 console.log(`${errors.length ? '❌' : '✅'} 시드 카드 ${totals.cards}장 · 오류 ${totals.errors} · 경고 ${totals.warnings} · 검사 안 한 블록 ${totals.unchecked}`);
+console.log(`   ${sourceLine}`);
 for (const s of skipped) console.log(`⏭  ${s}`);
 for (const i of errors.slice(0, 30)) console.log(`  ❌ ${i.file}${i.line ? `:${i.line}` : ''} [${i.stage} ${i.item}] ${i.message}`);
 if (errors.length > 30) console.log(`  … 외 ${errors.length - 30}건`);

@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
-import { buildSql, readCards, renderCard } from '../lib/seed/card.mjs';
+import { buildSql, parseCard, readCards, renderCard } from '../lib/seed/card.mjs';
+import { cardHash, cardKey } from '../lib/seed/source.mjs';
 
 const row = (over = {}) => ({
   name: '예외 처리',
@@ -91,6 +92,129 @@ test('AC10_생성본이_원본과_다르면_오류, --card는_그_카드만_보�
     r = f.run();
     assert.equal(r.status, 1);
     assert.ok(r.json().issues.some((i) => i.item === 'generated' && /생성본이 원본과 다름/.test(i.message)));
+  } finally {
+    f.cleanup();
+  }
+});
+
+// ── K-3b ③출처 대조 결과 보고 (AC10·AC11). 판정 결과 파일만 읽고 LLM·네트워크는 쓰지 않는다 ──
+
+const sourceEntry = (card, over = {}) => ({
+  reference: card.front.reference,
+  finalUrl: card.front.reference,
+  open: { ok: true, status: 200, note: null },
+  cardHash: cardHash(card),
+  pageHash: 'aaaaaaaaaaaaaaaa',
+  model: 'gpt-4.1-mini',
+  respondedModel: 'gpt-4.1-mini-2025-04-14',
+  promptVersion: 'seed-source-v1',
+  judgedAt: '2026-11-30',
+  sentences: [
+    { section: 'summary', no: 1, text: '첫 문장이다.', verdict: 'SUPPORTED', passages: [1], reason: '단락 1' },
+    { section: 'body', no: 2, text: '틀린 설명 문장이다.', verdict: 'CONTRADICTED', passages: [2], reason: '단락 2와 반대' },
+  ],
+  flag: true,
+  flagReasons: ['어긋남 1'],
+  ...over,
+});
+
+function sourceFixture() {
+  const f = fixture([
+    ['java/missing.md', row({ name: '판정 없는 카드' })],
+    ['java/stale.md', row({ name: '낡은 카드' })],
+    ['java/flagged.md', row({ name: '플래그 카드' })],
+    ['java/fine.md', row({ name: '통과 카드' })],
+    ['java/closed.md', row({ name: '안 열린 카드' })],
+  ]);
+  const cards = Object.fromEntries(readCards(join(f.dir, 'concepts'), ROOT).map((c) => [cardKey(c.file), c]));
+  const store = {
+    version: 1,
+    cards: {
+      'java/stale': sourceEntry(cards['java/stale'], { cardHash: '0000000000000000', flag: false, flagReasons: [] }),
+      'java/flagged': sourceEntry(cards['java/flagged']),
+      'java/fine': sourceEntry(cards['java/fine'], { flag: false, flagReasons: [] }),
+      'java/closed': sourceEntry(cards['java/closed'], {
+        open: { ok: false, status: 404, note: 'HTTP 404' },
+        flagReasons: ['열리지 않음: HTTP 404'],
+      }),
+    },
+  };
+  const storeFile = join(f.dir, 'source-check.json');
+  writeFileSync(storeFile, JSON.stringify(store));
+  const pages = join(f.dir, 'pages');
+  const runSource = () => f.run('--source-check', storeFile, '--pages', pages);
+  return { ...f, pages, runSource };
+}
+
+test('K3b_AC10_판정_없음·낡음·플래그는_경고이고_오류가_아니라_종료_코드가_0이다', () => {
+  const f = sourceFixture();
+  try {
+    const r = f.runSource();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const json = r.json();
+    assert.deepEqual(json.source.totals, { judged: 2, flagged: 2, stale: 1, missing: 1 });
+    const third = json.issues.filter((i) => i.stage === '③');
+    assert.ok(third.every((i) => i.severity === 'warn'));
+    const msg = (key) => third.filter((i) => i.file.endsWith(`/${key}.md`)).map((i) => i.message).join(' | ');
+    assert.match(msg('missing'), /③ 판정 없음/);
+    assert.match(msg('stale'), /③ 판정 낡음/);
+    assert.match(msg('flagged'), /③ 플래그: 어긋남 1/);
+    assert.match(msg('closed'), /③ 플래그: 열리지 않음: HTTP 404/);
+    assert.equal(msg('fine'), '');
+    assert.match(r.stdout, /③ 출처 대조: 판정 2 · 플래그 2 · 낡음 1 · 판정 없음 1/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3b_AC10_플래그_목록에_reference·문제_문장·판정·이유·단락이_나오고_캐시가_없으면_받는_방법을_알린다', () => {
+  const f = sourceFixture();
+  try {
+    const md = f.runSource().md();
+    const section = md.slice(md.indexOf('## ③ 플래그 목록'), md.indexOf('## 검사 안 한 블록'));
+    assert.match(section, /### java\/flagged/);
+    assert.match(section, /reference: https:\/\/docs\.oracle\.com/);
+    assert.match(section, /\| body \| 틀린 설명 문장이다\. \| 어긋남 \| 단락 2와 반대 \| 2 \|/);
+    assert.doesNotMatch(section, /첫 문장이다/); // 근거 있음 문장은 목록에 넣지 않는다
+    assert.match(section, /seedSource -Pjudge=none -Pcard=java\/flagged/);
+    assert.match(section, /### java\/closed/);
+    assert.doesNotMatch(section, /### java\/fine/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_발췌를_붙인다', () => {
+  const f = sourceFixture();
+  try {
+    mkdirSync(join(f.pages, 'java'), { recursive: true });
+    const cache = (pageHash) =>
+      writeFileSync(
+        join(f.pages, 'java', 'flagged.json'),
+        JSON.stringify({ pageHash, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
+      );
+    cache('aaaaaaaaaaaaaaaa');
+    assert.match(f.runSource().md(), /> \[2\] Only public methods are proxied\./);
+    cache('bbbbbbbbbbbbbbbb');
+    assert.doesNotMatch(f.runSource().md(), /Only public methods/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3b_AC11_카드_해시가_BE_SourceCheckStore와_같다', () => {
+  const file = join(ROOT, 'backend/src/test/resources/seedsource/hash-card.md');
+  // backend SourceCheckJobTest#AC11과 같은 상수
+  assert.equal(cardHash(parseCard(readFileSync(file, 'utf8'), file)), '5355b7e2e77ba09d');
+});
+
+test('K3b_AC10_결과_파일이_없으면_카드마다_경고하지_않고_건너뜀으로_알린다', () => {
+  const f = fixture([['java/a.md', row()]]);
+  try {
+    const r = f.run('--source-check', join(f.dir, 'none.json'));
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(r.json().issues.filter((i) => i.stage === '③').length, 0);
+    assert.ok(r.json().skipped.some((s) => /③ 출처 대조: .*none\.json 없음/.test(s)));
   } finally {
     f.cleanup();
   }
