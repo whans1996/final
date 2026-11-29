@@ -31,7 +31,10 @@ function fixture(cards) {
   const sql = join(dir, 'R__seed.sql');
   writeFileSync(sql, buildSql(readCards(src, ROOT)));
   const run = (...extra) => {
-    const r = spawnSync(process.execPath, [join(ROOT, 'scripts/seed-check.mjs'), '--src', src, '--sql', sql, '--report-dir', join(dir, 'report'), ...extra], { encoding: 'utf8' });
+    // ③ 결과 파일 기본값은 이 임시 폴더의 파일이다: 실제 data/seed/source-check.json(K-3b AC12)을 읽으면 픽스처 카드가
+    // "판정 없음" 경고로 잡혀 K-3a 합계가 바뀐다. seed-check.mjs는 같은 옵션을 앞에서부터 읽으므로 extra가 이긴다
+    const defaults = ['--source-check', join(dir, 'source-check.json'), '--pages', join(dir, 'pages')];
+    const r = spawnSync(process.execPath, [join(ROOT, 'scripts/seed-check.mjs'), '--src', src, '--sql', sql, '--report-dir', join(dir, 'report'), ...extra, ...defaults], { encoding: 'utf8' });
     const read = (f) => readFileSync(join(dir, 'report', f), 'utf8');
     return { ...r, json: () => JSON.parse(read('report.json')), md: () => read('report.md') };
   };
