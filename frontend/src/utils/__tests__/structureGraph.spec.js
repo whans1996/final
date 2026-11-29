@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest'
+import {
+  COLUMN_GAP,
+  ROW_GAP,
+  LAYER_COLOR_TOKENS,
+  buildGraph,
+  filterGraph,
+  layoutGraph,
+  neighborsOf,
+} from '@/utils/structureGraph'
+
+function node(fileId, layer, name = `F${fileId}.java`, role = null) {
+  return { fileId, layer, name, path: `src/${name}`, role }
+}
+
+function edge(from, to, type = 'IMPORT', line = 1) {
+  return { from, to, type, line }
+}
+
+function positions(graph) {
+  return Object.fromEntries(graph.nodes.map((n) => [n.id, n.position]))
+}
+
+describe('buildGraph', () => {
+  it('AC1 양 끝이 없는 간선은 버리고 같은 (from, to, type)은 한 번만 둔다', () => {
+    const graph = buildGraph({
+      nodes: [node(1, 'controller'), node(2, 'service')],
+      edges: [edge(1, 2, 'IMPORT', 3), edge(1, 2, 'IMPORT', 9), edge(1, 2, 'HTTP', 4), edge(1, 99)],
+    })
+    expect(graph.edges.map((e) => e.id)).toEqual(['e1-2-IMPORT', 'e1-2-HTTP'])
+    expect(graph.edges[0]).toMatchObject({
+      source: 'f1',
+      target: 'f2',
+      kind: 'code',
+      data: { type: 'IMPORT', line: 3 },
+    })
+    expect(graph.edges[1]).toMatchObject({ kind: 'api', data: { type: 'HTTP', line: 4 } })
+  })
+
+  it('AC1 간선이 있는 파일만 노드로 만들고 data에 파일 정보와 레이어 라벨을 담는다', () => {
+    const graph = buildGraph({
+      nodes: [
+        node(1, 'controller', 'A.java', '요청을 받는다'),
+        node(2, 'mapper', 'B.xml'),
+        node(3, 'other', 'Alone.txt'),
+      ],
+      edges: [edge(1, 2, 'MYBATIS')],
+    })
+    expect(graph.nodes.map((n) => n.id)).toEqual(['f1', 'f2'])
+    expect(graph.nodes[0].data).toEqual({
+      fileId: 1,
+      name: 'A.java',
+      path: 'src/A.java',
+      layer: 'controller',
+      layerLabel: '컨트롤러',
+      role: '요청을 받는다',
+    })
+    expect(graph.nodes[1].data.role).toBeNull()
+    expect(graph.edges[0].kind).toBe('code')
+  })
+
+  it('AC1 간선이 없으면 빈 그래프다', () => {
+    expect(buildGraph({ nodes: [node(1, 'vue')], edges: [] })).toEqual({ nodes: [], edges: [] })
+  })
+})
+
+describe('layoutGraph', () => {
+  it('AC2 노드가 있는 레이어만 LAYER_ORDER 순서로 열을 만든다', () => {
+    const graph = buildGraph({
+      nodes: [node(5, 'mapper'), node(1, 'controller'), node(3, 'vue')],
+      edges: [edge(3, 1, 'HTTP'), edge(1, 5)],
+    })
+    const pos = positions(graph)
+    expect(pos.f1.x).toBe(0)
+    expect(pos.f5.x).toBe(COLUMN_GAP)
+    expect(pos.f3.x).toBe(COLUMN_GAP * 2)
+    expect(COLUMN_GAP).toBe(280)
+    expect(ROW_GAP).toBe(72)
+  })
+
+  it('AC2 첫 열은 fileId 순, 다음 열은 앞 열 이웃 행 평균이 작은 순으로 둔다', () => {
+    // controller: 1, 2, 3 (행 0, 1, 2) / service: 10 → 3 (평균 2), 11 → 1 (0), 12 → 1·3 (1)
+    const graph = buildGraph({
+      nodes: [
+        node(1, 'controller'),
+        node(2, 'controller'),
+        node(3, 'controller'),
+        node(10, 'service'),
+        node(11, 'service'),
+        node(12, 'service'),
+      ],
+      edges: [edge(3, 10), edge(1, 11), edge(1, 12), edge(3, 12), edge(2, 2)],
+    })
+    const pos = positions(graph)
+    expect([pos.f1.y, pos.f2.y, pos.f3.y]).toEqual([0, ROW_GAP, ROW_GAP * 2])
+    expect(pos.f11.y).toBe(0)
+    expect(pos.f12.y).toBe(ROW_GAP)
+    expect(pos.f10.y).toBe(ROW_GAP * 2)
+  })
+
+  it('AC2 무게중심이 같으면 fileId 순이고, 앞 열과 연결이 없는 노드는 맨 아래에 fileId 순으로 둔다', () => {
+    const graph = buildGraph({
+      nodes: [
+        node(1, 'controller'),
+        node(21, 'service'),
+        node(20, 'service'),
+        node(31, 'service'),
+        node(30, 'service'),
+        node(40, 'mapper'),
+      ],
+      // 20·21은 1에 이어짐(평균 0), 30·31은 서로 같은 열 또는 뒤 열과만 이어짐
+      edges: [edge(1, 21), edge(1, 20), edge(31, 40), edge(30, 31)],
+    })
+    const pos = positions(graph)
+    expect(pos.f20.y).toBe(0)
+    expect(pos.f21.y).toBe(ROW_GAP)
+    expect(pos.f30.y).toBe(ROW_GAP * 2)
+    expect(pos.f31.y).toBe(ROW_GAP * 3)
+    // mapper 열의 40은 앞 열 31(행 3)에 이어져 있다 → 그 열 유일 노드라 행 0
+    expect(pos.f40).toEqual({ x: COLUMN_GAP * 2, y: 0 })
+  })
+
+  it('AC2 앞의 모든 열의 이웃을 본다 (바로 앞 열만이 아님)', () => {
+    // controller 1, 2 / service 10 / mapper 20 → 2(행 1), 21 → 10(행 0) : 20은 21 뒤
+    const graph = buildGraph({
+      nodes: [
+        node(1, 'controller'),
+        node(2, 'controller'),
+        node(10, 'service'),
+        node(20, 'mapper'),
+        node(21, 'mapper'),
+      ],
+      edges: [edge(1, 10), edge(2, 20), edge(10, 21), edge(2, 1)],
+    })
+    const pos = positions(graph)
+    expect(pos.f21.y).toBe(0)
+    expect(pos.f20.y).toBe(ROW_GAP)
+  })
+
+  it('AC2 위치는 정수 px이고 입력 순서가 달라도 같은 위치를 준다', () => {
+    const nodes = [node(1, 'controller'), node(2, 'service'), node(3, 'service'), node(4, 'js')]
+    const edges = [edge(1, 2), edge(1, 3, 'HTTP'), edge(4, 2), edge(4, 3)]
+    const a = buildGraph({ nodes, edges })
+    const b = buildGraph({ nodes: [...nodes].reverse(), edges: [...edges].reverse() })
+    expect(positions(a)).toEqual(positions(b))
+    for (const { x, y } of Object.values(positions(a))) {
+      expect(Number.isInteger(x)).toBe(true)
+      expect(Number.isInteger(y)).toBe(true)
+    }
+  })
+
+  it('AC2 layoutGraph는 위치 없는 그래프에 위치를 붙인 새 그래프를 돌려준다', () => {
+    const graph = buildGraph({
+      nodes: [node(1, 'controller'), node(2, 'service')],
+      edges: [edge(1, 2)],
+    })
+    const bare = {
+      nodes: graph.nodes.map((n) => ({ id: n.id, data: n.data })),
+      edges: graph.edges,
+    }
+    const laid = layoutGraph(bare)
+    expect(laid).not.toBe(bare)
+    expect(positions(laid)).toEqual(positions(graph))
+  })
+})
+
+describe('neighborsOf', () => {
+  const graph = buildGraph({
+    nodes: [node(1, 'controller'), node(2, 'service'), node(3, 'mapper'), node(4, 'vue')],
+    edges: [edge(1, 2), edge(2, 3, 'MYBATIS'), edge(4, 1, 'HTTP')],
+  })
+
+  it('AC3 그 노드와 들어오는·나가는 간선 하나로 이어진 노드·간선을 준다', () => {
+    const { nodeIds, edgeIds } = neighborsOf(graph, 'f1')
+    expect([...nodeIds].sort()).toEqual(['f1', 'f2', 'f4'])
+    expect([...edgeIds].sort()).toEqual(['e1-2-IMPORT', 'e4-1-HTTP'])
+  })
+
+  it('AC3 두 단계 떨어진 노드는 넣지 않는다', () => {
+    expect(neighborsOf(graph, 'f3').nodeIds.has('f1')).toBe(false)
+  })
+
+  it('AC3 없는 id면 빈 집합이다', () => {
+    const { nodeIds, edgeIds } = neighborsOf(graph, 'f999')
+    expect(nodeIds.size).toBe(0)
+    expect(edgeIds.size).toBe(0)
+  })
+})
+
+describe('filterGraph', () => {
+  const graph = buildGraph({
+    nodes: [node(1, 'controller'), node(2, 'service'), node(3, 'mapper'), node(4, 'vue')],
+    edges: [edge(1, 2), edge(2, 3, 'MYBATIS'), edge(4, 1, 'HTTP')],
+  })
+
+  it('AC4 숨긴 레이어의 노드와 그 노드에 닿은 간선을 뺀다', () => {
+    const out = filterGraph(graph, { hiddenLayers: new Set(['service']), hiddenKinds: new Set() })
+    expect(out.nodes.map((n) => n.id)).toEqual(['f1', 'f3', 'f4'])
+    expect(out.edges.map((e) => e.id)).toEqual(['e4-1-HTTP'])
+  })
+
+  it('AC4 숨긴 종류의 간선을 빼고, 간선이 없어진 노드는 원래 자리에 남는다', () => {
+    const out = filterGraph(graph, { hiddenLayers: new Set(), hiddenKinds: new Set(['api']) })
+    expect(out.edges.map((e) => e.id)).toEqual(['e1-2-IMPORT', 'e2-3-MYBATIS'])
+    const f4 = out.nodes.find((n) => n.id === 'f4')
+    expect(f4.position).toEqual(graph.nodes.find((n) => n.id === 'f4').position)
+  })
+
+  it('AC4 배열도 받고, 아무것도 숨기지 않으면 원래와 같고 원래 그래프는 바꾸지 않는다', () => {
+    const before = JSON.stringify(graph)
+    filterGraph(graph, { hiddenLayers: ['controller'], hiddenKinds: ['code'] })
+    expect(JSON.stringify(graph)).toBe(before)
+    expect(filterGraph(graph, { hiddenLayers: [], hiddenKinds: [] })).toEqual(graph)
+    expect(filterGraph(graph, {})).toEqual(graph)
+  })
+})
+
+describe('LAYER_COLOR_TOKENS', () => {
+  it('AC5 모든 레이어에 토큰 이름을 준다', () => {
+    for (const layer of [
+      'controller',
+      'service',
+      'mapper',
+      'vue',
+      'js',
+      'config',
+      'domain',
+      'other',
+    ]) {
+      expect(LAYER_COLOR_TOKENS[layer]).toMatch(/^[a-z-]+$/)
+    }
+  })
+})

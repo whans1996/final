@@ -1,14 +1,14 @@
 <script setup>
-// SC-07 "구조" 탭 (F-21a AC14·AC15). 파일 의존 그래프를 1회 불러와 mermaid 그림, 연결 목록, 확인하지 못한 연결을 보여 준다.
+// SC-07 "구조" 탭 (F-21a AC14·AC15). 파일 의존 그래프를 1회 불러와 그래프, 연결 목록, 확인하지 못한 연결을 보여 준다.
+// 그래프는 U-1b Vue Flow(`components/graph/StructureGraphLoader.vue`, B)이고 이 탭을 열 때만 청크를 불러온다 (U-1b AC14·AC15).
 // 그림에는 간선이 있는 파일만 넣고, 나머지는 "연결 없는 파일"에 경로로 나열한다. 파일 이름은 파일 탭 링크다.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
 import { fetchAnalysisStructure } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { groupByLayer } from '@/utils/layers'
-import { buildStructureMermaid } from '@/utils/mermaid'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
-import MermaidDiagram from '@/components/analysis/MermaidDiagram.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -34,7 +34,6 @@ onMounted(load)
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
-const mermaidCode = computed(() => (hasEdges.value ? buildStructureMermaid(structure.value) : ''))
 const isolatedNodes = computed(() => {
   if (!structure.value) return []
   const linked = new Set(structure.value.edges.flatMap((e) => [e.from, e.to]))
@@ -75,7 +74,7 @@ function fileLink(fileId) {
         >
           연결이 많아 150개까지만 보여 줍니다.
         </p>
-        <MermaidDiagram :code="mermaidCode" label="파일 의존 그래프" />
+        <StructureGraphLoader :structure="structure" />
 
         <details v-if="isolatedNodes.length > 0" class="fold" data-section="isolated">
           <summary>연결 없는 파일 {{ isolatedNodes.length }}개</summary>
