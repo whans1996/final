@@ -168,6 +168,29 @@ describe('QuizView (F-14 SC-08)', () => {
     expect(wrapper.find('[data-challenge-id="1"]').text()).toContain('5 / 10회')
   })
 
+  it('L-1c AC12 오답 카드마다 복습 날짜가 다르면 요약에 날짜별 개수를 보인다 (PR #275 Codex 리뷰)', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      attempt({
+        reviewAdded: [
+          { conceptId: 57, planDate: '2026-11-21' },
+          { conceptId: 58, planDate: '2026-11-20' },
+          { conceptId: 59, planDate: '2026-11-21' },
+        ],
+      }),
+    )
+    const { wrapper } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 3)
+
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="review-added"]').text()).toBe(
+      '틀린 개념 3개를 복습 계획에 추가했습니다 (11월 20일 1개, 11월 21일 2개).',
+    )
+  })
+
   it('AC10 reviewAdded가 비면 복습 안내를 보여 주지 않는다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
     quizzesApi.submitQuizAttempt.mockResolvedValue(attempt({ reviewAdded: [] }))
