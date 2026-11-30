@@ -91,7 +91,7 @@
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1·AC2·AC4·AC5 | `data/demo/team-repo/build.test.mjs` (`node --test data/demo/team-repo/`) | node:test, 임시 폴더에 빌드·git log 검사. CI·hook 대상(`scripts/test/`)이 아니므로 PR 전에 직접 돌리고 결과를 PR 본문에 적는다 |
+| AC1·AC2·AC4·AC5 | `data/demo/team-repo/build.test.mjs` (`node --test "data/demo/team-repo/*.test.mjs"`) | node:test, 임시 폴더에 빌드·git log 검사. CI·hook 대상(`scripts/test/`)이 아니므로 PR 전에 직접 돌리고 결과를 PR 본문에 적는다 |
 | AC3 | 같은 파일 (파일 수·크기·LICENSE·README·`.env` 없음·비밀값 패턴) | node:test |
 | AC6 | 로컬 mock 프로필 수동 분석 | 수동, PR 본문 |
 | AC7 | `DemoDataTest#AC7_…`(demo 위치 적용) + 기존 통합 테스트가 그대로 통과(공용 DB에 데모 행 없음) | Testcontainers |
@@ -117,8 +117,8 @@
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/DS-09-demo-data`
-- [ ] 시연 저장소 단계 폴더·빌더 (AC1~AC5) + `build.test.mjs`
+- [x] 브랜치 `feature/DS-09-demo-data`
+- [x] 시연 저장소 단계 폴더·빌더 (AC1~AC5) + `build.test.mjs` (11-30, 11개 통과, v1·v2 BE 컴파일·기동, FE vite build 확인)
 - [ ] AC6 mock 분석 수동 확인
 - [ ] `application-demo.yml`, `db/demo/R__seed_demo_data.sql`
 - [ ] AC별 실패 테스트 작성 (red 확인) → green

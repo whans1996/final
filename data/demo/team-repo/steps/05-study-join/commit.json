@@ -1,0 +1,5 @@
+{
+  "message": "feat: 스터디 참여 신청과 모집 마감\n\n- POST /api/studies/{id}/members: 마감·정원 초과·중복 신청·모집자 본인은 409\n- PATCH /api/studies/{id}/close: 모집자만\n- 응답에 현재 인원(memberCount)",
+  "author": { "name": "서연_스터디", "email": "seoyeon@example.com" },
+  "date": "2026-11-09T16:30:00+09:00"
+}

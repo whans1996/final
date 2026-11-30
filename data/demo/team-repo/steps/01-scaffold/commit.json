@@ -1,0 +1,5 @@
+{
+  "message": "chore: 프로젝트 뼈대와 README\n\n- 백엔드 Spring Boot 3.3, 프론트 Vue 3 + Vite 빌드 파일\n- README에 폴더별 담당자 정리",
+  "author": { "name": "민준_백엔드", "email": "minjun@example.com" },
+  "date": "2026-11-03T10:00:00+09:00"
+}

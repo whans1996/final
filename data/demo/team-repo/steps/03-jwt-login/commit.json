@@ -1,0 +1,5 @@
+{
+  "message": "feat: JWT 로그인과 인증 필터\n\n- POST /api/auth/login: 이메일·비밀번호가 맞으면 Access 토큰 발급\n- JwtAuthenticationFilter가 Authorization: Bearer 토큰을 검증해 SecurityContext에 회원 id를 넣는다\n- 스터디 조회(GET)는 비회원도 허용",
+  "author": { "name": "민준_백엔드", "email": "minjun@example.com" },
+  "date": "2026-11-05T21:40:00+09:00"
+}
