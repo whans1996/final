@@ -2,7 +2,7 @@
 name: @Configuration과 @Bean
 category: spring
 difficulty: JUNIOR
-reference: https://docs.spring.io/spring-framework/reference/core/beans/java.html
+reference: https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html
 ---
 
 ## summary

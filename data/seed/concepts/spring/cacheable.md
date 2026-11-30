@@ -2,7 +2,7 @@
 name: 캐시 추상화 (@Cacheable)
 category: spring
 difficulty: JUNIOR
-reference: https://docs.spring.io/spring-framework/reference/integration/cache.html
+reference: https://docs.spring.io/spring-framework/reference/integration/cache/annotations.html
 ---
 
 ## summary

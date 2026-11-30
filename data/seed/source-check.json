@@ -7,7 +7,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 63777
       },
       "cardHash" : "40ad0488fe9dd00b",
       "pageHash" : "120b545c3fe81ab8",
@@ -95,7 +96,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 7816
       },
       "cardHash" : "c66bffda3cd43bac",
       "pageHash" : "35fcd7456f61ad9d",
@@ -197,7 +199,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 27283
       },
       "cardHash" : "0e477a54587831be",
       "pageHash" : "b1a5cc58d950916b",
@@ -264,7 +267,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 99966
       },
       "cardHash" : "81e06e98dc1f22b3",
       "pageHash" : "f3cbe2ed2966acfd",
@@ -352,7 +356,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 17149
       },
       "cardHash" : "d63387930edddd34",
       "pageHash" : "39d192165f7c2342",
@@ -461,7 +466,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6414
       },
       "cardHash" : "defa174e214d566d",
       "pageHash" : "f38c4f18154449b8",
@@ -570,7 +576,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 11180
       },
       "cardHash" : "384c2ae3f48ab461",
       "pageHash" : "327d8cf6e9a9bef8",
@@ -679,7 +686,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 29671
       },
       "cardHash" : "dbcd34377d779d51",
       "pageHash" : "b0b2f76b6bef7f6c",
@@ -753,7 +761,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12672
       },
       "cardHash" : "eda371ad4b46e017",
       "pageHash" : "ed6e3a5466f3bf61",
@@ -841,7 +850,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 22677
       },
       "cardHash" : "369ce06a0ba7a2ac",
       "pageHash" : "f2bc551f79a1e6b5",
@@ -943,7 +953,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 15886
       },
       "cardHash" : "68b365459540c256",
       "pageHash" : "0350783f5c41d273",
@@ -1059,7 +1070,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 10393
       },
       "cardHash" : "762f0be0b111de33",
       "pageHash" : "0611282af0919fbf",
@@ -1140,7 +1152,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 34600
       },
       "cardHash" : "988a7f934a3cdfd2",
       "pageHash" : "d9c6ec62eb775287",
@@ -1242,7 +1255,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6823
       },
       "cardHash" : "567d560643ad96ed",
       "pageHash" : "28561bd05e614312",
@@ -1351,7 +1365,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : "본문이 짧음 (스크립트 렌더 페이지일 수 있음)"
+        "note" : null,
+        "chars" : 24164
       },
       "cardHash" : "dd85d5bc237f1fc4",
       "pageHash" : "2153bbe5e28c86cc",
@@ -1446,7 +1461,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 28157
       },
       "cardHash" : "45736909736ce962",
       "pageHash" : "772426f48011b910",
@@ -1555,7 +1571,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 25661
       },
       "cardHash" : "09a7ad04c27543f6",
       "pageHash" : "60099af0eae8f6fa",
@@ -1664,7 +1681,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6685
       },
       "cardHash" : "3d5af175947ea491",
       "pageHash" : "45eddc8177d40ba4",
@@ -1745,7 +1763,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 40108
       },
       "cardHash" : "979b6029af0b44b7",
       "pageHash" : "04e71f5f54697f91",
@@ -1833,7 +1852,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 40108
       },
       "cardHash" : "bffd2706c6c3eb4b",
       "pageHash" : "04e71f5f54697f91",
@@ -1921,7 +1941,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 7833
       },
       "cardHash" : "909a28dfdd1a94ef",
       "pageHash" : "eefec7d0aafb89cc",
@@ -1995,7 +2016,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 40108
       },
       "cardHash" : "8a9ea67364751aa5",
       "pageHash" : "04e71f5f54697f91",
@@ -2069,7 +2091,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 40108
       },
       "cardHash" : "e5c5ea57dd22328e",
       "pageHash" : "04e71f5f54697f91",
@@ -2171,7 +2194,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 40108
       },
       "cardHash" : "b813d5bc96a02778",
       "pageHash" : "04e71f5f54697f91",
@@ -2245,7 +2269,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12339
       },
       "cardHash" : "999c8dd5a603415e",
       "pageHash" : "1e805566fc4addc7",
@@ -2347,7 +2372,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 29450
       },
       "cardHash" : "89f13fc64c150b06",
       "pageHash" : "cc8689886c38db03",
@@ -2442,7 +2468,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 24600
       },
       "cardHash" : "f0258be8f5465771",
       "pageHash" : "bc43f0a0e78f242d",
@@ -2502,7 +2529,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 40656
       },
       "cardHash" : "0d86e6d00a2c8000",
       "pageHash" : "ad64bf8b643f9eeb",
@@ -2618,7 +2646,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 46899
       },
       "cardHash" : "e11aa3069528c734",
       "pageHash" : "d809055d84bc82eb",
@@ -2713,7 +2742,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 83180
       },
       "cardHash" : "608902e91c13bc2a",
       "pageHash" : "79ef8aace3e67bdf",
@@ -2822,7 +2852,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 17896
       },
       "cardHash" : "45736f7129703fcb",
       "pageHash" : "19941a27daf85d5f",
@@ -2938,7 +2969,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 34449
       },
       "cardHash" : "f5ac52e9ced99417",
       "pageHash" : "3d63e915d9c24572",
@@ -3019,7 +3051,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 27389
       },
       "cardHash" : "3167d059d489ad8b",
       "pageHash" : "10ecc5b2e688afa2",
@@ -3149,7 +3182,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 16526
       },
       "cardHash" : "9cd4d8e384f59a91",
       "pageHash" : "95c5339c971502fe",
@@ -3258,7 +3292,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : "본문이 짧음 (스크립트 렌더 페이지일 수 있음)"
+        "note" : null,
+        "chars" : 54070
       },
       "cardHash" : "867d518417bef2e8",
       "pageHash" : "3be73b95ac90f5c6",
@@ -3353,7 +3388,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 4774
       },
       "cardHash" : "546414fe2d4dd192",
       "pageHash" : "90d327adf43f8840",
@@ -3427,7 +3463,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 42995
       },
       "cardHash" : "04c42f5ba0e5f957",
       "pageHash" : "484f9571acd88169",
@@ -3550,7 +3587,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 3227
       },
       "cardHash" : "be884f4ff915598b",
       "pageHash" : "bec3c1c2403bb791",
@@ -3652,7 +3690,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 25083
       },
       "cardHash" : "172205369b50395d",
       "pageHash" : "a98a1025803ac449",
@@ -3761,7 +3800,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 30013
       },
       "cardHash" : "2aa6dadb3ced20ae",
       "pageHash" : "578333bdefd7b698",
@@ -3863,7 +3903,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 28712
       },
       "cardHash" : "4e155df13aa0f884",
       "pageHash" : "cff3c7648f799449",
@@ -3916,7 +3957,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : "본문이 짧음 (스크립트 렌더 페이지일 수 있음)"
+        "note" : null,
+        "chars" : 11563
       },
       "cardHash" : "c34f18bc55bb5dc4",
       "pageHash" : "adfc023c4ccc23d4",
@@ -3983,7 +4025,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 75150
       },
       "cardHash" : "9896829f6dec09b3",
       "pageHash" : "986930412417005e",
@@ -4057,7 +4100,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 18679
       },
       "cardHash" : "eeefb3cc13baf293",
       "pageHash" : "d8b312ef155898a5",
@@ -4131,7 +4175,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 14140
       },
       "cardHash" : "f4ca264769ae09d2",
       "pageHash" : "5ecc950371b4f550",
@@ -4254,7 +4299,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12923
       },
       "cardHash" : "4b39cd7b7b80e357",
       "pageHash" : "5c3210cb68b03366",
@@ -4321,7 +4367,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 28712
       },
       "cardHash" : "328a040d349e964f",
       "pageHash" : "cff3c7648f799449",
@@ -4409,7 +4456,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 34038
       },
       "cardHash" : "fc782151315b9d2e",
       "pageHash" : "ccdce2d76a3d54f3",
@@ -4525,7 +4573,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 22167
       },
       "cardHash" : "2c5a9d71474a04f0",
       "pageHash" : "3469699cecbb68c4",
@@ -4585,7 +4634,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 42669
       },
       "cardHash" : "acbbd176c821c5c2",
       "pageHash" : "5b73bd669bce79fd",
@@ -4722,7 +4772,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 42995
       },
       "cardHash" : "337c64cf6b45b300",
       "pageHash" : "484f9571acd88169",
@@ -4845,7 +4896,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 102836
       },
       "cardHash" : "7afebec1d7989f68",
       "pageHash" : "340787027d340210",
@@ -4940,7 +4992,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 21372
       },
       "cardHash" : "a5d7d0da1a6bcafb",
       "pageHash" : "fab42f0a07394448",
@@ -5042,7 +5095,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 4532
       },
       "cardHash" : "f086eda3d9192e8d",
       "pageHash" : "5f15dc9da60bb602",
@@ -5116,7 +5170,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 3218
       },
       "cardHash" : "24762f8bfd227d53",
       "pageHash" : "40ef59f63cef7258",
@@ -5197,7 +5252,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 32221
       },
       "cardHash" : "de97a887b6d1d5f5",
       "pageHash" : "0852554bb6a51049",
@@ -5306,7 +5362,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 10157
       },
       "cardHash" : "880e289987b6b44d",
       "pageHash" : "2dddc9a3db33ede6",
@@ -5373,7 +5430,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6604
       },
       "cardHash" : "a81d2e3e604190cc",
       "pageHash" : "bfc9de6610b99443",
@@ -5454,7 +5512,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 5161
       },
       "cardHash" : "09d91bb8028add5f",
       "pageHash" : "ddea352d5ba87618",
@@ -5563,7 +5622,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6284
       },
       "cardHash" : "3ebbb1e5d33cc129",
       "pageHash" : "5b46e76a629978c9",
@@ -5665,7 +5725,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12206
       },
       "cardHash" : "c6648a732bf4a69d",
       "pageHash" : "32291f3c09374451",
@@ -5732,7 +5793,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6321
       },
       "cardHash" : "0e4c2a6244ec59e7",
       "pageHash" : "30772d651fed8144",
@@ -5813,7 +5875,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12553
       },
       "cardHash" : "216f292d9bce3327",
       "pageHash" : "013f0d03171fd889",
@@ -5908,7 +5971,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6580
       },
       "cardHash" : "09b1fa92c3cb903e",
       "pageHash" : "f4cfa166da71fa86",
@@ -6024,7 +6088,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 10838
       },
       "cardHash" : "83bdc7f1575b5547",
       "pageHash" : "3707be4b53c6797f",
@@ -6133,7 +6198,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 10207
       },
       "cardHash" : "a4b8b523a94c7a3b",
       "pageHash" : "a03cb9e72afd9d70",
@@ -6221,7 +6287,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6321
       },
       "cardHash" : "07661045fa338a04",
       "pageHash" : "30772d651fed8144",
@@ -6288,7 +6355,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 5481
       },
       "cardHash" : "cda5ef6fbc31e5c8",
       "pageHash" : "5f080d263e97fa3b",
@@ -6376,7 +6444,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 7054
       },
       "cardHash" : "cd331db2ac8cc303",
       "pageHash" : "69b80569f4997668",
@@ -6478,7 +6547,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 10231
       },
       "cardHash" : "8c4ee6c28bb723e0",
       "pageHash" : "cc8bf66d61c9013e",
@@ -6566,7 +6636,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 5554
       },
       "cardHash" : "4b034a8e98862fdf",
       "pageHash" : "d26e879d5fed956d",
@@ -6640,7 +6711,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12057
       },
       "cardHash" : "f32f680aa169e7cb",
       "pageHash" : "cf2127e409c0b336",
@@ -6735,7 +6807,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 6470
       },
       "cardHash" : "c2f8d7e29b708906",
       "pageHash" : "ff4fb85ea5ae1e57",
@@ -6865,7 +6938,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 10797
       },
       "cardHash" : "e88740f2a2740e0f",
       "pageHash" : "dcb3d3f147d25c16",
@@ -6960,7 +7034,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12735
       },
       "cardHash" : "dc18215b94cf8a1a",
       "pageHash" : "2d35919aea98e1ad",
@@ -7076,7 +7151,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 12720
       },
       "cardHash" : "847b93918c638b46",
       "pageHash" : "e8fb0ea2120d1e40",
@@ -7150,7 +7226,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 8444
       },
       "cardHash" : "e28784a97f94003f",
       "pageHash" : "ed9516dea0df401e",
@@ -7224,7 +7301,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 4505
       },
       "cardHash" : "9b1ff7e17a6ce90b",
       "pageHash" : "5c1182dbce70b18f",
@@ -7340,7 +7418,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 5574
       },
       "cardHash" : "f643692af0d114d9",
       "pageHash" : "2cb6cd2fdbf56780",
@@ -7414,7 +7493,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 4029
       },
       "cardHash" : "e2c8bc383bc458f8",
       "pageHash" : "1a5ce51b15f3cdc6",
@@ -7481,7 +7561,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 20908
       },
       "cardHash" : "3cc0d8eb09bda489",
       "pageHash" : "9872f28fb2299831",
@@ -7541,7 +7622,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 11149
       },
       "cardHash" : "77400d3e0dedaeec",
       "pageHash" : "726e98f54b7910d4",
@@ -7657,7 +7739,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 422817
       },
       "cardHash" : "6081ef3c769a546b",
       "pageHash" : "4b45813aeb8f7fd8",
@@ -7724,7 +7807,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 122051
       },
       "cardHash" : "2fac1a876b59e695",
       "pageHash" : "4368b8d98de71ea3",
@@ -7791,7 +7875,8 @@
       "open" : {
         "ok" : true,
         "status" : 200,
-        "note" : null
+        "note" : null,
+        "chars" : 16876
       },
       "cardHash" : "17558ed9e9723f63",
       "pageHash" : "cb21bde13f368bb5",

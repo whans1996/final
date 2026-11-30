@@ -2,7 +2,7 @@
 name: REST API와 HTTP 메서드
 category: web
 difficulty: BEGINNER
-reference: https://developer.mozilla.org/ko/docs/Web/HTTP/Reference/Methods
+reference: https://www.rfc-editor.org/rfc/rfc9110.html
 ---
 
 ## summary

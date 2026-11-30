@@ -2,7 +2,7 @@
 name: ResponseEntity와 HTTP 상태 코드
 category: web
 difficulty: BEGINNER
-reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html
+reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/return-types.html
 ---
 
 ## summary

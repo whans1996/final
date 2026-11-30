@@ -2,7 +2,7 @@
 name: 예외 처리와 커스텀 예외
 category: java
 difficulty: BEGINNER
-reference: https://docs.oracle.com/javase/tutorial/essential/exceptions/
+reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html
 ---
 
 ## summary

@@ -2,7 +2,7 @@
 name: IoC 컨테이너와 빈
 category: spring
 difficulty: BEGINNER
-reference: https://docs.spring.io/spring-framework/reference/core/beans/introduction.html
+reference: https://docs.spring.io/spring-framework/reference/core/beans/basics.html
 ---
 
 ## summary

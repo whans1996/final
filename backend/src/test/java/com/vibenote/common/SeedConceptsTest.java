@@ -6,6 +6,9 @@ import com.vibenote.analysis.concept.ConceptCategories;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -14,6 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 시드 개념 카드(DS-05, {@code R__seed_concepts.sql})가 데이터셋 규칙대로 들어갔는지 확인한다.
@@ -23,16 +28,27 @@ import org.springframework.transaction.annotation.Transactional;
  */
 class SeedConceptsTest extends IntegrationTestBase {
 
-    private static final Set<String> DS01_HOSTS =
-            Set.of(
-                    "docs.spring.io",
-                    "mybatis.org",
-                    "ko.vuejs.org",
-                    "pinia.vuejs.org",
-                    "router.vuejs.org",
-                    "developer.mozilla.org",
-                    "springdoc.org",
-                    "docs.oracle.com");
+    /**
+     * DS-01 출처 호스트. 목록을 여기 따로 두지 않고 {@code data/datasets.json}을 읽는다 (K-3c AC6: 새 출처는 그 파일에 먼저 등록한다.
+     * Node 형식 검사 {@code scripts/lib/seed/format.mjs}도 같은 파일을 읽는다)
+     */
+    private static Set<String> ds01Hosts() throws IOException {
+        // Gradle 테스트의 작업 폴더는 backend다
+        JsonNode root =
+                JsonMapper.builder()
+                        .build()
+                        .readTree(
+                                Files.readString(
+                                        Path.of("../data/datasets.json"), StandardCharsets.UTF_8));
+        Set<String> hosts = new HashSet<>();
+        for (JsonNode ds : root.path("datasets")) {
+            if (!"DS-01".equals(ds.path("id").asString(""))) continue;
+            ds.path("sources")
+                    .forEach(src -> hosts.add(URI.create(src.path("url").asString()).getHost()));
+        }
+        assertThat(hosts).as("datasets.json DS-01 sources").isNotEmpty().contains("docs.spring.io");
+        return hosts;
+    }
 
     @Autowired JdbcTemplate jdbc;
 
@@ -51,7 +67,8 @@ class SeedConceptsTest extends IntegrationTestBase {
     }
 
     @Test
-    void 시드_카드는_모두_PUBLISHED이고_출처가_DS01_도메인이다() {
+    void 시드_카드는_모두_PUBLISHED이고_출처가_DS01_도메인이다() throws IOException {
+        Set<String> ds01Hosts = ds01Hosts();
         List<String> statuses =
                 jdbc.queryForList(
                         "SELECT DISTINCT status FROM concepts WHERE source = 'SEED'", String.class);
@@ -65,7 +82,7 @@ class SeedConceptsTest extends IntegrationTestBase {
                 .allSatisfy(
                         url -> {
                             assertThat(url).startsWith("https://");
-                            assertThat(DS01_HOSTS).contains(URI.create(url).getHost());
+                            assertThat(ds01Hosts).contains(URI.create(url).getHost());
                         });
     }
 

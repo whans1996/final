@@ -2,7 +2,7 @@
 name: AOP (관점 지향 프로그래밍)
 category: spring
 difficulty: SENIOR
-reference: https://docs.spring.io/spring-framework/reference/core/aop.html
+reference: https://docs.spring.io/spring-framework/reference/core/aop/introduction-defn.html
 ---
 
 ## summary

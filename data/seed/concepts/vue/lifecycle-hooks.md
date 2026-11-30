@@ -2,7 +2,7 @@
 name: 생명주기 훅 (onMounted·onUnmounted)
 category: vue
 difficulty: JUNIOR
-reference: https://ko.vuejs.org/guide/essentials/lifecycle
+reference: https://ko.vuejs.org/api/composition-api-lifecycle
 ---
 
 ## summary

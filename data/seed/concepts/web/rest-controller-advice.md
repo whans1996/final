@@ -2,7 +2,7 @@
 name: 전역 예외 처리 (@RestControllerAdvice)
 category: web
 difficulty: JUNIOR
-reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-advice.html
+reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
 ---
 
 ## summary

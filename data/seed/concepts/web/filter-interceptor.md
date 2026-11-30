@@ -2,7 +2,7 @@
 name: 필터와 인터셉터
 category: web
 difficulty: SENIOR
-reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-config/interceptors.html
+reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html
 ---
 
 ## summary

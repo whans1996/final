@@ -2,7 +2,7 @@
 name: 애플리케이션 이벤트 (@TransactionalEventListener)
 category: spring
 difficulty: SENIOR
-reference: https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html
+reference: https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html
 ---
 
 ## summary

@@ -107,7 +107,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - 순서 (11-29 결정의 "85장 먼저 다시 판정"을 바꿈): 85장에도 수준별 절이 붙으면 카드 해시가 바뀌어 한 번 더 판정해야 한다. 그래서 판정 보완(AC1~AC4) → reference 교체(AC5, `-Pjudge=none`만) → 원고 145장(AC7·AC8) → 1회차 판정 → 수정 → 2회차 순서로 해서, 크레딧이 드는 판정은 두 번만 한다.
 - 위험 ① 분량: 수준별 절 870개(145 × 6)와 새 카드 60장을 3일 안에 써야 한다. 카테고리별 서브에이전트로 나눠 쓰고, 작은 세트를 판정에 먼저 넣는 식으로 순서를 짠다. 12/02 저녁까지 원고가 끝나지 않으면 사용자에게 알리고 다음 중에서 정한다: 12/03 넘겨주기를 하루 미루거나, 남은 카드의 수준별 본문을 K-3d로 넘긴다.
 - 위험 ② ADVICE 남용: GMS가 근거 없는 사실 문장을 ADVICE로 돌리면 플래그가 줄어든 것처럼 보인다. 보고서의 카드별 ADVICE 수를 보고, 1회차에서 ADVICE 비율이 높은 카드(50% 이상)는 PR 본문에 따로 적어 B의 이해도 표본과 함께 보게 한다.
-- 예외 reference (AC5): (구현 때 채움. 카드 · URL · chars · 이유)
+- 예외 reference (AC5): **없음** (11-30 `-Pjudge=none` 실측: 15장 모두 상세 페이지로 바꿔 chars ≥ 3,000. 가장 짧은 것 spring/aop 4,774자 `core/aop/introduction-defn.html`. Oracle 튜토리얼 2장(generics·exception-custom)은 JLS 4·11장으로, rest-http-methods는 RFC 9110으로 바꿈)
 - 알림: 공통 파일은 없을 것으로 본다. `R__seed_concepts.sql`은 K-3 기간 동안 A 소유다 (11-26 합의 ③). `data/datasets.json`·산출물 09가 공통이면 PR에서 @JoonseobKim을 멘션한다 (`node scripts/owners.mjs --diff origin/develop`로 확인).
 
 ## 10. 구현 체크리스트
@@ -117,7 +117,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - [x] AC1~AC4·AC8(① 6칸 경고)·AC9·AC12 실패 테스트 작성 (red)
 - [x] ADVICE·플래그 분모·v2·chars·본문 짧음 경고·6칸 경고·dockerfile·이해도 표본 (green)
 - [x] DS-01 출처 등록 (datasets.json·09, 라이선스 원문 확인 11-30: 9곳 모두 채택. 링크만 = Gradle·MySQL·Pro Git)
-- [ ] reference 15장 교체 (`-Pjudge=none`으로 chars 확인)
+- [x] reference 15장 교체 (`-Pjudge=none`으로 chars 확인, 예외 없음)
 - [ ] +60장 원고·예제 (① ② 통과)
 - [ ] 145장 수준별 절 6칸 (① 경고 0)
 - [ ] `R__seed_concepts.sql` 다시 생성, `SeedConceptsTest`

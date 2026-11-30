@@ -111,7 +111,7 @@ public User findUser(long id) {
     }
     return user;
 }',
- 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/essential/exceptions/'),
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html'),
 
 -- data/seed/concepts/java/generics.md
 ('제네릭', 'java', 'JUNIOR',
@@ -139,7 +139,7 @@ public User findUser(long id) {
 
 PageResponse<User> users = userService.findPage(page);
 PageResponse<UserResponse> body = users.map(UserResponse::from);',
- 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/generics/'),
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html'),
 
 -- data/seed/concepts/java/immutable-collections.md
 ('컬렉션과 불변 컬렉션 (List·Set·Map)', 'java', 'BEGINNER',
@@ -482,7 +482,7 @@ var users = new ArrayList<User>();       // 타입이 오른쪽에 드러난다
 for (var entry : countByCategory.entrySet()) {
     System.out.println(entry.getKey() + "=" + entry.getValue());
 }',
- 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/language/text-blocks.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/text-blocks/index.html'),
 
 -- data/seed/concepts/java/virtual-thread.md
 ('가상 스레드 (Java 21)', 'java', 'SENIOR',
@@ -546,7 +546,7 @@ management:
 
 # 확인
 GET /actuator/health   ->  {"status":"UP"}',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/actuator/index.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/actuator/endpoints.html'),
 
 -- data/seed/concepts/spring/aop.md
 ('AOP (관점 지향 프로그래밍)', 'spring', 'SENIOR',
@@ -576,7 +576,7 @@ public class TimingAspect {
         }
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/aop.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/aop/introduction-defn.html'),
 
 -- data/seed/concepts/spring/async.md
 ('@Async 비동기 실행', 'spring', 'JUNIOR',
@@ -715,7 +715,7 @@ public class ConceptService {
         conceptMapper.update(id, req);
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/integration/cache.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/integration/cache/annotations.html'),
 
 -- data/seed/concepts/spring/component-scan.md
 ('컴포넌트 스캔과 스테레오타입', 'spring', 'BEGINNER',
@@ -760,7 +760,7 @@ public class SecurityBeans {
         return new BCryptPasswordEncoder();
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/java.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/java/bean-annotation.html'),
 
 -- data/seed/concepts/spring/configuration-properties.md
 ('외부 설정과 @ConfigurationProperties', 'spring', 'JUNIOR',
@@ -876,7 +876,7 @@ public class GreetingController {
         this.greetingService = greetingService;
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/introduction.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/basics.html'),
 
 -- data/seed/concepts/spring/layered-architecture.md
 ('계층형 구조 (Controller·Service·Mapper)', 'spring', 'BEGINNER',
@@ -1219,7 +1219,7 @@ public class AnalysisStarter {
         worker.run(event.analysisId());
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html'),
 
 -- data/seed/concepts/spring/transactional.md
 ('@Transactional 선언적 트랜잭션', 'spring', 'JUNIOR',
@@ -1445,7 +1445,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new RequestTimeInterceptor()).addPathPatterns("/api/**");
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-config/interceptors.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html'),
 
 -- data/seed/concepts/web/jackson-json.md
 ('JSON 직렬화 (Jackson)', 'web', 'JUNIOR',
@@ -1554,7 +1554,7 @@ public ResponseEntity<Void> delete(@PathVariable long id) {
     postService.delete(id);
     return ResponseEntity.noContent().build();
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/responseentity.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/return-types.html'),
 
 -- data/seed/concepts/web/rest-controller-advice.md
 ('전역 예외 처리 (@RestControllerAdvice)', 'web', 'JUNIOR',
@@ -1601,7 +1601,7 @@ public ProblemDetail handle(BusinessException e) {
     return pd;
 }
 // {"type":"about:blank","title":"요청을 처리할 수 없습니다","status":404,"detail":"...","code":"USER_404"}',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-advice.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html'),
 
 -- data/seed/concepts/web/rest-controller.md
 ('@RestController와 요청 매핑', 'web', 'BEGINNER',
@@ -1649,7 +1649,7 @@ POST   /api/posts               생성 (201 + Location)
 PATCH  /api/posts/42            일부 수정
 DELETE /api/posts/42            삭제 (204)
 POST   /api/posts/42/likes      하위 자원 생성 (좋아요)',
- 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTTP/Reference/Methods'),
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9110.html'),
 
 -- data/seed/concepts/web/springdoc-openapi.md
 ('OpenAPI 문서화 (springdoc)', 'web', 'BEGINNER',
@@ -1981,7 +1981,7 @@ const safeHtml = computed(() => DOMPurify.sanitize(marked.parse(props.markdown ?
 <template>
   <div v-html="safeHtml"></div>
 </template>',
- 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Glossary/Cross-site_scripting'),
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS'),
 
 -- ───────────── mybatis ─────────────
 
@@ -2452,7 +2452,7 @@ onMounted(() => {
 
 onUnmounted(() => clearInterval(timer)); // 화면을 떠나면 멈춘다
 </script>',
- 'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/lifecycle'),
+ 'PUBLISHED', 'SEED', 'https://ko.vuejs.org/api/composition-api-lifecycle'),
 
 -- data/seed/concepts/vue/navigation-guards.md
 ('네비게이션 가드 (Vue Router)', 'vue', 'JUNIOR',
