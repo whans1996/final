@@ -11,7 +11,6 @@
 
 ## 진행
 - ✅ 코드 AC1~AC4·AC8 경고·AC9·AC12 · AC5 · AC6 · AC7·AC8 145장 6칸 (d1d6ac8)
-- ✅ AC10 1회차 136장: 9,507 크레딧, 플래그 84 = 열림 실패 9 + 판정 실패 29 + 판정 플래그 46 (796a6d3c)
 - ✅ 나눠 판정 `seed-source-v3` (a5eb18e0): `SourceJudge.judge()` 30문장(`CHUNK`) 조각 판정·번호 되돌림·조각 실패 = 카드 실패, `chunkCount()` 예상 호출, judge.md 단락 번호 범위 줄, JS v3. BE·하네스 379 통과
 - ✅ AC11 한 번 수정 41장 (서브에이전트 10개, frontmatter·example 무변경 확인, seed-check `--be` 오류 0). reference 교체 4장: cs/dns·javascript/equality-truthy·web/async-await-promise → MDN en-US, web/response-entity → `ResponseEntity` Javadoc
 - ✅ reference 보완 5장 (사용자 선택 11-30): tx-event-listener → transaction/event.html, computed-watch → watchers, array-methods → MDN Indexed_collections, jwt → RFC 7519, paging → MySQL select.html(403, 49b60128^ 원고). 열림 실패 10장, 2회차 대상 135장. #280 댓글
