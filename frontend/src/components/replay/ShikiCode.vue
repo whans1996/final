@@ -10,7 +10,9 @@ let warned = false
 // Shiki를 아직 못 불러왔거나 실패하면 같은 구조의 평문으로 그리고, 형광펜·스크롤은 그대로 한다.
 // CodeViewer와 달리 상자 안에서 세로로도 스크롤하고(max-h), 범위 첫 줄을 상자 가운데로 옮긴다.
 // animate가 true면 형광펜을 0.3초 동안 왼쪽에서 오른쪽으로 칠하고 smooth로 스크롤한다 (reduced-motion이면 부르는 쪽이 false).
-import { computed, nextTick, ref, watch } from 'vue'
+// foldLines가 N(>0)이면 1~N줄(라이선스 머리 주석)을 한 줄 버튼으로 접는다 (LP-1 AC5). 줄 번호는 원문 그대로이고,
+// 다른 내용으로 바뀌면 다시 접으며, 형광펜 범위가 접힌 줄과 겹치면 자동으로 펼친다. 원문 내용은 지우지 않는다.
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useShiki } from '@/composables/useShiki'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { shikiLang } from '@/utils/shikiLang'
@@ -21,6 +23,7 @@ const props = defineProps({
   highlight: { type: Object, default: null },
   label: { type: String, default: '코드' },
   animate: { type: Boolean, default: false },
+  foldLines: { type: Number, default: 0 },
 })
 
 const { tokenize } = useShiki()
@@ -48,6 +51,31 @@ const rows = computed(() =>
     return lineTokens?.length ? lineTokens : null
   }),
 )
+
+// 접을 줄 수. 0이거나 파일 전체 이상이면 접지 않는다
+const foldCount = computed(() => {
+  const n = props.foldLines
+  return Number.isInteger(n) && n > 0 && n < lines.value.length ? n : 0
+})
+const folded = ref(true)
+const foldId = `shiki-fold-${useId()}`
+
+watch([() => props.content, foldCount], () => {
+  folded.value = true
+})
+watch(
+  [range, foldCount, () => props.content],
+  () => {
+    if (range.value && range.value.start <= foldCount.value) folded.value = false
+  },
+  { immediate: true },
+)
+
+// 그릴 줄 (원문 줄 번호 no). 접혀 있으면 머리 주석 줄을 뺀다
+const shown = computed(() => {
+  const from = folded.value ? foldCount.value : 0
+  return lines.value.slice(from).map((text, i) => ({ no: from + i + 1, text }))
+})
 
 function highlighted(lineNo) {
   return range.value !== null && lineNo >= range.value.start && lineNo <= range.value.end
@@ -78,7 +106,7 @@ watch(
 )
 
 watch(
-  [range, lines],
+  [range, lines, folded],
   async () => {
     await nextTick()
     const box = root.value
@@ -101,26 +129,41 @@ watch(
     :aria-label="label"
     tabindex="0"
   >
-    <pre class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"><code><span
-      v-for="(text, index) in lines"
-      :key="index"
+    <button
+      v-if="foldCount"
+      type="button"
+      class="flex w-full items-center gap-2 border-b border-border px-4 py-1.5 text-left font-mono text-xs text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      data-action="toggle-fold"
+      :aria-expanded="folded ? 'false' : 'true'"
+      :aria-controls="foldId"
+      @click="folded = !folded"
+    >
+      <span aria-hidden="true">{{ folded ? '▸' : '▾' }}</span>
+      <span>라이선스 머리 주석 {{ foldCount }}줄{{ folded ? '' : ' 접기' }}</span>
+    </button>
+    <pre
+      :id="foldId"
+      class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"
+    ><code><span
+      v-for="line in shown"
+      :key="line.no"
       class="block pr-4"
       :class="{
-        'bg-highlight': highlighted(index + 1),
-        'replay-sweep': animate && highlighted(index + 1),
+        'bg-highlight': highlighted(line.no),
+        'replay-sweep': animate && highlighted(line.no),
       }"
-      :data-line="index + 1"
-      :data-highlighted="highlighted(index + 1) ? 'true' : undefined"
+      :data-line="line.no"
+      :data-highlighted="highlighted(line.no) ? 'true' : undefined"
     ><span
       class="mr-3 inline-block min-w-[3.5em] border-r border-border pr-2 text-right text-text-muted select-none"
       aria-hidden="true"
-    >{{ index + 1 }}</span><template v-if="rows[index]"><span
-      v-for="(token, t) in rows[index]"
+    >{{ line.no }}</span><template v-if="rows[line.no - 1]"><span
+      v-for="(token, t) in rows[line.no - 1]"
       :key="t"
       class="shiki-token"
       data-token
       :style="token.htmlStyle"
-    >{{ token.content }}</span></template><template v-else>{{ text || ' ' }}</template></span></code></pre>
+    >{{ token.content }}</span></template><template v-else>{{ line.text || ' ' }}</template></span></code></pre>
   </div>
 </template>
 

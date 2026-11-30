@@ -1,5 +1,7 @@
 <script setup>
 // 구조 그래프에서 고른 파일의 상세 패널 (U-1b AC6·AC13). 내용이 바뀌면 aria-live로 읽힌다.
+// openableFileIds가 null이면(SC-07 구조 탭) 파일 탭 링크, 배열이면(랜딩 샘플, LP-1 AC9) 그 안의 파일만
+// "이 파일 코드 보기" 버튼(open-file 이벤트)이고 나머지는 코드가 없다는 안내만 보인다.
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 
@@ -9,9 +11,11 @@ defineProps({
   // 보이는 간선 기준: 이 파일이 쓰는 파일 수 / 이 파일을 쓰는 파일 수
   outgoing: { type: Number, default: 0 },
   incoming: { type: Number, default: 0 },
+  // 이 화면에서 코드를 열 수 있는 fileId 목록. null이면 파일 탭 링크 (LP-1 AC9)
+  openableFileIds: { type: Array, default: null },
 })
 
-const emit = defineEmits(['clear'])
+const emit = defineEmits(['clear', 'open-file'])
 </script>
 
 <template>
@@ -32,11 +36,24 @@ const emit = defineEmits(['clear'])
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <RouterLink
+          v-if="!openableFileIds"
           :to="{ query: { tab: 'files', file: String(node.fileId) } }"
           data-action="open-file"
         >
           파일 탭에서 열기
         </RouterLink>
+        <BaseButton
+          v-else-if="openableFileIds.includes(node.fileId)"
+          variant="secondary"
+          size="sm"
+          data-action="open-code"
+          @click="emit('open-file', node.fileId)"
+        >
+          이 파일 코드 보기
+        </BaseButton>
+        <p v-else class="m-0 text-text-muted" data-message="no-sample-code">
+          샘플에는 이 파일 코드가 없어요
+        </p>
         <BaseButton variant="ghost" size="sm" data-action="clear-selection" @click="emit('clear')">
           선택 해제
         </BaseButton>

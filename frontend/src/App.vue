@@ -26,7 +26,7 @@ const memberShell = ref(auth.isLoggedIn)
 onUnmounted(
   router.afterEach((to, from, failure) => {
     // 가드가 막거나(떠나기 확인에서 머묾) 새 이동에 밀린 이동은 지금 화면이 그대로이므로 셸도 그대로 둔다.
-    // 같은 곳으로의 이동(home에서 로그아웃 → home)은 화면이 그대로여도 셸은 로그인 상태를 따른다
+    // 같은 곳으로의 이동도 셸은 로그인 상태를 따른다 (로그인 상태로는 /(랜딩)에 머물 수 없어 지금은 드물다, LP-1 AC2)
     const stayed = isNavigationFailure(
       failure,
       NavigationFailureType.aborted | NavigationFailureType.cancelled,

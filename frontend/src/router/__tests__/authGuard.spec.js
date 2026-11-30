@@ -24,9 +24,9 @@ describe('authGuard', () => {
     expect(authGuard(route({ requiresAuth: true }), user)).toBe(true)
   })
 
-  it('requiresAdmin 화면은 관리자만 들어간다', () => {
+  it('requiresAdmin 화면은 관리자만 들어가고, 아니면 대시보드로 보낸다 (LP-1 AC2)', () => {
     const meta = { requiresAuth: true, requiresAdmin: true }
-    expect(authGuard(route(meta), user)).toEqual({ name: 'home' })
+    expect(authGuard(route(meta), user)).toEqual({ name: 'dashboard' })
     expect(authGuard(route(meta), admin)).toBe(true)
   })
 
@@ -36,13 +36,29 @@ describe('authGuard', () => {
 
     expect(to.name).toBe('admin-home')
     expect(authGuard(to, loggedOut)).toEqual({ name: 'login', query: { redirect: '/admin' } })
-    expect(authGuard(to, user)).toEqual({ name: 'home' })
+    expect(authGuard(to, user)).toEqual({ name: 'dashboard' })
     expect(authGuard(to, admin)).toBe(true)
   })
 
-  it('F-02 AC8 guestOnly 화면(로그인·회원가입)은 로그인 상태면 홈으로 보낸다', () => {
-    expect(authGuard(route({ guestOnly: true }), user)).toEqual({ name: 'home' })
+  it('F-02 AC8 guestOnly 화면(로그인·회원가입)은 로그인 상태면 대시보드로 보낸다 (LP-1 AC2)', () => {
+    expect(authGuard(route({ guestOnly: true }), user)).toEqual({ name: 'dashboard' })
     expect(authGuard(route({ guestOnly: true }), loggedOut)).toBe(true)
+  })
+
+  it('LP-1 AC2 /(랜딩)는 셸 없이 그리고, 로그인 상태면 대시보드로 보낸다', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    const to = router.resolve('/')
+
+    expect(to.name).toBe('home')
+    expect(to.meta.layout).toBe('bare')
+    expect(authGuard(to, loggedOut)).toBe(true)
+    expect(authGuard(to, user)).toEqual({ name: 'dashboard' })
+    expect(authGuard(to, admin)).toEqual({ name: 'dashboard' })
+  })
+
+  it('LP-1 AC2 가드가 보내는 대시보드는 다시 보내지 않는다 (두 번 돌지 않음)', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    expect(authGuard(router.resolve('/dashboard'), user)).toBe(true)
   })
 })
 
