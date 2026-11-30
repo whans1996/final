@@ -7,6 +7,7 @@ import { useLandingMotion } from '../useLandingMotion'
 function fakeGsap() {
   const contexts = []
   const triggers = []
+  const tweens = []
   const apply = (targets, vars) => {
     for (const el of [targets].flat()) {
       if ('opacity' in vars) el.style.opacity = String(vars.opacity)
@@ -17,7 +18,12 @@ function fakeGsap() {
   const gsap = {
     registerPlugin: vi.fn(),
     set: vi.fn(apply),
-    to: vi.fn(apply),
+    to: vi.fn((targets, vars) => {
+      apply(targets, vars) // 끝 모습을 바로 쓰고, 끝났다는 알림(onComplete)은 테스트가 부른다
+      const tween = { targets, vars, kill: vi.fn() }
+      tweens.push(tween)
+      return tween
+    }),
     fromTo: vi.fn((targets, from, to) => apply(targets, to)),
     context: vi.fn((fn) => {
       const ctx = { revert: vi.fn() }
@@ -34,7 +40,7 @@ function fakeGsap() {
     }),
     refresh: vi.fn(),
   }
-  return { gsap, ScrollTrigger, contexts, triggers }
+  return { gsap, ScrollTrigger, contexts, triggers, tweens }
 }
 
 function deferred() {
@@ -178,7 +184,7 @@ describe('useLandingMotion 절 등장 (U-1d AC3·AC4)', () => {
     const { fake } = await mountHost()
     for (const trigger of fake.triggers) trigger.vars.onEnter()
 
-    const allowed = ['opacity', 'y', 'duration', 'delay', 'ease', 'stagger']
+    const allowed = ['opacity', 'y', 'duration', 'delay', 'ease', 'stagger', 'onComplete']
     const used = [...fake.gsap.set.mock.calls, ...fake.gsap.to.mock.calls].flatMap(([, vars]) =>
       Object.keys(vars),
     )
@@ -200,6 +206,31 @@ describe('useLandingMotion 바로 보이기 (U-1d AC5)', () => {
     expect(closing.style.transform).not.toContain('24px')
     expect(fake.triggers.find((t) => t.vars.trigger === closing).kill).toHaveBeenCalled()
     expect(isHidden($(wrapper, '#steps'))).toBe(true)
+  })
+
+  it('AC5 떠오르는 중인 절에 포커스가 들어오면 트윈을 끊고 바로 다 보인다', async () => {
+    const { wrapper, fake } = await mountHost()
+    const closing = $(wrapper, '#closing')
+    fake.triggers.find((t) => t.vars.trigger === closing).vars.onEnter()
+    const rising = fake.tweens.at(-1)
+    fake.gsap.set.mockClear()
+
+    $(wrapper, '#closing-button').focus()
+
+    expect(rising.kill).toHaveBeenCalled()
+    expect(fake.gsap.set).toHaveBeenCalledWith([closing], { opacity: 1, y: 0 })
+  })
+
+  it('AC5 다 떠오른 절(onComplete 뒤)은 포커스가 들어와도 다시 건드리지 않는다', async () => {
+    const { wrapper, fake } = await mountHost()
+    const closing = $(wrapper, '#closing')
+    fake.triggers.find((t) => t.vars.trigger === closing).vars.onEnter()
+    fake.tweens.at(-1).vars.onComplete()
+    fake.gsap.set.mockClear()
+
+    $(wrapper, '#closing-button').focus()
+
+    expect(fake.gsap.set).not.toHaveBeenCalled()
   })
 
   it('AC5 revealNow(절을 담은 요소)는 그 안의 숨긴 절과 차례 등장 항목을 모두 바로 보인다', async () => {

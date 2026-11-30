@@ -78,6 +78,18 @@ describe('LandingPopularConcepts (LP-1 AC13)', () => {
     expect(w.emitted('settled')).toHaveLength(1)
   })
 
+  it('U-1d AC6 settled는 조회 결과가 DOM에 그려진 뒤에 낸다 (절 높이를 잴 수 있게)', async () => {
+    conceptsApi.fetchConcepts.mockResolvedValue(page([card(1), card(2)]))
+    const seen = []
+    const w = mount(LandingPopularConcepts, {
+      global: { stubs },
+      props: { onSettled: () => seen.push(w.findAll('[data-concept-id]').length) },
+    })
+    await flushPromises()
+
+    expect(seen).toEqual([2])
+  })
+
   it('U-1d AC6 실패해도·0장이어도 settled를 한 번 내고, 다시 시도가 끝나면 또 낸다', async () => {
     conceptsApi.fetchConcepts.mockRejectedValueOnce(new Error('network'))
     conceptsApi.fetchConcepts.mockResolvedValueOnce(page([]))

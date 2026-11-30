@@ -29,7 +29,7 @@ export function useLandingMotion(rootRef, { enabled, load = loadGsap }) {
   let ctx = null
   let generation = 0 // 꺼짐·언마운트마다 올려 늦게 끝난 import를 버린다
   let mounted = false
-  const hidden = new Map() // 숨긴 절 → { targets, trigger }
+  const hidden = new Map() // 숨긴 절·떠오르는 중인 절 → { targets, trigger, tween }
   const revealed = new WeakSet() // GSAP를 받기 전에 바로 보이게 한 절 (받은 뒤에도 숨기지 않는다)
 
   const within = (selector) => [...(rootRef.value?.querySelectorAll(selector) ?? [])]
@@ -50,21 +50,23 @@ export function useLandingMotion(rootRef, { enabled, load = loadGsap }) {
         if (revealed.has(section) || !belowFold(section)) continue
         const targets = [section, ...section.querySelectorAll('[data-reveal-item]')]
         gsap.set(targets, HIDDEN)
-        const trigger = ScrollTrigger.create({
+        const entry = { targets, trigger: null, tween: null }
+        // 다 떠오를 때까지 hidden에 둔다: 떠오르는 중에 포커스가 들어와도 바로 다 보이게 (AC5)
+        entry.trigger = ScrollTrigger.create({
           trigger: section,
           start: 'top 85%',
           once: true,
           onEnter: () => {
-            hidden.delete(section)
-            gsap.to(targets, {
+            entry.tween = gsap.to(targets, {
               ...SHOWN,
               duration: 0.6,
               ease: 'power2.out',
               stagger: targets.length > 1 ? 0.12 : 0,
+              onComplete: () => hidden.delete(section),
             })
           },
         })
-        hidden.set(section, { targets, trigger })
+        hidden.set(section, entry)
       }
     }, rootRef.value)
   }
@@ -81,6 +83,7 @@ export function useLandingMotion(rootRef, { enabled, load = loadGsap }) {
       if (!entry) continue
       hidden.delete(section)
       entry.trigger.kill()
+      entry.tween?.kill()
       lib?.gsap.set(entry.targets, SHOWN)
     }
   }
