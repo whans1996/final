@@ -6,7 +6,7 @@ const steps = [
   {
     icon: Upload,
     title: '코드 올리기',
-    text: 'ZIP 파일이나 GitHub 저장소 주소를 넣으면 주요 파일을 골라 분석해요.',
+    text: 'ZIP 파일이나 GitHub·GitLab 저장소 주소를 넣으면 주요 파일을 골라 분석해요.',
   },
   {
     icon: BookOpenCheck,

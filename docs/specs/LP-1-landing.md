@@ -56,7 +56,7 @@
 | 항목 | 내용 |
 |---|---|
 | 화면/라우트 | `/` (`name: 'home'`, `meta.layout: 'bare'`) → `views/landing/LandingView.vue`. `views/HomeView.vue`와 `views/__tests__/HomeView.spec.js`는 지운다 |
-| 컴포넌트 (B, `views/landing/`) | `LandingView`(절 배치) · `LandingTopBar` · `LandingFooter` · `LandingHero` · `LandingSample`(수준 탭·파일 목록·코드 상자·개념·읽기 순서·코드 지도·출처) · `LandingQuiz` · `LandingSteps` · `LandingPopularConcepts` · `lineHint.js`(`parseLineHint('L22-L25') → { start: 22, end: 25 }`, 못 읽으면 null) |
+| 컴포넌트 (B, `views/landing/`) | `LandingView`(절 배치) · `LandingTopBar` · `LandingFooter`(서비스 한 줄 + 공개 화면 링크 개념 카드·커뮤니티·챌린지, bare 화면이라 `meta.nav` 대신 직접 둔다) · `LandingHero` · `LandingSample`(수준 탭·파일 목록·코드 상자·개념·읽기 순서·코드 지도·출처) · `LandingQuiz` · `LandingSteps` · `LandingPopularConcepts` · `lineHint.js`(`parseLineHint('L22-L25') → { start: 22, end: 25 }`, 못 읽으면 null) |
 | 고치는 B 컴포넌트 | `components/replay/ShikiCode.vue`: `foldLines`(기본 0) prop 추가 (AC5, 0이면 지금과 같음) · `components/graph/StructureGraph.vue`·`StructureGraphLoader.vue`·`StructureNodePanel.vue`: `openableFileIds`(기본 null) prop + `open-file` 이벤트 추가 (AC9, null이면 지금처럼 파일 탭 `RouterLink`) |
 | 공통 파일 (PR에 @whans1996 멘션) | `router/index.js`: `/` 라우트 교체 + `authGuard`에서 로그인 상태의 `home` → `dashboard`, `guestOnly`·`requiresAdmin` 실패 → `dashboard` (AC2) · `router/__tests__/authGuard.spec.js` · `App.spec.js`·`tailwindMigration.spec.js`가 `HomeView`를 참조하면 함께 고친다 |
 | A 파일 | `components/quiz/QuizQuestion.vue`는 **import만** (결과 모드 `result: { correct, answerIndex, selectedIndex, explanation, choices }`). 모양이 맞지 않으면 A 파일을 고치지 않고 `LandingQuiz` 안에서 그린다 · `sample.json` import만 |

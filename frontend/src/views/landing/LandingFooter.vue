@@ -1,5 +1,5 @@
 <script setup>
-// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 샘플 코드 출처(Apache-2.0)를 남긴다.
+// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 공개 화면 링크(개념 카드·커뮤니티·챌린지). 샘플 코드 출처는 샘플 절(LandingSample)에 있다.
 import { RouterLink } from 'vue-router'
 </script>
 
