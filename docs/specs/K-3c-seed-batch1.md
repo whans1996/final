@@ -116,7 +116,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - [ ] Flyway 마이그레이션 (없음)
 - [x] AC1~AC4·AC8(① 6칸 경고)·AC9·AC12 실패 테스트 작성 (red)
 - [x] ADVICE·플래그 분모·v2·chars·본문 짧음 경고·6칸 경고·dockerfile·이해도 표본 (green)
-- [ ] DS-01 출처 등록 (datasets.json·09, 라이선스 원문 확인)
+- [x] DS-01 출처 등록 (datasets.json·09, 라이선스 원문 확인 11-30: 9곳 모두 채택. 링크만 = Gradle·MySQL·Pro Git)
 - [ ] reference 15장 교체 (`-Pjudge=none`으로 chars 확인)
 - [ ] +60장 원고·예제 (① ② 통과)
 - [ ] 145장 수준별 절 6칸 (① 경고 0)
