@@ -257,8 +257,26 @@ describe('LandingSample 코드 지도 (LP-1 AC9)', () => {
 
     expect(shownFileId(w)).toBe(7)
     expect(highlightedLines(w)).toEqual([])
-    expect(scrollIntoView).toHaveBeenCalled()
+    // 코드 절이 화면에 조금 걸쳐 있어도 맨 위로 올린다 (nearest면 움직이지 않는다, ui-verifier)
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
     expect(scrollIntoView.mock.contexts.at(-1)).toBe(w.get('[data-role="code"]').element)
+    expect(document.activeElement).toBe(w.get('[data-code-box]').element)
+  })
+
+  it('AC7 개념을 누를 때 코드 상자가 화면에 다 보이면 스크롤하지 않고, 화면 밖이면 코드 절 맨 위로 올린다', async () => {
+    const w = mountSample()
+    await flushPromises()
+    const box = w.get('[data-code-box]').element
+    box.getBoundingClientRect = () => ({ top: 100, bottom: 500 })
+
+    await w.get('[data-concept-index="1"]').trigger('click')
+    await flushPromises()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    box.getBoundingClientRect = () => ({ top: -300, bottom: 100 })
+    await w.get('[data-concept-index="2"]').trigger('click')
+    await flushPromises()
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
   })
 })
 

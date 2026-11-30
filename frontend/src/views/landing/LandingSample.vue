@@ -47,11 +47,18 @@ const file = computed(() => files.value.find((f) => f.id === fileId.value) ?? fi
 const fileName = (path) => path.split('/').pop()
 const codeSection = ref(null)
 
-function revealCode({ focus = false } = {}) {
+// 코드 상자가 화면에 다 보이면 그대로 두고, 아니면 코드 절 맨 위로 올린다. always면(코드 지도, AC9) 늘 올린다.
+// nearest는 코드 절이 화면에 조금 걸쳐 있으면 움직이지 않아 바뀐 코드를 못 본다 (ui-verifier)
+function revealCode({ always = false, focus = false } = {}) {
   nextTick(() => {
     const el = codeSection.value
-    el?.scrollIntoView?.({ behavior: reduced.value ? 'auto' : 'smooth', block: 'nearest' })
-    if (focus) el?.querySelector('[data-code-box]')?.focus({ preventScroll: true })
+    const box = el?.querySelector('[data-code-box]')
+    const rect = box?.getBoundingClientRect?.()
+    const inView = rect && rect.top >= 0 && rect.bottom <= window.innerHeight
+    if (always || !inView) {
+      el?.scrollIntoView?.({ behavior: reduced.value ? 'auto' : 'smooth', block: 'start' })
+    }
+    if (focus) box?.focus({ preventScroll: true })
   })
 }
 
@@ -64,12 +71,12 @@ function pickConcept(index) {
   revealCode()
 }
 
-function openFile(id, { reveal = true, focus = false } = {}) {
+function openFile(id, { reveal = true, always = false, focus = false } = {}) {
   selectedConcept.value = null
   fileId.value = id
   highlight.value = null
   animate.value = false
-  if (reveal) revealCode({ focus })
+  if (reveal) revealCode({ always, focus })
 }
 
 const conceptLink = (name) => `/concepts?keyword=${encodeURIComponent(name)}`
@@ -241,7 +248,7 @@ const sectionTitle = 'm-0 text-lg'
       <StructureGraphLoader
         :structure="sample.structure"
         :openable-file-ids="fileIds"
-        @open-file="openFile($event, { focus: true })"
+        @open-file="openFile($event, { always: true, focus: true })"
       />
     </section>
 
