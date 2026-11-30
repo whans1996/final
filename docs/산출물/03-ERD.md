@@ -1,15 +1,15 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V16** 반영, 2026-11-28 · V19 `review_plans.done_via` 반영, 11-29). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V19** 반영, 11-30 DDL과 테이블 31개·컬럼 대조). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
 
 ## 다이어그램
 
-테이블 28개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 31개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
-### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07)
+### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1)
 
 ```mermaid
 erDiagram
@@ -90,6 +90,7 @@ erDiagram
         int output_tokens
         int latency_ms
         boolean success
+        varchar error_message "실패 사유"
     }
     analyses {
         bigint id PK
@@ -99,7 +100,7 @@ erDiagram
     }
 ```
 
-### 2. 분석·개념 카드·학습 루프 (F-05~16, F-19, P-1a)
+### 2. 분석·개념 카드·학습 루프 (F-05~16, F-19, P-1a, I-1a, L-1c)
 
 ```mermaid
 erDiagram
@@ -141,6 +142,8 @@ erDiagram
         varchar source_url "정규화 주소, ZIP NULL"
         varchar name "100자"
         char latest_commit_sha "배지 캐시"
+        varchar latest_commit_message "첫 줄 200자"
+        datetime latest_committed_at
         datetime latest_checked_at "5분 캐시"
     }
     project_versions {
@@ -418,6 +421,7 @@ erDiagram
 | V16 | `concepts.summary_beginner`·`summary_junior`·`summary_senior`(VARCHAR(300) NULL), `body_beginner`·`body_junior`·`body_senior`(TEXT NULL). 기존 카드는 모두 NULL | K-1 |
 | V17 | `analysis_interviews`(UNIQUE `analysis_id`), `interview_questions`(UNIQUE `(interview_id, no)`) | I-1a |
 | V18 | `notifications` (인덱스 `(recipient_id, created_at, id)`·`(recipient_id, read_at)`·`created_at`) | NT-1 |
+| V19 | `review_plans.done_via` ENUM(`CHECK`·`QUIZ`) NULL (기존 DONE 행은 `CHECK`로 백필) | L-1c |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 
 ## 정규화 메모
