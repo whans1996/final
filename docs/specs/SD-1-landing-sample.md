@@ -19,12 +19,14 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 만드는 순서 (11-30 사용자 선택):
 
 1. `node scripts/landing-sample.mjs fetch`: GitHub에서 DS-02-04 폴더를 커밋 `d50a965c`로 받아 `.harness/landing/DS-02-04/`에 풀고 `.harness/prompt-eval/repos/DS-02-04.zip`을 만든다 (LLM 없음)
-2. **사람이 요청하면** `prompt-evaluator`가 `LLM_PROVIDER=gms ./gradlew promptEval -Pstage=all -Plevel=all -Pflows=0 -Pfixture=<DS-02-04.zip>`을 1회 돌린다 (예상 호출 수를 먼저 알리고 확인받는다. 이 저장소에는 컨트롤러가 없어 흐름은 원래 `NO_API`). 보고서에는 이번에 더하는 `structure`(코드로 계산한 구조 그래프, LLM 없음)가 들어 있다
+2. **사람이 요청하면** `prompt-evaluator`가 `LLM_PROVIDER=gms ./gradlew promptEval -Pstage=all -Plevel=all -Pflows=0 -Pfixture=.harness/prompt-eval/repos/DS-02-04.zip`(저장소 루트 기준 경로)을 1회 돌린다 (예상 호출 수를 먼저 알리고 확인받는다. 이 저장소에는 컨트롤러가 없어 흐름은 원래 `NO_API`). 보고서에는 이번에 더하는 `structure`(코드로 계산한 구조 그래프, LLM 없음)가 들어 있다
 3. `node scripts/landing-sample.mjs build --report <보고서> --files <경로,경로[,경로]> --out .harness/landing/sample.draft.json`: 보고서 + 받은 원문으로 초안을 만든다
 4. Claude가 초안을 다듬고(문장 다듬기·길이 줄이기만, 사실을 새로 만들지 않음) 사람이 확인한 뒤 `frontend/src/views/landing/sample.json`으로 고정한다
 5. `node scripts/landing-sample.mjs check frontend/src/views/landing/sample.json`이 형식을 검사한다 (하네스 테스트가 CI에서 같은 검사를 돌린다)
 
-보여 줄 파일은 기본으로 **`SampleXmlApplication.java` → `mapper/HotelMapper.java` → `mapper/HotelMapper.xml`** 세 개다 (CommandLineRunner가 Mapper 인터페이스를 부르고, 인터페이스와 XML이 namespace로 이어지는 MYBATIS 연결이 코드 지도에 보인다). 러너 결과의 개념이 이 파일들에 걸리지 않으면 `CityDao.java`·`CityMapper.xml`로 바꿀 수 있다.
+보여 줄 파일은 **`SampleXmlApplication.java` → `mapper/CityMapper.java` → `resources/…/mapper/CityMapper.xml`** 세 개다 (11-30 사용자 선택, GMS 1차 결과를 보고 정함). 처음 기본값이던 Hotel 쪽(`HotelMapper.java`·`HotelMapper.xml`)에는 개념이 하나도 걸리지 않았고, City 쪽에는 생성자 주입(DI)과 Mapper 인터페이스↔XML(namespace) 개념이 걸리며 코드 지도에 MYBATIS 연결이 보인다. 앱(`run()`)은 CityMapper가 아니라 CityDao·HotelMapper를 부른다.
+
+한 수준이 GMS 일시 오류로 비면 그 수준만 `-Plevel=<수준>`으로 다시 돌리고 `build --report <1차> --report <다시 돌린 것>`으로 합친다 (뒤 보고서의 수준이 앞 것을 덮는다, `mergeReports`). 11-30 1차 실행에서 JUNIOR 개념 단계가 `GMS RestClientException`으로 실패해 JUNIOR만 다시 돌린다.
 
 ## 2. 수용 기준 (Acceptance Criteria)
 

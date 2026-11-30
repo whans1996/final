@@ -2,8 +2,8 @@
 // 랜딩 샘플 분석 데이터 (SD-1, docs/specs/SD-1-landing-sample.md)
 //   node scripts/landing-sample.mjs fetch [--dataset DS-02-04]
 //     → .harness/landing/<id>/ (원문) + .harness/prompt-eval/repos/<id>.zip (러너 fixture). LLM 없음
-//   (사람 요청 → prompt-evaluator) cd backend && LLM_PROVIDER=gms ./gradlew promptEval -Pstage=all -Plevel=all -Pflows=0 -Pfixture=../.harness/prompt-eval/repos/DS-02-04.zip
-//   node scripts/landing-sample.mjs build --report <보고서> --files <경로,경로[,경로]> [--out .harness/landing/sample.draft.json] [--src <원문 폴더>] [--date YYYY-MM-DD]
+//   (사람 요청 → prompt-evaluator) cd backend && LLM_PROVIDER=gms ./gradlew promptEval -Pstage=all -Plevel=all -Pflows=0 -Pfixture=.harness/prompt-eval/repos/DS-02-04.zip
+//   node scripts/landing-sample.mjs build --report <보고서> [--report <다시 돌린 수준 보고서>] --files <경로,경로[,경로]> [--out .harness/landing/sample.draft.json] [--src <원문 폴더>] [--date YYYY-MM-DD]
 //   node scripts/landing-sample.mjs check [frontend/src/views/landing/sample.json]
 // 실패하면 exit 1. demo 분할이 아니면 쓰지 않는다 (CLAUDE.md 절대 규칙 11).
 import { spawnSync } from 'node:child_process';
@@ -11,7 +11,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { ROOT, isWin } from './lib/common.mjs';
-import { SAMPLE_PATH, SampleError, buildSample, checkSample, fetchPlan, findDataset } from './lib/landing-sample.mjs';
+import { SAMPLE_PATH, SampleError, buildSample, checkSample, fetchPlan, findDataset, mergeReports } from './lib/landing-sample.mjs';
 import { readCards, toRow } from './lib/seed/card.mjs';
 
 const DATASETS = join(ROOT, 'data', 'datasets.json');
@@ -67,7 +67,7 @@ async function fetchCmd(args) {
     if (process.platform === 'linux') run('zip', ['-qr', zip, plan.folder], { cwd: LANDING_DIR });
     else run(TAR, ['-a', '-cf', zip, '-C', LANDING_DIR, plan.folder]);
     console.log(`✅ 원문 ${dest}\n✅ ZIP ${zip}`);
-    console.log(`다음 (사람 요청 → prompt-evaluator): cd backend && LLM_PROVIDER=gms ./gradlew promptEval -Pstage=all -Plevel=all -Pflows=0 -Pfixture=../.harness/prompt-eval/repos/${plan.zipName}`);
+    console.log(`다음 (사람 요청 → prompt-evaluator): cd backend && LLM_PROVIDER=gms ./gradlew promptEval -Pstage=all -Plevel=all -Pflows=0 -Pfixture=.harness/prompt-eval/repos/${plan.zipName}`);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -77,8 +77,9 @@ function buildCmd(args) {
   const reportFile = option(args, 'report');
   const filesArg = option(args, 'files');
   if (!reportFile || !filesArg) throw new SampleError(['사용법: build --report <보고서> --files <경로,경로[,경로]> [--out <파일>] [--src <폴더>] [--date YYYY-MM-DD]']);
-  const report = readJson(resolve(reportFile));
-  if (report.split !== 'demo') throw new SampleError([`demo 분할만 쓸 수 있다 (CLAUDE.md 절대 규칙 11): 보고서 split=${report.split ?? '없음'}`]);
+  // --report를 여러 번 주면 뒤 보고서의 수준이 앞 것을 덮는다 (한 수준만 다시 돌린 경우)
+  const reportFiles = args.flatMap((a, k) => (a === '--report' && args[k + 1] ? [args[k + 1]] : []));
+  const report = mergeReports(reportFiles.map((f) => readJson(resolve(f))));
   const dataset = findDataset(readJson(DATASETS), report.fixture);
   if (!dataset) throw new SampleError([`${report.fixture}: datasets.json에 없다`]);
   const src = resolve(option(args, 'src', join(LANDING_DIR, report.fixture)));

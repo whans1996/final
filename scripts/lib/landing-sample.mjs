@@ -118,6 +118,25 @@ export function sourceOf(dataset, report, date) {
   };
 }
 
+/**
+ * 같은 fixture의 보고서 여러 개를 하나로 합친다 (한 수준만 다시 돌린 경우). 뒤 보고서에 있는 수준이 앞 보고서의 그 수준을 덮는다.
+ * structure는 코드로 계산해 실행마다 같으므로 첫 보고서 것을 쓴다. 모두 demo여야 한다.
+ */
+export function mergeReports(reports) {
+  const bad = reports.find((r) => r?.split !== 'demo');
+  if (bad) throw new SampleError([`demo 분할만 쓸 수 있다 (CLAUDE.md 절대 규칙 11): 보고서 split=${bad?.split ?? '없음'}`]);
+  if (reports.length === 1) return reports[0];
+  const fixtures = [...new Set(reports.map((r) => r.fixture))];
+  if (fixtures.length > 1) throw new SampleError([`같은 fixture의 보고서만 합칠 수 있다: ${fixtures.join(', ')}`]);
+  const models = [...new Set(reports.flatMap((r) => String(r.model ?? '').split(', ').filter(Boolean)))];
+  return {
+    ...reports[0],
+    model: models.join(', '),
+    structure: reports.find((r) => r.structure)?.structure,
+    results: Object.assign({}, ...reports.map((r) => r.results ?? {})),
+  };
+}
+
 const summaryOf = (card) => ({ name: card.name, category: card.category, difficulty: card.difficulty, summary: card.summary });
 const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 

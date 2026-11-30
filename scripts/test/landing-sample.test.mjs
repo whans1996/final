@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
-import { SampleError, buildSample, checkSample, fetchPlan, headerLines, lineCount, parseLineHint } from '../lib/landing-sample.mjs';
+import { SampleError, buildSample, checkSample, fetchPlan, headerLines, lineCount, mergeReports, parseLineHint } from '../lib/landing-sample.mjs';
 
 const APP = 'src/main/java/demo/App.java';
 const MAPPER = 'src/main/java/demo/mapper/HotelMapper.java';
@@ -167,6 +167,23 @@ test('AC2 보여 줄 파일이 2~3개가 아니거나 선별 밖·원문 없음�
   assert.match(errorOf(() => build({}, [APP, MAPPER, 'src/none.java'])).join('\n'), /src\/none\.java: 선별 파일/);
   assert.match(errorOf(() => build({}, [APP, MAPPER, DOMAIN])).join('\n'), /Hotel\.java: 원문이 없다/);
   assert.match(errorOf(() => build({ structure: undefined })).join('\n'), /structure가 없다/);
+});
+
+test('AC2 보고서를 여러 개 주면 뒤 보고서에 있는 수준이 앞 보고서를 덮는다 (한 수준만 다시 돌린 경우)', () => {
+  const retry = report({ model: 'gpt-retry', results: { junior: { ...levelResult('JUNIOR'), quiz: [levelResult('JUNIOR').quiz[1]] } } });
+  const first = report();
+  first.results.junior = { ...first.results.junior, concepts: [], quiz: [], errors: { concept: 'GMS 오류' } };
+  const merged = mergeReports([first, retry]);
+  assert.equal(merged.results.beginner, first.results.beginner);
+  assert.equal(merged.results.junior, retry.results.junior);
+  assert.equal(merged.model, 'gpt-test, gpt-retry');
+  assert.deepEqual(merged.structure, first.structure);
+  const { sample } = buildSample({ report: merged, dataset: DATASET, paths: [APP, MAPPER, XML], readSource: (p) => SOURCES[p], catalog: CATALOG, date: 'x' });
+  assert.equal(sample.quizCandidates.length, 1);
+  assert.equal(sample.quizCandidates[0].question, '두 번째');
+  assert.match(errorOf(() => mergeReports([first, report({ split: 'eval' })])).join('\n'), /demo 분할만 쓸 수 있다/);
+  assert.match(errorOf(() => mergeReports([first, report({ fixture: 'DS-02-03' })])).join('\n'), /같은 fixture/);
+  assert.equal(mergeReports([first]), first);
 });
 
 test('AC3 보고서 split이 demo가 아니면 쓰지 않는다', () => {
