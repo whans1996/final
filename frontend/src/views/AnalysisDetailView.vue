@@ -9,6 +9,7 @@
 // 제목 근처에 "프로젝트 이름 · v번호"를 보이고 주인에게만 프로젝트 상세 링크로 준다 (P-1a AC16).
 // 주인에게만 "면접 준비" 탭(?tab=interview)을 보인다. 면접 질문 근거는 ?tab=files&file=..&lines=12-30으로 들어와 그 줄들을 강조하고,
 // 다른 파일을 고르면 lines를 지운다 (I-1a AC12·AC13·AC15).
+// 증분 재분석한 내 분석(baseVersionNumber 있음)에는 "바뀐 부분" 탭(?tab=changes)을 개요 다음에 보인다 (P-1b AC12).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
@@ -23,6 +24,7 @@ import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
+import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
@@ -33,6 +35,7 @@ import { LEVELS } from '@/utils/authValidation'
 const POLL_INTERVAL_MS = 2000
 const TABS = [
   { name: 'overview', label: '개요' },
+  { name: 'changes', label: '바뀐 부분' },
   { name: 'structure', label: '구조' },
   { name: 'files', label: '파일' },
   { name: 'flows', label: '실행 흐름' },
@@ -40,8 +43,8 @@ const TABS = [
   { name: 'quiz', label: '퀴즈' },
   { name: 'interview', label: '면접 준비' },
 ]
-// 주인만 보는 탭: 퀴즈는 주인만 풀고(F-14, F-19 AC14), 면접 준비도 주인만 (I-1a AC12)
-const OWNER_TABS = ['quiz', 'interview']
+// 주인만 보는 탭: 퀴즈는 주인만 풀고(F-14, F-19 AC14), 면접 준비도 주인만 (I-1a AC12). 바뀐 부분도 주인만 (P-1b AC12)
+const OWNER_TABS = ['changes', 'quiz', 'interview']
 
 const route = useRoute()
 const router = useRouter()
@@ -74,7 +77,12 @@ const sourceLink = computed(() => {
   const url = status.value?.sourceUrl ?? analysis.value?.sourceUrl
   return typeof url === 'string' && url.startsWith('https://') ? url : null
 })
-const tabs = computed(() => (mine.value ? TABS : TABS.filter((t) => !OWNER_TABS.includes(t.name))))
+// 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
+const tabs = computed(() =>
+  TABS.filter((t) => mine.value || !OWNER_TABS.includes(t.name)).filter(
+    (t) => t.name !== 'changes' || analysis.value?.baseVersionNumber != null,
+  ),
+)
 const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
 )
@@ -367,6 +375,11 @@ watch(
             />
             <AnalysisConceptsTab
               v-else-if="activeTab === 'concepts'"
+              :analysis-id="analysis.id"
+              @select-file="selectFile"
+            />
+            <AnalysisChangesTab
+              v-else-if="activeTab === 'changes' && mine"
               :analysis-id="analysis.id"
               @select-file="selectFile"
             />

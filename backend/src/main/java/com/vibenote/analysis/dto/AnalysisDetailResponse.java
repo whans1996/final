@@ -100,7 +100,14 @@ public record AnalysisDetailResponse(
                 AnalysisProjectRefResponse project,
         // overview와 같은 이유로 $ref에 nullable=true를 붙이지 않는다
         @Schema(description = "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null")
-                AnalysisVersionRefResponse version) {
+                AnalysisVersionRefResponse version,
+        @Schema(
+                        description =
+                                "증분 재분석의 기준 버전 번호 (P-1b). 같은 프로젝트·수준의 이전 분석과 비교했으면 그 버전 번호, 아니면"
+                                        + " null. 주인에게는 \"바뀐 부분\" 탭을 보이는 기준이다",
+                        example = "1",
+                        nullable = true)
+                Integer baseVersionNumber) {
 
     /**
      * viewerId가 주인이 아니면 메모를 숨긴다 (F-19 AC9).
@@ -144,6 +151,7 @@ public record AnalysisDetailResponse(
                                         ? null
                                         : a.getVersionCommittedAt()
                                                 .atZone(ClockConfig.ZONE)
-                                                .toOffsetDateTime()));
+                                                .toOffsetDateTime()),
+                a.getBaseVersionNumber());
     }
 }

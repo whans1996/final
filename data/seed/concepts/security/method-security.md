@@ -26,6 +26,64 @@ reference: https://docs.spring.io/spring-security/reference/servlet/authorizatio
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
 - SpEL 문자열 오타는 실행 시점에야 드러난다. 테스트로 확인한다.
 
+## summary-beginner
+
+건물 입구 경비원 말고, 중요한 방 문 앞마다 따로 서 있는 경비원이에요. 메서드 위에 "관리자만" 같은 표시를 붙이면, 그 메서드가 실행되기 직전에 자격을 확인해요.
+
+## summary-junior
+
+`@EnableMethodSecurity`를 켜면 `@PreAuthorize`·`@PostAuthorize` 등이 동작한다. `@PreAuthorize`는 메서드 호출 전에, `@PostAuthorize`는 `returnObject`를 돌려주기 직전에 SpEL 식을 평가한다.
+
+## summary-senior
+
+메서드 보안은 인가 규칙을 URL이 아니라 호출 지점에 붙여, 진입 경로와 상관없이 같은 규칙을 지키게 한다. 대신 규칙이 코드 곳곳에 흩어지고 SpEL 문자열이라 컴파일 검사를 받지 못한다.
+
+## body-beginner
+
+박물관을 떠올려 보세요. 입구에서 표를 확인하는 경비원(URL 규칙)이 있지만, 귀중품 보관실 문 앞에는 "직원만 출입"이라는 경비원이 따로 있어요. 어느 복도로 돌아오든 그 방에 들어가려면 결국 문 앞 경비원을 지나야 하죠. 메서드 보안이 그 문 앞 경비원이에요.
+
+## 용어
+- **메서드 보안**: 클래스의 메서드 하나하나에 권한 조건을 붙이는 방식이에요.
+- **`@PreAuthorize`**: "실행하기 전에 이 조건을 확인해"라는 표시예요.
+- **`@PostAuthorize`**: "실행한 뒤 결과를 돌려주기 전에 확인해"라는 표시예요. 결과가 내 것인지 볼 때 써요.
+- **SpEL**: `hasRole('ADMIN')`처럼 따옴표 안에 쓰는 스프링의 작은 조건식 언어예요.
+
+AI가 만든 서비스 클래스에서 메서드 위에 `@PreAuthorize(...)`가 보이면 이 기능이에요. 권한이 없으면 메서드가 아예 실행되지 않고 접근 거부 오류가 나요.
+
+## body-junior
+
+## 핵심
+- `@EnableMethodSecurity`는 네 어노테이션의 advisor를 기본으로 등록하므로 따로 켤 것이 없다. 예전 `@EnableGlobalMethodSecurity`를 쓰고 있다면 옮긴다.
+- `@PreAuthorize("hasAuthority('db') and hasRole('ADMIN')")`처럼 조건을 조합하고, `@authz.decide()`처럼 빈 메서드를 부를 수 있다.
+- 파라미터는 `#이름`으로 참조한다. `@Param("n")`을 붙이면 `#n == authentication.name`처럼 쓴다.
+- `@PreAuthorize`는 클래스·인터페이스 수준에 둘 수 있고, `@IsAdmin` 같은 메타 어노테이션으로 묶을 수 있다.
+
+## 순서
+1. 메서드 호출이 들어오면 인가 매니저가 `MethodSecurityExpressionHandler`로 SpEL 식을 파싱한다.
+2. `Supplier<Authentication>`과 `MethodInvocation`을 담은 `MethodSecurityExpressionRoot`로 평가 컨텍스트를 만든다.
+3. `@PreAuthorize`가 통과하면 메서드를 실행한다. 실패하면 `AccessDeniedException`이 난다.
+4. `@PostAuthorize`가 있으면 `returnObject`로 결과를 검사한 뒤 돌려준다.
+
+`Authentication`을 Supplier로 받는 이유는 실제로 필요할 때까지 조회를 미루기 위해서다. 이 지연 조회는 `@EnableMethodSecurity`를 쓸 때 자동으로 적용된다.
+
+## 주의
+- 테스트는 `@WithMockUser(roles="ADMIN")`으로 통과를, 다른 역할로 `AccessDeniedException`을 함께 확인한다.
+
+## body-senior
+
+## 설계 의도
+`@PreAuthorize` 같은 SpEL 어노테이션을 쓰면 스프링 시큐리티가 알맞은 `AuthorizationManager`를 만들어 준다. 즉 메서드 보안도 요청 인가와 같은 `AuthorizationManager` 모델 위에 있다. 어노테이션은 편의 계층이고, 필요하면 그 아래를 직접 다룰 수 있다.
+
+## 다른 선택지
+- `@EnableMethodSecurity(prePostEnabled = false)`로 기본 advisor를 끄고, `AuthorizationManagerBeforeMethodInterceptor.preAuthorize(...)`로 직접 만든 매니저를 등록할 수 있다.
+- 어노테이션 없이 AspectJ 포인트컷(`execution(* com.mycompany.*Service.*(..))`)에 `hasRole("USER")`를 걸어 서비스 전체를 한 번에 보호할 수 있다. 규칙이 한곳에 모이지만 메서드를 읽어서는 규칙이 보이지 않는다.
+- `AuthorizationManagerFactory`를 구현하면 `hasRole`이 만드는 매니저 자체를 바꿀 수 있다. 예를 들어 모든 역할 검사에 ADMIN 허용을 더한다.
+- `@AuthorizeReturnObject`는 반환 객체의 메서드에도 인가를 이어 붙인다.
+
+## 위험
+- `@PostAuthorize`는 메서드를 실행한 뒤 결과를 막는다. 실행 자체가 부수 효과를 남기는 메서드에는 맞지 않는다.
+- 메타 어노테이션 템플릿(`hasRole('{value}')`)은 편하지만, 값이 식 안에 그대로 들어가므로 호출부에서 넘기는 문자열을 정해 둔 값으로만 쓴다.
+
 ## example
 
 ```java

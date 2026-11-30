@@ -103,6 +103,9 @@ function checkCard(card, rules, add) {
     else if (bytes(r.body) > LIMITS.textMaxBytes) err('body', `body ${bytes(r.body)}바이트 > ${LIMITS.textMaxBytes}바이트 (DB 한도 TEXT)`);
     else if (n < lo || n > hi) warn('body', `body ${n}자, 권장 ${lo}~${hi}자 밖`);
   }
+  // 수준별 절 6칸 (K-3c AC8): 시드는 모두 채운다. 빠지면 경고 한 줄로 알린다 (공통 summary·body는 그대로 둔다)
+  const missingLevels = Object.keys(LEVEL_SECTIONS).filter((s) => !Object.hasOwn(card.sections, s));
+  if (missingLevels.length) warn('level', `① 수준별 절 없음: ${missingLevels.join(', ')}`);
   // 수준별 선택 절 (K-1 AC13): 쓰면 비어 있지 않아야 하고 DB 한도(요약 VARCHAR(300), 본문은 관리자 API와 같은 10,000자) 안이어야 한다
   for (const [section, column] of Object.entries(LEVEL_SECTIONS)) {
     if (!Object.hasOwn(card.sections, section)) continue;

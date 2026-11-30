@@ -63,6 +63,7 @@ public class AnalysisDetail extends Analysis {
     private String projectRefName;
 
     private Integer versionNumber;
+    private Integer baseVersionNumber;
     private String versionCommitSha;
     private String versionCommitMessage;
     private LocalDateTime versionCommittedAt;
@@ -105,5 +106,14 @@ public class AnalysisDetail extends Analysis {
 
     public void setVersionCommittedAt(LocalDateTime versionCommittedAt) {
         this.versionCommittedAt = versionCommittedAt;
+    }
+
+    /** 증분 재분석의 기준 버전 번호 (P-1b AC11). 없으면 null. */
+    public Integer getBaseVersionNumber() {
+        return baseVersionNumber;
+    }
+
+    public void setBaseVersionNumber(Integer baseVersionNumber) {
+        this.baseVersionNumber = baseVersionNumber;
     }
 }
