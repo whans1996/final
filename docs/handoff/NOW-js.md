@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-30 15:43 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/DS-09-demo-data
+갱신: 2026-11-30 15:45 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/DS-09-demo-data
 
 ## 현재 기능
 
@@ -27,5 +27,5 @@
 ## 주의
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**. DS-09에 eval 저장소 코드를 쓰지 않는다 (AC14)
-- `application-demo.yml`·`db/demo`는 공통이라 구현 PR에서 A @멘션. 팀(A 영역) T-1이 스키마를 바꾸면 `DemoDataTest`가 알린다
+- 공통 파일(`application-demo.yml`·`db/demo`·CODEOWNERS 데모 줄)이라 PR에서 A @멘션. T-1이 팀 스키마를 바꾸면 `DemoDataTest`가 알린다
 - 공개 GitHub 저장소 생성·push는 사람이 한다
