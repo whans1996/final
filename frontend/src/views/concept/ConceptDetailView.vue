@@ -187,6 +187,10 @@ function backToList() {
           {{ concept.referenceUrl }}
         </a>
         <span v-else class="[overflow-wrap:anywhere]">{{ concept.referenceUrl }}</span>
+        <p class="mt-2 mb-0 text-sm text-text-muted">
+          카드가 참고한 문서 전체와 라이선스는
+          <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있습니다.
+        </p>
       </section>
 
       <section v-if="concept.appearances?.length" :class="SECTION" data-section="appearances">

@@ -99,7 +99,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(example.find('h2').text()).toBe('예제 코드')
     expect(example.find('pre code').text()).toBe('String token = Jwts.builder()\n    .compact();')
 
-    const link = section(wrapper, 'reference').find('a')
+    const link = section(wrapper, 'reference').find('a[target="_blank"]')
     expect(link.attributes('href')).toBe('https://docs.spring.io/jwt.html')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
@@ -125,8 +125,19 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     const { wrapper } = await mountDetail()
 
     const reference = section(wrapper, 'reference')
-    expect(reference.find('a').exists()).toBe(false)
+    // 출처 절의 링크는 #291 안내(/licenses) 하나뿐이다
+    expect(reference.findAll('a').map((a) => a.attributes('href'))).toEqual(['/licenses'])
     expect(reference.text()).toContain('javascript:alert(1)')
+  })
+
+  it('#291 출처 절에 "참고 문서와 라이선스"(/licenses) 안내 링크가 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+
+    const { wrapper } = await mountDetail()
+
+    const link = section(wrapper, 'reference').find('a[href="/licenses"]')
+    expect(link.exists()).toBe(true)
+    expect(link.text()).toContain('참고 문서와 라이선스')
   })
 
   it('AC9 복사를 누르면 예제 코드를 클립보드에 넣고 2초간 "복사됨"이 된다', async () => {

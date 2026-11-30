@@ -13,6 +13,12 @@ export default [
     name: 'concept-detail',
     component: () => import('@/views/concept/ConceptDetailView.vue'),
   },
+  {
+    // 카드가 참고한 공식 문서와 라이선스 (#291, 09 DS-01 규칙 ⑥). 메뉴에 없고 랜딩 푸터·카드 출처 절에서 연결
+    path: '/licenses',
+    name: 'licenses',
+    component: () => import('@/views/concept/LicensesView.vue'),
+  },
 ]
 
 // ── B F-13 관리자 카드 관리 (/admin 자식) ──
