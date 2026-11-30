@@ -98,10 +98,10 @@ LP-1 기존 테스트(`LandingView`·`landingSample`·`LandingQuiz`·`LandingPop
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/U-1d-landing-gsap`
-- [ ] `gsap@3.15.1` 설치 (package.json·lock), README 기술 스택
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] FE 구현 (green)
-- [ ] 빌드 결과 GSAP 별도 청크 확인 (AC1)
+- [x] `gsap@3.15.1` 설치 (package.json·lock), README 기술 스택
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] FE 구현 (green)
+- [x] 빌드 결과 GSAP 별도 청크 확인 (AC1)
 - [ ] ui-verifier 통과 (`/?motion=off` 데스크톱·모바일, 라이트·다크 + `/` 콘솔 에러 0)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영: 06 화면 설계서 SC-01 "현재 구현"에 연출 한 줄·스크린샷 교체(형광펜)

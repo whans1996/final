@@ -69,6 +69,41 @@ describe('LandingPopularConcepts (LP-1 AC13)', () => {
     expect(w.get('[role="alert"]').text()).not.toBe('')
   })
 
+  it('U-1d AC6 조회가 성공하면 settled를 한 번 낸다', async () => {
+    conceptsApi.fetchConcepts.mockResolvedValue(page([card(1)]))
+    const w = mountSection()
+    expect(w.emitted('settled')).toBeUndefined()
+    await flushPromises()
+
+    expect(w.emitted('settled')).toHaveLength(1)
+  })
+
+  it('U-1d AC6 실패해도·0장이어도 settled를 한 번 내고, 다시 시도가 끝나면 또 낸다', async () => {
+    conceptsApi.fetchConcepts.mockRejectedValueOnce(new Error('network'))
+    conceptsApi.fetchConcepts.mockResolvedValueOnce(page([]))
+    const w = mountSection()
+    await flushPromises()
+    expect(w.emitted('settled')).toHaveLength(1)
+
+    await w.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+
+    expect(w.emitted('settled')).toHaveLength(2)
+    expect(w.find('section').exists()).toBe(false)
+  })
+
+  it('U-1d AC6 화면을 떠난 뒤 늦게 끝난 응답은 settled를 내지 않는다', async () => {
+    let resolve
+    conceptsApi.fetchConcepts.mockReturnValue(new Promise((res) => (resolve = res)))
+    const w = mountSection()
+    const emitted = w.emitted()
+    w.unmount()
+    resolve(page([card(1)]))
+    await flushPromises()
+
+    expect(emitted.settled).toBeUndefined()
+  })
+
   it('AC13 0장이면 절 전체를 숨긴다', async () => {
     conceptsApi.fetchConcepts.mockResolvedValue(page([]))
     const w = mountSection()
