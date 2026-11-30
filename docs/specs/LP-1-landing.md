@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #281) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | LP-1 (로드맵 LP-1, 화면 SC-01, 요구사항 NF-01) |
 | 우선순위 | T0 (기획서 7.4b, 시연 줄거리 첫 화면) |
 | 영역 오너 | B 김준섭 |
@@ -109,6 +109,6 @@
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [x] reviewer 지적 사항 반영 (AC15 계약 테스트 복구 9e7fc1b, 권장 5건 5301143)
 - [x] 산출물 반영: 06 화면 설계서 SC-01(현재 구현·스크린샷 `screens/SC-01-landing-{desktop,mobile}.png` 교체), 01 요구사항 정의서 NF-01 확인
-- [ ] PR 본문 `Roadmap: LP-1`, 공통 파일 @whans1996 멘션
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR 본문 `Roadmap: LP-1`, 공통 파일 @whans1996 멘션
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #281)
