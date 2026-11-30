@@ -21,13 +21,13 @@ const RETURN_TYPE_DEPTH = 8
 // src: 지우기 전 원문 (문자열 리터럴 타입 `'a' | 'b'`는 지운 글에서 공백이라 원문의 따옴표로 알아본다, Codex)
 // failedBefore: 실패한 시도가 훑은 구간에서는 다시 시도하지 않아 깨진 긴 한 줄에서도 전체가 O(n)이다 (reviewer)
 let typeScan = { src: '', failedBefore: -1 }
-// 정규식 리터럴이 올 수 있는 키워드 (그 밖의 이름·숫자 뒤 `/`는 나눗셈)
+// 정규식 리터럴이 올 수 있는 키워드 (그 밖의 이름·숫자 뒤 `/`는 나눗셈). 엄격 모드(ESM) 예약어만 둔다:
+// `of`·`await`는 변수 이름으로도 쓰이고 바로 뒤에 정규식이 올 일이 거의 없어 뺀다 (Codex)
 const REGEX_AFTER_WORDS = new Set([
   'return',
   'typeof',
   'instanceof',
   'in',
-  'of',
   'new',
   'delete',
   'void',
@@ -36,7 +36,6 @@ const REGEX_AFTER_WORDS = new Set([
   'do',
   'else',
   'yield',
-  'await',
 ])
 const WORD = /[\w$]+/y
 const QUOTES = new Set(["'", '"', '`'])

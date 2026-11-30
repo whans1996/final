@@ -346,6 +346,17 @@ describe('findSymbolRange JS 정규식 리터럴·TS 반환 타입 (U-1a AC1, #2
     expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 4 })
   })
 
+  it('AC1 이름으로 쓴 문맥 키워드(of·await) 뒤 / 는 나눗셈이다 (Codex)', () => {
+    const code = lines(
+      'function create(of, await) {', // 1
+      '  const ratio = of / 2; if (ratio) { return ratio / 3 }', // 2
+      '  const half = await / 2; if (half) { return half / 3 }', // 3
+      '  return 0', // 4
+      '}', // 5
+    )
+    expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 5 })
+  })
+
   it('AC1 줄 안에 닫는 / 가 없으면 정규식으로 지우지 않는다', () => {
     const code = lines(
       'function create() {', // 1
