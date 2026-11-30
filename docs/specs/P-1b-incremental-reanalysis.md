@@ -194,8 +194,8 @@ ALTER TABLE analysis_concepts
 - [x] FE 구현 (green): "바뀐 부분" 탭 (AC12 ✅)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (낮음 2건: change enum을 ADDED·MODIFIED로 좁힘, base nullable 표현은 #259)
-- [ ] ui-verifier 통과 (데스크톱·모바일)
+- [x] ui-verifier 통과 (데스크톱·모바일) — 로컬 BE에서 ZIP v1→v2 실제 증분 분석, `/analyses/:id?tab=changes`·탭 노출·기준 없는 v1 문제 0건
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (ERD 03 ✅, 화면 설계서 06 SC-07 행 ✅·스크린샷, 요구사항 정의서 01 P-1b 행 ✅, 08 AI 활용 호출 절감 ✅)
+- [x] 산출물 반영 (ERD 03 ✅, 화면 설계서 06 SC-07 행 ✅·스크린샷 `SC-07-changes-*` ✅, 요구사항 정의서 01 P-1b 행 ✅, 08 AI 활용 호출 절감 ✅)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
