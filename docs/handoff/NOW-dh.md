@@ -3,27 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 01:04 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/P-1b-incremental-reanalysis
+갱신: 2026-12-01 01:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/P-1b-incremental-reanalysis
 
 ## 현재 기능
 
-**P-1b 증분 재분석·이번 버전에서 바뀐 부분** · spec `docs/specs/P-1b-incremental-reanalysis.md` **APPROVED (11-30) · PR #295 열림 (Codex 리뷰 대기)** · 브랜치 `feature/P-1b-incremental-reanalysis` · 로드맵 12/01~12/04 (Opus/high)
+**P-1b 증분 재분석·이번 버전에서 바뀐 부분** · spec `docs/specs/P-1b-incremental-reanalysis.md` **DONE (PR #295) · Codex ✅ 5e191420 · 머지 대기** · 브랜치 `feature/P-1b-incremental-reanalysis` · 로드맵 12/01 완료 (계획 12/01~12/04)
 
 ## 진행
-- ✅ BE AC1~AC11, FE AC12 green, contract-checker 불일치 0, ui-verifier 0건 (스크린샷 SC-07-changes)
-- ✅ /pr-review: verify all 통과, reviewer 반드시 수정 1 + AC6 늦은 삭제 반영 (7d05c61c): 복사 조인 `COLLATE utf8mb4_bin`+해시 일치, 설명 복사 뒤 기준 삭제 시 전체 추출(`AnalysisService.baseAvailable`), "v2와/v3과" 조사, AC1 뒤 요청 분석 제외 테스트
-- ✅ 권장 C(추출 실패 분석을 기준으로 고름) → #294 (사용자 결정)
-- ✅ PR #295 생성 (Roadmap: P-1b, Closes #260, @JoonseobKim 멘션). head 7d05c61c
+- ✅ BE AC1~AC11, FE AC12, contract-checker 0, ui-verifier 0, verify all 통과
+- ✅ reviewer 반영 (7d05c61c): 복사 조인 대소문자 구분+해시, AC6 늦은 삭제, "v2와/v3과" 조사, AC1 테스트. 권장 C → #294
+- ✅ Codex 1회차 P1 2건 (b809af7c): 추출 전 기준 연결 읽어 두기(`BaseLinks`), 면접 코드 예산에 바뀐 파일 먼저 → 2회차 COMPLETE (Codex ✅ 5e191420)
+- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 P-1b 12/01, 12/03 시작 A 항목 6개(F-26b·E-2·T-1·I-1b·I-2·K-2) 시작 12/02로 당김 (사용자 선택, 결정로그 12-01)
 
 ## 바로 다음 할 일
-1. Codex 루프: `node scripts/codex-review.mjs 295 --request --wait --status` (run_in_background). FINDINGS면 실패 테스트부터 써서 `fix(P-1b): … (Codex 리뷰)`
-2. CI 초록 + Codex COMPLETE → 10단계 완료 표시 커밋 `docs(P-1b): 완료 표시 (spec DONE)`: spec 헤더 DONE (PR #295)·체크리스트, `docs/로드맵.md` P-1b 행 끝 = 머지일, 04-WBS·05-간트 같은 행, 일찍 끝나면 뒤 항목 당김
-3. 머지(GitHub 화면, 본인) → /clear → /pickup → 다음 항목 (`node scripts/roadmap.mjs --next`)
+1. PR #295 CI 초록 확인(`gh pr checks 295`) → GitHub에서 머지 (본인). develop에 상대 PR이 먼저 들어왔으면 `git merge origin/develop` → push → CI 재확인
+2. 머지 후 #260 닫힘 확인 (close-issues 워크플로)
+3. /clear → /pickup → 다음 항목 F-26b ① TS·React 구조 (`/spec F-26b`, #121·#156 흡수, 머지는 EV-1 뒤 — EV-1은 11/27 끝남)
 4. pre-push 시간 단축 논의 (사용자와 약속, 미착수)
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- 공통 파일 변경: V20, ErrorCode(CHANGES_409), conventions.md, ErrorCodeTest, openapi.json
-- 테스트에서 CONCEPT 응답은 doReturn 고정이라 llm_usage_logs가 안 남는다 → 호출 수는 spy 요청으로 센다
+- 공통 파일 변경: V20, ErrorCode(CHANGES_409), conventions.md, ErrorCodeTest, openapi.json (PR에서 @JoonseobKim 멘션)
+- `ConceptLinkService.save`는 3인자(기준 연결) 오버로드를 파이프라인이 부른다. 테스트에서 스텁할 때 3인자로

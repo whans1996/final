@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | P-1b (로드맵 트랙 1, 12/01~12/04, 의존 P-1a) |
+| 상태 | DONE (PR #295) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | P-1b (로드맵 트랙 1, 12/01~12/04 계획 → 12/01 완료, 의존 P-1a) |
 | 우선순위 | T1 (기획서 7.4b. 12/08 중간 점검에서 T0 80% 미만이면 T2로 내릴 마지막 순서) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
 | 관련 필수 요구사항 | ⑥ 분석 관리, ⑬ AI 활용 알고리즘 (LLM 호출을 바뀐 파일로 줄임) |
@@ -198,7 +198,7 @@ ALTER TABLE analysis_concepts
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (낮음 2건: change enum을 ADDED·MODIFIED로 좁힘, base nullable 표현은 #259)
 - [x] ui-verifier 통과 (데스크톱·모바일) — 로컬 BE에서 ZIP v1→v2 실제 증분 분석, `/analyses/:id?tab=changes`·탭 노출·기준 없는 v1 문제 0건
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (경로 대소문자 구분 복사·AC6 늦은 삭제·조사·AC1 테스트, 권장 C는 #294) + Codex 1회차 P1 2건 (추출 전 기준 연결 읽어 두기, 면접 코드 예산에 바뀐 파일 먼저) → 2회차 COMPLETE
 - [x] 산출물 반영 (ERD 03 ✅, 화면 설계서 06 SC-07 행 ✅·스크린샷 `SC-07-changes-*` ✅, 요구사항 정의서 01 P-1b 행 ✅, 08 AI 활용 호출 절감 ✅)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 (PR #295)
+- [x] 상태 DONE (PR #295, 완료 표시 커밋)
