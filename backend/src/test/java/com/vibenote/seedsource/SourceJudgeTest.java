@@ -336,6 +336,132 @@ class SourceJudgeTest {
                 .containsExactly("어긋남 1");
     }
 
+    // ── K-3c AC10 2회차: 30문장씩 나눠 판정 (seed-source-v3, spec 9절) ──
+
+    /** 1..n번 문장. 섹션은 summary·body를 섞는다 */
+    private static List<Sentence> sentences(int n) {
+        List<Sentence> out = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            out.add(new Sentence(i % 2 == 0 ? "body" : "summary", i, "문장 " + i + "번이다."));
+        }
+        return out;
+    }
+
+    /** 1..n번 문장을 모두 SUPPORTED(단락 1)로, 이유에 조각 표시를 남긴다 */
+    private static String allSupported(int n, String tag) {
+        StringBuilder s = new StringBuilder("{\"sentences\":[");
+        for (int i = 1; i <= n; i++) {
+            if (i > 1) s.append(',');
+            s.append(
+                    "{\"no\":%d,\"verdict\":\"SUPPORTED\",\"passages\":[1],\"reason\":\"%s%d\"}"
+                            .formatted(i, tag, i));
+        }
+        return s.append("]}").toString();
+    }
+
+    @Test
+    void AC10_30문장이면_한_번만_부른다() {
+        Judgement j =
+                new SourceJudge(replying(allSupported(30, "a")))
+                        .judge(CARD, sentences(30), PASSAGES);
+
+        assertThat(requests).hasSize(1);
+        assertThat(j.failure()).isNull();
+        assertThat(j.verdicts()).hasSize(30);
+        assertThat(SourceJudge.chunkCount(30)).isEqualTo(1);
+    }
+
+    @Test
+    void AC10_31문장이면_30과_1의_두_조각으로_부르고_번호를_카드_번호로_되돌려_합친다() {
+        Judgement j =
+                new SourceJudge(replying(allSupported(30, "a"), allSupported(1, "b")))
+                        .judge(CARD, sentences(31), PASSAGES);
+
+        assertThat(requests).hasSize(2);
+        String first = requests.get(0).prompt();
+        String second = requests.get(1).prompt();
+        // 조각 안에서 문장 번호는 1부터, 단락은 카드 단위 같은 목록·번호 그대로
+        assertThat(first).contains("1. 문장 1번이다.").contains("30. 문장 30번이다.");
+        assertThat(first).doesNotContain("문장 31번이다.");
+        assertThat(second).contains("1. 문장 31번이다.").doesNotContain("문장 30번이다.");
+        assertThat(second).contains("[1] Rollback").contains("[2] Only public methods.");
+        assertThat(j.failure()).isNull();
+        assertThat(j.verdicts()).extracting(Verdict::no).containsExactlyElementsOf(range(31));
+        assertThat(j.verdicts().get(30).reason()).isEqualTo("b1");
+        assertThat(j.verdicts().get(29).reason()).isEqualTo("a30");
+        assertThat(j.calls()).isEqualTo(2);
+        assertThat(j.inputTokens()).isEqualTo(2400);
+        assertThat(j.outputTokens()).isEqualTo(160);
+        assertThat(SourceJudge.chunkCount(31)).isEqualTo(2);
+        assertThat(SourceJudge.chunkCount(61)).isEqualTo(3);
+    }
+
+    @Test
+    void AC10_조각마다_재시도는_한_번이고_재시도한_조각은_그대로_합친다() {
+        String missing =
+                "{\"sentences\":[{\"no\":1,\"verdict\":\"SUPPORTED\",\"passages\":[1],\"reason\":\"r\"}]}";
+
+        Judgement j =
+                new SourceJudge(replying(missing, allSupported(30, "a"), allSupported(5, "b")))
+                        .judge(CARD, sentences(35), PASSAGES);
+
+        assertThat(requests).hasSize(3);
+        assertThat(j.failure()).isNull();
+        assertThat(j.verdicts()).hasSize(35);
+        assertThat(j.calls()).isEqualTo(3);
+    }
+
+    @Test
+    void AC10_한_조각이라도_재시도_뒤_실패하면_카드_판정_실패이고_어느_조각인지_적는다() {
+        String badPassage =
+                "{\"sentences\":[{\"no\":1,\"verdict\":\"SUPPORTED\",\"passages\":[31],\"reason\":\"r\"}]}";
+
+        Judgement j =
+                new SourceJudge(replying(allSupported(30, "a"), badPassage, badPassage))
+                        .judge(CARD, sentences(31), PASSAGES);
+
+        assertThat(requests).hasSize(3);
+        assertThat(j.verdicts()).isEmpty();
+        assertThat(j.failure()).startsWith("조각 2/2: ").contains("없는 단락 번호 31");
+        assertThat(j.calls()).isEqualTo(3);
+        assertThat(j.inputTokens()).isEqualTo(3600);
+    }
+
+    @Test
+    void AC10_앞_조각이_실패하면_뒤_조각은_부르지_않는다() {
+        Judgement j =
+                new SourceJudge(replying("not json", "not json"))
+                        .judge(CARD, sentences(31), PASSAGES);
+
+        assertThat(requests).hasSize(2);
+        assertThat(j.failure()).startsWith("조각 1/2: ").contains("JSON 아님");
+    }
+
+    @Test
+    void AC10_조각이_하나면_실패_이유에_조각_표시를_붙이지_않는다() {
+        Judgement j =
+                new SourceJudge(replying("not json", "not json")).judge(CARD, SENTENCES, PASSAGES);
+
+        assertThat(j.failure()).isEqualTo("JSON 아님");
+    }
+
+    @Test
+    void AC10_프롬프트는_passages에_단락_번호만_적고_문장_번호가_아니라고_적는다() {
+        new SourceJudge(replying(OK)).judge(CARD, SENTENCES, PASSAGES);
+        String prompt = requests.get(0).prompt();
+
+        assertThat(prompt)
+                .contains("`passages`에는 \"공식 문서 단락\"의 [번호](1~2)만 적는다")
+                .contains("카드 문장 번호가 아니다")
+                .doesNotContain("{{");
+    }
+
+    private static List<Integer> range(int n) {
+        List<Integer> out = new ArrayList<>();
+        for (int i = 1; i <= n; i++) out.add(i);
+        return out;
+    }
+
     private static Judgement judged(int total, int notFound) {
         return judged(total, notFound, 0);
     }

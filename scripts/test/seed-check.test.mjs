@@ -122,7 +122,7 @@ const sourceEntry = (card, over = {}) => ({
   pageHash: 'aaaaaaaaaaaaaaaa',
   model: 'gpt-4.1-mini',
   respondedModel: 'gpt-4.1-mini-2025-04-14',
-  promptVersion: 'seed-source-v2',
+  promptVersion: 'seed-source-v3',
   judgedAt: '2026-11-30',
   sentences: [
     { section: 'summary', no: 1, text: '첫 문장이다.', verdict: 'SUPPORTED', passages: [1], reason: '단락 1' },
@@ -207,7 +207,7 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
   try {
     mkdirSync(join(f.pages, 'java'), { recursive: true });
     const flaggedCard = readCards(join(f.dir, 'concepts'), ROOT).find((c) => cardKey(c.file) === 'java/flagged');
-    const cache = (pageHash, promptVersion = 'seed-source-v2', hash = cardHash(flaggedCard), reference = flaggedCard.front.reference) =>
+    const cache = (pageHash, promptVersion = 'seed-source-v3', hash = cardHash(flaggedCard), reference = flaggedCard.front.reference) =>
       writeFileSync(
         join(f.pages, 'java', 'flagged.json'),
         JSON.stringify({ pageHash, promptVersion, cardHash: hash, reference, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
@@ -219,9 +219,9 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
     cache('aaaaaaaaaaaaaaaa', 'seed-source-v0'); // 판정 방식이 다르면 단락 번호가 다른 단락을 가리킬 수 있다
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
     // judge=none으로 바뀐 카드·reference의 단락을 받았다가 카드를 되돌리면 캐시는 판정 때 입력이 아니다 (Codex 리뷰)
-    cache('aaaaaaaaaaaaaaaa', 'seed-source-v2', '0000000000000000');
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v3', '0000000000000000');
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
-    cache('aaaaaaaaaaaaaaaa', 'seed-source-v2', undefined, 'https://docs.oracle.com/other/');
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v3', undefined, 'https://docs.oracle.com/other/');
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
   } finally {
     f.cleanup();
@@ -317,7 +317,7 @@ test('K3c_AC3_v1_결과는_판정_낡음으로_경고한다', () => {
   const { f, r, third } = oneCard({}, { promptVersion: 'seed-source-v1' });
   try {
     assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.deepEqual(third, [`③ 판정 낡음 (판정 방식이 바뀜: seed-source-v1 → seed-source-v2) → LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)`]);
+    assert.deepEqual(third, [`③ 판정 낡음 (판정 방식이 바뀜: seed-source-v1 → seed-source-v3) → LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)`]);
     assert.equal(r.json().source.totals.stale, 1);
     assert.equal(r.json().source.totals.flagged, 0);
   } finally {
@@ -329,7 +329,7 @@ test('K3c_AC3_판정_방식_버전이_BE_SourceJudge와_같다', async () => {
   const { PROMPT_VERSION } = await import('../lib/seed/source.mjs');
   const java = readFileSync(join(ROOT, 'backend/src/test/java/com/vibenote/seedsource/SourceJudge.java'), 'utf8');
   assert.equal(PROMPT_VERSION, /PROMPT_VERSION = "([^"]+)"/.exec(java)[1]);
-  assert.equal(PROMPT_VERSION, 'seed-source-v2');
+  assert.equal(PROMPT_VERSION, 'seed-source-v3');
 });
 
 test('K3c_AC3_문장_판정_분포에_ADVICE_칸이_있고_ADVICE_문장은_플래그_표에_넣지_않는다', () => {

@@ -422,11 +422,12 @@ class SourceCheckJobTest {
     // ── K-3c ──
 
     @Test
-    void AC3_판정_방식은_seed_source_v2이고_v1_결과는_다시_판정한다() throws IOException {
-        assertThat(SourceJudge.PROMPT_VERSION).isEqualTo("seed-source-v2");
+    void AC10_판정_방식은_seed_source_v3이고_v2_결과는_다시_판정한다() throws IOException {
+        // AC3에서 v1 → v2, 2회차 나눠 판정(spec 9절)에서 v2 → v3으로 올렸다
+        assertThat(SourceJudge.PROMPT_VERSION).isEqualTo("seed-source-v3");
         run(cards, options());
         Map<String, Entry> saved = SourceCheckStore.read(store);
-        saved.put("spring/b", saved.get("spring/b").withPromptVersion("seed-source-v1"));
+        saved.put("spring/b", saved.get("spring/b").withPromptVersion("seed-source-v2"));
         SourceCheckStore.write(store, saved);
         llmCalls.set(0);
 
@@ -434,7 +435,43 @@ class SourceCheckJobTest {
 
         assertThat(llmCalls.get()).isEqualTo(1);
         assertThat(SourceCheckStore.read(store).get("spring/b").promptVersion())
-                .isEqualTo("seed-source-v2");
+                .isEqualTo("seed-source-v3");
+    }
+
+    @Test
+    void AC10_예상_호출은_카드마다_30문장_조각_수를_더한다() throws IOException {
+        StringBuilder many = new StringBuilder();
+        for (int i = 1; i <= 31; i++) many.append("- 본문 문장 ").append(i).append("번은 이렇다.\n");
+        SeedCard big =
+                SeedCard.parse(
+                        "spring/big",
+                        """
+                        ---
+                        name: spring/big
+                        category: spring
+                        difficulty: JUNIOR
+                        reference: %s
+                        ---
+
+                        ## summary
+
+                        요약 문장이다.
+
+                        ## body
+
+                        %s
+                        ## example
+
+                        ```text
+                        x
+                        ```
+                        """
+                                .formatted(REF_A, many));
+        assertThat(SentenceSplitter.split(big)).hasSizeGreaterThan(30);
+
+        run(List.of(big, cards.get(1)), options());
+
+        assertThat(log).anyMatch(l -> l.contains("판정할 카드 2장") && l.contains("예상 호출 3회"));
     }
 
     @Test

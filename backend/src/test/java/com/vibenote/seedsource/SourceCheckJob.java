@@ -126,13 +126,15 @@ final class SourceCheckJob {
         }
         long openFailed = actions.values().stream().filter(a -> a == Action.OPEN_FAILED).count();
         // 판정할 문장이나 고른 단락이 0개인 카드는 부르지 않는다 (결과가 비거나 늘 근거 없음이라 크레딧만 쓴다)
-        long noText =
+        // 예상 호출 = 카드마다 30문장 조각 수의 합 (K-3c 2회차 나눠 판정. 재시도 제외)
+        int expectedCalls =
                 actions.entrySet().stream()
-                        .filter(e -> e.getValue() == Action.JUDGE && noInput(e.getKey()) != null)
-                        .count();
+                        .filter(e -> e.getValue() == Action.JUDGE && noInput(e.getKey()) == null)
+                        .mapToInt(e -> SourceJudge.chunkCount(e.getKey().sentences().size()))
+                        .sum();
         log.accept(
                 "판정할 카드 %d장 / 그대로 둘 카드 %d장 / 예상 호출 %d회 (열리지 않음 %d장)"
-                        .formatted(toJudge, cards.size() - toJudge, toJudge - noText, openFailed));
+                        .formatted(toJudge, cards.size() - toJudge, expectedCalls, openFailed));
 
         int judged = 0;
         int kept = 0;

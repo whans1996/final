@@ -21,7 +21,7 @@ export const cardKey = (file) => file.split('/').slice(-2).join('/').replace(/\.
 
 export const RUN_HINT = 'LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)';
 /** 판정 방식 버전. BE SourceJudge.PROMPT_VERSION과 같아야 한다 (seed-check.test.mjs K3c_AC3). 다르면 판정 낡음이다 */
-export const PROMPT_VERSION = 'seed-source-v2';
+export const PROMPT_VERSION = 'seed-source-v3';
 /** 추출 본문이 이보다 짧으면 개요 페이지일 수 있다고 알린다 (K-3c AC4) */
 export const SHORT_PAGE_CHARS = 3000;
 /** 카드의 ADVICE 문장 비율이 이 이상이면 따로 보인다 (K-3c spec 9절 위험 ② ADVICE 남용) */
