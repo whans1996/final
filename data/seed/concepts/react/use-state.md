@@ -77,6 +77,7 @@ state를 불변 스냅숏으로 다루는 설계 덕분에 React는 새 값과 �
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/reference/react/useState)
 import { useState } from 'react';
 
 function createInitialTodos() {

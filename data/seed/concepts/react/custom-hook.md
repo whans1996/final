@@ -77,6 +77,7 @@ Effect를 쓸 때마다 훅으로 감쌀지 검토하는 습관도 권장된다.
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/reusing-logic-with-custom-hooks)
 import { useEffect, useState } from 'react';
 
 function useOnlineStatus() {

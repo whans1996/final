@@ -81,6 +81,7 @@ AI가 만든 코드에서 `switch (shape.kind)`나 `if (typeof value === "string
 ## example
 
 ```ts
+// Adapted from TypeScript Handbook "Narrowing" (CC BY 4.0, https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
 interface Circle {
   kind: "circle";
   radius: number;

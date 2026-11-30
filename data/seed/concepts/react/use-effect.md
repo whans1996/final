@@ -82,6 +82,7 @@ AI가 만든 코드에서 데이터를 불러오거나 `window`에 이벤트를 
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/reference/react/useEffect)
 import { useEffect, useState } from 'react';
 
 function fetchBio(person) {

@@ -438,8 +438,11 @@ test('K3c_AC12_이해도_표본은_카테고리마다_max(3,ceil(20%))장이고_
   // 카테고리 순서는 CATEGORY_ORDER (java → spring → vue → cs)
   assert.deepEqual([...new Set(sample.map((s) => s.category))], ['java', 'spring', 'vue', 'cs']);
   assert.deepEqual(pickSample([...cards].reverse(), new Set(['spring/c3'])), sample);
-  const flagged = sample.find((s) => s.key === 'spring/c3');
-  if (flagged) assert.equal(flagged.flagged, true);
+  // 표본에 실제로 들어가는 카드를 플래그로 주면 flagged가 true로 전파된다
+  const inSample = sample.find((s) => s.category === 'spring').key;
+  const withFlag = pickSample(cards, new Set([inSample]));
+  assert.equal(withFlag.find((s) => s.key === inSample).flagged, true);
+  assert.ok(withFlag.filter((s) => s.key !== inSample).every((s) => s.flagged === false));
   assert.ok(sample.every((s) => s.name && s.difficulty === 'JUNIOR' && typeof s.flagged === 'boolean'));
 });
 

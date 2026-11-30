@@ -78,6 +78,7 @@ props가 주는 것은 독립성이다. 부모는 자식이 값을 어떻게 쓰
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/passing-props-to-a-component)
 function Avatar({ person, size = 100 }) {
   return (
     <img

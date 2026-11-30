@@ -76,6 +76,7 @@ key 설계의 핵심은 "항목의 정체성은 데이터가 가진다"는 것�
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/rendering-lists)
 import { Fragment } from 'react';
 
 const people = [

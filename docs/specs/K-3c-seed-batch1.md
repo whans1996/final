@@ -29,7 +29,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 |---|---|---|---|
 | AC1 | 판정 스키마·프롬프트가 있을 때 | GMS로 판정하면 | `verdict`에 4번째 값 **`ADVICE`**가 있다. ADVICE는 공식 문서로 확인할 대상이 아닌 학습 조언·권장·비유 문장이다 (예: "보통 Service 계층에 붙인다", "택배 상자에 비유하면"). 프롬프트(`judge.md`)는 "동작·기본값·API·옵션처럼 사실을 주장하는 부분이 있으면 ADVICE가 아니라 SUPPORTED·CONTRADICTED·NOT_FOUND로 판정한다"를 적는다. ADVICE는 근거 단락이 없어도 되고, 근거 단락을 적어도 저장한다. 스키마 `seed_source.json` enum, `SourceJudge` 검증, `SEED_SOURCE` mock fixture가 4값으로 맞는다 |
 | AC2 | 판정 결과가 있을 때 | 플래그를 정하면 | 근거 없음 비율의 분모는 **판정 문장 − ADVICE 문장**이다. `NOT_FOUND / (전체 − ADVICE) ≥ 30%`이면 플래그다 (예: 20문장 중 ADVICE 8, 근거 없음 4 → 4/12 = 33% → `근거 없음 4/12`). 분모가 0이면 이 규칙은 플래그를 내지 않는다. 어긋남 1개 이상, 열림 실패, 판정 실패 규칙은 그대로다. 경계 29%·30%와 분모 0을 테스트한다 |
-| AC3 | 판정 방식을 바꿨을 때 | 러너를 다시 돌리면 | `PROMPT_VERSION`이 `seed-source-v2`가 되어 v1 결과는 모두 다시 판정 대상이 된다 (K-3b AC8). Node `seed-check.mjs`는 v1 결과를 `③ 판정 낡음`으로 경고하고, 보고서 문장 분포 합계에 ADVICE 칸이 생긴다 |
+| AC3 | 판정 방식을 바꿨을 때 | 러너를 다시 돌리면 | `PROMPT_VERSION`이 `seed-source-v2`(9절 결정으로 2회차부터 `seed-source-v3`)가 되어 v1 결과는 모두 다시 판정 대상이 된다 (K-3b AC8). Node `seed-check.mjs`는 v1 결과를 `③ 판정 낡음`으로 경고하고, 보고서 문장 분포 합계에 ADVICE 칸이 생긴다 |
 | AC4 | 페이지를 받아 본문을 추출했을 때 | 결과를 저장하면 | `open`에 추출 단락 글자 수 합계 `chars`가 남는다 (`-Pjudge=none` 포함, 열림 실패면 `null`). `seed-check.mjs`는 `chars < 3000`이면 `③ 본문 짧음 (n자, 개요 페이지일 수 있음)` 경고를 낸다. 오류가 아니라서 CI 판정은 바뀌지 않는다. 기존 결과에 `chars`가 없으면 이 경고를 내지 않는다 |
 | AC5 | reference의 본문이 3,000자 미만인 카드(K-3b 실측 15장)가 있을 때 | reference를 고치면 | 각 카드의 reference가 같은 주제의 상세 페이지(DS-01 호스트)로 바뀌고, 다시 받았을 때 `chars ≥ 3000`이다. 3,000자 이상인 상세 페이지가 공식 문서에 없는 카드는 9절 "예외 reference" 표에 카드·URL·글자 수·이유를 적는다 (예외 목록 밖에서 `③ 본문 짧음` 경고 0) |
 | AC6 | 새 카테고리 공식 문서 | DS-01 출처를 더하면 | 새 카드의 reference 호스트가 `data/datasets.json` DS-01 `sources`에 라이선스·licenseUrl·사용 범위와 함께 먼저 등록되고, 산출물 09 DS-01 표도 같다. 후보: react.dev, typescriptlang.org, vite.dev, docs.docker.com, git-scm.com, docs.gradle.org, docs.npmjs.com, dev.mysql.com, rfc-editor.org. 라이선스는 구현 때 원문으로 확인하고, 확인 못 한 곳은 쓰지 않는다. 카드는 모두 우리가 직접 쓴 글이고 페이지 본문은 커밋하지 않는다 (K-3b AC7). 링크만 허용인 곳(Oracle 방식)은 `use: "링크만"`으로 둔다 |
@@ -52,7 +52,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 
 ### `source-check.json` 변경
 
-- `promptVersion`: `seed-source-v2`
+- `promptVersion`: `seed-source-v2` (9절 결정으로 2회차부터 `seed-source-v3`, 30문장씩 나눠 판정)
 - `open.chars`: 추출 단락 글자 수 합계 (int 또는 null)
 - `sentences[].verdict`: `ADVICE`를 더한다. `passages`는 빈 배열이어도 된다
 - 형식 `version`은 1로 둔다 (필드 추가뿐이고, Node·Java 모두 없는 필드를 null로 읽는다)
@@ -67,7 +67,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 |---|---|
 | 단계 | `SEED_SOURCE` (K-3b 그대로, 수동 러너 전용) |
 | 공급자·모델 | GMS `gpt-4.1-mini` (초안을 쓴 Claude Code와 다른 계열) |
-| 프롬프트 | `backend/src/test/resources/seedsource/judge.md` → `seed-source-v2`. 바꾸는 것: ADVICE 규칙(AC1)과 "비유·권장도 NOT_FOUND" 줄 삭제. 나머지(구분자, 지시 무시, 근거 단락 규칙)는 그대로 |
+| 프롬프트 | `backend/src/test/resources/seedsource/judge.md` → `seed-source-v2` (9절 결정으로 2회차부터 `seed-source-v3`: passages에 단락 번호만 적는 줄 추가). 바꾸는 것: ADVICE 규칙(AC1)과 "비유·권장도 NOT_FOUND" 줄 삭제. 나머지(구분자, 지시 무시, 근거 단락 규칙)는 그대로 |
 | 출력 스키마 | `llm-schemas/seed_source.json` enum에 `ADVICE` 추가 (strict) |
 | Mock | `llm-fixtures/seed_source.json`에 ADVICE 문장 1개를 더한다 (mock 프로필 전체 단계 검사용) |
 | 판정 단위 | 카드마다 1회로, 9절 절(summary·body·수준별 6칸)을 한 호출에서 판정한다. 문장은 K-3b 기준 카드당 평균 약 11개에서 약 40개로 늘어난다 |

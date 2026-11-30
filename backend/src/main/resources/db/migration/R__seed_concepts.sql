@@ -8617,7 +8617,8 @@ AI가 만든 코드에서 `switch (shape.kind)`나 `if (typeof value === "string
 
 ## 위험과 대비
 `Shape`를 `Circle | Square | Triangle`로 넓히고 `switch`에 `Triangle` 분기를 넣지 않으면 `default`에 `Triangle`이 남는다. `default`에 `const _exhaustiveCheck: never = shape;`를 두면 처리하지 않은 멤버가 `never`에 대입되지 않아 컴파일 오류로 드러난다. `never`에는 `never` 말고 어떤 타입도 대입할 수 없기 때문이다. 또 `strictNullChecks`가 꺼져 있으면 선택 속성 접근이 오류 없이 통과해서, 첫 번째 설계의 문제가 보이지도 않는다.',
- 'interface Circle {
+ '// Adapted from TypeScript Handbook "Narrowing" (CC BY 4.0, https://www.typescriptlang.org/docs/handbook/2/narrowing.html)
+interface Circle {
   kind: "circle";
   radius: number;
 }
@@ -9380,7 +9381,8 @@ AI가 만든 코드에서 `hooks/` 폴더나 `useFetch`, `useAuth` 같은 이름
 포기하지 말아야 할 것은 구체성이다. 좋은 훅은 `useData(url)`, `useChatRoom(options)`, `useMediaQuery(query)`처럼 고수준의 구체적 용도에 맞춰 이름 짓고 할 수 있는 일을 제한한다. 지나치게 추상적인 API는 해결하는 것보다 많은 문제를 만든다. `useMount`처럼 `useEffect` 자체를 감싸는 생명주기 훅은 React의 패러다임에 맞지 않고, 의존성 변화를 무시해도 린트가 잡지 못한다.
 
 Effect를 쓸 때마다 훅으로 감쌀지 검토하는 습관도 권장된다. Effect는 외부 시스템과의 동기화를 위한 탈출구라, 감싸 두면 데이터 흐름이 명시되고 다른 사람이 불필요한 의존성을 더하는 것을 막는다.',
- 'import { useEffect, useState } from ''react'';
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/reusing-logic-with-custom-hooks)
+import { useEffect, useState } from ''react'';
 
 function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(true);
@@ -9469,7 +9471,8 @@ AI가 만든 React 코드를 열면 거의 모든 파일에서 `return (...)` �
 얻는 것은 동기화다. 한 컴포넌트를 고칠 때 마크업과 로직이 같은 곳에 있어 함께 바뀌고, 버튼과 사이드바처럼 관계없는 부분은 서로 격리되어 안전하게 바꿀 수 있다. 포기하는 것은 HTML의 관대함이다. JSX는 자바스크립트 객체로 변환되므로 객체 키 규칙을 따라야 하고, 루트 하나·닫힌 태그 같은 제약이 생긴다.
 
 JSX와 React는 별개라는 점도 알아 둔다. JSX는 문법 확장이고 React는 라이브러리라 각각 따로 쓸 수 있으며, 컴포넌트를 JSX 없이 작성하는 방법도 있다. 다만 대부분의 코드베이스가 간결함 때문에 JSX를 택한다.',
- '// HTML: <img src="/hedy.jpg" alt="Hedy" class="photo"> 는 JSX에서 오류
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/writing-markup-with-jsx)
+// HTML: <img src="/hedy.jpg" alt="Hedy" class="photo"> 는 JSX에서 오류
 function ProfileCard() {
   return (
     <>
@@ -9538,7 +9541,8 @@ AI가 만든 코드에서 `key={index}`나 `key={i}`가 보이면 목록이 바�
 선택지는 출처에 따라 갈린다. 서버 데이터면 DB id가 가장 자연스럽다. 클라이언트에서 만드는 항목이면 생성 시점에 증가 카운터, `crypto.randomUUID()`, `uuid` 같은 패키지로 id를 붙인다. id가 없고 중복이 없다고 확신할 수 있으면 재료 이름 같은 값도 쓸 수 있다.
 
 위험은 두 방향이다. 인덱스 key는 삽입·삭제·정렬 때 상태가 다른 항목에 붙는 조용한 버그를 만든다. 반대로 매번 새로 만드는 무작위 key는 모든 항목을 다시 만들어 성능을 떨어뜨리고 입력값을 잃게 한다. 인덱스가 허용되는 경우는 순서가 변하지 않는 정적 목록뿐이다.',
- 'import { Fragment } from ''react'';
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/rendering-lists)
+import { Fragment } from ''react'';
 
 const people = [
   { id: 1, name: ''퀴리'', profession: ''chemist'' },
@@ -9620,7 +9624,8 @@ AI가 만든 코드에서 `function Something({ ... })`처럼 함수 괄호 안�
 `children`은 컴포넌트에 구멍을 하나 뚫어 두고 부모가 임의의 JSX로 채우게 하는 방식이다. 패널·그리드 같은 시각적 래퍼에 잘 맞는다.
 
 위험은 불변성을 잊는 것이다. props는 렌더링 시점의 읽기 전용 스냅숏이라, 자식 안에서 고쳐 상호작용을 구현하려 하면 동작하지 않는다. 그 역할은 state가 맡는다.',
- 'function Avatar({ person, size = 100 }) {
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/passing-props-to-a-component)
+function Avatar({ person, size = 100 }) {
   return (
     <img
       className="avatar"
@@ -9778,7 +9783,8 @@ AI가 만든 코드에서 데이터를 불러오거나 `window`에 이벤트를 
 데이터 가져오기는 대안을 먼저 본다. Effect로 가져오면 서버 렌더링이 안 되고, 네트워크 폭포와 캐시 부재, 보일러플레이트가 따른다. 문서는 프레임워크의 데이터 로딩이나 TanStack Query·useSWR·React Router 같은 클라이언트 캐시를 권한다.
 
 반복되는 Effect는 `useChatRoom`처럼 커스텀 Hook으로 감싸 의도를 드러낸다. `useMemo`·`useCallback`으로 의존성을 고정하는 것은 마지막 수단이다.',
- 'import { useEffect, useState } from ''react'';
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/reference/react/useEffect)
+import { useEffect, useState } from ''react'';
 
 function fetchBio(person) {
   return new Promise((resolve) => {
@@ -9861,7 +9867,8 @@ AI가 만든 코드에 `useMemo`·`useCallback`이 아주 많다면, 정말 필�
 다른 선택지가 먼저다. 문서는 메모이제이션이 필요 없게 만드는 원칙을 든다. 래퍼가 JSX를 `children`으로 받게 하기, state를 필요한 만큼만 끌어올리기, 렌더링 로직을 순수하게 두기, state를 고치는 불필요한 Effect 없애기, 객체·함수를 Effect 안이나 컴포넌트 밖으로 옮겨 의존성 줄이기다. 그래도 느리면 React DevTools Profiler로 이득을 볼 컴포넌트를 찾는다. React Compiler는 값과 함수를 자동으로 메모이제이션해 수동 `useMemo`의 필요를 줄인다.
 
 위험은 과잉 적용이다. 모든 것을 감싸면 가독성이 떨어지고, 늘 새로 만들어지는 값 하나가 컴포넌트 전체의 메모이제이션을 깨뜨린다. 페이지 일부를 통째로 바꾸는 정도의 거친 상호작용 앱에는 대개 필요 없고, 도형을 움직이는 편집기처럼 세밀한 상호작용에서 효과가 있다.',
- 'import { memo, useCallback, useMemo, useState } from ''react'';
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/reference/react/useMemo)
+import { memo, useCallback, useMemo, useState } from ''react'';
 
 function filterTodos(todos, tab) {
   return todos.filter((t) => (tab === ''done'' ? t.done : tab === ''active'' ? !t.done : true));
@@ -9948,7 +9955,8 @@ React에서 state는 읽기 전용으로 다뤄요. 그래서 객체를 직접 �
 현재 props·state로 계산할 수 있는 값은 state로 두지 않고 렌더링 중에 계산하며, 비싸면 `useMemo`를 쓴다. 하위 트리 전체를 초기화해야 하면 `<Form key={version} />`처럼 `key`를 바꿔 컴포넌트를 새로 만든다.
 
 이전 렌더링 정보를 담으려 렌더링 중에 set을 부르는 패턴은 조건문 안에서, 현재 렌더링 중인 컴포넌트의 state에만 허용된다. 조건이 빠지면 무한히 다시 그리다 멈춘다. 문서는 이 패턴이 이해하기 어려워 보통 피하는 편이 낫지만 Effect 안에서 state를 갱신하는 것보다는 낫다고 설명한다. 렌더링 중 set을 부르면 React는 그 컴포넌트가 return한 직후, 자식을 그리기 전에 다시 렌더링하므로 자식이 두 번 렌더링되지 않는다.',
- 'import { useState } from ''react'';
+ '// Adapted from react.dev (CC BY 4.0, https://react.dev/reference/react/useState)
+import { useState } from ''react'';
 
 function createInitialTodos() {
   return [{ id: 1, text: ''문서 읽기'', done: false }];

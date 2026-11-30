@@ -76,6 +76,7 @@ JSX와 React는 별개라는 점도 알아 둔다. JSX는 문법 확장이고 Re
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/writing-markup-with-jsx)
 // HTML: <img src="/hedy.jpg" alt="Hedy" class="photo"> 는 JSX에서 오류
 function ProfileCard() {
   return (

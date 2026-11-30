@@ -78,6 +78,7 @@ AI가 만든 코드에 `useMemo`·`useCallback`이 아주 많다면, 정말 필�
 ## example
 
 ```jsx
+// Adapted from react.dev (CC BY 4.0, https://react.dev/reference/react/useMemo)
 import { memo, useCallback, useMemo, useState } from 'react';
 
 function filterTodos(todos, tab) {
