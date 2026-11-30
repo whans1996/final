@@ -14,6 +14,7 @@ Context는 부모가 아래 트리 전체에 값을 제공하고, 깊이 있는 
 ## 핵심
 - `createContext(기본값)`으로 만들고 파일에서 export한다. 유일한 인자가 기본값이다.
 - 제공은 `<ThemeContext value={theme}>...</ThemeContext>`처럼 감싸고, 읽기는 `const theme = useContext(ThemeContext)`로 한다.
+- 이 제공 문법은 React 19부터다. React 18 이하 프로젝트나 기존 코드에서는 같은 자리에 `<ThemeContext.Provider value={theme}>`를 쓰며, 하는 일은 같다.
 - 읽는 컴포넌트는 UI 트리에서 가장 가까운 위쪽 제공자의 값을 쓴다. 제공자가 없으면 기본값을 쓴다.
 - 제공하는 쪽과 읽는 쪽 사이에 컴포넌트나 `<div>`가 몇 개 있어도 상관없다.
 
@@ -55,6 +56,7 @@ AI가 만든 코드에서 다크 모드 테마, 로그인한 사용자 정보를
 - 1단계: `export const LevelContext = createContext(1);`로 만든다.
 - 2단계: 값이 필요한 컴포넌트에서 `useContext(LevelContext)`로 읽는다.
 - 3단계: 값을 정하는 컴포넌트가 `<LevelContext value={level}>{children}</LevelContext>`로 자식을 감싼다.
+- React 18 이하나 AI가 만든 기존 코드에서는 3단계가 `<LevelContext.Provider value={level}>`로 보인다. 같은 제공자이고, `.Provider` 없이 쓰는 형태는 React 19부터다.
 - 3단계가 빠지면 읽는 쪽은 1단계의 기본값을 받는다. 제공자를 감쌌다면 가장 가까운 제공자의 값이 이긴다.
 
 ## 핵심

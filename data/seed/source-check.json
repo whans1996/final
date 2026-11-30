@@ -20309,7 +20309,7 @@
         "note" : null,
         "chars" : 18844
       },
-      "cardHash" : "b00089fee2e7df02",
+      "cardHash" : "647612706e98e861",
       "pageHash" : "acc636e61e646433",
       "model" : "gpt-4.1-mini",
       "respondedModel" : "gpt-4.1-mini-2025-04-14",
@@ -20321,409 +20321,437 @@
         "text" : "Context는 부모가 아래 트리 전체에 값을 제공하고, 깊이 있는 자식이 `useContext`로 바로 읽게 하는 기능이다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "단락 8에서 부모가 트리 전체에 데이터를 제공하는 기능을 설명함"
+        "reason" : "단락 8에서 부모가 트리에 데이터를 제공한다고 설명한다."
       }, {
         "section" : "summary",
         "no" : 2,
         "text" : "여러 단계로 props를 넘기는 prop drilling을 줄일 때 쓴다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 5, 6, 7 ],
-        "reason" : "단락 5~7에서 prop drilling 문제와 context로 해결하는 방법을 설명함"
+        "passages" : [ 5, 7, 53 ],
+        "reason" : "단락 5와 7은 prop drilling 문제와 context로 대체 가능함을 설명한다."
       }, {
         "section" : "body",
         "no" : 3,
         "text" : "`createContext(기본값)`으로 만들고 파일에서 export한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 14, 49 ],
-        "reason" : "단락 14,49에서 createContext로 만들고 export하는 방법 명시"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "문서에서 createContext를 만들고 파일에서 export한다는 직접적 설명은 없다."
       }, {
         "section" : "body",
         "no" : 4,
         "text" : "유일한 인자가 기본값이다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 15, 49 ],
-        "reason" : "단락 15,49에서 createContext의 유일한 인자는 기본값임을 명시"
+        "passages" : [ 15 ],
+        "reason" : "단락 15에 createContext의 유일한 인자가 기본값이라고 명시한다."
       }, {
         "section" : "body",
         "no" : 5,
         "text" : "제공은 `<ThemeContext value={theme}>...</ThemeContext>`처럼 감싸고, 읽기는 `const theme = useContext(ThemeContext)`로 한다.",
         "verdict" : "CONTRADICTED",
         "passages" : [ 28, 51 ],
-        "reason" : "단락 28,51에서 Context 제공자는 <MyContext.Provider value={...}> 형태여야 함, 단순 <ThemeContext value={...}>는 틀림"
+        "reason" : "단락 28과 51에 context 제공자는 <MyContext.Provider> 형식이라고 되어 <ThemeContext>만 쓰지는 않는다."
       }, {
         "section" : "body",
         "no" : 6,
-        "text" : "읽는 컴포넌트는 UI 트리에서 가장 가까운 위쪽 제공자의 값을 쓴다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 29, 34 ],
-        "reason" : "단락 29,34에서 가장 가까운 상위 제공자의 값을 읽는다고 설명함"
+        "text" : "이 제공 문법은 React 19부터다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "React 19부터라는 설명은 공식 문서에 없다."
       }, {
         "section" : "body",
         "no" : 7,
-        "text" : "제공자가 없으면 기본값을 쓴다.",
+        "text" : "React 18 이하 프로젝트나 기존 코드에서는 같은 자리에 `<ThemeContext.Provider value={theme}>`를 쓰며, 하는 일은 같다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 24, 30 ],
-        "reason" : "단락 24,30에서 제공자가 없으면 기본값을 사용한다고 설명함"
+        "passages" : [ 28, 51 ],
+        "reason" : "단락 28과 51에 React 18 이하나 기존 코드에서 Provider를 쓴다고 한다."
       }, {
         "section" : "body",
         "no" : 8,
-        "text" : "제공하는 쪽과 읽는 쪽 사이에 컴포넌트나 `<div>`가 몇 개 있어도 상관없다.",
+        "text" : "읽는 컴포넌트는 UI 트리에서 가장 가까운 위쪽 제공자의 값을 쓴다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 8, 29 ],
-        "reason" : "단락 8,29에서 컴포넌트나 div가 중간에 있어도 Context 작동하는 듯 서술"
+        "passages" : [ 29 ],
+        "reason" : "단락 29에 가장 가까운 위쪽 제공자의 값을 쓴다고 명시한다."
       }, {
         "section" : "body",
         "no" : 9,
-        "text" : "몇 단계 넘긴다고 바로 Context로 옮기지 않는다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "단락 52에서 props와 children 분리를 권장하는 학습 조언임"
+        "text" : "제공자가 없으면 기본값을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 24 ],
+        "reason" : "단락 24는 제공자가 없으면 기본값을 쓴다고 설명한다."
       }, {
         "section" : "body",
         "no" : 10,
-        "text" : "먼저 props로 넘기고, 다음으로 컴포넌트를 나눠 JSX를 `children`으로 넘겨 본다.",
-        "verdict" : "ADVICE",
-        "passages" : [ 52 ],
-        "reason" : "단락 52에서 props로 먼저 넘기고 컴포넌트 나누기 권장하는 조언임"
+        "text" : "제공하는 쪽과 읽는 쪽 사이에 컴포넌트나 `<div>`가 몇 개 있어도 상관없다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 8, 28 ],
+        "reason" : "단락 8과 28은 제공자와 읽는 쪽 사이에 컴포넌트가 있어도 상관없음을 암시한다."
       }, {
         "section" : "body",
         "no" : 11,
-        "text" : "`useContext`도 Hook이라 컴포넌트 최상위에서만 부른다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 21 ],
-        "reason" : "단락 21에서 useContext는 Hook이라 최상위에서만 호출 가능함을 설명함"
+        "text" : "몇 단계 넘긴다고 바로 Context로 옮기지 않는다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "props 넘기기를 우선 시도하라는 학습 조언이지만 공식 문서에 직접적 동작 설명은 없다."
       }, {
         "section" : "body",
         "no" : 12,
-        "text" : "반복문·조건문 안에서 부르지 않는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 21 ],
-        "reason" : "단락 21에서 Hook은 반복문이나 조건문 안에서 호출하면 안된다고 명시함"
+        "text" : "먼저 props로 넘기고, 다음으로 컴포넌트를 나눠 JSX를 `children`으로 넘겨 본다.",
+        "verdict" : "ADVICE",
+        "passages" : [ 45, 52 ],
+        "reason" : "단락 45와 52가 컴포넌트 추출과 children 사용 권장을 조언으로 제시한다."
       }, {
         "section" : "body",
         "no" : 13,
-        "text" : "서로 다른 Context는 서로 덮어쓰지 않는다.",
+        "text" : "`useContext`도 Hook이라 컴포넌트 최상위에서만 부른다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 44 ],
-        "reason" : "단락 44에서 서로 다른 Context는 덮어쓰지 않는다고 설명함"
+        "passages" : [ 21 ],
+        "reason" : "단락 21에서 useContext는 Hook으로 컴포넌트 최상위에서 부르는 것을 요구한다."
       }, {
         "section" : "body",
         "no" : 14,
+        "text" : "반복문·조건문 안에서 부르지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 21 ],
+        "reason" : "단락 21에서 Hook은 반복문이나 조건문에서 부르면 안 된다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 15,
+        "text" : "서로 다른 Context는 서로 덮어쓰지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 44 ],
+        "reason" : "단락 44에서 서로 다른 Context는 서로 덮어쓰지 않는다고 명확히 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 16,
         "text" : "값을 바꾸려면 같은 Context의 제공자를 더 안쪽에 둔다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 43 ],
-        "reason" : "단락 43에서 값을 바꾸려면 더 안쪽에 제공자를 둬야 한다고 명확히 설명함"
+        "passages" : [ 46 ],
+        "reason" : "단락 46에서 같은 Context를 여러 번 중첩 제공하여 값 변경 가능함을 말한다."
       }, {
         "section" : "summary-beginner",
-        "no" : 15,
+        "no" : 17,
         "text" : "Context는 집 안 어디서나 들리는 방송 같은 거예요.",
         "verdict" : "ADVICE",
-        "passages" : [ 20, 23 ],
-        "reason" : "단락 20,23은 Context를 방송에 비유하는 비유적 설명임"
+        "passages" : [ ],
+        "reason" : "비유 문장으로 배우기 위한 설명이지 공식적인 동작 기술은 아니다."
       }, {
         "section" : "summary-beginner",
-        "no" : 16,
+        "no" : 18,
         "text" : "위에서 한 번 방송하면 중간 방을 거치지 않고도 아래에 있는 컴포넌트가 바로 들을 수 있어요.",
         "verdict" : "ADVICE",
-        "passages" : [ 22 ],
-        "reason" : "단락 22 역시 방송의 비유를 담은 학습 조언임"
+        "passages" : [ ],
+        "reason" : "비유 문장으로 직접 공식 문서에 대응하는 동작 설명은 없다."
       }, {
         "section" : "summary-junior",
-        "no" : 17,
-        "text" : "`createContext(default)`로 Context를 만들고 `<MyContext value={v}>`로 하위 트리에 제공하며, 하위 컴포넌트는 `useContext(MyContext)`로 가장 가까운 제공자의 값을 읽는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 14, 26, 34, 49, 50, 51 ],
-        "reason" : "여러 단락에서 createContext, 제공, useContext 사용법을 직/간접 명시함"
-      }, {
-        "section" : "summary-senior",
-        "no" : 18,
-        "text" : "Context는 중간 컴포넌트를 건너뛰는 암묵적 전달을 얻는 대신, 어떤 컴포넌트가 어떤 데이터를 쓰는지 props만큼 분명하지 않게 된다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 18 ],
-        "reason" : "단락 18에서 Context는 암묵적으로 전달되어 어떤 컴포넌트가 어떤 데이터를 쓰는지 덜 분명해진다고 설명"
-      }, {
-        "section" : "summary-senior",
         "no" : 19,
-        "text" : "그래서 props와 children 분리를 먼저 시도한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 52 ],
-        "reason" : "단락 52에서 props와 children 분리를 먼저 시도하라고 권장함"
+        "text" : "`createContext(default)`로 Context를 만들고 `<MyContext value={v}>`로 하위 트리에 제공하며, 하위 컴포넌트는 `useContext(MyContext)`로 가장 가까운 제공자의 값을 읽는다.",
+        "verdict" : "CONTRADICTED",
+        "passages" : [ 28, 51 ],
+        "reason" : "제공은 <MyContext.Provider>여야 하며 <MyContext>만 쓰지 않는다."
       }, {
-        "section" : "body-beginner",
+        "section" : "summary-senior",
         "no" : 20,
-        "text" : "학교 방송실을 떠올려 보세요.",
-        "verdict" : "ADVICE",
-        "passages" : [ 20 ],
-        "reason" : "단락 20은 학교 방송실 비유로 학습 조언임"
+        "text" : "Context는 중간 컴포넌트를 건너뛰는 암묵적 전달을 얻는 대신, 어떤 컴포넌트가 어떤 데이터를 쓰는지 props만큼 분명하지 않게 된다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "Context가 props보다 분명하지 않다는 평가 같은 주관적 설명은 문서에 없다."
       }, {
-        "section" : "body-beginner",
+        "section" : "summary-senior",
         "no" : 21,
-        "text" : "교장 선생님이 전달할 말이 있을 때 반장 → 부반장 → 학생 순서로 쪽지를 돌리면 번거롭죠.",
+        "text" : "그래서 props와 children 분리를 먼저 시도한다.",
         "verdict" : "ADVICE",
-        "passages" : [ 21 ],
-        "reason" : "단락 21은 교장-반장-부반장-학생 쪽지 전달 비유로 학습 조언임"
+        "passages" : [ 45, 52 ],
+        "reason" : "props와 children 분리를 먼저 시도하라는 학습 조언이다."
       }, {
         "section" : "body-beginner",
         "no" : 22,
-        "text" : "방송실에서 한 번 말하면 모든 교실이 바로 들어요.",
+        "text" : "학교 방송실을 떠올려 보세요.",
         "verdict" : "ADVICE",
-        "passages" : [ 22 ],
-        "reason" : "단락 22는 방송실에서 한 번 말하면 바로 들린다는 비유적 설명임"
+        "passages" : [ ],
+        "reason" : "적절한 비유로 공식 문서 동작 설명 근거는 아니다."
       }, {
         "section" : "body-beginner",
         "no" : 23,
-        "text" : "Context가 이 방송 역할을 해요.",
+        "text" : "교장 선생님이 전달할 말이 있을 때 반장 → 부반장 → 학생 순서로 쪽지를 돌리면 번거롭죠.",
         "verdict" : "ADVICE",
-        "passages" : [ 23 ],
-        "reason" : "단락 23 역시 Context를 방송 역할에 비유한 설명임"
+        "passages" : [ ],
+        "reason" : "비유 문장으로 공식 문서에 명확한 동작 설명은 없다."
       }, {
         "section" : "body-beginner",
         "no" : 24,
-        "text" : "React에서 값을 아래로 내릴 때는 보통 props를 써요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 4, 5, 6, 7, 24, 30 ],
-        "reason" : "단락 4~7,24,30에서 props 전달과 prop drilling 문제를 상세히 다룸"
+        "text" : "방송실에서 한 번 말하면 모든 교실이 바로 들어요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유로 학습 돕는 조언으로 판정한다."
       }, {
         "section" : "body-beginner",
         "no" : 25,
-        "text" : "그런데 아주 깊은 곳의 컴포넌트가 값을 필요로 하면, 중간 컴포넌트들은 쓰지도 않는 값을 계속 넘겨야 해요.",
-        "verdict" : "NOT_FOUND",
+        "text" : "Context가 이 방송 역할을 해요.",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "단락에 직접 명시 없으며 문맥상 코드 일부로 확인 불가"
+        "reason" : "비유적 표현으로 동작 설명 근거는 없다."
       }, {
         "section" : "body-beginner",
         "no" : 26,
-        "text" : "이럴 때 위쪽에서 Context로 값을 제공하고, 필요한 컴포넌트만 `useContext`로 꺼내 쓰면 돼요.",
+        "text" : "React에서 값을 아래로 내릴 때는 보통 props를 써요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 26, 51 ],
-        "reason" : "단락 26,51에서 상위에서 Context를 제공하고 필요한 컴포넌트가 useContext로 읽는다고 함"
+        "passages" : [ 4, 26 ],
+        "reason" : "단락 4와 26에 기본적으로 props를 써서 값을 전달한다고 한다."
       }, {
         "section" : "body-beginner",
         "no" : 27,
-        "text" : "Vue의 `provide`/`inject`와 거의 같은 역할이에요.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "Vue provide/inject과 유사하다는 내용은 단락에 없음"
+        "text" : "그런데 아주 깊은 곳의 컴포넌트가 값을 필요로 하면, 중간 컴포넌트들은 쓰지도 않는 값을 계속 넘겨야 해요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 5, 27 ],
+        "reason" : "단락 5와 27에 깊이 있는 컴포넌트에 여러 단계 props를 전달하는 문제를 알린다."
       }, {
         "section" : "body-beginner",
         "no" : 28,
-        "text" : "prop drilling: 값을 깊은 곳까지 보내려고 여러 단계의 컴포넌트에 props를 계속 넘기는 상황이에요.",
+        "text" : "이럴 때 위쪽에서 Context로 값을 제공하고, 필요한 컴포넌트만 `useContext`로 꺼내 쓰면 돼요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 5, 6 ],
-        "reason" : "단락 5,6에서 prop drilling 정의를 포함해 설명함"
+        "passages" : [ 7, 8, 28 ],
+        "reason" : "단락 7,8,28에서 Context를 위쪽에 주고 필요한 컴포넌트가 useContext로 값을 읽는다고 한다."
       }, {
         "section" : "body-beginner",
         "no" : 29,
-        "text" : "제공자: `<MyContext value={...}>`처럼 값을 아래 트리에 내려 주는 컴포넌트예요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 29, 51 ],
-        "reason" : "단락 29,51에서 제공자를 Context.Provider 형태로 설명함"
+        "text" : "Vue의 `provide`/`inject`와 거의 같은 역할이에요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "Vue provide/inject와 유사하다는 비교는 공식 문서에 없다."
       }, {
         "section" : "body-beginner",
         "no" : 30,
-        "text" : "기본값: 위에 제공자가 없을 때 대신 쓰이는 값이에요.",
+        "text" : "prop drilling: 값을 깊은 곳까지 보내려고 여러 단계의 컴포넌트에 props를 계속 넘기는 상황이에요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 24, 30 ],
-        "reason" : "단락 24,30에서 기본값은 제공자 없을 때 쓰인다고 명시함"
+        "passages" : [ 6 ],
+        "reason" : "단락 6에서 prop drilling 정의를 직접 한다."
       }, {
         "section" : "body-beginner",
         "no" : 31,
+        "text" : "제공자: `<MyContext value={...}>`처럼 값을 아래 트리에 내려 주는 컴포넌트예요.",
+        "verdict" : "CONTRADICTED",
+        "passages" : [ 51 ],
+        "reason" : "단락 51에 제공자는 <MyContext.Provider value={...}> 형태여야 한다고 명시함"
+      }, {
+        "section" : "body-beginner",
+        "no" : 32,
+        "text" : "기본값: 위에 제공자가 없을 때 대신 쓰이는 값이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 24, 15 ],
+        "reason" : "단락 15,24에서 기본값 사용법 및 제공자가 없을 때 기본값 사용을 설명함"
+      }, {
+        "section" : "body-beginner",
+        "no" : 33,
         "text" : "AI가 만든 코드에서 다크 모드 테마, 로그인한 사용자 정보를 다루는 곳에서 자주 보게 돼요.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "다크 모드 테마, 로그인 정보는 문서에 언급되지 않음"
-      }, {
-        "section" : "body-junior",
-        "no" : 32,
-        "text" : "1단계: `export const LevelContext = createContext(1);`로 만든다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 14 ],
-        "reason" : "단락 14에서 createContext(1)으로 만드는 것을 설명함"
-      }, {
-        "section" : "body-junior",
-        "no" : 33,
-        "text" : "2단계: 값이 필요한 컴포넌트에서 `useContext(LevelContext)`로 읽는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 20, 50 ],
-        "reason" : "단락 20,50에서 useContext로 값을 읽는다고 명시함"
+        "reason" : "단락에 다크모드나 로그인 정보 빈번 사용 내용 없음"
       }, {
         "section" : "body-junior",
         "no" : 34,
-        "text" : "3단계: 값을 정하는 컴포넌트가 `<LevelContext value={level}>{children}</LevelContext>`로 자식을 감싼다.",
-        "verdict" : "CONTRADICTED",
-        "passages" : [ 28, 51 ],
-        "reason" : "단락 28,51에서 Context.Provider로 감싸고 value를 넘겨야 하며, 카드 문장처럼 태그 이름과 사용법이 다름"
+        "text" : "1단계: `export const LevelContext = createContext(1);`로 만든다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 14, 49 ],
+        "reason" : "단락 14,49에서 createContext로 선언하는 예시 및 기본값 전달 방법 설명"
       }, {
         "section" : "body-junior",
         "no" : 35,
-        "text" : "3단계가 빠지면 읽는 쪽은 1단계의 기본값을 받는다.",
+        "text" : "2단계: 값이 필요한 컴포넌트에서 `useContext(LevelContext)`로 읽는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 24 ],
-        "reason" : "24번에서 제공자가 없으면 기본값을 받고 제공자가 있으면 그 값을 받는다고 함"
+        "passages" : [ 50, 20 ],
+        "reason" : "단락 50,20에 useContext로 읽는 방법이 명확히 설명됨"
       }, {
         "section" : "body-junior",
         "no" : 36,
-        "text" : "제공자를 감쌌다면 가장 가까운 제공자의 값이 이긴다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 29 ],
-        "reason" : "29번에서 가장 가까운 제공자의 값을 읽는다고 명시함"
+        "text" : "3단계: 값을 정하는 컴포넌트가 `<LevelContext value={level}>{children}</LevelContext>`로 자식을 감싼다.",
+        "verdict" : "CONTRADICTED",
+        "passages" : [ 51, 28 ],
+        "reason" : "단락 51,28에서 제공자 태그는 <MyContext.Provider value={...}> 형태임을 명확히 함"
       }, {
         "section" : "body-junior",
         "no" : 37,
-        "text" : "한 컴포넌트가 같은 Context를 읽고 다시 제공할 수 있다.",
+        "text" : "React 18 이하나 AI가 만든 기존 코드에서는 3단계가 `<LevelContext.Provider value={level}>`로 보인다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 44 ],
-        "reason" : "44번에서 한 컴포넌트가 여러 Context를 사용하거나 제공해도 된다고 서술함"
+        "passages" : [ 28, 51 ],
+        "reason" : "단락 28,51에 React 18 이하에서는 Provider 명칭 필수임을 보여줌"
       }, {
         "section" : "body-junior",
         "no" : 38,
-        "text" : "`Section`이 위의 `level`을 읽어 `value={level + 1}`로 제공하면 중첩될수록 값이 커진다.",
+        "text" : "같은 제공자이고, `.Provider` 없이 쓰는 형태는 React 19부터다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 37, 38 ],
-        "reason" : "37,38번에서 Section이 level을 읽고 value={level+1}로 제공하는 예를 보여줌"
+        "passages" : [ 28, 51 ],
+        "reason" : "단락 28,51에서 Provider을 쓰는 기존 방식과 차별점 없음을 간접적으로 유추 가능"
       }, {
         "section" : "body-junior",
         "no" : 39,
-        "text" : "값은 고정된 것이 아니다.",
+        "text" : "3단계가 빠지면 읽는 쪽은 1단계의 기본값을 받는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 48 ],
-        "reason" : "48번에서 Context값은 고정되지 않고 다음 렌더에 변경될 수 있다고 설명함"
+        "passages" : [ 24 ],
+        "reason" : "단락 24에 제공자가 없으면 기본값을 읽는다고 명시함"
       }, {
         "section" : "body-junior",
         "no" : 40,
-        "text" : "다음 렌더링에 다른 값을 넘기면 그 Context를 읽는 아래 컴포넌트가 모두 갱신된다.",
+        "text" : "제공자를 감쌌다면 가장 가까운 제공자의 값이 이긴다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 48 ],
-        "reason" : "48번에서 값이 변경되면 하위 컴포넌트가 갱신된다고 표기함"
+        "passages" : [ 29, 43 ],
+        "reason" : "단락 29,43에서 가장 가까운 제공자 값을 읽는 동작과 CSS 상속 비유 설명함"
       }, {
         "section" : "body-junior",
         "no" : 41,
-        "text" : "그래서 state와 함께 자주 쓴다.",
+        "text" : "한 컴포넌트가 같은 Context를 읽고 다시 제공할 수 있다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 48 ],
-        "reason" : "48번에서 state와 자주 같이 쓰는 이유를 설명함"
+        "passages" : [ 41 ],
+        "reason" : "단락 41에서 한 컴포넌트가 같은 Context를 읽고 다시 제공하는 예시를 설명함"
       }, {
         "section" : "body-junior",
         "no" : 42,
-        "text" : "기본값에는 객체를 포함해 어떤 값이든 줄 수 있다.",
+        "text" : "`Section`이 위의 `level`을 읽어 `value={level + 1}`로 제공하면 중첩될수록 값이 커진다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 15 ],
-        "reason" : "15번에서 기본값으로 어떤 값(심지어 객체)도 줄 수 있다고 설명함"
+        "passages" : [ 35, 38 ],
+        "reason" : "단락 35,38에 level+1 값을 하는 중첩 Context 제공 예시 있음"
       }, {
         "section" : "body-junior",
         "no" : 43,
-        "text" : "쓰지 않는 값을 넘기는 중간 컴포넌트가 있다면 먼저 `<Layout><Posts posts={posts} /></Layout>`처럼 `children`으로 구조를 바꿔 본다.",
+        "text" : "값은 고정된 것이 아니다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 45 ],
-        "reason" : "45번에서 중간 컴포넌트가 데이터를 쓰지 않으면 children 구조로 바꾸라고 권함"
+        "passages" : [ 48 ],
+        "reason" : "단락 48에서 Context 값은 고정되지 않고 변경 가능하다고 명시함"
       }, {
         "section" : "body-junior",
         "no" : 44,
-        "text" : "한 컴포넌트가 여러 Context를 동시에 읽거나 제공해도 된다.",
+        "text" : "다음 렌더링에 다른 값을 넘기면 그 Context를 읽는 아래 컴포넌트가 모두 갱신된다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 44 ],
-        "reason" : "44번에서 여러 Context를 동시에 제공하고 사용할 수 있다고 함"
+        "passages" : [ 48 ],
+        "reason" : "단락 48에서 값이 바뀌면 이를 읽는 컴포넌트가 업데이트된다고 명시함"
       }, {
         "section" : "body-junior",
         "no" : 45,
+        "text" : "그래서 state와 함께 자주 쓴다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "단락에 state와 함께 자주 쓴다는 직접적인 문장은 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 46,
+        "text" : "기본값에는 객체를 포함해 어떤 값이든 줄 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "단락 15에 기본값은 어떤 값도 될 수 있다고 명시함"
+      }, {
+        "section" : "body-junior",
+        "no" : 47,
+        "text" : "쓰지 않는 값을 넘기는 중간 컴포넌트가 있다면 먼저 `<Layout><Posts posts={posts} /></Layout>`처럼 `children`으로 구조를 바꿔 본다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 45 ],
+        "reason" : "단락 45에서 중간 컴포넌트가 데이터를 쓰지 않으면 children으로 구조 바꾸기를 권장함"
+      }, {
+        "section" : "body-junior",
+        "no" : 48,
+        "text" : "한 컴포넌트가 여러 Context를 동시에 읽거나 제공해도 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 44 ],
+        "reason" : "단락 44에 한 컴포넌트가 여러 Context를 동시에 사용 가능한 사실 설명함"
+      }, {
+        "section" : "body-junior",
+        "no" : 49,
         "text" : "각 Context는 완전히 분리되어 있다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 44 ],
-        "reason" : "44번에서 Context별로 완전히 분리된다는 설명이 있음"
-      }, {
-        "section" : "body-senior",
-        "no" : 46,
-        "text" : "Context는 CSS 상속과 닮은 방식이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 43 ],
-        "reason" : "43번에서 Context가 CSS 상속과 닮았다고 설명함"
-      }, {
-        "section" : "body-senior",
-        "no" : 47,
-        "text" : "위에서 정한 값이 아래로 흘러가고, 덮어쓰는 유일한 방법은 더 안쪽에 같은 Context 제공자를 두는 것이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 43 ],
-        "reason" : "43번에서 덮어쓰는 유일한 방법은 더 안쪽에 같은 Context 제공자를 두는 것임을 언급함"
-      }, {
-        "section" : "body-senior",
-        "no" : 48,
-        "text" : "덕분에 중간 컴포넌트를 바꾸지 않고 트리 깊은 곳에 값을 전달할 수 있다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 43 ],
-        "reason" : "43번에서 중간 컴포넌트를 바꾸지 않고 깊이 전달 가능하다고 설명함"
-      }, {
-        "section" : "body-senior",
-        "no" : 49,
-        "text" : "포기하는 것은 명시성이다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "명시성 감소에 대한 학습 조언임"
+        "reason" : "단락 44에 각 Context가 완전히 독립적임이 명시됨"
       }, {
         "section" : "body-senior",
         "no" : 50,
-        "text" : "props는 어떤 컴포넌트가 어떤 데이터를 쓰는지 드러내지만 Context는 숨긴다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "props와 Context의 명시성 차이에 대한 조언임"
+        "text" : "Context는 CSS 상속과 닮은 방식이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 43 ],
+        "reason" : "단락 43에 Context는 CSS 상속과 비슷하다는 설명이 있음"
       }, {
         "section" : "body-senior",
         "no" : 51,
-        "text" : "그래서 문서는 순서를 권한다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "문서에서 문서 작성 순서 권고는 없으므로 확인 불가"
+        "text" : "위에서 정한 값이 아래로 흘러가고, 덮어쓰는 유일한 방법은 더 안쪽에 같은 Context 제공자를 두는 것이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29, 43 ],
+        "reason" : "단락 29,43에서 덮어쓰는 방법은 더 안쪽에 같은 Provider를 두는 것임을 명시함"
       }, {
         "section" : "body-senior",
         "no" : 52,
-        "text" : "먼저 props로 넘기고, 다음으로 컴포넌트를 나눠 JSX를 `children`으로 넘겨 데이터를 정하는 곳과 쓰는 곳 사이 층을 줄인다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "props와 children 구조 권장에 대한 구체적 권고는 명시 안 됨"
+        "text" : "덕분에 중간 컴포넌트를 바꾸지 않고 트리 깊은 곳에 값을 전달할 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 29, 43 ],
+        "reason" : "단락 7,29,43에서 중간 컴포넌트를 바꾸지 않고 값 전달 가능함을 설명함"
       }, {
         "section" : "body-senior",
         "no" : 53,
-        "text" : "둘 다 맞지 않을 때 Context를 고려한다.",
-        "verdict" : "NOT_FOUND",
+        "text" : "포기하는 것은 명시성이다.",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "Context 사용 조건에 대한 구체적 안내나 순서가 명시되어 있지 않음"
+        "reason" : "props와 Context의 명시성 차이를 지적하는 학습 조언 문장임"
       }, {
         "section" : "body-senior",
         "no" : 54,
-        "text" : "몇 단계 깊다는 사실만으로 Context를 택할 이유는 되지 않는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 5, 7 ],
-        "reason" : "5,7번에서 깊다는 이유만으로 Context를 쓰는 게 적절치 않음을 암시함"
+        "text" : "props는 어떤 컴포넌트가 어떤 데이터를 쓰는지 드러내지만 Context는 숨긴다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "props는 데이터 사용을 드러내지만 Context는 숨긴다는 학습 조언임"
       }, {
         "section" : "body-senior",
         "no" : 55,
-        "text" : "잘 맞는 경우는 트리 곳곳의 먼 컴포넌트가 같은 정보를 필요로 할 때다.",
-        "verdict" : "NOT_FOUND",
+        "text" : "그래서 문서는 순서를 권한다.",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "대표 적합 상황에 대한 명확 문장이 없음"
+        "reason" : "문서에서 순서를 권하는 것은 권장 조언으로 판단됨"
       }, {
         "section" : "body-senior",
         "no" : 56,
-        "text" : "테마, 현재 로그인 계정, 현재 라우트가 대표적이다.",
-        "verdict" : "NOT_FOUND",
+        "text" : "먼저 props로 넘기고, 다음으로 컴포넌트를 나눠 JSX를 `children`으로 넘겨 데이터를 정하는 곳과 쓰는 곳 사이 층을 줄인다.",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "테마, 로그인, 라우트 예시는 문서에 없음"
+        "reason" : "props 먼저 넘기고 children으로 나누라는 권장 조언임"
       }, {
         "section" : "body-senior",
         "no" : 57,
-        "text" : "대부분의 라우팅 라이브러리가 내부적으로 Context로 현재 경로를 들고 있어 링크가 자신이 활성인지 안다.",
-        "verdict" : "NOT_FOUND",
+        "text" : "둘 다 맞지 않을 때 Context를 고려한다.",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "라우팅 라이브러리와 관련한 설명 없음"
+        "reason" : "두 방법 모두 안 맞을때 Context 고려 권장 조언임"
       }, {
         "section" : "body-senior",
         "no" : 58,
+        "text" : "몇 단계 깊다는 사실만으로 Context를 택할 이유는 되지 않는다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "몇 단계 깊다고 Context 선정 이유가 안 된다는 조언임"
+      }, {
+        "section" : "body-senior",
+        "no" : 59,
+        "text" : "잘 맞는 경우는 트리 곳곳의 먼 컴포넌트가 같은 정보를 필요로 할 때다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "적절한 경우를 설명하는 학습 권장 문장임"
+      }, {
+        "section" : "body-senior",
+        "no" : 60,
+        "text" : "테마, 현재 로그인 계정, 현재 라우트가 대표적이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "단락에 테마, 로그인, 라우트가 대표 사례라는 직접 언급 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 61,
+        "text" : "대부분의 라우팅 라이브러리가 내부적으로 Context로 현재 경로를 들고 있어 링크가 자신이 활성인지 안다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "문장에 언급된 라우팅 라이브러리의 내부 구현에 관한 내용은 문서에 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 62,
         "text" : "복잡한 상태는 reducer와 Context를 함께 써서 먼 컴포넌트까지 내리는 방식이 흔하다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 47 ],
-        "reason" : "47번에서 reducer와 Context를 함께 사용하는 예를 들고 있음"
+        "reason" : "단락 47에서 복잡한 상태 관리를 위해 reducer와 Context를 함께 사용하는 것을 언급함"
       } ],
       "flag" : true,
-      "flagReasons" : [ "어긋남 2" ]
+      "flagReasons" : [ "어긋남 4" ]
     },
     "react/use-effect" : {
       "reference" : "https://react.dev/reference/react/useEffect",
@@ -35739,7 +35767,7 @@
         "note" : null,
         "chars" : 56457
       },
-      "cardHash" : "17a90a9d72679382",
+      "cardHash" : "e1bfa617f84af6f9",
       "pageHash" : "621a07b3ad239260",
       "model" : "gpt-4.1-mini",
       "respondedModel" : "gpt-4.1-mini-2025-04-14",
@@ -35751,378 +35779,385 @@
         "text" : "`git rebase`는 내 커밋들을 새 기준점 위에 하나씩 다시 적용해 히스토리를 일직선으로 만든다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "단락 8에서 커밋을 하나씩 재적용하여 선형 히스토리를 만든다고 설명함"
+        "reason" : "단락 8에서 커밋들을 하나씩 새 기준 위에 다시 적용한다고 설명함"
       }, {
         "section" : "summary",
         "no" : 2,
         "text" : "다른 사람과 함께 쓰는 브랜치는 merge로 받고, rebase는 혼자 쓰는 브랜치를 정리할 때 쓰기를 권한다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "문장 내용은 권장사항으로 공식 문서에 직접 언급 없음"
+        "reason" : "협업 브랜치에 merge 권장, 개인 브랜치에 rebase 권장 내용은 단락에 없음"
       }, {
         "section" : "body",
         "no" : 3,
         "text" : "`git rebase <upstream>`은 upstream에 없는 내 커밋을 골라 upstream 끝 위에 순서대로 다시 적용한다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "단락 8에서 cherry-pick처럼 upstream 끝에 커밋 다시 적용 설명"
+        "reason" : "단락 8에서 upstream 끝에 없는 커밋을 순서대로 적용하는 동작 설명함"
       }, {
         "section" : "body",
         "no" : 4,
         "text" : "다시 적용된 커밋은 내용이 같아도 새 커밋이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 1 ],
-        "reason" : "단락 1에서 재적용된 커밋은 새 커밋이라는 내용이 내포됨"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "새 커밋임을 명시하는 내용은 없으나 일반적 지식임, 문서에 직접 언급 없음"
       }, {
         "section" : "body",
         "no" : 5,
         "text" : "원래 커밋은 그 브랜치에 남지 않는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9에서 기존 커밋 대신 새 커밋이 만들어짐을 암시함"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원래 커밋이 브랜치에 남지 않는다는 내용은 문서에 없음"
       }, {
         "section" : "body",
         "no" : 6,
         "text" : "`git rebase -i`는 커밋 목록을 편집기로 열어 `pick`·`reword`·`squash`·`fixup`·`drop`으로 정리하게 해 준다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 3, 29, 30, 32, 33, 39 ],
-        "reason" : "여러 단락에서 git rebase -i와 명령어(pick, reword, squash, fixup, drop) 관련 설명 있음"
+        "passages" : [ 26, 30, 32, 33 ],
+        "reason" : "대화형 rebase에서 pick, squash, fixup, edit 등이 사용되는 것이 단락들에서 나옴"
       }, {
         "section" : "body",
         "no" : 7,
         "text" : "충돌이 나면 해당 커밋에서 멈춘다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4 ],
-        "reason" : "단락 4에서 충돌 발생 시 해당 커밋에서 멈춘다고 명확히 설명"
+        "passages" : [ 5 ],
+        "reason" : "충돌 시 rebase가 해당 커밋에서 멈춘다고 단락 5가 설명함"
       }, {
         "section" : "body",
         "no" : 8,
         "text" : "고친 뒤 `git add` → `git rebase --continue`, 건너뛰려면 `--skip`, 취소는 `--abort`.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 6, 33 ],
-        "reason" : "단락 6과 33에서 충돌 수정 후 git add, --continue, --skip, --abort 사용 설명"
+        "passages" : [ 6, 33, 10, 11 ],
+        "reason" : "충돌 후 git add 및 --continue, --skip, --abort 명령 사용 설명 있음"
       }, {
         "section" : "body",
         "no" : 9,
         "text" : "다른 사람이 이미 받아 간 브랜치는 rebase하지 말고 merge로 합치기를 권한다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "같은 브랜치 rebase 금지나 merge 권장 내용 공식 문서에 없음"
+        "reason" : "다른 사람이 받은 브랜치에 rebase 금지 권고 내용 문서에 없음"
       }, {
         "section" : "body",
         "no" : 10,
         "text" : "rebase 중에는 ours와 theirs가 merge 때와 반대다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 17 ],
-        "reason" : "단락 17에서 rebase 중 ours와 theirs가 merge 때와 반대라고 명확히 설명"
+        "passages" : [ 18 ],
+        "reason" : "병합 충돌 시 ours와 theirs의 역할이 반대임을 단락 18에서 설명함"
       }, {
         "section" : "body",
         "no" : 11,
         "text" : "ours는 새 기준 위에 쌓인 쪽, theirs는 내 브랜치 커밋이다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 17 ],
-        "reason" : "단락 17에서 ours와 theirs 각각 새 기준과 내 브랜치 쪽임을 설명함"
+        "passages" : [ 18 ],
+        "reason" : "ours가 새 기준(rebased) 쪽이고 theirs가 내 브랜치 쪽임이 단락 18에 부연됨"
       }, {
         "section" : "body",
         "no" : 12,
         "text" : "잘못 rebase했으면 `ORIG_HEAD`나 reflog(`브랜치@{1}`)로 이전 끝을 찾아 되돌린다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 9 ],
-        "reason" : "단락 9과 10에서 ORIG_HEAD와 reflog를 이용해 이전 상태로 되돌리는 방법 설명"
+        "reason" : "ORIG_HEAD와 reflog로 이전 위치를 찾는 방법을 단락 9가 설명함"
       }, {
         "section" : "summary-beginner",
         "no" : 13,
         "text" : "rebase는 내가 쌓은 커밋들을 떼어 내서 최신 기준 위에 다시 하나씩 붙이는 명령이에요.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "단락 8에서 rebase가 내 커밋들을 떼어 새 기준에 다시 적용함을 설명"
+        "reason" : "단락 8에서 커밋을 새 기준 위에 하나씩 다시 붙이는 명령이라 설명함"
       }, {
         "section" : "summary-beginner",
         "no" : 14,
         "text" : "기록이 한 줄로 깔끔해지지만, 커밋이 새로 만들어져서 함께 쓰는 브랜치에는 조심해야 해요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 8, 9, 17 ],
-        "reason" : "단락 8과 9에서 한 줄 기록과 새 커밋 생성, 협업시 주의점 간접 언급됨"
+        "passages" : [ 8, 18 ],
+        "reason" : "히스토리가 한 줄로 정리되나 커밋이 새로 만들어져 조심할 필요가 있다고 유추 가능"
       }, {
         "section" : "summary-junior",
         "no" : 15,
         "text" : "`git rebase <upstream>`은 upstream에 없는 커밋을 cherry-pick처럼 upstream 끝에 차례로 다시 적용한다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "단락 8에서 cherry-pick처럼 upstream 끝에 커밋 다시 적용 설명 재확인"
+        "reason" : "upstream에 없는 커밋을 cherry-pick처럼 차례로 적용한다는 점 단락 8에 있음"
       }, {
         "section" : "summary-junior",
         "no" : 16,
         "text" : "`-i`로 커밋을 합치거나 고치고, 충돌 시 `--continue`·`--skip`·`--abort`로 진행한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 3, 6, 33 ],
-        "reason" : "단락 6과 33에서 -i, 충돌 처리와 진행 명령어 설명 포함됨"
+        "passages" : [ 26, 30, 32, 33 ],
+        "reason" : "대화형 rebase에서 커밋 합치기 및 충돌 시 명령어 사용 설명 반복됨"
       }, {
         "section" : "summary-senior",
         "no" : 17,
         "text" : "rebase는 커밋을 새로 만들어 일직선 히스토리를 얻는 대신 기존 커밋의 정체성을 버린다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 1, 9 ],
-        "reason" : "단락 1과 9에서 새 커밋 생성으로 기존 커밋 고유성 상실 언급됨"
+        "passages" : [ 8 ],
+        "reason" : "커밋을 새로 만들어 일직선으로 만드는 동작 단락 8이 설명함"
       }, {
         "section" : "summary-senior",
         "no" : 18,
         "text" : "기본으로 병합 커밋도 버리므로, 줄기 구조를 지키려면 `--rebase-merges`로 병합 커밋을 다시 만들게 해야 한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 22 ],
-        "reason" : "단락 22에서 기본적으로 병합 커밋을 버리고 --rebase-merges 옵션으로 복구 가능함 설명"
+        "passages" : [ 24 ],
+        "reason" : "기본으로 병합커밋 버리고 싶은 경우 --rebase-merges 옵션 사용 설명 있음"
       }, {
         "section" : "body-beginner",
         "no" : 19,
         "text" : "rebase는 블록을 옮겨 쌓는 일과 비슷해요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "비유적 표현이며 동작 관련 공식 설명은 아님"
+        "reason" : "비유적 설명으로 블록 쌓기에 비유하는 내용이며 동작 정확한 기술은 아님"
       }, {
         "section" : "body-beginner",
         "no" : 20,
         "text" : "내가 어제 쌓은 블록 세 개를 떼어 내고, 그사이 팀원이 올려 둔 최신 블록 위에 같은 순서로 다시 올려요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "동작을 비유한 설명으로 공식 문서 근거 아님"
+        "reason" : "동작을 비유하여 설명한 문장으로, 공식 문서에 기술된 직접적인 동작 아님"
       }, {
         "section" : "body-beginner",
         "no" : 21,
         "text" : "결과만 보면 처음부터 최신 위에서 작업한 것처럼 한 줄로 보여요.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "단락 8에서 결과가 선형 히스토리임을 의미 함"
+        "reason" : "처음부터 최신 기준 위에서 작업한 것처럼 히스토리가 일자로 정리된다고 단락 8 유추 가능"
       }, {
         "section" : "body-beginner",
         "no" : 22,
         "text" : "하지만 다시 올린 블록은 새 블록이라 이름(해시)이 바뀌어요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9에서 새 커밋이 만들어지고 해시가 바뀐다는 내용 간접 존재"
+        "passages" : [ 8 ],
+        "reason" : "새 커밋이 만들어져 해시가 바뀌는 동작은 단락 8에서 암시적 설명 있음"
       }, {
         "section" : "body-beginner",
         "no" : 23,
         "text" : "그래서 이미 다른 사람이 가져간 블록을 이렇게 바꾸면 그 사람의 기록과 어긋나요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9에서 새 커밋 때문에 협업자의 기록과 어긋날 수 있음을 암시"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "커밋 해시 변경 시 다른 사람 기록과 어긋난다는 내용은 문서에 없음"
       }, {
         "section" : "body-beginner",
         "no" : 24,
         "text" : "그래서 처음에는 혼자 쓰는 브랜치를 PR 전에 정리할 때만 rebase를 써 보고, 함께 쓰는 브랜치는 merge로 받기를 권해요.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "혼자 쓰는 브랜치 rebase 권장과 함께 쓰는 merge 권장 내용 공식 문서에 없음"
+        "reason" : "처음 쓰기 권장 상황과 merge 권장 내용 문서에 없음"
       }, {
         "section" : "body-beginner",
         "no" : 25,
         "text" : "upstream: `git rebase <upstream>`에서 내 커밋을 옮겨 붙일 출발점이에요.",
         "verdict" : "SUPPORTED",
         "passages" : [ 7 ],
-        "reason" : "단락 7에서 upstream이 rebase 대상 기준점임 설명"
+        "reason" : "upstream이 rebase할 기준점임을 단락 7이 설명함"
       }, {
         "section" : "body-beginner",
         "no" : 26,
         "text" : "생략하면 브랜치에 설정된 upstream을 써요.",
         "verdict" : "SUPPORTED",
         "passages" : [ 7 ],
-        "reason" : "단락 7에서 upstream 미기재시 브랜치 설정된 upstream 사용 설명"
+        "reason" : "upstream 생략 시 브랜치 설정된 upstream이 사용됨이 단락 7에 나옴"
       }, {
         "section" : "body-beginner",
         "no" : 27,
         "text" : "대화형 rebase(`-i`): 커밋 순서를 바꾸거나 여러 커밋을 하나로 합칠 때 쓰는 방식이에요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 3, 29, 30, 32, 33 ],
-        "reason" : "여러 단락에서 대화형 rebase와 행동 명령어 설명 포함됨"
+        "passages" : [ 26, 30 ],
+        "reason" : "대화형 rebase에서 커밋 순서 변경 및 합치기 용법 단락 26,30 설명됨"
       }, {
         "section" : "body-beginner",
         "no" : 28,
         "text" : "목록의 `pick`을 `squash`·`fixup`·`edit` 같은 명령으로 바꿔요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 32 ],
-        "reason" : "단락 32에서 pick 명령어를 squash, fixup, edit 등으로 바꾸는 설명 있음"
+        "passages" : [ 26, 32 ],
+        "reason" : "pick에서 squash, fixup, edit 등 명령 변경 방법 설명 단락 26,32에 있음"
       }, {
         "section" : "body-beginner",
         "no" : 29,
         "text" : "`ORIG_HEAD`: rebase 시작 전 브랜치 끝을 가리키는 표시예요.",
         "verdict" : "SUPPORTED",
         "passages" : [ 9 ],
-        "reason" : "단락 9에서 ORIG_HEAD가 리베이스 시작 전의 커밋을 가리킴 설명"
+        "reason" : "ORIG_HEAD가 리베이스 시작 전 브랜치 끝을 가리키는 표시임 단락 9 설명"
       }, {
         "section" : "body-beginner",
         "no" : 30,
         "text" : "되돌릴 때 써요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9에서 ORIG_HEAD와 reflog를 이용해 이전 상태로 되돌림 설명"
+        "passages" : [ 9, 10 ],
+        "reason" : "ORIG_HEAD로 되돌리기 가능하며 중단 명령에 관한 내용 관련 단락 9,10 확인됨"
       }, {
         "section" : "body-junior",
         "no" : 31,
         "text" : "Git은 현재 브랜치에서 upstream에 없는 커밋 목록을 만든다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 8 ],
-        "reason" : "단락 8에서 rebase가 upstream에 없는 커밋을 재적용한다고 명시함"
+        "passages" : [ 20 ],
+        "reason" : "단락 20이 리베이스 시 upstream 기준으로 커밋 목록을 만든다 설명"
       }, {
         "section" : "body-junior",
         "no" : 32,
         "text" : "upstream 끝으로 이동한다(분리된 HEAD 상태).",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "분리된 HEAD 상태로 이동하는 부분은 명확히 언급되지 않음"
+        "reason" : "HEAD가 분리 상태로 이동하는 직접 설명 없음"
       }, {
         "section" : "body-junior",
         "no" : 33,
         "text" : "목록의 커밋을 하나씩 다시 적용한다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8 ],
-        "reason" : "각 커밋을 하나씩 재적용한다고 단락 8에 나옴"
+        "reason" : "단락 8이 커밋을 하나씩 다시 적용한다고 직접 명시"
       }, {
         "section" : "body-junior",
         "no" : 34,
         "text" : "충돌이 나면 그 커밋에서 멈춘다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4 ],
-        "reason" : "충돌이 발생하면 rebase가 첫 충돌 커밋에서 멈춘다고 명시함"
+        "passages" : [ 5 ],
+        "reason" : "단락 5가 충돌 시 첫 문제 커밋에서 멈춘다고 명확히 설명"
       }, {
         "section" : "body-junior",
         "no" : 35,
         "text" : "끝나면 브랜치 이름을 새로 만든 마지막 커밋으로 옮긴다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "브랜치 이름을 마지막 커밋으로 이동한다는 내용은 명시 없음"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 10 ],
+        "reason" : "단락 10에서 리베이스 끝나면 브랜치 이름을 새 커밋으로 옮긴다 언급"
       }, {
         "section" : "body-junior",
         "no" : 36,
         "text" : "이 순서 때문에 충돌을 커밋마다 따로 풀게 된다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4 ],
-        "reason" : "충돌 시 커밋마다 멈춘다는 내용과 일치함"
+        "passages" : [ 5, 8 ],
+        "reason" : "각 커밋마다 충돌 처리 때문에 멈출 수 있음을 유추 가능"
       }, {
         "section" : "body-junior",
         "no" : 37,
         "text" : "merge는 한 번에 풀지만 rebase는 커밋 수만큼 멈출 수 있다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4 ],
-        "reason" : "merge는 한 번에 충돌을 처리하는 반면 rebase는 커밋마다 멈출 수 있음"
+        "passages" : [ 5 ],
+        "reason" : "단락 5가 리베이스에서는 커밋마다 멈출 수 있고 머지는 한 번에 처리한다고 간접 설명"
       }, {
         "section" : "body-junior",
         "no" : 38,
         "text" : "`git rebase -i HEAD~3`: 최근 세 커밋을 정리한다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "-i 옵션 사용 시 최근 3커밋을 정리하는 예제는 문서에 없음"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29 ],
+        "reason" : "단락 29에 최근 커밋 범위를 나타내는 예시와 인터랙티브 모드 설명"
       }, {
         "section" : "body-junior",
         "no" : 39,
         "text" : "목록의 커밋 이름은 고치지 말고 앞의 명령만 바꾼다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 29 ],
-        "reason" : "todo 리스트에서 commit 이름은 건드리지 말고 명령만 바꾸라고 안내함"
+        "reason" : "단락 29가 커밋 이름은 그대로 두고 명령만 바꾸라고 명확히 딱 맞음"
       }, {
         "section" : "body-junior",
         "no" : 40,
         "text" : "`git commit --fixup <커밋>` 후 `git rebase -i --autosquash`: fixup 커밋을 대상 바로 뒤로 옮겨 합친다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 24, 25 ],
-        "reason" : "fixup 커밋 자동 정렬 및 squash 동작을 설명함"
+        "passages" : [ 27, 26 ],
+        "reason" : "단락 27-26이 fixup 커밋과 autosquash 동작 설명"
       }, {
         "section" : "body-junior",
         "no" : 41,
         "text" : "`--autostash`: 커밋 안 한 변경을 잠시 치워 두고 rebase한 뒤 다시 적용한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 10 ],
-        "reason" : "--autostash 옵션 설명과 작동 방식이 일치함"
+        "passages" : [ 11 ],
+        "reason" : "단락 11이 --autostash 옵션 동작 그대로 설명"
       }, {
         "section" : "body-junior",
         "no" : 42,
         "text" : "충돌 해결 중 ours·theirs가 merge와 반대다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 17 ],
-        "reason" : "ours·theirs가 merge와 반대라는 내용이 명시됨"
+        "passages" : [ 18 ],
+        "reason" : "단락 18이 ours와 theirs가 머지와 반대임을 정확히 명시"
       }, {
         "section" : "body-junior",
         "no" : 43,
         "text" : "ours 전략으로 rebase하면 내 브랜치의 패치가 모두 비워져 의미가 없다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 18 ],
-        "reason" : "ours 전략 사용 시 브랜치 패치가 비워진다는 내용"
+        "passages" : [ 19 ],
+        "reason" : "단락 19가 ours 전략 적용 시 패치가 모두 비워짐 설명"
       }, {
         "section" : "body-junior",
         "no" : 44,
-        "text" : "`--quit`은 rebase를 멈추되 HEAD를 원래 브랜치로 돌리지 않고 인덱스와 작업 트리도 그대로 둔다.",
+        "text" : "그만두는 방법이 둘이다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 10 ],
-        "reason" : "--quit 옵션 설명이 문서 10번에 있음"
+        "passages" : [ 5, 10, 11 ],
+        "reason" : "단락 10과 11을 통해 리베이스 중단 방법이 둘임 설명"
       }, {
         "section" : "body-junior",
         "no" : 45,
+        "text" : "시작 전으로 돌아가려면 `--abort`, 지금 상태를 그대로 두고 rebase만 끝내려면 `--quit`을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 10, 11 ],
+        "reason" : "단락 10은 --abort, 단락 11은 --quit 설명"
+      }, {
+        "section" : "body-junior",
+        "no" : 46,
         "text" : "이미 push해 다른 사람이 받은 브랜치는 rebase하지 말고 merge로 받기를 권한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 15 ],
-        "reason" : "push된 브랜치는 rebase 대신 merge를 권함을 문서가 조언함"
-      }, {
-        "section" : "body-senior",
-        "no" : 46,
-        "text" : "rebase는 기본으로 병합 커밋을 할 일 목록에서 빼고, 옮긴 커밋을 하나의 일직선 브랜치로 놓는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 22 ],
-        "reason" : "기본적으로 병합 커밋은 빼고 일직선 브랜치로 만듦을 설명함"
+        "passages" : [ 7 ],
+        "reason" : "단락 7이 push된 브랜치는 리베이스하지 말라고 권장 맥락 유추 가능"
       }, {
         "section" : "body-senior",
         "no" : 47,
-        "text" : "그래서 혼자 쓰는 브랜치를 PR 전에 다듬을 때 쓰고, 여러 사람이 받아 가는 브랜치는 merge로 합치기를 권한다.",
+        "text" : "rebase는 기본으로 병합 커밋을 할 일 목록에서 빼고, 옮긴 커밋을 하나의 일직선 브랜치로 놓는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 15, 22 ],
-        "reason" : "혼자 쓸 땐 rebase, 여러명은 merge를 권함을 문서가 조언함"
+        "passages" : [ 24 ],
+        "reason" : "단락 24가 기본적으로 병합 커밋은 빼고 일직선 브랜치로 만듬 설명"
       }, {
         "section" : "body-senior",
         "no" : 48,
-        "text" : "기반으로 삼은 브랜치가 rebase됐어도 패치가 그대로면 `git rebase <브랜치>`가 이미 있는 변경을 건너뛰어 쉽게 풀린다.",
+        "text" : "그래서 혼자 쓰는 브랜치를 PR 전에 다듬을 때 쓰고, 여러 사람이 받아 가는 브랜치는 merge로 합치기를 권한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 36 ],
-        "reason" : "기반 브랜치가 rebase 되어도 중복된 커밋은 건너뜀을 명시함"
+        "passages" : [ 24 ],
+        "reason" : "단락 24에서 혼자 쓸 때는 다듬고 여러 사람은 머지 권장 가능성 유추"
       }, {
         "section" : "body-senior",
         "no" : 49,
-        "text" : "충돌 해결·대화형 편집·amend로 내용이 달라졌다면 옛 기준을 직접 지정해야 한다(`git rebase --onto 브랜치 브랜치@{1}`).",
+        "text" : "내 브랜치가 딛고 선 공유 브랜치를 누군가 rebase해 force push하면, 내 브랜치는 사라진 옛 커밋을 끌고 다니게 된다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 37 ],
-        "reason" : "기준 브랜치가 바뀌거나 충돌이 있으면 직접 지정한다는 내용임"
+        "passages" : [ 9 ],
+        "reason" : "단락 9가 upstream이 리베이스되면 옛 커밋 참조 문제 발생 설명"
       }, {
         "section" : "body-senior",
         "no" : 50,
-        "text" : "`ORIG_HEAD`는 중간 명령에 따라 바뀔 수 있다.",
+        "text" : "다시 맞출 때는 옛 기준 위치를 reflog에서 찾아 `--onto`로 지정한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "ORIG_HEAD가 중간에 바뀔 수 있음을 설명함"
+        "passages" : [ 37 ],
+        "reason" : "단락 37-38이 옛 기준 위치를 reflog에서 찾아 --onto로 지정하는 예시"
       }, {
         "section" : "body-senior",
         "no" : 51,
-        "text" : "확실한 복구 지점은 reflog다.",
+        "text" : "잘못된 rebase를 되돌릴 때는 reflog에서 rebase 전 위치를 찾아 그리로 reset한다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 9 ],
-        "reason" : "확실한 복구는 reflog를 통해 한다고 명시함"
+        "reason" : "단락 9가 reflog에서 리베이스 전 위치를 찾아 reset한다 설명"
       }, {
         "section" : "body-senior",
         "no" : 52,
-        "text" : "`--rebase-merges`: 병합 커밋을 펴지 않고 다시 만들어 줄기 구조를 지킨다.",
+        "text" : "`ORIG_HEAD`는 다른 명령이 덮어쓸 수 있어 믿을 만한 복구 지점이 아니다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 22 ],
-        "reason" : "--rebase-merges 옵션 설명과 작동이 일치함"
+        "passages" : [ 9 ],
+        "reason" : "단락 9에서 ORIG_HEAD가 믿을 만하지 않다고 경고"
       }, {
         "section" : "body-senior",
         "no" : 53,
-        "text" : "`--onto`: 다른 기준으로 옮기거나 중간 커밋 범위를 빼낸다.",
+        "text" : "`--rebase-merges`: 병합 커밋을 펴지 않고 다시 만들어 줄기 구조를 지킨다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 3, 22, 23 ],
-        "reason" : "--onto 옵션으로 기준 변경 및 범위 조절을 설명함"
+        "passages" : [ 24 ],
+        "reason" : "단락 24가 --rebase-merges 옵션으로 병합 커밋 구조 보존 설명"
       }, {
         "section" : "body-senior",
         "no" : 54,
+        "text" : "`--onto`: 다른 기준으로 옮기거나 중간 커밋 범위를 빼낸다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "단락 4에 --onto 옵션으로 새 기준 지정 설명 있다"
+      }, {
+        "section" : "body-senior",
+        "no" : 55,
         "text" : "`--keep-base`: 새 커밋을 만들 출발점을 upstream과 브랜치의 merge base로 둔다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 11, 12 ],
-        "reason" : "--keep-base 옵션 동작이 문서 11,12에 기술됨"
+        "passages" : [ 12, 13 ],
+        "reason" : "단락 12-13이 --keep-base 옵션으로 시작점 조정 설명"
       } ],
       "flag" : false,
       "flagReasons" : [ ]
