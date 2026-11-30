@@ -26,4 +26,8 @@ public interface VersionCompareMapper {
             @Param("removedPaths") List<String> removedPaths);
 
     int copyExplanations(@Param("analysisId") long analysisId);
+
+    int copyConceptLinks(@Param("analysisId") long analysisId, @Param("limit") int limit);
+
+    int markNewInVersion(@Param("analysisId") long analysisId);
 }

@@ -64,4 +64,33 @@
         WHERE f.analysis_id = #{analysisId} AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
           AND b.selected = TRUE AND b.summary IS NOT NULL
     </update>
+
+    <!-- AC4: 기준 연결 중 이번 분석에서 안 바뀐 선별 파일(같은 경로)을 가리키는 것을 이번 파일 id로 복사한다. 이미 연결한 개념(추출 결과)과
+         숨긴 카드는 빼고 limit개까지. 기준이 그사이 삭제됐으면 0개다 -->
+    <insert id="copyConceptLinks">
+        INSERT INTO analysis_concepts (analysis_id, concept_id, file_id, line_hint, context_note)
+        SELECT a.id, bc.concept_id, f.id, bc.line_hint, bc.context_note
+        FROM analyses a
+        JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
+        JOIN analysis_concepts bc ON bc.analysis_id = ba.id
+        JOIN analysis_files bf ON bf.id = bc.file_id
+        JOIN analysis_files f ON f.analysis_id = a.id AND f.path = bf.path
+                             AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
+        JOIN concepts c ON c.id = bc.concept_id AND c.status &lt;&gt; 'HIDDEN'
+        WHERE a.id = #{analysisId}
+          AND NOT EXISTS (SELECT 1 FROM analysis_concepts x
+                          WHERE x.analysis_id = a.id AND x.concept_id = bc.concept_id)
+        ORDER BY f.id, bc.concept_id
+        LIMIT #{limit}
+    </insert>
+
+    <!-- AC4: 기준 분석에 연결되지 않았던 개념이면 TRUE. 기준이 없거나 그사이 삭제됐으면 NULL로 둔다 -->
+    <update id="markNewInVersion">
+        UPDATE analysis_concepts ac
+        JOIN analyses a ON a.id = ac.analysis_id
+        JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
+        LEFT JOIN analysis_concepts bc ON bc.analysis_id = ba.id AND bc.concept_id = ac.concept_id
+        SET ac.new_in_version = (bc.concept_id IS NULL)
+        WHERE ac.analysis_id = #{analysisId}
+    </update>
 </mapper>

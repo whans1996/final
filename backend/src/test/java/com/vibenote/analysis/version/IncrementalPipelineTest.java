@@ -3,16 +3,26 @@ package com.vibenote.analysis.version;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 
 import com.vibenote.analysis.AnalysisPipeline;
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.llm.LlmClient;
+import com.vibenote.llm.LlmRequest;
+import com.vibenote.llm.LlmResponse;
+import com.vibenote.llm.LlmStage;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
@@ -27,6 +37,47 @@ class IncrementalPipelineTest extends VersionTestSupport {
     @Autowired AnalysisPipeline pipeline;
 
     @MockitoSpyBean AnalysisService analysisService;
+
+    @MockitoSpyBean LlmClient llmClient;
+
+    /** 그 분석의 그 단계 LLM 요청 수. 응답을 doReturn으로 고정한 단계는 사용량 기록이 남지 않아 spy가 받은 요청으로 센다. */
+    private long requests(long analysisId, LlmStage stage) {
+        ArgumentCaptor<LlmRequest> captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(llmClient, atLeast(0)).complete(captor.capture());
+        return captor.getAllValues().stream()
+                .filter(r -> r.stage() == stage && Long.valueOf(analysisId).equals(r.analysisId()))
+                .count();
+    }
+
+    /** 그 분석의 그 단계 프롬프트 (마지막 호출). */
+    private String lastPrompt(long analysisId, LlmStage stage) {
+        ArgumentCaptor<LlmRequest> captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(llmClient, atLeast(0)).complete(captor.capture());
+        return captor.getAllValues().stream()
+                .filter(r -> r.stage() == stage && Long.valueOf(analysisId).equals(r.analysisId()))
+                .reduce((a, b) -> b)
+                .map(LlmRequest::prompt)
+                .orElseThrow();
+    }
+
+    /** 개념 이름 → 연결 (파일 경로·line_hint·context_note·new_in_version). */
+    private Map<String, Map<String, Object>> links(long analysisId) {
+        Map<String, Map<String, Object>> result = new java.util.TreeMap<>();
+        jdbc.queryForList(
+                        "SELECT c.name, f.path, ac.line_hint, ac.context_note, ac.new_in_version"
+                                + " FROM analysis_concepts ac JOIN concepts c ON c.id ="
+                                + " ac.concept_id LEFT JOIN analysis_files f ON f.id = ac.file_id"
+                                + " WHERE ac.analysis_id = ?",
+                        analysisId)
+                .forEach(r -> result.put((String) r.get("name"), r));
+        return result;
+    }
+
+    private static String fileName(Object path) {
+        return path == null
+                ? null
+                : path.toString().substring(path.toString().lastIndexOf('/') + 1);
+    }
 
     /** 선별될 서비스 파일 n개 (S1.java …). */
     private static Map<String, String> project(int n) {
@@ -166,5 +217,139 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(files).allSatisfy(f -> assertThat(f.get("change_type")).isEqualTo("UNCHANGED"));
         assertThat(llmCalls(v2, "file")).isEqualTo(2);
         assertThat(analysisRow(v2)).containsEntry("base_analysis_id", v.v1Analysis());
+    }
+
+    @AfterEach
+    void cleanUpConcepts() {
+        jdbc.update("DELETE FROM concepts WHERE name LIKE 'p1b-test-%'");
+    }
+
+    private void insertConcept(String name) {
+        jdbc.update(
+                "INSERT INTO concepts (name, category, difficulty, summary, status, source)"
+                        + " VALUES (?, 'spring', 'JUNIOR', '요약', 'PUBLISHED', 'SEED')",
+                name);
+    }
+
+    /**
+     * CONCEPT 단계 응답을 고정한다. 항목은 {이름, fileNo}이고 fileNo는 프롬프트에 넣은 파일 번호다. 카드 목록은 글자 수로 잘리므로 새 초안 이름이
+     * 기존 카드와 같으면 그 카드에 연결되는 규칙(F-08)을 쓴다.
+     */
+    private void answerConcept(String... nameAndFileNo) {
+        StringBuilder json = new StringBuilder("{\"concepts\":[");
+        for (int i = 0; i < nameAndFileNo.length; i += 2) {
+            if (i > 0) {
+                json.append(',');
+            }
+            json.append(
+                    "{\"new\":{\"name\":\"%s\",\"category\":\"spring\",\"summary\":\"s\"},\"fileNo\":%s,\"lineHint\":\"L1\",\"contextNote\":\"%s 설명\"}"
+                            .formatted(nameAndFileNo[i], nameAndFileNo[i + 1], nameAndFileNo[i]));
+        }
+        json.append("]}");
+        doReturn(new LlmResponse(json.toString(), "fake", 0, 0))
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.CONCEPT));
+    }
+
+    @Test
+    void AC4_안_바뀐_파일의_개념_연결은_복사하고_추출은_새로_설명한_파일만_입력으로_한다() throws IOException {
+        for (String c : List.of("A", "B", "C", "D", "E")) {
+            insertConcept("p1b-test-" + c);
+        }
+        // v1 입력은 S1~S8 순서다: A·D는 S1, B는 S2, C는 S3
+        answerConcept("p1b-test-A", "1", "p1b-test-B", "2", "p1b-test-C", "3", "p1b-test-D", "1");
+        Versions v = analyzedV1("ac4", project(8));
+        Map<String, Map<String, Object>> v1Links = links(v.v1Analysis());
+        assertThat(v1Links).hasSize(4);
+        Map<String, String> next = project(8);
+        next.put(ROOT + "S1.java", "class S1 { void run() { log(); } }"); // S1만 바뀜
+        long v2 = v2(v, next);
+        // v2 입력은 바뀐 S1 하나뿐이다: A는 그대로, E는 이번에 새로 생긴 개념 (D는 S1에서 빠짐)
+        answerConcept("p1b-test-A", "1", "p1b-test-E", "1");
+
+        pipeline.run(v2);
+
+        assertThat(requests(v2, LlmStage.CONCEPT)).isEqualTo(1);
+        String prompt = lastPrompt(v2, LlmStage.CONCEPT);
+        assertThat(prompt).contains("S1.java").doesNotContain("S2.java").doesNotContain("S3.java");
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links)
+                .containsOnlyKeys("p1b-test-A", "p1b-test-B", "p1b-test-C", "p1b-test-E");
+        // 안 바뀐 파일(S2·S3)의 기준 연결은 이번 분석의 같은 경로 파일로 복사된다
+        for (String c : List.of("p1b-test-B", "p1b-test-C")) {
+            Map<String, Object> copied = v2Links.get(c);
+            assertThat(copied.get("path")).isEqualTo(v1Links.get(c).get("path"));
+            assertThat(copied.get("line_hint")).isEqualTo("L1");
+            assertThat(copied.get("context_note")).isEqualTo(c + " 설명");
+            assertThat(copied.get("new_in_version")).isEqualTo(false);
+        }
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM analysis_concepts ac JOIN analysis_files f ON"
+                                        + " f.id = ac.file_id WHERE ac.analysis_id = ? AND"
+                                        + " f.analysis_id <> ?",
+                                Integer.class,
+                                v2,
+                                v2))
+                .isZero(); // 기준 분석의 파일 id를 가리키지 않는다
+        assertThat(v2Links.get("p1b-test-A").get("new_in_version")).isEqualTo(false);
+        assertThat(v2Links.get("p1b-test-E").get("new_in_version")).isEqualTo(true);
+        assertThat(fileName(v2Links.get("p1b-test-E").get("path"))).isEqualTo("S1.java");
+        // AC5: 퀴즈는 복사하지 않고 새로 만든다
+        assertThat(llmCalls(v2, "quiz")).isEqualTo(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM quizzes WHERE analysis_id = ?",
+                                Integer.class,
+                                v2))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void AC4_새로_설명한_파일이_없으면_개념_추출_LLM을_부르지_않고_연결만_복사한다() throws IOException {
+        for (String c : List.of("A", "B", "N")) {
+            insertConcept("p1b-test-" + c);
+        }
+        // N은 파일 없는 연결이라 어느 파일에서 왔는지 몰라 복사하지 않는다
+        answerConcept("p1b-test-A", "1", "p1b-test-B", "2", "p1b-test-N", "null");
+        Versions v = analyzedV1("ac4same", project(8));
+        assertThat(links(v.v1Analysis())).hasSize(3);
+        long v2 = v2(v, project(8));
+
+        pipeline.run(v2);
+
+        assertThat(llmCalls(v2, "file")).isZero();
+        assertThat(requests(v2, LlmStage.CONCEPT)).isZero();
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).containsOnlyKeys("p1b-test-A", "p1b-test-B");
+        assertThat(v2Links.values())
+                .allSatisfy(l -> assertThat(l.get("new_in_version")).isEqualTo(false));
+    }
+
+    @Test
+    void AC4_복사한_연결은_추출_결과_뒤에_채워_max_links를_넘지_않는다() throws IOException {
+        for (int i = 1; i <= 20; i++) {
+            insertConcept("p1b-test-K%02d".formatted(i));
+        }
+        insertConcept("p1b-test-X");
+        // v1: K01~K15는 S2 (max-links 15)
+        String[] v1Answer = new String[30];
+        for (int i = 0; i < 15; i++) {
+            v1Answer[i * 2] = "p1b-test-K%02d".formatted(i + 1);
+            v1Answer[i * 2 + 1] = "2";
+        }
+        answerConcept(v1Answer);
+        Versions v = analyzedV1("ac4cap", project(8));
+        assertThat(links(v.v1Analysis())).hasSize(15);
+        Map<String, String> next = project(8);
+        next.put(ROOT + "S1.java", "class S1 { void run() { log(); } }");
+        long v2 = v2(v, next);
+        answerConcept("p1b-test-X", "1");
+
+        pipeline.run(v2);
+
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).hasSize(15).containsKey("p1b-test-X"); // 추출 결과가 먼저다
+        assertThat(v2Links.get("p1b-test-X").get("new_in_version")).isEqualTo(true);
     }
 }

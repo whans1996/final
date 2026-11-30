@@ -30,7 +30,7 @@ P-1b는 같은 프로젝트·같은 수준의 이전 분석과 **파일 해시�
 | AC3 | 기준 분석이 있을 때 | EXPLAINING에서 파일을 설명하면 | 선별 파일 중 **`UNCHANGED`이고 기준 파일도 선별되어 설명(`summary`)이 있는 것**은 기준 파일의 `role`·`summary`를 복사하고 `explanation_reused=TRUE`로 둔다. 나머지 선별 파일(새·바뀜·기준에서 미선별·기준 설명 없음)만 6개 묶음으로 LLM 설명을 만든다. 예: 선별 30개 중 복사 25개면 `file` 호출은 1번(5개)이다. 복사할 파일이 0개면 지금과 같다. **개요는 늘 새로 만든다** (`overview` 1번) |
 | AC4 | 기준 분석이 있을 때 | EXTRACTING에서 개념을 연결하면 | 기준 분석의 연결 중 `file_id`가 이번 분석에서 `UNCHANGED`인 파일(같은 경로)을 가리키는 것은 이번 파일 id로 바꿔 `line_hint`·`context_note`와 함께 복사한다. 개념 추출 LLM은 **AC3에서 새로 설명한 파일만** 입력으로 1번 부르고, 그런 파일이 없으면 부르지 않는다. 합칠 때 추출 결과를 먼저 두고 복사한 연결로 채워 `concept.max-links`(15)를 넘기지 않는다 (같은 개념이면 추출 결과를 쓴다). 기준 분석에 연결되지 않았던 개념은 `analysis_concepts.new_in_version=TRUE`, 있던 개념은 FALSE, 기준이 없으면 NULL이다 |
 | AC5 | 기준 분석이 있을 때 | QUIZ 단계와 이후 요청 시 생성을 하면 | 퀴즈는 지금처럼 이번 분석의 개념 전체로 **새로 만든다** (복사하지 않는다). 실행 흐름(F-07)은 지금처럼 요청할 때 이번 분석으로 새로 만든다. 학습 기록(카드·복습·오답)은 개념 기준이라 바꾸지 않는다 |
-| AC6 | 기준 분석이 SELECTING 뒤 EXPLAINING·EXTRACTING 전에 삭제되면 | 복사하려 할 때 | 복사할 기준 행이 없으므로 그 파일·연결은 AC3·AC4의 "나머지"처럼 LLM으로 만든다. 분석은 실패하지 않는다. 이미 저장한 `change_type`·지워진 파일 기록·`base_analysis_id`는 그대로 둔다 (분석 삭제는 soft delete라 FK가 비우지 않는다. AC8은 기준의 `deleted_at`을 보고 `analysisId`를 null로 준다) |
+| AC6 | 기준 분석이 SELECTING 뒤 EXPLAINING·EXTRACTING 전에 삭제되면 | 복사하려 할 때 | 복사할 기준 행이 없으므로 그 파일·연결은 AC3·AC4의 "나머지"처럼 LLM으로 만든다. 기준 연결을 알 수 없으므로 `new_in_version`은 NULL이다. 분석은 실패하지 않는다. 이미 저장한 `change_type`·지워진 파일 기록·`base_analysis_id`는 그대로 둔다 (분석 삭제는 soft delete라 FK가 비우지 않는다. AC8은 기준의 `deleted_at`을 보고 `analysisId`를 null로 준다) |
 | AC7 | V20 마이그레이션 전에 `analysis_files` 행이 있으면 | 마이그레이션을 적용할 때 | 모든 행의 `content_hash`가 `SHA2(content, 256)`(STORED 생성 열, NOT NULL)으로 채워지고 이후 INSERT도 자동으로 계산된다. 이 값은 Java가 같은 원문(UTF-8)으로 계산한 값과 같다. 기존 분석의 `change_type`·`new_in_version`·기준 열은 NULL이다 |
 | AC8 | 내 DONE 분석에 기준이 있을 때 | `GET /api/analyses/{id}/changes`를 부르면 | 200과 3절 응답: 기준 버전(번호·커밋·기준 분석 id, 기준 분석이 지금 삭제됐으면 `analysisId: null`), 개수 요약(새·바뀜·지워짐·안 바뀜, 설명 복사·새로 만듦), `ADDED`·`MODIFIED` 파일 목록(선별 파일 먼저 중요도 내림차순, 그다음 경로 오름차순, 파일 id·역할 포함), 지워진 경로, 새 개념 카드(`new_in_version=TRUE`, 숨김·삭제 카드는 뺀다) |
 | AC9 | 기준이 없는 분석 / DONE이 아닌 분석 / 남의 분석·없는 분석 | `GET /changes`를 부르면 | 기준 없음 → 200, `base: null`, 개수 0, 빈 목록. DONE이 아님 → 409 `CHANGES_409`. 남의 분석(공개·팀 공유여도)·없음·삭제 → 404 `ANALYSIS_404` (면접 준비와 같은 주인 전용) |
@@ -189,8 +189,8 @@ ALTER TABLE analysis_concepts
 
 - [x] 브랜치 `feature/P-1b-incremental-reanalysis`
 - [x] Flyway `V20__incremental_reanalysis.sql` + 해시 백필 테스트 (AC7 ✅)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC7·1·2·3·6 ✅
-- [ ] BE 구현 (green): 해시·기준 선택·비교(AC1·2·7 ✅) → 설명 복사(AC3·6 ✅) → 개념 복사·추출 축소(AC4) → 변경 API·상세 필드(AC8·9·11) → 면접 프롬프트(AC10)
+- [ ] AC별 실패 테스트 작성 (red 확인) — AC7·1·2·3·6·4·5 ✅
+- [ ] BE 구현 (green): 해시·기준 선택·비교(AC1·2·7 ✅) → 설명 복사(AC3·6 ✅) → 개념 복사·추출 축소(AC4·5 ✅) → 변경 API·상세 필드(AC8·9·11) → 면접 프롬프트(AC10)
 - [ ] FE 구현 (green): "바뀐 부분" 탭 (AC12)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과

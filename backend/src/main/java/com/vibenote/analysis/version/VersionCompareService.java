@@ -69,6 +69,19 @@ public class VersionCompareService {
         return mapper.copyExplanations(analysisId);
     }
 
+    /**
+     * 추출 결과를 저장한 뒤 기준 분석의 개념 연결을 안 바뀐 파일로 복사하고 새 개념을 표시한다 (AC4). 추출 결과가 먼저이므로 복사는 남은 자리만 채운다.
+     *
+     * @param slots 더 연결할 수 있는 수 ({@code concept.max-links} - 이미 연결한 수)
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void copyConceptLinks(long analysisId, int slots) {
+        if (slots > 0) {
+            mapper.copyConceptLinks(analysisId, slots);
+        }
+        mapper.markNewInVersion(analysisId);
+    }
+
     private static ChangeType changeOf(FileHash file, String baseHash) {
         if (baseHash == null) {
             return ChangeType.ADDED;

@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.ConceptExtractor;
 import com.vibenote.analysis.concept.ConceptLinkService;
+import com.vibenote.analysis.concept.ExtractedConcept;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
@@ -219,18 +220,22 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개념 추출 1회 (F-08). 추출이 실패해도 연결 없이 계속한다 (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한
-     * 트랜잭션으로 저장한다. 저장 중 예외는 ANALYSIS_500이다.
+     * 개념 추출 1회 (F-08). 기준 분석이 있으면 새로 설명한 파일만 입력으로 한다 (P-1b AC4). 추출이 실패해도 연결 없이 계속한다
+     * (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한 트랜잭션으로 저장한다. 저장 중 예외는 ANALYSIS_500이다.
      */
     private void extract(Context context) {
         long id = context.analysisId;
         Analysis analysis = analysisService.findForPipeline(id);
-        conceptLinkService.save(
-                id,
-                conceptExtractor.extract(
-                        analysis,
-                        conceptDraftService.findAllForMatching(),
-                        analysisService.findFiles(id)));
+        // P-1b AC4: 설명을 복사한 파일은 기준 분석의 연결을 복사하므로 새로 설명한 파일만 추출한다. 그런 파일이 없으면 LLM을 부르지 않는다
+        List<AnalysisFile> files = analysisService.findFiles(id);
+        List<AnalysisFile> explained =
+                files.stream().filter(f -> !f.isExplanationReused()).toList();
+        List<ExtractedConcept> items =
+                explained.isEmpty() && !files.isEmpty()
+                        ? List.of()
+                        : conceptExtractor.extract(
+                                analysis, conceptDraftService.findAllForMatching(), explained);
+        conceptLinkService.save(id, items);
     }
 
     /**
