@@ -178,6 +178,8 @@ describe('findSymbolRange 깨진 큰 입력 (U-1a AC4, reviewer)', () => {
     ['닫히지 않은 <script 2만 개', '<script\n'.repeat(20000), 'A.vue'],
     ['닫히지 않은 <select 3만 개', '<select \n'.repeat(30000), 'A.xml'],
     ['async 뒤 공백 5만 개', 'async' + ' '.repeat(50000) + 'create', 'a.js'],
+    ['닫히지 않은 정규식 /[ 반복 한 줄 (#272)', '(/['.repeat(100000), 'a.js'],
+    ['닫히지 않은 반환 타입 { 반복 한 줄 (#272)', 'function create(): {'.repeat(50000), 'a.ts'],
   ])('AC4 %s 도 금방 끝난다 (1초 안)', (_, content, path) => {
     expect(quick(content, 'A.create', path)).toBeLessThan(1000)
   })
@@ -323,6 +325,27 @@ describe('findSymbolRange JS 정규식 리터럴·TS 반환 타입 (U-1a AC1, #2
     expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 5 })
   })
 
+  it('AC1 문자열·템플릿 뒤 / 는 나눗셈이다', () => {
+    const code = lines(
+      'function create(x, y) {', // 1
+      "  const h = 'ab' / 2; if (x) { return y / 3 }", // 2
+      '  const t = `${x}` / 2; if (y) { return x / 3 }', // 3
+      '  return h + t', // 4
+      '}', // 5
+    )
+    expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 5 })
+  })
+
+  it('AC1 줄 안에 닫는 / 가 없으면 정규식으로 지우지 않는다', () => {
+    const code = lines(
+      'function create() {', // 1
+      '  let r = ( / {', // 2
+      '  })', // 3
+      '}', // 4
+    )
+    expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 4 })
+  })
+
   it('AC1 .vue <script> 안의 정규식 리터럴도 지운다', () => {
     const code = lines(
       '<template><p>x</p></template>', // 1
@@ -364,6 +387,33 @@ describe('findSymbolRange JS 정규식 리터럴·TS 반환 타입 (U-1a AC1, #2
       '}', // 3
     )
     expect(findSymbolRange(arrow, 'create', 'src/a.ts')).toEqual({ start: 1, end: 3 })
+  })
+
+  it('AC1 TS 반환 타입이 여러 줄이어도 본문 { 를 찾는다', () => {
+    const code = lines(
+      'export function useTodo(): {', // 1
+      '  items: Ref<Todo[]>', // 2
+      '  loading: Ref<boolean>', // 3
+      '  error: Ref<string | null>', // 4
+      '  reload: () => Promise<void>', // 5
+      '} {', // 6
+      '  const items = ref([])', // 7
+      '  return { items }', // 8
+      '}', // 9
+    )
+    expect(findSymbolRange(code, 'useTodo', 'src/useTodo.ts')).toEqual({ start: 1, end: 9 })
+  })
+
+  it('AC1 반환 타입이 붙은 화살표의 식 본문은 한 줄, 블록 본문은 블록 끝까지', () => {
+    const expr = 'export const create = (a: string): number => a.length'
+    expect(findSymbolRange(expr, 'create', 'src/a.ts')).toEqual({ start: 1, end: 1 })
+
+    const block = lines(
+      'const create = async (a: string): Promise<void> => {', // 1
+      '  await save(a)', // 2
+      '}', // 3
+    )
+    expect(findSymbolRange(block, 'create', 'src/a.ts')).toEqual({ start: 1, end: 3 })
   })
 
   it('AC1 TS 메서드 반환 타입이 함수 타입이어도 본문 { 를 찾는다', () => {
