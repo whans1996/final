@@ -5,7 +5,7 @@ vi.mock('@vue-flow/core', async () => {
   const { defineComponent } = await import('vue')
   return {
     Handle: defineComponent({ name: 'HandleStub', render: () => null }),
-    Position: { Left: 'left', Right: 'right' },
+    Position: { Left: 'left', Right: 'right', Top: 'top', Bottom: 'bottom' },
   }
 })
 
@@ -40,7 +40,7 @@ describe('StructureNode', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('select')).toEqual([['f1']])
     expect(w.find('button').attributes('data-dimmed')).toBe('true')
-    expect(w.find('button').classes()).toContain('opacity-25')
+    expect(w.find('button').classes()).toContain('opacity-40')
   })
 
   it('AC13 aria-label은 "{파일 이름}, {레이어 라벨}"이다', () => {
@@ -52,5 +52,16 @@ describe('StructureNode', () => {
     const w = mount(StructureNode, { props: { id: 'f1', data: DATA } })
     await w.find('button').trigger('focus')
     expect(w.emitted('focus')).toEqual([['f1']])
+  })
+
+  it('AC2 레이어가 위에서 아래로 놓이므로 들어오는 간선은 위, 나가는 간선은 아래에 붙는다', () => {
+    const w = mount(StructureNode, { props: { id: 'f1', data: DATA } })
+    const handles = w
+      .findAllComponents({ name: 'HandleStub' })
+      .map((h) => [h.vm.$attrs.type, h.vm.$attrs.position])
+    expect(handles).toEqual([
+      ['target', 'top'],
+      ['source', 'bottom'],
+    ])
   })
 })

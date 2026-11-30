@@ -1,9 +1,12 @@
 // 구조 그래프 → Vue Flow 노드·간선 (docs/specs/U-1b-structure-graph-flow.md AC1~AC4). 순수 함수만 둔다.
-// 간선 정리 규칙은 F-21a AC14(utils/mermaid.js buildStructureMermaid)와 같다. 배치는 레이어 열 + 무게중심 한 번(dagre·elk 없음).
+// 간선 정리 규칙은 F-21a AC14(utils/mermaid.js buildStructureMermaid)와 같다. 배치는 레이어 행(위→아래) + 무게중심 한 번(dagre·elk 없음).
 import { LAYER_ORDER, layerLabel } from '@/utils/layers'
 
-export const COLUMN_GAP = 280
+// 같은 줄 노드 간격(노드 폭 200 + 40), 한 레이어 안 줄 간격, 레이어 사이 간격, 한 줄 최대 노드 수
+export const NODE_GAP = 240
 export const ROW_GAP = 72
+export const LAYER_GAP = 140
+export const ROW_SIZE = 3
 
 /** 레이어 → 색 토큰 이름 (`var(--color-{token})`·`bg-{token}`). 모르는 레이어는 `other`. */
 export const LAYER_COLOR_TOKENS = {
@@ -37,9 +40,10 @@ function compareLayers(a, b) {
 }
 
 /**
- * AC2 레이어 열 배치. 노드가 있는 레이어만 LAYER_ORDER 순으로 열을 만들고,
- * 첫 열은 fileId 순, 다음 열은 앞의 모든 열에서 이어진 노드 행 번호 평균(무게중심) 순(같으면 fileId),
- * 앞 열과 이어지지 않은 노드는 그 열 맨 아래에 fileId 순으로 둔다. 새 그래프를 돌려준다.
+ * AC2 레이어 행 배치. 노드가 있는 레이어만 LAYER_ORDER 순으로 위에서 아래로 놓고, 한 레이어 안은 왼쪽부터
+ * ROW_SIZE개씩 줄을 채운다(넘치면 그 레이어 안 다음 줄). 순서는 첫 레이어는 fileId 순,
+ * 다음 레이어는 앞의 모든 레이어에서 이어진 노드 순번 평균(무게중심) 순(같으면 fileId),
+ * 앞 레이어와 이어지지 않은 노드는 맨 뒤에 fileId 순으로 둔다. 새 그래프를 돌려준다.
  */
 export function layoutGraph(graph) {
   const columns = new Map()
@@ -53,24 +57,33 @@ export function layoutGraph(graph) {
     adjacent.get(e.target)?.add(e.source)
   }
 
-  const rowOf = new Map()
+  const rankOf = new Map()
   const positions = new Map()
   const layers = [...columns.keys()].sort(compareLayers)
-  layers.forEach((layer, col) => {
+  let top = 0
+  layers.forEach((layer, index) => {
     const byFileId = [...columns.get(layer)].sort((a, b) => a.data.fileId - b.data.fileId)
     const linked = []
     const unlinked = []
     for (const n of byFileId) {
-      const rows = [...adjacent.get(n.id)].filter((id) => rowOf.has(id)).map((id) => rowOf.get(id))
+      const rows = [...adjacent.get(n.id)]
+        .filter((id) => rankOf.has(id))
+        .map((id) => rankOf.get(id))
       if (rows.length === 0) unlinked.push(n)
       else linked.push({ n, center: rows.reduce((sum, r) => sum + r, 0) / rows.length })
     }
     // sort는 안정 정렬이라 무게중심이 같으면 fileId 순이 남는다
     linked.sort((a, b) => a.center - b.center)
-    const ordered = col === 0 ? byFileId : [...linked.map((item) => item.n), ...unlinked]
-    ordered.forEach((n, row) => positions.set(n.id, { x: col * COLUMN_GAP, y: row * ROW_GAP }))
-    // 같은 열의 행은 이 열이 끝난 뒤에 공개한다 (같은 열 이웃은 무게중심에 넣지 않는다)
-    ordered.forEach((n, row) => rowOf.set(n.id, row))
+    const ordered = index === 0 ? byFileId : [...linked.map((item) => item.n), ...unlinked]
+    ordered.forEach((n, rank) =>
+      positions.set(n.id, {
+        x: (rank % ROW_SIZE) * NODE_GAP,
+        y: top + Math.floor(rank / ROW_SIZE) * ROW_GAP,
+      }),
+    )
+    top += Math.floor((ordered.length - 1) / ROW_SIZE) * ROW_GAP + LAYER_GAP
+    // 같은 레이어의 순번은 이 레이어가 끝난 뒤에 공개한다 (같은 레이어 이웃은 무게중심에 넣지 않는다)
+    ordered.forEach((n, rank) => rankOf.set(n.id, rank))
   })
 
   return {

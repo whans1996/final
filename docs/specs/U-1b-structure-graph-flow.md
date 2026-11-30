@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #273) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | U-1b (U-1을 a 흐름 재생 / b 구조 그래프 Vue Flow / c 퀴즈·복습 보상 / d 랜딩 GSAP로 나눔, 11-29) |
 | 우선순위 | T1 |
 | 영역 오너 | B 김준섭 (카드·소셜·디자인 공통) |
@@ -26,7 +26,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC1 | F-21a 응답 `{ nodes, edges }` | `buildGraph(structure)` 하면 | 간선 정리는 F-21a AC14와 같다: 양 끝이 `nodes`에 없는 간선은 버리고, 같은 `(from, to, type)`은 한 번만, 간선이 있는 파일만 노드로 만든다. 노드 id `f{fileId}`, 간선 id `e{from}-{to}-{type}`. 노드 data는 `{ fileId, name, path, layer, layerLabel, role }`, 간선 data는 `{ type, line }`. `HTTP`는 `kind: 'api'`, `IMPORT`·`MYBATIS`는 `kind: 'code'` |
-| AC2 | AC1 결과 | 배치하면 | **레이어 열 배치**: 노드가 있는 레이어만 `LAYER_ORDER` 순서로 왼쪽에서 오른쪽 열을 만든다(열 간격 `COLUMN_GAP` 280px, 행 간격 `ROW_GAP` 72px, 위치는 정수 px). 첫 열은 `fileId` 오름차순이고, 그다음 열은 앞 열들에서 이어진 노드 행 번호의 평균(무게중심)이 작은 순, 같으면 `fileId` 순이다. 앞 열과 연결이 없는 노드는 그 열 맨 아래에 `fileId` 순으로 둔다. 입력이 같으면 위치도 늘 같다 |
+| AC2 | AC1 결과 | 배치하면 | **레이어 행 배치** (11-29 개정, #274): 노드가 있는 레이어만 `LAYER_ORDER` 순서로 위에서 아래로 놓고(레이어 사이 `LAYER_GAP` 140px), 한 레이어 안은 왼쪽부터 한 줄에 `ROW_SIZE` 3개씩(노드 간격 `NODE_GAP` 240px), 넘치면 그 레이어 안 다음 줄(`ROW_GAP` 72px)에 둔다. 위치는 정수 px. 간선은 노드 아래(나감)에서 위(들어옴)로 붙는다. 순서는 첫 레이어는 `fileId` 오름차순이고, 그다음 레이어는 앞 레이어들에서 이어진 노드 순번의 평균(무게중심)이 작은 순, 같으면 `fileId` 순이다. 앞 레이어와 연결이 없는 노드는 그 레이어 맨 뒤에 `fileId` 순으로 둔다. 레이어 칩·Tab 순서도 이 배치(위→아래, 왼→오)를 따른다. 입력이 같으면 위치도 늘 같다 |
 | AC3 | 노드 id와 AC1 결과 | `neighborsOf(graph, nodeId)` 하면 | `{ nodeIds, edgeIds }`: 그 노드, 그 노드와 간선 하나로 이어진 노드(들어오는·나가는 쪽 모두), 그 간선들. 없는 id면 빈 집합 |
 | AC4 | 숨길 레이어 집합과 숨길 연결 종류(`code`·`api`) | `filterGraph(graph, { hiddenLayers, hiddenKinds })` 하면 | 숨긴 레이어의 노드와 그 노드에 닿은 간선, 숨긴 종류의 간선을 뺀다. 남은 노드는 간선이 없어져도 그 자리(AC2 위치)에 남는다(필터를 바꿀 때 노드가 뛰지 않게). 다시 켜면 원래 상태로 돌아온다 |
 
@@ -35,7 +35,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC5 | 간선이 있는 `DONE` 분석의 구조 탭(주인·공개 분석을 보는 타인 모두) | 탭을 열면 | 기존 mermaid 그림 자리에 Vue Flow 그래프가 그려진다: 노드 = 파일 이름(텍스트 보간, `v-html` 없음) + 레이어 라벨 + 레이어 색 띠, 마우스를 올리면 경로(`title`). `code` 간선은 실선 화살표, `api` 간선은 점선 화살표 + `HTTP` 라벨. 처음에는 `fitView`로 전체가 보인다. 범례는 "실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다"를 그대로 쓰고, `edgesTruncated` 안내·연결 없는 파일·연결 목록·확인하지 못한 연결은 F-21a AC14·AC15 그대로다 |
-| AC6 | 그래프에서 | 노드를 누르거나, 노드에 포커스를 두고 Enter·Space를 누르면 | 그 노드가 선택된다: AC3의 노드·간선만 진하게, 나머지는 흐리게(`data-dimmed="true"`, 불투명도 0.25) 그린다. 그래프 옆(375px에서는 아래) 상세 패널에 파일 이름, 경로, 레이어 라벨, 역할(`role`, null이면 "역할 설명이 없어요."), "이 파일이 쓰는 파일 n개 · 이 파일을 쓰는 파일 m개"(보이는 간선 기준), "파일 탭에서 열기" 링크(`?tab=files&file={fileId}`)가 나온다. 같은 노드를 다시 누르거나, 빈 배경을 누르거나, Esc를 누르거나, 패널의 "선택 해제"를 누르면 선택이 풀리고 모두 원래 진하기로 돌아온다 |
+| AC6 | 그래프에서 | 노드를 누르거나, 노드에 포커스를 두고 Enter·Space를 누르면 | 그 노드가 선택된다: AC3의 노드·간선만 진하게, 나머지는 흐리게(`data-dimmed="true"`, 불투명도 0.4 — 11-30 #274 다크 가독성으로 0.25에서 올림) 그린다. 그래프 옆(375px에서는 아래) 상세 패널에 파일 이름, 경로, 레이어 라벨, 역할(`role`, null이면 "역할 설명이 없어요."), "이 파일이 쓰는 파일 n개 · 이 파일을 쓰는 파일 m개"(보이는 간선 기준), "파일 탭에서 열기" 링크(`?tab=files&file={fileId}`)가 나온다. 같은 노드를 다시 누르거나, 빈 배경을 누르거나, Esc를 누르거나, 패널의 "선택 해제"를 누르면 선택이 풀리고 모두 원래 진하기로 돌아온다 |
 | AC7 | 그래프 위 필터 줄 | 레이어 칩(노드가 있는 레이어만, `aria-pressed`)이나 "코드 참조"·"API 호출" 토글을 누르면 | AC4대로 노드·간선을 숨긴다(API 호출 토글은 `api` 간선이 하나라도 있을 때만 보인다). 선택한 노드가 숨겨지면 선택을 푼다. 보이는 간선이 0개가 되면 그래프 위에 "선택한 조건에 맞는 연결이 없어요." 안내와 "필터 초기화" 버튼(모두 켬)을 보인다. 필터는 연결 목록·확인하지 못한 연결 목록에 영향을 주지 않는다 |
 | AC8 | 그래프에서 | 노드를 끌면 | 노드가 옮겨지고 붙은 간선이 따라온다. 위치는 저장하지 않는다(탭을 다시 열면 AC2 배치). 노드를 하나라도 옮겼으면 "배치 되돌리기" 버튼이 나타나고, 누르면 AC2 위치로 돌아가고 `fitView`한다. 끄는 동작은 선택(AC6)으로 치지 않는다 |
 | AC9 | 그래프 오른쪽 아래 | 그리면 | 직접 만든 확대·축소·"전체 보기" 버튼(lucide 아이콘, 한국어 `aria-label`·`title`)이 있고, 640px 이상에서는 미니맵(`@vue-flow/minimap`, 끌어서 이동 가능, 노드 색 = 레이어 색)이 있다. 640px 미만에서는 미니맵을 그리지 않는다. 배경은 점 무늬(`@vue-flow/background`) |
@@ -65,7 +65,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 |---|---|
 | 화면/라우트 | SC-07 구조 탭 `/analyses/:id?tab=structure` (라우트 변경 없음) |
 | 새 컴포넌트 (B) | `src/components/graph/StructureGraphLoader.vue`(진입점: 동적 import·준비 중·실패 + 다시 시도, 그래프 아래 오류만 잡음. reviewer 지적으로 탭에서 옮김 11-29), `src/components/graph/StructureGraph.vue`(Vue Flow 래퍼, 필터 줄·컨트롤·미니맵·상세 패널), `src/components/graph/StructureNode.vue`(커스텀 노드), `src/components/graph/StructureNodePanel.vue`(상세 패널). Tailwind + 토큰. scoped 스타일은 Vue Flow 기본 CSS 덮어쓰기(`.vue-flow__*`를 토큰 색으로)만 (`frontend/CLAUDE.md` 예외: 토큰으로 안 되는 그래프 라이브러리 스타일) |
-| 새 유틸 (B) | `src/utils/structureGraph.js`(`buildGraph`·`layoutGraph`·`neighborsOf`·`filterGraph`, `COLUMN_GAP`·`ROW_GAP`, 레이어 → 색 토큰 이름) |
+| 새 유틸 (B) | `src/utils/structureGraph.js`(`buildGraph`·`layoutGraph`·`neighborsOf`·`filterGraph`, `NODE_GAP`·`ROW_GAP`·`LAYER_GAP`·`ROW_SIZE`, 레이어 → 색 토큰 이름) |
 | A 파일 최소 수정 | `src/components/analysis/AnalysisStructureTab.vue`: `<MermaidDiagram>` 자리를 `<StructureGraphLoader :structure>`로 바꾼다(로딩·실패 AC14·AC15는 Loader가 한다). `buildStructureMermaid`·`MermaidDiagram` import를 지운다. 그 밖(범례·목록·스타일)은 고치지 않는다(AM-1 이전 안 함). `MermaidDiagram.vue`·`utils/mermaid.js`와 그 테스트는 지우지 않는다(F-21a 5절 "F-21b 재사용"). PR에 @whans1996 멘션 |
 | API 함수 | 기존 `src/api/analyses.js`의 `fetchAnalysisStructure()` (변경 없음) |
 | 의존성 | `@vue-flow/core`(1.48.2)·`@vue-flow/minimap`(1.5.4)·`@vue-flow/background`(1.3.2) 추가, 버전 고정, 모두 MIT. `@vue-flow/controls`는 쓰지 않는다(버튼 이름이 영어라 직접 만든다). 레이아웃 라이브러리(dagre·elk)는 쓰지 않는다 |
@@ -97,7 +97,7 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 
 ## 9. 결정 필요
 
-- 없음 (11-29 사용자 결정: Vue Flow로 교체(토글 없음), 레이어 열 직접 배치, 이웃 강조·필터·미니맵·노드 드래그 모두, 모바일은 같은 그래프 + 터치)
+- 없음 (11-29 사용자 결정: Vue Flow로 교체(토글 없음), 레이어 열 직접 배치(11-29 #274에서 레이어 행 배치로 개정), 이웃 강조·필터·미니맵·노드 드래그 모두, 모바일은 같은 그래프 + 터치)
 
 ## 10. 구현 체크리스트
 
@@ -105,11 +105,11 @@ BE·API는 바꾸지 않는다. F-21a의 "코드에서 확정한 연결만 그�
 
 - [x] 브랜치 `feature/U-1b-structure-graph-flow`
 - [x] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC1~AC15 ✅ (AC10·AC11 화면은 ui-verifier)
-- [ ] FE 구현 (green) — AC1~AC15 ✅ (`utils/structureGraph.js`, `components/graph/`, 진입점 `AnalysisStructureTab.vue`. 빌드: 진입 청크에 `@vue-flow` 없음, `StructureGraph-*.js` 별도 청크)
+- [x] AC별 실패 테스트 작성 (red 확인) — AC1~AC15 ✅ (AC10·AC11 화면은 ui-verifier)
+- [x] FE 구현 (green) — AC1~AC15 ✅ (`utils/structureGraph.js`, `components/graph/`, 진입점 `StructureGraphLoader.vue`(탭에서 사용). 빌드: 진입 청크에 `@vue-flow` 없음, `StructureGraph-*.js` 별도 청크)
 - [x] `@vue-flow/core`·`minimap`·`background` 의존성 추가 (버전 고정), CODEOWNERS 줄 추가
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 보류: 하네스 로그인 상태 만료 (11-29)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 스크린샷)
-- [ ] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisStructureTab.vue`·테스트)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크) — 11-29 하네스 로그인 만료로 보류 → #274에서 확인 (11-29~30, 1024 미만 높이 버그 수정·레이어 행 배치 개정)
+- [x] reviewer 지적 사항 반영 (반드시 수정 3건 + 권장 7건)
+- [x] 산출물 반영 (`docs/산출물/06-화면설계서.md` SC-07 구조 탭, 01 F-21, README. SC-07 스크린샷 교체는 #274)
+- [x] PR CI 초록 (@whans1996 멘션: A 파일 `AnalysisStructureTab.vue`·테스트), Codex ✅ 56e0ae4
+- [x] 상태 DONE (PR #273)
