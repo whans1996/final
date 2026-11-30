@@ -2,7 +2,10 @@
 // SC-11 복습 계획 (F-15 AC9·AC10). 오늘부터 7일의 복습 카드와 밀린 복습을 보고 완료를 체크한다.
 // 기간 이동은 서버가 준 today·from을 기준으로 ±7일을 계산한다 (브라우저 시계를 쓰지 않는다).
 // 빈 상태 아래에는 맞춤 추천 3개를 보여 준다 (F-16 AC10). 체크나 DONE 삭제에 성공하면 진행 중인 복습 챌린지 달성도를 목록 뒤에 보인다 (#211).
-import { computed, ref, watch } from 'vue'
+// 체크가 DONE으로 성공하면 그 항목을 튀기고, 오늘 복습을 그 체크로 다 끝내면 배너와 색종이를 보인다.
+// 그 체크의 doneAt을 챌린지 달성도의 since로 넘겨 방금 달성을 축하한다 (U-1c AC7~AC9).
+// 밀린 복습은 DONE이 되면 목록에서 빠지는데, 튀는 동안(POP_MS)은 체크된 채 남겼다가 뺀다 (동작 줄이기면 바로 뺀다).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { deleteReviewPlan, fetchReviewPlans, updateReviewPlanStatus } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
@@ -10,6 +13,10 @@ import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNot
 import EmptyState from '@/components/common/EmptyState.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
+import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
+import RewardBurst from '@/components/reward/RewardBurst.vue'
+import { useReducedMotion } from '@/composables/useReducedMotion'
+import { POP_MS, todayAllDone } from '@/utils/reward'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const PERIOD_DAYS = 7
@@ -26,6 +33,22 @@ const busy = ref({})
 const itemErrors = ref({})
 /** 체크·DONE 삭제에 성공할 때마다 올린다. 0이면 챌린지 달성도를 숨긴다 (#211) */
 const statusChanges = ref(0)
+/** 계획 id → 방금 DONE이 된 체크의 튀기 키 (U-1c AC7). 다시 불러오거나 TODO로 되돌리면 지운다 */
+const justDone = ref({})
+let popSeq = 0
+/** 마지막으로 DONE이 된 체크의 doneAt. 챌린지 방금 달성 판정에 쓴다 (U-1c AC9) */
+const reviewSince = ref(null)
+const burst = ref(null)
+const reduced = useReducedMotion()
+/** 튀는 동안 남긴 밀린 복습 DONE 항목을 빼는 타이머 */
+let leaveTimers = []
+onBeforeUnmount(() => leaveTimers.forEach(clearTimeout))
+
+const isTodo = (item) => item.status === 'TODO'
+/** 오늘 복습을 모두 마쳤는지 (U-1c AC8). 튀는 동안 남긴 밀린 복습 DONE 항목은 끝난 것으로 본다 */
+const todayDone = computed(() =>
+  todayAllDone(data.value && { ...data.value, overdue: data.value.overdue.filter(isTodo) }),
+)
 
 function toUtc(date) {
   const [y, m, d] = date.split('-').map(Number)
@@ -67,6 +90,9 @@ const groups = computed(() => {
   return [...byDate].map(([date, items]) => ({ date, items }))
 })
 
+/** 밀린 복습 개수. 튀는 동안 남긴 DONE 항목은 세지 않는다 */
+const overdueCount = computed(() => overdue.value.filter(isTodo).length)
+
 const isEmpty = computed(() => overdue.value.length === 0 && groups.value.length === 0)
 
 /** 빈 상태가 보이는 중인지 (불러오기·에러가 아닐 때) */
@@ -90,6 +116,7 @@ async function load(period) {
   try {
     data.value = await fetchReviewPlans(period)
     itemErrors.value = {}
+    justDone.value = {}
   } catch (error) {
     loadError.value = errorMessage(error)
   } finally {
@@ -108,10 +135,31 @@ function checkedOf(item) {
 
 function replace(updated) {
   const items = data.value.items.map((item) => (item.id === updated.id ? updated : item))
+  const linger = !reduced.value && data.value.overdue.some((item) => item.id === updated.id)
   const overdueItems = data.value.overdue
     .map((item) => (item.id === updated.id ? updated : item))
-    .filter((item) => item.status === 'TODO')
+    // 다른 항목은 그대로 둔다 (튀는 중인 DONE 항목은 자기 타이머가 뺀다)
+    .filter((item) => item.id !== updated.id || isTodo(item) || linger)
   data.value = { ...data.value, items, overdue: overdueItems }
+  if (linger && !isTodo(updated)) {
+    leaveTimers.push(setTimeout(() => dropDoneOverdue(updated.id), POP_MS))
+  }
+}
+
+/** 튀기가 끝났는데 되돌리기 요청 중이라 빼기를 미룬 밀린 복습 id. 요청이 끝나면 다시 본다 */
+const deferredDrops = new Set()
+
+/** 튀기가 끝난 밀린 복습 항목을 뺀다. 그 사이 TODO로 되돌렸거나 되돌리는 중이면 남긴다 */
+function dropDoneOverdue(id) {
+  if (!data.value) return
+  if (busy.value[id]) {
+    deferredDrops.add(id)
+    return
+  }
+  const overdueItems = data.value.overdue.filter((item) => item.id !== id || isTodo(item))
+  if (overdueItems.length !== data.value.overdue.length) {
+    data.value = { ...data.value, overdue: overdueItems }
+  }
 }
 
 function removeFromLists(id) {
@@ -140,13 +188,27 @@ async function toggle(item, checked) {
     item,
     () => updateReviewPlanStatus(item.id, checked ? 'DONE' : 'TODO'),
     (updated) => {
+      const wasTodayDone = todayDone.value
       replace(updated)
+      markJustDone(item, updated)
       statusChanges.value += 1
+      if (!wasTodayDone && todayDone.value) nextTick(() => burst.value?.fire())
     },
   )
   const rest = { ...pendingChecked.value }
   delete rest[item.id]
   pendingChecked.value = rest
+  if (deferredDrops.delete(item.id)) dropDoneOverdue(item.id)
+}
+
+function markJustDone(before, updated) {
+  const rest = { ...justDone.value }
+  delete rest[updated.id]
+  if (before.status !== 'DONE' && updated.status === 'DONE') {
+    rest[updated.id] = ++popSeq
+    reviewSince.value = updated.doneAt
+  }
+  justDone.value = rest
 }
 
 function remove(item) {
@@ -210,7 +272,7 @@ load()
       </EmptyState>
 
       <section v-if="overdue.length > 0" class="day overdue" data-section="overdue">
-        <h2>밀린 복습 {{ overdue.length }}개</h2>
+        <h2>밀린 복습 {{ overdueCount }}개</h2>
         <ul class="plans">
           <ReviewPlanItem
             v-for="item in overdue"
@@ -219,6 +281,7 @@ load()
             :checked="checkedOf(item)"
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
+            :pop="justDone[item.id] ?? null"
             @toggle="toggle(item, $event)"
             @remove="remove(item)"
           />
@@ -226,6 +289,7 @@ load()
       </section>
 
       <section v-for="group in groups" :key="group.date" class="day" :data-date="group.date">
+        <ReviewDayComplete v-if="group.date === data.today && todayDone" />
         <h2>{{ dayLabel(group.date) }}<span v-if="group.date === data.today"> · 오늘</span></h2>
         <ul class="plans">
           <ReviewPlanItem
@@ -235,6 +299,7 @@ load()
             :checked="checkedOf(item)"
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
+            :pop="justDone[item.id] ?? null"
             @toggle="toggle(item, $event)"
             @remove="remove(item)"
           />
@@ -248,6 +313,8 @@ load()
       class="challenges"
       goal-type="REVIEW_COUNT"
       :refresh-key="statusChanges"
+      :since="reviewSince"
+      @just-completed="burst?.fire()"
     />
 
     <div
@@ -258,6 +325,7 @@ load()
     >
       <RecommendationList title="이런 카드부터 시작해 보세요" :size="3" hide-on-empty-or-error />
     </div>
+    <RewardBurst ref="burst" />
   </section>
 </template>
 

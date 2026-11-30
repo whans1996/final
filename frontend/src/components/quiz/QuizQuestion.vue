@@ -3,8 +3,10 @@
 // 제출 결과에 review가 있으면 복습 처리 한 줄을 붙인다 (L-1c AC12. 지난 풀이 상세는 review가 null).
 // order는 표시 순서다: order[화면 위치] = 저장된 선지 위치 (L-1b AC11 선지 다시 섞기). 라디오 값·v-model과
 // result의 selectedIndex·answerIndex는 모두 저장된 위치라, 섞어 보여도 제출·정답 강조가 맞는 선지에 붙는다.
+// popDelay를 받으면(방금 제출한 결과) 정답 배지와 "복습을 마쳤어요" 줄을 그 지연 뒤 한 번 튀긴다 (U-1c AC5).
 import { computed } from 'vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import RewardPop from '@/components/reward/RewardPop.vue'
 import { reviewLabel } from '@/utils/quizFormat'
 import { identityOrder } from '@/utils/quizShuffle'
 
@@ -17,9 +19,14 @@ const props = defineProps({
   result: { type: Object, default: null },
   /** 표시 순서 (저장된 위치의 순열). 없으면 저장된 순서 */
   order: { type: Array, default: null },
+  /** 정답 배지를 튀기기 전 지연 (ms, U-1c AC5). null이면 튀지 않는다 (지난 풀이 상세) */
+  popDelay: { type: Number, default: null },
 })
 
 const emit = defineEmits(['update:modelValue'])
+
+/** 정답일 때만 튄다. 오답에는 벌주는 연출을 넣지 않는다 */
+const popKey = computed(() => (props.popDelay !== null && props.result?.correct ? 1 : null))
 
 const choices = computed(() => props.result?.choices ?? props.question.choices)
 /** [{ index: 저장된 위치, text }] 화면 순서 */
@@ -45,13 +52,14 @@ function choiceClass(index) {
   >
     <p class="flex items-center gap-2 font-bold">
       <span>{{ question.no }}.</span>
-      <span
-        v-if="result"
-        class="rounded-sm border px-2 text-sm"
-        :class="result.correct ? 'border-success text-success' : 'border-danger text-danger'"
-        data-result
-        >{{ result.correct ? '정답' : '오답' }}</span
-      >
+      <RewardPop v-if="result" :play="popKey" :delay="popDelay ?? 0">
+        <span
+          class="rounded-sm border px-2 text-sm"
+          :class="result.correct ? 'border-success text-success' : 'border-danger text-danger'"
+          data-result
+          >{{ result.correct ? '정답' : '오답' }}</span
+        >
+      </RewardPop>
     </p>
     <p class="whitespace-pre-wrap break-words" data-part="question">{{ question.question }}</p>
 
@@ -98,14 +106,17 @@ function choiceClass(index) {
         </li>
       </ol>
       <p class="break-words" data-part="explanation">{{ result.explanation }}</p>
-      <p
+      <RewardPop
         v-if="reviewLabel(result.review)"
-        class="text-sm"
+        as="p"
+        class="origin-left self-start text-sm"
         :class="result.review.action === 'COMPLETED' ? 'text-success' : 'text-text-muted'"
         :data-review="result.review.action"
+        :play="result.review.action === 'COMPLETED' ? popKey : null"
+        :delay="popDelay ?? 0"
       >
         {{ reviewLabel(result.review) }}
-      </p>
+      </RewardPop>
       <ConceptCard v-if="result.concept" :concept="result.concept" />
     </template>
   </li>

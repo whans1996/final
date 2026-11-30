@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import ReviewPlanView from '@/views/reviewplan/ReviewPlanView.vue'
+import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
+import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as recommendationsApi from '@/api/recommendations'
 import * as challengesApi from '@/api/challenges'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
-import { apiError, mountAt } from './viewTestUtils'
+import { apiError, deferred, mountAt } from './viewTestUtils'
+import { POP_MS } from '@/utils/reward'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/recommendations')
@@ -212,11 +215,20 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(item(wrapper, 1).find('input[type="checkbox"]').attributes('disabled')).toBeDefined()
     expect(item(wrapper, 1).find('[data-action="remove"]').attributes('disabled')).toBeDefined()
 
-    resolve(plan(1, '2026-11-18', { status: 'DONE', doneAt: '2026-11-20T10:00:00+09:00' }))
-    await flushPromises()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      resolve(plan(1, '2026-11-18', { status: 'DONE', doneAt: '2026-11-20T10:00:00+09:00' }))
+      await flushPromises()
+      expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
 
-    expect(item(wrapper, 1).exists()).toBe(false)
-    expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
+      // U-1c AC7: 튀는 동안 남겼다가 뺀다
+      vi.advanceTimersByTime(POP_MS)
+      await flushPromises()
+      expect(item(wrapper, 1).exists()).toBe(false)
+      expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('#211 완료를 체크하면 진행 중인 복습 챌린지 달성도를 보여 주고, 체크할 때마다 다시 부른다', async () => {
@@ -459,6 +471,256 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       await flushPromises()
 
       expect(item(wrapper, 4).find('[data-learn-state="READ"]').exists()).toBe(true)
+    })
+  })
+  describe('U-1c 마이크로 보상', () => {
+    beforeEach(() => {
+      // 실패한 테스트가 남긴 응답 큐가 다음 테스트로 새지 않게 한다
+      reviewPlansApi.updateReviewPlanStatus.mockReset()
+    })
+
+    const TODAY = '2026-11-20'
+    const DONE_AT = '2026-11-20T10:00:00+09:00'
+
+    /** 오늘 3은 DONE, 4는 TODO, 밀린 복습 없음 */
+    function almostDone(partial = {}) {
+      return response({ overdue: [], ...partial })
+    }
+
+    async function check(wrapper, id, checked, updated) {
+      reviewPlansApi.updateReviewPlanStatus.mockResolvedValueOnce(updated)
+      await item(wrapper, id).find('input[type="checkbox"]').setValue(checked)
+      await flushPromises()
+    }
+
+    const popOf = (wrapper, id) =>
+      wrapper
+        .findAllComponents(ReviewPlanItem)
+        .find((c) => c.props('item').id === id)
+        .props('pop')
+
+    it('AC7 체크가 DONE으로 성공한 항목만 튀기고, 처음부터 DONE·실패·되돌림은 튀지 않는다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      const { wrapper } = await mountView()
+      expect(popOf(wrapper, 3)).toBeNull()
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+      expect(popOf(wrapper, 4)).not.toBeNull()
+      expect(popOf(wrapper, 3)).toBeNull()
+
+      reviewPlansApi.updateReviewPlanStatus.mockRejectedValueOnce(
+        apiError(500, { message: '오류' }),
+      )
+      await item(wrapper, 5).find('input[type="checkbox"]').setValue(true)
+      await flushPromises()
+      expect(popOf(wrapper, 5)).toBeNull()
+
+      await check(wrapper, 3, false, plan(3, TODAY, { reason: 'MANUAL' }))
+      expect(popOf(wrapper, 3)).toBeNull()
+      await check(wrapper, 4, false, plan(4, TODAY, { reason: 'WISH' }))
+      expect(popOf(wrapper, 4)).toBeNull()
+    })
+
+    it('AC7 밀린 복습을 체크하면 튀는 동안 체크된 채 남았다가 목록에서 빠진다 (Codex 리뷰)', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+        const { wrapper } = await mountView()
+
+        await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+        expect(popOf(wrapper, 1)).not.toBeNull()
+        expect(item(wrapper, 1).find('input[type="checkbox"]').element.checked).toBe(true)
+        expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
+
+        vi.advanceTimersByTime(POP_MS)
+        await flushPromises()
+        expect(item(wrapper, 1).exists()).toBe(false)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('AC7 튀는 동안 다시 TODO로 되돌리면 밀린 복습에 남는다', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+        const { wrapper } = await mountView()
+
+        await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+        await check(wrapper, 1, false, plan(1, '2026-11-18'))
+        vi.advanceTimersByTime(POP_MS)
+        await flushPromises()
+
+        expect(item(wrapper, 1).exists()).toBe(true)
+        expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 2개')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('AC7 되돌리기 요청 중에는 빼지 않고, 끝난 뒤 DONE으로 남았을 때만 뺀다 (Codex 리뷰)', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+        const { wrapper } = await mountView()
+        await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+        await check(wrapper, 2, true, plan(2, '2026-11-19', { status: 'DONE', doneAt: DONE_AT }))
+
+        const undo = deferred()
+        const fail = deferred()
+        reviewPlansApi.updateReviewPlanStatus
+          .mockReturnValueOnce(undo.promise)
+          .mockReturnValueOnce(fail.promise)
+        await item(wrapper, 1).find('input[type="checkbox"]').setValue(false)
+        await item(wrapper, 2).find('input[type="checkbox"]').setValue(false)
+        vi.advanceTimersByTime(POP_MS)
+        await flushPromises()
+        expect(item(wrapper, 1).exists()).toBe(true)
+        expect(item(wrapper, 2).exists()).toBe(true)
+
+        undo.resolve(plan(1, '2026-11-18'))
+        fail.reject(apiError(500, { message: '오류' }))
+        await flushPromises()
+        expect(item(wrapper, 1).exists()).toBe(true)
+        expect(item(wrapper, 2).exists()).toBe(false)
+        expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('AC11 동작 줄이기면 밀린 복습을 체크하자마자 뺀다', async () => {
+      window.matchMedia = vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      try {
+        reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+        const { wrapper } = await mountView()
+
+        await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+        expect(item(wrapper, 1).exists()).toBe(false)
+      } finally {
+        delete window.matchMedia
+      }
+    })
+
+    it('AC8 마지막 밀린 복습을 체크해 오늘이 다 끝나면 남아 있는 동안에도 배너와 색종이가 나온다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+        response({
+          overdue: [plan(1, '2026-11-18')],
+          items: [plan(3, TODAY, { status: 'DONE', doneAt: DONE_AT, doneVia: 'CHECK' })],
+        }),
+      )
+      const { wrapper } = await mountView()
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+
+      await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+
+      expect(item(wrapper, 1).exists()).toBe(true)
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(true)
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
+
+    it('AC8 오늘 마지막 항목을 체크하면 오늘 묶음 위에 배너와 색종이가 한 번 나온다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(almostDone())
+      const { wrapper } = await mountView()
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+
+      const banner = wrapper.get(`[data-date="${TODAY}"] [data-message="today-done"]`)
+      expect(banner.attributes('role')).toBe('status')
+      expect(banner.text()).toContain('오늘 복습을 모두 마쳤어요')
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
+
+    it('AC8 처음부터 오늘을 다 끝냈으면 배너만 보이고 색종이는 없다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+        almostDone({
+          items: [plan(3, TODAY, { status: 'DONE', doneAt: DONE_AT, doneVia: 'CHECK' })],
+        }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(true)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
+    })
+
+    it('AC8 하나를 TODO로 되돌리면 배너가 사라지고, 다른 기간으로 옮기면 배너가 없다', async () => {
+      const allDone = almostDone({
+        items: [plan(3, TODAY, { status: 'DONE', doneAt: DONE_AT, doneVia: 'CHECK' })],
+      })
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(allDone)
+      const { wrapper } = await mountView()
+
+      await check(wrapper, 3, false, plan(3, TODAY, { reason: 'WRONG' }))
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue({
+        ...allDone,
+        from: '2026-11-27',
+        to: '2026-12-03',
+      })
+      await wrapper.find('[data-action="next"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+    })
+
+    it('AC9 DONE 체크의 doneAt을 챌린지 since로 넘기고, TODO로 되돌려도 바꾸지 않는다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      challengesApi.fetchMyChallenges.mockResolvedValue(
+        page([myChallenge(2, { goalType: 'REVIEW_COUNT', goalValue: 5, progress: 1 })]),
+      )
+      const { wrapper } = await mountView()
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+      expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(DONE_AT)
+
+      await check(wrapper, 4, false, plan(4, TODAY, { reason: 'WISH' }))
+      expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(DONE_AT)
+    })
+
+    it('AC9 체크로 복습 챌린지를 달성하면 오늘이 남아 있어도 "방금 달성!"과 색종이가 나온다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      challengesApi.fetchMyChallenges.mockResolvedValue(
+        page([
+          myChallenge(2, {
+            goalType: 'REVIEW_COUNT',
+            goalValue: 2,
+            progress: 2,
+            completedAt: DONE_AT,
+          }),
+        ]),
+      )
+      const { wrapper } = await mountView()
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
     })
   })
 })

@@ -5,19 +5,34 @@
 // 보조 정보라 해당 챌린지가 없거나 조회가 실패하면 아무것도 보이지 않는다.
 // 분석은 완료 커밋 뒤 별도 트랜잭션으로 집계하므로(F-25 spec 4절) DONE 직후 값이 1 늦을 수 있다. 다시 부르지는 않는다.
 // 활동 직후 나타나는 블록이라 role="status"로 낭독한다.
+// since(활동 시각)를 주면 그 뒤 달성한 챌린지는 "방금 달성!" 배지를 튀기고 @just-completed로 부모에게 색종이를 요청한다.
+// 같은 챌린지는 이 블록이 떠 있는 동안 한 번만 축하한다 (U-1c AC9).
 import { ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { JOINED_CHALLENGE_MAX_SIZE, fetchMyChallenges } from '@/api/challenges'
 import ChallengeProgressBar from '@/components/challenge/ChallengeProgressBar.vue'
+import RewardPop from '@/components/reward/RewardPop.vue'
+import { justCompleted } from '@/utils/reward'
 
 const props = defineProps({
   /** 'REVIEW_COUNT' | 'QUIZ_COUNT' | 'ANALYSIS_COUNT' */
   goalType: { type: String, required: true },
   /** 바뀌면 다시 불러온다 */
   refreshKey: { type: [Number, String], default: 0 },
+  /** 활동 시각 (ISO). 이 뒤 달성한 챌린지를 "방금 달성!"으로 축하한다. 없으면 축하하지 않는다 */
+  since: { type: String, default: null },
 })
 
+const emit = defineEmits(['just-completed'])
+
 const items = ref([])
+/** 이미 축하한 챌린지 id. 다시 불러와도 배지는 유지하고 색종이는 다시 요청하지 않는다 */
+const celebrated = ref(new Set())
+/**
+ * 아직 판정하지 못한 가장 이른 활동 시각. 조회가 끝나기 전에 활동이 이어지면 이전 조회 결과는 버려지므로
+ * 마지막 since만 보면 첫 활동으로 달성한 챌린지를 놓친다 (U-1c AC9, PR #277 Codex 리뷰)
+ */
+let judgeFrom = props.since
 const headingId = useId()
 let lastRequest = 0
 /** 페이지를 이어 받는 상한 (50 × 20 = 1000개). 서버 total이 잘못되어도 끝없이 부르지 않는다 */
@@ -51,11 +66,26 @@ async function load() {
     const all = await fetchAllOngoing(request)
     if (all === null) return
     items.value = all.filter((c) => c.goalType === props.goalType)
+    const from = judgeFrom ?? props.since
+    judgeFrom = null
+    const fresh = justCompleted(items.value, from).filter((id) => !celebrated.value.has(id))
+    if (fresh.length > 0) {
+      celebrated.value = new Set([...celebrated.value, ...fresh])
+      emit('just-completed', fresh)
+    }
   } catch {
     if (request === lastRequest) items.value = []
   }
 }
 
+watch(
+  () => props.since,
+  (since) => {
+    if (since && (judgeFrom === null || Date.parse(since) < Date.parse(judgeFrom))) {
+      judgeFrom = since
+    }
+  },
+)
 watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
 </script>
 
@@ -74,7 +104,14 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
           {{ c.title }}
         </RouterLink>
         <ChallengeProgressBar :progress="c.progress" :goal-value="c.goalValue" />
-        <span v-if="c.completedAt" class="completed" data-badge="completed">달성 완료</span>
+        <RewardPop v-if="celebrated.has(c.id)" :play="c.id">
+          <span
+            class="rounded-full bg-highlight px-2 text-sm font-bold whitespace-nowrap text-text"
+            data-badge="just-completed"
+            >방금 달성!</span
+          >
+        </RewardPop>
+        <span v-else-if="c.completedAt" class="completed" data-badge="completed">달성 완료</span>
       </li>
     </ul>
   </section>
