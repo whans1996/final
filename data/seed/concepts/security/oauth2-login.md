@@ -23,6 +23,65 @@ OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사�
 - SPA + JWT 구조라면 로그인 성공 핸들러에서 우리 토큰을 발급해 프론트로 넘기는 단계가 추가로 필요하다. 토큰을 URL 쿼리로 넘기면 기록에 남으므로 쿠키 등 다른 방법을 고려한다.
 - 이메일이 같다는 이유만으로 기존 계정과 자동 연결하면 계정 탈취로 이어질 수 있다. 제공자의 이메일 검증 여부를 확인한다.
 
+## summary-beginner
+
+우리 서비스가 직접 회원증을 만들지 않고, 구글 같은 큰 회사가 "이 사람 우리 회원 맞아요"라고 확인해 준 결과를 믿고 들여보내는 방식이에요. 사용자는 이미 있는 계정으로 바로 로그인할 수 있어요.
+
+## summary-junior
+
+`spring.security.oauth2.client.registration.[registrationId]`에 client-id·client-secret을 적으면 스프링 부트가 `ClientRegistration`을 만들고, `oauth2Login()`이 `/login/oauth2/code/{registrationId}`로 돌아오는 흐름을 처리한다.
+
+## summary-senior
+
+OAuth 2.0 로그인은 인증을 외부 제공자에 위임해 비밀번호 관리를 덜어 내는 대신, 제공자 설정(엔드포인트·redirect URI·프록시 환경)을 정확히 맞추는 책임을 진다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.
+
+## body-beginner
+
+호텔 체크인을 떠올려 보세요. 호텔이 손님 신분을 직접 조사하지 않고, 손님이 내민 여권(구글 계정)을 보고 "정부가 확인한 사람이니 믿자" 하고 방 열쇠를 줘요. 우리 서버는 호텔, 구글은 여권을 발급한 정부 역할이에요.
+
+## 용어
+- **OAuth 2.0 로그인**: 외부 서비스 계정으로 우리 서비스에 로그인하는 방식이에요.
+- **Client ID·Client Secret**: 외부 서비스에 우리 앱을 등록하면 받는 아이디와 비밀 값이에요. 비밀 값은 남에게 보이면 안 돼요.
+- **Redirect URI**: 사용자가 외부 서비스에서 로그인하고 동의한 뒤 다시 돌아올 우리 서비스 주소예요.
+- **동의 화면**: "이 앱이 내 이메일을 보도록 허락할까요?"라고 묻는 외부 서비스의 화면이에요.
+
+"구글로 로그인" 버튼이 있는 서비스를 만들 때 이 개념을 만나요. AI가 만든 설정 파일에 `oauth2.client.registration`이 보이면, 외부 서비스 콘솔에 등록한 주소와 값이 서로 맞는지부터 확인해 보세요.
+
+## body-junior
+
+## 핵심
+- 기본 redirect URI 템플릿은 `{baseUrl}/login/oauth2/code/{registrationId}`다. 로컬 구글 예시라면 제공자 콘솔의 허용 redirect URI에 `localhost:8080/login/oauth2/code/google`을 넣는다.
+- `registrationId`는 `ClientRegistration`의 고유 식별자다. 구글처럼 기본값이 있는 제공자는 client-id·client-secret만 있으면 된다.
+- 등록 이름을 `google-login`처럼 바꾸고 싶으면 `provider: google`을 적어 기본값을 그대로 쓴다.
+- 기본값이 없는 제공자는 `spring.security.oauth2.client.provider.[providerId]`에 `authorization-uri`·`token-uri`·`user-info-uri`·`user-name-attribute`·`jwk-set-uri`를 직접 적는다.
+
+## 순서
+1. 앱을 실행해 보호된 페이지에 가면 자동 생성된 로그인 페이지로 이동하고, 제공자 링크가 보인다.
+2. 링크를 누르면 제공자에서 인증하고 동의 화면에서 접근을 허락한다.
+3. 브라우저가 redirect URI로 돌아온다.
+4. 스프링 시큐리티가 등록된 제공자 정보로 로그인을 마무리한다.
+
+3단계의 주소가 콘솔 등록값과 다르면 제공자가 돌려보내지 않으므로, 등록값과 템플릿을 반드시 맞춘다.
+
+## 주의
+- 프록시 서버 뒤에서 실행하면 `{baseUrl}`이 달라질 수 있다. 문서의 프록시 서버 설정을 확인한다.
+
+## body-senior
+
+## 설계 의도
+제공자마다 `authorization-uri`·`token-uri`·`user-info-uri`는 자주 바뀌지 않는다. 그래서 스프링은 `CommonOAuth2Provider` 같은 기본값을 제공해 필요한 설정을 최소화했다. 표준 제공자라면 `issuer-uri`만 주고 OpenID Connect 설정 엔드포인트나 인가 서버 메타데이터 엔드포인트로 나머지를 발견하게 할 수도 있다.
+
+## 다른 선택지
+- 스프링 부트 자동 구성(`OAuth2ClientAutoConfiguration`)을 덮어쓰려면 `ClientRegistrationRepository` 빈(예: `InMemoryClientRegistrationRepository`)을 직접 등록하거나 `oauth2Login()`이 있는 `SecurityFilterChain`을 정의한다.
+- 스프링 부트 없이 쓰면 `OAuth2AuthorizedClientService`와 `OAuth2AuthorizedClientRepository` 빈까지 직접 구성해야 한다.
+
+## 고르는 기준
+설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉽다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
+
+## 위험
+- client-secret을 코드나 설정 파일에 그대로 두면 유출된다. 문서 예시 값은 자리표시일 뿐이므로 실제 값은 환경변수로 넣는다.
+- `user-name-attribute`를 잘못 지정하면 사용자 식별 기준이 흔들린다. 제공자의 식별자 속성(예: `sub`)을 확인하고 정한다.
+
 ## example
 
 ```yaml

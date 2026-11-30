@@ -11,6 +11,15 @@ const rules = {
   hosts: new Set(['docs.oracle.com', 'docs.spring.io', 'developer.mozilla.org']),
 };
 const BODY = '## 핵심\n' + '본문 문장이다. '.repeat(20);
+// K-3c AC8부터 수준별 절 6칸이 없으면 ① 경고다. 정상 카드 픽스처는 6칸을 채운다
+const LEVELS = {
+  summary_beginner: '예외는 일이 틀어졌을 때 울리는 알림이다.',
+  summary_junior: 'throw로 던지고 try-catch로 받는다.',
+  summary_senior: '검사 예외와 비검사 예외의 경계를 설계한다.',
+  body_beginner: '- 예외는 경보기처럼 문제를 알린다.',
+  body_junior: '- throw new IllegalStateException()으로 던진다.',
+  body_senior: '- 검사 예외는 호출자에게 처리를 강제한다.',
+};
 const row = (over = {}) => ({
   name: '예외 처리',
   category: 'java',
@@ -18,6 +27,7 @@ const row = (over = {}) => ({
   summary: '예외는 정상 흐름을 벗어난 상황을 호출한 쪽에 알리는 방법이다. 커스텀 예외로 원인을 드러낸다.',
   body: BODY,
   reference_url: 'https://docs.oracle.com/javase/tutorial/essential/exceptions/',
+  ...LEVELS,
   ...over,
 });
 const JAVA = [{ lang: 'java', code: 'int a = 1;' }];
@@ -183,7 +193,7 @@ test('K1_AC13_수준별_절은_선택이고_요약_300자_본문_10000자까지'
 });
 
 test('K1_AC13_빈_수준별_절과_모르는_절은_오류', () => {
-  const text = renderCard(row(), JAVA).replace('## example', '## summary-senior\n\n## body-expert\n\n본문\n\n## example');
+  const text = renderCard(row({ summary_senior: null }), JAVA).replace('## example', '## summary-senior\n\n## body-expert\n\n본문\n\n## example');
   const list = issues(parseCard(text, `${SRC}/java/empty.md`), 'error');
   assert.deepEqual(items(list), ['body-expert', 'summary-senior']);
 });

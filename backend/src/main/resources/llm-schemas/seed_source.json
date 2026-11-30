@@ -11,7 +11,7 @@
         "required": ["no", "verdict", "passages", "reason"],
         "properties": {
           "no": { "type": "integer" },
-          "verdict": { "type": "string", "enum": ["SUPPORTED", "CONTRADICTED", "NOT_FOUND"] },
+          "verdict": { "type": "string", "enum": ["SUPPORTED", "CONTRADICTED", "NOT_FOUND", "ADVICE"] },
           "passages": { "type": "array", "items": { "type": "integer" } },
           "reason": { "type": "string" }
         }

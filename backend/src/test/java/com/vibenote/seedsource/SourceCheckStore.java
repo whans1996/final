@@ -27,7 +27,10 @@ final class SourceCheckStore {
     static final int VERSION = 1;
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
-    record Open(boolean ok, Integer status, String note) {}
+    /**
+     * @param chars 추출 단락 글자 수 합계 (K-3c AC4). 열림 실패나 이 칸이 없던 옛 결과면 null
+     */
+    record Open(boolean ok, Integer status, String note, Integer chars) {}
 
     record StoredSentence(
             String section,
@@ -123,7 +126,8 @@ final class SourceCheckStore {
                             new Open(
                                     o.path("ok").asBoolean(false),
                                     o.path("status").isNumber() ? o.path("status").asInt() : null,
-                                    text(o, "note")),
+                                    text(o, "note"),
+                                    o.path("chars").isNumber() ? o.path("chars").asInt() : null),
                             text(n, "cardHash"),
                             text(n, "pageHash"),
                             text(n, "model"),
@@ -168,6 +172,7 @@ final class SourceCheckStore {
         open.put("ok", e.open().ok());
         open.put("status", e.open().status());
         open.put("note", e.open().note());
+        open.put("chars", e.open().chars());
         m.put("open", open);
         m.put("cardHash", e.cardHash());
         m.put("pageHash", e.pageHash());
