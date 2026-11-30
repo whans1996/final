@@ -2,7 +2,9 @@
 // SC-11 복습 계획 (F-15 AC9·AC10). 오늘부터 7일의 복습 카드와 밀린 복습을 보고 완료를 체크한다.
 // 기간 이동은 서버가 준 today·from을 기준으로 ±7일을 계산한다 (브라우저 시계를 쓰지 않는다).
 // 빈 상태 아래에는 맞춤 추천 3개를 보여 준다 (F-16 AC10). 체크나 DONE 삭제에 성공하면 진행 중인 복습 챌린지 달성도를 목록 뒤에 보인다 (#211).
-import { computed, ref, watch } from 'vue'
+// 체크가 DONE으로 성공하면 그 항목을 튀기고, 오늘 복습을 그 체크로 다 끝내면 배너와 색종이를 보인다.
+// 그 체크의 doneAt을 챌린지 달성도의 since로 넘겨 방금 달성을 축하한다 (U-1c AC7~AC9).
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { deleteReviewPlan, fetchReviewPlans, updateReviewPlanStatus } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
@@ -10,6 +12,9 @@ import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNot
 import EmptyState from '@/components/common/EmptyState.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
+import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
+import RewardBurst from '@/components/reward/RewardBurst.vue'
+import { todayAllDone } from '@/utils/reward'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const PERIOD_DAYS = 7
@@ -26,6 +31,14 @@ const busy = ref({})
 const itemErrors = ref({})
 /** 체크·DONE 삭제에 성공할 때마다 올린다. 0이면 챌린지 달성도를 숨긴다 (#211) */
 const statusChanges = ref(0)
+/** 계획 id → 방금 DONE이 된 체크의 튀기 키 (U-1c AC7). 다시 불러오거나 TODO로 되돌리면 지운다 */
+const justDone = ref({})
+let popSeq = 0
+/** 마지막으로 DONE이 된 체크의 doneAt. 챌린지 방금 달성 판정에 쓴다 (U-1c AC9) */
+const reviewSince = ref(null)
+const burst = ref(null)
+/** 오늘 복습을 모두 마쳤는지 (U-1c AC8) */
+const todayDone = computed(() => todayAllDone(data.value))
 
 function toUtc(date) {
   const [y, m, d] = date.split('-').map(Number)
@@ -90,6 +103,7 @@ async function load(period) {
   try {
     data.value = await fetchReviewPlans(period)
     itemErrors.value = {}
+    justDone.value = {}
   } catch (error) {
     loadError.value = errorMessage(error)
   } finally {
@@ -140,13 +154,26 @@ async function toggle(item, checked) {
     item,
     () => updateReviewPlanStatus(item.id, checked ? 'DONE' : 'TODO'),
     (updated) => {
+      const wasTodayDone = todayDone.value
       replace(updated)
+      markJustDone(item, updated)
       statusChanges.value += 1
+      if (!wasTodayDone && todayDone.value) nextTick(() => burst.value?.fire())
     },
   )
   const rest = { ...pendingChecked.value }
   delete rest[item.id]
   pendingChecked.value = rest
+}
+
+function markJustDone(before, updated) {
+  const rest = { ...justDone.value }
+  delete rest[updated.id]
+  if (before.status !== 'DONE' && updated.status === 'DONE') {
+    rest[updated.id] = ++popSeq
+    reviewSince.value = updated.doneAt
+  }
+  justDone.value = rest
 }
 
 function remove(item) {
@@ -219,6 +246,7 @@ load()
             :checked="checkedOf(item)"
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
+            :pop="justDone[item.id] ?? null"
             @toggle="toggle(item, $event)"
             @remove="remove(item)"
           />
@@ -226,6 +254,7 @@ load()
       </section>
 
       <section v-for="group in groups" :key="group.date" class="day" :data-date="group.date">
+        <ReviewDayComplete v-if="group.date === data.today && todayDone" />
         <h2>{{ dayLabel(group.date) }}<span v-if="group.date === data.today"> · 오늘</span></h2>
         <ul class="plans">
           <ReviewPlanItem
@@ -235,6 +264,7 @@ load()
             :checked="checkedOf(item)"
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
+            :pop="justDone[item.id] ?? null"
             @toggle="toggle(item, $event)"
             @remove="remove(item)"
           />
@@ -248,6 +278,8 @@ load()
       class="challenges"
       goal-type="REVIEW_COUNT"
       :refresh-key="statusChanges"
+      :since="reviewSince"
+      @just-completed="burst?.fire()"
     />
 
     <div
@@ -258,6 +290,7 @@ load()
     >
       <RecommendationList title="이런 카드부터 시작해 보세요" :size="3" hide-on-empty-or-error />
     </div>
+    <RewardBurst ref="burst" />
   </section>
 </template>
 

@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import ReviewPlanView from '@/views/reviewplan/ReviewPlanView.vue'
+import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
+import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as recommendationsApi from '@/api/recommendations'
 import * as challengesApi from '@/api/challenges'
@@ -459,6 +461,123 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       await flushPromises()
 
       expect(item(wrapper, 4).find('[data-learn-state="READ"]').exists()).toBe(true)
+    })
+  })
+  describe('U-1c 마이크로 보상', () => {
+    const TODAY = '2026-11-20'
+    const DONE_AT = '2026-11-20T10:00:00+09:00'
+
+    /** 오늘 3은 DONE, 4는 TODO, 밀린 복습 없음 */
+    function almostDone(partial = {}) {
+      return response({ overdue: [], ...partial })
+    }
+
+    async function check(wrapper, id, checked, updated) {
+      reviewPlansApi.updateReviewPlanStatus.mockResolvedValueOnce(updated)
+      await item(wrapper, id).find('input[type="checkbox"]').setValue(checked)
+      await flushPromises()
+    }
+
+    const popOf = (wrapper, id) =>
+      wrapper
+        .findAllComponents(ReviewPlanItem)
+        .find((c) => c.props('item').id === id)
+        .props('pop')
+
+    it('AC7 체크가 DONE으로 성공한 항목만 튀기고, 처음부터 DONE·실패·되돌림은 튀지 않는다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      const { wrapper } = await mountView()
+      expect(popOf(wrapper, 3)).toBeNull()
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+      expect(popOf(wrapper, 4)).not.toBeNull()
+      expect(popOf(wrapper, 3)).toBeNull()
+
+      reviewPlansApi.updateReviewPlanStatus.mockRejectedValueOnce(
+        apiError(500, { message: '오류' }),
+      )
+      await item(wrapper, 5).find('input[type="checkbox"]').setValue(true)
+      await flushPromises()
+      expect(popOf(wrapper, 5)).toBeNull()
+
+      await check(wrapper, 3, false, plan(3, TODAY, { reason: 'MANUAL' }))
+      expect(popOf(wrapper, 3)).toBeNull()
+      await check(wrapper, 4, false, plan(4, TODAY, { reason: 'WISH' }))
+      expect(popOf(wrapper, 4)).toBeNull()
+    })
+
+    it('AC8 오늘 마지막 항목을 체크하면 오늘 묶음 위에 배너와 색종이가 한 번 나온다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(almostDone())
+      const { wrapper } = await mountView()
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+
+      const banner = wrapper.get(`[data-date="${TODAY}"] [data-message="today-done"]`)
+      expect(banner.attributes('role')).toBe('status')
+      expect(banner.text()).toContain('오늘 복습을 모두 마쳤어요')
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
+
+    it('AC8 처음부터 오늘을 다 끝냈으면 배너만 보이고 색종이는 없다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+        almostDone({
+          items: [plan(3, TODAY, { status: 'DONE', doneAt: DONE_AT, doneVia: 'CHECK' })],
+        }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(true)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
+    })
+
+    it('AC8 하나를 TODO로 되돌리면 배너가 사라지고, 다른 기간으로 옮기면 배너가 없다', async () => {
+      const allDone = almostDone({
+        items: [plan(3, TODAY, { status: 'DONE', doneAt: DONE_AT, doneVia: 'CHECK' })],
+      })
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(allDone)
+      const { wrapper } = await mountView()
+
+      await check(wrapper, 3, false, plan(3, TODAY, { reason: 'WRONG' }))
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue({
+        ...allDone,
+        from: '2026-11-27',
+        to: '2026-12-03',
+      })
+      await wrapper.find('[data-action="next"]').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+    })
+
+    it('AC9 DONE 체크의 doneAt을 챌린지 since로 넘기고, TODO로 되돌려도 바꾸지 않는다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      challengesApi.fetchMyChallenges.mockResolvedValue(
+        page([myChallenge(2, { goalType: 'REVIEW_COUNT', goalValue: 5, progress: 1 })]),
+      )
+      const { wrapper } = await mountView()
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+      expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(DONE_AT)
+
+      await check(wrapper, 4, false, plan(4, TODAY, { reason: 'WISH' }))
+      expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(DONE_AT)
     })
   })
 })
