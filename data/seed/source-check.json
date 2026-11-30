@@ -438,7 +438,7 @@
         "ok" : true,
         "status" : 200,
         "note" : null,
-        "chars" : 126306
+        "chars" : 7642
       },
       "cardHash" : "b5e8774a7e77171f",
       "pageHash" : "3fbcaf7fa62f2803",
@@ -8544,7 +8544,7 @@
         "ok" : true,
         "status" : 200,
         "note" : null,
-        "chars" : 9172
+        "chars" : 34208
       },
       "cardHash" : "a43bd561eb19b986",
       "pageHash" : "c0c40b24c8f21b77",
@@ -38668,7 +38668,7 @@
         "ok" : true,
         "status" : 200,
         "note" : null,
-        "chars" : 5554
+        "chars" : 21584
       },
       "cardHash" : "9236b0d40e42b7ae",
       "pageHash" : "59dafa2641b19072",
@@ -41597,7 +41597,7 @@
         "ok" : true,
         "status" : 200,
         "note" : null,
-        "chars" : 4029
+        "chars" : 11456
       },
       "cardHash" : "e8b6c5b13b040901",
       "pageHash" : "3b9d6cc27a593144",

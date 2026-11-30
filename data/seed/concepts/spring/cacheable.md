@@ -7,21 +7,20 @@ reference: https://docs.spring.io/spring-framework/reference/integration/cache/a
 
 ## summary
 
-@Cacheable을 붙인 메서드는 같은 인자로 다시 호출되면 메서드를 실행하지 않고 저장해 둔 결과를 돌려준다. 자주 읽고 드물게 바뀌는 데이터의 조회 부담을 줄인다.
+@Cacheable을 붙인 메서드는 같은 인자로 다시 호출되면 메서드를 실행하지 않고 저장해 둔 결과를 돌려준다. 캐시는 키-값 저장소라서 호출마다 인자로 키를 만들어 저장한 값을 찾는다.
 
 ## body
 
 ## 핵심
-- `@EnableCaching`으로 켠다. Boot는 캐시 라이브러리가 없으면 메모리 맵(`ConcurrentMapCache`)을 쓴다.
+- 클래스에 `@CacheConfig("books")`를 붙이면 캐시 이름 같은 설정을 메서드들이 공유하지만, 그것만으로 캐시가 켜지지는 않는다.
 - `@Cacheable(cacheNames = "concepts", key = "#id")`: 결과를 저장하고 재사용한다.
 - `@CacheEvict`: 데이터가 바뀔 때 캐시를 지운다. `@CachePut`: 항상 실행하고 결과로 캐시를 갱신한다.
-- 운영에서는 만료 시간(TTL)을 지원하는 Caffeine이나 Redis를 붙인다.
+- 캐시는 설정된 `CacheManager`에서 가져오며, 예를 들어 `CaffeineCacheManager`를 `cacheManager` 빈으로 둘 수 있다.
 
 ## 주의
-- 기본 메모리 캐시는 만료가 없어 계속 쌓인다.
-- 수정·삭제 경로에서 `@CacheEvict`를 빠뜨리면 오래된 데이터가 계속 보인다.
-- 프록시 방식이라 같은 클래스 내부 호출에는 캐시가 적용되지 않는다.
-- 사용자별로 다른 결과(권한, 찜 여부)를 키 없이 캐시하면 다른 사람의 데이터가 보인다.
+- 캐시에 낡은 데이터가 남지 않게 하려면 데이터를 바꾸는 경로에 `@CacheEvict`를 함께 두는 편이 안전하다.
+- `<cache:annotation-driven/>`을 DispatcherServlet의 `WebApplicationContext`에 두면 같은 컨텍스트의 컨트롤러만 살피고 서비스의 캐시 애너테이션은 찾지 않는다.
+- 캐시된 값은 호출자의 컨텍스트와 상관없이 돌려주므로, 결과를 바꾸는 값은 메서드 인자로 넘겨 키에 들어가게 한다.
 
 ## summary-beginner
 
@@ -33,19 +32,19 @@ reference: https://docs.spring.io/spring-framework/reference/integration/cache/a
 
 ## summary-senior
 
-캐시 추상화는 애너테이션 선언만으로 캐시 채우기·갱신·삭제를 분리해 준다. 대신 키 생성 규칙과 각 애너테이션의 실행 방식 차이를 개발자가 정확히 알아야 한다.
+캐시 추상화는 애너테이션 선언만으로 캐시 채우기·갱신·삭제를 분리해 준다. 대신 기본 키 생성기는 모든 메서드 시그니처에 맞지 않아, 메서드마다 SpEL `key`로 키를 정하는 방식이 권장된다.
 
 ## body-beginner
 
 도서관 안내 데스크를 떠올려 보세요. "이 책 어디 있어요?"라는 질문을 받을 때마다 서고를 다 뒤지면 오래 걸려요. 그래서 한 번 찾은 위치를 메모장에 적어 두고, 같은 질문이 오면 메모를 보고 바로 답해요. `@Cacheable`을 붙인 메서드도 이렇게 결과를 저장해 두고, 같은 인자로 다시 불리면 메서드를 실행하지 않고 저장한 값을 돌려줘요.
 
 ## 용어
-- 캐시: 결과를 잠시 저장해 두는 곳이에요. 키와 값을 짝지어 보관해요.
-- 키: 메모장에서 답을 찾는 기준이에요. 보통 메서드 인자로 만들어져요.
-- 캐시 비우기(evict): 낡거나 쓰지 않는 메모를 지우는 일이에요.
+- 캐시: 기본적으로 키와 값을 짝지어 두는 저장소예요.
+- 키: 캐시에서 값을 찾는 이름표로, 메서드를 부를 때마다 인자로 만들어져요.
+- 캐시 비우기(evict): 캐시에서 낡았거나 안 쓰는 데이터를 지우는 일이에요.
 
 ## 언제 보게 되나
-조회 메서드 위에 `@Cacheable("이름")`이, 수정·삭제 메서드 위에 `@CacheEvict`가 붙어 있는 코드를 보게 돼요. 데이터가 바뀌면 메모도 지워야 한다는 짝을 함께 기억해 두세요.
+책을 찾는 메서드 위에 `@Cacheable("books")`가 붙어 있으면, 그 결과를 `books`라는 캐시에 담아 둔다는 뜻이에요. 처음에는 `@Cacheable`과 `@CacheEvict`가 각각 어느 메서드에 붙어 있는지 짝지어 보며 읽어 보세요.
 
 ## body-junior
 
@@ -63,13 +62,13 @@ reference: https://docs.spring.io/spring-framework/reference/integration/cache/a
 
 ## 주의
 - `key`와 `keyGenerator`는 함께 쓸 수 없다. 둘 다 지정하면 예외가 난다. `cacheManager`와 `cacheResolver`도 마찬가지다.
-- 한 메서드에 `@CachePut`과 `@Cacheable`을 같이 붙이지 않는다. 하나는 호출을 건너뛰고 하나는 호출을 강제해 예상과 다르게 동작한다.
+- 메서드 결과 `#result`는 `unless`, `@CachePut`의 식, `beforeInvocation`이 false인 `@CacheEvict`의 식에서만 쓸 수 있다. 결과를 보고 저장을 막으려면 `unless = "#result.hardback"`처럼 `unless`를 쓴다.
 
 ## body-senior
 
 ## 설계 의도
 - 채우기(`@Cacheable`)·갱신(`@CachePut`)·삭제(`@CacheEvict`)를 별도 애너테이션으로 나눠 각 메서드의 의도를 선언으로 드러낸다.
-- `@Cacheable`·`@CachePut`·`@CacheEvict`·`@CacheConfig`는 메타 애너테이션으로 쓸 수 있다. 키·조건이 반복되면 `@SlowService` 같은 내 애너테이션으로 묶어 중복을 없애고, 코드에서 `org.springframework` import를 피할 수도 있다.
+- `@Cacheable`·`@CachePut`·`@CacheEvict`·`@CacheConfig`는 메타 애너테이션으로 쓸 수 있다. 키나 조건까지 적은 캐시 선언을 `@SlowService` 같은 내 애너테이션 하나로 바꾸면 선언 중복이 사라지고, 코드에 `org.springframework` import를 들일 수 없을 때도 쓸모 있다.
 
 ## 다른 선택지와 기준
 - 키: 메서드별 SpEL `key`가 기본 권장이고, 규칙이 복잡하거나 공유해야 하면 `keyGenerator` 빈을 지정한다.

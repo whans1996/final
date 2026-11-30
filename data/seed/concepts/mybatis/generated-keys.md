@@ -7,23 +7,22 @@ reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
 
 ## summary
 
-AUTO_INCREMENT로 만든 새 행의 id는 INSERT 후에야 정해진다. MyBatis의 useGeneratedKeys와 keyProperty를 쓰면 INSERT 직후 파라미터 객체에 그 id가 채워진다.
+MySQL·SQL Server처럼 자동 생성 키를 지원하는 DB에서는 useGeneratedKeys와 keyProperty로, DB가 만든 키를 INSERT에 넘긴 파라미터 객체의 프로퍼티에 받을 수 있다. 내부적으로는 JDBC getGeneratedKeys 메서드를 쓴다.
 
 ## body
 
 ## 핵심
 - `<insert useGeneratedKeys="true" keyProperty="id">`: DB가 만든 키를 파라미터 객체의 `id` 필드에 넣는다.
-- Mapper 메서드의 반환값(int)은 **영향받은 행 수**이지 id가 아니다. id는 파라미터 객체에서 꺼낸다.
-- 키를 받을 객체에는 값을 넣을 수 있는 필드(setter나 가변 필드)가 필요하다.
+- `keyProperty`는 `getGeneratedKeys`나 `<selectKey>`가 돌려준 키를 넣을 프로퍼티이고, 키 칼럼이 여러 개면 쉼표로 나열한다. id는 파라미터 객체에서 꺼낸다.
+- 두 속성은 insert·update 구문에만 적용되고, `useGeneratedKeys`의 기본값은 false다.
 
 ## 주의
-- record는 불변이라 keyProperty로 값을 채울 수 없다. INSERT용 파라미터는 가변 클래스로 두거나 `SELECT LAST_INSERT_ID()`를 따로 조회한다.
-- 반환값을 id로 착각해 쓰는 실수가 AI 코드에서 흔하다(항상 1이 나온다).
-- 여러 행 INSERT에서도 키를 받을 수 있지만 DB·드라이버에 따라 동작이 다르므로 확인한다.
+- 자동 생성 키를 지원하지 않는 DB에서는 `<selectKey>`로 키를 INSERT 전(BEFORE)이나 후(AFTER)에 조회해 프로퍼티에 넣는다.
+- 키 칼럼이 테이블의 첫 번째 칼럼이 아닌 DB(PostgreSQL 등)에서는 `keyColumn`으로 칼럼 이름을 지정해야 한다.
 
 ## summary-beginner
 
-번호표 기계에서 번호를 뽑아야 내 번호를 알 수 있듯, 새 글의 번호(id)는 DB에 저장한 뒤에야 정해져요. 그 번호를 저장 직후 내 객체에 바로 받아 오는 설정이에요.
+새 글을 저장하면 DB가 글 번호(id)를 알아서 매겨 줘요. `useGeneratedKeys`를 켜면 DB가 만든 그 번호를, 저장할 때 넘긴 객체에 바로 받아 올 수 있어요.
 
 ## summary-junior
 
@@ -35,14 +34,14 @@ AUTO_INCREMENT로 만든 새 행의 id는 INSERT 후에야 정해진다. MyBatis
 
 ## body-beginner
 
-은행 번호표를 떠올려 보세요. 기계 버튼을 누르기 전에는 내가 몇 번인지 몰라요. 버튼을 누르는 순간(INSERT) 번호가 정해지고, 그 종이를 손에 쥐어야(객체에 채워져야) 다음 일을 할 수 있죠.
+비유하자면 은행 번호표와 같아요. 번호는 내가 정하지 않고 기계(DB)가 매겨 주며, 그 종이를 손에 쥐어야(객체에 채워져야) 다음 일을 할 수 있어요.
 
 ## 용어
 - **자동 생성 키**: MySQL의 AUTO_INCREMENT처럼 DB가 새 행마다 알아서 매기는 번호예요.
 - **useGeneratedKeys**: "DB가 만든 번호를 받아 와 줘"라는 스위치예요. 켜지 않으면 받아 오지 않아요.
 - **keyProperty**: 받아 온 번호를 객체의 어느 칸(필드)에 넣을지 정하는 이름이에요.
 
-글을 저장하고 곧바로 "방금 만든 글 상세 페이지로 이동"하거나, 저장한 글에 태그를 이어서 붙이는 코드를 짤 때 이 설정이 필요해요. AI가 만든 매퍼 XML의 `<insert>` 태그에 이 두 속성이 붙어 있는지 확인해 보세요.
+MySQL이나 SQL Server처럼 자동 생성 키를 지원하는 DB라면 `<insert>`에 `useGeneratedKeys`와 `keyProperty` 두 속성만 붙이면 돼요. 자동 생성 키를 지원하지 않는 DB에서는 `<selectKey>`라는 다른 방법으로 비슷한 효과를 낼 수 있어요.
 
 ## body-junior
 
@@ -62,7 +61,6 @@ AUTO_INCREMENT로 만든 새 행의 id는 INSERT 후에야 정해진다. MyBatis
 
 ## 주의
 - 자동 생성 키를 지원하지 않는 DB에서는 이 설정 대신 `<selectKey>`로 키를 만든다.
-- 키를 받을 프로퍼티 이름이 틀리면 값이 채워지지 않으니 테스트로 확인한다.
 
 ## body-senior
 
@@ -71,11 +69,10 @@ MyBatis는 키 생성을 직접 하지 않고 JDBC 드라이버의 `getGenerated
 
 ## 다른 선택지
 - `<selectKey keyProperty order>`: 키를 구하는 별도 SQL을 둔다. `order="BEFORE"`면 키를 먼저 조회해 프로퍼티에 넣은 뒤 INSERT를 실행하고, `AFTER`면 INSERT 뒤에 selectKey를 실행한다. 자동 생성 키가 없는 DB에서 비슷한 효과를 낸다.
-- 문서에는 `<select affectData="true" flushCache="true">` 안에 `insert ... returning`을 써서 삽입한 행을 결과로 바로 받는 예도 있다. RETURNING을 지원하는 DB에서 키 외의 칼럼까지 한 번에 받을 때 고를 수 있다.
 
 ## 위험
-- `keyColumn`은 PostgreSQL처럼 키 칼럼이 첫 칼럼이 아닌 DB에서 필요하다. DB를 바꾸면 같은 매퍼가 엉뚱한 칼럼을 키로 받을 수 있다.
-- 키 결과가 파라미터 객체에 쓰이므로, 키를 담을 수 없는 객체를 넘기면 키를 잃는다. 키를 받는 객체 설계를 매퍼와 함께 정해야 한다.
+- `keyColumn`은 PostgreSQL처럼 키 칼럼이 첫 칼럼이 아닌 DB에서 필요하다.
+- 오라클 같은 DB는 insert 구문 안에서 일관된 호출 형태로 키를 처리하므로, 키를 얻는 방식이 DB마다 다르다는 점을 매퍼를 옮길 때 다시 확인해야 한다.
 
 ## example
 

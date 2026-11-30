@@ -7,21 +7,18 @@ reference: https://docs.spring.io/spring-framework/reference/integration/schedul
 
 ## summary
 
-@Async를 붙인 메서드는 호출한 스레드가 아니라 별도 스레드 풀에서 실행된다. 오래 걸리는 작업(분석, 메일 발송)을 요청 처리와 분리해 응답을 먼저 돌려줄 때 쓴다.
+@Async를 붙인 메서드는 부르면 호출한 쪽이 바로 반환되고, 실제 실행은 Spring `TaskExecutor`에 제출된 작업에서 일어난다. 호출자는 기다리지 않고 다른 일을 하다가, 값이 필요하면 `Future`의 `get()`으로 받는다.
 
 ## body
 
 ## 핵심
 - 설정 클래스에 `@EnableAsync`를 붙인다.
 - 반환 타입은 `void` 또는 `CompletableFuture<T>`.
-- Boot는 `ThreadPoolTaskExecutor`를 자동 구성한다. `spring.task.execution.pool.*`로 크기를 조정한다.
-- "요청 접수 → 202 응답 → 백그라운드 처리 → 상태를 DB에 기록 → 클라이언트가 조회" 패턴과 잘 맞는다.
+- Boot는 `ThreadPoolTaskExecutor`를 자동 구성한다. 이 실행기는 core·max 크기와 큐 용량을 빈 속성으로 설정한다.
 
 ## 주의
-- 프록시 방식이라 **같은 클래스 안에서 호출하면 비동기로 실행되지 않는다.** 다른 빈에서 호출한다.
 - `void` 메서드의 예외는 호출자에게 전달되지 않는다. 메서드 안에서 잡아 실패 상태를 기록하거나 `AsyncUncaughtExceptionHandler`를 둔다.
-- 호출한 스레드의 트랜잭션과 `SecurityContext`는 이어지지 않는다. 필요한 값(사용자 ID 등)은 파라미터로 넘긴다.
-- 커밋 전에 비동기 작업이 시작되면 아직 저장되지 않은 데이터를 읽을 수 있다. 커밋 후에 시작하려면 이벤트(`@TransactionalEventListener`)와 함께 쓴다.
+- 큐 용량은 기본으로 제한이 없어, 스레드가 모두 바쁠 때 작업이 계속 쌓이면 `OutOfMemoryError`가 날 수 있다. 큐가 무제한이면 max 크기도 효과가 없으니 큐 용량을 정해 둔다.
 
 ## summary-beginner
 
@@ -33,7 +30,7 @@ reference: https://docs.spring.io/spring-framework/reference/integration/schedul
 
 ## summary-senior
 
-`@Async`는 실행 방식을 `TaskExecutor` 추상화 뒤로 숨겨 호출 코드를 단순하게 만든다. 대신 `void` 메서드의 예외는 호출자에게 전달되지 않아 따로 처리해야 한다.
+`@Async`는 실행을 `TaskExecutor` 추상화에 맡겨 Java SE와 Jakarta EE 환경의 차이를 감춘다. 대신 `void` 메서드의 예외는 호출자에게 전달되지 않아 따로 처리해야 한다.
 
 ## body-beginner
 
@@ -46,15 +43,14 @@ reference: https://docs.spring.io/spring-framework/reference/integration/schedul
 - `Future`: 세탁소 영수증처럼, 나중에 결과를 찾아갈 수 있는 표예요.
 
 ## 언제 보게 되나
-오래 걸리는 작업을 요청 처리와 떼어 놓고 싶을 때 `@Async`가 붙은 메서드를 보게 돼요. 설정 클래스에 `@EnableAsync`가 함께 있어야 동작한다는 것부터 기억해 두세요.
+결과를 돌려주는 `@Async` 메서드라면 반환 타입이 `Future`나 `CompletableFuture`로 되어 있는 걸 보게 돼요. 설정 클래스에 `@EnableAsync`가 함께 있어야 동작한다는 것부터 기억해 두세요.
 
 ## body-junior
 
 ## 핵심
 - `@Configuration` 클래스에 `@EnableAsync`를 붙여야 `@Async`가 동작한다(`@Scheduled`는 `@EnableScheduling`).
-- `@Async` 메서드는 인자를 받을 수 있다. 컨테이너가 돌리는 예약 작업이 아니라 호출자가 평소처럼 부르기 때문이다.
 - 값을 돌려주려면 반환 타입이 `Future`여야 한다. `CompletableFuture`를 쓰면 다음 처리 단계와 바로 조합할 수 있다.
-- `@Async("otherExecutor")`처럼 이름을 주면 그 실행기로 돌린다.
+- XML로 켤 때는 `<task:annotation-driven executor="myExecutor"/>`처럼 `@Async` 메서드를 돌릴 실행기를 `executor` 속성으로 지정한다.
 
 ## 순서
 1. 호출자가 `@Async` 메서드를 부르면 즉시 반환된다.
@@ -64,7 +60,7 @@ reference: https://docs.spring.io/spring-framework/reference/integration/schedul
 
 ## 주의
 - `void` 메서드에서 던진 예외는 잡히지 않고 호출자에게 전달되지 않는다. `AsyncUncaughtExceptionHandler`로 처리한다. `Future`를 반환하면 예외는 `get()`을 부를 때 던져진다.
-- `@PostConstruct` 같은 생명주기 콜백에는 `@Async`를 함께 쓸 수 없다. 별도 초기화 빈이 대상 빈의 `@Async` 메서드를 부르게 한다.
+- `ThreadPoolTaskExecutor`는 활성 스레드가 core 크기보다 적으면 빈 스레드를 쓰고, core에 닿으면 큐에 넣고, 큐가 가득 차야 max 크기까지 스레드를 늘린다. max까지 차면 작업을 거부한다.
 
 ## body-senior
 

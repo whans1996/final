@@ -7,24 +7,23 @@ reference: https://docs.oracle.com/en/java/javase/17/language/records.html
 
 ## summary
 
-record는 값을 담기만 하는 불변 클래스를 한 줄로 선언하는 문법(Java 16+)이다. 생성자, getter, equals·hashCode·toString을 자동으로 만든다.
+record는 평범한 데이터 묶음을 일반 클래스보다 적은 상용구로 표현하는 특별한 클래스이며, 필드는 final이다. 생성자, getter, equals·hashCode·toString을 자동으로 만든다.
 
 ## body
 
 ## 핵심
 - `record Point(int x, int y) {}`만으로 필드, 생성자, 접근자 `x()`, `y()`가 생긴다. 접근자 이름에 `get`이 붙지 않는다.
 - 필드는 final이라 만든 뒤 바꿀 수 없다.
-- 요청·응답 DTO처럼 데이터를 나르는 객체에 잘 맞는다.
+- 단순한 "데이터 운반자"를 의도한 클래스라, 요청·응답 DTO처럼 값을 나르는 객체에 쓰기 좋다.
 
 ## 실무 패턴
-- 요청 DTO: 컴포넌트에 Bean Validation 어노테이션(`@NotBlank` 등)을 단다. Jackson이 record를 바로 역직렬화한다.
-- 응답 DTO: DB 행 객체에서 필요한 필드만 골라 담는 정적 팩토리 `from()`을 둔다.
-- 값 객체·메서드 반환 묶음(예: 결과 + 개수)에도 쓴다.
+- 요청 DTO: 컴포넌트에 애너테이션을 달면, 필드 대상 애너테이션은 자동으로 만들어지는 private final 필드에 붙는다.
+- 응답 DTO: record에도 static 메서드를 선언할 수 있어, `createGoldenRectangle`처럼 객체를 만들어 주는 정적 팩토리(`from()` 등)를 둘 수 있다.
+- 메서드 안에 로컬 record를 선언해 스트림 중간 결과(상인과 매출액)를 묶는 데도 쓴다.
 
 ## 주의
 - setter가 없으므로 값을 바꾸려면 새 객체를 만든다.
-- 필드가 final이어도 안에 담긴 `List`는 바뀔 수 있다. 완전히 불변으로 만들려면 compact 생성자에서 `List.copyOf`로 복사한다.
-- Lombok `@Data`·`@Getter` DTO와 섞여 있으면 접근자 이름(`name()`과 `getName()`)이 달라 매퍼·템플릿에서 헷갈린다.
+- compact 생성자 본문에서 매개변수를 바꿔 두면(`angle = Math.toRadians(angle)`) 바뀐 값이 필드에 대입된다. 담긴 `List`까지 바뀌지 않게 하려면 여기서 `List.copyOf` 복사본으로 바꿔 두는 편이 안전하다.
 
 ## summary-beginner
 
@@ -43,13 +42,13 @@ record는 단순한 데이터 운반자를 의도한 클래스다. 상용구 코
 택배 송장을 떠올려 보세요. 받는 사람, 주소, 연락처 칸만 정해 두면 양식이 완성되듯 record도 담을 값의 이름과 타입만 적으면 클래스가 완성돼요. 보통 클래스라면 필드, 생성자, 값을 꺼내는 메서드, 비교·출력 메서드를 손으로 다 써야 하지만 record는 이것을 자동으로 만들어 줘요. 한 번 만든 뒤에는 안의 값을 바꿀 수 없어서 값을 안전하게 주고받기 좋아요.
 
 ## 용어
-- 컴포넌트: `record Rectangle(double length, double width)`의 괄호 안에 적은 `length`, `width` 같은 항목이에요.
-- 접근자: 값을 꺼내는 메서드예요. record에서는 `length()`처럼 컴포넌트 이름 그대로 불러요.
-- 생성자: `new Rectangle(3, 4)`처럼 객체를 만들 때 실행되는 코드예요.
-- final: 한 번 정하면 다시 바꿀 수 없다는 뜻이에요.
+- 컴포넌트: 헤더 괄호 안에 적은 `length`, `width`처럼, 같은 이름의 필드와 접근자가 하나씩 만들어지는 항목이에요.
+- 접근자: `length()`처럼 컴포넌트와 이름·타입이 같은 public 메서드로, 그 값을 돌려줘요.
+- 생성자: `new Rectangle(4, 5)`로 객체를 만들 때 받은 값을 각 필드에 넣어 주는 부분이에요.
+- final: record의 필드에 붙는 표시로, 한 번 정한 값을 다시 바꿀 수 없다는 뜻이에요.
 
 ## 언제 보게 되나
-- AI가 만든 백엔드 코드에서 요청·응답 데이터를 담는 클래스가 `record`로 선언된 것을 자주 보게 돼요.
+- `List.of(new Contact("Sneha", "555-1234"), ...)`처럼 연락처 같은 작은 데이터 묶음을 목록으로 다루는 코드에서 보게 돼요.
 - 메서드 안에서 중간 결과를 잠깐 묶어 둘 때도 쓰여요.
 
 ## body-junior
@@ -72,7 +71,7 @@ record는 단순한 데이터 운반자를 의도한 클래스다. 상용구 코
 
 ## body-senior
 
-record는 상태 전체를 헤더에 드러내게 해서 생성자와 equals·hashCode·toString을 컴파일러가 대신 만들 수 있게 했다. 그 대가로 클래스는 암묵적으로 final이라 상속할 수 없고, 헤더 밖에 인스턴스 필드를 둘 수 없으며 native 메서드도 선언할 수 없다. 숨은 상태나 상속 계층이 필요하면 일반 클래스가 맞는 선택이다.
+record는 상태 전체를 헤더에 드러내게 해서 생성자와 equals·hashCode·toString을 컴파일러가 대신 만들 수 있게 했다. 그 대가로 클래스는 암묵적으로 final이라 상속할 수 없고, 헤더 밖에 인스턴스 필드를 둘 수 없으며 native 메서드도 선언할 수 없다. 헤더 밖의 상태나 상속이 필요하다면 일반 클래스로 만드는 편이 낫다.
 
 직렬화도 같은 원칙을 따른다. 무엇을 직렬화할지는 컴포넌트가 정하고 역직렬화는 캐노니컬 생성자가 맡으므로, writeObject·readObject·writeExternal 같은 메서드로 과정을 바꿀 수 없다. 생성자에 검증을 모아 두는 설계가 그래서 중요하다.
 

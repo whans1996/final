@@ -18,9 +18,9 @@ strict 모드는 `tsconfig.json`의 `"strict": true` 하나로 `noImplicitAny`·
 - `strictNullChecks`: 끄면 `null`·`undefined`를 어떤 타입에도 넣을 수 있고, 켜면 쓰기 전에 직접 처리해야 한다.
 
 ## 주의
-- 새 코드베이스는 가능하면 strict를 켜는 것이 권장된다. 기존 JS를 옮길 때는 느슨한 기본값으로 시작해 점점 올린다.
+- 기존 JS를 옮길 때는 느슨한 기본값으로 시작해 점점 올린다.
 - `tsc`는 타입 오류가 있어도 기본적으로 JS를 내보낸다. 오류가 있을 때 출력을 막으려면 `noEmitOnError`를 쓴다.
-- strict를 켠 뒤 생긴 오류를 AI 코드처럼 `any`나 `!`로 일괄 덮으면 켠 의미가 사라진다.
+- `any`를 쓰면 TypeScript를 쓰는 목적이 무너지기 쉬우니, strict를 켠 뒤 생긴 오류를 AI 코드처럼 `any`로 일괄 덮지 말자.
 
 ## summary-beginner
 
@@ -39,21 +39,21 @@ strict 모드는 TypeScript 검사를 '꼼꼼 모드'로 바꾸는 스위치예�
 strict 모드는 맞춤법 검사기의 '엄격하게' 설정과 비슷해요. 느슨하게 두면 큰 실수만 알려 주고, 엄격하게 두면 사소한 실수까지 짚어 주죠. TypeScript도 기본은 느슨해서, 엄격하게 바꿔야 비어 있을 수 있는 값이나 타입을 모르는 값을 짚어 줘요.
 
 ## 용어
-- `tsconfig.json`: TypeScript 설정 파일이에요. 여기서 `"strict": true`를 켜요.
-- `any`: '아무 타입이나 괜찮다'는 뜻이라, 이 값에는 타입 검사가 걸리지 않아요.
+- `tsconfig.json`: 여기에 `"strict": true`를 적으면 엄격한 검사 옵션이 한꺼번에 켜져요.
+- `any`: TypeScript가 타입을 추론하지 않을 때 기대는 가장 느슨한 타입으로, 그냥 JavaScript를 쓰는 것과 같은 상태예요.
 - `noImplicitAny`: 타입을 알 수 없어서 몰래 `any`가 된 곳을 오류로 알려 주는 옵션이에요.
-- `null`·`undefined`: '값이 없음'을 나타내는 JS 값이에요.
+- `null`·`undefined`: 기본 설정에서는 어떤 타입에도 넣을 수 있는 값이라 처리하는 걸 잊기 쉬워요.
 - `strictNullChecks`: 값이 없을 수 있는 경우를 먼저 확인하게 만드는 옵션이에요.
 
 ## 언제 보나요
-AI가 만든 프로젝트의 `tsconfig.json`에서 `"strict": true`를 보게 되고, 이 설정 때문에 "값이 null일 수 있다"는 오류를 만나게 돼요. 이 오류는 고장이 아니라 미리 찾아낸 실수 후보라고 생각하면 돼요.
+AI가 만든 프로젝트라면 `tsconfig.json`에 `"strict": true`가 있는지 먼저 확인해 보세요. 켜져 있으면 TypeScript가 코드를 실행하기 전에 null 처리를 잊은 곳 같은 실수를 오류로 알려 줘요.
 
 ## body-junior
 
 ## 핵심
 - `"strict": true`는 엄격 옵션을 한꺼번에 켜는 스위치다. 개별 옵션은 따로 끌 수 있다.
-- `noImplicitAny`는 타입을 추론하지 못해 `any`로 떨어진 변수·매개변수를 오류로 만든다. `any`는 타입 검사의 목적을 없애기 때문이다.
-- `strictNullChecks`를 켜면 `string`에 `null`을 넣을 수 없다. `string | null`로 드러낸 뒤 확인을 거쳐야 쓸 수 있다.
+- `noImplicitAny`는 타입을 추론하지 못해 `any`로 떨어진 변수·매개변수를 오류로 만든다. `any`를 쓰면 TypeScript를 쓰는 목적 자체가 무너지기 쉽기 때문이다.
+- `strictNullChecks`를 켜면 `string`에 `null`을 넣을 수 없다. `null`·`undefined` 처리를 명시적으로 만들어, 처리를 잊었는지 걱정할 일을 덜어 준다.
 
 ## 순서
 1. `tsc`가 코드를 읽고 설정된 엄격 옵션으로 타입을 검사한다.
@@ -63,8 +63,8 @@ AI가 만든 프로젝트의 `tsconfig.json`에서 `"strict": true`를 보게 �
 타입은 검사에만 쓰이고 출력에서 지워지므로, strict 여부는 실행 결과가 아니라 '어떤 실수를 미리 잡느냐'를 바꾼다.
 
 ## 주의
-- strict를 켠 뒤 쏟아진 오류를 `any`로 덮으면 검사가 다시 꺼진다.
-- 예제가 strict를 가정하는지 확인한다. 핸드북 예제도 따로 적지 않으면 strict가 켜진 상태를 가정한다.
+- 예제를 옮겨 올 때는 그 예제가 strict를 가정하는지 먼저 확인하자.
+- 핸드북 예제는 따로 적지 않으면 엄격 플래그를 모두 켠 상태로 쓰여 있다.
 
 ## body-senior
 
@@ -72,12 +72,11 @@ AI가 만든 프로젝트의 `tsconfig.json`에서 `"strict": true`를 보게 �
 기본값을 느슨하게 둔 것은 기존 JavaScript를 먼저 TypeScript로 옮길 수 있게 하려는 선택이다. 대신 그 상태에서는 null 처리 누락과 암묵적 `any`가 그대로 통과한다. strict 옵션은 이 검사 수준을 다이얼처럼 올리는 장치이고, 한 번에 다 켜는 `strict`와 개별 플래그를 함께 제공한다.
 
 ## 다른 선택지
-- 새 코드베이스: 처음부터 `strict`를 켜는 것이 권장된다.
 - 기존 JS 이전: 느슨한 기본값으로 시작해 엄격한 설정을 점차 늘린다. 오류가 있어도 JS를 내보내는 기본 동작이 이 과정을 돕는다.
 - 오류가 있는 코드가 출력되면 안 되면 `noEmitOnError`로 출력을 막는다.
 
 ## 위험
-`strictNullChecks`가 꺼져 있으면 `null`·`undefined`를 어떤 타입에도 넣을 수 있어, 문서가 '10억 달러짜리 실수'라고 부르는 null 처리 누락을 잡지 못한다. 같은 코드도 설정에 따라 오류 여부가 달라지므로, 다른 설정을 가정하고 만든 AI 코드를 붙여 넣을 때는 이 프로젝트의 tsconfig로 다시 검사한다.
+`strictNullChecks`가 꺼져 있으면 `null`·`undefined`를 어떤 타입에도 넣을 수 있어, 문서가 '10억 달러짜리 실수'라고 부르는 null 처리 누락을 잡지 못한다. 엄격 플래그는 하나씩 켜고 끌 수 있어 같은 코드도 설정에 따라 오류 여부가 달라지니, AI 코드를 붙여 넣을 때는 이 프로젝트의 tsconfig로 다시 검사하자.
 
 ## example
 

@@ -7,20 +7,19 @@ reference: https://docs.spring.io/spring-boot/how-to/data-initialization.html
 
 ## summary
 
-Flyway는 DB 스키마 변경을 버전이 붙은 SQL 파일로 관리하고, 애플리케이션 시작 시 아직 적용되지 않은 파일만 순서대로 실행한다. 모든 PC와 서버의 DB 구조를 같게 맞춘다.
+Flyway는 `V1__init.sql`처럼 버전이 붙은 SQL 스크립트로 DB 스키마를 만들고 초기화하는 마이그레이션 도구다. Flyway 모듈을 클래스패스에 넣으면 스프링 부트가 시작할 때 `Flyway.migrate()`로 마이그레이션을 실행한다.
 
 ## body
 
 ## 핵심
-- `V1__init.sql`, `V2__add_column.sql`: 버전 마이그레이션. 한 번만 실행된다.
-- `R__seed.sql`: 반복 마이그레이션. 내용(체크섬)이 바뀔 때마다 다시 실행된다. 시드 데이터·뷰에 쓴다.
-- 적용 이력은 `flyway_schema_history` 테이블에 체크섬과 함께 기록된다.
+- `V1__init.sql`, `V2__add_column.sql`: 버전 마이그레이션. 이름은 `V<VERSION>__<NAME>.sql`이고 버전은 `2_1`처럼 밑줄로 구분할 수 있다.
+- 스크립트는 기본으로 `classpath:db/migration`에 두며, 위치는 `spring.flyway.locations`로 바꾼다.
 - 스프링 부트는 의존성만 있으면 시작 시 자동으로 마이그레이션한다. Flyway 10 이상에서 MySQL을 쓰려면 `flyway-mysql` 모듈도 추가한다.
 
 ## 주의
-- **이미 적용된 V 파일을 고치면 체크섬이 달라 애플리케이션이 시작되지 않는다.** 수정할 내용은 새 버전 파일로 추가한다.
-- 두 사람이 같은 버전 번호를 동시에 만들면 충돌한다. 새 파일을 만들기 전에 최신 번호를 확인한다.
-- 운영 DB에서 `flyway clean`(전체 삭제)을 실행하지 않게 막는다(`spring.flyway.clean-disabled`, Boot 기본값 true).
+- 이미 적용된 V 파일을 고치기보다, 바꿀 내용은 새 버전 파일로 더하는 편이 안전하다.
+- Flyway를 쓰면서 `schema.sql`·`data.sql`을 함께 쓰는 것은 권장되지 않고, 지원도 앞으로 제거될 예정이다.
+- 여럿이 함께 작업한다면 새 파일을 만들기 전에 최신 버전 번호부터 확인하는 습관을 들이자.
 
 ## summary-beginner
 
@@ -32,7 +31,7 @@ Flyway 모듈을 클래스패스에 넣으면 Boot가 시작할 때 `Flyway.migr
 
 ## summary-senior
 
-Flyway 같은 마이그레이션 도구를 쓰면 스키마 생성 수단을 하나로 모아야 한다. `schema.sql`·`ddl-auto`의 간편함을 포기하는 대신 버전 붙은 스크립트로 스키마 변경을 관리한다.
+Flyway 같은 마이그레이션 도구를 쓰면 스키마 생성 수단을 하나로 모아야 한다. 이런 도구가 감지되면 `ddl-auto` 기본값이 `none`이 되어 스키마 생성을 마이그레이션 스크립트에 맡긴다.
 
 ## body-beginner
 
@@ -45,7 +44,7 @@ Flyway 같은 마이그레이션 도구를 쓰면 스키마 생성 수단을 하
 - `db/migration`: 이 파일들을 넣어 두는 기본 폴더예요.
 
 ## 언제 보게 되나
-프로젝트의 `src/main/resources/db/migration` 폴더에 번호 붙은 SQL 파일이 쌓여 있다면 Flyway를 쓰는 프로젝트예요. 테이블을 바꿀 때는 이 폴더에 새 번호의 파일을 더한다고 기억해 두세요.
+스프링 부트 프로젝트에 Flyway 모듈이 들어 있으면 `db/migration` 폴더에서 `V1__init.sql`, `V2__...sql` 같은 스크립트를 보게 돼요. 테이블을 바꾸고 싶다면 기존 파일을 고치기보다 새 번호의 파일을 더하는 편이 안전해요.
 
 ## body-junior
 
@@ -63,7 +62,7 @@ JPA `EntityManagerFactory`처럼 DB 초기화에 의존하는 빈은 Boot가 감
 
 ## 주의
 - Flyway를 쓰면서 `schema.sql`·`data.sql`을 함께 쓰지 않는다. 권장되지 않고, 지원도 앞으로 제거될 예정이다.
-- 테스트용 마이그레이션 파일은 uber jar나 컨테이너에 포함되지 않는다. 운영 데이터를 여기에 두지 않는다.
+- 테스트용 마이그레이션 파일은 테스트를 실행할 때만 돌고, uber jar나 컨테이너에 포함되지 않는다.
 
 ## body-senior
 
@@ -78,7 +77,7 @@ JPA `EntityManagerFactory`처럼 DB 초기화에 의존하는 빈은 Boot가 감
 - 본 앱과 다른 `DataSource`로 마이그레이션하려면 `@FlywayDataSource` 빈을 두거나 `spring.flyway.url`·`user`·`password`로 Flyway 전용 `DataSource`를 쓴다. 두 `DataSource`를 함께 두면 `@Bean`의 `defaultCandidate`를 false로 한다.
 
 ## 실제 위험
-- 프로필별로 `spring.flyway.locations`를 바꿔 dev 전용 마이그레이션을 돌릴 수 있지만, 그만큼 환경마다 실행된 스크립트 집합이 달라진다. 어떤 위치가 어느 프로필에서 켜지는지 문서로 남긴다.
+- 프로필별로 `spring.flyway.locations`를 바꿔 dev 전용 마이그레이션을 돌릴 수 있지만, 그만큼 환경마다 실행된 스크립트 집합이 달라진다. 어떤 위치가 어느 프로필에서 켜지는지 문서로 남겨 두는 편이 좋다.
 
 ## example
 

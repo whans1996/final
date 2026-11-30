@@ -7,27 +7,27 @@ reference: https://mybatis.org/mybatis-3/ko/configuration.html#typeHandlers
 
 ## summary
 
-TypeHandler는 자바 타입과 DB 컬럼 값을 서로 어떻게 바꿀지 정하는 MyBatis 확장 지점이다. JSON 컬럼을 객체로 읽거나, 값 객체를 문자열로 저장할 때 쓴다.
+TypeHandler는 MyBatis가 PreparedStatement에 파라미터를 넣고 ResultSet에서 값을 꺼낼 때 알맞은 자바 타입의 값을 다루게 해 준다. 지원하지 않거나 비표준인 타입은 TypeHandler를 직접 구현해 자바 타입에 매핑한다.
 
 ## body
 
 ## 핵심
-- `BaseTypeHandler<T>`를 상속해 저장(`setNonNullParameter`)과 조회(`getNullableResult` 3종)를 구현한다.
-- enum, java.time, 기본 타입은 MyBatis가 이미 처리한다. 직접 만들 일은 JSON·값 객체·암호화 컬럼 정도다.
-- 사용 위치: resultMap의 `<result typeHandler="...">`, 파라미터 `#{field, typeHandler=...}`, 또는 패키지 등록(`mybatis.type-handlers-package`)으로 전역 적용.
+- 지원하지 않는 타입은 TypeHandler 인터페이스를 구현해 직접 만든다. 문서 예제처럼 `BaseTypeHandler<T>`를 상속하면 저장용 `setNonNullParameter`와 조회용 `getNullableResult`를 구현하게 된다.
+- enum, java.time, 기본 타입은 MyBatis가 이미 처리한다.
+- 전역 적용은 설정 파일의 `<typeHandlers>`에 핸들러와 `javaType`을 등록하고, 특정 자리에만 쓰려면 SQL 구문에 사용할 핸들러를 명시한다.
 
 ## 주의
-- 전역 등록하면 같은 자바 타입을 쓰는 모든 매핑에 적용된다. 범위가 넓으면 의도하지 않은 컬럼까지 바뀐다. 필요한 매핑에만 지정하는 편이 안전하다.
-- 제네릭 타입(`List<FlowStep>`)은 실행 시점에 타입 정보가 지워지므로 배열 타입(`FlowStep[]`)이나 타입 정보를 넘기는 방식으로 처리한다.
-- JSON 파싱 실패 처리를 빠뜨리면 조회 전체가 실패한다.
+- 기존 타입(예: String과 VARCHAR)에 핸들러를 등록하면 이미 있는 핸들러를 덮어쓴다. 그래서 전역 등록보다 필요한 매핑에만 지정하는 편이 안전하다.
+- MyBatis는 DB 메타데이터로 타입을 판단하지 않으므로, 파라미터와 결과에 맞는 핸들러가 매핑되어 있는지 직접 확인해야 한다.
+- `@MappedJdbcTypes`를 붙인 핸들러는 결과 매핑에서 선택되지 않을 수 있으니, 필요하면 `includeNullJdbcType=true`를 준다.
 
 ## summary-beginner
 
-자바의 값과 DB의 값은 생김새가 달라서 중간에서 바꿔 주는 통역사가 필요해요. TypeHandler가 그 통역사이고, 기본 통역사가 모르는 타입이면 직접 만들어 붙일 수 있어요.
+TypeHandler는 자바 값과 DB 값 사이의 통역사 같은 거예요. MyBatis가 지원하지 않는 타입이라면 통역 규칙을 직접 만들어 그 타입에 연결할 수 있어요.
 
 ## summary-junior
 
-TypeHandler는 MyBatis가 `PreparedStatement`에 파라미터를 넣고 `ResultSet`에서 값을 꺼낼 때마다 쓰인다. `BaseTypeHandler<T>`를 상속해 `setNonNullParameter`와 `getNullableResult`를 구현하고 자바 타입에 매핑한다.
+TypeHandler는 MyBatis가 `PreparedStatement`에 파라미터를 넣고 `ResultSet`에서 값을 꺼낼 때마다 쓰인다. 지원하지 않는 타입은 TypeHandler 인터페이스를 구현하거나 `BaseTypeHandler<T>`를 상속해 만들고, 그 핸들러를 자바 타입에 매핑한다.
 
 ## summary-senior
 
@@ -35,14 +35,14 @@ MyBatis는 DB 메타데이터로 타입을 추론하지 않고 등록된 핸들�
 
 ## body-beginner
 
-해외 여행에서 환전소를 떠올려 보세요. 한국 돈(자바 값)을 내면 현지 돈(DB 값)으로 바꿔 주고, 돌아올 때는 반대로 바꿔 줘요. 문자열이나 숫자, 날짜처럼 흔한 돈은 기본 환전소가 이미 다 처리해 줘요. 그런데 우리 서비스만 쓰는 특별한 객체는 기본 환전소가 몰라서, 직접 환전 규칙을 만들어야 해요.
+TypeHandler는 해외 여행의 환전소에 비유할 수 있어요. 비유하면 한국 돈(자바 값)을 내면 현지 돈(DB 값)으로 바꿔 주고, 돌아올 때는 반대로 바꿔 주는 곳이에요. 문자열이나 숫자, 날짜처럼 흔한 돈은 기본 환전소가 이미 다 처리해 줘요. MyBatis가 지원하지 않는 특별한 타입은 환전 규칙을 직접 만들어 그 타입에 연결해야 해요.
 
 ## 용어
-- **TypeHandler**: 자바 값 ↔ DB 값 변환 규칙을 담은 클래스예요.
-- **JDBC 타입**: VARCHAR, NUMERIC처럼 DB 쪽에서 쓰는 값의 종류예요.
-- **enum**: 정해진 값 몇 개만 가질 수 있는 자바 타입이에요. MyBatis는 기본으로 이름을 저장해요.
+- **TypeHandler**: MyBatis가 SQL에 파라미터를 넣고 결과에서 값을 꺼낼 때, 값을 알맞은 자바 타입으로 다뤄 주는 클래스예요.
+- **JDBC 타입**: `@MappedJdbcTypes(JdbcType.VARCHAR)`처럼 핸들러에 지정하는 DB 쪽 값의 종류예요.
+- **enum**: MyBatis는 기본으로 `EnumTypeHandler`를 써서 enum 값을 이름으로 바꿔 저장해요.
 
-객체를 JSON 문자열로 한 칸에 저장하거나, enum을 숫자 코드로 저장하라는 요구가 생길 때 이 개념을 만나게 돼요. AI가 만든 코드에서 `extends BaseTypeHandler`가 보이면 "이 타입은 기본 변환으로 안 되나 보다"라고 생각하면 돼요.
+enum을 이름 대신 숫자 코드로 저장해야 할 때 이 개념을 만나게 돼요. 이때 설정 파일에 `EnumOrdinalTypeHandler`를 등록하면 순서 값으로 저장돼요. AI가 만든 코드에서 `extends BaseTypeHandler`가 보이면, 처음에는 그 핸들러가 어떤 자바 타입을 바꾸는지부터 찾아보세요.
 
 ## body-junior
 

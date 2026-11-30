@@ -7,22 +7,22 @@ reference: https://docs.spring.io/spring-boot/reference/testing/spring-boot-appl
 
 ## summary
 
-@SpringBootTest는 애플리케이션 전체를 띄우는 통합 테스트이고, @WebMvcTest는 컨트롤러 계층만 띄우는 슬라이스 테스트다. MockMvc로 실제 서버 없이 HTTP 요청을 보내 검증한다.
+테스트 클래스에 `@SpringBootTest`나 `@WebMvcTest(대상 컨트롤러.class)`를 붙여 스프링 부트 애플리케이션을 시험한다. MockMvc로 실제 서버 없이 HTTP 요청을 보내 검증한다.
 
 ## body
 
 ## 핵심
-- `@SpringBootTest` + `@AutoConfigureMockMvc`: 컨트롤러부터 DB까지 실제 빈으로 검증한다. 느리지만 믿을 만하다.
-- `@WebMvcTest(XxxController.class)`: MVC 관련 빈만 올리고 Service는 가짜로 바꾼다. 빠르다.
+- `@SpringBootTest` + `@AutoConfigureMockMvc`: 컨트롤러부터 DB까지 실제 빈으로 검증한다.
+- `@WebMvcTest(XxxController.class)`: 대상 컨트롤러를 지정하고, 그 컨트롤러가 쓰는 서비스는 `@MockitoBean` 필드로 가짜를 넣는다.
 - MockMvc: `perform(get(...))` → `andExpect(status().isOk())`, `jsonPath("$.field")`로 응답을 검사한다.
 
 ## 최신 문법
-- Spring Framework 6.2·Boot 3.4부터 가짜 빈은 `@MockitoBean`으로 만든다. 예전 `@MockBean`은 사용 중단(deprecated)되었다.
+- Spring Framework 6.2·Boot 3.4부터 가짜 빈은 `@MockitoBean`으로 만든다.
 - AssertJ 스타일의 `MockMvcTester`도 추가되었다.
 
 ## 주의
-- 테스트마다 다른 설정(`@MockitoBean` 조합, 프로퍼티)을 쓰면 스프링 컨텍스트를 재사용하지 못해 전체 테스트가 느려진다.
-- 테스트끼리 DB 데이터가 섞이지 않게 `@Transactional` 롤백이나 정리 스크립트를 쓴다.
+- `MockMvcTester`는 AssertJ가 클래스패스에 있을 때 쓸 수 있다.
+- 실제 포트로 띄워 시험하려면 `@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)`로 바꾸고 `RestTestClient`로 요청한다.
 
 ## summary-beginner
 
@@ -34,7 +34,7 @@ reference: https://docs.spring.io/spring-boot/reference/testing/spring-boot-appl
 
 ## summary-senior
 
-슬라이스 테스트와 Mock MVC는 실제 HTTP 서버를 띄우지 않아 빠른 대신, 가짜로 바꾼 빈과 서버 밖 동작은 검증하지 못한다. 그래서 무엇을 실제 빈으로 두고 무엇을 가짜로 둘지가 테스트 설계의 핵심이다.
+`@WebMvcTest` 슬라이스는 대상 컨트롤러가 쓰는 서비스를 `@MockitoBean`으로 바꿔 검증 범위를 컨트롤러로 좁히는 대신, 가짜로 바꾼 서비스의 실제 동작은 검증 밖으로 뺀다. 그래서 무엇을 실제 빈으로 두고 무엇을 가짜로 둘지가 테스트 설계의 핵심이다.
 
 ## body-beginner
 
@@ -57,15 +57,15 @@ AI가 컨트롤러를 만들고 나서 테스트도 써 달라고 하면 `@WebMv
 - `@SpringBootTest`에 `@AutoConfigureMockMvc`를 더하면 `MockMvc`를 주입받아 `mvc.perform(get("/")).andExpect(status().isOk())`로 검증한다.
 - `@WebMvcTest`도 `MockMvc`를 자동 구성한다. AssertJ가 있으면 `MockMvcTester`도 자동 구성되어 `assertThat(mvc.get().uri("/")).hasStatusOk()`처럼 쓸 수 있다.
 - `@WebMvcTest`에서 컨트롤러가 의존하는 서비스는 `@MockitoBean`으로 가짜 빈을 만들고 BDDMockito의 `given(...).willReturn(...)`으로 대답을 정한다.
-- JSON 직렬화만 보려면 `@JsonTest`와 `JacksonTester`를 쓴다.
+- `@WebMvcTest`에 `@AutoConfigureRestTestClient`를 더하면 같은 컨트롤러를 `RestTestClient`로도 시험할 수 있다.
 
 ## 순서
-1. 테스트 애너테이션이 필요한 범위의 컨텍스트를 올린다.
+1. 테스트 클래스에 `@WebMvcTest`를 붙이고 `MockMvcTester` 같은 클라이언트를 `@Autowired`로 주입받는다.
 2. `@MockitoBean` 필드가 컨텍스트 안의 해당 빈을 가짜로 바꾼다.
 3. 테스트 메서드에서 `given(...)`으로 가짜의 대답을 먼저 정한다.
 4. 요청을 보내고 상태·본문을 검증한다.
 
-대답을 먼저 정해 두지 않으면 컨트롤러가 가짜 서비스에서 기대한 값을 받지 못하므로 3이 4보다 앞선다.
+공식 예제도 `given(...).willReturn(...)`으로 대답을 정한 다음에 요청을 보내고 결과를 검사한다.
 
 ## 주의
 - `MockMvcTester`는 AssertJ가 클래스패스에 있을 때만 자동 구성된다.
@@ -83,10 +83,10 @@ Mock MVC는 전체 HTTP 서버를 띄우지 않고 MVC 컨트롤러를 빠르게
 - `WebTestClient`: 스프링 WebFlux가 클래스패스에 있을 때 쓴다.
 - `@AutoConfigureRestDocs`를 붙이면 같은 테스트에서 API 문서 조각을 만든다.
 
-고르는 기준은 팀이 쓰는 단언 스타일과 웹 스택이다. 한 프로젝트 안에서는 하나로 맞추는 편이 읽기 쉽다.
+AssertJ 단언을 원하면 `MockMvcTester`나 `RestTestClientResponse`를, WebFlux가 클래스패스에 있으면 `WebTestClient`를 고른다.
 
 ## 위험
-- 슬라이스 테스트만 있으면 서비스·DB 계층과 붙였을 때의 문제를 놓친다. 핵심 흐름은 `@SpringBootTest`로 한 번 더 확인하는 편이 안전하다.
+- 가짜 빈은 `given(...).willReturn(...)`으로 정해 둔 값을 돌려줄 뿐이다. 서비스와 붙인 흐름은 `@SpringBootTest` 테스트로 한 번 더 확인해 두기를 권한다.
 
 ## example
 

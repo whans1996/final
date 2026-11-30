@@ -7,27 +7,26 @@ reference: https://docs.spring.io/spring-framework/reference/core/beans/context-
 
 ## summary
 
-스프링 이벤트는 "어떤 일이 일어났다"를 발행하고 관심 있는 리스너가 받아 처리하게 해 서비스 간 직접 호출을 줄인다. @TransactionalEventListener는 트랜잭션이 커밋된 뒤에만 리스너를 실행한다.
+스프링 이벤트는 `ApplicationEventPublisher`로 이벤트를 발행하면 관리되는 빈의 `@EventListener` 메서드가 받아 처리하는 구조다. @TransactionalEventListener는 기본으로 트랜잭션이 커밋된 뒤에 리스너를 실행한다.
 
 ## body
 
 ## 핵심
-- `ApplicationEventPublisher.publishEvent(이벤트)`로 발행한다. 이벤트는 보통 record로 만든다.
+- `ApplicationEventPublisher.publishEvent(이벤트)`로 발행한다. 스프링 4.2부터는 `ApplicationEvent`를 상속하지 않은 객체도 이벤트로 발행할 수 있다.
 - `@EventListener`: 발행 즉시 같은 스레드·같은 트랜잭션 안에서 실행된다.
-- `@TransactionalEventListener`: 기본 단계가 `AFTER_COMMIT`이다. 롤백되면 실행되지 않으므로 "저장이 확정된 뒤 알림·비동기 작업 시작"에 맞다.
+- `@TransactionalEventListener`: 기본 단계 `AFTER_COMMIT`에서, 즉 발행자의 트랜잭션이 커밋된 뒤에 실행된다.
 - `@Async`와 함께 쓰면 커밋 후 별도 스레드에서 처리한다.
 
 ## AI 코드에서 보이는 모습
-가입 후 환영 메일, 글 작성 후 활동 피드 기록, 분석 접수 후 파이프라인 시작처럼 "주 작업 + 부가 작업"을 나눌 때 쓴다.
+공식 예제에서는 메일 서비스가 차단 목록에 있는 주소를 만나면 `BlockedListEvent`를 발행하고, 알림을 맡은 다른 빈이 `@EventListener`로 그 이벤트를 받아 처리한다.
 
 ## 주의
-- 트랜잭션 없이 발행하면 `@TransactionalEventListener`는 실행되지 않는다(`fallbackExecution = true`로 바꿀 수 있다).
-- `AFTER_COMMIT` 리스너 안에서 DB에 쓰려면 이미 끝난 트랜잭션에 참여할 수 없으므로 `REQUIRES_NEW` 트랜잭션을 연다.
-- 이벤트 흐름이 많아지면 코드만 보고 실행 순서를 추적하기 어렵다. 꼭 필요한 곳에만 쓴다.
+- 비동기 리스너가 던진 예외는 호출한 쪽으로 전파되지 않는다.
+- `EntityCreatedEvent<Person>`처럼 제네릭으로 거르는 리스너는 타입 소거 때문에, 발행한 이벤트가 제네릭 파라미터를 확정한 타입일 때만 동작한다.
 
 ## summary-beginner
 
-애플리케이션 이벤트는 사내 방송 같은 거예요. 한 곳에서 "회원 가입이 끝났어요!" 하고 알리면, 그 소식을 듣고 싶은 곳들이 각자 알아서 할 일을 해요.
+애플리케이션 이벤트는 한 빈이 "이런 일이 있었어요"라고 이벤트를 발행하면, 그 이벤트를 받기로 한 리스너 메서드들이 받아서 처리하는 방식이에요.
 
 ## summary-junior
 
@@ -39,18 +38,18 @@ reference: https://docs.spring.io/spring-framework/reference/core/beans/context-
 
 ## body-beginner
 
-학교 방송을 떠올려 보세요. 방송실에서 "급식 준비 끝났습니다"라고 알리면, 각 반은 그 방송을 듣고 각자 급식실로 가요. 방송실은 어느 반이 듣고 있는지 몰라도 돼요. 스프링의 이벤트도 같아요. 한 서비스가 "이런 일이 일어났다"를 알리기만 하면, 관심 있는 다른 클래스들이 소식을 받아 처리해요.
+처음에는 학교 방송에 빗대어 생각하면 쉬워요. 방송실이 알리면 듣고 있던 반들이 각자 움직이는 모습을 떠올려 보세요. 스프링에서는 한 빈이 `ApplicationEventPublisher`의 `publishEvent()`로 이벤트를 알리면, `@EventListener`가 붙은 메서드가 그 이벤트를 받아요.
 
-이렇게 하면 회원 가입 서비스가 메일 발송, 포인트 지급 같은 부가 작업 코드를 직접 부르지 않아도 돼요.
+공식 문서 예제에서는 메일 서비스가 차단된 주소를 만나면 이벤트를 알리고, 알림을 맡은 다른 빈이 그 이벤트를 받아 처리해요.
 
 ## 용어
-- 이벤트: "무슨 일이 일어났다"를 담은 작은 객체예요.
-- 발행(publish): 이벤트를 알리는 거예요.
-- 리스너(listener): 이벤트를 듣고 처리하는 메서드예요.
-- 동기: 리스너가 처리를 다 끝낼 때까지 알린 쪽이 기다리는 방식이에요.
+- 이벤트: 일어난 일을 담아 발행하는 객체예요. 스프링 4.2부터는 아무 객체나 이벤트로 보낼 수 있어요.
+- 발행(publish): `publishEvent()`를 불러 이벤트를 리스너들에게 보내는 일이에요.
+- 리스너(listener): 이벤트를 받아 처리하는 쪽이에요. 관리되는 빈의 메서드에 `@EventListener`를 달면 리스너가 돼요.
+- 동기: 기본 설정에서는 `publishEvent()`가 모든 리스너의 처리가 끝날 때까지 기다려요. 이걸 동기 방식이라고 해요.
 
 ## 언제 보게 되나요
-AI가 만든 코드에서 `publisher.publishEvent(new ...Event(...))`와 `@EventListener`가 붙은 메서드가 짝으로 보이면 이벤트를 쓰는 거예요. `@TransactionalEventListener`는 그중에서 트랜잭션 결과에 맞춰 리스너를 실행하는 변형이에요.
+코드에서 `publishEvent(...)` 호출과 `@EventListener`가 붙은 메서드가 함께 보이면 이벤트를 쓰는 코드라고 보면 돼요. `@TransactionalEventListener`는 그중에서 트랜잭션 결과에 맞춰 리스너를 실행하는 변형이에요.
 
 ## body-junior
 
@@ -80,7 +79,7 @@ AI가 만든 코드에서 `publisher.publishEvent(new ...Event(...))`와 `@Event
 - 기본 전략 바꾸기: `applicationEventMulticaster`라는 이름의 빈으로 `SimpleApplicationEventMulticaster`를 구성해 전체 이벤트 처리를 비동기로 바꿀 수 있다. 이 경우에도 ThreadLocal과 로깅 컨텍스트는 전파되지 않는다.
 - 트랜잭션 결과에 맞춰 실행해야 하는 부가 작업에는 `@TransactionalEventListener`를 쓴다.
 
-고르는 기준은 "리스너가 발행자의 트랜잭션과 같이 성공·실패해야 하는가"다.
+리스너가 발행자의 트랜잭션 컨텍스트 안에서 돌아야 하면 기본 동기 방식을, 리스너를 별도 스레드에서 처리해야 하면 `@Async`를 고른다.
 
 ## 위험
 - 비동기로 바꾸면 요청 ID 같은 로깅 컨텍스트가 리스너 로그에서 빠져 추적이 어려워진다.
