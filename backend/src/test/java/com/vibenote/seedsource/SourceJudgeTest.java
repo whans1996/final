@@ -228,10 +228,125 @@ class SourceJudgeTest {
                 .containsExactly("어긋남 1", "근거 없음 1/2");
     }
 
+    // ── K-3c AC1 ADVICE (학습 조언·권장·비유) ──
+
+    @Test
+    void AC1_ADVICE는_근거_단락이_없어도_통과하고_적은_근거_단락은_저장한다() {
+        String advice =
+                """
+                {"sentences":[
+                  {"no":1,"verdict":"ADVICE","passages":[],"reason":"학습 조언"},
+                  {"no":2,"verdict":"ADVICE","passages":[2],"reason":"권장"}]}
+                """;
+
+        Judgement j = new SourceJudge(replying(advice)).judge(CARD, SENTENCES, PASSAGES);
+
+        assertThat(requests).hasSize(1);
+        assertThat(j.failure()).isNull();
+        assertThat(j.verdicts())
+                .extracting(Verdict::verdict, Verdict::passages)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("ADVICE", List.of()),
+                        org.assertj.core.groups.Tuple.tuple("ADVICE", List.of(2)));
+    }
+
+    @Test
+    void AC1_모르는_판정_값이면_다시_묻는다() {
+        String unknown =
+                """
+                {"sentences":[
+                  {"no":1,"verdict":"OPINION","passages":[],"reason":"r"},
+                  {"no":2,"verdict":"SUPPORTED","passages":[2],"reason":"r"}]}
+                """;
+
+        Judgement j = new SourceJudge(replying(unknown, unknown)).judge(CARD, SENTENCES, PASSAGES);
+
+        assertThat(requests).hasSize(2);
+        assertThat(j.failure()).contains("1번 판정 값 오류 OPINION");
+    }
+
+    @Test
+    void AC1_프롬프트는_ADVICE를_정의하고_사실을_주장하는_부분이_있으면_ADVICE가_아니라고_적는다() {
+        new SourceJudge(replying(OK)).judge(CARD, SENTENCES, PASSAGES);
+        String prompt = requests.get(0).prompt();
+
+        assertThat(prompt)
+                .contains("`ADVICE`")
+                .contains("동작·기본값·API·옵션처럼 사실을 주장하는 부분이 있으면")
+                .doesNotContain("권장 문장도 단락에 근거가 없으면 `NOT_FOUND`");
+    }
+
+    @Test
+    void AC1_스키마_enum과_판정_검증과_mock_fixture가_같은_4값이다() throws Exception {
+        tools.jackson.databind.ObjectMapper json =
+                tools.jackson.databind.json.JsonMapper.builder().build();
+        tools.jackson.databind.JsonNode schema =
+                json.readTree(
+                        java.nio.file.Files.readString(
+                                java.nio.file.Path.of(
+                                        "src/main/resources/llm-schemas/seed_source.json")));
+        List<String> enumValues = new ArrayList<>();
+        schema.at("/properties/sentences/items/properties/verdict/enum")
+                .forEach(e -> enumValues.add(e.asString()));
+        String fixture =
+                java.nio.file.Files.readString(
+                        java.nio.file.Path.of("src/main/resources/llm-fixtures/seed_source.json"));
+        List<String> errors = new ArrayList<>();
+        int count = json.readTree(fixture).path("sentences").size();
+
+        List<Verdict> parsed = SourceJudge.parse(fixture, count, 1, errors);
+
+        assertThat(enumValues)
+                .containsExactlyInAnyOrder("SUPPORTED", "CONTRADICTED", "NOT_FOUND", "ADVICE");
+        assertThat(SourceJudge.VERDICTS).containsExactlyInAnyOrderElementsOf(enumValues);
+        assertThat(errors).isEmpty();
+        assertThat(parsed).extracting(Verdict::verdict).contains("ADVICE");
+    }
+
+    // ── K-3c AC2 근거 없음 비율의 분모 = 판정 문장 − ADVICE ──
+
+    @Test
+    void AC2_근거_없음_비율의_분모에서_ADVICE를_뺀다() {
+        // 20문장 중 ADVICE 8, 근거 없음 4 → 4/12 = 33%
+        assertThat(SourceJudge.flagReasons(true, null, judged(20, 4, 8)))
+                .containsExactly("근거 없음 4/12");
+        // ADVICE를 분모에 넣었다면 4/20 = 20%로 통과했을 카드다
+    }
+
+    @Test
+    void AC2_분모_기준_29퍼센트는_플래그가_아니고_30퍼센트는_플래그다() {
+        assertThat(SourceJudge.flagReasons(true, null, judged(110, 29, 10))).isEmpty();
+        assertThat(SourceJudge.flagReasons(true, null, judged(110, 30, 10)))
+                .containsExactly("근거 없음 30/100");
+    }
+
+    @Test
+    void AC2_분모가_0이면_근거_없음_규칙은_플래그를_내지_않는다() {
+        assertThat(SourceJudge.flagReasons(true, null, judged(5, 0, 5))).isEmpty();
+    }
+
+    @Test
+    void AC2_어긋남_규칙은_ADVICE가_있어도_그대로다() {
+        List<Verdict> v = new ArrayList<>();
+        v.add(new Verdict(1, "ADVICE", List.of(), "r"));
+        v.add(new Verdict(2, "ADVICE", List.of(), "r"));
+        v.add(new Verdict(3, "CONTRADICTED", List.of(1), "r"));
+
+        assertThat(SourceJudge.flagReasons(true, null, new Judgement(v, null, "m", 0, 0, 1)))
+                .containsExactly("어긋남 1");
+    }
+
     private static Judgement judged(int total, int notFound) {
+        return judged(total, notFound, 0);
+    }
+
+    /** 앞 notFound개는 NOT_FOUND, 그다음 advice개는 ADVICE, 나머지는 SUPPORTED */
+    private static Judgement judged(int total, int notFound, int advice) {
         List<Verdict> v = new ArrayList<>();
         for (int i = 1; i <= total; i++) {
-            v.add(new Verdict(i, i <= notFound ? "NOT_FOUND" : "SUPPORTED", List.of(), "r"));
+            String verdict =
+                    i <= notFound ? "NOT_FOUND" : i <= notFound + advice ? "ADVICE" : "SUPPORTED";
+            v.add(new Verdict(i, verdict, List.of(), "r"));
         }
         return new Judgement(v, null, "m", 0, 0, 1);
     }

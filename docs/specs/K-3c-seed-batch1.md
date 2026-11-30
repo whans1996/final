@@ -114,8 +114,8 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 
 - [x] 브랜치 `feature/K-3c-seed-batch1`
 - [ ] Flyway 마이그레이션 (없음)
-- [ ] AC1~AC4·AC9·AC12 실패 테스트 작성 (red)
-- [ ] ADVICE·플래그 분모·v2·chars·본문 짧음 경고·dockerfile·이해도 표본 (green)
+- [x] AC1~AC4·AC8(① 6칸 경고)·AC9·AC12 실패 테스트 작성 (red)
+- [x] ADVICE·플래그 분모·v2·chars·본문 짧음 경고·6칸 경고·dockerfile·이해도 표본 (green)
 - [ ] DS-01 출처 등록 (datasets.json·09, 라이선스 원문 확인)
 - [ ] reference 15장 교체 (`-Pjudge=none`으로 chars 확인)
 - [ ] +60장 원고·예제 (① ② 통과)

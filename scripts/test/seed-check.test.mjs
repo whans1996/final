@@ -1,6 +1,7 @@
 // 시드 카드 검사 보고서·종료 코드 (K-3a AC10). --be 없이 돈다
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +10,16 @@ import { ROOT } from '../lib/common.mjs';
 import { buildSql, parseCard, readCards, renderCard } from '../lib/seed/card.mjs';
 import { cardHash, cardKey } from '../lib/seed/source.mjs';
 
+// K-3c AC8부터 수준별 절 6칸이 없으면 ① 경고다. 기존 합계(K-3a·K-3b)가 바뀌지 않게 기본 픽스처는 6칸을 채운다
+const LEVELS = {
+  summary_beginner: '예외는 일이 틀어졌을 때 울리는 알림이다.',
+  summary_junior: 'throw로 던지고 try-catch로 받는다.',
+  summary_senior: '검사 예외와 비검사 예외의 경계를 설계한다.',
+  body_beginner: '- 예외는 경보기처럼 문제를 알린다.',
+  body_junior: '- throw new IllegalStateException()으로 던진다.',
+  body_senior: '- 검사 예외는 호출자에게 처리를 강제한다.',
+};
+
 const row = (over = {}) => ({
   name: '예외 처리',
   category: 'java',
@@ -16,6 +27,7 @@ const row = (over = {}) => ({
   summary: '예외는 정상 흐름을 벗어난 상황을 호출한 쪽에 알리는 방법이다. 커스텀 예외로 원인을 드러낸다.',
   body: '## 핵심\n' + '본문 문장이다. '.repeat(20),
   reference_url: 'https://docs.oracle.com/javase/tutorial/essential/exceptions/',
+  ...LEVELS,
   ...over,
 });
 
@@ -110,7 +122,7 @@ const sourceEntry = (card, over = {}) => ({
   pageHash: 'aaaaaaaaaaaaaaaa',
   model: 'gpt-4.1-mini',
   respondedModel: 'gpt-4.1-mini-2025-04-14',
-  promptVersion: 'seed-source-v1',
+  promptVersion: 'seed-source-v2',
   judgedAt: '2026-11-30',
   sentences: [
     { section: 'summary', no: 1, text: '첫 문장이다.', verdict: 'SUPPORTED', passages: [1], reason: '단락 1' },
@@ -155,7 +167,10 @@ test('K3b_AC10_판정_없음·낡음·플래그는_경고이고_오류가_아니
     const r = f.runSource();
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const json = r.json();
-    assert.deepEqual(json.source.totals, { judged: 2, flagged: 2, stale: 1, missing: 1 });
+    // K-3c AC3에서 문장 판정 분포(verdicts)가 더해졌다. 여기서는 카드 집계만 본다
+    const { verdicts, ...cardTotals } = json.source.totals;
+    assert.deepEqual(cardTotals, { judged: 2, flagged: 2, stale: 1, missing: 1 });
+    assert.deepEqual(verdicts, { SUPPORTED: 2, CONTRADICTED: 2, NOT_FOUND: 0, ADVICE: 0 });
     const third = json.issues.filter((i) => i.stage === '③');
     assert.ok(third.every((i) => i.severity === 'warn'));
     const msg = (key) => third.filter((i) => i.file.endsWith(`/${key}.md`)).map((i) => i.message).join(' | ');
@@ -192,7 +207,7 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
   try {
     mkdirSync(join(f.pages, 'java'), { recursive: true });
     const flaggedCard = readCards(join(f.dir, 'concepts'), ROOT).find((c) => cardKey(c.file) === 'java/flagged');
-    const cache = (pageHash, promptVersion = 'seed-source-v1', hash = cardHash(flaggedCard), reference = flaggedCard.front.reference) =>
+    const cache = (pageHash, promptVersion = 'seed-source-v2', hash = cardHash(flaggedCard), reference = flaggedCard.front.reference) =>
       writeFileSync(
         join(f.pages, 'java', 'flagged.json'),
         JSON.stringify({ pageHash, promptVersion, cardHash: hash, reference, passages: [{ no: 1, index: 0, text: '첫 단락' }, { no: 2, index: 3, text: 'Only public methods are proxied.' }] }),
@@ -204,9 +219,9 @@ test('K3b_AC10_페이지_캐시의_해시가_판정_때와_같을_때만_근거_
     cache('aaaaaaaaaaaaaaaa', 'seed-source-v0'); // 판정 방식이 다르면 단락 번호가 다른 단락을 가리킬 수 있다
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
     // judge=none으로 바뀐 카드·reference의 단락을 받았다가 카드를 되돌리면 캐시는 판정 때 입력이 아니다 (Codex 리뷰)
-    cache('aaaaaaaaaaaaaaaa', 'seed-source-v1', '0000000000000000');
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v2', '0000000000000000');
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
-    cache('aaaaaaaaaaaaaaaa', 'seed-source-v1', undefined, 'https://docs.oracle.com/other/');
+    cache('aaaaaaaaaaaaaaaa', 'seed-source-v2', undefined, 'https://docs.oracle.com/other/');
     assert.doesNotMatch(f.runSource().md(), /Only public methods/);
   } finally {
     f.cleanup();
@@ -280,6 +295,168 @@ test('K3b_AC10_결과_파일의_필드_형식이_틀려도_종료_코드_0이고
     const r = f.run('--source-check', storeFile);
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.ok(r.json().issues.some((i) => i.stage === '③' && i.severity === 'warn' && /결과 파일을 읽을 수 없음/.test(i.message)));
+  } finally {
+    f.cleanup();
+  }
+});
+
+// ── K-3c 판정 보완 (AC3·AC4)·수준별 절 경고 (AC8)·dockerfile (AC9)·이해도 표본 (AC12) ──
+
+/** 카드 하나와 그 판정 결과로 seed-check를 돌린다 */
+function oneCard(over, entryOver, blocks) {
+  const f = fixture([['java/one.md', row({ name: '한 장', ...over }), blocks]]);
+  const card = readCards(join(f.dir, 'concepts'), ROOT)[0];
+  const storeFile = join(f.dir, 'source-check.json');
+  if (entryOver !== undefined) writeFileSync(storeFile, JSON.stringify({ version: 1, cards: { 'java/one': sourceEntry(card, entryOver) } }));
+  const r = f.run('--source-check', storeFile);
+  const third = r.json().issues.filter((i) => i.stage === '③').map((i) => i.message);
+  return { f, r, third };
+}
+
+test('K3c_AC3_v1_결과는_판정_낡음으로_경고한다', () => {
+  const { f, r, third } = oneCard({}, { promptVersion: 'seed-source-v1' });
+  try {
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(third, [`③ 판정 낡음 (판정 방식이 바뀜: seed-source-v1 → seed-source-v2) → LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)`]);
+    assert.equal(r.json().source.totals.stale, 1);
+    assert.equal(r.json().source.totals.flagged, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3c_AC3_판정_방식_버전이_BE_SourceJudge와_같다', async () => {
+  const { PROMPT_VERSION } = await import('../lib/seed/source.mjs');
+  const java = readFileSync(join(ROOT, 'backend/src/test/java/com/vibenote/seedsource/SourceJudge.java'), 'utf8');
+  assert.equal(PROMPT_VERSION, /PROMPT_VERSION = "([^"]+)"/.exec(java)[1]);
+  assert.equal(PROMPT_VERSION, 'seed-source-v2');
+});
+
+test('K3c_AC3_문장_판정_분포에_ADVICE_칸이_있고_ADVICE_문장은_플래그_표에_넣지_않는다', () => {
+  const sentences = [
+    { section: 'summary', no: 1, text: '근거 있는 문장이다.', verdict: 'SUPPORTED', passages: [1], reason: 'r' },
+    { section: 'body', no: 2, text: '조언 문장이다.', verdict: 'ADVICE', passages: [], reason: '학습 조언' },
+    { section: 'body', no: 3, text: '조언 문장 둘이다.', verdict: 'ADVICE', passages: [], reason: '권장' },
+    { section: 'body', no: 4, text: '틀린 문장이다.', verdict: 'CONTRADICTED', passages: [1], reason: '반대' },
+  ];
+  const { f, r } = oneCard({}, { sentences, flagReasons: ['어긋남 1'] });
+  try {
+    const json = r.json();
+    assert.deepEqual(json.source.totals.verdicts, { SUPPORTED: 1, CONTRADICTED: 1, NOT_FOUND: 0, ADVICE: 2 });
+    assert.match(r.stdout, /문장: 근거 있음 1 · 어긋남 1 · 근거 없음 0 · 조언\(ADVICE\) 2/);
+    const md = r.md();
+    assert.match(md, /문장: 근거 있음 1 · 어긋남 1 · 근거 없음 0 · 조언\(ADVICE\) 2/);
+    const section = md.slice(md.indexOf('## ③ 플래그 목록'), md.indexOf('## ③ ADVICE 50% 이상'));
+    assert.match(section, /틀린 문장이다/);
+    assert.doesNotMatch(section, /조언 문장/);
+    // 위험 ② ADVICE 남용: 조언 비율 50% 이상 카드는 따로 보인다 (2/4)
+    assert.match(md, /## ③ ADVICE 50% 이상[\s\S]*\| java\/one \| 2\/4 \|/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3c_AC4_본문이_3000자_미만이면_경고하고_3000자_이상이거나_chars가_없으면_경고하지_않는다', () => {
+  const open = (chars) => ({ open: { ok: true, status: 200, note: null, ...(chars === undefined ? {} : { chars }) }, flag: false, flagReasons: [] });
+  for (const [chars, expected] of [
+    [2999, ['③ 본문 짧음 (2999자, 개요 페이지일 수 있음)']],
+    [3000, []],
+    [undefined, []],
+  ]) {
+    const { f, r, third } = oneCard({}, open(chars));
+    try {
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.deepEqual(third, expected, `chars=${chars}`);
+    } finally {
+      f.cleanup();
+    }
+  }
+});
+
+test('K3c_AC4_열림만_확인한_결과나_reference가_바뀐_결과도_마지막으로_받은_본문이_짧으면_알린다', () => {
+  // -Pjudge=none으로 reference를 바꾼 뒤 받은 본문 길이를 보는 것이 AC5 확인 방법이다
+  for (const entry of [
+    { cardHash: null, sentences: [], flag: false, flagReasons: [], open: { ok: true, status: 200, note: null, chars: 1200 } },
+    { reference: 'https://docs.oracle.com/javase/tutorial/old/', flag: false, flagReasons: [], open: { ok: true, status: 200, note: null, chars: 1200 } },
+  ]) {
+    const { f, third } = oneCard({}, entry);
+    try {
+      assert.ok(third.includes('③ 본문 짧음 (1200자, 개요 페이지일 수 있음)'), third.join(' | '));
+    } finally {
+      f.cleanup();
+    }
+  }
+});
+
+test('K3c_AC8_수준별_절이_빠지면_①_경고로_알린다', () => {
+  const f = fixture([
+    ['java/full.md', row({ name: '다 쓴 카드' })],
+    ['java/part.md', row({ name: '덜 쓴 카드', body_senior: null, summary_beginner: null })],
+  ]);
+  try {
+    const r = f.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const level = r.json().issues.filter((i) => i.item === 'level');
+    assert.equal(level.length, 1);
+    assert.match(level[0].file, /java\/part\.md$/);
+    assert.equal(level[0].stage, '①');
+    assert.equal(level[0].severity, 'warn');
+    assert.equal(level[0].message, '① 수준별 절 없음: summary-beginner, body-senior');
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3c_AC9_dockerfile_예제는_오류가_아니라_검사_안_함으로_보고한다', () => {
+  const f = fixture([['java/docker.md', row({ name: '도커 카드' }), [{ lang: 'dockerfile', code: 'FROM eclipse-temurin:21-jre\nCOPY app.jar /app.jar' }]]]);
+  try {
+    const r = f.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(r.json().totals.errors, 0);
+    assert.ok(r.json().unchecked.some((u) => u.lang === 'dockerfile'));
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3c_AC12_이해도_표본은_카테고리마다_max(3,ceil(20%))장이고_장수를_넘지_않으며_경로_해시순이다', async () => {
+  const { pickSample } = await import('../lib/seed/sample.mjs');
+  const make = (category, n) =>
+    Array.from({ length: n }, (_, i) => ({ file: `data/seed/concepts/${category}/c${i}.md`, front: { name: `${category} ${i}`, category, difficulty: 'JUNIOR' } }));
+  const cards = [...make('java', 16), ...make('spring', 22), ...make('vue', 15), ...make('cs', 2)];
+  const sample = pickSample(cards, new Set(['spring/c3']));
+  const count = (c) => sample.filter((s) => s.category === c).length;
+  assert.deepEqual([count('java'), count('spring'), count('vue'), count('cs')], [4, 5, 3, 2]);
+  // 경로의 SHA-256 오름차순 앞 n장 (두 PC에서 같은 목록)
+  const sha = (k) => createHash('sha256').update(k, 'utf8').digest('hex');
+  const expected = cards
+    .filter((c) => c.front.category === 'java')
+    .map((c) => cardKey(c.file))
+    .sort((a, b) => (sha(a) < sha(b) ? -1 : 1))
+    .slice(0, 4);
+  assert.deepEqual(sample.filter((s) => s.category === 'java').map((s) => s.key), expected);
+  // 카테고리 순서는 CATEGORY_ORDER (java → spring → vue → cs)
+  assert.deepEqual([...new Set(sample.map((s) => s.category))], ['java', 'spring', 'vue', 'cs']);
+  assert.deepEqual(pickSample([...cards].reverse(), new Set(['spring/c3'])), sample);
+  const flagged = sample.find((s) => s.key === 'spring/c3');
+  if (flagged) assert.equal(flagged.flagged, true);
+  assert.ok(sample.every((s) => s.name && s.difficulty === 'JUNIOR' && typeof s.flagged === 'boolean'));
+});
+
+test('K3c_AC12_보고서에_이해도_표본_절과_report.json_sample이_있다', () => {
+  const f = sourceFixture();
+  try {
+    const r = f.runSource();
+    const json = r.json();
+    // java 5장 → max(3, ceil(1)) = 3장
+    assert.equal(json.sample.length, 3);
+    assert.ok(json.sample.every((s) => /^java\//.test(s.key) && s.name && s.difficulty));
+    const md = r.md();
+    const section = md.slice(md.indexOf('## 이해도 표본'));
+    assert.match(section, /\| 카드 \| 이름 \| 난이도 \| 플래그 \|/);
+    for (const s of json.sample) assert.ok(section.includes(`| ${s.key} | ${s.name} | ${s.difficulty} | ${s.flagged ? '🚩' : ''} |`), s.key);
+    const flaggedKeys = json.source.flags.map((x) => x.key);
+    for (const s of json.sample) assert.equal(s.flagged, flaggedKeys.includes(s.key));
   } finally {
     f.cleanup();
   }

@@ -29,12 +29,17 @@ final class SourceJudge {
      * 고르기({@link PageExtractor}·{@link PassageSelector})를 바꿔 판정 입력이 달라지면 올린다. source-check.json의
      * promptVersion이 다르면 다시 판정한다 (AC8. 카드·페이지 해시만으로는 이 코드의 변경을 알 수 없다)
      */
-    static final String PROMPT_VERSION = "seed-source-v1";
+    static final String PROMPT_VERSION = "seed-source-v2";
 
     static final String SUPPORTED = "SUPPORTED";
     static final String CONTRADICTED = "CONTRADICTED";
     static final String NOT_FOUND = "NOT_FOUND";
-    private static final Set<String> VERDICTS = Set.of(SUPPORTED, CONTRADICTED, NOT_FOUND);
+
+    /** 공식 문서로 확인할 대상이 아닌 학습 조언·권장·비유 문장 (K-3c AC1). 근거 단락이 없어도 되고 근거 없음 비율의 분모에서 뺀다 */
+    static final String ADVICE = "ADVICE";
+
+    /** 판정 값. 스키마 {@code llm-schemas/seed_source.json} enum과 같아야 한다 (SourceJudgeTest AC1) */
+    static final Set<String> VERDICTS = Set.of(SUPPORTED, CONTRADICTED, NOT_FOUND, ADVICE);
 
     static final int MAX_REASON = 100;
     private static final int ATTEMPTS = 2;
@@ -43,8 +48,8 @@ final class SourceJudge {
 
     /**
      * @param no 카드 문장 번호 (1부터)
-     * @param verdict SUPPORTED·CONTRADICTED·NOT_FOUND
-     * @param passages 근거 단락 번호 (NOT_FOUND면 빈 목록)
+     * @param verdict SUPPORTED·CONTRADICTED·NOT_FOUND·ADVICE
+     * @param passages 근거 단락 번호 (NOT_FOUND면 빈 목록, ADVICE는 적었으면 그대로)
      */
     record Verdict(int no, String verdict, List<Integer> passages, String reason) {}
 
@@ -166,7 +171,8 @@ final class SourceJudge {
                 else if (seen.add(n)) refs.add(n);
             }
             // 근거 있음·어긋남은 근거 단락을 가리켜야 한다 (일반 지식으로 SUPPORTED를 주는 것을 구조로 막는다)
-            if (!NOT_FOUND.equals(verdict) && refs.isEmpty()) {
+            // ADVICE는 문서로 확인할 대상이 아니라 근거 단락이 없어도 된다 (K-3c AC1)
+            if ((SUPPORTED.equals(verdict) || CONTRADICTED.equals(verdict)) && refs.isEmpty()) {
                 errors.add(no + "번 " + verdict + "에 근거 단락 없음");
             }
             String reason = item.path("reason").asString("").strip();
@@ -201,10 +207,12 @@ final class SourceJudge {
         List<Verdict> v = judgement.verdicts();
         long contradicted = v.stream().filter(x -> CONTRADICTED.equals(x.verdict())).count();
         long notFound = v.stream().filter(x -> NOT_FOUND.equals(x.verdict())).count();
+        long advice = v.stream().filter(x -> ADVICE.equals(x.verdict())).count();
         if (contradicted > 0) reasons.add("어긋남 " + contradicted);
-        // 근거 없음 / 판정 문장 >= 30% (정수로 비교해 경계 오차가 없게)
-        if (notFound > 0 && notFound * 10 >= v.size() * 3L) {
-            reasons.add("근거 없음 " + notFound + "/" + v.size());
+        // 근거 없음 / (판정 문장 - ADVICE) >= 30% (K-3c AC2. 정수로 비교해 경계 오차가 없게, 분모 0이면 이 규칙은 플래그를 내지 않는다)
+        long denominator = v.size() - advice;
+        if (notFound > 0 && denominator > 0 && notFound * 10 >= denominator * 3) {
+            reasons.add("근거 없음 " + notFound + "/" + denominator);
         }
         return reasons;
     }

@@ -3,27 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-30 11:20 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3c-seed-batch1
+갱신: 2026-11-30 11:49 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3c-seed-batch1
 
 ## 현재 기능
 
-**K-3c 시드 1차: 판정 보완 + 145장 수준별 절 + 플래그 목록** · spec `docs/specs/K-3c-seed-batch1.md` **APPROVED (11-30)** · 브랜치 `feature/K-3c-seed-batch1` · 로드맵 K-3c 12/01~12/03 (넘겨주기 A→B 12/03 → SF-1)
+**K-3c 시드 1차: 판정 보완 + 145장 수준별 절 + 플래그 목록** · spec `docs/specs/K-3c-seed-batch1.md` APPROVED (11-30) · 브랜치 `feature/K-3c-seed-batch1` · 로드맵 K-3c 12/01~12/03 (넘겨주기 A→B 12/03 → SF-1)
 
 ## 진행
 
-- ✅ PR #279 SD-1 머지 (11/30, 로드맵 날짜와 같음 → 재조정 없음), develop에서 새 브랜치
-- ✅ spec 초안 AC1~AC13. 사용자 결정 4개를 반영함: 145장 모두 요약·본문 3개씩, 새 6종 각 9장 + mybatis +2·security +4, A가 1회 고친 뒤 재판정, 이해도 표본은 보고서가 고름
-- ✅ 결정로그 11-30 행, 로드맵·WBS K-3c 행, 08 문구 갱신 (커밋 전)
-- ✅ spec 승인·커밋·push
+- ✅ 코드 AC 완료 (BE seedsource·llm 113 통과, Node seed 테스트 통과): AC1 ADVICE(`SourceJudge.VERDICTS`·`judge.md`·스키마 enum·mock fixture) · AC2 분모 = 전체 − ADVICE · AC3 `seed-source-v2`, Node v1 낡음 경고·문장 분포(ADVICE 칸)·"③ ADVICE 50% 이상" 절 · AC4 `open.chars`, `③ 본문 짧음` (<3000, reference 바뀐 결과도 봄) · AC8 `① 수준별 절 없음` 경고(format.mjs) · AC9 `dockerfile` 검사 안 함 · AC12 `scripts/lib/seed/sample.mjs` 이해도 표본(report.md·report.json `sample`)
+- 실제 85장: 판정 낡음 85(v1), 수준별 절 없음 85, 표본 21장 — 예상대로
 
 ## 바로 다음 할 일
 
-1. `/clear` → `/implement K-3c` (Opus/high): 순서는 spec 9절대로 AC1~AC4 판정 보완 → AC5 reference(`-Pjudge=none`) → AC7·AC8 원고 → 1회차 판정 → 수정 → 2회차. 첫 테스트는 `SourceJudgeTest#AC1_*`·`AC2_*`(ADVICE·분모)
+1. AC6 DS-01 출처 등록: 새 6종 공식 문서 라이선스 원문 확인 → `data/datasets.json` DS-01 `sources`·`docs/산출물/09-데이터셋.md` DS-01 표 (확인 못 한 곳은 쓰지 않음)
+2. AC5 reference 15장 교체: `cd backend && ./gradlew seedSource -Pjudge=none` (GMS 불필요) → `node scripts/seed-check.mjs`의 `③ 본문 짧음` 카드 확인 → 상세 페이지로 교체 → 다시 judge=none → 남는 것은 spec 9절 "예외 reference" 표
+3. AC7·AC8 원고: 새 6종 각 9장 + mybatis +2·security +4, 145장 6칸 (카테고리별 서브에이전트)
 
 ## 막힌 점 / 결정 필요
 - 위험: 수준별 절 870개 + 새 60장을 3일 안에 → 12/02 저녁에 원고가 늦으면 사용자에게 알림 (spec 9절)
 - GMS 약 9,000 크레딧 (잔여 27,302, 11-29 기준) — 실행은 사람 요청으로만
 
 ## 주의
+- `verify.mjs be --tests` 요약이 실패 수를 잘못 셈 (11-30 red: 실제 9개, 요약 1개) → 하네스 follow-up 이슈 후보
 - 후속 #278 (느린 PC 시간 기준 테스트 2개), #266 (Gradle 러너 한글 출력 → `iconv`)
 - pre-push 전체 검증이 이 PC에서 7~22분

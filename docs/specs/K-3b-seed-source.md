@@ -84,7 +84,7 @@
 |---|---|
 | 단계 | 새 `LlmStage.SEED_SOURCE` (key `seed_source`). 분석 파이프라인 밖, 수동 러너 전용 |
 | 공급자·모델 | GMS만 (Claude Code 초안과 다른 계열). 기본 `llm.gms.model`(`gpt-4.1-mini`), `llm.gms.stage-models.seed_source`로 바꿀 수 있다. 결과에 응답 모델을 남긴다 |
-| 프롬프트 | `backend/src/test/resources/seedsource/judge.md` (버전 `seed-source-v1`, 바꾸면 버전을 올려 AC8이 다시 판정). 입력: 카드 이름·카테고리, 번호 붙은 문장, 번호 붙은 단락(구분자 안). 지시: 단락에 직접 근거가 있을 때만 SUPPORTED, 단락과 반대되면 CONTRADICTED, 단락으로 확인할 수 없으면 NOT_FOUND. 일반 상식으로 SUPPORTED를 주지 않는다. 이유는 한국어 한 줄(100자 이하), 단락을 길게 옮기지 않는다 |
+| 프롬프트 | `backend/src/test/resources/seedsource/judge.md` (버전 `seed-source-v1`, 바꾸면 버전을 올려 AC8이 다시 판정. K-3c에서 `seed-source-v2`로 올리고 판정 값 `ADVICE`를 더함, 스키마도 같음). 입력: 카드 이름·카테고리, 번호 붙은 문장, 번호 붙은 단락(구분자 안). 지시: 단락에 직접 근거가 있을 때만 SUPPORTED, 단락과 반대되면 CONTRADICTED, 단락으로 확인할 수 없으면 NOT_FOUND. 일반 상식으로 SUPPORTED를 주지 않는다. 이유는 한국어 한 줄(100자 이하), 단락을 길게 옮기지 않는다 |
 | 출력 스키마 | `backend/src/main/resources/llm-schemas/seed_source.json`: `{ "sentences": [ { "no": int, "verdict": "SUPPORTED"\|"CONTRADICTED"\|"NOT_FOUND", "passages": [int], "reason": string } ] }` (strict, additionalProperties false) |
 | Mock | 러너는 mock을 쓰지 않는다. 단위 테스트는 가짜 `LlmClient`로 정상·형식 오류·재시도를 만든다. `MockLlmClient`가 모든 단계의 fixture를 요구하면 `llm-fixtures/seed_source.json`을 더한다 |
 | 캐시 | AC8 (`source-check.json`이 판정 캐시를 겸한다) |

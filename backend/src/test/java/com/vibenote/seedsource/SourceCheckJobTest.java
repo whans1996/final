@@ -419,6 +419,80 @@ class SourceCheckJobTest {
         assertThat(a.flag()).isFalse();
     }
 
+    // ── K-3c ──
+
+    @Test
+    void AC3_판정_방식은_seed_source_v2이고_v1_결과는_다시_판정한다() throws IOException {
+        assertThat(SourceJudge.PROMPT_VERSION).isEqualTo("seed-source-v2");
+        run(cards, options());
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        saved.put("spring/b", saved.get("spring/b").withPromptVersion("seed-source-v1"));
+        SourceCheckStore.write(store, saved);
+        llmCalls.set(0);
+
+        run(cards, options());
+
+        assertThat(llmCalls.get()).isEqualTo(1);
+        assertThat(SourceCheckStore.read(store).get("spring/b").promptVersion())
+                .isEqualTo("seed-source-v2");
+    }
+
+    @Test
+    void AC4_페이지를_받으면_추출_단락_글자_수_합계를_open에_남긴다() throws IOException {
+        html.put(REF_A, "<main><p>12345</p><p>678</p></main>");
+
+        run(cards, options());
+
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        assertThat(saved.get("spring/a").open().chars()).isEqualTo(8);
+        // REF_B 본문은 SECRET_PAGE_TEXT(41자) + " B"
+        assertThat(saved.get("spring/b").open().chars()).isEqualTo(43);
+    }
+
+    @Test
+    void AC4_judge_none에서도_chars를_남기고_열림_실패면_null이다() throws IOException {
+        html.put(REF_A, "<main><p>12345</p></main>");
+        html.remove(REF_B);
+
+        run(
+                cards,
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        assertThat(llmCalls.get()).isZero();
+        assertThat(saved.get("spring/a").open().chars()).isEqualTo(5);
+        assertThat(saved.get("spring/b").open().chars()).isNull();
+        assertThat(Files.readString(store)).contains("\"chars\" : 5").contains("\"chars\" : null");
+    }
+
+    @Test
+    void AC4_판정한_결과를_judge_none으로_다시_열면_chars를_새_페이지_값으로_바꾼다() throws IOException {
+        run(cards, options());
+        html.put(REF_A, "<main><p>123</p></main>");
+
+        run(
+                cards,
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        assertThat(SourceCheckStore.read(store).get("spring/a").open().chars()).isEqualTo(3);
+    }
+
+    @Test
+    void AC4_chars가_없는_옛_결과도_읽고_null로_둔다() throws IOException {
+        Files.createDirectories(store.getParent());
+        Files.writeString(
+                store,
+                """
+                {"version":1,"cards":{"spring/a":{"reference":"%s","finalUrl":"%s",
+                  "open":{"ok":true,"status":200,"note":null},"sentences":[],"flag":false,"flagReasons":[]}}}
+                """
+                        .formatted(REF_A, REF_A));
+
+        assertThat(SourceCheckStore.read(store).get("spring/a").open().chars()).isNull();
+    }
+
     @Test
     void AC11_카드_해시가_Node와_같다() throws IOException {
         Path file = Path.of("src/test/resources/seedsource/hash-card.md");

@@ -73,6 +73,7 @@ final class SourceCheckJob {
             String openNote,
             String cardHash,
             String pageHash,
+            Integer chars,
             List<Sentence> sentences,
             List<Passage> passages) {}
 
@@ -205,14 +206,17 @@ final class SourceCheckJob {
         Fetch f = fetch.apply(card.reference());
         List<Sentence> sentences = SentenceSplitter.split(card);
         String cardHash = SourceCheckStore.cardHash(card);
-        if (!f.ok()) return new Prepared(card, f, f.note(), cardHash, null, sentences, List.of());
+        if (!f.ok())
+            return new Prepared(card, f, f.note(), cardHash, null, null, sentences, List.of());
         Page page = PageExtractor.extract(f.html(), PageFetcher.fragment(card.reference()));
         String pageHash = SourceCheckStore.hash(page.text());
         List<Passage> passages =
                 PassageSelector.select(page, sentences, PassageSelector.DEFAULT_LIMIT);
+        // 추출 단락 글자 수 합계 (K-3c AC4). seed-check가 3,000자 미만을 "개요 페이지일 수 있음"으로 알린다
+        int chars = page.paragraphs().stream().mapToInt(String::length).sum();
         String note = page.shortText() ? "본문이 짧음 (스크립트 렌더 페이지일 수 있음)" : null;
         writePassages(card, f, pageHash, note, passages);
-        return new Prepared(card, f, note, cardHash, pageHash, sentences, passages);
+        return new Prepared(card, f, note, cardHash, pageHash, chars, sentences, passages);
     }
 
     /** 보고서의 근거 발췌용 캐시 (.harness, 커밋하지 않음) */
@@ -256,7 +260,7 @@ final class SourceCheckJob {
 
     private static Open open(Prepared p) {
         Fetch f = p.fetch();
-        return new Open(f.ok(), f.status() == 0 ? null : f.status(), p.openNote());
+        return new Open(f.ok(), f.status() == 0 ? null : f.status(), p.openNote(), p.chars());
     }
 
     private static Entry judged(Prepared p, Judgement j, Options o) {

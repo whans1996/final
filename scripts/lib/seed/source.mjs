@@ -20,6 +20,13 @@ export function cardHash(card) {
 export const cardKey = (file) => file.split('/').slice(-2).join('/').replace(/\.md$/, '');
 
 export const RUN_HINT = 'LLM_PROVIDER=gms ./gradlew seedSource (backend, 사람 요청 시만)';
+/** 판정 방식 버전. BE SourceJudge.PROMPT_VERSION과 같아야 한다 (seed-check.test.mjs K3c_AC3). 다르면 판정 낡음이다 */
+export const PROMPT_VERSION = 'seed-source-v2';
+/** 추출 본문이 이보다 짧으면 개요 페이지일 수 있다고 알린다 (K-3c AC4) */
+export const SHORT_PAGE_CHARS = 3000;
+/** 카드의 ADVICE 문장 비율이 이 이상이면 따로 보인다 (K-3c spec 9절 위험 ② ADVICE 남용) */
+export const ADVICE_HEAVY = 0.5;
+export const VERDICTS = ['SUPPORTED', 'CONTRADICTED', 'NOT_FOUND', 'ADVICE'];
 const EXCERPT = 400;
 
 /** 결과 파일. 없으면 null, 읽을 수 없으면(병합 충돌 표시 등) 예외 — 호출부가 경고로 바꾼다 */
@@ -55,14 +62,16 @@ function readPassages(pagesDir, key, entry) {
 /**
  * @param cards parseCard 결과 (file은 ROOT 기준 경로)
  * @param store source-check.json 내용 (없으면 null)
- * @returns {{issues, flags, totals}} issues는 모두 경고(stage ③). flags는 보고서 "③ 플래그 목록" 재료
+ * @returns {{issues, flags, totals, adviceHeavy}} issues는 모두 경고(stage ③). flags는 보고서 "③ 플래그 목록" 재료.
+ *   totals.verdicts는 지금 판정(카드·reference·판정 방식이 같은 결과)의 문장 판정 분포, adviceHeavy는 ADVICE 비율 50% 이상 카드
  */
 export function checkSource(cards, store, pagesDir) {
   const issues = [];
   const flags = [];
-  const totals = { judged: 0, flagged: 0, stale: 0, missing: 0 };
+  const totals = { judged: 0, flagged: 0, stale: 0, missing: 0, verdicts: Object.fromEntries(VERDICTS.map((v) => [v, 0])) };
+  const adviceHeavy = [];
   // 결과 파일 자체가 없으면(첫 판정 전) 카드마다 경고하지 않고 호출부가 "건너뜀" 한 줄로 알린다
-  if (!store) return { issues, flags, totals: { ...totals, missing: cards.length }, absent: true };
+  if (!store) return { issues, flags, adviceHeavy, totals: { ...totals, missing: cards.length }, absent: true };
   const entries = store.cards ?? {};
   const warn = (file, item, message) => issues.push({ file, stage: '③', severity: 'warn', item, message });
 
@@ -74,6 +83,11 @@ export function checkSource(cards, store, pagesDir) {
       totals.missing++;
       warn(card.file, 'source', `③ 판정 없음 → ${RUN_HINT}`);
       continue;
+    }
+    // 마지막으로 받은 본문 길이 (K-3c AC4). open은 -Pjudge=none 때도 지금 reference로 갱신되므로 reference가 바뀐 결과·열림만 확인한 결과도 본다
+    // (AC5: reference를 바꾸고 -Pjudge=none으로 받은 뒤 이 경고가 없어지는지 확인한다). chars가 없는 옛 결과는 알리지 않는다
+    if (e.open?.ok && typeof e.open.chars === 'number' && e.open.chars < SHORT_PAGE_CHARS) {
+      warn(card.file, 'source', `③ 본문 짧음 (${e.open.chars}자, 개요 페이지일 수 있음)`);
     }
     // reference를 먼저 본다: 고친 reference로 다시 돌리기 전까지 옛 주소의 열림 실패·판정을 보여 주지 않게
     if (e.reference !== reference) {
@@ -97,7 +111,17 @@ export function checkSource(cards, store, pagesDir) {
       warn(card.file, 'source', `③ 판정 낡음 (판정 뒤 카드 문장이 바뀜) → ${RUN_HINT}`);
       continue;
     }
+    // 판정 방식이 바뀐 결과(K-3c AC3: v1은 ADVICE 없이 판정했다)는 BE 러너가 모두 다시 판정한다
+    if (e.promptVersion !== PROMPT_VERSION) {
+      totals.stale++;
+      warn(card.file, 'source', `③ 판정 낡음 (판정 방식이 바뀜: ${e.promptVersion} → ${PROMPT_VERSION}) → ${RUN_HINT}`);
+      continue;
+    }
     totals.judged++;
+    const sentences = e.sentences ?? [];
+    for (const s of sentences) if (Object.hasOwn(totals.verdicts, s.verdict)) totals.verdicts[s.verdict]++;
+    const advice = sentences.filter((s) => s.verdict === 'ADVICE').length;
+    if (sentences.length && advice / sentences.length >= ADVICE_HEAVY) adviceHeavy.push({ key, advice, total: sentences.length, flag: !!e.flag });
     if (e.open?.note) warn(card.file, 'source', `③ ${e.open.note}`);
     if (!e.flag) continue;
     totals.flagged++;
@@ -109,20 +133,30 @@ export function checkSource(cards, store, pagesDir) {
       reference,
       reasons: e.flagReasons ?? [],
       hasExcerpts: !!passages,
-      sentences: (e.sentences ?? [])
-        .filter((s) => s.verdict !== 'SUPPORTED')
+      // 근거 있음·조언(ADVICE)은 고칠 문장이 아니라 목록에 넣지 않는다 (조언 남용은 "③ ADVICE 50% 이상" 절이 따로 보인다)
+      sentences: sentences
+        .filter((s) => s.verdict === 'CONTRADICTED' || s.verdict === 'NOT_FOUND')
         .map((s) => ({
           ...s,
           excerpts: passages ? s.passages.map((no) => ({ no, text: clip(passages.get(no)) })).filter((x) => x.text) : [],
         })),
     });
   }
-  return { issues, flags, totals };
+  return { issues, flags, totals, adviceHeavy };
 }
 
 const clip = (t) => (t == null ? null : t.length > EXCERPT ? `${t.slice(0, EXCERPT)}…` : t);
 
-const VERDICT = { CONTRADICTED: '어긋남', NOT_FOUND: '근거 없음', SUPPORTED: '근거 있음' };
+const VERDICT = { CONTRADICTED: '어긋남', NOT_FOUND: '근거 없음', SUPPORTED: '근거 있음', ADVICE: '조언(ADVICE)' };
+
+/** 문장 판정 분포 한 줄 (요약·보고서) */
+export const verdictLine = (v) => `문장: ${['SUPPORTED', 'CONTRADICTED', 'NOT_FOUND', 'ADVICE'].map((k) => `${VERDICT[k]} ${v[k] ?? 0}`).join(' · ')}`;
+
+/** 보고서 "③ ADVICE 50% 이상" 절 (위험 ②: 근거 없는 사실 문장을 ADVICE로 돌렸는지 B가 이해도 표본과 함께 본다) */
+export function renderAdviceHeavy(list) {
+  if (!list.length) return ['없음'];
+  return ['| 카드 | ADVICE/문장 | 플래그 |', '|---|---|---|', ...list.map((a) => `| ${a.key} | ${a.advice}/${a.total} | ${a.flag ? '🚩' : ''} |`)];
+}
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
 /** 보고서 "③ 플래그 목록" 절 (④ 사람 검수용) */
