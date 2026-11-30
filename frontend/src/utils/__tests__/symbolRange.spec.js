@@ -336,6 +336,16 @@ describe('findSymbolRange JS 정규식 리터럴·TS 반환 타입 (U-1a AC1, #2
     expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 5 })
   })
 
+  it('AC1 키워드와 같은 이름의 속성(.in·.delete) 뒤 / 는 나눗셈이다 (Codex)', () => {
+    const code = lines(
+      'function create(o, n) {', // 1
+      '  if (o.in / n > 1) { return o.delete / 2 }', // 2
+      '  return o?.of / n', // 3
+      '}', // 4
+    )
+    expect(findSymbolRange(code, 'create', 'src/a.js')).toEqual({ start: 1, end: 4 })
+  })
+
   it('AC1 줄 안에 닫는 / 가 없으면 정규식으로 지우지 않는다', () => {
     const code = lines(
       'function create() {', // 1
@@ -387,6 +397,21 @@ describe('findSymbolRange JS 정규식 리터럴·TS 반환 타입 (U-1a AC1, #2
       '}', // 3
     )
     expect(findSymbolRange(arrow, 'create', 'src/a.ts')).toEqual({ start: 1, end: 3 })
+  })
+
+  it('AC1 TS 반환 타입이 문자열·템플릿 리터럴 타입이어도 본문 { 를 찾는다 (Codex)', () => {
+    const code = lines(
+      'class S {', // 1
+      "  mode(): 'light' | 'dark' {", // 2
+      "    return 'light'", // 3
+      '  }', // 4
+      '  key(): `todo-${string}` {', // 5
+      "    return 'todo-1'", // 6
+      '  }', // 7
+      '}', // 8
+    )
+    expect(findSymbolRange(code, 'S.mode', 'src/s.ts')).toEqual({ start: 2, end: 4 })
+    expect(findSymbolRange(code, 'S.key', 'src/s.ts')).toEqual({ start: 5, end: 7 })
   })
 
   it('AC1 TS 반환 타입이 여러 줄이어도 본문 { 를 찾는다', () => {

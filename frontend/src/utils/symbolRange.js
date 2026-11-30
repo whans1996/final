@@ -17,9 +17,10 @@ const JS_PREFIX_MAX = 200
 const REGEX_MAX = 200
 const RETURN_TYPE_MAX = 2000
 const RETURN_TYPE_DEPTH = 8
-// 실패한 시도가 훑은 구간에서는 다시 시도하지 않아 깨진 긴 한 줄에서도 전체가 O(n)이다 (reviewer).
-// 반환 타입 쪽은 findCode가 호출마다 -1로 되돌린다 (동기 함수라 호출끼리 섞이지 않는다)
-let typeFailedBefore = -1
+// 반환 타입 훑기 상태. findCode가 호출마다 새로 만든다 (동기 함수라 호출끼리 섞이지 않는다).
+// src: 지우기 전 원문 (문자열 리터럴 타입 `'a' | 'b'`는 지운 글에서 공백이라 원문의 따옴표로 알아본다, Codex)
+// failedBefore: 실패한 시도가 훑은 구간에서는 다시 시도하지 않아 깨진 긴 한 줄에서도 전체가 O(n)이다 (reviewer)
+let typeScan = { src: '', failedBefore: -1 }
 // 정규식 리터럴이 올 수 있는 키워드 (그 밖의 이름·숫자 뒤 `/`는 나눗셈)
 const REGEX_AFTER_WORDS = new Set([
   'return',
@@ -38,6 +39,7 @@ const REGEX_AFTER_WORDS = new Set([
   'await',
 ])
 const WORD = /[\w$]+/y
+const QUOTES = new Set(["'", '"', '`'])
 const isWordChar = (c) =>
   (c >= 'a' && c <= 'z') ||
   (c >= 'A' && c <= 'Z') ||
@@ -108,6 +110,7 @@ function maskCode(src, jsRegex = false) {
   let i = 0
   let regexOk = true
   let noRegexBefore = -1
+  let afterDot = false
   while (i < n) {
     const c = src[i]
     const d = src[i + 1]
@@ -145,7 +148,9 @@ function maskCode(src, jsRegex = false) {
     } else if (isWordChar(c)) {
       WORD.lastIndex = i
       const word = WORD.exec(src)[0]
-      regexOk = REGEX_AFTER_WORDS.has(word)
+      // `o.in`·`o.delete`처럼 `.` 뒤 이름은 키워드가 아니라 속성이다 (Codex)
+      regexOk = !afterDot && REGEX_AFTER_WORDS.has(word)
+      afterDot = false
       i += word.length
     } else if (c === '/' && regexOk && i >= noRegexBefore) {
       const j = regexEnd(src, i)
@@ -158,7 +163,10 @@ function maskCode(src, jsRegex = false) {
         regexOk = false
       }
     } else {
-      if (c !== ' ' && c !== '\t' && c !== '\n' && c !== '\r') regexOk = !VALUE_END.has(c)
+      if (c !== ' ' && c !== '\t' && c !== '\n' && c !== '\r') {
+        regexOk = !VALUE_END.has(c)
+        afterDot = c === '.'
+      }
       i++
     }
   }
@@ -256,8 +264,9 @@ function prevToken(text, idx) {
 // ---------- Java·JS ----------
 
 function findCode(content, parts, ext) {
-  const masked = maskCode(ext === 'vue' ? onlyScript(content) : content, ext !== 'java')
-  typeFailedBefore = -1
+  const src = ext === 'vue' ? onlyScript(content) : content
+  const masked = maskCode(src, ext !== 'java')
+  typeScan = { src, failedBefore: -1 }
   const lineOf = lineIndex(masked)
   const isJava = ext === 'java'
   const typeLine = (name) => {
@@ -416,9 +425,9 @@ function bodyFrom(masked, lineOf, from, lastLine, arrow = false) {
 // 화살표 함수(arrow)는 깊이 0의 첫 `=>`가 본문 화살표다. `;`(오버로드 시그니처)나 짝이 깨지면 -1.
 // 근사 한계: `v is { a: 1 } {`·`keyof { … }`는 타입의 `{`를 본문으로, `(): () => void => {`는 첫 `=>`를 본문 화살표로 본다
 function skipReturnType(masked, from, limit, arrow) {
-  if (from < typeFailedBefore) return -1
+  if (from < typeScan.failedBefore) return -1
   const at = scanReturnType(masked, from, limit, arrow)
-  if (at < 0) typeFailedBefore = Math.max(typeFailedBefore, -at)
+  if (at < 0) typeScan.failedBefore = Math.max(typeScan.failedBefore, -at)
   return at < 0 ? -1 : at
 }
 
@@ -444,7 +453,7 @@ function scanReturnType(masked, i, limit, arrow) {
     } else if (depth === 0) {
       if (c === ';') return -i
       if (c === '|' || c === '&') needType = true
-      else if (!/\s/.test(c)) needType = false
+      else if (!/\s/.test(c) || QUOTES.has(typeScan.src[i])) needType = false
     }
   }
   return -limit
