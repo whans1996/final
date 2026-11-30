@@ -225,7 +225,7 @@ describe('StructureGraph', () => {
     expect(nodeButton(w, 'f2').attributes('data-dimmed')).toBe('false')
     expect(nodeButton(w, 'f4').attributes('data-dimmed')).toBe('false')
     expect(nodeButton(w, 'f3').attributes('data-dimmed')).toBe('true')
-    expect(nodeButton(w, 'f3').classes()).toContain('opacity-25')
+    expect(nodeButton(w, 'f3').classes()).toContain('opacity-40')
     expect(nodeButton(w, 'f1').attributes('aria-pressed')).toBe('true')
     expect(flowEdge(w, 'e2-3-MYBATIS').class).toContain('is-dimmed')
     expect(flowEdge(w, 'e1-2-IMPORT').class).toContain('is-active')
@@ -298,7 +298,7 @@ describe('StructureGraph', () => {
         .map((e) => e.id),
     ).toEqual(['e4-1-HTTP'])
     // 남은 노드는 자리를 지킨다
-    expect(flowNode(w, 'f3').position).toEqual({ x: 560, y: 0 })
+    expect(flowNode(w, 'f3').position).toEqual({ x: 0, y: 280 })
 
     await chip.trigger('click')
     expect(flowNode(w, 'f2')).toBeDefined()
@@ -423,6 +423,9 @@ describe('StructureGraph', () => {
     const box = w.find('[data-role="graph-box"]')
     expect(box.classes()).toContain('h-[420px]')
     expect(box.classes()).toContain('sm:h-[560px]')
+    // 세로 배치(1024 미만)에서 flex-1(basis 0)이 높이를 0으로 접지 않게 가로 배치에서만 늘린다 (#274)
+    expect(box.classes()).not.toContain('flex-1')
+    expect(box.classes()).toContain('lg:flex-1')
   })
 
   it('AC12 동작 줄이기면 duration 0이고 강조 전환이 없다', async () => {
@@ -469,7 +472,7 @@ describe('StructureGraph', () => {
     w.unmount()
   })
 
-  it('AC13 Tab 순서는 화면 배치(열 → 위에서 아래) 순이고 노드를 끌어도 바뀌지 않는다', async () => {
+  it('AC13 Tab 순서는 화면 배치(레이어 행 위에서 아래 → 왼쪽에서 오른쪽) 순이고 노드를 끌어도 바뀌지 않는다', async () => {
     const structure = {
       ...STRUCTURE,
       nodes: [
@@ -489,13 +492,8 @@ describe('StructureGraph', () => {
       flow(w)
         .props('nodes')
         .map((n) => n.id)
-    const positions = flow(w)
-      .props('nodes')
-      .map((n) => n.position)
-    const sorted = [...positions].sort((a, b) => a.x - b.x || a.y - b.y)
-    expect(positions).toEqual(sorted)
-    // fileId 순(f0이 먼저)이 아니다
-    expect(order()[0]).not.toBe('f0')
+    // controller → service → mapper(f0·f3 같은 행, 무게중심 같아 fileId 순) → vue. fileId 순(f0 먼저)이 아니다
+    expect(order()).toEqual(['f1', 'f2', 'f0', 'f3', 'f4'])
     const before = order()
     flow(w).vm.$emit('nodeDragStart', { nodes: [] })
     flow(w).vm.$emit('nodeDragStop', { nodes: [{ id: before[0], position: { x: 9999, y: 9999 } }] })
@@ -507,7 +505,7 @@ describe('StructureGraph', () => {
 
   it('AC13 화면 밖 노드에 포커스가 가면 그 노드를 가운데로 옮기고, 보이는 노드면 그대로 둔다', async () => {
     const w = mountGraph()
-    // 첫 열 첫 행 (0, 0)은 600×400 상자 안이다
+    // 첫 레이어 첫 노드 (0, 0)은 600×400 상자 안이다
     const first = flow(w).props('nodes')[0]
     expect(first.position).toEqual({ x: 0, y: 0 })
     await nodeButton(w, first.id).trigger('focus')

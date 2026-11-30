@@ -1,30 +1,28 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-29 21:27 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1b-structure-graph-flow
+갱신: 2026-11-30 09:08 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-274-u1b-ui-verify
 
 ## 현재 기능
 
-**U-1b 인터랙티브 구조 그래프 (mermaid → Vue Flow)** · spec `docs/specs/U-1b-structure-graph-flow.md` APPROVED (11-29) · 브랜치 `feature/U-1b-structure-graph-flow` · 로드맵 U-1b 11/30
+**#274 U-1b ui-verifier 화면 확인·SC-07 구조 탭 스크린샷** · 브랜치 `feature/issue-274-u1b-ui-verify` · **PR #276 열림, CI 초록, Codex ✅ 36b328d** → 머지 대기 (영역 오너 본인이 GitHub에서)
 
 ## 진행
 
-- ✅ AC1~AC15 구현·테스트 (`utils/structureGraph.js`, `components/graph/StructureGraph·StructureNode·StructureNodePanel·StructureGraphLoader.vue`)
-- ✅ /pr-review 2단계: verifier all 통과, reviewer 반드시 수정 3건(24a045e) + 권장 7건(c27c234 Loader 경계·청크 reject 테스트, 6193933 간선 aria·Tab 순서·화면 밖 포커스·배경 CSS, db055f7 산출물 01·06·README·spec·FE CLAUDE.md) 반영. graph·analysis 테스트 174개 green, 빌드 청크 분리 확인
-- ✅ PR 설명 `.harness/pr-U-1b.md` (Roadmap: U-1b 검사 통과, @whans1996 멘션)
+- ✅ b7c87320 1024 미만 graph-box 높이, 5d16e7e5 레이어 행 배치 + SC-07 스크린샷, 3284fc8e develop(L-1c #275) 병합
+- ✅ reviewer 반드시 수정 없음, 권장 반영 7214aae1 (AC13 기대값 직접·spec 체크리스트)
+- ✅ ui-verifier #274 항목(선택·필터·끌기·휠·Tab·콘솔) 4조합 ✅, b65ac204 흐림 0.25 → 0.4 (다크 1280 재측정 0.4 확인)
+- ✅ PR #276 (Closes #274, Roadmap 줄 없음, 로드맵 U-1b 행 @whans1996)
 
 ## 바로 다음 할 일
 
-1. 사용자 확인 뒤 `git push -u origin feature/U-1b-structure-graph-flow`(timeout 600000) → `gh pr create --base develop --title "feat(U-1b): 구조 탭을 Vue Flow 인터랙티브 그래프로 교체" --body-file .harness/pr-U-1b.md`
-2. `gh pr checks` 1회, `node scripts/codex-review.mjs <PR> --request --wait --status`(background)로 Codex 루프
-3. 인증 복구되면 ui-verifier: `/analyses/{DONE id}?tab=structure` 데스크톱·375 × 라이트·다크, 노드 선택·필터·끌기·휠·⌘+휠·Tab 이동 → `SC-07-structure-{desktop,mobile}.png`
+1. 사람이 PR #276을 GitHub에서 머지 (상대 PR이 먼저 머지되면 `git merge origin/develop` → push → CI 초록 확인 뒤)
+2. 머지 뒤 `/pickup`: #274가 닫혔는지 확인. 다음 B 항목은 LP-1 랜딩 SC-01 (SD-1 넘겨주기 12/01로 당겨짐, `node scripts/roadmap.mjs`로 확인)
 
 ## 막힌 점 / 결정 필요
-- ui-verifier 보류(하네스 인증 `.harness/auth.json` 만료, 11-29 사용자 결정). 스크린샷 2장은 복구 뒤
-- 일정: 하루를 넘기면 로드맵 U-1b 끝을 12/01로 미룬다(LP-1 12/03까지 B 일정 비어 있음)
-
+- 없음 (관찰·미조치: 1280 미니맵이 하단 노드 일부 가림, 결정로그)
 ## 주의
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- `components/analysis/`는 A(@whans1996) 파일 → PR에서 멘션
-- `feature/issue-241-fe-deps-check`는 하네스(김동환 담당)라 손대지 않음
+- `.harness/auth.json` refresh 토큰이 회전돼 만료됨: 다음 ui-verifier 전에 로컬 테스트 계정으로 다시 만든다
+- 미머지 원격 브랜치 `feature/issue-241-fe-deps-check`(harness) 남아 있음
