@@ -8,7 +8,7 @@ import * as recommendationsApi from '@/api/recommendations'
 import * as challengesApi from '@/api/challenges'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
-import { apiError, mountAt } from './viewTestUtils'
+import { apiError, deferred, mountAt } from './viewTestUtils'
 import { POP_MS } from '@/utils/reward'
 
 vi.mock('@/api/reviewPlans')
@@ -474,6 +474,11 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     })
   })
   describe('U-1c 마이크로 보상', () => {
+    beforeEach(() => {
+      // 실패한 테스트가 남긴 응답 큐가 다음 테스트로 새지 않게 한다
+      reviewPlansApi.updateReviewPlanStatus.mockReset()
+    })
+
     const TODAY = '2026-11-20'
     const DONE_AT = '2026-11-20T10:00:00+09:00'
 
@@ -553,6 +558,37 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
         expect(item(wrapper, 1).exists()).toBe(true)
         expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 2개')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('AC7 되돌리기 요청 중에는 빼지 않고, 끝난 뒤 DONE으로 남았을 때만 뺀다 (Codex 리뷰)', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+        const { wrapper } = await mountView()
+        await check(wrapper, 1, true, plan(1, '2026-11-18', { status: 'DONE', doneAt: DONE_AT }))
+        await check(wrapper, 2, true, plan(2, '2026-11-19', { status: 'DONE', doneAt: DONE_AT }))
+
+        const undo = deferred()
+        const fail = deferred()
+        reviewPlansApi.updateReviewPlanStatus
+          .mockReturnValueOnce(undo.promise)
+          .mockReturnValueOnce(fail.promise)
+        await item(wrapper, 1).find('input[type="checkbox"]').setValue(false)
+        await item(wrapper, 2).find('input[type="checkbox"]').setValue(false)
+        vi.advanceTimersByTime(POP_MS)
+        await flushPromises()
+        expect(item(wrapper, 1).exists()).toBe(true)
+        expect(item(wrapper, 2).exists()).toBe(true)
+
+        undo.resolve(plan(1, '2026-11-18'))
+        fail.reject(apiError(500, { message: '오류' }))
+        await flushPromises()
+        expect(item(wrapper, 1).exists()).toBe(true)
+        expect(item(wrapper, 2).exists()).toBe(false)
+        expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
       } finally {
         vi.useRealTimers()
       }

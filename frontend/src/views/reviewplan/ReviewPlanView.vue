@@ -138,16 +138,24 @@ function replace(updated) {
   const linger = !reduced.value && data.value.overdue.some((item) => item.id === updated.id)
   const overdueItems = data.value.overdue
     .map((item) => (item.id === updated.id ? updated : item))
-    .filter((item) => isTodo(item) || (linger && item.id === updated.id))
+    // 다른 항목은 그대로 둔다 (튀는 중인 DONE 항목은 자기 타이머가 뺀다)
+    .filter((item) => item.id !== updated.id || isTodo(item) || linger)
   data.value = { ...data.value, items, overdue: overdueItems }
   if (linger && !isTodo(updated)) {
     leaveTimers.push(setTimeout(() => dropDoneOverdue(updated.id), POP_MS))
   }
 }
 
-/** 튀기가 끝난 밀린 복습 항목을 뺀다. 그 사이 TODO로 되돌렸으면 남긴다 */
+/** 튀기가 끝났는데 되돌리기 요청 중이라 빼기를 미룬 밀린 복습 id. 요청이 끝나면 다시 본다 */
+const deferredDrops = new Set()
+
+/** 튀기가 끝난 밀린 복습 항목을 뺀다. 그 사이 TODO로 되돌렸거나 되돌리는 중이면 남긴다 */
 function dropDoneOverdue(id) {
   if (!data.value) return
+  if (busy.value[id]) {
+    deferredDrops.add(id)
+    return
+  }
   const overdueItems = data.value.overdue.filter((item) => item.id !== id || isTodo(item))
   if (overdueItems.length !== data.value.overdue.length) {
     data.value = { ...data.value, overdue: overdueItems }
@@ -190,6 +198,7 @@ async function toggle(item, checked) {
   const rest = { ...pendingChecked.value }
   delete rest[item.id]
   pendingChecked.value = rest
+  if (deferredDrops.delete(item.id)) dropDoneOverdue(item.id)
 }
 
 function markJustDone(before, updated) {
