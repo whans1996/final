@@ -1,5 +1,5 @@
 // 실행 흐름 단계의 symbol(`TodoService.create`)로 파일 안 선언 블록의 줄 범위를 찾는다 (U-1a AC1~AC4).
-// BE가 줄 번호를 주지 않으므로 FE가 찾는다. 파서가 아니라 주석·문자열을 공백으로 지운 뒤 정규식과 괄호 짝으로 찾는
+// BE가 줄 번호를 주지 않으므로 FE가 찾는다. 파서가 아니라 주석·문자열(JS 계열은 정규식 리터럴도)을 공백으로 지운 뒤 정규식과 괄호 짝으로 찾는
 // 근사치라, 못 찾으면 null을 돌려주고 화면이 "위치를 찾지 못했어요"를 알린다 (예외를 던지지 않는다).
 // 지운 자리는 같은 길이의 공백으로 채워 오프셋과 줄 번호가 원문과 같다.
 
@@ -12,6 +12,25 @@ const JAVA_CALL_WORDS = new Set(['new', 'return', 'throw', 'else', 'case', 'yiel
 const JAVA_THROWS = /^throws\s+[\w$.]+(?:\s*,\s*[\w$.]+)*/
 // 메서드 축약 앞에 올 수 있는 수식어만큼만 본다 (긴 줄에서 정규식을 돌리지 않게)
 const JS_PREFIX_MAX = 200
+// 정규식 리터럴이 올 수 있는 키워드 (그 밖의 이름·숫자 뒤 `/`는 나눗셈)
+const REGEX_AFTER_WORDS = new Set([
+  'return',
+  'typeof',
+  'instanceof',
+  'in',
+  'of',
+  'new',
+  'delete',
+  'void',
+  'throw',
+  'case',
+  'do',
+  'else',
+  'yield',
+  'await',
+])
+// 값이 끝나는 문자 (뒤의 `/`는 나눗셈)
+const VALUE_END = new Set([')', ']', '.'])
 const JS_METHOD_PREFIX =
   /^[ \t]*(?:(?:async|static|public|private|protected|readonly|override|get|set)[ \t]+)*\*?[ \t]*$/
 
@@ -66,10 +85,13 @@ function blank(chars, from, to) {
   }
 }
 
-function maskCode(src) {
+// JS 계열(jsRegex)은 정규식 리터럴도 지운다 (#272). `/`가 나눗셈인지는 앞 토큰으로 가른다:
+// 값(이름·숫자·`)`·`]`·문자열) 뒤면 나눗셈, 연산자·여는 괄호·`return` 같은 키워드 뒤면 정규식
+function maskCode(src, jsRegex = false) {
   const out = src.split('')
   const n = src.length
   let i = 0
+  let regexOk = true
   while (i < n) {
     const c = src[i]
     const d = src[i + 1]
@@ -101,11 +123,46 @@ function maskCode(src) {
       }
       blank(out, i, j)
       i = j
+      regexOk = false
+    } else if (!jsRegex) {
+      i++
+    } else if (/[\w$]/.test(c)) {
+      let j = i + 1
+      while (j < n && /[\w$]/.test(src[j])) j++
+      regexOk = REGEX_AFTER_WORDS.has(src.slice(i, j))
+      i = j
+    } else if (c === '/' && regexOk) {
+      const j = regexEnd(src, i)
+      if (j < 0) i++
+      else {
+        blank(out, i, j)
+        i = j
+        regexOk = false
+      }
     } else {
+      if (!/\s/.test(c)) regexOk = !VALUE_END.has(c)
       i++
     }
   }
   return out.join('')
+}
+
+// 정규식 리터럴의 끝(플래그 다음) 오프셋. `[...]` 안의 `/`와 `\` 이스케이프를 건너뛴다. 줄이 끝나면 정규식이 아니다(-1)
+function regexEnd(src, i) {
+  let inClass = false
+  for (let j = i + 1; j < src.length; j++) {
+    const e = src[j]
+    if (e === '\n' || e === '\r') return -1
+    if (e === '\\') j++
+    else if (inClass) inClass = e !== ']'
+    else if (e === '[') inClass = true
+    else if (e === '/') {
+      j++
+      while (j < src.length && /[A-Za-z]/.test(src[j])) j++
+      return j
+    }
+  }
+  return -1
 }
 
 // .vue는 <script> 블록 안만 남긴다 (template 글의 따옴표·괄호가 지우기를 흔들지 않게)
@@ -179,7 +236,7 @@ function prevToken(text, idx) {
 // ---------- Java·JS ----------
 
 function findCode(content, parts, ext) {
-  const masked = maskCode(ext === 'vue' ? onlyScript(content) : content)
+  const masked = maskCode(ext === 'vue' ? onlyScript(content) : content, ext !== 'java')
   const lineOf = lineIndex(masked)
   const isJava = ext === 'java'
   const typeLine = (name) => {
@@ -299,7 +356,7 @@ function jsBody(masked, lineOf, idx, name) {
     if (close < 0) return null
     const arrow = skipSpace(masked, close + 1)
     if (!masked.startsWith('=>', arrow) && masked[arrow] !== ':') return null
-    return bodyFrom(masked, lineOf, arrow, lineOf(idx) + 3)
+    return bodyFrom(masked, lineOf, arrow, lineOf(idx) + 3, true)
   }
   // create = x => {
   const single = /^[A-Za-z_$][\w$]*\s*=>/.exec(masked.slice(i, i + 200))
@@ -311,9 +368,16 @@ function afterParams(masked, lineOf, paren) {
   return close < 0 ? null : bodyFrom(masked, lineOf, close + 1, lineOf(paren) + 3)
 }
 
-// 매개변수 뒤에서 본문 `{`를 찾는다. 화살표 뒤가 `{`가 아니면(식 본문) 블록 없음(-1)
-function bodyFrom(masked, lineOf, from, lastLine) {
-  for (let i = from; i < masked.length && lineOf(i) <= lastLine; i++) {
+// 매개변수 뒤에서 본문 `{`를 찾는다. 화살표 뒤가 `{`가 아니면(식 본문) 블록 없음(-1).
+// `)` 뒤가 `:`이면 TS 반환 타입(`{ x: number }`·`Promise<{ a: 1 }>`)을 먼저 건너뛴다 (#272)
+function bodyFrom(masked, lineOf, from, lastLine, arrow = false) {
+  const limit = lineOf.endOf(lastLine)
+  let i = skipSpace(masked, from)
+  if (masked[i] === ':') {
+    i = skipReturnType(masked, i + 1, limit, arrow)
+    if (i < 0) return null
+  }
+  for (; i < limit; i++) {
     if (masked.startsWith('=>', i)) {
       const next = skipSpace(masked, i + 2)
       return masked[next] === '{' ? next : -1
@@ -322,6 +386,36 @@ function bodyFrom(masked, lineOf, from, lastLine) {
     if (masked[i] === ';') return null
   }
   return null
+}
+
+// 반환 타입 다음(본문 `{` 또는 화살표 `=>`) 오프셋. `<>`·`()`·`[]`·`{}` 깊이를 세고, 깊이 0에서
+// 타입을 하나 읽은 뒤 만나는 `{`가 본문이다 (`|`·`&`·함수 타입 `=>` 뒤에는 다시 타입이 온다).
+// 화살표 함수(arrow)는 깊이 0의 첫 `=>`가 본문 화살표다. `;`(오버로드 시그니처)나 짝이 깨지면 -1
+function skipReturnType(masked, i, limit, arrow) {
+  let depth = 0
+  let needType = true
+  for (; i < limit; i++) {
+    const c = masked[i]
+    if (masked.startsWith('=>', i)) {
+      if (depth === 0) {
+        if (arrow) return i
+        needType = true
+      }
+      i++
+    } else if (c === '{' && depth === 0 && !needType) {
+      return i
+    } else if ('<({['.includes(c)) {
+      depth++
+    } else if ('>)}]'.includes(c)) {
+      if (--depth < 0) return -1
+      if (depth === 0) needType = false
+    } else if (depth === 0) {
+      if (c === ';') return -1
+      if (c === '|' || c === '&') needType = true
+      else if (!/\s/.test(c)) needType = false
+    }
+  }
+  return -1
 }
 
 // ---------- MyBatis XML ----------
