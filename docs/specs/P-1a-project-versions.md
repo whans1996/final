@@ -39,7 +39,7 @@ P-1a는 분석을 **프로젝트(저장소 단위) → 버전(커밋) → 수준
 | AC12 | 분석 상세·목록·재실행에서 | 분석을 조회하거나 재실행하면 | `GET /api/analyses/{id}`에 `project`(id·이름)와 `version`(id·번호·커밋, 없으면 null)이, `GET /api/analyses` 항목에 `projectId`·`versionNumber`가 있다. L-1a 재실행으로 생긴 새 분석은 원본과 같은 프로젝트에 붙고 버전은 FETCHING에서 다시 정한다 |
 | AC13 | V15 마이그레이션 전에 분석이 있으면 | 마이그레이션을 적용할 때 | 저장소 분석은 (회원, 주소)마다 프로젝트 하나, ZIP 분석은 분석마다 프로젝트 하나가 생긴다. 삭제하지 않은 분석마다 커밋 정보가 없는 버전이 요청 순서대로 번호를 받는다. 삭제한 분석은 프로젝트에만 붙고 버전은 없다. 이후 모든 분석의 `project_id`는 NOT NULL이다 |
 | AC14 | 회원이 FE에서 | `/projects`를 열면 | 내 프로젝트 카드(이름, 저장소·ZIP 표시, 버전 수, 최신 버전, 수준 배지)를 본다. 로딩·빈 목록("아직 분석한 프로젝트가 없어요" + 분석 요청 링크)·에러를 표시한다 |
-| AC15 | 회원이 FE에서 | `/projects/:id`를 열면 | 버전별로 묶인 분석(수준·상태, 누르면 분석 상세)을 보고, 저장소 프로젝트는 배지(`NEW_COMMIT`: "새 커밋이 있어요 · 메시지 · 상대 시각", `UP_TO_DATE`: "최신 커밋을 분석했어요", `UNKNOWN`: 최신 커밋 정보가 있으면 그것만)를 본다. "최신 커밋 분석"(저장소)·"ZIP 다시 올리기"(ZIP)는 `/analyses/new?projectId=`로 가고, 요청 화면은 입력 방식·주소를 그 프로젝트로 고정해 `projectId`를 보낸다. 이름 바꾸기가 있다. 404면 "프로젝트를 찾을 수 없어요" |
+| AC15 | 회원이 FE에서 | `/projects/:id`를 열면 | 버전별로 묶인 분석(수준·상태, 누르면 분석 상세)을 보고, 저장소 프로젝트는 배지(`NEW_COMMIT`: "새 커밋이 있어요 · 메시지 · 상대 시각", `UP_TO_DATE`: "최신 커밋을 분석했어요", `UNKNOWN`: 최신 커밋 정보가 있으면 그것만)를 본다. "최신 커밋 분석"(저장소)·"ZIP 다시 올리기"(ZIP)는 `/analyses/new?projectId=`로 가고 (실패한 내 ZIP 분석(SC-07)의 "ZIP 다시 올리기"도 같은 프로젝트의 새 버전으로 `?projectId=`를 붙인다, 결정로그 11-30), 요청 화면은 입력 방식·주소를 그 프로젝트로 고정해 `projectId`를 보낸다. 이름 바꾸기가 있다. 404면 "프로젝트를 찾을 수 없어요" |
 | AC16 | 분석 주인이 FE에서 | 분석 상세를 열면 | 제목 근처에 "프로젝트 이름 · v번호" 링크(→ `/projects/:id`)가 보인다. 주인이 아닌 사람(공개·팀 공유)에게는 링크 없이 이름만 보인다 |
 
 ## 3. API 계약
@@ -245,7 +245,7 @@ ALTER TABLE analyses MODIFY project_id BIGINT NOT NULL;
 
 - 없음 (11-27 사용자 선택: FE 최소 화면 포함, ZIP은 요청 때 프로젝트 선택)
 - 구현 메모 (11-27): F-05a·F-05b 테스트의 AC 번호와 섞이지 않게 AC1·4·5는 `AnalysisProjectRequestTest`, AC2·3·11 수집기는 `fetch/RepositoryCommitFetchTest`로 나눈다. 커밋 조회 시간 상한은 `analysis.fetch.commit-timeout`(5s)
-- 구현 메모 (11-27, reviewer): 실패한 내 ZIP 분석(SC-07)의 "ZIP 다시 올리기"도 SC-26 버튼처럼 `?projectId=`를 붙여 같은 프로젝트의 새 버전으로 보낸다 (안 붙이면 AC4대로 같은 이름의 ZIP 프로젝트가 하나 더 생긴다). 같은 커밋 동시 분석: FETCHING이 프로젝트 잠금 전에 스냅샷을 잡아 버전 조회·번호 계산이 다른 분석의 커밋을 놓치던 문제(PR #258 Codex P1)를 잠금 읽기로 고치고 `ProjectVersionConcurrencyTest`로 검증(#257). nullable 객체의 openapi 표현은 #259. 분석 api `signal` 전달은 #250(AM-1)
+- 구현 메모 (11-27, reviewer): 실패한 내 ZIP 분석(SC-07)의 "ZIP 다시 올리기"도 SC-26 버튼처럼 `?projectId=`를 붙여 같은 프로젝트의 새 버전으로 보낸다 (결정 근거는 `docs/결정로그.md` 11-30 "실패한 ZIP 분석의 ZIP 다시 올리기", #260). 같은 커밋 동시 분석: FETCHING이 프로젝트 잠금 전에 스냅샷을 잡아 버전 조회·번호 계산이 다른 분석의 커밋을 놓치던 문제(PR #258 Codex P1)를 잠금 읽기로 고치고 `ProjectVersionConcurrencyTest`로 검증(#257). nullable 객체의 openapi 표현은 #259. 분석 api `signal` 전달은 #250(AM-1)
 
 ## 10. 구현 체크리스트
 

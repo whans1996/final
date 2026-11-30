@@ -89,6 +89,18 @@ export function fetchAnalysisConcepts(id) {
   return http.get(`/analyses/${id}/concepts`).then((res) => res.data)
 }
 
+/**
+ * 이번 버전에서 바뀐 부분 (P-1b AC8·AC9, 주인만). DONE이 아니면 409 CHANGES_409, 남의 분석은 404.
+ * @returns {Promise<{ base: { analysisId: number|null, versionId: number, versionNumber: number, commitSha: string|null, commitMessage: string|null, committedAt: string|null }|null,
+ *   summary: { added: number, modified: number, removed: number, unchanged: number, reusedExplanations: number, newExplanations: number },
+ *   files: { fileId: number, path: string, change: 'ADDED'|'MODIFIED', selected: boolean, explanationReused: boolean, role: string|null }[],
+ *   removedPaths: string[], removedPathsTruncated: boolean,
+ *   newConcepts: { conceptId: number, name: string, category: string, fileId: number|null, lineHint: string|null, contextNote: string|null }[] }>}
+ */
+export function fetchAnalysisChanges(id, { signal } = {}) {
+  return http.get(`/analyses/${id}/changes`, { signal }).then((res) => res.data)
+}
+
 // 분석 관리 (F-19, docs/specs/F-19-analysis-manage.md 3절). 주인만 되고, 남의 분석·삭제·없음은 404 ANALYSIS_404.
 
 /**

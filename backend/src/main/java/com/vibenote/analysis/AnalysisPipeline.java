@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.ConceptExtractor;
 import com.vibenote.analysis.concept.ConceptLinkService;
+import com.vibenote.analysis.concept.ExtractedConcept;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
@@ -20,6 +21,7 @@ import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.SourceFile;
 import com.vibenote.analysis.pipeline.ZipArchiveReader;
+import com.vibenote.analysis.version.BaseLinks;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptDraftService;
 import com.vibenote.quiz.QuizGenerator;
@@ -27,6 +29,7 @@ import com.vibenote.quiz.QuizSaveService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -180,8 +183,9 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개요 1회 + 파일 묶음(6개) 설명 (F-06). 개요가 실패하면 분석을 멈추고(AnalysisFailedException), 묶음 실패는 그 묶음만 비워 두고
-     * 계속한다. LLM 호출은 트랜잭션 밖에서 하고 결과 저장만 짧은 트랜잭션으로 한다.
+     * 개요 1회 + 파일 묶음(6개) 설명 (F-06). 기준 분석이 있으면 안 바뀐 파일은 설명을 복사하고 나머지만 묶는다 (P-1b AC3). 개요가 실패하면 분석을
+     * 멈추고(AnalysisFailedException), 묶음 실패는 그 묶음만 비워 두고 계속한다. LLM 호출은 트랜잭션 밖에서 하고 결과 저장만 짧은 트랜잭션으로
+     * 한다.
      */
     private void explain(Context context) {
         long id = context.analysisId;
@@ -197,11 +201,17 @@ public class AnalysisPipeline {
         if (!analysisService.advance(id, AnalysisStatus.EXPLAINING, EXPLAIN_OVERVIEW_DONE)) {
             return;
         }
+        // P-1b AC3: 기준 분석과 같은 선별 파일은 설명을 복사하고, 나머지만 LLM으로 설명한다
+        analysisService.reuseExplanations(id);
+        List<AnalysisFile> pending =
+                analysisService.findFiles(id).stream()
+                        .filter(f -> !f.isExplanationReused())
+                        .toList();
         int size = explainProperties.batchSize();
-        int batches = (files.size() + size - 1) / size;
+        int batches = (pending.size() + size - 1) / size;
         for (int k = 1; k <= batches; k++) {
             List<AnalysisFile> batch =
-                    files.subList((k - 1) * size, Math.min(k * size, files.size()));
+                    pending.subList((k - 1) * size, Math.min(k * size, pending.size()));
             analysisService.saveFileExplanations(
                     id, fileExplainer.explain(analysis, overview.summary(), batch));
             int progress = EXPLAIN_OVERVIEW_DONE + EXPLAIN_FILES_SPAN * k / batches;
@@ -212,18 +222,27 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개념 추출 1회 (F-08). 추출이 실패해도 연결 없이 계속한다 (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한
-     * 트랜잭션으로 저장한다. 저장 중 예외는 ANALYSIS_500이다.
+     * 개념 추출 1회 (F-08). 기준 분석이 있으면 새로 설명한 파일만 입력으로 한다 (P-1b AC4). 추출이 실패해도 연결 없이 계속한다
+     * (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한 트랜잭션으로 저장한다. 저장 중 예외는 ANALYSIS_500이다.
      */
     private void extract(Context context) {
         long id = context.analysisId;
         Analysis analysis = analysisService.findForPipeline(id);
-        conceptLinkService.save(
-                id,
-                conceptExtractor.extract(
-                        analysis,
-                        conceptDraftService.findAllForMatching(),
-                        analysisService.findFiles(id)));
+        // P-1b AC4: 설명을 복사한 파일은 기준 분석의 연결을 복사하므로 새로 설명한 파일만 추출한다. 그런 파일이 없으면 LLM을 부르지 않는다
+        // 복사할 기준 연결은 LLM을 부르기 전에 읽어 둔다 (추출 중 기준이 삭제돼도 복사한다).
+        // AC6: 설명을 복사한 뒤 기준 분석이 이미 삭제됐으면 복사할 연결이 없으므로 전체 파일을 추출한다
+        List<AnalysisFile> files = analysisService.findFiles(id);
+        Optional<BaseLinks> base = analysisService.findBaseLinks(id);
+        List<AnalysisFile> explained =
+                base.isPresent()
+                        ? files.stream().filter(f -> !f.isExplanationReused()).toList()
+                        : files;
+        List<ExtractedConcept> items =
+                explained.isEmpty() && !files.isEmpty()
+                        ? List.of()
+                        : conceptExtractor.extract(
+                                analysis, conceptDraftService.findAllForMatching(), explained);
+        conceptLinkService.save(id, items, base.orElse(null));
     }
 
     /**

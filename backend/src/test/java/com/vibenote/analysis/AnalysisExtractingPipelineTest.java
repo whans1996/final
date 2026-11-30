@@ -256,7 +256,7 @@ class AnalysisExtractingPipelineTest extends AnalysisTestSupport {
         long id = prepare(createUser("f08ac6d", "JUNIOR"), "JUNIOR");
         doThrow(new DataIntegrityViolationException("boom"))
                 .when(conceptLinkService)
-                .save(anyLong(), any());
+                .save(anyLong(), any(), any());
 
         pipeline.run(id);
 

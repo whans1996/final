@@ -3,27 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-30 22:51 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3c-seed-batch1
+갱신: 2026-12-01 01:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/P-1b-incremental-reanalysis
 
 ## 현재 기능
 
-**K-3c 시드 1차: 판정 보완 + 145장 수준별 절 + 플래그 목록** · spec `docs/specs/K-3c-seed-batch1.md` **DONE** · 브랜치 `feature/K-3c-seed-batch1` · **PR #289 머지 대기** (CI 초록, Codex COMPLETE head 14f0194 재리뷰 3회, 완료 표시 커밋 뒤 사람이 GitHub에서 머지)
+**P-1b 증분 재분석·이번 버전에서 바뀐 부분** · spec `docs/specs/P-1b-incremental-reanalysis.md` **DONE (PR #295) · Codex ✅ 5e191420 · 머지 대기** · 브랜치 `feature/P-1b-incremental-reanalysis` · 로드맵 12/01 완료 (계획 12/01~12/04)
 
 ## 진행
-- ✅ 코드 AC1~AC12, 2회차 v3(플래그 84 → 51), 부록 B, 산출물 08·09, reviewer 반영(9d03fff3·5028fc63)
-- ✅ Codex 1회차 2건(aaae4764: unchecked 수집·locking-read 큐 예제), 2회차 2건(14f0194d: `SourceJudge` 조각·재시도 사이 pauseMs, unknown-never `isUser` 속성 타입) → 3회차 COMPLETE
-- ✅ 10단계 완료 표시: spec DONE, 로드맵·04·05 K-3c 11/30~11/30, 넘겨주기 A→B 12/03 → 11/30, P-1b 12/04~12/07 → 12/01~12/04 (사용자 선택, 결정로그 11-30), PR에 @JoonseobKim SF-1 알림
+- ✅ BE AC1~AC11, FE AC12, contract-checker 0, ui-verifier 0, verify all 통과
+- ✅ reviewer 반영 (7d05c61c): 복사 조인 대소문자 구분+해시, AC6 늦은 삭제, "v2와/v3과" 조사, AC1 테스트. 권장 C → #294
+- ✅ Codex 1회차 P1 2건 (b809af7c): 추출 전 기준 연결 읽어 두기(`BaseLinks`), 면접 코드 예산에 바뀐 파일 먼저 → 2회차 COMPLETE (Codex ✅ 5e191420)
+- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 P-1b 12/01, 12/03 시작 A 항목 6개(F-26b·E-2·T-1·I-1b·I-2·K-2) 시작 12/02로 당김 (사용자 선택, 결정로그 12-01)
 
 ## 바로 다음 할 일
-1. 사람이 GitHub에서 PR #289 머지 → `/clear` → `/pickup`
-2. `/pickup`: `git switch develop && git pull` → 다음 항목 **P-1b 증분 재분석·이번 버전에서 바뀐 부분** (12/01~12/04, Opus/high) → `feature/P-1b-<slug>` → `/spec P-1b` (P-1a spec `docs/specs/P-1a-project-versions.md` 18줄이 범위 출발점)
-3. 머지일이 11/30(KST)이 아니면 새 브랜치 첫 커밋으로 로드맵·04·05 K-3c 끝 날짜 정정
-4. pre-push 시간 단축 논의 (사용자와 약속)
+1. PR #295 CI 초록 확인(`gh pr checks 295`) → GitHub에서 머지 (본인). develop에 상대 PR이 먼저 들어왔으면 `git merge origin/develop` → push → CI 재확인
+2. 머지 후 #260 닫힘 확인 (close-issues 워크플로)
+3. /clear → /pickup → 다음 항목 F-26b ① TS·React 구조 (`/spec F-26b`, #121·#156 흡수, 머지는 EV-1 뒤 — EV-1은 11/27 끝남)
+4. pre-push 시간 단축 논의 (사용자와 약속, 미착수)
 
 ## 막힌 점 / 결정 필요
 - 없음
-- pre-push에서 `peer.test.mjs` "상대 NOW는 원격 브랜치마다…" 1회 실패 이력(부하 타이밍, 단독 통과)
 
 ## 주의
-- B의 SF-1(12/04~12/05)·ST-1 09 대조는 PR #289 머지를 기다린다 → 머지 즉시 B에게 알림
-- `--no-verify`·wip 우회 금지. 버려진 `.harness/gradle.lock`은 `node scripts/doctor.mjs`로 확인 후 삭제
+- 공통 파일 변경: V20, ErrorCode(CHANGES_409), conventions.md, ErrorCodeTest, openapi.json (PR에서 @JoonseobKim 멘션)
+- `ConceptLinkService.save`는 3인자(기준 연결) 오버로드를 파이프라인이 부른다. 테스트에서 스텁할 때 3인자로
