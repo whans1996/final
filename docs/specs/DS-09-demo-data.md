@@ -64,9 +64,9 @@
 - Flyway 버전 마이그레이션: 없음
 - 새 반복 마이그레이션: `backend/src/main/resources/db/demo/R__seed_demo_data.sql`
   - 반복 마이그레이션은 설명(description) 순으로 돌므로 `seed_concepts` 뒤에 오게 이름을 `seed_demo_data`로 한다 (빈 DB에서 카드가 먼저 있어야 찜·리뷰를 이름으로 잇는다)
-  - 회원: `INSERT ... ON DUPLICATE KEY UPDATE`(이메일 UNIQUE, 갱신은 닉네임·수준·bio만. 비밀번호·상태는 처음 값을 유지)
+  - 회원: 이메일로 `UPDATE`(닉네임·수준·bio만. 비밀번호·상태는 처음 값을 유지) 뒤 `INSERT ... SELECT ... WHERE NOT EXISTS`(이메일). `ON DUPLICATE KEY UPDATE`는 nickname도 UNIQUE라 닉네임이 겹치는 다른 회원 행을 덮을 수 있어 쓰지 않는다 (11-30 구현)
   - 팔로우·찜·참여·팀 멤버: 복합 PK라 `INSERT IGNORE`
-  - 글·댓글·리뷰·챌린지·팀·활동: `INSERT ... SELECT ... WHERE NOT EXISTS (작성자 + 제목/대상 등 자연 키)`
+  - 글·댓글·리뷰·챌린지·팀·활동: `INSERT ... SELECT ... WHERE NOT EXISTS (작성자 + 제목/대상 등 자연 키)`. 시연 DB에 적용한 뒤에는 자연 키 열(글 제목·댓글 내용·챌린지 제목·팀 이름)을 바꾸지 않는다 (바꾸면 새 행이 생긴다. SQL 머리 주석·README 3절)
   - id는 고정하지 않고 이메일·카드 이름·글 제목으로 찾는다
   - 사용 테이블: users, follows, activities, concept_wishes, concept_reviews, posts, comments, challenges, challenge_participants, teams, team_members
 - 설정: `backend/src/main/resources/application-demo.yml`에 `spring.flyway.locations: classpath:db/migration,classpath:db/demo`
@@ -123,6 +123,6 @@
 - [x] `application-demo.yml`, `db/demo/R__seed_demo_data.sql` (11-30. 이름·이메일은 NOT NULL 임시 테이블로 id를 풀어 없는 이름이면 실패. 회원은 이메일 기준 UPDATE + `NOT EXISTS` INSERT로, 닉네임이 겹치는 다른 회원을 덮지 않는다)
 - [x] AC별 실패 테스트 작성 (red 확인) → green (11-30, `DemoDataTest` 8개 AC7~AC13, `build.test.mjs` AC4 SQL 연결 1개 추가 → 12개)
 - [x] `data/demo/README.md`, 09-데이터셋 DS-09, `datasets.json` (11-30)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (11-30: 반드시 수정 없음. 권장 반영 — README 공개 비밀번호·터널 운영과 자연 키 주의, spec 4절 회원 시드 방식, AC14 테스트가 DS-02 하위 eval 저장소 이름까지 검사, AC7 공용 DB 검사를 별도 테스트로 나눠 건너뛸 때 이유를 남김, 빌더가 실패하면 출력 폴더를 남기지 않음, `git am` 안내 통일 → `build.test.mjs` 13개, `DemoDataTest` 9개)
 - [ ] PR CI 초록, A @멘션 (공통 파일)
 - [ ] 상태 DONE (PR 머지 후)

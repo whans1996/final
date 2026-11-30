@@ -101,6 +101,14 @@ test('AC1 출력 폴더가 비어 있지 않으면 아무것도 바꾸지 않고
   assert.equal(readFileSync(join(out, 'keep.txt'), 'utf8'), 'x');
 });
 
+test('AC1 빌드가 중간에 실패하면 출력 폴더를 남기지 않아 다시 실행할 수 있다', () => {
+  const out = join(tempDir(), 'repo');
+  // git을 찾지 못하게 해 저장소를 만들다 실패시킨다
+  const r = spawnSync(process.execPath, [BUILD, '--out', out], { encoding: 'utf8', env: { ...process.env, PATH: '' } });
+  assert.equal(r.status, 1);
+  assert.equal(existsSync(out), false, '반쯤 만든 출력 폴더가 남았다');
+});
+
 test('AC1 --out도 --patch도 없으면 exit 1', () => {
   assert.equal(build().status, 1);
 });
@@ -119,9 +127,12 @@ test('AC2 --patch 파일을 v1 저장소에 git am으로 적용하면 --with-v2�
   const r = build('--patch', patch);
   assert.equal(r.status, 0, r.stderr);
   assert.ok(existsSync(patch));
+  // 안내는 README 5절과 같다: 시연 때는 커미터 시각이 push하는 지금이어야 하므로 플래그 없이 적용한다
+  assert.match(r.stdout, /git am /);
+  assert.doesNotMatch(r.stdout, /--committer-date-is-author-date/);
 
   const v1 = buildOk();
-  const am = spawnSync('git', ['-C', v1, 'am', '--committer-date-is-author-date', patch], {
+  const am = spawnSync('git', ['-C', v1, 'am', patch], {
     encoding: 'utf8',
     env: { ...process.env, GIT_COMMITTER_NAME: 'presenter', GIT_COMMITTER_EMAIL: 'presenter@example.com' },
   });
@@ -213,14 +224,31 @@ test('AC5 v2는 인증 담당이 리프레시 토큰(BE 재발급 + FE 401 재�
   assert.match(client, /reissue/);
 });
 
-test('AC14 eval 데이터 ID·경로를 참조하지 않는다', () => {
+/** datasets.json의 eval 분할 항목 (DS-02 repos 같은 하위 목록 포함): ID와 저장소 이름(owner/name, name) */
+function evalMarkers() {
   const datasets = JSON.parse(readFileSync(join(REPO_ROOT, 'data/datasets.json'), 'utf8'));
-  const evalIds = (datasets.datasets ?? datasets).filter((d) => d.split === 'eval').map((d) => d.id);
-  assert.ok(evalIds.length > 0);
+  const entries = (datasets.datasets ?? datasets).flatMap((d) => [d, ...(Array.isArray(d.repos) ? d.repos : [])]);
+  const evals = entries.filter((d) => d.split === 'eval');
+  const markers = new Set();
+  for (const d of evals) {
+    if (d.id) markers.add(d.id);
+    const repo = typeof d.repo === 'string' ? d.repo.split(' ')[0] : '';
+    if (repo.includes('/')) {
+      markers.add(repo.toLowerCase());
+      markers.add(repo.split('/')[1].toLowerCase());
+    }
+  }
+  return { evals, markers: [...markers] };
+}
+
+test('AC14 eval 데이터 ID·저장소 이름·경로를 참조하지 않는다', () => {
+  const { evals, markers } = evalMarkers();
+  assert.ok(evals.some((d) => d.repo), 'DS-02 하위 eval 저장소까지 펼쳐야 한다');
   const out = buildOk('--with-v2');
   for (const f of trackedFiles(out)) {
     const text = readFileSync(join(out, f), 'utf8');
-    for (const id of evalIds) assert.ok(!text.includes(id), `${f}에 ${id}`);
+    const lower = text.toLowerCase();
+    for (const m of markers) assert.ok(!(m.startsWith('DS-') ? text : lower).includes(m), `${f}에 eval 표식 ${m}`);
     assert.ok(!text.includes('data/raw/eval'), f);
   }
 });

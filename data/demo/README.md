@@ -16,7 +16,7 @@
 ```bash
 node data/demo/team-repo/build.mjs --out ../studymate          # v1: main에 커밋 8개 (빈 폴더여야 한다)
 node data/demo/team-repo/build.mjs --patch ../studymate-v2.patch  # 시연 때 적용할 v2 패치
-node --test "data/demo/team-repo/*.test.mjs"                     # 빌더 검사 (12개)
+node --test "data/demo/team-repo/*.test.mjs"                     # 빌더 검사 (13개)
 ```
 
 - v1 HEAD는 `360a76b`(어느 PC에서 빌드해도 같다). 작성자: `민준_백엔드`(인증·JWT·config), `서연_스터디`(스터디 CRUD), `지호_프론트`(frontend).
@@ -47,16 +47,21 @@ DB_URL='jdbc:mysql://localhost:3306/vibenote_demo?serverTimezone=Asia/Seoul&char
   ./gradlew bootRun --args='--spring.profiles.active=local,demo'
 ```
 
-**시연 서버 (O-1 Compose)**: 백엔드 컨테이너의 `SPRING_PROFILES_ACTIVE`에 `demo`를 더한다 (예: `prod,demo`. 앞의 프로필 이름은 O-1 설정을 따른다).
+**시연 서버 (O-1 Compose)**: 백엔드 컨테이너의 `SPRING_PROFILES_ACTIVE`에 `demo`를 더한다 (예: `prod,demo`. 앞의 프로필 이름은 O-1 설정을 따른다). `application-demo.yml`은 `spring.flyway.locations` 목록을 통째로 정하므로, 앞 프로필이 위치를 더 넣으면 `application-demo.yml`에도 같이 넣는다.
 
 > ⚠️ `demo`로 한 번 띄운 DB를 `demo` 없이 띄우면 Flyway validate가 "적용됐지만 로컬에 없는 마이그레이션"으로 실패한다. 시연 DB는 늘 `demo`로 띄우고, 개발 DB에는 적용하지 않는다.
 
 - 다시 띄워도 행이 중복되지 않는다. 시드 파일을 바꾸면 다시 적용되지만, 시연 중 만든 행(분석·퀴즈 풀이·글 등)은 지우거나 바꾸지 않는다. 회원은 닉네임·수준·소개만 파일 값으로 되돌린다.
 - 찜·리뷰·게시글 첨부는 시드 카드를 **이름으로** 잇는다. 카드 이름이 바뀌거나 숨겨지면 적용이 실패하므로(일부러 조용히 건너뛰지 않는다) 그 카드 이름을 SQL에서 고친다. CI의 `DemoDataTest`가 최신 스키마로 매번 확인한다.
+- 시연 DB에 한 번 적용한 뒤에는 **글 제목, 댓글 내용, 챌린지 제목, 팀 이름을 SQL에서 바꾸지 않는다.** 이 값들이 "이미 있는 행인가"를 가리는 키라, 바꾸면 옛 행이 남고 새 행이 하나 더 생긴다. 바꿔야 하면 DB를 새로 만들어 다시 시드한다. 글 본문, 리뷰 내용·별점(키는 카드 + 회원)은 바꿔도 행이 늘지 않지만, 이미 있는 행은 고쳐지지 않는다.
 
 ## 4. 데모 계정
 
 공개 비밀번호 (8명 공통): **`VibeDemo2026!`**
+
+> ⚠️ 이 비밀번호는 공개 저장소에 있다. 그래서 시연 서버가 공개 주소(O-1 Tunnel)로 열려 있는 동안에는 누구나 데모 계정으로 로그인할 수 있다. 그러면 회원당 일일 분석 한도만큼 실제 LLM(GMS) 크레딧을 쓰거나, 계정을 탈퇴시키거나 비밀번호를 바꿀 수 있다.
+> - **터널은 리허설·시연 시간에만 연다.**
+> - 시드는 비밀번호·상태를 처음 값으로 두므로 다시 배포해도 망가진 계정은 복구되지 않는다. 그러면 DB를 새로 만들어 다시 시드하고 ST-1 사전 분석을 다시 하거나, `users`의 `status`·`password_hash`를 SQL 해시 값으로 직접 되돌린다.
 
 | 닉네임 | 이메일 | 수준 | 역할 |
 |---|---|---|---|

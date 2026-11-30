@@ -5,8 +5,9 @@
 // steps/의 `NN-*` 폴더가 v1, `v2-*` 폴더가 v2 커밋 하나다. 폴더마다 commit.json(message·author·date·delete)과
 // files/(그 커밋에서 새로 쓰거나 바꾼 파일, 저장소 루트 기준 경로)가 있다.
 // 같은 입력이면 어느 PC에서 몇 번을 빌드해도 커밋 SHA가 같다 (시각·작성자 고정, 줄바꿈 LF, 사용자 git 설정 무시).
+// 저장소는 출력 폴더 옆 임시 폴더에 다 만든 뒤 옮긴다. 중간에 실패하면 출력 폴더를 남기지 않아 바로 다시 실행할 수 있다.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -130,7 +131,17 @@ function main() {
     const { v1, v2 } = listSteps();
 
     if (out) {
-      buildRepo(out, opts.withV2 ? [...v1, v2] : v1, env);
+      // 같은 드라이브에서 옮기도록 출력 폴더 옆에 만든다 (tmpdir은 드라이브가 다를 수 있다)
+      mkdirSync(dirname(out), { recursive: true });
+      const staging = mkdtempSync(join(dirname(out), '.ds09-staging-'));
+      try {
+        const repo = join(staging, 'repo');
+        buildRepo(repo, opts.withV2 ? [...v1, v2] : v1, env);
+        if (existsSync(out)) rmdirSync(out); // 위에서 비어 있음을 확인했다
+        renameSync(repo, out);
+      } finally {
+        rmSync(staging, { recursive: true, force: true });
+      }
       console.log(`저장소: ${out} (커밋 ${v1.length + (opts.withV2 ? 1 : 0)}개, HEAD ${run(out, env, ['rev-parse', '--short', 'HEAD']).trim()})`);
     }
     if (opts.patch) {
@@ -140,7 +151,7 @@ function main() {
       const target = resolve(opts.patch);
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, patch);
-      console.log(`v2 패치: ${target} (적용: git am --committer-date-is-author-date ${target})`);
+      console.log(`v2 패치: ${target} (적용: git am ${target})`);
     }
     return 0;
   } catch (e) {

@@ -2,6 +2,7 @@ package com.vibenote.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -90,7 +91,7 @@ class DemoDataTest extends IntegrationTestBase {
     // ── AC7·AC13 ──
 
     @Test
-    void AC7_데모_프로필이면_db_demo까지_적용되고_공용_DB에는_데모_행이_없다() throws SQLException {
+    void AC7_데모_프로필이면_db_demo까지_적용된다() {
         assertThat(jdbc.queryForObject("SELECT DATABASE()", String.class)).isEqualTo(DEMO_DB);
         assertThat(
                         jdbc.queryForObject(
@@ -98,18 +99,21 @@ class DemoDataTest extends IntegrationTestBase {
                                         + " WHERE script = 'R__seed_demo_data.sql' AND success = 1",
                                 Integer.class))
                 .isEqualTo(1);
+    }
 
-        // 공용 DB는 다른 테스트 컨텍스트가 먼저 떴을 때만 스키마가 있다
+    @Test
+    void AC7_공용_DB에는_데모_행이_없다() throws SQLException {
         try (Connection conn = rootConnection("vibenote");
                 Statement st = conn.createStatement()) {
+            // 공용 DB는 다른 테스트 컨텍스트가 먼저 떴을 때만 스키마가 있다. 없으면 조용히 통과하지 않고 건너뛴 이유를 남긴다
             var tables =
                     st.executeQuery(
                             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema ="
                                     + " 'vibenote' AND table_name = 'flyway_schema_history'");
             tables.next();
-            if (tables.getInt(1) == 0) {
-                return;
-            }
+            assumeTrue(
+                    tables.getInt(1) > 0,
+                    "공용 DB(vibenote)에 아직 스키마가 없다: 이 JVM에서 다른 통합 테스트 컨텍스트가 먼저 뜨지 않았다");
             var demoScripts =
                     st.executeQuery(
                             "SELECT COUNT(*) FROM flyway_schema_history WHERE script LIKE"
