@@ -127,3 +127,70 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록, B 확인 방법·@JoonseobKim 멘션
 - [ ] 상태 DONE (PR 머지 후)
+
+## 부록 A. AC7 +60장 후보 표 (11-30)
+
+> 근거: dev 저장소 DS-02-01(spring-boot-realworld)·DS-02-02(vue-realworld)·DS-02-03(mybatis-spring-boot-sample annotation·web)을 고정 커밋으로 받아 센 빈도(import·어노테이션·설정 키·빌드 파일·SQL 키워드)와, dev 저장소에 없는 스택(TS·React·CS)은 공식 문서 목차. eval 분할(DS-02-05~10·DS-03·DS-04)은 읽지 않았다. dev 빈도 요약: `@Param` 64 · `@AuthenticationPrincipal` 16 · `@MybatisTest` 5 · LEFT JOIN 18 · LIMIT 31 · VARCHAR 26 · TIMESTAMP 15 · PRIMARY KEY 7 · INDEX 6 · UNIQUE 3 · TRANSACTION 2 · `async`/`await` 20·23 · `export` 24 · `localStorage` 3 · `import.meta.env` 1 · `build.gradle`·`gradle-wrapper.properties`·`package.json`·`vite.config.js`·`.gitignore`·Dockerfile 없음(배포 yml). reference는 구현 중 `-Pjudge=none`으로 3,000자 이상을 확인하고, 미달이면 같은 주제의 상세 페이지로 바꾼다.
+
+| 카테고리 | slug | 이름 | 난이도 | 근거 |
+|---|---|---|---|---|
+| mybatis | param-annotation | 여러 파라미터 전달 (@Param) | BEGINNER | DS-02-01·03 `@Param` 64 |
+| mybatis | mybatis-test | 매퍼 슬라이스 테스트 (@MybatisTest) | JUNIOR | DS-02-01 `@MybatisTest` 5 |
+| security | authentication-principal | 현재 사용자 꺼내기 (SecurityContext·@AuthenticationPrincipal) | JUNIOR | DS-02-01 `@AuthenticationPrincipal` 16 |
+| security | exception-handling | 인증·인가 실패 응답 (AuthenticationEntryPoint·AccessDeniedHandler) | JUNIOR | DS-02-01 `api.security` 401·403 처리 |
+| security | session-management | 세션 관리와 STATELESS | SENIOR | DS-02-01 JWT + `SessionCreationPolicy` |
+| security | security-test | 보안 테스트 (@WithMockUser) | JUNIOR | DS-02-01 `@WebMvcTest` 8 + 인증 필요한 API 테스트 |
+| database | datetime-types | 날짜·시간 타입 (DATETIME·TIMESTAMP) | BEGINNER | DS-02-01 TIMESTAMP 15 (schema·mapper) |
+| database | primary-foreign-key | 기본 키와 외래 키 | BEGINNER | DS-02-01 PRIMARY KEY 7, 테이블 간 참조 |
+| database | join | JOIN (INNER·LEFT) | BEGINNER | DS-02-01 LEFT JOIN 18 |
+| database | group-by-aggregate | GROUP BY와 집계 함수 | BEGINNER | DS-02-01 COUNT 6·GROUP BY |
+| database | upsert | 중복 키 처리 (UNIQUE·ON DUPLICATE KEY UPDATE) | JUNIOR | DS-02-01 UNIQUE 3 |
+| database | index | 인덱스와 복합 인덱스 | JUNIOR | DS-02-01 INDEX 6 |
+| database | explain | EXPLAIN 실행 계획 | JUNIOR | MySQL 8.4 최적화 목차 (인덱스 확인 수단) |
+| database | isolation-level | 트랜잭션 격리 수준 (InnoDB) | SENIOR | DS-02-01 TRANSACTION, 스프링 `@Transactional`과 연결 |
+| database | locking-read | 잠금 읽기 (SELECT … FOR UPDATE) | SENIOR | MySQL 8.4 InnoDB 잠금 목차 (재고·좌석 같은 동시 갱신) |
+| javascript | es-modules | ES 모듈 (import·export) | BEGINNER | DS-02-02 `export` 24·import 106 |
+| javascript | destructuring-spread | 구조 분해 할당과 전개 구문 | BEGINNER | DS-02-02 props·store 구조 분해 |
+| javascript | optional-chaining-nullish | 옵셔널 체이닝과 널 병합 (?.·??) | BEGINNER | DS-02-02 API 응답 접근 |
+| javascript | array-methods | 배열 메서드 (map·filter·reduce) | BEGINNER | DS-02-02 `.map`·`.filter` |
+| javascript | equality-truthy | 동등 비교 (==·===)와 truthy·falsy | BEGINNER | MDN JS 가이드 목차 |
+| javascript | web-storage | Web Storage (localStorage·sessionStorage) | BEGINNER | DS-02-02 `localStorage` 3 (토큰 저장) |
+| javascript | closure | 클로저 | JUNIOR | MDN JS 가이드 목차 (컴포저블·콜백) |
+| javascript | this-arrow-function | this와 화살표 함수 | JUNIOR | MDN JS 참고서 목차 |
+| javascript | event-loop | 이벤트 루프와 마이크로태스크 | SENIOR | DS-02-02 `async` 20·`Promise.all` |
+| tooling | git-branch-merge | Git 브랜치와 병합 (git merge) | BEGINNER | 모든 저장소 Git, 팀 프로젝트 협업 |
+| tooling | git-rebase | git rebase와 merge 고르기 | JUNIOR | git-scm.com 매뉴얼 목차 |
+| tooling | gitignore | .gitignore | BEGINNER | DS-02-01·02 `.gitignore` 2 |
+| tooling | package-json | package.json과 의존성 버전 범위 | BEGINNER | DS-02-02 `package.json` (`^` 범위·scripts) |
+| tooling | package-lock | package-lock.json과 npm ci | JUNIOR | DS-02-02 잠금 파일(`bun.lock`) |
+| tooling | vite-env-mode | Vite 환경 변수와 모드 (import.meta.env) | JUNIOR | DS-02-02 `vite.config.js`·`import.meta.env` |
+| tooling | gradle-dependencies | Gradle 의존성 구성 (implementation·testImplementation) | JUNIOR | DS-02-01 `build.gradle`·`gradle-wrapper.properties` |
+| tooling | dockerfile | Dockerfile과 멀티 스테이지 빌드 | JUNIOR | Docker 문서 목차 (배포 이미지) |
+| tooling | docker-compose | Docker Compose 서비스 정의 | JUNIOR | Docker 문서 목차 (로컬 MySQL·앱 함께 띄우기) |
+| typescript | everyday-types | 기본 타입과 타입 추론 | BEGINNER | TS 핸드북 목차 |
+| typescript | object-types-interface | 객체 타입 (interface·type 별칭) | BEGINNER | TS 핸드북 목차 |
+| typescript | strict-mode | strict 모드 (noImplicitAny·strictNullChecks) | BEGINNER | TS 핸드북 목차 |
+| typescript | narrowing | 타입 좁히기와 판별 유니언 | JUNIOR | TS 핸드북 목차 |
+| typescript | ts-generics | TypeScript 제네릭 | JUNIOR | TS 핸드북 목차 |
+| typescript | utility-types | 유틸리티 타입 (Partial·Pick·Omit) | JUNIOR | TS 핸드북 목차 |
+| typescript | type-assertion | 타입 단언과 non-null 단언 (as·!) | JUNIOR | TS 핸드북 목차 (AI 코드의 `as` 남용) |
+| typescript | unknown-never | any·unknown·never | JUNIOR | TS 핸드북 목차 |
+| typescript | mapped-types | keyof와 매핑된 타입 | SENIOR | TS 핸드북 목차 |
+| react | jsx-component | 컴포넌트와 JSX | BEGINNER | react.dev Learn 목차 |
+| react | react-props | React props와 children | BEGINNER | react.dev Learn 목차 |
+| react | use-state | useState 상태 | BEGINNER | react.dev Reference 목차 |
+| react | list-key | React 리스트 렌더링과 key | BEGINNER | react.dev Learn 목차 |
+| react | controlled-input | 이벤트 처리와 제어 입력 | BEGINNER | react.dev Reference 목차 |
+| react | use-effect | useEffect와 정리 함수 | JUNIOR | react.dev Reference 목차 |
+| react | use-context | Context로 깊이 전달 (useContext) | JUNIOR | react.dev Learn 목차 |
+| react | custom-hook | 커스텀 훅과 Hook 규칙 | JUNIOR | react.dev Learn 목차 |
+| react | use-memo-callback | useMemo·useCallback 메모이제이션 | SENIOR | react.dev Reference 목차 |
+| cs | tcp-udp | TCP와 UDP | BEGINNER | RFC 9293·768 |
+| cs | dns | DNS 이름 해석 | BEGINNER | RFC 1034 |
+| cs | utf8-unicode | 문자 인코딩 (유니코드·UTF-8) | BEGINNER | RFC 3629 (MySQL `utf8mb4`와 연결) |
+| cs | base64 | Base64 인코딩 | BEGINNER | RFC 4648 (JWT·Basic 인증과 연결) |
+| cs | http-caching | HTTP 캐싱 (Cache-Control·ETag) | JUNIOR | MDN HTTP 가이드 목차 |
+| cs | browser-rendering | 브라우저 렌더링 과정 | JUNIOR | MDN 성능 가이드 목차 |
+| cs | hash-table | 해시 테이블과 equals·hashCode | JUNIOR | DS-02-01 `java.util` 130 (HashMap·Set) |
+| cs | tls-https | HTTPS와 TLS 핸드셰이크 | SENIOR | RFC 8446 |
+| cs | race-condition | 경쟁 상태와 동기화 | SENIOR | JLS 17장 (가상 스레드·@Async와 연결) |

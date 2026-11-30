@@ -1,6 +1,348 @@
 {
   "version" : 1,
   "cards" : {
+    "cs/base64" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc4648",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc4648/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 35625
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/browser-rendering" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/Performance/Guides/How_browsers_work",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/Performance/Guides/How_browsers_work",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 11373
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/dns" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc1034",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc1034/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 126306
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/hash-table" : {
+      "reference" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+      "finalUrl" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 21218
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/http-caching" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Caching",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Caching",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 8865
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/race-condition" : {
+      "reference" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html",
+      "finalUrl" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 57520
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/tcp-udp" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc9293",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc9293/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 198950
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/tls-https" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc8446",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc8446/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 335958
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/utf8-unicode" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc3629",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc3629/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 34021
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "database/datetime-types" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/datetime.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/datetime.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/explain" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/explain-output.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/explain-output.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/group-by-aggregate" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/index" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/isolation-level" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/join" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/join.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/join.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/locking-read" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/primary-foreign-key" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/upsert" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
     "java/completable-future" : {
       "reference" : "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
       "finalUrl" : "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
@@ -1565,6 +1907,177 @@
       "flag" : true,
       "flagReasons" : [ "근거 없음 6/13" ]
     },
+    "javascript/array-methods" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10549
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/closure" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Closures",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Closures",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 14289
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/destructuring-spread" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Destructuring_assignment",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Destructuring",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 7818
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/equality-truthy" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Equality_comparisons_and_sameness",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Equality_comparisons_and_sameness",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 9172
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/es-modules" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 13242
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/event-loop" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/API/HTML_DOM_API/Microtask_guide",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/API/HTML_DOM_API/Microtask_guide",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 8298
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/optional-chaining-nullish" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4845
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/this-arrow-function" : {
+      "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+      "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 9176
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/web-storage" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10615
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "mybatis/annotation-mapper" : {
       "reference" : "https://mybatis.org/mybatis-3/ko/java-api.html",
       "finalUrl" : "https://mybatis.org/mybatis-3/ko/java-api.html",
@@ -2010,6 +2523,25 @@
       "flag" : true,
       "flagReasons" : [ "근거 없음 3/8" ]
     },
+    "mybatis/mybatis-test" : {
+      "reference" : "https://mybatis.org/spring-boot-starter/mybatis-spring-boot-test-autoconfigure/",
+      "finalUrl" : "https://mybatis.org/spring-boot-starter/mybatis-spring-boot-test-autoconfigure/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 8130
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "mybatis/n-plus-one" : {
       "reference" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html",
       "finalUrl" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html",
@@ -2187,6 +2719,25 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 12/12" ]
+    },
+    "mybatis/param-annotation" : {
+      "reference" : "https://mybatis.org/mybatis-3/ko/java-api.html",
+      "finalUrl" : "https://mybatis.org/mybatis-3/ko/java-api.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 25661
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "mybatis/result-map" : {
       "reference" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html#Result_Maps",
@@ -2462,6 +3013,177 @@
       "flag" : true,
       "flagReasons" : [ "근거 없음 5/11" ]
     },
+    "react/controlled-input" : {
+      "reference" : "https://react.dev/reference/react-dom/components/input",
+      "finalUrl" : "https://react.dev/reference/react-dom/components/input",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 19149
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/custom-hook" : {
+      "reference" : "https://react.dev/learn/reusing-logic-with-custom-hooks",
+      "finalUrl" : "https://react.dev/learn/reusing-logic-with-custom-hooks",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 36256
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/jsx-component" : {
+      "reference" : "https://react.dev/learn/writing-markup-with-jsx",
+      "finalUrl" : "https://react.dev/learn/writing-markup-with-jsx",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 7054
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/list-key" : {
+      "reference" : "https://react.dev/learn/rendering-lists",
+      "finalUrl" : "https://react.dev/learn/rendering-lists",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10840
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/react-props" : {
+      "reference" : "https://react.dev/learn/passing-props-to-a-component",
+      "finalUrl" : "https://react.dev/learn/passing-props-to-a-component",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10718
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/use-context" : {
+      "reference" : "https://react.dev/learn/passing-data-deeply-with-context",
+      "finalUrl" : "https://react.dev/learn/passing-data-deeply-with-context",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 18844
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/use-effect" : {
+      "reference" : "https://react.dev/reference/react/useEffect",
+      "finalUrl" : "https://react.dev/reference/react/useEffect",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 38312
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/use-memo-callback" : {
+      "reference" : "https://react.dev/reference/react/useMemo",
+      "finalUrl" : "https://react.dev/reference/react/useMemo",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 28529
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/use-state" : {
+      "reference" : "https://react.dev/reference/react/useState",
+      "finalUrl" : "https://react.dev/reference/react/useState",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 22967
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "security/authentication-authorization" : {
       "reference" : "https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html",
       "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html",
@@ -2522,6 +3244,25 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 6/6" ]
+    },
+    "security/authentication-principal" : {
+      "reference" : "https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html",
+      "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 15522
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "security/csrf" : {
       "reference" : "https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html",
@@ -2639,6 +3380,25 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 9/14" ]
+    },
+    "security/exception-handling" : {
+      "reference" : "https://docs.spring.io/spring-security/reference/servlet/architecture.html",
+      "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/architecture.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 27389
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "security/jwt" : {
       "reference" : "https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html",
@@ -3175,6 +3935,44 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 10/16" ]
+    },
+    "security/security-test" : {
+      "reference" : "https://docs.spring.io/spring-security/reference/servlet/test/method.html",
+      "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/test/method.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 19563
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "security/session-management" : {
+      "reference" : "https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html",
+      "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 29238
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "security/xss" : {
       "reference" : "https://developer.mozilla.org/ko/docs/Glossary/Cross-site_scripting",
@@ -5355,6 +6153,348 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 8/13" ]
+    },
+    "tooling/docker-compose" : {
+      "reference" : "https://docs.docker.com/reference/compose-file/services/",
+      "finalUrl" : "https://docs.docker.com/reference/compose-file/services/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 20503
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/dockerfile" : {
+      "reference" : "https://docs.docker.com/build/building/multi-stage/",
+      "finalUrl" : "https://docs.docker.com/build/building/multi-stage/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 6548
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/git-branch-merge" : {
+      "reference" : "https://git-scm.com/docs/git-merge",
+      "finalUrl" : "https://git-scm.com/docs/git-merge",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 36095
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/git-rebase" : {
+      "reference" : "https://git-scm.com/docs/git-rebase",
+      "finalUrl" : "https://git-scm.com/docs/git-rebase",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 56457
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/gitignore" : {
+      "reference" : "https://git-scm.com/docs/gitignore",
+      "finalUrl" : "https://git-scm.com/docs/gitignore",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10250
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/gradle-dependencies" : {
+      "reference" : "https://docs.gradle.org/current/userguide/declaring_dependencies.html",
+      "finalUrl" : "https://docs.gradle.org/current/userguide/declaring_dependencies.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 7445
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/package-json" : {
+      "reference" : "https://docs.npmjs.com/cli/v11/configuring-npm/package-json",
+      "finalUrl" : "https://docs.npmjs.com/cli/v11/configuring-npm/package-json/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 33335
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/package-lock" : {
+      "reference" : "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json",
+      "finalUrl" : "https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10339
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/vite-env-mode" : {
+      "reference" : "https://vite.dev/guide/env-and-mode",
+      "finalUrl" : "https://vite.dev/guide/env-and-mode",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 8531
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/everyday-types" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 25695
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/mapped-types" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/mapped-types.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4135
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/narrowing" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/narrowing.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 23102
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/object-types-interface" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/objects.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 30105
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/strict-mode" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/basic-types.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/basic-types.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 18941
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/ts-generics" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/generics.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 21614
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/type-assertion" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 25695
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/unknown-never" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 27171
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/utility-types" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/utility-types.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 12173
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "vue/composables" : {
       "reference" : "https://ko.vuejs.org/guide/reusability/composables",

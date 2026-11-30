@@ -1,0 +1,105 @@
+---
+name: git rebase와 merge 고르기
+category: tooling
+difficulty: JUNIOR
+reference: https://git-scm.com/docs/git-rebase
+---
+
+## summary
+
+`git rebase`는 내 커밋들을 새 기준점 위에 하나씩 다시 적용해 히스토리를 일직선으로 만든다. 커밋이 새로 만들어지므로, 이미 다른 사람과 공유한 브랜치에는 merge를 쓰는 편이 안전하다.
+
+## body
+
+## 핵심
+- `git rebase <upstream>`은 upstream에 없는 내 커밋을 골라 upstream 끝 위에 순서대로 다시 적용한다.
+- 다시 적용된 커밋은 내용이 같아도 새 커밋이다. 원래 커밋은 그 브랜치에 남지 않는다.
+- `git rebase -i`는 커밋 목록을 편집기로 열어 `pick`·`reword`·`squash`·`fixup`·`drop`으로 정리하게 해 준다.
+- 충돌이 나면 해당 커밋에서 멈춘다. 고친 뒤 `git add` → `git rebase --continue`, 건너뛰려면 `--skip`, 취소는 `--abort`.
+
+## 주의
+- 다른 사람이 이미 받아 간 브랜치를 rebase하면 그 사람들이 자기 히스토리를 직접 고쳐야 한다. 그래서 팀에서는 공유 브랜치를 rebase한 뒤 강제로 덮어쓰는(force push) 일을 보통 금지한다.
+- rebase 중에는 ours와 theirs가 merge 때와 반대다. ours는 새 기준 위에 쌓인 쪽, theirs는 내 브랜치 커밋이다.
+- 잘못 rebase했으면 `ORIG_HEAD`나 reflog(`브랜치@{1}`)로 이전 끝을 찾아 되돌린다.
+
+## summary-beginner
+
+rebase는 내가 쌓은 커밋들을 떼어 내서 최신 기준 위에 다시 하나씩 붙이는 명령이에요. 기록이 한 줄로 깔끔해지지만, 커밋이 새로 만들어져서 함께 쓰는 브랜치에는 조심해야 해요.
+
+## summary-junior
+
+`git rebase <upstream>`은 upstream에 없는 커밋을 cherry-pick처럼 upstream 끝에 차례로 다시 적용한다. `-i`로 커밋을 합치거나 고치고, 충돌 시 `--continue`·`--skip`·`--abort`로 진행한다.
+
+## summary-senior
+
+rebase는 커밋을 새로 만들어 일직선 히스토리를 얻는 대신 기존 커밋의 정체성을 버린다. 혼자 쓰는 브랜치 정리에는 이득이지만, 공유된 브랜치에서는 하류 사용자 모두가 복구 비용을 떠안는다.
+
+## body-beginner
+
+rebase는 블록을 옮겨 쌓는 일과 비슷해요. 내가 어제 쌓은 블록 세 개를 떼어 내고, 그사이 팀원이 올려 둔 최신 블록 위에 같은 순서로 다시 올려요. 결과만 보면 처음부터 최신 위에서 작업한 것처럼 한 줄로 보여요. 하지만 다시 올린 블록은 새 블록이라 이름(해시)이 바뀌어요. 그래서 이미 다른 사람이 가져간 블록을 이렇게 바꾸면 그 사람의 기록과 어긋나요. 혼자 쓰는 브랜치를 PR 전에 정리할 때 주로 보게 되고, 함께 쓰는 브랜치에서는 merge를 쓰는 편이 안전해요.
+
+## 용어
+- upstream: 내 커밋을 다시 올려놓을 기준 브랜치예요.
+- 대화형 rebase(`-i`): 커밋 목록을 보면서 합치기·메시지 고치기·빼기를 고르는 방식이에요.
+- `ORIG_HEAD`: rebase 시작 전 브랜치 끝을 가리키는 표시예요. 되돌릴 때 써요.
+
+## body-junior
+
+## 순서
+1. Git은 현재 브랜치에서 upstream에 없는 커밋 목록을 만든다.
+2. upstream 끝으로 이동한다(분리된 HEAD 상태).
+3. 목록의 커밋을 하나씩 다시 적용한다. 충돌이 나면 그 커밋에서 멈춘다.
+4. 끝나면 브랜치 이름을 새로 만든 마지막 커밋으로 옮긴다.
+
+이 순서 때문에 충돌을 커밋마다 따로 풀게 된다. merge는 한 번에 풀지만 rebase는 커밋 수만큼 멈출 수 있다.
+
+## 자주 쓰는 형태
+- `git rebase -i HEAD~3`: 최근 세 커밋을 정리한다. 목록의 커밋 이름은 고치지 말고 앞의 명령만 바꾼다.
+- `git commit --fixup <커밋>` 후 `git rebase -i --autosquash`: fixup 커밋을 대상 바로 뒤로 옮겨 합친다.
+- `--autostash`: 커밋 안 한 변경을 잠시 치워 두고 rebase한 뒤 다시 적용한다.
+
+## 주의
+- 충돌 해결 중 ours·theirs가 merge와 반대다. AI가 "ours로 해결하라"고 하면 어느 쪽이 남는지 먼저 확인한다.
+- 이미 push해 다른 사람이 받은 브랜치는 rebase하지 않는다. 팀 저장소가 force push를 막아 두었다면 merge만 쓴다.
+
+## body-senior
+
+## 고르는 기준
+- 혼자 쓰는 브랜치를 PR 전에 다듬을 때는 rebase가 이득이다. 리뷰어가 읽기 쉬운 선형 커밋을 만든다.
+- 여러 사람이 받아 가는 브랜치에는 merge를 쓴다. 공식 문서도 남이 기반으로 삼는 브랜치를 rebase하는 것은 나쁜 생각이라고 본다.
+
+## 실제로 생길 위험
+- 공유 브랜치가 rebase되면 하류 사용자는 직접 복구해야 한다. 패치가 그대로면 `git rebase <브랜치>`가 이미 있는 변경을 건너뛰어 쉽게 풀린다.
+- 충돌 해결·대화형 편집·amend로 내용이 달라졌다면 옛 기준을 직접 지정해야 한다(`git rebase --onto 브랜치 브랜치@{1}`). 이 복구는 더 아래 사용자에게도 연쇄로 번진다.
+- `ORIG_HEAD`는 중간 명령에 따라 바뀔 수 있다. 확실한 복구 지점은 reflog다.
+
+## 다른 선택지
+- `--rebase-merges`: 병합 커밋을 펴지 않고 다시 만들어 줄기 구조를 지킨다.
+- `--onto`: 다른 기준으로 옮기거나 중간 커밋 범위를 빼낸다.
+- `--update-refs`: 옮겨진 커밋을 가리키던 다른 브랜치도 함께 갱신해, 쌓아 올린 브랜치 묶음을 한 번에 옮긴다.
+
+## example
+
+```bash
+# 혼자 쓰는 기능 브랜치를 PR 전에 최신 develop 위로 옮기기
+git switch feature/quiz
+git fetch origin
+git rebase origin/develop
+
+# 충돌이 나면 해당 커밋에서 멈춘다
+git status
+git add src/main/java/com/example/quiz/QuizService.java
+git rebase --continue           # 이 커밋 건너뛰기: --skip, 전체 취소: --abort
+
+# 최근 커밋 정리: 오타 수정 커밋을 대상 커밋에 합치기
+git commit --fixup HEAD~1
+git rebase -i --autosquash HEAD~3
+
+# 잘못 rebase했을 때 이전 끝 찾기
+git reflog show feature/quiz
+git reset --hard feature/quiz@{1}
+
+# 공유 브랜치(develop 등)는 rebase 대신 merge로 받는다
+git switch feature/quiz
+git merge origin/develop
+```

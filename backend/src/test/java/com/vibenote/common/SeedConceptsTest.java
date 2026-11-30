@@ -8,8 +8,10 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -185,9 +187,63 @@ class SeedConceptsTest extends IntegrationTestBase {
                 .containsEntry("source", "SEED");
     }
 
-    /** K-1 AC1: V16의 수준별 칸 6개. 기존 시드 카드는 수준별 절이 없어 모두 NULL이다 (내용은 K-3c). */
+    /**
+     * K-3c AC7: 시드 1차 145장과 카테고리별 장수 (java 16 · spring 22 · web 15 · vue 14 · mybatis 12 · security
+     * 12 · 새 6종 각 9).
+     */
     @Test
-    void K1_AC1_수준별_요약_본문_칸이_있고_기존_시드_카드는_모두_NULL이다() {
+    void K3c_AC7_시드는_145장이고_카테고리별_장수가_맞다() {
+        Map<String, Integer> counts = new HashMap<>();
+        jdbc.queryForList(
+                        "SELECT category, COUNT(*) AS n FROM concepts WHERE source = 'SEED' GROUP"
+                                + " BY category")
+                .forEach(
+                        r ->
+                                counts.put(
+                                        (String) r.get("category"),
+                                        ((Number) r.get("n")).intValue()));
+
+        assertThat(counts)
+                .containsExactlyInAnyOrderEntriesOf(
+                        Map.ofEntries(
+                                Map.entry("java", 16),
+                                Map.entry("spring", 22),
+                                Map.entry("web", 15),
+                                Map.entry("vue", 14),
+                                Map.entry("mybatis", 12),
+                                Map.entry("security", 12),
+                                Map.entry("database", 9),
+                                Map.entry("javascript", 9),
+                                Map.entry("tooling", 9),
+                                Map.entry("typescript", 9),
+                                Map.entry("react", 9),
+                                Map.entry("cs", 9)));
+        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(145);
+    }
+
+    /** K-3c AC8: 시드 카드는 모두 수준별 요약 3개·본문 3개가 비어 있지 않다 (공통 summary·body는 그대로 있다). */
+    @Test
+    void K3c_AC8_시드_카드는_모두_수준별_6칸이_채워져_있다() {
+        Integer blank =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM concepts WHERE source = 'SEED' AND ("
+                                + " COALESCE(TRIM(summary_beginner), '') = ''"
+                                + " OR COALESCE(TRIM(summary_junior), '') = ''"
+                                + " OR COALESCE(TRIM(summary_senior), '') = ''"
+                                + " OR COALESCE(TRIM(body_beginner), '') = ''"
+                                + " OR COALESCE(TRIM(body_junior), '') = ''"
+                                + " OR COALESCE(TRIM(body_senior), '') = '')",
+                        Integer.class);
+
+        assertThat(blank).isZero();
+    }
+
+    /**
+     * K-1 AC1: V16의 수준별 칸 6개. (K-1 때는 기존 시드가 모두 NULL인지도 봤으나 K-3c가 6칸을 채우므로 그 검사는 {@code K3c_AC8_*}로
+     * 바꿨다)
+     */
+    @Test
+    void K1_AC1_수준별_요약_본문_칸이_있다() {
         List<java.util.Map<String, Object>> columns =
                 jdbc.queryForList(
                         "SELECT column_name AS name, data_type AS type, character_maximum_length AS"
@@ -207,13 +263,5 @@ class SeedConceptsTest extends IntegrationTestBase {
                         "body_senior text YES");
         assertThat(columns.subList(0, 3))
                 .allSatisfy(c -> assertThat(((Number) c.get("len")).intValue()).isEqualTo(300));
-        assertThat(
-                        jdbc.queryForObject(
-                                "SELECT COUNT(*) FROM concepts WHERE source = 'SEED' AND"
-                                    + " (summary_beginner IS NOT NULL OR summary_junior IS NOT NULL"
-                                    + " OR summary_senior IS NOT NULL OR body_beginner IS NOT NULL"
-                                    + " OR body_junior IS NOT NULL OR body_senior IS NOT NULL)",
-                                Integer.class))
-                .isZero();
     }
 }
