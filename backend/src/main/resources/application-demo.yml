@@ -1,0 +1,7 @@
+# 시연용 데모 데이터 프로필 (docs/specs/DS-09-demo-data.md AC7). 다른 프로필과 함께 켠다: --spring.profiles.active=local,demo
+# 기본 마이그레이션에 db/demo(R__seed_demo_data.sql: 데모 회원 8명과 찜·리뷰·게시판·챌린지·팀)를 더한다.
+# 주의: demo로 한 번 띄운 DB를 demo 없이 띄우면 Flyway validate가 "적용됐지만 로컬에 없는 마이그레이션"으로 실패한다.
+# 시연 DB는 늘 demo로 띄우고, 개발 로컬에서 써 볼 때는 별도 데이터베이스를 쓴다 (data/demo/README.md).
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
