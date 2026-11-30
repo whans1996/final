@@ -104,11 +104,11 @@
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/LP-1-landing`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] FE 구현 (green)
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] FE 구현 (green)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: 06 화면 설계서 SC-01(현재 구현·스크린샷 `screens/SC-01-landing-{desktop,mobile}.png` 교체), 01 요구사항 정의서 NF-01 확인
+- [x] 산출물 반영: 06 화면 설계서 SC-01(현재 구현·스크린샷 `screens/SC-01-landing-{desktop,mobile}.png` 교체), 01 요구사항 정의서 NF-01 확인
 - [ ] PR 본문 `Roadmap: LP-1`, 공통 파일 @whans1996 멘션
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
