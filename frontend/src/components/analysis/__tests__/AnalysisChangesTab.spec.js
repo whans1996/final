@@ -105,6 +105,23 @@ describe('AnalysisChangesTab (P-1b)', () => {
     expect(items[2].find('[data-action="open-file"]').exists()).toBe(false)
   })
 
+  it.each([
+    [2, 'v2와'],
+    [5, 'v5와'],
+    [9, 'v9와'],
+    [3, 'v3과'],
+    [10, 'v10과'],
+  ])('AC12 기준 버전 %i 뒤 조사를 받침에 맞춘다 (%s)', async (versionNumber, expected) => {
+    const result = changes({ files: [], summary: { ...changes().summary, removed: 0 } })
+    result.base = { ...result.base, versionNumber }
+    analysesApi.fetchAnalysisChanges.mockResolvedValue(result)
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-summary]').text()).toContain(`${expected} 비교`)
+    expect(wrapper.find('[data-message="unchanged"]').text()).toContain(`${expected} 내용이 같아요`)
+  })
+
   it('AC12 선별 파일을 누르면 파일 탭으로 가도록 그 파일 id를 알린다', async () => {
     analysesApi.fetchAnalysisChanges.mockResolvedValue(changes())
 

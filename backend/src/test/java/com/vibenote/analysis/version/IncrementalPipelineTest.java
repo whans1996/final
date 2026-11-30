@@ -186,26 +186,70 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(llmCalls(v2, "file")).isEqualTo(1);
     }
 
+    /** F-19 삭제와 같게: 파일·개념 연결을 지우고 deleted_at을 채운다. */
+    private void softDelete(long analysisId) {
+        jdbc.update("DELETE FROM analysis_concepts WHERE analysis_id = ?", analysisId);
+        jdbc.update("DELETE FROM analysis_files WHERE analysis_id = ?", analysisId);
+        jdbc.update("UPDATE analyses SET deleted_at = NOW() WHERE id = ?", analysisId);
+    }
+
+    @Test
+    void AC3_AC4_경로는_대소문자를_구분해_같은_파일끼리만_설명과_연결을_복사한다() throws IOException {
+        insertConcept("p1b-test-A");
+        Map<String, String> entries = project(6);
+        entries.put(ROOT + "Dup.java", "class Dup { int upper; }");
+        entries.put(ROOT + "dup.java", "class dup { int lower; }");
+        Versions v = analyzedV1("accase", entries);
+        // 기준 연결: A는 Dup.java (대문자) 하나에만
+        jdbc.update(
+                "INSERT INTO analysis_concepts (analysis_id, concept_id, file_id, line_hint,"
+                    + " context_note) SELECT ?, c.id, f.id, 'L1', 'Dup 설명' FROM concepts c JOIN"
+                    + " analysis_files f ON f.analysis_id = ? AND f.path COLLATE utf8mb4_bin LIKE ?"
+                    + " WHERE c.name = 'p1b-test-A'",
+                v.v1Analysis(),
+                v.v1Analysis(),
+                "%/Dup.java");
+        long v2 = v2(v, entries);
+
+        pipeline.run(v2);
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT status FROM analyses WHERE id = ?", String.class, v2))
+                .isEqualTo("DONE");
+        List<Map<String, Object>> files = files(v2);
+        for (String name : List.of("Dup.java", "dup.java")) {
+            Map<String, Object> f = byPath(files, name);
+            assertThat(f.get("explanation_reused")).isEqualTo(true);
+            assertThat(f.get("summary")).isEqualTo("v1:" + f.get("path"));
+        }
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).containsKey("p1b-test-A");
+        assertThat(fileName(v2Links.get("p1b-test-A").get("path"))).isEqualTo("Dup.java");
+    }
+
     @Test
     void AC6_SELECTING_뒤에_기준_분석이_삭제되면_전체를_LLM으로_설명하고_비교_결과는_남긴다() throws IOException {
+        insertConcept("p1b-test-A");
+        answerConcept("p1b-test-A", "1");
         Versions v = analyzedV1("ac6", project(8));
         long v2 = v2(v, project(8));
         doAnswer(
                         inv -> {
                             inv.callRealMethod();
-                            // F-19 삭제와 같게: 파일·흐름·개념 연결을 지우고 deleted_at을 채운다
-                            long base = v.v1Analysis();
-                            jdbc.update(
-                                    "DELETE FROM analysis_concepts WHERE analysis_id = ?", base);
-                            jdbc.update("DELETE FROM analysis_files WHERE analysis_id = ?", base);
-                            jdbc.update(
-                                    "UPDATE analyses SET deleted_at = NOW() WHERE id = ?", base);
+                            softDelete(v.v1Analysis());
                             return null;
                         })
                 .when(analysisService)
                 .saveFiles(eq(v2), anyList(), anyInt());
 
         pipeline.run(v2);
+
+        assertThat(requests(v2, LlmStage.CONCEPT)).isEqualTo(1);
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).containsKey("p1b-test-A");
+        // 기준 연결을 알 수 없으므로 new_in_version은 NULL이다
+        assertThat(v2Links.values()).allSatisfy(l -> assertThat(l.get("new_in_version")).isNull());
 
         assertThat(
                         jdbc.queryForObject(
@@ -217,6 +261,41 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(files).allSatisfy(f -> assertThat(f.get("change_type")).isEqualTo("UNCHANGED"));
         assertThat(llmCalls(v2, "file")).isEqualTo(2);
         assertThat(analysisRow(v2)).containsEntry("base_analysis_id", v.v1Analysis());
+    }
+
+    @Test
+    void AC6_설명을_복사한_뒤_기준_분석이_삭제되면_개념은_전체_파일로_추출한다() throws IOException {
+        insertConcept("p1b-test-A");
+        answerConcept("p1b-test-A", "1");
+        Versions v = analyzedV1("ac6late", project(8));
+        long v2 = v2(v, project(8));
+        doAnswer(
+                        inv -> {
+                            inv.callRealMethod();
+                            softDelete(v.v1Analysis());
+                            return null;
+                        })
+                .when(analysisService)
+                .reuseExplanations(v2);
+
+        pipeline.run(v2);
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT status FROM analyses WHERE id = ?", String.class, v2))
+                .isEqualTo("DONE");
+        List<Map<String, Object>> files = files(v2);
+        assertThat(files).allSatisfy(f -> assertThat(f.get("explanation_reused")).isEqualTo(true));
+        assertThat(llmCalls(v2, "file")).isZero();
+        // 복사할 기준 연결이 없으므로 설명을 이어받은 파일도 추출 입력에 넣는다
+        assertThat(requests(v2, LlmStage.CONCEPT)).isEqualTo(1);
+        String prompt = lastPrompt(v2, LlmStage.CONCEPT);
+        for (int i = 1; i <= 8; i++) {
+            assertThat(prompt).contains("S" + i + ".java");
+        }
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).containsKey("p1b-test-A");
+        assertThat(v2Links.values()).allSatisfy(l -> assertThat(l.get("new_in_version")).isNull());
     }
 
     @AfterEach

@@ -54,12 +54,21 @@
         WHERE id = #{id}
     </update>
 
-    <!-- AC3·AC6: 안 바뀐 선별 파일에 기준 파일(같은 경로, 선별, 설명 있음)의 역할·설명을 복사한다. 기준이 그사이 삭제됐으면 복사하지 않는다 -->
+    <!-- AC6: 기준 분석이 있고 지금 삭제되지 않았는가 -->
+    <select id="baseAvailable" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM analyses a JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
+                       WHERE a.id = #{analysisId})
+    </select>
+
+    <!-- AC3·AC6: 안 바뀐 선별 파일에 기준 파일(같은 경로, 선별, 설명 있음)의 역할·설명을 복사한다. 기준이 그사이 삭제됐으면 복사하지 않는다.
+         경로는 대소문자를 구분해 비교하고 해시도 같아야 한다 (열 콜레이션 utf8mb4_0900_ai_ci는 Foo.java와 foo.java를 같게 봐서
+         다른 파일 설명을 복사하거나 연결 복사가 PK 충돌로 분석을 실패시킨다. compare()의 HashMap과 같은 기준. copyConceptLinks도 같다) -->
     <update id="copyExplanations">
         UPDATE analysis_files f
         JOIN analyses a ON a.id = f.analysis_id
         JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
-        JOIN analysis_files b ON b.analysis_id = ba.id AND b.path = f.path
+        JOIN analysis_files b ON b.analysis_id = ba.id AND b.path = f.path COLLATE utf8mb4_bin
+                            AND b.content_hash = f.content_hash
         SET f.role = b.role, f.summary = b.summary, f.explanation_reused = TRUE
         WHERE f.analysis_id = #{analysisId} AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
           AND b.selected = TRUE AND b.summary IS NOT NULL
@@ -74,7 +83,8 @@
         JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
         JOIN analysis_concepts bc ON bc.analysis_id = ba.id
         JOIN analysis_files bf ON bf.id = bc.file_id
-        JOIN analysis_files f ON f.analysis_id = a.id AND f.path = bf.path
+        JOIN analysis_files f ON f.analysis_id = a.id AND f.path = bf.path COLLATE utf8mb4_bin
+                             AND f.content_hash = bf.content_hash
                              AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
         JOIN concepts c ON c.id = bc.concept_id AND c.status &lt;&gt; 'HIDDEN'
         WHERE a.id = #{analysisId}

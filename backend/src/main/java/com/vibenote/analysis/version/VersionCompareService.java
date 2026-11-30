@@ -85,6 +85,12 @@ public class VersionCompareService {
         mapper.markNewInVersion(analysisId);
     }
 
+    /** 기준 분석이 있고 지금 삭제되지 않았으면 true (AC6: 삭제됐으면 복사할 기준 연결이 없다). */
+    @Transactional(readOnly = true)
+    public boolean baseAvailable(long analysisId) {
+        return mapper.baseAvailable(analysisId);
+    }
+
     /** 기준이 있는 분석의 새·바뀐 선별 파일 (중요도 내림차순 20개까지, AC10). 기준이 없으면 빈 목록. */
     @Transactional(readOnly = true)
     public List<ChangedPath> changedSelectedFiles(long analysisId) {

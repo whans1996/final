@@ -77,6 +77,7 @@ class BaseAnalysisSelectionTest extends VersionTestSupport {
         long v1 = version(project, 1);
         long base = analysis(me, project, v1, "JUNIOR", "DONE");
         long mine = analysis(me, project, v1, "JUNIOR", "SELECTING");
+        analysis(me, project, v1, "JUNIOR", "DONE"); // 이 분석보다 뒤에 요청한 분석은 기준이 아니다 (id가 작아야 한다)
 
         analysisService.saveFiles(mine, List.of(selected("A.java", "class A {}")), 0);
 

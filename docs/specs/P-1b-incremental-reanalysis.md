@@ -36,7 +36,7 @@ P-1b는 같은 프로젝트·같은 수준의 이전 분석과 **파일 해시�
 | AC9 | 기준이 없는 분석 / DONE이 아닌 분석 / 남의 분석·없는 분석 | `GET /changes`를 부르면 | 기준 없음 → 200, `base: null`, 개수 0, 빈 목록. DONE이 아님 → 409 `CHANGES_409`. 남의 분석(공개·팀 공유여도)·없음·삭제 → 404 `ANALYSIS_404` (면접 준비와 같은 주인 전용) |
 | AC10 | 기준이 있는 분석에서 | 면접 질문을 만들면 (I-1a `POST /interview`, 다시 만들기 포함) | 프롬프트의 "이번 버전에서 바뀐 파일" 절에 `ADDED`·`MODIFIED`인 선별 파일(중요도 내림차순 최대 20개, `경로 (새 파일|바뀜)`)을 넣고, 규칙 "바뀐 파일이 있으면 1~2문항은 그 파일을 근거로 묻는다"를 따르게 한다. 기준이 없거나 바뀐 선별 파일이 없으면 그 절은 "없음"이다. 응답 스키마·검증·문항 수는 I-1a 그대로다 |
 | AC11 | `GET /api/analyses/{id}` | 분석 상세를 조회하면 | `baseVersionNumber`(기준 버전 번호, 없으면 null)가 있다. 공개·팀 공유 조회에도 같은 값을 준다 (번호만이라 내용이 드러나지 않는다) |
-| AC12 | 분석 주인이 FE에서 DONE 분석 상세를 열고 `baseVersionNumber`가 있으면 | "바뀐 부분" 탭(`?tab=changes`)을 누르면 | 머리에 "v{기준}과 비교 · 새 파일 n · 바뀐 파일 n · 지워진 파일 n · 설명 n개 이어받음"을 보고, 새·바뀐 파일 목록(배지 "새 파일"·"바뀜", 역할, 미선별은 "설명 대상 아님")을 누르면 `?tab=files&file=<id>`로 가고, 새 개념 카드를 누르면 카드 상세로 간다. 지워진 파일은 접힌 목록이다. 로딩·에러·"바뀐 파일이 없어요"를 표시한다. 주인이 아니거나 `baseVersionNumber`가 null이면 탭이 없다 |
+| AC12 | 분석 주인이 FE에서 DONE 분석 상세를 열고 `baseVersionNumber`가 있으면 | "바뀐 부분" 탭(`?tab=changes`)을 누르면 | 머리에 "v{기준}과(와) 비교 · 새 파일 n · 바뀐 파일 n · 지워진 파일 n · 설명 n개 이어받음"(조사는 번호 끝자리 받침에 맞춤: v2와·v3과)을 보고, 새·바뀐 파일 목록(배지 "새 파일"·"바뀜", 역할, 미선별은 "설명 대상 아님")을 누르면 `?tab=files&file=<id>`로 가고, 새 개념 카드를 누르면 카드 상세로 간다. 지워진 파일은 접힌 목록이다. 로딩·에러·"바뀐 파일이 없어요"를 표시한다. 주인이 아니거나 `baseVersionNumber`가 null이면 탭이 없다 |
 
 ## 3. API 계약
 
@@ -119,6 +119,8 @@ ALTER TABLE analysis_concepts
 - 기준 찾기 인덱스: 기존 `(project_id, created_at)`으로 충분하다 (프로젝트당 분석 수가 적다). 기준 파일은 `idx_analysis_files_analysis`로 읽는다.
 - 트랜잭션: 기준 선택·`change_type`·지워진 파일 저장은 SELECTING의 `saveFiles` 트랜잭션 안에서 한다. 설명·연결 복사는 LLM 호출 전 짧은 트랜잭션이고, LLM은 트랜잭션 밖이다. 기준 행은 잠그지 않는다 (삭제되면 AC6).
 - soft delete(F-19)는 `analysis_files`·`analysis_concepts`를 지우므로, 비교 결과는 이번 분석 행에만 의존하게 저장한다 (기준이 나중에 지워져도 AC8이 동작).
+- 경로 비교 (PR 전 리뷰): `path` 열 콜레이션(`utf8mb4_0900_ai_ci`)은 대소문자를 무시하므로 설명·연결 복사 조인은 `COLLATE utf8mb4_bin`과 해시 일치로 비교한다 (`compare()`의 HashMap과 같은 기준. `Foo.java`·`foo.java`가 함께 있으면 PK 충돌로 분석이 실패했다).
+- AC6 늦은 삭제 (PR 전 리뷰): 설명을 복사한 뒤 EXTRACTING 전에 기준이 삭제되면 복사할 연결이 없으므로 개념 추출 입력을 전체 파일로 한다 (`AnalysisService.baseAvailable`). 추출 LLM 호출 중 삭제되는 더 좁은 틈은 다루지 않는다.
 - 사용 테이블: `analyses`, `analysis_files`, `analysis_concepts`, `project_versions`, `llm_usage_logs`(간이 모드 판정)
 - 산출물: `docs/산출물/03-ERD.md`에 열·FK 추가 (같은 PR)
 
@@ -130,7 +132,7 @@ ALTER TABLE analysis_concepts
 | 컴포넌트 | `components/analysis/AnalysisChangesTab.vue` (요약 줄, 새·바뀐 파일 목록, 새 개념 카드, 접힌 지워진 파일) |
 | API 함수 | `src/api/analyses.js` `fetchAnalysisChanges(id, { signal })` |
 | 늦은 응답 | `useLatestRequest`(V-4)로 불러오고 탭을 처음 열 때 1회 조회 |
-| 상태별 UI | 로딩 / 에러(다시 시도) / 바뀐 파일 없음("v{n}과 내용이 같아요. 설명 n개를 모두 이어받았어요") / `removedPathsTruncated`면 "외 n개" |
+| 상태별 UI | 로딩 / 에러(다시 시도) / 바뀐 파일 없음("v{n}과(와) 내용이 같아요. 설명 n개를 모두 이어받았어요") / `removedPathsTruncated`면 "외 n개" |
 | 산출물 | `docs/산출물/06-화면설계서.md` SC-07 분석 결과에 "바뀐 부분" 탭 행과 스크린샷 (같은 PR) |
 
 스타일은 F-29 공통 토큰·컴포넌트만 쓴다. 새 파일·바뀜 배지는 `BaseBadge`, 상태는 `AsyncState`·`EmptyState`를 쓴다.

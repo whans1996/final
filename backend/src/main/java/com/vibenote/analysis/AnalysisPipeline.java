@@ -227,9 +227,12 @@ public class AnalysisPipeline {
         long id = context.analysisId;
         Analysis analysis = analysisService.findForPipeline(id);
         // P-1b AC4: 설명을 복사한 파일은 기준 분석의 연결을 복사하므로 새로 설명한 파일만 추출한다. 그런 파일이 없으면 LLM을 부르지 않는다
+        // AC6: 설명을 복사한 뒤 기준 분석이 삭제됐으면 복사할 연결이 없으므로 전체 파일을 추출한다
         List<AnalysisFile> files = analysisService.findFiles(id);
         List<AnalysisFile> explained =
-                files.stream().filter(f -> !f.isExplanationReused()).toList();
+                analysisService.baseAvailable(id)
+                        ? files.stream().filter(f -> !f.isExplanationReused()).toList()
+                        : files;
         List<ExtractedConcept> items =
                 explained.isEmpty() && !files.isEmpty()
                         ? List.of()

@@ -329,6 +329,11 @@ public class AnalysisService {
         }
     }
 
+    /** 기준 분석이 있고 지금 삭제되지 않았는가 (P-1b AC6). */
+    public boolean baseAvailable(long analysisId) {
+        return versionCompareService.baseAvailable(analysisId);
+    }
+
     /** 개요 저장 (EXPLAINING, F-06). LLM 호출과 분리한 짧은 트랜잭션. */
     @Transactional
     public void saveOverview(long analysisId, AnalysisOverview overview) {

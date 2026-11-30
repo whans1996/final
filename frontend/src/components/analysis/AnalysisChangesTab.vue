@@ -44,6 +44,11 @@ watch(() => props.analysisId, load, { immediate: true })
 
 const summary = computed(() => result.value?.summary)
 const base = computed(() => result.value?.base ?? null)
+// "v2와"·"v3과": 끝자리를 읽은 소리(이·사·오·구)에 받침이 없으면 "와". 0으로 끝나면 십·백처럼 받침이 있다
+const baseWithJosa = computed(() => {
+  const n = base.value?.versionNumber
+  return `v${n}${[2, 4, 5, 9].includes(n % 10) ? '와' : '과'}`
+})
 // 지워진 경로는 200개까지만 오므로 나머지 수를 따로 보인다
 const hiddenRemoved = computed(() =>
   result.value?.removedPathsTruncated
@@ -64,7 +69,7 @@ const nothingChanged = computed(
     />
     <div v-else-if="result" class="flex min-w-0 flex-col gap-6">
       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" data-summary>
-        <span class="font-semibold text-text">v{{ base.versionNumber }}과 비교</span>
+        <span class="font-semibold text-text">{{ baseWithJosa }} 비교</span>
         <span class="text-text-muted">· 새 파일 {{ summary.added }}</span>
         <span class="text-text-muted">· 바뀐 파일 {{ summary.modified }}</span>
         <span class="text-text-muted">· 지워진 파일 {{ summary.removed }}</span>
@@ -82,7 +87,7 @@ const nothingChanged = computed(
       <EmptyState
         v-if="nothingChanged"
         data-message="unchanged"
-        :message="`v${base.versionNumber}과 내용이 같아요. 설명 ${summary.reusedExplanations}개를 모두 이어받았어요.`"
+        :message="`${baseWithJosa} 내용이 같아요. 설명 ${summary.reusedExplanations}개를 모두 이어받았어요.`"
       />
 
       <section v-if="result.files.length > 0" aria-labelledby="changes-files" class="min-w-0">
