@@ -438,6 +438,34 @@ class SourceJudgeTest {
     }
 
     @Test
+    void AC10_카드_안의_판정_호출_사이마다_대기하고_첫_호출_앞에는_대기하지_않는다() {
+        // 조각 경계(30|1)와 첫 조각의 형식 오류 재시도 사이 모두 pauseMs 대상이다 (Codex 리뷰, PR #289)
+        List<Integer> pausedAfter = new ArrayList<>();
+
+        Judgement j =
+                new SourceJudge(replying("not json", allSupported(30, "a"), allSupported(1, "b")))
+                        .judge(
+                                CARD,
+                                sentences(31),
+                                PASSAGES,
+                                () -> pausedAfter.add(requests.size()));
+
+        assertThat(j.failure()).isNull();
+        assertThat(requests).hasSize(3);
+        assertThat(pausedAfter).containsExactly(1, 2);
+    }
+
+    @Test
+    void AC10_한_번만_부르면_대기하지_않는다() {
+        List<Integer> pausedAfter = new ArrayList<>();
+
+        new SourceJudge(replying(OK))
+                .judge(CARD, SENTENCES, PASSAGES, () -> pausedAfter.add(requests.size()));
+
+        assertThat(pausedAfter).isEmpty();
+    }
+
+    @Test
     void AC10_조각이_하나면_실패_이유에_조각_표시를_붙이지_않는다() {
         Judgement j =
                 new SourceJudge(replying("not json", "not json")).judge(CARD, SENTENCES, PASSAGES);

@@ -9095,8 +9095,10 @@ interface User {
   name: string;
 }
 
+// 속성이 있는지만 보면 {"id":"x","name":null}도 통과하므로 각 속성의 타입까지 확인한다
 function isUser(v: unknown): v is User {
-  return typeof v === "object" && v !== null && "id" in v && "name" in v;
+  if (typeof v !== "object" || v === null) return false;
+  return "id" in v && typeof v.id === "number" && "name" in v && typeof v.name === "string";
 }
 
 const data = safeParse(''{"id":1,"name":"민지"}'');

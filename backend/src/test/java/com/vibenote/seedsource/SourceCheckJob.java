@@ -156,7 +156,14 @@ final class SourceCheckJob {
                         j = Judgement.failed(noInput(p), 0);
                     } else {
                         if (calls > 0 && o.pauseMs() > 0) pause(o.pauseMs());
-                        j = judge.judge(p.card(), p.sentences(), p.passages());
+                        j =
+                                judge.judge(
+                                        p.card(),
+                                        p.sentences(),
+                                        p.passages(),
+                                        () -> {
+                                            if (o.pauseMs() > 0) pause(o.pauseMs());
+                                        });
                     }
                     judged++;
                     calls += j.calls();

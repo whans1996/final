@@ -90,6 +90,21 @@ final class SourceJudge {
      * 뒤 실패하면 카드 판정 실패이고 뒤 조각은 부르지 않는다(크레딧).
      */
     Judgement judge(SeedCard card, List<Sentence> sentences, List<Passage> passages) {
+        return judge(card, sentences, passages, () -> {});
+    }
+
+    /**
+     * {@code pause}는 이 카드 안의 판정 호출 사이(조각 경계·형식 오류 재시도)마다 부른다. 첫 호출 앞에는 부르지 않는다 (카드 사이 대기는 {@link
+     * SourceCheckJob}이 한다). {@code -PpauseMs}가 조각이 여럿인 카드에도 적용되게 한다 (Codex 리뷰, PR #289)
+     */
+    Judgement judge(
+            SeedCard card, List<Sentence> sentences, List<Passage> passages, Runnable pause) {
+        boolean[] called = {false};
+        Runnable beforeCall =
+                () -> {
+                    if (called[0]) pause.run();
+                    called[0] = true;
+                };
         int chunks = chunkCount(sentences.size());
         List<Verdict> verdicts = new ArrayList<>();
         String model = null;
@@ -99,7 +114,7 @@ final class SourceJudge {
         for (int c = 0; c < chunks; c++) {
             int from = c * CHUNK;
             List<Sentence> part = sentences.subList(from, Math.min(from + CHUNK, sentences.size()));
-            Judgement j = judgeChunk(card, renumber(part), passages);
+            Judgement j = judgeChunk(card, renumber(part), passages, beforeCall);
             if (j.model() != null) model = j.model();
             in += j.inputTokens();
             out += j.outputTokens();
@@ -131,7 +146,8 @@ final class SourceJudge {
     }
 
     /** 조각 하나(문장 번호 1부터)를 판정한다. 형식이 틀리면 한 번 더 묻고, 호출 자체가 실패하면 다시 묻지 않는다 */
-    private Judgement judgeChunk(SeedCard card, List<Sentence> sentences, List<Passage> passages) {
+    private Judgement judgeChunk(
+            SeedCard card, List<Sentence> sentences, List<Passage> passages, Runnable beforeCall) {
         String prompt = prompt(card, sentences, passages);
         String failure = null;
         String model = null;
@@ -140,6 +156,7 @@ final class SourceJudge {
         int calls = 0;
         for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
             LlmResponse res;
+            beforeCall.run();
             calls++;
             try {
                 res = client.complete(new LlmRequest(LlmStage.SEED_SOURCE, null, prompt));
