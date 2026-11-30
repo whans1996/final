@@ -171,6 +171,9 @@
 # 인터랙티브 구조 그래프 (U-1b, B). 진입점 AnalysisStructureTab은 A 파일 그대로
 /frontend/src/components/graph/              @JoonseobKim
 /frontend/src/utils/**/structureGraph.*      @JoonseobKim
+# 퀴즈·복습 마이크로 보상 (U-1c, B). 진입점 QuizView·ReviewPlanView 등은 A 파일 그대로
+/frontend/src/components/reward/             @JoonseobKim
+/frontend/src/utils/**/reward.*              @JoonseobKim
 
 # ── 하네스 (A가 유지보수) ─────────────────────────────────
 /.claude/                                    @whans1996

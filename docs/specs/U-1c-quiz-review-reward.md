@@ -119,7 +119,7 @@ BE·API는 바꾸지 않는다. 연출은 새 B 컴포넌트(`components/reward/
 - [ ] Flyway 마이그레이션 (없음)
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] FE 구현 (green)
-- [ ] CODEOWNERS 줄 추가
+- [x] CODEOWNERS 줄 추가
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (화면 설계서 SC-08·SC-11에 보상 연출 한 줄)
