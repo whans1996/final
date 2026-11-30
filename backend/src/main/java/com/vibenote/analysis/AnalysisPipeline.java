@@ -21,6 +21,7 @@ import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.SourceFile;
 import com.vibenote.analysis.pipeline.ZipArchiveReader;
+import com.vibenote.analysis.version.BaseLinks;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptDraftService;
 import com.vibenote.quiz.QuizGenerator;
@@ -28,6 +29,7 @@ import com.vibenote.quiz.QuizSaveService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -227,10 +229,12 @@ public class AnalysisPipeline {
         long id = context.analysisId;
         Analysis analysis = analysisService.findForPipeline(id);
         // P-1b AC4: 설명을 복사한 파일은 기준 분석의 연결을 복사하므로 새로 설명한 파일만 추출한다. 그런 파일이 없으면 LLM을 부르지 않는다
-        // AC6: 설명을 복사한 뒤 기준 분석이 삭제됐으면 복사할 연결이 없으므로 전체 파일을 추출한다
+        // 복사할 기준 연결은 LLM을 부르기 전에 읽어 둔다 (추출 중 기준이 삭제돼도 복사한다).
+        // AC6: 설명을 복사한 뒤 기준 분석이 이미 삭제됐으면 복사할 연결이 없으므로 전체 파일을 추출한다
         List<AnalysisFile> files = analysisService.findFiles(id);
+        Optional<BaseLinks> base = analysisService.findBaseLinks(id);
         List<AnalysisFile> explained =
-                analysisService.baseAvailable(id)
+                base.isPresent()
                         ? files.stream().filter(f -> !f.isExplanationReused()).toList()
                         : files;
         List<ExtractedConcept> items =
@@ -238,7 +242,7 @@ public class AnalysisPipeline {
                         ? List.of()
                         : conceptExtractor.extract(
                                 analysis, conceptDraftService.findAllForMatching(), explained);
-        conceptLinkService.save(id, items);
+        conceptLinkService.save(id, items, base.orElse(null));
     }
 
     /**

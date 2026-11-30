@@ -73,22 +73,36 @@ public class VersionCompareService {
     }
 
     /**
-     * 추출 결과를 저장한 뒤 기준 분석의 개념 연결을 안 바뀐 파일로 복사하고 새 개념을 표시한다 (AC4). 추출 결과가 먼저이므로 복사는 남은 자리만 채운다.
+     * 개념 추출 LLM을 부르기 전에 기준 분석의 연결을 읽어 둔다 (AC4). 한 읽기 트랜잭션(같은 스냅숏)이라 추출을 기다리는 동안 기준이 삭제돼도 이 내용으로
+     * 복사한다. 기준이 없거나 이미 삭제됐으면 비어 있고, 호출자는 전체 파일을 추출한다 (AC6).
+     */
+    @Transactional(readOnly = true)
+    public Optional<BaseLinks> findBaseLinks(long analysisId) {
+        if (!mapper.baseAvailable(analysisId)) {
+            return Optional.empty();
+        }
+        return Optional.of(
+                new BaseLinks(
+                        mapper.findReusableLinks(analysisId),
+                        Set.copyOf(mapper.findBaseConceptIds(analysisId))));
+    }
+
+    /**
+     * 추출 결과를 저장한 뒤 읽어 둔 기준 연결을 안 바뀐 파일로 복사하고 새 개념을 표시한다 (AC4). 추출 결과가 먼저이므로 복사는 남은 자리만 채운다.
      *
+     * @param base {@link #findBaseLinks} 결과. null이면(기준 없음·추출 전 삭제) 아무것도 하지 않아 {@code
+     *     new_in_version}은 NULL이다
      * @param slots 더 연결할 수 있는 수 ({@code concept.max-links} - 이미 연결한 수)
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void copyConceptLinks(long analysisId, int slots) {
-        if (slots > 0) {
-            mapper.copyConceptLinks(analysisId, slots);
+    public void copyConceptLinks(long analysisId, BaseLinks base, int slots) {
+        if (base == null) {
+            return;
         }
-        mapper.markNewInVersion(analysisId);
-    }
-
-    /** 기준 분석이 있고 지금 삭제되지 않았으면 true (AC6: 삭제됐으면 복사할 기준 연결이 없다). */
-    @Transactional(readOnly = true)
-    public boolean baseAvailable(long analysisId) {
-        return mapper.baseAvailable(analysisId);
+        if (slots > 0 && !base.links().isEmpty()) {
+            mapper.insertCopiedLinks(analysisId, base.links(), slots);
+        }
+        mapper.markNewInVersion(analysisId, base.conceptIds());
     }
 
     /** 기준이 있는 분석의 새·바뀐 선별 파일 (중요도 내림차순 20개까지, AC10). 기준이 없으면 빈 목록. */

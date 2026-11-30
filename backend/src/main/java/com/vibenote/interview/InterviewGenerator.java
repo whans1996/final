@@ -6,6 +6,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
+import com.vibenote.analysis.version.ChangedPath;
 import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -96,12 +98,15 @@ public class InterviewGenerator {
 
     private Optional<List<GeneratedQuestion>> call(AnalysisInterview interview) {
         AnalysisDetail analysis = analysisService.findDetailForPipeline(interview.getAnalysisId());
+        // P-1b AC10: 바뀐 파일을 근거로 묻게 하므로 그 코드를 예산에 먼저 넣는다
+        List<ChangedPath> changed = versionCompareService.changedSelectedFiles(analysis.getId());
         InterviewPrompts.Input input =
                 InterviewPrompts.input(
                         analysis.getOverview(),
                         analysisService.findFiles(analysis.getId()),
                         conceptService.findForQuiz(analysis.getId()),
-                        properties);
+                        properties,
+                        changed.stream().map(ChangedPath::path).collect(Collectors.toSet()));
         String prompt =
                 templates.render(
                         LlmStage.INTERVIEW,
@@ -119,9 +124,7 @@ public class InterviewGenerator {
                                 "files",
                                 input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
                                 "changedFiles",
-                                InterviewPrompts.changedFiles(
-                                        versionCompareService.changedSelectedFiles(
-                                                analysis.getId()))));
+                                InterviewPrompts.changedFiles(changed)));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.INTERVIEW,

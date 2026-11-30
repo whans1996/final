@@ -2,6 +2,7 @@ package com.vibenote.analysis.version;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -27,9 +28,18 @@ public interface VersionCompareMapper {
 
     int copyExplanations(@Param("analysisId") long analysisId);
 
-    int copyConceptLinks(@Param("analysisId") long analysisId, @Param("limit") int limit);
+    List<BaseLinks.CopiedLink> findReusableLinks(@Param("analysisId") long analysisId);
 
-    int markNewInVersion(@Param("analysisId") long analysisId);
+    List<Long> findBaseConceptIds(@Param("analysisId") long analysisId);
+
+    int insertCopiedLinks(
+            @Param("analysisId") long analysisId,
+            @Param("links") List<BaseLinks.CopiedLink> links,
+            @Param("limit") int limit);
+
+    int markNewInVersion(
+            @Param("analysisId") long analysisId,
+            @Param("baseConceptIds") Set<Long> baseConceptIds);
 
     ChangesHeader findChangesHeader(@Param("analysisId") long analysisId);
 

@@ -298,6 +298,48 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(v2Links.values()).allSatisfy(l -> assertThat(l.get("new_in_version")).isNull());
     }
 
+    @Test
+    void AC4_AC6_개념_추출_LLM을_기다리는_동안_기준이_삭제돼도_안_바뀐_파일의_연결을_복사한다() throws IOException {
+        for (String c : List.of("A", "B", "C", "E")) {
+            insertConcept("p1b-test-" + c);
+        }
+        answerConcept("p1b-test-A", "1", "p1b-test-B", "2", "p1b-test-C", "3");
+        Versions v = analyzedV1("ac6llm", project(8));
+        Map<String, String> next = project(8);
+        next.put(ROOT + "S1.java", "class S1 { void run() { log(); } }"); // S1만 바뀜
+        long v2 = v2(v, next);
+        // 추출 LLM 응답을 기다리는 동안 기준 분석을 지운다 (F-19와 같게 연결도 지운다)
+        doAnswer(
+                        inv -> {
+                            softDelete(v.v1Analysis());
+                            return new LlmResponse(
+                                    "{\"concepts\":[{\"new\":{\"name\":\"p1b-test-E\",\"category\":"
+                                            + "\"spring\",\"summary\":\"s\"},\"fileNo\":1,"
+                                            + "\"lineHint\":\"L1\",\"contextNote\":\"E 설명\"}]}",
+                                    "fake",
+                                    0,
+                                    0);
+                        })
+                .when(llmClient)
+                .complete(
+                        argThat(
+                                r ->
+                                        r != null
+                                                && r.stage() == LlmStage.CONCEPT
+                                                && Long.valueOf(v2).equals(r.analysisId())));
+
+        pipeline.run(v2);
+
+        assertThat(requests(v2, LlmStage.CONCEPT)).isEqualTo(1);
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).containsOnlyKeys("p1b-test-B", "p1b-test-C", "p1b-test-E");
+        assertThat(fileName(v2Links.get("p1b-test-B").get("path"))).isEqualTo("S2.java");
+        assertThat(fileName(v2Links.get("p1b-test-C").get("path"))).isEqualTo("S3.java");
+        // 추출 전에 읽은 기준 연결로 판단한다
+        assertThat(v2Links.get("p1b-test-B").get("new_in_version")).isEqualTo(false);
+        assertThat(v2Links.get("p1b-test-E").get("new_in_version")).isEqualTo(true);
+    }
+
     @AfterEach
     void cleanUpConcepts() {
         jdbc.update("DELETE FROM concepts WHERE name LIKE 'p1b-test-%'");

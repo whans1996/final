@@ -120,7 +120,8 @@ ALTER TABLE analysis_concepts
 - 트랜잭션: 기준 선택·`change_type`·지워진 파일 저장은 SELECTING의 `saveFiles` 트랜잭션 안에서 한다. 설명·연결 복사는 LLM 호출 전 짧은 트랜잭션이고, LLM은 트랜잭션 밖이다. 기준 행은 잠그지 않는다 (삭제되면 AC6).
 - soft delete(F-19)는 `analysis_files`·`analysis_concepts`를 지우므로, 비교 결과는 이번 분석 행에만 의존하게 저장한다 (기준이 나중에 지워져도 AC8이 동작).
 - 경로 비교 (PR 전 리뷰): `path` 열 콜레이션(`utf8mb4_0900_ai_ci`)은 대소문자를 무시하므로 설명·연결 복사 조인은 `COLLATE utf8mb4_bin`과 해시 일치로 비교한다 (`compare()`의 HashMap과 같은 기준. `Foo.java`·`foo.java`가 함께 있으면 PK 충돌로 분석이 실패했다).
-- AC6 늦은 삭제 (PR 전 리뷰): 설명을 복사한 뒤 EXTRACTING 전에 기준이 삭제되면 복사할 연결이 없으므로 개념 추출 입력을 전체 파일로 한다 (`AnalysisService.baseAvailable`). 추출 LLM 호출 중 삭제되는 더 좁은 틈은 다루지 않는다.
+- AC6 늦은 삭제 (PR 전 리뷰·Codex): 복사할 기준 연결과 기준 개념 id는 개념 추출 LLM을 부르기 **전에** 한 읽기 트랜잭션으로 읽어 두고(`VersionCompareService.findBaseLinks` → `BaseLinks`), 저장할 때 그 내용으로 복사·`new_in_version`을 판정한다. 추출을 기다리는 동안 기준이 삭제돼도 안 바뀐 파일의 연결을 잃지 않는다. 설명을 복사한 뒤 추출 전에 이미 삭제됐으면 읽을 연결이 없으므로 개념 추출 입력을 전체 파일로 하고 `new_in_version`은 NULL이다.
+- AC10 코드 예산 (Codex): 질문 근거는 코드를 넣은 파일에서만 받으므로, 면접 입력의 코드 예산(24,000자)은 "이번 버전에서 바뀐 파일"을 먼저 채우고 남은 자리를 파일 번호 순서로 채운다 (`InterviewPrompts.input(..., priorityPaths)`). 코드 블록은 파일 번호 순서로 둔다.
 - 사용 테이블: `analyses`, `analysis_files`, `analysis_concepts`, `project_versions`, `llm_usage_logs`(간이 모드 판정)
 - 산출물: `docs/산출물/03-ERD.md`에 열·FK 추가 (같은 PR)
 

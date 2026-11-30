@@ -17,6 +17,7 @@ import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.project.ProjectService;
+import com.vibenote.analysis.version.BaseLinks;
 import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
@@ -329,9 +330,9 @@ public class AnalysisService {
         }
     }
 
-    /** 기준 분석이 있고 지금 삭제되지 않았는가 (P-1b AC6). */
-    public boolean baseAvailable(long analysisId) {
-        return versionCompareService.baseAvailable(analysisId);
+    /** 개념 추출 전에 읽어 둔 기준 분석의 연결 (P-1b AC4). 기준이 없거나 이미 삭제됐으면 비어 있다 (AC6). */
+    public Optional<BaseLinks> findBaseLinks(long analysisId) {
+        return versionCompareService.findBaseLinks(analysisId);
     }
 
     /** 개요 저장 (EXPLAINING, F-06). LLM 호출과 분리한 짧은 트랜잭션. */
