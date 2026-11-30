@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
 import { buildSql, parseCard, readCards, renderCard } from '../lib/seed/card.mjs';
+import { collectUnchecked } from '../lib/seed/examples.mjs';
 import { cardHash, cardKey } from '../lib/seed/source.mjs';
 
 // K-3c AC8부터 수준별 절 6칸이 없으면 ① 경고다. 기존 합계(K-3a·K-3b)가 바뀌지 않게 기본 픽스처는 6칸을 채운다
@@ -417,6 +418,17 @@ test('K3c_AC9_dockerfile_예제는_오류가_아니라_검사_안_함으로_보�
   } finally {
     f.cleanup();
   }
+});
+
+test('K3c_AC9_검사_안_함_블록은_FE_도구가_없어도_모은다_(하네스_잡은_frontend_의존성이_없다)', () => {
+  const blocks = [
+    { lang: 'dockerfile', code: 'FROM eclipse-temurin:21-jre' },
+    { lang: 'java', code: 'int a = 1;' },
+    { lang: 'bash', code: 'docker build .' },
+  ];
+  const card = parseCard(renderCard(row({ name: '도커 카드' }), blocks), 'data/seed/concepts/java/docker.md');
+  assert.deepEqual(collectUnchecked([card]).map((u) => u.lang), ['dockerfile', 'bash']);
+  assert.ok(collectUnchecked([card]).every((u) => u.file === card.file && Number.isInteger(u.line)));
 });
 
 test('K3c_AC12_이해도_표본은_카테고리마다_max(3,ceil(20%))장이고_장수를_넘지_않으며_경로_해시순이다', async () => {

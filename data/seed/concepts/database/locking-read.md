@@ -110,8 +110,9 @@ COMMIT;  -- 여기서 잠금이 풀린다
 
 -- 큐에서 일감 하나 가져가기: 다른 작업자가 잠근 행은 건너뛴다
 START TRANSACTION;
-SELECT id FROM job_queue WHERE status = 'READY' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;
-UPDATE job_queue SET status = 'RUNNING' WHERE id = 1;
+-- 고른 id를 받아 그 행만 바꾼다 (앱에서는 매퍼가 돌려준 id를 다음 UPDATE에 넘긴다)
+SELECT id INTO @job_id FROM job_queue WHERE status = 'READY' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;
+UPDATE job_queue SET status = 'RUNNING' WHERE id = @job_id;
 COMMIT;
 
 -- 기다리지 않고 바로 실패하고 싶을 때 (다른 세션이 잠갔으면 오류)

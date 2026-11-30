@@ -96,6 +96,16 @@ const compilerErrors = (errors) =>
  * @returns {{issues, unchecked, checked}} issues: {file, stage: '②', severity, item, line, message}
  *   unchecked: "검사 안 함" 블록 {file, lang, line} · checked: 언어별 검사한 블록 수
  */
+/**
+ * "검사 안 함" 언어(UNCHECKED_LANGS) 블록 목록 {file, lang, line}. FE 도구 없이 모은다
+ * (하네스 CI 잡은 frontend 의존성을 설치하지 않아 checkFeExamples를 건너뛴다, PR #289 Codex 리뷰)
+ */
+export function collectUnchecked(cards) {
+  return cards.flatMap((card) =>
+    card.blocks.filter((b) => UNCHECKED_LANGS.includes(b.lang)).map((b) => ({ file: card.file, lang: b.lang, line: b.line })),
+  );
+}
+
 export function checkFeExamples(cards, tools) {
   const { ts, sfc, root } = tools;
   const issues = [];

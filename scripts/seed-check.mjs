@@ -16,7 +16,7 @@ import { join, relative, resolve } from 'node:path';
 import { ROOT, isWin } from './lib/common.mjs';
 import { acquireLock } from './lib/lock.mjs';
 import { buildSql, readCards } from './lib/seed/card.mjs';
-import { BE_LANGS, checkFeExamples, loadFeTools } from './lib/seed/examples.mjs';
+import { BE_LANGS, checkFeExamples, collectUnchecked, loadFeTools } from './lib/seed/examples.mjs';
 import { checkFormat, loadRules } from './lib/seed/format.mjs';
 import { pickSample, renderSample } from './lib/seed/sample.mjs';
 import { checkSource, readStore, renderAdviceHeavy, renderFlags, verdictLine } from './lib/seed/source.mjs';
@@ -46,7 +46,8 @@ if (cardArg && !cards.length) {
 
 const issues = checkFormat(all, rules).filter((i) => matches(i.file));
 const skipped = [];
-let unchecked = [];
+// 검사 안 한 블록은 FE 도구와 상관없이 모은다 (하네스 잡에는 frontend/node_modules가 없다)
+const unchecked = collectUnchecked(cards);
 const checked = {};
 
 // 생성본이 원본과 같은지 (CI 하네스 잡의 seed-build --check와 같은 판정. 로컬 verify fe에서도 잡히게)
@@ -61,7 +62,6 @@ const tools = loadFeTools();
 if (tools) {
   const fe = checkFeExamples(cards, tools);
   issues.push(...fe.issues);
-  unchecked = fe.unchecked;
   Object.assign(checked, fe.checked);
 } else skipped.push('FE 검사(js·jsx·ts·tsx·vue·json): frontend/node_modules 없음 → cd frontend && npm ci');
 
