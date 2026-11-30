@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as challengesApi from '@/api/challenges'
 import { routes } from '@/router'
-import { apiError } from '@/views/__tests__/viewTestUtils'
+import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
 import { myChallenge, page } from './fixtures'
 
 vi.mock('@/api/challenges', async (importOriginal) => ({
@@ -181,5 +181,116 @@ describe('ChallengeProgressNotice (#211 완료 화면의 챌린지 진행)', () 
 
     expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-challenge-id="1"]').text()).toContain('5 / 10회')
+  })
+  describe('U-1c AC9 방금 달성', () => {
+    const SINCE = '2026-11-30T10:00:05+09:00'
+    const fresh = myChallenge(1, {
+      goalValue: 3,
+      progress: 3,
+      completedAt: '2026-11-30T10:00:05.400+09:00',
+    })
+    const old = myChallenge(2, {
+      goalValue: 3,
+      progress: 3,
+      completedAt: '2026-11-26T10:00:00+09:00',
+    })
+
+    it('AC9 since 뒤 달성한 챌린지는 "방금 달성!" 배지와 just-completed를 한 번 준다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh, old]))
+
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      const [first, second] = wrapper.findAll('[data-challenge-id]')
+      expect(first.get('[data-badge="just-completed"]').text()).toBe('방금 달성!')
+      expect(first.find('[data-badge="completed"]').exists()).toBe(false)
+      expect(second.get('[data-badge="completed"]').text()).toBe('달성 완료')
+      expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+
+    it('AC9 다시 불러와도 배지는 유지하고 다시 축하하지 않는다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh, old]))
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      await wrapper.setProps({ refreshKey: 2, since: '2026-11-30T10:05:00+09:00' })
+      await flushPromises()
+
+      expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(2)
+      expect(wrapper.find('[data-challenge-id="1"] [data-badge="just-completed"]').exists()).toBe(
+        true,
+      )
+      expect(wrapper.emitted('just-completed')).toHaveLength(1)
+    })
+
+    it('AC9 since가 없으면 지금처럼 "달성 완료"이고 축하하지 않는다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT' })
+
+      expect(wrapper.get('[data-badge="completed"]').text()).toBe('달성 완료')
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(false)
+      expect(wrapper.emitted('just-completed')).toBeUndefined()
+    })
+
+    it('AC9 since 뒤 새로 달성한 챌린지가 다시 불러올 때 생기면 그때 축하한다', async () => {
+      const ongoing = myChallenge(1, { goalValue: 3, progress: 2 })
+      challengesApi.fetchMyChallenges.mockResolvedValueOnce(page([ongoing]))
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+      expect(wrapper.emitted('just-completed')).toBeUndefined()
+
+      challengesApi.fetchMyChallenges.mockResolvedValueOnce(page([fresh]))
+      await wrapper.setProps({ refreshKey: 2 })
+      await flushPromises()
+
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+
+    it('AC9 조회가 끝나기 전에 활동이 이어지면 아직 판정하지 못한 첫 활동 시각부터 본다 (Codex 리뷰)', async () => {
+      const first = deferred()
+      const second = deferred()
+      challengesApi.fetchMyChallenges
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      await wrapper.setProps({ refreshKey: 2, since: '2026-11-30T10:00:06+09:00' })
+      first.resolve(page([fresh]))
+      second.resolve(page([fresh]))
+      await flushPromises()
+
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+
+    it('AC9 판정한 뒤의 활동은 그 활동 시각부터 본다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+      await wrapper.setProps({ refreshKey: 2, since: '2026-11-30T10:00:06+09:00' })
+      await flushPromises()
+
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(false)
+      expect(wrapper.emitted('just-completed')).toBeUndefined()
+    })
+
+    it('AC11 동작 줄이기여도 "방금 달성!" 배지와 just-completed는 그대로다', async () => {
+      window.matchMedia = vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      try {
+        challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+
+        const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+        expect(wrapper.get('[data-badge="just-completed"]').text()).toBe('방금 달성!')
+        expect(wrapper.find('[data-pop="on"]').exists()).toBe(false)
+        expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+      } finally {
+        delete window.matchMedia
+      }
+    })
   })
 })

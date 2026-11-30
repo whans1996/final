@@ -3,7 +3,8 @@
 // 같은 퀴즈는 여러 번 풀 수 있다. "다시 풀기"는 답을 비우고 문항마다 선지 순서를 직전과 다르게 섞는다 (L-1b AC11).
 // 처음 연 화면은 저장된 순서이고, 답은 늘 저장된 위치로 들고 있어 그대로 제출한다.
 // 채점 결과에는 진행 중인 퀴즈 챌린지 달성도를 함께 보인다 (#211).
-import { computed, ref, watch } from 'vue'
+// 방금 제출한 결과에는 점수 카운트업·정답 배지 튀기·만점/학습함 축하 배너·색종이를 붙인다 (U-1c AC4~AC6·AC9).
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, submitQuizAttempt } from '@/api/quizzes'
 import { errorCode, errorMessage } from '@/api/http'
@@ -13,8 +14,12 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
+import QuizCelebration from '@/components/reward/QuizCelebration.vue'
+import RewardBurst from '@/components/reward/RewardBurst.vue'
+import ScoreCountUp from '@/components/reward/ScoreCountUp.vue'
 import { planDateLabel } from '@/utils/quizFormat'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
+import { POP_STAGGER_MS, learnedConceptCount, quizCelebration } from '@/utils/reward'
 
 const route = useRoute()
 const analysisId = computed(() => Number(route.params.id))
@@ -72,13 +77,25 @@ const reviewAddedMessage = computed(() => {
   return `틀린 개념 ${added.length}개를 복습 계획에 추가했습니다 (${byDate}).`
 })
 /** 정답으로 복습을 마친 개념 수 (L-1c AC12). 카드가 비공개면 문항마다 하나로 센다 */
-const completedCount = computed(() => {
-  const keys = new Set(
-    (attempt.value?.results ?? [])
-      .filter((r) => r.review?.action === 'COMPLETED')
-      .map((r) => (r.concept ? `c${r.concept.id}` : `q${r.questionId}`)),
-  )
-  return keys.size
+const completedCount = computed(() => learnedConceptCount(attempt.value?.results))
+
+/** 만점·학습함 축하 (U-1c AC6) */
+const celebration = computed(() => quizCelebration(attempt.value))
+const burst = ref(null)
+watch(celebration, async (value) => {
+  if (!value) return
+  await nextTick()
+  burst.value?.fire()
+})
+
+/** questionId → 정답 배지 튀기 지연. 정답 문항만 문항 순서대로 POP_STAGGER_MS씩 늦춘다 (U-1c AC5) */
+const popDelays = computed(() => {
+  const delays = {}
+  let rank = 0
+  for (const q of quiz.value?.questions ?? []) {
+    if (resultsById.value[q.id]?.correct) delays[q.id] = POP_STAGGER_MS * rank++
+  }
+  return delays
 })
 
 const resultsById = computed(() =>
@@ -174,10 +191,9 @@ watch(
         <div v-if="attempt" class="flex flex-col gap-2">
           <p>
             점수
-            <strong class="text-xl" data-message="score"
-              >{{ attempt.score }}/{{ attempt.total }}</strong
-            >
+            <ScoreCountUp class="text-xl" :score="attempt.score" :total="attempt.total" />
           </p>
+          <QuizCelebration v-if="celebration" :celebration="celebration" />
           <p
             v-if="attempt.reviewAdded.length > 0"
             class="rounded-md bg-bg px-4 py-3"
@@ -199,7 +215,12 @@ watch(
             data-action="review-plans"
             >복습 계획 보기</RouterLink
           >
-          <ChallengeProgressNotice goal-type="QUIZ_COUNT" :refresh-key="attempt.attemptId" />
+          <ChallengeProgressNotice
+            goal-type="QUIZ_COUNT"
+            :refresh-key="attempt.attemptId"
+            :since="attempt.createdAt"
+            @just-completed="burst?.fire()"
+          />
         </div>
         <p v-else class="text-text-muted" data-message="progress">
           {{ answeredCount }}/{{ quiz.questions.length }} 답함
@@ -213,6 +234,7 @@ watch(
             :order="orders[q.id]"
             :model-value="answers[q.id] ?? null"
             :result="attempt ? resultsById[q.id] : null"
+            :pop-delay="attempt ? (popDelays[q.id] ?? null) : null"
             @update:model-value="(index) => choose(q.id, index)"
           />
         </ol>
@@ -233,5 +255,6 @@ watch(
         </div>
       </template>
     </AsyncState>
+    <RewardBurst ref="burst" />
   </section>
 </template>
