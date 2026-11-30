@@ -120,7 +120,7 @@ BE·API는 바꾸지 않는다. 연출은 새 B 컴포넌트(`components/reward/
 - [x] AC별 실패 테스트 작성 (red 확인)
 - [x] FE 구현 (green)
 - [x] CODEOWNERS 줄 추가
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
 - [x] 산출물 반영 (화면 설계서 SC-08·SC-11에 보상 연출 한 줄)
 - [ ] PR CI 초록 (A 파일 변경 @whans1996 멘션)
