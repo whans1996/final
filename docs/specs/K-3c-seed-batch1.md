@@ -107,7 +107,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - 순서 (11-29 결정의 "85장 먼저 다시 판정"을 바꿈): 85장에도 수준별 절이 붙으면 카드 해시가 바뀌어 한 번 더 판정해야 한다. 그래서 판정 보완(AC1~AC4) → reference 교체(AC5, `-Pjudge=none`만) → 원고 145장(AC7·AC8) → 1회차 판정 → 수정 → 2회차 순서로 해서, 크레딧이 드는 판정은 두 번만 한다.
 - 위험 ① 분량: 수준별 절 870개(145 × 6)와 새 카드 60장을 3일 안에 써야 한다. 카테고리별 서브에이전트로 나눠 쓰고, 작은 세트를 판정에 먼저 넣는 식으로 순서를 짠다. 12/02 저녁까지 원고가 끝나지 않으면 사용자에게 알리고 다음 중에서 정한다: 12/03 넘겨주기를 하루 미루거나, 남은 카드의 수준별 본문을 K-3d로 넘긴다.
 - 위험 ② ADVICE 남용: GMS가 근거 없는 사실 문장을 ADVICE로 돌리면 플래그가 줄어든 것처럼 보인다. 보고서의 카드별 ADVICE 수를 보고, 1회차에서 ADVICE 비율이 높은 카드(50% 이상)는 PR 본문에 따로 적어 B의 이해도 표본과 함께 보게 한다.
-- 예외 reference (AC5): **없음** (11-30 `-Pjudge=none` 실측: 15장 모두 상세 페이지로 바꿔 chars ≥ 3,000. 가장 짧은 것 spring/aop 4,774자 `core/aop/introduction-defn.html`. Oracle 튜토리얼 2장(generics·exception-custom)은 JLS 4·11장으로, rest-http-methods는 RFC 9110으로 바꿈)
+- 예외 reference (AC5): **없음** (11-30 `-Pjudge=none` 실측: 15장 모두 상세 페이지로 바꿔 chars ≥ 3,000. 가장 짧은 것 spring/aop 4,774자 `core/aop/introduction-defn.html`. Oracle 튜토리얼 2장(generics·exception-custom)은 JLS 4·11장으로, rest-http-methods는 RFC 9110으로 바꿈). **11-30 갱신, 예외 1장**: AC11 reference 보완(사용자 선택)으로 바꾼 spring/transactional-event-listener `data-access/transaction/event.html` 2,259자. 이유: Spring Framework 레퍼런스에서 `@TransactionalEventListener`를 다루는 절이 이 페이지(Transaction-bound Events)이고, 원래 reference(`core/beans/context-introduction.html`)에는 이 어노테이션이 없다. 2회차 판정 플래그는 없음
 - (정함, 11-30 사용자 선택) **database 9장 MySQL 403**: 새 database 카드 reference(dev.mysql.com)가 러너 요청을 HTTP 403으로 거절한다 (robots.txt는 `/doc/` 허용, 러너 UA 거절). UA 위장은 하지 않고, 9장은 ③ 판정 없이 열림 실패 플래그로 B에게 넘긴다. AC10 판정 대상은 136장이다. 대조 방법은 K-3d (#280). 결정로그 11-30.
 - (정함, 11-30 사용자 선택) **1회차 실측과 2회차 방식**: 1회차 136장은 9,507 크레딧(시범 257 + 본 9,250, 예상 8,100 대비 +14%, 호출 173 = 재시도 42), 플래그 84 = 열림 실패 9 + **판정 실패 29** + 판정 플래그 46. 판정 실패는 카드 문장이 50~90개(K-3b 중앙값 11, 실패 0)로 늘자 모델이 문장 번호를 `passages`에 적은 것(없는 단락 번호)이 원인이다. 어긋남 13문장 중 약 11개는 이유가 문장을 지지하는 판정기 오판이다(use-context는 React 19 `<Ctx value>`를 `.Provider` 기준으로 반박). 그래서 2회차는 **카드를 나눠 판정**한다: 한 번에 최대 30문장, 문장 번호는 조각 안에서 1부터, 단락은 카드 단위로 고른 같은 목록(번호 그대로)을 조각마다 보내고, 프롬프트에 "passages에는 단락 [번호](1~n)만 적는다, 문장 번호가 아니다"를 적는다. 조각 응답을 합쳐 카드 판정 하나로 저장하고(호출 수·토큰 합산), 조각 하나라도 재시도 뒤 실패하면 카드 판정 실패다. 판정 방식 버전 `seed-source-v3`. 순서는 **A안**: 1회차 결과로 AC11 수정(판정 플래그 46장 + 단락 깨진 reference 4장 javascript/equality-truthy·cs/dns·web/async-await-promise·web/response-entity)을 먼저 하고, v3로 136장을 한 번 판정한 것을 2회차로 친다(약 11,400, 20% 여유. 잔여 17,225). 판정 실패 29장은 A 수정 없이 2회차 결과를 넘긴다. 오판으로 보이는 어긋남 문장은 고치지 않고 PR 본문 플래그 목록에 "판정기 오판 추정"으로 적는다. 결정로그 11-30. 기각: 검증 완화(없는 번호 버림·NOT_FOUND로 낮춤, 오판은 그대로), 나눠 1회차 재판정 → 수정 → 2회차(약 15,600), 재판정 없이 넘김
 - (정함, 11-30 사용자 선택) **AC11 reference 보완 한 번 더**: 1회차 플래그 41장 수정 뒤 reference가 카드 주제를 다루지 않아 카드가 좁아진 5장의 reference를 2회차 판정 전에 바꾸고 새 페이지 기준으로 다시 쓴다 (transactional-event-listener → `data-access/transaction/event.html`, computed-watch → `guide/essentials/watchers`, array-methods → MDN Guide `Indexed_collections`, jwt → RFC 7519, paging → MySQL `select.html`. paging은 403 열림 실패라 1회차 수정 전 원고로 되돌리고 대조는 #280 뒤. 열림 실패 10장, 2회차 판정 대상 135장). package-lock·generics·flyway·unknown-never·filter-interceptor는 DS-01 안에 더 나은 페이지가 없어 그대로 둔다(filter-interceptor 후보 `handlermapping-interceptor.html`은 1,409자에 인터셉터만 다뤄 버림). 2회차 판정은 136장 한 번 그대로라 크레딧은 같다. 결정로그 11-30.
@@ -127,6 +127,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - [x] 1회차 GMS 판정 (사람 요청, 시범 5장 → 승인 → 136장) → 커밋 (9,507 크레딧, 플래그 84, 판정 실패 29)
 - [x] 나눠 판정(최대 30문장, `seed-source-v3`, 9절) 실패 테스트 → 구현
 - [x] A 1회 수정 (판정 플래그 46장 + reference 4장, 49b60128) + reference 보완 5장 → v3 135장 판정(2회차) → 커밋
+- [x] 플래그 목록 51장 정리 (부록 B: 어긋남 25문장 대조 = 모두 판정기 오판, 묶음별 B가 볼 것)
 - [ ] 산출물 09 DS-01·DS-05, 08(1.5 크레딧) 갱신
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록, B 확인 방법·@JoonseobKim 멘션
@@ -198,3 +199,41 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 | cs | hash-table | 해시 테이블과 equals·hashCode | JUNIOR | DS-02-01 `java.util` 130 (HashMap·Set) |
 | cs | tls-https | HTTPS와 TLS 핸드셰이크 | SENIOR | RFC 8446 |
 | cs | race-condition | 경쟁 상태와 동기화 | SENIOR | JLS 17장 (가상 스레드·@Async와 연결) |
+
+## 부록 B. 플래그 목록 (2회차 뒤, 11-30 · 12/03 A→B 넘겨주기 → SF-1)
+
+> 출처: `data/seed/source-check.json`(`seed-source-v3`, 135장 판정 + 열림 실패 10장)과 `node scripts/seed-check.mjs` 보고서 `③ 플래그 목록`(문장 옆에 근거 단락 원문이 있다). AC11에 따라 2회차 뒤에는 고치지 않았다. 플래그 1회차 84 → 2회차 51. ADVICE 비율 50% 이상 카드 0장(9절 위험 ② 해당 없음). 이해도 표본 39장 중 플래그 14장.
+
+| 묶음 | 장수 | 카드 | B가 볼 것 |
+|---|---|---|---|
+| ① 어긋남 | 18장 (25문장) | cs/race-condition·tls-https, java/optional·record·sealed-class·text-block-var, javascript/equality-truthy·es-modules·optional-chaining-nullish, react/custom-hook·list-key·use-context·use-state, spring/logging, tooling/package-json, typescript/everyday-types, vue/pinia-store, web/cors | A가 25문장을 근거 단락과 대조해 보니 **모두 판정기(gpt-4.1-mini) 오판**이다 (아래 표). 보고서에서 문장과 단락을 나란히 보고 오판이 맞는지만 확인한다. 이 중 4장(race-condition·tls-https·optional-chaining-nullish·logging)은 근거 없음 30% 이상이므로 ②처럼도 본다 |
+| ② 근거 없음만 | 19장 | 비율 높은 순: cs/utf8-unicode 36/58 · cs/tcp-udp 34/55 · security/method-security 31/56 · security/oauth2-login 24/50 · cs/base64 21/55 · security/session-management 19/46 · security/security-test 18/51 · security/csrf 17/53 · security/security-filter-chain 17/49 · security/authentication-authorization 16/42 · web/multipart-upload 16/46 · security/exception-handling 15/42 · spring/transactional 14/35 · spring/layered-architecture 14/46 · web/response-entity 14/45 · spring/configuration-properties 13/42 · web/jackson-json 13/42 · web/request-binding 13/43 · spring/testcontainers 12/40 | reference 한 페이지 밖의 사실(실무 함정, 다른 문서·RFC 내용, Java API)이라 근거가 없다. 근거 없음 문장이 사실인지 공식 문서로 확인하고, 틀린 것만 고친다 |
+| ③ 판정 실패 | 4장 | spring/spring-boot-test · spring/transaction-propagation · typescript/type-assertion · web/rest-http-methods | GMS가 없는 단락·문장 번호를 내 조각 하나의 판정이 없다. 카드를 직접 읽는다. 재판정은 K-3d |
+| ④ 열림 실패 | 10장 | database 9장(datetime-types·explain·group-by-aggregate·index·isolation-level·join·locking-read·primary-foreign-key·upsert) · mybatis/paging | dev.mysql.com이 러너 요청을 HTTP 403으로 거절한다(#280). 카드를 직접 읽는다. 대조 방법은 K-3d |
+
+**① 어긋남 25문장 대조 (A, 11-30)**: 판정 이유가 카드 문장과 같은 말을 하거나(11문장), 근거 단락 원문이 카드 문장을 지지한다(14문장).
+
+| 카드 | 문장 | 왜 오판인가 |
+|---|---|---|
+| java/optional | body-junior 41 `== Optional.empty()`로 비교하지 않는다 | 이유가 "== 비교를 권장하지 않는다" (같은 말) |
+| java/record | body-junior 37 인스턴스 필드·초기화 블록은 컴파일 오류 | 이유가 같은 말 (단락 23) |
+| java/text-block-var | body-junior 31 같은 줄에 쓰면 오류 | 이유가 "오류가 맞음" |
+| javascript/es-modules | body-junior 47 네이티브 모듈은 확장자 생략 불가 | 이유가 같은 말 (단락 41) |
+| javascript/optional-chaining-nullish | body 9 `obj?.name = "a"`는 SyntaxError | 이유가 같은 말 (단락 50) |
+| react/custom-hook | body 11·summary-senior 21 생명주기 래퍼 훅을 만들지 않는다 | 이유가 "문제를 만든다고 경고" (단락 27·28) |
+| react/list-key | body 8·10 인덱스·`Math.random()`을 key로 쓰지 않는다 | 이유가 같은 경고 (단락 142·143) |
+| vue/pinia-store | body-senior 44·45 비공개 state 불가, 일부 반환·readonly면 SSR·devtools가 깨진다 | 이유가 같은 말 (단락 23) |
+| cs/race-condition | body-beginner 28 `synchronized`가 차례 지키기 역할 | 단락 3·4가 synchronized = 모니터 잠금. 이유에 어긋나는 내용 없음 |
+| cs/tls-https | body 4 핸드셰이크 = 키 교환 → 서버 매개변수 → 인증 세 단계 | RFC 8446 2절의 세 단계 그대로. 이유도 같은 순서를 말함 |
+| java/sealed-class | body-junior 36 다른 패키지면 같은 이름 있는 모듈일 때만 컴파일 | 단락 35 "compile only if … in the same named module" |
+| javascript/equality-truthy | body 11 `count \|\| 10`은 `0`·`""`도 기본값으로 바꾼다 | 단락 38 "`''`·`0`이 유효하면 `??`가 낫다" |
+| javascript/equality-truthy | body-junior 38 `===`·`!==` 정의 | 단락 23과 같음. 이유도 "틀린 곳"을 들지 못함 |
+| react/use-context | body 5·body-junior 34 `<ThemeContext value={…}>`로 제공 | 단락 28·51이 `<LevelContext value={level}>`·`<MyContext value={...}>` (React 19 문법) |
+| react/use-state | body-junior 37 `useState(createTodos())`는 매 렌더링 실행 | 단락 39 "함수 자체를 넘기면 초기화 때만 호출" = 같은 말의 반대쪽 |
+| spring/logging | body-junior 37 레벨 값 TRACE~FATAL·OFF | 단락 20에 FATAL 포함 목록 그대로 (Logback은 FATAL을 ERROR로 매핑, 단락 6) |
+| spring/logging | body-junior 43 기본은 ERROR·WARN·INFO만 | 단락 8·15 "By default, ERROR-level, WARN-level, and INFO-level messages are logged" |
+| tooling/package-json | body 4·body-beginner 20 devDependencies는 패키지 루트 `npm install`·`npm link` 때 설치 | 단락 44 "installed when doing npm link or npm install from the root of a package" |
+| typescript/everyday-types | body-junior 48 타입 없는 객체 속성은 `any` | 단락 19 "타입을 적지 않고 추론도 못 하면 any". 이유의 "객체 속성은 아님"은 단락에 없음 |
+| web/cors | summary 2 프론트·백엔드를 따로 띄우면 바로 만난다 | "(CORS 문제를) 겪는다"를 판정기가 "요청이 닿는다"로 읽음. 문장 주어가 생략돼 모호하므로 K-3d에서 "CORS 오류를 바로 만난다"로 다듬을 후보 |
+
+**플래그 밖 참고 (K-3d reference 재검토 후보, AC11 수정 메모)**: reference가 카드 주제의 일부만 다뤄 본문이 좁아진 카드. java/generics(JLS 4장, 경계 §4.4·소거 §4.6 본문 없음) · web/filter-interceptor(인터셉터 없음) · spring/flyway(Boot 초기화 페이지, Flyway 문서는 DS-01 밖) · typescript/unknown-never(Functions 페이지) · tooling/package-lock(`npm ci` 없음) · vue/computed-watch(watchers 기준이라 computed가 약함, 카드 분리 후보) · cs/dns(`dig` 예제의 레코드 타입·TTL이 본문에 없음) · security/jwt(RFC 7519 기준, Spring 리소스 서버·Refresh 토큰 빠짐) · spring/transactional-event-listener(2,259자, 9절 예외).
