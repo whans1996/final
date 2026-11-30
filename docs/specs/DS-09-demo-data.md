@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | DS-09 (로드맵 트랙 B, 12/01~12/06, 12/04~12/05는 SF-1이라 쉼) |
+| 상태 | DONE (PR #284) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | DS-09 (로드맵 트랙 B, 12/01~12/06 계획 → 11/30 완료) |
 | 우선순위 | T1 (기획서 7.4b) |
 | 영역 오너 | B 김준섭 (카드·소셜·평가 실행) |
 | 관련 필수 요구사항 | 시연 (V-5), NF-01 사용성 |
@@ -124,5 +124,5 @@
 - [x] AC별 실패 테스트 작성 (red 확인) → green (11-30, `DemoDataTest` 8개 AC7~AC13, `build.test.mjs` AC4 SQL 연결 1개 추가 → 12개)
 - [x] `data/demo/README.md`, 09-데이터셋 DS-09, `datasets.json` (11-30)
 - [x] reviewer 지적 사항 반영 (11-30: 반드시 수정 없음. 권장 반영 — README 공개 비밀번호·터널 운영과 자연 키 주의, spec 4절 회원 시드 방식, AC14 테스트가 DS-02 하위 eval 저장소 이름까지 검사, AC7 공용 DB 검사를 별도 테스트로 나눠 건너뛸 때 이유를 남김, 빌더가 실패하면 출력 폴더를 남기지 않음, `git am` 안내 통일 → `build.test.mjs` 13개, `DemoDataTest` 9개)
-- [ ] PR CI 초록, A @멘션 (공통 파일)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록, A @멘션 (공통 파일) (11-30 PR #284, Codex ✅ 6f069f7, P2 1건 → #285)
+- [x] 상태 DONE (PR #284)
