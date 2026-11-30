@@ -1,0 +1,5 @@
+{
+  "message": "feat: 로그인·회원 가입 화면\n\n- axios 클라이언트가 저장한 Access 토큰을 Authorization 헤더에 붙인다\n- 로그인 상태는 Pinia 스토어 + localStorage",
+  "author": { "name": "지호_프론트", "email": "jiho@example.com" },
+  "date": "2026-11-10T20:15:00+09:00"
+}
