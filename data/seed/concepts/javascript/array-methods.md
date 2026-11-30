@@ -2,83 +2,89 @@
 name: 배열 메서드 (map·filter·reduce)
 category: javascript
 difficulty: BEGINNER
-reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce
+reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections
 ---
 
 ## summary
 
-`reduce`는 배열의 각 요소에 리듀서 콜백을 실행해 그 반환값을 누산기에 쌓고, 하나의 결과값을 돌려준다. `arr.map((el) => el.x).reduce(...)`처럼 `map`으로 값을 뽑은 뒤 이어 쓸 수도 있다.
+`map`은 요소마다 콜백을 실행한 반환값으로 새 배열을, `filter`는 콜백이 true를 돌려준 요소만 담은 새 배열을 만들고, `reduce`는 콜백으로 요소들을 하나의 값으로 줄인다. 반복문 없이 목록을 가공할 때 쓴다.
 
 ## body
 
 ## 핵심
-- `map`으로 필요한 값만 뽑고 `reduce`로 모으면, `arr.map((el) => el.x).reduce(maxFn, -Infinity)`처럼 비었거나 큰 배열에서도 동작하게 쓸 수 있다.
-- `reduce(fn, initialValue)`의 콜백은 `accumulator`, `currentValue`, `currentIndex`, `array`를 받고, 콜백의 반환값이 다음 호출의 `accumulator`가 된다.
-- 초기값을 주면 인덱스 0부터, 주지 않으면 첫 요소를 누적값으로 삼고 인덱스 1부터 시작한다.
+- `map(callback)`은 모든 요소에 `callback`을 실행한 반환값으로 새 배열을 만들고, `filter(callback)`은 `callback`이 true를 돌려준 요소만 담은 새 배열을 만든다.
+- `forEach(fn)`도 모든 요소에 콜백을 실행하지만 결과로 `undefined`를 돌려준다.
+- `reduce(callback, initialValue)`의 콜백은 `accumulator`, `currentValue`, `currentIndex`, `array`를 받고, 앞 호출의 반환값이 다음 호출의 `accumulator`가 된다.
+- `initialValue`를 주면 첫 호출이 `(initialValue, 첫 요소)`로, 주지 않으면 `(첫 요소, 둘째 요소)`로 시작한다.
 
 ## 주의
-- 초기값 없이 빈 배열에 `reduce`를 부르면 TypeError가 난다. 초기값을 주면 그 초기값이 그대로 반환된다.
-- 초기값을 빼면 요소 수에 따라 결과 형식이 세 가지로 갈리므로, 보통 초기값을 주는 편이 안전하다.
-- 콜백의 반환값이 그대로 누산기에 할당되므로, 콜백 끝에서 누적값을 `return`하는 것을 빠뜨리지 말자.
+- `sort()`와 `reverse()`는 새 배열을 만들지 않고 원래 배열을 제자리에서 바꾼 뒤 그 배열의 참조를 돌려준다.
+- `push`·`pop`·`shift`·`unshift`·`splice`도 원래 배열에 요소를 넣거나 빼는 메서드다.
+- 희소 배열의 빈 자리는 `forEach`와 `filter`가 건너뛰고, `map`은 결과 배열에도 빈 자리로 남긴다.
 
 ## summary-beginner
 
-`reduce`는 배열의 요소를 하나씩 꺼내 상자 하나에 계속 모아 주는 일꾼이라고 생각해 보세요. 다 모으고 나면 결과값 하나만 남아요.
+배열 메서드는 줄지어 지나가는 물건에 같은 일을 차례로 해 주는 컨베이어 벨트 작업자예요. `map`은 모양을 바꾸고, `filter`는 골라내고, `reduce`는 하나로 모아요.
 
 ## summary-junior
 
-`arr.map(fn)`·`arr.filter(fn)`은 새 배열을 반환하고, `arr.reduce((acc, cur) => ..., initialValue)`는 콜백 반환값을 다음 `acc`로 넘기며 마지막 반환값을 결과로 돌려준다.
+`arr.map(fn)`·`arr.filter(fn)`은 새 배열을 반환하고, `arr.reduce((accumulator, currentValue) => ..., initialValue)`는 콜백이 마지막에 돌려준 값을 결과로 반환한다. `arr.forEach(fn)`은 콜백만 실행하고 `undefined`를 반환한다.
 
 ## summary-senior
 
-`reduce`는 콜백 반환값을 누산기로 이어 주는 규칙 하나로 합계·개수 세기·그룹화·중첩 배열 펼치기까지 표현한다. 대신 초기값을 생략하면 결과 형식이 입력에 따라 달라지고 빈 배열에서는 TypeError가 난다.
+반복 메서드는 배열 순회를 메서드 안에 감추고 요소마다 할 일만 콜백으로 받는다. 대신 새 배열을 돌려주는 메서드와 원본을 제자리에서 바꾸는 메서드를 구분해야 하고, `reduce`는 반복 메서드 가운데 가장 덜 직관적이다.
 
 ## body-beginner
 
-`reduce`는 지나가는 물건을 상자 하나에 계속 모으는 작업자라고 생각해 보세요. 배열의 요소가 하나씩 지나갈 때마다 작업자(콜백)가 상자(누산기)에 넣고, 마지막에는 결과값 하나만 남아요. 예를 들어 `[0, 1, 2, 3]`을 `reduce`로 모두 더하면 `6`이 나와요.
+공장의 컨베이어 벨트를 떠올려 보세요. 배열의 요소들이 벨트 위에 한 줄로 지나가고, 각 메서드는 벨트 옆에 선 작업자예요.
+
+- `map` 작업자는 지나가는 물건마다 모양을 바꿔 새 줄에 올려요.
+- `filter` 작업자는 조건에 맞는 물건만 새 줄로 통과시켜요.
+- `reduce` 작업자는 지나가는 물건을 상자 하나에 계속 모아서, 마지막에 값 하나를 남겨요.
 
 ## 용어
-- 콜백: `reduce`에 넘겨서 배열의 요소마다 한 번씩 실행되는 함수예요.
-- 누산기 (`accumulator`): 콜백이 돌려준 값을 쌓아 두는 곳이에요. 콜백의 반환값이 다음 누산기가 돼요.
-- 현재 값 (`currentValue`): 지금 처리하고 있는 요소예요.
-- 초기값 (`initialValue`): 처음 호출할 때 누산기에 넣을 값이에요. 주지 않으면 배열의 첫 번째 요소를 써요.
+- 콜백: 메서드에 넘겨서 요소마다 대신 불리는 함수예요.
+- 누산기 (`accumulator`): `reduce`가 지금까지 모은 값이에요. 콜백이 돌려준 값이 다음 누산기가 돼요.
+- 초기값 (`initialValue`): `reduce`가 모으기 시작할 때 누산기에 넣는 값이에요. 합계를 구할 때는 보통 `0`을 줘요.
+- 새 배열: `map`·`filter`가 결과로 따로 만들어 돌려주는 배열이에요.
 
 ## 언제 보게 되나
-합계 구하기, 이름별 개수 세기, 나이가 같은 사람끼리 묶기처럼 목록을 하나로 정리할 때 `reduce`를 써요. 빈 배열에 초기값 없이 `reduce`를 부르면 오류가 나니, AI가 쓴 코드에서 `reduce`를 보면 초기값이 있는지 먼저 살펴보세요.
+AI가 쓴 화면 코드에서 서버가 준 목록을 보여 줄 모양으로 바꿀 때 자주 나와요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.
 
 ## body-junior
 
 ## 핵심
-- `reduce`는 빈 요소를 빼고 배열의 각 요소마다 콜백을 한 번씩 실행한다.
-- `reduce`의 콜백 인자는 순서대로 `accumulator`, `currentValue`, `currentIndex`, `array`다.
-- `reduce`는 마지막 콜백 호출의 반환값을 결과로 돌려준다. 결과는 숫자·객체·배열 무엇이든 될 수 있다.
+- `map`·`filter`는 새 배열을 돌려주므로 `.filter(...).map(...)`처럼 이어 쓸 수 있다. `forEach`는 `undefined`를 돌려주므로 결과를 이어 받을 수 없다.
+- `filter`는 콜백이 true를 돌려준 요소를 모두, `find`는 그런 요소 가운데 첫 번째 하나를 돌려준다.
+- `every`는 모든 요소에서 콜백이 true를 돌려줄 때, `some`은 하나라도 true를 돌려줄 때 true를 반환한다.
+- `forEach`·`map` 같은 반복 메서드는 선택 인자 `thisArg`를 두 번째로 받을 수 있고, 주면 콜백 안의 `this`가 그 값이 된다.
 
 ## 순서
-1. 초기값이 있으면 `accumulator = initialValue`, `currentValue = arr[0]`으로 첫 호출을 한다.
-2. 초기값이 없으면 `accumulator = arr[0]`, `currentValue = arr[1]`로 첫 호출을 한다.
-3. 매번 콜백이 돌려준 값이 다음 호출의 `accumulator`가 된다.
-4. 마지막 요소까지 처리한 뒤의 반환값이 결과다.
+1. `initialValue`가 있으면 첫 호출은 `accumulator = initialValue`, `currentValue = 첫 요소`다.
+2. `initialValue`가 없으면 첫 호출은 `accumulator = 첫 요소`, `currentValue = 둘째 요소`다.
+3. 이후 호출마다 `accumulator`는 앞 호출의 반환값, `currentValue`는 다음 요소가 된다.
+4. 마지막 호출이 돌려준 값이 `reduce`의 결과다.
 
-초기값 유무에 따라 시작 위치가 다르기 때문에, 요소가 하나뿐이고 초기값이 없으면 콜백은 한 번도 불리지 않고 그 요소가 그대로 나온다. 빈 배열에 초기값까지 없으면 첫 누적값을 정할 수 없어 TypeError가 난다.
+초기값이 없으면 첫 요소가 누산기 자리를 차지하므로, 객체 배열의 속성을 더할 때는 `reduce((sum, o) => sum + o.price, 0)`처럼 초기값을 주어야 첫 누산기가 객체가 되지 않는다.
 
 ## 주의
-- 객체 배열의 속성을 더할 때 초기값을 빼면 첫 누적값이 객체가 되어 결과가 어긋난다. `reduce((sum, o) => sum + o.x, 0)`처럼 초기값을 준다.
-- 콜백을 블록 본문(`{ ... }`)으로 쓸 때는 끝에 `return acc;`를 빠뜨리지 않는다. 콜백의 반환값이 그대로 다음 누산기가 된다.
+- 블록 본문 화살표 함수(`{ ... }`)에서 `return`을 빠뜨리면 다음 호출의 `accumulator`가 `undefined`가 된다.
+- `sort()`는 원본을 제자리에서 정렬한다. 비교 콜백 `(a, b)`가 음수를 돌려주면 `a`가 앞에, 양수면 `b`가 앞에 오고, 0이면 둘의 원래 순서를 유지한다.
 
 ## body-senior
 
 ## 설계 의도
-`reduce`는 콜백의 반환값을 누산기에 할당하고 순회 내내 유지하는 방식 하나로, MDN 예제처럼 합계·개수 세기·속성별 분류·중첩 배열 펼치기·프로미스 순차 실행·함수 파이프까지 만든다. `reduce`로 `map`을 직접 구현하는 예제도 있을 만큼 범용적이다.
+`forEach`·`map`·`filter`·`reduce` 같은 반복 메서드는 배열 전체를 순회하는 일을 메서드가 맡고, 요소마다 할 일만 콜백으로 받는다. 새 배열을 돌려주는 메서드(`map`·`filter`·`concat`·`slice`·`flat`)와 원본을 제자리에서 바꾸는 메서드(`sort`·`reverse`)가 한 객체에 섞여 있으니, 이름만 보고 원본이 바뀌는지 짐작하지 않는 편이 안전하다.
 
 ## 대가
-초기값을 생략하면 첫 요소가 누적값이 되어 결과 형태가 입력에 따라 달라지고, 빈 배열에서는 예외가 난다.
+MDN은 `reduce`와 `reduceRight`를 반복 메서드 중 가장 덜 직관적인 것으로 꼽고, 두 값을 되풀이해 합쳐 하나의 값으로 줄이는 알고리즘에 쓰라고 한다. 그래서 변환·선별이면 `map`·`filter`로 의도를 이름에 드러내고, `reduce`는 정말 하나로 모을 때 쓰는 편이 읽기 쉽다.
 
 ## 다른 선택지
-- 중복 제거: 정렬 후 `reduce`로 걸러 낼 수도 있지만 `Set`과 `Array.from()`을 쓸 수 있으면 그쪽이 간단하다.
-- 값 뽑기와 모으기 나누기: 객체 배열에서 최댓값을 구할 때 `map`으로 값을 먼저 뽑고 `reduce`에 초기값 `-Infinity`를 주면 빈 배열에서도 동작한다. 한 콜백에 모든 일을 넣기보다 이렇게 나누는 편이 읽기 쉽다.
+- 그룹으로 묶기: `reduce`로 객체를 쌓는 대신 `Object.groupBy(arr, fn)`을 쓰면 콜백이 돌려준 문자열마다 해당 요소 배열을 가진 객체가 나온다. 키를 문자열로 쓸 수 없다면 `Map.groupBy()`가 아무 값이나 키로 쓰는 `Map`으로 묶는다.
+- 변환 후 펼치기: `flatMap()`은 `map()` 뒤에 깊이 1의 `flat()`을 한 번에 한다.
 
 ## 위험
-배열이 비었는데 초기값이 없으면 TypeError가 나고, 요소가 하나뿐인데 초기값이 없으면 콜백을 부르지 않고 그 값이 그대로 나온다. AI 코드의 `reduce`를 리뷰할 때는 초기값이 있는지, 콜백이 모든 분기에서 누적값을 돌려주는지부터 확인하자.
+`sort()`의 비교 콜백은 비교에만 쓰이고 요소 순서대로 불린다는 보장이 없어서 반복 메서드로 치지 않으며 `thisArg`도 받지 않는다. 그러니 비교 콜백 안에서 순서에 기대는 부수 효과를 넣지 말자. AI 코드의 `reduce`를 리뷰할 때는 초기값이 있는지, 콜백이 모든 분기에서 누산기를 돌려주는지부터 확인하자.
 
 ## example
 

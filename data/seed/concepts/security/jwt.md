@@ -2,84 +2,85 @@
 name: JWT 기반 인증
 category: security
 difficulty: SENIOR
-reference: https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html
+reference: https://www.rfc-editor.org/rfc/rfc7519
 ---
 
 ## summary
 
-스프링 시큐리티 리소스 서버는 `Authorization: Bearer` 헤더로 온 JWT를 디코딩하고 서명과 `exp`·`nbf`·`iss`를 검증해 인증한다. `issuer-uri`로 인가 서버를 지정하면 그 공개 키를 찾아 들어오는 JWT를 검증한다.
+JWT는 클레임 집합(JWT Claims Set)을 JSON 객체로 표현하고 JWS(서명·MAC)나 JWE(암호화) 구조에 담아, 마침표로 구분한 base64url 부분들로 주고받는 토큰 형식이다. 발급자·대상·만료 같은 정보를 압축된 문자열로 전달하려고 쓴다.
 
 ## body
 
 ## 핵심
-- JWT로 인코딩된 Bearer 토큰을 받는 리소스 서버에는 `spring-security-oauth2-resource-server`와 `spring-security-oauth2-jose`가 둘 다 필요하다.
-- 리소스 서버는 `Authorization: Bearer` 헤더가 있는 요청을 처리하고, 인가 서버의 공개 키로 토큰을 검증한 뒤 `exp`·`nbf` 시각과 `iss` 클레임을 확인한다.
-- 인가 서버가 새 키를 내놓으면 검증에 쓰는 키도 자동으로 교체된다.
+- JWT는 JOSE Header와 JWT Claims Set으로 이루어지고, JOSE Header는 클레임 집합에 어떤 암호 연산을 적용했는지 나타낸다.
+- JWT는 마침표(`.`)로 구분한 URL-safe 부분들의 나열이고, 각 부분은 base64url로 인코딩한 값이다.
+- 등록 클레임은 `iss`(발급자)·`sub`(주체)·`aud`(대상)·`exp`(만료 시각)·`nbf`(이 시각 전 사용 금지)·`iat`(발급 시각)·`jti`(토큰 식별자)이고, 모두 쓸지 말지 고를 수 있는 선택 사항(OPTIONAL)이다.
+- `exp`·`nbf`·`iat` 값은 NumericDate, 곧 1970-01-01T00:00:00Z UTC부터 센 초 수다.
 
 ## 주의
-- 기본 최소 설정은 `iss`와 `exp`·`nbf`만 검증한다. 다른 서비스용 토큰을 거르려면 `audiences`로 `aud` 클레임도 검증한다.
-- `scope` 클레임 값은 `SCOPE_` 접두어가 붙은 권한이 되므로 `hasAuthority('SCOPE_contacts')`처럼 검사한다.
-- 서명 알고리즘은 `jws-algorithms` 속성(예: `RS512`)으로 지정할 수 있다.
-- 인가 서버의 JWK Set은 기본으로 메모리에 5분 동안 캐시되므로, 필요하면 이 시간을 조정한다.
+- 현재 시각이 `exp`보다 앞서야 토큰을 받아들일 수 있다. 시계 차이(clock skew)를 감안해 몇 분 이내의 작은 여유(leeway)를 둘 수 있다.
+- `aud`가 있는데 처리하는 쪽을 나타내는 값이 그 안에 없으면 토큰을 거부해야 한다.
+- `alg`가 `none`인 Unsecured JWT는 서명 값이 빈 문자열이다. 암호로 보호되지 않은 JWT 내용은 신뢰 판단(trust decision)의 근거로 쓰지 않는다.
 
 ## summary-beginner
 
-JWT는 공연장 입장 팔찌처럼, 한 번 받아 두면 요청할 때마다 보여 주는 "도장 찍힌 출입증"이에요. 서버는 도장이 진짜인지, 유효 기간이 지났는지만 확인하고 들여보내요.
+JWT는 "누가 발급했고, 누구 것이고, 언제까지 쓸 수 있는지"를 적은 쪽지에 위조 방지 도장을 찍어 둔 출입증 같은 거예요. 마침표로 나뉜 긴 문자열 모양으로 주고받아요.
 
 ## summary-junior
 
-스프링 시큐리티 리소스 서버는 `Authorization: Bearer` 헤더의 JWT를 `JwtDecoder`로 디코딩해 서명과 `exp`·`nbf`·`iss`를 검증하고, `JwtAuthenticationToken`을 `SecurityContextHolder`에 넣는다.
+JWT는 JOSE Header와 `iss`·`sub`·`aud`·`exp` 등을 담은 JWT Claims Set을 base64url로 인코딩한 부분들을 마침표로 이어 붙인 문자열이다. 헤더가 JWS용이면 클레임이 서명되거나 MAC되고, JWE용이면 암호화된다.
 
 ## summary-senior
 
-리소스 서버는 토큰 발급을 인가 서버에 맡기고 검증만 한다. 공개 키 조회와 키 교체를 자동화해 운영 부담을 덜지만, 검증 규칙(iss·aud·권한 클레임)을 정확히 맞추는 책임은 리소스 서버에 남는다.
+RFC 7519는 클레임 이름을 짧게 두어 표현을 압축(compact)하는 데 집중하고, 어떤 클레임을 필수로 할지는 애플리케이션이 정하게 남겨 둔다. 범용성을 얻은 대신 `aud`·`exp` 확인과 키 신뢰 같은 검증 규칙은 쓰는 쪽이 직접 챙겨야 한다.
 
 ## body-beginner
 
-축제장 입구에서 손목에 도장 찍힌 팔찌를 받는다고 해 볼게요. 그 뒤로는 부스마다 표를 다시 사지 않고 팔찌만 보여 주면 돼요. 부스 직원은 "이 도장이 축제 본부 도장이 맞나", "오늘 날짜 팔찌가 맞나"만 확인하죠. JWT가 그 팔찌이고, 도장이 서명이에요.
+축제장 입구에서 팔찌를 받는다고 해 볼게요. 팔찌에는 "어느 본부가 발급했는지", "누구 것인지", "언제까지 유효한지"가 적혀 있고, 위조를 막는 도장이 찍혀 있어요. JWT가 이 팔찌이고, 적힌 항목이 클레임, 도장이 서명이에요.
 
 ## 용어
-- **JWT**: Bearer 토큰을 담는 형식 중 하나예요. 스프링 시큐리티 리소스 서버가 이 형식의 토큰을 디코딩하고 검증해요.
-- **Bearer 토큰**: 요청 헤더 `Authorization: Bearer 토큰값`에 담아 보내는 토큰이에요.
-- **서명 검증**: 리소스 서버가 인가 서버의 공개 키를 찾아, 들어온 토큰이 그 서버가 발급한 것이 맞는지 확인하는 과정이에요.
-- **클레임**: 토큰에 담긴 발급자(`iss`), 만료 시각(`exp`) 같은 항목이에요.
+- **클레임**: 토큰에 담긴 정보 한 조각이에요. 이름과 값의 쌍으로 적어요.
+- **JWT Claims Set**: 클레임들을 모아 둔 JSON 객체예요.
+- **JOSE Header**: 이 토큰에 서명을 했는지, 암호화를 했는지 같은 처리 방식을 적어 둔 부분이에요.
+- **base64url**: JWT의 각 부분을 URL에 넣어도 안전한 글자로 바꾸는 인코딩이에요.
+- **`exp`**: 이 시각부터는 토큰을 받아 주면 안 되는 만료 시각이에요.
 
-로그인 뒤 받은 토큰을 매 요청의 `Authorization: Bearer` 헤더에 붙여 보내는 코드를 볼 때 이 개념을 만나게 돼요. AI가 만든 백엔드에서 `oauth2ResourceServer`나 `JwtDecoder`가 보이면 이 방식으로 요청을 검증하고 있다는 뜻이에요.
+## 언제 보게 되나
+AI가 만든 로그인 코드에서 마침표로 나뉜 긴 문자열이 요청과 함께 오가면 JWT일 가능성이 커요. 처음에는 그 안의 `exp`(만료)와 `iss`(발급자)가 어떻게 쓰이는지부터 살펴보세요.
 
 ## body-junior
 
 ## 핵심
-- JWT 리소스 서버에는 `spring-security-oauth2-resource-server`와, JWT 디코딩·검증을 담당하는 `spring-security-oauth2-jose`가 둘 다 필요하다.
-- 스프링 부트에서는 `spring.security.oauth2.resourceserver.jwt.issuer-uri`로 인가 서버를 지정하면 공개 키를 찾아 스스로 설정한다.
-- 기본 인증 결과의 principal은 `Jwt` 객체이고, `Authentication#getName`은 `sub` 클레임에 대응한다.
-- `scope`·`scp` 클레임의 값은 `SCOPE_` 접두어가 붙은 권한이 된다. 예: `hasAuthority('SCOPE_contacts')`.
+- JOSE Header가 JWS용이면 JWT Claims Set이 JWS Payload가 되어 서명이나 MAC이 붙고, JWE용이면 Claims Set이 JWE로 암호화된다.
+- `iss`는 토큰을 발급한 주체(principal)를, `sub`는 토큰이 말하는 대상 주체를 나타내며 둘 다 대소문자를 구분하는(case-sensitive) StringOrURI 값이다. `sub`는 발급자 안에서 고유하거나 전역에서 고유해야 한다. `aud`는 보통 문자열 배열이고, 대상이 하나면 문자열 하나로 써도 된다.
+- `jti`는 토큰마다 겹치지 않게 붙이는 고유 식별자(unique identifier)로, 같은 JWT가 다시 쓰이는 재전송(replay)을 막는 데 쓸 수 있다.
+- `iat`는 발급 시각이라 토큰의 나이(age), 곧 발급 뒤 얼마나 지났는지 판단하는 데 쓸 수 있다.
 
 ## 순서
-1. 필터가 `Authorization: Bearer` 헤더가 있는 요청을 잡아 토큰을 꺼낸다.
-2. `JwtAuthenticationProvider`가 `JwtDecoder`로 토큰을 디코딩하고, `jwks_url`에서 얻은 공개 키로 서명을 검증한다.
-3. `exp`·`nbf` 시각과 `iss` 클레임을 검증한다.
-4. `JwtAuthenticationConverter`가 `Jwt`를 권한 목록으로 바꾼다.
-5. 성공하면 `JwtAuthenticationToken`이 만들어지고, 필터가 이것을 `SecurityContextHolder`에 넣는다.
+1. 마침표로 나뉜 부분 중 JOSE Header를 base64url로 풀어 JWS인지 JWE인지, 어떤 연산이 적용됐는지 본다.
+2. 서명(또는 MAC)이나 암호화를 확인한다. 이때 쓰는 키는 토큰의 발급자(`iss`)가 통제하는 키임을 확인할 수 있어야 한다.
+3. 그다음 Claims Set에서 `nbf`·`exp`로 지금 처리해도 되는 시간인지, `aud`로 내가 대상인지를 확인한다.
 
-서명이 틀린 토큰의 클레임은 믿을 수 없으므로 서명 검증이 클레임 검증보다 먼저 온다. 권한 변환은 검증이 끝난 토큰에 대해서만 한다.
+JWT 내용은 암호로 보호되고 판단에 필요한 맥락과 묶이기 전까지는 신뢰 판단에 쓸 수 없다. 그래서 클레임을 읽고 판단하기 전에 보호 여부부터 확인한다.
 
 ## 주의
-- 역할처럼 쓰고 싶다면 `JwtGrantedAuthoritiesConverter`의 `authorityPrefix`·`authoritiesClaimName`을 바꾼다. 문서 예제처럼 접두어를 `ROLE_`로, 권한 클레임 이름을 `authorities`로 바꿀 수 있다.
-- `issuer-uri`를 쓰려면 인가 서버가 Provider Configuration 엔드포인트나 Authorization Server Metadata 엔드포인트를 지원해야 한다.
+- `nbf`는 그 시각 "전"에는 받아들이면 안 되는 시각이라, 현재 시각이 `nbf`와 같거나 그 뒤여야 한다.
+- 직접 만든 클레임 이름은 레지스트리에 등록하거나 충돌에 강한 이름으로 지어 공개 클레임으로 쓴다. 발급자와 수신자가 합의한 비공개 클레임으로 쓸 수도 있다.
 
 ## body-senior
 
 ## 설계 의도
-스프링 시큐리티는 리소스 서버를 "검증만 하는 쪽"으로 둔다. 인가 서버의 공개 키 발견은 첫 JWT 요청 때 시작하는데, 그 덕에 리소스 서버의 시작이 인가 서버 가용성에 묶이지 않는다. 인가 서버가 새 키를 내놓으면 검증 키도 자동으로 교체된다.
+등록 클레임은 모두 선택 사항이고 RFC는 쓸모 있는 클레임의 출발점만 준다. 어떤 클레임이 필수인지는 JWT를 쓰는 애플리케이션(application)이 정하고, 클레임 처리(processing) 방식도 대개 애플리케이션마다 다르다. 이름이 세 글자로 짧은 것도 표현을 압축하려는 목표 때문이다.
 
 ## 다른 선택지
-- 인가 서버가 설정 엔드포인트를 지원하지 않거나 독립적으로 초기화해야 하면 `jwk-set-uri`를 직접 준다. 이때 시작 시점에 인가 서버를 호출하지 않으며, `issuer-uri`를 함께 주면 `iss` 검증은 유지된다.
-- 디코더를 직접 빈으로 정의하거나 DSL에서 `jwtAuthenticationConverter`를 바꿔 권한 매핑을 맞출 수 있다.
+- 클레임을 서명만 할지(JWS) 암호화할지(JWE) 고를 수 있고, JWT를 다른 JWS나 JWE로 한 번 더 감싸 Nested JWT를 만들 수도 있다.
+- 암호화된 JWT에서 복호화 전에 `iss`·`sub`·`aud`를 봐야 한다면 이 클레임을 헤더 파라미터로 복제할 수 있다. 받는 쪽은 복제된 값이 Claims Set의 값과 같은지 확인해야 한다.
+- JWT를 담은 바깥 구조에 서명하는 식으로 다른 수단이 보호를 맡는다면 서명·암호화 없이 `alg`가 `none`인 Unsecured JWT를 쓸 수 있다.
 
 ## 위험
-- 기본 최소 설정은 `iss`와 `exp`·`nbf`만 검증한다. 같은 인가 서버가 여러 서비스에 토큰을 발급한다면 `audiences` 속성으로 `aud` 클레임도 검증해야 다른 서비스용 토큰을 거를 수 있다.
-- JWK Set URI는 표준화되어 있지 않으므로 보통 인가 서버 문서에서 찾아 지정한다.
-- 토큰 기반이므로 검증이 끝난 토큰은 유효 기간 안에서 계속 쓰인다. 유효 기간(`nbf`~`exp`)을 짧게 잡는 정책을 함께 정한다.
+- Unsecured JWT는 서명 값이 빈 문자열이라 내용이 보호되지 않는다. 바깥 보호 수단이 없는 경로에서 `alg: none` 토큰을 받아 주면, 보호되지 않은 내용으로 신뢰 판단을 하는 셈이다.
+- 비대칭 개인 키와 대칭 비밀 키를 지키는 일은 JWT를 다루는 쪽이 풀어야 할 보안 문제다.
+- 발급자가 여럿이면 `jti` 값이 발급자 사이에서도 겹치지 않게 해야 한다.
 
 ## example
 

@@ -2319,58 +2319,53 @@ public void importFile(Path path) throws IOException { }',
 
 -- data/seed/concepts/spring/transactional-event-listener.md
 ('애플리케이션 이벤트 (@TransactionalEventListener)', 'spring', 'SENIOR',
- '스프링 이벤트는 `ApplicationEventPublisher`로 이벤트를 발행하면 관리되는 빈의 `@EventListener` 메서드가 받아 처리하는 구조다. @TransactionalEventListener는 기본으로 트랜잭션이 커밋된 뒤에 리스너를 실행한다.',
- '애플리케이션 이벤트는 한 빈이 "이런 일이 있었어요"라고 이벤트를 발행하면, 그 이벤트를 받기로 한 리스너 메서드들이 받아서 처리하는 방식이에요.', '`ApplicationEventPublisher.publishEvent()`로 이벤트를 발행하고, 빈 메서드에 `@EventListener`를 달아 받는다. 기본은 동기 실행이라 `publishEvent()`는 모든 리스너가 끝날 때까지 기다린다.', '이벤트는 발행자와 처리자를 떼어 놓는 대신 흐름을 코드에서 바로 따라가기 어렵게 만든다. 기본 동기·단일 스레드 방식은 발행자의 트랜잭션 안에서 리스너가 돈다는 장점이 있지만, 리스너의 지연과 실패가 발행자에게 그대로 전해진다.',
+ '@TransactionalEventListener는 이벤트 리스너를 이벤트가 발행된 트랜잭션의 단계에 묶는다. 기본으로는 그 트랜잭션이 커밋된 뒤에 이벤트를 처리하므로, 트랜잭션 결과가 리스너에게 중요할 때 쓴다.',
+ '@TransactionalEventListener는 "저장이 확실히 끝나면 그때 알려 줘"라고 맡겨 둔 리스너예요. 이벤트를 발행한 트랜잭션이 커밋된 뒤에 이벤트를 처리해요.', '`@TransactionalEventListener`는 리스너를 트랜잭션 단계에 묶는다. 기본 `phase`는 `AFTER_COMMIT`이고 `BEFORE_COMMIT`·`AFTER_ROLLBACK`·`AFTER_COMPLETION`으로 바꿀 수 있으며, 트랜잭션이 없으면 호출되지 않는다.', '리스너 실행을 트랜잭션 결과에 묶어 커밋된 결과에만 반응하게 한다. 트랜잭션이 없으면 그 의미를 지킬 수 없으므로 기본으로 리스너를 호출하지 않는 쪽을 택했고, 예외는 `fallbackExecution`으로 명시해야 한다.',
  '## 핵심
-- `ApplicationEventPublisher.publishEvent(이벤트)`로 발행한다. 스프링 4.2부터는 `ApplicationEvent`를 상속하지 않은 객체도 이벤트로 발행할 수 있다.
-- `@EventListener`: 발행 즉시 같은 스레드·같은 트랜잭션 안에서 실행된다.
-- `@TransactionalEventListener`: 기본 단계 `AFTER_COMMIT`에서, 즉 발행자의 트랜잭션이 커밋된 뒤에 실행된다.
-- `@Async`와 함께 쓰면 커밋 후 별도 스레드에서 처리한다.
+- 일반 리스너는 `@EventListener`로 등록하고, 트랜잭션에 묶어야 하면 `@TransactionalEventListener`를 쓴다. 스프링 4.2부터 가능하다.
+- 기본으로 커밋 단계(`AFTER_COMMIT`)에 묶여, 이벤트를 발행한 트랜잭션이 성공적으로 커밋된 뒤에만 처리한다.
+- `phase` 속성으로 `BEFORE_COMMIT`, `AFTER_ROLLBACK`, 커밋이든 롤백이든 완료 시점인 `AFTER_COMPLETION`을 고를 수 있다.
 
 ## AI 코드에서 보이는 모습
-공식 예제에서는 메일 서비스가 차단 목록에 있는 주소를 만나면 `BlockedListEvent`를 발행하고, 알림을 맡은 다른 빈이 `@EventListener`로 그 이벤트를 받아 처리한다.
+공식 예제에서는 한 컴포넌트가 주문 생성 이벤트를 발행하고, 리스너는 그 트랜잭션이 커밋된 뒤에만 `CreationEvent<Order>`를 받아 처리한다.
 
 ## 주의
-- 비동기 리스너가 던진 예외는 호출한 쪽으로 전파되지 않는다.
-- `EntityCreatedEvent<Person>`처럼 제네릭으로 거르는 리스너는 타입 소거 때문에, 발행한 이벤트가 제네릭 파라미터를 확정한 타입일 때만 동작한다.',
- '처음에는 학교 방송에 빗대어 생각하면 쉬워요. 방송실이 알리면 듣고 있던 반들이 각자 움직이는 모습을 떠올려 보세요. 스프링에서는 한 빈이 `ApplicationEventPublisher`의 `publishEvent()`로 이벤트를 알리면, `@EventListener`가 붙은 메서드가 그 이벤트를 받아요.
+- 진행 중인 트랜잭션이 없으면 리스너는 아예 호출되지 않는다. 이 동작은 `fallbackExecution = true`로 바꿀 수 있다.
+- 리액티브 트랜잭션은 스레드 로컬 대신 Reactor 컨텍스트를 쓰므로, 트랜잭션 컨텍스트를 이벤트의 source로 담아 발행해야 한다.',
+ '온라인 쇼핑에 빗대어 볼게요. 결제가 확실히 끝난 뒤에야 "주문 완료" 문자를 보내야지, 결제가 실패했는데 문자부터 가면 곤란하겠죠. `@TransactionalEventListener`는 이런 순서를 맞춰 주는 리스너예요. 기본으로는 이벤트를 발행한 트랜잭션이 성공적으로 커밋된 뒤에 이벤트를 처리해요.
 
-공식 문서 예제에서는 메일 서비스가 차단된 주소를 만나면 이벤트를 알리고, 알림을 맡은 다른 빈이 그 이벤트를 받아 처리해요.
+공식 문서 예제에서도 한 컴포넌트가 주문 생성 이벤트를 발행하고, 리스너는 그 트랜잭션이 커밋된 뒤에만 이벤트를 처리해요.
 
 ## 용어
-- 이벤트: 일어난 일을 담아 발행하는 객체예요. 스프링 4.2부터는 아무 객체나 이벤트로 보낼 수 있어요.
-- 발행(publish): `publishEvent()`를 불러 이벤트를 리스너들에게 보내는 일이에요.
-- 리스너(listener): 이벤트를 받아 처리하는 쪽이에요. 관리되는 빈의 메서드에 `@EventListener`를 달면 리스너가 돼요.
-- 동기: 기본 설정에서는 `publishEvent()`가 모든 리스너의 처리가 끝날 때까지 기다려요. 이걸 동기 방식이라고 해요.
+- 리스너: 이벤트를 받아 처리하는 메서드예요. 트랜잭션과 상관없는 보통 리스너는 `@EventListener`로 만들어요.
+- 커밋·롤백: 트랜잭션이 끝나는 두 가지 결과예요. 커밋은 확정, 롤백은 취소예요.
+- 단계(phase): 리스너를 트랜잭션의 어느 시점에 실행할지 정하는 값이에요. 기본은 커밋 뒤(`AFTER_COMMIT`)예요.
 
 ## 언제 보게 되나요
-코드에서 `publishEvent(...)` 호출과 `@EventListener`가 붙은 메서드가 함께 보이면 이벤트를 쓰는 코드라고 보면 돼요. `@TransactionalEventListener`는 그중에서 트랜잭션 결과에 맞춰 리스너를 실행하는 변형이에요.', '## 핵심
-- 이벤트는 `ApplicationEventPublisher`의 `publishEvent()`로 발행한다. 클래스가 `ApplicationEventPublisherAware`를 구현하면 컨테이너가 설정 시점에 `setApplicationEventPublisher()`를 불러 준다. 넘어오는 것은 사실 컨테이너 자신이다.
-- 관리되는 빈의 아무 메서드에나 `@EventListener`를 달면 리스너가 된다. 파라미터 타입으로 받을 이벤트가 정해지고, `@EventListener(condition = "#blEvent.content == ''my-event''")`처럼 SpEL 조건을 걸 수 있다.
-- 리스너가 값을 반환하면 그 값이 다음 이벤트로 발행된다. 순서는 `@Order`로 정한다.
+저장한 결과가 확정된 뒤에 해야 하는 일을 나눌 때 이 애너테이션을 만나게 돼요. 트랜잭션이 없는 곳에서 발행하면 리스너가 아예 불리지 않으니, 리스너가 움직이지 않으면 트랜잭션 안에서 발행했는지부터 확인해 보세요.', '## 핵심
+- 공식 예제처럼 `@Component` 빈의 메서드에 `@TransactionalEventListener`를 달고, 받을 이벤트(예: `CreationEvent<Order>`)를 파라미터로 선언한다.
+- `phase` 속성으로 묶을 단계를 고른다. `BEFORE_COMMIT`, `AFTER_COMMIT`(기본), `AFTER_ROLLBACK`, 그리고 커밋·롤백을 모두 포함하는 완료 시점 `AFTER_COMPLETION`이 있다.
+- 실행 중인 트랜잭션이 없으면 리스너는 호출되지 않는다. `fallbackExecution = true`를 주면 트랜잭션이 없어도 호출된다.
 
 ## 순서
-1. 발행자가 `publishEvent()`를 부른다.
-2. 기본 설정에서는 같은 스레드에서 리스너들이 차례로 실행된다.
-3. 모든 리스너가 끝나야 `publishEvent()`가 돌아온다.
+1. 트랜잭션 안에서 컴포넌트가 이벤트(예: 주문 생성)를 발행한다.
+2. 리스너는 지정한 트랜잭션 단계에 묶인다.
+3. 기본 `AFTER_COMMIT`이면 트랜잭션이 성공적으로 커밋된 뒤에 리스너가 이벤트를 처리한다.
 
-동기·단일 스레드이기 때문에, 트랜잭션 안에서 발행했다면 리스너도 발행자의 트랜잭션 컨텍스트 안에서 동작한다.
+이 순서를 두는 이유는 현재 트랜잭션의 결과가 리스너에게 중요하기 때문이다. 결과가 정해진 뒤에 처리해야 리스너가 그 결과에 맞게 동작할 수 있다.
 
 ## 주의
-- 특정 리스너만 비동기로 돌리려면 `@Async`를 함께 단다. 이때는 값을 반환해 다음 이벤트를 발행할 수 없으므로 `ApplicationEventPublisher`를 주입해 직접 발행한다.
-- 비동기 처리에서는 ThreadLocal과 로깅 컨텍스트가 기본으로 전파되지 않는다.', '## 설계 의도
-기본 이벤트 전달을 동기·단일 스레드로 둔 것은 리스너가 발행자의 트랜잭션 컨텍스트 안에서 동작하게 하려는 선택이다. 그 대가로 `publishEvent()`는 리스너가 모두 끝날 때까지 막히고, 느린 리스너 하나가 발행자 응답 시간을 늘린다.
+- 롤백됐을 때 처리하려면 `AFTER_ROLLBACK`을, 성공·실패 모두 처리하려면 `AFTER_COMPLETION`을 명시한다.
+- 리스너가 동작하지 않으면 먼저 발행 지점이 트랜잭션 안인지, `fallbackExecution`이 필요한지 확인하는 편이 빠르다.', '## 설계 의도
+스프링 4.2부터 리스너를 트랜잭션 단계에 묶을 수 있게 한 것은, 현재 트랜잭션의 결과가 리스너에게 중요할 때 이벤트를 더 유연하게 쓰게 하려는 것이다. 트랜잭션이 없으면 요구한 의미를 지킬 수 없으므로 기본으로 리스너를 아예 호출하지 않는다. 그 대가로 트랜잭션 밖에서도 처리하려면 `fallbackExecution = true`로 명시해야 한다.
 
 ## 다른 선택지
-- 리스너 단위 비동기: `@EventListener`에 `@Async`를 더한다. 발행자는 기다리지 않지만 트랜잭션·ThreadLocal·로깅 컨텍스트를 공유하지 않는다.
-- 기본 전략 바꾸기: `applicationEventMulticaster`라는 이름의 빈으로 `SimpleApplicationEventMulticaster`를 구성해 전체 이벤트 처리를 비동기로 바꿀 수 있다. 이 경우에도 ThreadLocal과 로깅 컨텍스트는 전파되지 않는다.
-- 트랜잭션 결과에 맞춰 실행해야 하는 부가 작업에는 `@TransactionalEventListener`를 쓴다.
-
-리스너가 발행자의 트랜잭션 컨텍스트 안에서 돌아야 하면 기본 동기 방식을, 리스너를 별도 스레드에서 처리해야 하면 `@Async`를 고른다.
+- 트랜잭션 결과와 상관없는 처리라면 일반 `@EventListener`로 등록한다.
+- 커밋 직전에 처리할 일은 `BEFORE_COMMIT`, 롤백 대응은 `AFTER_ROLLBACK`, 결과와 관계없이 마무리할 일은 `AFTER_COMPLETION`으로 고른다.
 
 ## 위험
-- 비동기로 바꾸면 요청 ID 같은 로깅 컨텍스트가 리스너 로그에서 빠져 추적이 어려워진다.
-- 반환값으로 다음 이벤트를 잇는 방식은 비동기 리스너에서 동작하지 않는다.',
+- 6.1부터 `PlatformTransactionManager`의 스레드 바운드 트랜잭션과 `ReactiveTransactionManager`의 리액티브 트랜잭션을 모두 지원한다. 전자에서는 리스너가 현재 스레드에 묶인 트랜잭션을 보는 것이 보장된다.
+- 리액티브 트랜잭션은 스레드 로컬이 아니라 Reactor 컨텍스트를 쓰므로, 트랜잭션 컨텍스트를 발행하는 이벤트 인스턴스의 source로 넣어야 한다. 자세한 방법은 `TransactionalEventPublisher` javadoc을 따른다.',
  'public record AnalysisRequested(long analysisId) { }
 
 @Service
@@ -2394,7 +2389,7 @@ public class AnalysisStarter {
         worker.run(event.analysisId());
     }
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/context-introduction.html'),
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/data-access/transaction/event.html'),
 
 -- data/seed/concepts/spring/transactional.md
 ('@Transactional 선언적 트랜잭션', 'spring', 'JUNIOR',
@@ -3772,54 +3767,55 @@ class SecurityConfig {
 
 -- data/seed/concepts/security/jwt.md
 ('JWT 기반 인증', 'security', 'SENIOR',
- '스프링 시큐리티 리소스 서버는 `Authorization: Bearer` 헤더로 온 JWT를 디코딩하고 서명과 `exp`·`nbf`·`iss`를 검증해 인증한다. `issuer-uri`로 인가 서버를 지정하면 그 공개 키를 찾아 들어오는 JWT를 검증한다.',
- 'JWT는 공연장 입장 팔찌처럼, 한 번 받아 두면 요청할 때마다 보여 주는 "도장 찍힌 출입증"이에요. 서버는 도장이 진짜인지, 유효 기간이 지났는지만 확인하고 들여보내요.', '스프링 시큐리티 리소스 서버는 `Authorization: Bearer` 헤더의 JWT를 `JwtDecoder`로 디코딩해 서명과 `exp`·`nbf`·`iss`를 검증하고, `JwtAuthenticationToken`을 `SecurityContextHolder`에 넣는다.', '리소스 서버는 토큰 발급을 인가 서버에 맡기고 검증만 한다. 공개 키 조회와 키 교체를 자동화해 운영 부담을 덜지만, 검증 규칙(iss·aud·권한 클레임)을 정확히 맞추는 책임은 리소스 서버에 남는다.',
+ 'JWT는 클레임 집합(JWT Claims Set)을 JSON 객체로 표현하고 JWS(서명·MAC)나 JWE(암호화) 구조에 담아, 마침표로 구분한 base64url 부분들로 주고받는 토큰 형식이다. 발급자·대상·만료 같은 정보를 압축된 문자열로 전달하려고 쓴다.',
+ 'JWT는 "누가 발급했고, 누구 것이고, 언제까지 쓸 수 있는지"를 적은 쪽지에 위조 방지 도장을 찍어 둔 출입증 같은 거예요. 마침표로 나뉜 긴 문자열 모양으로 주고받아요.', 'JWT는 JOSE Header와 `iss`·`sub`·`aud`·`exp` 등을 담은 JWT Claims Set을 base64url로 인코딩한 부분들을 마침표로 이어 붙인 문자열이다. 헤더가 JWS용이면 클레임이 서명되거나 MAC되고, JWE용이면 암호화된다.', 'RFC 7519는 클레임 이름을 짧게 두어 표현을 압축(compact)하는 데 집중하고, 어떤 클레임을 필수로 할지는 애플리케이션이 정하게 남겨 둔다. 범용성을 얻은 대신 `aud`·`exp` 확인과 키 신뢰 같은 검증 규칙은 쓰는 쪽이 직접 챙겨야 한다.',
  '## 핵심
-- JWT로 인코딩된 Bearer 토큰을 받는 리소스 서버에는 `spring-security-oauth2-resource-server`와 `spring-security-oauth2-jose`가 둘 다 필요하다.
-- 리소스 서버는 `Authorization: Bearer` 헤더가 있는 요청을 처리하고, 인가 서버의 공개 키로 토큰을 검증한 뒤 `exp`·`nbf` 시각과 `iss` 클레임을 확인한다.
-- 인가 서버가 새 키를 내놓으면 검증에 쓰는 키도 자동으로 교체된다.
+- JWT는 JOSE Header와 JWT Claims Set으로 이루어지고, JOSE Header는 클레임 집합에 어떤 암호 연산을 적용했는지 나타낸다.
+- JWT는 마침표(`.`)로 구분한 URL-safe 부분들의 나열이고, 각 부분은 base64url로 인코딩한 값이다.
+- 등록 클레임은 `iss`(발급자)·`sub`(주체)·`aud`(대상)·`exp`(만료 시각)·`nbf`(이 시각 전 사용 금지)·`iat`(발급 시각)·`jti`(토큰 식별자)이고, 모두 쓸지 말지 고를 수 있는 선택 사항(OPTIONAL)이다.
+- `exp`·`nbf`·`iat` 값은 NumericDate, 곧 1970-01-01T00:00:00Z UTC부터 센 초 수다.
 
 ## 주의
-- 기본 최소 설정은 `iss`와 `exp`·`nbf`만 검증한다. 다른 서비스용 토큰을 거르려면 `audiences`로 `aud` 클레임도 검증한다.
-- `scope` 클레임 값은 `SCOPE_` 접두어가 붙은 권한이 되므로 `hasAuthority(''SCOPE_contacts'')`처럼 검사한다.
-- 서명 알고리즘은 `jws-algorithms` 속성(예: `RS512`)으로 지정할 수 있다.
-- 인가 서버의 JWK Set은 기본으로 메모리에 5분 동안 캐시되므로, 필요하면 이 시간을 조정한다.',
- '축제장 입구에서 손목에 도장 찍힌 팔찌를 받는다고 해 볼게요. 그 뒤로는 부스마다 표를 다시 사지 않고 팔찌만 보여 주면 돼요. 부스 직원은 "이 도장이 축제 본부 도장이 맞나", "오늘 날짜 팔찌가 맞나"만 확인하죠. JWT가 그 팔찌이고, 도장이 서명이에요.
+- 현재 시각이 `exp`보다 앞서야 토큰을 받아들일 수 있다. 시계 차이(clock skew)를 감안해 몇 분 이내의 작은 여유(leeway)를 둘 수 있다.
+- `aud`가 있는데 처리하는 쪽을 나타내는 값이 그 안에 없으면 토큰을 거부해야 한다.
+- `alg`가 `none`인 Unsecured JWT는 서명 값이 빈 문자열이다. 암호로 보호되지 않은 JWT 내용은 신뢰 판단(trust decision)의 근거로 쓰지 않는다.',
+ '축제장 입구에서 팔찌를 받는다고 해 볼게요. 팔찌에는 "어느 본부가 발급했는지", "누구 것인지", "언제까지 유효한지"가 적혀 있고, 위조를 막는 도장이 찍혀 있어요. JWT가 이 팔찌이고, 적힌 항목이 클레임, 도장이 서명이에요.
 
 ## 용어
-- **JWT**: Bearer 토큰을 담는 형식 중 하나예요. 스프링 시큐리티 리소스 서버가 이 형식의 토큰을 디코딩하고 검증해요.
-- **Bearer 토큰**: 요청 헤더 `Authorization: Bearer 토큰값`에 담아 보내는 토큰이에요.
-- **서명 검증**: 리소스 서버가 인가 서버의 공개 키를 찾아, 들어온 토큰이 그 서버가 발급한 것이 맞는지 확인하는 과정이에요.
-- **클레임**: 토큰에 담긴 발급자(`iss`), 만료 시각(`exp`) 같은 항목이에요.
+- **클레임**: 토큰에 담긴 정보 한 조각이에요. 이름과 값의 쌍으로 적어요.
+- **JWT Claims Set**: 클레임들을 모아 둔 JSON 객체예요.
+- **JOSE Header**: 이 토큰에 서명을 했는지, 암호화를 했는지 같은 처리 방식을 적어 둔 부분이에요.
+- **base64url**: JWT의 각 부분을 URL에 넣어도 안전한 글자로 바꾸는 인코딩이에요.
+- **`exp`**: 이 시각부터는 토큰을 받아 주면 안 되는 만료 시각이에요.
 
-로그인 뒤 받은 토큰을 매 요청의 `Authorization: Bearer` 헤더에 붙여 보내는 코드를 볼 때 이 개념을 만나게 돼요. AI가 만든 백엔드에서 `oauth2ResourceServer`나 `JwtDecoder`가 보이면 이 방식으로 요청을 검증하고 있다는 뜻이에요.', '## 핵심
-- JWT 리소스 서버에는 `spring-security-oauth2-resource-server`와, JWT 디코딩·검증을 담당하는 `spring-security-oauth2-jose`가 둘 다 필요하다.
-- 스프링 부트에서는 `spring.security.oauth2.resourceserver.jwt.issuer-uri`로 인가 서버를 지정하면 공개 키를 찾아 스스로 설정한다.
-- 기본 인증 결과의 principal은 `Jwt` 객체이고, `Authentication#getName`은 `sub` 클레임에 대응한다.
-- `scope`·`scp` 클레임의 값은 `SCOPE_` 접두어가 붙은 권한이 된다. 예: `hasAuthority(''SCOPE_contacts'')`.
+## 언제 보게 되나
+AI가 만든 로그인 코드에서 마침표로 나뉜 긴 문자열이 요청과 함께 오가면 JWT일 가능성이 커요. 처음에는 그 안의 `exp`(만료)와 `iss`(발급자)가 어떻게 쓰이는지부터 살펴보세요.', '## 핵심
+- JOSE Header가 JWS용이면 JWT Claims Set이 JWS Payload가 되어 서명이나 MAC이 붙고, JWE용이면 Claims Set이 JWE로 암호화된다.
+- `iss`는 토큰을 발급한 주체(principal)를, `sub`는 토큰이 말하는 대상 주체를 나타내며 둘 다 대소문자를 구분하는(case-sensitive) StringOrURI 값이다. `sub`는 발급자 안에서 고유하거나 전역에서 고유해야 한다. `aud`는 보통 문자열 배열이고, 대상이 하나면 문자열 하나로 써도 된다.
+- `jti`는 토큰마다 겹치지 않게 붙이는 고유 식별자(unique identifier)로, 같은 JWT가 다시 쓰이는 재전송(replay)을 막는 데 쓸 수 있다.
+- `iat`는 발급 시각이라 토큰의 나이(age), 곧 발급 뒤 얼마나 지났는지 판단하는 데 쓸 수 있다.
 
 ## 순서
-1. 필터가 `Authorization: Bearer` 헤더가 있는 요청을 잡아 토큰을 꺼낸다.
-2. `JwtAuthenticationProvider`가 `JwtDecoder`로 토큰을 디코딩하고, `jwks_url`에서 얻은 공개 키로 서명을 검증한다.
-3. `exp`·`nbf` 시각과 `iss` 클레임을 검증한다.
-4. `JwtAuthenticationConverter`가 `Jwt`를 권한 목록으로 바꾼다.
-5. 성공하면 `JwtAuthenticationToken`이 만들어지고, 필터가 이것을 `SecurityContextHolder`에 넣는다.
+1. 마침표로 나뉜 부분 중 JOSE Header를 base64url로 풀어 JWS인지 JWE인지, 어떤 연산이 적용됐는지 본다.
+2. 서명(또는 MAC)이나 암호화를 확인한다. 이때 쓰는 키는 토큰의 발급자(`iss`)가 통제하는 키임을 확인할 수 있어야 한다.
+3. 그다음 Claims Set에서 `nbf`·`exp`로 지금 처리해도 되는 시간인지, `aud`로 내가 대상인지를 확인한다.
 
-서명이 틀린 토큰의 클레임은 믿을 수 없으므로 서명 검증이 클레임 검증보다 먼저 온다. 권한 변환은 검증이 끝난 토큰에 대해서만 한다.
+JWT 내용은 암호로 보호되고 판단에 필요한 맥락과 묶이기 전까지는 신뢰 판단에 쓸 수 없다. 그래서 클레임을 읽고 판단하기 전에 보호 여부부터 확인한다.
 
 ## 주의
-- 역할처럼 쓰고 싶다면 `JwtGrantedAuthoritiesConverter`의 `authorityPrefix`·`authoritiesClaimName`을 바꾼다. 문서 예제처럼 접두어를 `ROLE_`로, 권한 클레임 이름을 `authorities`로 바꿀 수 있다.
-- `issuer-uri`를 쓰려면 인가 서버가 Provider Configuration 엔드포인트나 Authorization Server Metadata 엔드포인트를 지원해야 한다.', '## 설계 의도
-스프링 시큐리티는 리소스 서버를 "검증만 하는 쪽"으로 둔다. 인가 서버의 공개 키 발견은 첫 JWT 요청 때 시작하는데, 그 덕에 리소스 서버의 시작이 인가 서버 가용성에 묶이지 않는다. 인가 서버가 새 키를 내놓으면 검증 키도 자동으로 교체된다.
+- `nbf`는 그 시각 "전"에는 받아들이면 안 되는 시각이라, 현재 시각이 `nbf`와 같거나 그 뒤여야 한다.
+- 직접 만든 클레임 이름은 레지스트리에 등록하거나 충돌에 강한 이름으로 지어 공개 클레임으로 쓴다. 발급자와 수신자가 합의한 비공개 클레임으로 쓸 수도 있다.', '## 설계 의도
+등록 클레임은 모두 선택 사항이고 RFC는 쓸모 있는 클레임의 출발점만 준다. 어떤 클레임이 필수인지는 JWT를 쓰는 애플리케이션(application)이 정하고, 클레임 처리(processing) 방식도 대개 애플리케이션마다 다르다. 이름이 세 글자로 짧은 것도 표현을 압축하려는 목표 때문이다.
 
 ## 다른 선택지
-- 인가 서버가 설정 엔드포인트를 지원하지 않거나 독립적으로 초기화해야 하면 `jwk-set-uri`를 직접 준다. 이때 시작 시점에 인가 서버를 호출하지 않으며, `issuer-uri`를 함께 주면 `iss` 검증은 유지된다.
-- 디코더를 직접 빈으로 정의하거나 DSL에서 `jwtAuthenticationConverter`를 바꿔 권한 매핑을 맞출 수 있다.
+- 클레임을 서명만 할지(JWS) 암호화할지(JWE) 고를 수 있고, JWT를 다른 JWS나 JWE로 한 번 더 감싸 Nested JWT를 만들 수도 있다.
+- 암호화된 JWT에서 복호화 전에 `iss`·`sub`·`aud`를 봐야 한다면 이 클레임을 헤더 파라미터로 복제할 수 있다. 받는 쪽은 복제된 값이 Claims Set의 값과 같은지 확인해야 한다.
+- JWT를 담은 바깥 구조에 서명하는 식으로 다른 수단이 보호를 맡는다면 서명·암호화 없이 `alg`가 `none`인 Unsecured JWT를 쓸 수 있다.
 
 ## 위험
-- 기본 최소 설정은 `iss`와 `exp`·`nbf`만 검증한다. 같은 인가 서버가 여러 서비스에 토큰을 발급한다면 `audiences` 속성으로 `aud` 클레임도 검증해야 다른 서비스용 토큰을 거를 수 있다.
-- JWK Set URI는 표준화되어 있지 않으므로 보통 인가 서버 문서에서 찾아 지정한다.
-- 토큰 기반이므로 검증이 끝난 토큰은 유효 기간 안에서 계속 쓰인다. 유효 기간(`nbf`~`exp`)을 짧게 잡는 정책을 함께 정한다.',
+- Unsecured JWT는 서명 값이 빈 문자열이라 내용이 보호되지 않는다. 바깥 보호 수단이 없는 경로에서 `alg: none` 토큰을 받아 주면, 보호되지 않은 내용으로 신뢰 판단을 하는 셈이다.
+- 비대칭 개인 키와 대칭 비밀 키를 지키는 일은 JWT를 다루는 쪽이 풀어야 할 보안 문제다.
+- 발급자가 여럿이면 `jti` 값이 발급자 사이에서도 겹치지 않게 해야 한다.',
  '// 요청
 GET /api/users/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIiwicm9sZSI6IlVTRVIiLCJleHAiOjE3OTk5OTk5OTl9.서명
@@ -3832,7 +3828,7 @@ if (token != null && jwtTokenProvider.isValid(token)) {
             new AuthUser(userId), null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
     SecurityContextHolder.getContext().setAuthentication(auth);
 }',
- 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html'),
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc7519'),
 
 -- data/seed/concepts/security/method-security.md
 ('메서드 보안 (@PreAuthorize)', 'security', 'JUNIOR',
@@ -4836,38 +4832,41 @@ posts.forEach(p -> p.setAuthor(users.get(p.getUserId())));',
 
 -- data/seed/concepts/mybatis/paging.md
 ('페이징 쿼리 (LIMIT·OFFSET과 COUNT)', 'mybatis', 'JUNIOR',
- '목록은 한 번에 다 가져오기보다 한 페이지씩 나눠 조회하는 편이 좋다. MyBatis에서는 페이지 크기·위치 값을 `#{}`로 PreparedStatement 파라미터에 바인딩하고, 목록과 개수 구문이 함께 쓰는 WHERE는 재사용할 수 있는 `<sql>` 조각으로 정의한다.',
- '책을 한 번에 다 펼치지 않고 한 쪽씩 넘겨 보듯, 목록을 몇 개씩 잘라서 가져오는 방법이에요. "이번 쪽 내용"과 "전체 몇 쪽인지"를 따로 물어봐요.', '목록 구문의 페이지 크기와 위치 값은 `#{size}`·`#{offset}`으로 넘겨 PreparedStatement 파라미터로 바인딩한다. 공통 WHERE는 `<sql id>` 조각으로 정의하고 목록·COUNT 두 구문에서 `<include refid>`로 불러 쓴다.', 'MyBatis는 페이징 전용 문법 없이 SQL을 직접 쓰게 하므로 DB 방언을 매퍼가 떠안는다. `<sql>` 조각 재사용과 `#{}` 바인딩으로 조건 중복과 주입 위험을 함께 줄이는 것이 MyBatis식 해법이다.',
+ '목록 API는 한 번에 일부만 돌려준다. MySQL에서는 LIMIT·OFFSET으로 한 페이지를 가져오고, 같은 조건의 COUNT(*)로 전체 개수를 구해 페이지 정보를 만든다.',
+ '책을 한 번에 다 펼치지 않고 한 쪽씩 넘겨 보듯, 목록을 몇 개씩 잘라서 가져오는 방법이에요. "이번 쪽 내용"과 "전체 몇 쪽인지"를 따로 물어봐요.', '목록 구문에 `LIMIT #{size} OFFSET #{offset}`을 두고, 같은 조건의 COUNT 구문을 따로 만든다. 공통 WHERE는 `<sql id>` 조각으로 정의하고 두 구문에서 `<include refid>`로 불러 쓴다.', '목록과 개수를 두 구문으로 나누면 각각 단순해지지만 조건이 어긋날 위험이 생긴다. `<sql>` 조각 재사용과 `#{}` 바인딩으로 그 위험과 주입 위험을 함께 줄이는 것이 MyBatis식 해법이다.',
  '## 핵심
-- 페이지 크기·위치 값은 `#{size}`·`#{offset}`으로 넘긴다. `#{}`는 PreparedStatement의 `?` 파라미터로 바인딩되고, 숫자 같은 단순 타입은 값 전체가 그 자리에 들어간다.
-- 목록과 COUNT 구문의 WHERE는 `<sql id>` 조각으로 한 번만 정의하고 `<include refid>`로 불러 쓰는 편이 조건이 어긋나지 않아 안전하다.
-- 정렬 기준 마지막에는 id 같은 고유 키를 넣어 두는 습관을 들이자.
+- `OFFSET = (page - 1) * size`. 페이지 번호 계산은 Java(DTO)에서 하고 SQL에는 값만 넘긴다.
+- 목록 쿼리와 COUNT 쿼리는 **같은 WHERE 조건**을 써야 한다. `<sql>` 조각으로 공유하면 어긋나지 않는다.
+- 정렬(`ORDER BY`)이 없으면 페이지마다 순서가 달라져 중복·누락이 생긴다. 고유 키(id)를 마지막 정렬 기준으로 넣는다.
+- size에 상한(예: 100)을 둔다.
 
 ## 주의
-- `ORDER BY` 칼럼처럼 SQL 구조가 바뀌는 곳에는 `${}` 문자열 대체를 쓰게 되는데, 사용자 입력을 그대로 넘기면 SQL 주입 공격에 노출된다.
-- 그래서 요청으로 받은 정렬 값은 직접 이스케이프하고 허용된 값인지 검사해야 한다.',
+- OFFSET이 크면(뒤쪽 페이지) DB가 앞의 행을 모두 읽고 버리므로 느려진다. 무한 스크롤처럼 끝없이 넘기는 화면은 "마지막으로 본 id 다음부터"(커서 방식)를 쓴다.
+- 정렬 컬럼을 사용자 입력으로 받을 때 `${}`를 쓰지 말고 `<choose>`나 enum 화이트리스트로 고른다.',
  '게시판 화면 아래의 "1 2 3 … 10" 버튼을 떠올려 보세요. 글이 천 개 있어도 화면에는 20개만 보여 주고, 버튼 개수를 정하려면 "전체 글이 몇 개인지"도 알아야 해요. 그래서 페이징은 보통 두 번 물어봐요. "이번 쪽 20개 주세요"와 "전체 몇 개예요?"예요.
 
 ## 용어
-- **`#{}`**: SQL 속 값 자리를 표시해요. MyBatis가 이 자리를 PreparedStatement의 `?` 파라미터로 바꿔 값을 넣어 줘요.
-- **`${}`**: 값을 SQL 글자 그대로 끼워 넣어요. 사용자 입력에 쓰면 SQL 주입 공격에 노출돼서 위험해요.
+- **LIMIT**: 몇 개까지만 가져올지 정하는 SQL 문법이에요.
+- **OFFSET**: 앞에서 몇 개를 건너뛸지 정해요. 3쪽이면 앞의 두 쪽만큼 건너뛰어요.
+- **COUNT(\\*)**: 조건에 맞는 행이 모두 몇 개인지 세는 SQL이에요.
 - **SQL 조각**: 여러 SQL에서 똑같이 쓰는 부분을 한 번만 적어 두고 불러 쓰는 것이에요.
 
-목록 API, 검색 결과 화면, 관리자 표 화면을 만들 때 AI 코드에서 거의 항상 보게 되는 모양이에요. 처음에는 목록 쿼리와 개수 쿼리가 같은 SQL 조각을 불러 쓰는지부터 비교해 보는 걸 추천해요.', '## 핵심
+목록 API, 검색 결과 화면, 관리자 표 화면을 만들 때 AI 코드에서 거의 항상 보게 되는 모양이에요. 목록 쿼리와 개수 쿼리의 조건이 서로 같은지 꼭 비교해 보세요.', '## 핵심
 - `<sql id="searchWhere">`로 다른 구문에서 재사용할 SQL 조각을 정의하고, 목록·COUNT 구문에서 `<include refid="searchWhere"/>`로 넣는다.
 - `#{size}`·`#{offset}`은 PreparedStatement 파라미터(`?`)로 바인딩된다. 숫자 같은 단순 타입이면 그 값 전체가 자리에 들어간다.
 - 정렬 대상 칼럼처럼 SQL 구조가 바뀌는 부분에 `${}`를 쓰면 값이 그대로 SQL에 들어간다. 사용자 입력이면 SQL 주입 위험이 있다.
 
 ## 순서
-1. `<include refid>`가 가리키는 `<sql>` 조각은 로딩 시점에 구문 안에 정적으로 들어간다.
-2. 실행할 때 `#{}` 자리는 `?`가 되고, 파라미터 객체에서 같은 이름의 프로퍼티 값을 찾아 넣는다.
-3. 결과 행은 칼럼 이름 기준으로 resultType의 자바빈 프로퍼티에 자동 매핑된다.
+1. 서비스가 페이지 번호와 크기로 offset을 계산해 검색 조건 객체에 담는다.
+2. COUNT 구문으로 전체 개수를 구한다.
+3. 같은 조건으로 목록 구문을 실행해 한 페이지를 가져온다.
+4. 두 결과로 페이지 응답을 만든다.
 
-offset은 서비스에서 계산해 값만 넘기는 편이 SQL을 읽고 검증하기 쉽다. 조각이 로딩 시점에 끼워지므로, 조건을 바꿀 때 조각 한 곳만 고치면 두 구문에 함께 반영된다.
+offset 계산을 SQL 밖에서 하는 이유는 SQL에는 값만 바인딩하는 편이 읽기 쉽고 검증하기 쉬워서다. 두 쿼리가 같은 `<sql>` 조각을 쓰기 때문에 순서를 바꿔도 결과 조건은 같다.
 
 ## 주의
-- 조건을 추가할 때는 한쪽 구문이 아니라 공유 조각에 넣는 습관을 들이자.
-- 정렬 기준을 요청으로 받아 `${}`에 넣는다면, 사용자 입력은 직접 이스케이프하고 허용된 값인지 검사해야 한다.', '## 설계 의도
+- 조건을 한쪽 구문에만 추가하면 페이지 수와 실제 목록이 어긋난다. 조건은 공유 조각에만 넣는 습관을 들인다.
+- 정렬 기준을 요청으로 받으면 `<choose>`로 허용된 정렬만 고르게 한다.', '## 설계 의도
 MyBatis는 페이징 전용 문법을 두지 않고 SQL을 그대로 쓰게 한다. 대신 `<sql>` 조각을 로딩 시점에 정적으로 끼워 넣는 재사용 수단을 준다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
 
 ## 포기한 것
@@ -4875,8 +4874,8 @@ SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 �
 
 ## 다른 선택지와 위험
 - 정렬을 `${}`로 바꾸는 것은 빠른 방법이지만, 문서가 경고하듯 사용자 입력을 그대로 넘기면 SQL 주입에 노출된다.
-- 목록 구문이 든 매퍼에 `<cache>`를 켜면 캐시 설정은 그 네임스페이스의 모든 구문에 묶인다. 특정 select 결과만 캐시에서 빼고 싶다면 그 구문의 `useCache`·`flushCache` 속성을 바꾼다.
-- 오래 걸리는 COUNT가 걱정되면 구문의 `timeout`으로 최대 대기 시간을 둘 수 있지만, 드라이버에 따라 지원되지 않을 수 있다.',
+- 목록 구문에 `<cache>`를 켜면 캐시가 네임스페이스에 묶이고, flushInterval이 없으면 구문이 호출될 때만 지워진다. 자주 바뀌는 목록에 캐시를 붙일 때는 이 동작을 먼저 확인한다.
+- 오래 걸리는 COUNT가 걱정되면 구문의 `timeout`으로 최대 대기 시간을 둘 수 있다. 다만 드라이버에 따라 지원되지 않을 수 있다.',
  '<sql id="searchWhere">
   <where>
     status = ''PUBLISHED''
@@ -4900,7 +4899,7 @@ SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 �
 long total = conceptMapper.count(query);
 List<Concept> items = conceptMapper.findPage(query);   // query.offset() = (page - 1) * size
 return new PageResponse<>(items, total, query.page(), query.size());',
- 'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/select.html'),
 
 -- data/seed/concepts/mybatis/param-annotation.md
 ('여러 파라미터 전달 (@Param)', 'mybatis', 'BEGINNER',
@@ -5257,53 +5256,54 @@ export function useFetch(loader) {
 
 -- data/seed/concepts/vue/computed-watch.md
 ('computed와 watch', 'vue', 'JUNIOR',
- 'computed는 반응형 데이터로부터 값을 도출하고 의존성이 바뀔 때만 다시 계산하는 계산된 속성이고, 상태 변경에 반응해 부수 효과를 수행하는 일은 watcher가 맡는다.',
- 'computed는 재료가 바뀔 때만 새로 계산해 두는 "자동 계산 칸"이고, watch는 값이 바뀌면 서버 요청 같은 일을 대신 해 주는 "알림 담당"이에요.', '`computed(getter)`는 반응형 의존성을 추적해 결과를 캐시하는 계산된 ref를 돌려준다. getter는 부수 효과 없이 순수 계산만 하고, 상태 변경에 반응하는 부수 효과는 watcher로 수행한다.', 'computed는 getter를 순수 계산으로 제한하는 대신 의존성 기반 캐싱을 얻는다. getter의 유일한 책임을 값 계산·반환으로 두고, 상태 변경에 반응하는 부수 효과는 watcher에 맡긴다.',
+ 'computed는 파생 값을 선언적으로 계산하는 데 쓰고, DOM 변경이나 비동기 작업 결과로 다른 상태를 바꾸는 부수 효과는 상태 변화에 반응하는 watch(감시자)로 수행한다.',
+ 'computed는 다른 값으로 새 값을 계산해 보여 주는 "자동 계산 칸"이고, watch는 값이 바뀌면 서버 요청 같은 일을 대신 해 주는 "알림 담당"이에요.', '`computed()`로 파생 값을 선언적으로 계산하고, 상태 변화에 반응하는 부수 효과는 `watch(source, callback, options)`나 의존성을 자동으로 추적하는 `watchEffect()`로 수행한다.', 'computed는 파생 값 계산만 맡고 부수 효과는 감시자로 분리한다. watch는 의존성 추적과 부수 효과를 나눠 실행 시점을 정밀하게 제어하고, watchEffect는 둘을 합쳐 간결한 대신 의존성이 명시적이지 않다.',
  '## 핵심
-- computed: 의존하는 값이 바뀔 때만 다시 계산한다. 템플릿의 복잡한 식을 옮기기 좋다. 계산만 하고 상태를 바꾸지 않는다.
-- 메서드로도 같은 결과를 얻지만, 메서드는 리렌더가 일어날 때마다 함수를 다시 실행한다.
-- watch(watcher): 상태 변경에 반응해 부수 효과를 수행할 때 쓴다.
+- computed: 다른 반응형 상태에서 파생 값을 선언적으로 계산한다.
+- watch: 반응형 상태가 바뀔 때마다 콜백을 실행해 부수 효과를 수행한다. 질문이 바뀌면 API를 불러 답을 가져오는 식이다.
+- watch의 소스는 ref(계산된 ref 포함), 반응형 객체, getter 함수, 이들을 담은 배열이 될 수 있다.
+- `immediate: true`로 콜백을 처음에 바로 한 번 실행할 수 있고, `watchEffect()`는 콜백에서 읽은 반응형 값을 자동으로 추적한다.
 
 ## 주의
-- computed 안에서 API를 부르거나 다른 상태를 바꾸지 않는다.
-- computed가 돌려준 값은 읽기 전용으로 다루고, 바꾸려면 그 값이 의존하는 원본 상태를 바꾼다.',
- 'computed는 다른 값을 바탕으로 새 값을 도출하는 "계산된 속성"이에요. 엑셀의 합계 칸처럼, 재료가 되는 값이 바뀌면 결과도 따라 바뀐다고 생각하면 쉬워요. 재료가 그대로면 다시 계산하지 않고 이전에 계산한 결과를 바로 돌려줘요. 템플릿에 `author.books.length > 0 ? ''예'' : ''아니오''` 같은 긴 식을 여러 번 쓰는 대신, 이름 붙인 계산 하나로 빼 두는 거예요.
+- `watch(obj.count, ...)`처럼 반응형 객체의 속성을 바로 넘기면 숫자가 전달되어 동작하지 않는다. `() => obj.count` getter로 감싼다.
+- watch는 기본으로 얕게 동작해 중첩 속성 변경에는 반응하지 않는다. `deep: true`로 바꿀 수 있지만 큰 데이터 구조에서는 모든 중첩 속성을 순회해 비용이 크다.
+- 요청이 끝나기 전에 소스가 다시 바뀌면 오래된 값으로 콜백 로직이 실행된다. `onWatcherCleanup()`이나 `onCleanup`으로 이전 요청을 취소한다.',
+ '엑셀 표에 빗대어 볼게요. 합계 칸은 다른 칸의 숫자로 값을 계산해 보여 주기만 해요. computed가 이런 칸이에요. 다른 반응형 값에서 새 값을 어떻게 계산하는지 선언적으로 적어 둬요.
 
-watch는 값을 계산해 돌려주는 대신, 상태가 바뀌면 거기에 반응해 부수 효과를 수행하는 watcher예요. computed 안에서는 비동기 요청이나 다른 상태 변경을 하면 안 되고, 그런 일은 watcher에서 해요.
+그런데 값이 바뀌었을 때 계산 말고 다른 일을 해야 할 때가 있어요. 공식 문서 예제에서는 사용자가 입력한 질문에 물음표가 들어가면 서버에 요청을 보내 답을 받아 와요. 이런 일은 watch가 맡아요. 지켜보는 값이 바뀔 때마다 넘겨 둔 콜백을 실행해 줘요.
 
 ## 용어
-- 반응형 의존성: computed가 계산에 쓰는 반응형 데이터예요. Vue가 자동으로 추적해서, 이 값이 바뀔 때만 다시 계산해요.
-- 캐시: 의존성이 그대로인 동안 이전에 계산한 결과를 다시 돌려주는 것이에요.
-- 부수 효과: 다른 상태 변경, 비동기 요청, DOM 변경처럼 값을 계산하는 것 말고 다른 일을 하는 것이에요.
+- 반응형 상태: Vue가 변화를 지켜보는 값이에요. `ref()`나 `reactive()`로 만들어요.
+- 부수 효과: DOM을 바꾸거나 비동기 작업 결과로 다른 상태를 바꾸는 것처럼, 값을 계산하는 것 말고 다른 일을 하는 것이에요.
+- 콜백: 값이 바뀌었을 때 실행해 달라고 watch에 넘기는 함수예요. 새 값과 이전 값을 받아요.
 
 ## 언제 보게 되나
-AI가 만든 Vue 코드에서 `computed(() => list.value.length)` 같은 줄이 보이면, 무엇에 의존해 계산되는지부터 찾아보세요.', '## 핵심
-- `computed()`는 getter 함수를 받아 계산된 ref를 반환한다. 스크립트에서는 `.value`로 읽고, 템플릿에서는 자동 언래핑되어 `.value` 없이 쓴다.
-- 의존성은 자동으로 추적된다. getter 안에서 읽은 반응형 값이 바뀔 때만 다시 평가하고, 그 전에는 저장된 결과를 즉시 돌려준다.
-- 기본은 getter 전용이라 값을 대입하면 런타임 경고가 난다. 꼭 필요하면 `computed({ get, set })`로 쓰기 가능한 계산된 속성을 만든다.
-- 3.4 이상에서는 getter가 이전에 반환한 값을 인자로 받을 수 있다.
+AI가 만든 Vue 코드에서 `watch(keyword, async (value) => ...)`처럼 검색어가 바뀌면 목록을 다시 불러오는 코드가 보이면 watch를 쓰는 거예요. 화면에 보여 줄 값을 계산하기만 하면 computed부터, 값이 바뀔 때 요청을 보내야 하면 watch를 떠올려 보세요.', '## 핵심
+- `watch(source, callback, options)`의 소스는 ref(계산된 ref 포함), 반응형 객체, getter 함수, 여러 소스의 배열이 될 수 있다. 콜백은 새 값과 이전 값을 받는다.
+- 반응형 객체를 직접 넘기면 암묵적으로 깊은 감시자가 된다. getter가 객체를 반환하면 다른 객체를 반환할 때만 실행되며, `{ deep: true }`를 주면 깊게 감시한다.
+- `immediate: true`는 콜백을 즉시 한 번 실행하고, `once: true`(3.4+)는 소스가 바뀔 때 한 번만 실행한다.
+- `watchEffect()`는 콜백을 즉시 실행하면서, 동기 실행 중에 읽은 반응형 값을 의존성으로 자동 추적한다.
 
 ## 순서
-1. 처음 접근할 때 getter가 실행되며 읽은 반응형 값을 의존성으로 기록한다.
-2. 다시 접근하면 의존성이 그대로인 한 getter를 건너뛰고 캐시를 돌려준다.
-3. 의존성이 바뀌면 다시 평가되고 이 값을 쓰는 바인딩이 업데이트된다.
+1. 반응형 상태가 바뀌면 컴포넌트 업데이트와 감시자 콜백이 함께 트리거될 수 있다.
+2. 감시자 콜백은 중복 호출을 막기 위해 배치 처리된다.
+3. 기본으로 콜백은 상위 컴포넌트 업데이트 뒤, 소유 컴포넌트의 DOM 업데이트 전에 실행된다.
 
-이 순서 덕분에 비용이 큰 계산을 여러 곳에서 읽어도 한 번만 실행된다. 메서드 호출은 리렌더마다 매번 실행되므로 캐싱이 필요 없을 때만 쓴다.
+그래서 기본 콜백에서 소유 컴포넌트의 DOM을 읽으면 업데이트 전 상태다. 업데이트된 DOM이 필요하면 `flush: ''post''`나 `watchPostEffect()`를 쓴다.
 
 ## 주의
-- `computed(() => Date.now())`는 `Date.now()`가 반응형 의존성이 아니라서 절대 업데이트되지 않는다.
-- getter 안에서 다른 상태 변경, 비동기 요청, DOM 변경을 하지 않는다. 상태 변경에 반응하는 부수 효과는 watcher로 수행한다.
-- 반환된 값은 파생 상태라 읽기 전용으로 다루고, 새 계산이 필요하면 그 값이 의존하는 소스 상태를 업데이트한다.', '## 설계 의도
-computed는 "다른 값에서 이 값을 어떻게 도출하는가"를 선언적으로 적는 도구로 좁혀져 있다. getter를 순수하게 제한했기 때문에 의존성이 바뀌지 않으면 결과가 같다고 보고 캐시할 수 있다. getter의 유일한 책임은 값을 계산해 반환하는 것이고, 상태 변경에 반응하는 부수 효과는 watcher가 수행한다.
+- `watch(obj.count, ...)`는 숫자를 넘기므로 동작하지 않는다. `() => obj.count`처럼 getter로 감싼다.
+- 비동기 콜백을 쓰는 `watchEffect()`는 첫 `await` 전에 읽은 속성만 추적한다.', '## 설계 의도
+computed는 파생 값을 선언적으로 계산하는 역할로 두고, DOM 변경이나 비동기 결과에 따른 상태 변경 같은 부수 효과는 감시자로 나눴다. watch는 명시한 소스만 추적하고 소스가 실제로 바뀔 때만 콜백을 실행해, 의존성 추적과 부수 효과를 분리하고 실행 시점을 정밀하게 제어하게 한다. watchEffect는 둘을 한 단계로 합쳐 편리하고 간결한 대신 반응형 의존성이 명시적이지 않다.
 
 ## 다른 선택지와 기준
-- 메서드: 결과는 같지만 리렌더마다 다시 실행된다. 큰 배열을 도는 계산이나 다른 computed가 의존하는 값이면 computed가 낫고, 캐싱이 필요 없으면 메서드로 충분하다.
-- 쓰기 가능한 computed: 하나의 값을 여러 원본 상태로 나눠 써야 하는 드문 경우에 setter를 둔다. 기본으로는 읽기 전용을 유지하는 편이 흐름을 추적하기 쉽다.
-- watcher: getter에 둘 수 없는 부수 효과를 상태 변경에 반응해 수행해야 할 때 쓴다.
+- 의존성이 여러 개이면 `watchEffect()`로 의존성 목록을 직접 관리하지 않아도 된다. 중첩 구조의 일부 속성만 쓴다면 실제로 읽은 속성만 추적하므로 깊은 감시자보다 효율적일 수 있다.
+- `flush: ''sync''`는 배치 없이 변경마다 실행되므로 단순한 불리언 감시에만 쓰고, 배열처럼 동기적으로 여러 번 바뀌는 소스에는 피한다.
 
 ## 위험
-- 반환값은 소스 상태가 바뀔 때마다 새로 생성되는 임시 스냅샷이다. 스냅샷을 변경하는 것은 의미가 없으므로 읽기 전용으로 다루고, 소스 상태를 업데이트해 새 계산을 일으킨다.
-- 반응형이 아닌 값(`Date.now()` 등)에 기대는 getter는 갱신되지 않아 화면이 멈춘 것처럼 보인다.',
+- 깊은 감시는 모든 중첩 속성을 순회하므로 큰 데이터 구조에서 비용이 크다.
+- `onWatcherCleanup()`(3.5+)은 콜백의 동기 실행 중에만 호출할 수 있어 `await` 뒤에서는 쓸 수 없다. 이때는 콜백 인자로 받은 `onCleanup`을 쓴다.
+- 비동기 콜백 안에서 만든 감시자는 소유 컴포넌트에 바인딩되지 않으므로, 메모리 누수를 막으려면 반환된 핸들 함수로 직접 중단해야 한다.',
  '<script setup>
 import { ref, computed, watch } from "vue";
 
@@ -5316,7 +5316,7 @@ watch(keyword, async (value) => {
   concepts.value = await fetchConcepts({ keyword: value });
 });
 </script>',
- 'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/computed'),
+ 'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/watchers'),
 
 -- data/seed/concepts/vue/dynamic-route-matching.md
 ('라우트와 동적 매칭 (Vue Router)', 'vue', 'BEGINNER',
@@ -6900,53 +6900,59 @@ SELECT id, user_id, concept_id, memo FROM bookmark ORDER BY id;',
 
 -- data/seed/concepts/javascript/array-methods.md
 ('배열 메서드 (map·filter·reduce)', 'javascript', 'BEGINNER',
- '`reduce`는 배열의 각 요소에 리듀서 콜백을 실행해 그 반환값을 누산기에 쌓고, 하나의 결과값을 돌려준다. `arr.map((el) => el.x).reduce(...)`처럼 `map`으로 값을 뽑은 뒤 이어 쓸 수도 있다.',
- '`reduce`는 배열의 요소를 하나씩 꺼내 상자 하나에 계속 모아 주는 일꾼이라고 생각해 보세요. 다 모으고 나면 결과값 하나만 남아요.', '`arr.map(fn)`·`arr.filter(fn)`은 새 배열을 반환하고, `arr.reduce((acc, cur) => ..., initialValue)`는 콜백 반환값을 다음 `acc`로 넘기며 마지막 반환값을 결과로 돌려준다.', '`reduce`는 콜백 반환값을 누산기로 이어 주는 규칙 하나로 합계·개수 세기·그룹화·중첩 배열 펼치기까지 표현한다. 대신 초기값을 생략하면 결과 형식이 입력에 따라 달라지고 빈 배열에서는 TypeError가 난다.',
+ '`map`은 요소마다 콜백을 실행한 반환값으로 새 배열을, `filter`는 콜백이 true를 돌려준 요소만 담은 새 배열을 만들고, `reduce`는 콜백으로 요소들을 하나의 값으로 줄인다. 반복문 없이 목록을 가공할 때 쓴다.',
+ '배열 메서드는 줄지어 지나가는 물건에 같은 일을 차례로 해 주는 컨베이어 벨트 작업자예요. `map`은 모양을 바꾸고, `filter`는 골라내고, `reduce`는 하나로 모아요.', '`arr.map(fn)`·`arr.filter(fn)`은 새 배열을 반환하고, `arr.reduce((accumulator, currentValue) => ..., initialValue)`는 콜백이 마지막에 돌려준 값을 결과로 반환한다. `arr.forEach(fn)`은 콜백만 실행하고 `undefined`를 반환한다.', '반복 메서드는 배열 순회를 메서드 안에 감추고 요소마다 할 일만 콜백으로 받는다. 대신 새 배열을 돌려주는 메서드와 원본을 제자리에서 바꾸는 메서드를 구분해야 하고, `reduce`는 반복 메서드 가운데 가장 덜 직관적이다.',
  '## 핵심
-- `map`으로 필요한 값만 뽑고 `reduce`로 모으면, `arr.map((el) => el.x).reduce(maxFn, -Infinity)`처럼 비었거나 큰 배열에서도 동작하게 쓸 수 있다.
-- `reduce(fn, initialValue)`의 콜백은 `accumulator`, `currentValue`, `currentIndex`, `array`를 받고, 콜백의 반환값이 다음 호출의 `accumulator`가 된다.
-- 초기값을 주면 인덱스 0부터, 주지 않으면 첫 요소를 누적값으로 삼고 인덱스 1부터 시작한다.
+- `map(callback)`은 모든 요소에 `callback`을 실행한 반환값으로 새 배열을 만들고, `filter(callback)`은 `callback`이 true를 돌려준 요소만 담은 새 배열을 만든다.
+- `forEach(fn)`도 모든 요소에 콜백을 실행하지만 결과로 `undefined`를 돌려준다.
+- `reduce(callback, initialValue)`의 콜백은 `accumulator`, `currentValue`, `currentIndex`, `array`를 받고, 앞 호출의 반환값이 다음 호출의 `accumulator`가 된다.
+- `initialValue`를 주면 첫 호출이 `(initialValue, 첫 요소)`로, 주지 않으면 `(첫 요소, 둘째 요소)`로 시작한다.
 
 ## 주의
-- 초기값 없이 빈 배열에 `reduce`를 부르면 TypeError가 난다. 초기값을 주면 그 초기값이 그대로 반환된다.
-- 초기값을 빼면 요소 수에 따라 결과 형식이 세 가지로 갈리므로, 보통 초기값을 주는 편이 안전하다.
-- 콜백의 반환값이 그대로 누산기에 할당되므로, 콜백 끝에서 누적값을 `return`하는 것을 빠뜨리지 말자.',
- '`reduce`는 지나가는 물건을 상자 하나에 계속 모으는 작업자라고 생각해 보세요. 배열의 요소가 하나씩 지나갈 때마다 작업자(콜백)가 상자(누산기)에 넣고, 마지막에는 결과값 하나만 남아요. 예를 들어 `[0, 1, 2, 3]`을 `reduce`로 모두 더하면 `6`이 나와요.
+- `sort()`와 `reverse()`는 새 배열을 만들지 않고 원래 배열을 제자리에서 바꾼 뒤 그 배열의 참조를 돌려준다.
+- `push`·`pop`·`shift`·`unshift`·`splice`도 원래 배열에 요소를 넣거나 빼는 메서드다.
+- 희소 배열의 빈 자리는 `forEach`와 `filter`가 건너뛰고, `map`은 결과 배열에도 빈 자리로 남긴다.',
+ '공장의 컨베이어 벨트를 떠올려 보세요. 배열의 요소들이 벨트 위에 한 줄로 지나가고, 각 메서드는 벨트 옆에 선 작업자예요.
+
+- `map` 작업자는 지나가는 물건마다 모양을 바꿔 새 줄에 올려요.
+- `filter` 작업자는 조건에 맞는 물건만 새 줄로 통과시켜요.
+- `reduce` 작업자는 지나가는 물건을 상자 하나에 계속 모아서, 마지막에 값 하나를 남겨요.
 
 ## 용어
-- 콜백: `reduce`에 넘겨서 배열의 요소마다 한 번씩 실행되는 함수예요.
-- 누산기 (`accumulator`): 콜백이 돌려준 값을 쌓아 두는 곳이에요. 콜백의 반환값이 다음 누산기가 돼요.
-- 현재 값 (`currentValue`): 지금 처리하고 있는 요소예요.
-- 초기값 (`initialValue`): 처음 호출할 때 누산기에 넣을 값이에요. 주지 않으면 배열의 첫 번째 요소를 써요.
+- 콜백: 메서드에 넘겨서 요소마다 대신 불리는 함수예요.
+- 누산기 (`accumulator`): `reduce`가 지금까지 모은 값이에요. 콜백이 돌려준 값이 다음 누산기가 돼요.
+- 초기값 (`initialValue`): `reduce`가 모으기 시작할 때 누산기에 넣는 값이에요. 합계를 구할 때는 보통 `0`을 줘요.
+- 새 배열: `map`·`filter`가 결과로 따로 만들어 돌려주는 배열이에요.
 
 ## 언제 보게 되나
-합계 구하기, 이름별 개수 세기, 나이가 같은 사람끼리 묶기처럼 목록을 하나로 정리할 때 `reduce`를 써요. 빈 배열에 초기값 없이 `reduce`를 부르면 오류가 나니, AI가 쓴 코드에서 `reduce`를 보면 초기값이 있는지 먼저 살펴보세요.', '## 핵심
-- `reduce`는 빈 요소를 빼고 배열의 각 요소마다 콜백을 한 번씩 실행한다.
-- `reduce`의 콜백 인자는 순서대로 `accumulator`, `currentValue`, `currentIndex`, `array`다.
-- `reduce`는 마지막 콜백 호출의 반환값을 결과로 돌려준다. 결과는 숫자·객체·배열 무엇이든 될 수 있다.
+AI가 쓴 화면 코드에서 서버가 준 목록을 보여 줄 모양으로 바꿀 때 자주 나와요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.', '## 핵심
+- `map`·`filter`는 새 배열을 돌려주므로 `.filter(...).map(...)`처럼 이어 쓸 수 있다. `forEach`는 `undefined`를 돌려주므로 결과를 이어 받을 수 없다.
+- `filter`는 콜백이 true를 돌려준 요소를 모두, `find`는 그런 요소 가운데 첫 번째 하나를 돌려준다.
+- `every`는 모든 요소에서 콜백이 true를 돌려줄 때, `some`은 하나라도 true를 돌려줄 때 true를 반환한다.
+- `forEach`·`map` 같은 반복 메서드는 선택 인자 `thisArg`를 두 번째로 받을 수 있고, 주면 콜백 안의 `this`가 그 값이 된다.
 
 ## 순서
-1. 초기값이 있으면 `accumulator = initialValue`, `currentValue = arr[0]`으로 첫 호출을 한다.
-2. 초기값이 없으면 `accumulator = arr[0]`, `currentValue = arr[1]`로 첫 호출을 한다.
-3. 매번 콜백이 돌려준 값이 다음 호출의 `accumulator`가 된다.
-4. 마지막 요소까지 처리한 뒤의 반환값이 결과다.
+1. `initialValue`가 있으면 첫 호출은 `accumulator = initialValue`, `currentValue = 첫 요소`다.
+2. `initialValue`가 없으면 첫 호출은 `accumulator = 첫 요소`, `currentValue = 둘째 요소`다.
+3. 이후 호출마다 `accumulator`는 앞 호출의 반환값, `currentValue`는 다음 요소가 된다.
+4. 마지막 호출이 돌려준 값이 `reduce`의 결과다.
 
-초기값 유무에 따라 시작 위치가 다르기 때문에, 요소가 하나뿐이고 초기값이 없으면 콜백은 한 번도 불리지 않고 그 요소가 그대로 나온다. 빈 배열에 초기값까지 없으면 첫 누적값을 정할 수 없어 TypeError가 난다.
+초기값이 없으면 첫 요소가 누산기 자리를 차지하므로, 객체 배열의 속성을 더할 때는 `reduce((sum, o) => sum + o.price, 0)`처럼 초기값을 주어야 첫 누산기가 객체가 되지 않는다.
 
 ## 주의
-- 객체 배열의 속성을 더할 때 초기값을 빼면 첫 누적값이 객체가 되어 결과가 어긋난다. `reduce((sum, o) => sum + o.x, 0)`처럼 초기값을 준다.
-- 콜백을 블록 본문(`{ ... }`)으로 쓸 때는 끝에 `return acc;`를 빠뜨리지 않는다. 콜백의 반환값이 그대로 다음 누산기가 된다.', '## 설계 의도
-`reduce`는 콜백의 반환값을 누산기에 할당하고 순회 내내 유지하는 방식 하나로, MDN 예제처럼 합계·개수 세기·속성별 분류·중첩 배열 펼치기·프로미스 순차 실행·함수 파이프까지 만든다. `reduce`로 `map`을 직접 구현하는 예제도 있을 만큼 범용적이다.
+- 블록 본문 화살표 함수(`{ ... }`)에서 `return`을 빠뜨리면 다음 호출의 `accumulator`가 `undefined`가 된다.
+- `sort()`는 원본을 제자리에서 정렬한다. 비교 콜백 `(a, b)`가 음수를 돌려주면 `a`가 앞에, 양수면 `b`가 앞에 오고, 0이면 둘의 원래 순서를 유지한다.', '## 설계 의도
+`forEach`·`map`·`filter`·`reduce` 같은 반복 메서드는 배열 전체를 순회하는 일을 메서드가 맡고, 요소마다 할 일만 콜백으로 받는다. 새 배열을 돌려주는 메서드(`map`·`filter`·`concat`·`slice`·`flat`)와 원본을 제자리에서 바꾸는 메서드(`sort`·`reverse`)가 한 객체에 섞여 있으니, 이름만 보고 원본이 바뀌는지 짐작하지 않는 편이 안전하다.
 
 ## 대가
-초기값을 생략하면 첫 요소가 누적값이 되어 결과 형태가 입력에 따라 달라지고, 빈 배열에서는 예외가 난다.
+MDN은 `reduce`와 `reduceRight`를 반복 메서드 중 가장 덜 직관적인 것으로 꼽고, 두 값을 되풀이해 합쳐 하나의 값으로 줄이는 알고리즘에 쓰라고 한다. 그래서 변환·선별이면 `map`·`filter`로 의도를 이름에 드러내고, `reduce`는 정말 하나로 모을 때 쓰는 편이 읽기 쉽다.
 
 ## 다른 선택지
-- 중복 제거: 정렬 후 `reduce`로 걸러 낼 수도 있지만 `Set`과 `Array.from()`을 쓸 수 있으면 그쪽이 간단하다.
-- 값 뽑기와 모으기 나누기: 객체 배열에서 최댓값을 구할 때 `map`으로 값을 먼저 뽑고 `reduce`에 초기값 `-Infinity`를 주면 빈 배열에서도 동작한다. 한 콜백에 모든 일을 넣기보다 이렇게 나누는 편이 읽기 쉽다.
+- 그룹으로 묶기: `reduce`로 객체를 쌓는 대신 `Object.groupBy(arr, fn)`을 쓰면 콜백이 돌려준 문자열마다 해당 요소 배열을 가진 객체가 나온다. 키를 문자열로 쓸 수 없다면 `Map.groupBy()`가 아무 값이나 키로 쓰는 `Map`으로 묶는다.
+- 변환 후 펼치기: `flatMap()`은 `map()` 뒤에 깊이 1의 `flat()`을 한 번에 한다.
 
 ## 위험
-배열이 비었는데 초기값이 없으면 TypeError가 나고, 요소가 하나뿐인데 초기값이 없으면 콜백을 부르지 않고 그 값이 그대로 나온다. AI 코드의 `reduce`를 리뷰할 때는 초기값이 있는지, 콜백이 모든 분기에서 누적값을 돌려주는지부터 확인하자.',
+`sort()`의 비교 콜백은 비교에만 쓰이고 요소 순서대로 불린다는 보장이 없어서 반복 메서드로 치지 않으며 `thisArg`도 받지 않는다. 그러니 비교 콜백 안에서 순서에 기대는 부수 효과를 넣지 말자. AI 코드의 `reduce`를 리뷰할 때는 초기값이 있는지, 콜백이 모든 분기에서 누산기를 돌려주는지부터 확인하자.',
  'const orders = [
   { id: 1, status: "PAID", price: 12000, category: "book" },
   { id: 2, status: "CANCELED", price: 8000, category: "food" },
@@ -6975,7 +6981,7 @@ console.log(total); // 15000
 console.log(byCategory); // { book: [1], food: [2, 3] }
 console.log([].reduce((a, b) => a + b, 0)); // 0 (초기값이 그대로 나온다)
 // [].reduce((a, b) => a + b); // 이렇게 쓰면 오류: TypeError (빈 배열 + 초기값 없음)',
- 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce'),
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections'),
 
 -- data/seed/concepts/javascript/closure.md
 ('클로저', 'javascript', 'JUNIOR',

@@ -110,6 +110,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - 예외 reference (AC5): **없음** (11-30 `-Pjudge=none` 실측: 15장 모두 상세 페이지로 바꿔 chars ≥ 3,000. 가장 짧은 것 spring/aop 4,774자 `core/aop/introduction-defn.html`. Oracle 튜토리얼 2장(generics·exception-custom)은 JLS 4·11장으로, rest-http-methods는 RFC 9110으로 바꿈)
 - (정함, 11-30 사용자 선택) **database 9장 MySQL 403**: 새 database 카드 reference(dev.mysql.com)가 러너 요청을 HTTP 403으로 거절한다 (robots.txt는 `/doc/` 허용, 러너 UA 거절). UA 위장은 하지 않고, 9장은 ③ 판정 없이 열림 실패 플래그로 B에게 넘긴다. AC10 판정 대상은 136장이다. 대조 방법은 K-3d (#280). 결정로그 11-30.
 - (정함, 11-30 사용자 선택) **1회차 실측과 2회차 방식**: 1회차 136장은 9,507 크레딧(시범 257 + 본 9,250, 예상 8,100 대비 +14%, 호출 173 = 재시도 42), 플래그 84 = 열림 실패 9 + **판정 실패 29** + 판정 플래그 46. 판정 실패는 카드 문장이 50~90개(K-3b 중앙값 11, 실패 0)로 늘자 모델이 문장 번호를 `passages`에 적은 것(없는 단락 번호)이 원인이다. 어긋남 13문장 중 약 11개는 이유가 문장을 지지하는 판정기 오판이다(use-context는 React 19 `<Ctx value>`를 `.Provider` 기준으로 반박). 그래서 2회차는 **카드를 나눠 판정**한다: 한 번에 최대 30문장, 문장 번호는 조각 안에서 1부터, 단락은 카드 단위로 고른 같은 목록(번호 그대로)을 조각마다 보내고, 프롬프트에 "passages에는 단락 [번호](1~n)만 적는다, 문장 번호가 아니다"를 적는다. 조각 응답을 합쳐 카드 판정 하나로 저장하고(호출 수·토큰 합산), 조각 하나라도 재시도 뒤 실패하면 카드 판정 실패다. 판정 방식 버전 `seed-source-v3`. 순서는 **A안**: 1회차 결과로 AC11 수정(판정 플래그 46장 + 단락 깨진 reference 4장 javascript/equality-truthy·cs/dns·web/async-await-promise·web/response-entity)을 먼저 하고, v3로 136장을 한 번 판정한 것을 2회차로 친다(약 11,400, 20% 여유. 잔여 17,225). 판정 실패 29장은 A 수정 없이 2회차 결과를 넘긴다. 오판으로 보이는 어긋남 문장은 고치지 않고 PR 본문 플래그 목록에 "판정기 오판 추정"으로 적는다. 결정로그 11-30. 기각: 검증 완화(없는 번호 버림·NOT_FOUND로 낮춤, 오판은 그대로), 나눠 1회차 재판정 → 수정 → 2회차(약 15,600), 재판정 없이 넘김
+- (정함, 11-30 사용자 선택) **AC11 reference 보완 한 번 더**: 1회차 플래그 41장 수정 뒤 reference가 카드 주제를 다루지 않아 카드가 좁아진 5장의 reference를 2회차 판정 전에 바꾸고 새 페이지 기준으로 다시 쓴다 (transactional-event-listener → `data-access/transaction/event.html`, computed-watch → `guide/essentials/watchers`, array-methods → MDN Guide `Indexed_collections`, jwt → RFC 7519, paging → MySQL `select.html`. paging은 403 열림 실패라 1회차 수정 전 원고로 되돌리고 대조는 #280 뒤. 열림 실패 10장, 2회차 판정 대상 135장). package-lock·generics·flyway·unknown-never·filter-interceptor는 DS-01 안에 더 나은 페이지가 없어 그대로 둔다(filter-interceptor 후보 `handlermapping-interceptor.html`은 1,409자에 인터셉터만 다뤄 버림). 2회차 판정은 136장 한 번 그대로라 크레딧은 같다. 결정로그 11-30.
 - 알림: 공통 파일은 없을 것으로 본다. `R__seed_concepts.sql`은 K-3 기간 동안 A 소유다 (11-26 합의 ③). `data/datasets.json`·산출물 09가 공통이면 PR에서 @JoonseobKim을 멘션한다 (`node scripts/owners.mjs --diff origin/develop`로 확인).
 
 ## 10. 구현 체크리스트
@@ -125,7 +126,7 @@ K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장
 - [x] `R__seed_concepts.sql` 다시 생성, `SeedConceptsTest` (K3c_AC7·AC8)
 - [x] 1회차 GMS 판정 (사람 요청, 시범 5장 → 승인 → 136장) → 커밋 (9,507 크레딧, 플래그 84, 판정 실패 29)
 - [x] 나눠 판정(최대 30문장, `seed-source-v3`, 9절) 실패 테스트 → 구현
-- [ ] A 1회 수정 (판정 플래그 46장 + reference 4장) → v3 136장 판정(2회차) → 커밋
+- [ ] A 1회 수정 (판정 플래그 46장 + reference 4장, 49b60128) + reference 보완 5장 → v3 135장 판정(2회차) → 커밋
 - [ ] 산출물 09 DS-01·DS-05, 08(1.5 크레딧) 갱신
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록, B 확인 방법·@JoonseobKim 멘션
