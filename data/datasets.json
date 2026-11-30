@@ -50,6 +50,6 @@
         { "name": "SpotBugs bug descriptions", "url": "https://spotbugs.readthedocs.io/en/latest/bugDescriptions.html", "license": "LGPL-2.1 (저장소), 문서 별도 표기 미확인" },
         { "name": "PMD Java rules", "url": "https://docs.pmd-code.org/latest/pmd_rules_java.html", "license": "BSD-style + Apache-2.0 (저장소), 문서 별도 표기 미확인" }
       ] },
-    { "id": "DS-09", "name": "데모 회원·활동 데이터 (가상)", "split": "demo", "status": "예정 (W5)", "license": "팀 작성" }
+    { "id": "DS-09", "name": "데모 데이터 (가상): 시연용 소형 팀 저장소 + 데모 회원·활동", "split": "demo", "status": "작성 (2026-11-30, 저장소 v1 커밋 8개·파일 42개 + v2 커밋 1개, 회원 8명·찜 20·리뷰 12·글 9·댓글 18·챌린지 2·팀 1, 회원·활동 SQL은 backend/src/main/resources/db/demo/R__seed_demo_data.sql)", "license": "팀 작성 (저장소 앱 코드 MIT, 저작자 VibeNote Team)", "path": "data/demo/" }
   ]
 }

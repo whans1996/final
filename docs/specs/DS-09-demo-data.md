@@ -8,7 +8,7 @@
 | 영역 오너 | B 김준섭 (카드·소셜·평가 실행) |
 | 관련 필수 요구사항 | 시연 (V-5), NF-01 사용성 |
 | 의존 spec | P-1a 프로젝트·버전·새 커밋 배지, F-05a·F-05b 분석 요청, F-04 팔로우·피드, F-12 찜, F-11 리뷰, F-17·F-18 게시판·댓글, F-24·F-25 챌린지, F-20a 팀, LP-1 랜딩(카드 절 `sort=POPULAR&size=4`) |
-| 관련 이슈 | 없음 |
+| 관련 이슈 | #283 (AC6 JWT 필터 선별, A) |
 | 승인 | 김준섭 2026-11-30 |
 
 ## 1. 목적
@@ -34,7 +34,7 @@
 | AC3 | v1 트리가 | 만들어지면 | Spring Boot(Java) 백엔드와 Vue 3 프론트엔드로 된 "스터디 모임 모집" 앱이다. 소스 파일 25~45개, 합계 300KB 이하, `README.md`(앱 소개·폴더별 담당자)와 `LICENSE`(MIT, 저작자 "VibeNote Team")가 있다. `.env`·키 파일·실제 비밀값이 없고 JWT 비밀키는 환경변수(`JWT_SECRET`)로 받는다 |
 | AC4 | v1 커밋 이력에서 | 작성자별로 바뀐 경로를 보면 | 작성자 3명이 담당 폴더를 나눈다: 백엔드 담당(인증·JWT `backend/.../auth/`, `.../config/`), 백엔드 담당 2(스터디 CRUD `backend/.../study/`), 프론트 담당(`frontend/`). README·빌드 파일을 만든 첫 커밋 말고는 자기 폴더 밖을 바꾸지 않는다. 작성자 이메일은 2.2절 데모 계정의 이메일과 같다 |
 | AC5 | v2 커밋은 | 백엔드 담당(인증) 작성자가 | 리프레시 토큰으로 로그인을 유지하는 기능(BE 재발급 API + FE 401 시 재발급)을 넣는다. 메시지 첫 줄은 `feat: 리프레시 토큰으로 로그인 유지`이고, 바뀐 파일은 3~8개다 |
-| AC6 | v1 트리를 ZIP으로 만들어 | mock 프로필 로컬 서버에 분석을 요청하면 (수동) | `DONE`이 되고, `FILTERING`에서 버린 파일이 없으며(`dropped_files` 0), 선별(F-26a)된 파일에 JWT 필터와 로그인 화면(Vue)이 들어 있다. 결과를 PR 본문에 적는다 |
+| AC6 | v1 트리를 ZIP으로 만들어 | mock 프로필 로컬 서버에 분석을 요청하면 (수동) | `DONE`이 되고, `FILTERING`에서 버린 파일이 없으며(`dropped_files` 0), 선별(F-26a)된 파일에 JWT 필터와 로그인 화면(Vue)이 들어 있다. 결과를 PR 본문에 적는다. JWT 필터는 선별기 이슈 #283(A, F-26b 흡수 제안)이 해결된 뒤 다시 확인한다 (11-30 결정, 결정로그) |
 
 ### 2.2 데모 회원·활동 데이터 (`demo` 프로필)
 
@@ -119,10 +119,10 @@
 
 - [x] 브랜치 `feature/DS-09-demo-data`
 - [x] 시연 저장소 단계 폴더·빌더 (AC1~AC5) + `build.test.mjs` (11-30, 11개 통과, v1·v2 BE 컴파일·기동, FE vite build 확인)
-- [ ] AC6 mock 분석 수동 확인
+- [x] AC6 mock 분석 수동 확인 (11-30: DONE, 인덱스 38·`dropped_files` 0, 선별 30에 `LoginView.vue` 있음, `JwtAuthenticationFilter`는 빠짐 → #283)
 - [x] `application-demo.yml`, `db/demo/R__seed_demo_data.sql` (11-30. 이름·이메일은 NOT NULL 임시 테이블로 id를 풀어 없는 이름이면 실패. 회원은 이메일 기준 UPDATE + `NOT EXISTS` INSERT로, 닉네임이 겹치는 다른 회원을 덮지 않는다)
 - [x] AC별 실패 테스트 작성 (red 확인) → green (11-30, `DemoDataTest` 8개 AC7~AC13, `build.test.mjs` AC4 SQL 연결 1개 추가 → 12개)
-- [ ] `data/demo/README.md`, 09-데이터셋 DS-09, `datasets.json`
+- [x] `data/demo/README.md`, 09-데이터셋 DS-09, `datasets.json` (11-30)
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록, A @멘션 (공통 파일)
 - [ ] 상태 DONE (PR 머지 후)
