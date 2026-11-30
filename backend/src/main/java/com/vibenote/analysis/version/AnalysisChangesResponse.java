@@ -107,7 +107,8 @@ public record AnalysisChangesResponse(
                     String path,
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,
-                            description = "ADDED 새 파일, MODIFIED 바뀐 파일",
+                            description = "ADDED 새 파일, MODIFIED 바뀐 파일 (UNCHANGED는 목록에 없다)",
+                            allowableValues = {"ADDED", "MODIFIED"},
                             example = "ADDED")
                     ChangeType change,
             @Schema(

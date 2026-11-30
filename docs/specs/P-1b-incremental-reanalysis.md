@@ -131,7 +131,7 @@ ALTER TABLE analysis_concepts
 | API 함수 | `src/api/analyses.js` `fetchAnalysisChanges(id, { signal })` |
 | 늦은 응답 | `useLatestRequest`(V-4)로 불러오고 탭을 처음 열 때 1회 조회 |
 | 상태별 UI | 로딩 / 에러(다시 시도) / 바뀐 파일 없음("v{n}과 내용이 같아요. 설명 n개를 모두 이어받았어요") / `removedPathsTruncated`면 "외 n개" |
-| 산출물 | `docs/산출물/06-화면설계서.md` SC-05 분석 상세에 "바뀐 부분" 탭 행과 스크린샷 (같은 PR) |
+| 산출물 | `docs/산출물/06-화면설계서.md` SC-07 분석 결과에 "바뀐 부분" 탭 행과 스크린샷 (같은 PR) |
 
 스타일은 F-29 공통 토큰·컴포넌트만 쓴다. 새 파일·바뀜 배지는 `BaseBadge`, 상태는 `AsyncState`·`EmptyState`를 쓴다.
 
@@ -193,9 +193,9 @@ ALTER TABLE analysis_concepts
 - [x] BE 구현 (green): 해시·기준 선택·비교(AC1·2·7 ✅) → 설명 복사(AC3·6 ✅) → 개념 복사·추출 축소(AC4·5 ✅) → 변경 API·상세 필드(AC8·9·11 ✅) → 면접 프롬프트(AC10 ✅) (BE 끝)
 - [x] FE 구현 (green): "바뀐 부분" 탭 (AC12 ✅)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과 (낮음 2건: change enum을 ADDED·MODIFIED로 좁힘, base nullable 표현은 #259)
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (ERD 03, 화면 설계서 06 SC-05, 요구사항 정의서 01 P-1b 행, 08 AI 활용에 호출 절감)
+- [ ] 산출물 반영 (ERD 03 ✅, 화면 설계서 06 SC-07 행 ✅·스크린샷, 요구사항 정의서 01 P-1b 행 ✅, 08 AI 활용 호출 절감 ✅)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
