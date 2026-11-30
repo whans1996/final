@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-11-30 13:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3c-seed-batch1
+갱신: 2026-11-30 15:15 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3c-seed-batch1
 
 ## 현재 기능
 
@@ -11,18 +11,19 @@
 
 ## 진행
 
-- ✅ 코드 AC1~AC4·AC8 경고·AC9·AC12 · AC5 reference 15장 교체 · AC6 DS-01 9곳 · AC7·AC8 145장 6칸 (d1d6ac8)
-- ✅ AC10 시범 5장 (GMS gpt-4.1-mini, seed-source-v2): spring/ioc-container-bean·vue/provide-inject·javascript/optional-chaining-nullish·typescript/utility-types·cs/dns. 257 크레딧(카드당 51.4, K-3b 16~19의 약 3배 = 수준별 6칸), 잔여 26,475. 플래그 3장(ioc 근거 없음 48%, utility-types 48%, dns 어긋남 1+73%)
-- 남은 131장 예상 6,733 → 20% 여유 **약 8,100**. 2회차까지 합치면 spec 예상 9,000을 넘을 수 있음 (사용자 확인 대기)
+- ✅ 코드 AC1~AC4·AC8 경고·AC9·AC12 · AC5 · AC6 · AC7·AC8 145장 6칸 (d1d6ac8)
+- ✅ AC10 1회차 136장 (시범 5장 257 + 본 131장 9,250 = 9,507 크레딧, 승인 예상 8,100 초과 +14%. 잔여 17,225, 12-09 만료). 호출 173(재시도 42), 입력 851k/출력 361k
+- 결과: 플래그 84 = 열림 실패 9(database) + **판정 실패 29** + 판정 플래그 46. 문장 근거 있음 3702·어긋남 13·근거 없음 1547·ADVICE 577
+- 판정 실패 원인: 카드 문장 50~90개(K-3b 중앙값 11, 실패 0)라 모델이 문장 번호를 `passages`에 적음(없는 단락 번호). `SourceJudge.parse` 170·176·189줄 검증이 카드 전체를 실패시킴
+- 어긋남 13개 중 약 11개는 판정 이유가 문장을 지지하는 오판(array-methods·es-modules·type-assertion·scheduled·springdoc·jsx-component). use-context는 React 19 `<Ctx value>`를 구식 기준으로 반박. 진짜 후보는 cs/dns 1개
 
 ## 바로 다음 할 일
 
-1. 사용자 승인 시 1회차 나머지 131장: `prompt-evaluator`로 `cd backend && LLM_PROVIDER=gms ./gradlew seedSource --console=plain` (-Pforce 없이, 시범 5장은 그대로 둠) → `node scripts/seed-check.mjs` → source-check.json 커밋
-2. AC11 수정 후보: cs/dns reference 교체(RFC 1034 HTML이 갱신 목록·쪽 머리글로 쪼개져 단락 22/29가 30자 미만, 다른 RFC 5장은 정상) · dns "자원 레코드로 해석한다" 문장 어긋남 · spring/ioc-container-bean은 싱글톤·스테레오타입이 basics.html에 없음(문장 줄이거나 reference 바꿈) · 이전 후보: transactional-event-listener, java/text-block-var, switch-expression-instanceof, web/filter-interceptor, tooling/package-lock, javascript/destructuring-spread·equality-truthy
-3. 크레딧 예상이 바뀌면 spec 9절·로드맵 K-3c 행 "약 9,000" 고치기
+1. 사용자와 방향 결정 (판정 실패 처리 방식·AC11 범위·2회차 크레딧) → spec 9절·결정로그·로드맵 K-3c 행 "약 9,000" 고치기
+2. AC11 후보: 단락 깨진 reference 교체(javascript/equality-truthy 76% 30자 미만, cs/dns, web/async-await-promise, web/response-entity), 근거 없음 위주 38장 문장 정리. 목록은 `.harness/seed-check/report.md`
 
 ## 막힌 점 / 결정 필요
-- 131장 실행 승인과 예상 크레딧(1회차 약 8,100 + 2회차) 확인
+- 판정 실패 29장 처리 방식과 2회차 크레딧 승인
 
 ## 주의
 - 공통 파일 `SeedConceptsTest`·`R__seed_concepts.sql`·datasets.json·산출물 09 → PR에 적고 @JoonseobKim 멘션
