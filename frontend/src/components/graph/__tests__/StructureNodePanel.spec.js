@@ -33,4 +33,28 @@ describe('StructureNodePanel', () => {
     expect(w.attributes('aria-live')).toBe('polite')
     expect(w.find('[data-message="pick-node"]').exists()).toBe(true)
   })
+
+  it('LP-1 AC9 openableFileIds에 있는 파일은 "이 파일 코드 보기" 버튼이고 누르면 open-file(fileId)을 낸다', async () => {
+    const w = mount(StructureNodePanel, {
+      props: { node: NODE, openableFileIds: [3, 7] },
+      global: { stubs },
+    })
+    expect(w.find('a[data-action="open-file"]').exists()).toBe(false)
+    const button = w.get('button[data-action="open-code"]')
+    expect(button.text()).toBe('이 파일 코드 보기')
+
+    await button.trigger('click')
+    expect(w.emitted('open-file')).toEqual([[7]])
+  })
+
+  it('LP-1 AC9 openableFileIds에 없는 파일은 "샘플에는 이 파일 코드가 없어요"이고 버튼·링크가 없다', () => {
+    const w = mount(StructureNodePanel, {
+      props: { node: { ...NODE, fileId: 9 }, openableFileIds: [3, 7] },
+      global: { stubs },
+    })
+    expect(w.find('[data-message="no-sample-code"]').text()).toBe('샘플에는 이 파일 코드가 없어요')
+    expect(w.find('[data-action="open-file"]').exists()).toBe(false)
+    expect(w.find('[data-action="open-code"]').exists()).toBe(false)
+    expect(w.find('[data-action="clear-selection"]').exists()).toBe(true)
+  })
 })

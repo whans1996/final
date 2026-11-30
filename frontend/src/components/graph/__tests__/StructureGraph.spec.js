@@ -139,9 +139,9 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function mountGraph(structure = STRUCTURE) {
+function mountGraph(structure = STRUCTURE, props = {}) {
   return mount(StructureGraph, {
-    props: { structure },
+    props: { structure, ...props },
     attachTo: document.body,
     global: {
       stubs: {
@@ -216,6 +216,16 @@ describe('StructureGraph', () => {
     })
     expect(w.find('img').exists()).toBe(false)
     expect(nodeButton(w, 'f1').text()).toContain('<img src=x onerror=alert(1)>')
+  })
+
+  it('LP-1 AC9 openableFileIds를 주면 패널의 "이 파일 코드 보기"가 open-file(fileId)을 낸다', async () => {
+    const w = mountGraph(STRUCTURE, { openableFileIds: [1] })
+    await nodeButton(w, 'f1').trigger('click')
+    await w.get('[data-action="open-code"]').trigger('click')
+    expect(w.emitted('open-file')).toEqual([[1]])
+
+    await nodeButton(w, 'f2').trigger('click')
+    expect(w.find('[data-message="no-sample-code"]').exists()).toBe(true)
   })
 
   it('AC6 노드를 누르면 이웃만 진하고 나머지는 흐리며 상세 패널이 나온다', async () => {
