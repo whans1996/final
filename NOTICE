@@ -7,6 +7,6 @@
 
 이 저장소의 프런트엔드(`frontend/src/views/landing/sample.json`, 랜딩 화면의 샘플 분석, SD-1)에는 아래 소스 코드 3개 파일이 원문 그대로 들어 있다.
 
-- DS-02-04 mybatis/spring-boot-starter — `mybatis-spring-boot-samples/mybatis-spring-boot-sample-xml` (커밋 d50a965cfbcd2a284039b896c7c492fa331f9708). Apache License 2.0. https://github.com/mybatis/spring-boot-starter
+- DS-02-04 mybatis/spring-boot-starter — `mybatis-spring-boot-samples/mybatis-spring-boot-sample-xml` (커밋 d50a965cfbcd2a284039b896c7c492fa331f9708). Apache License 2.0 (전문: https://www.apache.org/licenses/LICENSE-2.0). https://github.com/mybatis/spring-boot-starter
   - 원본 NOTICE: "MyBatis Spring Boot / Copyright 2015-2023 / This product includes software developed by The MyBatis Team (https://www.mybatis.org/)."
   - 바꾼 점: 샘플 폴더의 파일 3개를 발췌했다 (파일 안의 라이선스 주석은 지우지 않았다). 바이브노트 분석 결과(수준별 설명·개념 연결·퀴즈·구조 그래프)를 함께 담았다. 원본 코드는 고치지 않았다.

@@ -341,7 +341,7 @@ class EvalPipelineTest {
                             "src/main/java/todo/TodoMapper.java");
             assertThat(structure.edges())
                     .extracting(e -> paths.get(e.from()) + " -> " + paths.get(e.to()))
-                    .contains(
+                    .containsExactlyInAnyOrder(
                             "src/main/java/todo/TodoController.java ->"
                                     + " src/main/java/todo/TodoService.java",
                             "src/main/java/todo/TodoService.java ->"

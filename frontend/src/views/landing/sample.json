@@ -42,7 +42,7 @@
   "levels": {
     "BEGINNER": {
       "overview": {
-        "summary": "이 프로젝트는 City(도시)와 Hotel(호텔) 정보를 데이터베이스에서 조회하는 백엔드 프로그램입니다. 매퍼가 SQL문을 DB에 보내 데이터를 가져옵니다. 이 과정에서 City와 Hotel 데이터를 객체처럼 다루는 모델(도메인)이 있고, MyBatis라는 기술이 이 객체와 데이터베이스를 연결해줍니다. 설정 파일에서는 데이터베이스 연결 및 로깅 설정을 관리합니다.",
+        "summary": "이 프로젝트는 City(도시)와 Hotel(호텔) 정보를 데이터베이스에서 조회하는 백엔드 프로그램입니다. 매퍼가 SQL문을 DB에 보내 데이터를 가져옵니다. 이 과정에서 City와 Hotel 데이터를 객체처럼 다루는 모델(도메인)이 있고, MyBatis라는 기술이 이 객체와 데이터베이스를 연결해줍니다. 설정 파일에서는 로깅 설정을 관리합니다.",
         "techStack": ["Spring Boot", "MyBatis", "H2 Database", "Maven"],
         "layers": [
           {
@@ -100,18 +100,18 @@
         {
           "id": 7,
           "role": "도시 정보를 조회하기 위한 인터페이스를 정의합니다.",
-          "summary": "CityMapper 인터페이스는 데이터베이스와 대화하기 위한 약속서(계약서) 같은 역할을 합니다. 'findByState' 메서드는 주어진 주(state) 이름으로 도시를 찾는 역할을 하며, 여기서 파라미터인 'state'는 SQL문에 전달할 때 이름 붙여 사용됩니다. 이 인터페이스는 실제로는 MyBatis가 XML 매퍼나 애노테이션과 연결해 동작합니다."
+          "summary": "CityMapper 인터페이스는 데이터베이스와 대화하기 위한 약속서(계약서) 같은 역할을 합니다. 'findByState' 메서드는 주어진 주(state) 이름으로 도시를 찾는 역할을 하며, 여기서 파라미터인 'state'는 SQL문에 전달할 때 이름 붙여 사용됩니다."
         },
         {
           "id": 12,
-          "role": "CityMapper 인터페이스의 SQL 명령을 XML로 정의합니다.",
-          "summary": "이 XML 파일은 CityMapper 인터페이스에서 사용될 SQL 문을 정의한 매퍼 파일입니다. 여기서는 'selectCityById'라는 이름의 쿼리를 만들고, 입력받은 도시 아이디(id)를 이용해 city 테이블에서 도시 정보를 골라오는 명령이 적혀있습니다. 결과값은 City 타입 객체로 변환되어 반환됩니다. 이처럼 XML에서는 SQL 문을 직접 작성해 MyBatis로 객체와 연결합니다."
+          "role": "SQL 명령을 XML로 정의합니다.",
+          "summary": "이 XML 파일은 SQL 문을 정의한 매퍼 파일입니다. 여기서는 'selectCityById'라는 이름의 쿼리를 만들고, 입력받은 도시 아이디(id)를 이용해 city 테이블에서 도시 정보를 골라오는 명령이 적혀있습니다. 결과값은 City 타입 객체로 변환되어 반환됩니다. 이처럼 XML에서는 SQL 문을 직접 작성해 MyBatis로 객체와 연결합니다."
         }
       ]
     },
     "JUNIOR": {
       "overview": {
-        "summary": "이 프로젝트는 Spring Boot와 MyBatis를 이용하여 데이터베이스에 저장된 도시(City)와 호텔(Hotel) 정보를 조회하는 백엔드 애플리케이션입니다. 이 프로젝트는 컨트롤러, 서비스 계층이 명시적으로 없고, CityDao(SqlSession)·매퍼 인터페이스(HotelMapper)와 XML 매퍼 파일로 데이터 접근을 수행합니다.",
+        "summary": "이 프로젝트는 Spring Boot와 MyBatis를 이용하여 데이터베이스에 저장된 도시(City)와 호텔(Hotel) 정보를 조회하는 백엔드 애플리케이션입니다. 이 프로젝트는 컨트롤러, 서비스 계층이 명시적으로 없고, MyBatis 매퍼 인터페이스(HotelMapper)와 XML 매퍼 파일을 활용해 데이터 접근을 수행합니다.",
         "techStack": ["Spring Boot", "MyBatis", "H2 Database"],
         "layers": [
           {
@@ -180,7 +180,7 @@
     },
     "SENIOR": {
       "overview": {
-        "summary": "이 프로젝트는 Spring Boot 기반의 MyBatis 샘플 애플리케이션으로, XML 매퍼를 사용하여 데이터베이스와 연동합니다. 도메인 객체(City, Hotel)를 정의하고, 각각에 대응하는 매퍼 인터페이스와 XML 매퍼 파일을 통해 SQL 쿼리를 실행합니다. 요청 흐름은 서비스 계층 없이 매퍼 레이어 중심으로 데이터 접근이 이루어지며, Spring Boot가 MyBatis 설정을 자동으로 로드하여 실행합니다. 예외 처리와 트랜잭션 경계 관련 어노테이션이 없고, 입력 검증 및 보안 관련 구현도 확인되지 않아 해당 부분은 주의가 필요합니다(예: CityMapper.xml 쿼리, CityDao.java의 예외 처리 부재).",
+        "summary": "이 프로젝트는 Spring Boot 기반의 MyBatis 샘플 애플리케이션으로, XML 매퍼를 사용하여 데이터베이스와 연동합니다. 도메인 객체(City, Hotel)를 정의하고, 매퍼 인터페이스와 XML 매퍼 파일을 통해 SQL 쿼리를 실행합니다. 요청 흐름은 서비스 계층 없이 매퍼 레이어 중심으로 데이터 접근이 이루어지며, Spring Boot가 MyBatis 설정을 자동으로 로드하여 실행합니다. 예외 처리와 트랜잭션 경계 관련 어노테이션이 없고, 입력 검증 및 보안 관련 구현도 확인되지 않아 해당 부분은 주의가 필요합니다(예: CityMapper.xml 쿼리, CityDao.java의 예외 처리 부재).",
         "techStack": ["Spring Boot", "MyBatis", "H2 Database"],
         "layers": [
           {
@@ -238,7 +238,7 @@
         {
           "id": 7,
           "role": "City 도메인 객체 조회를 위한 MyBatis 매퍼 인터페이스",
-          "summary": "CityMapper는 @Mapper 어노테이션이 붙은 인터페이스로, MyBatis가 런타임에 프록시를 생성해 구현하며, 단일 메서드 findByState를 통해 state 필드 기준으로 City 객체를 반환합니다. 메서드 매개변수에 @Param으로 명명해 XML 또는 애너테이션 쿼리에서 참조하게 설계했습니다. 인터페이스 방식을 통해 컴파일 시 쿼리 메서드 시그니처를 검증할 수 있으나, 이 코드만으로 예외 처리나 트랜잭션 경계는 확인되지 않습니다."
+          "summary": "CityMapper는 @Mapper 어노테이션이 붙은 인터페이스로, MyBatis가 런타임에 프록시를 생성해 구현하며, 단일 메서드 findByState(state 기준 City 조회)를 선언합니다. 메서드 매개변수에 @Param으로 명명해 XML 또는 애너테이션 쿼리에서 참조하게 설계했습니다. 이 코드만으로 예외 처리나 트랜잭션 경계는 확인되지 않습니다."
         },
         {
           "id": 12,
@@ -284,7 +284,7 @@
         "fileId": 12,
         "filePath": "src/main/resources/sample/mybatis/xml/mapper/CityMapper.xml",
         "lineHint": "L22-L25",
-        "contextNote": "namespace로 CityMapper 인터페이스와 연결한 매퍼 XML에 id가 selectCityById인 SQL 쿼리를 둡니다."
+        "contextNote": "namespace는 CityMapper 인터페이스와 이어지지만, 이 XML의 selectCityById는 CityDao가 직접 부르고 인터페이스의 findByState와는 별개입니다."
       }
     ],
     "pendingCount": 0

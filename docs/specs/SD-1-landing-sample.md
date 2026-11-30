@@ -24,7 +24,7 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 4. Claude가 초안을 다듬고(문장 다듬기·길이 줄이기만, 사실을 새로 만들지 않음) 사람이 확인한 뒤 `frontend/src/views/landing/sample.json`으로 고정한다
 5. `node scripts/landing-sample.mjs check frontend/src/views/landing/sample.json`이 형식을 검사한다 (하네스 테스트가 CI에서 같은 검사를 돌린다)
 
-보여 줄 파일은 **`SampleXmlApplication.java` → `mapper/CityMapper.java` → `resources/…/mapper/CityMapper.xml`** 세 개다 (11-30 사용자 선택, GMS 1차 결과를 보고 정함). 처음 기본값이던 Hotel 쪽(`HotelMapper.java`·`HotelMapper.xml`)에는 개념이 하나도 걸리지 않았고, City 쪽에는 생성자 주입(DI)과 Mapper 인터페이스↔XML(namespace) 개념이 걸리며 코드 지도에 MYBATIS 연결이 보인다. 앱(`run()`)은 CityMapper가 아니라 CityDao·HotelMapper를 부른다.
+보여 줄 파일은 **`SampleXmlApplication.java` → `mapper/CityMapper.java` → `resources/…/mapper/CityMapper.xml`** 세 개다 (11-30 사용자 선택, GMS 1차 결과를 보고 정함). 처음 기본값이던 Hotel 쪽(`HotelMapper.java`·`HotelMapper.xml`)에는 개념이 하나도 걸리지 않았고, City 쪽에는 Mapper 인터페이스↔XML(namespace)·`#{}`와 `${}` 개념이 걸리며 코드 지도에 MYBATIS 연결이 보인다 (최종 개념 3개: 스프링 부트 자동 구성·Mapper↔XML·`#{}`와 `${}`. DI는 CityDao.java에 걸려 빠졌다). 앱(`run()`)은 CityMapper가 아니라 CityDao·HotelMapper를 부른다.
 
 한 수준이 GMS 일시 오류로 비면 그 수준만 `-Plevel=<수준>`으로 다시 돌리고 `build --report <1차> --report <다시 돌린 것>`으로 합친다 (뒤 보고서의 수준이 앞 것을 덮는다, `mergeReports`). 11-30 1차 실행에서 JUNIOR 개념 단계가 `GMS RestClientException`으로 실패해 JUNIOR만 다시 돌린다.
 
@@ -126,6 +126,8 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 | `quiz` | `QuizResultItem`의 `no`·`question`·`choices`·`answerIndex`·`explanation`·`concept` (풀이 필드 없음) | FE에서 바로 채점 |
 
 - `concept`에는 `id`·`avgRating`·`wishCount`가 없다. 시연 DB의 카드 ID는 시드 순서에 따라 달라질 수 있어서 넣지 않는다. 카드로 가는 링크는 B가 정한다 (예: `/concepts?keyword=<name>`).
+- **출처 표시 (B 확인)**: 루트 NOTICE는 화면에 보이지 않으므로 랜딩 샘플 절에 `source.attribution`과 `source.url`(원본 링크)을 보여 준다 (Apache-2.0 4(d), reviewer 권장).
+- `structure.edges`의 MYBATIS 연결 `line`은 `MyBatisXmlReader`가 넣는 고정값 1이다. 이 줄로 형광펜을 칠하면 머리 주석에 걸리므로 쓰지 않는다.
 - `headerLines`: 원문의 라이선스 주석은 지우지 않는다 (Apache-2.0 4(c)). B는 1~`headerLines`줄을 접거나 그 다음 줄부터 보여 줄 수 있다. `lineHint`는 항상 원문 줄 번호다.
 - 개념과 퀴즈는 수준마다 따로 두지 않는다 (JUNIOR 결과에서 고름, 11-30 사용자 선택). 수준 탭이 바꾸는 것은 개요와 파일 설명이다.
 
