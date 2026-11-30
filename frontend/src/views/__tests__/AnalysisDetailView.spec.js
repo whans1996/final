@@ -1166,3 +1166,117 @@ describe('AnalysisDetailView 면접 준비 탭 (I-1a AC12·AC13·AC15)', () => {
     expect(wrapper.findAll('[data-highlighted="true"]')).toHaveLength(0)
   })
 })
+
+describe('AnalysisDetailView 바뀐 부분 탭 (P-1b AC12)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const empty = {
+    base: null,
+    summary: {
+      added: 0,
+      modified: 0,
+      removed: 0,
+      unchanged: 0,
+      reusedExplanations: 0,
+      newExplanations: 0,
+    },
+    files: [],
+    removedPaths: [],
+    removedPathsTruncated: false,
+    newConcepts: [],
+  }
+
+  it('AC12 기준 버전이 있는 내 분석이면 개요 다음에 바뀐 부분 탭이 있고 ?tab=changes로 열면 조회한다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: 1 }))
+    analysesApi.fetchAnalysisChanges.mockResolvedValue({
+      ...empty,
+      base: {
+        analysisId: 41,
+        versionId: 30,
+        versionNumber: 1,
+        commitSha: null,
+        commitMessage: null,
+        committedAt: null,
+      },
+    })
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
+
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs.slice(0, 2)).toEqual(['개요', '바뀐 부분'])
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('바뀐 부분')
+    expect(analysesApi.fetchAnalysisChanges).toHaveBeenCalledWith(42, expect.any(Object))
+    expect(wrapper.find('[data-summary]').text()).toContain('v1과 비교')
+  })
+
+  it('AC12 기준 버전이 없으면 바뀐 부분 탭이 없고 ?tab=changes여도 개요다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: null }))
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
+
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('바뀐 부분')
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
+    expect(analysesApi.fetchAnalysisChanges).not.toHaveBeenCalled()
+  })
+
+  it('AC12 남의 공개 분석에는 기준 버전이 있어도 바뀐 부분 탭이 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({
+        mine: false,
+        isPublic: true,
+        owner: { id: 7, nickname: 'vibecoder' },
+        baseVersionNumber: 1,
+      }),
+    )
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
+
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('바뀐 부분')
+    expect(analysesApi.fetchAnalysisChanges).not.toHaveBeenCalled()
+  })
+
+  it('AC12 바뀐 파일을 누르면 파일 탭에서 그 파일을 연다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: 1 }))
+    analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => ({
+      ...files.find((f) => f.id === fileId),
+      content: 'a',
+    }))
+    analysesApi.fetchAnalysisChanges.mockResolvedValue({
+      ...empty,
+      base: {
+        analysisId: 41,
+        versionId: 30,
+        versionNumber: 1,
+        commitSha: null,
+        commitMessage: null,
+        committedAt: null,
+      },
+      summary: { ...empty.summary, added: 1 },
+      files: [
+        {
+          fileId: 102,
+          path: 'src/TodoService.java',
+          change: 'ADDED',
+          selected: true,
+          explanationReused: false,
+          role: '서비스',
+        },
+      ],
+    })
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=changes')
+    await wrapper.find('[data-action="open-file"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '102' })
+  })
+})

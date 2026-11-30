@@ -11,6 +11,7 @@ import {
   fetchAnalysisFlows,
   requestAnalysisFlows,
   fetchAnalysisConcepts,
+  fetchAnalysisChanges,
 } from '@/api/analyses'
 
 // API 계약(docs/specs/F-05a-analysis-request-zip.md 3절)과 URL·메서드·파트 이름이 같은지 확인한다
@@ -173,5 +174,23 @@ describe('api/analyses (F-08)', () => {
     await expect(fetchAnalysisConcepts(42)).resolves.toEqual(body)
 
     expect(`${calls[0].method} ${calls[0].url}`).toBe('get /analyses/42/concepts')
+  })
+})
+
+describe('api/analyses (P-1b)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('AC12 fetchAnalysisChanges는 GET /api/analyses/{id}/changes에 취소 signal을 넘긴다', async () => {
+    const body = { base: null, files: [], removedPaths: [], newConcepts: [] }
+    const calls = capture(body)
+    const controller = new AbortController()
+
+    await expect(fetchAnalysisChanges(42, { signal: controller.signal })).resolves.toEqual(body)
+
+    expect(calls[0].method).toBe('get')
+    expect(calls[0].url).toBe('/analyses/42/changes')
+    expect(calls[0].signal).toBe(controller.signal)
   })
 })
