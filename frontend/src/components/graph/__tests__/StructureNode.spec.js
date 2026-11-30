@@ -40,7 +40,7 @@ describe('StructureNode', () => {
     await w.find('button').trigger('click')
     expect(w.emitted('select')).toEqual([['f1']])
     expect(w.find('button').attributes('data-dimmed')).toBe('true')
-    expect(w.find('button').classes()).toContain('opacity-25')
+    expect(w.find('button').classes()).toContain('opacity-40')
   })
 
   it('AC13 aria-label은 "{파일 이름}, {레이어 라벨}"이다', () => {

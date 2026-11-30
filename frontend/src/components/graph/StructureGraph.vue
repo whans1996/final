@@ -462,7 +462,7 @@ const controlClass =
 }
 
 .structure-graph-box :deep(.structure-edge.is-dimmed) {
-  opacity: 0.25;
+  opacity: 0.4;
 }
 
 .structure-graph-box :deep(.structure-edge.is-animated) {

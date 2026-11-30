@@ -225,7 +225,7 @@ describe('StructureGraph', () => {
     expect(nodeButton(w, 'f2').attributes('data-dimmed')).toBe('false')
     expect(nodeButton(w, 'f4').attributes('data-dimmed')).toBe('false')
     expect(nodeButton(w, 'f3').attributes('data-dimmed')).toBe('true')
-    expect(nodeButton(w, 'f3').classes()).toContain('opacity-25')
+    expect(nodeButton(w, 'f3').classes()).toContain('opacity-40')
     expect(nodeButton(w, 'f1').attributes('aria-pressed')).toBe('true')
     expect(flowEdge(w, 'e2-3-MYBATIS').class).toContain('is-dimmed')
     expect(flowEdge(w, 'e1-2-IMPORT').class).toContain('is-active')
