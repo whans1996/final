@@ -26,15 +26,15 @@ LP-1 랜딩(SC-01)에 GSAP로 **세련된 스크롤 연출**을 더한다. 첫 �
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC1 | 연출 켜짐, 로그아웃 | `/`를 열면 | 랜딩이 마운트된 뒤 `gsap`·`gsap/ScrollTrigger`를 **동적 import**로 한 번 받는다. `src`의 어느 파일도 `gsap`을 정적 import하지 않는다 (빌드 결과 진입 청크에 GSAP가 없다) |
-| AC2 | 연출 켜짐 | 히어로가 그려지면 | 제목의 "내가 설명할 수 있게"에 형광펜(`bg-highlight` 띠)이 **칠해지지 않은 상태로 시작**하고, GSAP를 받은 뒤 왼쪽 → 오른쪽으로 칠해진다 (`scaleX` 0 → 1, 0.8초, 0.3초 지연). 배지·제목·보조 문구·버튼·특징 목록은 처음부터 보이고 움직이지 않는다 (한 번 그려진 뒤 사라지지 않음) |
+| AC2 | 연출 켜짐 | 히어로가 그려지면 | 제목의 "내가 설명할 수 있게"에 형광펜(`highlight` 색 linear-gradient 배경, inline)이 **칠해지지 않은 상태로 시작**하고, GSAP를 받은 뒤 왼쪽 → 오른쪽으로 칠해진다 (`backgroundSize` `0% 100%` → `100% 100%`, 0.8초, 0.3초 지연. 줄바꿈되면 줄마다 칠해진다. inline 요소에는 `transform`이 먹지 않아 U-1a `replay-sweep`과 같은 방식, 11-30 사용자 선택). 배지·제목·보조 문구·버튼·특징 목록은 처음부터 보이고 움직이지 않는다 (한 번 그려진 뒤 사라지지 않음) |
 | AC3 | 연출 켜짐 | 랜딩이 마운트되면 | 연출 대상 절(샘플 절 머리·샘플 본문, 학습 흐름, 공개 카드, 마무리, `data-reveal`)은 **첫 화면(뷰포트) 아래에 있는 것만** 숨긴다(`opacity` 0, `y` 24px). 이미 첫 화면 안에 있는 절은 숨기지 않고 그대로 둔다 |
-| AC4 | AC3에서 숨긴 절 | 스크롤해 그 절이 화면 아래쪽 85% 선에 닿으면 | 한 번 떠오른다 (`opacity` 1, `y` 0, 0.6초, `power2.out`). 다시 올렸다 내려도 되풀이하지 않는다 (`once`). 학습 흐름 3단계는 단계마다 0.12초씩 차례로 떠오른다. 움직이는 속성은 `opacity`·`transform`(`y`·`scaleX`)뿐이다 |
+| AC4 | AC3에서 숨긴 절 | 스크롤해 그 절이 화면 아래쪽 85% 선에 닿으면 | 한 번 떠오른다 (`opacity` 1, `y` 0, 0.6초, `power2.out`). 다시 올렸다 내려도 되풀이하지 않는다 (`once`). 학습 흐름 3단계는 단계마다 0.12초씩 차례로 떠오른다. 움직이는 속성은 `opacity`·`transform`(`y`)뿐이다 (예외: AC2 형광펜의 `backgroundSize`, 한 번만 도는 짧은 paint) |
 | AC5 | 숨긴 절 안의 요소 | 키보드 Tab으로 포커스가 들어가거나, 히어로 "샘플 분석 보기"를 누르면 | 그 절(샘플 보기는 샘플 절)을 기다리지 않고 바로 다 보이게 한다 (LP-1 AC3의 스크롤·포커스 이동은 그대로). 포커스가 보이지 않는 요소에 머무르지 않는다 |
 | AC6 | 공개 카드 절 | 카드 조회가 끝나면(성공·실패·0장으로 절 숨김) | 절 높이가 바뀌므로 `ScrollTrigger.refresh()`를 한 번 불러 아래 절(마무리)이 맞는 위치에서 떠오르게 한다. `LandingPopularConcepts`는 조회가 끝날 때 `settled` 이벤트를 낸다 (LP-1 AC13 동작은 그대로) |
 | AC7 | 연출 꺼짐 (reduced-motion 또는 `?motion=off`) | `/`를 열면 | GSAP를 import하지 않는다. 형광펜은 처음부터 칠해져 있고 모든 절이 보이며 아무것도 움직이지 않는다. 열려 있는 동안 OS 동작 줄이기를 켜면 진행 중인 연출을 되돌려(`revert`) 모든 요소를 최종 모습으로 둔다 |
 | AC8 | 연출 켜짐 | GSAP 동적 import가 실패하면 | 형광펜이 칠해지고 숨긴 절이 없다 (모두 보임). `console.error`를 남기지 않는다 (ui-check가 콘솔 에러로 센다). 샘플 조작·공개 카드 등 LP-1 기능은 그대로 동작한다 |
 | AC9 | 연출 중 | 다른 화면으로 이동(랜딩 언마운트)하면 | 만든 트윈·ScrollTrigger를 모두 정리한다 (`gsap.context().revert()`). 언마운트 뒤 import가 늦게 끝나도 아무것도 만들지 않는다. 다시 `/`로 오면 처음부터 다시 연출한다 |
-| AC10 | 1280px·375px, 라이트·다크 | `/?motion=off`를 열면 | LP-1 AC14와 같은 모습에 히어로 형광펜만 더해져 있다: 다크에서 형광펜 위 제목 글자가 읽히고, 375px에서 형광펜이 줄바꿈된 구절을 줄마다 따라 칠한다(`box-decoration-break: clone`), 페이지 가로 스크롤이 없다. `/`(연출 켜짐)도 콘솔 에러 0이다 (ui-verifier) |
+| AC10 | 1280px·375px, 라이트·다크 | `/?motion=off`를 열면 | LP-1 AC14와 같은 모습에 히어로 형광펜만 더해져 있다: 다크에서 형광펜 위 제목 글자가 읽히고, 375px에서 형광펜이 줄바꿈된 구절을 줄마다 따라 칠한다(`box-decoration-clone`), 페이지 가로 스크롤이 없다. `/`(연출 켜짐)도 콘솔 에러 0이다 (ui-verifier) |
 
 ## 3. API 계약
 
@@ -51,11 +51,11 @@ LP-1 랜딩(SC-01)에 GSAP로 **세련된 스크롤 연출**을 더한다. 첫 �
 |---|---|
 | 화면/라우트 | `/` (`LandingView`, LP-1 그대로). 라우트·가드 변경 없음 |
 | 새 의존성 (공통 파일, PR에 @whans1996 멘션) | `gsap` **3.15.1** (정확한 버전 고정, 다른 그래프·코드 라이브러리와 같은 방식) → `frontend/package.json`·`package-lock.json`. 라이선스는 GSAP Standard "no charge" license(상업 사용 포함 무료, ScrollTrigger 포함. https://gsap.com/standard-license) — 루트 `README.md` 기술 스택 줄에 `GSAP(랜딩 스크롤 연출)` 추가 |
-| 새 파일 (B, `views/landing/`) | `useLandingMotion.js`: `useLandingMotion(rootRef, { enabled })` → `{ revealNow(el), refresh() }`. 마운트 뒤 `enabled`면 `Promise.all([import('gsap'), import('gsap/ScrollTrigger')])` → `gsap.registerPlugin` → `gsap.context`로 AC2~AC4 트윈을 만든다. 대상은 `rootRef` 안의 `[data-reveal]`(절)·`[data-reveal-item]`(차례 등장 항목)·`[data-highlight]`(형광펜 띠). `focusin` 위임으로 AC5. `enabled`가 false로 바뀌면 `revert`(AC7), 언마운트 때 `revert`·늦은 import 무시(AC9), import 실패 시 최종 모습(AC8) |
-| 고치는 B 컴포넌트 | `LandingView.vue`: `useReducedMotion()` + `route.query.motion === 'off'`로 `enabled` 계산, `useLandingMotion` 연결, 절 래퍼에 `data-reveal`, `showSample()`에서 `revealNow(샘플 절)`, `LandingPopularConcepts @settled` → `refresh()` · `LandingHero.vue`: 제목 핵심 구절을 형광펜 띠(`data-highlight`, 연출 켜짐이면 `scale-x-0` 시작·꺼짐이면 칠해짐)로 감싼다. `motion` prop(Boolean)을 받는다 · `LandingSteps.vue`: 단계 `li`에 `data-reveal-item` · `LandingPopularConcepts.vue`: 조회가 끝날 때(`finally`, 최신 요청일 때만) `settled` emit |
+| 새 파일 (B, `views/landing/`) | `useLandingMotion.js`: `useLandingMotion(rootRef, { enabled })` → `{ revealNow(el), refresh() }`. 마운트 뒤 `enabled`면 `Promise.all([import('gsap'), import('gsap/ScrollTrigger')])` → `gsap.registerPlugin` → `gsap.context`로 AC2~AC4 트윈을 만든다. 대상은 `rootRef` 안의 `[data-reveal]`(절)·`[data-reveal-item]`(차례 등장 항목)·`[data-highlight]`(형광펜). `focusin` 위임으로 AC5. `enabled`가 false로 바뀌면 `revert`(AC7), 언마운트 때 `revert`·늦은 import 무시(AC9), import 실패 시 최종 모습(AC8) |
+| 고치는 B 컴포넌트 | `LandingView.vue`: `useReducedMotion()` + `route.query.motion === 'off'`로 `enabled` 계산, `useLandingMotion` 연결, 절 래퍼에 `data-reveal`, `showSample()`에서 `revealNow(샘플 절)`, `LandingPopularConcepts @settled` → `refresh()` · `LandingHero.vue`: 제목 핵심 구절을 형광펜(`data-highlight`, 연출 켜짐이면 `bg-size-[0%_100%]` 시작·꺼짐이면 칠해짐)으로 감싼다. `motion` prop(Boolean)을 받는다 · `LandingSteps.vue`: 단계 `li`에 `data-reveal-item` · `LandingPopularConcepts.vue`: 조회가 끝날 때(`finally`, 최신 요청일 때만) `settled` emit |
 | A 파일 | 고치지 않는다 (`sample.json`·`QuizQuestion.vue`·`CodeViewer.vue`). 샘플 절 **안쪽**(코드 상자·탭·개념·퀴즈·코드 지도)은 연출 대상이 아니다. 절 단위로만 떠오른다 |
 | 공통 컴포넌트·store | 변경 없음 |
-| 형광펜 스타일 | `bg-highlight` 띠, `rounded-sm`, `box-decoration-break: clone`, 시작점 왼쪽(`origin-left`). 토큰으로 안 되는 `box-decoration-break`만 Tailwind 임의 값(`[box-decoration-break:clone]`)으로 쓴다 (`<style scoped>` 쓰지 않음) |
+| 형광펜 스타일 | inline `span`에 `bg-linear-to-r from-highlight to-highlight bg-no-repeat`, `rounded-sm`, `box-decoration-clone`(줄마다 둥근 모서리·배경). 칠해짐 `bg-size-[100%_100%]`, 연출 켜짐 시작 `bg-size-[0%_100%]`(GSAP가 inline 스타일로 덮어 칠한다). 모두 Tailwind 유틸리티 (`<style scoped>` 쓰지 않음) |
 | 화면 점검 | ui-check는 전체 페이지 스크린샷을 스크롤 없이 찍어 연출 켜짐이면 아래 절이 숨은 채로 찍힌다. 그래서 모습 확인·산출물 스크린샷은 `/?motion=off`로, 콘솔 에러 확인은 `/`로 한다 (하네스 변경 없음) |
 
 ## 6. LLM (AI 기능만)
@@ -69,7 +69,7 @@ GSAP는 `vi.mock('gsap')`·`vi.mock('gsap/ScrollTrigger')`로 대체해 `set`·`
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
 | AC1 | `views/landing/__tests__/useLandingMotion.spec.js`(import 호출 1회) · `views/landing/__tests__/gsapImport.spec.js`(`src/**/*.{js,vue}`에 `from 'gsap'` 정적 import 없음, `latestRequestAdoption.spec.js` 방식의 소스 검사) · 구현 중 `npm run build` 결과에서 GSAP가 별도 청크인지 확인 | Vitest · 빌드 확인 |
-| AC2 | `views/landing/__tests__/LandingHero.spec.js`(motion true면 `scale-x-0`·false면 칠해짐) · `useLandingMotion.spec.js`(형광펜 트윈 인자) | Vitest |
+| AC2 | `views/landing/__tests__/LandingHero.spec.js`(motion true면 `bg-size-[0%_100%]`·false면 칠해짐) · `useLandingMotion.spec.js`(형광펜 트윈 인자) | Vitest |
 | AC3, AC4 | `useLandingMotion.spec.js` (첫 화면 안·아래 대상 구분, 트윈 인자 `once`·`start: 'top 85%'`·stagger 0.12, 속성이 opacity·transform뿐) | Vitest |
 | AC5 | `useLandingMotion.spec.js`(`focusin` → 바로 보임, `revealNow`) · `LandingView.spec.js`(샘플 보기 → `revealNow(샘플 절)`) | Vitest |
 | AC6 | `LandingPopularConcepts.spec.js`(성공·실패·0장에서 `settled` 1회, 늦은 응답은 내지 않음) · `LandingView.spec.js`(`settled` → `refresh`) | Vitest |
