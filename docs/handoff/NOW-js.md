@@ -1,30 +1,30 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-30 22:07 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-291-licenses
+갱신: 2026-12-01 08:50 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/ST-1-dataset-09
 
 ## 현재 기능
 
-**#291 참고 문서와 라이선스 화면(/licenses)** · 이슈 브랜치(spec 없음, 이슈 "제안"이 수용 기준) · 브랜치 `feature/issue-291-licenses` · 구현·문서 커밋 완료, **`/pr-review` 전** (PR 아직 없음)
+**ST-1 산출물 B — 09 데이터셋 대조 (앞당김)** · spec 없음 (로드맵 ST-1 12/15~12/20의 산출물 부분) · 브랜치 `feature/ST-1-dataset-09` · **PR #296** (Codex ✅ 13d191e, CI ✅ → 머지 대기)
+**다음: SF-1 시드 1차 플래그 확인** · spec `docs/specs/SF-1-seed-review-batch1.md` APPROVED · 브랜치 `feature/SF-1-seed-review-batch1` · 로드맵 12/04~12/05 (K-3c #289가 11/30 머지 → 앞당길 수 있음)
 
 ## 진행
 
-- ✅ 테스트 먼저(red→green): `LicensesView.spec.js`(DS-01 항목·링크·안내, `pickReferenceSources` 필드만·없으면 throw), `LandingFooter.spec.js`, `routes.spec.js` #291, `ConceptDetailView.spec.js` #291 출처 절 링크 `8924f89`
-- ✅ 구현: `frontend/scripts/referenceSources.mjs`(Vite 가상 모듈 `virtual:reference-sources`, DS-01 표시 필드만 번들), `views/concept/LicensesView.vue`, route `licenses`(concept.js), 랜딩 푸터·카드 상세 출처 절 링크, `frontend/CLAUDE.md` 한 줄 `8924f89`
-- ✅ 문서: 06 SC-28 행·절·흐름도·SC-01/SC-10 링크, 09 ⑥ 안내 위치 문단(⑥ 줄은 PR #289가 고치므로 건드리지 않음, merge-tree 충돌 없음) `92b63b8` (`Closes #291`)
-- ✅ verify fe 통과, build 결과 LicensesView 청크에만 목록·eval 메타 없음
+- ✅ K-3c PR #289 머지 확인 (11/30 22:59 KST) → develop 병합 (충돌 없음)
+- ✅ 09 대조 커밋 `13d191e` (리뷰 반영 뒤 4개를 push 전 하나로 합침): DS-01 21곳·DS-02 10건·DS-05 145장(카테고리·난이도·reference 140)·DS-09 일치. 고친 것: DS-03 검증 결과(결과만, 개수·구성 세부 없음)·DS-04(B 검수 + git 이력), DS-06 fixture 8종, DS-02·07 F-26a(11-25)·F-05b 상한, DS-06 derivedFrom DS-02-01, DS-08 F-22 T3, 4절 SD-1 완료일, 변경 이력 12-01, `datasets.json` DS-06·08 status
 
 ## 바로 다음 할 일
 
-1. `/pr-review`: ui-verifier로 `/licenses`(비로그인·회원, 1280·375, 다크) 스크린샷 → `docs/산출물/screens/SC-28-licenses-{desktop,mobile}.png` → 06 SC-28 절에 표. PR 설명 `.harness/pr-issue-291.md`, 공통 파일(vite.config.js·concept.js·ConceptDetailView.vue·LicensesView.vue·테스트 2개) 이유 적고 @whans1996 멘션. 로드맵 줄 없음(이슈 PR)
-2. PR #289 머지 뒤 09 DS-05·머리말 상태 줄 대조 → ST-1 때
-3. #267: dh-home 확인 댓글 오면 닫기
-4. 12/03 A→B K-3c 플래그 목록 받으면 SF-1(12/04~05, Sonnet/medium)
+1. PR #296 GitHub에서 머지 (CI ✅·Codex COMPLETE. ST-1 일부라 spec DONE·로드맵 날짜 변경 없음)
+2. SF-1 시작일 결정 (12/04 그대로 또는 앞당김 → 로드맵 SF-1 행·12/05 B→A 넘겨주기 행 수정, A에게 알림)
+3. `/implement SF-1` (Sonnet/medium): `git switch feature/SF-1-seed-review-batch1` → `git merge origin/develop` (충돌 `docs/로드맵.md` 넘겨주기 표: develop의 `11/30 K-3c` 행 + 내 `12/05 SF-1` 행 유지) → `node scripts/seed-check.mjs --be` → spec 부록 A 머리에 대상 장수 (AC1) → `cd backend && ./gradlew seedSource -Pjudge=none` → 작업표 `.harness/sf1/<category>__<slug>.md` (AC2) → ① 어긋남 27문장부터
+4. #267: dh-home 확인 댓글 오면 닫기
 
 ## 막힌 점 / 결정 필요
-- `origin/feature/issue-241-fe-deps-check`(11/27)는 NOW·작업로그 커밋만 있고 구현 없음. #241(하네스) 이어 갈지 정리할지 사람이 정한다
+- SF-1 앞당김 여부 (사용자)
 
 ## 주의
 
-- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- PR #289(K-3c)가 DS-01을 21곳으로 늘린다. 머지되면 /licenses도 다시 빌드할 때 자동으로 늘어난다(테스트는 파일을 읽어 비교)
+- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다** (09 DS-03에는 계획 범위·키 패턴·스택 일치 여부만 적음, 개수·구성 세부는 적지 않음)
+- NOW-js.md는 ST-1·SF-1 두 브랜치에서 모두 바뀐다. develop 머지 때 충돌하면 나중 PR 쪽 본문을 쓴다
+- `git stash list`에 `sf1-spec`이 남아 있다 (내용은 SF-1 브랜치에 반영됨, 사람이 지워도 된다)
