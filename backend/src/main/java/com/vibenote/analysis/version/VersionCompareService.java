@@ -22,6 +22,9 @@ public class VersionCompareService {
     /** analyses.removed_paths에 남기는 경로 수 상한. 개수는 removed_files에 모두 센다. */
     static final int MAX_REMOVED_PATHS = 200;
 
+    /** 면접 프롬프트에 넣는 바뀐 선별 파일 수 상한 (AC10). */
+    static final int MAX_PROMPT_CHANGED_FILES = 20;
+
     private final VersionCompareMapper mapper;
 
     public VersionCompareService(VersionCompareMapper mapper) {
@@ -80,6 +83,12 @@ public class VersionCompareService {
             mapper.copyConceptLinks(analysisId, slots);
         }
         mapper.markNewInVersion(analysisId);
+    }
+
+    /** 기준이 있는 분석의 새·바뀐 선별 파일 (중요도 내림차순 20개까지, AC10). 기준이 없으면 빈 목록. */
+    @Transactional(readOnly = true)
+    public List<ChangedPath> changedSelectedFiles(long analysisId) {
+        return mapper.findChangedSelectedFiles(analysisId, MAX_PROMPT_CHANGED_FILES);
     }
 
     private static ChangeType changeOf(FileHash file, String baseHash) {

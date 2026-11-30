@@ -39,4 +39,7 @@ public interface VersionCompareMapper {
             @Param("analysisId") long analysisId);
 
     List<AnalysisChangesResponse.NewConcept> findNewConcepts(@Param("analysisId") long analysisId);
+
+    List<ChangedPath> findChangedSelectedFiles(
+            @Param("analysisId") long analysisId, @Param("limit") int limit);
 }

@@ -176,4 +176,21 @@
         WHERE ac.analysis_id = #{analysisId} AND ac.new_in_version = TRUE
         ORDER BY ac.file_id IS NULL, ac.file_id, ac.concept_id
     </select>
+
+    <resultMap id="changedPath" type="com.vibenote.analysis.version.ChangedPath">
+        <constructor>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="change_type" javaType="com.vibenote.analysis.version.ChangeType"/>
+        </constructor>
+    </resultMap>
+
+    <!-- AC10: 기준이 있는 분석의 새·바뀐 선별 파일. 중요도 내림차순 limit개 -->
+    <select id="findChangedSelectedFiles" resultMap="changedPath">
+        SELECT f.path, f.change_type
+        FROM analysis_files f
+        JOIN analyses a ON a.id = f.analysis_id AND a.base_version_id IS NOT NULL
+        WHERE f.analysis_id = #{analysisId} AND f.selected = TRUE AND f.change_type IN ('ADDED', 'MODIFIED')
+        ORDER BY f.importance IS NULL, f.importance DESC, f.id
+        LIMIT #{limit}
+    </select>
 </mapper>

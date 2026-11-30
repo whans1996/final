@@ -6,6 +6,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
+import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -37,6 +38,7 @@ public class InterviewGenerator {
     private final LlmClient llm;
     private final PromptTemplates templates;
     private final InterviewProperties properties;
+    private final VersionCompareService versionCompareService;
 
     public InterviewGenerator(
             InterviewSaveService saveService,
@@ -44,13 +46,15 @@ public class InterviewGenerator {
             AnalysisConceptService conceptService,
             LlmClient llm,
             PromptTemplates templates,
-            InterviewProperties properties) {
+            InterviewProperties properties,
+            VersionCompareService versionCompareService) {
         this.saveService = saveService;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
         this.llm = llm;
         this.templates = templates;
         this.properties = properties;
+        this.versionCompareService = versionCompareService;
     }
 
     public void generate(long interviewId) {
@@ -113,7 +117,11 @@ public class InterviewGenerator {
                                 "concepts",
                                 input.concepts(),
                                 "files",
-                                input.files().isEmpty() ? InterviewPrompts.NONE : input.files()));
+                                input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
+                                "changedFiles",
+                                InterviewPrompts.changedFiles(
+                                        versionCompareService.changedSelectedFiles(
+                                                analysis.getId()))));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.INTERVIEW,

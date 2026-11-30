@@ -189,8 +189,8 @@ ALTER TABLE analysis_concepts
 
 - [x] 브랜치 `feature/P-1b-incremental-reanalysis`
 - [x] Flyway `V20__incremental_reanalysis.sql` + 해시 백필 테스트 (AC7 ✅)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC7·1·2·3·6·4·5·8·9·11 ✅
-- [ ] BE 구현 (green): 해시·기준 선택·비교(AC1·2·7 ✅) → 설명 복사(AC3·6 ✅) → 개념 복사·추출 축소(AC4·5 ✅) → 변경 API·상세 필드(AC8·9·11 ✅) → 면접 프롬프트(AC10)
+- [ ] AC별 실패 테스트 작성 (red 확인) — AC7·1·2·3·6·4·5·8·9·11·10 ✅
+- [ ] BE 구현 (green): 해시·기준 선택·비교(AC1·2·7 ✅) → 설명 복사(AC3·6 ✅) → 개념 복사·추출 축소(AC4·5 ✅) → 변경 API·상세 필드(AC8·9·11 ✅) → 면접 프롬프트(AC10 ✅) (BE 끝)
 - [ ] FE 구현 (green): "바뀐 부분" 탭 (AC12)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과

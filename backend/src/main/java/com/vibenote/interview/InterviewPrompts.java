@@ -6,6 +6,8 @@ import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainPrompts;
+import com.vibenote.analysis.version.ChangeType;
+import com.vibenote.analysis.version.ChangedPath;
 import com.vibenote.concept.ConceptStatus;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,6 +20,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * 면접 질문 프롬프트의 입력 조각 (I-1a AC2, 5.2절). 개요 → 파일 목록 → 개념 목록 → 줄 번호를 붙인 코드 순서로 채우고, 응답 검증에 쓸 파일 순서·코드를
@@ -26,6 +29,20 @@ import java.util.regex.Pattern;
 public final class InterviewPrompts {
 
     static final String NONE = "(없음)";
+
+    /** "이번 버전에서 바뀐 파일" 절 (P-1b AC10). 한 줄에 {@code - 경로 (새 파일|바뀜)}. 없으면 {@link #NONE}. */
+    static String changedFiles(List<ChangedPath> changed) {
+        if (changed.isEmpty()) {
+            return NONE;
+        }
+        return changed.stream()
+                .map(
+                        c ->
+                                "- "
+                                        + escapeDelimiters(c.path())
+                                        + (c.change() == ChangeType.ADDED ? " (새 파일)" : " (바뀜)"))
+                .collect(Collectors.joining("\n"));
+    }
 
     /** 잘린 코드의 마지막 줄이 번호 접두사까지 보이는지 ({@code 12: }). */
     private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: .*");
