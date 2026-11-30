@@ -93,4 +93,87 @@
         SET ac.new_in_version = (bc.concept_id IS NULL)
         WHERE ac.analysis_id = #{analysisId}
     </update>
+
+    <!-- AC8·AC9: 분석할 때 저장한 비교 결과를 읽는다. 기준 분석을 지금 삭제했으면 base_analysis_id는 NULL로 준다 -->
+    <resultMap id="changesHeader" type="com.vibenote.analysis.version.ChangesHeader">
+        <constructor>
+            <arg column="base_analysis_id" javaType="java.lang.Long"/>
+            <arg column="base_version_id" javaType="java.lang.Long"/>
+            <arg column="version_number" javaType="java.lang.Integer"/>
+            <arg column="commit_sha" javaType="java.lang.String"/>
+            <arg column="commit_message" javaType="java.lang.String"/>
+            <arg column="committed_at" javaType="java.time.LocalDateTime"/>
+            <arg column="removed_files" javaType="java.lang.Integer"/>
+            <arg column="removed_paths" javaType="java.util.List"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findChangesHeader" resultMap="changesHeader">
+        SELECT CASE WHEN ba.deleted_at IS NULL THEN ba.id END AS base_analysis_id,
+               a.base_version_id, v.number AS version_number, v.commit_sha, v.commit_message, v.committed_at,
+               a.removed_files, a.removed_paths
+        FROM analyses a
+        LEFT JOIN analyses ba ON ba.id = a.base_analysis_id
+        LEFT JOIN project_versions v ON v.id = a.base_version_id
+        WHERE a.id = #{analysisId}
+    </select>
+
+    <resultMap id="changeCounts" type="com.vibenote.analysis.version.ChangeCounts">
+        <constructor>
+            <arg column="added" javaType="_int"/>
+            <arg column="modified" javaType="_int"/>
+            <arg column="unchanged" javaType="_int"/>
+            <arg column="reused_explanations" javaType="_int"/>
+            <arg column="new_explanations" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 파일 수는 인덱스 전체, 설명 수는 선별 파일 기준 -->
+    <select id="countChanges" resultMap="changeCounts">
+        SELECT COALESCE(SUM(change_type = 'ADDED'), 0) AS added,
+               COALESCE(SUM(change_type = 'MODIFIED'), 0) AS modified,
+               COALESCE(SUM(change_type = 'UNCHANGED'), 0) AS unchanged,
+               COALESCE(SUM(selected AND explanation_reused), 0) AS reused_explanations,
+               COALESCE(SUM(selected AND NOT explanation_reused AND summary IS NOT NULL), 0) AS new_explanations
+        FROM analysis_files WHERE analysis_id = #{analysisId}
+    </select>
+
+    <resultMap id="changedFile" type="com.vibenote.analysis.version.AnalysisChangesResponse$ChangedFile">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="change_type" javaType="com.vibenote.analysis.version.ChangeType"/>
+            <arg column="selected" javaType="_boolean"/>
+            <arg column="explanation_reused" javaType="_boolean"/>
+            <arg column="role" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findChangedFiles" resultMap="changedFile">
+        SELECT id, path, change_type, selected, explanation_reused, CASE WHEN selected THEN role END AS role
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId} AND change_type IN ('ADDED', 'MODIFIED')
+        ORDER BY selected DESC, importance IS NULL, importance DESC, path
+    </select>
+
+    <resultMap id="newConcept" type="com.vibenote.analysis.version.AnalysisChangesResponse$NewConcept">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="category" javaType="java.lang.String"/>
+            <arg column="file_id" javaType="java.lang.Long"/>
+            <arg column="line_hint" javaType="java.lang.String"/>
+            <arg column="context_note" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 숨긴 카드는 뺀다 (삭제한 카드는 FK CASCADE로 연결이 없다) -->
+    <select id="findNewConcepts" resultMap="newConcept">
+        SELECT ac.concept_id, c.name, c.category, ac.file_id, ac.line_hint, ac.context_note
+        FROM analysis_concepts ac
+        JOIN concepts c ON c.id = ac.concept_id AND c.status &lt;&gt; 'HIDDEN'
+        WHERE ac.analysis_id = #{analysisId} AND ac.new_in_version = TRUE
+        ORDER BY ac.file_id IS NULL, ac.file_id, ac.concept_id
+    </select>
 </mapper>

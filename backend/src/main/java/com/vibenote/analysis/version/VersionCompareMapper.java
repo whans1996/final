@@ -30,4 +30,13 @@ public interface VersionCompareMapper {
     int copyConceptLinks(@Param("analysisId") long analysisId, @Param("limit") int limit);
 
     int markNewInVersion(@Param("analysisId") long analysisId);
+
+    ChangesHeader findChangesHeader(@Param("analysisId") long analysisId);
+
+    ChangeCounts countChanges(@Param("analysisId") long analysisId);
+
+    List<AnalysisChangesResponse.ChangedFile> findChangedFiles(
+            @Param("analysisId") long analysisId);
+
+    List<AnalysisChangesResponse.NewConcept> findNewConcepts(@Param("analysisId") long analysisId);
 }

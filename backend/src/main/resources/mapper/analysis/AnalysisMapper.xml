@@ -122,7 +122,8 @@
                (SELECT v.number FROM project_versions v WHERE v.id = a.project_version_id) AS version_number,
                (SELECT v.commit_sha FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_sha,
                (SELECT v.commit_message FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_message,
-               (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at
+               (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at,
+               (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number
         FROM analyses a
         WHERE <include refid="viewable"/>
     </select>

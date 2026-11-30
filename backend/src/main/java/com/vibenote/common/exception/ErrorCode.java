@@ -114,6 +114,10 @@ public enum ErrorCode {
     /** DONE 다시 만들기 횟수(interview.max-regenerations) 소진 (I-1a AC6). {limit}은 서비스가 채운다. */
     INTERVIEW_429(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 면접 질문 다시 만들기 횟수({limit}회)를 모두 썼습니다."),
 
+    // ── CHANGES (A P-1b) ──
+    /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
+    CHANGES_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다."),
+
     // ── REVIEW_PLAN (A F-15) ──
     /** 없는 계획, 다른 회원의 계획, PUBLISHED가 아닌 카드의 계획 (F-15 AC7). */
     REVIEW_PLAN_404(HttpStatus.NOT_FOUND, "복습 계획을 찾을 수 없습니다."),
