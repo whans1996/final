@@ -48,15 +48,414 @@
         "note" : null,
         "chars" : 126306
       },
-      "cardHash" : null,
-      "pageHash" : null,
-      "model" : null,
-      "respondedModel" : null,
-      "promptVersion" : null,
-      "judgedAt" : null,
-      "sentences" : [ ],
-      "flag" : false,
-      "flagReasons" : [ ]
+      "cardHash" : "b5e8774a7e77171f",
+      "pageHash" : "3fbcaf7fa62f2803",
+      "model" : "gpt-4.1-mini",
+      "respondedModel" : "gpt-4.1-mini-2025-04-14",
+      "promptVersion" : "seed-source-v2",
+      "judgedAt" : "2026-11-30",
+      "sentences" : [ {
+        "section" : "summary",
+        "no" : 1,
+        "text" : "DNS는 `api.example.com` 같은 도메인 이름을 IP 주소 같은 자원 레코드로 바꿔 주는 분산 이름 시스템이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에 DNS가 도메인 이름을 자원 레코드로 바꾼다 설명됨"
+      }, {
+        "section" : "summary",
+        "no" : 2,
+        "text" : "이름 공간은 트리 구조이고, 조회 결과는 TTL 동안 캐시된다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "이름 공간 트리 구조 및 TTL 캐시 관련 내용 명확한 언급 없음"
+      }, {
+        "section" : "body",
+        "no" : 3,
+        "text" : "도메인 이름 공간은 트리다(RFC 1034).",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 도메인 이름 공간이 트리 구조임을 명시함"
+      }, {
+        "section" : "body",
+        "no" : 4,
+        "text" : "이름은 노드에서 루트까지 가는 길의 라벨을 점으로 이은 것이고, 루트는 길이 0인 라벨이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "이름 구성이 노드에서 루트까지 경로라는 설명은 없음"
+      }, {
+        "section" : "body",
+        "no" : 5,
+        "text" : "각 이름에는 자원 레코드(RR)가 붙는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 각 이름에 자원 레코드가 링크된다고 기술됨"
+      }, {
+        "section" : "body",
+        "no" : 6,
+        "text" : "RR은 소유 이름·타입·클래스·TTL·데이터로 이뤄지며, 타입에는 `A`(호스트 주소), `CNAME`(별칭의 정식 이름), `MX`(메일 교환), `NS`(권한 있는 네임 서버), `SOA`(권한 영역의 시작) 등이 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 RR 구성과 타입 설명이 일치함"
+      }, {
+        "section" : "body",
+        "no" : 7,
+        "text" : "이름 공간은 존(zone) 단위로 나뉘고, 존의 완전한 데이터를 가진 네임 서버가 그 존의 권한(authoritative) 서버다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "이름 공간이 존 단위로 나뉜다는 직접적 언급 없음"
+      }, {
+        "section" : "body",
+        "no" : 8,
+        "text" : "애플리케이션은 리졸버(resolver)에게 묻고, 리졸버는 네임 서버를 차례로 물어 답을 찾는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "리졸버가 네임 서버에 질의한다는 내용은 있지만 구체적 처리 관계 언급 부족"
+      }, {
+        "section" : "body",
+        "no" : 9,
+        "text" : "받은 레코드는 TTL(초) 동안 캐시하며, TTL 0은 캐시하지 말라는 뜻이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에 TTL동안 캐시하며 TTL 0은 캐시 금지 설명 있음"
+      }, {
+        "section" : "body",
+        "no" : 10,
+        "text" : "배포 서버 IP를 바꿔도 이전 레코드가 TTL 동안 캐시에 남아 있을 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "서버 IP 변경과 TTL 캐시 영향 관련 구체적 설명 없음"
+      }, {
+        "section" : "body",
+        "no" : 11,
+        "text" : "이전 전에는 TTL을 미리 줄여 두면 전환이 빨라진다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에 TTL를 줄여 변경 전환이 빨라진다는 내용 포함됨"
+      }, {
+        "section" : "body",
+        "no" : 12,
+        "text" : "`CNAME`이 있는 이름에는 다른 데이터를 두지 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "CNAME이 있는 이름에는 다른 데이터가 없다는 규칙 명시 없음"
+      }, {
+        "section" : "body",
+        "no" : 13,
+        "text" : "별칭과 정식 이름의 데이터가 어긋나는 것을 막는 규칙이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "CNAME 별칭과 정식 이름 데이터 일치 규칙 기술 안됨"
+      }, {
+        "section" : "body",
+        "no" : 14,
+        "text" : "이름 비교는 대소문자를 구분하지 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "이름 비교에서 대소문자 구분 여부에 대한 설명 없음"
+      }, {
+        "section" : "body",
+        "no" : 15,
+        "text" : "`API.Example.com`과 `api.example.com`은 같은 이름이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "대소문자 차이 이름 동등성 직접 언급 없음"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 16,
+        "text" : "DNS는 인터넷의 전화번호부예요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "DNS를 전화번호부에 비유한 조언 어구임"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 17,
+        "text" : "사람이 외우기 쉬운 `example.com` 같은 이름을 컴퓨터가 접속할 때 쓰는 IP 주소로 찾아 줘요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "사람이 기억하기 쉬운 이름을 IP 주소로 찾아준다는 비유적 설명임"
+      }, {
+        "section" : "summary-junior",
+        "no" : 18,
+        "text" : "DNS는 도메인 이름을 `A`·`CNAME`·`MX`·`NS` 같은 자원 레코드로 해석한다.",
+        "verdict" : "CONTRADICTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2의 내용에 DNS가 도메인 이름을 자원 레코드로 해석한다는 표현은 없고, 이름을 자원명으로 매핑한다 설명"
+      }, {
+        "section" : "summary-junior",
+        "no" : 19,
+        "text" : "리졸버가 네임 서버에 질의해 답을 얻고, 레코드의 TTL(초) 동안 결과를 캐시한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에 리졸버가 네임 서버에 질의, TTL동안 캐시한다 언급 있음"
+      }, {
+        "section" : "summary-senior",
+        "no" : 20,
+        "text" : "DNS는 이름 공간을 존으로 나눠 관리 권한을 위임하고 캐시로 부하를 줄이는 대신, 바뀐 데이터가 모든 곳에 즉시 반영되지 않는 것을 받아들인 설계다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "DNS 설계가 느슨한 일관성을 받아들인다는 설명 부재"
+      }, {
+        "section" : "summary-senior",
+        "no" : 21,
+        "text" : "TTL이 일관성과 부하 사이의 손잡이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "TTL이 일관성과 부하 사이 손잡이라는 명확한 기술 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "DNS는 전화번호부와 비슷해요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "DNS를 전화번호부와 비슷하게 표현한 조언적 문장임"
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "친구 이름만 알면 번호부에서 전화번호를 찾아 전화를 걸 수 있듯이, 브라우저도 `example.com`이라는 이름으로 DNS에 물어 IP 주소를 받은 뒤 그 주소로 접속해요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 구문의 일반적 설명으로 공식 문서 근거 아님"
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "전화번호부는 한 권이 아니라 지역별로 나뉘어 있어요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "전화번호부 지역별 나눔 비유 표현으로 문서 근거 미확인"
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "DNS도 `com` 아래 `example`, 그 아래 `www`처럼 나무 모양으로 나뉘어 있고, 각 부분은 그 부분을 책임지는 서버가 관리해요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 27 ],
+        "reason" : "단락 2,27에서 트리 구조와 책임 서버 관리 설명됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 26,
+        "text" : "한 번 찾은 번호는 잠시 메모해 두었다가 다시 쓰는데, 얼마나 오래 메모해 둘지는 TTL이 정해요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 캐시 유지 시간은 TTL로 정한다고 명시됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 27,
+        "text" : "**도메인 이름**: `www.example.com`처럼 점으로 나눈 이름이에요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "도메인 이름의 점으로 나눈 구성 직접적 정의 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 28,
+        "text" : "점 사이 한 칸을 라벨이라고 해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "라벨 정의에 대한 명확한 설명 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 29,
+        "text" : "**IP 주소**: 네트워크에서 컴퓨터를 찾아가는 숫자 주소예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "IP 주소 정의에 대한 문서 근거 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 30,
+        "text" : "**레코드**: 이름에 붙은 정보 한 줄이에요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "레코드 정의 명확히 기술 안됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 31,
+        "text" : "`A` 레코드는 IP 주소를 담아요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에 A 레코드는 호스트 주소임 명시됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 32,
+        "text" : "**TTL**: 찾은 결과를 몇 초 동안 다시 써도 되는지 나타내는 숫자예요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "TTL이 찾은 결과를 캐시하는 시간으로 설명됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 33,
+        "text" : "프로젝트를 배포하며 도메인을 서버에 연결할 때, 주소를 바꿨는데 예전 서버로 접속될 때 DNS를 만나게 돼요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "프로젝트 배포 시 이전 서버 붙음 현상 공식 문서 언급 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 34,
+        "text" : "RR 하나는 소유 이름, 타입(`A`·`CNAME`·`MX`·`NS`·`SOA`·`PTR` 등), 클래스(보통 `IN`), TTL, 데이터(RDATA)로 이뤄진다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에 RR 구성 요소와 타입에 대한 상세 설명 포함됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "라벨은 63옥텟 이하, 이름 전체는 255옥텟 이하다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "라벨 및 이름 길이 제한 관련 내용 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "애플리케이션이 리졸버에 이름을 묻는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "애플리케이션이 리졸버에 질의하는 구체적 기술 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "운영체제 안의 단순한 스텁 리졸버는 재귀 질의를 처리해 주는 네임 서버 목록에 기대어 답을 받는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "스텁 리졸버와 재귀 질의 처리 관련 설명 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "재귀 질의를 받은 네임 서버는 캐시에 답이 없으면 루트 쪽부터 권한 서버를 따라 내려가며 반복(iterative) 질의를 한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "재귀 질의 처리 절차 설명 부재"
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "각 서버는 답이나 \"다음에 물어볼 서버\"를 돌려준다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "네임 서버가 답이나 다음 서버를 반환한다는 명확 설명 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 40,
+        "text" : "답에 `CNAME`이 있으면 정식 이름으로 다시 찾는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "CNAME 발견 시 재조회 처리 절차 명시 안됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 41,
+        "text" : "받은 RR은 TTL 동안 캐시되어 같은 질의에 바로 쓰인다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "RR을 TTL동안 캐시한다는 내용 단락 2에 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 42,
+        "text" : "모든 서버가 전체 이름을 알 수 없으므로, 각 존의 권한 서버가 자기 부분만 책임지고 아래 존은 `NS` 레코드로 위임한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "서버가 자신의 존만 책임지고 다른 존은 NS 레코드로 위임한다 설명 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 43,
+        "text" : "캐시가 있어서 매번 루트까지 올라가지 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "캐시 때문에 매번 루트까지 안 간다는 구절 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 44,
+        "text" : "이름이 없다는 응답(부정 응답)도 캐시될 수 있고, 그 시간은 `SOA`의 MINIMUM 필드가 정한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "부정 응답 캐시와 SOA MINIMUM 관련 내용 언급 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 45,
+        "text" : "레코드를 막 추가했는데 안 보이면 이 캐시를 의심한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "레코드 추가 후 캐시 의심하는 내용 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 46,
+        "text" : "재귀(RD·RA 비트)는 선택 기능이다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "재귀 비트 선택 기능 설명 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 47,
+        "text" : "모든 네임 서버가 재귀 질의를 처리해 주지는 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "모든 네임 서버가 재귀 질의를 처리하지 않는다는 내용 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 48,
+        "text" : "DNS가 이름 공간을 존으로 쪼갠 이유는 관리 책임을 나누기 위해서다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "이름 공간을 존으로 쪼개 관리 책임 분담한다는 설명 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 49,
+        "text" : "상위 존은 하위 존의 `NS`만 알고 데이터는 위임하므로, 각 조직이 자기 이름을 독립적으로 바꿀 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "상위 존이 하위 존 NS만 알고 위임하는 구조에 관한 설명 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 50,
+        "text" : "그 대가로 데이터는 여러 캐시에 흩어지고, 갱신은 TTL이 지나야 퍼진다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "데이터가 캐시에 흩어지고 갱신은 TTL 이후 라는 내용 누락"
+      }, {
+        "section" : "body-senior",
+        "no" : 51,
+        "text" : "RFC 1034는 이 느슨한 일관성을 의도한 설계로 다룬다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "RFC 1034가 느슨한 일관성 설계를 다룬다고 기술 안됨"
+      }, {
+        "section" : "body-senior",
+        "no" : 52,
+        "text" : "**TTL**: 길면 질의 부하와 지연이 줄지만 변경 반영이 늦다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "TTL 길면 부하 감축, 변경 반영 지연 설명 문서에 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 53,
+        "text" : "서버 이전·장애 전환을 앞두면 미리 짧게 내린다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "서버 이전·장애 전환 시 미리 TTL 줄인다는 내용 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 54,
+        "text" : "**CNAME 대 A**: `CNAME`은 이름을 다른 이름에 묶어 관리 지점을 하나로 만들지만, 해석 단계가 한 번 늘고 그 이름에 다른 레코드를 둘 수 없다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "CNAME 대 A 비교 설명 부재"
+      }, {
+        "section" : "body-senior",
+        "no" : 55,
+        "text" : "RFC 1034는 모든 존을 최소 두 서버에서 제공하라고 요구한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "모든 존에 최소 두 서버 제공 요구 명확한 언급 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 56,
+        "text" : "권한 서버가 하나뿐이면 그 서버 장애가 곧 이름 전체 장애다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "권한 서버 하나면 장애 발생하는 점 설명 안 됨"
+      }, {
+        "section" : "body-senior",
+        "no" : 57,
+        "text" : "부정 응답 캐시 때문에, 레코드를 만들기 전에 미리 조회해 보면 \"없음\"이 한동안 남을 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "부정 응답 캐시로 조회 전에 없음 상태 남는다는 내용 누락"
+      } ],
+      "flag" : true,
+      "flagReasons" : [ "어긋남 1", "근거 없음 38/52" ]
     },
     "cs/hash-table" : {
       "reference" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html",
@@ -2030,13 +2429,440 @@
         "note" : null,
         "chars" : 4845
       },
-      "cardHash" : null,
-      "pageHash" : null,
-      "model" : null,
-      "respondedModel" : null,
-      "promptVersion" : null,
-      "judgedAt" : null,
-      "sentences" : [ ],
+      "cardHash" : "562c1e9961d85170",
+      "pageHash" : "647d3d30c4f2a78f",
+      "model" : "gpt-4.1-mini",
+      "respondedModel" : "gpt-4.1-mini-2025-04-14",
+      "promptVersion" : "seed-source-v2",
+      "judgedAt" : "2026-11-30",
+      "sentences" : [ {
+        "section" : "summary",
+        "no" : 1,
+        "text" : "옵셔널 체이닝 `?.`은 앞의 값이 `null`이나 `undefined`이면 오류 대신 `undefined`를 돌려주고, 널 병합 `??`는 그 결과가 비었을 때 기본값을 준다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 10 ],
+        "reason" : "단락 10에 옵셔널 체이닝 ?.의 동작과 널 병합 ??의 기본값 제공 기능 설명 있음"
+      }, {
+        "section" : "summary",
+        "no" : 2,
+        "text" : "아직 안 온 데이터를 다룰 때 쓴다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "공식 문서에 '아직 안 온 데이터' 사용의 구체적 언급이 없음"
+      }, {
+        "section" : "body",
+        "no" : 3,
+        "text" : "`obj?.prop`은 `obj`가 `null` 또는 `undefined`이면 TypeError 없이 `undefined`가 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 10, 14 ],
+        "reason" : "단락 10과 14에 obj?.prop이 null 또는 undefined일 때 undefined 반환 설명 있음"
+      }, {
+        "section" : "body",
+        "no" : 4,
+        "text" : "앞이 비어 있으면 뒤쪽 식은 아예 평가하지 않는다(단락 평가).",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60 ],
+        "reason" : "단락 60에서 앞이 nullish면 뒤쪽 식 평가하지 않는다고 명시"
+      }, {
+        "section" : "body",
+        "no" : 5,
+        "text" : "`obj?.[x++]`에서 `obj`가 없으면 `x`는 늘지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 62, 60 ],
+        "reason" : "단락 62 예제에서 obj?.[x++]에서 obj가 null이면 x++ 평가 안 함 확인 가능"
+      }, {
+        "section" : "body",
+        "no" : 6,
+        "text" : "대괄호 접근 `arr?.[0]`, 함수 호출 `onError?.(msg)`에도 쓸 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 47, 53, 46, 48 ],
+        "reason" : "단락 47,53에 대괄호 접근, 단락 43 등에 호출 옵션 체이닝 사용 확인"
+      }, {
+        "section" : "body",
+        "no" : 7,
+        "text" : "`customer?.city ?? \"알 수 없음\"`처럼 `??`와 함께 써서 값이 없을 때 보여 줄 기본값을 정한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 68, 70 ],
+        "reason" : "단락 68과 70에 ??와 optional chaining 같이 사용하여 기본값 지정 설명"
+      }, {
+        "section" : "body",
+        "no" : 8,
+        "text" : "할당문 왼쪽에는 쓸 수 없다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 48, 50 ],
+        "reason" : "단락 48, 50 에서 왼쪽 할당문에 ?. 사용할 수 없다고 명시"
+      }, {
+        "section" : "body",
+        "no" : 9,
+        "text" : "`obj?.name = \"a\"`는 SyntaxError다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 50 ],
+        "reason" : "단락 50 코드로 obj?.name = 'a'는 SyntaxError임을 보여 줌"
+      }, {
+        "section" : "body",
+        "no" : 10,
+        "text" : "`fn?.()`은 속성이 없을 때만 넘어간다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 43, 48 ],
+        "reason" : "단락 43에서 fn?.() 호출함수를 optional chaining으로 호출, 없으면 넘어감 설명"
+      }, {
+        "section" : "body",
+        "no" : 11,
+        "text" : "속성은 있는데 함수가 아니면 여전히 TypeError가 난다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 36 ],
+        "reason" : "단락 36에 속성은 있지만 함수가 아니면 TypeError 발생 명확히 기술"
+      }, {
+        "section" : "body",
+        "no" : 12,
+        "text" : "선언되지 않은 변수 앞에는 쓸 수 없다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 12 ],
+        "reason" : "단락 12에서 선언되지 않은 루트 객체에 optional chaining 사용할 수 없음 언급"
+      }, {
+        "section" : "body",
+        "no" : 13,
+        "text" : "선언은 되어 있고 값이 `undefined`인 변수에는 쓸 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 12 ],
+        "reason" : "단락 12에서 선언은 되어 있고 값이 undefined인 경우에 사용 가능하다고 설명"
+      }, {
+        "section" : "body",
+        "no" : 14,
+        "text" : "`||`는 `0`이나 빈 문자열도 기본값으로 바꾸지만 `??`는 `null`·`undefined`일 때만 바꾼다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 76 ],
+        "reason" : "널 병합 연산자는 null이나 undefined일 때만 기본값을 주며, ||는 0이나 빈 문자열 등도 변경함 명시됨"
+      }, {
+        "section" : "body",
+        "no" : 15,
+        "text" : "개수 0을 그대로 보여 줘야 하면 `??`를 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 76 ],
+        "reason" : "0 값을 그대로 보여줘야 하면 ?? 사용하라는 내용이 널 병합 연산자 설명에 포함됨"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 16,
+        "text" : "`?.`는 \"있으면 열어 보고, 없으면 그냥 넘어가요\"라는 뜻의 조심스러운 점(.)이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 표현으로서 동작 설명보다는 학습 조언에 해당"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 17,
+        "text" : "`??`는 결과가 비었을 때 대신 쓸 값을 정해 줘요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 표현으로 핵심 동작보다는 학습 권장 설명임"
+      }, {
+        "section" : "summary-junior",
+        "no" : 18,
+        "text" : "`a?.b`, `a?.[key]`, `a?.()`는 `a`가 `null`·`undefined`이면 나머지를 평가하지 않고 `undefined`를 반환한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 17, 41 ],
+        "reason" : "단락 17,41 에 a?.b, a?.[key], a?.()가 nullish일 때 평가하지 않고 undefined 반환 명시"
+      }, {
+        "section" : "summary-junior",
+        "no" : 19,
+        "text" : "`??`는 왼쪽이 `null`·`undefined`일 때 오른쪽 값을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 68, 70 ],
+        "reason" : "단락 68,70에서 ??는 null이나 undefined일 때 오른쪽 값을 사용한다고 명확히 설명"
+      }, {
+        "section" : "summary-senior",
+        "no" : 20,
+        "text" : "`?.`은 `null` 검사 분기를 식 하나로 줄여 주지만, 값이 없어야 할 곳에서도 조용히 `undefined`를 만들어 오류를 뒤로 미룬다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 54, 55 ],
+        "reason" : "단락 54,55에서 ?.이 null 검사 분기를 줄여주지만 없으면 undefined 만듦 명시됨"
+      }, {
+        "section" : "summary-senior",
+        "no" : 21,
+        "text" : "어디까지가 정말 없어도 되는 값인지 정하고 써야 한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습 조언으로서 공식 문서 내 동작 설명 아님"
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "친구 집에 택배를 가지러 갔다고 생각해 보세요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "택배 비유는 동작 설명이 아니라 학습 조언/비유임"
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "보통의 점(`.`)은 집이 없어도 문을 열려다 넘어져서 프로그램이 멈춰요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 9, 10 ],
+        "reason" : "일반 점(.) 연산자는 null이나 undefined 에서 오류 발생하는 점 문서에서 명확히 설명"
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "`?.`는 \"집이 있으면 문을 열고, 없으면 그냥 빈손으로 돌아와요\"라는 조심스러운 방법이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 설명이므로 'ADVICE' 판정"
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "빈손은 `undefined`라는 값으로 돌아와요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 표현으로 학습 조언에 해당"
+      }, {
+        "section" : "body-beginner",
+        "no" : 26,
+        "text" : "`??`는 빈손으로 돌아왔을 때 대신 쓸 물건을 정해 두는 거예요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 학습 설명임"
+      }, {
+        "section" : "body-beginner",
+        "no" : 27,
+        "text" : "`user?.name ?? \"손님\"`이라고 쓰면 이름이 없을 때 \"손님\"이 화면에 나와요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "'user?.name ?? \"손님\"'과 같은 구체적 예시는 문서 내에 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 28,
+        "text" : "`null`: \"값이 비어 있다\"고 일부러 넣어 둔 값",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "null의 의미에 대한 공식 문서 명시적 정의 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 29,
+        "text" : "`undefined`: 아직 값이 정해지지 않았다는 뜻의 값",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "undefined의 의미에 대한 공식 문서 명확한 정의는 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 30,
+        "text" : "단락 평가: 앞에서 결과가 정해지면 뒤쪽 코드는 실행하지 않는 것",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 59, 60 ],
+        "reason" : "단락 59,60에서 단락 평가 의미와 동작을 명확히 설명함"
+      }, {
+        "section" : "body-beginner",
+        "no" : 31,
+        "text" : "TypeError: 없는 것의 속성을 읽으려 할 때 나는 대표적인 오류",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 9, 11 ],
+        "reason" : "단락 9,11에서 없는 속성 접근시 TypeError 발생 기본 설명 있음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 32,
+        "text" : "Vue 화면은 서버 응답이 오기 전에 먼저 그려져요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "Vue 프레임워크 관련 내용으로 공식 문서에 언급 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 33,
+        "text" : "그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? \"불러오는 중\" }}` 같은 코드가 자주 나와요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AI 작성 템플릿 예시 없고 공식 문서와 관련 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 34,
+        "text" : "데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "화면 깨짐 방지 목적은 문서 내에 언급되지 않음"
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "세 가지 모양이 있다: 속성 `a?.b`, 계산된 속성·배열 `a?.[expr]`, 호출 `a?.(args)`.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 17, 35 ],
+        "reason" : "단락 17,35에서 optional chaining의 세 가지 형태 설명됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "`a?.b`는 개념상 `a === null || a === undefined ? undefined : a.b`와 같다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28, 29 ],
+        "reason" : "단락 28,29에서 a?.b의 개념상 동작이 조건문과 같음 설명함"
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "다만 실제로 임시 변수를 만들지는 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28, 29 ],
+        "reason" : "단락 28,29에 실제로 임시 변수를 만들지는 않는다고 명시함"
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "여러 단계를 이어 쓸 수 있다: `order.customer?.address?.city`.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 64 ],
+        "reason" : "단락 64에서 여러 단계 연결한 optional chaining 예시와 설명 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "콜백이 선택 사항일 때 `if (onError) onError(msg)` 대신 `onError?.(msg)`로 쓸 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 41, 43, 39 ],
+        "reason" : "단락 39,41,43에서 callback 선택 시 optional chaining 사용 설명 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 40,
+        "text" : "`?.` 왼쪽 식을 평가한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60, 61 ],
+        "reason" : "단락 60,61에서 ?. 왼쪽 식을 평가하고 평가 중지 조건 설명"
+      }, {
+        "section" : "body-junior",
+        "no" : 41,
+        "text" : "그 값이 `null`이나 `undefined`이면 거기서 멈추고 전체 결과를 `undefined`로 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60, 61 ],
+        "reason" : "단락 60,61에서 left 값이 nullish면 멈추고 전체 결과 undefined임 명시"
+      }, {
+        "section" : "body-junior",
+        "no" : 42,
+        "text" : "오른쪽의 대괄호 안 식이나 함수 인자는 평가하지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60, 62 ],
+        "reason" : "단락 60,62에서 오른쪽 대괄호 안 식이나 함수 인자 평가하지 않는다고 함"
+      }, {
+        "section" : "body-junior",
+        "no" : 43,
+        "text" : "아니면 평소처럼 속성을 읽거나 함수를 호출한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60, 61 ],
+        "reason" : "왼쪽에 값이 있으면 평소처럼 속성 읽거나 함수 호출, 단락 60,61 참조"
+      }, {
+        "section" : "body-junior",
+        "no" : 44,
+        "text" : "그 결과를 `??`가 받아, `null`·`undefined`이면 오른쪽 기본값으로 바꾼다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 68, 70 ],
+        "reason" : "단락 68,70에서 ?. 결과를 ?? 가 받아 nullish면 기본값으로 바꿈"
+      }, {
+        "section" : "body-junior",
+        "no" : 45,
+        "text" : "멈추는 지점이 왼쪽 검사 직후이기 때문에 `obj?.[x++]`처럼 부수 효과가 있는 식은 `obj`가 없으면 실행되지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 62, 60 ],
+        "reason" : "단락 62,60에서 obj?.[x++]에서 obj 없으면 x++ 실행 안 함"
+      }, {
+        "section" : "body-junior",
+        "no" : 46,
+        "text" : "`obj?.a = 1`은 SyntaxError다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 50 ],
+        "reason" : "obj?.a=1은 SyntaxError라는 단락 50 근거 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 47,
+        "text" : "쓰기 전에는 `if (obj)`로 확인한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "'if (obj) 확인한다'는 학습 조언에 해당"
+      }, {
+        "section" : "body-junior",
+        "no" : 48,
+        "text" : "`api.save?.()`는 `save`가 없을 때만 넘어간다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 43 ],
+        "reason" : "api.save?.()가 save 없을 때만 넘어간다는 단락 43 설명 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 49,
+        "text" : "`api` 자체가 비어 있을 수 있으면 `api?.save?.()`로 쓴다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "api?.save?.()와 관련한 구체적 문장 없어 확인 불가"
+      }, {
+        "section" : "body-junior",
+        "no" : 50,
+        "text" : "`count || 10`은 `count`가 `0`이어도 10이 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 76 ],
+        "reason" : "단락 76에서 count || 10 시 0이라도 10으로 바뀐다고 설명"
+      }, {
+        "section" : "body-junior",
+        "no" : 51,
+        "text" : "0을 살려야 하면 `count ?? 10`을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 76 ],
+        "reason" : "0을 살려야 할 때 ??를 쓰라는 내용 단락 76에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 52,
+        "text" : "`?.`은 `null`·`undefined` 확인과 접근을 한 연산자로 묶어, 중간 값이 비어 있을 수 있는 경로를 짧게 쓰게 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 9, 11 ],
+        "reason" : "?.는 nullish 확인과 접근을 한 연산자로 묶는 역할이라고 함"
+      }, {
+        "section" : "body-senior",
+        "no" : 53,
+        "text" : "왼쪽이 비면 나머지 식 전체를 건너뛰므로 확인 코드와 같은 의미를 유지한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60 ],
+        "reason" : "단락 60에서 왼쪽이 nullish면 뒤 식 평가 안 함"
+      }, {
+        "section" : "body-senior",
+        "no" : 54,
+        "text" : "값이 없어서는 안 되는 곳에 `?.`을 붙이면 오류가 나야 할 지점에서 `undefined`가 조용히 흘러간다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 54, 55 ],
+        "reason" : "?., 값 없을 때 조용히 undefined 만드는 점 단락 54,55에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 55,
+        "text" : "문제는 훨씬 뒤에서 엉뚱한 화면이나 잘못된 요청으로 드러난다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 55 ],
+        "reason" : "단락 55에서 훨씬 뒤에서 문제 드러난다고 기술함"
+      }, {
+        "section" : "body-senior",
+        "no" : 56,
+        "text" : "또 `fn?.()`은 함수가 아닌 값까지 막아 주지는 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 36 ],
+        "reason" : "fn?.()는 함수 아닌 값까지 막지 않고 TypeError 발생한다 단락 36 확인"
+      }, {
+        "section" : "body-senior",
+        "no" : 57,
+        "text" : "명시적 확인(`if (!user) return`): 값이 없을 때 해야 할 일이 따로 있으면 분기가 의도를 더 잘 드러낸다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "명시적 확인을 권장하는 학습 조언에 해당"
+      }, {
+        "section" : "body-senior",
+        "no" : 58,
+        "text" : "`?.` 뒤에 `??`: 비었을 때 보여 줄 값이 정해져 있으면 둘을 묶어 한 식으로 끝낸다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 68 ],
+        "reason" : "?. 뒤에 ??를 함께 써서 값이 없을 때 보여 줄 값 정하는 것 단락 68에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 59,
+        "text" : "AI 코드는 모든 점을 `?.`으로 바꾸는 경향이 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AI가 모든 점을 ?.으로 바꾼다는 구체적 내용 문서에 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 60,
+        "text" : "로그인한 사용자의 `id`처럼 반드시 있어야 하는 값까지 `?.`로 감싸면, 그 값이 빠진 버그를 테스트에서 놓친다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "버그 테스트 조언으로 공식 문서 사실 검증 대상 아님"
+      }, {
+        "section" : "body-senior",
+        "no" : 61,
+        "text" : "비어 있어도 되는 경로에만 쓴다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비어도 되는 경로에만 써야 한다는 권장 조언임"
+      } ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -5092,72 +5918,359 @@
       "flagReasons" : [ "근거 없음 12/15" ]
     },
     "spring/ioc-container-bean" : {
-      "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html",
-      "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/beans/introduction.html",
+      "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/basics.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/beans/basics.html",
       "open" : {
         "ok" : true,
         "status" : 200,
         "note" : null,
         "chars" : 12923
       },
-      "cardHash" : "4b39cd7b7b80e357",
-      "pageHash" : "5c3210cb68b03366",
+      "cardHash" : "18ae5cba7028a0f2",
+      "pageHash" : "70994772fd1d2acb",
       "model" : "gpt-4.1-mini",
       "respondedModel" : "gpt-4.1-mini-2025-04-14",
-      "promptVersion" : "seed-source-v1",
-      "judgedAt" : "2026-11-29",
+      "promptVersion" : "seed-source-v2",
+      "judgedAt" : "2026-11-30",
       "sentences" : [ {
         "section" : "summary",
         "no" : 1,
         "text" : "스프링은 객체를 직접 new 하지 않고 컨테이너가 만들어 관리한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 2 ],
-        "reason" : "단락 2에 스프링 IoC 원리를 설명하며 객체 생성 제어를 프레임워크가 하는 것으로 언급됨"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "문장과 정확히 일치하는 new 사용 안함 관련 내용이 명시적으로 없음"
       }, {
         "section" : "summary",
         "no" : 2,
         "text" : "컨테이너가 관리하는 객체를 빈(Bean)이라 부르고, 객체 생성의 제어권이 개발자에서 프레임워크로 넘어간 것을 제어의 역전(IoC)이라 한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 2, 10 ],
-        "reason" : "단락 2와 10에서 컨테이너가 생성한 객체를 빈이라 하며 IoC 개념을 설명함"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "빈 정의와 IoC 개념 설명은 없고 추론 불가"
       }, {
         "section" : "body",
         "no" : 3,
         "text" : "`ApplicationContext`가 빈을 만들고, 의존 관계를 연결하고, 생명주기를 관리한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4, 9 ],
-        "reason" : "단락 4,9에 ApplicationContext가 빈을 만들고 관리하는 역할 언급됨"
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 ApplicationContext가 빈 생성, 설정, 조립 책임이라고 명시"
       }, {
         "section" : "body",
         "no" : 4,
         "text" : "기본적으로 빈은 애플리케이션에 하나만 만들어지는 싱글톤이다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "싱글톤이 기본이라는 내용은 공식 문서에서 확인 불가함"
+        "reason" : "싱글톤 빈 기본값 관련 공식 언급 없음"
       }, {
         "section" : "body",
         "no" : 5,
         "text" : "`@Service`, `@Repository`, `@Controller`, `@Configuration`의 `@Bean` 메서드가 모두 빈을 등록하는 방법이다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "애노테이션을 통한 빈 등록 방법은 공식 문서에 없음"
+        "reason" : "@Service, @Repository 등 구체적 등록 방법 설명 부재"
       }, {
         "section" : "body",
         "no" : 6,
         "text" : "싱글톤 빈은 여러 요청이 동시에 쓴다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "싱글톤 빈이 여러 요청에서 동시에 사용된다는 설명은 공식 문서에 없음"
+        "reason" : "동시 요청에 따른 싱글톤 빈 동작 정보 없음"
       }, {
         "section" : "body",
         "no" : 7,
         "text" : "빈 필드에 요청별 상태(현재 사용자 등)를 저장하면 요청끼리 섞인다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "빈 필드에 요청별 상태 저장시 문제점은 공식 문서에 나타나지 않음"
+        "reason" : "빈 필드 상태 저장과 섞임 관련 언급 없음"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 8,
+        "text" : "IoC 컨테이너는 스프링이 객체를 대신 만들어 보관하고 필요한 곳에 넣어 주는 창고 관리자 같은 존재예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "IoC 컨테이너 비유는 문서 내 없음"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 9,
+        "text" : "그 창고가 맡아 관리하는 객체를 빈이라고 불러요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "빈 용어 정의에 대한 직접 근거가 없음"
+      }, {
+        "section" : "summary-junior",
+        "no" : 10,
+        "text" : "`ApplicationContext`가 IoC 컨테이너다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 ApplicationContext가 Spring IoC 컨테이너라고 명시"
+      }, {
+        "section" : "summary-junior",
+        "no" : 11,
+        "text" : "설정 메타데이터(`@Service` 같은 애너테이션, `@Configuration` 클래스의 `@Bean` 메서드, XML)를 읽어 빈을 만들고 설정하고 서로 연결한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 8, 9, 10, 11, 12, 13 ],
+        "reason" : "단락들에서 설정 메타데이터 종류와 빈 생성 및 조립 언급"
+      }, {
+        "section" : "summary-senior",
+        "no" : 12,
+        "text" : "컨테이너를 설정 형식과 분리해 애너테이션·Java·XML 설정을 섞어 쓸 수 있게 했고, 코드는 `getBean` 없이 주입만 받아 스프링 API에 묶이지 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "설정 형식 분리와 getBean 호출 없이 주입 관련 설명 부재"
+      }, {
+        "section" : "summary-senior",
+        "no" : 13,
+        "text" : "대신 객체 조립 과정은 설정을 따라가야 보인다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "객체 조립 과정 가시성에 관한 설명 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 14,
+        "text" : "식당 주방을 떠올려 보세요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "식당 주방 비유 존재하지 않음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 15,
+        "text" : "요리사가 재료를 직접 사러 가지 않고, 주방 관리자가 미리 준비해 둔 재료를 받아서 요리만 해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "요리사와 주방 관리자 비유 언급 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 16,
+        "text" : "스프링에서는 IoC 컨테이너가 이 주방 관리자 역할을 해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "IoC 컨테이너를 주방 관리자에 비유하는 내용 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 17,
+        "text" : "내 클래스는 \"이런 객체가 필요해요\"라고 적어 두기만 하고, 실제로 만들어 건네는 일은 컨테이너가 해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "클래스가 필요 객체 선언만 하고 컨테이너가 실제 생성한다는 명확한 언급 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 18,
+        "text" : "IoC(제어의 역전): 객체를 만드는 주도권이 내 코드에서 프레임워크로 넘어간 것을 말해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "IoC 정의나 제어권 전환 설명 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 19,
+        "text" : "빈(Bean): 컨테이너가 만들고 관리하는 객체예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "빈 용어의 정의가 명시되지 않음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 20,
+        "text" : "서비스, 저장소(DAO), 웹 컨트롤러 같은 것들이 보통 빈이 돼요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "서비스, DAO, 컨트롤러가 빈 대상이라는 명확한 근거 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 21,
+        "text" : "설정 메타데이터: 컨테이너에게 \"무엇을 어떻게 만들고 연결할지\" 알려 주는 설명서예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "설정 메타데이터 정의가 직접적으로 설명되지 않음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "애너테이션, 설정 클래스, XML 파일로 쓸 수 있어요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 8, 9, 10, 11, 12, 13, 14, 15 ],
+        "reason" : "애너테이션, 설정 클래스, XML이 설정 메타데이터 유형으로 언급됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "스프링 부트 프로젝트에서는 실행할 때 컨테이너가 자동으로 만들어지기 때문에 직접 만들 일이 거의 없어요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "단락 4에서 스프링 부트가 컨테이너를 자동 부트스트랩한다고 기술"
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "대신 `@Service`가 붙은 클래스나, 생성자 파라미터로 다른 객체를 받는 코드를 보면 \"아, 이건 컨테이너가 넣어 주는구나\" 하고 이해하면 돼요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "@Service 붙은 클래스와 생성자 주입 관련 이해에 관한 공식 설명 없음"
+      }, {
+        "section" : "body-junior",
+        "no" : 25,
+        "text" : "`org.springframework.context.ApplicationContext` 인터페이스가 IoC 컨테이너를 나타낸다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "ApplicationContext 인터페이스가 IoC 컨테이너를 나타낸다고 직접 명시"
+      }, {
+        "section" : "body-junior",
+        "no" : 26,
+        "text" : "빈을 생성(instantiate)하고, 설정(configure)하고, 서로 조립(assemble)한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "빈 생성, 설정, 조립 역할을 ApplicationContext가 수행한다고 명시"
+      }, {
+        "section" : "body-junior",
+        "no" : 27,
+        "text" : "컨테이너는 설정 메타데이터를 읽어 무엇을 만들지 안다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 8 ],
+        "reason" : "컨테이너가 설정 메타데이터를 읽어 무엇을 만들지 안다고 함"
+      }, {
+        "section" : "body-junior",
+        "no" : 28,
+        "text" : "컴포넌트 클래스에 단 애너테이션, `@Configuration` 클래스의 `@Bean` 메서드, XML·Groovy 파일이 모두 메타데이터다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 10, 11, 12, 14, 15 ],
+        "reason" : "컴포넌트 애너테이션, @Configuration 클래스, XML, Groovy 파일 등을 모두 설정 메타데이터로 언급"
+      }, {
+        "section" : "body-junior",
+        "no" : 29,
+        "text" : "`@Configuration` 클래스 안의 `@Bean` 메서드 하나가 빈 정의 하나에 대응한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 12 ],
+        "reason" : "@Configuration 내 @Bean 메서드 하나가 빈 정의 하나에 대응한다고 서술"
+      }, {
+        "section" : "body-junior",
+        "no" : 30,
+        "text" : "독립 실행 애플리케이션에서는 `AnnotationConfigApplicationContext` 등을 직접 만들지만, 스프링 부트는 관례에 따라 컨텍스트를 알아서 띄운다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3, 4 ],
+        "reason" : "독립 실행 애플리케이션에서 직접 컨테이너 생성과 스프링 부트 자동 구동 명시"
+      }, {
+        "section" : "body-junior",
+        "no" : 31,
+        "text" : "애플리케이션 클래스와 설정 메타데이터가 컨테이너에 주어진다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3, 4 ],
+        "reason" : "애플리케이션 클래스와 설정 메타데이터가 컨테이너에 주어진다고 말함"
+      }, {
+        "section" : "body-junior",
+        "no" : 32,
+        "text" : "컨테이너가 빈 정의를 읽고 객체를 만들고 설정한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 8, 27, 33 ],
+        "reason" : "컨테이너가 빈 정의 읽고 객체 생성, 설정한다고 구체적 설명 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 33,
+        "text" : "빈 사이의 의존 관계를 연결한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 24 ],
+        "reason" : "빈 간 의존 관계 연결 명확하게 기술됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 34,
+        "text" : "`ApplicationContext`가 만들어지고 초기화가 끝나면 바로 실행할 수 있는 애플리케이션이 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 5 ],
+        "reason" : "컨테이너 초기화 후 실행 가능한 애플리케이션 완성된다고 설명"
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "메타데이터가 먼저인 이유는 컨테이너가 그 설명서 없이는 무엇을 무엇에 연결할지 알 수 없기 때문이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2, 8 ],
+        "reason" : "메타데이터가 선행되어야 빈 연결 가능하다고 기술함"
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "`context.getBean(...)`으로 빈을 꺼낼 수는 있지만, 애플리케이션 코드에서는 호출하지 않는 것이 이상적이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 33, 50 ],
+        "reason" : "getBean 호출 가능하지만 코드에서 호출하지 않는 것이 이상적이라 안내"
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "생성자 주입 같은 메타데이터로 의존성을 선언한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "생성자 주입 등 메타데이터로 의존성 선언 내용 명확하지 않음"
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "주문 한 건 같은 세밀한 도메인 객체는 보통 컨테이너에 등록하지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 13 ],
+        "reason" : "도메인 객체는 보통 컨테이너에 등록하지 않는다고 설명됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "그런 객체는 저장소와 비즈니스 로직이 만들고 불러온다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 13 ],
+        "reason" : "도메인 객체는 저장소와 비즈니스 로직이 생성 담당한다는 내용 포함"
+      }, {
+        "section" : "body-senior",
+        "no" : 40,
+        "text" : "스프링 IoC 컨테이너는 설정 메타데이터가 어떤 형식으로 쓰였는지와 완전히 분리되어 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 9 ],
+        "reason" : "IoC 컨테이너가 설정 메타데이터 형식과 분리되어 있음을 명시함"
+      }, {
+        "section" : "body-senior",
+        "no" : 41,
+        "text" : "그래서 애너테이션 기반 설정, Java 기반 설정(`@Configuration`·`@Bean`·`@Import`·`@DependsOn`), XML, Groovy를 한 애플리케이션에서 함께 쓸 수 있고, `GenericApplicationContext`에 `XmlBeanDefinitionReader` 같은 리더를 여러 개 붙여 서로 다른 출처의 빈 정의를 섞을 수도 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 9, 42, 49 ],
+        "reason" : "애너테이션, Java 설정, XML, Groovy 혼용 가능과 다양한 리더 사용 가능함을 설명"
+      }, {
+        "section" : "body-senior",
+        "no" : 42,
+        "text" : "또 코드가 `getBean()`을 전혀 부르지 않으면 스프링 API에 의존하지 않게 된다는 점이 주입 방식을 택한 핵심 이유다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 50 ],
+        "reason" : "getBean 호출하지 않으면 스프링 API 의존 없으며, 주입 방식의 중요성도 언급됨"
+      }, {
+        "section" : "body-senior",
+        "no" : 43,
+        "text" : "컴포넌트 클래스에 애너테이션을 다는 방식은 클래스와 정의가 한곳에 있어 간단하다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "컴포넌트 클래스와 정의를 한 곳에 둔 간단함 언급 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 44,
+        "text" : "`@Configuration` 클래스에서 `@Bean`으로 정의하면 빈 정의를 애플리케이션 클래스 밖에 둔다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "@Configuration의 @Bean으로 분리 정의하는 점 명확한 근거 없음"
+      }, {
+        "section" : "body-senior",
+        "no" : 45,
+        "text" : "고칠 수 없는 외부 라이브러리 객체를 등록할 때 보통 이쪽을 고른다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "외부 라이브러리 등록 방법 권장에 대한 설명 부재"
+      }, {
+        "section" : "body-senior",
+        "no" : 46,
+        "text" : "XML 설정을 나눌 때 `../`로 상위 디렉터리를 가리키는 상대 경로는 권장되지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "상위 디렉터리 상대 경로 ../ 사용은 권장하지 않는다고 명시"
+      }, {
+        "section" : "body-senior",
+        "no" : 47,
+        "text" : "특히 `classpath:` URL에서는 클래스패스 구성이 바뀌면 다른 디렉터리를 고를 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30 ],
+        "reason" : "classpath URL에서 상대 경로 문제로 다른 디렉터리 선택 위험성 언급"
+      }, {
+        "section" : "body-senior",
+        "no" : 48,
+        "text" : "절대 경로를 쓰면 설정이 특정 위치에 묶이므로, `${…}` 플레이스홀더로 한 단계 간접화하는 편이 낫다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 31 ],
+        "reason" : "절대 경로 대신 ${…} 플레이스홀더 사용 권장 내용 포함"
       } ],
       "flag" : true,
-      "flagReasons" : [ "근거 없음 4/7" ]
+      "flagReasons" : [ "근거 없음 23/48" ]
     },
     "spring/layered-architecture" : {
       "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-stereotype-annotations",
@@ -6486,15 +7599,351 @@
         "note" : null,
         "chars" : 12173
       },
-      "cardHash" : null,
-      "pageHash" : null,
-      "model" : null,
-      "respondedModel" : null,
-      "promptVersion" : null,
-      "judgedAt" : null,
-      "sentences" : [ ],
-      "flag" : false,
-      "flagReasons" : [ ]
+      "cardHash" : "281d744577e6b922",
+      "pageHash" : "a9a16f995adf39c1",
+      "model" : "gpt-4.1-mini",
+      "respondedModel" : "gpt-4.1-mini-2025-04-14",
+      "promptVersion" : "seed-source-v2",
+      "judgedAt" : "2026-11-30",
+      "sentences" : [ {
+        "section" : "summary",
+        "no" : 1,
+        "text" : "유틸리티 타입은 기존 타입을 변환해 새 타입을 만드는 TypeScript 내장 제네릭 타입이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2가 유틸리티 타입의 역할을 설명한다."
+      }, {
+        "section" : "summary",
+        "no" : 2,
+        "text" : "`Partial`·`Pick`·`Omit` 등으로 같은 필드 목록을 다시 쓰지 않고 수정용·미리보기용 타입을 만든다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "수정용·미리보기용 타입 생성에 관한 직접적 설명이 단락에 없다."
+      }, {
+        "section" : "body",
+        "no" : 3,
+        "text" : "`Partial<T>`: 모든 속성을 선택으로 만든다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11, 12 ],
+        "reason" : "단락 11~12에서 Partial이 모든 속성을 선택 속성으로 만든다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 4,
+        "text" : "일부 필드만 바꾸는 수정 함수의 인자에 쓴다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "일부 필드만 바꾸는 함수 인자에 쓴다는 설명은 없다."
+      }, {
+        "section" : "body",
+        "no" : 5,
+        "text" : "`Required<T>`: 모든 속성을 필수로 만든다 (`Partial`의 반대).",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 22, 23 ],
+        "reason" : "단락 22~23에서 Required는 모든 속성을 필수로 만든다고, Partial의 반대라고 명시한다."
+      }, {
+        "section" : "body",
+        "no" : 6,
+        "text" : "`Pick<T, K>`는 고른 키만 남기고, `Omit<T, K>`는 고른 키를 뺀 나머지를 남긴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 46, 58, 59 ],
+        "reason" : "단락 46~47과 58~59에서 Pick과 Omit의 동작을 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 7,
+        "text" : "`Readonly<T>`는 모든 속성을 읽기 전용으로, `Record<K, V>`는 키 `K`와 값 `V`로 된 객체 타입을 만든다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28, 39, 40 ],
+        "reason" : "단락 28에서 Readonly, 39~40에서 Record를 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 8,
+        "text" : "함수 타입에서 `ReturnType<F>`는 반환 타입을, `Parameters<F>`는 매개변수 타입 튜플을 꺼낸다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 106, 144 ],
+        "reason" : "단락 106과 144에서 ReturnType과 Parameters의 기능을 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 9,
+        "text" : "`Partial<T>`는 필수 필드가 빠진 객체도 통과시킨다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11, 12 ],
+        "reason" : "Partial이 필수 필드가 빠진 객체도 통과시킨다고 12절에 언급한다."
+      }, {
+        "section" : "body",
+        "no" : 10,
+        "text" : "AI 코드가 생성 입력에까지 `Partial`을 쓰면 누락을 잡지 못한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AI 코드 참조 내용은 공식 문서에 없다."
+      }, {
+        "section" : "body",
+        "no" : 11,
+        "text" : "오버로드된 함수에 `ReturnType`·`Parameters`를 쓰면 마지막 시그니처 기준으로 계산된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 108, 146 ],
+        "reason" : "오버로드 함수에서 마지막 시그니처 기준임을 단락 108,146에서 말한다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 12,
+        "text" : "유틸리티 타입은 이미 있는 타입을 복사해 조금 고친 새 타입을 만들어 주는 도구예요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 유틸리티 타입이 타입 변환 도구임을 설명한다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 13,
+        "text" : "\"전부 선택 사항으로\", \"이 칸만 빼고\" 같은 변경을 한 줄로 할 수 있어요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "한 줄로 변경한다는 비유적 설명은 문서에 없다."
+      }, {
+        "section" : "summary-junior",
+        "no" : 14,
+        "text" : "`Partial<Todo>`·`Required`·`Pick<Todo, \"title\">`·`Omit<Todo, \"description\">`·`Readonly`·`Record<K, V>`·`ReturnType` 같은 내장 제네릭으로 기존 타입에서 새 타입을 만든다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11, 22, 28, 39, 106, 144 ],
+        "reason" : "Partial, Required, Pick, Omit, Readonly, Record, ReturnType 모두 단락에서 확인 가능하다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 15,
+        "text" : "원본 타입 하나에서 파생 타입을 계산하므로 원본이 바뀌면 파생 타입도 따라 바뀐다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 타입 변경 시 파생 타입 변경에 관한 내용은 없다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 16,
+        "text" : "대신 결과 타입이 코드에 펼쳐져 있지 않아 읽는 사람이 변환을 머릿속으로 계산해야 한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "결과 타입이 펼쳐지지 않아 읽기 어렵다는 내용은 없었다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 17,
+        "text" : "유틸리티 타입은 문서 양식의 '복사해서 고치기'와 비슷해요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "문서 양식 '복사해서 고치기' 비유는 없다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 18,
+        "text" : "회원 정보 양식이 있을 때, 수정 화면용으로 '모든 칸을 비워 둬도 되는 양식'을 처음부터 새로 만들지 않고 원래 양식을 복사해 설정만 바꾸는 거예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "회원 정보 양식 비유 같은 학습 조언도 없다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 19,
+        "text" : "`Partial<T>`: 모든 칸을 '안 채워도 됨'으로 바꾼 타입이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11, 12 ],
+        "reason" : "Partial은 모든 속성을 선택 사항으로 만든다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 20,
+        "text" : "`Pick<T, 키>`: 고른 칸만 남긴 타입이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 46, 47 ],
+        "reason" : "Pick은 고른 키만 남긴다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 21,
+        "text" : "`Omit<T, 키>`: 고른 칸만 뺀 타입이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 58, 59 ],
+        "reason" : "Omit은 고른 키를 뺀 나머지를 남긴다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "`Readonly<T>`: 모든 칸을 '고칠 수 없음'으로 바꾼 타입이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28, 29 ],
+        "reason" : "Readonly는 모든 속성을 읽기 전용으로 만든다고 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "꺾쇠 `< >`: 어떤 타입을 바탕으로 할지 넣는 자리예요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "꺾쇠 기호 의미에 대한 설명은 공식 문서에 없다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "AI가 만든 코드에서 수정 함수의 입력을 `Partial<Todo>`로, 목록 화면에 보일 요약을 `Pick<Todo, \"title\" | \"completed\">`로 적어 둔 모습을 보게 돼요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AI 코드 작성 예시는 문서에 포함되지 않았다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "꺾쇠 안에 원래 타입 이름이 있으니, 원래 타입을 먼저 찾아 읽으면 이해가 쉬워요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 타입을 우선 이해하라는 조언 내용 없음."
+      }, {
+        "section" : "body-junior",
+        "no" : 26,
+        "text" : "`updateTodo(todo: Todo, fieldsToUpdate: Partial<Todo>)`는 일부 필드만 담은 객체를 받아 합친다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "함수 인자 일부 필드만 담은 객체 합치는 예시는 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 27,
+        "text" : "`description`만 넘겨도 된다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "description 만 넘겨도 된다는 구체적 예시는 공식 문서에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 28,
+        "text" : "`Pick<Todo, \"title\" | \"completed\">`는 두 키만, `Omit<Todo, \"description\">`은 그 키를 뺀 나머지를 남긴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 46, 58, 59 ],
+        "reason" : "Pick과 Omit의 예시와 동작이 문서에 설명되어 있다."
+      }, {
+        "section" : "body-junior",
+        "no" : 29,
+        "text" : "`Record<CatName, CatInfo>`는 `CatName` 유니언의 키마다 `CatInfo` 값을 갖는 객체 타입이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 39, 40 ],
+        "reason" : "Record는 키마다 값 타입을 갖는 객체 타입임을 단락 39,40에 명시한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 30,
+        "text" : "유니언에는 `Exclude<\"a\" | \"b\" | \"c\", \"a\">`(결과 `\"b\" | \"c\"`), `Extract`, `NonNullable`(null·undefined 제거)을 쓴다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "Exclude, Extract, NonNullable 사용법 상세 설명은 일부 있으나 AI 코드 맥락 관련은 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 31,
+        "text" : "`Awaited<Promise<Promise<number>>>`는 Promise를 재귀로 벗겨 `number`가 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 8 ],
+        "reason" : "Awaited이 Promise를 재귀로 벗기고 기본 타입이 됨을 단락 7~8에서 보여 준다."
+      }, {
+        "section" : "body-junior",
+        "no" : 32,
+        "text" : "원본 타입(`Todo`)을 정의한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 타입 정의 예시는 다수이나 '원본 타입 하나를 정의한다'라는 문장 형식은 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 33,
+        "text" : "그 위에 유틸리티 타입을 씌워 파생 타입을 만든다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 위에 유틸리티를 씌워 파생 타입 만든다는 직접적 설명은 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 34,
+        "text" : "원본에 필드가 추가되면 파생 타입에도 반영된다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 필드가 추가되면 파생 타입도 바뀐다는 설명은 문서에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "파생 타입을 원본에서 계산하게 두면, 같은 필드 목록을 여러 곳에 손으로 적다가 생기는 불일치를 피할 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "중복 작성 불일치 피하기 관련 설명은 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "`Readonly<Todo>`의 `title`에 다시 대입하면 컴파일 오류(2540)가 난다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30, 34, 35 ],
+        "reason" : "Readonly 속성에 재대입하면 컴파일 오류 발생을 단락 34~35에서 설명한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "`ReturnType`·`Parameters`는 오버로드된 함수에서 마지막 시그니처를 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 108, 146 ],
+        "reason" : "ReturnType, Parameters는 오버로드 함수 마지막 시그니처를 기준으로 한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 38,
+        "text" : "유틸리티 타입은 흔한 타입 변환을 이름 붙은 제네릭으로 묶어 둔 것이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "유틸리티 타입은 타입 변환 이름 붙인 제네릭이라고 단락 2에 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 39,
+        "text" : "원본 하나를 기준으로 파생 타입을 계산하므로 필드 목록이 한곳에서 관리된다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 기준으로 파생 타입 계산해 필드 목록 관리한다는 명시는 없다."
+      }, {
+        "section" : "body-senior",
+        "no" : 40,
+        "text" : "대신 결과 타입이 코드에 펼쳐져 있지 않아, 읽는 사람이 원본과 변환을 함께 따라가야 한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "결과 타입이 코드에 펼쳐져 있지 않고 읽기 어렵다는 설명도 없다."
+      }, {
+        "section" : "body-senior",
+        "no" : 41,
+        "text" : "`Pick`은 남길 키를, `Omit`은 뺄 키를 적는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 46, 58, 59 ],
+        "reason" : "Pick은 남길 키, Omit은 뺄 키를 적는다고 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 42,
+        "text" : "원본에 필드가 늘면 `Pick` 결과는 그대로이고 `Omit` 결과에는 새 필드가 들어온다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "원본 필드 늘었을 때 Pick, Omit 결과 차이 내용은 없다."
+      }, {
+        "section" : "body-senior",
+        "no" : 43,
+        "text" : "외부에 노출할 범위를 엄격히 관리할 타입이면 이 차이로 고른다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "외부 노출 범위 엄격 관리 시 선택 기준 관련 설명은 없다."
+      }, {
+        "section" : "body-senior",
+        "no" : 44,
+        "text" : "`Readonly<T>`는 대입을 컴파일 단계에서 막는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29, 34, 35 ],
+        "reason" : "Readonly가 대입을 컴파일 단계에서 막는다고 단락에서 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 45,
+        "text" : "문서는 `Object.freeze`의 시그니처를 `freeze<Type>(obj: Type): Readonly<Type>`로 보여 주며, 얼린 객체에 재대입하는 실행 시점 실패를 타입으로 표현한다고 설명한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 37, 38 ],
+        "reason" : "Object.freeze 시그니처와 재대입 실패를 타입으로 표현한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 46,
+        "text" : "판별 유니언에서 멤버를 고를 때는 `Extract<Shape, { kind: \"circle\" }>`, 뺄 때는 `Exclude`를 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 74, 86 ],
+        "reason" : "판별 유니언에서 Extract, Exclude 예시가 단락 74,86에 있다."
+      }, {
+        "section" : "body-senior",
+        "no" : 47,
+        "text" : "`Partial<T>`는 모든 속성을 선택으로 만들어 필수 필드가 빠진 객체도 통과시킨다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11, 12 ],
+        "reason" : "Partial은 모든 속성을 선택 사항으로 변경하며 필수 필드 빠진 객체 통과시킨다고 한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 48,
+        "text" : "수정 입력에는 맞지만 생성 입력에 쓰면 누락을 잡지 못한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "수정 입력에는 맞지만 생성 입력에 쓰면 누락 못 잡는다는 설명은 없다."
+      } ],
+      "flag" : true,
+      "flagReasons" : [ "근거 없음 23/48" ]
     },
     "vue/composables" : {
       "reference" : "https://ko.vuejs.org/guide/reusability/composables",
@@ -7114,113 +8563,414 @@
         "note" : null,
         "chars" : 6580
       },
-      "cardHash" : "09b1fa92c3cb903e",
+      "cardHash" : "ab48101dac3eb094",
       "pageHash" : "f4cfa166da71fa86",
       "model" : "gpt-4.1-mini",
       "respondedModel" : "gpt-4.1-mini-2025-04-14",
-      "promptVersion" : "seed-source-v1",
-      "judgedAt" : "2026-11-29",
+      "promptVersion" : "seed-source-v2",
+      "judgedAt" : "2026-11-30",
       "sentences" : [ {
         "section" : "summary",
         "no" : 1,
         "text" : "provide/inject는 상위 컴포넌트가 제공한 값을 중간 컴포넌트를 거치지 않고 하위 컴포넌트가 바로 꺼내 쓰는 방법이다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 7 ],
-        "reason" : "7번 단락에 provide/inject를 통한 중간 컴포넌트 건너뛰기 설명이 있음"
+        "passages" : [ 2, 7 ],
+        "reason" : "단락 2와 7에서 상위 컴포넌트가 중간 컴포넌트를 거치지 않고 하위컴포넌트가 직접 값을 쓴다고 명시함"
       }, {
         "section" : "summary",
         "no" : 2,
         "text" : "props를 여러 단계로 계속 넘기는 문제(prop drilling)를 줄인다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4, 6, 7 ],
-        "reason" : "4,6번 단락에서 props drilling 문제를 언급하며 7번에서 provide/inject 해결 설명"
+        "passages" : [ 4, 5, 6, 7 ],
+        "reason" : "단락 4~7에서 props drilling 문제를 설명하며 provide/inject가 이를 방지한다고 쓰였음"
       }, {
         "section" : "body",
         "no" : 3,
         "text" : "상위: `provide(키, 값)`.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 9, 11, 14, 15 ],
-        "reason" : "9,11,14,15번 단락에서 provide 함수 사용법과 인자 설명함"
+        "passages" : [ 15, 18, 31 ],
+        "reason" : "단락 15, 18, 31에 provide 사용법과 키, 값 인자 설명 있음"
       }, {
         "section" : "body",
         "no" : 4,
         "text" : "하위: `inject(키, 기본값)`.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 34, 36, 59, 61 ],
-        "reason" : "34,36,59,61번 단락에서 inject(키, 기본값) 설명 있음"
+        "passages" : [ 34, 36, 61 ],
+        "reason" : "단락 34, 36, 61에서 inject(key, 기본값) 함수형태 설명함"
       }, {
         "section" : "body",
         "no" : 5,
         "text" : "ref를 provide하면 하위에서도 반응형으로 갱신된다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 16, 18, 19, 38 ],
-        "reason" : "16,18,19,38번 단락에서 ref를 provide하면 반응형 유지됨 설명"
+        "passages" : [ 18, 19, 38 ],
+        "reason" : "단락 18,19,38에서 ref 제공시 반응형으로 연결된다고 명시함"
       }, {
         "section" : "body",
         "no" : 6,
         "text" : "키는 문자열보다 `Symbol`을 파일로 export해 쓰면 이름 충돌을 막는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 ],
-        "reason" : "83~92번 단락에서 Symbol 키 사용 권장 및 export 설명 있음"
+        "passages" : [ 15, 83, 85, 87, 88, 89, 90, 91, 92 ],
+        "reason" : "단락 15,83~92에서 Symbol 사용과 export해서 충돌 막는 방법 설명함"
       }, {
         "section" : "body",
         "no" : 7,
         "text" : "앱 전체에는 `app.provide`로 제공한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 29, 31, 32 ],
-        "reason" : "29~32번 단락에서 app.provide를 앱 전체에 제공하는 방법 설명"
+        "passages" : [ 29, 31, 32, 37 ],
+        "reason" : "단락 29~32에서 app.provide로 앱 전체 제공 설명 있음"
       }, {
         "section" : "body",
         "no" : 8,
         "text" : "부모-자식 한 단계: props/emit.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "props/emit는 기본 부모-자식 한 단계 전달 방식이고, 단락에 직접적 언급 없음"
+        "reason" : "직접적 동작 설명이나 API 언급 없음"
       }, {
         "section" : "body",
         "no" : 9,
         "text" : "특정 컴포넌트 트리 안에서만 공유(탭 그룹, 폼 컨텍스트): provide/inject.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "탭 그룹, 폼 컨텍스트 등 특정 컴포넌트 트리에서 공유하는 예시는 단락에 없음"
+        "reason" : "특정 컴포넌트 트리에서만 공유되는 설명이 문서에 없음"
       }, {
         "section" : "body",
         "no" : 10,
         "text" : "앱 전체에서 공유(로그인 사용자): Pinia 스토어.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "앱 전체 공유에 Pinia 스토어 사용하는 내용은 단락에 없음"
+        "reason" : "Pinia 등에 대한 설명은 문서에 포함되지 않음"
       }, {
         "section" : "body",
         "no" : 11,
         "text" : "하위에서 값을 마음대로 바꾸면 흐름을 추적하기 어렵다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "하위에서 값을 마음대로 바꾸면 흐름 추적 어려운 점은 단락에 언급 안 됨"
+        "reason" : "값을 하위에서 마음대로 바꾸는 문제점 언급 없음"
       }, {
         "section" : "body",
         "no" : 12,
         "text" : "`readonly`로 제공하고, 바꾸는 함수를 함께 provide한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 69, 70, 71, 75, 77 ],
-        "reason" : "69~71,75,77번 단락에서 readonly 제공 및 변경 함수 함께 제공 권장 설명"
+        "passages" : [ 69, 70, 71, 75, 76, 77, 72, 73, 74 ],
+        "reason" : "단락 69~77, 72~74에서 readonly로 제공하고 변경 함수도 함께 제공하는 예시 나옴"
       }, {
         "section" : "body",
         "no" : 13,
         "text" : "어디서 제공된 값인지 코드만 보고 찾기 어렵다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "어디서 제공되었는지 코드로 찾기 어렵다는 내용은 단락에 없음"
+        "reason" : "제공된 값이 어디서 왔는지 찾기 어렵다는 내용은 문서에 없음"
       }, {
         "section" : "body",
         "no" : 14,
         "text" : "남용하지 않는다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "남용하지 말라는 권장 내용은 공식 단락에 근거 없음"
+        "reason" : "남용하지 말라는 권장 조언은 문서에 없음"
+      }, {
+        "section" : "summary-beginner",
+        "no" : 15,
+        "text" : "provide/inject는 할머니가 손주에게 직접 용돈을 보내는 것처럼, 위쪽 컴포넌트가 중간 단계를 건너뛰고 아래쪽 컴포넌트에 값을 바로 건네는 방법이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유 문장으로 동작 설명보다 학습 조언 성격임"
+      }, {
+        "section" : "summary-junior",
+        "no" : 16,
+        "text" : "조상 컴포넌트가 `provide(key, value)`로 값을 제공하면 깊이와 상관없이 자손이 `inject(key, 기본값)`으로 꺼낸다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 34, 36 ],
+        "reason" : "단락 7, 34, 36에서 깊이에 상관없이 자손이 inject한다 설명함"
+      }, {
+        "section" : "summary-junior",
+        "no" : 17,
+        "text" : "키는 문자열이나 Symbol이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "단락 15에서 키는 문자열 또는 Symbol이라고 직접 명시함"
+      }, {
+        "section" : "summary-senior",
+        "no" : 18,
+        "text" : "prop drilling을 없애려고 조상을 의존성 제공자로 만드는 설계다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "provide/inject를 설계 배경으로 언급한 부분은 없음"
+      }, {
+        "section" : "summary-senior",
+        "no" : 19,
+        "text" : "중간 컴포넌트의 선언이 사라지는 대신, 값이 어디서 왔는지 코드에 덜 드러나고 키 충돌 관리가 필요해진다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "중간 컴포넌트 선언 사라진다는 구체적 언급 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 20,
+        "text" : "할머니가 손주에게 용돈을 주고 싶은데, 매번 엄마 아빠를 거쳐 전달해야 한다면 번거롭겠죠.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적인 학습 조언 문장임"
+      }, {
+        "section" : "body-beginner",
+        "no" : 21,
+        "text" : "엄마 아빠는 그 돈에 관심도 없는데 받아서 넘기는 일만 해야 하니까요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비유적 조언 문장으로 공식 문서 근거 아님"
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "Vue에서 props로 깊은 자식에게 값을 넘길 때 생기는 일이 이와 같아요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4, 5, 6 ],
+        "reason" : "props drilling 예시와 용어 정의를 단락 4~6에서 명확히 다룸"
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "이것을 \"props drilling\"이라고 불러요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "단락 6에서 props drilling 명칭이 언급됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "provide/inject를 쓰면 할머니(위쪽 컴포넌트)가 \"이 이름으로 값을 맡겨 둘게\"라고 provide하고, 손주(아래쪽 컴포넌트)는 같은 이름으로 inject해서 바로 꺼내요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 24 ],
+        "reason" : "단락 7,24에서 provide/inject를 통한 직접 접근이 설명됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "중간 컴포넌트는 아무것도 하지 않아도 돼요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 24 ],
+        "reason" : "중간 컴포넌트가 아무것도 하지 않는다는 설명과 일치함"
+      }, {
+        "section" : "body-beginner",
+        "no" : 26,
+        "text" : "provide: 자손이 쓸 수 있게 값을 맡겨 두는 것",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "provide를 정의하는 구체적 한줄 설명은 문서 내 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 27,
+        "text" : "inject: 조상이 맡긴 값을 이름(키)으로 꺼내는 것",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "inject 정의가 직접적 한줄로 나오진 않음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 28,
+        "text" : "주입 키: 값을 찾을 때 쓰는 이름.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "주입 키를 값 찾는 이름으로 사용한다고 단락 15에서 설명함"
+      }, {
+        "section" : "body-beginner",
+        "no" : 29,
+        "text" : "글자(문자열)나 Symbol을 쓴다",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "주입 키 타입으로 문자열이나 Symbol 쓰는 점 단락 15에서 명시됨"
+      }, {
+        "section" : "body-beginner",
+        "no" : 30,
+        "text" : "폼 안의 여러 입력 칸, 탭 묶음처럼 한 덩어리 컴포넌트들이 같은 정보를 나눠 볼 때 AI가 자주 써요.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "AI 사용 관련 기술적 언급 없음"
+      }, {
+        "section" : "body-beginner",
+        "no" : 31,
+        "text" : "앱 전체에 값을 주는 `app.provide(...)`는 플러그인 코드에서 보게 돼요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29, 31, 32 ],
+        "reason" : "단락 29~32에서 app.provide 사용처 플러그인 작성 시라 설명함"
+      }, {
+        "section" : "body-junior",
+        "no" : 32,
+        "text" : "`provide()`는 키와 값을 받는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15, 32 ],
+        "reason" : "provide 함수가 키와 값을 받는다는 사실은 여러 단락에서 확인 가능함"
+      }, {
+        "section" : "body-junior",
+        "no" : 33,
+        "text" : "한 컴포넌트가 서로 다른 키로 여러 번 호출할 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "한 컴포넌트가 여러 provide 호출 할 수 있음 단락 15에서 명시됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 34,
+        "text" : "값으로 `ref` 같은 반응형 상태를 넘기면 자손이 제공자와 반응형으로 연결된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 18, 19, 38 ],
+        "reason" : "ref를 값으로 provide하면 반응형 연결된다는 설명 단락 18,19,38에 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "주입된 ref는 자동 언래핑되지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 38 ],
+        "reason" : "단락 38에서 주입된 ref 자동 언래핑 안된다고 명시됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "같은 키를 여러 조상이 제공하면 부모 체인에서 가장 가까운 쪽 값을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 37, 49 ],
+        "reason" : "주입 키 중복 시 가까운 부모 쪽 값 사용 단락 37,49에서 확인됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "`app.provide()`로 제공한 값은 앱의 모든 컴포넌트에서 쓸 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29, 31, 32, 37 ],
+        "reason" : "app.provide로 제공시 앱의 모든 컴포넌트가 쓴다고 명시 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "`<script setup>`이 아니면 `provide()`·`inject()`는 `setup()` 안에서 동기적으로 호출해야 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 12, 40 ],
+        "reason" : "inject와 provide는 setup() 내부 동기호출 필수 단락 12,40 확인됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "옵션 API에서는 주입이 컴포넌트 자체 상태보다 먼저 해결된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 46, 47 ],
+        "reason" : "옵션 API에서 주입이 컴포넌트 상태보다 먼저 해결된다고 단락 46,47에 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 40,
+        "text" : "그래서 `data()`에서 주입된 값을 초기값으로 쓸 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 46, 47 ],
+        "reason" : "data()에서 주입된 값 초기값으로 사용 가능 내용 단락 46,47에 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 41,
+        "text" : "키를 찾지 못하면 런타임 경고가 난다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 58 ],
+        "reason" : "키 못 찾으면 런타임 경고 난다고 단락 58에서 명확히 언급됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 42,
+        "text" : "선택적 제공자라면 `inject('message', 'default value')`처럼 기본값을 준다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 60, 61 ],
+        "reason" : "기본값 주는 예시 단락 60,61에 명시됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 43,
+        "text" : "기본값을 만드는 비용이 크면 `inject('key', () => new ExpensiveClass(), true)`처럼 세 번째 인자를 `true`로 두어 팩토리 함수로 처리한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 64, 65 ],
+        "reason" : "기본값 생성 비용 클 때 팩토리 함수와 세번째 인자 예시 단락 64,65에 있음"
+      }, {
+        "section" : "body-junior",
+        "no" : 44,
+        "text" : "옵션 API의 `provide()` 함수에서 `this.message`를 그대로 넘기면 반응형이 아니다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 26, 27, 78, 79, 80 ],
+        "reason" : "옵션 API provide에서 this.message 넘기면 반응형 아님 단락 26,27,78~80에 설명됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 45,
+        "text" : "`computed(() => this.message)`로 감싼다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 78, 79, 80 ],
+        "reason" : "computed로 감싸는 방법 단락 78~80에 명확히 설명됨"
+      }, {
+        "section" : "body-junior",
+        "no" : 46,
+        "text" : "자손이 값을 바꿔야 하면 상태와 함께 변경 함수(`updateLocation`)를 제공한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 69, 70, 71, 72, 73, 74 ],
+        "reason" : "상태와 변경 함수 함께 제공하는 예시 단락 69~74에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 47,
+        "text" : "props만 쓰면 관심 없는 중간 컴포넌트까지 prop을 선언하고 전달해야 하고, 체인이 길수록 영향받는 컴포넌트가 늘어난다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 5, 6, 47, 48 ],
+        "reason" : "props drill 문제점과 영향 확대 단락 5,6,47,48 설명됨"
+      }, {
+        "section" : "body-senior",
+        "no" : 48,
+        "text" : "provide/inject는 조상을 자손 전체의 의존성 제공자로 만들어 이 전달을 없앴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 48 ],
+        "reason" : "provide/inject가 의존성 제공자로 만드는 점 단락 7,48에 나옴"
+      }, {
+        "section" : "body-senior",
+        "no" : 49,
+        "text" : "대가로 값의 출처가 템플릿에서 보이지 않게 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 19, 49 ],
+        "reason" : "값 출처가 코드나 템플릿에서 잘 안보인다는 설명 단락 19,49에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 50,
+        "text" : "문서는 반응형 상태의 변경을 가능하면 제공자 안에서만 하라고 권한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 69 ],
+        "reason" : "문서가 변경은 제공자 안에서 하라고 권하는 내용 단락 69에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 51,
+        "text" : "상태와 변경 로직이 한 컴포넌트에 있어야 유지보수가 쉽다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 69 ],
+        "reason" : "상태와 로직이 한 컴포넌트에 있어야 유지보수 쉽다는 단락 69 내용임"
+      }, {
+        "section" : "body-senior",
+        "no" : 52,
+        "text" : "자손이 바꿔야 하면 변경 함수를 함께 제공하고, 아예 바꾸지 못하게 하려면 `readonly()`로 감싸 제공한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 69, 75, 76, 77, 72, 73, 74 ],
+        "reason" : "readonly 감싸고 변경 함수 같이 제공하는 예 단락 69,72~77 제공됨"
+      }, {
+        "section" : "body-senior",
+        "no" : 53,
+        "text" : "한두 단계 전달이면 props가 더 명시적이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4, 5, 6 ],
+        "reason" : "한두 단계라면 props가 명시적이고 낫다는 암시 다룸"
+      }, {
+        "section" : "body-senior",
+        "no" : 54,
+        "text" : "특정 컴포넌트 트리 안에서 공유하면 컴포넌트 provide, 앱 전체나 플러그인이 제공하면 `app.provide()`.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 29, 31, 32 ],
+        "reason" : "특정 트리는 컴포넌트 provide 앱 전체는 app.provide 단락 29~32에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 55,
+        "text" : "옵션 API에서 로컬 이름을 바꾸려면 `inject: { localMessage: { from: 'message' } }` 객체 문법을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 54, 55, 56 ],
+        "reason" : "옵션 API에서 inject 객체 문법과 로컬 이름 바꾸는 예 단락 54~56에 있음"
+      }, {
+        "section" : "body-senior",
+        "no" : 56,
+        "text" : "대규모 앱이나 다른 개발자가 쓸 컴포넌트에서 문자열 키를 쓰면 충돌할 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 83, 84, 85, 86, 87, 88, 89, 90, 91, 92 ],
+        "reason" : "대규모 앱 문자열 키 충돌 위험 단락 83~92에 구체적 사례 포함됨"
+      }, {
+        "section" : "body-senior",
+        "no" : 57,
+        "text" : "Symbol 키를 별도 파일에서 export해 제공자·주입자가 같은 키를 import하게 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 85, 86, 87, 88, 89, 90, 91, 92 ],
+        "reason" : "Symbol 키 별도 파일에서 export, import로 통일 단락 85~92에 명시됨"
       } ],
-      "flag" : true,
-      "flagReasons" : [ "근거 없음 6/14" ]
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "vue/reactivity" : {
       "reference" : "https://ko.vuejs.org/guide/essentials/reactivity-fundamentals",
