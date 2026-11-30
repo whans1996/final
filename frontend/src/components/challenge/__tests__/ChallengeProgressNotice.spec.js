@@ -244,5 +244,24 @@ describe('ChallengeProgressNotice (#211 완료 화면의 챌린지 진행)', () 
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
       expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
     })
+
+    it('AC11 동작 줄이기여도 "방금 달성!" 배지와 just-completed는 그대로다', async () => {
+      window.matchMedia = vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+      try {
+        challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+
+        const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+        expect(wrapper.get('[data-badge="just-completed"]').text()).toBe('방금 달성!')
+        expect(wrapper.find('[data-pop="on"]').exists()).toBe(false)
+        expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+      } finally {
+        delete window.matchMedia
+      }
+    })
   })
 })

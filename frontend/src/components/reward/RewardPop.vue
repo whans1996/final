@@ -45,6 +45,7 @@ onBeforeUnmount(clear)
     :is="as"
     class="inline-block"
     :class="{ 'reward-pop': popping }"
+    :style="{ '--pop-ms': `${POP_MS}ms` }"
     :data-pop="popping ? 'on' : undefined"
   >
     <slot />
@@ -54,7 +55,7 @@ onBeforeUnmount(clear)
 <style scoped>
 /* 토큰으로 안 되는 애니메이션만 둔다 (frontend/CLAUDE.md 예외) */
 .reward-pop {
-  animation: reward-pop 300ms ease-out;
+  animation: reward-pop var(--pop-ms) ease-out;
 }
 
 @keyframes reward-pop {

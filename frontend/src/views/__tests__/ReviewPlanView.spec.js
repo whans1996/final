@@ -579,5 +579,31 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       await check(wrapper, 4, false, plan(4, TODAY, { reason: 'WISH' }))
       expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(DONE_AT)
     })
+
+    it('AC9 체크로 복습 챌린지를 달성하면 오늘이 남아 있어도 "방금 달성!"과 색종이가 나온다', async () => {
+      reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+      challengesApi.fetchMyChallenges.mockResolvedValue(
+        page([
+          myChallenge(2, {
+            goalType: 'REVIEW_COUNT',
+            goalValue: 2,
+            progress: 2,
+            completedAt: DONE_AT,
+          }),
+        ]),
+      )
+      const { wrapper } = await mountView()
+
+      await check(
+        wrapper,
+        4,
+        true,
+        plan(4, TODAY, { reason: 'WISH', status: 'DONE', doneAt: DONE_AT }),
+      )
+
+      expect(wrapper.find('[data-message="today-done"]').exists()).toBe(false)
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
   })
 })

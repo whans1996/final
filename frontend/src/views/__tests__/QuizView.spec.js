@@ -554,5 +554,24 @@ describe('QuizView (F-14 SC-08)', () => {
         '2026-11-19T17:42:05+09:00',
       )
     })
+
+    it('AC9 이번 풀이로 챌린지를 달성하면 축하 조건이 아니어도 "방금 달성!"과 색종이가 나온다', async () => {
+      quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+      quizzesApi.submitQuizAttempt.mockResolvedValue(attempt())
+      challengesApi.fetchMyChallenges.mockResolvedValue(
+        page([
+          myChallenge(1, { goalValue: 3, progress: 3, completedAt: '2026-11-19T17:42:05+09:00' }),
+        ]),
+      )
+      const { wrapper } = await mountQuiz()
+      await choose(wrapper, 21, 0)
+      await choose(wrapper, 22, 3)
+      await submitButton(wrapper).trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
   })
 })
