@@ -18,7 +18,11 @@ import { buildGraph, filterGraph, layerColorToken, neighborsOf } from '@/utils/s
 const props = defineProps({
   // F-21a `GET /api/analyses/{id}/structure` 응답
   structure: { type: Object, required: true },
+  // 코드를 열 수 있는 fileId 목록 (랜딩 샘플, LP-1 AC9). 패널에 그대로 넘긴다
+  openableFileIds: { type: Array, default: null },
 })
+
+const emit = defineEmits(['open-file'])
 
 const FIT_PADDING = 0.2
 const MOTION_MS = 300
@@ -433,7 +437,9 @@ const controlClass =
         :node="selectedNode"
         :outgoing="counts.outgoing"
         :incoming="counts.incoming"
+        :openable-file-ids="openableFileIds"
         @clear="clearSelection"
+        @open-file="emit('open-file', $event)"
       />
     </div>
   </div>

@@ -11,11 +11,20 @@ function graphModule({ fail = false } = {}) {
     __esModule: true,
     default: defineComponent({
       name: 'StructureGraph',
-      props: { structure: Object },
-      setup(props) {
+      props: { structure: Object, openableFileIds: Array },
+      emits: ['open-file'],
+      setup(props, { emit }) {
         if (fail) throw new Error('그리기 실패')
         return () =>
-          h('div', { 'data-role': 'structure-graph' }, String(props.structure.edges.length))
+          h(
+            'div',
+            {
+              'data-role': 'structure-graph',
+              'data-openable': JSON.stringify(props.openableFileIds ?? null),
+              onClick: () => emit('open-file', 7),
+            },
+            String(props.structure.edges.length),
+          )
       },
     }),
   }
@@ -31,9 +40,9 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
-function mountLoader(loader) {
+function mountLoader(loader, props = {}) {
   return mount(StructureGraphLoader, {
-    props: { structure: STRUCTURE, loader },
+    props: { structure: STRUCTURE, loader, ...props },
     attachTo: document.body,
   })
 }
@@ -99,5 +108,15 @@ describe('StructureGraphLoader (U-1b)', () => {
     await w.find('[data-action="retry-graph"]').trigger('click')
     await vi.waitFor(() => expect(w.find('[data-role="structure-graph"]').exists()).toBe(true))
     w.unmount()
+  })
+
+  it('LP-1 AC9 openableFileIds를 그래프에 넘기고 그래프의 open-file을 그대로 낸다', async () => {
+    const w = mountLoader(() => Promise.resolve(graphModule()), { openableFileIds: [3, 7] })
+    await flushPromises()
+
+    const graph = w.get('[data-role="structure-graph"]')
+    expect(graph.attributes('data-openable')).toBe('[3,7]')
+    await graph.trigger('click')
+    expect(w.emitted('open-file')).toEqual([[7]])
   })
 })

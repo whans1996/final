@@ -167,3 +167,71 @@ describe('ShikiCode 불러오기 전·실패 (U-1a AC6)', () => {
     expect(wrapper.get('[data-token]').text()).toBe('other')
   })
 })
+
+describe('ShikiCode 머리 주석 접기 (LP-1 AC5)', () => {
+  const FOLD_CODE = '/* L1 */\n/* L2 */\nclass A {\n}\n'
+  const foldMount = (props = {}) =>
+    mountCode({ content: FOLD_CODE, highlight: null, foldLines: 2, ...props })
+  const shownLines = (wrapper) =>
+    wrapper.findAll('[data-line]').map((l) => l.attributes('data-line'))
+
+  it('AC5 foldLines가 0이면(기본) 접기 버튼 없이 모든 줄을 그린다', async () => {
+    tokenize.mockResolvedValue(null)
+    const wrapper = mountCode({ content: FOLD_CODE, highlight: null })
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="toggle-fold"]').exists()).toBe(false)
+    expect(shownLines(wrapper)).toEqual(['1', '2', '3', '4'])
+  })
+
+  it('AC5 1~foldLines줄을 한 줄 버튼으로 접고, 원문 줄 번호를 그대로 쓴다', async () => {
+    tokenize.mockResolvedValue(null)
+    const wrapper = foldMount()
+    await flushPromises()
+
+    const toggle = wrapper.get('[data-action="toggle-fold"]')
+    expect(toggle.text()).toContain('라이선스 머리 주석 2줄')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(shownLines(wrapper)).toEqual(['3', '4'])
+    expect(wrapper.get('[data-line="3"]').get('[aria-hidden="true"]').text()).toBe('3')
+  })
+
+  it('AC5 버튼을 누르면 펼치고 다시 누르면 접는다', async () => {
+    tokenize.mockResolvedValue(null)
+    const wrapper = foldMount()
+    await flushPromises()
+
+    await wrapper.get('[data-action="toggle-fold"]').trigger('click')
+    expect(wrapper.get('[data-action="toggle-fold"]').attributes('aria-expanded')).toBe('true')
+    expect(shownLines(wrapper)).toEqual(['1', '2', '3', '4'])
+    expect(lineText(wrapper, 1)).toBe('/* L1 */')
+
+    await wrapper.get('[data-action="toggle-fold"]').trigger('click')
+    expect(shownLines(wrapper)).toEqual(['3', '4'])
+  })
+
+  it('AC5 형광펜 범위가 접힌 줄과 겹치면 자동으로 펼친다', async () => {
+    tokenize.mockResolvedValue(null)
+    const wrapper = foldMount({ highlight: { start: 2, end: 3 } })
+    await flushPromises()
+
+    expect(wrapper.get('[data-action="toggle-fold"]').attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('[data-line="2"]').attributes('data-highlighted')).toBe('true')
+
+    await wrapper.setProps({ highlight: { start: 3, end: 3 } })
+    expect(shownLines(wrapper)).toEqual(['1', '2', '3', '4']) // 범위가 바뀌어도 펼친 채로 둔다
+  })
+
+  it('AC5 다른 파일로 바뀌면 다시 접은 상태로 시작한다', async () => {
+    tokenize.mockResolvedValue(null)
+    const wrapper = foldMount()
+    await flushPromises()
+    await wrapper.get('[data-action="toggle-fold"]').trigger('click')
+
+    await wrapper.setProps({ content: '/* B1 */\n/* B2 */\nclass B {}\n', path: 'src/B.java' })
+    await flushPromises()
+
+    expect(wrapper.get('[data-action="toggle-fold"]').attributes('aria-expanded')).toBe('false')
+    expect(shownLines(wrapper)).toEqual(['3'])
+  })
+})

@@ -2,7 +2,7 @@
 
 > Vue 3 (Composition API, `<script setup>`), Vite 8, Pinia 4, Vue Router 5, Axios, JavaScript, Tailwind CSS v4, Reka UI, lucide-vue-next. 린트는 oxlint + ESLint, 포맷은 Prettier(세미콜론 없음, 작은따옴표, 100자).
 > 공통 API 규칙(URL, 필드 이름, 에러 형식)은 `../docs/conventions.md`를 따른다.
-> create-vue로 생성했다 (F-00). 이미 있는 것: `api/http.js`(`errorMessage`·`errorCode` 포함), `stores/auth.js`, `router/index.js`의 `authGuard`, `HomeView`·`NotFoundView`, `assets/main.css` 변수.
+> create-vue로 생성했다 (F-00). 이미 있는 것: `api/http.js`(`errorMessage`·`errorCode` 포함), `stores/auth.js`, `router/index.js`의 `authGuard`, `NotFoundView`, `assets/main.css` 변수.
 
 ## 폴더 구조
 
@@ -33,12 +33,12 @@ src/
 - 공용 컴포넌트: 카드 요약 `components/concept/ConceptCard.vue`(BE `ConceptSummaryResponse` 그대로), 페이지 이동 `components/common/PageNav.vue`(`page`·`size`·`total`, `@change`), 빈 목록 `components/common/EmptyState.vue`(`message`, `#action` 슬롯).
 - 공통 UI 컴포넌트 (F-29a, `components/common/`, 미리보기는 개발 서버 `/dev/components`): `BaseButton`(`variant` primary·secondary·ghost·danger, `size` sm·md, `loading`, `disabled`, `to`면 RouterLink), `FormField`(`label`·`error`·`hint`·`required`, 기본 슬롯이 `{ id, describedBy, invalid, required }`를 받아 입력에 단다), `AsyncState`(`loading`·`error` 문구·`empty`·`emptyMessage`, `#skeleton`·`#empty-action` 슬롯, `@retry`), `BaseBadge`(`tone`), `BaseCard`(`as`, `interactive`, `#header`·`#footer`), `BaseTabs`(Reka Tabs, `v-model`, `items=[{value,label}]`, 탭별 슬롯, 탭 이름 `#trigger="{ item }"` 슬롯(기본 label, CD-1a)), `ConfirmDialog`(Reka Dialog, `v-model:open`, `title`·`message`·`confirmLabel`·`danger`·`loading`, `@confirm`은 닫지 않음·`@cancel`은 닫음). 아이콘은 `lucide-vue-next`에서 하나씩 import한다.
 - 테마는 `composables/useTheme.js`(`theme`·`resolved`·`setTheme('light'|'dark'|'system')`, `localStorage` `vibenote.theme`). 다크는 `<html class="dark">`이고 `index.html` 인라인 스크립트가 같은 규칙으로 먼저 붙인다. 화면 이전이 끝날 때까지 `FOLLOW_SYSTEM=false`라 `system`은 라이트로 본다 (11-27 결정, 옮기지 않은 화면의 하드코딩 색 때문). 다시 켤 때는 `useTheme.js`와 `index.html`을 같이 바꾼다.
-- 로그인이 필요한 화면은 라우트에 `meta.requiresAuth`, 로그인·가입처럼 비로그인 전용은 `meta.guestOnly`를 붙인다. 돌아갈 주소는 `redirectTarget(route.query)`로 꺼낸다 (외부 주소 차단).
+- 로그인이 필요한 화면은 라우트에 `meta.requiresAuth`, 로그인·가입·랜딩(`/`, SC-01 `views/landing/LandingView.vue`, bare)처럼 비로그인 전용은 `meta.guestOnly`를 붙인다. 로그인 상태로 guestOnly 화면에 오거나 관리자 권한이 없으면 가드가 `/dashboard`로 보낸다 (LP-1 AC2). 돌아갈 주소는 `redirectTarget(route.query)`로 꺼낸다 (외부 주소 차단).
 - 폼 검증 실패는 서버 `details`를 `errorDetails(error)`로 꺼내 필드 아래에 보여 준다.
 - 에러 메시지는 `errorMessage(error)`, 분기는 `errorCode(error)`(`@/api/http`)로 꺼낸다.
 - **대상(id·검색어·쪽)이 바뀌거나 화면을 떠날 수 있는 조회는 `composables/useLatestRequest.js`로** 한다 (V-4): `const req = latest.begin()` → 응답·에러·finally에서 `if (!req.isCurrent()) return`. 이전 요청은 취소(abort)되고 컴포넌트가 사라지면 무효가 된다. `signal`은 받는 api(`fetchConcepts`·`fetchAdminConcepts`·`fetchPosts`)에만 넘긴다. `let lastRequest = 0` 같은 순번 가드를 직접 쓰지 않는다 (`latestRequestAdoption.spec.js`가 검사).
 - 분석 진행 상태는 `composables/usePolling.js`로 2~3초 간격 폴링하고, `DONE`/`FAILED`이거나 화면을 떠나면 멈춘다.
-- mermaid 렌더링(F-21)은 해당 화면에서만 동적 import한다. 구조 탭 그래프(U-1b, `components/graph/StructureGraph.vue`, Vue Flow)도 `StructureGraphLoader.vue`의 `defineAsyncComponent` 동적 import라(준비 중·실패·다시 시도도 Loader) 진입 청크에 `@vue-flow/*`가 들어가지 않는다.
+- mermaid 렌더링(F-21)은 해당 화면에서만 동적 import한다. 구조 탭 그래프(U-1b, `components/graph/StructureGraph.vue`, Vue Flow)도 `StructureGraphLoader.vue`의 `defineAsyncComponent` 동적 import라(준비 중·실패·다시 시도도 Loader) 진입 청크에 `@vue-flow/*`가 들어가지 않는다. 랜딩 스크롤 연출 GSAP(U-1d)는 `views/landing/useLandingMotion.js`의 동적 import로만 받는다 (`src`에서 `gsap`을 정적 import하면 `gsapImport.spec.js`가 실패시킨다).
 - **스타일은 Tailwind 클래스 + 토큰**으로 쓴다 (F-29a). 토큰 정본은 `src/assets/main.css`(`@theme inline`)와 `docs/specs/F-29a-design-foundation.md` 5.2절: 색 `primary`·`primary-soft`·`accent`·`highlight`·`bg`·`surface`·`surface-raised`·`text`·`text-muted`·`border`·`code-bg`·`code-text`·`on-solid`·`success|warning|info|danger`(+`-soft`), 글자 `text-xs|sm|base|lg|xl|hero`, 굵기 `font-normal|semibold|bold`, 반경 `rounded-sm|md|full`, 그림자 `shadow-1|2`, 반응형 `sm:`(640)·`lg:`(1024)만. Tailwind 기본 팔레트(`indigo-500` 등)는 지웠다. 다크는 토큰이 바꾸므로 대개 `dark:`가 필요 없다.
 - **새 화면·컴포넌트에 `<style scoped>`를 쓰지 않는다.** 예외: 토큰으로 안 되는 애니메이션·mermaid·코드 하이라이트·그래프 라이브러리(Vue Flow `.vue-flow__*`를 토큰 색으로 덮기). 아직 옮기지 않은 화면의 scoped 스타일과 별칭 변수(`--color-primary`·`--color-background`·`--space-*`·`--radius`)는 각자 개편 PR에서 Tailwind로 옮길 때 지운다.
 - preflight가 켜져 있고 `main.css` `@layer base`가 h1~h3 크기·h1~h6 굵기, 링크 색·밑줄, 목록 들여쓰기·불릿, **클래스 없는 `<button>`의 브라우저 기본 모양**을 되돌린다 (Tailwind로 그리는 버튼은 클래스가 있어 영향 없음). 새 코드에서 필요 없으면 `no-underline`·`list-none`·`ps-0`처럼 클래스로 끈다.

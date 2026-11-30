@@ -8,9 +8,13 @@ import BaseButton from '@/components/common/BaseButton.vue'
 const props = defineProps({
   // F-21a `GET /api/analyses/{id}/structure` 응답
   structure: { type: Object, required: true },
+  // 코드를 열 수 있는 fileId 목록 (랜딩 샘플, LP-1 AC9). null이면 패널이 파일 탭 링크를 보인다
+  openableFileIds: { type: Array, default: null },
   // 테스트에서 청크 불러오기를 바꿔 끼운다
   loader: { type: Function, default: () => import('@/components/graph/StructureGraph.vue') },
 })
+
+const emit = defineEmits(['open-file'])
 
 const GraphPending = {
   inheritAttrs: false,
@@ -57,6 +61,12 @@ async function retry() {
         다시 시도
       </BaseButton>
     </div>
-    <component :is="graphComponent" v-else :structure="structure" />
+    <component
+      :is="graphComponent"
+      v-else
+      :structure="structure"
+      :openable-file-ids="openableFileIds"
+      @open-file="emit('open-file', $event)"
+    />
   </div>
 </template>

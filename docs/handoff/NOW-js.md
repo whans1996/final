@@ -1,28 +1,28 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-30 10:54 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1c-quiz-review-reward
+갱신: 2026-11-30 15:01 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1d-landing-gsap
 
 ## 현재 기능
 
-**U-1c 퀴즈·복습 마이크로 보상** · spec `docs/specs/U-1c-quiz-review-reward.md` APPROVED (11-30) · 브랜치 `feature/U-1c-quiz-review-reward` · **PR #277**
+**U-1d 랜딩 스크롤 연출 GSAP** · 브랜치 `feature/U-1d-landing-gsap` · spec `docs/specs/U-1d-landing-gsap.md` **DONE (PR #282)** · PR #282 머지 대기
 
 ## 진행
 
-- ✅ AC1~AC12 구현·테스트, ui-verifier 4조합 0건
-- ✅ /pr-review: verifier all 통과, reviewer 권장 3건 반영(2b32fcb)
-- ✅ PR #277 · CI 초록 · **Codex ✅ c151d9b** (P2 3건 반영: 0c96065 since 경쟁, 9ab1e16 밀린 복습 튄 뒤 빼기, c151d9b 되돌리기 중 빼기 미룸)
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 U-1c 11/30, 기획서 7.4b. 뒤 B 항목은 그대로(사용자 결정)
+- ✅ AC1~AC10 구현·검증, reviewer 반영, Codex 1회차 P1·P2 반영 (f526c43)
+- ✅ **Codex ✅ f526c43** (재리뷰 2회) · CI 초록 (Frontend·하네스·PR 제목·Codex, BE는 변경 없어 skip)
+- ✅ 완료 표시: spec DONE, 로드맵 U-1d 11/30, **DS-09 12/01~12/06으로 당김**(12/04~05는 SF-1이라 쉼, 사용자 선택, 결정로그) · 04 WBS·05 간트·기획서 7.4b 같이 고침
 
 ## 바로 다음 할 일
 
-1. 사람이 GitHub에서 PR #277 머지 (상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 초록 확인)
-2. 새 세션 `/pickup` (Opus/medium) → LP-1 랜딩 SC-01 `/spec` (SD-1 넘겨주기 12/01, A PR 머지 확인)
-3. SC-08·SC-11 보상 스크린샷은 ST-1 실제 BE 재촬영 때 찍는다
+1. 사람이 GitHub에서 PR #282 머지 (상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 초록 다시 확인)
+2. `/clear` → `/pickup` → DS-09 데모 데이터 `/spec DS-09` (12/01~12/06, 팀 프로젝트 시나리오 소형 저장소. 기획서 4.7·결정로그 DS-09 행 참고, `data/datasets.json` split 확인)
+3. 12/03 A→B K-3c 플래그 목록 받으면 SF-1 (12/04~12/05)
 
 ## 막힌 점 / 결정 필요
 - 없음
 ## 주의
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
+- A 파일(`QuizQuestion.vue`·`CodeViewer.vue`·`sample.json`)은 고치지 않는다
 - 미머지 원격 브랜치 `feature/issue-241-fe-deps-check`(harness, NOW 문서 커밋 1개) 남아 있음

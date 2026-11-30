@@ -137,7 +137,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('main#main').attributes('tabindex')).toBe('-1')
   })
 
-  it('AC11 회원이 /dashboard에서 로그아웃하면 home에 도착하고, 대시보드가 비회원 셸에서 다시 마운트되지 않는다', async () => {
+  it('AC11 회원이 /dashboard에서 로그아웃하면 home(랜딩, LP-1 AC2)에 도착하고, 대시보드가 비회원 셸에서 다시 마운트되지 않는다', async () => {
     const wrapper = await mountApp('/dashboard', 'USER')
     const router = wrapper.vm.$router
     expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
@@ -173,18 +173,13 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
   })
 
-  it('AC11 home(/)에서 로그아웃하면(같은 곳으로의 이동) 비회원 셸로 바뀐다 (Codex P2)', async () => {
-    const wrapper = await mountApp('/', 'USER')
-    expect(wrapper.find('aside').exists()).toBe(true)
+  it('LP-1 AC1 비회원이 /에 오면 앱 셸 없이 랜딩(윗막대·본문·푸터)만 그린다', async () => {
+    const wrapper = await mountApp('/')
 
-    await wrapper.find('header button[aria-haspopup="menu"]').trigger('keydown', { key: 'Enter' })
-    await flushPromises()
-    ;[...document.querySelectorAll('[role="menuitem"]')]
-      .find((el) => el.textContent.trim() === '로그아웃')
-      .click()
-    await flushPromises()
-
+    expect(wrapper.find('[data-view="landing"]').exists()).toBe(true)
     expect(wrapper.find('aside').exists()).toBe(false)
+    expect(wrapper.findAll('header')).toHaveLength(1)
+    expect(wrapper.findAll('main')).toHaveLength(1)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
   })
 })
