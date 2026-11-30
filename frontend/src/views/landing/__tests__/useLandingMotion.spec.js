@@ -287,15 +287,24 @@ describe('useLandingMotion 로드 실패 (U-1d AC8)', () => {
 
 describe('useLandingMotion 정리 (U-1d AC9)', () => {
   it('AC9 언마운트하면 context를 revert하고 focusin 위임을 끊는다', async () => {
+    const add = vi.spyOn(HTMLElement.prototype, 'addEventListener')
+    const remove = vi.spyOn(HTMLElement.prototype, 'removeEventListener')
     const { wrapper, fake } = await mountHost()
     const root = wrapper.element
+    const added = add.mock.calls.find(
+      ([type], i) => type === 'focusin' && add.mock.contexts[i] === root,
+    )
+    expect(added).toBeDefined()
 
     wrapper.unmount()
 
     expect(fake.contexts[0].revert).toHaveBeenCalledTimes(1)
-    const callsBefore = fake.gsap.set.mock.calls.length
-    root.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    expect(fake.gsap.set.mock.calls.length).toBe(callsBefore)
+    const removed = remove.mock.calls.filter(
+      ([type, fn], i) => type === 'focusin' && fn === added[1] && remove.mock.contexts[i] === root,
+    )
+    expect(removed).toHaveLength(1)
+    add.mockRestore()
+    remove.mockRestore()
   })
 
   it('AC9 언마운트 뒤 늦게 끝난 import는 아무것도 만들지 않는다', async () => {

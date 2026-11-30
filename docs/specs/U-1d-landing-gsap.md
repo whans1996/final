@@ -103,7 +103,7 @@ LP-1 기존 테스트(`LandingView`·`landingSample`·`LandingQuiz`·`LandingPop
 - [x] FE 구현 (green)
 - [x] 빌드 결과 GSAP 별도 청크 확인 (AC1)
 - [x] ui-verifier 통과 (`/?motion=off` 데스크톱·모바일, 라이트·다크 + `/` 콘솔 에러 0)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영
 - [x] 산출물 반영: 06 화면 설계서 SC-01 "현재 구현"에 연출 한 줄·스크린샷 교체(형광펜)
 - [ ] PR 본문 `Roadmap: U-1d`, 공통 파일(package.json·lock) @whans1996 멘션
 - [ ] PR CI 초록
