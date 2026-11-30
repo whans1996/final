@@ -419,6 +419,117 @@ class SourceCheckJobTest {
         assertThat(a.flag()).isFalse();
     }
 
+    // ── K-3c ──
+
+    @Test
+    void AC10_판정_방식은_seed_source_v3이고_v2_결과는_다시_판정한다() throws IOException {
+        // AC3에서 v1 → v2, 2회차 나눠 판정(spec 9절)에서 v2 → v3으로 올렸다
+        assertThat(SourceJudge.PROMPT_VERSION).isEqualTo("seed-source-v3");
+        run(cards, options());
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        saved.put("spring/b", saved.get("spring/b").withPromptVersion("seed-source-v2"));
+        SourceCheckStore.write(store, saved);
+        llmCalls.set(0);
+
+        run(cards, options());
+
+        assertThat(llmCalls.get()).isEqualTo(1);
+        assertThat(SourceCheckStore.read(store).get("spring/b").promptVersion())
+                .isEqualTo("seed-source-v3");
+    }
+
+    @Test
+    void AC10_예상_호출은_카드마다_30문장_조각_수를_더한다() throws IOException {
+        StringBuilder many = new StringBuilder();
+        for (int i = 1; i <= 31; i++) many.append("- 본문 문장 ").append(i).append("번은 이렇다.\n");
+        SeedCard big =
+                SeedCard.parse(
+                        "spring/big",
+                        """
+                        ---
+                        name: spring/big
+                        category: spring
+                        difficulty: JUNIOR
+                        reference: %s
+                        ---
+
+                        ## summary
+
+                        요약 문장이다.
+
+                        ## body
+
+                        %s
+                        ## example
+
+                        ```text
+                        x
+                        ```
+                        """
+                                .formatted(REF_A, many));
+        assertThat(SentenceSplitter.split(big)).hasSizeGreaterThan(30);
+
+        run(List.of(big, cards.get(1)), options());
+
+        assertThat(log).anyMatch(l -> l.contains("판정할 카드 2장") && l.contains("예상 호출 3회"));
+    }
+
+    @Test
+    void AC4_페이지를_받으면_추출_단락_글자_수_합계를_open에_남긴다() throws IOException {
+        html.put(REF_A, "<main><p>12345</p><p>678</p></main>");
+
+        run(cards, options());
+
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        assertThat(saved.get("spring/a").open().chars()).isEqualTo(8);
+        // REF_B 본문은 SECRET_PAGE_TEXT(41자) + " B"
+        assertThat(saved.get("spring/b").open().chars()).isEqualTo(43);
+    }
+
+    @Test
+    void AC4_judge_none에서도_chars를_남기고_열림_실패면_null이다() throws IOException {
+        html.put(REF_A, "<main><p>12345</p></main>");
+        html.remove(REF_B);
+
+        run(
+                cards,
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        assertThat(llmCalls.get()).isZero();
+        assertThat(saved.get("spring/a").open().chars()).isEqualTo(5);
+        assertThat(saved.get("spring/b").open().chars()).isNull();
+        assertThat(Files.readString(store)).contains("\"chars\" : 5").contains("\"chars\" : null");
+    }
+
+    @Test
+    void AC4_판정한_결과를_judge_none으로_다시_열면_chars를_새_페이지_값으로_바꾼다() throws IOException {
+        run(cards, options());
+        html.put(REF_A, "<main><p>123</p></main>");
+
+        run(
+                cards,
+                new Options(
+                        false, false, Integer.MAX_VALUE, 0, "gpt-4.1-mini", "2026-12-01", true));
+
+        assertThat(SourceCheckStore.read(store).get("spring/a").open().chars()).isEqualTo(3);
+    }
+
+    @Test
+    void AC4_chars가_없는_옛_결과도_읽고_null로_둔다() throws IOException {
+        Files.createDirectories(store.getParent());
+        Files.writeString(
+                store,
+                """
+                {"version":1,"cards":{"spring/a":{"reference":"%s","finalUrl":"%s",
+                  "open":{"ok":true,"status":200,"note":null},"sentences":[],"flag":false,"flagReasons":[]}}}
+                """
+                        .formatted(REF_A, REF_A));
+
+        assertThat(SourceCheckStore.read(store).get("spring/a").open().chars()).isNull();
+    }
+
     @Test
     void AC11_카드_해시가_Node와_같다() throws IOException {
         Path file = Path.of("src/test/resources/seedsource/hash-card.md");

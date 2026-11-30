@@ -6,6 +6,8 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
+import com.vibenote.analysis.version.ChangedPath;
+import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -37,6 +40,7 @@ public class InterviewGenerator {
     private final LlmClient llm;
     private final PromptTemplates templates;
     private final InterviewProperties properties;
+    private final VersionCompareService versionCompareService;
 
     public InterviewGenerator(
             InterviewSaveService saveService,
@@ -44,13 +48,15 @@ public class InterviewGenerator {
             AnalysisConceptService conceptService,
             LlmClient llm,
             PromptTemplates templates,
-            InterviewProperties properties) {
+            InterviewProperties properties,
+            VersionCompareService versionCompareService) {
         this.saveService = saveService;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
         this.llm = llm;
         this.templates = templates;
         this.properties = properties;
+        this.versionCompareService = versionCompareService;
     }
 
     public void generate(long interviewId) {
@@ -92,12 +98,15 @@ public class InterviewGenerator {
 
     private Optional<List<GeneratedQuestion>> call(AnalysisInterview interview) {
         AnalysisDetail analysis = analysisService.findDetailForPipeline(interview.getAnalysisId());
+        // P-1b AC10: 바뀐 파일을 근거로 묻게 하므로 그 코드를 예산에 먼저 넣는다
+        List<ChangedPath> changed = versionCompareService.changedSelectedFiles(analysis.getId());
         InterviewPrompts.Input input =
                 InterviewPrompts.input(
                         analysis.getOverview(),
                         analysisService.findFiles(analysis.getId()),
                         conceptService.findForQuiz(analysis.getId()),
-                        properties);
+                        properties,
+                        changed.stream().map(ChangedPath::path).collect(Collectors.toSet()));
         String prompt =
                 templates.render(
                         LlmStage.INTERVIEW,
@@ -113,7 +122,9 @@ public class InterviewGenerator {
                                 "concepts",
                                 input.concepts(),
                                 "files",
-                                input.files().isEmpty() ? InterviewPrompts.NONE : input.files()));
+                                input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
+                                "changedFiles",
+                                InterviewPrompts.changedFiles(changed)));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.INTERVIEW,

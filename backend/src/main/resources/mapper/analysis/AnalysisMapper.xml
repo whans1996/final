@@ -76,7 +76,7 @@
 
     <!-- F-26a: analysis_files에는 인덱스 전체가 있다. 설명·개념·퀴즈·흐름·구조·파일 API는 선별 파일만 본다 (AC8) -->
     <select id="findFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
-        SELECT id, analysis_id, path, layer, role, importance, content, summary
+        SELECT id, analysis_id, path, layer, role, importance, content, summary, explanation_reused
         FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
     </select>
 
@@ -122,7 +122,8 @@
                (SELECT v.number FROM project_versions v WHERE v.id = a.project_version_id) AS version_number,
                (SELECT v.commit_sha FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_sha,
                (SELECT v.commit_message FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_message,
-               (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at
+               (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at,
+               (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number
         FROM analyses a
         WHERE <include refid="viewable"/>
     </select>

@@ -6,6 +6,8 @@ import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainPrompts;
+import com.vibenote.analysis.version.ChangeType;
+import com.vibenote.analysis.version.ChangedPath;
 import com.vibenote.concept.ConceptStatus;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,7 +19,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * 면접 질문 프롬프트의 입력 조각 (I-1a AC2, 5.2절). 개요 → 파일 목록 → 개념 목록 → 줄 번호를 붙인 코드 순서로 채우고, 응답 검증에 쓸 파일 순서·코드를
@@ -26,6 +30,22 @@ import java.util.regex.Pattern;
 public final class InterviewPrompts {
 
     static final String NONE = "(없음)";
+
+    private static final String BLOCK_SEPARATOR = "\n\n";
+
+    /** "이번 버전에서 바뀐 파일" 절 (P-1b AC10). 한 줄에 {@code - 경로 (새 파일|바뀜)}. 없으면 {@link #NONE}. */
+    static String changedFiles(List<ChangedPath> changed) {
+        if (changed.isEmpty()) {
+            return NONE;
+        }
+        return changed.stream()
+                .map(
+                        c ->
+                                "- "
+                                        + escapeDelimiters(c.path())
+                                        + (c.change() == ChangeType.ADDED ? " (새 파일)" : " (바뀜)"))
+                .collect(Collectors.joining("\n"));
+    }
 
     /** 잘린 코드의 마지막 줄이 번호 접두사까지 보이는지 ({@code 12: }). */
     private static final Pattern NUMBERED_LINE = Pattern.compile("^\\d+: .*");
@@ -60,6 +80,19 @@ public final class InterviewPrompts {
             List<AnalysisFile> files,
             List<LinkedConcept> concepts,
             InterviewProperties props) {
+        return input(overview, files, concepts, props, Set.of());
+    }
+
+    /**
+     * @param priorityPaths 코드 예산을 먼저 채울 파일 경로 (P-1b AC10 "이번 버전에서 바뀐 파일"). 질문 근거는 코드를 넣은 파일에서만 받으므로
+     *     파일 번호가 뒤여도 먼저 넣는다
+     */
+    public static Input input(
+            AnalysisOverview overview,
+            List<AnalysisFile> files,
+            List<LinkedConcept> concepts,
+            InterviewProperties props,
+            Set<String> priorityPaths) {
         List<AnalysisFile> ordered = order(overview, files);
 
         List<String> fileLines = new ArrayList<>();
@@ -106,32 +139,44 @@ public final class InterviewPrompts {
         int conceptLines = (int) conceptText.lines().filter(l -> !l.startsWith("... (이하 ")).count();
         listed.stream().limit(conceptLines).forEach(c -> conceptIds.add(c.conceptId()));
 
-        StringBuilder code = new StringBuilder();
-        Map<Integer, Integer> codeLines = new LinkedHashMap<>();
+        // 바뀐 파일(priorityPaths) 먼저, 그다음 파일 번호 순서로 예산 안에 들 파일을 고르고 넘으면 거기서 멈춘다. 코드는 파일 번호 순서로 둔다
+        List<Integer> candidates = new ArrayList<>();
         for (int i = 0; i < ordered.size(); i++) {
+            if (priorityPaths.contains(ordered.get(i).getPath())) {
+                candidates.add(i);
+            }
+        }
+        for (int i = 0; i < ordered.size(); i++) {
+            if (!priorityPaths.contains(ordered.get(i).getPath())) {
+                candidates.add(i);
+            }
+        }
+        Map<Integer, String> blocks = new TreeMap<>();
+        Map<Integer, Integer> lineCounts = new HashMap<>();
+        int length = 0;
+        for (int i : candidates) {
             AnalysisFile f = ordered.get(i);
             String numbered =
                     ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
             String block =
-                    (code.isEmpty() ? "" : "\n\n")
-                            + ExplainPrompts.fileBlock(
-                                    i + 1,
-                                    f.getPath(),
-                                    f.getLayer(),
-                                    numbered,
-                                    props.maxFileChars());
-            if (!code.isEmpty() && code.length() + block.length() > props.maxChars()) {
+                    ExplainPrompts.fileBlock(
+                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
+            int added = (blocks.isEmpty() ? 0 : BLOCK_SEPARATOR.length()) + block.length();
+            if (!blocks.isEmpty() && length + added > props.maxChars()) {
                 break;
             }
-            code.append(block);
-            codeLines.put(i + 1, visibleLines(numbered, props.maxFileChars()));
+            length += added;
+            blocks.put(i + 1, block);
+            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
         }
+        Map<Integer, Integer> codeLines = new LinkedHashMap<>();
+        blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
 
         return new Input(
                 overview(overview, props.maxApis()),
                 fileList,
                 conceptText.isEmpty() ? NONE : conceptText,
-                code.toString(),
+                String.join(BLOCK_SEPARATOR, blocks.values()),
                 List.copyOf(ordered),
                 Map.copyOf(codeLines),
                 Set.copyOf(conceptIds));

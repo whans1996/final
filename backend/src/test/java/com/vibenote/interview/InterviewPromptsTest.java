@@ -180,6 +180,23 @@ class InterviewPromptsTest {
     }
 
     @Test
+    void P1b_AC10_바뀐_파일은_순서가_뒤여도_코드_예산에_먼저_넣고_코드는_파일_번호_순서로_둔다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 10; id++) {
+            files.add(file(id, "F" + id + ".java", "service", 1, lines(35, 95)));
+        }
+
+        InterviewPrompts.Input input =
+                InterviewPrompts.input(
+                        null, files, List.of(), PROPS, java.util.Set.of("F9.java", "F10.java"));
+
+        assertThat(input.files().length()).isLessThanOrEqualTo(24000);
+        assertThat(input.codeLines()).containsOnlyKeys(1, 2, 3, 4, 9, 10);
+        assertThat(input.files().indexOf("no=4 ")).isLessThan(input.files().indexOf("no=9 "));
+        assertThat(input.files()).doesNotContain("no=5 ");
+    }
+
+    @Test
     void AC2_첫_파일은_상한을_넘어도_넣는다() {
         InterviewProperties tiny = new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2);
 

@@ -17,6 +17,8 @@ import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.project.ProjectService;
+import com.vibenote.analysis.version.BaseLinks;
+import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
@@ -74,6 +76,7 @@ public class AnalysisService {
     private final ActivityService activityService;
     private final QuizProperties quizProperties;
     private final ProjectService projectService;
+    private final VersionCompareService versionCompareService;
     private final Clock clock;
 
     public AnalysisService(
@@ -85,6 +88,7 @@ public class AnalysisService {
             ActivityService activityService,
             QuizProperties quizProperties,
             ProjectService projectService,
+            VersionCompareService versionCompareService,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -94,6 +98,7 @@ public class AnalysisService {
         this.activityService = activityService;
         this.quizProperties = quizProperties;
         this.projectService = projectService;
+        this.versionCompareService = versionCompareService;
         this.clock = clock;
     }
 
@@ -228,8 +233,8 @@ public class AnalysisService {
     }
 
     /**
-     * 마스킹이 끝난 인덱스 전체와 인덱스 수치를 한 트랜잭션으로 저장한다 (SELECTING, F-26a 5.5절). 그사이 중단·삭제됐으면 저장하지 않는다. MySQL
-     * {@code max_allowed_packet}을 넘지 않게 {@link #chunks}로 나눠 넣는다.
+     * 마스킹이 끝난 인덱스 전체와 인덱스 수치, 기준 분석과의 비교(P-1b AC1·AC2)를 한 트랜잭션으로 저장한다 (SELECTING, F-26a 5.5절). 그사이
+     * 중단·삭제됐으면 저장하지 않는다. MySQL {@code max_allowed_packet}을 넘지 않게 {@link #chunks}로 나눠 넣는다.
      *
      * @param files 저장 순서 (선별 파일 먼저)
      * @param droppedFiles 상한으로 버린 파일 수
@@ -244,6 +249,7 @@ public class AnalysisService {
                     chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
+        versionCompareService.compare(analysisId);
     }
 
     /**
@@ -314,6 +320,19 @@ public class AnalysisService {
     /** 저장된 인덱스 전체 (id 오름차순, content는 루트 README만). 개요 입력의 README·파일 목록에만 쓴다 (F-26a 5.5절). */
     public List<AnalysisFile> findIndexFiles(long analysisId) {
         return analysisMapper.findIndexFiles(analysisId);
+    }
+
+    /** 기준 분석의 설명을 안 바뀐 선별 파일에 복사한다 (EXPLAINING, P-1b AC3). 그사이 중단·삭제됐으면 하지 않는다. */
+    @Transactional
+    public void reuseExplanations(long analysisId) {
+        if (lockInProgress(analysisId)) {
+            versionCompareService.copyExplanations(analysisId);
+        }
+    }
+
+    /** 개념 추출 전에 읽어 둔 기준 분석의 연결 (P-1b AC4). 기준이 없거나 이미 삭제됐으면 비어 있다 (AC6). */
+    public Optional<BaseLinks> findBaseLinks(long analysisId) {
+        return versionCompareService.findBaseLinks(analysisId);
     }
 
     /** 개요 저장 (EXPLAINING, F-06). LLM 호출과 분리한 짧은 트랜잭션. */
