@@ -1,0 +1,129 @@
+# K-3c 시드 1차: 판정 보완 + 145장 수준별 절 + 플래그 목록
+
+| 항목 | 값 |
+|---|---|
+| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | K-3c (로드맵 트랙 3 카드, 12/01~12/03, 넘겨주기 12/03 A→B 시드 1차 플래그 목록 → SF-1) |
+| 우선순위 | T1 (기획서 7.4b, K-3 200장+) |
+| 영역 오너 | A 김동환 (11-26 합의로 K-3 시드 생성·검수 전체가 A. B 김준섭은 플래그 확인·이해도 표본만) |
+| 관련 필수 요구사항 | 산출물 09 데이터셋(DS-01 출처 추가, DS-05 시드 카드), 산출물 08 생성형 AI 활용(초안 Claude Code ↔ 판정 GMS) |
+| 의존 spec | K-3a(카드 Markdown·①형식·②예제), K-3b(③출처 대조 러너·`source-check.json`), K-1(카테고리 12종·수준별 절 6칸) |
+| 관련 이슈 | 없음 (#266 Gradle 러너 한글 출력은 공통 하네스라 흡수하지 않고 `iconv` 우회를 그대로 쓴다) |
+| 승인 | 김동환 2026-11-30 |
+
+## 1. 목적
+
+K-3b 85장 실측(11-29)에서 77장이 플래그됐다. 근거 없음 539문장이 주원인이었는데, 대부분 reference가 개요 페이지라 근거를 찾을 단락이 없었거나, 문서에서 확인할 대상이 아닌 학습 조언 문장이었다. 이대로 ④로 넘기면 B가 사실을 직접 판단해야 해서 4단계 검수의 목적에 어긋난다 (결정로그 11-29).
+이 spec은 다음을 한다.
+- ③ 판정에 `ADVICE`를 더하고 개요 reference를 상세 페이지로 바꾼다.
+- 시드를 새 6종 위주로 +60장(85 → 145장) 늘린다.
+- 145장 모두에 수준별 요약 3개와 수준별 본문 3개를 쓴다 (K-1 6칸, 기획서 6.1절).
+- 한 번 판정하고, A가 한 번 고친 뒤 다시 판정한다.
+- 남은 플래그 목록과 이해도 표본 목록을 12/03에 B에게 넘긴다.
+
+## 2. 수용 기준 (Acceptance Criteria)
+
+> 테스트 이름에 AC 번호를 넣는다 (`AC1_…`, node:test는 `K3c_AC1_…`). 네트워크·LLM이 필요한 실행(AC10·AC11)은 사람 요청으로만 하고, CI·git hook 테스트는 K-3b처럼 가짜 LLM과 로컬 HTTP 서버로 돈다.
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC1 | 판정 스키마·프롬프트가 있을 때 | GMS로 판정하면 | `verdict`에 4번째 값 **`ADVICE`**가 있다. ADVICE는 공식 문서로 확인할 대상이 아닌 학습 조언·권장·비유 문장이다 (예: "보통 Service 계층에 붙인다", "택배 상자에 비유하면"). 프롬프트(`judge.md`)는 "동작·기본값·API·옵션처럼 사실을 주장하는 부분이 있으면 ADVICE가 아니라 SUPPORTED·CONTRADICTED·NOT_FOUND로 판정한다"를 적는다. ADVICE는 근거 단락이 없어도 되고, 근거 단락을 적어도 저장한다. 스키마 `seed_source.json` enum, `SourceJudge` 검증, `SEED_SOURCE` mock fixture가 4값으로 맞는다 |
+| AC2 | 판정 결과가 있을 때 | 플래그를 정하면 | 근거 없음 비율의 분모는 **판정 문장 − ADVICE 문장**이다. `NOT_FOUND / (전체 − ADVICE) ≥ 30%`이면 플래그다 (예: 20문장 중 ADVICE 8, 근거 없음 4 → 4/12 = 33% → `근거 없음 4/12`). 분모가 0이면 이 규칙은 플래그를 내지 않는다. 어긋남 1개 이상, 열림 실패, 판정 실패 규칙은 그대로다. 경계 29%·30%와 분모 0을 테스트한다 |
+| AC3 | 판정 방식을 바꿨을 때 | 러너를 다시 돌리면 | `PROMPT_VERSION`이 `seed-source-v2`가 되어 v1 결과는 모두 다시 판정 대상이 된다 (K-3b AC8). Node `seed-check.mjs`는 v1 결과를 `③ 판정 낡음`으로 경고하고, 보고서 문장 분포 합계에 ADVICE 칸이 생긴다 |
+| AC4 | 페이지를 받아 본문을 추출했을 때 | 결과를 저장하면 | `open`에 추출 단락 글자 수 합계 `chars`가 남는다 (`-Pjudge=none` 포함, 열림 실패면 `null`). `seed-check.mjs`는 `chars < 3000`이면 `③ 본문 짧음 (n자, 개요 페이지일 수 있음)` 경고를 낸다. 오류가 아니라서 CI 판정은 바뀌지 않는다. 기존 결과에 `chars`가 없으면 이 경고를 내지 않는다 |
+| AC5 | reference의 본문이 3,000자 미만인 카드(K-3b 실측 15장)가 있을 때 | reference를 고치면 | 각 카드의 reference가 같은 주제의 상세 페이지(DS-01 호스트)로 바뀌고, 다시 받았을 때 `chars ≥ 3000`이다. 3,000자 이상인 상세 페이지가 공식 문서에 없는 카드는 9절 "예외 reference" 표에 카드·URL·글자 수·이유를 적는다 (예외 목록 밖에서 `③ 본문 짧음` 경고 0) |
+| AC6 | 새 카테고리 공식 문서 | DS-01 출처를 더하면 | 새 카드의 reference 호스트가 `data/datasets.json` DS-01 `sources`에 라이선스·licenseUrl·사용 범위와 함께 먼저 등록되고, 산출물 09 DS-01 표도 같다. 후보: react.dev, typescriptlang.org, vite.dev, docs.docker.com, git-scm.com, docs.gradle.org, docs.npmjs.com, dev.mysql.com, rfc-editor.org. 라이선스는 구현 때 원문으로 확인하고, 확인 못 한 곳은 쓰지 않는다. 카드는 모두 우리가 직접 쓴 글이고 페이지 본문은 커밋하지 않는다 (K-3b AC7). 링크만 허용인 곳(Oracle 방식)은 `use: "링크만"`으로 둔다 |
+| AC7 | 시드 85장(6종) | +60장을 더하면 | 145장이 되고 카테고리별 장수는 java 16 · spring 22 · web 15 · vue 14 · mybatis 12(+2) · security 12(+4) · database·javascript·tooling·typescript·react·cs 각 9(+54)다. 1차가 끝나면 모든 카테고리가 9장 이상이고, 12장 바닥과 빈도순 배분은 K-3d가 맡는다. 후보는 dev 저장소(DS-02-01~03)의 코드 등장 빈도(import·어노테이션·설정 키·빌드 파일)와 새 카테고리 공식 문서 목차로 고르고, PR 본문에 후보 표(이름·카테고리·근거)를 둔다. 기존 카드 이름과 겹치지 않는다(① 이름 중복·비슷한 요약 검사 통과). **eval 분할(DS-02-05~10·DS-03·DS-04)은 읽지 않는다** (절대 규칙 11) |
+| AC8 | 145장 모두 | 수준별 절을 쓰면 | 카드마다 `summary-beginner`·`summary-junior`·`summary-senior`(각 300자 이하)와 `body-beginner`·`body-junior`·`body-senior`(각 10,000자 이하, K-1 AC13)가 비지 않는다. 내용은 기획서 6.1절 수준 기준표를 따른다: beginner = 비유·용어 풀이, junior = 실제 메서드·호출 순서·왜 이 순서인가, senior = 기본 동작 설명 없이 설계 의도·다른 선택지·실제로 생길 위험(근거 있는 것만). `seed-check`의 ① 검사가 6칸이 빠진 카드를 **경고**로 알리고(`① 수준별 절 없음: body-senior` 등), `R__seed_concepts.sql`을 다시 만들면 145장의 6칸이 채워진다. 공통 `summary`·`body`는 지우지 않는다 (수준 미설정 사용자·AI 초안 화면용) |
+| AC9 | 새 카드의 예제 | ②예제 검사를 하면 | 145장 모두 ② 오류가 0이다. Dockerfile 예제용으로 `dockerfile`을 검사 안 함 언어(`UNCHECKED_LANGS`)에 더한다. React·TS 예제(`tsx`·`ts`)는 지금 FE 타입 검사(K-3a)를 그대로 쓰고, 모듈이 없어서 생기는 경고(`react` 타입 등)는 경고로 둔다 |
+| AC10 | 145장 원고(AC5·AC7·AC8)가 다 썼을 때 | 사람이 요청해 GMS로 판정하면 | 1회차: 카테고리를 섞은 5장으로 시범 판정한 뒤 (K-3b는 java 앞 5장 시범이 평균보다 짧아 예상이 17% 낮았다) 예상 크레딧(20% 여유)을 보고하고, 사람이 승인하면 145장 전부를 `seed-source-v2`로 판정한다. 결과를 커밋하고, PR 본문에 합계를 남긴다: 열림 실패, 판정 실패, 플래그 수, 문장 판정 분포(ADVICE 포함), 호출 수, 입력·출력 토큰, 크레딧 |
+| AC11 | 1회차 플래그 카드 | A가 한 번 고치면 | Claude Code가 어긋난 문장은 근거 단락에 맞게 고치거나 지운다. 근거 없는 사실 문장은 문서에 있는 내용으로 고치거나, 지우거나, reference를 더 맞는 페이지로 바꾼다. 수정은 **한 번만** 한다. 그다음 바뀐 카드만 다시 판정한다(2회차, 시작 때 예상 호출 수 출력). 2회차 뒤에도 남은 플래그는 고치지 않고 플래그 목록으로 넘긴다. PR 본문에 1회차 → 2회차 플래그 수 변화를 적는다 |
+| AC12 | `source-check.json`과 카드 145장이 있을 때 | `node scripts/seed-check.mjs`를 실행하면 | `report.md`에 **"이해도 표본"** 절이 생긴다. 카테고리마다 `max(3, ceil(장수 × 0.2))`장을, 단 그 카테고리 장수를 넘지 않게 고른다. 카드 경로(`<category>/<slug>`)의 SHA-256 오름차순으로 고르므로 두 PC에서 같은 목록이 나온다. 각 줄에 경로, 이름, 난이도, 플래그 여부가 있다. `report.json`에도 같은 목록(`sample`)이 있다 |
+| AC13 | 12/03 넘겨주기 | PR을 머지하면 | B가 자기 PC에서 다음 순서로 플래그 목록과 이해도 표본을 바로 본다: `node scripts/seed-check.mjs` → 근거 발췌가 필요하면 `./gradlew seedSource -Pjudge=none`(GMS 불필요) → 다시 `seed-check`. PR 본문 "B 확인 방법"에 이 순서와 SF-1이 볼 것(플래그 카드 확인, 이해도 표본 "주니어가 읽고 이해되나")을 적고 @JoonseobKim을 멘션한다 |
+
+## 3. API 계약
+
+없음 (API·openapi.json 변경 없음). 카드 6칸 API는 K-1에 이미 있다.
+
+## 4. DB 변경
+
+- Flyway: 없음 (V16에 6칸이 이미 있음). `R__seed_concepts.sql`만 생성기로 다시 만든다 (145장, 6칸 채움). 반복 마이그레이션이라 체크섬이 바뀌면 다시 적용된다.
+- 사용 테이블: `concepts` (시드 upsert 규칙은 결정로그 11-18·11-20·11-23 그대로)
+
+### `source-check.json` 변경
+
+- `promptVersion`: `seed-source-v2`
+- `open.chars`: 추출 단락 글자 수 합계 (int 또는 null)
+- `sentences[].verdict`: `ADVICE`를 더한다. `passages`는 빈 배열이어도 된다
+- 형식 `version`은 1로 둔다 (필드 추가뿐이고, Node·Java 모두 없는 필드를 null로 읽는다)
+
+## 5. 프론트엔드
+
+화면 변경 없음 (카드 상세의 수준 탭은 K-1·CD-1a에 이미 있고, 이 spec은 내용만 채운다).
+
+## 6. LLM (AI 기능만)
+
+| 항목 | 내용 |
+|---|---|
+| 단계 | `SEED_SOURCE` (K-3b 그대로, 수동 러너 전용) |
+| 공급자·모델 | GMS `gpt-4.1-mini` (초안을 쓴 Claude Code와 다른 계열) |
+| 프롬프트 | `backend/src/test/resources/seedsource/judge.md` → `seed-source-v2`. 바꾸는 것: ADVICE 규칙(AC1)과 "비유·권장도 NOT_FOUND" 줄 삭제. 나머지(구분자, 지시 무시, 근거 단락 규칙)는 그대로 |
+| 출력 스키마 | `llm-schemas/seed_source.json` enum에 `ADVICE` 추가 (strict) |
+| Mock | `llm-fixtures/seed_source.json`에 ADVICE 문장 1개를 더한다 (mock 프로필 전체 단계 검사용) |
+| 판정 단위 | 카드마다 1회로, 9절 절(summary·body·수준별 6칸)을 한 호출에서 판정한다. 문장은 K-3b 기준 카드당 평균 약 11개에서 약 40개로 늘어난다 |
+| 비용 | 1회차 145장: 출력 토큰이 약 4배라 호출당 약 2배 → 약 145 × 38 ≈ 5,500 (+20% 여유 6,600). 2회차(플래그 카드의 약 40%): 약 2,200. **합계 약 9,000 이하**. 시범 5장 예상이 이 값을 넘으면 멈추고 사람에게 묻는다. 잔여 27,302(11-29, 12-09 만료). EV-1·EV-2·F-27b 몫은 사용자가 정한다 |
+| 초안 | 카드·수준별 절은 Claude Code가 쓴다 (판정과 다른 모델). 프롬프트·few-shot·fixture에 eval 데이터를 쓰지 않는다 |
+| 보안 | K-3b 그대로 (페이지 본문은 외부 입력, 구분자·지시 무시·스키마·번호 검증, 키 미출력) |
+
+## 7. 테스트 계획
+
+| AC | 테스트 위치 | 종류 |
+|---|---|---|
+| AC1 | `SourceJudgeTest#AC1_*` (ADVICE 정상, 근거 단락 없어도 통과, 모르는 값 재질문), 스키마 enum·fixture 일치 테스트(기존 `LlmSchema*`·`MockLlmClient` 테스트에 4값) | BE 단위 |
+| AC2 | `SourceJudgeTest#AC2_*` (분모에서 ADVICE 제외, 29%/30% 경계, 분모 0, 어긋남 규칙 유지) | BE 단위 |
+| AC3 | `SourceCheckJobTest#AC3_v1_결과는_다시_판정한다`, `scripts/test/seed-check.test.mjs#K3c_AC3_*` (v1 낡음 경고, ADVICE 분포) | BE 단위 + node:test |
+| AC4 | `SourceCheckJobTest#AC4_*` (chars 저장, judge=none, 열림 실패 null), `seed-check.test.mjs#K3c_AC4_*` (3,000 경계, chars 없으면 경고 없음) | BE 단위 + node:test |
+| AC5 | `-Pjudge=none` 실행 뒤 `seed-check` 보고서에 예외 목록 밖 `③ 본문 짧음` 0 | 수동 (네트워크, 크레딧 없음) |
+| AC6 | `seed-check.test.mjs`·기존 `format` 검사(DS-01 호스트), 09 문서 대조 | node:test + 리뷰 |
+| AC7·AC8 | `SeedConceptsTest`(145장, 카테고리별 장수, 6칸 NULL 없음), `seed-check.test.mjs#K3c_AC8_*` (6칸 누락 경고) | BE 통합 + node:test |
+| AC9 | `seed-check.test.mjs#K3c_AC9_dockerfile`, `node scripts/seed-check.mjs` ② 오류 0 (CI) | node:test + CI |
+| AC10·AC11 | 사람 요청 후 `prompt-evaluator`로 `seedSource` 1회차·2회차 → `source-check.json` 커밋, PR 본문 합계 | 수동 (GMS) |
+| AC12 | `seed-check.test.mjs#K3c_AC12_*` (카테고리별 개수 공식, 장수 상한, 결정성, report.json `sample`) | node:test |
+| AC13 | PR 본문 체크 | 리뷰 |
+
+## 8. 범위 밖
+
+- 200장+, 카테고리 12장 바닥, 빈도순 나머지 배분 → K-3d
+- 플래그 카드를 사람이 고치는 일, 이해도 평가 → SF-1(B). A는 AC11의 한 번 수정만 한다
+- 2회차 뒤 남은 플래그를 다시 고치는 일 (K-3d에서 2차 카드와 함께 판정할 때 다룬다)
+- 문장 단위 다시 판정, 여러 reference, CI에서 판정 실행 (K-3b 범위 밖 그대로)
+- 카드 상세·목록 화면 변경, 카탈로그 개편(K-2), 관리자 판정 표시(S-1)
+- AI 초안 카드의 수준별 요약 생성 (F-08 경로, K-1에 있음)
+- #266 Windows Git Bash 한글 출력 (공통 하네스, `iconv` 우회 유지)
+
+## 9. 결정 필요
+
+- (정함, 11-30 사용자 선택) ① 수준별 절은 **145장 모두 요약 3 + 본문 3** ② +60장은 **새 6종 각 9장 + mybatis +2·security +4** ③ 1회차 판정 뒤 **A가 한 번 고치고** 바뀐 카드만 다시 판정한 다음 남은 플래그만 넘긴다 ④ 이해도 표본은 **보고서가 결정적으로 고른다**. 결정로그 11-30 행.
+- 순서 (11-29 결정의 "85장 먼저 다시 판정"을 바꿈): 85장에도 수준별 절이 붙으면 카드 해시가 바뀌어 한 번 더 판정해야 한다. 그래서 판정 보완(AC1~AC4) → reference 교체(AC5, `-Pjudge=none`만) → 원고 145장(AC7·AC8) → 1회차 판정 → 수정 → 2회차 순서로 해서, 크레딧이 드는 판정은 두 번만 한다.
+- 위험 ① 분량: 수준별 절 870개(145 × 6)와 새 카드 60장을 3일 안에 써야 한다. 카테고리별 서브에이전트로 나눠 쓰고, 작은 세트를 판정에 먼저 넣는 식으로 순서를 짠다. 12/02 저녁까지 원고가 끝나지 않으면 사용자에게 알리고 다음 중에서 정한다: 12/03 넘겨주기를 하루 미루거나, 남은 카드의 수준별 본문을 K-3d로 넘긴다.
+- 위험 ② ADVICE 남용: GMS가 근거 없는 사실 문장을 ADVICE로 돌리면 플래그가 줄어든 것처럼 보인다. 보고서의 카드별 ADVICE 수를 보고, 1회차에서 ADVICE 비율이 높은 카드(50% 이상)는 PR 본문에 따로 적어 B의 이해도 표본과 함께 보게 한다.
+- 예외 reference (AC5): (구현 때 채움. 카드 · URL · chars · 이유)
+- 알림: 공통 파일은 없을 것으로 본다. `R__seed_concepts.sql`은 K-3 기간 동안 A 소유다 (11-26 합의 ③). `data/datasets.json`·산출물 09가 공통이면 PR에서 @JoonseobKim을 멘션한다 (`node scripts/owners.mjs --diff origin/develop`로 확인).
+
+## 10. 구현 체크리스트
+
+- [x] 브랜치 `feature/K-3c-seed-batch1`
+- [ ] Flyway 마이그레이션 (없음)
+- [ ] AC1~AC4·AC9·AC12 실패 테스트 작성 (red)
+- [ ] ADVICE·플래그 분모·v2·chars·본문 짧음 경고·dockerfile·이해도 표본 (green)
+- [ ] DS-01 출처 등록 (datasets.json·09, 라이선스 원문 확인)
+- [ ] reference 15장 교체 (`-Pjudge=none`으로 chars 확인)
+- [ ] +60장 원고·예제 (① ② 통과)
+- [ ] 145장 수준별 절 6칸 (① 경고 0)
+- [ ] `R__seed_concepts.sql` 다시 생성, `SeedConceptsTest`
+- [ ] 1회차 GMS 판정 (사람 요청, 시범 5장 → 승인 → 145장) → 커밋
+- [ ] A 1회 수정 → 2회차 판정 → 커밋
+- [ ] 산출물 09 DS-01·DS-05, 08(1.5 크레딧) 갱신
+- [ ] reviewer 지적 사항 반영
+- [ ] PR CI 초록, B 확인 방법·@JoonseobKim 멘션
+- [ ] 상태 DONE (PR 머지 후)
