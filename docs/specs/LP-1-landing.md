@@ -78,12 +78,12 @@
 | AC1 | `views/landing/__tests__/LandingView.spec.js` · `src/__tests__/App.spec.js`(bare 셸) | Vitest |
 | AC2 | `router/__tests__/authGuard.spec.js` | Vitest |
 | AC3, AC12 | `LandingView.spec.js` (링크 `to`, 스크롤·포커스는 `scrollIntoView` 모의) | Vitest |
-| AC4~AC8, AC11 | `views/landing/__tests__/LandingSample.spec.js` · `lineHint.spec.js` · `components/replay/__tests__/ShikiCode.spec.js`(접기) | Vitest |
-| AC9 | `LandingSample.spec.js` · `components/graph/__tests__/StructureNodePanel.spec.js`(openable·기본 동작 유지) | Vitest |
+| AC4~AC8, AC11 | `views/landing/__tests__/landingSample.spec.js` · `lineHint.spec.js` · `components/replay/__tests__/ShikiCode.spec.js`(접기) | Vitest |
+| AC9 | `landingSample.spec.js` · `components/graph/__tests__/StructureNodePanel.spec.js`(openable·기본 동작 유지) | Vitest |
 | AC10 | `views/landing/__tests__/LandingQuiz.spec.js` | Vitest |
 | AC13 | `views/landing/__tests__/LandingPopularConcepts.spec.js` (`fetchConcepts` 모의: 성공·실패·다시 시도·0장) | Vitest |
 | AC14 | ui-verifier `/` 1280·375 × 라이트·다크, 375 가로 스크롤 없음·콘솔 에러 0 | ui-verifier |
-| AC15 | `views/landing/__tests__/landingSample.spec.js` | Vitest |
+| AC15 | `views/landing/__tests__/sampleContract.spec.js` (컴포넌트 테스트 `landingSample.spec.js`와 대소문자만 다른 이름이면 macOS에서 한 파일이 되므로 따로 둔다) | Vitest |
 
 ## 8. 범위 밖
 
