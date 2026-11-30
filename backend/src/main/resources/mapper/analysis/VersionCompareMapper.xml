@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- P-1b 증분 재분석: 기준 분석 선택·파일 비교 (docs/specs/P-1b-incremental-reanalysis.md AC1·AC2) -->
+<mapper namespace="com.vibenote.analysis.version.VersionCompareMapper">
+
+    <resultMap id="baseRef" type="com.vibenote.analysis.version.BaseRef">
+        <constructor>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="version_id" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="fileHash" type="com.vibenote.analysis.version.FileHash">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="content_hash" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- AC1: 같은 프로젝트·같은 수준·DONE·미삭제·간이 모드 아님(성공한 Ollama 호출 없음, F-27 AC10)이고 이 분석보다 먼저 요청했으며
+         버전 번호가 이 분석 버전 이하인 것 중 버전 번호가 가장 큰 것, 같으면 id가 가장 큰 것 -->
+    <select id="findBase" resultMap="baseRef">
+        SELECT b.id AS analysis_id, b.project_version_id AS version_id
+        FROM analyses a
+        JOIN project_versions av ON av.id = a.project_version_id
+        JOIN analyses b ON b.project_id = a.project_id AND b.level = a.level AND b.id &lt; a.id
+        JOIN project_versions bv ON bv.id = b.project_version_id
+        WHERE a.id = #{analysisId}
+          AND b.status = 'DONE' AND b.deleted_at IS NULL
+          AND bv.number &lt;= av.number
+          AND NOT EXISTS (SELECT 1 FROM llm_usage_logs l
+                          WHERE l.analysis_id = b.id AND l.provider = 'ollama' AND l.success = TRUE)
+        ORDER BY bv.number DESC, b.id DESC
+        LIMIT 1
+    </select>
+
+    <!-- 인덱스 전체 (선별 여부와 상관없음). 원문은 읽지 않는다 -->
+    <select id="findFileHashes" resultMap="fileHash">
+        SELECT id, path, content_hash FROM analysis_files WHERE analysis_id = #{analysisId} ORDER BY id
+    </select>
+
+    <update id="updateChangeType">
+        UPDATE analysis_files SET change_type = #{changeType}
+        WHERE analysis_id = #{analysisId} AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="updateBase">
+        UPDATE analyses
+        SET base_analysis_id = #{baseAnalysisId}, base_version_id = #{baseVersionId},
+            removed_files = #{removedFiles},
+            removed_paths = #{removedPaths, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
+        WHERE id = #{id}
+    </update>
+
+    <!-- AC3·AC6: 안 바뀐 선별 파일에 기준 파일(같은 경로, 선별, 설명 있음)의 역할·설명을 복사한다. 기준이 그사이 삭제됐으면 복사하지 않는다 -->
+    <update id="copyExplanations">
+        UPDATE analysis_files f
+        JOIN analyses a ON a.id = f.analysis_id
+        JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
+        JOIN analysis_files b ON b.analysis_id = ba.id AND b.path = f.path
+        SET f.role = b.role, f.summary = b.summary, f.explanation_reused = TRUE
+        WHERE f.analysis_id = #{analysisId} AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
+          AND b.selected = TRUE AND b.summary IS NOT NULL
+    </update>
+</mapper>

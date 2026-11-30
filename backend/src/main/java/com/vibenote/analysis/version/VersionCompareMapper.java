@@ -1,0 +1,29 @@
+package com.vibenote.analysis.version;
+
+import java.util.List;
+import java.util.Optional;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** 증분 재분석의 기준 분석·파일 비교 (P-1b). SQL은 {@code mapper/analysis/VersionCompareMapper.xml}. */
+@Mapper
+public interface VersionCompareMapper {
+
+    Optional<BaseRef> findBase(@Param("analysisId") long analysisId);
+
+    List<FileHash> findFileHashes(@Param("analysisId") long analysisId);
+
+    void updateChangeType(
+            @Param("analysisId") long analysisId,
+            @Param("ids") List<Long> ids,
+            @Param("changeType") ChangeType changeType);
+
+    void updateBase(
+            @Param("id") long id,
+            @Param("baseAnalysisId") long baseAnalysisId,
+            @Param("baseVersionId") long baseVersionId,
+            @Param("removedFiles") int removedFiles,
+            @Param("removedPaths") List<String> removedPaths);
+
+    int copyExplanations(@Param("analysisId") long analysisId);
+}

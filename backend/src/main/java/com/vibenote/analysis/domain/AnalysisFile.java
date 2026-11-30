@@ -17,6 +17,7 @@ public class AnalysisFile {
     private String role;
     private String content;
     private String summary;
+    private boolean explanationReused;
 
     public static AnalysisFile of(long analysisId, SelectedFile file) {
         AnalysisFile row = new AnalysisFile();
@@ -27,6 +28,15 @@ public class AnalysisFile {
         row.importance = file.importance();
         row.content = file.content();
         return row;
+    }
+
+    /** 기준 분석의 설명을 복사함 (P-1b AC3). findFiles만 읽는다. */
+    public boolean isExplanationReused() {
+        return explanationReused;
+    }
+
+    public void setExplanationReused(boolean explanationReused) {
+        this.explanationReused = explanationReused;
     }
 
     public boolean isSelected() {

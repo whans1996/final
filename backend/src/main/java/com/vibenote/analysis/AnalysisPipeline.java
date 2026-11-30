@@ -180,8 +180,9 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개요 1회 + 파일 묶음(6개) 설명 (F-06). 개요가 실패하면 분석을 멈추고(AnalysisFailedException), 묶음 실패는 그 묶음만 비워 두고
-     * 계속한다. LLM 호출은 트랜잭션 밖에서 하고 결과 저장만 짧은 트랜잭션으로 한다.
+     * 개요 1회 + 파일 묶음(6개) 설명 (F-06). 기준 분석이 있으면 안 바뀐 파일은 설명을 복사하고 나머지만 묶는다 (P-1b AC3). 개요가 실패하면 분석을
+     * 멈추고(AnalysisFailedException), 묶음 실패는 그 묶음만 비워 두고 계속한다. LLM 호출은 트랜잭션 밖에서 하고 결과 저장만 짧은 트랜잭션으로
+     * 한다.
      */
     private void explain(Context context) {
         long id = context.analysisId;
@@ -197,11 +198,17 @@ public class AnalysisPipeline {
         if (!analysisService.advance(id, AnalysisStatus.EXPLAINING, EXPLAIN_OVERVIEW_DONE)) {
             return;
         }
+        // P-1b AC3: 기준 분석과 같은 선별 파일은 설명을 복사하고, 나머지만 LLM으로 설명한다
+        analysisService.reuseExplanations(id);
+        List<AnalysisFile> pending =
+                analysisService.findFiles(id).stream()
+                        .filter(f -> !f.isExplanationReused())
+                        .toList();
         int size = explainProperties.batchSize();
-        int batches = (files.size() + size - 1) / size;
+        int batches = (pending.size() + size - 1) / size;
         for (int k = 1; k <= batches; k++) {
             List<AnalysisFile> batch =
-                    files.subList((k - 1) * size, Math.min(k * size, files.size()));
+                    pending.subList((k - 1) * size, Math.min(k * size, pending.size()));
             analysisService.saveFileExplanations(
                     id, fileExplainer.explain(analysis, overview.summary(), batch));
             int progress = EXPLAIN_OVERVIEW_DONE + EXPLAIN_FILES_SPAN * k / batches;
