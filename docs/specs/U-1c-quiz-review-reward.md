@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #277) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | U-1c (U-1을 a 흐름 재생 / b 구조 그래프 / c 퀴즈·복습 보상 / d 랜딩 GSAP로 나눔, 11-29) |
 | 우선순위 | T1 |
 | 영역 오너 | B 김준섭 (카드·소셜·디자인 공통) |
@@ -121,7 +121,7 @@ BE·API는 바꾸지 않는다. 연출은 새 B 컴포넌트(`components/reward/
 - [x] FE 구현 (green)
 - [x] CODEOWNERS 줄 추가
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (권장 3건, Codex P2 3건)
 - [x] 산출물 반영 (화면 설계서 SC-08·SC-11에 보상 연출 한 줄)
-- [ ] PR CI 초록 (A 파일 변경 @whans1996 멘션)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 (A 파일 변경 @whans1996 멘션)
+- [x] 상태 DONE (PR #277)
