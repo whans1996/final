@@ -43,7 +43,7 @@
 
 새 API·변경 없음. 쓰는 것:
 
-- `GET /api/concepts?sort=POPULAR&size=4` (F-09, 공개, 기존 `src/api/concepts.js`의 `fetchConcepts`). 응답 `content[]`의 `{ id, name, category, difficulty, summary, avgRating, wishCount }`를 `ConceptCard`에 그대로 넘긴다.
+- `GET /api/concepts?sort=POPULAR&size=4` (F-09, 공개, 기존 `src/api/concepts.js`의 `fetchConcepts`). 응답 `items[]`의 `{ id, name, category, difficulty, summary, avgRating, wishCount }`를 `ConceptCard`에 그대로 넘긴다.
 - 샘플 데이터: `frontend/src/views/landing/sample.json` (A 소유, SD-1 3절). **import만 하고 고치지 않는다.** 고칠 것이 있으면 A에게 이슈나 PR 코멘트로 알린다. FE에서 하는 변환은 `lineHint` 문자열 → `{ start, end }`뿐이다.
 
 ## 4. DB 변경
