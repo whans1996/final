@@ -16,7 +16,10 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +38,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -42,6 +46,8 @@ import tools.jackson.databind.JsonNode;
  *
  * <p>공용 테스트 DB({@code vibenote})를 건드리지 않게 같은 컨테이너의 별도 데이터베이스({@code vibenote_demo})를 쓰고, {@code
  * demo} 프로필로 컨텍스트를 띄워 Spring Boot의 Flyway가 {@code db/migration}과 {@code db/demo}를 적용하게 한다.
+ *
+ * <p>챌린지 상태(진행 중·종료)는 오늘 날짜로 정해지므로, 시계를 발표일 2026-12-24 10:00(KST)로 고정해 실행 날짜와 관계없이 같게 본다 (#285).
  */
 @ActiveProfiles("demo")
 class DemoDataTest extends IntegrationTestBase {
@@ -51,6 +57,8 @@ class DemoDataTest extends IntegrationTestBase {
 
     /** data/demo/README.md에 적은 공개 비밀번호 (AC9). */
     static final String PASSWORD = "VibeDemo2026!";
+
+    static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     static final String HERO = "sprout@example.com";
     static final List<String> EMAILS =
@@ -82,6 +90,12 @@ class DemoDataTest extends IntegrationTestBase {
     @DynamicPropertySource
     static void demoDatasource(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.hikari.jdbc-url", () -> jdbcUrl(DEMO_DB));
+    }
+
+    @TestBean Clock clock;
+
+    static Clock clock() {
+        return Clock.fixed(LocalDateTime.of(2026, 12, 24, 10, 0).atZone(KST).toInstant(), KST);
     }
 
     @Autowired JdbcTemplate jdbc;
@@ -269,9 +283,11 @@ class DemoDataTest extends IntegrationTestBase {
         assertThat(challenges.get(1).get("start_date").toString()).isEqualTo("2026-12-01");
         assertThat(challenges.get(1).get("end_date").toString()).isEqualTo("2026-12-31");
 
-        mockMvc.perform(get("/api/challenges").param("status", "ENDED"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(1));
+        for (String state : List.of("ENDED", "ONGOING")) {
+            mockMvc.perform(get("/api/challenges").param("status", state))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.total").value(1));
+        }
 
         // 참여 5건 이상, progress는 F-25 집계 규칙으로 다시 세도 같다
         List<Map<String, Object>> participants =
