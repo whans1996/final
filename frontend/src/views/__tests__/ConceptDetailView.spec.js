@@ -125,8 +125,19 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     const { wrapper } = await mountDetail()
 
     const reference = section(wrapper, 'reference')
-    expect(reference.find('a').exists()).toBe(false)
+    expect(reference.find('a[href="javascript:alert(1)"]').exists()).toBe(false)
+    expect(reference.find('a[target="_blank"]').exists()).toBe(false)
     expect(reference.text()).toContain('javascript:alert(1)')
+  })
+
+  it('#291 출처 절에 "참고 문서와 라이선스"(/licenses) 안내 링크가 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+
+    const { wrapper } = await mountDetail()
+
+    const link = section(wrapper, 'reference').find('a[href="/licenses"]')
+    expect(link.exists()).toBe(true)
+    expect(link.text()).toContain('참고 문서와 라이선스')
   })
 
   it('AC9 복사를 누르면 예제 코드를 클립보드에 넣고 2초간 "복사됨"이 된다', async () => {

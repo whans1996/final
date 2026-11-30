@@ -60,6 +60,15 @@ describe('routes (F-00b AC7)', () => {
     })
   })
 
+  it('#291 /licenses는 로그인 없이 열리고 메뉴에는 나오지 않는다 (랜딩 푸터·카드 출처 절에서 연결)', () => {
+    const licenses = routes.find((r) => r.name === 'licenses')
+
+    expect(licenses.path).toBe('/licenses')
+    expect(licenses.meta?.requiresAuth).toBeFalsy()
+    expect(licenses.meta?.guestOnly).toBeFalsy()
+    expect(licenses.meta?.nav).toBeUndefined()
+  })
+
   it('AC9 /admin은 관리자 전용이고 자식 route를 가진다', () => {
     const admin = routes.find((r) => r.path === '/admin')
 

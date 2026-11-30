@@ -1,0 +1,59 @@
+<script setup>
+// 참고 문서와 라이선스 (#291, 09 DS-01 카드 작성 규칙 ⑥). 공개 화면.
+// 목록 정본은 data/datasets.json DS-01이고 빌드 때 Vite 가상 모듈로 들어온다 (scripts/referenceSources.mjs).
+import sources from 'virtual:reference-sources'
+
+const LINK = '[overflow-wrap:anywhere]'
+</script>
+
+<template>
+  <section class="mx-auto flex max-w-[720px] flex-col gap-4 py-8">
+    <h1>참고 문서와 라이선스</h1>
+
+    <div data-role="intro" class="flex flex-col gap-2 text-text-muted">
+      <p class="m-0">
+        <RouterLink to="/concepts">개념 카드</RouterLink>는 아래 공식 문서를 참고해 팀이 직접 작성한
+        설명입니다. 원문을 번역하거나 각색하지 않고, 직접 인용은 한두 문장만 따옴표와 출처를 붙여
+        씁니다.
+      </p>
+      <p class="m-0">
+        예제 코드는 개념에 맞게 새로 썼고, 원문 예제를 거의 그대로 가져온 곳에는 카드 안에 "Adapted
+        from …(라이선스)"를 적었습니다. 카드마다 참고한 문서는 카드 상세의 "출처"에서 볼 수
+        있습니다. 문서마다 허락하는 범위가 달라 아래 "쓰는 방식"을 지킵니다.
+      </p>
+    </div>
+
+    <ul class="m-0 flex list-none flex-col gap-3 p-0">
+      <li
+        v-for="source in sources"
+        :key="source.url"
+        data-role="reference-source"
+        class="rounded-md border border-border bg-surface p-4"
+      >
+        <a
+          data-role="doc"
+          :href="source.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :class="['font-semibold', LINK]"
+          >{{ source.name }}</a
+        >
+        <dl class="m-0 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt class="text-text-muted">라이선스</dt>
+          <dd class="m-0">
+            <a
+              data-role="license"
+              :href="source.licenseUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              :class="LINK"
+              >{{ source.license }}</a
+            >
+          </dd>
+          <dt class="text-text-muted">쓰는 방식</dt>
+          <dd data-role="use" class="m-0">{{ source.use }}</dd>
+        </dl>
+      </li>
+    </ul>
+  </section>
+</template>
