@@ -178,13 +178,13 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/SD-1-landing-sample`
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC1 ✅
+- [x] AC별 실패 테스트 작성 (red 확인). AC1·mergeReports·AC7은 red 확인, AC2~AC8 첫 묶음은 라이브러리를 먼저 써 red를 따로 보지 못함
 - [x] 러너 보고서 `structure` (AC1). `StructureService.analyze(analyzer, files, apis, budget)` 정적 메서드로 빼 서비스와 러너가 같은 경로
 - [x] `scripts/landing-sample.mjs` fetch·build·check (AC2~AC8, `scripts/lib/landing-sample.mjs`). fetch는 하위 폴더만 푼다 (저장소의 일본어 경로를 Windows bsdtar가 못 풂). 러너는 mock 공급자를 받지 않아 실데이터 끝까지 확인은 GMS 실행 때
-- [ ] 사람 요청 → prompt-evaluator로 GMS 러너 1회
-- [ ] 초안 다듬기 → 사람 확인 → `sample.json` 고정 (AC7)
-- [ ] 루트 `NOTICE` DS-02-04 항목 (AC9)
-- [ ] 산출물: `09-데이터셋.md` DS-02-04 사용처, `08-외부API-생성형AI-활용.md` 시연 데이터 생성 사례, `06-화면설계서.md` SC-01 SD-1 참조
+- [x] GMS 러너: 1차(prompt-evaluator, 17회) + JUNIOR 재실행(사람이 직접, 6회. prompt-evaluator 명령이 권한 검사에 막힘)
+- [x] 초안 다듬기 → `sample.json` 고정 (AC7). 개념 3개(스프링 부트 자동 구성·Mapper↔XML·#{}와 ${}), 퀴즈 #{id} 1문항, 틀린 문장만 지움 (PR 설명에 내역). 사람 확인은 PR에서
+- [x] 루트 `NOTICE` DS-02-04 항목 (AC9)
+- [x] 산출물: `09-데이터셋.md` DS-02-04 사용처, `08-외부API-생성형AI-활용.md` 1.2 표 SD-1 행, `06-화면설계서.md` SC-01 SD-1 참조
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록 (@JoonseobKim 멘션: 쓰는 쪽 확인)
 - [ ] 상태 DONE (PR 머지 후)

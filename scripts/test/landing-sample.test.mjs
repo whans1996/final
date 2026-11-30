@@ -308,3 +308,9 @@ test('fetch 계획은 커밋에 고정한 tarball과 하위 폴더·ZIP 이름�
   });
   assert.equal(fetchPlan({ ...DATASET, paths: ['/'] }).prefix, 'spring-boot-starter-abc123/');
 });
+
+test('AC7 커밋된 sample.json이 check를 통과한다 (AC9 NOTICE 표기 포함)', () => {
+  const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'landing-sample.mjs'), 'check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /형식 통과/);
+});

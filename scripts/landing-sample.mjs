@@ -99,7 +99,7 @@ function buildCmd(args) {
   writeFileSync(out, `${JSON.stringify(sample, null, 2)}\n`);
   for (const d of dropped) console.log(`ℹ️  버림: ${d}`);
   console.log(`✅ 초안 ${out} (개념 후보 ${sample.concepts.items.length}개, 퀴즈 후보 ${sample.quizCandidates.length}개)`);
-  console.log(`다음: 다듬기(개념 2~3개·퀴즈 1문항 고르고 quizCandidates 지우기, source.generatedBy.curated=true) → ${SAMPLE_PATH} → check`);
+  console.log(`다음: 다듬기(개념 2~3개·퀴즈 1문항 고르고 quizCandidates 지우기, source.generatedBy.curated=true) → ${SAMPLE_PATH} → (cd frontend && npx prettier --write src/views/landing/sample.json) → check`);
 }
 
 function checkCmd(args) {
