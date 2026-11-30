@@ -182,4 +182,67 @@ describe('ChallengeProgressNotice (#211 완료 화면의 챌린지 진행)', () 
     expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-challenge-id="1"]').text()).toContain('5 / 10회')
   })
+  describe('U-1c AC9 방금 달성', () => {
+    const SINCE = '2026-11-30T10:00:05+09:00'
+    const fresh = myChallenge(1, {
+      goalValue: 3,
+      progress: 3,
+      completedAt: '2026-11-30T10:00:05.400+09:00',
+    })
+    const old = myChallenge(2, {
+      goalValue: 3,
+      progress: 3,
+      completedAt: '2026-11-26T10:00:00+09:00',
+    })
+
+    it('AC9 since 뒤 달성한 챌린지는 "방금 달성!" 배지와 just-completed를 한 번 준다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh, old]))
+
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      const [first, second] = wrapper.findAll('[data-challenge-id]')
+      expect(first.get('[data-badge="just-completed"]').text()).toBe('방금 달성!')
+      expect(first.find('[data-badge="completed"]').exists()).toBe(false)
+      expect(second.get('[data-badge="completed"]').text()).toBe('달성 완료')
+      expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+
+    it('AC9 다시 불러와도 배지는 유지하고 다시 축하하지 않는다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh, old]))
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      await wrapper.setProps({ refreshKey: 2, since: '2026-11-30T10:05:00+09:00' })
+      await flushPromises()
+
+      expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(2)
+      expect(wrapper.find('[data-challenge-id="1"] [data-badge="just-completed"]').exists()).toBe(
+        true,
+      )
+      expect(wrapper.emitted('just-completed')).toHaveLength(1)
+    })
+
+    it('AC9 since가 없으면 지금처럼 "달성 완료"이고 축하하지 않는다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT' })
+
+      expect(wrapper.get('[data-badge="completed"]').text()).toBe('달성 완료')
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(false)
+      expect(wrapper.emitted('just-completed')).toBeUndefined()
+    })
+
+    it('AC9 since 뒤 새로 달성한 챌린지가 다시 불러올 때 생기면 그때 축하한다', async () => {
+      const ongoing = myChallenge(1, { goalValue: 3, progress: 2 })
+      challengesApi.fetchMyChallenges.mockResolvedValueOnce(page([ongoing]))
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+      expect(wrapper.emitted('just-completed')).toBeUndefined()
+
+      challengesApi.fetchMyChallenges.mockResolvedValueOnce(page([fresh]))
+      await wrapper.setProps({ refreshKey: 2 })
+      await flushPromises()
+
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+  })
 })

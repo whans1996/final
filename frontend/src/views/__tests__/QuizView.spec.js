@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import QuizView from '@/views/QuizView.vue'
+import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
+import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as quizzesApi from '@/api/quizzes'
 import * as challengesApi from '@/api/challenges'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
@@ -461,6 +463,96 @@ describe('QuizView (F-14 SC-08)', () => {
       // 같은 개념의 두 문항은 1개로 센다
       expect(wrapper.find('[data-message="review-completed"]').text()).toBe('복습 완료 1개')
       expect(wrapper.find('[data-action="review-plans"]').exists()).toBe(true)
+    })
+  })
+  describe('U-1c 마이크로 보상', () => {
+    function result(questionId, correct, review = null, concept = null) {
+      const base = attempt().results.find((r) => r.questionId === questionId)
+      return { ...base, correct, review, concept }
+    }
+
+    async function submittedWith(value) {
+      quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+      quizzesApi.submitQuizAttempt.mockResolvedValue(value)
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+      const { wrapper } = await mountQuiz()
+      await choose(wrapper, 21, 0)
+      await choose(wrapper, 22, 3)
+      await submitButton(wrapper).trigger('click')
+      await flushPromises()
+      return wrapper
+    }
+
+    it('AC4 점수 요소는 처음부터 최종 점수를 글자로 갖는다', async () => {
+      const wrapper = await submittedWith(attempt())
+      expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+    })
+
+    it('AC5 정답 문항에만 문항 순서대로 80ms 간격 튀기 지연을 준다', async () => {
+      const both = await submittedWith(
+        attempt({ score: 2, results: [result(21, true), result(22, true)], reviewAdded: [] }),
+      )
+      expect(both.findAllComponents(QuizQuestion).map((q) => q.props('popDelay'))).toEqual([0, 80])
+
+      const one = await submittedWith(attempt())
+      expect(one.findAllComponents(QuizQuestion).map((q) => q.props('popDelay'))).toEqual([0, null])
+    })
+
+    it('AC6 만점이면 축하 배너와 색종이를 보인다', async () => {
+      const wrapper = await submittedWith(
+        attempt({ score: 2, results: [result(21, true), result(22, true)], reviewAdded: [] }),
+      )
+
+      const banner = wrapper.get('[data-message="celebration"]')
+      expect(banner.attributes('role')).toBe('status')
+      expect(banner.text()).toContain('만점이에요! 모든 문항을 맞혔어요')
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
+
+    it('AC6 만점이 아니어도 학습함이 된 개념이 있으면 개념 수 배너와 색종이를 보인다', async () => {
+      const done = { action: 'COMPLETED', planDate: '2026-11-25' }
+      const wrapper = await submittedWith(
+        attempt({
+          results: [result(21, true, done, CONCEPT), result(22, false)],
+          reviewAdded: [],
+        }),
+      )
+
+      expect(wrapper.get('[data-message="celebration"]').text()).toContain(
+        '개념 1개를 학습함으로 만들었어요',
+      )
+      expect(wrapper.find('[data-burst]').exists()).toBe(true)
+    })
+
+    it('AC6 축하 조건이 아니면 배너도 색종이도 없다', async () => {
+      const wrapper = await submittedWith(attempt())
+      expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
+      expect(wrapper.find('[data-burst]').exists()).toBe(false)
+    })
+
+    it('AC6 다시 풀기를 누르면 배너가 사라지고, 다시 제출하면 새 결과로 판정한다', async () => {
+      const wrapper = await submittedWith(
+        attempt({ score: 2, results: [result(21, true), result(22, true)], reviewAdded: [] }),
+      )
+      expect(wrapper.find('[data-message="celebration"]').exists()).toBe(true)
+
+      await wrapper.get('[data-action="retry-quiz"]').trigger('click')
+      expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
+
+      quizzesApi.submitQuizAttempt.mockResolvedValue(attempt({ attemptId: 17 }))
+      await choose(wrapper, 21, 0)
+      await choose(wrapper, 22, 3)
+      await submitButton(wrapper).trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+      expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
+    })
+
+    it('AC9 챌린지 달성도에 이번 풀이 시각을 since로 넘긴다', async () => {
+      const wrapper = await submittedWith(attempt())
+      expect(wrapper.getComponent(ChallengeProgressNotice).props('since')).toBe(
+        '2026-11-19T17:42:05+09:00',
+      )
     })
   })
 })
