@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #282) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | U-1d (U-1을 a 흐름 재생 / b 구조 그래프 Vue Flow / c 퀴즈·복습 보상 / d 랜딩 GSAP로 나눔, 11-29) · 화면 SC-01 |
 | 우선순위 | T1 (기획서 7.4b, U-1 원래 범위 7.5절) |
 | 영역 오너 | B 김준섭 |
@@ -105,6 +105,6 @@ LP-1 기존 테스트(`LandingView`·`landingSample`·`LandingQuiz`·`LandingPop
 - [x] ui-verifier 통과 (`/?motion=off` 데스크톱·모바일, 라이트·다크 + `/` 콘솔 에러 0)
 - [x] reviewer 지적 사항 반영
 - [x] 산출물 반영: 06 화면 설계서 SC-01 "현재 구현"에 연출 한 줄·스크린샷 교체(형광펜)
-- [ ] PR 본문 `Roadmap: U-1d`, 공통 파일(package.json·lock) @whans1996 멘션
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR 본문 `Roadmap: U-1d`, 공통 파일(package.json·lock) @whans1996 멘션
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 후)
