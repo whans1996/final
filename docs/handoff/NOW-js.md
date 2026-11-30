@@ -1,24 +1,24 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-11-30 10:54 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/U-1c-quiz-review-reward
+갱신: 2026-11-30 11:19 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/LP-1-landing
 
 ## 현재 기능
 
-**U-1c 퀴즈·복습 마이크로 보상** · spec `docs/specs/U-1c-quiz-review-reward.md` APPROVED (11-30) · 브랜치 `feature/U-1c-quiz-review-reward` · **PR #277**
+**LP-1 랜딩 SC-01** · 브랜치 `feature/LP-1-landing` · spec 아직 없음 (`/spec LP-1` 다음) · 로드맵 LP-1 12/01~12/06 (Opus/high)
 
 ## 진행
 
-- ✅ AC1~AC12 구현·테스트, ui-verifier 4조합 0건
-- ✅ /pr-review: verifier all 통과, reviewer 권장 3건 반영(2b32fcb)
-- ✅ PR #277 · CI 초록 · **Codex ✅ c151d9b** (P2 3건 반영: 0c96065 since 경쟁, 9ab1e16 밀린 복습 튄 뒤 빼기, c151d9b 되돌리기 중 빼기 미룸)
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 U-1c 11/30, 기획서 7.4b. 뒤 B 항목은 그대로(사용자 결정)
+- ✅ U-1c PR #277 머지 (11/30), SD-1 PR #279 머지 (11/30, A)
+- ✅ 첫 커밋 `docs(LP-1): LP-1·SF-1 일정 당김`: 로드맵 LP-1 12/01~12/06·SF-1 12/04~12/05, 04 WBS·05 간트, 기획서 7.5(시드 플래그 확인 날짜), 결정로그 새 행
+- ⬜ `/spec LP-1`
 
 ## 바로 다음 할 일
 
-1. 사람이 GitHub에서 PR #277 머지 (상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 초록 확인)
-2. 새 세션 `/pickup` (Opus/medium) → LP-1 랜딩 SC-01 `/spec` (SD-1 넘겨주기 12/01, A PR 머지 확인)
-3. SC-08·SC-11 보상 스크린샷은 ST-1 실제 BE 재촬영 때 찍는다
+1. `/spec LP-1` → `docs/specs/LP-1-landing.md`. 입력: 기획서 SC-01·화면 설계서 SC-01, `docs/specs/SD-1-landing-sample.md` 3절(B가 쓸 계약)
+2. AC에 넣을 것: `source.attribution`·`source.url` 표시, 1~`headerLines`줄 접기(`CodeViewer`에 처리 추가), MYBATIS edge `line`(고정 1)은 형광펜 금지, 카드 링크 `/concepts?keyword=<name>`, readingOrder는 `files`에 있는 3개(id 3·7·12)만 누르게
+3. 데이터: `frontend/src/views/landing/sample.json`(A 소유, import만). `lineHint` "L25-L30" → `{start,end}` 변환 필요
+4. U-1d(GSAP 연출, 12/12~)는 LP-1 뒤라 LP-1 범위에 넣지 않는다
 
 ## 막힌 점 / 결정 필요
 - 없음
