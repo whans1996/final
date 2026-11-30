@@ -120,8 +120,8 @@
 - [x] 브랜치 `feature/DS-09-demo-data`
 - [x] 시연 저장소 단계 폴더·빌더 (AC1~AC5) + `build.test.mjs` (11-30, 11개 통과, v1·v2 BE 컴파일·기동, FE vite build 확인)
 - [ ] AC6 mock 분석 수동 확인
-- [ ] `application-demo.yml`, `db/demo/R__seed_demo_data.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인) → green
+- [x] `application-demo.yml`, `db/demo/R__seed_demo_data.sql` (11-30. 이름·이메일은 NOT NULL 임시 테이블로 id를 풀어 없는 이름이면 실패. 회원은 이메일 기준 UPDATE + `NOT EXISTS` INSERT로, 닉네임이 겹치는 다른 회원을 덮지 않는다)
+- [x] AC별 실패 테스트 작성 (red 확인) → green (11-30, `DemoDataTest` 8개 AC7~AC13, `build.test.mjs` AC4 SQL 연결 1개 추가 → 12개)
 - [ ] `data/demo/README.md`, 09-데이터셋 DS-09, `datasets.json`
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록, A @멘션 (공통 파일)

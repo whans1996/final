@@ -184,6 +184,19 @@ test('AC4 작성자 3명이 담당 폴더를 나누고 첫 커밋 말고는 자�
   for (const email of Object.keys(OWNED)) assert.match(email, /@example\.com$/);
 });
 
+test('AC4 작성자는 데모 회원 SQL(2.2절)에 같은 이메일·닉네임으로 있다', () => {
+  const sql = readFileSync(join(REPO_ROOT, 'backend/src/main/resources/db/demo/R__seed_demo_data.sql'), 'utf8');
+  const authors = new Map();
+  for (const step of readdirSync(STEPS)) {
+    const { author } = JSON.parse(readFileSync(join(STEPS, step, 'commit.json'), 'utf8'));
+    authors.set(author.email, author.name);
+  }
+  assert.equal(authors.size, 3);
+  for (const [email, name] of authors) {
+    assert.match(sql, new RegExp(`\\('${email.replace('.', '\\.')}',\\s*'${name}'`), `${email} ${name}`);
+  }
+});
+
 test('AC5 v2는 인증 담당이 리프레시 토큰(BE 재발급 + FE 401 재발급)을 넣고 파일 3~8개를 바꾼다', () => {
   const out = buildOk('--with-v2');
   const v2 = log(out).at(-1);
