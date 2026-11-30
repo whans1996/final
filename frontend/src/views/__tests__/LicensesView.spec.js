@@ -54,7 +54,8 @@ describe('LicensesView (#291 참고 문서와 라이선스)', () => {
     const wrapper = await mountView()
 
     const intro = wrapper.find('[data-role="intro"]').text()
-    expect(intro).toContain('직접 작성')
+    expect(intro).toContain('새로 쓴')
+    expect(intro).toContain('관리자가 검토')
     expect(intro).toContain('Adapted from')
     expect(intro).toContain('출처')
     expect(wrapper.find('a[href="/concepts"]').exists()).toBe(true)
@@ -92,6 +93,29 @@ describe('pickReferenceSources (#291)', () => {
       },
     ])
   })
+
+  it.each([
+    ['name', ''],
+    ['url', ''],
+    ['url', 'javascript:alert(1)'],
+    ['licenseUrl', undefined],
+    ['licenseUrl', 'http://a.example/LICENSE'],
+  ])(
+    '#291 출처 필드 %s = %j이면 빌드를 멈춘다 (빈 이름·https 아닌 링크를 그리지 않는다)',
+    (field, value) => {
+      const source = {
+        name: 'A 문서',
+        url: 'https://a.example/',
+        license: 'MIT',
+        licenseUrl: 'https://a.example/LICENSE',
+        use: '요약',
+        [field]: value,
+      }
+      expect(() =>
+        pickReferenceSources({ datasets: [{ id: 'DS-01', sources: [source] }] }),
+      ).toThrow(/DS-01/)
+    },
+  )
 
   it('#291 DS-01 sources가 없으면 빌드를 멈춘다 (빈 안내 화면으로 배포하지 않는다)', () => {
     expect(() => pickReferenceSources({ datasets: [{ id: 'DS-02' }] })).toThrow(/DS-01/)

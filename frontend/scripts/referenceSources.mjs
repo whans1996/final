@@ -10,13 +10,27 @@ const RESOLVED_ID = '\0' + VIRTUAL_ID
 // new URL()은 테스트(jsdom)에서 jsdom URL이 되어 fileURLToPath가 거부하므로 문자열로 푼다
 const DATASETS = resolve(dirname(fileURLToPath(import.meta.url)), '../../data/datasets.json')
 const FIELDS = ['name', 'url', 'license', 'licenseUrl', 'use']
+const LINK_FIELDS = ['url', 'licenseUrl']
 
 export function pickReferenceSources(datasets) {
   const sources = datasets?.datasets?.find((d) => d.id === 'DS-01')?.sources
   if (!Array.isArray(sources) || sources.length === 0) {
     throw new Error('data/datasets.json에 DS-01 sources가 없습니다 (#291 참고 문서와 라이선스)')
   }
-  return sources.map((s) => Object.fromEntries(FIELDS.map((f) => [f, s[f] ?? ''])))
+  return sources.map((s, i) => {
+    const picked = Object.fromEntries(FIELDS.map((f) => [f, String(s[f] ?? '').trim()]))
+    // 빈 이름이나 https가 아닌 주소는 빈 항목·현재 페이지 링크·javascript: 링크가 되므로 빌드를 멈춘다
+    const bad = [
+      !picked.name && 'name',
+      ...LINK_FIELDS.filter((f) => !/^https:\/\/\S+$/i.test(picked[f])),
+    ].filter(Boolean)
+    if (bad.length) {
+      throw new Error(
+        `data/datasets.json DS-01 sources[${i}]의 ${bad.join('·')}가 비었거나 https 주소가 아닙니다`,
+      )
+    }
+    return picked
+  })
 }
 
 export default function referenceSources(file = DATASETS) {

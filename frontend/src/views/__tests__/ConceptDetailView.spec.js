@@ -99,7 +99,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(example.find('h2').text()).toBe('예제 코드')
     expect(example.find('pre code').text()).toBe('String token = Jwts.builder()\n    .compact();')
 
-    const link = section(wrapper, 'reference').find('a')
+    const link = section(wrapper, 'reference').find('a[target="_blank"]')
     expect(link.attributes('href')).toBe('https://docs.spring.io/jwt.html')
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toBe('noopener noreferrer')
@@ -125,8 +125,8 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     const { wrapper } = await mountDetail()
 
     const reference = section(wrapper, 'reference')
-    expect(reference.find('a[href="javascript:alert(1)"]').exists()).toBe(false)
-    expect(reference.find('a[target="_blank"]').exists()).toBe(false)
+    // 출처 절의 링크는 #291 안내(/licenses) 하나뿐이다
+    expect(reference.findAll('a').map((a) => a.attributes('href'))).toEqual(['/licenses'])
     expect(reference.text()).toContain('javascript:alert(1)')
   })
 
