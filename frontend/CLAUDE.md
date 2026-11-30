@@ -2,7 +2,7 @@
 
 > Vue 3 (Composition API, `<script setup>`), Vite 8, Pinia 4, Vue Router 5, Axios, JavaScript, Tailwind CSS v4, Reka UI, lucide-vue-next. 린트는 oxlint + ESLint, 포맷은 Prettier(세미콜론 없음, 작은따옴표, 100자).
 > 공통 API 규칙(URL, 필드 이름, 에러 형식)은 `../docs/conventions.md`를 따른다.
-> create-vue로 생성했다 (F-00). 이미 있는 것: `api/http.js`(`errorMessage`·`errorCode` 포함), `stores/auth.js`, `router/index.js`의 `authGuard`, `HomeView`·`NotFoundView`, `assets/main.css` 변수.
+> create-vue로 생성했다 (F-00). 이미 있는 것: `api/http.js`(`errorMessage`·`errorCode` 포함), `stores/auth.js`, `router/index.js`의 `authGuard`, `NotFoundView`, `assets/main.css` 변수.
 
 ## 폴더 구조
 
@@ -33,7 +33,7 @@ src/
 - 공용 컴포넌트: 카드 요약 `components/concept/ConceptCard.vue`(BE `ConceptSummaryResponse` 그대로), 페이지 이동 `components/common/PageNav.vue`(`page`·`size`·`total`, `@change`), 빈 목록 `components/common/EmptyState.vue`(`message`, `#action` 슬롯).
 - 공통 UI 컴포넌트 (F-29a, `components/common/`, 미리보기는 개발 서버 `/dev/components`): `BaseButton`(`variant` primary·secondary·ghost·danger, `size` sm·md, `loading`, `disabled`, `to`면 RouterLink), `FormField`(`label`·`error`·`hint`·`required`, 기본 슬롯이 `{ id, describedBy, invalid, required }`를 받아 입력에 단다), `AsyncState`(`loading`·`error` 문구·`empty`·`emptyMessage`, `#skeleton`·`#empty-action` 슬롯, `@retry`), `BaseBadge`(`tone`), `BaseCard`(`as`, `interactive`, `#header`·`#footer`), `BaseTabs`(Reka Tabs, `v-model`, `items=[{value,label}]`, 탭별 슬롯, 탭 이름 `#trigger="{ item }"` 슬롯(기본 label, CD-1a)), `ConfirmDialog`(Reka Dialog, `v-model:open`, `title`·`message`·`confirmLabel`·`danger`·`loading`, `@confirm`은 닫지 않음·`@cancel`은 닫음). 아이콘은 `lucide-vue-next`에서 하나씩 import한다.
 - 테마는 `composables/useTheme.js`(`theme`·`resolved`·`setTheme('light'|'dark'|'system')`, `localStorage` `vibenote.theme`). 다크는 `<html class="dark">`이고 `index.html` 인라인 스크립트가 같은 규칙으로 먼저 붙인다. 화면 이전이 끝날 때까지 `FOLLOW_SYSTEM=false`라 `system`은 라이트로 본다 (11-27 결정, 옮기지 않은 화면의 하드코딩 색 때문). 다시 켤 때는 `useTheme.js`와 `index.html`을 같이 바꾼다.
-- 로그인이 필요한 화면은 라우트에 `meta.requiresAuth`, 로그인·가입처럼 비로그인 전용은 `meta.guestOnly`를 붙인다. 돌아갈 주소는 `redirectTarget(route.query)`로 꺼낸다 (외부 주소 차단).
+- 로그인이 필요한 화면은 라우트에 `meta.requiresAuth`, 로그인·가입·랜딩(`/`, SC-01 `views/landing/LandingView.vue`, bare)처럼 비로그인 전용은 `meta.guestOnly`를 붙인다. 로그인 상태로 guestOnly 화면에 오거나 관리자 권한이 없으면 가드가 `/dashboard`로 보낸다 (LP-1 AC2). 돌아갈 주소는 `redirectTarget(route.query)`로 꺼낸다 (외부 주소 차단).
 - 폼 검증 실패는 서버 `details`를 `errorDetails(error)`로 꺼내 필드 아래에 보여 준다.
 - 에러 메시지는 `errorMessage(error)`, 분기는 `errorCode(error)`(`@/api/http`)로 꺼낸다.
 - **대상(id·검색어·쪽)이 바뀌거나 화면을 떠날 수 있는 조회는 `composables/useLatestRequest.js`로** 한다 (V-4): `const req = latest.begin()` → 응답·에러·finally에서 `if (!req.isCurrent()) return`. 이전 요청은 취소(abort)되고 컴포넌트가 사라지면 무효가 된다. `signal`은 받는 api(`fetchConcepts`·`fetchAdminConcepts`·`fetchPosts`)에만 넘긴다. `let lastRequest = 0` 같은 순번 가드를 직접 쓰지 않는다 (`latestRequestAdoption.spec.js`가 검사).

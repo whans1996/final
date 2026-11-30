@@ -146,7 +146,8 @@ describe('AnalysisListView (F-05a AC16)', () => {
   })
 
   it('AC16 로그인 메뉴(옆 메뉴, F-29b)에 분석 요청·내 분석 링크가 있다', async () => {
-    const { wrapper } = await mountAt(App, '/', { beforeNavigate: login })
+    // /(랜딩)는 셸 없는 화면이라(LP-1 AC1) 회원 셸이 있는 화면에서 본다
+    const { wrapper } = await mountAt(App, '/analyses/new', { beforeNavigate: login })
     await flushPromises()
 
     const links = wrapper

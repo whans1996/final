@@ -1,0 +1,21 @@
+<script setup>
+// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 샘플 코드 출처(Apache-2.0)를 남긴다.
+import { RouterLink } from 'vue-router'
+</script>
+
+<template>
+  <footer class="border-t border-border bg-surface">
+    <div
+      class="mx-auto flex max-w-[1080px] flex-col gap-2 px-4 py-8 text-sm text-text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
+    >
+      <p class="m-0">
+        <span class="font-semibold text-text">바이브노트</span> · AI가 쓴 코드를 내 지식으로
+      </p>
+      <nav aria-label="바닥 메뉴" class="flex gap-4">
+        <RouterLink to="/concepts" class="text-text-muted">개념 카드</RouterLink>
+        <RouterLink to="/community" class="text-text-muted">커뮤니티</RouterLink>
+        <RouterLink to="/challenges" class="text-text-muted">챌린지</RouterLink>
+      </nav>
+    </div>
+  </footer>
+</template>

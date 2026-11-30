@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import HomeView from '@/views/HomeView.vue'
+import LandingView from '@/views/landing/LandingView.vue'
 import adminRoutes from './routes/admin'
 import analysisRoutes from './routes/analysis'
 import authRoutes from './routes/auth'
@@ -27,7 +27,8 @@ const devRoutes = import.meta.env.DEV
 // 라우트는 도메인 파일(routes/*.js)에 두고 여기서는 합치기만 한다 (F-00b). 기능 PR은 자기 도메인 파일만 고친다.
 // 헤더 메뉴는 route의 meta.nav, 관리자 사이드 메뉴는 /admin 자식의 meta.adminNav로 정한다 (utils/navItems.js)
 export const routes = [
-  { path: '/', name: 'home', component: HomeView },
+  // SC-01 랜딩 (LP-1): 셸 없이 그리고, 로그인 상태면 guestOnly라 대시보드로 간다 (AC2)
+  { path: '/', name: 'home', component: LandingView, meta: { layout: 'bare', guestOnly: true } },
   ...authRoutes,
   ...dashboardRoutes,
   ...userRoutes,
@@ -50,16 +51,18 @@ export const routes = [
 /**
  * 인증 가드. 라우트에 meta.requiresAuth / meta.requiresAdmin / meta.guestOnly를 붙여 쓴다.
  * 비로그인으로 보호된 화면에 오면 로그인 화면으로 보내고, 로그인 후 원래 주소(redirect)로 돌아온다.
+ * 권한이 없거나 로그인 상태로 guestOnly 화면(랜딩·로그인·가입)에 오면 대시보드로 보낸다 (LP-1 AC2).
+ * home(랜딩)도 guestOnly라 home으로 보내면 다시 대시보드로 두 번 돌기 때문이다.
  */
 export function authGuard(to, auth) {
   if (to.meta.requiresAuth && !auth.isLoggedIn) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.requiresAdmin && !auth.isAdmin) {
-    return { name: 'home' }
+    return { name: 'dashboard' }
   }
   if (to.meta.guestOnly && auth.isLoggedIn) {
-    return { name: 'home' }
+    return { name: 'dashboard' }
   }
   return true
 }
