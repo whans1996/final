@@ -42,7 +42,7 @@ BE·API는 바꾸지 않는다. 연출은 새 B 컴포넌트(`components/reward/
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC7 | TODO 항목을 체크해 PATCH가 성공하고 응답이 `DONE`일 때 | 목록이 바뀌면 | 그 항목의 체크 표시와 학습 상태 줄(L-1c AC13 "퀴즈로 학습함"·"학습함"·"읽음 …")이 한 번 튄다(`RewardPop`). 처음 불러올 때 이미 DONE인 항목, 실패해서 되돌아간 체크, DONE → TODO로 되돌린 체크는 튀지 않는다 |
+| AC7 | TODO 항목을 체크해 PATCH가 성공하고 응답이 `DONE`일 때 | 목록이 바뀌면 | 그 항목의 체크 표시와 학습 상태 줄(L-1c AC13 "퀴즈로 학습함"·"학습함"·"읽음 …")이 한 번 튄다(`RewardPop`). 처음 불러올 때 이미 DONE인 항목, 실패해서 되돌아간 체크, DONE → TODO로 되돌린 체크는 튀지 않는다. 밀린 복습 항목은 DONE이 되면 목록에서 빠지므로, 튀는 동안(`POP_MS`) 체크된 채 남겼다가 뺀다(밀린 복습 개수는 바로 줄고, 그 사이 TODO로 되돌리면 남는다. 동작 줄이기면 바로 뺀다, PR #277 Codex 리뷰) |
 | AC8 | AC7 직후 `todayAllDone(data)`가 false에서 true로 바뀔 때 | 목록이 바뀌면 | 오늘 날짜 묶음 위에 배너(`ReviewDayComplete.vue`, `role="status"`, `data-message="today-done"`) "오늘 복습을 모두 마쳤어요"와 색종이(AC10)가 한 번 나온다. 처음 불러올 때 이미 true면 배너만 보이고 색종이는 없다. 하나를 TODO로 되돌리면 배너가 사라진다. 다른 기간으로 옮기면 배너가 없다 |
 
 ### 챌린지 달성 (`ChallengeProgressNotice`, 퀴즈·복습 화면 공통)

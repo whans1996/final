@@ -4,7 +4,8 @@
 // 빈 상태 아래에는 맞춤 추천 3개를 보여 준다 (F-16 AC10). 체크나 DONE 삭제에 성공하면 진행 중인 복습 챌린지 달성도를 목록 뒤에 보인다 (#211).
 // 체크가 DONE으로 성공하면 그 항목을 튀기고, 오늘 복습을 그 체크로 다 끝내면 배너와 색종이를 보인다.
 // 그 체크의 doneAt을 챌린지 달성도의 since로 넘겨 방금 달성을 축하한다 (U-1c AC7~AC9).
-import { computed, nextTick, ref, watch } from 'vue'
+// 밀린 복습은 DONE이 되면 목록에서 빠지는데, 튀는 동안(POP_MS)은 체크된 채 남겼다가 뺀다 (동작 줄이기면 바로 뺀다).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { deleteReviewPlan, fetchReviewPlans, updateReviewPlanStatus } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
@@ -14,7 +15,8 @@ import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
 import RewardBurst from '@/components/reward/RewardBurst.vue'
-import { todayAllDone } from '@/utils/reward'
+import { useReducedMotion } from '@/composables/useReducedMotion'
+import { POP_MS, todayAllDone } from '@/utils/reward'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const PERIOD_DAYS = 7
@@ -37,8 +39,16 @@ let popSeq = 0
 /** 마지막으로 DONE이 된 체크의 doneAt. 챌린지 방금 달성 판정에 쓴다 (U-1c AC9) */
 const reviewSince = ref(null)
 const burst = ref(null)
-/** 오늘 복습을 모두 마쳤는지 (U-1c AC8) */
-const todayDone = computed(() => todayAllDone(data.value))
+const reduced = useReducedMotion()
+/** 튀는 동안 남긴 밀린 복습 DONE 항목을 빼는 타이머 */
+let leaveTimers = []
+onBeforeUnmount(() => leaveTimers.forEach(clearTimeout))
+
+const isTodo = (item) => item.status === 'TODO'
+/** 오늘 복습을 모두 마쳤는지 (U-1c AC8). 튀는 동안 남긴 밀린 복습 DONE 항목은 끝난 것으로 본다 */
+const todayDone = computed(() =>
+  todayAllDone(data.value && { ...data.value, overdue: data.value.overdue.filter(isTodo) }),
+)
 
 function toUtc(date) {
   const [y, m, d] = date.split('-').map(Number)
@@ -79,6 +89,9 @@ const groups = computed(() => {
   }
   return [...byDate].map(([date, items]) => ({ date, items }))
 })
+
+/** 밀린 복습 개수. 튀는 동안 남긴 DONE 항목은 세지 않는다 */
+const overdueCount = computed(() => overdue.value.filter(isTodo).length)
 
 const isEmpty = computed(() => overdue.value.length === 0 && groups.value.length === 0)
 
@@ -122,10 +135,23 @@ function checkedOf(item) {
 
 function replace(updated) {
   const items = data.value.items.map((item) => (item.id === updated.id ? updated : item))
+  const linger = !reduced.value && data.value.overdue.some((item) => item.id === updated.id)
   const overdueItems = data.value.overdue
     .map((item) => (item.id === updated.id ? updated : item))
-    .filter((item) => item.status === 'TODO')
+    .filter((item) => isTodo(item) || (linger && item.id === updated.id))
   data.value = { ...data.value, items, overdue: overdueItems }
+  if (linger && !isTodo(updated)) {
+    leaveTimers.push(setTimeout(() => dropDoneOverdue(updated.id), POP_MS))
+  }
+}
+
+/** 튀기가 끝난 밀린 복습 항목을 뺀다. 그 사이 TODO로 되돌렸으면 남긴다 */
+function dropDoneOverdue(id) {
+  if (!data.value) return
+  const overdueItems = data.value.overdue.filter((item) => item.id !== id || isTodo(item))
+  if (overdueItems.length !== data.value.overdue.length) {
+    data.value = { ...data.value, overdue: overdueItems }
+  }
 }
 
 function removeFromLists(id) {
@@ -237,7 +263,7 @@ load()
       </EmptyState>
 
       <section v-if="overdue.length > 0" class="day overdue" data-section="overdue">
-        <h2>밀린 복습 {{ overdue.length }}개</h2>
+        <h2>밀린 복습 {{ overdueCount }}개</h2>
         <ul class="plans">
           <ReviewPlanItem
             v-for="item in overdue"
