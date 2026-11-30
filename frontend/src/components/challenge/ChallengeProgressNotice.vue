@@ -28,6 +28,11 @@ const emit = defineEmits(['just-completed'])
 const items = ref([])
 /** 이미 축하한 챌린지 id. 다시 불러와도 배지는 유지하고 색종이는 다시 요청하지 않는다 */
 const celebrated = ref(new Set())
+/**
+ * 아직 판정하지 못한 가장 이른 활동 시각. 조회가 끝나기 전에 활동이 이어지면 이전 조회 결과는 버려지므로
+ * 마지막 since만 보면 첫 활동으로 달성한 챌린지를 놓친다 (U-1c AC9, PR #277 Codex 리뷰)
+ */
+let judgeFrom = props.since
 const headingId = useId()
 let lastRequest = 0
 /** 페이지를 이어 받는 상한 (50 × 20 = 1000개). 서버 total이 잘못되어도 끝없이 부르지 않는다 */
@@ -61,7 +66,9 @@ async function load() {
     const all = await fetchAllOngoing(request)
     if (all === null) return
     items.value = all.filter((c) => c.goalType === props.goalType)
-    const fresh = justCompleted(items.value, props.since).filter((id) => !celebrated.value.has(id))
+    const from = judgeFrom ?? props.since
+    judgeFrom = null
+    const fresh = justCompleted(items.value, from).filter((id) => !celebrated.value.has(id))
     if (fresh.length > 0) {
       celebrated.value = new Set([...celebrated.value, ...fresh])
       emit('just-completed', fresh)
@@ -71,6 +78,14 @@ async function load() {
   }
 }
 
+watch(
+  () => props.since,
+  (since) => {
+    if (since && (judgeFrom === null || Date.parse(since) < Date.parse(judgeFrom))) {
+      judgeFrom = since
+    }
+  },
+)
 watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
 </script>
 

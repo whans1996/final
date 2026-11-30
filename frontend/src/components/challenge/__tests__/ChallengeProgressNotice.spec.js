@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as challengesApi from '@/api/challenges'
 import { routes } from '@/router'
-import { apiError } from '@/views/__tests__/viewTestUtils'
+import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
 import { myChallenge, page } from './fixtures'
 
 vi.mock('@/api/challenges', async (importOriginal) => ({
@@ -243,6 +243,35 @@ describe('ChallengeProgressNotice (#211 완료 화면의 챌린지 진행)', () 
 
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
       expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+
+    it('AC9 조회가 끝나기 전에 활동이 이어지면 아직 판정하지 못한 첫 활동 시각부터 본다 (Codex 리뷰)', async () => {
+      const first = deferred()
+      const second = deferred()
+      challengesApi.fetchMyChallenges
+        .mockReturnValueOnce(first.promise)
+        .mockReturnValueOnce(second.promise)
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      await wrapper.setProps({ refreshKey: 2, since: '2026-11-30T10:00:06+09:00' })
+      first.resolve(page([fresh]))
+      second.resolve(page([fresh]))
+      await flushPromises()
+
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
+      expect(wrapper.emitted('just-completed')).toEqual([[[1]]])
+    })
+
+    it('AC9 판정한 뒤의 활동은 그 활동 시각부터 본다', async () => {
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+      const wrapper = await mountNotice({ goalType: 'QUIZ_COUNT', since: SINCE, refreshKey: 1 })
+
+      challengesApi.fetchMyChallenges.mockResolvedValue(page([fresh]))
+      await wrapper.setProps({ refreshKey: 2, since: '2026-11-30T10:00:06+09:00' })
+      await flushPromises()
+
+      expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(false)
+      expect(wrapper.emitted('just-completed')).toBeUndefined()
     })
 
     it('AC11 동작 줄이기여도 "방금 달성!" 배지와 just-completed는 그대로다', async () => {
