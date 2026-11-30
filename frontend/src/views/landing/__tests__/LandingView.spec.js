@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 const reduced = { value: false }
 vi.mock('@/composables/useReducedMotion', () => ({ useReducedMotion: () => reduced }))
 
 // 연출 자체는 useLandingMotion.spec.js가 본다. 여기서는 켜짐 조건과 연결(revealNow·refresh)만 본다
-const motion = { enabled: null, active: { value: false }, revealNow: vi.fn(), refresh: vi.fn() }
+const motion = { enabled: null, active: ref(false), revealNow: vi.fn(), refresh: vi.fn() }
 vi.mock('../useLandingMotion', () => ({
   useLandingMotion: (rootRef, { enabled }) => {
     motion.enabled = enabled
@@ -165,6 +166,12 @@ describe('LandingView 스크롤 연출 연결 (U-1d)', () => {
     const w = await mountView()
 
     expect(w.get('[data-highlight]').classes()).toContain('bg-size-[0%_100%]')
+  })
+
+  it('AC7 연출이 active가 아니면(꺼짐·로드 실패) 히어로 형광펜이 처음부터 칠해져 있다', async () => {
+    const w = await mountView()
+
+    expect(w.get('[data-highlight]').classes()).toContain('bg-size-[100%_100%]')
   })
 
   it('AC3 샘플 절 머리·샘플 본문·학습 흐름·공개 카드·마무리가 연출 대상(data-reveal)이고 히어로는 아니다', async () => {
