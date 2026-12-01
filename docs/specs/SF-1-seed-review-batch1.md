@@ -100,10 +100,10 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 - [x] K-3c(PR #289) 머지 확인 → `git merge origin/develop`
 - [x] `seed-check --be` 보고서로 대상 확정 (AC1), `-Pjudge=none`으로 근거 단락 받기
 - [x] 작업표 `.harness/sf1/` (AC2, 12-01: 76장·AI 칸 전부, ①③④는 Claude 직접, ②·표본은 Sonnet 서브에이전트 8개)
-- [ ] ① 어긋남 27문장 (AC3) → ③④ 14장 (AC5) → ② 근거 없음 (AC4) → 표본 (AC6)
-- [ ] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC7)
-- [ ] 낡음 수 대조 (AC8), 부록 C·작성 지침 (AC9)
-- [ ] 09 DS-05 절, 작업로그 AI 활용 (AC10)
+- [x] ① 어긋남 27문장 (AC3) → ③④ 14장 (AC5) → ② 근거 없음 (AC4) → 표본 (AC6) (12-01)
+- [x] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC7, 커밋 hook 관련 테스트 통과. CI는 PR에서)
+- [x] 낡음 수 대조 (AC8, 낡음 32 = 고친 36 − ④ 3 − 예제만 1), 부록 C·작성 지침 (AC9)
+- [x] 09 DS-05 절, 작업로그 AI 활용 (AC10)
 - [ ] /pr-review (PR 본문 `Roadmap: SF-1`, @whans1996), 상태 DONE
 
 ## 부록 A. 플래그 확인 (K-3c 머지본 기준)
@@ -254,6 +254,70 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 
 ## 부록 C. K-3d에 넘기는 것 (12/03)
 
-- 고친 카드 (재판정 대상):
-- 고치지 않고 넘긴 카드:
-- 작성 지침:
+> 12-01 B 작성. K-3d는 아래 (1)을 2차 카드와 함께 ③ 다시 판정하고, (3) 지침을 2차 카드 작성에 쓴다. 이 PR에서 GMS 재판정은 하지 않았다 (9절).
+
+### (1) 고친 카드 36장 = K-3d 재판정 대상
+
+| 카드 | 묶음 | 바뀐 절 (부록) |
+|---|---|---|
+| react/custom-hook | ① | summary-senior (A-1) |
+| web/cors | ① | summary (A-1) |
+| cs/race-condition | ①② | body-beginner·body-junior 순서 (A-2) |
+| cs/utf8-unicode | ② | body-senior (A-2) |
+| javascript/optional-chaining-nullish | ①② | body-beginner (A-2) |
+| spring/logging | ①② | body·body-junior 순서 (A-2) |
+| javascript/es-modules | ① 표본 | example (B, 코드만이라 낡음 경고 없음) |
+| spring/transaction-propagation | ③ | body 주의 (A-3) |
+| web/rest-http-methods | ③ | body-junior (A-3) |
+| spring/spring-boot-test | ③ 표본 | body-junior 순서 (B) |
+| database/isolation-level | ④ | body 핵심 (A-3, 판정 결과 없음 → #280 뒤 판정) |
+| mybatis/paging | ④ | body-senior (A-3, 판정 결과 없음) |
+| database/group-by-aggregate | ④ 표본 | body-senior (B, 판정 결과 없음) |
+| cs/base64 | ② | body-junior (A-2) |
+| security/authentication-authorization | ② | body-beginner 용어 (A-2) |
+| security/csrf | ② | body·body-senior (A-2) |
+| security/exception-handling | ② | body·body-junior (A-2) |
+| security/method-security | ② | body (A-2) |
+| security/oauth2-login | ② | summary·body·body-senior (A-2) |
+| security/security-filter-chain | ② 표본 | body (A-2) |
+| security/session-management | ② 표본 | body·body-beginner (A-2·B) |
+| spring/configuration-properties | ② | body·body-senior (A-2) |
+| spring/layered-architecture | ② | summary·body·body-junior (A-2) |
+| spring/testcontainers | ② 표본 | body·body-beginner 용어 (A-2·B) |
+| spring/transactional | ② 표본 | body·body-junior (A-2·B) |
+| web/jackson-json | ② | body (A-2) |
+| web/multipart-upload | ② | body (A-2) |
+| java/completable-future | 표본 | body-junior (B) |
+| java/pattern-matching-switch | 표본 | body-junior 순서 (B) |
+| mybatis/generated-keys | 표본 | body-senior 위험 (B) |
+| react/react-props | 표본 | body-beginner 용어 (B) |
+| spring/component-scan | 표본 | body-junior 순서 (B) |
+| tooling/git-branch-merge | 표본 | body-senior 위험 (B) |
+| typescript/mapped-types | 표본 | body-senior (B) |
+| typescript/ts-generics | 표본 | summary-senior (B) |
+| vue/computed-watch | 표본 | body-beginner 용어 (B) |
+
+`seed-check` 낡음 32 = 36 − ④ 3장 − es-modules(예제만) 1장 (AC8).
+
+### (2) 고치지 않고 넘기는 것
+
+- **✕ 다시 써야 함 4장**: web/filter-interceptor(필터·인터셉터 구분·호출 순서 없음), cs/dns(junior·senior·예제 불일치), mybatis/n-plus-one(예제 해법 ≠ 본문 해법), vue/composables(예제 ≠ `useFetch(url)` 본문). 이유는 부록 B.
+- **△ 카드에 남긴 절**: javascript/es-modules·react/react-props body-senior가 공통 주의·junior 되풀이 / spring/testcontainers body-junior의 neo4j 코드(공식 문서 예)와 MySQL 예제 불일치.
+- **reference 제안**: mybatis/paging 본문 대부분이 MyBatis `<sql>`·`<include>`·`#{}`·`${}`라 reference를 https://mybatis.org/mybatis-3/ko/sqlmap-xml.html (DS-01 안)로 바꾸면 ④ 403을 벗어나 ③ 판정이 된다. 11-30 A 결정(결정로그 236)이라 SF-1에서 바꾸지 않았다.
+- **② 미확인 244문장** (부록 A-2): 작업표 AI가 근거 위치를 찾았으나 B가 열지 않은 문장. K-3d 재판정 결과로 확인한다.
+- **판정 뒤 페이지가 바뀐 카드**: typescript/everyday-types·type-assertion은 핸드북 단락 번호가 판정 때와 달라 발췌가 붙지 않는다 → K-3d 재판정 때 새 페이지로.
+
+### (3) K-3d 작성 지침 (두 번 이상 나온 문제)
+
+| 문제 유형 | 예시 카드 | 고친 방향 |
+|---|---|---|
+| 근거 없는 빈도 주장 ("AI 코드에 흔하다", "AI 예제는 습관처럼") | csrf, exception-handling, session-management, layered-architecture | 빈도를 말하지 않는다. "~하기 쉽다", "~이면 조심해서 본다"로 쓰거나 지운다 |
+| 권고를 단정형("~한다", "~된다")으로 써서 사실 주장으로 판정됨 | logging, oauth2-login, testcontainers, multipart-upload | 권고는 "~하기를 권한다", "~하는 편이 좋다", 관례는 "보통 ~"으로 쓴다 |
+| reference(DS-01) 밖 라이브러리 사실 (SLF4J·Lombok·Jackson 기본값) | logging, jackson-json | reference 범위의 사실로 바꾸거나(예: `spring.jackson.*` 속성) 권고형으로. 꼭 필요하면 DS-01 등록부터 |
+| 이유·주어를 바꿔 쓴 인과 문장 | rest-http-methods(멱등 → 안전), transaction-propagation(예외를 잡는 위치), paging("뒤쪽" → databaseId 없는 쪽), cors(목적어 생략) | 문서가 드는 이유를 그대로 쓰고, 주어·목적어를 생략하지 않는다 |
+| 일반화한 정의가 바로 뒤 예외와 어긋남 | isolation-level("커밋된 변경" ↔ READ UNCOMMITTED), group-by-aggregate(빈 입력 NULL ↔ COUNT 0), configuration-properties(빈 Optional ↔ null) | 일반화할 때 예외를 같은 문장에 적는다 |
+| senior가 junior·공통 주의를 되풀이 | mapped-types, generated-keys, es-modules, react-props, dns | senior는 설계 의도·다른 선택지·근거 있는 위험만 (3절) |
+| beginner 용어 풀이 누락 | session-management(JWT), computed-watch(선언적), react-props(JSX) | 본문에 처음 나오는 용어는 `용어` 목록에 한 줄씩 |
+| 예제와 본문 불일치 | es-modules(경로), n-plus-one, composables, testcontainers(neo4j), filter-interceptor, mapped-types(이름) | 예제에 쓰는 이름·해법·경로를 본문에서 설명하고, 예제 파일 경로를 실제로 따라가 본다 |
+
+- **판정기 오판 참고** (부록 A-1, 27문장 중 25개가 근거와 맞음): 금지문("~하지 않는다")을 반대로 읽음, React 19 `<Context value>` 문법을 옛 `.Provider` 기준으로 판정, 판정 이유가 카드와 같은 말을 하면서 어긋남 판정. K-3d 판정 결과를 볼 때 이런 어긋남은 오판일 수 있다.
