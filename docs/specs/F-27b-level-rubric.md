@@ -215,9 +215,9 @@ ALTER TABLE analysis_files
 - [x] 수준별 fixture 12개 (사람 요청 `prompt-evaluator` DS-02-01 실행 → 다듬기, 12-01. 코드 사실은 DS-02-01 원본과 대조)
 - [x] FE 구현 (green): `AnalysisFilesTab` 두 칸
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과 (12-01, 불일치 0)
 - [x] ui-verifier 통과 (데스크톱·모바일·다크, 12-01 로컬 분석 28)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (ERD·Schema.sql, 화면 설계서 SC-07, 09 데이터셋 DS-06, 08 AI 활용 1절 퀴즈 점검·수준 기준표)
+- [x] 산출물 반영 (ERD·Schema.sql V21, 화면 설계서 SC-07 두 칸·스크린샷, 09 데이터셋 DS-06, 08 AI 활용 1.2·1.3절 퀴즈 점검·수준 기준표·묶음 5)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
