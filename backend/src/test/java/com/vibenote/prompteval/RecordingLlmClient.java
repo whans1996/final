@@ -55,8 +55,11 @@ final class RecordingLlmClient implements LlmClient {
         unit = new ArrayList<>();
     }
 
-    /** {@link #beginUnit()} 뒤의 호출 기록. */
+    /** {@link #beginUnit()} 뒤의 호출 기록 (퀴즈 점검 호출 제외). */
     UnitCalls unitCalls() {
+        // 퀴즈 정답 유일 점검(F-27b)은 생성 단위의 재시도·형식 판단에서 뺀다. 호출 수·토큰은 totals에 그대로 센다
+        List<Map<String, Object>> unit =
+                this.unit.stream().filter(r -> !"QUIZ_CHECK".equals(r.get("stage"))).toList();
         int responses = (int) unit.stream().filter(r -> !r.containsKey("error")).count();
         Map<String, Object> last = unit.isEmpty() ? null : unit.get(unit.size() - 1);
         return new UnitCalls(

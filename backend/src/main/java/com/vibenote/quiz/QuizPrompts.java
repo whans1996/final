@@ -17,14 +17,20 @@ public final class QuizPrompts {
 
     static final String NO_CONCEPTS = "(없음)";
 
+    /** 흔한 오해 조각의 최대 줄 수 (F-27b AC7). */
+    static final int MAX_MISCONCEPTIONS = 10;
+
     private QuizPrompts() {}
 
     /**
      * @param concepts {@code id | name | contextNote} 줄. 연결이 없으면 {@link #NO_CONCEPTS}
+     * @param misconceptions 코드에 넣은 파일의 흔한 오해 {@code - <경로>: <오해>} 줄 (최대 10줄, F-27b AC7). 없으면 {@link
+     *     #NO_CONCEPTS}
      * @param files 구분자로 감싼 코드 (상한 안에서 채운 만큼)
      * @param conceptIds 개념 목록에 실제로 넣은 카드 id. 응답의 {@code conceptId}는 이 안에 있어야 한다
      */
-    public record Input(String concepts, String files, Set<Long> conceptIds) {}
+    public record Input(
+            String concepts, String misconceptions, String files, Set<Long> conceptIds) {}
 
     /**
      * @param concepts 분석의 연결 개념 (HIDDEN 제외, {@code concept_id} 오름차순)
@@ -44,8 +50,11 @@ public final class QuizPrompts {
             concepts.stream().limit(listed).forEach(c -> ids.add(c.conceptId()));
         }
 
-        int budget = props.maxChars() - list.length();
+        // 코드 상한은 오해 조각 후보(코드에 다 들어갔을 때) 길이를 먼저 뺀다. 실제 조각은 코드에 넣은 파일만이라 후보보다 짧다
+        int budget =
+                props.maxChars() - list.length() - misconceptions(files, files.size()).length();
         StringBuilder code = new StringBuilder();
+        int coded = 0;
         for (int i = 0; i < files.size(); i++) {
             AnalysisFile f = files.get(i);
             String block =
@@ -55,8 +64,30 @@ public final class QuizPrompts {
                 break;
             }
             code.append(block);
+            coded++;
         }
-        return new Input(list, code.toString(), Set.copyOf(ids));
+        return new Input(list, misconceptions(files, coded), code.toString(), Set.copyOf(ids));
+    }
+
+    /** 앞에서 {@code coded}개 파일 중 오해가 있는 파일을 순서대로 최대 10줄. */
+    private static String misconceptions(List<AnalysisFile> files, int coded) {
+        List<String> lines =
+                files.stream()
+                        .limit(coded)
+                        .filter(
+                                f ->
+                                        f.getCommonMisconception() != null
+                                                && !f.getCommonMisconception().isBlank())
+                        .limit(MAX_MISCONCEPTIONS)
+                        .map(
+                                f ->
+                                        escapeDelimiters(
+                                                "- "
+                                                        + oneLine(f.getPath())
+                                                        + ": "
+                                                        + oneLine(f.getCommonMisconception())))
+                        .toList();
+        return lines.isEmpty() ? NO_CONCEPTS : String.join("\n", lines);
     }
 
     private static String line(LinkedConcept c) {

@@ -240,15 +240,21 @@ final class EvalPipeline {
                                         .findFirst()
                                         .orElse(null);
                         if (e != null) {
-                            // 앱처럼 설명을 파일에 남겨 개념 프롬프트의 파일 목록에 역할이 들어가게 한다
+                            // 앱처럼 설명을 파일에 남겨 개념 프롬프트의 파일 목록에 역할이, 퀴즈 프롬프트에 흔한
+                            // 오해가 들어가게 한다 (F-27b AC7)
                             f.setRole(e.role());
                             f.setSummary(e.summary());
+                            f.setWhyThisWay(e.whyThisWay());
+                            f.setCommonMisconception(e.commonMisconception());
                         }
                         Map<String, Object> row = new LinkedHashMap<>();
                         row.put("path", f.getPath());
                         row.put("layer", f.getLayer());
                         row.put("role", e == null ? null : e.role());
                         row.put("explanation", e == null ? null : e.summary());
+                        // F-27b AC11. 수준 구분 판정(LevelJudge)은 기준선과 비교하려고 role·explanation만 쓴다
+                        row.put("whyThisWay", e == null ? null : e.whyThisWay());
+                        row.put("commonMisconception", e == null ? null : e.commonMisconception());
                         rows.add(row);
                     }
                 }
@@ -316,6 +322,7 @@ final class EvalPipeline {
 
         if (options.runs("quiz")) {
             List<Map<String, Object>> rows = new ArrayList<>();
+            QuizGenerator.Result[] checked = {null};
             if (extracted == null) {
                 skipped.put("quiz", "concept 실패");
             } else {
@@ -329,7 +336,12 @@ final class EvalPipeline {
                                         "quiz",
                                         level,
                                         "quiz",
-                                        () -> quizGenerator.generate(analysis, linked, files),
+                                        () -> {
+                                            checked[0] =
+                                                    quizGenerator.generateChecked(
+                                                            analysis, linked, files);
+                                            return checked[0].questions();
+                                        },
                                         root ->
                                                 QuizResponseParser.parse(
                                                         root,
@@ -350,6 +362,14 @@ final class EvalPipeline {
                 }
             }
             result.put("quiz", rows);
+            // F-27b AC11: 정답 유일 점검으로 뺀 문항 수와 점검 실패 여부. 점검을 부르지 않았으면(생성 실패·예외·건너뜀)
+            // null이다. 생성이 실패하면 generateChecked가 문항 0·제외 0을 돌려주므로 "0개 제외"와 구분한다
+            QuizGenerator.Result r = checked[0];
+            boolean checkedCall = r != null && !(r.questions().isEmpty() && r.checkRemoved() == 0);
+            Map<String, Object> check = new LinkedHashMap<>();
+            check.put("checkRemoved", checkedCall ? r.checkRemoved() : null);
+            check.put("checkFailed", checkedCall ? r.checkFailed() : null);
+            result.put("quizCheck", check);
         }
 
         result.put("skipped", skipped);
@@ -523,7 +543,7 @@ final class EvalPipeline {
             perLevel++;
         }
         if (options.runs("quiz")) {
-            perLevel++;
+            perLevel += 2; // 생성 + 정답 유일 점검 (F-27b AC8)
         }
         return perLevel * options.levels().size();
     }

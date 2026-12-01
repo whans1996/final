@@ -69,7 +69,9 @@
         JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
         JOIN analysis_files b ON b.analysis_id = ba.id AND b.path = f.path COLLATE utf8mb4_bin
                             AND b.content_hash = f.content_hash
-        SET f.role = b.role, f.summary = b.summary, f.explanation_reused = TRUE
+        SET f.role = b.role, f.summary = b.summary,
+            f.why_this_way = b.why_this_way, f.common_misconception = b.common_misconception,
+            f.explanation_reused = TRUE
         WHERE f.analysis_id = #{analysisId} AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
           AND b.selected = TRUE AND b.summary IS NOT NULL
     </update>

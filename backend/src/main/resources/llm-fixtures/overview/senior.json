@@ -1,0 +1,49 @@
+{
+  "summary": "RealWorld 명세 구현체로, api(어댑터)·application(유스케이스)·core(도메인)·infrastructure(영속성) 패키지를 나눈 계층 구조입니다. 쓰기는 ArticleCommandService가 도메인 객체와 ArticleRepository로, 읽기는 ArticleQueryService가 MyBatis read service로 화면용 DTO를 바로 조회하는 CQRS 형태라 조회 쿼리를 자유롭게 최적화할 수 있는 대신 같은 개념이 Article과 ArticleData 두 모델로 나뉩니다. JPA 대신 MyBatis를 골라 SQL을 명시적으로 관리하지만 변경 감지가 없어 수정은 저장소 save()를 직접 불러야 합니다. 트랜잭션은 서비스가 아니라 저장소 구현(MyBatisArticleRepository.save)에 선언되어 있어, 저장소를 여러 번 부르는 유스케이스는 호출마다 따로 커밋됩니다.",
+  "techStack": [
+    "Spring Boot",
+    "Spring Security",
+    "MyBatis",
+    "JWT (jjwt)",
+    "Netflix DGS GraphQL",
+    "SQLite",
+    "Flyway",
+    "Gradle"
+  ],
+  "layers": [
+    {
+      "layer": "controller",
+      "role": "REST(ArticlesApi 등)와 GraphQL(DGS 데이터패처) 두 어댑터가 같은 application 서비스를 공유해, 전송 방식이 늘어도 유스케이스 코드는 그대로입니다."
+    },
+    {
+      "layer": "service",
+      "role": "Command·Query 서비스를 나눠 쓰기는 도메인 불변식을, 읽기는 화면 모양 DTO를 책임집니다. @Transactional은 서비스가 아니라 저장소 구현에 붙어 있습니다."
+    },
+    {
+      "layer": "mapper",
+      "role": "쓰기용 매퍼(ArticleMapper)와 읽기용 read service가 나뉘어 있어, 조회 성능 튜닝이 도메인 모델에 영향을 주지 않습니다."
+    },
+    {
+      "layer": "domain",
+      "role": "core 패키지의 Article·User와 저장소 인터페이스는 MyBatis를 모르므로, 도메인 규칙을 DB 없이 단위 테스트할 수 있습니다."
+    },
+    {
+      "layer": "config",
+      "role": "WebSecurityConfig가 무상태 JWT 인증을 구성해 세션 저장소 없이 수평 확장이 가능하지만, 토큰 강제 만료 수단은 없습니다."
+    }
+  ],
+  "readingOrder": [
+    {
+      "path": "src/main/java/io/spring/api/ArticlesApi.java",
+      "reason": "쓰기 뒤 읽기 모델로 다시 조회해 응답하는 CQRS 경계가 한 메서드에 드러납니다."
+    },
+    {
+      "path": "src/main/java/io/spring/application/article/ArticleCommandService.java",
+      "reason": "도메인 객체 생성과 저장 책임이 어디서 갈리는지, 트랜잭션 경계가 있는지 봅니다."
+    },
+    {
+      "path": "src/main/java/io/spring/infrastructure/mybatis/mapper/ArticleMapper.java",
+      "reason": "변경 감지 없는 MyBatis에서 저장·수정 SQL을 어떻게 나눴는지 확인합니다."
+    }
+  ]
+}

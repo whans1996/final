@@ -27,10 +27,14 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -46,8 +50,14 @@ class MainFixturesTest {
         return Files.readString(FIXTURES.resolve(name));
     }
 
-    @Test
-    void overview_fixture는_검증을_통과하고_항목이_버려지지_않는다() throws Exception {
+    /** 수준별 fixture {@code <stage>/<level>.json} (F-27b AC13). */
+    private static String read(String stage, Level level) throws Exception {
+        return read(stage + "/" + level.name().toLowerCase(Locale.ROOT) + ".json");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void overview_fixture는_수준마다_검증을_통과하고_항목이_버려지지_않는다(Level level) throws Exception {
         List<AnalysisFile> files = new ArrayList<>();
         files.add(
                 file(
@@ -67,11 +77,11 @@ class MainFixturesTest {
                         "src/main/java/io/spring/infrastructure/mybatis/mapper/ArticleMapper.java",
                         "mapper",
                         "interface C {}"));
-        FakeLlmClient llm = new FakeLlmClient().answer(read("overview.json"));
+        FakeLlmClient llm = new FakeLlmClient().answer(read("overview", level));
 
         AnalysisOverview overview =
                 new OverviewExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), files, files, List.of());
+                        .explain(analysis(level), files, files, List.of());
 
         assertThat(llm.requests).hasSize(1);
         assertThat(overview.summary()).isNotBlank();
@@ -82,20 +92,22 @@ class MainFixturesTest {
                 .containsExactly(1L, 2L, 3L);
     }
 
-    @Test
-    void file_fixture는_6개_묶음_모두에_설명을_채운다() throws Exception {
+    /** batch-size가 5라(F-27b spec 6.2절) 파일 fixture는 수준마다 5개 항목으로 한 묶음을 다 채운다. */
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void F27b_file_fixture는_수준마다_5개_묶음_모두에_설명을_채운다(Level level) throws Exception {
         List<AnalysisFile> batch = new ArrayList<>();
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 5; i++) {
             batch.add(file(i, "src/F" + i + ".java", "service", "class F" + i + " {}"));
         }
-        FakeLlmClient llm = new FakeLlmClient().answer(read("file.json"));
+        FakeLlmClient llm = new FakeLlmClient().answer(read("file", level));
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "블로그", batch);
+                        .explain(analysis(level), "블로그", batch);
 
         assertThat(llm.requests).hasSize(1);
-        assertThat(result).hasSize(6);
+        assertThat(result).hasSize(5);
         assertThat(result)
                 .allSatisfy(
                         e -> {
@@ -141,8 +153,11 @@ class MainFixturesTest {
                 .allSatisfy(s -> assertThat(s).isNotBlank().hasSizeLessThanOrEqualTo(300));
     }
 
-    @Test
-    void AC11_F14_quiz_fixture는_6문항이고_시드_카드_4개_이상과_null_1개를_가리킨다() throws Exception {
+    /** F-14 AC11을 F-27b가 수준별로 나눴다: beginner·junior 6문항, senior 5문항. */
+    @ParameterizedTest
+    @CsvSource({"BEGINNER, 6", "JUNIOR, 6", "SENIOR, 5"})
+    void AC11_F14_quiz_fixture는_수준마다_시드_카드_4개_이상과_null_1개를_가리킨다(Level level, int count)
+            throws Exception {
         // concept fixture가 연결하는 카드 (id는 시드 적용 이력이 다른 로컬 DB처럼 1000부터, #49)
         List<ExtractedConcept> linked = extractWithSeedIds(1000);
         Map<Long, String> nameById = new HashMap<>();
@@ -170,13 +185,14 @@ class MainFixturesTest {
                 new PromptTemplates()
                         .render(
                                 LlmStage.QUIZ,
-                                Level.JUNIOR,
+                                level,
                                 Map.of(
                                         "projectName", "realworld",
                                         "concepts", input.concepts(),
+                                        "misconceptions", input.misconceptions(),
                                         "files", input.files()));
 
-        String response = MockLlmClient.linkQuizConceptNames(read("quiz.json"), prompt);
+        String response = MockLlmClient.linkQuizConceptNames(read("quiz", level), prompt);
         List<GeneratedQuestion> result =
                 QuizResponseParser.parse(
                         JsonMapper.builder().build().readTree(response),
@@ -185,7 +201,7 @@ class MainFixturesTest {
                         5,
                         10);
 
-        assertThat(result).hasSize(6);
+        assertThat(result).hasSize(count);
         assertThat(
                         result.stream()
                                 .filter(q -> q.conceptId() != null)

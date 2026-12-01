@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -54,21 +55,31 @@ class LlmSchemasTest {
         }
     }
 
+    /** 공통 fixture({@code <stage>.json})와 수준별 fixture({@code <stage>/<level>.json}, F-27b AC14). */
     static Stream<Path> fixtures() throws IOException {
         List<Path> files = new ArrayList<>();
         for (Path dir : FIXTURE_DIRS) {
-            try (Stream<Path> list = Files.list(dir)) {
+            try (Stream<Path> list = Files.walk(dir, 2)) {
                 list.filter(p -> p.toString().endsWith(".json")).forEach(files::add);
             }
         }
         return files.stream().sorted();
     }
 
+    /** 공통 fixture는 파일 이름이, 수준별 fixture는 폴더 이름이 단계다. */
+    static LlmStage stageOf(Path fixture) {
+        Path parent = fixture.getParent();
+        String key =
+                parent.getFileName().toString().equals("llm-fixtures")
+                        ? fixture.getFileName().toString().replace(".json", "")
+                        : parent.getFileName().toString();
+        return LlmStage.valueOf(key.toUpperCase(Locale.ROOT));
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("fixtures")
     void AC7_Mock_fixture가_단계_스키마에_맞는다(Path fixture) throws IOException {
-        String name = fixture.getFileName().toString();
-        LlmStage stage = LlmStage.valueOf(name.replace(".json", "").toUpperCase());
+        LlmStage stage = stageOf(fixture);
         String content = Files.readString(fixture, StandardCharsets.UTF_8);
 
         // Mock은 fixture의 이름(conceptName)을 프롬프트 목록의 id로 바꿔 돌려준다. 파서가 받는 것은 그 결과다
@@ -225,6 +236,53 @@ class LlmSchemasTest {
             return "boolean";
         }
         return value.isIntegralNumber() ? "integer" : "number";
+    }
+
+    @Test
+    void F27b_AC14_수준별_fixture_12개가_스키마_순회에_들어간다() throws IOException {
+        Path main = FIXTURE_DIRS.get(0);
+        List<Path> leveled =
+                fixtures().filter(p -> p.startsWith(main) && !p.getParent().equals(main)).toList();
+
+        assertThat(leveled).hasSize(12);
+        assertThat(leveled.stream().map(LlmSchemasTest::stageOf).distinct())
+                .containsExactlyInAnyOrder(
+                        LlmStage.OVERVIEW, LlmStage.FILE, LlmStage.FLOW, LlmStage.QUIZ);
+    }
+
+    @Test
+    void F27b_AC14_같은_단계의_세_수준_fixture는_서로_다르다() throws IOException {
+        Path main = FIXTURE_DIRS.get(0);
+        for (String stage : List.of("overview", "file", "flow", "quiz")) {
+            Set<String> contents = new HashSet<>();
+            for (String level : List.of("beginner", "junior", "senior")) {
+                contents.add(
+                        JSON.readTree(read(main.resolve(stage).resolve(level + ".json")))
+                                .toString());
+            }
+            assertThat(contents).as(stage).hasSize(3);
+        }
+    }
+
+    @Test
+    void F27b_AC14_파일_fixture는_senior_모두에_whyThisWay가_있고_beginner는_비유를_담는다() throws IOException {
+        Path file = FIXTURE_DIRS.get(0).resolve("file");
+        JsonNode senior = JSON.readTree(read(file.resolve("senior.json"))).path("files");
+        JsonNode beginner = JSON.readTree(read(file.resolve("beginner.json"))).path("files");
+
+        assertThat(senior.valueStream())
+                .isNotEmpty()
+                .allSatisfy(f -> assertThat(f.path("whyThisWay").asString()).isNotBlank());
+        // 비유: "~처럼"·"~에 비유하면" 같은 표현 (기준표 beginner "비유 1개 이상")
+        assertThat(beginner.valueStream())
+                .anySatisfy(
+                        f ->
+                                assertThat(f.path("explanation").asString())
+                                        .containsAnyOf("처럼", "비유"));
+    }
+
+    private static String read(Path path) throws IOException {
+        return Files.readString(path, StandardCharsets.UTF_8);
     }
 
     /** K-1 AC6(#163): 새 초안의 카테고리·난이도는 enum이고 수준별 요약 3개가 필수다. */

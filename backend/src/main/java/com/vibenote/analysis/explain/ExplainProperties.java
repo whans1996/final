@@ -13,7 +13,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties("analysis.explain")
 public record ExplainProperties(
-        @DefaultValue("6") int batchSize,
+        @DefaultValue("5") int batchSize,
         @DefaultValue("6000") int maxFileChars,
         @DefaultValue("24000") int overviewMaxChars,
         @DefaultValue("4000") int readmeMaxChars) {}

@@ -5,12 +5,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.vibenote.common.Level;
 import com.vibenote.llm.LlmStage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.core.io.ClassPathResource;
 
-/** F-06 AC2(수준별 템플릿)·AC3(코드 안 지시 무시 문장). */
+/** F-06 AC2(수준별 템플릿)·AC3(코드 안 지시 무시 문장), F-27b AC1(수준 기준표 주입)·AC2(기준표 필수 문구). */
 class PromptTemplatesTest {
 
     private final PromptTemplates templates = new PromptTemplates();
@@ -91,5 +103,135 @@ class PromptTemplatesTest {
                                         LlmStage.FILE, Level.JUNIOR, Map.of("projectName", "x")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("overviewSummary");
+    }
+
+    // ── F-27b AC1·AC2 수준 기준표 ──
+
+    private static final Set<LlmStage> GUIDED =
+            EnumSet.of(LlmStage.OVERVIEW, LlmStage.FILE, LlmStage.FLOW, LlmStage.QUIZ);
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\w+)}}");
+
+    private static String resource(String path) {
+        try (InputStream in = new ClassPathResource(path).getInputStream()) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(path, e);
+        }
+    }
+
+    /** 템플릿의 자리 중 {@code levelGuide}를 뺀 나머지를 모두 "값"으로 채운다. */
+    private static Map<String, String> valuesFor(LlmStage stage, Level level) {
+        Map<String, String> values = new HashMap<>();
+        Matcher m = PLACEHOLDER.matcher(resource(PromptTemplates.path(stage, level)));
+        while (m.find()) {
+            if (!m.group(1).equals("levelGuide")) {
+                values.put(m.group(1), "값");
+            }
+        }
+        return values;
+    }
+
+    private static String guide(Level level) {
+        return resource(PromptTemplates.levelGuidePath(level)).strip();
+    }
+
+    /** 기준표 첫 줄(수준 머리 줄). 다른 수준의 렌더 결과에 이 줄이 없어야 한다. */
+    private static String heading(Level level) {
+        return guide(level).lines().findFirst().orElseThrow();
+    }
+
+    static Stream<Arguments> guidedStageLevels() {
+        return GUIDED.stream().flatMap(s -> Stream.of(Level.values()).map(l -> Arguments.of(s, l)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("guidedStageLevels")
+    void AC1_네_단계_템플릿은_levelGuide_자리를_갖고_그_수준_기준표로만_채운다(LlmStage stage, Level level) {
+        assertThat(resource(PromptTemplates.path(stage, level))).contains("{{levelGuide}}");
+
+        String rendered = templates.render(stage, level, valuesFor(stage, level));
+
+        assertThat(rendered).contains(guide(level)).doesNotContain("{{");
+        for (Level other : Level.values()) {
+            if (other != level) {
+                assertThat(rendered).doesNotContain(heading(other));
+            }
+        }
+    }
+
+    @Test
+    void AC1_호출부가_levelGuide를_주면_그_값을_쓴다() {
+        Map<String, String> values = valuesFor(LlmStage.FILE, Level.JUNIOR);
+        values.put("levelGuide", "직접 준 기준표");
+
+        assertThat(templates.render(LlmStage.FILE, Level.JUNIOR, values))
+                .contains("직접 준 기준표")
+                .doesNotContain(heading(Level.JUNIOR));
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = LlmStage.class,
+            names = {"CONCEPT", "RECOMMEND", "INTERVIEW"})
+    void AC1_levelGuide가_없는_템플릿은_기준표를_넣지_않는다(LlmStage stage) {
+        for (Level level : Level.values()) {
+            assertThat(resource(PromptTemplates.path(stage, level)))
+                    .doesNotContain("{{levelGuide}}");
+            assertThat(templates.render(stage, level, valuesFor(stage, level)))
+                    .doesNotContain(guide(level));
+        }
+    }
+
+    @Test
+    void AC1_기준표_파일이_없으면_첫_렌더_때_예외() {
+        PromptTemplates missing = new PromptTemplates("prompts/_levels_none/");
+
+        // 기준표가 필요 없는 템플릿은 그대로 렌더된다 (기동 때 읽지 않는다)
+        assertThat(
+                        missing.render(
+                                LlmStage.CONCEPT,
+                                Level.JUNIOR,
+                                valuesFor(LlmStage.CONCEPT, Level.JUNIOR)))
+                .isNotBlank();
+        assertThatThrownBy(
+                        () ->
+                                missing.render(
+                                        LlmStage.FILE,
+                                        Level.JUNIOR,
+                                        valuesFor(LlmStage.FILE, Level.JUNIOR)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("prompts/_levels_none/junior.md");
+    }
+
+    @Test
+    void AC2_입문_기준표_필수_문구() {
+        assertThat(guide(Level.BEGINNER))
+                .contains("입문자", "비유 하나", "괄호로 풀어", "문법은 꼭 필요한 것만")
+                .contains("코드로 확인되지 않는 것은 단정하지 않는다");
+    }
+
+    @Test
+    void AC2_주니어_기준표_필수_문구() {
+        assertThat(guide(Level.JUNIOR))
+                .contains("주니어 개발자", "클래스·메서드 이름", "호출 순서", "왜 이 순서")
+                .contains("코드로 확인되지 않는 것은 단정하지 않는다");
+    }
+
+    @Test
+    void AC2_숙련_기준표_필수_문구() {
+        assertThat(guide(Level.SENIOR))
+                .contains("숙련 개발자", "기본 동작 설명은 생략")
+                .contains("설계 의도", "무엇을 포기했나", "다른 선택지 하나 이상")
+                .contains("근거(클래스·메서드)가 보이는 위험만")
+                .contains("코드로 확인되지 않는 것은 단정하지 않는다");
+    }
+
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void F27b_AC3_파일_템플릿은_두_학습_필드의_출력_형식과_길이를_지시한다(Level level) {
+        assertThat(templates.render(LlmStage.FILE, level, fileValues()))
+                .contains("\"whyThisWay\"", "\"commonMisconception\"")
+                .contains("1,200자 이내", "400자 이내", "250자 이내");
     }
 }

@@ -133,7 +133,7 @@ class IncrementalPipelineTest extends VersionTestSupport {
     @Test
     void AC3_안_바뀐_선별_파일은_기준_설명을_복사하고_새_파일과_바뀐_파일만_LLM으로_설명한다() throws IOException {
         Versions v = analyzedV1("ac3", project(8));
-        assertThat(llmCalls(v.v1Analysis(), "file")).isEqualTo(2); // 8개 = 6 + 2
+        assertThat(llmCalls(v.v1Analysis(), "file")).isEqualTo(2); // 8개 = 5 + 3
         Map<String, String> next = project(8);
         next.put(ROOT + "S2.java", "class S2 { void run() { stop(); } }"); // 바뀜
         next.put(ROOT + "S9.java", "class S9 {}"); // 새 파일
@@ -163,6 +163,33 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(byPath(files, "S9.java").get("change_type")).isEqualTo("ADDED");
         assertThat(llmCalls(v2, "file")).isEqualTo(1); // 바뀐·새 파일 2개 = 1묶음
         assertThat(llmCalls(v2, "overview")).isEqualTo(1); // 개요는 늘 새로
+    }
+
+    @Test
+    void F27b_AC4_안_바뀐_파일은_두_학습_필드도_기준에서_복사한다() throws IOException {
+        Versions v = analyzedV1("f27bac4", project(8));
+        jdbc.update(
+                "UPDATE analysis_files SET why_this_way = CONCAT('이유 v1:', path),"
+                        + " common_misconception = CONCAT('오해 v1:', path)"
+                        + " WHERE analysis_id = ? AND selected = TRUE",
+                v.v1Analysis());
+        Map<String, String> next = project(8);
+        next.put(ROOT + "S2.java", "class S2 { void run() { stop(); } }"); // 바뀜
+        long v2 = v2(v, next);
+
+        pipeline.run(v2);
+
+        List<Map<String, Object>> rows =
+                jdbc.queryForList(
+                        "SELECT path, why_this_way, common_misconception, explanation_reused"
+                                + " FROM analysis_files WHERE analysis_id = ? AND selected = TRUE",
+                        v2);
+        Map<String, Object> same = byPath(rows, "S1.java");
+        assertThat(same.get("explanation_reused")).isEqualTo(true);
+        assertThat(same.get("why_this_way")).isEqualTo("이유 v1:" + same.get("path"));
+        assertThat(same.get("common_misconception")).isEqualTo("오해 v1:" + same.get("path"));
+        Object changedWhy = byPath(rows, "S2.java").get("why_this_way");
+        assertThat(changedWhy == null || !changedWhy.toString().startsWith("이유 v1:")).isTrue();
     }
 
     @Test

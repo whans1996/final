@@ -82,6 +82,18 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
     }
 
     @Test
+    void F27b_AC11_재생성도_정답_유일_점검을_1회_거친다() {
+        long id = generatingAnalysis(createUser("f27bac11"));
+
+        runner.run(id);
+
+        assertThat(row(id).get("quiz_status")).isEqualTo("READY");
+        verify(llmClient).complete(argThat(r -> r != null && r.stage() == LlmStage.QUIZ_CHECK));
+        assertThat(count("llm_usage_logs", "analysis_id = ? AND stage = 'quiz_check'", id))
+                .isEqualTo(1);
+    }
+
+    @Test
     void AC6_LLM_503으로_빈_결과면_FAILED이고_횟수는_돌려주지_않는다() {
         long id = generatingAnalysis(createUser("l1aac6l"));
         doThrow(new BusinessException(ErrorCode.LLM_503))

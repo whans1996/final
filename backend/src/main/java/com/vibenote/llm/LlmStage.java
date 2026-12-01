@@ -3,8 +3,9 @@ package com.vibenote.llm;
 import java.util.Locale;
 
 /**
- * LLM을 호출하는 분석 단계. 프롬프트는 {@code prompts/<stage>/<level>.md}, Mock 응답은 {@code
- * llm-fixtures/<stage>.json}.
+ * LLM을 호출하는 분석 단계. 프롬프트는 {@code prompts/<stage>/<level>.md}(수준 기준표 {@code prompts/_levels/}), Mock
+ * 응답은 {@code llm-fixtures/<stage>/<level>.json}, 없으면 {@code llm-fixtures/<stage>.json} (F-27b
+ * AC13).
  */
 public enum LlmStage {
     OVERVIEW,
@@ -12,6 +13,8 @@ public enum LlmStage {
     FLOW,
     CONCEPT,
     QUIZ,
+    /** 퀴즈 정답 유일 2차 점검 (F-27b). 프롬프트는 수준 없는 {@code prompts/quiz_check/common.md}. */
+    QUIZ_CHECK,
     RECOMMEND,
     /** 분석 파이프라인 밖, 사용자 요청 시 면접 예상 질문 (I-1a). */
     INTERVIEW,

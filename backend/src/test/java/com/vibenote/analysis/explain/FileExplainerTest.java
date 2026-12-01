@@ -13,7 +13,7 @@ import com.vibenote.llm.LlmStage;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** F-06 AC2~AC6 파일 묶음 설명. */
+/** F-06 AC2~AC6 파일 묶음 설명, F-27b AC3 학습 필드(whyThisWay·commonMisconception). */
 class FileExplainerTest {
 
     static Analysis analysis(Level level) {
@@ -192,5 +192,92 @@ class FileExplainerTest {
         assertThat(result)
                 .containsExactly(
                         new FileExplanation(12, null, "e2"), new FileExplanation(13, "r3", "e3"));
+    }
+
+    // ── F-27b AC3 whyThisWay·commonMisconception ──
+
+    /** 두 필드를 JSON 조각 그대로 넣는다 (null·숫자·배열·빈 문자열 검사용). */
+    private static String learning(int no, String explanation, String why, String misconception) {
+        return "{\"no\":%d,\"role\":\"r%d\",\"explanation\":\"%s\",\"whyThisWay\":%s,\"commonMisconception\":%s}"
+                .formatted(no, no, explanation, why, misconception);
+    }
+
+    @Test
+    void AC3_두_필드는_앞뒤_공백을_지우고_500자_300자에서_자른다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                files(
+                                        learning(
+                                                1,
+                                                "e1",
+                                                "\"  " + "w".repeat(600) + "  \"",
+                                                "\"\\n " + "m".repeat(400) + " \""),
+                                        learning(2, "e2", "\"  짧은 이유 \"", "\" 오해 \"")));
+
+        List<FileExplanation> result =
+                new FileExplainer(llm, new PromptTemplates(), PROPS)
+                        .explain(analysis(Level.SENIOR), "요약", batch);
+
+        assertThat(result)
+                .containsExactly(
+                        new FileExplanation(11, "r1", "e1", "w".repeat(500), "m".repeat(300)),
+                        new FileExplanation(12, "r2", "e2", "짧은 이유", "오해"));
+    }
+
+    @Test
+    void AC3_빈_문자열_null_키_없음은_null이다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                files(
+                                        learning(1, "e1", "\"   \"", "\"\""),
+                                        learning(2, "e2", "null", "null"),
+                                        item(3, "r3", "e3")));
+
+        List<FileExplanation> result =
+                new FileExplainer(llm, new PromptTemplates(), PROPS)
+                        .explain(analysis(Level.JUNIOR), "요약", batch);
+
+        assertThat(result)
+                .containsExactly(
+                        new FileExplanation(11, "r1", "e1", null, null),
+                        new FileExplanation(12, "r2", "e2", null, null),
+                        new FileExplanation(13, "r3", "e3", null, null));
+    }
+
+    @Test
+    void AC3_두_필드가_문자열이_아니면_그_필드만_null이고_다시_요청하지_않는다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                files(
+                                        learning(1, "e1", "3", "\"오해\""),
+                                        learning(2, "e2", "\"이유\"", "[\"a\"]"),
+                                        learning(3, "e3", "{\"a\":1}", "true")));
+
+        List<FileExplanation> result =
+                new FileExplainer(llm, new PromptTemplates(), PROPS)
+                        .explain(analysis(Level.JUNIOR), "요약", batch);
+
+        assertThat(result)
+                .containsExactly(
+                        new FileExplanation(11, "r1", "e1", null, "오해"),
+                        new FileExplanation(12, "r2", "e2", "이유", null),
+                        new FileExplanation(13, "r3", "e3", null, null));
+        assertThat(llm.requests).hasSize(1);
+    }
+
+    @Test
+    void AC3_설명이_비면_두_필드가_있어도_항목을_버린다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(files(learning(1, "", "\"이유\"", "\"오해\""), item(2, "r2", "e2")));
+
+        List<FileExplanation> result =
+                new FileExplainer(llm, new PromptTemplates(), PROPS)
+                        .explain(analysis(Level.JUNIOR), "요약", batch);
+
+        assertThat(result).containsExactly(new FileExplanation(12, "r2", "e2"));
     }
 }

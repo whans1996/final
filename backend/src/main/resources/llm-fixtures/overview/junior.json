@@ -1,0 +1,16 @@
+{
+  "summary": "RealWorld 명세를 따르는 블로그 플랫폼 백엔드로, Spring Boot와 MyBatis로 만들었습니다. HTTP 요청은 api 패키지의 @RestController(ArticlesApi·UsersApi 등)가 받아 @Valid로 요청 DTO를 검사하고, application 패키지의 서비스에 넘깁니다. 쓰기는 ArticleCommandService, 읽기는 ArticleQueryService로 나뉘어 있고, 저장소 인터페이스(ArticleRepository)의 MyBatis 구현체가 매퍼 인터페이스와 XML의 SQL로 데이터베이스를 읽고 씁니다. 로그인한 사용자는 JWT 필터가 SecurityContext에 넣어 두고, 컨트롤러는 @AuthenticationPrincipal로 받습니다.",
+  "techStack": ["Spring Boot", "Spring Security", "MyBatis", "JWT (jjwt)", "Netflix DGS GraphQL", "SQLite", "Flyway", "Gradle"],
+  "layers": [
+    { "layer": "controller", "role": "ArticlesApi·UsersApi 같은 @RestController가 @RequestMapping 경로로 요청을 받고, @Valid @RequestBody로 입력을 검사한 뒤 서비스를 부릅니다." },
+    { "layer": "service", "role": "ArticleCommandService(쓰기)와 ArticleQueryService(읽기)가 @Service 빈으로 등록되어 생성자 주입으로 컨트롤러에 들어갑니다." },
+    { "layer": "mapper", "role": "@Mapper 인터페이스(ArticleMapper)의 메서드가 같은 namespace XML의 같은 id SQL에 연결되어 articles 테이블을 읽고 씁니다." },
+    { "layer": "domain", "role": "Article·User 엔티티와 ArticleRepository 같은 저장소 인터페이스가 있고, 구현은 infrastructure 패키지에 있습니다." },
+    { "layer": "config", "role": "application.properties가 DB·MyBatis 설정을, WebSecurityConfig가 JWT 필터와 공개 경로를 설정합니다." }
+  ],
+  "readingOrder": [
+    { "path": "src/main/java/io/spring/api/ArticlesApi.java", "reason": "@PostMapping createArticle()에서 요청 DTO 검사와 서비스 호출이 시작됩니다." },
+    { "path": "src/main/java/io/spring/application/article/ArticleCommandService.java", "reason": "createArticle()이 Article을 만들고 ArticleRepository.save()로 넘기는 과정을 봅니다." },
+    { "path": "src/main/java/io/spring/infrastructure/mybatis/mapper/ArticleMapper.java", "reason": "save()가 결국 어떤 매퍼 메서드와 SQL로 이어지는지 확인합니다." }
+  ]
+}

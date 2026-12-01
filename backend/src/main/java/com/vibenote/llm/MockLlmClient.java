@@ -1,5 +1,6 @@
 package com.vibenote.llm;
 
+import com.vibenote.common.Level;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -7,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -18,8 +20,9 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * 개발·테스트용 LLM. 외부 호출 없이 {@code classpath:llm-fixtures/<stage>.json}을 돌려준다. 빈이 아니라 {@link
- * LlmConfig}가 만든다.
+ * 개발·테스트용 LLM. 외부 호출 없이 {@code classpath:llm-fixtures/<stage>/<level>.json}이 있으면 그것을, 없으면 {@code
+ * llm-fixtures/<stage>.json}을 돌려준다 (F-27b AC13: overview·file·flow·quiz는 수준별 3개, 나머지는 공통 1개). 빈이
+ * 아니라 {@link LlmConfig}가 만든다.
  *
  * <p>결정적이어야 하므로 랜덤을 쓰지 않는다. fixture는 dev·demo 데이터로만 만든다 (eval 데이터 금지, CLAUDE.md 11번).
  *
@@ -41,37 +44,86 @@ public class MockLlmClient implements LlmClient {
     /** RECOMMEND 프롬프트 카드 줄의 맨 앞 {@code id |} ({@code RecommendationPrompts.cards}). */
     private static final Pattern RECOMMEND_CARD_LINE = Pattern.compile("(?m)^(\\d+) \\|");
 
+    /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
+    private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    /** fixture 경로({@code llm-fixtures/<stage>.json}) → 내용. */
+    /** fixture 경로({@code llm-fixtures/...json}) → 내용. 없으면 null. */
     private final Function<String, String> fixtures;
 
     public MockLlmClient() {
         this(MockLlmClient::read);
     }
 
-    /** 테스트용: classpath 대신 주어진 함수로 fixture를 읽는다. */
+    /** 테스트용: classpath 대신 주어진 함수로 fixture를 읽는다. 없는 경로에는 null을 돌려줘야 한다. */
     MockLlmClient(Function<String, String> fixtures) {
         this.fixtures = fixtures;
     }
 
     @Override
     public LlmResponse complete(LlmRequest request) {
-        String content = fixtures.apply("llm-fixtures/" + request.stage().key() + ".json");
+        String content = fixture(request.stage(), request.level());
         if (request.stage() == LlmStage.CONCEPT) {
             content = linkConceptNames(content, request.prompt());
         } else if (request.stage() == LlmStage.QUIZ) {
             content = linkQuizConceptNames(content, request.prompt());
         } else if (request.stage() == LlmStage.RECOMMEND) {
             content = linkRecommendIds(content, request.prompt());
+        } else if (request.stage() == LlmStage.QUIZ_CHECK) {
+            content = fillQuizChecks(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
+    }
+
+    /**
+     * quiz_check fixture의 첫 판정을 본보기로 프롬프트의 문항 번호({@code <<<QUESTION no=n>>>})마다 판정 하나씩 만든다 (F-27b
+     * AC13). 공통 fixture는 {@code UNIQUE}라 문항이 빠지지 않는다.
+     *
+     * @param fixture quiz_check 단계 fixture JSON ({@code checks[0]}이 본보기)
+     * @param prompt QUIZ_CHECK 프롬프트
+     */
+    public static String fillQuizChecks(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("checks").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode checks = JSON.createArrayNode();
+        Matcher m = QUIZ_CHECK_QUESTION.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode check = template.deepCopy();
+            check.put("no", Integer.parseInt(m.group(1)));
+            checks.add(check);
+        }
+        obj.set("checks", checks);
+        return JSON.writeValueAsString(obj);
+    }
+
+    /** 수준별 fixture({@code <stage>/<level>.json}) → 공통 fixture({@code <stage>.json}) 순으로 찾는다. */
+    private String fixture(LlmStage stage, Level level) {
+        String common = "llm-fixtures/" + stage.key() + ".json";
+        String leveled =
+                level == null
+                        ? null
+                        : "llm-fixtures/%s/%s.json"
+                                .formatted(stage.key(), level.name().toLowerCase(Locale.ROOT));
+        String content = leveled == null ? null : fixtures.apply(leveled);
+        if (content == null) {
+            content = fixtures.apply(common);
+        }
+        if (content == null) {
+            throw new IllegalStateException(
+                    "Mock LLM fixture가 없습니다: "
+                            + (leveled == null ? common : leveled + ", " + common));
+        }
+        return content;
     }
 
     private static String read(String path) {
         ClassPathResource resource = new ClassPathResource(path);
         if (!resource.exists()) {
-            throw new IllegalStateException("Mock LLM fixture가 없습니다: " + path);
+            return null;
         }
         try (InputStream in = resource.getInputStream()) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
