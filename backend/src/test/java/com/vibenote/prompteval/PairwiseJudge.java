@@ -268,7 +268,7 @@ final class PairwiseJudge {
             return null;
         }
         Map<String, String> winners = new LinkedHashMap<>();
-        for (JsonNode item : root.path("pairs")) {
+        for (JsonNode item : RubricJudge.items(root, "pairs")) {
             String id = item.path("id").asString("");
             String winner = item.path("winner").asString("");
             if (!ids.contains(id) || !WINNERS.contains(winner) || winners.put(id, winner) != null) {

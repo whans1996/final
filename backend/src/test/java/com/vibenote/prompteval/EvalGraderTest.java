@@ -294,6 +294,30 @@ class EvalGraderTest {
     }
 
     @Test
+    void AC3_D와_E_기준표_판정_실패를_함께_남긴다() {
+        // 기준표 판정만 늘 형식 오류: D 4 key·E 3수준 × 2번씩 실패가 모두 details에 남는다 (E가 D 기록을 덮어쓰지 않는다)
+        List<String> prompts = new ArrayList<>();
+        LlmClient fake = FakeJudge.client(prompts);
+        LlmClient judge =
+                request ->
+                        request.prompt().startsWith(FakeJudge.RUBRIC_LEVEL)
+                                        || request.prompt().startsWith(FakeJudge.RUBRIC_QUIZ)
+                                ? new LlmResponse("채점할 수 없습니다", "gemini-test", 1, 1)
+                                : fake.complete(request);
+
+        JsonNode details =
+                JSON.valueToTree(
+                                new EvalGrader(Optional.of(judge), 42)
+                                        .grade(GradeFixtures.report(GradeFixtures.zip(dir)), null))
+                        .path("details");
+
+        JsonNode failures = details.path("rubricFailures");
+        assertThat(failures.size()).isEqualTo(14);
+        assertThat(failures.get(0).path("key").asString()).isEqualTo("overview");
+        assertThat(failures.get(13).path("key").asString()).isEqualTo("quiz senior");
+    }
+
+    @Test
     void AC10_기준표와_쌍_비교_세부는_details에만_있다() {
         ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
 

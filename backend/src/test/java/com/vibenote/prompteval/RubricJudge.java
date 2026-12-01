@@ -229,7 +229,7 @@ final class RubricJudge {
             return null;
         }
         Map<String, Integer> scores = new LinkedHashMap<>();
-        for (JsonNode item : root.path("items")) {
+        for (JsonNode item : items(root, "items")) {
             String id = item.path("id").asString("");
             Integer score = score(item.path("score"));
             if (!ids.contains(id) || score == null || scores.put(id, score) != null) {
@@ -255,7 +255,7 @@ final class RubricJudge {
             return null;
         }
         Map<Integer, Map<String, Integer>> byNo = new LinkedHashMap<>();
-        for (JsonNode item : root.path("items")) {
+        for (JsonNode item : items(root, "items")) {
             JsonNode no = item.path("no");
             if (!no.isInt() || no.asInt() < 1 || no.asInt() > count) {
                 return null;
@@ -281,6 +281,14 @@ final class RubricJudge {
             scores.add(byNo.get(i));
         }
         return scores;
+    }
+
+    /**
+     * 응답의 항목 목록: {@code {"<field>":[...]}}의 배열. 판정 모델이 객체 없이 항목 배열만 내도 같은 항목으로 읽는다 (12-02 dev 실호출에서
+     * gemini-3.5-flash-lite가 그렇게 답했다). 항목 하나하나의 형식 검사는 그대로다.
+     */
+    static JsonNode items(JsonNode root, String field) {
+        return root.isArray() ? root : root.path(field);
     }
 
     private static JsonNode read(String content) {

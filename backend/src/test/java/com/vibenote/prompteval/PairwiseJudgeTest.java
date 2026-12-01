@@ -194,6 +194,29 @@ class PairwiseJudgeTest {
     }
 
     @Test
+    void AC5_최상위가_쌍_배열이어도_읽는다() {
+        // 판정 모델이 {"pairs":[...]} 대신 배열만 내는 경우 (12-02 dev 실호출에서 기준표 판정이 그랬다)
+        List<String> prompts = new ArrayList<>();
+        LlmClient fake = FakeJudge.client(prompts);
+        String prefix = "{\"pairs\":";
+        LlmClient client =
+                request -> {
+                    String content = fake.complete(request).content();
+                    return new LlmResponse(
+                            content.substring(prefix.length(), content.length() - 1),
+                            "gemini-test",
+                            1,
+                            1);
+                };
+
+        JsonNode pairwise = judge(client);
+
+        assertThat(prompts).hasSize(12);
+        assertThat(pairwise.path("judged").asInt()).isEqualTo(12);
+        assertThat(pairwise.path("excluded").asInt()).isZero();
+    }
+
+    @Test
     void AC5_승률은_무승부를_반으로_센다() {
         // 모두 tie면 승률 0.5, 절반 v1이면 그만큼 내려간다
         JsonNode ties =

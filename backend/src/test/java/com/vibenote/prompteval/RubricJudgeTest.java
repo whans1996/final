@@ -169,6 +169,41 @@ class RubricJudgeTest {
         assertThat(failures.get(1).path("key").asString()).isEqualTo(GradeFixtures.API);
     }
 
+    /** 판정 모델이 {@code {"items":[...]}} 대신 항목 배열만 내는 경우 (12-02 dev 실호출, gemini-3.5-flash-lite). */
+    static String bareArray(String content) {
+        String prefix = "{\"items\":";
+        return content.startsWith(prefix)
+                ? content.substring(prefix.length(), content.length() - 1)
+                : content;
+    }
+
+    @Test
+    void AC3_최상위가_항목_배열이어도_읽는다() {
+        int[] calls = {0};
+        LlmClient judge =
+                request -> {
+                    calls[0]++;
+                    return new LlmResponse(
+                            bareArray(FakeJudge.answer(request.prompt(), null)),
+                            "gemini-test",
+                            1,
+                            1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+        RubricJudge rubric = new RubricJudge(judge);
+
+        JsonNode levels = JSON.valueToTree(rubric.levels(report(), details));
+        JsonNode quiz = JSON.valueToTree(rubric.quiz(report(), details));
+
+        // 형식 오류로 다시 묻지 않는다: D 4 key + E 3수준
+        assertThat(calls[0]).isEqualTo(7);
+        assertThat(levels.path("scored").asInt()).isEqualTo(12);
+        assertThat(levels.path("excluded").asInt()).isZero();
+        assertThat(quiz.path("questions").asInt()).isEqualTo(6);
+        assertThat(quiz.path("excluded").asInt()).isZero();
+        assertThat(JSON.valueToTree(details).path("rubricFailures").size()).isZero();
+    }
+
     @Test
     void AC3_범위_밖_점수는_형식_오류다() {
         for (String bad :

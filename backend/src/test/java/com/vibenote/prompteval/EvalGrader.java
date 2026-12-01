@@ -113,18 +113,17 @@ final class EvalGrader {
             }
             scores.put("C", concepts(report, label, details));
         }
+        // D·E 기준표는 판정기 하나로 돌려 실패 기록(details.rubricFailures)을 함께 남긴다
+        Optional<RubricJudge> rubric = judge.map(RubricJudge::new);
         if (judge.isPresent()) {
             Map<String, Object> d = new LevelJudge(judge.get(), seed).judge(report);
-            d.put("rubric", new RubricJudge(judge.get()).levels(report, details));
+            d.put("rubric", rubric.get().levels(report, details));
             scores.put("D", d);
         } else {
             scores.put("D", JUDGE_SKIPPED);
         }
         Map<String, Object> e = QuizCheck.grade(report, judge);
-        e.put(
-                "rubric",
-                judge.<Object>map(j -> new RubricJudge(j).quiz(report, details))
-                        .orElse(JUDGE_SKIPPED));
+        e.put("rubric", rubric.<Object>map(r -> r.quiz(report, details)).orElse(JUDGE_SKIPPED));
         scores.put("E", e);
         if (baselines != null) {
             // 쌍 비교 (E-2 AC4·AC5·AC8): 판정이 꺼져 있으면 건너뛰고, 같은 fixture·공급자의 기준선이 없으면 "기준선 없음"
