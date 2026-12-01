@@ -3,7 +3,7 @@ package com.vibenote.analysis.dto;
 import com.vibenote.analysis.domain.AnalysisFile;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/** 분석 파일 하나 (F-06 AC11). 키·비밀 설정값은 저장 전에 [REDACTED]로 가려져 있다. */
+/** 분석 파일 하나 (F-06 AC11, F-27b AC5 학습 필드). 키·비밀 설정값은 저장 전에 [REDACTED]로 가려져 있다. */
 @Schema(description = "분석 파일 (코드 포함)")
 public record AnalysisFileResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "파일 ID", example = "101")
@@ -31,6 +31,21 @@ public record AnalysisFileResponse(
         @Schema(description = "한 줄 역할. 설명을 만들지 못했으면 null", nullable = true) String role,
         @Schema(description = "파일 설명. 설명을 만들지 못했으면 null", nullable = true) String summary,
         @Schema(
+                        description =
+                                "왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null",
+                        nullable = true,
+                        example =
+                                "쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인"
+                                        + " 규칙에 집중하게 했습니다.")
+                String whyThisWay,
+        @Schema(
+                        description = "이 파일을 읽을 때 흔한 오해 한 가지 (F-27b). 근거가 없거나 V21 이전 분석이면 null",
+                        nullable = true,
+                        example =
+                                "@AuthenticationPrincipal이 붙은 매개변수가 항상 채워진다고 생각하기 쉽지만, 로그인하지 않은"
+                                        + " 요청이면 null이 들어옵니다.")
+                String commonMisconception,
+        @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "코드 내용",
                         example = "package com.example.todo;\n")
@@ -38,6 +53,13 @@ public record AnalysisFileResponse(
 
     public static AnalysisFileResponse from(AnalysisFile f) {
         return new AnalysisFileResponse(
-                f.getId(), f.getPath(), f.getLayer(), f.getRole(), f.getSummary(), f.getContent());
+                f.getId(),
+                f.getPath(),
+                f.getLayer(),
+                f.getRole(),
+                f.getSummary(),
+                f.getWhyThisWay(),
+                f.getCommonMisconception(),
+                f.getContent());
     }
 }

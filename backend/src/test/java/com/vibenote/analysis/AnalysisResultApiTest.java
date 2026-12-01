@@ -260,6 +260,40 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void F27b_AC5_파일_상세에_두_학습_필드를_주고_없으면_null이다() throws Exception {
+        long userId = createUser("f27bac5", "JUNIOR");
+        long id = doneAnalysis(userId);
+        long learned = insertFile(id, "web/TodoController.java", "controller", "API", "설명");
+        jdbc.update(
+                "UPDATE analysis_files SET why_this_way = ?, common_misconception = ? WHERE id = ?",
+                "읽기와 쓰기를 나눴습니다.",
+                "로그인하지 않으면 null이 들어옵니다.",
+                learned);
+        long old = insertFile(id, "web/todo.js", "js", "화면", "설명2");
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", id, learned)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.summary").value("설명"))
+                .andExpect(jsonPath("$.whyThisWay").value("읽기와 쓰기를 나눴습니다."))
+                .andExpect(jsonPath("$.commonMisconception").value("로그인하지 않으면 null이 들어옵니다."));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", id, old)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.whyThisWay").value(nullValue()))
+                .andExpect(jsonPath("$.commonMisconception").value(nullValue()));
+        // 목록은 바뀌지 않는다
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].whyThisWay").doesNotExist())
+                .andExpect(jsonPath("$[0].commonMisconception").doesNotExist());
+    }
+
+    @Test
     void AC11_다른_분석의_파일이면_404_ANALYSIS_001() throws Exception {
         long userId = createUser("f06ac11x", "JUNIOR");
         long mine = doneAnalysis(userId);

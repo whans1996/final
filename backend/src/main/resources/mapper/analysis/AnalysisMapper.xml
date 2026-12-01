@@ -110,7 +110,7 @@
     </select>
 
     <select id="findFile" resultType="com.vibenote.analysis.domain.AnalysisFile">
-        SELECT id, analysis_id, path, layer, role, content, summary
+        SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception
         FROM analysis_files WHERE id = #{fileId} AND analysis_id = #{analysisId} AND selected = TRUE
     </select>
 

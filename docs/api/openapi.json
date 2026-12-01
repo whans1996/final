@@ -758,6 +758,11 @@
       "AnalysisFileResponse" : {
         "description" : "분석 파일 (코드 포함)",
         "properties" : {
+          "commonMisconception" : {
+            "description" : "이 파일을 읽을 때 흔한 오해 한 가지 (F-27b). 근거가 없거나 V21 이전 분석이면 null",
+            "example" : "@AuthenticationPrincipal이 붙은 매개변수가 항상 채워진다고 생각하기 쉽지만, 로그인하지 않은 요청이면 null이 들어옵니다.",
+            "type" : [ "string", "null" ]
+          },
           "content" : {
             "description" : "코드 내용",
             "example" : "package com.example.todo;",
@@ -786,6 +791,11 @@
           },
           "summary" : {
             "description" : "파일 설명. 설명을 만들지 못했으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "whyThisWay" : {
+            "description" : "왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null",
+            "example" : "쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인 규칙에 집중하게 했습니다.",
             "type" : [ "string", "null" ]
           }
         },
