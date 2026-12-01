@@ -102,6 +102,24 @@ class ImportanceRankerTsTest {
                 .containsOnly(Layer.JS);
     }
 
+    /** 리뷰 지적: CRA처럼 JSX를 .js에 쓰는 프로젝트의 src/App.js도 진입점이다. */
+    @Test
+    void AC6_CRA의_App_js도_진입점_보너스를_받는다() {
+        List<SourceFile> files =
+                List.of(
+                        file("web/src/index.js", "import App from './App'\nrender(<App />)\n"),
+                        file(
+                                "web/src/App.js",
+                                "export default function App() { return <div /> }\n"),
+                        file("web/src/other.js", "export const o = 1\n"));
+
+        Map<String, Integer> score = importance(ranker.rank(files, 10));
+
+        // js 4 + 들어오는 1 × 2 + 진입점 5
+        assertThat(score.get("web/src/App.js")).isEqualTo(11);
+        assertThat(score.get("web/src/other.js")).isEqualTo(4);
+    }
+
     @Test
     void AC6_같은_입력이면_결과가_같다() {
         assertThat(ranker.rank(reactApp(), 10)).isEqualTo(ranker.rank(reactApp(), 10));
@@ -259,6 +277,31 @@ class ImportanceRankerTsTest {
                 .isFalse();
         assertThat(FileSelector.isRequestPath("a/FilterTest.java", "class FilterTest {}"))
                 .isFalse();
+    }
+
+    /** 리뷰 지적: 검색 조건 DTO({@code ProductSearchFilter})는 이름이 Filter로 끝나도 요청 경로가 아니다. */
+    @Test
+    void AC7_파일명_규칙은_도메인_DTO에는_적용하지_않는다() {
+        assertThat(
+                        FileSelector.isRequestPath(
+                                "src/main/java/shop/dto/ProductSearchFilter.java",
+                                "public record ProductSearchFilter(String q) {}"))
+                .isFalse();
+        assertThat(
+                        FileSelector.isRequestPath(
+                                "src/main/java/shop/PriceFilter.java",
+                                "@Entity public class PriceFilter { Long id; }"))
+                .isFalse();
+        // 도메인 폴더에 있어도 실제 필터를 상속·구현하면 요청 경로다
+        assertThat(
+                        FileSelector.isRequestPath(
+                                "src/main/java/shop/domain/AuthFilter.java",
+                                "class AuthFilter extends OncePerRequestFilter {}"))
+                .isTrue();
+        assertThat(
+                        FileSelector.isRequestPath(
+                                "src/main/java/shop/auth/JwtFilter.java", "class JwtFilter {}"))
+                .isTrue();
     }
 
     /** 리뷰 지적: implements 뒤를 길이 제한 없이 훑으면 {가 없는 입력에서 계산량이 제곱으로 는다 (WorkBudget 밖). */

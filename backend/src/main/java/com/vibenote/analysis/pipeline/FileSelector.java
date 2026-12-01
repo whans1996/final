@@ -68,15 +68,17 @@ public final class FileSelector {
 
     /**
      * JWT 필터처럼 요청이 컨트롤러에 닿기 전에 지나는 Java 파일인지 (F-26b AC7, #283): 파일명 {@code *Filter.java}·{@code
-     * *Interceptor.java}이거나, 주석 밖 코드가 {@code OncePerRequestFilter}·{@code GenericFilterBean}을 상속하거나
-     * {@code Filter}·{@code HandlerInterceptor}를 구현한다. layer 판정과 별개로 선별 가중치에만 쓴다. 테스트 파일은 아니다.
+     * *Interceptor.java}(domain layer 제외)이거나, 주석 밖 코드가 {@code OncePerRequestFilter}·{@code
+     * GenericFilterBean}을 상속하거나 {@code Filter}·{@code HandlerInterceptor}를 구현한다. layer 판정과 별개로 선별
+     * 가중치에만 쓴다. 테스트 파일은 아니다.
      */
     public static boolean isRequestPath(String path, String content) {
         String name = path.substring(path.lastIndexOf('/') + 1);
         if (!name.endsWith(".java") || layer(path, null) == Layer.TEST) {
             return false;
         }
-        if (REQUEST_PATH_NAME.matcher(name).matches()) {
+        // 파일명 규칙은 검색 조건 DTO(ProductSearchFilter)·엔티티에는 적용하지 않는다 (F-26b 리뷰, 12-01 결정)
+        if (REQUEST_PATH_NAME.matcher(name).matches() && layer(path, content) != Layer.DOMAIN) {
             return true;
         }
         if (content == null) {
@@ -89,7 +91,10 @@ public final class FileSelector {
     /** {@code implements} 목록(본문 {@code {}·{@code ;} 전까지, 최대 {@link #IMPLEMENTS_WINDOW}자)에 필터·인터셉터가 있는지. */
     private static boolean implementsRequestPath(String code) {
         Matcher m = IMPLEMENTS.matcher(code);
-        while (m.find()) {
+        Matcher type = REQUEST_PATH_TYPE.matcher(code);
+        int from = 0;
+        // 이미 본 창 뒤에서 다음 implements를 찾아 전체 O(n)으로 훑는다
+        while (from < code.length() && m.find(from)) {
             int limit = Math.min(code.length(), m.end() + IMPLEMENTS_WINDOW);
             int stop = limit;
             for (int i = m.end(); i < limit; i++) {
@@ -99,9 +104,10 @@ public final class FileSelector {
                     break;
                 }
             }
-            if (REQUEST_PATH_TYPE.matcher(code).region(m.end(), stop).find()) {
+            if (type.region(m.end(), stop).find()) {
                 return true;
             }
+            from = Math.max(stop, m.end() + 1);
         }
         return false;
     }

@@ -57,8 +57,8 @@ public class ImportanceRanker {
      */
     private static final Pattern ENTRY_PATH =
             Pattern.compile(
-                    "(?:.*/)?(?:App\\.(?:vue|tsx|jsx)|src/(?:main|index)\\.(?:js|ts|tsx|jsx)"
-                            + "|router/index\\.(?:js|ts))");
+                    "(?:.*/)?(?:App\\.(?:vue|tsx|jsx)|src/App\\.js|src/(?:main|index)\\.(?:js|ts|tsx|jsx)"
+                        + "|router/index\\.(?:js|ts))");
 
     private static final Pattern JS_FILE = Pattern.compile(".+\\.(?:js|mjs|cjs|ts)");
 
