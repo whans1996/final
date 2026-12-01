@@ -208,6 +208,49 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 
 | 카드 | 플래그 | beginner | junior | senior | 종합 | 고친 절 / 넘기는 이유 |
 |---|---|---|---|---|---|---|
+| cs/dns | - | ○ | △ | △ | ✕ | K-3d로 넘김: junior 순서에 실제 이름(A·CNAME·TTL·dig)이 없고 senior 첫 문단이 junior 되풀이, 예제의 레코드·TTL·옵션이 본문에 없음 → junior·senior·예제 다시 맞추기 |
+| cs/hash-table | - | ○ | ○ | ○ | ○ | - |
+| cs/http-caching | - | ○ | ○ | ○ | ○ | - |
+| database/group-by-aggregate | ④ | ○ | ○ | △ | △ | senior: "빈 입력에 NULL" 일반화에 "(`COUNT`는 0)" 추가 |
+| database/locking-read | ④ | ○ | ○ | ○ | ○ | - |
+| database/primary-foreign-key | ④ | ○ | ○ | ○ | ○ | - |
+| java/completable-future | - | ○ | △ | ○ | △ | junior 핵심: `handle`·`whenComplete`·`exceptionally` 이름 추가 |
+| java/exception-custom | - | ○ | ○ | ○ | ○ | - |
+| java/pattern-matching-switch | - | ○ | △ | ○ | △ | junior 순서: 4. 위에서부터 첫 일치 case 하나만 실행 추가 |
+| java/virtual-thread | - | ○ | ○ | ○ | ○ | - |
+| javascript/array-methods | - | ○ | ○ | ○ | ○ | - |
+| javascript/es-modules | ① | ○ | ○ | △ | △ | 예제: import 경로 `./api/user.js` → `../api/user.js` (views 기준 오류). senior 되풀이(대가·위험)는 부록 C |
+| javascript/optional-chaining-nullish | ① | ○ | ○ | ○ | ○ | - |
+| mybatis/dynamic-sql | - | ○ | ○ | ○ | ○ | - |
+| mybatis/generated-keys | - | ○ | ○ | △ | △ | senior 위험: junior와 겹치는 keyColumn 항목 삭제 |
+| mybatis/n-plus-one | - | ○ | ○ | ○ | ✕ | K-3d로 넘김: 예제는 IN 일괄 조회인데 본문은 조인+resultMap 해법만 설명 → 예제나 본문 다시 쓰기 |
+| react/list-key | ① | ○ | ○ | ○ | ○ | - |
+| react/react-props | - | △ | ○ | △ | △ | beginner 용어: JSX 풀이 추가. senior 마지막 문단 되풀이는 부록 C |
+| react/use-memo-callback | - | ○ | ○ | ○ | ○ | - |
+| security/security-filter-chain | ② | ○ | ○ | ○ | ○ | - |
+| security/security-test | ② | ○ | ○ | ○ | ○ | - |
+| security/session-management | ② | △ | ○ | ○ | △ | beginner 용어: JWT 풀이 추가 |
+| spring/component-scan | - | ○ | △ | ○ | △ | junior: 순서 절(훑기 → 후보 → 빈 등록·주입)과 이유 추가 |
+| spring/logging | ① | ○ | ○ | ○ | ○ | - |
+| spring/spring-boot-test | ③ | ○ | △ | ○ | △ | junior 순서: 요청 전에 대답을 정해야 하는 이유 한 문장 추가 |
+| spring/testcontainers | ② | △ | ○ | ○ | △ | beginner 용어: 이미지 예시 `neo4j:5` → `mysql:8.4`. junior의 neo4j 코드(공식 문서 예)와 MySQL 예제 불일치는 부록 C |
+| spring/transactional | ② | ○ | △ | ○ | △ | junior 주의: 롤백 규칙에 `@Transactional(rollbackFor = ...)` 추가 |
+| tooling/git-branch-merge | - | ○ | ○ | △ | △ | senior 위험: 근거 없고 모호한 3방향 병합 항목 삭제 |
+| tooling/gitignore | - | ○ | ○ | ○ | ○ | - |
+| tooling/gradle-dependencies | - | ○ | ○ | ○ | ○ | - |
+| typescript/mapped-types | - | ○ | ○ | △ | △ | senior: junior와 겹치는 TS 4.1 문장 삭제, 예제에 없는 이름(RemoveKindField·ExtractPII)을 예제 `RemoveKind`·설명으로 맞춤 |
+| typescript/strict-mode | - | ○ | ○ | ○ | ○ | - |
+| typescript/ts-generics | - | ○ | ○ | △ | △ | summary-senior: "제약과 기본값으로 균형" → "제약(`extends`)으로 균형" |
+| vue/composables | - | ○ | ○ | ○ | ✕ | K-3d로 넘김: 본문·beginner는 `useFetch(url)`·`toValue`·`watchEffect`인데 예제는 loader·run 방식 → 예제 다시 쓰기 |
+| vue/computed-watch | - | △ | ○ | ○ | △ | beginner 용어: "선언적" 풀이 추가 |
+| vue/provide-inject | - | ○ | ○ | ○ | ○ | - |
+| web/filter-interceptor | - | ○ | ✕ | △ | ✕ | K-3d로 넘김: junior에 필터·인터셉터 구분과 호출 순서(Filter → DispatcherServlet → preHandle → postHandle → afterCompletion)가 없고 CORS·UrlHandlerFilter로 치우침. 예제(HandlerInterceptor)와 본문 짝이 안 맞음 → 절 다시 쓰기 |
+| web/request-binding | ② | ○ | ○ | ○ | ○ | - |
+| web/sse | - | ○ | ○ | ○ | ○ | - |
+
+> 카테고리별 (12-01): cs ○2△0✕1 · database ○2△1✕0 · java ○2△2✕0 · javascript ○2△1✕0 · mybatis ○1△1✕1 · react ○2△1✕0 · security ○2△1✕0 · spring ○1△4✕0 · tooling ○2△1✕0 · typescript ○1△2✕0 · vue ○1△1✕1 · web ○2△0✕1
+> 표본 전체 39장: ○ 20 · △ 15 · ✕ 4 → 이해됨 비율 20/39 = 51% (△를 고친 뒤 기준 35/39 = 90%). 수준 칸은 작업표 AI 메모를 B가 읽고 받아들인 것이고, ○ 카드는 AI 메모 기준이다 (9절 위험 ②). 다시 써야 하는 절은 근거 없는 새 문장을 만들지 않으려고 고치지 않고 K-3d로 넘겼다.
+> AC8 대조 (12-01): 고친 카드 36장 · 낡음 32 = 36 − ④ 3장(판정 결과 없음: isolation-level·paging·group-by-aggregate) − es-modules 1장(예제 코드만 바꿈, ③은 본문 문장만 판정).
 
 ## 부록 C. K-3d에 넘기는 것 (12/03)
 

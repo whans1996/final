@@ -14,7 +14,7 @@ CompletableFuture는 나중에 끝나는 작업의 결과를 나타내고, thenA
 ## 핵심
 - `supplyAsync(작업, executor)`: 다른 스레드에서 작업을 시작한다.
 - `thenApply`(결과 변환), `thenCompose`(이어지는 비동기 작업), `thenCombine`(두 결과 합치기), `allOf`(모두 기다리기).
-- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수를 걸어 실패를 다룰 수 있다.
+- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸어 실패를 다룰 수 있다. 예외만 받아 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `CompletionStage`의 메서드는 모두 CompletableFuture를 돌려주므로 단계를 계속 이어 붙일 수 있다.
 
 ## 주의

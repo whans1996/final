@@ -29,7 +29,7 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
  '## 핵심
 - `supplyAsync(작업, executor)`: 다른 스레드에서 작업을 시작한다.
 - `thenApply`(결과 변환), `thenCompose`(이어지는 비동기 작업), `thenCombine`(두 결과 합치기), `allOf`(모두 기다리기).
-- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수를 걸어 실패를 다룰 수 있다.
+- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸어 실패를 다룰 수 있다. 예외만 받아 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `CompletionStage`의 메서드는 모두 CompletableFuture를 돌려주므로 단계를 계속 이어 붙일 수 있다.
 
 ## 주의
@@ -581,6 +581,7 @@ User user = findByEmail(email)
 1. 컴파일러는 앞 case가 뒤 case를 항상 가리는지(지배 관계)를 검사한다.
 2. 그래서 좁은 타입·가드가 붙은 case를 먼저, 넓은 타입을 나중에 둔다. `case CharSequence cs` 뒤의 `case String s`는 앞 case에 지배되어 컴파일 오류다.
 3. 모든 경우를 다루지 못하면 `default`나 마지막 포괄 패턴을 둔다. 선택식 타입이 sealed라 허용된 하위 타입을 모두 다뤘다면 `default`가 필요 없다.
+4. 실행할 때는 위에서부터 차례로 맞춰 보고 처음 맞는 case 하나만 실행한다. 지배 관계 검사가 필요한 이유다.
 
 ## 주의
 - `case null, String s`는 잘못된 조합이다. null과 나머지를 묶으려면 `case null, default ->`를 쓴다.
@@ -1399,6 +1400,13 @@ public class ConceptService {
 - 패키지는 `{"org.example.config", "org.example.service.**"}`처럼 여러 개나 패턴으로 줄 수 있다.
 - 빈 이름은 `@Service("myMovieLister")`처럼 지정하지 않으면 클래스 이름 첫 글자를 소문자로 바꾼 값이 된다(`MovieFinderImpl` → `movieFinderImpl`).
 
+## 순서
+1. `@ComponentScan`(Boot에서는 `@SpringBootApplication`에 들어 있음)이 정한 기준 패키지 아래 클래스를 훑는다.
+2. 기본 필터에 맞는 클래스(위 애너테이션이 붙은 것)만 후보로 고른다.
+3. 후보를 빈으로 등록하고, 컨테이너가 인스턴스를 만들면서 생성자 등으로 의존성을 주입한다.
+
+스캔이 후보를 빈으로 등록해야 컨테이너가 그 빈을 다른 빈에 주입할 수 있다.
+
 ## 범위 조정
 - `includeFilters`·`excludeFilters`에 `type`과 `expression`(또는 패턴)을 주어 후보를 더하거나 뺀다.
 - `useDefaultFilters = false`면 위의 기본 감지가 꺼지고 필터로 고른 것만 등록된다.
@@ -2151,7 +2159,7 @@ AI가 컨트롤러를 만들고 나서 테스트도 써 달라고 하면 `@WebMv
 3. 테스트 메서드에서 `given(...)`으로 가짜의 대답을 먼저 정한다.
 4. 요청을 보내고 상태·본문을 검증한다.
 
-공식 예제도 `given(...).willReturn(...)`으로 대답을 정한 다음에 요청을 보내고 결과를 검사한다.
+요청을 보내는 순간 컨트롤러가 가짜 서비스를 부르므로, 그 전에 대답을 정해 둬야 원하는 값으로 컨트롤러를 시험할 수 있다. 공식 예제도 `given(...).willReturn(...)`으로 대답을 정한 다음에 요청을 보내고 결과를 검사한다.
 
 ## 주의
 - `MockMvcTester`는 AssertJ가 클래스패스에 있을 때만 자동 구성된다.
@@ -2208,7 +2216,7 @@ class ConceptControllerTest {
 ## 용어
 - Docker: 프로그램을 상자(컨테이너)에 담아 어디서나 똑같이 실행하게 해 주는 도구예요.
 - 컨테이너: Docker가 띄운 작은 실행 환경이에요. 안에서 데이터베이스 같은 서비스가 돌아가요.
-- 이미지: 컨테이너를 만드는 설계도예요. `neo4j:5`처럼 이름과 버전으로 불러요.
+- 이미지: 컨테이너를 만드는 설계도예요. `mysql:8.4`처럼 이름과 버전으로 불러요.
 - 통합 테스트: 실제 서비스와 연결해서 여러 부분을 함께 확인하는 테스트예요.
 
 ## 언제 보게 되나요
@@ -2429,7 +2437,7 @@ AI가 만든 서비스 클래스에서 저장·수정·삭제를 여러 번 하�
 애스펙트가 메서드를 감싸기 때문에 본문보다 먼저 시작하고 본문이 끝난 뒤에 결과를 결정할 수 있다.
 
 ## 주의
-- 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙으로 그 예외를 지정한다.
+- 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙(`@Transactional(rollbackFor = ...)`)으로 그 예외를 지정한다.
 - 코드에서 직접 되돌려야 할 때는 `TransactionStatus`의 `setRollbackOnly()`를 부를 수 있지만, 보통은 설정의 롤백 규칙으로 해결한다.', '## 설계 의도
 대부분의 스프링 사용자는 선언적 트랜잭션을 고른다. 애플리케이션 코드에 미치는 영향이 가장 적어서 비침투적인 경량 컨테이너라는 이상에 맞기 때문이다. 롤백 규칙을 자바 코드가 아닌 설정으로 선언하면 비즈니스 객체가 스프링 트랜잭션 API를 import하지 않아도 되므로 트랜잭션 인프라에 의존하지 않는다.
 
@@ -4226,6 +4234,7 @@ class ArticleSecurityTest {
 
 ## 용어
 - **세션(HttpSession)**: 서버가 사용자별로 정보를 잠깐 보관하는 공간이에요.
+- **JWT**: 서버가 서명해 발급하는 로그인 증명 토큰이에요. 요청마다 함께 보내 "나는 로그인한 누구"임을 보여 줘요.
 - **STATELESS**: 서버가 요청 사이에 인증 상태를 보관하지 않는다는 뜻이에요.
 - **세션 고정 공격**: 공격자가 미리 정한 세션 번호를 피해자가 로그인할 때 그대로 쓰게 만드는 공격이에요.
 
@@ -4535,7 +4544,6 @@ MyBatis는 키 생성을 직접 하지 않고 JDBC 드라이버의 `getGenerated
 - `<selectKey keyProperty order>`: 키를 구하는 별도 SQL을 둔다. `order="BEFORE"`면 키를 먼저 조회해 프로퍼티에 넣은 뒤 INSERT를 실행하고, `AFTER`면 INSERT 뒤에 selectKey를 실행한다. 자동 생성 키가 없는 DB에서 비슷한 효과를 낸다.
 
 ## 위험
-- `keyColumn`은 PostgreSQL처럼 키 칼럼이 첫 칼럼이 아닌 DB에서 필요하다.
 - 오라클 같은 DB는 insert 구문 안에서 일관된 호출 형태로 키를 처리하므로, 키를 얻는 방식이 DB마다 다르다는 점을 매퍼를 옮길 때 다시 확인해야 한다.',
  'public class PostInsert {            // 키를 받으려면 가변 객체
     private Long id;
@@ -5275,6 +5283,7 @@ export function useFetch(loader) {
 ## 용어
 - 반응형 상태: Vue가 변화를 지켜보는 값이에요. `ref()`나 `reactive()`로 만들어요.
 - 부수 효과: DOM을 바꾸거나 비동기 작업 결과로 다른 상태를 바꾸는 것처럼, 값을 계산하는 것 말고 다른 일을 하는 것이에요.
+- 선언적: 계산 순서를 일일이 시키지 않고 "이 값은 저 값들로 이렇게 만든다"는 관계만 적어 두는 방식이에요.
 - 콜백: 값이 바뀌었을 때 실행해 달라고 watch에 넘기는 함수예요. 새 값과 이전 값을 받아요.
 
 ## 언제 보게 되나
@@ -6308,7 +6317,7 @@ EXPLAIN FORMAT=JSON SELECT id, title FROM post WHERE author_id = 1;',
 -- data/seed/concepts/database/group-by-aggregate.md
 ('GROUP BY와 집계 함수', 'database', 'BEGINNER',
  '집계 함수(COUNT·SUM·AVG·MAX·MIN)는 여러 행의 값을 하나로 줄인다. GROUP BY와 함께 쓰면 "글마다 댓글 수"처럼 묶음별 통계를 한 번의 쿼리로 구할 수 있다.',
- '반 학생들의 점수를 "반마다 평균", "반마다 인원수"처럼 묶어서 한 줄로 줄여 주는 계산이에요. 묶는 기준을 GROUP BY에 적어요.', '`GROUP BY` 컬럼으로 행을 묶고, 묶음마다 `COUNT()`·`SUM()`·`AVG()`·`MAX()`·`MIN()`으로 값을 하나 계산한다. `COUNT(*)`와 `COUNT(col)`은 `NULL` 처리 방식이 다르다.', '집계 함수가 `NULL`을 무시하고 빈 입력에 `NULL`을 돌려주는 규칙은 SQL의 일관성을 지키지만, 그 결과를 받는 애플리케이션이 0과 "값 없음"을 직접 구분해야 하는 부담을 남긴다.',
+ '반 학생들의 점수를 "반마다 평균", "반마다 인원수"처럼 묶어서 한 줄로 줄여 주는 계산이에요. 묶는 기준을 GROUP BY에 적어요.', '`GROUP BY` 컬럼으로 행을 묶고, 묶음마다 `COUNT()`·`SUM()`·`AVG()`·`MAX()`·`MIN()`으로 값을 하나 계산한다. `COUNT(*)`와 `COUNT(col)`은 `NULL` 처리 방식이 다르다.', '집계 함수가 `NULL`을 무시하고 빈 입력에 `NULL`을 돌려주는(`COUNT`는 0) 규칙은 SQL의 일관성을 지키지만, 그 결과를 받는 애플리케이션이 0과 "값 없음"을 직접 구분해야 하는 부담을 남긴다.',
  '## 핵심
 - 목록 화면에 "글마다 댓글 수"를 붙일 때, 글마다 `COUNT` 쿼리를 따로 보내지 않고 `GROUP BY` 한 번으로 묶음별 숫자를 구한다.
 - `COUNT(*)`는 행 수를, `COUNT(col)`은 `col`이 `NULL`이 아닌 행 수를 센다. `SUM`·`AVG`·`MAX`·`MIN`도 `NULL`은 빼고 계산한다.
@@ -7307,8 +7316,8 @@ export default async function fetchUser(id) {
 }
 
 // views/profile.js : 가져오기, 이름 바꾸기, 모듈 객체, 동적 import
-import fetchUser, { PAGE_SIZE as size, userUrl } from "./api/user.js";
-import * as userApi from "./api/user.js";
+import fetchUser, { PAGE_SIZE as size, userUrl } from "../api/user.js";
+import * as userApi from "../api/user.js";
 
 export async function showProfile(id) {
   console.log(userUrl(id), size);
@@ -7907,7 +7916,6 @@ merge는 양쪽 커밋을 그대로 두고 부모 둘을 가진 커밋으로 잇
 - `--squash`: 결과를 스테이징만 하고 `MERGE_HEAD`를 남기지 않아 커밋 하나로 만든다. 다만 Git은 이것을 병합으로 기록하지 않는다.
 
 ## 위험
-- 3방향 병합은 두 끝과 공통 조상만 본다. 한쪽에서 바꿨다가 되돌린 변경이 다른 쪽에도 같이 들어 있으면 결과에 남을 수 있다.
 - `-s ours`는 상대 브랜치의 변경을 전부 버리고, `-X ours`는 충돌한 부분만 내 쪽으로 정한다. 이름이 비슷해 AI 코드나 답변에서 혼동하기 쉽다.',
  '# 내 기능 브랜치에서 작업 중
 git switch feature/login
@@ -8487,12 +8495,12 @@ printId(101);',
 매핑된 타입은 인덱스 시그니처 문법을 바탕으로, 정해진 키 유니언을 돌며 새 객체 타입을 계산한다. 원본 타입에서 파생하므로 속성이 추가·삭제되면 결과도 따라간다. 대신 결과 모양이 소스에 펼쳐져 있지 않아, 읽는 사람이 변환 규칙을 머릿속에서 실행해야 한다.
 
 ## 다른 선택지
-- 키를 걸러야 하면 `as` 절에서 조건부 타입으로 `never`를 만들어 뺀다 (`RemoveKindField`).
+- 키를 걸러야 하면 `as` 절에서 조건부 타입으로 `never`를 만들어 뺀다 (예제의 `RemoveKind`).
 - 키 유니언이 꼭 `keyof`일 필요는 없다. `EventConfig`처럼 이벤트 타입들의 유니언을 돌며 각 `kind` 값을 키로 쓰는 핸들러 객체를 만들 수 있다.
-- 값 쪽에 조건부 타입을 넣으면 속성 타입에 따라 다른 결과를 낸다. `ExtractPII`는 `pii: true`인 속성만 `true`로 표시한다.
+- 값 쪽에 조건부 타입을 넣으면 속성 타입에 따라 다른 결과를 낸다. 예를 들어 `pii: true`인 속성만 `true`로 표시하는 타입을 만들 수 있다.
 
 ## 위험
-`as` 절은 TypeScript 4.1부터라 그보다 낮은 버전에서는 쓸 수 없다. `-readonly`로 만든 가변 타입은 원래 잠가 둔 속성을 바꿀 수 있는 경로를 열어 주므로, 쓰는 범위를 좁혀 둔다. 조건부 타입까지 겹친 매핑은 결과 타입을 주석이나 테스트용 대입으로 고정해 두어야 의도와 어긋날 때 알아챌 수 있다.',
+`-readonly`로 만든 가변 타입은 원래 잠가 둔 속성을 바꿀 수 있는 경로를 열어 주므로, 쓰는 범위를 좁혀 둔다. 조건부 타입까지 겹친 매핑은 결과 타입을 주석이나 테스트용 대입으로 고정해 두어야 의도와 어긋날 때 알아챌 수 있다.',
  '// 1) 모든 속성의 타입을 boolean으로 바꾸기
 type OptionsFlags<T> = {
   [P in keyof T]: boolean;
@@ -8833,7 +8841,7 @@ console.log(upperSafe("ts"), titleLength(title));',
 -- data/seed/concepts/typescript/ts-generics.md
 ('TypeScript 제네릭', 'typescript', 'JUNIOR',
  '제네릭은 함수·인터페이스·클래스가 다룰 타입을 `<Type>` 매개변수로 받아, 여러 타입에 쓰면서도 입력과 출력 타입의 연결을 잃지 않게 한다. `any`로 받으면 사라지는 타입 정보를 지킨다.',
- '제네릭은 ''무엇이든 담을 수 있지만, 담은 것이 무엇인지는 기억하는 상자''예요. 숫자를 넣으면 꺼낼 때도 숫자라고 TypeScript가 알고 있어요.', '`<Type>`으로 타입 매개변수를 선언하고 `identity<string>(...)` 또는 인자 추론으로 채운다. `extends`로 제약을 걸고 `Key extends keyof Type`으로 키를 제한한다.', '제네릭은 `any`가 버리는 입력·출력 타입의 연결을 지키는 대신, 제약이 없으면 본문에서 아무 멤버도 쓸 수 없게 한다. 제약과 기본값으로 그 균형을 맞춘다.',
+ '제네릭은 ''무엇이든 담을 수 있지만, 담은 것이 무엇인지는 기억하는 상자''예요. 숫자를 넣으면 꺼낼 때도 숫자라고 TypeScript가 알고 있어요.', '`<Type>`으로 타입 매개변수를 선언하고 `identity<string>(...)` 또는 인자 추론으로 채운다. `extends`로 제약을 걸고 `Key extends keyof Type`으로 키를 제한한다.', '제네릭은 `any`가 버리는 입력·출력 타입의 연결을 지키는 대신, 제약이 없으면 본문에서 아무 멤버도 쓸 수 없게 한다. 제약(`extends`)으로 그 균형을 맞춘다.',
  '## 핵심
 - `function identity<Type>(arg: Type): Type`는 호출한 쪽의 타입을 받아 반환 타입에 그대로 쓴다.
 - 호출할 때 `identity<string>("a")`처럼 직접 지정하거나, `identity("a")`처럼 인자에서 추론하게 둔다. 추론이 실패하는 복잡한 경우에만 직접 적는다.
@@ -9579,6 +9587,7 @@ Vue의 props와 거의 같은 역할이고, 태그 사이에 내용을 끼워 �
 ## 용어
 - props: 부모가 자식 컴포넌트에 넘기는 값들을 담은 객체예요.
 - 구조 분해: `{ person, size }`처럼 객체에서 필요한 값만 이름으로 꺼내는 자바스크립트 문법이에요.
+- JSX: 자바스크립트 안에 `<Avatar />`처럼 HTML과 비슷한 모양으로 화면을 적는 문법이에요.
 - children: 컴포넌트 태그 사이에 넣은 JSX예요. 카드·패널처럼 틀만 정하고 내용은 부모가 채우는 컴포넌트에서 자주 봐요.
 
 AI가 만든 코드에서 `function Something({ ... })`처럼 함수 괄호 안에 중괄호가 있으면 props를 받는 부분이에요.', '## 핵심
