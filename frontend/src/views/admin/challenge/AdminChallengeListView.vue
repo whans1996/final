@@ -2,12 +2,13 @@
 // SC-21 관리자 챌린지 목록 (F-24 AC11·AC12). 조건의 정본은 라우트 쿼리(?status=&page=)다. status가 없으면 전체 탭이다.
 // 삭제는 브라우저 confirm 대신 화면 안 대화상자로 참여 기록이 함께 지워진다는 것을 알린다.
 import { computed, nextTick, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { deleteAdminChallenge, fetchAdminChallenges } from '@/api/adminChallenges'
 import { errorMessage } from '@/api/http'
 import AdminChallengeStatusTabs from '@/components/challenge/admin/AdminChallengeStatusTabs.vue'
 import AdminChallengeTable from '@/components/challenge/admin/AdminChallengeTable.vue'
 import { CHALLENGE_STATUSES } from '@/components/challenge/labels'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
@@ -159,31 +160,40 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section class="admin-challenges">
-    <div class="heading">
-      <h1>챌린지</h1>
-      <RouterLink :to="{ name: 'admin-challenge-new' }" class="new" data-action="new">
-        새 챌린지
-      </RouterLink>
+  <section>
+    <div class="flex items-center justify-between gap-4">
+      <h1 class="m-0">챌린지</h1>
+      <BaseButton :to="{ name: 'admin-challenge-new' }" data-action="new">새 챌린지</BaseButton>
     </div>
 
-    <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-    <p v-if="actionError" class="action-error" role="alert" data-testid="action-error">
+    <p
+      v-if="notice"
+      class="mt-4 mb-0 rounded-sm bg-success-soft px-4 py-3 text-success"
+      role="status"
+    >
+      {{ notice }}
+    </p>
+    <p
+      v-if="actionError"
+      class="mt-4 mb-0 rounded-sm bg-danger-soft px-4 py-3 text-danger"
+      role="alert"
+      data-testid="action-error"
+    >
       {{ actionError }}
     </p>
 
     <AdminChallengeStatusTabs :model-value="conditions.tab" @update:model-value="selectTab" />
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <div v-else-if="loadError" class="error" role="alert">
-      <p>{{ loadError }}</p>
-      <button type="button" data-action="retry" @click="load()">다시 시도</button>
+    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+    <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
+      <p class="m-0">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load()"
+        >다시 시도</BaseButton
+      >
     </div>
     <EmptyState v-else-if="items.length === 0" :message="EMPTY_MESSAGES[conditions.tab]">
       <template #action>
-        <RouterLink :to="{ name: 'admin-challenge-new' }" class="new" data-action="new">
-          챌린지 등록
-        </RouterLink>
+        <BaseButton :to="{ name: 'admin-challenge-new' }" data-action="new">챌린지 등록</BaseButton>
       </template>
     </EmptyState>
     <template v-else>
@@ -191,157 +201,46 @@ async function confirmDelete() {
       <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="changePage" />
     </template>
 
-    <div v-if="pendingDelete" class="backdrop" @click.self="cancelDelete">
+    <!-- 취소에 포커스를 두려고 ConfirmDialog(Reka, 포털) 대신 화면 안 대화상자를 토큰 클래스로 그린다 -->
+    <div
+      v-if="pendingDelete"
+      class="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+      @click.self="cancelDelete"
+    >
       <div
-        class="dialog"
+        class="flex w-full max-w-md flex-col gap-3 rounded-md border border-border bg-surface p-6 text-text shadow-2 dark:bg-surface-raised"
         role="dialog"
         aria-modal="true"
         aria-labelledby="delete-dialog-title"
         @keydown.esc="cancelDelete"
       >
-        <h2 id="delete-dialog-title">챌린지를 삭제할까요?</h2>
-        <p class="target">{{ pendingDelete.title }}</p>
-        <p>
+        <h2 id="delete-dialog-title" class="m-0 text-lg font-bold">챌린지를 삭제할까요?</h2>
+        <p class="m-0 font-bold">{{ pendingDelete.title }}</p>
+        <p class="m-0 text-text-muted">
           참여자 {{ pendingDelete.participantCount }}명의 참여 기록도 함께 지워집니다. 되돌릴 수
           없습니다.
         </p>
-        <div class="dialog-actions">
+        <div class="mt-1 flex justify-end gap-2">
           <button
             ref="cancelButton"
             type="button"
+            class="inline-flex h-10 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface px-4 font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
             data-action="cancel-delete"
             :disabled="deleting"
             @click="cancelDelete"
           >
             취소
           </button>
-          <button
-            type="button"
-            class="danger"
+          <BaseButton
+            variant="danger"
             data-action="confirm-delete"
             :disabled="deleting"
             @click="confirmDelete"
           >
             삭제
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>
   </section>
 </template>
-
-<style scoped>
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-h1 {
-  margin: 0;
-}
-
-.new {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  color: #fff;
-  background: var(--color-primary);
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.notice,
-.action-error {
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-}
-
-.notice {
-  background: #ecfdf5;
-  color: #047857;
-}
-
-.action-error {
-  background: #fef2f2;
-  color: var(--color-danger);
-}
-
-.hint {
-  margin-top: var(--space-6);
-  color: var(--color-text-muted);
-}
-
-.error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  color: var(--color-danger);
-}
-
-.error p {
-  margin: 0;
-}
-
-button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  background: rgb(0 0 0 / 40%);
-}
-
-.dialog {
-  width: min(420px, 100%);
-  padding: var(--space-6);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.dialog h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.15em;
-}
-
-.dialog p {
-  margin: 0 0 var(--space-3);
-}
-
-.dialog .target {
-  font-weight: 700;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.dialog-actions .danger {
-  color: #fff;
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  font-weight: 700;
-}
-</style>

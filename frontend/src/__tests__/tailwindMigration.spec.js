@@ -1,5 +1,5 @@
 // Tailwind 이전 확인 (CD-1a AC9, CD-1b AC1). 옮긴 파일에 scoped 스타일·별칭 변수·16진 색이 남지 않았는지 원문으로 본다.
-// 이 배열이 이전 대상의 정본이다. A 화면은 AM-1이 이어 붙인다.
+// 이 배열이 이전 대상의 정본이다. A 화면은 AM-1이 이어 붙인다 (관리자 챌린지 5개는 #243 PR).
 import { describe, expect, it } from 'vitest'
 
 const sources = import.meta.glob(
@@ -44,6 +44,11 @@ const sources = import.meta.glob(
     '../layouts/AdminLayout.vue',
     '../views/admin/AdminHomeView.vue',
     '../views/NotFoundView.vue',
+    '../views/admin/challenge/AdminChallengeListView.vue',
+    '../views/admin/challenge/AdminChallengeEditView.vue',
+    '../components/challenge/admin/AdminChallengeForm.vue',
+    '../components/challenge/admin/AdminChallengeStatusTabs.vue',
+    '../components/challenge/admin/AdminChallengeTable.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -78,8 +83,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1 대상 39개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(39)
+  it('AC9·CD-1b AC1·#243 대상 44개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(44)
   })
 
   for (const [path, source] of Object.entries(sources)) {

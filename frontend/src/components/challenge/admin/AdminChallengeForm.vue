@@ -70,76 +70,92 @@ function removeImage() {
 </script>
 
 <template>
-  <div class="challenge-form">
-    <label class="field">
-      <span
-        >제목 <small>({{ TITLE_MAX }}자 이하)</small></span
+  <div class="flex flex-col gap-4">
+    <label class="flex min-w-0 flex-col gap-1">
+      <span class="font-semibold"
+        >제목 <small class="font-normal text-text-muted">({{ TITLE_MAX }}자 이하)</small></span
       >
       <input
         name="title"
+        class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
         type="text"
         :maxlength="TITLE_MAX"
         :value="modelValue.title"
         :aria-invalid="invalid('title')"
         @input="set('title', $event.target.value)"
       />
-      <p v-if="errors.title" class="field-error" data-error-for="title">{{ errors.title }}</p>
+      <p v-if="errors.title" class="m-0 text-sm text-danger" data-error-for="title">
+        {{ errors.title }}
+      </p>
     </label>
 
-    <label class="field">
-      <span>설명 <small>(선택, 2,000자 이하)</small></span>
+    <label class="flex min-w-0 flex-col gap-1">
+      <span class="font-semibold"
+        >설명 <small class="font-normal text-text-muted">(선택, 2,000자 이하)</small></span
+      >
       <textarea
         name="description"
+        class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
         rows="4"
         :maxlength="DESCRIPTION_MAX"
         :value="modelValue.description"
         :aria-invalid="invalid('description')"
         @input="set('description', $event.target.value)"
       />
-      <p v-if="errors.description" class="field-error" data-error-for="description">
+      <p v-if="errors.description" class="m-0 text-sm text-danger" data-error-for="description">
         {{ errors.description }}
       </p>
     </label>
 
-    <p v-if="locked" class="lock-notice" role="note" data-testid="lock-notice">
+    <p
+      v-if="locked"
+      class="m-0 rounded-sm bg-warning-soft px-4 py-3 text-warning"
+      role="note"
+      data-testid="lock-notice"
+    >
       {{ LOCK_MESSAGE }}
     </p>
 
-    <div class="row">
-      <label class="field">
-        <span>시작일</span>
+    <div class="flex flex-wrap gap-4">
+      <label class="flex min-w-0 flex-1 basis-50 flex-col gap-1">
+        <span class="font-semibold">시작일</span>
         <input
           name="startDate"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
           type="date"
           :value="modelValue.startDate"
           :disabled="locked"
           :aria-invalid="invalid('startDate')"
           @input="set('startDate', $event.target.value)"
         />
-        <p v-if="errors.startDate" class="field-error" data-error-for="startDate">
+        <p v-if="errors.startDate" class="m-0 text-sm text-danger" data-error-for="startDate">
           {{ errors.startDate }}
         </p>
       </label>
-      <label class="field">
-        <span>종료일 <small>(90일 이하)</small></span>
+      <label class="flex min-w-0 flex-1 basis-50 flex-col gap-1">
+        <span class="font-semibold"
+          >종료일 <small class="font-normal text-text-muted">(90일 이하)</small></span
+        >
         <input
           name="endDate"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
           type="date"
           :value="modelValue.endDate"
           :aria-invalid="invalid('endDate')"
           @input="set('endDate', $event.target.value)"
         />
-        <p v-if="errors.endDate" class="field-error" data-error-for="endDate">
+        <p v-if="errors.endDate" class="m-0 text-sm text-danger" data-error-for="endDate">
           {{ errors.endDate }}
         </p>
       </label>
     </div>
 
-    <div class="row">
-      <label class="field">
-        <span>목표 유형</span>
+    <div class="flex flex-wrap gap-4">
+      <label class="flex min-w-0 flex-1 basis-50 flex-col gap-1">
+        <span class="font-semibold">목표 유형</span>
         <select
           name="goalType"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
           :value="modelValue.goalType"
           :disabled="locked"
           :aria-invalid="invalid('goalType')"
@@ -148,17 +164,20 @@ function removeImage() {
           <option value="">선택</option>
           <option v-for="g in GOAL_TYPES" :key="g.value" :value="g.value">{{ g.label }}</option>
         </select>
-        <p v-if="errors.goalType" class="field-error" data-error-for="goalType">
+        <p v-if="errors.goalType" class="m-0 text-sm text-danger" data-error-for="goalType">
           {{ errors.goalType }}
         </p>
       </label>
-      <label class="field">
-        <span
+      <label class="flex min-w-0 flex-1 basis-50 flex-col gap-1">
+        <span class="font-semibold"
           >목표 횟수
-          <small>({{ GOAL_VALUE_MIN }}~{{ GOAL_VALUE_MAX.toLocaleString() }})</small></span
+          <small class="font-normal text-text-muted"
+            >({{ GOAL_VALUE_MIN }}~{{ GOAL_VALUE_MAX.toLocaleString() }})</small
+          ></span
         >
         <input
           name="goalValue"
+          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
           type="number"
           inputmode="numeric"
           :min="GOAL_VALUE_MIN"
@@ -169,29 +188,35 @@ function removeImage() {
           :aria-invalid="invalid('goalValue')"
           @input="set('goalValue', $event.target.value)"
         />
-        <p v-if="errors.goalValue" class="field-error" data-error-for="goalValue">
+        <p v-if="errors.goalValue" class="m-0 text-sm text-danger" data-error-for="goalValue">
           {{ errors.goalValue }}
         </p>
       </label>
     </div>
 
-    <div class="field">
-      <span class="label">대표 이미지 <small>(선택, jpg·png·webp, 2MB 이하)</small></span>
-      <div class="image">
+    <div class="flex min-w-0 flex-col gap-1">
+      <span class="font-semibold"
+        >대표 이미지
+        <small class="font-normal text-text-muted">(선택, jpg·png·webp, 2MB 이하)</small></span
+      >
+      <div class="flex flex-wrap items-end gap-3">
         <img
           v-if="previewUrl"
-          class="preview"
+          class="aspect-[16/10] w-60 max-w-full rounded-sm border border-border object-cover"
           :src="previewUrl"
           alt="대표 이미지 미리보기"
           data-testid="image-preview"
         />
-        <div class="image-actions">
-          <label class="file">
+        <div class="flex gap-2">
+          <label
+            class="relative cursor-pointer rounded-sm border border-border bg-surface px-3 py-2 text-text focus-within:outline-2 focus-within:outline-primary"
+          >
             {{ previewUrl ? '이미지 바꾸기' : '이미지 선택' }}
             <input
               :key="fileInputKey"
               name="image"
               type="file"
+              class="absolute size-px opacity-0"
               :accept="IMAGE_ACCEPT"
               :aria-invalid="invalid('image')"
               @change="chooseImage"
@@ -200,7 +225,7 @@ function removeImage() {
           <button
             v-if="previewUrl"
             type="button"
-            class="remove"
+            class="cursor-pointer rounded-sm border border-danger bg-surface px-3 py-2 text-danger hover:bg-danger-soft"
             data-action="remove-image"
             @click="removeImage"
           >
@@ -208,128 +233,9 @@ function removeImage() {
           </button>
         </div>
       </div>
-      <p v-if="errors.image" class="field-error" data-error-for="image">{{ errors.image }}</p>
+      <p v-if="errors.image" class="m-0 text-sm text-danger" data-error-for="image">
+        {{ errors.image }}
+      </p>
     </div>
   </div>
 </template>
-
-<style scoped>
-.challenge-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.row .field {
-  flex: 1 1 200px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.field > span,
-.label {
-  font-weight: 600;
-}
-
-small {
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
-input:not([type='file']),
-select,
-textarea {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-}
-
-input:disabled,
-select:disabled {
-  color: var(--color-text-muted);
-  background: var(--color-background);
-  cursor: not-allowed;
-}
-
-[aria-invalid='true'] {
-  border-color: var(--color-danger);
-}
-
-.field-error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 0.9em;
-}
-
-.lock-notice {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  color: #92400e;
-  background: #fef3c7;
-}
-
-.image {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.preview {
-  width: 240px;
-  max-width: 100%;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  object-fit: cover;
-}
-
-.image-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.file,
-.remove {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.file {
-  position: relative;
-}
-
-.file input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.file:focus-within {
-  outline: 2px solid var(--color-primary);
-}
-
-.remove {
-  color: var(--color-danger);
-  border-color: var(--color-danger);
-}
-</style>

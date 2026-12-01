@@ -10,6 +10,7 @@ import {
 } from '@/api/adminChallenges'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import AdminChallengeForm from '@/components/challenge/admin/AdminChallengeForm.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { LOCK_MESSAGE, statusLabel } from '@/components/challenge/labels'
 import { validateChallengeForm } from '@/components/challenge/admin/validation'
 import { todayInSeoul } from '@/utils/seoulDate'
@@ -162,31 +163,35 @@ function showSubmitError(error) {
 </script>
 
 <template>
-  <section class="admin-challenge-edit">
-    <RouterLink :to="{ name: 'admin-challenges' }" class="back">← 목록</RouterLink>
-    <h1>{{ isNew ? '새 챌린지' : '챌린지 수정' }}</h1>
+  <section>
+    <RouterLink :to="{ name: 'admin-challenges' }" class="text-text-muted no-underline"
+      >← 목록</RouterLink
+    >
+    <h1 class="mt-2 mb-4">{{ isNew ? '새 챌린지' : '챌린지 수정' }}</h1>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <div v-else-if="notFound" class="not-found">
-      <p>챌린지를 찾을 수 없습니다.</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <div v-else-if="notFound" class="flex flex-col items-start gap-3">
+      <p class="m-0">챌린지를 찾을 수 없습니다.</p>
       <RouterLink :to="{ name: 'admin-challenges' }" data-action="back-to-list">
         목록으로 돌아가기
       </RouterLink>
     </div>
-    <div v-else-if="loadError" class="error" role="alert">
-      <p>{{ loadError }}</p>
-      <button type="button" data-action="retry" @click="reset">다시 시도</button>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3 text-danger" role="alert">
+      <p class="m-0">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry" @click="reset"
+        >다시 시도</BaseButton
+      >
     </div>
 
-    <form v-else novalidate @submit.prevent="save">
-      <dl v-if="challenge" class="meta">
-        <div>
+    <form v-else class="flex max-w-180 flex-col gap-4" novalidate @submit.prevent="save">
+      <dl v-if="challenge" class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-text-muted">
+        <div class="flex gap-2">
           <dt>상태</dt>
-          <dd>{{ statusLabel(challenge.status) }}</dd>
+          <dd class="m-0 font-semibold text-text">{{ statusLabel(challenge.status) }}</dd>
         </div>
-        <div>
+        <div class="flex gap-2">
           <dt>참여자</dt>
-          <dd>{{ challenge.participantCount }}명</dd>
+          <dd class="m-0 font-semibold text-text">{{ challenge.participantCount }}명</dd>
         </div>
       </dl>
 
@@ -197,116 +202,17 @@ function showSubmitError(error) {
         :current-image-url="challenge?.imageUrl ?? null"
       />
 
-      <p v-if="submitError" class="submit-error" role="alert" data-testid="submit-error">
+      <p v-if="submitError" class="m-0 text-danger" role="alert" data-testid="submit-error">
         {{ submitError }}
       </p>
 
-      <div class="actions">
-        <RouterLink :to="listLocation()" class="cancel">취소</RouterLink>
+      <div class="flex justify-end gap-2">
+        <BaseButton variant="secondary" :to="listLocation()">취소</BaseButton>
         <!-- Enter 제출도 기본 버튼 클릭으로 들어오므로 click에서 저장하고 form 제출은 막는다 -->
-        <button
-          type="submit"
-          class="primary"
-          data-action="save"
-          :disabled="saving"
-          @click.prevent="save"
-        >
+        <BaseButton type="submit" data-action="save" :disabled="saving" @click.prevent="save">
           {{ saving ? '저장 중…' : isNew ? '등록' : '저장' }}
-        </button>
+        </BaseButton>
       </div>
     </form>
   </section>
 </template>
-
-<style scoped>
-.back {
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-h1 {
-  margin: var(--space-2) 0 var(--space-4);
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.not-found,
-.error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.error {
-  color: var(--color-danger);
-}
-
-.not-found p,
-.error p {
-  margin: 0;
-}
-
-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 720px;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.meta div {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.meta dd {
-  margin: 0;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.submit-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.actions button,
-.actions .cancel {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.actions button.primary {
-  color: #fff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  font-weight: 700;
-}
-
-.actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

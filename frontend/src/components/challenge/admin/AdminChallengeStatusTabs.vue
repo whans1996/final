@@ -13,7 +13,12 @@ const TABS = [{ value: 'ALL', label: '전체' }, ...CHALLENGE_STATUSES]
 </script>
 
 <template>
-  <div class="tabs" role="tablist" aria-label="챌린지 상태">
+  <!-- 패널 없이 목록 쿼리만 바꾸는 탭이라 BaseTabs(Reka) 대신 토큰 클래스로 둔다 (관리자 카드 탭과 같은 모양) -->
+  <div
+    class="mt-4 flex gap-1 overflow-x-auto border-b border-border"
+    role="tablist"
+    aria-label="챌린지 상태"
+  >
     <button
       v-for="tab in TABS"
       :key="tab.value"
@@ -21,37 +26,10 @@ const TABS = [{ value: 'ALL', label: '전체' }, ...CHALLENGE_STATUSES]
       role="tab"
       :data-status-tab="tab.value"
       :aria-selected="modelValue === tab.value ? 'true' : 'false'"
-      :class="{ active: modelValue === tab.value }"
+      class="-mb-px shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent px-3 py-2 whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:font-bold aria-selected:text-primary"
       @click="emit('update:modelValue', tab.value)"
     >
       {{ tab.label }}
     </button>
   </div>
 </template>
-
-<style scoped>
-.tabs {
-  display: flex;
-  gap: var(--space-1);
-  margin-top: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  overflow-x: auto;
-}
-
-button {
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  font: inherit;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-button.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-  font-weight: 700;
-}
-</style>
