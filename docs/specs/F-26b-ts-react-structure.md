@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #301) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | F-26b (로드맵 F-26b = ① 구조. ② TS·React 전용 HTTP 패턴은 F-26b2, T2-2) |
 | 우선순위 | T1 (2차 백로그 7.4b, 12/14 동결 대상) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
@@ -180,8 +180,8 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - [x] ui-verifier 통과 (개요 탭, 데스크톱·모바일, 12-01: 합성 controller 35개 → "설명 대상 아님" 5행·"코드 보기" 30행, 콘솔은 로그인 전 refresh 401뿐)
 - [x] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문 (12-01: 선별 30개에 `JwtAuthenticationFilter.java` 포함, 분석 27)
 - [x] #121 본문을 남은 6개로 고침 (12-01)
-- [ ] PR 본문 `Closes #283`·`Closes #156`
+- [x] PR 본문 `Closes #283`·`Closes #156`
 - [x] reviewer 지적 사항 반영 (12-01: 반드시 수정 1 + 권장 9 모두, 사용자 선택)
 - [x] 산출물 반영: 09 데이터셋 DS-09 AC6 메모, 08 커버리지 설명(지원 범위에 TS·React 구조)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #301. Codex 6회 비수렴 → `codex-stopped`, 남은 TS 드문 문법 #306)
