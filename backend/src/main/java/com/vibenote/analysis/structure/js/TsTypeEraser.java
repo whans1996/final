@@ -132,6 +132,10 @@ final class TsTypeEraser {
     private final int[] enclosing;
     private final boolean[] drop;
     private final boolean[] protectedRange;
+
+    /** 다른 토큰으로 바꿔 내보낼 자리 (enum → {@code let 이름 ;}). null이면 원래 토큰. */
+    private final JsToken[] replaced;
+
     private final Set<Integer> classBodies = new HashSet<>();
     private int lastKept = -1;
 
@@ -142,6 +146,7 @@ final class TsTypeEraser {
         this.enclosing = new int[tokens.size()];
         this.drop = new boolean[tokens.size()];
         this.protectedRange = new boolean[tokens.size()];
+        this.replaced = new JsToken[tokens.size()];
         pair();
     }
 
@@ -176,7 +181,7 @@ final class TsTypeEraser {
             if (drop[k]) {
                 continue;
             }
-            JsToken token = t.get(k);
+            JsToken token = replaced[k] != null ? replaced[k] : t.get(k);
             if (token.kind() == Kind.TEMPLATE && !token.parts().isEmpty()) {
                 List<List<JsToken>> parts = new ArrayList<>();
                 for (List<JsToken> part : token.parts()) {
@@ -305,11 +310,11 @@ final class TsTypeEraser {
                 }
             }
             case "enum" -> {
-                return enumEnd(i, k + 1);
+                return enumBinding(i, k, k + 1);
             }
             case "const" -> {
                 if (JsTokens.is(t, k + 1, "enum")) {
-                    return enumEnd(i, k + 2);
+                    return enumBinding(i, k, k + 2);
                 }
             }
             case "declare" -> {
@@ -322,13 +327,29 @@ final class TsTypeEraser {
         return i;
     }
 
-    private int enumEnd(int i, int name) {
-        if (JsTokens.kind(t, name) == Kind.IDENT
-                && JsTokens.is(t, name + 1, "{")
-                && match[name + 1] > name + 1) {
-            return match[name + 1] + 1;
+    /**
+     * {@code [export] [const] enum 이름 {…}}을 {@code [export] let 이름 ;}으로 바꾼다. 값은 읽지 않지만(URL이면 모름) 같은
+     * 이름의 바깥 선언을 가리는 바인딩은 남긴다 (Codex P1, PR #301). 바꾼 뒤에는 i를 돌려줘 앞 토큰을 남긴다.
+     */
+    private int enumBinding(int i, int head, int name) {
+        int keyword = name - 1;
+        if (replaced[keyword] != null
+                || JsTokens.kind(t, name) != Kind.IDENT
+                || !JsTokens.is(t, name + 1, "{")
+                || match[name + 1] <= name + 1) {
+            return i;
         }
+        int close = match[name + 1];
+        dropRange(head, keyword);
+        replaced[keyword] = synthetic(t.get(keyword), Kind.IDENT, "let");
+        dropRange(name + 1, close);
+        replaced[close] = synthetic(t.get(close), Kind.PUNCT, ";");
         return i;
+    }
+
+    /** 원래 토큰의 줄·위치를 가진 다른 토큰. */
+    private static JsToken synthetic(JsToken at, Kind kind, String text) {
+        return new JsToken(kind, text, text, at.line(), at.start(), at.end(), List.of(), List.of());
     }
 
     /** {@code declare …} 문의 끝: 깊이 0의 {@code ;}(포함) 또는 앞 줄을 잇지 않는 다음 줄 토큰. */

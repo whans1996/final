@@ -111,14 +111,22 @@ class TsTypeEraserTest {
                   b: number
                 }
                 type Fn = (x: number) => void
-                enum Status { Open = 'open', Done = 'done' }
-                const enum E { A }
                 declare const VERSION: string
                 declare function g(x: number): void
                 declare module 'x' { const y: number }
                 const a = 1
                 """,
                 "const a = 1");
+    }
+
+    /** Codex P1 (PR #301): enum은 값을 읽지 않되, 같은 이름의 바깥 선언을 가리도록 값 없는 바인딩으로 남긴다. */
+    @Test
+    void AC5_enum은_값_없는_let_바인딩으로_남긴다() {
+        same(
+                "enum Status { Open = 'open', Done = 'done' }\n"
+                        + "const enum E { A }\n"
+                        + "export enum F { B } foo()",
+                "let Status ;\nlet E ;\nexport let F ; foo()");
     }
 
     @Test

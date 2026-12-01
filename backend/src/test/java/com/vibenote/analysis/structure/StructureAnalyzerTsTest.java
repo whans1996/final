@@ -237,4 +237,28 @@ class StructureAnalyzerTsTest {
                 .containsExactly(tuple(1L, WorkBudget.EXHAUSTED_DETAIL));
         assertThat(response.edgesTruncated()).isTrue();
     }
+
+    /** Codex P1 (PR #301): enum을 지워도 같은 이름의 바깥 const를 가리므로 바깥 URL로 틀린 간선을 만들지 않는다. */
+    @Test
+    void AC5_바깥_const를_가리는_enum은_바깥_URL로_읽지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        TODO_APIS,
+                        js(
+                                1,
+                                "src/api/a.ts",
+                                """
+                                import axios from 'axios'
+                                const API = '/api/todos'
+                                export function f() {
+                                  enum API { A = 'x' }
+                                  return axios.get(API)
+                                }
+                                """));
+
+        assertThat(edges(response, EdgeType.HTTP)).isEmpty();
+        assertThat(unresolved(response, UnresolvedKind.HTTP_CALL))
+                .extracting(UnresolvedLink::line)
+                .containsExactly(5);
+    }
 }
