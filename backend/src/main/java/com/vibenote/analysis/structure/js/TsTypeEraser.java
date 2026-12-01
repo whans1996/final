@@ -615,10 +615,22 @@ final class TsTypeEraser {
         if (prev < 0 || !(t.get(prev).is("{") || t.get(prev).is(","))) {
             return;
         }
-        if (NOT_METHOD_NAMES.contains(t.get(j).text()) || !JsTokens.is(t, j + 1, "(")) {
+        if (NOT_METHOD_NAMES.contains(t.get(j).text())) {
             return;
         }
         int open = j + 1;
+        // 제네릭 메서드 get<T>(…) (Codex P1, PR #301): 타입 매개변수를 지우고 그 뒤 괄호를 매개변수로 본다
+        if (JsTokens.is(t, open, "<")) {
+            int angle = angleEnd(open);
+            if (angle < 0 || !JsTokens.is(t, angle + 1, "(")) {
+                return;
+            }
+            dropRange(open, angle + 1);
+            open = angle + 1;
+        }
+        if (!JsTokens.is(t, open, "(")) {
+            return;
+        }
         int close = match[open];
         if (close < 0) {
             return;

@@ -134,6 +134,19 @@ class TsTypeEraserTest {
                 "class C { run() { api.get('/c') } }");
     }
 
+    /** Codex P1 (PR #301 5차): 객체 리터럴 제네릭 메서드도 매개변수·반환 타입을 지운다. */
+    @Test
+    void AC5_객체_리터럴_제네릭_메서드의_타입을_지운다() {
+        same(
+                "const client = { get<T>(url: import('./types').Url): Promise<Response> {"
+                        + " return fetch(url) } }",
+                "const client = { get(url) { return fetch(url) } }");
+        same(
+                "const o = { async load<T extends { id: string }>(id: T, n?: number) { return f(id)"
+                        + " } }",
+                "const o = { async load(id, n) { return f(id) } }");
+    }
+
     /** Codex P1 (PR #301 4차): export default interface도 통째로, import 타입은 괄호·한정 이름·타입 인자까지 지운다. */
     @Test
     void AC5_export_default_interface와_import_타입을_지운다() {
