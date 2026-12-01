@@ -1,6 +1,7 @@
 package com.vibenote.analysis.pipeline;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -258,5 +259,24 @@ class ImportanceRankerTsTest {
                 .isFalse();
         assertThat(FileSelector.isRequestPath("a/FilterTest.java", "class FilterTest {}"))
                 .isFalse();
+    }
+
+    /** 리뷰 지적: implements 뒤를 길이 제한 없이 훑으면 {가 없는 입력에서 계산량이 제곱으로 는다 (WorkBudget 밖). */
+    @Test
+    void AC7_요청_경로_판정은_implements가_반복된_큰_파일에서도_곧_끝난다() {
+        String repeated = "class X " + "implements a ".repeat(70_000);
+        String chain = "class Y implements " + "a.".repeat(20_000) + "b {}";
+
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
+                () -> {
+                    assertThat(FileSelector.isRequestPath("a/X.java", repeated)).isFalse();
+                    assertThat(FileSelector.isRequestPath("a/Y.java", chain)).isFalse();
+                });
+        assertThat(
+                        FileSelector.isRequestPath(
+                                "a/Z.java",
+                                "class Z implements Serializable,\n  jakarta.servlet.Filter {}"))
+                .isTrue();
     }
 }

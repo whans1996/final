@@ -3,6 +3,7 @@ package com.vibenote.analysis.pipeline;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -48,10 +49,17 @@ public final class FileSelector {
             Pattern.compile(
                     "\\bextends\\s+(?:[\\w.]+\\.)?(?:OncePerRequestFilter|GenericFilterBean)\\b");
 
-    /** {@code implements} 목록(본문 {@code {} 전까지)에 {@code Filter}·{@code HandlerInterceptor}가 있다. */
-    private static final Pattern REQUEST_PATH_IMPLEMENTS =
-            Pattern.compile(
-                    "\\bimplements\\s+[^{]*?(?<![\\w])(?:[\\w]+\\.)*(?:Filter|HandlerInterceptor)\\b(?!\\s*\\.)");
+    private static final Pattern IMPLEMENTS = Pattern.compile("\\bimplements\\b");
+
+    /** {@code implements} 목록 안의 {@code Filter}·{@code HandlerInterceptor} (패키지 이름이 붙어도 된다). */
+    private static final Pattern REQUEST_PATH_TYPE =
+            Pattern.compile("(?<![\\w])(?:\\w+\\.)*(?:Filter|HandlerInterceptor)\\b(?!\\s*\\.)");
+
+    /**
+     * {@code implements} 뒤에서 보는 최대 글자 수. 본문 {@code {}·{@code ;}에서 먼저 멈춘다. 업로드 코드로 계산량을 불리지 않게 창을
+     * 제한한다 (이 판정은 WorkBudget 밖이다, F-26b 리뷰).
+     */
+    static final int IMPLEMENTS_WINDOW = 500;
 
     private static final Pattern REQUEST_PATH_NAME =
             Pattern.compile(".+(?:Filter|Interceptor)\\.java");
@@ -75,8 +83,27 @@ public final class FileSelector {
             return false;
         }
         String code = JavaComments.strip(content);
-        return REQUEST_PATH_EXTENDS.matcher(code).find()
-                || REQUEST_PATH_IMPLEMENTS.matcher(code).find();
+        return REQUEST_PATH_EXTENDS.matcher(code).find() || implementsRequestPath(code);
+    }
+
+    /** {@code implements} 목록(본문 {@code {}·{@code ;} 전까지, 최대 {@link #IMPLEMENTS_WINDOW}자)에 필터·인터셉터가 있는지. */
+    private static boolean implementsRequestPath(String code) {
+        Matcher m = IMPLEMENTS.matcher(code);
+        while (m.find()) {
+            int limit = Math.min(code.length(), m.end() + IMPLEMENTS_WINDOW);
+            int stop = limit;
+            for (int i = m.end(); i < limit; i++) {
+                char c = code.charAt(i);
+                if (c == '{' || c == ';') {
+                    stop = i;
+                    break;
+                }
+            }
+            if (REQUEST_PATH_TYPE.matcher(code).region(m.end(), stop).find()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
