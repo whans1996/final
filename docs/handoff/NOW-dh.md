@@ -3,26 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 13:42 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
+갱신: 2026-12-01 14:33 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
 
 ## 현재 기능
 
-**F-26b ① TS·React 구조** · spec `docs/specs/F-26b-ts-react-structure.md` APPROVED · 브랜치 `feature/F-26b-ts-react-structure` · 로드맵 12/02~12/08 · `/pr-review` 진행 중 (AC 14개 green, PR 생성 직전)
+**F-26b ① TS·React 구조** · spec `docs/specs/F-26b-ts-react-structure.md` APPROVED · 브랜치 `feature/F-26b-ts-react-structure` · 로드맵 12/02~12/08 · **PR #301** 열림 (head 744d0c8), CI·Codex 대기
 
 ## 진행
-- ✅ AC1~AC14 구현·테스트, contract-checker 불일치 0, ui-verifier 통과, DS-09 AC7 수동(분석 27, `JwtAuthenticationFilter.java` 선별), #121 본문 정리, 산출물 06·08·09
-- ✅ reviewer 반드시 수정 1 + 권장 9 모두 반영 (04c4800·142001f·5eab700·b3d7622·66727e6·527367b, 사용자 선택). 결정로그 12-01 행 추가
-- 🟡 pre-push 전체 검증 + push 진행 중 (백그라운드)
+- ✅ AC1~AC14, reviewer 10건 반영, contract-checker·ui-verifier·DS-09 AC7 수동, 산출물 06·08·09
+- ✅ develop(#299) 병합(7b0d7f5), pre-push 통과 후 push, PR #301 생성 (`Closes #283`·`#156`, @JoonseobKim 멘션)
+- ✅ Codex 1차 FINDINGS 3건(P1 후속 선언자 타입, P2 TSX 태그 제네릭, P2 seed 검증 경로) 모두 테스트 먼저 수정 (7d9b6dc·46c14c9·0fa9875)
+- 🟡 develop(#300) 병합 후 push → Codex 재리뷰 대기
+- 첫 push는 부하(Roblox·Webex)로 `StructureWorkloadTest`·`peer.test.mjs` 시간 초과 → 단독 재실행 통과, 프로그램 끈 뒤 통과
 
 ## 바로 다음 할 일
-1. push 성공 확인 → `node scripts/pr-screens.mjs SC-07`로 `SC-07-overview-unselected-api-*` 링크를 만들어 `.harness/pr-F-26b.md`의 `SCREENS_PLACEHOLDER`를 바꾼다
-2. `gh pr create --base develop --title "feat(F-26b): TS·React 구조와 선별 보강, 개요 API 전체 탐지" --body-file .harness/pr-F-26b.md`
-3. `gh pr checks <번호>`, `node scripts/codex-review.mjs <번호> --request --wait --status` (백그라운드)로 Codex 루프
-4. CI 초록 + Codex COMPLETE 뒤 완료 표시 커밋(spec DONE, 로드맵·WBS·간트 F-26b 행 실제 날짜)
+1. Codex 결과: FINDINGS면 지적별 판단(spec·보안 위반만 이 PR에서 테스트 먼저 수정, 그 밖 P2는 follow-up 이슈로 이관 후 `--resolve`), COMPLETE면 루프 종료
+2. CI 초록 + Codex COMPLETE → 완료 표시 커밋: spec 헤더 `DONE (PR #301)`·체크리스트 마지막 칸, `docs/로드맵.md` F-26b 행 실제 날짜(12/01~머지일)와 W-1 등 뒤 항목 재조정, `docs/산출물/04-WBS.md`·`05-간트차트.md` 같은 행
+3. 그다음 #302 (pre-push: 영역 단위 검증 기록 재사용 A, 하네스 데이터 문서만 바뀌면 관련 테스트만 B) → `feature/issue-302-prepush-reuse`
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- PR 본문: 공통 파일 `backend/build.gradle`·`ci.yml`·`CLAUDE.md`·`data/demo/README.md` → @JoonseobKim 멘션 (초안에 있음), `Closes #283`·`Closes #156`
-- `verify.mjs all`은 harness를 포함하지 않는다(원래부터). 하네스는 `verify.mjs harness`로 따로
+- 머지는 사람이 GitHub에서. 머지 전 상대 PR이 먼저 들어오면 `git merge origin/develop` 후 push
+- 검증 중에는 게임·화상회의를 끄면 BE 6분 안팎 (켜 두면 15분, 시간 상한 테스트 실패)
