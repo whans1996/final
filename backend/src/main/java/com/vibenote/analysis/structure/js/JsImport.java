@@ -12,12 +12,26 @@ public final class JsImport {
     private final String specifier;
     private final int line;
     private final Map<String, String> bindings;
+    private final boolean typeOnly;
     private Long target;
 
     public JsImport(String specifier, int line, Map<String, String> bindings) {
+        this(specifier, line, bindings, false);
+    }
+
+    /**
+     * @param typeOnly 타입만 가져온다({@code import type}·{@code export type … from}·모든 이름이 {@code type}).
+     *     실행 시 지워지므로 간선을 만들지 않는다 (F-26b AC1)
+     */
+    public JsImport(String specifier, int line, Map<String, String> bindings, boolean typeOnly) {
         this.specifier = specifier;
         this.line = line;
         this.bindings = bindings;
+        this.typeOnly = typeOnly;
+    }
+
+    public boolean typeOnly() {
+        return typeOnly;
     }
 
     public String specifier() {
