@@ -138,8 +138,8 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 | AC3 | `JsModuleReaderTest#AC3_*` | 단위 |
 | AC4 | `JsTokenizerTsTest#AC4_*` (기존 Vue TS PARSE_ERROR 테스트는 `JsTokenizerTest#AC5_vue의_script_lang_속성은_이름이_lang일_때만_본다`로 바꿈) | 단위 |
 | AC5 | `TsTypeEraserTest#AC5_*` (TS 변형 ↔ JS 원본 대조 표, 삼항·객체·case·라벨 음성 사례), `StructureAnalyzerTsTest#AC5_*` | 단위 |
-| AC6 | `ImportanceRankerTest#AC6_*` | 단위 |
-| AC7 | `FileSelectorTest#AC7_*`, `ImportanceRankerTest#AC7_*` + DS-09 수동 (PR 본문) | 단위 + 수동 |
+| AC6 | `ImportanceRankerTsTest#AC6_*` | 단위 |
+| AC7 | `ImportanceRankerTsTest#AC7_*`(`FileSelector.isRequestPath` 포함) + DS-09 수동 (PR 본문) | 단위 + 수동 |
 | AC8 | `AnalysisPipelineTest#AC8_*` (Testcontainers, mock LLM), `ExplainPromptsTest#AC8_*` | 통합 + 단위 |
 | AC9 | `FlowGeneratorTest#AC9_*`, `FlowControllerTest#AC9_*` | 통합 |
 | AC10 | `StructureServiceTest#AC10_*`, `HttpLinkerTest#AC10_*` | 통합 + 단위 |

@@ -43,7 +43,41 @@ public final class FileSelector {
     private static final Pattern DOMAIN_ANNOTATION =
             Pattern.compile("@(?:\\w+\\.)*(?:Entity|Table)\\b");
 
+    /** 요청 경로 Java: 서블릿 필터·Spring 인터셉터 (F-26b AC7, #283). 주석 밖 코드에서 본다. */
+    private static final Pattern REQUEST_PATH_EXTENDS =
+            Pattern.compile(
+                    "\\bextends\\s+(?:[\\w.]+\\.)?(?:OncePerRequestFilter|GenericFilterBean)\\b");
+
+    /** {@code implements} 목록(본문 {@code {} 전까지)에 {@code Filter}·{@code HandlerInterceptor}가 있다. */
+    private static final Pattern REQUEST_PATH_IMPLEMENTS =
+            Pattern.compile(
+                    "\\bimplements\\s+[^{]*?(?<![\\w])(?:[\\w]+\\.)*(?:Filter|HandlerInterceptor)\\b(?!\\s*\\.)");
+
+    private static final Pattern REQUEST_PATH_NAME =
+            Pattern.compile(".+(?:Filter|Interceptor)\\.java");
+
     private FileSelector() {}
+
+    /**
+     * JWT 필터처럼 요청이 컨트롤러에 닿기 전에 지나는 Java 파일인지 (F-26b AC7, #283): 파일명 {@code *Filter.java}·{@code
+     * *Interceptor.java}이거나, 주석 밖 코드가 {@code OncePerRequestFilter}·{@code GenericFilterBean}을 상속하거나
+     * {@code Filter}·{@code HandlerInterceptor}를 구현한다. layer 판정과 별개로 선별 가중치에만 쓴다. 테스트 파일은 아니다.
+     */
+    public static boolean isRequestPath(String path, String content) {
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        if (!name.endsWith(".java") || layer(path, null) == Layer.TEST) {
+            return false;
+        }
+        if (REQUEST_PATH_NAME.matcher(name).matches()) {
+            return true;
+        }
+        if (content == null) {
+            return false;
+        }
+        String code = JavaComments.strip(content);
+        return REQUEST_PATH_EXTENDS.matcher(code).find()
+                || REQUEST_PATH_IMPLEMENTS.matcher(code).find();
+    }
 
     /**
      * 판정 순서는 F-26a 5.3절 표와 같다 (위에서 먼저 맞는 것). 예: SecurityConfig.java는 domain/ 아래에 있어도 config, {@code
