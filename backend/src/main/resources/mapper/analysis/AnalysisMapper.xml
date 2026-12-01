@@ -76,7 +76,8 @@
 
     <!-- F-26a: analysis_files에는 인덱스 전체가 있다. 설명·개념·퀴즈·흐름·구조·파일 API는 선별 파일만 본다 (AC8) -->
     <select id="findFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
-        SELECT id, analysis_id, path, layer, role, importance, content, summary, explanation_reused
+        SELECT id, analysis_id, path, layer, role, importance, content, summary, common_misconception,
+               explanation_reused
         FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
     </select>
 

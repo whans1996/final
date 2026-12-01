@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 17:41 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
+갱신: 2026-12-01 17:49 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
 
 ## 현재 기능
 
@@ -16,11 +16,14 @@
 - ✅ AC4 저장·복사: V21(`why_this_way`·`common_misconception`), `AnalysisMapper.updateFileExplanation` 두 열, `VersionCompareMapper.copyExplanations` 두 열 복사, `AnalysisFile` 필드. `AnalysisExplainingPipelineTest#F27b_AC4_*`, `IncrementalPipelineTest#F27b_AC4_*`
 - ✅ AC5 `GET /api/analyses/{id}/files/{fileId}` 두 필드(`findFile` SELECT, `AnalysisFileResponse` `@Schema`), openapi.json 갱신. 테스트는 파일 상세 테스트가 모인 `AnalysisResultApiTest#F27b_AC5_*`(spec 7절 위치와 다름)
 - ✅ AC6 FE: `AnalysisFilesTab.vue` 설명 아래 `data-section="why-this-way"`·`"common-misconception"` 섹션(null이면 숨김), `fetchAnalysisFile` JSDoc. Vitest `AnalysisFilesTab 학습 필드 (F-27b AC6)` 3개. ui-verifier는 아직(서버 띄워야 함)
-- 이번 세션 목표 AC1~AC5 완료, AC6 진행
+- ✅ AC7 퀴즈 입력 흔한 오해: `QuizPrompts.Input.misconceptions`(코드에 넣은 파일만·최대 10줄·코드 상한에서 후보 길이 선차감), quiz 템플릿 `## 흔한 오해 (오답 보기 소재)`·정답 유일 규칙 3줄, `findFiles`가 `common_misconception` 읽음. `QuizPromptsTest#F27b_AC7_*`
+- develop 자동 병합(상대 #308·#309) 뒤 BE 전체 통과, openapi.json 변화 없음
+- 이번 세션: AC1~AC7 완료, AC6 화면 점검 남음
 
 ## 바로 다음 할 일
 1. AC6 화면 점검: BE `bootRun`(local) + FE `npm run dev`, 로컬 DB 분석 파일 하나에 `UPDATE analysis_files SET why_this_way=…, common_misconception=…`로 값을 넣고 ui-verifier(데스크톱·모바일·다크)
-2. 그 뒤 AC7~AC12 퀴즈·`QUIZ_CHECK` → AC13·AC14 mock(fixture는 사람에게 `prompt-evaluator` DS-02-01 요청)
+2. AC8~AC12 `QUIZ_CHECK`: `LlmStage.QUIZ_CHECK`, `llm-schemas/quiz_check.json`(checks[] no·verdict enum·reason), `prompts/quiz_check/common.md`, `PromptTemplates.render(stage, values)`(수준 없는 `common.md`), `QuizGenerator.generate`에서 형식 통과 뒤 1회 점검·UNIQUE 아닌 번호 제거(없는·범위 밖·중복 번호 무시)·실패 시 원래 문항·전부 빠지면 빈 목록. 테스트 `QuizGeneratorTest#AC8_*~AC10_*`, `llm_usage_logs` stage `quiz_check`(AC12), 평가 러너 `checkRemoved`·`checkFailed`(AC11)
+3. 그 뒤 AC13·AC14 mock(fixture는 사람에게 `prompt-evaluator` DS-02-01 요청)
 
 ## 막힌 점 / 결정 필요
 - 없음

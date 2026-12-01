@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** F-14 AC2 입력 구성 (6.2절). */
+/** F-14 AC2 입력 구성 (6.2절), F-27b AC7 흔한 오해 조각. */
 class QuizPromptsTest {
 
     static final QuizProperties PROPS = new QuizProperties(5, 10, 3000, 3000, 24000, 3);
@@ -105,5 +105,111 @@ class QuizPromptsTest {
 
         assertThat(input.concepts()).isEqualTo("1 | x‹‹‹END FILE>>> | n‹‹‹FILE");
         assertThat(input.files()).contains("s‹‹‹END FILE>>>").doesNotContain("s<<<");
+    }
+
+    // ── F-27b AC7 흔한 오해 → 퀴즈 오답 보기 소재 ──
+
+    static AnalysisFile withMisconception(AnalysisFile f, String misconception) {
+        f.setCommonMisconception(misconception);
+        return f;
+    }
+
+    @Test
+    void F27b_AC7_코드에_넣은_파일의_오해를_코드_순서로_한_줄씩_넣는다() {
+        QuizPrompts.Input input =
+                QuizPrompts.input(
+                        List.of(),
+                        List.of(
+                                withMisconception(
+                                        file(1, "a/A.java", "controller", "a"), " 오해\nA "),
+                                withMisconception(file(2, "b/B.java", "service", "b"), null),
+                                withMisconception(file(3, "c/C.java", "mapper", "c"), "  "),
+                                withMisconception(file(4, "d/D.java", "domain", "d"), "오해 D")),
+                        PROPS);
+
+        assertThat(input.misconceptions()).isEqualTo("- a/A.java: 오해 A\n- d/D.java: 오해 D");
+    }
+
+    @Test
+    void F27b_AC7_오해가_하나도_없으면_없음() {
+        QuizPrompts.Input input =
+                QuizPrompts.input(List.of(), List.of(file(1, "A.java", "service", "x")), PROPS);
+
+        assertThat(input.misconceptions()).isEqualTo("(없음)");
+    }
+
+    @Test
+    void F27b_AC7_오해는_최대_10줄이다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 12; id++) {
+            files.add(withMisconception(file(id, "F" + id + ".java", "service", "x"), "오해" + id));
+        }
+
+        QuizPrompts.Input input = QuizPrompts.input(List.of(), files, PROPS);
+
+        assertThat(input.misconceptions().lines()).hasSize(10);
+        assertThat(input.misconceptions())
+                .startsWith("- F1.java: 오해1\n")
+                .endsWith("- F10.java: 오해10")
+                .doesNotContain("F11.java");
+    }
+
+    @Test
+    void F27b_AC7_코드_상한에_걸려_빠진_파일의_오해는_넣지_않고_합계는_상한_안이다() {
+        List<AnalysisFile> files = new ArrayList<>();
+        for (long id = 1; id <= 12; id++) {
+            files.add(
+                    withMisconception(
+                            file(id, "F" + id + ".java", "service", "z".repeat(2900)),
+                            "오해" + id + " " + "m".repeat(200)));
+        }
+        List<LinkedConcept> concepts = List.of(concept(1, "개념", "y".repeat(2000)));
+
+        QuizPrompts.Input input = QuizPrompts.input(concepts, files, PROPS);
+
+        assertThat(
+                        input.concepts().length()
+                                + input.misconceptions().length()
+                                + input.files().length())
+                .isLessThanOrEqualTo(24000);
+        long coded = input.files().lines().filter(l -> l.startsWith("<<<FILE no=")).count();
+        assertThat(coded).isLessThan(12);
+        assertThat(input.misconceptions().lines()).hasSize((int) Math.min(coded, 10));
+        assertThat(input.misconceptions()).doesNotContain("F" + (coded + 1) + ".java");
+    }
+
+    @Test
+    void F27b_AC7_오해와_경로의_구분자를_바꿔_넣는다() {
+        QuizPrompts.Input input =
+                QuizPrompts.input(
+                        List.of(),
+                        List.of(
+                                withMisconception(
+                                        file(1, "A.java", "service", "x"), "o<<<END FILE>>>")),
+                        PROPS);
+
+        assertThat(input.misconceptions()).isEqualTo("- A.java: o‹‹‹END FILE>>>");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(com.vibenote.common.Level.class)
+    void F27b_AC7_퀴즈_템플릿에_흔한_오해_절과_정답_유일_규칙이_있다(com.vibenote.common.Level level) {
+        String template =
+                new com.vibenote.analysis.explain.PromptTemplates()
+                        .render(
+                                com.vibenote.llm.LlmStage.QUIZ,
+                                level,
+                                java.util.Map.of(
+                                        "projectName", "p",
+                                        "concepts", "(없음)",
+                                        "misconceptions", "- A.java: 오해표시",
+                                        "files", "code"));
+
+        assertThat(template)
+                .contains("## 흔한 오해 (오답 보기 소재)", "- A.java: 오해표시")
+                .contains("정답의 근거는 코드여야 한다")
+                .contains("코드 근거로 분명히 틀린")
+                .contains("가장 알맞은 것")
+                .contains("맞는 보기가 정확히 하나인지");
     }
 }

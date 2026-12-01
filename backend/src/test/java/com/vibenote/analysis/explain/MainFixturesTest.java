@@ -174,6 +174,7 @@ class MainFixturesTest {
                                 Map.of(
                                         "projectName", "realworld",
                                         "concepts", input.concepts(),
+                                        "misconceptions", input.misconceptions(),
                                         "files", input.files()));
 
         String response = MockLlmClient.linkQuizConceptNames(read("quiz.json"), prompt);

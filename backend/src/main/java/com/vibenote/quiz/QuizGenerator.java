@@ -53,6 +53,7 @@ public class QuizGenerator {
                                 "projectName",
                                         ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
                                 "concepts", input.concepts(),
+                                "misconceptions", input.misconceptions(),
                                 "files", input.files()));
         LlmRequest request =
                 new LlmRequest(
