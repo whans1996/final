@@ -177,7 +177,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - [x] FE 구현 (green): `AnalysisOverviewTab.vue` AC13
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (`ApiEndpoint.fileSelected`)
 - [x] contract-checker 통과 (12-01, 불일치 0)
-- [ ] ui-verifier 통과 (개요 탭, 데스크톱·모바일)
+- [x] ui-verifier 통과 (개요 탭, 데스크톱·모바일, 12-01: 합성 controller 35개 → "설명 대상 아님" 5행·"코드 보기" 30행, 콘솔은 로그인 전 refresh 401뿐)
 - [ ] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문
 - [ ] #121 본문을 남은 6개로 고침, PR 본문 `Closes #283`·`Closes #156`
 - [ ] reviewer 지적 사항 반영
