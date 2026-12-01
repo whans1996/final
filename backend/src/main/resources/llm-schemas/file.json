@@ -8,11 +8,13 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["no", "role", "explanation"],
+        "required": ["no", "role", "explanation", "whyThisWay", "commonMisconception"],
         "properties": {
           "no": { "type": "integer" },
           "role": { "type": "string" },
-          "explanation": { "type": "string" }
+          "explanation": { "type": "string" },
+          "whyThisWay": { "type": ["string", "null"] },
+          "commonMisconception": { "type": ["string", "null"] }
         }
       }
     }

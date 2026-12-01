@@ -226,4 +226,12 @@ class PromptTemplatesTest {
                 .contains("근거(클래스·메서드)가 보이는 위험만")
                 .contains("코드로 확인되지 않는 것은 단정하지 않는다");
     }
+
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void F27b_AC3_파일_템플릿은_두_학습_필드의_출력_형식과_길이를_지시한다(Level level) {
+        assertThat(templates.render(LlmStage.FILE, level, fileValues()))
+                .contains("\"whyThisWay\"", "\"commonMisconception\"")
+                .contains("1,200자 이내", "400자 이내", "250자 이내");
+    }
 }

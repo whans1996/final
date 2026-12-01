@@ -31,6 +31,8 @@ public class FileExplainer {
     private static final Logger log = LoggerFactory.getLogger(FileExplainer.class);
     static final int MAX_ROLE = 100;
     static final int MAX_EXPLANATION = 1500;
+    static final int MAX_WHY_THIS_WAY = 500;
+    static final int MAX_MISCONCEPTION = 300;
 
     private final LlmClient llm;
     private final PromptTemplates templates;
@@ -108,8 +110,20 @@ public class FileExplainer {
                     new FileExplanation(
                             batch.get(n - 1).getId(),
                             role.isBlank() ? null : cut(role, MAX_ROLE),
-                            cut(explanation, MAX_EXPLANATION)));
+                            cut(explanation, MAX_EXPLANATION),
+                            learningField(item, "whyThisWay", MAX_WHY_THIS_WAY),
+                            learningField(item, "commonMisconception", MAX_MISCONCEPTION)));
         }
         return result;
+    }
+
+    /** 선택 학습 필드 (F-27b AC3). 문자열이 아니거나(키 없음·null·숫자·배열) 공백뿐이면 null. 이 필드 때문에 묶음을 다시 요청하지 않는다. */
+    private static String learningField(JsonNode item, String field, int max) {
+        JsonNode value = item.get(field);
+        if (value == null || !value.isString()) {
+            return null;
+        }
+        String stripped = value.asString().strip();
+        return stripped.isEmpty() ? null : cut(stripped, max);
     }
 }
