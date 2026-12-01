@@ -203,6 +203,19 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     expect(wrapper.find('[role="status"]').text()).toContain('삭제했습니다')
   })
 
+  it('AC12 참여자가 0명이면 참여 기록 대신 챌린지만 지워진다고 알린다', async () => {
+    adminApi.fetchAdminChallenges.mockResolvedValue(
+      page([challenge({ id: 4, participantCount: 0, status: 'UPCOMING' })]),
+    )
+    const { wrapper } = await mountList()
+
+    await wrapper.find('[data-action="delete"]').trigger('click')
+
+    const dialog = wrapper.find('[role="dialog"]')
+    expect(dialog.text()).toContain('참여자가 없어 이 챌린지만 지워집니다')
+    expect(dialog.text()).not.toContain('참여 기록도 함께 지워집니다')
+  })
+
   it('AC12 대화상자에서 취소하면 지우지 않는다', async () => {
     const { wrapper } = await mountList()
 

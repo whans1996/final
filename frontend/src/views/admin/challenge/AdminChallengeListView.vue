@@ -216,9 +216,12 @@ async function confirmDelete() {
       >
         <h2 id="delete-dialog-title" class="m-0 text-lg font-bold">챌린지를 삭제할까요?</h2>
         <p class="m-0 font-bold">{{ pendingDelete.title }}</p>
-        <p class="m-0 text-text-muted">
+        <p v-if="pendingDelete.participantCount > 0" class="m-0 text-text-muted">
           참여자 {{ pendingDelete.participantCount }}명의 참여 기록도 함께 지워집니다. 되돌릴 수
           없습니다.
+        </p>
+        <p v-else class="m-0 text-text-muted">
+          참여자가 없어 이 챌린지만 지워집니다. 되돌릴 수 없습니다.
         </p>
         <div class="mt-1 flex justify-end gap-2">
           <button

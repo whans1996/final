@@ -50,7 +50,7 @@
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC11 | 관리자가 | `/admin/challenges?status=&page=`를 열면 | 상태 탭(전체·예정·진행 중·종료, 쿼리에 반영)과 표(썸네일(이미지가 없으면 목표 유형별 기본 그림) · 제목 · 기간 "2026.12.01 ~ 12.31" · 목표 "퀴즈 10회" · 상태 배지 · 참여자 수 · 수정·삭제 버튼)가 보인다. 목록이 비면 `EmptyState` "등록된 챌린지가 없습니다" + 등록 버튼이 보이고, 페이지는 `PageNav`로 넘긴다. 사이드 메뉴에 "챌린지"(`meta.adminNav` order 20)가 있다. 로딩·에러 상태가 있다 |
-| AC12 | 목록에서 | 삭제를 누르면 | 확인 대화상자(브라우저 `confirm` 금지, 화면 안 모달)에 "참여자 n명의 참여 기록도 함께 지워집니다"가 나온다. 확인하면 `DELETE` 후 목록을 다시 불러온다. 실패하면 목록 위에 메시지를 띄운다 |
+| AC12 | 목록에서 | 삭제를 누르면 | 확인 대화상자(브라우저 `confirm` 금지, 화면 안 모달)에 "참여자 n명의 참여 기록도 함께 지워집니다"가 나온다(참여자 0명이면 "참여자가 없어 이 챌린지만 지워집니다", #303). 확인하면 `DELETE` 후 목록을 다시 불러온다. 실패하면 목록 위에 메시지를 띄운다 |
 | AC13 | 관리자가 | `/admin/challenges/new` 또는 `/admin/challenges/:id/edit`에서 저장하면 | 클라이언트 검증(필수·길이·기간 90일·종료일 ≥ 오늘·목표값 1~1,000·이미지 형식·2MB)을 통과해야 요청을 보낸다. 이미지는 미리보기·교체·제거를 할 수 있다. 서버 400 `details`는 해당 필드 아래에 표시한다. 시작한 챌린지의 수정 화면은 목표 유형·목표값·시작일 입력이 비활성이고 "이미 시작한 챌린지는 목표와 시작일을 바꿀 수 없습니다"를 보여 준다(409를 받으면 같은 문구). 저장에 성공하면 목록으로 돌아간다. 없는 id는 "챌린지를 찾을 수 없습니다"를 보여 준다 |
 
 ## 3. API 계약
@@ -194,7 +194,7 @@
 | AC3 | `challenge/ChallengeImageStorageTest` (매직 바이트·경계 2MB·확장자 정규화·UUID 파일명) | 단위 |
 | AC4 상태 계산 | `challenge/ChallengeStatusTest` (시작일 = 오늘, 종료일 = 오늘 경계) | 단위 |
 | AC10 | `common/config/UploadResourceTest` | MockMvc 통합 |
-| AC11·AC12 | `views/admin/challenge/__tests__/AdminChallengeListView.spec.js`, `layouts/__tests__/navItems.spec.js` | Vitest |
+| AC11·AC12 | `views/__tests__/AdminChallengeListView.spec.js`, `layouts/__tests__/navItems.spec.js` | Vitest |
 | AC13 | `components/challenge/admin/__tests__/AdminChallengeForm.spec.js`, `AdminChallengeEditView.spec.js` | Vitest |
 | API 모듈 | `api/__tests__/adminChallenges.spec.js` (FormData 필드) | Vitest |
 
