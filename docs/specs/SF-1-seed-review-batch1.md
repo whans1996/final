@@ -161,6 +161,10 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 
 | 카드 | 묶음 | 결과 | 고친 문장 · 근거 URL |
 |---|---|---|---|
+| spring/spring-boot-test | ③ | 이상 없음 | `@WebMvcTest` + `@AutoConfigureRestTestClient` 문장은 같은 reference 페이지 Auto-configured Spring MVC Tests 절("A RestTestClient that uses the Mock MVC infrastructure will then be auto-configured")과 예제에 있다 |
+| spring/transaction-propagation | ③ | 고침 | body 주의: "안쪽 REQUIRED 메서드에서 예외를 잡아 삼켜도" → "안쪽 REQUIRED 메서드가 던진 예외를 바깥에서 잡아 삼켜도" (안쪽 메서드 안에서 잡으면 프록시까지 예외가 오지 않아 rollback-only가 표시되지 않음) · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html#tx-propagation-required |
+| typescript/type-assertion | ③ | 이상 없음 | 판정 실패는 판정 뒤 핸드북 페이지가 바뀐 단락 번호 문제. 내용은 https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions 와 맞음 |
+| web/rest-http-methods | ③ | 고침 | body-junior 멱등과 안전: "POST는 멱등이 아니다. 그래서" → "POST는 안전하지 않은 메서드라" (캐시 재사용 불가 이유는 unsafe) · https://www.rfc-editor.org/rfc/rfc9110#section-9.3.3 |
 
 ## 부록 B. 이해도 표본
 

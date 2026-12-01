@@ -2266,7 +2266,7 @@ class ConceptMapperTest {
 - `rollbackFor`로 checked 예외도 롤백 대상으로 지정할 수 있다.
 
 ## 주의
-- 안쪽 REQUIRED 메서드에서 예외를 잡아 삼켜도 이미 rollback-only로 표시되어 바깥 커밋 시 `UnexpectedRollbackException`이 난다.
+- 안쪽 REQUIRED 메서드가 던진 예외를 바깥에서 잡아 삼켜도 이미 rollback-only로 표시되어 바깥 커밋 시 `UnexpectedRollbackException`이 난다.
 - REQUIRES_NEW는 커넥션을 하나 더 쓰므로 남용하면 커넥션 풀이 고갈될 수 있다.',
  '친구들과 버스를 타고 여행 간다고 해 볼게요. 이미 출발한 버스가 있으면 같이 타고 가는 게 보통이에요(참여). 그런데 어떤 친구는 따로 택시를 불러 독립적으로 가기도 해요(새로 시작). 같은 버스를 탔다면 버스가 멈추면 모두 멈추고, 택시를 탔다면 버스와 상관없이 움직여요.
 
@@ -3291,7 +3291,7 @@ AI가 만든 컨트롤러의 `@GetMapping`, `@PostMapping`을 볼 때, 그리고
 
 ## 멱등과 안전
 - 안전한 메서드(GET 등)와 PUT·DELETE는 멱등이다. 같은 요청을 여러 번 보내도 서버에 미치는 의도된 효과가 한 번과 같다.
-- POST는 멱등이 아니다. 그래서 캐시된 POST 응답으로 새 POST 요청을 대신하지 않는다.
+- POST는 안전하지 않은 메서드라 캐시된 POST 응답으로 새 POST 요청을 대신하지 않는다.
 
 ## 주의
 - `page?do=delete`처럼 URL 파라미터로 동작을 고르는 설계에서, 위험한 동작은 GET으로 실행되지 않게 막아야 한다. 링크 점검·미리 가져오기·검색 색인 같은 자동 GET이 데이터를 바꿔 버린다.
