@@ -213,10 +213,10 @@ ALTER TABLE analysis_files
 - [ ] AC별 실패 테스트 작성 (red 확인) — AC1~AC12 ✅ (AC13 quiz_check 번호 채우기만)
 - [ ] BE 구현 (green): 기준표·`PromptTemplates`, file 스키마·파서·저장·복사, quiz 입력·규칙, `QUIZ_CHECK` 단계·스키마·프롬프트·`QuizGenerator`, `MockLlmClient` 수준별, 평가 러너
 - [ ] 수준별 fixture 12개 (사람 요청 `prompt-evaluator` DS-02-01 실행 → 다듬기)
-- [ ] FE 구현 (green): `AnalysisFilesTab` 두 칸
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] FE 구현 (green): `AnalysisFilesTab` 두 칸
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일·다크)
+- [x] ui-verifier 통과 (데스크톱·모바일·다크, 12-01 로컬 분석 28)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영 (ERD·Schema.sql, 화면 설계서 SC-07, 09 데이터셋 DS-06, 08 AI 활용 1절 퀴즈 점검·수준 기준표)
 - [ ] PR CI 초록
