@@ -15,7 +15,8 @@ effort: low
 ```
 node scripts/verify.mjs be     # backend
 node scripts/verify.mjs fe     # frontend
-node scripts/verify.mjs all
+node scripts/verify.mjs seed   # 시드 예제 검사 (seedExampleTest, 약 2분 30초. be 테스트에서는 빠져 있다)
+node scripts/verify.mjs all    # be·fe·seed (harness는 `harness`로 따로)
 ```
 
 특정 테스트만 요청받으면:

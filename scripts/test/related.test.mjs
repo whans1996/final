@@ -34,6 +34,13 @@ test('영역: md만 바뀐 곳은 빼고 하네스 스크립트를 따로 본다
   assert.deepEqual(areasOf(['backend/src/main/java/com/vibenote/analysis/concept/ConceptCategories.java']), ['be', 'fe']);
 });
 
+test('seed 영역: 커밋 hook 빠른 검사에서는 build.gradle만으로 seed를 돌리지 않는다 (F-26b 리뷰)', () => {
+  assert.deepEqual(areasOf(['backend/build.gradle'], { staged: true }), ['be']);
+  assert.deepEqual(areasOf(['backend/build.gradle']), ['be', 'seed']);
+  assert.deepEqual(areasOf(['data/seed/concepts/java/record.md'], { staged: true }), ['be', 'fe', 'seed']);
+  assert.deepEqual(areasOf([`${T}common/SeedExampleChecker.java`], { staged: true }), ['be', 'seed']);
+});
+
 test('seed 영역: 카드·예제 검사기·build.gradle이 바뀌었을 때만 (F-26b, pre-push 단축)', () => {
   assert.deepEqual(areasOf([`${T}common/SeedExampleChecker.java`]), ['be', 'seed']);
   assert.deepEqual(areasOf(['backend/src/main/java/com/vibenote/analysis/structure/js/JsTokenizer.java']), ['be']);

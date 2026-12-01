@@ -33,7 +33,7 @@ if (parsed.error) {
 const { fix, staged, tests: testFilters } = parsed;
 let targets = parsed.targets;
 const stagedFiles = staged ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR']).out.split('\n').filter(Boolean) : [];
-if (staged) targets = targets.length ? areasOf(stagedFiles).filter((a) => targets.includes(a)) : areasOf(stagedFiles);
+if (staged) targets = targets.length ? areasOf(stagedFiles, { staged }).filter((a) => targets.includes(a)) : areasOf(stagedFiles, { staged });
 // 검증 기록은 시작 때의 HEAD로 판정한다: 검증 중에 생긴 커밋을 통과로 남기지 않는다 (#133)
 const startHead = git(['rev-parse', 'HEAD']).out;
 

@@ -46,15 +46,16 @@ const SEED_EXAMPLE_TEST_RE = /^SeedExample\w*Test$/;
 
 /**
  * 바뀐 파일이 걸친 검증 영역 (verify.mjs 대상 이름). md만 바뀐 영역은 빼고, frontend/scripts의 하네스 래퍼는 fe로 본다.
- * 시드 카드는 be·fe·seed, 시드 예제 검사기·build.gradle은 seed도
+ * 시드 카드는 be·fe·seed, 시드 예제 검사기·build.gradle은 seed도.
+ * staged(커밋 hook 빠른 검사)면 build.gradle만으로는 seed(약 2분 30초)를 돌리지 않는다. pre-push·CI가 돈다 (F-26b 리뷰)
  */
-export function areasOf(files) {
+export function areasOf(files, { staged = false } = {}) {
   const areas = [];
   const seed = files.some(isSeedData);
   if (seed || files.some((f) => f.startsWith('backend/') && !f.endsWith('.md'))) areas.push('be');
   if (seed || files.includes(SEED_CATEGORIES) || files.some((f) => f.startsWith('frontend/') && !f.endsWith('.md'))) areas.push('fe');
   if (files.some(isHarness)) areas.push('harness');
-  if (files.some(isSeedExampleInput)) areas.push('seed');
+  if (files.some((f) => isSeedExampleInput(f) && !(staged && f === 'backend/build.gradle'))) areas.push('seed');
   return areas;
 }
 
