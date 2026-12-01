@@ -43,13 +43,28 @@ public class PromptTemplates {
     }
 
     public String render(LlmStage stage, Level level, Map<String, String> values) {
-        String path = path(stage, level);
+        return fill(path(stage, level), level, values);
+    }
+
+    /**
+     * 수준과 무관한 템플릿 {@code prompts/<stage>/common.md} (F-27b QUIZ_CHECK). {@code {{levelGuide}}}를 쓸 수
+     * 없다.
+     */
+    public String render(LlmStage stage, Map<String, String> values) {
+        return fill(commonPath(stage), null, values);
+    }
+
+    static String commonPath(LlmStage stage) {
+        return "prompts/" + stage.key() + "/common.md";
+    }
+
+    private String fill(String path, Level level, Map<String, String> values) {
         String template = cache.computeIfAbsent(path, PromptTemplates::load);
         Matcher m = PLACEHOLDER.matcher(template);
         StringBuilder out = new StringBuilder(template.length());
         while (m.find()) {
             String value = values.get(m.group(1));
-            if (value == null && LEVEL_GUIDE.equals(m.group(1))) {
+            if (value == null && level != null && LEVEL_GUIDE.equals(m.group(1))) {
                 value = levelGuide(level);
             }
             if (value == null) {

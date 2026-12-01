@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["checks"],
+  "properties": {
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["no", "verdict", "reason"],
+        "properties": {
+          "no": { "type": "integer" },
+          "verdict": { "type": "string", "enum": ["UNIQUE", "AMBIGUOUS", "WRONG"] },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

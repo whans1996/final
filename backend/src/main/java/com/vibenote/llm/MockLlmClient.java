@@ -41,6 +41,9 @@ public class MockLlmClient implements LlmClient {
     /** RECOMMEND 프롬프트 카드 줄의 맨 앞 {@code id |} ({@code RecommendationPrompts.cards}). */
     private static final Pattern RECOMMEND_CARD_LINE = Pattern.compile("(?m)^(\\d+) \\|");
 
+    /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
+    private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** fixture 경로({@code llm-fixtures/<stage>.json}) → 내용. */
@@ -64,8 +67,34 @@ public class MockLlmClient implements LlmClient {
             content = linkQuizConceptNames(content, request.prompt());
         } else if (request.stage() == LlmStage.RECOMMEND) {
             content = linkRecommendIds(content, request.prompt());
+        } else if (request.stage() == LlmStage.QUIZ_CHECK) {
+            content = fillQuizChecks(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
+    }
+
+    /**
+     * quiz_check fixture의 첫 판정을 본보기로 프롬프트의 문항 번호({@code <<<QUESTION no=n>>>})마다 판정 하나씩 만든다 (F-27b
+     * AC13). 공통 fixture는 {@code UNIQUE}라 문항이 빠지지 않는다.
+     *
+     * @param fixture quiz_check 단계 fixture JSON ({@code checks[0]}이 본보기)
+     * @param prompt QUIZ_CHECK 프롬프트
+     */
+    public static String fillQuizChecks(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("checks").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode checks = JSON.createArrayNode();
+        Matcher m = QUIZ_CHECK_QUESTION.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode check = template.deepCopy();
+            check.put("no", Integer.parseInt(m.group(1)));
+            checks.add(check);
+        }
+        obj.set("checks", checks);
+        return JSON.writeValueAsString(obj);
     }
 
     private static String read(String path) {

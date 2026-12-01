@@ -209,4 +209,35 @@ class MockLlmClientTest {
         assertThat(reasons.get(2).path("conceptId").asLong()).isEqualTo(105L);
         assertThat(reasons.get(2).path("reason").asString()).isEqualTo("첫째");
     }
+
+    @Test
+    void F27b_AC13_quiz_check는_프롬프트의_문항_번호마다_UNIQUE를_돌려준다() throws Exception {
+        String prompt =
+                """
+                ## 문항
+
+                <<<QUESTION no=1>>>
+                질문: a
+                <<<END QUESTION>>>
+
+                <<<QUESTION no=2>>>
+                질문: b
+                <<<END QUESTION>>>
+
+                <<<QUESTION no=3>>>
+                질문: c
+                <<<END QUESTION>>>\
+                """;
+
+        LlmResponse response =
+                client.complete(new LlmRequest(LlmStage.QUIZ_CHECK, Level.JUNIOR, prompt));
+
+        JsonNode checks = new ObjectMapper().readTree(response.content()).path("checks");
+        assertThat(checks).hasSize(3);
+        for (int i = 0; i < 3; i++) {
+            assertThat(checks.get(i).path("no").asInt()).isEqualTo(i + 1);
+            assertThat(checks.get(i).path("verdict").asString()).isEqualTo("UNIQUE");
+            assertThat(checks.get(i).path("reason").asString()).isNotBlank();
+        }
+    }
 }

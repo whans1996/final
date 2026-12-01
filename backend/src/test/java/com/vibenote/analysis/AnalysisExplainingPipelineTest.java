@@ -179,7 +179,8 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         LlmStage.FILE,
                         LlmStage.FILE,
                         LlmStage.CONCEPT,
-                        LlmStage.QUIZ);
+                        LlmStage.QUIZ,
+                        LlmStage.QUIZ_CHECK); // F-27b AC8 정답 유일 점검
         assertThat(requests)
                 .allSatisfy(
                         r -> {
@@ -209,7 +210,8 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         "file " + userId,
                         "file " + userId,
                         "concept " + userId,
-                        "quiz " + userId);
+                        "quiz " + userId,
+                        "quiz_check " + userId); // F-27b AC12
 
         InOrder order = inOrder(analysisService);
         order.verify(analysisService).advance(id, AnalysisStatus.EXPLAINING, 40);
@@ -266,7 +268,8 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         LlmStage.FILE,
                         LlmStage.FILE,
                         LlmStage.CONCEPT,
-                        LlmStage.QUIZ);
+                        LlmStage.QUIZ,
+                        LlmStage.QUIZ_CHECK);
     }
 
     @Test
@@ -305,7 +308,8 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         LlmStage.FILE,
                         LlmStage.FILE,
                         LlmStage.CONCEPT,
-                        LlmStage.QUIZ);
+                        LlmStage.QUIZ,
+                        LlmStage.QUIZ_CHECK);
     }
 
     @Test

@@ -12,6 +12,8 @@ public enum LlmStage {
     FLOW,
     CONCEPT,
     QUIZ,
+    /** 퀴즈 정답 유일 2차 점검 (F-27b). 프롬프트는 수준 없는 {@code prompts/quiz_check/common.md}. */
+    QUIZ_CHECK,
     RECOMMEND,
     /** 분석 파이프라인 밖, 사용자 요청 시 면접 예상 질문 (I-1a). */
     INTERVIEW,

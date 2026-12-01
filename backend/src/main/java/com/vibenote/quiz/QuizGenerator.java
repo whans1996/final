@@ -12,13 +12,17 @@ import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * 분석의 퀴즈를 LLM 1회로 만든다 (F-14 AC2·AC4). 형식 오류는 1회 재시도하고, 두 번 다 틀리거나 LLM이 응답하지 못하면 퀴즈 없이 계속하도록 빈 목록을
+ * 분석의 퀴즈를 LLM으로 만든다 (F-14 AC2·AC4). 형식 오류는 1회 재시도하고, 두 번 다 틀리거나 LLM이 응답하지 못하면 퀴즈 없이 계속하도록 빈 목록을
  * 돌려준다 (분석은 DONE).
+ *
+ * <p>만든 문항은 정답 유일 2차 점검(QUIZ_CHECK) 1회로 정답이 하나로 정해지지 않는 문항을 뺀다 (F-27b AC8~AC10). 점검이 실패하면 점검 없이 만든
+ * 문항을 그대로 쓴다. 분석 파이프라인·L-1a 재생성·평가 러너가 모두 이 클래스를 거친다 (AC11).
  *
  * <p>{@code @Transactional} 안에서 부르지 않는다 ({@link LlmClient} 주석).
  */
@@ -38,49 +42,108 @@ public class QuizGenerator {
     }
 
     /**
+     * 점검까지 마친 문항과 점검 결과 (평가 보고서용, AC11).
+     *
+     * @param questions 저장할 문항 (순서 = 문항 번호). 생성이 실패했거나 점검이 모두 뺐으면 빈 목록
+     * @param checkRemoved 점검으로 뺀 문항 수
+     * @param checkFailed 점검 호출이 형식 오류 2회·LLM 실패로 끝나 점검 없이 돌려줬는지
+     */
+    public record Result(
+            List<GeneratedQuestion> questions, int checkRemoved, boolean checkFailed) {}
+
+    /**
      * @param concepts 분석의 연결 개념 (HIDDEN 제외, {@code concept_id} 오름차순)
      * @param files 선별 파일 전체 (id 오름차순)
      * @return 저장할 문항 (순서 = 문항 번호). 실패하면 빈 목록
      */
     public List<GeneratedQuestion> generate(
             Analysis analysis, List<LinkedConcept> concepts, List<AnalysisFile> files) {
+        return generateChecked(analysis, concepts, files).questions();
+    }
+
+    /** {@link #generate}와 같고 점검 결과를 함께 돌려준다. */
+    public Result generateChecked(
+            Analysis analysis, List<LinkedConcept> concepts, List<AnalysisFile> files) {
         QuizPrompts.Input input = QuizPrompts.input(concepts, files, properties);
+        String projectName = ExplainPrompts.escapeDelimiters(analysis.getProjectName());
         String prompt =
                 templates.render(
                         LlmStage.QUIZ,
                         analysis.getLevel(),
                         Map.of(
-                                "projectName",
-                                        ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
+                                "projectName", projectName,
                                 "concepts", input.concepts(),
                                 "misconceptions", input.misconceptions(),
                                 "files", input.files()));
-        LlmRequest request =
-                new LlmRequest(
-                        LlmStage.QUIZ,
-                        analysis.getLevel(),
-                        prompt,
-                        analysis.getUserId(),
-                        analysis.getId());
+        List<GeneratedQuestion> questions;
         try {
-            return LlmJsonCall.call(
-                            llm,
-                            request,
-                            root ->
-                                    QuizResponseParser.parse(
-                                            root,
-                                            input.conceptIds(),
-                                            analysis.getId(),
-                                            properties.minQuestions(),
-                                            properties.maxQuestions()))
-                    .orElseGet(
-                            () -> {
-                                log.warn("분석 {} 퀴즈 생성: 형식 오류로 퀴즈 없이 계속", analysis.getId());
-                                return List.of();
-                            });
+            questions =
+                    LlmJsonCall.call(
+                                    llm,
+                                    request(LlmStage.QUIZ, analysis, prompt),
+                                    root ->
+                                            QuizResponseParser.parse(
+                                                    root,
+                                                    input.conceptIds(),
+                                                    analysis.getId(),
+                                                    properties.minQuestions(),
+                                                    properties.maxQuestions()))
+                            .orElseGet(
+                                    () -> {
+                                        log.warn("분석 {} 퀴즈 생성: 형식 오류로 퀴즈 없이 계속", analysis.getId());
+                                        return List.of();
+                                    });
         } catch (BusinessException e) {
             log.warn("분석 {} 퀴즈 생성: LLM 실패로 퀴즈 없이 계속 ({})", analysis.getId(), e.getErrorCode());
-            return List.of();
+            return new Result(List.of(), 0, false);
         }
+        if (questions.isEmpty()) {
+            return new Result(List.of(), 0, false);
+        }
+        return check(analysis, projectName, input, questions);
+    }
+
+    private Result check(
+            Analysis analysis,
+            String projectName,
+            QuizPrompts.Input input,
+            List<GeneratedQuestion> questions) {
+        String prompt =
+                templates.render(
+                        LlmStage.QUIZ_CHECK,
+                        Map.of(
+                                "projectName", projectName,
+                                "questions", QuizCheck.questions(questions),
+                                "files", input.files()));
+        Optional<Map<Integer, String>> rejected;
+        try {
+            rejected =
+                    LlmJsonCall.call(
+                            llm,
+                            request(LlmStage.QUIZ_CHECK, analysis, prompt),
+                            root -> QuizCheck.rejected(root, questions.size()));
+        } catch (BusinessException e) {
+            log.warn("분석 {} 퀴즈 점검: LLM 실패로 점검 없이 저장 ({})", analysis.getId(), e.getErrorCode());
+            return new Result(questions, 0, true);
+        }
+        if (rejected.isEmpty()) {
+            log.warn("분석 {} 퀴즈 점검: 형식 오류로 점검 없이 저장", analysis.getId());
+            return new Result(questions, 0, true);
+        }
+        Map<Integer, String> removed = rejected.get();
+        if (!removed.isEmpty()) {
+            log.info(
+                    "분석 {} 퀴즈 점검: {}문항 중 {}문항 제외 {}",
+                    analysis.getId(),
+                    questions.size(),
+                    removed.size(),
+                    removed);
+        }
+        return new Result(QuizCheck.keep(questions, removed.keySet()), removed.size(), false);
+    }
+
+    private static LlmRequest request(LlmStage stage, Analysis analysis, String prompt) {
+        return new LlmRequest(
+                stage, analysis.getLevel(), prompt, analysis.getUserId(), analysis.getId());
     }
 }
