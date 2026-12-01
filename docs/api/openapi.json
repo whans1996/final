@@ -532,7 +532,11 @@
         "description" : "이번 버전에서 바뀐 부분",
         "properties" : {
           "base" : {
-            "$ref" : "#/components/schemas/Base",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Base"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "비교한 기준 버전. 기준 분석이 없으면(첫 분석·다른 수준만 있음) null"
           },
           "files" : {
@@ -690,7 +694,11 @@
             "type" : "boolean"
           },
           "overview" : {
-            "$ref" : "#/components/schemas/AnalysisOverview",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AnalysisOverview"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "프로젝트 개요. 개요 생성 전·실패 시 null"
           },
           "owner" : {
@@ -748,7 +756,11 @@
             "type" : [ "string", "null" ]
           },
           "version" : {
-            "$ref" : "#/components/schemas/AnalysisVersionRefResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/AnalysisVersionRefResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null"
           }
         },
@@ -1217,9 +1229,12 @@
             "type" : "integer"
           },
           "participation" : {
-            "$ref" : "#/components/schemas/ChallengeProgressResponse",
-            "description" : "내 참여·달성도 (비로그인이거나 참여하지 않았으면 null)",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ChallengeProgressResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "내 참여·달성도 (비로그인이거나 참여하지 않았으면 null)"
           },
           "startDate" : {
             "description" : "시작일",
@@ -2430,7 +2445,11 @@
             "type" : [ "string", "null" ]
           },
           "latest" : {
-            "$ref" : "#/components/schemas/LatestCommit",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LatestCommit"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "기본 브랜치 최신 커밋. 조회하지 못했거나 ZIP이면 null"
           },
           "status" : {
@@ -2604,7 +2623,11 @@
         "description" : "멤버별 이해도",
         "properties" : {
           "lastAttempt" : {
-            "$ref" : "#/components/schemas/LastAttemptResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LastAttemptResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "가장 최근 풀이 (안 풀었으면 null)"
           },
           "modules" : {
@@ -2884,9 +2907,12 @@
         "description" : "알림 항목",
         "properties" : {
           "actor" : {
-            "$ref" : "#/components/schemas/NotificationActorResponse",
-            "description" : "일으킨 회원. 없는 알림(챌린지 달성 등)은 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NotificationActorResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "일으킨 회원. 없는 알림(챌린지 달성 등)은 null"
           },
           "createdAt" : {
             "description" : "알림 시각",
@@ -3312,9 +3338,12 @@
             "type" : "integer"
           },
           "participation" : {
-            "$ref" : "#/components/schemas/ChallengeProgressResponse",
-            "description" : "내 참여·달성도 (참여하지 않았으면 null)",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ChallengeProgressResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "내 참여·달성도 (참여하지 않았으면 null)"
           }
         },
         "required" : [ "joined", "participantCount", "participation" ],
@@ -3391,9 +3420,12 @@
         "description" : "게시글 상세",
         "properties" : {
           "analysis" : {
-            "$ref" : "#/components/schemas/PostAnalysisAttachment",
-            "description" : "분석 첨부",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PostAnalysisAttachment"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "분석 첨부"
           },
           "authorId" : {
             "description" : "작성자 ID (탈퇴한 회원이면 null)",
@@ -3419,9 +3451,12 @@
             "type" : "integer"
           },
           "concept" : {
-            "$ref" : "#/components/schemas/PostConceptAttachment",
-            "description" : "개념 카드 첨부",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PostConceptAttachment"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "개념 카드 첨부"
           },
           "content" : {
             "description" : "본문 (글자 그대로. 화면은 HTML로 해석하지 않는다)",
@@ -3686,7 +3721,11 @@
             "type" : "string"
           },
           "latestVersion" : {
-            "$ref" : "#/components/schemas/ProjectVersionResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ProjectVersionResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "번호가 가장 큰 버전 (삭제하지 않은 분석이 붙은 것). 첫 분석이 아직 FETCHING이거나 실패했으면 null"
           },
           "levels" : {
@@ -3982,7 +4021,11 @@
             "type" : "integer"
           },
           "lastAttempt" : {
-            "$ref" : "#/components/schemas/LastAttemptResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LastAttemptResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "내 가장 최근 풀이. 풀이가 없으면 null"
           },
           "questions" : {
@@ -4019,7 +4062,11 @@
             "type" : "array"
           },
           "concept" : {
-            "$ref" : "#/components/schemas/ConceptSummaryResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ConceptSummaryResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "관련 개념 카드. 없거나 공개되지 않은 카드면 null"
           },
           "correct" : {
@@ -4050,7 +4097,11 @@
             "type" : "integer"
           },
           "review" : {
-            "$ref" : "#/components/schemas/ReviewOutcome",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ReviewOutcome"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null"
           },
           "selectedIndex" : {
@@ -4532,7 +4583,11 @@
             "type" : "string"
           },
           "myLastAttempt" : {
-            "$ref" : "#/components/schemas/LastAttemptResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LastAttemptResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "내 가장 최근 풀이 (안 풀었으면 null)"
           },
           "projectName" : {
@@ -4599,7 +4654,11 @@
             "type" : "boolean"
           },
           "attempt" : {
-            "$ref" : "#/components/schemas/LastAttemptResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/LastAttemptResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "기간 안의 가장 최근 풀이 (없으면 null)"
           },
           "nickname" : {
@@ -5139,7 +5198,11 @@
         "description" : "오답 노트의 개념 묶음",
         "properties" : {
           "concept" : {
-            "$ref" : "#/components/schemas/ConceptSummaryResponse",
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ConceptSummaryResponse"
+            }, {
+              "type" : "null"
+            } ],
             "description" : "관련 개념 카드. 개념이 없거나 공개되지 않은 문항 묶음이면 null"
           },
           "items" : {

@@ -7,8 +7,8 @@ import java.util.List;
 /** 이번 버전에서 바뀐 부분 (P-1b AC8·AC9). 기준 분석이 없으면 base는 null, 개수는 0, 목록은 비어 있다. */
 @Schema(description = "이번 버전에서 바뀐 부분")
 public record AnalysisChangesResponse(
-        // $ref에 nullable=true를 붙이면 springdoc(OAS 3.1)이 "항상 null"로 읽히게 써서 붙이지 않는다
-        @Schema(description = "비교한 기준 버전. 기준 분석이 없으면(첫 분석·다른 수준만 있음) null") Base base,
+        @Schema(nullable = true, description = "비교한 기준 버전. 기준 분석이 없으면(첫 분석·다른 수준만 있음) null")
+                Base base,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "개수 요약") Summary summary,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
