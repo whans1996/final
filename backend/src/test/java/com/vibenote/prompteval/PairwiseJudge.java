@@ -36,6 +36,7 @@ final class PairwiseJudge {
 
     private final LlmClient client;
     private final long seed;
+    private final List<Map<String, String>> failures = new ArrayList<>();
     private final String template = EvalGrader.resource("judge/pairwise.md");
 
     PairwiseJudge(LlmClient client, long seed) {
@@ -122,6 +123,7 @@ final class PairwiseJudge {
         }
         details.put("pairwise", perUnit);
         details.put("pairwiseUnmatched", unmatched);
+        details.put("pairwiseFailures", failures);
 
         int[] total = new int[4];
         Map<String, Object> stages = new LinkedHashMap<>();
@@ -240,16 +242,16 @@ final class PairwiseJudge {
                         .replace("{{pairs}}", items.toString().strip());
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                List<String> winners =
-                        parse(
-                                client.complete(new LlmRequest(call.llmStage(), null, prompt))
-                                        .content(),
-                                ids);
+                String content =
+                        client.complete(new LlmRequest(call.llmStage(), null, prompt)).content();
+                List<String> winners = parse(content, ids);
                 if (winners != null) {
                     return winners;
                 }
+                failures.add(RubricJudge.failure(call.key(), content, null));
             } catch (RuntimeException e) {
-                System.out.printf("[prompt-grade] 쌍 비교 실패 (%s): %s%n", call.key(), e.getMessage());
+                // 응답·key는 details.pairwiseFailures에만 남긴다 (AC10)
+                failures.add(RubricJudge.failure(call.key(), null, e.getMessage()));
             }
         }
         return null;

@@ -154,13 +154,19 @@ class RubricJudgeTest {
                     return new LlmResponse(content, "gemini-test", 1, 1);
                 };
 
-        JsonNode rubric =
-                JSON.valueToTree(new RubricJudge(judge).levels(report(), new LinkedHashMap<>()));
+        Map<String, Object> details = new LinkedHashMap<>();
+        JsonNode rubric = JSON.valueToTree(new RubricJudge(judge).levels(report(), details));
 
         assertThat(call[0]).isEqualTo(7);
         assertThat(rubric.path("scored").asInt()).isEqualTo(9);
         assertThat(rubric.path("excluded").asInt()).isEqualTo(3);
         assertThat(rubric.path("byStage").path("file").asDouble()).isCloseTo(4.0, within(EPS));
+        // 실패 4번(형식 오류 3·예외 1)의 응답 앞부분·오류는 details에만 남는다 (실호출에서 원인을 보려고)
+        JsonNode failures = JSON.valueToTree(details).path("rubricFailures");
+        assertThat(failures.size()).isEqualTo(4);
+        assertThat(failures.get(0).path("response").asString()).startsWith("채점 결과는");
+        assertThat(failures.get(3).path("error").asString()).contains("429");
+        assertThat(failures.get(1).path("key").asString()).isEqualTo(GradeFixtures.API);
     }
 
     @Test

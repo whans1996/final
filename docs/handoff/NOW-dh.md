@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 23:41 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/E-2-rubric-pairwise
+갱신: 2026-12-01 23:54 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/E-2-rubric-pairwise
 
 ## 현재 기능
 
@@ -18,11 +18,11 @@
 - ✅ 문서: prompt-evaluator 에이전트(명령·예상 호출·EV-1r 순서), 08 E-2 채점기 보강, 09 DS-04 사용 기능, spec 체크리스트
 
 ## 바로 다음 할 일
-1. 사용자에게 dev 실호출 확인 여부를 묻는다: DS-02-01 v1·v2 보고서가 `.harness/prompt-eval/`에 있어야 한다 (없으면 생략하고 PR 본문에 "실호출 미확인, EV-1r에서 첫 실행"으로 적는다)
-2. `/pr-review` (새 세션 권장): reviewer·verifier. PR 본문 `Roadmap: E-2`, @JoonseobKim 멘션(로드맵 EV-1r·EV-2·WBS, `application.yml` 주석, prompt-evaluator 에이전트)
+1. dev 실호출 1차(v2 dev 보고서, Gemini 43회): D 기준표 8 key 중 5개·E senior 세트가 빠짐(예외 로그 없음 → 형식 오류 추정, 서브에이전트가 보고한 429 줄은 결과 XML에 없음). `details.rubricFailures`·`pairwiseFailures`(응답 앞 300자·오류) 추가함 → 사용자 승인 뒤 같은 명령으로 다시 채점해 원인 확인 (`promptGrade -Preport=../.harness/prompt-eval/20261201-183647-DS-02-01-all.json`)
+2. 원인에 맞춰 파서·프롬프트 수정(테스트 먼저) → `/pr-review` (Roadmap: E-2, @JoonseobKim 멘션)
 
 ## 막힌 점 / 결정 필요
-- 없음
+- 실호출 형식 오류 원인 미확인 (재실행 승인 필요)
 
 ## 주의
 - 앱 코드·API·DB 변경 없음 (prompteval 테스트 소스만). `LevelJudge`·`QuizCheck` 입력 불변 (F-27b AC11)

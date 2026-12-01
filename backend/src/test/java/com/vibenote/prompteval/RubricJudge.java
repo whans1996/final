@@ -27,6 +27,7 @@ final class RubricJudge {
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     private final LlmClient client;
+    private final List<Map<String, String>> failures = new ArrayList<>();
     private final String levelTemplate = EvalGrader.resource("judge/rubric-level.md");
     private final String quizTemplate = EvalGrader.resource("judge/rubric-quiz.md");
 
@@ -91,6 +92,7 @@ final class RubricJudge {
                     });
         }
         details.put("levelRubric", perKey);
+        details.put("rubricFailures", failures);
 
         List<Integer> all = byLevel.values().stream().flatMap(List::stream).toList();
         Map<String, Object> rubric = new LinkedHashMap<>();
@@ -137,6 +139,7 @@ final class RubricJudge {
             }
         }
         details.put("quizRubric", perLevel);
+        details.put("rubricFailures", failures);
 
         Map<String, Object> rubric = new LinkedHashMap<>();
         List<Double> means = new ArrayList<>();
@@ -184,21 +187,39 @@ final class RubricJudge {
         };
     }
 
-    /** 형식이 틀리거나 호출이 실패하면 한 번 더 묻는다. 두 번 다 실패하면 null. */
+    /**
+     * 형식이 틀리거나 호출이 실패하면 한 번 더 묻는다. 두 번 다 실패하면 null. 실패마다 응답 앞부분이나 오류를 {@code
+     * details.rubricFailures}에 남긴다 (응답에 key가 섞일 수 있어 콘솔에는 쓰지 않는다, AC10).
+     */
     private <T> T ask(LlmStage stage, String prompt, Function<String, T> parse, String what) {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                T parsed =
-                        parse.apply(client.complete(new LlmRequest(stage, null, prompt)).content());
+                String content = client.complete(new LlmRequest(stage, null, prompt)).content();
+                T parsed = parse.apply(content);
                 if (parsed != null) {
                     return parsed;
                 }
+                failures.add(failure(what, content, null));
             } catch (RuntimeException e) {
                 // 한도 초과·타임아웃도 형식 오류처럼 한 번 더 묻고, 또 실패하면 이 묶음만 뺀다
-                System.out.printf("[prompt-grade] 기준표 판정 실패 (%s): %s%n", what, e.getMessage());
+                failures.add(failure(what, null, e.getMessage()));
             }
         }
         return null;
+    }
+
+    /** 판정 실패 기록 하나: key, 응답 앞 300자 또는 오류 메시지. */
+    static Map<String, String> failure(String key, String response, String error) {
+        Map<String, String> failure = new LinkedHashMap<>();
+        failure.put("key", key);
+        if (response != null) {
+            failure.put(
+                    "response", response.length() > 300 ? response.substring(0, 300) : response);
+        }
+        if (error != null) {
+            failure.put("error", error);
+        }
+        return failure;
     }
 
     /** {@code {"items":[{"id","score"}]}}: id마다 한 번, 점수 1~5 정수. 아니면 null. */
