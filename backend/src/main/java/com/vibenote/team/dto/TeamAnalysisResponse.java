@@ -37,7 +37,8 @@ public record TeamAnalysisResponse(
                         description = "지금 멤버 중 한 번 이상 푼 사람 수",
                         example = "2")
                 int solvedMemberCount,
-        @Schema(description = "내 가장 최근 풀이 (안 풀었으면 null)") LastAttemptResponse myLastAttempt,
+        @Schema(nullable = true, description = "내 가장 최근 풀이 (안 풀었으면 null)")
+                LastAttemptResponse myLastAttempt,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "내가 공유한 사람이거나 팀장이면 true",

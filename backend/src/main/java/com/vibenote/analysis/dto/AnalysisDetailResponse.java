@@ -81,8 +81,8 @@ public record AnalysisDetailResponse(
                                         + " 처리 중이면 그 시점까지의 기록으로 계산한다 (F-27)",
                         example = "false")
                 boolean liteMode,
-        // $ref에 nullable=true를 붙이면 springdoc(OAS 3.1)이 "type": "null"을 함께 써서 "항상 null"로 읽힌다
-        @Schema(description = "프로젝트 개요. 개요 생성 전·실패 시 null") AnalysisOverview overview,
+        @Schema(nullable = true, description = "프로젝트 개요. 개요 생성 전·실패 시 null")
+                AnalysisOverview overview,
         @Schema(
                         description =
                                 "퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음)."
@@ -98,8 +98,9 @@ public record AnalysisDetailResponse(
                 int quizRegenerationsLeft,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "붙은 프로젝트 (P-1a)")
                 AnalysisProjectRefResponse project,
-        // overview와 같은 이유로 $ref에 nullable=true를 붙이지 않는다
-        @Schema(description = "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null")
+        @Schema(
+                        nullable = true,
+                        description = "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null")
                 AnalysisVersionRefResponse version,
         @Schema(
                         description =

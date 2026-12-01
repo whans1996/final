@@ -20,7 +20,8 @@ public record TeamChallengeMemberResponse(
                         allowableValues = {"OWNER", "MEMBER"},
                         example = "OWNER")
                 TeamRole role,
-        @Schema(description = "기간 안의 가장 최근 풀이 (없으면 null)") LastAttemptResponse attempt,
+        @Schema(nullable = true, description = "기간 안의 가장 최근 풀이 (없으면 null)")
+                LastAttemptResponse attempt,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "달성 여부 (score × 100 ≥ 목표 정답률 × total)",

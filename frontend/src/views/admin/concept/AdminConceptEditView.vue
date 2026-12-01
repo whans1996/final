@@ -123,8 +123,14 @@ function listLocation() {
 
 const backToList = (notice) => router.push({ ...listLocation(), state: { notice } })
 
+const HIDE_CONFIRM =
+  '이 카드를 숨기면 카드 목록·검색·추천에서 빠지고, 분석에서 다시 추출되어도 새 초안이 생기지 않습니다. 숨길까요?'
+
 async function save(nextStatus) {
   if (saving.value) return
+  // 공개·초안 카드를 숨길 때만 확인한다. 이미 숨긴 카드의 "저장"은 묻지 않는다 (#205)
+  const hiding = nextStatus === 'HIDDEN' && status.value !== 'HIDDEN'
+  if (hiding && !window.confirm(HIDE_CONFIRM)) return
   saving.value = true
   fieldErrors.value = {}
   submitError.value = ''
