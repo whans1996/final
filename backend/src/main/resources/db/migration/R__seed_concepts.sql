@@ -4870,7 +4870,7 @@ offset 계산을 SQL 밖에서 하는 이유는 SQL에는 값만 바인딩하는
 MyBatis는 페이징 전용 문법을 두지 않고 SQL을 그대로 쓰게 한다. 대신 `<sql>` 조각을 로딩 시점에 정적으로 끼워 넣는 재사용 수단을 준다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
 
 ## 포기한 것
-SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 뒤쪽은 무시된다.
+SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 databaseId가 없는 쪽이 무시된다.
 
 ## 다른 선택지와 위험
 - 정렬을 `${}`로 바꾸는 것은 빠른 방법이지만, 문서가 경고하듯 사용자 입력을 그대로 넘기면 SQL 주입에 노출된다.
@@ -6469,7 +6469,7 @@ EXPLAIN SELECT id, joined_on FROM member WHERE first_name = ''Minsu'';',
  '격리 수준은 동시에 도는 트랜잭션들이 서로의 변경을 얼마나 보게 할지 정하는 설정이다. InnoDB는 네 가지를 제공하고 기본값은 REPEATABLE READ이며, 성능과 일관성 사이에서 고른다.',
  '여러 사람이 같은 장부를 동시에 고칠 때, 남이 고치는 중인 내용을 언제부터 볼 수 있게 할지 정하는 규칙이에요. 엄격할수록 헷갈림은 줄지만 서로 기다리는 일이 늘어요.', '스프링에서는 `@Transactional(isolation = Isolation.READ_COMMITTED)`처럼 메서드마다 격리 수준을 정하고, 적지 않으면 MySQL 기본값 `REPEATABLE READ`를 따른다. 현재 값은 `SELECT @@transaction_isolation`으로 확인한다.', '격리 수준은 "한 트랜잭션 안에서 결과가 흔들리지 않음"과 "잠금·대기 비용"을 맞바꾸는 손잡이다. 기본 `REPEATABLE READ`는 일관된 스냅샷을 얻는 대신 잠금 범위가 넓고, `READ COMMITTED`는 잠금을 줄이는 대신 조회마다 결과가 달라질 수 있다.',
  '## 핵심
-- 격리 수준은 한 트랜잭션이 다른 트랜잭션의 커밋된 변경을 언제부터 보느냐를 정한다. 단계는 `READ UNCOMMITTED`, `READ COMMITTED`, `REPEATABLE READ`, `SERIALIZABLE` 네 가지이고 InnoDB 기본값은 `REPEATABLE READ`다.
+- 격리 수준은 한 트랜잭션이 다른 트랜잭션의 변경을 언제부터, 커밋 전 값까지 볼지를 정한다. 단계는 `READ UNCOMMITTED`, `READ COMMITTED`, `REPEATABLE READ`, `SERIALIZABLE` 네 가지이고 InnoDB 기본값은 `REPEATABLE READ`다.
 - 스프링 `@Transactional`은 격리 수준을 적지 않으면(`Isolation.DEFAULT`) DB 설정을 그대로 따른다. 메서드마다 바꾸려면 `@Transactional(isolation = Isolation.READ_COMMITTED)`처럼 적는다.
 - `REPEATABLE READ`에서는 한 트랜잭션 안에서 같은 조회를 반복해도 처음 읽은 기준(스냅샷)으로 같은 결과가 나온다.
 - `READ COMMITTED`에서는 조회할 때마다 그 순간까지 커밋된 값을 본다.

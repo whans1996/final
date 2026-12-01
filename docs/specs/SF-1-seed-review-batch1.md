@@ -165,6 +165,18 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | spring/transaction-propagation | ③ | 고침 | body 주의: "안쪽 REQUIRED 메서드에서 예외를 잡아 삼켜도" → "안쪽 REQUIRED 메서드가 던진 예외를 바깥에서 잡아 삼켜도" (안쪽 메서드 안에서 잡으면 프록시까지 예외가 오지 않아 rollback-only가 표시되지 않음) · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html#tx-propagation-required |
 | typescript/type-assertion | ③ | 이상 없음 | 판정 실패는 판정 뒤 핸드북 페이지가 바뀐 단락 번호 문제. 내용은 https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions 와 맞음 |
 | web/rest-http-methods | ③ | 고침 | body-junior 멱등과 안전: "POST는 멱등이 아니다. 그래서" → "POST는 안전하지 않은 메서드라" (캐시 재사용 불가 이유는 unsafe) · https://www.rfc-editor.org/rfc/rfc9110#section-9.3.3 |
+| database/datetime-types | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/datetime.html (브라우저) · TIMESTAMP 범위·time_zone 변환 |
+| database/explain | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/explain-output.html (브라우저) · type·Extra 표 |
+| database/group-by-aggregate | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html (브라우저) · 행이 없으면 SUM() NULL. MyBatis 기본형 NULL 반환 실패는 실제 동작이나 DS-01 근거 없음(② 대상 아님) |
+| database/index | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html (브라우저) · leftmost prefix |
+| database/isolation-level | ④ | 고침 | body 핵심 첫 줄: "다른 트랜잭션의 커밋된 변경을 언제부터 보느냐" → "다른 트랜잭션의 변경을 언제부터, 커밋 전 값까지 볼지" (바로 뒤 READ UNCOMMITTED와 어긋남) · https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html |
+| database/join | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/join.html (브라우저) · LEFT JOIN NULL 채움 |
+| database/locking-read | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html (브라우저) · NOWAIT·SKIP LOCKED |
+| database/primary-foreign-key | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html (브라우저) · 정수 FK 크기·부호 |
+| database/upsert | ④ | 이상 없음 | https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html (브라우저) · 영향 행 수 1·2·0 |
+| mybatis/paging | ④ | 고침 | body-senior 포기한 것: "databaseId가 있는 것과 없는 것이 함께 있으면 뒤쪽은 무시된다" → "databaseId가 없는 쪽이 무시된다" · https://mybatis.org/mybatis-3/ko/configuration.html#databaseIdProvider ("the latter will be discarded"). reference(MySQL select.html, 결정로그 236)는 바꾸지 않고 sqlmap-xml.html 제안을 부록 C로 넘긴다. flushInterval 문장은 MyBatis 문서 표현과 같아 그대로 |
+
+> A-3 합계 (12-01): 14장 · 이상 없음 10 · 고침 4 (transaction-propagation·rest-http-methods·isolation-level·paging). 고친 4건은 판정기가 못 본(③ 실패·④ 403) 사실 오류다. ④ 카드는 판정 결과가 없어(열림 실패) 고쳐도 `판정 낡음`이 되지 않는다 → AC8 대조는 "낡음 수 = 고친 카드 수 − 고친 ④ 카드 수"로 한다 (12-01: 낡음 4 = 고친 6 − ④ 2).
 
 ## 부록 B. 이해도 표본
 
