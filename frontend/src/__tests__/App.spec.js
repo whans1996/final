@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -21,6 +21,13 @@ vi.mock('@/api/challenges', () => ({
 vi.mock('@/api/recommendations', () => ({
   fetchRecommendations: vi.fn().mockResolvedValue({ items: [] }),
 }))
+
+// 셸만 보는 테스트라 랜딩 스크롤 연출(U-1d)을 끈다. 켜 두면 로그아웃 뒤 랜딩이 GSAP를 동적 import하고, jsdom에 없는
+// ResizeObserver로 실패하며, 부하에서는 그 import가 테스트 시간을 잡아먹는다 (#288)
+vi.mock('@/composables/useReducedMotion', async () => {
+  const { readonly, ref } = await import('vue')
+  return { useReducedMotion: () => readonly(ref(true)) }
+})
 
 const Page = { template: '<p id="page">본문</p>' }
 // 실제 route에 더해 셸 선택만 보는 가짜 화면 (F-29b에는 bare를 쓰는 실제 route가 없다)
@@ -57,6 +64,12 @@ const topLinks = (wrapper) => wrapper.findAll('header nav a').map((a) => a.text(
 const contentWidth = (wrapper) => wrapper.find('#main > div').classes()
 
 describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
+  // 대시보드는 lazy route라 첫 테스트 안에서 청크를 변환·import한다. 부하(pre-push의 BE·FE 동시 검증)에서는
+  // 그것만으로 테스트 제한 5초를 넘으므로 시간 제한이 넉넉한 훅에서 미리 받는다 (#288)
+  beforeAll(async () => {
+    await routes.find((route) => route.name === 'dashboard').component()
+  }, 60_000)
+
   afterEach(() => {
     document.body.innerHTML = ''
     vi.clearAllMocks()
@@ -147,10 +160,10 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     ;[...document.querySelectorAll('[role="menuitem"]')]
       .find((el) => el.textContent.trim() === '로그아웃')
       .click()
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
     await flushPromises()
 
     expect(useAuthStore().isLoggedIn).toBe(false)
-    expect(router.currentRoute.value.name).toBe('home')
     expect(fetchReviewPlans).toHaveBeenCalledTimes(1)
     expect(wrapper.find('aside').exists()).toBe(false)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
