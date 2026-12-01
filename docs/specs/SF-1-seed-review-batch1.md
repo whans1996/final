@@ -165,23 +165,23 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | cs/utf8-unicode | 36 | 2 | 0 | 0 | 11 | 23 | 그 밖 권고·조건형으로 바꿈 1 |
 | javascript/optional-chaining-nullish | 19 | 1 | 0 | 0 | 7 | 11 | 그 밖 권고·조건형으로 바꿈 1 |
 | security/authentication-authorization | 16 | 1 | 1 | 0 | 7 | 7 | beginner #18 Role 정의 → "사용자 종류를 나타내는 권한, `ROLE_` 접두어" · https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html#authz-authorities |
-| security/csrf | 17 | 1 | 3 | 0 | 2 | 11 | body #9 "경로 제한(Path)" 삭제 (Path는 보안 수단 아님) · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie<br>body #8 "인증을 `Authorization: Bearer` 헤더로만 하는 API(…" → "브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 J…"<br>body-senior #46 "보호를 기본값으로 켜고 끄는 쪽을 명시적으로 만든 것이 핵심이다.…" → "보호가 기본으로 켜져 있어 끄려면 코드로 명시해야 한다.…"<br>그 밖 권고·조건형으로 바꿈 1 |
+| security/csrf | 17 | 1 | 3 | 0 | 2 | 11 | body #9 "경로 제한(Path)" 삭제 (Path는 보안 수단 아님) · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie<br>body #8 "인증을 `Authorization: Bearer` 헤더로만 하는 API(…" → "브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 J…" · https://docs.spring.io/spring-security/reference/features/exploits/csrf.html#csrf-when<br>body-senior #46 "보호를 기본값으로 켜고 끄는 쪽을 명시적으로 만든 것이 핵심이다.…" → "보호가 기본으로 켜져 있어 끄려면 코드로 명시해야 한다.…" · https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html#disable-csrf<br>그 밖 권고·조건형으로 바꿈 1 |
 | security/exception-handling | 15 | 1 | 0 | 0 | 10 | 4 | 그 밖 권고·조건형으로 바꿈 2 |
 | security/method-security | 31 | 1 | 0 | 0 | 8 | 22 | 그 밖 권고·조건형으로 바꿈 2 |
-| security/oauth2-login | 24 | 1 | 2 | 0 | 11 | 10 | body #7 "처음 로그인한 사용자는 `OAuth2UserService`를 구현해 우리…" → "`OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 …"<br>body-senior #52 "`user-name-attribute`를 잘못 지정하면 사용자 식별 기준…" → "`user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다.…"<br>그 밖 권고·조건형으로 바꿈 7 |
+| security/oauth2-login | 24 | 1 | 2 | 0 | 11 | 10 | body #7 "처음 로그인한 사용자는 `OAuth2UserService`를 구현해 우리…" → "`OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 …" · https://docs.spring.io/spring-security/reference/servlet/oauth2/login/advanced.html#oauth2login-advanced-map-authorities-oauth2userservice<br>body-senior #52 "`user-name-attribute`를 잘못 지정하면 사용자 식별 기준…" → "`user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다.…" · https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html#oauth2login-boot-property-mappings<br>그 밖 권고·조건형으로 바꿈 7 |
 | security/security-filter-chain | 17 | 4 | 0 | 0 | 3 | 10 | 그 밖 권고·조건형으로 바꿈 3 |
 | security/security-test | 18 | 1 | 0 | 0 | 8 | 9 | - |
 | security/session-management | 19 | 1 | 0 | 1 | 6 | 11 | body #9 지움 "세션 기반 설정을 그대로 두는 AI 코드가 흔하다."<br>그 밖 권고·조건형으로 바꿈 1 |
 | spring/configuration-properties | 13 | 2 | 2 | 0 | 1 | 8 | body #7 "환경변수로" → "환경변수나 configtree처럼 파일 밖에서" · https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.configtree<br>senior #48 "빈 `Optional`이 바인딩" → "빈 `Optional`이 아니라 `null`이 바인딩" (사실 오류) · https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.typesafe-configuration-properties.constructor-binding<br>그 밖 권고·조건형으로 바꿈 1 |
-| spring/layered-architecture | 14 | 1 | 1 | 0 | 8 | 4 | body-junior #39 "스캔이 먼저 끝나야 어떤 구현(예: `@Repository`가 붙은 `J…" → "스캔이 후보 클래스(예: `@Repository`가 붙은 `JpaMovieFinder`)를 빈으로 등록해야 …"<br>그 밖 권고·조건형으로 바꿈 6 |
-| spring/logging | 16 | 1 | 4 | 0 | 8 | 3 | body #11·#12 "`System.out.println`은 레벨·시간·스레드 정보가 없고 끌…" → "로거를 쓰면 시간·레벨·스레드 정보가 붙고 레벨로 출력을 조절할 수 있으니, 서버 코드에서는 `System.…"<br>body-junior #42 "2. 그 로거에 설정된 레벨과 비교한다.…" → "2. 그 로거에 설정한 레벨(`logging.level.<이름>`)보다 낮은 메시지는 걸러진다.…"<br>body-junior #46 "레벨 판단이 출력보다 먼저인 이유는 끈 레벨의 메시지를 어디에도 쓰지 않…" → "레벨로 먼저 거르므로 끈 레벨의 메시지는 콘솔에도 파일에도 남지 않는다.…"<br>그 밖 권고·조건형으로 바꿈 8 |
+| spring/layered-architecture | 14 | 1 | 1 | 0 | 8 | 4 | body-junior #39 "스캔이 먼저 끝나야 어떤 구현(예: `@Repository`가 붙은 `J…" → "스캔이 후보 클래스(예: `@Repository`가 붙은 `JpaMovieFinder`)를 빈으로 등록해야 …" · https://docs.spring.io/spring-framework/reference/core/beans/classpath-scanning.html#beans-scanning-autodetection<br>그 밖 권고·조건형으로 바꿈 6 |
+| spring/logging | 16 | 1 | 3 | 0 | 9 | 3 | body #11·#12 "`System.out.println`은 레벨·시간·스레드 정보가 없고 끌…" → "로거를 쓰면 시간·레벨·스레드 정보가 붙고 레벨로 출력을 조절할 수 있으니, 서버 코드에서는 `System.…" · https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.log-format<br>body-junior #42 "2. 그 로거에 설정된 레벨과 비교한다.…" → "2. 그 로거에 설정한 레벨(`logging.level.<이름>`)보다 낮은 메시지는 걸러진다.…" · https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.log-levels<br>그 밖 권고·조건형으로 바꿈 9 (body-junior #46 설계 이유 문장 포함) |
 | spring/testcontainers | 12 | 1 | 0 | 0 | 3 | 8 | 그 밖 권고·조건형으로 바꿈 3 |
 | spring/transactional | 14 | 1 | 0 | 0 | 4 | 9 | 그 밖 권고·조건형으로 바꿈 2 |
-| web/jackson-json | 13 | 1 | 2 | 0 | 5 | 5 | body #4 "날짜(`LocalDateTime`)는 ISO-8601 문자열로 나간다.…" → "날짜(`LocalDateTime`) 형식은 `spring.jackson.*` 속성으로 바꿀 수 있다.…"<br>body #5 "`@JsonProperty`, `@JsonIgnore`로 이름과 포함 여…" → "Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를…"<br>그 밖 권고·조건형으로 바꿈 3 |
-| web/multipart-upload | 16 | 1 | 2 | 0 | 5 | 8 | body #11·#12 "확장자와 `Content-Type`은 클라이언트가 바꿀 수 있다. 허용 …" → "파일 이름은 클라이언트가 보낸 값이라 그대로 믿지 않고, `Content-Type`도 마찬가지로 본다. 허용…"<br>그 밖 권고·조건형으로 바꿈 2 |
+| web/jackson-json | 13 | 1 | 1 | 1 | 5 | 5 | body #4 지움 "날짜(`LocalDateTime`)는 ISO-8601 문자열로 나간다." (Boot 문서에 기본 형식 근거 없음. 형식을 바꾸는 속성은 Jackson 버전마다 달라 쓰지 않음)<br>body #5 "`@JsonProperty`, `@JsonIgnore`로 이름과 포함 여…" → "Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를…" · https://docs.spring.io/spring-framework/reference/web/webmvc/message-converters.html<br>그 밖 권고·조건형으로 바꿈 3 |
+| web/multipart-upload | 16 | 1 | 1 | 0 | 6 | 8 | body #11 "확장자와 `Content-Type`은 클라이언트가 바꿀 수 있다." → "파일 이름은 클라이언트가 보낸 값이라 그대로 믿지 않고, `Content-Type`도 마찬가지로 본다." · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/multipart/MultipartFile.html#getOriginalFilename() ("as supplied by the client")<br>그 밖 권고·조건형으로 바꿈 3 (body #12 허용 목록·매직 바이트 포함) |
 | web/request-binding | 13 | 1 | 0 | 0 | 7 | 5 | - |
 | web/response-entity | 14 | 1 | 0 | 0 | 4 | 9 | - |
-| **합계** | **431** | 28 | 17 | 1 | 141 | 244 | |
+| **합계** | **431** | 28 | 14 | 2 | 143 | 244 | |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패
 
@@ -214,7 +214,7 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | database/group-by-aggregate | ④ | ○ | ○ | △ | △ | senior: "빈 입력에 NULL" 일반화에 "(`COUNT`는 0)" 추가 |
 | database/locking-read | ④ | ○ | ○ | ○ | ○ | - |
 | database/primary-foreign-key | ④ | ○ | ○ | ○ | ○ | - |
-| java/completable-future | - | ○ | △ | ○ | △ | junior 핵심: `handle`·`whenComplete`·`exceptionally` 이름 추가 |
+| java/completable-future | - | ○ | △ | ○ | △ | junior 핵심(공통 body 핵심도 같이): `handle`·`whenComplete`·`exceptionally` 이름 추가 |
 | java/exception-custom | - | ○ | ○ | ○ | ○ | - |
 | java/pattern-matching-switch | - | ○ | △ | ○ | △ | junior 순서: 4. 위에서부터 첫 일치 case 하나만 실행 추가 |
 | java/virtual-thread | - | ○ | ○ | ○ | ○ | - |
@@ -223,7 +223,7 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | javascript/optional-chaining-nullish | ① | ○ | ○ | ○ | ○ | - |
 | mybatis/dynamic-sql | - | ○ | ○ | ○ | ○ | - |
 | mybatis/generated-keys | - | ○ | ○ | △ | △ | senior 위험: junior와 겹치는 keyColumn 항목 삭제 |
-| mybatis/n-plus-one | - | ○ | ○ | ○ | ✕ | K-3d로 넘김: 예제는 IN 일괄 조회인데 본문은 조인+resultMap 해법만 설명 → 예제나 본문 다시 쓰기 |
+| mybatis/n-plus-one | - | ○ | ○ | ○ | ✕ | 공통(예제 ≠ 본문) → K-3d로 넘김: 예제는 IN 일괄 조회인데 본문은 조인+resultMap 해법만 설명 → 예제나 본문 다시 쓰기 |
 | react/list-key | ① | ○ | ○ | ○ | ○ | - |
 | react/react-props | - | △ | ○ | △ | △ | beginner 용어: JSX 풀이 추가. senior 마지막 문단 되풀이는 부록 C |
 | react/use-memo-callback | - | ○ | ○ | ○ | ○ | - |
@@ -241,7 +241,7 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | typescript/mapped-types | - | ○ | ○ | △ | △ | senior: junior와 겹치는 TS 4.1 문장 삭제, 예제에 없는 이름(RemoveKindField·ExtractPII)을 예제 `RemoveKind`·설명으로 맞춤 |
 | typescript/strict-mode | - | ○ | ○ | ○ | ○ | - |
 | typescript/ts-generics | - | ○ | ○ | △ | △ | summary-senior: "제약과 기본값으로 균형" → "제약(`extends`)으로 균형" |
-| vue/composables | - | ○ | ○ | ○ | ✕ | K-3d로 넘김: 본문·beginner는 `useFetch(url)`·`toValue`·`watchEffect`인데 예제는 loader·run 방식 → 예제 다시 쓰기 |
+| vue/composables | - | ○ | ○ | ○ | ✕ | 공통(예제 ≠ 본문) → K-3d로 넘김: 본문·beginner는 `useFetch(url)`·`toValue`·`watchEffect`인데 예제는 loader·run 방식 → 예제 다시 쓰기 |
 | vue/computed-watch | - | △ | ○ | ○ | △ | beginner 용어: "선언적" 풀이 추가 |
 | vue/provide-inject | - | ○ | ○ | ○ | ○ | - |
 | web/filter-interceptor | - | ○ | ✕ | △ | ✕ | K-3d로 넘김: junior에 필터·인터셉터 구분과 호출 순서(Filter → DispatcherServlet → preHandle → postHandle → afterCompletion)가 없고 CORS·UrlHandlerFilter로 치우침. 예제(HandlerInterceptor)와 본문 짝이 안 맞음 → 절 다시 쓰기 |
@@ -272,7 +272,7 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | spring/spring-boot-test | ③ 표본 | body-junior 순서 (B) |
 | database/isolation-level | ④ | body 핵심 (A-3, 판정 결과 없음 → #280 뒤 판정) |
 | mybatis/paging | ④ | body-senior (A-3, 판정 결과 없음) |
-| database/group-by-aggregate | ④ 표본 | body-senior (B, 판정 결과 없음) |
+| database/group-by-aggregate | ④ 표본 | summary-senior (B, 판정 결과 없음) |
 | cs/base64 | ② | body-junior (A-2) |
 | security/authentication-authorization | ② | body-beginner 용어 (A-2) |
 | security/csrf | ② | body·body-senior (A-2) |
@@ -287,7 +287,7 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 | spring/transactional | ② 표본 | body·body-junior (A-2·B) |
 | web/jackson-json | ② | body (A-2) |
 | web/multipart-upload | ② | body (A-2) |
-| java/completable-future | 표본 | body-junior (B) |
+| java/completable-future | 표본 | body·body-junior (B) |
 | java/pattern-matching-switch | 표본 | body-junior 순서 (B) |
 | mybatis/generated-keys | 표본 | body-senior 위험 (B) |
 | react/react-props | 표본 | body-beginner 용어 (B) |

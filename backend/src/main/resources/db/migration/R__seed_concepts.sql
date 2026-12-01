@@ -47,7 +47,7 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
 - 서로 관계없는 작업 여러 개를 모두 끝낸 뒤에 다음 단계로 넘어가야 하는 코드에서 `allOf(c1, c2, c3).join()` 모양으로 보게 돼요.', '## 핵심
 - `supplyAsync(supplier)`는 값을 돌려주는 작업, `runAsync(runnable)`은 값 없는 작업을 비동기로 실행한다. executor를 주지 않으면 `ForkJoinPool.commonPool()`에서 돈다.
 - `thenApply`는 결과를 변환하고, `thenCompose`는 결과로 다음 `CompletionStage`를 만드는 작업을 잇고, `thenCombine`은 다른 단계와 결과를 합친다.
-- 결과와 예외를 함께 인자로 받는 함수를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다.
+- 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다. 예외일 때만 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `xxxAsync(..., executor)` 형태로 단계마다 실행할 executor를 지정할 수 있다.
 
 ## 순서
@@ -2411,7 +2411,7 @@ public class AnalysisStarter {
 ## 주의
 - 기본 설정은 unchecked 예외(`RuntimeException`)에서만 롤백한다. checked 예외는 커밋된다.
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
-- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출은 피하기를 권한다.',
+- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 되므로 피하기를 권한다.',
  '은행 송금을 떠올려 보세요. 내 계좌에서 돈이 빠지고 친구 계좌에 돈이 들어가야 송금이 끝나요. 만약 빼는 것만 되고 넣는 게 실패하면 돈이 사라지겠죠. 그래서 두 일을 하나로 묶어 "둘 다 되거나, 둘 다 안 된 것으로" 처리해요. 이 묶음을 트랜잭션이라고 해요.
 
 스프링에서는 메서드 위에 `@Transactional`을 붙이기만 하면 이 묶음 처리를 스프링이 대신 해 줘요. 트랜잭션을 시작하고 끝내는 코드를 내가 직접 쓰지 않아도 돼요.
@@ -2880,12 +2880,11 @@ public class WebConfig implements WebMvcConfigurer {
  'Jackson은 자바 객체와 JSON 글자 사이를 오가는 통역사예요. 스프링 부트가 이 통역사를 미리 준비해 두기 때문에 우리는 대부분 객체만 다루면 돼요.', '스프링 부트는 Jackson 3을 기본 라이브러리로 쓰고, 클래스패스에 Jackson이 있으면 `JsonMapper` 빈을 자동 구성한다. 직접 만든 `ValueSerializer`·`ValueDeserializer`는 `@JacksonComponent`로 등록한다.', '부트는 JSON 매퍼를 자동 구성해 설정을 속성과 빈 등록으로 줄였지만, Jackson 2에서 3으로 옮겨 가는 동안 두 버전이 함께 있으면 어느 매퍼를 쓸지 영역마다 직접 정해야 한다.',
  '## 핵심
 - JSON 필드 이름은 보통 getter(record는 접근자) 이름을 따른다.
-- 날짜(`LocalDateTime`) 형식은 `spring.jackson.*` 속성으로 바꿀 수 있다.
 - Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를 조정한다.
 
 ## 주의
 - 엔티티를 그대로 반환하면 원치 않는 필드(비밀번호 해시 등)까지 나갈 수 있으니 응답 DTO를 쓴다.
-- 서로를 참조하는 객체는 직렬화가 끝나지 않을 수 있으니 DTO로 끊는 편이 좋다.',
+- 서로를 참조하는 객체는 무한 재귀로 직렬화가 실패할 수 있으니 DTO로 끊는 편이 좋다.',
  '외국인 친구와 이야기할 때 통역사가 있으면 나는 내 말로 말하고, 통역사가 알아서 바꿔 전해 주죠. 서버에서도 비슷한 일이 일어나요. 자바 코드는 객체로 생각하고, 브라우저와는 JSON이라는 글자 형식으로 대화해요. Jackson이 그 사이의 통역사예요.
 
 스프링 부트는 Jackson을 기본 통역사로 골라 두고 기본 설정까지 해 둬요. 그래서 처음에는 Jackson 설정 코드를 따로 쓰지 않아도 되고, 날짜 모양처럼 특별히 바꾸고 싶은 것이 생길 때만 손대면 돼요.
@@ -3478,7 +3477,7 @@ source.addEventListener("progress", (e) => {
 ## 용어
 - **인증(Authentication)**: 로그인처럼 "당신이 누구인지" 확인하는 과정이에요.
 - **인가(Authorization)**: 확인된 사람이 "이 기능을 써도 되는지" 판단하는 과정이에요.
-- **권한(Authority)**: "관리자", "일반 사용자"처럼 사람에게 붙은 허가 표시예요.
+- **권한(Authority)**: "글 읽기", "글 삭제"처럼 사람에게 붙은 허가 표시예요.
 - **역할(Role)**: 관리자·일반 회원처럼 사용자 종류를 나타내는 권한이에요. 스프링에서는 `ROLE_ADMIN`처럼 `ROLE_` 접두어가 붙어요.
 
 스프링 시큐리티 설정에서 `hasRole("ADMIN")`이나 `authenticated()`를 보면, 앞의 것은 인가 규칙이고 뒤의 것은 "인증된 사람만"이라는 뜻이에요. AI가 만든 API에서 로그인 확인만 있고 "내 글인지" 확인이 없다면 인가가 빠진 거예요.', '## 핵심
@@ -3625,11 +3624,11 @@ class MeController {
   - 상태를 바꾸는 작업은 GET으로 만들지 않는다.
 
 ## CSRF를 꺼도 되는 경우
-- 브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 JWT를 메모리에 보관)는 CSRF 보호를 끄는 경우가 많다.
+- 브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 JWT를 메모리에 보관)라면 CSRF 보호를 끌 수 있다.
 - 단, Refresh 토큰처럼 **쿠키로 받는 엔드포인트가 있으면** 그 경로는 SameSite=Strict 등으로 따로 지킨다.
 
 ## 주의
-- 예제 코드에는 `csrf.disable()`이 자주 보인다. 세션·쿠키 인증을 쓰는 서버에서 끄면 바로 취약해진다.
+- 예제 코드에 `csrf.disable()`이 있으면 서버의 인증 방식부터 확인한다. 세션·쿠키 인증을 쓰는 서버에서 끄면 바로 취약해진다.
 - 시큐리티 6부터 CSRF 토큰은 요청마다 값을 가려서(XOR) 내보내고, 실제로 쓰일 때까지 만들지 않는다(지연 로딩). 그래서 Boot 2 시절 예제처럼 `CookieCsrfTokenRepository.withHttpOnlyFalse()` 한 줄만 넣으면 SPA에서 403이 난다. 공식 문서의 "Single-Page Applications" 절 구성을 따른다.',
  '편지 봉투에 찍는 "비밀 도장"을 떠올려 보세요. 우리 회사에서 보낸 서류에는 매번 회사만 아는 도장이 찍혀 있어요. 누군가 회사 이름만 적어서 가짜 서류를 보내도 도장이 없으니 바로 들통나죠. CSRF 토큰이 그 도장이에요.
 
@@ -4061,7 +4060,7 @@ public class AuthService {
 - AI가 Boot 2 시절 예제를 내면 위 세 가지가 섞여 컴파일되지 않을 수 있다.
 
 ## 주의
-- `permitAll` 경로 목록이 넓어지지 않게 주의한다. 기본은 `authenticated()`로 두고 공개 경로만 연다.
+- `permitAll` 경로 목록이 넓으면 보호해야 할 API까지 열릴 수 있으니 주의한다. 기본은 `authenticated()`로 두고 공개 경로만 연다.
 - 규칙은 위에서부터 처음 맞는 것이 적용된다. `anyRequest()`는 마지막에 둔다.
 - 세션 쿠키 기반 인증이라면 CSRF를 끄면 안 된다.',
  '공항을 떠올려 보세요. 탑승구에 가기 전에 신분증 확인, 짐 검사, 몸 검색을 차례로 지나요. 순서가 바뀌면 곤란하겠죠. 신분을 확인하기도 전에 "이 사람은 1등석 라운지 출입 가능"이라고 판단할 수는 없으니까요.
@@ -4238,7 +4237,7 @@ class ArticleSecurityTest {
 - **STATELESS**: 서버가 요청 사이에 인증 상태를 보관하지 않는다는 뜻이에요.
 - **세션 고정 공격**: 공격자가 미리 정한 세션 번호를 피해자가 로그인할 때 그대로 쓰게 만드는 공격이에요.
 
-JWT로 로그인하는 API의 보안 설정에서는 `SessionCreationPolicy.STATELESS`를 자주 만나요. 이 한 줄이 "장부를 쓰지 않는다"는 뜻이라는 것만 알아도 설정이 훨씬 읽기 쉬워져요.', '## 핵심
+JWT로 로그인하는 API의 보안 설정에 `SessionCreationPolicy.STATELESS`가 있다면, 이 한 줄이 "장부를 쓰지 않는다"는 뜻이라는 것만 알아도 설정이 훨씬 읽기 쉬워져요.', '## 핵심
 기본 설정에서 스프링 시큐리티는 인증된 `SecurityContext`를 HTTP 세션에 저장한다. `SessionCreationPolicy.STATELESS`를 주면 세션을 만들지 않는다. 내부적으로는 `NullSecurityContextRepository`를 써서 컨텍스트를 저장하지 않고, 요청을 세션에 저장하는 일도 막는다.
 
 ## 순서

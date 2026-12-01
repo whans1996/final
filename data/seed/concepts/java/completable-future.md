@@ -51,7 +51,7 @@ CompletableFuture는 `Future`와 `CompletionStage`를 함께 구현해 완료 �
 ## 핵심
 - `supplyAsync(supplier)`는 값을 돌려주는 작업, `runAsync(runnable)`은 값 없는 작업을 비동기로 실행한다. executor를 주지 않으면 `ForkJoinPool.commonPool()`에서 돈다.
 - `thenApply`는 결과를 변환하고, `thenCompose`는 결과로 다음 `CompletionStage`를 만드는 작업을 잇고, `thenCombine`은 다른 단계와 결과를 합친다.
-- 결과와 예외를 함께 인자로 받는 함수를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다.
+- 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다. 예외일 때만 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `xxxAsync(..., executor)` 형태로 단계마다 실행할 executor를 지정할 수 있다.
 
 ## 순서

@@ -23,7 +23,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/architecture
 - AI가 Boot 2 시절 예제를 내면 위 세 가지가 섞여 컴파일되지 않을 수 있다.
 
 ## 주의
-- `permitAll` 경로 목록이 넓어지지 않게 주의한다. 기본은 `authenticated()`로 두고 공개 경로만 연다.
+- `permitAll` 경로 목록이 넓으면 보호해야 할 API까지 열릴 수 있으니 주의한다. 기본은 `authenticated()`로 두고 공개 경로만 연다.
 - 규칙은 위에서부터 처음 맞는 것이 적용된다. `anyRequest()`는 마지막에 둔다.
 - 세션 쿠키 기반 인증이라면 CSRF를 끄면 안 된다.
 

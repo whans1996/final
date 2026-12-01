@@ -19,11 +19,11 @@ CSRF는 사용자가 로그인한 상태에서 공격자 사이트가 사용자 
   - 상태를 바꾸는 작업은 GET으로 만들지 않는다.
 
 ## CSRF를 꺼도 되는 경우
-- 브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 JWT를 메모리에 보관)는 CSRF 보호를 끄는 경우가 많다.
+- 브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 JWT를 메모리에 보관)라면 CSRF 보호를 끌 수 있다.
 - 단, Refresh 토큰처럼 **쿠키로 받는 엔드포인트가 있으면** 그 경로는 SameSite=Strict 등으로 따로 지킨다.
 
 ## 주의
-- 예제 코드에는 `csrf.disable()`이 자주 보인다. 세션·쿠키 인증을 쓰는 서버에서 끄면 바로 취약해진다.
+- 예제 코드에 `csrf.disable()`이 있으면 서버의 인증 방식부터 확인한다. 세션·쿠키 인증을 쓰는 서버에서 끄면 바로 취약해진다.
 - 시큐리티 6부터 CSRF 토큰은 요청마다 값을 가려서(XOR) 내보내고, 실제로 쓰일 때까지 만들지 않는다(지연 로딩). 그래서 Boot 2 시절 예제처럼 `CookieCsrfTokenRepository.withHttpOnlyFalse()` 한 줄만 넣으면 SPA에서 403이 난다. 공식 문서의 "Single-Page Applications" 절 구성을 따른다.
 
 ## summary-beginner

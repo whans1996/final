@@ -38,7 +38,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/authorizatio
 ## 용어
 - **인증(Authentication)**: 로그인처럼 "당신이 누구인지" 확인하는 과정이에요.
 - **인가(Authorization)**: 확인된 사람이 "이 기능을 써도 되는지" 판단하는 과정이에요.
-- **권한(Authority)**: "관리자", "일반 사용자"처럼 사람에게 붙은 허가 표시예요.
+- **권한(Authority)**: "글 읽기", "글 삭제"처럼 사람에게 붙은 허가 표시예요.
 - **역할(Role)**: 관리자·일반 회원처럼 사용자 종류를 나타내는 권한이에요. 스프링에서는 `ROLE_ADMIN`처럼 `ROLE_` 접두어가 붙어요.
 
 스프링 시큐리티 설정에서 `hasRole("ADMIN")`이나 `authenticated()`를 보면, 앞의 것은 인가 규칙이고 뒤의 것은 "인증된 사람만"이라는 뜻이에요. AI가 만든 API에서 로그인 확인만 있고 "내 글인지" 확인이 없다면 인가가 빠진 거예요.
