@@ -322,6 +322,14 @@ public class AnalysisService {
         return analysisMapper.findIndexFiles(analysisId);
     }
 
+    /**
+     * API 탐지·실행 흐름 입력 파일: 선별 파일 + 선별 밖 controller·service·mapper (content 포함, 선별 먼저 id 오름차순, F-26b
+     * 5.5절).
+     */
+    public List<AnalysisFile> findApiAndFlowFiles(long analysisId) {
+        return analysisMapper.findApiAndFlowFiles(analysisId);
+    }
+
     /** 기준 분석의 설명을 안 바뀐 선별 파일에 복사한다 (EXPLAINING, P-1b AC3). 그사이 중단·삭제됐으면 하지 않는다. */
     @Transactional
     public void reuseExplanations(long analysisId) {

@@ -6,12 +6,10 @@ import com.vibenote.analysis.pipeline.Layer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,6 +20,8 @@ import java.util.regex.Pattern;
  * <p>controller layer {@code .java} 파일만 본다. 주석을 지운 뒤, 첫 {@code class}·{@code interface} 선언 앞의
  * {@code @RequestMapping}을 클래스 경로로, 그 뒤의 매핑 어노테이션을 메서드 경로로 읽는다. 경로는 문자열 리터럴 하나나 리터럴 배열만 인식한다. 메서드
  * 경로가 상수·연결식이면 그 메서드를, 클래스 경로가 그러면 그 파일을 건너뛴다 (F-07 AC13).
+ *
+ * <p>API마다 그 파일의 선별 여부({@code fileSelected})를 붙이고, 선별 파일의 API를 먼저 담는다 (F-26b AC8).
  */
 public final class ApiDetector {
 
@@ -64,14 +64,21 @@ public final class ApiDetector {
         for (AnalysisFile file : files) {
             if (Layer.CONTROLLER.value().equals(file.getLayer())
                     && file.getPath().toLowerCase(Locale.ROOT).endsWith(".java")) {
-                found.addAll(detect(file.getId(), JavaComments.strip(file.getContent()), skipped));
+                found.addAll(
+                        detect(
+                                file.getId(),
+                                file.isSelected(),
+                                JavaComments.strip(file.getContent()),
+                                skipped));
             }
         }
         Map<String, ApiEndpoint> unique = new LinkedHashMap<>();
-        Map<String, Set<Long>> otherFiles = new LinkedHashMap<>();
+        Map<String, Map<Long, Boolean>> otherFiles = new LinkedHashMap<>();
+        // F-26b AC8: 선별 파일의 API를 먼저 둔다. 같은 method+path는 선별 파일 것이 남고 선별 밖은 중복으로 간다
         found.stream()
                 .sorted(
-                        Comparator.comparing(ApiEndpoint::path)
+                        Comparator.comparing(ApiDetector::outsideSelection)
+                                .thenComparing(ApiEndpoint::path)
                                 .thenComparing(ApiEndpoint::method)
                                 .thenComparing(
                                         ApiEndpoint::fileId,
@@ -82,22 +89,32 @@ public final class ApiDetector {
                             ApiEndpoint kept = unique.putIfAbsent(key, api);
                             if (kept != null && !Objects.equals(kept.fileId(), api.fileId())) {
                                 otherFiles
-                                        .computeIfAbsent(key, k -> new LinkedHashSet<>())
-                                        .add(api.fileId());
+                                        .computeIfAbsent(key, k -> new LinkedHashMap<>())
+                                        .putIfAbsent(api.fileId(), api.fileSelected());
                             }
                         });
         List<ApiEndpoint> apis = unique.values().stream().limit(MAX_APIS).toList();
         List<ApiEndpoint> duplicates = new ArrayList<>();
         for (ApiEndpoint api : apis) {
-            for (Long fileId : otherFiles.getOrDefault(api.method() + " " + api.path(), Set.of())) {
-                duplicates.add(new ApiEndpoint(api.method(), api.path(), fileId));
-            }
+            otherFiles
+                    .getOrDefault(api.method() + " " + api.path(), Map.of())
+                    .forEach(
+                            (fileId, selected) ->
+                                    duplicates.add(
+                                            new ApiEndpoint(
+                                                    api.method(), api.path(), fileId, selected)));
         }
         return new Detection(apis, skipped[0] || unique.size() > MAX_APIS, duplicates);
     }
 
+    /** 선별 밖 파일의 API면 true (정렬에서 선별 파일 API 뒤로 보낸다). */
+    private static boolean outsideSelection(ApiEndpoint api) {
+        return Boolean.FALSE.equals(api.fileSelected());
+    }
+
     /** skipped[0]은 건너뛴 매핑이 있으면 true가 된다. */
-    private static List<ApiEndpoint> detect(Long fileId, String code, boolean[] skipped) {
+    private static List<ApiEndpoint> detect(
+            Long fileId, boolean selected, String code, boolean[] skipped) {
         Matcher type = TYPE_DECLARATION.matcher(code);
         int typeStart = type.find() ? type.start() : 0;
 
@@ -136,7 +153,7 @@ public final class ApiDetector {
                         continue;
                     }
                     for (String method : methods) {
-                        apis.add(new ApiEndpoint(method, full, fileId));
+                        apis.add(new ApiEndpoint(method, full, fileId, selected));
                     }
                 }
             }

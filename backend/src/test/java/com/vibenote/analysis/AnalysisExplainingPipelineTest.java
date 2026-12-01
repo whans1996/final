@@ -146,13 +146,14 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
         assertThat(overview.path("layers").size()).isEqualTo(2);
         assertThat(overview.path("readingOrder").get(0).path("fileId").asLong())
                 .isEqualTo(controllerId);
-        // MySQL JSON 컬럼은 키 순서를 바꿔 저장하므로 트리로 비교한다
+        // MySQL JSON 컬럼은 키 순서를 바꿔 저장하므로 트리로 비교한다. fileSelected는 F-26b AC8
         assertThat(overview.path("apis"))
                 .isEqualTo(
                         objectMapper.readTree(
-                                ("[{\"method\":\"POST\",\"path\":\"/api/users\",\"fileId\":%d},"
+                                ("[{\"method\":\"POST\",\"path\":\"/api/users\",\"fileId\":%d,"
+                                     + "\"fileSelected\":true},"
                                      + "{\"method\":\"GET\",\"path\":\"/api/users/{id}\","
-                                     + "\"fileId\":%d}]")
+                                     + "\"fileId\":%d,\"fileSelected\":true}]")
                                         .formatted(controllerId, controllerId)));
     }
 

@@ -127,6 +127,36 @@ class FlowGeneratorTest extends FlowTestSupport {
     }
 
     @Test
+    void F26b_AC9_선별_밖_controller의_API도_그_파일과_service로_흐름을_만든다() {
+        long userId = createUser("gen26b");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        addUnselectedAdmin(analysisId);
+        long flowId = insertFlow(analysisId, "POST /api/admin/notices", "PENDING", null);
+        doReturn(
+                        response(
+                                """
+                                {"summary":"요약","steps":[
+                                {"path":"src/main/java/admin/AdminNoticeController.java","title":"받기","description":"설명"},
+                                {"path":"src/main/java/todo/TodoController.java","title":"비교","description":"설명"}]}\
+                                """))
+                .when(llmClient)
+                .complete(any());
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt())
+                .contains("POST /api/admin/notices")
+                .contains("path=src/main/java/admin/AdminNoticeController.java layer=controller")
+                .contains("path=src/main/java/admin/AdminNoticeService.java layer=service");
+        Map<String, Object> row = flowRow(flowId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        // 선별 밖 파일은 상세를 열 수 없으므로(404) 단계에 fileId를 붙이지 않는다. 선별 파일은 지금처럼 붙인다
+        JsonNode steps = objectMapper.readTree((String) row.get("steps"));
+        assertThat(steps.get(0).get("fileId").isNull()).isTrue();
+        assertThat(steps.get(1).get("fileId").isNull()).isFalse();
+    }
+
+    @Test
     void AC5_형식이_두_번_틀리면_FAILED_LLM_502이고_다른_흐름은_그대로() {
         long userId = createUser("gen4");
         long analysisId =

@@ -108,14 +108,15 @@ public class FlowGenerator {
                         analysis.getUserId(),
                         analysis.getId()),
                 api,
-                analysisService.findFiles(analysis.getId()));
+                analysisService.findApiAndFlowFiles(analysis.getId()));
     }
 
     /**
      * 흐름 하나를 DB 없이 만든다: 입력 파일 추적 → 프롬프트 → LLM 1회(형식 오류 시 1회 재시도) → 검증. 평가 러너도 앱과 같은 경로로 부른다 (E-1
      * AC1).
      *
-     * @param files 분석의 선별 파일 (id 오름차순)
+     * @param files 선별 파일 + 선별 밖 controller·service·mapper 파일 (F-26b AC9, {@code
+     *     AnalysisService#findApiAndFlowFiles}). 응답 단계의 fileId는 선별 파일에만 붙인다 (선별 밖 파일 상세는 열 수 없다)
      * @return 형식 오류가 두 번 나면 empty
      */
     public Optional<FlowResult> create(
@@ -142,6 +143,7 @@ public class FlowGenerator {
                                                 input,
                                                 explainProperties.maxFileChars(),
                                                 properties.maxChars())));
+        List<AnalysisFile> selected = files.stream().filter(AnalysisFile::isSelected).toList();
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.FLOW,
@@ -150,7 +152,9 @@ public class FlowGenerator {
                         source.userId(),
                         source.analysisId());
         return LlmJsonCall.call(
-                llm, request, root -> FlowResponseParser.parse(root, files, properties.maxSteps()));
+                llm,
+                request,
+                root -> FlowResponseParser.parse(root, selected, properties.maxSteps()));
     }
 
     /** 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. */

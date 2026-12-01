@@ -2004,4 +2004,26 @@ class StructureAnalyzerTest {
         assertThat(http(response)).containsExactly(edge(1, 100, 3));
         assertThat(httpUnresolved(response)).isEmpty();
     }
+
+    @Test
+    void F26b_AC10_맞은_API가_선별_밖_파일이면_간선_대신_NOT_SELECTED다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(
+                                api("GET", "/api/todos", 100),
+                                new ApiEndpoint("POST", "/api/admin/notices", 101L, false)),
+                        js(
+                                1,
+                                "src/api/a.js",
+                                """
+                                import axios from 'axios'
+                                axios.get('/api/todos')
+                                axios.post('/api/admin/notices', {})
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 2));
+        assertThat(httpUnresolved(response))
+                .containsExactly(
+                        unknown(1, 3, UnresolvedReason.NOT_SELECTED, "POST /api/admin/notices"));
+    }
 }

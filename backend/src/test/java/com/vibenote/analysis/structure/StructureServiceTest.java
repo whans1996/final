@@ -244,6 +244,7 @@ class StructureServiceTest {
                         "요약", List.of(), List.of(), List.of(), ApiDetector.detect(files)));
         when(analysisService.checkViewableDetail(USER, 9)).thenReturn(detail);
         when(analysisService.findFiles(9)).thenReturn(files);
+        when(analysisService.findApiAndFlowFiles(9)).thenReturn(files);
 
         AnalysisStructureResponse response = service().get(USER, 9);
 
@@ -276,6 +277,7 @@ class StructureServiceTest {
         detail.setOverview(new AnalysisOverview("요약", List.of(), List.of(), List.of(), List.of()));
         when(analysisService.checkViewableDetail(USER, 8)).thenReturn(detail);
         when(analysisService.findFiles(8)).thenReturn(files);
+        when(analysisService.findApiAndFlowFiles(8)).thenReturn(files);
 
         AnalysisStructureResponse response = service().get(USER, 8);
 
@@ -284,5 +286,88 @@ class StructureServiceTest {
                 .filteredOn(u -> u.kind() == UnresolvedKind.HTTP_CALL)
                 .extracting(UnresolvedLink::reason)
                 .containsExactly(UnresolvedReason.NO_MATCHING_API);
+    }
+
+    private static AnalysisFile unselected(AnalysisFile f) {
+        f.setSelected(false);
+        return f;
+    }
+
+    /** 선별 파일 = selected, API 탐지 입력 = selected + outside (F-26b 5.5절). 개요는 그 입력으로 탐지한 값이다. */
+    private void viewableWithOutside(
+            long id, List<AnalysisFile> selected, List<AnalysisFile> outside) {
+        List<AnalysisFile> apiFiles = new java.util.ArrayList<>(selected);
+        apiFiles.addAll(outside);
+        AnalysisDetail detail = new AnalysisDetail();
+        detail.setId(id);
+        detail.setStatus(AnalysisStatus.DONE);
+        detail.setOverview(
+                new AnalysisOverview(
+                        "요약", List.of(), List.of(), List.of(), ApiDetector.detect(apiFiles)));
+        when(analysisService.checkViewableDetail(USER, id)).thenReturn(detail);
+        when(analysisService.findFiles(id)).thenReturn(selected);
+        when(analysisService.findApiAndFlowFiles(id)).thenReturn(apiFiles);
+    }
+
+    @Test
+    void F26b_AC10_FE_호출이_선별_밖_controller의_API와_맞으면_NOT_SELECTED로_남긴다() {
+        viewableWithOutside(
+                11,
+                List.of(
+                        StructureFiles.file(
+                                10,
+                                "src/api/todo.js",
+                                "js",
+                                "fetch('/api/todos', { method: 'POST' })\n")),
+                List.of(
+                        unselected(
+                                StructureFiles.file(
+                                        5,
+                                        "src/main/java/web/TodoController.java",
+                                        "controller",
+                                        "@RestController class T { @PostMapping(\"/api/todos\")"
+                                                + " void c() {} }"))));
+
+        AnalysisStructureResponse response = service().get(USER, 11);
+
+        assertThat(response.nodes()).extracting(StructureNode::fileId).containsExactly(10L);
+        assertThat(response.edges()).noneMatch(e -> e.type() == EdgeType.HTTP);
+        assertThat(response.unresolved())
+                .filteredOn(u -> u.kind() == UnresolvedKind.HTTP_CALL)
+                .extracting(UnresolvedLink::reason, UnresolvedLink::detail)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(
+                                UnresolvedReason.NOT_SELECTED, "POST /api/todos"));
+    }
+
+    @Test
+    void F26b_AC10_같은_API가_선별과_선별_밖_controller에_모두_있으면_간선을_확정하지_않는다() {
+        viewableWithOutside(
+                12,
+                List.of(
+                        StructureFiles.file(
+                                2,
+                                "src/main/java/web/A.java",
+                                "controller",
+                                "@RestController class A { @GetMapping(value = \"/todos\","
+                                        + " params = \"kind=a\") void a() {} }"),
+                        StructureFiles.file(10, "src/api/todo.js", "js", "fetch('/todos')\n")),
+                List.of(
+                        unselected(
+                                StructureFiles.file(
+                                        3,
+                                        "src/main/java/admin/B.java",
+                                        "controller",
+                                        "@RestController class B { @GetMapping(value ="
+                                                + " \"/todos\", params = \"kind=b\") void b() {}"
+                                                + " }"))));
+
+        AnalysisStructureResponse response = service().get(USER, 12);
+
+        assertThat(response.edges()).noneMatch(e -> e.type() == EdgeType.HTTP);
+        assertThat(response.unresolved())
+                .filteredOn(u -> u.kind() == UnresolvedKind.HTTP_CALL)
+                .extracting(UnresolvedLink::reason)
+                .containsExactly(UnresolvedReason.AMBIGUOUS);
     }
 }

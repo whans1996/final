@@ -20,6 +20,7 @@ import com.vibenote.analysis.flow.FlowGenerator.FlowSource;
 import com.vibenote.analysis.flow.FlowResult;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.pipeline.ImportanceRanker;
+import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.pipeline.RankedFile;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
@@ -132,7 +133,8 @@ final class EvalPipeline {
     Map<String, Object> run(EvalFixture fixture, Options options) {
         List<AnalysisFile> baseIndex = select(fixture);
         List<AnalysisFile> baseFiles = baseIndex.stream().filter(AnalysisFile::isSelected).toList();
-        List<ApiEndpoint> apis = ApiDetector.detect(baseFiles);
+        List<AnalysisFile> baseApiFiles = apiAndFlowFiles(baseIndex);
+        List<ApiEndpoint> apis = ApiDetector.detect(baseApiFiles);
         int expected = expectedCalls(options, baseFiles.size(), apis.size());
         System.out.printf(
                 "[prompt-eval] 예상 호출 수 %d (수준 %d개, 형식 재시도·일시 오류 재전송 제외)%n",
@@ -161,7 +163,7 @@ final class EvalPipeline {
         report.put("expectedCalls", expected);
         report.put("index", baseIndex.stream().map(EvalPipeline::indexRow).toList());
         report.put("apis", apis);
-        report.put("structure", structure(baseFiles, apis));
+        report.put("structure", structure(baseFiles, baseApiFiles, apis));
         report.put("results", results);
         report.put("units", units);
         report.put("totals", llm.totals());
@@ -172,12 +174,13 @@ final class EvalPipeline {
      * 구조 그래프 (SD-1 AC1). 앱의 구조 탭과 같은 계산이고 LLM을 부르지 않는다. 개요의 API 목록은 같은 선별 파일로 탐지한 값이라 단계와 상관없이 탐지
      * 결과를 쓴다.
      */
-    private AnalysisStructureResponse structure(List<AnalysisFile> files, List<ApiEndpoint> apis) {
+    private AnalysisStructureResponse structure(
+            List<AnalysisFile> files, List<AnalysisFile> apiFiles, List<ApiEndpoint> apis) {
         StructureProperties p = settings.structure();
         StructureAnalyzer analyzer =
                 new StructureAnalyzer(
                         p.maxEdges(), p.maxUnresolved(), p.maxWorkSteps(), p.maxWorkTime());
-        return StructureService.analyze(analyzer, files, apis, analyzer.newBudget());
+        return StructureService.analyze(analyzer, files, apiFiles, apis, analyzer.newBudget());
     }
 
     private Map<String, Object> runLevel(
@@ -194,7 +197,7 @@ final class EvalPipeline {
 
         AnalysisOverview overview = null;
         if (options.runs("overview")) {
-            List<ApiEndpoint> apis = ApiDetector.detect(files);
+            List<ApiEndpoint> apis = ApiDetector.detect(apiAndFlowFiles(index));
             overview =
                     unit(
                                     "overview",
@@ -262,6 +265,7 @@ final class EvalPipeline {
             } else {
                 FlowSource source =
                         new FlowSource(fixture.name(), level, overview.summary(), null, null);
+                List<AnalysisFile> flowFiles = apiAndFlowFiles(index);
                 for (ApiEndpoint api : overview.apis().stream().limit(options.flows()).toList()) {
                     String endpoint = api.method() + " " + api.path();
                     Map<String, String> flowErrors = new LinkedHashMap<>();
@@ -270,7 +274,7 @@ final class EvalPipeline {
                                             "flow",
                                             level,
                                             endpoint,
-                                            () -> flowGenerator.create(source, api, files),
+                                            () -> flowGenerator.create(source, api, flowFiles),
                                             Optional::isPresent,
                                             flowErrors)
                                     .flatMap(Function.identity());
@@ -546,6 +550,21 @@ final class EvalPipeline {
             files.add(row);
         }
         return files;
+    }
+
+    /**
+     * API 탐지·흐름 입력: 선별 파일 + 선별 밖 controller·service·mapper, 선별 먼저 (F-26b 5.5절, 앱은 {@code
+     * AnalysisMapper#findApiAndFlowFiles}). 인덱스는 선별 파일이 앞이고 id가 그 순서다.
+     */
+    private static List<AnalysisFile> apiAndFlowFiles(List<AnalysisFile> index) {
+        Set<String> layers =
+                Set.of(Layer.CONTROLLER.value(), Layer.SERVICE.value(), Layer.MAPPER.value());
+        List<AnalysisFile> result =
+                new ArrayList<>(index.stream().filter(AnalysisFile::isSelected).toList());
+        index.stream()
+                .filter(f -> !f.isSelected() && layers.contains(f.getLayer()))
+                .forEach(result::add);
+        return result;
     }
 
     private static AnalysisFile copy(AnalysisFile f) {

@@ -235,4 +235,23 @@ class ExplainPromptsTest {
 
         assertThat(delimiters(files)).isEqualTo(4);
     }
+
+    @Test
+    void F26b_AC8_API_줄의_경로는_선별_밖_파일이어도_인덱스에서_찾는다() {
+        AnalysisFile selected = file(1, "web/TodoController.java", "controller", "class T {}");
+        AnalysisFile outside = file(2, "admin/NoticeController.java", "controller", null);
+        List<ApiEndpoint> apis =
+                List.of(
+                        new ApiEndpoint("GET", "/api/todos", 1L, true),
+                        new ApiEndpoint("POST", "/api/admin/notices", 2L, false));
+
+        ExplainPrompts.OverviewInput input =
+                ExplainPrompts.overviewInput(
+                        List.of(selected), List.of(selected, outside), apis, 24000, 4000);
+
+        assertThat(input.apis())
+                .contains("GET /api/todos (web/TodoController.java)")
+                .contains("POST /api/admin/notices (admin/NoticeController.java)")
+                .doesNotContain("?");
+    }
 }

@@ -87,6 +87,15 @@
         FROM analysis_files WHERE analysis_id = #{analysisId} ORDER BY id
     </select>
 
+    <!-- F-26b 5.5절: API 탐지·실행 흐름 입력. 선별 파일 + 선별 밖 controller·service·mapper 파일, 선별 먼저 -->
+    <select id="findApiAndFlowFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, importance, role, content, summary
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId}
+          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper'))
+        ORDER BY selected DESC, id
+    </select>
+
     <select id="findFileSummaries" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, summary
         FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id

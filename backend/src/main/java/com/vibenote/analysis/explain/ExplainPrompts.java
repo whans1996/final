@@ -144,7 +144,8 @@ public final class ExplainPrompts {
      * 않으면 멈춘다. 합계는 {@code maxChars}를 넘지 않는다 (F-06 5.2절, F-26a 5.6절).
      *
      * @param files 선별 파일 (코드 블록)
-     * @param index 인덱스 전체 (README·파일 목록)
+     * @param index 인덱스 전체 (README·파일 목록·API 줄의 경로)
+     * @param apis 선별 파일과 선별 밖 controller에서 탐지한 API (F-26b AC8)
      */
     static OverviewInput overviewInput(
             List<AnalysisFile> files,
@@ -161,8 +162,10 @@ public final class ExplainPrompts {
                                 .map(f -> escapeDelimiters(f.getPath()) + " [" + f.getLayer() + "]")
                                 .toList(),
                         metaChars);
+        // API는 선별 밖 controller에도 있으므로 경로는 인덱스 전체에서 찾는다 (F-26b AC8)
         Map<Long, String> paths = new HashMap<>();
-        files.forEach(f -> paths.put(f.getId(), f.getPath()));
+        index.forEach(f -> paths.put(f.getId(), f.getPath()));
+        files.forEach(f -> paths.putIfAbsent(f.getId(), f.getPath()));
         String apiLines =
                 apis.isEmpty()
                         ? NO_APIS

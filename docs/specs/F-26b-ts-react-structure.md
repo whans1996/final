@@ -99,8 +99,8 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 
 - 새 조회 `AnalysisMapper.findApiAndFlowFiles(analysisId)` (4절). `ApiDetector.scan`은 이 목록을 **선별 파일 먼저, 그다음 선별 밖**(각각 id 순)으로 훑어 같은 method+path는 지금처럼 첫 것만 남기고 중복으로 보낸다. 결과 API에 `fileSelected`를 붙인다.
 - `ExplainPrompts.overviewInput`의 API 줄 경로는 인덱스 경로표에서 찾는다.
-- `FlowGenerator.call`·평가 러너의 흐름 입력 파일을 `findApiAndFlowFiles`로 바꾼다 (`FlowContextBuilder`는 그대로).
-- `StructureService.analyze`는 `incomplete`·`duplicates`를 같은 목록으로 다시 훑는다. `HttpLinker`는 맞은 API의 `fileId`가 구조 노드(선별 파일)에 없으면 간선 대신 `NOT_SELECTED`를 남긴다(AC10).
+- `FlowGenerator.call`·평가 러너의 흐름 입력 파일을 `findApiAndFlowFiles`로 바꾼다 (`FlowContextBuilder`는 그대로). 응답 단계의 `fileId`·`layer`는 선별 파일 경로에만 붙인다(선별 밖 파일 상세는 404라 흐름 탭 링크가 깨지지 않게, AC13 "실행 흐름 탭은 바뀌지 않는다". 12-01 구현 중 결정).
+- `StructureService.analyze`는 `incomplete`·`duplicates`를 같은 목록으로 다시 훑는다. `HttpLinker`는 맞은 API의 `fileId`가 구조 노드(선별 파일)에 없으면 간선 대신 `NOT_SELECTED`를 남긴다(AC10). 판정은 API의 `fileSelected == false`로 한다(앱에서는 "노드에 없음"과 같고, `null`인 옛 개요는 선별 파일 API뿐이다).
 
 ### 5.6 readingOrder (#156, `ExplainPrompts`·`OverviewExplainer`·`prompts/overview/*.md`)
 
@@ -142,7 +142,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 | AC7 | `ImportanceRankerTsTest#AC7_*`(`FileSelector.isRequestPath` 포함) + DS-09 수동 (PR 본문) | 단위 + 수동 |
 | AC8 | `AnalysisPipelineTest#AC8_*` (Testcontainers, mock LLM), `ExplainPromptsTest#AC8_*` | 통합 + 단위 |
 | AC9 | `FlowGeneratorTest#AC9_*`, `FlowControllerTest#AC9_*` | 통합 |
-| AC10 | `StructureServiceTest#AC10_*`, `HttpLinkerTest#AC10_*` | 통합 + 단위 |
+| AC10 | `StructureServiceTest#F26b_AC10_*`, `StructureAnalyzerTest#F26b_AC10_*` (HttpLinker 단위) | 단위 |
 | AC11 | `ExplainPromptsTest#AC11_*`, `OverviewExplainerTest#AC11_*` | 단위 |
 | AC12 | `JsModuleReaderTest#AC12_*` | 단위 |
 | AC13 | `AnalysisOverviewTab.spec.js` AC13 | Vitest |
@@ -175,7 +175,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 구현 (green): 토크나이저 TS·JSX(5.1) → 타입 지우기(5.2) → 모듈 해석(5.3) → 선별(5.4) → API·흐름·구조 입력(5.5) → readingOrder(5.6)
 - [ ] FE 구현 (green): `AnalysisOverviewTab.vue` AC13
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (`ApiEndpoint.fileSelected`)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (`ApiEndpoint.fileSelected`)
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (개요 탭, 데스크톱·모바일)
 - [ ] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문

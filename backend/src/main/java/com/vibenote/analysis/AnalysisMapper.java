@@ -68,6 +68,12 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findIndexFiles(long analysisId);
 
+    /**
+     * API 탐지·실행 흐름 입력 (F-26b 5.5절): 선별 파일 + 선별 밖 controller·service·mapper layer 파일(content 포함), 선별
+     * 파일 먼저(id 오름차순) 그다음 선별 밖(id 오름차순). {@code selected}를 채운다.
+     */
+    List<AnalysisFile> findApiAndFlowFiles(long analysisId);
+
     /** 분석의 선별 파일 목록(content 제외), id 오름차순 (F-06 AC10, F-26a AC8). */
     List<AnalysisFile> findFileSummaries(long analysisId);
 

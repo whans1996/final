@@ -29,6 +29,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import tools.jackson.databind.JsonNode;
 
 /**
  * F-05a 파이프라인 (docs/specs/F-05a-analysis-request-zip.md AC5~AC10). 행과 임시 ZIP을 직접 만들고 {@link
@@ -321,6 +322,50 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
                                 Integer.class,
                                 id))
                 .isZero();
+    }
+
+    @Test
+    void F26b_AC8_개요_API는_선별_controller_먼저_선별_밖_controller를_이어서_담는다() throws IOException {
+        Map<String, String> entries = new LinkedHashMap<>();
+        for (int i = 0; i < 35; i++) {
+            entries.put(
+                    String.format("p/web/C%02dController.java", i),
+                    String.format(
+                            "@RestController class C%02dController {\n"
+                                    + "  @GetMapping(\"/api/c%02d\") void get() {}\n}",
+                            i, i));
+        }
+        long id = prepare(createUser("f26bac8", "JUNIOR"), zip(entries));
+
+        pipeline.run(id);
+
+        assertThat(analysisRow(id).get("status")).isEqualTo("DONE");
+        Map<Long, Boolean> selected = new java.util.HashMap<>();
+        jdbc.queryForList("SELECT id, selected FROM analysis_files WHERE analysis_id = ?", id)
+                .forEach(
+                        r ->
+                                selected.put(
+                                        ((Number) r.get("id")).longValue(),
+                                        (Boolean) r.get("selected")));
+        assertThat(selected.values()).filteredOn(Boolean.TRUE::equals).hasSize(30);
+        JsonNode apis =
+                objectMapper
+                        .readTree(
+                                jdbc.queryForObject(
+                                        "SELECT overview FROM analyses WHERE id = ?",
+                                        String.class,
+                                        id))
+                        .get("apis");
+        assertThat(apis).hasSize(35);
+        List<Boolean> flags = new java.util.ArrayList<>();
+        for (JsonNode api : apis) {
+            boolean flag = api.get("fileSelected").asBoolean();
+            assertThat(flag).isEqualTo(selected.get(api.get("fileId").asLong()));
+            flags.add(flag);
+        }
+        // 선별 controller의 API 30개가 먼저, 선별 밖 5개가 뒤에 온다
+        assertThat(flags.subList(0, 30)).containsOnly(true);
+        assertThat(flags.subList(30, 35)).containsOnly(false);
     }
 
     @Test
