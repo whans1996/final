@@ -99,7 +99,7 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 - [x] 브랜치 `feature/SF-1-seed-review-batch1` (11-30, spec 승인)
 - [x] K-3c(PR #289) 머지 확인 → `git merge origin/develop`
 - [x] `seed-check --be` 보고서로 대상 확정 (AC1), `-Pjudge=none`으로 근거 단락 받기
-- [ ] 작업표 `.harness/sf1/` (AC2)
+- [x] 작업표 `.harness/sf1/` (AC2, 12-01: 76장·AI 칸 전부, ①③④는 Claude 직접, ②·표본은 Sonnet 서브에이전트 8개)
 - [ ] ① 어긋남 27문장 (AC3) → ③④ 14장 (AC5) → ② 근거 없음 (AC4) → 표본 (AC6)
 - [ ] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC7)
 - [ ] 낡음 수 대조 (AC8), 부록 C·작성 지침 (AC9)
