@@ -123,7 +123,8 @@ class FlowGeneratorTest extends FlowTestSupport {
         assertThat(steps.get(0).get("layer").asString()).isEqualTo("controller");
         assertThat(steps.get(1).get("fileId").isNull()).isTrue();
         assertThat(steps.get(1).get("symbol").isNull()).isTrue();
-        assertThat(requests().get(0).prompt()).contains("시니어 개발자");
+        assertThat(requests().get(0).prompt())
+                .contains("숙련 개발자"); // F-27b: 공통 수준 기준표 (prompts/_levels/senior.md)
     }
 
     @Test
