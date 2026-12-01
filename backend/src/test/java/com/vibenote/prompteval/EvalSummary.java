@@ -202,7 +202,12 @@ final class EvalSummary {
                     md.append('\n');
                 });
 
-        if (baselines != null && !baselines.isEmpty()) {
+        if (baselines != null && baselines.isEmpty()) {
+            // -Pbaseline을 줬는데 기준선을 먼저 채점하지 않은 경우 (EV-1r 빠뜨림)
+            md.append("\n## 기준선 대비\n\n")
+                    .append("> 기준선 채점 결과(`*-grade.json`)가 없다. 기준선 폴더를 이 채점기로 먼저 채점한 뒤")
+                    .append(" (`promptGrade -Preport=<기준선 폴더>`) 다시 돌린다.\n");
+        } else if (baselines != null) {
             baseline(md, groups, groups(latest(baselines).values()));
         }
         pairwise(md, groups);
@@ -299,6 +304,20 @@ final class EvalSummary {
             md.append(
                     "\n> 기준선 채점 결과에 기준표 값이 없다. 기준선을 이 채점기로 다시 채점한 뒤"
                             + " (`promptGrade -Preport=<기준선 폴더>`) 비교한다.\n");
+        }
+        // 그룹 평균끼리 비교하므로 저장소 구성이 다르면(채점 실패로 빠짐 등) 알린다. 금지 사실 합은 저장소 수에 그대로 좌우된다
+        for (Map.Entry<List<String>, List<JsonNode>> group : groups.entrySet()) {
+            int base = baselineGroups.getOrDefault(group.getKey(), List.of()).size();
+            int v2 = group.getValue().size();
+            if (base != v2) {
+                md.append("\n> 저장소 수가 다른 그룹 | ")
+                        .append(String.join(" | ", group.getKey()))
+                        .append(" |: 기준선 저장소 ")
+                        .append(base)
+                        .append("개 · v2 ")
+                        .append(v2)
+                        .append("개 (다른 저장소 집합의 평균·합이다)\n");
+            }
         }
     }
 

@@ -58,14 +58,32 @@ class PairwiseJudgeTest {
         first.put("_pick", "first");
         ObjectNode last = v1();
         last.put("_pick", "last");
+        // 같은 저장소를 개요 단계만 다시 돌린 보고서는 파일 이름이 뒤여도 고르지 않는다 (12-02 리뷰, 단계도 같아야 함)
+        ObjectNode overviewOnly = v1();
+        overviewOnly.put("stage", "overview");
 
-        // 같은 fixture·공급자 중 돌린 수준이 가장 많은 것, 같으면 목록(파일 이름순) 마지막
+        // 같은 fixture·공급자·단계 중 돌린 수준이 가장 많은 것, 같으면 목록(파일 이름순) 마지막
         JsonNode picked =
-                PairwiseJudge.baseline(v2(), List.of(other, first, juniorOnly, last, ollama));
+                PairwiseJudge.baseline(
+                        v2(), List.of(other, first, juniorOnly, last, ollama, overviewOnly));
         assertThat(picked.path("_pick").asString()).isEqualTo("last");
         assertThat(PairwiseJudge.baseline(v2(), List.of(juniorOnly, other)).path("levels").size())
                 .isEqualTo(1);
-        assertThat(PairwiseJudge.baseline(v2(), List.of(other, ollama))).isNull();
+        assertThat(PairwiseJudge.baseline(v2(), List.of(other, ollama, overviewOnly))).isNull();
+
+        // levels가 없는 보고서는 results의 수준 수로 센다: 수준 둘만 남긴 것보다 세 수준 보고서를 고른다
+        ObjectNode noLevelsTwo = v1();
+        noLevelsTwo.remove("levels");
+        ((ObjectNode) noLevelsTwo.path("results")).remove("senior");
+        noLevelsTwo.put("_pick", "two");
+        ObjectNode noLevelsThree = v1();
+        noLevelsThree.remove("levels");
+        noLevelsThree.put("_pick", "three");
+        assertThat(
+                        PairwiseJudge.baseline(v2(), List.of(noLevelsThree, noLevelsTwo))
+                                .path("_pick")
+                                .asString())
+                .isEqualTo("three");
     }
 
     @Test

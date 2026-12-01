@@ -305,6 +305,30 @@ class EvalSummaryTest {
                         "기준선을 이 채점기로 다시 채점");
     }
 
+    @Test
+    void AC7_기준선과_저장소_수가_다르거나_기준선_채점_결과가_없으면_알린다() {
+        Map<String, Object> v2a =
+                scored(
+                        "DS-02-01",
+                        scores(Map.of("forbiddenHits", 1), Map.of(), Map.of(), Map.of()));
+        Map<String, Object> v2b =
+                scored(
+                        "DS-02-02",
+                        scores(Map.of("forbiddenHits", 1), Map.of(), Map.of(), Map.of()));
+        Map<String, Object> v1 =
+                scored(
+                        "DS-02-01",
+                        scores(Map.of("forbiddenHits", 1), Map.of(), Map.of(), Map.of()));
+
+        // 금지 사실 합은 저장소 수에 좌우되므로 기준선 1개 · v2 2개면 알린다
+        String md = EvalSummary.markdown(List.of(v2a, v2b), List.of(v1));
+        assertThat(md).as(md).contains("| gms | all | eval | none |: 기준선 저장소 1개 · v2 2개");
+
+        // -Pbaseline을 줬는데 기준선 채점 결과(*-grade.json)가 하나도 없으면 표 대신 안내
+        String empty = EvalSummary.markdown(List.of(v2a), List.of());
+        assertThat(empty).as(empty).contains("## 기준선 대비", "기준선 채점 결과(`*-grade.json`)가 없다");
+    }
+
     static Map<String, Object> pairwise(
             int v2Wins, int v1Wins, int ties, int inconsistent, Map<String, Object> byStage) {
         Map<String, Object> p = new LinkedHashMap<>();
@@ -342,7 +366,7 @@ class EvalSummaryTest {
         Map<String, Object> noBaseline = scored("DS-02-03", new LinkedHashMap<>());
         castScores(noBaseline).put("pairwise", PairwiseJudge.NO_BASELINE);
 
-        String md = EvalSummary.markdown(List.of(first, second, noBaseline), List.of());
+        String md = EvalSummary.markdown(List.of(first, second, noBaseline), null);
 
         // 합: v2 6 · 기준선 2 · 무승부 2 · 엇갈림 1, 승률 (6 + 1) / 10. 단계별: 개요 1/1, 파일 (4 + 1) / 8, 흐름 없음, 퀴즈
         // 1/1

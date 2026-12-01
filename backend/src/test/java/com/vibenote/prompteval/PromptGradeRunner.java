@@ -68,15 +68,28 @@ class PromptGradeRunner {
             // 쌍 비교 기준선(v1 보고서)과 기준선 대비 표용 기준선 채점 결과(*-grade.json, E-2 AC4·AC7)
             Path baseline = Path.of(baselineOption).toAbsolutePath().normalize();
             baselines = new ArrayList<>();
+            // 잘린 JSON 하나 때문에 v2 채점 전체가 멈추지 않게 그 파일만 건너뛴다 (본 채점 루프와 같다)
             for (Path p : reports(baseline)) {
-                JsonNode node = JSON.readTree(p.toFile());
-                if (node.has("units")) {
-                    baselines.add(node);
+                try {
+                    JsonNode node = JSON.readTree(p.toFile());
+                    if (node.has("units")) {
+                        baselines.add(node);
+                    }
+                } catch (RuntimeException e) {
+                    System.out.printf(
+                            "[prompt-grade] 기준선 보고서를 읽지 못해 건너뜀: %s (%s)%n",
+                            p.getFileName(), e.getMessage());
                 }
             }
             baselineGrades = new ArrayList<>();
             for (Path p : grades(baseline)) {
-                baselineGrades.add(JSON.readValue(p.toFile(), MAP));
+                try {
+                    baselineGrades.add(JSON.readValue(p.toFile(), MAP));
+                } catch (RuntimeException e) {
+                    System.out.printf(
+                            "[prompt-grade] 기준선 채점 결과를 읽지 못해 건너뜀: %s (%s)%n",
+                            p.getFileName(), e.getMessage());
+                }
             }
             System.out.printf(
                     "[prompt-grade] 기준선 보고서 %d개, 기준선 채점 결과 %d개%n",

@@ -83,12 +83,14 @@ final class EvalGrader {
      */
     Map<String, Object> grade(JsonNode report, JsonNode label, List<JsonNode> baselines) {
         JsonNode baseline = baselines == null ? null : PairwiseJudge.baseline(report, baselines);
-        Map<String, Integer> calls = judge.isPresent() ? judgeCalls(report, label, baseline) : null;
-        if (calls != null) {
-            System.out.printf(
-                    "[prompt-grade] %s 판정 예상 호출 %s (형식 오류 재질문 제외)%n",
-                    report.path("fixture").asString(""), calls);
-        }
+        // 판정은 유료라 판정을 끄고(-Pjudge=none) 돌려도 켰을 때의 예상 호출 수를 먼저 볼 수 있게 한다 (LLM은 부르지 않는다)
+        Map<String, Integer> expected = judgeCalls(report, label, baseline);
+        System.out.printf(
+                "[prompt-grade] %s %s %s (형식 오류 재질문 제외)%n",
+                report.path("fixture").asString(""),
+                judge.isPresent() ? "판정 예상 호출" : "판정을 켜면 예상 호출",
+                expected);
+        Map<String, Integer> calls = judge.isPresent() ? expected : null;
         Map<String, Integer> lines = new HashMap<>();
         report.path("index")
                 .forEach(f -> lines.put(f.path("path").asString(), f.path("lines").asInt()));

@@ -30,7 +30,7 @@ EV-1 기준선에서 D 수준 구분 정확도는 96~98%로 천장이다. "수�
 | AC1 | 개요·파일·흐름이 있는 보고서를 (수준 하나여도 된다) | 판정을 켜고 채점하면 | key(개요 `overview`, 파일 경로, 흐름 `METHOD path`)마다 **한 번** 그 key의 수준별 출력을 의도한 수준과 함께 보내 출력마다 1~5점을 받고, `D.rubric`에 `mean`·`byLevel`(`beginner`·`junior`·`senior`)·`byStage`(`overview`·`file`·`flow`)·`scored`·`excluded`를 낸다. 파일 텍스트는 `role`+`explanation`+`whyThisWay`+`commonMisconception`(있는 것만, v1에는 없음)이다. 기존 `D.accuracy`(`LevelJudge`)의 입력과 값은 그대로다 (F-27b AC11) |
 | AC2 | 퀴즈가 있는 보고서를 | 판정을 켜고 채점하면 | 수준마다 **한 번** 퀴즈 세트(개념 이름·문항·보기·정답 번호·해설)를 보내 문항마다 `grounding`(이 프로젝트 코드에 묶인 문항인가)·`distractors`(오답 보기가 그럴듯하지만 분명히 틀린가)·`explanation`(해설이 왜 맞고 왜 틀린지 가르치는가) 1~5점을 받고, `E.rubric`에 세 기준 평균·`mean`(세 기준 평균)·`questions`·`excluded`를 낸다 |
 | AC3 | 기준표 판정 응답이 | 형식에 맞지 않으면 (JSON 아님, 1~5 정수 아님, id 빠짐·중복·모름) 또는 호출이 예외로 끝나면 | 한 번 더 묻고, 또 실패하면 그 호출 묶음(key 하나, 퀴즈 세트 하나)을 빼고 뺀 출력·문항 수를 `excluded`에 센다. 나머지는 계속 채점한다 |
-| AC4 | v2 보고서와 `-Pbaseline=<v1 보고서 파일\|폴더>`로 | 채점하면 | v2 보고서마다 같은 `fixture`·`provider`의 v1 보고서를 고른다 (여럿이면 요약과 같은 규칙: 돌린 수준이 가장 많은 것, 같으면 파일 이름순 마지막). 비교 단위는 (단계 key, 수준)이고 퀴즈는 수준마다 세트 하나다. 양쪽 모두 비어 있지 않은 텍스트가 있는 단위만 비교하고, 한쪽에만 있는 단위 수를 `unmatched`로 센다 (F-26b로 선별 파일·API가 달라질 수 있다). 고를 v1 보고서가 없으면 `pairwise: "기준선 없음"` |
+| AC4 | v2 보고서와 `-Pbaseline=<v1 보고서 파일\|폴더>`로 | 채점하면 | v2 보고서마다 같은 `fixture`·`provider`·`stage`의 v1 보고서를 고른다 (단계는 12-02 리뷰로 추가: 개요만 다시 돌린 보고서가 뽑혀 단위가 다 빠지지 않게. 여럿이면 요약과 같은 규칙: 돌린 수준이 가장 많은 것, 같으면 파일 이름순 마지막). 비교 단위는 (단계 key, 수준)이고 퀴즈는 수준마다 세트 하나다. 양쪽 모두 비어 있지 않은 텍스트가 있는 단위만 비교하고, 한쪽에만 있는 단위 수를 `unmatched`로 센다 (F-26b로 선별 파일·API가 달라질 수 있다). 고를 v1 보고서가 없으면 `pairwise: "기준선 없음"` |
 | AC5 | 비교할 단위가 있으면 | 쌍 비교를 하면 | key마다(퀴즈는 수준마다) 한 호출에 그 key의 수준별 쌍을 의도한 수준과 함께 seed로 정한 A/B 순서로 묻고, 두 번째 호출은 모든 쌍의 순서를 뒤집어 묻는다. 두 번 모두 같은 버전을 고르면 그 버전 승, 한 번이라도 `tie`이거나 두 번이 엇갈리면 무승부이고, 엇갈린 수는 `inconsistent`로 따로 센다. 한 호출이 형식 오류(1회 재질문 뒤)로 실패하면 그 key의 쌍을 모두 빼고 `excluded`에 센다. `pairwise`에 `v2Wins`·`v1Wins`·`ties`·`inconsistent`·`judged`·`excluded`·`unmatched`·`winRate`(= (v2Wins + 0.5 × ties) / judged)를 전체와 `byStage`(`overview`·`file`·`flow`·`quiz`)로 낸다 |
 | AC6 | 쌍 비교 판정 프롬프트에는 | 어느 호출이든 | "v1"·"v2"·"기준선"·모델 이름·보고서 파일 이름이 들어가지 않는다 (블라인드). 같은 seed면 A/B 순서가 같고, 두 번째 호출은 첫 호출과 모든 쌍의 순서가 반대다 |
 | AC7 | `-Pbaseline=<v1 채점 폴더>`를 주고 폴더를 채점하면 | `summary.md`를 쓸 때 | ① "기준선 대비" 표: 그룹(공급자 × 단계 × 분할 × 오염)마다 지표 열별로 v1 평균(기준선 폴더의 `*-grade.json`, 같은 중복 제거 규칙)·v2 평균·차이·✅/❌. 높을수록 좋은 지표는 v2 ≥ v1, 낮을수록 좋은 지표(B 없는 경로·없는 심볼·금지 사실, C wrong·뺀 수준)는 v2 ≤ v1이면 ✅. **판정 LLM 지표**(B 금지 사실, D 수준 구분, D 기준표, E 정답 유일, E 기준표 3기준)는 허용폭(비율 3%p, 1~5점 0.15점, 금지 사실 합 +1건) 안의 하락도 ✅(유지)로 표시한다. v1 값이 없으면 `-`이고, 기준표 열이 비면 "기준선을 이 채점기로 다시 채점" 안내 한 줄을 쓴다 ② "쌍 비교" 표: 그룹마다 v2 승·v1 승·무승부·엇갈림·승률, 단계별 승률. 두 표 모두 점수·개수만 쓴다 |
@@ -109,7 +109,8 @@ EV-1 기준선에서 D 수준 구분 정확도는 96~98%로 천장이다. "수�
 | 파이프라인 단계 | 채점기 판정 3종 추가: D 기준표, E 기준표, 쌍 비교. 앱 `LlmStage`에 판정 단계를 넣지 않는다 (E-1과 같이 기존 `OVERVIEW`·`FILE`·`FLOW`·`QUIZ` 값으로 요청) |
 | 프롬프트 파일 | `backend/src/test/resources/prompt-eval/judge/rubric-level.md`·`rubric-quiz.md`·`pairwise.md`. 수준 기준은 기획서 6.1절 문장(기존 `level.md`와 같은 문장)에 수준별 1·3·5점 기준 문장을 더한다. 쌍 비교는 "길이·항목 수로 고르지 말 것", "의도한 수준의 독자에게 더 정확하고 더 도움이 되는 쪽", 차이가 없으면 `tie`. 파일에 라벨·eval 내용 없음 |
 | 입력 | D 기준표: key 하나의 수준별 출력 텍스트(id = 수준) + 수준 기준표·점수 기준. E 기준표: 수준 하나의 퀴즈 세트(문항 번호, 개념, 문항, 보기 0~3, 정답 번호, 해설). 쌍 비교: key 하나의 수준별 쌍 (id = 수준, 각 쌍에 A·B 텍스트, 의도한 수준) |
-| 출력 JSON | D 기준표 `{"items":[{"id":"senior","score":4}]}` · E 기준표 `{"items":[{"no":1,"grounding":4,"distractors":3,"explanation":5}]}` · 쌍 비교 `{"pairs":[{"id":"junior","winner":"A"}]}` (`A`·`B`·`tie`) |
+| 출력 JSON | D 기준표 `{"items":[{"id":"senior","score":4}]}` · E 기준표 `{"items":[{"no":1,"grounding":4,"distractors":3,"explanation":5}]}` · 쌍 비교 `{"pairs":[{"id":"junior","winner":"A"}]}` (`A`·`B`·`tie`). 판정이 객체 없이 항목 배열만 내도 같은 항목으로 읽는다 (12-02 dev 실호출에서 `gemini-3.5-flash-lite`가 그렇게 답해 묶음이 빠졌다. 항목 검사는 그대로). 실패한 판정의 응답 앞 300자·오류는 `details.rubricFailures`·`pairwiseFailures`에만 남긴다 (AC10) |
+| 판정의 한계 | 판정 입력에 소스 코드가 없다. 프롬프트는 "설명끼리 모순되거나 일반적으로 틀린 내용"만 감점하게 하고, 코드를 봐야 아는 사실로는 가르지 않게 한다 (12-02 리뷰). 코드 대조는 기계 지표(B 없는 경로·심볼, 근거 유효율)와 라벨 지표(B 금지 사실, C)가 맡는다 |
 | 판정 모델 | Gemini (`LiveLlmClients.gemini`, EV-1과 같은 `gemini-3.5-flash-lite` 설정). 생성 모델 GMS와 다른 계열 |
 | Mock fixture | 테스트는 판정 응답을 가짜 `LlmClient`(프롬프트 내용을 보고 응답)로 준다. 앱 `llm-fixtures/` 변경 없음 |
 | 텍스트 추출 | 개요·흐름 텍스트는 `LevelJudge`와 같은 함수를 공유한다 (`EvalTexts`로 옮김). 파일은 기준표·쌍 비교용 `fileTextFull`(새 필드 포함)과 수준 판정용 `fileText`(지금 그대로)를 나눈다 |
@@ -162,7 +163,7 @@ EV-1 기준선에서 D 수준 구분 정확도는 96~98%로 천장이다. "수�
 - [x] AC별 실패 테스트 작성 (red 확인)
 - [x] `RubricJudge`·`PairwiseJudge` + `EvalGrader`·`PromptGradeRunner`(`-Pbaseline`, 예상 호출 수)·`EvalSummary`(기준선 대비·쌍 비교 표) (green)
 - [x] `prompt-evaluator` 에이전트(명령·호출 수·`-Pbaseline`), `docs/산출물/08` 평가 방법(지표 설명), `09-데이터셋.md` DS-04 사용 기능
-- [ ] dev 실호출 1회 확인 (사람 승인 시, DS-02-01 v1·v2 보고서, Gemini만)
-- [ ] reviewer 지적 사항 반영
+- [x] dev 실호출 확인 (사람 승인, F-27b v2 dev 보고서 DS-02-01, Gemini만 3회 × 43호출): 1차 D 8 key 중 5개·E senior 세트가 빠짐 → 2차에서 응답이 최상위 배열임을 확인 → 3차 빠짐 0 (D 기준표 24/24, E 24/24). 쌍 비교는 dev v1 보고서가 없어 EV-1r에서 처음 실호출
+- [x] reviewer 지적 사항 반영 (반드시 수정 1: `promptGrade` 태스크가 `-Pbaseline`을 넘기지 않음. 권장 8건 반영, 무시 가능 1건 → #312)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)

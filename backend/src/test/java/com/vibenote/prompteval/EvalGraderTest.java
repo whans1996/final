@@ -19,8 +19,33 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** E-1 AC5·AC6·AC7·AC9: 합성 보고서(dev DS-02-01)를 채점한다. 판정 LLM은 가짜 클라이언트만 쓴다. */
+/**
+ * 합성 보고서(dev DS-02-01)를 채점한다. 판정 LLM은 가짜 클라이언트만 쓴다. AC 번호는 E-1 spec(AC5·AC6·AC7·AC9·AC10)과 E-2
+ * spec(AC3·AC4·AC8·AC9·AC10, 메서드 주석에 "E-2")이 섞여 있다.
+ */
 class EvalGraderTest {
+
+    /** E-2 AC4: 문서대로 {@code -Pbaseline}을 주면 러너까지 전달된다 (12-02 리뷰: 태스크가 옵션을 넘기지 않아 조용히 무시됐다). */
+    @Test
+    void AC4_promptGrade_태스크는_러너가_읽는_옵션을_모두_넘긴다() throws IOException {
+        String gradle = Files.readString(Path.of("build.gradle"));
+        String task = gradle.substring(gradle.indexOf("tasks.register('promptGrade'"));
+        task = task.substring(0, task.indexOf("\n}"));
+        String runner =
+                Files.readString(
+                        Path.of("src/test/java/com/vibenote/prompteval/PromptGradeRunner.java"));
+
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("option\\(\"(\\w+)\"").matcher(runner);
+        int found = 0;
+        while (m.find()) {
+            found++;
+            assertThat(task)
+                    .as("promptGrade 태스크가 넘기는 옵션: " + m.group(1))
+                    .contains("'" + m.group(1) + "'");
+        }
+        assertThat(found).isGreaterThanOrEqualTo(6);
+    }
 
     @TempDir Path dir;
 

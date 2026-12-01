@@ -45,16 +45,21 @@ final class PairwiseJudge {
     }
 
     /**
-     * v2 보고서와 같은 {@code fixture}·{@code provider}의 v1 보고서. 여럿이면 돌린 수준이 가장 많은 것, 같으면 목록(파일 이름순)에서
-     * 마지막 것 (요약의 중복 제거 규칙과 같다). 없으면 null.
+     * v2 보고서와 같은 {@code fixture}·{@code provider}·{@code stage}의 v1 보고서. 여럿이면 돌린 수준이 가장 많은 것, 같으면
+     * 목록(파일 이름순)에서 마지막 것 (요약의 중복 제거 규칙과 같다). 단계가 다르면(예: 개요만 다시 돌린 보고서) 단위가 거의 맞지 않아 고르지 않는다 (12-02
+     * 리뷰). 없으면 null.
      */
     static JsonNode baseline(JsonNode report, List<JsonNode> candidates) {
-        String fixture = report.path("fixture").asString("");
-        String provider = report.path("provider").asString("");
         JsonNode picked = null;
         for (JsonNode c : candidates) {
-            if (!fixture.equals(c.path("fixture").asString(""))
-                    || !provider.equals(c.path("provider").asString(""))) {
+            boolean same =
+                    List.of("fixture", "provider", "stage").stream()
+                            .allMatch(
+                                    f ->
+                                            report.path(f)
+                                                    .asString("")
+                                                    .equals(c.path(f).asString("")));
+            if (!same) {
                 continue;
             }
             if (picked == null || levels(c) >= levels(picked)) {
