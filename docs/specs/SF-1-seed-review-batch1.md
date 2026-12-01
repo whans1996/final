@@ -122,6 +122,35 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 
 | 카드 | 절·문장 | 결과 | 근거 |
 |---|---|---|---|
+| cs/race-condition | body-beginner #28 | 오판 확인 | https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.1 · 17.1 Synchronization |
+| cs/tls-https | body #4 | 오판 확인 | https://www.rfc-editor.org/rfc/rfc8446#section-2 · 2. Protocol Overview |
+| java/optional | body-junior #41 | 오판 확인 | https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html#empty() · empty() API Note |
+| java/record | body-junior #37 | 오판 확인 | https://docs.oracle.com/en/java/javase/17/language/records.html · 예제 주석 (instance initializer) |
+| java/sealed-class | body-junior #36 | 오판 확인 | https://docs.oracle.com/en/java/javase/17/language/sealed-classes-and-interfaces.html · same named module |
+| java/text-block-var | body-junior #31 | 오판 확인 | https://docs.oracle.com/en/java/javase/17/text-blocks/index.html#text-block-syntax · Text Block Syntax |
+| javascript/equality-truthy | body #11 | 오판 확인 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators#logical_operators · Logical operators |
+| javascript/equality-truthy | body-junior #38 | 오판 확인 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators#comparison_operators · 비교 연산자 표 |
+| javascript/es-modules | body-junior #47 | 오판 확인 | https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules#importing_features_into_your_script · 기능 가져오기 |
+| javascript/optional-chaining-nullish | body #9 | 오판 확인 | https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining · 할당자 왼쪽에서 유효하지 않음 |
+| react/custom-hook | body #11 | 오판 확인 | https://react.dev/learn/reusing-logic-with-custom-hooks#keep-your-custom-hooks-focused-on-concrete-high-level-use-cases · lifecycle Hooks |
+| react/custom-hook | summary-senior #21 | 고침 | 같은 절 "the linter only checks direct useEffect calls". "지나치게 추상적이거나 … 의존성 검사를 무력화" → "생명주기를 흉내 내는 훅은 린터가 의존성을 검사하지 못하게 해" (추상화 부분은 근거 없음) |
+| react/list-key | body #8 | 오판 확인 | https://react.dev/learn/rendering-lists#why-does-react-need-keys · Pitfall (index as a key) |
+| react/list-key | body #10 | 오판 확인 | https://react.dev/learn/rendering-lists#why-does-react-need-keys · Pitfall (keys on the fly) |
+| react/use-context | body #5 | 오판 확인 | https://react.dev/learn/passing-data-deeply-with-context#step-3-provide-the-context · React 19 `<Context value>` (판정기가 옛 `.Provider` 기준) |
+| react/use-context | summary-junior #19 | 오판 확인 | 같은 페이지 #recap |
+| react/use-context | body-beginner #31 | 오판 확인 | 같은 페이지 #recap |
+| react/use-context | body-junior #36 | 오판 확인 | 같은 페이지 #step-3-provide-the-context |
+| react/use-state | body-junior #37 | 오판 확인 | https://react.dev/reference/react/useState#avoiding-recreating-the-initial-state |
+| spring/logging | body-junior #37 | 오판 확인 | https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.log-levels · Log Levels |
+| spring/logging | body-junior #43 | 오판 확인 | https://docs.spring.io/spring-boot/reference/features/logging.html#features.logging.console-output · Console Output |
+| tooling/package-json | body #4 | 오판 확인 | https://docs.npmjs.com/cli/v11/configuring-npm/package-json#devdependencies · devDependencies |
+| tooling/package-json | body-beginner #20 | 오판 확인 | 같은 절 |
+| typescript/everyday-types | body-junior #48 | 오판 확인 | https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#object-types · Object Types |
+| vue/pinia-store | body-senior #44 | 오판 확인 | https://pinia.vuejs.org/core-concepts/#Setup-Stores · private state |
+| vue/pinia-store | body-senior #45 | 오판 확인 | 같은 절 (readonly → SSR·devtools·plugins) |
+| web/cors | summary #2 | 고침 | https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html#mvc-cors-intro · 뜻은 맞으나 목적어 생략: "바로 만난다" → "바로 CORS 오류를 만난다" |
+
+> A-1 합계 (12-01): 27문장 · 오판 확인 25 · 고침 2(react/custom-hook·web/cors) · 지움 0. 판정기 어긋남 27문장 모두 근거 단락이 카드 내용을 지지했다 (금지문을 반대로 읽기, React 19 `<Context value>` 문법 4문장, 판정기 이유가 카드와 같은 말을 하면서 어긋남 판정 등). 고침 2건은 사실 오류가 아니라 근거 밖 표현·주어 생략.
 
 ### A-2. ② 근거 없음
 
