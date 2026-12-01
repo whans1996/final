@@ -249,6 +249,9 @@ final class EvalPipeline {
                         row.put("layer", f.getLayer());
                         row.put("role", e == null ? null : e.role());
                         row.put("explanation", e == null ? null : e.summary());
+                        // F-27b AC11. 수준 구분 판정(LevelJudge)은 기준선과 비교하려고 role·explanation만 쓴다
+                        row.put("whyThisWay", e == null ? null : e.whyThisWay());
+                        row.put("commonMisconception", e == null ? null : e.commonMisconception());
                         rows.add(row);
                     }
                 }
@@ -316,6 +319,7 @@ final class EvalPipeline {
 
         if (options.runs("quiz")) {
             List<Map<String, Object>> rows = new ArrayList<>();
+            QuizGenerator.Result[] checked = {null};
             if (extracted == null) {
                 skipped.put("quiz", "concept 실패");
             } else {
@@ -329,7 +333,12 @@ final class EvalPipeline {
                                         "quiz",
                                         level,
                                         "quiz",
-                                        () -> quizGenerator.generate(analysis, linked, files),
+                                        () -> {
+                                            checked[0] =
+                                                    quizGenerator.generateChecked(
+                                                            analysis, linked, files);
+                                            return checked[0].questions();
+                                        },
                                         root ->
                                                 QuizResponseParser.parse(
                                                         root,
@@ -350,6 +359,11 @@ final class EvalPipeline {
                 }
             }
             result.put("quiz", rows);
+            // F-27b AC11: 정답 유일 점검으로 뺀 문항 수와 점검 실패 여부 (생성이 실패했으면 null)
+            Map<String, Object> check = new LinkedHashMap<>();
+            check.put("checkRemoved", checked[0] == null ? null : checked[0].checkRemoved());
+            check.put("checkFailed", checked[0] == null ? null : checked[0].checkFailed());
+            result.put("quizCheck", check);
         }
 
         result.put("skipped", skipped);
@@ -523,7 +537,7 @@ final class EvalPipeline {
             perLevel++;
         }
         if (options.runs("quiz")) {
-            perLevel++;
+            perLevel += 2; // 생성 + 정답 유일 점검 (F-27b AC8)
         }
         return perLevel * options.levels().size();
     }

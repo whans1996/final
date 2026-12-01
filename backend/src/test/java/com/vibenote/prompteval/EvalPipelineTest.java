@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.analysis.structure.AnalysisStructureResponse;
 import com.vibenote.common.Level;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptStatus;
 import com.vibenote.concept.domain.Concept;
 import com.vibenote.llm.LlmClient;
@@ -261,8 +263,8 @@ class EvalPipelineTest {
         Map<String, Object> report =
                 pipeline.run(fixture(todoZip()), options("all", List.of(Level.values())));
 
-        // 수준 3 × (개요 1 + 파일 묶음 1 + 흐름 3 + 개념 1 + 퀴즈 1)
-        assertThat(report.get("expectedCalls")).isEqualTo(21);
+        // 수준 3 × (개요 1 + 파일 묶음 1 + 흐름 3 + 개념 1 + 퀴즈 1 + 퀴즈 점검 1, F-27b)
+        assertThat(report.get("expectedCalls")).isEqualTo(24);
         for (String level : List.of("beginner", "junior", "senior")) {
             Map<String, Object> result = level(report, level);
             assertThat(result).containsKeys("overview", "files", "flows", "concepts", "quiz");
@@ -310,6 +312,13 @@ class EvalPipelineTest {
                                                     "explanation"));
             assertThat(quiz).anySatisfy(q -> assertThat(q.get("conceptName")).isNotNull());
             assertThat(map(result, "skipped")).isEmpty();
+            // F-27b AC11: 점검 결과와 파일 학습 필드
+            assertThat(map(result, "quizCheck"))
+                    .containsEntry("checkRemoved", 0)
+                    .containsEntry("checkFailed", false);
+            assertThat(list(result, "files"))
+                    .allSatisfy(
+                            f -> assertThat(f).containsKeys("whyThisWay", "commonMisconception"));
         }
     }
 
@@ -504,5 +513,64 @@ class EvalPipelineTest {
                 .containsEntry("calls", 1)
                 .containsEntry("firstPass", true)
                 .containsEntry("ok", true);
+    }
+
+    @Test
+    void F27b_AC11_점검이_뺀_문항_수를_남기고_퀴즈_단위의_첫_통과는_생성_호출로_판단한다() throws IOException {
+        LlmClient mock = fake();
+        LlmClient llm =
+                request ->
+                        request.stage() == LlmStage.QUIZ_CHECK
+                                ? new LlmResponse(
+                                        "{\"checks\":[{\"no\":1,\"verdict\":\"WRONG\",\"reason\":\"x\"}]}",
+                                        "fake",
+                                        1,
+                                        1)
+                                : mock.complete(request);
+        Map<String, Object> plain =
+                level(
+                        pipeline(fake())
+                                .run(fixture(todoZip()), options("all", List.of(Level.JUNIOR))),
+                        "junior");
+
+        Map<String, Object> report =
+                pipeline(llm).run(fixture(todoZip()), options("all", List.of(Level.JUNIOR)));
+
+        Map<String, Object> result = level(report, "junior");
+        assertThat(map(result, "quizCheck"))
+                .containsEntry("checkRemoved", 1)
+                .containsEntry("checkFailed", false);
+        assertThat(list(result, "quiz")).hasSize(list(plain, "quiz").size() - 1);
+        Map<String, Object> unit =
+                list(report, "units").stream()
+                        .filter(u -> u.get("stage").equals("quiz"))
+                        .findFirst()
+                        .orElseThrow();
+        assertThat(unit)
+                .containsEntry("calls", 1)
+                .containsEntry("firstPass", true)
+                .containsEntry("ok", true);
+    }
+
+    @Test
+    void F27b_AC11_점검이_실패하면_checkFailed이고_퀴즈는_그대로_통과다() throws IOException {
+        LlmClient mock = fake();
+        LlmClient llm =
+                request -> {
+                    if (request.stage() == LlmStage.QUIZ_CHECK) {
+                        throw new BusinessException(ErrorCode.LLM_503);
+                    }
+                    return mock.complete(request);
+                };
+
+        Map<String, Object> report =
+                pipeline(llm).run(fixture(todoZip()), options("all", List.of(Level.JUNIOR)));
+
+        Map<String, Object> result = level(report, "junior");
+        assertThat(map(result, "quizCheck"))
+                .containsEntry("checkRemoved", 0)
+                .containsEntry("checkFailed", true);
+        assertThat(list(result, "quiz")).isNotEmpty();
+        assertThat(map(result, "errors")).doesNotContainKey("quiz");
     }
 }
