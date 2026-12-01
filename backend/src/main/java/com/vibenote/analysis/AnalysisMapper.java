@@ -161,7 +161,9 @@ public interface AnalysisMapper {
             @Param("analysisId") long analysisId,
             @Param("fileId") long fileId,
             @Param("role") String role,
-            @Param("summary") String summary);
+            @Param("summary") String summary,
+            @Param("whyThisWay") String whyThisWay,
+            @Param("commonMisconception") String commonMisconception);
 
     /** 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). */
     int failInterrupted(

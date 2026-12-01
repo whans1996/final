@@ -307,4 +307,40 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         LlmStage.CONCEPT,
                         LlmStage.QUIZ);
     }
+
+    @Test
+    void F27b_AC4_파일_설명의_두_학습_필드를_함께_저장한다() throws IOException {
+        long id = prepare(createUser("f27bac4", "SENIOR"), "SENIOR", springProject());
+        doReturn(
+                        new LlmResponse(
+                                """
+                                {"files":[
+                                {"no":1,"role":"r1","explanation":"e1","whyThisWay":"이유1","commonMisconception":"오해1"},
+                                {"no":2,"role":"r2","explanation":"e2","whyThisWay":null,"commonMisconception":null}]}\
+                                """,
+                                "fake",
+                                0,
+                                0))
+                .when(llmClient)
+                .complete(stage(LlmStage.FILE));
+
+        pipeline.run(id);
+
+        assertThat(analysisRow(id).get("status")).isEqualTo("DONE");
+        List<Map<String, Object>> files =
+                jdbc.queryForList(
+                        "SELECT summary, why_this_way, common_misconception FROM analysis_files"
+                                + " WHERE analysis_id = ? AND summary IS NOT NULL ORDER BY id",
+                        id);
+        // 7개 = 6 + 1 묶음. 묶음마다 1번은 두 필드, 2번은 null (두 번째 묶음의 2번은 범위 밖)
+        assertThat(files)
+                .extracting(
+                        f ->
+                                f.get("summary")
+                                        + "|"
+                                        + f.get("why_this_way")
+                                        + "|"
+                                        + f.get("common_misconception"))
+                .containsExactly("e1|이유1|오해1", "e2|null|null", "e1|이유1|오해1");
+    }
 }

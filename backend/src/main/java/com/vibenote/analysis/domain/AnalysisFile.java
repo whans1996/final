@@ -18,6 +18,8 @@ public class AnalysisFile {
     private String role;
     private String content;
     private String summary;
+    private String whyThisWay;
+    private String commonMisconception;
     private boolean explanationReused;
 
     public static AnalysisFile of(long analysisId, SelectedFile file) {
@@ -102,6 +104,24 @@ public class AnalysisFile {
 
     public void setSummary(String summary) {
         this.summary = summary;
+    }
+
+    /** 왜 이렇게 썼나 (F-27b). 파일 하나 조회({@code findFile})만 채운다. */
+    public String getWhyThisWay() {
+        return whyThisWay;
+    }
+
+    public void setWhyThisWay(String whyThisWay) {
+        this.whyThisWay = whyThisWay;
+    }
+
+    /** 흔한 오해 (F-27b, 퀴즈 오답 보기 소재). 파일 하나 조회({@code findFile})와 퀴즈 입력 조회만 채운다. */
+    public String getCommonMisconception() {
+        return commonMisconception;
+    }
+
+    public void setCommonMisconception(String commonMisconception) {
+        this.commonMisconception = commonMisconception;
     }
 
     public String getContent() {

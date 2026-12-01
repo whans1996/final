@@ -248,7 +248,9 @@
     </update>
 
     <update id="updateFileExplanation">
-        UPDATE analysis_files SET role = #{role}, summary = #{summary}
+        UPDATE analysis_files
+        SET role = #{role}, summary = #{summary},
+            why_this_way = #{whyThisWay}, common_misconception = #{commonMisconception}
         WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </update>
 

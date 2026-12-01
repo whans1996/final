@@ -166,6 +166,33 @@ class IncrementalPipelineTest extends VersionTestSupport {
     }
 
     @Test
+    void F27b_AC4_안_바뀐_파일은_두_학습_필드도_기준에서_복사한다() throws IOException {
+        Versions v = analyzedV1("f27bac4", project(8));
+        jdbc.update(
+                "UPDATE analysis_files SET why_this_way = CONCAT('이유 v1:', path),"
+                        + " common_misconception = CONCAT('오해 v1:', path)"
+                        + " WHERE analysis_id = ? AND selected = TRUE",
+                v.v1Analysis());
+        Map<String, String> next = project(8);
+        next.put(ROOT + "S2.java", "class S2 { void run() { stop(); } }"); // 바뀜
+        long v2 = v2(v, next);
+
+        pipeline.run(v2);
+
+        List<Map<String, Object>> rows =
+                jdbc.queryForList(
+                        "SELECT path, why_this_way, common_misconception, explanation_reused"
+                                + " FROM analysis_files WHERE analysis_id = ? AND selected = TRUE",
+                        v2);
+        Map<String, Object> same = byPath(rows, "S1.java");
+        assertThat(same.get("explanation_reused")).isEqualTo(true);
+        assertThat(same.get("why_this_way")).isEqualTo("이유 v1:" + same.get("path"));
+        assertThat(same.get("common_misconception")).isEqualTo("오해 v1:" + same.get("path"));
+        Object changedWhy = byPath(rows, "S2.java").get("why_this_way");
+        assertThat(changedWhy == null || !changedWhy.toString().startsWith("이유 v1:")).isTrue();
+    }
+
+    @Test
     void AC3_기준에서_설명이_없던_안_바뀐_파일은_다시_설명한다() throws IOException {
         Versions v = analyzedV1("ac3empty", project(3));
         // 기준 분석에서 S3 묶음이 실패해 설명이 비었다고 본다

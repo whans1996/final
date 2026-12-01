@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 17:24 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
+갱신: 2026-12-01 17:28 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
 
 ## 현재 기능
 
@@ -13,12 +13,12 @@
 - ✅ AC1·AC2 수준 기준표: `prompts/_levels/{beginner,junior,senior}.md`, overview·file·flow·quiz 12개 템플릿 "독자" 절 → `{{levelGuide}}` + "이 단계에서 수준에 맞게 쓰는 법" 절. `PromptTemplates`가 값이 없으면 기준표 주입(첫 렌더 때 읽음). `PromptTemplatesTest#AC1_*·AC2_*`, BE 전체 통과. 커밋 2203b9d, push(pre-push 전체 검증) 진행 중
 - 흐름 senior 머리 줄이 "시니어"→"숙련 개발자"로 통일되어 `FlowGeneratorTest` 확인 문구만 바꿈
 - ✅ AC3 파일 학습 필드 파싱: `FileExplanation` 5필드(3인자 생성자 유지), `FileExplainer.learningField`(strip·500/300자·비문자열 null), `llm-schemas/file.json` strict 두 필드, `prompts/file/*.md` 출력 형식·길이(설명 1,200/400/250)·수준별 whyThisWay 지시. `FileExplainerTest#AC3_*`, `PromptTemplatesTest#F27b_AC3_*`
+- ✅ AC4 저장·복사: V21(`why_this_way`·`common_misconception`), `AnalysisMapper.updateFileExplanation` 두 열, `VersionCompareMapper.copyExplanations` 두 열 복사, `AnalysisFile` 필드. `AnalysisExplainingPipelineTest#F27b_AC4_*`, `IncrementalPipelineTest#F27b_AC4_*`
 - 이번 세션 목표: AC1~AC5 (기준표 + 파일 두 필드 파싱·저장·응답)
 
 ## 바로 다음 할 일
-1. AC4 (먼저 `AnalysisExplainingPipelineTest#AC4_*`로 저장 확인 — `llm-fixtures/file.json` 1번 항목에 두 필드를 넣어 쓰고, `IncrementalPipelineTest#AC4_*` 복사 확인): `V21__file_learning_fields.sql`, `AnalysisMapper.updateFileExplanation`(XML 250행)에 두 열, `VersionCompareMapper.xml` `copyExplanations` SET에 두 열, `AnalysisFile` 도메인 필드
-2. AC5: `AnalysisFileResponse`에 두 필드 + `@Schema`, `AnalysisControllerTest#AC5_*`, openapi.json 재생성
-3. 그 뒤 AC6 FE → AC7~AC12 퀴즈·`QUIZ_CHECK` → AC13·AC14 mock(fixture는 사람에게 `prompt-evaluator` DS-02-01 요청)
+1. AC5: `AnalysisMapper.xml` `findFile` SELECT에 두 열 추가, `AnalysisFileResponse`에 두 필드 + `@Schema`, `AnalysisControllerTest#AC5_*`, openapi.json 재생성
+2. 그 뒤 AC6 FE → AC7~AC12 퀴즈·`QUIZ_CHECK` → AC13·AC14 mock(fixture는 사람에게 `prompt-evaluator` DS-02-01 요청)
 
 ## 막힌 점 / 결정 필요
 - 없음

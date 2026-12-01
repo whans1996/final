@@ -358,7 +358,13 @@ public class AnalysisService {
     @Transactional
     public void saveFileExplanations(long analysisId, List<FileExplanation> explanations) {
         for (FileExplanation e : explanations) {
-            analysisMapper.updateFileExplanation(analysisId, e.fileId(), e.role(), e.summary());
+            analysisMapper.updateFileExplanation(
+                    analysisId,
+                    e.fileId(),
+                    e.role(),
+                    e.summary(),
+                    e.whyThisWay(),
+                    e.commonMisconception());
         }
     }
 
