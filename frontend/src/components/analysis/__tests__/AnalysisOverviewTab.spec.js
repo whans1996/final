@@ -76,6 +76,27 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     expect(rows[0].find('a').attributes('href')).toBe('/analyses/42?tab=files&file=101')
   })
 
+  it('F-26b AC13 선별 밖 파일의 API는 링크 대신 "설명 대상 아님"을 보여 준다', async () => {
+    const { wrapper } = await mountTab({
+      overview: {
+        ...overview,
+        apis: [
+          { method: 'GET', path: '/api/todos', fileId: 101, fileSelected: true },
+          { method: 'POST', path: '/api/admin/notices', fileId: 233, fileSelected: false },
+          { method: 'DELETE', path: '/api/todos/{id}', fileId: 101 },
+        ],
+      },
+    })
+
+    const rows = wrapper.findAll('[data-section="apis"] tbody tr')
+    expect(rows[0].find('a').attributes('href')).toBe('/analyses/42?tab=files&file=101')
+    expect(rows[1].find('a').exists()).toBe(false)
+    expect(rows[1].text()).toContain('설명 대상 아님')
+    // fileSelected가 없는 옛 개요는 선별 파일로 본다
+    expect(rows[2].find('a').attributes('href')).toBe('/analyses/42?tab=files&file=101')
+    expect(rows[2].text()).not.toContain('설명 대상 아님')
+  })
+
   it('AC13 API가 비면 "탐지된 API가 없습니다"를 보여 준다', async () => {
     const { wrapper } = await mountTab({ overview: { ...overview, apis: [] } })
 

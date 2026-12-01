@@ -79,8 +79,12 @@ function fileLink(fileId) {
               </td>
               <td class="path">{{ api.path }}</td>
               <td>
+                <!-- F-26b AC13: 선별 밖 파일은 상세가 404라 링크를 걸지 않는다. 값이 없는 옛 개요는 선별로 본다 -->
+                <span v-if="api.fileSelected === false" class="text-text-muted"
+                  >설명 대상 아님</span
+                >
                 <RouterLink
-                  v-if="api.fileId != null"
+                  v-else-if="api.fileId != null"
                   :to="fileLink(api.fileId)"
                   :aria-label="`${api.method} ${api.path} 코드 보기`"
                 >
