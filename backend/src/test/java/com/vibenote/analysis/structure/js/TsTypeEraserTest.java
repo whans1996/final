@@ -119,6 +119,29 @@ class TsTypeEraserTest {
                 "const a = 1");
     }
 
+    /** Codex P1 (PR #301 3차): 제네릭 머리·extends 타입 인자 안의 객체 타입을 interface 본문으로 읽지 않는다. */
+    @Test
+    void AC5_interface_제네릭_제약의_객체_타입은_본문이_아니다() {
+        same(
+                "interface P<T extends { id: string }> { client: typeof import('./client') }\n"
+                        + "const a = 1",
+                "const a = 1");
+        same(
+                "interface A extends B<{ x: 1 }> { y: typeof import('./y') }\nconst a = 1",
+                "const a = 1");
+        same(
+                "class C implements B<{ x: 1 }> { run() { api.get('/c') } }",
+                "class C { run() { api.get('/c') } }");
+    }
+
+    /** Codex P1 (PR #301 3차): 세미콜론 없는 declare 함수는 반환 타입에서 끝나고 다음 줄 실행 코드는 남는다. */
+    @Test
+    void AC5_세미콜론_없는_declare_함수_뒤의_코드는_남긴다() {
+        same("declare function debug(): void\nfetch('/api/a')", "fetch('/api/a')");
+        same("declare function load<T>(id: T): Promise<void>\nfetch('/api/b')", "fetch('/api/b')");
+        same("declare function f(x: number)\nfoo()", "foo()");
+    }
+
     /** Codex P1 (PR #301): enum은 값을 읽지 않되, 같은 이름의 바깥 선언을 가리도록 값 없는 바인딩으로 남긴다. */
     @Test
     void AC5_enum은_값_없는_let_바인딩으로_남긴다() {

@@ -286,7 +286,7 @@ final class TsTypeEraser {
         switch (head.text()) {
             case "interface" -> {
                 if (nameNext) {
-                    int body = nextAtDepth(k + 2, "{");
+                    int body = headBody(k + 2);
                     if (body > 0 && match[body] > body) {
                         return match[body] + 1;
                     }
@@ -318,6 +318,12 @@ final class TsTypeEraser {
                 }
             }
             case "declare" -> {
+                if (nameNext && t.get(k + 1).is("function")) {
+                    int end = declareFunctionEnd(k + 2);
+                    if (end > 0) {
+                        return end;
+                    }
+                }
                 if (nameNext && DECLARABLE.contains(t.get(k + 1).text())) {
                     return statementEnd(k + 1);
                 }
@@ -350,6 +356,66 @@ final class TsTypeEraser {
     /** 원래 토큰의 줄·위치를 가진 다른 토큰. */
     private static JsToken synthetic(JsToken at, Kind kind, String text) {
         return new JsToken(kind, text, text, at.line(), at.start(), at.end(), List.of(), List.of());
+    }
+
+    /**
+     * interface·{@code implements} 머리 뒤의 본문 {@code {}. 제네릭 머리·extends·implements 타입 인자의 꺾쇠 쌍({@code <T extends { id: string }>})은 건너뛴다
+     * (Codex P1, PR #301). {@code ;}를 만나거나 {@link #MAX_HEAD_TOKENS}개 안에 없으면 -1.
+     */
+    private int headBody(int j) {
+        int limit = Math.min(t.size(), j + MAX_HEAD_TOKENS);
+        while (j < limit) {
+            budget.spend();
+            JsToken tk = t.get(j);
+            if (tk.is("{")) {
+                return j;
+            }
+            if (tk.is(";")) {
+                return -1;
+            }
+            if (tk.is("<")) {
+                int close = angleEnd(j);
+                if (close < 0) {
+                    return -1;
+                }
+                j = close + 1;
+            } else if ((tk.is("(") || tk.is("[")) && match[j] > j) {
+                j = match[j] + 1;
+            } else {
+                j++;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * {@code declare function 이름<T>(…): 반환 타입[;]}의 끝. 세미콜론이 없어도 반환 타입에서 끝나므로 다음 줄의 실행 코드를 지우지 않는다
+     * (Codex P1, PR #301). 모양이 다르면 -1.
+     */
+    private int declareFunctionEnd(int j) {
+        if (JsTokens.kind(t, j) != Kind.IDENT) {
+            return -1;
+        }
+        j++;
+        if (JsTokens.is(t, j, "<")) {
+            int close = angleEnd(j);
+            if (close < 0) {
+                return -1;
+            }
+            j = close + 1;
+        }
+        if (!JsTokens.is(t, j, "(") || match[j] <= j) {
+            return -1;
+        }
+        j = match[j] + 1;
+        if (JsTokens.is(t, j, ":")) {
+            int end = typeEnd(j + 1);
+            if (end <= j + 1) {
+                return -1;
+            }
+            j = end;
+        }
+        return JsTokens.is(t, j, ";") ? j + 1 : j;
     }
 
     /** {@code declare …} 문의 끝: 깊이 0의 {@code ;}(포함) 또는 앞 줄을 잇지 않는 다음 줄 토큰. */
@@ -395,7 +461,7 @@ final class TsTypeEraser {
             }
         }
         if (JsTokens.is(t, j, "implements")) {
-            int body = nextAtDepth(j + 1, "{");
+            int body = headBody(j + 1);
             if (body < 0) {
                 return;
             }
@@ -983,30 +1049,6 @@ final class TsTypeEraser {
             return !(prev.is(")") || prev.is("]") || prev.is("}"));
         }
         return prev.kind() == Kind.IDENT && CONTINUING_WORDS.contains(prev.text());
-    }
-
-    /**
-     * 깊이 0에서 j 이후 처음 나오는 text 토큰. {@code ;}를 만나거나 {@link #MAX_HEAD_TOKENS}개 안에 없으면 -1. 본문 없는 {@code
-     * interface X}·{@code implements B}가 반복될 때 파일 끝까지 훑어 분석 공용 예산을 제곱으로 쓰지 않게 한다 (F-26b 리뷰, AC14).
-     */
-    private int nextAtDepth(int j, String text) {
-        int limit = Math.min(t.size(), j + MAX_HEAD_TOKENS);
-        while (j < limit) {
-            budget.spend();
-            JsToken tk = t.get(j);
-            if (tk.is(text)) {
-                return j;
-            }
-            if (tk.is(";")) {
-                return -1;
-            }
-            if ((tk.is("(") || tk.is("[")) && match[j] > j) {
-                j = match[j] + 1;
-            } else {
-                j++;
-            }
-        }
-        return -1;
     }
 
     // ---- 준비 ----
