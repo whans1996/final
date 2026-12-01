@@ -1,0 +1,16 @@
+{
+  "summary": "블로그 사이트(RealWorld 명세)의 서버 프로그램입니다. 식당에 비유하면, 손님(사용자)이 \"글을 써 줘\", \"글 목록을 보여 줘\" 같은 주문을 하면 주문을 받는 직원(api 패키지의 컨트롤러)이 받아서 요리사(application 패키지의 서비스)에게 넘기고, 요리사는 창고 관리인(MyBatis 매퍼)에게 재료(데이터)를 꺼내 오거나 넣어 두게 합니다. 회원 가입·로그인을 하면 출입증(JWT 토큰)을 받아, 글 쓰기처럼 로그인이 필요한 주문을 할 때마다 보여 줍니다.",
+  "techStack": ["Spring Boot", "Spring Security", "MyBatis", "JWT (jjwt)", "Netflix DGS GraphQL", "SQLite", "Flyway", "Gradle"],
+  "layers": [
+    { "layer": "controller", "role": "주문을 받는 직원입니다. ArticlesApi 같은 파일이 사용자의 요청을 받아 내용이 비지 않았는지 확인하고 서비스에 일을 넘깁니다." },
+    { "layer": "service", "role": "요리사입니다. ArticleCommandService는 글을 새로 만드는 일을, ArticleQueryService는 글을 찾아 보여 주는 일을 나눠 맡습니다." },
+    { "layer": "mapper", "role": "창고 관리인입니다. ArticleMapper가 데이터베이스의 articles 표에 글을 넣거나 꺼냅니다." },
+    { "layer": "domain", "role": "재료 그 자체입니다. Article(글)·User(회원)처럼 프로그램이 다루는 것들의 모양을 정해 둡니다." },
+    { "layer": "config", "role": "가게 운영 규칙입니다. 어느 데이터베이스를 쓸지, 출입증을 어떻게 확인할지를 정해 둡니다." }
+  ],
+  "readingOrder": [
+    { "path": "src/main/java/io/spring/api/ArticlesApi.java", "reason": "손님의 주문이 처음 들어오는 곳이라 여기서부터 보면 전체 흐름이 잡힙니다." },
+    { "path": "src/main/java/io/spring/application/article/ArticleCommandService.java", "reason": "주문받은 글이 실제로 어떻게 만들어지는지 볼 수 있습니다." },
+    { "path": "src/main/java/io/spring/infrastructure/mybatis/mapper/ArticleMapper.java", "reason": "만든 글이 창고(데이터베이스)에 어떻게 들어가는지 확인합니다." }
+  ]
+}

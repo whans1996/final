@@ -210,9 +210,9 @@ ALTER TABLE analysis_files
 
 - [x] 브랜치 `feature/F-27b-level-rubric`
 - [x] Flyway `V21__file_learning_fields.sql` (번호 재확인)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC1~AC12 ✅ (AC13 quiz_check 번호 채우기만)
-- [ ] BE 구현 (green): 기준표·`PromptTemplates`, file 스키마·파서·저장·복사, quiz 입력·규칙, `QUIZ_CHECK` 단계·스키마·프롬프트·`QuizGenerator`, `MockLlmClient` 수준별, 평가 러너
-- [ ] 수준별 fixture 12개 (사람 요청 `prompt-evaluator` DS-02-01 실행 → 다듬기)
+- [x] AC별 실패 테스트 작성 (red 확인) — AC1~AC14
+- [x] BE 구현 (green): 기준표·`PromptTemplates`, file 스키마·파서·저장·복사, quiz 입력·규칙, `QUIZ_CHECK` 단계·스키마·프롬프트·`QuizGenerator`, `MockLlmClient` 수준별, 평가 러너
+- [x] 수준별 fixture 12개 (사람 요청 `prompt-evaluator` DS-02-01 실행 → 다듬기, 12-01. 코드 사실은 DS-02-01 원본과 대조)
 - [x] FE 구현 (green): `AnalysisFilesTab` 두 칸
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과

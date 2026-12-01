@@ -4,7 +4,8 @@ import java.util.Locale;
 
 /**
  * LLM을 호출하는 분석 단계. 프롬프트는 {@code prompts/<stage>/<level>.md}(수준 기준표 {@code prompts/_levels/}), Mock
- * 응답은 {@code llm-fixtures/<stage>.json}.
+ * 응답은 {@code llm-fixtures/<stage>/<level>.json}, 없으면 {@code llm-fixtures/<stage>.json} (F-27b
+ * AC13).
  */
 public enum LlmStage {
     OVERVIEW,

@@ -1,0 +1,11 @@
+{
+  "summary": "POST /articles 요청을 ArticlesApi가 @Valid로 검사하고, ArticleCommandService가 Article을 만들어 ArticleRepository.save()에 맡기며, MyBatis 구현체가 ArticleMapper.insert로 articles 테이블에 INSERT 합니다. 저장 뒤에는 ArticleQueryService.findById()로 다시 읽어 응답합니다.",
+  "steps": [
+    { "path": "src/main/java/io/spring/api/ArticlesApi.java", "symbol": "ArticlesApi.createArticle", "title": "요청 받기", "description": "@RestController와 @RequestMapping(path = \"/articles\")가 붙은 컨트롤러의 @PostMapping 메서드가 JSON 본문을 @Valid @RequestBody NewArticleParam으로 받아 제목·설명·본문이 비었는지 검사합니다. 검사에 실패하면 메서드가 실행되지 않고 오류 응답이 나갑니다. 로그인한 사용자는 @AuthenticationPrincipal로 받습니다." },
+    { "path": "src/main/java/io/spring/application/article/ArticleCommandService.java", "symbol": "ArticleCommandService.createArticle", "title": "글 객체 만들기", "description": "@Service가 붙은 서비스가 입력과 작성자 id로 new Article(...)을 만들고(생성자에서 슬러그 생성) ArticleRepository.save로 저장을 맡깁니다. 컨트롤러는 이 서비스를 생성자 주입(DI)으로 받습니다." },
+    { "path": "src/main/java/io/spring/infrastructure/repository/MyBatisArticleRepository.java", "symbol": "MyBatisArticleRepository.save", "title": "저장소 구현", "description": "core 패키지의 ArticleRepository 인터페이스를 구현한 MyBatis 저장소입니다. findById로 기존 글이 없으면 ArticleMapper.insert를, 있으면 update를 부르고, 태그는 tag 테이블과 연결 테이블에 따로 넣습니다." },
+    { "path": "src/main/java/io/spring/infrastructure/mybatis/mapper/ArticleMapper.java", "symbol": "ArticleMapper.insert", "title": "매퍼 호출", "description": "@Mapper 인터페이스의 insert(@Param(\"article\") Article)를 부르면, MyBatis가 같은 namespace XML에서 id가 insert인 SQL을 찾아 실행합니다." },
+    { "path": "src/main/resources/mapper/ArticleMapper.xml", "symbol": "ArticleMapper.insert", "title": "DB에 저장", "description": "insert 문이 #{article.id}·#{article.slug} 같은 바인딩으로 articles 테이블에 id·작성자·슬러그·제목·본문·작성 시각을 넣습니다. #{}는 PreparedStatement 자리표시자라 SQL 인젝션을 막습니다." },
+    { "path": "src/main/java/io/spring/api/ArticlesApi.java", "symbol": "ArticlesApi.createArticle", "title": "응답 보내기", "description": "저장한 글의 id로 ArticleQueryService.findById(id, user)를 불러 좋아요·팔로우 정보가 붙은 ArticleData를 얻고, {\"article\": ...} 형태의 JSON으로 돌려줍니다." }
+  ]
+}

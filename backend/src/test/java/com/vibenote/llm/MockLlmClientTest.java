@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.vibenote.common.Level;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
@@ -15,7 +19,7 @@ class MockLlmClientTest {
 
     @Test
     void 단계별_fixture를_그대로_돌려준다() throws Exception {
-        // src/test/resources/llm-fixtures/overview.json (테스트 전용 fixture)
+        // src/test/resources/llm-fixtures/overview/beginner.json (테스트 전용 fixture)
         LlmResponse response =
                 client.complete(new LlmRequest(LlmStage.OVERVIEW, Level.BEGINNER, "prompt"));
 
@@ -154,25 +158,106 @@ class MockLlmClientTest {
     }
 
     @Test
-    void fixture가_없으면_명확한_오류() {
-        MockLlmClient empty =
-                new MockLlmClient(
-                        path -> {
-                            throw new IllegalStateException("Mock LLM fixture가 없습니다: " + path);
-                        });
+    void F27b_AC13_수준별_fixture도_공통_fixture도_없으면_두_경로를_알리는_오류() {
+        // 테스트 함수는 없는 fixture에 null을 돌려준다 (classpath 읽기와 같은 약속)
+        MockLlmClient empty = new MockLlmClient(path -> null);
 
         assertThatThrownBy(
                         () -> empty.complete(new LlmRequest(LlmStage.FLOW, Level.JUNIOR, "prompt")))
                 .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("llm-fixtures/flow/junior.json")
                 .hasMessageContaining("llm-fixtures/flow.json");
     }
 
     @Test
-    void 모든_단계에_main_fixture가_있다() {
+    void F27b_AC13_수준별_fixture가_있으면_그것을_없으면_공통_fixture를_돌려준다() {
+        Map<String, String> files =
+                Map.of(
+                        "llm-fixtures/overview/senior.json", "{\"summary\": \"senior\"}",
+                        "llm-fixtures/overview.json", "{\"summary\": \"공통\"}");
+        MockLlmClient mock = new MockLlmClient(files::get);
+
+        assertThat(mock.complete(new LlmRequest(LlmStage.OVERVIEW, Level.SENIOR, "p")).content())
+                .contains("senior");
+        assertThat(mock.complete(new LlmRequest(LlmStage.OVERVIEW, Level.JUNIOR, "p")).content())
+                .contains("공통");
+        // 수준이 없는 요청(평가 도구 등)은 공통 fixture
+        assertThat(mock.complete(new LlmRequest(LlmStage.OVERVIEW, null, "p")).content())
+                .contains("공통");
+    }
+
+    @Test
+    void F27b_AC13_수준별_quiz_fixture도_conceptName을_프롬프트_개념_id로_바꾼다() throws Exception {
+        Map<String, String> files =
+                Map.of(
+                        "llm-fixtures/quiz/beginner.json",
+                        """
+                        {"questions": [{"conceptName": "의존성 주입 (DI)", "question": "q",
+                          "choices": ["a", "b", "c", "d"], "answerIndex": 0, "explanation": "e"}]}
+                        """);
+        MockLlmClient mock = new MockLlmClient(files::get);
+
+        JsonNode question =
+                new ObjectMapper()
+                        .readTree(
+                                mock.complete(
+                                                new LlmRequest(
+                                                        LlmStage.QUIZ,
+                                                        Level.BEGINNER,
+                                                        "42 | 의존성 주입 (DI)\n"))
+                                        .content())
+                        .path("questions")
+                        .get(0);
+
+        assertThat(question.path("conceptId").asLong()).isEqualTo(42L);
+        assertThat(question.has("conceptName")).isFalse();
+    }
+
+    /** spec 6.5절: overview·file·flow·quiz는 수준별 3개, 나머지 단계는 공통 1개. 공통 4개는 지운다. */
+    @Test
+    void F27b_AC13_main_fixture는_네_단계가_수준별_3개이고_나머지는_공통이다() {
+        Path main = Path.of("src/main/resources/llm-fixtures");
+        Set<LlmStage> leveled =
+                Set.of(LlmStage.OVERVIEW, LlmStage.FILE, LlmStage.FLOW, LlmStage.QUIZ);
         for (LlmStage stage : LlmStage.values()) {
-            assertThat(new ClassPathResource("llm-fixtures/" + stage.key() + ".json").exists())
-                    .as(stage.key())
-                    .isTrue();
+            Path common = main.resolve(stage.key() + ".json");
+            if (leveled.contains(stage)) {
+                assertThat(common).as(stage.key()).doesNotExist();
+                for (Level level : Level.values()) {
+                    assertThat(
+                                    main.resolve(stage.key())
+                                            .resolve(
+                                                    level.name().toLowerCase(Locale.ROOT)
+                                                            + ".json"))
+                            .as(stage.key() + "/" + level.name().toLowerCase(Locale.ROOT))
+                            .exists();
+                }
+            } else {
+                assertThat(common).as(stage.key()).exists();
+            }
+        }
+    }
+
+    @Test
+    void 모든_단계와_수준에_classpath_fixture가_있다() {
+        for (LlmStage stage : LlmStage.values()) {
+            for (Level level : Level.values()) {
+                assertThat(
+                                new ClassPathResource(
+                                                        "llm-fixtures/%s/%s.json"
+                                                                .formatted(
+                                                                        stage.key(),
+                                                                        level.name()
+                                                                                .toLowerCase(
+                                                                                        Locale
+                                                                                                .ROOT)))
+                                                .exists()
+                                        || new ClassPathResource(
+                                                        "llm-fixtures/" + stage.key() + ".json")
+                                                .exists())
+                        .as(stage.key() + "/" + level.name().toLowerCase(Locale.ROOT))
+                        .isTrue();
+            }
         }
     }
 

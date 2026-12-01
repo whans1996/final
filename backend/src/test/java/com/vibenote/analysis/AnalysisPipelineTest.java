@@ -12,6 +12,7 @@ import static org.mockito.Mockito.inOrder;
 
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.fetch.FakeRepositoryServer;
+import com.vibenote.common.Level;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,9 +21,12 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -120,6 +124,54 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
                                 userId,
                                 id))
                 .containsExactly("ANALYSIS");
+    }
+
+    /**
+     * F-27b AC14: mock으로 끝까지 돈 분석은 수준마다 그 수준 fixture대로 파일 설명·퀴즈를 저장한다. 선별 7개는 5 + 2 묶음이라 파일 설명은
+     * fixture 1~5번과 1~2번이고, 퀴즈는 점검(UNIQUE)에서 빠지는 문항 없이 fixture 문항 그대로다.
+     */
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void F27b_AC14_수준별_mock으로_끝까지_돌면_그_수준_fixture대로_저장한다(Level level) throws IOException {
+        String key = level.name().toLowerCase(Locale.ROOT);
+        long id = prepare(createUser("f27bac14" + key, "JUNIOR"), zip(springProject()));
+        jdbc.update("UPDATE analyses SET level = ? WHERE id = ?", level.name(), id);
+        Path fixtures = Path.of("src/main/resources/llm-fixtures");
+        JsonNode fileFixture =
+                objectMapper
+                        .readTree(Files.readString(fixtures.resolve("file/" + key + ".json")))
+                        .path("files");
+        JsonNode quizFixture =
+                objectMapper
+                        .readTree(Files.readString(fixtures.resolve("quiz/" + key + ".json")))
+                        .path("questions");
+
+        pipeline.run(id);
+
+        assertThat(analysisRow(id).get("status")).isEqualTo("DONE");
+        List<String> explained =
+                jdbc.queryForList(
+                        "SELECT summary FROM analysis_files WHERE analysis_id = ? AND selected ="
+                                + " TRUE",
+                        String.class,
+                        id);
+        assertThat(explained)
+                .containsExactlyInAnyOrder(
+                        fileFixture.get(0).path("explanation").asString(),
+                        fileFixture.get(1).path("explanation").asString(),
+                        fileFixture.get(2).path("explanation").asString(),
+                        fileFixture.get(3).path("explanation").asString(),
+                        fileFixture.get(4).path("explanation").asString(),
+                        fileFixture.get(0).path("explanation").asString(),
+                        fileFixture.get(1).path("explanation").asString());
+        assertThat(
+                        jdbc.queryForList(
+                                "SELECT q.question FROM quiz_questions q JOIN quizzes z ON z.id ="
+                                        + " q.quiz_id WHERE z.analysis_id = ? ORDER BY q.id",
+                                String.class,
+                                id))
+                .containsExactlyElementsOf(
+                        quizFixture.valueStream().map(q -> q.path("question").asString()).toList());
     }
 
     @Test
