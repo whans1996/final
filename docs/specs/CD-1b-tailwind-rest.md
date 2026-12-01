@@ -78,7 +78,7 @@ ui-verifier 데이터: 로컬 `mock` 프로필에 회원 2명(팔로우 관계)�
 
 ## 8. 범위 밖
 
-- A 화면 이전(`UserChallenges`, 분석·챌린지·팀·복습·퀴즈 화면) → AM-1 (A, 12/09~12/11). 관리자 챌린지 목록·수정은 #243 PR(B, 12/01)이 옮김
+- A 화면 이전(`UserChallenges`, 분석·챌린지·팀·복습·퀴즈 화면) → AM-1 (A, 12/09~12/11). 관리자 챌린지 목록·수정은 #243 PR(B, 12/01)이 옮김 (스크린샷은 ST-1 PR, 06 SC-21 절 CD-1b 표)
 - 랜딩 `HomeView` → LP-1 (B, 12/03~)
 - #243 `FOLLOW_SYSTEM` 다시 켜기 (AM-1 뒤)
 - `window.confirm`을 `ConfirmDialog`로 바꾸기
