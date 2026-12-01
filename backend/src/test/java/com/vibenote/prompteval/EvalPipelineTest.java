@@ -11,6 +11,7 @@ import com.vibenote.concept.domain.Concept;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.llm.LlmUnavailableException;
 import com.vibenote.llm.MockLlmClient;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -572,5 +573,84 @@ class EvalPipelineTest {
                 .containsEntry("checkFailed", true);
         assertThat(list(result, "quiz")).isNotEmpty();
         assertThat(map(result, "errors")).doesNotContainKey("quiz");
+    }
+
+    /** 리뷰 지적(PR 전): 평가 러너도 앱처럼 파일 설명의 흔한 오해를 퀴즈 입력에 넘겨야 EV-2가 v2 퀴즈를 잰다. */
+    @Test
+    void F27b_AC7_평가_러너도_파일_설명의_흔한_오해를_퀴즈_프롬프트에_넣는다() throws IOException {
+        String misconception =
+                objectMapperRead("src/main/resources/llm-fixtures/file/junior.json")
+                        .path("files")
+                        .get(0)
+                        .path("commonMisconception")
+                        .asString();
+        List<String> quizPrompts = new ArrayList<>();
+        LlmClient mock = fake();
+        LlmClient llm =
+                request -> {
+                    if (request.stage() == LlmStage.QUIZ) {
+                        quizPrompts.add(request.prompt());
+                    }
+                    return mock.complete(request);
+                };
+
+        pipeline(llm).run(fixture(todoZip()), options("all", List.of(Level.JUNIOR)));
+
+        assertThat(misconception).isNotBlank();
+        assertThat(quizPrompts)
+                .isNotEmpty()
+                .allSatisfy(p -> assertThat(p).contains(": " + misconception));
+    }
+
+    /** 리뷰 지적(PR 전): 폴백 없는 평가 러너에서는 공급자 예외가 그대로 올라온다. 점검 실패는 원래 문항(AC9). */
+    @Test
+    void F27b_AC9_점검이_공급자_예외로_실패해도_checkFailed이고_퀴즈는_그대로다() throws IOException {
+        LlmClient mock = fake();
+        LlmClient llm =
+                request -> {
+                    if (request.stage() == LlmStage.QUIZ_CHECK) {
+                        throw new LlmUnavailableException("gms 응답 잘림");
+                    }
+                    return mock.complete(request);
+                };
+
+        Map<String, Object> result =
+                level(
+                        pipeline(llm)
+                                .run(fixture(todoZip()), options("all", List.of(Level.JUNIOR))),
+                        "junior");
+
+        assertThat(map(result, "quizCheck")).containsEntry("checkFailed", true);
+        assertThat(list(result, "quiz")).isNotEmpty();
+        assertThat(map(result, "errors")).doesNotContainKey("quiz");
+    }
+
+    /** 리뷰 지적(PR 전): 생성이 실패하면 점검을 부르지 않았으므로 "0개 제외"가 아니라 null이다. */
+    @Test
+    void F27b_AC11_퀴즈_생성이_실패하면_quizCheck는_null이다() throws IOException {
+        LlmClient mock = fake();
+        LlmClient llm =
+                request ->
+                        request.stage() == LlmStage.QUIZ
+                                ? new LlmResponse("형식 아님", "fake", 1, 1)
+                                : mock.complete(request);
+
+        Map<String, Object> result =
+                level(
+                        pipeline(llm)
+                                .run(fixture(todoZip()), options("all", List.of(Level.JUNIOR))),
+                        "junior");
+
+        assertThat(list(result, "quiz")).isEmpty();
+        assertThat(map(result, "quizCheck"))
+                .containsEntry("checkRemoved", null)
+                .containsEntry("checkFailed", null);
+    }
+
+    private static tools.jackson.databind.JsonNode objectMapperRead(String path)
+            throws IOException {
+        return tools.jackson.databind.json.JsonMapper.builder()
+                .build()
+                .readTree(Files.readString(Path.of(path), StandardCharsets.UTF_8));
     }
 }

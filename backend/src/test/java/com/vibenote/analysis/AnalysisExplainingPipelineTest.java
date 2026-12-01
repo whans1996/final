@@ -346,5 +346,10 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                                         + "|"
                                         + f.get("common_misconception"))
                 .containsExactly("e1|이유1|오해1", "e2|null|null", "e1|이유1|오해1", "e2|null|null");
+        // AC7: 저장한 오해를 DB에서 다시 읽어 퀴즈 프롬프트에 넣는다 (findFiles SELECT, 리뷰 지적)
+        assertThat(requests())
+                .filteredOn(r -> r.stage() == LlmStage.QUIZ)
+                .singleElement()
+                .satisfies(r -> assertThat(r.prompt()).contains(": 오해1"));
     }
 }

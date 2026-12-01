@@ -10,6 +10,7 @@ import com.vibenote.common.exception.BusinessException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.llm.LlmUnavailableException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -124,6 +125,10 @@ public class QuizGenerator {
                             root -> QuizCheck.rejected(root, questions.size()));
         } catch (BusinessException e) {
             log.warn("분석 {} 퀴즈 점검: LLM 실패로 점검 없이 저장 ({})", analysis.getId(), e.getErrorCode());
+            return new Result(questions, 0, true);
+        } catch (LlmUnavailableException e) {
+            // 폴백 없는 공급자(평가 러너)는 LLM_503 대신 이 예외를 그대로 올린다. 점검 실패는 원래 문항이다 (AC9)
+            log.warn("분석 {} 퀴즈 점검: LLM 실패로 점검 없이 저장 ({})", analysis.getId(), e.getMessage());
             return new Result(questions, 0, true);
         }
         if (rejected.isEmpty()) {

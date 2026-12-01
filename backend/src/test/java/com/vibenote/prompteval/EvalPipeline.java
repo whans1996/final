@@ -240,9 +240,12 @@ final class EvalPipeline {
                                         .findFirst()
                                         .orElse(null);
                         if (e != null) {
-                            // 앱처럼 설명을 파일에 남겨 개념 프롬프트의 파일 목록에 역할이 들어가게 한다
+                            // 앱처럼 설명을 파일에 남겨 개념 프롬프트의 파일 목록에 역할이, 퀴즈 프롬프트에 흔한
+                            // 오해가 들어가게 한다 (F-27b AC7)
                             f.setRole(e.role());
                             f.setSummary(e.summary());
+                            f.setWhyThisWay(e.whyThisWay());
+                            f.setCommonMisconception(e.commonMisconception());
                         }
                         Map<String, Object> row = new LinkedHashMap<>();
                         row.put("path", f.getPath());
@@ -359,10 +362,13 @@ final class EvalPipeline {
                 }
             }
             result.put("quiz", rows);
-            // F-27b AC11: 정답 유일 점검으로 뺀 문항 수와 점검 실패 여부 (생성이 실패했으면 null)
+            // F-27b AC11: 정답 유일 점검으로 뺀 문항 수와 점검 실패 여부. 점검을 부르지 않았으면(생성 실패·예외·건너뜀)
+            // null이다. 생성이 실패하면 generateChecked가 문항 0·제외 0을 돌려주므로 "0개 제외"와 구분한다
+            QuizGenerator.Result r = checked[0];
+            boolean checkedCall = r != null && !(r.questions().isEmpty() && r.checkRemoved() == 0);
             Map<String, Object> check = new LinkedHashMap<>();
-            check.put("checkRemoved", checked[0] == null ? null : checked[0].checkRemoved());
-            check.put("checkFailed", checked[0] == null ? null : checked[0].checkFailed());
+            check.put("checkRemoved", checkedCall ? r.checkRemoved() : null);
+            check.put("checkFailed", checkedCall ? r.checkFailed() : null);
             result.put("quizCheck", check);
         }
 
