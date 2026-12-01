@@ -196,7 +196,7 @@ ALTER TABLE analysis_concepts
 - [x] BE 구현 (green): 해시·기준 선택·비교(AC1·2·7 ✅) → 설명 복사(AC3·6 ✅) → 개념 복사·추출 축소(AC4·5 ✅) → 변경 API·상세 필드(AC8·9·11 ✅) → 면접 프롬프트(AC10 ✅) (BE 끝)
 - [x] FE 구현 (green): "바뀐 부분" 탭 (AC12 ✅)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [x] contract-checker 통과 (낮음 2건: change enum을 ADDED·MODIFIED로 좁힘, base nullable 표현은 #259)
+- [x] contract-checker 통과 (낮음 2건: change enum을 ADDED·MODIFIED로 좁힘, base nullable 표현은 #259 → 12-01 `anyOf [$ref, null]`로 해결)
 - [x] ui-verifier 통과 (데스크톱·모바일) — 로컬 BE에서 ZIP v1→v2 실제 증분 분석, `/analyses/:id?tab=changes`·탭 노출·기준 없는 v1 문제 0건
 - [x] reviewer 지적 사항 반영 (경로 대소문자 구분 복사·AC6 늦은 삭제·조사·AC1 테스트, 권장 C는 #294) + Codex 1회차 P1 2건 (추출 전 기준 연결 읽어 두기, 면접 코드 예산에 바뀐 파일 먼저) → 2회차 COMPLETE
 - [x] 산출물 반영 (ERD 03 ✅, 화면 설계서 06 SC-07 행 ✅·스크린샷 `SC-07-changes-*` ✅, 요구사항 정의서 01 P-1b 행 ✅, 08 AI 활용 호출 절감 ✅)

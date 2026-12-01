@@ -7,7 +7,7 @@ import java.util.List;
 /** 오답 노트의 개념 묶음 하나 (L-1b AC6). */
 @Schema(description = "오답 노트의 개념 묶음")
 public record WrongNoteGroupResponse(
-        @Schema(description = "관련 개념 카드. 개념이 없거나 공개되지 않은 문항 묶음이면 null")
+        @Schema(nullable = true, description = "관련 개념 카드. 개념이 없거나 공개되지 않은 문항 묶음이면 null")
                 ConceptSummaryResponse concept,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,

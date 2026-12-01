@@ -21,7 +21,8 @@ public record MemberUnderstandingResponse(
                         allowableValues = {"OWNER", "MEMBER"},
                         example = "OWNER")
                 TeamRole role,
-        @Schema(description = "가장 최근 풀이 (안 풀었으면 null)") LastAttemptResponse lastAttempt,
+        @Schema(nullable = true, description = "가장 최근 풀이 (안 풀었으면 null)")
+                LastAttemptResponse lastAttempt,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "레이어별 결과 (모듈 순서, 안 풀었으면 빈 배열)")
