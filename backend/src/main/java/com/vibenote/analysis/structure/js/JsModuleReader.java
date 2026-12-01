@@ -97,6 +97,10 @@ public final class JsModuleReader {
                                 content,
                                 budget,
                                 Math.min(maxFileTokens, maxTotalTokens - kept));
+                // TS는 타입 표기를 지워 JS와 같은 모양으로 읽는다 (F-26b AC5)
+                if (JsTokenizer.modeOf(file.getPath(), content).typed()) {
+                    tokens = TsTypeEraser.erase(tokens, budget);
+                }
                 JsModule module =
                         new JsModule(file.getId(), file.getPath(), content, tokens, budget);
                 readImports(module);
