@@ -27,6 +27,9 @@ public final class ExplainPrompts {
 
     private static final String README = "README.md";
 
+    /** 파일 목록에서 선별(설명 대상) 파일 줄 끝에 붙인다. 개요 프롬프트는 readingOrder를 이 파일에서만 고르게 한다 (F-26b AC11, #156). */
+    static final String SELECTED_MARK = " *";
+
     /** 파일 목록 줄에서 빼는 layer (test·migration·doc, F-26a 5.4절 1). */
     private static final Set<String> INDEX_ONLY_LAYERS =
             Arrays.stream(Layer.values())
@@ -42,7 +45,8 @@ public final class ExplainPrompts {
 
     /**
      * @param readme 루트 README 앞부분 (없으면 {@link #NO_README})
-     * @param fileTree 인덱스 후보 파일(test·migration·doc 제외)의 {@code path [layer]} 줄
+     * @param fileTree 인덱스 후보 파일(test·migration·doc 제외)의 {@code path [layer]} 줄. 선별 파일은 끝에 {@code "
+     *     *"}
      * @param apis 탐지한 API 줄 (없으면 {@link #NO_APIS})
      * @param sources 구분자로 감싼 코드 (상한 안에서 채운 만큼)
      */
@@ -159,7 +163,13 @@ public final class ExplainPrompts {
                 limitLines(
                         index.stream()
                                 .filter(f -> !indexOnly(f))
-                                .map(f -> escapeDelimiters(f.getPath()) + " [" + f.getLayer() + "]")
+                                .map(
+                                        f ->
+                                                escapeDelimiters(f.getPath())
+                                                        + " ["
+                                                        + f.getLayer()
+                                                        + "]"
+                                                        + (f.isSelected() ? SELECTED_MARK : ""))
                                 .toList(),
                         metaChars);
         // API는 선별 밖 controller에도 있으므로 경로는 인덱스 전체에서 찾는다 (F-26b AC8)

@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -33,6 +35,8 @@ import tools.jackson.databind.JsonNode;
  */
 @Component
 public class OverviewExplainer {
+
+    private static final Logger log = LoggerFactory.getLogger(OverviewExplainer.class);
 
     static final int MAX_SUMMARY = 800;
     static final int MAX_TECH = 10;
@@ -147,9 +151,13 @@ public class OverviewExplainer {
 
         List<ReadingStep> steps = new ArrayList<>();
         Set<String> seen = new HashSet<>();
+        int outside = 0;
         if (readingOrder != null) {
             for (JsonNode r : readingOrder) {
                 JsonNode path = r.get("path");
+                if (path != null && path.isString() && !fileIds.containsKey(path.asString())) {
+                    outside++;
+                }
                 if (steps.size() >= MAX_READING
                         || path == null
                         || !path.isString()
@@ -166,6 +174,10 @@ public class OverviewExplainer {
                                         ? cut(reason.asString(), MAX_REASON)
                                         : ""));
             }
+        }
+        if (outside > 0) {
+            // F-26b AC11(#156): 선별 파일이 아닌 경로는 상세를 열 수 없으므로 버린다. 분석은 계속한다
+            log.info("개요 readingOrder에서 선별 밖 경로 {}개를 버림", outside);
         }
         return new AnalysisOverview(
                 cut(summary, MAX_SUMMARY), tech, layerRoles, steps, List.copyOf(apis));
