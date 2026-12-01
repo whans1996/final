@@ -163,7 +163,7 @@ llm:
     timeout: 60s
   gemini:
     api-key: ${GEMINI_API_KEY:}
-    # 2026-11 무료 등급 안정 모델 (gemini-2.5-flash는 deprecated)
+    # 평가 비교·판정 전용 (김동환 결제 Tier 1, 12-01). 11월 무료 등급 때 고른 안정 모델 (gemini-2.5-flash는 deprecated)
     model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
     base-url: https://generativelanguage.googleapis.com
     timeout: 60s

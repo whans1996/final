@@ -21,7 +21,7 @@
 |---|---|
 | 기본 모델 | SSAFY GMS 경유 OpenAI `gpt-4.1-mini` (11-25 실호출로 확정, `GMS_MODEL`로 교체). 단계별로 `llm.gms.stage-models`에서 다른 모델을 줄 수 있다 |
 | 폴백 (간이 모드) | Ollama `qwen2.5-coder:7b` (서버 로컬 모델) — GMS 실패 시 재시도 없이 즉시 전환. 이렇게 만든 결과가 있으면 분석 결과 화면(SC-07)에 간이 모드 배너 |
-| 평가 비교 | Gemini `gemini-3.5-flash-lite` (provider=gemini, 폴백 없음) |
+| 평가 비교 | Gemini `gemini-3.5-flash-lite` (provider=gemini, 폴백 없음). 평가 판정(채점기)도 이 모델. 키는 김동환 결제 Tier 1(유료, RPM 4K·RPD 150K, 12-01 확인) |
 | 개발·테스트 | Mock 클라이언트 (결정적인 fixture 응답) |
 | 추상화 | `LlmClient` 인터페이스 — 설정(`llm.provider`)만 바꿔 교체 |
 | 비용 | GMS는 팀 키 하나의 크레딧 총량으로 관리한다 (모델마다 크레딧 단가가 다름. 키가 만료되면 재발급한다, 결정로그 11-26). 잔여량: `GET https://gms.ssafy.io/gmsapi/key-info` |

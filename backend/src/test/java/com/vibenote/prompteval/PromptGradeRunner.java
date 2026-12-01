@@ -23,8 +23,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 평가 보고서 채점 (E-1 AC5~AC10). <b>사람이 요청할 때만</b> {@code ./gradlew promptGrade}로 실행한다 (판정은 Gemini 무료
- * 한도를 쓴다). {@code test}에서는 제외된다.
+ * 평가 보고서 채점 (E-1 AC5~AC10). <b>사람이 요청할 때만</b> {@code ./gradlew promptGrade}로 실행한다 (판정은 Gemini 유료
+ * Tier 1 요금을 쓴다). {@code test}에서는 제외된다.
  *
  * <p>옵션 (Gradle {@code -P}, 경로는 backend 폴더 기준):
  *

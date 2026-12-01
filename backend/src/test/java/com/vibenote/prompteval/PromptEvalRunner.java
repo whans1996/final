@@ -39,8 +39,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 프롬프트 평가 하네스. <b>사람이 요청할 때만</b> {@code ./gradlew promptEval}로 실행한다 (실제 GMS 크레딧·Gemini 무료 한도를 쓴다).
- * {@code test}(CI·git hook·verify)에서는 제외된다. 결과 해석은 {@code prompt-evaluator} 에이전트가 한다.
+ * 프롬프트 평가 하네스. <b>사람이 요청할 때만</b> {@code ./gradlew promptEval}로 실행한다 (실제 GMS 크레딧·Gemini 유료 Tier 1
+ * 요금을 쓴다). {@code test}(CI·git hook·verify)에서는 제외된다. 결과 해석은 {@code prompt-evaluator} 에이전트가 한다.
  *
  * <p>실제 파이프라인과 같은 경로로 돈다 ({@link EvalPipeline}): ZIP 읽기 → 선별 → 비밀 가림 → API 탐지 → 개요 → 파일 설명 → 흐름 →
  * 개념 → 퀴즈. 개념 카탈로그는 Testcontainers DB에 Flyway로 적용한 시드 카드다 (앱과 같다, E-1 AC2). 호출마다 원문 응답·토큰·지연을 기록해
@@ -59,7 +59,7 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@code level}: {@code beginner|junior|senior|all}
  *   <li>{@code batches}: 파일 설명 묶음 수 상한 (기본 전부)
  *   <li>{@code flows}: 수준마다 만드는 흐름 수, 탐지 순서 앞 N개 (기본 3)
- *   <li>{@code pauseMs}: 호출 사이 대기 (기본 4000, 무료 한도의 분당 요청 수 보호)
+ *   <li>{@code pauseMs}: 호출 사이 대기 (기본 4000, 무료 등급 때 정한 분당 요청 수 보호. Tier 1은 RPM 4K라 줄여도 된다)
  * </ul>
  *
  * <p>평가 데이터(split=eval) 결과는 점수로, dev 결과는 "개발용 참고"로 나눠 보고한다 ({@code docs/산출물/09-데이터셋.md} 5절). 이 러너의
