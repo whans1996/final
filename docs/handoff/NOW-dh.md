@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 15:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
+갱신: 2026-12-01 16:04 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
 
 ## 현재 기능
 
@@ -17,7 +17,8 @@
 - ✅ Codex 3차(0f7accf) P1 3건(JSX 합성 0, interface·implements 꺾쇠 안 {, declare 함수 ASI) 수정 (07e9651·4eb6887). 같은 주제 3회라 멈췄고 사용자가 "끝까지 루프" 선택
 - ✅ Codex 4차(b8efba6) P1 2·P2 1(export default interface, import 타입, 변수 of) 수정 (e2b8fec)
 - ✅ F-27b를 12/02~12/04로 당김 (사용자 지시, 로드맵·WBS·간트·결정로그). spec 없음 → 다음 `/spec F-27b`
-- 🟡 push → Codex 5차 재리뷰 대기 (마지막 5/5회: 지적 남으면 멈추고 보고)
+- ✅ Codex 5차(f7f63f0, 한도) P1 1건(객체 제네릭 메서드) 수정. 사용자 선택 "고치고 재리뷰 한 번 더"
+- 🟡 push → Codex 6차(한도 초과, 사용자 승인) 대기. 또 나오면 사용자에게 (codex-stopped 후보)
 - 첫 push는 부하(Roblox·Webex)로 `StructureWorkloadTest`·`peer.test.mjs` 시간 초과 → 단독 재실행 통과, 프로그램 끈 뒤 통과
 
 ## 바로 다음 할 일
