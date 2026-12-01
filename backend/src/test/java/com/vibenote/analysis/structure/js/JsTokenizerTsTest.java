@@ -284,6 +284,23 @@ class JsTokenizerTsTest {
         assertThat(tokens.getLast().line()).isEqualTo(4);
     }
 
+    /** Codex P2 (PR #301): TSX 요소 이름 뒤의 제네릭 타입 인자는 건너뛴다. */
+    @Test
+    void AC2_TSX_태그의_제네릭_타입_인자를_건너뛴다() {
+        List<JsToken> tokens =
+                file(
+                        "src/Pick.tsx",
+                        "export const P = () => <Select<Option> value={v} onChange={(o) =>"
+                            + " api.post('/x')} />\n"
+                            + "export const L = () => <List<Map<string, Item>>>{items}</List>\n");
+
+        assertThat(texts(tokens))
+                .containsSubsequence("api", ".", "post", "(", "'/x'", ")")
+                .containsSubsequence("items")
+                .doesNotContain("Option", "Item");
+        assertThat(tokens.getLast().line()).isEqualTo(2);
+    }
+
     /** 되돌리기는 파일 끝까지 훑을 수 있으므로 {@code <T>(} 모양이 아주 많아도 계산량이 제곱으로 늘지 않는다 (AC14). */
     @Test
     void AC14_제네릭_함수_타입이_아주_많은_TSX도_곧_끝난다() {

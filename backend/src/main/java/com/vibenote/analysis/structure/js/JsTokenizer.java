@@ -577,6 +577,7 @@ public final class JsTokenizer {
         pos++;
         skipJsxSpace(startLine);
         String name = jsxName();
+        skipTagTypeArguments(startLine);
         boolean selfClosing = false;
         while (true) {
             skipJsxSpace(startLine);
@@ -639,6 +640,36 @@ public final class JsTokenizer {
         jsxDepth--;
         return out;
     }
+
+    /**
+     * TSX 요소 이름 뒤의 제네릭 타입 인자({@code <Select<Option> …>}, Codex P2 PR #301)를 건너뛴다. 꺾쇠 짝이 맞는 곳까지이고
+     * {@code =>}의 {@code >}는 세지 않는다. {@link #MAX_TAG_TYPE_CHARS}자 안에서 짝이 맞지 않으면 {@link
+     * JsSyntaxException}이다.
+     */
+    private void skipTagTypeArguments(int startLine) {
+        if (!mode.genericArrows) {
+            return;
+        }
+        skipJsxSpace(startLine);
+        if (peek(0) != '<') {
+            return;
+        }
+        int depth = 0;
+        int limit = Math.min(src.length(), pos + MAX_TAG_TYPE_CHARS);
+        for (int i = pos; i < limit; i++) {
+            char c = src.charAt(i);
+            if (c == '<') {
+                depth++;
+            } else if (c == '>' && src.charAt(i - 1) != '=' && --depth == 0) {
+                advanceTo(i + 1);
+                return;
+            }
+        }
+        throw new JsSyntaxException("JSX 태그를 읽을 수 없습니다.", line);
+    }
+
+    /** TSX 요소 이름 뒤 타입 인자에서 보는 최대 글자 수. */
+    private static final int MAX_TAG_TYPE_CHARS = 512;
 
     /** 속성 값: 따옴표 문자열(이스케이프 없음, 여러 줄 가능)은 버리고, {@code {식}}·요소는 out에 더한다. */
     private void attributeValue(List<JsToken> out, int startLine) {
