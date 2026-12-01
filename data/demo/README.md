@@ -106,4 +106,4 @@ GitHub 접속·API 한도·네트워크 문제로 배지나 URL 분석이 안 �
 
 2. 시연 중: 그 ZIP 프로젝트 화면의 "ZIP 다시 올리기"로 `studymate-v2.zip`을 올린다 (새 버전 2가 생긴다. 새 커밋 배지는 없다).
 
-v1 ZIP은 mock 분석에서 `DONE`, 인덱스 38개·버린 파일 0개였다 (11-30, DS-09 AC6). JWT 필터 선별은 #283 참고.
+v1 ZIP은 mock 분석에서 `DONE`, 인덱스 38개·버린 파일 0개였다 (11-30, DS-09 AC6). F-26b(12-01) 뒤로는 선별 30개에 `auth/JwtAuthenticationFilter.java`가 들어간다 (#283).

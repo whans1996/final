@@ -178,9 +178,10 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (`ApiEndpoint.fileSelected`)
 - [x] contract-checker 통과 (12-01, 불일치 0)
 - [x] ui-verifier 통과 (개요 탭, 데스크톱·모바일, 12-01: 합성 controller 35개 → "설명 대상 아님" 5행·"코드 보기" 30행, 콘솔은 로그인 전 refresh 401뿐)
-- [ ] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문
-- [ ] #121 본문을 남은 6개로 고침, PR 본문 `Closes #283`·`Closes #156`
+- [x] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문 (12-01: 선별 30개에 `JwtAuthenticationFilter.java` 포함, 분석 27)
+- [x] #121 본문을 남은 6개로 고침 (12-01)
+- [ ] PR 본문 `Closes #283`·`Closes #156`
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: 09 데이터셋 DS-09 AC6 메모, 08 커버리지 설명(지원 범위에 TS·React 구조)
+- [x] 산출물 반영: 09 데이터셋 DS-09 AC6 메모, 08 커버리지 설명(지원 범위에 TS·React 구조)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
