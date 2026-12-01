@@ -55,27 +55,33 @@ public class StructureService {
     /** 자리를 얻은 뒤에 파일을 읽고 예산을 만든다. 예산을 다 쓴 결과(시간에 따라 달라질 수 있음)는 캐시하지 않는다. */
     private Computed compute(long analysisId, AnalysisOverview overview) {
         var files = analysisService.findFiles(analysisId);
+        List<ApiEndpoint> apis = overview == null ? null : overview.apis();
+        List<AnalysisFile> apiFiles =
+                apis == null ? List.of() : analysisService.findControllerFiles(analysisId);
         WorkBudget budget = analyzer.newBudget();
-        AnalysisStructureResponse response =
-                analyze(analyzer, files, overview == null ? null : overview.apis(), budget);
+        AnalysisStructureResponse response = analyze(analyzer, files, apiFiles, apis, budget);
         return new Computed(response, !budget.exhausted());
     }
 
     /**
      * 선별 파일과 개요의 API 목록으로 구조를 계산한다. 서비스와 평가 러너(SD-1 AC1, 보고서 {@code structure})가 같은 경로를 쓴다.
      *
+     * @param files 선별 파일 (구조 노드)
+     * @param apiFiles 개요의 API를 탐지한 controller 파일(선별 밖 포함, F-26b 5.5절). 잘림·중복을 다시 훑는 데 쓴다. 다른 layer가
+     *     섞여도 controller만 본다
      * @param apis 개요의 API 목록. 개요가 없으면(진행 중) null이고 HTTP 판정을 건너뛴다
      */
     public static AnalysisStructureResponse analyze(
             StructureAnalyzer analyzer,
             List<AnalysisFile> files,
+            List<AnalysisFile> apiFiles,
             List<ApiEndpoint> apis,
             WorkBudget budget) {
-        // 개요의 API 목록은 같은 선별 파일로 탐지한 것이다. 잘렸거나 건너뛴 매핑이 있었는지, 다른 파일의 같은 method+path를
+        // 개요의 API 목록은 apiFiles로 탐지한 것이다. 잘렸거나 건너뛴 매핑이 있었는지, 다른 파일의 같은 method+path를
         // 목록에서 뺐는지(#122)는 다시 훑어 안다
         boolean incomplete = false;
         if (apis != null) {
-            ApiDetector.Detection detection = ApiDetector.scan(files);
+            ApiDetector.Detection detection = ApiDetector.scan(apiFiles);
             incomplete = detection.incomplete();
             if (!detection.duplicates().isEmpty()) {
                 // 저장된 개요에 같은 method+path가 있을 때만 덧붙인다. 없으면 중복만 유일한 후보가 되어 틀린 간선을 확정한다

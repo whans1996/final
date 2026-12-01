@@ -206,24 +206,9 @@ class JsTokenizerTest {
                 "src/App.vue", content, WorkBudget.unlimited(), Integer.MAX_VALUE);
     }
 
+    /** F-26b AC4부터 TS 블록도 읽는다 (JsTokenizerTsTest). lang 속성은 이름이 정확히 lang일 때만 본다. */
     @Test
-    void AC5_vue의_TS_script_블록은_그_줄의_PARSE_ERROR다() {
-        for (String lang : List.of("lang=\"ts\"", "lang='tsx'", "LANG=TS", "lang = \"ts\"")) {
-            assertThatThrownBy(
-                            () ->
-                                    vue(
-                                            "<template><div/></template>\n"
-                                                    + "<script>\n"
-                                                    + "export default {}\n"
-                                                    + "</script>\n"
-                                                    + "<script setup "
-                                                    + lang
-                                                    + ">\nconst a = 1\n</script>\n"))
-                    .as(lang)
-                    .isInstanceOf(JsSyntaxException.class)
-                    .extracting("line")
-                    .isEqualTo(5);
-        }
+    void AC5_vue의_script_lang_속성은_이름이_lang일_때만_본다() {
         assertThat(texts(vue("<script lang=\"js\">\nconst a = 1\n</script>")))
                 .containsExactly("const", "a", "=", "1");
         assertThat(texts(vue("<script data-lang=\"ts\">\nconst a = 1\n</script>")))

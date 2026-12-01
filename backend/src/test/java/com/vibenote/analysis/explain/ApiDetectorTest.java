@@ -6,6 +6,7 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 /** F-06 AC7 규칙 기반 API 탐지 (docs/specs/F-06-overview-explanation.md). */
 class ApiDetectorTest {
@@ -311,5 +312,73 @@ class ApiDetectorTest {
                         new ApiEndpoint("POST", "/todos", 3L));
         assertThat(detection.duplicates()).containsExactly(new ApiEndpoint("GET", "/todos", 3L));
         assertThat(detection.incomplete()).isFalse();
+    }
+
+    static AnalysisFile unselected(AnalysisFile f) {
+        f.setSelected(false);
+        return f;
+    }
+
+    @Test
+    void F26b_AC8_선별_파일의_API를_먼저_담고_같은_API는_선별_파일_것을_남긴다() {
+        String outside =
+                """
+                @RestController class Admin {
+                    @GetMapping("/a") void a() {}
+                    @GetMapping("/z") void z() {}
+                }
+                """;
+        String selected =
+                """
+                @RestController class Todo {
+                    @GetMapping("/z") void z() {}
+                    @GetMapping("/m") void m() {}
+                }
+                """;
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(unselected(controller(5, outside)), controller(9, selected)));
+
+        assertThat(detection.apis())
+                .containsExactly(
+                        new ApiEndpoint("GET", "/m", 9L, true),
+                        new ApiEndpoint("GET", "/z", 9L, true),
+                        new ApiEndpoint("GET", "/a", 5L, false));
+        assertThat(detection.duplicates()).containsExactly(new ApiEndpoint("GET", "/z", 5L, false));
+    }
+
+    @Test
+    void F26b_AC8_선별_API가_상한을_채우면_선별_밖_API는_빠지고_incomplete다() {
+        StringBuilder many = new StringBuilder("@RestController class Many {\n");
+        for (int i = 0; i < ApiDetector.MAX_APIS; i++) {
+            many.append("@GetMapping(\"/api/z%02d\") void m%d() {}\n".formatted(i, i));
+        }
+        many.append("}");
+        String outside = "@RestController class Admin { @GetMapping(\"/api/a\") void a() {} }";
+
+        ApiDetector.Detection detection =
+                ApiDetector.scan(
+                        List.of(
+                                controller(1, many.toString()),
+                                unselected(controller(2, outside))));
+
+        assertThat(detection.apis())
+                .hasSize(ApiDetector.MAX_APIS)
+                .allMatch(ApiEndpoint::fileSelected);
+        assertThat(detection.incomplete()).isTrue();
+    }
+
+    @Test
+    void F26b_AC8_fileSelected가_없는_저장된_개요는_null로_읽는다() {
+        ApiEndpoint api =
+                JsonMapper.builder()
+                        .build()
+                        .readValue(
+                                "{\"method\":\"GET\",\"path\":\"/a\",\"fileId\":1}",
+                                ApiEndpoint.class);
+
+        assertThat(api.fileSelected()).isNull();
+        assertThat(api.fileId()).isEqualTo(1L);
     }
 }

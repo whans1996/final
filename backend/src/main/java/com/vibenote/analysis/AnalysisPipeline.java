@@ -183,9 +183,9 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개요 1회 + 파일 묶음(6개) 설명 (F-06). 기준 분석이 있으면 안 바뀐 파일은 설명을 복사하고 나머지만 묶는다 (P-1b AC3). 개요가 실패하면 분석을
-     * 멈추고(AnalysisFailedException), 묶음 실패는 그 묶음만 비워 두고 계속한다. LLM 호출은 트랜잭션 밖에서 하고 결과 저장만 짧은 트랜잭션으로
-     * 한다.
+     * 개요 1회 + 파일 묶음(6개) 설명 (F-06). 개요의 API는 선별 파일과 선별 밖 controller에서 탐지한다 (F-26b AC8). 기준 분석이 있으면 안
+     * 바뀐 파일은 설명을 복사하고 나머지만 묶는다 (P-1b AC3). 개요가 실패하면 분석을 멈추고(AnalysisFailedException), 묶음 실패는 그 묶음만
+     * 비워 두고 계속한다. LLM 호출은 트랜잭션 밖에서 하고 결과 저장만 짧은 트랜잭션으로 한다.
      */
     private void explain(Context context) {
         long id = context.analysisId;
@@ -196,7 +196,7 @@ public class AnalysisPipeline {
                         analysis,
                         files,
                         analysisService.findIndexFiles(id),
-                        ApiDetector.detect(files));
+                        ApiDetector.detect(analysisService.findApiAndFlowFiles(id)));
         analysisService.saveOverview(id, overview);
         if (!analysisService.advance(id, AnalysisStatus.EXPLAINING, EXPLAIN_OVERVIEW_DONE)) {
             return;

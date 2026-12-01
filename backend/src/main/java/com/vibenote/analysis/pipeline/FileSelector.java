@@ -3,6 +3,7 @@ package com.vibenote.analysis.pipeline;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -43,7 +44,73 @@ public final class FileSelector {
     private static final Pattern DOMAIN_ANNOTATION =
             Pattern.compile("@(?:\\w+\\.)*(?:Entity|Table)\\b");
 
+    /** 요청 경로 Java: 서블릿 필터·Spring 인터셉터 (F-26b AC7, #283). 주석 밖 코드에서 본다. */
+    private static final Pattern REQUEST_PATH_EXTENDS =
+            Pattern.compile(
+                    "\\bextends\\s+(?:[\\w.]+\\.)?(?:OncePerRequestFilter|GenericFilterBean)\\b");
+
+    private static final Pattern IMPLEMENTS = Pattern.compile("\\bimplements\\b");
+
+    /** {@code implements} 목록 안의 {@code Filter}·{@code HandlerInterceptor} (패키지 이름이 붙어도 된다). */
+    private static final Pattern REQUEST_PATH_TYPE =
+            Pattern.compile("(?<![\\w])(?:\\w+\\.)*(?:Filter|HandlerInterceptor)\\b(?!\\s*\\.)");
+
+    /**
+     * {@code implements} 뒤에서 보는 최대 글자 수. 본문 {@code {}·{@code ;}에서 먼저 멈춘다. 업로드 코드로 계산량을 불리지 않게 창을
+     * 제한한다 (이 판정은 WorkBudget 밖이다, F-26b 리뷰).
+     */
+    static final int IMPLEMENTS_WINDOW = 500;
+
+    private static final Pattern REQUEST_PATH_NAME =
+            Pattern.compile(".+(?:Filter|Interceptor)\\.java");
+
     private FileSelector() {}
+
+    /**
+     * JWT 필터처럼 요청이 컨트롤러에 닿기 전에 지나는 Java 파일인지 (F-26b AC7, #283): 파일명 {@code *Filter.java}·{@code
+     * *Interceptor.java}(domain layer 제외)이거나, 주석 밖 코드가 {@code OncePerRequestFilter}·{@code
+     * GenericFilterBean}을 상속하거나 {@code Filter}·{@code HandlerInterceptor}를 구현한다. layer 판정과 별개로 선별
+     * 가중치에만 쓴다. 테스트 파일은 아니다.
+     */
+    public static boolean isRequestPath(String path, String content) {
+        String name = path.substring(path.lastIndexOf('/') + 1);
+        if (!name.endsWith(".java") || layer(path, null) == Layer.TEST) {
+            return false;
+        }
+        // 파일명 규칙은 검색 조건 DTO(ProductSearchFilter)·엔티티에는 적용하지 않는다 (F-26b 리뷰, 12-01 결정)
+        if (REQUEST_PATH_NAME.matcher(name).matches() && layer(path, content) != Layer.DOMAIN) {
+            return true;
+        }
+        if (content == null) {
+            return false;
+        }
+        String code = JavaComments.strip(content);
+        return REQUEST_PATH_EXTENDS.matcher(code).find() || implementsRequestPath(code);
+    }
+
+    /** {@code implements} 목록(본문 {@code {}·{@code ;} 전까지, 최대 {@link #IMPLEMENTS_WINDOW}자)에 필터·인터셉터가 있는지. */
+    private static boolean implementsRequestPath(String code) {
+        Matcher m = IMPLEMENTS.matcher(code);
+        Matcher type = REQUEST_PATH_TYPE.matcher(code);
+        int from = 0;
+        // 이미 본 창 뒤에서 다음 implements를 찾아 전체 O(n)으로 훑는다
+        while (from < code.length() && m.find(from)) {
+            int limit = Math.min(code.length(), m.end() + IMPLEMENTS_WINDOW);
+            int stop = limit;
+            for (int i = m.end(); i < limit; i++) {
+                char c = code.charAt(i);
+                if (c == '{' || c == ';') {
+                    stop = i;
+                    break;
+                }
+            }
+            if (type.region(m.end(), stop).find()) {
+                return true;
+            }
+            from = Math.max(stop, m.end() + 1);
+        }
+        return false;
+    }
 
     /**
      * 판정 순서는 F-26a 5.3절 표와 같다 (위에서 먼저 맞는 것). 예: SecurityConfig.java는 domain/ 아래에 있어도 config, {@code

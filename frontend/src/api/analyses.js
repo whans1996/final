@@ -44,7 +44,7 @@ export function fetchAnalysisStatus(id) {
  * mine은 내 분석인지, owner는 주인 `{ id, nickname }`, memo는 주인에게만 온다 (남이면 null, F-19 AC9·AC11).
  * project는 묶인 프로젝트 `{ id, name }`, version은 버전 `{ id, number, commitSha, commitMessage, committedAt }`이고
  * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12).
- * @returns {Promise<{ id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, overview: object|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
+ * @returns {Promise<{ id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
  */
 export function fetchAnalysis(id) {
   return http.get(`/analyses/${id}`).then((res) => res.data)

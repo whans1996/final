@@ -12,6 +12,7 @@ import java.sql.DriverManager;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,6 +23,8 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>환경변수 {@code SEED_SRC}(카드 폴더), {@code SEED_CARD}(slug 또는 category/slug)로 범위를 바꿀 수 있다.
  */
+// 예제 컴파일·MySQL 실행이 무거워 기본 test에서 빼고 seedExampleTest 태스크·verify seed로 돈다 (F-26b, pre-push 단축)
+@Tag("seed-example")
 class SeedExampleTest {
 
     @Test

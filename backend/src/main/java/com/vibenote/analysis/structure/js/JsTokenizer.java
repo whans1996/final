@@ -17,6 +17,12 @@ import java.util.regex.Pattern;
  * <p>정규식과 나눗셈은 앞 토큰으로 구분한다: 값으로 끝나는 토큰({@code )}·{@code ]}·식별자·숫자·문자열) 뒤의 {@code /}는 나눗셈이고, 그
  * 밖(연산자·{@code (}·{@code }}·{@code return} 같은 키워드 뒤)은 정규식이다. 정규식이 줄 안에서 끝나지 않으면 나눗셈으로 되돌린다. 끝나지 않은
  * 문자열·주석·템플릿은 {@link JsSyntaxException}이다.
+ *
+ * <p>TS·JSX (F-26b 5.1절): 모드는 확장자로 고른다. {@code .ts}는 JSX를 읽지 않고({@code <T>x} 단언), {@code .tsx}는
+ * JSX와 제네릭 화살표({@code <T,>(x) =>})를 가린다. JS({@code .js}·{@code .mjs}·{@code .jsx}·lang 없는 Vue)는
+ * JSX를 읽는다: 올바른 JS에서는 식 자리에 {@code <}가 오지 않으므로 기존 결과가 바뀌지 않는다. JSX 요소는 {@code ( 0 , ( 식 ) , … )}로
+ * 바꾼다. 태그·속성 이름·속성 문자열·텍스트는 토큰이 아니고, {@code {}} 식만 괄호로 감싸 쉼표로 잇는다(식끼리 붙어 가짜 호출이 되지 않게). 타입 표기는 토큰으로
+ * 남기고 {@code TsTypeEraser}가 지운다.
  */
 public final class JsTokenizer {
 
@@ -52,14 +58,56 @@ public final class JsTokenizer {
 
     private static final int SCRIPT_OPEN_LENGTH = "<script".length();
 
-    /** {@code .vue}의 {@code <script lang="ts|tsx">}는 읽지 않는다 (spec 5.3절 2·8절). */
-    private static final Set<String> TS_LANGS = Set.of("ts", "tsx");
-
     private static final Pattern SCRIPT_CLOSE =
             Pattern.compile("</script\\s*>", Pattern.CASE_INSENSITIVE);
 
-    /** 템플릿 리터럴 중첩 상한. 넘으면 PARSE_ERROR (재귀가 스택을 넘지 않게). */
+    /** 템플릿 리터럴·JSX 요소 중첩 상한. 넘으면 PARSE_ERROR (재귀가 스택을 넘지 않게). */
     static final int MAX_TEMPLATE_DEPTH = 64;
+
+    /** TSX {@code <이름>(}를 JSX로 읽어 보다 실패하면 되돌리는 최대 횟수. 넘으면 바로 {@code <}로 읽는다 (계산량 상한). */
+    static final int MAX_JSX_RETRIES = 16;
+
+    /** 문법 모드 (F-26b 5.1절). */
+    enum Mode {
+        /** JS + JSX. */
+        JS(true, false),
+        /** TS, JSX 없음 ({@code <T>x}는 단언). */
+        TS(false, false),
+        /** TS + JSX. {@code <T,>}·{@code <T extends …>}·{@code <const T>}는 제네릭 화살표. */
+        TSX(true, true);
+
+        final boolean jsx;
+        final boolean genericArrows;
+
+        Mode(boolean jsx, boolean genericArrows) {
+            this.jsx = jsx;
+            this.genericArrows = genericArrows;
+        }
+
+        boolean typed() {
+            return this != JS;
+        }
+
+        static Mode ofPath(String path) {
+            String lower = path.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".tsx")) {
+                return TSX;
+            }
+            return lower.endsWith(".ts") ? TS : JS;
+        }
+    }
+
+    /** {@link #lex}가 어디서 멈추는지. TOP이 아니면 짝이 맞는 {@code }}에서 멈춘다. */
+    private enum Closer {
+        TOP,
+        TEMPLATE,
+        JSX
+    }
+
+    /** {@code .vue}의 script 블록만 남긴 코드와 그 언어. */
+    record ScriptBlocks(String code, Mode mode) {}
+
+    private static final String JSX_UNCLOSED = "JSX가 끝나지 않았습니다.";
 
     /** 정규식으로 끝나지 않은 후보를 훑은 글자 수의 파일당 상한. 같은 줄을 거듭 훑어 제곱 시간이 되지 않게 한다. */
     static final int MAX_FAILED_REGEX_SCAN = 10_000_000;
@@ -85,38 +133,59 @@ public final class JsTokenizer {
     private final String src;
     private final WorkBudget budget;
     private final int maxTokens;
+    private final Mode mode;
+    private int jsxDepth;
+
+    /** {@link #jsxOrNull}이 되돌린 횟수. 실패한 JSX 읽기는 파일 끝까지 훑을 수 있어 파일마다 제한한다. */
+    private int jsxRetries;
+
     private int produced;
     private int pos;
     private int line = 1;
     private int templateDepth;
     private long failedRegexScan;
 
-    private JsTokenizer(String src, WorkBudget budget, int maxTokens) {
+    private JsTokenizer(String src, WorkBudget budget, int maxTokens, Mode mode) {
         this.src = src;
         this.budget = budget;
         this.maxTokens = maxTokens;
+        this.mode = mode;
     }
 
+    /** JS(+JSX) 모드. */
     public static List<JsToken> tokenize(String code) {
         return tokenize(code, WorkBudget.unlimited(), Integer.MAX_VALUE);
     }
 
-    /** 토큰 하나마다 예산을 쓴다. 템플릿 안 토큰까지 maxTokens개를 넘으면 {@link #TOO_MANY_TOKENS}. */
+    /** JS(+JSX) 모드. 토큰 하나마다 예산을 쓴다. 템플릿 안 토큰까지 maxTokens개를 넘으면 {@link #TOO_MANY_TOKENS}. */
     public static List<JsToken> tokenize(String code, WorkBudget budget, int maxTokens) {
-        return new JsTokenizer(code == null ? "" : code, budget, maxTokens).lex(false);
+        return tokenize(code, budget, maxTokens, Mode.JS);
+    }
+
+    static List<JsToken> tokenize(String code, WorkBudget budget, int maxTokens, Mode mode) {
+        return new JsTokenizer(code == null ? "" : code, budget, maxTokens, mode).lex(Closer.TOP);
     }
 
     /**
-     * {@code .vue}는 {@code <script>} 블록만 읽는다. 블록 밖은 줄 끝만 남기고 공백으로 바꿔 줄 번호·위치를 원본과 같게 둔다. TS 블록이 있으면
-     * 그 여는 태그 줄의 {@link JsSyntaxException}이다.
+     * 확장자로 모드를 고른다. {@code .vue}는 {@code <script>} 블록만 읽는다. 블록 밖은 줄 끝만 남기고 공백으로 바꿔 줄 번호·위치를 원본과 같게
+     * 둔다. 블록 중 하나라도 {@code lang="tsx"}면 TSX, {@code lang="ts"}면 TS 모드다 (F-26b AC4).
      */
     public static List<JsToken> tokenizeFile(
             String path, String content, WorkBudget budget, int maxTokens) {
         String code = content == null ? "" : content;
         if (path.toLowerCase(Locale.ROOT).endsWith(".vue")) {
-            code = scriptBlocks(code);
+            ScriptBlocks blocks = readScriptBlocks(code);
+            return tokenize(blocks.code(), budget, maxTokens, blocks.mode());
         }
-        return tokenize(code, budget, maxTokens);
+        return tokenize(code, budget, maxTokens, Mode.ofPath(path));
+    }
+
+    /** 파일의 모드 ({@code .vue}는 script 블록의 lang). */
+    static Mode modeOf(String path, String content) {
+        if (path.toLowerCase(Locale.ROOT).endsWith(".vue")) {
+            return readScriptBlocks(content == null ? "" : content).mode();
+        }
+        return Mode.ofPath(path);
     }
 
     /** 이 목록에 새로 붙은 토큰만큼 예산을 쓰고 개수 상한을 본다. 센 개수를 돌려준다. */
@@ -132,8 +201,13 @@ public final class JsTokenizer {
         return tokens.size();
     }
 
-    /** 한 번 훑는다: 찾은 여는 태그·주석·닫는 태그 뒤로만 나아가고, 닫히지 않은 여는 태그를 만나면 멈춘다 (5.3절 6). */
     static String scriptBlocks(String vue) {
+        return readScriptBlocks(vue).code();
+    }
+
+    /** 한 번 훑는다: 찾은 여는 태그·주석·닫는 태그 뒤로만 나아가고, 닫히지 않은 여는 태그를 만나면 멈춘다 (5.3절 6). */
+    static ScriptBlocks readScriptBlocks(String vue) {
+        Mode mode = Mode.JS;
         char[] out = vue.toCharArray();
         boolean[] keep = new boolean[out.length];
         Matcher open = SCRIPT_OPEN.matcher(vue);
@@ -167,10 +241,11 @@ public final class JsTokenizer {
                 break;
             }
             String lang = langOf(vue.substring(attrs, gt));
-            if (lang != null && TS_LANGS.contains(lang.trim().toLowerCase(Locale.ROOT))) {
-                throw new JsSyntaxException(
-                        "TypeScript 스크립트(lang=\"" + lang + "\")는 지원하지 않습니다.",
-                        1 + lineBreaks(vue, 0, openAt));
+            String normalized = lang == null ? "" : lang.trim().toLowerCase(Locale.ROOT);
+            if (normalized.equals("tsx")) {
+                mode = Mode.TSX;
+            } else if (normalized.equals("ts") && mode == Mode.JS) {
+                mode = Mode.TS;
             }
             int end = close.find(gt + 1) ? close.start() : vue.length();
             for (int i = gt + 1; i < end; i++) {
@@ -183,7 +258,7 @@ public final class JsTokenizer {
                 out[i] = ' ';
             }
         }
-        return new String(out);
+        return new ScriptBlocks(new String(out), mode);
     }
 
     /** 여는 태그를 닫는 {@code >}의 위치. 속성 값 따옴표 안의 {@code >}는 건너뛴다. 없으면 -1. */
@@ -281,8 +356,9 @@ public final class JsTokenizer {
         return count;
     }
 
-    /** 토큰을 읽는다. inTemplate이면 짝이 맞는 {@code }}에서 멈추고 그 {@code }}를 소비한다. */
-    private List<JsToken> lex(boolean inTemplate) {
+    /** 토큰을 읽는다. TOP이 아니면 짝이 맞는 {@code }}에서 멈추고 그 {@code }}를 소비한다. */
+    private List<JsToken> lex(Closer closer) {
+        boolean inTemplate = closer != Closer.TOP;
         List<JsToken> tokens = new ArrayList<>();
         int depth = 0;
         // 여는 괄호마다 if·while·for·with의 조건 괄호인지. 조건 괄호를 닫은 ) 뒤의 /는 정규식을 시작할 수 있다
@@ -319,6 +395,22 @@ public final class JsTokenizer {
                 tokens.add(string(c));
             } else if (c == '`') {
                 tokens.add(template());
+            } else if (c == '<'
+                    && mode.jsx
+                    && regexAllowed(tokens, closedCondition, closedObject, postfixBang)
+                    && !afterMemberName(tokens)
+                    && jsxStart()) {
+                List<JsToken> element =
+                        !genericFunctionType()
+                                ? jsxElement()
+                                : jsxRetries < MAX_JSX_RETRIES ? jsxOrNull() : null;
+                if (element == null) {
+                    tokens.add(punct("<"));
+                } else {
+                    tokens.addAll(element);
+                    counted = tokens.size();
+                    closedCondition = false;
+                }
             } else if (c == '/'
                     && regexAllowed(tokens, closedCondition, closedObject, postfixBang)) {
                 JsToken regex = regex();
@@ -368,11 +460,302 @@ public final class JsTokenizer {
                 tokens.add(punct(op));
             }
         }
-        if (inTemplate) {
+        if (closer == Closer.TEMPLATE) {
             throw new JsSyntaxException("템플릿 리터럴이 끝나지 않았습니다.", line);
+        }
+        if (closer == Closer.JSX) {
+            throw new JsSyntaxException(JSX_UNCLOSED, line);
         }
         account(tokens, counted);
         return tokens;
+    }
+
+    /**
+     * 식 자리의 {@code <}가 JSX를 여는지: 다음이 {@code >}(조각)이거나 이름이다. TSX에서 {@code <T,>}·{@code <T extends
+     * …>}·{@code <const T>}는 제네릭 화살표다.
+     */
+    private boolean jsxStart() {
+        char next = peek(1);
+        if (next == '>') {
+            return true;
+        }
+        if (!Character.isJavaIdentifierStart(next)) {
+            return false;
+        }
+        if (!mode.genericArrows) {
+            return true;
+        }
+        int i = pos + 1;
+        while (i < src.length() && Character.isJavaIdentifierPart(src.charAt(i))) {
+            i++;
+        }
+        if (i == pos + 1 + "const".length() && src.startsWith("const", pos + 1)) {
+            return false;
+        }
+        while (i < src.length() && Character.isWhitespace(src.charAt(i))) {
+            i++;
+        }
+        // <T,>·<T = 기본값>(Codex P2, PR #301)은 제네릭이다. JSX 태그 이름 바로 뒤에는 = 가 올 수 없다
+        if (i < src.length() && (src.charAt(i) == ',' || src.charAt(i) == '=')) {
+            return false;
+        }
+        int after = i + "extends".length();
+        return !(src.startsWith("extends", i)
+                && after < src.length()
+                && !Character.isJavaIdentifierPart(src.charAt(after)));
+    }
+
+    /**
+     * 직전 토큰이 멤버 이름({@code stats.in}, {@code range.of})이면 값 뒤이므로 {@code <}는 비교 연산자다. 정규식은 실패하면 나눗셈으로
+     * 되돌리지만 JSX는 되돌리지 않으므로 여기서 거른다 (기존 JS 결과 불변, F-26b 5.1).
+     */
+    private static boolean afterMemberName(List<JsToken> tokens) {
+        if (tokens.isEmpty() || tokens.getLast().kind() != Kind.IDENT) {
+            return false;
+        }
+        // of는 변수 이름일 수도 있다(of<limit). of·in 뒤에 JSX 요소가 오는 코드는 없으므로 비교로 본다 (Codex P2, PR #301)
+        return JsTokens.isMemberName(tokens, tokens.size() - 1)
+                || tokens.getLast().is("of")
+                || tokens.getLast().is("in");
+    }
+
+    /**
+     * TSX의 {@code <이름>(} 모양: 타입 자리의 제네릭 함수 타입({@code type Fn = <T>(x: T) => T})일 수도, 텍스트가 {@code
+     * (}로 시작하는 요소({@code <div>(a)</div>})일 수도 있다. 이 모양이면 JSX로 읽어 보고 실패할 때만 {@code <}로 읽는다.
+     */
+    private boolean genericFunctionType() {
+        if (!mode.genericArrows) {
+            return false;
+        }
+        int i = pos + 1;
+        while (i < src.length() && Character.isJavaIdentifierPart(src.charAt(i))) {
+            i++;
+        }
+        while (i < src.length() && Character.isWhitespace(src.charAt(i))) {
+            i++;
+        }
+        if (i >= src.length() || src.charAt(i) != '>') {
+            return false;
+        }
+        i++;
+        while (i < src.length() && Character.isWhitespace(src.charAt(i))) {
+            i++;
+        }
+        return i < src.length() && src.charAt(i) == '(';
+    }
+
+    /** JSX 요소를 읽고, 나눌 수 없으면 위치를 되돌리고 null. 이미 쓴 예산은 되돌리지 않는다. */
+    private List<JsToken> jsxOrNull() {
+        int savedPos = pos;
+        int savedLine = line;
+        int savedJsxDepth = jsxDepth;
+        int savedTemplateDepth = templateDepth;
+        int savedProduced = produced;
+        try {
+            return jsxElement();
+        } catch (JsSyntaxException e) {
+            if (e.getMessage().equals(TOO_MANY_TOKENS)) {
+                throw e;
+            }
+            jsxRetries++;
+            pos = savedPos;
+            line = savedLine;
+            jsxDepth = savedJsxDepth;
+            templateDepth = savedTemplateDepth;
+            produced = savedProduced;
+            return null;
+        }
+    }
+
+    /**
+     * pos의 {@code <}부터 JSX 요소 하나를 읽어 {@code ( 0 , ( 식 ) , … )} 토큰으로 돌려준다. 닫는 태그 이름이 여는 태그와 다르거나 파일이
+     * 끝나면 {@link JsSyntaxException}이다.
+     */
+    private List<JsToken> jsxElement() {
+        int startLine = line;
+        if (++jsxDepth > MAX_TEMPLATE_DEPTH) {
+            throw new JsSyntaxException("JSX가 너무 깊게 중첩되었습니다.", startLine);
+        }
+        List<JsToken> out = new ArrayList<>();
+        out.add(synthetic(Kind.PUNCT, "("));
+        out.add(synthetic(Kind.NUMBER, "0"));
+        pos++;
+        skipJsxSpace(startLine);
+        String name = jsxName();
+        skipTagTypeArguments(startLine);
+        boolean selfClosing = false;
+        while (true) {
+            skipJsxSpace(startLine);
+            char c = peek(0);
+            if (c == '/' && peek(1) == '>') {
+                pos += 2;
+                selfClosing = true;
+                break;
+            }
+            if (c == '>') {
+                pos++;
+                break;
+            }
+            if (c == '{') {
+                pos++;
+                container(out);
+            } else if (Character.isJavaIdentifierStart(c)) {
+                jsxName();
+                skipJsxSpace(startLine);
+                if (peek(0) == '=') {
+                    pos++;
+                    skipJsxSpace(startLine);
+                    attributeValue(out, startLine);
+                }
+            } else {
+                throw new JsSyntaxException("JSX 태그를 읽을 수 없습니다.", line);
+            }
+        }
+        while (!selfClosing) {
+            if (pos >= src.length()) {
+                throw new JsSyntaxException(JSX_UNCLOSED, startLine);
+            }
+            char c = src.charAt(pos);
+            if (c == '<' && peek(1) == '/') {
+                int closeLine = line;
+                pos += 2;
+                skipJsxSpace(startLine);
+                String closing = jsxName();
+                skipJsxSpace(startLine);
+                if (peek(0) != '>' || !closing.equals(name)) {
+                    throw new JsSyntaxException("JSX 닫는 태그가 여는 태그와 맞지 않습니다.", closeLine);
+                }
+                pos++;
+                break;
+            }
+            if (c == '<') {
+                out.add(synthetic(Kind.PUNCT, ","));
+                out.addAll(jsxElement());
+            } else if (c == '{') {
+                pos++;
+                container(out);
+            } else {
+                if (endsLine(src, pos)) {
+                    line++;
+                }
+                pos++;
+            }
+        }
+        out.add(synthetic(Kind.PUNCT, ")"));
+        jsxDepth--;
+        return out;
+    }
+
+    /**
+     * TSX 요소 이름 뒤의 제네릭 타입 인자({@code <Select<Option> …>}, Codex P2 PR #301)를 건너뛴다. 꺾쇠 짝이 맞는 곳까지이고
+     * {@code =>}의 {@code >}는 세지 않는다. {@link #MAX_TAG_TYPE_CHARS}자 안에서 짝이 맞지 않으면 {@link
+     * JsSyntaxException}이다.
+     */
+    private void skipTagTypeArguments(int startLine) {
+        if (!mode.genericArrows) {
+            return;
+        }
+        skipJsxSpace(startLine);
+        if (peek(0) != '<') {
+            return;
+        }
+        int depth = 0;
+        int limit = Math.min(src.length(), pos + MAX_TAG_TYPE_CHARS);
+        for (int i = pos; i < limit; i++) {
+            char c = src.charAt(i);
+            if (c == '<') {
+                depth++;
+            } else if (c == '>' && src.charAt(i - 1) != '=' && --depth == 0) {
+                advanceTo(i + 1);
+                return;
+            }
+        }
+        throw new JsSyntaxException("JSX 태그를 읽을 수 없습니다.", line);
+    }
+
+    /** TSX 요소 이름 뒤 타입 인자에서 보는 최대 글자 수. */
+    private static final int MAX_TAG_TYPE_CHARS = 512;
+
+    /** 속성 값: 따옴표 문자열(이스케이프 없음, 여러 줄 가능)은 버리고, {@code {식}}·요소는 out에 더한다. */
+    private void attributeValue(List<JsToken> out, int startLine) {
+        char c = peek(0);
+        if (c == '"' || c == '\'') {
+            int close = src.indexOf(c, pos + 1);
+            if (close < 0) {
+                throw new JsSyntaxException(JSX_UNCLOSED, startLine);
+            }
+            advanceTo(close + 1);
+        } else if (c == '{') {
+            pos++;
+            container(out);
+        } else if (c == '<') {
+            out.add(synthetic(Kind.PUNCT, ","));
+            out.addAll(jsxElement());
+        } else {
+            throw new JsSyntaxException("JSX 속성 값을 읽을 수 없습니다.", line);
+        }
+    }
+
+    /** pos는 {@code {} 다음. 짝이 맞는 {@code }}까지 식을 읽어 비어 있지 않으면 {@code , ( 식 )}으로 더한다. */
+    private void container(List<JsToken> out) {
+        List<JsToken> expression = lex(Closer.JSX);
+        if (!expression.isEmpty()) {
+            out.add(synthetic(Kind.PUNCT, ","));
+            out.add(synthetic(Kind.PUNCT, "("));
+            out.addAll(expression);
+            out.add(synthetic(Kind.PUNCT, ")"));
+        }
+    }
+
+    /** 태그·속성 이름 ({@code a.b}, {@code c-d}, {@code x:y}). 조각이면 빈 문자열. */
+    private String jsxName() {
+        int start = pos;
+        while (pos < src.length()) {
+            char c = src.charAt(pos);
+            if (Character.isJavaIdentifierPart(c) || c == '-' || c == ':' || c == '.') {
+                pos++;
+            } else {
+                break;
+            }
+        }
+        return src.substring(start, pos);
+    }
+
+    /** 태그 안의 공백·주석을 건너뛴다. 태그 안에서 파일이 끝나면 {@link JsSyntaxException}이다. */
+    private void skipJsxSpace(int startLine) {
+        while (pos < src.length()) {
+            char c = src.charAt(pos);
+            if (isLineTerminator(c)) {
+                if (endsLine(src, pos)) {
+                    line++;
+                }
+                pos++;
+            } else if (Character.isWhitespace(c)) {
+                pos++;
+            } else if (c == '/' && peek(1) == '/') {
+                while (pos < src.length() && !isLineTerminator(src.charAt(pos))) {
+                    pos++;
+                }
+            } else if (c == '/' && peek(1) == '*') {
+                int close = src.indexOf("*/", pos + 2);
+                if (close < 0) {
+                    throw new JsSyntaxException("주석이 끝나지 않았습니다.", line);
+                }
+                advanceTo(close + 2);
+            } else {
+                return;
+            }
+        }
+        throw new JsSyntaxException(JSX_UNCLOSED, startLine);
+    }
+
+    /** JSX를 바꾼 토큰. 원본에 없으므로 길이 0이고 예산·개수 상한에 센다. */
+    private JsToken synthetic(Kind kind, String text) {
+        budget.spend();
+        if (++produced > maxTokens) {
+            throw new JsSyntaxException(TOO_MANY_TOKENS, line);
+        }
+        return new JsToken(kind, text, text, line, pos, pos, List.of(), List.of());
     }
 
     /**
@@ -521,7 +904,7 @@ public final class JsTokenizer {
                 pos += 2;
                 quasis.add(quasi.toString());
                 quasi.setLength(0);
-                parts.add(lex(true));
+                parts.add(lex(Closer.TEMPLATE));
             } else {
                 if (endsLine(src, pos)) {
                     line++;

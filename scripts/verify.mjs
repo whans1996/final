@@ -2,12 +2,13 @@
 // 검증 실행기: BE/FE/하네스의 포맷·린트·테스트·빌드를 돌리고 "실패한 부분만" 짧게 요약한다.
 // 전체 로그는 .harness/logs/ 에 저장한다. AI 컨텍스트(토큰)를 아끼기 위한 도구다.
 //
-// 사용법: node scripts/verify.mjs [be|fe|harness|all] [--fix] [--staged]
+// 사용법: node scripts/verify.mjs [be|fe|harness|seed|all] [--fix] [--staged]
 //        node scripts/verify.mjs be --tests <패턴> [--tests <패턴>…]
-//   be       backend: (spotlessCheck | --fix면 spotlessApply) → test
+//   be       backend: (spotlessCheck | --fix면 spotlessApply) → test (시드 예제 검사 제외)
 //   fe       frontend: lint → test:unit/test (--run) → build
 //   harness  scripts/test 단위 테스트
-//   all      be·fe (기본값)
+//   seed     시드 카드 예제 검사 (Gradle seedExampleTest). pre-push는 카드·검사기·build.gradle이 바뀐 push에서만, CI는 항상
+//   all      be·fe·seed (기본값)
 //   --staged 커밋 hook용 빠른 검사 (H-1): 스테이징된 파일의 영역만, 포맷·린트와 관련 테스트만 돈다
 //            (scripts/lib/related.mjs). 빌드와 전체 테스트는 pre-push·CI가 한다
 //   --tests  BE 테스트 일부만 gradle `test --tests <패턴>`으로 돈다 (H-9, be 전용). verifier가 gradlew를 직접 불러 잠금을 우회하지 않게 한다
@@ -20,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { basename, join, relative } from 'node:path';
 import { ROOT, git, isWin } from './lib/common.mjs';
 import { acquireLock } from './lib/lock.mjs';
-import { HARNESS_DATA_FILES, SEED_CATEGORIES, SEED_DATA_PATHS, areasOf, isSeedData, frontendCodeFiles, relatedBackendTests, relatedHarnessTests } from './lib/related.mjs';
+import { HARNESS_DATA_FILES, SEED_CATEGORIES, SEED_DATA_PATHS, SEED_EXAMPLE_PATHS, areasOf, isSeedData, frontendCodeFiles, relatedBackendTests, relatedHarnessTests } from './lib/related.mjs';
 import { logsToPrune, parseVerifyArgs, shouldRecord } from './lib/verify.mjs';
 
 const args = process.argv.slice(2);
@@ -32,7 +33,7 @@ if (parsed.error) {
 const { fix, staged, tests: testFilters } = parsed;
 let targets = parsed.targets;
 const stagedFiles = staged ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR']).out.split('\n').filter(Boolean) : [];
-if (staged) targets = targets.length ? areasOf(stagedFiles).filter((a) => targets.includes(a)) : areasOf(stagedFiles);
+if (staged) targets = targets.length ? areasOf(stagedFiles, { staged }).filter((a) => targets.includes(a)) : areasOf(stagedFiles, { staged });
 // 검증 기록은 시작 때의 HEAD로 판정한다: 검증 중에 생긴 커밋을 통과로 남기지 않는다 (#133)
 const startHead = git(['rev-parse', 'HEAD']).out;
 
@@ -139,6 +140,26 @@ function verifyBackend() {
   }
 }
 
+// 시드 카드 예제 검사 (Gradle seedExampleTest, @Tag("seed-example")). 기본 test에서 빠져 있어 카드·검사기가 바뀐 push와 CI에서만 돈다 (F-26b, 12-01)
+function verifySeed() {
+  const dir = join(ROOT, 'backend');
+  if (!['build.gradle', 'build.gradle.kts'].map((f) => join(dir, f)).some(existsSync)) return skip('seed', 'backend 프로젝트가 아직 생성되지 않음');
+  const gradlew = isWin ? '.\\gradlew.bat' : './gradlew';
+  const release = acquireLock(join(harnessDir, 'gradle.lock'), {
+    label: `verify ${args.join(' ')}`.trim(),
+    onWait: (info) => console.log(`⏳ 다른 Gradle 실행이 끝나기를 기다립니다 (pid ${info?.pid}, ${info?.label || '?'})…`),
+  });
+  if (!release) {
+    results.push({ area: 'seed', step: 'gradle 잠금', ok: false, secs: '0', summary: ['.harness/gradle.lock 대기 시간 초과. 멈춘 Gradle이 있는지 확인하세요'] });
+    return;
+  }
+  try {
+    run('seed', 'seedExampleTest', `${gradlew} --console=plain seedExampleTest`, dir);
+  } finally {
+    release();
+  }
+}
+
 function verifyFrontend() {
   const dir = join(ROOT, 'frontend');
   const pkgPath = join(dir, 'package.json');
@@ -194,7 +215,12 @@ function verifyHarness() {
 }
 
 // 하네스가 읽는 문서(로드맵)도 넣는다: 작업 트리에서만 고친 로드맵으로 통과한 결과를 HEAD에 남기지 않게 (Codex 리뷰)
-const AREA_PATHS = { be: ['backend', ...SEED_DATA_PATHS], fe: ['frontend', ...SEED_DATA_PATHS, SEED_CATEGORIES], harness: ['scripts', '.claude/hooks', '.githooks', ...HARNESS_DATA_FILES] };
+const AREA_PATHS = {
+  be: ['backend', ...SEED_DATA_PATHS],
+  fe: ['frontend', ...SEED_DATA_PATHS, SEED_CATEGORIES],
+  harness: ['scripts', '.claude/hooks', '.githooks', ...HARNESS_DATA_FILES],
+  seed: SEED_EXAMPLE_PATHS,
+};
 
 // 전체 검증을 통과한 커밋을 남긴다. 검증 중 HEAD가 바뀌었거나 그 영역에 커밋 안 된 변경이 있으면 HEAD와 검증한 내용이 달라 남기지 않는다
 function recordVerified(areas) {
@@ -221,6 +247,7 @@ if (staged && targets.length === 0) {
   process.exit(0);
 }
 if (targets.includes('be')) verifyBackend();
+if (targets.includes('seed')) verifySeed();
 if (targets.includes('fe')) verifyFrontend();
 if (targets.includes('harness')) verifyHarness();
 

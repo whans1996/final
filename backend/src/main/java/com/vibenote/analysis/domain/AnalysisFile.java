@@ -4,7 +4,8 @@ import com.vibenote.analysis.pipeline.SelectedFile;
 
 /**
  * analysis_files 행. role·summary는 EXPLAINING 단계가 채운다 (F-06). 목록 조회에서는 content가 null이다. 인덱스 전체가 저장되고
- * 설명 대상은 selected인 행이다 (F-26a). 조회 쿼리는 selected·importance를 읽지 않는다.
+ * 설명 대상은 selected인 행이다 (F-26a). selected는 인덱스·API 탐지용 조회(findIndexFiles·findApiAndFlowFiles·
+ * findControllerFiles)만 읽고, 나머지 조회에서는 기본값 true다 (선별 파일만 읽으므로).
  */
 public class AnalysisFile {
 

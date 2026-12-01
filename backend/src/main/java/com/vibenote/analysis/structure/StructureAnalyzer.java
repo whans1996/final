@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 선별 파일로 구조 그래프를 계산한다 (F-21a AC1~AC12). 같은 입력이면 같은 결과를 낸다(순수 함수, LLM·DB 없음).
@@ -31,6 +32,9 @@ public final class StructureAnalyzer {
             Comparator.comparingLong(StructureEdge::from)
                     .thenComparingLong(StructureEdge::to)
                     .thenComparing(StructureEdge::type);
+
+    /** JS 토크나이저로 읽는 확장자. ts·tsx·jsx는 F-26b부터 (AC1·AC2). */
+    private static final Set<String> JS_EXTENSIONS = Set.of("js", "mjs", "vue", "ts", "tsx", "jsx");
 
     /** 설정이 없을 때의 작업 예산 ({@link StructureProperties}와 같은 값). */
     static final long DEFAULT_MAX_WORK_STEPS = 20_000_000;
@@ -105,9 +109,7 @@ public final class StructureAnalyzer {
                 budget);
         Map<Long, JsModule> modules =
                 JsModuleReader.read(
-                        sorted.stream()
-                                .filter(f -> List.of("js", "mjs", "vue").contains(extension(f)))
-                                .toList(),
+                        sorted.stream().filter(f -> JS_EXTENSIONS.contains(extension(f))).toList(),
                         links,
                         budget);
         if (apis != null) {

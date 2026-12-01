@@ -17,7 +17,7 @@
 - `techStack`: 아래 코드의 import·어노테이션이나 빌드 파일(build.gradle, pom.xml, package.json)에서 **직접 확인한 것만**, 10개 이내. 빌드·설정 파일이 목록에 없으면 DB 종류와 프런트 프레임워크는 쓰지 않는다.
 - `layers[].layer`: controller, service, mapper, vue, js, config, domain, other 중 **파일 목록에 있는 레이어만**. `role`은 300자 이내. 목록에 없는 레이어(예: controller가 없는데 "컨트롤러가 부른다")는 설명하거나 암시하지 않는다.
 - `layers`와 `readingOrder`는 객체의 배열이다. 배열 안에서 객체 앞에 키(`"mapper": {...}`)를 붙이지 않는다.
-- `readingOrder`: 처음 읽을 파일 순서 최대 5개. `path`는 아래 "파일 목록"의 경로를 그대로 쓰고, `reason`은 200자 이내.
+- `readingOrder`: 처음 읽을 파일 순서 최대 5개. 아래 "파일 목록"에서 끝에 `*` 표시가 붙은 파일(설명 대상)만 고른다. `path`는 그 경로를 `[레이어]`·`*` 없이 그대로 쓰고, `reason`은 200자 이내.
 
 ## 출력 형식
 
@@ -35,7 +35,7 @@
 
 {{readme}}
 
-## 파일 목록 (경로 [레이어])
+## 파일 목록 (경로 [레이어], 끝의 `*` = 설명 대상 파일)
 
 {{fileTree}}
 

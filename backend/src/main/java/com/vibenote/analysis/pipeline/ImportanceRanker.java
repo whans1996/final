@@ -50,14 +50,23 @@ public class ImportanceRanker {
     private static final Pattern SPRING_BOOT_APPLICATION =
             Pattern.compile("@(?:\\w+\\.)*SpringBootApplication\\b");
 
-    /** {@code App.vue}, src 바로 아래 {@code main.{js,ts}}, {@code router/index.{js,ts}}. */
+    /**
+     * {@code App.vue}·{@code App.tsx}·{@code App.jsx}, src 바로 아래 {@code
+     * main.{js,ts,tsx,jsx}}·{@code index.{js,ts,tsx,jsx}}(React, F-26b AC6), {@code
+     * router/index.{js,ts}}.
+     */
     private static final Pattern ENTRY_PATH =
-            Pattern.compile("(?:.*/)?(?:App\\.vue|src/main\\.(?:js|ts)|router/index\\.(?:js|ts))");
+            Pattern.compile(
+                    "(?:.*/)?(?:App\\.(?:vue|tsx|jsx)|src/App\\.js|src/(?:main|index)\\.(?:js|ts|tsx|jsx)"
+                        + "|router/index\\.(?:js|ts))");
 
     private static final Pattern JS_FILE = Pattern.compile(".+\\.(?:js|mjs|cjs|ts)");
 
-    /** JS 토크나이저가 아직 읽지 못해 그래프에 넣지 않는다 (연결 수 0, F-26b). */
-    private static final Set<String> GRAPH_EXCLUDED = Set.of("ts", "tsx", "jsx");
+    /** React 컴포넌트 파일. layer는 js 그대로이되 가중치는 Vue 컴포넌트와 같다 (F-26b AC6). */
+    private static final Set<String> COMPONENT_EXTENSIONS = Set.of("tsx", "jsx");
+
+    /** 요청 경로 Java(필터·인터셉터)의 가중치 하한: service와 같다 (F-26b AC7, #283). */
+    private static final int REQUEST_PATH_WEIGHT = 8;
 
     private static final Comparator<Scored> BY_SCORE =
             Comparator.comparingInt(Scored::importance).reversed().thenComparing(Scored::path);
@@ -94,7 +103,7 @@ public class ImportanceRanker {
                                         new Scored(
                                                 c.file(),
                                                 c.layer(),
-                                                WEIGHTS.get(c.layer())
+                                                weight(c)
                                                         + degrees.getOrDefault(c.path(), 0)
                                                         + (isEntry(c) ? ENTRY_BONUS : 0)))
                         .toList();
@@ -173,9 +182,6 @@ public class ImportanceRanker {
     private Map<String, Integer> degrees(List<Scored> candidates) {
         List<AnalysisFile> graph = new ArrayList<>();
         for (Scored c : candidates) {
-            if (GRAPH_EXCLUDED.contains(extension(c.path()))) {
-                continue;
-            }
             AnalysisFile file = new AnalysisFile();
             file.setId((long) graph.size() + 1);
             file.setPath(c.path());
@@ -221,6 +227,21 @@ public class ImportanceRanker {
             degrees.put(file.getPath(), Math.min(MAX_DEGREE, 2 * in + out));
         }
         return degrees;
+    }
+
+    /**
+     * layer 가중치. {@code .tsx}·{@code .jsx}는 Vue 컴포넌트와 같은 6, 요청 경로 Java(필터·인터셉터)는 service와 같은 8을
+     * 하한으로 둔다 (F-26b AC6·AC7). layer 값은 바꾸지 않으므로 config 상한에도 세지 않는다.
+     */
+    private static int weight(Scored s) {
+        int weight = WEIGHTS.get(s.layer());
+        if (s.layer() == Layer.JS && COMPONENT_EXTENSIONS.contains(extension(s.path()))) {
+            weight = WEIGHTS.get(Layer.VUE);
+        }
+        if (FileSelector.isRequestPath(s.path(), s.file().content())) {
+            weight = Math.max(weight, REQUEST_PATH_WEIGHT);
+        }
+        return weight;
     }
 
     private static boolean isEntry(Scored s) {

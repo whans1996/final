@@ -4,7 +4,7 @@ const USAGE_TESTS = '--tests는 be에만 쓰고 --staged와 함께 쓰지 않는
 
 /**
  * verify.mjs 인자 → { targets, tests, fix, staged, record, error }.
- * - 영역이 없거나 all이면 be·fe를 더한다. --tests만 주면 be
+ * - 영역이 없거나 all이면 be·fe·seed를 더한다. --tests만 주면 be
  * - --tests <패턴>(또는 --tests=<패턴>)은 여러 번 줄 수 있고 be 전용이다 (H-9: verifier가 gradlew를 직접 불러 잠금을 우회하지 않게)
  * - record: 전체 검증만 .harness/verified.json에 남긴다 (--staged·--fix·--tests는 일부만 본다)
  */
@@ -29,7 +29,7 @@ export function parseVerifyArgs(args) {
     if (targets.some((t) => t !== 'be') || staged) error = USAGE_TESTS;
     return { targets, tests, fix, staged, record: false, error };
   }
-  const resolved = staged || (targets.length && !targets.includes('all')) ? targets : [...new Set([...targets.filter((t) => t !== 'all'), 'be', 'fe'])];
+  const resolved = staged || (targets.length && !targets.includes('all')) ? targets : [...new Set([...targets.filter((t) => t !== 'all'), 'be', 'fe', 'seed'])];
   return { targets: resolved, tests, fix, staged, record: !staged && !fix, error };
 }
 

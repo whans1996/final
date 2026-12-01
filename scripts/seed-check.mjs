@@ -3,7 +3,7 @@
 //
 // 사용법: node scripts/seed-check.mjs [--be] [--card <slug|category/slug>]
 //   (기본)  ①형식(+ 생성본이 원본과 같은지) · ②FE(js·jsx·ts·tsx·vue·json, frontend/node_modules 필요)
-//   --be    ②BE(java·sql·xml·yaml)도: Gradle로 SeedExampleTest를 돌려 backend/build/seed-check/result.json을 합친다.
+//   --be    ②BE(java·sql·xml·yaml)도: Gradle seedExampleTest 태스크로 SeedExampleTest를 돌려 backend/build/seed-check/result.json을 합친다.
 //           Docker(Testcontainers)가 없으면 "BE 검사 건너뜀"을 알리고 종료 코드는 바꾸지 않는다
 //   --card  그 카드만 보고한다 (이름 충돌·비슷한 요약은 전체 카드와 비교)
 //   ③출처 대조: 커밋된 data/seed/source-check.json(판정은 cd backend && LLM_PROVIDER=gms ./gradlew seedSource, 사람 요청 시만)을
@@ -65,7 +65,7 @@ if (tools) {
   Object.assign(checked, fe.checked);
 } else skipped.push('FE 검사(js·jsx·ts·tsx·vue·json): frontend/node_modules 없음 → cd frontend && npm ci');
 
-if (!withBe) skipped.push(`BE 검사(${BE_LANGS.join('·')}): --be로 실행 (CI backend 잡의 SeedExampleTest)`);
+if (!withBe) skipped.push(`BE 검사(${BE_LANGS.join('·')}): --be로 실행 (CI backend 잡의 verify seed)`);
 else runBackend();
 
 function runBackend() {
@@ -84,7 +84,7 @@ function runBackend() {
     console.log('⏳ BE 검사 (SeedExampleTest)…');
     const gradlew = isWin ? '.\\gradlew.bat' : './gradlew';
     // --rerun: 카드·환경변수가 그대로면 test가 UP-TO-DATE로 건너뛰어 result.json(위에서 지움)이 다시 생기지 않는다
-    run = spawnSync(`${gradlew} --console=plain test --tests "*SeedExampleTest" --rerun`, {
+    run = spawnSync(`${gradlew} --console=plain seedExampleTest --tests "*SeedExampleTest" --rerun`, {
       cwd: join(ROOT, 'backend'),
       shell: true,
       encoding: 'utf8',

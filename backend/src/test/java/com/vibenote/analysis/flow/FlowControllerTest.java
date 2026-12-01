@@ -56,6 +56,18 @@ class FlowControllerTest extends FlowTestSupport {
     }
 
     @Test
+    void F26b_AC9_선별_밖_controller의_API도_흐름을_요청할_수_있다() throws Exception {
+        long userId = createUser("ctl26b");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
+        addUnselectedAdmin(analysisId);
+
+        postFlows(userId, analysisId, body("POST /api/admin/notices"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$[0].path").value("/api/admin/notices"))
+                .andExpect(jsonPath("$[0].status").value("PENDING"));
+    }
+
+    @Test
     void AC8_endpoints_개수_중복_빈_값이면_COMMON_400() throws Exception {
         long userId = createUser("ctl2");
         long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);

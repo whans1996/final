@@ -1113,6 +1113,11 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "fileSelected" : {
+            "description" : "매핑이 있는 파일이 선별(설명 대상) 파일인지. false면 그 파일 상세는 열 수 없다. F-26b 전에 저장된 개요는 null(선별로 본다)",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
+          },
           "method" : {
             "description" : "HTTP 메서드 (method 없는 @RequestMapping은 ANY)",
             "example" : "GET",

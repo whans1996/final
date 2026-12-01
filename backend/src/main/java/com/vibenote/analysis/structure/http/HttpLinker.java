@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * FE → API {@code HTTP} 간선 (F-21a AC7~AC11).
@@ -54,6 +55,9 @@ public final class HttpLinker {
     private final StructureLinks out;
     private final WorkBudget budget;
 
+    /** 선별 밖 파일에 있는 API의 파일 ID ({@code fileSelected == false}, F-26b AC10). */
+    private final Set<Long> outsideSelection;
+
     private HttpLinker(
             Map<Long, JsModule> modules,
             List<ApiEndpoint> apis,
@@ -64,6 +68,11 @@ public final class HttpLinker {
         this.modules = modules;
         this.evaluator = new UrlEvaluator(modules, budget);
         this.matcher = new ApiPathMatcher(apis, contextPath, apisIncomplete);
+        this.outsideSelection =
+                apis.stream()
+                        .filter(api -> Boolean.FALSE.equals(api.fileSelected()))
+                        .map(ApiEndpoint::fileId)
+                        .collect(Collectors.toSet());
         this.out = out;
         this.budget = budget;
     }
@@ -1056,7 +1065,19 @@ public final class HttpLinker {
     private void emit(JsModule from, int line, FeRequest request) {
         ApiMatch match = matcher.match(request, budget);
         switch (match.status()) {
-            case MATCHED -> out.edge(from.fileId(), match.fileId(), EdgeType.HTTP, line);
+            case MATCHED -> {
+                if (outsideSelection.contains(match.fileId())) {
+                    // F-26b AC10: 받는 controller가 선별 밖이라 구조 노드가 없다. 간선 대신 남긴다
+                    out.unresolved(
+                            from.fileId(),
+                            line,
+                            UnresolvedKind.HTTP_CALL,
+                            UnresolvedReason.NOT_SELECTED,
+                            request.toString());
+                } else {
+                    out.edge(from.fileId(), match.fileId(), EdgeType.HTTP, line);
+                }
+            }
             case AMBIGUOUS ->
                     out.unresolved(
                             from.fileId(),

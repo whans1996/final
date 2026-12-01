@@ -20,9 +20,10 @@ test('HP-4 AC1: be 외 영역·--staged·패턴 없는 --tests는 사용법 오�
   }
 });
 
-test('HP-4 AC1: --tests 없는 기존 사용법은 그대로 (기본 be·fe, 전체 검증만 기록)', () => {
-  assert.deepEqual(parseVerifyArgs([]), { targets: ['be', 'fe'], tests: [], fix: false, staged: false, record: true, error: null });
-  assert.deepEqual(parseVerifyArgs(['all', 'harness']).targets, ['harness', 'be', 'fe']);
+test('HP-4 AC1: --tests 없는 기존 사용법은 그대로 (기본 be·fe·seed, 전체 검증만 기록)', () => {
+  assert.deepEqual(parseVerifyArgs([]), { targets: ['be', 'fe', 'seed'], tests: [], fix: false, staged: false, record: true, error: null });
+  assert.deepEqual(parseVerifyArgs(['all', 'harness']).targets, ['harness', 'be', 'fe', 'seed']);
+  assert.deepEqual(parseVerifyArgs(['be', 'seed']).targets, ['be', 'seed']);
   assert.deepEqual(parseVerifyArgs(['fe', '--fix']), { targets: ['fe'], tests: [], fix: true, staged: false, record: false, error: null });
   assert.equal(parseVerifyArgs(['harness', '--staged']).record, false);
   assert.equal(parseVerifyArgs(['harness', '--staged']).staged, true);

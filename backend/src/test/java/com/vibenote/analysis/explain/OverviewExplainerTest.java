@@ -16,8 +16,12 @@ import com.vibenote.llm.LlmStage;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 /** F-06 AC2·AC5·AC6·AC8 개요. */
+@ExtendWith(OutputCaptureExtension.class)
 class OverviewExplainerTest {
 
     private final List<AnalysisFile> files = new ArrayList<>();
@@ -198,5 +202,40 @@ class OverviewExplainerTest {
         assertThat(overview.layers())
                 .extracting(AnalysisOverview.LayerRole::layer)
                 .containsExactly("service");
+    }
+
+    @Test
+    void F26b_AC11_readingOrder의_선별_밖_경로는_버리고_개수를_INFO로_남긴다(CapturedOutput output) {
+        AnalysisFile outside = file(99, "admin/AdminController.java", "controller", null);
+        outside.setSelected(false);
+        List<AnalysisFile> index = new ArrayList<>(files);
+        index.add(outside);
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                """
+                                {"summary":"할 일 앱입니다.","techStack":[],"layers":[],
+                                 "readingOrder":[{"path":"admin/AdminController.java","reason":"밖"},
+                                 {"path":"src/F2.java","reason":"안"}]}
+                                """);
+
+        AnalysisOverview overview =
+                explainer(llm).explain(analysis(Level.JUNIOR), files, index, apis);
+
+        assertThat(overview.readingOrder())
+                .extracting(AnalysisOverview.ReadingStep::path)
+                .containsExactly("src/F2.java");
+        assertThat(output.getOut()).contains("readingOrder").contains("선별 밖 경로 1개");
+    }
+
+    @Test
+    void F26b_AC11_개요_프롬프트_3종은_readingOrder를_별표_파일에서만_고르라고_지시한다() {
+        for (Level level : Level.values()) {
+            FakeLlmClient llm = new FakeLlmClient().answer(VALID);
+
+            explainer(llm).explain(analysis(level), files, files, apis);
+
+            assertThat(llm.requests.get(0).prompt()).as(level.name()).contains("`*` 표시가 붙은 파일");
+        }
     }
 }

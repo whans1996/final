@@ -144,8 +144,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: verify be (Spotless + 테스트, Testcontainers MySQL, 시드 예제 SeedExampleTest)
-        run: node scripts/verify.mjs be
+      - name: verify be seed (Spotless + 테스트, Testcontainers MySQL, 시드 예제 seedExampleTest는 CI에서 항상)
+        run: node scripts/verify.mjs be seed
       - name: openapi.json이 코드와 일치하는지 확인
         run: |
           if [ -d backend/src ]; then

@@ -63,15 +63,33 @@ dependencies {
 }
 
 // @Tag("live")·@Tag("prompt-eval")·@Tag("seed-source")는 실제 LLM·외부 문서를 부르므로 test(CI·git hook·verify)에서 뺀다 (F-00 AC9)
+// @Tag("seed-example")(시드 예제 컴파일·MySQL 실행, 약 2분 30초)은 seedExampleTest로 따로 돈다: 카드·검사기가 바뀐 push와 CI에서만 (F-26b, 12-01)
 tasks.named('test') {
     useJUnitPlatform {
-        excludeTags 'live', 'prompt-eval', 'seed-source'
+        excludeTags 'live', 'prompt-eval', 'seed-source', 'seed-example'
     }
     testLogging {
         events 'failed'
         exceptionFormat 'full'
     }
-    // SeedExampleTest(K-3a AC7·AC8)가 읽는 시드 카드와 범위 환경변수. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
+    // SeedConceptsTest가 읽는 시드 카드. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
+    inputs.dir(rootProject.file('../data/seed')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('seedCards')
+}
+
+// 시드 카드 예제 검사 (K-3a AC7·AC8: SeedExampleTest·SeedExampleCheckerTest). node scripts/verify.mjs seed, seed-check.mjs --be, CI가 부른다
+tasks.register('seedExampleTest', Test) {
+    description = '시드 카드 java·sql·xml·yaml 예제 검사 (@Tag("seed-example")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'seed-example'
+    }
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+    // 읽는 시드 카드와 범위 환경변수. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
     inputs.dir(rootProject.file('../data/seed')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('seedCards')
     inputs.property('seedSrc', providers.environmentVariable('SEED_SRC').orElse(''))
     inputs.property('seedCard', providers.environmentVariable('SEED_CARD').orElse(''))

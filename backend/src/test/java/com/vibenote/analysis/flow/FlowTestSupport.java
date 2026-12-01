@@ -98,6 +98,47 @@ abstract class FlowTestSupport extends IntegrationTestBase {
         return id;
     }
 
+    static final String ADMIN_CONTROLLER =
+            """
+            @RestController
+            @RequestMapping("/api/admin/notices")
+            public class AdminNoticeController {
+                private final AdminNoticeService noticeService;
+                @PostMapping
+                public void create() { noticeService.create(); }
+            }
+            """;
+
+    /**
+     * 선별되지 않은 controller·service와 그 API({@code POST /api/admin/notices}, {@code fileSelected:
+     * false})를 분석에 더한다 (F-26b AC9). 반환값은 controller 파일 id.
+     */
+    long addUnselectedAdmin(long analysisId) {
+        long controller =
+                insertFile(
+                        analysisId,
+                        "src/main/java/admin/AdminNoticeController.java",
+                        "controller",
+                        ADMIN_CONTROLLER);
+        long service =
+                insertFile(
+                        analysisId,
+                        "src/main/java/admin/AdminNoticeService.java",
+                        "service",
+                        "@Service class AdminNoticeService { void create() {} }");
+        jdbc.update(
+                "UPDATE analysis_files SET selected = FALSE WHERE id IN (?, ?)",
+                controller,
+                service);
+        jdbc.update(
+                "UPDATE analyses SET overview = JSON_ARRAY_APPEND(overview, '$.apis', CAST(? AS"
+                        + " JSON)) WHERE id = ?",
+                "{\"method\":\"POST\",\"path\":\"/api/admin/notices\",\"fileId\":%d,\"fileSelected\":false}"
+                        .formatted(controller),
+                analysisId);
+        return controller;
+    }
+
     long insertFile(long analysisId, String path, String layer, String content) {
         jdbc.update(
                 "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?, ?,"
