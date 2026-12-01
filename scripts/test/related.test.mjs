@@ -1,8 +1,8 @@
 // 커밋 hook·pre-push의 검증 대상 선택 (H-1)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { HARNESS_DATA_FILES, areasOf, frontendCodeFiles, prePushPlan, protectedPushes, relatedBackendTests, workTreeMismatch, relatedHarnessTests } from '../lib/related.mjs';
+import { HARNESS_DATA_FILES, SEED_EXAMPLE_PATHS, areasOf, frontendCodeFiles, prePushPlan, protectedPushes, relatedBackendTests, workTreeMismatch, relatedHarnessTests } from '../lib/related.mjs';
 
 const T = 'backend/src/test/java/com/vibenote/';
 const M = 'backend/src/main/java/com/vibenote/';
@@ -32,6 +32,13 @@ test('영역: md만 바뀐 곳은 빼고 하네스 스크립트를 따로 본다
   assert.deepEqual(areasOf(['data/README.md']), []);
   // 카드 형식 검사의 카테고리 목록 → fe 카드 검사도 (CI fe 필터와 같다)
   assert.deepEqual(areasOf(['backend/src/main/java/com/vibenote/analysis/concept/ConceptCategories.java']), ['be', 'fe']);
+});
+
+test('seed 검증 기록 경로는 git pathspec으로 실제 파일·폴더를 가리킨다 (Codex P2, PR #301)', () => {
+  // git status -- <경로>는 접두어가 아니라 폴더·파일 단위로 맞추므로 SeedExample 같은 접두어는 검사기 변경을 못 본다
+  for (const p of SEED_EXAMPLE_PATHS) assert.ok(existsSync(p), `없는 경로: ${p}`);
+  assert.ok(SEED_EXAMPLE_PATHS.includes(`${T}common/SeedExampleChecker.java`));
+  assert.ok(SEED_EXAMPLE_PATHS.includes(`${T}common/SeedExampleTest.java`));
 });
 
 test('seed 영역: 커밋 hook 빠른 검사에서는 build.gradle만으로 seed를 돌리지 않는다 (F-26b 리뷰)', () => {

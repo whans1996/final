@@ -39,7 +39,11 @@ export const SEED_CATEGORIES = 'backend/src/main/java/com/vibenote/analysis/conc
  * 예제 컴파일·MySQL 실행이 BE 전체 테스트의 약 2분 30초라, 이것들이 안 바뀐 push는 건너뛴다. CI는 항상 돈다
  */
 const SEED_EXAMPLE_SOURCES = 'backend/src/test/java/com/vibenote/common/SeedExample';
-export const SEED_EXAMPLE_PATHS = [...SEED_DATA_PATHS, SEED_EXAMPLE_SOURCES, 'backend/build.gradle'];
+// git status -- <경로>는 폴더·파일 단위로 맞으므로(접두어 아님) 검사기 파일을 하나씩 적는다 (Codex P2, PR #301)
+const SEED_EXAMPLE_FILES = ['SeedExampleChecker.java', 'SeedExampleCheckerTest.java', 'SeedExampleTest.java'].map(
+  (f) => `backend/src/test/java/com/vibenote/common/${f}`,
+);
+export const SEED_EXAMPLE_PATHS = [...SEED_DATA_PATHS, ...SEED_EXAMPLE_FILES, 'backend/build.gradle'];
 export const isSeedExampleInput = (f) => isSeedData(f) || f.startsWith(SEED_EXAMPLE_SOURCES) || f === 'backend/build.gradle';
 // seed-example 태그 테스트는 `test` 태스크에서 빠진다 (build.gradle). 필터에 넣으면 "No tests found"로 실패한다
 const SEED_EXAMPLE_TEST_RE = /^SeedExample\w*Test$/;
