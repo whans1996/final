@@ -181,7 +181,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - [x] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문 (12-01: 선별 30개에 `JwtAuthenticationFilter.java` 포함, 분석 27)
 - [x] #121 본문을 남은 6개로 고침 (12-01)
 - [ ] PR 본문 `Closes #283`·`Closes #156`
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (12-01: 반드시 수정 1 + 권장 9 모두, 사용자 선택)
 - [x] 산출물 반영: 09 데이터셋 DS-09 AC6 메모, 08 커버리지 설명(지원 범위에 TS·React 구조)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
