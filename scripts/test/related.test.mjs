@@ -21,21 +21,37 @@ const TESTS = [
 
 test('영역: md만 바뀐 곳은 빼고 하네스 스크립트를 따로 본다', () => {
   assert.deepEqual(areasOf(['backend/CLAUDE.md', 'docs/a.md']), []);
-  assert.deepEqual(areasOf(['backend/build.gradle', 'frontend/src/App.vue', 'scripts/lib/common.mjs']), ['be', 'fe', 'harness']);
+  // build.gradle은 seedExampleTest 태스크 설정이라 seed 영역도 (F-26b)
+  assert.deepEqual(areasOf(['backend/build.gradle', 'frontend/src/App.vue', 'scripts/lib/common.mjs']), ['be', 'fe', 'harness', 'seed']);
   assert.deepEqual(areasOf(['.claude/hooks/guard-bash.mjs', '.githooks/pre-push']), ['harness']);
   // frontend/scripts의 래퍼는 fe 영역이다
   assert.deepEqual(areasOf(['frontend/scripts/run-oxlint.mjs']), ['fe']);
-  // 시드 카드 원본·출처 목록은 BE(SeedExampleTest)·FE(seed-check) 둘 다 (K-3a AC11)
-  assert.deepEqual(areasOf(['data/seed/concepts/java/record.md']), ['be', 'fe']);
-  assert.deepEqual(areasOf(['data/datasets.json']), ['be', 'fe']);
+  // 시드 카드 원본·출처 목록은 BE(SeedConceptsTest)·FE(seed-check)·seed(예제 검사) 모두 (K-3a AC11, F-26b)
+  assert.deepEqual(areasOf(['data/seed/concepts/java/record.md']), ['be', 'fe', 'seed']);
+  assert.deepEqual(areasOf(['data/datasets.json']), ['be', 'fe', 'seed']);
   assert.deepEqual(areasOf(['data/README.md']), []);
   // 카드 형식 검사의 카테고리 목록 → fe 카드 검사도 (CI fe 필터와 같다)
   assert.deepEqual(areasOf(['backend/src/main/java/com/vibenote/analysis/concept/ConceptCategories.java']), ['be', 'fe']);
 });
 
-test('BE: 시드 카드는 SeedExampleTest, 생성본 R__seed_concepts.sql은 Flyway·SeedConceptsTest', () => {
-  const tests = [`${T}common/SeedExampleTest.java`, `${T}common/SeedConceptsTest.java`, `${T}common/FlywayMigrationTest.java`];
-  assert.deepEqual(relatedBackendTests(['data/seed/concepts/vue/slots.md'], tests), ['SeedExampleTest']);
+test('seed 영역: 카드·예제 검사기·build.gradle이 바뀌었을 때만 (F-26b, pre-push 단축)', () => {
+  assert.deepEqual(areasOf([`${T}common/SeedExampleChecker.java`]), ['be', 'seed']);
+  assert.deepEqual(areasOf(['backend/src/main/java/com/vibenote/analysis/structure/js/JsTokenizer.java']), ['be']);
+  assert.deepEqual(areasOf([`${T}common/SeedConceptsTest.java`]), ['be']);
+});
+
+test('BE: 시드 카드는 SeedConceptsTest(예제 검사는 seed 영역), 생성본 R__seed_concepts.sql은 Flyway·SeedConceptsTest', () => {
+  const tests = [
+    `${T}common/SeedExampleTest.java`,
+    `${T}common/SeedExampleCheckerTest.java`,
+    `${T}common/SeedConceptsTest.java`,
+    `${T}common/FlywayMigrationTest.java`,
+    `${T}common/SecurityConfigTest.java`,
+  ];
+  assert.deepEqual(relatedBackendTests(['data/seed/concepts/vue/slots.md'], tests), ['SeedConceptsTest']);
+  // seed-example 태그 테스트는 test 태스크에서 빠지므로 고르지 않는다 (No tests found 방지). 검사기를 고쳐도 같은 패키지 테스트를 돌지 않는다
+  assert.deepEqual(relatedBackendTests([`${T}common/SeedExampleChecker.java`, `${T}common/SeedExampleTest.java`], tests), []);
+  assert.deepEqual(relatedBackendTests([`${T}common/SecurityConfigTest.java`], tests), ['SecurityConfigTest']);
   assert.deepEqual(relatedBackendTests(['backend/src/main/resources/db/migration/R__seed_concepts.sql'], tests), ['FlywayMigrationTest', 'SeedConceptsTest']);
   assert.deepEqual(relatedBackendTests(['backend/src/main/resources/db/migration/V15__x.sql'], tests), ['FlywayMigrationTest']);
 });

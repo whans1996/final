@@ -11,9 +11,12 @@ import java.sql.DriverManager;
 import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** K-3a AC7·AC8: 시드 카드 예제 검사의 감싸기·진단 분류 (문자열 픽스처). 실제 카드 전체는 {@link SeedExampleTest}. */
+// 예제 컴파일·MySQL 실행이 무거워 기본 test에서 빼고 seedExampleTest 태스크·verify seed로 돈다 (F-26b, pre-push 단축)
+@Tag("seed-example")
 class SeedExampleCheckerTest {
 
     static Connection conn;

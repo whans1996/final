@@ -29,19 +29,32 @@ const BE_TEST_DIR = 'backend/src/test/java/';
 const BE_MAIN_DIR = 'backend/src/main/java/';
 const FE_CODE_RE = /^frontend\/(src|scripts)\/.*\.(js|mjs|vue|ts|css)$|^frontend\/[^/]+\.(js|mjs|json)$/;
 
-/** 시드 카드 원본과 출처 목록: BE(SeedExampleTest)·FE(seed-check) 둘 다 검사한다 (K-3a AC11) */
+/** 시드 카드 원본과 출처 목록: BE(SeedConceptsTest + seed 영역의 예제 검사)·FE(seed-check) 모두 검사한다 (K-3a AC11) */
 export const SEED_DATA_PATHS = ['data/seed', 'data/datasets.json'];
 export const isSeedData = (f) => f.startsWith('data/seed/') || f === 'data/datasets.json';
 /** 카드 ①형식 검사가 읽는 카테고리 목록. 이것만 바뀌어도 fe 카드 검사를 돌린다 (CI fe 필터와 같다) */
 export const SEED_CATEGORIES = 'backend/src/main/java/com/vibenote/analysis/concept/ConceptCategories.java';
+/**
+ * 시드 예제 검사(seed 영역, Gradle seedExampleTest)를 다시 돌릴 파일: 카드 원본, 검사기·그 테스트, 태스크 설정 (F-26b, 12-01).
+ * 예제 컴파일·MySQL 실행이 BE 전체 테스트의 약 2분 30초라, 이것들이 안 바뀐 push는 건너뛴다. CI는 항상 돈다
+ */
+const SEED_EXAMPLE_SOURCES = 'backend/src/test/java/com/vibenote/common/SeedExample';
+export const SEED_EXAMPLE_PATHS = [...SEED_DATA_PATHS, SEED_EXAMPLE_SOURCES, 'backend/build.gradle'];
+export const isSeedExampleInput = (f) => isSeedData(f) || f.startsWith(SEED_EXAMPLE_SOURCES) || f === 'backend/build.gradle';
+// seed-example 태그 테스트는 `test` 태스크에서 빠진다 (build.gradle). 필터에 넣으면 "No tests found"로 실패한다
+const SEED_EXAMPLE_TEST_RE = /^SeedExample\w*Test$/;
 
-/** 바뀐 파일이 걸친 검증 영역 (verify.mjs 대상 이름). md만 바뀐 영역은 빼고, frontend/scripts의 하네스 래퍼는 fe로 본다. 시드 카드는 be·fe */
+/**
+ * 바뀐 파일이 걸친 검증 영역 (verify.mjs 대상 이름). md만 바뀐 영역은 빼고, frontend/scripts의 하네스 래퍼는 fe로 본다.
+ * 시드 카드는 be·fe·seed, 시드 예제 검사기·build.gradle은 seed도
+ */
 export function areasOf(files) {
   const areas = [];
   const seed = files.some(isSeedData);
   if (seed || files.some((f) => f.startsWith('backend/') && !f.endsWith('.md'))) areas.push('be');
   if (seed || files.includes(SEED_CATEGORIES) || files.some((f) => f.startsWith('frontend/') && !f.endsWith('.md'))) areas.push('fe');
   if (files.some(isHarness)) areas.push('harness');
+  if (files.some(isSeedExampleInput)) areas.push('seed');
   return areas;
 }
 
@@ -55,11 +68,14 @@ const dirOf = (path) => posix.dirname(path);
  * - 메인 클래스 X: 이름이 X로 시작하는 테스트(X·XImpl → XTest·XApiTest). 없으면 같은 패키지의 테스트
  * - Flyway 마이그레이션: FlywayMigrationTest
  * - MyBatis XML(XxxMapper.xml): Xxx로 시작하는 테스트
- * - 시드 카드 원본(data/seed·datasets.json): SeedExampleTest. 생성본 R__seed_concepts.sql은 SeedConceptsTest도
+ * - 시드 카드 원본(data/seed·datasets.json): SeedConceptsTest. 생성본 R__seed_concepts.sql은 Flyway·SeedConceptsTest
+ *   (예제 검사 SeedExample*Test는 `test`에서 빠지므로 여기서 고르지 않고 seed 영역이 돈다)
  * 그 밖의 파일(build.gradle, application.yml, 프롬프트 등)은 관련 테스트를 정하지 않는다. 컴파일만 하고 전체는 pre-push가 돈다.
  */
 export function relatedBackendTests(files, testFiles) {
-  const tests = testFiles.filter((f) => f.startsWith(BE_TEST_DIR) && /Test\.java$/.test(f) && !LIVE_TEST_RE.test(className(f)));
+  const tests = testFiles.filter(
+    (f) => f.startsWith(BE_TEST_DIR) && /Test\.java$/.test(f) && !LIVE_TEST_RE.test(className(f)) && !SEED_EXAMPLE_TEST_RE.test(className(f)),
+  );
   const picked = new Set();
   const addPrefix = (prefix) => {
     let found = false;
@@ -75,6 +91,7 @@ export function relatedBackendTests(files, testFiles) {
     for (const t of tests) if (dirOf(t) === testDir) picked.add(className(t));
   };
   for (const f of files) {
+    if (f.startsWith(SEED_EXAMPLE_SOURCES)) continue; // 시드 예제 검사기는 seed 영역이 돈다
     if (f.startsWith(BE_TEST_DIR) && f.endsWith('.java')) {
       if (LIVE_TEST_RE.test(className(f))) continue; // 컴파일만 한다
       if (tests.includes(f)) picked.add(className(f));
@@ -83,7 +100,7 @@ export function relatedBackendTests(files, testFiles) {
       const name = className(f).replace(/Impl$/, '');
       if (!addPrefix(name)) addPackage(BE_TEST_DIR + dirOf(f).slice(BE_MAIN_DIR.length));
     } else if (isSeedData(f)) {
-      addPrefix('SeedExampleTest');
+      addPrefix('SeedConceptsTest');
     } else if (/^backend\/src\/main\/resources\/db\/migration\//.test(f)) {
       addPrefix('FlywayMigrationTest');
       if (f.endsWith('/R__seed_concepts.sql')) addPrefix('SeedConceptsTest');
