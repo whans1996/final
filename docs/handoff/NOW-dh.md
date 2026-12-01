@@ -3,24 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 13:02 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
+갱신: 2026-12-01 13:42 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
 
 ## 현재 기능
 
-**F-26b ① TS·React 구조** · spec `docs/specs/F-26b-ts-react-structure.md` APPROVED · 브랜치 `feature/F-26b-ts-react-structure` · 로드맵 12/02~12/08 · `/implement` 진행 중 (AC 14개 모두 green, 마무리 검증 단계)
+**F-26b ① TS·React 구조** · spec `docs/specs/F-26b-ts-react-structure.md` APPROVED · 브랜치 `feature/F-26b-ts-react-structure` · 로드맵 12/02~12/08 · `/pr-review` 진행 중 (AC 14개 green, PR 생성 직전)
 
 ## 진행
-- ✅ AC1~AC7·AC12·AC14 (커밋 43d7b5f·20d965c 등), 하네스 seed 영역 분리 (41b804f)
-- ✅ AC8~AC10 (028c7f0, BE 1768개 통과, openapi.json 갱신). `ApiDetector`·`FlowGenerator`·`StructureService`·`HttpLinker`, 세부는 spec 5.5절
-- ✅ AC11 #156: 파일 목록 선별 줄 ` *`(`ExplainPrompts.SELECTED_MARK`), 개요 프롬프트 3종 지시, `OverviewExplainer` 버린 개수 INFO (8ef1fa8). develop 20커밋 병합(504f20e)
-- ✅ AC13 FE: `AnalysisOverviewTab.vue` `fileSelected === false` → "설명 대상 아님", `analyses.js` JSDoc. FE 검증 통과 (2ba771b). contract-checker 불일치 0, ui-verifier 통과(분석 26), 산출물 08 메모
+- ✅ AC1~AC14 구현·테스트, contract-checker 불일치 0, ui-verifier 통과, DS-09 AC7 수동(분석 27, `JwtAuthenticationFilter.java` 선별), #121 본문 정리, 산출물 06·08·09
+- ✅ reviewer 반드시 수정 1 + 권장 9 모두 반영 (04c4800·142001f·5eab700·b3d7622·66727e6·527367b, 사용자 선택). 결정로그 12-01 행 추가
+- 🟡 pre-push 전체 검증 + push 진행 중 (백그라운드)
 
 ## 바로 다음 할 일
-1. `/pr-review` 진행 중: verifier·reviewer·contract-checker → 지적 반영 → PR 본문(`Closes #283`·`Closes #156`, AC7 수동 결과: DS-09 v1 선별 30개에 `JwtAuthenticationFilter.java`, 스크린샷 `.harness/screens/f26b_{desktop,mobile}.png`) → gh PR 생성
-- 완료: AC7 수동(분석 27), #121 본문 남은 6개로 수정, 산출물 09·`data/demo/README.md` 메모
+1. push 성공 확인 → `node scripts/pr-screens.mjs SC-07`로 `SC-07-overview-unselected-api-*` 링크를 만들어 `.harness/pr-F-26b.md`의 `SCREENS_PLACEHOLDER`를 바꾼다
+2. `gh pr create --base develop --title "feat(F-26b): TS·React 구조와 선별 보강, 개요 API 전체 탐지" --body-file .harness/pr-F-26b.md`
+3. `gh pr checks <번호>`, `node scripts/codex-review.mjs <번호> --request --wait --status` (백그라운드)로 Codex 루프
+4. CI 초록 + Codex COMPLETE 뒤 완료 표시 커밋(spec DONE, 로드맵·WBS·간트 F-26b 행 실제 날짜)
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- PR 본문: 공통 파일 `backend/build.gradle`·`.github/workflows/ci.yml`·`CLAUDE.md`·`data/demo/README.md` 변경 → @JoonseobKim 멘션, 하네스 변경 섞임 명시, `Closes #283`·`Closes #156`
+- PR 본문: 공통 파일 `backend/build.gradle`·`ci.yml`·`CLAUDE.md`·`data/demo/README.md` → @JoonseobKim 멘션 (초안에 있음), `Closes #283`·`Closes #156`
+- `verify.mjs all`은 harness를 포함하지 않는다(원래부터). 하네스는 `verify.mjs harness`로 따로
