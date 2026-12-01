@@ -69,6 +69,20 @@ class TsTypeEraserTest {
                 "function isTodo(x) { return !!x }");
     }
 
+    /** Codex P1 (PR #301): 쉼표로 이어진 후속 선언자의 타입도 지운다. */
+    @Test
+    void AC5_쉼표로_이어진_후속_선언자의_타입도_지운다() {
+        same(
+                "const a: string = '/api/a', b: string = '/api/b'",
+                "const a = '/api/a', b = '/api/b'");
+        same("let x: number, { y }: P = p, [z]: Z = q, w!: W", "let x, { y } = p, [z] = q, w");
+        same(
+                "const f = (a: number, b: T) => g(a, b), h: H = (1, 2)",
+                "const f = (a, b) => g(a, b), h = (1, 2)");
+        // 다음 줄의 새 문장(쉼표 식)은 선언자가 아니다
+        same("const a: A = 1\nfoo(b, c)", "const a = 1\nfoo(b, c)");
+    }
+
     @Test
     void AC5_제네릭_인자와_단언과_non_null을_지운다() {
         same("api.get<Todo[]>('/todos')", "api.get('/todos')");

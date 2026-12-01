@@ -627,23 +627,64 @@ final class TsTypeEraser {
         return close;
     }
 
-    /** {@code const|let|var 이름: T}·{@code 이름!: T}·{@code {…}: T}의 타입 (첫 선언자). */
+    /**
+     * {@code const|let|var 이름: T}·{@code 이름!: T}·{@code {…}: T}의 타입. 쉼표로 이어진 후속 선언자({@code a: A =
+     * 1, b: B = 2})도 같은 문 안이면 지운다 (Codex P1, PR #301).
+     */
     private void declaratorType(int i) {
-        int j = i + 1;
+        int j = i;
+        while (j >= 0) {
+            j = declarator(j + 1);
+            j = j < 0 ? -1 : nextDeclarator(j);
+        }
+    }
+
+    /** j에서 선언자 하나의 이름과 타입 표기를 읽고 타입을 지운다. 끝난 위치, 이름이 아니면 -1. */
+    private int declarator(int j) {
         if (JsTokens.kind(t, j) == Kind.IDENT) {
             j++;
         } else if ((JsTokens.is(t, j, "{") || JsTokens.is(t, j, "[")) && match[j] > j) {
             j = match[j] + 1;
         } else {
-            return;
+            return -1;
         }
         if (JsTokens.is(t, j, "!") && JsTokens.is(t, j + 1, ":")) {
             drop[j] = true;
             j++;
         }
         if (JsTokens.is(t, j, ":")) {
-            dropRange(j, typeEnd(j + 1));
+            int end = typeEnd(j + 1);
+            dropRange(j, end);
+            j = Math.max(end, j + 1);
         }
+        return j;
+    }
+
+    /**
+     * j 이후 같은 선언 문 안의 깊이 0 {@code ,} (다음 선언자 앞). {@code ;}·닫는 괄호·다음 줄의 새 문장·파일 끝이면 -1. 괄호 안은 건너뛰므로
+     * 초기값의 호출·객체·화살표 본문 속 쉼표는 보지 않는다.
+     */
+    private int nextDeclarator(int j) {
+        int start = j;
+        while (j < t.size()) {
+            budget.spend();
+            JsToken tk = t.get(j);
+            if (tk.is(",")) {
+                return j;
+            }
+            if (tk.is(";") || tk.is(")") || tk.is("]") || tk.is("}")) {
+                return -1;
+            }
+            if (j > start && j > 0 && newStatementLine(j)) {
+                return -1;
+            }
+            if ((tk.is("(") || tk.is("[") || tk.is("{")) && match[j] > j) {
+                j = match[j] + 1;
+            } else {
+                j++;
+            }
+        }
+        return -1;
     }
 
     // ---- 식 ----
