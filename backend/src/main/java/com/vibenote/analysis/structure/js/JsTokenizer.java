@@ -510,9 +510,13 @@ public final class JsTokenizer {
      * 되돌리지만 JSX는 되돌리지 않으므로 여기서 거른다 (기존 JS 결과 불변, F-26b 5.1).
      */
     private static boolean afterMemberName(List<JsToken> tokens) {
-        return !tokens.isEmpty()
-                && tokens.getLast().kind() == Kind.IDENT
-                && JsTokens.isMemberName(tokens, tokens.size() - 1);
+        if (tokens.isEmpty() || tokens.getLast().kind() != Kind.IDENT) {
+            return false;
+        }
+        // of는 변수 이름일 수도 있다(of<limit). of·in 뒤에 JSX 요소가 오는 코드는 없으므로 비교로 본다 (Codex P2, PR #301)
+        return JsTokens.isMemberName(tokens, tokens.size() - 1)
+                || tokens.getLast().is("of")
+                || tokens.getLast().is("in");
     }
 
     /**

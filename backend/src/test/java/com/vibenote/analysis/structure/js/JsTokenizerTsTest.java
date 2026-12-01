@@ -329,6 +329,17 @@ class JsTokenizerTsTest {
         assertThat(tokens.getLast().line()).isEqualTo(40_000);
     }
 
+    /** Codex P2 (PR #301 4차): 변수 이름 of 뒤의 {@code <}는 비교다. of·in 뒤에 JSX 요소가 오는 코드는 없다. */
+    @Test
+    void AC2_변수_이름_of_뒤의_꺾쇠는_비교_연산자다() {
+        for (String path : List.of("src/a.js", "src/a.tsx")) {
+            List<JsToken> tokens =
+                    file(path, "const of = 1\nif(of<limit) fetch('/api/a')\nfor (x of<A/>) {}\n");
+
+            assertThat(texts(tokens)).as(path).containsSubsequence("of", "<", "limit", ")");
+        }
+    }
+
     /** 리뷰 지적: 키워드 이름 멤버({@code stats.in}) 뒤의 {@code <}는 비교 연산자다 (기존 JS 결과 불변, spec 5.1). */
     @Test
     void AC2_키워드_이름_멤버_뒤의_꺾쇠는_비교_연산자다() {

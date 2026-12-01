@@ -278,6 +278,10 @@ final class TsTypeEraser {
      */
     private int typeStatementEnd(int i) {
         int k = JsTokens.is(t, i, "export") ? i + 1 : i;
+        // export default interface X {…} (Codex P1, PR #301). default 뒤에 올 수 있는 타입 문은 interface뿐이다
+        if (k > i && JsTokens.is(t, k, "default") && JsTokens.is(t, k + 1, "interface")) {
+            k++;
+        }
         JsToken head = k < t.size() ? t.get(k) : null;
         if (head == null || head.kind() != Kind.IDENT) {
             return i;
@@ -888,6 +892,13 @@ final class TsTypeEraser {
                     j = match[j] + 1;
                 } else if (JsTokens.is(t, j, ".") && JsTokens.kind(t, j + 1) == Kind.IDENT) {
                     j += 2;
+                    // 한정 이름 뒤 타입 인자 (A.B<T>, import('./x').Api<T>)
+                    if (JsTokens.is(t, j, "<")) {
+                        int close = angleEnd(j);
+                        if (close > 0) {
+                            j = close + 1;
+                        }
+                    }
                 } else {
                     break;
                 }
@@ -934,6 +945,10 @@ final class TsTypeEraser {
             return j;
         }
         JsToken tk = t.get(j);
+        // import 타입 import('./x').Url<T> (Codex P1, PR #301): 괄호 뒤 한정 이름·타입 인자는 typeEnd가 잇는다
+        if (tk.is("import") && JsTokens.is(t, j + 1, "(") && match[j + 1] > j + 1) {
+            return match[j + 1] + 1;
+        }
         if (tk.is("(") && match[j] > j) {
             int after = match[j] + 1;
             return JsTokens.is(t, after, "=>") ? typeEnd(after + 1) : after;

@@ -134,6 +134,18 @@ class TsTypeEraserTest {
                 "class C { run() { api.get('/c') } }");
     }
 
+    /** Codex P1 (PR #301 4차): export default interface도 통째로, import 타입은 괄호·한정 이름·타입 인자까지 지운다. */
+    @Test
+    void AC5_export_default_interface와_import_타입을_지운다() {
+        same(
+                "export default interface Props { client: typeof import('./client') }\nconst a = 1",
+                "const a = 1");
+        same(
+                "const URL: import('./client').Url = '/api/a'\nfetch(URL)",
+                "const URL = '/api/a'\nfetch(URL)");
+        same("let c: typeof import('./c').Api<T> = make()\nfetch(c)", "let c = make()\nfetch(c)");
+    }
+
     /** Codex P1 (PR #301 3차): 세미콜론 없는 declare 함수는 반환 타입에서 끝나고 다음 줄 실행 코드는 남는다. */
     @Test
     void AC5_세미콜론_없는_declare_함수_뒤의_코드는_남긴다() {
