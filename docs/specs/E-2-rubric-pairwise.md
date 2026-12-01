@@ -151,7 +151,7 @@ EV-1 기준선에서 D 수준 구분 정확도는 96~98%로 천장이다. "수�
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/E-2-rubric-pairwise`
+- [x] 브랜치 `feature/E-2-rubric-pairwise`
 - [ ] Flyway 마이그레이션 (없음)
 - [ ] 텍스트 추출을 `EvalTexts`로 옮기기 (`LevelJudge` 입력 불변, 기존 테스트 green)
 - [ ] 합성 v1 보고서 (DS-02-01, `synthetic/reports/`에 기존 v2 보고서를 고쳐 만든다. 파일 행 새 필드 없음, 파일 하나·흐름 하나는 한쪽에만)
