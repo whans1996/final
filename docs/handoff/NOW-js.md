@@ -1,11 +1,11 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-01 14:14 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/ST-1-sc21-screens
+갱신: 2026-12-01 14:18 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/ST-1-sc21-screens
 
 ## 현재 기능
 
-**ST-1 (일부) SC-21 스크린샷** · 브랜치 `feature/ST-1-sc21-screens` (push·PR 전) · 다음 B 항목 SF-2(12/10~12/11)는 K-3d 대기
+**ST-1 (일부) SC-21 스크린샷** · 브랜치 `feature/ST-1-sc21-screens` (push 완료 `fd79686`, PR 생성 전 사용자 확인 대기) · 다음 B 항목 SF-2(12/10~12/11)는 K-3d 대기
 
 ## 진행
 
@@ -16,7 +16,7 @@
 
 ## 바로 다음 할 일
 
-1. `/pr-review` → PR (`Roadmap: ST-1 (일부)`, 본문에 `node scripts/pr-screens.mjs`로 스크린샷). 문서·PNG만이라 contract-checker 불필요
+1. 사용자 확인 뒤 `gh pr create --base develop --title "docs(ST-1): SC-21 관리자 챌린지 Tailwind 이전 스크린샷" --body-file .harness/pr-ST-1-sc21.md` → `gh pr checks` → `node scripts/codex-review.mjs <PR> --request --wait --status`(백그라운드). verifier(harness)·reviewer 통과, reviewer 권장 3건 반영(`fd79686`)
 2. 남은 빈 기간(~12/09): ST-1 다른 스크린샷 미리 찍기 또는 B 산출물 03·06·09 정리. 12/08 E-2 → EV-2 준비, 12/10 K-3d → SF-2
 
 ## 막힌 점 / 결정 필요 — 없음
