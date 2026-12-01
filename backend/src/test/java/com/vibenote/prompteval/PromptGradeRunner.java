@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,8 +32,11 @@ import tools.jackson.databind.json.JsonMapper;
  * <ul>
  *   <li>{@code report}: 러너 보고서 파일 하나, 또는 보고서가 든 폴더 (폴더면 {@code summary.md}도 쓴다)
  *   <li>{@code labels}: DS-04 라벨 폴더 (파일 이름 {@code <fixture id>.json}). 없으면 C·커버리지는 "라벨 없음"
- *   <li>{@code judge}: {@code gemini}(기본) 또는 {@code none}. Gemini 키가 없으면 none과 같다 (AC9)
- *   <li>{@code seed}: 수준 판정에서 섞는 순서 (기본 42)
+ *   <li>{@code judge}: {@code gemini}(기본) 또는 {@code none}. Gemini 키가 없으면 none과 같다 (AC9). 판정을 켜면
+ *       보고서마다 판정 예상 호출 수를 종류별로 먼저 출력한다 (E-2 AC9)
+ *   <li>{@code baseline}: 기준선(v1) 보고서 파일 또는 폴더 (E-2). 보고서마다 같은 fixture·공급자의 v1 보고서와 블라인드 쌍 비교를 하고,
+ *       폴더의 {@code *-grade.json}(기준선을 이 채점기로 먼저 채점한 결과)으로 {@code summary.md}에 기준선 대비 표를 쓴다
+ *   <li>{@code seed}: 수준 판정에서 섞는 순서, 쌍 비교의 A/B 순서 (기본 42)
  *   <li>{@code pauseMs}: 판정 호출 사이 대기 (기본 4000)
  * </ul>
  *
@@ -43,6 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PromptGradeRunner {
 
     private static final ObjectMapper JSON = JsonMapper.builder().build();
+    private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
     @Test
     void grade() throws IOException {
@@ -55,17 +60,27 @@ class PromptGradeRunner {
         Optional<LlmClient> judge =
                 judge(option("judge", "gemini"), Long.parseLong(option("pauseMs", "4000")));
 
-        List<Path> reports;
-        if (Files.isDirectory(target)) {
-            try (Stream<Path> list = Files.list(target)) {
-                reports =
-                        list.filter(p -> p.toString().endsWith(".json"))
-                                .filter(p -> !p.toString().endsWith("-grade.json"))
-                                .sorted()
-                                .toList();
+        List<Path> reports = reports(target);
+        String baselineOption = option("baseline", null);
+        List<JsonNode> baselines = null;
+        List<Map<String, Object>> baselineGrades = null;
+        if (baselineOption != null) {
+            // 쌍 비교 기준선(v1 보고서)과 기준선 대비 표용 기준선 채점 결과(*-grade.json, E-2 AC4·AC7)
+            Path baseline = Path.of(baselineOption).toAbsolutePath().normalize();
+            baselines = new ArrayList<>();
+            for (Path p : reports(baseline)) {
+                JsonNode node = JSON.readTree(p.toFile());
+                if (node.has("units")) {
+                    baselines.add(node);
+                }
             }
-        } else {
-            reports = List.of(target);
+            baselineGrades = new ArrayList<>();
+            for (Path p : grades(baseline)) {
+                baselineGrades.add(JSON.readValue(p.toFile(), MAP));
+            }
+            System.out.printf(
+                    "[prompt-grade] 기준선 보고서 %d개, 기준선 채점 결과 %d개%n",
+                    baselines.size(), baselineGrades.size());
         }
 
         EvalGrader grader = new EvalGrader(judge, seed);
@@ -82,7 +97,7 @@ class PromptGradeRunner {
                     continue;
                 }
                 label = label(labels, node.path("fixture").asString(""));
-                grade = grader.grade(node, label);
+                grade = grader.grade(node, label, baselines);
             } catch (RuntimeException e) {
                 // 보고서 하나(잘린 JSON, fixtureZip을 못 찾음 등) 때문에 폴더 채점 전체가 멈추지 않게 한다
                 failed++;
@@ -108,9 +123,36 @@ class PromptGradeRunner {
             System.out.printf("[prompt-grade] 채점 실패 %d개 (요약에서 빠짐)%n", failed);
         }
         if (Files.isDirectory(target) && !grades.isEmpty()) {
-            String summary = EvalSummary.markdown(grades);
+            String summary = EvalSummary.markdown(grades, baselineGrades);
             Files.writeString(target.resolve("summary.md"), summary);
             System.out.println(summary);
+        }
+    }
+
+    /** 보고서 파일 하나, 또는 폴더 안의 보고서 후보({@code *.json} 중 {@code *-grade.json} 제외, 파일 이름순). */
+    private static List<Path> reports(Path target) throws IOException {
+        if (!Files.isDirectory(target)) {
+            return List.of(target);
+        }
+        try (Stream<Path> list = Files.list(target)) {
+            return list.filter(p -> p.toString().endsWith(".json"))
+                    .filter(p -> !p.toString().endsWith("-grade.json"))
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    /** 채점 결과 파일: 폴더면 안의 {@code *-grade.json}(파일 이름순), 보고서 파일이면 옆의 {@code <보고서>-grade.json}. */
+    private static List<Path> grades(Path target) throws IOException {
+        if (!Files.isDirectory(target)) {
+            Path grade =
+                    target.resolveSibling(
+                            target.getFileName().toString().replaceFirst("\\.json$", "")
+                                    + "-grade.json");
+            return Files.exists(grade) ? List.of(grade) : List.of();
+        }
+        try (Stream<Path> list = Files.list(target)) {
+            return list.filter(p -> p.toString().endsWith("-grade.json")).sorted().toList();
         }
     }
 

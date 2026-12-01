@@ -155,13 +155,13 @@ EV-1 기준선에서 D 수준 구분 정확도는 96~98%로 천장이다. "수�
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/E-2-rubric-pairwise`
-- [ ] Flyway 마이그레이션 (없음)
-- [ ] 텍스트 추출을 `EvalTexts`로 옮기기 (`LevelJudge` 입력 불변, 기존 테스트 green)
-- [ ] 합성 v1 보고서 (DS-02-01, `synthetic/reports/`에 기존 v2 보고서를 고쳐 만든다. 파일 행 새 필드 없음, 파일 하나·흐름 하나는 한쪽에만)
-- [ ] 판정 프롬프트 3개 (`judge/rubric-level.md`·`rubric-quiz.md`·`pairwise.md`)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] `RubricJudge`·`PairwiseJudge` + `EvalGrader`·`PromptGradeRunner`(`-Pbaseline`, 예상 호출 수)·`EvalSummary`(기준선 대비·쌍 비교 표) (green)
-- [ ] `prompt-evaluator` 에이전트(명령·호출 수·`-Pbaseline`), `docs/산출물/08` 평가 방법(지표 설명), `09-데이터셋.md` DS-04 사용 기능
+- [x] Flyway 마이그레이션 (없음)
+- [x] 텍스트 추출을 `EvalTexts`로 옮기기 (`LevelJudge` 입력 불변, 기존 테스트 green)
+- [x] 합성 v1 보고서 (DS-02-01, `synthetic/reports/`에 기존 v2 보고서를 고쳐 만든다. 파일 행 새 필드 없음, 파일 하나·흐름 하나는 한쪽에만)
+- [x] 판정 프롬프트 3개 (`judge/rubric-level.md`·`rubric-quiz.md`·`pairwise.md`)
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] `RubricJudge`·`PairwiseJudge` + `EvalGrader`·`PromptGradeRunner`(`-Pbaseline`, 예상 호출 수)·`EvalSummary`(기준선 대비·쌍 비교 표) (green)
+- [x] `prompt-evaluator` 에이전트(명령·호출 수·`-Pbaseline`), `docs/산출물/08` 평가 방법(지표 설명), `09-데이터셋.md` DS-04 사용 기능
 - [ ] dev 실호출 1회 확인 (사람 승인 시, DS-02-01 v1·v2 보고서, Gemini만)
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록

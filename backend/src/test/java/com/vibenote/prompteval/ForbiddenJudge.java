@@ -76,6 +76,15 @@ final class ForbiddenJudge {
         return b;
     }
 
+    /** 판정 호출 수: 금지 문장이 있으면 수준마다 한 번 (형식 오류 재질문 제외, E-2 AC9). */
+    static int calls(JsonNode report, JsonNode label) {
+        boolean any = false;
+        for (JsonNode c : label.path("forbidden")) {
+            any |= !c.asString("").isBlank();
+        }
+        return any ? report.path("results").size() : 0;
+    }
+
     private List<Integer> ask(String prompt, int claims, String level) {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {

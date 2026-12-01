@@ -9,6 +9,8 @@ import com.vibenote.llm.LlmResponse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -234,5 +236,88 @@ class EvalGraderTest {
         assertThat(scores.path("B").path("forbiddenChecked").asInt()).isEqualTo(6);
         // 기계 지표는 판정과 무관하게 그대로
         assertThat(scores.path("B").path("unknownPath").asDouble()).isCloseTo(2.0 / 9, within(EPS));
+    }
+
+    @Test
+    void AC8_판정을_끄면_기준표와_쌍_비교를_건너뛴다() {
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.empty(), 42)
+                                .grade(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        List.of(v1)));
+        JsonNode scores = grade.path("scores");
+
+        assertThat(scores.path("D").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        assertThat(scores.path("E").path("rubric").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        assertThat(scores.path("pairwise").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        // 판정 없는 지표는 그대로
+        assertThat(scores.path("E").path("mechanical").asDouble()).isCloseTo(0.5, within(EPS));
+        assertThat(grade.has("judgeCalls")).isFalse();
+    }
+
+    @Test
+    void AC9_판정_예상_호출_수를_종류별로_센다() {
+        List<String> prompts = new ArrayList<>();
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.of(FakeJudge.client(prompts)), 42)
+                                .grade(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        List.of(v1)));
+        JsonNode calls = grade.path("judgeCalls");
+
+        // 수준 판정 4묶음, 정답 6문항, 금지 사실 3수준, D 기준표 4 key, E 기준표 3수준, 쌍 비교 (3 key + 퀴즈 3) × 2
+        assertThat(calls.path("수준 판정").asInt()).isEqualTo(4);
+        assertThat(calls.path("정답").asInt()).isEqualTo(6);
+        assertThat(calls.path("금지 사실").asInt()).isEqualTo(3);
+        assertThat(calls.path("D 기준표").asInt()).isEqualTo(4);
+        assertThat(calls.path("E 기준표").asInt()).isEqualTo(3);
+        assertThat(calls.path("쌍 비교").asInt()).isEqualTo(12);
+        // 형식 오류가 없으면 실제 호출 수와 같다
+        int total = 0;
+        for (JsonNode n : calls) {
+            total += n.asInt();
+        }
+        assertThat(prompts).hasSize(total);
+        assertThat(grade.path("scores").path("D").path("rubric").path("scored").asInt())
+                .isEqualTo(12);
+        assertThat(grade.path("scores").path("E").path("rubric").path("questions").asInt())
+                .isEqualTo(6);
+        assertThat(grade.path("scores").path("pairwise").path("judged").asInt()).isEqualTo(12);
+    }
+
+    @Test
+    void AC10_기준표와_쌍_비교_세부는_details에만_있다() {
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.of(FakeJudge.client(new ArrayList<>())), 42)
+                                .grade(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        null,
+                                        List.of(v1)));
+
+        String scores = grade.path("scores").toString();
+        for (String secret : List.of("io/spring", "ArticlesApi", "/articles", "@Transactional")) {
+            assertThat(scores).as(secret).doesNotContain(secret);
+        }
+        JsonNode details = grade.path("details");
+        assertThat(details.path("levelRubric").has(GradeFixtures.API)).isTrue();
+        assertThat(details.path("quizRubric").path("junior").size()).isEqualTo(2);
+        assertThat(
+                        details.path("pairwise")
+                                .path("file " + GradeFixtures.API)
+                                .path("junior")
+                                .asString())
+                .isEqualTo("v2");
+        assertThat(details.path("pairwiseUnmatched").toString()).contains(GradeFixtures.SVC);
     }
 }

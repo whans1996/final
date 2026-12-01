@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 final class LevelJudge {
 
-    static final List<String> LEVELS = List.of("beginner", "junior", "senior");
+    static final List<String> LEVELS = EvalTexts.LEVELS;
     private static final ObjectMapper JSON = JsonMapper.builder().build();
 
     /** 판정 묶음 하나: 수준 → 판정에 보여 줄 설명. */
@@ -92,13 +92,23 @@ final class LevelJudge {
         return d;
     }
 
+    /** 판정 호출 수 (형식 오류로 더 묻는 호출 제외, E-2 AC9). */
+    static int calls(JsonNode report) {
+        return groups(report.path("results")).size();
+    }
+
     /** 세 수준이 모두 있는 key만 묶는다. 순서는 개요 → 파일(입문 수준 목록 순) → 흐름. */
     private static List<Group> groups(JsonNode results) {
         List<Group> groups = new ArrayList<>();
         if (!LEVELS.stream().allMatch(results::has)) {
             return groups;
         }
-        add(groups, LlmStage.OVERVIEW, "overview", results, r -> overviewText(r.path("overview")));
+        add(
+                groups,
+                LlmStage.OVERVIEW,
+                "overview",
+                results,
+                r -> EvalTexts.overviewText(r.path("overview")));
         for (JsonNode file : results.path("beginner").path("files")) {
             String path = file.path("path").asString();
             add(
@@ -106,7 +116,7 @@ final class LevelJudge {
                     LlmStage.FILE,
                     path,
                     results,
-                    r -> fileText(find(r.path("files"), "path", path)));
+                    r -> EvalTexts.fileText(EvalTexts.find(r.path("files"), "path", path)));
         }
         for (JsonNode flow : results.path("beginner").path("flows")) {
             String endpoint = flow.path("endpoint").asString();
@@ -115,7 +125,7 @@ final class LevelJudge {
                     LlmStage.FLOW,
                     endpoint,
                     results,
-                    r -> flowText(find(r.path("flows"), "endpoint", endpoint)));
+                    r -> EvalTexts.flowText(EvalTexts.find(r.path("flows"), "endpoint", endpoint)));
         }
         return groups;
     }
@@ -135,58 +145,6 @@ final class LevelJudge {
             texts.put(level, t);
         }
         groups.add(new Group(stage, key, texts));
-    }
-
-    private static JsonNode find(JsonNode list, String field, String value) {
-        for (JsonNode row : list) {
-            if (value.equals(row.path(field).asString(null))) {
-                return row;
-            }
-        }
-        return null;
-    }
-
-    private static String overviewText(JsonNode overview) {
-        if (!overview.isObject()) {
-            return null;
-        }
-        StringBuilder text = new StringBuilder(overview.path("summary").asString(""));
-        for (JsonNode layer : overview.path("layers")) {
-            text.append("\n- ")
-                    .append(layer.path("layer").asString(""))
-                    .append(": ")
-                    .append(layer.path("role").asString(""));
-        }
-        for (JsonNode step : overview.path("readingOrder")) {
-            text.append("\n- 읽는 순서 ")
-                    .append(step.path("path").asString(""))
-                    .append(": ")
-                    .append(step.path("reason").asString(""));
-        }
-        return text.toString();
-    }
-
-    private static String fileText(JsonNode file) {
-        if (file == null || file.path("explanation").isNull()) {
-            return null;
-        }
-        return file.path("role").asString("") + "\n" + file.path("explanation").asString("");
-    }
-
-    private static String flowText(JsonNode flow) {
-        if (flow == null || flow.path("summary").isNull() || flow.path("steps").isEmpty()) {
-            return null;
-        }
-        StringBuilder text = new StringBuilder(flow.path("summary").asString(""));
-        for (JsonNode step : flow.path("steps")) {
-            text.append("\n")
-                    .append(step.path("no").asInt())
-                    .append(". ")
-                    .append(step.path("title").asString(""))
-                    .append(": ")
-                    .append(step.path("description").asString(""));
-        }
-        return text.toString();
     }
 
     /** 응답 {@code {"items":[{"id","level"}]}}이 id마다 한 번, 수준마다 한 번이면 id → 수준. 아니면 null. */
