@@ -95,6 +95,7 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     expect(buttons(wrapper)).toEqual(['초안으로 저장', '공개', '숨김', '삭제'])
     expect(field(wrapper, 'name').attributes('readonly')).toBeUndefined()
 
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     await click(wrapper, '숨김')
 
     expect(adminApi.updateAdminConcept).toHaveBeenCalledWith(91, {
@@ -135,6 +136,42 @@ describe('AdminConceptEditView (F-13 AC14·AC15)', () => {
     const { wrapper } = await mountEdit('/admin/concepts/91/edit')
 
     expect(buttons(wrapper)).toEqual(['저장', '공개'])
+  })
+
+  it.each(['DRAFT', 'PUBLISHED'])(
+    'AC14 %s 카드의 "숨김"은 확인 대화상자 뒤에 저장하고, 취소하면 저장하지 않는다 (#205)',
+    async (current) => {
+      adminApi.fetchAdminConcept.mockResolvedValue(detail({ status: current }))
+      adminApi.updateAdminConcept.mockResolvedValue(detail({ status: 'HIDDEN' }))
+      const confirm = vi.spyOn(window, 'confirm')
+      const { wrapper, router } = await mountEdit('/admin/concepts/91/edit')
+
+      confirm.mockReturnValue(false)
+      await click(wrapper, '숨김')
+      expect(confirm).toHaveBeenCalledWith(
+        '이 카드를 숨기면 카드 목록·검색·추천에서 빠지고, 분석에서 다시 추출되어도 새 초안이 생기지 않습니다. 숨길까요?',
+      )
+      expect(adminApi.updateAdminConcept).not.toHaveBeenCalled()
+
+      confirm.mockReturnValue(true)
+      await click(wrapper, '숨김')
+      expect(lastBody(adminApi.updateAdminConcept)).toMatchObject({ status: 'HIDDEN' })
+      await arrived(router)
+      expect(router.options.history.state.notice).toBe('숨겼습니다.')
+    },
+  )
+
+  it('AC14 숨김 외 버튼(숨긴 카드의 "저장" 포함)은 확인 없이 저장한다 (#205)', async () => {
+    adminApi.fetchAdminConcept.mockResolvedValue(detail({ status: 'HIDDEN', source: 'ADMIN' }))
+    adminApi.updateAdminConcept.mockResolvedValue(detail({ status: 'HIDDEN' }))
+    const confirm = vi.spyOn(window, 'confirm')
+    const { wrapper, router } = await mountEdit('/admin/concepts/91/edit')
+
+    await click(wrapper, '저장')
+
+    expect(confirm).not.toHaveBeenCalled()
+    expect(lastBody(adminApi.updateAdminConcept)).toMatchObject({ status: 'HIDDEN' })
+    await arrived(router)
   })
 
   it('AC14 시드 카드는 안내를 보이고 이름 칸을 읽기 전용으로 둔다', async () => {
