@@ -200,3 +200,62 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     expect(scroll.mock.contexts[0].getAttribute('data-line')).toBe('2')
   })
 })
+
+describe('AnalysisFilesTab 학습 필드 (F-27b AC6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+  })
+
+  it('AC6 두 필드가 있으면 설명 아래에 "왜 이렇게 썼나요"·"흔한 오해"를 순서대로 보여 준다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({
+        whyThisWay: '읽기와 쓰기를 나눴습니다.\n대신 서비스가 둘입니다.',
+        commonMisconception: '로그인하지 않으면 null이 들어옵니다.',
+      }),
+    )
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    const detail = wrapper.find('[data-section="file-detail"]')
+    const why = detail.find('[data-section="why-this-way"]')
+    const misconception = detail.find('[data-section="common-misconception"]')
+    expect(why.find('h4').text()).toBe('왜 이렇게 썼나요')
+    expect(why.text()).toContain('읽기와 쓰기를 나눴습니다.')
+    expect(misconception.find('h4').text()).toBe('흔한 오해')
+    expect(misconception.text()).toContain('로그인하지 않으면 null이 들어옵니다.')
+    const html = detail.html()
+    const order = [
+      html.indexOf('@RestController가 붙어 있어'),
+      html.indexOf('data-section="why-this-way"'),
+      html.indexOf('data-section="common-misconception"'),
+      html.indexOf('data-line="1"'),
+    ]
+    expect(order.every((v) => v >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+  })
+
+  it('AC6 null인 칸은 소제목까지 숨긴다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ whyThisWay: '이유입니다.', commonMisconception: null }),
+    )
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-section="why-this-way"]').exists()).toBe(true)
+    expect(wrapper.find('[data-section="common-misconception"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('흔한 오해')
+  })
+
+  it('AC6 둘 다 null이거나 필드가 없으면(V21 이전 분석) 지금 화면과 같다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file())
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-section="why-this-way"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="common-misconception"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="file-detail"]').text()).toContain(
+      '@RestController가 붙어 있어',
+    )
+  })
+})

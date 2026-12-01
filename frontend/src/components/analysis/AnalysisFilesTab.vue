@@ -136,6 +136,18 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         </header>
         <p v-if="file.summary" class="whitespace-pre-line">{{ file.summary }}</p>
         <p v-else class="text-text-muted">이 파일은 설명을 만들지 못했습니다.</p>
+        <section v-if="file.whyThisWay" class="flex flex-col gap-1" data-section="why-this-way">
+          <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
+          <p class="whitespace-pre-line">{{ file.whyThisWay }}</p>
+        </section>
+        <section
+          v-if="file.commonMisconception"
+          class="flex flex-col gap-1"
+          data-section="common-misconception"
+        >
+          <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
+          <p class="whitespace-pre-line">{{ file.commonMisconception }}</p>
+        </section>
         <CodeViewer
           :content="file.content ?? ''"
           :label="`${file.path} 코드`"

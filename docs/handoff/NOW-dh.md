@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 17:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
+갱신: 2026-12-01 17:41 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
 
 ## 현재 기능
 
@@ -15,10 +15,11 @@
 - ✅ AC3 파일 학습 필드 파싱: `FileExplanation` 5필드(3인자 생성자 유지), `FileExplainer.learningField`(strip·500/300자·비문자열 null), `llm-schemas/file.json` strict 두 필드, `prompts/file/*.md` 출력 형식·길이(설명 1,200/400/250)·수준별 whyThisWay 지시. `FileExplainerTest#AC3_*`, `PromptTemplatesTest#F27b_AC3_*`
 - ✅ AC4 저장·복사: V21(`why_this_way`·`common_misconception`), `AnalysisMapper.updateFileExplanation` 두 열, `VersionCompareMapper.copyExplanations` 두 열 복사, `AnalysisFile` 필드. `AnalysisExplainingPipelineTest#F27b_AC4_*`, `IncrementalPipelineTest#F27b_AC4_*`
 - ✅ AC5 `GET /api/analyses/{id}/files/{fileId}` 두 필드(`findFile` SELECT, `AnalysisFileResponse` `@Schema`), openapi.json 갱신. 테스트는 파일 상세 테스트가 모인 `AnalysisResultApiTest#F27b_AC5_*`(spec 7절 위치와 다름)
-- 이번 세션 목표 AC1~AC5 완료
+- ✅ AC6 FE: `AnalysisFilesTab.vue` 설명 아래 `data-section="why-this-way"`·`"common-misconception"` 섹션(null이면 숨김), `fetchAnalysisFile` JSDoc. Vitest `AnalysisFilesTab 학습 필드 (F-27b AC6)` 3개. ui-verifier는 아직(서버 띄워야 함)
+- 이번 세션 목표 AC1~AC5 완료, AC6 진행
 
 ## 바로 다음 할 일
-1. AC6 FE: `frontend/src/components/analysis/AnalysisFilesTab.vue` 137행 `file.summary` 문단 아래 `<section>` 2개(h4 "왜 이렇게 썼나요"/"흔한 오해", `whitespace-pre-line`, null이면 숨김), `src/api/analyses.js` `fetchAnalysisFile` JSDoc 두 필드. 테스트 `src/components/analysis/__tests__/AnalysisFilesTab.spec.js`. Docker 켜고 ui-verifier(데스크톱·모바일·다크)
+1. AC6 화면 점검: BE `bootRun`(local) + FE `npm run dev`, 로컬 DB 분석 파일 하나에 `UPDATE analysis_files SET why_this_way=…, common_misconception=…`로 값을 넣고 ui-verifier(데스크톱·모바일·다크)
 2. 그 뒤 AC7~AC12 퀴즈·`QUIZ_CHECK` → AC13·AC14 mock(fixture는 사람에게 `prompt-evaluator` DS-02-01 요청)
 
 ## 막힌 점 / 결정 필요
