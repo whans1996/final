@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import ReviewPlanView from '@/views/reviewplan/ReviewPlanView.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
@@ -477,6 +477,12 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     beforeEach(() => {
       // 실패한 테스트가 남긴 응답 큐가 다음 테스트로 새지 않게 한다
       reviewPlansApi.updateReviewPlanStatus.mockReset()
+      // 튀는 동안 남는 밀린 항목(POP_MS 300ms)·색종이(BURST_MS)가 실제 시간에 사라지면, 부하에서 체크 뒤
+      // 확인 전에 빠져 "남아 있는 동안" 검사가 흔들린다 (#288). 시간은 테스트가 advanceTimersByTime으로만 움직인다
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
     })
 
     const TODAY = '2026-11-20'
