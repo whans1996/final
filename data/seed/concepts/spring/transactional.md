@@ -19,7 +19,7 @@ reference: https://docs.spring.io/spring-framework/reference/data-access/transac
 ## 주의
 - 기본 설정은 unchecked 예외(`RuntimeException`)에서만 롤백한다. checked 예외는 커밋된다.
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
-- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 된다.
+- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 되므로 피하기를 권한다.
 
 ## summary-beginner
 
@@ -64,7 +64,7 @@ AI가 만든 서비스 클래스에서 저장·수정·삭제를 여러 번 하�
 애스펙트가 메서드를 감싸기 때문에 본문보다 먼저 시작하고 본문이 끝난 뒤에 결과를 결정할 수 있다.
 
 ## 주의
-- 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙으로 그 예외를 지정한다.
+- 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙(`@Transactional(rollbackFor = ...)`)으로 그 예외를 지정한다.
 - 코드에서 직접 되돌려야 할 때는 `TransactionStatus`의 `setRollbackOnly()`를 부를 수 있지만, 보통은 설정의 롤백 규칙으로 해결한다.
 
 ## body-senior

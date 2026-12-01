@@ -14,7 +14,7 @@ CompletableFuture는 나중에 끝나는 작업의 결과를 나타내고, thenA
 ## 핵심
 - `supplyAsync(작업, executor)`: 다른 스레드에서 작업을 시작한다.
 - `thenApply`(결과 변환), `thenCompose`(이어지는 비동기 작업), `thenCombine`(두 결과 합치기), `allOf`(모두 기다리기).
-- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수를 걸어 실패를 다룰 수 있다.
+- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸어 실패를 다룰 수 있다. 예외만 받아 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `CompletionStage`의 메서드는 모두 CompletableFuture를 돌려주므로 단계를 계속 이어 붙일 수 있다.
 
 ## 주의
@@ -51,7 +51,7 @@ CompletableFuture는 `Future`와 `CompletionStage`를 함께 구현해 완료 �
 ## 핵심
 - `supplyAsync(supplier)`는 값을 돌려주는 작업, `runAsync(runnable)`은 값 없는 작업을 비동기로 실행한다. executor를 주지 않으면 `ForkJoinPool.commonPool()`에서 돈다.
 - `thenApply`는 결과를 변환하고, `thenCompose`는 결과로 다음 `CompletionStage`를 만드는 작업을 잇고, `thenCombine`은 다른 단계와 결과를 합친다.
-- 결과와 예외를 함께 인자로 받는 함수를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다.
+- 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다. 예외일 때만 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `xxxAsync(..., executor)` 형태로 단계마다 실행할 executor를 지정할 수 있다.
 
 ## 순서

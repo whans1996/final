@@ -17,7 +17,7 @@ reference: https://docs.spring.io/spring-boot/reference/features/external-config
 - record로 선언하면 불변 설정 객체가 된다.
 
 ## 주의
-비밀 값(API 키, DB 비밀번호)은 설정 파일에 쓰지 말고 환경변수로 받는다. 저장소에 커밋되면 되돌리기 어렵다.
+비밀 값(API 키, DB 비밀번호)은 설정 파일에 쓰지 말고 환경변수나 configtree(마운트된 파일)처럼 파일 밖에서 받는다. 저장소에 한번 커밋하면 이력에 남으니 조심한다.
 
 ## summary-beginner
 
@@ -72,7 +72,7 @@ reference: https://docs.spring.io/spring-boot/reference/features/external-config
 - 여러 앱이 같은 시스템 환경을 공유하면 `SpringApplication.setEnvironmentPrefix(…)`로 환경변수 접두사를 나눈다.
 
 ## 실제 위험
-- `Optional`을 설정 속성으로 쓰는 것은 권장되지 않는다. 값이 없으면 빈 `Optional`이 바인딩된다.
+- `Optional`을 설정 속성으로 쓰는 것은 권장되지 않는다. 값이 없으면 빈 `Optional`이 아니라 `null`이 바인딩된다.
 - JSON 설정(`SPRING_APPLICATION_JSON`)의 null은 값 없음으로 취급되어, 낮은 순위의 값을 null로 덮어쓸 수 없다.
 - 값이 왜 그렇게 정해졌는지 모르겠다면 actuator의 `env`·`configprops` 엔드포인트로 진단한다.
 

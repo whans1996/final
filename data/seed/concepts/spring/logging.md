@@ -12,18 +12,18 @@ reference: https://docs.spring.io/spring-boot/reference/features/logging.html
 ## body
 
 ## 핵심
-- `LoggerFactory.getLogger(클래스)`로 로거를 만든다. Lombok `@Slf4j`도 같은 일을 한다.
-- 문자열 더하기 대신 `{}` 자리 표시자를 쓴다. 레벨이 꺼져 있으면 문자열을 만들지 않는다.
-- 예외는 마지막 인자로 넘기면 스택 트레이스가 함께 찍힌다.
+- 보통 `LoggerFactory.getLogger(클래스)`로 로거를 만들고, Lombok을 쓰는 프로젝트는 `@Slf4j`로 대신하기도 한다.
+- 문자열 더하기 대신 `{}` 자리 표시자를 쓰기를 권한다. 레벨이 꺼져 있을 때 문자열을 만드는 비용을 줄일 수 있다.
+- 예외는 마지막 인자로 넘겨 스택 트레이스가 함께 찍히게 한다.
 - `logging.level.패키지=debug`로 패키지별 레벨을 정한다.
 
 ## 최신 문법
 - Boot 3.4부터 `logging.structured.format.console=ecs`(또는 logstash)로 JSON 구조화 로그를 설정 한 줄로 낸다. 로그 수집 도구에서 필드로 검색할 수 있다.
 
 ## 주의
-- `System.out.println`은 레벨·시간·스레드 정보가 없고 끌 수 없다. 서버 코드에서는 로거를 쓴다.
-- 비밀번호, 토큰, API 키, 개인정보를 로그에 남기지 않는다.
-- 반복문 안 INFO 로그는 로그 양을 폭발시킨다.
+- 로거를 쓰면 시간·레벨·스레드 정보가 붙고 레벨로 출력을 조절할 수 있으니, 서버 코드에서는 `System.out.println` 대신 로거를 쓰기를 권한다.
+- 비밀번호, 토큰, API 키, 개인정보는 로그에 남기지 않도록 주의한다.
+- 반복문 안 INFO 로그는 로그 양을 크게 늘리므로 피하는 편이 좋다.
 
 ## summary-beginner
 
@@ -60,11 +60,11 @@ reference: https://docs.spring.io/spring-boot/reference/features/logging.html
 - 기본으로는 콘솔에만 쓴다. 파일로도 남기려면 `logging.file.name` 또는 `logging.file.path`를 설정한다. 둘 다 있으면 `logging.file.name`만 쓰인다.
 
 ## 순서
-1. 애플리케이션이 레벨을 붙여 로그를 남긴다.
-2. 그 로거에 설정된 레벨과 비교한다. 기본 설정에서는 ERROR·WARN·INFO만 통과한다.
+1. 코드에서 `log.info(...)`처럼 레벨을 골라 로그를 남긴다.
+2. 그 로거에 설정한 레벨(`logging.level.<이름>`)보다 낮은 메시지는 걸러진다. 기본 설정에서는 ERROR·WARN·INFO만 통과한다.
 3. 통과한 메시지는 콘솔로 나가고, 파일 속성을 설정했다면 파일에도 쓰인다. 파일은 10MB에 도달하면 교체된다.
 
-레벨 판단이 출력보다 먼저인 이유는 끈 레벨의 메시지를 어디에도 쓰지 않기 위해서다.
+레벨로 먼저 거르므로 끈 레벨의 메시지는 콘솔에도 파일에도 남지 않는다.
 
 ## 주의
 - `--debug`로 실행하는 디버그 모드는 내장 컨테이너·Hibernate·스프링 부트 같은 핵심 로거만 자세히 찍는다. 내 애플리케이션 전체가 DEBUG가 되는 것은 아니다.

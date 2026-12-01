@@ -33,7 +33,7 @@ reference: https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html
 
 ## summary-senior
 
-집계 함수가 `NULL`을 무시하고 빈 입력에 `NULL`을 돌려주는 규칙은 SQL의 일관성을 지키지만, 그 결과를 받는 애플리케이션이 0과 "값 없음"을 직접 구분해야 하는 부담을 남긴다.
+집계 함수가 `NULL`을 무시하고 빈 입력에 `NULL`을 돌려주는(`COUNT`는 0) 규칙은 SQL의 일관성을 지키지만, 그 결과를 받는 애플리케이션이 0과 "값 없음"을 직접 구분해야 하는 부담을 남긴다.
 
 ## body-beginner
 

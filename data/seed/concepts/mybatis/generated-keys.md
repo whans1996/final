@@ -71,7 +71,6 @@ MyBatis는 키 생성을 직접 하지 않고 JDBC 드라이버의 `getGenerated
 - `<selectKey keyProperty order>`: 키를 구하는 별도 SQL을 둔다. `order="BEFORE"`면 키를 먼저 조회해 프로퍼티에 넣은 뒤 INSERT를 실행하고, `AFTER`면 INSERT 뒤에 selectKey를 실행한다. 자동 생성 키가 없는 DB에서 비슷한 효과를 낸다.
 
 ## 위험
-- `keyColumn`은 PostgreSQL처럼 키 칼럼이 첫 칼럼이 아닌 DB에서 필요하다.
 - 오라클 같은 DB는 insert 구문 안에서 일관된 호출 형태로 키를 처리하므로, 키를 얻는 방식이 DB마다 다르다는 점을 매퍼를 옮길 때 다시 확인해야 한다.
 
 ## example
