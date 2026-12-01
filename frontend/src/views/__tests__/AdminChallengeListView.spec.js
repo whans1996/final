@@ -216,6 +216,25 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     expect(dialog.text()).not.toContain('참여 기록도 함께 지워집니다')
   })
 
+  it('AC12 대화상자의 경고 문구를 aria-describedby로 연결해 스크린리더가 읽게 한다', async () => {
+    for (const participantCount of [2, 0]) {
+      adminApi.fetchAdminChallenges.mockResolvedValue(
+        page([challenge({ id: 5, participantCount, status: 'UPCOMING' })]),
+      )
+      const { wrapper } = await mountList()
+
+      await wrapper.find('[data-action="delete"]').trigger('click')
+
+      const dialog = wrapper.find('[role="dialog"]')
+      const describedBy = dialog.attributes('aria-describedby')
+      expect(describedBy).toBeTruthy()
+      const description = dialog.find(`#${describedBy}`)
+      expect(description.exists()).toBe(true)
+      expect(description.text()).toContain('되돌릴 수 없습니다')
+      wrapper.unmount()
+    }
+  })
+
   it('AC12 대화상자에서 취소하면 지우지 않는다', async () => {
     const { wrapper } = await mountList()
 
