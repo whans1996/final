@@ -18,7 +18,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/architecture
 - `AuthorizationFilter`나 메서드 보안(`@PreAuthorize`)이 던진 예외도 여기서 잡힌다.
 
 ## 주의
-- 401(인증 필요)과 403(권한 없음)을 섞는 AI 코드가 흔하다. 보통 API는 EntryPoint에서 401, AccessDeniedHandler에서 403을 돌려주게 나눈다.
+- 401(인증 필요)과 403(권한 없음)은 섞어 쓰기 쉽다. 보통 API는 EntryPoint에서 401, AccessDeniedHandler에서 403을 돌려주게 나눈다.
 - 로그인하지 않은 사용자가 보호된 URL에 오면 `AccessDeniedException`이 나도 AccessDeniedHandler가 아니라 EntryPoint로 간다. 403 응답을 고치려고 Handler만 바꾸면 이 경우가 바뀌지 않는다.
 - `ExceptionTranslationFilter`는 자기가 호출한 나머지 체인에서 나온 예외를 잡는다. 그보다 앞에 둔 JWT 필터에서 예외를 던지면 이 흐름으로 처리되는지 따로 확인한다.
 
@@ -57,7 +57,7 @@ ExceptionTranslationFilter는 AuthenticationException이나 미인증 사용자�
 2. 예외가 `AuthenticationException`이거나 사용자가 인증되지 않았으면 "인증 시작"을 한다. `SecurityContextHolder`를 비우고, 인증 성공 뒤 다시 보낼 수 있게 요청을 `RequestCache`에 저장하고, `AuthenticationEntryPoint`로 자격 증명을 요구한다(로그인 페이지로 보내거나 `WWW-Authenticate` 헤더를 보냄).
 3. 그 밖의 `AccessDeniedException`이면 `AccessDeniedHandler`를 호출한다.
 
-인증 여부를 먼저 보는 이유는 "아직 누구인지 모르는 사람"에게 권한 없음이라고 답하는 것보다 인증을 요구하는 것이 맞기 때문이다.
+인증 여부를 먼저 보는 순서는 "아직 누구인지 모르는 사람"에게는 권한 없음보다 인증을 요구하는 편이 맞다는 판단으로 이해하면 된다.
 
 ## 주의
 - 요청 저장이 필요 없는 API 서버라면 `NullRequestCache`로 저장을 끌 수 있다.

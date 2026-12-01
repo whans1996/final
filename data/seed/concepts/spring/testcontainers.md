@@ -18,9 +18,9 @@ Testcontainers는 테스트를 실행할 때 Docker로 실제 DB(MySQL 등)를 �
 - Flyway 마이그레이션도 테스트 시작 시 그대로 적용된다.
 
 ## 주의
-- H2로 테스트하면 MySQL 전용 문법(ENUM, JSON, ON DUPLICATE KEY)에서 운영과 다르게 동작할 수 있다.
-- 컨테이너 이미지는 운영 DB 버전과 맞춘다(`mysql:8.4`).
-- 처음 실행할 때 이미지를 내려받아 오래 걸린다. CI에서는 캐시를 고려한다.
+- H2로 테스트하면 MySQL 전용 문법(ENUM, JSON, ON DUPLICATE KEY)에서 운영과 다르게 동작할 수 있으니 주의한다.
+- 컨테이너 이미지는 운영 DB 버전과 맞추기를 권한다(`mysql:8.4`).
+- 처음 실행할 때 이미지를 내려받아 오래 걸린다. CI에서는 이미지 캐시를 고려하는 편이 좋다.
 
 ## summary-beginner
 

@@ -19,7 +19,7 @@ reference: https://docs.spring.io/spring-framework/reference/data-access/transac
 ## 주의
 - 기본 설정은 unchecked 예외(`RuntimeException`)에서만 롤백한다. checked 예외는 커밋된다.
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
-- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 된다.
+- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출은 피하기를 권한다.
 
 ## summary-beginner
 

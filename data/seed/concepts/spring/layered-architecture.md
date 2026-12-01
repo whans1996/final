@@ -7,20 +7,20 @@ reference: https://docs.spring.io/spring-framework/reference/core/beans/classpat
 
 ## summary
 
-웹 애플리케이션을 요청 처리(Controller), 비즈니스 로직(Service), 데이터 접근(Mapper·Repository) 계층으로 나누는 구조다. 각 계층은 아래 계층만 호출한다.
+웹 애플리케이션을 요청 처리(Controller), 비즈니스 로직(Service), 데이터 접근(Mapper·Repository) 계층으로 나누는 구조다. 보통 각 계층은 아래 계층만 호출하도록 짠다.
 
 ## body
 
 ## 핵심
-- Controller: 요청을 받고 검증한 뒤 Service를 호출하고 응답을 돌려준다. 로직을 두지 않는다.
+- Controller: 보통 요청을 받고 검증한 뒤 Service를 호출하고 응답을 돌려준다. 비즈니스 로직은 Service에 두기를 권한다.
 - Service: 규칙과 트랜잭션을 담당한다.
 - Mapper: SQL을 실행한다.
 
 ## AI 코드에서 보이는 모습
-AI가 만든 코드는 Controller에서 바로 Mapper를 부르거나, Service에 HTTP 관련 코드가 섞이는 경우가 있다. 계층을 건너뛰면 트랜잭션과 테스트 경계가 흐려진다.
+AI가 만든 코드에서 Controller가 바로 Mapper를 부르거나 Service에 HTTP 관련 코드가 섞여 있으면 조심해서 본다. 계층을 건너뛰면 트랜잭션과 테스트 경계가 흐려지기 쉽다.
 
 ## 주의
-DB 행 객체를 그대로 응답으로 내보내면 비밀번호 같은 필드가 노출될 수 있다. 응답 DTO로 바꿔서 보낸다.
+DB 행 객체를 그대로 응답으로 내보내면 비밀번호 같은 필드가 노출될 수 있으니 응답 DTO로 바꿔서 보내기를 권한다.
 
 ## summary-beginner
 
@@ -62,7 +62,7 @@ AI가 만든 백엔드 코드를 열면 거의 모든 클래스 맨 위에 이 �
 2. 기본 필터는 `@Component`·`@Repository`·`@Service`·`@Controller`·`@Configuration`, 그리고 `@Component`로 메타 애너테이션된 사용자 애너테이션이 붙은 클래스만 후보로 고른다.
 3. 후보를 빈으로 등록하고, `SimpleMovieLister(MovieFinder movieFinder)` 같은 생성자로 아래 계층 빈을 주입한다.
 
-스캔이 먼저 끝나야 어떤 구현(예: `@Repository`가 붙은 `JpaMovieFinder`)이 있는지 알고 위 계층에 넣어 줄 수 있다.
+스캔이 후보 클래스(예: `@Repository`가 붙은 `JpaMovieFinder`)를 빈으로 등록해야 컨테이너가 그 빈을 위 계층에 주입할 수 있다.
 
 ## 주의
 - 서비스 계층에 `@Component`를 쓸지 `@Service`를 쓸지 고민된다면 `@Service`가 더 낫다.

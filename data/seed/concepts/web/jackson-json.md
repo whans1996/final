@@ -12,13 +12,13 @@ reference: https://docs.spring.io/spring-boot/reference/features/json.html
 ## body
 
 ## 핵심
-- 기본적으로 getter(record는 접근자) 이름이 JSON 필드 이름이 된다.
-- 날짜(`LocalDateTime`)는 ISO-8601 문자열로 나간다.
-- `@JsonProperty`, `@JsonIgnore`로 이름과 포함 여부를 조정한다.
+- JSON 필드 이름은 보통 getter(record는 접근자) 이름을 따른다.
+- 날짜(`LocalDateTime`) 형식은 `spring.jackson.*` 속성으로 바꿀 수 있다.
+- Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를 조정한다.
 
 ## 주의
-- 엔티티를 그대로 반환하면 원치 않는 필드(비밀번호 해시 등)까지 직렬화된다. 응답 DTO를 쓴다.
-- 서로를 참조하는 객체는 무한 재귀로 직렬화가 실패할 수 있다.
+- 엔티티를 그대로 반환하면 원치 않는 필드(비밀번호 해시 등)까지 나갈 수 있으니 응답 DTO를 쓴다.
+- 서로를 참조하는 객체는 직렬화가 끝나지 않을 수 있으니 DTO로 끊는 편이 좋다.
 
 ## summary-beginner
 

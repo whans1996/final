@@ -20,11 +20,11 @@ reference: https://docs.spring.io/spring-security/reference/servlet/authorizatio
 ## URL 규칙과 비교
 - URL 규칙(`requestMatchers("/api/admin/**").hasRole("ADMIN")`)은 한눈에 보이고 경로 단위로 막는다.
 - 메서드 보안은 같은 서비스가 여러 경로에서 불려도 한곳에서 지킨다.
-- 소유자 확인(내 글만 수정)은 DB를 조회해야 하므로 Service 안의 코드로 하는 편이 더 명확할 때가 많다.
+- 소유자 확인(내 글만 수정)처럼 DB 조회가 필요한 검사는 Service 코드나 커스텀 빈 호출(`@bean.check(...)`)로 하기도 한다.
 
 ## 주의
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
-- SpEL 문자열 오타는 실행 시점에야 드러난다. 테스트로 확인한다.
+- SpEL은 문자열이라 오타를 컴파일 때 잡지 못할 수 있다. 테스트로 확인한다.
 
 ## summary-beginner
 
