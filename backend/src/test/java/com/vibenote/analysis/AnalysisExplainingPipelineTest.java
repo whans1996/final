@@ -158,7 +158,7 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
     }
 
     @Test
-    void AC2_14개_파일은_개요_1회와_6_6_2개_묶음_3회로_부르고_사용량과_진행률을_남긴다() throws IOException {
+    void AC2_14개_파일은_개요_1회와_5_5_4개_묶음_3회로_부르고_사용량과_진행률을_남긴다() throws IOException {
         Map<String, String> entries = new LinkedHashMap<>();
         for (int i = 0; i < 14; i++) {
             entries.put(
@@ -190,7 +190,7 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         });
         assertThat(requests.subList(1, 4))
                 .extracting(r -> fileBlocks(r.prompt()))
-                .containsExactly(6, 6, 2);
+                .containsExactly(5, 5, 4); // F-27b batch-size 5
         // 묶음은 analysis_files.id 오름차순
         List<Map<String, Object>> files = files(id);
         assertThat(requests.get(1).prompt()).contains("path=" + files.get(0).get("path") + " ");
@@ -258,7 +258,7 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
         assertThat(analysisRow(id).get("status")).isEqualTo("DONE");
         assertThat(overview(id)).isNotNull();
         assertThat(files(id)).allSatisfy(f -> assertThat(f.get("summary")).isNull());
-        // 7개 = 6 + 1 묶음, 묶음마다 1회 재시도
+        // 7개 = 5 + 2 묶음, 묶음마다 1회 재시도
         assertThat(requests())
                 .extracting(LlmRequest::stage)
                 .containsExactly(
@@ -336,7 +336,7 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                         "SELECT summary, why_this_way, common_misconception FROM analysis_files"
                                 + " WHERE analysis_id = ? AND summary IS NOT NULL ORDER BY id",
                         id);
-        // 7개 = 6 + 1 묶음. 묶음마다 1번은 두 필드, 2번은 null (두 번째 묶음의 2번은 범위 밖)
+        // 7개 = 5 + 2 묶음. 묶음마다 1번은 두 필드, 2번은 null
         assertThat(files)
                 .extracting(
                         f ->
@@ -345,6 +345,6 @@ class AnalysisExplainingPipelineTest extends AnalysisTestSupport {
                                         + f.get("why_this_way")
                                         + "|"
                                         + f.get("common_misconception"))
-                .containsExactly("e1|이유1|오해1", "e2|null|null", "e1|이유1|오해1");
+                .containsExactly("e1|이유1|오해1", "e2|null|null", "e1|이유1|오해1", "e2|null|null");
     }
 }

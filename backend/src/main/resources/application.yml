@@ -90,9 +90,9 @@ analysis:
   # 프로젝트·버전 (docs/specs/P-1a-project-versions.md AC10): 새 커밋 배지 조회 결과(실패 포함)를 다시 쓰는 시간
   project:
     latest-commit-ttl: 5m
-  # EXPLAINING 단계 (docs/specs/F-06-overview-explanation.md 5절): 파일 6개씩 묶어 설명, 프롬프트 입력 길이 상한
+  # EXPLAINING 단계 (docs/specs/F-06-overview-explanation.md 5절): 파일 5개씩 묶어 설명 (F-27b에서 6 → 5), 프롬프트 입력 길이 상한
   explain:
-    batch-size: 6
+    batch-size: 5 # F-27b: 파일 학습 필드 2개로 묶음 출력이 v1보다 30% 넘게 늘어 6 → 5 (spec 6.2절)
     max-file-chars: 6000
     overview-max-chars: 24000
     readme-max-chars: 4000

@@ -133,7 +133,7 @@ class IncrementalPipelineTest extends VersionTestSupport {
     @Test
     void AC3_안_바뀐_선별_파일은_기준_설명을_복사하고_새_파일과_바뀐_파일만_LLM으로_설명한다() throws IOException {
         Versions v = analyzedV1("ac3", project(8));
-        assertThat(llmCalls(v.v1Analysis(), "file")).isEqualTo(2); // 8개 = 6 + 2
+        assertThat(llmCalls(v.v1Analysis(), "file")).isEqualTo(2); // 8개 = 5 + 3
         Map<String, String> next = project(8);
         next.put(ROOT + "S2.java", "class S2 { void run() { stop(); } }"); // 바뀜
         next.put(ROOT + "S9.java", "class S9 {}"); // 새 파일

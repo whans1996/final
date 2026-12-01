@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 파일 묶음(최대 6개) 하나를 LLM 1회로 설명한다 (F-06 AC2~AC6). 묶음이 실패해도 분석은 계속되므로 예외 대신 빈 결과를 돌려준다.
+ * 파일 묶음(최대 `batch-size`개, 기본 5) 하나를 LLM 1회로 설명한다 (F-06 AC2~AC6). 묶음이 실패해도 분석은 계속되므로 예외 대신 빈 결과를
+ * 돌려준다.
  *
  * <p>{@code @Transactional} 안에서 부르지 않는다 ({@link LlmClient} 주석).
  */
