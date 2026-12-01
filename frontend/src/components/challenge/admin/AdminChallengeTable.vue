@@ -1,5 +1,5 @@
 <script setup>
-// SC-21 관리자 챌린지 표 (F-24 AC11). 640px 이하에서는 같은 마크업을 CSS로 카드형 행으로 바꾼다 (각 칸 앞에 data-label을 보인다).
+// SC-21 관리자 챌린지 표 (F-24 AC11). 640px 미만에서는 같은 마크업을 클래스로 카드형 행으로 바꾼다 (각 칸 앞에 data-label을 보인다).
 // 삭제는 확인 대화상자를 목록 화면이 띄우므로 delete 이벤트로 올린다.
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -23,43 +23,43 @@ const emit = defineEmits(['delete'])
         <tr>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border"
           >
             이미지
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border"
           >
             제목
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border"
           >
             기간
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border"
           >
             목표
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border"
           >
             상태
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-sm font-semibold whitespace-nowrap text-text-muted text-end"
+            class="px-3 py-2 text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border text-end"
           >
             참여자
           </th>
           <th
             scope="col"
-            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-2 text-start text-sm font-semibold whitespace-nowrap text-text-muted border-b border-border"
           >
             <span class="sr-only">작업</span>
           </th>
@@ -82,7 +82,7 @@ const emit = defineEmits(['delete'])
             />
             <span
               v-else
-              class="flex h-30 w-full items-center justify-center rounded-sm bg-bg text-xl sm:h-10 sm:w-16"
+              class="flex h-30 w-full items-center justify-center rounded-sm bg-bg text-lg sm:h-10 sm:w-16"
               :data-thumb="challenge.goalType"
               aria-hidden="true"
               >{{ goalIcon(challenge.goalType) }}</span
