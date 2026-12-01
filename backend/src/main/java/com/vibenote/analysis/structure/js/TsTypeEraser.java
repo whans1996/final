@@ -30,6 +30,8 @@ final class TsTypeEraser {
     private static final Set<String> JS_MODIFIERS = Set.of("static", "async", "get", "set");
 
     /** {@code declare} 뒤에 오면 선언 문 전체가 타입이다. */
+    private static final Set<String> VARIABLE_KEYWORDS = Set.of("const", "let", "var");
+
     private static final Set<String> DECLARABLE =
             Set.of(
                     "const",
@@ -257,6 +259,11 @@ final class TsTypeEraser {
             }
             return i;
         }
+        // 문자열·숫자 이름 객체 메서드 { 'get'(url: string) {…} } (Codex P1, PR #301)
+        if (tk.kind() == Kind.STRING || tk.kind() == Kind.NUMBER) {
+            objectMethod(i);
+            return i;
+        }
         if (tk.is("(") && match[i] > i) {
             arrowParams(i);
             return i;
@@ -324,6 +331,12 @@ final class TsTypeEraser {
             case "declare" -> {
                 if (nameNext && t.get(k + 1).is("function")) {
                     int end = declareFunctionEnd(k + 2);
+                    if (end > 0) {
+                        return end;
+                    }
+                }
+                if (nameNext && VARIABLE_KEYWORDS.contains(t.get(k + 1).text())) {
+                    int end = declareVariableEnd(k + 2);
                     if (end > 0) {
                         return end;
                     }
@@ -420,6 +433,30 @@ final class TsTypeEraser {
             j = end;
         }
         return JsTokens.is(t, j, ";") ? j + 1 : j;
+    }
+
+    /**
+     * {@code declare const|let|var a: T, b: U[;]}의 끝. 세미콜론이 없어도 마지막 타입에서 끝나므로 다음 줄의 실행 코드를 지우지 않는다
+     * (Codex P1, PR #301). 모양이 다르면 -1.
+     */
+    private int declareVariableEnd(int j) {
+        while (true) {
+            if (JsTokens.kind(t, j) != Kind.IDENT) {
+                return -1;
+            }
+            j++;
+            if (JsTokens.is(t, j, ":")) {
+                int end = typeEnd(j + 1);
+                if (end <= j + 1) {
+                    return -1;
+                }
+                j = end;
+            }
+            if (!JsTokens.is(t, j, ",")) {
+                return JsTokens.is(t, j, ";") ? j + 1 : j;
+            }
+            j++;
+        }
     }
 
     /** {@code declare …} 문의 끝: 깊이 0의 {@code ;}(포함) 또는 앞 줄을 잇지 않는 다음 줄 토큰. */

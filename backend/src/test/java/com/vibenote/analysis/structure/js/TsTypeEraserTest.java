@@ -134,6 +134,19 @@ class TsTypeEraserTest {
                 "class C { run() { api.get('/c') } }");
     }
 
+    /** Codex P1 (PR #301 6차): 세미콜론 없는 declare 변수 선언 뒤의 실행 문장은 남기고, 문자열 이름 메서드도 타입을 지운다. */
+    @Test
+    void AC5_declare_변수와_문자열_이름_메서드() {
+        same("declare const VERSION: string\nfetch('/api/a')", "fetch('/api/a')");
+        same("declare let a: Promise<void>, b: number\nfoo()", "foo()");
+        same(
+                "const o = { 'get'(url: string): Promise<R> { return f(url) } }",
+                "const o = { 'get'(url) { return f(url) } }");
+        same(
+                "const o = { a: 1, \"load\"<T>(id: T) { return f(id) } }",
+                "const o = { a: 1, \"load\"(id) { return f(id) } }");
+    }
+
     /** Codex P1 (PR #301 5차): 객체 리터럴 제네릭 메서드도 매개변수·반환 타입을 지운다. */
     @Test
     void AC5_객체_리터럴_제네릭_메서드의_타입을_지운다() {
