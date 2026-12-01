@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 15:26 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
+갱신: 2026-12-01 15:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-26b-ts-react-structure
 
 ## 현재 기능
 
@@ -15,7 +15,9 @@
 - ✅ Codex 1차 FINDINGS 3건(P1 후속 선언자 타입, P2 TSX 태그 제네릭, P2 seed 검증 경로) 모두 테스트 먼저 수정 (7d9b6dc·46c14c9·0fa9875)
 - ✅ Codex 2차(3467c4e) FINDINGS 2건(P1 enum이 바깥 선언 가림, P2 `<T = X>` 제네릭) 수정 (59f9ffb·84c3fec)
 - ✅ Codex 3차(0f7accf) P1 3건(JSX 합성 0, interface·implements 꺾쇠 안 {, declare 함수 ASI) 수정 (07e9651·4eb6887). 같은 주제 3회라 멈췄고 사용자가 "끝까지 루프" 선택
-- 🟡 develop(#304·#305) 병합분 포함 push → Codex 4차 재리뷰 대기 (4/5회)
+- ✅ Codex 4차(b8efba6) P1 2·P2 1(export default interface, import 타입, 변수 of) 수정 (e2b8fec)
+- ✅ F-27b를 12/02~12/04로 당김 (사용자 지시, 로드맵·WBS·간트·결정로그). spec 없음 → 다음 `/spec F-27b`
+- 🟡 push → Codex 5차 재리뷰 대기 (마지막 5/5회: 지적 남으면 멈추고 보고)
 - 첫 push는 부하(Roblox·Webex)로 `StructureWorkloadTest`·`peer.test.mjs` 시간 초과 → 단독 재실행 통과, 프로그램 끈 뒤 통과
 
 ## 바로 다음 할 일
