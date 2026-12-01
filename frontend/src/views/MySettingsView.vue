@@ -189,7 +189,8 @@ async function onWithdraw() {
         <h2 class="m-0 text-lg text-danger">회원 탈퇴</h2>
         <p class="m-0 text-text-muted" data-role="withdraw-notice">
           탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃됩니다. 내 분석(업로드한
-          코드와 결과)은 모두 삭제됩니다. 작성한 글과 댓글은 "탈퇴한 사용자"로 남습니다.
+          코드와 결과)은 모두 삭제됩니다. 내가 만든 팀은 공유한 분석·팀 목표와 함께 삭제됩니다.
+          작성한 글과 댓글은 "탈퇴한 사용자"로 남습니다.
         </p>
         <p v-if="leaveError" class="m-0 text-danger" role="alert">{{ leaveError }}</p>
 
