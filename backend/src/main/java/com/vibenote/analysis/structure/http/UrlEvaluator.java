@@ -128,9 +128,11 @@ public final class UrlEvaluator {
             JsToken token = part.get(0);
             return switch (token.kind()) {
                 case STRING -> Typed.text(UrlValue.literal(token.value()));
+                // 길이 0인 숫자는 JSX 요소를 바꾼 합성 토큰이다. 요소의 값은 모른다 (Codex P1, PR #301)
                 case NUMBER ->
                         new Typed(
-                                CANONICAL_INTEGER.matcher(token.text()).matches()
+                                token.start() < token.end()
+                                                && CANONICAL_INTEGER.matcher(token.text()).matches()
                                         ? UrlValue.literal(token.text())
                                         : UrlValue.dynamic(),
                                 true);

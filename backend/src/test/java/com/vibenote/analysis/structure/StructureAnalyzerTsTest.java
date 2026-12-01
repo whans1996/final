@@ -238,6 +238,22 @@ class StructureAnalyzerTsTest {
         assertThat(response.edgesTruncated()).isTrue();
     }
 
+    /** Codex P1 (PR #301 3차): JSX 요소 값은 모른다. 합성 토큰이 숫자로 계산돼 /api/0 같은 틀린 간선을 만들지 않는다. */
+    @Test
+    void AC5_JSX_요소를_넣은_URL은_모름이다() {
+        AnalysisStructureResponse response =
+                run(
+                        // 후보가 둘이라, 값이 0으로 확정되면 /api/0 간선이 생기고 모르면 간선이 없다
+                        List.of(api("GET", "/api/0", 100), api("GET", "/api/1", 101)),
+                        js(1, "src/a.tsx", "const element = <div />\nfetch(`/api/${element}`)\n"));
+
+        assertThat(edges(response, EdgeType.HTTP)).isEmpty();
+        assertThat(unresolved(response, UnresolvedKind.HTTP_CALL))
+                .extracting(UnresolvedLink::line)
+                .containsExactly(2);
+        assertThat(unresolved(response, UnresolvedKind.PARSE)).isEmpty();
+    }
+
     /** Codex P1 (PR #301): enum을 지워도 같은 이름의 바깥 const를 가리므로 바깥 URL로 틀린 간선을 만들지 않는다. */
     @Test
     void AC5_바깥_const를_가리는_enum은_바깥_URL로_읽지_않는다() {
