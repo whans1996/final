@@ -9,6 +9,8 @@ import com.vibenote.llm.LlmResponse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -17,8 +19,33 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** E-1 AC5·AC6·AC7·AC9: 합성 보고서(dev DS-02-01)를 채점한다. 판정 LLM은 가짜 클라이언트만 쓴다. */
+/**
+ * 합성 보고서(dev DS-02-01)를 채점한다. 판정 LLM은 가짜 클라이언트만 쓴다. AC 번호는 E-1 spec(AC5·AC6·AC7·AC9·AC10)과 E-2
+ * spec(AC3·AC4·AC8·AC9·AC10, 메서드 주석에 "E-2")이 섞여 있다.
+ */
 class EvalGraderTest {
+
+    /** E-2 AC4: 문서대로 {@code -Pbaseline}을 주면 러너까지 전달된다 (12-02 리뷰: 태스크가 옵션을 넘기지 않아 조용히 무시됐다). */
+    @Test
+    void AC4_promptGrade_태스크는_러너가_읽는_옵션을_모두_넘긴다() throws IOException {
+        String gradle = Files.readString(Path.of("build.gradle"));
+        String task = gradle.substring(gradle.indexOf("tasks.register('promptGrade'"));
+        task = task.substring(0, task.indexOf("\n}"));
+        String runner =
+                Files.readString(
+                        Path.of("src/test/java/com/vibenote/prompteval/PromptGradeRunner.java"));
+
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("option\\(\"(\\w+)\"").matcher(runner);
+        int found = 0;
+        while (m.find()) {
+            found++;
+            assertThat(task)
+                    .as("promptGrade 태스크가 넘기는 옵션: " + m.group(1))
+                    .contains("'" + m.group(1) + "'");
+        }
+        assertThat(found).isGreaterThanOrEqualTo(6);
+    }
 
     @TempDir Path dir;
 
@@ -234,5 +261,112 @@ class EvalGraderTest {
         assertThat(scores.path("B").path("forbiddenChecked").asInt()).isEqualTo(6);
         // 기계 지표는 판정과 무관하게 그대로
         assertThat(scores.path("B").path("unknownPath").asDouble()).isCloseTo(2.0 / 9, within(EPS));
+    }
+
+    @Test
+    void AC8_판정을_끄면_기준표와_쌍_비교를_건너뛴다() {
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.empty(), 42)
+                                .grade(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        List.of(v1)));
+        JsonNode scores = grade.path("scores");
+
+        assertThat(scores.path("D").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        assertThat(scores.path("E").path("rubric").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        assertThat(scores.path("pairwise").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        // 판정 없는 지표는 그대로
+        assertThat(scores.path("E").path("mechanical").asDouble()).isCloseTo(0.5, within(EPS));
+        assertThat(grade.has("judgeCalls")).isFalse();
+    }
+
+    @Test
+    void AC9_판정_예상_호출_수를_종류별로_센다() {
+        List<String> prompts = new ArrayList<>();
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.of(FakeJudge.client(prompts)), 42)
+                                .grade(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        List.of(v1)));
+        JsonNode calls = grade.path("judgeCalls");
+
+        // 수준 판정 4묶음, 정답 6문항, 금지 사실 3수준, D 기준표 4 key, E 기준표 3수준, 쌍 비교 (3 key + 퀴즈 3) × 2
+        assertThat(calls.path("수준 판정").asInt()).isEqualTo(4);
+        assertThat(calls.path("정답").asInt()).isEqualTo(6);
+        assertThat(calls.path("금지 사실").asInt()).isEqualTo(3);
+        assertThat(calls.path("D 기준표").asInt()).isEqualTo(4);
+        assertThat(calls.path("E 기준표").asInt()).isEqualTo(3);
+        assertThat(calls.path("쌍 비교").asInt()).isEqualTo(12);
+        // 형식 오류가 없으면 실제 호출 수와 같다
+        int total = 0;
+        for (JsonNode n : calls) {
+            total += n.asInt();
+        }
+        assertThat(prompts).hasSize(total);
+        assertThat(grade.path("scores").path("D").path("rubric").path("scored").asInt())
+                .isEqualTo(12);
+        assertThat(grade.path("scores").path("E").path("rubric").path("questions").asInt())
+                .isEqualTo(6);
+        assertThat(grade.path("scores").path("pairwise").path("judged").asInt()).isEqualTo(12);
+    }
+
+    @Test
+    void AC3_D와_E_기준표_판정_실패를_함께_남긴다() {
+        // 기준표 판정만 늘 형식 오류: D 4 key·E 3수준 × 2번씩 실패가 모두 details에 남는다 (E가 D 기록을 덮어쓰지 않는다)
+        List<String> prompts = new ArrayList<>();
+        LlmClient fake = FakeJudge.client(prompts);
+        LlmClient judge =
+                request ->
+                        request.prompt().startsWith(FakeJudge.RUBRIC_LEVEL)
+                                        || request.prompt().startsWith(FakeJudge.RUBRIC_QUIZ)
+                                ? new LlmResponse("채점할 수 없습니다", "gemini-test", 1, 1)
+                                : fake.complete(request);
+
+        JsonNode details =
+                JSON.valueToTree(
+                                new EvalGrader(Optional.of(judge), 42)
+                                        .grade(GradeFixtures.report(GradeFixtures.zip(dir)), null))
+                        .path("details");
+
+        JsonNode failures = details.path("rubricFailures");
+        assertThat(failures.size()).isEqualTo(14);
+        assertThat(failures.get(0).path("key").asString()).isEqualTo("overview");
+        assertThat(failures.get(13).path("key").asString()).isEqualTo("quiz senior");
+    }
+
+    @Test
+    void AC10_기준표와_쌍_비교_세부는_details에만_있다() {
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.of(FakeJudge.client(new ArrayList<>())), 42)
+                                .grade(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        null,
+                                        List.of(v1)));
+
+        String scores = grade.path("scores").toString();
+        for (String secret : List.of("io/spring", "ArticlesApi", "/articles", "@Transactional")) {
+            assertThat(scores).as(secret).doesNotContain(secret);
+        }
+        JsonNode details = grade.path("details");
+        assertThat(details.path("levelRubric").has(GradeFixtures.API)).isTrue();
+        assertThat(details.path("quizRubric").path("junior").size()).isEqualTo(2);
+        assertThat(
+                        details.path("pairwise")
+                                .path("file " + GradeFixtures.API)
+                                .path("junior")
+                                .asString())
+                .isEqualTo("v2");
+        assertThat(details.path("pairwiseUnmatched").toString()).contains(GradeFixtures.SVC);
     }
 }

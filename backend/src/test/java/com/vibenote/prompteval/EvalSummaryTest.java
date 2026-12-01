@@ -3,6 +3,7 @@ package com.vibenote.prompteval;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -136,7 +137,18 @@ class EvalSummaryTest {
 
     @Test
     void AC10_요약에_라벨_내용이_나오지_않는다() {
-        String md = EvalSummary.markdown(List.of(graded("gms", "high"), graded("gms", "low")));
+        // 기준선 대비·쌍 비교 표까지 (E-2 AC10): 판정을 켜고 v1 합성 보고서를 기준선으로 채점한다
+        ObjectNode v2 = GradeFixtures.report(GradeFixtures.zip(dir));
+        ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
+        EvalGrader grader = new EvalGrader(Optional.of(FakeJudge.client(new ArrayList<>())), 42);
+        Map<String, Object> judged = grader.grade(v2, GradeFixtures.label(), List.of(v1));
+        Map<String, Object> baseline = grader.grade(v1, GradeFixtures.label());
+
+        String md =
+                EvalSummary.markdown(
+                        List.of(graded("gms", "high"), graded("gms", "low"), judged),
+                        List.of(baseline));
+        assertThat(md).contains("## 기준선 대비", "## 쌍 비교");
 
         for (String secret :
                 List.of(
@@ -151,6 +163,221 @@ class EvalSummaryTest {
                         GradeFixtures.FIXTURE)) {
             assertThat(md).as(secret).doesNotContain(secret);
         }
+    }
+
+    /** 기준선 대비 표의 지표 열을 손으로 채운 채점 결과 (공급자 gms · 단계 all · 분할 eval · 오염 none). */
+    static Map<String, Object> scored(String fixture, Map<String, Object> scores) {
+        Map<String, Object> grade = new LinkedHashMap<>();
+        grade.put("fixture", fixture);
+        grade.put("provider", "gms");
+        grade.put("stage", "all");
+        grade.put("split", "eval");
+        grade.put("contamination", "none");
+        grade.put("scores", scores);
+        return grade;
+    }
+
+    static Map<String, Object> scores(Object b, Object c, Object d, Object e) {
+        Map<String, Object> scores = new LinkedHashMap<>();
+        scores.put("B", b);
+        scores.put("C", c);
+        scores.put("D", d);
+        scores.put("E", e);
+        return scores;
+    }
+
+    static Map<String, Object> eRubric(
+            double unique, double grounding, double distractors, double explanation) {
+        return Map.of(
+                "uniqueAnswer",
+                unique,
+                "rubric",
+                Map.of(
+                        "grounding",
+                        grounding,
+                        "distractors",
+                        distractors,
+                        "explanation",
+                        explanation));
+    }
+
+    @Test
+    void AC7_기준선_대비_표는_허용폭을_판정_지표에만_쓴다() {
+        Map<String, Object> v1 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("forbiddenHits", 1),
+                                Map.of("mustRecall", 0.50),
+                                Map.of("accuracy", 0.80, "rubric", Map.of("mean", 4.0)),
+                                eRubric(1.0, 4.0, 3.0, 4.0)));
+        Map<String, Object> v2 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("forbiddenHits", 2),
+                                Map.of("mustRecall", 0.48),
+                                Map.of("accuracy", 0.78, "rubric", Map.of("mean", 3.9)),
+                                eRubric(0.96, 3.8, 3.5, 4.0)));
+
+        String md = EvalSummary.markdown(List.of(v2), List.of(v1));
+
+        String g = "| gms | all | eval | none | ";
+        assertThat(md)
+                .as(md)
+                .contains(
+                        "## 기준선 대비",
+                        // 판정 지표: 허용폭(비율 3%p · 1~5점 0.15점 · 금지 사실 +1건) 안의 하락은 유지
+                        g + "D 수준 구분 | 80.0% | 78.0% | -2.0%p | ✅ 유지 |",
+                        g + "D 기준표 | 4.00 | 3.90 | -0.10 | ✅ 유지 |",
+                        g + "B 금지 사실(합) | 1 | 2 | +1 | ✅ 유지 |",
+                        g + "E 정답 유일 | 100.0% | 96.0% | -4.0%p | ❌ |",
+                        g + "E 근거 | 4.00 | 3.80 | -0.20 | ❌ |",
+                        g + "E 오답 보기 | 3.00 | 3.50 | +0.50 | ✅ |",
+                        g + "E 해설 | 4.00 | 4.00 | +0.00 | ✅ |",
+                        // 판정 없는 지표는 조금만 내려가도 ❌
+                        g + "C must 재현율 | 50.0% | 48.0% | -2.0%p | ❌ |");
+    }
+
+    @Test
+    void AC7_낮을수록_좋은_지표는_줄어야_통과() {
+        Map<String, Object> v1 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("unknownPath", 0.10, "forbiddenHits", 1),
+                                Map.of("wrongRate", 0.10),
+                                Map.of(),
+                                Map.of()));
+        Map<String, Object> v2 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("unknownPath", 0.05, "forbiddenHits", 3),
+                                Map.of("wrongRate", 0.12),
+                                Map.of(),
+                                Map.of()));
+
+        String md = EvalSummary.markdown(List.of(v2), List.of(v1));
+
+        String g = "| gms | all | eval | none | ";
+        assertThat(md)
+                .as(md)
+                .contains(
+                        g + "B 없는 경로 | 10.0% | 5.0% | -5.0%p | ✅ |",
+                        g + "C wrong | 10.0% | 12.0% | +2.0%p | ❌ |",
+                        g + "B 금지 사실(합) | 1 | 3 | +2 | ❌ |");
+    }
+
+    @Test
+    void AC7_기준선_값이_없으면_대시와_안내() {
+        // 기준선 채점 결과가 E-2 전 채점기로 만든 것(기준표 없음)이고 라벨도 없었다
+        Map<String, Object> v1 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("forbiddenHits", EvalGrader.NO_LABEL),
+                                EvalGrader.NO_LABEL,
+                                Map.of("accuracy", 0.80),
+                                Map.of("uniqueAnswer", 1.0)));
+        Map<String, Object> v2 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("forbiddenHits", 0),
+                                Map.of("mustRecall", 0.5),
+                                Map.of("accuracy", 0.80, "rubric", Map.of("mean", 3.9)),
+                                eRubric(1.0, 4.0, 3.0, 4.0)));
+        Map<String, Object> otherGroup = scored("DS-02-02", castScores(v2));
+        otherGroup.put("contamination", "high");
+
+        String md = EvalSummary.markdown(List.of(v2, otherGroup), List.of(v1));
+
+        String g = "| gms | all | eval | none | ";
+        assertThat(md)
+                .as(md)
+                .contains(
+                        g + "D 기준표 | - | 3.90 | - | - |",
+                        g + "C must 재현율 | - | 50.0% | - | - |",
+                        g + "D 수준 구분 | 80.0% | 80.0% | +0.0%p | ✅ |",
+                        // 기준선에 없는 그룹은 전부 -
+                        "| gms | all | eval | high | D 수준 구분 | - | 80.0% | - | - |",
+                        "기준선을 이 채점기로 다시 채점");
+    }
+
+    @Test
+    void AC7_기준선과_저장소_수가_다르거나_기준선_채점_결과가_없으면_알린다() {
+        Map<String, Object> v2a =
+                scored(
+                        "DS-02-01",
+                        scores(Map.of("forbiddenHits", 1), Map.of(), Map.of(), Map.of()));
+        Map<String, Object> v2b =
+                scored(
+                        "DS-02-02",
+                        scores(Map.of("forbiddenHits", 1), Map.of(), Map.of(), Map.of()));
+        Map<String, Object> v1 =
+                scored(
+                        "DS-02-01",
+                        scores(Map.of("forbiddenHits", 1), Map.of(), Map.of(), Map.of()));
+
+        // 금지 사실 합은 저장소 수에 좌우되므로 기준선 1개 · v2 2개면 알린다
+        String md = EvalSummary.markdown(List.of(v2a, v2b), List.of(v1));
+        assertThat(md).as(md).contains("| gms | all | eval | none |: 기준선 저장소 1개 · v2 2개");
+
+        // -Pbaseline을 줬는데 기준선 채점 결과(*-grade.json)가 하나도 없으면 표 대신 안내
+        String empty = EvalSummary.markdown(List.of(v2a), List.of());
+        assertThat(empty).as(empty).contains("## 기준선 대비", "기준선 채점 결과(`*-grade.json`)가 없다");
+    }
+
+    static Map<String, Object> pairwise(
+            int v2Wins, int v1Wins, int ties, int inconsistent, Map<String, Object> byStage) {
+        Map<String, Object> p = new LinkedHashMap<>();
+        p.put("v2Wins", v2Wins);
+        p.put("v1Wins", v1Wins);
+        p.put("ties", ties);
+        p.put("inconsistent", inconsistent);
+        p.put("judged", v2Wins + v1Wins + ties);
+        p.put("byStage", byStage);
+        return p;
+    }
+
+    static Map<String, Object> stage(int v2Wins, int v1Wins, int ties) {
+        return Map.of(
+                "v2Wins", v2Wins, "v1Wins", v1Wins, "ties", ties, "judged", v2Wins + v1Wins + ties);
+    }
+
+    @Test
+    void AC7_쌍_비교_표를_그룹별로_낸다() {
+        Map<String, Object> first = scored("DS-02-01", new LinkedHashMap<>());
+        castScores(first)
+                .put(
+                        "pairwise",
+                        pairwise(
+                                5,
+                                1,
+                                2,
+                                1,
+                                Map.of(
+                                        "overview", stage(1, 0, 0),
+                                        "file", stage(3, 1, 2),
+                                        "quiz", stage(1, 0, 0))));
+        Map<String, Object> second = scored("DS-02-02", new LinkedHashMap<>());
+        castScores(second).put("pairwise", pairwise(1, 1, 0, 0, Map.of("file", stage(1, 1, 0))));
+        Map<String, Object> noBaseline = scored("DS-02-03", new LinkedHashMap<>());
+        castScores(noBaseline).put("pairwise", PairwiseJudge.NO_BASELINE);
+
+        String md = EvalSummary.markdown(List.of(first, second, noBaseline), null);
+
+        // 합: v2 6 · 기준선 2 · 무승부 2 · 엇갈림 1, 승률 (6 + 1) / 10. 단계별: 개요 1/1, 파일 (4 + 1) / 8, 흐름 없음, 퀴즈
+        // 1/1
+        assertThat(md)
+                .as(md)
+                .contains(
+                        "## 쌍 비교",
+                        "| gms | all | eval | none | 2 | 6 | 2 | 2 | 1 | 70.0% | 100.0% | 62.5% | -"
+                                + " | 100.0% |");
+        // 기준선 채점 결과가 없으면 기준선 대비 표는 쓰지 않는다
+        assertThat(md).doesNotContain("## 기준선 대비");
     }
 
     /** {@code prefix}로 시작하는 {@code nth}번째(0부터) 줄. 점수 표와 하한 표에 같은 그룹 줄이 하나씩 있다. */

@@ -19,7 +19,7 @@ import tools.jackson.databind.ObjectMapper;
  *
  * <p>설정은 {@code application.yml}과 {@code ~/.vibenote/.env}(옮기기 전에는 루트 {@code .env})에서 읽는다. 키가 비었거나
  * Ollama 서버가 없으면 실패 대신 건너뛴다. 출력된 모델·지연·토큰을 {@code docs/산출물/08-외부API-생성형AI-활용.md} §1.5·§2에 적는다. GMS
- * 크레딧·Gemini 무료 한도를 쓴다.
+ * 크레딧·Gemini 유료 Tier 1 요금을 쓴다.
  */
 @Tag("live")
 class LlmLiveTest {

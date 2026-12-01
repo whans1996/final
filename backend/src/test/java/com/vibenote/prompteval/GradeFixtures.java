@@ -102,6 +102,16 @@ final class GradeFixtures {
         return report;
     }
 
+    /**
+     * 쌍 비교용 합성 v1(기준선) 보고서 (E-2). {@link #report}를 고쳐 만든 것으로 설명 문구가 "요약:"이고 파일 행에 v2 새 필드가 없다.
+     * ArticleCommandService 파일은 v2에만, ArticleMapper 파일과 {@code GET /articles} 흐름은 v1에만 있다.
+     */
+    static ObjectNode baseline(Path zip) {
+        ObjectNode report = (ObjectNode) resource("reports/" + FIXTURE + "-v1.json");
+        report.put("fixtureZip", zip.toAbsolutePath().toString());
+        return report;
+    }
+
     static ObjectNode label() {
         return (ObjectNode) resource("labels/" + FIXTURE + ".json");
     }

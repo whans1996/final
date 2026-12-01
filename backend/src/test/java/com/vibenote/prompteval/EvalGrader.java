@@ -75,6 +75,22 @@ final class EvalGrader {
      * @param label DS-04 라벨. 없으면 null (C·커버리지·금지 사실은 {@value #NO_LABEL})
      */
     Map<String, Object> grade(JsonNode report, JsonNode label) {
+        return grade(report, label, null);
+    }
+
+    /**
+     * @param baselines 쌍 비교 기준선 후보(v1 보고서, 파일 이름순, E-2 AC4). null이면 쌍 비교를 하지 않는다
+     */
+    Map<String, Object> grade(JsonNode report, JsonNode label, List<JsonNode> baselines) {
+        JsonNode baseline = baselines == null ? null : PairwiseJudge.baseline(report, baselines);
+        // 판정은 유료라 판정을 끄고(-Pjudge=none) 돌려도 켰을 때의 예상 호출 수를 먼저 볼 수 있게 한다 (LLM은 부르지 않는다)
+        Map<String, Integer> expected = judgeCalls(report, label, baseline);
+        System.out.printf(
+                "[prompt-grade] %s %s %s (형식 오류 재질문 제외)%n",
+                report.path("fixture").asString(""),
+                judge.isPresent() ? "판정 예상 호출" : "판정을 켜면 예상 호출",
+                expected);
+        Map<String, Integer> calls = judge.isPresent() ? expected : null;
         Map<String, Integer> lines = new HashMap<>();
         report.path("index")
                 .forEach(f -> lines.put(f.path("path").asString(), f.path("lines").asInt()));
@@ -99,11 +115,30 @@ final class EvalGrader {
             }
             scores.put("C", concepts(report, label, details));
         }
-        scores.put(
-                "D",
-                judge.<Object>map(j -> new LevelJudge(j, seed).judge(report))
-                        .orElse(JUDGE_SKIPPED));
-        scores.put("E", QuizCheck.grade(report, judge));
+        // D·E 기준표는 판정기 하나로 돌려 실패 기록(details.rubricFailures)을 함께 남긴다
+        Optional<RubricJudge> rubric = judge.map(RubricJudge::new);
+        if (judge.isPresent()) {
+            Map<String, Object> d = new LevelJudge(judge.get(), seed).judge(report);
+            d.put("rubric", rubric.get().levels(report, details));
+            scores.put("D", d);
+        } else {
+            scores.put("D", JUDGE_SKIPPED);
+        }
+        Map<String, Object> e = QuizCheck.grade(report, judge);
+        e.put("rubric", rubric.<Object>map(r -> r.quiz(report, details)).orElse(JUDGE_SKIPPED));
+        scores.put("E", e);
+        if (baselines != null) {
+            // 쌍 비교 (E-2 AC4·AC5·AC8): 판정이 꺼져 있으면 건너뛰고, 같은 fixture·공급자의 기준선이 없으면 "기준선 없음"
+            Object pairwise;
+            if (judge.isEmpty()) {
+                pairwise = JUDGE_SKIPPED;
+            } else if (baseline == null) {
+                pairwise = PairwiseJudge.NO_BASELINE;
+            } else {
+                pairwise = new PairwiseJudge(judge.get(), seed).judge(report, baseline, details);
+            }
+            scores.put("pairwise", pairwise);
+        }
         scores.put("coverage", label == null ? NO_LABEL : coverage(report, label, details));
         scores.put("evidence", evidence);
 
@@ -114,9 +149,28 @@ final class EvalGrader {
         grade.put("stage", report.path("stage").asString(null));
         grade.put("levels", levels(report));
         grade.put("labeled", label != null);
+        if (calls != null) {
+            grade.put("judgeCalls", calls);
+        }
         grade.put("scores", scores);
         grade.put("details", details);
         return grade;
+    }
+
+    /** 판정 예상 호출 수 (E-2 AC9). 종류별(수준 판정·정답·금지 사실·D 기준표·E 기준표·쌍 비교)이고 형식 오류로 더 묻는 호출은 넣지 않는다. */
+    static Map<String, Integer> judgeCalls(JsonNode report, JsonNode label, JsonNode baseline) {
+        Map<String, Integer> calls = new LinkedHashMap<>();
+        calls.put("수준 판정", LevelJudge.calls(report));
+        int questions = 0;
+        for (JsonNode level : report.path("results")) {
+            questions += level.path("quiz").size();
+        }
+        calls.put("정답", questions);
+        calls.put("금지 사실", label == null ? 0 : ForbiddenJudge.calls(report, label));
+        calls.put("D 기준표", RubricJudge.levelCalls(report));
+        calls.put("E 기준표", RubricJudge.quizCalls(report));
+        calls.put("쌍 비교", baseline == null ? 0 : PairwiseJudge.calls(report, baseline));
+        return calls;
     }
 
     /**
