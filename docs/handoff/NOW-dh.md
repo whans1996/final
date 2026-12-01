@@ -3,21 +3,20 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-01 19:57 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
+갱신: 2026-12-01 20:05 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/F-27b-level-rubric
 
 ## 현재 기능
 
-**F-27b v2 프롬프트** (수준 기준표·학습 필드·퀴즈 정답 유일 점검·수준별 mock) · 브랜치 `feature/F-27b-level-rubric` · spec `docs/specs/F-27b-level-rubric.md` APPROVED (12-01) · 로드맵 12/02~12/04, 넘겨주기 A→B 12/04
+**F-27b v2 프롬프트** · 브랜치 `feature/F-27b-level-rubric` · spec DONE (PR #311) · 로드맵 실제 12/01 (계획 12/02~12/04), 넘겨주기 A→B 12/01
 
 ## 진행
-- ✅ AC1~AC14 커밋·push. contract-checker 불일치 0. 산출물(ERD·Schema.sql V21, 06 SC-07 스크린샷, 08, 09 DS-06) adaa317
-- ✅ reviewer 지적 6건 확인: 5건 수정 ace93a5(평가 러너 흔한 오해 전달·점검 LlmUnavailableException·quizCheck null·quiz 프롬프트 목록 지시 무시·주석), `QuizCheck` 접두어 판정은 정확해 그대로
-- 🔨 **PR #311** 열림 (develop, 헤드 ace93a5). CI 진행 중, Codex `node scripts/codex-review.mjs 311 --request --wait --status` 대기 중
+- ✅ PR #311: CI 초록(2b32507), **Codex ✅ ace93a5** (지적 없음, 재리뷰 1회). reviewer 6건 확인·5건 수정
+- ✅ 완료 표시 커밋: spec DONE, `docs/로드맵.md` F-27b 12/01~12/01·넘겨주기 12/01, 04 WBS ✅, 05 간트 done
+- 남은 것: **사람이 GitHub에서 PR #311 머지** (머지 직전 상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 재확인)
 
 ## 바로 다음 할 일
-1. Codex 판정: COMPLETE면 NOW에 `Codex ✅ <sha>`. FINDINGS면 지적마다 판단 → 타당하면 실패 테스트부터 `fix(F-27b): … (Codex 리뷰)` → push → 다시 `codex-review.mjs 311 --request --wait --status`(run_in_background). spec·보안 밖 P2는 follow-up 이슈로 이관 후 `--resolve`
-2. `gh pr checks 311` 초록 확인 (실패면 `gh run view --log-failed` 요약)
-3. CI 초록 + Codex COMPLETE면 `docs(F-27b): 완료 표시 (spec DONE)`: spec 헤더 `DONE (PR #311)`·체크리스트 마지막 칸, `docs/로드맵.md` F-27b 행 끝 = 머지일(일찍 끝났으면 E-2 등 뒤 항목·넘겨주기 12/04 재조정), `docs/산출물/04-WBS.md`·`05-간트차트.md` 같은 행. 그다음 사람이 GitHub에서 머지
+1. 머지 뒤 `/pickup` → 다음 항목 E-2 (평가 D·E 기준표 1~5점 LLM 판정·v1/v2 블라인드 쌍 비교 채점기, 12/02~12/08, spec 먼저 `/spec E-2`). 넘겨주기 12/08 A→B
+2. B에게 알림: v2 프롬프트가 develop에 들어가면 EV-2(12/12)는 이 develop으로. 평가 러너는 ace93a5부터 흔한 오해를 퀴즈 입력에 넘긴다 (12-01 dev 실행 보고서는 그 전 것)
 
 ## 막힌 점 / 결정 필요
 - 없음

@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | F-27b (로드맵 트랙 1, 12/02~12/04, 12/04 B에 넘김 → EV-2 v2 평가) |
+| 상태 | DONE (PR #311) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | F-27b (로드맵 트랙 1, 계획 12/02~12/04 → 실제 12/01, 12/01 B에 넘김 → EV-2 v2 평가) |
 | 우선순위 | T1 (2차 백로그, 12/14 동결 대상) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
 | 관련 필수 요구사항 | ⑬ AI 활용 (설명 품질·퀴즈 신뢰성) |
@@ -217,7 +217,7 @@ ALTER TABLE analysis_files
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (12-01, 불일치 0)
 - [x] ui-verifier 통과 (데스크톱·모바일·다크, 12-01 로컬 분석 28)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (6건 확인, 5건 수정 ace93a5, Codex COMPLETE ace93a5)
 - [x] 산출물 반영 (ERD·Schema.sql V21, 화면 설계서 SC-07 두 칸·스크린샷, 09 데이터셋 DS-06, 08 AI 활용 1.2·1.3절 퀴즈 점검·수준 기준표·묶음 5)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #311)
