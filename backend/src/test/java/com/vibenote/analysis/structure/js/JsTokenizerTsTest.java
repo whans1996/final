@@ -284,6 +284,22 @@ class JsTokenizerTsTest {
         assertThat(tokens.getLast().line()).isEqualTo(4);
     }
 
+    /** Codex P2 (PR #301 재리뷰): 기본 타입 인자가 있는 제네릭({@code <T = unknown>})은 JSX가 아니다. */
+    @Test
+    void AC2_기본_타입_인자가_있는_제네릭은_JSX로_읽지_않는다() {
+        List<JsToken> tokens =
+                file(
+                        "src/Gen.tsx",
+                        "type F = <T = unknown>(x: T) => T\n"
+                                + "import { A } from './A'\n"
+                                + "export const g = <T = string,>(x: T) => api.get('/x')\n");
+
+        assertThat(texts(tokens))
+                .containsSubsequence("import", "{", "A", "}", "from")
+                .containsSubsequence("api", ".", "get", "(", "'/x'", ")");
+        assertThat(tokens.getLast().line()).isEqualTo(3);
+    }
+
     /** Codex P2 (PR #301): TSX 요소 이름 뒤의 제네릭 타입 인자는 건너뛴다. */
     @Test
     void AC2_TSX_태그의_제네릭_타입_인자를_건너뛴다() {

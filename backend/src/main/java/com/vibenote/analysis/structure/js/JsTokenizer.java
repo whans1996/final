@@ -495,7 +495,8 @@ public final class JsTokenizer {
         while (i < src.length() && Character.isWhitespace(src.charAt(i))) {
             i++;
         }
-        if (i < src.length() && src.charAt(i) == ',') {
+        // <T,>·<T = 기본값>(Codex P2, PR #301)은 제네릭이다. JSX 태그 이름 바로 뒤에는 = 가 올 수 없다
+        if (i < src.length() && (src.charAt(i) == ',' || src.charAt(i) == '=')) {
             return false;
         }
         int after = i + "extends".length();
