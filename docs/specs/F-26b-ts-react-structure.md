@@ -176,7 +176,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - [x] BE 구현 (green): 토크나이저 TS·JSX(5.1) → 타입 지우기(5.2) → 모듈 해석(5.3) → 선별(5.4) → API·흐름·구조 입력(5.5) → readingOrder(5.6)
 - [x] FE 구현 (green): `AnalysisOverviewTab.vue` AC13
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (`ApiEndpoint.fileSelected`)
-- [ ] contract-checker 통과
+- [x] contract-checker 통과 (12-01, 불일치 0)
 - [ ] ui-verifier 통과 (개요 탭, 데스크톱·모바일)
 - [ ] DS-09 v1 ZIP 수동 확인 (AC7) → PR 본문
 - [ ] #121 본문을 남은 6개로 고침, PR 본문 `Closes #283`·`Closes #156`
