@@ -154,34 +154,34 @@ K-3c가 넘긴 플래그 51장(① 어긋남 18 · ② 근거 없음 19 · ③ �
 
 ### A-2. ② 근거 없음
 
-> 진행 (12-01 중간): 작업표 AI가 `못 찾음`·`틀린 듯`으로 본 69문장은 B가 모두 판단했다. AI가 `근거 찾음`(267)·`사실 주장 아님`(95)으로 본 문장은 B 확인 전이라 아직 `미확인`에 있다 (표본 확인 뒤 옮김, 9절 위험 ①). `사실 주장 아님` = 권고·조건형으로 바꾼 문장 + 원래 사실 주장이 아닌 문장.
+> 결과 (12-01): ② 23장 431문장. 작업표 AI가 `못 찾음`·`틀린 듯`으로 본 69문장은 B가 모두 판단했고, AI가 `사실 주장 아님`으로 본 95문장은 B가 목록을 훑어 확인했다. AI가 `근거 찾음`으로 본 267문장은 카드마다 1문장(23문장)을 B가 근거 위치를 열어 확인했고, 나머지 244문장은 `미확인`으로 K-3d 재판정에 넘긴다 (9절 위험 ①·②: 같은 계열 모델이 찾은 근거를 사람 확인으로 적지 않는다). `사실 주장 아님` = 권고·조건형으로 바꾼 문장 + 원래 사실 주장이 아닌 문장.
 
 | 카드 | 근거 없음 | 근거 확인 | 고침 | 지움 | 사실 주장 아님 | 미확인 | 고친 문장 (전 → 후 · 근거 URL) |
 |---|---|---|---|---|---|---|---|
-| cs/base64 | 21 | 0 | 0 | 0 | 1 | 20 | 나머지는 권고·조건형으로 바꿈 |
-| cs/race-condition | 22 | 0 | 0 | 0 | 2 | 20 | 나머지는 권고·조건형으로 바꿈 |
-| cs/tcp-udp | 34 | 0 | 0 | 0 | 0 | 34 | - |
-| cs/tls-https | 17 | 0 | 0 | 0 | 0 | 17 | - |
-| cs/utf8-unicode | 36 | 1 | 0 | 0 | 1 | 34 | 나머지는 권고·조건형으로 바꿈 |
-| javascript/optional-chaining-nullish | 19 | 0 | 0 | 0 | 1 | 18 | 나머지는 권고·조건형으로 바꿈 |
-| security/authentication-authorization | 16 | 0 | 1 | 0 | 0 | 15 | beginner #18 Role 정의 → "사용자 종류를 나타내는 권한, `ROLE_` 접두어" · https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html#authz-authorities |
-| security/csrf | 17 | 0 | 3 | 0 | 1 | 13 | body #9 "경로 제한(Path)" 삭제 (Path는 보안 수단 아님) · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie<br>body #8 "인증을 `Authorization: Bearer` 헤더로만 하는 API(…" → "브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 J…"<br>body-senior #46 "보호를 기본값으로 켜고 끄는 쪽을 명시적으로 만든 것이 핵심이다.…" → "보호가 기본으로 켜져 있어 끄려면 코드로 명시해야 한다.…"<br>그 밖 권고·조건형으로 바꿈 1 |
-| security/exception-handling | 15 | 0 | 0 | 0 | 2 | 13 | 나머지는 권고·조건형으로 바꿈 |
-| security/method-security | 31 | 0 | 0 | 0 | 2 | 29 | 나머지는 권고·조건형으로 바꿈 |
-| security/oauth2-login | 24 | 0 | 2 | 0 | 7 | 15 | body #7 "처음 로그인한 사용자는 `OAuth2UserService`를 구현해 우리…" → "`OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 …"<br>body-senior #52 "`user-name-attribute`를 잘못 지정하면 사용자 식별 기준…" → "`user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다.…"<br>그 밖 권고·조건형으로 바꿈 7 |
-| security/security-filter-chain | 17 | 3 | 0 | 0 | 3 | 11 | 나머지는 권고·조건형으로 바꿈 |
-| security/security-test | 18 | 0 | 0 | 0 | 0 | 18 | - |
-| security/session-management | 19 | 0 | 0 | 1 | 1 | 17 | body #9 지움 "세션 기반 설정을 그대로 두는 AI 코드가 흔하다."<br>그 밖 권고·조건형으로 바꿈 1 |
-| spring/configuration-properties | 13 | 1 | 2 | 0 | 1 | 9 | body #7 "환경변수로" → "환경변수나 configtree처럼 파일 밖에서" · https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.configtree<br>senior #48 "빈 `Optional`이 바인딩" → "빈 `Optional`이 아니라 `null`이 바인딩" (사실 오류) · https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.typesafe-configuration-properties.constructor-binding<br>그 밖 권고·조건형으로 바꿈 1 |
-| spring/layered-architecture | 14 | 0 | 1 | 0 | 6 | 7 | body-junior #39 "스캔이 먼저 끝나야 어떤 구현(예: `@Repository`가 붙은 `J…" → "스캔이 후보 클래스(예: `@Repository`가 붙은 `JpaMovieFinder`)를 빈으로 등록해야 …"<br>그 밖 권고·조건형으로 바꿈 6 |
-| spring/logging | 16 | 0 | 4 | 0 | 8 | 4 | body #11·#12 "`System.out.println`은 레벨·시간·스레드 정보가 없고 끌…" → "로거를 쓰면 시간·레벨·스레드 정보가 붙고 레벨로 출력을 조절할 수 있으니, 서버 코드에서는 `System.…"<br>body-junior #42 "2. 그 로거에 설정된 레벨과 비교한다.…" → "2. 그 로거에 설정한 레벨(`logging.level.<이름>`)보다 낮은 메시지는 걸러진다.…"<br>body-junior #46 "레벨 판단이 출력보다 먼저인 이유는 끈 레벨의 메시지를 어디에도 쓰지 않…" → "레벨로 먼저 거르므로 끈 레벨의 메시지는 콘솔에도 파일에도 남지 않는다.…"<br>그 밖 권고·조건형으로 바꿈 8 |
-| spring/testcontainers | 12 | 0 | 0 | 0 | 3 | 9 | 나머지는 권고·조건형으로 바꿈 |
-| spring/transactional | 14 | 0 | 0 | 0 | 2 | 12 | 나머지는 권고·조건형으로 바꿈 |
-| web/jackson-json | 13 | 0 | 2 | 0 | 3 | 8 | body #4 "날짜(`LocalDateTime`)는 ISO-8601 문자열로 나간다.…" → "날짜(`LocalDateTime`) 형식은 `spring.jackson.*` 속성으로 바꿀 수 있다.…"<br>body #5 "`@JsonProperty`, `@JsonIgnore`로 이름과 포함 여…" → "Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를…"<br>그 밖 권고·조건형으로 바꿈 3 |
-| web/multipart-upload | 16 | 0 | 2 | 0 | 2 | 12 | body #11·#12 "확장자와 `Content-Type`은 클라이언트가 바꿀 수 있다. 허용 …" → "파일 이름은 클라이언트가 보낸 값이라 그대로 믿지 않고, `Content-Type`도 마찬가지로 본다. 허용…"<br>그 밖 권고·조건형으로 바꿈 2 |
-| web/request-binding | 13 | 0 | 0 | 0 | 0 | 13 | - |
-| web/response-entity | 14 | 0 | 0 | 0 | 0 | 14 | - |
-| **합계** | **431** | 5 | 17 | 1 | 46 | 362 | |
+| cs/base64 | 21 | 1 | 0 | 0 | 4 | 16 | 그 밖 권고·조건형으로 바꿈 1 |
+| cs/race-condition | 22 | 1 | 0 | 0 | 7 | 14 | 그 밖 권고·조건형으로 바꿈 2 |
+| cs/tcp-udp | 34 | 1 | 0 | 0 | 8 | 25 | - |
+| cs/tls-https | 17 | 1 | 0 | 0 | 4 | 12 | - |
+| cs/utf8-unicode | 36 | 2 | 0 | 0 | 11 | 23 | 그 밖 권고·조건형으로 바꿈 1 |
+| javascript/optional-chaining-nullish | 19 | 1 | 0 | 0 | 7 | 11 | 그 밖 권고·조건형으로 바꿈 1 |
+| security/authentication-authorization | 16 | 1 | 1 | 0 | 7 | 7 | beginner #18 Role 정의 → "사용자 종류를 나타내는 권한, `ROLE_` 접두어" · https://docs.spring.io/spring-security/reference/servlet/authorization/architecture.html#authz-authorities |
+| security/csrf | 17 | 1 | 3 | 0 | 2 | 11 | body #9 "경로 제한(Path)" 삭제 (Path는 보안 수단 아님) · https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie<br>body #8 "인증을 `Authorization: Bearer` 헤더로만 하는 API(…" → "브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 J…"<br>body-senior #46 "보호를 기본값으로 켜고 끄는 쪽을 명시적으로 만든 것이 핵심이다.…" → "보호가 기본으로 켜져 있어 끄려면 코드로 명시해야 한다.…"<br>그 밖 권고·조건형으로 바꿈 1 |
+| security/exception-handling | 15 | 1 | 0 | 0 | 10 | 4 | 그 밖 권고·조건형으로 바꿈 2 |
+| security/method-security | 31 | 1 | 0 | 0 | 8 | 22 | 그 밖 권고·조건형으로 바꿈 2 |
+| security/oauth2-login | 24 | 1 | 2 | 0 | 11 | 10 | body #7 "처음 로그인한 사용자는 `OAuth2UserService`를 구현해 우리…" → "`OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 …"<br>body-senior #52 "`user-name-attribute`를 잘못 지정하면 사용자 식별 기준…" → "`user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다.…"<br>그 밖 권고·조건형으로 바꿈 7 |
+| security/security-filter-chain | 17 | 4 | 0 | 0 | 3 | 10 | 그 밖 권고·조건형으로 바꿈 3 |
+| security/security-test | 18 | 1 | 0 | 0 | 8 | 9 | - |
+| security/session-management | 19 | 1 | 0 | 1 | 6 | 11 | body #9 지움 "세션 기반 설정을 그대로 두는 AI 코드가 흔하다."<br>그 밖 권고·조건형으로 바꿈 1 |
+| spring/configuration-properties | 13 | 2 | 2 | 0 | 1 | 8 | body #7 "환경변수로" → "환경변수나 configtree처럼 파일 밖에서" · https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.files.configtree<br>senior #48 "빈 `Optional`이 바인딩" → "빈 `Optional`이 아니라 `null`이 바인딩" (사실 오류) · https://docs.spring.io/spring-boot/reference/features/external-config.html#features.external-config.typesafe-configuration-properties.constructor-binding<br>그 밖 권고·조건형으로 바꿈 1 |
+| spring/layered-architecture | 14 | 1 | 1 | 0 | 8 | 4 | body-junior #39 "스캔이 먼저 끝나야 어떤 구현(예: `@Repository`가 붙은 `J…" → "스캔이 후보 클래스(예: `@Repository`가 붙은 `JpaMovieFinder`)를 빈으로 등록해야 …"<br>그 밖 권고·조건형으로 바꿈 6 |
+| spring/logging | 16 | 1 | 4 | 0 | 8 | 3 | body #11·#12 "`System.out.println`은 레벨·시간·스레드 정보가 없고 끌…" → "로거를 쓰면 시간·레벨·스레드 정보가 붙고 레벨로 출력을 조절할 수 있으니, 서버 코드에서는 `System.…"<br>body-junior #42 "2. 그 로거에 설정된 레벨과 비교한다.…" → "2. 그 로거에 설정한 레벨(`logging.level.<이름>`)보다 낮은 메시지는 걸러진다.…"<br>body-junior #46 "레벨 판단이 출력보다 먼저인 이유는 끈 레벨의 메시지를 어디에도 쓰지 않…" → "레벨로 먼저 거르므로 끈 레벨의 메시지는 콘솔에도 파일에도 남지 않는다.…"<br>그 밖 권고·조건형으로 바꿈 8 |
+| spring/testcontainers | 12 | 1 | 0 | 0 | 3 | 8 | 그 밖 권고·조건형으로 바꿈 3 |
+| spring/transactional | 14 | 1 | 0 | 0 | 4 | 9 | 그 밖 권고·조건형으로 바꿈 2 |
+| web/jackson-json | 13 | 1 | 2 | 0 | 5 | 5 | body #4 "날짜(`LocalDateTime`)는 ISO-8601 문자열로 나간다.…" → "날짜(`LocalDateTime`) 형식은 `spring.jackson.*` 속성으로 바꿀 수 있다.…"<br>body #5 "`@JsonProperty`, `@JsonIgnore`로 이름과 포함 여…" → "Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를…"<br>그 밖 권고·조건형으로 바꿈 3 |
+| web/multipart-upload | 16 | 1 | 2 | 0 | 5 | 8 | body #11·#12 "확장자와 `Content-Type`은 클라이언트가 바꿀 수 있다. 허용 …" → "파일 이름은 클라이언트가 보낸 값이라 그대로 믿지 않고, `Content-Type`도 마찬가지로 본다. 허용…"<br>그 밖 권고·조건형으로 바꿈 2 |
+| web/request-binding | 13 | 1 | 0 | 0 | 7 | 5 | - |
+| web/response-entity | 14 | 1 | 0 | 0 | 4 | 9 | - |
+| **합계** | **431** | 28 | 17 | 1 | 141 | 244 | |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패
 
