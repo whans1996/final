@@ -267,4 +267,43 @@ class JsTokenizerTsTest {
             assertThat(tokens.getLast().line()).as(lang).isEqualTo(7);
         }
     }
+
+    /** 리뷰 지적: 타입 자리의 제네릭 함수 타입 {@code <T>(x: T) => T}는 JSX가 아니다. */
+    @Test
+    void AC2_TSX의_제네릭_함수_타입은_JSX로_읽지_않는다() {
+        List<JsToken> tokens =
+                file(
+                        "src/List.tsx",
+                        "type Fn = <T>(x: T) => T\n"
+                                + "type P = { render: <T>(item: T) => JSX.Element }\n"
+                                + "import { A } from './A'\n"
+                                + "export const L = () => <div>(text)</div>\n");
+
+        assertThat(texts(tokens)).containsSubsequence("import", "{", "A", "}", "from");
+        assertThat(texts(tokens)).containsSubsequence("type", "Fn", "=", "<", "T", ">", "(");
+        assertThat(tokens.getLast().line()).isEqualTo(4);
+    }
+
+    /** 되돌리기는 파일 끝까지 훑을 수 있으므로 {@code <T>(} 모양이 아주 많아도 계산량이 제곱으로 늘지 않는다 (AC14). */
+    @Test
+    void AC14_제네릭_함수_타입이_아주_많은_TSX도_곧_끝난다() {
+        String many = "type F = <T>(x: T) => T\n".repeat(40_000);
+
+        List<JsToken> tokens =
+                org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+                        java.time.Duration.ofSeconds(3), () -> file("src/Many.tsx", many));
+
+        assertThat(tokens.getLast().line()).isEqualTo(40_000);
+    }
+
+    /** 리뷰 지적: 키워드 이름 멤버({@code stats.in}) 뒤의 {@code <}는 비교 연산자다 (기존 JS 결과 불변, spec 5.1). */
+    @Test
+    void AC2_키워드_이름_멤버_뒤의_꺾쇠는_비교_연산자다() {
+        List<JsToken> tokens =
+                file("src/a.js", "if (stats.in <max) { go() }\nconst ok = range.of<limit\n");
+
+        assertThat(texts(tokens))
+                .containsSubsequence("stats", ".", "in", "<", "max", ")")
+                .containsSubsequence("range", ".", "of", "<", "limit");
+    }
 }

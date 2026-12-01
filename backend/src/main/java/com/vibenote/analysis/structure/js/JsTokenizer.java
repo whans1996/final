@@ -64,6 +64,9 @@ public final class JsTokenizer {
     /** 템플릿 리터럴·JSX 요소 중첩 상한. 넘으면 PARSE_ERROR (재귀가 스택을 넘지 않게). */
     static final int MAX_TEMPLATE_DEPTH = 64;
 
+    /** TSX {@code <이름>(}를 JSX로 읽어 보다 실패하면 되돌리는 최대 횟수. 넘으면 바로 {@code <}로 읽는다 (계산량 상한). */
+    static final int MAX_JSX_RETRIES = 16;
+
     /** 문법 모드 (F-26b 5.1절). */
     enum Mode {
         /** JS + JSX. */
@@ -132,6 +135,10 @@ public final class JsTokenizer {
     private final int maxTokens;
     private final Mode mode;
     private int jsxDepth;
+
+    /** {@link #jsxOrNull}이 되돌린 횟수. 실패한 JSX 읽기는 파일 끝까지 훑을 수 있어 파일마다 제한한다. */
+    private int jsxRetries;
+
     private int produced;
     private int pos;
     private int line = 1;
@@ -391,10 +398,19 @@ public final class JsTokenizer {
             } else if (c == '<'
                     && mode.jsx
                     && regexAllowed(tokens, closedCondition, closedObject, postfixBang)
+                    && !afterMemberName(tokens)
                     && jsxStart()) {
-                tokens.addAll(jsxElement());
-                counted = tokens.size();
-                closedCondition = false;
+                List<JsToken> element =
+                        !genericFunctionType()
+                                ? jsxElement()
+                                : jsxRetries < MAX_JSX_RETRIES ? jsxOrNull() : null;
+                if (element == null) {
+                    tokens.add(punct("<"));
+                } else {
+                    tokens.addAll(element);
+                    counted = tokens.size();
+                    closedCondition = false;
+                }
             } else if (c == '/'
                     && regexAllowed(tokens, closedCondition, closedObject, postfixBang)) {
                 JsToken regex = regex();
@@ -486,6 +502,64 @@ public final class JsTokenizer {
         return !(src.startsWith("extends", i)
                 && after < src.length()
                 && !Character.isJavaIdentifierPart(src.charAt(after)));
+    }
+
+    /**
+     * 직전 토큰이 멤버 이름({@code stats.in}, {@code range.of})이면 값 뒤이므로 {@code <}는 비교 연산자다. 정규식은 실패하면 나눗셈으로
+     * 되돌리지만 JSX는 되돌리지 않으므로 여기서 거른다 (기존 JS 결과 불변, F-26b 5.1).
+     */
+    private static boolean afterMemberName(List<JsToken> tokens) {
+        return !tokens.isEmpty()
+                && tokens.getLast().kind() == Kind.IDENT
+                && JsTokens.isMemberName(tokens, tokens.size() - 1);
+    }
+
+    /**
+     * TSX의 {@code <이름>(} 모양: 타입 자리의 제네릭 함수 타입({@code type Fn = <T>(x: T) => T})일 수도, 텍스트가 {@code
+     * (}로 시작하는 요소({@code <div>(a)</div>})일 수도 있다. 이 모양이면 JSX로 읽어 보고 실패할 때만 {@code <}로 읽는다.
+     */
+    private boolean genericFunctionType() {
+        if (!mode.genericArrows) {
+            return false;
+        }
+        int i = pos + 1;
+        while (i < src.length() && Character.isJavaIdentifierPart(src.charAt(i))) {
+            i++;
+        }
+        while (i < src.length() && Character.isWhitespace(src.charAt(i))) {
+            i++;
+        }
+        if (i >= src.length() || src.charAt(i) != '>') {
+            return false;
+        }
+        i++;
+        while (i < src.length() && Character.isWhitespace(src.charAt(i))) {
+            i++;
+        }
+        return i < src.length() && src.charAt(i) == '(';
+    }
+
+    /** JSX 요소를 읽고, 나눌 수 없으면 위치를 되돌리고 null. 이미 쓴 예산은 되돌리지 않는다. */
+    private List<JsToken> jsxOrNull() {
+        int savedPos = pos;
+        int savedLine = line;
+        int savedJsxDepth = jsxDepth;
+        int savedTemplateDepth = templateDepth;
+        int savedProduced = produced;
+        try {
+            return jsxElement();
+        } catch (JsSyntaxException e) {
+            if (e.getMessage().equals(TOO_MANY_TOKENS)) {
+                throw e;
+            }
+            jsxRetries++;
+            pos = savedPos;
+            line = savedLine;
+            jsxDepth = savedJsxDepth;
+            templateDepth = savedTemplateDepth;
+            produced = savedProduced;
+            return null;
+        }
     }
 
     /**

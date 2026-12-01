@@ -197,4 +197,44 @@ class StructureAnalyzerTsTest {
                 .containsExactly(new StructureEdge(2, 3, EdgeType.IMPORT, 1));
         assertThat(second).isEqualTo(first);
     }
+
+    private static AnalysisFile importer(long id, String path) {
+        return js(id, path, "import { B } from './B'\nexport const A = 1\n");
+    }
+
+    /** 리뷰 지적: AC14의 중첩 상한·예산 소진을 TS·TSX 경로로도 본다 (토큰 상한은 JsModuleReaderTsTest). */
+    @Test
+    void AC14_JSX가_너무_깊게_중첩되면_그_파일만_PARSE_ERROR다() {
+        String deep = "<a>".repeat(100) + "</a>".repeat(100);
+        AnalysisFile nested = js(1, "src/Deep.tsx", "export const A = () => " + deep + "\n");
+
+        AnalysisStructureResponse response =
+                run(
+                        null,
+                        nested,
+                        importer(2, "src/Ok.ts"),
+                        js(3, "src/B.ts", "export const B = 1\n"));
+
+        assertThat(unresolved(response, UnresolvedKind.PARSE))
+                .extracting(UnresolvedLink::fileId, UnresolvedLink::detail)
+                .containsExactly(tuple(1L, "JSX가 너무 깊게 중첩되었습니다."));
+        assertThat(edges(response, EdgeType.IMPORT))
+                .containsExactly(new StructureEdge(2, 3, EdgeType.IMPORT, 1));
+    }
+
+    @Test
+    void AC14_TS_파일을_읽다가_예산을_다_쓰면_예산_소진으로_남기고_멈추지_않는다() {
+        StructureAnalyzer tight =
+                new StructureAnalyzer(150, 100, 2_000, java.time.Duration.ofSeconds(5));
+        String body =
+                "const f = (a: number, b: string): Promise<void> => g(a as any, b!)\n".repeat(200);
+
+        AnalysisStructureResponse response =
+                tight.analyze(List.of(js(1, "src/Big.ts", body)), null, null);
+
+        assertThat(unresolved(response, UnresolvedKind.PARSE))
+                .extracting(UnresolvedLink::fileId, UnresolvedLink::detail)
+                .containsExactly(tuple(1L, WorkBudget.EXHAUSTED_DETAIL));
+        assertThat(response.edgesTruncated()).isTrue();
+    }
 }

@@ -161,4 +161,24 @@ class JsModuleReaderTsTest {
         assertThat(links.edges()).containsExactlyInAnyOrder(imp(1, 2, 1), imp(1, 3, 1));
         assertThat(links.unresolved()).containsExactly(notSelected(1, 2, "src/deep"));
     }
+
+    /** 리뷰 지적: 원본에 없는 JSX 합성 토큰도 파일 토큰 상한에 세어 그 파일만 PARSE_ERROR다 (AC14). */
+    @Test
+    void AC14_JSX_합성_토큰도_파일_토큰_상한에_센다() {
+        String many = "<i/>".repeat(30_000);
+        AnalysisFile huge =
+                js(1, "src/Huge.tsx", "export const A = () => <div>" + many + "</div>\n");
+        AnalysisFile ok = js(2, "src/Ok.ts", "import { B } from './B'\nexport const A = 1\n");
+        AnalysisFile b = js(3, "src/B.tsx", "export const B = 1\n");
+        StructureLinks links = new StructureLinks();
+
+        JsModuleReader.read(
+                List.of(huge, ok, b), links, WorkBudget.unlimited(), 100_000, Integer.MAX_VALUE);
+
+        assertThat(links.unresolved())
+                .extracting(UnresolvedLink::fileId, UnresolvedLink::detail)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(1L, JsTokenizer.TOO_MANY_TOKENS));
+        assertThat(links.edges()).contains(new StructureEdge(2, 3, EdgeType.IMPORT, 1));
+    }
 }

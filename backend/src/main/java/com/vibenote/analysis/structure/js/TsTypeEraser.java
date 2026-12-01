@@ -123,6 +123,9 @@ final class TsTypeEraser {
     /** 꺾쇠 한 쌍이 넘지 않을 토큰 수 (비교식을 길게 훑지 않게). */
     private static final int MAX_ANGLE_TOKENS = 256;
 
+    /** interface·implements 머리에서 본문 {@code {}를 찾는 최대 토큰 수. */
+    private static final int MAX_HEAD_TOKENS = 256;
+
     private final List<JsToken> t;
     private final WorkBudget budget;
     private final int[] match;
@@ -920,9 +923,13 @@ final class TsTypeEraser {
         return prev.kind() == Kind.IDENT && CONTINUING_WORDS.contains(prev.text());
     }
 
-    /** 깊이 0에서 j 이후 처음 나오는 text 토큰. 없으면 -1. */
+    /**
+     * 깊이 0에서 j 이후 처음 나오는 text 토큰. {@code ;}를 만나거나 {@link #MAX_HEAD_TOKENS}개 안에 없으면 -1. 본문 없는 {@code
+     * interface X}·{@code implements B}가 반복될 때 파일 끝까지 훑어 분석 공용 예산을 제곱으로 쓰지 않게 한다 (F-26b 리뷰, AC14).
+     */
     private int nextAtDepth(int j, String text) {
-        while (j < t.size()) {
+        int limit = Math.min(t.size(), j + MAX_HEAD_TOKENS);
+        while (j < limit) {
             budget.spend();
             JsToken tk = t.get(j);
             if (tk.is(text)) {

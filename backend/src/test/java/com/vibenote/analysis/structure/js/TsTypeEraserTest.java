@@ -170,4 +170,20 @@ class TsTypeEraserTest {
                                 "const id = (x) => x\n"
                                         + "const el = <A onClick={(e) => api.post('/x')} />"));
     }
+
+    /** 리뷰 지적: { 없는 interface·implements 머리가 반복되면 다음 {를 찾느라 분석 공용 예산을 제곱으로 쓰지 않는다 (AC14). */
+    @Test
+    void AC14_본문_없는_interface_implements가_반복돼도_예산을_선형으로_쓴다() {
+        String ts =
+                "interface X\n".repeat(10_000) + "class A implements B\n".repeat(10_000) + "f()\n";
+        List<JsToken> tokens =
+                JsTokenizer.tokenize(
+                        ts, WorkBudget.unlimited(), Integer.MAX_VALUE, JsTokenizer.Mode.TS);
+        WorkBudget budget = new WorkBudget(20_000_000, java.time.Duration.ofSeconds(30));
+
+        List<String> out = texts(TsTypeEraser.erase(tokens, budget));
+
+        assertThat(budget.exhausted()).isFalse();
+        assertThat(out).endsWith("f", "(", ")");
+    }
 }
