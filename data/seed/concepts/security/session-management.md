@@ -18,7 +18,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/authenticati
 - `NEVER`로 두어도 인증 뒤 원래 요청으로 돌아가려고 요청을 세션에 저장하면서 세션이 생길 수 있다.
 
 ## 주의
-- STATELESS로 바꿨다면 CSRF 설정도 함께 다시 본다. 세션 기반 설정을 그대로 두는 AI 코드가 흔하다. 다만 쿠키로 인증하는 경로가 남아 있다면 CSRF 보호를 끄지 않는다.
+- STATELESS로 바꿨다면 CSRF 설정도 함께 다시 본다. 다만 쿠키로 인증하는 경로가 남아 있다면 CSRF 보호를 끄지 않는다.
 - 세션 고정 보호를 `none`으로 끄면 앱이 공격에 취약해진다. 권장되지 않는다.
 - 사용자 정의 `UserDetails`로 동시 세션 제어를 쓰면 `equals()`와 `hashCode()`를 재정의한다.
 
@@ -42,10 +42,11 @@ STATELESS는 서버 저장 상태를 없애 요청마다 재인증하는 대신 
 
 ## 용어
 - **세션(HttpSession)**: 서버가 사용자별로 정보를 잠깐 보관하는 공간이에요.
+- **JWT**: 서버가 서명해 발급하는 로그인 증명 토큰이에요. 요청마다 함께 보내 "나는 로그인한 누구"임을 보여 줘요.
 - **STATELESS**: 서버가 요청 사이에 인증 상태를 보관하지 않는다는 뜻이에요.
 - **세션 고정 공격**: 공격자가 미리 정한 세션 번호를 피해자가 로그인할 때 그대로 쓰게 만드는 공격이에요.
 
-JWT로 로그인하는 API를 AI로 만들면 보안 설정에 `SessionCreationPolicy.STATELESS`가 거의 항상 들어 있어요. 이 한 줄이 "장부를 쓰지 않는다"는 뜻이라는 것만 알아도 설정이 훨씬 읽기 쉬워져요.
+JWT로 로그인하는 API의 보안 설정에 `SessionCreationPolicy.STATELESS`가 있다면, 이 한 줄이 "장부를 쓰지 않는다"는 뜻이라는 것만 알아도 설정이 훨씬 읽기 쉬워져요.
 
 ## body-junior
 

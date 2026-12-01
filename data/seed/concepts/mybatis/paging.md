@@ -70,7 +70,7 @@ offset 계산을 SQL 밖에서 하는 이유는 SQL에는 값만 바인딩하는
 MyBatis는 페이징 전용 문법을 두지 않고 SQL을 그대로 쓰게 한다. 대신 `<sql>` 조각을 로딩 시점에 정적으로 끼워 넣는 재사용 수단을 준다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
 
 ## 포기한 것
-SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 뒤쪽은 무시된다.
+SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 databaseId가 없는 쪽이 무시된다.
 
 ## 다른 선택지와 위험
 - 정렬을 `${}`로 바꾸는 것은 빠른 방법이지만, 문서가 경고하듯 사용자 입력을 그대로 넘기면 SQL 주입에 노출된다.

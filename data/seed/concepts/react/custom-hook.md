@@ -33,7 +33,7 @@ reference: https://react.dev/learn/reusing-logic-with-custom-hooks
 
 ## summary-senior
 
-커스텀 훅은 Effect 같은 구현 세부를 숨기고 컴포넌트가 의도만 드러내게 한다. 대신 지나치게 추상적이거나 생명주기를 흉내 내는 훅은 의존성 검사를 무력화해 더 큰 문제를 만든다.
+커스텀 훅은 Effect 같은 구현 세부를 숨기고 컴포넌트가 의도만 드러내게 한다. 대신 생명주기를 흉내 내는 훅은 린터가 의존성을 검사하지 못하게 해 더 큰 문제를 만든다.
 
 ## body-beginner
 

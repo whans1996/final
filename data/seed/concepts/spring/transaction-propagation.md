@@ -17,7 +17,7 @@ reference: https://docs.spring.io/spring-framework/reference/data-access/transac
 - `rollbackFor`로 checked 예외도 롤백 대상으로 지정할 수 있다.
 
 ## 주의
-- 안쪽 REQUIRED 메서드에서 예외를 잡아 삼켜도 이미 rollback-only로 표시되어 바깥 커밋 시 `UnexpectedRollbackException`이 난다.
+- 안쪽 REQUIRED 메서드가 던진 예외를 바깥에서 잡아 삼켜도 이미 rollback-only로 표시되어 바깥 커밋 시 `UnexpectedRollbackException`이 난다.
 - REQUIRES_NEW는 커넥션을 하나 더 쓰므로 남용하면 커넥션 풀이 고갈될 수 있다.
 
 ## summary-beginner

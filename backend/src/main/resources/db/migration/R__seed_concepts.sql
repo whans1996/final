@@ -29,7 +29,7 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
  '## 핵심
 - `supplyAsync(작업, executor)`: 다른 스레드에서 작업을 시작한다.
 - `thenApply`(결과 변환), `thenCompose`(이어지는 비동기 작업), `thenCombine`(두 결과 합치기), `allOf`(모두 기다리기).
-- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수를 걸어 실패를 다룰 수 있다.
+- 정상이든 예외든 이 단계가 끝나면 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸어 실패를 다룰 수 있다. 예외만 받아 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `CompletionStage`의 메서드는 모두 CompletableFuture를 돌려주므로 단계를 계속 이어 붙일 수 있다.
 
 ## 주의
@@ -47,7 +47,7 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
 - 서로 관계없는 작업 여러 개를 모두 끝낸 뒤에 다음 단계로 넘어가야 하는 코드에서 `allOf(c1, c2, c3).join()` 모양으로 보게 돼요.', '## 핵심
 - `supplyAsync(supplier)`는 값을 돌려주는 작업, `runAsync(runnable)`은 값 없는 작업을 비동기로 실행한다. executor를 주지 않으면 `ForkJoinPool.commonPool()`에서 돈다.
 - `thenApply`는 결과를 변환하고, `thenCompose`는 결과로 다음 `CompletionStage`를 만드는 작업을 잇고, `thenCombine`은 다른 단계와 결과를 합친다.
-- 결과와 예외를 함께 인자로 받는 함수를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다.
+- 결과와 예외를 함께 인자로 받는 함수(`handle`·`whenComplete`)를 걸면, 이 단계가 정상으로 끝나든 예외로 끝나든 그 함수가 실행된다. 예외일 때만 대체 값을 돌려주려면 `exceptionally`를 쓴다.
 - `xxxAsync(..., executor)` 형태로 단계마다 실행할 executor를 지정할 수 있다.
 
 ## 순서
@@ -581,6 +581,7 @@ User user = findByEmail(email)
 1. 컴파일러는 앞 case가 뒤 case를 항상 가리는지(지배 관계)를 검사한다.
 2. 그래서 좁은 타입·가드가 붙은 case를 먼저, 넓은 타입을 나중에 둔다. `case CharSequence cs` 뒤의 `case String s`는 앞 case에 지배되어 컴파일 오류다.
 3. 모든 경우를 다루지 못하면 `default`나 마지막 포괄 패턴을 둔다. 선택식 타입이 sealed라 허용된 하위 타입을 모두 다뤘다면 `default`가 필요 없다.
+4. 실행할 때는 위에서부터 차례로 맞춰 보고 처음 맞는 case 하나만 실행한다. 지배 관계 검사가 필요한 이유다.
 
 ## 주의
 - `case null, String s`는 잘못된 조합이다. null과 나머지를 묶으려면 `case null, default ->`를 쓴다.
@@ -1399,6 +1400,13 @@ public class ConceptService {
 - 패키지는 `{"org.example.config", "org.example.service.**"}`처럼 여러 개나 패턴으로 줄 수 있다.
 - 빈 이름은 `@Service("myMovieLister")`처럼 지정하지 않으면 클래스 이름 첫 글자를 소문자로 바꾼 값이 된다(`MovieFinderImpl` → `movieFinderImpl`).
 
+## 순서
+1. `@ComponentScan`(Boot에서는 `@SpringBootApplication`에 들어 있음)이 정한 기준 패키지 아래 클래스를 훑는다.
+2. 기본 필터에 맞는 클래스(위 애너테이션이 붙은 것)만 후보로 고른다.
+3. 후보를 빈으로 등록하고, 컨테이너가 인스턴스를 만들면서 생성자 등으로 의존성을 주입한다.
+
+스캔이 후보를 빈으로 등록해야 컨테이너가 그 빈을 다른 빈에 주입할 수 있다.
+
 ## 범위 조정
 - `includeFilters`·`excludeFilters`에 `type`과 `expression`(또는 패턴)을 주어 후보를 더하거나 뺀다.
 - `useDefaultFilters = false`면 위의 기본 감지가 꺼지고 필터로 고른 것만 등록된다.
@@ -1492,7 +1500,7 @@ public class SecurityBeans {
 - record로 선언하면 불변 설정 객체가 된다.
 
 ## 주의
-비밀 값(API 키, DB 비밀번호)은 설정 파일에 쓰지 말고 환경변수로 받는다. 저장소에 커밋되면 되돌리기 어렵다.',
+비밀 값(API 키, DB 비밀번호)은 설정 파일에 쓰지 말고 환경변수나 configtree(마운트된 파일)처럼 파일 밖에서 받는다. 저장소에 한번 커밋하면 이력에 남으니 조심한다.',
  '요리책을 떠올려 보세요. 요리법(코드)은 그대로 두고, 집마다 입맛에 맞게 "소금 1스푼" 같은 부분만 메모지로 바꿔 끼우면 편하죠. 스프링 부트의 외부 설정도 이렇게 코드는 그대로 두고 값만 밖에서 바꿀 수 있게 해 줘요. 덕분에 개발 PC와 서버에서 같은 코드를 다른 값으로 돌릴 수 있어요.
 
 ## 용어
@@ -1524,7 +1532,7 @@ public class SecurityBeans {
 - 여러 앱이 같은 시스템 환경을 공유하면 `SpringApplication.setEnvironmentPrefix(…)`로 환경변수 접두사를 나눈다.
 
 ## 실제 위험
-- `Optional`을 설정 속성으로 쓰는 것은 권장되지 않는다. 값이 없으면 빈 `Optional`이 바인딩된다.
+- `Optional`을 설정 속성으로 쓰는 것은 권장되지 않는다. 값이 없으면 빈 `Optional`이 아니라 `null`이 바인딩된다.
 - JSON 설정(`SPRING_APPLICATION_JSON`)의 null은 값 없음으로 취급되어, 낮은 순위의 값을 null로 덮어쓸 수 없다.
 - 값이 왜 그렇게 정해졌는지 모르겠다면 actuator의 `env`·`configprops` 엔드포인트로 진단한다.',
  '@ConfigurationProperties(prefix = "app.upload")
@@ -1731,18 +1739,18 @@ public class GreetingController {
 
 -- data/seed/concepts/spring/layered-architecture.md
 ('계층형 구조 (Controller·Service·Mapper)', 'spring', 'BEGINNER',
- '웹 애플리케이션을 요청 처리(Controller), 비즈니스 로직(Service), 데이터 접근(Mapper·Repository) 계층으로 나누는 구조다. 각 계층은 아래 계층만 호출한다.',
+ '웹 애플리케이션을 요청 처리(Controller), 비즈니스 로직(Service), 데이터 접근(Mapper·Repository) 계층으로 나누는 구조다. 보통 각 계층은 아래 계층만 호출하도록 짠다.',
  '계층형 구조는 식당의 홀 직원·요리사·창고 담당처럼 일을 나눠 맡기는 방식이에요. 스프링에서는 `@Controller`, `@Service`, `@Repository` 이름표로 각 클래스가 어느 층인지 표시해요.', '`@Controller`(표현), `@Service`(서비스), `@Repository`(영속성)는 모두 `@Component`를 특수화한 스테레오타입 애너테이션이다. 컴포넌트 스캔이 이들을 찾아 빈으로 등록한다.', '같은 `@Component`라도 계층별 스테레오타입을 따로 둔 이유는 도구·애스펙트가 역할을 알아보게 하려는 것이다. `@Repository`의 예외 변환처럼 계층에 의미를 싣는 대신, 애너테이션 선택이 동작에 영향을 준다.',
  '## 핵심
-- Controller: 요청을 받고 검증한 뒤 Service를 호출하고 응답을 돌려준다. 로직을 두지 않는다.
+- Controller: 보통 요청을 받고 검증한 뒤 Service를 호출하고 응답을 돌려준다. 비즈니스 로직은 Service에 두기를 권한다.
 - Service: 규칙과 트랜잭션을 담당한다.
 - Mapper: SQL을 실행한다.
 
 ## AI 코드에서 보이는 모습
-AI가 만든 코드는 Controller에서 바로 Mapper를 부르거나, Service에 HTTP 관련 코드가 섞이는 경우가 있다. 계층을 건너뛰면 트랜잭션과 테스트 경계가 흐려진다.
+AI가 만든 코드에서 Controller가 바로 Mapper를 부르거나 Service에 HTTP 관련 코드가 섞여 있으면 조심해서 본다. 계층을 건너뛰면 트랜잭션과 테스트 경계가 흐려지기 쉽다.
 
 ## 주의
-DB 행 객체를 그대로 응답으로 내보내면 비밀번호 같은 필드가 노출될 수 있다. 응답 DTO로 바꿔서 보낸다.',
+DB 행 객체를 그대로 응답으로 내보내면 비밀번호 같은 필드가 노출될 수 있으니 응답 DTO로 바꿔서 보내기를 권한다.',
  '식당을 떠올려 보세요. 홀 직원은 손님 주문을 받고, 요리사는 요리를 하고, 창고 담당은 재료를 꺼내 와요. 홀 직원이 창고에 직접 들어가지 않듯이, 코드도 역할을 나눠 두면 어디를 고쳐야 할지 찾기 쉬워요.
 
 스프링에서는 클래스 위에 이름표를 붙여 역할을 알려 줘요. 이름표가 붙은 클래스는 스프링이 자동으로 찾아서 관리해요.
@@ -1765,7 +1773,7 @@ AI가 만든 백엔드 코드를 열면 거의 모든 클래스 맨 위에 이 �
 2. 기본 필터는 `@Component`·`@Repository`·`@Service`·`@Controller`·`@Configuration`, 그리고 `@Component`로 메타 애너테이션된 사용자 애너테이션이 붙은 클래스만 후보로 고른다.
 3. 후보를 빈으로 등록하고, `SimpleMovieLister(MovieFinder movieFinder)` 같은 생성자로 아래 계층 빈을 주입한다.
 
-스캔이 먼저 끝나야 어떤 구현(예: `@Repository`가 붙은 `JpaMovieFinder`)이 있는지 알고 위 계층에 넣어 줄 수 있다.
+스캔이 후보 클래스(예: `@Repository`가 붙은 `JpaMovieFinder`)를 빈으로 등록해야 컨테이너가 그 빈을 위 계층에 주입할 수 있다.
 
 ## 주의
 - 서비스 계층에 `@Component`를 쓸지 `@Service`를 쓸지 고민된다면 `@Service`가 더 낫다.
@@ -1813,18 +1821,18 @@ public class UserService {
  '스프링 부트는 SLF4J 인터페이스와 Logback 구현으로 로그를 남긴다. 로그 레벨(ERROR·WARN·INFO·DEBUG·TRACE)과 패키지별 설정으로 필요한 만큼만 출력한다.',
  '로그는 프로그램이 쓰는 일기장이에요. 스프링 부트는 처음부터 Logback이라는 일기장을 준비해 두고, 얼마나 자세히 적을지를 레벨로 정하게 해 줘요.', '스타터를 쓰면 Logback이 기본이고, 기본 설정은 콘솔에 ERROR·WARN·INFO만 찍는다. `logging.level.<로거 이름>=<레벨>`로 로거별 레벨을, `logging.file.name`으로 파일 출력을 켠다.', '스프링 부트는 로깅 구현을 열어 두고 `logging.*` 속성을 구현과 독립적으로 만들었다. 덕분에 구현을 바꿔도 설정이 유지되지만, Logback 고유 설정 키 같은 것은 부트가 관리하지 않는다.',
  '## 핵심
-- `LoggerFactory.getLogger(클래스)`로 로거를 만든다. Lombok `@Slf4j`도 같은 일을 한다.
-- 문자열 더하기 대신 `{}` 자리 표시자를 쓴다. 레벨이 꺼져 있으면 문자열을 만들지 않는다.
-- 예외는 마지막 인자로 넘기면 스택 트레이스가 함께 찍힌다.
+- 보통 `LoggerFactory.getLogger(클래스)`로 로거를 만들고, Lombok을 쓰는 프로젝트는 `@Slf4j`로 대신하기도 한다.
+- 문자열 더하기 대신 `{}` 자리 표시자를 쓰기를 권한다. 레벨이 꺼져 있을 때 문자열을 만드는 비용을 줄일 수 있다.
+- 예외는 마지막 인자로 넘겨 스택 트레이스가 함께 찍히게 한다.
 - `logging.level.패키지=debug`로 패키지별 레벨을 정한다.
 
 ## 최신 문법
 - Boot 3.4부터 `logging.structured.format.console=ecs`(또는 logstash)로 JSON 구조화 로그를 설정 한 줄로 낸다. 로그 수집 도구에서 필드로 검색할 수 있다.
 
 ## 주의
-- `System.out.println`은 레벨·시간·스레드 정보가 없고 끌 수 없다. 서버 코드에서는 로거를 쓴다.
-- 비밀번호, 토큰, API 키, 개인정보를 로그에 남기지 않는다.
-- 반복문 안 INFO 로그는 로그 양을 폭발시킨다.',
+- 로거를 쓰면 시간·레벨·스레드 정보가 붙고 레벨로 출력을 조절할 수 있으니, 서버 코드에서는 `System.out.println` 대신 로거를 쓰기를 권한다.
+- 비밀번호, 토큰, API 키, 개인정보는 로그에 남기지 않도록 주의한다.
+- 반복문 안 INFO 로그는 로그 양을 크게 늘리므로 피하는 편이 좋다.',
  '로그는 프로그램이 스스로 쓰는 일기장이라고 생각하면 쉬워요. "몇 시에 누가 로그인했다", "여기서 오류가 났다" 같은 기록이 쌓이면 나중에 문제가 생겼을 때 일기를 거꾸로 읽어 원인을 찾을 수 있어요.
 
 일기를 너무 자세히 쓰면 읽기 힘들고, 너무 대충 쓰면 쓸모가 없어요. 그래서 기록마다 중요도(레벨)를 붙이고, 지금은 어느 중요도 이상만 적을지 설정으로 골라요.
@@ -1842,11 +1850,11 @@ public class UserService {
 - 기본으로는 콘솔에만 쓴다. 파일로도 남기려면 `logging.file.name` 또는 `logging.file.path`를 설정한다. 둘 다 있으면 `logging.file.name`만 쓰인다.
 
 ## 순서
-1. 애플리케이션이 레벨을 붙여 로그를 남긴다.
-2. 그 로거에 설정된 레벨과 비교한다. 기본 설정에서는 ERROR·WARN·INFO만 통과한다.
+1. 코드에서 `log.info(...)`처럼 레벨을 골라 로그를 남긴다.
+2. 그 로거에 설정한 레벨(`logging.level.<이름>`)보다 낮은 메시지는 걸러진다. 기본 설정에서는 ERROR·WARN·INFO만 통과한다.
 3. 통과한 메시지는 콘솔로 나가고, 파일 속성을 설정했다면 파일에도 쓰인다. 파일은 10MB에 도달하면 교체된다.
 
-레벨 판단이 출력보다 먼저인 이유는 끈 레벨의 메시지를 어디에도 쓰지 않기 위해서다.
+레벨로 먼저 거르므로 끈 레벨의 메시지는 콘솔에도 파일에도 남지 않는다.
 
 ## 주의
 - `--debug`로 실행하는 디버그 모드는 내장 컨테이너·Hibernate·스프링 부트 같은 핵심 로거만 자세히 찍는다. 내 애플리케이션 전체가 DEBUG가 되는 것은 아니다.
@@ -2151,7 +2159,7 @@ AI가 컨트롤러를 만들고 나서 테스트도 써 달라고 하면 `@WebMv
 3. 테스트 메서드에서 `given(...)`으로 가짜의 대답을 먼저 정한다.
 4. 요청을 보내고 상태·본문을 검증한다.
 
-공식 예제도 `given(...).willReturn(...)`으로 대답을 정한 다음에 요청을 보내고 결과를 검사한다.
+요청을 보내는 순간 컨트롤러가 가짜 서비스를 부르므로, 그 전에 대답을 정해 둬야 원하는 값으로 컨트롤러를 시험할 수 있다. 공식 예제도 `given(...).willReturn(...)`으로 대답을 정한 다음에 요청을 보내고 결과를 검사한다.
 
 ## 주의
 - `MockMvcTester`는 AssertJ가 클래스패스에 있을 때만 자동 구성된다.
@@ -2198,9 +2206,9 @@ class ConceptControllerTest {
 - Flyway 마이그레이션도 테스트 시작 시 그대로 적용된다.
 
 ## 주의
-- H2로 테스트하면 MySQL 전용 문법(ENUM, JSON, ON DUPLICATE KEY)에서 운영과 다르게 동작할 수 있다.
-- 컨테이너 이미지는 운영 DB 버전과 맞춘다(`mysql:8.4`).
-- 처음 실행할 때 이미지를 내려받아 오래 걸린다. CI에서는 캐시를 고려한다.',
+- H2로 테스트하면 MySQL 전용 문법(ENUM, JSON, ON DUPLICATE KEY)에서 운영과 다르게 동작할 수 있으니 주의한다.
+- 컨테이너 이미지는 운영 DB 버전과 맞추기를 권한다(`mysql:8.4`).
+- 처음 실행할 때 이미지를 내려받아 오래 걸린다. CI에서는 이미지 캐시를 고려하는 편이 좋다.',
  '요리 대회 연습을 할 때 장난감 부엌이 아니라 진짜 부엌을 잠깐 빌려 쓰면 실전과 똑같이 연습할 수 있죠. Testcontainers는 테스트할 때 진짜 데이터베이스를 잠깐 빌려 오는 도구예요. 테스트가 시작되면 상자(컨테이너)를 열어 MySQL 같은 서비스를 켜고, 테스트가 끝나면 상자를 닫아요.
 
 이렇게 하면 "내 컴퓨터에서는 되는데 실제 DB에서는 안 되는" 문제를 미리 찾을 수 있어요.
@@ -2208,7 +2216,7 @@ class ConceptControllerTest {
 ## 용어
 - Docker: 프로그램을 상자(컨테이너)에 담아 어디서나 똑같이 실행하게 해 주는 도구예요.
 - 컨테이너: Docker가 띄운 작은 실행 환경이에요. 안에서 데이터베이스 같은 서비스가 돌아가요.
-- 이미지: 컨테이너를 만드는 설계도예요. `neo4j:5`처럼 이름과 버전으로 불러요.
+- 이미지: 컨테이너를 만드는 설계도예요. `mysql:8.4`처럼 이름과 버전으로 불러요.
 - 통합 테스트: 실제 서비스와 연결해서 여러 부분을 함께 확인하는 테스트예요.
 
 ## 언제 보게 되나요
@@ -2266,7 +2274,7 @@ class ConceptMapperTest {
 - `rollbackFor`로 checked 예외도 롤백 대상으로 지정할 수 있다.
 
 ## 주의
-- 안쪽 REQUIRED 메서드에서 예외를 잡아 삼켜도 이미 rollback-only로 표시되어 바깥 커밋 시 `UnexpectedRollbackException`이 난다.
+- 안쪽 REQUIRED 메서드가 던진 예외를 바깥에서 잡아 삼켜도 이미 rollback-only로 표시되어 바깥 커밋 시 `UnexpectedRollbackException`이 난다.
 - REQUIRES_NEW는 커넥션을 하나 더 쓰므로 남용하면 커넥션 풀이 고갈될 수 있다.',
  '친구들과 버스를 타고 여행 간다고 해 볼게요. 이미 출발한 버스가 있으면 같이 타고 가는 게 보통이에요(참여). 그런데 어떤 친구는 따로 택시를 불러 독립적으로 가기도 해요(새로 시작). 같은 버스를 탔다면 버스가 멈추면 모두 멈추고, 택시를 탔다면 버스와 상관없이 움직여요.
 
@@ -2403,7 +2411,7 @@ public class AnalysisStarter {
 ## 주의
 - 기본 설정은 unchecked 예외(`RuntimeException`)에서만 롤백한다. checked 예외는 커밋된다.
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
-- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 된다.',
+- 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 되므로 피하기를 권한다.',
  '은행 송금을 떠올려 보세요. 내 계좌에서 돈이 빠지고 친구 계좌에 돈이 들어가야 송금이 끝나요. 만약 빼는 것만 되고 넣는 게 실패하면 돈이 사라지겠죠. 그래서 두 일을 하나로 묶어 "둘 다 되거나, 둘 다 안 된 것으로" 처리해요. 이 묶음을 트랜잭션이라고 해요.
 
 스프링에서는 메서드 위에 `@Transactional`을 붙이기만 하면 이 묶음 처리를 스프링이 대신 해 줘요. 트랜잭션을 시작하고 끝내는 코드를 내가 직접 쓰지 않아도 돼요.
@@ -2429,7 +2437,7 @@ AI가 만든 서비스 클래스에서 저장·수정·삭제를 여러 번 하�
 애스펙트가 메서드를 감싸기 때문에 본문보다 먼저 시작하고 본문이 끝난 뒤에 결과를 결정할 수 있다.
 
 ## 주의
-- 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙으로 그 예외를 지정한다.
+- 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙(`@Transactional(rollbackFor = ...)`)으로 그 예외를 지정한다.
 - 코드에서 직접 되돌려야 할 때는 `TransactionStatus`의 `setRollbackOnly()`를 부를 수 있지만, 보통은 설정의 롤백 규칙으로 해결한다.', '## 설계 의도
 대부분의 스프링 사용자는 선언적 트랜잭션을 고른다. 애플리케이션 코드에 미치는 영향이 가장 적어서 비침투적인 경량 컨테이너라는 이상에 맞기 때문이다. 롤백 규칙을 자바 코드가 아닌 설정으로 선언하면 비즈니스 객체가 스프링 트랜잭션 API를 import하지 않아도 되므로 트랜잭션 인프라에 의존하지 않는다.
 
@@ -2659,7 +2667,7 @@ return ResponseEntity.ok()
 
 -- data/seed/concepts/web/cors.md
 ('CORS', 'web', 'JUNIOR',
- 'CORS는 브라우저가 다른 출처(도메인·포트)로 보내는 요청을 서버가 허용하는지 확인하는 규칙이다. 프론트(5173)와 백엔드(8080)를 따로 띄우면 바로 만난다.',
+ 'CORS는 브라우저가 다른 출처(도메인·포트)로 보내는 요청을 서버가 허용하는지 확인하는 규칙이다. 프론트(5173)와 백엔드(8080)를 따로 띄우면 바로 CORS 오류를 만난다.',
  'CORS는 브라우저가 "다른 곳(출처)에서 온 요청"을 서버가 허락했는지 확인하는 방문자 명단 같은 거예요. 서버가 명단에 적어 준 출처의 화면만 응답을 받을 수 있어요.', '스프링 MVC는 `@CrossOrigin`이나 `WebMvcConfigurer.addCorsMappings`로 허용할 출처·메서드·헤더를 선언하게 하고, `HandlerMapping`이 preflight 요청에는 직접 응답하고 실제 요청에는 CORS 응답 헤더를 붙인다.', 'CORS는 IFRAME·JSONP 같은 우회 대신 서버가 허용 범위를 선언하게 한 규약이다. 자격 증명을 허용할수록 설정한 도메인을 깊이 신뢰하게 되어 공격 표면이 넓어진다.',
  '## 핵심
 - 출처는 프로토콜 + 호스트 + 포트다. 포트만 달라도 다른 출처다.
@@ -2871,13 +2879,12 @@ public class WebConfig implements WebMvcConfigurer {
  '스프링 부트는 Jackson 라이브러리로 자바 객체와 JSON을 서로 변환한다. 요청 본문은 객체로(역직렬화), 반환값은 JSON으로(직렬화) 바뀐다.',
  'Jackson은 자바 객체와 JSON 글자 사이를 오가는 통역사예요. 스프링 부트가 이 통역사를 미리 준비해 두기 때문에 우리는 대부분 객체만 다루면 돼요.', '스프링 부트는 Jackson 3을 기본 라이브러리로 쓰고, 클래스패스에 Jackson이 있으면 `JsonMapper` 빈을 자동 구성한다. 직접 만든 `ValueSerializer`·`ValueDeserializer`는 `@JacksonComponent`로 등록한다.', '부트는 JSON 매퍼를 자동 구성해 설정을 속성과 빈 등록으로 줄였지만, Jackson 2에서 3으로 옮겨 가는 동안 두 버전이 함께 있으면 어느 매퍼를 쓸지 영역마다 직접 정해야 한다.',
  '## 핵심
-- 기본적으로 getter(record는 접근자) 이름이 JSON 필드 이름이 된다.
-- 날짜(`LocalDateTime`)는 ISO-8601 문자열로 나간다.
-- `@JsonProperty`, `@JsonIgnore`로 이름과 포함 여부를 조정한다.
+- JSON 필드 이름은 보통 getter(record는 접근자) 이름을 따른다.
+- Jackson 애너테이션(`@JsonProperty`, `@JsonIgnore` 등)으로 이름과 포함 여부를 조정한다.
 
 ## 주의
-- 엔티티를 그대로 반환하면 원치 않는 필드(비밀번호 해시 등)까지 직렬화된다. 응답 DTO를 쓴다.
-- 서로를 참조하는 객체는 무한 재귀로 직렬화가 실패할 수 있다.',
+- 엔티티를 그대로 반환하면 원치 않는 필드(비밀번호 해시 등)까지 나갈 수 있으니 응답 DTO를 쓴다.
+- 서로를 참조하는 객체는 무한 재귀로 직렬화가 실패할 수 있으니 DTO로 끊는 편이 좋다.',
  '외국인 친구와 이야기할 때 통역사가 있으면 나는 내 말로 말하고, 통역사가 알아서 바꿔 전해 주죠. 서버에서도 비슷한 일이 일어나요. 자바 코드는 객체로 생각하고, 브라우저와는 JSON이라는 글자 형식으로 대화해요. Jackson이 그 사이의 통역사예요.
 
 스프링 부트는 Jackson을 기본 통역사로 골라 두고 기본 설정까지 해 둬요. 그래서 처음에는 Jackson 설정 코드를 따로 쓰지 않아도 되고, 날짜 모양처럼 특별히 바꾸고 싶은 것이 생길 때만 손대면 돼요.
@@ -2937,9 +2944,9 @@ Jackson 2와 3이 함께 있으면 Jackson 2를 우선할지를 영역마다 따
 
 ## 주의 (보안)
 - **원래 파일 이름을 그대로 저장 경로에 쓰지 않는다.** `../../`가 들어 있으면 의도하지 않은 위치에 써진다(경로 조작). 저장 이름은 UUID로 만든다.
-- 확장자와 `Content-Type`은 클라이언트가 바꿀 수 있다. 허용 목록(jpg·png·webp)과 파일 앞부분의 매직 바이트로 함께 확인한다.
-- ZIP을 풀 때는 엔트리 경로가 대상 폴더 밖으로 나가는지 검사한다(Zip Slip).
-- 업로드 폴더는 실행 권한이 없는 곳에 두고, 웹 루트에 바로 노출하지 않는다.',
+- 파일 이름은 클라이언트가 보낸 값이라 그대로 믿지 않고, `Content-Type`도 마찬가지로 본다. 허용 목록(jpg·png·webp)과 파일 앞부분의 매직 바이트를 함께 확인하기를 권한다.
+- ZIP을 풀 때는 엔트리 경로가 대상 폴더 밖으로 나가는지 검사하는 편이 안전하다(Zip Slip).
+- 업로드 폴더는 실행 권한이 없는 곳에 두고, 웹 루트에 바로 노출하지 않기를 권한다.',
  '이사할 때 상자 하나에 칸막이를 넣고 "옷", "책", "서류"라고 이름표를 붙여 담는다고 생각해 보세요. 받는 사람은 이름표를 보고 칸마다 꺼내면 돼요. 파일 업로드 요청도 이렇게 생겼어요. 이름 같은 글자 칸과 이미지 같은 파일 칸이 이름표(파라미터 이름)를 달고 한 요청에 담겨 와요.
 
 스프링은 이 상자를 대신 열어서, 글자 칸은 평범한 값으로, 파일 칸은 `MultipartFile`로 건네줘요. 우리는 이름표만 맞춰 받으면 돼요.
@@ -3291,7 +3298,7 @@ AI가 만든 컨트롤러의 `@GetMapping`, `@PostMapping`을 볼 때, 그리고
 
 ## 멱등과 안전
 - 안전한 메서드(GET 등)와 PUT·DELETE는 멱등이다. 같은 요청을 여러 번 보내도 서버에 미치는 의도된 효과가 한 번과 같다.
-- POST는 멱등이 아니다. 그래서 캐시된 POST 응답으로 새 POST 요청을 대신하지 않는다.
+- POST는 안전하지 않은 메서드라 캐시된 POST 응답으로 새 POST 요청을 대신하지 않는다.
 
 ## 주의
 - `page?do=delete`처럼 URL 파라미터로 동작을 고르는 설계에서, 위험한 동작은 GET으로 실행되지 않게 막아야 한다. 링크 점검·미리 가져오기·검색 색인 같은 자동 GET이 데이터를 바꿔 버린다.
@@ -3470,8 +3477,8 @@ source.addEventListener("progress", (e) => {
 ## 용어
 - **인증(Authentication)**: 로그인처럼 "당신이 누구인지" 확인하는 과정이에요.
 - **인가(Authorization)**: 확인된 사람이 "이 기능을 써도 되는지" 판단하는 과정이에요.
-- **권한(Authority)**: "관리자", "일반 사용자"처럼 사람에게 붙은 허가 표시예요.
-- **역할(Role)**: 권한을 묶어 부르는 이름이에요. 스프링에서는 보통 `ROLE_` 접두어가 붙어요.
+- **권한(Authority)**: "글 읽기", "글 삭제"처럼 사람에게 붙은 허가 표시예요.
+- **역할(Role)**: 관리자·일반 회원처럼 사용자 종류를 나타내는 권한이에요. 스프링에서는 `ROLE_ADMIN`처럼 `ROLE_` 접두어가 붙어요.
 
 스프링 시큐리티 설정에서 `hasRole("ADMIN")`이나 `authenticated()`를 보면, 앞의 것은 인가 규칙이고 뒤의 것은 "인증된 사람만"이라는 뜻이에요. AI가 만든 API에서 로그인 확인만 있고 "내 글인지" 확인이 없다면 인가가 빠진 거예요.', '## 핵심
 - 모든 `Authentication` 구현은 주체(principal)에게 부여된 `GrantedAuthority` 목록을 갖는다. 스프링 시큐리티가 기본으로 주는 구현은 문자열을 감싸는 `SimpleGrantedAuthority`다.
@@ -3617,11 +3624,11 @@ class MeController {
   - 상태를 바꾸는 작업은 GET으로 만들지 않는다.
 
 ## CSRF를 꺼도 되는 경우
-- 인증을 `Authorization: Bearer` 헤더로만 하는 API(JWT를 메모리에 보관)는 브라우저가 자동으로 붙이지 않으므로 CSRF 위험이 낮아 보통 끈다.
-- 단, Refresh 토큰처럼 **쿠키로 받는 엔드포인트가 있으면** 그 경로는 SameSite=Strict, 경로 제한(Path) 등으로 따로 지킨다.
+- 브라우저가 쿠키로 자동 인증하지 않는 API(예: `Authorization: Bearer` 헤더만 쓰고 JWT를 메모리에 보관)라면 CSRF 보호를 끌 수 있다.
+- 단, Refresh 토큰처럼 **쿠키로 받는 엔드포인트가 있으면** 그 경로는 SameSite=Strict 등으로 따로 지킨다.
 
 ## 주의
-- AI 예제는 습관처럼 `csrf.disable()`을 넣는다. 세션·쿠키 인증을 쓰는 서버에서 끄면 바로 취약해진다.
+- 예제 코드에 `csrf.disable()`이 있으면 서버의 인증 방식부터 확인한다. 세션·쿠키 인증을 쓰는 서버에서 끄면 바로 취약해진다.
 - 시큐리티 6부터 CSRF 토큰은 요청마다 값을 가려서(XOR) 내보내고, 실제로 쓰일 때까지 만들지 않는다(지연 로딩). 그래서 Boot 2 시절 예제처럼 `CookieCsrfTokenRepository.withHttpOnlyFalse()` 한 줄만 넣으면 SPA에서 403이 난다. 공식 문서의 "Single-Page Applications" 절 구성을 따른다.',
  '편지 봉투에 찍는 "비밀 도장"을 떠올려 보세요. 우리 회사에서 보낸 서류에는 매번 회사만 아는 도장이 찍혀 있어요. 누군가 회사 이름만 적어서 가짜 서류를 보내도 도장이 없으니 바로 들통나죠. CSRF 토큰이 그 도장이에요.
 
@@ -3646,7 +3653,7 @@ class MeController {
 ## 주의
 - 스프링 시큐리티 6부터 `CsrfToken`은 요청마다 무작위성을 넣는다. 쿠키에 담긴 원래 값만 아는 SPA는 그대로 보내면 검증에 실패하므로 `csrf.spa()` 같은 SPA용 설정을 쓴다.
 - 일부 경로만 빼려면 `ignoringRequestMatchers("/api/*")`처럼 범위를 좁혀 끈다.', '## 설계 의도
-보호를 기본값으로 켜고 끄는 쪽을 명시적으로 만든 것이 핵심이다. 저장(`CsrfTokenRepository`)과 요청 처리(`CsrfTokenRequestHandler`)를 분리해, 세션·쿠키·직접 구현한 저장소를 바꿔 끼워도 검증 흐름은 같게 유지된다. 6에서 토큰 무작위화로 BREACH 공격을 막는 대신, 쿠키로 원래 값을 읽는 JavaScript 앱과의 연동이 복잡해졌다.
+보호가 기본으로 켜져 있어 끄려면 코드로 명시해야 한다. 저장(`CsrfTokenRepository`)과 요청 처리(`CsrfTokenRequestHandler`)를 분리해, 세션·쿠키·직접 구현한 저장소를 바꿔 끼워도 검증 흐름은 같게 유지된다. 6에서 토큰 무작위화로 BREACH 공격을 막는 대신, 쿠키로 원래 값을 읽는 JavaScript 앱과의 연동이 복잡해졌다.
 
 ## 다른 선택지
 - SPA: `csrf.spa()`(XML은 `<spa/>`)로 무작위화와 지연 토큰을 함께 고려한 구성을 쓴다.
@@ -3681,7 +3688,7 @@ http.csrf(csrf -> csrf
 - `AuthorizationFilter`나 메서드 보안(`@PreAuthorize`)이 던진 예외도 여기서 잡힌다.
 
 ## 주의
-- 401(인증 필요)과 403(권한 없음)을 섞는 AI 코드가 흔하다. 보통 API는 EntryPoint에서 401, AccessDeniedHandler에서 403을 돌려주게 나눈다.
+- 401(인증 필요)과 403(권한 없음)은 섞어 쓰기 쉽다. 보통 API는 EntryPoint에서 401, AccessDeniedHandler에서 403을 돌려주게 나눈다.
 - 로그인하지 않은 사용자가 보호된 URL에 오면 `AccessDeniedException`이 나도 AccessDeniedHandler가 아니라 EntryPoint로 간다. 403 응답을 고치려고 Handler만 바꾸면 이 경우가 바뀌지 않는다.
 - `ExceptionTranslationFilter`는 자기가 호출한 나머지 체인에서 나온 예외를 잡는다. 그보다 앞에 둔 JWT 필터에서 예외를 던지면 이 흐름으로 처리되는지 따로 확인한다.',
  '로그인이 필요한 API를 로그인 없이 부르거나, 일반 사용자가 관리자 API를 부르면 서버는 "안 돼요"라고 답해야 해요. 이때 어떤 모양으로 답할지 정하는 부품이 둘 있어요.
@@ -3701,7 +3708,7 @@ http.csrf(csrf -> csrf
 2. 예외가 `AuthenticationException`이거나 사용자가 인증되지 않았으면 "인증 시작"을 한다. `SecurityContextHolder`를 비우고, 인증 성공 뒤 다시 보낼 수 있게 요청을 `RequestCache`에 저장하고, `AuthenticationEntryPoint`로 자격 증명을 요구한다(로그인 페이지로 보내거나 `WWW-Authenticate` 헤더를 보냄).
 3. 그 밖의 `AccessDeniedException`이면 `AccessDeniedHandler`를 호출한다.
 
-인증 여부를 먼저 보는 이유는 "아직 누구인지 모르는 사람"에게 권한 없음이라고 답하는 것보다 인증을 요구하는 것이 맞기 때문이다.
+인증 여부를 먼저 보는 순서는 "아직 누구인지 모르는 사람"에게는 권한 없음보다 인증을 요구하는 편이 맞다는 판단으로 이해하면 된다.
 
 ## 주의
 - 요청 저장이 필요 없는 API 서버라면 `NullRequestCache`로 저장을 끌 수 있다.
@@ -3843,11 +3850,11 @@ if (token != null && jwtTokenProvider.isValid(token)) {
 ## URL 규칙과 비교
 - URL 규칙(`requestMatchers("/api/admin/**").hasRole("ADMIN")`)은 한눈에 보이고 경로 단위로 막는다.
 - 메서드 보안은 같은 서비스가 여러 경로에서 불려도 한곳에서 지킨다.
-- 소유자 확인(내 글만 수정)은 DB를 조회해야 하므로 Service 안의 코드로 하는 편이 더 명확할 때가 많다.
+- 소유자 확인(내 글만 수정)처럼 DB 조회가 필요한 검사는 Service 코드나 커스텀 빈 호출(`@bean.check(...)`)로 하기도 한다.
 
 ## 주의
 - 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
-- SpEL 문자열 오타는 실행 시점에야 드러난다. 테스트로 확인한다.',
+- SpEL은 문자열이라 오타를 컴파일 때 잡지 못할 수 있다. 테스트로 확인한다.',
  '박물관을 떠올려 보세요. 입구에서 표를 확인하는 경비원(URL 규칙)이 있지만, 귀중품 보관실 문 앞에는 "직원만 출입"이라는 경비원이 따로 있어요. 어느 복도로 돌아오든 그 방에 들어가려면 결국 문 앞 경비원을 지나야 하죠. 메서드 보안이 그 문 앞 경비원이에요.
 
 ## 용어
@@ -3902,19 +3909,19 @@ public ProfileResponse getMyProfile(long userId) { ... }',
 
 -- data/seed/concepts/security/oauth2-login.md
 ('OAuth2 소셜 로그인', 'security', 'SENIOR',
- 'OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사용자를 인증하고, 우리 서버는 그 결과(사용자 정보)를 받아 로그인 처리하는 방식이다. 비밀번호를 우리 서버가 저장하지 않는다.',
+ 'OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사용자를 인증하고, 우리 서버는 그 결과(사용자 정보)를 받아 로그인 처리하는 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.',
  '우리 서비스가 직접 회원증을 만들지 않고, 구글 같은 큰 회사가 "이 사람 우리 회원 맞아요"라고 확인해 준 결과를 믿고 들여보내는 방식이에요. 사용자는 이미 있는 계정으로 바로 로그인할 수 있어요.', '`spring.security.oauth2.client.registration.[registrationId]`에 client-id·client-secret을 적으면 스프링 부트가 `ClientRegistration`을 만들고, `oauth2Login()`이 `/login/oauth2/code/{registrationId}`로 돌아오는 흐름을 처리한다.', 'OAuth 2.0 로그인은 인증을 외부 제공자에 위임해 비밀번호 관리를 덜어 내는 대신, 제공자 설정(엔드포인트·redirect URI·프록시 환경)을 정확히 맞추는 책임을 진다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.',
  '## 핵심
 - 흐름(Authorization Code): 로그인 버튼 → 제공자 로그인·동의 화면 → 우리 서버 콜백으로 인가 코드 전달 → 서버가 코드를 토큰으로 교환 → 사용자 정보 조회 → 우리 회원과 연결.
 - 스프링 시큐리티는 `spring-boot-starter-oauth2-client` + `spring.security.oauth2.client.registration.*` 설정 + `oauth2Login()`으로 이 흐름을 처리한다.
 - 구글·깃허브 등은 제공자 정보가 내장되어 있다. 카카오·네이버는 `provider` 설정을 직접 적는다.
-- 처음 로그인한 사용자는 `OAuth2UserService`를 구현해 우리 DB에 회원으로 저장(또는 기존 계정과 연결)한다.
+- `OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 우리 DB에 저장하거나 기존 계정과 연결하는 코드는 보통 이 단계나 로그인 성공 처리에 직접 둔다.
 
 ## 주의
-- client secret은 환경변수로 받는다. 저장소에 커밋하지 않는다.
+- client secret은 환경변수로 받고, 저장소에는 커밋하지 않기를 권한다.
 - 제공자 콘솔에 등록한 Redirect URI와 서버 설정이 정확히 같아야 한다.
-- SPA + JWT 구조라면 로그인 성공 핸들러에서 우리 토큰을 발급해 프론트로 넘기는 단계가 추가로 필요하다. 토큰을 URL 쿼리로 넘기면 기록에 남으므로 쿠키 등 다른 방법을 고려한다.
-- 이메일이 같다는 이유만으로 기존 계정과 자동 연결하면 계정 탈취로 이어질 수 있다. 제공자의 이메일 검증 여부를 확인한다.',
+- SPA + JWT 구조라면 로그인 성공 뒤 우리 토큰을 발급해 프론트로 넘기는 단계를 직접 구현해야 한다. 토큰을 URL 쿼리로 넘기면 기록에 남으므로 쿠키 등 다른 방법을 고려한다.
+- 이메일이 같다는 이유만으로 기존 계정과 자동 연결하는 것은 피하고, 제공자가 이메일을 검증했는지 확인한 뒤 연결하기를 권한다.',
  '호텔 체크인을 떠올려 보세요. 호텔이 손님 신분을 직접 조사하지 않고, 손님이 내민 여권(구글 계정)을 보고 "정부가 확인한 사람이니 믿자" 하고 방 열쇠를 줘요. 우리 서버는 호텔, 구글은 여권을 발급한 정부 역할이에요.
 
 ## 용어
@@ -3946,11 +3953,11 @@ public ProfileResponse getMyProfile(long userId) { ... }',
 - 스프링 부트 없이 쓰면 `OAuth2AuthorizedClientService`와 `OAuth2AuthorizedClientRepository` 빈까지 직접 구성해야 한다.
 
 ## 고르는 기준
-설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉽다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
+설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉬운 편이다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
 
 ## 위험
-- client-secret을 코드나 설정 파일에 그대로 두면 유출된다. 문서 예시 값은 자리표시일 뿐이므로 실제 값은 환경변수로 넣는다.
-- `user-name-attribute`를 잘못 지정하면 사용자 식별 기준이 흔들린다. 제공자의 식별자 속성(예: `sub`)을 확인하고 정한다.',
+- client-secret은 코드나 설정 파일에 그대로 두지 않기를 권한다. 문서 예시 값은 자리표시일 뿐이므로 실제 값은 환경변수로 넣는다.
+- `user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다. 제공자의 식별자 속성(예: `sub`)을 확인하고 정한다.',
  '# application.yml
 spring:
   security:
@@ -4043,17 +4050,17 @@ public class AuthService {
  '공항 보안 검색대처럼, 요청이 컨트롤러에 닿기 전에 여러 검사대를 차례로 지나게 하는 장치예요. 어떤 검사대를 어떤 순서로 둘지 정한 목록이 SecurityFilterChain이에요.', '`FilterChainProxy`는 요청마다 맞는 `SecurityFilterChain`을 골라 그 안의 보안 필터(`CsrfFilter`, `UsernamePasswordAuthenticationFilter`, `AuthorizationFilter` 등)를 정해진 순서로 실행한다. 체인은 `HttpSecurity`로 만들어 `@Bean`으로 등록한다.', '보안을 서블릿 컨테이너가 아니라 스프링 빈 안의 필터 체인으로 관리해 의존성 주입·요청 조건 매칭·체인 분리를 얻었다. 대신 필터 순서와 중복 등록 같은 함정을 개발자가 이해하고 있어야 한다.',
  '## 핵심
 - `HttpSecurity`로 CSRF, 세션 정책, URL별 권한, 커스텀 필터 위치를 정한다.
-- JWT 방식 API 서버는 보통 세션을 쓰지 않고(STATELESS), CSRF를 끄고, JWT 검증 필터를 `UsernamePasswordAuthenticationFilter` 앞에 둔다.
+- JWT 방식 API 서버는 보통 세션을 쓰지 않고(STATELESS), CSRF를 끄고, JWT 검증 필터를 `addFilterBefore`로 `UsernamePasswordAuthenticationFilter` 앞에 두는 구성을 많이 쓴다.
 - 401·403 응답 형식은 `AuthenticationEntryPoint`, `AccessDeniedHandler`로 바꾼다.
 
 ## Security 6(Boot 3)에서 바뀐 점
 - `WebSecurityConfigurerAdapter`를 상속해 `configure(HttpSecurity)`를 오버라이드하는 방식은 **제거되었다**. `SecurityFilterChain`을 `@Bean`으로 등록한다.
 - `authorizeRequests` → `authorizeHttpRequests`, `antMatchers`·`mvcMatchers` → `requestMatchers`.
 - `.and()`로 잇는 체인 대신 람다 DSL(`csrf(csrf -> csrf.disable())`)을 쓴다. 예전 방식은 사용 중단되었다.
-- AI가 Boot 2 시절 예제를 내면 위 세 가지가 섞여 컴파일 오류가 난다.
+- AI가 Boot 2 시절 예제를 내면 위 세 가지가 섞여 컴파일되지 않을 수 있다.
 
 ## 주의
-- `permitAll` 경로 목록이 넓으면 보호해야 할 API가 열린다. 기본은 `authenticated()`로 두고 공개 경로만 연다.
+- `permitAll` 경로 목록이 넓으면 보호해야 할 API까지 열릴 수 있으니 주의한다. 기본은 `authenticated()`로 두고 공개 경로만 연다.
 - 규칙은 위에서부터 처음 맞는 것이 적용된다. `anyRequest()`는 마지막에 둔다.
 - 세션 쿠키 기반 인증이라면 CSRF를 끄면 안 된다.',
  '공항을 떠올려 보세요. 탑승구에 가기 전에 신분증 확인, 짐 검사, 몸 검색을 차례로 지나요. 순서가 바뀌면 곤란하겠죠. 신분을 확인하기도 전에 "이 사람은 1등석 라운지 출입 가능"이라고 판단할 수는 없으니까요.
@@ -4217,7 +4224,7 @@ class ArticleSecurityTest {
 - `NEVER`로 두어도 인증 뒤 원래 요청으로 돌아가려고 요청을 세션에 저장하면서 세션이 생길 수 있다.
 
 ## 주의
-- STATELESS로 바꿨다면 CSRF 설정도 함께 다시 본다. 세션 기반 설정을 그대로 두는 AI 코드가 흔하다. 다만 쿠키로 인증하는 경로가 남아 있다면 CSRF 보호를 끄지 않는다.
+- STATELESS로 바꿨다면 CSRF 설정도 함께 다시 본다. 다만 쿠키로 인증하는 경로가 남아 있다면 CSRF 보호를 끄지 않는다.
 - 세션 고정 보호를 `none`으로 끄면 앱이 공격에 취약해진다. 권장되지 않는다.
 - 사용자 정의 `UserDetails`로 동시 세션 제어를 쓰면 `equals()`와 `hashCode()`를 재정의한다.',
  '웹 서버는 기본적으로 요청 하나하나를 따로 받아요. 그래서 "방금 로그인한 사람"을 기억하려면 어딘가에 적어 둬야 해요. 스프링 시큐리티는 기본으로 그 기록을 세션이라는 서버 쪽 저장 공간에 둬요.
@@ -4226,10 +4233,11 @@ class ArticleSecurityTest {
 
 ## 용어
 - **세션(HttpSession)**: 서버가 사용자별로 정보를 잠깐 보관하는 공간이에요.
+- **JWT**: 서버가 서명해 발급하는 로그인 증명 토큰이에요. 요청마다 함께 보내 "나는 로그인한 누구"임을 보여 줘요.
 - **STATELESS**: 서버가 요청 사이에 인증 상태를 보관하지 않는다는 뜻이에요.
 - **세션 고정 공격**: 공격자가 미리 정한 세션 번호를 피해자가 로그인할 때 그대로 쓰게 만드는 공격이에요.
 
-JWT로 로그인하는 API를 AI로 만들면 보안 설정에 `SessionCreationPolicy.STATELESS`가 거의 항상 들어 있어요. 이 한 줄이 "장부를 쓰지 않는다"는 뜻이라는 것만 알아도 설정이 훨씬 읽기 쉬워져요.', '## 핵심
+JWT로 로그인하는 API의 보안 설정에 `SessionCreationPolicy.STATELESS`가 있다면, 이 한 줄이 "장부를 쓰지 않는다"는 뜻이라는 것만 알아도 설정이 훨씬 읽기 쉬워져요.', '## 핵심
 기본 설정에서 스프링 시큐리티는 인증된 `SecurityContext`를 HTTP 세션에 저장한다. `SessionCreationPolicy.STATELESS`를 주면 세션을 만들지 않는다. 내부적으로는 `NullSecurityContextRepository`를 써서 컨텍스트를 저장하지 않고, 요청을 세션에 저장하는 일도 막는다.
 
 ## 순서
@@ -4535,7 +4543,6 @@ MyBatis는 키 생성을 직접 하지 않고 JDBC 드라이버의 `getGenerated
 - `<selectKey keyProperty order>`: 키를 구하는 별도 SQL을 둔다. `order="BEFORE"`면 키를 먼저 조회해 프로퍼티에 넣은 뒤 INSERT를 실행하고, `AFTER`면 INSERT 뒤에 selectKey를 실행한다. 자동 생성 키가 없는 DB에서 비슷한 효과를 낸다.
 
 ## 위험
-- `keyColumn`은 PostgreSQL처럼 키 칼럼이 첫 칼럼이 아닌 DB에서 필요하다.
 - 오라클 같은 DB는 insert 구문 안에서 일관된 호출 형태로 키를 처리하므로, 키를 얻는 방식이 DB마다 다르다는 점을 매퍼를 옮길 때 다시 확인해야 한다.',
  'public class PostInsert {            // 키를 받으려면 가변 객체
     private Long id;
@@ -4870,7 +4877,7 @@ offset 계산을 SQL 밖에서 하는 이유는 SQL에는 값만 바인딩하는
 MyBatis는 페이징 전용 문법을 두지 않고 SQL을 그대로 쓰게 한다. 대신 `<sql>` 조각을 로딩 시점에 정적으로 끼워 넣는 재사용 수단을 준다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
 
 ## 포기한 것
-SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 뒤쪽은 무시된다.
+SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 databaseId가 없는 쪽이 무시된다.
 
 ## 다른 선택지와 위험
 - 정렬을 `${}`로 바꾸는 것은 빠른 방법이지만, 문서가 경고하듯 사용자 입력을 그대로 넘기면 SQL 주입에 노출된다.
@@ -5275,6 +5282,7 @@ export function useFetch(loader) {
 ## 용어
 - 반응형 상태: Vue가 변화를 지켜보는 값이에요. `ref()`나 `reactive()`로 만들어요.
 - 부수 효과: DOM을 바꾸거나 비동기 작업 결과로 다른 상태를 바꾸는 것처럼, 값을 계산하는 것 말고 다른 일을 하는 것이에요.
+- 선언적: 계산 순서를 일일이 시키지 않고 "이 값은 저 값들로 이렇게 만든다"는 관계만 적어 두는 방식이에요.
 - 콜백: 값이 바뀌었을 때 실행해 달라고 watch에 넘기는 함수예요. 새 값과 이전 값을 받아요.
 
 ## 언제 보게 되나
@@ -6308,7 +6316,7 @@ EXPLAIN FORMAT=JSON SELECT id, title FROM post WHERE author_id = 1;',
 -- data/seed/concepts/database/group-by-aggregate.md
 ('GROUP BY와 집계 함수', 'database', 'BEGINNER',
  '집계 함수(COUNT·SUM·AVG·MAX·MIN)는 여러 행의 값을 하나로 줄인다. GROUP BY와 함께 쓰면 "글마다 댓글 수"처럼 묶음별 통계를 한 번의 쿼리로 구할 수 있다.',
- '반 학생들의 점수를 "반마다 평균", "반마다 인원수"처럼 묶어서 한 줄로 줄여 주는 계산이에요. 묶는 기준을 GROUP BY에 적어요.', '`GROUP BY` 컬럼으로 행을 묶고, 묶음마다 `COUNT()`·`SUM()`·`AVG()`·`MAX()`·`MIN()`으로 값을 하나 계산한다. `COUNT(*)`와 `COUNT(col)`은 `NULL` 처리 방식이 다르다.', '집계 함수가 `NULL`을 무시하고 빈 입력에 `NULL`을 돌려주는 규칙은 SQL의 일관성을 지키지만, 그 결과를 받는 애플리케이션이 0과 "값 없음"을 직접 구분해야 하는 부담을 남긴다.',
+ '반 학생들의 점수를 "반마다 평균", "반마다 인원수"처럼 묶어서 한 줄로 줄여 주는 계산이에요. 묶는 기준을 GROUP BY에 적어요.', '`GROUP BY` 컬럼으로 행을 묶고, 묶음마다 `COUNT()`·`SUM()`·`AVG()`·`MAX()`·`MIN()`으로 값을 하나 계산한다. `COUNT(*)`와 `COUNT(col)`은 `NULL` 처리 방식이 다르다.', '집계 함수가 `NULL`을 무시하고 빈 입력에 `NULL`을 돌려주는(`COUNT`는 0) 규칙은 SQL의 일관성을 지키지만, 그 결과를 받는 애플리케이션이 0과 "값 없음"을 직접 구분해야 하는 부담을 남긴다.',
  '## 핵심
 - 목록 화면에 "글마다 댓글 수"를 붙일 때, 글마다 `COUNT` 쿼리를 따로 보내지 않고 `GROUP BY` 한 번으로 묶음별 숫자를 구한다.
 - `COUNT(*)`는 행 수를, `COUNT(col)`은 `col`이 `NULL`이 아닌 행 수를 센다. `SUM`·`AVG`·`MAX`·`MIN`도 `NULL`은 빼고 계산한다.
@@ -6469,7 +6477,7 @@ EXPLAIN SELECT id, joined_on FROM member WHERE first_name = ''Minsu'';',
  '격리 수준은 동시에 도는 트랜잭션들이 서로의 변경을 얼마나 보게 할지 정하는 설정이다. InnoDB는 네 가지를 제공하고 기본값은 REPEATABLE READ이며, 성능과 일관성 사이에서 고른다.',
  '여러 사람이 같은 장부를 동시에 고칠 때, 남이 고치는 중인 내용을 언제부터 볼 수 있게 할지 정하는 규칙이에요. 엄격할수록 헷갈림은 줄지만 서로 기다리는 일이 늘어요.', '스프링에서는 `@Transactional(isolation = Isolation.READ_COMMITTED)`처럼 메서드마다 격리 수준을 정하고, 적지 않으면 MySQL 기본값 `REPEATABLE READ`를 따른다. 현재 값은 `SELECT @@transaction_isolation`으로 확인한다.', '격리 수준은 "한 트랜잭션 안에서 결과가 흔들리지 않음"과 "잠금·대기 비용"을 맞바꾸는 손잡이다. 기본 `REPEATABLE READ`는 일관된 스냅샷을 얻는 대신 잠금 범위가 넓고, `READ COMMITTED`는 잠금을 줄이는 대신 조회마다 결과가 달라질 수 있다.',
  '## 핵심
-- 격리 수준은 한 트랜잭션이 다른 트랜잭션의 커밋된 변경을 언제부터 보느냐를 정한다. 단계는 `READ UNCOMMITTED`, `READ COMMITTED`, `REPEATABLE READ`, `SERIALIZABLE` 네 가지이고 InnoDB 기본값은 `REPEATABLE READ`다.
+- 격리 수준은 한 트랜잭션이 다른 트랜잭션의 변경을 언제부터, 커밋 전 값까지 볼지를 정한다. 단계는 `READ UNCOMMITTED`, `READ COMMITTED`, `REPEATABLE READ`, `SERIALIZABLE` 네 가지이고 InnoDB 기본값은 `REPEATABLE READ`다.
 - 스프링 `@Transactional`은 격리 수준을 적지 않으면(`Isolation.DEFAULT`) DB 설정을 그대로 따른다. 메서드마다 바꾸려면 `@Transactional(isolation = Isolation.READ_COMMITTED)`처럼 적는다.
 - `REPEATABLE READ`에서는 한 트랜잭션 안에서 같은 조회를 반복해도 처음 읽은 기준(스냅샷)으로 같은 결과가 나온다.
 - `READ COMMITTED`에서는 조회할 때마다 그 순간까지 커밋된 값을 본다.
@@ -7307,8 +7315,8 @@ export default async function fetchUser(id) {
 }
 
 // views/profile.js : 가져오기, 이름 바꾸기, 모듈 객체, 동적 import
-import fetchUser, { PAGE_SIZE as size, userUrl } from "./api/user.js";
-import * as userApi from "./api/user.js";
+import fetchUser, { PAGE_SIZE as size, userUrl } from "../api/user.js";
+import * as userApi from "../api/user.js";
 
 export async function showProfile(id) {
   console.log(userUrl(id), size);
@@ -7446,7 +7454,7 @@ log("3 주 프로그램 끝");
 - TypeError: 없는 것의 속성을 읽으려 할 때 나는 대표적인 오류
 
 ## 언제 보게 되나
-Vue 화면은 서버 응답이 오기 전에 먼저 그려져요. 그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드가 자주 나와요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.', '## 핵심
+서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드가 자주 나와요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.', '## 핵심
 - 세 가지 모양이 있다: 속성 `a?.b`, 계산된 속성·배열 `a?.[expr]`, 호출 `a?.(args)`.
 - `a?.b`는 개념상 `a === null || a === undefined ? undefined : a.b`와 같다. 다만 실제로 임시 변수를 만들지는 않는다.
 - 여러 단계를 이어 쓸 수 있다: `order.customer?.address?.city`.
@@ -7907,7 +7915,6 @@ merge는 양쪽 커밋을 그대로 두고 부모 둘을 가진 커밋으로 잇
 - `--squash`: 결과를 스테이징만 하고 `MERGE_HEAD`를 남기지 않아 커밋 하나로 만든다. 다만 Git은 이것을 병합으로 기록하지 않는다.
 
 ## 위험
-- 3방향 병합은 두 끝과 공통 조상만 본다. 한쪽에서 바꿨다가 되돌린 변경이 다른 쪽에도 같이 들어 있으면 결과에 남을 수 있다.
 - `-s ours`는 상대 브랜치의 변경을 전부 버리고, `-X ours`는 충돌한 부분만 내 쪽으로 정한다. 이름이 비슷해 AI 코드나 답변에서 혼동하기 쉽다.',
  '# 내 기능 브랜치에서 작업 중
 git switch feature/login
@@ -8487,12 +8494,12 @@ printId(101);',
 매핑된 타입은 인덱스 시그니처 문법을 바탕으로, 정해진 키 유니언을 돌며 새 객체 타입을 계산한다. 원본 타입에서 파생하므로 속성이 추가·삭제되면 결과도 따라간다. 대신 결과 모양이 소스에 펼쳐져 있지 않아, 읽는 사람이 변환 규칙을 머릿속에서 실행해야 한다.
 
 ## 다른 선택지
-- 키를 걸러야 하면 `as` 절에서 조건부 타입으로 `never`를 만들어 뺀다 (`RemoveKindField`).
+- 키를 걸러야 하면 `as` 절에서 조건부 타입으로 `never`를 만들어 뺀다 (예제의 `RemoveKind`).
 - 키 유니언이 꼭 `keyof`일 필요는 없다. `EventConfig`처럼 이벤트 타입들의 유니언을 돌며 각 `kind` 값을 키로 쓰는 핸들러 객체를 만들 수 있다.
-- 값 쪽에 조건부 타입을 넣으면 속성 타입에 따라 다른 결과를 낸다. `ExtractPII`는 `pii: true`인 속성만 `true`로 표시한다.
+- 값 쪽에 조건부 타입을 넣으면 속성 타입에 따라 다른 결과를 낸다. 예를 들어 `pii: true`인 속성만 `true`로 표시하는 타입을 만들 수 있다.
 
 ## 위험
-`as` 절은 TypeScript 4.1부터라 그보다 낮은 버전에서는 쓸 수 없다. `-readonly`로 만든 가변 타입은 원래 잠가 둔 속성을 바꿀 수 있는 경로를 열어 주므로, 쓰는 범위를 좁혀 둔다. 조건부 타입까지 겹친 매핑은 결과 타입을 주석이나 테스트용 대입으로 고정해 두어야 의도와 어긋날 때 알아챌 수 있다.',
+`-readonly`로 만든 가변 타입은 원래 잠가 둔 속성을 바꿀 수 있는 경로를 열어 주므로, 쓰는 범위를 좁혀 둔다. 조건부 타입까지 겹친 매핑은 결과 타입을 주석이나 테스트용 대입으로 고정해 두어야 의도와 어긋날 때 알아챌 수 있다.',
  '// 1) 모든 속성의 타입을 boolean으로 바꾸기
 type OptionsFlags<T> = {
   [P in keyof T]: boolean;
@@ -8833,7 +8840,7 @@ console.log(upperSafe("ts"), titleLength(title));',
 -- data/seed/concepts/typescript/ts-generics.md
 ('TypeScript 제네릭', 'typescript', 'JUNIOR',
  '제네릭은 함수·인터페이스·클래스가 다룰 타입을 `<Type>` 매개변수로 받아, 여러 타입에 쓰면서도 입력과 출력 타입의 연결을 잃지 않게 한다. `any`로 받으면 사라지는 타입 정보를 지킨다.',
- '제네릭은 ''무엇이든 담을 수 있지만, 담은 것이 무엇인지는 기억하는 상자''예요. 숫자를 넣으면 꺼낼 때도 숫자라고 TypeScript가 알고 있어요.', '`<Type>`으로 타입 매개변수를 선언하고 `identity<string>(...)` 또는 인자 추론으로 채운다. `extends`로 제약을 걸고 `Key extends keyof Type`으로 키를 제한한다.', '제네릭은 `any`가 버리는 입력·출력 타입의 연결을 지키는 대신, 제약이 없으면 본문에서 아무 멤버도 쓸 수 없게 한다. 제약과 기본값으로 그 균형을 맞춘다.',
+ '제네릭은 ''무엇이든 담을 수 있지만, 담은 것이 무엇인지는 기억하는 상자''예요. 숫자를 넣으면 꺼낼 때도 숫자라고 TypeScript가 알고 있어요.', '`<Type>`으로 타입 매개변수를 선언하고 `identity<string>(...)` 또는 인자 추론으로 채운다. `extends`로 제약을 걸고 `Key extends keyof Type`으로 키를 제한한다.', '제네릭은 `any`가 버리는 입력·출력 타입의 연결을 지키는 대신, 제약이 없으면 본문에서 아무 멤버도 쓸 수 없게 한다. 제약(`extends`)으로 그 균형을 맞춘다.',
  '## 핵심
 - `function identity<Type>(arg: Type): Type`는 호출한 쪽의 타입을 받아 반환 타입에 그대로 쓴다.
 - 호출할 때 `identity<string>("a")`처럼 직접 지정하거나, `identity("a")`처럼 인자에서 추론하게 둔다. 추론이 실패하는 복잡한 경우에만 직접 적는다.
@@ -9317,7 +9324,7 @@ export default function SignupForm() {
 -- data/seed/concepts/react/custom-hook.md
 ('커스텀 훅과 Hook 규칙', 'react', 'JUNIOR',
  '커스텀 훅은 이름이 `use`로 시작하고 안에서 다른 Hook을 부르는 함수로, 여러 컴포넌트가 쓰는 상태 로직을 재사용하게 한다. 공유되는 것은 로직이지 state 자체가 아니다.',
- '커스텀 훅은 여러 컴포넌트에서 똑같이 쓰는 동작을 하나로 묶어 둔 "나만의 Hook"이에요. 이름을 `use`로 시작하게 지어서 React와 도구가 Hook임을 알아보게 해요.', '커스텀 훅은 `useState`·`useEffect` 같은 Hook을 부르는 `useXxx` 함수다. 반환값은 불리언이나 객체 등 무엇이든 되고, 호출할 때마다 state와 Effect가 독립적으로 생긴다.', '커스텀 훅은 Effect 같은 구현 세부를 숨기고 컴포넌트가 의도만 드러내게 한다. 대신 지나치게 추상적이거나 생명주기를 흉내 내는 훅은 의존성 검사를 무력화해 더 큰 문제를 만든다.',
+ '커스텀 훅은 여러 컴포넌트에서 똑같이 쓰는 동작을 하나로 묶어 둔 "나만의 Hook"이에요. 이름을 `use`로 시작하게 지어서 React와 도구가 Hook임을 알아보게 해요.', '커스텀 훅은 `useState`·`useEffect` 같은 Hook을 부르는 `useXxx` 함수다. 반환값은 불리언이나 객체 등 무엇이든 되고, 호출할 때마다 state와 Effect가 독립적으로 생긴다.', '커스텀 훅은 Effect 같은 구현 세부를 숨기고 컴포넌트가 의도만 드러내게 한다. 대신 생명주기를 흉내 내는 훅은 린터가 의존성을 검사하지 못하게 해 더 큰 문제를 만든다.',
  '## 핵심
 - 이름은 `use` 다음에 대문자로 짓는다(`useOnlineStatus`). React 린트는 이 이름을 보고 Hook 호출 규칙을 검사한다.
 - Hook과 컴포넌트만 다른 Hook을 부를 수 있다. Hook을 하나도 부르지 않는 함수는 `use`를 붙이지 않고 일반 함수(`getSorted`)로 둔다.
@@ -9579,6 +9586,7 @@ Vue의 props와 거의 같은 역할이고, 태그 사이에 내용을 끼워 �
 ## 용어
 - props: 부모가 자식 컴포넌트에 넘기는 값들을 담은 객체예요.
 - 구조 분해: `{ person, size }`처럼 객체에서 필요한 값만 이름으로 꺼내는 자바스크립트 문법이에요.
+- JSX: 자바스크립트 안에 `<Avatar />`처럼 HTML과 비슷한 모양으로 화면을 적는 문법이에요.
 - children: 컴포넌트 태그 사이에 넣은 JSX예요. 카드·패널처럼 틀만 정하고 내용은 부모가 채우는 컴포넌트에서 자주 봐요.
 
 AI가 만든 코드에서 `function Something({ ... })`처럼 함수 괄호 안에 중괄호가 있으면 props를 받는 부분이에요.', '## 핵심
@@ -10019,7 +10027,7 @@ export default function TodoApp() {
 - RFC 4648은 참조하는 명세가 요구하지 않는 한 줄바꿈을 넣지 않는다고 정한다. MIME 형식처럼 줄 길이를 제한하는 명세는 예외다.
 
 ## 주의
-- 디코딩한 결과를 문자열로 만들 때도 `StandardCharsets.UTF_8`을 명시한다.
+- 디코딩한 결과를 문자열로 만들 때도 `StandardCharsets.UTF_8`을 명시하는 편이 안전하다.
 - "인코딩했으니 안전하다"는 오해가 흔하다. AI가 만든 코드에서 비밀번호를 Base64로만 바꿔 저장하는 경우가 있는데, 비밀번호는 해시 함수로 저장한다.', 'Base64의 설계 목표는 데이터를 이해하지 못하는 경로에서도 손상 없이 운반하는 것이다. 그래서 크기 증가를 받아들이고, 안전하게 지나가는 문자만 골랐다. RFC 4648은 이 인코딩이 계산적 기밀성을 전혀 제공하지 않는다고 분명히 적는다.
 
 ## 다른 선택지
@@ -10421,13 +10429,13 @@ Cache-Control: no-store',
 해결 방법은 칠판 앞에 한 번에 한 명만 서게 하는 거예요. 먼저 온 사람이 숫자를 고치고 비켜 줘야 다음 사람이 봐요. 자바의 `synchronized`가 이런 차례 지키기 역할을 해요.
 
 ## 용어
-- **스레드**: 프로그램 안에서 동시에 일하는 작업자 한 명이에요. 서버는 요청마다 스레드로 처리해요.
+- **스레드**: 프로그램 안에서 동시에 일하는 작업자 한 명이에요. 서버는 보통 여러 요청을 여러 스레드로 나눠 처리해요.
 - **공유 데이터**: 여러 스레드가 함께 보는 변수나 객체예요.
 - **동기화**: 스레드가 차례를 지키거나 서로의 변경을 보게 만드는 장치예요.
 - **원자적**: 중간에 끼어들 수 없이 한 번에 끝나는 동작이에요.
 
 조회수·좋아요 수가 동시 요청에서 가끔 덜 올라갈 때, 테스트는 통과하는데 운영에서만 숫자가 어긋날 때 만나게 돼요.', '## 순서
-`count++` 한 줄은 실제로 세 단계다.
+`count++` 한 줄을 읽기 → 더하기 → 쓰기로 나눠 보면 문제가 보인다.
 1. 스레드 A가 `count`(10)를 읽는다.
 2. 스레드 B도 `count`(10)를 읽는다.
 3. A가 11을 쓰고, B도 11을 쓴다. 증가 하나가 사라진다.
@@ -10663,7 +10671,7 @@ ClientHello
 
 ## 주의
 - charset 없이 `getBytes()`·`new String(bytes)`를 쓰면 실행 환경 기본값에 따라 결과가 달라질 수 있다.
-- 한글 3바이트를 기준으로 바이트 단위 길이를 계산해 글자 중간을 자르면 깨진 바이트열이 된다.', 'UTF-8은 인코딩 단위가 1옥텟이라 바이트 순서(엔디언)를 따질 필요가 없고, 그래서 BOM도 필요 없다. 이어지는 바이트가 항상 `10`으로 시작하므로 스트림 중간에서 읽기 시작해도 다음 글자의 시작을 찾을 수 있다. 대가는 가변 길이라는 점이다. 글자 수 세기나 n번째 글자 접근은 처음부터 훑어야 한다.
+- 한글 3바이트를 기준으로 바이트 단위 길이를 계산해 글자 중간을 자르면 깨진 바이트열이 된다.', 'UTF-8은 인코딩 단위가 1옥텟이라 바이트 순서(엔디언)를 따질 필요가 없고, 그래서 BOM도 필요 없다. 이어지는 바이트가 항상 `10`으로 시작하므로 스트림 중간에서 읽기 시작해도 다음 글자의 시작을 찾을 수 있다. 대가는 가변 길이라는 점이다. 글자 수 세기나 n번째 글자 접근에는 앞에서부터 훑는 비용이 든다고 보고 설계한다.
 
 ## 위험
 - RFC 3629는 디코더가 잘못된 바이트열을 거부해야 한다고 강조한다. `C0 80` 같은 과도하게 긴 표현을 U+0000으로 받아들이면, 문자열 검사(예: 경로 구분자·NUL 필터)를 통과한 뒤 다른 의미로 해석되는 보안 문제가 생긴다.

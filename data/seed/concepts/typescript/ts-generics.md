@@ -32,7 +32,7 @@ reference: https://www.typescriptlang.org/docs/handbook/2/generics.html
 
 ## summary-senior
 
-제네릭은 `any`가 버리는 입력·출력 타입의 연결을 지키는 대신, 제약이 없으면 본문에서 아무 멤버도 쓸 수 없게 한다. 제약과 기본값으로 그 균형을 맞춘다.
+제네릭은 `any`가 버리는 입력·출력 타입의 연결을 지키는 대신, 제약이 없으면 본문에서 아무 멤버도 쓸 수 없게 한다. 제약(`extends`)으로 그 균형을 맞춘다.
 
 ## body-beginner
 

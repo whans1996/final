@@ -48,7 +48,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 - TypeError: 없는 것의 속성을 읽으려 할 때 나는 대표적인 오류
 
 ## 언제 보게 되나
-Vue 화면은 서버 응답이 오기 전에 먼저 그려져요. 그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드가 자주 나와요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.
+서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드가 자주 나와요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.
 
 ## body-junior
 

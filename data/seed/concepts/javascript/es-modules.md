@@ -111,8 +111,8 @@ export default async function fetchUser(id) {
 
 ```js
 // views/profile.js : 가져오기, 이름 바꾸기, 모듈 객체, 동적 import
-import fetchUser, { PAGE_SIZE as size, userUrl } from "./api/user.js";
-import * as userApi from "./api/user.js";
+import fetchUser, { PAGE_SIZE as size, userUrl } from "../api/user.js";
+import * as userApi from "../api/user.js";
 
 export async function showProfile(id) {
   console.log(userUrl(id), size);

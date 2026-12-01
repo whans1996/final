@@ -7,7 +7,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/oauth2/login
 
 ## summary
 
-OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사용자를 인증하고, 우리 서버는 그 결과(사용자 정보)를 받아 로그인 처리하는 방식이다. 비밀번호를 우리 서버가 저장하지 않는다.
+OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사용자를 인증하고, 우리 서버는 그 결과(사용자 정보)를 받아 로그인 처리하는 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.
 
 ## body
 
@@ -15,13 +15,13 @@ OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사�
 - 흐름(Authorization Code): 로그인 버튼 → 제공자 로그인·동의 화면 → 우리 서버 콜백으로 인가 코드 전달 → 서버가 코드를 토큰으로 교환 → 사용자 정보 조회 → 우리 회원과 연결.
 - 스프링 시큐리티는 `spring-boot-starter-oauth2-client` + `spring.security.oauth2.client.registration.*` 설정 + `oauth2Login()`으로 이 흐름을 처리한다.
 - 구글·깃허브 등은 제공자 정보가 내장되어 있다. 카카오·네이버는 `provider` 설정을 직접 적는다.
-- 처음 로그인한 사용자는 `OAuth2UserService`를 구현해 우리 DB에 회원으로 저장(또는 기존 계정과 연결)한다.
+- `OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 우리 DB에 저장하거나 기존 계정과 연결하는 코드는 보통 이 단계나 로그인 성공 처리에 직접 둔다.
 
 ## 주의
-- client secret은 환경변수로 받는다. 저장소에 커밋하지 않는다.
+- client secret은 환경변수로 받고, 저장소에는 커밋하지 않기를 권한다.
 - 제공자 콘솔에 등록한 Redirect URI와 서버 설정이 정확히 같아야 한다.
-- SPA + JWT 구조라면 로그인 성공 핸들러에서 우리 토큰을 발급해 프론트로 넘기는 단계가 추가로 필요하다. 토큰을 URL 쿼리로 넘기면 기록에 남으므로 쿠키 등 다른 방법을 고려한다.
-- 이메일이 같다는 이유만으로 기존 계정과 자동 연결하면 계정 탈취로 이어질 수 있다. 제공자의 이메일 검증 여부를 확인한다.
+- SPA + JWT 구조라면 로그인 성공 뒤 우리 토큰을 발급해 프론트로 넘기는 단계를 직접 구현해야 한다. 토큰을 URL 쿼리로 넘기면 기록에 남으므로 쿠키 등 다른 방법을 고려한다.
+- 이메일이 같다는 이유만으로 기존 계정과 자동 연결하는 것은 피하고, 제공자가 이메일을 검증했는지 확인한 뒤 연결하기를 권한다.
 
 ## summary-beginner
 
@@ -76,11 +76,11 @@ OAuth 2.0 로그인은 인증을 외부 제공자에 위임해 비밀번호 관�
 - 스프링 부트 없이 쓰면 `OAuth2AuthorizedClientService`와 `OAuth2AuthorizedClientRepository` 빈까지 직접 구성해야 한다.
 
 ## 고르는 기준
-설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉽다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
+설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉬운 편이다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
 
 ## 위험
-- client-secret을 코드나 설정 파일에 그대로 두면 유출된다. 문서 예시 값은 자리표시일 뿐이므로 실제 값은 환경변수로 넣는다.
-- `user-name-attribute`를 잘못 지정하면 사용자 식별 기준이 흔들린다. 제공자의 식별자 속성(예: `sub`)을 확인하고 정한다.
+- client-secret은 코드나 설정 파일에 그대로 두지 않기를 권한다. 문서 예시 값은 자리표시일 뿐이므로 실제 값은 환경변수로 넣는다.
+- `user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다. 제공자의 식별자 속성(예: `sub`)을 확인하고 정한다.
 
 ## example
 
