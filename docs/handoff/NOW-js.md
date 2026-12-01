@@ -1,29 +1,27 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-01 13:46 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-243-admin-challenge-tw
+갱신: 2026-12-01 13:49 · 작업자: JoonseobKim · PC: js-home · 브랜치: develop
 
 ## 현재 기능
 
-**#243 관리자 챌린지 화면 Tailwind 이전** (F-29 다크 대비) · 이슈 PR, spec 없음, `Refs #243`(닫지 않음) · 브랜치 `feature/issue-243-admin-challenge-tw` · **PR #299** · CI ✅ · **Codex ✅ `71889cf`** (지적 없음)
+**없음 — #243 관리자 챌린지 화면 Tailwind 이전 PR #299 머지(12/01 13:48)** · 다음 B 항목 SF-2(12/10~12/11)는 K-3d 대기 · 지금 `develop`
 
 ## 진행
 
-- ✅ `AdminChallengeListView`·`EditView`(공통), `AdminChallengeTable`·`Form`·`StatusTabs`(A, 사용자 동의) → 토큰 클래스·BaseButton·BaseBadge (`4f99be0`), 로드맵·WBS AM-1 표기 (`5ba1ccf`)
-- ✅ `/pr-review`: verify all 통과, reviewer 반드시 수정 2(`tailwindMigration.spec.js` 39→44, 결정로그 새 행)·권장 4(th 구분선, 아이콘 text-lg, CD-1b spec 8절, 주석) 반영 (`543850c`)
-- ✅ PR 설명 `.harness/pr-issue-243.md` (제목 `refactor(F-29): 관리자 챌린지 목록·수정 화면을 Tailwind·토큰으로 이전 (#243)`)
-- ⏳ 화면 확인 못함: `.harness/auth.json` 로그인 만료 (ADMIN 계정 필요)
+- ✅ PR #299: 관리자 챌린지 view 2개 + A 컴포넌트 3개 → 토큰 클래스, `tailwindMigration.spec.js` 44개, 결정로그·로드맵·WBS·CD-1b spec 반영. CI ✅ · Codex ✅ `71889cf`
+- ✅ #243 댓글: 진행 알림 + 담당자를 whans1996으로 옮길지 질문 (답 대기, 이슈는 열어 둠 — FOLLOW_SYSTEM은 AM-1 뒤 A)
+- ⏭️ 화면 확인·SC-21 스크린샷 못함 (`.harness/auth.json` 로그인 만료) → ST-1 스크린샷 재촬영 때 SC-21(목록·수정·삭제 대화상자) 교체, 다크 1장 포함
 
 ## 바로 다음 할 일
 
-1. 사용자가 `node <scratchpad>/save-login.mjs`로 ADMIN 로그인 → ui-verifier로 `/admin/challenges`·`/new`·수정·삭제 대화상자 라이트·다크 × 1280·375 → `docs/산출물/screens/SC-21-*` 교체·06 SC-21 절 → `node scripts/pr-screens.mjs SC-21` → `gh pr edit --body-file`
-2. 스크린샷 붙인 뒤(또는 사용자가 생략하면 바로) GitHub에서 PR #299 본인 머지 (spec·로드맵 항목 없어 완료 표시 커밋 없음). SF-2는 K-3d(12/10) 뒤
+1. `/clear` → `/pickup`. B의 12/02~12/09가 빈 기간: 사용자와 정한다 (후보: #267 상대 확인 답 오면 닫기, ST-1 스크린샷 미리 찍기 — `node <scratchpad>/save-login.mjs`로 ADMIN `.harness/auth.json` 다시 만든 뒤 ui-verifier)
+2. 12/08 A→B E-2 넘겨받기 → EV-2 준비, 12/10 K-3d 넘겨받기 → SF-2 (`docs/specs/SF-1-seed-review-batch1.md` 9절 ③ 형식)
 
-## 막힌 점 / 결정 필요
-
-- #243 담당자를 AM-1 담당(whans1996)으로 옮길지 — PR 설명에서 물음
+## 막힌 점 / 결정 필요 — 없음
 
 ## 주의
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- SF-2도 SF-1 부록 형식(spec 9절 ③)과 작업표(`.harness/sf1/` 방식, `build.mjs` 뒤 반드시 `fill.mjs`)를 쓴다
+- SF-2도 SF-1 부록 형식과 작업표(`.harness/sf1/` 방식, `build.mjs` 뒤 반드시 `fill.mjs`)를 쓴다
+- 이 NOW 갱신은 develop 위 미커밋이다 → 다음 브랜치 첫 커밋에 넣는다
