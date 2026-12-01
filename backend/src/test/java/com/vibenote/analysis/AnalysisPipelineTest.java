@@ -366,6 +366,10 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
         // 선별 controller의 API 30개가 먼저, 선별 밖 5개가 뒤에 온다
         assertThat(flags.subList(0, 30)).containsOnly(true);
         assertThat(flags.subList(30, 35)).containsOnly(false);
+        // 구조 계산이 다시 훑는 controller 조회: 선별 여부와 상관없이 controller만, 내용·selected 포함
+        List<AnalysisFile> controllers = analysisService.findControllerFiles(id);
+        assertThat(controllers).hasSize(35).allMatch(f -> f.getContent() != null);
+        assertThat(controllers).filteredOn(f -> !f.isSelected()).hasSize(5);
     }
 
     @Test

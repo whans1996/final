@@ -244,7 +244,7 @@ class StructureServiceTest {
                         "요약", List.of(), List.of(), List.of(), ApiDetector.detect(files)));
         when(analysisService.checkViewableDetail(USER, 9)).thenReturn(detail);
         when(analysisService.findFiles(9)).thenReturn(files);
-        when(analysisService.findApiAndFlowFiles(9)).thenReturn(files);
+        when(analysisService.findControllerFiles(9)).thenReturn(files);
 
         AnalysisStructureResponse response = service().get(USER, 9);
 
@@ -277,7 +277,7 @@ class StructureServiceTest {
         detail.setOverview(new AnalysisOverview("요약", List.of(), List.of(), List.of(), List.of()));
         when(analysisService.checkViewableDetail(USER, 8)).thenReturn(detail);
         when(analysisService.findFiles(8)).thenReturn(files);
-        when(analysisService.findApiAndFlowFiles(8)).thenReturn(files);
+        when(analysisService.findControllerFiles(8)).thenReturn(files);
 
         AnalysisStructureResponse response = service().get(USER, 8);
 
@@ -306,7 +306,7 @@ class StructureServiceTest {
                         "요약", List.of(), List.of(), List.of(), ApiDetector.detect(apiFiles)));
         when(analysisService.checkViewableDetail(USER, id)).thenReturn(detail);
         when(analysisService.findFiles(id)).thenReturn(selected);
-        when(analysisService.findApiAndFlowFiles(id)).thenReturn(apiFiles);
+        when(analysisService.findControllerFiles(id)).thenReturn(apiFiles);
     }
 
     @Test
@@ -329,6 +329,9 @@ class StructureServiceTest {
                                                 + " void c() {} }"))));
 
         AnalysisStructureResponse response = service().get(USER, 11);
+
+        // 리뷰 지적: 다시 훑는 데는 controller만 필요하므로 선별 밖 service·mapper 내용은 읽지 않는다
+        verify(analysisService, org.mockito.Mockito.never()).findApiAndFlowFiles(11);
 
         assertThat(response.nodes()).extracting(StructureNode::fileId).containsExactly(10L);
         assertThat(response.edges()).noneMatch(e -> e.type() == EdgeType.HTTP);

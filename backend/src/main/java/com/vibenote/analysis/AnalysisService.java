@@ -330,6 +330,11 @@ public class AnalysisService {
         return analysisMapper.findApiAndFlowFiles(analysisId);
     }
 
+    /** controller 파일 전체(선별 밖 포함, content 포함). 구조 계산이 개요 API의 잘림·중복을 다시 훑는다 (F-26b AC10). */
+    public List<AnalysisFile> findControllerFiles(long analysisId) {
+        return analysisMapper.findControllerFiles(analysisId);
+    }
+
     /** 기준 분석의 설명을 안 바뀐 선별 파일에 복사한다 (EXPLAINING, P-1b AC3). 그사이 중단·삭제됐으면 하지 않는다. */
     @Transactional
     public void reuseExplanations(long analysisId) {

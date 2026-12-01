@@ -74,6 +74,12 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findApiAndFlowFiles(long analysisId);
 
+    /**
+     * controller layer 파일 전체(선별 여부와 상관없음, content·selected 포함), id 오름차순. 구조 계산이 API를 다시 훑는다 (F-26b
+     * AC10).
+     */
+    List<AnalysisFile> findControllerFiles(long analysisId);
+
     /** 분석의 선별 파일 목록(content 제외), id 오름차순 (F-06 AC10, F-26a AC8). */
     List<AnalysisFile> findFileSummaries(long analysisId);
 

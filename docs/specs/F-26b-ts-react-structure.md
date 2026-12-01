@@ -100,7 +100,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 - 새 조회 `AnalysisMapper.findApiAndFlowFiles(analysisId)` (4절). `ApiDetector.scan`은 이 목록을 **선별 파일 먼저, 그다음 선별 밖**(각각 id 순)으로 훑어 같은 method+path는 지금처럼 첫 것만 남기고 중복으로 보낸다. 결과 API에 `fileSelected`를 붙인다.
 - `ExplainPrompts.overviewInput`의 API 줄 경로는 인덱스 경로표에서 찾는다.
 - `FlowGenerator.call`·평가 러너의 흐름 입력 파일을 `findApiAndFlowFiles`로 바꾼다 (`FlowContextBuilder`는 그대로). 응답 단계의 `fileId`·`layer`는 선별 파일 경로에만 붙인다(선별 밖 파일 상세는 404라 흐름 탭 링크가 깨지지 않게, AC13 "실행 흐름 탭은 바뀌지 않는다". 12-01 구현 중 결정).
-- `StructureService.analyze`는 `incomplete`·`duplicates`를 같은 목록으로 다시 훑는다. `HttpLinker`는 맞은 API의 `fileId`가 구조 노드(선별 파일)에 없으면 간선 대신 `NOT_SELECTED`를 남긴다(AC10). 판정은 API의 `fileSelected == false`로 한다(앱에서는 "노드에 없음"과 같고, `null`인 옛 개요는 선별 파일 API뿐이다).
+- `StructureService.analyze`는 `incomplete`·`duplicates`를 controller 파일 전체(`findControllerFiles`, 선별 밖 포함. 리뷰 뒤 선별 밖 service·mapper 내용은 읽지 않게 좁힘)로 다시 훑는다. `HttpLinker`는 맞은 API의 `fileId`가 구조 노드(선별 파일)에 없으면 간선 대신 `NOT_SELECTED`를 남긴다(AC10). 판정은 API의 `fileSelected == false`로 한다(앱에서는 "노드에 없음"과 같고, `null`인 옛 개요는 선별 파일 API뿐이다).
 
 ### 5.6 readingOrder (#156, `ExplainPrompts`·`OverviewExplainer`·`prompts/overview/*.md`)
 

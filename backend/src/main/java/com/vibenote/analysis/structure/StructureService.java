@@ -57,7 +57,7 @@ public class StructureService {
         var files = analysisService.findFiles(analysisId);
         List<ApiEndpoint> apis = overview == null ? null : overview.apis();
         List<AnalysisFile> apiFiles =
-                apis == null ? List.of() : analysisService.findApiAndFlowFiles(analysisId);
+                apis == null ? List.of() : analysisService.findControllerFiles(analysisId);
         WorkBudget budget = analyzer.newBudget();
         AnalysisStructureResponse response = analyze(analyzer, files, apiFiles, apis, budget);
         return new Computed(response, !budget.exhausted());
@@ -67,7 +67,8 @@ public class StructureService {
      * 선별 파일과 개요의 API 목록으로 구조를 계산한다. 서비스와 평가 러너(SD-1 AC1, 보고서 {@code structure})가 같은 경로를 쓴다.
      *
      * @param files 선별 파일 (구조 노드)
-     * @param apiFiles 개요의 API를 탐지한 파일: 선별 파일 + 선별 밖 controller 등 (F-26b 5.5절). 잘림·중복을 다시 훑는 데 쓴다
+     * @param apiFiles 개요의 API를 탐지한 controller 파일(선별 밖 포함, F-26b 5.5절). 잘림·중복을 다시 훑는 데 쓴다. 다른 layer가
+     *     섞여도 controller만 본다
      * @param apis 개요의 API 목록. 개요가 없으면(진행 중) null이고 HTTP 판정을 건너뛴다
      */
     public static AnalysisStructureResponse analyze(
