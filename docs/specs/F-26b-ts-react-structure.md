@@ -75,7 +75,7 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 ### 5.1 토크나이저 TS·JSX 모드 (`structure/js/JsTokenizer`)
 
 - `tokenizeFile`이 확장자로 모드를 고른다: `.js`·`.mjs`·`.jsx` = JS+JSX, `.ts` = TS, `.tsx` = TS+JSX, `.vue`는 `<script>`의 `lang`(`ts` → TS, `tsx` → TS+JSX, 없으면 JS+JSX). 지금의 `TS_LANGS` 예외는 없앤다.
-- **JSX**: 식이 올 자리(정규식이 올 수 있는 자리와 같은 판정)에서 `<` 다음이 식별자·`>`이면 JSX 요소로 읽는다. 태그 이름·속성 이름은 토큰으로 내지 않고, 속성 문자열은 STRING 토큰, `{…}`은 재귀로 식 토큰을 낸다. 텍스트는 건너뛴다(줄 수만 센다). 닫는 태그 짝이 맞지 않으면 그 파일 PARSE_ERROR. `.ts` 모드에서는 JSX를 읽지 않는다(`<T>x` 단언). TS+JSX 모드에서 `<` 다음이 `식별자,`·`식별자 extends`이면 제네릭 화살표로 본다.
+- **JSX**: 식이 올 자리(정규식이 올 수 있는 자리와 같은 판정)에서 `<` 다음이 식별자·`>`이면 JSX 요소로 읽는다. 요소는 `( 0 , ( 식 ) , … )` 토큰으로 바꾼다: 태그·속성 이름·속성 문자열·텍스트는 토큰으로 내지 않고(텍스트는 줄 수만 센다), `{…}` 식만 재귀로 읽어 괄호로 감싸 쉼표로 잇는다. 식끼리 붙어 가짜 호출(`a (b)`)이 되지 않게 하고, 화살표 함수 범위 등 기존 선언 판정을 그대로 쓰기 위해서다. 바꾼 토큰은 길이 0이고 토큰 상한에 센다. 닫는 태그 짝이 맞지 않으면 그 파일 PARSE_ERROR. `.ts` 모드에서는 JSX를 읽지 않는다(`<T>x` 단언). TS+JSX 모드에서 `<` 다음이 `식별자,`·`식별자 extends`이면 제네릭 화살표로 본다.
 - JS(`.js`) 파일의 JSX는 식 자리 `<` + 식별자에서만 켜므로 기존 JS(비교 연산자는 값 뒤에만 옴)의 토큰 결과가 바뀌지 않는다. 기존 F-21a 토크나이저 테스트 전부가 회귀 기준이다.
 
 ### 5.2 타입 지우기 (`structure/js/TsTypeEraser`, 새 클래스)
@@ -133,10 +133,10 @@ F-26b ①은 **TS·TSX·JSX를 JS와 같은 구조 그래프에 넣고**(import 
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1 | `structure/js/JsTokenizerTsTest#AC1_*`, `StructureAnalyzerTsTest#AC1_*` | 단위 |
-| AC2 | `JsTokenizerJsxTest#AC2_*`, `StructureAnalyzerTsTest#AC2_*` | 단위 |
+| AC1 | `structure/js/JsTokenizerTsTest#AC1_*`, `JsModuleReaderTsTest#AC1_*`, `StructureAnalyzerTsTest#AC1_*` | 단위 |
+| AC2 | `JsTokenizerTsTest#AC2_*`, `StructureAnalyzerTsTest#AC2_*` | 단위 |
 | AC3 | `JsModuleReaderTest#AC3_*` | 단위 |
-| AC4 | `JsTokenizerTest#AC4_*` (기존 Vue TS PARSE_ERROR 테스트를 바꿈) | 단위 |
+| AC4 | `JsTokenizerTsTest#AC4_*` (기존 Vue TS PARSE_ERROR 테스트는 `JsTokenizerTest#AC5_vue의_script_lang_속성은_이름이_lang일_때만_본다`로 바꿈) | 단위 |
 | AC5 | `TsTypeEraserTest#AC5_*` (TS 변형 ↔ JS 원본 대조 표, 삼항·객체·case·라벨 음성 사례), `StructureAnalyzerTsTest#AC5_*` | 단위 |
 | AC6 | `ImportanceRankerTest#AC6_*` | 단위 |
 | AC7 | `FileSelectorTest#AC7_*`, `ImportanceRankerTest#AC7_*` + DS-09 수동 (PR 본문) | 단위 + 수동 |
