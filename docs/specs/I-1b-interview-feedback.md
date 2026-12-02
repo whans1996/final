@@ -263,10 +263,10 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 - [x] Flyway `V24__interview_answers.sql` (12-02 develop 최대 V23 확인. K-2a가 먼저 머지하면 번호만 바꾼다)
 - [ ] AC별 실패 테스트 작성 (red 확인) — BE AC1~AC11·FE AC12~AC17 작성. red를 먼저 확인한 것은 없고 구현과 함께 썼다. 구현 중 실제로 잡은 실패: MyBatis 생성자 인자 `long`(=Long) 매핑, 동시 요청 둘 다 202(REPEATABLE READ 스냅샷), 경로 정규식 `d` 이스케이프, 에러 코드 이름 규칙
 - [x] BE 구현 (green) — 프롬프트 3개, fixture 1개, `LlmStage.INTERVIEW_FEEDBACK`, ErrorCode 2개(`INTERVIEW_404`·`INTERVIEW_001`), `ReviewPlanService.addAutoPlans`·`ReviewOutcome.forWrong`
-- [ ] FE 구현 (green) — 답·피드백, 다시 만들기 경고, 복습 사유, `/interview`·`/projects/:id/interview`, SC-26 버튼
+- [x] FE 구현 (green) — 답·피드백, 다시 만들기 경고, 복습 사유, `/interview`·`/projects/:id/interview`, SC-26 버튼
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
+- [x] contract-checker 통과 (경미 3건 반영 `c77c3443`)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크. 콘솔 에러·4xx/5xx 없음(로그인 전 refresh 401 제외), 375px 가로 스크롤 없음. 복습 줄은 데모 분석에 연결 카드가 없어 화면에서 못 봤고 AC5·AC15 테스트로 확인)
 - [ ] reviewer 지적 사항 반영
 - [ ] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-07·SC-11·SC-26·SC-30·SC-31, `01` 요구사항 정의서(I-1), `conventions.md` 3절 `INTERVIEW`, `.github/CODEOWNERS`(`views/interview`·`routes/interview.js`), `09-데이터셋.md`·`datasets.json` DS-06, 로드맵·WBS·간트 I-1b
 - [ ] PR CI 초록
