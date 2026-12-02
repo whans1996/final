@@ -86,6 +86,17 @@ export function gitUserRow({ name, email, github }) {
 }
 
 /**
+ * 공용 저장소 설정 core.bare 점검 → { status, detail } | null(정상). 순수 함수.
+ * core.bare=true면 작업 트리의 git 명령이 모두 `must be run in a work tree`로 실패하는데, `rev-parse --is-inside-work-tree`는
+ * 종료 코드 0으로 false만 출력해 isGitRepo()가 잡지 못한다. 다른 작업 공간(worktree)의 hook 안 테스트가 공용 .git/config에
+ * 쓴 적이 있다 (#319, 12-02)
+ */
+export function gitBareRow(bareValue) {
+  if (String(bareValue).trim() !== 'true') return null;
+  return { status: 'fail', detail: 'core.bare=true → git config core.bare false (다른 작업 공간의 테스트가 바꿨을 수 있다, #319. 저장소 user.name도 확인)' };
+}
+
+/**
  * 환경 점검. 결과 행은 { status: 'ok'|'warn'|'fail', item, detail }.
  * fast: 세션 시작용. 프로세스를 거의 띄우지 않고 외부 명령은 병렬·3초 제한 (SessionStart hook timeout 15초 안)
  */
@@ -107,7 +118,10 @@ export async function runChecks({ fast = false } = {}) {
   else add('ok', 'PC 등록', `${pc.label} (${pc.id})`);
 
   // git
-  if (!isGitRepo()) {
+  const bare = gitBareRow(git(['config', '--bool', 'core.bare']).out);
+  if (bare) {
+    add(bare.status, 'git 저장소', bare.detail);
+  } else if (!isGitRepo()) {
     add('fail', 'git 저장소', '저장소 루트에서 실행하세요');
   } else {
     const hooks = git(['config', 'core.hooksPath']).out === '.githooks';

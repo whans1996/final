@@ -3,12 +3,12 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-02 12:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-2a-ncs-catalog
+갱신: 2026-12-02 13:57 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-2a-ncs-catalog
 
 ## 현재 기능
 
 **K-2a NCS 공공데이터 바탕 데이터 + 카탈로그 개편** · 브랜치 `feature/K-2a-ncs-catalog` (worktree `.claude/worktrees/k2a`) · spec `docs/specs/K-2a-ncs-catalog.md` **APPROVED** (12-02) · 로드맵 K-2a 12/02~12/05 · Opus/high
-**같은 시각 다른 세션**: T-1b `feature/T-1b-not-mine` (메인 폴더, spec APPROVED, V23 사용) 구현 중
+**같은 시각 다른 세션**: 메인 폴더에서 I-1b `/spec` 예정 (T-1b #318·#319 #320 머지 완료, develop 12-02 합침)
 
 ## 진행
 - ✅ 12-02 관통 가이드(근본 도메인 = 창작 데이터 불가) 대응: 공공데이터 NCS API 실호출 확인 (능력단위 15,520건, 정보통신 1,367건, 개발 6종 103건 중 구버전 12 제외 91건)
@@ -24,6 +24,6 @@
 - 없음
 
 ## 주의
-- 메인 폴더는 T-1b 세션이 쓰는 중이다. K-2a는 worktree에서만 작업한다
+- 메인 폴더는 I-1b 세션이 쓴다. K-2a는 worktree에서만 작업한다. K-2a PR 본문에 `Closes #319`를 넣지 않는다 (#320이 닫음)
 - 카드 목록·상세·관리자 화면은 B 파일 → PR에서 @JoonseobKim
 - NCS 원본 응답(9MB)은 커밋하지 않는다. 스냅샷은 6종 91건만

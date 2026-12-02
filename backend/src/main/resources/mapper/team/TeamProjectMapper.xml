@@ -133,4 +133,15 @@
     <delete id="deleteAllOwnershipsOf">
         DELETE FROM team_project_ownerships WHERE user_id = #{userId}
     </delete>
+    <!-- T-1b AC1: 분석 → 프로젝트 주소 → 같은 주소의 팀 프로젝트(주인이 멤버인 팀) → 주인의 담당 폴더 -->
+    <select id="findOwnedPathsForAnalysis" resultType="string">
+        SELECT o.path
+        FROM analyses a
+        JOIN projects p ON p.id = a.project_id
+        JOIN team_projects tp ON tp.source_url = p.source_url
+        JOIN team_members tm ON tm.team_id = tp.team_id AND tm.user_id = a.user_id
+        JOIN team_project_ownerships o ON o.team_project_id = tp.id AND o.user_id = a.user_id
+        WHERE a.id = #{analysisId}
+        ORDER BY tp.id, o.position
+    </select>
 </mapper>

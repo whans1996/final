@@ -195,4 +195,55 @@ class InterviewControllerTest extends InterviewTestSupport {
                         jsonPath("$.errorMessage")
                                 .value("AI 응답 형식이 올바르지 않아 면접 질문을 만들지 못했습니다. 다시 요청해 주세요."));
     }
+
+    // ── T-1b AC6 (docs/specs/T-1b-interview-not-mine.md) ──
+
+    @Test
+    void T1b_AC6_DONE이면_만들_때_쓴_담당_폴더와_NOT_MINE_범주를_준다() throws Exception {
+        long userId = createUser("ctl9");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "DONE", 0, null);
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+        insertQuestion(interviewId, 2, fileIds(analysisId).get(1), "[]");
+        jdbc.update(
+                "UPDATE interview_questions SET category = 'NOT_MINE' WHERE interview_id = ? AND"
+                        + " no = 2",
+                interviewId);
+        jdbc.update(
+                "UPDATE analysis_interviews SET owned_paths = JSON_ARRAY('src/main/java/todo/web',"
+                        + " 'src/main/java/todo/TodoController.java') WHERE id = ?",
+                interviewId);
+
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.ownedPaths[0]").value("src/main/java/todo/web"))
+                .andExpect(
+                        jsonPath("$.ownedPaths[1]").value("src/main/java/todo/TodoController.java"))
+                .andExpect(jsonPath("$.questions[0].category").value("FLOW"))
+                .andExpect(jsonPath("$.questions[1].category").value("NOT_MINE"));
+    }
+
+    @Test
+    void T1b_AC6_담당_없이_만들었거나_DONE이_아니면_ownedPaths는_null이다() throws Exception {
+        long userId = createUser("ctl10");
+        long plain = analysis(userId, "DONE", "JUNIOR");
+        long plainInterview = insertInterview(plain, "DONE", 0, null);
+        insertQuestion(plainInterview, 1, fileIds(plain).get(0), "[]");
+        long pending = analysis(userId, "DONE", "JUNIOR");
+        long pendingInterview = insertInterview(pending, "PENDING", 1, null);
+        jdbc.update(
+                "UPDATE analysis_interviews SET owned_paths = JSON_ARRAY('old') WHERE id = ?",
+                pendingInterview);
+        long none = analysis(userId, "DONE", "JUNIOR");
+
+        for (long analysisId : new long[] {plain, pending, none}) {
+            mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.ownedPaths").value(nullValue()));
+        }
+        mockMvc.perform(post(url(plain)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.ownedPaths").value(nullValue()));
+    }
 }

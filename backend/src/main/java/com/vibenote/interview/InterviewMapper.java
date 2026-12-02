@@ -24,8 +24,13 @@ public interface InterviewMapper {
     int startRegeneration(
             @Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
 
-    /** PENDING을 DONE으로 (generated_at = now). 이미 끝났으면 0. */
-    int complete(@Param("id") long id, @Param("now") LocalDateTime now);
+    /**
+     * PENDING을 DONE으로 (generated_at = now, owned_paths = 만들 때 쓴 담당 폴더 또는 null, T-1b). 이미 끝났으면 0.
+     */
+    int complete(
+            @Param("id") long id,
+            @Param("now") LocalDateTime now,
+            @Param("ownedPaths") List<String> ownedPaths);
 
     /** PENDING을 FAILED로. 이미 끝났으면 0. */
     int markFailed(

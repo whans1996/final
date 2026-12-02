@@ -1,12 +1,13 @@
-// 면접 질문 화면 표시용 (I-1a AC13·AC15).
+// 면접 질문 화면 표시용 (I-1a AC13·AC15, T-1b AC8 NOT_MINE).
 
 /** 화면에 묶어 보이는 범주 순서. */
-export const CATEGORY_ORDER = ['STRUCTURE', 'TECH_CHOICE', 'FLOW', 'LIMITATION']
+export const CATEGORY_ORDER = ['STRUCTURE', 'TECH_CHOICE', 'FLOW', 'NOT_MINE', 'LIMITATION']
 
 const CATEGORY_LABELS = {
   STRUCTURE: '구조',
   TECH_CHOICE: '기술 선택 이유',
   FLOW: '핵심 흐름',
+  NOT_MINE: '내가 안 만든 부분',
   LIMITATION: '한계와 개선',
 }
 

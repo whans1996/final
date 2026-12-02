@@ -115,6 +115,7 @@ public class InterviewService {
                     null,
                     properties.maxRegenerations(),
                     null,
+                    null,
                     null);
         }
         AnalysisInterview interview = found.get();
@@ -129,6 +130,9 @@ public class InterviewService {
                 Math.max(0, properties.maxRegenerations() - interview.getRegenerations()),
                 done && interview.getGeneratedAt() != null
                         ? interview.getGeneratedAt().atZone(ClockConfig.ZONE).toOffsetDateTime()
+                        : null,
+                done && interview.getOwnedPaths() != null
+                        ? List.of(interview.getOwnedPaths())
                         : null,
                 done ? questions(interview) : null);
     }
