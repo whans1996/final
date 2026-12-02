@@ -13,4 +13,7 @@ public interface NcsUnitMapper {
     List<NcsUnit> findAll(@Param("subClass") String subClass);
 
     Optional<NcsUnit> findByCode(@Param("code") String code);
+
+    /** 카드에 연결된 능력단위 (코드 순, K-2a AC9) */
+    List<NcsUnitRef> findByConcept(@Param("conceptId") long conceptId);
 }

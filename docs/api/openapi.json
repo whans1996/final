@@ -1582,6 +1582,13 @@
             "example" : "JWT 기반 인증",
             "type" : "string"
           },
+          "ncsUnits" : {
+            "description" : "이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptNcsUnitResponse"
+            },
+            "type" : "array"
+          },
           "referenceUrl" : {
             "description" : "공식 문서 출처 링크",
             "example" : "https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html",
@@ -1617,7 +1624,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "levels", "name", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {
@@ -1641,6 +1648,34 @@
           }
         },
         "required" : [ "body", "level", "summary" ],
+        "type" : "object"
+      },
+      "ConceptNcsUnitResponse" : {
+        "description" : "카드에 연결된 NCS 능력단위",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020211_23v6",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "NCS 수준 1~8",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "서버프로그램 구현",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "세분류",
+            "example" : "응용SW엔지니어링",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "level", "name", "subClass" ],
         "type" : "object"
       },
       "ConceptRatingResponse" : {
@@ -8486,17 +8521,29 @@
             "type" : "string"
           }
         }, {
-          "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록)",
-          "example" : "POPULAR",
+          "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록, LEVEL_FIRST: 내 수준 난이도 카드 먼저 그 안은 인기순). 생략하면 로그인 회원은 LEVEL_FIRST, 비로그인은 POPULAR. 수준을 모르면 LEVEL_FIRST도 POPULAR로 정렬한다",
+          "example" : "LEVEL_FIRST",
           "in" : "query",
           "name" : "sort",
           "required" : false,
           "schema" : {
-            "default" : "POPULAR",
-            "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록)",
-            "enum" : [ "POPULAR", "LATEST" ],
-            "example" : "POPULAR",
-            "pattern" : "POPULAR|LATEST",
+            "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록, LEVEL_FIRST: 내 수준 난이도 카드 먼저 그 안은 인기순). 생략하면 로그인 회원은 LEVEL_FIRST, 비로그인은 POPULAR. 수준을 모르면 LEVEL_FIRST도 POPULAR로 정렬한다",
+            "enum" : [ "POPULAR", "LATEST", "LEVEL_FIRST" ],
+            "example" : "LEVEL_FIRST",
+            "pattern" : "POPULAR|LATEST|LEVEL_FIRST",
+            "type" : "string"
+          }
+        }, {
+          "description" : "NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록",
+          "example" : "2001020211_23v6",
+          "in" : "query",
+          "name" : "ncsUnit",
+          "required" : false,
+          "schema" : {
+            "description" : "NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록",
+            "example" : "2001020211_23v6",
+            "maxLength" : 20,
+            "minLength" : 0,
             "type" : "string"
           }
         }, {

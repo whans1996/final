@@ -2,6 +2,7 @@ package com.vibenote.concept.ncs;
 
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.concept.dto.ConceptNcsUnitResponse;
 import com.vibenote.concept.ncs.dto.NcsUnitResponse;
 import com.vibenote.concept.ncs.dto.NcsUnitSummaryResponse;
 import java.util.List;
@@ -23,6 +24,13 @@ public class NcsUnitService {
     public List<NcsUnitSummaryResponse> list(String subClass) {
         String filter = subClass == null || subClass.isBlank() ? null : subClass.strip();
         return ncsUnitMapper.findAll(filter).stream().map(NcsUnitSummaryResponse::from).toList();
+    }
+
+    /** 카드 상세의 능력단위 (코드 순, K-2a AC9) */
+    public List<ConceptNcsUnitResponse> findByConcept(long conceptId) {
+        return ncsUnitMapper.findByConcept(conceptId).stream()
+                .map(ConceptNcsUnitResponse::from)
+                .toList();
     }
 
     public NcsUnitResponse get(String code) {

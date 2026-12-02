@@ -6,4 +6,9 @@ public enum ConceptSort {
     POPULAR,
     /** created_at DESC, id DESC. */
     LATEST,
+    /**
+     * 내 수준 난이도 카드 먼저, 그 안은 POPULAR 순 (K-2a AC8). 로그인 회원의 기본값이고, 수준을 모르면(비로그인) POPULAR로 바뀐다 ({@code
+     * ConceptSearchRequest.sortFor}).
+     */
+    LEVEL_FIRST,
 }

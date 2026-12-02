@@ -25,4 +25,12 @@
         <include refid="unitWithCount"/>
         WHERE u.code = #{code}
     </select>
+
+    <select id="findByConcept" resultType="com.vibenote.concept.ncs.NcsUnitRef">
+        SELECT u.code, u.name, u.level, u.sub_class
+        FROM concept_ncs_units l
+        JOIN ncs_units u ON u.code = l.ncs_code
+        WHERE l.concept_id = #{conceptId}
+        ORDER BY u.code
+    </select>
 </mapper>

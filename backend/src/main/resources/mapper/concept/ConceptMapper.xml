@@ -69,6 +69,10 @@
         WHERE status = 'PUBLISHED'
         <if test="category != null">AND category = #{category}</if>
         <if test="difficulty != null">AND difficulty = #{difficulty}</if>
+        <!-- K-2a AC7 능력단위로 거르기 (A) -->
+        <if test="ncsUnit != null">
+            AND id IN (SELECT concept_id FROM concept_ncs_units WHERE ncs_code = #{ncsUnit})
+        </if>
         <if test="keyword != null">
             AND (name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
                  OR summary LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
@@ -81,6 +85,10 @@
         <include refid="publishedSearchWhere"/>
         <choose>
             <when test="sort.name() == 'LATEST'">ORDER BY created_at DESC, id DESC</when>
+            <!-- K-2a AC8 내 수준 먼저 (A): 그 안은 POPULAR와 같은 순서 -->
+            <when test="sort.name() == 'LEVEL_FIRST'">
+                ORDER BY (difficulty = #{viewerLevel}) DESC, wish_count DESC, avg_rating DESC, id ASC
+            </when>
             <otherwise>ORDER BY wish_count DESC, avg_rating DESC, id ASC</otherwise>
         </choose>
         LIMIT #{size} OFFSET #{offset}
