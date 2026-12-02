@@ -72,10 +72,20 @@ final class QuizCheck {
 
     /**
      * @param judge empty면 정답 유일률은 {@value EvalGrader#JUDGE_SKIPPED} (AC9)
+     * @param details 정답 판정 실패(수준과 문항 번호, 응답 앞부분 또는 오류)를 {@code quizFailures}에 남긴다 (콘솔에는 쓰지 않는다,
+     *     #312)
      */
-    static Map<String, Object> grade(JsonNode report, Optional<LlmClient> judge) {
+    static Map<String, Object> grade(
+            JsonNode report, Optional<LlmClient> judge, Map<String, Object> details) {
         List<JsonNode> questions = new ArrayList<>();
-        report.path("results").forEach(level -> level.path("quiz").forEach(questions::add));
+        List<String> keys = new ArrayList<>();
+        for (Map.Entry<String, JsonNode> level : report.path("results").properties()) {
+            int no = 0;
+            for (JsonNode q : level.getValue().path("quiz")) {
+                questions.add(q);
+                keys.add(level.getKey() + " " + ++no);
+            }
+        }
         int passed = (int) questions.stream().filter(QuizCheck::mechanical).count();
 
         Map<String, Object> e = new LinkedHashMap<>();
@@ -87,9 +97,16 @@ final class QuizCheck {
             int judged = 0;
             int unique = 0;
             int excluded = 0;
-            for (JsonNode q : questions) {
+            List<Map<String, String>> failures = new ArrayList<>();
+            for (int i = 0; i < questions.size(); i++) {
+                JsonNode q = questions.get(i);
                 List<Integer> correct =
-                        ask(judge.get(), prompt(template, q), q.path("choices").size());
+                        ask(
+                                judge.get(),
+                                prompt(template, q),
+                                q.path("choices").size(),
+                                keys.get(i),
+                                failures);
                 if (correct == null) {
                     excluded++;
                     continue;
@@ -100,6 +117,7 @@ final class QuizCheck {
                                 ? 1
                                 : 0;
             }
+            details.put("quizFailures", failures);
             e.put("uniqueAnswer", EvalGrader.ratio(unique, judged));
             e.put("excluded", excluded);
         }
@@ -119,20 +137,24 @@ final class QuizCheck {
                 .replace("{{explanation}}", q.path("explanation").asString(""));
     }
 
-    /** 형식이 틀리면 한 번 더 묻는다. 두 번 다 틀리면 null (그 문항을 빼고 센다). */
-    private static List<Integer> ask(LlmClient judge, String prompt, int choices) {
+    /** 형식이 틀리거나 호출이 실패하면 한 번 더 묻는다. 두 번 다 실패하면 null (그 문항을 빼고 센다). 실패마다 {@code failures}에 남긴다. */
+    private static List<Integer> ask(
+            LlmClient judge,
+            String prompt,
+            int choices,
+            String key,
+            List<Map<String, String>> failures) {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                List<Integer> correct =
-                        parse(
-                                judge.complete(new LlmRequest(LlmStage.QUIZ, null, prompt))
-                                        .content(),
-                                choices);
+                String content =
+                        judge.complete(new LlmRequest(LlmStage.QUIZ, null, prompt)).content();
+                List<Integer> correct = parse(content, choices);
                 if (correct != null) {
                     return correct;
                 }
+                failures.add(RubricJudge.failure(key, content, null));
             } catch (RuntimeException e) {
-                System.out.printf("[prompt-grade] 정답 판정 실패: %s%n", e.getMessage());
+                failures.add(RubricJudge.failure(key, null, e.getMessage()));
             }
         }
         return null;

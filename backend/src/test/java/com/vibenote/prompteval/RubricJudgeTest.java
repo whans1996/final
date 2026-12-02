@@ -72,7 +72,7 @@ class RubricJudgeTest {
         List<String> levelPrompts = new ArrayList<>();
 
         new RubricJudge(FakeJudge.client(rubricPrompts)).levels(report, new LinkedHashMap<>());
-        new LevelJudge(FakeJudge.client(levelPrompts), 42).judge(report);
+        new LevelJudge(FakeJudge.client(levelPrompts), 42).judge(report, new LinkedHashMap<>());
 
         String fileRubric =
                 rubricPrompts.stream()
