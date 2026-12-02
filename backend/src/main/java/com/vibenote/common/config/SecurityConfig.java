@@ -59,6 +59,10 @@ public class SecurityConfig {
         "/api/concepts/{id:\\d+}/reviews", // F-11 목록만. /reviews/me는 인증 필요
         "/api/users/{id:\\d+}/wishes", // F-12 회원의 찜 목록. 숫자 id만이라 /users/me는 열리지 않는다
 
+        // ── NCS (A K-2a 능력단위 목록·상세) ──
+        "/api/ncs-units",
+        "/api/ncs-units/{code}",
+
         // ── POST (B F-17·F-18) ──
         "/api/posts",
         "/api/posts/{id:\\d+}",

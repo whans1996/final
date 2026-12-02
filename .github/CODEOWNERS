@@ -93,6 +93,9 @@
 /data/seed/                                  @whans1996
 /backend/src/test/resources/seed/            @whans1996
 /backend/src/test/resources/seedsource/      @whans1996
+# NCS 능력단위 바탕 데이터 (K-2a, A). 스냅샷·카테고리 기본 연결. 생성본 R__seed_ncs_units.sql은 db/ 공통 규칙 그대로
+/data/ncs/                                   @whans1996
+/backend/src/main/resources/ncs/             @whans1996
 /backend/src/main/resources/llm-schemas/     @whans1996
 /frontend/src/api/**/analyses.*              @whans1996
 /frontend/src/api/**/quizzes.*               @whans1996

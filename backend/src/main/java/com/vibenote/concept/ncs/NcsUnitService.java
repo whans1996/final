@@ -1,0 +1,34 @@
+package com.vibenote.concept.ncs;
+
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.concept.ncs.dto.NcsUnitResponse;
+import com.vibenote.concept.ncs.dto.NcsUnitSummaryResponse;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** NCS 능력단위 조회 (K-2a AC5·AC6). 능력단위는 시드(R__seed_ncs_units.sql)와 관리자 동기화가 채운다. */
+@Service
+@Transactional(readOnly = true)
+public class NcsUnitService {
+
+    private final NcsUnitMapper ncsUnitMapper;
+
+    public NcsUnitService(NcsUnitMapper ncsUnitMapper) {
+        this.ncsUnitMapper = ncsUnitMapper;
+    }
+
+    /** subClass가 비었으면 전체 */
+    public List<NcsUnitSummaryResponse> list(String subClass) {
+        String filter = subClass == null || subClass.isBlank() ? null : subClass.strip();
+        return ncsUnitMapper.findAll(filter).stream().map(NcsUnitSummaryResponse::from).toList();
+    }
+
+    public NcsUnitResponse get(String code) {
+        return ncsUnitMapper
+                .findByCode(code)
+                .map(NcsUnitResponse::from)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NCS_404));
+    }
+}
