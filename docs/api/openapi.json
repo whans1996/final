@@ -2287,8 +2287,8 @@
         "description" : "면접 질문 하나",
         "properties" : {
           "category" : {
-            "description" : "범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선",
-            "enum" : [ "STRUCTURE", "TECH_CHOICE", "FLOW", "LIMITATION" ],
+            "description" : "범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b)",
+            "enum" : [ "STRUCTURE", "TECH_CHOICE", "FLOW", "LIMITATION", "NOT_MINE" ],
             "example" : "STRUCTURE",
             "type" : "string"
           },
@@ -2360,6 +2360,14 @@
             "example" : "2026-11-30T14:05:00+09:00",
             "format" : "date-time",
             "type" : [ "string", "null" ]
+          },
+          "ownedPaths" : {
+            "description" : "이 질문을 만들 때 쓴 담당 폴더 (T-1b, 팀 프로젝트에서 고른 내 담당). 담당 없이 만들었거나 DONE이 아니면 null",
+            "example" : [ "frontend/src/views" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : [ "array", "null" ]
           },
           "questions" : {
             "description" : "질문 (no 오름차순, 5~12개). DONE이 아니면 null",

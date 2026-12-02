@@ -44,4 +44,24 @@ describe('utils/interviewFormat (I-1a)', () => {
     expect(lineLabel({ startLine: 12, endLine: 30 })).toBe('L12-L30')
     expect(lineLabel({ startLine: 7, endLine: 7 })).toBe('L7')
   })
+
+  it('T-1b AC8 NOT_MINE 라벨은 "내가 안 만든 부분"이고 핵심 흐름과 한계와 개선 사이에 묶는다', () => {
+    expect(categoryLabel('NOT_MINE')).toBe('내가 안 만든 부분')
+
+    const groups = groupByCategory([
+      { no: 1, category: 'LIMITATION' },
+      { no: 2, category: 'NOT_MINE' },
+      { no: 3, category: 'FLOW' },
+      { no: 4, category: 'STRUCTURE' },
+      { no: 5, category: 'TECH_CHOICE' },
+    ])
+
+    expect(groups.map((g) => g.category)).toEqual([
+      'STRUCTURE',
+      'TECH_CHOICE',
+      'FLOW',
+      'NOT_MINE',
+      'LIMITATION',
+    ])
+  })
 })

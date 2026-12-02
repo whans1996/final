@@ -36,6 +36,13 @@ public record InterviewResponse(
                         example = "2026-11-30T14:05:00+09:00",
                         nullable = true)
                 OffsetDateTime generatedAt,
+        @Schema(
+                        description =
+                                "이 질문을 만들 때 쓴 담당 폴더 (T-1b, 팀 프로젝트에서 고른 내 담당). 담당 없이 만들었거나 DONE이 아니면"
+                                        + " null",
+                        example = "[\"frontend/src/views\"]",
+                        nullable = true)
+                List<String> ownedPaths,
         @Schema(description = "질문 (no 오름차순, 5~12개). DONE이 아니면 null", nullable = true)
                 List<Question> questions) {
 
@@ -53,7 +60,7 @@ public record InterviewResponse(
                     int no,
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,
-                            description = "범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선",
+                            description = "범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b)",
                             example = "STRUCTURE")
                     InterviewCategory category,
             @Schema(

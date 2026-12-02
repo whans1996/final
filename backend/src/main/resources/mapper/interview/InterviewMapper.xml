@@ -14,15 +14,21 @@
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
+    <resultMap id="interview" type="com.vibenote.interview.AnalysisInterview" autoMapping="true">
+        <result column="owned_paths" property="ownedPaths"
+                javaType="[Ljava.lang.String;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
     <sql id="interviewColumns">
-        id, analysis_id, status, error_code, regenerations, generated_at, created_at, updated_at
+        id, analysis_id, status, error_code, regenerations, generated_at, owned_paths, created_at, updated_at
     </sql>
 
-    <select id="findByAnalysis" resultType="com.vibenote.interview.AnalysisInterview">
+    <select id="findByAnalysis" resultMap="interview">
         SELECT <include refid="interviewColumns"/> FROM analysis_interviews WHERE analysis_id = #{analysisId}
     </select>
 
-    <select id="findById" resultType="com.vibenote.interview.AnalysisInterview">
+    <select id="findById" resultMap="interview">
         SELECT <include refid="interviewColumns"/> FROM analysis_interviews WHERE id = #{id}
     </select>
 
@@ -46,13 +52,14 @@
 
     <update id="complete">
         UPDATE analysis_interviews
-        SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now}
+        SET status = 'DONE', error_code = NULL, generated_at = #{now}, updated_at = #{now},
+            owned_paths = #{ownedPaths, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
     <update id="markFailed">
         UPDATE analysis_interviews
-        SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
+        SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
         WHERE id = #{id} AND status = 'PENDING'
     </update>
 
@@ -64,7 +71,7 @@
 
     <update id="failAllPending">
         UPDATE analysis_interviews
-        SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
+        SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
         WHERE status = 'PENDING'
     </update>
 

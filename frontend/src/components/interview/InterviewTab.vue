@@ -10,6 +10,7 @@ import { usePolling } from '@/composables/usePolling'
 import { groupByCategory } from '@/utils/interviewFormat'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import FilePath from '@/components/analysis/FilePath.vue'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 
 const POLL_INTERVAL_MS = 3000
@@ -174,6 +175,23 @@ onMounted(reload)
               다시 만들기 횟수를 모두 썼습니다.
             </p>
           </div>
+          <div
+            v-if="interview.ownedPaths?.length"
+            class="flex flex-wrap items-center gap-2 text-sm text-text-muted"
+            data-owned-paths
+          >
+            <span>담당 폴더 기준으로 만든 질문입니다:</span>
+            <span
+              v-for="path in interview.ownedPaths"
+              :key="path"
+              class="inline max-w-full rounded-sm border border-border bg-code-bg px-2 py-0.5 font-mono text-xs text-code-text box-decoration-clone"
+              data-owned-path
+              ><FilePath :path="path"
+            /></span>
+          </div>
+          <p v-else class="text-sm text-text-muted" data-message="no-ownership">
+            팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.
+          </p>
           <section
             v-for="group in groups"
             :key="group.category"

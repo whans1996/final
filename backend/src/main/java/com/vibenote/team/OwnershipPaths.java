@@ -12,7 +12,7 @@ import java.util.Set;
  * 담당 폴더 경로 정리·검증·포함 판정 (T-1a AC5·AC6·AC7). 저장소를 압축 파일로 받아 git 기록이 없으므로 실제 폴더인지는 보지 않고 형식만 본다. DB를
  * 보지 않는 순수 계산이다.
  */
-final class OwnershipPaths {
+public final class OwnershipPaths {
 
     static final int MAX_PATHS = 10;
     static final int MAX_LENGTH = 300;
@@ -45,8 +45,8 @@ final class OwnershipPaths {
         return new ArrayList<>(result);
     }
 
-    /** 파일 경로가 담당 폴더 중 하나와 같거나 그 아래에 있으면 true. */
-    static boolean covers(List<String> owned, String filePath) {
+    /** 파일 경로가 담당 폴더 중 하나와 같거나 그 아래에 있으면 true. 면접 NOT_MINE(T-1b)도 이 규칙을 쓴다. */
+    public static boolean covers(List<String> owned, String filePath) {
         for (String dir : owned) {
             if (filePath.equals(dir) || filePath.startsWith(dir + "/")) {
                 return true;

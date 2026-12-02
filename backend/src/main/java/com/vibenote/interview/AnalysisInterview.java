@@ -2,7 +2,7 @@ package com.vibenote.interview;
 
 import java.time.LocalDateTime;
 
-/** analysis_interviews 행 (V17). 분석당 1개. */
+/** analysis_interviews 행 (V17, T-1b V23 owned_paths). 분석당 1개. */
 public class AnalysisInterview {
 
     private Long id;
@@ -11,6 +11,10 @@ public class AnalysisInterview {
     private String errorCode;
     private int regenerations;
     private LocalDateTime generatedAt;
+
+    /** 질문을 만들 때 쓴 담당 폴더 (T-1b). 담당 없이 만들었거나 DONE이 아니면 null. */
+    private String[] ownedPaths;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -69,6 +73,14 @@ public class AnalysisInterview {
 
     public void setGeneratedAt(LocalDateTime generatedAt) {
         this.generatedAt = generatedAt;
+    }
+
+    public String[] getOwnedPaths() {
+        return ownedPaths;
+    }
+
+    public void setOwnedPaths(String[] ownedPaths) {
+        this.ownedPaths = ownedPaths;
     }
 
     public LocalDateTime getCreatedAt() {
