@@ -7,6 +7,10 @@ import { test } from 'node:test';
 import { git, readWorklog } from '../lib/common.mjs';
 import { branchChangedFiles, commitsLine, lastEntryAt, logEntry, nowFormatProblems, replaceNowBody, touchNowHeader, undoMsysPathConv, verifiedLine } from '../lib/records.mjs';
 
+// git hook(pre-push) 안에서 돌면 GIT_DIR 등이 실제 저장소를 가리킨다. 그대로 두면 아래 임시 저장소용 git 명령이
+// 실제 저장소의 설정·브랜치를 바꾼다 (12-02 worktree push 때 core.bare=true·user=t 사고. sync.test.mjs와 같음)
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
+
 test('NOW 갱신 줄만 바꾸고, 없으면 맨 위에 넣는다', () => {
   assert.equal(touchNowHeader('# NOW\n갱신: 옛날\n본문', '갱신: 새것'), '# NOW\n갱신: 새것\n본문');
   assert.equal(touchNowHeader('본문', '갱신: 새것'), '갱신: 새것\n\n본문');
