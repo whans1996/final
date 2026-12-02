@@ -1,0 +1,12 @@
+{
+  "coveredPoints": [1],
+  "conceptErrors": [
+    {
+      "quote": "트랜잭션이 걸려 있으면 어떤 예외든 모두 되돌아갑니다",
+      "correction": "@Transactional은 기본으로 RuntimeException과 Error일 때만 되돌립니다. 체크 예외까지 되돌리려면 rollbackFor를 지정해야 합니다.",
+      "conceptId": null
+    }
+  ],
+  "missedConceptIds": [],
+  "advice": "ArticleApi가 요청을 받아 ArticleCommandService로 넘기는 부분은 잘 설명했습니다. 서비스가 저장과 태그 연결을 한 트랜잭션으로 묶는 이유와, 매퍼 XML이 SQL을 맡아 서비스 코드에 SQL이 섞이지 않는다는 점을 더하면 레이어마다 책임이 나뉜 이유까지 설명할 수 있습니다."
+}

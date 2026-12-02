@@ -60,3 +60,17 @@ describe('ReviewPlanItem 체크 튀기 (U-1c AC7)', () => {
     expect(popOf(wrapper, '[data-learn-state]')).toBe('on')
   })
 })
+
+describe('ReviewPlanItem 사유 배지 (I-1b AC15)', () => {
+  it.each([
+    ['WRONG', '오답'],
+    ['WISH', '찜'],
+    ['MANUAL', '직접'],
+    ['INTERVIEW', '면접'],
+  ])('AC15 사유 %s는 "%s" 배지이고 사유마다 다른 색 클래스다', (reason, label) => {
+    const wrapper = mountItem({ item: item({ reason }) })
+    const badge = wrapper.get('[data-reason]')
+    expect(badge.text()).toBe(label)
+    expect(badge.classes()).toContain(`reason-${reason}`)
+  })
+})

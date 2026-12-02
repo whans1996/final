@@ -32,6 +32,10 @@ const ADOPTED = [
   // A 영역 (I-1a, #250)
   'components/analysis/AnalysisFilesTab.vue',
   'components/interview/InterviewTab.vue',
+  // A 영역 (I-1b)
+  'components/interview/InterviewAnswerBox.vue',
+  'views/interview/InterviewHomeView.vue',
+  'views/interview/ProjectInterviewView.vue',
   // A 영역 (L-1b, #250)
   'components/analysis/AnalysisQuizTab.vue',
   'views/QuizView.vue',

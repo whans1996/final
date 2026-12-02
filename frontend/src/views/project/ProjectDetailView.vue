@@ -189,6 +189,13 @@ async function onRename() {
             >
               {{ isRepo ? '최신 커밋 분석' : 'ZIP 다시 올리기' }}
             </BaseButton>
+            <BaseButton
+              variant="secondary"
+              :to="{ name: 'project-interview', params: { id: project.id } }"
+              data-action="interview"
+            >
+              면접 준비
+            </BaseButton>
           </div>
         </header>
 

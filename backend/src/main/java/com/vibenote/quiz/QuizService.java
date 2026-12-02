@@ -220,16 +220,8 @@ public class QuizService {
             LocalDate date = conceptId == null ? null : completed.get(conceptId);
             return date == null ? null : new ReviewOutcome(ReviewAction.COMPLETED, date);
         }
-        WrongResult wrong = conceptId == null ? null : wrongResults.get(conceptId);
-        if (wrong == null) {
-            return new ReviewOutcome(ReviewAction.NO_CARD, null);
-        }
-        if (!published) {
-            return new ReviewOutcome(ReviewAction.CARD_PENDING, wrong.planDate());
-        }
-        return new ReviewOutcome(
-                wrong.added() ? ReviewAction.ADDED : ReviewAction.ALREADY_PLANNED,
-                wrong.planDate());
+        return ReviewOutcome.forWrong(
+                conceptId == null ? null : wrongResults.get(conceptId), published);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.vibenote.quiz.dto;
 
+import com.vibenote.reviewplan.ReviewPlanService;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 
@@ -19,4 +20,23 @@ public record ReviewOutcome(
                         nullable = true,
                         description = "관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
                         example = "2026-11-20")
-                LocalDate planDate) {}
+                LocalDate planDate) {
+
+    /**
+     * 틀린(면접에서는 빠졌거나 잘못 이해한) 개념 하나의 복습 처리 (L-1c AC4~AC6, I-1b AC5). 퀴즈와 면접 피드백이 같은 판정을 쓴다.
+     *
+     * @param result 복습 추가 결과. 카드가 없거나 숨김이라 넣지 않았으면 null
+     * @param published 카드가 공개(PUBLISHED)인지. 아니면 검수 중(DRAFT)
+     */
+    public static ReviewOutcome forWrong(ReviewPlanService.WrongResult result, boolean published) {
+        if (result == null) {
+            return new ReviewOutcome(ReviewAction.NO_CARD, null);
+        }
+        if (!published) {
+            return new ReviewOutcome(ReviewAction.CARD_PENDING, result.planDate());
+        }
+        return new ReviewOutcome(
+                result.added() ? ReviewAction.ADDED : ReviewAction.ALREADY_PLANNED,
+                result.planDate());
+    }
+}

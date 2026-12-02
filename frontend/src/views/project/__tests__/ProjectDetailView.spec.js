@@ -127,6 +127,10 @@ describe('ProjectDetailView (P-1a AC15)', () => {
     const action = wrapper.find('a[data-action="new-version"]')
     expect(action.text()).toContain('최신 커밋 분석')
     expect(action.attributes('href')).toBe('/analyses/new?projectId=12')
+    // I-1b AC16: 프로젝트 면접 준비로 가는 버튼
+    expect(wrapper.find('a[data-action="interview"]').attributes('href')).toBe(
+      '/projects/12/interview',
+    )
     expect(wrapper.find('a[data-action="source"]').attributes('href')).toBe(
       'https://github.com/octo/todo-app',
     )
