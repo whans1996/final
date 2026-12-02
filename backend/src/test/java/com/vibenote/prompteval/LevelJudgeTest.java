@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmResponse;
+import com.vibenote.llm.LlmStage;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -52,8 +54,9 @@ class LevelJudgeTest {
         List<String> first = new ArrayList<>();
         List<String> second = new ArrayList<>();
 
-        Map<String, Object> result = new LevelJudge(recording(first), 42).judge(report);
-        new LevelJudge(recording(second), 42).judge(report);
+        Map<String, Object> result =
+                new LevelJudge(recording(first), 42).judge(report, new LinkedHashMap<>());
+        new LevelJudge(recording(second), 42).judge(report, new LinkedHashMap<>());
 
         // 개요 1 + 파일 2 + 흐름 1 = 4묶음 × 3수준
         assertThat(first).hasSize(4).isEqualTo(second);
@@ -66,7 +69,7 @@ class LevelJudgeTest {
         boolean anyDiffers = false;
         for (long seed = 1; seed <= 10 && !anyDiffers; seed++) {
             List<String> other = new ArrayList<>();
-            new LevelJudge(recording(other), seed).judge(report);
+            new LevelJudge(recording(other), seed).judge(report, new LinkedHashMap<>());
             anyDiffers = !other.equals(first);
         }
         assertThat(anyDiffers).as("seed가 다르면 섞는 순서가 달라진다").isTrue();
@@ -94,11 +97,44 @@ class LevelJudgeTest {
                     return new LlmResponse(content, "gemini-test", 1, 1);
                 };
 
-        JsonNode result = JSON.valueToTree(new LevelJudge(judge, 42).judge(report));
+        Map<String, Object> details = new LinkedHashMap<>();
+        JsonNode result = JSON.valueToTree(new LevelJudge(judge, 42).judge(report, details));
 
         assertThat(call[0]).isEqualTo(6);
         assertThat(result.path("excluded").asInt()).isEqualTo(1);
         assertThat(result.path("judged").asInt()).isEqualTo(9);
         assertThat(result.path("accuracy").asDouble()).isEqualTo(1.0);
+        // 형식 오류 3번의 응답 앞부분은 details.levelFailures에 남는다 (#312)
+        JsonNode failures = JSON.valueToTree(details).path("levelFailures");
+        assertThat(failures).hasSize(3);
+        assertThat(failures.get(0).path("response").asString()).startsWith("수준을 판정하면");
+        assertThat(failures.get(2).path("response").asString()).isEqualTo(missing);
+    }
+
+    @Test
+    void E2_AC10_판정_실패는_details에만_남기고_콘솔에_key를_쓰지_않는다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        // 파일 묶음(key = 파일 경로)은 두 번 다 예외 → 뺀다. 개요·흐름은 바로 성공
+        LlmClient judge =
+                request -> {
+                    if (request.stage() == LlmStage.FILE) {
+                        throw new IllegalStateException("Gemini 429 Too Many Requests");
+                    }
+                    return new LlmResponse(correctAnswer(request.prompt()), "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        String console =
+                GradeFixtures.stdout(
+                        () -> result.putAll(new LevelJudge(judge, 42).judge(report, details)));
+
+        JsonNode failures = JSON.valueToTree(details).path("levelFailures");
+        int fileGroups = ((Number) result.get("excluded")).intValue();
+        assertThat(fileGroups).isPositive();
+        assertThat(failures).hasSize(fileGroups * 2);
+        assertThat(failures.get(0).path("key").asString()).isEqualTo(GradeFixtures.API);
+        assertThat(failures.get(0).path("error").asString()).contains("429");
+        assertThat(console).doesNotContain(GradeFixtures.API).doesNotContain("429");
     }
 }

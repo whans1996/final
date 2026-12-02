@@ -62,5 +62,37 @@ class ForbiddenJudgeTest {
                 .contains("2. ")
                 .doesNotContain("src/main/java/io/spring");
         assertThat(JSON.valueToTree(details).path("forbiddenHits")).hasSize(1);
+        // 형식 오류 3번(주니어 1·시니어 2)은 details.forbiddenFailures에 수준과 응답 앞부분으로 남는다 (#312)
+        JsonNode failures = JSON.valueToTree(details).path("forbiddenFailures");
+        assertThat(failures).hasSize(3);
+        assertThat(failures.get(0).path("key").asString()).isEqualTo("junior");
+        assertThat(failures.get(0).path("response").asString()).isEqualTo("판정 결과입니다");
+    }
+
+    @Test
+    void E2_AC10_금지_사실_판정_오류는_콘솔에_쓰지_않고_details에_남긴다() {
+        LlmClient judge =
+                request -> {
+                    throw new IllegalStateException("Gemini 429 Too Many Requests");
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+        Map<String, Object> b = new LinkedHashMap<>();
+
+        String console =
+                GradeFixtures.stdout(
+                        () ->
+                                b.putAll(
+                                        new ForbiddenJudge(judge)
+                                                .judge(
+                                                        GradeFixtures.report(
+                                                                GradeFixtures.zip(dir)),
+                                                        GradeFixtures.label(),
+                                                        details)));
+
+        assertThat(b.get("forbiddenExcluded")).isEqualTo(3);
+        JsonNode failures = JSON.valueToTree(details).path("forbiddenFailures");
+        assertThat(failures).hasSize(6);
+        assertThat(failures.get(0).path("error").asString()).contains("429");
+        assertThat(console).doesNotContain("429");
     }
 }

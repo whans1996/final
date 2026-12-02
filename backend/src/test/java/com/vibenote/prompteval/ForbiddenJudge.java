@@ -30,7 +30,8 @@ final class ForbiddenJudge {
 
     /**
      * @return {@code forbiddenHits}(주장한 문장 수 합)·{@code forbiddenChecked}(판정한 수준 × 문장 수)·{@code
-     *     forbiddenExcluded}(뺀 수준 수). 주장한 문장은 {@code details.forbiddenHits}에만 남긴다
+     *     forbiddenExcluded}(뺀 수준 수). 주장한 문장은 {@code details.forbiddenHits}에만, 판정 실패는 {@code
+     *     details.forbiddenFailures}에만 남긴다
      */
     Map<String, Object> judge(JsonNode report, JsonNode label, Map<String, Object> details) {
         List<String> claims = new ArrayList<>();
@@ -50,6 +51,7 @@ final class ForbiddenJudge {
         int checked = 0;
         int excluded = 0;
         List<String> found = new ArrayList<>();
+        List<Map<String, String>> failures = new ArrayList<>();
         if (!claims.isEmpty()) {
             for (Map.Entry<String, JsonNode> level : report.path("results").properties()) {
                 String prompt =
@@ -57,7 +59,7 @@ final class ForbiddenJudge {
                                         "{{output}}",
                                         EvalGrader.outputText(level.getValue()).strip())
                                 .replace("{{claims}}", numbered.toString().strip());
-                List<Integer> made = ask(prompt, claims.size(), level.getKey());
+                List<Integer> made = ask(prompt, claims.size(), level.getKey(), failures);
                 if (made == null) {
                     excluded++;
                     continue;
@@ -68,6 +70,7 @@ final class ForbiddenJudge {
             }
         }
         details.put("forbiddenHits", found);
+        details.put("forbiddenFailures", failures);
 
         Map<String, Object> b = new LinkedHashMap<>();
         b.put("forbiddenHits", hits);
@@ -85,19 +88,23 @@ final class ForbiddenJudge {
         return any ? report.path("results").size() : 0;
     }
 
-    private List<Integer> ask(String prompt, int claims, String level) {
+    /**
+     * 형식이 틀리거나 호출이 실패하면 한 번 더 묻는다. 두 번 다 실패하면 null. 실패마다 수준과 응답 앞부분·오류를 {@code failures}에 남긴다 (콘솔에는
+     * 쓰지 않는다, #312).
+     */
+    private List<Integer> ask(
+            String prompt, int claims, String level, List<Map<String, String>> failures) {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                List<Integer> made =
-                        parse(
-                                client.complete(new LlmRequest(LlmStage.OVERVIEW, null, prompt))
-                                        .content(),
-                                claims);
+                String content =
+                        client.complete(new LlmRequest(LlmStage.OVERVIEW, null, prompt)).content();
+                List<Integer> made = parse(content, claims);
                 if (made != null) {
                     return made;
                 }
+                failures.add(RubricJudge.failure(level, content, null));
             } catch (RuntimeException e) {
-                System.out.printf("[prompt-grade] 금지 사실 판정 실패 (%s): %s%n", level, e.getMessage());
+                failures.add(RubricJudge.failure(level, null, e.getMessage()));
             }
         }
         return null;
