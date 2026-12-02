@@ -1,11 +1,16 @@
 <script setup>
-// SC-24 모듈별 이해도 (F-20b AC12). 모듈마다 레이어 라벨·문항 수·정답률 막대.
-// 정답률이 가장 낮은 모듈(같으면 앞 순서) 하나에 "가장 약한 모듈" 칩. null(풀이 없음)은 막대 없이 문구만.
+// 레이어(모듈)별 이해도 막대. SC-24 공유 분석(F-20b AC12)과 SC-29 팀 프로젝트(T-1a AC13)가 함께 쓴다.
+// 모듈마다 레이어 라벨·문항 수(questionCount, 없으면 total)·정답률 막대. null(풀이 없음)은 막대 없이 문구만.
+// 정답률이 가장 낮은 모듈(같으면 앞 순서) 하나에 weakestLabel 칩. linkFor(layer)가 주소를 주면 그 줄에 "내 분석에서 보기".
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { layerLabel } from '@/utils/layers'
 
 const props = defineProps({
   modules: { type: Array, required: true },
+  weakestLabel: { type: String, default: '가장 약한 모듈' },
+  /** (layer) => RouteLocation | null */
+  linkFor: { type: Function, default: null },
 })
 
 const weakest = computed(() => {
@@ -16,85 +21,42 @@ const weakest = computed(() => {
   }
   return found?.layer ?? null
 })
+
+const count = (m) => m.questionCount ?? m.total
 </script>
 
 <template>
-  <ul class="modules">
-    <li v-for="m in modules" :key="m.layer" class="module" :data-module="m.layer">
-      <div class="label">
+  <ul class="m-0 flex list-none flex-col gap-3 ps-0">
+    <li v-for="m in modules" :key="m.layer" class="flex flex-col gap-1" :data-module="m.layer">
+      <div class="flex flex-wrap items-center gap-2">
         <strong>{{ layerLabel(m.layer) }}</strong>
-        <span class="count">{{ m.questionCount }}문항</span>
-        <span v-if="m.layer === weakest" class="chip" data-role="weakest">가장 약한 모듈</span>
+        <span class="text-sm text-text-muted">{{ count(m) }}문항</span>
+        <span
+          v-if="m.layer === weakest"
+          class="rounded-full border border-danger px-2 text-xs text-danger"
+          data-role="weakest"
+          >{{ weakestLabel }}</span
+        >
+        <RouterLink
+          v-if="linkFor && linkFor(m.layer)"
+          :to="linkFor(m.layer)"
+          class="ms-auto text-sm"
+          data-action="open-my-layer"
+        >
+          내 분석에서 보기
+        </RouterLink>
       </div>
-      <div v-if="m.correctRate !== null" class="rate">
-        <div class="track">
-          <div class="bar" data-role="bar" :style="{ width: `${m.correctRate}%` }"></div>
+      <div v-if="m.correctRate !== null" class="flex items-center gap-2">
+        <div class="h-3 flex-1 overflow-hidden rounded-full bg-bg">
+          <div
+            class="h-full bg-primary"
+            data-role="bar"
+            :style="{ width: `${m.correctRate}%` }"
+          ></div>
         </div>
-        <span class="percent">{{ m.correctRate }}%</span>
+        <span class="min-w-12 text-right">{{ m.correctRate }}%</span>
       </div>
-      <span v-else class="none">풀이 없음</span>
+      <span v-else class="text-sm text-text-muted">풀이 없음</span>
     </li>
   </ul>
 </template>
-
-<style scoped>
-.modules {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.module {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.count,
-.none {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.chip {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-danger);
-  border-radius: 999px;
-  color: var(--color-danger);
-  font-size: 0.8em;
-}
-
-.rate {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.track {
-  flex: 1;
-  height: 0.75rem;
-  border-radius: 999px;
-  background: var(--color-surface);
-  overflow: hidden;
-}
-
-.bar {
-  height: 100%;
-  background: var(--color-primary);
-}
-
-.percent {
-  min-width: 3em;
-  text-align: right;
-}
-</style>

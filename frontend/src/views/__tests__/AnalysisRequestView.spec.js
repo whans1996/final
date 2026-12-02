@@ -492,3 +492,53 @@ describe('AnalysisRequestView 프로젝트 조회 실패 (P-1a AC15)', () => {
     )
   })
 })
+
+describe('AnalysisRequestView ?sourceUrl= (T-1a AC16)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  async function mountWith(query) {
+    const mounted = await mountAt(AnalysisRequestView, `/analyses/new?${query}`, {
+      beforeNavigate: () => login('BEGINNER'),
+    })
+    await flushPromises()
+    return mounted
+  }
+
+  it('AC16 저장소 주소 방식을 고르고 주소를 채우지만 동의 전에는 요청하지 않는다', async () => {
+    const { wrapper } = await mountWith(
+      `sourceUrl=${encodeURIComponent('https://github.com/demo/study-mate')}`,
+    )
+
+    expect(wrapper.find('input[name="source"][value="URL"]').element.checked).toBe(true)
+    expect(wrapper.find('input[name="sourceUrl"]').element.value).toBe(
+      'https://github.com/demo/study-mate',
+    )
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(analysesApi.createAnalysis).not.toHaveBeenCalled()
+  })
+
+  it('AC16 500자를 넘거나 http로 시작하지 않으면 무시한다', async () => {
+    const { wrapper } = await mountWith('sourceUrl=javascript:alert(1)')
+
+    expect(wrapper.find('input[name="source"][value="ZIP"]').element.checked).toBe(true)
+    expect(wrapper.find('input[name="sourceUrl"]').exists()).toBe(false)
+  })
+
+  it('AC16 projectId가 함께 있으면 projectId가 먼저다', async () => {
+    projectsApi.fetchProject.mockResolvedValue({
+      id: 12,
+      name: 'todo-app',
+      sourceType: 'URL',
+      sourceUrl: 'https://github.com/octo/todo-app',
+    })
+    const { wrapper } = await mountWith(
+      `projectId=12&sourceUrl=${encodeURIComponent('https://github.com/demo/study-mate')}`,
+    )
+
+    expect(wrapper.find('input[name="sourceUrl"]').element.value).toBe(
+      'https://github.com/octo/todo-app',
+    )
+  })
+})

@@ -28,10 +28,11 @@
         WHERE user_id = #{userId} AND created_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
     </select>
 
-    <!-- version_number: 붙은 버전 번호 (P-1a AC12, 없으면 NULL) -->
+    <!-- version_number: 붙은 버전 번호 (P-1a AC12, 없으면 NULL). has_quiz: 퀴즈 행이 있는지 (T-1a AC10, #201) -->
     <select id="findByUser" resultType="com.vibenote.analysis.domain.AnalysisListItem">
         SELECT <include refid="columns"/>,
-               (SELECT v.number FROM project_versions v WHERE v.id = a.project_version_id) AS version_number
+               (SELECT v.number FROM project_versions v WHERE v.id = a.project_version_id) AS version_number,
+               EXISTS(SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id) AS has_quiz
         FROM analyses a
         WHERE user_id = #{userId} AND deleted_at IS NULL
         ORDER BY created_at DESC, id DESC

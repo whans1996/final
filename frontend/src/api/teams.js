@@ -136,3 +136,52 @@ export function createTeamChallenge(id, body) {
 export function deleteTeamChallenge(id, challengeId) {
   return http.delete(`/teams/${id}/challenges/${challengeId}`).then(() => undefined)
 }
+
+// ── 팀 프로젝트·담당 폴더 (T-1a, docs/specs/T-1a-team-project.md 3절) ──
+
+export const MAX_TEAM_PROJECTS = 3
+export const MAX_OWNED_PATHS = 10
+
+/**
+ * @typedef {{ id: number, name: string, sourceUrl: string,
+ *   createdBy: { userId: number, nickname: string }, createdAt: string,
+ *   memberCount: number, analyzedMemberCount: number }} TeamProjectSummary
+ * @typedef {{ correct: number, total: number }} CorrectCount
+ * @typedef {{ userId: number, nickname: string, role: TeamRole,
+ *   analysis: { analysisId: number, level: string, versionNumber: number | null, createdAt: string } | null,
+ *   hasQuiz: boolean, ownedPaths: string[], lastAttempt: LastAttempt | null,
+ *   modules: { layer: string, correct: number, total: number }[],
+ *   mine: CorrectCount | null, notMine: CorrectCount | null }} TeamProjectMember
+ * @typedef {{ id: number, name: string, sourceUrl: string, createdAt: string,
+ *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
+ *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
+ *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null } }} TeamProjectDetail
+ */
+
+/** 멤버. 등록 최신순, 최대 3개. 404 TEAM_404. @returns {Promise<TeamProjectSummary[]>} */
+export function fetchTeamProjects(id, { signal } = {}) {
+  return http.get(`/teams/${id}/projects`, { signal }).then((res) => res.data)
+}
+
+/**
+ * 팀장. 400 COMMON_400(sourceUrl), 403 TEAM_403, 409 TEAM_014·TEAM_015.
+ * @returns {Promise<{ id: number, name: string, sourceUrl: string, createdAt: string }>}
+ */
+export function createTeamProject(id, sourceUrl) {
+  return http.post(`/teams/${id}/projects`, { sourceUrl }).then((res) => res.data)
+}
+
+/** 멤버. 404 TEAM_404·TEAM_016. @returns {Promise<TeamProjectDetail>} */
+export function fetchTeamProject(id, projectId, { signal } = {}) {
+  return http.get(`/teams/${id}/projects/${projectId}`, { signal }).then((res) => res.data)
+}
+
+/** 팀장. 204. 403 TEAM_403, 404 TEAM_016. */
+export function deleteTeamProject(id, projectId) {
+  return http.delete(`/teams/${id}/projects/${projectId}`).then(() => undefined)
+}
+
+/** 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
+export function updateMyOwnership(id, projectId, paths) {
+  return http.put(`/teams/${id}/projects/${projectId}/ownership`, { paths }).then((res) => res.data)
+}

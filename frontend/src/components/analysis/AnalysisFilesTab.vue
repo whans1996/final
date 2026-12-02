@@ -3,7 +3,8 @@
 // 선택 파일과 강조할 줄은 부모가 route query(`file`·`lines`)로 관리한다. 여기서는 `select` 이벤트로 알리기만 한다.
 // 면접 질문 근거(I-1a AC13·AC15)로 들어오면 highlight 범위를 코드에서 형광펜 색으로 강조한다.
 // 분석·파일을 바꾸면 이전 요청을 취소하고 늦은 응답은 버린다 (V-4, #250).
-import { computed, ref, watch } from 'vue'
+// 팀 프로젝트의 "내 분석에서 보기"(T-1a AC15)로 들어오면 focusLayer 묶음으로 스크롤하고 묶음 제목을 강조한다.
+import { computed, nextTick, ref, watch } from 'vue'
 import { fetchAnalysisFile, fetchAnalysisFiles } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -16,6 +17,8 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   selectedFileId: { type: Number, default: null },
   highlight: { type: Object, default: null },
+  /** 스크롤해 강조할 레이어 (T-1a AC15). 없는 레이어면 아무 일도 하지 않는다 */
+  focusLayer: { type: String, default: null },
 })
 
 const emit = defineEmits(['select'])
@@ -72,12 +75,26 @@ async function loadFile() {
 }
 
 watch(() => props.analysisId, loadFiles, { immediate: true })
+
+const listRoot = ref(null)
+
+watch(
+  () => [files.value, props.focusLayer],
+  async ([, layer]) => {
+    if (!layer) return
+    await nextTick()
+    const sections = listRoot.value?.querySelectorAll('[data-layer]') ?? []
+    const section = [...sections].find((el) => el.dataset.layer === layer)
+    section?.scrollIntoView?.({ block: 'start' })
+  },
+  { flush: 'post' },
+)
 watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: true })
 </script>
 
 <template>
   <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
-    <nav class="flex min-w-0 flex-col gap-4" aria-label="파일 목록">
+    <nav ref="listRoot" class="flex min-w-0 flex-col gap-4" aria-label="파일 목록">
       <p v-if="listLoading" class="text-text-muted">파일 목록을 불러오는 중…</p>
       <div v-else-if="listError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ listError }}</p>
@@ -87,8 +104,22 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
       </div>
       <p v-else-if="!files.length" class="text-text-muted">저장된 파일이 없습니다.</p>
       <template v-else>
-        <section v-for="group in groups" :key="group.layer" :data-layer="group.layer">
-          <h3 class="mb-1 text-sm text-text-muted">{{ group.label }}</h3>
+        <section
+          v-for="group in groups"
+          :key="group.layer"
+          :data-layer="group.layer"
+          :data-focused="group.layer === focusLayer ? 'true' : undefined"
+        >
+          <h3
+            class="mb-1 text-sm"
+            :class="
+              group.layer === focusLayer
+                ? 'rounded-sm bg-highlight px-1 font-semibold text-text'
+                : 'text-text-muted'
+            "
+          >
+            {{ group.label }}
+          </h3>
           <ul class="flex list-none flex-col gap-1 ps-0">
             <li v-for="item in group.items" :key="item.id">
               <button

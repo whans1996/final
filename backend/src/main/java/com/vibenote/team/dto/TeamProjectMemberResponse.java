@@ -1,0 +1,40 @@
+package com.vibenote.team.dto;
+
+import com.vibenote.quiz.dto.LastAttemptResponse;
+import com.vibenote.team.TeamRole;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.util.List;
+
+/** 팀 프로젝트 화면의 멤버 한 명 (T-1a AC7·AC8). */
+@Schema(description = "팀 프로젝트 멤버별 이해도")
+public record TeamProjectMemberResponse(
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "회원 ID", example = "3")
+                long userId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "닉네임", example = "새싹개발자")
+                String nickname,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "팀 역할",
+                        example = "OWNER")
+                TeamRole role,
+        @Schema(description = "기준 분석 (이 저장소의 가장 최근 DONE 분석). 없으면 null", nullable = true)
+                TeamProjectAnalysisRefResponse analysis,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "기준 분석에 퀴즈가 있는지",
+                        example = "true")
+                boolean hasQuiz,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "담당 폴더 (고른 순서). 없으면 빈 배열")
+                List<String> ownedPaths,
+        @Schema(description = "기준 분석 퀴즈에서 이 멤버의 가장 최근 풀이. 없으면 null", nullable = true)
+                LastAttemptResponse lastAttempt,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "레이어별 맞힌 수 (레이어 순서). 풀이가 없으면 빈 배열")
+                List<MemberModuleResponse> modules,
+        @Schema(description = "담당 폴더 안 파일 문항의 결과. 담당 폴더나 풀이가 없으면 null", nullable = true)
+                CorrectCountResponse mine,
+        @Schema(description = "담당 폴더 밖 파일 문항(내가 안 만든 부분)의 결과. 담당 폴더나 풀이가 없으면 null", nullable = true)
+                CorrectCountResponse notMine) {}

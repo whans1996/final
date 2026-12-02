@@ -45,6 +45,7 @@ public class TeamService {
     static final int CODE_RETRIES = 3;
 
     private final TeamMapper teamMapper;
+    private final TeamProjectMapper teamProjectMapper;
     private final UserService userService;
     private final InviteCodeGenerator inviteCodeGenerator;
     private final Validator validator;
@@ -52,11 +53,13 @@ public class TeamService {
 
     public TeamService(
             TeamMapper teamMapper,
+            TeamProjectMapper teamProjectMapper,
             UserService userService,
             InviteCodeGenerator inviteCodeGenerator,
             Validator validator,
             Clock clock) {
         this.teamMapper = teamMapper;
+        this.teamProjectMapper = teamProjectMapper;
         this.userService = userService;
         this.inviteCodeGenerator = inviteCodeGenerator;
         this.validator = validator;
@@ -167,6 +170,7 @@ public class TeamService {
         }
         teamMapper.deleteMember(teamId, userId);
         teamMapper.deleteTeamAnalysesSharedBy(teamId, userId);
+        teamProjectMapper.deleteTeamOwnershipsOf(teamId, userId);
     }
 
     /**
@@ -184,6 +188,7 @@ public class TeamService {
             throw new BusinessException(ErrorCode.TEAM_005);
         }
         teamMapper.deleteTeamAnalysesSharedBy(teamId, targetId);
+        teamProjectMapper.deleteTeamOwnershipsOf(teamId, targetId);
     }
 
     /**
@@ -193,6 +198,7 @@ public class TeamService {
     @Transactional
     public void removeAllOf(long userId) {
         teamMapper.deleteAllTeamAnalysesSharedBy(userId);
+        teamProjectMapper.deleteAllOwnershipsOf(userId);
         teamMapper.deleteTeamsOwnedBy(userId);
         teamMapper.deleteMembershipsOf(userId);
     }

@@ -6,7 +6,13 @@ import { useRoute } from 'vue-router'
 import { fetchChallenge } from '@/api/challenges'
 import { errorCode, errorMessage } from '@/api/http'
 import ChallengeJoinPanel from '@/components/challenge/ChallengeJoinPanel.vue'
-import { goalIcon, goalLabel, periodLabel, statusLabel } from '@/components/challenge/labels'
+import {
+  goalCriterion,
+  goalIcon,
+  goalLabel,
+  periodLabel,
+  statusLabel,
+} from '@/components/challenge/labels'
 import { dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 
 const route = useRoute()
@@ -89,6 +95,13 @@ function applyParticipation({ participantCount, participation }) {
         <div>
           <dt>목표</dt>
           <dd data-field="goal">{{ goalLabel(challenge.goalType, challenge.goalValue) }}</dd>
+          <dd
+            v-if="goalCriterion(challenge.goalType)"
+            class="text-sm text-text-muted"
+            data-field="goal-criterion"
+          >
+            {{ goalCriterion(challenge.goalType) }}
+          </dd>
         </div>
         <div>
           <dt>참여</dt>

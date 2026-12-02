@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- T-1a 팀 프로젝트 (docs/specs/T-1a-team-project.md). 분석·퀴즈 테이블은 읽기만 한다. -->
+<mapper namespace="com.vibenote.team.TeamProjectMapper">
+
+    <select id="existsByUrl" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM team_projects WHERE team_id = #{teamId} AND source_url = #{sourceUrl})
+    </select>
+
+    <select id="countByTeam" resultType="int">
+        SELECT COUNT(*) FROM team_projects WHERE team_id = #{teamId}
+    </select>
+
+    <select id="findIdByUrl" resultType="long">
+        SELECT id FROM team_projects WHERE team_id = #{teamId} AND source_url = #{sourceUrl}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)
+        VALUES (#{teamId}, #{sourceUrl}, #{name}, #{createdBy}, #{createdAt})
+    </insert>
+
+    <sql id="columns">
+        tp.id, tp.team_id, tp.source_url, tp.name, tp.created_by, u.nickname AS created_by_nickname, tp.created_at
+    </sql>
+
+    <!-- 이 주소의 삭제하지 않은 DONE 분석이 있는 지금 멤버 수 (AC3) -->
+    <select id="findByTeam" resultType="com.vibenote.team.domain.TeamProject">
+        SELECT <include refid="columns"/>,
+               (SELECT COUNT(DISTINCT tm.user_id)
+                FROM team_members tm
+                JOIN projects p ON p.user_id = tm.user_id AND p.source_url = tp.source_url
+                JOIN analyses a ON a.project_id = p.id AND a.status = 'DONE' AND a.deleted_at IS NULL
+                WHERE tm.team_id = tp.team_id) AS analyzed_member_count
+        FROM team_projects tp
+        JOIN users u ON u.id = tp.created_by
+        WHERE tp.team_id = #{teamId}
+        ORDER BY tp.created_at DESC, tp.id DESC
+    </select>
+
+    <select id="findInTeam" resultType="com.vibenote.team.domain.TeamProject">
+        SELECT <include refid="columns"/>
+        FROM team_projects tp
+        JOIN users u ON u.id = tp.created_by
+        WHERE tp.id = #{id} AND tp.team_id = #{teamId}
+    </select>
+
+    <delete id="delete">
+        DELETE FROM team_projects WHERE id = #{id}
+    </delete>
+
+    <!-- 멤버마다 가장 최근(created_at DESC, id DESC) DONE·미삭제 분석. 프로젝트 주소로 찾는다 (AC7·AC8) -->
+    <select id="findBaseAnalyses" resultType="com.vibenote.team.domain.BaseAnalysis">
+        SELECT x.user_id, x.analysis_id, x.level, x.version_number, x.created_at, x.quiz_id
+        FROM (
+            SELECT a.user_id, a.id AS analysis_id, a.level, v.number AS version_number, a.created_at,
+                   (SELECT z.id FROM quizzes z WHERE z.analysis_id = a.id) AS quiz_id,
+                   ROW_NUMBER() OVER (PARTITION BY a.user_id ORDER BY a.created_at DESC, a.id DESC) AS rn
+            FROM team_members tm
+            JOIN projects p ON p.user_id = tm.user_id AND p.source_url = #{sourceUrl}
+            JOIN analyses a ON a.project_id = p.id AND a.status = 'DONE' AND a.deleted_at IS NULL
+            LEFT JOIN project_versions v ON v.id = a.project_version_id
+            WHERE tm.team_id = #{teamId}
+        ) x
+        WHERE x.rn = 1
+    </select>
+
+    <!-- 문항 → 개념 → 그 분석에서 개념이 연결된 파일 (F-20b findQuestionLayers와 같은 규칙) + 경로 -->
+    <select id="findQuestionFiles" resultType="com.vibenote.team.domain.QuestionFile">
+        SELECT q.quiz_id, q.id AS question_id, f.layer, f.path
+        FROM quiz_questions q
+        JOIN quizzes z ON z.id = q.quiz_id
+        LEFT JOIN analysis_concepts ac ON ac.analysis_id = z.analysis_id AND ac.concept_id = q.concept_id
+        LEFT JOIN analysis_files f ON f.id = ac.file_id
+        WHERE q.quiz_id IN
+        <foreach collection="quizIds" item="quizId" open="(" separator="," close=")">#{quizId}</foreach>
+        ORDER BY q.quiz_id, q.id
+    </select>
+
+    <resultMap id="memberAnswer" type="com.vibenote.team.domain.MemberAnswer">
+        <constructor>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="attempt_id" javaType="_long"/>
+            <arg column="score" javaType="_int"/>
+            <arg column="total" javaType="_int"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="question_id" javaType="java.lang.Long"/>
+            <arg column="correct" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 멤버 자신이 자기 기준 분석 퀴즈에 낸 풀이만 센다 (AC8: 남이 낸 풀이·남의 퀴즈 풀이는 세지 않는다) -->
+    <select id="findLatestOwnAnswers" resultMap="memberAnswer">
+        SELECT la.user_id, la.id AS attempt_id, la.score, la.total, la.created_at,
+               ans.question_id, ans.is_correct AS correct
+        FROM (
+            SELECT qa.id, qa.user_id, qa.score, qa.total, qa.created_at,
+                   ROW_NUMBER() OVER (PARTITION BY qa.user_id ORDER BY qa.created_at DESC, qa.id DESC) AS rn
+            FROM quiz_attempts qa
+            WHERE
+            <foreach collection="bases" item="b" open="(" separator=" OR " close=")">
+                (qa.user_id = #{b.userId} AND qa.quiz_id = #{b.quizId})
+            </foreach>
+        ) la
+        LEFT JOIN quiz_answers ans ON ans.attempt_id = la.id
+        WHERE la.rn = 1
+        ORDER BY la.user_id, ans.question_id
+    </select>
+
+    <select id="findOwnerships" resultType="com.vibenote.team.domain.Ownership">
+        SELECT user_id, path FROM team_project_ownerships
+        WHERE team_project_id = #{teamProjectId}
+        ORDER BY user_id, position
+    </select>
+
+    <delete id="deleteOwnershipsOf">
+        DELETE FROM team_project_ownerships WHERE team_project_id = #{teamProjectId} AND user_id = #{userId}
+    </delete>
+
+    <insert id="insertOwnerships">
+        INSERT INTO team_project_ownerships (team_project_id, user_id, position, path) VALUES
+        <foreach collection="paths" item="path" index="i" separator=",">
+            (#{teamProjectId}, #{userId}, #{i}, #{path})
+        </foreach>
+    </insert>
+
+    <delete id="deleteTeamOwnershipsOf">
+        DELETE o FROM team_project_ownerships o
+        JOIN team_projects tp ON tp.id = o.team_project_id
+        WHERE tp.team_id = #{teamId} AND o.user_id = #{userId}
+    </delete>
+
+    <delete id="deleteAllOwnershipsOf">
+        DELETE FROM team_project_ownerships WHERE user_id = #{userId}
+    </delete>
+</mapper>

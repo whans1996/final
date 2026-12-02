@@ -171,6 +171,12 @@ public enum ErrorCode {
     TEAM_012(HttpStatus.CONFLICT, "팀 목표는 최대 20개입니다. 종료된 목표를 지워 주세요."),
     /** 없는 목표, 다른 팀의 목표, soft delete된 분석의 목표 (F-20c AC7). */
     TEAM_013(HttpStatus.NOT_FOUND, "팀 목표를 찾을 수 없습니다."),
+    /** 같은 정규화 주소가 이미 팀 프로젝트로 등록됨 (T-1a AC2). */
+    TEAM_014(HttpStatus.CONFLICT, "이미 팀에 등록한 저장소입니다."),
+    /** 팀 프로젝트가 3개인 팀에 등록 (T-1a AC2). TEAM_014보다 뒤에 본다. */
+    TEAM_015(HttpStatus.CONFLICT, "팀 프로젝트는 최대 3개까지 등록할 수 있습니다."),
+    /** 없는 팀 프로젝트, 다른 팀의 팀 프로젝트 (T-1a AC4·AC6·AC8). */
+    TEAM_016(HttpStatus.NOT_FOUND, "팀 프로젝트를 찾을 수 없습니다."),
 
     // ── NOTIFICATION (B NT-1) ──
     /** 없는 알림이거나 남의 알림. 둘을 구분하지 않는다 (NT-1 AC5). */

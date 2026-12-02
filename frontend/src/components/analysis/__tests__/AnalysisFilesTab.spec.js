@@ -259,3 +259,34 @@ describe('AnalysisFilesTab 학습 필드 (F-27b AC6)', () => {
     )
   })
 })
+
+describe('AnalysisFilesTab focusLayer (T-1a AC15)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC15 그 레이어 묶음으로 스크롤하고 묶음 제목을 강조한다', async () => {
+    const scrolled = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.getAttribute('data-layer'))
+    }
+    try {
+      analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+      const wrapper = await mountTab({ focusLayer: 'service' })
+
+      expect(scrolled).toContain('service')
+      expect(wrapper.find('[data-layer="service"]').attributes('data-focused')).toBe('true')
+      expect(wrapper.find('[data-layer="controller"]').attributes('data-focused')).toBeUndefined()
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('AC15 없는 레이어면 아무 일도 하지 않는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    const wrapper = await mountTab({ focusLayer: 'mapper' })
+
+    expect(wrapper.find('[data-focused]').exists()).toBe(false)
+  })
+})

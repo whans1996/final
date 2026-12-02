@@ -39,6 +39,12 @@ const ADOPTED = [
   'components/quiz/QuizAttemptHistory.vue',
   // A 영역 (L-1c, #250)
   'views/dashboard/DashboardView.vue',
+  // A 영역 (T-1a, #250)
+  'views/team/TeamDetailView.vue',
+  'views/team/TeamProjectView.vue',
+  'components/team/TeamAnalysisPicker.vue',
+  'components/team/TeamProjectList.vue',
+  'components/team/OwnershipPicker.vue',
 ]
 
 // 직접 쓴 순번 가드: `let lastRequest = 0` / `++lastHead` / `request !== lastSearch`, 주소 id 비교

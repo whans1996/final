@@ -1,0 +1,121 @@
+package com.vibenote.team;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.vibenote.common.Level;
+import com.vibenote.team.TeamProjectUnderstandingCalculator.Member;
+import com.vibenote.team.TeamProjectUnderstandingCalculator.Result;
+import com.vibenote.team.domain.BaseAnalysis;
+import com.vibenote.team.domain.MemberAnswer;
+import com.vibenote.team.domain.QuestionFile;
+import com.vibenote.team.dto.CorrectCountResponse;
+import com.vibenote.team.dto.MemberModuleResponse;
+import com.vibenote.team.dto.TeamProjectMemberResponse;
+import com.vibenote.team.dto.TeamProjectModuleResponse;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+/** 팀 프로젝트 이해도 순수 계산 (T-1a AC7·AC8). */
+class TeamProjectUnderstandingCalculatorTest {
+
+    private static final LocalDateTime AT = LocalDateTime.of(2026, 12, 3, 12, 0);
+    private static final Member A = new Member(1, "a", TeamRole.OWNER);
+    private static final Member B = new Member(2, "b", TeamRole.MEMBER);
+    private static final Member C = new Member(3, "c", TeamRole.MEMBER);
+
+    private static BaseAnalysis base(long userId, long analysisId, Long quizId) {
+        BaseAnalysis base = new BaseAnalysis();
+        ReflectionTestUtils.setField(base, "userId", userId);
+        ReflectionTestUtils.setField(base, "analysisId", analysisId);
+        ReflectionTestUtils.setField(base, "level", Level.JUNIOR);
+        ReflectionTestUtils.setField(base, "createdAt", AT);
+        ReflectionTestUtils.setField(base, "quizId", quizId);
+        return base;
+    }
+
+    private static QuestionFile question(long quizId, long questionId, String layer, String path) {
+        QuestionFile q = new QuestionFile();
+        ReflectionTestUtils.setField(q, "quizId", quizId);
+        ReflectionTestUtils.setField(q, "questionId", questionId);
+        ReflectionTestUtils.setField(q, "layer", layer);
+        ReflectionTestUtils.setField(q, "path", path);
+        return q;
+    }
+
+    private static MemberAnswer answer(long userId, long questionId, boolean correct) {
+        return new MemberAnswer(userId, 100 + userId, 0, 0, AT, questionId, correct);
+    }
+
+    @Test
+    void AC7_모르는_레이어는_기타이고_담당_폴더로_내_담당과_안_만든_부분을_나눈다() {
+        Result result =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(A, B, C),
+                        Map.of(1L, base(1, 11, 21L), 2L, base(2, 12, 22L)),
+                        List.of(
+                                question(21, 1, "controller", "be/AuthController.java"),
+                                question(21, 2, "weird", "fe/views/x.vue"),
+                                question(21, 3, null, null),
+                                question(22, 4, "service", "be/AuthService.java")),
+                        List.of(
+                                answer(1, 1, false),
+                                answer(1, 2, true),
+                                answer(1, 3, true),
+                                answer(2, 4, true)),
+                        Map.of(1L, List.of("fe/views")));
+
+        assertThat(result.analyzedMemberCount()).isEqualTo(2);
+        assertThat(result.solvedMemberCount()).isEqualTo(2);
+        assertThat(result.modules())
+                .containsExactly(
+                        new TeamProjectModuleResponse("controller", 0, 1, 0),
+                        new TeamProjectModuleResponse("service", 1, 1, 100),
+                        new TeamProjectModuleResponse("other", 2, 2, 100));
+        TeamProjectMemberResponse a = result.members().get(0);
+        assertThat(a.modules())
+                .containsExactly(
+                        new MemberModuleResponse("controller", 0, 1),
+                        new MemberModuleResponse("other", 2, 2));
+        assertThat(a.mine()).isEqualTo(new CorrectCountResponse(1, 1));
+        assertThat(a.notMine()).isEqualTo(new CorrectCountResponse(0, 1));
+        TeamProjectMemberResponse b = result.members().get(1);
+        assertThat(b.mine()).isNull();
+        assertThat(b.notMine()).isNull();
+        TeamProjectMemberResponse c = result.members().get(2);
+        assertThat(c.analysis()).isNull();
+        assertThat(c.hasQuiz()).isFalse();
+        assertThat(c.modules()).isEmpty();
+    }
+
+    @Test
+    void AC8_퀴즈가_없거나_풀이가_없으면_푼_멤버가_아니고_답하지_않은_문항은_틀린_것이다() {
+        Result result =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(A, B),
+                        Map.of(1L, base(1, 11, null), 2L, base(2, 12, 22L)),
+                        List.of(question(22, 4, "service", "be/S.java")),
+                        List.of(),
+                        Map.of());
+        assertThat(result.analyzedMemberCount()).isEqualTo(2);
+        assertThat(result.solvedMemberCount()).isZero();
+        assertThat(result.modules()).isEmpty();
+        assertThat(result.members().get(0).hasQuiz()).isFalse();
+        assertThat(result.members().get(1).hasQuiz()).isTrue();
+        assertThat(result.members().get(1).lastAttempt()).isNull();
+
+        Result partial =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(B),
+                        Map.of(2L, base(2, 12, 22L)),
+                        List.of(
+                                question(22, 4, "service", "be/S.java"),
+                                question(22, 5, "service", "be/T.java")),
+                        List.of(answer(2, 4, true)),
+                        Map.of());
+        assertThat(partial.modules())
+                .containsExactly(new TeamProjectModuleResponse("service", 1, 2, 50));
+    }
+}
