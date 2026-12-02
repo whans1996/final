@@ -212,13 +212,14 @@ public class ReviewPlanService {
      * 규칙은 직접 추가와 같고(F-15 AC5), 고른 카드는 개념 id 순서로 넣어 다른 요청·퀴즈 제출과 교착하지 않는다. 동시에 같은 카드를 넣은 다른 요청이 먼저
      * 커밋하면 그 카드는 계획 있음으로 센다 (AC8).
      *
-     * @throws BusinessException COMMON_400 planDate가 오늘 이전·오늘+365일 뒤, NCS_404 없는 능력단위
+     * @throws BusinessException COMMON_400 planDate가 오늘 이전·오늘+365일 뒤, NCS_404 없는 능력단위, AUTH_401 탈퇴한
+     *     회원(남은 토큰)
      */
     @Transactional
     public NcsPlanAddResponse addNcsUnit(long userId, String code, LocalDate planDate) {
         LocalDate date = planDateOrTomorrow(planDate);
         ncsUnitService.get(code);
-        Level level = userService.findActiveLevel(userId);
+        Level level = userService.getActiveMember(userId).getLevel();
         List<NcsCandidate> cards =
                 mapper.findNcsCandidates(userId, code, level == null ? null : level.name(), date);
         Set<Long> learned =

@@ -34,8 +34,18 @@ watch(code, () => {
   error.value = ''
 })
 
+// 날짜가 지나 오늘이 바뀌면 범위 밖이 된 날짜를 새 내일로 되돌린다 (YYYY-MM-DD는 문자열 비교가 날짜 순서다)
+watch(
+  () => props.today,
+  (today) => {
+    if (planDate.value < minDate.value || planDate.value > maxDate.value) {
+      planDate.value = addDays(today, 1)
+    }
+  },
+)
+
 async function submit() {
-  if (!code.value || submitting.value) return
+  if (!code.value || !planDate.value || submitting.value) return
   submitting.value = true
   result.value = null
   error.value = ''
@@ -75,7 +85,7 @@ const skippedText = computed(() => {
         />
       </label>
       <BaseButton
-        :disabled="!code"
+        :disabled="!code || !planDate"
         :loading="submitting"
         data-action="add-ncs-plans"
         @click="submit"

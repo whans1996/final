@@ -3,7 +3,9 @@ package com.vibenote.reviewplan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -172,6 +174,53 @@ class ReviewPlanNcsApiTest extends ReviewPlanTestSupport {
         mockMvc.perform(post("/api/review-plans/ncs-units/{code}", UNIT))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTH_401"));
+        assertThat(countPlans(u)).isZero();
+    }
+
+    @Test
+    void AC7_탈퇴한_회원의_남은_토큰이면_401이고_저장하지_않는다() throws Exception {
+        long u = createUser("k2b7w");
+        insertUnit(UNIT);
+        card("a", "JUNIOR", 1, "PUBLISHED");
+        jdbc.update("UPDATE users SET status = 'WITHDRAWN', withdrawn_at = NOW() WHERE id = ?", u);
+
+        add(u, UNIT, null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_401"));
+        assertThat(countPlans(u)).isZero();
+    }
+
+    @Test
+    void AC9_NCS_계획도_체크_되돌림_삭제가_된다() throws Exception {
+        long u = createUser("k2b9");
+        insertUnit(UNIT);
+        card("a", "JUNIOR", 1, "PUBLISHED");
+        add(u, UNIT, null).andExpect(status().isOk());
+        long planId =
+                jdbc.queryForObject(
+                        "SELECT id FROM review_plans WHERE user_id = ? AND reason = 'NCS'",
+                        Long.class,
+                        u);
+
+        mockMvc.perform(
+                        patch("/api/review-plans/{id}", planId)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"DONE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.reason").value("NCS"));
+        mockMvc.perform(
+                        patch("/api/review-plans/{id}", planId)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"TODO\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("TODO"));
+        mockMvc.perform(
+                        delete("/api/review-plans/{id}", planId)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u)))
+                .andExpect(status().isNoContent());
         assertThat(countPlans(u)).isZero();
     }
 }

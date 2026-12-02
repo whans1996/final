@@ -110,6 +110,12 @@ watch(showingEmpty, (empty) => {
 // 다시 시도가 실패한 그 기간을 다시 부르도록 마지막 요청 기간을 기억한다 (undefined = 오늘부터)
 let lastPeriod
 
+// K-2b "능력단위로 담기"를 한 번이라도 열었는지 (열 때 NcsPlanAdder를 마운트)
+const ncsAddOpened = ref(false)
+function onNcsAddToggle(event) {
+  if (event.target.open) ncsAddOpened.value = true
+}
+
 async function load(period) {
   lastPeriod = period
   loading.value = true
@@ -253,11 +259,13 @@ load()
       v-if="data"
       class="mt-3 rounded-md border border-border bg-surface px-4 py-3"
       data-section="ncs-add"
+      @toggle="onNcsAddToggle"
     >
       <summary class="cursor-pointer font-semibold" data-action="open-ncs-add">
         능력단위로 담기
       </summary>
-      <div class="mt-3">
+      <!-- 처음 열 때 마운트해 능력단위 목록을 그때 부른다 (닫힌 details도 내용을 렌더링한다) -->
+      <div v-if="ncsAddOpened" class="mt-3">
         <NcsPlanAdder :today="data.today" @added="load(lastPeriod)" />
       </div>
     </details>

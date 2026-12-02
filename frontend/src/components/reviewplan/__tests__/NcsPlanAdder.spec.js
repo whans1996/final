@@ -92,6 +92,21 @@ describe('NcsPlanAdder (K-2b AC12)', () => {
     expect(wrapper.emitted('added')).toBeUndefined()
   })
 
+  it('AC12 날짜를 비우면 담기가 비활성이고, 오늘이 바뀌어 범위 밖이 된 날짜는 새 내일로 돌아간다', async () => {
+    const wrapper = await mountAdder()
+    await wrapper.get('[data-role="ncs-unit"]').trigger('click')
+    await wrapper.get('[data-role="ncs-plan-date"]').setValue('')
+    expect(wrapper.get('[data-action="add-ncs-plans"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[data-role="ncs-plan-date"]').setValue('2026-12-03')
+    await wrapper.setProps({ today: '2026-12-04' })
+    expect(wrapper.get('[data-role="ncs-plan-date"]').element.value).toBe('2026-12-05')
+    // 범위 안이면 고른 날짜를 그대로 둔다
+    await wrapper.get('[data-role="ncs-plan-date"]').setValue('2026-12-20')
+    await wrapper.setProps({ today: '2026-12-05' })
+    expect(wrapper.get('[data-role="ncs-plan-date"]').element.value).toBe('2026-12-20')
+  })
+
   it('AC12 실패하면 서버 메시지를 보인다', async () => {
     reviewPlansApi.addNcsUnitPlans.mockRejectedValue(
       apiError(400, { code: 'COMMON_400', message: '오늘부터 1년 안의 날짜를 골라 주세요.' }),

@@ -49,9 +49,9 @@ K-2b는 사용자의 파생 데이터를 **능력단위 기준으로 다시 묶�
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC5 | 회원 U(수준 JUNIOR)와 능력단위 N(연결 PUBLISHED 카드 9장: JUNIOR 4장·BEGINNER 3장·SENIOR 2장)이 있고, U는 JUNIOR 카드 하나를 학습함이고, BEGINNER 카드 하나에 다른 날짜의 TODO가 있을 때 | `POST /api/review-plans/ncs-units/{code}` `{"planDate":"2026-12-05"}` | 200. 학습함이 아니고 TODO가 없고 그 날짜에 계획이 없는 카드 중 **K-2a `LEVEL_FIRST` 순서**(내 수준 난이도 먼저, 그 안은 POPULAR 순, 같으면 id)로 **최대 5장**을 그 날짜의 TODO(`reason = NCS`)로 넣는다: JUNIOR 3장 + 나머지 순서의 2장. 응답은 `{added:[ReviewPlanItem…], skippedLearned:1, skippedPlanned:1, remaining:2}`이다 (`remaining` = 담을 수 있었지만 5장 상한으로 남은 카드 수). `planDate`를 생략하면 내일이다. 같은 요청을 다시 보내면 남은 2장이 담긴다 |
-| AC6 | 경계 | 같은 요청 | 연결 카드가 모두 학습함이거나 계획이 있으면 200 `{added:[], skippedLearned:n, skippedPlanned:m, remaining:0}`이고 아무것도 저장하지 않는다. 그 날짜에 DONE 계획이 있는 카드는 `skippedPlanned`로 센다. DRAFT·HIDDEN 카드는 후보에도 건너뜀 수에도 들지 않는다. 카드를 한 장씩 넣는 규칙은 F-15 AC5와 같다 (그 카드의 TODO는 날짜와 상관없이 하나) |
-| AC7 | 잘못된 요청 | 같은 API | 없는 능력단위 코드 → 404 `NCS_404`. `planDate`가 오늘 이전이거나 오늘+365일보다 뒤 → 400 `COMMON_400`(`details.planDate`). 비로그인 → 401 `AUTH_401`. 에러 때는 아무것도 저장하지 않는다 |
-| AC8 | 같은 회원이 같은 능력단위 담기를 두 탭에서 동시에 보낼 때 | 두 요청이 함께 처리되면 | 어느 카드도 TODO가 두 개가 되지 않는다. 두 응답의 `added`를 합쳐도 같은 카드가 두 번 나오지 않는다. 개념 id 순서로 잠가 교착이 없다 (`ReviewPlanService`의 기존 잠금 순서를 따른다) |
+| AC6 | 경계 | 같은 요청 | 연결 카드가 모두 학습함이거나 계획이 있으면 200 `{added:[], skippedLearned:n, skippedPlanned:m, remaining:0}`이고 아무것도 저장하지 않는다. 그 날짜에 DONE 계획이 있는 카드는 `skippedPlanned`로 센다. 판정은 **학습함이 계획 있음보다 먼저**다 (퀴즈 필요가 아닌 카드는 DONE 계획이 있으면 L-1c 정의로 학습함이라 `skippedLearned`, 퀴즈 필요인데 체크만 한 "읽음" 카드가 `skippedPlanned`). DRAFT·HIDDEN 카드는 후보에도 건너뜀 수에도 들지 않는다. 카드를 한 장씩 넣는 규칙은 F-15 AC5와 같다 (그 카드의 TODO는 날짜와 상관없이 하나) |
+| AC7 | 잘못된 요청 | 같은 API | 없는 능력단위 코드 → 404 `NCS_404`. 탈퇴한 회원의 남은 토큰 → 401 `AUTH_401` (PR 리뷰 반영). `planDate`가 오늘 이전이거나 오늘+365일보다 뒤 → 400 `COMMON_400`(`details.planDate`). 비로그인 → 401 `AUTH_401`. 에러 때는 아무것도 저장하지 않는다 |
+| AC8 | 같은 회원이 같은 능력단위 담기를 **같은 날짜로** 두 탭에서 동시에 보낼 때 (다른 날짜끼리·다른 경로와 엇갈리는 경우는 복습 계획 공통 약점이라 #329) | 두 요청이 함께 처리되면 | 어느 카드도 TODO가 두 개가 되지 않는다. 두 응답의 `added`를 합쳐도 같은 카드가 두 번 나오지 않는다. 개념 id 순서로 잠가 교착이 없다 (`ReviewPlanService`의 기존 잠금 순서를 따른다) |
 | AC9 | `reason = NCS`인 계획이 있을 때 | `GET /api/review-plans`, 복습 챌린지 집계, 퀴즈 정답 자동 완료(L-1c AC3) | 다른 사유와 똑같이 다룬다 (목록 항목 `reason: "NCS"`, 체크·삭제·퀴즈로 완료 모두 동작) |
 
 ### FE
@@ -61,7 +61,7 @@ K-2b는 사용자의 파생 데이터를 **능력단위 기준으로 다시 묶�
 | AC10 | 로그인한 회원이 SC-04 대시보드를 열 때 | "능력단위별 이해도" 절이 그려지면 | 만난 능력단위를 응답 순서(진척 낮은 순)로 5개 보여 준다. 행마다 능력단위 이름·세분류, 진척 막대(너비 = `progress`%)와 "{learnedCount}/{conceptCount}장 학습", 오답 노트 문항이 있으면 "오답 {n}" 배지. 행을 누르면 `/concepts?ncsUnit={code}`로 간다. 6개 이상이면 "전체 보기 ({n}개)"로 나머지를 펼친다. 비어 있으면 "아직 학습한 능력단위가 없어요. 분석 퀴즈를 풀거나 복습을 하면 여기에 보여요." 로딩·실패("다시 시도")가 있고 학습 현황 절과 따로 요청한다. 조회는 `useLatestRequest`를 쓴다 |
 | AC11 | 팀 멤버가 SC-29 팀 프로젝트 화면을 열 때 | `ncsUnits`가 있으면 | 레이어별 이해도 아래에 "능력단위별 이해도" 막대(이름·세분류, "{total}문항", 정답률)가 응답 순서로 보이고, 첫 항목(가장 낮은 것)에 "가장 약한 능력단위" 칩이 붙는다. 항목마다 "카드 보기"(→ `/concepts?ncsUnit={code}`)가 있다. `[]`이면 이 절을 그리지 않는다 (레이어 절의 빈 상태 문구가 이미 있다) |
 | AC12 | SC-11 복습 계획 화면에서 | "능력단위로 담기"를 열면 | K-2a `NcsUnitPicker`(세분류 탭 + 능력단위 칩)로 능력단위를 고르고 날짜(기본 내일, 오늘~1년)를 정해 "최대 5장 담기"를 누른다. 누르는 동안 버튼이 비활성이고, 결과로 "{added}장을 담았어요" + 건너뜀이 있으면 "학습함 {n}장·이미 계획 {m}장은 건너뛰었어요", `remaining > 0`이면 "남은 카드 {r}장 · 다시 누르면 이어서 담아요"가 보인다. `added`가 0이면 "새로 담을 카드가 없어요". 담은 뒤 목록을 다시 불러온다. 에러는 서버 `message`(400·404)를 보여 준다 |
-| AC13 | 복습 계획 항목의 사유가 `NCS`일 때 | 목록·대시보드 오늘 복습에서 | 사유 배지가 "능력단위"다 |
+| AC13 | 복습 계획 항목의 사유가 `NCS`일 때 | SC-11 복습 계획 목록에서 | 사유 배지가 "능력단위"다 (대시보드 오늘 복습은 어떤 사유도 배지를 그리지 않아 범위에서 뺌, 12-02 PR 리뷰) |
 
 ## 3. API 계약
 
@@ -189,14 +189,14 @@ ALTER TABLE review_plans MODIFY COLUMN reason ENUM('WRONG','WISH','MANUAL','INTE
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1·AC2 | `learning/NcsProgressApiTest#AC1_…`·`AC2_…` (L-1c 픽스처 재사용: 학습함·읽음·오답, DRAFT 제외, 다중 연결, 정렬, 401) | MockMvc 통합 |
+| AC1·AC2 | `quiz/NcsProgressApiTest#AC1_…`·`AC2_…` (L-1c 픽스처 재사용: 학습함·읽음·오답, DRAFT 제외, 다중 연결, 정렬, 401) | MockMvc 통합 |
 | AC3·AC4 | `team/TeamProjectApiTest#K2b_AC3_…`·`K2b_AC4_…`, `TeamProjectUnderstandingCalculatorTest`에 능력단위 합산 단위 테스트 | MockMvc 통합 + 단위 |
 | AC5~AC7 | `reviewplan/ReviewPlanNcsApiTest#AC5_…`~`AC7_…` (고정 Clock, LEVEL_FIRST 순서, 건너뜀 수, 다시 보내면 남은 카드, 에러 때 행 수 그대로) | MockMvc 통합 |
-| AC8 | `ReviewPlanNcsApiTest#AC8_…` (스레드 2개로 같은 요청, TODO 중복 없음·교착 없음) | 통합 |
-| AC9 | `ReviewPlanApiTest`에 `NCS` 목록 항목 1개, L-1c 퀴즈 완료 경로에 `NCS` TODO 1건 | MockMvc 통합 |
+| AC8 | `ReviewPlanConcurrencyTest#K2b_AC8_…` (스레드 2개로 같은 날짜 요청, 잠금 대기 확인, TODO 중복 없음) | 통합 |
+| AC9 | `ReviewPlanNcsApiTest#AC5_…`(목록 `reason: NCS`)·`#AC9_…`(체크·되돌림·삭제), `QuizAttemptReviewTest#K2b_AC9_…`(정답으로 퀴즈 완료) | MockMvc 통합 |
 | AC10 | `NcsProgressPanel.spec.js`, `DashboardView.spec.js`(배치), `latestRequestAdoption.spec.js` 등록 | Vitest |
-| AC11 | `NcsUnderstandingBars.spec.js`, 팀 프로젝트 화면 spec(배치·빈 배열이면 없음) | Vitest |
-| AC12·AC13 | `NcsPlanAdder.spec.js`, `ReviewPlanItem.spec.js`(배지) | Vitest |
+| AC11 | `TeamProjectView.spec.js` K-2b AC11 (막대·칩·링크·빈 배열이면 없음) | Vitest |
+| AC12·AC13 | `NcsPlanAdder.spec.js`, `ReviewPlanView.spec.js` K-2b(열 때 마운트·다시 불러오기), `ReviewPlanItem.spec.js`(배지) | Vitest |
 | 계약 | contract-checker: spec ↔ `openapi.json` ↔ `src/api` | 정적 |
 | 화면 | ui-verifier: SC-04·SC-11·SC-29 데스크톱·모바일·다크 | 화면 점검 |
 
@@ -228,8 +228,8 @@ ALTER TABLE review_plans MODIFY COLUMN reason ENUM('WRONG','WISH','MANUAL','INTE
 - [x] FE 구현 (green, 12-02. 테스트를 구현과 함께 씀)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (12-02 불일치 0)
-- [ ] ui-verifier 통과 (데스크톱·모바일·다크)
-- [ ] reviewer 지적 사항 반영
+- [x] ui-verifier 통과 (12-02 SC-04·SC-11 데스크톱·모바일·다크 문제 0. SC-29 능력단위 막대는 로컬에 팀 분석 데이터가 없어 Vitest로만)
+- [x] reviewer 지적 사항 반영 (12-02: 반드시 수정 0, 권장 7 중 6 반영·1건 #329)
 - [x] 9절 문서·산출물 반영 (06 SC-04·11·29, 03 V26, 01 K-2b 행, 09 DS-10 사용 기능)
 - [ ] PR CI 초록
 - [ ] 상태 DONE

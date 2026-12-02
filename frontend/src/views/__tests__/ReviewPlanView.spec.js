@@ -7,6 +7,7 @@ import NcsPlanAdder from '@/components/reviewplan/NcsPlanAdder.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as recommendationsApi from '@/api/recommendations'
 import * as challengesApi from '@/api/challenges'
+import * as ncsApi from '@/api/ncsUnits'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
@@ -744,8 +745,15 @@ describe('ReviewPlanView 능력단위로 담기 (K-2b AC12)', () => {
 
     const section = wrapper.get('[data-section="ncs-add"]')
     expect(section.get('summary').text()).toBe('능력단위로 담기')
+    // 열기 전에는 마운트하지 않아 능력단위 목록을 부르지 않는다
+    expect(wrapper.findComponent(NcsPlanAdder).exists()).toBe(false)
+    expect(ncsApi.fetchNcsUnits).not.toHaveBeenCalled()
+
+    section.element.open = true
+    await section.trigger('toggle')
     const adder = wrapper.findComponent(NcsPlanAdder)
     expect(adder.props('today')).toBe('2026-11-20')
+    expect(ncsApi.fetchNcsUnits).toHaveBeenCalledTimes(1)
 
     adder.vm.$emit('added')
     await flushPromises()

@@ -110,7 +110,7 @@ public class ReviewPlanController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
-            description = "토큰 없음·만료 (AUTH_401)",
+            description = "토큰 없음·만료, 탈퇴한 회원 (AUTH_401)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
