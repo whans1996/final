@@ -2,6 +2,8 @@ package com.vibenote.concept;
 
 import com.vibenote.common.Level;
 import com.vibenote.concept.domain.Concept;
+import com.vibenote.concept.ncs.NcsCategoryDefaults;
+import com.vibenote.concept.ncs.NcsUnitMapper;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -16,9 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class ConceptDraftService {
 
     private final ConceptMapper conceptMapper;
+    private final NcsUnitMapper ncsUnitMapper;
+    private final NcsCategoryDefaults ncsDefaults;
 
-    public ConceptDraftService(ConceptMapper conceptMapper) {
+    public ConceptDraftService(
+            ConceptMapper conceptMapper,
+            NcsUnitMapper ncsUnitMapper,
+            NcsCategoryDefaults ncsDefaults) {
         this.conceptMapper = conceptMapper;
+        this.ncsUnitMapper = ncsUnitMapper;
+        this.ncsDefaults = ncsDefaults;
     }
 
     /** 상태와 상관없는 전체 카드 (id·name·category·status만, id 오름차순). */
@@ -51,6 +60,12 @@ public class ConceptDraftService {
         concept.setSummaryJunior(summaryJunior);
         concept.setSummarySenior(summarySenior);
         conceptMapper.insertDraft(concept);
+        // K-2a AC3: 카테고리 기본 능력단위를 같은 트랜잭션에서 연결한다. 같은 이름의 기존 카드에 닿았으면 그 연결을 바꾸지 않는다
+        // (K-2a 전에 만든 연결 없는 AI 초안이면 이때 기본 연결을 받는다)
+        List<String> codes = ncsDefaults.codesFor(category);
+        if (!codes.isEmpty() && ncsUnitMapper.isUnlinkedAiConcept(concept.getId())) {
+            ncsUnitMapper.insertLinksIgnore(concept.getId(), codes);
+        }
         return concept.getId();
     }
 

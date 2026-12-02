@@ -244,7 +244,7 @@ CREATE TABLE concept_ncs_units (
 |---|---|---|
 | AC1 | `NcsUnitSeedTest#AC1_...` | Testcontainers 통합 |
 | AC2 | `NcsUnitSeedTest#AC2_...`, `scripts/test/seed-build.test.mjs` (`ncs:` 코드 검사, 기본 연결, `--check`) | 통합 + node:test |
-| AC3 | `ConceptExtractionServiceTest#AC3_...` (F-08 저장 경로) | 통합 |
+| AC3 | `ConceptLinkServiceTest#K2a_AC3_...` (F-08 저장 경로: 새 카드 연결, 기존 시드·연결된 카드 보존, 두 분석 동시 저장 교착 없음) | 통합 |
 | AC4 | `scripts/test/ncs-fetch.test.mjs` (fixture 응답, 쪽 넘김, 거르기, 키 없음) | node:test |
 | AC5·AC6 | `NcsUnitControllerTest` | MockMvc 통합 |
 | AC7·AC8·AC9 | `ConceptControllerTest` (기존 파일에 추가) | MockMvc 통합 |
