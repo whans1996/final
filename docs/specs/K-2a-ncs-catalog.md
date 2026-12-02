@@ -284,9 +284,9 @@ CREATE TABLE concept_ncs_units (
 - [x] 브랜치 `feature/K-2a-ncs-catalog`
 - [x] `scripts/ncs-fetch.mjs` + 스냅샷 `data/ncs/ncs-units.json` (12-02 받음: 15,520건 → 6종·구버전 제외 91건)
 - [x] Flyway `V25__ncs_units.sql` + `seed-build.mjs` 확장 → `R__seed_ncs_units.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green)
-- [ ] FE 구현 (green)
+- [x] AC별 실패 테스트 작성 (red 확인. AC1·AC2·AC15는 구현을 먼저 써서 red 확인을 건너뜀)
+- [x] BE 구현 (green)
+- [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `ErrorCode` `NCS_001`·`NCS_002`·`NCS_404`
 - [x] `.env.example`에 `DATA_GO_KR_SERVICE_KEY=` 추가
 - [ ] contract-checker 통과
