@@ -6,16 +6,17 @@ const isEmpty = (value) => value === undefined || value === null || value === ''
 
 /**
  * 공개 카드 목록. 빈 값(빈 문자열·null·undefined)은 쿼리에서 뺀다.
- * @param {{ keyword?: string, category?: string, difficulty?: string, sort?: 'POPULAR'|'LATEST', page?: number, size?: number }} query
+ * K-2a: ncsUnit(능력단위 코드)로 거르고, sort를 주지 않으면 BE가 로그인이면 LEVEL_FIRST·비로그인이면 POPULAR로 정렬한다.
+ * @param {{ keyword?: string, category?: string, difficulty?: string, sort?: 'POPULAR'|'LATEST'|'LEVEL_FIRST', ncsUnit?: string, page?: number, size?: number }} query
  * @param {{ signal?: AbortSignal }} [options] 취소용 signal (V-4)
  * @returns {Promise<{ items: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], page: number, size: number, total: number }>}
  */
 export function fetchConcepts(
-  { keyword, category, difficulty, sort, page, size } = {},
+  { keyword, category, difficulty, sort, ncsUnit, page, size } = {},
   { signal } = {},
 ) {
   const params = Object.fromEntries(
-    Object.entries({ keyword, category, difficulty, sort, page, size }).filter(
+    Object.entries({ keyword, category, difficulty, sort, ncsUnit, page, size }).filter(
       ([, value]) => !isEmpty(value),
     ),
   )

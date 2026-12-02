@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import NcsUnitPicker from '@/components/concept/NcsUnitPicker.vue'
+import * as ncsApi from '@/api/ncsUnits'
+
+vi.mock('@/api/ncsUnits')
+
+function unit(code, name, subClass, conceptCount = 3) {
+  return { code, name, level: 5, subClass, conceptCount }
+}
+
+const UNITS = [
+  unit('2001020211_23v6', '서버프로그램 구현', '응용SW엔지니어링', 38),
+  unit('2001020225_23v6', '화면 구현', '응용SW엔지니어링', 12),
+  unit('2001020413_19v4', 'SQL활용', 'DB엔지니어링', 9),
+  unit('2001020611_25v6', 'SW개발 보안 구축', '보안엔지니어링', 0),
+]
+
+async function mountPicker(modelValue = '') {
+  const wrapper = mount(NcsUnitPicker, { props: { modelValue } })
+  await flushPromises()
+  return wrapper
+}
+
+const tabs = (wrapper) => wrapper.findAll('[data-role="ncs-subclass"]')
+const chips = (wrapper) => wrapper.findAll('[data-role="ncs-unit"]')
+
+describe('NcsUnitPicker (K-2a AC13)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue(UNITS)
+  })
+
+  it('AC13 "능력단위로 찾기" 아래 세분류 탭을 spec 순서로 보이고, 첫 탭의 능력단위 칩을 카드 수와 함께 보인다', async () => {
+    const wrapper = await mountPicker()
+
+    expect(wrapper.text()).toContain('능력단위로 찾기')
+    expect(tabs(wrapper).map((t) => t.text())).toEqual([
+      '응용SW엔지니어링',
+      'DB엔지니어링',
+      '보안엔지니어링',
+    ])
+    expect(tabs(wrapper)[0].attributes('aria-pressed')).toBe('true')
+    expect(chips(wrapper).map((c) => c.text())).toEqual(['서버프로그램 구현 38', '화면 구현 12'])
+  })
+
+  it('AC13 세분류 탭을 고르면 그 세분류의 능력단위 칩만 보인다', async () => {
+    const wrapper = await mountPicker()
+
+    await tabs(wrapper)[1].trigger('click')
+
+    expect(tabs(wrapper)[1].attributes('aria-pressed')).toBe('true')
+    expect(chips(wrapper).map((c) => c.text())).toEqual(['SQL활용 9'])
+  })
+
+  it('AC13 칩을 누르면 그 코드를, 고른 칩을 다시 누르면 빈 값을 update:modelValue로 올린다', async () => {
+    const wrapper = await mountPicker()
+
+    await chips(wrapper)[1].trigger('click')
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual(['2001020225_23v6'])
+
+    await wrapper.setProps({ modelValue: '2001020225_23v6' })
+    expect(chips(wrapper)[1].attributes('aria-pressed')).toBe('true')
+    await chips(wrapper)[1].trigger('click')
+    expect(wrapper.emitted('update:modelValue').at(-1)).toEqual([''])
+  })
+
+  it('AC13 고른 능력단위가 있으면 그 세분류 탭을 열어 둔다 (새로 고침·뒤로 가기)', async () => {
+    const wrapper = await mountPicker('2001020413_19v4')
+
+    expect(tabs(wrapper)[1].attributes('aria-pressed')).toBe('true')
+    expect(chips(wrapper)[0].attributes('aria-pressed')).toBe('true')
+  })
+
+  it('능력단위를 불러오지 못하면 한 줄 안내만 보인다', async () => {
+    ncsApi.fetchNcsUnits.mockRejectedValue(new Error('network'))
+
+    const wrapper = await mountPicker()
+
+    expect(wrapper.text()).toContain('능력단위를 불러오지 못했어요')
+    expect(chips(wrapper)).toHaveLength(0)
+  })
+})

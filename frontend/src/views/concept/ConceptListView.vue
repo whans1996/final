@@ -1,22 +1,27 @@
 <script setup>
 // SC-09 개념 카드 목록·검색 (F-09 AC9~AC11). 공개 화면. 조건의 정본은 라우트 쿼리이고 쿼리가 바뀔 때마다 다시 조회한다.
+// K-2a AC13·AC14: "능력단위로 찾기"(?ncsUnit=)와 로그인 기본 정렬 "내 수준 먼저"(LEVEL_FIRST).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcepts } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptFilterBar from '@/components/concept/ConceptFilterBar.vue'
+import NcsUnitPicker from '@/components/concept/NcsUnitPicker.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useAuthStore } from '@/stores/auth'
 
 const PAGE_SIZE = 20
-const DEFAULT_SORT = 'POPULAR'
-
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+
+// 정렬이 없을 때: 로그인하면 내 수준 먼저, 비로그인은 인기순 (BE 기본값과 같다, K-2a AC8·AC14)
+const defaultSort = computed(() => (auth.isLoggedIn ? 'LEVEL_FIRST' : 'POPULAR'))
 
 const items = ref([])
 const total = ref(0)
@@ -25,7 +30,7 @@ const loadError = ref('')
 
 const text = (value) => (typeof value === 'string' ? value : '')
 
-/** 라우트 쿼리 → 검색 조건. 없는 값은 기본값(빈 값, 인기순, 1페이지). */
+/** 라우트 쿼리 → 검색 조건. 없는 값은 기본값(빈 값, 기본 정렬, 1페이지). */
 const conditions = computed(() => {
   const q = route.query
   const page = Number.parseInt(text(q.page), 10)
@@ -33,7 +38,8 @@ const conditions = computed(() => {
     keyword: text(q.keyword).trim(),
     category: text(q.category),
     difficulty: text(q.difficulty),
-    sort: text(q.sort) || DEFAULT_SORT,
+    sort: text(q.sort) || defaultSort.value,
+    ncsUnit: text(q.ncsUnit),
     page: page >= 1 ? page : 1,
   }
 })
@@ -44,12 +50,13 @@ const filters = computed(() => {
 })
 
 /** 검색 조건 → 쿼리. 기본값은 넣지 않는다 (AC10). */
-function toQuery({ keyword, category, difficulty, sort, page }) {
+function toQuery({ keyword, category, difficulty, sort, ncsUnit, page }) {
   const query = {}
   if (keyword) query.keyword = keyword
   if (category) query.category = category
   if (difficulty) query.difficulty = difficulty
-  if (sort && sort !== DEFAULT_SORT) query.sort = sort
+  if (sort && sort !== defaultSort.value) query.sort = sort
+  if (ncsUnit) query.ncsUnit = ncsUnit
   if (page > 1) query.page = String(page)
   return query
 }
@@ -92,17 +99,23 @@ async function load() {
   }
 }
 
-// 다른 화면(/concepts/:id 등)으로 떠나는 순간의 쿼리 변화로는 조회하지 않는다
+// 다른 화면(/concepts/:id 등)으로 떠나는 순간의 쿼리 변화로는 조회하지 않는다.
+// 로그인 상태가 바뀌어 기본 정렬이 달라져도 다시 조회한다
 watch(
-  () => route.query,
+  conditions,
   () => {
     if (route.name === 'concepts') load()
   },
   { immediate: true },
 )
 
+// 필터 바는 능력단위를 모르므로 지금 조건 위에 덮어쓴다 (함께 쓰기, AC13)
 function onFilterChange(next) {
-  router.push({ query: toQuery({ ...next, page: 1 }) })
+  router.push({ query: toQuery({ ...conditions.value, ...next, page: 1 }) })
+}
+
+function onNcsUnitChange(ncsUnit) {
+  router.push({ query: toQuery({ ...conditions.value, ncsUnit, page: 1 }) })
 }
 
 function onPageChange(page) {
@@ -122,12 +135,20 @@ function resetFilters() {
         {{ total }}개
       </span>
     </div>
-    <ConceptFilterBar :filters="filters" @change="onFilterChange" />
+    <NcsUnitPicker :model-value="conditions.ncsUnit" @update:model-value="onNcsUnitChange" />
+    <ConceptFilterBar :filters="filters" :level-first="auth.isLoggedIn" @change="onFilterChange" />
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
     <p v-else-if="loadError" class="mt-6 text-danger" role="alert">{{ loadError }}</p>
 
-    <EmptyState v-else-if="items.length === 0" message="조건에 맞는 개념 카드가 없습니다">
+    <EmptyState
+      v-else-if="items.length === 0"
+      :message="
+        conditions.ncsUnit
+          ? '이 능력단위에 연결된 카드가 아직 없어요'
+          : '조건에 맞는 개념 카드가 없습니다'
+      "
+    >
       <template #action>
         <BaseButton variant="secondary" data-action="reset-filters" @click="resetFilters">
           필터 초기화

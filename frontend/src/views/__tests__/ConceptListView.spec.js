@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import ConceptListView from '@/views/concept/ConceptListView.vue'
 import * as conceptsApi from '@/api/concepts'
+import * as ncsApi from '@/api/ncsUnits'
+import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt, untilAborted } from './viewTestUtils'
 
 vi.mock('@/api/concepts')
+vi.mock('@/api/ncsUnits')
 
 function concept(partial) {
   return {
@@ -36,6 +39,7 @@ const options = (wrapper, name) =>
 describe('ConceptListView (F-09 AC9~AC11)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue([])
   })
 
   it('AC9 검색창, 카테고리·난이도·정렬 선택, 카드 그리드를 보여 준다', async () => {
@@ -104,6 +108,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
       category: 'security',
       difficulty: 'JUNIOR',
       sort: 'LATEST',
+      ncsUnit: '',
       page: 2,
       size: 20,
     })
@@ -123,6 +128,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
       category: '',
       difficulty: '',
       sort: 'POPULAR',
+      ncsUnit: '',
       page: 1,
       size: 20,
     })
@@ -310,5 +316,110 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Pinia 상태 관리')
     expect(wrapper.text()).not.toContain('조건에 맞는 개념 카드가 없습니다')
+  })
+})
+
+describe('ConceptListView 능력단위·내 수준 먼저 (K-2a AC13·AC14)', () => {
+  const UNITS = [
+    {
+      code: '2001020211_23v6',
+      name: '서버프로그램 구현',
+      level: 5,
+      subClass: '응용SW엔지니어링',
+      conceptCount: 38,
+    },
+    {
+      code: '2001020413_19v4',
+      name: 'SQL활용',
+      level: 4,
+      subClass: 'DB엔지니어링',
+      conceptCount: 9,
+    },
+  ]
+
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  async function mountAs(path, { loggedIn = false } = {}) {
+    const mounted = await mountAt(ConceptListView, path, loggedIn ? { beforeNavigate: login } : {})
+    await flushPromises()
+    return mounted
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue(UNITS)
+    conceptsApi.fetchConcepts.mockResolvedValue(page([concept()]))
+  })
+
+  it('AC13 위에 "능력단위로 찾기"가 있고 칩을 누르면 ?ncsUnit= 쿼리로 목록을 거른다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?category=java')
+
+    expect(wrapper.text()).toContain('능력단위로 찾기')
+    await wrapper.find('[data-role="ncs-unit"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({
+      category: 'java',
+      ncsUnit: '2001020211_23v6',
+    })
+    expect(lastCall()).toMatchObject({ category: 'java', ncsUnit: '2001020211_23v6', page: 1 })
+  })
+
+  it('AC13 ncsUnit 쿼리로 열면 그 조건으로 조회하고, 다른 필터를 바꿔도 능력단위가 유지된다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?ncsUnit=2001020413_19v4&page=2')
+
+    expect(lastCall()).toMatchObject({ ncsUnit: '2001020413_19v4', page: 2 })
+    expect(wrapper.find('[data-role="ncs-unit"][aria-pressed="true"]').text()).toContain('SQL활용')
+
+    await wrapper.find('select[name="difficulty"]').setValue('JUNIOR')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({
+      ncsUnit: '2001020413_19v4',
+      difficulty: 'JUNIOR',
+    })
+  })
+
+  it('AC13 능력단위로 걸린 카드가 0장이면 전용 안내를 보인다', async () => {
+    conceptsApi.fetchConcepts.mockResolvedValue(page([]))
+
+    const { wrapper } = await mountAs('/concepts?ncsUnit=2001020413_19v4')
+
+    expect(wrapper.text()).toContain('이 능력단위에 연결된 카드가 아직 없어요')
+  })
+
+  it('AC13 능력단위를 불러오지 못해도 카드 목록은 그대로 보인다', async () => {
+    ncsApi.fetchNcsUnits.mockRejectedValue(new Error('network'))
+
+    const { wrapper } = await mountAs('/concepts')
+
+    expect(wrapper.text()).toContain('능력단위를 불러오지 못했어요')
+    expect(wrapper.findAll('[data-role="cards"] li')).toHaveLength(1)
+  })
+
+  it('AC14 로그인하면 정렬이 없을 때 "내 수준 먼저"(LEVEL_FIRST)로 조회하고 쿼리에는 넣지 않는다', async () => {
+    const { wrapper, router } = await mountAs('/concepts', { loggedIn: true })
+
+    expect(lastCall()).toMatchObject({ sort: 'LEVEL_FIRST' })
+    expect(wrapper.find('select[name="sort"]').element.value).toBe('LEVEL_FIRST')
+    expect(router.currentRoute.value.query).toEqual({})
+
+    await wrapper.find('select[name="sort"]').setValue('POPULAR')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ sort: 'POPULAR' })
+    expect(lastCall()).toMatchObject({ sort: 'POPULAR' })
+  })
+
+  it('AC14 비로그인은 지금처럼 인기순이고 "내 수준 먼저"가 없다', async () => {
+    const { wrapper } = await mountAs('/concepts')
+
+    expect(lastCall()).toMatchObject({ sort: 'POPULAR' })
+    expect(options(wrapper, 'sort').map(([value]) => value)).not.toContain('LEVEL_FIRST')
   })
 })
