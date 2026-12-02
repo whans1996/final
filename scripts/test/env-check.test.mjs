@@ -1,7 +1,7 @@
 // 환경 점검의 외부 명령 실행 (세션 시작 3초 제한)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gitUserRow, run } from '../lib/env-check.mjs';
+import { gitBareRow, gitUserRow, run } from '../lib/env-check.mjs';
 
 const node = (code) => `"${process.execPath}" -e "${code}"`;
 
@@ -39,4 +39,13 @@ test('git 이름이 이 PC의 GitHub 계정과 다르면 맞추라고 알린다 
   // 계정을 모르는 PC(github null)는 이름만 있으면 된다
   assert.equal(gitUserRow({ name: 'x', email: 'a@b', github: null }).status, 'ok');
   assert.equal(gitUserRow({ name: '', email: 'a@b', github: 'whans1996' }).status, 'warn');
+});
+
+test('공용 저장소가 core.bare=true로 바뀌었으면 실패로 알리고 되돌리는 명령을 준다 (#319)', () => {
+  const bad = gitBareRow('true\n');
+  assert.equal(bad.status, 'fail');
+  assert.match(bad.detail, /git config core\.bare false/);
+  // 설정 없음(빈 출력)·false는 정상
+  assert.equal(gitBareRow(''), null);
+  assert.equal(gitBareRow('false'), null);
 });
