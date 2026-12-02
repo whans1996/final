@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import LicensesView from '@/views/concept/LicensesView.vue'
-import { pickReferenceSources } from '../../../scripts/referenceSources.mjs'
+import { pickOpenData, pickReferenceSources } from '../../../scripts/referenceSources.mjs'
 
 // 정본은 data/datasets.json DS-01 (#291). 화면은 Vite 가상 모듈로 같은 파일을 읽는다
 const datasets = JSON.parse(
@@ -15,6 +15,7 @@ const datasets = JSON.parse(
   ),
 )
 const ds01 = datasets.datasets.find((d) => d.id === 'DS-01').sources
+const ds10 = datasets.datasets.find((d) => d.id === 'DS-10')
 
 async function mountView() {
   const router = createRouter({
@@ -119,5 +120,58 @@ describe('pickReferenceSources (#291)', () => {
 
   it('#291 DS-01 sources가 없으면 빌드를 멈춘다 (빈 안내 화면으로 배포하지 않는다)', () => {
     expect(() => pickReferenceSources({ datasets: [{ id: 'DS-02' }] })).toThrow(/DS-01/)
+  })
+})
+
+describe('LicensesView 바탕 오픈데이터 (K-2a AC16)', () => {
+  it('AC16 DS-01 출처 목록과 함께 DS-10 NCS(한국산업인력공단, 이용허락범위 제한 없음, 공공데이터포털 주소)를 보인다', async () => {
+    const wrapper = await mountView()
+
+    const item = wrapper.find('[data-role="open-data"]')
+    expect(item.exists()).toBe(true)
+    expect(item.text()).toContain('NCS')
+    expect(item.text()).toContain('한국산업인력공단')
+    expect(item.text()).toContain('이용허락범위 제한 없음')
+    const link = item.find('a[data-role="open-data-link"]')
+    expect(link.attributes('href')).toBe(ds10.url)
+    expect(link.attributes('href')).toContain('data.go.kr')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+    expect(wrapper.findAll('[data-role="reference-source"]')).toHaveLength(ds01.length)
+  })
+})
+
+describe('pickOpenData (K-2a AC16)', () => {
+  it('AC16 DS-10에서 화면에 쓰는 필드(이름·제공 기관·주소·라이선스)만 고른다', () => {
+    expect(
+      pickOpenData({
+        datasets: [
+          {
+            id: 'DS-10',
+            name: 'NCS 능력단위',
+            provider: '한국산업인력공단',
+            url: 'https://www.data.go.kr/data/15150267/openapi.do',
+            license: '이용허락범위 제한 없음',
+            path: 'data/ncs/ncs-units.json',
+          },
+        ],
+      }),
+    ).toEqual([
+      {
+        name: 'NCS 능력단위',
+        provider: '한국산업인력공단',
+        url: 'https://www.data.go.kr/data/15150267/openapi.do',
+        license: '이용허락범위 제한 없음',
+      },
+    ])
+  })
+
+  it('AC16 DS-10 주소가 https가 아니면 빌드를 멈춘다', () => {
+    expect(() =>
+      pickOpenData({
+        datasets: [
+          { id: 'DS-10', name: 'NCS', provider: '공단', url: 'javascript:alert(1)', license: 'x' },
+        ],
+      }),
+    ).toThrow(/DS-10/)
   })
 })
