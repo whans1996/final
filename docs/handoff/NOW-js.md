@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-02 18:39 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
+갱신: 2026-12-02 18:41 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
@@ -27,4 +27,3 @@
 
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
 - Gemini 과금 키는 사용자 명시 승인 없이 쓰지 않는다 (`~/.vibenote/.env`에 지금 김동환 키)
-- 어제(12/01 14:04)부터 BE bootRun(8080)이 떠 있다. 필요 없으면 끈다
