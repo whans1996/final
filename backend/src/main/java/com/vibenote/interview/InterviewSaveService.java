@@ -33,10 +33,15 @@ public class InterviewSaveService {
         return mapper.findById(interviewId).filter(i -> i.getStatus() == InterviewStatus.PENDING);
     }
 
-    /** 이전 질문을 새 질문으로 바꾸고 DONE으로 (AC6). 그 사이 복구 등으로 이미 끝났으면 아무것도 바꾸지 않는다. */
+    /**
+     * 이전 질문을 새 질문으로 바꾸고 DONE으로 (AC6). 그 사이 복구 등으로 이미 끝났으면 아무것도 바꾸지 않는다.
+     *
+     * @param ownedPaths 만들 때 쓴 담당 폴더 (T-1b AC5). 비었으면 {@code owned_paths}를 NULL로
+     */
     @Transactional
-    public boolean complete(long interviewId, List<GeneratedQuestion> questions) {
-        if (mapper.complete(interviewId, now()) != 1) {
+    public boolean complete(
+            long interviewId, List<GeneratedQuestion> questions, List<String> ownedPaths) {
+        if (mapper.complete(interviewId, now(), ownedPaths.isEmpty() ? null : ownedPaths) != 1) {
             return false;
         }
         mapper.deleteQuestions(interviewId);

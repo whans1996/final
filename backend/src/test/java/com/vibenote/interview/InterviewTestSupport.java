@@ -148,6 +148,56 @@ abstract class InterviewTestSupport extends IntegrationTestBase {
                 conceptIdsJson);
     }
 
+    /**
+     * T-1b: 분석을 저장소 프로젝트({@code https://github.com/demo/todo-app})로 바꾸고, 주인이 팀장인 팀에 같은 주소의 팀 프로젝트와
+     * 주인의 담당 폴더를 만든다. 회원을 지우면 팀·팀 프로젝트·담당이 함께 지워진다(FK CASCADE).
+     */
+    void own(long userId, long analysisId, String... paths) {
+        String url = "https://github.com/demo/todo-app";
+        jdbc.update(
+                "UPDATE analyses SET project_id = ? WHERE id = ?",
+                TestProjects.url(jdbc, userId, url),
+                analysisId);
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        jdbc.update(
+                "INSERT INTO teams (name, owner_id, invite_code, created_at, updated_at)"
+                        + " VALUES ('팀', ?, ?, ?, ?)",
+                userId,
+                "B%07d".formatted(analysisId % 10_000_000),
+                now,
+                now);
+        long teamId =
+                jdbc.queryForObject(
+                        "SELECT id FROM teams WHERE owner_id = ? ORDER BY id DESC LIMIT 1",
+                        Long.class,
+                        userId);
+        jdbc.update(
+                "INSERT INTO team_members (team_id, user_id, role, joined_at) VALUES (?, ?,"
+                        + " 'OWNER', ?)",
+                teamId,
+                userId,
+                now);
+        jdbc.update(
+                "INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)"
+                        + " VALUES (?, ?, 'todo-app', ?, ?)",
+                teamId,
+                url,
+                userId,
+                now);
+        long teamProjectId =
+                jdbc.queryForObject(
+                        "SELECT id FROM team_projects WHERE team_id = ?", Long.class, teamId);
+        for (int i = 0; i < paths.length; i++) {
+            jdbc.update(
+                    "INSERT INTO team_project_ownerships (team_project_id, user_id, position, path)"
+                            + " VALUES (?, ?, ?, ?)",
+                    teamProjectId,
+                    userId,
+                    i,
+                    paths[i]);
+        }
+    }
+
     /** 이름이 {@code I1A-}로 시작하는 카드. */
     long concept(String name, String status) {
         jdbc.update(

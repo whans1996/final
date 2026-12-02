@@ -9,6 +9,7 @@ import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.version.ChangeType;
 import com.vibenote.analysis.version.ChangedPath;
 import com.vibenote.concept.ConceptStatus;
+import com.vibenote.team.OwnershipPaths;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -30,6 +32,9 @@ import java.util.stream.Collectors;
 public final class InterviewPrompts {
 
     static final String NONE = "(없음)";
+
+    /** 담당이 유효할 때 코드 예산에 먼저 넣는 담당 밖 파일 수 (T-1b AC2). */
+    private static final int NOT_MINE_FIRST = 2;
 
     private static final String BLOCK_SEPARATOR = "\n\n";
 
@@ -60,6 +65,9 @@ public final class InterviewPrompts {
      * @param orderedFiles 파일 번호(1..n) 순서의 선별 파일
      * @param codeLines 코드를 넣은 파일 번호 → 넣은 줄 수. 응답의 근거는 이 안에서만 받는다
      * @param conceptIds 개념 목록에 넣은 카드 id
+     * @param ownership "지원자의 담당" 절 (T-1b AC2). 유효한 담당이 없으면 {@link #NONE}
+     * @param notMineFileNos 코드를 넣은 담당 밖 파일 번호. NOT_MINE 근거는 이 안에서만 받는다 (T-1b AC4)
+     * @param ownedPaths 유효할 때 쓴 담당 폴더. 아니면 빈 목록 (T-1b AC5, {@code owned_paths})
      */
     public record Input(
             String overview,
@@ -68,7 +76,33 @@ public final class InterviewPrompts {
             String files,
             List<AnalysisFile> orderedFiles,
             Map<Integer, Integer> codeLines,
-            Set<Long> conceptIds) {}
+            Set<Long> conceptIds,
+            String ownership,
+            Set<Integer> notMineFileNos,
+            List<String> ownedPaths) {
+
+        /** 담당 없는 입력 (I-1a). */
+        public Input(
+                String overview,
+                String fileList,
+                String concepts,
+                String files,
+                List<AnalysisFile> orderedFiles,
+                Map<Integer, Integer> codeLines,
+                Set<Long> conceptIds) {
+            this(
+                    overview,
+                    fileList,
+                    concepts,
+                    files,
+                    orderedFiles,
+                    codeLines,
+                    conceptIds,
+                    NONE,
+                    Set.of(),
+                    List.of());
+        }
+    }
 
     /**
      * @param overview 분석 개요 (없으면 null)
@@ -80,20 +114,65 @@ public final class InterviewPrompts {
             List<AnalysisFile> files,
             List<LinkedConcept> concepts,
             InterviewProperties props) {
-        return input(overview, files, concepts, props, Set.of());
+        return input(overview, files, concepts, props, Set.of(), List.of());
     }
 
-    /**
-     * @param priorityPaths 코드 예산을 먼저 채울 파일 경로 (P-1b AC10 "이번 버전에서 바뀐 파일"). 질문 근거는 코드를 넣은 파일에서만 받으므로
-     *     파일 번호가 뒤여도 먼저 넣는다
-     */
     public static Input input(
             AnalysisOverview overview,
             List<AnalysisFile> files,
             List<LinkedConcept> concepts,
             InterviewProperties props,
             Set<String> priorityPaths) {
+        return input(overview, files, concepts, props, priorityPaths, List.of());
+    }
+
+    /**
+     * @param priorityPaths 코드 예산을 먼저 채울 파일 경로 (P-1b AC10 "이번 버전에서 바뀐 파일"). 질문 근거는 코드를 넣은 파일에서만 받으므로
+     *     파일 번호가 뒤여도 먼저 넣는다
+     * @param ownedPaths 분석 주인의 담당 폴더 (T-1b AC1). 담당 안·밖 파일이 둘 다 있고 담당 밖 파일에 코드를 넣었을 때만 쓰고(유효), 아니면
+     *     I-1a와 같은 입력이다 (AC3)
+     */
+    public static Input input(
+            AnalysisOverview overview,
+            List<AnalysisFile> files,
+            List<LinkedConcept> concepts,
+            InterviewProperties props,
+            Set<String> priorityPaths,
+            List<String> ownedPaths) {
         List<AnalysisFile> ordered = order(overview, files);
+        boolean[] owned = new boolean[ordered.size()];
+        for (int i = 0; i < ordered.size(); i++) {
+            owned[i] = OwnershipPaths.covers(ownedPaths, ordered.get(i).getPath());
+        }
+        boolean bothSides = hasBothSides(owned);
+
+        // 코드 예산: 바뀐 파일(P-1b) → 담당 밖 파일 앞에서 2개(T-1b AC2) → 나머지 순서로 넣고 넘으면 거기서 멈춘다. 코드는 파일 번호 순서로 둔다
+        Map<Integer, String> blocks = new TreeMap<>();
+        Map<Integer, Integer> lineCounts = new HashMap<>();
+        int length = 0;
+        for (int i : candidates(ordered, owned, priorityPaths, bothSides)) {
+            AnalysisFile f = ordered.get(i);
+            String numbered =
+                    ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
+            String block =
+                    ExplainPrompts.fileBlock(
+                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
+            int added = (blocks.isEmpty() ? 0 : BLOCK_SEPARATOR.length()) + block.length();
+            if (!blocks.isEmpty() && length + added > props.maxChars()) {
+                break;
+            }
+            length += added;
+            blocks.put(i + 1, block);
+            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
+        }
+        Map<Integer, Integer> codeLines = new LinkedHashMap<>();
+        blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
+
+        Set<Integer> notMine = new TreeSet<>();
+        if (bothSides) {
+            codeLines.keySet().stream().filter(no -> !owned[no - 1]).forEach(notMine::add);
+        }
+        boolean valid = !notMine.isEmpty();
 
         List<String> fileLines = new ArrayList<>();
         for (int i = 0; i < ordered.size(); i++) {
@@ -106,7 +185,8 @@ public final class InterviewPrompts {
                                     + " ["
                                     + f.getLayer()
                                     + "]"
-                                    + (f.getRole() == null ? "" : " " + oneLine(f.getRole()))));
+                                    + (f.getRole() == null ? "" : " " + oneLine(f.getRole()))
+                                    + (!valid ? "" : owned[i] ? " (내 담당)" : " (팀원)")));
         }
         String fileList =
                 fileLines.isEmpty()
@@ -139,39 +219,6 @@ public final class InterviewPrompts {
         int conceptLines = (int) conceptText.lines().filter(l -> !l.startsWith("... (이하 ")).count();
         listed.stream().limit(conceptLines).forEach(c -> conceptIds.add(c.conceptId()));
 
-        // 바뀐 파일(priorityPaths) 먼저, 그다음 파일 번호 순서로 예산 안에 들 파일을 고르고 넘으면 거기서 멈춘다. 코드는 파일 번호 순서로 둔다
-        List<Integer> candidates = new ArrayList<>();
-        for (int i = 0; i < ordered.size(); i++) {
-            if (priorityPaths.contains(ordered.get(i).getPath())) {
-                candidates.add(i);
-            }
-        }
-        for (int i = 0; i < ordered.size(); i++) {
-            if (!priorityPaths.contains(ordered.get(i).getPath())) {
-                candidates.add(i);
-            }
-        }
-        Map<Integer, String> blocks = new TreeMap<>();
-        Map<Integer, Integer> lineCounts = new HashMap<>();
-        int length = 0;
-        for (int i : candidates) {
-            AnalysisFile f = ordered.get(i);
-            String numbered =
-                    ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
-            String block =
-                    ExplainPrompts.fileBlock(
-                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
-            int added = (blocks.isEmpty() ? 0 : BLOCK_SEPARATOR.length()) + block.length();
-            if (!blocks.isEmpty() && length + added > props.maxChars()) {
-                break;
-            }
-            length += added;
-            blocks.put(i + 1, block);
-            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
-        }
-        Map<Integer, Integer> codeLines = new LinkedHashMap<>();
-        blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
-
         return new Input(
                 overview(overview, props.maxApis()),
                 fileList,
@@ -179,7 +226,57 @@ public final class InterviewPrompts {
                 String.join(BLOCK_SEPARATOR, blocks.values()),
                 List.copyOf(ordered),
                 Map.copyOf(codeLines),
-                Set.copyOf(conceptIds));
+                Set.copyOf(conceptIds),
+                valid ? ownership(ownedPaths, notMine) : NONE,
+                Set.copyOf(notMine),
+                valid ? List.copyOf(ownedPaths) : List.of());
+    }
+
+    /** 담당 안·밖 파일이 둘 다 있는지 (T-1b 1절 "유효한 담당"). */
+    private static boolean hasBothSides(boolean[] owned) {
+        boolean in = false;
+        boolean out = false;
+        for (boolean o : owned) {
+            in |= o;
+            out |= !o;
+        }
+        return in && out;
+    }
+
+    /** 코드를 넣어 볼 파일 순서 (0부터): 바뀐 파일 → (담당 안·밖이 다 있으면) 담당 밖 파일 앞에서 2개 → 나머지, 각각 파일 번호 순서. */
+    private static List<Integer> candidates(
+            List<AnalysisFile> ordered,
+            boolean[] owned,
+            Set<String> priorityPaths,
+            boolean withNotMine) {
+        Set<Integer> result = new LinkedHashSet<>();
+        for (int i = 0; i < ordered.size(); i++) {
+            if (priorityPaths.contains(ordered.get(i).getPath())) {
+                result.add(i);
+            }
+        }
+        if (withNotMine) {
+            int picked = 0;
+            for (int i = 0; i < ordered.size() && picked < NOT_MINE_FIRST; i++) {
+                if (!owned[i]) {
+                    result.add(i);
+                    picked++;
+                }
+            }
+        }
+        for (int i = 0; i < ordered.size(); i++) {
+            result.add(i);
+        }
+        return new ArrayList<>(result);
+    }
+
+    /** "지원자의 담당" 절: 담당 폴더 줄과 코드를 넣은 팀원 파일 번호. */
+    private static String ownership(List<String> ownedPaths, Set<Integer> notMine) {
+        StringBuilder out = new StringBuilder("담당 폴더:");
+        ownedPaths.forEach(p -> out.append("\n- ").append(oneLine(p)));
+        out.append("\n팀원이 만든 파일(코드 있음): ")
+                .append(notMine.stream().map(String::valueOf).collect(Collectors.joining(", ")));
+        return escapeDelimiters(out.toString());
     }
 
     /** 개요 {@code readingOrder}의 선별 파일 먼저(그 순서, 중복 제외), 그다음 나머지를 중요도 내림차순·id 오름차순. */

@@ -14,7 +14,8 @@ import tools.jackson.databind.JsonNode;
 
 /**
  * 면접 질문 응답 검증·정리 (I-1a AC3·AC4, 5.3절). 질문 단위로 걸러 내고(범주 밖·근거 0개·핵심 포인트 0개는 버림), 남은 질문이 하한보다 적으면 형식
- * 오류로 본다 ({@link LlmJsonCall}이 1회 다시 묻는다).
+ * 오류로 본다 ({@link LlmJsonCall}이 1회 다시 묻는다). "내가 안 만든 부분"({@code NOT_MINE}, T-1b AC4)은 근거를 담당 밖 파일에서만
+ * 받고 {@code maxNotMine}개까지만 남긴다. 담당이 없으면 모두 버린다.
  */
 public final class InterviewResponseParser {
 
@@ -37,14 +38,19 @@ public final class InterviewResponseParser {
             throw new InvalidResponseException("questions 배열이 없음");
         }
         List<GeneratedQuestion> result = new ArrayList<>();
+        int notMine = 0;
         for (JsonNode item : root.path("questions")) {
             if (result.size() >= props.maxQuestions()) {
                 break;
             }
             GeneratedQuestion q = question(item, input, result.size() + 1);
-            if (q != null) {
-                result.add(q);
+            if (q == null) {
+                continue;
             }
+            if (q.category() == InterviewCategory.NOT_MINE && ++notMine > props.maxNotMine()) {
+                continue;
+            }
+            result.add(q);
         }
         if (result.size() < props.minQuestions()) {
             throw new InvalidResponseException(
@@ -63,8 +69,12 @@ public final class InterviewResponseParser {
         if (category == null || question == null) {
             return null;
         }
+        if (category == InterviewCategory.NOT_MINE && input.notMineFileNos().isEmpty()) {
+            return null;
+        }
         List<String> keyPoints = keyPoints(item.get("keyPoints"));
-        List<InterviewEvidence> evidence = evidence(item.get("evidence"), input);
+        List<InterviewEvidence> evidence =
+                evidence(item.get("evidence"), input, category == InterviewCategory.NOT_MINE);
         if (keyPoints.isEmpty() || evidence.isEmpty()) {
             return null;
         }
@@ -115,13 +125,15 @@ public final class InterviewResponseParser {
         return List.copyOf(points);
     }
 
-    private static List<InterviewEvidence> evidence(JsonNode node, InterviewPrompts.Input input) {
+    /** {@code notMineOnly}면 담당 밖 파일({@link InterviewPrompts.Input#notMineFileNos()}) 근거만 남긴다. */
+    private static List<InterviewEvidence> evidence(
+            JsonNode node, InterviewPrompts.Input input, boolean notMineOnly) {
         List<InterviewEvidence> result = new ArrayList<>();
         if (node == null || !node.isArray()) {
             return result;
         }
         for (JsonNode e : node) {
-            InterviewEvidence ev = oneEvidence(e, input);
+            InterviewEvidence ev = oneEvidence(e, input, notMineOnly);
             if (ev != null) {
                 result.add(ev);
                 if (result.size() == MAX_EVIDENCE) {
@@ -132,12 +144,16 @@ public final class InterviewResponseParser {
         return List.copyOf(result);
     }
 
-    private static InterviewEvidence oneEvidence(JsonNode e, InterviewPrompts.Input input) {
+    private static InterviewEvidence oneEvidence(
+            JsonNode e, InterviewPrompts.Input input, boolean notMineOnly) {
         if (!e.isObject()) {
             return null;
         }
         JsonNode fileNo = e.get("fileNo");
         if (fileNo == null || !fileNo.isIntegralNumber() || !fileNo.canConvertToInt()) {
+            return null;
+        }
+        if (notMineOnly && !input.notMineFileNos().contains(fileNo.asInt())) {
             return null;
         }
         Integer visible = input.codeLines().get(fileNo.asInt());

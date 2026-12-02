@@ -13,6 +13,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.team.TeamOwnershipReader;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -41,6 +42,10 @@ public class InterviewGenerator {
     private final PromptTemplates templates;
     private final InterviewProperties properties;
     private final VersionCompareService versionCompareService;
+    private final TeamOwnershipReader ownershipReader;
+
+    /** 검증을 거친 질문과 그 프롬프트에 쓴 담당 폴더 (T-1b AC5). */
+    private record Generated(List<GeneratedQuestion> questions, List<String> ownedPaths) {}
 
     public InterviewGenerator(
             InterviewSaveService saveService,
@@ -49,7 +54,8 @@ public class InterviewGenerator {
             LlmClient llm,
             PromptTemplates templates,
             InterviewProperties properties,
-            VersionCompareService versionCompareService) {
+            VersionCompareService versionCompareService,
+            TeamOwnershipReader ownershipReader) {
         this.saveService = saveService;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
@@ -57,6 +63,7 @@ public class InterviewGenerator {
         this.templates = templates;
         this.properties = properties;
         this.versionCompareService = versionCompareService;
+        this.ownershipReader = ownershipReader;
     }
 
     public void generate(long interviewId) {
@@ -65,9 +72,10 @@ public class InterviewGenerator {
             if (pending.isEmpty()) {
                 return;
             }
-            Optional<List<GeneratedQuestion>> result = call(pending.get());
+            Optional<Generated> result = call(pending.get());
             if (result.isPresent()) {
-                saveService.complete(interviewId, result.get());
+                saveService.complete(
+                        interviewId, result.get().questions(), result.get().ownedPaths());
             } else {
                 log.warn("면접 {}: 형식 오류가 두 번 나 FAILED", interviewId);
                 markFailed(interviewId, ErrorCode.LLM_502);
@@ -96,7 +104,7 @@ public class InterviewGenerator {
         }
     }
 
-    private Optional<List<GeneratedQuestion>> call(AnalysisInterview interview) {
+    private Optional<Generated> call(AnalysisInterview interview) {
         AnalysisDetail analysis = analysisService.findDetailForPipeline(interview.getAnalysisId());
         // P-1b AC10: 바뀐 파일을 근거로 묻게 하므로 그 코드를 예산에 먼저 넣는다
         List<ChangedPath> changed = versionCompareService.changedSelectedFiles(analysis.getId());
@@ -106,7 +114,9 @@ public class InterviewGenerator {
                         analysisService.findFiles(analysis.getId()),
                         conceptService.findForQuiz(analysis.getId()),
                         properties,
-                        changed.stream().map(ChangedPath::path).collect(Collectors.toSet()));
+                        changed.stream().map(ChangedPath::path).collect(Collectors.toSet()),
+                        // T-1b AC5: 담당 폴더는 요청 때가 아니라 지금(생성 시점) 읽는다
+                        ownershipReader.findOwnedPaths(analysis.getId()));
         String prompt =
                 templates.render(
                         LlmStage.INTERVIEW,
@@ -124,7 +134,9 @@ public class InterviewGenerator {
                                 "files",
                                 input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
                                 "changedFiles",
-                                InterviewPrompts.changedFiles(changed)));
+                                InterviewPrompts.changedFiles(changed),
+                                "ownership",
+                                input.ownership()));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.INTERVIEW,
@@ -133,6 +145,9 @@ public class InterviewGenerator {
                         analysis.getUserId(),
                         analysis.getId());
         return LlmJsonCall.call(
-                llm, request, root -> InterviewResponseParser.parse(root, input, properties));
+                        llm,
+                        request,
+                        root -> InterviewResponseParser.parse(root, input, properties))
+                .map(questions -> new Generated(questions, input.ownedPaths()));
     }
 }
