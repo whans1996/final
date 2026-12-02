@@ -7,12 +7,13 @@ import { RouterLink } from 'vue-router'
 import { fetchReviewPlans } from '@/api/reviewPlans'
 import { fetchAnalyses } from '@/api/analyses'
 import { fetchMyChallenges } from '@/api/challenges'
-import { fetchLearningSummary } from '@/api/learning'
+import { fetchLearningSummary, fetchNcsProgress } from '@/api/learning'
 import { errorMessage } from '@/api/http'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
+import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { STATUS_LABELS } from '@/utils/analysisStatus'
 import { todayInSeoul } from '@/utils/seoulDate'
@@ -49,6 +50,8 @@ function useSection(loader) {
 const today = useSection(() => fetchReviewPlans())
 const recent = useSection(() => fetchAnalyses({ page: 1, size: RECENT_SIZE }))
 const learning = useSection(() => fetchLearningSummary())
+// K-2b AC10 능력단위별 이해도는 학습 현황과 따로 부른다
+const ncsProgress = useSection(() => fetchNcsProgress())
 const challenges = useSection(() =>
   fetchMyChallenges({ status: 'ONGOING', page: 1, size: CHALLENGE_SIZE }),
 )
@@ -192,6 +195,15 @@ function analysisTitle(a) {
         :error="learning.error.value"
         :no-analyses="!!recent.data.value && analyses.length === 0"
         @retry="learning.load"
+      />
+    </section>
+
+    <section class="panel" data-section="ncs-progress">
+      <NcsProgressPanel
+        :items="ncsProgress.data.value"
+        :loading="ncsProgress.loading.value"
+        :error="ncsProgress.error.value"
+        @retry="ncsProgress.load"
       />
     </section>
 

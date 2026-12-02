@@ -11,6 +11,7 @@ import { deleteReviewPlan, fetchReviewPlans, updateReviewPlanStatus } from '@/ap
 import { errorMessage } from '@/api/http'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import NcsPlanAdder from '@/components/reviewplan/NcsPlanAdder.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
@@ -247,6 +248,19 @@ load()
         </button>
       </div>
     </div>
+
+    <details
+      v-if="data"
+      class="mt-3 rounded-md border border-border bg-surface px-4 py-3"
+      data-section="ncs-add"
+    >
+      <summary class="cursor-pointer font-semibold" data-action="open-ncs-add">
+        능력단위로 담기
+      </summary>
+      <div class="mt-3">
+        <NcsPlanAdder :today="data.today" @added="load(lastPeriod)" />
+      </div>
+    </details>
 
     <p v-if="loading" class="hint">불러오는 중…</p>
 
