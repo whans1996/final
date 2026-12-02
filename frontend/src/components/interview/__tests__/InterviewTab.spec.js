@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
 import * as interviewsApi from '@/api/interviews'
 import { apiError } from '@/views/__tests__/viewTestUtils'
-import { doneInterview, interview } from './fixtures'
+import { doneInterview, interview, question } from './fixtures'
 
 vi.mock('@/api/interviews')
 
@@ -221,5 +221,65 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(3)
     expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
     expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
+  })
+
+  it('T-1b AC8 담당 폴더로 만든 질문이면 "내가 안 만든 부분" 묶음과 담당 폴더 칩을 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({
+        ownedPaths: ['frontend/src/views', 'frontend/src/api'],
+        questions: [
+          question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 질문' }),
+          question({ id: 302, no: 2, category: 'LIMITATION', question: '한계 질문' }),
+          question({ id: 303, no: 3, category: 'NOT_MINE', question: '팀원 질문' }),
+        ],
+      }),
+    )
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.findAll('[data-category]').map((s) => s.attributes('data-category'))).toEqual([
+      'STRUCTURE',
+      'NOT_MINE',
+      'LIMITATION',
+    ])
+    expect(wrapper.find('[data-category="NOT_MINE"] h3').text()).toBe('내가 안 만든 부분')
+    const owned = wrapper.find('[data-owned-paths]')
+    expect(owned.text()).toContain('담당 폴더 기준으로 만든 질문입니다')
+    expect(owned.findAll('[data-owned-path]').map((c) => c.text())).toEqual([
+      'frontend/src/views',
+      'frontend/src/api',
+    ])
+    expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(false)
+  })
+
+  it('T-1b AC9 담당 없이 만들었으면 담당 폴더를 고르고 다시 만들라는 안내를 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ ownedPaths: null }))
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-owned-paths]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="no-ownership"]').text()).toBe(
+      "팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.",
+    )
+  })
+
+  it.each([
+    ['NONE', interview({ status: 'NONE' })],
+    ['PENDING', interview({ status: 'PENDING', ownedPaths: ['frontend/src/views'] })],
+    [
+      'FAILED',
+      interview({
+        status: 'FAILED',
+        errorCode: 'LLM_502',
+        errorMessage: '실패',
+        ownedPaths: ['frontend/src/views'],
+      }),
+    ],
+  ])('T-1b AC9 %s에는 담당 칩도 안내도 보이지 않는다', async (_status, response) => {
+    interviewsApi.fetchInterview.mockResolvedValue(response)
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(false)
+    expect(wrapper.find('[data-owned-paths]').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

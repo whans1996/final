@@ -14,6 +14,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param minQuestions 저장하는 질문 수 하한. 검증을 거친 질문이 이보다 적으면 형식 오류로 1회 다시 묻는다 (AC4)
  * @param maxQuestions 저장하는 질문 수 상한
  * @param maxRegenerations DONE 다시 만들기 횟수 (분석당)
+ * @param maxNotMine 남기는 "내가 안 만든 부분"(NOT_MINE) 질문 수 상한 (T-1b AC4)
  */
 @ConfigurationProperties("interview")
 public record InterviewProperties(
@@ -24,4 +25,5 @@ public record InterviewProperties(
         @DefaultValue("20") int maxApis,
         @DefaultValue("5") int minQuestions,
         @DefaultValue("12") int maxQuestions,
-        @DefaultValue("2") int maxRegenerations) {}
+        @DefaultValue("2") int maxRegenerations,
+        @DefaultValue("3") int maxNotMine) {}

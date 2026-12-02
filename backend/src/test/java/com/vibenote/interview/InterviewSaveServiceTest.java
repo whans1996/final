@@ -36,7 +36,8 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
         boolean saved =
                 saveService.complete(
                         interviewId,
-                        List.of(question(1, fileId), question(2, fileId), question(3, fileId)));
+                        List.of(question(1, fileId), question(2, fileId), question(3, fileId)),
+                        List.of());
 
         assertThat(saved).isTrue();
         Map<String, Object> row = interviewRow(analysisId);
@@ -57,7 +58,7 @@ class InterviewSaveServiceTest extends InterviewTestSupport {
         long fileId = fileIds(analysisId).get(0);
         long interviewId = insertInterview(analysisId, "FAILED", 0, "ANALYSIS_500");
 
-        boolean saved = saveService.complete(interviewId, List.of(question(1, fileId)));
+        boolean saved = saveService.complete(interviewId, List.of(question(1, fileId)), List.of());
 
         assertThat(saved).isFalse();
         assertThat(interviewRow(analysisId).get("status")).isEqualTo("FAILED");

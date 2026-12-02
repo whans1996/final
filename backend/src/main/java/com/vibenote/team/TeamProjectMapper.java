@@ -66,4 +66,10 @@ public interface TeamProjectMapper {
 
     /** 회원 탈퇴 (AC9). */
     void deleteAllOwnershipsOf(long userId);
+
+    /**
+     * 분석 주인이 지금 멤버인 팀 가운데 분석의 프로젝트 주소와 같은 팀 프로젝트에서 주인 자신의 담당 폴더 (T-1b AC1). 팀 프로젝트 id 오름차순 → 고른 순서.
+     * 겹치는 경로를 지우지 않는다.
+     */
+    List<String> findOwnedPathsForAnalysis(@Param("analysisId") long analysisId);
 }
