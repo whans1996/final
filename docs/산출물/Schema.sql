@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V21
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V24
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -118,6 +118,7 @@ CREATE TABLE `analysis_interviews` (
   `error_code` varchar(30) DEFAULT NULL,
   `regenerations` int NOT NULL DEFAULT '0' COMMENT 'DONE 다시 만들기 사용 수',
   `generated_at` datetime DEFAULT NULL COMMENT '마지막으로 DONE이 된 시각',
+  `owned_paths` json DEFAULT NULL COMMENT '질문을 만들 때 쓴 담당 폴더 배열 (T-1b). 담당 없이 만들었으면 NULL',
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
@@ -233,6 +234,26 @@ CREATE TABLE `follows` (
   KEY `idx_follows_following` (`following_id`),
   CONSTRAINT `fk_follows_follower` FOREIGN KEY (`follower_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_follows_following` FOREIGN KEY (`following_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `interview_answers` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `question_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL COMMENT '분석 소유자 (F-28 면접 피드백 하루 한도가 센다)',
+  `answer` varchar(2000) NOT NULL,
+  `status` varchar(16) NOT NULL COMMENT 'PENDING·DONE·FAILED',
+  `error_code` varchar(30) DEFAULT NULL,
+  `grade` varchar(10) DEFAULT NULL COMMENT 'GOOD·PARTIAL·WEAK (DONE만)',
+  `feedback` json DEFAULT NULL COMMENT '{coveredPoints, missedPoints, conceptErrors[{quote, correction, conceptId}], advice, review[{conceptId, action, planDate}]} (DONE만)',
+  `feedback_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_interview_answers_question` (`question_id`,`id`),
+  KEY `idx_interview_answers_status` (`status`),
+  KEY `idx_interview_answers_user_created` (`user_id`,`created_at`),
+  CONSTRAINT `fk_interview_answers_question` FOREIGN KEY (`question_id`) REFERENCES `interview_questions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_interview_answers_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `interview_questions` (
@@ -420,7 +441,7 @@ CREATE TABLE `review_plans` (
   `concept_id` bigint NOT NULL,
   `plan_date` date NOT NULL,
   `status` enum('TODO','DONE') NOT NULL DEFAULT 'TODO',
-  `reason` enum('WRONG','WISH','MANUAL') NOT NULL,
+  `reason` enum('WRONG','WISH','MANUAL','INTERVIEW') NOT NULL,
   `done_at` datetime DEFAULT NULL,
   `done_via` enum('CHECK','QUIZ') DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -467,6 +488,31 @@ CREATE TABLE `team_members` (
   KEY `idx_team_members_user` (`user_id`),
   CONSTRAINT `fk_team_members_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_team_members_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `team_project_ownerships` (
+  `team_project_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `position` int NOT NULL COMMENT '고른 순서 (응답 순서)',
+  `path` varchar(300) NOT NULL,
+  PRIMARY KEY (`team_project_id`,`user_id`,`position`),
+  KEY `idx_team_project_ownerships_user` (`user_id`),
+  CONSTRAINT `fk_tpo_project` FOREIGN KEY (`team_project_id`) REFERENCES `team_projects` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tpo_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `team_projects` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `team_id` bigint NOT NULL,
+  `source_url` varchar(500) NOT NULL COMMENT '정규화한 저장소 주소 (projects.source_url과 같은 규칙)',
+  `name` varchar(100) NOT NULL,
+  `created_by` bigint NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_team_projects_url` (`team_id`,`source_url`),
+  KEY `fk_team_projects_creator` (`created_by`),
+  CONSTRAINT `fk_team_projects_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_team_projects_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `teams` (

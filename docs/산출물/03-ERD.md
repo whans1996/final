@@ -1,13 +1,13 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V21** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V24** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
 
 ## 다이어그램
 
-테이블 31개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 34개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
 ### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1)
 
@@ -465,12 +465,13 @@ erDiagram
 | V15 | `projects`, `project_versions`, `analyses.project_id`·`project_version_id`. 백필: 저장소 분석은 (회원, 주소)마다 프로젝트 하나, ZIP 분석은 분석마다 프로젝트 하나, 삭제하지 않은 분석마다 커밋 정보 없는 버전(요청 순 번호), 삭제한 분석은 프로젝트에만 붙음 | P-1a |
 | V16 | `concepts.summary_beginner`·`summary_junior`·`summary_senior`(VARCHAR(300) NULL), `body_beginner`·`body_junior`·`body_senior`(TEXT NULL). 기존 카드는 모두 NULL | K-1 |
 | V17 | `analysis_interviews`(UNIQUE `analysis_id`), `interview_questions`(UNIQUE `(interview_id, no)`) | I-1a |
-| V23 | `analysis_interviews.owned_paths` JSON NULL 추가 | T-1b |
 | V18 | `notifications` (인덱스 `(recipient_id, created_at, id)`·`(recipient_id, read_at)`·`created_at`) | NT-1 |
 | V19 | `review_plans.done_via` ENUM(`CHECK`·`QUIZ`) NULL (기존 DONE 행은 `CHECK`로 백필) | L-1c |
 | V20 | `analysis_files.content_hash`(SHA-256 STORED 생성 열, 기존 행도 바로 채워짐)·`change_type`·`explanation_reused`, `analyses.base_analysis_id`·`base_version_id`(FK SET NULL)·`removed_files`·`removed_paths`, `analysis_concepts.new_in_version` (기존 행: 기준 없음 = NULL·FALSE) | P-1b |
 | V21 | `analysis_files.why_this_way`·`common_misconception` TEXT NULL (기존 행은 NULL) | F-27b |
 | V22 | `team_projects`(UNIQUE `(team_id, source_url)`), `team_project_ownerships`(PK `(team_project_id, user_id, position)`) | T-1a |
+| V23 | `analysis_interviews.owned_paths` JSON NULL 추가 | T-1b |
+| V24 | `interview_answers`(인덱스 `(question_id, id)`·`status`·`(user_id, created_at)`, 질문·회원 FK CASCADE), `review_plans.reason`에 `INTERVIEW` 추가 | I-1b |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 
 ## 정규화 메모
