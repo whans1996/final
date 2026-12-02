@@ -22,6 +22,11 @@ public record NcsProperties(
         @DefaultValue("5s") Duration connectTimeout,
         @DefaultValue("30s") Duration readTimeout) {
 
+    /** {@code ~/.vibenote/.env}는 값 앞뒤 공백을 그대로 남기므로 키는 지워서 쓴다 (reviewer) */
+    public NcsProperties {
+        serviceKey = serviceKey == null ? null : serviceKey.strip();
+    }
+
     public boolean hasServiceKey() {
         return serviceKey != null && !serviceKey.isBlank();
     }

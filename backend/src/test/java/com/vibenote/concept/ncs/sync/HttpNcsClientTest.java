@@ -80,14 +80,15 @@ class HttpNcsClientTest {
                                 "정보기술개발",
                                 "응용SW엔지니어링",
                                 LocalDate.of(2023, 12, 29)),
+                        // 거를 항목(구버전)은 코드·이름·세분류만 읽는다
                         new NcsApiItem(
                                 "2001020225_20v5",
                                 "화면 구현(구버전)",
-                                3,
-                                "정의",
-                                "정보통신",
-                                "정보기술",
-                                "정보기술개발",
+                                0,
+                                "",
+                                "",
+                                "",
+                                "",
                                 "응용SW엔지니어링",
                                 null));
         assertThat(page.items().get(0).kept()).isTrue();
@@ -158,6 +159,60 @@ class HttpNcsClientTest {
                             assertThat(e.getCause()).isNull();
                         });
         assertThat(output.getAll()).doesNotContain(KEY).doesNotContain(ENCODED_KEY);
+    }
+
+    @Test
+    void AC11_인코딩_키에_공백이_섞여_주소를_못_만들어도_키_없는_NcsApiException이고_로그에도_키가_없다(CapturedOutput output) {
+        // %가 있으면 인코딩 키로 보고 그대로 붙이므로 URI.create가 IllegalArgumentException(메시지에 주소 전체)을 던진다
+        // (reviewer)
+        String broken = "abc%2B def\"";
+
+        assertThatThrownBy(() -> client(broken).fetchPage(1, 1000))
+                .isInstanceOf(NcsApiException.class)
+                .hasMessageContaining("인증키 형식")
+                .satisfies(
+                        e -> {
+                            assertThat(e.getMessage()).doesNotContain("abc%2B", "serviceKey");
+                            assertThat(e.getCause()).isNull();
+                        });
+        assertThat(output.getAll()).doesNotContain("abc%2B");
+    }
+
+    @Test
+    void AC11_키_앞뒤_공백은_지우고_보낸다() {
+        server.expect(requestTo(url(ENCODED_KEY, 2)))
+                .andRespond(withSuccess(PAGE, MediaType.APPLICATION_JSON));
+
+        client("  " + KEY + " \n").fetchPage(2, 1000);
+
+        server.verify();
+    }
+
+    @Test
+    void AC10_6종_밖이나_구버전_항목은_다른_필드가_비어도_쪽_전체를_실패시키지_않는다() {
+        String page =
+                """
+                {"response":{"header":{"resultCode":"00","resultMsg":"NORMAL SERVICE."},
+                 "body":{"root":{"info":{"pageNo":1,"totalCount":3,"numOfRows":1000},"items":[
+                  {"compeUnitDef":"정의","compeUnitLevel":"5","compeUnitName":"서버프로그램 구현",
+                   "ncsClCd":"2001020211_23v6","ncsLastLinkDt":"20231229","ncsLclasCdnm":"정보통신",
+                   "ncsMclasCdnm":"정보기술","ncsSclasCdnm":"정보기술개발","ncsSubdCdnm":"응용SW엔지니어링"},
+                  {"compeUnitDef":"","compeUnitLevel":"","compeUnitName":"조리 위생관리",
+                   "ncsClCd":"1301010101_16v3","ncsLastLinkDt":"","ncsLclasCdnm":"음식서비스",
+                   "ncsMclasCdnm":"","ncsSclasCdnm":"","ncsSubdCdnm":"한식조리"},
+                  {"compeUnitDef":"","compeUnitLevel":"x","compeUnitName":"화면 구현(구버전)",
+                   "ncsClCd":"2001020225_20v5","ncsLastLinkDt":"","ncsLclasCdnm":"정보통신",
+                   "ncsMclasCdnm":"정보기술","ncsSclasCdnm":"정보기술개발","ncsSubdCdnm":"응용SW엔지니어링"}]}}}}
+                """;
+        server.expect(requestTo(url(ENCODED_KEY, 1)))
+                .andRespond(withSuccess(page, MediaType.APPLICATION_JSON));
+
+        NcsPage result = client(KEY).fetchPage(1, 1000);
+
+        // 받은 수(쪽 넘김 판정)는 그대로 세고, 거를 항목만 느슨하게 읽는다
+        assertThat(result.items()).hasSize(3);
+        assertThat(result.items()).filteredOn(NcsApiItem::kept).hasSize(1);
+        assertThat(result.items().get(0).level()).isEqualTo(5);
     }
 
     @Test

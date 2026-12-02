@@ -40,9 +40,16 @@ public class HttpNcsClient implements NcsClient {
 
     @Override
     public NcsPage fetchPage(int pageNo, int numOfRows) {
+        URI uri;
+        try {
+            uri = uri(pageNo, numOfRows);
+        } catch (IllegalArgumentException e) {
+            // 예외 메시지에 키가 든 주소 전체가 있으므로 원인을 붙이지 않는다 (AC11, reviewer)
+            throw fail(pageNo, "NCS 요청 주소를 만들 수 없습니다 (인증키 형식 확인)");
+        }
         String body;
         try {
-            body = restClient.get().uri(uri(pageNo, numOfRows)).retrieve().body(String.class);
+            body = restClient.get().uri(uri).retrieve().body(String.class);
         } catch (RestClientResponseException e) {
             throw fail(pageNo, "NCS API HTTP " + e.getStatusCode().value());
         } catch (ResourceAccessException e) {
@@ -104,7 +111,25 @@ public class HttpNcsClient implements NcsClient {
         return fail(pageNo, "NCS API 응답 형식이 예상과 다릅니다");
     }
 
+    /**
+     * 거를 항목(6종 밖·구버전)은 세분류·이름만 보고 나머지는 느슨하게 읽는다. 15,520건 중 범위 밖 한 건의 빈 정의·수준 때문에 동기화 전체가 실패하지 않게
+     * 한다. 받은 수(쪽 넘김 판정)에는 그대로 들어간다 (reviewer)
+     */
     private static NcsApiItem item(JsonNode n) {
+        String subClass = n.path("ncsSubdCdnm").asString("").strip();
+        String name = n.path("compeUnitName").asString("").strip();
+        if (!NcsApiItem.isKept(subClass, name)) {
+            return new NcsApiItem(
+                    n.path("ncsClCd").asString("").strip(),
+                    name,
+                    0,
+                    "",
+                    "",
+                    "",
+                    "",
+                    subClass,
+                    null);
+        }
         return new NcsApiItem(
                 required(n, "ncsClCd"),
                 required(n, "compeUnitName"),

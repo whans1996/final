@@ -32,6 +32,11 @@ public record NcsApiItem(
 
     /** 6종 세분류이고 구버전이 아닌가 */
     public boolean kept() {
-        return SUB_CLASSES.contains(subClass) && !name.contains(OLD_VERSION);
+        return isKept(subClass, name);
+    }
+
+    /** 응답을 다 읽기 전에 세분류·이름만으로 판정한다 ({@code HttpNcsClient}) */
+    public static boolean isKept(String subClass, String name) {
+        return SUB_CLASSES.contains(subClass) && name != null && !name.contains(OLD_VERSION);
     }
 }
