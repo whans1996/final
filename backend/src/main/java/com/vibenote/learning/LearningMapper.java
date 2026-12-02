@@ -2,6 +2,7 @@ package com.vibenote.learning;
 
 import com.vibenote.learning.domain.ConceptLearningState;
 import com.vibenote.learning.domain.LearningCounts;
+import com.vibenote.learning.domain.NcsProgressRow;
 import com.vibenote.learning.domain.UnsolvedQuizRow;
 import java.util.Collection;
 import java.util.List;
@@ -21,6 +22,9 @@ public interface LearningMapper {
 
     /** 공개 카드 중 학습함·읽음 수. */
     LearningCounts countPublished(@Param("userId") long userId);
+
+    /** 내가 만난 능력단위마다 공개 카드의 학습함·읽음·오답 노트 문항 수 (K-2b AC1). 정렬하지 않는다. */
+    List<NcsProgressRow> findNcsProgress(@Param("userId") long userId);
 
     /** 그 개념들 중 지금 열 수 있는 퀴즈에 문항이 있는 것. {@code conceptIds}는 비어 있으면 안 된다. */
     List<Long> findQuizRequiredConceptIds(

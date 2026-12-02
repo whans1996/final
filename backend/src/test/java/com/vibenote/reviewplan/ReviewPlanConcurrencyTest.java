@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.common.IntegrationTestBase;
 import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
+import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
+import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.user.UserService;
 import com.vibenote.user.dto.SignupRequest;
 import java.time.LocalDate;
@@ -40,6 +42,8 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
     void cleanUp() {
         jdbc.update("DELETE FROM users WHERE email LIKE '%@f14rpc.test'");
         jdbc.update("DELETE FROM concepts WHERE name LIKE 'f14rpc-test-%'");
+        jdbc.update("DELETE FROM concept_ncs_units WHERE ncs_code LIKE 'K2BT%'");
+        jdbc.update("DELETE FROM ncs_units WHERE code LIKE 'K2BT%'");
     }
 
     private long user(String name) {
@@ -152,6 +156,62 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
                                 Integer.class,
                                 u))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void K2b_AC8_같은_회원이_같은_능력단위를_동시에_담아도_카드마다_TODO는_하나다() throws Exception {
+        long u = user("k2brpc");
+        jdbc.update(
+                "INSERT INTO ncs_units (code, name, level, definition, large_class, middle_class,"
+                        + " small_class, sub_class) VALUES ('K2BT_RPC', '화면 구현', 3, '정의', '정보통신',"
+                        + " '정보기술', '정보기술개발', '응용SW엔지니어링')");
+        for (String name : new String[] {"a", "b", "c"}) {
+            long id = concept("f14rpc-test-k2b-" + name);
+            jdbc.update(
+                    "INSERT INTO concept_ncs_units (concept_id, ncs_code) VALUES (?, 'K2BT_RPC')",
+                    id);
+        }
+        TransactionTemplate tx = new TransactionTemplate(txManager); // 컨트롤러와 같은 기본 격리
+        CountDownLatch t1Inserted = new CountDownLatch(1);
+        CountDownLatch t2Started = new CountDownLatch(1);
+
+        CompletableFuture<NcsPlanAddResponse> t1 =
+                CompletableFuture.supplyAsync(
+                        () ->
+                                tx.execute(
+                                        s -> {
+                                            NcsPlanAddResponse r =
+                                                    service.addNcsUnit(u, "K2BT_RPC", null);
+                                            t1Inserted.countDown();
+                                            await(t2Started);
+                                            awaitLockWait();
+                                            return r;
+                                        }));
+        CompletableFuture<NcsPlanAddResponse> t2 =
+                CompletableFuture.supplyAsync(
+                        () -> {
+                            await(t1Inserted);
+                            return tx.execute(
+                                    s -> {
+                                        t2Started.countDown();
+                                        return service.addNcsUnit(u, "K2BT_RPC", null);
+                                    });
+                        });
+
+        NcsPlanAddResponse r1 = t1.get(30, TimeUnit.SECONDS);
+        NcsPlanAddResponse r2 = t2.get(30, TimeUnit.SECONDS);
+        assertThat(r1.added()).hasSize(3);
+        assertThat(r2.added()).isEmpty();
+        assertThat(r2.skippedPlanned()).isEqualTo(3);
+        assertThat(r1.added().stream().map(ReviewPlanItemResponse::id).distinct().count())
+                .isEqualTo(3);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND status ="
+                                        + " 'TODO'",
+                                Integer.class,
+                                u))
+                .isEqualTo(3);
     }
 
     /**

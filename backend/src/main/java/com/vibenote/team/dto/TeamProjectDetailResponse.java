@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** 팀 프로젝트 상세와 레이어별·멤버별 이해도 (T-1a AC7·AC8). */
+/** 팀 프로젝트 상세와 레이어별·멤버별·능력단위별 이해도 (T-1a AC7·AC8, K-2b AC3). */
 @Schema(description = "팀 프로젝트 상세·이해도")
 public record TeamProjectDetailResponse(
         @Schema(
@@ -46,4 +46,10 @@ public record TeamProjectDetailResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "멤버별 (팀장 먼저, 가입 순)")
                 List<TeamProjectMemberResponse> members,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "요청한 멤버")
-                TeamProjectMeResponse me) {}
+                TeamProjectMeResponse me,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "NCS 능력단위별 이해도 (문항 → 개념 → 연결 능력단위, 정답률 낮은 순, 같으면 문항 많은 순·코드 순,"
+                                        + " K-2b)")
+                List<TeamProjectNcsUnitResponse> ncsUnits) {}

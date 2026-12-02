@@ -27,7 +27,9 @@ public record ReviewPlanItemResponse(
                 ReviewPlanStatus status,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가)",
+                        description =
+                                "추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가, INTERVIEW 면접 피드백, NCS"
+                                        + " 능력단위로 담기)",
                         example = "WRONG")
                 ReviewPlanReason reason,
         @Schema(

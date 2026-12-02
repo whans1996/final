@@ -221,12 +221,12 @@ ALTER TABLE review_plans MODIFY COLUMN reason ENUM('WRONG','WISH','MANUAL','INTE
 
 ## 11. 구현 체크리스트
 
-- [ ] 브랜치 `feature/K-2b-ncs-learning`
-- [ ] Flyway `V26__review_plan_reason_ncs.sql` + `ReviewPlanReason.NCS`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green): `LearningMapper` 능력단위 집계, `TeamProjectUnderstandingCalculator` 능력단위 합산, `ReviewPlanService.addNcsUnit`
+- [x] 브랜치 `feature/K-2b-ncs-learning`
+- [x] Flyway `V26__review_plan_reason_ncs.sql` + `ReviewPlanReason.NCS`
+- [x] AC별 실패 테스트 작성 (red 확인. BE AC1~AC7·AC9 12-02, AC8 동시성·계산기 단위는 구현 뒤 추가)
+- [x] BE 구현 (green, 12-02): `LearningMapper` 능력단위 집계, `TeamProjectUnderstandingCalculator` 능력단위 합산, `ReviewPlanService.addNcsUnit`
 - [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일·다크)
 - [ ] reviewer 지적 사항 반영
