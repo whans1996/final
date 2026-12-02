@@ -86,10 +86,8 @@ public class TeamProjectService {
             throw new BusinessException(ErrorCode.TEAM_014);
         }
         TeamProject saved =
-                teamProjectMapper.findByTeam(teamId).stream()
-                        .filter(p -> p.getSourceUrl().equalsIgnoreCase(sourceUrl))
-                        .findFirst()
-                        .orElseThrow();
+                teamProjectMapper.findInTeam(
+                        teamId, teamProjectMapper.findIdByUrl(teamId, sourceUrl));
         return new TeamProjectCreatedResponse(
                 saved.getId(), saved.getName(), saved.getSourceUrl(), offset(saved.getCreatedAt()));
     }
@@ -172,14 +170,15 @@ public class TeamProjectService {
     }
 
     /**
-     * 내 담당 폴더를 보낸 목록으로 통째로 바꾼다 (AC5·AC6). 회원 행을 잠가 같은 회원의 동시 요청이 순서대로 지우고 넣게 한다 (잠금 순서 users →
-     * teams와 어긋나지 않는다).
+     * 내 담당 폴더를 보낸 목록으로 통째로 바꾼다 (AC5·AC6). 회원 행과 팀 행을 users → teams 순서로 잠가 같은 회원의 동시 요청, 팀장의 내보내기·팀
+     * 프로젝트 삭제와 순서대로 처리한다.
      */
     @Transactional
     public OwnershipResponse updateOwnership(
             long teamId, long userId, long teamProjectId, UpdateOwnershipRequest request) {
         userService.lockActiveMember(userId);
-        requireRole(teamMapper.findById(teamId), teamId, userId);
+        // 팀 행도 잠가 내보내기·팀 프로젝트 삭제와 겹치지 않게 한다 (떠난 회원의 행이 남거나 FK 위반 500이 나지 않게)
+        requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
         List<String> paths = OwnershipPaths.normalize(request == null ? null : request.paths());
         requireProject(teamId, teamProjectId);
         teamProjectMapper.deleteOwnershipsOf(teamProjectId, userId);

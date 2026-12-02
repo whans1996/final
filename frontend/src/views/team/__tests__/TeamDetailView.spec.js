@@ -224,7 +224,7 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
     expect(wrapper.find('[data-role="description"]').exists()).toBe(false)
   })
 
-  it('AC15 확인을 취소하면 재발급·내보내기·삭제·탈퇴 요청을 보내지 않는다', async () => {
+  it('AC15 확인을 취소하면 재발급·내보내기·삭제·탈퇴 요청을 보내지 않는다 (T-1a AC18 팀 삭제 안내 문구)', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     teamsApi.fetchTeam.mockResolvedValue(team())
     const { wrapper } = await mountDetail()

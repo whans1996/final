@@ -11,6 +11,10 @@
         SELECT COUNT(*) FROM team_projects WHERE team_id = #{teamId}
     </select>
 
+    <select id="findIdByUrl" resultType="long">
+        SELECT id FROM team_projects WHERE team_id = #{teamId} AND source_url = #{sourceUrl}
+    </select>
+
     <insert id="insert">
         INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)
         VALUES (#{teamId}, #{sourceUrl}, #{name}, #{createdBy}, #{createdAt})

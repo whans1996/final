@@ -132,7 +132,7 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     ).toBeUndefined()
   })
 
-  it('AC17 고를 수 있는 것이 모두 퀴즈 없음이면 이유를 알리고 요청 링크는 보이지 않는다', async () => {
+  it('AC17 고를 수 있는 것이 모두 퀴즈 없음이고 더 없으면 기존 안내와 요청 링크를 보여 준다', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue({
       items: [analysis(2, { hasQuiz: false })],
       total: 1,
@@ -141,8 +141,11 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
 
     await open(wrapper)
 
-    expect(wrapper.find('[data-role="no-quiz-hint"]').exists()).toBe(true)
-    expect(wrapper.find('[data-role="no-candidates"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="no-candidates"]').text()).toContain(
+      '공유할 수 있는 완료된 분석이 없습니다.',
+    )
+    // 왜 고를 수 없는지는 목록의 비활성 항목이 알려 준다
+    expect(wrapper.find('[data-no-quiz="true"]').text()).toContain('퀴즈가 없어 공유할 수 없어요')
   })
 
   it('AC17 더 있으면 더 보기로 다음 50개를 붙이고, 다 불러오면 더 보기가 사라진다 (#201)', async () => {

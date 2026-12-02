@@ -118,15 +118,16 @@ async function share() {
     >
       <p v-if="analyses === null" class="m-0 text-sm text-text-muted">불러오는 중…</p>
       <template v-else>
+        <!-- 고를 수 있는 것이 없고 더 불러올 것도 없으면 안내 (퀴즈 없는 분석은 이유와 함께 아래 목록에 남긴다) -->
         <p
-          v-if="selectable.length === 0 && candidates.length === 0 && !hasMore && !loadError"
+          v-if="selectable.length === 0 && !hasMore && !loadError"
           class="m-0 text-sm text-text-muted"
           data-role="no-candidates"
         >
           공유할 수 있는 완료된 분석이 없습니다.
           <RouterLink to="/analyses/new">분석 요청하기</RouterLink>
         </p>
-        <div v-else-if="candidates.length > 0" class="flex flex-wrap items-center gap-2">
+        <div v-if="candidates.length > 0" class="flex flex-wrap items-center gap-2">
           <select
             v-model="selected"
             data-field="analysis"
@@ -154,13 +155,6 @@ async function share() {
             {{ sharing ? '공유 중…' : '공유' }}
           </BaseButton>
         </div>
-        <p
-          v-if="candidates.length > 0 && selectable.length === 0"
-          class="m-0 text-sm text-text-muted"
-          data-role="no-quiz-hint"
-        >
-          {{ NO_QUIZ }}. 퀴즈가 있는 완료된 분석만 공유할 수 있습니다.
-        </p>
         <div v-if="loadError" class="flex flex-wrap items-center gap-2">
           <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
           <BaseButton

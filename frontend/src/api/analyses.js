@@ -21,7 +21,7 @@ export function createAnalysis({ file, sourceUrl, level, consent, projectId }) {
   return http.post('/analyses', form, { timeout: UPLOAD_TIMEOUT_MS }).then((res) => res.data)
 }
 
-/** 내 분석 목록 (최신순). 항목에 memo(F-19)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */
+/** 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */
 export function fetchAnalyses({ page, size }) {
   return http.get('/analyses', { params: { page, size } }).then((res) => res.data)
 }

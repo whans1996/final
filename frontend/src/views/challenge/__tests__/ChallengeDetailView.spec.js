@@ -51,8 +51,6 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     expect(field(wrapper, 'period').text()).toBe('2026.11.20 ~ 11.30')
     expect(field(wrapper, 'dday').text()).toBe('D-6')
     expect(field(wrapper, 'goal').text()).toBe('퀴즈 10회')
-    // T-1a AC18 (#203): 무엇이 세지는지 한 줄
-    expect(field(wrapper, 'goal-criterion').text()).toBe('같은 퀴즈는 하루에 한 번만 셉니다.')
     expect(field(wrapper, 'participants').text()).toBe('참여자 2명')
     expect(field(wrapper, 'description').text()).toBe(
       '분석한 프로젝트의 퀴즈를 기간 안에 10번 풀어 보세요.',
@@ -111,5 +109,12 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     )
     const failed = await mountDetail()
     expect(failed.wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
+  })
+
+  it('T-1a AC18 목표 아래에 무엇이 세지는지 한 줄을 보여 준다 (#203)', async () => {
+    challengesApi.fetchChallenge.mockResolvedValue(challengeDetail(7))
+    const { wrapper } = await mountDetail()
+
+    expect(field(wrapper, 'goal-criterion').text()).toBe('같은 퀴즈는 하루에 한 번만 셉니다.')
   })
 })

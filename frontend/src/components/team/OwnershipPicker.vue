@@ -27,6 +27,10 @@ const saving = ref(false)
 const saveError = ref('')
 
 // 겹친 선택(상위 폴더가 이미 골라진 하위 폴더)은 보내지 않는다
+// 지금 담당 폴더 중 이 분석의 폴더 트리에 없는 것 (기준 분석이 바뀐 경우). 따로 보여 풀 수 있게 한다
+const missing = computed(() =>
+  loading.value ? [] : props.paths.filter((p) => !folders.value.some((f) => f.path === p)),
+)
 const effective = computed(() => selected.value.filter((p) => !isCovered(p, selected.value)))
 const tooMany = computed(() => effective.value.length > MAX_OWNED_PATHS)
 
@@ -101,6 +105,20 @@ async function save() {
         </li>
       </ul>
     </AsyncState>
+
+    <ul
+      v-if="missing.length > 0"
+      class="m-0 flex list-none flex-col gap-1 ps-0"
+      data-role="missing-folders"
+    >
+      <li v-for="path in missing" :key="path" :data-folder="path">
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="selected" type="checkbox" :value="path" />
+          <span class="font-semibold wrap-anywhere">{{ path }}/</span>
+          <span class="text-xs text-text-muted">이 분석에 없는 폴더</span>
+        </label>
+      </li>
+    </ul>
 
     <p v-if="tooMany" class="text-sm text-danger" data-error="too-many">
       최대 {{ MAX_OWNED_PATHS }}개까지 고를 수 있어요.

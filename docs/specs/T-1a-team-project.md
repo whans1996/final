@@ -230,17 +230,17 @@ CREATE TABLE team_project_ownerships (
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1·AC2·AC3·AC4·AC11 | `TeamProjectControllerTest#AC1_…`~`AC4_…`, `AC11_…` | MockMvc 통합 (Testcontainers MySQL) |
-| AC5·AC6 | `TeamProjectControllerTest#AC5_…`·`AC6_…`, `OwnershipPathsTest` | MockMvc 통합 + 단위 |
-| AC7·AC8 | `TeamProjectControllerTest#AC7_…`·`AC8_…`, `TeamProjectUnderstandingCalculatorTest` | MockMvc 통합 + 단위 |
-| AC9 | `TeamProjectControllerTest#AC9_…` (탈퇴·내보내기·팀 삭제·회원 탈퇴) | MockMvc 통합 |
+| AC1·AC2·AC3·AC4·AC11 | `TeamProjectApiTest#AC1_…`~`AC4_…`, `AC11_…` | MockMvc 통합 (Testcontainers MySQL) |
+| AC5·AC6 | `TeamProjectApiTest#AC5_…`·`AC6_…`, `OwnershipPathsTest` | MockMvc 통합 + 단위 |
+| AC7·AC8 | `TeamProjectApiTest#AC7_…`·`AC8_…`, `TeamProjectUnderstandingCalculatorTest` | MockMvc 통합 + 단위 |
+| AC9 | `TeamProjectApiTest#AC9_…` (탈퇴·내보내기·팀 삭제·회원 탈퇴) | MockMvc 통합 |
 | AC10 | `AnalysisControllerTest#T1a_AC10_…` | MockMvc 통합 |
 | AC12 | `components/team/__tests__/TeamProjectList.spec.js`, `views/team/__tests__/TeamDetailView.spec.js` | Vitest |
 | AC13·AC14 | `views/team/__tests__/TeamProjectView.spec.js`, `components/team/__tests__/OwnershipPicker.spec.js`, `utils/__tests__/folderTree.spec.js` | Vitest |
 | AC15 | `components/analysis/__tests__/AnalysisFilesTab.spec.js` | Vitest |
 | AC16 | `views/__tests__/AnalysisRequestView.spec.js` | Vitest |
 | AC17 | `components/team/__tests__/TeamAnalysisPicker.spec.js` | Vitest |
-| AC18 | `components/challenge/__tests__/labels.spec.js`·챌린지 상세 테스트, `TeamDetailView.spec.js` | Vitest |
+| AC18 | `views/challenge/__tests__/ChallengeDetailView.spec.js#T-1a AC18`, `TeamDetailView.spec.js` (AC15 확인 취소 테스트의 팀 삭제 문구) | Vitest |
 | AC19 | ui-verifier (SC-23·SC-29, 데스크톱·375px, 라이트·다크) | 화면 점검 |
 
 ## 8. 범위 밖
@@ -268,10 +268,10 @@ CREATE TABLE team_project_ownerships (
 - [x] AC별 실패 테스트 작성 (red 확인: BE 20개 실패 — 새 API 404·hasQuiz 없음)
 - [x] BE 구현 (green: team·AnalysisControllerTest·OpenApiExportTest 119개 통과)
 - [x] FE 구현 (green: verify fe 통과, 무관한 UserProfileView 타임아웃 1건은 단독 재실행 통과)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] contract-checker 통과 (불일치 없음, 약 45개)
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (반드시 수정 1: AC17 안내 조건. 권장 7 모두: 담당 폴더 저장 때 팀 행 잠금, 등록 뒤 id 직접 조회, 06 SC-05·07·13, AC18 테스트 이름·7절 이름, 트리에 없는 담당 폴더 표시, JSDoc)
 - [x] 산출물 반영: `03-ERD.md`(team_projects·team_project_ownerships), `06-화면설계서.md`(SC-23 팀 프로젝트 영역·새 SC-29·SC-05·SC-07·SC-13), `01` 요구사항 정의서(T-1), `conventions.md` 3절 `TEAM_014~016`, `.github/CODEOWNERS`(새 파일이 기존 team 경로 밖이면), #250 칸 체크
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)

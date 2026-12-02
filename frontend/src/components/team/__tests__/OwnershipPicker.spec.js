@@ -75,4 +75,18 @@ describe('OwnershipPicker (T-1a AC14)', () => {
     expect(wrapper.find('[data-folder="be"] input').element.checked).toBe(true)
     expect(wrapper.emitted('saved')).toBeUndefined()
   })
+
+  it('AC14 지금 담당 폴더가 이 분석의 트리에 없으면 따로 보여 체크를 풀 수 있다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([{ id: 1, path: 'be/A.java' }])
+    teamsApi.updateMyOwnership.mockResolvedValue({ paths: [] })
+    const wrapper = await mountPicker(['old/dir'])
+
+    const row = wrapper.find('[data-role="missing-folders"] [data-folder="old/dir"]')
+    expect(row.text()).toContain('이 분석에 없는 폴더')
+    await row.find('input').setValue(false)
+    await wrapper.find('[data-action="save-ownership"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.updateMyOwnership).toHaveBeenCalledWith(12, 7, [])
+  })
 })

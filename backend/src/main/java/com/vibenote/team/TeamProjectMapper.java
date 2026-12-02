@@ -22,6 +22,9 @@ public interface TeamProjectMapper {
 
     int countByTeam(long teamId);
 
+    /** 방금 등록한 팀 프로젝트 id (같은 정규화 주소). */
+    long findIdByUrl(@Param("teamId") long teamId, @Param("sourceUrl") String sourceUrl);
+
     void insert(
             @Param("teamId") long teamId,
             @Param("sourceUrl") String sourceUrl,
