@@ -153,7 +153,7 @@ final class LevelJudge {
         groups.add(new Group(stage, key, texts));
     }
 
-    /** 응답 {@code {"items":[{"id","level"}]}}이 id마다 한 번, 수준마다 한 번이면 id → 수준. 아니면 null. */
+    /** 응답 {@code {"items":[{"id","level"}]}}(또는 항목 배열만)이 id마다 한 번, 수준마다 한 번이면 id → 수준. 아니면 null. */
     private static Map<String, String> parse(String content, Set<String> ids) {
         JsonNode root;
         try {
@@ -163,7 +163,7 @@ final class LevelJudge {
         }
         Map<String, String> answer = new LinkedHashMap<>();
         Set<String> levels = new HashSet<>();
-        for (JsonNode item : root.path("items")) {
+        for (JsonNode item : RubricJudge.items(root, "items")) {
             String id = item.path("id").asString("");
             String level = item.path("level").asString("");
             if (!ids.contains(id)
