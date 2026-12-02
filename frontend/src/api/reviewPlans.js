@@ -3,7 +3,7 @@ import http from '@/api/http'
 // 복습 계획 (F-15, docs/specs/F-15-review-plan.md 3절). 로그인 필요 · 본인 계획만.
 
 /**
- * @typedef {{ id: number, planDate: string, status: 'TODO' | 'DONE', reason: 'WRONG' | 'WISH' | 'MANUAL', doneAt: string | null, doneVia: 'CHECK' | 'QUIZ' | null, quizRequired: boolean, concept: object }} ReviewPlanItem
+ * @typedef {{ id: number, planDate: string, status: 'TODO' | 'DONE', reason: 'WRONG' | 'WISH' | 'MANUAL' | 'INTERVIEW', doneAt: string | null, doneVia: 'CHECK' | 'QUIZ' | null, quizRequired: boolean, concept: object }} ReviewPlanItem
  */
 
 /**

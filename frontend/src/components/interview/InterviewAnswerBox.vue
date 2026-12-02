@@ -1,0 +1,206 @@
+<script setup>
+// 질문 하나의 "내 답 쓰기" (I-1b AC12·AC13). 답을 보내면 PENDING 답을 맨 앞에 두고 3초마다 다시 조회해
+// PENDING이 아니면 멈춘다 (화면을 떠나면 unmount로 멈춤, 120회(6분) 넘으면 "상태 다시 확인").
+// 최신 답이 DONE이면 피드백, FAILED면 "다시 시도", 이전 답은 접어 둔다. 답 수·진행 중 여부를 부모(탭)에 알린다.
+import { computed, onMounted, ref, watch } from 'vue'
+import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, retryAnswer, submitAnswer } from '@/api/interviews'
+import { errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePolling } from '@/composables/usePolling'
+import BaseButton from '@/components/common/BaseButton.vue'
+import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
+import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+
+const POLL_INTERVAL_MS = 3000
+const MAX_PENDING_POLLS = 120
+
+const props = defineProps({
+  /** 면접 질문 (id·keyPoints·answers 최신순) */
+  question: { type: Object, required: true },
+})
+
+const emit = defineEmits(['change'])
+
+const answers = ref([...(props.question.answers ?? [])])
+const draft = ref('')
+const sending = ref(false)
+const sendError = ref('')
+const pollError = ref('')
+const timedOut = ref(false)
+let pendingPolls = 0
+
+const inputId = `interview-answer-${props.question.id}`
+const latestAnswer = computed(() => answers.value[0] ?? null)
+const older = computed(() => answers.value.slice(1))
+const length = computed(() => draft.value.trim().length)
+const pending = computed(() => latestAnswer.value?.status === 'PENDING')
+const canSend = computed(
+  () =>
+    !sending.value && !pending.value && length.value >= ANSWER_MIN && length.value <= ANSWER_MAX,
+)
+
+const latest = useLatestRequest()
+
+function replaceLatest(answer) {
+  answers.value = [answer, ...answers.value.slice(1)]
+}
+
+async function poll(isCurrent) {
+  const current = latestAnswer.value
+  if (!current || current.status !== 'PENDING') return false
+  const request = latest.begin()
+  try {
+    const result = await fetchAnswer(current.id, { signal: request.signal })
+    if (!request.isCurrent() || !isCurrent()) return false
+    replaceLatest(result)
+    pollError.value = ''
+    if (result.status !== 'PENDING') return false
+    pendingPolls += 1
+    if (pendingPolls >= MAX_PENDING_POLLS) {
+      timedOut.value = true
+      return false
+    }
+    return true
+  } catch (error) {
+    if (request.isCurrent() && isCurrent()) pollError.value = errorMessage(error)
+    return false
+  }
+}
+
+const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+
+function startPolling(options) {
+  pendingPolls = 0
+  timedOut.value = false
+  pollError.value = ''
+  polling.start(options)
+}
+
+async function send() {
+  if (!canSend.value) return
+  sending.value = true
+  sendError.value = ''
+  try {
+    const created = await submitAnswer(props.question.id, draft.value)
+    answers.value = [created, ...answers.value]
+    draft.value = ''
+    // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
+    startPolling({ delay: POLL_INTERVAL_MS })
+  } catch (error) {
+    sendError.value = errorMessage(error)
+  } finally {
+    sending.value = false
+  }
+}
+
+async function retry() {
+  if (!latestAnswer.value) return
+  sending.value = true
+  sendError.value = ''
+  try {
+    replaceLatest(await retryAnswer(latestAnswer.value.id))
+    startPolling({ delay: POLL_INTERVAL_MS })
+  } catch (error) {
+    sendError.value = errorMessage(error)
+  } finally {
+    sending.value = false
+  }
+}
+
+watch(
+  answers,
+  (list) => emit('change', { pending: list[0]?.status === 'PENDING', count: list.length }),
+  { immediate: true },
+)
+
+onMounted(() => {
+  if (pending.value) startPolling()
+})
+</script>
+
+<template>
+  <div class="flex flex-col gap-3 border-t border-border pt-3" data-section="answer">
+    <div class="flex flex-col gap-1">
+      <label :for="inputId" class="text-sm font-semibold">내 답 쓰기</label>
+      <textarea
+        :id="inputId"
+        v-model="draft"
+        rows="4"
+        :maxlength="ANSWER_MAX + 200"
+        class="w-full rounded-sm border border-border bg-bg px-3 py-2 text-sm"
+        placeholder="면접관에게 말하듯 답을 써 보세요. 근거 코드의 클래스·메서드 이름을 넣으면 좋아요."
+        data-input="answer"
+      />
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span
+          class="text-xs"
+          :class="length > ANSWER_MAX ? 'text-danger' : 'text-text-muted'"
+          data-count
+          >{{ length }}/{{ ANSWER_MAX }}</span
+        >
+        <BaseButton
+          size="sm"
+          :loading="sending"
+          :disabled="!canSend"
+          data-action="send"
+          @click="send"
+        >
+          AI 피드백 받기
+        </BaseButton>
+      </div>
+      <p v-if="sendError" class="text-sm text-danger" role="alert" data-error="send">
+        {{ sendError }}
+      </p>
+    </div>
+
+    <div
+      v-if="latestAnswer"
+      class="flex flex-col gap-2"
+      data-latest
+      :data-status="latestAnswer.status"
+    >
+      <p class="wrap-anywhere rounded-sm bg-bg px-3 py-2 text-sm" data-my-answer>
+        {{ latestAnswer.answer }}
+      </p>
+      <template v-if="latestAnswer.status === 'PENDING'">
+        <p role="status" class="text-sm text-text-muted">피드백을 만드는 중입니다…</p>
+        <template v-if="timedOut">
+          <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+          <BaseButton variant="secondary" size="sm" data-action="recheck" @click="startPolling()">
+            상태 다시 확인
+          </BaseButton>
+        </template>
+        <template v-if="pollError">
+          <p class="text-sm text-danger" role="alert" data-error="poll">{{ pollError }}</p>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="retry-poll"
+            @click="startPolling()"
+          >
+            다시 시도
+          </BaseButton>
+        </template>
+      </template>
+      <InterviewFeedback
+        v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
+        :feedback="latestAnswer.feedback"
+        :key-points="question.keyPoints"
+      />
+      <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-2">
+        <p class="text-sm text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          :loading="sending"
+          data-action="retry-answer"
+          @click="retry"
+        >
+          다시 시도
+        </BaseButton>
+      </div>
+    </div>
+
+    <InterviewAnswerHistory v-if="older.length" :answers="older" :key-points="question.keyPoints" />
+  </div>
+</template>

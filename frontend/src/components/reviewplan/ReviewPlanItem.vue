@@ -8,7 +8,8 @@ import { RouterLink } from 'vue-router'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RewardPop from '@/components/reward/RewardPop.vue'
 
-const REASON_LABELS = { WRONG: '오답', WISH: '찜', MANUAL: '직접' }
+// INTERVIEW: 면접 답 피드백이 빠졌다·틀렸다고 짚은 개념 (I-1b AC15)
+const REASON_LABELS = { WRONG: '오답', WISH: '찜', MANUAL: '직접', INTERVIEW: '면접' }
 
 const props = defineProps({
   /** ReviewPlanItemResponse */
@@ -138,6 +139,10 @@ const learnState = computed(() => {
 
 .reason-MANUAL {
   color: var(--color-primary);
+}
+
+.reason-INTERVIEW {
+  color: var(--color-info);
 }
 
 .remove {

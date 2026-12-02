@@ -21,3 +21,36 @@ export function fetchInterview(analysisId, { signal } = {}) {
 export function requestInterview(analysisId) {
   return http.post(`/analyses/${analysisId}/interview`).then((res) => res.data)
 }
+
+// 면접 답·AI 피드백 (I-1b, docs/specs/I-1b-interview-feedback.md 3절). 생성은 비동기라 PENDING이면 fetchAnswer로 다시 확인한다.
+// 모두 내 분석의 질문·답만: 없거나 남의·삭제된 분석이면 404 INTERVIEW_404.
+
+/** 답 길이 (앞뒤 공백을 뗀 뒤, 서버 AC6과 같다). */
+export const ANSWER_MIN = 10
+export const ANSWER_MAX = 2000
+
+/**
+ * @typedef {{ quote: string, correction: string, concept: { id: number, name: string }|null }} ConceptError
+ * @typedef {{ conceptId: number, conceptName: string|null, action: 'ADDED'|'ALREADY_PLANNED'|'CARD_PENDING'|'NO_CARD', planDate: string|null }} FeedbackReview
+ * @typedef {{ grade: 'GOOD'|'PARTIAL'|'WEAK', coveredPoints: number[], missedPoints: number[], conceptErrors: ConceptError[], advice: string, review: FeedbackReview[] }} InterviewFeedback
+ * @typedef {{ id: number, questionId: number, status: 'PENDING'|'DONE'|'FAILED', answer: string, errorCode: string|null, errorMessage: string|null, createdAt: string, feedbackAt: string|null, feedback: InterviewFeedback|null }} InterviewAnswer
+ */
+
+/**
+ * 질문에 답을 보낸다. 202로 PENDING 답을 준다.
+ * 400 COMMON_400(details.answer 길이), 409 INTERVIEW_001(질문을 다시 만드는 중·그 질문에 PENDING 답이 있음).
+ * @returns {Promise<InterviewAnswer>}
+ */
+export function submitAnswer(questionId, answer) {
+  return http.post(`/interview-questions/${questionId}/answers`, { answer }).then((res) => res.data)
+}
+
+/** 답 하나와 피드백. @returns {Promise<InterviewAnswer>} */
+export function fetchAnswer(answerId, { signal } = {}) {
+  return http.get(`/interview-answers/${answerId}`, { signal }).then((res) => res.data)
+}
+
+/** FAILED 답의 피드백을 다시 만든다 (202 PENDING). FAILED가 아니면 409 INTERVIEW_001. @returns {Promise<InterviewAnswer>} */
+export function retryAnswer(answerId) {
+  return http.post(`/interview-answers/${answerId}/retry`).then((res) => res.data)
+}

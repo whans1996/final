@@ -2,7 +2,9 @@
 // SC-07 "면접 준비" 탭 (I-1a AC12~AC14). 주인 + DONE 분석에서만 보인다 (부모가 정한다).
 // NONE이면 안내 + 만들기, PENDING이면 3초마다 다시 조회해 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // 120회(6분) 넘게 PENDING이면 멈추고 "상태 다시 확인"을 보인다. 조회는 useLatestRequest로 늦은 응답을 버린다.
-import { computed, onMounted, ref } from 'vue'
+// 질문마다 내 답·피드백(I-1b)이 붙는다. 답이 있으면 다시 만들기 전에 "답이 지워진다"를 먼저 보이고(AC14),
+// 피드백을 만드는 중인 답이 있으면 다시 만들기를 막는다. 프로젝트 면접 화면(SC-31)도 이 탭을 그대로 쓴다.
+import { computed, onMounted, reactive, ref } from 'vue'
 import { fetchInterview, requestInterview } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -29,6 +31,28 @@ const timedOut = ref(false)
 let pendingPolls = 0
 
 const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
+
+// 질문 id → { pending, count } (답 영역이 알려 준다)
+const answerState = reactive({})
+const confirmingRegenerate = ref(false)
+const currentStates = computed(() =>
+  (interview.value?.questions ?? []).map((q) => answerState[q.id]).filter(Boolean),
+)
+const answerTotal = computed(() => currentStates.value.reduce((sum, st) => sum + st.count, 0))
+const feedbackPending = computed(() => currentStates.value.some((st) => st.pending))
+
+function onAnswersChange(questionId, state) {
+  answerState[questionId] = state
+}
+
+function regenerate() {
+  if (answerTotal.value > 0 && !confirmingRegenerate.value) {
+    confirmingRegenerate.value = true
+    return
+  }
+  confirmingRegenerate.value = false
+  create()
+}
 const latest = useLatestRequest()
 
 async function poll(isCurrent) {
@@ -161,9 +185,9 @@ onMounted(reload)
               variant="secondary"
               size="sm"
               :loading="submitting"
-              :disabled="interview.regenerationsLeft <= 0"
+              :disabled="interview.regenerationsLeft <= 0 || feedbackPending"
               data-action="regenerate"
-              @click="create"
+              @click="regenerate"
             >
               다시 만들기 (남은 {{ interview.regenerationsLeft }}회)
             </BaseButton>
@@ -174,6 +198,42 @@ onMounted(reload)
             >
               다시 만들기 횟수를 모두 썼습니다.
             </p>
+            <p
+              v-else-if="feedbackPending"
+              class="text-sm text-text-muted"
+              data-message="feedback-pending"
+            >
+              피드백을 만드는 중에는 다시 만들 수 없어요.
+            </p>
+          </div>
+          <div
+            v-if="confirmingRegenerate && !feedbackPending"
+            class="flex flex-col items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-4 py-3"
+            role="alert"
+            data-confirm="regenerate"
+          >
+            <p class="text-sm">
+              작성한 답 {{ answerTotal }}개와 피드백이 지워집니다. 복습에 넣은 계획은 남아요.
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                variant="danger"
+                size="sm"
+                :loading="submitting"
+                data-action="confirm-regenerate"
+                @click="regenerate"
+              >
+                지우고 다시 만들기
+              </BaseButton>
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                data-action="cancel-regenerate"
+                @click="confirmingRegenerate = false"
+              >
+                취소
+              </BaseButton>
+            </div>
           </div>
           <div
             v-if="interview.ownedPaths?.length"
@@ -199,7 +259,13 @@ onMounted(reload)
             :data-category="group.category"
           >
             <h3 class="text-lg">{{ group.label }}</h3>
-            <InterviewQuestionCard v-for="q in group.items" :key="q.id" :question="q" />
+            <InterviewQuestionCard
+              v-for="q in group.items"
+              :key="q.id"
+              :question="q"
+              :analysis-id="analysisId"
+              @answers-change="onAnswersChange(q.id, $event)"
+            />
           </section>
         </template>
       </template>

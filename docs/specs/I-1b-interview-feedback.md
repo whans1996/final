@@ -29,17 +29,17 @@ I-1a로 예상 질문·근거·핵심 포인트를 볼 수는 있지만, 지망�
 | AC4 | 응답이 JSON이 아니거나 `advice`가 비었거나 없을 때 / LLM이 폴백까지 실패(`LLM_503`)할 때 | 생성하면 | 앞의 것은 형식 오류로 보고 **같은 요청을 1회만** 다시 보낸다(`LlmJsonCall` 재사용). 두 번 다 틀리면 `status=FAILED`, error_code `LLM_502`, 메시지는 피드백 전용 문구 "AI 응답 형식이 올바르지 않아 피드백을 만들지 못했습니다. 다시 시도해 주세요." `LLM_503`은 재시도 없이 `FAILED`, `LLM_503`(공통 문구). FAILED는 피드백·복습 추가가 없다 |
 | AC5 | 피드백의 `missedConceptIds` ∪ `conceptErrors[].conceptId`(null 제외)가 공개 카드 A(TODO 없음), 공개 카드 B(TODO 있음), DRAFT 카드 C, HIDDEN 카드 D일 때 | 피드백을 저장하면 | L-1c AC4~AC6 규칙과 같다. A는 **내일부터 그 카드의 계획이 없는 가장 이른 날짜**에 TODO(사유 **`INTERVIEW`**)를 넣고 `ADDED`, B는 넣지 않고 `ALREADY_PLANNED`(있는 TODO 날짜), C는 TODO를 넣고 `CARD_PENDING`, D는 넣지 않고 `NO_CARD`(`planDate` null). 결과는 개념 id 오름차순으로 피드백의 `review`에 저장한다. 답 행이 그새 지워졌으면(분석 삭제, AC11) 피드백도 복습도 저장하지 않는다 (`UPDATE … WHERE id=? AND status='PENDING'`이 0행이면 복습 추가 전에 멈춘다) |
 | AC6 | 답이 앞뒤 공백을 뗀 뒤 10자 미만이거나 2,000자를 넘거나 없을 때 / 없는 질문·다른 회원 분석의 질문·soft delete된 분석의 질문 / 토큰 없음 | `POST …/answers` | 400 `COMMON_400` `details.answer` / 404 `INTERVIEW_404` / 401 `AUTH_401`. 어느 경우도 행을 만들지 않고 LLM을 부르지 않는다 |
-| AC7 | 면접이 `DONE`이 아닐 때(다시 만드는 중 `PENDING`) / 그 질문에 `PENDING` 답이 있을 때 / 같은 질문에 답 2개가 동시에 올 때 | `POST …/answers` | 409 `INTERVIEW_ANSWER_409` / 409 `INTERVIEW_ANSWER_409` / `analyses` 행을 `SELECT … FOR UPDATE`로 잠가 차례로 처리해 하나만 202, 다른 하나는 409이고 LLM 호출은 1회. 다른 질문의 답은 동시에 `PENDING`일 수 있다 |
+| AC7 | 면접이 `DONE`이 아닐 때(다시 만드는 중 `PENDING`) / 그 질문에 `PENDING` 답이 있을 때 / 같은 질문에 답 2개가 동시에 올 때 | `POST …/answers` | 409 `INTERVIEW_001` / 409 `INTERVIEW_001` / `analyses` 행을 `SELECT … FOR UPDATE`로 잠가 차례로 처리해 하나만 202, 다른 하나는 409이고 LLM 호출은 1회. 다른 질문의 답은 동시에 `PENDING`일 수 있다 |
 | AC8 | 분석의 어느 질문에든 `PENDING` 답이 있을 때 | `POST /api/analyses/{id}/interview` (I-1a 다시 만들기·다시 시도) | 409 `INTERVIEW_409`, 아무것도 바꾸지 않는다 (같은 분석 잠금 안에서 판정) |
 | AC9 | 내 답일 때 | `GET /api/interview-answers/{id}` / `GET /api/analyses/{id}/interview` | 3절 답 응답 / I-1a 응답의 질문마다 `answers`(최신순, 그 질문의 모든 답)와 맨 위 `answeredQuestionCount`(답이 1개 이상인 질문 수, `DONE`이 아니면 0). 피드백의 개념 이름(`conceptErrors[].concept`, `review[].conceptName`)은 **지금 숨김이 아닌 카드만** 채우고 아니면 null. 없는 답·남의 답은 404 `INTERVIEW_404`, 토큰 없음 401. LLM을 부르지 않는다 |
-| AC10 | 답이 `FAILED`일 때 / `FAILED`가 아닐 때 | `POST /api/interview-answers/{id}/retry` | 202, 같은 행을 `PENDING`으로 되돌리고(`error_code` 비움) 같은 답으로 다시 생성한다 (AC7의 질문별 `PENDING` 하나·면접 `DONE` 조건을 같은 잠금으로 확인) / 409 `INTERVIEW_ANSWER_409` |
+| AC10 | 답이 `FAILED`일 때 / `FAILED`가 아닐 때 | `POST /api/interview-answers/{id}/retry` | 202, 같은 행을 `PENDING`으로 되돌리고(`error_code` 비움) 같은 답으로 다시 생성한다 (AC7의 질문별 `PENDING` 하나·면접 `DONE` 조건을 같은 잠금으로 확인) / 409 `INTERVIEW_001` |
 | AC11 | 답이 `PENDING`인 채로 서버가 꺼졌을 때 / 실행 큐가 가득 차 작업이 거부될 때 / 질문을 다시 만들어 성공·실패했을 때 / 분석이 soft delete·재실행(L-1a)으로 지워질 때 / 회원 탈퇴 | 그 뒤 | `PENDING` 답은 모두 `FAILED`, `ANALYSIS_500`, 문구 "피드백 생성이 중단되었습니다. 다시 시도해 주세요."(`AnalysisRecovery`에서 흐름·면접 질문과 함께) / 그 행만 같은 `FAILED` / 이전 질문과 함께 답·피드백이 지워진다(FK `ON DELETE CASCADE`). 이미 넣은 복습 계획은 남는다 / `AnalysisDeletedEvent`가 면접 행을 지우며 답도 지워진다 / FK로 지워진다 |
 | AC12 | (FE SC-07 면접 준비 탭) 질문이 `DONE`일 때 | 질문 카드를 보면 | 핵심 포인트 아래 **"내 답 쓰기"**: 글자 수(`n/2000`)가 보이는 입력란과 **"AI 피드백 받기"** 버튼(10자 미만·2,000자 초과·보내는 중이면 비활성). 보내면 입력란을 비우고 `PENDING` "피드백을 만드는 중입니다…"를 보이며 3초마다 `GET /api/interview-answers/{id}`로 다시 조회해 `PENDING`이 아니면 멈춘다(탭을 떠나거나 화면을 나가면 중지, 6분(120회) 넘으면 멈추고 "예상보다 오래 걸리고 있습니다." + "상태 다시 확인"). 409·400은 서버 `message`를 입력란 아래에 보이고 입력한 답을 지우지 않는다 |
 | AC13 | 최신 답이 `DONE`일 때 / `FAILED`일 때 / 이전 답이 있을 때 | 질문 카드를 보면 | 등급 배지(`GOOD` "잘 답했어요", `PARTIAL` "일부 빠졌어요", `WEAK` "핵심이 빠졌어요"), 내 답, 핵심 포인트마다 짚음 ✓·빠짐 ✗ 표시, 개념 오류("내 답: '…'" → 바로잡기 + 카드 칩, 카드는 `/concepts/{id}`), 보완 방향, 복습 줄(L-1c AC12 문구: ADDED "12월 3일 복습에 넣었어요", ALREADY_PLANNED "이미 12월 3일 복습에 있어요", CARD_PENDING "검수 중인 카드라 공개되면 복습에 나타나요", NO_CARD "연결된 카드가 없어 복습에 넣지 않았어요"를 개념 이름과 함께)이 보인다 / `errorMessage` + **"다시 시도"**(AC10) / **"이전 답 n개"**를 누르면 이전 답이 최신순으로 펼쳐진다(답·등급·시각, 누르면 그 피드백). 375px에서 페이지 가로 스크롤이 없다 |
 | AC14 | 답이 1개 이상인 질문이 있을 때(`answeredQuestionCount > 0`) / `PENDING` 답이 있을 때 | "다시 만들기"를 누르면 | 바로 요청하지 않고 "작성한 답 n개와 피드백이 지워집니다. 복습에 넣은 계획은 남아요." + **"지우고 다시 만들기"**·"취소"를 보인다. "지우고 다시 만들기"를 눌러야 `POST /interview`를 보낸다. 답이 없으면 지금처럼 바로 보낸다 / "다시 만들기"가 비활성이고 "피드백을 만드는 중에는 다시 만들 수 없어요."가 보인다 |
 | AC15 | (FE SC-11 복습 계획) 사유가 `INTERVIEW`인 계획이 있을 때 | 목록을 보면 | 사유 배지가 "면접"이다 (오답·찜·직접과 다른 색, 라이트·다크) |
 | AC16 | 로그인한 회원이 옆 메뉴 **"준비 > 면접 준비"**를 누르면 | `/interview`가 열리면 | 내 프로젝트(`GET /api/projects`) 카드가 이름·최신 버전·수준 배지와 함께 보이고, 누르면 `/projects/{id}/interview`로 간다. 프로젝트가 없으면 "아직 분석한 프로젝트가 없어요" + 분석 요청 링크, 로딩·에러("다시 시도")가 있다. 프로젝트 상세(SC-26)에도 **"면접 준비"** 버튼(→ `/projects/{id}/interview`)이 있다 |
-| AC17 | 프로젝트에 버전 3(DONE JUNIOR, DONE SENIOR — SENIOR가 나중 요청), 버전 2(DONE BEGINNER), 버전 3의 FAILED 분석이 있을 때 | `/projects/{id}/interview`를 열면 | `GET /api/projects/{id}`로 **DONE 분석 중 버전 번호가 가장 큰 것, 같으면 가장 나중에 요청한 것**(버전 3 SENIOR)을 고르고 그 분석의 면접 준비 탭(`InterviewTab`)을 보인다. 분석 고르기("v3 · 시니어", "v3 · 주니어", "v2 · 입문", DONE만)로 바꾸면 주소 `?analysisId=`가 바뀌고 다시 열어도 유지된다(그 프로젝트의 DONE 분석이 아니면 기본값). DONE 분석이 없으면 "아직 완료된 분석이 없어요" + 프로젝트 링크, 404면 "프로젝트를 찾을 수 없어요". 프로젝트 이름·"분석 상세 보기"(→ `/analyses/{id}`) 링크가 있다. 조회는 `useLatestRequest`로 늦은 응답을 버린다 |
+| AC17 | 프로젝트에 버전 3(DONE JUNIOR, DONE SENIOR — SENIOR가 나중 요청), 버전 2(DONE BEGINNER), 버전 3의 FAILED 분석이 있을 때 | `/projects/{id}/interview`를 열면 | `GET /api/projects/{id}`로 **DONE 분석 중 버전 번호가 가장 큰 것, 같으면 가장 나중에 요청한 것**(버전 3 SENIOR)을 고르고 그 분석의 면접 준비 탭(`InterviewTab`)을 보인다. 분석 고르기("v3 · 숙련", "v3 · 주니어", "v2 · 입문", 수준 라벨은 프로젝트 화면과 같다, DONE만)로 바꾸면 주소 `?analysisId=`가 바뀌고 다시 열어도 유지된다(그 프로젝트의 DONE 분석이 아니면 기본값). DONE 분석이 없으면 "아직 완료된 분석이 없어요" + 프로젝트 링크, 404면 "프로젝트를 찾을 수 없어요". 프로젝트 이름·"분석 상세 보기"(→ `/analyses/{id}`) 링크가 있다. 조회는 `useLatestRequest`로 늦은 응답을 버린다 |
 
 ## 3. API 계약
 
@@ -62,7 +62,7 @@ I-1a로 예상 질문·근거·핵심 포인트를 볼 수는 있지만, 지망�
 | 400 | COMMON_400 | `details.answer`: 없음, 공백을 뗀 뒤 10자 미만, 2,000자 초과 |
 | 401 | AUTH_401 | 토큰 없음·만료 |
 | 404 | INTERVIEW_404 | 없는 질문, 다른 회원 분석의 질문, soft delete된 분석의 질문 |
-| 409 | INTERVIEW_ANSWER_409 | 면접 질문이 `DONE`이 아님(다시 만드는 중), 그 질문에 `PENDING` 답이 있음 |
+| 409 | INTERVIEW_001 | 면접 질문이 `DONE`이 아님(다시 만드는 중), 그 질문에 `PENDING` 답이 있음 |
 
 ### `GET /api/interview-answers/{answerId}`
 
@@ -106,7 +106,7 @@ I-1a로 예상 질문·근거·핵심 포인트를 볼 수는 있지만, 지망�
 ### `POST /api/interview-answers/{answerId}/retry`
 
 - 요청 본문 없음. `FAILED` 답만. 응답 `202` — 답 응답(`PENDING`)
-- 에러: 401 `AUTH_401`, 404 `INTERVIEW_404`, 409 `INTERVIEW_ANSWER_409`(`FAILED`가 아님, 면접이 `DONE`이 아님, 그 질문에 다른 `PENDING` 답이 있음)
+- 에러: 401 `AUTH_401`, 404 `INTERVIEW_404`, 409 `INTERVIEW_001`(`FAILED`가 아님, 면접이 `DONE`이 아님, 그 질문에 다른 `PENDING` 답이 있음)
 
 ### 바뀌는 응답: `GET`·`POST /api/analyses/{id}/interview` (I-1a)
 
@@ -118,9 +118,9 @@ I-1a로 예상 질문·근거·핵심 포인트를 볼 수는 있지만, 지망�
 | 코드 | HTTP | 메시지 | 쓰임 |
 |---|---|---|---|
 | `INTERVIEW_404` | 404 | 면접 질문이나 답을 찾을 수 없습니다. | 응답 |
-| `INTERVIEW_ANSWER_409` | 409 | 지금은 답을 보낼 수 없습니다. 피드백을 만드는 중이거나 질문을 다시 만드는 중인지 확인해 주세요. | 응답 |
+| `INTERVIEW_001` | 409 | 지금은 답을 보낼 수 없습니다. 피드백을 만드는 중이거나 질문을 다시 만드는 중인지 확인해 주세요. | 응답 |
 
-`docs/conventions.md` 3절 `INTERVIEW` 행에 두 코드를 더한다. FAILED 사유는 기존 `LLM_502`(AC4 전용 문구)·`LLM_503`·`ANALYSIS_500`(AC11 전용 문구)을 쓴다.
+`docs/conventions.md` 3절 `INTERVIEW` 행에 두 코드를 더한다. 코드 이름은 `도메인_세 자리` 규칙(`ErrorCodeTest`)이라 409를 같은 도메인의 두 번째 코드 `INTERVIEW_001`로 둔다 (구현 중 `INTERVIEW_ANSWER_409`에서 바꿈, `QUIZ_001`과 같은 방식). FAILED 사유는 기존 `LLM_502`(AC4 전용 문구)·`LLM_503`·`ANALYSIS_500`(AC11 전용 문구)을 쓴다.
 
 ## 4. DB 변경
 
@@ -260,11 +260,11 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/I-1b-interview-feedback`
-- [ ] Flyway `V24__interview_answers.sql` (번호 다시 확인)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green) — 프롬프트 3개, fixture 1개, `LlmStage.INTERVIEW_FEEDBACK`, ErrorCode 2개, `ReviewPlanService` 사유 일반화
+- [x] Flyway `V24__interview_answers.sql` (12-02 develop 최대 V23 확인. K-2a가 먼저 머지하면 번호만 바꾼다)
+- [ ] AC별 실패 테스트 작성 (red 확인) — BE AC1~AC11·FE AC12~AC17 작성. red를 먼저 확인한 것은 없고 구현과 함께 썼다. 구현 중 실제로 잡은 실패: MyBatis 생성자 인자 `long`(=Long) 매핑, 동시 요청 둘 다 202(REPEATABLE READ 스냅샷), 경로 정규식 `d` 이스케이프, 에러 코드 이름 규칙
+- [x] BE 구현 (green) — 프롬프트 3개, fixture 1개, `LlmStage.INTERVIEW_FEEDBACK`, ErrorCode 2개(`INTERVIEW_404`·`INTERVIEW_001`), `ReviewPlanService.addAutoPlans`·`ReviewOutcome.forWrong`
 - [ ] FE 구현 (green) — 답·피드백, 다시 만들기 경고, 복습 사유, `/interview`·`/projects/:id/interview`, SC-26 버튼
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
