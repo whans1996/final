@@ -423,3 +423,18 @@ describe('ConceptListView 능력단위·내 수준 먼저 (K-2a AC13·AC14)', ()
     expect(options(wrapper, 'sort').map(([value]) => value)).not.toContain('LEVEL_FIRST')
   })
 })
+
+describe('ConceptListView 비로그인 LEVEL_FIRST 주소 (K-2a reviewer)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue([])
+    conceptsApi.fetchConcepts.mockResolvedValue(page([concept()]))
+  })
+
+  it('AC14 비로그인이 ?sort=LEVEL_FIRST로 오면 BE처럼 인기순으로 보고 정렬 상자를 비우지 않는다', async () => {
+    const { wrapper } = await mountList('/concepts?sort=LEVEL_FIRST')
+
+    expect(lastCall()).toMatchObject({ sort: 'POPULAR' })
+    expect(wrapper.find('select[name="sort"]').element.value).toBe('POPULAR')
+  })
+})

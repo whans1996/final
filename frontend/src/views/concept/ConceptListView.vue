@@ -34,11 +34,14 @@ const text = (value) => (typeof value === 'string' ? value : '')
 const conditions = computed(() => {
   const q = route.query
   const page = Number.parseInt(text(q.page), 10)
+  // 비로그인의 LEVEL_FIRST는 BE도 인기순으로 정렬하므로 같게 보고 정렬 상자에 없는 값을 두지 않는다
+  const sort = text(q.sort)
+  const guestLevelFirst = sort === 'LEVEL_FIRST' && !auth.isLoggedIn
   return {
     keyword: text(q.keyword).trim(),
     category: text(q.category),
     difficulty: text(q.difficulty),
-    sort: text(q.sort) || defaultSort.value,
+    sort: (!guestLevelFirst && sort) || defaultSort.value,
     ncsUnit: text(q.ncsUnit),
     page: page >= 1 ? page : 1,
   }

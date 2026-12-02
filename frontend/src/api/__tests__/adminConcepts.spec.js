@@ -46,5 +46,7 @@ describe('api/adminConcepts NCS 동기화 (K-2a AC10·AC17)', () => {
 
     expect(calls[0].method).toBe('post')
     expect(calls[0].url).toBe('/admin/ncs-units/sync')
+    // 서버가 약 16쪽(9MB)을 차례로 받으므로 기본 15초보다 길게 기다린다 (reviewer)
+    expect(calls[0].timeout).toBe(120_000)
   })
 })
