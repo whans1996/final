@@ -59,7 +59,7 @@ T-1a는 **팀에 저장소(팀 프로젝트)를 등록**하고, 팀원이 **각�
 | AC15 | 분석 상세에 `?tab=files&layer=controller`로 들어오면 | 파일 탭이 열릴 때 | 그 레이어 묶음(`[data-layer="controller"]`)으로 스크롤하고 묶음 제목을 강조한다 (`file` 쿼리가 있으면 `file`이 먼저다). 없는 레이어면 아무 일도 하지 않는다 (`AnalysisFilesTab.vue`·`AnalysisDetailView.vue`) |
 | AC16 | 분석 요청 화면 SC-05를 `?sourceUrl=https://github.com/demo/study-mate`로 열면 | 화면이 뜰 때 | "저장소 주소" 방식이 선택되고 주소 입력이 그 값으로 채워진다. 동의·수준·한도 표시는 그대로이고 사람이 "분석 요청"을 눌러야 요청한다. `projectId` 쿼리가 함께 있으면 `projectId`가 먼저다 (P-1a 흐름 그대로). 500자를 넘거나 `http`로 시작하지 않으면 무시한다 |
 | AC17 | SC-23에서 "분석 공유"를 열면 (#201) | 고르기 목록이 뜰 때 | 내 분석을 `size: 50`씩 불러오고, 더 있으면 목록 아래 "더 보기"로 다음 페이지를 붙인다. `DONE`이고 이 팀에 아직 공유하지 않은 것만 보인다. `hasQuiz`가 `false`인 항목은 선택할 수 없고 "퀴즈가 없어 공유할 수 없어요"가 붙는다. 고를 수 있는 항목이 하나도 없고 더 불러올 페이지도 없으면 지금 문구("공유할 수 있는 완료된 분석이 없습니다." + "분석 요청하기")를 보여 준다. 나머지 동작은 F-20b AC11과 같다 |
-| AC18 | (#203) | 챌린지 상세 SC-13과 참여 패널에서 목표를 보면 / 팀장이 SC-23에서 "팀 삭제"를 누르면 | 목표 문구 아래에 집계 기준 한 줄이 보인다: 개념 복습 "학습함이 된 복습만 셉니다 (퀴즈로 끝냈거나, 풀 퀴즈가 없는 카드의 복습 완료).", 퀴즈 "같은 퀴즈는 하루에 한 번만 셉니다.", 분석 "기간 안에 요청해 완료된 분석을 셉니다." (`challenge/labels.js`의 `GOAL_TYPES[].criterion`, BE `ChallengeParticipantMapper.xml` `countDoneReviews`·`countQuizDays`·`countDoneAnalyses`와 맞춘다) / 확인 대화상자가 "팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다. 각자의 분석과 풀이 기록은 남습니다."이다 |
+| AC18 | (#203) | 챌린지 상세 SC-13에서 목표를 보면 / 팀장이 SC-23에서 "팀 삭제"를 누르면 | 목표 문구 아래에 집계 기준 한 줄이 보인다 (참여 패널은 목표 문구가 없어 상세의 목표 칸에만 둔다): 개념 복습 "학습함이 된 복습만 셉니다 (퀴즈로 끝냈거나, 풀 퀴즈가 없는 카드의 복습 완료).", 퀴즈 "같은 퀴즈는 하루에 한 번만 셉니다.", 분석 "기간 안에 요청해 완료된 분석을 셉니다." (`challenge/labels.js`의 `GOAL_TYPES[].criterion`, BE `ChallengeParticipantMapper.xml` `countDoneReviews`·`countQuizDays`·`countDoneAnalyses`와 맞춘다) / 확인 대화상자가 "팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다. 각자의 분석과 풀이 기록은 남습니다."이다 |
 | AC19 | SC-23·SC-29를 | 375px 폭에서 열면 | **페이지** 가로 스크롤이 없다 (SC-29 멤버 표는 표 영역 안에서만 가로 스크롤, NF-02). SC-29와 이번에 바꾸는 팀 화면(`TeamDetailView`·`TeamAnalysisPicker`·새 컴포넌트)은 Tailwind·F-29 토큰으로 쓰고 라이트·다크 모두 글자가 읽힌다. 조회는 `useLatestRequest`로 해서 팀·프로젝트를 빠르게 바꿔도 늦은 응답이 화면을 덮지 않는다 |
 
 ## 3. API 계약
@@ -267,11 +267,11 @@ CREATE TABLE team_project_ownerships (
 - [x] Flyway 마이그레이션 `V22__team_projects.sql`
 - [x] AC별 실패 테스트 작성 (red 확인: BE 20개 실패 — 새 API 404·hasQuiz 없음)
 - [x] BE 구현 (green: team·AnalysisControllerTest·OpenApiExportTest 119개 통과)
-- [ ] FE 구현 (green)
+- [x] FE 구현 (green: verify fe 통과, 무관한 UserProfileView 타임아웃 1건은 단독 재실행 통과)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: `03-ERD.md`(team_projects·team_project_ownerships), `06-화면설계서.md`(SC-23 팀 프로젝트 영역·새 SC-29·SC-05·SC-07·SC-13), `01` 요구사항 정의서(T-1), `conventions.md` 3절 `TEAM_014~016`, `.github/CODEOWNERS`(새 파일이 기존 team 경로 밖이면), #250 칸 체크
+- [x] 산출물 반영: `03-ERD.md`(team_projects·team_project_ownerships), `06-화면설계서.md`(SC-23 팀 프로젝트 영역·새 SC-29·SC-05·SC-07·SC-13), `01` 요구사항 정의서(T-1), `conventions.md` 3절 `TEAM_014~016`, `.github/CODEOWNERS`(새 파일이 기존 team 경로 밖이면), #250 칸 체크
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)

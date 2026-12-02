@@ -16,6 +16,7 @@ const analysis = (id, partial) => ({
   title: `분석 ${id}`,
   projectName: `proj-${id}`,
   status: 'DONE',
+  hasQuiz: true,
   ...partial,
 })
 
@@ -50,7 +51,7 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
 
     await open(wrapper)
 
-    expect(analysesApi.fetchAnalyses).toHaveBeenCalledWith({ page: 1, size: 100 })
+    expect(analysesApi.fetchAnalyses).toHaveBeenCalledWith({ page: 1, size: 50 })
     const options = wrapper.findAll('[data-field="analysis"] option[value]:not([value=""])')
     expect(options.map((o) => o.text())).toEqual(['분석 1', 'proj-4'])
   })
@@ -112,5 +113,54 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     )
     expect(wrapper.find('[data-field="analysis"]').element.value).toBe('1')
     expect(wrapper.emitted('shared')).toBeUndefined()
+  })
+
+  it('AC17 퀴즈가 없는 완료 분석은 이유와 함께 고를 수 없다 (#201)', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue({
+      items: [analysis(1), analysis(2, { hasQuiz: false })],
+      total: 2,
+    })
+    const wrapper = mountPicker()
+
+    await open(wrapper)
+
+    const noQuiz = wrapper.find('[data-field="analysis"] option[value="2"]')
+    expect(noQuiz.attributes('disabled')).toBeDefined()
+    expect(noQuiz.text()).toBe('분석 2 · 퀴즈가 없어 공유할 수 없어요')
+    expect(
+      wrapper.find('[data-field="analysis"] option[value="1"]').attributes('disabled'),
+    ).toBeUndefined()
+  })
+
+  it('AC17 고를 수 있는 것이 모두 퀴즈 없음이면 이유를 알리고 요청 링크는 보이지 않는다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue({
+      items: [analysis(2, { hasQuiz: false })],
+      total: 1,
+    })
+    const wrapper = mountPicker()
+
+    await open(wrapper)
+
+    expect(wrapper.find('[data-role="no-quiz-hint"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="no-candidates"]').exists()).toBe(false)
+  })
+
+  it('AC17 더 있으면 더 보기로 다음 50개를 붙이고, 다 불러오면 더 보기가 사라진다 (#201)', async () => {
+    const first = Array.from({ length: 50 }, (_, i) => analysis(i + 1, { status: 'EXPLAINING' }))
+    analysesApi.fetchAnalyses
+      .mockResolvedValueOnce({ items: first, total: 51 })
+      .mockResolvedValueOnce({ items: [analysis(51)], total: 51 })
+    const wrapper = mountPicker()
+
+    await open(wrapper)
+    // 첫 50개에 고를 것이 없어도 더 있으면 "없음" 문구 대신 더 보기를 보여 준다
+    expect(wrapper.find('[data-role="no-candidates"]').exists()).toBe(false)
+    await wrapper.find('[data-action="load-more"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith({ page: 2, size: 50 })
+    const options = wrapper.findAll('[data-field="analysis"] option[value]:not([value=""])')
+    expect(options.map((o) => o.attributes('value'))).toEqual(['51'])
+    expect(wrapper.find('[data-action="load-more"]').exists()).toBe(false)
   })
 })

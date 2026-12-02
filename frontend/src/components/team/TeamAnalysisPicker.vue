@@ -1,12 +1,15 @@
 <script setup>
-// SC-23 "분석 공유" (F-20b AC11). 내 분석 중 DONE이고 이 팀에 아직 공유하지 않은 것을 골라 공유한다.
-// 퀴즈 유무는 목록에 없으므로 서버가 TEAM_009로 알려 준다 (고르기 목록 아래 message, 선택 유지).
+// SC-23 "분석 공유" (F-20b AC11, T-1a AC17 #201). 내 분석 중 DONE이고 이 팀에 아직 공유하지 않은 것을 골라 공유한다.
+// 내 분석을 50개씩 불러오고 더 있으면 "더 보기"로 붙인다. 퀴즈가 없는 분석(hasQuiz false)은 이유와 함께 고를 수 없다.
+// 서버도 TEAM_009로 막는다 (고르기 목록 아래 message, 선택 유지).
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalyses } from '@/api/analyses'
 import { shareTeamAnalysis } from '@/api/teams'
 import { errorMessage } from '@/api/http'
 import { analysisLabel } from '@/components/community/boardTypes'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import BaseButton from '@/components/common/BaseButton.vue'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -17,10 +20,14 @@ const props = defineProps({
 
 const emit = defineEmits(['shared'])
 
-const ANALYSIS_PAGE = { page: 1, size: 100 }
+const PAGE_SIZE = 50
+const NO_QUIZ = '퀴즈가 없어 공유할 수 없어요'
 
 const open = ref(false)
 const analyses = ref(null)
+const total = ref(0)
+const page = ref(0)
+const loadingMore = ref(false)
 const loadError = ref('')
 const selected = ref('')
 const sharing = ref(false)
@@ -29,10 +36,15 @@ const error = ref('')
 const candidates = computed(() =>
   (analyses.value ?? []).filter((a) => a.status === 'DONE' && !props.sharedIds.includes(a.id)),
 )
+const selectable = computed(() => candidates.value.filter((a) => a.hasQuiz))
+const hasMore = computed(() => analyses.value !== null && analyses.value.length < total.value)
+
+const latest = useLatestRequest()
 
 async function toggle() {
   if (open.value) {
     open.value = false
+    latest.invalidate()
     return
   }
   open.value = true
@@ -41,15 +53,32 @@ async function toggle() {
   await loadAnalyses()
 }
 
+/** 처음부터 다시 불러온다. */
 async function loadAnalyses() {
   analyses.value = null
+  page.value = 0
+  total.value = 0
+  await loadNext()
+}
+
+async function loadNext() {
+  const request = latest.begin()
+  const next = page.value + 1
   loadError.value = ''
+  loadingMore.value = true
   try {
-    const result = await fetchAnalyses(ANALYSIS_PAGE)
-    analyses.value = result.items
+    const result = await fetchAnalyses({ page: next, size: PAGE_SIZE })
+    if (!request.isCurrent()) return
+    const seen = new Set((analyses.value ?? []).map((a) => a.id))
+    analyses.value = [...(analyses.value ?? []), ...result.items.filter((a) => !seen.has(a.id))]
+    total.value = result.total
+    page.value = next
   } catch (e) {
-    analyses.value = []
+    if (!request.isCurrent()) return
+    if (analyses.value === null) analyses.value = []
     loadError.value = errorMessage(e)
+  } finally {
+    if (request.isCurrent()) loadingMore.value = false
   }
 }
 
@@ -71,120 +100,92 @@ async function share() {
 </script>
 
 <template>
-  <div class="picker">
-    <button
-      type="button"
-      class="secondary"
+  <div class="flex flex-col items-start gap-2">
+    <BaseButton
+      variant="secondary"
+      size="sm"
       data-action="open-share"
       :disabled="full || sharing"
       :aria-expanded="open"
       @click="toggle"
     >
       분석 공유
-    </button>
+    </BaseButton>
 
-    <div v-if="open" class="panel">
-      <p v-if="analyses === null" class="hint">불러오는 중…</p>
-      <div v-else-if="loadError" class="row">
-        <p class="form-error" role="alert">{{ loadError }}</p>
-        <button type="button" class="secondary" data-action="retry-picker" @click="loadAnalyses">
-          다시 시도
-        </button>
-      </div>
-      <p v-else-if="candidates.length === 0" class="hint" data-role="no-candidates">
-        공유할 수 있는 완료된 분석이 없습니다.
-        <RouterLink to="/analyses/new">분석 요청하기</RouterLink>
-      </p>
-      <div v-else class="row">
-        <select v-model="selected" data-field="analysis" aria-label="공유할 분석">
-          <option value="" disabled>분석을 고르세요</option>
-          <option v-for="a in candidates" :key="a.id" :value="String(a.id)">
-            {{ analysisLabel(a) }}
-          </option>
-        </select>
-        <button
-          type="button"
-          class="primary"
-          data-action="share"
-          :disabled="!selected || sharing"
-          @click="share"
+    <div
+      v-if="open"
+      class="flex w-full flex-col gap-2 rounded-md border border-border bg-surface p-3"
+    >
+      <p v-if="analyses === null" class="m-0 text-sm text-text-muted">불러오는 중…</p>
+      <template v-else>
+        <p
+          v-if="selectable.length === 0 && candidates.length === 0 && !hasMore && !loadError"
+          class="m-0 text-sm text-text-muted"
+          data-role="no-candidates"
         >
-          {{ sharing ? '공유 중…' : '공유' }}
-        </button>
-      </div>
-      <p v-if="error" class="form-error" role="alert" data-error="share">{{ error }}</p>
+          공유할 수 있는 완료된 분석이 없습니다.
+          <RouterLink to="/analyses/new">분석 요청하기</RouterLink>
+        </p>
+        <div v-else-if="candidates.length > 0" class="flex flex-wrap items-center gap-2">
+          <select
+            v-model="selected"
+            data-field="analysis"
+            aria-label="공유할 분석"
+            class="h-10 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-text"
+          >
+            <option value="" disabled>분석을 고르세요</option>
+            <option
+              v-for="a in candidates"
+              :key="a.id"
+              :value="String(a.id)"
+              :disabled="!a.hasQuiz"
+              :data-no-quiz="a.hasQuiz ? undefined : 'true'"
+            >
+              {{ a.hasQuiz ? analysisLabel(a) : `${analysisLabel(a)} · ${NO_QUIZ}` }}
+            </option>
+          </select>
+          <BaseButton
+            size="sm"
+            data-action="share"
+            :disabled="!selected || sharing"
+            :loading="sharing"
+            @click="share"
+          >
+            {{ sharing ? '공유 중…' : '공유' }}
+          </BaseButton>
+        </div>
+        <p
+          v-if="candidates.length > 0 && selectable.length === 0"
+          class="m-0 text-sm text-text-muted"
+          data-role="no-quiz-hint"
+        >
+          {{ NO_QUIZ }}. 퀴즈가 있는 완료된 분석만 공유할 수 있습니다.
+        </p>
+        <div v-if="loadError" class="flex flex-wrap items-center gap-2">
+          <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="retry-picker"
+            @click="page === 0 ? loadAnalyses() : loadNext()"
+          >
+            다시 시도
+          </BaseButton>
+        </div>
+        <BaseButton
+          v-else-if="hasMore"
+          variant="ghost"
+          size="sm"
+          data-action="load-more"
+          :loading="loadingMore"
+          @click="loadNext"
+        >
+          더 보기
+        </BaseButton>
+      </template>
+      <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="share">
+        {{ error }}
+      </p>
     </div>
   </div>
 </template>
-
-<style scoped>
-.picker {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-select {
-  flex: 1 1 12rem;
-  min-width: 0;
-  max-width: 100%;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.secondary,
-.primary {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  font: inherit;
-  cursor: pointer;
-}
-
-.secondary {
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: inherit;
-}
-
-.primary {
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
-  color: #fff;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>
