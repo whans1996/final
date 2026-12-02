@@ -146,32 +146,19 @@ public final class InterviewPrompts {
         }
         boolean bothSides = hasBothSides(owned);
 
-        // 코드 예산: 바뀐 파일(P-1b) → 담당 밖 파일 앞에서 2개(T-1b AC2) → 나머지 순서로 넣고 넘으면 거기서 멈춘다. 코드는 파일 번호 순서로 둔다
-        Map<Integer, String> blocks = new TreeMap<>();
-        Map<Integer, Integer> lineCounts = new HashMap<>();
-        int length = 0;
-        for (int i : candidates(ordered, owned, priorityPaths, bothSides)) {
-            AnalysisFile f = ordered.get(i);
-            String numbered =
-                    ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
-            String block =
-                    ExplainPrompts.fileBlock(
-                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
-            int added = (blocks.isEmpty() ? 0 : BLOCK_SEPARATOR.length()) + block.length();
-            if (!blocks.isEmpty() && length + added > props.maxChars()) {
-                break;
-            }
-            length += added;
-            blocks.put(i + 1, block);
-            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
-        }
-        Map<Integer, Integer> codeLines = new LinkedHashMap<>();
-        blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
-
+        // 코드 예산: 바뀐 파일(P-1b) → 담당 밖 파일 앞에서 2개(T-1b AC2) → 나머지. 그래도 담당 밖 파일에 코드를 하나도 넣지 못했으면 담당이
+        // 없는 것으로 보고 I-1a·P-1b 순서로 다시 채운다 (AC3: 무효면 입력이 I-1a와 같다)
+        Budget budget =
+                budget(ordered, candidates(ordered, owned, priorityPaths, bothSides), props);
         Set<Integer> notMine = new TreeSet<>();
         if (bothSides) {
-            codeLines.keySet().stream().filter(no -> !owned[no - 1]).forEach(notMine::add);
+            budget.codeLines().keySet().stream().filter(no -> !owned[no - 1]).forEach(notMine::add);
+            if (notMine.isEmpty()) {
+                budget = budget(ordered, candidates(ordered, owned, priorityPaths, false), props);
+            }
         }
+        Map<Integer, String> blocks = budget.blocks();
+        Map<Integer, Integer> codeLines = budget.codeLines();
         boolean valid = !notMine.isEmpty();
 
         List<String> fileLines = new ArrayList<>();
@@ -230,6 +217,35 @@ public final class InterviewPrompts {
                 valid ? ownership(ownedPaths, notMine) : NONE,
                 Set.copyOf(notMine),
                 valid ? List.copyOf(ownedPaths) : List.of());
+    }
+
+    /** 코드를 넣은 파일 번호 → 코드 블록(파일 번호 순서), 넣은 줄 수. */
+    private record Budget(Map<Integer, String> blocks, Map<Integer, Integer> codeLines) {}
+
+    /** 후보 순서대로 예산 안에 들 파일 코드를 넣고 넘으면 거기서 멈춘다(첫 파일은 항상 넣는다). 코드는 파일 번호 순서로 둔다. */
+    private static Budget budget(
+            List<AnalysisFile> ordered, List<Integer> candidates, InterviewProperties props) {
+        Map<Integer, String> blocks = new TreeMap<>();
+        Map<Integer, Integer> lineCounts = new HashMap<>();
+        int length = 0;
+        for (int i : candidates) {
+            AnalysisFile f = ordered.get(i);
+            String numbered =
+                    ExplainPrompts.numberLines(Objects.requireNonNullElse(f.getContent(), ""));
+            String block =
+                    ExplainPrompts.fileBlock(
+                            i + 1, f.getPath(), f.getLayer(), numbered, props.maxFileChars());
+            int added = (blocks.isEmpty() ? 0 : BLOCK_SEPARATOR.length()) + block.length();
+            if (!blocks.isEmpty() && length + added > props.maxChars()) {
+                break;
+            }
+            length += added;
+            blocks.put(i + 1, block);
+            lineCounts.put(i + 1, visibleLines(numbered, props.maxFileChars()));
+        }
+        Map<Integer, Integer> codeLines = new LinkedHashMap<>();
+        blocks.keySet().forEach(no -> codeLines.put(no, lineCounts.get(no)));
+        return new Budget(blocks, codeLines);
     }
 
     /** 담당 안·밖 파일이 둘 다 있는지 (T-1b 1절 "유효한 담당"). */

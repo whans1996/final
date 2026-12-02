@@ -164,6 +164,32 @@ class InterviewNotMineTest {
         assertThat(input.fileList()).doesNotContain("(팀원)");
     }
 
+    @Test
+    void AC3_담당_밖_파일을_먼저_넣다_예산이_넘쳐_무효가_되면_I_1a_순서로_다시_채운다() {
+        // 바뀐 파일 4(담당, 작음)를 넣은 뒤 담당 밖 2(큼)가 넘쳐 멈추면 담당 밖 코드가 없다 → I-1a 순서면 들어갔을 1(담당, 작음)이 있어야 한다
+        InterviewProperties small = new InterviewProperties(300, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+        List<AnalysisFile> files =
+                List.of(
+                        file(1, "front/A.vue", "view", 90, "a"),
+                        file(2, "back/B.java", "service", 80, lines(20, 50)),
+                        file(3, "back/C.java", "service", 70, lines(20, 50)),
+                        file(4, "front/D.vue", "view", 60, "d"));
+        Set<String> changed = Set.of("front/D.vue");
+
+        InterviewPrompts.Input plain =
+                InterviewPrompts.input(null, files, List.of(), small, changed);
+        InterviewPrompts.Input input =
+                InterviewPrompts.input(null, files, List.of(), small, changed, List.of("front"));
+
+        assertThat(plain.codeLines()).containsOnlyKeys(1, 4);
+        assertThat(input.codeLines()).isEqualTo(plain.codeLines());
+        assertThat(input.files()).isEqualTo(plain.files());
+        assertThat(input.fileList()).isEqualTo(plain.fileList());
+        assertThat(input.ownership()).isEqualTo(InterviewPrompts.NONE);
+        assertThat(input.notMineFileNos()).isEmpty();
+        assertThat(input.ownedPaths()).isEmpty();
+    }
+
     // ── AC4 ──
 
     static InterviewPrompts.Input parserInput(Set<Integer> notMine) {

@@ -166,9 +166,9 @@ ALTER TABLE analysis_interviews
 - [x] BE 구현 (green) — `TeamOwnershipReader`, 프롬프트 입력·파서·생성기·저장, 프롬프트 3개, fixture
 - [x] FE 구현 (green) — 범주 순서·라벨, 담당 칩·안내
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
-- [ ] reviewer 지적 사항 반영
+- [x] contract-checker 통과 (불일치 0건)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크, 0건. 스크린샷 4장 SC-07)
+- [x] reviewer 지적 사항 반영 (반드시 0건, 권장 4건 모두 반영: 무효 담당이면 I-1a 순서로 예산 다시 채우기(AC3), 담당 바꾼 뒤 ownedPaths 유지·다시 만들기 반영 테스트(AC6), NOT_MINE 0개 남아도 DONE 테스트(AC5), FE AC9 상태별 테스트)
 - [x] 산출물 반영: `03-ERD.md`, `06-화면설계서.md` SC-07 면접 준비 탭, `01` 요구사항 정의서(T-1), `09-데이터셋.md`·`datasets.json` DS-06, I-1a spec 3절 `NOT_MINE` 문장, T-1a spec 9절 T-1b 날짜(12/03~12/05)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 마지막 커밋)

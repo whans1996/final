@@ -263,10 +263,23 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     )
   })
 
-  it('T-1b AC9 NONE·FAILED에는 담당 안내를 보이지 않는다', async () => {
-    interviewsApi.fetchInterview.mockResolvedValue(interview({ status: 'NONE' }))
+  it.each([
+    ['NONE', interview({ status: 'NONE' })],
+    ['PENDING', interview({ status: 'PENDING', ownedPaths: ['frontend/src/views'] })],
+    [
+      'FAILED',
+      interview({
+        status: 'FAILED',
+        errorCode: 'LLM_502',
+        errorMessage: '실패',
+        ownedPaths: ['frontend/src/views'],
+      }),
+    ],
+  ])('T-1b AC9 %s에는 담당 칩도 안내도 보이지 않는다', async (_status, response) => {
+    interviewsApi.fetchInterview.mockResolvedValue(response)
     const wrapper = await mountTab()
     expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(false)
     expect(wrapper.find('[data-owned-paths]').exists()).toBe(false)
+    wrapper.unmount()
   })
 })

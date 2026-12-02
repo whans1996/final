@@ -7,6 +7,8 @@ import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
@@ -359,5 +361,77 @@ class InterviewGeneratorTest extends InterviewTestSupport {
                         r ->
                                 assertThat((String) r.get("evidence"))
                                         .contains("src/main/java/todo/TodoService.java"));
+    }
+
+    @Test
+    void T1b_AC5_담당이_유효한데_NOT_MINE이_하나도_남지_않아도_DONE이고_owned_paths를_저장한다() {
+        // NOT_MINE 둘 다 파일 1(담당 안)만 근거로 들면 버려지고 FLOW 5개가 남는다
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            list.add(
+                    Map.of(
+                            "category", "FLOW",
+                            "question", "질문 " + i,
+                            "keyPoints", List.of("포인트"),
+                            "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),
+                            "conceptIds", List.of()));
+        }
+        list.add(
+                Map.of(
+                        "category", "NOT_MINE",
+                        "question", "담당 안 근거",
+                        "keyPoints", List.of("포인트"),
+                        "evidence", List.of(Map.of("fileNo", 1, "lines", "L1-L2")),
+                        "conceptIds", List.of()));
+        doReturn(response(objectMapper.writeValueAsString(Map.of("questions", list))))
+                .when(llmClient)
+                .complete(any());
+        long userId = createUser("gen13");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        own(userId, analysisId, CONTROLLER_PATH);
+        long interviewId = insertInterview(analysisId, "PENDING", 0, null);
+
+        generator.generate(interviewId);
+
+        assertThat(requests()).hasSize(1);
+        Map<String, Object> row = interviewRow(analysisId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("owned_paths")).isNotNull();
+        assertThat(questionRows(interviewId))
+                .hasSize(5)
+                .noneMatch(r -> "NOT_MINE".equals(r.get("category")));
+    }
+
+    @Test
+    void T1b_AC6_담당을_바꿔도_저장된_ownedPaths는_그대로이고_다시_만들면_새_담당으로_만든다() throws Exception {
+        doReturn(response(withNotMine())).when(llmClient).complete(any());
+        long userId = createUser("gen14");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        own(userId, analysisId, CONTROLLER_PATH);
+        long interviewId = insertInterview(analysisId, "PENDING", 0, null);
+        generator.generate(interviewId);
+        String url = "/api/analyses/" + analysisId + "/interview";
+
+        String servicePath = "src/main/java/todo/TodoService.java";
+        jdbc.update(
+                "UPDATE team_project_ownerships SET path = ? WHERE user_id = ?",
+                servicePath,
+                userId);
+
+        mockMvc.perform(get(url).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.ownedPaths[0]").value(CONTROLLER_PATH));
+
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'PENDING', regenerations = 1 WHERE id = ?",
+                interviewId);
+        generator.generate(interviewId);
+
+        mockMvc.perform(get(url).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.ownedPaths[0]").value(servicePath));
+        // 이번에는 파일 1(컨트롤러)이 담당 밖이라 파일 1 근거의 NOT_MINE이 남는다
+        assertThat(questionRows(interviewId))
+                .filteredOn(r -> "NOT_MINE".equals(r.get("category")))
+                .extracting(r -> r.get("question"))
+                .containsExactly("팀원 파일 1");
     }
 }
