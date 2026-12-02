@@ -324,6 +324,9 @@ erDiagram
     analyses ||--o{ team_analyses : "공유됨 (CASCADE)"
     team_analyses ||--o{ team_challenges : "복합 FK (CASCADE)"
     users ||--o{ team_challenges : "만든 팀장"
+    teams ||--o{ team_projects : "팀 저장소 (CASCADE, T-1a)"
+    team_projects ||--o{ team_project_ownerships : "담당 폴더 (CASCADE)"
+    users ||--o{ team_project_ownerships : "내 담당 폴더"
 
     users {
         bigint id PK
@@ -376,6 +379,19 @@ erDiagram
         int target_rate "목표 정답률 1~100"
         bigint created_by FK "V10"
     }
+    team_projects {
+        bigint id PK
+        bigint team_id FK "UNIQUE (team_id, source_url)"
+        varchar source_url "정규화 주소"
+        varchar name
+        bigint created_by FK "V22"
+    }
+    team_project_ownerships {
+        bigint team_project_id PK, FK
+        bigint user_id PK, FK
+        int position PK "고른 순서"
+        varchar path "V22"
+    }
 ```
 
 ## 테이블 목록
@@ -408,6 +424,8 @@ erDiagram
 | teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 팀장이 탈퇴하면 팀을 지운다 | users(팀장) 1:N | F-20a |
 | team_members | 팀 멤버 PK `(team_id, user_id)`, 역할 `OWNER`·`MEMBER`(역할의 정본, 팀당 OWNER 1명·위임 없음), 가입 시각. 팀당 10명·1인 5팀은 서비스가 `teams` 행 잠금 후 센다. 팀 삭제·회원 탈퇴 시 지워진다(FK CASCADE·탈퇴 정리, V8) | teams N:M users | F-20a |
 | team_analyses | 팀 공유 분석 PK `(team_id, analysis_id)`, 공유 시각. 공유한 사람 = 분석 주인(`analyses.user_id`). 팀당 미삭제 10개(서비스가 `teams` 행 잠금 후 셈), 같은 분석을 여러 팀에 공유 가능. 공유받은 팀 멤버는 그 퀴즈만 풀 수 있다. soft delete된 분석은 지우지 않고 조회·권한에서 거른다. 팀 삭제·분석 삭제 시 CASCADE, 공유자가 팀을 떠나거나 탈퇴하면 서비스가 지운다 (V9) | teams N:M analyses | F-20b |
+| team_projects | 팀 프로젝트(T-1a): 팀장이 등록한 저장소. 정규화 주소(`projects.source_url`과 같은 규칙, UNIQUE `(team_id, source_url)`), 이름(주소 마지막 조각), 등록한 팀장. 팀당 3개(서비스가 `teams` 행 잠금 후 셈). 팀원은 이 주소로 각자 분석하고, 화면은 멤버마다 `projects.source_url`이 같은 내 프로젝트의 가장 최근 DONE 분석(기준 분석)과 자기 최근 풀이로 레이어별 이해도를 계산한다(저장하지 않음). 팀 삭제 시 CASCADE (V22) | teams 1:N | T-1a |
+| team_project_ownerships | 팀 프로젝트에서 멤버마다 담당 폴더 0~10개 PK `(team_project_id, user_id, position)`. 저장소 루트 기준 폴더 경로(앞뒤 공백·끝 `/` 정리, `..`·`\` 금지). 파일 경로가 같거나 `폴더/`로 시작하면 "내 담당", 아니면 "안 만든 부분". 팀을 떠나거나 회원 탈퇴하면 서비스가 지우고, 팀 프로젝트 삭제 시 CASCADE (V22) | team_projects·users N:M | T-1a |
 | team_challenges | 팀 기간 목표: 공유 분석 하나 + 기간(`start_date`~`end_date`, Asia/Seoul 날짜·양끝 포함·최대 30일) + 목표 정답률 `target_rate`(1~100), 만든 팀장 `created_by`. 달성은 저장하지 않고 조회 때 지금 멤버의 기간 안 최근 풀이로 계산한다. 분석마다 끝나지 않은 목표 1개·팀당 20개(서비스가 `teams` 행 잠금 후 셈). `(team_id, analysis_id)` → `team_analyses` 복합 FK CASCADE라 공유 해제·공유자 탈퇴·팀 삭제 때 함께 지워진다. soft delete된 분석의 목표는 조회·상한에서 거른다 (V10) | team_analyses 1:N | F-20c |
 | llm_usage_logs | LLM 호출 사용량(단계 `stage`: overview·file·flow·concept·quiz·recommend·interview(I-1a), 공급자 `provider`(V13, 분석 상세의 간이 모드 판단), 모델, 입력·출력 토큰, 지연 시간, 성공 여부·오류). 분석이 지워져도 기록을 남기려고 `analysis_id`에는 FK를 걸지 않았고, 회원 FK는 `SET NULL`이다 | users 0..1:N | NF-07 |
 
@@ -436,6 +454,7 @@ erDiagram
 | V19 | `review_plans.done_via` ENUM(`CHECK`·`QUIZ`) NULL (기존 DONE 행은 `CHECK`로 백필) | L-1c |
 | V20 | `analysis_files.content_hash`(SHA-256 STORED 생성 열, 기존 행도 바로 채워짐)·`change_type`·`explanation_reused`, `analyses.base_analysis_id`·`base_version_id`(FK SET NULL)·`removed_files`·`removed_paths`, `analysis_concepts.new_in_version` (기존 행: 기준 없음 = NULL·FALSE) | P-1b |
 | V21 | `analysis_files.why_this_way`·`common_misconception` TEXT NULL (기존 행은 NULL) | F-27b |
+| V22 | `team_projects`(UNIQUE `(team_id, source_url)`), `team_project_ownerships`(PK `(team_project_id, user_id, position)`) | T-1a |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 
 ## 정규화 메모

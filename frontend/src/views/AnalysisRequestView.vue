@@ -3,7 +3,7 @@
 // 202면 진행 상태 화면으로 간다.
 // ?projectId=가 있으면 그 프로젝트의 새 버전으로 분석한다: 프로젝트를 불러와 입력 방식(저장소 프로젝트는 주소까지)을
 // 고정하고 projectId를 함께 보낸다 (P-1a AC15).
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { createAnalysis } from '@/api/analyses'
@@ -112,6 +112,21 @@ watch(
     projectRequest.invalidate()
     unlock()
     if (raw != null) loadProject(Array.isArray(raw) ? raw[0] : raw)
+  },
+  { immediate: true },
+)
+
+// ?sourceUrl= 주소 채우기 (T-1a AC16, 팀 프로젝트의 "내 수준으로 분석"). projectId가 있으면 그쪽이 먼저다.
+// 요청은 사람이 동의하고 "분석 요청"을 눌러야 보낸다. 방식 전환 watch가 입력을 비운 뒤에 채운다
+watch(
+  () => route.query.sourceUrl,
+  async (raw) => {
+    if (route.name !== 'analysis-new' || route.query.projectId != null) return
+    const url = Array.isArray(raw) ? raw[0] : raw
+    if (typeof url !== 'string' || url.length > 500 || !url.startsWith('http')) return
+    source.value = 'URL'
+    await nextTick()
+    sourceUrl.value = url
   },
   { immediate: true },
 )

@@ -327,6 +327,25 @@ class AnalysisControllerTest extends AnalysisTestSupport {
         }
     }
 
+    @Test
+    void T1a_AC10_목록_항목마다_퀴즈가_있는지_hasQuiz를_준다() throws Exception {
+        long me = createUser("t1aac10", "JUNIOR");
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        long withQuiz = insertAnalysis(me, "DONE", now.minusHours(2), false, "with-quiz");
+        long noQuiz = insertAnalysis(me, "DONE", now.minusHours(1), false, "no-quiz");
+        long running = insertAnalysis(me, "EXPLAINING", now, false, "running");
+        jdbc.update("INSERT INTO quizzes (analysis_id) VALUES (?)", withQuiz);
+
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].id").value(running))
+                .andExpect(jsonPath("$.items[0].hasQuiz").value(false))
+                .andExpect(jsonPath("$.items[1].id").value(noQuiz))
+                .andExpect(jsonPath("$.items[1].hasQuiz").value(false))
+                .andExpect(jsonPath("$.items[2].id").value(withQuiz))
+                .andExpect(jsonPath("$.items[2].hasQuiz").value(true));
+    }
+
     // ───────────── AC13 ─────────────
 
     @Test

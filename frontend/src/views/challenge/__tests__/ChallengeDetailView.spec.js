@@ -110,4 +110,11 @@ describe('ChallengeDetailView (F-25 AC13 SC-13)', () => {
     const failed = await mountDetail()
     expect(failed.wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
   })
+
+  it('T-1a AC18 목표 아래에 무엇이 세지는지 한 줄을 보여 준다 (#203)', async () => {
+    challengesApi.fetchChallenge.mockResolvedValue(challengeDetail(7))
+    const { wrapper } = await mountDetail()
+
+    expect(field(wrapper, 'goal-criterion').text()).toBe('같은 퀴즈는 하루에 한 번만 셉니다.')
+  })
 })

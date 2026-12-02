@@ -111,6 +111,10 @@ const selectedFileId = computed(() => {
   const id = Number(route.query.file)
   return Number.isInteger(id) && id > 0 ? id : null
 })
+// 팀 프로젝트 "내 분석에서 보기"의 레이어 (T-1a AC15). file이 있으면 file이 먼저다
+const focusLayer = computed(() =>
+  selectedFileId.value === null && typeof route.query.layer === 'string' ? route.query.layer : null,
+)
 // 형식이 틀리면 null(강조 없음). 파일 줄 수를 넘는지는 CodeViewer가 본다 (I-1a AC15)
 const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
 
@@ -364,6 +368,7 @@ watch(
               :analysis-id="analysis.id"
               :selected-file-id="selectedFileId"
               :highlight="highlightLines"
+              :focus-layer="focusLayer"
               @select="selectFile"
             />
             <AnalysisFlowsTab

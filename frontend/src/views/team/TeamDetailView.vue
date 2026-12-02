@@ -1,6 +1,7 @@
 <script setup>
 // SC-23 팀 상세 (F-20a AC14·AC15). 멤버만 볼 수 있다 (남의 팀·없는 팀은 404).
-// 멤버 아래에 팀 목표 영역(F-20c AC11, TeamChallengeList), 그 아래 공유 분석 영역(F-20b AC10·AC11, TeamAnalysisList)이 있다.
+// 멤버 아래에 팀 프로젝트 영역(T-1a AC12, TeamProjectList), 팀 목표 영역(F-20c AC11, TeamChallengeList),
+// 공유 분석 영역(F-20b AC10·AC11, TeamAnalysisList) 순서로 있다.
 // 팀장: 초대 코드 상자, 수정, 팀 삭제, 팀원 내보내기. 팀원: 팀 탈퇴. 파괴적 동작은 window.confirm으로 확인한다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -13,11 +14,14 @@ import {
   updateTeam,
 } from '@/api/teams'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import BaseButton from '@/components/common/BaseButton.vue'
 import InviteCodeBox from '@/components/team/InviteCodeBox.vue'
 import TeamForm from '@/components/team/TeamForm.vue'
 import TeamMemberList from '@/components/team/TeamMemberList.vue'
 import TeamAnalysisList from '@/components/team/TeamAnalysisList.vue'
 import TeamChallengeList from '@/components/team/TeamChallengeList.vue'
+import TeamProjectList from '@/components/team/TeamProjectList.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -38,7 +42,8 @@ const challengeList = ref(null)
 
 const isOwner = computed(() => team.value?.myRole === 'OWNER')
 
-let lastRequest = 0
+// 다른 팀으로 옮기면 이전 조회를 취소하고 늦게 온 응답은 버린다 (V-4, #250)
+const latest = useLatestRequest()
 // 화면이 보여 주는 팀이 바뀔 때마다 올린다. 같은 컴포넌트가 다른 팀(/teams/:id)에 재사용되므로
 // 변경 동작은 시작할 때의 세대를 잡아 두고, 응답이 왔을 때 세대가 바뀌었으면 결과를 버린다 (#84).
 let generation = 0
@@ -50,21 +55,21 @@ function currentTeamGuard() {
 }
 
 async function load(id = Number(route.params.id), { quiet = false } = {}) {
-  const request = ++lastRequest
+  const request = latest.begin()
   if (!quiet) loading.value = true
   notFound.value = false
   loadError.value = ''
   try {
     const result = await fetchTeam(id)
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     team.value = result
   } catch (error) {
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     team.value = null
     if (errorCode(error) === 'TEAM_404') notFound.value = true
     else loadError.value = errorMessage(error)
   } finally {
-    if (request === lastRequest) loading.value = false
+    if (request.isCurrent()) loading.value = false
   }
 }
 
@@ -125,7 +130,10 @@ function onRemove(member) {
 }
 
 function onDelete() {
-  return confirmed('팀과 멤버 정보가 모두 삭제됩니다.', async (teamId, isCurrent) => {
+  const message =
+    '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다.' +
+    ' 각자의 분석과 풀이 기록은 남습니다.'
+  return confirmed(message, async (teamId, isCurrent) => {
     await deleteTeam(teamId)
     if (isCurrent()) await router.push('/teams')
   })
@@ -167,25 +175,28 @@ async function onSave(body) {
 </script>
 
 <template>
-  <article class="team-detail">
-    <RouterLink to="/teams" class="back" data-action="back-to-list">← 내 팀</RouterLink>
+  <article class="flex flex-col gap-4 py-8">
+    <RouterLink to="/teams" class="self-start text-sm" data-action="back-to-list"
+      >← 내 팀</RouterLink
+    >
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-
-    <div v-else-if="notFound" class="not-found">
-      <p>팀을 찾을 수 없습니다.</p>
+    <div v-if="notFound" class="flex flex-wrap items-center gap-3">
+      <p class="m-0">팀을 찾을 수 없습니다.</p>
       <RouterLink to="/teams" data-action="back-to-teams">← 내 팀으로</RouterLink>
     </div>
 
-    <div v-else-if="loadError" class="load-error">
-      <p class="form-error" role="alert">{{ loadError }}</p>
-      <button type="button" class="secondary" data-action="retry" @click="load()">다시 시도</button>
+    <p v-else-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+
+    <div v-else-if="loadError" class="flex flex-wrap items-center gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load()">
+        다시 시도
+      </BaseButton>
     </div>
 
     <template v-else-if="team">
       <TeamForm
         v-if="editing"
-        class="edit"
         data-form="edit"
         submit-label="저장"
         cancelable
@@ -197,8 +208,12 @@ async function onSave(body) {
         @cancel="editing = false"
       />
       <header v-else>
-        <h1>{{ team.name }}</h1>
-        <p v-if="team.description" class="description" data-role="description">
+        <h1 class="m-0 wrap-anywhere">{{ team.name }}</h1>
+        <p
+          v-if="team.description"
+          class="mt-2 mb-0 whitespace-pre-wrap wrap-anywhere"
+          data-role="description"
+        >
           {{ team.description }}
         </p>
       </header>
@@ -210,8 +225,10 @@ async function onSave(body) {
         @regenerate="onRegenerate"
       />
 
-      <section class="members">
-        <h2 data-role="member-count">멤버 {{ team.memberCount }}/{{ team.maxMembers }}</h2>
+      <section class="flex flex-col gap-2">
+        <h2 class="m-0 text-lg" data-role="member-count">
+          멤버 {{ team.memberCount }}/{{ team.maxMembers }}
+        </h2>
         <TeamMemberList
           :members="team.members"
           :can-manage="isOwner"
@@ -219,6 +236,8 @@ async function onSave(body) {
           @remove="onRemove"
         />
       </section>
+
+      <TeamProjectList :team-id="team.id" :is-owner="isOwner" />
 
       <TeamChallengeList ref="challengeList" :team-id="team.id" :is-owner="isOwner" />
 
@@ -229,120 +248,28 @@ async function onSave(body) {
         @unshared="challengeList?.load()"
       />
 
-      <div class="actions">
+      <div class="flex flex-wrap justify-end gap-2">
         <template v-if="isOwner">
-          <button
+          <BaseButton
             v-if="!editing"
-            type="button"
-            class="secondary"
+            variant="secondary"
             data-action="edit"
             :disabled="busy"
             @click="startEdit"
           >
             수정
-          </button>
-          <button
-            type="button"
-            class="danger"
-            data-action="delete-team"
-            :disabled="busy"
-            @click="onDelete"
-          >
+          </BaseButton>
+          <BaseButton variant="danger" data-action="delete-team" :disabled="busy" @click="onDelete">
             팀 삭제
-          </button>
+          </BaseButton>
         </template>
-        <button
-          v-else
-          type="button"
-          class="danger"
-          data-action="leave"
-          :disabled="busy"
-          @click="onLeave"
-        >
+        <BaseButton v-else variant="danger" data-action="leave" :disabled="busy" @click="onLeave">
           팀 탈퇴
-        </button>
+        </BaseButton>
       </div>
-      <p v-if="actionError" class="form-error" role="alert" data-error="action">
+      <p v-if="actionError" class="m-0 text-danger" role="alert" data-error="action">
         {{ actionError }}
       </p>
     </template>
   </article>
 </template>
-
-<style scoped>
-.team-detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-8) 0;
-}
-
-.back {
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.not-found,
-.load-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-h2 {
-  margin: 0 0 var(--space-2);
-  font-size: 1.1em;
-}
-
-.description {
-  margin: var(--space-2) 0 0;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.secondary,
-.danger {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.secondary {
-  border: 1px solid var(--color-border);
-  color: inherit;
-}
-
-.danger {
-  border: 1px solid var(--color-danger);
-  color: var(--color-danger);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>

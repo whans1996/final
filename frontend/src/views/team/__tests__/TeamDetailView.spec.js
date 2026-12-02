@@ -20,6 +20,9 @@ vi.mock('@/api/teams', async (importOriginal) => {
     unshareTeamAnalysis: vi.fn(),
     fetchTeamChallenges: vi.fn(),
     deleteTeamChallenge: vi.fn(),
+    fetchTeamProjects: vi.fn(),
+    createTeamProject: vi.fn(),
+    deleteTeamProject: vi.fn(),
   }
 })
 
@@ -76,6 +79,7 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
     vi.resetAllMocks()
     teamsApi.fetchTeamAnalyses.mockResolvedValue([])
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
     writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   })
@@ -193,6 +197,7 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
     vi.resetAllMocks()
     teamsApi.fetchTeamAnalyses.mockResolvedValue([])
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -219,7 +224,7 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
     expect(wrapper.find('[data-role="description"]').exists()).toBe(false)
   })
 
-  it('AC15 확인을 취소하면 재발급·내보내기·삭제·탈퇴 요청을 보내지 않는다', async () => {
+  it('AC15 확인을 취소하면 재발급·내보내기·삭제·탈퇴 요청을 보내지 않는다 (T-1a AC18 팀 삭제 안내 문구)', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     teamsApi.fetchTeam.mockResolvedValue(team())
     const { wrapper } = await mountDetail()
@@ -231,7 +236,11 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
 
     expect(window.confirm).toHaveBeenNthCalledWith(1, '이전 코드로는 더 가입할 수 없습니다.')
     expect(window.confirm).toHaveBeenNthCalledWith(2, 'learner 님을 팀에서 내보낼까요?')
-    expect(window.confirm).toHaveBeenNthCalledWith(3, '팀과 멤버 정보가 모두 삭제됩니다.')
+    // T-1a AC18 (#203): 공유 분석 연결·팀 목표·팀 프로젝트도 지워진다는 것을 알린다
+    expect(window.confirm).toHaveBeenNthCalledWith(
+      3,
+      '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다. 각자의 분석과 풀이 기록은 남습니다.',
+    )
     expect(teamsApi.regenerateInviteCode).not.toHaveBeenCalled()
     expect(teamsApi.removeTeamMember).not.toHaveBeenCalled()
     expect(teamsApi.deleteTeam).not.toHaveBeenCalled()
@@ -347,6 +356,7 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
     vi.resetAllMocks()
     teamsApi.fetchTeamAnalyses.mockResolvedValue([])
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
     vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
@@ -499,6 +509,7 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
     vi.resetAllMocks()
     teamsApi.fetchTeamAnalyses.mockResolvedValue([])
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
     teamsApi.fetchTeam.mockResolvedValue(team())
   })
 
@@ -627,6 +638,7 @@ describe('TeamDetailView SC-23 팀 목표 (F-20c AC11)', () => {
     vi.resetAllMocks()
     teamsApi.fetchTeamAnalyses.mockResolvedValue([])
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
     teamsApi.fetchTeam.mockResolvedValue(team())
   })
 
