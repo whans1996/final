@@ -112,6 +112,28 @@ class LevelJudgeTest {
     }
 
     @Test
+    void AC7_판정_응답이_최상위_배열이어도_읽는다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        // 판정 모델이 {"items":[...]} 대신 항목 배열만 내는 경우 (EV-1r 12-02 실측, RubricJudge와 같은 규칙)
+        int[] call = {0};
+        LlmClient judge =
+                request -> {
+                    call[0]++;
+                    String wrapped = correctAnswer(request.prompt());
+                    String bare = wrapped.substring("{\"items\":".length(), wrapped.length() - 1);
+                    return new LlmResponse(bare, "gemini-test", 1, 1);
+                };
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        JsonNode result = JSON.valueToTree(new LevelJudge(judge, 42).judge(report, details));
+
+        assertThat(call[0]).isEqualTo(4);
+        assertThat(result.path("excluded").asInt()).isZero();
+        assertThat(result.path("judged").asInt()).isEqualTo(12);
+        assertThat(JSON.valueToTree(details).path("levelFailures")).isEmpty();
+    }
+
+    @Test
     void E2_AC10_판정_실패는_details에만_남기고_콘솔에_key를_쓰지_않는다() {
         JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
         // 파일 묶음(key = 파일 경로)은 두 번 다 예외 → 뺀다. 개요·흐름은 바로 성공
