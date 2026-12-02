@@ -3159,6 +3159,37 @@
         "required" : [ "dataset", "license", "provider", "syncedAt", "url" ],
         "type" : "object"
       },
+      "NcsSyncResponse" : {
+        "description" : "NCS 능력단위 동기화 결과",
+        "properties" : {
+          "created" : {
+            "description" : "새로 넣은 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fetched" : {
+            "description" : "받은 능력단위 수 (개발 6종 세분류·구버전 제외로 거른 뒤)",
+            "example" : 91,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchanged" : {
+            "description" : "그대로인 수",
+            "example" : 89,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updated" : {
+            "description" : "내용이 바뀐 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "created", "fetched", "unchanged", "updated" ],
+        "type" : "object"
+      },
       "NcsUnitResponse" : {
         "description" : "NCS 능력단위 상세",
         "properties" : {
@@ -6878,6 +6909,66 @@
           }
         },
         "summary" : "카드 수정·검수",
+        "tags" : [ "관리자" ]
+      }
+    },
+    "/api/admin/ncs-units/sync" : {
+      "post" : {
+        "description" : "서버가 공공데이터포털 NCS 상세 API(한국산업인력공단)를 쪽마다 불러 개발 6종 세분류·구버전 제외로 거른 뒤 upsert한다. 스냅샷에 없던 능력단위도 들어가고 기존 능력단위는 지우지 않는다(카드 연결 보존). 받다가 실패하면 DB는 바뀌지 않는다.",
+        "operationId" : "sync",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NcsSyncResponse"
+                }
+              }
+            },
+            "description" : "동기화 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비로그인 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "ADMIN이 아님 (AUTH_403)"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "공공데이터 API 오류·시간 초과·응답 형식 이상 (NCS_002)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "서버에 공공데이터 인증키가 없음 (NCS_001)"
+          }
+        },
+        "summary" : "NCS 능력단위 동기화",
         "tags" : [ "관리자" ]
       }
     },
@@ -13100,9 +13191,6 @@
     "url" : "http://localhost"
   } ],
   "tags" : [ {
-    "description" : "관리자 전용 기능 (개념 카드 검수·관리, 학습 챌린지 관리)",
-    "name" : "관리자"
-  }, {
     "description" : "프로필 조회·수정, 학습 통계, 회원 탈퇴",
     "name" : "회원"
   }, {
@@ -13132,6 +13220,9 @@
   }, {
     "description" : "팀 생성, 초대 코드 가입, 멤버 관리 (F-20a), 분석 공유·팀 이해도 (F-20b), 팀 목표 (F-20c), 팀 프로젝트·담당 폴더·레이어별 이해도 (T-1a)",
     "name" : "팀"
+  }, {
+    "description" : "관리자 전용 기능 (개념 카드 검수·관리, 학습 챌린지 관리, NCS 능력단위 동기화)",
+    "name" : "관리자"
   }, {
     "description" : "학습 챌린지 목록·상세, 참여·취소, 참여한 챌린지와 달성도",
     "name" : "챌린지"

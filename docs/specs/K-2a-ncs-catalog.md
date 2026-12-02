@@ -287,8 +287,8 @@ CREATE TABLE concept_ncs_units (
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 구현 (green)
 - [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `ErrorCode` `NCS_001`·`NCS_002`·`NCS_404`
-- [ ] `.env.example`에 `DATA_GO_KR_SERVICE_KEY=` 추가
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `ErrorCode` `NCS_001`·`NCS_002`·`NCS_404`
+- [x] `.env.example`에 `DATA_GO_KR_SERVICE_KEY=` 추가
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영

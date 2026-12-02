@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-02 17:47 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-2a-ncs-catalog
+갱신: 2026-12-02 17:59 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-2a-ncs-catalog
 
 ## 현재 기능
 
@@ -14,13 +14,13 @@
 - ✅ AC1·AC2 `V25__ncs_units.sql`, `R__seed_ncs_units.sql`(seed-build 생성), 기본 연결 `backend/src/main/resources/ncs/category-defaults.json`(AC3도 이 파일), 카드 25장 frontmatter `ncs:` 예외(spec 4절 구현 메모), `NcsUnitSeedTest` 5개
 - ✅ AC5·AC6 `concept/ncs/` `NcsUnitController`·Service·Mapper·DTO, `NCS_404`, 공개 GET 경로, `NcsUnitControllerTest` 4개, openapi, 컨벤션 3절 `NCS` 접두어, CODEOWNERS `/data/ncs/`·`resources/ncs/`
 - ✅ AC7·AC8·AC9 카드 목록 `ncsUnit` 필터, 로그인 기본 `LEVEL_FIRST`(수준 모르면 POPULAR), 상세 `ncsUnits`. 문서: datasets.json DS-10, 09·03 산출물 (`1dcd18dd`)
+- ✅ AC10~12 `concept/ncs/sync/` `NcsClient`·`HttpNcsClient`(키 가림)·`NcsSyncService`(받은 뒤 한 트랜잭션 upsert)·`AdminNcsSyncController`, `NCS_001`·`NCS_002`, `ncs.*` 설정, `.env.example`, live 테스트
 - ⚠️ AC1·AC2는 V25·생성본을 먼저 만든 뒤 테스트를 써서 red 확인을 건너뜀 (NcsUnitSeedTest는 바로 green)
 
 ## 바로 다음 할 일
-1. AC10~12 `NcsClient`(RestClient, `ncs.api-base`) + `AdminNcsSyncController`, ErrorCode `NCS_001`(503)·`NCS_002`(502), `.env.example` `DATA_GO_KR_SERVICE_KEY=`
 
-2. AC3 AI 초안 카드 저장 때 카테고리 기본 연결 (`ConceptExtractionService`·`category-defaults.json`), AC18~20 `ConceptCatalogFilter`
-3. FE AC13~17 (`NcsUnitPicker`·`ConceptNcsUnits`·LicensesView DS-10·관리자 동기화 버튼), 기획서·06 화면설계서·01 요구사항
+1. AC3 AI 초안 카드 저장 때 카테고리 기본 연결 (`ConceptExtractionService`·`category-defaults.json`), AC18~20 `ConceptCatalogFilter`
+2. FE AC13~17 (`NcsUnitPicker`·`ConceptNcsUnits`·LicensesView DS-10·관리자 동기화 버튼), 기획서·06 화면설계서·01 요구사항
 
 ## 막힌 점 / 결정 필요
 - 없음

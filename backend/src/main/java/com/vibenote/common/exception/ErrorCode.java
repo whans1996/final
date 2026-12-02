@@ -99,6 +99,10 @@ public enum ErrorCode {
     // ── NCS (A K-2a) ──
     /** 없는 능력단위 코드 (K-2a AC6). */
     NCS_404(HttpStatus.NOT_FOUND, "NCS 능력단위를 찾을 수 없습니다."),
+    /** 관리자 동기화: 서버에 공공데이터 인증키(DATA_GO_KR_SERVICE_KEY)가 없음 (K-2a AC11). */
+    NCS_001(HttpStatus.SERVICE_UNAVAILABLE, "서버에 공공데이터 인증키가 설정되지 않아 동기화할 수 없습니다."),
+    /** 관리자 동기화: 공공데이터 API 오류·시간 초과·응답 형식 이상. DB는 바뀌지 않는다 (K-2a AC11). */
+    NCS_002(HttpStatus.BAD_GATEWAY, "공공데이터 NCS 정보를 받지 못했습니다. 잠시 뒤 다시 시도해 주세요."),
 
     // ── QUIZ (A F-14) ──
     /** 없는 퀴즈, 남의·삭제된 분석의 퀴즈, 또는 내 분석이지만 퀴즈가 없음(생성 실패·QUIZ 전) (F-14 AC5·AC8). */

@@ -120,6 +120,15 @@ analysis:
     max-concurrent: 2
     queue-timeout: 10s
 
+# NCS 능력단위 관리자 동기화 (docs/specs/K-2a-ncs-catalog.md AC10·AC11, concept.ncs.sync.NcsProperties).
+# 공공데이터포털 15150267 상세 API. 호스트는 여기서만 정한다(사용자 입력 주소 없음). 키가 없으면 동기화는 503 NCS_001
+ncs:
+  api-base: https://c.q-net.or.kr/openapi/NcsInfo
+  service-key: ${DATA_GO_KR_SERVICE_KEY:}
+  page-size: 1000
+  connect-timeout: 5s
+  read-timeout: 30s
+
 # 끝난 챌린지의 미달성 참여 다시 세기 (#146, challenge.ChallengeRecountJob). Asia/Seoul 기준, "-"면 끈다
 challenge:
   recount-cron: "0 10 0 * * *"
