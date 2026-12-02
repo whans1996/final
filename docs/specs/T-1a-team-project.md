@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | T-1a (로드맵 트랙 2 학습·팀·면접, 12/02~12/05. T-1을 T-1a·T-1b로 나눔, 결정로그 12-02) |
+| 상태 | DONE (PR #317) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | T-1a (로드맵 트랙 2 학습·팀·면접, 계획 12/02~12/05 → 12/02 완료. T-1을 T-1a·T-1b로 나눔, 결정로그 12-02) |
 | 우선순위 | P0 (기획서 7.4b T0 시연 줄거리) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프, 팀은 11-26부터 A) |
 | 관련 필수 요구사항 | ⑫ 확장 (팀), 문제 6·7 (기획서 1절·7.4a) |
@@ -270,8 +270,8 @@ CREATE TABLE team_project_ownerships (
 - [x] FE 구현 (green: verify fe 통과, 무관한 UserProfileView 타임아웃 1건은 단독 재실행 통과)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (불일치 없음, 약 45개)
-- [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
+- [x] ui-verifier 통과 (SC-23·SC-29·없는 프로젝트, 데스크톱·375px, 다크 데스크톱, 실질 문제 0)
 - [x] reviewer 지적 사항 반영 (반드시 수정 1: AC17 안내 조건. 권장 7 모두: 담당 폴더 저장 때 팀 행 잠금, 등록 뒤 id 직접 조회, 06 SC-05·07·13, AC18 테스트 이름·7절 이름, 트리에 없는 담당 폴더 표시, JSDoc)
 - [x] 산출물 반영: `03-ERD.md`(team_projects·team_project_ownerships), `06-화면설계서.md`(SC-23 팀 프로젝트 영역·새 SC-29·SC-05·SC-07·SC-13), `01` 요구사항 정의서(T-1), `conventions.md` 3절 `TEAM_014~016`, `.github/CODEOWNERS`(새 파일이 기존 team 경로 밖이면), #250 칸 체크
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 + Codex COMPLETE (7667795, 1차 실패 → P2 1건 수정 → 지적 없음)
+- [x] 상태 DONE (PR #317)
