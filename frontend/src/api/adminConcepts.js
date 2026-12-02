@@ -70,3 +70,12 @@ export function updateAdminConcept(id, body) {
 export function deleteAdminConcept(id) {
   return http.delete(`/admin/concepts/${id}`).then(() => undefined)
 }
+
+/**
+ * NCS 능력단위를 공공데이터 API에서 다시 받아 upsert한다 (K-2a AC10·AC17). 지우지 않는다.
+ * 503 NCS_001(서버에 키 없음), 502 NCS_002(공공데이터 API 오류·시간 초과).
+ * @returns {Promise<{ fetched: number, created: number, updated: number, unchanged: number }>}
+ */
+export function syncNcsUnits() {
+  return http.post('/admin/ncs-units/sync').then((res) => res.data)
+}

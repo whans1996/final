@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import http from '@/api/http'
-import { fetchAdminConcepts } from '@/api/adminConcepts'
+import { fetchAdminConcepts, syncNcsUnits } from '@/api/adminConcepts'
 
 function capture(data = {}, status = 200) {
   const calls = []
@@ -30,5 +30,21 @@ describe('api/adminConcepts signal (V-4)', () => {
     expect(calls[0].params).toEqual({ status: 'DRAFT' })
     expect(calls[1].signal).toBeUndefined()
     expect(calls[1].params).toEqual({ status: 'DRAFT' })
+  })
+})
+
+describe('api/adminConcepts NCS 동기화 (K-2a AC10·AC17)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('AC17 syncNcsUnits는 POST /api/admin/ncs-units/sync이고 결과 수를 돌려준다', async () => {
+    const result = { fetched: 91, created: 0, updated: 2, unchanged: 89 }
+    const calls = capture(result)
+
+    await expect(syncNcsUnits()).resolves.toEqual(result)
+
+    expect(calls[0].method).toBe('post')
+    expect(calls[0].url).toBe('/admin/ncs-units/sync')
   })
 })

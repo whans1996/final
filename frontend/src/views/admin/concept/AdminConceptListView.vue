@@ -7,6 +7,7 @@ import { fetchAdminConceptCounts, fetchAdminConcepts } from '@/api/adminConcepts
 import { errorMessage } from '@/api/http'
 import AdminConceptStatusTabs from '@/components/concept/admin/AdminConceptStatusTabs.vue'
 import AdminConceptTable from '@/components/concept/admin/AdminConceptTable.vue'
+import AdminNcsSyncButton from '@/components/concept/admin/AdminNcsSyncButton.vue'
 import { CONCEPT_SOURCES } from '@/components/concept/admin/labels'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -167,9 +168,13 @@ const changePage = (page) => go({ page })
 
 <template>
   <section>
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex flex-wrap items-start justify-between gap-4">
       <h1 class="m-0">개념 카드</h1>
-      <BaseButton :to="{ name: 'admin-concept-new' }" data-action="new">새 카드</BaseButton>
+      <div class="flex items-start gap-2">
+        <!-- K-2a AC17 NCS 능력단위 동기화 -->
+        <AdminNcsSyncButton />
+        <BaseButton :to="{ name: 'admin-concept-new' }" data-action="new">새 카드</BaseButton>
+      </div>
     </div>
 
     <p
