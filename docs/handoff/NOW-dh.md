@@ -3,27 +3,25 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-02 09:31 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-312-ev1r-prep
+갱신: 2026-12-02 09:49 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/T-1a-team-project
 
 ## 현재 기능
 
-**#312 판정 실패 콘솔 출력 정리 + EV-1r 넘겨주기 절차 (#314 1번)** · 브랜치 `feature/issue-312-ev1r-prep` · **PR #316 머지 대기** (CI ✅, Codex ✅ ca70348) · 기능 사이 이슈 처리 · E-2(PR #313) 12/02 머지 완료
+**T-1a 팀 프로젝트** · 브랜치 `feature/T-1a-team-project` · spec `docs/specs/T-1a-team-project.md` **APPROVED (12-02)** · 로드맵 T-1a 12/02~12/05 (T-1b NOT_MINE 12/06~12/08) · #201·#203 흡수
 
 ## 진행
-- ✅ #312: LevelJudge·ForbiddenJudge·QuizCheck 판정 실패를 콘솔 대신 `details.levelFailures`·`forbiddenFailures`·`quizFailures`로 (테스트 `E2_AC10_*` 3개, prompteval 전체 green)
-- ✅ EV-1r 절차 6단계를 `.claude/agents/prompt-evaluator.md`에 고정, 김준섭 할당 이슈 #315, 로드맵 넘겨주기 12/02 행·결정로그 12-02 행
-- ✅ reviewer: 반드시 수정 0, 권장 6 모두 반영 (050d012: js-ssafy 명시, 판정 건너뜀·D/E/B 뺀 수 10% 점검, 흔들림 기준, spec AC10 테스트 표). #315 본문도 갱신
-- ✅ verify all 통과, PR #316 생성, CI 초록, Codex COMPLETE (ca70348, 첫 리뷰 실패 → 재요청 1회)
+- ✅ 결정 4개 (12-02): 팀원이 각자 내 분석 · F-20b 공유 유지 + #201 · NOT_MINE은 T-1b(프롬프트에 담당 폴더) · T-1a/T-1b 분리
+- ✅ spec 승인 커밋 + 문서 동기화 (로드맵·WBS·간트 T-1a/T-1b, 기획서 7.4a·7.4b, 결정로그 12-02, I-1a·P-1a·P-1b·L-1c spec 범위 밖 문구, #201·#203 댓글)
+- 🟡 `/implement T-1a` 시작
 
 ## 바로 다음 할 일
-1. 사용자가 GitHub에서 PR #316 머지 (머지 전 base 브랜치에 새 커밋이 있으면 합친 뒤 push → CI 확인). 머지 뒤 #312는 close-issues가 닫고, #314는 열린 채 둔다
-2. 사용자 머지 뒤 `/clear` → `/pickup` → `/spec T-1` (트랙 2, 12/02~12/08, Opus/high): #201(공유 선택 목록 100개 제한·퀴즈 없는 분석)·#203(팀 삭제·챌린지 안내)·면접 `NOT_MINE` 질문 흡수
-3. #314 2·3번(하네스: `/pr-review` 10단계 넘겨주기 점검, 받는 쪽 배너 "나에게 넘어온 것")은 남음 → T-1 사이 `feature/issue-314-*`로
+1. `node scripts/next-migration.mjs` 확인 → `V22__team_projects.sql` (spec 4절 DDL)
+2. `TeamProjectControllerTest` AC1~AC11 red → `TeamProjectController`·`TeamProjectService`·`TeamProjectMapper(.xml)`·`OwnershipPaths`·`TeamProjectUnderstandingCalculator` → `AnalysisSummaryResponse.hasQuiz`(AC10) → TeamService leave·removeMember·removeAllOf에 담당 폴더 삭제(AC9)
+3. FE: `api/teams.js` 함수 5개 → `TeamProjectList`·`TeamProjectView`(SC-29)·`OwnershipPicker`·`utils/folderTree.js` → `?layer=`·`?sourceUrl=` → #201 `TeamAnalysisPicker` → #203 `labels.js criterion`·팀 삭제 문구
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- 김준섭이 `feature/EV-1r-v1-regrade`에서 EV-1r 사전 작업 시작 (12-02) → 이 PR 머지가 빠를수록 좋다
-- 판정 실호출(Gemini 유료 Tier 1)은 사람 승인 시 dev만. eval 금지
-- E 기준표 점수가 세트 안에서 거의 같다(5/4/5) → 문항 변별력은 EV-1r 결과로 다시 본다
+- 김준섭이 `feature/EV-1r-v1-regrade`에서 EV-1r 사전 작업 중 (12-02)
+- 이 PC는 oxlint가 Docker로 돈다 → FE 커밋 전 Docker Desktop 켜기
