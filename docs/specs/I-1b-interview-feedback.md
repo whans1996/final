@@ -110,7 +110,7 @@ I-1a로 예상 질문·근거·핵심 포인트를 볼 수는 있지만, 지망�
 
 ### 바뀌는 응답: `GET`·`POST /api/analyses/{id}/interview` (I-1a)
 
-- 맨 위에 `answeredQuestionCount`(정수), 질문마다 `answers`(위 답 응답의 배열, 최신순)를 더한다. `DONE`이 아니면 `answeredQuestionCount: 0`, `questions: null` 그대로
+- 맨 위에 `answeredQuestionCount`(정수), 질문마다 `answers`(위 답 응답의 배열, 최신순)를 더한다. 화면(AC14)은 답을 보낸 뒤에도 맞도록 질문마다 `answers`에서 센 수로 경고하고, `answeredQuestionCount`는 요약 값으로 둔다 (contract-checker 반영) `DONE`이 아니면 `answeredQuestionCount: 0`, `questions: null` 그대로
 - `POST` 에러에 409 `INTERVIEW_409` 사유 "피드백을 만드는 중인 답이 있음"을 더한다 (AC8, 문구는 그대로)
 
 ### 새 에러 코드 (`ErrorCode` `INTERVIEW` 블록)

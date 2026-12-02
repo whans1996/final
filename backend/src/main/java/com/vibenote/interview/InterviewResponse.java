@@ -45,7 +45,7 @@ public record InterviewResponse(
                 List<String> ownedPaths,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0. 다시 만들기 전 경고에 쓴다",
+                        description = "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
                         example = "2")
                 int answeredQuestionCount,
         @Schema(description = "질문 (no 오름차순, 5~12개). DONE이 아니면 null", nullable = true)

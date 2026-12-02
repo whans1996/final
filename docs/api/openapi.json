@@ -2500,7 +2500,7 @@
             "type" : "integer"
           },
           "answeredQuestionCount" : {
-            "description" : "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0. 다시 만들기 전 경고에 쓴다",
+            "description" : "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
             "example" : 2,
             "format" : "int32",
             "type" : "integer"
@@ -7510,7 +7510,7 @@
                 }
               }
             },
-            "description" : "분석이 DONE이 아님, 이미 만드는 중(PENDING) (INTERVIEW_409)"
+            "description" : "분석이 DONE이 아님, 이미 만드는 중(PENDING), 피드백을 만드는 중인 답이 있음(I-1b) (INTERVIEW_409)"
           },
           "429" : {
             "content" : {
