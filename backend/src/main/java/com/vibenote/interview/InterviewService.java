@@ -130,11 +130,9 @@ public class InterviewService {
         boolean done = interview.getStatus() == InterviewStatus.DONE;
         boolean failed = interview.getStatus() == InterviewStatus.FAILED;
         String errorCode = failed ? interview.getErrorCode() : null;
+        Map<Long, String> visible = done ? visibleConcepts(interview.getAnalysisId()) : Map.of();
         Map<Long, List<InterviewAnswerResponse>> answers =
-                done
-                        ? answerService.answersByQuestion(
-                                interview.getId(), interview.getAnalysisId())
-                        : Map.of();
+                done ? answerService.answersByQuestion(interview.getId(), visible) : Map.of();
         return new InterviewResponse(
                 analysisId,
                 interview.getStatus(),
@@ -148,18 +146,21 @@ public class InterviewService {
                         ? List.of(interview.getOwnedPaths())
                         : null,
                 answers.size(),
-                done ? questions(interview, answers) : null);
+                done ? questions(interview, visible, answers) : null);
+    }
+
+    /** 분석에 연결된 카드 중 지금 숨김이 아닌 것 (id → 이름). 질문의 관련 카드와 답 피드백의 카드 이름이 함께 쓴다. */
+    private Map<Long, String> visibleConcepts(long analysisId) {
+        return conceptService.findForQuiz(analysisId).stream()
+                .collect(
+                        Collectors.toMap(
+                                LinkedConcept::conceptId, LinkedConcept::name, (a, b) -> a));
     }
 
     private List<InterviewResponse.Question> questions(
-            AnalysisInterview interview, Map<Long, List<InterviewAnswerResponse>> answers) {
-        Map<Long, String> visible =
-                conceptService.findForQuiz(interview.getAnalysisId()).stream()
-                        .collect(
-                                Collectors.toMap(
-                                        LinkedConcept::conceptId,
-                                        LinkedConcept::name,
-                                        (a, b) -> a));
+            AnalysisInterview interview,
+            Map<Long, String> visible,
+            Map<Long, List<InterviewAnswerResponse>> answers) {
         return mapper.findQuestions(interview.getId()).stream()
                 .map(
                         q ->

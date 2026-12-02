@@ -263,7 +263,8 @@ public class ReviewPlanService {
     /**
      * 퀴즈 제출이 다룰 개념들(정답·오답 모두)의 TODO·체크 완료 계획을 개념 id 순서로 먼저 잠근다. {@link #addWrongAnswers}와 {@link
      * #completeByQuiz}보다 먼저 부르면, 두 탭에서 A를 틀리고 B를 맞힌 제출과 B를 틀리고 A를 맞힌 제출이 서로 상대가 잠근 행을 기다리는 교착이 없다
-     * (PR #275 Codex 재리뷰). 호출자의 트랜잭션에 참여한다.
+     * (PR #275 Codex 재리뷰). 호출자의 트랜잭션에 참여한다. 면접 피드백의 자동 복습(I-1b)도 {@link #addAutoPlans} 전에 같은 순서로
+     * 부른다.
      */
     @Transactional
     public void lockForQuiz(long userId, Collection<Long> conceptIds) {

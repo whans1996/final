@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,10 +54,14 @@ public class InterviewFeedbackSaveService {
      * 빠지거나 틀린 개념을 복습에 넣고(사유 INTERVIEW, AC5) 피드백과 DONE을 한 트랜잭션으로 기록한다. 답 행을 먼저 잠가, 그새 지워졌거나(분석 삭제·다시
      * 만들기) 이미 끝났으면 복습도 넣지 않는다.
      *
+     * <p>퀴즈 제출(L-1c)과 같은 잠금 규칙: READ COMMITTED로 돌고 복습을 넣기 전에 그 개념들의 계획 행을 개념 id 순서로 먼저 잠근다.
+     * REPEATABLE READ면 TODO가 없는 개념의 잠금 읽기가 gap 잠금을 잡아, 같은 개념을 넣는 다른 답·퀴즈 제출과 교착이 났다 (PR 리뷰, {@code
+     * InterviewFeedbackSaveServiceTest#AC5_같은_회원_같은_개념의_…}).
+     *
      * @param analysisId 답이 속한 분석 (카드 공개 상태를 본다)
      * @return 기록했으면 true
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public boolean complete(long answerId, long analysisId, InterviewFeedbackParser.Parsed parsed) {
         if (mapper.lockPendingAnswer(answerId).isEmpty()) {
             return false;
@@ -94,6 +99,8 @@ public class InterviewFeedbackSaveService {
                                         LinkedConcept::status,
                                         (a, b) -> a));
         List<Long> plannable = conceptIds.stream().filter(status::containsKey).toList();
+        // 개념 id 순서로 먼저 잠근다 (퀴즈 제출과 같은 순서, 교착 방지)
+        reviewPlanService.lockForQuiz(userId, plannable);
         Map<Long, WrongResult> added =
                 reviewPlanService
                         .addAutoPlans(

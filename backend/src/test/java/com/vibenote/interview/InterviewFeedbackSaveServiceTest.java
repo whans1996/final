@@ -6,10 +6,18 @@ import com.vibenote.quiz.dto.ReviewAction;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.task.TaskRejectedException;
 
 /** I-1b AC5 — 피드백 저장과 자동 복습 추가 (L-1c 오답 규칙, 사유 INTERVIEW). */
 class InterviewFeedbackSaveServiceTest extends InterviewAnswerTestSupport {
@@ -17,6 +25,7 @@ class InterviewFeedbackSaveServiceTest extends InterviewAnswerTestSupport {
     @Autowired InterviewFeedbackSaveService saveService;
     @Autowired InterviewAnswerService answerService;
     @Autowired Clock clock;
+    @Autowired InterviewFeedbackGenerator generator;
 
     private static InterviewFeedbackParser.Parsed parsed(List<Long> missed, Long errorConcept) {
         return new InterviewFeedbackParser.Parsed(
@@ -122,6 +131,78 @@ class InterviewFeedbackSaveServiceTest extends InterviewAnswerTestSupport {
         assertThat(answerRow(pending).get("error_code")).isEqualTo("ANALYSIS_500");
         assertThat(answerRow(done).get("status")).isEqualTo("DONE");
         assertThat(answerService.get(f.userId(), pending).errorMessage())
+                .isEqualTo("피드백 생성이 중단되었습니다. 다시 시도해 주세요.");
+    }
+
+    @Test
+    void AC5_같은_회원_같은_개념의_피드백_둘을_동시에_저장해도_둘_다_DONE이고_TODO는_하나다() throws Exception {
+        // 리뷰 반영: 퀴즈 제출(L-1c)처럼 READ COMMITTED + 개념 계획 행을 먼저 잠그지 않으면 REPEATABLE READ의 gap 잠금으로 교착이
+        // 난다
+        for (int round = 0; round < 5; round++) {
+            long card = concept("동시" + round, "PUBLISHED");
+            Fixture f = done("sv4r" + round, card);
+            insertQuestion(f.interviewId(), 2, fileIds(f.analysisId()).get(0), "[" + card + "]");
+            long second =
+                    jdbc.queryForObject(
+                            "SELECT id FROM interview_questions WHERE interview_id = ? AND no = 2",
+                            Long.class,
+                            f.interviewId());
+            long a1 = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+            long a2 = insertAnswer(second, f.userId(), "PENDING", null);
+            CountDownLatch start = new CountDownLatch(1);
+            List<Callable<Boolean>> calls = new ArrayList<>();
+            for (long answerId : List.of(a1, a2)) {
+                calls.add(
+                        () -> {
+                            start.await();
+                            return saveService.complete(
+                                    answerId, f.analysisId(), parsed(List.of(card), null));
+                        });
+            }
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            try {
+                List<Future<Boolean>> results = new ArrayList<>();
+                for (Callable<Boolean> call : calls) {
+                    results.add(pool.submit(call));
+                }
+                start.countDown();
+                for (Future<Boolean> result : results) {
+                    assertThat(result.get(10, TimeUnit.SECONDS)).isTrue();
+                }
+            } finally {
+                pool.shutdown();
+                pool.awaitTermination(5, TimeUnit.SECONDS);
+            }
+            assertThat(answerRow(a1).get("status")).isEqualTo("DONE");
+            assertThat(answerRow(a2).get("status")).isEqualTo("DONE");
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND"
+                                            + " concept_id = ? AND status = 'TODO'",
+                                    Integer.class,
+                                    f.userId(),
+                                    card))
+                    .isEqualTo(1);
+        }
+    }
+
+    @Test
+    void AC11_실행_큐가_가득_차면_그_답만_ANALYSIS_500_FAILED와_전용_문구다() {
+        Fixture f = done("sv5");
+        long answerId = insertAnswer(f.questionId(), f.userId(), "PENDING", null);
+        InterviewFeedbackLauncher launcher =
+                new InterviewFeedbackLauncher(
+                        generator,
+                        saveService,
+                        task -> {
+                            throw new TaskRejectedException("가득 참");
+                        });
+
+        launcher.launch(new InterviewFeedbackRequestedEvent(answerId));
+
+        assertThat(answerRow(answerId).get("status")).isEqualTo("FAILED");
+        assertThat(answerRow(answerId).get("error_code")).isEqualTo("ANALYSIS_500");
+        assertThat(answerService.get(f.userId(), answerId).errorMessage())
                 .isEqualTo("피드백 생성이 중단되었습니다. 다시 시도해 주세요.");
     }
 }

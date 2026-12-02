@@ -104,11 +104,14 @@ public class InterviewAnswerService {
                 visibleConcepts(target.analysisId()));
     }
 
-    /** 면접의 질문 id → 그 질문의 답(최신순) (AC9, {@link InterviewService} 조회). */
+    /**
+     * 면접의 질문 id → 그 질문의 답(최신순) (AC9, {@link InterviewService} 조회).
+     *
+     * @param visible 지금 숨김이 아닌 카드 id → 이름 (면접 조회가 질문의 관련 카드에 쓴 것을 그대로 받는다)
+     */
     @Transactional(readOnly = true)
     public Map<Long, List<InterviewAnswerResponse>> answersByQuestion(
-            long interviewId, long analysisId) {
-        Map<Long, String> visible = visibleConcepts(analysisId);
+            long interviewId, Map<Long, String> visible) {
         return mapper.findAnswersOfInterview(interviewId).stream()
                 .collect(
                         Collectors.groupingBy(

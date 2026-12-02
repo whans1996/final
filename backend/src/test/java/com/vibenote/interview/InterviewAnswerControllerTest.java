@@ -152,6 +152,8 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
             pool.awaitTermination(5, TimeUnit.SECONDS);
         }
         assertThat(answerCount(f.questionId())).isEqualTo(1);
+        // 생성(LLM 호출)도 한 번만 시작한다 (리뷰 반영)
+        verify(feedbackGenerator, timeout(2000).times(1)).generate(anyLong());
     }
 
     @Test
