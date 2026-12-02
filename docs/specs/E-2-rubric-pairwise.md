@@ -129,7 +129,7 @@ EV-1 기준선에서 D 수준 구분 정확도는 96~98%로 천장이다. "수�
 | AC7 | `EvalSummaryTest#AC7_기준선_대비_표는_허용폭을_판정_지표에만_쓴다`, `#AC7_낮을수록_좋은_지표는_줄어야_통과`, `#AC7_기준선_값이_없으면_대시와_안내`, `#AC7_쌍_비교_표를_그룹별로_낸다` | 단위 |
 | AC8 | `EvalGraderTest#AC8_판정을_끄면_기준표와_쌍_비교를_건너뛴다` | 단위 |
 | AC9 | `EvalGraderTest#AC9_판정_예상_호출_수를_종류별로_센다` | 단위 |
-| AC10 | `EvalSummaryTest#AC10_요약에_라벨_내용이_나오지_않는다`(기존, 새 표 포함으로 확장), `EvalGraderTest#AC10_기준표와_쌍_비교_세부는_details에만_있다` | 단위 |
+| AC10 | `EvalSummaryTest#AC10_요약에_라벨_내용이_나오지_않는다`(기존, 새 표 포함으로 확장), `EvalGraderTest#AC10_기준표와_쌍_비교_세부는_details에만_있다`, #312 뒤 `LevelJudgeTest`·`ForbiddenJudgeTest`·`QuizCheckTest#E2_AC10_*`(판정 실패는 `details.*Failures`에만, 콘솔 없음) | 단위 |
 | AC11 | `EvalFixturesTest#AC11_테스트_fixture는_dev_분할에서만_만든다`(기존, v1 합성 보고서 포함) | 단위 |
 
 ## 8. 범위 밖
