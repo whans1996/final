@@ -43,6 +43,11 @@ public record InterviewResponse(
                         example = "[\"frontend/src/views\"]",
                         nullable = true)
                 List<String> ownedPaths,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0. 다시 만들기 전 경고에 쓴다",
+                        example = "2")
+                int answeredQuestionCount,
         @Schema(description = "질문 (no 오름차순, 5~12개). DONE이 아니면 null", nullable = true)
                 List<Question> questions) {
 
@@ -86,7 +91,13 @@ public record InterviewResponse(
                                     @Schema(
                                             requiredMode = Schema.RequiredMode.REQUIRED,
                                             description = "관련 개념 카드 (0~3개, 지금 숨김이 아닌 카드만)"))
-                    List<ConceptRef> concepts) {}
+                    List<ConceptRef> concepts,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "이 질문에 쓴 내 답과 AI 피드백 (최신순, I-1b)"))
+                    List<InterviewAnswerResponse> answers) {}
 
     @Schema(name = "InterviewConceptRef", description = "관련 개념 카드")
     public record ConceptRef(

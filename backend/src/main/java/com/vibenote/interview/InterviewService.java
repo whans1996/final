@@ -36,6 +36,7 @@ public class InterviewService {
     private final AnalysisService analysisService;
     private final AnalysisConceptService conceptService;
     private final InterviewProperties properties;
+    private final InterviewAnswerService answerService;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -44,12 +45,14 @@ public class InterviewService {
             AnalysisService analysisService,
             AnalysisConceptService conceptService,
             InterviewProperties properties,
+            InterviewAnswerService answerService,
             ApplicationEventPublisher events,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
         this.properties = properties;
+        this.answerService = answerService;
         this.events = events;
         this.clock = clock;
     }
@@ -77,6 +80,10 @@ public class InterviewService {
         } else {
             AnalysisInterview interview = existing.get();
             interviewId = interview.getId();
+            // I-1b AC8: 피드백을 만드는 중인 답이 있으면 질문을 바꾸지 않는다 (같은 분석 잠금 안이라 답 접수와 차례로 판정된다)
+            if (mapper.countPendingAnswersOfInterview(interviewId) > 0) {
+                throw new BusinessException(ErrorCode.INTERVIEW_409);
+            }
             switch (interview.getStatus()) {
                 case FAILED -> mapper.resetFailed(interviewId, now);
                 case DONE -> {
@@ -116,12 +123,18 @@ public class InterviewService {
                     properties.maxRegenerations(),
                     null,
                     null,
+                    0,
                     null);
         }
         AnalysisInterview interview = found.get();
         boolean done = interview.getStatus() == InterviewStatus.DONE;
         boolean failed = interview.getStatus() == InterviewStatus.FAILED;
         String errorCode = failed ? interview.getErrorCode() : null;
+        Map<Long, List<InterviewAnswerResponse>> answers =
+                done
+                        ? answerService.answersByQuestion(
+                                interview.getId(), interview.getAnalysisId())
+                        : Map.of();
         return new InterviewResponse(
                 analysisId,
                 interview.getStatus(),
@@ -134,10 +147,12 @@ public class InterviewService {
                 done && interview.getOwnedPaths() != null
                         ? List.of(interview.getOwnedPaths())
                         : null,
-                done ? questions(interview) : null);
+                answers.size(),
+                done ? questions(interview, answers) : null);
     }
 
-    private List<InterviewResponse.Question> questions(AnalysisInterview interview) {
+    private List<InterviewResponse.Question> questions(
+            AnalysisInterview interview, Map<Long, List<InterviewAnswerResponse>> answers) {
         Map<Long, String> visible =
                 conceptService.findForQuiz(interview.getAnalysisId()).stream()
                         .collect(
@@ -162,7 +177,8 @@ public class InterviewService {
                                                         id ->
                                                                 new InterviewResponse.ConceptRef(
                                                                         id, visible.get(id)))
-                                                .toList()))
+                                                .toList(),
+                                        answers.getOrDefault(q.getId(), List.of())))
                 .toList();
     }
 

@@ -47,6 +47,10 @@ public class MockLlmClient implements LlmClient {
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
+    /** INTERVIEW_FEEDBACK 프롬프트 "관련 개념" 절의 첫 카드 줄 ({@code 7 | 이름 ...}, I-1b). */
+    private static final Pattern FEEDBACK_CONCEPT =
+            Pattern.compile("## 관련 개념[^\\n]*\\n+(\\d+) \\| ");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** fixture 경로({@code llm-fixtures/...json}) → 내용. 없으면 null. */
@@ -72,8 +76,28 @@ public class MockLlmClient implements LlmClient {
             content = linkRecommendIds(content, request.prompt());
         } else if (request.stage() == LlmStage.QUIZ_CHECK) {
             content = fillQuizChecks(content, request.prompt());
+        } else if (request.stage() == LlmStage.INTERVIEW_FEEDBACK) {
+            content = fillMissedConcept(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
+    }
+
+    /**
+     * interview_feedback fixture의 {@code missedConceptIds}를 프롬프트 관련 개념 목록의 첫 카드 id 하나로 채운다 (없으면 빈
+     * 배열). 고정 응답이어도 로컬에서 복습 추가(I-1b AC5)까지 보이게 한다.
+     */
+    public static String fillMissedConcept(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        if (!(root instanceof ObjectNode obj)) {
+            return fixture;
+        }
+        ArrayNode ids = JSON.createArrayNode();
+        Matcher m = FEEDBACK_CONCEPT.matcher(prompt == null ? "" : prompt);
+        if (m.find()) {
+            ids.add(Long.parseLong(m.group(1)));
+        }
+        obj.set("missedConceptIds", ids);
+        return JSON.writeValueAsString(obj);
     }
 
     /**

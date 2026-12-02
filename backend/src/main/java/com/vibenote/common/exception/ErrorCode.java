@@ -113,6 +113,10 @@ public enum ErrorCode {
     INTERVIEW_409(HttpStatus.CONFLICT, "지금은 면접 질문을 만들 수 없습니다. 분석이 끝났는지, 이미 만드는 중인지 확인해 주세요."),
     /** DONE 다시 만들기 횟수(interview.max-regenerations) 소진 (I-1a AC6). {limit}은 서비스가 채운다. */
     INTERVIEW_429(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 면접 질문 다시 만들기 횟수({limit}회)를 모두 썼습니다."),
+    /** 없는 질문·답, 다른 회원 분석의 질문·답, 삭제된 분석의 질문·답 (I-1b AC6·AC9). */
+    INTERVIEW_404(HttpStatus.NOT_FOUND, "면접 질문이나 답을 찾을 수 없습니다."),
+    /** 면접 질문이 DONE이 아니거나 그 질문에 피드백을 만드는 중인 답이 있음, 재시도할 답이 FAILED가 아님 (I-1b AC7·AC10). */
+    INTERVIEW_001(HttpStatus.CONFLICT, "지금은 답을 보낼 수 없습니다. 피드백을 만드는 중이거나 질문을 다시 만드는 중인지 확인해 주세요."),
 
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */

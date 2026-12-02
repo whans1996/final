@@ -1,0 +1,118 @@
+package com.vibenote.interview;
+
+import java.time.LocalDateTime;
+
+/** {@code interview_answers} 행 (I-1b 4절). 응답으로 직접 내보내지 않는다 ({@link InterviewAnswerResponse}). */
+public class InterviewAnswer {
+
+    private Long id;
+    private long questionId;
+    private long userId;
+    private String answer;
+    private InterviewAnswerStatus status;
+    private String errorCode;
+    private FeedbackGrade grade;
+    private StoredFeedback feedback;
+    private LocalDateTime feedbackAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    static InterviewAnswer pending(long questionId, long userId, String answer, LocalDateTime now) {
+        InterviewAnswer a = new InterviewAnswer();
+        a.questionId = questionId;
+        a.userId = userId;
+        a.answer = answer;
+        a.status = InterviewAnswerStatus.PENDING;
+        a.createdAt = now;
+        a.updatedAt = now;
+        return a;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public long getQuestionId() {
+        return questionId;
+    }
+
+    public void setQuestionId(long questionId) {
+        this.questionId = questionId;
+    }
+
+    public long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(long userId) {
+        this.userId = userId;
+    }
+
+    public String getAnswer() {
+        return answer;
+    }
+
+    public void setAnswer(String answer) {
+        this.answer = answer;
+    }
+
+    public InterviewAnswerStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(InterviewAnswerStatus status) {
+        this.status = status;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
+    }
+
+    public void setErrorCode(String errorCode) {
+        this.errorCode = errorCode;
+    }
+
+    public FeedbackGrade getGrade() {
+        return grade;
+    }
+
+    public void setGrade(FeedbackGrade grade) {
+        this.grade = grade;
+    }
+
+    public StoredFeedback getFeedback() {
+        return feedback;
+    }
+
+    public void setFeedback(StoredFeedback feedback) {
+        this.feedback = feedback;
+    }
+
+    public LocalDateTime getFeedbackAt() {
+        return feedbackAt;
+    }
+
+    public void setFeedbackAt(LocalDateTime feedbackAt) {
+        this.feedbackAt = feedbackAt;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+}

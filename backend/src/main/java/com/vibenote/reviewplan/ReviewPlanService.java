@@ -289,6 +289,19 @@ public class ReviewPlanService {
     @Transactional
     public List<WrongResult> addWrongAnswers(
             long userId, Collection<Long> conceptIds, LocalDate firstDate) {
+        return addAutoPlans(userId, conceptIds, firstDate, ReviewPlanReason.WRONG);
+    }
+
+    /**
+     * {@link #addWrongAnswers}와 같은 규칙으로 사유만 바꿔 넣는다 (퀴즈 오답 WRONG, 면접 피드백 INTERVIEW I-1b AC5). 호출자의
+     * 트랜잭션에 참여한다.
+     */
+    @Transactional
+    public List<WrongResult> addAutoPlans(
+            long userId,
+            Collection<Long> conceptIds,
+            LocalDate firstDate,
+            ReviewPlanReason reason) {
         LocalDateTime now = now();
         List<WrongResult> results = new ArrayList<>();
         for (long conceptId : new TreeSet<>(conceptIds)) {
@@ -297,22 +310,24 @@ public class ReviewPlanService {
                 results.add(new WrongResult(conceptId, false, todo.get().getPlanDate()));
                 continue;
             }
-            results.add(insertAtFreeDate(userId, conceptId, firstDate, now));
+            results.add(insertAtFreeDate(userId, conceptId, firstDate, reason, now));
         }
         return results;
     }
 
     /**
-     * {@code firstDate}부터 그 개념의 계획이 없는 가장 이른 날짜에 WRONG TODO를 넣는다. 넣지 못한 날짜에 다른 트랜잭션(다른 탭의 제출·찜)이
-     * 동시에 넣은 TODO가 있으면 다음 날짜로 가지 않고 그 TODO를 이미 있음으로 돌려준다 (한 회원·카드의 TODO는 하나, L-1c PR 리뷰).
+     * {@code firstDate}부터 그 개념의 계획이 없는 가장 이른 날짜에 사유 {@code reason}의 TODO를 넣는다. 넣지 못한 날짜에 다른 트랜잭션(다른
+     * 탭의 제출·찜)이 동시에 넣은 TODO가 있으면 다음 날짜로 가지 않고 그 TODO를 이미 있음으로 돌려준다 (한 회원·카드의 TODO는 하나, L-1c PR 리뷰).
      */
     private WrongResult insertAtFreeDate(
-            long userId, long conceptId, LocalDate firstDate, LocalDateTime now) {
+            long userId,
+            long conceptId,
+            LocalDate firstDate,
+            ReviewPlanReason reason,
+            LocalDateTime now) {
         for (int i = 0; i <= MAX_PLAN_AHEAD_DAYS; i++) {
             LocalDate date = firstDate.plusDays(i);
-            if (mapper.insertIgnoringDuplicate(
-                            userId, conceptId, date, ReviewPlanReason.WRONG.name(), now)
-                    == 1) {
+            if (mapper.insertIgnoringDuplicate(userId, conceptId, date, reason.name(), now) == 1) {
                 return new WrongResult(conceptId, true, date);
             }
             Optional<ReviewPlan> todo = mapper.findTodoLocking(userId, conceptId);

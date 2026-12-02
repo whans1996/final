@@ -56,4 +56,53 @@ public interface InterviewMapper {
 
     /** 분석의 면접 행을 지운다 (질문은 FK CASCADE, AC11). */
     int deleteByAnalysis(long analysisId);
+
+    // ── 답·피드백 (I-1b) ──
+
+    /** 내 미삭제 분석의 질문이면 그 질문의 분석·면접. 아니면 empty (AC6). */
+    Optional<AnswerTarget> findQuestionTarget(
+            @Param("questionId") long questionId, @Param("userId") long userId);
+
+    /** 내 미삭제 분석의 답이면 그 답의 질문·분석·면접 (AC9·AC10). */
+    Optional<AnswerTarget> findAnswerTarget(
+            @Param("answerId") long answerId, @Param("userId") long userId);
+
+    Optional<InterviewQuestionRow> findQuestion(long questionId);
+
+    /** 생성된 id를 {@code answer.id}에 채운다. */
+    void insertAnswer(InterviewAnswer answer);
+
+    Optional<InterviewAnswer> findAnswer(long answerId);
+
+    /** PENDING인 답 행을 잠근다 (피드백 저장 전, AC5). 이미 끝났거나 지워졌으면 empty. */
+    Optional<Long> lockPendingAnswer(long answerId);
+
+    /** 그 질문의 PENDING 답 수 (AC7). */
+    int countPendingAnswersOfQuestion(long questionId);
+
+    /** 그 면접의 PENDING 답 수 (AC8). */
+    int countPendingAnswersOfInterview(long interviewId);
+
+    /** 그 면접 질문들의 답 (질문 id 오름차순, 답은 최신순). */
+    List<InterviewAnswer> findAnswersOfInterview(long interviewId);
+
+    /** PENDING을 DONE으로 (피드백·등급·feedback_at). 이미 끝났거나 지워졌으면 0 (AC5). */
+    int completeAnswer(
+            @Param("id") long id,
+            @Param("grade") FeedbackGrade grade,
+            @Param("feedback") StoredFeedback feedback,
+            @Param("now") LocalDateTime now);
+
+    /** PENDING을 FAILED로. 이미 끝났으면 0. */
+    int markAnswerFailed(
+            @Param("id") long id,
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now);
+
+    /** FAILED를 PENDING으로 되돌리고 실패 코드를 비운다 (AC10). */
+    int resetAnswerFailed(@Param("id") long id, @Param("now") LocalDateTime now);
+
+    /** PENDING 답을 모두 FAILED로 (서버 재시작, AC11). */
+    int failAllPendingAnswers(
+            @Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
 }
