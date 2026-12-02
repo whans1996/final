@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #330) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | K-2b (로드맵 K-2를 12-02에 K-2a·K-2b로 나눔) |
 | 우선순위 | T1 (로드맵 K-2b, 12/08 중간 점검에서 T0 80% 미만이면 NT-2·W-1 다음으로 T2로 내림) |
 | 영역 오너 | A 김동환. 복습 계획 화면에서 K-2a의 `components/concept/NcsUnitPicker.vue`(B 김준섭 파일)를 **고치지 않고 가져다 쓴다**. 고쳐야 하면 PR에서 @JoonseobKim 멘션 |
@@ -231,5 +231,5 @@ ALTER TABLE review_plans MODIFY COLUMN reason ENUM('WRONG','WISH','MANUAL','INTE
 - [x] ui-verifier 통과 (12-02 SC-04·SC-11 데스크톱·모바일·다크 문제 0. SC-29 능력단위 막대는 로컬에 팀 분석 데이터가 없어 Vitest로만)
 - [x] reviewer 지적 사항 반영 (12-02: 반드시 수정 0, 권장 7 중 6 반영·1건 #329)
 - [x] 9절 문서·산출물 반영 (06 SC-04·11·29, 03 V26, 01 K-2b 행, 09 DS-10 사용 기능)
-- [ ] PR CI 초록
-- [ ] 상태 DONE
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #330, 12/02. Codex ✅ 6285ee7)
