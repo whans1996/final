@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | I-1b (로드맵 트랙 2 학습·팀·면접, 12/02~12/08) |
+| 상태 | DONE (PR #322) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | I-1b (로드맵 트랙 2 학습·팀·면접, 계획 12/02~12/08, 머지 12/02) |
 | 우선순위 | T0 (기획서 7.4b, 시연 줄거리 "면접에서 근거 들어 답하기") |
 | 영역 오너 | A 김동환 |
 | 관련 필수 요구사항 | ⑬ AI 활용 알고리즘. 명세서 "심화 · AI"(생성형 AI 기능). 문제 7 (기획서 1절) |
@@ -267,7 +267,7 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (경미 3건 반영 `c77c3443`)
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크. 콘솔 에러·4xx/5xx 없음(로그인 전 refresh 401 제외), 375px 가로 스크롤 없음. 복습 줄은 데모 분석에 연결 카드가 없어 화면에서 못 봤고 AC5·AC15 테스트로 확인)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-07·SC-11·SC-26·SC-30·SC-31, `01` 요구사항 정의서(I-1), `conventions.md` 3절 `INTERVIEW`, `.github/CODEOWNERS`(`views/interview`·`routes/interview.js`), `09-데이터셋.md`·`datasets.json` DS-06, 로드맵·WBS·간트 I-1b
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 전 마지막 커밋)
+- [x] reviewer 지적 사항 반영 (반드시 수정 1건: 피드백 저장 교착 → READ COMMITTED + 개념 행 먼저 잠금 `c23f5900`, 권장 2건 테스트 추가, 레이어 정리 #321, 무시 가능 4건 확인) + Codex P1 1건(첫 근거 글자 수 상한 `80391a51`)·P2 2건 → #323·#324 → Codex ✅ 80391a5
+- [x] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-07·SC-11·SC-26·SC-30·SC-31, `01` 요구사항 정의서(I-1), `conventions.md` 3절 `INTERVIEW`, `.github/CODEOWNERS`(`views/interview`·`routes/interview.js`), `09-데이터셋.md`·`datasets.json` DS-06, 로드맵·WBS·간트 I-1b
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 전 마지막 커밋)
