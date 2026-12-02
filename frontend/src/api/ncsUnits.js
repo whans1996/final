@@ -19,7 +19,7 @@ export function fetchNcsUnits({ subClass } = {}) {
 /**
  * 능력단위 상세. 없는 코드면 404 NCS_404.
  * @param {string} code
- * @returns {Promise<NcsUnitSummary & { definition: string|null, largeClass: string, middleClass: string, smallClass: string, source: object }>}
+ * @returns {Promise<NcsUnitSummary & { definition: string, largeClass: string, middleClass: string, smallClass: string, source: object }>}
  */
 export function fetchNcsUnit(code) {
   return http.get(`/ncs-units/${encodeURIComponent(code)}`).then((res) => res.data)

@@ -148,8 +148,8 @@
 
 | 상태 | 코드 | 언제 |
 |---|---|---|
-| 401 | AUTH_* | 비로그인 |
-| 403 | COMMON_403 | ADMIN 아님 |
+| 401 | AUTH_401 | 비로그인 |
+| 403 | AUTH_403 | ADMIN 아님 |
 | 503 | NCS_001 | 서버에 공공데이터 인증키가 없음 |
 | 502 | NCS_002 | 공공데이터 API 오류·시간 초과·응답 형식 이상 |
 
@@ -289,10 +289,10 @@ CREATE TABLE concept_ncs_units (
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `ErrorCode` `NCS_001`·`NCS_002`·`NCS_404`
 - [x] `.env.example`에 `DATA_GO_KR_SERVICE_KEY=` 추가
-- [ ] contract-checker 통과
+- [x] contract-checker 통과 (12-02: spec 403 코드 AUTH_403, FE JSDoc 2곳 고침)
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 9절 문서·산출물 반영
+- [x] 9절 문서·산출물 반영 (기획서 0·1·2절, 01·03·06·09, Schema.sql V25, datasets.json DS-10, data/demo/README.md 7절)
 - [ ] PR 본문 @JoonseobKim (카드 화면·관리자 화면·`ErrorCode` 공통 파일)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
