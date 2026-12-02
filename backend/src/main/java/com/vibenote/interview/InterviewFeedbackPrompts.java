@@ -4,6 +4,7 @@ import static com.vibenote.analysis.explain.ExplainPrompts.escapeDelimiters;
 
 import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.concept.ConceptStatus;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,6 +23,11 @@ import java.util.stream.Collectors;
 public final class InterviewFeedbackPrompts {
 
     static final String NONE = "(없음)";
+
+    private static final String FOOTER = "\n<<<END EVIDENCE>>>";
+
+    /** {@link ExplainPrompts#truncate}가 붙이는 "// ... (이하 n자 생략)" 줄의 자리. */
+    private static final int TRUNCATION_ROOM = 40;
 
     private static final Map<InterviewCategory, String> CATEGORY_LABELS =
             Map.of(
@@ -157,16 +163,27 @@ public final class InterviewFeedbackPrompts {
                 }
                 code.append(n).append(": ").append(lines.get(n - 1));
             }
-            String block =
-                    "<<<EVIDENCE path=%s lines=%d-%d>>>\n%s\n<<<END EVIDENCE>>>"
-                            .formatted(
-                                    escapeDelimiters(file.getPath()),
-                                    from,
-                                    to,
-                                    escapeDelimiters(code.toString()));
-            if (!blocks.isEmpty() && total + block.length() > props.evidenceMaxChars()) {
-                break;
+            String header =
+                    "<<<EVIDENCE path=%s lines=%d-%d>>>\n"
+                            .formatted(escapeDelimiters(file.getPath()), from, to);
+            String body = escapeDelimiters(code.toString());
+            if (total + header.length() + body.length() + FOOTER.length()
+                    > props.evidenceMaxChars()) {
+                if (!blocks.isEmpty()) {
+                    break;
+                }
+                // 첫 근거는 항상 넣되 한 줄이 아주 긴 파일(압축된 JS 등)이어도 상한을 넘지 않게 자른다 (PR #322 Codex P1)
+                body =
+                        ExplainPrompts.truncate(
+                                body,
+                                Math.max(
+                                        0,
+                                        props.evidenceMaxChars()
+                                                - header.length()
+                                                - FOOTER.length()
+                                                - TRUNCATION_ROOM));
             }
+            String block = header + body + FOOTER;
             blocks.add(block);
             total += block.length();
         }

@@ -194,4 +194,32 @@ class InterviewFeedbackPromptsTest {
         assertThat(InterviewFeedbackPrompts.input(q, List.of(), List.of(), "답", PROPS).evidence())
                 .isEqualTo("(없음)");
     }
+
+    @Test
+    void AC2_첫_근거도_한_줄이_아주_긴_파일이면_합계_6000자를_넘지_않게_자른다() {
+        // PR #322 Codex P1: 압축된 JS처럼 줄이 긴 파일은 60줄만으로도 상한을 크게 넘는다
+        String minified =
+                IntStream.rangeClosed(1, 60)
+                        .mapToObj(i -> "y".repeat(1000))
+                        .collect(Collectors.joining("\n"));
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.FLOW,
+                        new String[] {"p"},
+                        new Long[] {},
+                        ev(11, "dist/app.min.js", 1, 60));
+        String evidence =
+                InterviewFeedbackPrompts.input(
+                                q,
+                                List.of(file(11, "dist/app.min.js", minified)),
+                                List.of(),
+                                "답",
+                                PROPS)
+                        .evidence();
+        assertThat(evidence.length()).isLessThanOrEqualTo(6000);
+        assertThat(evidence)
+                .startsWith("<<<EVIDENCE path=dist/app.min.js lines=1-60>>>\n1: y")
+                .contains("(이하 ")
+                .endsWith("<<<END EVIDENCE>>>");
+    }
 }
