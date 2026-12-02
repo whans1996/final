@@ -290,7 +290,7 @@ CREATE TABLE concept_ncs_units (
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `ErrorCode` `NCS_001`·`NCS_002`·`NCS_404`
 - [x] `.env.example`에 `DATA_GO_KR_SERVICE_KEY=` 추가
 - [x] contract-checker 통과 (12-02: spec 403 코드 AUTH_403, FE JSDoc 2곳 고침)
-- [ ] ui-verifier 통과 (데스크톱·모바일)
+- [x] ui-verifier 통과 (데스크톱·모바일, 12-02: SC-09·10·28 문제 0건. SC-20 관리자 동기화 버튼은 로컬 ADMIN 계정이 없어 화면 확인 못 함, Vitest로만)
 - [ ] reviewer 지적 사항 반영
 - [x] 9절 문서·산출물 반영 (기획서 0·1·2절, 01·03·06·09, Schema.sql V25, datasets.json DS-10, data/demo/README.md 7절)
 - [ ] PR 본문 @JoonseobKim (카드 화면·관리자 화면·`ErrorCode` 공통 파일)
