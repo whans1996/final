@@ -45,7 +45,8 @@ public class ConceptExtractor {
      */
     public List<ExtractedConcept> extract(
             Analysis analysis, List<Concept> concepts, List<AnalysisFile> files) {
-        ConceptPrompts.Input input = ConceptPrompts.input(concepts, files, properties);
+        ConceptPrompts.Input input =
+                ConceptPrompts.input(analysis.getId(), concepts, files, properties);
         String prompt =
                 templates.render(
                         LlmStage.CONCEPT,

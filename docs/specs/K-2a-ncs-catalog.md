@@ -61,7 +61,7 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC18 | 선별 파일이 `.java` 3개·`*Mapper.xml` 1개·`.vue` 2개인 분석에서 | 개념 추출 프롬프트를 만들면 | 카탈로그에는 탐지된 스택 카테고리(java·spring·mybatis·vue)와 항상 넣는 공통 카테고리(web·security·tooling·cs·database)의 카드만 들어가고, react·typescript·javascript 카드는 빠진다. 순서는 지금처럼 PUBLISHED 먼저, 그다음 id. 탐지 규칙(확장자·경로 → 카테고리)은 4절 표를 따른다 |
+| AC18 | 선별 파일이 `.java` 3개·`*Mapper.xml` 1개·`.vue` 2개인 분석에서 | 개념 추출 프롬프트를 만들면 | 카탈로그에는 탐지된 스택 카테고리(java·spring·mybatis·vue·javascript, `.vue`는 4절 표대로 javascript도 넣는다)와 항상 넣는 공통 카테고리(web·security·tooling·cs·database)의 카드만 들어가고, react·typescript 카드는 빠진다. 순서는 지금처럼 PUBLISHED 먼저, 그다음 id. 탐지 규칙(확장자·경로 → 카테고리)은 4절 표를 따른다 |
 | AC19 | 거른 뒤에도 카탈로그가 `catalogMaxChars`(6,000자)를 넘을 때 | 프롬프트를 만들면 | 지금처럼 앞에서부터 자르고, WARN 로그 한 줄에 분석 id·넣은 카드 수·버린 카드 수를 남긴다. 넘지 않으면 로그가 없다 |
 | AC20 | 선별 파일에서 지원 스택 확장자가 하나도 탐지되지 않을 때 | 프롬프트를 만들면 | 거르지 않고 지금처럼 전체 카탈로그(숨긴 카드 제외)를 쓴다. 응답의 `conceptId`는 여전히 실제로 넣은 카드 id 안에서만 받는다 (`catalogIds`) |
 

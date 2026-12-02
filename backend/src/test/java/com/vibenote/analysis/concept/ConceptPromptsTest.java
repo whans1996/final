@@ -162,4 +162,109 @@ class ConceptPromptsTest {
                     .contains("300자");
         }
     }
+
+    // ── K-2a AC18~20 카탈로그 스택 거르기 ──
+
+    static Concept concept(long id, String name, String category, ConceptStatus status) {
+        Concept c = concept(id, name, status);
+        c.setCategory(category);
+        return c;
+    }
+
+    private static List<Concept> allCategories() {
+        List<Concept> concepts = new ArrayList<>();
+        long id = 1;
+        for (String category : ConceptCategories.ORDERED) {
+            concepts.add(concept(id++, "카드-" + category, category, ConceptStatus.PUBLISHED));
+        }
+        concepts.add(concept(id, "초안-react", "react", ConceptStatus.DRAFT));
+        return concepts;
+    }
+
+    private static List<String> catalogCategories(ConceptPrompts.Input input) {
+        return input.catalog().lines().map(l -> l.substring(l.lastIndexOf("| ") + 2)).toList();
+    }
+
+    @Test
+    void AC18_탐지된_스택과_공통_카테고리_카드만_카탈로그에_넣는다() {
+        List<AnalysisFile> files =
+                List.of(
+                        file(1, "src/A.java", "controller", "class A {}"),
+                        file(2, "src/B.java", "service", "class B {}"),
+                        file(3, "src/C.java", "domain", "class C {}"),
+                        file(4, "src/main/resources/mapper/UserMapper.xml", "mapper", "<mapper/>"),
+                        file(5, "web/App.vue", "view", "<template/>"),
+                        file(6, "web/Home.vue", "view", "<template/>"));
+
+        ConceptPrompts.Input input = ConceptPrompts.input(allCategories(), files, PROPS);
+
+        assertThat(catalogCategories(input))
+                .containsExactly(
+                        "java",
+                        "spring",
+                        "web",
+                        "security",
+                        "mybatis",
+                        "vue",
+                        "database",
+                        "javascript",
+                        "tooling",
+                        "cs");
+        assertThat(input.catalogIds()).hasSize(10);
+    }
+
+    @Test
+    void AC20_지원_스택이_탐지되지_않으면_전체_카탈로그를_쓴다() {
+        List<AnalysisFile> files = List.of(file(1, "app/main.py", "service", "print(1)"));
+
+        ConceptPrompts.Input input = ConceptPrompts.input(allCategories(), files, PROPS);
+
+        assertThat(catalogCategories(input)).hasSize(13).contains("react", "typescript");
+        assertThat(input.catalogIds()).hasSize(13);
+    }
+
+    @Test
+    void AC19_거른_뒤에도_상한을_넘으면_WARN_한_줄에_분석_id_넣은_수_버린_수를_남긴다() {
+        List<Concept> concepts = new ArrayList<>();
+        for (long id = 1; id <= 300; id++) {
+            concepts.add(concept(id, "개념" + "x".repeat(40) + id, "java", ConceptStatus.PUBLISHED));
+        }
+        concepts.add(concept(301, "리액트", "react", ConceptStatus.PUBLISHED));
+        List<AnalysisFile> files = List.of(file(1, "src/A.java", "service", "class A {}"));
+
+        List<ch.qos.logback.classic.spi.ILoggingEvent> events =
+                captureLogs(() -> ConceptPrompts.input(77L, concepts, files, PROPS));
+
+        assertThat(events).hasSize(1);
+        assertThat(events.get(0).getLevel()).isEqualTo(ch.qos.logback.classic.Level.WARN);
+        long listed = ConceptPrompts.input(77L, concepts, files, PROPS).catalogIds().size();
+        assertThat(events.get(0).getFormattedMessage())
+                .contains("77")
+                .contains("넣은 카드 " + listed)
+                .contains("버린 카드 " + (300 - listed));
+    }
+
+    @Test
+    void AC19_상한을_넘지_않으면_로그가_없다() {
+        List<AnalysisFile> files = List.of(file(1, "src/A.java", "service", "class A {}"));
+
+        assertThat(captureLogs(() -> ConceptPrompts.input(77L, allCategories(), files, PROPS)))
+                .isEmpty();
+    }
+
+    private static List<ch.qos.logback.classic.spi.ILoggingEvent> captureLogs(Runnable run) {
+        ch.qos.logback.classic.Logger logger =
+                (ch.qos.logback.classic.Logger)
+                        org.slf4j.LoggerFactory.getLogger(ConceptPrompts.class);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                new ch.qos.logback.core.read.ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            run.run();
+        } finally {
+            logger.detachAppender(appender);
+        }
+        return appender.list;
+    }
 }
