@@ -70,6 +70,32 @@ class ForbiddenJudgeTest {
     }
 
     @Test
+    void AC6_판정_응답이_최상위_배열이어도_읽는다() {
+        // 판정 모델이 {"made":[...]} 대신 번호 배열만 내는 경우 (EV-1r 12-02 실측 "[]", RubricJudge와 같은 규칙)
+        List<String> prompts = new ArrayList<>();
+        LlmClient judge =
+                request -> {
+                    prompts.add(request.prompt());
+                    String content = request.prompt().contains("입문 설명") ? "[1]" : "[]";
+                    return new LlmResponse(content, "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode b =
+                JSON.valueToTree(
+                        new ForbiddenJudge(judge)
+                                .judge(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        details));
+
+        assertThat(prompts).hasSize(3);
+        assertThat(b.path("forbiddenHits").asInt()).isEqualTo(1);
+        assertThat(b.path("forbiddenExcluded").asInt()).isZero();
+        assertThat(JSON.valueToTree(details).path("forbiddenFailures")).isEmpty();
+    }
+
+    @Test
     void E2_AC10_금지_사실_판정_오류는_콘솔에_쓰지_않고_details에_남긴다() {
         LlmClient judge =
                 request -> {

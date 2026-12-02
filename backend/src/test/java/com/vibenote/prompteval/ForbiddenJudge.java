@@ -110,7 +110,7 @@ final class ForbiddenJudge {
         return null;
     }
 
-    /** {@code {"made":[1]}}: 1~{@code claims}의 서로 다른 정수 목록. 아니면 null. */
+    /** {@code {"made":[1]}}(또는 번호 배열만): 1~{@code claims}의 서로 다른 정수 목록. 아니면 null. */
     private static List<Integer> parse(String content, int claims) {
         JsonNode root;
         try {
@@ -118,7 +118,7 @@ final class ForbiddenJudge {
         } catch (JacksonException e) {
             return null;
         }
-        JsonNode list = root.path("made");
+        JsonNode list = RubricJudge.items(root, "made");
         if (!list.isArray()) {
             return null;
         }
