@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #328) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | K-2a (로드맵 K-2를 12-02에 K-2a·K-2b로 나눔) |
 | 우선순위 | T1 (로드맵 K-2) · 공식 명세서 대응 (바탕 도메인 = 공공데이터) |
 | 영역 오너 | A 김동환. 카드 목록·상세·관리자 화면(`frontend/src/components/concept/`·`views/concept/`·관리자 카드)은 B 김준섭 파일이라 PR에서 @JoonseobKim 멘션 |
@@ -260,7 +260,7 @@ CREATE TABLE concept_ncs_units (
 
 ## 8. 범위 밖
 
-- **K-2b (12/06~12/08)로 넘김**: 내 학습 현황 능력단위별 이해도, 팀 약점 레이어를 능력단위 기준으로, 복습 계획에서 능력단위 골라 담기
+- **K-2b (12/03~12/05, K-2a가 12/02에 끝나 당김)로 넘김**: 내 학습 현황 능력단위별 이해도, 팀 약점 레이어를 능력단위 기준으로, 복습 계획에서 능력단위 골라 담기
 - 관리자 화면에서 카드↔능력단위 연결 편집 (frontmatter·자동 연결만. 필요하면 S-1)
 - NCS 능력단위요소·수행준거·지식·기술 (국가직무능력표준 정보_GW 15157547은 세부 기능 주소를 아직 못 찾았다)
 - 6종 밖 세분류, 구버전 능력단위
@@ -291,8 +291,8 @@ CREATE TABLE concept_ncs_units (
 - [x] `.env.example`에 `DATA_GO_KR_SERVICE_KEY=` 추가
 - [x] contract-checker 통과 (12-02: spec 403 코드 AUTH_403, FE JSDoc 2곳 고침)
 - [x] ui-verifier 통과 (데스크톱·모바일, 12-02: SC-09·10·28 문제 0건. SC-20 관리자 동기화 버튼은 로컬 ADMIN 계정이 없어 화면 확인 못 함, Vitest로만)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (반드시 수정 1·권장 3, 권장 1건은 #327)
 - [x] 9절 문서·산출물 반영 (기획서 0·1·2절, 01·03·06·09, Schema.sql V25, datasets.json DS-10, data/demo/README.md 7절)
-- [ ] PR 본문 @JoonseobKim (카드 화면·관리자 화면·`ErrorCode` 공통 파일)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR 본문 @JoonseobKim (카드 화면·관리자 화면·`ErrorCode` 공통 파일)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #328, 12/02. Codex ✅ 138dc28)
