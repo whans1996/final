@@ -46,7 +46,8 @@ public class InterviewController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "분석이 DONE이 아님, 이미 만드는 중(PENDING) (INTERVIEW_409)",
+            description =
+                    "분석이 DONE이 아님, 이미 만드는 중(PENDING), 피드백을 만드는 중인 답이 있음(I-1b)" + " (INTERVIEW_409)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",

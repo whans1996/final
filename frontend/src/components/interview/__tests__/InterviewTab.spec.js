@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
 import * as interviewsApi from '@/api/interviews'
 import { apiError } from '@/views/__tests__/viewTestUtils'
-import { doneInterview, interview, question } from './fixtures'
+import { answer, doneInterview, interview, pendingAnswer, question } from './fixtures'
 
 vi.mock('@/api/interviews')
 
@@ -281,5 +281,81 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(false)
     expect(wrapper.find('[data-owned-paths]').exists()).toBe(false)
     wrapper.unmount()
+  })
+})
+
+describe('InterviewTab 답이 있을 때 다시 만들기 (I-1b AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function answered(questions) {
+    return doneInterview({ questions, answeredQuestionCount: 1 })
+  }
+
+  it('AC14 답이 있으면 바로 요청하지 않고 경고를 보이며 "지우고 다시 만들기"를 눌러야 요청한다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      answered([
+        question({ id: 301, answers: [answer({ id: 902 }), answer({ id: 901 })] }),
+        question({ id: 302, no: 2, category: 'FLOW' }),
+      ]),
+    )
+    interviewsApi.requestInterview.mockResolvedValue(interview({ status: 'PENDING' }))
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="regenerate"]').trigger('click')
+    await flushPromises()
+
+    expect(interviewsApi.requestInterview).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-confirm="regenerate"]').text()).toContain(
+      '작성한 답 2개와 피드백이 지워집니다. 복습에 넣은 계획은 남아요.',
+    )
+    await wrapper.find('[data-action="cancel-regenerate"]').trigger('click')
+    expect(wrapper.find('[data-confirm="regenerate"]').exists()).toBe(false)
+
+    await wrapper.find('[data-action="regenerate"]').trigger('click')
+    await wrapper.find('[data-action="confirm-regenerate"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.requestInterview).toHaveBeenCalledWith(42)
+  })
+
+  it('AC14 답이 없으면 지금처럼 바로 요청한다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    interviewsApi.requestInterview.mockResolvedValue(interview({ status: 'PENDING' }))
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="regenerate"]').trigger('click')
+    await flushPromises()
+
+    expect(interviewsApi.requestInterview).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-confirm="regenerate"]').exists()).toBe(false)
+  })
+
+  it('AC14 PENDING 답이 있으면 다시 만들기가 비활성이고 안내를 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      answered([question({ id: 301, answers: [pendingAnswer()] })]),
+    )
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer())
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-action="regenerate"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="feedback-pending"]').text()).toBe(
+      '피드백을 만드는 중에는 다시 만들 수 없어요.',
+    )
+  })
+
+  it('AC12 질문마다 내 답 쓰기 영역이 있고 근거 칩은 분석 파일 탭으로 간다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const wrapper = await mountTab()
+
+    expect(wrapper.findAll('[data-section="answer"]')).toHaveLength(3)
+    expect(wrapper.find('[data-evidence]').attributes('href')).toBe(
+      '/analyses/42?tab=files&file=101&lines=12-30',
+    )
   })
 })

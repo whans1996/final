@@ -1,21 +1,29 @@
 <script setup>
 // 면접 질문 하나 (I-1a AC13). 스스로 답해 본 뒤 "핵심 포인트 보기"를 눌러 포인트를 펼친다.
 // 근거 칩은 파일 탭의 그 줄들(?tab=files&file=..&lines=12-30)로, 카드 칩은 카드 상세로 간다.
+// 포인트 아래에 내 답 쓰기·AI 피드백(I-1b)이 붙는다. 프로젝트 면접 화면(I-1b AC17)에서도 근거가 분석 파일 탭으로 가게
+// analysisId를 받아 분석 상세 경로로 보낸다.
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 
 const props = defineProps({
   question: { type: Object, required: true },
+  analysisId: { type: Number, required: true },
 })
+
+defineEmits(['answers-change'])
 
 const open = ref(false)
 const pointsId = `interview-points-${props.question.id}`
 
 function evidenceTo(evidence) {
   return {
+    name: 'analysis-detail',
+    params: { id: props.analysisId },
     query: { tab: 'files', file: String(evidence.fileId), lines: formatLines(evidence) },
   }
 }
@@ -81,5 +89,7 @@ function evidenceTo(evidence) {
         </li>
       </ul>
     </div>
+
+    <InterviewAnswerBox :question="question" @change="$emit('answers-change', $event)" />
   </article>
 </template>

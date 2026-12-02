@@ -1,0 +1,135 @@
+package com.vibenote.interview;
+
+import com.vibenote.quiz.dto.ReviewAction;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/** 면접 답 하나와 AI 피드백 (I-1b 3절). DONE이 아니면 feedback·feedbackAt이 null. */
+@Schema(description = "면접 답과 AI 피드백")
+public record InterviewAnswerResponse(
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "답 ID", example = "901")
+                long id,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "질문 ID", example = "301")
+                long questionId,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "피드백 생성 상태",
+                        example = "DONE")
+                InterviewAnswerStatus status,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "내 답 (앞뒤 공백을 뗀 값)",
+                        example = "ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.")
+                String answer,
+        @Schema(
+                        description = "실패 사유 코드. FAILED가 아니면 null",
+                        example = "LLM_503",
+                        nullable = true,
+                        allowableValues = {"ANALYSIS_500", "LLM_502", "LLM_503"})
+                String errorCode,
+        @Schema(
+                        description = "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
+                        example = "피드백 생성이 중단되었습니다. 다시 시도해 주세요.",
+                        nullable = true)
+                String errorMessage,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "답을 보낸 시각",
+                        example = "2026-12-03T10:12:00+09:00")
+                OffsetDateTime createdAt,
+        @Schema(
+                        description = "피드백이 만들어진 시각. DONE이 아니면 null",
+                        example = "2026-12-03T10:12:18+09:00",
+                        nullable = true)
+                OffsetDateTime feedbackAt,
+        @Schema(description = "AI 피드백. DONE이 아니면 null", nullable = true) Feedback feedback) {
+
+    @Schema(name = "InterviewFeedback", description = "답 피드백")
+    public record Feedback(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음",
+                            example = "PARTIAL")
+                    FeedbackGrade grade,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "짚은 핵심 포인트 번호 (질문 keyPoints의 1부터 센 번호)"),
+                            schema = @Schema(example = "1"))
+                    List<Integer> coveredPoints,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "빠진 핵심 포인트 번호"),
+                            schema = @Schema(example = "3"))
+                    List<Integer> missedPoints,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "개념 오류 (0~3개)"))
+                    List<ConceptError> conceptErrors,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "보완 방향 (600자 이내)",
+                            example = "ArticleMapper.xml이 SQL을 맡는다는 점을 더하면 레이어 책임까지 설명할 수 있습니다.")
+                    String advice,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "빠지거나 틀린 개념의 복습 추가 결과 (개념 id 오름차순)"))
+                    List<Review> review) {}
+
+    @Schema(name = "InterviewConceptError", description = "답의 개념 오류")
+    public record ConceptError(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "내 답에서 틀린 부분 (200자 이내)",
+                            example = "중간에 실패하면 둘 다 되돌아갑니다")
+                    String quote,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "바로잡기 (300자 이내)",
+                            example = "@Transactional은 기본으로 RuntimeException일 때만 되돌립니다.")
+                    String correction,
+            @Schema(description = "관련 카드. 없거나 지금 숨김이면 null", nullable = true)
+                    InterviewResponse.ConceptRef concept) {}
+
+    @Schema(name = "InterviewReviewOutcome", description = "개념 하나의 복습 추가 결과")
+    public record Review(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "카드 ID",
+                            example = "12")
+                    long conceptId,
+            @Schema(
+                            description = "카드 이름. 지금 숨김이거나 지워졌으면 null",
+                            example = "계층형 아키텍처",
+                            nullable = true)
+                    String conceptName,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description =
+                                    "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수"
+                                            + " 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음",
+                            example = "ADDED",
+                            allowableValues = {
+                                "ADDED",
+                                "ALREADY_PLANNED",
+                                "CARD_PENDING",
+                                "NO_CARD"
+                            })
+                    ReviewAction action,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            nullable = true,
+                            description = "복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
+                            example = "2026-12-04")
+                    LocalDate planDate) {}
+}

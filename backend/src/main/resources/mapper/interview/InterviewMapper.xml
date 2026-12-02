@@ -98,4 +98,105 @@
     <delete id="deleteByAnalysis">
         DELETE FROM analysis_interviews WHERE analysis_id = #{analysisId}
     </delete>
+
+    <!-- ── 답·피드백 (I-1b) ── -->
+
+    <resultMap id="answerTarget" type="com.vibenote.interview.AnswerTarget">
+        <constructor>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="interview_id" javaType="_long"/>
+            <arg column="analysis_id" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="answer" type="com.vibenote.interview.InterviewAnswer" autoMapping="true">
+        <result column="feedback" property="feedback"
+                javaType="com.vibenote.interview.StoredFeedback"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <sql id="answerColumns">
+        id, question_id, user_id, answer, status, error_code, grade, feedback, feedback_at, created_at, updated_at
+    </sql>
+
+    <select id="findQuestionTarget" resultMap="answerTarget">
+        SELECT q.id AS question_id, i.id AS interview_id, i.analysis_id
+        FROM interview_questions q
+        JOIN analysis_interviews i ON i.id = q.interview_id
+        JOIN analyses a ON a.id = i.analysis_id
+        WHERE q.id = #{questionId} AND a.user_id = #{userId} AND a.deleted_at IS NULL
+    </select>
+
+    <select id="findAnswerTarget" resultMap="answerTarget">
+        SELECT q.id AS question_id, i.id AS interview_id, i.analysis_id
+        FROM interview_answers ans
+        JOIN interview_questions q ON q.id = ans.question_id
+        JOIN analysis_interviews i ON i.id = q.interview_id
+        JOIN analyses a ON a.id = i.analysis_id
+        WHERE ans.id = #{answerId} AND a.user_id = #{userId} AND a.deleted_at IS NULL
+    </select>
+
+    <select id="findQuestion" resultMap="question">
+        SELECT id, interview_id, no, category, question, key_points, evidence, concept_ids
+        FROM interview_questions WHERE id = #{questionId}
+    </select>
+
+    <!-- created_at·updated_at은 서비스 Clock 값(Asia/Seoul)으로 넣는다 (#17) -->
+    <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO interview_answers (question_id, user_id, answer, status, created_at, updated_at)
+        VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <select id="findAnswer" resultMap="answer">
+        SELECT <include refid="answerColumns"/> FROM interview_answers WHERE id = #{answerId}
+    </select>
+
+    <select id="lockPendingAnswer" resultType="long">
+        SELECT id FROM interview_answers WHERE id = #{answerId} AND status = 'PENDING' FOR UPDATE
+    </select>
+
+    <select id="countPendingAnswersOfQuestion" resultType="int">
+        SELECT COUNT(*) FROM interview_answers WHERE question_id = #{questionId} AND status = 'PENDING'
+    </select>
+
+    <select id="countPendingAnswersOfInterview" resultType="int">
+        SELECT COUNT(*) FROM interview_answers ans
+        JOIN interview_questions q ON q.id = ans.question_id
+        WHERE q.interview_id = #{interviewId} AND ans.status = 'PENDING'
+    </select>
+
+    <select id="findAnswersOfInterview" resultMap="answer">
+        SELECT ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade,
+               ans.feedback, ans.feedback_at, ans.created_at, ans.updated_at
+        FROM interview_answers ans
+        JOIN interview_questions q ON q.id = ans.question_id
+        WHERE q.interview_id = #{interviewId}
+        ORDER BY ans.question_id, ans.id DESC
+    </select>
+
+    <update id="completeAnswer">
+        UPDATE interview_answers
+        SET status = 'DONE', error_code = NULL, grade = #{grade},
+            feedback = #{feedback, javaType=com.vibenote.interview.StoredFeedback, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+            feedback_at = #{now}, updated_at = #{now}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markAnswerFailed">
+        UPDATE interview_answers
+        SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="resetAnswerFailed">
+        UPDATE interview_answers
+        SET status = 'PENDING', error_code = NULL, updated_at = #{now}
+        WHERE id = #{id} AND status = 'FAILED'
+    </update>
+
+    <update id="failAllPendingAnswers">
+        UPDATE interview_answers
+        SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
+        WHERE status = 'PENDING'
+    </update>
 </mapper>

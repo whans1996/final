@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["coveredPoints", "conceptErrors", "missedConceptIds", "advice"],
+  "properties": {
+    "coveredPoints": { "type": "array", "items": { "type": "integer" } },
+    "conceptErrors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["quote", "correction", "conceptId"],
+        "properties": {
+          "quote": { "type": "string" },
+          "correction": { "type": "string" },
+          "conceptId": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "missedConceptIds": { "type": "array", "items": { "type": "integer" } },
+    "advice": { "type": "string" }
+  }
+}
