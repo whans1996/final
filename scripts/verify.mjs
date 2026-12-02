@@ -70,6 +70,11 @@ function summarize(out) {
   return picked.length ? picked : lines.slice(-MAX_LINES_PER_STEP);
 }
 
+/** git hook이 넘긴 GIT_* 환경변수를 뺀 사본. 검증 단계(테스트·빌드)는 cwd의 저장소만 쓰면 된다 */
+function withoutGitHookEnv(env) {
+  return Object.fromEntries(Object.entries(env).filter(([k]) => !k.startsWith('GIT_')));
+}
+
 function run(area, step, cmd, cwd) {
   const started = Date.now();
   const r = spawnSync(cmd, {
@@ -79,8 +84,10 @@ function run(area, step, cmd, cwd) {
     maxBuffer: 256 * 1024 * 1024,
     windowsHide: true,
     // GRADLE_OPTS: Gradle 클라이언트 출력도 UTF-8로 (Windows 기본 cp949면 한글 테스트 이름이 깨진다)
+    // GIT_*: pre-push·커밋 hook 안에서는 git이 GIT_DIR 등을 실제 저장소로 넘긴다. 그대로 물려주면 임시 저장소를 만드는
+    // 테스트의 git 명령이 실제 저장소의 설정·브랜치·index를 바꾼다 (12-02 worktree push 때 core.bare=true·user=t 사고)
     env: {
-      ...process.env,
+      ...withoutGitHookEnv(process.env),
       FORCE_COLOR: '0',
       CI: 'true',
       GRADLE_OPTS: [process.env.GRADLE_OPTS, '-Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8']
