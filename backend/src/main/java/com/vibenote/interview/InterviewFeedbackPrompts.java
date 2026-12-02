@@ -1,0 +1,179 @@
+package com.vibenote.interview;
+
+import static com.vibenote.analysis.explain.ExplainPrompts.escapeDelimiters;
+
+import com.vibenote.analysis.concept.LinkedConcept;
+import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.concept.ConceptStatus;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * 면접 답변 피드백 프롬프트의 입력 조각 (I-1b AC2, 5.2절). 질문 → 핵심 포인트 → 관련 개념 → 근거 코드 → 내 답 순서로 채우고, 응답 검증에 쓸 핵심
+ * 포인트 수와 개념 id 집합을 함께 돌려준다.
+ */
+public final class InterviewFeedbackPrompts {
+
+    static final String NONE = "(없음)";
+
+    private static final Map<InterviewCategory, String> CATEGORY_LABELS =
+            Map.of(
+                    InterviewCategory.STRUCTURE, "구조",
+                    InterviewCategory.TECH_CHOICE, "기술 선택 이유",
+                    InterviewCategory.FLOW, "핵심 흐름",
+                    InterviewCategory.LIMITATION, "한계와 개선",
+                    InterviewCategory.NOT_MINE, "내가 안 만든 부분");
+
+    private InterviewFeedbackPrompts() {}
+
+    /**
+     * @param question {@code [범주] 질문}
+     * @param keyPoints {@code 1. …} 번호 목록
+     * @param concepts {@code id | name | contextNote} 줄. 없으면 {@link #NONE}
+     * @param evidence 줄 번호를 붙여 구분자로 감싼 근거 코드. 없으면 {@link #NONE}
+     * @param answer 구분자를 바꿔 넣은 내 답
+     * @param keyPointCount 핵심 포인트 수. 응답의 {@code coveredPoints}는 1..이 수 안에서만 받는다
+     * @param conceptIds 개념 목록에 넣은 카드 id. 응답의 개념 번호는 이 안에서만 받는다
+     */
+    public record Input(
+            String question,
+            String keyPoints,
+            String concepts,
+            String evidence,
+            String answer,
+            int keyPointCount,
+            Set<Long> conceptIds) {}
+
+    /**
+     * @param question 피드백할 질문
+     * @param files 분석의 선별 파일 (근거 원문)
+     * @param linked 분석에 연결된 개념 (숨김 포함, 여기서 거른다)
+     * @param answer 내 답
+     */
+    public static Input input(
+            InterviewQuestionRow question,
+            List<AnalysisFile> files,
+            List<LinkedConcept> linked,
+            String answer,
+            InterviewFeedbackProperties props) {
+        List<String> points = List.of(question.getKeyPoints());
+        StringBuilder keyPoints = new StringBuilder();
+        for (int i = 0; i < points.size(); i++) {
+            if (i > 0) {
+                keyPoints.append('\n');
+            }
+            keyPoints.append(i + 1).append(". ").append(oneLine(points.get(i)));
+        }
+
+        Set<Long> questionConcepts = new HashSet<>();
+        for (Long id : question.getConceptIds()) {
+            if (id != null) {
+                questionConcepts.add(id);
+            }
+        }
+        List<LinkedConcept> listed =
+                linked.stream()
+                        .filter(c -> questionConcepts.contains(c.conceptId()))
+                        .filter(c -> !ConceptStatus.HIDDEN.name().equals(c.status()))
+                        .collect(
+                                Collectors.toMap(
+                                        LinkedConcept::conceptId,
+                                        Function.identity(),
+                                        (a, b) -> a,
+                                        LinkedHashMap::new))
+                        .values()
+                        .stream()
+                        .toList();
+        Set<Long> conceptIds = new HashSet<>();
+        listed.forEach(c -> conceptIds.add(c.conceptId()));
+        String concepts =
+                listed.isEmpty()
+                        ? NONE
+                        : listed.stream()
+                                .map(
+                                        c ->
+                                                c.conceptId()
+                                                        + " | "
+                                                        + oneLine(c.name())
+                                                        + (c.contextNote() == null
+                                                                ? ""
+                                                                : " | " + oneLine(c.contextNote())))
+                                .collect(Collectors.joining("\n"));
+
+        String label =
+                Objects.requireNonNullElse(
+                        CATEGORY_LABELS.get(question.getCategory()),
+                        String.valueOf(question.getCategory()));
+        return new Input(
+                escapeDelimiters("[" + label + "] " + oneLine(question.getQuestion())),
+                escapeDelimiters(keyPoints.toString()),
+                escapeDelimiters(concepts),
+                evidence(question.getEvidence(), files, props),
+                escapeDelimiters(answer),
+                points.size(),
+                Set.copyOf(conceptIds));
+    }
+
+    /**
+     * 근거마다 줄 범위 앞뒤로 {@code contextLines}줄을 더한 원문에 실제 줄 번호를 붙인다. 근거 하나는 {@code maxLines}줄까지, 합계는
+     * {@code maxChars}까지 넣고(첫 근거는 항상 넣는다), 지워진 파일이나 파일을 넘는 시작 줄은 건너뛴다.
+     */
+    static String evidence(
+            InterviewEvidence[] evidence,
+            List<AnalysisFile> files,
+            InterviewFeedbackProperties props) {
+        Map<Long, AnalysisFile> byId =
+                files.stream()
+                        .filter(f -> f.getId() != null)
+                        .collect(Collectors.toMap(AnalysisFile::getId, f -> f, (a, b) -> a));
+        List<String> blocks = new ArrayList<>();
+        int total = 0;
+        for (InterviewEvidence e : evidence) {
+            AnalysisFile file = byId.get(e.fileId());
+            if (file == null || file.getContent() == null) {
+                continue;
+            }
+            List<String> lines = file.getContent().lines().toList();
+            if (e.startLine() < 1 || e.startLine() > lines.size()) {
+                continue;
+            }
+            int from = Math.max(1, e.startLine() - props.evidenceContextLines());
+            int to =
+                    Math.min(
+                            lines.size(),
+                            Math.max(e.startLine(), e.endLine()) + props.evidenceContextLines());
+            to = Math.min(to, from + props.evidenceMaxLines() - 1);
+            StringBuilder code = new StringBuilder();
+            for (int n = from; n <= to; n++) {
+                if (n > from) {
+                    code.append('\n');
+                }
+                code.append(n).append(": ").append(lines.get(n - 1));
+            }
+            String block =
+                    "<<<EVIDENCE path=%s lines=%d-%d>>>\n%s\n<<<END EVIDENCE>>>"
+                            .formatted(
+                                    escapeDelimiters(file.getPath()),
+                                    from,
+                                    to,
+                                    escapeDelimiters(code.toString()));
+            if (!blocks.isEmpty() && total + block.length() > props.evidenceMaxChars()) {
+                break;
+            }
+            blocks.add(block);
+            total += block.length();
+        }
+        return blocks.isEmpty() ? NONE : String.join("\n\n", blocks);
+    }
+
+    private static String oneLine(String value) {
+        return value == null ? "" : value.replaceAll("\\R", " ");
+    }
+}

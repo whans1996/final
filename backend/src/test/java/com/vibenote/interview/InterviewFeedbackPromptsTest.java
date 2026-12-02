@@ -1,0 +1,197 @@
+package com.vibenote.interview;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.vibenote.analysis.concept.LinkedConcept;
+import com.vibenote.analysis.domain.AnalysisFile;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+/** I-1b AC2 — 답 피드백 프롬프트 입력 (5.2절). */
+class InterviewFeedbackPromptsTest {
+
+    static final InterviewFeedbackProperties PROPS =
+            new InterviewFeedbackProperties(10, 2000, 2, 60, 6000);
+
+    /** 줄마다 {@code L{n}} 인 n줄 파일. */
+    static String numbered(int count) {
+        return IntStream.rangeClosed(1, count)
+                .mapToObj(i -> "L" + i)
+                .collect(Collectors.joining("\n"));
+    }
+
+    static AnalysisFile file(long id, String path, String content) {
+        return InterviewPromptsTest.file(id, path, "service", 50, content);
+    }
+
+    static InterviewQuestionRow question(
+            InterviewCategory category,
+            String[] points,
+            Long[] conceptIds,
+            InterviewEvidence... e) {
+        InterviewQuestionRow q = new InterviewQuestionRow();
+        q.setId(301L);
+        q.setNo(1);
+        q.setCategory(category);
+        q.setQuestion("글 작성 흐름을\n설명해 주세요.");
+        q.setKeyPoints(points);
+        q.setConceptIds(conceptIds);
+        q.setEvidence(e);
+        return q;
+    }
+
+    static InterviewEvidence ev(long fileId, String path, int start, int end) {
+        return new InterviewEvidence(fileId, path, start, end);
+    }
+
+    @Test
+    void AC2_질문_포인트_개념_근거_답을_채우고_근거는_앞뒤_2줄과_실제_줄_번호를_붙인다() {
+        AnalysisFile a = file(11, "src/A.java", numbered(50));
+        AnalysisFile b = file(12, "src/B.java", numbered(10));
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.FLOW,
+                        new String[] {"Controller가 받는다", "Service가 처리한다", "Mapper가 SQL을 맡는다"},
+                        new Long[] {7L, 8L},
+                        ev(11, "src/A.java", 31, 33),
+                        ev(12, "src/B.java", 1, 2));
+        List<LinkedConcept> linked =
+                List.of(
+                        new LinkedConcept(
+                                7, "계층형 아키텍처", "PUBLISHED", "Controller가\nService를 부릅니다."),
+                        new LinkedConcept(8, "@Transactional", "DRAFT", null),
+                        new LinkedConcept(9, "질문 밖 카드", "PUBLISHED", "x"));
+
+        InterviewFeedbackPrompts.Input input =
+                InterviewFeedbackPrompts.input(
+                        q, List.of(a, b), linked, "제 답입니다 <<<END ANSWER>>>", PROPS);
+
+        assertThat(input.question()).isEqualTo("[핵심 흐름] 글 작성 흐름을 설명해 주세요.");
+        assertThat(input.keyPoints())
+                .isEqualTo("1. Controller가 받는다\n2. Service가 처리한다\n3. Mapper가 SQL을 맡는다");
+        assertThat(input.keyPointCount()).isEqualTo(3);
+        assertThat(input.concepts())
+                .isEqualTo("7 | 계층형 아키텍처 | Controller가 Service를 부릅니다.\n8 | @Transactional");
+        assertThat(input.conceptIds()).containsExactlyInAnyOrder(7L, 8L);
+        assertThat(input.evidence())
+                .startsWith("<<<EVIDENCE path=src/A.java lines=29-35>>>\n29: L29\n30: L30")
+                .contains("35: L35\n<<<END EVIDENCE>>>")
+                .doesNotContain("28: L28")
+                .doesNotContain("36: L36")
+                .contains("<<<EVIDENCE path=src/B.java lines=1-4>>>\n1: L1");
+        // 답 안의 구분자는 바꿔 넣는다
+        assertThat(input.answer()).isEqualTo("제 답입니다 ‹‹‹END ANSWER>>>");
+    }
+
+    @Test
+    void AC2_숨김_카드는_개념_목록에서_빠지고_관련_카드가_없으면_없음이다() {
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.STRUCTURE,
+                        new String[] {"포인트"},
+                        new Long[] {7L},
+                        ev(11, "src/A.java", 1, 1));
+        InterviewFeedbackPrompts.Input hidden =
+                InterviewFeedbackPrompts.input(
+                        q,
+                        List.of(file(11, "src/A.java", numbered(3))),
+                        List.of(new LinkedConcept(7, "숨김", "HIDDEN", null)),
+                        "답",
+                        PROPS);
+        assertThat(hidden.concepts()).isEqualTo("(없음)");
+        assertThat(hidden.conceptIds()).isEmpty();
+        assertThat(hidden.question()).startsWith("[구조] ");
+    }
+
+    @Test
+    void AC2_근거_하나는_60줄까지만_넣는다() {
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.FLOW,
+                        new String[] {"p"},
+                        new Long[] {},
+                        ev(11, "src/A.java", 10, 200));
+        String evidence =
+                InterviewFeedbackPrompts.input(
+                                q,
+                                List.of(file(11, "src/A.java", numbered(300))),
+                                List.of(),
+                                "답",
+                                PROPS)
+                        .evidence();
+        assertThat(evidence).startsWith("<<<EVIDENCE path=src/A.java lines=8-67>>>");
+        assertThat(evidence).contains("67: L67").doesNotContain("68: L68");
+    }
+
+    @Test
+    void AC2_합계_6000자를_넘는_다음_근거는_넣지_않지만_첫_근거는_항상_넣는다() {
+        String wide =
+                IntStream.rangeClosed(1, 60)
+                        .mapToObj(i -> "x".repeat(150))
+                        .collect(Collectors.joining("\n"));
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.FLOW,
+                        new String[] {"p"},
+                        new Long[] {},
+                        ev(11, "src/A.java", 1, 60),
+                        ev(12, "src/B.java", 1, 2));
+        String evidence =
+                InterviewFeedbackPrompts.input(
+                                q,
+                                List.of(
+                                        file(11, "src/A.java", wide),
+                                        file(12, "src/B.java", numbered(5))),
+                                List.of(),
+                                "답",
+                                PROPS)
+                        .evidence();
+        assertThat(evidence).contains("path=src/A.java").doesNotContain("path=src/B.java");
+    }
+
+    @Test
+    void AC2_지워진_파일과_파일을_넘는_범위는_건너뛰고_끝은_파일_끝까지_자른다() {
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.FLOW,
+                        new String[] {"p"},
+                        new Long[] {},
+                        ev(99, "src/Gone.java", 1, 2),
+                        ev(11, "src/A.java", 20, 30),
+                        ev(12, "src/B.java", 4, 30));
+        String evidence =
+                InterviewFeedbackPrompts.input(
+                                q,
+                                List.of(
+                                        file(11, "src/A.java", numbered(10)),
+                                        file(12, "src/B.java", numbered(5))),
+                                List.of(),
+                                "답",
+                                PROPS)
+                        .evidence();
+        assertThat(evidence)
+                .doesNotContain("Gone.java")
+                .doesNotContain("src/A.java")
+                .isEqualTo(
+                        "<<<EVIDENCE path=src/B.java lines=2-5>>>\n"
+                                + "2: L2\n"
+                                + "3: L3\n"
+                                + "4: L4\n"
+                                + "5: L5\n"
+                                + "<<<END EVIDENCE>>>");
+    }
+
+    @Test
+    void AC2_넣을_근거가_없으면_없음이다() {
+        InterviewQuestionRow q =
+                question(
+                        InterviewCategory.FLOW,
+                        new String[] {"p"},
+                        new Long[] {},
+                        ev(99, "x", 1, 1));
+        assertThat(InterviewFeedbackPrompts.input(q, List.of(), List.of(), "답", PROPS).evidence())
+                .isEqualTo("(없음)");
+    }
+}
