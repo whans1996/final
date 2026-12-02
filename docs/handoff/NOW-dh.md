@@ -18,7 +18,6 @@
 - ⚠️ AC1·AC2는 V25·생성본을 먼저 만든 뒤 테스트를 써서 red 확인을 건너뜀 (NcsUnitSeedTest는 바로 green)
 
 ## 바로 다음 할 일
-
 1. AC3 AI 초안 카드 저장 때 카테고리 기본 연결 (`ConceptExtractionService`·`category-defaults.json`), AC18~20 `ConceptCatalogFilter`
 2. FE AC13~17 (`NcsUnitPicker`·`ConceptNcsUnits`·LicensesView DS-10·관리자 동기화 버튼), 기획서·06 화면설계서·01 요구사항
 
