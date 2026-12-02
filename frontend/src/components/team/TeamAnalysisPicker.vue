@@ -37,7 +37,10 @@ const candidates = computed(() =>
   (analyses.value ?? []).filter((a) => a.status === 'DONE' && !props.sharedIds.includes(a.id)),
 )
 const selectable = computed(() => candidates.value.filter((a) => a.hasQuiz))
-const hasMore = computed(() => analyses.value !== null && analyses.value.length < total.value)
+// 불러온 쪽 수로 판단한다. 쪽 사이에 새 분석이 생겨 겹친 항목을 중복 제거하면 항목 수는 total에 닿지 않는다
+const hasMore = computed(
+  () => analyses.value !== null && page.value > 0 && page.value * PAGE_SIZE < total.value,
+)
 
 const latest = useLatestRequest()
 

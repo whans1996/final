@@ -166,4 +166,19 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     expect(options.map((o) => o.attributes('value'))).toEqual(['51'])
     expect(wrapper.find('[data-action="load-more"]').exists()).toBe(false)
   })
+
+  it('AC17 쪽 사이에 새 분석이 생겨 겹친 항목이 빠져도 마지막 쪽 뒤에는 더 보기가 사라진다', async () => {
+    const first = Array.from({ length: 50 }, (_, i) => analysis(i + 1))
+    // 두 번째 쪽을 부르기 전에 새 분석이 하나 생겨 50번이 한 칸 밀려 다시 온다
+    analysesApi.fetchAnalyses
+      .mockResolvedValueOnce({ items: first, total: 51 })
+      .mockResolvedValueOnce({ items: [analysis(50)], total: 51 })
+    const wrapper = mountPicker()
+
+    await open(wrapper)
+    await wrapper.find('[data-action="load-more"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="load-more"]').exists()).toBe(false)
+  })
 })
