@@ -80,6 +80,24 @@ class QuizAttemptReviewTest extends QuizTestSupport {
     }
 
     @Test
+    void K2b_AC9_능력단위로_담은_NCS_TODO도_정답으로_학습함이_되면_퀴즈로_완료된다() throws Exception {
+        long u = createUser("k2b9u");
+        long a = insertConcept("f14-test-k2b9-a", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        long planId = plan(u, a, "2026-11-25", "TODO");
+        jdbc.update("UPDATE review_plans SET reason = 'NCS' WHERE id = ?", planId);
+
+        submit(u, quiz, q.get(0), 0)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review.action").value("COMPLETED"));
+
+        Map<String, Object> row = planRow(planId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("done_via")).isEqualTo("QUIZ");
+    }
+
+    @Test
     void AC3_체크로_읽음이던_카드가_학습함이_되면_체크_계획이_퀴즈_완료로_바뀌고_review는_null이다() throws Exception {
         long u = createUser("l1c3c");
         long a = insertConcept("f14-test-l1c3-checked", "PUBLISHED");

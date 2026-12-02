@@ -3,7 +3,7 @@ import http from '@/api/http'
 // 복습 계획 (F-15, docs/specs/F-15-review-plan.md 3절). 로그인 필요 · 본인 계획만.
 
 /**
- * @typedef {{ id: number, planDate: string, status: 'TODO' | 'DONE', reason: 'WRONG' | 'WISH' | 'MANUAL' | 'INTERVIEW', doneAt: string | null, doneVia: 'CHECK' | 'QUIZ' | null, quizRequired: boolean, concept: object }} ReviewPlanItem
+ * @typedef {{ id: number, planDate: string, status: 'TODO' | 'DONE', reason: 'WRONG' | 'WISH' | 'MANUAL' | 'INTERVIEW' | 'NCS', doneAt: string | null, doneVia: 'CHECK' | 'QUIZ' | null, quizRequired: boolean, concept: object }} ReviewPlanItem
  */
 
 /**
@@ -39,4 +39,18 @@ export function updateReviewPlanStatus(id, status) {
 /** 삭제 (204). 남의·없는 계획은 404 REVIEW_PLAN_404. */
 export function deleteReviewPlan(id) {
   return http.delete(`/review-plans/${id}`).then(() => undefined)
+}
+
+/**
+ * 능력단위로 담기 (K-2b AC5, 200). 학습함이 아니고 계획이 없는 연결 카드를 내 수준 먼저 최대 5장 그 날짜(생략하면 내일)의 TODO(reason NCS)로
+ * 넣는다. 날짜가 범위 밖이면 400 COMMON_400, 없는 능력단위는 404 NCS_404.
+ * @param {string} code 능력단위 코드
+ * @param {{ planDate?: string }} [options]
+ * @returns {Promise<{ added: ReviewPlanItem[], skippedLearned: number, skippedPlanned: number, remaining: number }>}
+ */
+export function addNcsUnitPlans(code, { planDate } = {}) {
+  const body = planDate ? { planDate } : {}
+  return http
+    .post(`/review-plans/ncs-units/${encodeURIComponent(code)}`, body)
+    .then((res) => res.data)
 }

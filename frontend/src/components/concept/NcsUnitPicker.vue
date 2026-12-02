@@ -7,6 +7,8 @@ import { fetchNcsUnits } from '@/api/ncsUnits'
 const props = defineProps({
   /** 고른 능력단위 코드. 없으면 빈 문자열 */
   modelValue: { type: String, default: '' },
+  /** 절 제목 (K-2b 복습 계획 "능력단위로 담기"는 "능력단위 고르기") */
+  title: { type: String, default: '능력단위로 찾기' },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -68,7 +70,7 @@ const CHIP = 'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-
     class="mt-4 rounded-md border border-border bg-surface p-4"
     aria-labelledby="ncs-picker-title"
   >
-    <h2 id="ncs-picker-title" class="m-0 text-base font-semibold">능력단위로 찾기</h2>
+    <h2 id="ncs-picker-title" class="m-0 text-base font-semibold">{{ title }}</h2>
     <p v-if="loadFailed" class="mt-2 text-sm text-text-muted" data-role="ncs-error">
       능력단위를 불러오지 못했어요
     </p>

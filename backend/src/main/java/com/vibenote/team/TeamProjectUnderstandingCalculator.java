@@ -5,12 +5,15 @@ import com.vibenote.quiz.dto.LastAttemptResponse;
 import com.vibenote.team.domain.BaseAnalysis;
 import com.vibenote.team.domain.MemberAnswer;
 import com.vibenote.team.domain.QuestionFile;
+import com.vibenote.team.domain.QuestionNcsUnit;
 import com.vibenote.team.dto.CorrectCountResponse;
 import com.vibenote.team.dto.MemberModuleResponse;
 import com.vibenote.team.dto.TeamProjectAnalysisRefResponse;
 import com.vibenote.team.dto.TeamProjectMemberResponse;
 import com.vibenote.team.dto.TeamProjectModuleResponse;
+import com.vibenote.team.dto.TeamProjectNcsUnitResponse;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +23,7 @@ import java.util.Map;
  *
  * <p>멤버마다 자기 기준 분석 퀴즈의 문항을 레이어로 나누고(F-20b와 같은 레이어 순서, 알 수 없으면 {@code other}), 자기 최근 풀이의 정오를 센다. 파일이
  * 있는 문항은 담당 폴더 안이면 내 담당, 밖이면 안 만든 부분이다. 담당 폴더가 없으면 나누지 않는다(null). 팀 레이어는 푼 멤버들의 합이고, 합이 0인 레이어는 넣지
- * 않는다.
+ * 않는다. 능력단위(K-2b AC3)는 문항의 개념에 연결된 능력단위마다 같은 방식으로 더하고, 정답률 낮은 순으로 준다.
  */
 final class TeamProjectUnderstandingCalculator {
 
@@ -33,7 +36,8 @@ final class TeamProjectUnderstandingCalculator {
             int analyzedMemberCount,
             int solvedMemberCount,
             List<TeamProjectModuleResponse> modules,
-            List<TeamProjectMemberResponse> members) {}
+            List<TeamProjectMemberResponse> members,
+            List<TeamProjectNcsUnitResponse> ncsUnits) {}
 
     private TeamProjectUnderstandingCalculator() {}
 
@@ -43,6 +47,22 @@ final class TeamProjectUnderstandingCalculator {
             List<QuestionFile> questions,
             List<MemberAnswer> answers,
             Map<Long, List<String>> ownedByUser) {
+        return calculate(members, baseByUser, questions, answers, ownedByUser, List.of());
+    }
+
+    /** {@code questionNcsUnits}: 문항마다 개념에 연결된 능력단위 (문항 하나에 여러 행). */
+    static Result calculate(
+            List<Member> members,
+            Map<Long, BaseAnalysis> baseByUser,
+            List<QuestionFile> questions,
+            List<MemberAnswer> answers,
+            Map<Long, List<String>> ownedByUser,
+            List<QuestionNcsUnit> questionNcsUnits) {
+        Map<Long, List<QuestionNcsUnit>> ncsByQuestion = new HashMap<>();
+        for (QuestionNcsUnit n : questionNcsUnits) {
+            ncsByQuestion.computeIfAbsent(n.questionId(), k -> new ArrayList<>()).add(n);
+        }
+        Map<String, NcsTally> ncsTallies = new HashMap<>();
         Map<Long, List<QuestionFile>> questionsByQuiz = new HashMap<>();
         for (QuestionFile q : questions) {
             questionsByQuiz.computeIfAbsent(q.getQuizId(), k -> new ArrayList<>()).add(q);
@@ -92,6 +112,11 @@ final class TeamProjectUnderstandingCalculator {
             for (QuestionFile q : questionsByQuiz.getOrDefault(base.getQuizId(), List.of())) {
                 int layer = layerIndex(q.getLayer());
                 boolean ok = correctByQuestion.getOrDefault(q.getQuestionId(), false);
+                for (QuestionNcsUnit n : ncsByQuestion.getOrDefault(q.getQuestionId(), List.of())) {
+                    NcsTally tally = ncsTallies.computeIfAbsent(n.code(), k -> new NcsTally(n));
+                    tally.total++;
+                    if (ok) tally.correct++;
+                }
                 total[layer]++;
                 if (ok) correct[layer]++;
                 if (q.getPath() == null) continue;
@@ -144,7 +169,39 @@ final class TeamProjectUnderstandingCalculator {
                             teamTotal[i],
                             (int) Math.round(teamCorrect[i] * 100.0 / teamTotal[i])));
         }
-        return new Result(analyzed, solved, modules, results);
+        List<TeamProjectNcsUnitResponse> ncsUnits =
+                ncsTallies.values().stream()
+                        .map(NcsTally::toResponse)
+                        .sorted(
+                                Comparator.comparingInt(TeamProjectNcsUnitResponse::correctRate)
+                                        .thenComparing(
+                                                Comparator.comparingInt(
+                                                                TeamProjectNcsUnitResponse::total)
+                                                        .reversed())
+                                        .thenComparing(TeamProjectNcsUnitResponse::code))
+                        .toList();
+        return new Result(analyzed, solved, modules, results, ncsUnits);
+    }
+
+    /** 능력단위 하나의 정오 합. */
+    private static final class NcsTally {
+        private final QuestionNcsUnit unit;
+        private int correct;
+        private int total;
+
+        NcsTally(QuestionNcsUnit unit) {
+            this.unit = unit;
+        }
+
+        TeamProjectNcsUnitResponse toResponse() {
+            return new TeamProjectNcsUnitResponse(
+                    unit.code(),
+                    unit.name(),
+                    unit.subClass(),
+                    correct,
+                    total,
+                    (int) Math.round(correct * 100.0 / total));
+        }
     }
 
     private static TeamProjectAnalysisRefResponse analysisRef(BaseAnalysis base) {

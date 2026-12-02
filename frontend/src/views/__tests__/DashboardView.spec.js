@@ -120,6 +120,7 @@ describe('DashboardView (F-16 SC-04)', () => {
       total: 2,
     })
     learningApi.fetchLearningSummary.mockResolvedValue(learningSummary())
+    learningApi.fetchNcsProgress.mockResolvedValue([])
   })
 
   it('AC8 제목과 세 절을 각각 불러온다', async () => {
@@ -360,6 +361,58 @@ describe('DashboardView (F-16 SC-04)', () => {
 
       expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(2)
       expect(section(wrapper, 'learning-stats').exists()).toBe(true)
+    })
+  })
+
+  describe('K-2b', () => {
+    const unit = (code, partial = {}) => ({
+      code,
+      name: `능력단위 ${code}`,
+      level: 3,
+      subClass: '응용SW엔지니어링',
+      conceptCount: 4,
+      learnedCount: 1,
+      readCount: 0,
+      wrongNoteCount: 0,
+      progress: 25,
+      ...partial,
+    })
+
+    it('AC10 능력단위별 이해도를 학습 현황과 따로 불러 진척 막대와 카드 목록 링크로 보여 준다', async () => {
+      learningApi.fetchNcsProgress.mockResolvedValue([
+        unit('A1', { progress: 0, learnedCount: 0, wrongNoteCount: 2 }),
+        unit('B2'),
+      ])
+      const { wrapper } = await mountView()
+      const panel = section(wrapper, 'ncs-progress')
+
+      expect(learningApi.fetchNcsProgress).toHaveBeenCalledTimes(1)
+      expect(panel.find('h2').text()).toBe('능력단위별 이해도')
+      const rows = panel.findAll('[data-ncs-progress]')
+      expect(rows.map((r) => r.attributes('data-ncs-progress'))).toEqual(['A1', 'B2'])
+      expect(rows[0].find('[data-role="wrong-badge"]').text()).toBe('오답 2')
+      expect(rows[1].find('[data-role="wrong-badge"]').exists()).toBe(false)
+      expect(rows[1].find('[data-role="learned"]').text()).toBe('1/4장 학습')
+      expect(rows[1].find('[data-role="bar"]').attributes('style')).toContain('width: 25%')
+      expect(rows[0].find('[data-action="open-ncs-unit"]').attributes('href')).toBe(
+        '/concepts?ncsUnit=A1',
+      )
+    })
+
+    it('AC10 비어 있으면 안내 문구, 실패하면 이 절만 다시 시도', async () => {
+      const { wrapper } = await mountView()
+      expect(section(wrapper, 'ncs-progress').text()).toContain('아직 학습한 능력단위가 없어요.')
+
+      learningApi.fetchNcsProgress.mockRejectedValueOnce(
+        apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+      )
+      const again = (await mountView()).wrapper
+      const panel = section(again, 'ncs-progress')
+      expect(panel.find('[role="alert"]').text()).toContain('서버 오류')
+      expect(section(again, 'learning-stats').exists()).toBe(true)
+      await panel.find('[role="alert"] button').trigger('click')
+      await flushPromises()
+      expect(section(again, 'ncs-progress').find('[role="alert"]').exists()).toBe(false)
     })
   })
 })

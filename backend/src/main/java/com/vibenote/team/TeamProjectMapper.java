@@ -4,6 +4,7 @@ import com.vibenote.team.domain.BaseAnalysis;
 import com.vibenote.team.domain.MemberAnswer;
 import com.vibenote.team.domain.Ownership;
 import com.vibenote.team.domain.QuestionFile;
+import com.vibenote.team.domain.QuestionNcsUnit;
 import com.vibenote.team.domain.TeamProject;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -46,6 +47,9 @@ public interface TeamProjectMapper {
 
     /** 퀴즈들의 문항과 파일 레이어·경로. */
     List<QuestionFile> findQuestionFiles(@Param("quizIds") List<Long> quizIds);
+
+    /** 퀴즈들의 문항마다 개념에 연결된 NCS 능력단위 (K-2b AC3). 개념이 없거나 숨긴 카드면 행이 없다. */
+    List<QuestionNcsUnit> findQuestionNcsUnits(@Param("quizIds") List<Long> quizIds);
 
     /** 기준 분석마다 그 멤버 자신이 그 퀴즈에 낸 가장 최근 풀이의 답. */
     List<MemberAnswer> findLatestOwnAnswers(@Param("bases") List<BaseAnalysis> bases);

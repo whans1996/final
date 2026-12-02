@@ -42,6 +42,7 @@
       - 퀴즈 필요: 푼 문항이 있고 푼 문항의 마지막 답이 모두 정답이면 학습함
       - 퀴즈 필요 아님: 복습 완료나 맞힌 기록(삭제한 분석 포함)이 있으면 학습함
       - 읽음: 퀴즈 필요이고 복습을 완료했지만 학습함이 아님
+      wrong_count는 열 수 있는 문항 중 마지막 답이 오답인 수 (= 오답 노트에 있는 그 개념의 문항 수, K-2b).
     -->
     <sql id="conceptStates">
         WITH ls_quiz AS (
@@ -74,7 +75,8 @@
                CASE WHEN qc.concept_id IS NOT NULL THEN qc.answered &gt; 0 AND qc.wrong = 0
                     ELSE ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL END AS learned,
                qc.concept_id IS NOT NULL AND ch.concept_id IS NOT NULL
-                   AND NOT (qc.answered &gt; 0 AND qc.wrong = 0) AS read_only
+                   AND NOT (qc.answered &gt; 0 AND qc.wrong = 0) AS read_only,
+               COALESCE(qc.wrong, 0) AS wrong_count
         FROM ls_touched tc
         LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
         LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
@@ -113,6 +115,39 @@
         SELECT COALESCE(SUM(s.learned), 0) AS learned_count, COALESCE(SUM(s.read_only), 0) AS read_count
         FROM (<include refid="conceptStates"/>) s
         JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
+    </select>
+
+    <resultMap id="ncsProgress" type="com.vibenote.learning.domain.NcsProgressRow">
+        <constructor>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="level" javaType="_int"/>
+            <arg column="sub_class" javaType="java.lang.String"/>
+            <arg column="concept_count" javaType="_long"/>
+            <arg column="learned_count" javaType="_long"/>
+            <arg column="read_count" javaType="_long"/>
+            <arg column="wrong_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!--
+      K-2b AC1 내가 만난(학습함·읽음·퀴즈 필요인 공개 카드가 있는) 능력단위마다 학습 집계. 정렬은 서비스가 한다.
+      concept_count는 그 능력단위에 연결된 공개 카드 전체 수다.
+    -->
+    <select id="findNcsProgress" resultMap="ncsProgress">
+        SELECT u.code, u.name, u.level, u.sub_class,
+               (SELECT COUNT(*)
+                FROM concept_ncs_units cl
+                JOIN concepts cc ON cc.id = cl.concept_id AND cc.status = 'PUBLISHED'
+                WHERE cl.ncs_code = u.code) AS concept_count,
+               SUM(s.learned) AS learned_count,
+               SUM(s.read_only) AS read_count,
+               SUM(s.wrong_count) AS wrong_count
+        FROM (<include refid="conceptStates"/>) s
+        JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
+        JOIN concept_ncs_units l ON l.concept_id = s.concept_id
+        JOIN ncs_units u ON u.code = l.ncs_code
+        GROUP BY u.code, u.name, u.level, u.sub_class
     </select>
 
     <select id="findQuizRequiredConceptIds" resultType="long">

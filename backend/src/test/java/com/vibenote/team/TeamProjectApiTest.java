@@ -646,6 +646,114 @@ class TeamProjectApiTest extends TeamTestSupport {
                 .andExpect(jsonPath("$.code").value("TEAM_404"));
     }
 
+    // ── K-2b AC3·AC4 (능력단위별 팀 이해도) ──
+
+    private void insertNcsUnit(String code, String name) {
+        jdbc.update(
+                "INSERT INTO ncs_units (code, name, level, definition, large_class, middle_class,"
+                        + " small_class, sub_class) VALUES (?, ?, 5, '정의', '정보통신', '정보기술',"
+                        + " '정보기술개발', '응용SW엔지니어링')",
+                code,
+                name);
+    }
+
+    /** ac7의 개념(이름 c1·c2·c3·c5)을 능력단위에 연결한다. */
+    private void linkNcs(String conceptName, String... codes) {
+        long conceptId =
+                jdbc.queryForObject(
+                        "SELECT id FROM concepts WHERE name = ?",
+                        Long.class,
+                        "t1a-test-" + conceptName);
+        for (String code : codes) {
+            jdbc.update(
+                    "INSERT INTO concept_ncs_units (concept_id, ncs_code) VALUES (?, ?)",
+                    conceptId,
+                    code);
+        }
+    }
+
+    /** c1·c2·c5 → 서버·인터페이스, c3 → 화면. q4는 개념 없음. */
+    private long[] k2bAc3() {
+        long[] s = ac7();
+        insertNcsUnit("K2BT_SERVER", "서버프로그램 구현");
+        insertNcsUnit("K2BT_IFACE", "인터페이스 구현");
+        insertNcsUnit("K2BT_UI", "화면 구현");
+        for (String c : new String[] {"c1", "c2", "c5"}) {
+            linkNcs(c, "K2BT_SERVER", "K2BT_IFACE");
+        }
+        linkNcs("c3", "K2BT_UI");
+        return s;
+    }
+
+    @Test
+    void K2b_AC3_문항_개념_능력단위로_묶어_팀_정답률을_준다() throws Exception {
+        long[] s = k2bAc3();
+        long team = s[0], p = s[1], w = s[4];
+        // 개념 카드가 DRAFT여도 센다
+        jdbc.update("UPDATE concepts SET status = 'DRAFT' WHERE name = 't1a-test-c5'");
+
+        perform(get(PROJECT, team, p), w)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ncsUnits", hasSize(3)))
+                .andExpect(jsonPath("$.ncsUnits[0].code").value("K2BT_IFACE"))
+                .andExpect(jsonPath("$.ncsUnits[0].name").value("인터페이스 구현"))
+                .andExpect(jsonPath("$.ncsUnits[0].subClass").value("응용SW엔지니어링"))
+                .andExpect(jsonPath("$.ncsUnits[0].correct").value(1))
+                .andExpect(jsonPath("$.ncsUnits[0].total").value(3))
+                .andExpect(jsonPath("$.ncsUnits[0].correctRate").value(33))
+                .andExpect(jsonPath("$.ncsUnits[1].code").value("K2BT_SERVER"))
+                .andExpect(jsonPath("$.ncsUnits[1].total").value(3))
+                .andExpect(jsonPath("$.ncsUnits[2].code").value("K2BT_UI"))
+                .andExpect(jsonPath("$.ncsUnits[2].correct").value(1))
+                .andExpect(jsonPath("$.ncsUnits[2].total").value(1))
+                .andExpect(jsonPath("$.ncsUnits[2].correctRate").value(100))
+                // 기존 레이어 집계는 그대로
+                .andExpect(jsonPath("$.modules", hasSize(3)))
+                .andExpect(jsonPath("$.modules[0].total").value(3));
+    }
+
+    @Test
+    void K2b_AC4_숨긴_카드의_개념은_빼고_낮은_정답률_먼저_정렬한다() throws Exception {
+        long[] s = k2bAc3();
+        long team = s[0], p = s[1], u = s[2];
+        // V가 q5를 다시 풀어 맞히면 서버·인터페이스 2/3 = 67, 화면은 숨겨 빠진다
+        jdbc.update("UPDATE concepts SET status = 'HIDDEN' WHERE name = 't1a-test-c3'");
+        long v = s[3];
+        long q5 =
+                jdbc.queryForObject(
+                        "SELECT q.id FROM quiz_questions q JOIN concepts c ON c.id = q.concept_id"
+                                + " WHERE c.name = 't1a-test-c5'",
+                        Long.class);
+        long quiz2 =
+                jdbc.queryForObject(
+                        "SELECT quiz_id FROM quiz_questions WHERE id = ?", Long.class, q5);
+        insertAttempt(quiz2, v, BASE.plusHours(3), answers(q5, true));
+
+        perform(get(PROJECT, team, p), u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ncsUnits", hasSize(2)))
+                .andExpect(jsonPath("$.ncsUnits[0].code").value("K2BT_IFACE"))
+                .andExpect(jsonPath("$.ncsUnits[0].correct").value(2))
+                .andExpect(jsonPath("$.ncsUnits[0].correctRate").value(67))
+                .andExpect(jsonPath("$.ncsUnits[1].code").value("K2BT_SERVER"));
+    }
+
+    @Test
+    void K2b_AC4_아무도_풀지_않았으면_빈_목록이다() throws Exception {
+        long u = insertUser("t1au");
+        long team = insertTeam(u, "팀", "TEAM0001", BASE);
+        long p = insertTeamProject(team, u, URL, BASE);
+        long a = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE);
+        long file = insertFile(a, "backend/A.java", "controller");
+        question(insertQuiz(a), a, file, "c9");
+        insertNcsUnit("K2BT_SERVER", "서버프로그램 구현");
+        linkNcs("c9", "K2BT_SERVER");
+
+        perform(get(PROJECT, team, p), u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ncsUnits", hasSize(0)));
+    }
+
     // ── AC9 ──
 
     @Test

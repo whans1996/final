@@ -11,6 +11,7 @@ import com.vibenote.team.domain.BaseAnalysis;
 import com.vibenote.team.domain.MemberAnswer;
 import com.vibenote.team.domain.Ownership;
 import com.vibenote.team.domain.QuestionFile;
+import com.vibenote.team.domain.QuestionNcsUnit;
 import com.vibenote.team.domain.Team;
 import com.vibenote.team.domain.TeamProject;
 import com.vibenote.team.dto.CreateTeamProjectRequest;
@@ -113,7 +114,7 @@ public class TeamProjectService {
                 .toList();
     }
 
-    /** 멤버마다 기준 분석과 자기 최근 풀이로 레이어별·내 담당별 이해도를 계산한다 (AC7·AC8). */
+    /** 멤버마다 기준 분석과 자기 최근 풀이로 레이어별·내 담당별·능력단위별(K-2b) 이해도를 계산한다 (AC7·AC8). */
     @Transactional(readOnly = true)
     public TeamProjectDetailResponse detail(long teamId, long userId, long teamProjectId) {
         userService.getActiveMember(userId);
@@ -138,6 +139,11 @@ public class TeamProjectService {
                                 withQuiz.stream().map(BaseAnalysis::getQuizId).toList());
         List<MemberAnswer> answers =
                 withQuiz.isEmpty() ? List.of() : teamProjectMapper.findLatestOwnAnswers(withQuiz);
+        List<QuestionNcsUnit> questionNcsUnits =
+                withQuiz.isEmpty()
+                        ? List.of()
+                        : teamProjectMapper.findQuestionNcsUnits(
+                                withQuiz.stream().map(BaseAnalysis::getQuizId).toList());
         Map<Long, List<String>> ownedByUser = new HashMap<>();
         for (Ownership o : teamProjectMapper.findOwnerships(teamProjectId)) {
             ownedByUser.computeIfAbsent(o.getUserId(), k -> new ArrayList<>()).add(o.getPath());
@@ -145,7 +151,7 @@ public class TeamProjectService {
 
         Result result =
                 TeamProjectUnderstandingCalculator.calculate(
-                        members, baseByUser, questions, answers, ownedByUser);
+                        members, baseByUser, questions, answers, ownedByUser, questionNcsUnits);
         BaseAnalysis mine = baseByUser.get(userId);
         return new TeamProjectDetailResponse(
                 project.getId(),
@@ -157,7 +163,8 @@ public class TeamProjectService {
                 result.solvedMemberCount(),
                 result.modules(),
                 result.members(),
-                new TeamProjectMeResponse(userId, mine == null ? null : mine.getAnalysisId()));
+                new TeamProjectMeResponse(userId, mine == null ? null : mine.getAnalysisId()),
+                result.ncsUnits());
     }
 
     /** 팀 프로젝트와 담당 폴더(FK CASCADE)를 지운다. 팀원들의 분석·풀이는 그대로다 (AC4). */

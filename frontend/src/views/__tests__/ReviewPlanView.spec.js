@@ -3,9 +3,11 @@ import { flushPromises } from '@vue/test-utils'
 import ReviewPlanView from '@/views/reviewplan/ReviewPlanView.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
+import NcsPlanAdder from '@/components/reviewplan/NcsPlanAdder.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as recommendationsApi from '@/api/recommendations'
 import * as challengesApi from '@/api/challenges'
+import * as ncsApi from '@/api/ncsUnits'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
@@ -14,6 +16,7 @@ import { POP_MS } from '@/utils/reward'
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/recommendations')
 vi.mock('@/api/challenges')
+vi.mock('@/api/ncsUnits')
 
 function concept(id, name) {
   return {
@@ -728,5 +731,32 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
       expect(wrapper.find('[data-burst]').exists()).toBe(true)
     })
+  })
+})
+
+describe('ReviewPlanView 능력단위로 담기 (K-2b AC12)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC12 능력단위로 담기에 서버 기준 오늘을 넘기고, 담으면 지금 기간을 다시 불러온다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const { wrapper } = await mountView()
+
+    const section = wrapper.get('[data-section="ncs-add"]')
+    expect(section.get('summary').text()).toBe('능력단위로 담기')
+    // 열기 전에는 마운트하지 않아 능력단위 목록을 부르지 않는다
+    expect(wrapper.findComponent(NcsPlanAdder).exists()).toBe(false)
+    expect(ncsApi.fetchNcsUnits).not.toHaveBeenCalled()
+
+    section.element.open = true
+    await section.trigger('toggle')
+    const adder = wrapper.findComponent(NcsPlanAdder)
+    expect(adder.props('today')).toBe('2026-11-20')
+    expect(ncsApi.fetchNcsUnits).toHaveBeenCalledTimes(1)
+
+    adder.vm.$emit('added')
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(2)
   })
 })

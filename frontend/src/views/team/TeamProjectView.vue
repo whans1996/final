@@ -12,6 +12,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.vue'
+import NcsUnderstandingBars from '@/components/team/NcsUnderstandingBars.vue'
 import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
 import TeamProjectMembersTable from '@/components/team/TeamProjectMembersTable.vue'
 import { levelLabel, safeSourceLink } from '@/components/project/projectLabels'
@@ -228,6 +229,15 @@ async function onOwnershipSaved() {
             <h2 class="mt-2 text-lg">멤버별</h2>
             <TeamProjectMembersTable :layers="layers" :members="project.members" />
           </template>
+        </section>
+
+        <section
+          v-if="project.ncsUnits?.length > 0"
+          class="flex flex-col gap-3"
+          data-section="ncs-units"
+        >
+          <h2 class="text-lg">능력단위별 이해도</h2>
+          <NcsUnderstandingBars :units="project.ncsUnits" />
         </section>
       </template>
     </AsyncState>

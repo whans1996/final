@@ -77,6 +77,27 @@
         ORDER BY q.quiz_id, q.id
     </select>
 
+    <resultMap id="questionNcsUnit" type="com.vibenote.team.domain.QuestionNcsUnit">
+        <constructor>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="sub_class" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- K-2b AC3 문항 → 개념 → 연결 능력단위. 카드 상태는 숨김(HIDDEN)만 뺀다 (AI 초안 DRAFT 카드도 기본 연결이 있다) -->
+    <select id="findQuestionNcsUnits" resultMap="questionNcsUnit">
+        SELECT q.id AS question_id, u.code, u.name, u.sub_class
+        FROM quiz_questions q
+        JOIN concepts c ON c.id = q.concept_id AND c.status &lt;&gt; 'HIDDEN'
+        JOIN concept_ncs_units l ON l.concept_id = c.id
+        JOIN ncs_units u ON u.code = l.ncs_code
+        WHERE q.quiz_id IN
+        <foreach collection="quizIds" item="quizId" open="(" separator="," close=")">#{quizId}</foreach>
+        ORDER BY q.id, u.code
+    </select>
+
     <resultMap id="memberAnswer" type="com.vibenote.team.domain.MemberAnswer">
         <constructor>
             <arg column="user_id" javaType="_long"/>
