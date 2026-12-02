@@ -491,7 +491,6 @@ erDiagram
 | V20 | `analysis_files.content_hash`(SHA-256 STORED 생성 열, 기존 행도 바로 채워짐)·`change_type`·`explanation_reused`, `analyses.base_analysis_id`·`base_version_id`(FK SET NULL)·`removed_files`·`removed_paths`, `analysis_concepts.new_in_version` (기존 행: 기준 없음 = NULL·FALSE) | P-1b |
 | V21 | `analysis_files.why_this_way`·`common_misconception` TEXT NULL (기존 행은 NULL) | F-27b |
 | V22 | `team_projects`(UNIQUE `(team_id, source_url)`), `team_project_ownerships`(PK `(team_project_id, user_id, position)`) | T-1a |
-| V24 | `interview_answers`(질문 FK CASCADE, 인덱스 `(question_id, id)`·`status`·`(user_id, created_at)`), `review_plans.reason`에 `INTERVIEW` 추가 | I-1b |
 | V25 | `ncs_units`(PK `code`, 인덱스 `sub_class`), `concept_ncs_units`(PK `(concept_id, ncs_code)`, 인덱스 `ncs_code`, 카드 FK CASCADE) | K-2a |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
