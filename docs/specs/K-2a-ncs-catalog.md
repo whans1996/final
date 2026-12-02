@@ -155,7 +155,7 @@
 
 ## 4. DB 변경·데이터
 
-- Flyway: `V24__ncs_units.sql` (T-1b가 `V23__interview_owned_paths.sql`을 쓴다. 번호는 구현 시작 때 `node scripts/next-migration.mjs`로 다시 확인)
+- Flyway: `V25__ncs_units.sql` (I-1b가 `V24__interview_answers.sql`을 먼저 머지해 V25. 12-02 구현 시작 때 `node scripts/next-migration.mjs`로 확인)
 
 ```sql
 CREATE TABLE ncs_units (
@@ -200,6 +200,8 @@ CREATE TABLE concept_ncs_units (
 | cs | 응용SW 기초 기술 활용 (2001020232_23v5), 자료구조 활용 (2001020235_23v1) |
 
 카드별 예외(예: 테스트 카드 → 단위테스트 실행 `2001040315_21v5`)는 frontmatter `ncs:`로 덮어쓴다. 예외를 몇 장에 적을지는 구현 때 카드 목록을 보고 정하고 PR에 표로 남긴다.
+
+> 구현 (12-02): 위 표는 `backend/src/main/resources/ncs/category-defaults.json` 한 곳에 두고 `seed-build.mjs`(AC2)와 AI 초안 카드 연결(AC3)이 함께 읽는다. 예외는 25장 (테스트 카드 4 → IT테스트 단위·통합·환경, DB 성능·설계 3 + N+1 → 성능확보·물리 설계·SQL응용, `#{}`·`${}`·HTTPS → SW개발 보안 구축 추가, 계층 구조·REST·OpenAPI → 애플리케이션·인터페이스 설계, Flyway·Dockerfile → 배포·패키징, git 3 → 개발 환경 운영 지원, cs 중 자료구조가 아닌 8 → 응용SW 기초 기술 활용만).
 
 - 개념 추출 카탈로그의 스택 탐지 규칙 (AC18, 선별 파일 경로만 본다. LLM·DB 없음):
 
@@ -279,9 +281,9 @@ CREATE TABLE concept_ncs_units (
 
 ## 11. 구현 체크리스트
 
-- [ ] 브랜치 `feature/K-2a-ncs-catalog`
-- [ ] `scripts/ncs-fetch.mjs` + 스냅샷 `data/ncs/ncs-units.json` (사람이 키를 `~/.vibenote/.env`에 넣은 뒤 실행)
-- [ ] Flyway `V24__ncs_units.sql` + `seed-build.mjs` 확장 → `R__seed_ncs_units.sql`
+- [x] 브랜치 `feature/K-2a-ncs-catalog`
+- [x] `scripts/ncs-fetch.mjs` + 스냅샷 `data/ncs/ncs-units.json` (12-02 받음: 15,520건 → 6종·구버전 제외 91건)
+- [x] Flyway `V25__ncs_units.sql` + `seed-build.mjs` 확장 → `R__seed_ncs_units.sql`
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 구현 (green)
 - [ ] FE 구현 (green)

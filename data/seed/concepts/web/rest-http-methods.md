@@ -3,6 +3,7 @@ name: REST API와 HTTP 메서드
 category: web
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc9110.html
+ncs: 2001020212_23v6, 2001020218_23v6
 ---
 
 ## summary

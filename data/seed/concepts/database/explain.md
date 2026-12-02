@@ -3,6 +3,7 @@ name: EXPLAIN 실행 계획
 category: database
 difficulty: JUNIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/explain-output.html
+ncs: 2001020414_19v4, 2001020408_19v4
 ---
 
 ## summary

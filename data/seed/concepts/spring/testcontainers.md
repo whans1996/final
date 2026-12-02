@@ -3,6 +3,7 @@ name: Testcontainers 통합 테스트
 category: spring
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-boot/reference/testing/testcontainers.html
+ncs: 2001040316_21v5, 2001040321_21v5
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: Dockerfile과 멀티 스테이지 빌드
 category: tooling
 difficulty: JUNIOR
 reference: https://docs.docker.com/build/building/multi-stage/
+ncs: 2001020209_23v6, 2001020214_23v6
 ---
 
 ## summary

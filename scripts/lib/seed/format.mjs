@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../common.mjs';
-import { CHECKED_LANGS, DIFFICULTIES, FRONT_KEYS, LEVEL_SECTIONS, SECTIONS, UNCHECKED_LANGS, toRow } from './card.mjs';
+import { CHECKED_LANGS, DIFFICULTIES, FRONT_KEYS, LEVEL_SECTIONS, OPTIONAL_FRONT_KEYS, SECTIONS, UNCHECKED_LANGS, toRow } from './card.mjs';
 
 export const SEED_SRC = 'data/seed/concepts';
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
@@ -72,7 +72,8 @@ function checkCard(card, rules, add) {
 
   const f = card.front;
   for (const k of FRONT_KEYS) if (!Object.hasOwn(f, k)) err(k, `frontmatter에 ${k}가 없음`);
-  for (const k of Object.keys(f)) if (!FRONT_KEYS.includes(k)) err(k, `모르는 frontmatter 키 (허용: ${FRONT_KEYS.join('·')})`);
+  const keys = [...FRONT_KEYS, ...OPTIONAL_FRONT_KEYS];
+  for (const k of Object.keys(f)) if (!keys.includes(k)) err(k, `모르는 frontmatter 키 (허용: ${keys.join('·')})`);
   for (const s of SECTIONS) if (!Object.hasOwn(card.sections, s)) err(s, `## ${s} 섹션이 없음`);
   const allowed = [...SECTIONS, ...Object.keys(LEVEL_SECTIONS)];
   for (const s of Object.keys(card.sections)) if (!allowed.includes(s)) err(s, `모르는 섹션 ## ${s} (허용: ${allowed.join('·')})`);

@@ -3,6 +3,7 @@ name: OpenAPI 문서화 (springdoc)
 category: web
 difficulty: BEGINNER
 reference: https://springdoc.org/
+ncs: 2001020212_23v6, 2001020218_23v6
 ---
 
 ## summary

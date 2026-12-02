@@ -3,6 +3,7 @@ name: git rebase와 merge 고르기
 category: tooling
 difficulty: JUNIOR
 reference: https://git-scm.com/docs/git-rebase
+ncs: 2001020233_23v5, 2001020234_23v2
 ---
 
 ## summary

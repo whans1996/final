@@ -3,6 +3,7 @@ name: #{}와 ${}의 차이 (SQL 인젝션)
 category: mybatis
 difficulty: JUNIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
+ncs: 2001020205_23v6, 2001020611_25v6
 ---
 
 ## summary
