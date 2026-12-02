@@ -1,4 +1,4 @@
-// I-1a 면접 질문 응답 예시 (docs/specs/I-1a-interview-prep.md 3절). 테스트용으로 직접 만든 값이다.
+// I-1a 면접 질문 응답 예시 (docs/specs/I-1a-interview-prep.md 3절, T-1b ownedPaths). 테스트용으로 직접 만든 값이다.
 
 export function question(partial = {}) {
   return {
@@ -24,6 +24,7 @@ export function interview(partial = {}) {
     errorMessage: null,
     regenerationsLeft: 2,
     generatedAt: null,
+    ownedPaths: null,
     questions: null,
     ...partial,
   }

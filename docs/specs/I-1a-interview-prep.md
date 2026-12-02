@@ -121,7 +121,7 @@ AI로 만든 프로젝트를 포트폴리오로 내는 지망생은 면접의 "�
 ```
 
 - `status`: `NONE`(요청한 적 없음) · `PENDING` · `DONE` · `FAILED`. `DONE`이 아니면 `questions`·`generatedAt`이 null, `FAILED`면 `errorCode`·`errorMessage`가 있다
-- `category`: `STRUCTURE`(구조) · `TECH_CHOICE`(기술 선택 이유) · `FLOW`(핵심 흐름) · `LIMITATION`(한계와 개선). `NOT_MINE`(내가 안 만든 부분)은 T-1b에서 더한다
+- `category`: `STRUCTURE`(구조) · `TECH_CHOICE`(기술 선택 이유) · `FLOW`(핵심 흐름) · `LIMITATION`(한계와 개선). `NOT_MINE`(내가 안 만든 부분)은 T-1b에서 더했다 (`docs/specs/T-1b-interview-not-mine.md`, 응답에 `ownedPaths`)
 - `regenerationsLeft` = 2 − 다시 만들기 사용 수 (최소 0)
 - 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`
 

@@ -32,7 +32,7 @@ T-1a에서 팀원은 팀 프로젝트마다 **담당 폴더**를 골랐다. T-1b
 |---|---|---|---|
 | AC1 | 회원 V의 분석 A(프로젝트 주소 `https://github.com/demo/study-mate`)가 있고, V가 팀 T(팀 프로젝트 P, 담당 `frontend/src/views`·`frontend/src/api`)와 T2(같은 주소 P2, 담당 `frontend/src/api`·`backend/src/main/java/com/demo/auth`)의 멤버일 때 | 담당 폴더를 찾으면 (`TeamOwnershipReader.findOwnedPaths(analysisId)`) | `["frontend/src/views", "frontend/src/api", "backend/src/main/java/com/demo/auth"]` (P id < P2 id). 다른 팀원 W의 담당 폴더는 섞이지 않는다. / 분석에 프로젝트가 없거나(ZIP), 같은 주소의 팀 프로젝트가 없거나, V가 담당 폴더를 고르지 않았거나, V가 그 팀을 탈퇴해 담당이 지워졌으면 빈 목록 |
 | AC2 | 선별 파일 4개(1 `frontend/src/views/Home.vue`, 2 `backend/.../ArticleController.java`, 3 `backend/.../ArticleService.java`, 4 `frontend/src/views/Edit.vue`)와 담당 폴더 `["frontend/src/views"]`일 때 | 프롬프트 입력을 만들면 (`InterviewPrompts.input(..., ownedPaths)`, 순수 함수) | 파일 목록 줄 끝에 담당 안이면 ` (내 담당)`, 밖이면 ` (팀원)`을 붙인다. `{{ownership}}`은 `담당 폴더:` 아래 `- frontend/src/views` 줄들과 `팀원이 만든 파일(코드 있음): 2, 3`이다. 코드 예산은 바뀐 파일(P-1b) → **담당 밖 파일을 파일 번호 순서로 앞에서 2개** → 나머지 순서로 채운다(코드는 파일 번호 순서로 둔다). 결과 `Input`의 `notMineFileNos`는 **코드를 넣은** 담당 밖 파일 번호 `{2, 3}`이고 `ownedPaths`는 넘긴 목록이다 |
-| AC3 | 담당 폴더가 빈 목록일 때 / 모든 선별 파일이 담당 안일 때 / 담당 안 파일이 하나도 없을 때 | 프롬프트 입력을 만들면 | 유효하지 않은 담당이다. 파일 목록에 표시를 붙이지 않고 `{{ownership}}`은 `(없음)`, `notMineFileNos`는 빈 집합, `ownedPaths`는 빈 목록이다. 코드 예산·순서는 I-1a·P-1b와 같다 (기존 `InterviewPromptsTest`가 그대로 통과) |
+| AC3 | 담당 폴더가 빈 목록일 때 / 모든 선별 파일이 담당 안일 때 / 담당 안 파일이 하나도 없을 때 / 코드 예산 때문에 담당 밖 파일에 코드를 하나도 넣지 못했을 때 | 프롬프트 입력을 만들면 | 유효하지 않은 담당이다. 파일 목록에 표시를 붙이지 않고 `{{ownership}}`은 `(없음)`, `notMineFileNos`는 빈 집합, `ownedPaths`는 빈 목록이다. 코드 예산·순서는 I-1a·P-1b와 같다 (기존 `InterviewPromptsTest`가 그대로 통과) |
 | AC4 | `notMineFileNos`가 `{2, 3}`일 때 | 응답을 검증하면 (`InterviewResponseParser`) | `category` `NOT_MINE`(대소문자 무시)을 받는다. 그 질문의 근거는 `fileNo`가 `notMineFileNos` 안인 것만 남기고(나머지 근거 규칙은 I-1a AC3), 남은 근거가 0개면 질문을 버린다. `NOT_MINE`은 응답 순서로 **3개까지만** 남기고 넘는 것은 버린다. 다른 범주의 근거는 담당과 상관없이 I-1a대로 받는다. / `notMineFileNos`가 비었을 때 `NOT_MINE` 질문은 모두 버린다 |
 | AC5 | 유효한 담당이 있는 분석의 면접이 `PENDING`일 때 / 담당이 없을 때 | 생성하면 (`InterviewGenerator.generate`) | 생성 시점에 AC1로 담당 폴더를 읽어 AC2 입력으로 1회 호출(형식 오류 재시도 규칙은 I-1a AC4 그대로)하고, 저장과 함께 `analysis_interviews.owned_paths`에 **그때 쓴 담당 폴더 목록**(유효할 때만, 아니면 NULL)을 같은 트랜잭션으로 기록한다. `NOT_MINE`이 하나도 남지 않아도 나머지가 5개 이상이면 `DONE`이다 / 담당이 없으면 I-1a와 같은 프롬프트로 만들고 `owned_paths`는 NULL. `FAILED`가 되면 `owned_paths`도 NULL |
 | AC6 | 면접이 `DONE`일 때 | `GET /api/analyses/{id}/interview` | 3절 응답에 `ownedPaths`(만들 때 쓴 담당 폴더 배열, 담당 없이 만들었으면 null)가 있고, 질문의 `category`에 `NOT_MINE`이 올 수 있다. `NONE`·`PENDING`·`FAILED`이면 `ownedPaths`는 null. 그 뒤 담당 폴더를 바꿔도 저장된 질문과 `ownedPaths`는 바뀌지 않고, 다시 만들기(I-1a AC6)를 하면 새 담당 폴더로 만든다 |
@@ -161,14 +161,14 @@ ALTER TABLE analysis_interviews
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/T-1b-not-mine`
-- [ ] Flyway `V23__interview_owned_paths.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green) — `TeamOwnershipReader`, 프롬프트 입력·파서·생성기·저장, 프롬프트 3개, fixture
-- [ ] FE 구현 (green) — 범주 순서·라벨, 담당 칩·안내
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] Flyway `V23__interview_owned_paths.sql`
+- [x] AC별 실패 테스트 작성 (red 확인) — AC1·AC7(템플릿)·AC8·AC9 red 먼저 확인, AC2~AC6은 시그니처 변경과 함께 작성
+- [x] BE 구현 (green) — `TeamOwnershipReader`, 프롬프트 입력·파서·생성기·저장, 프롬프트 3개, fixture
+- [x] FE 구현 (green) — 범주 순서·라벨, 담당 칩·안내
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: `03-ERD.md`, `06-화면설계서.md` SC-07 면접 준비 탭, `01` 요구사항 정의서(T-1), `09-데이터셋.md`·`datasets.json` DS-06, I-1a spec 3절 `NOT_MINE` 문장, T-1a spec 9절 T-1b 날짜(12/03~12/05)
+- [x] 산출물 반영: `03-ERD.md`, `06-화면설계서.md` SC-07 면접 준비 탭, `01` 요구사항 정의서(T-1), `09-데이터셋.md`·`datasets.json` DS-06, I-1a spec 3절 `NOT_MINE` 문장, T-1a spec 9절 T-1b 날짜(12/03~12/05)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 마지막 커밋)
