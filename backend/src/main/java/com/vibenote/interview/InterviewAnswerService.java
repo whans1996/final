@@ -1,0 +1,243 @@
+package com.vibenote.interview;
+
+import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.concept.AnalysisConceptService;
+import com.vibenote.analysis.concept.LinkedConcept;
+import com.vibenote.common.config.ClockConfig;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 면접 답 접수·다시 시도·조회 (I-1b AC1·AC6~AC10). 피드백 생성(LLM)은 {@link InterviewFeedbackGenerator}가 트랜잭션 밖에서
+ * 한다. 접수·다시 시도는 분석 행을 잠근 채 판정해 같은 분석의 면접 다시 만들기(I-1a)와 차례로 처리된다.
+ */
+@Service
+public class InterviewAnswerService {
+
+    /** 서버 재시작·큐 거부·예기치 못한 오류 (AC11). */
+    static final String INTERRUPTED_MESSAGE = "피드백 생성이 중단되었습니다. 다시 시도해 주세요.";
+
+    /** 공통 LLM_502 문구 대신 면접 답에 보이는 문구 (AC4). */
+    static final String INVALID_RESPONSE_MESSAGE = "AI 응답 형식이 올바르지 않아 피드백을 만들지 못했습니다. 다시 시도해 주세요.";
+
+    private final InterviewMapper mapper;
+    private final AnalysisService analysisService;
+    private final AnalysisConceptService conceptService;
+    private final InterviewFeedbackProperties properties;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    public InterviewAnswerService(
+            InterviewMapper mapper,
+            AnalysisService analysisService,
+            AnalysisConceptService conceptService,
+            InterviewFeedbackProperties properties,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.mapper = mapper;
+        this.analysisService = analysisService;
+        this.conceptService = conceptService;
+        this.properties = properties;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * 질문에 답을 보낸다 (AC1·AC6·AC7). 커밋된 뒤 피드백 생성이 시작된다 ({@link InterviewFeedbackLauncher}).
+     *
+     * <p>READ COMMITTED: 주인 확인 SELECT가 잠금보다 먼저라 REPEATABLE READ면 스냅샷이 그때 고정되어, 잠금을 기다린 뒤에도 앞선 요청이
+     * 넣은 PENDING 답·다시 만들기 상태를 보지 못한다 (동시 요청 테스트에서 둘 다 202).
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public InterviewAnswerResponse submit(long userId, long questionId, String rawAnswer) {
+        String answer = validate(rawAnswer);
+        AnswerTarget target =
+                mapper.findQuestionTarget(questionId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        lockAndCheck(userId, target);
+        if (mapper.countPendingAnswersOfQuestion(questionId) > 0) {
+            throw new BusinessException(ErrorCode.INTERVIEW_001);
+        }
+        InterviewAnswer created = InterviewAnswer.pending(questionId, userId, answer, now());
+        mapper.insertAnswer(created);
+        events.publishEvent(new InterviewFeedbackRequestedEvent(created.getId()));
+        return response(mapper.findAnswer(created.getId()).orElseThrow(), Map.of());
+    }
+
+    /** FAILED 답을 같은 답으로 다시 만든다 (AC10). 잠금 뒤 판정이 최신 커밋을 보게 READ COMMITTED ({@link #submit}). */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public InterviewAnswerResponse retry(long userId, long answerId) {
+        AnswerTarget target =
+                mapper.findAnswerTarget(answerId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        lockAndCheck(userId, target);
+        if (mapper.countPendingAnswersOfQuestion(target.questionId()) > 0
+                || mapper.resetAnswerFailed(answerId, now()) != 1) {
+            throw new BusinessException(ErrorCode.INTERVIEW_001);
+        }
+        events.publishEvent(new InterviewFeedbackRequestedEvent(answerId));
+        return response(mapper.findAnswer(answerId).orElseThrow(), Map.of());
+    }
+
+    /** 내 답 하나 (AC9). 화면은 PENDING이면 3초마다 다시 부른다. */
+    @Transactional(readOnly = true)
+    public InterviewAnswerResponse get(long userId, long answerId) {
+        AnswerTarget target =
+                mapper.findAnswerTarget(answerId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        return response(
+                mapper.findAnswer(answerId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404)),
+                visibleConcepts(target.analysisId()));
+    }
+
+    /**
+     * 면접의 질문 id → 그 질문의 답(최신순) (AC9, {@link InterviewService} 조회).
+     *
+     * @param visible 지금 숨김이 아닌 카드 id → 이름 (면접 조회가 질문의 관련 카드에 쓴 것을 그대로 받는다)
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, List<InterviewAnswerResponse>> answersByQuestion(
+            long interviewId, Map<Long, String> visible) {
+        return mapper.findAnswersOfInterview(interviewId).stream()
+                .collect(
+                        Collectors.groupingBy(
+                                InterviewAnswer::getQuestionId,
+                                LinkedHashMap::new,
+                                Collectors.mapping(
+                                        a -> response(a, visible), Collectors.toList())));
+    }
+
+    /** 분석 잠금 → 면접 DONE·질문이 아직 있는지 (AC7). 잠금은 다시 만들기(I-1a)와 같은 행이라 둘이 차례로 판정된다. */
+    private void lockAndCheck(long userId, AnswerTarget target) {
+        analysisService
+                .lockOwnedDetail(userId, target.analysisId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        Optional<AnalysisInterview> interview = mapper.findById(target.interviewId());
+        if (interview.isEmpty()) {
+            throw new BusinessException(ErrorCode.INTERVIEW_404);
+        }
+        if (interview.get().getStatus() != InterviewStatus.DONE) {
+            throw new BusinessException(ErrorCode.INTERVIEW_001);
+        }
+        if (mapper.findQuestion(target.questionId()).isEmpty()) {
+            throw new BusinessException(ErrorCode.INTERVIEW_404);
+        }
+    }
+
+    private String validate(String raw) {
+        String answer = raw == null ? "" : raw.strip();
+        if (answer.length() < properties.answerMinChars()
+                || answer.length() > properties.answerMaxChars()) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of(
+                            "answer",
+                            "답은 %d자 이상 %d자 이하로 써 주세요."
+                                    .formatted(
+                                            properties.answerMinChars(),
+                                            properties.answerMaxChars())));
+        }
+        return answer;
+    }
+
+    private Map<Long, String> visibleConcepts(long analysisId) {
+        return conceptService.findForQuiz(analysisId).stream()
+                .collect(
+                        Collectors.toMap(
+                                LinkedConcept::conceptId, LinkedConcept::name, (a, b) -> a));
+    }
+
+    /**
+     * @param visible 지금 숨김이 아닌 카드 id → 이름. 개념 이름은 이 안의 카드만 채운다 (AC9)
+     */
+    static InterviewAnswerResponse response(InterviewAnswer a, Map<Long, String> visible) {
+        boolean done = a.getStatus() == InterviewAnswerStatus.DONE && a.getFeedback() != null;
+        boolean failed = a.getStatus() == InterviewAnswerStatus.FAILED;
+        String errorCode = failed ? a.getErrorCode() : null;
+        return new InterviewAnswerResponse(
+                a.getId(),
+                a.getQuestionId(),
+                a.getStatus(),
+                a.getAnswer(),
+                errorCode,
+                failed ? errorMessage(errorCode) : null,
+                offset(a.getCreatedAt()),
+                done ? offset(a.getFeedbackAt()) : null,
+                done ? feedback(a.getGrade(), a.getFeedback(), visible) : null);
+    }
+
+    private static InterviewAnswerResponse.Feedback feedback(
+            FeedbackGrade grade, StoredFeedback f, Map<Long, String> visible) {
+        return new InterviewAnswerResponse.Feedback(
+                grade,
+                nonNull(f.coveredPoints()),
+                nonNull(f.missedPoints()),
+                nonNull(f.conceptErrors()).stream()
+                        .map(
+                                e ->
+                                        new InterviewAnswerResponse.ConceptError(
+                                                e.quote(),
+                                                e.correction(),
+                                                e.conceptId() != null
+                                                                && visible.containsKey(
+                                                                        e.conceptId())
+                                                        ? new InterviewResponse.ConceptRef(
+                                                                e.conceptId(),
+                                                                visible.get(e.conceptId()))
+                                                        : null))
+                        .toList(),
+                f.advice(),
+                nonNull(f.review()).stream()
+                        .map(
+                                r ->
+                                        new InterviewAnswerResponse.Review(
+                                                r.conceptId(),
+                                                visible.get(r.conceptId()),
+                                                r.action(),
+                                                r.planDate()))
+                        .toList());
+    }
+
+    static String errorMessage(String errorCode) {
+        if (errorCode == null) {
+            return null;
+        }
+        if (errorCode.equals(ErrorCode.LLM_502.name())) {
+            return INVALID_RESPONSE_MESSAGE;
+        }
+        if (errorCode.equals(ErrorCode.ANALYSIS_500.name())) {
+            return INTERRUPTED_MESSAGE;
+        }
+        try {
+            return ErrorCode.valueOf(errorCode).message();
+        } catch (IllegalArgumentException e) {
+            return INTERRUPTED_MESSAGE;
+        }
+    }
+
+    private static <T> List<T> nonNull(List<T> list) {
+        return list == null ? List.of() : list;
+    }
+
+    private static OffsetDateTime offset(LocalDateTime time) {
+        return time == null ? null : time.atZone(ClockConfig.ZONE).toOffsetDateTime();
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+    }
+}

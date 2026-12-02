@@ -103,8 +103,14 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
       '피드',
       '팀',
       '챌린지',
+      '면접 준비',
     ])
-    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual(['대시보드', '학습', '함께'])
+    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual([
+      '대시보드',
+      '학습',
+      '함께',
+      '준비',
+    ])
     expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('개념 카드')
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
     expect(wrapper.find('header button[aria-haspopup="menu"]').text()).toContain('코딩초보')

@@ -2235,6 +2235,104 @@
         "required" : [ "followedAt", "id", "level", "nickname" ],
         "type" : "object"
       },
+      "InterviewAnswerRequest" : {
+        "description" : "면접 답",
+        "properties" : {
+          "answer" : {
+            "description" : "내 답. 앞뒤 공백을 뗀 뒤 10~2,000자",
+            "example" : "ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer" ],
+        "type" : "object"
+      },
+      "InterviewAnswerResponse" : {
+        "description" : "면접 답과 AI 피드백",
+        "properties" : {
+          "answer" : {
+            "description" : "내 답 (앞뒤 공백을 뗀 값)",
+            "example" : "ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.",
+            "type" : "string"
+          },
+          "createdAt" : {
+            "description" : "답을 보낸 시각",
+            "example" : "2026-12-03T10:12:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "errorCode" : {
+            "description" : "실패 사유 코드. FAILED가 아니면 null",
+            "enum" : [ "ANALYSIS_500", "LLM_502", "LLM_503" ],
+            "example" : "LLM_503",
+            "type" : [ "string", "null" ]
+          },
+          "errorMessage" : {
+            "description" : "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
+            "example" : "피드백 생성이 중단되었습니다. 다시 시도해 주세요.",
+            "type" : [ "string", "null" ]
+          },
+          "feedback" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewFeedback"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "AI 피드백. DONE이 아니면 null"
+          },
+          "feedbackAt" : {
+            "description" : "피드백이 만들어진 시각. DONE이 아니면 null",
+            "example" : "2026-12-03T10:12:18+09:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "답 ID",
+            "example" : 901,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "questionId" : {
+            "description" : "질문 ID",
+            "example" : 301,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "피드백 생성 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "createdAt", "id", "questionId", "status" ],
+        "type" : "object"
+      },
+      "InterviewConceptError" : {
+        "description" : "답의 개념 오류",
+        "properties" : {
+          "concept" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/InterviewConceptRef"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "관련 카드. 없거나 지금 숨김이면 null"
+          },
+          "correction" : {
+            "description" : "바로잡기 (300자 이내)",
+            "example" : "@Transactional은 기본으로 RuntimeException일 때만 되돌립니다.",
+            "type" : "string"
+          },
+          "quote" : {
+            "description" : "내 답에서 틀린 부분 (200자 이내)",
+            "example" : "중간에 실패하면 둘 다 되돌아갑니다",
+            "type" : "string"
+          }
+        },
+        "required" : [ "correction", "quote" ],
+        "type" : "object"
+      },
       "InterviewConceptRef" : {
         "description" : "관련 개념 카드",
         "properties" : {
@@ -2283,9 +2381,66 @@
         "required" : [ "endLine", "fileId", "path", "startLine" ],
         "type" : "object"
       },
+      "InterviewFeedback" : {
+        "description" : "답 피드백",
+        "properties" : {
+          "advice" : {
+            "description" : "보완 방향 (600자 이내)",
+            "example" : "ArticleMapper.xml이 SQL을 맡는다는 점을 더하면 레이어 책임까지 설명할 수 있습니다.",
+            "type" : "string"
+          },
+          "conceptErrors" : {
+            "description" : "개념 오류 (0~3개)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewConceptError"
+            },
+            "type" : "array"
+          },
+          "coveredPoints" : {
+            "description" : "짚은 핵심 포인트 번호 (질문 keyPoints의 1부터 센 번호)",
+            "items" : {
+              "example" : 1,
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "grade" : {
+            "description" : "등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음",
+            "enum" : [ "GOOD", "PARTIAL", "WEAK" ],
+            "example" : "PARTIAL",
+            "type" : "string"
+          },
+          "missedPoints" : {
+            "description" : "빠진 핵심 포인트 번호",
+            "items" : {
+              "example" : 3,
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          },
+          "review" : {
+            "description" : "빠지거나 틀린 개념의 복습 추가 결과 (개념 id 오름차순)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewReviewOutcome"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "advice", "conceptErrors", "coveredPoints", "grade", "missedPoints", "review" ],
+        "type" : "object"
+      },
       "InterviewQuestion" : {
         "description" : "면접 질문 하나",
         "properties" : {
+          "answers" : {
+            "description" : "이 질문에 쓴 내 답과 AI 피드백 (최신순, I-1b)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewAnswerResponse"
+            },
+            "type" : "array"
+          },
           "category" : {
             "description" : "범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b)",
             "enum" : [ "STRUCTURE", "TECH_CHOICE", "FLOW", "LIMITATION", "NOT_MINE" ],
@@ -2332,7 +2487,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "category", "concepts", "evidence", "id", "keyPoints", "no", "question" ],
+        "required" : [ "answers", "category", "concepts", "evidence", "id", "keyPoints", "no", "question" ],
         "type" : "object"
       },
       "InterviewResponse" : {
@@ -2342,6 +2497,12 @@
             "description" : "분석 ID",
             "example" : 41,
             "format" : "int64",
+            "type" : "integer"
+          },
+          "answeredQuestionCount" : {
+            "description" : "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
+            "example" : 2,
+            "format" : "int32",
             "type" : "integer"
           },
           "errorCode" : {
@@ -2389,7 +2550,37 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "regenerationsLeft", "status" ],
+        "required" : [ "analysisId", "answeredQuestionCount", "regenerationsLeft", "status" ],
+        "type" : "object"
+      },
+      "InterviewReviewOutcome" : {
+        "description" : "개념 하나의 복습 추가 결과",
+        "properties" : {
+          "action" : {
+            "description" : "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음",
+            "enum" : [ "ADDED", "ALREADY_PLANNED", "CARD_PENDING", "NO_CARD" ],
+            "example" : "ADDED",
+            "type" : "string"
+          },
+          "conceptId" : {
+            "description" : "카드 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "conceptName" : {
+            "description" : "카드 이름. 지금 숨김이거나 지워졌으면 null",
+            "example" : "계층형 아키텍처",
+            "type" : [ "string", "null" ]
+          },
+          "planDate" : {
+            "description" : "복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
+            "example" : "2026-12-04",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "action", "conceptId", "planDate" ],
         "type" : "object"
       },
       "InviteCodeResponse" : {
@@ -4377,7 +4568,7 @@
           },
           "reason" : {
             "description" : "추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가)",
-            "enum" : [ "WRONG", "WISH", "MANUAL" ],
+            "enum" : [ "WRONG", "WISH", "MANUAL", "INTERVIEW" ],
             "example" : "WRONG",
             "type" : "string"
           },
@@ -7319,7 +7510,7 @@
                 }
               }
             },
-            "description" : "분석이 DONE이 아님, 이미 만드는 중(PENDING) (INTERVIEW_409)"
+            "description" : "분석이 DONE이 아님, 이미 만드는 중(PENDING), 피드백을 만드는 중인 답이 있음(I-1b) (INTERVIEW_409)"
           },
           "429" : {
             "content" : {
@@ -8782,6 +8973,193 @@
         },
         "summary" : "내 피드",
         "tags" : [ "피드" ]
+      }
+    },
+    "/api/interview-answers/{answerId}" : {
+      "get" : {
+        "description" : "내 답 하나와 AI 피드백. DONE이 아니면 feedback은 null. 화면은 PENDING이면 3초마다 다시 부른다.",
+        "operationId" : "getAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "answerId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewAnswerResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 답, 다른 회원의 답, 삭제된 분석의 답 (INTERVIEW_404)"
+          }
+        },
+        "summary" : "면접 답·피드백 조회",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/interview-answers/{answerId}/retry" : {
+      "post" : {
+        "description" : "FAILED 답의 피드백을 같은 답으로 다시 만든다. 202를 바로 주고 GET으로 확인한다.",
+        "operationId" : "retryAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "answerId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewAnswerResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (status PENDING)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 답, 다른 회원의 답, 삭제된 분석의 답 (INTERVIEW_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "FAILED가 아님, 질문을 다시 만드는 중, 그 질문에 피드백을 만드는 중인 다른 답이 있음 (INTERVIEW_001)"
+          }
+        },
+        "summary" : "면접 답 피드백 다시 시도",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/interview-questions/{questionId}/answers" : {
+      "post" : {
+        "description" : "내 분석의 면접 질문에 답을 보내고 바로 202를 준다. AI 피드백(짚은·빠진 포인트, 개념 오류, 보완 방향)은 백그라운드에서 만들며 GET /api/interview-answers/{id}로 확인한다. 빠지거나 틀린 개념은 복습 계획에 자동으로 넣는다(사유 INTERVIEW).",
+        "operationId" : "submitAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/InterviewAnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InterviewAnswerResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (status PENDING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "답이 없거나 앞뒤 공백을 뗀 뒤 10자 미만·2,000자 초과 (COMMON_400, details.answer)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "질문을 다시 만드는 중이거나 그 질문에 피드백을 만드는 중인 답이 있음 (INTERVIEW_001)"
+          }
+        },
+        "summary" : "면접 답 보내기",
+        "tags" : [ "분석" ]
       }
     },
     "/api/notifications" : {

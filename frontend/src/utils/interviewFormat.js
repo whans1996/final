@@ -49,3 +49,37 @@ export function formatLines({ startLine, endLine }) {
 export function lineLabel({ startLine, endLine }) {
   return startLine === endLine ? `L${startLine}` : `L${startLine}-L${endLine}`
 }
+
+const GRADE_LABELS = {
+  GOOD: '잘 답했어요',
+  PARTIAL: '일부 빠졌어요',
+  WEAK: '핵심이 빠졌어요',
+}
+
+/** 답 피드백 등급 배지 문구 (I-1b AC13). */
+export function gradeLabel(grade) {
+  return GRADE_LABELS[grade] ?? grade
+}
+
+/**
+ * 프로젝트 면접 화면의 기준 분석 후보: DONE 분석을 버전 번호 내림차순, 같으면 나중 요청 먼저 (I-1b AC17).
+ * 버전이 없는 분석은 뒤로 보낸다.
+ * @param {{ versions: { id: number, number: number }[], analyses: { id: number, versionId: number|null, level: string, status: string, createdAt: string }[] }} project
+ * @returns {{ id: number, level: string, versionNumber: number|null, createdAt: string }[]}
+ */
+export function doneAnalyses(project) {
+  const numbers = new Map((project?.versions ?? []).map((v) => [v.id, v.number]))
+  return (project?.analyses ?? [])
+    .filter((a) => a.status === 'DONE')
+    .map((a) => ({
+      id: a.id,
+      level: a.level,
+      versionNumber: a.versionId == null ? null : (numbers.get(a.versionId) ?? null),
+      createdAt: a.createdAt,
+    }))
+    .sort(
+      (a, b) =>
+        (b.versionNumber ?? -1) - (a.versionNumber ?? -1) ||
+        (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.id - a.id),
+    )
+}

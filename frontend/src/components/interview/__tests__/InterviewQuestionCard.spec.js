@@ -15,7 +15,7 @@ async function mountCard(q = question()) {
   await router.push('/analyses/42?tab=interview')
   await router.isReady()
   const wrapper = mount(InterviewQuestionCard, {
-    props: { question: q },
+    props: { question: q, analysisId: 42 },
     global: { plugins: [router] },
   })
   return { wrapper, router }
