@@ -7,7 +7,9 @@ import static org.assertj.core.api.Assertions.within;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmResponse;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -104,11 +106,39 @@ class QuizCheckTest {
                     return new LlmResponse("{\"correct\":" + correct + "}", "gemini-test", 1, 1);
                 };
 
-        JsonNode e = JSON.valueToTree(QuizCheck.grade(report, Optional.of(judge)));
+        Map<String, Object> details = new LinkedHashMap<>();
+        JsonNode e = JSON.valueToTree(QuizCheck.grade(report, Optional.of(judge), details));
 
         assertThat(e.path("questions").asInt()).isEqualTo(6);
         assertThat(e.path("uniqueAnswer").asDouble()).isCloseTo(4.0 / 6, within(1e-3));
         assertThat(e.path("mechanical").asDouble()).isCloseTo(0.5, within(1e-3));
         assertThat(e.path("excluded").asInt()).isZero();
+        assertThat(JSON.valueToTree(details).path("quizFailures")).isEmpty();
+    }
+
+    @Test
+    void E2_AC10_정답_판정_실패는_콘솔에_쓰지_않고_details에_수준과_문항_번호로_남긴다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        // "예외가" 문항(수준마다 1번)은 두 번 다 예외 → 뺀다. 나머지는 바로 [0]
+        LlmClient judge =
+                request -> {
+                    if (request.prompt().contains("예외가")) {
+                        throw new IllegalStateException("Gemini 429 Too Many Requests");
+                    }
+                    return new LlmResponse("{\"correct\":[0]}", "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+        Map<String, Object> e = new LinkedHashMap<>();
+
+        String console =
+                GradeFixtures.stdout(
+                        () -> e.putAll(QuizCheck.grade(report, Optional.of(judge), details)));
+
+        assertThat(e.get("excluded")).isEqualTo(3);
+        JsonNode failures = JSON.valueToTree(details).path("quizFailures");
+        assertThat(failures).hasSize(6);
+        assertThat(failures.get(0).path("key").asString()).isEqualTo("beginner 1");
+        assertThat(failures.get(0).path("error").asString()).contains("429");
+        assertThat(console).doesNotContain("429");
     }
 }

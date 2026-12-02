@@ -118,13 +118,13 @@ final class EvalGrader {
         // D·E 기준표는 판정기 하나로 돌려 실패 기록(details.rubricFailures)을 함께 남긴다
         Optional<RubricJudge> rubric = judge.map(RubricJudge::new);
         if (judge.isPresent()) {
-            Map<String, Object> d = new LevelJudge(judge.get(), seed).judge(report);
+            Map<String, Object> d = new LevelJudge(judge.get(), seed).judge(report, details);
             d.put("rubric", rubric.get().levels(report, details));
             scores.put("D", d);
         } else {
             scores.put("D", JUDGE_SKIPPED);
         }
-        Map<String, Object> e = QuizCheck.grade(report, judge);
+        Map<String, Object> e = QuizCheck.grade(report, judge, details);
         e.put("rubric", rubric.<Object>map(r -> r.quiz(report, details)).orElse(JUDGE_SKIPPED));
         scores.put("E", e);
         if (baselines != null) {

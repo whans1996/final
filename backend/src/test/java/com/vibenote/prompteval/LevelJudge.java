@@ -21,6 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 지표 D 수준 구분도 (E-1 AC7). 같은 key(개요, 파일 경로, 흐름 {@code METHOD path})의 세 수준 출력을 seed로 섞어 판정 LLM에 어느
  * 수준인지 묻고, 맞힌 출력 수 / 판정한 출력 수를 낸다 (우연 33%). 판정 응답이 형식에 맞지 않으면 한 번 더 묻고, 또 틀리면 그 묶음을 빼고 뺀 수를 센다.
+ * 실패마다 key와 응답 앞부분·오류는 {@code details.levelFailures}에만 남긴다 (key가 eval 파일 경로일 수 있어 콘솔에는 쓰지 않는다,
+ * #312·E-2 AC10).
  */
 final class LevelJudge {
 
@@ -39,7 +41,8 @@ final class LevelJudge {
         this.seed = seed;
     }
 
-    Map<String, Object> judge(JsonNode report) {
+    Map<String, Object> judge(JsonNode report, Map<String, Object> details) {
+        List<Map<String, String>> failures = new ArrayList<>();
         Random random = new Random(seed);
         int judged = 0;
         int correct = 0;
@@ -68,10 +71,12 @@ final class LevelJudge {
                             client.complete(new LlmRequest(group.stage(), null, prompt));
                     model = model == null ? response.model() : model;
                     answer = parse(response.content(), ids.keySet());
+                    if (answer == null) {
+                        failures.add(RubricJudge.failure(group.key(), response.content(), null));
+                    }
                 } catch (RuntimeException e) {
                     // 한도 초과·타임아웃도 형식 오류처럼 한 번 더 묻고, 또 실패하면 이 묶음만 뺀다
-                    System.out.printf(
-                            "[prompt-grade] 수준 판정 실패 (%s): %s%n", group.key(), e.getMessage());
+                    failures.add(RubricJudge.failure(group.key(), null, e.getMessage()));
                 }
             }
             if (answer == null) {
@@ -83,6 +88,7 @@ final class LevelJudge {
                 correct += id.getValue().equals(answer.get(id.getKey())) ? 1 : 0;
             }
         }
+        details.put("levelFailures", failures);
         Map<String, Object> d = new LinkedHashMap<>();
         d.put("accuracy", EvalGrader.ratio(correct, judged));
         d.put("judged", judged);
