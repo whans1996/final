@@ -3,6 +3,7 @@ name: N+1 쿼리 문제
 category: mybatis
 difficulty: SENIOR
 reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
+ncs: 2001020205_23v6, 2001020408_19v4
 ---
 
 ## summary

@@ -1,7 +1,7 @@
 // 시드 카드 원본 → R__seed_concepts.sql 생성기 (K-3a AC1·AC3)
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -105,11 +105,19 @@ test('AC1_renderCard와_parseCard는_왕복된다 (코드 안의 백틱·frontma
 test('AC1_BE_이스케이프_픽스처가_생성기_출력과_같다 (SeedConceptsTest가 DB 값을 확인)', () => {
   const dir = join(ROOT, 'backend/src/test/resources/seed');
   const sql = readFileSync(join(dir, 'escape-seed.sql'), 'utf8').replace(/\r\n/g, '\n');
-  assert.equal(buildSql(readCards(join(dir, 'cards'), ROOT)), sql, '다시 생성: node scripts/seed-build.mjs --src backend/src/test/resources/seed/cards --out backend/src/test/resources/seed/escape-seed.sql');
+  assert.equal(buildSql(readCards(join(dir, 'cards'), ROOT)), sql, '다시 생성: node scripts/seed-build.mjs --src backend/src/test/resources/seed/cards --out backend/src/test/resources/seed/escape-seed.sql --ncs-out .harness/escape-ncs.sql (진짜 R__seed_ncs_units.sql을 덮어쓰지 않게)');
 });
 
 function runBuild(args) {
   return spawnSync(process.execPath, [join(ROOT, 'scripts/seed-build.mjs'), ...args], { encoding: 'utf8' });
+}
+
+/** 저장소의 진짜 R__seed_ncs_units.sql을 건드리지 않게 NCS 생성본·스냅샷도 임시 폴더로 (K-2a). 스냅샷은 카테고리 기본 연결 코드를 모두 담는다 */
+function ncsIo(dir, codes = [...new Set(Object.values(JSON.parse(readFileSync(join(ROOT, 'backend/src/main/resources/ncs/category-defaults.json'), 'utf8'))).flat())]) {
+  const snapshot = join(dir, 'ncs-units.json');
+  const units = codes.map((code) => ({ code, name: code, level: 5, definition: '정의', largeClass: '정보통신', middleClass: '정보기술', smallClass: '정보기술개발', subClass: '응용SW엔지니어링', sourceLinkedOn: null }));
+  writeFileSync(snapshot, JSON.stringify({ source: { fetchedAt: '2026-12-02T07:30:00.000Z' }, units }));
+  return ['--ncs-out', join(dir, 'R__seed_ncs.sql'), '--ncs-snapshot', snapshot];
 }
 
 test('AC3_check는_생성본이_원본과_다르면_종료_코드_1', () => {
@@ -120,7 +128,7 @@ test('AC3_check는_생성본이_원본과_다르면_종료_코드_1', () => {
     const cardFile = join(src, 'java', 'a.md');
     writeFileSync(cardFile, renderCard(row(), [{ lang: 'java', code: 'int a = 1;' }]));
     const out = join(dir, 'R__seed.sql');
-    const io = ['--src', src, '--out', out];
+    const io = ['--src', src, '--out', out, ...ncsIo(dir)];
 
     let r = runBuild([...io, '--check']); // 생성본 없음
     assert.equal(r.status, 1);
@@ -150,9 +158,51 @@ test('AC3_읽을_수_없는_카드가_있으면_생성하지_않는다', () => {
   try {
     mkdirSync(join(dir, 'java'), { recursive: true });
     writeFileSync(join(dir, 'java', 'a.md'), '## summary\n\n요약\n');
-    const r = runBuild(['--src', dir, '--out', join(dir, 'out.sql')]);
+    const r = runBuild(['--src', dir, '--out', join(dir, 'out.sql'), ...ncsIo(dir)]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /frontmatter/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('K2a_AC2_스냅샷에_없는_ncs_코드를_적으면_어느_생성본도_쓰지_않고_종료_코드_1', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'seed-build-'));
+  try {
+    const src = join(dir, 'concepts');
+    mkdirSync(join(src, 'java'), { recursive: true });
+    const text = renderCard(row(), [{ lang: 'java', code: 'int a = 1;' }]).replace('\n---\n', '\nncs: 9999999999_99v9\n---\n');
+    writeFileSync(join(src, 'java', 'a.md'), text);
+    const out = join(dir, 'R__seed.sql');
+    const io = ['--src', src, '--out', out, ...ncsIo(dir)];
+    let r = runBuild(io);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /스냅샷에 없는 NCS 코드 9999999999_99v9/);
+    assert.ok(!existsSync(out));
+    assert.ok(!existsSync(join(dir, 'R__seed_ncs.sql')));
+    r = runBuild([...io, '--check']);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /스냅샷에 없는 NCS 코드/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('K2a_AC2_check는_NCS_생성본을_손으로_고쳐도_종료_코드_1', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'seed-build-'));
+  try {
+    const src = join(dir, 'concepts');
+    mkdirSync(join(src, 'java'), { recursive: true });
+    writeFileSync(join(src, 'java', 'a.md'), renderCard(row(), [{ lang: 'java', code: 'int a = 1;' }]));
+    const io = ['--src', src, '--out', join(dir, 'R__seed.sql'), ...ncsIo(dir)];
+    assert.equal(runBuild(io).status, 0);
+    const ncsOut = join(dir, 'R__seed_ncs.sql');
+    assert.match(readFileSync(ncsOut, 'utf8'), /SELECT '예외 처리' AS name/);
+    assert.equal(runBuild([...io, '--check']).status, 0);
+    writeFileSync(ncsOut, readFileSync(ncsOut, 'utf8').replace("'예외 처리'", "'손으로 고친 이름'"));
+    const r = runBuild([...io, '--check']);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /생성본이 원본과 다름: .*R__seed_ncs\.sql/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,13 +1,13 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V24** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V25** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
 
 ## 다이어그램
 
-테이블 34개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 36개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
 ### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1)
 
@@ -100,7 +100,7 @@ erDiagram
     }
 ```
 
-### 2. 분석·개념 카드·학습 루프 (F-05~16, F-19, P-1a, I-1a, L-1c)
+### 2. 분석·개념 카드·학습 루프 (F-05~16, F-19, P-1a, I-1a·b, L-1c, K-2a NCS 능력단위)
 
 ```mermaid
 erDiagram
@@ -123,6 +123,8 @@ erDiagram
     concepts ||--o{ concept_reviews : "리뷰"
     users ||--o{ concept_reviews : "작성 (RESTRICT)"
     concepts ||--o{ concept_wishes : "찜"
+    concepts ||--o{ concept_ncs_units : "능력단위 연결 (CASCADE, K-2a)"
+    ncs_units ||--o{ concept_ncs_units : "바탕 데이터 (RESTRICT)"
     users ||--o{ concept_wishes : "찜"
     analyses ||--o| quizzes : "분석당 1개"
     quizzes ||--o{ quiz_questions : "문항"
@@ -259,6 +261,22 @@ erDiagram
         varchar reference_url
         int wish_count "반정규화"
         decimal avg_rating "반정규화"
+    }
+    ncs_units {
+        varchar code PK "NCS 능력단위 코드 (ncsClCd)"
+        varchar name
+        tinyint level "NCS 수준 1~8"
+        varchar definition
+        varchar large_class "대분류"
+        varchar middle_class "중분류"
+        varchar small_class "소분류"
+        varchar sub_class "세분류 (개발 6종)"
+        date source_linked_on "원본 최종 연계일"
+        datetime synced_at "스냅샷·관리자 동기화 시각"
+    }
+    concept_ncs_units {
+        bigint concept_id PK, FK
+        varchar ncs_code PK, FK
     }
     analysis_concepts {
         bigint analysis_id PK, FK
@@ -427,6 +445,8 @@ erDiagram
 | concepts | 개념 카드 (상태 DRAFT/PUBLISHED/HIDDEN, 출처 SEED/AI/ADMIN — ADMIN은 관리자가 직접 만든 카드, V7). AI 초안은 분석의 EXTRACTING 단계가 `DRAFT·AI`로 만들고 예제 코드·출처는 비워 둔다(관리자 검수 F-13에서 채움). `name` UNIQUE라 같은 이름이면 기존 카드를 쓴다. 관리자는 DRAFT만 삭제할 수 있고(연결은 FK CASCADE), 시드 재적용(`R__seed_concepts.sql`)은 내용만 덮어쓰고 상태·`wish_count`·`avg_rating`은 유지한다. 카테고리는 12종(`java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, K-1. 컬럼은 VARCHAR(50) 그대로이고 애플리케이션이 검사). 수준별 한 줄 요약 `summary_beginner/junior/senior`(VARCHAR(300))와 수준별 본문 `body_beginner/junior/senior`(TEXT)는 모두 NULL 가능(V16): AI 초안은 요약 3개만, 시드·관리자는 둘 다 채울 수 있다. 상세 API는 언제나 3개 `levels`로 준다 | - | F-08~13, K-1 |
 | analysis_concepts | 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
 | concept_reviews | 카드 리뷰(별점 1~5 CHECK, 내용). 회원당 카드 하나에 리뷰 1개(UNIQUE `(concept_id, user_id)`, V2). 쓰고 고치고 지울 때마다 같은 트랜잭션에서 카드 행을 잠그고 `concepts.avg_rating`을 다시 계산한다. 작성자 FK는 RESTRICT(V2)라 탈퇴해도 리뷰가 남는다 | concepts 1:N, users 1:N | F-11 |
+| ncs_units | NCS(국가직무능력표준) 능력단위 = 바탕 오픈데이터(DS-10, 한국산업인력공단·공공데이터포털 15150267, 이용허락범위 제한 없음, V25). 개발 6종 세분류(응용SW·DB·보안·UI/UX엔지니어링, SW아키텍처, IT테스트)만, 구버전 제외(12-02 기준 91건). PK는 원본 코드(`2001020211_23v6`), 세분류 인덱스. 시드(`R__seed_ncs_units.sql`, 스냅샷 `data/ncs/ncs-units.json`에서 생성)와 관리자 동기화가 upsert만 하고 지우지 않는다(카드 연결 보존). 시드는 `synced_at`이 더 최근인 행(관리자 동기화)을 덮어쓰지 않는다 | - | K-2a |
+| concept_ncs_units | 카드 ↔ 능력단위 PK `(concept_id, ncs_code)`, 역방향 인덱스. 개념 카드는 능력단위에 연결된 파생 학습 콘텐츠다. 시드 카드는 frontmatter `ncs:` 또는 카테고리 기본 연결(`resources/ncs/category-defaults.json`)로 시드가 다시 만들고, AI 초안 카드는 저장할 때 카테고리 기본 연결을 붙인다. 카드를 지우면 CASCADE, 능력단위 FK는 RESTRICT | concepts N:M ncs_units | K-2a |
 | concept_wishes | 카드 찜 PK `(user_id, concept_id)`. 찜·해제 때 카드 행을 잠그고 `concepts.wish_count`를 행 수로 다시 센다(탈퇴 회원의 찜도 센다). 찜하면 내일 복습 계획(`WISH`)과 `WISH` 활동이 한 번 생긴다 | concepts N:M users | F-12 |
 | quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
 | quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음) | users·quizzes 1:N | F-14 |
@@ -472,7 +492,9 @@ erDiagram
 | V22 | `team_projects`(UNIQUE `(team_id, source_url)`), `team_project_ownerships`(PK `(team_project_id, user_id, position)`) | T-1a |
 | V23 | `analysis_interviews.owned_paths` JSON NULL 추가 | T-1b |
 | V24 | `interview_answers`(인덱스 `(question_id, id)`·`status`·`(user_id, created_at)`, 질문·회원 FK CASCADE), `review_plans.reason`에 `INTERVIEW` 추가 | I-1b |
+| V25 | `ncs_units`(PK `code`, 인덱스 `sub_class`), `concept_ncs_units`(PK `(concept_id, ncs_code)`, 인덱스 `ncs_code`, 카드 FK CASCADE) | K-2a |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
+| R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 
 ## 정규화 메모
 

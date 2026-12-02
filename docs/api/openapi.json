@@ -1582,6 +1582,13 @@
             "example" : "JWT 기반 인증",
             "type" : "string"
           },
+          "ncsUnits" : {
+            "description" : "이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptNcsUnitResponse"
+            },
+            "type" : "array"
+          },
           "referenceUrl" : {
             "description" : "공식 문서 출처 링크",
             "example" : "https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html",
@@ -1617,7 +1624,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "levels", "name", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {
@@ -1641,6 +1648,34 @@
           }
         },
         "required" : [ "body", "level", "summary" ],
+        "type" : "object"
+      },
+      "ConceptNcsUnitResponse" : {
+        "description" : "카드에 연결된 NCS 능력단위",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020211_23v6",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "NCS 수준 1~8",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "서버프로그램 구현",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "세분류",
+            "example" : "응용SW엔지니어링",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "level", "name", "subClass" ],
         "type" : "object"
       },
       "ConceptRatingResponse" : {
@@ -3089,6 +3124,162 @@
           }
         },
         "required" : [ "id", "joinedAt", "memberCount", "myRole", "name", "ownerNickname" ],
+        "type" : "object"
+      },
+      "NcsSourceResponse" : {
+        "description" : "NCS 능력단위 출처",
+        "properties" : {
+          "dataset" : {
+            "description" : "데이터셋",
+            "example" : "국가기술자격시험_공통 NCS 정보 (공공데이터포털 15150267)",
+            "type" : "string"
+          },
+          "license" : {
+            "description" : "이용 허락 범위",
+            "example" : "이용허락범위 제한 없음",
+            "type" : "string"
+          },
+          "provider" : {
+            "description" : "제공 기관",
+            "example" : "한국산업인력공단",
+            "type" : "string"
+          },
+          "syncedAt" : {
+            "description" : "이 능력단위를 받은 시각 (스냅샷 또는 관리자 동기화)",
+            "example" : "2026-12-02T16:50:07",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "데이터셋 주소",
+            "example" : "https://www.data.go.kr/data/15150267/openapi.do",
+            "type" : "string"
+          }
+        },
+        "required" : [ "dataset", "license", "provider", "syncedAt", "url" ],
+        "type" : "object"
+      },
+      "NcsSyncResponse" : {
+        "description" : "NCS 능력단위 동기화 결과",
+        "properties" : {
+          "created" : {
+            "description" : "새로 넣은 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fetched" : {
+            "description" : "받은 능력단위 수 (개발 6종 세분류·구버전 제외로 거른 뒤)",
+            "example" : 91,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unchanged" : {
+            "description" : "그대로인 수",
+            "example" : 89,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updated" : {
+            "description" : "내용이 바뀐 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "created", "fetched", "unchanged", "updated" ],
+        "type" : "object"
+      },
+      "NcsUnitResponse" : {
+        "description" : "NCS 능력단위 상세",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020211_23v6",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "이 능력단위에 연결된 공개 카드 수",
+            "example" : 38,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "definition" : {
+            "description" : "능력단위 정의",
+            "example" : "서버프로그램 구현이란 애플리케이션 설계를 기반으로 개발에 필요한 환경을 구성하고 … 구현하는 능력이다.",
+            "type" : "string"
+          },
+          "largeClass" : {
+            "description" : "대분류",
+            "example" : "정보통신",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "NCS 수준 1~8",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "middleClass" : {
+            "description" : "중분류",
+            "example" : "정보기술",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "서버프로그램 구현",
+            "type" : "string"
+          },
+          "smallClass" : {
+            "description" : "소분류",
+            "example" : "정보기술개발",
+            "type" : "string"
+          },
+          "source" : {
+            "$ref" : "#/components/schemas/NcsSourceResponse",
+            "description" : "출처"
+          },
+          "subClass" : {
+            "description" : "세분류",
+            "example" : "응용SW엔지니어링",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "definition", "largeClass", "level", "middleClass", "name", "smallClass", "source", "subClass" ],
+        "type" : "object"
+      },
+      "NcsUnitSummaryResponse" : {
+        "description" : "NCS 능력단위 요약",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020211_23v6",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "이 능력단위에 연결된 공개 카드 수",
+            "example" : 38,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "NCS 수준 1~8",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "서버프로그램 구현",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "세분류 (개발 6종)",
+            "example" : "응용SW엔지니어링",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "level", "name", "subClass" ],
         "type" : "object"
       },
       "NewConcept" : {
@@ -6721,6 +6912,66 @@
         "tags" : [ "관리자" ]
       }
     },
+    "/api/admin/ncs-units/sync" : {
+      "post" : {
+        "description" : "서버가 공공데이터포털 NCS 상세 API(한국산업인력공단)를 쪽마다 불러 개발 6종 세분류·구버전 제외로 거른 뒤 upsert한다. 스냅샷에 없던 능력단위도 들어가고 기존 능력단위는 지우지 않는다(카드 연결 보존). 받다가 실패하면 DB는 바뀌지 않는다.",
+        "operationId" : "sync",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NcsSyncResponse"
+                }
+              }
+            },
+            "description" : "동기화 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비로그인 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "ADMIN이 아님 (AUTH_403)"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "공공데이터 API 오류·시간 초과·응답 형식 이상 (NCS_002)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "서버에 공공데이터 인증키가 없음 (NCS_001)"
+          }
+        },
+        "summary" : "NCS 능력단위 동기화",
+        "tags" : [ "관리자" ]
+      }
+    },
     "/api/analyses" : {
       "get" : {
         "description" : "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다.",
@@ -8083,7 +8334,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -8158,7 +8409,7 @@
     "/api/challenges/{id}" : {
       "get" : {
         "description" : "설명·상태·참여자 수와, 로그인해 참여한 회원이면 내 달성도(participation)를 준다. 비로그인도 쓸 수 있다.",
-        "operationId" : "detail_4",
+        "operationId" : "detail_5",
         "parameters" : [ {
           "description" : "챌린지 ID",
           "example" : 7,
@@ -8320,7 +8571,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -8361,17 +8612,29 @@
             "type" : "string"
           }
         }, {
-          "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록)",
-          "example" : "POPULAR",
+          "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록, LEVEL_FIRST: 내 수준 난이도 카드 먼저 그 안은 인기순). 생략하면 로그인 회원은 LEVEL_FIRST, 비로그인은 POPULAR. 수준을 모르면 LEVEL_FIRST도 POPULAR로 정렬한다",
+          "example" : "LEVEL_FIRST",
           "in" : "query",
           "name" : "sort",
           "required" : false,
           "schema" : {
-            "default" : "POPULAR",
-            "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록)",
-            "enum" : [ "POPULAR", "LATEST" ],
-            "example" : "POPULAR",
-            "pattern" : "POPULAR|LATEST",
+            "description" : "정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록, LEVEL_FIRST: 내 수준 난이도 카드 먼저 그 안은 인기순). 생략하면 로그인 회원은 LEVEL_FIRST, 비로그인은 POPULAR. 수준을 모르면 LEVEL_FIRST도 POPULAR로 정렬한다",
+            "enum" : [ "POPULAR", "LATEST", "LEVEL_FIRST" ],
+            "example" : "LEVEL_FIRST",
+            "pattern" : "POPULAR|LATEST|LEVEL_FIRST",
+            "type" : "string"
+          }
+        }, {
+          "description" : "NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록",
+          "example" : "2001020211_23v6",
+          "in" : "query",
+          "name" : "ncsUnit",
+          "required" : false,
+          "schema" : {
+            "description" : "NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록",
+            "example" : "2001020211_23v6",
+            "maxLength" : 20,
+            "minLength" : 0,
             "type" : "string"
           }
         }, {
@@ -8866,7 +9129,7 @@
     "/api/concepts/{id}" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드의 본문·예제 코드·출처와 관련 카드(최대 4개)를 조회한다. 비로그인도 쓸 수 있고, 로그인하면 내 분석(삭제되지 않은 DONE)에서 이 개념이 등장한 위치(최신 10개)를 함께 받는다. 토큰이 깨졌거나 만료되면 비로그인과 같다.",
-        "operationId" : "detail_3",
+        "operationId" : "detail_4",
         "parameters" : [ {
           "description" : "카드 ID",
           "example" : 57,
@@ -9160,6 +9423,81 @@
         },
         "summary" : "면접 답 보내기",
         "tags" : [ "분석" ]
+      }
+    },
+    "/api/ncs-units" : {
+      "get" : {
+        "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "description" : "세분류로 거르기 (없으면 전체)",
+          "example" : "응용SW엔지니어링",
+          "in" : "query",
+          "name" : "subClass",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/NcsUnitSummaryResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          }
+        },
+        "security" : [ ],
+        "summary" : "NCS 능력단위 목록",
+        "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/ncs-units/{code}" : {
+      "get" : {
+        "description" : "능력단위의 정의·수준·분류 4단계·출처와 연결된 공개 카드 수를 조회한다. 비로그인도 쓸 수 있다.",
+        "operationId" : "detail_3",
+        "parameters" : [ {
+          "description" : "NCS 능력단위 코드",
+          "example" : "2001020211_23v6",
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NcsUnitResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 능력단위 코드 (NCS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "NCS 능력단위 상세",
+        "tags" : [ "개념 카드" ]
       }
     },
     "/api/notifications" : {
@@ -12853,9 +13191,6 @@
     "url" : "http://localhost"
   } ],
   "tags" : [ {
-    "description" : "관리자 전용 기능 (개념 카드 검수·관리, 학습 챌린지 관리)",
-    "name" : "관리자"
-  }, {
     "description" : "프로필 조회·수정, 학습 통계, 회원 탈퇴",
     "name" : "회원"
   }, {
@@ -12885,6 +13220,9 @@
   }, {
     "description" : "팀 생성, 초대 코드 가입, 멤버 관리 (F-20a), 분석 공유·팀 이해도 (F-20b), 팀 목표 (F-20c), 팀 프로젝트·담당 폴더·레이어별 이해도 (T-1a)",
     "name" : "팀"
+  }, {
+    "description" : "관리자 전용 기능 (개념 카드 검수·관리, 학습 챌린지 관리, NCS 능력단위 동기화)",
+    "name" : "관리자"
   }, {
     "description" : "학습 챌린지 목록·상세, 참여·취소, 참여한 챌린지와 달성도",
     "name" : "챌린지"

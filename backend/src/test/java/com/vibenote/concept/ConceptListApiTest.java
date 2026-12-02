@@ -158,15 +158,18 @@ class ConceptListApiTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.items[0].status").doesNotExist());
     }
 
+    /** K-2a AC8부터 수준을 아는 로그인 회원은 기본 정렬이 "내 수준 먼저"다. 없는 회원의 토큰이면 비로그인과 같다. */
     @Test
-    void AC1_로그인_토큰이_있어도_결과가_같다() throws Exception {
+    void AC1_수준을_알_수_없는_토큰이면_결과가_비로그인과_같다() throws Exception {
         long id = insert(Card.published("zqa1b 카드").popularity(999_999, "0.0"));
 
         mockMvc.perform(
                         get("/api/concepts")
                                 .header(
                                         "Authorization",
-                                        "Bearer " + tokenProvider.createAccessToken(1L, "USER")))
+                                        "Bearer "
+                                                + tokenProvider.createAccessToken(
+                                                        Long.MAX_VALUE, "USER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(publishedCount()))
                 .andExpect(jsonPath("$.items[0].id").value(id))
@@ -351,12 +354,13 @@ class ConceptListApiTest extends IntegrationTestBase {
                         "difficulty=junior",
                         "difficulty",
                         "난이도는 BEGINNER, JUNIOR, SENIOR 중 하나여야 합니다."),
-                Arguments.of("sort=NAME", "sort", "정렬은 POPULAR, LATEST 중 하나여야 합니다."),
-                Arguments.of("sort=latest", "sort", "정렬은 POPULAR, LATEST 중 하나여야 합니다."),
+                Arguments.of("sort=NAME", "sort", "정렬은 POPULAR, LATEST, LEVEL_FIRST 중 하나여야 합니다."),
+                Arguments.of("sort=latest", "sort", "정렬은 POPULAR, LATEST, LEVEL_FIRST 중 하나여야 합니다."),
                 Arguments.of("page=0", "page", "page는 1 이상이어야 합니다."),
                 Arguments.of("size=101", "size", "size는 100 이하여야 합니다."),
                 Arguments.of("keyword=" + long51, "keyword", "검색어는 50자 이하로 입력하세요."),
-                Arguments.of("category=" + long51, "category", "카테고리는 50자 이하여야 합니다."));
+                Arguments.of("category=" + long51, "category", "카테고리는 50자 이하여야 합니다."),
+                Arguments.of("ncsUnit=" + "1".repeat(21), "ncsUnit", "능력단위 코드는 20자 이하여야 합니다."));
     }
 
     @ParameterizedTest
@@ -387,5 +391,97 @@ class ConceptListApiTest extends IntegrationTestBase {
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(elapsedMs).isLessThan(500);
+    }
+
+    // ── K-2a AC7·AC8 (NCS 능력단위로 거르기, 로그인 기본 정렬 "내 수준 먼저") ──
+
+    private static final String NCS_UNIT_TEST = "2001040315_21v5"; // 단위테스트 실행
+    private static final String NCS_INTEG_TEST = "2001040316_21v5"; // 통합테스트 실행
+
+    private void linkNcs(long conceptId, String code) {
+        jdbc.update(
+                "INSERT INTO concept_ncs_units (concept_id, ncs_code) VALUES (?, ?)",
+                conceptId,
+                code);
+    }
+
+    private String bearerWithLevel(String nickname, String level) {
+        jdbc.update(
+                "INSERT INTO users (email, password_hash, nickname, level) VALUES (?, 'hash', ?,"
+                        + " ?)",
+                nickname + "@k2a.test",
+                nickname,
+                level);
+        long userId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        return "Bearer " + tokenProvider.createAccessToken(userId, "USER");
+    }
+
+    private ResultActions listAs(String authorization, String query) throws Exception {
+        MockHttpServletRequestBuilder request = get("/api/concepts");
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            request.param(pair.substring(0, eq), pair.substring(eq + 1));
+        }
+        return mockMvc.perform(request.header("Authorization", authorization));
+    }
+
+    @Test
+    void K2a_AC7_ncsUnit으로_그_능력단위에_연결된_공개_카드만_받고_다른_조건과_함께_쓴다() throws Exception {
+        long a = insert(Card.published("zk7 a").category("spring"));
+        long b = insert(Card.published("zk7 b"));
+        long other = insert(Card.published("zk7 c"));
+        long hidden = insert(Card.published("zk7 d").status("HIDDEN"));
+        linkNcs(a, NCS_UNIT_TEST);
+        linkNcs(b, NCS_UNIT_TEST);
+        linkNcs(other, NCS_INTEG_TEST);
+        linkNcs(hidden, NCS_UNIT_TEST);
+
+        list("keyword=zk7&ncsUnit=" + NCS_UNIT_TEST)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[*].name", contains("zk7 a", "zk7 b")));
+        list("keyword=zk7&category=spring&ncsUnit=" + NCS_UNIT_TEST)
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[*].name", contains("zk7 a")));
+        list("ncsUnit=0000000000_00v0")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
+    void K2a_AC8_로그인_JUNIOR가_sort를_주지_않으면_내_수준_카드가_먼저고_그_안은_인기순이다() throws Exception {
+        insert(Card.published("zk8 a").difficulty("BEGINNER").popularity(9, "5.0"));
+        insert(Card.published("zk8 b").difficulty("JUNIOR").popularity(1, "1.0"));
+        insert(Card.published("zk8 c").difficulty("SENIOR").popularity(5, "5.0"));
+        insert(Card.published("zk8 d").difficulty("JUNIOR").popularity(3, "1.0"));
+        String junior = bearerWithLevel("zk8user", "JUNIOR");
+
+        listAs(junior, "keyword=zk8")
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.items[*].name", contains("zk8 d", "zk8 b", "zk8 a", "zk8 c")));
+        listAs(junior, "keyword=zk8&sort=LEVEL_FIRST")
+                .andExpect(
+                        jsonPath("$.items[*].name", contains("zk8 d", "zk8 b", "zk8 a", "zk8 c")));
+        // sort를 주면 그대로 따른다
+        listAs(junior, "keyword=zk8&sort=POPULAR")
+                .andExpect(
+                        jsonPath("$.items[*].name", contains("zk8 a", "zk8 c", "zk8 d", "zk8 b")));
+        listAs(junior, "keyword=zk8&sort=LATEST")
+                .andExpect(
+                        jsonPath("$.items[*].name", contains("zk8 d", "zk8 c", "zk8 b", "zk8 a")));
+    }
+
+    @Test
+    void K2a_AC8_비로그인_기본값은_POPULAR이고_LEVEL_FIRST를_주어도_수준이_없어_인기순이다() throws Exception {
+        insert(Card.published("zk8n a").difficulty("BEGINNER").popularity(9, "5.0"));
+        insert(Card.published("zk8n b").difficulty("JUNIOR").popularity(1, "1.0"));
+        insert(Card.published("zk8n c").difficulty("SENIOR").popularity(5, "5.0"));
+
+        list("keyword=zk8n")
+                .andExpect(jsonPath("$.items[*].name", contains("zk8n a", "zk8n c", "zk8n b")));
+        list("keyword=zk8n&sort=LEVEL_FIRST")
+                .andExpect(jsonPath("$.items[*].name", contains("zk8n a", "zk8n c", "zk8n b")));
     }
 }

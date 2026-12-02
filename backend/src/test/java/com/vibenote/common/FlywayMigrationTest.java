@@ -71,7 +71,10 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "team_projects",
                         "team_project_ownerships",
                         // I-1b 면접 답변 피드백 (V24)
-                        "interview_answers");
+                        "interview_answers",
+                        // K-2a NCS 능력단위·카드 연결 (V25)
+                        "ncs_units",
+                        "concept_ncs_units");
     }
 
     @Test

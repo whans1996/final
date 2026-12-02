@@ -48,8 +48,9 @@ public class ConceptController {
     @GetMapping
     public PageResponse<ConceptSummaryResponse> list(
             @Valid @ParameterObject ConceptSearchRequest search,
-            @Valid @ParameterObject PageQuery page) {
-        return conceptService.search(search, page);
+            @Valid @ParameterObject PageQuery page,
+            @AuthenticationPrincipal AuthUser user) {
+        return conceptService.search(search, page, user == null ? null : user.id());
     }
 
     @Operation(

@@ -3,6 +3,7 @@ name: 보안 테스트 (@WithMockUser)
 category: security
 difficulty: JUNIOR
 reference: https://docs.spring.io/spring-security/reference/servlet/test/method.html
+ncs: 2001020611_25v6, 2001040315_21v5
 ---
 
 ## summary

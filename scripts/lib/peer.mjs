@@ -120,15 +120,17 @@ export const MY_BRANCH_BUDGET_MS = 3000;
  * - 상대 브랜치가 develop을 합쳐 들여온 내 NOW는 develop 쪽 부모와 같아 log에 나오지 않는다
  * - squash 머지 뒤 남은 원격 브랜치는 --no-merged에 걸리지만, 그 NOW 내용(blob)이 develop 이력에 있으므로 뺀다
  * - 브랜치마다 git을 한 번씩 부르므로 budgetMs를 넘기면 남은 브랜치는 보지 않고 truncated로 알린다
+ * - gitTimeoutMs: git 호출 하나의 상한 (기본 1.5초, hook 제한용). 느린 PC의 pre-push에서 다른 검증과 같이 돌면
+ *   git 한 번이 1.5초를 넘겨 판정이 비므로 테스트는 넉넉히 준다 (#278)
  */
-export function myBranchNows(key, { cwd = ROOT, base = 'origin/develop', budgetMs = MY_BRANCH_BUDGET_MS } = {}) {
+export function myBranchNows(key, { cwd = ROOT, base = 'origin/develop', budgetMs = MY_BRANCH_BUDGET_MS, gitTimeoutMs = LOCAL_GIT_TIMEOUT } = {}) {
   const rel = nowRelPath(key);
   const started = Date.now();
   // 호출마다 줄 제한 시간: 기본 상한과 남은 budgetMs 중 작은 것 (0이 되면 1ms로 바로 끝나 결과 없음으로 본다)
-  const remaining = () => Math.max(1, Math.min(LOCAL_GIT_TIMEOUT, budgetMs - (Date.now() - started)));
+  const remaining = () => Math.max(1, Math.min(gitTimeoutMs, budgetMs - (Date.now() - started)));
   const touched = [];
   let truncated = false;
-  for (const b of remoteBranches(cwd, { noMerged: base }) ?? []) {
+  for (const b of remoteBranches(cwd, { noMerged: base, timeout: gitTimeoutMs }) ?? []) {
     if (PROTECTED_BRANCHES.includes(b.name)) continue;
     if (Date.now() - started > budgetMs) {
       truncated = true;
@@ -180,19 +182,20 @@ function blobsInHistory(ref, paths, cwd, timeout = LOCAL_GIT_TIMEOUT) {
  * 브랜치 끝끼리 비교하면 develop보다 뒤처진 무관한 브랜치가 물려받은 옛 spec도 진행으로 잡힌다 (Codex 리뷰).
  * - here: current(지금 브랜치)와 같은 브랜치. 승인 뒤 같은 브랜치에서 /spec을 다시 실행하는 것은 막지 않는다
  * - merged: 이름만 맞고, 고친 그 기능 spec이 모두 base 이력에 있다 → squash 머지 뒤 남은 원격 브랜치로 본다 (멈출 대상 아님)
- * base나 브랜치 목록·변경을 못 읽으면 null(판정 불가): 빈 목록이면 가드가 거짓 통과(✅)를 낸다
+ * base나 브랜치 목록·변경을 못 읽으면 null(판정 불가): 빈 목록이면 가드가 거짓 통과(✅)를 낸다.
+ * gitTimeoutMs는 git 호출 하나의 상한 (myBranchNows와 같음, #278)
  */
-export function featureOnRemotes(fid, { cwd = ROOT, base = 'origin/develop', current = null, listBranches = remoteBranches } = {}) {
-  if (!git(['rev-parse', '--verify', '-q', `${base}^{commit}`], { cwd, timeout: LOCAL_GIT_TIMEOUT }).ok) return null;
-  const branches = listBranches(cwd, { noMerged: base });
-  const onBase = blobsInHistory(base, 'docs/specs/', cwd);
+export function featureOnRemotes(fid, { cwd = ROOT, base = 'origin/develop', current = null, listBranches = remoteBranches, gitTimeoutMs = LOCAL_GIT_TIMEOUT } = {}) {
+  if (!git(['rev-parse', '--verify', '-q', `${base}^{commit}`], { cwd, timeout: gitTimeoutMs }).ok) return null;
+  const branches = listBranches(cwd, { noMerged: base, timeout: gitTimeoutMs });
+  const onBase = blobsInHistory(base, 'docs/specs/', cwd, gitTimeoutMs);
   if (!branches || !onBase) return null;
   const prefix = `${fid}-`.toLowerCase();
   const isFid = (p) => p.split('/').at(-1).toLowerCase().startsWith(prefix);
   const found = [];
   for (const b of branches) {
     if (PROTECTED_BRANCHES.includes(b.name)) continue;
-    const d = git(['diff', '--raw', '--no-abbrev', '--no-renames', `${base}...${b.branch}`, '--', 'docs/specs/'], { cwd, timeout: LOCAL_GIT_TIMEOUT });
+    const d = git(['diff', '--raw', '--no-abbrev', '--no-renames', `${base}...${b.branch}`, '--', 'docs/specs/'], { cwd, timeout: gitTimeoutMs });
     if (!d.ok) return null;
     const changed = d.out
       .split('\n')

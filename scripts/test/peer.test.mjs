@@ -118,6 +118,8 @@ function commit(cwd, file, content, msg, author = 't') {
 }
 const DH = 'docs/handoff/NOW-dh.md';
 const JS = 'docs/handoff/NOW-js.md';
+/** 판정 로직만 본다: hook용 git 제한(1.5초·3초)은 느린 PC의 pre-push 부하에서 판정을 비운다 (#278) */
+const SLOW = { gitTimeoutMs: 60_000, budgetMs: 120_000 };
 const MY = (stamp, pc, feature, next = '다음') =>
   `# NOW\n\n갱신: ${stamp} · 작업자: whans · PC: ${pc} · 브랜치: x\n\n## 현재 기능\n\n${feature}\n\n## 바로 다음 할 일\n\n1. ${next}\n`;
 
@@ -180,7 +182,7 @@ test('develop에 머지 안 된 브랜치 중 내 NOW를 바꾼 것만 고른다
   sh(work, 'push', '-q', 'origin', 'feature/F-04-follow');
   const me = myClone(origin);
 
-  const mine = myBranchNows('dh', { cwd: me });
+  const mine = myBranchNows('dh', { cwd: me, ...SLOW });
   assert.equal(mine.truncated, false);
   assert.deepEqual(
     mine.branches.map((b) => b.branch),
@@ -188,13 +190,13 @@ test('develop에 머지 안 된 브랜치 중 내 NOW를 바꾼 것만 고른다
   );
   assert.match(mine.branches[0].text, /F-14 코드 퀴즈/);
   assert.deepEqual(
-    myBranchNows('js', { cwd: me }).branches.map((b) => b.branch),
+    myBranchNows('js', { cwd: me, ...SLOW }).branches.map((b) => b.branch),
     ['origin/feature/F-04-follow'],
   );
   // 기준 브랜치가 없으면 빈 목록
-  assert.deepEqual(myBranchNows('dh', { cwd: me, base: 'origin/nope' }).branches, []);
+  assert.deepEqual(myBranchNows('dh', { cwd: me, ...SLOW, base: 'origin/nope' }).branches, []);
   // 시간 상한을 넘기면 남은 브랜치는 보지 않고 생략을 알린다 (세션 시작 hook 제한, reviewer R2)
-  assert.deepEqual(myBranchNows('dh', { cwd: me, budgetMs: -1 }), { branches: [], truncated: true });
+  assert.deepEqual(myBranchNows('dh', { cwd: me, ...SLOW, budgetMs: -1 }), { branches: [], truncated: true });
 });
 
 test('/spec 가드: develop 밖에서 같은 기능을 진행 중인 원격 브랜치 (#54 제안 2)', () => {
@@ -223,24 +225,24 @@ test('/spec 가드: develop 밖에서 같은 기능을 진행 중인 원격 브�
   sh(work, 'push', '-q', 'origin', 'develop');
   const me = myClone(origin);
 
-  assert.deepEqual(featureOnRemotes('F-14', { cwd: me }), [
+  assert.deepEqual(featureOnRemotes('F-14', { cwd: me, ...SLOW }), [
     { branch: 'origin/feature/issue-49-mock', specs: ['docs/specs/F-14-quiz-dup.md'], here: false, merged: false },
     { branch: 'origin/feature/F-14-code-quiz', specs: [], here: false, merged: false },
   ]);
-  assert.deepEqual(featureOnRemotes('F-05a', { cwd: me }), [{ branch: 'origin/feature/F-05a-zip', specs: ['docs/specs/F-05a-zip.md'], here: false, merged: false }]);
-  assert.deepEqual(featureOnRemotes('F-05', { cwd: me }), []);
-  assert.deepEqual(featureOnRemotes('F-99', { cwd: me }), []);
-  assert.deepEqual(featureOnRemotes('E-1', { cwd: me }), [{ branch: 'origin/feature/E-1-eval-runner', specs: ['docs/specs/E-1-eval.md'], here: false, merged: false }]);
-  assert.deepEqual(featureOnRemotes('F-20', { cwd: me }), [
+  assert.deepEqual(featureOnRemotes('F-05a', { cwd: me, ...SLOW }), [{ branch: 'origin/feature/F-05a-zip', specs: ['docs/specs/F-05a-zip.md'], here: false, merged: false }]);
+  assert.deepEqual(featureOnRemotes('F-05', { cwd: me, ...SLOW }), []);
+  assert.deepEqual(featureOnRemotes('F-99', { cwd: me, ...SLOW }), []);
+  assert.deepEqual(featureOnRemotes('E-1', { cwd: me, ...SLOW }), [{ branch: 'origin/feature/E-1-eval-runner', specs: ['docs/specs/E-1-eval.md'], here: false, merged: false }]);
+  assert.deepEqual(featureOnRemotes('F-20', { cwd: me, ...SLOW }), [
     { branch: 'origin/feature/issue-71-w', specs: ['docs/specs/F-20-done.md'], here: false, merged: false },
     { branch: 'origin/feature/F-20-done', specs: [], here: false, merged: true },
   ]);
   // 지금 브랜치(승인 뒤 같은 브랜치에서 /spec 다시 실행)는 표시만 하고 멈출 대상이 아니다 (reviewer R1)
-  assert.equal(featureOnRemotes('F-14', { cwd: me, current: 'feature/F-14-code-quiz' })[1].here, true);
+  assert.equal(featureOnRemotes('F-14', { cwd: me, ...SLOW, current: 'feature/F-14-code-quiz' })[1].here, true);
   // 기준 브랜치를 못 찾으면 "없음"(✅)이 아니라 판정 불가(null) — 가드가 거짓 통과를 내지 않게 (reviewer)
-  assert.equal(featureOnRemotes('F-14', { cwd: me, base: 'origin/nope' }), null);
+  assert.equal(featureOnRemotes('F-14', { cwd: me, ...SLOW, base: 'origin/nope' }), null);
   // 원격 브랜치 목록 조회가 실패(시간 초과 등)해도 판정 불가 (Codex 리뷰)
-  assert.equal(featureOnRemotes('F-14', { cwd: me, listBranches: () => null }), null);
+  assert.equal(featureOnRemotes('F-14', { cwd: me, ...SLOW, listBranches: () => null }), null);
 });
 
 test('내 다른 브랜치 목록: 지금 브랜치가 아닌 것만 ⚠️', () => {

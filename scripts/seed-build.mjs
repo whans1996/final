@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // 시드 카드 원본(data/seed/concepts/**.md)으로 R__seed_concepts.sql을 만든다 (K-3a AC1·AC3).
+// NCS 스냅샷(data/ncs/ncs-units.json)과 카드 frontmatter `ncs:`로 R__seed_ncs_units.sql도 만든다 (K-2a AC1·AC2).
 //
-// 사용법: node scripts/seed-build.mjs [--check] [--src <카드 폴더>] [--out <SQL 파일>]
+// 사용법: node scripts/seed-build.mjs [--check] [--src <카드 폴더>] [--out <SQL 파일>] [--ncs-out <SQL 파일>] [--ncs-snapshot <JSON 파일>]
 //   (기본)   카드 파일을 읽어 SQL을 다시 쓴다
 //   --check  쓰지 않고 비교만 한다. 다르면 종료 코드 1 (CI 하네스 잡)
-// 형식·예제 검사는 seed-check.mjs가 한다. 여기서는 읽을 수 없는 카드(구조 문제)만 막는다.
+// 형식·예제 검사는 seed-check.mjs가 한다. 여기서는 읽을 수 없는 카드(구조 문제)와 NCS 연결 문제(스냅샷에 없는 코드, 연결 없는 카드)만 막는다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { ROOT } from './lib/common.mjs';
 import { buildSql, readCards } from './lib/seed/card.mjs';
+import { NCS_DEFAULTS, NCS_OUT, NCS_SNAPSHOT, buildNcsSql, ncsProblems } from './lib/seed/ncs.mjs';
 
 const DEFAULT_SRC = 'data/seed/concepts';
 const DEFAULT_OUT = 'backend/src/main/resources/db/migration/R__seed_concepts.sql';
@@ -21,6 +23,8 @@ const opt = (name, fallback) => {
 const check = args.includes('--check');
 const src = resolve(ROOT, opt('--src', DEFAULT_SRC));
 const out = resolve(ROOT, opt('--out', DEFAULT_OUT));
+const ncsOut = resolve(ROOT, opt('--ncs-out', NCS_OUT));
+const ncsSnapshot = opt('--ncs-snapshot', NCS_SNAPSHOT);
 const rel = (p) => relative(ROOT, p).replace(/\\/g, '/') || '.';
 
 const cards = readCards(src, ROOT);
@@ -35,17 +39,42 @@ if (broken.length) {
   process.exit(1);
 }
 
-const sql = buildSql(cards);
-if (check) {
-  const current = existsSync(out) ? readFileSync(out, 'utf8').replace(/\r\n/g, '\n') : null;
-  if (current !== sql) {
-    console.error(`❌ 생성본이 원본과 다름: ${rel(out)}`);
-    console.error(`   카드 파일(${rel(src)})을 고친 뒤 다시 생성하지 않았거나 SQL을 손으로 고쳤습니다. node scripts/seed-build.mjs로 다시 생성하세요`);
+const readJson = (p) => {
+  const abs = resolve(ROOT, p);
+  if (!existsSync(abs)) {
+    console.error(`❌ 파일이 없음: ${p}`);
     process.exit(1);
   }
-  console.log(`✅ 생성본이 원본과 같음 (카드 ${cards.length}장 → ${rel(out)})`);
+  return JSON.parse(readFileSync(abs, 'utf8'));
+};
+const snapshot = readJson(ncsSnapshot);
+const defaults = readJson(NCS_DEFAULTS);
+const problems = ncsProblems(cards, snapshot, defaults);
+if (problems.length) {
+  for (const p of problems) console.error(`❌ ${p.file} · ncs: ${p.message}`);
+  console.error('NCS 연결 문제로 생성하지 않음');
+  process.exit(1);
+}
+
+const outputs = [
+  { path: out, sql: buildSql(cards), what: `카드 ${cards.length}장` },
+  { path: ncsOut, sql: buildNcsSql(snapshot, cards, defaults), what: `NCS 능력단위 ${snapshot.units.length}건·카드 연결` },
+];
+if (check) {
+  let ok = true;
+  for (const o of outputs) {
+    const current = existsSync(o.path) ? readFileSync(o.path, 'utf8').replace(/\r\n/g, '\n') : null;
+    if (current !== o.sql) {
+      ok = false;
+      console.error(`❌ 생성본이 원본과 다름: ${rel(o.path)}`);
+      console.error(`   카드 파일(${rel(src)})·${NCS_SNAPSHOT}·${NCS_DEFAULTS}를 고친 뒤 다시 생성하지 않았거나 SQL을 손으로 고쳤습니다. node scripts/seed-build.mjs로 다시 생성하세요`);
+    } else console.log(`✅ 생성본이 원본과 같음 (${o.what} → ${rel(o.path)})`);
+  }
+  if (!ok) process.exit(1);
 } else {
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, sql, 'utf8');
-  console.log(`✅ 카드 ${cards.length}장 → ${rel(out)}`);
+  for (const o of outputs) {
+    mkdirSync(dirname(o.path), { recursive: true });
+    writeFileSync(o.path, o.sql, 'utf8');
+    console.log(`✅ ${o.what} → ${rel(o.path)}`);
+  }
 }

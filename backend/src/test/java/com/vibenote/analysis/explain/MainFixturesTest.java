@@ -5,6 +5,7 @@ import static com.vibenote.analysis.explain.FileExplainerTest.PROPS;
 import static com.vibenote.analysis.explain.FileExplainerTest.analysis;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.vibenote.analysis.concept.ConceptCatalogFilter;
 import com.vibenote.analysis.concept.ConceptExtractProperties;
 import com.vibenote.analysis.concept.ConceptPrompts;
 import com.vibenote.analysis.concept.ConceptResponseParser;
@@ -29,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -257,15 +259,27 @@ class MainFixturesTest {
             concepts.add(c);
         }
         List<AnalysisFile> files = new ArrayList<>();
-        for (int i = 1; i <= 3; i++) {
+        for (int i = 1; i <= 2; i++) {
             files.add(file(i, "src/F" + i + ".java", "service", "class F" + i + " {}"));
         }
+        // fixture 원본(DS-02-01 realworld)처럼 MyBatis 매퍼가 있어야 mybatis 카드가 카탈로그에 들어간다 (K-2a AC18)
+        files.add(file(3, "src/main/resources/mapper/F3Mapper.xml", "mapper", "<mapper/>"));
         ConceptPrompts.Input input =
                 ConceptPrompts.input(
                         concepts,
                         files,
                         new ConceptExtractProperties(6000, 6000, 3000, 24000, 15, 5));
-        assertThat(input.catalogIds()).hasSize(concepts.size());
+        // .java 선별 파일이라 java 스택과 공통 카테고리 카드만 들어가고(K-2a AC18), 그 카드는 상한에 잘리지 않고 모두 들어간다
+        Set<String> categories =
+                ConceptCatalogFilter.categoriesFor(
+                                files.stream().map(AnalysisFile::getPath).toList())
+                        .orElseThrow();
+        assertThat(input.catalogIds())
+                .containsExactlyInAnyOrderElementsOf(
+                        concepts.stream()
+                                .filter(c -> categories.contains(c.getCategory()))
+                                .map(Concept::getId)
+                                .toList());
         // ConceptExtractor와 같은 방식으로 템플릿 전체를 채운다 (머리말·예시 줄이 카드 목록으로 잘못 읽히지 않는지도 본다)
         String prompt =
                 new PromptTemplates()

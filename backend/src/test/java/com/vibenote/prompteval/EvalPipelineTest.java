@@ -137,7 +137,8 @@ class EvalPipelineTest {
     static List<Concept> catalog() {
         List<Concept> catalog = new ArrayList<>();
         String[][] rows = {
-            {"@RestController와 요청 매핑", "spring-web"}, {"의존성 주입 (DI)", "spring-core"}
+            // 12종 카테고리 (.java 선별 파일이라 spring 카드가 카탈로그에 남는다, K-2a AC18)
+            {"@RestController와 요청 매핑", "spring"}, {"의존성 주입 (DI)", "spring"}
         };
         for (int i = 0; i < rows.length; i++) {
             Concept c = new Concept();

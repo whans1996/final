@@ -63,6 +63,19 @@ describe('api/concepts (F-09)', () => {
 
     expect(calls[0].params).toEqual({ page: 1, size: 20 })
   })
+
+  it('K-2a AC7·AC8 ncsUnit과 LEVEL_FIRST 정렬을 쿼리로 보낸다', async () => {
+    const calls = capture({ items: [], page: 1, size: 20, total: 0 })
+
+    await fetchConcepts({ ncsUnit: '2001020211_23v6', sort: 'LEVEL_FIRST', page: 1, size: 20 })
+
+    expect(calls[0].params).toEqual({
+      ncsUnit: '2001020211_23v6',
+      sort: 'LEVEL_FIRST',
+      page: 1,
+      size: 20,
+    })
+  })
 })
 
 describe('api/concepts (F-10)', () => {

@@ -6,16 +6,17 @@ const isEmpty = (value) => value === undefined || value === null || value === ''
 
 /**
  * 공개 카드 목록. 빈 값(빈 문자열·null·undefined)은 쿼리에서 뺀다.
- * @param {{ keyword?: string, category?: string, difficulty?: string, sort?: 'POPULAR'|'LATEST', page?: number, size?: number }} query
+ * K-2a: ncsUnit(능력단위 코드)로 거르고, sort를 주지 않으면 BE가 로그인이면 LEVEL_FIRST·비로그인이면 POPULAR로 정렬한다.
+ * @param {{ keyword?: string, category?: string, difficulty?: string, sort?: 'POPULAR'|'LATEST'|'LEVEL_FIRST', ncsUnit?: string, page?: number, size?: number }} query
  * @param {{ signal?: AbortSignal }} [options] 취소용 signal (V-4)
  * @returns {Promise<{ items: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], page: number, size: number, total: number }>}
  */
 export function fetchConcepts(
-  { keyword, category, difficulty, sort, page, size } = {},
+  { keyword, category, difficulty, sort, ncsUnit, page, size } = {},
   { signal } = {},
 ) {
   const params = Object.fromEntries(
-    Object.entries({ keyword, category, difficulty, sort, page, size }).filter(
+    Object.entries({ keyword, category, difficulty, sort, ncsUnit, page, size }).filter(
       ([, value]) => !isEmpty(value),
     ),
   )
@@ -28,7 +29,7 @@ export function fetchConcepts(
  * K-1: viewerLevel은 로그인 회원의 수준(비로그인이면 null), levels는 언제나 BEGINNER·JUNIOR·SENIOR 순 3개이고
  * 없는 summary·body는 null이다. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다.
  * @param {number} id
- * @returns {Promise<{ id: number, name: string, category: string, difficulty: string, summary: string, body: string|null, exampleCode: string|null, referenceUrl: string|null, wishCount: number, wished: boolean, avgRating: number, appearances: { analysisId: number, analysisTitle: string, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null }[], related: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], viewerLevel: 'BEGINNER'|'JUNIOR'|'SENIOR'|null, levels: { level: 'BEGINNER'|'JUNIOR'|'SENIOR', summary: string|null, body: string|null }[] }>}
+ * @returns {Promise<{ id: number, name: string, category: string, difficulty: string, summary: string, body: string|null, exampleCode: string|null, referenceUrl: string|null, wishCount: number, wished: boolean, avgRating: number, appearances: { analysisId: number, analysisTitle: string, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null }[], related: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], viewerLevel: 'BEGINNER'|'JUNIOR'|'SENIOR'|null, levels: { level: 'BEGINNER'|'JUNIOR'|'SENIOR', summary: string|null, body: string|null }[], ncsUnits: { code: string, name: string, level: number, subClass: string }[] }>}
  */
 export function fetchConcept(id) {
   return http.get(`/concepts/${id}`).then((res) => res.data)

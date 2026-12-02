@@ -3,6 +3,7 @@ name: 문자 인코딩 (유니코드·UTF-8)
 category: cs
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc3629
+ncs: 2001020232_23v5
 ---
 
 ## summary

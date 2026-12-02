@@ -3,6 +3,7 @@ name: HTTP 캐싱 (Cache-Control·ETag)
 category: cs
 difficulty: JUNIOR
 reference: https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Caching
+ncs: 2001020232_23v5
 ---
 
 ## summary

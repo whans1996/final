@@ -3,6 +3,7 @@ name: TCP와 UDP
 category: cs
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc9293
+ncs: 2001020232_23v5
 ---
 
 ## summary

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- K-2a NCS 능력단위 (A). 컬럼 순서 = NcsUnit 생성자 순서 -->
+<mapper namespace="com.vibenote.concept.ncs.NcsUnitMapper">
+
+    <sql id="unitWithCount">
+        SELECT u.code, u.name, u.level, u.definition, u.large_class, u.middle_class, u.small_class,
+               u.sub_class, u.source_linked_on, u.synced_at,
+               (SELECT COUNT(*)
+                  FROM concept_ncs_units l
+                  JOIN concepts c ON c.id = l.concept_id
+                 WHERE l.ncs_code = u.code AND c.status = 'PUBLISHED') AS concept_count
+        FROM ncs_units u
+    </sql>
+
+    <select id="findAll" resultType="com.vibenote.concept.ncs.NcsUnit">
+        <include refid="unitWithCount"/>
+        <where>
+            <if test="subClass != null">u.sub_class = #{subClass}</if>
+        </where>
+        ORDER BY u.code
+    </select>
+
+    <select id="findByCode" resultType="com.vibenote.concept.ncs.NcsUnit">
+        <include refid="unitWithCount"/>
+        WHERE u.code = #{code}
+    </select>
+
+    <select id="findByConcept" resultType="com.vibenote.concept.ncs.NcsUnitRef">
+        SELECT u.code, u.name, u.level, u.sub_class
+        FROM concept_ncs_units l
+        JOIN ncs_units u ON u.code = l.ncs_code
+        WHERE l.concept_id = #{conceptId}
+        ORDER BY u.code
+    </select>
+
+    <!-- 잠그지 않는 일반 SELECT로 판정한다. INSERT ... SELECT ... NOT EXISTS로 합치면 REPEATABLE READ에서 공유 gap 잠금을 잡아
+         동시에 새 카드를 만드는 분석끼리 교착한다 -->
+    <select id="isUnlinkedAiConcept" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM concepts c
+            WHERE c.id = #{conceptId}
+              AND c.source = 'AI'
+              AND NOT EXISTS (SELECT 1 FROM concept_ncs_units l WHERE l.concept_id = c.id))
+    </select>
+
+    <!-- IGNORE: 없는 코드(FK)·이미 있는 연결(PK)은 경고로 건너뛴다 -->
+    <insert id="insertLinksIgnore">
+        INSERT IGNORE INTO concept_ncs_units (concept_id, ncs_code) VALUES
+        <foreach collection="codes" item="code" separator=",">(#{conceptId}, #{code})</foreach>
+    </insert>
+</mapper>

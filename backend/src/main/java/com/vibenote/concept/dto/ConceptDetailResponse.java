@@ -94,14 +94,23 @@ public record ConceptDetailResponse(
                                                 "수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은"
                                                     + " viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그"
                                                     + " 수준 summary를 보인다 (K-1)"))
-                List<ConceptLevelResponse> levels) {
+                List<ConceptLevelResponse> levels,
+        @ArraySchema(
+                        arraySchema =
+                                @Schema(
+                                        requiredMode = Schema.RequiredMode.REQUIRED,
+                                        description =
+                                                "이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는"
+                                                        + " 한국산업인력공단 NCS, 공공데이터포털"))
+                List<ConceptNcsUnitResponse> ncsUnits) {
 
     public static ConceptDetailResponse of(
             Concept concept,
             boolean wished,
             List<ConceptAppearanceResponse> appearances,
             List<ConceptSummaryResponse> related,
-            Level viewerLevel) {
+            Level viewerLevel,
+            List<ConceptNcsUnitResponse> ncsUnits) {
         return new ConceptDetailResponse(
                 concept.getId(),
                 concept.getName(),
@@ -117,6 +126,7 @@ public record ConceptDetailResponse(
                 appearances,
                 related,
                 viewerLevel,
-                ConceptLevelResponse.listOf(concept));
+                ConceptLevelResponse.listOf(concept),
+                ncsUnits);
     }
 }

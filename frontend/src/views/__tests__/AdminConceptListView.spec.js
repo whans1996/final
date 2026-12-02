@@ -348,3 +348,51 @@ describe('AdminConceptListView (F-13 AC13)', () => {
     expect(wrapper.text()).toContain('비관적 락')
   })
 })
+
+describe('AdminConceptListView NCS 동기화 (K-2a AC17)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    adminApi.fetchAdminConceptCounts.mockResolvedValue({ DRAFT: 2, PUBLISHED: 85, HIDDEN: 1 })
+    adminApi.fetchAdminConcepts.mockResolvedValue(page([concept()]))
+  })
+
+  const syncButton = (wrapper) => wrapper.find('[data-action="ncs-sync"]')
+
+  it('AC17 "NCS 동기화"를 누르면 진행 중에는 버튼이 비활성이고, 끝나면 받은 수·새로·바뀜·그대로를 보인다', async () => {
+    let resolve
+    adminApi.syncNcsUnits.mockReturnValue(new Promise((r) => (resolve = r)))
+    const { wrapper } = await mountList()
+
+    expect(syncButton(wrapper).text()).toContain('NCS 동기화')
+    await syncButton(wrapper).trigger('click')
+
+    expect(syncButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-role="ncs-sync-status"]').text()).toContain('동기화하는 중')
+    await syncButton(wrapper).trigger('click')
+    expect(adminApi.syncNcsUnits).toHaveBeenCalledTimes(1)
+
+    resolve({ fetched: 91, created: 1, updated: 2, unchanged: 88 })
+    await flushPromises()
+
+    expect(syncButton(wrapper).attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-role="ncs-sync-status"]').text()).toBe(
+      '받은 91 · 새로 1 · 바뀜 2 · 그대로 88',
+    )
+  })
+
+  it.each([
+    [503, 'NCS_001', '공공데이터 서비스 키가 설정되지 않았습니다.'],
+    [502, 'NCS_002', '공공데이터 API를 부르지 못했습니다.'],
+  ])('AC17 %s %s이면 서버 메시지를 에러로 보인다', async (status, code, message) => {
+    adminApi.syncNcsUnits.mockRejectedValue(apiError(status, { code, message }))
+    const { wrapper } = await mountList()
+
+    await syncButton(wrapper).trigger('click')
+    await flushPromises()
+
+    const shown = wrapper.find('[data-role="ncs-sync-status"]')
+    expect(shown.text()).toBe(message)
+    expect(shown.attributes('role')).toBe('alert')
+    expect(syncButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+})
