@@ -39,14 +39,14 @@ T-1a는 **팀에 저장소(팀 프로젝트)를 등록**하고, 팀원이 **각�
 |---|---|---|---|
 | AC1 | 팀 T의 팀장 U가 | `POST /api/teams/{T}/projects` `{sourceUrl: "https://github.com/Demo/study-mate.git"}`를 보내면 | 201과 `{id, name: "study-mate", sourceUrl: "https://github.com/Demo/study-mate", createdAt}`을 받는다. 저장되는 주소는 `RepositoryUrl.parse(..).normalized()`이고, 이름은 주소의 마지막 조각(100자까지)이다. 같은 주소를 다른 팀 T2에도 등록할 수 있다 |
 | AC2 | T의 팀장 U / 팀원 W / 멤버가 아닌 X가 | 등록 요청이 잘못되면 | `sourceUrl`이 없거나 빈 문자열이거나 지원하지 않는 주소(GitLab 자체 호스팅·파일 경로 포함 등) → 400 `COMMON_400`(`details.sourceUrl`, 분석 요청과 같은 문구). T에 같은 정규화 주소가 이미 있으면(대소문자·`.git`·끝 `/`가 달라도) → 409 `TEAM_014` "이미 팀에 등록한 저장소입니다.". 이미 3개면 → 409 `TEAM_015` "팀 프로젝트는 최대 3개까지 등록할 수 있습니다.". 팀원 W는 본문과 관계없이 403 `TEAM_403`, X는 404 `TEAM_404`. 어느 경우든 행은 생기지 않는다. 상한은 `teams` 행을 `FOR UPDATE`로 잠근 뒤 센다 (F-20b와 같은 방식) |
-| AC3 | T에 P1(11/30 등록)·P2(12/01 등록)가 있고, 멤버 3명 중 U·V가 P1 주소로 `DONE` 분석을 가졌을 때 (W는 `ANALYZING` 분석만 있음) | 멤버가 `GET /api/teams/{T}/projects`를 요청하면 | 200과 `[P2, P1]`(`created_at DESC, id DESC`)을 받는다. 항목은 `{id, name, sourceUrl, createdBy{userId,nickname}, createdAt, memberCount, analyzedMemberCount}`이고 P1의 `memberCount`는 3, `analyzedMemberCount`는 기준 분석이 있는 **지금 멤버** 수 2다. 없으면 `[]`, 멤버가 아니면 404 `TEAM_404` |
+| AC3 | T에 P1(11/30 등록)·P2(12/01 등록)가 있고, 멤버 3명 중 U·V가 P1 주소로 `DONE` 분석을 가졌을 때 (W는 `EXPLAINING` 분석만 있음) | 멤버가 `GET /api/teams/{T}/projects`를 요청하면 | 200과 `[P2, P1]`(`created_at DESC, id DESC`)을 받는다. 항목은 `{id, name, sourceUrl, createdBy{userId,nickname}, createdAt, memberCount, analyzedMemberCount}`이고 P1의 `memberCount`는 3, `analyzedMemberCount`는 기준 분석이 있는 **지금 멤버** 수 2다. 없으면 `[]`, 멤버가 아니면 404 `TEAM_404` |
 | AC4 | T에 P가 있을 때 | 팀장이 `DELETE /api/teams/{T}/projects/{P}`를 보내면 / 팀원이 보내면 / T에 없는 프로젝트 id(다른 팀의 것 포함)면 | 204이고 P와 P의 담당 폴더 행만 지워진다 (팀원들의 분석·풀이는 그대로) / 403 `TEAM_403` / 404 `TEAM_016` "팀 프로젝트를 찾을 수 없습니다." (팀장이 보낸 경우) |
 | AC5 | T의 팀원 W가 P에 대해 | `PUT /api/teams/{T}/projects/{P}/ownership` `{paths: ["frontend/src/views/", " frontend/src/views ", "backend/src/main/java/com/demo/auth"]}`를 보내면 | 200과 `{paths: ["frontend/src/views", "backend/src/main/java/com/demo/auth"]}`를 받는다 (앞뒤 공백·끝 `/`를 지우고, 겹치는 것은 처음 순서대로 하나만 남긴다). W의 이전 담당 폴더는 모두 이 목록으로 바뀐다. `{paths: []}`이면 W의 담당 폴더가 모두 지워진다. 다른 팀원의 담당 폴더는 바뀌지 않는다 |
 | AC6 | AC5에서 | 본문이 잘못되면 | `paths`가 없음 → 400 `COMMON_400`(`details.paths`). 정리한 뒤 11개 이상 → `details.paths` "담당 폴더는 최대 10개까지 고를 수 있습니다.". 정리한 뒤 빈 문자열, 300자 초과, `/`나 `\`로 시작, `\` 포함, 빈 조각(`a//b`)이나 `.`·`..` 조각이 있는 항목 → `details.paths` "폴더 경로 형식이 올바르지 않습니다.". T에 없는 P → 404 `TEAM_016`. 멤버가 아니면 404 `TEAM_404`. 어느 경우든 바뀌지 않는다 |
 | AC7 | T(멤버 U 팀장·V·W) · P(주소 `…/study-mate`)에서 U는 BEGINNER 분석 A1(`DONE`, 퀴즈 4문항: q1·q2 → `controller`·`backend/.../AuthController.java`, q3 → `vue`·`frontend/src/views/Login.vue`, q4 개념 없음)을 갖고 담당 폴더가 `frontend/src/views`이며 q1·q3·q4를 맞혔다(최근 풀이). V는 SENIOR 분석 A2(`DONE`, 문항 q5 → `controller`)를 갖고 q5를 틀렸고 담당 폴더가 없다. W는 분석이 없다 | 멤버가 `GET /api/teams/{T}/projects/{P}`를 요청하면 | 200과 3절 `TeamProjectDetailResponse`를 받는다. `memberCount` 3, `analyzedMemberCount` 2, `solvedMemberCount` 2. `modules`는 레이어 순서(F-20b와 같음) 중 푼 문항이 있는 것만 `[{controller, correct:1, total:3, correctRate:33}, {vue,1,1,100}, {other,1,1,100}]`이다. `members`는 F-20a 상세와 같은 순서(팀장 먼저, `joined_at ASC, user id ASC`)다. U는 `analysis {analysisId:A1, level:BEGINNER, versionNumber, createdAt}`, `hasQuiz true`, `ownedPaths ["frontend/src/views"]`, `lastAttempt {score:3,total:4,createdAt}`, `modules [{controller,1,2},{vue,1,1},{other,1,1}]`, `mine {correct:1,total:1}`, `notMine {correct:1,total:2}`(q4는 어느 칸에도 없음)이다. V는 `ownedPaths []`, `mine null`, `notMine null`(담당 폴더가 없으면 나누지 않는다)이다. W는 `analysis null`, `lastAttempt null`, `modules []`다. `me`는 요청자의 `{userId, analysisId}`다 (기준 분석이 없으면 `analysisId null`) |
-| AC8 | AC7에서 | 경계 조건이면 | 기준 분석은 **그 팀원의 `DONE` 분석 중 가장 최근 것**이다: U가 A1보다 늦게 요청한 `ANALYZING`·`FAILED` 분석, 삭제한 분석, 주소가 다른 프로젝트의 분석은 기준이 되지 않는다. 그 팀원이 A1보다 늦은 `DONE` 분석 A3(퀴즈 없음)을 가지면 기준은 A3이고 `hasQuiz false`, `lastAttempt null`이다. 그 팀원이 기준 분석 퀴즈를 풀지 않았으면 `lastAttempt null`·`modules []`·`mine`·`notMine`은 `null`이다. **다른 사람이 낸 풀이**(F-20b 공유로 남의 분석 퀴즈를 푼 것)와 **남이 푼 내 분석 풀이**는 세지 않는다. 아무도 풀지 않았으면 `modules []`, `solvedMemberCount` 0이다. 팀을 떠난 회원은 `members`·집계에 없다. T에 없는 P면 404 `TEAM_016`, 멤버가 아니면 404 `TEAM_404` |
+| AC8 | AC7에서 | 경계 조건이면 | 기준 분석은 **그 팀원의 `DONE` 분석 중 가장 최근 것**이다: U가 A1보다 늦게 요청한 `EXPLAINING`·`FAILED` 분석, 삭제한 분석, 주소가 다른 프로젝트의 분석은 기준이 되지 않는다. 그 팀원이 A1보다 늦은 `DONE` 분석 A3(퀴즈 없음)을 가지면 기준은 A3이고 `hasQuiz false`, `lastAttempt null`이다. 그 팀원이 기준 분석 퀴즈를 풀지 않았으면 `lastAttempt null`·`modules []`·`mine`·`notMine`은 `null`이다. **다른 사람이 낸 풀이**(F-20b 공유로 남의 분석 퀴즈를 푼 것)와 **남이 푼 내 분석 풀이**는 세지 않는다. 아무도 풀지 않았으면 `modules []`, `solvedMemberCount` 0이다. 팀을 떠난 회원은 `members`·집계에 없다. T에 없는 P면 404 `TEAM_016`, 멤버가 아니면 404 `TEAM_404` |
 | AC9 | 팀원 V가 T와 T2에 속하고 둘 다 같은 주소의 팀 프로젝트에 담당 폴더를 정했을 때 | V가 T를 탈퇴하거나 팀장이 V를 내보내면 / 팀장이 T를 삭제하면 / V가 회원 탈퇴하면 | V의 **T 프로젝트** 담당 폴더만 지워지고 T2는 남는다 (`TeamService.leave`·`removeMember`가 같은 트랜잭션에서 지운다) / T의 팀 프로젝트와 담당 폴더가 모두 지워진다 (FK CASCADE) / V의 담당 폴더가 모두 지워진다 (`TeamService.removeAllOf`). 분석·풀이는 어느 경우든 그대로다 |
-| AC10 | 내 분석 목록에 `DONE`·퀴즈 있음 A, `DONE`·퀴즈 없음 B, `ANALYZING` C가 있을 때 (#201) | `GET /api/analyses`를 요청하면 | 항목마다 `hasQuiz`가 있다: A `true`, B·C `false`. 다른 필드·정렬·페이지는 그대로다 |
+| AC10 | 내 분석 목록에 `DONE`·퀴즈 있음 A, `DONE`·퀴즈 없음 B, `EXPLAINING` C가 있을 때 (#201) | `GET /api/analyses`를 요청하면 | 항목마다 `hasQuiz`가 있다: A `true`, B·C `false`. 다른 필드·정렬·페이지는 그대로다 |
 | AC11 | 토큰 없음·만료·형식 오류이거나 탈퇴한 회원의 남은 Access 토큰일 때 | 3절의 새 API 5개를 요청하면 | 401 `AUTH_401`이고 아무것도 바뀌지 않는다 |
 
 ### 프론트엔드
@@ -150,7 +150,7 @@ T-1a는 **팀에 저장소(팀 프로젝트)를 등록**하고, 팀원이 **각�
 }
 ```
 
-- `modules[].correctRate` = `round(correct ÷ total × 100)` 정수. `total`이 0인 레이어는 넣지 않는다. 레이어 순서는 F-20b와 같다 (`controller, service, mapper, vue, js, config, domain, other`, 그 밖의 레이어 값은 `other` 앞에 이름순).
+- `modules[].correctRate` = `round(correct ÷ total × 100)` 정수. `total`이 0인 레이어는 넣지 않는다. 레이어 순서는 F-20b와 같다 (`controller, service, mapper, vue, js, config, domain, other`, 레이어가 없거나 알 수 없는 값이면 `other`).
 - `analysis.versionNumber`는 P-1a 버전 번호이고, 버전이 없으면 `null`이다.
 - 에러: 401 `AUTH_401` · 404 `TEAM_404`·`TEAM_016`
 
@@ -264,9 +264,9 @@ CREATE TABLE team_project_ownerships (
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/T-1a-team-project`
-- [ ] Flyway 마이그레이션 `V22__team_projects.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green)
+- [x] Flyway 마이그레이션 `V22__team_projects.sql`
+- [x] AC별 실패 테스트 작성 (red 확인: BE 20개 실패 — 새 API 404·hasQuiz 없음)
+- [x] BE 구현 (green: team·AnalysisControllerTest·OpenApiExportTest 119개 통과)
 - [ ] FE 구현 (green)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과

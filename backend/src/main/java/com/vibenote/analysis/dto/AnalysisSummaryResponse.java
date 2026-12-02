@@ -58,7 +58,12 @@ public record AnalysisSummaryResponse(
                         description = "붙은 버전 번호 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null",
                         example = "2",
                         nullable = true)
-                Integer versionNumber) {
+                Integer versionNumber,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "퀴즈가 있는지 (팀 공유 선택 목록에서 퀴즈 없는 분석을 거른다, T-1a)",
+                        example = "true")
+                boolean hasQuiz) {
 
     public static AnalysisSummaryResponse from(AnalysisListItem analysis) {
         return new AnalysisSummaryResponse(
@@ -73,6 +78,7 @@ public record AnalysisSummaryResponse(
                 analysis.getIsPublic(),
                 analysis.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 analysis.getProjectId(),
-                analysis.getVersionNumber());
+                analysis.getVersionNumber(),
+                analysis.isHasQuiz());
     }
 }

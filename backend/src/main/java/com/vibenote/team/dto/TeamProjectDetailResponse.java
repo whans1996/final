@@ -1,0 +1,49 @@
+package com.vibenote.team.dto;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/** 팀 프로젝트 상세와 레이어별·멤버별 이해도 (T-1a AC7·AC8). */
+@Schema(description = "팀 프로젝트 상세·이해도")
+public record TeamProjectDetailResponse(
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "팀 프로젝트 ID",
+                        example = "7")
+                long id,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "이름",
+                        example = "study-mate")
+                String name,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "정규화한 저장소 주소",
+                        example = "https://github.com/demo/study-mate")
+                String sourceUrl,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "등록 시각",
+                        example = "2026-12-03T10:00:00+09:00")
+                OffsetDateTime createdAt,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "지금 멤버 수", example = "3")
+                int memberCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "기준 분석이 있는 멤버 수",
+                        example = "2")
+                int analyzedMemberCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "기준 분석 퀴즈를 푼 멤버 수",
+                        example = "2")
+                int solvedMemberCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "레이어별 이해도 (레이어 순서, 푼 문항이 있는 것만)")
+                List<TeamProjectModuleResponse> modules,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "멤버별 (팀장 먼저, 가입 순)")
+                List<TeamProjectMemberResponse> members,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "요청한 멤버")
+                TeamProjectMeResponse me) {}

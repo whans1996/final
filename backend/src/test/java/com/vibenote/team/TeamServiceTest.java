@@ -22,6 +22,7 @@ import org.springframework.dao.DuplicateKeyException;
 class TeamServiceTest extends TeamTestSupport {
 
     @Autowired TeamMapper teamMapper;
+    @Autowired TeamProjectMapper teamProjectMapper;
     @Autowired UserService userService;
     @Autowired Validator validator;
     @Autowired Clock clock;
@@ -38,7 +39,7 @@ class TeamServiceTest extends TeamTestSupport {
                         return queue.removeFirst();
                     }
                 };
-        return new TeamService(teamMapper, userService, stub, validator, clock);
+        return new TeamService(teamMapper, teamProjectMapper, userService, stub, validator, clock);
     }
 
     @Test

@@ -66,7 +66,10 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "analysis_interviews",
                         "interview_questions",
                         // NT-1 헤더 알림 (V18)
-                        "notifications");
+                        "notifications",
+                        // T-1a 팀 프로젝트·담당 폴더 (V22)
+                        "team_projects",
+                        "team_project_ownerships");
     }
 
     @Test
