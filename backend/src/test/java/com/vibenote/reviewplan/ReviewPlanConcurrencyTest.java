@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -220,8 +221,9 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
     }
 
     /**
-     * #329: 같은 회원이 같은 능력단위를 다른 날짜로 동시에 담아도 카드마다 TODO는 하나다. T1이 내일 날짜로 넣고 커밋을 미루는 동안 T2(모레)는 회원 행
-     * 잠금을 기다리고, T1이 커밋한 뒤 TODO가 있음을 보고 넣지 않는다. 잠금이 없으면 T2는 T1의 미커밋 TODO를 못 보고 키가 다른 행을 넣는다.
+     * #329: 같은 회원이 같은 능력단위를 다른 날짜로 동시에 담아도 카드마다 TODO는 하나다. T1이 내일 날짜로 넣고 커밋을 미루는 동안 T2(모레)의 INSERT는
+     * {@code uk_review_plans_one_todo}(V27)에서 기다리고, T1이 커밋하면 중복으로 무시된다. 제약이 없으면 T2는 T1의 미커밋 TODO를 못
+     * 보고 키가 다른 행을 넣는다.
      */
     @Test
     void issue329_같은_회원이_다른_날짜로_동시에_담아도_카드마다_TODO는_하나다() throws Exception {
@@ -274,7 +276,7 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
 
     /**
      * #329 동작 확인: 직접 추가(다른 날짜)가 먼저 넣고 커밋을 미루면 퀴즈 오답 쪽은 기다린 뒤 그 TODO를 이미 있음으로 알린다. 오답 쪽은 원래도 TODO를
-     * 잠금 읽기로 보므로 회원 행 잠금 전에도 통과한다 (회귀는 반대 순서·되돌림 테스트가 잡는다).
+     * 잠금 읽기로 보므로 제약 전에도 통과한다 (회귀는 반대 순서·되돌림 테스트가 잡는다).
      */
     @Test
     void issue329_직접_추가와_오답이_다른_날짜로_동시에_들어와도_TODO는_하나다() throws Exception {
@@ -320,8 +322,9 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
     }
 
     /**
-     * #329: 퀴즈 오답이 먼저 TODO를 넣고 커밋을 미루는 동안 같은 카드를 다른 날짜로 직접 추가하면, 직접 추가는 회원 행 잠금을 기다린 뒤 그 TODO를 보고
-     * REVIEW_PLAN_409다. 잠금이 없으면 직접 추가는 잠그지 않는 읽기(existsTodo)로 미커밋 TODO를 못 보고 다른 날짜에 넣는다.
+     * #329: 퀴즈 오답이 먼저 TODO를 넣고 커밋을 미루는 동안 같은 카드를 다른 날짜로 직접 추가하면, 직접 추가의 INSERT는 {@code
+     * uk_review_plans_one_todo}에서 기다린 뒤 중복으로 무시되어 REVIEW_PLAN_409다. 잠금이 없으면 직접 추가는 잠그지 않는
+     * 읽기(existsTodo)로 미커밋 TODO를 못 보고 다른 날짜에 넣는다.
      */
     @Test
     void issue329_오답이_먼저_넣은_카드를_다른_날짜로_직접_추가하면_409다() throws Exception {
@@ -372,8 +375,9 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
     }
 
     /**
-     * #329: DONE 계획을 TODO로 되돌리는 동안 같은 카드를 다른 날짜로 직접 추가하고 커밋을 미루면, 되돌림은 회원 행 잠금을 기다린 뒤 다른 TODO를 보고
-     * REVIEW_PLAN_409다. 잠금이 없으면 되돌림은 잠그지 않는 읽기(existsOtherTodo)로 미커밋 TODO를 못 보고 TODO를 하나 더 만든다.
+     * #329: 같은 카드를 다른 날짜로 직접 추가하고 커밋을 미루는 동안 DONE 계획을 TODO로 되돌리면, 되돌림의 UPDATE는 {@code
+     * uk_review_plans_one_todo}에서 기다린 뒤 중복 키로 실패해 REVIEW_PLAN_409다. 잠금이 없으면 되돌림은 잠그지 않는
+     * 읽기(existsOtherTodo)로 미커밋 TODO를 못 보고 TODO를 하나 더 만든다.
      */
     @Test
     void issue329_직접_추가가_넣은_카드의_다른_날짜_계획을_되돌리면_409다() throws Exception {
@@ -420,6 +424,35 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.REVIEW_PLAN_409);
         assertThat(todoCount(u)).isEqualTo(1);
+    }
+
+    /** #329 V27: DB가 회원·카드당 TODO를 하나로 강제한다. DONE은 여러 개 둘 수 있다. */
+    @Test
+    void issue329_DB는_회원_카드당_TODO를_하나만_허용하고_DONE은_막지_않는다() {
+        long u = user("i329db");
+        long c = concept("f14rpc-test-329-db");
+        LocalDate d1 = LocalDate.now(clock).plusDays(1);
+        LocalDate d2 = LocalDate.now(clock).plusDays(2);
+
+        assertThat(mapper.insertIgnoringDuplicate(u, c, d1, "MANUAL", NOW)).isEqualTo(1);
+        assertThat(mapper.insertIgnoringDuplicate(u, c, d2, "MANUAL", NOW)).isZero();
+        jdbc.update("UPDATE review_plans SET status = 'DONE' WHERE user_id = ?", u);
+        assertThat(mapper.insertIgnoringDuplicate(u, c, d2, "MANUAL", NOW)).isEqualTo(1);
+        jdbc.update(
+                "UPDATE review_plans SET status = 'DONE' WHERE user_id = ? AND plan_date = ?",
+                u,
+                d2);
+        assertThat(mapper.insertIgnoringDuplicate(u, c, d2.plusDays(1), "MANUAL", NOW))
+                .isEqualTo(1);
+        assertThat(todoCount(u)).isEqualTo(1);
+        assertThatThrownBy(
+                        () ->
+                                jdbc.update(
+                                        "UPDATE review_plans SET status = 'TODO' WHERE user_id = ?"
+                                                + " AND plan_date = ?",
+                                        u,
+                                        d1))
+                .isInstanceOf(DuplicateKeyException.class);
     }
 
     private int todoCount(long userId) {

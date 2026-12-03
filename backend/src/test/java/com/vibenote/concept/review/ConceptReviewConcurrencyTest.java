@@ -12,7 +12,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -92,72 +91,6 @@ class ConceptReviewConcurrencyTest extends IntegrationTestBase {
         ConceptReviewSaveResponse saved = t2.get(30, TimeUnit.SECONDS);
         assertThat(saved.reviewCount()).isEqualTo(2);
         assertThat(saved.avgRating()).isEqualTo(3.0);
-    }
-
-    /**
-     * #329: 리뷰 쓰기는 회원 행을 카드 행보다 먼저 잠근다. 찜·복습 추가는 회원 행 → 카드 행(외래 키 공유 잠금) 순서이므로, 리뷰가 카드 행을 먼저 배타
-     * 잠금하면 같은 회원·카드의 두 요청이 서로 기다린다(교착). T1이 회원 행을 잡은 동안 T2(리뷰 작성)는 회원 행에서 기다리고, 그동안 카드 행은 비어 있어야
-     * 한다.
-     */
-    @Test
-    void issue329_리뷰_작성은_카드_행보다_회원_행을_먼저_잠근다() throws Exception {
-        long u = user("f11conc329");
-        long c = concept();
-        TransactionTemplate tx = new TransactionTemplate(txManager);
-        CountDownLatch t1Locked = new CountDownLatch(1);
-        CountDownLatch release = new CountDownLatch(1);
-
-        CompletableFuture<Void> t1 =
-                CompletableFuture.runAsync(
-                        () ->
-                                tx.executeWithoutResult(
-                                        s -> {
-                                            jdbc.queryForObject(
-                                                    "SELECT id FROM users WHERE id = ? FOR UPDATE",
-                                                    Long.class,
-                                                    u);
-                                            t1Locked.countDown();
-                                            await(release);
-                                        }));
-        await(t1Locked);
-        CompletableFuture<ConceptReviewSaveResponse> t2 =
-                CompletableFuture.supplyAsync(
-                        () -> service.create(c, u, new ConceptReviewRequest(5, "순서")));
-        try {
-            awaitLockWait();
-            // T2가 회원 행에서 기다리는 동안 카드 행은 아무도 잠그지 않았다
-            Long locked =
-                    tx.execute(
-                            s ->
-                                    jdbc.queryForObject(
-                                            "SELECT id FROM concepts WHERE id = ? FOR UPDATE"
-                                                    + " NOWAIT",
-                                            Long.class,
-                                            c));
-            assertThat(locked).isEqualTo(c);
-        } finally {
-            release.countDown();
-        }
-
-        t1.get(30, TimeUnit.SECONDS);
-        assertThat(t2.get(30, TimeUnit.SECONDS).reviewCount()).isEqualTo(1);
-    }
-
-    /** 다른 트랜잭션이 행 잠금을 기다리기 시작할 때까지 기다린다 (최대 10초, {@code ReviewPlanConcurrencyTest}와 같다). */
-    private static void awaitLockWait() {
-        JdbcTemplate root =
-                new JdbcTemplate(
-                        new DriverManagerDataSource(
-                                MYSQL.getJdbcUrl(), "root", MYSQL.getPassword()));
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (root.queryForObject(
-                        "SELECT COUNT(*) FROM performance_schema.data_lock_waits", Integer.class)
-                == 0) {
-            if (System.nanoTime() > deadline) {
-                throw new IllegalStateException("T2가 잠금을 기다리지 않음");
-            }
-            sleep(50);
-        }
     }
 
     private static void await(CountDownLatch latch) {

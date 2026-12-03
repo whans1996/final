@@ -53,8 +53,6 @@ public class ConceptWishService {
      */
     @Transactional
     public ConceptWishResponse wish(long conceptId, long userId) {
-        // 찜은 복습 TODO를 만든다. 카드 잠금·찜 INSERT보다 먼저 회원 행을 잠근다 (#329)
-        reviewPlanService.lockMember(userId);
         lockForWrite(conceptId, userId);
         if (wishMapper.exists(userId, conceptId)) {
             return alreadyWished(conceptId);

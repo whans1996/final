@@ -34,6 +34,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -183,7 +184,6 @@ public class ReviewPlanService {
      */
     @Transactional
     public ReviewPlanItemResponse addManual(long userId, long conceptId, LocalDate planDate) {
-        lockMember(userId);
         LocalDate date = planDateOrTomorrow(planDate);
         ConceptSummaryResponse concept =
                 ConceptSummaryResponse.from(conceptQueryService.getPublished(conceptId));
@@ -218,7 +218,6 @@ public class ReviewPlanService {
      */
     @Transactional
     public NcsPlanAddResponse addNcsUnit(long userId, String code, LocalDate planDate) {
-        lockMember(userId);
         LocalDate date = planDateOrTomorrow(planDate);
         ncsUnitService.get(code);
         Level level = userService.getActiveMember(userId).getLevel();
@@ -287,7 +286,6 @@ public class ReviewPlanService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ReviewPlanItemResponse changeStatus(long userId, long planId, ReviewPlanStatus status) {
-        lockMember(userId); // 되돌림(DONE→TODO)도 TODO를 만든다
         Visible visible = findVisible(userId, planId);
         ReviewPlan plan = visible.plan();
         ConceptSummaryResponse concept = visible.concept();
@@ -300,7 +298,12 @@ public class ReviewPlanService {
         }
         LocalDateTime doneAt = status == ReviewPlanStatus.DONE ? now() : null;
         ReviewPlanDoneVia doneVia = doneAt != null ? doneVia(userId, plan.getConceptId()) : null;
-        mapper.updateStatus(userId, planId, status, doneAt, doneVia);
+        try {
+            mapper.updateStatus(userId, planId, status, doneAt, doneVia);
+        } catch (DuplicateKeyException e) {
+            // 위 확인 뒤 다른 요청이 그 카드의 TODO를 넣었다 (uk_review_plans_one_todo, #329)
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_409);
+        }
         refreshChallenges(userId, doneAt != null ? doneAt : plan.getDoneAt());
         plan.setStatus(status);
         plan.setDoneAt(doneAt);
@@ -363,7 +366,6 @@ public class ReviewPlanService {
      */
     @Transactional
     public void lockForQuiz(long userId, Collection<Long> conceptIds) {
-        lockMember(userId);
         if (!conceptIds.isEmpty()) {
             mapper.lockQuizCompletable(userId, conceptIds);
         }
@@ -399,7 +401,6 @@ public class ReviewPlanService {
             Collection<Long> conceptIds,
             LocalDate firstDate,
             ReviewPlanReason reason) {
-        lockMember(userId);
         LocalDateTime now = now();
         List<WrongResult> results = new ArrayList<>();
         for (long conceptId : new TreeSet<>(conceptIds)) {
@@ -504,7 +505,6 @@ public class ReviewPlanService {
      */
     @Transactional
     public Optional<Added> addWish(long userId, long conceptId) {
-        lockMember(userId);
         LocalDate tomorrow = today().plusDays(1);
         if (addIfNoTodo(userId, conceptId, tomorrow, ReviewPlanReason.WISH, now())) {
             return Optional.of(new Added(conceptId, tomorrow));
@@ -513,17 +513,10 @@ public class ReviewPlanService {
     }
 
     /**
-     * 같은 회원의 TODO 만들기를 줄 세운다 (#329, 한 회원·카드의 TODO는 하나). DB UNIQUE는 같은 날짜만 막고 TODO 있음 확인은 잠그지 않고
-     * 읽으므로, 다른 날짜로 동시에 넣으면 TODO가 둘 생길 수 있었다. 회원 행을 배타 잠금해 같은 회원의 다른 요청은 이 트랜잭션이 끝날 때까지 기다리고, 그 뒤
-     * 커밋된 TODO를 본다. 트랜잭션의 첫 잠금이어야 한다 (잠금 순서 회원 → 카드, {@link UserService#lockMember}). 같은 트랜잭션 안에서
-     * 다시 불러도 된다.
+     * 그 카드의 TODO가 없고 같은 날짜의 계획도 없으면 넣는다. 확인은 잠그지 않고 읽으므로, 다른 요청이 다른 날짜로 같은 카드의 TODO를 동시에 넣으면 DB
+     * UNIQUE {@code uk_review_plans_one_todo}(회원·카드당 TODO 하나, V27 #329)가 막는다: INSERT IGNORE는 앞 요청이
+     * 커밋할 때까지 기다렸다가 0을 돌려준다. @return 넣었으면 true
      */
-    @Transactional
-    public void lockMember(long userId) {
-        userService.lockMember(userId);
-    }
-
-    /** 그 카드의 TODO가 없고 같은 날짜의 계획도 없으면 넣는다. @return 넣었으면 true */
     private boolean addIfNoTodo(
             long userId,
             long conceptId,
