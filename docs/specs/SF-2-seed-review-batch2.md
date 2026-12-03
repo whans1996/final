@@ -95,7 +95,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 - [x] 브랜치 `feature/SF-2-seed-review-batch2` (12-02, spec)
 - [x] K-3d 머지 확인 → `git merge origin/develop` (12-03, #334)
 - [x] `seed-check --be`로 대상 확정 (AC1), ③ 없는 카드·표본 30% (AC2), `-Pjudge=none`으로 근거 단락 받기 (12-03, 부록 A 머리)
-- [ ] 작업표 `.harness/sf2/` (AC3)
+- [x] 작업표 `.harness/sf2/` (AC3, 12-03 41장, Sonnet 에이전트 8개, 순서표 `.harness/sf2/README.md`)
 - [ ] SF-1 ✕ 4장 → ① 어긋남 (AC4) → ③④·③ 없음 (AC6) → ② 근거 없음 (AC5) → 표본 (AC7) → 지침 재발 (AC8)
 - [ ] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10)
 - [ ] 부록 C-3 미확인, 09 DS-05 절 (AC11·AC12), 작업로그 AI 활용
