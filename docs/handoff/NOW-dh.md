@@ -3,26 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-02 22:48 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-2b-ncs-learning
+갱신: 2026-12-03 09:13 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3d-seed-batch2
 
 ## 현재 기능
 
-**K-2b NCS 능력단위 기준 학습** · 브랜치 `feature/K-2b-ncs-learning` · **PR #330** · spec **DONE** · 로드맵 K-2b 12/02~12/02
+**K-3d 시드 2차 (200장 + MySQL 저장본 대조 + Gemini 판정 이번만)** · 브랜치 `feature/K-3d-seed-batch2` (push함) · spec `docs/specs/K-3d-seed-batch2.md` **APPROVED** (12-03) · 로드맵 K-3d 12/03~12/04 · Opus/high
 
 ## 진행
-- ✅ 구현 AC1~AC13, 리뷰 반영 `6285ee7` (권장 6 반영, 1건 #329), contract-checker 0, ui-verifier SC-04·SC-11 0
-- ✅ PR #330: **Codex ✅ 6285ee7** (지적 없음), CI 초록
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 K-2b 12/02~12/02, **K-3d 12/09~12/10 → 12/03~12/04로 당김** (넘겨주는 시점 12/10·SF-2는 B 행이라 그대로), 결정로그 12-02 두 줄
+- ✅ K-2b PR #330 머지 확인 (12/02 23:04 KST, CI·Codex ✅, 로드맵 날짜 일치)
+- ✅ /spec K-3d 초안 AC1~AC11. 결정(12-03 사용자 선택): ③ 판정 이번만 Gemini `gemini-3.5-flash-lite`(김동환 결제)로 약 104장 전부 → A 한 번 수정 → 고친 카드만 재판정 · #280 사람 저장 HTML(403일 때만) · 37장 빈도순+NCS 빈칸
+- ✅ 결정로그 12-03 행, 로드맵·WBS K-3d 문구, #280 댓글 (미커밋)
 
 ## 바로 다음 할 일
-1. 사용자가 GitHub에서 PR #330 머지 (wip 없음)
-2. 머지 뒤 `/clear` → `/pickup` → `node scripts/roadmap.mjs --next --after K-2b`: 트랙 3 K-3d 12/03~12/04(`/spec K-3d`, ③ 출처 대조는 GMS라 사람 요청 시 prompt-evaluator) 또는 트랙 2 I-2 12/02~12/08(`/spec I-2`)
-3. 시간 나면 #329(다른 날짜 동시 담기 TODO 중복), #327, #323·#324
+1. (끝남) spec 승인 커밋·push
+2. `/clear` → `/implement K-3d`: red 테스트부터 — AC3 `seed-check.test.mjs` 빈도 주장 경고, AC5 `PageFetcherTest`·`SourceCheckJobTest` 403 저장본, AC6 `SeedSourceSettingsTest` `judge=gemini`·`cards` (`SeedSourceSettings.requireProvider`·`SeedSourceRunner` Gemini 분기, `GeminiLlmClient`는 JSON만·스키마 없음) → 후보 55장 표(부록 A) → 원고
+3. 사람: database 12장 MySQL 페이지 저장 (구현 세션이 URL 목록 출력). `prompt-evaluator` 에이전트 파일의 seedSource 단계 설명에 Gemini 추가 필요
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- BE(8080 local)·FE(5173)는 이 세션이 K-2b 브랜치 코드로 띄움. 로컬 DB에 V26, ui-verifier 점검 계정 uicheck-k2b@example.com(id 31)
-- K-3d를 당긴 것은 A 행만. B에게 12/10보다 일찍 넘길 수 있으면 Mattermost로 알린다
+- Gemini는 실제 돈(몇 달러 예상). 보정 5장(K-3c 카드, 일치율 70%·판정 실패 2장 기준) → 시범 5장 → 10달러 넘으면 멈춤
+- SF-2 spec(B 브랜치)은 "K-3d ③ 못 할 수 있음(GMS 400)" 전제 → PR에서 @JoonseobKim에게 Gemini 전환 알림
 - bash heredoc·node -e 안의 백틱·`$` 는 깨진다 → Edit 도구나 'EOF' heredoc 스크립트 파일로 쓴다
