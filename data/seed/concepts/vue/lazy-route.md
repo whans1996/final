@@ -38,6 +38,7 @@ reference: https://router.vuejs.org/guide/advanced/lazy-loading.html
 뷔페 대신 주문하면 그때 나오는 식당을 떠올려 보세요. 뷔페는 모든 음식을 미리 차려 두느라 문을 여는 데 오래 걸리지만, 주문식은 손님이 고른 음식만 만들어 내요. 라우트 지연 로딩도 앱의 모든 화면 코드를 처음에 다 받는 대신, 사용자가 어떤 화면에 처음 들어갈 때 그 화면 코드만 받아 와요. 한 번 받은 화면은 기억해 두었다가 다시 들어갈 때 그대로 써요.
 
 ## 용어
+- **라우트(route)**: 주소(URL)와 보여 줄 화면을 짝지어 둔 한 줄이에요. `/users/1`로 가면 사용자 화면이 뜨는 식이에요.
 - **번들(bundle)**: 여러 자바스크립트 파일을 묶어 브라우저가 받기 좋게 만든 결과 파일이에요.
 - **청크(chunk)**: 번들을 나눈 조각이에요. 필요할 때 따로 받아 와요.
 - **동적 import**: `import('./파일')`처럼 실행 중에 필요한 순간 파일을 불러오는 문법이에요.
@@ -63,7 +64,7 @@ AI가 만든 `router/index.js`에서 `component: () => import('@/views/...')` �
 
 ## 주의
 - 라우트 컴포넌트는 그냥 함수여야 한다. 비동기 컴포넌트는 라우트 컴포넌트 안에서 쓰는 것은 괜찮다.
-- 라우트 파일 위쪽에 view 컴포넌트의 정적 import가 남아 있지 않은지 확인하기를 권한다. 지연 로딩하려던 화면이 정적 import로 섞이면 나눈 의미가 줄어든다.
+- 라우트 파일 위쪽에 view 컴포넌트의 정적 import가 남아 있지 않은지 확인하기를 권한다. 문서는 정적 import를 동적 import로 바꾸라고 안내한다.
 
 ## body-senior
 
@@ -71,11 +72,10 @@ AI가 만든 `router/index.js`에서 `component: () => import('@/views/...')` �
 번들러로 앱을 만들면 JavaScript 번들이 커져 페이지 로드 시간에 영향을 준다. 라우트별로 청크를 나누고 방문할 때만 불러오면 더 효율적이라는 것이 이 기능의 출발점이다. Vue Router는 별도 API를 만들지 않고 "Promise를 반환하는 함수"라는 약속만 정해, 동적 import와 번들러의 코드 분할에 그대로 올라탔다.
 
 ## 다른 선택지와 기준
-- 라우트마다 청크를 따로 두는 것이 기본이고, 같은 라우트 아래 중첩된 화면들을 한 번의 요청으로 받고 싶으면 같은 청크로 묶는다. Vite는 `manualChunks`, webpack은 `webpackChunkName` 주석을 쓴다.
-- Vue의 비동기 컴포넌트(`defineAsyncComponent`)는 비슷해 보이지만 별개 기능이다. 라우트 단위 분할은 라우트 함수로, 화면 안 일부 분할은 비동기 컴포넌트로 나눠 쓴다.
+- 정적 import(첫 번들에 들어감)와 동적 import는 라우트마다 `component`에 골라 쓸 수 있다. 문서는 모든 라우트에 동적 import를 쓰는 편이 좋다고 권한다.
 
 ## 위험
-- 라우트 컴포넌트 자리에 함수를 받기 때문에, Vue Router는 함수형 컴포넌트와 지연 로딩 함수를 구분할 방법이 필요하다. 그래서 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여야 한다. 흔한 경우는 아니지만 이 규칙을 모르면 원인을 찾기 어렵다.
+- 라우트 컴포넌트 자리에 함수를 받기 때문에, Vue Router는 함수형 컴포넌트와 지연 로딩 함수를 구분할 방법이 필요하다. 그래서 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여야 한다. 흔한 경우는 아니다.
 
 ## example
 
@@ -107,9 +107,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           'group-user': [
-            './src/views/UserDetails',
-            './src/views/UserDashboard',
-            './src/views/UserProfileEdit',
+            './src/views/UserDetails.vue',
+            './src/views/UserDashboard.vue',
+            './src/views/UserProfileEdit.vue',
           ],
         },
       },

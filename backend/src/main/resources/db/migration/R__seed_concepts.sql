@@ -6276,8 +6276,8 @@ public interface FollowMapper {
 
 -- data/seed/concepts/mybatis/association-collection.md
 ('연관 매핑 (<association>·<collection>)', 'mybatis', 'JUNIOR',
- '`<association>`은 객체 하나(has-one, 글의 작성자), `<collection>`은 객체 목록(글의 댓글들)을 결과 매핑 안에 채운다. 둘 다 다른 select를 부르는 중첩 select와, 조인 결과를 resultMap으로 나누는 중첩 결과 중 하나로 쓴다.',
- '게시글 객체 안에 "작성자 한 명"을 넣는 칸이 association, "댓글 여러 개"를 넣는 칸이 collection이에요. 따로 물어봐서 채울지, 한 번에 합쳐 받은 표에서 나눠 채울지 고를 수 있어요.', '`<association>`은 `javaType`, `<collection>`은 `ofType`으로 대상 타입을 적고, `select`+`column`(중첩 select)이나 안쪽 매핑·`resultMap`(중첩 결과)으로 채운다. 재사용하는 resultMap은 `columnPrefix`로 컬럼 접두어를 맞춘다.', '연관 객체를 별도 구문으로 읽을지 조인 결과에서 나눌지를 매핑 선언만으로 바꿀 수 있게 했다. 중첩 select는 구문이 단순한 대신 실행 횟수가 늘고, 중첩 결과는 한 번에 읽는 대신 별칭·id·접두어 관리를 떠안는다.',
+ '`<association>`은 객체 하나(has-one, 블로그의 작가), `<collection>`은 객체 목록(블로그의 글들)을 결과 매핑 안에 채운다. 둘 다 다른 select를 부르는 중첩 select와, 조인 결과를 resultMap으로 나누는 중첩 결과 중 하나로 쓴다.',
+ '블로그 객체 안에 "작가 한 명"을 넣는 칸이 association, "글 여러 개"를 넣는 칸이 collection이에요. 따로 물어봐서 채울지, 한 번에 합쳐 받은 표에서 나눠 채울지 고를 수 있어요.', '`<association>`은 `javaType`, `<collection>`은 `ofType`으로 대상 타입을 적고, `select`+`column`(중첩 select)이나 안쪽 매핑·`resultMap`(중첩 결과)으로 채운다. 재사용하는 resultMap은 `columnPrefix`로 컬럼 접두어를 맞춘다.', '연관 객체를 별도 구문으로 읽을지 조인 결과에서 나눌지를 `select`↔`resultMap` 속성으로 고르게 했다. 다만 중첩 결과는 SQL(조인·별칭)도 함께 바꿔야 한다. 중첩 select는 구문이 단순한 대신 실행 횟수가 늘고, 중첩 결과는 한 번에 읽는 대신 별칭·id·접두어 관리를 떠안는다.',
  '## 핵심
 - `<association property="author" javaType="Author">`는 한 객체, `<collection property="posts" ofType="Post">`는 List 안 요소 타입을 적는다.
 - 중첩 select: `select="selectAuthor" column="author_id"`로 다른 구문을 부르고, `column` 값을 그 구문의 파라미터로 넘긴다.
@@ -6287,9 +6287,10 @@ public interface FollowMapper {
 ## 주의
 - 중첩 결과 매핑에서는 각 단계에 `<id>`를 두어 같은 행을 하나로 묶게 한다. 기본키가 가장 좋은 선택이다.
 - 큰 목록에 중첩 select를 쓰면 행마다 구문이 실행된다. 목록 화면은 조인 + 중첩 결과를 먼저 검토하기를 권한다 (N+1 카드 참고).',
- '택배 상자 안에 작은 상자를 넣는 모습을 떠올려 보세요. 큰 상자(게시글)에는 작가 상자 하나(association)와 댓글 상자 여러 개(collection)가 들어가요. 작은 상자를 채우는 방법은 두 가지예요. 작가 정보를 따로 한 번 더 물어보고 받아서 넣는 방법(중첩 select), 그리고 처음부터 게시글과 작가를 합친 큰 표를 받아 칸을 나눠 넣는 방법(중첩 결과)이에요.
+ '택배 상자 안에 작은 상자를 넣는 모습을 떠올려 보세요. 큰 상자(블로그)에는 작가 상자 하나(association)와 글 상자 여러 개(collection)가 들어가요. 작은 상자를 채우는 방법은 두 가지예요. 작가 정보를 따로 한 번 더 물어보고 받아서 넣는 방법(중첩 select), 그리고 처음부터 블로그와 작가를 합친 큰 표를 받아 칸을 나눠 넣는 방법(중첩 결과)이에요.
 
 ## 용어
+- **resultMap**: SQL 결과의 칸을 자바 객체의 어느 속성에 담을지 적어 둔 대응표예요.
 - **has-one**: "하나를 가진다"는 관계예요. 블로그는 작가 한 명을 가져요.
 - **javaType / ofType**: 채울 객체의 자바 타입이에요. ofType은 목록 안에 든 요소의 타입이에요.
 - **중첩 select**: 연관 객체를 다른 SELECT 구문을 한 번 더 실행해 채우는 방법이에요.
@@ -6313,15 +6314,14 @@ AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection
 ## 주의
 - 자식 객체는 기본적으로 매핑할 컬럼 중 하나라도 null이 아니면 만들어진다. 특정 컬럼이 있을 때만 만들려면 `notNullColumn`을 쓴다.
 - `columnPrefix`를 줬다면 SQL 별칭도 그 접두어로 시작해야 값이 채워진다.', '## 설계 의도
-`<association>`과 `<collection>`은 같은 속성 체계를 쓰고, collection만 `ofType`이 더해진다. 그래서 has-one과 목록을 같은 방식으로 익히고, 채우는 전략(중첩 select·중첩 결과)은 속성 하나로 바꿀 수 있다. `resultMap` 속성은 다른 select를 호출하는 대신 쓰는 대체 방법으로, 조인한 ResultSet에서 반복되는 데이터를 결과맵을 "연결"해 다루게 한다.
+`<association>`과 `<collection>`은 같은 속성 체계를 써서 has-one과 목록을 같은 방식으로 익히게 한다. 채우는 전략은 `select`↔`resultMap` 속성으로 고르지만, 중첩 결과는 SQL(조인·별칭)도 함께 바꿔야 한다. `resultMap` 속성은 다른 select를 호출하는 대신 쓰는 대체 방법으로, 조인한 ResultSet에서 반복되는 데이터를 결과맵을 "연결"해 다루게 한다.
 
 ## 다른 선택지와 기준
 - 매핑을 재사용해야 하면 외부 resultMap + `columnPrefix`, 한 곳에서만 쓰면 안쪽에 내포한 매핑이 읽기 쉽다. 문서는 재사용성을 원하면 긴 형태를 쓸 수 있다고 소개한다.
-- 한 건만 읽는 상세 화면이고 연관 구문을 따로 재사용하고 싶다면 중첩 select로 구문을 작게 두는 선택도 있다. 목록을 다룰 때는 조인 + 중첩 결과를 먼저 검토하기를 권한다.
+- 한 건만 읽는 상세 화면이고 연관 구문을 따로 재사용하고 싶다면 중첩 select로 구문을 작게 두는 선택도 있다.
 
 ## 위험
-- 문서도 복잡한 association·collection 매핑은 어려운 주제라고 인정한다. 단계를 한 번에 깊게 쌓지 말고 조금씩 늘리며 테스트로 확인하는 편이 좋다.
-- 공동 작가 컬럼은 `co_author_id`처럼 작가 매핑에 정의한 컬럼명과 다르다. 그래서 같은 `authorResult`를 재사용하려면 `columnPrefix`를 명시해야 하고, 빠뜨리면 공동 작가 쪽이 의도한 컬럼을 읽지 못한다.',
+- 문서도 복잡한 association·collection 매핑은 어려운 주제라고 인정한다. 단계를 한 번에 깊게 쌓지 말고 조금씩 늘리며 테스트로 확인하는 편이 좋다.',
  '<mapper namespace="com.example.blog.BlogMapper">
   <!-- 작가 매핑 한 벌을 author와 coAuthor에 함께 쓴다 -->
   <resultMap id="authorResult" type="Author">
@@ -6333,6 +6333,7 @@ AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection
     <id property="id" column="blog_id"/>
     <result property="title" column="blog_title"/>
     <association property="author" resultMap="authorResult"/>
+    <!-- 중첩 select로 채우면: <association property="author" column="author_id" javaType="Author" select="selectAuthor"/> -->
     <association property="coAuthor" resultMap="authorResult" columnPrefix="co_"/>
     <collection property="posts" ofType="Post">
       <id property="id" column="post_id"/>
@@ -7597,6 +7598,7 @@ function clear(reason, event) {
  '뷔페 대신 주문하면 그때 나오는 식당을 떠올려 보세요. 뷔페는 모든 음식을 미리 차려 두느라 문을 여는 데 오래 걸리지만, 주문식은 손님이 고른 음식만 만들어 내요. 라우트 지연 로딩도 앱의 모든 화면 코드를 처음에 다 받는 대신, 사용자가 어떤 화면에 처음 들어갈 때 그 화면 코드만 받아 와요. 한 번 받은 화면은 기억해 두었다가 다시 들어갈 때 그대로 써요.
 
 ## 용어
+- **라우트(route)**: 주소(URL)와 보여 줄 화면을 짝지어 둔 한 줄이에요. `/users/1`로 가면 사용자 화면이 뜨는 식이에요.
 - **번들(bundle)**: 여러 자바스크립트 파일을 묶어 브라우저가 받기 좋게 만든 결과 파일이에요.
 - **청크(chunk)**: 번들을 나눈 조각이에요. 필요할 때 따로 받아 와요.
 - **동적 import**: `import(''./파일'')`처럼 실행 중에 필요한 순간 파일을 불러오는 문법이에요.
@@ -7618,15 +7620,14 @@ AI가 만든 `router/index.js`에서 `component: () => import(''@/views/...'')` 
 
 ## 주의
 - 라우트 컴포넌트는 그냥 함수여야 한다. 비동기 컴포넌트는 라우트 컴포넌트 안에서 쓰는 것은 괜찮다.
-- 라우트 파일 위쪽에 view 컴포넌트의 정적 import가 남아 있지 않은지 확인하기를 권한다. 지연 로딩하려던 화면이 정적 import로 섞이면 나눈 의미가 줄어든다.', '## 설계 의도
+- 라우트 파일 위쪽에 view 컴포넌트의 정적 import가 남아 있지 않은지 확인하기를 권한다. 문서는 정적 import를 동적 import로 바꾸라고 안내한다.', '## 설계 의도
 번들러로 앱을 만들면 JavaScript 번들이 커져 페이지 로드 시간에 영향을 준다. 라우트별로 청크를 나누고 방문할 때만 불러오면 더 효율적이라는 것이 이 기능의 출발점이다. Vue Router는 별도 API를 만들지 않고 "Promise를 반환하는 함수"라는 약속만 정해, 동적 import와 번들러의 코드 분할에 그대로 올라탔다.
 
 ## 다른 선택지와 기준
-- 라우트마다 청크를 따로 두는 것이 기본이고, 같은 라우트 아래 중첩된 화면들을 한 번의 요청으로 받고 싶으면 같은 청크로 묶는다. Vite는 `manualChunks`, webpack은 `webpackChunkName` 주석을 쓴다.
-- Vue의 비동기 컴포넌트(`defineAsyncComponent`)는 비슷해 보이지만 별개 기능이다. 라우트 단위 분할은 라우트 함수로, 화면 안 일부 분할은 비동기 컴포넌트로 나눠 쓴다.
+- 정적 import(첫 번들에 들어감)와 동적 import는 라우트마다 `component`에 골라 쓸 수 있다. 문서는 모든 라우트에 동적 import를 쓰는 편이 좋다고 권한다.
 
 ## 위험
-- 라우트 컴포넌트 자리에 함수를 받기 때문에, Vue Router는 함수형 컴포넌트와 지연 로딩 함수를 구분할 방법이 필요하다. 그래서 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여야 한다. 흔한 경우는 아니지만 이 규칙을 모르면 원인을 찾기 어렵다.',
+- 라우트 컴포넌트 자리에 함수를 받기 때문에, Vue Router는 함수형 컴포넌트와 지연 로딩 함수를 구분할 방법이 필요하다. 그래서 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여야 한다. 흔한 경우는 아니다.',
  '// router/index.js
 import { createRouter, createWebHistory } from ''vue-router''
 
@@ -7652,9 +7653,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           ''group-user'': [
-            ''./src/views/UserDetails'',
-            ''./src/views/UserDashboard'',
-            ''./src/views/UserProfileEdit'',
+            ''./src/views/UserDetails.vue'',
+            ''./src/views/UserDashboard.vue'',
+            ''./src/views/UserProfileEdit.vue'',
           ],
         },
       },
@@ -8382,7 +8383,7 @@ onMounted(() => {
 -- data/seed/concepts/vue/v-html-sanitize.md
 ('v-html과 XSS (HTML 정화)', 'vue', 'JUNIOR',
  'Vue는 `{{ }}`와 속성 바인딩 값을 자동으로 이스케이프하지만, `v-html`은 문자열을 HTML 그대로 넣는다. 사용자 입력을 v-html에 넣으면 스크립트가 실행될 수 있으므로 정화한 문자열만 넣는다.',
- 'Vue는 화면에 글자를 넣을 때 위험한 태그를 "그냥 글자"로 바꿔 줘요. 그런데 v-html은 이 보호막을 끄고 HTML을 그대로 넣기 때문에, 남이 쓴 글은 깨끗이 걸러서 넣어야 해요.', '텍스트 보간과 속성 바인딩은 자동 이스케이프되지만 `v-html`·`innerHTML`은 문자열을 HTML로 렌더링한다. 사용자 제공 HTML은 정화 라이브러리로 거른 뒤 `computed`로 만든 안전한 문자열만 바인딩한다.', 'Vue는 기본 출력을 이스케이프해 실수로 인한 삽입을 막고, HTML 렌더링은 v-html로 명시하게 해 책임을 개발자에게 넘겼다. 정화는 위험을 줄일 뿐이며, 문서는 사용자 HTML을 샌드박스 iframe 밖에서 100% 안전하다고 보지 않는다.',
+ 'Vue는 화면에 글자를 넣을 때 위험한 태그를 "그냥 글자"로 바꿔 줘요. 그런데 v-html은 이 보호막을 끄고 HTML을 그대로 넣기 때문에, 남이 쓴 글은 깨끗이 걸러서 넣어야 해요.', '텍스트 보간과 속성 바인딩은 자동 이스케이프되지만 `v-html`·`innerHTML`은 문자열을 HTML로 렌더링한다. 사용자 제공 HTML은 정화 라이브러리로 거른 뒤 `computed`로 만든 안전한 문자열만 바인딩한다.', 'Vue는 기본 출력을 이스케이프해 실수로 인한 삽입을 막고, HTML 렌더링은 v-html로 명시하게 해 책임을 개발자에게 넘겼다. 정화는 위험을 줄이는 수단이다. 별개로 문서는 샌드박스 iframe 밖의 사용자 HTML을 100% 안전하다고 보지 않는다.',
  '## 핵심
 - `{{ userText }}`는 자동 이스케이프되어 `<script>`가 글자로 보인다. 브라우저의 `textContent` 같은 네이티브 API로 처리된다.
 - `:title="value"` 같은 동적 속성 바인딩도 `setAttribute` 같은 네이티브 API로 이스케이프된다.
@@ -8393,11 +8394,12 @@ onMounted(() => {
 - Markdown을 HTML로 바꾼 결과도 사용자 입력이다. 변환한 뒤 정화하고 나서 v-html에 넣는다.
 - 사용자 입력을 컴포넌트 템플릿 문자열에 이어 붙이는 대신, 데이터로 넘겨 `{{ }}`로 출력한다. 신뢰할 수 없는 템플릿은 임의의 JavaScript 실행을 허용하는 것과 같다.
 - 사용자 URL을 `:href`에 넣을 때는 `javascript:` 실행을 막도록 정화된 URL만 넣고, 그 정화는 백엔드에서 저장 전에 하는 편이 좋다.',
- '편지를 대신 읽어 주는 비서를 떠올려 보세요. 보통 비서는 편지에 "금고를 열어라"라고 적혀 있어도 그 문장을 소리 내어 읽기만 해요. Vue의 `{{ }}`가 이렇게 동작해서, 사용자 글에 위험한 코드가 있어도 글자로만 보여요. 그런데 `v-html`은 비서에게 "편지에 적힌 대로 해"라고 시키는 것과 같아요. 그래서 남이 쓴 글을 v-html에 넣을 때는 위험한 부분을 먼저 걸러 낸 깨끗한 글만 넣어요.
+ '편지를 대신 읽어 주는 비서를 떠올려 보세요. 보통 비서는 편지에 "금고를 열어라"라고 적혀 있어도 그 문장을 소리 내어 읽기만 해요. Vue의 `{{ }}`가 이렇게 동작해서, 사용자 글에 위험한 코드가 있어도 글자로만 보여요. 그런데 `v-html`은 비서에게 "편지에 적힌 대로 해"라고 시키는 것과 같아요. 그래서 남이 쓴 글을 v-html에 넣을 때는 위험한 부분을 먼저 걸러 낸 깨끗한 글만 넣어요. 걸러도 100% 안전하다는 보장은 없어서 조심해야 해요.
 
 ## 용어
 - **이스케이프**: `<`를 `&lt;`처럼 바꿔서 태그가 아니라 글자로 보이게 하는 일이에요.
-- **v-html**: 문자열을 HTML로 해석해 화면에 넣는 Vue 디렉티브예요.
+- **v-html**: 문자열을 HTML로 해석해 화면에 넣는 Vue 속성(템플릿 태그에 붙이는 특별한 표시)이에요.
+- **Markdown**: 글에 `#`·`*` 같은 기호로 제목·굵게를 적는 서식이에요.
 - **XSS(교차 사이트 스크립팅)**: 공격자가 넣은 스크립트가 다른 사용자의 브라우저에서 실행되는 공격이에요.
 - **정화(sanitize)**: HTML에서 스크립트처럼 위험한 부분을 지우고 안전한 태그만 남기는 일이에요.
 
@@ -8405,7 +8407,7 @@ onMounted(() => {
 게시글이나 메모를 Markdown으로 받아 HTML로 바꿔 보여 주는 화면에서 AI가 `v-html`을 쓰는 코드를 보게 돼요. 그때 정화 단계가 있는지 꼭 확인하세요.', '## 핵심
 - 자동 이스케이프: `<h1>{{ s }}</h1>`에 `''<script>alert("hi")</script>''`가 들어오면 `&lt;script&gt;...`로 바뀌어 스크립트가 실행되지 않는다. `:title="s"`에 `''" onclick="..."''`를 넣어 속성을 닫고 HTML을 끼워 넣는 시도도 이스케이프로 막힌다.
 - 명시적 HTML 렌더링: 템플릿의 `v-html`, 렌더 함수의 `h(''div'', { innerHTML })`, JSX의 `innerHTML`은 이스케이프하지 않는다.
-- 사용자 HTML을 보여 줘야 한다면 원본 문자열 대신 정화 라이브러리(예: DOMPurify)를 거친 문자열을 `computed`로 만들어 v-html에 바인딩하기를 권한다.
+- 사용자 HTML을 보여 줘야 한다면 원본 문자열 대신 정화 라이브러리(예: DOMPurify)를 거친 문자열을 `computed`로 만들어 v-html에 바인딩하기를 권한다 (정화 라이브러리 사용은 MDN XSS 문서가 권한다). Markdown 변환은 `marked` 같은 라이브러리로 한다(예제).
 
 ## 순서
 1. 사용자 입력(Markdown 등)을 받는다.
@@ -8422,7 +8424,7 @@ Vue는 템플릿과 렌더 함수의 출력을 기본으로 이스케이프하�
 
 ## 다른 선택지와 기준
 - 사용자 HTML·CSS·JavaScript 실행이 기능의 핵심이라면(CodePen 같은 서비스) 샌드박스된 iframe 안에서만 허용하는 방식이 있다. 문서는 그 기능의 중요성과 최악의 시나리오를 팀이 저울질하라고 권한다.
-- 그 HTML을 쓴 사용자에게만 보이는 화면이라면 위험이 작다. 다른 사용자에게 보이는 화면이면 정화를 거친 문자열만 렌더링한다.
+- 그 HTML을 쓴 사용자에게만 보이는 화면이면 문서는 안전하다고 볼 수 있는 경우로 든다. 다른 사용자에게 보이면 샌드박스된 iframe 안이 아닌 한 문서는 100% 안전하다고 보지 않는다.
 
 ## 위험
 - 서버가 렌더링한, 사용자 콘텐츠가 섞인 HTML 위에 Vue를 마운트하면 일반 HTML로는 안전해도 Vue 템플릿으로는 안전하지 않은 내용이 실행될 수 있다. 그런 노드에는 Vue를 마운트하지 않는 것이 모범 사례다.

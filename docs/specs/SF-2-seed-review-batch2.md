@@ -221,6 +221,9 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | java/lambda-functional-interface | 그 밖 (표본 늘림) | - | △ | △ | △ | △ | **본문 ≠ 예제**: junior 순서 3단계·senior가 카드에 없는 `CheckPerson`·`tester.test(p)`·`Person`(튜토리얼 예) → 카드 예제 `longName.test(name)`·`upper.apply(name)`로, 핵심 메서드 참조 `String::length` → 예제의 `String::toUpperCase` · summary "메서드 하나짜리" → "추상 메서드 하나짜리" · 빈도 2곳("자주 나온다"·"거의 항상") · beginner 용어 인터페이스·스트림·콜백 · senior 되풀이 → 람다는 새 스코프를 만들지 않아 shadowing이 없다 → 고친 뒤 ○ · https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html |
 | spring/transactional | 그 밖 (SF-1 이어 봄) | - | △ | ○ | △ | △ | SF-1 △(junior `rollbackFor`) 풀림. **예제 주석 ↔ 본문**: "예외가 나면 insert도 롤백" → "RuntimeException이면 롤백, checked는 `rollbackFor` 없으면 커밋" · beginner 용어 "선언적 = 자바 코드가 아니라 설정"(본문 어노테이션과 어긋남)·"롤백" 쉬운 풀이로 · junior 순서 unchecked에 `RuntimeException`·`Error` · senior 위험 2(세 번째 되풀이·"흔하다") 한 줄로 → 고친 뒤 ○ · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html |
 | java/text-block-var | 그 밖 (표본 늘림, ① 플래그) | ① | △ | ○ | △ | △ | 이름·summary·예제에 var가 있는데 수준 절에 없음. 이름 유지(AC9)라 카드를 좁히지 않고 수준마다 var 추가: beginner summary·용어, junior 핵심(컴파일 시점 추론·지역 변수만), senior(타입이 안 보이는 곳의 읽기 비용) · senior "람다 안에 넣기보다" → 가이드 G6 "복잡한 식 안에 넣기보다 지역 변수나 `static final` 필드로" · beginner 빈도 "자주" 지움 → 고친 뒤 ○ · https://docs.oracle.com/en/java/javase/17/text-blocks/index.html · https://docs.oracle.com/en/java/javase/17/language/local-variable-type-inference.html |
+| vue/v-html-sanitize | 2차 새 카드 | - | △ | △ | △ | △ | **senior가 문서 취지와 어긋남**: 다른 선택지 "다른 사용자에게 보이면 정화를 거친 문자열만" → 문서의 두 안전 경우(작성자 본인만·샌드박스 iframe)대로, summary-senior 정화와 100% 안전 경고 분리 · junior DOMPurify 권고에 "(MDN XSS 문서가 권한다)", 예제 `marked` 설명 한 줄 · beginner 용어 디렉티브 풀이·Markdown, "걸러도 100% 안전 보장은 없다" → 고친 뒤 ○ · https://ko.vuejs.org/guide/best-practices/security · https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS |
+| vue/lazy-route | 2차 새 카드 | - | △ | △ | △ | △ | **예제**: `manualChunks` 경로에 `.vue` 추가(Vite `resolve.extensions` 기본값에 `.vue` 없음) · beginner 용어 라우트 · junior 주의 "정적 import로 섞이면 나눈 의미가 줄어든다"(문서 밖 인과) → "문서는 정적 import를 동적 import로 바꾸라고 안내한다" · senior 다른 선택지 1·2(되풀이) → 정적·동적 import 선택과 문서 권고 한 줄, 위험 "원인을 찾기 어렵다" 지움 → 고친 뒤 ○ · https://router.vuejs.org/guide/advanced/lazy-loading.html · https://vite.dev/config/shared-options.html#resolve-extensions |
+| mybatis/association-collection | 2차 새 카드 | - | △ | ○ | △ | △ | **과장**: summary-senior·senior "매핑 선언만으로·속성 하나로 바꾼다" → "`select`↔`resultMap`으로 고르지만 중첩 결과는 SQL(조인·별칭)도 바꿔야 한다" · **본문 ≠ 예제**: 예제에 중첩 select 형태를 주석 한 줄로, 비유·summary 게시글·댓글 → 예제와 같은 블로그·글 · beginner 용어 resultMap · senior 되풀이(ofType, 목록 권고, columnPrefix 위험) 지움 → 고친 뒤 ○ · https://mybatis.org/mybatis-3/ko/sqlmap-xml.html |
 
 ## 부록 C. 결과 요약
 
@@ -257,5 +260,8 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | java/lambda-functional-interface | 표본 | summary, body 핵심·AI 코드에서 보이는 모습, body-beginner 용어·언제 보게 되나, body-junior 순서, body-senior (B) |
 | spring/transactional | 표본 | body-beginner 용어, body-junior 순서, body-senior 위험, example 주석 (B) |
 | java/text-block-var | 표본 | summary-beginner, body-beginner 용어·언제 보게 되나, body-junior 핵심, body-senior (B) |
+| vue/v-html-sanitize | 표본 | summary-senior, body-beginner·용어, body-junior 핵심, body-senior 다른 선택지 (B) |
+| vue/lazy-route | 표본 | body-beginner 용어, body-junior 주의, body-senior, example 경로 (B) |
+| mybatis/association-collection | 표본 | summary, summary-beginner, summary-senior, body-beginner·용어, body-senior, example 주석 (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
