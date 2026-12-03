@@ -80,8 +80,14 @@ class RubricJudgeTest {
                         .findFirst()
                         .orElseThrow();
         assertThat(fileRubric).contains("컨트롤러를 얇게 두려고 서비스에 위임했다", "컨트롤러가 저장까지 한다고 오해하기 쉽다");
-        // 수준 맞히기 입력은 그대로 (F-27b AC11)
-        assertThat(String.join("\n", levelPrompts)).doesNotContain("컨트롤러를 얇게 두려고", "컨트롤러가 저장까지");
+        // 수준 맞히기(D.accuracy) 입력은 그대로 (F-27b AC11). 새 필드는 E-3 AC2 D.full 추가 판정에만 들어간다
+        int base = LevelJudge.calls(report);
+        assertThat(String.join("\n", levelPrompts.subList(0, base)))
+                .doesNotContain("컨트롤러를 얇게 두려고", "컨트롤러가 저장까지");
+        assertThat(levelPrompts.subList(base, levelPrompts.size()))
+                .singleElement()
+                .asString()
+                .contains("컨트롤러를 얇게 두려고", "컨트롤러가 저장까지");
     }
 
     @Test
