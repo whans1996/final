@@ -196,6 +196,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/http-caching | SF-1 이어 씀 (표본 늘림) | - | ○ | ○ | ○ | ○ | - |
 | cs/dns | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior A·CNAME·TTL 순서, senior TTL 길이·A 대 CNAME 선택지, 예제 = 본문). senior 설계 의도 마지막 문장(junior 주의 되풀이) 지움 → 고친 뒤 ○ |
 | web/filter-interceptor | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior 필터·인터셉터 구분과 호출 순서 7단계, 예제 = 본문). senior에 필터 대 인터셉터 선택 기준(다른 선택지)과 인터셉터 위험 2개(보안 계층으로 맞지 않음, `@ResponseBody` 응답은 `postHandle` 전에 커밋) 추가 → 고친 뒤 ○ · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/handlermapping-interceptor.html |
+| mybatis/n-plus-one | SF-1 ✕ (K-3d AC9) | - | ○ | ○ | ○ | ○ | **SF-1 ✕ 풀림** (예제 = 내포된 select 문제 + 조인·`columnPrefix` 해결, 본문 해법과 같음). 손질: junior 순서 2 "목록의 Blog마다", junior `<id>` "빠뜨리면 안 된다" → "지정하는 편이 좋다", senior 설계 의도 "작고 재사용 가능"·"resultMap이 커지고" → "구문은 단순하지만"·"조인 칼럼 별칭을 맞추고" · https://mybatis.org/mybatis-3/ko/sqlmap-xml.html |
 
 ## 부록 C. 결과 요약
 
@@ -210,5 +211,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 |---|---|---|
 | cs/dns | ② · 표본 (SF-1 ✕) | summary-junior, body-junior 핵심·왜 이 순서인가·주의, body-senior 설계 의도, example 주석 (A-2, B) |
 | web/filter-interceptor | ② · 표본 (SF-1 ✕) | body 주의, summary-senior, body-junior 순서·왜 이 순서인가·주의, body-senior 다른 선택지·위험 (A-2, B) |
+| mybatis/n-plus-one | 표본 (SF-1 ✕) | body-junior 순서·왜 이 순서인가, body-senior 설계 의도 (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
