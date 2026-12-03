@@ -5,7 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.vibenote.concept.ConceptQueryService;
@@ -42,6 +44,9 @@ class ConceptWishServiceTest {
         ConceptWishResponse response = service.wish(1L, 2L);
 
         assertThat(response).isEqualTo(new ConceptWishResponse(true, 5, null));
-        verifyNoInteractions(activityService, reviewPlanService);
+        verifyNoInteractions(activityService);
+        // 회원 행 잠금(#329)만 하고 복습 계획은 넣지 않는다
+        verify(reviewPlanService).lockMember(2L);
+        verifyNoMoreInteractions(reviewPlanService);
     }
 }

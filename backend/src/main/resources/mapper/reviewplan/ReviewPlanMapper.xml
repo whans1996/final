@@ -6,6 +6,11 @@
         id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at
     </sql>
 
+    <!-- #329: 같은 회원의 TODO 만들기를 줄 세운다 -->
+    <select id="lockMember" resultType="long">
+        SELECT id FROM users WHERE id = #{userId} FOR UPDATE
+    </select>
+
     <select id="existsTodo" resultType="boolean">
         SELECT EXISTS (
             SELECT 1 FROM review_plans
