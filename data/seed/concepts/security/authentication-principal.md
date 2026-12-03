@@ -19,7 +19,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/authenticati
 - 기본 저장 방식은 `ThreadLocal`이라 같은 스레드의 메서드는 인자로 넘기지 않아도 꺼낼 수 있다.
 
 ## 주의
-- AI 코드에서 `SecurityContextHolder.getContext().setAuthentication(auth)`가 흔하다. 공식 문서는 여러 스레드 간 경쟁 상태를 피하려면 새 컨텍스트를 만들어 넣으라고 권한다.
+- `SecurityContextHolder.getContext().setAuthentication(auth)`처럼 이미 있는 컨텍스트를 고치는 코드를 볼 수 있다. 공식 문서는 여러 스레드 간 경쟁 상태를 피하려면 새 컨텍스트를 만들어 넣으라고 권한다.
 - `@AuthenticationPrincipal` 파라미터 타입은 필터가 principal로 넣은 객체 타입과 맞춘다. 필터는 `AuthUser`를 넣었는데 컨트롤러는 `UserDetails`로 받으면 원하는 값을 받지 못한다.
 - 요청 스레드에서 새로 만든 스레드는 기본 설정으로는 같은 컨텍스트를 보지 못한다. 필요하면 `MODE_INHERITABLETHREADLOCAL` 같은 저장 전략을 검토한다.
 
@@ -45,7 +45,9 @@ SecurityContextHolder는 ThreadLocal에 인증 정보를 두어 인자 전달 �
 - **SecurityContextHolder**: 지금 요청의 인증 정보를 담아 두는 보관함이에요.
 - **Authentication**: "누가, 어떤 권한으로" 들어왔는지 담은 객체예요.
 - **principal**: Authentication 안에서 "누구인가"를 나타내는 값이에요. 프로젝트마다 직접 만든 사용자 객체를 넣기도 해요.
+- **JWT**: 로그인한 사용자가 서버에서 받아 요청마다 보내는, 서명된 신분 확인용 문자열이에요.
 
+## 언제 보게 되나
 JWT로 로그인하는 API를 AI로 만들었다면, 토큰을 확인하는 필터와 `@AuthenticationPrincipal`을 쓰는 컨트롤러가 짝으로 나올 거예요. 필터가 넣은 것과 컨트롤러가 받는 것이 같은 종류인지 한번 확인해 보세요.
 
 ## body-junior
@@ -69,7 +71,7 @@ JWT로 로그인하는 API를 AI로 만들었다면, 토큰을 확인하는 필�
 
 `SecurityContextHolder`가 기본으로 `ThreadLocal`을 쓰는 이유는 인증 정보를 모든 메서드 시그니처에 넘기지 않게 하려는 것이다. 대가는 정보가 스레드에 묶인다는 점이다. 요청 스레드가 새 스레드를 만들어 일을 넘기면 기본 모드에서는 그 스레드가 같은 사용자를 보지 못한다. 문서에 있는 대안은 `MODE_INHERITABLETHREADLOCAL`(만든 스레드에 같은 신원을 물려줌)과 `MODE_GLOBAL`(JVM 전체가 하나를 공유, Swing 같은 독립 실행 앱용)이며, 시스템 속성이나 `SecurityContextHolder`의 정적 메서드로 바꾼다.
 
-컨트롤러에서 꺼내는 방법도 고를 수 있다. `@AuthenticationPrincipal`은 principal만 받아 시그니처가 단순하고 테스트에서 대체하기 쉽다. 권한까지 봐야 하면 `@CurrentSecurityContext`로 컨텍스트 전체를 받는다. 서비스 깊은 곳에서 `SecurityContextHolder`를 직접 부르면 편하지만 웹 계층에 대한 숨은 의존이 생긴다.
+컨트롤러에서 꺼내는 방법도 고를 수 있다. `@AuthenticationPrincipal`은 principal만 받아 시그니처가 단순해진다. 권한까지 봐야 하면 `@CurrentSecurityContext`로 컨텍스트 전체를 받는다. 서비스 깊은 곳에서 `SecurityContextHolder`를 직접 부를 수도 있지만, 그러면 서비스가 스프링 시큐리티에 직접 기대게 될 수 있다.
 
 위험은 두 가지다. 이미 있는 컨텍스트를 `getContext().setAuthentication`으로 고치면 스레드 간 경쟁 상태가 생길 수 있다. 또 `ProviderManager`는 기본으로 인증 결과에서 민감한 credentials를 지우므로, `UserDetails`를 캐시해 쓰는 무상태 앱에서는 캐시된 객체가 함께 지워지지 않게 복사하거나 `eraseCredentialsAfterAuthentication`을 조정한다.
 

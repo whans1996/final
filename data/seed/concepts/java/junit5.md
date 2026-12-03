@@ -29,11 +29,11 @@ JUnit은 내가 만든 코드가 맞게 동작하는지 대신 확인해 주는 
 
 ## summary-junior
 
-`@Test` 메서드와 `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll` 생명주기 메서드는 private·abstract가 아니어야 하고 void로 선언한다. 상위 클래스·인터페이스에서 물려받은 메서드도 실행된다.
+`@Test` 메서드와 `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll` 생명주기 메서드는 private·abstract가 아니어야 하고 값을 반환하지 않는다(`@TestFactory`만 예외). 상위 클래스·인터페이스에서 물려받은 메서드도 실행된다.
 
 ## summary-senior
 
-JUnit은 테스트 클래스와 메서드에 public을 요구하지 않아 선언을 간결하게 했다. 대신 상위 클래스에서 물려받은 테스트·필드도 하위 클래스에 적용되므로 상속 구조가 실행 범위를 넓힌다는 점을 감안해야 한다.
+JUnit은 테스트 클래스와 메서드에 public을 요구하지 않는다. 대신 상위 클래스에서 물려받은 테스트·필드도 하위 클래스에 적용되므로 상속 구조가 실행 범위를 넓힌다는 점을 감안해야 한다.
 
 ## body-beginner
 
@@ -45,6 +45,8 @@ JUnit은 테스트 클래스와 메서드에 public을 요구하지 않아 선�
 - 테스트 메서드: `@Test`가 붙은 메서드예요. 하나가 확인 항목 하나예요.
 - 생명주기 메서드: `@BeforeEach`·`@AfterEach`처럼 테스트 앞뒤에 준비·정리를 맡는 메서드예요.
 - 단언(assertion): `assertEquals`처럼 "이 값이어야 한다"고 확인하는 문장이에요.
+- void: 돌려주는 값이 없다는 뜻이에요.
+- public·private: 다른 곳에서 볼 수 있는지 정하는 표시(접근 제어자)예요. public은 모두에게 열려 있고 private은 그 클래스 안에서만 보여요.
 - package-private: 접근 제어자를 아무것도 붙이지 않은 상태예요.
 
 ## 언제 보게 되나
@@ -56,6 +58,7 @@ JUnit은 테스트 클래스와 메서드에 public을 요구하지 않아 선�
 - 테스트 메서드와 생명주기 메서드는 abstract가 아니어야 하고 값을 반환하지 않는다. `@TestFactory`만 값을 반환해야 한다.
 - 접근 제어: 클래스와 메서드는 public이 아니어도 되지만 private이면 안 된다. 다른 패키지의 클래스가 이 테스트 클래스를 상속하거나 모듈 경로에서 테스트하는 등 기술적인 이유가 있을 때만 public을 붙이기를 권한다.
 - `@Disabled("이유")`를 붙인 테스트는 건너뛴다. `assumeTrue(조건)`의 조건이 거짓이면 그 테스트는 실패가 아니라 중단(aborted)으로 끝나고 뒤의 코드는 실행되지 않는다.
+- `assertThrows(예외.class, () -> 코드)`로 코드가 그 예외를 던지는지 확인한다.
 
 ## 순서
 - `@BeforeAll`(static) → 테스트마다 [`@BeforeEach` → `@Test` → `@AfterEach`] → `@AfterAll`(static) 순으로 놓는 것이 표준 테스트 클래스의 모양이다.

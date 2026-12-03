@@ -31,7 +31,7 @@ reference: https://docs.spring.io/spring-security/reference/servlet/authorizatio
 
 ## summary-senior
 
-규칙을 우선순위 순서로 나열하고 `AuthorizationFilter`가 첫 일치만 적용하게 해, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있게 했다. 대가로 규칙 목록은 선언한 순서대로 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.
+규칙을 우선순위 순서로 나열하고 `AuthorizationFilter`가 처음 맞는 규칙만 적용하므로, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있다. 대가로 규칙 목록은 선언한 순서대로 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.
 
 ## body-beginner
 
@@ -65,7 +65,7 @@ AI가 만든 `SecurityConfig`에서 `.requestMatchers(...).permitAll()` 줄이 �
 - `AuthorizationFilter`는 요청마다뿐 아니라 디스패치(dispatch)마다 실행된다. 그래서 뷰로 포워드하거나 오류를 디스패치하면 원래 요청에 한 번, 그 디스패치에 한 번 해서 인가가 두 번 일어난다.
 
 ## 주의
-- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로, `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 둔다.
+- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로, `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 두는 편이 좋다.
 
 ## body-senior
 

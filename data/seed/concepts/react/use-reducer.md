@@ -47,6 +47,8 @@ useReducer도 같아요. 버튼을 누르면 `dispatch({ type: 'added_todo' })`�
 - action: 사용자가 한 일을 설명하는 값이에요. 보통 `type`이 들어 있는 객체예요.
 - dispatch: action을 React에 보내는 함수예요.
 - 순수 함수: 같은 입력이면 언제나 같은 결과를 내고, 바깥 값을 바꾸지 않는 함수예요.
+- Hook: `use`로 시작하는, 컴포넌트에 기능을 붙이는 React 함수예요.
+- 이벤트 핸들러: 클릭 같은 일이 생겼을 때 실행되는 함수예요.
 
 할 일 목록, 장바구니, 여러 칸짜리 입력 폼처럼 상태가 바뀌는 경우가 많은 화면에서 보게 돼요.
 
@@ -54,7 +56,7 @@ useReducer도 같아요. 버튼을 누르면 `dispatch({ type: 'added_todo' })`�
 
 ## 순서
 - 1단계: 컴포넌트 최상위에서 `useReducer(reducer, initialArg)`를 부른다. 초기 state는 `initialArg`이고, 세 번째 인자 `init`를 주면 `init(initialArg)`의 결과가 된다.
-- 2단계: 이벤트 핸들러에서 `dispatch({ type: 'changed_name', nextName })`처럼 action 하나만 넘긴다. `dispatch`는 반환값이 없다.
+- 2단계: 이벤트 핸들러에서 `dispatch({ type: 'changed_draft', nextDraft })`처럼 action 하나만 넘긴다. `dispatch`는 반환값이 없다.
 - 3단계: React가 현재 state와 action을 reducer에 넘기고, 반환값을 다음 state로 저장한 뒤 그 state로 다시 렌더링한다.
 - 그래서 `dispatch` 직후에 `state`를 읽으면 여전히 이전 값이다. 다음 값이 필요하면 `reducer(state, action)`을 직접 불러 계산한다.
 
@@ -71,11 +73,11 @@ useReducer도 같아요. 버튼을 누르면 `dispatch({ type: 'added_todo' })`�
 
 `useReducer`는 state 업데이트 로직을 이벤트 핸들러에서 꺼내 컴포넌트 밖의 함수 하나로 옮긴다. action은 사용자가 한 상호작용 하나를 설명하고, 데이터가 여러 군데 바뀌더라도 action은 하나다. action type 이름은 그 컴포넌트 안에서만 쓰인다.
 
-이 분리를 위해 reducer는 순수해야 한다. 그래서 React는 개발 모드 Strict Mode에서 reducer와 초기화 함수를 두 번 불러 불순한 부분을 드러낸다. 순수해야 하는 것은 컴포넌트·초기화 함수·reducer뿐이고, 이벤트 핸들러는 순수할 필요가 없어 React가 두 번 부르지 않는다.
+이 분리를 위해 reducer는 순수해야 한다. 순수해야 하는 것은 컴포넌트·초기화 함수·reducer뿐이고, 이벤트 핸들러는 순수할 필요가 없어 React가 두 번 부르지 않는다.
 
 state를 직접 바꾸지 못하는 것이 대가다. 객체와 배열을 고칠 때마다 새로 만들어야 하므로 코드가 길어진다. 변경 없이 갱신하는 코드가 번거롭다면 문서는 Immer 같은 라이브러리로 줄이는 방법을 예제로 보여 준다.
 
-`useState`와 비교하면 두 Hook은 매우 비슷하다. 업데이트 방식이 단순하면 `useState`로 충분하고, 업데이트 로직을 한곳에서 읽고 싶을 때 `useReducer`를 고르는 편이 좋다. 자세한 비교는 문서의 "choosing between useState and useReducer" 글이 다룬다.
+`useState`와 비교하면 두 Hook은 매우 비슷하다. 업데이트 로직을 한곳에서 읽고 싶을 때 `useReducer`를 고르는 편이 좋다. 자세한 비교는 문서의 "choosing between useState and useReducer" 글이 다룬다.
 
 ## example
 

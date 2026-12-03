@@ -20,7 +20,7 @@ reference: https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html
 ## 주의
 - `LEFT JOIN` 뒤 `COUNT(*)`는 댓글 없는 글도 1로 센다. 오른쪽 테이블 컬럼(`COUNT(c.id)`)을 센다.
 - 묶음에 값이 하나도 없으면 `SUM()`은 `0`이 아니라 `NULL`이다. 기본형으로 받으려면 `COALESCE(SUM(x), 0)`을 쓴다.
-- 자식 테이블 두 개를 한꺼번에 조인해 집계하면 행이 곱해져 합계가 부풀려진다.
+- 자식 테이블 두 개를 한꺼번에 조인하면 글 한 줄이 (댓글 수 × 좋아요 수)번 나타나, 그 위에서 센 값과 합계가 실제보다 커진다.
 - `GROUP_CONCAT()` 결과는 길이 제한에서 잘린다. 긴 목록은 따로 조회한다.
 
 ## summary-beginner

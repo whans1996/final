@@ -18,7 +18,7 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.
 - 스프링 부트에서는 `Filter`를 빈으로 선언하면 부트가 등록해 준다. 인터셉터는 보통 `WebMvcConfigurer.addInterceptors`에서 경로 패턴과 함께 등록한다.
 
 ## 주의
-- 필터는 나머지 필터 체인과 대상 서블릿 처리의 앞뒤를 감싸므로, 요청을 막을 때가 아니면 `chain.doFilter(request, response)`를 꼭 부르기를 권한다.
+- 필터는 나머지 필터 체인과 대상 서블릿 처리의 앞뒤를 감싸므로, 요청을 막을 때가 아니면 `chain.doFilter(request, response)`를 부르는 편이 좋다.
 - `preHandle`이 `false`를 돌려주면 컨트롤러가 불리지 않는다. 막을 때는 상태 코드 같은 응답을 직접 써 주는 편이 좋다.
 - 스프링 시큐리티와 함께 CORS를 다룰 때는 인터셉터 대신 내장 `CorsFilter`를 시큐리티 필터 체인보다 앞에 둔다.
 
@@ -32,7 +32,7 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.
 
 ## summary-senior
 
-필터는 서블릿 전체를 감싸 스프링 시큐리티보다 앞선 처리까지 맡을 수 있지만 어느 핸들러가 처리할지 모르고, 인터셉터는 핸들러를 알지만 `DispatcherServlet` 안에서만 돈다. 그래서 일마다 층과 필터 순서를 함께 정해야 한다.
+필터는 서블릿 전체를 감싸 `DispatcherServlet`보다 앞에서 요청을 다루지만 아직 어느 핸들러가 처리할지 모르고, 인터셉터는 핸들러가 정해진 뒤 `DispatcherServlet` 안에서 돈다. 그래서 일마다 층과 필터 순서를 함께 정해야 한다.
 
 ## body-beginner
 
@@ -60,14 +60,14 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.
 3. 인터셉터의 `preHandle`이 실행된다. `true`면 계속하고 `false`면 여기서 멈춘다.
 4. 컨트롤러 메서드가 실행된다.
 5. 컨트롤러가 예외 없이 끝나면 `postHandle`이 실행된다.
-6. 요청 처리가 모두 끝나면 `afterCompletion`이 실행된다. 예외가 났다면 `ex` 인자로 받는다.
-7. 필터들이 `chain.doFilter` 다음 줄(뒷부분)을 거꾸로 된 차례로 실행한다.
+6. 요청 처리가 모두 끝나면 `afterCompletion`이 실행된다. 단, 그 인터셉터의 `preHandle`이 `true`를 돌려준 경우에만 불린다. 예외가 났다면 `ex` 인자로 받는다.
+7. 필터들이 `chain.doFilter` 다음 줄(뒷부분)을 안쪽 필터부터 차례로 실행한다.
 
 ## 왜 이 순서인가
-필터는 서블릿 바깥에 있어서 아직 어느 컨트롤러가 처리할지 모른다. 인터셉터는 `DispatcherServlet`이 핸들러를 고른 뒤에 불리므로 경로 패턴별로 걸 수 있다. 그래서 인코딩·보안·CORS처럼 스프링 MVC 바깥에서도 필요한 일은 필터에, 특정 API 묶음에만 필요한 일은 인터셉터에 두기를 권한다.
+필터는 서블릿 바깥에 있어서 아직 어느 컨트롤러가 처리할지 모른다. 인터셉터는 `DispatcherServlet`이 핸들러를 고른 뒤에 불리므로 경로 패턴별로 걸 수 있다. 그래서 요청·응답 내용을 다루는 일이나 모든 요청에 걸 일, 보안처럼 일찍 적용해야 하는 일은 필터에, 핸들러와 엮인 세밀한 전처리는 인터셉터에 두는 편이 좋다.
 
 ## 주의
-- 걸린 시간처럼 앞뒤를 잇는 값은 예제처럼 `preHandle`에서 요청 속성에 넣고 `afterCompletion`에서 꺼내는 편이 안전하다. `postHandle`은 예외가 나면 불리지 않는다.
+- 걸린 시간처럼 앞뒤를 잇는 값은 예제처럼 `preHandle`에서 요청 속성에 넣고 `afterCompletion`에서 꺼내는 편이 안전하다. `postHandle`은 컨트롤러가 정상 종료했을 때만 불린다.
 - 부트에서 `FilterRegistrationBean`으로 등록한 필터가 비동기·오류 처리에도 걸려야 하면 `DispatcherType.ASYNC`·`ERROR`를 `REQUEST`와 함께 넣는다.
 
 ## body-senior
@@ -76,6 +76,7 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.
 서블릿 필터는 나머지 필터 체인과 서블릿 전체를 앞뒤로 감싸는 가장 바깥 층이라, 핸들러 정보 없이 모든 요청을 한곳에서 다룬다. 인터셉터는 핸들러가 정해진 뒤에 돌지만 `DispatcherServlet`을 거친 요청만 본다. 두 층을 나눈 덕분에 일마다 필요한 정보와 범위에 맞는 위치를 고를 수 있다.
 
 ## 다른 선택지
+- **필터 대 인터셉터**: 필터는 뒤로 넘기는 요청·응답 객체를 바꿔 끼울 수 있어, 멀티파트·GZIP 압축처럼 요청·응답 내용 자체를 다루는 일에 맞는다.
 - CORS: 스프링 MVC는 컨트롤러 애너테이션으로 세밀한 CORS 설정을 지원하지만, 스프링 시큐리티와 함께 쓸 때 문서는 시큐리티 필터 체인보다 앞에 둔 내장 `CorsFilter`에 기대라고 권한다.
 - 끝 슬래시: 스프링 MVC의 끝 슬래시 매칭은 보안상 이유로 6.0에서 deprecated, 7.0에서 제거되었다. 대신 `UrlHandlerFilter`가 필터 층에서 끝 슬래시를 지워, URL 기반 인가 판단과 요청 매핑이 같은 경로를 보게 한다.
 - 기반 클래스: `OncePerRequestFilter`는 ASYNC·ERROR 디스패치에 관여할지도 정할 수 있어, 한 요청에 여러 디스패치가 생기는 경우에 고르기 좋다.
@@ -83,6 +84,8 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.
 ## 위험
 - 요청을 감싸 바꾸는 `ForwardedHeaderFilter`는 `RequestContextFilter` 같은 다른 필터보다 앞에 둬야 뒤쪽 처리기가 바뀐 요청을 본다. 순서가 어긋나면 뒤쪽이 프록시를 거치기 전 요청 정보를 보지 못한다.
 - `ShallowEtagHeaderFilter`는 응답을 매번 끝까지 만들므로 대역폭만 아끼고 CPU는 아끼지 못한다.
+- 인터셉터는 컨트롤러 경로 매칭과 어긋날 수 있어 보안 계층으로는 맞지 않다. 문서는 스프링 시큐리티나 서블릿 필터 체인으로 가능한 한 일찍 적용하라고 권한다.
+- `@ResponseBody`·`ResponseEntity` 메서드는 `postHandle` 전에 응답이 이미 쓰여 커밋되므로 `postHandle`에서 헤더를 바꿀 수 없다.
 
 ## example
 
