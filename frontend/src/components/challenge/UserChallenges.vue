@@ -7,6 +7,7 @@ import { fetchUserChallenges } from '@/api/challenges'
 import { errorMessage } from '@/api/http'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const PAGE_SIZE = 6
 
@@ -28,15 +29,15 @@ const hasMore = computed(
 )
 
 // userId를 빠르게 바꿀 때 늦게 도착한 이전 요청의 응답은 버린다
-let lastRequest = 0
+const latest = useLatestRequest()
 
 async function load(nextPage) {
-  const request = ++lastRequest
+  const request = latest.begin()
   loading.value = true
   error.value = ''
   try {
     const result = await fetchUserChallenges(props.userId, { page: nextPage, size: PAGE_SIZE })
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     if (nextPage === 1) {
       items.value = result.items
     } else {
@@ -48,10 +49,10 @@ async function load(nextPage) {
     total.value = result.total
     page.value = nextPage
   } catch (e) {
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     error.value = errorMessage(e)
   } finally {
-    if (request === lastRequest) loading.value = false
+    if (request.isCurrent()) loading.value = false
   }
 }
 
