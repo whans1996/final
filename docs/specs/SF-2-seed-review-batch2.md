@@ -228,6 +228,11 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | typescript/ts-functions | 2차 새 카드 | - | △ | △ | △ | △ | junior 오버로드 2번 "그래서 … 두 개 이상 둔다"(인과 바뀜) → 시그니처로 적는 이유와 두 개 이상 권고를 나눔 · senior 설계 의도 "화살표 함수와 모양을 맞춰"(의도 추정)·위험 2(공통 주의 되풀이) 지움 · 예제 `as const` 주석 · beginner 용어 타입·props → 고친 뒤 ○ · https://www.typescriptlang.org/docs/handbook/2/functions.html |
 | spring/graphql-controller | 2차 새 카드 | - | △ | ○ | △ | △ | senior "생략과 null 구분 … `@Arguments` 전체 맵" → 문서가 드는 `ArgumentValue` · 위험 1.2 `@Argument Map` 변화(공통 주의 되풀이) 지움 · beginner 용어 애너테이션 → 고친 뒤 ○. reference(spring-graphql)가 DS-01 목록 밖 → DS-01 등록(이 PR) · https://docs.spring.io/spring-graphql/reference/controllers.html |
 | tooling/vite-dev-proxy | 2차 새 카드 | - | △ | ○ | △ | △ | **본문 ≠ 예제**: 키 `'/api'` → 예제와 같은 `'/api/'`(junior 순서·언제 보나요) · `changeOrigin` "Host 헤더"(Vite 문서 밖) 단정 약화 · beginner 용어 Vite·localhost·포트·fetch · senior 설계 의도 앞 두 문장·WS Origin 위험(되풀이) 지움 → 고친 뒤 ○ · https://vite.dev/config/server-options.html#server-proxy |
+| database/charset-collation | 2차 새 카드 | - | △ | ○ | △ | △ | beginner "é의 점 같은 표시" → "위쪽 부호", COLLATE 풀이 · senior 위험 2(junior·공통 되풀이) → "콜레이션은 스키마에 고정된 '같다'의 정의라 나중에 바꾸면 다시 판단된다" 한 줄 → 고친 뒤 ○ · https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html |
+| javascript/map-set | 2차 새 카드 | - | △ | ○ | △ | △ | beginner 용어 배열·객체·전개 구문 · senior 설계 의도(주의 되풀이) → 전용 타입·SameValueZero, 다른 선택지 "객체" 지움 → 고친 뒤 ○ · https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Global_Objects/Map |
+| javascript/template-literals | 2차 새 카드 | - | ○ | ○ | △ | △ | summary "백틱으로 감싼 문자열"(태그드 템플릿은 문자열이 아닐 수 있음) → "리터럴로 … 문자열을 만들고" · senior "조각을 안전하게 기준으로" → 문서 이유 "이 배열을 키로 결과를 캐시", 다른 선택지 `+`·`String.raw`(되풀이) 지움 → 고친 뒤 ○ · https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Template_literals |
+| react/use-ref | 2차 새 카드 | - | △ | ○ | △ | △ | beginner 용어 state · senior 인과 "React가 모른다 → 그래서 금지" → 금지 이유는 순수 함수 기대로 분리, 초기화 예외 문단 되풀이 줄임 → 고친 뒤 ○ · https://react.dev/reference/react/useRef |
+| react/lazy-suspense | 2차 새 카드 (표본 늘림) | - | △ | ○ | △ | △ | beginner 용어 Suspense · senior 셋째·넷째 문단(junior 되풀이) 지움 · summary-junior "Promise의 `.default`" → "Promise가 이행된 값의 `.default`" → 고친 뒤 ○ · https://react.dev/reference/react/lazy |
 
 ## 부록 C. 결과 요약
 
@@ -271,5 +276,10 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | typescript/ts-functions | 표본 | body-beginner 용어, body-junior 순서, body-senior, example 주석 (B) |
 | spring/graphql-controller | 표본 | body-beginner 용어, body-senior 다른 선택지·위험 (B) |
 | tooling/vite-dev-proxy | 표본 | summary-junior, body-beginner 용어·언제 보나요, body-junior 순서·주의, body-senior (B) |
+| database/charset-collation | 표본 | body-beginner 용어·언제 보게 되나, body-senior 위험 (B) |
+| javascript/map-set | 표본 | body-beginner 용어, body-senior (B) |
+| javascript/template-literals | 표본 | summary, body-senior (B) |
+| react/use-ref | 표본 | body-beginner 용어, body-senior (B) |
+| react/lazy-suspense | 표본 | summary-junior, body-beginner 용어, body-senior (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
