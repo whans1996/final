@@ -92,9 +92,9 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 
 ## 11. 구현 체크리스트
 
-- [ ] 브랜치 `feature/SF-2-seed-review-batch2` (12-02, spec)
-- [ ] K-3d 머지 확인 → `git merge origin/develop`
-- [ ] `seed-check --be`로 대상 확정 (AC1), ③ 없는 카드·표본 30% (AC2), `-Pjudge=none`으로 근거 단락 받기
+- [x] 브랜치 `feature/SF-2-seed-review-batch2` (12-02, spec)
+- [x] K-3d 머지 확인 → `git merge origin/develop` (12-03, #334)
+- [x] `seed-check --be`로 대상 확정 (AC1), ③ 없는 카드·표본 30% (AC2), `-Pjudge=none`으로 근거 단락 받기 (12-03, 부록 A 머리)
 - [ ] 작업표 `.harness/sf2/` (AC3)
 - [ ] SF-1 ✕ 4장 → ① 어긋남 (AC4) → ③④·③ 없음 (AC6) → ② 근거 없음 (AC5) → 표본 (AC7) → 지침 재발 (AC8)
 - [ ] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10)
@@ -103,7 +103,26 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 
 ## 부록 A. 플래그 확인 (K-3d 머지본 기준)
 
-> 대상 (AC1·AC2): K-3d 머지 뒤 채운다.
+> 대상 (AC1, 12-03 js-home): develop `ed66990`(K-3d PR #334 머지 뒤)을 합친 브랜치에서 `node scripts/seed-check.mjs --be` → 카드 **200장** · 오류 0 · ③ 판정 200(Gemini `gemini-3.5-flash-lite` 110 · K-3c `gpt-4.1-mini` 90) · **플래그 28** · 낡음 0 · 판정 없음 0 · 저장본 14.
+>
+> - 묶음별 플래그: ① 어긋남 **11장(18문장)** · ② 근거 없음 **14장** · ③ 판정 실패 **3장** · ④ 열림 실패 **0**. ①②가 겹치는 cs/tls-https(어긋남 1 · 근거 없음 17)는 ①에 센다. ② 문장 = 14장 249 + tls-https 17 = **266문장**.
+> - 구분별 (K-3d 부록 C-0·C-1과 같다):
+>
+> | 구분 | 플래그 | ① 장(문장) | ② 장(문장) | ③ | 카드 |
+> |---|---|---|---|---|---|
+> | 2차 새 카드 | 7 | 0 | 6 (95) | 1 | security/refresh-token 26 · cs/uri-url 22 · tooling/eslint 15 · cs/process-thread 12 · security/authorize-http-requests 11 · database/subquery 9 · ③ react/lifting-state-up |
+> | SF-1 고친 카드 | 2 | 0 | 1 (18) | 1 | database/group-by-aggregate 18 · ③ cs/utf8-unicode |
+> | SF-1 ✕ 4장 | 2 | 0 | 2 (48) | 0 | web/filter-interceptor 27 · cs/dns 21 (n-plus-one·composables는 플래그 없음, 부록 B에서 판정) |
+> | 그 밖 (K-3c 카드) | 17 | 11 (18, + tls-https ② 17) | 5 (88) | 1 | ① cs/tls-https · java/optional·record·sealed-class·text-block-var · javascript/equality-truthy · react/list-key·use-context·use-state · tooling/package-json · vue/pinia-store / ② cs/tcp-udp 34 · security/security-test 18 · web/response-entity 14 (gpt, K-3c 판정 그대로) · database/join 13 · database/index 9 (Gemini 저장본) / ③ java/switch-expression-instanceof |
+>
+> - 이해도 표본 (보고서): **44장** (카테고리마다 max(3, ceil(20%))). java 5 · spring 6 · web 4 · security 4 · mybatis 3 · vue 4 · database 3 · javascript 3 · tooling 3 · typescript 3 · react 3 · cs 3.
+> - **AC2 표본 늘리기**: ③ 판정 결과가 없는 카드(판정 실패 3장)가 있는 java·react·cs를 `max(3, ceil(장수 × 0.3))`로 늘린다 → java 23장 5 → 7 · react 14장 3 → 5 · cs 14장 3 → 5, **+6장**: java/text-block-var · java/lambda-functional-interface · react/lazy-suspense · react/conditional-rendering · cs/http-caching · cs/uri-url. 명령 (보고서와 같은 경로 SHA-256 오름차순, 20% 표본 다음 순서. 첫 5·3·3장이 보고서 표본과 같음을 확인):
+>   `node -e 'const{createHash}=require("crypto"),fs=require("fs");for(const c of ["java","react","cs"]){const k=fs.readdirSync("data/seed/concepts/"+c).filter(f=>f.endsWith(".md")).map(f=>c+"/"+f.slice(0,-3)).sort((a,b)=>{const h=s=>createHash("sha256").update(s).digest("hex");return h(a)<h(b)?-1:1});const n=k.length,s20=Math.min(n,Math.max(3,Math.ceil(n/5))),s30=Math.min(n,Math.max(3,Math.ceil(n*3/10)));console.log(c,n,s20,s30,k.slice(s20,s30).join(", "))}'`
+> - 표본 **50장** = 플래그와 겹침 6장(web/filter-interceptor · security/security-test · database/subquery · cs/dns · java/text-block-var · cs/uri-url) + **표본만 44장**. SF-1 ✕ 4장은 모두 표본 안에 있다.
+> - 확인 대상 = 플래그 28 ∪ 표본 50 = **72장**.
+> - K-3d PR 본문(#334)·부록 C와의 차이: **없음** (플래그 28, 판정 없음 = 판정 실패 3장).
+> - SF-1 결과를 이어 쓸 수 있는 것 (SF-1 머지 `3dcade2` 뒤 본문이 그대로이고 ③ 판정도 K-3c 그대로. 바뀐 것은 머리말 `ncs:` 한 줄뿐): ① 11장 18문장(SF-1 A-1에 같은 문장이 모두 있음, 전부 `오판 확인`) · ② gpt 3장(cs/tcp-udp·security/security-test·web/response-entity, SF-1 A-2) · 표본 중 SF-1 부록 B 판정 뒤 바뀌지 않은 14장(java/completable-future·exception-custom·pattern-matching-switch·virtual-thread · spring/logging·component-scan · web/sse · security/session-management·security-filter-chain · mybatis/generated-keys · database/locking-read · typescript/strict-mode · react/use-memo-callback · cs/hash-table). 새로 볼 것: ② 2차·SF-1·✕·database 저장본 11장 183문장 + tls-https ② 17, ③ 3장, 표본 36장.
+> - 근거 단락: `cd backend && ./gradlew seedSource -Pjudge=none`(LLM 호출 0) 뒤 플래그 23장에 발췌가 붙었다. 빠진 5장 = database 4장(MySQL 저장본이 이 PC에 없음 → 브라우저로 직접 연다) + cs/tcp-udp. **주의**: 저장본 없이 돌리면 `data/seed/source-check.json`의 database 14장이 `HTTP 403`·플래그로 덮어써진다(판정 200 → 186, 플래그 28 → 38) → `git checkout data/seed/source-check.json`으로 되돌렸다 (커밋하지 않음).
 
 ### A-1. ① 어긋남
 

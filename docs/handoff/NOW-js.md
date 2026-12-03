@@ -1,20 +1,23 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 14:42 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-323-interview-answer-sync
+갱신: 2026-12-03 15:03 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
-**A 영역 follow-up 이슈 대신 처리 — PR 5개 머지 대기** (12-03 사용자 지시·합의) · #335(#323·#324) #336(#329) #337(#294) #338(#321) #339(#250) 모두 Codex COMPLETE·CI 초록(#336 1개 진행 중). 머지는 사용자가 GitHub에서(@whans1996 멘션함). 다음: SF-2(K-3d #334 머지됨, 시작 가능), EV-3 AC2 재채점(판정 키 결정 대기), UI 참고 사이트 조사
+**SF-2 시드 2차 플래그 확인·이해도 표본** · 브랜치 `feature/SF-2-seed-review-batch2` (push함) · spec `docs/specs/SF-2-seed-review-batch2.md` APPROVED · 로드맵 SF-2 12/10~12/11 (12/03 일찍 시작, 끝나면 로드맵 실제 날짜로)
 ## 진행
-- ✅ #336은 Codex P2(챌린지 재집계와 교착)로 사용자 선택에 따라 **DB 제약**으로 바꿈: V27 생성 열 `todo_concept_id`(VIRTUAL, STORED는 CASCADE FK 때문에 MySQL 1215) + UNIQUE `uk_review_plans_one_todo`, 잠금 코드 되돌림, `changeStatus` 중복 키 → 409, `ReviewPlanApiTest` 데이터 정리, 03 ERD·결정로그 (3715631)
-- ✅ #335 Codex P1(늦은 조회 응답이 이전 답 덮음) 반영 (b042053)
+- ✅ develop(K-3d #334 머지본) 합침 (NOW-js 충돌은 develop 쪽)
+- ✅ AC1·AC2: 부록 A 머리에 대상 장수. 200장·플래그 28(① 11장 18문장 · ② 14장 · ③ 3장 · ④ 0), 표본 44 + AC2로 java·react·cs +6 = 50, 확인 대상 72장. K-3d 부록 C와 차이 없음
+- SF-1 이어 쓸 후보: ① 18문장(SF-1 A-1과 같은 절) · ② gpt 3장 · 표본 14장 (본문 변경 없음). 새로 볼 것: ② 11장 183문장 + tls-https 17, ③ 3장, 표본 36장
+- ⬜ AC3 작업표 `.harness/sf2/` (진행 방식 사용자 확인 중: 서브에이전트 / 직접)
 ## 바로 다음 할 일
-1. 사용자가 PR 5개 머지 (#339 먼저면 결정로그 12-03 행 순서가 자연스러움). V27은 김동환 I-2와 겹칠 수 있음 → 나중 머지 쪽이 `git mv`로 V28
-2. 머지 뒤 `git worktree remove ../final-issues ../final-issues2 ../final-issues3`, `git switch develop && git pull`
-3. 사용자가 고르면: SF-2 `/implement SF-2` (Sonnet/medium, `feature/SF-2-seed-review-batch2`에서 `git merge origin/develop` → `node scripts/seed-check.mjs --be` → 부록 A 머리 AC1·AC2) 또는 UI 참고 사이트 조사
+1. 작업표 만들기 (AC3): 대상 = 부록 A 머리 "새로 볼 것". 근거 발췌는 `.harness/seed-check/report.md` ③ 플래그 목록, database 4장·cs/tcp-udp는 발췌 없음 (MySQL은 브라우저로)
+2. B 확인 순서: SF-1 ✕ 4장(dns·filter-interceptor·n-plus-one·composables) 판정 → ① (SF-1 이어 씀) → ③ 3장 직접 읽기 → ② → 표본 → C-1 지침 재발
 ## 막힌 점 / 결정 필요
-- EV-3 AC2 Gemini 키 무료 등급 확인 (예상 판정 약 2,400회)
+- 없음
 ## 주의
-- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- 과금 가능한 LLM 호출 금지. Gradle은 한 번에 하나씩(#278). stash는 `git stash push -q`(옵션 순서), pop 금지 (예전 stash `sf1-spec` 보존 중)
+- `seedSource -Pjudge=none`을 MySQL 저장본 없이 돌리면 `data/seed/source-check.json` database 14장이 403으로 덮어써진다 → `git checkout data/seed/source-check.json` (커밋 금지)
+- **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**. eval 분할 데이터 열지 않음
+- 과금 가능한 LLM 호출 금지. Gradle은 한 번에 하나씩(#278). stash pop 금지 (예전 stash `sf1-spec` 보존 중)
+- PR 본문 @whans1996 멘션(시드 원본 A 영역), `Roadmap: SF-2`
