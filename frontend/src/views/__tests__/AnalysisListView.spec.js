@@ -67,7 +67,10 @@ describe('AnalysisListView (F-05a AC16)', () => {
 
     const { wrapper } = await mountList()
 
-    expect(analysesApi.fetchAnalyses).toHaveBeenCalledWith({ page: 1, size: 20 })
+    expect(analysesApi.fetchAnalyses).toHaveBeenCalledWith(
+      { page: 1, size: 20 },
+      { signal: expect.any(AbortSignal) },
+    )
     const cards = wrapper.findAll('[data-analysis-id]')
     expect(cards).toHaveLength(2)
     expect(cards[0].text()).toContain('shop-api')
@@ -128,13 +131,19 @@ describe('AnalysisListView (F-05a AC16)', () => {
 
     await next().trigger('click')
     await flushPromises()
-    expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith({ page: 2, size: 20 })
+    expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+      { page: 2, size: 20 },
+      { signal: expect.any(AbortSignal) },
+    )
     expect(wrapper.findAll('[data-analysis-id]')).toHaveLength(1)
     expect(next().attributes('disabled')).toBeDefined()
 
     await prev().trigger('click')
     await flushPromises()
-    expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith({ page: 1, size: 20 })
+    expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+      { page: 1, size: 20 },
+      { signal: expect.any(AbortSignal) },
+    )
   })
 
   it('AC16 20개 이하면 페이지 이동 버튼을 보여 주지 않는다', async () => {

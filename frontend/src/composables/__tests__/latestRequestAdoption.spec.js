@@ -57,6 +57,7 @@ const ADOPTED = [
   'components/team/TeamChallengeList.vue',
   'components/team/TeamAnalysisList.vue',
   'views/team/TeamUnderstandingView.vue',
+  'views/reviewplan/ReviewPlanView.vue',
 ]
 
 // 직접 쓴 순번 가드: `let lastRequest = 0` / `++lastHead` / `request !== lastSearch`, 주소 id 비교
