@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #347) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | F-28b (로드맵 F-28을 12-03에 F-28a·F-28b로 나눔) |
 | 우선순위 | T1 |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
@@ -225,5 +225,5 @@ ALTER TABLE analysis_files
 - [x] ui-verifier 통과 (2회, 1280·375·다크, 콘솔 에러 0. 상세 sticky·모바일 상세 스크롤 반영)
 - [x] reviewer 지적 사항 반영 (반드시 3: markFailed REQUIRES_NEW·삭제 시 사용량 문서화·openapi 재생성, 권장 5: 폴링 404 멈춤·라이브 영역·ERD·F-26a spec·spec 8절)
 - [x] 산출물 반영 (화면 설계서 SC-07 파일 탭·SC-04 + 스크린샷, 요구사항 정의서 F-28b·NF-07, ERD `analysis_files` 두 열·V30, CODEOWNERS는 새 파일이 기존 A 경로라 변경 없음)
-- [ ] PR CI 초록
-- [ ] 상태 DONE
+- [x] PR CI 초록 (Codex 2회: P2 2건 반영, COMPLETE `7e63940`)
+- [x] 상태 DONE (PR 머지 전 마지막 커밋, 로드맵 F-28b 12/04~12/05 → 12/03~12/04)
