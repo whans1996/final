@@ -68,7 +68,7 @@ function readPassages(pagesDir, key, entry) {
 export function checkSource(cards, store, pagesDir) {
   const issues = [];
   const flags = [];
-  const totals = { judged: 0, flagged: 0, stale: 0, missing: 0, verdicts: Object.fromEntries(VERDICTS.map((v) => [v, 0])) };
+  const totals = { judged: 0, flagged: 0, stale: 0, missing: 0, saved: 0, verdicts: Object.fromEntries(VERDICTS.map((v) => [v, 0])) };
   const adviceHeavy = [];
   // 결과 파일 자체가 없으면(첫 판정 전) 카드마다 경고하지 않고 호출부가 "건너뜀" 한 줄로 알린다
   if (!store) return { issues, flags, adviceHeavy, totals: { ...totals, missing: cards.length }, absent: true };
@@ -95,6 +95,9 @@ export function checkSource(cards, store, pagesDir) {
       warn(card.file, 'source', `③ 판정 낡음 (판정 뒤 reference가 바뀜) → ${RUN_HINT}`);
       continue;
     }
+    // 403이라 사람이 저장한 페이지로 연 카드 (K-3d AC5, #280)
+    const saved = e.open?.via === 'saved';
+    if (saved) totals.saved++;
     if (e.open && !e.open.ok) {
       totals.flagged++;
       warn(card.file, 'source', `③ 플래그: ${(e.flagReasons ?? []).join(', ') || `열리지 않음: ${e.open.note}`}`);
@@ -131,6 +134,7 @@ export function checkSource(cards, store, pagesDir) {
       file: card.file,
       key,
       reference,
+      saved,
       reasons: e.flagReasons ?? [],
       hasExcerpts: !!passages,
       // 근거 있음·조언(ADVICE)은 고칠 문장이 아니라 목록에 넣지 않는다 (조언 남용은 "③ ADVICE 50% 이상" 절이 따로 보인다)
@@ -164,7 +168,7 @@ export function renderFlags(flags) {
   if (!flags.length) return ['없음'];
   const out = [];
   for (const f of flags) {
-    out.push(`### ${f.key}`, '', `- reference: ${f.reference}`, `- 이유: ${f.reasons.join(', ')}`);
+    out.push(`### ${f.key}${f.saved ? ' (저장본)' : ''}`, '', `- reference: ${f.reference}`, `- 이유: ${f.reasons.join(', ')}`);
     if (f.sentences.length && !f.hasExcerpts) {
       out.push('- 근거 발췌 없음: `cd backend && ./gradlew seedSource -Pjudge=none -Pcard=' + f.key + '`로 페이지를 받으면 발췌가 붙음 (LLM 안 씀)');
     }

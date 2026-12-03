@@ -1,0 +1,196 @@
+<script setup>
+// SC-31 "소개·기술 선택" 탭 (I-2 AC14·AC15). NONE이면 안내 + 만들기, PENDING이면 3초마다 다시 조회해 끝나면 멈춘다
+// (탭을 떠나면 unmount로 멈춤, 120회(6분) 넘으면 "상태 다시 확인"). 조회는 useLatestRequest로 늦은 응답을 버린다.
+// 상태가 바뀔 때마다 부모에 알려 내보내기 버튼(AC16)이 따라가게 한다.
+import { onMounted, ref } from 'vue'
+import { fetchPitch, requestPitch } from '@/api/pitches'
+import { errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePolling } from '@/composables/usePolling'
+import AsyncState from '@/components/common/AsyncState.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import PitchScriptCard from '@/components/interview/PitchScriptCard.vue'
+import TechChoiceList from '@/components/interview/TechChoiceList.vue'
+
+const POLL_INTERVAL_MS = 3000
+const MAX_PENDING_POLLS = 120
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+})
+
+const emit = defineEmits(['status'])
+
+const pitch = ref(null)
+const loading = ref(true)
+const loadError = ref('')
+const requestError = ref('')
+const submitting = ref(false)
+const timedOut = ref(false)
+let pendingPolls = 0
+
+function apply(result) {
+  pitch.value = result
+  emit('status', result.status)
+}
+
+const latest = useLatestRequest()
+
+async function poll(isCurrent) {
+  const request = latest.begin()
+  try {
+    const result = await fetchPitch(props.analysisId, { signal: request.signal })
+    if (!request.isCurrent() || !isCurrent()) return false
+    apply(result)
+    loadError.value = ''
+    if (result.status !== 'PENDING') return false
+    pendingPolls += 1
+    if (pendingPolls >= MAX_PENDING_POLLS) {
+      timedOut.value = true
+      return false
+    }
+    return true
+  } catch (error) {
+    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
+    return false
+  } finally {
+    if (request.isCurrent()) loading.value = false
+  }
+}
+
+const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+
+function reload() {
+  pendingPolls = 0
+  timedOut.value = false
+  requestError.value = ''
+  polling.start()
+}
+
+async function create() {
+  submitting.value = true
+  requestError.value = ''
+  try {
+    const result = await requestPitch(props.analysisId)
+    latest.invalidate()
+    apply(result)
+    pendingPolls = 0
+    timedOut.value = false
+    // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
+    polling.start({ delay: POLL_INTERVAL_MS })
+  } catch (error) {
+    requestError.value = errorMessage(error)
+  } finally {
+    submitting.value = false
+  }
+}
+
+onMounted(reload)
+</script>
+
+<template>
+  <div class="flex flex-col gap-4" data-section="pitch">
+    <div
+      v-if="requestError"
+      class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+      role="alert"
+      data-error="request"
+    >
+      <p class="text-danger">{{ requestError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="reload">
+        다시 시도
+      </BaseButton>
+    </div>
+
+    <AsyncState :loading="loading && !pitch" :error="pitch ? '' : loadError" @retry="reload">
+      <template v-if="pitch">
+        <div
+          v-if="loadError"
+          class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+          role="alert"
+          data-error="load"
+        >
+          <p class="text-danger">{{ loadError }}</p>
+          <BaseButton variant="secondary" size="sm" data-action="retry-poll" @click="reload">
+            다시 시도
+          </BaseButton>
+        </div>
+
+        <div
+          v-if="pitch.status === 'NONE'"
+          class="flex flex-col items-start gap-3"
+          data-state="none"
+        >
+          <p class="text-text-muted">
+            이 프로젝트 코드로 30초·2분 소개와 기술 선택 이유를 만들어요. 기술마다 근거 코드를 함께
+            보여 드려요.
+          </p>
+          <BaseButton :loading="submitting" data-action="create" @click="create">
+            소개 자료 만들기
+          </BaseButton>
+        </div>
+
+        <div
+          v-else-if="pitch.status === 'PENDING'"
+          class="flex flex-col items-start gap-3"
+          data-state="pending"
+        >
+          <p role="status" class="text-text-muted">소개 자료를 만드는 중입니다…</p>
+          <template v-if="timedOut">
+            <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+            <BaseButton variant="secondary" size="sm" data-action="recheck" @click="reload">
+              상태 다시 확인
+            </BaseButton>
+          </template>
+        </div>
+
+        <div
+          v-else-if="pitch.status === 'FAILED'"
+          class="flex flex-col items-start gap-3"
+          data-state="failed"
+        >
+          <p class="text-danger">{{ pitch.errorMessage }}</p>
+          <BaseButton :loading="submitting" data-action="retry-failed" @click="create">
+            다시 만들기
+          </BaseButton>
+        </div>
+
+        <template v-else-if="pitch.status === 'DONE' && pitch.content">
+          <div class="flex flex-wrap items-center gap-3" data-state="done">
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              :loading="submitting"
+              :disabled="pitch.regenerationsLeft <= 0"
+              data-action="regenerate"
+              @click="create"
+            >
+              다시 만들기 (남은 {{ pitch.regenerationsLeft }}회)
+            </BaseButton>
+            <p
+              v-if="pitch.regenerationsLeft <= 0"
+              class="text-sm text-text-muted"
+              data-message="no-regenerations"
+            >
+              다시 만들기 횟수를 모두 썼습니다.
+            </p>
+          </div>
+          <PitchScriptCard
+            title="30초 소개"
+            :text="pitch.content.shortScript"
+            data-script-card="short"
+          />
+          <PitchScriptCard
+            title="2분 소개"
+            :text="pitch.content.longScript"
+            data-script-card="long"
+          />
+          <section class="flex flex-col gap-3">
+            <h3 class="text-lg font-semibold">기술 선택 이유</h3>
+            <TechChoiceList :choices="pitch.content.techChoices" :analysis-id="analysisId" />
+          </section>
+        </template>
+      </template>
+    </AsyncState>
+  </div>
+</template>

@@ -54,10 +54,10 @@ N+1 문제는 목록을 한 번 조회한 뒤, 각 레코드의 연관 데이터
 
 ## 순서
 1. Blog를 불러오는 select 구문이 실행된다.
-2. Blog의 resultMap은 author 프로퍼티를 채우려고 `selectAuthor` 구문을 다시 부른다.
+2. 목록의 Blog마다 resultMap이 author 프로퍼티를 채우려고 `selectAuthor` 구문을 다시 부른다.
 3. 목록이 크면 이런 구문 실행이 쌓여 수백, 수천 번의 SQL 실행으로 이어질 수 있다.
 
-중첩 결과 매핑은 조인 결과를 한 번 받아 행을 돌며 부모·자식 객체를 조립하므로 2단계가 사라진다. 이때 MyBatis는 `<id>` 값으로 같은 부모 행을 알아보기 때문에 `<id>`를 빠뜨리면 안 된다.
+중첩 결과 매핑은 조인 결과를 한 번 받아 행을 돌며 부모·자식 객체를 조립하므로 2단계가 사라진다. 이때 MyBatis는 `<id>` 값으로 같은 부모 행을 알아보기 때문에 `<id>`를 지정하는 편이 좋다.
 
 ## 주의
 - 목록을 불러온 직후 반복문으로 내포된 데이터에 접근하면 지연 로딩이 호출되어 성능이 많이 나빠진다.
@@ -66,7 +66,7 @@ N+1 문제는 목록을 한 번 조회한 뒤, 각 레코드의 연관 데이터
 ## body-senior
 
 ## 설계 의도
-`<collection>`은 조인에서 내포된 select와 내포된 결과를 모두 쓸 수 있고, `resultMap` 속성은 다른 select 구문을 호출하는 대신 쓰는 대체 방법이다. 중첩 select는 구문을 작고 재사용 가능하게 두지만 실행 횟수가 결과 행 수에 비례한다. 중첩 결과는 조인 한 번으로 끝나지만 resultMap이 커지고, 조인 결과의 중복 행을 `<id>`로 묶어 객체로 접어야 한다. 문서는 `<id>`가 캐시와 중첩 결과 매핑에서 특히 성능에 영향을 준다고 설명한다.
+`<collection>`은 조인에서 내포된 select와 내포된 결과를 모두 쓸 수 있고, `resultMap` 속성은 다른 select 구문을 호출하는 대신 쓰는 대체 방법이다. 중첩 select는 구문은 단순하지만 실행 횟수가 결과 행 수에 비례한다. 중첩 결과는 조인 한 번으로 끝나지만 resultMap에 조인 칼럼 별칭을 맞추고, 조인 결과의 중복 행을 `<id>`로 묶어 객체로 접어야 한다. 문서는 `<id>`가 캐시와 중첩 결과 매핑에서 특히 성능에 영향을 준다고 설명한다.
 
 ## 고르는 기준
 - 중첩 select는 큰 데이터나 목록에서 제대로 작동하지 않으므로, 목록을 다룰 때는 조인 기반 중첩 결과를 먼저 검토하는 편이 좋다.
@@ -78,19 +78,48 @@ N+1 문제는 목록을 한 번 조회한 뒤, 각 레코드의 연관 데이터
 
 ## example
 
-```java
-// 문제: 게시글 20개면 쿼리 21번
-List<Post> posts = postMapper.findPage(page);
-for (Post post : posts) {
-    post.setAuthor(userMapper.findById(post.getUserId()));
-}
+```xml
+<!-- 문제: 내포된 select. Blog 목록 1번 + Blog마다 selectAuthor N번 = N+1번 실행 -->
+<resultMap id="blogResult" type="Blog">
+  <id property="id" column="id"/>
+  <result property="title" column="title"/>
+  <association property="author" column="author_id" javaType="Author" select="selectAuthor"/>
+</resultMap>
+
+<select id="selectBlogs" resultMap="blogResult">
+  SELECT id, title, author_id FROM blog
+</select>
+
+<!-- column="author_id" 값이 이 구문의 파라미터로 넘어간다 -->
+<select id="selectAuthor" resultType="Author">
+  SELECT id, username, email FROM author WHERE id = #{id}
+</select>
 ```
 
-```java
-// 개선: 쿼리 2번
-List<Post> posts = postMapper.findPage(page);
-List<Long> userIds = posts.stream().map(Post::getUserId).distinct().toList();
-Map<Long, User> users = userMapper.findByIds(userIds).stream()
-        .collect(Collectors.toMap(User::getId, u -> u));
-posts.forEach(p -> p.setAuthor(users.get(p.getUserId())));
+```xml
+<!-- 해결: 조인 한 번 + 내포된 결과(resultMap) 매핑. 별칭으로 칼럼 이름을 구분한다 -->
+<select id="selectBlogsWithAuthor" resultMap="blogWithAuthorResult">
+  SELECT
+    B.id       AS blog_id,
+    B.title    AS blog_title,
+    A.id       AS author_id,
+    A.username AS author_username,
+    A.email    AS author_email
+  FROM blog B
+  LEFT OUTER JOIN author A ON B.author_id = A.id
+</select>
+
+<resultMap id="blogWithAuthorResult" type="Blog">
+  <!-- id: 같은 Blog 행을 가려내는 값. 기본키를 쓴다 -->
+  <id property="id" column="blog_id"/>
+  <result property="title" column="blog_title"/>
+  <!-- select 대신 resultMap 속성, columnPrefix로 author_ 칼럼만 Author에 매핑 -->
+  <association property="author" resultMap="authorResult" columnPrefix="author_"/>
+</resultMap>
+
+<resultMap id="authorResult" type="Author">
+  <id property="id" column="id"/>
+  <result property="username" column="username"/>
+  <result property="email" column="email"/>
+</resultMap>
 ```

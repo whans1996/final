@@ -173,4 +173,131 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     await items[1].find('[data-action="select-history"]').trigger('click')
     expect(wrapper.find('[data-history-answer="901"]').text()).toContain('실패 문구')
   })
+
+  it('#324 보내는 중에 입력란을 고치면 응답 뒤에도 고친 내용을 남긴다', async () => {
+    let resolveSubmit
+    interviewsApi.submitAnswer.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSubmit = resolve
+      }),
+    )
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    const wrapper = await mountBox()
+    const input = wrapper.find('[data-input="answer"]')
+
+    await input.setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await input.setValue('다음에 보낼 답을 미리 고쳐 둡니다.')
+    resolveSubmit(pendingAnswer({ id: 905 }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('PENDING')
+    expect(input.element.value).toBe('다음에 보낼 답을 미리 고쳐 둡니다.')
+  })
+
+  it('#323 부모가 같은 질문을 다시 조회해 새 answers를 주면 답 목록에 반영한다', async () => {
+    const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
+    expect(wrapper.findAll('[data-history-answer]')).toHaveLength(0)
+
+    await wrapper.setProps({
+      question: question({
+        answers: [answer({ id: 902, answer: '다른 탭에서 보낸 답입니다.' }), answer({ id: 901 })],
+      }),
+    })
+
+    expect(wrapper.find('[data-my-answer]').text()).toBe('다른 탭에서 보낸 답입니다.')
+    expect(wrapper.find('[data-action="toggle-history"]').text()).toBe('이전 답 1개')
+    expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: false, count: 2 }])
+  })
+
+  it('#323 방금 보낸 PENDING 답이 다시 조회한 목록보다 새로우면 지우지 않는다', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
+
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ question: question({ answers: [answer({ id: 901 })] }) })
+
+    expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('PENDING')
+    expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: true, count: 2 }])
+  })
+
+  it('#323 다시 조회한 목록의 최신 답이 PENDING이면 조회를 다시 시작한다', async () => {
+    interviewsApi.fetchAnswer.mockResolvedValue(answer({ id: 906 }))
+    const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
+    expect(interviewsApi.fetchAnswer).not.toHaveBeenCalled()
+
+    await wrapper.setProps({
+      question: question({ answers: [pendingAnswer({ id: 906 }), answer({ id: 901 })] }),
+    })
+    await flushPromises()
+
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledWith(906, { signal: expect.any(AbortSignal) })
+    expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
+  })
+
+  it('#323 다시 조회한 목록이 같은 PENDING 답이면 곧바로 다시 조회하지 않고 한 주기 뒤에 이어서 조회한다', async () => {
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ question: question({ answers: [pendingAnswer({ id: 905 })] }) })
+    await flushPromises()
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+
+    await advance(3000)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(2)
+  })
+
+  it('#323 조회 중에 목록이 바뀌면 늦게 온 응답이 새 최신 답을 덮지 않는다', async () => {
+    let resolveFetch
+    interviewsApi.fetchAnswer.mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve
+      }),
+    )
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({
+      question: question({
+        answers: [answer({ id: 910, answer: '다른 탭에서 보낸 답입니다.' }), answer({ id: 905 })],
+      }),
+    })
+    resolveFetch(pendingAnswer({ id: 905 }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-my-answer]').text()).toBe('다른 탭에서 보낸 답입니다.')
+    expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
+    expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: false, count: 2 }])
+    // 이전 답 905도 늦게 온 PENDING 응답에 덮이지 않고 완료 상태(피드백)를 그대로 보인다 (Codex P1)
+    await wrapper.find('[data-action="toggle-history"]').trigger('click')
+    expect(wrapper.find('[data-history-answer="905"]').text()).toContain('일부 빠졌어요')
+    await advance(9000)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+  })
+
+  it('#323 보낸 답의 응답 전에 다시 조회가 그 답을 넣었으면 한 번만 보인다', async () => {
+    let resolveSubmit
+    interviewsApi.submitAnswer.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSubmit = resolve
+      }),
+    )
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
+
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await wrapper.setProps({
+      question: question({ answers: [pendingAnswer({ id: 905 }), answer({ id: 901 })] }),
+    })
+    resolveSubmit(pendingAnswer({ id: 905 }))
+    await flushPromises()
+
+    expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: true, count: 2 }])
+    expect(wrapper.find('[data-action="toggle-history"]').text()).toBe('이전 답 1개')
+  })
 })

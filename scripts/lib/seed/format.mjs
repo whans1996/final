@@ -57,6 +57,9 @@ export function jaccard(a, b) {
   return union ? inter / union : 0;
 }
 
+/** AI를 주어로 한 빈도 주장 (한 문장·한 줄 안, AI 뒤 40자 이내) */
+export const FREQUENCY_CLAIM = /AI[^.\n]{0,40}(흔하|흔한|흔히|자주|습관)/;
+
 function checkCard(card, rules, add) {
   const err = (item, message) => add('error', item, message);
   const warn = (item, message) => add('warn', item, message);
@@ -107,6 +110,12 @@ function checkCard(card, rules, add) {
   // 수준별 절 6칸 (K-3c AC8): 시드는 모두 채운다. 빠지면 경고 한 줄로 알린다 (공통 summary·body는 그대로 둔다)
   const missingLevels = Object.keys(LEVEL_SECTIONS).filter((s) => !Object.hasOwn(card.sections, s));
   if (missingLevels.length) warn('level', `① 수준별 절 없음: ${missingLevels.join(', ')}`);
+  // 근거 없는 빈도 주장 (K-3d AC3, SF-1 부록 C 작성 지침 1유형): "AI 코드에 흔하다"처럼 AI를 주어로 빈도를 말하면 절마다 경고.
+  // "자주 쓰인다"처럼 AI와 상관없는 사용 빈도 표현은 잡지 않는다. 예제 코드는 보지 않는다
+  for (const [section, text] of Object.entries(card.sections)) {
+    if (section === 'example') continue;
+    if (FREQUENCY_CLAIM.test(text)) warn('frequency', `① 빈도 주장: ${section}`);
+  }
   // 수준별 선택 절 (K-1 AC13): 쓰면 비어 있지 않아야 하고 DB 한도(요약 VARCHAR(300), 본문은 관리자 API와 같은 10,000자) 안이어야 한다
   for (const [section, column] of Object.entries(LEVEL_SECTIONS)) {
     if (!Object.hasOwn(card.sections, section)) continue;

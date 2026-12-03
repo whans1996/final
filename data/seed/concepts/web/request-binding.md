@@ -59,7 +59,7 @@ AI가 만든 컨트롤러의 메서드 선언부를 보면 매개변수 앞에 �
 2. 아니고 단순 타입(`BeanUtils#isSimpleProperty` 기준)이면 `@RequestParam`으로 해석한다.
 3. 그 밖의 타입은 `@ModelAttribute`로 해석되어 데이터 바인딩과 검증이 적용된다.
 
-그래서 DTO 파라미터에서 `@RequestBody`를 빠뜨리면 JSON 본문을 읽지 않고 `@ModelAttribute`로 바인딩된다. AI 코드에서 "값이 다 null로 들어온다"는 문제의 흔한 원인이다.
+그래서 DTO 파라미터에서 `@RequestBody`를 빠뜨리면 JSON 본문을 읽지 않고 `@ModelAttribute`로 바인딩된다. "값이 다 null로 들어온다"면 이것부터 확인한다.
 
 ## 주의
 - 검증 오류를 직접 받으려면 `Errors`나 `BindingResult`를 검증 대상 파라미터 바로 뒤에 선언해야 한다.

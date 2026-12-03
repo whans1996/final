@@ -126,6 +126,14 @@ public enum ErrorCode {
     /** 면접 질문이 DONE이 아니거나 그 질문에 피드백을 만드는 중인 답이 있음, 재시도할 답이 FAILED가 아님 (I-1b AC7·AC10). */
     INTERVIEW_001(HttpStatus.CONFLICT, "지금은 답을 보낼 수 없습니다. 피드백을 만드는 중이거나 질문을 다시 만드는 중인지 확인해 주세요."),
 
+    // ── PITCH (A I-2) ──
+    /** 분석이 DONE이 아니거나 소개 자료를 이미 만드는 중(PENDING) (I-2 AC5·AC7·AC8). */
+    PITCH_409(HttpStatus.CONFLICT, "지금은 소개 자료를 만들 수 없습니다. 분석이 끝났는지, 이미 만드는 중인지 확인해 주세요."),
+    /** DONE 다시 만들기 횟수(pitch.max-regenerations) 소진 (I-2 AC6). {limit}은 서비스가 채운다. */
+    PITCH_429(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 소개 자료 다시 만들기 횟수({limit}회)를 모두 썼습니다."),
+    /** 소개 자료가 DONE이 아닐 때 포트폴리오 내보내기 (I-2 AC13). */
+    PITCH_001(HttpStatus.CONFLICT, "소개 자료를 먼저 만들어 주세요."),
+
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
     CHANGES_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다."),

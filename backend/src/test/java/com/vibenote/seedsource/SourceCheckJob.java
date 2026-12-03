@@ -269,7 +269,8 @@ final class SourceCheckJob {
 
     private static Open open(Prepared p) {
         Fetch f = p.fetch();
-        return new Open(f.ok(), f.status() == 0 ? null : f.status(), p.openNote(), p.chars());
+        return new Open(
+                f.ok(), f.status() == 0 ? null : f.status(), p.openNote(), p.chars(), f.via());
     }
 
     private static Entry judged(Prepared p, Judgement j, Options o) {

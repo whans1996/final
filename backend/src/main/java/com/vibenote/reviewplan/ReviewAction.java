@@ -1,6 +1,6 @@
-package com.vibenote.quiz.dto;
+package com.vibenote.reviewplan;
 
-/** 제출한 문항의 복습 처리 결과 (L-1c AC3~AC6). */
+/** 퀴즈 문항·면접 개념 하나의 복습 처리 결과 (L-1c AC3~AC6, I-1b AC5). 퀴즈·면접이 함께 쓰므로 reviewplan에 둔다 (#321). */
 public enum ReviewAction {
     /** 오답: 복습 계획을 새로 넣음 */
     ADDED,

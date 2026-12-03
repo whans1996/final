@@ -2,6 +2,7 @@
 // 질문 하나의 "내 답 쓰기" (I-1b AC12·AC13). 답을 보내면 PENDING 답을 맨 앞에 두고 3초마다 다시 조회해
 // PENDING이 아니면 멈춘다 (화면을 떠나면 unmount로 멈춤, 120회(6분) 넘으면 "상태 다시 확인").
 // 최신 답이 DONE이면 피드백, FAILED면 "다시 시도", 이전 답은 접어 둔다. 답 수·진행 중 여부를 부모(탭)에 알린다.
+// 부모가 다시 조회해 answers를 바꾸면 반영하고(#323), 보내는 중 고친 초안은 지우지 않는다(#324).
 import { computed, onMounted, ref, watch } from 'vue'
 import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, retryAnswer, submitAnswer } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
@@ -41,8 +42,9 @@ const canSend = computed(
 
 const latest = useLatestRequest()
 
-function replaceLatest(answer) {
-  answers.value = [answer, ...answers.value.slice(1)]
+// 같은 id의 답만 바꾼다. 조회 중에 부모가 목록을 바꿨으면(#323) 늦게 온 응답이 다른 답을 덮지 않는다
+function replaceById(answer) {
+  answers.value = answers.value.map((a) => (a.id === answer.id ? answer : a))
 }
 
 async function poll(isCurrent) {
@@ -52,9 +54,9 @@ async function poll(isCurrent) {
   try {
     const result = await fetchAnswer(current.id, { signal: request.signal })
     if (!request.isCurrent() || !isCurrent()) return false
-    replaceLatest(result)
+    replaceById(result)
     pollError.value = ''
-    if (result.status !== 'PENDING') return false
+    if (result.status !== 'PENDING' || latestAnswer.value?.id !== result.id) return false
     pendingPolls += 1
     if (pendingPolls >= MAX_PENDING_POLLS) {
       timedOut.value = true
@@ -80,10 +82,13 @@ async function send() {
   if (!canSend.value) return
   sending.value = true
   sendError.value = ''
+  const sent = draft.value
   try {
-    const created = await submitAnswer(props.question.id, draft.value)
-    answers.value = [created, ...answers.value]
-    draft.value = ''
+    const created = await submitAnswer(props.question.id, sent)
+    // 응답 전에 부모의 다시 조회가 이 답을 먼저 넣었으면 한 번만 둔다 (#323)
+    answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
+    // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
+    if (draft.value === sent) draft.value = ''
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
     startPolling({ delay: POLL_INTERVAL_MS })
   } catch (error) {
@@ -98,7 +103,7 @@ async function retry() {
   sending.value = true
   sendError.value = ''
   try {
-    replaceLatest(await retryAnswer(latestAnswer.value.id))
+    replaceById(await retryAnswer(latestAnswer.value.id))
     startPolling({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     sendError.value = errorMessage(error)
@@ -111,6 +116,31 @@ watch(
   answers,
   (list) => emit('change', { pending: list[0]?.status === 'PENDING', count: list.length }),
   { immediate: true },
+)
+
+// 부모가 같은 질문을 다시 조회하면 서버 목록을 받아 들인다 (#323). 방금 보내 서버 목록보다 새 답(id가 더 큼)은
+// 남긴다. 진행 중인 조회는 무효로 해 늦게 온 응답이 받아 들인 목록(이전 답의 완료 상태 등)을 덮지 않게 하고(Codex P1),
+// 새 최신 답이 PENDING이면 조회를 다시 시작한다 (이미 조회 중이던 같은 답이면 한 주기 뒤부터 이어서).
+watch(
+  () => props.question.answers,
+  (serverList) => {
+    if (!serverList) return
+    const before = latestAnswer.value
+    const known = new Set(serverList.map((a) => a.id))
+    const newest = serverList.reduce((max, a) => Math.max(max, a.id), 0)
+    const localNewer = answers.value.filter((a) => !known.has(a.id) && a.id > newest)
+    answers.value = [...localNewer, ...serverList]
+    const after = latestAnswer.value
+    const wasPolling =
+      before?.id === after?.id &&
+      before?.status === 'PENDING' &&
+      !timedOut.value &&
+      !pollError.value
+    polling.stop()
+    latest.invalidate()
+    if (after?.status !== 'PENDING') return
+    startPolling(wasPolling ? { delay: POLL_INTERVAL_MS } : undefined)
+  },
 )
 
 onMounted(() => {

@@ -135,7 +135,7 @@ async function loadDetail() {
   detailLoading.value = true
   detailError.value = ''
   try {
-    const result = await fetchAnalysis(id)
+    const result = await fetchAnalysis(id, { signal: request.signal })
     if (request.isCurrent()) analysis.value = result
   } catch (error) {
     if (request.isCurrent()) detailError.value = errorMessage(error)

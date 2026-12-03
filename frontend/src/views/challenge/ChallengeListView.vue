@@ -1,7 +1,7 @@
 <script setup>
 // SC-12 챌린지 목록 (F-25 AC12). 누구나 볼 수 있다. 조건의 정본은 라우트 쿼리(?status=&page=)다.
 // status가 없으면 진행 중 탭이다. "내 챌린지"(MY)는 로그인했을 때만 있고, 비로그인이 MY로 오면 진행 중 탭으로 본다.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CHALLENGE_PAGE_SIZE, fetchChallenges, fetchMyChallenges } from '@/api/challenges'
 import { errorMessage } from '@/api/http'
@@ -10,6 +10,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { overflowLastPage } from '@/utils/pagination'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const DEFAULT_TAB = 'ONGOING'
 
@@ -53,14 +54,11 @@ function toQuery({ tab, page }) {
   return query
 }
 
-let lastRequest = 0
-// 화면이 사라지면 남은 요청을 무효로 한다. 늦은 응답이 범위 보정 replace로 다음 화면을 바꾸지 않게
-onBeforeUnmount(() => {
-  lastRequest++
-})
+// 화면이 사라지면 남은 요청이 무효가 된다 (useLatestRequest). 늦은 응답이 범위 보정 replace로 다음 화면을 바꾸지 않게
+const latest = useLatestRequest()
 
 async function load() {
-  const request = ++lastRequest
+  const request = latest.begin()
   const { tab, page } = conditions.value
   let redirecting = false
   loading.value = true
@@ -71,7 +69,7 @@ async function load() {
       tab === MY_TAB.value
         ? await fetchMyChallenges(query)
         : await fetchChallenges({ status: tab, ...query })
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     const lastPage = overflowLastPage({
       page,
       size: CHALLENGE_PAGE_SIZE,
@@ -89,10 +87,10 @@ async function load() {
     items.value = result.items
     total.value = result.total
   } catch (error) {
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     loadError.value = errorMessage(error)
   } finally {
-    if (request === lastRequest && !redirecting) loading.value = false
+    if (request.isCurrent() && !redirecting) loading.value = false
   }
 }
 

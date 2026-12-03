@@ -55,7 +55,7 @@ Testcontainers는 JUnit과 통합되어 테스트 전에 Docker 컨테이너를 
 ## 핵심
 - `@Testcontainers`는 일반 JUnit 테스트에도, `@SpringBootTest`와 함께도 쓸 수 있다. 컨테이너는 static 필드에 `@Container`로 선언한다.
 - 컨테이너에 `@ServiceConnection`을 붙이면 스프링 부트가 `ConnectionDetails` 빈을 자동으로 만들어 자동 구성에 넘기고, 연결 관련 설정 속성을 덮어쓴다. `spring-boot-testcontainers` 모듈을 테스트 의존성으로 추가해야 한다.
-- 서비스 연결 없이 쓰려면 `@DynamicPropertySource` 메서드에서 `registry.add("spring.neo4j.uri", neo4j::getBoltUrl)`처럼 속성을 직접 넣는다.
+- 서비스 연결 없이 쓰려면 `@DynamicPropertySource` 메서드에서 컨테이너가 알려 주는 접속 정보를 속성으로 직접 넣는다. 예제의 MySQL 컨테이너라면 `registry.add("spring.datasource.url", mysql::getJdbcUrl)`처럼 쓴다.
 - 컨테이너를 `@TestConfiguration` 안의 `@Bean`으로 정의해 스프링 빈으로 관리할 수도 있다.
 
 ## 순서

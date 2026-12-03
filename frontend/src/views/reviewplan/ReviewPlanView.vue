@@ -18,6 +18,7 @@ import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
 import RewardBurst from '@/components/reward/RewardBurst.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { POP_MS, todayAllDone } from '@/utils/reward'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const PERIOD_DAYS = 7
@@ -116,18 +117,25 @@ function onNcsAddToggle(event) {
   if (event.target.open) ncsAddOpened.value = true
 }
 
+// 능력단위 담기(@added)는 불러오는 중에도 다시 부를 수 있어, 먼저 보낸 응답이 늦게 와 방금 담은 항목을 덮지 않게 최신 요청만 반영한다 (#250)
+const latest = useLatestRequest()
+
 async function load(period) {
+  const request = latest.begin()
   lastPeriod = period
   loading.value = true
   loadError.value = ''
   try {
-    data.value = await fetchReviewPlans(period)
+    const result = await fetchReviewPlans(period)
+    if (!request.isCurrent()) return
+    data.value = result
     itemErrors.value = {}
     justDone.value = {}
   } catch (error) {
+    if (!request.isCurrent()) return
     loadError.value = errorMessage(error)
   } finally {
-    loading.value = false
+    if (request.isCurrent()) loading.value = false
   }
 }
 

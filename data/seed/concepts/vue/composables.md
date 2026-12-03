@@ -13,8 +13,8 @@ reference: https://ko.vuejs.org/guide/reusability/composables
 
 ## 핵심
 - 안에서 `ref`, `computed`, `watch`, 생명주기 훅을 써서 상태 로직을 캡슐화하고 필요한 값을 반환한다.
-- 호출할 때마다 새 상태가 만들어진다. 전역으로 공유할 상태는 Pinia 스토어가 더 적합하다.
-- 반환할 때 ref를 그대로 돌려주면 구조 분해해도 반응성이 유지된다.
+- 호출할 때마다 새 상태가 만들어진다. 전역으로 공유할 상태는 상태 관리(Pinia 같은 스토어)로 따로 다룬다.
+- 반환할 때 여러 ref를 담은 평범한 객체로 돌려주면 구조 분해해도 반응성이 유지된다.
 
 ## 주의
 - `<script setup>` 안이나 setup 시점에 동기적으로 호출해야 생명주기 훅이 올바르게 연결된다.
@@ -43,7 +43,7 @@ reference: https://ko.vuejs.org/guide/reusability/composables
 - 부수 효과: 이벤트 리스너 등록, 데이터 불러오기처럼 함수 바깥에 영향을 주는 일
 
 ## 언제 보게 되나
-AI가 만든 코드에서 `useFetch`, `useAuth`처럼 `use`로 시작하는 함수가 `composables/` 폴더에 있다면 거의 컴포저블이에요. 컴포넌트에서는 `const { data, error } = useFetch(url)`처럼 꺼내 써요.
+AI가 만든 코드에서 `useFetch`, `useAuth`처럼 `use`로 시작하는 함수는 컴포저블인 경우가 많아요. 컴포넌트에서는 `const { data, error } = useFetch(url)`처럼 꺼내 써요.
 
 ## body-junior
 
@@ -84,27 +84,44 @@ SSR 앱이라면 DOM을 만지는 부수 효과는 `onMounted` 같은 마운트 
 
 ```js
 // composables/useFetch.js
-import { ref } from "vue";
-```
+import { ref, watchEffect, toValue } from "vue";
 
-```js
-export function useFetch(loader) {
+// url: 문자열, ref, getter 모두 받는다
+export function useFetch(url) {
   const data = ref(null);
   const error = ref(null);
-  const loading = ref(false);
 
-  async function run(...args) {
-    loading.value = true;
+  watchEffect(() => {
+    // toValue(url)을 콜백 안에서 불러야 url 안의 반응형 값이 의존성으로 추적된다
+    const target = toValue(url);
+    data.value = null;
     error.value = null;
-    try {
-      data.value = await loader(...args);
-    } catch (e) {
-      error.value = e;
-    } finally {
-      loading.value = false;
-    }
-  }
 
-  return { data, error, loading, run };
+    fetch(target)
+      .then((res) => res.json())
+      .then((json) => (data.value = json))
+      .catch((err) => (error.value = err));
+  });
+
+  // ref를 담은 평범한 객체로 반환 → 구조 분해해도 반응성이 남는다
+  return { data, error };
 }
+```
+
+```vue
+<!-- components/PostDetail.vue -->
+<script setup>
+import { useFetch } from "../composables/useFetch.js";
+
+const props = defineProps({ id: Number });
+
+// getter를 넘기면 props.id가 바뀔 때마다 watchEffect가 다시 불러온다
+const { data, error } = useFetch(() => `/api/posts/${props.id}`);
+</script>
+
+<template>
+  <p v-if="error">불러오지 못했어요: {{ error.message }}</p>
+  <pre v-else-if="data">{{ data }}</pre>
+  <p v-else>불러오는 중...</p>
+</template>
 ```

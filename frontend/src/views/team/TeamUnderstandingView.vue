@@ -12,6 +12,7 @@ import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.v
 import MemberUnderstandingTable from '@/components/team/MemberUnderstandingTable.vue'
 import TeamChallengeProgress from '@/components/team/TeamChallengeProgress.vue'
 import TeamChallengeForm from '@/components/team/TeamChallengeForm.vue'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -44,39 +45,39 @@ const shownChallenge = computed(
 )
 const showForm = computed(() => isOwner.value && challenges.value !== null && !openChallenge.value)
 
-let lastRequest = 0
-let lastChallengeRequest = 0
+const latest = useLatestRequest()
+const latestChallenges = useLatestRequest()
 // 경로(팀·분석)가 바뀔 때마다 올린다. 목록 다시 불러오기와 상관없이 만들기 요청의 결과를 버릴지 정한다
 let routeVersion = 0
 
 async function load() {
-  const request = ++lastRequest
+  const request = latest.begin()
   loading.value = true
   notFound.value = null
   loadError.value = ''
   try {
     const result = await fetchTeamUnderstanding(teamId.value, analysisId.value)
-    if (request === lastRequest) data.value = result
+    if (request.isCurrent()) data.value = result
   } catch (error) {
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     data.value = null
     const code = errorCode(error)
     if (code === 'TEAM_404') notFound.value = 'team'
     else if (code === 'TEAM_006') notFound.value = 'analysis'
     else loadError.value = errorMessage(error)
   } finally {
-    if (request === lastRequest) loading.value = false
+    if (request.isCurrent()) loading.value = false
   }
 }
 
 async function loadChallenges() {
-  const request = ++lastChallengeRequest
+  const request = latestChallenges.begin()
   challengeError.value = ''
   try {
     const result = await fetchTeamChallenges(teamId.value, { analysisId: analysisId.value })
-    if (request === lastChallengeRequest) challenges.value = result
+    if (request.isCurrent()) challenges.value = result
   } catch (error) {
-    if (request !== lastChallengeRequest) return
+    if (!request.isCurrent()) return
     challenges.value = null
     challengeError.value = errorMessage(error)
   }
