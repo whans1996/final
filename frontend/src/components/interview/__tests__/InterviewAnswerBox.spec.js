@@ -238,7 +238,7 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
   })
 
-  it('#323 다시 조회한 목록이 같은 PENDING 답이면 조회를 새로 시작하지 않는다', async () => {
+  it('#323 다시 조회한 목록이 같은 PENDING 답이면 곧바로 다시 조회하지 않고 한 주기 뒤에 이어서 조회한다', async () => {
     interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
     const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
     expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
@@ -272,6 +272,9 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     expect(wrapper.find('[data-my-answer]').text()).toBe('다른 탭에서 보낸 답입니다.')
     expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
     expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: false, count: 2 }])
+    // 이전 답 905도 늦게 온 PENDING 응답에 덮이지 않고 완료 상태(피드백)를 그대로 보인다 (Codex P1)
+    await wrapper.find('[data-action="toggle-history"]').trigger('click')
+    expect(wrapper.find('[data-history-answer="905"]').text()).toContain('일부 빠졌어요')
     await advance(9000)
     expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
   })

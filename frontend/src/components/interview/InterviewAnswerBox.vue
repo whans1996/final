@@ -119,7 +119,8 @@ watch(
 )
 
 // 부모가 같은 질문을 다시 조회하면 서버 목록을 받아 들인다 (#323). 방금 보내 서버 목록보다 새 답(id가 더 큼)은
-// 남기고, 새 최신 답이 PENDING인데 조회 중이 아니면(새 답이거나 6분 초과·조회 실패로 멈춤) 조회를 다시 시작한다.
+// 남긴다. 진행 중인 조회는 무효로 해 늦게 온 응답이 받아 들인 목록(이전 답의 완료 상태 등)을 덮지 않게 하고(Codex P1),
+// 새 최신 답이 PENDING이면 조회를 다시 시작한다 (이미 조회 중이던 같은 답이면 한 주기 뒤부터 이어서).
 watch(
   () => props.question.answers,
   (serverList) => {
@@ -130,10 +131,15 @@ watch(
     const localNewer = answers.value.filter((a) => !known.has(a.id) && a.id > newest)
     answers.value = [...localNewer, ...serverList]
     const after = latestAnswer.value
-    if (after?.status !== 'PENDING') return
     const wasPolling =
-      before?.id === after.id && before?.status === 'PENDING' && !timedOut.value && !pollError.value
-    if (!wasPolling) startPolling()
+      before?.id === after?.id &&
+      before?.status === 'PENDING' &&
+      !timedOut.value &&
+      !pollError.value
+    polling.stop()
+    latest.invalidate()
+    if (after?.status !== 'PENDING') return
+    startPolling(wasPolling ? { delay: POLL_INTERVAL_MS } : undefined)
   },
 )
 
