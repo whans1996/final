@@ -94,6 +94,12 @@ const coverage = computed(() => {
   if (!a || a.indexedFileCount == null) return null
   return { indexed: a.indexedFileCount, dropped: a.droppedFileCount ?? 0 }
 })
+// 파일 탭의 "분석에서 고르지 않은 파일" 수 (F-28b AC11). F-26a 이전 분석은 null이라 영역을 숨긴다
+const unselectedCount = computed(() => {
+  const a = analysis.value
+  if (!a || a.indexedFileCount == null) return null
+  return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
+})
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
 const tabs = computed(() =>
   TABS.filter((t) => mine.value || !OWNER_TABS.includes(t.name)).filter(
@@ -401,6 +407,8 @@ watch(
               :selected-file-id="selectedFileId"
               :highlight="highlightLines"
               :focus-layer="focusLayer"
+              :mine="mine"
+              :unselected-count="unselectedCount"
               @select="selectFile"
             />
             <AnalysisFlowsTab

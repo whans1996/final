@@ -3,8 +3,12 @@ import { flushPromises, mount } from '@vue/test-utils'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
+import { createPinia, setActivePinia } from 'pinia'
+import * as aiUsageApi from '@/api/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
+vi.mock('@/api/aiUsage')
 
 const files = [
   {
@@ -288,5 +292,233 @@ describe('AnalysisFilesTab focusLayer (T-1a AC15)', () => {
     const wrapper = await mountTab({ focusLayer: 'mapper' })
 
     expect(wrapper.find('[data-focused]').exists()).toBe(false)
+  })
+})
+
+const unselected = [
+  {
+    id: 301,
+    path: 'app/apiClient.js',
+    layer: 'js',
+    role: null,
+    summary: null,
+    selected: false,
+    explainStatus: null,
+  },
+  {
+    id: 302,
+    path: 'app/Util.java',
+    layer: 'other',
+    role: '도우미',
+    summary: '설명',
+    selected: false,
+    explainStatus: 'DONE',
+  },
+  {
+    id: 303,
+    path: 'db/V1__init.sql',
+    layer: 'migration',
+    role: null,
+    summary: null,
+    selected: false,
+    explainStatus: null,
+  },
+  {
+    id: 304,
+    path: 'src/test/java/TodoTest.java',
+    layer: 'test',
+    role: null,
+    summary: null,
+    selected: false,
+    explainStatus: null,
+  },
+  {
+    id: 305,
+    path: 'README.md',
+    layer: 'doc',
+    role: null,
+    summary: null,
+    selected: false,
+    explainStatus: null,
+  },
+]
+
+describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ file: 13 }))
+    analysesApi.fetchAnalysisFiles.mockImplementation((id, options) =>
+      Promise.resolve(options?.selected === false ? unselected : files),
+    )
+  })
+
+  const toggle = (wrapper) => wrapper.find('[data-action="toggle-unselected"]')
+
+  it('AC11 접힌 영역에 개수를 보이고 처음 펼칠 때만 선별 밖 목록을 부른다', async () => {
+    const wrapper = await mountTab({ unselectedCount: 5 })
+
+    expect(toggle(wrapper).text()).toContain('분석에서 고르지 않은 파일 5개')
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+    expect(analysesApi.fetchAnalysisFiles).toHaveBeenCalledTimes(1)
+
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisFiles).toHaveBeenLastCalledWith(42, { selected: false })
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+    const layers = wrapper.findAll('[data-unselected-layer]')
+    expect(layers.map((g) => g.attributes('data-unselected-layer'))).toEqual([
+      'js',
+      'other',
+      'test',
+      'migration',
+      'doc',
+    ])
+    expect(layers[2].text()).toContain('테스트')
+    expect(layers[3].text()).toContain('마이그레이션')
+    expect(layers[4].text()).toContain('문서')
+    expect(wrapper.find('[data-unselected-layer="other"] [data-badge="explained"]').text()).toBe(
+      '설명 있음',
+    )
+    expect(wrapper.findAll('[data-badge="explained"]')).toHaveLength(1)
+
+    await toggle(wrapper).trigger('click')
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+    expect(analysesApi.fetchAnalysisFiles).toHaveBeenCalledTimes(2)
+  })
+
+  it('AC11 개수가 null이거나 0이면 영역이 없다', async () => {
+    const legacy = await mountTab({ unselectedCount: null })
+    expect(toggle(legacy).exists()).toBe(false)
+    const none = await mountTab({ unselectedCount: 0 })
+    expect(toggle(none).exists()).toBe(false)
+  })
+
+  it('AC11 경로로 찾기는 대소문자를 무시한 부분 일치다', async () => {
+    const wrapper = await mountTab({ unselectedCount: 5 })
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+
+    await wrapper.find('[data-input="unselected-query"]').setValue('APP/')
+    const ids = wrapper
+      .findAll('[data-section="unselected-files"] [data-file-id]')
+      .map((b) => b.attributes('data-file-id'))
+    expect(ids).toEqual(['301', '302'])
+
+    await wrapper.find('[data-input="unselected-query"]').setValue('없는경로')
+    expect(wrapper.text()).toContain('맞는 파일이 없습니다.')
+  })
+
+  it('AC11 목록을 못 불러오면 에러와 다시 시도를 보인다', async () => {
+    analysesApi.fetchAnalysisFiles.mockImplementation((id, options) =>
+      options?.selected === false
+        ? Promise.reject(apiError(500, { message: '서버 오류' }))
+        : Promise.resolve(files),
+    )
+    const wrapper = await mountTab({ unselectedCount: 5 })
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-section="unselected-files"] [role="alert"]').text()).toBe(
+      '서버 오류',
+    )
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(unselected)
+    await wrapper.find('[data-action="retry-unselected"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[data-unselected-layer]')).toHaveLength(5)
+  })
+
+  it('AC11 항목을 누르면 select를 알린다', async () => {
+    const wrapper = await mountTab({ unselectedCount: 5 })
+    await toggle(wrapper).trigger('click')
+    await flushPromises()
+
+    await wrapper.find('[data-section="unselected-files"] [data-file-id="303"]').trigger('click')
+    expect(wrapper.emitted('select')).toEqual([[303]])
+  })
+
+  it('AC12 내 분석의 설명 없는 선별 밖 파일은 안내와 AI 설명 받기를 보인다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({
+        id: 301,
+        path: 'app/apiClient.js',
+        summary: null,
+        role: null,
+        selected: false,
+        explainStatus: null,
+      }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
+
+    expect(wrapper.find('[data-state="no-summary"]').text()).toBe(
+      '분석 때 설명하지 않은 파일이에요.',
+    )
+    expect(wrapper.find('[data-action="request-explanation"]').text()).toBe('AI 설명 받기')
+    expect(wrapper.find('[data-remaining="FILE_EXPLANATION"]').text()).toBe(
+      '오늘 남은 파일 설명 13/20회',
+    )
+  })
+
+  it('AC12 선별됐지만 설명이 실패한 파일도 주인에게 버튼을 보인다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ summary: null, selected: true }))
+    const wrapper = await mountTab({ selectedFileId: 101, mine: true })
+
+    expect(wrapper.find('[data-state="no-summary"]').text()).toBe(
+      '이 파일은 설명을 만들지 못했습니다.',
+    )
+    expect(wrapper.find('[data-action="request-explanation"]').exists()).toBe(true)
+  })
+
+  it('AC12 남의 분석이면 안내만 보이고 버튼·남은 횟수가 없다', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ id: 301, summary: null, role: null, selected: false }),
+    )
+    const wrapper = await mountTab({ selectedFileId: 301, mine: false, unselectedCount: 5 })
+
+    expect(wrapper.find('[data-state="no-summary"]').text()).toBe(
+      '분석 때 설명하지 않은 파일이에요.',
+    )
+    expect(wrapper.find('[data-action="request-explanation"]').exists()).toBe(false)
+    expect(wrapper.find('[data-remaining]').exists()).toBe(false)
+  })
+
+  it('AC13 설명이 끝나면 상세에 설명을 보이고 목록 항목에 역할·설명 있음을 고친다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const pending = file({
+        id: 301,
+        path: 'app/apiClient.js',
+        summary: null,
+        role: null,
+        selected: false,
+        explainStatus: null,
+      })
+      analysesApi.fetchAnalysisFile.mockResolvedValueOnce(pending)
+      analysesApi.requestFileExplanation.mockResolvedValue({ ...pending, explainStatus: 'PENDING' })
+      const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
+      await toggle(wrapper).trigger('click')
+      await flushPromises()
+
+      analysesApi.fetchAnalysisFile.mockResolvedValue({
+        ...pending,
+        role: 'API 호출 도우미',
+        summary: 'axios로 API를 부릅니다.',
+        explainStatus: 'DONE',
+      })
+      await wrapper.find('[data-action="request-explanation"]').trigger('click')
+      await flushPromises()
+      await vi.advanceTimersByTimeAsync(3000)
+
+      expect(wrapper.find('[data-section="file-detail"]').text()).toContain(
+        'axios로 API를 부릅니다.',
+      )
+      expect(wrapper.find('[data-section="file-explain-request"]').exists()).toBe(false)
+      const item = wrapper.find('[data-section="unselected-files"] [data-file-id="301"]')
+      expect(item.text()).toContain('API 호출 도우미')
+      expect(item.find('[data-badge="explained"]').exists()).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
