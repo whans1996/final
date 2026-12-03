@@ -3,20 +3,20 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-03 14:38 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/I-2-project-pitch
+갱신: 2026-12-03 14:55 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/I-2-project-pitch
 
 ## 현재 기능
 
 **I-2 소개 스크립트·기술 선택 이유·Markdown 내보내기 (프로젝트 기준)** · 브랜치 `feature/I-2-project-pitch` · spec `docs/specs/I-2-project-pitch.md` **APPROVED** (12-03) · 로드맵 I-2 12/02~12/08 · `/implement` 진행 중
 
 ## 진행
-- ✅ AC2·AC3 `PitchPrompts`·`PitchResponseParser` (0ac1a14)
-- ✅ AC1·AC4~AC11 BE: V27 `analysis_pitches`, `PitchController` `POST·GET /api/analyses/{id}/pitch`, `PitchService`·`PitchGenerator`·`PitchSaveService`·`PitchLauncher`, `AnalysisRecovery`, `ErrorCode` `PITCH_409·429·001`, `AnalysisMapper.findFiles`에 `why_this_way` 추가, openapi.json — `PitchServiceTest`·`PitchGeneratorTest`·`PitchControllerTest` + interview·analysis 전체 green
-- ✅ conventions 3절 `PITCH`, spec 테스트 계획·AC2 문구 정리
+- ✅ AC2·AC3 (0ac1a14), AC1·AC4~AC11 BE API·V27 (ccc3fa4)
+- ✅ FE AC14~AC17: `api/pitches.js`(`fetchPitch`·`requestPitch`·`downloadPortfolio` blob·에러 본문 JSON 읽기·`filenameFromDisposition`), `PitchTab`·`PitchScriptCard`·`TechChoiceList`·`PortfolioExportButton`·`InterviewUpdateNotice`·`EvidenceLinks`(질문 카드와 공통), `InterviewTab` `@status`, `ProjectInterviewView` 탭 `?tab=pitch`·내보내기·안내 — FE 전체 verify 통과
+- 🟡 AC16 내보내기는 BE `GET /portfolio`가 아직 없음
 
 ## 바로 다음 할 일
-1. AC12·AC13: `interview/PortfolioMarkdown`(순수 함수, 입력 record: 프로젝트 이름·요약·기술 스택·레이어·버전 번호·커밋 sha·committedAt·sourceType·sourceUrl·level·generatedAt·PitchContent·면접 질문 목록) + `PitchService.portfolio(userId, analysisId)`(`checkOwned` → `checkViewableDetail`로 버전·커밋, `InterviewMapper.findByAnalysis/findQuestions`) + `GET /api/analyses/{id}/portfolio` text/markdown·`Content-Disposition filename*=UTF-8''…`. 테스트 `PortfolioMarkdownTest`(단위)·`PitchControllerTest`(헤더·409 PITCH_001·404)
-2. FE AC14~AC17: `src/api/pitches.js`, `components/interview/PitchTab.vue`·`PitchScriptCard.vue`·`TechChoiceList.vue`·`PortfolioExportButton.vue`·`InterviewUpdateNotice.vue`, `ProjectInterviewView.vue` 탭 `?tab=pitch`
+1. AC12·AC13 BE: `interview/PortfolioMarkdown`(순수 함수) + `PitchService.portfolio` + `PitchController` `GET /api/analyses/{id}/portfolio` (`produces text/markdown;charset=UTF-8`, `Content-Disposition: attachment; filename*=UTF-8''{이름}-v{n}.md`), 테스트 `PortfolioMarkdownTest`·`PitchControllerTest#AC12·AC13`
+2. contract-checker → ui-verifier(SC-31 1280·375, 라이트·다크) → 산출물(06 SC-31, 03 ERD·Schema.sql, 01 I-2, 09 DS-06) → `/pr-review`
 
 ## 막힌 점 / 결정 필요
 - 없음

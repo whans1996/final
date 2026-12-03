@@ -3,13 +3,17 @@ import { flushPromises } from '@vue/test-utils'
 import ProjectInterviewView from '@/views/interview/ProjectInterviewView.vue'
 import * as projectsApi from '@/api/projects'
 import * as interviewsApi from '@/api/interviews'
+import * as pitchesApi from '@/api/pitches'
+import BaseTabs from '@/components/common/BaseTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt, untilAborted } from '@/views/__tests__/viewTestUtils'
 import { projectDetail } from '@/views/project/__tests__/fixtures'
-import { doneInterview } from '@/components/interview/__tests__/fixtures'
+import { doneInterview, interview } from '@/components/interview/__tests__/fixtures'
+import { donePitch, pitch } from '@/components/interview/__tests__/pitchFixtures'
 
 vi.mock('@/api/projects')
 vi.mock('@/api/interviews')
+vi.mock('@/api/pitches')
 
 function login() {
   useAuthStore().setSession({
@@ -53,6 +57,7 @@ describe('ProjectInterviewView (I-1b AC17)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    pitchesApi.fetchPitch.mockResolvedValue(pitch())
   })
 
   it('AC17 DONE 분석 중 버전이 가장 크고 나중에 요청한 분석을 기본으로 골라 그 면접 준비를 보인다', async () => {
@@ -136,5 +141,117 @@ describe('ProjectInterviewView (I-1b AC17)', () => {
 
     expect(projectsApi.fetchProject.mock.calls[0][1].signal.aborted).toBe(true)
     expect(wrapper.find('h1').text()).toBe('shop 면접 준비')
+  })
+})
+
+/** 버전 3(DONE JUNIOR 201), 버전 2(DONE JUNIOR 190, DONE SENIOR 191) (I-2 AC17). */
+const twoJuniorVersions = () =>
+  projectDetail({
+    versions: [
+      { id: 33, number: 3, commitSha: null, commitMessage: null, committedAt: null, createdAt: '' },
+      { id: 32, number: 2, commitSha: null, commitMessage: null, committedAt: null, createdAt: '' },
+    ],
+    analyses: [
+      analysis(201, 33, 'JUNIOR', 'DONE', '2026-12-02T10:00:00+09:00'),
+      analysis(190, 32, 'JUNIOR', 'DONE', '2026-11-30T10:00:00+09:00'),
+      analysis(191, 32, 'SENIOR', 'DONE', '2026-11-30T11:00:00+09:00'),
+    ],
+  })
+
+/** 분석 id마다 면접 질문 상태를 돌려준다. */
+function interviewsBy(statusById) {
+  interviewsApi.fetchInterview.mockImplementation(async (id) =>
+    statusById[id] === 'DONE'
+      ? doneInterview({ analysisId: id })
+      : interview({ analysisId: id, status: statusById[id] ?? 'NONE' }),
+  )
+}
+
+describe('ProjectInterviewView 소개·내보내기·갱신 안내 (I-2 AC14·AC16·AC17)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    pitchesApi.fetchPitch.mockResolvedValue(pitch())
+  })
+
+  it('AC14 기본 탭은 면접 질문이고, 소개 탭을 고르면 ?tab=pitch가 남고 분석을 바꿔도 유지된다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    const { wrapper, router } = await mountView()
+
+    expect(wrapper.find('[data-section="interview"]').exists()).toBe(true)
+    expect(wrapper.find('[data-section="pitch"]').exists()).toBe(false)
+
+    wrapper.findComponent(BaseTabs).vm.$emit('update:modelValue', 'pitch')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('pitch')
+    expect(wrapper.find('[data-section="pitch"]').exists()).toBe(true)
+
+    await wrapper.find('[data-select="analysis"]').setValue('201')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'pitch', analysisId: '201' })
+    expect(pitchesApi.fetchPitch).toHaveBeenCalledWith(201, { signal: expect.any(AbortSignal) })
+    expect(wrapper.find('[data-section="pitch"]').exists()).toBe(true)
+
+    wrapper.findComponent(BaseTabs).vm.$emit('update:modelValue', 'interview')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBeUndefined()
+  })
+
+  it('AC14 주소의 tab이 다른 값이면 기본 탭이다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    const { wrapper } = await mountView('/projects/12/interview?tab=etc')
+
+    expect(wrapper.find('[data-section="interview"]').exists()).toBe(true)
+  })
+
+  it('AC16 선택한 분석의 소개 자료가 DONE일 때만 내보내기를 누를 수 있다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    pitchesApi.fetchPitch.mockImplementation(async (id) =>
+      id === 201 ? donePitch({ analysisId: 201 }) : pitch({ analysisId: id }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-select="analysis"]').setValue('201')
+    await flushPromises()
+    expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('AC17 최신 버전 분석에 면접 질문이 없고 같은 수준 이전 버전에 있으면 안내와 이전 질문 링크를 보인다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(twoJuniorVersions())
+    interviewsBy({ 201: 'NONE', 190: 'DONE', 191: 'DONE' })
+    const { wrapper, router } = await mountView()
+
+    const notice = wrapper.find('[data-notice="interview-update"]')
+    expect(notice.text()).toContain('v3 분석에는 아직 면접 질문이 없어요.')
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledWith(190, {
+      signal: expect.any(AbortSignal),
+    })
+    expect(interviewsApi.fetchInterview).not.toHaveBeenCalledWith(191, expect.anything())
+    const link = notice.find('[data-action="previous-questions"]')
+    expect(link.text()).toBe('v2 질문 보기')
+
+    await link.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.analysisId).toBe('190')
+    expect(wrapper.find('[data-notice="interview-update"]').exists()).toBe(false)
+  })
+
+  it('AC17 이전 버전 질문이 DONE이 아니거나 선택한 분석에 질문이 있거나 같은 수준 이전 버전이 없으면 안내가 없다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(twoJuniorVersions())
+    interviewsBy({ 201: 'NONE', 190: 'FAILED' })
+    let { wrapper } = await mountView()
+    expect(wrapper.find('[data-notice="interview-update"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    interviewsBy({ 201: 'PENDING', 190: 'DONE' })
+    ;({ wrapper } = await mountView())
+    expect(wrapper.find('[data-notice="interview-update"]').exists()).toBe(false)
+    wrapper.unmount()
+
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    interviewsBy({ 202: 'NONE', 201: 'DONE', 190: 'DONE' })
+    ;({ wrapper } = await mountView())
+    expect(wrapper.find('[data-notice="interview-update"]').exists()).toBe(false)
   })
 })
