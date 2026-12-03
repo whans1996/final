@@ -36,7 +36,7 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-
 
 ## body-beginner
 
-회사에서 사고가 나면 정해진 신고서 양식을 써요. "사고 종류, 제목, 심각도, 자세한 내용" 칸이 정해져 있어서, 누가 써도 담당자가 같은 방식으로 읽죠. 서버의 오류 응답도 이런 양식이 있으면 프론트엔드가 오류를 한 가지 방법으로 처리할 수 있어요.
+회사에서 사고가 나면 정해진 신고서 양식을 써요. "사고 종류, 제목, 처리 결과 번호, 자세한 내용" 칸이 정해져 있어서, 누가 써도 담당자가 같은 방식으로 읽죠. 서버의 오류 응답도 이런 양식이 있으면 프론트엔드가 오류를 한 가지 방법으로 처리할 수 있어요.
 
 RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객체가 그 신고서예요. 오류 처리 메서드가 이 객체를 돌려주면 스프링이 표준 모양의 JSON으로 바꿔 보내요. 표준 칸 말고 우리 팀만의 오류 코드도 덧붙일 수 있어요.
 
@@ -47,9 +47,10 @@ RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객�
 - status: 404·409 같은 HTTP 상태 코드예요.
 - detail: 이번 오류에 대한 자세한 설명이에요.
 - `@ExceptionHandler`: 예외가 나면 대신 응답을 만드는 메서드에 붙이는 표시예요.
+- `@RestControllerAdvice`: 컨트롤러에서 난 예외를 한곳에서 대신 처리하는 클래스에 붙이는 표시예요.
 
 ## 언제 보게 되나요
-오류 응답이 `{"type": ..., "title": ..., "status": 404, "detail": ...}` 모양이면 `ProblemDetail`을 쓰는 서버예요. 그 응답을 만드는 `@RestControllerAdvice` 클래스를 찾아보면 오류 문구를 어디서 정하는지 알 수 있어요.
+오류 응답이 `{"type": ..., "title": ..., "status": 404, "detail": ...}` 모양이면 `ProblemDetail`일 수 있어요. 그 응답을 만드는 `@RestControllerAdvice` 클래스를 찾아보면 오류 문구를 어디서 정하는지 알 수 있어요.
 
 ## body-junior
 
@@ -68,8 +69,8 @@ RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객�
 메시지 코드를 3단계에서 푸는 덕분에 예외 클래스를 고치지 않고 메시지 파일만으로 문구를 바꾸고 다국어로 낼 수 있다.
 
 ## 주의
-- 메시지 코드 기본 규칙은 `problemDetail.title.` 뒤에 예외의 전체 클래스 이름을 붙이는 식이다(type·detail도 같은 방식).
-- 7.1부터는 `instance` 필드를 요청 경로로 채우지 않는다. 문제 발생 하나를 가리키는 식별자로 쓰라는 명세의 뜻에 맞춘 변경이다.
+- 메시지 코드 기본 규칙은 title은 `problemDetail.title.`, type은 `problemDetail.type.` 뒤에 예외의 전체 클래스 이름을, detail은 `problemDetail.` 뒤에 클래스 이름(필요하면 접미사)을 붙인다.
+- 7.1부터는 `instance` 필드를 요청 경로로 채우지 않는다 (그 이전 버전에서는 요청 경로가 들어가 예제 응답과 다를 수 있다). 문제 발생 하나를 가리키는 식별자로 쓰라는 명세의 뜻에 맞춘 변경이다.
 
 ## body-senior
 
@@ -77,12 +78,10 @@ RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객�
 예외가 `ErrorResponse`를 구현해 자신이 어떤 HTTP 응답이 되는지 스스로 드러내게 하고, `ResponseEntityExceptionHandler`가 이를 한곳에서 표준 본문으로 렌더링한다. 형식을 표준에 맞춘 대신 팀 고유 정보는 비표준 속성으로 얹는다.
 
 ## 다른 선택지
-- 스프링 부트라면 `spring.mvc.problemdetails.enabled`로 자동 구성된 핸들러를 쓰고, 특정 기본 예외만 직접 다루려면 상속 대신 순서가 앞선 별도 `@ControllerAdvice`를 둔다.
 - 모든 RFC 9457 응답에 공통 처리를 하려면 `WebMvcConfigurer`로 `ErrorResponse` 인터셉터를 등록한다.
 - 클라이언트 쪽에서는 `RestClientResponseException`·`WebClientResponseException`의 `getResponseBodyAs`로 본문을 `ProblemDetail`이나 그 하위 클래스로 읽는다.
 
 ## 위험
-- 기본 상세 문구에 구현 정보가 드러날 수 있으므로, 스프링 MVC 예외의 problem detail은 메시지 파일로 다듬기를 권한다.
 - 부트의 자동 구성 핸들러는 순서 0이라, 같은 예외를 맡는 내 advice의 순서를 정하지 않으면 내 처리가 적용되지 않을 수 있다.
 
 ## example

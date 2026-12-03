@@ -213,6 +213,8 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/uri-url | 2차 새 카드 (표본 늘림) | ② | △ | ○ | △ | △ | beginner 용어에 리소스·호스트·경로 추가 · senior 첫 문장(junior 되풀이) → "구성 요소의 경계를 예약 문자로 정해 두고, 각 스킴·구현이 그 문자를 다시 구분자로 쓰게 남겨 둔다" · 공통: body-junior 핵심에 UTF-8 옥텟 인코딩 한 줄(summary-junior와 맞춤), 예제 구성 요소 눈금자 쿼리·프래그먼트 한 칸 밀림 정렬 → 고친 뒤 ○ · https://www.rfc-editor.org/rfc/rfc3986#section-2.2 |
 | tooling/eslint | 2차 새 카드 (표본 아님, 작업표에서 함께 봄) | ② | △ | ○ | △ | △ | beginner 용어 글롭 패턴 추가 · senior 설계 의도 첫 문장(핵심·junior 순서 되풀이) 지움 → 고친 뒤 ○ · https://eslint.org/docs/latest/use/configure/configuration-files |
 | database/subquery | 2차 새 카드 | ② | ○ | △ | △ | △ | junior: 상관 서브쿼리 읽는 순서 한 문장, `NOT IN`과 NULL 이유 추가 · senior: ANY·ALL → `MAX()`·`MIN()` 대체에 "안쪽 결과가 비었거나 NULL이면 결과가 달라질 수 있다" 단서(빈 테이블에서 `> ALL`은 TRUE, MAX 비교는 NULL) → 고친 뒤 ○ · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html · https://dev.mysql.com/doc/refman/8.4/en/correlated-subqueries.html |
+| web/problem-detail | 2차 새 카드 | - | △ | △ | △ | △ | **junior 주의 틀림**: 메시지 코드 "type·detail도 같은 방식" → detail은 `problemDetail.` 뒤에 클래스 이름(+접미사) · beginner 비유 "심각도" → "처리 결과 번호", 용어 `@RestControllerAdvice` 추가, "`ProblemDetail`을 쓰는 서버예요" → "…일 수 있어요" · senior 공통 되풀이(부트 자동 구성 선택지·구현 정보 위험) 지움 · junior 주의 `instance`에 "그 이전 버전에서는 요청 경로가 들어가 예제 응답과 다를 수 있다" → 고친 뒤 ○ · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html |
+| cs/websocket | 2차 새 카드 | - | △ | △ | △ | △ | **본문 ≠ 예제**: 닫기 "처음 보낸 쪽이 연결을 닫는다" ↔ 예제 "서버가 TCP를 닫는다" → "처음 쪽이 닫힘으로 처리, 실제 TCP는 보통 서버가 먼저 닫는다"(body 핵심·junior 순서) · beginner 용어 HTTP·클라이언트·서버 추가 · senior 첫 문단 HTTP Upgrade·한 포트 문장(junior 되풀이) → 최소 프레이밍 위에 애플리케이션이 얹을 것 → 고친 뒤 ○ · https://www.rfc-editor.org/rfc/rfc6455#section-7.1.1 · #section-1.5 |
 
 ## 부록 C. 결과 요약
 
@@ -241,5 +243,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | database/group-by-aggregate | ② | body 주의 (A-2) |
 | database/join | ② | body 주의, body-junior 언제 보나 (A-2) |
 | database/index | ② | body 주의 (A-2) |
+| web/problem-detail | 표본 | body-beginner·용어·언제 보게 되나, body-junior 주의, body-senior (B) |
+| cs/websocket | 표본 | body 핵심, body-beginner 용어, body-junior 순서, body-senior (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)

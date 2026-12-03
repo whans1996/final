@@ -4424,7 +4424,7 @@ spring:
 - 비표준 필드는 `properties` 맵에 넣는다. Jackson을 쓰면 이 맵이 JSON 최상위 속성으로 펼쳐진다.
 - 스프링 MVC 예외의 기본 상세 문구가 구현 내부를 드러내지 않도록 메시지를 바꿔 두는 편이 좋다.
 - 스프링 부트에서 `spring.mvc.problemdetails.enabled`를 켜면 부트가 `ResponseEntityExceptionHandler`를 자동 구성한다. 특정 기본 예외를 직접 처리하려면 순서 0인 부트 핸들러보다 앞서게 별도 `@ControllerAdvice`의 순서를 정한다.',
- '회사에서 사고가 나면 정해진 신고서 양식을 써요. "사고 종류, 제목, 심각도, 자세한 내용" 칸이 정해져 있어서, 누가 써도 담당자가 같은 방식으로 읽죠. 서버의 오류 응답도 이런 양식이 있으면 프론트엔드가 오류를 한 가지 방법으로 처리할 수 있어요.
+ '회사에서 사고가 나면 정해진 신고서 양식을 써요. "사고 종류, 제목, 처리 결과 번호, 자세한 내용" 칸이 정해져 있어서, 누가 써도 담당자가 같은 방식으로 읽죠. 서버의 오류 응답도 이런 양식이 있으면 프론트엔드가 오류를 한 가지 방법으로 처리할 수 있어요.
 
 RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객체가 그 신고서예요. 오류 처리 메서드가 이 객체를 돌려주면 스프링이 표준 모양의 JSON으로 바꿔 보내요. 표준 칸 말고 우리 팀만의 오류 코드도 덧붙일 수 있어요.
 
@@ -4435,9 +4435,10 @@ RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객�
 - status: 404·409 같은 HTTP 상태 코드예요.
 - detail: 이번 오류에 대한 자세한 설명이에요.
 - `@ExceptionHandler`: 예외가 나면 대신 응답을 만드는 메서드에 붙이는 표시예요.
+- `@RestControllerAdvice`: 컨트롤러에서 난 예외를 한곳에서 대신 처리하는 클래스에 붙이는 표시예요.
 
 ## 언제 보게 되나요
-오류 응답이 `{"type": ..., "title": ..., "status": 404, "detail": ...}` 모양이면 `ProblemDetail`을 쓰는 서버예요. 그 응답을 만드는 `@RestControllerAdvice` 클래스를 찾아보면 오류 문구를 어디서 정하는지 알 수 있어요.', '## 핵심
+오류 응답이 `{"type": ..., "title": ..., "status": 404, "detail": ...}` 모양이면 `ProblemDetail`일 수 있어요. 그 응답을 만드는 `@RestControllerAdvice` 클래스를 찾아보면 오류 문구를 어디서 정하는지 알 수 있어요.', '## 핵심
 - `@ExceptionHandler` 메서드가 `ProblemDetail`을 돌려주면 그 status가 HTTP 상태가 된다.
 - Jackson JSON·XML 코덱은 `ProblemDetail`에 `application/problem+json`·`application/problem+xml`을 생성 미디어 타입으로 써서 콘텐츠 협상에서 우선되게 한다.
 - 비표준 필드는 `properties` 맵에 넣거나(`setProperty("code", ...)`), `ProblemDetail`을 상속해 전용 속성을 둔다. 상속할 때는 복사 생성자로 기존 객체에서 만든다.
@@ -4452,17 +4453,15 @@ RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객�
 메시지 코드를 3단계에서 푸는 덕분에 예외 클래스를 고치지 않고 메시지 파일만으로 문구를 바꾸고 다국어로 낼 수 있다.
 
 ## 주의
-- 메시지 코드 기본 규칙은 `problemDetail.title.` 뒤에 예외의 전체 클래스 이름을 붙이는 식이다(type·detail도 같은 방식).
-- 7.1부터는 `instance` 필드를 요청 경로로 채우지 않는다. 문제 발생 하나를 가리키는 식별자로 쓰라는 명세의 뜻에 맞춘 변경이다.', '## 설계 의도
+- 메시지 코드 기본 규칙은 title은 `problemDetail.title.`, type은 `problemDetail.type.` 뒤에 예외의 전체 클래스 이름을, detail은 `problemDetail.` 뒤에 클래스 이름(필요하면 접미사)을 붙인다.
+- 7.1부터는 `instance` 필드를 요청 경로로 채우지 않는다 (그 이전 버전에서는 요청 경로가 들어가 예제 응답과 다를 수 있다). 문제 발생 하나를 가리키는 식별자로 쓰라는 명세의 뜻에 맞춘 변경이다.', '## 설계 의도
 예외가 `ErrorResponse`를 구현해 자신이 어떤 HTTP 응답이 되는지 스스로 드러내게 하고, `ResponseEntityExceptionHandler`가 이를 한곳에서 표준 본문으로 렌더링한다. 형식을 표준에 맞춘 대신 팀 고유 정보는 비표준 속성으로 얹는다.
 
 ## 다른 선택지
-- 스프링 부트라면 `spring.mvc.problemdetails.enabled`로 자동 구성된 핸들러를 쓰고, 특정 기본 예외만 직접 다루려면 상속 대신 순서가 앞선 별도 `@ControllerAdvice`를 둔다.
 - 모든 RFC 9457 응답에 공통 처리를 하려면 `WebMvcConfigurer`로 `ErrorResponse` 인터셉터를 등록한다.
 - 클라이언트 쪽에서는 `RestClientResponseException`·`WebClientResponseException`의 `getResponseBodyAs`로 본문을 `ProblemDetail`이나 그 하위 클래스로 읽는다.
 
 ## 위험
-- 기본 상세 문구에 구현 정보가 드러날 수 있으므로, 스프링 MVC 예외의 problem detail은 메시지 파일로 다듬기를 권한다.
 - 부트의 자동 구성 핸들러는 순서 0이라, 같은 예외를 맡는 내 advice의 순서를 정하지 않으면 내 처리가 적용되지 않을 수 있다.',
  'import java.net.URI;
 import org.springframework.http.HttpStatus;
@@ -15709,7 +15708,7 @@ public class Utf8Demo {
 - 클라이언트는 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담은 GET을 보내고, 서버는 `101 Switching Protocols`와 `Sec-WebSocket-Accept`로 답한다. 101이 아닌 응답은 핸드셰이크가 끝나지 않았다는 뜻이고 HTTP 의미가 그대로 적용된다.
 - 프로토콜은 핸드셰이크와 데이터 전송 두 부분으로 되어 있어, 핸드셰이크가 성공하면 데이터 전송이 시작되고, 양쪽이 상대와 상관없이 원할 때 데이터를 보낸다.
 - 메시지(`message`)는 하나 이상의 프레임(`frame`)으로 이루어진다. 프레임은 UTF-8 텍스트, 바이너리, 연결 종료 같은 프로토콜 수준 신호를 담는 제어 프레임(`control frame`)으로 나뉜다.
-- 닫을 때는 한쪽이 Close 프레임으로 종료 핸드셰이크(`closing handshake`)를 시작하고, 상대가 Close로 답하면 처음 보낸 쪽이 연결을 닫는다.
+- 닫을 때는 한쪽이 Close 프레임으로 종료 핸드셰이크(`closing handshake`)를 시작하고, 상대가 Close로 답하면 처음 보낸 쪽이 닫힘으로 처리한다. 실제 TCP 연결은 보통 서버가 먼저 닫는다.
 
 ## 주의
 - 클라이언트는 서버로 보내는 프레임을 모두 마스킹해야 하고, 서버는 마스킹되지 않은 프레임을 받으면 연결을 닫아야 한다. 서버는 클라이언트로 보내는 프레임을 마스킹하지 않는다.
@@ -15720,6 +15719,8 @@ public class Utf8Demo {
 WebSocket은 전화와 비슷해요. 처음에 "전화로 바꿔도 될까요?"라고 HTTP로 물어보고, 서버가 "좋아요"(101)라고 답하면 그때부터 끊을 때까지 양쪽이 아무 때나 말할 수 있어요. 끊을 때도 "이제 끊을게요", "네, 끊어요" 하고 인사를 주고받아요.
 
 ## 용어
+- **HTTP**: 브라우저가 서버에 요청을 보내고 답을 받는 약속이에요.
+- **클라이언트·서버**: 요청하는 쪽(브라우저)과 답하는 쪽이에요.
 - **양방향**: 클라이언트와 서버가 서로에게 먼저 보낼 수 있다는 뜻이에요.
 - **폴링**: 새 데이터가 있는지 클라이언트가 반복해서 물어보는 방식이에요.
 - **핸드셰이크**: 연결을 시작하거나 끝낼 때 주고받는 약속된 인사예요.
@@ -15730,14 +15731,14 @@ WebSocket은 전화와 비슷해요. 처음에 "전화로 바꿔도 될까요?"�
 1. 클라이언트가 `GET /chat HTTP/1.1`에 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담아 HTTP 업그레이드 요청을 보낸다. 브라우저 클라이언트는 `Origin`도 보낸다.
 2. 서버는 키 뒤에 정해진 GUID `258EAFA5-E914-47DA-95CA-C5AB0DC85B11`을 붙여 SHA-1 해시를 구하고, base64로 인코딩해 `Sec-WebSocket-Accept`로 돌려준다. 상태 코드는 101이다.
 3. 핸드셰이크가 성공하면 데이터 전송이 시작되고 양쪽이 프레임을 보낸다. 클라이언트는 TLS 위에서도 보내는 프레임을 모두 마스킹한다.
-4. 닫을 때는 한쪽이 Close 프레임을 보내고, 받은 쪽이 아직 보내지 않았다면 Close로 답하며, 그 응답을 받은 처음 쪽이 연결을 닫는다.
+4. 닫을 때는 한쪽이 Close 프레임을 보내고, 받은 쪽이 아직 보내지 않았다면 Close로 답하며, 그 응답을 받은 처음 쪽이 닫힘으로 처리한다. 실제 TCP 연결은 보통 서버가 먼저 닫는다.
 
 ## 왜 이 순서인가
 핸드셰이크가 HTTP Upgrade 요청 모양이라 HTTP 서버와 같은 포트를 쓸 수 있다. 서버가 키로 계산한 Accept 값은 핸드셰이크를 실제로 읽었다는 증명이라, HTML 폼처럼 WebSocket 클라이언트가 아닌 곳에서 온 요청으로는 연결이 맺어지지 않는다. Close 프레임을 따로 주고받는 것은 TCP 종료 핸드셰이크(`FIN/ACK`)가 가로채는 프록시(`intercepting proxy`) 같은 중간 장치가 있으면 종단 간에 늘 믿을 만하지 않기 때문이다.
 
 ## 주의
 - Close 프레임을 보낸 쪽은 더 이상 데이터를 보내지 않고, Close를 받은 쪽은 그 뒤에 오는 데이터를 버린다.
-- Ping을 받으면 같은 데이터를 담은 Pong으로 답해야 하고, Ping은 keepalive 용도로도 쓸 수 있다.', 'RFC 6455는 WebSocket을 최소한의 프레이밍(`minimal framing`) 원칙으로 설계했다고 설명한다. 프레이밍은 스트림 기반을 프레임 기반으로 바꾸고 유니코드 텍스트와 바이너리 프레임을 구분하는 것뿐이고, 메타데이터는 애플리케이션이 위에 얹는다. 여는 핸드셰이크는 HTTP 서버 소프트웨어와 중간 장치(`intermediary`)와 호환되게 HTTP Upgrade 요청 모양을 택해, HTTP 클라이언트와 WebSocket 클라이언트가 한 포트를 같이 쓸 수 있게 했다.
+- Ping을 받으면 같은 데이터를 담은 Pong으로 답해야 하고, Ping은 keepalive 용도로도 쓸 수 있다.', 'RFC 6455는 WebSocket을 최소한의 프레이밍(`minimal framing`) 원칙으로 설계했다고 설명한다. 프레이밍은 스트림 기반을 프레임 기반으로 바꾸고 유니코드 텍스트와 바이너리 프레임을 구분하는 것뿐이고, 메타데이터는 애플리케이션이 위에 얹는다. 최소 프레이밍이라 인증·메시지 형식·재연결 같은 것은 애플리케이션이 위에 얹어야 한다.
 
 ## 고르는 기준
 - 서버에서 클라이언트로 한 방향 푸시만 필요하면 일반 HTTP 응답을 쓰는 SSE(web/sse 카드)를 먼저 검토하는 편이 좋다. 클라이언트도 같은 연결로 수시로 보내야 하는 채팅·게임·동시 편집처럼 양방향이 필요할 때 WebSocket을 고른다.
