@@ -3,24 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-03 12:20 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3d-seed-batch2
+갱신: 2026-12-03 12:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3d-seed-batch2
 
 ## 현재 기능
 
-**K-3d 시드 2차 (200장 + MySQL 저장본 대조 + Gemini 판정 이번만)** · 브랜치 `feature/K-3d-seed-batch2` (push 전) · spec `docs/specs/K-3d-seed-batch2.md` **APPROVED** · 로드맵 K-3d 12/03~12/04 · Opus/high
+**K-3d 시드 2차 (200장 + MySQL 저장본 대조 + Gemini 판정 이번만)** · 브랜치 `feature/K-3d-seed-batch2` · **PR #334** · spec **DONE** · 로드맵 K-3d 12/03~12/03
 
 ## 진행
-- ✅ AC1~AC11, develop 합침 후 verifier be·seed·fe·harness 통과 (`b04dc07`)
-- ✅ reviewer 반드시 수정 2·권장 6 모두 반영: process-thread 다시 쓰기(Oracle 번역), 영어 구절 과다 9장 정리, eslint·트랜잭션·인터셉터·204 정확성, datasets·09·08 숫자, GMS 전체 실행 주의, #333·#332 댓글
-- ✅ 리뷰 반영 11장 재판정 (Gemini $0.12): 플래그 5 (uri-url·authorize-http-requests·eslint 다시 생김 = 영어 용어 줄여 단락 고르기 빗나감, refresh-token·process-thread 처음 판정). 전체 플래그 28·판정 실패 3, 총비용 약 $1.90. 부록 C·08·09·PR 설명 갱신
+- ✅ AC1~AC11, 리뷰 반영 `84bc9b3` (반드시 수정 2·권장 6), CI Frontend·하네스 ✅ (Backend 확인), **Codex ✅ `84bc9b3`** (지적 없음)
+- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 K-3d 12/03~12/03, 넘겨주기 A→B K-3d → SF-2 12/10 → 12/03, 결정로그 12-03 일정 행, 작업로그
+- Gemini 판정 총 약 $1.90 (기록 토큰), 200장 플래그 28·판정 실패 3 → SF-2 (spec 부록 C)
 
 ## 바로 다음 할 일
-1. 커밋 `fix(K-3d): process-thread 다시 쓰기, 영어 구절 정리, 정확성 (리뷰 반영)` → `git push` (시간 초과면 깨끗한 트리에서 `verify fe`·`verify harness` 따로 → 다시 push)
-2. `gh pr create --base develop --title "feat(K-3d): 시드 2차 200장, MySQL 저장본 대조, Gemini 출처 대조" --body-file .harness/pr-K-3d.md` → `gh pr checks`
-3. `node scripts/codex-review.mjs <PR> --request --wait --status` 백그라운드 → COMPLETE → 완료 표시(spec DONE, 로드맵·WBS·간트 K-3d 끝 날짜, 넘겨주기 12/10 A→B 행 머지일로)
+1. 사용자가 GitHub에서 PR #334 머지 (wip 없음, CI 초록 확인 뒤)
+2. 머지 뒤 `/clear` → `/pickup` → `node scripts/roadmap.mjs --next --after K-3d` → 트랙 2 I-2(12/02~12/08) `/spec I-2`
+3. 김준섭이 대신 처리하는 A 영역 이슈 PR들(#323·#324·#329·#294·#321·#250) 리뷰
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- #332·#333 follow-up, #278 사례. 김준섭이 A 영역 이슈 6개 대신 처리 중 → 그 PR들 리뷰 필요
+- SF-2(12/10~11, B 행)를 당길지는 B가 정함 → PR #334 댓글로 알림
+- K-3d 뒤 GMS 전체 seedSource 실행은 Gemini 판정 110장을 다시 판정 → `-Pcards`로만
+- follow-up #332(reference 재검토)·#333(빈도 표현 기존 카드), #278 사례 댓글
