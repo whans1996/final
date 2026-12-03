@@ -7,9 +7,11 @@ import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmResponse;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
@@ -93,6 +95,124 @@ class ForbiddenJudgeTest {
         assertThat(b.path("forbiddenHits").asInt()).isEqualTo(1);
         assertThat(b.path("forbiddenExcluded").asInt()).isZero();
         assertThat(JSON.valueToTree(details).path("forbiddenFailures")).isEmpty();
+    }
+
+    private static final Pattern HEADER =
+            Pattern.compile("^\\[(overview|file|flow|concept|quiz|other)\\]$");
+
+    /** 빈 줄과 (있으면) 절 머리를 뺀 줄 목록. */
+    private static List<String> lines(String text, boolean dropHeaders) {
+        return Arrays.stream(text.split("\n"))
+                .filter(line -> !line.isBlank())
+                .filter(line -> !dropHeaders || !HEADER.matcher(line).matches())
+                .toList();
+    }
+
+    /** 프롬프트의 출력 텍스트에 든 수준 표시로 수준을 고른다. */
+    private static String level(String prompt) {
+        return prompt.contains("입문 설명")
+                ? "beginner"
+                : prompt.contains("주니어 설명") ? "junior" : "senior";
+    }
+
+    @Test
+    void E3_AC4_판정_입력을_단계_절로_나누고_단계별_금지_사실을_센다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        JsonNode beginner = report.path("results").path("beginner");
+
+        String sectioned = ForbiddenJudge.sectionedText(beginner);
+
+        // 절 머리는 단계 이름만 (경로·endpoint 없음), 파일은 파일마다 한 절
+        assertThat(lines(sectioned, false).stream().filter(l -> HEADER.matcher(l).matches()))
+                .containsExactly("[overview]", "[file]", "[file]", "[flow]", "[concept]", "[quiz]");
+        assertThat(sectioned).doesNotContain("src/main/java/io/spring", "POST /articles");
+        // 절 머리를 빼면 지금 판정 입력(outputText)과 같은 문장들이다
+        assertThat(lines(sectioned, true)).isEqualTo(lines(EvalGrader.outputText(beginner), false));
+
+        List<String> prompts = new ArrayList<>();
+        LlmClient judge =
+                request -> {
+                    prompts.add(request.prompt());
+                    String content =
+                            switch (level(request.prompt())) {
+                                case "beginner" ->
+                                        "{\"made\":[{\"no\":1,\"stages\":[\"file\",\"quiz\"]}]}";
+                                case "junior" ->
+                                        "{\"made\":[{\"no\":2,\"stages\":[\"overview\"]}]}";
+                                default -> "{\"made\":[]}";
+                            };
+                    return new LlmResponse(content, "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode b =
+                JSON.valueToTree(
+                        new ForbiddenJudge(judge).judge(report, GradeFixtures.label(), details));
+
+        // 호출 수·합계의 뜻은 그대로: 수준마다 한 번, 수준별 서로 다른 번호 수의 합
+        assertThat(prompts).hasSize(3);
+        assertThat(prompts.get(0)).contains("[file]", "[quiz]");
+        assertThat(b.path("forbiddenHits").asInt()).isEqualTo(2);
+        assertThat(b.path("forbiddenChecked").asInt()).isEqualTo(6);
+        JsonNode byStage = b.path("forbiddenByStage");
+        assertThat(byStage.path("file").asInt()).isEqualTo(1);
+        assertThat(byStage.path("quiz").asInt()).isEqualTo(1);
+        assertThat(byStage.path("overview").asInt()).isEqualTo(1);
+        assertThat(byStage.path("flow").asInt()).isZero();
+        assertThat(byStage.path("concept").asInt()).isZero();
+        assertThat(byStage.path("other").asInt()).isZero();
+        assertThat(byStage.path("unknown").asInt()).isZero();
+        // 주장한 문장은 details에만 수준·번호·단계와 함께 남는다
+        JsonNode hit = JSON.valueToTree(details).path("forbiddenHits").get(0);
+        assertThat(hit.path("level").asString()).isEqualTo("beginner");
+        assertThat(hit.path("no").asInt()).isEqualTo(1);
+        assertThat(hit.path("stages").toString()).isEqualTo("[\"file\",\"quiz\"]");
+        assertThat(hit.path("claim").asString())
+                .isEqualTo(GradeFixtures.label().path("forbidden").get(0).asString());
+    }
+
+    @Test
+    void E3_AC5_번호만_오면_unknown이고_단계가_틀리면_다시_묻는다() {
+        // 입문: 번호만 → unknown. 주니어: 빈 stages → 모르는 단계 → 뺀다. 시니어: 같은 번호 두 번 → 재질문 성공
+        List<String> prompts = new ArrayList<>();
+        Map<String, Integer> asked = new LinkedHashMap<>();
+        LlmClient judge =
+                request -> {
+                    prompts.add(request.prompt());
+                    String level = level(request.prompt());
+                    int n = asked.merge(level, 1, Integer::sum);
+                    String content =
+                            switch (level) {
+                                case "beginner" -> "[1]";
+                                case "junior" ->
+                                        n == 1
+                                                ? "{\"made\":[{\"no\":1,\"stages\":[]}]}"
+                                                : "{\"made\":[{\"no\":1,\"stages\":[\"nowhere\"]}]}";
+                                default ->
+                                        n == 1
+                                                ? "{\"made\":[{\"no\":2,\"stages\":[\"flow\"]},"
+                                                        + "{\"no\":2,\"stages\":[\"file\"]}]}"
+                                                : "{\"made\":[{\"no\":2,\"stages\":[\"flow\"]}]}";
+                            };
+                    return new LlmResponse(content, "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode b =
+                JSON.valueToTree(
+                        new ForbiddenJudge(judge)
+                                .judge(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        details));
+
+        assertThat(prompts).hasSize(5);
+        assertThat(b.path("forbiddenHits").asInt()).isEqualTo(2);
+        assertThat(b.path("forbiddenExcluded").asInt()).isEqualTo(1);
+        assertThat(b.path("forbiddenByStage").path("unknown").asInt()).isEqualTo(1);
+        assertThat(b.path("forbiddenByStage").path("flow").asInt()).isEqualTo(1);
+        assertThat(b.path("forbiddenByStage").path("file").asInt()).isZero();
+        assertThat(JSON.valueToTree(details).path("forbiddenFailures")).hasSize(3);
     }
 
     @Test
