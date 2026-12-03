@@ -210,11 +210,11 @@ ai-limits:
 - [x] Flyway 마이그레이션 (없음)
 - [x] AC별 실패 테스트 작성 (red 확인, BE 9건)
 - [x] BE 구현 (green, 관련 72개)
-- [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `INTERVIEW_002`, `.env.example`
+- [x] FE 구현 (green, 전체 1,703개. FE 테스트는 구현 뒤에 써서 red를 따로 보지 않았다)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `INTERVIEW_002`, `.env.example`
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 SC-04·SC-05·SC-07, 요구사항 정의서, 07은 `/progress`가 생성)
+- [x] 산출물 반영 (화면 설계서 SC-04·SC-05·SC-07, 요구사항 정의서 F-28a·NF-07, 07은 `/progress`가 생성), CODEOWNERS(FE 새 파일 A)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)

@@ -3,21 +3,25 @@
 // 202면 진행 상태 화면으로 간다.
 // ?projectId=가 있으면 그 프로젝트의 새 버전으로 분석한다: 프로젝트를 불러와 입력 방식(저장소 프로젝트는 주소까지)을
 // 고정하고 projectId를 함께 보낸다 (P-1a AC15).
+// 제출 버튼 근처에 오늘 남은 분석 횟수를 보이고, 다 썼으면 제출을 막는다. 202·429 뒤에는 사용량을 다시 불러온다 (F-28a AC11).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { createAnalysis } from '@/api/analyses'
 import { fetchProject } from '@/api/projects'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEVELS } from '@/utils/authValidation'
 import BaseButton from '@/components/common/BaseButton.vue'
+import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 // 서버 multipart 한도와 같다 (backend application.yml max-file-size)
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const FILE_TOO_LARGE = '10MB 이하의 ZIP 파일만 올릴 수 있습니다.'
 
 const auth = useAuthStore()
+const aiUsage = useAiUsageStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -56,6 +60,7 @@ const canSubmit = computed(
     hasSource.value &&
     consent.value &&
     !submitting.value &&
+    !aiUsage.isExhausted('ANALYSIS') &&
     (!hasProjectQuery.value || locked.value),
 )
 
@@ -157,10 +162,12 @@ async function onSubmit() {
       : { file: file.value, level: level.value, consent: true }
     if (locked.value) payload.projectId = project.value.id
     const { analysisId } = await createAnalysis(payload)
+    aiUsage.refresh()
     await router.push({ name: 'analysis-detail', params: { id: analysisId } })
   } catch (error) {
     formError.value = errorMessage(error)
     fieldErrors.value = errorDetails(error)
+    if (errorCode(error) === 'ANALYSIS_429') aiUsage.refresh()
   } finally {
     submitting.value = false
   }
@@ -329,9 +336,12 @@ const choiceClass =
         </small>
       </div>
 
-      <BaseButton type="submit" :disabled="!canSubmit" :loading="submitting">
-        {{ submitting ? '요청 중…' : '분석 요청' }}
-      </BaseButton>
+      <div class="flex flex-col items-start gap-2">
+        <BaseButton type="submit" :disabled="!canSubmit" :loading="submitting">
+          {{ submitting ? '요청 중…' : '분석 요청' }}
+        </BaseButton>
+        <AiRemainingNote kind="ANALYSIS" />
+      </div>
     </form>
   </section>
 </template>

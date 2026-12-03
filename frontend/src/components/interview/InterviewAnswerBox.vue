@@ -3,12 +3,15 @@
 // PENDING이 아니면 멈춘다 (화면을 떠나면 unmount로 멈춤, 120회(6분) 넘으면 "상태 다시 확인").
 // 최신 답이 DONE이면 피드백, FAILED면 "다시 시도", 이전 답은 접어 둔다. 답 수·진행 중 여부를 부모(탭)에 알린다.
 // 부모가 다시 조회해 answers를 바꾸면 반영하고(#323), 보내는 중 고친 초안은 지우지 않는다(#324).
+// 오늘 남은 피드백 횟수를 보이고 다 썼으면 "AI 피드백 받기"·"다시 시도"를 막는다. 202·429 뒤 사용량을 다시 부른다 (F-28a AC12).
 import { computed, onMounted, ref, watch } from 'vue'
 import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, retryAnswer, submitAnswer } from '@/api/interviews'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import BaseButton from '@/components/common/BaseButton.vue'
+import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 
@@ -30,6 +33,9 @@ const pollError = ref('')
 const timedOut = ref(false)
 let pendingPolls = 0
 
+const aiUsage = useAiUsageStore()
+const exhausted = computed(() => aiUsage.isExhausted('INTERVIEW_FEEDBACK'))
+
 const inputId = `interview-answer-${props.question.id}`
 const latestAnswer = computed(() => answers.value[0] ?? null)
 const older = computed(() => answers.value.slice(1))
@@ -37,10 +43,19 @@ const length = computed(() => draft.value.trim().length)
 const pending = computed(() => latestAnswer.value?.status === 'PENDING')
 const canSend = computed(
   () =>
-    !sending.value && !pending.value && length.value >= ANSWER_MIN && length.value <= ANSWER_MAX,
+    !sending.value &&
+    !pending.value &&
+    !exhausted.value &&
+    length.value >= ANSWER_MIN &&
+    length.value <= ANSWER_MAX,
 )
 
 const latest = useLatestRequest()
+
+// 요청이 받아들여졌거나(202) 한도에 걸렸으면(429) 남은 횟수를 다시 부른다
+function refreshUsage(error) {
+  if (!error || errorCode(error) === 'INTERVIEW_002') aiUsage.refresh()
+}
 
 // 같은 id의 답만 바꾼다. 조회 중에 부모가 목록을 바꿨으면(#323) 늦게 온 응답이 다른 답을 덮지 않는다
 function replaceById(answer) {
@@ -89,24 +104,28 @@ async function send() {
     answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
     // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
     if (draft.value === sent) draft.value = ''
+    refreshUsage()
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
     startPolling({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     sendError.value = errorMessage(error)
+    refreshUsage(error)
   } finally {
     sending.value = false
   }
 }
 
 async function retry() {
-  if (!latestAnswer.value) return
+  if (!latestAnswer.value || exhausted.value) return
   sending.value = true
   sendError.value = ''
   try {
     replaceById(await retryAnswer(latestAnswer.value.id))
+    refreshUsage()
     startPolling({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     sendError.value = errorMessage(error)
+    refreshUsage(error)
   } finally {
     sending.value = false
   }
@@ -168,15 +187,18 @@ onMounted(() => {
           data-count
           >{{ length }}/{{ ANSWER_MAX }}</span
         >
-        <BaseButton
-          size="sm"
-          :loading="sending"
-          :disabled="!canSend"
-          data-action="send"
-          @click="send"
-        >
-          AI 피드백 받기
-        </BaseButton>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <AiRemainingNote kind="INTERVIEW_FEEDBACK" />
+          <BaseButton
+            size="sm"
+            :loading="sending"
+            :disabled="!canSend"
+            data-action="send"
+            @click="send"
+          >
+            AI 피드백 받기
+          </BaseButton>
+        </div>
       </div>
       <p v-if="sendError" class="text-sm text-danger" role="alert" data-error="send">
         {{ sendError }}
@@ -223,6 +245,7 @@ onMounted(() => {
           variant="secondary"
           size="sm"
           :loading="sending"
+          :disabled="exhausted"
           data-action="retry-answer"
           @click="retry"
         >

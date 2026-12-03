@@ -2,6 +2,7 @@
 // SC-04 대시보드 (F-16 AC8, F-25 AC14, L-1c AC14). 오늘 복습할 카드·최근 분석·참여 중 챌린지·학습 현황과 이어서 학습·맞춤 추천을
 // 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
 // "오늘"은 복습 계획 응답의 today로 판단한다 (브라우저 시계를 쓰지 않는다).
+// "오늘 AI 사용량"은 AiUsagePanel이 직접 불러온다 (F-28a AC13).
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchReviewPlans } from '@/api/reviewPlans'
@@ -14,6 +15,7 @@ import RecommendationList from '@/components/recommendation/RecommendationList.v
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
+import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { STATUS_LABELS } from '@/utils/analysisStatus'
 import { todayInSeoul } from '@/utils/seoulDate'
@@ -196,6 +198,10 @@ function analysisTitle(a) {
         :no-analyses="!!recent.data.value && analyses.length === 0"
         @retry="learning.load"
       />
+    </section>
+
+    <section class="panel" data-section="ai-usage-panel">
+      <AiUsagePanel />
     </section>
 
     <section class="panel" data-section="ncs-progress">

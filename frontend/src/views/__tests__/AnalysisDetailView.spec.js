@@ -9,6 +9,8 @@ import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
+import * as aiUsageApi from '@/api/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/quizzes')
@@ -57,6 +59,17 @@ async function advance(ms) {
   await vi.advanceTimersByTimeAsync(ms)
   await flushPromises()
 }
+
+// resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+// F-28a: 남은 AI 횟수 store가 마운트 때 사용량을 부른다
+beforeEach(() => {
+  vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+})
 
 describe('AnalysisDetailView (F-05a AC15)', () => {
   beforeEach(() => {
@@ -1278,5 +1291,197 @@ describe('AnalysisDetailView 바뀐 부분 탭 (P-1b AC12)', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '102' })
+  })
+})
+
+describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (F-28a AC9~AC11)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const progress = (partial) =>
+    status({ overviewReady: false, selectedFileCount: 0, explainedFileCount: 0, ...partial })
+
+  it('AC9 진행 중이면 단계 목록을 보이고 개요가 저장된 폴링에서 상세를 한 번 더 불러 개요 미리 보기를 보인다', async () => {
+    analysesApi.fetchAnalysisStatus
+      .mockResolvedValueOnce(
+        progress({ status: 'EXPLAINING', progress: 40, selectedFileCount: 30 }),
+      )
+      .mockResolvedValueOnce(
+        progress({
+          status: 'EXPLAINING',
+          progress: 51,
+          overviewReady: true,
+          selectedFileCount: 30,
+          explainedFileCount: 6,
+        }),
+      )
+      .mockResolvedValue(
+        progress({
+          status: 'EXPLAINING',
+          progress: 57,
+          overviewReady: true,
+          selectedFileCount: 30,
+          explainedFileCount: 12,
+        }),
+      )
+    analysesApi.fetchAnalysis
+      .mockResolvedValueOnce(detail({ status: 'EXPLAINING', overview: null }))
+      .mockResolvedValue(detail({ status: 'EXPLAINING' }))
+
+    const { wrapper } = await mountDetail()
+
+    const steps = wrapper.findAll('[data-step]')
+    expect(steps.map((s) => s.attributes('data-step'))).toEqual([
+      'fetch',
+      'filter',
+      'select',
+      'overview',
+      'files',
+      'concepts',
+      'quiz',
+    ])
+    expect(wrapper.find('[data-step="overview"]').attributes('data-state')).toBe('current')
+    expect(wrapper.find('[data-section="overview-preview"]').exists()).toBe(false)
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(1)
+
+    await advance(2000)
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-step="overview"]').attributes('data-state')).toBe('done')
+    const files = wrapper.find('[data-step="files"]')
+    expect(files.attributes('data-state')).toBe('current')
+    expect(files.text()).toContain('파일 설명 6/30')
+    const preview = wrapper.find('[data-section="overview-preview"]')
+    expect(preview.text()).toContain('할 일을 등록하는 Todo 서비스입니다.')
+    expect(preview.find('[data-preview-layer="controller"]').text()).toContain(
+      'HTTP 요청을 받습니다.',
+    )
+    expect(preview.find('[data-message="preview-hint"]').text()).toBe(
+      '분석이 끝나면 파일·흐름·개념·퀴즈가 열려요',
+    )
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+
+    // 개요 단계가 지난 뒤로는 상세를 다시 부르지 않는다 (DONE 전까지)
+    await advance(2000)
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-step="files"]').text()).toContain('파일 설명 12/30')
+    wrapper.unmount()
+  })
+
+  it('AC9 FAILED면 진행률로 멈춘 단계를 실패로 보이고 미리 보기는 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(
+      progress({
+        status: 'FAILED',
+        progress: 70,
+        overviewReady: true,
+        errorCode: 'LLM_503',
+        errorMessage: 'AI 응답 실패',
+      }),
+    )
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'FAILED' }))
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-step="files"]').attributes('data-state')).toBe('done')
+    expect(wrapper.find('[data-step="concepts"]').attributes('data-state')).toBe('failed')
+    expect(wrapper.find('[data-step="quiz"]').attributes('data-state')).toBe('pending')
+    expect(wrapper.find('[data-section="overview-preview"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('AC10 DONE이면 인덱스·선별·설명 수와 제외 수를 보인다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({
+        indexedFileCount: 120,
+        droppedFileCount: 15,
+        fileCount: 30,
+        explainedFileCount: 28,
+      }),
+    )
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-message="done"]').text()).toContain(
+      '인덱스 120개 중 30개 선별 · 28개 설명',
+    )
+    expect(wrapper.find('[data-message="dropped"]').text()).toBe(
+      '상한을 넘어 15개 파일은 제외했어요',
+    )
+    wrapper.unmount()
+  })
+
+  it('AC10 제외한 파일이 없으면 제외 문구가 없고, 인덱스 수가 없으면(F-26a 이전) 예전 문구다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ indexedFileCount: 40, droppedFileCount: 0, fileCount: 30, explainedFileCount: 30 }),
+    )
+    const first = await mountDetail()
+    expect(first.wrapper.find('[data-message="done"]').text()).toContain('인덱스 40개 중 30개 선별')
+    expect(first.wrapper.find('[data-message="dropped"]').exists()).toBe(false)
+    first.wrapper.unmount()
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ indexedFileCount: null, droppedFileCount: null }),
+    )
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-message="done"]').text()).toContain('설명한 파일 2/2개')
+    expect(second.wrapper.find('[data-message="dropped"]').exists()).toBe(false)
+    second.wrapper.unmount()
+  })
+
+  describe('AC11 실패한 URL 분석의 다시 실행', () => {
+    const failed = () =>
+      status({ status: 'FAILED', progress: 40, errorCode: 'LLM_503', errorMessage: 'AI 응답 실패' })
+    const failedUrl = () =>
+      detail({
+        status: 'FAILED',
+        overview: null,
+        sourceType: 'URL',
+        sourceUrl: 'https://github.com/octo/todo-app',
+      })
+
+    it('AC11 남은 분석이 있으면 횟수를 보이고, 0이면 안내와 함께 버튼을 막는다', async () => {
+      analysesApi.fetchAnalysisStatus.mockResolvedValue(failed())
+      analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
+
+      const first = await mountDetail()
+      expect(first.wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+        '오늘 남은 분석 2/5회 · 자정에 다시 채워져요',
+      )
+      expect(first.wrapper.find('[data-action="rerun"]').attributes('disabled')).toBeUndefined()
+      first.wrapper.unmount()
+
+      vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 0 }))
+      const second = await mountDetail()
+      expect(second.wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+        '오늘 분석 횟수를 모두 썼어요. 내일 다시 요청할 수 있어요.',
+      )
+      expect(second.wrapper.find('[data-action="rerun"]').attributes('disabled')).toBeDefined()
+      await second.wrapper.find('[data-action="rerun"]').trigger('click')
+      expect(analysesApi.rerunAnalysis).not.toHaveBeenCalled()
+      second.wrapper.unmount()
+    })
+
+    it('AC11 429면 서버 문구를 보이고 사용량을 다시 불러온다', async () => {
+      analysesApi.fetchAnalysisStatus.mockResolvedValue(failed())
+      analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
+      const message = '오늘 분석 요청 횟수(5회)를 모두 사용했습니다. 내일 다시 시도해 주세요.'
+      analysesApi.rerunAnalysis.mockRejectedValue(apiError(429, { code: 'ANALYSIS_429', message }))
+
+      const { wrapper } = await mountDetail()
+      const before = vi.mocked(aiUsageApi.fetchAiUsage).mock.calls.length
+      await wrapper.find('[data-action="rerun"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[data-error="rerun"]').text()).toBe(message)
+      expect(vi.mocked(aiUsageApi.fetchAiUsage).mock.calls.length).toBe(before + 1)
+      wrapper.unmount()
+    })
   })
 })
