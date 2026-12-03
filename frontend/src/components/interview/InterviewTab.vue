@@ -4,7 +4,8 @@
 // 120회(6분) 넘게 PENDING이면 멈추고 "상태 다시 확인"을 보인다. 조회는 useLatestRequest로 늦은 응답을 버린다.
 // 질문마다 내 답·피드백(I-1b)이 붙는다. 답이 있으면 다시 만들기 전에 "답이 지워진다"를 먼저 보이고(AC14),
 // 피드백을 만드는 중인 답이 있으면 다시 만들기를 막는다. 프로젝트 면접 화면(SC-31)도 이 탭을 그대로 쓴다.
-import { computed, onMounted, reactive, ref } from 'vue'
+// 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, requestInterview } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -22,6 +23,8 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
 })
 
+const emit = defineEmits(['status'])
+
 const interview = ref(null)
 const loading = ref(true)
 const loadError = ref('')
@@ -29,6 +32,13 @@ const requestError = ref('')
 const submitting = ref(false)
 const timedOut = ref(false)
 let pendingPolls = 0
+
+watch(
+  () => interview.value?.status,
+  (status) => {
+    if (status) emit('status', status)
+  },
+)
 
 const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
 

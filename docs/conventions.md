@@ -60,6 +60,7 @@
 | `NCS` | NCS 능력단위·공공데이터 동기화 (K-2a. `NCS_404` 없는 능력단위 코드 · `NCS_001` 서버에 공공데이터 인증키가 없어 동기화 불가(503) · `NCS_002` 공공데이터 API 오류·시간 초과·응답 형식 이상(502)) |
 | `QUIZ` | 퀴즈 (`QUIZ_404` 없는 퀴즈·남의 분석 퀴즈·삭제된 분석 퀴즈, 내 분석이지만 퀴즈 없음 · `QUIZ_400` 문항마다 정확히 한 번씩 답하지 않은 제출 · `QUIZ_409` 다시 만들 수 없는 상태(분석 미완료, 퀴즈가 있거나 만드는 중) · `QUIZ_429` 분석당 퀴즈 다시 만들기 횟수 소진 · `QUIZ_001` 남의 풀이·다른 퀴즈의 풀이·없는 풀이 (L-1b)) |
 | `INTERVIEW` | 면접 예상 질문 (I-1a. `INTERVIEW_409` 분석이 DONE이 아님·이미 만드는 중(PENDING)·피드백을 만드는 중인 답이 있음(I-1b) · `INTERVIEW_429` 분석당 DONE 다시 만들기 횟수 소진. 생성 실패 사유는 `LLM_502`·`LLM_503`·`ANALYSIS_500`) · 면접 답 피드백 (I-1b. `INTERVIEW_404` 없는·남의·삭제된 분석의 질문·답 · `INTERVIEW_001` 질문을 다시 만드는 중·그 질문에 PENDING 답이 있음·다시 시도할 답이 FAILED가 아님) |
+| `PITCH` | 프로젝트 소개 자료 (I-2. `PITCH_409` 분석이 DONE이 아님·이미 만드는 중(PENDING) · `PITCH_429` 분석당 DONE 다시 만들기 횟수 소진 · `PITCH_001` 소개 자료가 DONE이 아닐 때 포트폴리오 내보내기. 생성 실패 사유는 `LLM_502`·`LLM_503`·`ANALYSIS_500`) |
 | `CHANGES` | 이번 버전에서 바뀐 부분 (P-1b. `CHANGES_409` 분석이 DONE이 아님) |
 | `REVIEW_PLAN` | 복습 계획 (`REVIEW_PLAN_404` 없는 계획·남의 계획·공개되지 않은 카드의 계획 · `REVIEW_PLAN_409` 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음, 되돌릴 때 다른 TODO가 있음) |
 | `POST` | 게시글, 댓글 (`POST_404` 없는 글, `POST_403` 남의 글 수정·삭제(형식 검증보다 먼저), `POST_001` 첨부할 수 없는 분석(남의·미완료·삭제·없음 구분 안 함), `POST_002` 첨부할 수 없는 개념 카드, `POST_003` 없는 댓글·경로의 글에 속하지 않는 댓글, `POST_004` 남의 댓글 수정·삭제(글 작성자여도, 형식 검증보다 먼저)) |
@@ -76,7 +77,7 @@
 ## 4. 인증
 
 - 헤더: `Authorization: Bearer <accessToken>`
-- Access 만료 시 401 + `AUTH_401` → FE 인터셉터가 `/api/auth/refresh` 후 1회 재시도 (`AUTH_001`·`AUTH_002`·`/api/auth/*` 요청은 재시도하지 않음)
+- Access 만료 시 401 + `AUTH_401` → FE 인터셉터가 `/api/auth/refresh` 후 1회 재시도 (`AUTH_001`·`AUTH_002`·`/api/auth/*` 요청은 재시도하지 않음). `responseType: 'blob'` 요청(파일 내려받기)도 같다: 인터셉터가 오류 본문(JSON Blob)을 먼저 객체로 바꾼다 (I-2, PR #342 Codex)
 - Access 토큰(30분)은 FE 메모리에만 둔다. Refresh 토큰(14일, 회전)은 **HttpOnly 쿠키** `refresh_token`(`SameSite=Strict; Path=/api/auth`)으로만 주고받고 DB에는 SHA-256 해시만 저장한다. 앱 시작 시 refresh로 세션을 복원한다. 상세는 `docs/specs/F-02-login-jwt.md` 1절
 
 ## 5. 네이밍

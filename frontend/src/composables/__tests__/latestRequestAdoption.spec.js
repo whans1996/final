@@ -34,6 +34,8 @@ const ADOPTED = [
   'components/interview/InterviewTab.vue',
   // A 영역 (I-1b)
   'components/interview/InterviewAnswerBox.vue',
+  'components/interview/PitchTab.vue',
+  'components/interview/InterviewUpdateNotice.vue',
   'views/interview/InterviewHomeView.vue',
   'views/interview/ProjectInterviewView.vue',
   // A 영역 (L-1b, #250)
