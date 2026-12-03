@@ -161,6 +161,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/tls-https | 17 | 1 | 0 | 0 | 4 | 12 | SF-1 이어 씀 |
 | security/security-test | 18 | 1 | 0 | 0 | 8 | 9 | SF-1 이어 씀 |
 | web/response-entity | 14 | 1 | 0 | 0 | 4 | 9 | SF-1 이어 씀 |
+| cs/dns | 21 | 1 | 5 | 3 | 0 | 12 | 지움: summary-junior #18 "이 과정은 `dig`로 확인" · body-junior #39 `+noall +answer`·#41 `+short` 설명 (예제 주석으로 옮김. dig는 DS-01 문서 없음)<br>body-junior #40 "한 줄의 열은 …" → "레코드 한 줄은 보통 이름·TTL·클래스·타입·값 순서로 적는다" · https://www.rfc-editor.org/rfc/rfc1034#section-3.6.1<br>#48 "TTL이 끝나야 새로 받아 온다" → "TTL이 끝나면 캐시가 그 답을 버리고 … 새로 받아 온다" · https://www.rfc-editor.org/rfc/rfc1034#section-5.3.2<br>#50 "`dig` 출력의 TTL 열과 값으로" → "질의한 답의 값과 남은 TTL로" · https://www.rfc-editor.org/rfc/rfc1034#section-6.2.1<br>#51·#52 "`dig`는 DNS 레코드를 보여 준다" → "DNS 레코드는 DNS 질의로 확인한다" · https://www.rfc-editor.org/rfc/rfc3912#section-1<br>근거 확인: body-senior #57 TTL 미리 낮추기 · https://www.rfc-editor.org/rfc/rfc1034#section-3.6 |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패 · ③ 없음
 
@@ -192,6 +193,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | react/use-memo-callback | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
 | cs/hash-table | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
 | cs/http-caching | SF-1 이어 씀 (표본 늘림) | - | ○ | ○ | ○ | ○ | - |
+| cs/dns | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior A·CNAME·TTL 순서, senior TTL 길이·A 대 CNAME 선택지, 예제 = 본문). senior 설계 의도 마지막 문장(junior 주의 되풀이) 지움 → 고친 뒤 ○ |
 
 ## 부록 C. 결과 요약
 
@@ -204,5 +206,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 
 | 카드 | 묶음 | 바뀐 절 (부록) |
 |---|---|---|
+| cs/dns | ② · 표본 (SF-1 ✕) | summary-junior, body-junior 핵심·왜 이 순서인가·주의, body-senior 설계 의도, example 주석 (A-2, B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
