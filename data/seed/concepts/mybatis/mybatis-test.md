@@ -22,7 +22,7 @@ ncs: 2001020205_23v6, 2001040315_21v5
 ## 주의
 - 기본 동작은 내장 메모리 DB로 바꾸는 것이다. MySQL 전용 문법을 쓰는 매퍼라면 `Replace.NONE`으로 실제 DB를 쓰는지 확인한다.
 - `@MybatisTest`는 `@SpringBootApplication` 클래스를 찾아 쓴다. 그 클래스에 붙은 설정 때문에 예상하지 못한 오류가 나거나 필요 없는 빈이 올라올 수 있다.
-- 매퍼 하나를 확인하려고 `@SpringBootTest`로 앱 전체를 띄우는 AI 코드가 흔하다. 매퍼만 볼 때는 슬라이스 테스트가 가볍다.
+- 매퍼 하나만 확인하는 테스트에 `@SpringBootTest`가 붙어 있으면 앱 전체를 띄우는지 확인한다. 매퍼만 볼 때는 `@MybatisTest` 슬라이스 테스트를 쓰는 편이 가볍다.
 
 ## summary-beginner
 
