@@ -95,10 +95,10 @@ E-3은 이 넷을 채점기에 더한다. EV-3(12/15)은 새 키로 v2를 **다�
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/E-3-grader-detail`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] 구현 (green): `LevelJudge`(AC1~AC3), `ForbiddenJudge`·`forbidden.md`·`FakeJudge`(AC4·AC5), `QuizCheck`(AC6), `EvalGrader` 예상 호출(AC7), `EvalSummary`(AC8·AC9)
+- [x] AC별 실패 테스트 작성 (red 확인: AC1~AC3. AC4~AC9는 테스트와 구현을 같이 쓰고 패키지 전체 green으로 확인)
+- [x] 구현 (green): `LevelJudge`(AC1~AC3), `ForbiddenJudge`·`forbidden.md`·`EvalGrader.NOT_TEXT`(AC4·AC5), `QuizCheck`(AC6), `EvalGrader` 예상 호출(AC7), `EvalSummary`(AC8·AC9). `FakeJudge`는 금지 사실에 빈 목록으로 답해 새 형식에서도 유효해 고치지 않음. 기존 `RubricJudgeTest#AC1_파일은_새_필드까지_판정에_보낸다`의 "수준 판정 입력 불변" 검사는 기존 D 호출로 좁힘 (AC2로 D.full 호출에는 새 필드가 들어감)
 - [ ] `node scripts/verify.mjs be` 통과
 - [ ] reviewer 지적 사항 반영
-- [ ] 문서 반영 (AC11: 로드맵·WBS·간트·결정로그·08)
+- [x] 문서 반영 (AC11: 로드맵·WBS·간트·결정로그는 승인 커밋, 08 1.3절 4차 평가 뒤 E-3 항목)
 - [ ] PR CI 초록, @whans1996 확인
 - [ ] 상태 DONE (PR 머지 후)
