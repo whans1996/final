@@ -177,7 +177,7 @@ spotless {
 }
 
 // 시드 카드 검수 ③출처 대조 (K-3b). 카드 reference 공식 문서를 받고 문장별 근거를 GMS가 판정한다. 사람이 요청할 때만 실행한다 (GMS 크레딧).
-// LLM_PROVIDER=gms ./gradlew seedSource [-Pcard=<slug|category/slug>] [-Pcategory=<c>] [-Plimit=N] [-Pforce] [-Pjudge=gms|none] [-PpauseMs=1000]
+// LLM_PROVIDER=gms ./gradlew seedSource [-Pcard=<slug|category/slug>] [-Pcategory=<c>] [-Pcards=a/b,c/d] [-Plimit=N] [-Pforce] [-Pjudge=gms|gemini|none] [-PpauseMs=1000]
 // -Pjudge=none은 LLM 없이 페이지 열림만 확인한다. 결과: ../data/seed/source-check.json (커밋), 판정 단락 ../.harness/seed-source/pages/
 tasks.register('seedSource', Test) {
     description = '시드 카드 문장을 reference 공식 문서로 대조해 data/seed/source-check.json에 남긴다 (@Tag("seed-source")).'
@@ -188,7 +188,7 @@ tasks.register('seedSource', Test) {
         includeTags 'seed-source'
     }
     filter { includeTestsMatching '*.SeedSourceRunner' }
-    ['card', 'category', 'limit', 'force', 'judge', 'pauseMs'].each { name ->
+    ['card', 'category', 'cards', 'limit', 'force', 'judge', 'pauseMs'].each { name ->
         if (project.hasProperty(name)) {
             // -Pforce처럼 값 없이 주면 빈 문자열 → true로 본다
             systemProperty "seedSource.${name}", project.property(name)

@@ -29,8 +29,9 @@ final class SourceCheckStore {
 
     /**
      * @param chars 추출 단락 글자 수 합계 (K-3c AC4). 열림 실패나 이 칸이 없던 옛 결과면 null
+     * @param via {@code "saved"}면 403이라 사람이 브라우저로 저장한 페이지로 열었다 (K-3d AC5). 직접 받았거나 옛 결과면 null
      */
-    record Open(boolean ok, Integer status, String note, Integer chars) {}
+    record Open(boolean ok, Integer status, String note, Integer chars, String via) {}
 
     record StoredSentence(
             String section,
@@ -127,7 +128,8 @@ final class SourceCheckStore {
                                     o.path("ok").asBoolean(false),
                                     o.path("status").isNumber() ? o.path("status").asInt() : null,
                                     text(o, "note"),
-                                    o.path("chars").isNumber() ? o.path("chars").asInt() : null),
+                                    o.path("chars").isNumber() ? o.path("chars").asInt() : null,
+                                    text(o, "via")),
                             text(n, "cardHash"),
                             text(n, "pageHash"),
                             text(n, "model"),
@@ -173,6 +175,8 @@ final class SourceCheckStore {
         open.put("status", e.open().status());
         open.put("note", e.open().note());
         open.put("chars", e.open().chars());
+        // 저장본으로 연 경우만 남긴다 (K-3d AC5). 직접 받은 결과는 칸을 만들지 않아 기존 파일이 그대로다
+        if (e.open().via() != null) open.put("via", e.open().via());
         m.put("open", open);
         m.put("cardHash", e.cardHash());
         m.put("pageHash", e.pageHash());

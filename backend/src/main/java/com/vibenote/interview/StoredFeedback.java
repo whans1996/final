@@ -1,6 +1,6 @@
 package com.vibenote.interview;
 
-import com.vibenote.quiz.dto.ReviewAction;
+import com.vibenote.reviewplan.ReviewAction;
 import java.time.LocalDate;
 import java.util.List;
 

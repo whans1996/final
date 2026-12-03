@@ -262,7 +262,7 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 - [x] 브랜치 `feature/I-1b-interview-feedback`
 - [x] Flyway `V24__interview_answers.sql` (12-02 develop 최대 V23 확인. K-2a가 먼저 머지하면 번호만 바꾼다)
 - [ ] AC별 실패 테스트 작성 (red 확인) — BE AC1~AC11·FE AC12~AC17 작성. red를 먼저 확인한 것은 없고 구현과 함께 썼다. 구현 중 실제로 잡은 실패: MyBatis 생성자 인자 `long`(=Long) 매핑, 동시 요청 둘 다 202(REPEATABLE READ 스냅샷), 경로 정규식 `d` 이스케이프, 에러 코드 이름 규칙
-- [x] BE 구현 (green) — 프롬프트 3개, fixture 1개, `LlmStage.INTERVIEW_FEEDBACK`, ErrorCode 2개(`INTERVIEW_404`·`INTERVIEW_001`), `ReviewPlanService.addAutoPlans`·`ReviewOutcome.forWrong`
+- [x] BE 구현 (green) — 프롬프트 3개, fixture 1개, `LlmStage.INTERVIEW_FEEDBACK`, ErrorCode 2개(`INTERVIEW_404`·`INTERVIEW_001`), `ReviewPlanService.addAutoPlans`·`ReviewOutcome.forWrong`(#321에서 `reviewplan.AutoPlanOutcome.forWrong`으로 옮김)
 - [x] FE 구현 (green) — 답·피드백, 다시 만들기 경고, 복습 사유, `/interview`·`/projects/:id/interview`, SC-26 버튼
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (경미 3건 반영 `c77c3443`)
