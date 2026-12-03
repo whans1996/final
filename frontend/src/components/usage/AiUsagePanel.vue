@@ -51,7 +51,8 @@ onMounted(() => {
               class="h-2 overflow-hidden rounded-full bg-bg"
               role="progressbar"
               :aria-label="`${NAMES[item.kind] ?? item.kind} 사용량`"
-              :aria-valuenow="item.used"
+              :aria-valuenow="Math.min(item.used, item.limit)"
+              :aria-valuetext="`${item.used}/${item.limit}회, ${item.remaining}회 남음`"
               aria-valuemin="0"
               :aria-valuemax="item.limit"
             >

@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
@@ -1466,6 +1467,30 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       await second.wrapper.find('[data-action="rerun"]').trigger('click')
       expect(analysesApi.rerunAnalysis).not.toHaveBeenCalled()
       second.wrapper.unmount()
+    })
+
+    it('AC11 남아 있던 "다 썼음" 값이 있어도 실패 화면에서 다시 불러와 다시 실행을 막지 않는다 (리뷰 반영)', async () => {
+      analysesApi.fetchAnalysisStatus.mockResolvedValue(failed())
+      analysesApi.fetchAnalysis.mockResolvedValue(failedUrl())
+      vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 1 }))
+
+      const { wrapper } = await mountAt(AnalysisDetailView, '/analyses/42', {
+        beforeNavigate: () => {
+          login()
+          useAiUsageStore().usage = usage({ analysis: 0 })
+        },
+      })
+      await flushPromises()
+
+      expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+        '오늘 남은 분석 1/5회 · 자정에 다시 채워져요',
+      )
+      const button = wrapper.find('[data-action="rerun"]')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(button.attributes('aria-describedby')).toBe(
+        wrapper.find('[data-remaining="ANALYSIS"]').attributes('id'),
+      )
+      wrapper.unmount()
     })
 
     it('AC11 429면 서버 문구를 보이고 사용량을 다시 불러온다', async () => {

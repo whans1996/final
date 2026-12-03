@@ -1,12 +1,18 @@
 <script setup>
 // 남은 AI 횟수 한 줄 (F-28a AC11·AC12). 분석 요청·다시 분석·면접 답 입력이 함께 쓴다.
-// 사용량을 모르면(불러오기 전·실패) 아무것도 보이지 않는다. 다 썼으면 안내 문구를 보인다 (버튼 비활성은 부모가 store로 정한다).
+// 줄은 늘 라이브 영역(role="status")으로 두고 글만 바꾼다: 사용량을 모르면(불러오기 전·실패) 비워 두고, 다 썼으면 안내 문구.
+// 버튼 비활성은 부모가 store로 정하고 aria-describedby로 이 줄의 id를 가리킨다.
+// fresh면 마운트할 때 늘 다시 부른다: 다른 화면에서 받은 "다 썼음" 값이 그 사이 실패한 요청으로 줄었을 수 있다 (분석 요청·다시 실행).
 import { computed, onMounted } from 'vue'
 import { useAiUsageStore } from '@/stores/aiUsage'
 
 const props = defineProps({
   /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' */
   kind: { type: String, required: true },
+  /** 버튼의 aria-describedby가 가리킬 id */
+  id: { type: String, required: true },
+  /** 마운트할 때 저장된 값을 쓰지 않고 다시 부를지 */
+  fresh: { type: Boolean, default: false },
 })
 
 const TEXT = {
@@ -22,21 +28,26 @@ const TEXT = {
 
 const usage = useAiUsageStore()
 const item = computed(() => usage.item(props.kind))
-const text = computed(() => TEXT[props.kind])
+const message = computed(() => {
+  const text = TEXT[props.kind]
+  if (!item.value || !text) return ''
+  return item.value.remaining === 0 ? text.exhausted : text.remaining(item.value)
+})
 
 onMounted(() => {
-  usage.load()
+  if (props.fresh) usage.refresh()
+  else usage.load()
 })
 </script>
 
 <template>
   <p
-    v-if="item && text"
+    :id="id"
     class="m-0 text-xs"
-    :class="item.remaining === 0 ? 'text-warning' : 'text-text-muted'"
+    :class="item?.remaining === 0 ? 'text-warning' : 'text-text-muted'"
     :data-remaining="kind"
-    :role="item.remaining === 0 ? 'status' : undefined"
+    role="status"
   >
-    {{ item.remaining === 0 ? text.exhausted : text.remaining(item) }}
+    {{ message }}
   </p>
 </template>

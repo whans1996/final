@@ -28,7 +28,7 @@ AI 기능은 팀 GMS 크레딧(키당 총량)을 쓰므로 회원마다 하루 �
 | AC1 | 오늘 내 분석이 DONE 1·EXPLAINING 1·FAILED 1·soft delete된 DONE 1, 어제 DONE 3이고, 오늘 내 면접 답이 DONE 2·FAILED 1·PENDING 1, 어제 DONE 5일 때 | `GET /api/users/me/ai-usage` | 200, `date` 오늘(`2026-12-04`), `resetsAt` 내일 0시(+09:00), `items`가 순서대로 `ANALYSIS`(limit 5, used 3, remaining 2)·`INTERVIEW_FEEDBACK`(limit 10, used 3, remaining 7). FAILED는 세지 않고 soft delete는 센다(F-05a 규칙과 같다). `WRONG_EXPLANATION`은 항목에 없다. 토큰이 없으면 401 `AUTH_401`. LLM을 부르지 않는다 |
 | AC2 | 설정 `ai-limits.exempt-emails`에 `Demo@VibeNote.dev`가 있고 회원 이메일이 `demo@vibenote.dev`일 때 / 목록에 없는 회원 | 사용량을 조회하고 분석·면접 피드백을 요청하면 | 두 종류 모두 limit = `ai-limits.exempt-limit`(기본 100), 6번째 분석 요청도 202. 100회를 넘으면 `ANALYSIS_429` 메시지의 횟수가 100이다(대소문자·앞뒤 공백 무시) / 기본 한도 그대로 |
 | AC3 | 오늘 FAILED가 아닌 내 면접 답이 10개일 때 / 9개 + FAILED 3개일 때 / 10개가 모두 어제 23:59:59 것일 때 | `POST /api/interview-questions/{id}/answers` | 429 `INTERVIEW_002` "오늘 면접 답 피드백 횟수(10회)를 모두 썼습니다. 내일 다시 받을 수 있어요." 답 행을 만들지 않고 LLM을 부르지 않는다 / 202 / 202. 한도 검사는 형식 검증(400)·질문 없음(404)보다 뒤, 면접·질문 상태 검사(409 `INTERVIEW_001`)보다 뒤에 한다 (막힌 이유를 먼저 알린다) |
-| AC4 | 내 답이 FAILED이고 오늘 FAILED가 아닌 답이 10개일 때 / 9개일 때 | `POST /api/interview-answers/{id}/retry` | 429 `INTERVIEW_002`, 그 답은 FAILED 그대로 / 202 (다시 시도는 FAILED → PENDING이라 1회로 센다) |
+| AC4 | 내 답이 FAILED이고 오늘 FAILED가 아닌 답이 10개일 때 / 9개일 때 | `POST /api/interview-answers/{id}/retry` | 429 `INTERVIEW_002`, 그 답은 FAILED 그대로 / 202 (다시 시도는 FAILED → PENDING이라 1회로 센다). 세는 기준은 요청 시각 `requested_at`(보냄·다시 시도 때 지금 시각, V29)이라 **어제 실패한 답을 오늘 다시 시도해도 오늘 사용량에 들어간다** (PR 리뷰 반영, 12-03 사용자 선택) |
 | AC5 | 오늘 FAILED가 아닌 답이 9개이고 같은 회원이 서로 다른 분석의 질문 두 개에 동시에 답을 보낼 때 | 두 요청이 겹치면 | 회원 행을 `SELECT … FOR UPDATE`(`UserService.lockActiveMember`)로 먼저 잠근 뒤 분석 행을 잠가 차례로 처리한다. 하나만 202, 다른 하나는 429 `INTERVIEW_002`, 피드백 LLM 호출은 1회. 잠금 순서는 분석 요청·재실행과 같은 회원 → 분석이다 |
 | AC6 | 오늘 FAILED가 아닌 분석이 5개일 때 | `POST /api/analyses` / `POST /api/analyses/{id}/rerun` | 지금처럼 429 `ANALYSIS_429`(메시지 횟수는 그 회원의 한도). 분석 한도는 `AiUsageService`를 거치지만 세는 규칙·설정 키(`analysis.daily-limit`)·응답은 바뀌지 않는다 (F-05a·L-1a 기존 테스트 그대로 통과). 설정 `ai-limits.wrong-explanation`(기본 20)은 읽어 두기만 하고 F-31이 쓴다 |
 | AC7 | 선별 30개 중 6개를 설명했고 개요를 저장한 EXPLAINING 분석 / SELECTING 전(FILTERING) 분석 / F-26a 이전 분석(`indexed_files` NULL) | `GET /api/analyses/{id}/status` / `GET /api/analyses/{id}` | 상태 응답에 `overviewReady: true`, `selectedFileCount: 30`, `explainedFileCount: 6` / `false`, `0`, `0`. 상세 응답에 `indexedFileCount`·`droppedFileCount`(예: 120·15) / 둘 다 null. 개수 정의는 상세의 `fileCount`·`explainedFileCount`와 같다(선별 파일, summary가 있는 선별 파일). 권한·에러는 기존 엔드포인트 그대로 |
@@ -119,8 +119,8 @@ ai-limits:
 
 ## 4. DB 변경
 
-- Flyway: 없음
-- 사용 테이블: `analyses`(created_at·status·indexed_files·dropped_files·overview), `interview_answers`(user_id·created_at·status, 인덱스 `idx_interview_answers_user_created` 있음), `analysis_files`(selected·summary), `users`(email, 잠금)
+- Flyway: `V29__interview_answer_requested_at.sql` — `interview_answers.requested_at DATETIME NOT NULL`(피드백을 마지막으로 요청한 시각, 기존 행은 `created_at`으로 채움) + 인덱스 `idx_interview_answers_user_requested (user_id, requested_at)`. 처음 안은 마이그레이션 없음이었으나 PR 리뷰에서 전날 FAILED 답의 다시 시도가 한도 밖으로 새는 것을 찾아 추가 (12-03 사용자 선택)
+- 사용 테이블: `analyses`(created_at·status·indexed_files·dropped_files·overview), `interview_answers`(user_id·requested_at·status), `analysis_files`(selected·summary), `users`(email, 잠금)
 
 ## 5. BE 구조
 
@@ -130,7 +130,8 @@ ai-limits:
 |---|---|
 | `AiLimitKind` | `ANALYSIS`, `INTERVIEW_FEEDBACK`, `WRONG_EXPLANATION` |
 | `AiLimitProperties` | `ai-limits.*` (record, `@DefaultValue`) |
-| `AiUsageService` | `limitFor(User, kind)`(exempt면 exempt-limit), `usedToday(userId, kind)`(ANALYSIS는 기존 `AnalysisMapper.countRequestedSince`, INTERVIEW_FEEDBACK은 새 `InterviewAnswerMapper.countSince` — status ≠ FAILED), `checkAvailable(User, kind)`(소진이면 종류별 에러: ANALYSIS → `ANALYSIS_429`, INTERVIEW_FEEDBACK → `INTERVIEW_002`), `todayUsage(User)` |
+| `AiUsageCounter` | 종류 하나의 사용 횟수를 그 기능의 도메인이 센다(다른 도메인 Mapper를 직접 부르지 않게). 구현: `analysis.usage.AnalysisUsageCounter`(`AnalysisMapper.countRequestedSince`), `interview.InterviewFeedbackUsageCounter`(`InterviewMapper.countFeedbackSince` — `requested_at` 기준, status ≠ FAILED). F-31은 오답 해설 카운터를 더한다 |
+| `AiUsageService` | `limitFor(User, kind)`(exempt면 exempt-limit), `checkAvailable(User, kind)`(카운터로 오늘 사용량을 세어 소진이면 종류별 에러: ANALYSIS → `ANALYSIS_429`, INTERVIEW_FEEDBACK → `INTERVIEW_002`), `todayUsage(userId)`(카운터가 있는 종류만) |
 | `AiUsageController` | `GET /api/users/me/ai-usage` |
 | `AiUsageResponse` | 3.2절 |
 
@@ -207,7 +208,7 @@ ai-limits:
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/F-28a-ai-usage-progress`
-- [x] Flyway 마이그레이션 (없음)
+- [x] Flyway 마이그레이션 (처음엔 없음, 리뷰 반영으로 V29 `requested_at`)
 - [x] AC별 실패 테스트 작성 (red 확인, BE 9건)
 - [x] BE 구현 (green, 관련 72개)
 - [x] FE 구현 (green, 전체 1,703개. FE 테스트는 구현 뒤에 써서 red를 따로 보지 않았다)

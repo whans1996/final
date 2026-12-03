@@ -452,12 +452,14 @@ watch(
               variant="secondary"
               size="sm"
               data-action="rerun"
+              aria-describedby="ai-remaining-rerun"
               :disabled="rerunning || analysisExhausted"
               @click="rerun"
             >
               같은 설정으로 다시 실행
             </BaseButton>
-            <AiRemainingNote kind="ANALYSIS" />
+            <!-- FAILED가 되면 이 줄이 새로 그려지며 다시 불러온다: 실패한 분석은 세지 않아 횟수가 돌아왔을 수 있다 -->
+            <AiRemainingNote id="ai-remaining-rerun" kind="ANALYSIS" fresh />
             <p v-if="rerunError" class="text-danger" role="alert" data-error="rerun">
               {{ rerunError }}
             </p>

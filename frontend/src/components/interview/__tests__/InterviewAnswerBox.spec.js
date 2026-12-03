@@ -7,6 +7,7 @@ import { apiError } from '@/views/__tests__/viewTestUtils'
 import { answer, pendingAnswer, question } from './fixtures'
 import { createPinia, setActivePinia } from 'pinia'
 import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/interviews', async (importOriginal) => {
@@ -352,6 +353,29 @@ describe('InterviewAnswerBox 남은 피드백 횟수 (F-28a AC12)', () => {
     expect(wrapper.find('[data-action="retry-answer"]').attributes('disabled')).toBeDefined()
     await wrapper.find('[data-action="retry-answer"]').trigger('click')
     expect(interviewsApi.retryAnswer).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('AC12 피드백이 FAILED로 끝나면 사용량을 다시 불러와, 실패로 돌아온 1회만큼 다시 시도를 풀어 준다 (리뷰 반영)', async () => {
+    // 10번째 답을 보내 0회가 됐는데 그 피드백이 실패하면(FAILED는 세지 않음) 서버는 1회 남았다고 한다
+    useAiUsageStore().usage = usage({ feedback: 0 })
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ feedback: 1 }))
+    interviewsApi.fetchAnswer.mockResolvedValue(
+      answer({ id: 905, status: 'FAILED', feedback: null, errorMessage: '실패' }),
+    )
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    expect(wrapper.find('[data-action="send"]').attributes('disabled')).toBeDefined()
+
+    await advance(3000)
+
+    expect(wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').text()).toBe(
+      '오늘 남은 피드백 1/10회',
+    )
+    const retry = wrapper.find('[data-action="retry-answer"]')
+    expect(retry.attributes('disabled')).toBeUndefined()
+    expect(retry.attributes('aria-describedby')).toBe(
+      wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').attributes('id'),
+    )
     wrapper.unmount()
   })
 

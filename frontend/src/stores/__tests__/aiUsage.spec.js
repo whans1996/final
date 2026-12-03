@@ -45,6 +45,26 @@ describe('aiUsage store (F-28a AC11~AC13)', () => {
     expect(store.error).toBe('서버 오류')
   })
 
+  it('리뷰 반영: 받은 사용량의 resetsAt(다음 날 0시)이 지났으면 load가 다시 부른다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-04T23:59:00+09:00'))
+      aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 0 }))
+      const store = useAiUsageStore()
+      await store.load()
+      await store.load()
+      expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
+
+      vi.setSystemTime(new Date('2026-12-05T00:00:01+09:00'))
+      aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 5 }))
+      await store.load()
+      expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+      expect(store.isExhausted('ANALYSIS')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('로그아웃하면 비운다', async () => {
     aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
     const store = useAiUsageStore()

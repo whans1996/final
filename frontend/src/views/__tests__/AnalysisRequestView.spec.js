@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
@@ -602,14 +603,41 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
     expect(calls()).toBe(before + 2)
   })
 
-  it('AC11 사용량을 못 불러오면 남은 횟수 줄만 숨기고 제출은 막지 않는다', async () => {
+  it('AC11 다른 화면에서 받은 "다 썼음" 값이 남아 있어도 들어올 때 다시 불러와 막지 않는다 (리뷰 반영)', async () => {
+    // 5번째 요청 뒤 0회로 받아 두었는데 그 분석이 실패해(FAILED는 세지 않음) 서버는 1회 남았다고 한다
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 1 }))
+    const { wrapper } = await mountAt(AnalysisRequestView, '/analyses/new', {
+      beforeNavigate: () => {
+        login()
+        useAiUsageStore().usage = usage({ analysis: 0 })
+      },
+    })
+    await flushPromises()
+
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+      '오늘 남은 분석 1/5회 · 자정에 다시 채워져요',
+    )
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('AC11 남은 횟수 줄은 라이브 영역이고 제출 버튼이 그 줄을 설명으로 가리킨다 (리뷰 반영)', async () => {
+    const { wrapper } = await mountRequest()
+    const note = wrapper.find('[data-remaining="ANALYSIS"]')
+    expect(note.attributes('role')).toBe('status')
+    expect(submitButton(wrapper).attributes('aria-describedby')).toBe(note.attributes('id'))
+  })
+
+  it('AC11 사용량을 못 불러오면 남은 횟수 줄만 비우고 제출은 막지 않는다', async () => {
     vi.mocked(aiUsageApi.fetchAiUsage).mockRejectedValue(apiError(500, { message: '오류' }))
     const { wrapper } = await mountRequest()
 
     await chooseFile(wrapper, zipFile())
     await wrapper.find('input[name="consent"]').setValue(true)
 
-    expect(wrapper.find('[data-remaining="ANALYSIS"]').exists()).toBe(false)
+    expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe('')
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })

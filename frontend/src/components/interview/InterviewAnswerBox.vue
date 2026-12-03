@@ -37,6 +37,7 @@ const aiUsage = useAiUsageStore()
 const exhausted = computed(() => aiUsage.isExhausted('INTERVIEW_FEEDBACK'))
 
 const inputId = `interview-answer-${props.question.id}`
+const remainingId = `ai-remaining-feedback-${props.question.id}`
 const latestAnswer = computed(() => answers.value[0] ?? null)
 const older = computed(() => answers.value.slice(1))
 const length = computed(() => draft.value.trim().length)
@@ -71,6 +72,8 @@ async function poll(isCurrent) {
     if (!request.isCurrent() || !isCurrent()) return false
     replaceById(result)
     pollError.value = ''
+    // 실패한 피드백은 세지 않아 횟수가 돌아온다 (0회로 막혀 있던 다시 시도를 풀기 위해)
+    if (result.status === 'FAILED') aiUsage.refresh()
     if (result.status !== 'PENDING' || latestAnswer.value?.id !== result.id) return false
     pendingPolls += 1
     if (pendingPolls >= MAX_PENDING_POLLS) {
@@ -188,11 +191,12 @@ onMounted(() => {
           >{{ length }}/{{ ANSWER_MAX }}</span
         >
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <AiRemainingNote kind="INTERVIEW_FEEDBACK" />
+          <AiRemainingNote :id="remainingId" kind="INTERVIEW_FEEDBACK" />
           <BaseButton
             size="sm"
             :loading="sending"
             :disabled="!canSend"
+            :aria-describedby="remainingId"
             data-action="send"
             @click="send"
           >
@@ -246,6 +250,7 @@ onMounted(() => {
           size="sm"
           :loading="sending"
           :disabled="exhausted"
+          :aria-describedby="remainingId"
           data-action="retry-answer"
           @click="retry"
         >

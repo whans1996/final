@@ -41,6 +41,17 @@ describe('AiUsagePanel (F-28a AC13)', () => {
     expect(wrapper.find('[data-message="resets"]').text()).toBe('자정(한국 시간)에 다시 채워져요')
   })
 
+  it('AC13 한도보다 많이 썼어도 막대의 현재 값은 한도를 넘지 않고 읽을 문구를 준다 (리뷰 반영)', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue({
+      ...usage(),
+      items: [{ kind: 'INTERVIEW_FEEDBACK', limit: 10, used: 12, remaining: 0 }],
+    })
+    const wrapper = await mountPanel()
+    const bar = wrapper.find('[data-usage="INTERVIEW_FEEDBACK"] [role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('10')
+    expect(bar.attributes('aria-valuetext')).toBe('12/10회, 0회 남음')
+  })
+
   it('AC13 불러오지 못하면 에러와 다시 시도를 보이고 누르면 다시 부른다', async () => {
     aiUsageApi.fetchAiUsage.mockRejectedValueOnce(apiError(500, { message: '서버 오류' }))
     aiUsageApi.fetchAiUsage.mockResolvedValue(usage())

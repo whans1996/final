@@ -7,8 +7,9 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 
 /**
  * 오늘 AI 사용량 (F-28a AC11~AC13). 분석 요청·다시 분석·면접 답 입력·대시보드가 같은 값을 쓴다.
- * load()는 이미 불러왔거나 불러오는 중이면 다시 부르지 않고(질문 카드 여러 개가 함께 마운트), 요청이 202·429로 끝나면
- * refresh()로 다시 불러온다. 로그아웃하면 비운다. 조회가 실패하면 남은 횟수를 모르는 것으로 두고 버튼은 막지 않는다
+ * load()는 이미 불러왔거나 불러오는 중이면 다시 부르지 않고(질문 카드 여러 개가 함께 마운트), 받은 값의 resetsAt(다음 날 0시)이
+ * 지났으면 다시 부른다. 요청이 202·429로 끝나거나 요청한 일이 FAILED가 되면(실패는 세지 않아 횟수가 돌아온다) refresh()로
+ * 다시 불러온다. 로그아웃하면 비운다. 조회가 실패하면 남은 횟수를 모르는 것으로 두고 버튼은 막지 않는다
  * (서버가 최종 판정한다, AC11).
  */
 export const useAiUsageStore = defineStore('aiUsage', () => {
@@ -54,8 +55,13 @@ export const useAiUsageStore = defineStore('aiUsage', () => {
 
   function load() {
     if (inflight) return inflight
-    if (usage.value) return Promise.resolve()
+    if (usage.value && !expired(usage.value)) return Promise.resolve()
     return refresh()
+  }
+
+  function expired(value) {
+    const resetsAt = Date.parse(value.resetsAt)
+    return Number.isFinite(resetsAt) && Date.now() >= resetsAt
   }
 
   /** 그 종류의 사용량 항목. 모르면(불러오기 전·실패·없는 종류) null. */

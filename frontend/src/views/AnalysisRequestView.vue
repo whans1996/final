@@ -337,10 +337,15 @@ const choiceClass =
       </div>
 
       <div class="flex flex-col items-start gap-2">
-        <BaseButton type="submit" :disabled="!canSubmit" :loading="submitting">
+        <BaseButton
+          type="submit"
+          :disabled="!canSubmit"
+          :loading="submitting"
+          aria-describedby="ai-remaining-analysis"
+        >
           {{ submitting ? '요청 중…' : '분석 요청' }}
         </BaseButton>
-        <AiRemainingNote kind="ANALYSIS" />
+        <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
       </div>
     </form>
   </section>
