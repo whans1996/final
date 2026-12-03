@@ -54,7 +54,7 @@ final class EvalGrader {
             Set.of("view", "component", "store", "api", "router", "vue", "js");
 
     /** 출력 텍스트로 보지 않는 필드 (경로·메타·호출 원문). 금지 사실 패턴을 찾을 때 뺀다. */
-    private static final Set<String> NOT_TEXT =
+    static final Set<String> NOT_TEXT =
             Set.of("path", "layer", "fileId", "endpoint", "calls", "skipped", "errors", "error");
 
     private static final Pattern LINE_HINT = Pattern.compile("L(\\d+)(?:\\s*-\\s*L?(\\d+))?");
@@ -157,10 +157,14 @@ final class EvalGrader {
         return grade;
     }
 
-    /** 판정 예상 호출 수 (E-2 AC9). 종류별(수준 판정·정답·금지 사실·D 기준표·E 기준표·쌍 비교)이고 형식 오류로 더 묻는 호출은 넣지 않는다. */
+    /**
+     * 판정 예상 호출 수 (E-2 AC9). 종류별(수준 판정·수준 판정(새 필드)·정답·금지 사실·D 기준표·E 기준표·쌍 비교)이고 형식 오류로 더 묻는 호출은 넣지
+     * 않는다. 수준 판정(새 필드)은 새 필드로 다시 판정할 파일 묶음 수다 (E-3 AC7).
+     */
     static Map<String, Integer> judgeCalls(JsonNode report, JsonNode label, JsonNode baseline) {
         Map<String, Integer> calls = new LinkedHashMap<>();
         calls.put("수준 판정", LevelJudge.calls(report));
+        calls.put("수준 판정(새 필드)", LevelJudge.fullCalls(report));
         int questions = 0;
         for (JsonNode level : report.path("results")) {
             questions += level.path("quiz").size();
