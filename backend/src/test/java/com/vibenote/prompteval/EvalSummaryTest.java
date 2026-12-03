@@ -380,6 +380,124 @@ class EvalSummaryTest {
         assertThat(md).doesNotContain("## 기준선 대비");
     }
 
+    /** 정답 수준 → 판정 수준 개수 (입문 3·0·0, 주니어 0·2·2, 시니어 0·1·3). */
+    static Map<String, Object> confusion() {
+        return Map.of(
+                "beginner", Map.of("beginner", 3, "junior", 0, "senior", 0),
+                "junior", Map.of("beginner", 0, "junior", 2, "senior", 2),
+                "senior", Map.of("beginner", 0, "junior", 1, "senior", 3));
+    }
+
+    static Map<String, Object> eThreeD(double accuracy, double full) {
+        return Map.of(
+                "accuracy",
+                accuracy,
+                "full",
+                Map.of("accuracy", full),
+                "confusion",
+                confusion(),
+                "byStage",
+                Map.of(
+                        "overview", Map.of("judged", 3, "correct", 3),
+                        "file", Map.of("judged", 6, "correct", 3),
+                        "flow", Map.of("judged", 3, "correct", 2)));
+    }
+
+    static Map<String, Object> byStage(int file, int quiz, int unknown) {
+        Map<String, Object> b = new LinkedHashMap<>();
+        b.put("forbiddenHits", file + quiz + unknown);
+        b.put(
+                "forbiddenByStage",
+                Map.of(
+                        "overview",
+                        0,
+                        "file",
+                        file,
+                        "flow",
+                        0,
+                        "concept",
+                        0,
+                        "quiz",
+                        quiz,
+                        "other",
+                        0,
+                        "unknown",
+                        unknown));
+        return b;
+    }
+
+    @Test
+    void E3_AC8_새_필드_D_열과_D_혼동_B_단계별_절을_낸다() {
+        Map<String, Object> v1 =
+                scored(
+                        "DS-02-01",
+                        scores(
+                                Map.of("forbiddenHits", 1),
+                                Map.of(),
+                                Map.of("accuracy", 0.80),
+                                Map.of()));
+        Map<String, Object> a =
+                scored(
+                        "DS-02-01",
+                        scores(byStage(1, 1, 0), Map.of(), eThreeD(0.75, 0.80), Map.of()));
+        Map<String, Object> b =
+                scored(
+                        "DS-02-02",
+                        scores(byStage(1, 0, 1), Map.of(), eThreeD(0.75, 0.90), Map.of()));
+
+        String md = EvalSummary.markdown(List.of(a, b), List.of(v1));
+
+        String g = "| gms | all | eval | none | ";
+        assertThat(md)
+                .as(md)
+                .contains(
+                        "| D 수준 구분 | D 수준 구분(새 필드) |",
+                        // 기준선(E-3 전 채점) 값이 없으면 -
+                        g + "D 수준 구분(새 필드) | - | 85.0% | - | - |",
+                        "## D 수준 혼동 (그룹별 합)",
+                        "| 입문→입문 | 입문→주니어 | 입문→시니어 | 주니어→입문 | 주니어→주니어 | 주니어→시니어 |"
+                                + " 시니어→입문 | 시니어→주니어 | 시니어→시니어 | 개요 | 파일 | 흐름 |",
+                        g + "2 | 6 | 0 | 0 | 0 | 4 | 4 | 0 | 2 | 6 | 100.0% | 50.0% | 66.7% |",
+                        "## B 금지 사실 단계별 (그룹별 합)",
+                        "| 개요 | 파일 | 흐름 | 개념 | 퀴즈 | 그 밖 | 단계 모름 |",
+                        g + "2 | 0 | 2 | 0 | 0 | 1 | 0 | 1 |");
+
+        // E-3 전 채점 결과만 있으면 두 절을 쓰지 않는다
+        String old = EvalSummary.markdown(List.of(v1));
+        assertThat(old).doesNotContain("## D 수준 혼동", "## B 금지 사실 단계별");
+    }
+
+    @Test
+    void E3_AC9_새_출력도_scores에는_개수만_있고_라벨_내용은_details에만_있다() {
+        ObjectNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        LevelJudgeTest.addNewFields(report);
+        // 금지 사실은 수준마다 1번 주장을 파일 절에서 했다고 답하고, 정답 판정은 늘 여럿을 고른다
+        com.vibenote.llm.LlmClient judge =
+                request -> {
+                    String p = request.prompt();
+                    String content =
+                            p.contains("\n틀린 주장:\n")
+                                    ? "{\"made\":[{\"no\":1,\"stages\":[\"file\"]}]}"
+                                    : p.startsWith(FakeJudge.ANSWER)
+                                            ? "{\"correct\":[0,1]}"
+                                            : FakeJudge.answer(p, pairs -> List.of());
+                    return new com.vibenote.llm.LlmResponse(content, "gemini-test", 1, 1);
+                };
+        Map<String, Object> grade =
+                new EvalGrader(Optional.of(judge), 42).grade(report, GradeFixtures.label());
+        String scores = GradeFixtures.JSON.valueToTree(grade.get("scores")).toString();
+        String details = GradeFixtures.JSON.valueToTree(grade.get("details")).toString();
+        String claim = GradeFixtures.label().path("forbidden").get(0).asString();
+
+        assertThat(scores).contains("forbiddenByStage", "answerIssues", "confusion", "full");
+        assertThat(scores).doesNotContain(claim, GradeFixtures.API, "/articles");
+        assertThat(details).contains(claim, GradeFixtures.API, "levelGuesses", "quizNonUnique");
+
+        String md = EvalSummary.markdown(List.of(grade));
+        assertThat(md).contains("## D 수준 혼동", "## B 금지 사실 단계별");
+        assertThat(md).doesNotContain(claim, "ArticlesApi", "io/spring", "/articles");
+    }
+
     /** {@code prefix}로 시작하는 {@code nth}번째(0부터) 줄. 점수 표와 하한 표에 같은 그룹 줄이 하나씩 있다. */
     static String line(String md, String prefix, int nth) {
         return md.lines().filter(l -> l.startsWith(prefix)).toList().get(nth);

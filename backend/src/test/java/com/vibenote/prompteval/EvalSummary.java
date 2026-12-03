@@ -83,6 +83,12 @@ final class EvalSummary {
                             "C 뺀 수준(합)", s -> number(s, "C", "excluded"), Kind.COUNT, true, false),
                     new Column("D 수준 구분", s -> number(s, "D", "accuracy"), Kind.RATIO, false, true),
                     new Column(
+                            "D 수준 구분(새 필드)",
+                            s -> number(s.path("D"), "full", "accuracy"),
+                            Kind.RATIO,
+                            false,
+                            true),
+                    new Column(
                             "D 기준표",
                             s -> number(s.path("D"), "rubric", "mean"),
                             Kind.SCORE,
@@ -211,7 +217,133 @@ final class EvalSummary {
             baseline(md, groups, groups(latest(baselines).values()));
         }
         pairwise(md, groups);
+        confusion(md, groups);
+        forbiddenByStage(md, groups);
         return md.toString();
+    }
+
+    /** 수준 이름 → 혼동 행렬 머리글. */
+    private static final Map<String, String> LEVEL_NAMES =
+            Map.of("beginner", "입문", "junior", "주니어", "senior", "시니어");
+
+    /** D 단계별 정확도 열 (단계 → 머리글). */
+    private static final Map<String, String> D_STAGES = new LinkedHashMap<>();
+
+    /** B 금지 사실 단계별 열 (단계 → 머리글, {@link ForbiddenJudge#BY_STAGE} 순서). */
+    private static final Map<String, String> B_STAGES = new LinkedHashMap<>();
+
+    static {
+        D_STAGES.put("overview", "개요");
+        D_STAGES.put("file", "파일");
+        D_STAGES.put("flow", "흐름");
+        B_STAGES.put("overview", "개요");
+        B_STAGES.put("file", "파일");
+        B_STAGES.put("flow", "흐름");
+        B_STAGES.put("concept", "개념");
+        B_STAGES.put("quiz", "퀴즈");
+        B_STAGES.put("other", "그 밖");
+        B_STAGES.put("unknown", "단계 모름");
+    }
+
+    /**
+     * D 수준 혼동 절 (E-3 AC8 ①). 그룹마다 혼동 행렬이 있는 저장소 수, 정답 → 판정 9칸 개수 합, 단계별 정확도(맞힌 수 합 / 판정 수 합). E-3 전
+     * 채점 결과만 있으면 쓰지 않는다.
+     */
+    private static void confusion(StringBuilder md, Map<List<String>, List<JsonNode>> groups) {
+        if (none(groups, s -> s.path("D").path("confusion"))) {
+            return;
+        }
+        md.append("\n## D 수준 혼동 (그룹별 합)\n\n| 공급자 | 단계 | 분할 | 오염 | 저장소 |");
+        for (String level : LevelJudge.LEVELS) {
+            for (String guess : LevelJudge.LEVELS) {
+                md.append(' ')
+                        .append(LEVEL_NAMES.get(level))
+                        .append('→')
+                        .append(LEVEL_NAMES.get(guess))
+                        .append(" |");
+            }
+        }
+        D_STAGES.values().forEach(s -> md.append(' ').append(s).append(" |"));
+        md.append("\n|---|---|---|---|---|")
+                .append("---|".repeat(9 + D_STAGES.size()))
+                .append('\n');
+        groups.forEach(
+                (key, scores) -> {
+                    List<JsonNode> ds =
+                            scores.stream()
+                                    .map(s -> s.path("D"))
+                                    .filter(d -> d.path("confusion").isObject())
+                                    .toList();
+                    if (ds.isEmpty()) {
+                        return;
+                    }
+                    md.append("| ").append(String.join(" | ", key)).append(" | ").append(ds.size());
+                    for (String level : LevelJudge.LEVELS) {
+                        for (String guess : LevelJudge.LEVELS) {
+                            int count = 0;
+                            for (JsonNode d : ds) {
+                                count += d.path("confusion").path(level).path(guess).asInt(0);
+                            }
+                            md.append(" | ").append(count);
+                        }
+                    }
+                    for (String stage : D_STAGES.keySet()) {
+                        int judged = 0;
+                        int correct = 0;
+                        for (JsonNode d : ds) {
+                            judged += d.path("byStage").path(stage).path("judged").asInt(0);
+                            correct += d.path("byStage").path(stage).path("correct").asInt(0);
+                        }
+                        md.append(" | ")
+                                .append(
+                                        format(
+                                                judged == 0 ? null : (double) correct / judged,
+                                                Kind.RATIO));
+                    }
+                    md.append(" |\n");
+                });
+    }
+
+    /** B 금지 사실 단계별 절 (E-3 AC8 ②). 그룹마다 단계별 개수가 있는 저장소 수와 단계별 개수 합. E-3 전 채점 결과만 있으면 쓰지 않는다. */
+    private static void forbiddenByStage(
+            StringBuilder md, Map<List<String>, List<JsonNode>> groups) {
+        if (none(groups, s -> s.path("B").path("forbiddenByStage"))) {
+            return;
+        }
+        md.append("\n## B 금지 사실 단계별 (그룹별 합)\n\n| 공급자 | 단계 | 분할 | 오염 | 저장소 |");
+        B_STAGES.values().forEach(s -> md.append(' ').append(s).append(" |"));
+        md.append("\n|---|---|---|---|---|").append("---|".repeat(B_STAGES.size())).append('\n');
+        groups.forEach(
+                (key, scores) -> {
+                    List<JsonNode> counts =
+                            scores.stream()
+                                    .map(s -> s.path("B").path("forbiddenByStage"))
+                                    .filter(JsonNode::isObject)
+                                    .toList();
+                    if (counts.isEmpty()) {
+                        return;
+                    }
+                    md.append("| ")
+                            .append(String.join(" | ", key))
+                            .append(" | ")
+                            .append(counts.size());
+                    for (String stage : B_STAGES.keySet()) {
+                        int count = 0;
+                        for (JsonNode c : counts) {
+                            count += c.path(stage).asInt(0);
+                        }
+                        md.append(" | ").append(count);
+                    }
+                    md.append(" |\n");
+                });
+    }
+
+    /** 어느 그룹의 어느 저장소에도 {@code value}가 객체가 아니면 true. */
+    private static boolean none(
+            Map<List<String>, List<JsonNode>> groups, Function<JsonNode, JsonNode> value) {
+        return groups.values().stream()
+                .flatMap(List::stream)
+                .noneMatch(s -> value.apply(s).isObject());
     }
 
     /** 다시 돌린 결과를 실행(공급자·모델·fixture·단계)마다 하나만 남긴다. */
