@@ -27,6 +27,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['status'])
+const aiUsage = useAiUsageStore()
 
 const interview = ref(null)
 const loading = ref(true)
@@ -38,8 +39,10 @@ let pendingPolls = 0
 
 watch(
   () => interview.value?.status,
-  (status) => {
+  (status, previous) => {
     if (status) emit('status', status)
+    // 다시 만들기는 성공이든 실패든 이전 답을 지워(I-1b AC11) 피드백 사용량이 줄어든다 (F-28a, Codex P2)
+    if (previous === 'PENDING' && status && status !== 'PENDING') aiUsage.refresh()
   },
 )
 
@@ -117,7 +120,6 @@ async function create() {
   }
 }
 
-const aiUsage = useAiUsageStore()
 onBeforeMount(() => {
   aiUsage.refresh()
 })

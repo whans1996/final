@@ -381,6 +381,31 @@ describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
     vi.resetAllMocks()
   })
 
+  it.each([['DONE'], ['FAILED']])(
+    'AC12 질문 다시 만들기가 %s로 끝나면(이전 답이 지워져 사용량이 줄어듦) 사용량을 다시 불러온다 (Codex P2)',
+    async (finished) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        interviewsApi.fetchInterview
+          .mockResolvedValueOnce(interview({ status: 'PENDING' }))
+          .mockResolvedValue(
+            finished === 'DONE'
+              ? doneInterview()
+              : interview({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: '실패' }),
+          )
+        const wrapper = await mountTab()
+        expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
+
+        await advance(3000)
+
+        expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+        wrapper.unmount()
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('AC12 탭을 다시 열면 저장된 "0회" 대신 사용량을 한 번만 다시 불러온다 (탭을 떠난 사이 실패로 돌아온 횟수)', async () => {
     // 10번째 답을 보내 0회로 받아 두고 탭을 떠났는데, 그사이 피드백이 실패해 서버는 1회 남았다고 한다
     useAiUsageStore().usage = usage({ feedback: 0 })
