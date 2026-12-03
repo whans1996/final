@@ -168,6 +168,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 
 | 카드 | 묶음 | 결과 | 고친 문장 · 근거 URL |
 |---|---|---|---|
+| react/lifting-state-up | ③ (2차 새 카드) | 고침 | body-junior 순서 "왜 이 순서인가: 먼저 자식이 props만으로 … 값의 주인이 부모 하나라는 점이 분명해진다"(카드가 만든 이유) → "하드코딩한 값을 먼저 내려 보면 `Accordion`이 … 진실의 근원이 된다는 점이 보인다" · https://react.dev/learn/sharing-state-between-components#step-2-pass-hardcoded-data-from-the-common-parent<br>주의 1 "`setIsActive(true)` 호출이 남아 있으면 정의되지 않은 함수를 부르게 된다" → "`useState`를 지웠다면 … 호출도 `onShow` prop으로 바꾼다" · https://react.dev/learn/sharing-state-between-components#step-1-remove-state-from-the-child-components<br>주의 2 "복제하면 둘이 어긋날 수 있다" 지움 (body 주의 1과 같은 내용) · https://react.dev/learn/sharing-state-between-components#a-single-source-of-truth-for-each-state<br>beginner 용어에 형제 컴포넌트·아코디언 추가 (C-1 ⑦) |
 
 ## 부록 B. 이해도 표본 (+ SF-1 ✕ 4장)
 
@@ -214,5 +215,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | web/filter-interceptor | ② · 표본 (SF-1 ✕) | body 주의, summary-senior, body-junior 순서·왜 이 순서인가·주의, body-senior 다른 선택지·위험 (A-2, B) |
 | mybatis/n-plus-one | 표본 (SF-1 ✕) | body-junior 순서·왜 이 순서인가, body-senior 설계 의도 (B) |
 | vue/composables | 표본 (SF-1 ✕) | body 핵심, body-beginner 언제 보게 되나 (B) |
+| react/lifting-state-up | ③ | body-junior 순서·주의, body-beginner 용어 (A-3) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
