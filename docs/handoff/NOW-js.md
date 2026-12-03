@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 15:21 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
+갱신: 2026-12-03 15:32 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
@@ -11,8 +11,9 @@
 - ✅ SF-1 이어 쓰기 (사용자 선택): A-1 ① 18문장 · A-2 gpt 4장 · 부록 B 표본 19장
 - ✅ AC3 작업표 41장 `.harness/sf2/` (커밋 안 함, Sonnet 에이전트 8개). 순서표·먼저 볼 것 21곳·결정 필요는 `.harness/sf2/README.md`, 묶음 요약 `.harness/sf2/_summaries/`
 - AI 제안: SF-1 ✕ 4장 모두 풀림(dns·filter-interceptor·composables △, n-plus-one ○). ② 183문장 중 못 찾음 7·틀린 듯 0
+- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns 반영·부록 A-2·B·C-2 (f5f85c0, seed-build 함). 다음 web/filter-interceptor (B에게 A·B·C 판정 물어 둠)
 ## 바로 다음 할 일
-1. B 판정: `.harness/sf2/README.md` 순서(✕ 4장 → ③ 3장 → ② → 표본 27장)로 작업표 `B 판정`·`B 결과` 칸 채우기, 근거 URL 직접 열기 (AC5: ② 카드마다 근거 찾음 1문장 이상)
+1. B 판정 이어서: web/filter-interceptor(`.harness/sf2/web__filter-interceptor.md`: 확인 body #11, 고칠 안 #10·#18·#44·#49·#42·#47, senior 필터 대 인터셉터·인터셉터 보안 위험) → mybatis/n-plus-one → vue/composables → ③ 3장 → ② → 표본 27장. 카드 고칠 때마다 `node scripts/seed-build.mjs` 후 커밋
 2. 판정대로 카드 고치기 → spec 부록 A-2·A-3·B·C-1·C-2 채우기
 3. `node scripts/seed-build.mjs` → `node scripts/seed-build.mjs --check`·`node scripts/seed-check.mjs --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10)
 ## 막힌 점 / 결정 필요
