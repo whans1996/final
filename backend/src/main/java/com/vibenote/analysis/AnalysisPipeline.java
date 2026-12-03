@@ -232,8 +232,11 @@ public class AnalysisPipeline {
         // P-1b AC4: 설명을 복사한 파일은 기준 분석의 연결을 복사하므로 새로 설명한 파일만 추출한다. 그런 파일이 없으면 LLM을 부르지 않는다
         // 복사할 기준 연결은 LLM을 부르기 전에 읽어 둔다 (추출 중 기준이 삭제돼도 복사한다).
         // AC6: 설명을 복사한 뒤 기준 분석이 이미 삭제됐으면 복사할 연결이 없으므로 전체 파일을 추출한다
+        // #294: 기준 분석에 개념 연결이 하나도 없으면(그 분석의 추출 실패 등) 기준이 없는 것처럼 전체 파일을 추출하고 새 개념 표시도 하지 않는다.
+        // 그러지 않으면 안 바뀐 파일의 개념이 빠진 채 다음 버전의 기준이 되어 공백이 이어진다
         List<AnalysisFile> files = analysisService.findFiles(id);
-        Optional<BaseLinks> base = analysisService.findBaseLinks(id);
+        Optional<BaseLinks> base =
+                analysisService.findBaseLinks(id).filter(b -> !b.conceptIds().isEmpty());
         List<AnalysisFile> explained =
                 base.isPresent()
                         ? files.stream().filter(f -> !f.isExplanationReused()).toList()
