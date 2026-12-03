@@ -12,6 +12,11 @@ public class AnalysisDetail extends Analysis {
     private AnalysisOverview overview;
     private int fileCount;
     private int explainedFileCount;
+
+    /** 인덱스에 담은 파일 수·상한으로 버린 파일 수 (F-26a V12, F-28a AC7). F-26a 이전 분석은 null. */
+    private Integer indexedFiles;
+
+    private Integer droppedFiles;
     private String ownerNickname;
 
     /** 성공한 Ollama(간이 모드) 호출이 있는지 (F-27 AC10). */
@@ -23,6 +28,22 @@ public class AnalysisDetail extends Analysis {
 
     public void setLiteMode(boolean liteMode) {
         this.liteMode = liteMode;
+    }
+
+    public Integer getIndexedFiles() {
+        return indexedFiles;
+    }
+
+    public void setIndexedFiles(Integer indexedFiles) {
+        this.indexedFiles = indexedFiles;
+    }
+
+    public Integer getDroppedFiles() {
+        return droppedFiles;
+    }
+
+    public void setDroppedFiles(Integer droppedFiles) {
+        this.droppedFiles = droppedFiles;
     }
 
     public AnalysisOverview getOverview() {

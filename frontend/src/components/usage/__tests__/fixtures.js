@@ -1,0 +1,12 @@
+// 오늘 AI 사용량 응답 (F-28a 3.2절). 남은 횟수를 바꾸려면 usage({ analysis: 0 })처럼 넘긴다.
+// resetsAt은 기본으로 지금부터 하루 뒤라, 날짜가 지나도 테스트가 "이미 지난 값"으로 보지 않는다 (Codex P2 반영 뒤 store가 지난 값을 버린다).
+export function usage({ analysis = 2, feedback = 7, resetsAt } = {}) {
+  return {
+    date: '2026-12-04',
+    resetsAt: resetsAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    items: [
+      { kind: 'ANALYSIS', limit: 5, used: 5 - analysis, remaining: analysis },
+      { kind: 'INTERVIEW_FEEDBACK', limit: 10, used: 10 - feedback, remaining: feedback },
+    ],
+  }
+}

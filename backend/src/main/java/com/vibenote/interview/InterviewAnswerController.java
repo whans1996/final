@@ -51,6 +51,10 @@ public class InterviewAnswerController {
             responseCode = "409",
             description = "질문을 다시 만드는 중이거나 그 질문에 피드백을 만드는 중인 답이 있음 (INTERVIEW_001)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/api/interview-questions/{questionId:\\d+}/answers")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public InterviewAnswerResponse submitAnswer(
@@ -93,6 +97,10 @@ public class InterviewAnswerController {
     @ApiResponse(
             responseCode = "409",
             description = "FAILED가 아님, 질문을 다시 만드는 중, 그 질문에 피드백을 만드는 중인 다른 답이 있음 (INTERVIEW_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/api/interview-answers/{answerId:\\d+}/retry")
     @ResponseStatus(HttpStatus.ACCEPTED)

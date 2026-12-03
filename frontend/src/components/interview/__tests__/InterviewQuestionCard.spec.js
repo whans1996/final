@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 import { question } from './fixtures'
+import { createPinia, setActivePinia } from 'pinia'
+import * as aiUsageApi from '@/api/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 
 async function mountCard(q = question()) {
   const router = createRouter({
@@ -20,6 +23,18 @@ async function mountCard(q = question()) {
   })
   return { wrapper, router }
 }
+
+// resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+// F-28a: 남은 AI 횟수 store가 마운트 때 사용량을 부른다
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+})
 
 describe('InterviewQuestionCard (I-1a AC13)', () => {
   it('AC13 번호와 질문을 보이고 핵심 포인트는 눌러야 펼쳐진다', async () => {

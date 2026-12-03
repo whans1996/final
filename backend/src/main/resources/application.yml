@@ -62,6 +62,15 @@ app:
   upload-dir: ./uploads
 
 # 분석 요청·파이프라인 (docs/specs/F-05a-analysis-request-zip.md 5절). 업로드 ZIP은 {app.upload-dir}/analysis-tmp/에 잠시 둔다.
+# F-28a AI 기능별 하루 한도 (docs/specs/F-28a-ai-usage-progress.md 3.1절). 분석 한도는 analysis.daily-limit
+ai-limits:
+  interview-feedback: 10
+  # 오답 해설 (F-31이 쓴다)
+  wrong-explanation: 20
+  # 시연 계정 이메일(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절)
+  exempt-emails: ${AI_LIMITS_EXEMPT_EMAILS:}
+  exempt-limit: 100
+
 analysis:
   daily-limit: 5
   # 인덱스 상한 (docs/specs/F-26a-index-selection.md 5.1절). 넘으면 실패시키지 않고 뒤의 파일을 버린다

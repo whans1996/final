@@ -2,6 +2,7 @@ package com.vibenote.analysis.dto;
 
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.quiz.QuizStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -62,9 +63,27 @@ public record AnalysisStatusResponse(
                                         + " QUIZ 단계를 끝내기 전이면 null (L-1a)",
                         example = "READY",
                         nullable = true)
-                QuizStatus quizStatus) {
+                QuizStatus quizStatus,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113)",
+                        example = "true")
+                boolean overviewReady,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0",
+                        example = "30")
+                int selectedFileCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 \"파일 설명"
+                                        + " n/m\"",
+                        example = "6")
+                int explainedFileCount) {
 
-    public static AnalysisStatusResponse from(Analysis analysis) {
+    public static AnalysisStatusResponse from(Analysis analysis, AnalysisStatusCounts counts) {
         return new AnalysisStatusResponse(
                 analysis.getId(),
                 analysis.getStatus(),
@@ -73,6 +92,9 @@ public record AnalysisStatusResponse(
                 analysis.getErrorMessage(),
                 analysis.getSourceUrl(),
                 analysis.getUpdatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
-                analysis.getQuizStatus());
+                analysis.getQuizStatus(),
+                counts.overviewReady(),
+                counts.selectedFileCount(),
+                counts.explainedFileCount());
     }
 }

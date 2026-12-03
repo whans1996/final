@@ -127,10 +127,27 @@
         WHERE <include refid="viewable"/>
     </select>
 
+    <!-- F-28a AC7: 2초 폴링이라 idx_analysis_files_selected(analysis_id, selected)로 센다 -->
+    <resultMap id="statusCounts" type="com.vibenote.analysis.domain.AnalysisStatusCounts">
+        <constructor>
+            <arg column="overview_ready" javaType="_boolean"/>
+            <arg column="selected_file_count" javaType="_int"/>
+            <arg column="explained_file_count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findStatusCounts" resultMap="statusCounts">
+        SELECT a.overview IS NOT NULL AS overview_ready,
+               (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS selected_file_count,
+               (SELECT COUNT(*) FROM analysis_files f
+                WHERE f.analysis_id = a.id AND f.selected = TRUE AND f.summary IS NOT NULL) AS explained_file_count
+        FROM analyses a WHERE a.id = #{id}
+    </select>
+
     <!-- F-06 AC9, F-19 AC9. explained_file_count는 설명(summary)이 채워진 파일 수.
          lite_mode는 성공한 Ollama(간이 모드) 호출이 있는지 (F-27 AC10, idx_llm_usage_logs_analysis) -->
     <select id="findViewableDetail" resultMap="analysisDetail">
-        SELECT <include refid="columns"/>, overview,
+        SELECT <include refid="columns"/>, overview, indexed_files, dropped_files,
                (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS file_count,
                (SELECT COUNT(*) FROM analysis_files f
                 WHERE f.analysis_id = a.id AND f.selected = TRUE AND f.summary IS NOT NULL) AS explained_file_count,

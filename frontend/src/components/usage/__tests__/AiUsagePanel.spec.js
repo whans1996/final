@@ -1,0 +1,74 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
+import * as aiUsageApi from '@/api/aiUsage'
+import { apiError } from '@/views/__tests__/viewTestUtils'
+import { usage } from './fixtures'
+
+vi.mock('@/api/aiUsage')
+
+async function mountPanel() {
+  const wrapper = mount(AiUsagePanel)
+  await flushPromises()
+  return wrapper
+}
+
+describe('AiUsagePanel (F-28a AC13)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC13 종류마다 이름·쓴 횟수/한도·남은 횟수·막대와 다시 채워지는 시각을 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 2, feedback: 0 }))
+    const wrapper = await mountPanel()
+
+    expect(wrapper.find('h2').text()).toBe('오늘 AI 사용량')
+    const analysis = wrapper.find('[data-usage="ANALYSIS"]')
+    expect(analysis.text()).toContain('분석')
+    expect(analysis.text()).toContain('3/5회')
+    expect(analysis.text()).toContain('2회 남음')
+    const bar = analysis.find('[role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('3')
+    expect(bar.attributes('aria-valuemax')).toBe('5')
+    expect(bar.find('div').attributes('style')).toContain('width: 60%')
+
+    const feedback = wrapper.find('[data-usage="INTERVIEW_FEEDBACK"]')
+    expect(feedback.text()).toContain('면접 피드백')
+    expect(feedback.text()).toContain('0회 남음')
+    expect(feedback.find('[role="progressbar"] div').attributes('style')).toContain('width: 100%')
+    expect(wrapper.find('[data-message="resets"]').text()).toBe('자정(한국 시간)에 다시 채워져요')
+  })
+
+  it('AC13 한도보다 많이 썼어도 막대의 현재 값은 한도를 넘지 않고 읽을 문구를 준다 (리뷰 반영)', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue({
+      ...usage(),
+      items: [{ kind: 'INTERVIEW_FEEDBACK', limit: 10, used: 12, remaining: 0 }],
+    })
+    const wrapper = await mountPanel()
+    const bar = wrapper.find('[data-usage="INTERVIEW_FEEDBACK"] [role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('10')
+    expect(bar.attributes('aria-valuetext')).toBe('12/10회, 0회 남음')
+  })
+
+  it('AC13 불러오지 못하면 에러와 다시 시도를 보이고 누르면 다시 부른다', async () => {
+    aiUsageApi.fetchAiUsage.mockRejectedValueOnce(apiError(500, { message: '서버 오류' }))
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
+    const wrapper = await mountPanel()
+
+    expect(wrapper.text()).toContain('불러오지 못했어요')
+    const retry = wrapper.findAll('button').find((b) => b.text().includes('다시 시도'))
+    await retry.trigger('click')
+    await flushPromises()
+    expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-usage="ANALYSIS"]').exists()).toBe(true)
+  })
+
+  it('AC13 불러오는 중이면 로딩을 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountPanel()
+    expect(wrapper.find('[data-usage]').exists()).toBe(false)
+    expect(wrapper.find('[aria-busy="true"], [role="status"]').exists()).toBe(true)
+  })
+})
