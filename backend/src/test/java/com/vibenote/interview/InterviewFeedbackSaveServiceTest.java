@@ -2,7 +2,7 @@ package com.vibenote.interview;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.vibenote.quiz.dto.ReviewAction;
+import com.vibenote.reviewplan.ReviewAction;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;

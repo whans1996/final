@@ -4,7 +4,7 @@ import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptStatus;
-import com.vibenote.quiz.dto.ReviewOutcome;
+import com.vibenote.reviewplan.AutoPlanOutcome;
 import com.vibenote.reviewplan.ReviewPlanReason;
 import com.vibenote.reviewplan.ReviewPlanService;
 import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
@@ -112,8 +112,8 @@ public class InterviewFeedbackSaveService {
                         .collect(Collectors.toMap(WrongResult::conceptId, Function.identity()));
         List<StoredFeedback.ReviewItem> items = new ArrayList<>();
         for (long id : conceptIds) {
-            ReviewOutcome outcome =
-                    ReviewOutcome.forWrong(
+            AutoPlanOutcome outcome =
+                    AutoPlanOutcome.forWrong(
                             added.get(id), ConceptStatus.PUBLISHED.name().equals(status.get(id)));
             items.add(new StoredFeedback.ReviewItem(id, outcome.action(), outcome.planDate()));
         }
