@@ -9,6 +9,7 @@ import { errorMessage } from '@/api/http'
 import EmptyState from '@/components/common/EmptyState.vue'
 import TeamAnalysisPicker from './TeamAnalysisPicker.vue'
 import { formatDate } from './teamLabels'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -29,16 +30,16 @@ const countLabel = computed(() =>
 )
 const full = computed(() => (items.value?.length ?? 0) >= MAX_TEAM_ANALYSES)
 
-let lastRequest = 0
+const latest = useLatestRequest()
 
 async function load() {
-  const request = ++lastRequest
+  const request = latest.begin()
   loadError.value = ''
   try {
     const result = await fetchTeamAnalyses(props.teamId)
-    if (request === lastRequest) items.value = result
+    if (request.isCurrent()) items.value = result
   } catch (error) {
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     items.value = null
     loadError.value = errorMessage(error)
   }

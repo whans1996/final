@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 // V-4 spec 5.2절: 손으로 쓴 순번 가드를 useLatestRequest로 옮긴 파일과 새 가드를 단 파일.
 // 예외(ConceptReviews.vue의 읽기·쓰기 직렬화 generation, usePolling)는 일부러 넣지 않는다.
-// A 영역 파일은 A가 자기 PR에서 옮긴다 (follow-up 이슈).
+// A 영역 파일은 A가 자기 PR에서 옮겼고, 남은 7개는 #250에서 B가 옮겼다.
 const ADOPTED = [
   'views/concept/ConceptListView.vue',
   'views/community/PostListView.vue',
@@ -49,6 +49,15 @@ const ADOPTED = [
   'components/team/TeamAnalysisPicker.vue',
   'components/team/TeamProjectList.vue',
   'components/team/OwnershipPicker.vue',
+  // A 영역 (#250, 12-03 B가 대신 이관)
+  'views/challenge/ChallengeListView.vue',
+  'views/challenge/ChallengeDetailView.vue',
+  'components/challenge/UserChallenges.vue',
+  'components/challenge/ChallengeProgressNotice.vue',
+  'components/team/TeamChallengeList.vue',
+  'components/team/TeamAnalysisList.vue',
+  'views/team/TeamUnderstandingView.vue',
+  'views/reviewplan/ReviewPlanView.vue',
 ]
 
 // 직접 쓴 순번 가드: `let lastRequest = 0` / `++lastHead` / `request !== lastSearch`, 주소 id 비교

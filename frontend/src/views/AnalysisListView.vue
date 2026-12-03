@@ -44,7 +44,10 @@ async function load(target) {
   loading.value = true
   loadError.value = ''
   try {
-    const result = await fetchAnalyses({ page: target, size: PAGE_SIZE })
+    const result = await fetchAnalyses(
+      { page: target, size: PAGE_SIZE },
+      { signal: request.signal },
+    )
     if (!request.isCurrent()) return
     items.value = result.items
     total.value = result.total
