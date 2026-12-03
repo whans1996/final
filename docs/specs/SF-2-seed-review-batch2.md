@@ -162,6 +162,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | security/security-test | 18 | 1 | 0 | 0 | 8 | 9 | SF-1 이어 씀 |
 | web/response-entity | 14 | 1 | 0 | 0 | 4 | 9 | SF-1 이어 씀 |
 | cs/dns | 21 | 1 | 5 | 3 | 0 | 12 | 지움: summary-junior #18 "이 과정은 `dig`로 확인" · body-junior #39 `+noall +answer`·#41 `+short` 설명 (예제 주석으로 옮김. dig는 DS-01 문서 없음)<br>body-junior #40 "한 줄의 열은 …" → "레코드 한 줄은 보통 이름·TTL·클래스·타입·값 순서로 적는다" · https://www.rfc-editor.org/rfc/rfc1034#section-3.6.1<br>#48 "TTL이 끝나야 새로 받아 온다" → "TTL이 끝나면 캐시가 그 답을 버리고 … 새로 받아 온다" · https://www.rfc-editor.org/rfc/rfc1034#section-5.3.2<br>#50 "`dig` 출력의 TTL 열과 값으로" → "질의한 답의 값과 남은 TTL로" · https://www.rfc-editor.org/rfc/rfc1034#section-6.2.1<br>#51·#52 "`dig`는 DNS 레코드를 보여 준다" → "DNS 레코드는 DNS 질의로 확인한다" · https://www.rfc-editor.org/rfc/rfc3912#section-1<br>근거 확인: body-senior #57 TTL 미리 낮추기 · https://www.rfc-editor.org/rfc/rfc1034#section-3.6 |
+| web/filter-interceptor | 27 | 1 | 4 | 0 | 1 | 21 | reference(filters.html)에 인터셉터 설명이 없어(#332) 근거는 같은 docs.spring.io의 Interception 절·HandlerInterceptor javadoc<br>summary-senior #18 "스프링 시큐리티보다 앞선 처리까지 … 핸들러를 알지만" → "`DispatcherServlet`보다 앞에서 … 인터셉터는 핸들러가 정해진 뒤" · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html<br>body-junior #44 "거꾸로 된 차례로" → "안쪽 필터부터 차례로" · https://docs.spring.io/spring-framework/reference/web/webmvc/filters.html<br>#49 "`postHandle`은 예외가 나면 불리지 않는다" → "컨트롤러가 정상 종료했을 때만 불린다" · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html<br>#42 뒤에 "그 인터셉터의 `preHandle`이 `true`를 돌려준 경우에만 불린다" 덧붙임 · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html<br>사실 주장 아님: body #10 "꼭 부르기를 권한다" → "부르는 편이 좋다"<br>ADVICE body-junior #47 "인코딩·보안·CORS … 필터에" → "요청·응답 내용·모든 요청·보안처럼 일찍 적용할 일은 필터, 핸들러와 엮인 세밀한 전처리는 인터셉터" (인코딩은 근거 없음) · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html<br>근거 확인: body #11 `preHandle` false면 컨트롤러 안 불림 · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/handlermapping-interceptor.html |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패 · ③ 없음
 
@@ -194,6 +195,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/hash-table | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
 | cs/http-caching | SF-1 이어 씀 (표본 늘림) | - | ○ | ○ | ○ | ○ | - |
 | cs/dns | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior A·CNAME·TTL 순서, senior TTL 길이·A 대 CNAME 선택지, 예제 = 본문). senior 설계 의도 마지막 문장(junior 주의 되풀이) 지움 → 고친 뒤 ○ |
+| web/filter-interceptor | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior 필터·인터셉터 구분과 호출 순서 7단계, 예제 = 본문). senior에 필터 대 인터셉터 선택 기준(다른 선택지)과 인터셉터 위험 2개(보안 계층으로 맞지 않음, `@ResponseBody` 응답은 `postHandle` 전에 커밋) 추가 → 고친 뒤 ○ · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/handlermapping-interceptor.html |
 
 ## 부록 C. 결과 요약
 
@@ -207,5 +209,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | 카드 | 묶음 | 바뀐 절 (부록) |
 |---|---|---|
 | cs/dns | ② · 표본 (SF-1 ✕) | summary-junior, body-junior 핵심·왜 이 순서인가·주의, body-senior 설계 의도, example 주석 (A-2, B) |
+| web/filter-interceptor | ② · 표본 (SF-1 ✕) | body 주의, summary-senior, body-junior 순서·왜 이 순서인가·주의, body-senior 다른 선택지·위험 (A-2, B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
