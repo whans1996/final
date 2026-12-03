@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import App from '@/App.vue'
+import UserMenu from '@/components/shell/UserMenu.vue'
 import UserProfileView from '@/views/UserProfileView.vue'
 import * as usersApi from '@/api/users'
 import * as conceptsApi from '@/api/concepts'
@@ -171,14 +171,14 @@ describe('UserProfileView (F-03 AC9)', () => {
     expect(usersApi.fetchUserStats).toHaveBeenCalledTimes(1)
   })
 
+  // 헤더 닉네임 메뉴(UserMenu)만 띄운다. App 전체를 띄우면 셸·/concepts 화면까지 마운트해 부하 중 5초를 넘겼다 (#343).
+  // 회원 셸에 닉네임 메뉴가 붙는 것은 App.spec AC2, 메뉴 항목 전체는 UserMenu.spec AC11이 본다.
   it('AC9 로그인하면 헤더 닉네임 메뉴(F-29b)에 내 프로필 링크가 생긴다', async () => {
-    const { wrapper, router } = await mountAt(App, '/')
-    // 로그인 화면처럼 로그인 뒤 이동한다 (셸은 이동이 끝날 때 회원 셸로 바뀐다, F-29b)
+    const { wrapper } = await mountAt(UserMenu, '/concepts')
     login(3)
-    await router.push('/concepts')
     await flushPromises()
 
-    const trigger = wrapper.find('header button[aria-haspopup="menu"]')
+    const trigger = wrapper.find('button[aria-haspopup="menu"]')
     expect(trigger.text()).toBe('코딩초보')
     await trigger.trigger('keydown', { key: 'Enter' })
     await flushPromises()
