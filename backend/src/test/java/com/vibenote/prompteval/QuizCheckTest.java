@@ -117,6 +117,51 @@ class QuizCheckTest {
     }
 
     @Test
+    void E3_AC6_정답_유일_실패를_없음_여럿_불일치로_나눠_센다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        // 수준마다 2문항: 1번 "예외가"(answerIndex 1)는 [1] 유일·일치.
+        // 2번 DI(answerIndex 0)는 입문 [] 없음, 주니어 [0,1] 여럿, 시니어 [2] 불일치
+        LlmClient judge =
+                request -> {
+                    String p = request.prompt();
+                    String correct =
+                            p.contains("예외가")
+                                    ? "[1]"
+                                    : p.contains("입문 설명")
+                                            ? "[]"
+                                            : p.contains("주니어 설명") ? "[0,1]" : "[2]";
+                    return new LlmResponse("{\"correct\":" + correct + "}", "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode e = JSON.valueToTree(QuizCheck.grade(report, Optional.of(judge), details));
+
+        assertThat(e.path("uniqueAnswer").asDouble()).isEqualTo(0.5);
+        JsonNode issues = e.path("answerIssues");
+        assertThat(issues.path("none").asInt()).isEqualTo(1);
+        assertThat(issues.path("multiple").asInt()).isEqualTo(1);
+        assertThat(issues.path("mismatch").asInt()).isEqualTo(1);
+        // 문항별 판정은 details에만 (수준과 문항 번호, 판정이 고른 보기, 정답 번호)
+        JsonNode nonUnique = JSON.valueToTree(details).path("quizNonUnique");
+        assertThat(nonUnique).hasSize(3);
+        assertThat(nonUnique.get(0).path("key").asString()).isEqualTo("beginner 2");
+        assertThat(nonUnique.get(0).path("correct")).isEmpty();
+        assertThat(nonUnique.get(0).path("answerIndex").asInt()).isZero();
+        assertThat(nonUnique.get(1).path("correct").toString()).isEqualTo("[0,1]");
+        assertThat(nonUnique.get(2).path("key").asString()).isEqualTo("senior 2");
+    }
+
+    @Test
+    void E3_AC7_판정을_끄면_정답_유일_실패_유형도_건너뛴다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+
+        JsonNode e =
+                JSON.valueToTree(QuizCheck.grade(report, Optional.empty(), new LinkedHashMap<>()));
+
+        assertThat(e.path("answerIssues").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+    }
+
+    @Test
     void E2_AC10_정답_판정_실패는_콘솔에_쓰지_않고_details에_수준과_문항_번호로_남긴다() {
         JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
         // "예외가" 문항(수준마다 1번)은 두 번 다 예외 → 뺀다. 나머지는 바로 [0]
