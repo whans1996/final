@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 16:04 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
+갱신: 2026-12-03 16:06 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
@@ -11,9 +11,9 @@
 - ✅ SF-1 이어 쓰기 (사용자 선택): A-1 ① 18문장 · A-2 gpt 4장 · 부록 B 표본 19장
 - ✅ AC3 작업표 41장 `.harness/sf2/` (커밋 안 함, Sonnet 에이전트 8개). 순서표·먼저 볼 것 21곳·결정 필요는 `.harness/sf2/README.md`, 묶음 요약 `.harness/sf2/_summaries/`
 - AI 제안: SF-1 ✕ 4장 모두 풀림(dns·filter-interceptor·composables △, n-plus-one ○). ② 183문장 중 못 찾음 7·틀린 듯 0
-- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns (f5f85c0) · ✅ web/filter-interceptor (a656512) · ✅ mybatis/n-plus-one ○ (2a74ea3) · ✅ vue/composables △→○ (1a88005). **1단계 끝 (SF-1 ✕ 4장 모두 풀림)**. 2단계 ③ 직접 읽기: ✅ react/lifting-state-up 고침 (92ffd02, AI 추천안). ✅ cs/utf8-unicode 고침 (ef068f4). ✅ java/switch-expression-instanceof 고침 (172acda). **2단계 끝**. 3단계 ②: ✅ security/refresh-token (17af1c5). ✅ cs/uri-url (4e21e6e). tooling/eslint 판정 물어 둠. C-1 수는 `.harness/sf2/_c1.md`에 누적
+- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns (f5f85c0) · ✅ web/filter-interceptor (a656512) · ✅ mybatis/n-plus-one ○ (2a74ea3) · ✅ vue/composables △→○ (1a88005). **1단계 끝 (SF-1 ✕ 4장 모두 풀림)**. 2단계 ③ 직접 읽기: ✅ react/lifting-state-up 고침 (92ffd02, AI 추천안). ✅ cs/utf8-unicode 고침 (ef068f4). ✅ java/switch-expression-instanceof 고침 (172acda). **2단계 끝**. 3단계 ②: ✅ security/refresh-token (17af1c5). ✅ cs/uri-url (4e21e6e). ✅ tooling/eslint (099dbec). cs/process-thread 판정 물어 둠 (DS-01 등록 여부 포함). C-1 수는 `.harness/sf2/_c1.md`에 누적
 ## 바로 다음 할 일
-1. B 판정 이어서 (3단계 ②): tooling/eslint(`.harness/sf2/tooling__eslint.md`: 확인 body #10, 고칠 #33·#51·#35 v10 표기, beginner 글롭 용어, senior 설계 의도 첫 문장 지움) → process-thread → authorize-http-requests → subquery → group-by-aggregate → join → index. A-2 행·C-1(`.harness/sf2/_c1.md`)·C-2 기록
+1. B 판정 이어서 (3단계 ②): cs/process-thread(`.harness/sf2/cs__process-thread.md`: 확인 body-junior #36 join.html, body #3 서버 절·beginner #15, C-1 ②⑤⑦, DS-01 javase/tutorial 등록 여부) → authorize-http-requests → subquery → group-by-aggregate → join → index. A-2 행·C-1(`.harness/sf2/_c1.md`)·C-2 기록
 2. 판정대로 카드 고치기 → spec 부록 A-2·A-3·B·C-1·C-2 채우기
 3. `node scripts/seed-build.mjs` → `node scripts/seed-build.mjs --check`·`node scripts/seed-check.mjs --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10)
 ## 막힌 점 / 결정 필요
