@@ -130,7 +130,7 @@ declare namespace GreetingLib.Options {
   }
 }
 
-// --- 선언을 쓰는 코드 (보통 다른 파일). export가 없어야 위 declare가 전역 선언으로 남는다 ---
+// --- 선언을 쓰는 코드. 이 예제는 한 파일이라 export를 두면 파일 전체가 모듈이 되어 위 declare가 전역이 아니게 된다 ---
 function useLibrary(options: GreetingLib.Options.Log) {
   console.log("Half the number of widgets is " + foo / 2);
   greet("hello, world");
