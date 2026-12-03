@@ -121,18 +121,46 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 > - 표본 **50장** = 플래그와 겹침 6장(web/filter-interceptor · security/security-test · database/subquery · cs/dns · java/text-block-var · cs/uri-url) + **표본만 44장**. SF-1 ✕ 4장은 모두 표본 안에 있다.
 > - 확인 대상 = 플래그 28 ∪ 표본 50 = **72장**.
 > - K-3d PR 본문(#334)·부록 C와의 차이: **없음** (플래그 28, 판정 없음 = 판정 실패 3장).
-> - SF-1 결과를 이어 쓸 수 있는 것 (SF-1 머지 `3dcade2` 뒤 본문이 그대로이고 ③ 판정도 K-3c 그대로. 바뀐 것은 머리말 `ncs:` 한 줄뿐): ① 11장 18문장(SF-1 A-1에 같은 문장이 모두 있음, 전부 `오판 확인`) · ② gpt 3장(cs/tcp-udp·security/security-test·web/response-entity, SF-1 A-2) · 표본 중 SF-1 부록 B 판정 뒤 바뀌지 않은 14장(java/completable-future·exception-custom·pattern-matching-switch·virtual-thread · spring/logging·component-scan · web/sse · security/session-management·security-filter-chain · mybatis/generated-keys · database/locking-read · typescript/strict-mode · react/use-memo-callback · cs/hash-table). 새로 볼 것: ② 2차·SF-1·✕·database 저장본 11장 183문장 + tls-https ② 17, ③ 3장, 표본 36장.
+> - **SF-1 결과를 이어 쓴다** (12-03 사용자 선택. SF-1 머지 `3dcade2` 뒤 본문이 그대로이고 ③ 판정도 K-3c 그대로인 것. 바뀐 것은 머리말 `ncs:` 한 줄뿐): ① 11장 18문장(SF-1 A-1에 같은 절의 문장이 모두 있음, 전부 `오판 확인`) · ② gpt 4장(cs/tls-https 17·cs/tcp-udp 34·security/security-test 18·web/response-entity 14 = 83문장, SF-1 A-2) · 표본 19장(SF-1 부록 B 뒤 본문 변경 없음: java/completable-future·exception-custom·pattern-matching-switch·virtual-thread · spring/logging·component-scan·spring-boot-test·testcontainers · web/sse · security/session-management·security-filter-chain·security-test · mybatis/generated-keys · database/locking-read · typescript/strict-mode · tooling/git-branch-merge · react/use-memo-callback · cs/hash-table·http-caching). **새로 볼 것**: ② 11장 183문장(2차 6장 95 · group-by-aggregate 18 · ✕ 2장 48 · database/join·index 22), ③ 3장, 표본 31장(2차 새 카드 19 · SF-1 뒤 본문이 바뀐 9 · SF-1 표본 밖 3) = 작업표 41장.
 > - 근거 단락: `cd backend && ./gradlew seedSource -Pjudge=none`(LLM 호출 0) 뒤 플래그 23장에 발췌가 붙었다. 빠진 5장 = database 4장(MySQL 저장본이 이 PC에 없음 → 브라우저로 직접 연다) + cs/tcp-udp. **주의**: 저장본 없이 돌리면 `data/seed/source-check.json`의 database 14장이 `HTTP 403`·플래그로 덮어써진다(판정 200 → 186, 플래그 28 → 38) → `git checkout data/seed/source-check.json`으로 되돌렸다 (커밋하지 않음).
 
 ### A-1. ① 어긋남
 
+> 18문장 모두 K-3c `gpt-4.1-mini` 판정 그대로이고 카드 본문도 SF-1 때와 같아 SF-1 A-1 결과를 이어 쓴다 (12-03 사용자 선택, 문장 번호 대조함). K-3d Gemini 판정에서 새로 나온 어긋남은 0.
+
 | 카드 | 절·문장 | 결과 | 근거 |
 |---|---|---|---|
+| cs/tls-https | body #4 | 오판 확인 · SF-1 이어 씀 | https://www.rfc-editor.org/rfc/rfc8446#section-2 · 2. Protocol Overview |
+| java/optional | body-junior #41 | 오판 확인 · SF-1 이어 씀 | https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html#empty() · empty() API Note |
+| java/record | body-junior #37 | 오판 확인 · SF-1 이어 씀 | https://docs.oracle.com/en/java/javase/17/language/records.html · 예제 주석 (instance initializer) |
+| java/sealed-class | body-junior #36 | 오판 확인 · SF-1 이어 씀 | https://docs.oracle.com/en/java/javase/17/language/sealed-classes-and-interfaces.html · same named module |
+| java/text-block-var | body-junior #31 | 오판 확인 · SF-1 이어 씀 | https://docs.oracle.com/en/java/javase/17/text-blocks/index.html#text-block-syntax · Text Block Syntax |
+| javascript/equality-truthy | body #11 | 오판 확인 · SF-1 이어 씀 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators#logical_operators · Logical operators |
+| javascript/equality-truthy | body-junior #38 | 오판 확인 · SF-1 이어 씀 | https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators#comparison_operators · 비교 연산자 표 |
+| react/list-key | body #8 | 오판 확인 · SF-1 이어 씀 | https://react.dev/learn/rendering-lists#why-does-react-need-keys · Pitfall (index as a key) |
+| react/list-key | body #10 | 오판 확인 · SF-1 이어 씀 | https://react.dev/learn/rendering-lists#why-does-react-need-keys · Pitfall (keys on the fly) |
+| react/use-context | body #5 | 오판 확인 (React 19 `<Context value>` 문법) · SF-1 이어 씀 | https://react.dev/learn/passing-data-deeply-with-context#step-3-provide-the-context · React 19 `<Context value>` (판정기가 옛 `.Provider` 기준) |
+| react/use-context | summary-junior #19 | 오판 확인 (React 19 `<Context value>` 문법) · SF-1 이어 씀 | 같은 페이지 #recap |
+| react/use-context | body-beginner #31 | 오판 확인 (React 19 `<Context value>` 문법) · SF-1 이어 씀 | 같은 페이지 #recap |
+| react/use-context | body-junior #36 | 오판 확인 (React 19 `<Context value>` 문법) · SF-1 이어 씀 | 같은 페이지 #step-3-provide-the-context |
+| react/use-state | body-junior #37 | 오판 확인 · SF-1 이어 씀 | https://react.dev/reference/react/useState#avoiding-recreating-the-initial-state |
+| tooling/package-json | body #4 | 오판 확인 · SF-1 이어 씀 | https://docs.npmjs.com/cli/v11/configuring-npm/package-json#devdependencies · devDependencies |
+| tooling/package-json | body-beginner #20 | 오판 확인 · SF-1 이어 씀 | 같은 절 |
+| vue/pinia-store | body-senior #44 | 오판 확인 · SF-1 이어 씀 | https://pinia.vuejs.org/core-concepts/#Setup-Stores · private state |
+| vue/pinia-store | body-senior #45 | 오판 확인 · SF-1 이어 씀 | 같은 절 (readonly → SSR·devtools·plugins) |
+
+> A-1 합계 (12-03): 18문장 · 오판 확인 18 (SF-1 이어 씀) · 고침 0 · 지움 0.
 
 ### A-2. ② 근거 없음
 
+> gpt 4장(아래 첫 4행)은 K-3c 판정·본문이 SF-1 때와 같아 SF-1 A-2 결과를 이어 쓴다. 그 `미확인`은 C-3 알려진 한계로 넘긴다.
+
 | 카드 | 근거 없음 | 근거 확인 | 고침 | 지움 | 사실 주장 아님 | 미확인 | 고친 문장 (전 → 후 · 근거 URL) |
 |---|---|---|---|---|---|---|---|
+| cs/tcp-udp | 34 | 1 | 0 | 0 | 8 | 25 | SF-1 이어 씀 |
+| cs/tls-https | 17 | 1 | 0 | 0 | 4 | 12 | SF-1 이어 씀 |
+| security/security-test | 18 | 1 | 0 | 0 | 8 | 9 | SF-1 이어 씀 |
+| web/response-entity | 14 | 1 | 0 | 0 | 4 | 9 | SF-1 이어 씀 |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패 · ③ 없음
 
@@ -141,8 +169,29 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 
 ## 부록 B. 이해도 표본 (+ SF-1 ✕ 4장)
 
+> SF-1 이어 씀 19장: SF-1 부록 B 판정 뒤 본문이 바뀌지 않은 카드. 종합은 SF-1 판정 그대로(△는 SF-1에서 고쳤다).
+
 | 카드 | 구분 | 플래그 | beginner | junior | senior | 종합 | 고친 절 / 다시 쓴 근거 |
 |---|---|---|---|---|---|---|---|
+| java/completable-future | SF-1 이어 씀 | - | ○ | △ | ○ | △ | SF-1에서 고침: junior 핵심(공통 body 핵심도 같이): `handle`·`whenComplete`·`exceptionally` 이름 추가 → 고친 뒤 ○ |
+| java/exception-custom | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| java/pattern-matching-switch | SF-1 이어 씀 | - | ○ | △ | ○ | △ | SF-1에서 고침: junior 순서: 4. 위에서부터 첫 일치 case 하나만 실행 추가 → 고친 뒤 ○ |
+| java/virtual-thread | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| spring/logging | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| spring/component-scan | SF-1 이어 씀 | - | ○ | △ | ○ | △ | SF-1에서 고침: junior: 순서 절(훑기 → 후보 → 빈 등록·주입)과 이유 추가 → 고친 뒤 ○ |
+| spring/spring-boot-test | SF-1 이어 씀 | - | ○ | △ | ○ | △ | SF-1에서 고침: junior 순서: 요청 전에 대답을 정해야 하는 이유 한 문장 추가 → 고친 뒤 ○ |
+| spring/testcontainers | SF-1 이어 씀 | - | △ | ○ | ○ | △ | SF-1에서 고침: beginner 용어: 이미지 예시 `neo4j:5` → `mysql:8.4`. junior의 neo4j 코드(공식 문서 예)와 MySQL 예제 불일치는 SF-1 부록 C로 넘겼고 K-3d 뒤에도 그대로 → **남음, B 확인** |
+| web/sse | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| security/session-management | SF-1 이어 씀 | - | △ | ○ | ○ | △ | SF-1에서 고침: beginner 용어: JWT 풀이 추가 → 고친 뒤 ○ |
+| security/security-filter-chain | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| security/security-test | SF-1 이어 씀 | ② (gpt) | ○ | ○ | ○ | ○ | - |
+| mybatis/generated-keys | SF-1 이어 씀 | - | ○ | ○ | △ | △ | SF-1에서 고침: senior 위험: junior와 겹치는 keyColumn 항목 삭제 → 고친 뒤 ○ |
+| database/locking-read | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| typescript/strict-mode | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| tooling/git-branch-merge | SF-1 이어 씀 | - | ○ | ○ | △ | △ | SF-1에서 고침: senior 위험: 근거 없고 모호한 3방향 병합 항목 삭제 → 고친 뒤 ○ |
+| react/use-memo-callback | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| cs/hash-table | SF-1 이어 씀 | - | ○ | ○ | ○ | ○ | - |
+| cs/http-caching | SF-1 이어 씀 (표본 늘림) | - | ○ | ○ | ○ | ○ | - |
 
 ## 부록 C. 결과 요약
 
