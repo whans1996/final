@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #342) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | I-2 (로드맵 트랙 2 학습·팀·면접, 계획 12/02~12/08) |
 | 우선순위 | T0 (기획서 7.4b, 시연 줄거리 "내 프로젝트를 근거를 들어 설명하기") |
 | 영역 오너 | A 김동환 |
@@ -314,5 +314,5 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크. 콘솔 에러·4xx/5xx 없음, 375px 가로 스크롤 없음, 내보내기 다운로드 확인. 기술 선택 카드 목록 들여쓰기 1건 고침. AC17 안내 띠는 같은 수준 이전 버전 데이터가 없어 화면으로는 못 보고 Vitest로 확인)
 - [x] reviewer 지적 사항 반영 (반드시 0. 권장 반영: 팀원·삭제·없는 id 404 테스트, 탭 unmount 조회 중지, 세 수준 템플릿 지시 무시 규칙, 내보내기 버튼 상태 경합(`onPitchStatus`가 첫 조회 무효화), `saveBlob` revoke 미룸. 이슈로: CORS #340, Markdown 본문 이스케이프 #341)
 - [x] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-31, `01` 요구사항 정의서(I-2), `conventions.md` 3절 `PITCH`, `09-데이터셋.md`·`datasets.json` DS-06 (로드맵·WBS·간트 I-2 날짜는 `/pr-review` 완료 표시 커밋에서)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 전 마지막 커밋)
+- [x] PR CI 초록 (Codex ✅ ae5dfe3, P2 1건 반영: blob 오류 본문 인증 분기 전 해석)
+- [x] 상태 DONE (PR 머지 전 마지막 커밋, 로드맵 I-2 12/02~12/03 → F-28 12/04~12/09로 당김)
