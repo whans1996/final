@@ -42,8 +42,9 @@ const canSend = computed(
 
 const latest = useLatestRequest()
 
-function replaceLatest(answer) {
-  answers.value = [answer, ...answers.value.slice(1)]
+// 같은 id의 답만 바꾼다. 조회 중에 부모가 목록을 바꿨으면(#323) 늦게 온 응답이 다른 답을 덮지 않는다
+function replaceById(answer) {
+  answers.value = answers.value.map((a) => (a.id === answer.id ? answer : a))
 }
 
 async function poll(isCurrent) {
@@ -53,9 +54,9 @@ async function poll(isCurrent) {
   try {
     const result = await fetchAnswer(current.id, { signal: request.signal })
     if (!request.isCurrent() || !isCurrent()) return false
-    replaceLatest(result)
+    replaceById(result)
     pollError.value = ''
-    if (result.status !== 'PENDING') return false
+    if (result.status !== 'PENDING' || latestAnswer.value?.id !== result.id) return false
     pendingPolls += 1
     if (pendingPolls >= MAX_PENDING_POLLS) {
       timedOut.value = true
@@ -84,7 +85,8 @@ async function send() {
   const sent = draft.value
   try {
     const created = await submitAnswer(props.question.id, sent)
-    answers.value = [created, ...answers.value]
+    // 응답 전에 부모의 다시 조회가 이 답을 먼저 넣었으면 한 번만 둔다 (#323)
+    answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
     // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
     if (draft.value === sent) draft.value = ''
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
@@ -101,7 +103,7 @@ async function retry() {
   sending.value = true
   sendError.value = ''
   try {
-    replaceLatest(await retryAnswer(latestAnswer.value.id))
+    replaceById(await retryAnswer(latestAnswer.value.id))
     startPolling({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     sendError.value = errorMessage(error)
@@ -117,7 +119,7 @@ watch(
 )
 
 // 부모가 같은 질문을 다시 조회하면 서버 목록을 받아 들인다 (#323). 방금 보내 서버 목록보다 새 답(id가 더 큼)은
-// 남기고, 새 최신 답이 PENDING이면 조회를 다시 시작한다.
+// 남기고, 새 최신 답이 PENDING인데 조회 중이 아니면(새 답이거나 6분 초과·조회 실패로 멈춤) 조회를 다시 시작한다.
 watch(
   () => props.question.answers,
   (serverList) => {
@@ -128,9 +130,10 @@ watch(
     const localNewer = answers.value.filter((a) => !known.has(a.id) && a.id > newest)
     answers.value = [...localNewer, ...serverList]
     const after = latestAnswer.value
-    if (after?.status === 'PENDING' && (before?.id !== after.id || before?.status !== 'PENDING')) {
-      startPolling()
-    }
+    if (after?.status !== 'PENDING') return
+    const wasPolling =
+      before?.id === after.id && before?.status === 'PENDING' && !timedOut.value && !pollError.value
+    if (!wasPolling) startPolling()
   },
 )
 

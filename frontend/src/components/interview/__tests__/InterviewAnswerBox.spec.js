@@ -237,4 +237,64 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     expect(interviewsApi.fetchAnswer).toHaveBeenCalledWith(906, { signal: expect.any(AbortSignal) })
     expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
   })
+
+  it('#323 다시 조회한 목록이 같은 PENDING 답이면 조회를 새로 시작하지 않는다', async () => {
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ question: question({ answers: [pendingAnswer({ id: 905 })] }) })
+    await flushPromises()
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+
+    await advance(3000)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(2)
+  })
+
+  it('#323 조회 중에 목록이 바뀌면 늦게 온 응답이 새 최신 답을 덮지 않는다', async () => {
+    let resolveFetch
+    interviewsApi.fetchAnswer.mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve
+      }),
+    )
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({
+      question: question({
+        answers: [answer({ id: 910, answer: '다른 탭에서 보낸 답입니다.' }), answer({ id: 905 })],
+      }),
+    })
+    resolveFetch(pendingAnswer({ id: 905 }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-my-answer]').text()).toBe('다른 탭에서 보낸 답입니다.')
+    expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
+    expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: false, count: 2 }])
+    await advance(9000)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(1)
+  })
+
+  it('#323 보낸 답의 응답 전에 다시 조회가 그 답을 넣었으면 한 번만 보인다', async () => {
+    let resolveSubmit
+    interviewsApi.submitAnswer.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSubmit = resolve
+      }),
+    )
+    interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    const wrapper = await mountBox(question({ answers: [answer({ id: 901 })] }))
+
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await wrapper.setProps({
+      question: question({ answers: [pendingAnswer({ id: 905 }), answer({ id: 901 })] }),
+    })
+    resolveSubmit(pendingAnswer({ id: 905 }))
+    await flushPromises()
+
+    expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: true, count: 2 }])
+    expect(wrapper.find('[data-action="toggle-history"]').text()).toBe('이전 답 1개')
+  })
 })
