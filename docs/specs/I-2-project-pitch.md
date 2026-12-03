@@ -310,9 +310,9 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 - [x] BE 구현 (green) — 프롬프트 3개, 스키마·fixture, `LlmStage.PITCH`, ErrorCode 3개(`PITCH_409·429·001`), `PortfolioMarkdown`, `GET /portfolio`
 - [x] FE 구현 (green) — SC-31 탭·소개 탭·내보내기·안내 띠, 근거 칩 공통 `EvidenceLinks`
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과 (불일치 0, 경미 2: nullable required 규칙 그대로, 다른 출처 배포면 `Access-Control-Expose-Headers: Content-Disposition` 필요 → O-1 때 확인)
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-31, `01` 요구사항 정의서(I-2), `conventions.md` 3절 `PITCH`, `09-데이터셋.md`·`datasets.json` DS-06, 로드맵·WBS·간트 I-2
+- [x] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-31, `01` 요구사항 정의서(I-2), `conventions.md` 3절 `PITCH`, `09-데이터셋.md`·`datasets.json` DS-06, 로드맵·WBS·간트 I-2
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 마지막 커밋)
