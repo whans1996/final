@@ -24,7 +24,7 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 |---|---|---|---|
 | AC1 | 시드 145장 | 55장을 더하면 | 200장이 된다. database·javascript·tooling·typescript·react·cs는 각 12장(+3씩, 18장)이고, 나머지 37장은 dev 저장소(DS-02-01~03)에서 코드 등장 빈도(import·어노테이션·설정 키·빌드 파일·SQL 키워드)가 높은 순으로 고른다. 빈도가 비슷하면 **카드가 0건인 개발 NCS 능력단위**(부록 B)를 채우는 주제를 먼저 고른다. 모든 카테고리가 12장 이상이다. 부록 A 후보 표에는 이름·카테고리·난이도·빈도 근거·NCS 연결이 있다. 기존 카드와 이름이 겹치지 않고 ① 이름 중복·비슷한 요약 검사를 통과한다. **eval 분할(DS-02-05~10·DS-03·DS-04)은 읽지 않는다** (절대 규칙 11) |
 | AC2 | 새 55장 | 원고를 쓰면 | 카드마다 공통 `summary`·`body`와 수준별 6칸(`summary-*` 300자 이하, `body-*` 10,000자 이하)이 비지 않는다 (K-3c AC8 기준, 기획서 6.1절 수준 기준표). 200장 모두 ① 오류·6칸 경고가 0이고 ② 예제 오류도 0이다. SF-1 부록 C (3) 작성 지침 8유형을 따른다: 빈도 주장 금지, 권고형 표현, reference 밖 라이브러리 사실 금지, 문서가 드는 이유 그대로 쓰기·주어 생략 금지, 일반화에 예외 함께 적기, senior 되풀이 금지, beginner 용어 풀이, 예제 = 본문 |
-| AC3 | 작성 지침 1유형 (근거 없는 빈도 주장) | `seed-check`를 실행하면 | ① 형식 검사가 "AI 코드에 흔하다"류 표현, 즉 AI를 주어로 한 빈도 주장(`AI[^.\n]{0,40}(흔하|흔한|흔히|자주|습관)`, 한 문장·한 줄 안)이 있는 절을 **경고** `① 빈도 주장: <절>`로 알린다. "자주 쓰인다"처럼 AI와 상관없는 사용 빈도 표현과 예제 코드는 잡지 않는다. 오류가 아니므로 CI 판정은 바뀌지 않는다. 200장 모두 이 경고가 0이다 (12-03 구현 때 기존 카드 4장이 걸려 고친다: mybatis/mybatis-test·mybatis/dynamic-sql·typescript/type-assertion·web/bean-validation, 1회차 판정 대상에 넣는다) |
+| AC3 | 작성 지침 1유형 (근거 없는 빈도 주장) | `seed-check`를 실행하면 | ① 형식 검사가 "AI 코드에 흔하다"류 표현, 즉 AI를 주어로 한 빈도 주장(`AI[^.\n]{0,40}(흔하|흔한|흔히|자주|습관)`, 한 문장·한 줄 안)이 있는 절을 **경고** `① 빈도 주장: <절>`로 알린다. "자주 쓰인다"처럼 AI와 상관없는 사용 빈도 표현과 예제 코드는 잡지 않는다. 오류가 아니므로 CI 판정은 바뀌지 않는다. 200장 모두 이 경고가 0이다 (12-03 구현 때 기존 카드 4장이 걸려 고친다: mybatis/mybatis-test·mybatis/dynamic-sql·typescript/type-assertion·web/bean-validation, 1회차 판정 대상에 넣는다. 범위를 넓히면 기존 카드 beginner 절 약 17장이 더 걸리는데 판정이 최신이라 #333으로 넘김) |
 | AC4 | 새 카드의 NCS 연결 | `seed-build`로 생성본을 만들면 | 새 카드는 frontmatter `ncs:`나 카테고리 기본 연결로 능력단위가 1개 이상 연결되고, `seed-build --check`를 통과한다 (K-2a AC2). PR 본문에 개발 NCS 세분류 4종(응용SW·DB·보안·IT테스트)에서 카드가 0건인 능력단위 수를 전·후로 적는다 (12-03 기준 43, 부록 B). 목표는 8개 이상 줄이는 것이다 |
 | AC5 | reference가 HTTP **403**을 주는 카드 (dev.mysql.com, #280) | 러너가 페이지를 받을 때 사람이 브라우저로 저장한 파일 `.harness/seed-source/saved/<host>/<URL 경로>`가 있으면 (예: `saved/dev.mysql.com/doc/refman/8.4/en/join.html`) | 그 파일을 원래 URL 기준으로 같은 방식(jsoup 본문 추출, 단락 고르기)으로 읽고 `open.via = "saved"`를 남긴다 (`-Pjudge=none` 포함). 403이 아닌 실패(404·네트워크·허용 목록 밖)이거나 저장본이 없으면 지금처럼 열림 실패다. UA는 바꾸지 않는다. `seed-check`는 저장본으로 연 카드 수를 요약에 보이고, 플래그 목록에 `(저장본)`을 붙인다. `.harness/`는 커밋하지 않는다. 사람이 할 일(저장할 URL 목록과 저장 방법 "웹페이지, HTML만")은 PR 본문과 9절에 있다 |
 | AC6 | 판정 공급자·카드 순서 | `-Pjudge=gemini`, `-Pcards=<category/slug,…>`를 주면 | ① `-Pjudge`는 `gms`(기본)·`gemini`·`none`을 받는다. `gemini`이면 `LLM_PROVIDER` 검사 대신 `GEMINI_API_KEY`가 있는지 보고(없으면 건너뜀), `llm.gemini.model`로 판정하며, 결과의 `model`·`respondedModel`에 Gemini 모델이 남는다. GMS `key-info`는 부르지 않는다. 프롬프트·나눠 판정(최대 30문장)·검증·재질문은 GMS와 같다. Gemini는 출력 스키마를 강제하지 않으므로(JSON 형식만 지정) 스키마 검증 실패도 기존 재질문 경로로 간다 ② `-Pcards`를 주면 그 목록만 **주어진 순서대로** 판정하고, `-Plimit=N`과 함께 주면 앞에서부터 N장만 판정한다. 목록에 없는 경로는 시작 전에 오류로 멈춘다. `-Pjudge=gemini`는 거르기(`-Pcards`·`-Pcard`·`-Pcategory`) 없는 전체 실행을 시작 전에 막는다 (러너는 저장된 판정 모델이 다르면 다시 판정하므로, 거르지 않으면 200장 전부를 결제 키로 판정한다) ③ 다 끝나면 장수·호출 수·입력/출력 토큰 합계를 출력한다. 기존 `-Pcard`·`-Pcategory`는 그대로 동작한다 |
@@ -119,10 +119,10 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 - [x] 새 55장 원고·예제·`ncs:` (①② 오류 0, 6칸·빈도 주장 경고 0, seedExampleTest 통과. 빈도 주장 기존 9장도 고침)
 - [x] SF-1 ✕ 4장·△ 3절·paging reference (AC9)
 - [x] `seed-build` 200장, `SeedConceptsTest` (AC1·AC10)
-- [ ] 사람: database 14장 저장본 (기존 9 + 새 5) → `-Pjudge=none`으로 열림 확인
-- [ ] Gemini 판정 (사람 요청: 보정 5장 → 시범 5장 → 1회차 110장 (`.harness/k3d/targets.txt`)) → 커밋
-- [ ] A 1회 수정 → 고친 카드만 2회차 판정 (AC8) → 커밋, 부록 C
-- [ ] 산출물 09 DS-01·DS-05, 08 갱신, follow-up 이슈 (8절 reference 재검토)
+- [x] database 14장 저장본 (12-03 사용자 지시로 Claude가 curl 기본 UA로 저장, 9절) → `-Pjudge=none` 14장 via=saved·chars ≥ 4,068
+- [x] Gemini 판정 (12-03 사용자 승인): 보정 5장(일치 78.8%) → 시범 5장 → 1회차 110장 + 판정 실패 재판정 (`6b20cff`)
+- [x] A 1회 수정 19장 → 2회차 19장 → 플래그 4 (`6b20cff`), 부록 C
+- [x] 산출물 09 DS-01·DS-05, 08 (비용·보정·사례), follow-up #332 reference 재검토 · #333 빈도 표현 기존 카드, #278 사례 댓글
 - [ ] reviewer 반영, Codex COMPLETE, PR CI 초록, B 확인 방법·@JoonseobKim
 - [ ] 상태 DONE
 
@@ -203,4 +203,71 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 
 ## 부록 C. SF-2에 넘기는 것
 
-> 구현 때 채운다. C-0 묶음별 장수(2차 새 카드 / SF-1 고친 카드 / SF-1 ✕ 4장) · C-1 남은 플래그 목록(오판 추정 표시) · C-2 A가 고친 문장(카드·절·문장·전 → 후·근거) · C-3 판정하지 못한 카드(판정 낡음)와 이유.
+> 12-03 A 작성. 출처: `data/seed/source-check.json`(K-3d 판정 결과)과 `node scripts/seed-check.mjs` 보고서 `③ 플래그 목록`. 판정 모델: K-3d가 판정한 카드는 `gemini-3.5-flash-lite`, 나머지는 K-3c `gpt-4.1-mini` 그대로. 근거 발췌를 보려면 `cd backend && ./gradlew seedSource -Pjudge=none`(LLM 없음) 뒤 다시 `seed-check`. database 14장은 저장본이 필요하다: `.harness/k3d/mysql-urls.txt`의 URL을 `.harness/seed-source/saved/dev.mysql.com/doc/refman/8.4/en/`에 저장한다 (브라우저 "웹페이지, HTML만" 또는 `curl -s -o <파일> <URL>`, 9절).
+
+### C-0. 묶음별 장수 (200장, 판정 낡음 0 · 판정 없음 0 · 저장본 14)
+
+| 구분 | 장수 | K-3d 판정 (Gemini) | ① 어긋남 | ② 근거 없음 | ③ 판정 실패 | ④ 열림 실패 |
+|---|---|---|---|---|---|---|
+| 2차 새 카드 | 55 | 55 | 0 | 1 | 3 | 0 |
+| SF-1 고친 카드 (부록 C (1) 36장) | 36 | 36 | 0 | 1 | 1 | 0 |
+| SF-1 ✕ 4장 | 4 | 2 (n-plus-one·composables는 예제만 바꿔 판정 그대로) | 0 | 2 | 0 | 0 |
+| 그 밖 (K-3c 카드) | 105 | 17 (빈도 주장·△·database 저장본·핸드북 TS) | 11 (K-3c gpt 오판 추정, K-3c 부록 B) | 5 | 1 | 0 |
+| 합계 | 200 | 110 | 11 | 9 | 5 | 0 |
+
+- 판정 흐름: 보정 5장(K-3c 카드, gpt-4.1-mini 대비 문장 판정 일치 205/260 = 78.8%, 판정 실패 0, 카드 플래그 일치 2/5, 결과는 되돌림) → 시범 5장 → 1회차 110장 (플래그 33, 판정 실패 12) → 판정 실패 재판정 2번 (판정 실패 4로 줄어듦) → 대상 110장의 플래그 26 중 A 한 번 수정 19장 → 2회차 19장 (플래그 4).
+- 비용(러너가 기록한 토큰 × 단가 $0.30/$2.50 per 1M, 생각 토큰이 빠졌으면 실제는 더 큼): 보정·시범 약 $0.10, 1회차 $1.19, 재판정 $0.26, 2회차 $0.23 → **약 $1.78**. GMS 크레딧은 쓰지 않았다.
+- 판정기가 바뀌면 플래그 카드도 달라진다 (보정 5장 중 3장 플래그가 엇갈림, 어긋난 판정 대부분이 ADVICE ↔ SUPPORTED·NOT_FOUND 경계). SF-2는 판정 모델을 보고 읽는다.
+
+### C-1. 남은 플래그 25장
+
+| 카드 | 구분 | 묶음 | 판정 모델 | 이유 | B가 볼 것 |
+|---|---|---|---|---|---|
+| database/subquery | 2차 새 카드 | ② | Gemini | 근거 없음 9/24 | reference가 서브쿼리 **개요** 페이지(링크만 허용)라 IN·EXISTS 세부가 없다. 세부 사실은 A 수정에서 권고형으로 바꿨다. 남은 근거 없음 문장이 사실인지만 본다 |
+| cs/process-thread | 2차 새 카드 | ③ | Gemini | 판정 실패 (조각 응답에 sentences 배열 없음, 3번 시도) | 판정 없음 → 직접 읽기 (SF-2 AC2). Oracle 튜토리얼(링크만) |
+| react/lifting-state-up | 2차 새 카드 | ③ | Gemini | 판정 실패 (같음) | 직접 읽기 |
+| security/refresh-token | 2차 새 카드 | ③ | Gemini | 판정 실패 (없는 단락 번호, 2회차·재실행 같음) | 직접 읽기. 1회차 근거 없음 35/41은 단락 고르기 문제(RFC 6749 162k자)였고 A가 RFC 용어로 고쳤다 |
+| database/group-by-aggregate | SF-1 고친 카드 | ② | Gemini (저장본) | 근거 없음 18/34 | SF-1에서 B가 브라우저로 "이상 없음" 확인 → A 수정 안 함. 판정기가 저장본 단락에서 근거를 못 찾은 문장 |
+| cs/utf8-unicode | SF-1 고친 카드 | ③ | Gemini | 판정 실패 (없는 단락 번호 12, 3번 시도) | 직접 읽기 |
+| cs/dns | SF-1 ✕ 4장 | ② | Gemini | 근거 없음 21/59 | **reference 한계 (#332)**: MDN 페이지에 A·CNAME·TTL·`dig`가 없다. SF-1이 요구한 핵심 문장이라 A가 지우지 않았다 (유지 16문장). ✕ 다시 쓰기가 풀렸는지 본다 |
+| web/filter-interceptor | SF-1 ✕ 4장 | ② | Gemini | 근거 없음 27/45 | **reference 한계 (#332)**: filters.html에 인터셉터 설명이 없다. 인터셉터 호출 순서 문장 유지 24 |
+| java/switch-expression-instanceof | 그 밖 | ③ | Gemini | 판정 실패 (sentences 배열 없음, 3번 시도) | 직접 읽기 (빈도 주장 한 문장만 바꿨다) |
+| database/index · database/join | 그 밖 | ② | Gemini (저장본) | 근거 없음 9/25 · 13/29 | SF-1 "이상 없음" 확인 카드 → A 수정 안 함 |
+| cs/tcp-udp · security/security-test · web/response-entity | 그 밖 | ② | gpt-4.1-mini | K-3c 그대로 (34/55 · 18/51 · 14/45) | SF-1에서 확인함 (K-3c 부록 B ②). K-3d는 다시 판정하지 않음 |
+| cs/tls-https · java/optional·record·sealed-class·text-block-var · javascript/equality-truthy · react/list-key·use-context·use-state · tooling/package-json · vue/pinia-store | 그 밖 | ① | gpt-4.1-mini | K-3c 그대로 | K-3c 부록 B·SF-1 A-1에서 **판정기 오판 확인**. K-3d는 다시 판정하지 않음 |
+
+### C-2. A가 고친 카드 (1회차 뒤 한 번, 19장)
+
+> 문장별 "전 → 후"는 커밋 `6b20cfff`(feat(K-3d): AC7·AC8 …)의 diff에 있다 (`git show 6b20cfff -- data/seed/concepts/<category>/<slug>.md`). 아래는 카드별 요약이다. 수정 원칙은 `.harness/k3d/fix-guide.md`와 같다: 단락에 있는 사실로 고침 / 지움 / 권고형으로 바로잡음 / 그대로 둠(SF-1 사람 확인, reference 한계).
+
+| 카드 | 1회차 | 고침 · 지움 · 권고형 · 유지 | 2회차 | 메모 |
+|---|---|---|---|---|
+| cs/http-status-codes | 근거 없음 49/55 | 36 · 6 · 3 · 4 | 근거 없음 4, 플래그 없음 | reference를 `rfc9110.html#section-15`로 (15절 단락이 먼저 들어감). 401·403·404·409 문장은 15.5절이 단락 예산 밖이라 근거 없이 유지 |
+| web/rest-http-methods | 근거 없음 20/44 | 20 · 0 · 0 · 0 | 9, 없음 | reference `rfc9110.html#section-9`. SF-1이 고친 "POST는 안전하지 않은 메서드라"는 그대로 |
+| cs/uri-url | 근거 없음 36/54 | 27 · 2 · 4 · 3 | 7, 없음 | RFC 영어 용어 백틱으로 단락 맞춤 |
+| cs/websocket | 근거 없음 34/44 | 26 · 7 · 0 · 1 | 2, 없음 | 기본 포트·종료 코드 1000·125바이트 등 단락 밖 세부는 지움 |
+| cs/base64 | 근거 없음 30/49 | 20 · 3 · 6 · 1 (SF-1) | 7, 없음 | 자바 API 문장은 권고형 |
+| security/refresh-token | 근거 없음 35/41 | 31 · 4 · 0 · 0 | 판정 실패 | RFC 6749 1.4·1.5·6·10.4절 용어 |
+| security/security-headers | 근거 없음 10/27 | 10 · 0 · 0 · 0 | 1, 없음 | |
+| security/authorize-http-requests | 근거 없음 17/41 | 16 · 1 · 0 · 0 | 2, 없음 | |
+| security/method-security | 근거 없음 23/43 | 21 · 0 · 1 · 1 (SF-1) | 7, 없음 | "같은 클래스 내부 호출 미적용"(reference 밖) → 문서의 "애너테이션 없는 메서드는 보호되지 않는다"로 |
+| security/oauth2-login | 근거 없음 18/37 | 13 · 1 · 0 · 4 (SF-1) | 6, 없음 | 카카오·네이버 예는 CommonOAuth2Provider에 없어 provider 설정 설명으로 |
+| database/subquery | 근거 없음 19/29 | 4 · 3 · 12 · 0 | 9/24, **플래그** | 개요 페이지라 세부 사실(NOT IN + NULL 등)을 권고형으로 |
+| tooling/eslint | 근거 없음 18/41 | 16 · 0 · 2 · 0 | 3, 없음 | A가 23행 "`ignores`만 있는 객체는 모든 파일에 적용"(틀림)을 "`files`를 적지 않은 객체는 기본 대상 전체에 적용"으로 고침 |
+| typescript/tsconfig | 근거 없음 29/48 | 22 · 7 · 0 · 0 | 3, 없음 | 페이지에 없는 tsc 단독 실행·`--project`·jsconfig 문장 지움 |
+| java/access-modifiers | 근거 없음 10/27 | 8 · 2 · 0 · 0 | 1, 없음 | protected 생성자 문장에 익명 클래스 예외를 같은 문장에 (오판 추정이던 과일반화) |
+| cs/race-condition | 근거 없음 34/49 | 14 · 11 · 7 · 2 (SF-1) | 2, 없음 | JLS 17장 happens-before 기준으로 다시 씀 |
+| javascript/optional-chaining-nullish | 어긋남 1 | 1 · 3 · 2 · 1 (오판 추정) | 어긋남 0, 없음 | body 10 "`fn?.()`" 어긋남은 단락 9·35가 지지 → 오판 추정, 고치지 않음 |
+| spring/transactional | 근거 없음 13/35 | 6 · 4 · 3 · 0 | 2, 없음 | beginner "AI가 만든 서비스 클래스에서 … 자주 봐요"도 빈도 없이 (#333) |
+| cs/dns | 근거 없음 19/60 | 2 · 1 · 0 · 16 (reference 한계) | 21/59, **플래그** | #332 |
+| web/filter-interceptor | 근거 없음 25/44 | 0 · 0 · 1 · 24 (reference 한계) | 27/45, **플래그** | #332 |
+
+- 판정 단락 맞추기: 1회차 근거 없음의 주원인은 판정에 보낼 단락(`PassageSelector`, 12,000자, 카드와 겹치는 영어 낱말 수 순)이 긴 페이지에서 주제를 놓친 것이었다 (숫자만인 낱말은 세지 않아 상태 코드가 단락을 못 끌어옴). 수정 에이전트가 선택 로직을 흉내 내 근거 단락에 있는 영어 용어를 문장에 백틱·괄호로 넣었다. 학습자가 읽기에 영어가 과하면 리뷰에서 줄인다.
+- 옛 RFC(3986·6455·6749·4648)의 `rfcN.html` 판은 단락이 2,600자 덩어리로 뭉개지고 절 조각도 동작하지 않아 reference를 바꾸지 않았다 (RFC 9110만 xml2rfc v3 HTML).
+
+### C-3. 판정 결과가 없는 카드 (판정 실패 5장, 판정 낡음 0)
+
+| 카드 | 이유 | SF-2 |
+|---|---|---|
+| cs/process-thread · react/lifting-state-up · java/switch-expression-instanceof | Gemini 응답에 `sentences` 배열이 없음 (JSON 형식만 지정, 스키마 강제 없음). 3번 시도 | AC2 직접 읽기 |
+| cs/utf8-unicode · security/refresh-token | 없는 단락 번호를 근거로 적음 (검증 실패). 3번 시도 | AC2 직접 읽기 |
