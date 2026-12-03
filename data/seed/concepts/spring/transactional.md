@@ -40,8 +40,8 @@ reference: https://docs.spring.io/spring-framework/reference/data-access/transac
 스프링에서는 메서드 위에 `@Transactional`을 붙이기만 하면 이 묶음 처리를 스프링이 대신 해 줘요. 트랜잭션을 시작하고 끝내는 코드를 내가 직접 쓰지 않아도 돼요.
 
 ## 용어
-- 롤백: 현재 트랜잭션을 되돌리는 것으로, 어떤 예외가 자동 롤백을 일으킬지는 롤백 규칙으로 정해요.
-- 선언적: 롤백 규칙 같은 트랜잭션 동작을 자바 코드가 아니라 설정으로 적어 두는 방식이에요.
+- 롤백: 도중에 문제가 생겼을 때 그때까지 한 변경을 처음 상태로 되돌리는 거예요.
+- 선언적: 트랜잭션을 시작하고 끝내는 코드를 직접 쓰지 않고, `@Transactional` 같은 표시로 "이렇게 처리해 줘"라고 알려 두는 방식이에요.
 
 ## 언제 보게 되나요
 저장·수정·삭제를 여러 번 하는 서비스 메서드 위에서 `@Transactional`을 보게 돼요.
@@ -56,7 +56,7 @@ reference: https://docs.spring.io/spring-framework/reference/data-access/transac
 ## 순서
 1. 호출이 들어오면 트랜잭션 애스펙트가 먼저 트랜잭션을 연다.
 2. 실제 메서드 본문이 실행되고, 정상으로 끝나면 커밋한다.
-3. unchecked 예외가 나면 롤백한다.
+3. unchecked 예외(`RuntimeException`·`Error`)가 나면 롤백한다.
 
 트랜잭션 애스펙트가 메서드 호출을 감싸는 AOP advice로 동작하기 때문에, 본문보다 먼저 시작하고 본문이 끝난 뒤에 커밋·롤백을 정할 수 있다.
 
@@ -75,7 +75,7 @@ reference: https://docs.spring.io/spring-framework/reference/data-access/transac
 
 ## 위험과 한계
 - 스프링은 고급 애플리케이션 서버처럼 원격 호출을 넘어 트랜잭션 컨텍스트를 전파하지 않는다. 문서도 보통은 트랜잭션이 원격 호출에 걸치지 않기를 원한다고 말한다.
-- 기본 롤백 규칙을 모르고 checked 예외를 던지면 실패했는데도 커밋되는 상황이 생긴다. 업무 예외에 맞게 규칙을 조정하는 일이 흔하다.
+- checked 예외는 기본 규칙으로 롤백되지 않으므로, 롤백이 필요한 업무 예외는 규칙에 넣었는지 확인한다.
 
 ## example
 
@@ -87,7 +87,8 @@ public class OrderService {
     public void placeOrder(OrderRequest req) {
         orderMapper.insert(req);
         stockMapper.decrease(req.productId(), req.quantity());
-        // 여기서 예외가 나면 insert도 롤백된다
+        // 여기서 RuntimeException이 나면 insert도 롤백된다.
+        // checked 예외는 rollbackFor로 정하지 않으면 커밋된다
     }
 }
 ```

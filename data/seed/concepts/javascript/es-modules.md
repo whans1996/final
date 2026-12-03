@@ -33,7 +33,7 @@ ES 모듈은 코드를 파일별 상자에 나눠 담고, 상자 밖으로 내�
 
 ## summary-senior
 
-파일마다 스코프를 닫고 의존을 `import` 문으로 드러내 전역 이름 충돌을 막는 설계다. 대신 `export`는 최상위에서만 쓸 수 있고, 브라우저에서는 웹 서버를 거쳐 불러와야 한다는 제약을 받아들인다.
+파일마다 스코프를 닫고 의존을 `import` 문으로 드러내 전역 이름 충돌을 막는 설계다. 대신 모듈 안의 이름은 전역·콘솔에서 바로 볼 수 없고, 일반 스크립트를 모듈로 옮기면 엄격 모드로 동작이 달라질 수 있다.
 
 ## body-beginner
 
@@ -122,7 +122,7 @@ export async function showProfile(id) {
 
 export async function openChart(el) {
   // 차트 모듈은 버튼을 눌렀을 때만 불러온다
-  const chart = await import("./chart.js");
+  const chart = await import("./chart.js"); // views/chart.js (이 예제에는 없음)
   chart.draw(el);
 }
 ```

@@ -46,6 +46,7 @@ URL 대신 스키마 필드 단위로 핸들러를 나눠, 클라이언트가 �
 - Query·Mutation: 데이터를 읽는 요청과 바꾸는 요청이에요.
 - 필드 인자: `bookById(id: 1)`의 `id`처럼 필드를 부를 때 함께 넘기는 값이에요.
 - `@Argument`: 그 필드 인자를 메서드 파라미터로 받게 하는 표시예요.
+- 애너테이션: `@QueryMapping`처럼 메서드 위에 붙이는 표시예요.
 
 ## 언제 보게 되나요
 GraphQL API를 쓰는 스프링 프로젝트를 열면 `.graphqls` 스키마 파일과 `@QueryMapping`이 붙은 컨트롤러가 짝으로 보여요. 메서드 이름과 스키마 필드 이름을 나란히 놓고 보면 연결이 보여요.
@@ -75,13 +76,12 @@ GraphQL API를 쓰는 스프링 프로젝트를 열면 `.graphqls` 스키마 파
 핸들러를 URL이 아니라 스키마 필드에 묶어, 응답 모양을 클라이언트의 선택에 맡기고 서버는 필드별 계산만 책임진다. `@QueryMapping` 같은 지름길은 `@SchemaMapping`의 `typeName`을 미리 정한 메타 애너테이션일 뿐이라 규칙은 하나로 유지된다.
 
 ## 다른 선택지
-- 부분 수정처럼 "생략"과 "null"을 구분해야 하면 `@Argument` 대신 생략 여부 플래그를 함께 주는 인자 타입이나 `@Arguments` 전체 맵을 고른다.
+- 부분 수정처럼 "생략"과 "null"을 구분해야 하면 `@Argument` 대신 `ArgumentValue`로 받는다.
 - 입력을 객체 대신 좁은 인터페이스로 받고 싶으면, Spring Data가 클래스패스에 있을 때 `@ProjectedPayload` 프로젝션 인터페이스를 쓴다.
 - 하위 필드를 묶어 불러올 때는 `@BatchMapping`이 간단한 경우의 지름길이고, 부모 호출의 인자나 문맥이 필요하면 `BatchLoaderRegistry`를 쓴다.
 - `Query` 아래 작업이 너무 많아지면 스키마에 네임스페이스 타입을 두고 클래스 수준 `@SchemaMapping`으로 나누는 방법도 있다.
 
 ## 위험
-- 1.2 이전에는 이름 없는 `@Argument Map<String, Object>`가 인자 전체 맵을 돌려줬고, 1.2 이후에는 그 인자 하나의 원본 값을 준다. 옛 예제를 옮겨 올 때는 전체 맵이 필요한 자리를 `@Arguments`로 바꾼다.
 - Hibernate Validator는 Kotlin 코루틴 메서드와 호환되지 않아 파라미터를 살피다 실패한다. 코틀린으로 옮길 때 `@Valid` 인자 검증을 조심해서 본다.
 - 컨트롤러 안 예외는 `@GraphQlExceptionHandler` 메서드로 `GraphQLError`를 만들어 돌려줄 수 있다.
 

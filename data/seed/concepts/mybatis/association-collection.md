@@ -7,7 +7,7 @@ reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
 
 ## summary
 
-`<association>`은 객체 하나(has-one, 글의 작성자), `<collection>`은 객체 목록(글의 댓글들)을 결과 매핑 안에 채운다. 둘 다 다른 select를 부르는 중첩 select와, 조인 결과를 resultMap으로 나누는 중첩 결과 중 하나로 쓴다.
+`<association>`은 객체 하나(has-one, 블로그의 작가), `<collection>`은 객체 목록(블로그의 글들)을 결과 매핑 안에 채운다. 둘 다 다른 select를 부르는 중첩 select와, 조인 결과를 resultMap으로 나누는 중첩 결과 중 하나로 쓴다.
 
 ## body
 
@@ -23,7 +23,7 @@ reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
 
 ## summary-beginner
 
-게시글 객체 안에 "작성자 한 명"을 넣는 칸이 association, "댓글 여러 개"를 넣는 칸이 collection이에요. 따로 물어봐서 채울지, 한 번에 합쳐 받은 표에서 나눠 채울지 고를 수 있어요.
+블로그 객체 안에 "작가 한 명"을 넣는 칸이 association, "글 여러 개"를 넣는 칸이 collection이에요. 따로 물어봐서 채울지, 한 번에 합쳐 받은 표에서 나눠 채울지 고를 수 있어요.
 
 ## summary-junior
 
@@ -31,13 +31,14 @@ reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
 
 ## summary-senior
 
-연관 객체를 별도 구문으로 읽을지 조인 결과에서 나눌지를 매핑 선언만으로 바꿀 수 있게 했다. 중첩 select는 구문이 단순한 대신 실행 횟수가 늘고, 중첩 결과는 한 번에 읽는 대신 별칭·id·접두어 관리를 떠안는다.
+연관 객체를 별도 구문으로 읽을지 조인 결과에서 나눌지를 `select`↔`resultMap` 속성으로 고르게 했다. 다만 중첩 결과는 SQL(조인·별칭)도 함께 바꿔야 한다. 중첩 select는 구문이 단순한 대신 실행 횟수가 늘고, 중첩 결과는 한 번에 읽는 대신 별칭·id·접두어 관리를 떠안는다.
 
 ## body-beginner
 
-택배 상자 안에 작은 상자를 넣는 모습을 떠올려 보세요. 큰 상자(게시글)에는 작가 상자 하나(association)와 댓글 상자 여러 개(collection)가 들어가요. 작은 상자를 채우는 방법은 두 가지예요. 작가 정보를 따로 한 번 더 물어보고 받아서 넣는 방법(중첩 select), 그리고 처음부터 게시글과 작가를 합친 큰 표를 받아 칸을 나눠 넣는 방법(중첩 결과)이에요.
+택배 상자 안에 작은 상자를 넣는 모습을 떠올려 보세요. 큰 상자(블로그)에는 작가 상자 하나(association)와 글 상자 여러 개(collection)가 들어가요. 작은 상자를 채우는 방법은 두 가지예요. 작가 정보를 따로 한 번 더 물어보고 받아서 넣는 방법(중첩 select), 그리고 처음부터 블로그와 작가를 합친 큰 표를 받아 칸을 나눠 넣는 방법(중첩 결과)이에요.
 
 ## 용어
+- **resultMap**: SQL 결과의 칸을 자바 객체의 어느 속성에 담을지 적어 둔 대응표예요.
 - **has-one**: "하나를 가진다"는 관계예요. 블로그는 작가 한 명을 가져요.
 - **javaType / ofType**: 채울 객체의 자바 타입이에요. ofType은 목록 안에 든 요소의 타입이에요.
 - **중첩 select**: 연관 객체를 다른 SELECT 구문을 한 번 더 실행해 채우는 방법이에요.
@@ -69,15 +70,14 @@ AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection
 ## body-senior
 
 ## 설계 의도
-`<association>`과 `<collection>`은 같은 속성 체계를 쓰고, collection만 `ofType`이 더해진다. 그래서 has-one과 목록을 같은 방식으로 익히고, 채우는 전략(중첩 select·중첩 결과)은 속성 하나로 바꿀 수 있다. `resultMap` 속성은 다른 select를 호출하는 대신 쓰는 대체 방법으로, 조인한 ResultSet에서 반복되는 데이터를 결과맵을 "연결"해 다루게 한다.
+`<association>`과 `<collection>`은 같은 속성 체계를 써서 has-one과 목록을 같은 방식으로 익히게 한다. 채우는 전략은 `select`↔`resultMap` 속성으로 고르지만, 중첩 결과는 SQL(조인·별칭)도 함께 바꿔야 한다. `resultMap` 속성은 다른 select를 호출하는 대신 쓰는 대체 방법으로, 조인한 ResultSet에서 반복되는 데이터를 결과맵을 "연결"해 다루게 한다.
 
 ## 다른 선택지와 기준
 - 매핑을 재사용해야 하면 외부 resultMap + `columnPrefix`, 한 곳에서만 쓰면 안쪽에 내포한 매핑이 읽기 쉽다. 문서는 재사용성을 원하면 긴 형태를 쓸 수 있다고 소개한다.
-- 한 건만 읽는 상세 화면이고 연관 구문을 따로 재사용하고 싶다면 중첩 select로 구문을 작게 두는 선택도 있다. 목록을 다룰 때는 조인 + 중첩 결과를 먼저 검토하기를 권한다.
+- 한 건만 읽는 상세 화면이고 연관 구문을 따로 재사용하고 싶다면 중첩 select로 구문을 작게 두는 선택도 있다.
 
 ## 위험
 - 문서도 복잡한 association·collection 매핑은 어려운 주제라고 인정한다. 단계를 한 번에 깊게 쌓지 말고 조금씩 늘리며 테스트로 확인하는 편이 좋다.
-- 공동 작가 컬럼은 `co_author_id`처럼 작가 매핑에 정의한 컬럼명과 다르다. 그래서 같은 `authorResult`를 재사용하려면 `columnPrefix`를 명시해야 하고, 빠뜨리면 공동 작가 쪽이 의도한 컬럼을 읽지 못한다.
 
 ## example
 
@@ -93,6 +93,7 @@ AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection
     <id property="id" column="blog_id"/>
     <result property="title" column="blog_title"/>
     <association property="author" resultMap="authorResult"/>
+    <!-- 중첩 select로 채우면: <association property="author" column="author_id" javaType="Author" select="selectAuthor"/> -->
     <association property="coAuthor" resultMap="authorResult" columnPrefix="co_"/>
     <collection property="posts" ofType="Post">
       <id property="id" column="post_id"/>
