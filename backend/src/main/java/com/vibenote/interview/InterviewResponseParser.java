@@ -100,7 +100,7 @@ public final class InterviewResponseParser {
     }
 
     /** 공백을 다듬은 문자열. 문자열이 아니거나 비었으면 null. */
-    private static String string(JsonNode node) {
+    static String string(JsonNode node) {
         if (node == null || !node.isString()) {
             return null;
         }
@@ -126,7 +126,7 @@ public final class InterviewResponseParser {
     }
 
     /** {@code notMineOnly}면 담당 밖 파일({@link InterviewPrompts.Input#notMineFileNos()}) 근거만 남긴다. */
-    private static List<InterviewEvidence> evidence(
+    static List<InterviewEvidence> evidence(
             JsonNode node, InterviewPrompts.Input input, boolean notMineOnly) {
         List<InterviewEvidence> result = new ArrayList<>();
         if (node == null || !node.isArray()) {
@@ -174,7 +174,7 @@ public final class InterviewResponseParser {
         return new InterviewEvidence(file.getId(), file.getPath(), start, end);
     }
 
-    private static List<Long> conceptIds(JsonNode node, Set<Long> allowed) {
+    static List<Long> conceptIds(JsonNode node, Set<Long> allowed) {
         Set<Long> ids = new LinkedHashSet<>();
         if (node == null || !node.isArray()) {
             return List.of();

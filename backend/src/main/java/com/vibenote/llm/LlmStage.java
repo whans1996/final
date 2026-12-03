@@ -20,6 +20,8 @@ public enum LlmStage {
     INTERVIEW,
     /** 분석 파이프라인 밖, 사용자 요청 시 면접 답변 피드백 (I-1b). */
     INTERVIEW_FEEDBACK,
+    /** 분석 파이프라인 밖, 사용자 요청 시 프로젝트 소개 스크립트·기술 선택 이유 (I-2). */
+    PITCH,
     /** 분석 밖, 시드 카드 검수 ③출처 대조 판정 (K-3b). 수동 러너({@code seedSource})만 쓴다. */
     SEED_SOURCE;
 
