@@ -29,7 +29,7 @@ Vite 프록시는 화면 쪽 개발 서버가 "이 요청은 백엔드 담당이
 
 ## summary-junior
 
-`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin: true`로 Host 헤더를 대상에 맞추고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.
+`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin: true`로 요청의 출처 정보를 대상 서버에 맞추고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.
 
 ## summary-senior
 
@@ -40,19 +40,22 @@ Vite 프록시는 화면 쪽 개발 서버가 "이 요청은 백엔드 담당이
 Vite 프록시는 회사 안내 데스크와 비슷해요. 손님(브라우저)은 안내 데스크(Vite 개발 서버, 보통 `localhost:5173`)에만 말을 걸고, 안내 데스크가 "이건 백엔드 부서 일이네요" 하고 `localhost:8080`으로 대신 전달해 줘요. 그래서 화면 코드에는 `fetch('/api/users')`처럼 앞부분 경로만 쓰고, 백엔드 주소는 `vite.config.js` 한 곳에만 적어요. 개발 중 다른 출처 요청 때문에 생기는 문제는 `web/cors` 카드에서 따로 다뤄요.
 
 ## 용어
+- Vite: Vue·React 프로젝트의 개발 서버를 띄우고 빌드해 주는 도구예요.
+- localhost:5173: 내 컴퓨터(localhost)의 5173번 출입구(포트)예요. 백엔드는 보통 다른 번호(예: 8080)를 써요.
+- fetch: 브라우저에서 주소로 요청을 보내는 JavaScript 함수예요.
 - 프록시: 요청을 받아 다른 서버에 대신 전달해 주는 중간 서버예요.
 - 개발 서버: `npm run dev`로 띄우는, 코드를 고치면 바로 화면에 반영해 주는 서버예요.
 - target: 요청을 넘겨받을 실제 서버 주소예요.
 - 경로(path): 주소에서 `/api/users`처럼 도메인 뒤에 오는 부분이에요.
 
 ## 언제 보나요
-AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { '/api': ... } }`가 있으면 이 기능이에요. `npm run dev`로 실행할 때만 동작한다는 점을 기억해 두세요.
+AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { '/api/': ... } }`가 있으면 이 기능이에요. `npm run dev`로 실행할 때만 동작한다는 점을 기억해 두세요.
 
 ## body-junior
 
 ## 순서
 1. 브라우저가 `http://localhost:5173/api/users`로 요청한다.
-2. Vite 개발 서버가 경로 `/api/users`를 `server.proxy`의 키와 비교한다. `/api`로 시작하므로 그 규칙을 고른다.
+2. Vite 개발 서버가 경로 `/api/users`를 `server.proxy`의 키와 비교한다. `/api/`로 시작하므로 그 규칙을 고른다.
 3. `rewrite`가 있으면 경로를 바꾼다. 없으면 `/api/users` 그대로다.
 4. `target`(예: `http://localhost:8080`)으로 요청을 넘기고, 받은 응답을 브라우저에 돌려준다. 이 요청은 Vite가 변환하지 않는다.
 
@@ -60,14 +63,14 @@ AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { 
 경로 앞부분으로 규칙을 고르므로 화면 코드는 상대 경로만 알면 되고, 백엔드가 `/api`로 시작하는 경로를 그대로 쓰면 `rewrite` 없이 넘길 수 있다. 백엔드 경로에 `/api`가 없다면 `rewrite`로 떼어 낸다. 예제의 `/legacy` 규칙이 그 경우다.
 
 ## 주의
-- `changeOrigin`은 Vite가 확장한 http-proxy-3의 옵션이다. 대상 서버가 Host 헤더를 보고 동작하면 `true`로 둔다.
+- `changeOrigin`은 Vite가 확장한 http-proxy-3의 옵션으로, Vite 문서 예제는 객체 형식 규칙에 함께 쓴다.
 - 키는 앞부분 일치라서 `'/api'`는 `/apis/...` 경로도 잡는다. 겹치지 않게 `'/api/'`처럼 끝에 슬래시를 붙이거나 `^`로 시작하는 정규식 키를 쓴다.
 - 설정한 `server.port`가 이미 쓰이고 있으면 Vite가 다음 빈 포트로 옮겨 가므로, 접속 주소가 바뀌었는지 터미널 출력을 확인한다.
 
 ## body-senior
 
 ## 설계 의도
-브라우저가 개발 서버 한 출처만 보게 하고, 경로 앞부분으로 요청을 나눠 백엔드에 넘긴다. 백엔드 주소가 설정 파일 한 곳에 모이므로 화면 코드는 환경과 상관없이 같은 상대 경로를 쓴다. 대가는 이 연결이 개발 서버에만 있다는 점이다. 배포 환경에서는 같은 경로 규칙을 다른 곳에서 다시 만들어야 하고, 두 규칙이 어긋나면 개발에서만 되는 코드가 생긴다.
+대가는 이 연결이 개발 서버에만 있다는 점이다. 배포 환경에서는 같은 경로 규칙을 다른 곳에서 다시 만들어야 하고, 두 규칙이 어긋나면 개발에서만 되는 코드가 생긴다.
 
 ## 다른 선택지
 - 규칙이 커지면 `configure: (proxy, options) => { ... }`로 http-proxy-3 인스턴스에 직접 접근할 수 있다.
@@ -75,7 +78,6 @@ AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { 
 - 프록시 대신 `server.cors`로 개발 서버의 CORS를 열 수도 있지만, `true`로 두면 어떤 웹사이트든 개발 서버에 요청해 소스 코드를 받아 갈 수 있다. 문서는 허용 출처를 명시한 목록을 권한다.
 
 ## 위험
-- Vite는 웹소켓 요청의 출처를 확인하지 않고 넘긴다. 대상 서버가 Origin 헤더를 검사해야 하며, `rewriteWsOrigin`을 켜면 그 검사가 우회된다.
 - `server.allowedHosts`를 `true`로 두면 DNS 리바인딩으로 다른 사이트가 개발 서버의 소스를 내려받을 수 있다. 명시적인 호스트 목록을 쓰기를 권한다.
 
 ## example

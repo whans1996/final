@@ -704,7 +704,7 @@ String label = createdAt.format(DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm"))
 -- data/seed/concepts/java/junit5.md
 ('JUnit 테스트 기본 (@Test·@BeforeEach·단언)', 'java', 'BEGINNER',
  'JUnit(Jupiter) 테스트 클래스는 `@Test` 메서드와 `@BeforeEach`·`@AfterEach` 같은 생명주기 메서드로 이루어진다. 이 메서드들은 public일 필요가 없지만 private이면 안 되고 값을 반환하지 않는다.',
- 'JUnit은 내가 만든 코드가 맞게 동작하는지 대신 확인해 주는 채점기예요. 확인할 내용을 `@Test` 메서드에 적고, 매번 필요한 준비는 `@BeforeEach` 메서드에 적어요.', '`@Test` 메서드와 `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll` 생명주기 메서드는 private·abstract가 아니어야 하고 void로 선언한다. 상위 클래스·인터페이스에서 물려받은 메서드도 실행된다.', 'JUnit은 테스트 클래스와 메서드에 public을 요구하지 않아 선언을 간결하게 했다. 대신 상위 클래스에서 물려받은 테스트·필드도 하위 클래스에 적용되므로 상속 구조가 실행 범위를 넓힌다는 점을 감안해야 한다.',
+ 'JUnit은 내가 만든 코드가 맞게 동작하는지 대신 확인해 주는 채점기예요. 확인할 내용을 `@Test` 메서드에 적고, 매번 필요한 준비는 `@BeforeEach` 메서드에 적어요.', '`@Test` 메서드와 `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll` 생명주기 메서드는 private·abstract가 아니어야 하고 값을 반환하지 않는다(`@TestFactory`만 예외). 상위 클래스·인터페이스에서 물려받은 메서드도 실행된다.', 'JUnit은 테스트 클래스와 메서드에 public을 요구하지 않는다. 대신 상위 클래스에서 물려받은 테스트·필드도 하위 클래스에 적용되므로 상속 구조가 실행 범위를 넓힌다는 점을 감안해야 한다.',
  '## 핵심
 - `@Test`가 붙은 메서드가 테스트 메서드이고, `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll`이 붙은 메서드가 생명주기 메서드다.
 - 테스트 메서드와 생명주기 메서드는 abstract이면 안 되고 값을 반환하지 않는다. 값을 반환해야 하는 `@TestFactory` 메서드만 예외다.
@@ -723,6 +723,8 @@ String label = createdAt.format(DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm"))
 - 테스트 메서드: `@Test`가 붙은 메서드예요. 하나가 확인 항목 하나예요.
 - 생명주기 메서드: `@BeforeEach`·`@AfterEach`처럼 테스트 앞뒤에 준비·정리를 맡는 메서드예요.
 - 단언(assertion): `assertEquals`처럼 "이 값이어야 한다"고 확인하는 문장이에요.
+- void: 돌려주는 값이 없다는 뜻이에요.
+- public·private: 다른 곳에서 볼 수 있는지 정하는 표시(접근 제어자)예요. public은 모두에게 열려 있고 private은 그 클래스 안에서만 보여요.
 - package-private: 접근 제어자를 아무것도 붙이지 않은 상태예요.
 
 ## 언제 보게 되나
@@ -730,6 +732,7 @@ String label = createdAt.format(DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm"))
 - 테스트 메서드와 생명주기 메서드는 abstract가 아니어야 하고 값을 반환하지 않는다. `@TestFactory`만 값을 반환해야 한다.
 - 접근 제어: 클래스와 메서드는 public이 아니어도 되지만 private이면 안 된다. 다른 패키지의 클래스가 이 테스트 클래스를 상속하거나 모듈 경로에서 테스트하는 등 기술적인 이유가 있을 때만 public을 붙이기를 권한다.
 - `@Disabled("이유")`를 붙인 테스트는 건너뛴다. `assumeTrue(조건)`의 조건이 거짓이면 그 테스트는 실패가 아니라 중단(aborted)으로 끝나고 뒤의 코드는 실행되지 않는다.
+- `assertThrows(예외.class, () -> 코드)`로 코드가 그 예외를 던지는지 확인한다.
 
 ## 순서
 - `@BeforeAll`(static) → 테스트마다 [`@BeforeEach` → `@Test` → `@AfterEach`] → `@AfterAll`(static) 순으로 놓는 것이 표준 테스트 클래스의 모양이다.
@@ -2442,6 +2445,7 @@ spring:
 - Query·Mutation: 데이터를 읽는 요청과 바꾸는 요청이에요.
 - 필드 인자: `bookById(id: 1)`의 `id`처럼 필드를 부를 때 함께 넘기는 값이에요.
 - `@Argument`: 그 필드 인자를 메서드 파라미터로 받게 하는 표시예요.
+- 애너테이션: `@QueryMapping`처럼 메서드 위에 붙이는 표시예요.
 
 ## 언제 보게 되나요
 GraphQL API를 쓰는 스프링 프로젝트를 열면 `.graphqls` 스키마 파일과 `@QueryMapping`이 붙은 컨트롤러가 짝으로 보여요. 메서드 이름과 스키마 필드 이름을 나란히 놓고 보면 연결이 보여요.', '## 핵심
@@ -2463,13 +2467,12 @@ GraphQL API를 쓰는 스프링 프로젝트를 열면 `.graphqls` 스키마 파
 핸들러를 URL이 아니라 스키마 필드에 묶어, 응답 모양을 클라이언트의 선택에 맡기고 서버는 필드별 계산만 책임진다. `@QueryMapping` 같은 지름길은 `@SchemaMapping`의 `typeName`을 미리 정한 메타 애너테이션일 뿐이라 규칙은 하나로 유지된다.
 
 ## 다른 선택지
-- 부분 수정처럼 "생략"과 "null"을 구분해야 하면 `@Argument` 대신 생략 여부 플래그를 함께 주는 인자 타입이나 `@Arguments` 전체 맵을 고른다.
+- 부분 수정처럼 "생략"과 "null"을 구분해야 하면 `@Argument` 대신 `ArgumentValue`로 받는다.
 - 입력을 객체 대신 좁은 인터페이스로 받고 싶으면, Spring Data가 클래스패스에 있을 때 `@ProjectedPayload` 프로젝션 인터페이스를 쓴다.
 - 하위 필드를 묶어 불러올 때는 `@BatchMapping`이 간단한 경우의 지름길이고, 부모 호출의 인자나 문맥이 필요하면 `BatchLoaderRegistry`를 쓴다.
 - `Query` 아래 작업이 너무 많아지면 스키마에 네임스페이스 타입을 두고 클래스 수준 `@SchemaMapping`으로 나누는 방법도 있다.
 
 ## 위험
-- 1.2 이전에는 이름 없는 `@Argument Map<String, Object>`가 인자 전체 맵을 돌려줬고, 1.2 이후에는 그 인자 하나의 원본 값을 준다. 옛 예제를 옮겨 올 때는 전체 맵이 필요한 자리를 `@Arguments`로 바꾼다.
 - Hibernate Validator는 Kotlin 코루틴 메서드와 호환되지 않아 파라미터를 살피다 실패한다. 코틀린으로 옮길 때 `@Valid` 인자 검증을 조심해서 본다.
 - 컨트롤러 안 예외는 `@GraphQlExceptionHandler` 메서드로 `GraphQLError`를 만들어 돌려줄 수 있다.',
  '# src/main/resources/graphql/schema.graphqls
@@ -11985,7 +11988,7 @@ npm ci --omit=dev',
 -- data/seed/concepts/tooling/vite-dev-proxy.md
 ('Vite 개발 서버 프록시 (server.proxy)', 'tooling', 'JUNIOR',
  '`server.proxy`는 Vite 개발 서버에 들어온 요청 가운데 경로가 정한 키(예: `/api`)로 시작하는 것을 다른 서버(`target`)로 넘기는 설정이다. 프론트엔드 코드는 `/api/...`처럼 상대 경로로 부르고, 개발 중 백엔드 주소는 설정 파일 한 곳에 둔다.',
- 'Vite 프록시는 화면 쪽 개발 서버가 "이 요청은 백엔드 담당이에요" 하고 대신 전달해 주는 안내 데스크예요. 화면 코드는 `/api`로만 부르고, 실제 백엔드 주소는 설정 파일에만 적어요.', '`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin: true`로 Host 헤더를 대상에 맞추고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.', '브라우저가 개발 서버 한 곳만 보게 해 프론트엔드 코드에서 백엔드 주소를 빼는 설계다. 대신 개발 서버에만 있는 장치라 배포 환경의 경로 연결은 따로 맞춰야 하고, 웹소켓 출처 검사는 대상 서버 몫으로 남는다.',
+ 'Vite 프록시는 화면 쪽 개발 서버가 "이 요청은 백엔드 담당이에요" 하고 대신 전달해 주는 안내 데스크예요. 화면 코드는 `/api`로만 부르고, 실제 백엔드 주소는 설정 파일에만 적어요.', '`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin: true`로 요청의 출처 정보를 대상 서버에 맞추고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.', '브라우저가 개발 서버 한 곳만 보게 해 프론트엔드 코드에서 백엔드 주소를 빼는 설계다. 대신 개발 서버에만 있는 장치라 배포 환경의 경로 연결은 따로 맞춰야 하고, 웹소켓 출처 검사는 대상 서버 몫으로 남는다.',
  '## 핵심
 - `vite.config.js`의 `server.proxy`에 `{ 키: 옵션 }` 쌍을 적는다. 요청 경로가 키로 시작하면 그 규칙의 `target`으로 넘어간다.
 - 값을 문자열로 쓰면 짧은 형식(`''/foo'': ''http://localhost:4567''`)이고, 객체로 쓰면 `target`·`changeOrigin`·`rewrite`·`ws` 같은 옵션을 함께 준다.
@@ -12000,15 +12003,18 @@ npm ci --omit=dev',
  'Vite 프록시는 회사 안내 데스크와 비슷해요. 손님(브라우저)은 안내 데스크(Vite 개발 서버, 보통 `localhost:5173`)에만 말을 걸고, 안내 데스크가 "이건 백엔드 부서 일이네요" 하고 `localhost:8080`으로 대신 전달해 줘요. 그래서 화면 코드에는 `fetch(''/api/users'')`처럼 앞부분 경로만 쓰고, 백엔드 주소는 `vite.config.js` 한 곳에만 적어요. 개발 중 다른 출처 요청 때문에 생기는 문제는 `web/cors` 카드에서 따로 다뤄요.
 
 ## 용어
+- Vite: Vue·React 프로젝트의 개발 서버를 띄우고 빌드해 주는 도구예요.
+- localhost:5173: 내 컴퓨터(localhost)의 5173번 출입구(포트)예요. 백엔드는 보통 다른 번호(예: 8080)를 써요.
+- fetch: 브라우저에서 주소로 요청을 보내는 JavaScript 함수예요.
 - 프록시: 요청을 받아 다른 서버에 대신 전달해 주는 중간 서버예요.
 - 개발 서버: `npm run dev`로 띄우는, 코드를 고치면 바로 화면에 반영해 주는 서버예요.
 - target: 요청을 넘겨받을 실제 서버 주소예요.
 - 경로(path): 주소에서 `/api/users`처럼 도메인 뒤에 오는 부분이에요.
 
 ## 언제 보나요
-AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { ''/api'': ... } }`가 있으면 이 기능이에요. `npm run dev`로 실행할 때만 동작한다는 점을 기억해 두세요.', '## 순서
+AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { ''/api/'': ... } }`가 있으면 이 기능이에요. `npm run dev`로 실행할 때만 동작한다는 점을 기억해 두세요.', '## 순서
 1. 브라우저가 `http://localhost:5173/api/users`로 요청한다.
-2. Vite 개발 서버가 경로 `/api/users`를 `server.proxy`의 키와 비교한다. `/api`로 시작하므로 그 규칙을 고른다.
+2. Vite 개발 서버가 경로 `/api/users`를 `server.proxy`의 키와 비교한다. `/api/`로 시작하므로 그 규칙을 고른다.
 3. `rewrite`가 있으면 경로를 바꾼다. 없으면 `/api/users` 그대로다.
 4. `target`(예: `http://localhost:8080`)으로 요청을 넘기고, 받은 응답을 브라우저에 돌려준다. 이 요청은 Vite가 변환하지 않는다.
 
@@ -12016,10 +12022,10 @@ AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { 
 경로 앞부분으로 규칙을 고르므로 화면 코드는 상대 경로만 알면 되고, 백엔드가 `/api`로 시작하는 경로를 그대로 쓰면 `rewrite` 없이 넘길 수 있다. 백엔드 경로에 `/api`가 없다면 `rewrite`로 떼어 낸다. 예제의 `/legacy` 규칙이 그 경우다.
 
 ## 주의
-- `changeOrigin`은 Vite가 확장한 http-proxy-3의 옵션이다. 대상 서버가 Host 헤더를 보고 동작하면 `true`로 둔다.
+- `changeOrigin`은 Vite가 확장한 http-proxy-3의 옵션으로, Vite 문서 예제는 객체 형식 규칙에 함께 쓴다.
 - 키는 앞부분 일치라서 `''/api''`는 `/apis/...` 경로도 잡는다. 겹치지 않게 `''/api/''`처럼 끝에 슬래시를 붙이거나 `^`로 시작하는 정규식 키를 쓴다.
 - 설정한 `server.port`가 이미 쓰이고 있으면 Vite가 다음 빈 포트로 옮겨 가므로, 접속 주소가 바뀌었는지 터미널 출력을 확인한다.', '## 설계 의도
-브라우저가 개발 서버 한 출처만 보게 하고, 경로 앞부분으로 요청을 나눠 백엔드에 넘긴다. 백엔드 주소가 설정 파일 한 곳에 모이므로 화면 코드는 환경과 상관없이 같은 상대 경로를 쓴다. 대가는 이 연결이 개발 서버에만 있다는 점이다. 배포 환경에서는 같은 경로 규칙을 다른 곳에서 다시 만들어야 하고, 두 규칙이 어긋나면 개발에서만 되는 코드가 생긴다.
+대가는 이 연결이 개발 서버에만 있다는 점이다. 배포 환경에서는 같은 경로 규칙을 다른 곳에서 다시 만들어야 하고, 두 규칙이 어긋나면 개발에서만 되는 코드가 생긴다.
 
 ## 다른 선택지
 - 규칙이 커지면 `configure: (proxy, options) => { ... }`로 http-proxy-3 인스턴스에 직접 접근할 수 있다.
@@ -12027,7 +12033,6 @@ AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { 
 - 프록시 대신 `server.cors`로 개발 서버의 CORS를 열 수도 있지만, `true`로 두면 어떤 웹사이트든 개발 서버에 요청해 소스 코드를 받아 갈 수 있다. 문서는 허용 출처를 명시한 목록을 권한다.
 
 ## 위험
-- Vite는 웹소켓 요청의 출처를 확인하지 않고 넘긴다. 대상 서버가 Origin 헤더를 검사해야 하며, `rewriteWsOrigin`을 켜면 그 검사가 우회된다.
 - `server.allowedHosts`를 `true`로 두면 DNS 리바인딩으로 다른 사이트가 개발 서버의 소스를 내려받을 수 있다. 명시적인 호스트 목록을 쓰기를 권한다.',
  '// vite.config.js
 import { defineConfig } from ''vite''
@@ -12857,6 +12862,8 @@ console.log(upperSafe("ts"), titleLength(title));',
  '함수 타입은 가전제품 사용 설명서와 비슷해요. "220V 전원을 꽂으면 바람이 나와요"처럼, `(a: string) => void`는 "글자 하나를 넣으면 돌려주는 값 없이 일을 해요"라는 설명이에요. 설명서와 다른 값을 넣으면 TypeScript가 코드를 실행하기 전에 빨간 줄로 알려 줘요. 매개변수 이름 뒤에 `?`를 붙이면 "안 넣어도 돼요"라는 뜻이고, `times = 2`처럼 쓰면 안 넣었을 때 2를 써요. `...numbers: number[]`처럼 점 세 개를 붙이면 숫자를 몇 개든 받을 수 있어요.
 
 ## 용어
+- 타입: 값이 글자인지 숫자인지 같은 종류예요.
+- props: 부모 컴포넌트가 자식에게 넘겨주는 값이에요.
 - 매개변수: 함수가 받는 값에 붙인 이름이에요.
 - 반환값: 함수가 일을 마치고 돌려주는 값이에요.
 - 콜백: 다른 함수에 넘겨서 나중에 불리게 하는 함수예요.
@@ -12872,22 +12879,18 @@ AI가 만든 코드에서 `onClick: (e: MouseEvent) => void` 같은 props 타입
 
 ## 오버로드를 읽는 순서
 1. 위쪽 시그니처들(`makeDate(timestamp: number): Date`, `makeDate(m, d, y): Date`)이 밖에서 부를 수 있는 사용법이다.
-2. 마지막 구현 시그니처는 밖에서 보이지 않고 직접 호출할 수 없다. 그래서 시그니처는 구현 위에 두 개 이상 둔다.
+2. 마지막 구현 시그니처는 밖에서 보이지 않고 직접 호출할 수 없다. 그래서 밖에서 부를 모양은 구현 위에 시그니처로 적는다. 시그니처는 두 개 이상 두라고 문서가 권한다.
 3. 구현 시그니처는 모든 오버로드와 호환되어야 한다.
 
 ## 주의
 - `() => void` 타입 자리에 값을 돌려주는 함수를 넘겨도 오류가 아니고 반환값은 무시된다. `forEach((el) => dst.push(el))`가 되는 이유다.
 - 반대로 `function f(): void`처럼 리터럴 함수 정의에 직접 `void`를 적으면 값을 돌려주면 안 된다.', '## 설계 의도
-함수 타입 표현식은 화살표 함수와 모양을 맞춰, 값과 타입을 같은 문법 감각으로 읽게 했다. 문맥상 `void` 반환 타입이 반환값을 막지 않는 것도 의도된 동작이다. `Array.prototype.push`는 숫자를 돌려주지만 `forEach` 콜백에 그대로 넘길 수 있어야 하기 때문이다.
+문맥상 `void` 반환 타입이 반환값을 막지 않는 것도 의도된 동작이다. `Array.prototype.push`는 숫자를 돌려주지만 `forEach` 콜백에 그대로 넘길 수 있어야 하기 때문이다.
 
 ## 다른 선택지
 - 오버로드와 유니언 매개변수: 오버로드는 호출 방식별 반환 타입을 나누지만, `string | any[]` 값을 넘기면 어느 오버로드에도 맞지 않는다. 문서는 가능하면 유니언을 권한다.
 - 속성이 있는 호출 가능 값은 함수 타입 표현식으로 못 적으니 객체 타입 안에 호출 시그니처 `(someArg: number): boolean`을 쓴다.
-- 임의의 함수를 받기만 하고 호출하지 않으면 `Function`보다 `() => void`가 안전하다. `Function` 값 호출은 `any`를 돌려준다.
-
-## 위험
-- 콜백 타입에 `index?: number`처럼 선택 매개변수를 두면, 구현 쪽은 그 인자가 없을 수 있다고 처리해야 해 불필요한 검사가 생긴다.
-- 매개변수 이름을 빠뜨린 `(string) => void`는 `any` 매개변수로 통과해 타입 검사가 사라진다.',
+- 임의의 함수를 받기만 하고 호출하지 않으면 `Function`보다 `() => void`가 안전하다. `Function` 값 호출은 `any`를 돌려준다.',
  '// Adapted from https://www.typescriptlang.org/docs/handbook/2/functions.html (CC BY 4.0)
 
 // 1) 함수 타입 표현식: 매개변수 이름이 꼭 필요하다
@@ -12912,7 +12915,7 @@ function repeat(text: string, times = 2) {
 function multiply(n: number, ...m: number[]) {
   return m.map((x) => n * x);
 }
-const args = [8, 5] as const;
+const args = [8, 5] as const; // 개수가 정해진 튜플로 고정
 const angle = Math.atan2(...args);
 
 // 4) void 반환: 문맥상 void 콜백은 값을 돌려줘도 무시된다

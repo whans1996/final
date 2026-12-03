@@ -224,6 +224,10 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | vue/v-html-sanitize | 2차 새 카드 | - | △ | △ | △ | △ | **senior가 문서 취지와 어긋남**: 다른 선택지 "다른 사용자에게 보이면 정화를 거친 문자열만" → 문서의 두 안전 경우(작성자 본인만·샌드박스 iframe)대로, summary-senior 정화와 100% 안전 경고 분리 · junior DOMPurify 권고에 "(MDN XSS 문서가 권한다)", 예제 `marked` 설명 한 줄 · beginner 용어 디렉티브 풀이·Markdown, "걸러도 100% 안전 보장은 없다" → 고친 뒤 ○ · https://ko.vuejs.org/guide/best-practices/security · https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS |
 | vue/lazy-route | 2차 새 카드 | - | △ | △ | △ | △ | **예제**: `manualChunks` 경로에 `.vue` 추가(Vite `resolve.extensions` 기본값에 `.vue` 없음) · beginner 용어 라우트 · junior 주의 "정적 import로 섞이면 나눈 의미가 줄어든다"(문서 밖 인과) → "문서는 정적 import를 동적 import로 바꾸라고 안내한다" · senior 다른 선택지 1·2(되풀이) → 정적·동적 import 선택과 문서 권고 한 줄, 위험 "원인을 찾기 어렵다" 지움 → 고친 뒤 ○ · https://router.vuejs.org/guide/advanced/lazy-loading.html · https://vite.dev/config/shared-options.html#resolve-extensions |
 | mybatis/association-collection | 2차 새 카드 | - | △ | ○ | △ | △ | **과장**: summary-senior·senior "매핑 선언만으로·속성 하나로 바꾼다" → "`select`↔`resultMap`으로 고르지만 중첩 결과는 SQL(조인·별칭)도 바꿔야 한다" · **본문 ≠ 예제**: 예제에 중첩 select 형태를 주석 한 줄로, 비유·summary 게시글·댓글 → 예제와 같은 블로그·글 · beginner 용어 resultMap · senior 되풀이(ofType, 목록 권고, columnPrefix 위험) 지움 → 고친 뒤 ○ · https://mybatis.org/mybatis-3/ko/sqlmap-xml.html |
+| java/junit5 | 2차 새 카드 | - | △ | ○ | △ | △ | summary-junior "void로 선언한다" → "값을 반환하지 않는다(`@TestFactory`만 예외)" · 예제 `assertThrows`를 junior 핵심에 한 줄 · beginner 용어 void·public·private · summary-senior "선언을 간결하게 했다"(의도 추정) 지움 → 고친 뒤 ○ · https://docs.junit.org/current/user-guide/#writing-tests |
+| typescript/ts-functions | 2차 새 카드 | - | △ | △ | △ | △ | junior 오버로드 2번 "그래서 … 두 개 이상 둔다"(인과 바뀜) → 시그니처로 적는 이유와 두 개 이상 권고를 나눔 · senior 설계 의도 "화살표 함수와 모양을 맞춰"(의도 추정)·위험 2(공통 주의 되풀이) 지움 · 예제 `as const` 주석 · beginner 용어 타입·props → 고친 뒤 ○ · https://www.typescriptlang.org/docs/handbook/2/functions.html |
+| spring/graphql-controller | 2차 새 카드 | - | △ | ○ | △ | △ | senior "생략과 null 구분 … `@Arguments` 전체 맵" → 문서가 드는 `ArgumentValue` · 위험 1.2 `@Argument Map` 변화(공통 주의 되풀이) 지움 · beginner 용어 애너테이션 → 고친 뒤 ○. reference(spring-graphql)가 DS-01 목록 밖 → DS-01 등록(이 PR) · https://docs.spring.io/spring-graphql/reference/controllers.html |
+| tooling/vite-dev-proxy | 2차 새 카드 | - | △ | ○ | △ | △ | **본문 ≠ 예제**: 키 `'/api'` → 예제와 같은 `'/api/'`(junior 순서·언제 보나요) · `changeOrigin` "Host 헤더"(Vite 문서 밖) 단정 약화 · beginner 용어 Vite·localhost·포트·fetch · senior 설계 의도 앞 두 문장·WS Origin 위험(되풀이) 지움 → 고친 뒤 ○ · https://vite.dev/config/server-options.html#server-proxy |
 
 ## 부록 C. 결과 요약
 
@@ -263,5 +267,9 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | vue/v-html-sanitize | 표본 | summary-senior, body-beginner·용어, body-junior 핵심, body-senior 다른 선택지 (B) |
 | vue/lazy-route | 표본 | body-beginner 용어, body-junior 주의, body-senior, example 경로 (B) |
 | mybatis/association-collection | 표본 | summary, summary-beginner, summary-senior, body-beginner·용어, body-senior, example 주석 (B) |
+| java/junit5 | 표본 | summary-junior, summary-senior, body-beginner 용어, body-junior 핵심 (B) |
+| typescript/ts-functions | 표본 | body-beginner 용어, body-junior 순서, body-senior, example 주석 (B) |
+| spring/graphql-controller | 표본 | body-beginner 용어, body-senior 다른 선택지·위험 (B) |
+| tooling/vite-dev-proxy | 표본 | summary-junior, body-beginner 용어·언제 보나요, body-junior 순서·주의, body-senior (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
