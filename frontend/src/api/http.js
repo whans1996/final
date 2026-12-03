@@ -26,6 +26,20 @@ http.interceptors.request.use((config) => {
 })
 
 /**
+ * `responseType: 'blob'` 요청(I-2 포트폴리오 내보내기)은 오류 본문(JSON)도 Blob으로 온다.
+ * 인증 분기와 `errorMessage`·`errorCode`가 읽을 수 있게 먼저 객체로 바꾼다. JSON이 아니면 그대로 둔다.
+ */
+async function parseBlobErrorBody(response) {
+  const data = response?.data
+  if (!(data instanceof Blob) || (data.type && !data.type.includes('json'))) return
+  try {
+    response.data = JSON.parse(await data.text())
+  } catch {
+    // JSON이 아니면 그대로 둔다 (errorMessage가 기본 문구를 쓴다)
+  }
+}
+
+/**
  * Access 만료(401 AUTH_401) → refresh 1회 → 원 요청 재시도 (F-02 AC9, docs/conventions.md 4절).
  * /auth/* 요청(로그인 실패 AUTH_001, 재발급 실패 AUTH_002 등)은 재시도하지 않는다.
  */
@@ -33,6 +47,7 @@ http.interceptors.response.use(
   (response) => response,
   async (error) => {
     const { config, response } = error
+    await parseBlobErrorBody(response)
     const isAuthRequest = config?.url?.startsWith('/auth/')
     if (response?.status !== 401 || errorCode(error) !== 'AUTH_401' || isAuthRequest) {
       return Promise.reject(error)

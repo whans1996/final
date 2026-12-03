@@ -99,6 +99,38 @@ describe('http 401 처리 (F-02 AC9)', () => {
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 
+  it('AC9 blob으로 받는 요청도 오류 본문(JSON)을 읽어 AUTH_401이면 refresh 후 재시도한다 (I-2 내보내기)', async () => {
+    useAuthStore().setSession(session('expired'))
+    authApi.refresh.mockResolvedValue(session('fresh'))
+    const file = new Blob(['# todo'], { type: 'text/markdown' })
+    const calls = respondWith((config) =>
+      config.headers.Authorization === 'Bearer fresh'
+        ? { status: 200, data: file }
+        : {
+            status: 401,
+            data: new Blob([JSON.stringify(AUTH_401)], { type: 'application/json' }),
+          },
+    )
+
+    const response = await http.get('/analyses/41/portfolio', { responseType: 'blob' })
+
+    expect(response.data).toBe(file)
+    expect(authApi.refresh).toHaveBeenCalledTimes(1)
+    expect(calls).toHaveLength(2)
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('blob 오류 본문이 JSON이 아니면 그대로 두고 기본 문구를 쓴다', async () => {
+    const raw = new Blob(['<html>bad gateway</html>'], { type: 'text/html' })
+    respondWith(() => ({ status: 502, data: raw }))
+
+    const error = await http.get('/analyses/41/portfolio', { responseType: 'blob' }).catch((e) => e)
+
+    expect(error.response.data).toBe(raw)
+    expect(errorMessage(error)).toBe(NETWORK_ERROR_MESSAGE)
+    expect(authApi.refresh).not.toHaveBeenCalled()
+  })
+
   it('AC9 동시에 여러 요청이 401이어도 refresh는 한 번만 부른다', async () => {
     useAuthStore().setSession(session('expired'))
     authApi.refresh.mockResolvedValue(session('fresh'))

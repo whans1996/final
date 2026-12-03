@@ -77,7 +77,7 @@
 ## 4. 인증
 
 - 헤더: `Authorization: Bearer <accessToken>`
-- Access 만료 시 401 + `AUTH_401` → FE 인터셉터가 `/api/auth/refresh` 후 1회 재시도 (`AUTH_001`·`AUTH_002`·`/api/auth/*` 요청은 재시도하지 않음)
+- Access 만료 시 401 + `AUTH_401` → FE 인터셉터가 `/api/auth/refresh` 후 1회 재시도 (`AUTH_001`·`AUTH_002`·`/api/auth/*` 요청은 재시도하지 않음). `responseType: 'blob'` 요청(파일 내려받기)도 같다: 인터셉터가 오류 본문(JSON Blob)을 먼저 객체로 바꾼다 (I-2, PR #342 Codex)
 - Access 토큰(30분)은 FE 메모리에만 둔다. Refresh 토큰(14일, 회전)은 **HttpOnly 쿠키** `refresh_token`(`SameSite=Strict; Path=/api/auth`)으로만 주고받고 DB에는 SHA-256 해시만 저장한다. 앱 시작 시 refresh로 세션을 복원한다. 상세는 `docs/specs/F-02-login-jwt.md` 1절
 
 ## 5. 네이밍

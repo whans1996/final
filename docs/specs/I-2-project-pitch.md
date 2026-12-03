@@ -247,7 +247,7 @@ CREATE TABLE analysis_pitches (
 | 화면/라우트 | 기존 SC-31 `/projects/:id(\\d+)/interview` → `views/interview/ProjectInterviewView.vue`에 탭(`?tab=interview\|pitch`)·내보내기 버튼·면접 질문 갱신 안내(AC17)를 더한다. 새 라우트 없음 |
 | 컴포넌트 | 새 `components/interview/PitchTab.vue`(상태·폴링·다시 만들기), `PitchScriptCard.vue`(본문·글자 수·읽는 시간·복사), `TechChoiceList.vue`(항목·근거 칩·카드 칩), `PortfolioExportButton.vue`(blob 받기·파일 이름·에러), `InterviewUpdateNotice.vue`(AC17) — Tailwind·F-29 토큰. 근거 칩은 `InterviewQuestionCard.vue`가 쓰는 방식(경로·줄 칩 → 파일 탭 링크)을 공통 컴포넌트로 빼서 같이 쓴다 |
 | store | 없음 (화면 로컬 상태) |
-| API 함수 | 새 `src/api/pitches.js`: `fetchPitch(analysisId, { signal })`, `requestPitch(analysisId)`, `downloadPortfolio(analysisId)`(`responseType: 'blob'`, `Content-Disposition`의 `filename*` 읽기, 없으면 `portfolio.md`) |
+| API 함수 | 새 `src/api/pitches.js`: `fetchPitch(analysisId, { signal })`, `requestPitch(analysisId)`, `downloadPortfolio(analysisId)`(`responseType: 'blob'`, `Content-Disposition`의 `filename*` 읽기, 없으면 `portfolio.md`). blob 오류 본문(JSON)은 공통 `http.js` 인터셉터가 인증 분기 전에 객체로 바꿔 Access 만료(`AUTH_401`)에도 refresh 후 재시도한다 (PR #342 Codex P2) |
 | 유틸 | `src/utils/pitchFormat.js`: 읽는 시간(`ceil(글자 수/5)`초), `Content-Disposition` 파일 이름 읽기 |
 | 상태별 UI | 소개 탭: NONE / 만드는 중 / PENDING(6분 초과 안내) / DONE / FAILED(다시 만들기) / 409·429·조회 실패(다시 시도). 내보내기: 비활성(자료 없음) / 받는 중 / 에러. 복사: 성공 / 실패 |
 | 반응형 | 카드 한 열, 근거 칩은 줄바꿈. 375px 가로 스크롤 없음 |

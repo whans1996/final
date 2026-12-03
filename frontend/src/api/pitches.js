@@ -52,26 +52,14 @@ export function filenameFromDisposition(header) {
 
 /**
  * 포트폴리오 Markdown을 받는다. 409 PITCH_001(소개 자료가 DONE이 아님), 404 ANALYSIS_404.
- * blob으로 받으므로 에러 응답 본문(JSON)을 읽어 `errorMessage`가 서버 문구를 꺼낼 수 있게 바꿔 다시 던진다.
+ * blob으로 받지만 에러 본문(JSON)은 `http.js` 인터셉터가 객체로 바꿔 두므로 `errorMessage`가 서버 문구를 꺼낸다.
  * @param {number} analysisId
  * @returns {Promise<{ blob: Blob, filename: string }>}
  */
 export async function downloadPortfolio(analysisId) {
-  try {
-    const res = await http.get(`/analyses/${analysisId}/portfolio`, { responseType: 'blob' })
-    return {
-      blob: res.data,
-      filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? DEFAULT_FILENAME,
-    }
-  } catch (error) {
-    const data = error?.response?.data
-    if (data instanceof Blob) {
-      try {
-        error.response.data = JSON.parse(await data.text())
-      } catch {
-        // JSON이 아니면 그대로 둔다 (errorMessage가 기본 문구를 쓴다)
-      }
-    }
-    throw error
+  const res = await http.get(`/analyses/${analysisId}/portfolio`, { responseType: 'blob' })
+  return {
+    blob: res.data,
+    filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? DEFAULT_FILENAME,
   }
 }
