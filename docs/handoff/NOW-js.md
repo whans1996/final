@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 19:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
+갱신: 2026-12-03 19:47 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
@@ -11,9 +11,9 @@
 - ✅ SF-1 이어 쓰기 (사용자 선택): A-1 ① 18문장 · A-2 gpt 4장 · 부록 B 표본 19장
 - ✅ AC3 작업표 41장 `.harness/sf2/` (커밋 안 함, Sonnet 에이전트 8개). 순서표·먼저 볼 것 21곳·결정 필요는 `.harness/sf2/README.md`, 묶음 요약 `.harness/sf2/_summaries/`
 - AI 제안: SF-1 ✕ 4장 모두 풀림(dns·filter-interceptor·composables △, n-plus-one ○). ② 183문장 중 못 찾음 7·틀린 듯 0
-- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns (f5f85c0) · ✅ web/filter-interceptor (a656512) · ✅ mybatis/n-plus-one ○ (2a74ea3) · ✅ vue/composables △→○ (1a88005). **1단계 끝 (SF-1 ✕ 4장 모두 풀림)**. 2단계 ③ 직접 읽기: ✅ react/lifting-state-up 고침 (92ffd02, AI 추천안). ✅ cs/utf8-unicode 고침 (ef068f4). ✅ java/switch-expression-instanceof 고침 (172acda). **2단계 끝**. 3단계 ②: ✅ security/refresh-token (17af1c5). ✅ cs/uri-url (4e21e6e). ✅ tooling/eslint (099dbec). ✅ cs/process-thread (c766b03, AI 추천안, A `join()` 확인 대기 → 미확인). ✅ security/authorize-http-requests (d75523c, A 미확인). ✅ database/subquery (b1e3266, A 미확인). ✅ database 3장 (26667fa, A 미확인). **3단계 끝** (고친 카드 16 = seed-check 낡음 16). 4단계 표본: ✅ problem-detail·websocket (0250fe7). ✅ conditional-rendering·use-reducer·declaration-files (c2b20fc, tsc·seed-check 통과). ✅ lambda·transactional·text-block-var (ca44232). 17장 남음, v-html-sanitize·lazy-route·association-collection 판정 물어 둠. C-1 수는 `.harness/sf2/_c1.md`에 누적
+- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns (f5f85c0) · ✅ web/filter-interceptor (a656512) · ✅ mybatis/n-plus-one ○ (2a74ea3) · ✅ vue/composables △→○ (1a88005). **1단계 끝 (SF-1 ✕ 4장 모두 풀림)**. 2단계 ③ 직접 읽기: ✅ react/lifting-state-up 고침 (92ffd02, AI 추천안). ✅ cs/utf8-unicode 고침 (ef068f4). ✅ java/switch-expression-instanceof 고침 (172acda). **2단계 끝**. 3단계 ②: ✅ security/refresh-token (17af1c5). ✅ cs/uri-url (4e21e6e). ✅ tooling/eslint (099dbec). ✅ cs/process-thread (c766b03, AI 추천안, A `join()` 확인 대기 → 미확인). ✅ security/authorize-http-requests (d75523c, A 미확인). ✅ database/subquery (b1e3266, A 미확인). ✅ database 3장 (26667fa, A 미확인). **3단계 끝** (고친 카드 16 = seed-check 낡음 16). 4단계 표본: ✅ problem-detail·websocket (0250fe7). ✅ conditional-rendering·use-reducer·declaration-files (c2b20fc, tsc·seed-check 통과). ✅ lambda·transactional·text-block-var (ca44232). ✅ v-html-sanitize·lazy-route·association-collection (5a8652c). 14장 남음, junit5·ts-functions·graphql-controller·vite-dev-proxy 판정 물어 둠. C-1 수는 `.harness/sf2/_c1.md`에 누적
 ## 바로 다음 할 일
-1. B 판정 이어서 (4단계 표본 17장): vue/v-html-sanitize(senior 둘째 줄·summary-senior 문서 취지, marked)·vue/lazy-route(manualChunks .vue, 라우트 용어, senior 되풀이)·mybatis/association-collection("속성 하나로" 과장, 예제 중첩 select 한 줄, 블로그·글 비유) → 나머지 14장(junit5·graphql-controller·charset-collation·map-set·template-literals·vite-dev-proxy·ts-functions·use-ref·lazy-suspense·authentication-principal·request-binding·provide-inject·es-modules·gradle-dependencies) → C-1 표(`.harness/sf2/_c1.md`) → C-3·09 DS-05. seed-check는 예제 블록을 따로 컴파일하고 example은 60줄 권장
+1. B 판정 이어서 (4단계 표본 14장): java/junit5·typescript/ts-functions·spring/graphql-controller(ArgumentValue)·tooling/vite-dev-proxy('/api/' 키, changeOrigin) → 나머지 10장(charset-collation·map-set·template-literals·use-ref·lazy-suspense·authentication-principal·request-binding·provide-inject·es-modules·gradle-dependencies) → `node scripts/seed-check.mjs --be`(xml·java 예제 바뀜) → C-1 표(`.harness/sf2/_c1.md`) → C-3·09 DS-05·DS-01 등록. seed-check는 예제 블록을 따로 컴파일하고 example은 60줄 권장
 2. 판정대로 카드 고치기 → spec 부록 A-2·A-3·B·C-1·C-2 채우기
 3. `node scripts/seed-build.mjs` → `node scripts/seed-build.mjs --check`·`node scripts/seed-check.mjs --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10)
 ## 막힌 점 / 결정 필요
