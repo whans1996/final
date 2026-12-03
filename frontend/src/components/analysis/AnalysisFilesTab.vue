@@ -28,7 +28,8 @@ const props = defineProps({
   unselectedCount: { type: Number, default: null },
 })
 
-const emit = defineEmits(['select'])
+// explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
+const emit = defineEmits(['select', 'explained'])
 
 const files = ref([])
 const listLoading = ref(true)
@@ -60,6 +61,7 @@ function onExplained(updated) {
     }
   }
   unselectedList.value?.updateItem(updated)
+  emit('explained', updated)
 }
 
 const listLatest = useLatestRequest()

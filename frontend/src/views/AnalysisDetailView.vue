@@ -168,6 +168,23 @@ async function loadDetail() {
   }
 }
 
+// 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드만 조용히 다시 불러온다 (F-28b, Codex P2). 화면 전체 로딩은 띄우지 않는다
+const countsLatest = useLatestRequest()
+async function refreshCounts() {
+  const request = countsLatest.begin()
+  try {
+    const result = await fetchAnalysis(currentId, { signal: request.signal })
+    if (!request.isCurrent() || analysis.value?.id !== result.id) return
+    analysis.value = {
+      ...analysis.value,
+      explainedFileCount: result.explainedFileCount,
+      liteMode: result.liteMode,
+    }
+  } catch {
+    // 다시 불러오지 못하면 이전 값을 그대로 둔다
+  }
+}
+
 function onUpdated(changes) {
   analysis.value = { ...analysis.value, ...changes }
 }
@@ -410,6 +427,7 @@ watch(
               :mine="mine"
               :unselected-count="unselectedCount"
               @select="selectFile"
+              @explained="refreshCounts"
             />
             <AnalysisFlowsTab
               v-else-if="activeTab === 'flows'"

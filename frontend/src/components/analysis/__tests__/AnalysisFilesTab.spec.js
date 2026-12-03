@@ -518,6 +518,7 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
       expect(item.text()).toContain('API 호출 도우미')
       expect(item.find('[data-badge="explained"]').exists()).toBe(true)
       expect(wrapper.find('[data-notice="explained"]').text()).toBe('AI 설명을 받았어요.')
+      expect(wrapper.emitted('explained')[0][0]).toMatchObject({ id: 301, explainStatus: 'DONE' })
     } finally {
       vi.useRealTimers()
     }

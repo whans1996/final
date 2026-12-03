@@ -68,6 +68,18 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     )
   })
 
+  it('AC12 다시 마운트할 때마다 사용량을 새로 불러와 실패로 돌아온 횟수를 반영한다 (Codex P2)', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ file: 0 }))
+    const first = await mountRequest()
+    expect(button(first).attributes('disabled')).toBeDefined()
+    first.unmount()
+
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ file: 1 }))
+    const second = await mountRequest()
+    expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+    expect(button(second).attributes('disabled')).toBeUndefined()
+  })
+
   it('AC12 사용량 조회가 실패하면 남은 횟수 줄만 비우고 버튼은 막지 않는다', async () => {
     aiUsageApi.fetchAiUsage.mockRejectedValue(apiError(500, { message: '오류' }))
     const wrapper = await mountRequest()

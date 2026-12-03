@@ -359,6 +359,25 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(wrapper.find('h1').text()).toBe('todo-app')
   })
 
+  it('F-28b 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드를 다시 불러온다 (Codex P2)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ liteMode: false }))
+    const { wrapper } = await mountDetail('/analyses/42?tab=files')
+    expect(wrapper.find('[data-message="lite-mode"]').exists()).toBe(false)
+    const before = analysesApi.fetchAnalysis.mock.calls.length
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ liteMode: true, explainedFileCount: 99, title: '바뀌면 안 되는 제목' }),
+    )
+    wrapper.findComponent({ name: 'AnalysisFilesTab' }).vm.$emit('explained', { id: 101 })
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(before + 1)
+    expect(wrapper.find('[data-message="lite-mode"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('99')
+    expect(wrapper.find('h1').text()).toBe('todo-app')
+  })
+
   it('AC14 "파일" 탭을 누르면 쿼리에 tab=files가 남고 파일 목록을 보여 준다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())

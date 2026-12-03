@@ -3,6 +3,7 @@
 // 누르면 202 + PENDING → 3초마다 파일을 다시 불러 DONE·FAILED가 되면 멈추고 explained로 새 파일을 알린다.
 // 처음부터 PENDING인 파일이면 바로 폴링한다. 202·429·DONE·FAILED 뒤 오늘 사용량을 한 번 다시 불러온다.
 // 부모는 파일이 바뀔 때 :key로 이 컴포넌트를 새로 만든다 (폴링·에러 상태를 넘기지 않는다).
+// 남은 횟수는 마운트마다 다시 부른다(fresh): 화면을 떠난 사이 FAILED가 되어 돌아온 횟수를 "다 썼음"으로 막지 않게 (Codex P2).
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFile, requestFileExplanation } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -94,19 +95,24 @@ onMounted(() => {
     >
       {{ statusText }}
     </p>
-    <template v-if="!pending && status !== GONE">
-      <BaseButton
-        size="sm"
-        :loading="sending"
-        :disabled="exhausted"
-        :aria-describedby="remainingId"
-        data-action="request-explanation"
-        @click="request"
-      >
-        {{ status === 'FAILED' ? '다시 시도' : 'AI 설명 받기' }}
-      </BaseButton>
-      <AiRemainingNote :id="remainingId" kind="FILE_EXPLANATION" />
-    </template>
+    <BaseButton
+      v-if="!pending && status !== GONE"
+      size="sm"
+      :loading="sending"
+      :disabled="exhausted"
+      :aria-describedby="remainingId"
+      data-action="request-explanation"
+      @click="request"
+    >
+      {{ status === 'FAILED' ? '다시 시도' : 'AI 설명 받기' }}
+    </BaseButton>
+    <!-- 컴포넌트가 사는 동안 한 번만 마운트해 마운트 때만 새로 부른다 (PENDING 뒤 다시 마운트되며 두 번 부르지 않게) -->
+    <AiRemainingNote
+      v-show="!pending && status !== GONE"
+      :id="remainingId"
+      kind="FILE_EXPLANATION"
+      fresh
+    />
     <p v-if="error" class="m-0 text-danger" role="alert" data-state="error">{{ error }}</p>
   </div>
 </template>
