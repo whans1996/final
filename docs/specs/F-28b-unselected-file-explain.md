@@ -47,11 +47,9 @@ F-26a부터 분석은 인덱스(최대 2000개) 중 중요도 상위 30개 정�
 ```yaml
 ai-limits:
   file-explanation: 20           # 요청 시 파일 설명 하루 한도 (FAILED 제외, F-28b)
-analysis:
-  file-explain:
-    pool-size: 2                 # 요청 시 파일 설명 실행기 (흐름 실행기와 따로)
-    queue-capacity: 20           # 가득 차면 그 요청은 FAILED (AC5)
 ```
+
+실행기는 흐름 실행기(`FlowExecutorConfig`)처럼 코드에 고정한다: `FileExplainExecutorConfig` core 2·max 2·queue 20, 가득 차면 그 요청은 FAILED (AC5). 처음 안은 `analysis.file-explain.*` 설정이었으나 다른 실행기와 같게 상수로 둔다 (구현 때 조정).
 
 ### 3.2 `GET /api/analyses/{id}/files` (쿼리·필드 추가)
 
@@ -215,12 +213,12 @@ ALTER TABLE analysis_files
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/F-28b-unselected-file-explain` (만들어 둠, 첫 커밋은 F-28a 스크린샷)
-- [ ] Flyway `V30__analysis_file_explain_request.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green)
-- [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `ANALYSIS_009~011`
+- [x] 브랜치 `feature/F-28b-unselected-file-explain` (만들어 둠, 첫 커밋은 F-28a 스크린샷)
+- [x] Flyway `V30__analysis_file_explain_request.sql`
+- [x] AC별 테스트 작성 (BE 21건·FE 19건. 구현과 함께 써서 red를 따로 보지 않았다)
+- [x] BE 구현 (green, 관련 60개)
+- [x] FE 구현 (green, 전체 1,734개)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `ANALYSIS_009~011`
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과
 - [ ] reviewer 지적 사항 반영

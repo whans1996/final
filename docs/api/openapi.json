@@ -818,6 +818,11 @@
             "example" : "package com.example.todo;",
             "type" : "string"
           },
+          "explainStatus" : {
+            "description" : "요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "description" : "파일 ID",
             "example" : 101,
@@ -826,7 +831,7 @@
           },
           "layer" : {
             "description" : "레이어",
-            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other" ],
+            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "doc" ],
             "example" : "controller",
             "type" : "string"
           },
@@ -839,6 +844,11 @@
             "description" : "한 줄 역할. 설명을 만들지 못했으면 null",
             "type" : [ "string", "null" ]
           },
+          "selected" : {
+            "description" : "분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "summary" : {
             "description" : "파일 설명. 설명을 만들지 못했으면 null",
             "type" : [ "string", "null" ]
@@ -849,12 +859,17 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "content", "id", "layer", "path" ],
+        "required" : [ "content", "id", "layer", "path", "selected" ],
         "type" : "object"
       },
       "AnalysisFileSummaryResponse" : {
         "description" : "분석 파일 목록 항목",
         "properties" : {
+          "explainStatus" : {
+            "description" : "요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "description" : "파일 ID",
             "example" : 101,
@@ -863,7 +878,7 @@
           },
           "layer" : {
             "description" : "레이어",
-            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other" ],
+            "enum" : [ "controller", "service", "mapper", "vue", "js", "config", "domain", "other", "test", "migration", "doc" ],
             "example" : "controller",
             "type" : "string"
           },
@@ -877,13 +892,18 @@
             "example" : "할 일 목록·등록·완료 API를 제공하는 컨트롤러",
             "type" : [ "string", "null" ]
           },
+          "selected" : {
+            "description" : "분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "summary" : {
             "description" : "파일 설명. 설명을 만들지 못했으면 null",
             "example" : "@RestController가 붙어 있어 메서드의 반환값이 JSON으로 응답됩니다.",
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "id", "layer", "path" ],
+        "required" : [ "id", "layer", "path", "selected" ],
         "type" : "object"
       },
       "AnalysisOverview" : {
@@ -2690,7 +2710,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "WRONG_EXPLANATION" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -7777,7 +7797,7 @@
     },
     "/api/analyses/{id}/files" : {
       "get" : {
-        "description" : "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. 코드 내용은 단건 조회에서 받는다.",
+        "description" : "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 코드 내용은 단건 조회에서 받는다.",
         "operationId" : "listFiles",
         "parameters" : [ {
           "in" : "path",
@@ -7786,6 +7806,15 @@
           "schema" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        }, {
+          "description" : "true(기본)면 선별 파일, false면 선별 밖 파일 (F-28b)",
+          "in" : "query",
+          "name" : "selected",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
           }
         } ],
         "responses" : {
@@ -7829,7 +7858,7 @@
     },
     "/api/analyses/{id}/files/{fileId}" : {
       "get" : {
-        "description" : "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 키·비밀 설정값은 [REDACTED]로 가려져 있다.",
+        "description" : "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일도 열 수 있다 (F-28b). 키·비밀 설정값은 [REDACTED]로 가려져 있다.",
         "operationId" : "getFile",
         "parameters" : [ {
           "in" : "path",
@@ -7881,6 +7910,83 @@
           }
         },
         "summary" : "분석 파일 하나",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/files/{fileId}/explanation" : {
+      "post" : {
+        "description" : "내 DONE 분석에서 설명이 없는 파일(선별 밖 또는 분석 때 설명 실패) 하나를 AI로 설명한다 (F-28b). 202와 PENDING인 파일을 바로 주고, 설명은 백그라운드에서 만든다. 파일 단건 조회로 explainStatus가 DONE·FAILED가 될 때까지 확인한다. 이미 PENDING이면 다시 세지 않고 지금 상태를 준다. 하루(Asia/Seoul) 20회이며 FAILED는 세지 않는다.",
+        "operationId" : "requestFileExplanation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisFileResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (explainStatus PENDING)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석(공개여도) (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_009), 이미 설명이 있는 파일 (ANALYSIS_010)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 파일 설명 횟수 소진 (ANALYSIS_011)"
+          }
+        },
+        "summary" : "파일 설명 요청 (요청 시 설명)",
         "tags" : [ "분석" ]
       }
     },

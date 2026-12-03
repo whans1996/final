@@ -25,7 +25,10 @@ public record AnalysisFileSummaryResponse(
                             "js",
                             "config",
                             "domain",
-                            "other"
+                            "other",
+                            "test",
+                            "migration",
+                            "doc"
                         })
                 String layer,
         @Schema(
@@ -37,10 +40,26 @@ public record AnalysisFileSummaryResponse(
                         description = "파일 설명. 설명을 만들지 못했으면 null",
                         example = "@RestController가 붙어 있어 메서드의 반환값이 JSON으로 응답됩니다.",
                         nullable = true)
-                String summary) {
+                String summary,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b)",
+                        example = "true")
+                boolean selected,
+        @Schema(
+                        description = "요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null",
+                        nullable = true,
+                        allowableValues = {"PENDING", "DONE", "FAILED"})
+                String explainStatus) {
 
     public static AnalysisFileSummaryResponse from(AnalysisFile f) {
         return new AnalysisFileSummaryResponse(
-                f.getId(), f.getPath(), f.getLayer(), f.getRole(), f.getSummary());
+                f.getId(),
+                f.getPath(),
+                f.getLayer(),
+                f.getRole(),
+                f.getSummary(),
+                f.isSelected(),
+                f.getExplainStatus());
     }
 }

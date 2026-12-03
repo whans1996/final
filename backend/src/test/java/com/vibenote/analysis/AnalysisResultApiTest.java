@@ -320,8 +320,12 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
         return id;
     }
 
+    /**
+     * F-26a AC8은 선별 밖 파일 상세를 404로 막았으나 F-28b AC2가 열었다 (선별 밖 파일 코드 보기·요청 시 설명). 기본 목록·상세 파일 수는 그대로
+     * 선별 파일만이다.
+     */
     @Test
-    void F26a_AC8_선별되지_않은_파일_상세는_404() throws Exception {
+    void F26a_AC8_F28b_AC2_선별_밖_파일_상세는_200이고_기본_목록은_선별_파일만이다() throws Exception {
         long userId = createUser("f26ac8api", "JUNIOR");
         long id = doneAnalysis(userId);
         long selected = insertFile(id, "web/TodoController.java", "controller", "API", "설명");
@@ -330,19 +334,96 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
         mockMvc.perform(
                         get("/api/analyses/{id}/files/{fileId}", id, indexOnly)
                                 .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(indexOnly))
+                .andExpect(jsonPath("$.layer").value("test"))
+                .andExpect(jsonPath("$.content").value("class X {}\n"))
+                .andExpect(jsonPath("$.selected").value(false))
+                .andExpect(jsonPath("$.explainStatus").value(nullValue()))
+                .andExpect(jsonPath("$.summary").value(nullValue()));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", id, selected)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.selected").value(true));
         mockMvc.perform(
                         get("/api/analyses/{id}/files", id)
                                 .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(selected));
+                .andExpect(jsonPath("$[0].id").value(selected))
+                .andExpect(jsonPath("$[0].selected").value(true))
+                .andExpect(jsonPath("$[0].explainStatus").value(nullValue()));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files", id)
+                                .param("selected", "true")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.length()").value(1));
         mockMvc.perform(
                         get("/api/analyses/{id}", id)
                                 .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fileCount").value(1));
+    }
+
+    /** F-28b AC1: selected=false면 선별 밖 파일만 경로 오름차순(대소문자 무시), 요청 설명·상태를 함께 준다. */
+    @Test
+    void F28b_AC1_selected_false면_선별_밖_파일만_경로순으로_준다() throws Exception {
+        long userId = createUser("f28bac1", "JUNIOR");
+        long id = doneAnalysis(userId);
+        insertFile(id, "web/TodoController.java", "controller", "API", "설명");
+        long readme = insertIndexOnlyFile(id, "README.md", "doc");
+        long migration = insertIndexOnlyFile(id, "db/V1__init.sql", "migration");
+        long util = insertIndexOnlyFile(id, "app/Util.java", "other");
+        long lower = insertIndexOnlyFile(id, "app/apiClient.js", "js");
+        jdbc.update(
+                "UPDATE analysis_files SET role = '도우미', summary = '설명함', explain_status = 'DONE'"
+                        + " WHERE id = ?",
+                util);
+        jdbc.update("UPDATE analysis_files SET explain_status = 'FAILED' WHERE id = ?", readme);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files", id)
+                                .param("selected", "false")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(4))
+                .andExpect(jsonPath("$[0].id").value(lower))
+                .andExpect(jsonPath("$[1].id").value(util))
+                .andExpect(jsonPath("$[1].role").value("도우미"))
+                .andExpect(jsonPath("$[1].summary").value("설명함"))
+                .andExpect(jsonPath("$[1].explainStatus").value("DONE"))
+                .andExpect(jsonPath("$[1].selected").value(false))
+                .andExpect(jsonPath("$[2].id").value(migration))
+                .andExpect(jsonPath("$[2].layer").value("migration"))
+                .andExpect(jsonPath("$[3].id").value(readme))
+                .andExpect(jsonPath("$[3].layer").value("doc"))
+                .andExpect(jsonPath("$[3].explainStatus").value("FAILED"))
+                .andExpect(jsonPath("$[0].content").doesNotExist());
+
+        long legacy = doneAnalysis(userId); // F-26a 이전: 모두 선별
+        insertFile(legacy, "web/A.java", "controller", null, null);
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files", legacy)
+                                .param("selected", "false")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    /** F-28b AC2: 다른 분석의 파일 id는 선별 밖이어도 지금처럼 404 ANALYSIS_001. */
+    @Test
+    void F28b_AC2_다른_분석의_선별_밖_파일은_404_ANALYSIS_001() throws Exception {
+        long userId = createUser("f28bac2", "JUNIOR");
+        long mine = doneAnalysis(userId);
+        long other = doneAnalysis(userId);
+        long otherFile = insertIndexOnlyFile(other, "src/test/java/T.java", "test");
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", mine, otherFile)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
     }
 
     /** F-28a AC7: 상세에 인덱스·제외 파일 수를 준다. F-26a 이전 분석(NULL)은 null. */
