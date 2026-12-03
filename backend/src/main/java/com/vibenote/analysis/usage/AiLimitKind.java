@@ -1,0 +1,11 @@
+package com.vibenote.analysis.usage;
+
+/** 하루 한도를 세는 AI 기능 종류 (F-28a). 사용량 API는 {@link AiUsageCounter}가 있는 종류만 이 순서로 보인다. */
+public enum AiLimitKind {
+    /** 분석 요청·재실행 (F-05a·L-1a, {@code analysis.daily-limit}). */
+    ANALYSIS,
+    /** 면접 답 피드백 접수·다시 시도 (I-1b, {@code ai-limits.interview-feedback}). */
+    INTERVIEW_FEEDBACK,
+    /** 오답 해설 (F-31, {@code ai-limits.wrong-explanation}). F-31이 세는 쪽을 더할 때까지 사용량에 나오지 않는다. */
+    WRONG_EXPLANATION
+}

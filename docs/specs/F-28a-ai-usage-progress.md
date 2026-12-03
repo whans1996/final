@@ -177,11 +177,11 @@ ai-limits:
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1, AC2 | `analysis/usage/AiUsageControllerTest` (FAILED 제외·soft delete 포함·어제 제외·PENDING 포함, exempt 대소문자, 401, WRONG_EXPLANATION 없음) | MockMvc 통합 (Testcontainers MySQL, 고정 Clock) |
-| AC2, AC6 | `analysis/AnalysisServiceTest` 기존 + exempt 6번째 202·100회 메시지 | 통합 |
-| AC3, AC4 | `interview/InterviewAnswerControllerTest` (10개 429·행 없음·LLM 0회, FAILED 3개 202, 어제 23:59:59 경계, retry 429·FAILED 유지, 409가 429보다 먼저) | MockMvc 통합 |
-| AC5 | `interview/InterviewAnswerConcurrencyTest` (두 스레드, 서로 다른 분석, 202 1개·429 1개, LLM 1회) | 통합 |
-| AC7 | `analysis/AnalysisControllerTest` (상태 세 필드, 상세 두 필드, NULL) | MockMvc 통합 |
+| AC1, AC2 | `interview/AiUsageLimitTest` (FAILED 제외·soft delete 포함·어제 제외·PENDING 포함, exempt 대소문자, 401, WRONG_EXPLANATION 없음. 답 행 fixture를 쓰려고 interview 패키지에 둔다) | MockMvc 통합 (Testcontainers MySQL) |
+| AC2, AC6 | `analysis/AnalysisControllerTest#F28a_AC2_*` (exempt 6번째 202·100회 메시지) + 기존 AC4·`AnalysisRerunApiTest` | 통합 |
+| AC3, AC4 | `interview/AiUsageLimitTest` (10개 429·행 없음·LLM 0회, FAILED 3개 202, 어제 23:59:59 경계, retry 429·FAILED 유지, 409가 429보다 먼저) | MockMvc 통합 |
+| AC5 | `interview/AiUsageLimitTest#AC5_*` (두 스레드, 서로 다른 분석, 202 1개·429 1개, LLM 1회) | 통합 |
+| AC7 | `analysis/AnalysisControllerTest#F28a_AC7_*` (상태 세 필드), `AnalysisResultApiTest#F28a_AC7_*` (상세 두 필드, NULL) | MockMvc 통합 |
 | AC8 | `utils/__tests__/analysisSteps.spec.js` (각 상태, FAILED 진행률 경계 14/15·44/45·69/70·84/85, 알 수 없는 상태) | Vitest 단위 |
 | AC9, AC10 | `views/__tests__/AnalysisDetailView.spec.js` (단계 목록, overviewReady 전환 시 상세 1회, 미리 보기, 커버리지 문구 3가지) | Vitest |
 | AC11 | `views/__tests__/AnalysisRequestView.spec.js`, `AnalysisDetailView.spec.js` (남은 2·0, 202·429 뒤 refresh, 조회 실패 시 숨김·버튼 활성) | Vitest |
@@ -206,10 +206,10 @@ ai-limits:
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/F-28a-ai-usage-progress`
-- [ ] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green)
+- [x] 브랜치 `feature/F-28a-ai-usage-progress`
+- [x] Flyway 마이그레이션 (없음)
+- [x] AC별 실패 테스트 작성 (red 확인, BE 9건)
+- [x] BE 구현 (green, 관련 72개)
 - [ ] FE 구현 (green)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `INTERVIEW_002`, `.env.example`
 - [ ] contract-checker 통과

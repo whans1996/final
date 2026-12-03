@@ -1,0 +1,287 @@
+package com.vibenote.interview;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.user.dto.SignupRequest;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * F-28a AC1~AC5: 오늘 AI 사용량 API와 면접 답 피드백 하루 한도. 시연 계정(exempt) 이메일은 {@code IntegrationTestBase}
+ * 설정({@code ai-limits.exempt-emails})에 있다. 생성기는 가짜로 둔다 ({@link InterviewAnswerControllerTest}와 같은
+ * 컨텍스트).
+ */
+class AiUsageLimitTest extends InterviewAnswerTestSupport {
+
+    static final String USAGE_URL = "/api/users/me/ai-usage";
+    static final String LIMIT_MESSAGE = "오늘 면접 답 피드백 횟수(10회)를 모두 썼습니다. 내일 다시 받을 수 있어요.";
+
+    @MockitoBean InterviewFeedbackGenerator feedbackGenerator;
+    @MockitoBean InterviewGenerator interviewGenerator;
+
+    @Autowired InterviewAnswerService answerService;
+
+    private ResultActions submit(long questionId, long userId) throws Exception {
+        return mockMvc.perform(
+                post("/api/interview-questions/" + questionId + "/answers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"answer\":\"" + VALID_ANSWER + "\"}")
+                        .header("Authorization", bearer(userId)));
+    }
+
+    private ResultActions usage(long userId) throws Exception {
+        return mockMvc.perform(get(USAGE_URL).header("Authorization", bearer(userId)));
+    }
+
+    private static LocalDateTime yesterdayLastSecond() {
+        return LocalDate.now(KST).atStartOfDay().minusSeconds(1);
+    }
+
+    private void answers(Fixture f, String status, int count) {
+        for (int i = 0; i < count; i++) {
+            insertAnswer(
+                    f.questionId(), f.userId(), status, status.equals("FAILED") ? "LLM_503" : null);
+        }
+    }
+
+    private void answersYesterday(Fixture f, int count) {
+        for (int i = 0; i < count; i++) {
+            long id = insertAnswer(f.questionId(), f.userId(), "DONE", null);
+            jdbc.update(
+                    "UPDATE interview_answers SET created_at = ? WHERE id = ?",
+                    yesterdayLastSecond(),
+                    id);
+        }
+    }
+
+    private long analysisAt(long userId, String status, LocalDateTime createdAt, boolean deleted) {
+        long id = analysis(userId, status, "JUNIOR");
+        jdbc.update(
+                "UPDATE analyses SET created_at = ?, deleted_at = ? WHERE id = ?",
+                createdAt,
+                deleted ? LocalDateTime.now(KST).withNano(0) : null,
+                id);
+        return id;
+    }
+
+    /** 같은 회원의 두 번째 DONE 분석·DONE 면접·질문 하나. */
+    private long secondQuestion(long userId) {
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "DONE", 0, null);
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+        return jdbc.queryForObject(
+                "SELECT id FROM interview_questions WHERE interview_id = ?",
+                Long.class,
+                interviewId);
+    }
+
+    // ───────────── AC1 ─────────────
+
+    @Test
+    void AC1_오늘_사용량을_기능별로_FAILED는_빼고_soft_delete는_넣어_돌려준다() throws Exception {
+        Fixture f = done("u1"); // 오늘 DONE 분석 1
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        analysisAt(f.userId(), "EXPLAINING", now, false); // 2
+        analysisAt(f.userId(), "FAILED", now, false); // 세지 않음
+        analysisAt(f.userId(), "DONE", now, true); // 3 (삭제해도 센다)
+        for (int i = 0; i < 3; i++) {
+            analysisAt(f.userId(), "DONE", yesterdayLastSecond(), false); // 어제
+        }
+        answers(f, "DONE", 2);
+        answers(f, "FAILED", 1);
+        answers(f, "PENDING", 1);
+        answersYesterday(f, 5);
+
+        usage(f.userId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value(LocalDate.now(KST).toString()))
+                .andExpect(
+                        jsonPath("$.resetsAt")
+                                .value(LocalDate.now(KST).plusDays(1) + "T00:00:00+09:00"))
+                .andExpect(jsonPath("$.items.length()").value(2))
+                .andExpect(jsonPath("$.items[0].kind").value("ANALYSIS"))
+                .andExpect(jsonPath("$.items[0].limit").value(5))
+                .andExpect(jsonPath("$.items[0].used").value(3))
+                .andExpect(jsonPath("$.items[0].remaining").value(2))
+                .andExpect(jsonPath("$.items[1].kind").value("INTERVIEW_FEEDBACK"))
+                .andExpect(jsonPath("$.items[1].limit").value(10))
+                .andExpect(jsonPath("$.items[1].used").value(3))
+                .andExpect(jsonPath("$.items[1].remaining").value(7));
+    }
+
+    @Test
+    void AC1_한도보다_많이_썼어도_남은_횟수는_0이고_토큰이_없으면_401() throws Exception {
+        Fixture f = done("u1b");
+        answers(f, "DONE", 12);
+        usage(f.userId())
+                .andExpect(jsonPath("$.items[1].used").value(12))
+                .andExpect(jsonPath("$.items[1].remaining").value(0));
+
+        mockMvc.perform(get(USAGE_URL))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_401"));
+    }
+
+    // ───────────── AC2 ─────────────
+
+    @Test
+    void AC2_시연_계정은_대소문자와_공백을_무시하고_종류별_한도가_100이다() throws Exception {
+        long demo =
+                userService.signup(
+                        new SignupRequest(
+                                "f28aexempt@i1a.test", "vibe1234", "f28aexempt", "JUNIOR"));
+        usage(demo)
+                .andExpect(jsonPath("$.items[0].limit").value(100))
+                .andExpect(jsonPath("$.items[1].limit").value(100))
+                .andExpect(jsonPath("$.items[1].remaining").value(100));
+    }
+
+    @Test
+    void AC2_시연_계정은_면접_피드백_11번째도_202다() throws Exception {
+        long demo =
+                userService.signup(
+                        new SignupRequest(
+                                "f28aexempt@i1a.test", "vibe1234", "f28aexempt", "JUNIOR"));
+        long analysisId = analysis(demo, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "DONE", 0, null);
+        insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
+        long questionId =
+                jdbc.queryForObject(
+                        "SELECT id FROM interview_questions WHERE interview_id = ?",
+                        Long.class,
+                        interviewId);
+        for (int i = 0; i < 10; i++) {
+            insertAnswer(questionId, demo, "DONE", null);
+        }
+        submit(questionId, demo).andExpect(status().isAccepted());
+    }
+
+    // ───────────── AC3 ─────────────
+
+    @Test
+    void AC3_오늘_FAILED가_아닌_답이_10개면_429_INTERVIEW_002이고_행과_LLM이_없다() throws Exception {
+        Fixture f = done("u3");
+        answers(f, "DONE", 9);
+        answers(f, "FAILED", 1);
+        long pendingElsewhere = secondQuestion(f.userId());
+        insertAnswer(pendingElsewhere, f.userId(), "PENDING", null); // 10번째 (PENDING도 센다)
+
+        submit(f.questionId(), f.userId())
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_002"))
+                .andExpect(jsonPath("$.message").value(LIMIT_MESSAGE));
+        assertThat(answerCount(f.questionId())).isEqualTo(10);
+        verify(feedbackGenerator, never()).generate(anyLong());
+    }
+
+    @Test
+    void AC3_FAILED와_어제_답은_세지_않는다() throws Exception {
+        Fixture f = done("u3b");
+        answers(f, "DONE", 9);
+        answers(f, "FAILED", 3);
+        answersYesterday(f, 10);
+
+        submit(f.questionId(), f.userId()).andExpect(status().isAccepted());
+        verify(feedbackGenerator, timeout(2000)).generate(anyLong());
+    }
+
+    @Test
+    void AC3_면접이_DONE이_아니면_한도보다_409가_먼저다() throws Exception {
+        Fixture f = done("u3c");
+        answers(f, "DONE", 10);
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'PENDING' WHERE id = ?", f.interviewId());
+
+        submit(f.questionId(), f.userId())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_001"));
+    }
+
+    // ───────────── AC4 ─────────────
+
+    @Test
+    void AC4_다시_시도도_한도를_확인하고_넘으면_FAILED_그대로다() throws Exception {
+        Fixture f = done("u4");
+        long failed = insertAnswer(f.questionId(), f.userId(), "FAILED", "LLM_503");
+        answers(f, "DONE", 10);
+
+        mockMvc.perform(
+                        post("/api/interview-answers/" + failed + "/retry")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_002"));
+        assertThat(answerRow(failed).get("status")).isEqualTo("FAILED");
+        assertThat(answerRow(failed).get("error_code")).isEqualTo("LLM_503");
+        verify(feedbackGenerator, never()).generate(anyLong());
+    }
+
+    @Test
+    void AC4_한도_안이면_다시_시도는_202다() throws Exception {
+        Fixture f = done("u4b");
+        long failed = insertAnswer(f.questionId(), f.userId(), "FAILED", "LLM_503");
+        answers(f, "DONE", 9);
+
+        mockMvc.perform(
+                        post("/api/interview-answers/" + failed + "/retry")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isAccepted());
+        verify(feedbackGenerator, timeout(2000)).generate(failed);
+    }
+
+    // ───────────── AC5 ─────────────
+
+    @Test
+    void AC5_같은_회원이_다른_분석에_동시에_보내면_한도_안에서_하나만_202다() throws Exception {
+        Fixture f = done("u5");
+        answers(f, "DONE", 9);
+        long other = secondQuestion(f.userId());
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<String>> results =
+                    List.of(
+                            pool.submit(call(start, f.userId(), f.questionId())),
+                            pool.submit(call(start, f.userId(), other)));
+            start.countDown();
+            List<String> codes = List.of(results.get(0).get(), results.get(1).get());
+            assertThat(codes).containsExactlyInAnyOrder("OK", "INTERVIEW_002");
+        } finally {
+            pool.shutdown();
+            pool.awaitTermination(5, TimeUnit.SECONDS);
+        }
+        verify(feedbackGenerator, timeout(2000).times(1)).generate(anyLong());
+    }
+
+    private Callable<String> call(CountDownLatch start, long userId, long questionId) {
+        return () -> {
+            start.await();
+            try {
+                answerService.submit(userId, questionId, VALID_ANSWER);
+                return "OK";
+            } catch (BusinessException e) {
+                return e.getErrorCode().name();
+            }
+        };
+    }
+}

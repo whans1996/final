@@ -78,6 +78,12 @@ public interface InterviewMapper {
     Optional<Long> lockPendingAnswer(long answerId);
 
     /** 그 질문의 PENDING 답 수 (AC7). */
+    /**
+     * {@code since} 이후 그 회원의 FAILED가 아닌 답 수 (F-28a 면접 피드백 하루 한도,
+     * idx_interview_answers_user_created).
+     */
+    long countFeedbackSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
+
     int countPendingAnswersOfQuestion(long questionId);
 
     /** 그 면접의 PENDING 답 수 (AC8). */

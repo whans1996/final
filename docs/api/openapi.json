@@ -528,6 +528,32 @@
         "required" : [ "avgRating", "category", "difficulty", "id", "name", "source", "status", "summary", "updatedAt", "wishCount" ],
         "type" : "object"
       },
+      "AiUsageResponse" : {
+        "description" : "오늘(Asia/Seoul) AI 기능별 사용량과 남은 횟수",
+        "properties" : {
+          "date" : {
+            "description" : "기준 날짜 (Asia/Seoul)",
+            "example" : "2026-12-04",
+            "format" : "date",
+            "type" : "string"
+          },
+          "items" : {
+            "description" : "종류별 사용량 (분석 → 면접 피드백 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          },
+          "resetsAt" : {
+            "description" : "횟수가 다시 채워지는 시각 (다음 날 0시)",
+            "example" : "2026-12-05T00:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "items", "resetsAt" ],
+        "type" : "object"
+      },
       "AnalysisChangesResponse" : {
         "description" : "이번 버전에서 바뀐 부분",
         "properties" : {
@@ -640,6 +666,12 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "droppedFileCount" : {
+            "description" : "상한(파일 수·합계·단일 크기)을 넘어 인덱스에서 뺀 파일 수 (F-28a). F-26a 이전 분석이면 null",
+            "example" : 15,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "errorCode" : {
             "description" : "실패 사유 코드. FAILED가 아니면 null",
             "example" : "LLM_503",
@@ -666,6 +698,12 @@
             "example" : 42,
             "format" : "int64",
             "type" : "integer"
+          },
+          "indexedFileCount" : {
+            "description" : "인덱스에 담은 파일 수 (커버리지, F-28a). F-26a 이전 분석이거나 인덱스를 만들기 전이면 null",
+            "example" : 120,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "isPublic" : {
             "description" : "공개 여부",
@@ -945,6 +983,17 @@
             "example" : "저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.",
             "type" : [ "string", "null" ]
           },
+          "explainedFileCount" : {
+            "description" : "설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 \"파일 설명 n/m\"",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "overviewReady" : {
+            "description" : "개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "progress" : {
             "description" : "진행률 (0~100). FAILED면 실패 직전 값",
             "example" : 15,
@@ -956,6 +1005,12 @@
             "enum" : [ "GENERATING", "READY", "FAILED" ],
             "example" : "READY",
             "type" : [ "string", "null" ]
+          },
+          "selectedFileCount" : {
+            "description" : "선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0",
+            "example" : 30,
+            "format" : "int32",
+            "type" : "integer"
           },
           "sourceUrl" : {
             "description" : "저장소 주소(정규화). ZIP 분석이면 null. FAILED 화면의 \"저장소 보기\" 링크 (F-19 AC12)",
@@ -975,7 +1030,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "progress", "status", "updatedAt" ],
+        "required" : [ "analysisId", "explainedFileCount", "overviewReady", "progress", "selectedFileCount", "status", "updatedAt" ],
         "type" : "object"
       },
       "AnalysisStructureResponse" : {
@@ -2628,6 +2683,38 @@
           }
         },
         "required" : [ "inviteCode" ],
+        "type" : "object"
+      },
+      "Item" : {
+        "description" : "한 종류의 하루 사용량",
+        "properties" : {
+          "kind" : {
+            "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "WRONG_EXPLANATION" ],
+            "example" : "ANALYSIS",
+            "type" : "string"
+          },
+          "limit" : {
+            "description" : "하루 한도 (시연 계정은 늘어난 값)",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "remaining" : {
+            "description" : "남은 횟수. max(0, limit − used)",
+            "example" : 2,
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "used" : {
+            "description" : "오늘 쓴 횟수 (실패한 요청 제외)",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "kind", "limit", "remaining", "used" ],
         "type" : "object"
       },
       "JoinTeamRequest" : {
@@ -12936,6 +13023,36 @@
         },
         "summary" : "내 프로필 수정",
         "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/ai-usage" : {
+      "get" : {
+        "description" : "오늘(Asia/Seoul) 기능별 하루 한도·쓴 횟수·남은 횟수를 준다. 실패한 요청은 세지 않고 삭제한 분석은 센다. 시연 계정(설정 ai-limits.exempt-emails)은 한도가 ai-limits.exempt-limit이다. 횟수는 다음 날 0시에 다시 채워진다.",
+        "operationId" : "today",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AiUsageResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "오늘 AI 사용량",
+        "tags" : [ "분석" ]
       }
     },
     "/api/users/me/challenges" : {

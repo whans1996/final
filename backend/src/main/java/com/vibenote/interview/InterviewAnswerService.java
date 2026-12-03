@@ -3,9 +3,13 @@ package com.vibenote.interview;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.LinkedConcept;
+import com.vibenote.analysis.usage.AiLimitKind;
+import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.user.UserService;
+import com.vibenote.user.domain.User;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -22,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 면접 답 접수·다시 시도·조회 (I-1b AC1·AC6~AC10). 피드백 생성(LLM)은 {@link InterviewFeedbackGenerator}가 트랜잭션 밖에서
- * 한다. 접수·다시 시도는 분석 행을 잠근 채 판정해 같은 분석의 면접 다시 만들기(I-1a)와 차례로 처리된다.
+ * 한다. 접수·다시 시도는 회원 행 → 분석 행 순으로 잠근 채 판정해 같은 분석의 면접 다시 만들기(I-1a)와 차례로 처리되고, 같은 회원의 하루 피드백 한도(F-28a
+ * AC3~AC5)를 함께 넘지 못한다. 잠금 순서는 분석 요청·재실행과 같다(회원 → 분석).
  */
 @Service
 public class InterviewAnswerService {
@@ -36,6 +41,8 @@ public class InterviewAnswerService {
     private final InterviewMapper mapper;
     private final AnalysisService analysisService;
     private final AnalysisConceptService conceptService;
+    private final UserService userService;
+    private final AiUsageService aiUsageService;
     private final InterviewFeedbackProperties properties;
     private final ApplicationEventPublisher events;
     private final Clock clock;
@@ -44,12 +51,16 @@ public class InterviewAnswerService {
             InterviewMapper mapper,
             AnalysisService analysisService,
             AnalysisConceptService conceptService,
+            UserService userService,
+            AiUsageService aiUsageService,
             InterviewFeedbackProperties properties,
             ApplicationEventPublisher events,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
+        this.userService = userService;
+        this.aiUsageService = aiUsageService;
         this.properties = properties;
         this.events = events;
         this.clock = clock;
@@ -67,10 +78,12 @@ public class InterviewAnswerService {
         AnswerTarget target =
                 mapper.findQuestionTarget(questionId, userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        User user = userService.lockActiveMember(userId);
         lockAndCheck(userId, target);
         if (mapper.countPendingAnswersOfQuestion(questionId) > 0) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
+        aiUsageService.checkAvailable(user, AiLimitKind.INTERVIEW_FEEDBACK);
         InterviewAnswer created = InterviewAnswer.pending(questionId, userId, answer, now());
         mapper.insertAnswer(created);
         events.publishEvent(new InterviewFeedbackRequestedEvent(created.getId()));
@@ -83,9 +96,16 @@ public class InterviewAnswerService {
         AnswerTarget target =
                 mapper.findAnswerTarget(answerId, userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        User user = userService.lockActiveMember(userId);
         lockAndCheck(userId, target);
         if (mapper.countPendingAnswersOfQuestion(target.questionId()) > 0
-                || mapper.resetAnswerFailed(answerId, now()) != 1) {
+                || !mapper.findAnswer(answerId)
+                        .map(a -> a.getStatus() == InterviewAnswerStatus.FAILED)
+                        .orElse(false)) {
+            throw new BusinessException(ErrorCode.INTERVIEW_001);
+        }
+        aiUsageService.checkAvailable(user, AiLimitKind.INTERVIEW_FEEDBACK);
+        if (mapper.resetAnswerFailed(answerId, now()) != 1) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
         events.publishEvent(new InterviewFeedbackRequestedEvent(answerId));

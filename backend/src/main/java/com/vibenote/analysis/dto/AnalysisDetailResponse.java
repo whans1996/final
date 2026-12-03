@@ -75,6 +75,18 @@ public record AnalysisDetailResponse(
                         example = "14")
                 int explainedFileCount,
         @Schema(
+                        nullable = true,
+                        description =
+                                "인덱스에 담은 파일 수 (커버리지, F-28a). F-26a 이전 분석이거나 인덱스를 만들기 전이면 null",
+                        example = "120")
+                Integer indexedFileCount,
+        @Schema(
+                        nullable = true,
+                        description =
+                                "상한(파일 수·합계·단일 크기)을 넘어 인덱스에서 뺀 파일 수 (F-28a). F-26a 이전 분석이면 null",
+                        example = "15")
+                Integer droppedFileCount,
+        @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description =
                                 "간이 모드 여부. 성공한 LLM 호출 중 서버의 로컬 AI(Ollama)가 1건 이상이면 true."
@@ -136,6 +148,8 @@ public record AnalysisDetailResponse(
                 a.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 a.getFileCount(),
                 a.getExplainedFileCount(),
+                a.getIndexedFiles(),
+                a.getDroppedFiles(),
                 a.isLiteMode(),
                 a.getOverview(),
                 a.getQuizStatus(),

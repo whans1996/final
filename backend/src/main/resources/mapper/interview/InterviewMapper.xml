@@ -155,6 +155,12 @@
         SELECT id FROM interview_answers WHERE id = #{answerId} AND status = 'PENDING' FOR UPDATE
     </select>
 
+    <!-- F-28a AC1·AC3: 오늘 면접 답 피드백 사용량. FAILED는 세지 않는다 (다시 시도하면 PENDING이 되어 다시 센다) -->
+    <select id="countFeedbackSince" resultType="long">
+        SELECT COUNT(*) FROM interview_answers
+        WHERE user_id = #{userId} AND created_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
+    </select>
+
     <select id="countPendingAnswersOfQuestion" resultType="int">
         SELECT COUNT(*) FROM interview_answers WHERE question_id = #{questionId} AND status = 'PENDING'
     </select>
