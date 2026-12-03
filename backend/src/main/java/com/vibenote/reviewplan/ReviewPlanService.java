@@ -515,15 +515,12 @@ public class ReviewPlanService {
     /**
      * 같은 회원의 TODO 만들기를 줄 세운다 (#329, 한 회원·카드의 TODO는 하나). DB UNIQUE는 같은 날짜만 막고 TODO 있음 확인은 잠그지 않고
      * 읽으므로, 다른 날짜로 동시에 넣으면 TODO가 둘 생길 수 있었다. 회원 행을 배타 잠금해 같은 회원의 다른 요청은 이 트랜잭션이 끝날 때까지 기다리고, 그 뒤
-     * 커밋된 TODO를 본다.
-     *
-     * <p><b>트랜잭션의 첫 잠금이어야 한다</b>: 자식 행 INSERT의 외래 키 검사는 회원 행에 공유 잠금을 잡는다. 그 뒤에 배타 잠금으로 올리면 같은 회원의 두
-     * 트랜잭션이 서로 기다릴 수 있다. 그래서 TODO를 만들 수 있는 요청(퀴즈 제출, 찜)은 다른 쓰기 전에 이것을 먼저 부른다. 같은 트랜잭션 안에서 다시 불러도
-     * 된다.
+     * 커밋된 TODO를 본다. 트랜잭션의 첫 잠금이어야 한다 (잠금 순서 회원 → 카드, {@link UserService#lockMember}). 같은 트랜잭션 안에서
+     * 다시 불러도 된다.
      */
     @Transactional
     public void lockMember(long userId) {
-        mapper.lockMember(userId);
+        userService.lockMember(userId);
     }
 
     /** 그 카드의 TODO가 없고 같은 날짜의 계획도 없으면 넣는다. @return 넣었으면 true */

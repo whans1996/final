@@ -107,11 +107,14 @@ public class ConceptReviewService {
     }
 
     /**
-     * 카드 행을 먼저 잠그고(FOR UPDATE) 공개 여부와 활성 회원인지 본다. 순서를 바꾸면 첫 일반 SELECT가 REPEATABLE READ 스냅샷을 잠금 전에
-     * 잡아, 잠금을 기다린 트랜잭션이 앞 트랜잭션이 커밋한 리뷰를 보지 못한다 ({@code ConceptReviewConcurrencyTest}). 없는 id면 잠글 행이
-     * 없고 아래에서 404다. 필터는 DB를 보지 않으므로 탈퇴 전에 받은 Access 토큰은 여기서 AUTH_401로 막는다 (Codex 리뷰).
+     * 회원 행, 카드 행 순서로 잠그고(FOR UPDATE) 공개 여부와 활성 회원인지 본다. 회원 행을 먼저 잠그는 것은 찜·복습 추가(회원 행 → 카드 행)와 순서를
+     * 맞춰 교착을 막기 위해서다 (#329, {@link UserService#lockMember}). 잠금 읽기는 스냅샷을 잡지 않으므로 아래 조건은 그대로다. 카드 행
+     * 잠금 뒤에 일반 SELECT를 하는 순서는 바꾸지 않는다. 순서를 바꾸면 첫 일반 SELECT가 REPEATABLE READ 스냅샷을 잠금 전에 잡아, 잠금을 기다린
+     * 트랜잭션이 앞 트랜잭션이 커밋한 리뷰를 보지 못한다 ({@code ConceptReviewConcurrencyTest}). 없는 id면 잠글 행이 없고 아래에서
+     * 404다. 필터는 DB를 보지 않으므로 탈퇴 전에 받은 Access 토큰은 여기서 AUTH_401로 막는다 (Codex 리뷰).
      */
     private void lockForWrite(long conceptId, long userId) {
+        userService.lockMember(userId);
         reviewMapper.lockConcept(conceptId);
         conceptQueryService.getPublished(conceptId);
         userService.getActiveMember(userId);

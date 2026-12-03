@@ -106,6 +106,18 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_401));
     }
 
+    /**
+     * 회원 행을 배타 잠금한다. 탈퇴 여부는 보지 않는다 (#329). 같은 회원의 복습 TODO 만들기를 줄 세운다 ({@code
+     * ReviewPlanService.lockMember}).
+     *
+     * <p><b>잠금 순서는 회원 행 → 카드 행</b>이고 트랜잭션의 첫 잠금이어야 한다. 자식 행 INSERT의 외래 키 검사가 회원·카드 행에 공유 잠금을 잡으므로,
+     * 카드 행을 먼저 배타 잠금하거나 공유 잠금 뒤에 이 배타 잠금으로 올리면 같은 회원의 다른 요청과 교착한다. 그래서 TODO를 만드는 요청(복습 추가·퀴즈 제출·찜)과
+     * 카드 행을 잠그는 리뷰 쓰기는 맨 앞에서 이것을 부른다.
+     */
+    public void lockMember(long userId) {
+        userMapper.findByIdForUpdate(userId);
+    }
+
     /** 공개 프로필 대상. 없거나 탈퇴했으면 USER_404. */
     public User getPublicMember(long id) {
         return userMapper

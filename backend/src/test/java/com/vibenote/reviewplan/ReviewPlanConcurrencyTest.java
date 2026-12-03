@@ -273,8 +273,8 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
     }
 
     /**
-     * #329: 직접 추가(다른 날짜)와 퀴즈 오답이 같은 카드에 동시에 들어와도 TODO는 하나다. 직접 추가가 먼저 넣고 커밋을 미루면 오답 쪽은 회원 행 잠금을 기다린
-     * 뒤 그 TODO를 이미 있음으로 알린다.
+     * #329 동작 확인: 직접 추가(다른 날짜)가 먼저 넣고 커밋을 미루면 퀴즈 오답 쪽은 기다린 뒤 그 TODO를 이미 있음으로 알린다. 오답 쪽은 원래도 TODO를
+     * 잠금 읽기로 보므로 회원 행 잠금 전에도 통과한다 (회귀는 반대 순서·되돌림 테스트가 잡는다).
      */
     @Test
     void issue329_직접_추가와_오답이_다른_날짜로_동시에_들어와도_TODO는_하나다() throws Exception {
@@ -363,6 +363,57 @@ class ReviewPlanConcurrencyTest extends IntegrationTestBase {
 
         assertThat(t1.get(30, TimeUnit.SECONDS))
                 .containsExactly(new WrongResult(c, true, wrongFirst));
+        assertThatThrownBy(() -> t2.get(30, TimeUnit.SECONDS))
+                .hasCauseInstanceOf(BusinessException.class)
+                .cause()
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.REVIEW_PLAN_409);
+        assertThat(todoCount(u)).isEqualTo(1);
+    }
+
+    /**
+     * #329: DONE 계획을 TODO로 되돌리는 동안 같은 카드를 다른 날짜로 직접 추가하고 커밋을 미루면, 되돌림은 회원 행 잠금을 기다린 뒤 다른 TODO를 보고
+     * REVIEW_PLAN_409다. 잠금이 없으면 되돌림은 잠그지 않는 읽기(existsOtherTodo)로 미커밋 TODO를 못 보고 TODO를 하나 더 만든다.
+     */
+    @Test
+    void issue329_직접_추가가_넣은_카드의_다른_날짜_계획을_되돌리면_409다() throws Exception {
+        long u = user("i329undo");
+        long c = concept("f14rpc-test-329-undo");
+        LocalDate doneDate = LocalDate.now(clock);
+        LocalDate manualDate = LocalDate.now(clock).plusDays(2);
+        jdbc.update(
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason, done_at,"
+                        + " done_via) VALUES (?, ?, ?, 'DONE', 'MANUAL', ?, 'CHECK')",
+                u,
+                c,
+                doneDate,
+                doneDate.atTime(9, 0));
+        long donePlan = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        CountDownLatch t1Inserted = new CountDownLatch(1);
+        CountDownLatch t2Started = new CountDownLatch(1);
+
+        CompletableFuture<ReviewPlanItemResponse> t1 =
+                CompletableFuture.supplyAsync(
+                        () ->
+                                tx.execute(
+                                        s -> {
+                                            ReviewPlanItemResponse r =
+                                                    service.addManual(u, c, manualDate);
+                                            t1Inserted.countDown();
+                                            await(t2Started);
+                                            awaitLockWait();
+                                            return r;
+                                        }));
+        CompletableFuture<ReviewPlanItemResponse> t2 =
+                CompletableFuture.supplyAsync(
+                        () -> {
+                            await(t1Inserted);
+                            t2Started.countDown();
+                            return service.changeStatus(u, donePlan, ReviewPlanStatus.TODO);
+                        });
+
+        assertThat(t1.get(30, TimeUnit.SECONDS).planDate()).isEqualTo(manualDate);
         assertThatThrownBy(() -> t2.get(30, TimeUnit.SECONDS))
                 .hasCauseInstanceOf(BusinessException.class)
                 .cause()

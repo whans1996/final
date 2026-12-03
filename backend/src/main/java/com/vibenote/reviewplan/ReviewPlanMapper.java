@@ -17,12 +17,6 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface ReviewPlanMapper {
 
-    /**
-     * 회원 행을 배타 잠금한다 (#329). TODO를 만드는 트랜잭션은 첫 잠금으로 이것을 잡아, 같은 회원이 다른 날짜로 같은 카드를 동시에 넣어도 "TODO 있음 확인
-     * → 넣기"가 겹치지 않게 한다. 탈퇴 여부는 보지 않는다.
-     */
-    Long lockMember(@Param("userId") long userId);
-
     /** 그 회원에게 그 개념의 TODO 계획이 날짜와 상관없이 있는지. */
     boolean existsTodo(@Param("userId") long userId, @Param("conceptId") long conceptId);
 
