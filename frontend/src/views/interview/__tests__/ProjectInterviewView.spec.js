@@ -5,6 +5,7 @@ import * as projectsApi from '@/api/projects'
 import * as interviewsApi from '@/api/interviews'
 import * as pitchesApi from '@/api/pitches'
 import BaseTabs from '@/components/common/BaseTabs.vue'
+import PitchTab from '@/components/interview/PitchTab.vue'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt, untilAborted } from '@/views/__tests__/viewTestUtils'
 import { projectDetail } from '@/views/project/__tests__/fixtures'
@@ -215,6 +216,26 @@ describe('ProjectInterviewView 소개·내보내기·갱신 안내 (I-2 AC14·AC
     await wrapper.find('[data-select="analysis"]').setValue('201')
     await flushPromises()
     expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('AC16 처음 조회한 상태가 탭이 알린 상태보다 늦게 와도 탭의 상태를 따른다', async () => {
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+    const calls = []
+    pitchesApi.fetchPitch.mockImplementation(
+      (id) => new Promise((resolve) => calls.push({ id, resolve })),
+    )
+    const { wrapper } = await mountView('/projects/12/interview?tab=pitch')
+    const tab = wrapper.findComponent(PitchTab)
+    // 화면(분석 선택 watch)이 먼저, 탭이 다음에 조회한다. 탭 조회는 끝까지 응답하지 않는다
+    expect(calls).toHaveLength(2)
+    const [viewCall] = calls
+
+    // 탭이 먼저 PENDING을 알린 뒤(만들기를 누름), 화면의 첫 조회가 이전 상태 DONE으로 늦게 온다
+    tab.vm.$emit('status', 'PENDING')
+    viewCall.resolve(donePitch({ analysisId: viewCall.id }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="export"]').attributes('disabled')).toBeDefined()
   })
 
   it('AC17 최신 버전 분석에 면접 질문이 없고 같은 수준 이전 버전에 있으면 안내와 이전 질문 링크를 보인다', async () => {

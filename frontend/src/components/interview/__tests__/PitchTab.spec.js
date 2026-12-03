@@ -70,6 +70,16 @@ describe('PitchTab (I-2 AC14·AC15)', () => {
     ])
   })
 
+  it('AC14 탭을 떠나면(unmount) 조회를 멈춘다', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(pitch({ status: 'PENDING' }))
+
+    const wrapper = await mountTab()
+    wrapper.unmount()
+    await advance(9000)
+
+    expect(pitchesApi.fetchPitch).toHaveBeenCalledTimes(1)
+  })
+
   it('AC14 PENDING이 120회를 넘으면 멈추고 상태 다시 확인을 보인다', async () => {
     pitchesApi.fetchPitch.mockResolvedValue(pitch({ status: 'PENDING' }))
     const wrapper = await mountTab()

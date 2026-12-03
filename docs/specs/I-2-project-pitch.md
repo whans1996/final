@@ -310,9 +310,9 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 - [x] BE 구현 (green) — 프롬프트 3개, 스키마·fixture, `LlmStage.PITCH`, ErrorCode 3개(`PITCH_409·429·001`), `PortfolioMarkdown`, `GET /portfolio`
 - [x] FE 구현 (green) — SC-31 탭·소개 탭·내보내기·안내 띠, 근거 칩 공통 `EvidenceLinks`
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [x] contract-checker 통과 (불일치 0, 경미 2: nullable required 규칙 그대로, 다른 출처 배포면 `Access-Control-Expose-Headers: Content-Disposition` 필요 → O-1 때 확인)
+- [x] contract-checker 통과 (불일치 0, 경미 2: nullable required 규칙 그대로, 다른 출처 배포면 `Access-Control-Expose-Headers: Content-Disposition` 필요 → O-1 때 확인, #340)
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크. 콘솔 에러·4xx/5xx 없음, 375px 가로 스크롤 없음, 내보내기 다운로드 확인. 기술 선택 카드 목록 들여쓰기 1건 고침. AC17 안내 띠는 같은 수준 이전 버전 데이터가 없어 화면으로는 못 보고 Vitest로 확인)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (반드시 0. 권장 반영: 팀원·삭제·없는 id 404 테스트, 탭 unmount 조회 중지, 세 수준 템플릿 지시 무시 규칙, 내보내기 버튼 상태 경합(`onPitchStatus`가 첫 조회 무효화), `saveBlob` revoke 미룸. 이슈로: CORS #340, Markdown 본문 이스케이프 #341)
 - [x] 산출물 반영: `03-ERD.md`·`Schema.sql`, `06-화면설계서.md` SC-31, `01` 요구사항 정의서(I-2), `conventions.md` 3절 `PITCH`, `09-데이터셋.md`·`datasets.json` DS-06 (로드맵·WBS·간트 I-2 날짜는 `/pr-review` 완료 표시 커밋에서)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 마지막 커밋)

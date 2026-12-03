@@ -1,5 +1,6 @@
 package com.vibenote.interview;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -251,5 +252,54 @@ class PitchControllerTest extends PitchTestSupport {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
         mockMvc.perform(get(portfolioUrl(pending))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void AC13_삭제된_분석과_없는_id의_포트폴리오는_404() throws Exception {
+        long userId = createUser("pctl10");
+        long deleted = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(deleted, "DONE", 0, null, contentJson(fileIds(deleted).get(0), null));
+        jdbc.update("UPDATE analyses SET deleted_at = NOW() WHERE id = ?", deleted);
+
+        mockMvc.perform(get(portfolioUrl(deleted)).header("Authorization", bearer(userId)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(get(portfolioUrl(Long.MAX_VALUE)).header("Authorization", bearer(userId)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+    }
+
+    @Test
+    void AC8_AC13_팀에_공유된_분석도_주인이_아니면_소개_자료_포트폴리오_모두_404() throws Exception {
+        long owner = createUser("pctl11");
+        long member = createUser("pctl11m");
+        long shared = analysis(owner, "DONE", "JUNIOR");
+        insertPitch(shared, "DONE", 0, null, contentJson(fileIds(shared).get(0), null));
+        jdbc.update(
+                "INSERT INTO teams (name, invite_code, owner_id) VALUES ('i2팀', 'I2AC8TM1', ?)",
+                owner);
+        long teamId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        jdbc.update(
+                "INSERT INTO team_members (team_id, user_id, role) VALUES (?, ?, 'OWNER'), (?, ?,"
+                        + " 'MEMBER')",
+                teamId,
+                owner,
+                teamId,
+                member);
+        jdbc.update(
+                "INSERT INTO team_analyses (team_id, analysis_id) VALUES (?, ?)", teamId, shared);
+
+        mockMvc.perform(post(url(shared)).header("Authorization", bearer(member)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(get(url(shared)).header("Authorization", bearer(member)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(get(portfolioUrl(shared)).header("Authorization", bearer(member)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(get(portfolioUrl(shared)).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk());
+        assertThat(pitchRow(shared).get("regenerations")).isEqualTo(0);
     }
 }

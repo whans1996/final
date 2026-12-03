@@ -77,6 +77,12 @@ async function loadPitchStatus(id) {
   }
 }
 
+// 탭이 알린 상태가 가장 새롭다. 아직 오지 않은 화면의 첫 조회는 버린다 (늦게 와서 PENDING을 DONE으로 덮지 않게)
+function onPitchStatus(status) {
+  pitchLatest.invalidate()
+  pitchStatus.value = status
+}
+
 watch(
   selectedId,
   (id) => {
@@ -202,11 +208,7 @@ watch(
               </div>
             </template>
             <template #pitch>
-              <PitchTab
-                :key="selectedId"
-                :analysis-id="selectedId"
-                @status="pitchStatus = $event"
-              />
+              <PitchTab :key="selectedId" :analysis-id="selectedId" @status="onPitchStatus" />
             </template>
           </BaseTabs>
         </template>

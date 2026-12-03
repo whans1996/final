@@ -16,5 +16,6 @@ export function saveBlob(blob, filename) {
   document.body.appendChild(link)
   link.click()
   link.remove()
-  URL.revokeObjectURL(url)
+  // 클릭 직후 바로 풀면 일부 브라우저(구버전 Safari)에서 다운로드가 끊긴다
+  setTimeout(() => URL.revokeObjectURL(url), 0)
 }
