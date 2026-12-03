@@ -29,7 +29,7 @@ Vite 프록시는 화면 쪽 개발 서버가 "이 요청은 백엔드 담당이
 
 ## summary-junior
 
-`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin: true`로 요청의 출처 정보를 대상 서버에 맞추고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.
+`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin` 같은 http-proxy-3 옵션을 함께 주고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.
 
 ## summary-senior
 
