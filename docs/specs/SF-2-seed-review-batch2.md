@@ -169,6 +169,9 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/process-thread | 12 | 0 | 1 | 1 | 3 | 7 | reference가 Oracle 튜토리얼(링크만, DS-01 경로와 다름 → C-3)<br>body #3 "요청을 여러 스레드로 나눠 처리하는 서버나" 지움 (DS-01 근거 없음, `@Async` 부분만 남김) · https://docs.spring.io/spring-framework/reference/integration/scheduling.html#scheduling-annotation-support-async<br>지움: body-beginner #15 "여러 사람의 요청을 함께 처리하는 서버는 보통 …"<br>C-1: senior 고르는 기준 단정형 3곳 → "…편이 좋다", junior 주의에 "(지역 변수는 스레드마다 따로 있다)", beginner 용어 thread-safe·`@Async` 추가<br>근거 확인: 없음 (body-junior #36 `join()` 확인 대기 · https://docs.oracle.com/javase/tutorial/essential/concurrency/join.html) |
 | security/authorize-http-requests | 11 | 0 | 1 | 0 | 0 | 10 | summary-senior #16 "첫 일치만 적용하게 해 … 알 수 있게 했다"(설계 의도 해석) → "처음 맞는 규칙만 적용하므로 … 알 수 있다" · https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html#authorizing-endpoints<br>C-1: body-junior 주의 "좁은 규칙을 먼저 둔다" → "두는 편이 좋다"<br>근거 확인: 없음 (summary #2 첫 일치 확인 대기 · https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html#authorizing-endpoints) |
 | database/subquery | 9 | 0 | 2 | 0 | 5 | 2 | reference는 서브쿼리 개요 페이지(링크만). 근거는 같은 매뉴얼 15.2.15 하위 절<br>body #12 "`NOT EXISTS`를 쓰는 편이 안전하다"(비교 근거 없음) → "`NOT IN`은 … NULL이 있으면 행이 하나도 안 남을 수 있으니 … `NOT EXISTS`로도 써 보고 비교" · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html<br>summary-senior #18 "조인과 서브쿼리 … 행 수와 NULL 처리가 달라지므로"(두 현상을 한 인과로) → "1:N 조인은 행이 반복될 수 있고, `NOT IN` 서브쿼리는 … NULL이면 결과가 달라질 수 있다" · https://dev.mysql.com/doc/refman/8.4/en/semijoins.html<br>사실 주장 아님(권고·상황): body #7·#8·#10·#13·body-junior #30. #10 "한 행만 나오게 쓴다" → 이유(두 행 이상이면 오류)를 붙임 · https://dev.mysql.com/doc/refman/8.4/en/subquery-errors.html<br>C-1 ① body #6 "보통" 지움<br>근거 확인: 없음 (body #11 NOT IN·NULL 확인 대기 · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html) |
+| database/group-by-aggregate | 18 | 0 | 1 | 0 | 0 | 17 | Gemini 저장본 판정 단락 밖 근거(같은 매뉴얼 하위 절)로 AI 근거 찾음 13 · 일부 5<br>body #12 "행이 곱해져 합계가 부풀려진다" → "글 한 줄이 (댓글 수 × 좋아요 수)번 나타나, 그 위에서 센 값과 합계가 실제보다 커진다" · https://dev.mysql.com/doc/refman/8.4/en/semijoins.html<br>근거 확인: 없음 (body #7 ONLY_FULL_GROUP_BY 기본 켜짐 확인 대기 · https://dev.mysql.com/doc/refman/8.4/en/group-by-handling.html) |
+| database/join | 13 | 0 | 1 | 1 | 1 | 10 | 지움(빈도 주장): body #11 "AI가 반복된 행을 `DISTINCT`로 가리는 경우가 있다" → "`DISTINCT`로 가릴 수 있지만 조인 조건이 틀린 원인이 숨는다 …" · https://dev.mysql.com/doc/refman/8.4/en/semijoins.html<br>body-junior #33 "AI는 보통 … 조인한 SQL을 쓰고" → "MyBatis에서는 … 묶는 방식이 있다" · https://mybatis.org/mybatis-3/sqlmap-xml.html<br>사실 주장 아님: body-junior #32<br>근거 확인: 없음 (body #9 행 반복 확인 대기 · https://dev.mysql.com/doc/refman/8.4/en/semijoins.html) |
+| database/index | 9 | 0 | 1 | 1 | 0 | 7 | body #10 "함수를 씌운 조건 … 보통 인덱스로 범위를 좁히지 못한다" → 함수 쪽은 "쓰지 못할 수 있으니 `EXPLAIN`으로 확인"(근거 못 찾음), LIKE 쪽은 근거 있음 · https://dev.mysql.com/doc/refman/8.4/en/index-btree-hash.html<br>지움(빈도 주장): body #11 "AI는 … 단일 인덱스를 따로 만드는 경우가 많다" → "따로 만들었다면 …" · https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html<br>근거 확인: 없음 (body #8 쓰기 비용 확인 대기 · https://dev.mysql.com/doc/refman/8.4/en/optimization-indexes.html) |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패 · ③ 없음
 
@@ -235,5 +238,8 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/process-thread | ② | body 핵심, body-beginner·용어, body-junior 주의, body-senior 고르는 기준 (A-2) |
 | security/authorize-http-requests | ② | summary-senior, body-junior 주의 (A-2) |
 | database/subquery | ② · 표본 | body 핵심·주의, summary-senior, body-junior 고르는 기준·중첩과 바깥 별칭, body-senior 다른 선택지 (A-2, B) |
+| database/group-by-aggregate | ② | body 주의 (A-2) |
+| database/join | ② | body 주의, body-junior 언제 보나 (A-2) |
+| database/index | ② | body 주의 (A-2) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
