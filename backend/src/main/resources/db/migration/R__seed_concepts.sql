@@ -4153,7 +4153,7 @@ class RequestTimeInterceptor implements HandlerInterceptor {
     @Override
     public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object handler, Exception ex) {
         long ms = System.currentTimeMillis() - (long) req.getAttribute("start");
-        log.info("{} {} {}ms error={}", req.getMethod(), req.getRequestURI(), ms, ex != null);
+        log.info("{} {} {}ms error={}", req.getMethod(), req.getRequestURI(), ms, ex != null); // ex: 처리되지 않은 예외만 (@ExceptionHandler가 처리했으면 null)
     }
 }
 
@@ -4769,49 +4769,49 @@ public class PostController {
 
 -- data/seed/concepts/web/rest-http-methods.md
 ('REST API와 HTTP 메서드', 'web', 'BEGINNER',
- 'REST API는 대상 자원(`target resource`)을 URI로 가리키고, 그 자원에 적용할 동작은 요청의 목적을 알리는 HTTP 메서드(`request method`)로 나타내는 설계 방식이다.',
- 'HTTP 메서드는 도서관 창구에서 "빌려 주세요", "반납할게요", "새 책 등록해 주세요"처럼 요청의 종류를 말하는 동사예요. 주소(URL)는 어떤 책인지, 메서드는 무엇을 할지를 나타내요.', 'RFC 9110은 GET(현재 표현 조회), POST(대상 자원이 처리할 정보 전달), PUT(대상 자원의 상태 생성·교체), DELETE 같은 표준 메서드의 의미를 정하고, PUT·DELETE와 안전한 메서드를 멱등으로 규정한다.', 'HTTP의 표준 메서드는 자원별로 정의되지 않아(`not resource-specific`) 균일한 인터페이스로 가시성과 재사용(`visibility and reuse`)을 얻었다. 대신 그 의미를 지키는 책임은 자원을 만드는 서버 쪽에 있다.',
+ 'REST API는 대상 자원(target resource)을 URI로 가리키고, 그 자원에 적용할 동작은 요청의 목적을 알리는 HTTP 메서드(request method)로 나타내는 설계 방식이다.',
+ 'HTTP 메서드는 도서관 창구에서 "빌려 주세요", "반납할게요", "새 책 등록해 주세요"처럼 요청의 종류를 말하는 동사예요. 주소(URL)는 어떤 책인지, 메서드는 무엇을 할지를 나타내요.', 'RFC 9110은 GET(현재 표현 조회), POST(대상 자원이 처리할 정보 전달), PUT(대상 자원의 상태 생성·교체), DELETE 같은 표준 메서드의 의미를 정하고, PUT·DELETE와 안전한 메서드를 멱등으로 규정한다.', 'HTTP의 표준 메서드는 자원별로 정의되지 않아 균일한 인터페이스로 가시성과 재사용을 얻었다. 대신 그 의미를 지키는 책임은 자원을 만드는 서버 쪽에 있다.',
  '## 핵심
-- URI는 대상 자원을 가리키고, 그 자원에 적용할 동작(`action`)은 메서드가 정한다. `GET /api/posts/3`은 현재 표현 전송(`Transfer a current representation`), `DELETE /api/posts/3`은 현재 표현 제거(`Remove all current representations`), `POST /api/posts`는 새 자원 생성(`Creating a new resource`)이다.
-- GET은 안전한(`safe`) 메서드라 클라이언트가 서버 상태 변경(`state change`)을 요청하지도 기대하지도 않는다.
+- URI는 대상 자원을 가리키고, 그 자원에 적용할 동작은 메서드가 정한다. `GET /api/posts/3`은 현재 표현(representation) 전송, `DELETE /api/posts/3`은 현재 표현 제거, `POST /api/posts`는 새 자원 생성이다.
+- GET은 안전한 메서드(safe method)라 클라이언트가 서버 상태 변경을 요청하지도 기대하지도 않는다.
 - PUT은 전체 교체, PATCH는 일부 수정에 쓴다.
-- 같은 요청을 여러 번 보내도 서버에 의도한 효과가 한 번과 같은 성질이 멱등(`idempotent`)이고, PUT·DELETE와 안전한 메서드(GET 등)가 여기에 해당하며 POST는 해당하지 않는다.
+- 같은 요청을 여러 번 보내도 서버에 의도한 효과가 한 번과 같은 성질이 멱등(idempotent)이고, PUT·DELETE와 안전한 메서드(GET 등)가 여기에 해당하며 POST는 해당하지 않는다.
 
 ## 주의
 `GET /api/deletePost?id=3`처럼 동사를 URL에 넣는 설계는 캐시·크롤러가 데이터를 지우는 사고로 이어질 수 있다.',
  '도서관 창구를 떠올려 보세요. 같은 책(자원)을 두고도 "보여 주세요", "이 내용으로 바꿔 주세요", "없애 주세요"처럼 하고 싶은 일이 다르죠. 웹에서는 책이 URL로, 하고 싶은 일이 HTTP 메서드로 표현돼요. 대부분의 웹 통신은 GET, 즉 "이 주소의 자원을 보여 주세요"라는 요청이에요.
 
-안전한 메서드(`safe`)와 그렇지 않은 메서드를 나눠 두었기 때문에, 검색 엔진의 자동 수집 프로그램(`spiders`)도 해를 끼칠 걱정 없이 움직일 수 있어요. 예를 들어 GET은 "보기만 하는 요청"이라고 믿기 때문에 링크를 자동으로 따라가며 GET을 보내기도 해요.
+안전한 메서드와 그렇지 않은 메서드를 나눠 두었기 때문에, 검색 엔진의 자동 수집 프로그램도 해를 끼칠 걱정 없이 움직일 수 있어요. 예를 들어 GET은 "보기만 하는 요청"이라고 믿기 때문에 링크를 자동으로 따라가며 GET을 보내기도 해요.
 
 ## 용어
-- 자원(resource): URL이 가리키는 대상이에요. 글 하나, 사용자 한 명 같은 것이요.
+- 자원: URL이 가리키는 대상이에요. 글 하나, 사용자 한 명 같은 것이요.
 - 표현(representation): 자원의 지금 상태를 담아 주고받는 데이터예요. 자원 자체를 보내는 게 아니라 그 모습을 보내는 거예요.
-- 멱등(idempotent): 같은 요청을 여러 번 보내도 서버에 의도한 효과(`intended effect`)가 한 번 보낸 것과 같은 성질이에요.
+- 멱등(idempotent): 같은 요청을 여러 번 보내도 서버에 의도한 효과가 한 번 보낸 것과 같은 성질이에요.
 
 ## 언제 보게 되나
 AI가 만든 컨트롤러의 `@GetMapping`, `@PostMapping`을 볼 때, 그리고 API 명세서에서 "어떤 메서드로 부를지" 정할 때 만나요.', '## 핵심
-- GET: 대상 자원의 현재 표현을 달라는 요청이다. GET 요청 본문(`content`)에는 정해진 의미가 없어서, 클라이언트는 원 서버(`origin server`)가 미리 지원을 밝힌 경우가 아니면 본문을 보내지 않아야 한다.
+- GET: 대상 자원의 현재 표현을 달라는 요청이다. GET 요청 본문(content)에는 정해진 의미가 없어서, 클라이언트는 원 서버(origin server)가 미리 지원을 밝힌 경우가 아니면 본문을 보내지 않아야 한다.
 - POST: 본문은 대상 자원이 처리할 정보다. 200 응답 본문은 처리 결과일 수도 있고 처리 뒤의 새 상태일 수도 있다.
 - PUT: 본문의 표현대로 대상 자원의 상태를 만들거나 교체해 달라는 요청이다. 성공하면 이어지는 GET이 같은 표현을 돌려줄 것으로 기대할 수 있다.
 - DELETE: 허용하는 자원이 비교적 적다. PUT으로 만들었거나 POST의 201 응답 `Location`으로 알려진 자원을 되돌리는 데 쓸 수 있다.
 
 ## 멱등과 안전
-- 안전한 메서드(GET 등)와 PUT·DELETE는 멱등(`idempotent`)이다. 같은 요청을 여러 번 보내도 서버에 미치는 의도된 효과(`intended effect`)가 한 번과 같다.
+- 안전한 메서드(GET 등)와 PUT·DELETE는 멱등(idempotent)이다. 같은 요청을 여러 번 보내도 서버에 미치는 의도된 효과가 한 번과 같다.
 - POST는 안전하지 않은 메서드라 캐시된 POST 응답으로 새 POST 요청을 대신하지 않는다.
 
 ## 주의
 - `page?do=delete`처럼 URL 파라미터로 동작을 고르는 설계에서, 위험한 동작은 GET으로 실행되지 않게 막아야 한다. 링크 점검·미리 가져오기·검색 색인 같은 자동 GET이 데이터를 바꿔 버린다.
-- 폼의 쿼리 필드처럼 사용자 입력으로 GET의 대상 URI(`target URI`)를 만들면 URI에 드러나면 안 될 민감한 정보가 들어갈 수 있다. 응답 캐시 이점이 없다면 GET 대신 POST(`POST method`)를 써서 그 정보를 URI가 아닌 요청 본문(`request content`)에 담을 수 있다.', 'RFC 9110의 핵심 선택은 표준 메서드를 자원별로 정의하지 않는 것이다(`not resource-specific`). 한 번 정한 메서드는 어떤 자원에 적용해도 같은 의미(`same semantics`)를 가져야 하고, 그런 균일한 인터페이스 덕에 네트워크 기반 시스템에서 가시성과 재사용(`visibility and reuse`)이 좋아진다. 자원 식별자가 어떤 구현에 대응하는지는 원 서버(`origin server`)만 알면 되지만, URI 파라미터로 동작을 고르게 만들었다면 그 동작을 메서드 의미와 맞출 책임(`responsibility`)은 자원 소유자에게 있다.
+- 폼의 쿼리 필드처럼 사용자 입력으로 GET의 대상 URI(target URI)를 만들면 URI에 드러나면 안 될 민감한 정보가 들어갈 수 있다. 응답 캐시 이점이 없다면 GET 대신 POST를 써서 그 정보를 URI가 아닌 요청 본문에 담을 수 있다.', 'RFC 9110의 핵심 선택은 표준 메서드를 자원별로 정의하지 않는 것이다. 한 번 정한 메서드는 어떤 자원에 적용해도 같은 의미를 가져야 하고, 그런 균일한 인터페이스 덕에 네트워크 기반 시스템에서 가시성과 재사용이 좋아진다. 자원 식별자가 어떤 구현에 대응하는지는 원 서버(origin server)만 알면 되지만, URI 파라미터로 동작을 고르게 만들었다면 그 동작을 메서드 의미와 맞출 책임은 자원 소유자에게 있다.
 
 ### 설계 선택지
 - 전체 교체가 의도면 PUT이다. 다만 PUT 성공은 처리 시점에 의도가 이뤄졌다는 뜻일 뿐, 다른 클라이언트가 동시에 바꾸면 이어지는 GET에서 같은 상태를 본다는 보장은 없다.
-- 데이터 처리 과정에 데이터 블록을 넘기거나(`data-handling process`) 아직 식별되지 않은 새 자원을 만드는 일(`Creating a new resource`)은 POST다. 응답에 영수증을 담고 `Content-Location`으로 그 영수증을 나중에 GET할 주소를 줄 수 있다.
+- 데이터 처리 과정에 데이터 블록을 넘기거나 아직 식별되지 않은 새 자원을 만드는 일은 POST다. 응답에 영수증을 담고 `Content-Location`으로 그 영수증을 나중에 GET할 주소를 줄 수 있다.
 - 상태를 바꾼 응답에 대상 URI와 같은 `Content-Location`을 넣으면 응답 본문이 새 표현이라는 뜻이라, 클라이언트가 GET을 다시 보내지 않고 로컬 사본을 갱신할 수 있다.
 
 ### 위험
 - 잃어버린 갱신(lost update): 여러 클라이언트가 같은 자원을 동시에 PUT·DELETE하면 한쪽 작업이 덮인다. ETag가 있으면 `If-Match`, 없으면 `If-Unmodified-Since` 조건부 요청으로 막는다.
-- GET 본문(`content`)은 요청 밀반입(`request smuggling`) 공격 가능성 때문에 일부 구현이 요청을 거부하고 연결을 닫을 수 있다. 원 서버도 요청 경로의 중간 장치를 모를 수 있으니 GET 본문을 받는 사적인 합의(`private agreements`)에 기대지 않아야 한다.
-- 캐시 의미(`caching semantics`)는 GET·HEAD·POST에 정의되어 있지만 대부분의 캐시 구현(`cache implementations`)은 GET과 HEAD만 지원한다.',
+- GET 본문은 요청 밀반입(request smuggling) 공격 가능성 때문에 일부 구현이 요청을 거부하고 연결을 닫을 수 있다. 원 서버도 요청 경로의 중간 장치를 모를 수 있으니 GET 본문을 받는 사적인 합의에 기대지 않아야 한다.
+- 캐시 의미는 GET·HEAD·POST에 정의되어 있지만 대부분의 캐시 구현은 GET과 HEAD만 지원한다.',
  'GET    /api/posts?page=1        목록
 GET    /api/posts/42            상세
 POST   /api/posts               생성 (201 + Location)
@@ -5113,8 +5113,8 @@ class MeController {
 
 -- data/seed/concepts/security/authorize-http-requests.md
 ('URL별 인가 규칙 (authorizeHttpRequests)', 'security', 'JUNIOR',
- '`authorizeHttpRequests`는 요청 경로·HTTP 메서드마다 `permitAll`·`hasRole`·`authenticated` 같은 인가 규칙을 선언하는 Spring Security 설정이다. 규칙은 나열한 순서대로(`in the order listed`) 보고 첫 일치만 적용한다(`only the first match`).',
- '건물 입구의 출입 안내판처럼 "로비는 누구나, 사무실은 사원증, 서버실은 관리자만"을 적어 두는 설정이에요. 경비원은 안내판을 위에서부터 읽다가 처음 맞는 줄을 따라요.', '`authorizeHttpRequests`에 `requestMatchers("/api/admin/**").hasRole("ADMIN")`처럼 매처와 규칙을 나열하면 `AuthorizationFilter`가 선언 순서대로 비교해 처음 맞는 규칙으로 허용하거나 `AccessDeniedException`을 던진다.', '규칙을 우선순위 순서(`in order of precedence`)로 나열하고 `AuthorizationFilter`가 첫 일치(`first match`)만 적용하게 해, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있게 했다. 대가로 규칙 목록은 선언한 순서대로(`in the order they were declared`) 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.',
+ '`authorizeHttpRequests`는 요청 경로·HTTP 메서드마다 `permitAll`·`hasRole`·`authenticated` 같은 인가 규칙을 선언하는 Spring Security 설정이다. 규칙은 나열한 순서대로 보고 첫 일치만 적용한다.',
+ '건물 입구의 출입 안내판처럼 "로비는 누구나, 사무실은 사원증, 서버실은 관리자만"을 적어 두는 설정이에요. 경비원은 안내판을 위에서부터 읽다가 처음 맞는 줄을 따라요.', '`authorizeHttpRequests`에 `requestMatchers("/api/admin/**").hasRole("ADMIN")`처럼 매처와 규칙을 나열하면 `AuthorizationFilter`가 선언 순서대로 비교해 처음 맞는 규칙으로 허용하거나 `AccessDeniedException`을 던진다.', '규칙을 우선순위 순서로 나열하고 `AuthorizationFilter`가 첫 일치만 적용하게 해, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있게 했다. 대가로 규칙 목록은 선언한 순서대로 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.',
  '## 핵심
 - 규칙 하나는 요청 매처(`requestMatchers(...)`, `anyRequest()`)와 인가 규칙의 쌍이다. `AuthorizationFilter`는 이 쌍을 선언한 순서대로 보고 처음 맞는 규칙만 요청에 적용한다.
 - `permitAll`은 인가가 필요 없는 공개 엔드포인트, `denyAll`은 어떤 경우에도 허용하지 않는 규칙이다. 두 경우 모두 세션에서 `Authentication`을 꺼내지 않는다.
@@ -5122,8 +5122,8 @@ class MeController {
 - `requestMatchers`에는 경로 문자열 말고도 `HttpMethod`, `RegexRequestMatcher`, 직접 만든 `RequestMatcher`를 줄 수 있다.
 
 ## 주의
-- 첫 일치만 쓰이므로, 문서 예처럼 `/endpoint` 규칙을 `/**`보다 먼저 두면 `/**`가 `/endpoint`에도 맞더라도 문제가 없다(`not a problem`). 좁은 규칙을 위에, `anyRequest()`를 맨 끝에 두는 편이 좋다.
-- 기본으로 모든 디스패처 타입을 인가하므로(`authorizes all dispatcher types by default`) `FORWARD`·`ERROR` 디스패치에서 미묘한 불일치(`subtle mismatches`)로 뜻밖의 `AccessDeniedException`이 날 수 있다. 필요하면 `dispatcherTypeMatchers(FORWARD, ERROR).permitAll()`을 둔다.',
+- 첫 일치만 쓰이므로, 문서 예처럼 `/endpoint` 규칙을 `/**`보다 먼저 두면 `/**`가 `/endpoint`에도 맞더라도 문제가 없다. 좁은 규칙을 위에, `anyRequest()`를 맨 끝에 두는 편이 좋다.
+- 기본으로 모든 디스패처 타입(dispatcher type)을 인가하므로 `FORWARD`·`ERROR` 디스패치에서 미묘한 불일치로 뜻밖의 `AccessDeniedException`이 날 수 있다. 필요하면 `dispatcherTypeMatchers(FORWARD, ERROR).permitAll()`을 둔다.',
  '회사 건물 입구에 출입 안내판이 있다고 해 볼게요. "로비: 누구나", "서버실: 관리자만", "그 밖의 곳: 사원증 필요". 경비원은 위에서부터 읽다가 처음 맞는 줄대로 판단하고 그 아래 줄은 보지 않아요. 그래서 "그 밖의 곳" 줄이 맨 위에 있으면 서버실도 사원증만으로 들어가게 돼요. `authorizeHttpRequests`가 이 안내판이에요.
 
 ## 용어
@@ -5136,30 +5136,30 @@ class MeController {
 
 ## 언제 보게 되나
 AI가 만든 `SecurityConfig`에서 `.requestMatchers(...).permitAll()` 줄이 이어진 부분이 이 안내판이에요. 줄 순서와 마지막 `anyRequest()` 줄을 꼭 확인해 보세요.', '## 순서
-1. 먼저(`First`) `AuthorizationFilter`가 `SecurityContextHolder`에서 `Authentication`을 꺼내는(`retrieves`) `Supplier`를 만든다(`constructs`).
+1. 먼저 `AuthorizationFilter`가 `SecurityContextHolder`에서 `Authentication`을 꺼내는 `Supplier`를 만든다.
 2. 그 `Supplier`와 `HttpServletRequest`를 `AuthorizationManager`에 넘기고, `AuthorizationManager`는 요청을 `authorizeHttpRequests`의 패턴과 맞춰 해당 규칙을 실행한다.
-3. 인가가 거부되면(`If authorization is denied`) `AuthorizationDeniedEvent`가 발행되고(`published`) `AccessDeniedException`이 던져지며(`thrown`), `ExceptionTranslationFilter`가 이 예외를 처리한다(`handles`).
-4. 접근이 허용되면(`If access is granted`) `AuthorizationGrantedEvent`가 발행되고, `AuthorizationFilter`가 `FilterChain`을 이어 가 애플리케이션이 평소대로 처리한다(`process normally`).
+3. 인가가 거부되면 `AuthorizationDeniedEvent`가 발행되고 `AccessDeniedException`이 던져지며, `ExceptionTranslationFilter`가 이 예외를 처리한다.
+4. 접근이 허용되면 `AuthorizationGrantedEvent`가 발행되고, `AuthorizationFilter`가 `FilterChain`을 이어 가 애플리케이션이 평소대로 처리한다.
 
 ## 왜 이 순서인가
-`AuthorizationManager` API는 `Supplier<Authentication>`을 쓰므로, 요청이 항상 허용되거나 항상 거부되는(`always permitted or always denied`) 규칙에서는 `Authentication`을 조회하지 않아(`not queried`) 요청이 더 빨라진다(`faster request`).
+`AuthorizationManager` API는 `Supplier<Authentication>`을 쓰므로, 요청이 항상 허용되거나 항상 거부되는 규칙에서는 `Authentication`을 조회하지 않아 요청이 더 빨라진다.
 
 ## 핵심
 - `AuthorizationFilter`는 기본으로 Spring Security 필터 체인의 마지막에 있다. 그래서 인증 필터와 공격 방어 필터는 인가를 요구하지 않는다.
 - 내가 만든 필터를 `AuthorizationFilter` 앞에 넣으면 그 필터도 인가를 요구하지 않는다.
-- `AuthorizationFilter`는 요청마다뿐 아니라 디스패치마다(`on every dispatch`) 실행된다(`runs`). 그래서 뷰로 포워드하거나(`forwarding`) 오류를 디스패치하면(`dispatching the error`) 원래 요청에 한 번, 그 디스패치에 한 번(`once`) 해서 인가가 두 번 일어난다(`authorization happens twice`).
+- `AuthorizationFilter`는 요청마다뿐 아니라 디스패치(dispatch)마다 실행된다. 그래서 뷰로 포워드하거나 오류를 디스패치하면 원래 요청에 한 번, 그 디스패치에 한 번 해서 인가가 두 번 일어난다.
 
 ## 주의
-- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로(`applying only the first match`), `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 둔다.', '## 설계 의도
+- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로, `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 둔다.', '## 설계 의도
 Spring Security는 기본으로 모든 요청에 인증을 요구하지만, `HttpSecurity`를 쓰면 인가 규칙을 직접 선언해야 한다. 마지막 규칙을 `anyRequest().denyAll()`로 두면 규칙 목록이 허용 목록(allow list)이 되어, 새 경로에 규칙을 깜빡해도 열리지 않는다. 문서는 기본 거부를 건강한 보안 습관으로 본다.
 
 ## 다른 선택지
-- 정적 리소스(`static resources`)는 필터 체인에서 무시(`ignore`)하기보다 `permitAll`로 허용하는 편이 더 안전하다(`more secure`). 정적 리소스에도 보안 헤더(`secure headers`)를 써야 하는데, 무시된 요청(`request is ignored`)에는 Spring Security가 헤더를 쓸 수 없기 때문이다. Spring Security 6부터는 인가 규칙이 필요할 때만 세션을 조회해 예전의 성능 대가도 사라졌다.
-- `securityMatchers`는 주어진 `HttpSecurity`를 요청에 적용할지(`should be applied`) 정하고, `requestMatchers`는 그 요청에 적용할 인가 규칙(`authorization rules`)을 정한다.
+- 정적 리소스(static resource)는 필터 체인에서 무시하기보다 `permitAll`로 허용하는 편이 더 안전하다. 정적 리소스에도 보안 헤더를 써야 하는데, 무시된 요청에는 Spring Security가 헤더를 쓸 수 없기 때문이다. Spring Security 6부터는 인가 규칙이 필요할 때만 세션을 조회해 예전의 성능 대가도 사라졌다.
+- `securityMatchers`는 주어진 `HttpSecurity`를 요청에 적용할지 정하고, `requestMatchers`는 그 요청에 적용할 인가 규칙을 정한다.
 - 경로 변수와 현재 사용자를 비교하는 등 규칙이 복잡하면 `access(...)`로 직접 만든 `AuthorizationManager`를 쓴다.
 
 ## 위험
-- `REQUEST` 디스패치에서 만든 보안 컨텍스트가 뒤 디스패치로 이어지더라도(`carries over to subsequent dispatches`), 미묘한 불일치로 `FORWARD`·`ERROR` 디스패치에서 뜻밖의 `AccessDeniedException`이 날 수 있다(`unexpected`).',
+- `REQUEST` 디스패치에서 만든 보안 컨텍스트가 뒤 디스패치로 이어지더라도, 미묘한 불일치로 `FORWARD`·`ERROR` 디스패치에서 뜻밖의 `AccessDeniedException`이 날 수 있다.',
  'import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -5418,21 +5418,21 @@ if (token != null && jwtTokenProvider.isValid(token)) {
 
 -- data/seed/concepts/security/method-security.md
 ('메서드 보안 (@PreAuthorize)', 'security', 'JUNIOR',
- '메서드 보안은 요청 수준에 더해 메서드 수준에서도 인가를 모델링하는 기능으로(`also supports modeling at the method level`), 메서드에 `@PreAuthorize`를 붙이면 호출(`method invocations`) 전에 권한을 검사한다. SpEL 식으로 역할뿐 아니라 파라미터 값까지 조건으로 쓸 수 있다.',
- '건물 입구 경비원 말고, 중요한 방 문 앞마다 따로 서 있는 경비원이에요. 메서드 위에 "관리자만" 같은 표시를 붙이면, 그 메서드가 실행되기 직전에 자격을 확인해요.', '`@EnableMethodSecurity`를 켜면 `@PreAuthorize`·`@PostAuthorize` 등이 동작한다. `@PreAuthorize`는 메서드 호출 전에, `@PostAuthorize`는 `returnObject`를 돌려주기 직전에 SpEL 식을 평가한다.', '메서드 보안은 메서드 파라미터와 반환값이 인가 판단에 들어가는(`contribute to the authorization decision`) 세밀한 규칙을 메서드 곁에 두게 한다. 대가(`main tradeoff`)는 인가 규칙을 설정 클래스와 메서드 중 어디에 둘지(`authorization rules to live`)다.',
+ '메서드 보안은 요청 수준에 더해 메서드 수준에서도 인가를 모델링하는 기능으로, 메서드에 `@PreAuthorize`를 붙이면 메서드 호출 전에 권한을 검사한다. SpEL 식으로 역할뿐 아니라 파라미터 값까지 조건으로 쓸 수 있다.',
+ '건물 입구 경비원 말고, 중요한 방 문 앞마다 따로 서 있는 경비원이에요. 메서드 위에 "관리자만" 같은 표시를 붙이면, 그 메서드가 실행되기 직전에 자격을 확인해요.', '`@EnableMethodSecurity`를 켜면 `@PreAuthorize`·`@PostAuthorize` 등이 동작한다. `@PreAuthorize`는 메서드 호출 전에, `@PostAuthorize`는 `returnObject`를 돌려주기 직전에 SpEL 식을 평가한다.', '메서드 보안은 메서드 파라미터와 반환값이 인가 판단에 들어가는 세밀한 규칙을 메서드 곁에 두게 한다. 대신 규칙이 코드 곳곳에 흩어지고 SpEL 문자열이라 컴파일 검사를 받지 못한다.',
  '## 핵심
-- `@EnableMethodSecurity`로 켠다. (예전 `@EnableGlobalMethodSecurity`는 이제 사용 중단(`now deprecated`)되었고 옮기기가 권장된다(`encouraged to migrate`).)
+- `@EnableMethodSecurity`로 켠다. 예전 `@EnableGlobalMethodSecurity`는 이제 사용 중단되었고 옮기기가 권장된다.
 - `@PreAuthorize("hasRole(''ADMIN'')")`: 관리자만 호출할 수 있다.
-- `@PreAuthorize("#userId == authentication.principal.id")`: 메서드 파라미터가 들어간 식을 평가해(`evaluate more complex expressions that involve the method parameters`) `#userId`를 로그인 사용자와 비교한다.
-- 실패하면 인터셉터가 `AccessDeniedException`을 던지고, `ExceptionTranslationFilter`가 이를 잡아 403 상태 코드로 응답한다(`returns a 403 status code`).
+- `@PreAuthorize("#userId == authentication.principal.id")`: 메서드 파라미터가 들어간 식을 평가해 `#userId`를 로그인 사용자와 비교한다.
+- 실패하면 인터셉터가 `AccessDeniedException`을 던지고, `ExceptionTranslationFilter`가 이를 잡아 403 상태 코드로 응답한다.
 
 ## URL 규칙과 비교
-- 메서드 수준 인가를 요청 수준 인가보다 언제 선호할지(`favor method-level authorization over request-level authorization`)는 어느 정도 취향 문제(`comes down to taste`)이고, 가장 큰 차이(`main tradeoff`)는 인가 규칙을 어디에 둘지다.
-- 메서드 보안은 서비스 계층에서 보안을 강제하거나(`Enforcing security at the service layer`) 메서드 파라미터·반환값이 판단에 들어가는 세밀한 인가 로직(`fine-grained authorization logic`)에 알맞다.
+- 메서드 수준 인가와 요청 수준 인가 중 무엇을 더 쓸지는 어느 정도 취향 문제이고, 가장 큰 차이는 인가 규칙을 어디에 둘지다.
+- 메서드 보안은 서비스 계층에서 보안을 강제하거나, 메서드 파라미터·반환값이 판단에 들어가는 세밀한 인가 로직에 알맞다.
 - 소유자 확인(내 글만 수정)처럼 DB 조회가 필요한 검사는 Service 코드나 커스텀 빈 호출(`@bean.check(...)`)로 하기도 한다.
 
 ## 주의
-- 어노테이션 방식에서는 어노테이션이 없는 메서드는 보호되지 않으므로(`unannotated methods are not secured`), `HttpSecurity`에 모든 요청을 받는 규칙(`catch-all authorization rule`)을 함께 두기를 권한다.
+- 어노테이션 방식에서는 어노테이션이 없는 메서드는 보호되지 않으므로, `HttpSecurity`에 모든 요청을 받는 규칙(catch-all rule)을 함께 두기를 권한다.
 - SpEL은 문자열이라 오타를 컴파일 때 잡지 못할 수 있다. 테스트로 확인한다.',
  '박물관을 떠올려 보세요. 입구에서 표를 확인하는 경비원(URL 규칙)이 있지만, 귀중품 보관실 문 앞에는 "직원만 출입"이라는 경비원이 따로 있어요. 어느 복도로 돌아오든 그 방에 들어가려면 결국 문 앞 경비원을 지나야 하죠. 메서드 보안이 그 문 앞 경비원이에요.
 
@@ -5443,31 +5443,31 @@ if (token != null && jwtTokenProvider.isValid(token)) {
 - **SpEL**: `hasRole(''ADMIN'')`처럼 따옴표 안에 쓰는 스프링의 작은 조건식 언어예요.
 
 AI가 만든 서비스 클래스에서 메서드 위에 `@PreAuthorize(...)`가 보이면 이 기능이에요. 권한이 없으면 메서드가 아예 실행되지 않고 접근 거부 오류가 나요.', '## 핵심
-- `@EnableMethodSecurity`는 `@PreAuthorize`·`@PostAuthorize`·`@PreFilter`·`@PostFilter`를 기본으로 켠다(`Enables ... by default`). 예전 `@EnableGlobalMethodSecurity`를 쓰고 있다면 `@EnableMethodSecurity`로 옮기기를 권한다(`you should migrate`).
+- `@EnableMethodSecurity`는 `@PreAuthorize`·`@PostAuthorize`·`@PreFilter`·`@PostFilter`를 기본으로 켠다. 예전 `@EnableGlobalMethodSecurity`를 쓰고 있다면 `@EnableMethodSecurity`로 옮기기를 권한다.
 - `@PreAuthorize("hasAuthority(''db'') and hasRole(''ADMIN'')")`처럼 조건을 조합하고, `@authz.decide()`처럼 빈 메서드를 부를 수 있다.
-- 메서드 파라미터는 SpEL에서 `#이름`으로 참조하고, 이름은 `DefaultSecurityParameterNameDiscoverer`가 찾는다(`discover the parameter names`). Spring Data의 `@Param("n")`이 붙어 있으면 그 값을 이름으로 써서(`the value is used`) `#n == authentication.name`처럼 비교한다.
-- `@PreAuthorize`는 클래스·인터페이스 수준에도 둘 수 있고(`also supported ... at the class and interface level`), `@IsAdmin` 같은 메타 어노테이션(`meta annotations`)으로 묶을 수 있다.
+- 메서드 파라미터는 SpEL에서 `#이름`으로 참조하고, 이름은 `DefaultSecurityParameterNameDiscoverer`가 찾는다. Spring Data의 `@Param("n")`이 붙어 있으면 그 값을 이름으로 써서 `#n == authentication.name`처럼 비교한다.
+- `@PreAuthorize`는 클래스·인터페이스 수준에도 둘 수 있고, `@IsAdmin` 같은 메타 어노테이션(meta annotation)으로 묶을 수 있다.
 
 ## 순서
-1. 메서드 호출이 들어오면 인가 매니저가 `MethodSecurityExpressionHandler`로 SpEL 식을 파싱한다(`parse`).
+1. 메서드 호출이 들어오면 인가 매니저가 `MethodSecurityExpressionHandler`로 SpEL 식을 파싱한다.
 2. `Supplier<Authentication>`과 `MethodInvocation`을 담은 `MethodSecurityExpressionRoot`로 평가 컨텍스트(`EvaluationContext`)를 만든다.
-3. 평가가 통과하면(`evaluation passes`) Spring AOP가 메서드를 호출한다(`proceeds to invoke the method`). 실패하면 인터셉터가 `AuthorizationDeniedEvent`를 발행하고(`publishes`) `AccessDeniedException`을 던진다(`throws`).
+3. 평가가 통과하면 Spring AOP가 메서드를 호출한다. 실패하면 인터셉터가 `AuthorizationDeniedEvent`를 발행하고 `AccessDeniedException`을 던진다.
 4. `@PostAuthorize`가 있으면 `returnObject`로 결과를 검사한 뒤 돌려준다.
 
-`Authentication`을 Supplier로 받는 이유는 실제로 필요할 때까지 조회를 미루기 위해서다. 이 지연 조회(`defer the lookup`)는 `@EnableGlobalMethodSecurity` 대신 `@EnableMethodSecurity`를 쓸 때 자동으로 적용된다(`automatically`).
+`Authentication`을 Supplier로 받는 이유는 실제로 필요할 때까지 조회를 미루기 위해서다. 이 지연 조회는 `@EnableGlobalMethodSecurity` 대신 `@EnableMethodSecurity`를 쓸 때 자동으로 적용된다.
 
 ## 주의
-- 문서처럼 `@WithMockUser(roles="ADMIN")` 테스트로 규칙이 지켜지는지 확인하기를 권한다(`enforcing the authorization rule`): 허용 역할은 통과하고 다른 역할은 `AccessDeniedException`이 나는지 본다.', '## 설계 의도
-`@PreAuthorize`·`@PostAuthorize`에 SpEL 식(`SpEL expressions`)을 쓰면 스프링 시큐리티가 알맞은 `AuthorizationManager` 인스턴스를 만들어 준다(`takes care of creating the appropriate AuthorizationManager instances`). `@EnableMethodSecurity`는 메타데이터 소스·결정 매니저·투표자(`metadata sources`, `decision managers`, `voters`) 대신 단순해진 `AuthorizationManager` API(`simplified AuthorizationManager API`)를 쓴다. 어노테이션은 편의 계층이고, 필요하면 그 아래를 직접 다룰 수 있다.
+- 문서처럼 `@WithMockUser(roles="ADMIN")` 테스트로 인가 규칙이 지켜지는지 확인하기를 권한다: 허용 역할은 통과하고 다른 역할은 `AccessDeniedException`이 나는지 본다.', '## 설계 의도
+`@PreAuthorize`·`@PostAuthorize`에 SpEL 식을 쓰면 스프링 시큐리티가 알맞은 `AuthorizationManager` 인스턴스를 만들어 준다. `@EnableMethodSecurity`는 메타데이터 소스·결정 매니저·투표자(voter) 대신 단순해진 `AuthorizationManager` API를 쓴다. 어노테이션은 편의 계층이고, 필요하면 그 아래를 직접 다룰 수 있다.
 
 ## 다른 선택지
 - `@EnableMethodSecurity(prePostEnabled = false)`로 기본 advisor를 끄고, `AuthorizationManagerBeforeMethodInterceptor.preAuthorize(...)`로 직접 만든 매니저를 등록할 수 있다.
 - 어노테이션 없이 AspectJ 포인트컷(`execution(* com.mycompany.*Service.*(..))`)에 `hasRole("USER")`를 걸어 서비스 전체를 한 번에 보호할 수 있다. 규칙이 한곳에 모이지만 메서드를 읽어서는 규칙이 보이지 않는다.
-- pre·post 어노테이션용 `AuthorizationManager` 생성을 직접 제어하려면(`creating instances`) 커스텀 `AuthorizationManagerFactory`를 만든다. 예를 들어 모든 역할 검사에 ADMIN 허용을 더한다.
+- pre·post 어노테이션용 `AuthorizationManager` 인스턴스 생성을 직접 제어하려면 커스텀 `AuthorizationManagerFactory`를 만든다. 예를 들어 모든 역할 검사에 ADMIN 허용을 더한다.
 - `@AuthorizeReturnObject`는 반환 객체의 메서드에도 인가를 이어 붙인다.
 
 ## 위험
-- `@PostAuthorize`는 메서드가 반환된 뒤(`After the method returns`) 검사하므로, 데이터베이스 쓰기를 하는 클래스에는 권장되지 않는다(`not recommended for classes that perform database writes`). 실행 자체가 부수 효과를 남기는 메서드에는 맞지 않는다.
+- `@PostAuthorize`는 메서드가 반환된 뒤 검사하므로, 데이터베이스 쓰기를 하는 클래스에는 권장되지 않는다. 실행 자체가 부수 효과를 남기는 메서드에는 맞지 않는다.
 - 메타 어노테이션 템플릿(`hasRole(''{value}'')`)은 편하지만, 값이 식 안에 그대로 들어가므로 호출부에서 넘기는 문자열을 정해 둔 값으로만 쓴다.',
  '@Configuration
 @EnableMethodSecurity
@@ -5625,51 +5625,51 @@ public class AuthService {
 
 -- data/seed/concepts/security/refresh-token.md
 ('Refresh 토큰과 Access 토큰 재발급', 'security', 'JUNIOR',
- 'Refresh 토큰은 지금 쓰는 access 토큰이 무효가 되거나 만료됐을 때(`invalid`·`expires`) 새 access 토큰을 얻는 데 쓰는 자격 증명(`credentials`)이다. 인가 서버(`authorization servers`)에만 쓰고 리소스 서버(`resource servers`)에는 보내지 않는다.',
- '놀이기구 앞에서 보여 주는 하루 팔찌가 access 토큰이라면, 팔찌가 끊겼을 때 매표소에서만 보여 주고 새 팔찌를 받는 회원증이 refresh 토큰이에요.', '클라이언트는 토큰 엔드포인트에 `grant_type=refresh_token`과 `refresh_token`을 보내고, 인가 서버는 클라이언트를 인증(`authenticate`)하고 refresh 토큰을 검증(`validate`)한 뒤 새 access 토큰을 주며 새 refresh 토큰도 줄 수 있다(`MAY`).', 'access 토큰을 짧은 수명과 좁은 권한으로 두고 재발급은 인가 서버만 맡게 역할을 나눴다. 대신 인가 서버는 refresh 토큰과 클라이언트의 묶음(`binding`)을 유지하고 확인해야 하며, 클라이언트 인증이 불가능하면 오용(`abuse`)을 찾아낼 다른 수단을 두어야 한다.',
+ 'Refresh 토큰은 지금 쓰는 access 토큰이 무효가 되거나 만료됐을 때 새 access 토큰을 얻는 데 쓰는 자격 증명(credentials)이다. 인가 서버(authorization server)에만 쓰고 리소스 서버(resource server)에는 보내지 않는다.',
+ '놀이기구 앞에서 보여 주는 하루 팔찌가 access 토큰이라면, 팔찌가 끊겼을 때 매표소에서만 보여 주고 새 팔찌를 받는 회원증이 refresh 토큰이에요.', '클라이언트는 토큰 엔드포인트에 `grant_type=refresh_token`과 `refresh_token`을 보내고, 인가 서버는 클라이언트를 인증하고 refresh 토큰을 검증한 뒤 새 access 토큰을 주며 새 refresh 토큰도 줄 수 있다.', 'access 토큰을 짧은 수명과 좁은 권한으로 두고 재발급은 인가 서버만 맡게 역할을 나눴다. 대신 인가 서버는 refresh 토큰과 클라이언트의 묶음(binding)을 유지하고 확인해야 하며, 클라이언트 인증이 불가능하면 오용을 찾아낼 다른 수단을 두어야 한다.',
  '## 핵심
-- access 토큰은 보호된 자원(`protected resources`)에 접근할 때 쓰는 자격 증명이고, refresh 토큰은 access 토큰을 얻을 때(`obtain access tokens`) 쓰는 자격 증명이다.
-- refresh 토큰 발급은 선택 사항(`optional`)이고 인가 서버의 재량(`discretion`)이다. 발급한다면 access 토큰을 줄 때 함께 준다.
-- refresh 토큰은 인가 서버에서만 쓰도록(`intended for use only with authorization servers`) 되어 있어 리소스 서버로는 보내지 않는다(`never sent`).
-- 재발급(`Refreshing an Access Token`)은 토큰 엔드포인트에 `x-www-form-urlencoded` 형식으로 `grant_type=refresh_token`과 `refresh_token` 매개변수(`parameters`)를 보내 요청하고(둘 다 `REQUIRED`), `scope`는 선택(`OPTIONAL`)이다.
+- access 토큰은 보호된 자원(protected resource)에 접근할 때 쓰는 자격 증명(credentials)이고, refresh 토큰은 access 토큰을 얻을 때 쓰는 자격 증명이다.
+- refresh 토큰 발급은 선택 사항이고 인가 서버(authorization server)의 재량이다. 발급한다면 access 토큰을 줄 때 함께 준다.
+- refresh 토큰은 인가 서버에서만 쓰도록 되어 있어 리소스 서버(resource server)로는 보내지 않는다.
+- 재발급은 토큰 엔드포인트에 `x-www-form-urlencoded` 형식으로 `grant_type=refresh_token`과 `refresh_token` 매개변수를 보내 요청하고(둘 다 필수), `scope`는 선택이다.
 
 ## 주의
-- 재발급 요청의 `scope`에는 자원 소유자(`resource owner`)가 처음에 허락하지 않은(`not originally granted`) 범위를 넣을 수 없다. `scope`를 빼면 원래 허락받은 범위와 같은 것으로 본다.
-- 인가 서버가 새 refresh 토큰을 주면 클라이언트는 예전 refresh 토큰(`old refresh token`)을 버리고(`discard`) 새 것으로 바꿔야(`replace`) 한다.
-- refresh 토큰은 전송·저장 중에(`in transit and storage`) 기밀로 지켜야 하고, 서버 인증이 있는 TLS로만(`transmitted using TLS`) 보내야 한다.',
+- 재발급 요청의 `scope`에는 자원 소유자(resource owner)가 처음에 허락하지 않은 범위를 넣을 수 없다. `scope`를 빼면 원래 허락받은 범위와 같은 것으로 본다.
+- 인가 서버가 새 refresh 토큰을 주면 클라이언트는 예전 refresh 토큰을 버리고 새 것으로 바꿔야 한다.
+- refresh 토큰은 전송·저장 중에 기밀로 지켜야 하고, 서버 인증이 있는 TLS로만 보내야 한다.',
  '놀이공원을 떠올려 보세요. 놀이기구 앞에서는 하루 팔찌만 보여 주면 돼요. 팔찌가 끊어지면 매표소에 회원증을 보여 주고 새 팔찌를 받아요. 회원증은 놀이기구 앞에서는 꺼내지 않고 매표소에서만 써요. access 토큰이 팔찌, refresh 토큰이 회원증, 매표소가 인가 서버, 놀이기구가 리소스 서버예요.
 
 ## 용어
-- **access 토큰**: 보호된 자원(`protected resources`)에 접근할 때 쓰는 자격 증명(`credentials`) 문자열(`string`)이에요.
-- **refresh 토큰**: 새 access 토큰을 받을 때 인가 서버에만 보여 주는 자격 증명(`credentials`) 문자열이에요.
-- **클라이언트(`client`)**: 인가 서버에서 토큰을 받아 리소스 서버에 보호된 자원을 요청하는 애플리케이션이에요. 웹 앱이나 모바일 앱이 여기에 해당해요.
-- **인가 서버(`authorization server`)**: 클라이언트를 인증하고 access 토큰과 refresh 토큰을 발급하는 서버예요.
-- **리소스 서버(`resource server`)**: access 토큰을 검증(`validates`)하고 보호된 자원 요청을 처리하는(`serves the request`) 서버예요.
-- **스코프(scope)**: 토큰으로 할 수 있는 일의 범위예요.
+- **access 토큰**: 보호된 자원에 접근할 때 쓰는 자격 증명 문자열이에요.
+- **refresh 토큰**: 새 access 토큰을 받을 때 인가 서버에만 보여 주는 자격 증명 문자열이에요.
+- **클라이언트**: 인가 서버에서 토큰을 받아 리소스 서버에 보호된 자원을 요청하는 애플리케이션이에요. 웹 앱이나 모바일 앱이 여기에 해당해요.
+- **인가 서버(authorization server)**: 클라이언트를 인증하고 access 토큰과 refresh 토큰을 발급하는 서버예요.
+- **리소스 서버(resource server)**: access 토큰을 검증하고 보호된 자원 요청을 처리하는 서버예요.
+- **스코프**: 토큰으로 할 수 있는 일의 범위예요.
 
 ## 언제 보게 되나
 AI가 만든 로그인 코드에 `refreshToken` 필드나 재발급용 경로가 있다면 이 흐름이에요. 그 경로에 어떤 토큰을 보내는지, 새 refresh 토큰을 받으면 예전 것을 버리는지 살펴보세요.', '## 순서
-1. 클라이언트가 인가 서버에 인증하며(`authenticating`) 인가 그랜트(`authorization grant`)를 내면, 인가 서버가 access 토큰과 refresh 토큰을 준다.
-2. 클라이언트는 access 토큰을 제시하며(`presenting`) 리소스 서버에 보호된 자원 요청(`protected resource request`)을 보낸다. access 토큰이 만료될 때까지(`until the access token expires`) 이 단계를 되풀이한다(`repeat`).
-3. 토큰이 무효이면 리소스 서버가 `invalid token error`를 돌려준다(`returns`). 클라이언트가 만료를 미리 알면(`knows the access token expired`) 이 단계를 건너뛰고 4단계로 간다(`skips to step`).
+1. 클라이언트가 인가 서버(authorization server)에 인증하며 인가 그랜트(authorization grant)를 내면, 인가 서버가 access 토큰과 refresh 토큰을 준다.
+2. 클라이언트는 access 토큰을 제시하며 리소스 서버(resource server)에 보호된 자원 요청을 보낸다. access 토큰이 만료될 때까지 이 단계를 되풀이한다.
+3. 토큰이 무효이면 리소스 서버가 `invalid token error`를 돌려준다. 클라이언트가 access 토큰 만료를 미리 알면 이 단계를 건너뛰고 4단계로 간다.
 4. 클라이언트가 refresh 토큰을 인가 서버에 보내 새 access 토큰을 요청한다.
-5. 인가 서버는 클라이언트를 인증(`authenticates`)하고 refresh 토큰을 검증(`validates`)한 뒤 새 access 토큰을 주고, 새 refresh 토큰을 함께 줄 수도 있다(`optionally`).
+5. 인가 서버는 클라이언트를 인증하고 refresh 토큰을 검증한 뒤 새 access 토큰을 주고, 새 refresh 토큰을 함께 줄 수도 있다.
 
 ## 왜 이 순서인가
-refresh 토큰은 보통(`typically`) 오래 쓰는 자격 증명(`long-lasting credentials`)이라 발급받은 클라이언트에 묶여(`bound`) 있다. 그래서 인가 서버는 기밀 클라이언트(`confidential`)나 클라이언트 자격 증명(`client credentials`)을 받은 클라이언트에 클라이언트 인증(`client authentication`)을 요구하고, refresh 토큰이 인증된 그 클라이언트에게 발급된 것인지(`issued to the authenticated client`) 확인한 다음에 토큰을 검증(`validate`)한다.
+refresh 토큰은 보통 오래 쓰는 자격 증명이라 발급받은 클라이언트에 묶여 있다. 그래서 인가 서버는 기밀 클라이언트(confidential client)나 클라이언트 자격 증명을 받은 클라이언트에 클라이언트 인증을 요구하고, refresh 토큰이 인증된 그 클라이언트에게 발급된 것인지 확인한 다음에 토큰을 검증한다.
 
 ## 주의
-- 검증(`verification`)에 실패하거나 요청이 잘못됐으면(`invalid`) 인가 서버는 5.2절에 정한 오류 응답을 돌려준다.
+- 검증에 실패하거나 요청이 잘못됐으면 인가 서버는 5.2절에 정한 오류 응답을 돌려준다.
 - 토큰을 담은 응답에는 `Cache-Control: no-store`와 `Pragma: no-cache`를 넣어야 한다.
-- 새 refresh 토큰을 발급하면 그 범위(`scope`)는 클라이언트가 요청에 담아 보낸 refresh 토큰의 범위와 같아야(`identical`) 한다.', '## 설계 의도
-refresh 토큰을 두면 access 토큰을 자원 소유자(`resource owner`)가 허락한 것보다 짧은 수명(`shorter lifetime`)과 적은 권한(`fewer permissions`)으로 발급하고, 같거나 더 좁은 범위(`identical or narrower scope`)의 access 토큰을 더 받을 수 있다. refresh 토큰은 인가 서버 전용이라(`only with authorization servers`) 리소스 서버로는 보내지 않는다(`never sent to resource servers`). 대가로 인가 서버는 refresh 토큰과 클라이언트 사이의 묶음(`binding`)을 유지(`maintain`)하고, 클라이언트 신원을 인증할 수 있을 때마다 그 묶음을 확인(`verify`)해야 한다.
+- 새 refresh 토큰을 발급하면 그 범위(`scope`)는 클라이언트가 요청에 담아 보낸 refresh 토큰의 범위와 같아야 한다.', '## 설계 의도
+refresh 토큰을 두면 access 토큰을 자원 소유자(resource owner)가 허락한 것보다 짧은 수명과 적은 권한으로 발급하고, 같거나 더 좁은 범위(scope)의 access 토큰을 더 받을 수 있다. refresh 토큰은 인가 서버 전용이라 리소스 서버로는 보내지 않는다. 대가로 인가 서버는 refresh 토큰과 클라이언트 사이의 묶음(binding)을 유지하고, 클라이언트 신원을 인증할 수 있을 때마다 그 묶음을 확인해야 한다.
 
 ## 다른 선택지
-- 회전(`refresh token rotation`): access 토큰을 재발급할 때마다 새 refresh 토큰을 주고 이전 refresh 토큰은 무효로 한다(`invalidated`).
-- 인가 서버는 새 refresh 토큰을 준 뒤 예전 refresh 토큰을 폐기할(`revoke`) 수도 있고, 아예 refresh 토큰을 발급하지 않을 수도 있다(`optional`).
+- 회전(refresh token rotation): access 토큰을 재발급할 때마다 새 refresh 토큰을 주고 이전 refresh 토큰은 무효로 한다.
+- 인가 서버는 새 refresh 토큰을 준 뒤 예전 refresh 토큰을 폐기할 수도 있고, 아예 refresh 토큰을 발급하지 않을 수도 있다.
 
 ## 위험
-- 클라이언트 인증이 불가능하면(`client authentication is not possible`) 묶음을 확인할 수 없으므로, 인가 서버는 refresh 토큰 오용(`abuse`)을 찾아낼(`detect`) 다른 수단을 두어야 한다(`SHOULD`).',
+- 클라이언트 인증이 불가능하면 묶음을 확인할 수 없으므로, 인가 서버는 refresh 토큰 오용을 찾아낼 다른 수단을 두어야 한다.',
  '### 1) 처음 토큰 응답: access 토큰과 함께 refresh 토큰을 준다 (발급 여부는 인가 서버가 정한다)
 HTTP/1.1 200 OK
 Content-Type: application/json;charset=UTF-8
@@ -9512,7 +9512,7 @@ JOIN post p ON p.member_id = m.id;',
 - 읽기만 하는 묶음은 `START TRANSACTION READ ONLY`로 의도를 드러낼 수 있다.
 
 ## 주의
-- 문장 하나가 오류로 실패하면 그 문장만 취소되고 트랜잭션은 계속 열려 있다. 나머지까지 취소하려면 `ROLLBACK`을 직접 실행해야 한다.
+- 문장 하나가 오류로 실패하면 보통 그 문장만 취소되고 트랜잭션은 계속 열려 있다(교착 상태로 실패하면 InnoDB가 트랜잭션 전체를 롤백한다). 나머지까지 취소하려면 `ROLLBACK`을 직접 실행해야 한다.
 - 트랜잭션 안에서 `START TRANSACTION`을 다시 실행하면 앞 묶음이 커밋된다. 중첩 트랜잭션처럼 쓰지 않는다.
 - `CREATE TABLE`처럼 묵시적 커밋을 일으키는 문장은 트랜잭션 밖에서 실행한다.', '이 문법은 "기본은 문장 단위 확정(autocommit), 필요할 때만 묶음"으로 설계되어 있다. 짧은 쓰기가 대부분인 서비스에서는 편하지만, 묶음이 필요한 곳을 개발자가 빠짐없이 표시해야 한다.
 
@@ -11309,19 +11309,19 @@ EXPOSE 80',
 
 -- data/seed/concepts/tooling/eslint.md
 ('ESLint 설정과 규칙', 'tooling', 'BEGINNER',
- 'ESLint는 설정 파일에서 켠 규칙(rules)을 자신이 처리하는(processes) 파일에 적용해 코드를 검사하는 도구다. `eslint.config.js`(flat config)에 설정 객체 배열을 두고, `files`로 대상 파일을, `rules`로 켤 규칙과 심각도를 정한다.',
+ 'ESLint는 설정 파일에서 켠 규칙(rules)을 자신이 처리하는 파일에 적용해 코드를 검사하는 도구다. `eslint.config.js`(flat config)에 설정 객체 배열을 두고, `files`로 대상 파일을, `rules`로 켤 규칙과 심각도를 정한다.',
  'ESLint는 글을 내기 전에 맞춤법 검사기를 돌리듯, 코드에서 규칙에 어긋난 곳을 찾아 알려 주는 도구예요. 어떤 규칙을 얼마나 엄하게 볼지는 `eslint.config.js` 파일에 적어요.', '`eslint.config.js`에서 `defineConfig([...])`로 설정 객체 배열을 내보낸다. 객체마다 `files`·`ignores`로 대상을 고르고, `rules`에 규칙 이름과 `"off"`·`"warn"`·`"error"` 심각도를 적는다.', 'flat config는 설정을 파일 패턴이 붙은 객체 배열 하나로 표현해, 어느 파일에 무엇이 적용되는지를 `files`와 배열 순서로 따라가게 한다. 대신 `files`·`ignores`를 빠뜨리면 적용 범위가 의도보다 넓어지기 쉽다.',
  '## 핵심
 - 설정 파일은 보통 프로젝트 루트 디렉터리에 `eslint.config.js`로 둔다.
 - 설정 파일은 `defineConfig([...])`로 설정 객체 배열을 내보낸다. 객체마다 `files`·`ignores`·`rules`·`languageOptions`·`plugins`·`extends` 같은 속성을 둔다.
 - 규칙 심각도는 `"off"`·`"warn"`·`"error"`다. 옵션이 있는 규칙은 `semi: ["error", "never"]`처럼 배열 첫 칸에 심각도, 그 뒤에 옵션을 둔다.
-- `files`가 없는 객체는 기본 대상(`**/*.js`·`**/*.cjs`·`**/*.mjs`)에 적용된다. 다른 확장자는 `"**/*.ts"`처럼 `files`에 넣어야 검사한다.
-- 한 파일에 여러 설정 객체가 맞으면 합쳐지고(merged), 충돌(conflict)하면 배열에서 뒤에 있는 객체(later objects)가 앞 객체(previous objects)를 덮는다(overriding).
+- ESLint의 기본 대상은 `**/*.js`·`**/*.cjs`·`**/*.mjs`다. 다른 확장자는 `"**/*.ts"`처럼 `files`에 넣어야 검사한다.
+- 한 파일에 여러 설정 객체가 맞으면 합쳐지고, 충돌하면 배열에서 뒤에 있는 객체가 앞 객체를 덮는다.
 
 ## 주의
-- `files`를 적지 않은 설정 객체는 기본 대상 파일 전체에 적용된다. 적용 범위를 좁히려면 `files`와 `ignores`를 함께(combination) 써서 대상을 정하는 편이 좋다.
+- `files`가 없는 설정 객체는 다른 설정 객체가 대상으로 고른 모든 파일(기본 대상 포함)에 적용된다. 적용 범위를 좁히려면 `files`와 `ignores`를 함께 써서 대상을 정하는 편이 좋다.
 - `ignores` 말고 다른 속성이 없는 객체는 전역 무시가 된다. `dist/` 같은 빌드 결과는 `globalIgnores(["dist/"])`로 드러나게 빼는 편이 좋다.
-- `js/all`은 ESLint의 마이너·메이저 버전(minor, major version)마다 바뀌므로 문서가 운영용(production)으로 권하지 않는다. `js/recommended`는 잠재적 오류(potential errors)를 피하도록(avoid) ESLint가 권하는 규칙을 켠다(enables).',
+- `js/all`은 ESLint의 마이너·메이저 버전마다 바뀌므로 문서가 운영용으로 권하지 않는다. `js/recommended`는 잠재적 오류를 피하도록 ESLint가 권하는 규칙을 켠다.',
  'ESLint는 글쓰기의 맞춤법 검사기와 비슷해요. 검사기가 틀린 글자에 밑줄을 긋듯, ESLint는 규칙에 맞지 않는 코드 줄을 찾아 알려 줘요. 어떤 규칙을 켤지는 프로젝트 폴더의 `eslint.config.js`에 적어요. 규칙 이름 옆에 `"warn"`(경고)이나 `"error"`(오류)를 적어 얼마나 엄하게 볼지 정하고, 끄고 싶으면 `"off"`라고 써요. `files: ["src/**/*.js"]`처럼 검사할 파일을 골라서 폴더마다 다른 규칙을 줄 수도 있어요.
 
 ## 용어
@@ -11333,23 +11333,23 @@ EXPOSE 80',
 
 ## 언제 보나요
 AI가 만든 프로젝트에서 `eslint.config.js`나 `package.json`의 `lint` 스크립트가 보이면 이 도구예요. 보통 코드 모양 맞추기는 포맷터에, 실수 찾기는 ESLint에 맡기면 역할이 겹치지 않아 편해요.', '## 순서
-1. 명령줄(command line)에서 실행하면 ESLint는 검사할 파일(target file)이 있는 디렉터리부터 상위 디렉터리(ancestor directories)로 올라가며 `eslint.config.*` 파일을 찾는다. `--config`(`-c`) 옵션(option)으로 다른 설정 파일(alternate configuration file)을 지정하면 이 탐색(search)을 막고(prevent) 그 파일을 쓴다.
-2. `files`가 없을 때 기본 대상은 `**/*.js`·`**/*.cjs`·`**/*.mjs`다.
-3. 파일마다 `files`·`ignores`가 맞는 설정 객체를 모아 합친다(merged). 같은 규칙이 충돌(conflict)하면 뒤 객체(later objects)의 값이 앞 객체를 덮는다(overriding).
+1. 명령줄에서 실행하면 ESLint는 검사할 파일이 있는 디렉터리부터 상위 디렉터리로 올라가며 `eslint.config.*` 파일을 찾는다. `--config`(`-c`) 옵션으로 다른 설정 파일을 지정하면 이 탐색을 하지 않고 그 파일을 쓴다.
+2. 기본 대상은 `**/*.js`·`**/*.cjs`·`**/*.mjs`이고, 다른 확장자는 어떤 객체의 `files`가 골라야 검사된다.
+3. 파일마다 `files`·`ignores`가 맞는 설정 객체를 모아 합친다. 같은 규칙이 충돌하면 뒤 객체의 값이 앞 객체를 덮는다.
 
 ## 왜 이 순서인가
-가장 가까운 설정 파일을 찾는 방식은 하위 디렉터리가 자기 설정 파일을 가질 수 있게 해 모노레포(monorepos) 지원을 높인다. `extends: ["js/recommended"]`로 미리 정의된 설정(predefined configuration)을 먼저 적용(applied first)하고 `rules`에 `"no-unused-vars": "warn"`을 더하면 그 규칙의 심각도를 바꿀 수 있다.
+가장 가까운 설정 파일을 찾는 방식은 하위 디렉터리가 자기 설정 파일을 가질 수 있게 해 모노레포 지원을 높인다. `extends: ["js/recommended"]`로 미리 정의된 설정을 먼저 적용하고 `rules`에 `"no-unused-vars": "warn"`을 더하면 그 규칙의 심각도를 바꿀 수 있다.
 
 ## 주의
 - `package.json`에 `"type": "commonjs"`가 있으면 `eslint.config.js`는 `require`·`module.exports` 형식으로 써야 한다.
 - `.ts` 파일은 `files`에 `"**/*.ts"` 같은 패턴을 넣어야 검사 대상이 된다. 패턴이 `*`이거나 `/*`·`/**`로 끝나면 확장자 추가로 인정되지 않는다.
 - 테스트 파일의 `describe`·`it` 같은 전역 이름은 `languageOptions.globals`에 `"readonly"`로 알려 주면 `no-undef`에 걸리지 않는다.', '## 설계 의도
-설정 객체마다 `files`·`ignores`로 적용 범위를 직접 적고, 여러 객체가 맞으면 합쳐지며(merged) 충돌하면 뒤 객체가 이긴다(overriding). 플러그인이 내보내는 미리 정의된 설정(predefined configurations)도 `pluginName/configName` 문자열(string)로 가리키되(referenced), 그 플러그인을 먼저 `plugins`에 넣어야 한다. 대가는 범위를 적지 않은 객체가 기본 대상 전체에 적용된다는 점이다.
+설정 객체마다 `files`·`ignores`로 적용 범위를 직접 적고, 여러 객체가 맞으면 합쳐지며 충돌하면 뒤 객체가 이긴다. 플러그인이 내보내는 미리 정의된 설정(predefined configuration)도 `pluginName/configName` 문자열로 가리키되, 그 플러그인을 먼저 `plugins`에 넣어야 한다. 대가는 `files`를 적지 않은 객체가 다른 객체가 대상으로 고른 모든 파일(기본 대상 포함)에 적용된다는 점이다.
 
 ## 다른 선택지
-- 공유 설정(shareable configuration)은 설정 객체나 배열을 내보내는 npm 패키지로, 의존성(dependency)으로 설치한 뒤 `extends`에 넣어 쓴다.
+- 공유 설정(shareable configuration)은 설정 객체나 배열을 내보내는 npm 패키지로, 의존성으로 설치한 뒤 `extends`에 넣어 쓴다.
 - `basePath: "tests"`로 객체의 기준 디렉터리를 옮기면 그 아래 패턴을 짧게 쓸 수 있다.
-- `--config`로 다른 설정 파일(alternate configuration file)을 지정하면 디렉터리 탐색(search)을 건너뛰므로, CI처럼 설정 파일을 하나로 고정하고 싶을 때 쓰기를 권한다.
+- `--config`로 다른 설정 파일을 지정하면 디렉터리 탐색을 건너뛰므로, CI처럼 설정 파일을 하나로 고정하고 싶을 때 쓰기를 권한다.
 
 ## 위험
 - `ignores`만 있는 객체는 전역 무시지만 `rules`가 같이 있으면 그 객체에만 해당하는 무시가 된다. 속성 하나로 뜻이 바뀌니 전역 제외는 `globalIgnores()`로 쓰는 편이 좋다.
@@ -13039,15 +13039,15 @@ console.log(identityAny(1), a, b, res.data[0].name, s.pop());',
  '`tsconfig.json`은 그 디렉터리가 TypeScript 프로젝트의 루트(root)임을 나타내고, 컴파일할 파일(`files`·`include`·`exclude`)과 컴파일러 옵션(`compilerOptions`)을 정하는 파일이다. `extends`에 다른 설정 파일 경로를 적으면 그 기반 설정(base)을 먼저 읽고 현재 파일의 값으로 덮어쓴다.',
  '`tsconfig.json`은 TypeScript에게 "이 폴더가 프로젝트예요, 이 파일들을 이런 규칙으로 변환해 주세요"라고 알려 주는 설정표예요. 프로젝트 맨 위 폴더에 둬요.', '`files`는 파일 허용 목록(allowlist), `include`는 포함할 파일 패턴, `exclude`는 `include`를 해석할 때 건너뛸 패턴이다. `compilerOptions`에 `outDir`·`noEmit` 같은 옵션을 적고, `extends`는 기반 설정 파일을 먼저 읽은 뒤 현재 값으로 덮는다.', '설정을 파일 하나로 모으고 `extends`로 공통 기반을 물려받게 해, 프로젝트 설정은 자기만의 선택에 집중하게 한다. 대신 상속 규칙(경로 기준·배열 덮어쓰기)을 모르면 의도와 다른 파일 목록이 만들어지기 쉽다.',
  '## 핵심
-- `files`는 프로그램에 포함할 파일의 허용 목록(allowlist)이다. 목록의 파일을 하나라도 찾지 못하면 오류(error)가 난다.
-- `include`는 프로그램에 포함할 파일 이름·패턴(filenames, patterns) 배열이고, `tsconfig.json`이 있는 디렉터리 기준으로 해석한다. `include`와 `exclude`는 와일드카드 문자(wildcard characters)로 glob 패턴을 만들 수 있다.
-- `exclude`는 `include`를 해석할 때(resolving) 건너뛸(skipped) 패턴이다. 기본값은 `node_modules`·`bower_components`·`jspm_packages`와 `outDir`이다.
-- `extends`는 상속할(inherit) 다른 설정 파일(configuration) 경로를 받아, 그 기반 파일(base)의 설정을 먼저 읽고 현재 파일의 값으로 덮는다(overridden).
+- `files`는 프로그램에 포함할 파일의 허용 목록(allowlist)이다. 목록의 파일을 하나라도 찾지 못하면 오류가 난다.
+- `include`는 프로그램에 포함할 파일 이름·패턴 배열이고, `tsconfig.json`이 있는 디렉터리 기준으로 해석한다. `include`와 `exclude`는 와일드카드 문자로 glob 패턴을 만들 수 있다.
+- `exclude`는 `include`를 해석할 때 건너뛸 패턴이다. 기본값은 `node_modules`·`bower_components`·`jspm_packages`와 `outDir`이다.
+- `extends`는 상속할 다른 설정 파일 경로를 받아, 그 기반 파일(base)의 설정을 먼저 읽고 현재 파일의 값으로 덮는다.
 - `compilerOptions`에는 `outDir`·`rootDir`·`sourceMap`·`noEmit` 같은 컴파일러 옵션을 적는다. `strict` 계열은 `typescript/strict-mode` 카드에서 다룬다.
 
 ## 주의
 - `exclude`는 `include`가 찾는 파일만 바꾼다. 제외한 파일도 `import`·`types`·`/// <reference`·`files`로 들어오면 컴파일에 포함된다.
-- `extends`로 상속하는 쪽(inheriting)에 `files`·`include`·`exclude`를 적으면 기반 설정(base)의 값을 덮어쓴다(overwrite).',
+- `extends`로 상속하는 쪽에 `files`·`include`·`exclude`를 적으면 기반 설정의 값을 덮어쓴다.',
  '`tsconfig.json`은 요리 레시피 카드와 비슷해요. 어떤 재료(파일)를 쓸지, 어떤 방식으로 조리(변환)할지를 적어 두면, 누가 요리하든 같은 결과가 나와요. 이 파일이 있는 폴더가 TypeScript 프로젝트의 맨 위 폴더가 돼요. `include`에는 프로그램에 넣을 파일 패턴을, `exclude`에는 `include`가 찾은 파일 중 건너뛸 패턴을 적어요. `compilerOptions`에는 결과 `.js` 파일을 내보낼 폴더(`outDir`)나 소스맵 파일을 만들지(`sourceMap`) 같은 규칙을 적어요. `extends`에 다른 설정 파일 경로를 적으면 그 설정을 먼저 불러오고, 이 파일에 적은 값으로 덮어써요.
 
 ## 용어
@@ -13055,11 +13055,11 @@ console.log(identityAny(1), a, b, res.data[0].name, s.pop());',
 - tsc: TypeScript 컴파일러를 실행하는 명령이에요.
 - 컴파일러 옵션: 어떻게 바꿀지 정하는 세부 규칙이에요.
 - 패턴: `src/**/*`처럼 여러 파일을 한 번에 가리키는 표기예요.
-- 상속(inherit): `extends`로 기반 설정(base)을 물려받고, 바꿀 값만 이 파일에 다시 적는 방식이에요.
+- 상속: `extends`로 기반 설정(base)을 물려받고, 바꿀 값만 이 파일에 다시 적는 방식이에요.
 
 ## 언제 보나요
 AI가 만든 Vue·React·Node 프로젝트의 맨 위 폴더에서 `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` 같은 파일을 보게 돼요.', '## 순서
-1. `extends`가 있으면 기반 파일(base)의 설정을 먼저 읽고(loaded first), 상속하는 파일(inheriting)의 값으로 덮는다. 설정 파일 안의 상대 경로는 그 경로가 적힌 설정 파일 기준으로 해석한다.
+1. `extends`가 있으면 기반 파일(base)의 설정을 먼저 읽고, 상속하는 파일의 값으로 덮는다. 설정 파일 안의 상대 경로는 그 경로가 적힌 설정 파일 기준으로 해석한다.
 2. `files`와 `include`로 파일 목록을 만들고, `include` 결과에서 `exclude` 패턴을 뺀다.
 3. 그 파일들이 `import`하는 파일도 프로그램(program)에 들어간다.
 
@@ -13067,18 +13067,18 @@ AI가 만든 Vue·React·Node 프로젝트의 맨 위 폴더에서 `tsconfig.jso
 `exclude`가 2단계에서 `include` 결과에만 적용되므로, 3단계의 `import`로 들어온 파일은 막지 못한다. 테스트 파일을 빌드에서 완전히 빼려면 그 파일을 `import`하는 곳이 없는지도 확인한다.
 
 ## 자주 쓰는 compilerOptions
-- `outDir`: `.js`(그리고 `.d.ts`·`.js.map`)를 내보낼 디렉터리. 원래 소스 파일의 디렉터리 구조(structure)는 그대로 유지된다.
+- `outDir`: `.js`(그리고 `.d.ts`·`.js.map`)를 내보낼 디렉터리. 원래 소스 파일의 디렉터리 구조는 그대로 유지된다.
 - `rootDir`: 출력 디렉터리 구조의 기준. 어떤 파일이 컴파일되는지에는 영향을 주지 않는다.
-- `noEmit`: JavaScript 소스 코드·소스맵·선언 파일(declarations) 같은 컴파일러(compiler) 결과물을 만들지 않는다(emit). Babel·swc 같은 다른 도구가 변환을 맡고 TypeScript는 타입 검사와 에디터 지원만 할 때 쓴다.
+- `noEmit`: JavaScript 소스 코드·소스맵·선언 파일 같은 컴파일러 결과물을 만들지 않는다. Babel·swc 같은 다른 도구가 변환을 맡고 TypeScript는 타입 검사와 에디터 지원만 할 때 쓴다.
 - `module`: 모듈 시스템. 문서는 번들링할 코드에 `preserve`나 `esnext`를 권한다.', '## 설계 의도
-플랫폼(platforms)과 버전별 기준 설정(baselines)은 커뮤니티(community)가 모은 `tsconfig/bases`에 있으니, 이를 물려받고 프로젝트 설정에는 자기만의 선택만 적는 편이 좋다. 대가는 상속 규칙을 알아야 결과를 예측할 수 있다는 점이다. 상속하는 쪽의 `files`·`include`·`exclude`는 기반 설정 값을 덮어쓰고(overwrite), 최상위(top-level) 속성 중 `references`만 상속(inheritance)에서 빠진다(excluded).
+플랫폼과 버전별 기준 설정(baseline)은 커뮤니티가 모은 `tsconfig/bases`에 있으니, 이를 물려받고 프로젝트 설정에는 자기만의 선택만 적는 편이 좋다. 대가는 상속 규칙을 알아야 결과를 예측할 수 있다는 점이다. 상속하는 쪽의 `files`·`include`·`exclude`는 기반 설정 값을 덮어쓰고, 최상위 속성 중 `references`만 상속에서 빠진다.
 
 ## 다른 선택지
 - 파일 수가 적고 고정이면 `files` 허용 목록이, 디렉터리 단위로 늘어나면 `include` 패턴이 맞는다.
-- Babel·swc 같은 다른 도구가 변환을 맡으면 `noEmit`을 켜고, TypeScript는 에디터 통합(editor integration)과 타입 검사 도구(checker tool)로만 쓸 수 있다.
+- Babel·swc 같은 다른 도구가 변환을 맡으면 `noEmit`을 켜고, TypeScript는 에디터 통합과 타입 검사 도구로만 쓸 수 있다.
 
 ## 위험
-- 설정 파일끼리 순환(circularity) `extends`는 허용되지 않는다.
+- 설정 파일끼리 순환하는 `extends`는 허용되지 않는다.
 - `rootDir`는 `include`·`exclude`·`files`와 상호작용하지 않아서, 바꿔도 컴파일 대상은 줄지 않는다. 대상은 `include`·`exclude`·`files`로 정하는 편이 좋다.',
  '# 프로젝트 루트: tsconfig.base.json(공통) + tsconfig.json(이 프로젝트)
 npx tsc                          # 입력 파일 없이: tsconfig.json을 찾아 쓴다
@@ -15104,54 +15104,54 @@ Transfer-Encoding: chunked',
 
 -- data/seed/concepts/cs/http-status-codes.md
 ('HTTP 상태 코드 (2xx·4xx·5xx)', 'cs', 'BEGINNER',
- 'HTTP 상태 코드(`status code`)는 요청의 결과(`result of the request`)를 알려 주는 세 자리 정수다. 첫 자리가 응답의 분류(`class`)를 정하고 클라이언트는 이 분류를 반드시 이해해야 하므로, API가 결과에 맞는 코드를 고르면 클라이언트는 숫자만 보고 성공과 실패를 나눠 처리할 수 있다.',
- '상태 코드(`status code`)는 서버가 요청의 결과를 알려 주는 세 자리 숫자예요. 2로 시작하면 성공(`Successful`), 4로 시작하면 요청한 쪽의 문제(`Client Error`), 5로 시작하면 서버 쪽의 문제(`Server Error`)라는 뜻이에요.', '상태 코드는 응답 상태 줄의 세 자리 숫자이고 첫 자리가 분류를 정한다. 생성은 201과 `Location`, 본문 없는 성공은 204, 인증 정보 없음은 401, 수행 거부는 403, 상태 충돌은 409를 쓴다.', '상태 코드는 확장 가능(`extensible`)하게 설계되어 클라이언트가 등록된 코드를 모두 몰라도 첫 자리 분류(`class`)만 이해하면 되고, 모르는 코드는 그 분류의 x00으로 다룬다.',
+ 'HTTP 상태 코드(status code)는 요청의 결과를 알려 주는 세 자리 정수다. 첫 자리가 응답의 분류(class)를 정하고 클라이언트는 이 분류를 반드시 이해해야 하므로, API가 결과에 맞는 코드를 고르면 클라이언트는 숫자만 보고 성공과 실패를 나눠 처리할 수 있다.',
+ '상태 코드(status code)는 서버가 요청의 결과를 알려 주는 세 자리 숫자예요. 2로 시작하면 성공, 4로 시작하면 요청한 쪽의 문제, 5로 시작하면 서버 쪽의 문제라는 뜻이에요.', '상태 코드는 응답 상태 줄의 세 자리 숫자이고 첫 자리가 분류를 정한다. 생성은 201과 `Location`, 본문 없는 성공은 204, 인증 정보 없음은 401, 수행 거부는 403, 상태 충돌은 409를 쓴다.', '상태 코드는 확장 가능하게 설계되어 클라이언트가 등록된 코드를 모두 몰라도 첫 자리 분류(class)만 이해하면 되고, 모르는 코드는 그 분류의 x00으로 다룬다.',
  '## 핵심
-- 유효한 상태 코드는 100~599 범위의 세 자리 정수이고, 첫 자리가 분류다: 1xx 정보(`Informational`), 2xx 성공(`Successful`), 3xx 리다이렉션(`Redirection`), 4xx 클라이언트 오류(`Client Error`), 5xx 서버 오류(`Server Error`). 뒤 두 자리는 분류 역할(`categorization role`)이 없다.
-- 클라이언트는 모르는 코드(`unrecognized status code`)를 받으면 같은 분류의 x00으로 취급해야 한다. 예를 들어 471을 받으면 400(`Bad Request`)처럼 처리한다.
+- 유효한 상태 코드는 100~599 범위의 세 자리 정수이고, 첫 자리가 분류(class)다: 1xx 정보(Informational), 2xx 성공(Successful), 3xx 리다이렉션, 4xx 클라이언트 오류(Client Error), 5xx 서버 오류(Server Error). 뒤 두 자리는 분류 역할이 없다.
+- 클라이언트는 모르는 코드를 받으면 같은 분류의 x00으로 취급해야 한다. 예를 들어 471을 받으면 400(`Bad Request`)처럼 처리한다.
 - 성공: 200(`OK`)은 요청 성공(본문의 뜻은 요청 메서드에 따라 다름), 201(`Created`)은 새 리소스 생성(`Location` 헤더가 있으면 그 URI, 없으면 대상 URI가 새 리소스), 204(`No Content`)는 성공했지만 더 보낼 본문이 없음.
-- 클라이언트 오류 4xx는 요청에 잘못된 문법(`bad syntax`)이 있거나 요청을 수행할 수 없다(`cannot be fulfilled`)는 뜻이다.
-- 서버 오류 5xx는 겉보기에 올바른 요청(`apparently valid request`)을 서버가 처리하지 못했다(`failed to fulfill`)는 뜻이다.
+- 클라이언트 오류 4xx는 요청에 잘못된 문법이 있거나 요청을 수행할 수 없다는 뜻이다.
+- 서버 오류 5xx는 겉보기에 올바른 요청을 서버가 처리하지 못했다는 뜻이다.
 
 ## 주의
 - 401과 403을 헷갈리기 쉽다. 유효한 인증 정보가 없으면 `WWW-Authenticate` 헤더와 함께 401, 인증 정보를 보냈어도 접근에 부족하면 403을 쓴다.
-- 204 응답은 헤더 섹션 끝(`end of the header section`)에서 끝나 본문(`content`)을 담을 수 없다. 200 응답은 본문(`message content`)을 담는다고 기대되므로 돌려줄 본문이 있으면 200을 쓴다.
-- 모든 오류를 200 본문에 담거나 500으로 뭉뚱그리기보다, 원인에 맞는 4xx·5xx를 고르는 편이 좋다. 응답 메시지에는 보통 상태를 설명하는 표현(`representation that explains the status`)이 담긴다.',
- '택배를 보내면 "배송 완료", "주소를 찾을 수 없음", "물류센터 사정으로 실패" 같은 알림이 오죠. HTTP 상태 코드도 비슷해요. 클라이언트가 요청을 보내면 서버는 응답에 세 자리 상태 코드(`three-digit integer code`)를 담아 요청의 결과를 알려 줘요.
+- 204 응답은 헤더 섹션 끝에서 끝나 본문(content)을 담을 수 없다. 200 응답은 본문을 담는다고 기대되므로 돌려줄 본문이 있으면 200을 쓴다.
+- 모든 오류를 200 본문에 담거나 500으로 뭉뚱그리기보다, 원인에 맞는 4xx·5xx를 고르는 편이 좋다. 응답 메시지에는 보통 상태를 설명하는 표현(representation)이 담긴다.',
+ '택배를 보내면 "배송 완료", "주소를 찾을 수 없음", "물류센터 사정으로 실패" 같은 알림이 오죠. HTTP 상태 코드도 비슷해요. 클라이언트가 요청을 보내면 서버는 응답에 세 자리 상태 코드를 담아 요청의 결과를 알려 줘요.
 
-첫 자리가 응답의 분류(`class of response`)를 정해서, 첫 자리만 봐도 큰 뜻을 알 수 있어요. 2로 시작하면 요청을 잘 받아 처리했다(`Successful`)는 뜻이고, 4로 시작하면 요청에 잘못된 문법(`bad syntax`)이 있거나 들어줄 수 없는 요청이라는 뜻이에요. 5로 시작하면 겉보기에 올바른 요청(`apparently valid request`)을 서버가 처리하지 못했다는 뜻이에요. 471처럼 처음 보는 번호라도 4로 시작하면 400(`Bad Request`)처럼 다루면 돼요.
+첫 자리가 응답의 분류(class)를 정해서, 첫 자리만 봐도 큰 뜻을 알 수 있어요. 2로 시작하면 요청을 잘 받아 처리했다는 뜻이고, 4로 시작하면 요청에 잘못된 문법이 있거나 들어줄 수 없는 요청이라는 뜻이에요. 5로 시작하면 겉보기에 올바른 요청을 서버가 처리하지 못했다는 뜻이에요. 471처럼 처음 보는 번호라도 4로 시작하면 400처럼 다루면 돼요.
 
 ## 용어
-- **분류(`class`)**: 상태 코드 첫 자리가 정하는 다섯 묶음(1xx~5xx)이에요.
-- **클라이언트(`client`)**: 브라우저나 앱처럼 서버에 요청을 보내는 쪽이에요.
+- **분류**: 상태 코드 첫 자리가 정하는 다섯 묶음(1xx~5xx)이에요.
+- **클라이언트**: 브라우저나 앱처럼 서버에 요청을 보내는 쪽이에요.
 - **리소스**: 요청이 가리키는 대상이에요. 게시글 하나, 회원 한 명처럼 생각하면 돼요.
 
 개발자 도구의 네트워크 탭이나 API 응답에서 오류를 만나면 이 숫자의 첫 자리부터 확인해 보기를 권해요.', '## 핵심
-- `201 Created`에서 `201`이 상태 코드(`status code`)이고 `Created`는 이유 문구(`reason phrase`)다. 이유 문구는 권장(`recommendations`)일 뿐 바꾸거나 빼도 프로토콜에 영향이 없으니, 판단은 숫자로 한다.
-- 한 요청에는 1xx 중간 응답(`interim response`)이 0개 이상 오고, 그 뒤 최종 응답(`final response`)이 정확히 하나 온다.
+- `201 Created`에서 `201`이 상태 코드이고 `Created`는 이유 문구(reason phrase)다. 이유 문구는 권장 사항일 뿐 바꾸거나 빼도 프로토콜에 영향이 없으니, 판단은 숫자로 한다.
+- 한 요청에는 1xx 중간 응답(interim response)이 0개 이상 오고, 그 뒤 최종 응답(final response)이 정확히 하나 온다.
 
 ## 순서
 API 오류 코드는 보통 다음 순서로 고른다.
-1. 요청 자체를 본다. 문법이 틀렸으면(`bad syntax`) 400(`Bad Request`), 문법은 맞는데 담긴 내용을 처리할 수 없으면 422다.
+1. 요청 자체를 본다. 문법이 틀렸으면 400(`Bad Request`), 문법은 맞는데 담긴 내용을 처리할 수 없으면 422다.
 2. 인증·권한을 본다: 유효한 인증 정보가 없으면 401(`WWW-Authenticate` 헤더 필수), 요청을 이해했지만 수행을 거부하면 403이다.
 3. 대상을 본다: 대상이 없으면 404, 대상의 현재 상태와 충돌하면(예: 버전 충돌) 409다.
-4. 성공이면 새 리소스를 만들었을 때 201(`Created`), 더 보낼 본문이 없을 때 204(`No Content`), 그 밖에는 200(`OK`)이다.
-5. 겉보기에 올바른 요청(`apparently valid request`)을 서버가 처리하지 못했으면 5xx(`Server Error`)다.
+4. 성공이면 새 리소스를 만들었을 때 201, 더 보낼 본문이 없을 때 204(`No Content`), 그 밖에는 200(`OK`)이다.
+5. 겉보기에 올바른 요청을 서버가 처리하지 못했으면 5xx다.
 
 ## 왜 이 순서인가
 요청을 읽어야 보낸 사람을 확인할 수 있고 보낸 사람을 알아야 권한을 판단할 수 있으니, 이 순서로 검사하기를 권한다. 권한 검사를 대상 조회보다 앞에 두면 권한 없는 사용자에게 대상이 있는지 없는지를 덜 드러내게 된다.
 
 ## 주의
-- 409 같은 오류 응답 메시지에도 보통 상태를 설명하는 표현(`representation that explains the status`)이 담긴다. 충돌 원인을 알 수 있는 정보를 본문에 담는 편이 좋다.
-- 201을 보낼 때는 새 리소스 주소를 `Location` 헤더에 담는 편이 좋다. 없으면 요청 URI가 새 리소스를 가리키는 것으로 해석된다.', '상태 코드는 확장 가능(`extensible`)하게 설계됐다. 클라이언트가 등록된 모든 코드를 알 필요는 없지만 첫 자리 분류(`class`)는 반드시 이해해야 하고, 모르는 코드는 그 분류의 x00으로 처리한다. 이 RFC 밖에서 정의된 상태 코드도 HTTP 상태 코드 레지스트리(`Status Code Registry`)에 등록해 쓴다. 100~599 밖의 값은 무효(`invalid`)이고 클라이언트는 이를 5xx처럼 다뤄야 하므로, 라이브러리 내부 오류(`library errors`)용 범위 밖 번호는 범위 안의 코드로 바꿔 보내는 편이 좋다.
+- 409 같은 오류 응답 메시지에도 보통 상태를 설명하는 표현(representation)이 담긴다. 충돌 원인을 알 수 있는 정보를 본문에 담는 편이 좋다.
+- 201을 보낼 때는 새 리소스 주소를 `Location` 헤더에 담는 편이 좋다. 없으면 요청 URI가 새 리소스를 가리키는 것으로 해석된다.', '상태 코드는 확장 가능하게 설계됐다. 클라이언트가 등록된 모든 코드를 알 필요는 없지만 첫 자리 분류(class)는 반드시 이해해야 하고, 모르는 코드는 그 분류의 x00으로 처리한다. 이 RFC 밖에서 정의된 상태 코드도 HTTP 상태 코드 레지스트리(Status Code Registry)에 등록해 쓴다. 100~599 밖의 값은 무효이고 클라이언트는 이를 5xx처럼 다뤄야 하므로, 라이브러리 내부 오류용 범위 밖 번호는 범위 안의 코드로 바꿔 보내는 편이 좋다.
 
 ## 다른 선택지
 - **403 대신 404**: 금지된 리소스의 존재 자체를 숨기고 싶으면 404로 응답할 수 있다. 다른 사람의 비공개 글처럼 존재 여부가 정보가 되는 경우에 고려한다.
-- **200 대신 202**: 요청을 받아들였지만 처리가 끝나지 않았으면 202(`Accepted`)로 답하고, 요청의 현재 상태와 상태 모니터(`status monitor`)를 알려 주는 표현을 함께 보낼 수 있다.
-- **200 대신 204**: 요청이 성공 시 본문을 원하지 않는다는 선호(`preference for no content`)를 나타내면 원 서버는 200 대신 204(`No Content`)를 보내야 한다.
+- **200 대신 202**: 요청을 받아들였지만 처리가 끝나지 않았으면 202(`Accepted`)로 답하고, 요청의 현재 상태와 상태 모니터(status monitor)를 알려 주는 표현을 함께 보낼 수 있다.
+- **200 대신 204**: 요청이 성공 시 본문을 원하지 않는다는 선호를 나타내면 원 서버는 200 대신 204를 보내는 편이 좋다.
 
 ## 위험
-- 200·204·404·405·410 같은 코드는 휴리스틱 캐시 대상(`heuristically cacheable`)이라 명시적 캐시 제어(`explicit cache controls`)가 없으면 캐시가 재사용할 수 있다. 일시적인 "없음"을 404로 보낼 때는 명시적 캐시 제어를 함께 정하는 편이 좋다.
+- 200·204·404·405·410 같은 코드는 휴리스틱 캐시 대상(heuristically cacheable)이라 명시적 캐시 제어가 없으면 캐시가 재사용할 수 있다. 일시적인 "없음"을 404로 보낼 때는 명시적 캐시 제어를 함께 정하는 편이 좋다.
 - 서버가 처리하기 싫을 만큼 큰 헤더를 받으면 적절한 4xx로 응답해야 한다. 무시하고 넘기면 request smuggling 공격에 취약해진다.',
  '# 1) 글 생성 성공 → 201 + 새 리소스 주소
 POST /api/posts HTTP/1.1
@@ -15198,56 +15198,53 @@ HTTP/1.1 500 Internal Server Error',
 
 -- data/seed/concepts/cs/process-thread.md
 ('프로세스와 스레드', 'cs', 'JUNIOR',
- '프로세스는 자기만의 메모리 공간을 가진 독립된 실행 환경이고, 스레드는 프로세스 안에서 돌아가는 실행 흐름이다. 같은 프로세스의 스레드는 메모리와 열린 파일을 함께 쓰므로 통신은 효율적이지만 잘못 다루면 문제가 생긴다.',
- '프로세스는 각자 부엌을 따로 가진 식당 한 곳이고, 스레드는 그 부엌에서 함께 일하는 요리사들이에요. 요리사들은 같은 냉장고와 도구를 같이 써서 손발이 잘 맞지만, 같은 재료를 동시에 집으면 일이 꼬일 수 있어요.', '자바 애플리케이션은 대부분의 JVM에서 프로세스 하나로 실행되고 `main` 스레드에서 시작한다. 그 안에서 만든 스레드들은 같은 메모리의 객체를 함께 보며, 별도 프로세스가 필요하면 `ProcessBuilder`로 띄운다.', '스레드는 메모리를 공유해 생성 비용과 통신 비용을 줄이는 대신, 그 공유가 동시성 문제의 원인이 된다. 프로세스는 메모리를 나눠 서로 격리되지만 통신은 파이프·소켓 같은 IPC를 거쳐야 한다.',
+ '프로세스는 자기 메모리 공간을 가진 실행 단위이고, 스레드는 프로세스 안의 실행 흐름으로 같은 프로세스의 다른 스레드와 메모리를 공유한다. 그래서 두 스레드가 같은 필드를 고치는 코드에는 동기화가 필요할 수 있다.',
+ '프로세스는 문이 닫힌 작업실 하나이고, 스레드는 그 작업실에서 같은 책상을 함께 쓰는 사람들이에요. 같은 책상을 쓰니 서류를 건네기 쉽지만, 같은 서류를 동시에 고치면 내용이 꼬일 수 있어요.', '자바 프로그램은 `main` 스레드에서 시작하고, `new Thread(...).start()`로 만든 스레드는 같은 객체를 함께 본다. 공유 객체는 `synchronized`로 보호하고 `join()`으로 끝나기를 기다리며, 메모리가 따로인 자식 프로세스는 `ProcessBuilder`로 띄운다.', '스레드로 나누면 메모리를 공유해 객체를 바로 넘길 수 있지만 공유 데이터를 직접 보호해야 하고, 프로세스로 나누면 메모리가 격리되는 대신 데이터를 스트림 같은 별도 통로로 주고받아야 한다.',
  '## 핵심
-- 동시성 프로그래밍의 기본 실행 단위는 프로세스와 스레드 두 가지이고, 자바의 동시성 코드는 주로 스레드를 다룬다.
-- 프로세스는 실행에 필요한 기본 자원을 대체로 따로 가지며, 특히 메모리 공간이 프로세스마다 따로다.
-- 스레드는 프로세스 안에 있고 프로세스마다 최소 하나 있다. 같은 프로세스의 스레드는 메모리와 열린 파일 같은 자원을 공유한다.
-- 새 스레드를 만드는 데는 새 프로세스를 만들 때보다 자원이 적게 든다. 그래서 스레드를 경량 프로세스라고도 부른다.
-- 코어가 하나뿐이어도 운영체제가 처리 시간을 나눠 주는 time slicing 덕분에 여러 프로세스와 스레드가 번갈아 실행된다.
+- 요청을 여러 스레드로 나눠 처리하는 서버나 `@Async`처럼 작업을 다른 스레드에 맡기는 코드에서는 여러 스레드가 한 프로세스 안에서 함께 돈다.
+- 자바 애플리케이션은 보통 JVM 프로세스 하나에서 여러 스레드로 실행된다.
+- 같은 프로세스의 스레드는 메모리를 공유하므로 한 스레드가 만든 객체를 다른 스레드가 그대로 쓸 수 있다.
+- 프로세스는 자기 메모리 공간을 가지므로 다른 프로세스의 객체를 직접 볼 수 없다.
 
 ## 주의
-- 여러 스레드가 같은 객체를 함께 고치면 결과가 꼬일 수 있다. 공유 데이터는 동기화로 보호하거나 공유하지 않게 설계하는 편이 좋다 (cs/race-condition 카드).
-- 프로세스끼리는 메모리를 공유하지 않으므로, 데이터를 주고받을 때는 파이프나 소켓 같은 IPC를 쓴다.
-- 사용자에게 하나로 보이는 애플리케이션도 실제로는 서로 협력하는 프로세스 여러 개일 수 있다.',
- '식당을 떠올려 보세요. 식당마다 부엌, 냉장고, 조리 도구가 따로 있어요. 옆 식당의 냉장고는 열어 볼 수 없죠. 이 식당 하나가 프로세스예요. 컴퓨터에서 프로그램을 실행하면 이런 독립된 공간이 하나 생기고, 그 공간의 메모리는 다른 프로세스가 마음대로 볼 수 없어요.
-
-한 식당 안에는 요리사가 여러 명 있을 수 있어요. 이 요리사들이 스레드예요. 요리사들은 같은 냉장고와 도구를 함께 쓰기 때문에 재료를 건네기가 쉬워요. 하지만 두 사람이 같은 그릇에 동시에 손을 대면 요리가 엉망이 될 수 있어요. 요리사를 한 명 더 뽑는 것이 식당을 하나 더 여는 것보다 훨씬 쉬운 것처럼, 스레드를 만드는 것이 프로세스를 만드는 것보다 가벼워요.
+- 두 스레드가 같은 필드나 객체를 동기화 없이 고치면 결과가 기대와 다를 수 있다. 공유 데이터는 `synchronized` 같은 동기화로 보호하거나 공유하지 않게 설계하는 편이 좋다 (cs/race-condition 카드).
+- `ProcessBuilder`로 띄운 별도 프로세스와는 객체를 그대로 주고받을 수 없으니, 예제처럼 입출력 스트림으로 데이터를 받는다.',
+ '여러 사람의 요청을 함께 처리하는 서버는 보통 일을 여러 스레드에 나눠 맡겨요. 프로세스는 문이 닫힌 작업실 하나와 같아요. 작업실마다 책상과 서랍(메모리)이 따로 있어서 옆 작업실 서랍은 열어 볼 수 없어요. 스레드는 한 작업실 안에서 일하는 사람들이에요. 같은 책상과 서랍을 함께 쓰니 서류를 건네기는 쉽지만, 두 사람이 같은 서류의 같은 칸을 동시에 고치면 한 사람이 쓴 내용이 사라질 수 있어요. 그래서 함께 쓰는 서류는 한 번에 한 사람만 만지도록 순서를 정하는데, 이것을 동기화라고 해요.
 
 ## 용어
 - **프로세스**: 자기 메모리 공간을 가진, 실행 중인 프로그램 단위예요.
-- **스레드**: 프로세스 안에서 일을 처리하는 실행 흐름이에요.
-- **메모리**: 프로그램이 값을 기억해 두는 공간이에요.
-- **동시성**: 여러 일이 함께 진행되는 것처럼 실행되는 성질이에요.
-- **코어**: 실제로 명령을 실행하는 CPU 안의 처리 장치예요.
+- **스레드**: 프로세스 안에서 코드를 실행하는 흐름이에요. 같은 프로세스의 스레드끼리는 메모리를 함께 써요.
+- **메모리**: 프로그램이 값과 객체를 기억해 두는 공간이에요.
+- **동기화**: 여러 스레드가 같은 데이터를 한 번에 하나씩만 고치도록 순서를 맞추는 일이에요.
+- **JVM**: 자바 프로그램을 실행하는 프로그램이에요. 자바 앱은 보통 JVM 프로세스 하나 안에서 여러 스레드로 돌아요.
 
-서버가 여러 요청을 동시에 처리하는 원리, "스레드에 안전하지 않다"는 경고 문구를 이해할 때 이 개념이 필요해요.', '## 핵심
-- 대부분의 JVM 구현은 프로세스 하나로 실행된다. 프로그래머 입장에서는 `main` 스레드 하나로 시작하고, 이 스레드가 다른 스레드를 만든다. 실제로는 메모리 관리나 시그널 처리 같은 일을 하는 시스템 스레드도 함께 돈다.
-- 다른 프로세스가 필요하면 `ProcessBuilder`로 만든다. 새 프로세스는 자기 메모리 공간을 가지므로 자바 객체를 그대로 넘길 수 없고, 입출력 스트림 같은 IPC로 주고받는다.
+## 언제 보나요
+AI가 만든 코드에서 `@Async`, `new Thread(...)`, `synchronized`가 보이거나 "스레드에 안전하지 않다"는 경고 문구를 읽을 때 이 개념이 필요해요.', '## 핵심
+- 자바 애플리케이션은 보통 JVM 프로세스 하나에서 `main` 스레드로 시작하고, 필요한 스레드를 더 만든다. `@Async`처럼 작업을 다른 스레드에 맡기는 코드도 같은 프로세스 안에서 돈다.
+- 같은 프로세스의 스레드는 같은 메모리의 객체를 함께 보고, `ProcessBuilder`로 띄운 자식 프로세스는 자기 메모리 공간을 가져 부모의 객체를 볼 수 없다.
 
 ## 순서
 예제는 다음 순서로 실행된다.
 1. 프로그램이 `main` 스레드에서 시작한다.
 2. `main`이 `new Thread(...)`로 작업 스레드를 만들고 `start()`로 실행한다.
-3. 두 스레드가 같은 리스트 객체를 `synchronized` 블록 안에서 쓰고 읽는다.
+3. 두 스레드가 같은 리스트 `shared`를 `synchronized (shared)` 블록 안에서 쓰고 읽는다.
 4. `main`은 `join()`으로 작업 스레드가 끝나기를 기다린 뒤 결과를 읽는다.
-5. `ProcessBuilder.start()`로 자식 프로세스를 띄우고, 출력은 스트림으로 읽고 `waitFor()`로 종료를 기다린다.
+5. `ProcessBuilder.start()`로 자식 프로세스를 띄우고, 출력은 `getInputStream()`으로 읽고 `waitFor()`로 종료를 기다린다.
 
 ## 왜 이 순서인가
-스레드는 같은 메모리를 보므로 `main`이 만든 객체를 작업 스레드에 그대로 넘길 수 있다. 반면 스레드들은 time slicing으로 번갈아 돌거나 여러 코어에서 함께 돌아 언제 끝날지 알 수 없으므로, 결과를 읽기 전에 기다려야 한다.
+스레드는 같은 메모리를 보므로 `main`이 만든 리스트를 작업 스레드에 그대로 넘길 수 있다. 작업 스레드가 언제 끝날지 `main`은 알 수 없으므로 `join()`으로 기다린 뒤에 읽는다. 자식 프로세스는 `shared`를 볼 수 없어서 결과를 스트림으로 받는다.
 
 ## 주의
-- 동기화 없이 두 스레드가 같은 값을 고치면 예제의 카운터처럼 합계가 기대보다 작게 나올 수 있다.
-- 이 튜토리얼은 JDK 8 기준이라 이후 릴리스의 개선을 반영하지 않는다. 최신 API는 java/virtual-thread 카드처럼 따로 확인하는 편이 좋다.', '프로세스와 스레드는 둘 다 실행 환경을 주지만 무엇을 나누느냐가 다르다. 프로세스는 메모리 공간을 포함한 기본 자원을 따로 가져 격리가 기본이고, 스레드는 프로세스의 메모리와 열린 파일을 공유해 생성과 통신을 가볍게 만든다. 튜토리얼도 이 공유를 효율적이지만 문제를 일으킬 수 있는 통신 방식이라고 적는다.
+- 예제의 `count[0]++`처럼 두 스레드가 같은 값을 동기화 없이 고치면 합계가 기대보다 작게 나올 수 있다.
+- 여러 스레드가 함께 쓰는 객체의 필드에 요청마다 다른 값을 저장하면 다른 스레드의 값과 섞일 수 있다. 요청별 값은 지역 변수나 매개변수로 다루기를 권한다.', '프로세스와 스레드를 가르는 기준은 메모리를 나누느냐다. 스레드는 메모리를 공유해 객체를 복사 없이 넘길 수 있게 한 대신, 어떤 데이터를 누가 언제 고치는지를 프로그래머가 직접 관리하게 만든다. 프로세스는 메모리를 격리해 한쪽의 잘못된 쓰기가 다른 쪽 객체를 망가뜨리지 않게 하지만, 데이터는 스트림 같은 통로로 주고받아야 한다.
 
 ## 고르는 기준
-- **한 프로세스 안의 여러 스레드**: 데이터를 자주 주고받고 같은 객체를 함께 봐야 할 때 고른다. 대가로 공유 데이터를 직접 보호해야 한다.
-- **여러 프로세스**: 메모리를 격리해야 하거나 다른 프로그램을 실행해야 할 때 `ProcessBuilder`로 프로세스를 나눈다. 대가로 통신은 파이프·소켓 같은 IPC를 거친다. IPC는 같은 시스템뿐 아니라 다른 시스템의 프로세스 사이에도 쓰인다.
+- **한 프로세스 안의 여러 스레드**: 같은 객체를 자주 함께 봐야 할 때 고른다. 공유하는 상태를 줄이고, 남은 공유 데이터는 동기화로 보호하는 편이 좋다.
+- **별도 프로세스**: 다른 프로그램을 실행하거나 메모리를 격리하고 싶을 때 `ProcessBuilder`로 띄운다. 객체 대신 바이트를 주고받는다는 점을 설계에 넣는다.
 
 ## 위험
-- 코어가 하나여도 time slicing으로 스레드가 번갈아 실행되므로 동시성 문제는 생길 수 있다. 코어 수와 상관없이 공유 데이터를 보호하는 편이 좋다.
-- 멀티프로세서·멀티코어는 동시 실행 능력을 크게 늘린다. 코어가 적은 환경에서 문제가 보이지 않았다고 안전하다고 보지 말고, 공유 지점을 코드에서 먼저 찾는 편이 좋다.',
+- 동기화가 빠진 공유 필드는 예제의 카운터처럼 실행할 때마다 결과가 달라질 수 있어, 한 번 통과한 테스트로 안전하다고 보기 어렵다. 공유 지점을 코드에서 먼저 찾는 편이 좋다.
+- `@Async`로 넘긴 작업이 호출한 쪽과 같은 객체를 고치면 같은 문제가 생기니, 넘기는 데이터를 공유하지 않는 값으로 만드는 편이 좋다.',
  'import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -15517,25 +15514,25 @@ ClientHello
 -- data/seed/concepts/cs/uri-url.md
 ('URI 구조 (스킴·호스트·경로·쿼리)', 'cs', 'BEGINNER',
  'URI는 리소스를 가리키는 문자열로, 스킴·authority(호스트·포트)·경로·쿼리·프래그먼트로 나뉜다. 각 부분은 `:`·`/`·`?`·`#` 같은 예약 문자(`reserved`)로 구분되므로, 데이터에 이런 문자가 들어가면 퍼센트 인코딩(`percent-encoding`)한다.',
- 'URI는 인터넷에서 무언가를 가리키는 주소예요. 집 주소가 도시·건물·호수로 나뉘듯 URI도 스킴, 호스트, 경로, 쿼리 같은 칸으로 나뉘고, 칸을 나누는 기호는 내용 안에 그대로 쓸 수 없어요.', 'URI는 `scheme://host:port/path?query#fragment` 순서로 읽는다. 경로 변수 `/posts/{id}`는 경로 세그먼트(`path segment`)에, `?page=2&size=10`은 쿼리에 해당하며, 한글은 UTF-8 옥텟으로 바꾼 뒤 unreserved가 아닌 옥텟만 `%XX`로 퍼센트 인코딩한다.', 'URI 일반 문법(`generic URI syntax`)은 스킴·authority·경로·쿼리·프래그먼트의 경계를 예약 문자(`reserved`)로 고정해 구성 요소를 나눌 수 있게 했다. 그 대가로 구분자와 겹치는 데이터는 반드시 퍼센트 인코딩해야 하고, 인코딩 여부만 다른 동등한(`equivalent`) URI가 생겨 비교 전에 정규화(`normalization`)가 필요하다.',
+ 'URI는 인터넷에서 무언가를 가리키는 주소예요. 집 주소가 도시·건물·호수로 나뉘듯 URI도 스킴, 호스트, 경로, 쿼리 같은 칸으로 나뉘고, 칸을 나누는 기호는 내용 안에 그대로 쓸 수 없어요.', 'URI는 `scheme://host:port/path?query#fragment` 순서로 읽는다. 경로 변수 `/posts/{id}`는 경로 세그먼트(`path segment`)에, `?page=2&size=10`은 쿼리에 해당하며, 한글은 UTF-8 옥텟으로 바꾼 뒤 unreserved가 아닌 옥텟만 `%XX`로 퍼센트 인코딩한다.', 'URI 일반 문법(`generic URI syntax`)은 스킴·authority·경로·쿼리·프래그먼트의 경계를 예약 문자(`reserved`)로 고정해 구성 요소를 나눌 수 있게 했다. 그 대가로 구분자와 겹치는 데이터는 반드시 퍼센트 인코딩해야 하고, 인코딩 여부만 다른 동등한 URI가 생겨 비교 전에 정규화(`normalization`)가 필요하다.',
  '## 핵심
 - 일반 문법은 `scheme ":" hier-part [ "?" query ] [ "#" fragment ]`이다. `foo://example.com:8042/over/there?name=ferret#nose`에서 스킴은 `foo`, authority는 `example.com:8042`, 경로는 `/over/there`, 쿼리는 `name=ferret`, 프래그먼트는 `nose`다.
-- 경로(`path`)는 보통 계층형(`hierarchical`)으로 구성된 데이터이고, 쿼리(`query`)는 비계층형(`non-hierarchical`) 데이터다. 둘이 함께 스킴과 명명 권한(`naming authority`) 범위 안에서 리소스를 식별한다(`identify a resource`). 쿼리는 첫 물음표(`question mark`) `?`로 시작해 샵(`number sign`) `#`이나 URI 끝에서 끝나므로(`terminated`), 경로는 첫 `?`나 `#`, 또는 URI 끝에서 끝난다.
-- 퍼센트 인코딩은 `%` 뒤에 16진수 두 자리(`two hexadecimal digits`)를 붙인 세 글자(`character triplet`)로 한 옥텟(`octet`)을 나타낸다. 예를 들어 공백(`space character`)은 `%20`이다.
-- unreserved 문자(영문자, 숫자, `-` `.` `_` `~`)는 인코딩하든 안 하든 같은 리소스를 가리키는 동등한(`equivalent`) URI다. 반면 예약 문자는 구성 요소를 나누는 구분자(`delimit syntax components`)로 쓰일 수 있으므로, 데이터가 구분자와 겹치면 URI를 만들기 전에 퍼센트 인코딩해야 한다.
-- URL(`Uniform Resource Locator`)은 리소스를 식별하면서 주된 접근 방법(예: 네트워크 위치)으로 찾아가는 방법까지 알려 주는 URI의 부분집합(`subset of URIs`)이다.
+- 경로(`path`)는 보통 계층형으로 구성된 데이터이고, 쿼리(`query`)는 비계층형 데이터다. 둘이 함께 스킴과 명명 권한(`naming authority`) 범위 안에서 리소스를 식별한다. 쿼리는 첫 물음표 `?`로 시작해 샵 `#`이나 URI 끝에서 끝나므로, 경로는 첫 `?`나 `#`, 또는 URI 끝에서 끝난다.
+- 퍼센트 인코딩은 `%` 뒤에 16진수 두 자리를 붙인 세 글자로 한 옥텟(`octet`)을 나타낸다. 예를 들어 공백은 `%20`이다.
+- unreserved 문자(영문자, 숫자, `-` `.` `_` `~`)는 인코딩하든 안 하든 같은 리소스를 가리키는 동등한 URI다. 반면 예약 문자는 구성 요소를 나누는 구분자로 쓰일 수 있으므로, 데이터가 구분자와 겹치면 URI를 만들기 전에 퍼센트 인코딩해야 한다.
+- URL(`Uniform Resource Locator`)은 리소스를 식별하면서 주된 접근 방법(예: 네트워크 위치)으로 찾아가는 방법까지 알려 주는 URI의 부분집합이다.
 
 ## 주의
-- 퍼센트 인코딩은 구성 요소로 URI를 만들 때(`producing the URI`) 하고, 디코딩은 구성 요소를 나눈 뒤에 하며, 같은 문자열을 두 번 이상(`more than once`) 인코딩·디코딩하지 않는다. 이미 인코딩된 문자열을 다시 인코딩하면(`already percent-encoded string`) `%20`이 `%2520`이 되어 뜻이 바뀐다.
-- `%`는 퍼센트 인코딩의 표시(`indicator`)라서, `%` 자체를 데이터로 쓰려면 `%25`로 인코딩해야 한다.
+- 퍼센트 인코딩은 구성 요소로 URI를 만들 때 하고, 디코딩은 구성 요소를 나눈 뒤에 하며, 같은 문자열을 두 번 이상 인코딩·디코딩하지 않는다. 이미 인코딩된 문자열을 다시 인코딩하면 `%20`이 `%2520`이 되어 뜻이 바뀐다.
+- `%`는 퍼센트 인코딩의 표시라서, `%` 자체를 데이터로 쓰려면 `%25`로 인코딩해야 한다.
 - 비밀번호·토큰 같은 비밀 값은 화면·기록·로그에 남을 수 있는 URI 대신 헤더나 본문으로 보내기를 권한다.',
  'URI를 아파트 주소에 빗대 볼게요. "어떤 방법으로 갈지"(스킴), "어느 건물인지"(호스트), "몇 번 출입문인지"(포트), "몇 층 몇 호인지"(경로)를 차례로 적고, 필요하면 "이런 조건으로 찾아 주세요"(쿼리)를 덧붙여요. 마지막 `#` 뒤는 책갈피처럼 페이지 안의 특정 위치를 가리켜요.
 
-각 칸은 `:`, `/`, `?`, `#` 같은 기호로 나뉘어요. 그래서 검색어에 `/`나 `?`가 들어 있으면 칸을 나누는 기호(`delimiter`)로 오해받지 않게 `%2F`, `%3F`처럼 퍼센트 인코딩(`percent-encoding`)으로 바꿔 적어요. 한글도 UTF-8 바이트로 바꾼 뒤 이렇게 적기 때문에 주소창에 `%EA%B0%80` 같은 글자가 보이는 거예요.
+각 칸은 `:`, `/`, `?`, `#` 같은 기호로 나뉘어요. 그래서 검색어에 `/`나 `?`가 들어 있으면 칸을 나누는 기호로 오해받지 않게 `%2F`, `%3F`처럼 퍼센트 인코딩(`percent-encoding`)으로 바꿔 적어요. 한글도 UTF-8 바이트로 바꾼 뒤 이렇게 적기 때문에 주소창에 `%EA%B0%80` 같은 글자가 보이는 거예요.
 
 ## 용어
 - **URI**: 리소스를 가리키는 문자열 전체를 부르는 이름이에요.
-- **URL**(`Uniform Resource Locator`): URI 중에서 리소스를 찾아갈 방법(`locating the resource`)까지 알려 주는 것이에요.
+- **URL**(`Uniform Resource Locator`): URI 중에서 리소스를 찾아갈 방법까지 알려 주는 것이에요.
 - **스킴**(`scheme`): `https`처럼 URI 맨 앞, 첫 `:` 앞에 오는 구성 요소예요.
 - **쿼리**: `?` 뒤에 붙는 조건 부분이에요.
 - **퍼센트 인코딩**: 특별한 기호나 한글을 `%`와 16진수 두 자리로 바꿔 적는 방법이에요.
@@ -15552,19 +15549,19 @@ URI를 나눌 때는 다음 순서로 읽기를 권한다.
 
 ## 핵심
 - 백엔드의 경로 변수 `/posts/{id}`는 경로 세그먼트 하나에서, 쿼리 파라미터는 쿼리의 `key=value` 쌍에서 값을 꺼낸다. 쿼리를 `key=value` 쌍으로 쓰는 것은 보통 따르는 관례다.
-- 퍼센트 인코딩의 16진수는 대소문자가 같은 뜻(`equivalent`)이지만, RFC는 일관성을 위해 대문자(`uppercase hexadecimal digits`, 예: `%3A`)로 만들기를 권한다.
+- 퍼센트 인코딩의 16진수는 대소문자가 같은 뜻이지만, RFC는 일관성을 위해 대문자(예: `%3A`)로 만들기를 권한다.
 - 프래그먼트(`fragment`)는 역참조 전에 떼어 내 사용자 에이전트(브라우저)가 처리한다. 그래서 서버 코드에서 `#` 뒤 값을 읽으려 하지 말고, 필요한 값은 경로나 쿼리로 보낸다.
 
 ## 주의
-- 이미 인코딩된 문자열을 다시 인코딩하거나 두 번 디코딩하지 말고, 만들 때 한 번 인코딩하고 나눈 뒤 한 번 디코딩한다.', 'RFC 3986의 일반 문법(`generic URI syntax`)은 모든 URI를 스킴·authority·경로·쿼리·프래그먼트라는 공통 구성 요소의 계층적 나열(`hierarchical sequence of components`)로 본다. 예약 문자(`reserved`)는 일반 문법뿐 아니라 각 스킴 문법이나 역참조 알고리즘의 구현별 문법(`implementation-specific syntax`)이 구분자로 쓸 수 있게 남겨 둔 문자다. 포기한 것은 표현의 유일성으로, 인코딩 여부만 다른 동등한(`equivalent`) URI가 생긴다. 스킴·호스트의 대소문자, unreserved 문자의 퍼센트 인코딩, 기본 포트 표기 때문에 같은 리소스를 여러 문자열로 쓸 수 있고, 비교 구현이 비교 전에 항상 정규화하는 것도 아니다.
+- 이미 인코딩된 문자열을 다시 인코딩하거나 두 번 디코딩하지 말고, 만들 때 한 번 인코딩하고 나눈 뒤 한 번 디코딩한다.', 'RFC 3986의 일반 문법(`generic URI syntax`)은 모든 URI를 스킴·authority·경로·쿼리·프래그먼트라는 공통 구성 요소의 계층적 나열로 본다. 예약 문자(`reserved`)는 일반 문법뿐 아니라 각 스킴 문법이나 역참조 알고리즘의 구현별 문법이 구분자로 쓸 수 있게 남겨 둔 문자다. 포기한 것은 표현의 유일성으로, 인코딩 여부만 다른 동등한 URI가 생긴다. 스킴·호스트의 대소문자, unreserved 문자의 퍼센트 인코딩, 기본 포트 표기 때문에 같은 리소스를 여러 문자열로 쓸 수 있고, 비교 구현이 비교 전에 항상 정규화하는 것도 아니다.
 
 ## 다른 선택지
-- **경로 vs 쿼리**: 경로는 계층형(`hierarchical`), 쿼리는 비계층형(`non-hierarchical`) 데이터를 담는다. 게시판 → 글처럼 계층이 있는 식별자는 경로에, 필터·정렬처럼 계층 없는 조건은 쿼리에 두는 편이 읽기 쉽다.
-- **세그먼트 매개변수**: `name;v=1.1`처럼 세미콜론(`semicolon`)·등호(`equals`)로 세그먼트 안에 매개변수(`parameters`)를 두는 방식도 RFC가 예로 든다. 다만 그 문법은 대개 역참조 알고리즘의 구현(`implementation of the URI''s dereferencing algorithm`)마다 다르다.
+- **경로 vs 쿼리**: 경로는 계층형, 쿼리는 비계층형 데이터를 담는다. 게시판 → 글처럼 계층이 있는 식별자는 경로에, 필터·정렬처럼 계층 없는 조건은 쿼리에 두는 편이 읽기 쉽다.
+- **세그먼트 매개변수**: `name;v=1.1`처럼 세미콜론·등호로 세그먼트 안에 매개변수를 두는 방식도 RFC가 예로 든다. 다만 그 문법은 대개 역참조 알고리즘의 구현마다 다르다.
 
 ## 위험
 - URI는 화면·북마크·방문 기록·프록시 로그에 평문으로 남으므로 비밀 값을 담으면 새어 나간다. `user:password` 형식의 userinfo는 폐기된 방식이다.
-- userinfo(`@` 앞)는 신뢰하는 도메인처럼 보이게 꾸밀 수 있다. `ftp://cnn.example.com&story=breaking_news@10.0.0.1/top_story.htm`의 실제 호스트는 `10.0.0.1`이다. 리다이렉트 주소를 검증할 때는 문자열 포함 여부를 보기보다 URI를 파싱해 얻은 호스트(`host`)를 비교하기를 권한다.',
+- userinfo(`@` 앞)는 신뢰하는 도메인처럼 보이게 꾸밀 수 있다. `ftp://cnn.example.com&story=breaking_news@10.0.0.1/top_story.htm`의 실제 호스트는 `10.0.0.1`이다. 리다이렉트 주소를 검증할 때는 문자열 포함 여부를 보기보다 URI를 파싱해 얻은 호스트를 비교하기를 권한다.',
  '# 구성 요소 나누기 (RFC 3986 3절)
 https://api.example.com:8443/api/posts/42/comments?page=2&sort=latest#c7
 \\___/   \\__________________/\\____________________/ \\_________________/ \\/
@@ -15693,17 +15690,17 @@ public class Utf8Demo {
 
 -- data/seed/concepts/cs/websocket.md
 ('WebSocket 양방향 통신', 'cs', 'JUNIOR',
- 'WebSocket은 HTTP 업그레이드 요청(`HTTP Upgrade request`)으로 핸드셰이크한 뒤, 양쪽이 각자 원할 때 데이터를 보내는(`send data at will`) 양방향(`two-way`) 채널을 여는 프로토콜이다. 메시지는 하나 이상의 프레임(`frames`)으로 이루어지고, Close 프레임을 주고받아 닫는다.',
- 'WebSocket은 서버와 전화를 연결해 두는 것과 같아요. 한 번 연결하면 끊을 때까지 브라우저와 서버가 서로 원할 때 바로 말을 걸 수 있어서, 채팅이나 게임처럼 실시간으로 주고받는 기능에 써요.', '`Upgrade: websocket` 요청에 서버가 `101 Switching Protocols`와 `Sec-WebSocket-Accept`로 답하면 연결이 열린다. 이후 텍스트·바이너리 데이터 프레임과 Close·Ping·Pong 같은 제어 프레임(`control frames`)을 주고받는다.', 'WebSocket은 HTTP 서버 소프트웨어·중간 장치와 호환되게(`compatible with HTTP-based server-side software and intermediaries`) HTTP Upgrade로 시작해 한 포트를 HTTP와 함께 쓰고, 그 뒤에는 최소한의 프레이밍(`minimal framing`)만 둔다. 메타데이터(`metadata`)는 애플리케이션이 그 위에 얹는다(`layered on top`).',
+ 'WebSocket은 HTTP 업그레이드 요청(`HTTP Upgrade request`)으로 핸드셰이크한 뒤, 양쪽이 각자 원할 때 데이터를 보내는 양방향 채널을 여는 프로토콜이다. 메시지는 하나 이상의 프레임(`frame`)으로 이루어지고, Close 프레임을 주고받아 닫는다.',
+ 'WebSocket은 서버와 전화를 연결해 두는 것과 같아요. 한 번 연결하면 끊을 때까지 브라우저와 서버가 서로 원할 때 바로 말을 걸 수 있어서, 채팅이나 게임처럼 실시간으로 주고받는 기능에 써요.', '`Upgrade: websocket` 요청에 서버가 `101 Switching Protocols`와 `Sec-WebSocket-Accept`로 답하면 연결이 열린다. 이후 텍스트·바이너리 데이터 프레임과 Close·Ping·Pong 같은 제어 프레임(`control frame`)을 주고받는다.', 'WebSocket은 HTTP 서버 소프트웨어·중간 장치와 호환되게 HTTP Upgrade로 시작해 한 포트를 HTTP와 함께 쓰고, 그 뒤에는 최소한의 프레이밍(`minimal framing`)만 둔다. 메타데이터는 애플리케이션이 그 위에 얹는다.',
  '## 핵심
 - 클라이언트는 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담은 GET을 보내고, 서버는 `101 Switching Protocols`와 `Sec-WebSocket-Accept`로 답한다. 101이 아닌 응답은 핸드셰이크가 끝나지 않았다는 뜻이고 HTTP 의미가 그대로 적용된다.
-- 프로토콜은 핸드셰이크와 데이터 전송 두 부분(`two parts`)으로 되어 있어, 핸드셰이크가 성공하면 데이터 전송(`data transfer`)이 시작되고, 양쪽이 상대와 상관없이(`independently`) 원할 때 데이터를 보낸다.
-- 메시지(`message`)는 하나 이상의 프레임(`frames`)으로 이루어진다. 프레임은 UTF-8 텍스트(`textual data`), 바이너리(`binary data`), 연결 종료 같은 프로토콜 수준 신호를 담는 제어 프레임(`control frames`)으로 나뉜다.
-- 닫을 때는 한쪽이 Close 프레임으로 종료 핸드셰이크(`closing handshake`)를 시작하고, 상대가 Close로 답하면 처음 보낸 쪽이 연결을 닫는다(`closes the connection`).
+- 프로토콜은 핸드셰이크와 데이터 전송 두 부분으로 되어 있어, 핸드셰이크가 성공하면 데이터 전송이 시작되고, 양쪽이 상대와 상관없이 원할 때 데이터를 보낸다.
+- 메시지(`message`)는 하나 이상의 프레임(`frame`)으로 이루어진다. 프레임은 UTF-8 텍스트, 바이너리, 연결 종료 같은 프로토콜 수준 신호를 담는 제어 프레임(`control frame`)으로 나뉜다.
+- 닫을 때는 한쪽이 Close 프레임으로 종료 핸드셰이크(`closing handshake`)를 시작하고, 상대가 Close로 답하면 처음 보낸 쪽이 연결을 닫는다.
 
 ## 주의
-- 클라이언트는 서버로 보내는 프레임을 모두 마스킹해야 하고(`MUST mask all frames`), 서버는 마스킹되지 않은 프레임(`not masked`)을 받으면 연결을 닫아야 한다. 서버는 클라이언트로 보내는 프레임을 마스킹하지 않는다(`MUST NOT mask`).
-- 조각난 메시지는 중간 장치(`intermediary`)가 합치거나 나눌 수 있으므로(`coalesced or split`), 프레임 경계에 기대기보다 메시지 단위로 처리하기를 권한다.
+- 클라이언트는 서버로 보내는 프레임을 모두 마스킹해야 하고, 서버는 마스킹되지 않은 프레임을 받으면 연결을 닫아야 한다. 서버는 클라이언트로 보내는 프레임을 마스킹하지 않는다.
+- 조각난 메시지는 중간 장치(`intermediary`)가 합치거나 나눌 수 있으므로, 프레임 경계에 기대기보다 메시지 단위로 처리하기를 권한다.
 - 특정 사이트에서만 쓰는 서버는 `Origin` 헤더가 기대한 출처인지 확인하고, 아니면 403으로 핸드셰이크를 거절하기를 권한다.',
  '보통의 HTTP는 문자 메시지와 비슷해요. 물어볼 때마다 새로 보내고, 답을 받으면 대화가 끝나요. 서버에 새 소식이 생겼는지 알려면 브라우저가 "새 소식 있어요?"를 계속 물어봐야 해요. 이렇게 계속 물어보는 방식을 폴링이라고 해요.
 
@@ -15714,27 +15711,27 @@ WebSocket은 전화와 비슷해요. 처음에 "전화로 바꿔도 될까요?"�
 - **폴링**: 새 데이터가 있는지 클라이언트가 반복해서 물어보는 방식이에요.
 - **핸드셰이크**: 연결을 시작하거나 끝낼 때 주고받는 약속된 인사예요.
 - **업그레이드**(`Upgrade`): HTTP로 시작한 연결을 다른 프로토콜로 바꾸자고 요청하는 일로, WebSocket의 여는 핸드셰이크가 이 HTTP 업그레이드 요청 모양이에요.
-- **프레임**(`frame`): 개념상 단위(`conceptual units`)인 메시지를 이루는 한 덩어리로, 메시지 하나는 프레임 하나 이상으로 이루어져요.
+- **프레임**(`frame`): 개념상 단위인 메시지를 이루는 한 덩어리로, 메시지 하나는 프레임 하나 이상으로 이루어져요.
 
 채팅처럼 실시간으로 주고받는 화면을 만들 때 만나게 되고, 서버의 핸드셰이크 응답 첫 줄이 `HTTP/1.1 101 Switching Protocols`라서 개발자 도구 네트워크 탭에서 상태가 101인 요청으로 보여요.', '## 순서
-1. 클라이언트가 `GET /chat HTTP/1.1`에 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담아 HTTP 업그레이드 요청(`HTTP Upgrade request`)을 보낸다. 브라우저 클라이언트는 `Origin`도 보낸다.
+1. 클라이언트가 `GET /chat HTTP/1.1`에 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담아 HTTP 업그레이드 요청을 보낸다. 브라우저 클라이언트는 `Origin`도 보낸다.
 2. 서버는 키 뒤에 정해진 GUID `258EAFA5-E914-47DA-95CA-C5AB0DC85B11`을 붙여 SHA-1 해시를 구하고, base64로 인코딩해 `Sec-WebSocket-Accept`로 돌려준다. 상태 코드는 101이다.
-3. 핸드셰이크가 성공하면 데이터 전송(`data transfer`)이 시작되고 양쪽이 프레임을 보낸다. 클라이언트는 TLS 위에서도 보내는 프레임을 모두 마스킹한다.
-4. 닫을 때는 한쪽이 Close 프레임을 보내고, 받은 쪽이 아직 보내지 않았다면 Close로 답하며(`sends a Close frame in response`), 그 응답을 받은 처음 쪽이 연결을 닫는다.
+3. 핸드셰이크가 성공하면 데이터 전송이 시작되고 양쪽이 프레임을 보낸다. 클라이언트는 TLS 위에서도 보내는 프레임을 모두 마스킹한다.
+4. 닫을 때는 한쪽이 Close 프레임을 보내고, 받은 쪽이 아직 보내지 않았다면 Close로 답하며, 그 응답을 받은 처음 쪽이 연결을 닫는다.
 
 ## 왜 이 순서인가
-핸드셰이크가 HTTP Upgrade 요청 모양이라 HTTP 서버와 같은 포트를 쓸 수 있다. 서버가 키로 계산한 Accept 값은 핸드셰이크를 실제로 읽었다는 증명이라, HTML 폼처럼 WebSocket 클라이언트가 아닌 곳에서 온 요청으로는 연결이 맺어지지 않는다. Close 프레임을 따로 주고받는 것은 TCP 종료 핸드셰이크(`FIN/ACK`)가 가로채는 프록시(`intercepting proxies`) 같은 중간 장치가 있으면 종단 간(`end-to-end`)에 늘 믿을 만하지 않기 때문이다.
+핸드셰이크가 HTTP Upgrade 요청 모양이라 HTTP 서버와 같은 포트를 쓸 수 있다. 서버가 키로 계산한 Accept 값은 핸드셰이크를 실제로 읽었다는 증명이라, HTML 폼처럼 WebSocket 클라이언트가 아닌 곳에서 온 요청으로는 연결이 맺어지지 않는다. Close 프레임을 따로 주고받는 것은 TCP 종료 핸드셰이크(`FIN/ACK`)가 가로채는 프록시(`intercepting proxy`) 같은 중간 장치가 있으면 종단 간에 늘 믿을 만하지 않기 때문이다.
 
 ## 주의
-- Close 프레임을 보낸 쪽은 더 이상 데이터를 보내지 않고(`does not send any further data`), Close를 받은 쪽은 그 뒤에 오는 데이터를 버린다(`discards`).
-- Ping을 받으면 같은 데이터를 담은 Pong으로 답해야 하고, Ping은 keepalive 용도로도 쓸 수 있다.', 'RFC 6455는 WebSocket을 최소한의 프레이밍(`minimal framing`) 원칙으로 설계했다고 설명한다. 프레이밍은 스트림 기반을 프레임 기반으로 바꾸고(`frame-based instead of stream-based`) 유니코드 텍스트와 바이너리 프레임을 구분하는 것뿐이고, 메타데이터는 애플리케이션이 위에 얹는다. 여는 핸드셰이크는 HTTP 서버 소프트웨어와 중간 장치(`intermediaries`)와 호환되게 HTTP Upgrade 요청 모양을 택해, HTTP 클라이언트와 WebSocket 클라이언트가 한 포트(`single port`)를 같이 쓸 수 있게 했다.
+- Close 프레임을 보낸 쪽은 더 이상 데이터를 보내지 않고, Close를 받은 쪽은 그 뒤에 오는 데이터를 버린다.
+- Ping을 받으면 같은 데이터를 담은 Pong으로 답해야 하고, Ping은 keepalive 용도로도 쓸 수 있다.', 'RFC 6455는 WebSocket을 최소한의 프레이밍(`minimal framing`) 원칙으로 설계했다고 설명한다. 프레이밍은 스트림 기반을 프레임 기반으로 바꾸고 유니코드 텍스트와 바이너리 프레임을 구분하는 것뿐이고, 메타데이터는 애플리케이션이 위에 얹는다. 여는 핸드셰이크는 HTTP 서버 소프트웨어와 중간 장치(`intermediary`)와 호환되게 HTTP Upgrade 요청 모양을 택해, HTTP 클라이언트와 WebSocket 클라이언트가 한 포트를 같이 쓸 수 있게 했다.
 
 ## 고르는 기준
 - 서버에서 클라이언트로 한 방향 푸시만 필요하면 일반 HTTP 응답을 쓰는 SSE(web/sse 카드)를 먼저 검토하는 편이 좋다. 클라이언트도 같은 연결로 수시로 보내야 하는 채팅·게임·동시 편집처럼 양방향이 필요할 때 WebSocket을 고른다.
 
 ## 위험
-- 클라이언트 프레임 마스킹은 가로채는 프록시 같은 네트워크 중간 장치를 혼란시키지 않고 보안상 이유를 지키려는 규칙이라, 서버는 마스킹 안 된 프레임을 받으면 1002(`protocol error`) 상태 코드로 Close 프레임을 보낼 수 있다.
-- 브라우저가 아닌 클라이언트는 `Origin`을 마음대로 보낼 수 있다. `Origin`은 웹 브라우저의 스크립트가 권한 없이 교차 출처로 서버를 쓰는 것(`unauthorized cross-origin use`)을 막는 용도라, 클라이언트 인증은 따로 준비해야 한다.',
+- 클라이언트 프레임 마스킹은 가로채는 프록시 같은 네트워크 중간 장치를 혼란시키지 않고 보안상 이유를 지키려는 규칙이라, 서버는 마스킹 안 된 프레임을 받으면 1002(protocol error) 상태 코드로 Close 프레임을 보낼 수 있다.
+- 브라우저가 아닌 클라이언트는 `Origin`을 마음대로 보낼 수 있다. `Origin`은 웹 브라우저의 스크립트가 권한 없이 교차 출처로 서버를 쓰는 것을 막는 용도라, 클라이언트 인증은 따로 준비해야 한다.',
  '# 1) 여는 핸드셰이크: HTTP Upgrade 요청 (RFC 6455 1.2절 예시 값)
 GET /chat HTTP/1.1
 Host: server.example.com

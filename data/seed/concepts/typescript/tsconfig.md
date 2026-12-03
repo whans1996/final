@@ -12,15 +12,15 @@ reference: https://www.typescriptlang.org/tsconfig/
 ## body
 
 ## 핵심
-- `files`는 프로그램에 포함할 파일의 허용 목록(allowlist)이다. 목록의 파일을 하나라도 찾지 못하면 오류(error)가 난다.
-- `include`는 프로그램에 포함할 파일 이름·패턴(filenames, patterns) 배열이고, `tsconfig.json`이 있는 디렉터리 기준으로 해석한다. `include`와 `exclude`는 와일드카드 문자(wildcard characters)로 glob 패턴을 만들 수 있다.
-- `exclude`는 `include`를 해석할 때(resolving) 건너뛸(skipped) 패턴이다. 기본값은 `node_modules`·`bower_components`·`jspm_packages`와 `outDir`이다.
-- `extends`는 상속할(inherit) 다른 설정 파일(configuration) 경로를 받아, 그 기반 파일(base)의 설정을 먼저 읽고 현재 파일의 값으로 덮는다(overridden).
+- `files`는 프로그램에 포함할 파일의 허용 목록(allowlist)이다. 목록의 파일을 하나라도 찾지 못하면 오류가 난다.
+- `include`는 프로그램에 포함할 파일 이름·패턴 배열이고, `tsconfig.json`이 있는 디렉터리 기준으로 해석한다. `include`와 `exclude`는 와일드카드 문자로 glob 패턴을 만들 수 있다.
+- `exclude`는 `include`를 해석할 때 건너뛸 패턴이다. 기본값은 `node_modules`·`bower_components`·`jspm_packages`와 `outDir`이다.
+- `extends`는 상속할 다른 설정 파일 경로를 받아, 그 기반 파일(base)의 설정을 먼저 읽고 현재 파일의 값으로 덮는다.
 - `compilerOptions`에는 `outDir`·`rootDir`·`sourceMap`·`noEmit` 같은 컴파일러 옵션을 적는다. `strict` 계열은 `typescript/strict-mode` 카드에서 다룬다.
 
 ## 주의
 - `exclude`는 `include`가 찾는 파일만 바꾼다. 제외한 파일도 `import`·`types`·`/// <reference`·`files`로 들어오면 컴파일에 포함된다.
-- `extends`로 상속하는 쪽(inheriting)에 `files`·`include`·`exclude`를 적으면 기반 설정(base)의 값을 덮어쓴다(overwrite).
+- `extends`로 상속하는 쪽에 `files`·`include`·`exclude`를 적으면 기반 설정의 값을 덮어쓴다.
 
 ## summary-beginner
 
@@ -43,7 +43,7 @@ reference: https://www.typescriptlang.org/tsconfig/
 - tsc: TypeScript 컴파일러를 실행하는 명령이에요.
 - 컴파일러 옵션: 어떻게 바꿀지 정하는 세부 규칙이에요.
 - 패턴: `src/**/*`처럼 여러 파일을 한 번에 가리키는 표기예요.
-- 상속(inherit): `extends`로 기반 설정(base)을 물려받고, 바꿀 값만 이 파일에 다시 적는 방식이에요.
+- 상속: `extends`로 기반 설정(base)을 물려받고, 바꿀 값만 이 파일에 다시 적는 방식이에요.
 
 ## 언제 보나요
 AI가 만든 Vue·React·Node 프로젝트의 맨 위 폴더에서 `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` 같은 파일을 보게 돼요.
@@ -51,7 +51,7 @@ AI가 만든 Vue·React·Node 프로젝트의 맨 위 폴더에서 `tsconfig.jso
 ## body-junior
 
 ## 순서
-1. `extends`가 있으면 기반 파일(base)의 설정을 먼저 읽고(loaded first), 상속하는 파일(inheriting)의 값으로 덮는다. 설정 파일 안의 상대 경로는 그 경로가 적힌 설정 파일 기준으로 해석한다.
+1. `extends`가 있으면 기반 파일(base)의 설정을 먼저 읽고, 상속하는 파일의 값으로 덮는다. 설정 파일 안의 상대 경로는 그 경로가 적힌 설정 파일 기준으로 해석한다.
 2. `files`와 `include`로 파일 목록을 만들고, `include` 결과에서 `exclude` 패턴을 뺀다.
 3. 그 파일들이 `import`하는 파일도 프로그램(program)에 들어간다.
 
@@ -59,22 +59,22 @@ AI가 만든 Vue·React·Node 프로젝트의 맨 위 폴더에서 `tsconfig.jso
 `exclude`가 2단계에서 `include` 결과에만 적용되므로, 3단계의 `import`로 들어온 파일은 막지 못한다. 테스트 파일을 빌드에서 완전히 빼려면 그 파일을 `import`하는 곳이 없는지도 확인한다.
 
 ## 자주 쓰는 compilerOptions
-- `outDir`: `.js`(그리고 `.d.ts`·`.js.map`)를 내보낼 디렉터리. 원래 소스 파일의 디렉터리 구조(structure)는 그대로 유지된다.
+- `outDir`: `.js`(그리고 `.d.ts`·`.js.map`)를 내보낼 디렉터리. 원래 소스 파일의 디렉터리 구조는 그대로 유지된다.
 - `rootDir`: 출력 디렉터리 구조의 기준. 어떤 파일이 컴파일되는지에는 영향을 주지 않는다.
-- `noEmit`: JavaScript 소스 코드·소스맵·선언 파일(declarations) 같은 컴파일러(compiler) 결과물을 만들지 않는다(emit). Babel·swc 같은 다른 도구가 변환을 맡고 TypeScript는 타입 검사와 에디터 지원만 할 때 쓴다.
+- `noEmit`: JavaScript 소스 코드·소스맵·선언 파일 같은 컴파일러 결과물을 만들지 않는다. Babel·swc 같은 다른 도구가 변환을 맡고 TypeScript는 타입 검사와 에디터 지원만 할 때 쓴다.
 - `module`: 모듈 시스템. 문서는 번들링할 코드에 `preserve`나 `esnext`를 권한다.
 
 ## body-senior
 
 ## 설계 의도
-플랫폼(platforms)과 버전별 기준 설정(baselines)은 커뮤니티(community)가 모은 `tsconfig/bases`에 있으니, 이를 물려받고 프로젝트 설정에는 자기만의 선택만 적는 편이 좋다. 대가는 상속 규칙을 알아야 결과를 예측할 수 있다는 점이다. 상속하는 쪽의 `files`·`include`·`exclude`는 기반 설정 값을 덮어쓰고(overwrite), 최상위(top-level) 속성 중 `references`만 상속(inheritance)에서 빠진다(excluded).
+플랫폼과 버전별 기준 설정(baseline)은 커뮤니티가 모은 `tsconfig/bases`에 있으니, 이를 물려받고 프로젝트 설정에는 자기만의 선택만 적는 편이 좋다. 대가는 상속 규칙을 알아야 결과를 예측할 수 있다는 점이다. 상속하는 쪽의 `files`·`include`·`exclude`는 기반 설정 값을 덮어쓰고, 최상위 속성 중 `references`만 상속에서 빠진다.
 
 ## 다른 선택지
 - 파일 수가 적고 고정이면 `files` 허용 목록이, 디렉터리 단위로 늘어나면 `include` 패턴이 맞는다.
-- Babel·swc 같은 다른 도구가 변환을 맡으면 `noEmit`을 켜고, TypeScript는 에디터 통합(editor integration)과 타입 검사 도구(checker tool)로만 쓸 수 있다.
+- Babel·swc 같은 다른 도구가 변환을 맡으면 `noEmit`을 켜고, TypeScript는 에디터 통합과 타입 검사 도구로만 쓸 수 있다.
 
 ## 위험
-- 설정 파일끼리 순환(circularity) `extends`는 허용되지 않는다.
+- 설정 파일끼리 순환하는 `extends`는 허용되지 않는다.
 - `rootDir`는 `include`·`exclude`·`files`와 상호작용하지 않아서, 바꿔도 컴파일 대상은 줄지 않는다. 대상은 `include`·`exclude`·`files`로 정하는 편이 좋다.
 
 ## example

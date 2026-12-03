@@ -65,7 +65,7 @@ reference: https://dev.mysql.com/doc/refman/8.4/en/commit.html
 - 읽기만 하는 묶음은 `START TRANSACTION READ ONLY`로 의도를 드러낼 수 있다.
 
 ## 주의
-- 문장 하나가 오류로 실패하면 그 문장만 취소되고 트랜잭션은 계속 열려 있다. 나머지까지 취소하려면 `ROLLBACK`을 직접 실행해야 한다.
+- 문장 하나가 오류로 실패하면 보통 그 문장만 취소되고 트랜잭션은 계속 열려 있다(교착 상태로 실패하면 InnoDB가 트랜잭션 전체를 롤백한다). 나머지까지 취소하려면 `ROLLBACK`을 직접 실행해야 한다.
 - 트랜잭션 안에서 `START TRANSACTION`을 다시 실행하면 앞 묶음이 커밋된다. 중첩 트랜잭션처럼 쓰지 않는다.
 - `CREATE TABLE`처럼 묵시적 커밋을 일으키는 문장은 트랜잭션 밖에서 실행한다.
 

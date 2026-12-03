@@ -46,7 +46,7 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 ### `source-check.json` 변경
 
 - `open.via`: `"saved"`(사람 저장본으로 읽음) 또는 없음(직접 받음). 형식 `version` 1과 `promptVersion` `seed-source-v3`은 그대로다 (필드 추가뿐이고 프롬프트·나눠 판정이 같아 기존 gpt-4.1-mini 결과도 유효하다)
-- `model`·`respondedModel`: K-3d가 판정한 카드는 Gemini 모델 이름 (기존 필드, 값만 다름). BE 러너는 저장된 모델이 실행 모델과 다르면 다시 판정 대상으로 보므로(K-3b), K-3d의 Gemini 실행은 `-Pcards`로 대상만 넘긴다(AC6 가드). `seed-check`(Node)는 모델을 보지 않으므로 gpt-4.1-mini 결과가 낡음으로 보이지 않는다
+- `model`·`respondedModel`: K-3d가 판정한 카드는 Gemini 모델 이름 (기존 필드, 값만 다름). BE 러너는 저장된 모델이 실행 모델과 다르면 다시 판정 대상으로 보므로(K-3b), K-3d의 Gemini 실행은 `-Pcards`로 대상만 넘긴다(AC6 가드). 같은 이유로 K-3d 뒤 GMS 전체 실행은 Gemini 판정 110장을 모두 다시 판정하므로(가드 없음) GMS도 `-Pcards`로 실행한다 (리뷰 지적, backend/CLAUDE.md·prompt-evaluator에 적음). `seed-check`(Node)는 모델을 보지 않으므로 gpt-4.1-mini 결과가 낡음으로 보이지 않는다
 
 ## 5. 프론트엔드
 
@@ -209,28 +209,32 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 
 | 구분 | 장수 | K-3d 판정 (Gemini) | ① 어긋남 | ② 근거 없음 | ③ 판정 실패 | ④ 열림 실패 |
 |---|---|---|---|---|---|---|
-| 2차 새 카드 | 55 | 55 | 0 | 1 | 3 | 0 |
+| 2차 새 카드 | 55 | 55 | 0 | 6 | 1 | 0 |
 | SF-1 고친 카드 (부록 C (1) 36장) | 36 | 36 | 0 | 1 | 1 | 0 |
 | SF-1 ✕ 4장 | 4 | 2 (n-plus-one·composables는 예제만 바꿔 판정 그대로) | 0 | 2 | 0 | 0 |
 | 그 밖 (K-3c 카드) | 105 | 17 (빈도 주장·△·database 저장본·핸드북 TS) | 11 (K-3c gpt 오판 추정, K-3c 부록 B) | 5 | 1 | 0 |
-| 합계 | 200 | 110 | 11 | 9 | 5 | 0 |
+| 합계 | 200 | 110 | 11 | 14 | 3 | 0 |
 
-- 판정 흐름: 보정 5장(K-3c 카드, gpt-4.1-mini 대비 문장 판정 일치 205/260 = 78.8%, 판정 실패 0, 카드 플래그 일치 2/5, 결과는 되돌림) → 시범 5장 → 1회차 110장 (플래그 33, 판정 실패 12) → 판정 실패 재판정 2번 (판정 실패 4로 줄어듦) → 대상 110장의 플래그 26 중 A 한 번 수정 19장 → 2회차 19장 (플래그 4).
-- 비용(러너가 기록한 토큰 × 단가 $0.30/$2.50 per 1M, 생각 토큰이 빠졌으면 실제는 더 큼): 보정·시범 약 $0.10, 1회차 $1.19, 재판정 $0.26, 2회차 $0.23 → **약 $1.78**. GMS 크레딧은 쓰지 않았다.
+- 판정 흐름: 보정 5장(K-3c 카드, gpt-4.1-mini 대비 문장 판정 일치 205/260 = 78.8%, 판정 실패 0, 카드 플래그 일치 2/5, 결과는 되돌림) → 시범 5장 → 1회차 110장 (플래그 33, 판정 실패 12) → 판정 실패 재판정 2번 (판정 실패 4) → 대상 110장의 플래그 26 중 A 한 번 수정 19장 → 2회차 19장 (플래그 4) → **PR 리뷰 반영**(process-thread 라이선스 다시 쓰기, 영어 구절 과다 9장 정리, 정확성 2장) 11장 재판정 (플래그 5, 판정 실패 0).
+- 리뷰 반영 재판정에서 uri-url·authorize-http-requests·eslint는 2회차에 풀린 플래그가 다시 생겼다. 판정 단락을 맞추려고 넣었던 영어 구절을 학습자 가독성 때문에 줄이자 단락 고르기가 다시 빗나간 것으로 본다 (근거 없음만, 어긋남 0). AC8에 따라 판정 결과에 맞춰 다시 고치지 않고 SF-2로 넘긴다.
+- 비용(러너가 기록한 토큰 × 단가 $0.30/$2.50 per 1M, 생각 토큰이 빠졌으면 실제는 더 큼): 보정·시범 약 $0.10, 1회차 $1.19, 재판정 $0.26, 2회차 $0.23, 리뷰 반영 재판정 $0.12 → **약 $1.90**. GMS 크레딧은 쓰지 않았다.
 - 판정기가 바뀌면 플래그 카드도 달라진다 (보정 5장 중 3장 플래그가 엇갈림, 어긋난 판정 대부분이 ADVICE ↔ SUPPORTED·NOT_FOUND 경계). SF-2는 판정 모델을 보고 읽는다.
 
-### C-1. 남은 플래그 25장
+### C-1. 남은 플래그 28장
 
 | 카드 | 구분 | 묶음 | 판정 모델 | 이유 | B가 볼 것 |
 |---|---|---|---|---|---|
-| database/subquery | 2차 새 카드 | ② | Gemini | 근거 없음 9/24 | reference가 서브쿼리 **개요** 페이지(링크만 허용)라 IN·EXISTS 세부가 없다. 세부 사실은 A 수정에서 권고형으로 바꿨다. 남은 근거 없음 문장이 사실인지만 본다 |
-| cs/process-thread | 2차 새 카드 | ③ | Gemini | 판정 실패 (조각 응답에 sentences 배열 없음, 3번 시도) | 판정 없음 → 직접 읽기 (SF-2 AC2). Oracle 튜토리얼(링크만) |
-| react/lifting-state-up | 2차 새 카드 | ③ | Gemini | 판정 실패 (같음) | 직접 읽기 |
-| security/refresh-token | 2차 새 카드 | ③ | Gemini | 판정 실패 (없는 단락 번호, 2회차·재실행 같음) | 직접 읽기. 1회차 근거 없음 35/41은 단락 고르기 문제(RFC 6749 162k자)였고 A가 RFC 용어로 고쳤다 |
-| database/group-by-aggregate | SF-1 고친 카드 | ② | Gemini (저장본) | 근거 없음 18/34 | SF-1에서 B가 브라우저로 "이상 없음" 확인 → A 수정 안 함. 판정기가 저장본 단락에서 근거를 못 찾은 문장 |
+| security/refresh-token | 2차 새 카드 | ② | Gemini | 근거 없음 26/38 | RFC 6749(16만 자)에서 판정 단락이 빗나감 (1회차 35/41, 2회차는 판정 실패). 리뷰로 영어 구절을 줄인 뒤 처음 판정됨. 근거 없음 문장이 RFC 1.4·1.5·6·10.4절과 맞는지 본다 |
+| cs/uri-url | 2차 새 카드 | ② | Gemini | 근거 없음 22/48 | 2회차 7 → 리뷰 정리 뒤 22 (단락 고르기, C-0). RFC 3986 2·3절 |
+| tooling/eslint | 2차 새 카드 | ② | Gemini | 근거 없음 15/45 | 2회차 3 → 리뷰 정리 뒤 15. 리뷰가 고친 `files` 문장 포함 |
+| security/authorize-http-requests | 2차 새 카드 | ② | Gemini | 근거 없음 11/34 | 2회차 2 → 리뷰 정리 뒤 11 |
+| cs/process-thread | 2차 새 카드 | ② | Gemini | 근거 없음 12/36 | 리뷰 지적(Oracle 튜토리얼 번역에 가까움)으로 다시 씀, 처음 판정됨. `@Async`·서버 스레드 예시 문장은 reference(링크만) 밖 |
+| database/subquery | 2차 새 카드 | ② | Gemini | 근거 없음 9/24 | reference가 서브쿼리 **개요** 페이지(링크만 허용)라 IN·EXISTS 세부가 없다. 세부 사실은 A 수정에서 권고형으로 바꿨다 |
+| react/lifting-state-up | 2차 새 카드 | ③ | Gemini | 판정 실패 (sentences 배열 없음, 3번 시도) | 직접 읽기 (SF-2 AC2) |
+| database/group-by-aggregate | SF-1 고친 카드 | ② | Gemini (저장본) | 근거 없음 18/34 | SF-1에서 B가 브라우저로 "이상 없음" 확인 → A 수정 안 함 |
 | cs/utf8-unicode | SF-1 고친 카드 | ③ | Gemini | 판정 실패 (없는 단락 번호 12, 3번 시도) | 직접 읽기 |
-| cs/dns | SF-1 ✕ 4장 | ② | Gemini | 근거 없음 21/59 | **reference 한계 (#332)**: MDN 페이지에 A·CNAME·TTL·`dig`가 없다. SF-1이 요구한 핵심 문장이라 A가 지우지 않았다 (유지 16문장). ✕ 다시 쓰기가 풀렸는지 본다 |
-| web/filter-interceptor | SF-1 ✕ 4장 | ② | Gemini | 근거 없음 27/45 | **reference 한계 (#332)**: filters.html에 인터셉터 설명이 없다. 인터셉터 호출 순서 문장 유지 24 |
+| cs/dns | SF-1 ✕ 4장 | ② | Gemini | 근거 없음 21/59 | **reference 한계 (#332)**: MDN 페이지에 A·CNAME·TTL·`dig`가 없다. SF-1이 요구한 핵심 문장이라 지우지 않았다 (유지 16). ✕ 다시 쓰기가 풀렸는지 본다 |
+| web/filter-interceptor | SF-1 ✕ 4장 | ② | Gemini | 근거 없음 27/45 | **reference 한계 (#332)**: filters.html에 인터셉터 설명이 없다 (유지 24). 예제 주석은 리뷰 반영으로 "`ex`는 처리되지 않은 예외만" |
 | java/switch-expression-instanceof | 그 밖 | ③ | Gemini | 판정 실패 (sentences 배열 없음, 3번 시도) | 직접 읽기 (빈도 주장 한 문장만 바꿨다) |
 | database/index · database/join | 그 밖 | ② | Gemini (저장본) | 근거 없음 9/25 · 13/29 | SF-1 "이상 없음" 확인 카드 → A 수정 안 함 |
 | cs/tcp-udp · security/security-test · web/response-entity | 그 밖 | ② | gpt-4.1-mini | K-3c 그대로 (34/55 · 18/51 · 14/45) | SF-1에서 확인함 (K-3c 부록 B ②). K-3d는 다시 판정하지 않음 |
@@ -263,11 +267,14 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 | web/filter-interceptor | 근거 없음 25/44 | 0 · 0 · 1 · 24 (reference 한계) | 27/45, **플래그** | #332 |
 
 - 판정 단락 맞추기: 1회차 근거 없음의 주원인은 판정에 보낼 단락(`PassageSelector`, 12,000자, 카드와 겹치는 영어 낱말 수 순)이 긴 페이지에서 주제를 놓친 것이었다 (숫자만인 낱말은 세지 않아 상태 코드가 단락을 못 끌어옴). 수정 에이전트가 선택 로직을 흉내 내 근거 단락에 있는 영어 용어를 문장에 백틱·괄호로 넣었다. 학습자가 읽기에 영어가 과하면 리뷰에서 줄인다.
+- **PR 리뷰 반영 (12-03, 판정 결과에 맞춘 수정이 아님)**: reviewer가 ① cs/process-thread가 Oracle 튜토리얼(링크만) 단락을 순서대로 번역에 가깝다 ② A 수정에서 판정 단락을 맞추려고 넣은 영어 구절(동사·문장 조각 괄호)이 과해 beginner·junior가 읽기 어렵다(refresh-token·method-security·authorize-http-requests·http-status-codes·rest-http-methods·eslint·tsconfig·websocket·uri-url)를 반드시 수정으로 짚었다. process-thread는 튜토리얼 구조 없이 다시 쓰고, 9장은 용어(명사) 첫 등장 한 번만 남기고 괄호를 지웠다 (method-security summary-senior는 수정 전 문장으로 되돌림). 정확성: eslint `files` 없는 객체(다른 객체가 고른 파일 전체에 적용), transaction-commit-rollback 교착 상태면 전체 롤백, filter-interceptor 예제 `ex`는 처리되지 않은 예외만, http-status-codes 204 권고형. 고친 11장만 다시 판정했다 (K-3c 리뷰 반영 재판정과 같은 예외).
 - 옛 RFC(3986·6455·6749·4648)의 `rfcN.html` 판은 단락이 2,600자 덩어리로 뭉개지고 절 조각도 동작하지 않아 reference를 바꾸지 않았다 (RFC 9110만 xml2rfc v3 HTML).
 
-### C-3. 판정 결과가 없는 카드 (판정 실패 5장, 판정 낡음 0)
+### C-3. 판정 결과가 없는 카드 (판정 실패 3장, 판정 낡음 0)
 
 | 카드 | 이유 | SF-2 |
 |---|---|---|
-| cs/process-thread · react/lifting-state-up · java/switch-expression-instanceof | Gemini 응답에 `sentences` 배열이 없음 (JSON 형식만 지정, 스키마 강제 없음). 3번 시도 | AC2 직접 읽기 |
-| cs/utf8-unicode · security/refresh-token | 없는 단락 번호를 근거로 적음 (검증 실패). 3번 시도 | AC2 직접 읽기 |
+| react/lifting-state-up · java/switch-expression-instanceof | Gemini 응답에 `sentences` 배열이 없음 (JSON 형식만 지정, 스키마 강제 없음). 3번 시도 | AC2 직접 읽기 |
+| cs/utf8-unicode | 없는 단락 번호를 근거로 적음 (검증 실패). 3번 시도 | AC2 직접 읽기 |
+
+- cs/process-thread·security/refresh-token은 판정 실패였다가 리뷰 반영 재판정에서 판정을 받았다 (C-1 ②).

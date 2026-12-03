@@ -131,7 +131,7 @@ class RequestTimeInterceptor implements HandlerInterceptor {
     @Override
     public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object handler, Exception ex) {
         long ms = System.currentTimeMillis() - (long) req.getAttribute("start");
-        log.info("{} {} {}ms error={}", req.getMethod(), req.getRequestURI(), ms, ex != null);
+        log.info("{} {} {}ms error={}", req.getMethod(), req.getRequestURI(), ms, ex != null); // ex: 처리되지 않은 예외만 (@ExceptionHandler가 처리했으면 null)
     }
 }
 
