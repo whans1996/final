@@ -49,7 +49,9 @@ describe('aiUsage store (F-28a AC11~AC13)', () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     try {
       vi.setSystemTime(new Date('2026-12-04T23:59:00+09:00'))
-      aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 0 }))
+      aiUsageApi.fetchAiUsage.mockResolvedValue(
+        usage({ analysis: 0, resetsAt: '2026-12-05T00:00:00+09:00' }),
+      )
       const store = useAiUsageStore()
       await store.load()
       await store.load()
@@ -59,6 +61,59 @@ describe('aiUsage store (F-28a AC11~AC13)', () => {
       aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 5 }))
       await store.load()
       expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+      expect(store.isExhausted('ANALYSIS')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Codex P1: 다시 불러오기가 실패하면 이전의 "다 썼음" 값을 버려 막지 않는다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 0 }))
+    const store = useAiUsageStore()
+    await store.load()
+    expect(store.isExhausted('ANALYSIS')).toBe(true)
+
+    aiUsageApi.fetchAiUsage.mockRejectedValue(apiError(500, { message: '서버 오류' }))
+    await store.refresh()
+    expect(store.item('ANALYSIS')).toBeNull()
+    expect(store.isExhausted('ANALYSIS')).toBe(false)
+    expect(store.error).toBe('서버 오류')
+  })
+
+  it('Codex P2: 화면을 연 채 resetsAt(자정)이 지나면 "다 썼음"을 풀고 다시 불러온다', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-04T23:59:00+09:00'))
+      aiUsageApi.fetchAiUsage.mockResolvedValue(
+        usage({ analysis: 0, resetsAt: '2026-12-05T00:00:00+09:00' }),
+      )
+      const store = useAiUsageStore()
+      await store.load()
+      expect(store.isExhausted('ANALYSIS')).toBe(true)
+
+      aiUsageApi.fetchAiUsage.mockResolvedValue(
+        usage({ analysis: 5, resetsAt: '2026-12-06T00:00:00+09:00' }),
+      )
+      await vi.advanceTimersByTimeAsync(61 * 1000)
+      await flushPromises()
+
+      expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+      expect(store.item('ANALYSIS')).toMatchObject({ remaining: 5 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('Codex P2: 다시 불러오기 전이라도 resetsAt이 지난 값은 "다 썼음"으로 보지 않는다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(new Date('2026-12-04T23:59:00+09:00'))
+      aiUsageApi.fetchAiUsage.mockResolvedValue(
+        usage({ analysis: 0, resetsAt: '2026-12-05T00:00:00+09:00' }),
+      )
+      const store = useAiUsageStore()
+      await store.load()
+      vi.setSystemTime(new Date('2026-12-05T00:00:01+09:00'))
       expect(store.isExhausted('ANALYSIS')).toBe(false)
     } finally {
       vi.useRealTimers()
