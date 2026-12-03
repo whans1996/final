@@ -1,11 +1,11 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 11:06 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/EV-3-v3-eval
+갱신: 2026-12-03 11:26 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/EV-3-v3-eval
 
 ## 현재 기능
 
-**EV-3 v3 재평가 spec** · 브랜치 `feature/EV-3-v3-eval` (develop에서 새로) · spec `docs/specs/EV-3-v3-eval.md` **APPROVED** (12-03) · 로드맵 EV-3 12/15~12/16 · Opus/medium. 대기 중: SF-2 (`feature/SF-2-seed-review-batch2`, K-3d 머지 뒤 12/10~)
+**EV-3 v3 재평가 spec** · 브랜치 `feature/EV-3-v3-eval` (develop에서 새로) · spec `docs/specs/EV-3-v3-eval.md` **APPROVED** (12-03) · 진행 AC2 · 로드맵 EV-3 12/15~12/16 · Opus/medium. 대기 중: SF-2 (`feature/SF-2-seed-review-batch2`, K-3d 머지 뒤 12/10~)
 
 ## 진행
 - ✅ SF-2 AC7 수정·push (7ab8c18). K-3d는 아직 PR 없음
@@ -13,7 +13,7 @@
 
 ## 바로 다음 할 일
 1. (끝남) spec 승인 커밋·push
-2. (동결 전 가능) EV-3 AC2 재채점: `.harness/prompt-eval/ev1r-20261202`·`ev2-20261202`의 보고서 JSON만 `ev1r-e3-<날짜>`·`ev2-e3-<날짜>`로 복사 → `promptGrade -Pjudge=none`으로 예상 호출 → Gemini 사용 동의(김동환)·사용자 승인 뒤 채점
+2. AC2 재채점 승인 대기: 폴더 `.harness/prompt-eval/ev1r-e3-20261203`(8)·`ev2-e3-20261203`(9) 준비, `-Pjudge=none` 예상 v1 751 + v2 1,649 = 약 2,400회. 김동환 Gemini 키 동의·사용자 승인 뒤 `cd backend && ./gradlew promptGrade --console=plain -Preport=../.harness/prompt-eval/ev1r-e3-20261203 -Plabels=../data/raw/eval/labels -Pjudge=gemini -Pseed=42` → 뺀 수 검사(prompt-evaluator EV-1r 4단계) → v2는 `-Preport=…ev2-e3-20261203 -Pbaseline=…ev1r-e3-20261203`
 3. K-3d 머지 뒤 SF-2 브랜치로 `/implement SF-2`
 
 ## ST-1 B 준비 (12/15~12/20, 지금은 할 것 없음)
