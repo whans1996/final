@@ -197,6 +197,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/dns | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior A·CNAME·TTL 순서, senior TTL 길이·A 대 CNAME 선택지, 예제 = 본문). senior 설계 의도 마지막 문장(junior 주의 되풀이) 지움 → 고친 뒤 ○ |
 | web/filter-interceptor | SF-1 ✕ (K-3d AC9) | ② | ○ | ○ | △ | △ | **SF-1 ✕ 풀림** (junior 필터·인터셉터 구분과 호출 순서 7단계, 예제 = 본문). senior에 필터 대 인터셉터 선택 기준(다른 선택지)과 인터셉터 위험 2개(보안 계층으로 맞지 않음, `@ResponseBody` 응답은 `postHandle` 전에 커밋) 추가 → 고친 뒤 ○ · https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/servlet/HandlerInterceptor.html · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet/handlermapping-interceptor.html |
 | mybatis/n-plus-one | SF-1 ✕ (K-3d AC9) | - | ○ | ○ | ○ | ○ | **SF-1 ✕ 풀림** (예제 = 내포된 select 문제 + 조인·`columnPrefix` 해결, 본문 해법과 같음). 손질: junior 순서 2 "목록의 Blog마다", junior `<id>` "빠뜨리면 안 된다" → "지정하는 편이 좋다", senior 설계 의도 "작고 재사용 가능"·"resultMap이 커지고" → "구문은 단순하지만"·"조인 칼럼 별칭을 맞추고" · https://mybatis.org/mybatis-3/ko/sqlmap-xml.html |
+| vue/composables | SF-1 ✕ (K-3d AC9) | - | ○ | ○ | ○ | △ | **SF-1 ✕ 풀림** (예제 = `useFetch(url)`·`watchEffect` 안 `toValue(url)`·`{ data, error }`, 본문·beginner와 같음). 공통: body 핵심 3 "ref를 그대로 돌려주면" → "여러 ref를 담은 평범한 객체로 돌려주면", 핵심 2 "Pinia 스토어가 더 적합" → "상태 관리(Pinia 같은 스토어)로 따로 다룬다", beginner 언제 보게 되나 "`composables/` 폴더에 있다면 거의" → "`use`로 시작하는 함수는 … 경우가 많아요" → 고친 뒤 ○ · https://ko.vuejs.org/guide/reusability/composables |
 
 ## 부록 C. 결과 요약
 
@@ -212,5 +213,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | cs/dns | ② · 표본 (SF-1 ✕) | summary-junior, body-junior 핵심·왜 이 순서인가·주의, body-senior 설계 의도, example 주석 (A-2, B) |
 | web/filter-interceptor | ② · 표본 (SF-1 ✕) | body 주의, summary-senior, body-junior 순서·왜 이 순서인가·주의, body-senior 다른 선택지·위험 (A-2, B) |
 | mybatis/n-plus-one | 표본 (SF-1 ✕) | body-junior 순서·왜 이 순서인가, body-senior 설계 의도 (B) |
+| vue/composables | 표본 (SF-1 ✕) | body 핵심, body-beginner 언제 보게 되나 (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)

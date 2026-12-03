@@ -13,8 +13,8 @@ reference: https://ko.vuejs.org/guide/reusability/composables
 
 ## 핵심
 - 안에서 `ref`, `computed`, `watch`, 생명주기 훅을 써서 상태 로직을 캡슐화하고 필요한 값을 반환한다.
-- 호출할 때마다 새 상태가 만들어진다. 전역으로 공유할 상태는 Pinia 스토어가 더 적합하다.
-- 반환할 때 ref를 그대로 돌려주면 구조 분해해도 반응성이 유지된다.
+- 호출할 때마다 새 상태가 만들어진다. 전역으로 공유할 상태는 상태 관리(Pinia 같은 스토어)로 따로 다룬다.
+- 반환할 때 여러 ref를 담은 평범한 객체로 돌려주면 구조 분해해도 반응성이 유지된다.
 
 ## 주의
 - `<script setup>` 안이나 setup 시점에 동기적으로 호출해야 생명주기 훅이 올바르게 연결된다.
@@ -43,7 +43,7 @@ reference: https://ko.vuejs.org/guide/reusability/composables
 - 부수 효과: 이벤트 리스너 등록, 데이터 불러오기처럼 함수 바깥에 영향을 주는 일
 
 ## 언제 보게 되나
-AI가 만든 코드에서 `useFetch`, `useAuth`처럼 `use`로 시작하는 함수가 `composables/` 폴더에 있다면 거의 컴포저블이에요. 컴포넌트에서는 `const { data, error } = useFetch(url)`처럼 꺼내 써요.
+AI가 만든 코드에서 `useFetch`, `useAuth`처럼 `use`로 시작하는 함수는 컴포저블인 경우가 많아요. 컴포넌트에서는 `const { data, error } = useFetch(url)`처럼 꺼내 써요.
 
 ## body-junior
 
