@@ -49,7 +49,7 @@ reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed
 - 새 배열: `map`·`filter`가 결과로 따로 만들어 돌려주는 배열이에요.
 
 ## 언제 보게 되나
-AI가 쓴 화면 코드에서 서버가 준 목록을 보여 줄 모양으로 바꿀 때 자주 나와요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.
+서버가 준 목록을 화면에 보여 줄 모양으로 바꾸는 코드에서 만나게 돼요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.
 
 ## body-junior
 

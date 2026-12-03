@@ -22,6 +22,180 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
 
 -- ───────────── java ─────────────
 
+-- data/seed/concepts/java/access-modifiers.md
+('접근 제어자 (public·protected·private)', 'java', 'BEGINNER',
+ '접근 제어자 public·protected·private와 아무것도 안 붙인 package 접근은 클래스·필드·메서드를 어디서 쓸 수 있는지 정한다. 내부 상태는 숨기고 필요한 메서드만 열어 두는 캡슐화의 도구다.',
+ '접근 제어자는 방문 열쇠 같아요. public은 누구나, protected는 같은 동네와 자식 클래스, 아무것도 안 붙이면 같은 동네(패키지)만, private은 그 클래스 안에서만 쓸 수 있어요.', '`public`·`protected`·(생략 시) package 접근·`private` 순으로 범위가 좁아진다. 필드는 `private`으로 두고 `getBalance()`·`deposit()` 같은 public 메서드로만 상태를 다루게 한다.', '접근 제어는 이름을 쓸 수 있는 프로그램 범위를 제한해 클래스의 공개 인터페이스와 구현 세부를 나눈다. 넓게 열수록 쓰기 편하지만, 공개한 멤버는 바꾸기 어려운 약속이 된다.',
+ '## 핵심
+- `public` 멤버는 같은 패키지와 다른 패키지 어디서든 쓸 수 있다.
+- 접근 제어자를 생략하면 package 접근이다. 선언한 클래스가 속한 패키지 안에서만 쓸 수 있다.
+- `protected` 멤버는 같은 패키지에서 쓸 수 있고, 다른 패키지에서는 하위 클래스가 자기 객체를 구현하는 코드에서만 쓸 수 있다.
+- `private` 멤버(member)는 그 선언을 둘러싼 최상위 클래스(top level class)의 몸체(body) 안에서만 쓸 수 있다.
+
+## 주의
+- 필드는 `private`으로 두고 필요한 동작만 public 메서드로 여는 편이 좋다. 잘 설계된 클래스는 상수(constants, static final)를 빼면 public·protected 필드가 거의 없다.
+- 클래스에 `public`을 빼면 그 클래스는 다른 패키지에서 import조차 할 수 없다.
+- public 클래스에 package 접근(package access)으로 선언한 메서드는 다른 패키지에 선언된 하위 클래스(subclass)에서 접근할 수도(accessible), 상속받을 수도(inherited) 없다.',
+ '아파트를 떠올려 보세요. 단지 정문(public)은 누구나 드나들고, 동 출입문(package 접근)은 같은 동 주민만, 우리 집 현관(private)은 우리 가족만 열 수 있어요. protected는 같은 동 주민에 더해 다른 동에 사는 자녀도 일부 쓸 수 있는 문이에요.
+
+자바도 클래스 안의 필드와 메서드에 이런 문을 달아요. 은행 계좌의 잔액 필드를 아무나 바꿀 수 있으면 곤란하니 private으로 잠그고, 입금 메서드만 public으로 열어서 정해진 방법으로만 잔액이 바뀌게 해요. 이것을 캡슐화라고 해요.
+
+## 용어
+- 패키지: 관련 클래스를 묶은 폴더 같은 단위예요.
+- 멤버(member): 클래스 안에 선언한 필드, 메서드, 안쪽 클래스·인터페이스를 말해요.
+- 하위 클래스(subclass): `extends`로 다른 클래스를 물려받은 클래스예요.
+- 캡슐화: 내부 데이터를 숨기고 정해진 메서드로만 다루게 하는 설계 방법이에요.
+
+## 언제 보게 되나
+- DTO나 엔티티에서 `private` 필드와 `public` getter가 짝지어 있는 모습을 보게 돼요.', '## 핵심
+- 범위: `public`(모든 패키지) > `protected`(같은 패키지 + 다른 패키지의 하위 클래스) > package 접근(같은 패키지) > `private`(최상위 클래스 몸체 안).
+- 최상위 클래스에는 `public`을 붙이거나 생략한다. 생략하면 같은 패키지에서만 보인다.
+- 접근은 이름을 쓸 수 있는 "자리"를 정하는 규칙으로, 선언이 보이는 범위(scope)와는 다른 개념이다.
+
+## 순서
+1. 새 필드는 먼저 `private`으로 선언한다.
+2. 바깥에서 필요한 동작만 메서드로 만들고, 같은 패키지에서만 필요하면 제어자를 생략하고, 다른 패키지에서도 필요할 때 `public`을 붙인다.
+3. 좁게 시작하는 이유는, 나중에 넓히는 것은 쉽지만 이미 다른 코드가 쓰는 멤버를 좁히면 그 코드가 컴파일되지 않기 때문이다.
+
+## 주의
+- 다른 패키지의 하위 클래스라도, 매개변수로 받은 부모 타입 객체 `p`의 protected 필드 `p.x`에는 접근할 수 없다. 자기 자신이나 자기 타입 객체를 통해서만 쓸 수 있다.
+- 다른 패키지에서는 protected 생성자(constructor)를 `new C(...)`로 호출할 수 없고, 하위 클래스 생성자의 상위 생성자 호출이나 익명 클래스 생성으로만 쓸 수 있다.
+- 제어자를 깜빡 생략하면 public이 아니라 package 접근이 된다.', '접근 제어의 목적은 패키지와 클래스가 바깥에 약속하는 공개 인터페이스와 내부 구현을 나누는 것이다. JLS 예제의 `points` 패키지에서도 public 클래스는 패키지의 공개 인터페이스(public interface)에 속하고, public이 아닌 `PointVec` 같은 클래스는 같은 패키지의 다른 클래스만 쓸 수 있는 구현으로 다룬다. 공개 범위를 넓히면 쓰기는 편해지지만, 그 멤버를 쓰는 코드가 늘어날수록 바꾸기 어려워진다.
+
+protected는 생각보다 넓다. 같은 패키지 전체에 열려 있고, 다른 패키지에서는 하위 클래스가 자기 객체를 구현하는 경우로만 제한된다. 하위 클래스에만 열려는 의도라면 이 차이를 알고 쓰기를 권한다.
+
+private의 경계는 클래스 하나가 아니라 그 선언을 둘러싼 최상위 클래스(top level class)의 몸체(body) 전체다. 모듈(module)을 쓰는 프로젝트라면 public 최상위 클래스라도 패키지를 내보내지(exported) 않으면 같은 모듈 안의 코드만 접근할 수 있다는 점도 설계 선택지가 된다.',
+ 'class BankAccount {
+    public static final int MAX_DEPOSIT = 1_000_000; // 상수는 public으로 둔다
+
+    private long balance;          // 상태는 private: 이 최상위 클래스 몸체 안에서만
+    protected String owner;        // 같은 패키지 + 다른 패키지의 하위 클래스
+    int version;                   // 제어자 생략: package 접근
+    private final Audit audit = new Audit();
+
+    public BankAccount(String owner) {
+        this.owner = owner;
+    }
+
+    public long getBalance() {     // 읽기만 공개
+        return balance;
+    }
+
+    public void deposit(long amount) {   // 정해진 방법으로만 상태를 바꾼다
+        if (amount <= 0 || amount > MAX_DEPOSIT) {
+            throw new IllegalArgumentException("입금액 오류: " + amount);
+        }
+        balance += amount;
+        version++;
+        audit.record(amount);
+    }
+
+    // 중첩 클래스는 같은 최상위 클래스 몸체 안이라 private 멤버를 쓸 수 있다
+    private class Audit {
+        void record(long amount) {
+            System.out.println(owner + " 입금 " + amount + ", 잔액 " + balance);
+        }
+    }
+}
+
+class AccountDemo {
+    public static void main(String[] args) {
+        BankAccount account = new BankAccount("민지");
+        account.deposit(5000);
+        System.out.println(account.getBalance()); // 5000
+        System.out.println(account.version);      // 1 (같은 패키지라 접근 가능)
+        // account.balance = 100;  // 컴파일 오류: balance는 private
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html'),
+
+-- data/seed/concepts/java/collection-framework.md
+('컬렉션 프레임워크 (List·Set·Map)', 'java', 'BEGINNER',
+ '컬렉션 프레임워크는 여러 객체를 묶어 다루는 List·Set·Map 같은 인터페이스와 그 구현 클래스의 모음이다. 자료구조를 직접 만들지 않고, 구현을 바꿔도 같은 방식으로 다룰 수 있게 한다.',
+ '컬렉션은 여러 값을 담는 상자 세트예요. 순서대로 줄 세우는 List, 같은 것을 한 번만 담는 Set, 이름표(키)로 값을 찾는 Map이 대표적이에요.', '`List`·`Set`·`Map` 인터페이스로 선언하고 `ArrayList`·`HashSet`·`HashMap` 같은 구현으로 생성한다. 수정 불가 컬렉션에 쓰기 연산을 부르면 `UnsupportedOperationException`이 난다.', '컬렉션 프레임워크는 핵심 인터페이스 수를 적게 유지하려고 가변·불변 구분을 타입으로 나누지 않고 선택적 연산과 런타임 예외로 처리한다. 타입이 단순해진 대신 수정 가능 여부는 구현 문서로 확인해야 한다.',
+ '## 핵심
+- 컬렉션은 여러 객체를 하나로 묶어 표현하는 객체다. `List`·`Set`·`Queue`·`Deque`는 `Collection` 인터페이스 아래에 있다.
+- `Map`은 키와 값을 짝지어 담는다. `Collection`을 상속하지 않지만 키·값 묶음을 컬렉션처럼 보는 메서드가 있다.
+- 범용 구현 클래스 이름은 `ArrayList`, `HashSet`, `HashMap`처럼 "구현 방식 + 인터페이스" 꼴이다.
+- 같은 인터페이스의 구현은 서로 바꿔 끼울 수 있어서, 변수는 `List<String> names = new ArrayList<>()`처럼 인터페이스 타입으로 선언하는 편이 좋다.
+
+## 주의
+- 수정 불가(unmodifiable) 컬렉션에 `add`·`remove`·`clear`를 부르면 `UnsupportedOperationException`이 난다.
+- 범용 구현은 동기화되어 있지 않다. 여러 스레드가 함께 쓰면 `ConcurrentHashMap` 같은 동시성 구현을 고른다.
+- 반복문으로 돌면서 컬렉션을 직접 고치면 반복자가 이를 감지해 예외로 빠르게 실패할 수 있다.',
+ '물건을 정리하는 수납함을 떠올려 보세요. 번호표 순서대로 꽂는 서류철(List), 같은 물건은 한 번만 넣는 바구니(Set), 이름표를 붙여 두고 이름으로 꺼내는 사물함(Map)이 있어요. 자바의 컬렉션도 이렇게 쓰임새가 다른 상자들을 미리 만들어 둔 것이라, 우리가 직접 자료구조를 짤 필요가 없어요.
+
+상자 이름은 두 부분으로 되어 있어요. `List`는 "어떤 상자인지", `ArrayList`는 "그 상자를 어떻게 만들었는지"를 말해요. 그래서 변수는 `List`로 적고 실제 물건은 `ArrayList`로 만드는 모습을 보게 돼요.
+
+## 용어
+- 인터페이스: `List`처럼 "무엇을 할 수 있는지"만 정한 약속이에요.
+- 구현 클래스: `ArrayList`처럼 그 약속을 실제로 지키는 클래스예요.
+- 키(key): Map에서 값을 찾을 때 쓰는 이름표예요.
+- 제네릭 `<String>`: 상자에 어떤 타입의 값을 담을지 적는 표시예요.
+
+## 언제 보게 되나
+- 조회 결과 목록을 `List<UserResponse>`로 돌려주거나, 이름별 개수를 `Map<String, Integer>`에 모으는 코드에서 보게 돼요.', '## 핵심
+- `Collection`의 하위 인터페이스: `List`(순서와 인덱스), `Set`(중복 없는 원소), `Queue`·`Deque`(앞뒤에서 넣고 빼기). `Map`은 별도 계열이다.
+- 범용 구현: `List` → `ArrayList`(크기가 늘어나는 배열)·`LinkedList`, `Set` → `HashSet`·`TreeSet`·`LinkedHashSet`, `Map` → `HashMap`·`TreeMap`·`LinkedHashMap`.
+- 범용 구현은 선택적 연산을 모두 지원하고 담을 원소에 제한이 없다.
+
+## 순서
+1. 변수와 매개변수 타입을 인터페이스(`List`, `Map`)로 정한다.
+2. 생성할 때만 구현 클래스(`new ArrayList<>()`)를 적는다.
+3. 이렇게 두면 구현을 `LinkedList`로 바꿀 때 생성 한 줄만 고치면 된다. 구현끼리 서로 바꿔 끼울 수 있게 설계되었기 때문이다.
+
+## 주의
+- 수정 불가 컬렉션은 쓰기 연산에서 `UnsupportedOperationException`을 던진다. 받은 목록을 고쳐야 하면 `new ArrayList<>(받은목록)`으로 복사한 뒤 고친다.
+- 일부 구현은 null 원소를 받지 않는다. 제한을 어기면 `NullPointerException` 같은 런타임 예외가 난다.
+- 범용 구현의 반복자는 fail-fast다. for-each로 돌면서 같은 컬렉션에 `remove`를 부르면 예외로 멈출 수 있으니 `removeIf`나 반복자의 `remove`를 쓴다.', '이 프레임워크의 설계 목표는 API의 "개념적 무게"를 작게 하는 것이었다. 그래서 수정 가능·불변·크기 고정 같은 미묘한 차이마다 인터페이스를 따로 두지 않고, 쓰기 메서드를 선택적 연산으로 두어 지원하지 않는 구현이 `UnsupportedOperationException`을 던지게 했다. 타입 수는 줄었지만, `List`를 받는 쪽은 컴파일러가 아니라 구현 문서를 보고 수정 가능 여부를 알아야 한다.
+
+수정 불가(unmodifiable)와 불변(immutable)도 구분한다. 수정 불가는 쓰기 연산을 지원하지 않는다는 뜻이고, 불변은 거기에 더해 컬렉션 객체의 어떤 변화도 보이지 않는다고 보장한다. 그래서 수정 불가이지만 불변은 아닌 컬렉션이라면, 받은 쪽이 고칠 수 없어도 내용이 바뀌어 보일 수 있다고 생각하고 다루는 편이 안전하다.
+
+동시성은 선택지가 둘이다. `Collections`의 동기화 래퍼로 범용 구현을 감싸거나, `ConcurrentHashMap`·`CopyOnWriteArrayList` 같은 동시성 전용 구현을 쓴다. 후자는 동시성 프로그래밍에서 필요한 기능까지 제공하므로, 여러 스레드가 공유하는 맵이라면 전용 구현부터 검토하기를 권한다.',
+ 'import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+class CollectionDemo {
+    public static void main(String[] args) {
+        // 인터페이스 타입으로 선언하고, 생성할 때만 구현 클래스를 적는다
+        List<String> tags = new ArrayList<>();
+        tags.add("java");
+        tags.add("spring");
+        tags.add("java");                    // List는 중복을 허용한다
+        System.out.println(tags);            // [java, spring, java]
+
+        Set<String> unique = new HashSet<>(tags);
+        System.out.println(unique.size());   // 2
+
+        Map<String, Integer> counts = new HashMap<>();
+        for (String tag : tags) {
+            counts.merge(tag, 1, Integer::sum);
+        }
+        System.out.println(counts.get("java")); // 2
+
+        // 수정 불가 목록: 쓰기 연산은 UnsupportedOperationException
+        List<String> fixed = List.of("a", "b");
+        try {
+            fixed.add("c");
+        } catch (UnsupportedOperationException e) {
+            System.out.println("수정 불가 목록");
+        }
+
+        // 고쳐야 하면 복사본을 만든다
+        List<String> copy = new ArrayList<>(fixed);
+        copy.add("c");
+
+        // 돌면서 지울 때는 removeIf
+        copy.removeIf(s -> s.equals("a"));
+        System.out.println(copy);            // [b, c]
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/doc-files/coll-overview.html'),
+
 -- data/seed/concepts/java/completable-future.md
 ('CompletableFuture (비동기 조합)', 'java', 'SENIOR',
  'CompletableFuture는 나중에 끝나는 작업의 결과를 나타내고, thenApply·thenCombine·allOf로 여러 비동기 작업을 이어 붙이거나 함께 기다린다.',
@@ -78,6 +252,91 @@ Dashboard dashboard = profile
         .exceptionally(ex -> Dashboard.empty())
         .join();   // 두 호출을 동시에 보내고 마지막에 한 번 기다린다',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CompletableFuture.html'),
+
+-- data/seed/concepts/java/custom-annotation.md
+('애너테이션 만들기 (@Retention·@Target)', 'java', 'JUNIOR',
+ '`@interface`로 나만의 애너테이션 타입을 선언하고, `@Target`으로 붙일 수 있는 위치를, `@Retention`으로 소스·클래스 파일·실행 중 어디까지 남길지를 정한다.',
+ '애너테이션은 코드에 붙이는 이름표예요. 직접 이름표를 만들 때는 어디에 붙일 수 있는지(@Target)와 언제까지 남겨 둘지(@Retention)를 함께 정해 줘야 해요.', '`@interface`로 선언하고 요소를 메서드 모양으로 적으며, `default`로 기본값을 준다. `@Target(ElementType.METHOD)`로 위치를, `@Retention(RetentionPolicy.RUNTIME)`으로 실행 중 리플렉션 노출 여부를 정한다.', '애너테이션은 코드에 메타데이터만 붙이고 동작은 읽는 쪽에 맡긴다. 선언과 처리 로직을 분리하는 대신, 보존 정책과 대상 위치를 잘못 정하면 컴파일은 되지만 아무 효과가 없는 표시가 된다.',
+ '## 핵심
+- 애너테이션 타입은 `@interface`로 선언하는 특별한 인터페이스다. 몸체의 메서드 선언 하나가 요소(element) 하나가 된다.
+- 요소 메서드는 매개변수·타입 매개변수·throws 절을 가질 수 없고, 반환 타입은 기본형, `String`, `Class`, enum, 애너테이션 타입, 또는 이것들의 1차원 배열만 된다.
+- `default`로 요소의 기본값을 줄 수 있다. 기본값이 없는 요소는 애너테이션을 쓸 때 반드시 값을 적어야 한다.
+- `@Target`이 없으면 모든 선언 위치에 붙일 수 있고 타입 사용 위치에는 붙일 수 없다. `@Retention`으로 `SOURCE`·`CLASS`·`RUNTIME` 중 하나를 고른다.
+
+## 주의
+- 실행 중에 리플렉션으로 읽으려면 `@Retention(RetentionPolicy.RUNTIME)`을 붙인다. `@Retention`이 없으면 `CLASS`로 취급되어 실행 중에 읽힌다는 보장이 없다.
+- 요소 값으로 null을 쓸 수 없다. 값이 없음을 나타내려면 빈 문자열이나 빈 배열 `{}` 같은 기본값을 정해 둔다.
+- 요소가 하나뿐이면 이름을 보통 `value`로 짓는다. 그래야 `@Audit("주문")`처럼 이름 없이 값만 적을 수 있다.',
+ '택배 상자에 붙이는 "취급 주의" 스티커를 떠올려 보세요. 스티커 자체는 아무 일도 하지 않지만, 배송 기사가 그것을 읽고 조심히 다뤄요. 애너테이션도 코드에 붙이는 스티커라서, 그것을 읽는 프로그램이 있어야 의미가 생겨요.
+
+스티커를 직접 만들 때는 두 가지를 정해요. 하나는 어디에 붙일 수 있는지예요. 메서드에만 붙일지, 클래스에도 붙일지 정해요. 다른 하나는 언제까지 남겨 둘지예요. 컴파일할 때만 볼지, 프로그램이 실행되는 동안에도 읽을 수 있게 할지 정해요.
+
+## 용어
+- `@interface`: 새 애너테이션 타입을 만들 때 쓰는 키워드예요.
+- 요소(element): 애너테이션에 적는 값 칸이에요. `value()`, `level()`처럼 메서드 모양으로 선언해요.
+- 메타 애너테이션: `@Target`, `@Retention`처럼 애너테이션 선언 위에 붙이는 애너테이션이에요.
+- 리플렉션: 실행 중인 프로그램이 클래스·메서드 정보를 들여다보는 기능이에요.
+
+## 언제 보게 되나
+- 입력값 검증용 애너테이션이나 로그를 남길 메서드를 표시하는 애너테이션을 직접 만드는 코드에서 보게 돼요.', '## 핵심
+- 요소 선언: `String value();`, `String level() default "INFO";`, `String[] tags() default {};`.
+- 요소가 하나도 없으면 마커 애너테이션이라 `@Marker`처럼 괄호 없이 쓴다.
+- `@Target`에는 `ElementType` 배열을 준다. 같은 값을 두 번 적으면 컴파일 오류다.
+
+## 순서
+1. `@Retention`과 `@Target`을 선언 위에 붙이고 `@interface`로 타입을 만든다.
+2. 사용하는 쪽에서 기본값이 없는 요소에는 값을 적는다. 빠뜨리면 컴파일 오류가 나서, 필수 정보가 빠진 애너테이션이 생기지 않는다.
+3. 처리하는 쪽은 `RUNTIME`으로 남긴 애너테이션만 리플렉션으로 읽을 수 있다. 그래서 실행 중에 읽을 애너테이션은 선언할 때부터 `RUNTIME`으로 둔다.
+
+## 주의
+- `@Retention`을 빼면 `CLASS` 정책이 적용된다. 클래스 파일에는 남지만 실행 중 리플렉션으로 보인다는 보장이 없어서, 읽는 코드가 아무것도 찾지 못할 수 있다.
+- 지역 변수 선언에 붙인 애너테이션은 보존 정책과 상관없이 클래스 파일에 남지 않는다.
+- 애너테이션 타입에는 `extends`나 타입 매개변수를 쓸 수 없다.', '애너테이션 타입은 인터페이스의 한 종류지만 구현하라고 만든 것이 아니라 애너테이션의 리플렉션 표현이 구현하도록 의도된 타입이다. 그래서 요소 타입을 상수로 표현할 수 있는 것으로 제한하고, null을 허용하지 않으며, 상속과 제네릭도 막았다. 표현력을 포기한 대신 컴파일 시점에 값이 확정되는 단순한 메타데이터가 된다.
+
+기본값 처리 방식은 호환성에 영향을 준다. 기본값은 각 애너테이션에 컴파일되어 박히지 않고 애너테이션을 읽는 시점에 적용된다. 그래서 기본값을 바꾸면 값을 명시하지 않은 기존 클래스는 다시 컴파일하지 않아도 새 기본값을 보게 된다. 여러 모듈이 쓰는 애너테이션의 기본값을 바꿀 때는 이 점을 감안하기를 권한다.
+
+보존 정책은 처리 시점을 고르는 일이다. 컴파일러나 도구만 보면 되는 정보는 `SOURCE`, 실행 중 프레임워크가 읽어야 하는 정보는 `RUNTIME`이 맞다. 같은 애너테이션을 한 자리에 여러 번 붙여야 하면 `@Repeatable`과 담는 애너테이션 타입을 함께 선언하는 방법이 있다.',
+ 'import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.lang.reflect.Method;
+
+@Retention(RetentionPolicy.RUNTIME)   // 실행 중 리플렉션으로 읽는다
+@Target(ElementType.METHOD)           // 메서드에만 붙인다
+@interface Audit {
+    String value();                   // 기본값 없음 → 쓸 때 반드시 적는다
+    String level() default "INFO";
+    String[] tags() default {};       // null 대신 빈 배열을 기본값으로
+}
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+@interface Marker { }                 // 요소가 없는 마커 애너테이션
+
+@Marker
+class OrderService {
+    @Audit("주문 생성")                // 요소 이름이 value라서 값만 적는다
+    void create() { }
+
+    @Audit(value = "주문 취소", level = "WARN", tags = {"order", "cancel"})
+    void cancel() { }
+}
+
+class AuditReader {
+    public static void main(String[] args) throws NoSuchMethodException {
+        System.out.println(OrderService.class.isAnnotationPresent(Marker.class)); // true
+
+        for (String name : new String[] {"create", "cancel"}) {
+            Method method = OrderService.class.getDeclaredMethod(name);
+            Audit audit = method.getAnnotation(Audit.class);
+            System.out.println(audit.value() + " / " + audit.level() + " / " + audit.tags().length);
+        }
+        // 주문 생성 / INFO / 0
+        // 주문 취소 / WARN / 2
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html'),
 
 -- data/seed/concepts/java/enum.md
 ('enum 활용', 'java', 'JUNIOR',
@@ -442,6 +701,109 @@ log.info("LLM 응답 {}ms", latency.toMillis());
 String label = createdAt.format(DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm"));',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/time/package-summary.html'),
 
+-- data/seed/concepts/java/junit5.md
+('JUnit 테스트 기본 (@Test·@BeforeEach·단언)', 'java', 'BEGINNER',
+ 'JUnit(Jupiter) 테스트 클래스는 `@Test` 메서드와 `@BeforeEach`·`@AfterEach` 같은 생명주기 메서드로 이루어진다. 이 메서드들은 public일 필요가 없지만 private이면 안 되고 값을 반환하지 않는다.',
+ 'JUnit은 내가 만든 코드가 맞게 동작하는지 대신 확인해 주는 채점기예요. 확인할 내용을 `@Test` 메서드에 적고, 매번 필요한 준비는 `@BeforeEach` 메서드에 적어요.', '`@Test` 메서드와 `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll` 생명주기 메서드는 private·abstract가 아니어야 하고 void로 선언한다. 상위 클래스·인터페이스에서 물려받은 메서드도 실행된다.', 'JUnit은 테스트 클래스와 메서드에 public을 요구하지 않아 선언을 간결하게 했다. 대신 상위 클래스에서 물려받은 테스트·필드도 하위 클래스에 적용되므로 상속 구조가 실행 범위를 넓힌다는 점을 감안해야 한다.',
+ '## 핵심
+- `@Test`가 붙은 메서드가 테스트 메서드이고, `@BeforeAll`·`@BeforeEach`·`@AfterEach`·`@AfterAll`이 붙은 메서드가 생명주기 메서드다.
+- 테스트 메서드와 생명주기 메서드는 abstract이면 안 되고 값을 반환하지 않는다. 값을 반환해야 하는 `@TestFactory` 메서드만 예외다.
+- 테스트 클래스·테스트 메서드·생명주기 메서드는 public일 필요가 없지만 private이면 안 된다.
+- 이 메서드들은 그 클래스에 직접 선언해도 되고, 상위 클래스나 인터페이스에서 물려받아도 된다.
+
+## 주의
+- 특별한 이유가 없으면 `public`을 빼고 package-private으로 두기를 권한다.
+- 문서의 표준 테스트 클래스 예제에서 `@BeforeAll`·`@AfterAll` 메서드는 static으로 선언되어 있다. 이 모양을 따르기를 권한다.
+- 결과 확인은 보통 `assertEquals(기대값, 실제값)`처럼 기대값을 앞에 두는 편이 실패 메시지를 읽기 쉽다.',
+ '시험지를 채점하는 선생님을 떠올려 보세요. 정답표가 있으면 답안지가 몇 장이든 빠르게 채점할 수 있어요. 테스트 코드는 이 정답표예요. 확인할 내용 하나를 `@Test` 메서드 하나에 적어 두면 JUnit이 실행해 보고 성공인지 실패인지 알려 줘요.
+
+채점 전에 매번 책상을 정리하듯, 테스트마다 필요한 준비는 `@BeforeEach` 메서드에, 정리는 `@AfterEach` 메서드에 적어요. 테스트 메서드는 `void`로 만들고 `public`은 붙이지 않아도 돼요. 단 `private`으로 만들면 안 돼요.
+
+## 용어
+- 테스트 메서드: `@Test`가 붙은 메서드예요. 하나가 확인 항목 하나예요.
+- 생명주기 메서드: `@BeforeEach`·`@AfterEach`처럼 테스트 앞뒤에 준비·정리를 맡는 메서드예요.
+- 단언(assertion): `assertEquals`처럼 "이 값이어야 한다"고 확인하는 문장이에요.
+- package-private: 접근 제어자를 아무것도 붙이지 않은 상태예요.
+
+## 언제 보게 되나
+- 프로젝트의 `src/test/java` 폴더에서 `@Test`가 붙은 클래스를 보게 돼요.', '## 핵심
+- 테스트 메서드와 생명주기 메서드는 abstract가 아니어야 하고 값을 반환하지 않는다. `@TestFactory`만 값을 반환해야 한다.
+- 접근 제어: 클래스와 메서드는 public이 아니어도 되지만 private이면 안 된다. 다른 패키지의 클래스가 이 테스트 클래스를 상속하거나 모듈 경로에서 테스트하는 등 기술적인 이유가 있을 때만 public을 붙이기를 권한다.
+- `@Disabled("이유")`를 붙인 테스트는 건너뛴다. `assumeTrue(조건)`의 조건이 거짓이면 그 테스트는 실패가 아니라 중단(aborted)으로 끝나고 뒤의 코드는 실행되지 않는다.
+
+## 순서
+- `@BeforeAll`(static) → 테스트마다 [`@BeforeEach` → `@Test` → `@AfterEach`] → `@AfterAll`(static) 순으로 놓는 것이 표준 테스트 클래스의 모양이다.
+- 준비를 `@BeforeEach`에 모아 두면 각 테스트가 다른 테스트에 기대지 않고 같은 출발점에서 시작하게 만들기 쉽다.
+
+## 주의
+- 테스트 메서드에서 값을 반환하도록 선언하지 않는다. 결과는 반환 대신 단언으로 확인한다.
+- 상위 클래스의 `@Test` 메서드는 하위 클래스가 재정의하지 않는 한 하위 클래스에서도 실행된다. 공통 테스트를 상위 클래스에 둘 때 이 점을 확인한다.', 'JUnit은 테스트 클래스·테스트 메서드·생명주기 메서드에 public을 요구하지 않고 private만 막는다. 그래서 테스트 코드에서 불필요한 `public`을 걷어 낼 수 있고, 문서도 기술적인 이유가 없으면 public을 생략하기를 권한다. public이 필요한 경우는 다른 패키지에서 이 테스트 클래스를 상속하거나 자바 모듈 시스템의 모듈 경로에서 테스트할 때다.
+
+상속은 편리함과 위험을 함께 준다. 테스트 클래스의 필드와 테스트·생명주기 메서드는 상속되므로, 상위 클래스의 `@TempDir` 필드나 `@Test` 메서드는 하위 클래스에서도 항상 적용된다. 특히 다른 패키지에 있는 상위 클래스의 package-private `@Test` 메서드는 하위 클래스가 재정의할 수 없으므로 하위 클래스에서 항상 적용된다. 공통 테스트를 상위 클래스로 뽑을 때는 접근 제어자로 재정의 가능 여부를 정해 두기를 권한다.
+
+작성 형태도 고를 수 있다. 상태가 필요 없는 테스트 클래스는 자바 record로 쓸 수 있다. Kotlin에서는 static 생명주기 메서드를 `companion object`에 `@JvmStatic`으로 두고, `suspend` 테스트는 JUnit이 `runBlocking`으로 실행한다. 지연을 건너뛰거나 가상 시간을 다뤄야 하면 일반 `@Test` 안에서 `kotlinx-coroutines-test`의 `runTest`를 쓰는 편이 낫다.',
+ 'import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+
+class CartTest {                          // public 없이 package-private
+
+    private List<Integer> cart;
+
+    @BeforeAll
+    static void initAll() {               // 표준 예제처럼 static
+        System.out.println("전체 시작");
+    }
+
+    @BeforeEach
+    void init() {                         // 테스트마다 같은 출발점
+        cart = new ArrayList<>();
+        cart.add(1000);
+    }
+
+    @Test
+    void addItem() {                      // void, private 아님
+        cart.add(2500);
+        int total = cart.stream().mapToInt(Integer::intValue).sum();
+        assertEquals(3500, total);        // (기대값, 실제값)
+    }
+
+    @Test
+    void outOfRange() {
+        assertThrows(IndexOutOfBoundsException.class, () -> cart.get(5));
+    }
+
+    @Test
+    void onlyOnCi() {
+        assumeTrue(System.getenv("CI") != null); // 거짓이면 실패가 아니라 중단
+        assertEquals(1, cart.size());
+    }
+
+    @Test
+    @Disabled("할인 규칙 확정 전")
+    void discount() { }
+
+    @AfterEach
+    void tearDown() {
+        cart.clear();
+    }
+
+    @AfterAll
+    static void tearDownAll() {
+        System.out.println("전체 끝");
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.junit.org/current/writing-tests/test-classes-and-methods.html'),
+
 -- data/seed/concepts/java/lambda-functional-interface.md
 ('람다와 함수형 인터페이스', 'java', 'JUNIOR',
  '람다는 메서드 하나짜리 인터페이스(함수형 인터페이스)의 구현을 짧게 쓰는 문법이다. 동작 자체를 값처럼 넘길 수 있게 해 준다.',
@@ -493,6 +855,103 @@ List<String> result = names.stream()
         .map(upper)
         .toList();   // [PARK]',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html'),
+
+-- data/seed/concepts/java/lombok.md
+('Lombok (@Getter·@Data·생성자 애너테이션)', 'java', 'JUNIOR',
+ 'Lombok의 @Data는 getter·setter·toString·equals·hashCode·생성자 같은 상용구 코드를 컴파일할 때 대신 만들어 주는 애너테이션이다. 클래스는 짧아지지만 무엇이 생기는지 알고 써야 한다.',
+ 'Lombok은 클래스 위에 스티커 한 장(@Data)을 붙이면 값을 꺼내고 넣는 메서드 같은 반복 코드를 대신 써 주는 도구예요. 코드는 짧아지지만 보이지 않는 메서드가 생긴다는 점을 기억해야 해요.', '`@Data`는 모든 필드의 getter, final이 아닌 필드의 setter, 필드 기반 toString·equals·hashCode, final 필드를 받는 생성자를 만든다. 옵션은 `@ToString`·`@Getter` 등을 따로 붙여 조정한다.', '@Data는 POJO·빈의 상용구를 한 줄로 없애는 대신 모든 필드를 setter와 equals에 노출한다. 바꿀 필요 없는 값 묶음이면 언어 기능인 record가, 세밀한 통제가 필요하면 개별 애너테이션이 대안이다.',
+ '## 핵심
+- `@Data`는 `@ToString`, `@EqualsAndHashCode`, 모든 필드의 `@Getter`, final이 아닌 필드의 `@Setter`, `@RequiredArgsConstructor`를 한 번에 붙인 것과 같다.
+- 생성되는 생성자는 final 필드 전부와, 초기값 없이 `@NonNull`이 붙은 필드를 받는다. 직접 쓴 생성자가 하나라도 있으면 생성자는 만들지 않는다.
+- 만들어지는 getter·setter는 모두 public이다. 범위를 바꾸려면 필드나 클래스에 `@Getter`·`@Setter`를 `AccessLevel`과 함께 따로 붙인다.
+- equals·hashCode·toString은 클래스의 필드를 사용한다. transient 필드는 equals·hashCode에서 빠지고, static 필드는 모든 생성 메서드에서 빠진다.
+
+## 주의
+- `@Data`에는 `exclude`·`callSuper` 같은 옵션을 줄 수 없다. 옵션이 필요하면 `@ToString(exclude = ...)`처럼 해당 애너테이션을 따로 붙인다.
+- 같은 이름·같은 매개변수 개수의 메서드가 이미 있으면 Lombok은 경고 없이 그 메서드를 만들지 않는다. `equals(MyType o)`처럼 타입이 달라도 마찬가지다.
+- 비밀번호 같은 필드가 있는 클래스는 toString에서 빼 두기를 권한다. 기본 toString에는 필드 값이 함께 찍힌다.',
+ '회원 정보를 담는 클래스를 만들 때마다 값을 꺼내는 메서드, 값을 넣는 메서드, 비교·출력 메서드를 손으로 쓰면 지루하고 실수도 생겨요. Lombok은 이런 반복 코드를 대신 써 주는 도우미예요. 서류 양식에 도장 하나를 찍으면 정해진 칸이 한꺼번에 채워지는 것처럼, 클래스 위에 `@Data` 한 줄을 붙이면 필요한 메서드가 만들어져요.
+
+다만 만들어진 메서드는 소스 파일에 보이지 않아요. 그래서 `getEmail()`을 부르는 코드가 있는데 클래스 안에 그 메서드가 안 보이면, 클래스 위의 Lombok 애너테이션을 먼저 확인해 보세요.
+
+## 용어
+- 애너테이션: `@Data`처럼 `@`로 시작해 코드에 붙이는 표시예요. 도구가 이 표시를 보고 일을 해요.
+- getter·setter: 필드 값을 꺼내는 `getXxx()`, 값을 바꾸는 `setXxx()` 메서드예요.
+- 상용구 코드: 클래스마다 거의 똑같이 반복되는 코드를 말해요.
+- final 필드: 한 번 정하면 바꿀 수 없는 필드예요. `@Data`는 이 필드에는 setter를 만들지 않아요.
+
+## 언제 보게 되나
+- 요청·응답 데이터를 담는 DTO 클래스나 엔티티 클래스 위에서 `@Data`, `@Getter`, 생성자 애너테이션을 보게 돼요.', '## 핵심
+- `@Data` = `@Getter`(모든 필드) + `@Setter`(final이 아닌 필드) + `@ToString` + `@EqualsAndHashCode` + `@RequiredArgsConstructor`.
+- `@RequiredArgsConstructor`가 만드는 생성자는 final 필드 전부와, 초기값 없이 `@NonNull`이 붙은 필드를 매개변수로 받는다.
+- 생성된 getter·setter는 public이다. `@Setter(AccessLevel.PACKAGE)`처럼 필드에 붙이면 범위가 바뀌고, `AccessLevel.NONE`이면 아예 만들지 않는다.
+
+## 순서
+1. Lombok은 클래스에 이미 있는 메서드와 생성자를 먼저 본다.
+2. 같은 이름과 같은 매개변수 개수의 메서드가 있으면 그 메서드는 만들지 않고, 생성자가 하나라도 있으면 생성자도 만들지 않는다.
+3. 그다음 `@ToString(exclude = "password")`처럼 따로 붙인 애너테이션이 있으면 그 설정을 따른다. `@Data` 자체로는 이런 옵션을 줄 수 없어서 이렇게 나눈 것이다.
+
+## 주의
+- `@Data` 클래스에 생성자를 직접 하나 추가하면 Lombok이 만들던 생성자가 사라진다. 그 생성자를 쓰던 코드가 컴파일 오류가 나면 이 순서를 떠올린다.
+- equals·hashCode가 모든 필드를 쓰므로, setter로 값을 바꾼 객체를 `HashSet` 키로 두지 않는 편이 좋다.
+- static 필드는 getter·setter·equals 어디에도 들어가지 않는다.', '@Data는 평범한 POJO·빈에 붙는 상용구를 한 번에 만들어 주는 단축키로 설계되었다. 대신 "모든 필드에 getter, final 아닌 모든 필드에 setter, 모든 필드로 equals·hashCode"라는 넓은 기본값을 받아들여야 하고, 세부 옵션은 @Data에서 줄 수 없다. 노출 범위를 좁히고 싶은 클래스라면 @Getter, @ToString 같은 개별 애너테이션만 고르거나 AccessLevel로 setter를 막는 편이 의도가 잘 드러난다.
+
+record와 고르는 기준은 변경 가능성이다. record는 언어가 제공하는 final 클래스이고 컴포넌트 필드도 final이라 setter가 없다. 바꿀 필요 없는 값 묶음이면 record로 충분하고 외부 도구도 필요 없다. 반대로 값을 바꾸는 빈이 필요하거나 `getXxx()` 이름의 접근자가 필요하면 @Data가 맞는다.
+
+위험은 보이지 않는 생성 규칙에서 나온다. 같은 이름의 메서드가 있으면 경고 없이 생성을 건너뛰므로, 매개변수 타입이 다른 equals를 실수로 써 두면 진짜 equals가 만들어지지 않는다. 팀에서 @Data를 쓰지 않기로 정했다면 `lombok.data.flagUsage` 설정으로 사용을 경고나 오류로 표시할 수 있다.',
+ '// Lombok 사용 (Lombok이 있는 프로젝트에서)
+import lombok.Data;
+import lombok.ToString;
+
+@Data
+@ToString(exclude = "password")
+public class MemberForm {
+    private final String email;   // final → 생성자 매개변수, setter 없음
+    private String nickname;
+    private String password;
+}
+
+import java.util.Objects;
+
+// 위 Lombok 코드와 같은 뜻을 직접 쓴 코드
+class MemberForm {
+    private final String email;
+    private String nickname;
+    private String password;
+
+    public MemberForm(String email) {   // @RequiredArgsConstructor: final 필드만 받는다
+        this.email = email;
+    }
+
+    public String getEmail() { return email; }
+    public String getNickname() { return nickname; }
+    public void setNickname(String nickname) { this.nickname = nickname; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == this) return true;
+        if (!(o instanceof MemberForm other)) return false;
+        return Objects.equals(email, other.email)
+                && Objects.equals(nickname, other.nickname)
+                && Objects.equals(password, other.password);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(email, nickname, password);
+    }
+
+    @Override
+    public String toString() {   // exclude = "password"라 비밀번호는 출력하지 않는다
+        return "MemberForm(email=" + email + ", nickname=" + nickname + ")";
+    }
+}
+
+// 바꿀 필요 없는 값 묶음이면 record로 충분하다
+record MemberView(String email, String nickname) { }',
+ 'PUBLISHED', 'SEED', 'https://projectlombok.org/features/Data'),
 
 -- data/seed/concepts/java/optional.md
 ('Optional', 'java', 'JUNIOR',
@@ -785,6 +1244,90 @@ Map<String, Long> countByCategory = concepts.stream()
         .collect(Collectors.groupingBy(Concept::category, Collectors.counting()));',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/package-summary.html'),
 
+-- data/seed/concepts/java/string-stringbuilder.md
+('String과 StringBuilder', 'java', 'BEGINNER',
+ 'StringBuilder는 내용을 바꿀 수 있는 문자열 버퍼로, `append`·`insert`로 글자를 붙인 뒤 `toString()`으로 String을 얻는다. 반복문에서 문자열을 여러 번 이어 붙일 때 쓴다.',
+ 'String은 한 번 쓰면 고칠 수 없는 인쇄된 글자이고, StringBuilder는 글자를 계속 덧붙이고 고칠 수 있는 메모장이에요. 글자를 여러 번 이어 붙일 때는 메모장을 쓰고 마지막에 한 번 인쇄해요.', '`new StringBuilder()`를 만들어 `append`로 끝에 붙이고 `insert(offset, x)`로 중간에 넣은 뒤 `toString()`으로 String을 꺼낸다. 여러 스레드가 함께 쓰면 동기화되는 StringBuffer를 쓴다.', 'StringBuilder는 동기화를 빼서 단일 스레드 문자열 조립을 빠르게 하려는 StringBuffer 대체재다. 대신 스레드 안전하지 않고, equals를 재정의하지 않아 자연 순서가 equals와 맞지 않는다.',
+ '## 핵심
+- String은 만든 뒤 내용을 바꿀 수 없고, StringBuilder는 내용을 바꿀 수 있는 문자 시퀀스다.
+- `append`는 항상 끝에 붙이고, `insert(위치, 값)`은 지정한 위치에 끼워 넣는다. 둘 다 숫자·문자·객체 등 어떤 타입이든 문자열로 바꿔 넣는다.
+- 다 만든 뒤 `toString()`으로 String을 얻는다.
+- StringBuffer와 API가 같지만 동기화를 보장하지 않는다. 한 스레드에서만 쓰면 StringBuilder를 쓰기를 권한다.
+
+## 주의
+- 반복문 안에서 `result += s`로 String을 계속 이어 붙이기보다, 반복문 밖에 StringBuilder를 하나 만들고 `append`하는 편이 좋다.
+- StringBuilder는 equals를 재정의하지 않는다. 내용이 같은지 보려면 `compareTo`가 0인지 확인하거나 `toString()` 결과끼리 비교한다.
+- `append((String) null)`은 오류 대신 `"null"` 네 글자를 붙인다.',
+ '종이에 인쇄된 글을 생각해 보세요. 한 글자를 고치려면 새 종이에 처음부터 다시 인쇄해야 해요. String이 이 인쇄된 글과 비슷해요. 반대로 StringBuilder는 화이트보드 같아서, 끝에 글자를 덧붙이거나 중간에 끼워 넣어도 같은 판을 계속 쓸 수 있어요.
+
+그래서 이름 목록을 쉼표로 이어 붙이는 것처럼 글자를 여러 번 붙여야 할 때는 StringBuilder에 모아 두고, 다 끝나면 `toString()`으로 완성된 String을 한 번 만들어요.
+
+## 용어
+- 불변(immutable): 만든 뒤에는 내용을 바꿀 수 없다는 뜻이에요. String이 그래요.
+- 가변(mutable): 만든 뒤에도 내용을 바꿀 수 있다는 뜻이에요. StringBuilder가 그래요.
+- `append`: 끝에 덧붙이는 메서드예요.
+- `insert`: 원하는 위치에 끼워 넣는 메서드예요.
+- 스레드: 프로그램 안에서 동시에 일하는 작업 흐름이에요.
+
+## 언제 보게 되나
+- 반복문으로 문자열을 조립해 로그 메시지, CSV 한 줄, SQL 조각을 만드는 코드에서 보게 돼요.', '## 핵심
+- 생성자: `new StringBuilder()`는 빈 상태로 용량 16에서 시작하고, `new StringBuilder("abc")`는 그 문자열로 시작한다. `new StringBuilder(용량)`으로 처음 용량을 정할 수도 있다.
+- 내용이 용량을 넘으면 내부 버퍼가 자동으로 커진다.
+- 내용이 `"start"`일 때 `append("le")`는 `"startle"`, `insert(4, "le")`는 `"starlet"`이 된다. `sb.append(x)`는 `sb.insert(sb.length(), x)`와 효과가 같다.
+- 그 밖에 `replace(start, end, str)`, `indexOf(str)`, `reverse()` 같은 편집 메서드가 있다.
+
+## 순서
+1. 반복문 밖에서 StringBuilder를 하나 만든다.
+2. 반복문 안에서는 `append`만 부른다. 같은 버퍼에 덧붙이므로 반복마다 새 String을 만들지 않는다.
+3. 반복이 끝난 뒤 `toString()`을 한 번 불러 결과 String을 얻는다.
+
+## 주의
+- `append`는 StringBuilder를 반환하므로 `sb.append(a).append(", ")`처럼 이어 쓸 수 있다.
+- `sb1.equals(sb2)`는 내용을 비교하지 않는다. `sb1.compareTo(sb2) == 0`이나 `sb1.toString().equals(sb2.toString())`을 쓴다.
+- 여러 스레드가 같은 StringBuilder를 고치면 안전하지 않다. 그런 경우에는 StringBuffer를 쓴다.', 'StringBuilder는 StringBuffer와 호환되는 API를 가지되 동기화를 보장하지 않도록 만든 클래스다. 문자열 버퍼를 한 스레드에서만 쓰는 자리를 그대로 대체하려는 설계이고, 가능하면 StringBuffer보다 StringBuilder를 쓰기를 권장한다. 대부분의 구현에서 더 빠르기 때문이다. 포기한 것은 스레드 안전성이므로, 여러 스레드가 같은 버퍼를 고쳐야 할 때는 StringBuffer가 대안이다.
+
+비교 규칙도 설계상의 대가다. StringBuilder는 Comparable을 구현해 사전 순으로 비교할 수 있지만 equals는 재정의하지 않았다. 그래서 자연 순서가 equals와 일치하지 않고, StringBuilder를 SortedMap의 키나 SortedSet의 원소로 쓰면 예상과 다르게 동작할 수 있다. 키로 써야 한다면 `toString()`으로 만든 String을 키로 쓰는 편이 안전하다.
+
+용량은 성능 조정 지점이다. 길이가 용량을 넘지 않는 동안에는 새 내부 버퍼를 할당할 필요가 없으므로, 결과 길이를 대략 안다면 `new StringBuilder(용량)`으로 시작할 수 있다.',
+ 'import java.util.List;
+
+class StringBuilderDemo {
+    static String joinNames(List<String> names) {
+        StringBuilder sb = new StringBuilder();      // 반복문 밖에서 하나만 만든다
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(names.get(i));                  // 같은 버퍼에 덧붙인다
+        }
+        return sb.toString();                         // 마지막에 한 번 String으로
+    }
+
+    public static void main(String[] args) {
+        System.out.println(joinNames(List.of("민지", "준호", "서연"))); // 민지, 준호, 서연
+
+        StringBuilder z = new StringBuilder("start");
+        z.append("le");
+        System.out.println(z);                        // startle
+
+        StringBuilder w = new StringBuilder("start");
+        w.insert(4, "le");
+        System.out.println(w);                        // starlet
+
+        // 메서드 체이닝
+        String line = new StringBuilder().append("id=").append(7).append(", ok=").append(true).toString();
+        System.out.println(line);                     // id=7, ok=true
+
+        // 내용 비교: equals 대신 compareTo 또는 toString
+        StringBuilder a = new StringBuilder("abc");
+        StringBuilder b = new StringBuilder("abc");
+        System.out.println(a.equals(b));              // false
+        System.out.println(a.compareTo(b) == 0);      // true
+        System.out.println(a.toString().equals(b.toString())); // true
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html'),
+
 -- data/seed/concepts/java/switch-expression-instanceof.md
 ('switch 식과 instanceof 패턴 매칭', 'java', 'JUNIOR',
  'Java 14의 switch 식은 화살표(->)로 값을 바로 돌려주고 break 누락 실수를 없앤다. Java 16의 instanceof 패턴 매칭은 타입 확인과 형변환을 한 번에 한다.',
@@ -810,7 +1353,7 @@ Map<String, Long> countByCategory = concepts.stream()
 - `yield`: switch 식의 블록 안에서 "이 값이 결과예요"라고 알려 주는 키워드예요.
 
 ## 언제 보게 되나
-- AI가 만든 코드에서 enum 상태에 따라 메시지나 숫자를 정할 때 자주 보게 돼요.
+- enum 상태에 따라 메시지나 숫자를 정하는 코드에서 만나게 돼요.
 - 예전 `case X: ... break;` 코드와 섞여 있는 경우도 많아요.', '## 핵심
 - 화살표 label 형태는 `case label_1, label_2 -> 식;`, `-> throw ...;`, `-> { 블록 }` 셋 중 하나다. 이것을 switch labeled rule이라고 부른다.
 - 화살표 오른쪽이 식이면 그 값이 switch 식의 값이 된다. 블록이면 `yield 값;`으로 값을 정한다.
@@ -912,6 +1455,99 @@ for (var entry : countByCategory.entrySet()) {
     System.out.println(entry.getKey() + "=" + entry.getValue());
 }',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/en/java/javase/17/text-blocks/index.html'),
+
+-- data/seed/concepts/java/try-with-resources.md
+('try-with-resources', 'java', 'JUNIOR',
+ 'try-with-resources는 `try (자원 선언)` 괄호에 적은 AutoCloseable 자원을 try 블록이 끝나면 자동으로 닫는 문장이다. finally에서 close를 직접 부르지 않아도 되고 닫다가 난 예외도 잃지 않는다.',
+ 'try-with-resources는 "다 쓰면 알아서 문 닫기" 기능이에요. 파일이나 DB 연결처럼 꼭 닫아야 하는 것을 괄호 안에 적어 두면, 일이 끝나거나 오류가 나도 자바가 대신 닫아 줘요.', '`try (BufferedReader r = ...)`처럼 AutoCloseable 자원을 선언하면 블록 뒤에 `close()`가 역순으로 자동 호출된다. 닫다가 난 예외는 주 예외의 suppressed 목록에 붙는다.', 'try-with-resources는 중첩 try-finally로 번역되어 닫기 순서와 예외 보존을 언어가 보장한다. 대신 자원은 AutoCloseable이어야 하고, 자원 범위가 try 블록 하나로 묶인다.',
+ '## 핵심
+- `try (var in = open(); var out = open2()) { ... }`처럼 괄호 안에 선언한 자원은 try 블록이 끝나면 자동으로 닫힌다. 블록이 정상으로 끝나든 예외로 끝나든 같다.
+- 자원 타입은 `AutoCloseable`의 하위 타입이어야 한다. 아니면 컴파일 오류다.
+- 자원은 왼쪽부터 초기화되고, 초기화된 순서의 반대로 닫힌다.
+- 괄호 안에 새 변수를 선언하는 대신, 이미 있는 final 또는 사실상 final인 변수를 적을 수도 있다.
+
+## 주의
+- 자원을 닫다가 난 예외는, 그 전에 try 블록 등에서 이미 예외가 났다면 그 예외의 억제된(suppressed) 예외로 붙는다. 원인 분석 때 `getSuppressed()`도 확인한다.
+- 자원 값이 null이면 그 자원은 닫지 않는다.
+- catch·finally를 붙이면 그 블록이 실행될 때는 이미 자원이 닫혀 있다. finally에서 자원을 다시 쓰지 않는다.',
+ '도서관에서 책을 빌리면 반납해야 하듯, 프로그램이 연 파일이나 DB 연결도 다 쓰면 닫아야 해요. 그런데 중간에 오류가 나면 닫는 코드까지 가지 못하고 열린 채로 남기 쉬워요. try-with-resources는 반납함이 붙은 책상 같아서, 책상(try 블록)에서 일어나면 들고 있던 책이 자동으로 반납돼요.
+
+괄호 `try ( ... )` 안에 닫아야 할 것을 적고 중괄호 안에서 일을 하면 돼요. 일이 잘 끝나도, 오류가 나도 자바가 `close()`를 불러 줘요.
+
+## 용어
+- 자원(resource): 파일, 네트워크 연결, DB 연결처럼 다 쓴 뒤 닫아야 하는 것이에요.
+- `AutoCloseable`: `close()` 메서드를 가진 타입이라는 약속이에요. 이 약속을 지켜야 괄호 안에 적을 수 있어요.
+- 예외: 실행 중에 생긴 오류 상황이에요.
+- 억제된 예외: 먼저 난 오류에 덧붙여 기록되는 두 번째 오류예요.
+
+## 언제 보게 되나
+- 파일을 읽는 `BufferedReader`, JDBC의 `Connection`·`PreparedStatement`를 쓰는 코드에서 보게 돼요.', '## 핵심
+- 자원 명세의 변수는 따로 적지 않아도 final로 취급된다.
+- 이미 있는 변수를 쓰려면 그 변수가 final이거나 사실상 final이고, try 전에 값이 확실히 대입되어 있어야 한다.
+- 닫기는 null이 아닌 자원에만 일어난다.
+
+## 순서
+1. 자원을 왼쪽부터 초기화한다. 중간에 초기화가 실패하면 그때까지 초기화한 자원만 닫고 끝난다.
+2. 모두 초기화되면 try 블록을 실행한다.
+3. 블록이 끝나면 초기화의 역순으로 닫는다. 그래서 Connection처럼 바탕이 되는 자원을 앞에, 그것으로 만든 Statement를 뒤에 적어 두기를 권한다. 그러면 Statement가 먼저 닫히고 Connection이 마지막에 닫힌다.
+4. 한 자원을 닫다가 예외가 나도 나머지 자원은 계속 닫는다.
+5. catch·finally가 있으면 자원을 모두 닫은 뒤에 실행된다.
+
+## 주의
+- try 블록에서 예외 V가 났고 닫기에서도 예외가 났다면, 밖으로 나가는 것은 V이고 닫기 예외는 V의 억제된 예외 목록에 들어간다.
+- 블록은 정상인데 닫기만 실패하면 그 닫기 예외가 밖으로 나간다.
+- 자원을 괄호 밖에서 만들고 괄호에 적지 않으면 자동으로 닫히지 않는다.', '이 문장의 의미는 언어 명세가 번역 규칙으로 정한다. 자원이 여러 개면 자원 하나짜리 try-with-resources가 중첩된 것으로 바꾸고, 결국 n개의 try-catch-finally가 겹친 꼴이 된다. 손으로 쓴 finally는 닫기 예외가 원래 예외를 덮어쓰기 쉽지만, 이 번역은 원래 예외를 살리고 닫기 예외를 억제된 예외로 붙여 둔다. 정보를 잃지 않는 대신 진단할 때 억제된 목록까지 봐야 한다.
+
+catch·finally가 붙은 확장 형태는 자원 명세를 try 문 "안쪽"에 넣은 것으로 번역된다. 그래서 catch 절이 자원의 초기화나 닫기에서 난 예외까지 잡을 수 있고, finally가 실행될 때는 모든 자원이 닫혔거나 닫기를 시도한 상태다.
+
+다른 선택지는 자원 생애가 메서드 하나를 넘을 때다. 자원을 필드에 두고 여러 메서드가 쓰는 구조라면 이 문장의 블록 범위와 맞지 않으므로, 그 객체 자체를 AutoCloseable로 만들어 호출하는 쪽의 try-with-resources로 수명을 넘기는 편이 낫다.',
+ 'class Res implements AutoCloseable {
+    private final String name;
+    private final boolean failOnClose;
+
+    Res(String name, boolean failOnClose) {
+        this.name = name;
+        this.failOnClose = failOnClose;
+        System.out.println("open " + name);
+    }
+
+    @Override
+    public void close() {
+        System.out.println("close " + name);
+        if (failOnClose) {
+            throw new IllegalStateException("close 실패: " + name);
+        }
+    }
+}
+
+class TryWithResourcesDemo {
+    public static void main(String[] args) {
+        // 1) 닫는 순서: 연 순서의 반대
+        try (Res conn = new Res("conn", false);
+             Res stmt = new Res("stmt", false)) {
+            System.out.println("work");
+        }
+        // open conn → open stmt → work → close stmt → close conn
+
+        // 2) try 블록 예외 + 닫기 예외: 닫기 예외는 suppressed로 붙는다
+        try (Res file = new Res("file", true)) {
+            throw new RuntimeException("본문 실패");
+        } catch (RuntimeException e) {
+            // catch가 실행될 때는 이미 file이 닫혀 있다
+            System.out.println("잡음: " + e.getMessage());               // 본문 실패
+            for (Throwable s : e.getSuppressed()) {
+                System.out.println("억제됨: " + s.getMessage());         // close 실패: file
+            }
+        }
+
+        // 3) 이미 있는 사실상 final 변수도 자원으로 적을 수 있다
+        Res shared = new Res("shared", false);
+        try (shared) {
+            System.out.println("use shared");
+        }
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html'),
 
 -- data/seed/concepts/java/virtual-thread.md
 ('가상 스레드 (Java 21)', 'java', 'SENIOR',
@@ -1234,6 +1870,110 @@ spring:
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/using/auto-configuration.html'),
+
+-- data/seed/concepts/spring/bean-lifecycle.md
+('빈 생명주기 콜백 (@PostConstruct·@PreDestroy)', 'spring', 'JUNIOR',
+ '빈이 의존성을 모두 받은 뒤 한 번 할 준비 작업은 `@PostConstruct`, 컨테이너가 닫힐 때 할 정리 작업은 `@PreDestroy` 메서드에 둔다. 스프링 인터페이스에 묶이지 않는 방식이라 권장된다.',
+ '빈 생명주기 콜백은 가게 문을 열 때 하는 개점 준비와 문을 닫을 때 하는 마감 정리를 정해 두는 체크리스트 같아요. 스프링이 알맞은 때에 그 메서드를 불러 줘요.', '`@PostConstruct` 메서드는 빈이 의존성을 받은 뒤 초기화 단계에서, `@PreDestroy` 메서드는 컨테이너가 빈을 없앨 때 불린다. `InitializingBean`·`@Bean(initMethod)`와 함께 쓰면 애너테이션이 먼저 불린다.', 'JSR-250 애너테이션을 권장하는 까닭은 빈이 스프링 인터페이스에 묶이지 않기 때문이다. 다만 초기화 콜백은 싱글턴 생성 잠금 안에서 돌므로, 외부 빈을 부르는 작업은 모든 싱글턴이 준비된 뒤의 콜백으로 미뤄야 한다.',
+ '## 핵심
+- 초기화 콜백 방식은 `@PostConstruct`, `InitializingBean.afterPropertiesSet()`, `@Bean(initMethod = "...")` 세 가지다.
+- 소멸 콜백 방식은 `@PreDestroy`, `DisposableBean.destroy()`, `@Bean(destroyMethod = "...")` 세 가지다.
+- 여러 방식을 함께 쓰면 초기화는 `@PostConstruct` → `afterPropertiesSet()` → 지정한 init 메서드, 소멸은 `@PreDestroy` → `destroy()` → 지정한 destroy 메서드 순으로 불린다.
+- 문서는 `InitializingBean`·`DisposableBean` 대신 `@PostConstruct`·`@PreDestroy`나 일반 메서드 지정을 권한다. 코드가 스프링에 불필요하게 묶이기 때문이다.
+
+## 주의
+- `@PostConstruct`를 포함한 초기화 메서드는 컨테이너의 싱글턴 생성 잠금 안에서 실행된다. 설정 검사나 자료 구조 준비만 하고, 다른 빈을 불러 일을 시키는 작업은 넣지 않는다. 초기화 교착 상태 위험이 있다.
+- 무거운 준비 작업(예: 비동기 DB 준비)은 `SmartInitializingSingleton.afterSingletonsInstantiated()`나 `@EventListener(ContextRefreshedEvent.class)`로 옮긴다.
+- 초기화 콜백은 AOP 인터셉터가 적용되기 전의 원래 빈에서 불린다.',
+ '빵집을 떠올려 보세요. 아침에 문을 열기 전에 오븐을 켜고 진열대를 정리하고, 밤에 문을 닫을 때 오븐을 끄고 남은 빵을 정리하죠. 스프링 빈에도 이런 "개점 준비"와 "마감 정리" 시간이 있어요.
+
+`@PostConstruct`를 붙인 메서드는 빈이 필요한 부품을 다 받은 다음 한 번 불려요. 설정 값이 올바른지 확인하는 일에 알맞아요. `@PreDestroy`를 붙인 메서드는 앱이 꺼질 때 불려서, 열어 둔 자원을 정리하는 데 써요.
+
+## 용어
+- 빈(bean): 스프링이 만들어 관리하는 객체예요.
+- 생명주기: 빈이 만들어지고, 준비되고, 쓰이다가, 없어지는 전체 과정이에요.
+- 콜백(callback): 정해진 때가 되면 스프링이 대신 불러 주는 메서드예요.
+- 컨테이너: 빈을 만들고 관리하는 스프링의 본체예요.
+- JSR-250: `@PostConstruct`·`@PreDestroy`를 정한 자바 표준 규격 이름이에요.
+
+## 언제 보게 되나요
+캐시를 미리 채우거나 설정 값을 검사하는 코드에 `@PostConstruct`가 붙어 있는 것을 볼 수 있어요. 그 메서드 안에서 무엇을 하는지 살펴보면 앱이 켜질 때 어떤 일이 일어나는지 알 수 있어요.', '## 핵심
+- 자바 설정에서는 `@Bean(initMethod = "init", destroyMethod = "close")`처럼 일반 메서드를 콜백으로 지정할 수 있다.
+- 같은 메서드 이름을 여러 방식으로 지정하면 그 메서드는 한 번만 불린다.
+- 자바 설정의 `@Bean`은 공개 `close`·`shutdown` 메서드를 소멸 메서드로 추론하는 것이 기본 동작이다. `AutoCloseable`·`Closeable` 구현체가 여기에 맞는다.
+
+## 순서
+1. 생성자가 불리고 의존성이 주입된다.
+2. 초기화: `@PostConstruct` → `afterPropertiesSet()` → 지정한 init 메서드.
+3. `@PostConstruct`가 끝나야 빈이 완전히 초기화되어 다른 곳에 공개될 준비가 된 것으로 본다.
+4. 모든 일반 싱글턴 초기화가 끝난 뒤 `afterSingletonsInstantiated()`나 `ContextRefreshedEvent` 리스너가 불린다.
+5. 컨테이너가 닫히면 `@PreDestroy` → `destroy()` → 지정한 destroy 메서드.
+
+컨테이너는 의존성을 모두 넣은 직후에 초기화 콜백을 부른다고 보장한다. 그래서 생성자 대신 초기화 메서드에서 주입된 값을 검사하는 편이 안전하다.
+
+## 주의
+- 초기화 메서드는 싱글턴 생성 잠금 안에서 돌므로 외부 빈에 일을 시키지 말고, 4단계 콜백으로 옮긴다.
+- 초기화 콜백 시점에는 AOP 프록시가 아직 적용되지 않았다. `@Transactional` 같은 동작을 기대하는 작업은 초기화 메서드에 두지 않는다.', '## 설계 의도
+콜백 방식을 세 가지로 둔 것은 결합도를 고르게 하려는 것이다. 문서는 스프링 인터페이스(`InitializingBean`·`DisposableBean`) 대신 JSR-250 애너테이션이나 일반 메서드 지정을 권한다. 앞의 것은 빈 코드를 스프링에 불필요하게 묶는다.
+
+## 다른 선택지
+- 클래스를 고칠 수 없거나 외부 라이브러리 객체라면 `@Bean(initMethod, destroyMethod)`로 지정한다.
+- 모든 싱글턴이 준비된 뒤 할 무거운 작업은 `SmartInitializingSingleton`이나 `ApplicationListener<ContextRefreshedEvent>`(또는 `@EventListener(ContextRefreshedEvent.class)`)로 둔다. 이 콜백들은 싱글턴 생성 잠금 밖에서 불린다.
+- 시작·정지 자체를 다뤄야 하면 `Lifecycle`·`SmartLifecycle`을 쓴다. `SmartLifecycle`은 단계(phase) 값이 낮을수록 먼저 시작하고 나중에 멈춘다.
+
+## 위험
+- `@PostConstruct`에서 다른 빈을 불러 일을 시키면 초기화 교착 상태 위험이 있다.
+- 정지 알림이 소멸 전에 온다는 보장은 없다. 실행 중인 컨텍스트를 새로 고치거나(hot refresh) 새로 고침 시도가 멈췄을 때는 소멸 메서드만 불리므로, 꼭 해야 할 정리는 소멸 콜백에 둔다.',
+ 'import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+// 호출 순서를 보이려고 세 방식을 한 클래스에 모았다 (실제로는 애너테이션 하나씩이면 충분하다)
+class UploadStorage implements InitializingBean, DisposableBean, SmartInitializingSingleton {
+    private final String dir;
+
+    UploadStorage(String dir) { this.dir = dir; } // 생성자: 값만 받는다
+
+    @PostConstruct
+    void validate() {                       // 1. 설정 검사만 (싱글턴 생성 잠금 안)
+        if (dir.isBlank()) throw new IllegalStateException("업로드 폴더가 비어 있음");
+        System.out.println("1 @PostConstruct");
+    }
+
+    @Override public void afterPropertiesSet() { System.out.println("2 afterPropertiesSet"); }
+
+    void init() { System.out.println("3 initMethod"); }
+
+    @Override public void afterSingletonsInstantiated() {
+        System.out.println("4 모든 싱글턴 준비 뒤: 무거운 준비 작업은 여기서");
+    }
+
+    @PreDestroy void flush() { System.out.println("5 @PreDestroy"); }
+
+    @Override public void destroy() { System.out.println("6 DisposableBean.destroy"); }
+
+    void close() { System.out.println("7 destroyMethod"); }
+}
+
+@Configuration
+class StorageConfig {
+    @Bean(initMethod = "init", destroyMethod = "close")
+    UploadStorage uploadStorage() { return new UploadStorage("./uploads"); }
+}
+
+class LifecycleDemo {
+    public static void main(String[] args) {
+        try (AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext(StorageConfig.class)) {
+            ctx.getBean(UploadStorage.class); // 시작하며 1 → 2 → 3 → 4
+        } // 닫히며 5 → 6 → 7
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html'),
 
 -- data/seed/concepts/spring/bean-scope.md
 ('빈 스코프', 'spring', 'JUNIOR',
@@ -1672,6 +2412,121 @@ spring:
     locations: classpath:db/migration',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/how-to/data-initialization.html'),
 
+-- data/seed/concepts/spring/graphql-controller.md
+('Spring for GraphQL 컨트롤러 (@QueryMapping)', 'spring', 'JUNIOR',
+ 'Spring for GraphQL에서는 `@Controller` 클래스의 메서드에 `@QueryMapping`·`@MutationMapping`·`@SchemaMapping`을 붙여 GraphQL 스키마의 필드 하나를 그 메서드가 채우게 한다. 인자는 `@Argument`로 받는다.',
+ 'GraphQL 컨트롤러는 손님이 주문서에 적은 항목마다 담당 요리사를 정해 두는 주방 배치표 같아요. 스키마에 적힌 칸 하나를 메서드 하나가 채워요.', '`@QueryMapping`·`@MutationMapping`이 붙은 메서드는 스키마의 `Query`·`Mutation` 아래 같은 이름 필드의 `DataFetcher`로 등록되고, `@Argument`가 필드 인자를 파라미터에 바인딩한다. 하위 필드는 `@SchemaMapping`으로 채운다.', 'URL 대신 스키마 필드 단위로 핸들러를 나눠, 클라이언트가 고른 필드만 해당 메서드가 계산하게 한다. 대가는 부모마다 하위 필드를 따로 불러오는 비용을 `@BatchMapping`·`BatchLoaderRegistry`로 따로 다뤄야 한다는 점이다.',
+ '## 핵심
+- `@SchemaMapping`은 핸들러 메서드를 스키마의 한 필드에 연결하고, 그 필드의 `DataFetcher`로 선언한다.
+- `@QueryMapping`·`@MutationMapping`·`@SubscriptionMapping`은 `typeName`을 `Query`·`Mutation`·`Subscription`으로 정해 둔 `@SchemaMapping`의 지름길이다.
+- 속성을 생략하면 필드 이름은 메서드 이름, 타입 이름은 메서드에 주입되는 부모(source) 객체의 단순 클래스 이름이 된다.
+- `@Argument`는 이름이 같은 필드 인자를 꺼내 대상 객체에 바인딩한다. 단순 타입이 아니면 주 생성자로 만든다.
+
+## 주의
+- `@Argument`에는 필수 여부나 기본값 옵션이 없다. 둘 다 GraphQL 스키마에 적으면 GraphQL Java가 지킨다.
+- 인자 이름은 기본으로 메서드 파라미터 이름에서 찾으므로, 컴파일할 때 `-parameters` 같은 이름 정보가 없으면 `@Argument("bookInput")`처럼 직접 적는다.
+- `@Argument Map<String, Object>`는 그 인자 하나의 원본 값을 준다. 인자 전체 맵이 필요하면 `@Arguments`를 쓴다.',
+ '뷔페 식당에서 손님이 접시에 담을 음식을 고르면, 음식마다 맡은 요리사가 따로 있죠. 샐러드 담당은 샐러드만, 스테이크 담당은 스테이크만 만들어요. GraphQL도 비슷해요. 클라이언트가 "책 제목과 저자 이름만 줘"라고 고르면, 스키마에 적힌 칸마다 정해진 메서드가 불려서 그 칸을 채워요.
+
+스프링에서는 그 담당 표시를 애너테이션으로 해요. `@QueryMapping`은 "읽기 주문 담당", `@MutationMapping`은 "바꾸기 주문 담당"이라는 표시예요.
+
+## 용어
+- GraphQL: 클라이언트가 필요한 필드를 골라 요청하는 API 질의 언어예요.
+- 스키마: 어떤 타입과 필드를 요청할 수 있는지 적어 둔 메뉴판이에요. `type Query { ... }`처럼 써요.
+- Query·Mutation: 데이터를 읽는 요청과 바꾸는 요청이에요.
+- 필드 인자: `bookById(id: 1)`의 `id`처럼 필드를 부를 때 함께 넘기는 값이에요.
+- `@Argument`: 그 필드 인자를 메서드 파라미터로 받게 하는 표시예요.
+
+## 언제 보게 되나요
+GraphQL API를 쓰는 스프링 프로젝트를 열면 `.graphqls` 스키마 파일과 `@QueryMapping`이 붙은 컨트롤러가 짝으로 보여요. 메서드 이름과 스키마 필드 이름을 나란히 놓고 보면 연결이 보여요.', '## 핵심
+- `@QueryMapping`은 `@SchemaMapping(typeName = "Query")`의 지름길이다. 메서드 이름이 곧 `Query` 아래 필드 이름이 된다.
+- 하위 필드는 `@SchemaMapping`으로 연결한다. `Author author(Book book)`처럼 부모 객체를 파라미터로 받으면 타입 이름 `Book`과 필드 이름 `author`가 기본값으로 정해진다.
+- 클래스에 `@SchemaMapping(typeName="Book")`을 붙이면 그 클래스 메서드 전체의 기본 타입 이름이 된다.
+- `@Argument BookInput bookInput`은 인자 `bookInput` 값으로 `BookInput`을 만든다. 중첩 객체도 생성자로 재귀적으로 만든다.
+
+## 순서
+1. `@Controller` 빈이 컴포넌트 스캔으로 등록된다.
+2. `AnnotatedControllerConfigurer`가 `@Controller` 빈을 찾아 애너테이션이 붙은 메서드를 `RuntimeWiring.Builder`로 `DataFetcher`에 등록한다. 부트 스타터는 이 구성 빈을 자동으로 선언한다.
+3. 요청이 오면 고른 필드마다 등록된 메서드가 불리고, `@Argument`가 인자를 바인딩한다.
+
+등록이 먼저 끝나야 스키마의 각 필드가 어떤 메서드를 부를지 정해져 있으므로, 연결은 시작 단계에서 이루어진다.
+
+## 주의
+- `@Argument`로는 "인자를 보내지 않음"과 "null을 보냄"을 구분할 수 없다. 둘 다 `null`이나 빈 `Optional`이 된다.
+- 인자 검증이 필요하면 `@Argument @Valid BookInput bookInput`처럼 붙인다.', '## 설계 의도
+핸들러를 URL이 아니라 스키마 필드에 묶어, 응답 모양을 클라이언트의 선택에 맡기고 서버는 필드별 계산만 책임진다. `@QueryMapping` 같은 지름길은 `@SchemaMapping`의 `typeName`을 미리 정한 메타 애너테이션일 뿐이라 규칙은 하나로 유지된다.
+
+## 다른 선택지
+- 부분 수정처럼 "생략"과 "null"을 구분해야 하면 `@Argument` 대신 생략 여부 플래그를 함께 주는 인자 타입이나 `@Arguments` 전체 맵을 고른다.
+- 입력을 객체 대신 좁은 인터페이스로 받고 싶으면, Spring Data가 클래스패스에 있을 때 `@ProjectedPayload` 프로젝션 인터페이스를 쓴다.
+- 하위 필드를 묶어 불러올 때는 `@BatchMapping`이 간단한 경우의 지름길이고, 부모 호출의 인자나 문맥이 필요하면 `BatchLoaderRegistry`를 쓴다.
+- `Query` 아래 작업이 너무 많아지면 스키마에 네임스페이스 타입을 두고 클래스 수준 `@SchemaMapping`으로 나누는 방법도 있다.
+
+## 위험
+- 1.2 이전에는 이름 없는 `@Argument Map<String, Object>`가 인자 전체 맵을 돌려줬고, 1.2 이후에는 그 인자 하나의 원본 값을 준다. 옛 예제를 옮겨 올 때는 전체 맵이 필요한 자리를 `@Arguments`로 바꾼다.
+- Hibernate Validator는 Kotlin 코루틴 메서드와 호환되지 않아 파라미터를 살피다 실패한다. 코틀린으로 옮길 때 `@Valid` 인자 검증을 조심해서 본다.
+- 컨트롤러 안 예외는 `@GraphQlExceptionHandler` 메서드로 `GraphQLError`를 만들어 돌려줄 수 있다.',
+ '# src/main/resources/graphql/schema.graphqls
+type Query {
+  bookById(id: ID!): Book
+}
+
+type Mutation {
+  addBook(bookInput: BookInput!): Book
+}
+input BookInput {
+  title: String!
+  authorId: ID!
+}
+
+type Book {
+  id: ID!
+  title: String!
+  author: Author      # 아래 @SchemaMapping 메서드가 채운다
+}
+
+type Author {
+  id: ID!
+  name: String!
+}
+
+// Spring for GraphQL (예제 검사 클래스패스에 없어 text로 둔다)
+import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.MutationMapping;
+import org.springframework.graphql.data.method.annotation.QueryMapping;
+import org.springframework.graphql.data.method.annotation.SchemaMapping;
+import org.springframework.stereotype.Controller;
+
+record Book(Long id, String title, Long authorId) {}
+record Author(Long id, String name) {}
+record BookInput(String title, Long authorId) {}
+
+@Controller
+public class BookController {
+    private final BookService bookService;
+    private final AuthorService authorService;
+    public BookController(BookService bookService, AuthorService authorService) {
+        this.bookService = bookService;
+        this.authorService = authorService;
+    }
+
+    @QueryMapping                     // Query.bookById
+    public Book bookById(@Argument Long id) {
+        return bookService.find(id);
+    }
+
+    @MutationMapping                  // Mutation.addBook
+    public Book addBook(@Argument BookInput bookInput) {
+        return bookService.create(bookInput.title(), bookInput.authorId());
+    }
+
+    @SchemaMapping                    // Book.author (타입은 파라미터 Book, 필드는 메서드 이름)
+    public Author author(Book book) {
+        return authorService.find(book.authorId());
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-graphql/reference/controllers.html'),
+
 -- data/seed/concepts/spring/ioc-container-bean.md
 ('IoC 컨테이너와 빈', 'spring', 'BEGINNER',
  '스프링 IoC 컨테이너(`ApplicationContext`)는 설정 메타데이터를 읽어 애플리케이션을 이루는 객체인 빈을 만들고 설정하고 서로 조립한다. 코드는 필요한 의존성을 메타데이터로 선언하기만 하면 된다.',
@@ -1892,6 +2747,118 @@ logging:
     com.vibenote: debug
     org.springframework.security: warn',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/logging.html'),
+
+-- data/seed/concepts/spring/mockito-bean.md
+('@MockitoBean으로 빈 바꿔치기', 'spring', 'JUNIOR',
+ '`@MockitoBean`·`@MockitoSpyBean`은 테스트용 ApplicationContext 안의 빈을 Mockito 목이나 스파이로 바꿔 끼운다. 협력 빈의 대답을 정해 두고 대상 빈만 시험할 때 쓴다.',
+ '`@MockitoBean`은 연극에서 바쁜 배우 대신 대역을 세우는 것과 같아요. 테스트하는 동안 스프링이 들고 있는 진짜 부품 하나를 정해 둔 대답만 하는 가짜로 바꿔 줘요.', '`@MockitoBean`은 필드 타입(후보가 여럿이면 `@Qualifier`나 필드 이름)으로 컨텍스트의 빈을 찾아 Mockito 목으로 교체하고, `@MockitoSpyBean`은 원래 빈을 감싼 스파이로 교체한다.', '빈 교체를 컨텍스트 수준에서 해 주므로 대상 빈의 배선은 그대로 두고 협력자만 갈아 끼울 수 있다. 대신 교체 구성이 다르면 컨텍스트를 새로 만들어야 하고, 목은 AOP 프록시 밖에 놓인다.',
+ '## 핵심
+- `@MockitoBean`은 컨텍스트의 빈을 Mockito 목으로, `@MockitoSpyBean`은 원래 빈을 감싼 스파이로 바꾼다.
+- 필드나 생성자 파라미터에 붙이면 그 타입으로 바꿀 빈을 찾는다. 후보가 여럿이면 `@Qualifier`를 붙이고, 없으면 필드·파라미터 이름이 대신 쓰인다.
+- `@MockitoBean`은 맞는 빈이 없으면 새로 만든다(REPLACE_OR_CREATE). `enforceOverride = true`면 있는 빈을 바꾸기만 한다.
+- `@MockitoSpyBean`은 원래 빈의 초기 인스턴스를 잡아 스파이를 만들므로 후보 빈이 정확히 하나여야 한다.
+
+## 주의
+- `@MockitoBean`으로 바꾼 목은 컨테이너의 후처리를 건너뛰므로, 원래 빈이 `@Transactional`·`@Cacheable` 때문에 AOP 프록시로 감싸졌더라도 목은 감싸지지 않는다.
+- 필드 이름을 포함한 한정자는 컨텍스트를 따로 만들지 판단하는 데 쓰인다. 여러 테스트 클래스에서 같은 빈을 바꾼다면 필드 이름을 맞춰 두기를 권한다.
+- 프로토타입이나 스코프 빈을 목·스파이로 바꾸면 싱글턴으로 취급된다.
+- 옛 글에서 스프링 부트의 `@MockBean`을 보면, 이 프로젝트에서는 같은 자리에 `@MockitoBean`을 쓰는 편이 좋다.',
+ '학교 연극 리허설에서 주인공 친구가 결석하면 다른 학생이 대본을 들고 대역을 서죠. 대역은 정해진 대사만 읽지만, 주인공은 그 덕분에 자기 장면을 연습할 수 있어요. `@MockitoBean`도 같아요. 내가 시험하고 싶은 서비스가 DB 조회 부품을 쓴다면, 그 부품을 정해 둔 값만 돌려주는 가짜로 바꿔 서비스만 따로 확인해요.
+
+`@MockitoSpyBean`은 조금 달라요. 진짜 부품을 그대로 쓰면서, 어떤 메서드가 불렸는지 옆에서 기록하는 관찰자를 붙여요.
+
+## 용어
+- 빈(bean): 스프링이 만들어 들고 있다가 필요한 곳에 넣어 주는 객체예요.
+- ApplicationContext: 빈들을 담아 관리하는 스프링의 상자예요.
+- 목(mock): 진짜 대신 세우는 가짜 객체예요. 미리 정한 대답만 해요.
+- 스파이(spy): 진짜 객체를 감싸서 호출을 기록하고, 원하면 일부 대답만 바꿀 수 있는 객체예요.
+- Mockito: 자바에서 목과 스파이를 만드는 라이브러리예요.
+
+## 언제 보게 되나요
+서비스나 컨트롤러 테스트를 만들어 달라고 하면 테스트 클래스 필드에 `@MockitoBean`이 붙은 코드가 나올 수 있어요. 어떤 부품이 가짜인지 그 필드를 보면 알 수 있어요.', '## 핵심
+- 필드나 생성자 파라미터에 붙이면 타입으로 대상 빈을 찾는다. 후보가 여럿이면 `@Qualifier`, 없으면 필드·파라미터 이름이 한정자로 쓰인다. `@MockitoBean("service")`처럼 이름을 직접 줄 수도 있다.
+- 클래스에 붙일 때는 `types` 속성으로 타입을 준다. 이름을 함께 주면 `types`에는 타입 하나만 둔다.
+- 필드 접근 제한자에는 제약이 없다.
+
+## 순서
+1. 테스트 컨텍스트를 만들 때 `@MockitoBean` 필드에 맞는 빈을 찾는다. 있으면 목으로 바꾸고, 없으면 목을 새 빈으로 만든다.
+2. `@MockitoSpyBean`은 원래 빈의 초기 인스턴스를 잡아 스파이로 감싼다. 원래 빈이 AOP 프록시 대상이면 프록시는 여전히 만들어지고 스파이를 감싼다.
+3. 테스트 메서드에서 `given(...)`이나 `doReturn(...).when(spy)`로 대답을 정한 뒤 대상 빈을 부른다.
+
+대답을 먼저 정하는 까닭은 대상 빈이 호출되는 순간 목이 그 대답을 돌려주기 때문이다. 문서 예제도 스파이의 대답은 `doReturn(...).when(spy)` 형태로 바꾼다.
+
+## 주의
+- `@MockitoSpyBean`은 후보 빈이 정확히 하나일 때만 쓸 수 있고, `@Scope(proxyMode = ScopedProxyMode.TARGET_CLASS)` 같은 스코프 프록시에는 쓸 수 없다.
+- `FactoryBean`이 만드는 빈을 목으로 바꾸면 `FactoryBean` 자체가 아니라 그것이 만드는 객체 타입의 싱글턴 목이 들어간다.', '## 설계 의도
+빈 교체를 테스트 클래스의 선언으로 옮겨, 설정 파일을 따로 만들지 않고도 컨텍스트의 일부만 바꾼다. 교체 전략도 나뉜다. `@MockitoBean`은 없으면 만드는 REPLACE_OR_CREATE, `enforceOverride = true`면 반드시 있어야 하는 REPLACE, `@MockitoSpyBean`은 원래 빈을 감싸는 WRAP이다.
+
+## 다른 선택지
+- 같은 교체 구성을 여러 테스트에서 쓰려면 `@MockitoBean(types = {...})`를 메타 애너테이션으로 묶은 합성 애너테이션을 만든다.
+- 진짜 동작은 두고 호출만 확인하거나 일부만 바꿀 때는 `@MockitoSpyBean`을 고른다. 이때 AOP 프록시는 스파이를 감싼 채 남는다.
+
+## 위험
+- 목은 컨테이너 후처리를 건너뛰어 AOP 프록시로 감싸지지 않는다. `@Transactional`·`@Cacheable`·`@Retryable` 동작까지 함께 시험하려던 테스트라면 그 동작이 빠진다.
+- 한정자(필드 이름 포함)가 다르면 별도 ApplicationContext가 만들어질 수 있다. 테스트 클래스마다 필드 이름이 제각각이면 불필요한 컨텍스트가 늘어난다.
+- `@ContextHierarchy`와 함께 쓰면 기본으로 모든 계층에 적용된다. 한 계층에만 적용하려면 `contextName`을 맞춘다.',
+ 'import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+class PointRepository {
+    int balance(long userId) { throw new UnsupportedOperationException("실제로는 DB 조회"); }
+}
+class PriceCalculator {
+    int discountRate() { return 10; }
+}
+
+class CheckoutService {
+    private final PointRepository points;
+    private final PriceCalculator calculator;
+    CheckoutService(PointRepository points, PriceCalculator calculator) { this.points = points; this.calculator = calculator; }
+
+    int pay(long userId, int price) {
+        int discounted = price * (100 - calculator.discountRate()) / 100;
+        return Math.max(0, discounted - points.balance(userId));
+    }
+}
+
+@Configuration
+class CheckoutConfig {
+    @Bean PointRepository pointRepository() { return new PointRepository(); }
+    @Bean PriceCalculator priceCalculator() { return new PriceCalculator(); }
+    @Bean CheckoutService checkoutService(PointRepository p, PriceCalculator c) { return new CheckoutService(p, c); }
+}
+
+@SpringJUnitConfig(CheckoutConfig.class)
+class CheckoutServiceTest {
+    @Autowired CheckoutService checkoutService;      // 진짜 빈 (안에 든 협력 빈이 바뀐다)
+    @MockitoBean PointRepository pointRepository;    // 타입으로 찾아 목으로 교체
+    @MockitoSpyBean PriceCalculator priceCalculator; // 진짜를 감싼 스파이
+
+    @Test
+    void 포인트를_빼고_결제한다() {
+        given(pointRepository.balance(1L)).willReturn(3000);
+        assertThat(checkoutService.pay(1L, 10000)).isEqualTo(6000); // 10% 할인 9000 - 3000
+        verify(priceCalculator).discountRate(); // 스파이는 진짜 메서드를 부르고 호출을 기록한다
+    }
+
+    @Test
+    void 스파이의_대답은_doReturn으로_바꾼다() {
+        doReturn(50).when(priceCalculator).discountRate();
+        given(pointRepository.balance(1L)).willReturn(0);
+        assertThat(checkoutService.pay(1L, 10000)).isEqualTo(5000);
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html'),
 
 -- data/seed/concepts/spring/profile.md
 ('프로파일 (@Profile)', 'spring', 'JUNIOR',
@@ -2223,7 +3190,7 @@ class ConceptControllerTest {
 테스트 클래스 위에 `@Testcontainers`가 붙어 있거나, 필드에 `@Container`·`@ServiceConnection`이 보이면 이 도구로 실제 DB를 띄우는 테스트예요.', '## 핵심
 - `@Testcontainers`는 일반 JUnit 테스트에도, `@SpringBootTest`와 함께도 쓸 수 있다. 컨테이너는 static 필드에 `@Container`로 선언한다.
 - 컨테이너에 `@ServiceConnection`을 붙이면 스프링 부트가 `ConnectionDetails` 빈을 자동으로 만들어 자동 구성에 넘기고, 연결 관련 설정 속성을 덮어쓴다. `spring-boot-testcontainers` 모듈을 테스트 의존성으로 추가해야 한다.
-- 서비스 연결 없이 쓰려면 `@DynamicPropertySource` 메서드에서 `registry.add("spring.neo4j.uri", neo4j::getBoltUrl)`처럼 속성을 직접 넣는다.
+- 서비스 연결 없이 쓰려면 `@DynamicPropertySource` 메서드에서 컨테이너가 알려 주는 접속 정보를 속성으로 직접 넣는다. 예제의 MySQL 컨테이너라면 `registry.add("spring.datasource.url", mysql::getJdbcUrl)`처럼 쓴다.
 - 컨테이너를 `@TestConfiguration` 안의 `@Bean`으로 정의해 스프링 빈으로 관리할 수도 있다.
 
 ## 순서
@@ -2401,40 +3368,37 @@ public class AnalysisStarter {
 
 -- data/seed/concepts/spring/transactional.md
 ('@Transactional 선언적 트랜잭션', 'spring', 'JUNIOR',
- '@Transactional을 메서드나 클래스에 붙이면 스프링이 메서드 시작 시 트랜잭션을 열고, 정상 종료 시 커밋, 예외 시 롤백한다.',
+ '`@Transactional`은 스프링 AOP가 메서드에 트랜잭션 동작을 입히는 선언적 트랜잭션 관리 방식이고, 기본 규칙은 unchecked 예외에서만 자동으로 롤백하는 것이다.',
  '`@Transactional`은 "이 일은 전부 되거나 전부 없던 일로" 하라는 약속 도장이에요. 중간에 문제가 생기면 스프링이 그때까지 한 변경을 되돌려 줘요.', '`@Transactional`은 스프링 AOP로 동작하는 선언적 트랜잭션이다. 메서드 단위로 트랜잭션 동작을 정하고, 기본 규칙은 unchecked 예외에서만 자동 롤백이며 롤백 규칙으로 바꿀 수 있다.', '트랜잭션 코드를 비즈니스 코드 밖(AOP)으로 빼서 애플리케이션 코드 영향을 최소로 했다. 대신 동작이 설정과 규칙에 숨어 있어, 기본 롤백 규칙과 원격 호출 미지원 같은 경계를 알고 써야 한다.',
  '## 핵심
-- 여러 SQL이 "모두 성공하거나 모두 실패"해야 할 때 쓴다. 예: 주문 저장 + 재고 차감.
+- 여러 SQL이 "모두 성공하거나 모두 실패"해야 하는 메서드(예: 주문 저장 + 재고 차감)에 붙이기를 권한다.
 - 보통 Service 계층 메서드에 붙인다.
-- 조회만 하는 메서드는 `@Transactional(readOnly = true)`로 의도를 드러낸다.
+- 조회만 하는 메서드는 `@Transactional(readOnly = true)`로 의도를 드러내기를 권한다.
 
 ## 주의
-- 기본 설정은 unchecked 예외(`RuntimeException`)에서만 롤백한다. checked 예외는 커밋된다.
-- 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
+- 기본 설정은 unchecked 예외(`RuntimeException`)에서만 롤백한다. checked 예외에서도 롤백하려면 롤백 규칙으로 그 예외를 지정해야 한다.
+- 같은 클래스 안에서 직접 부르는 호출은 프록시를 거치지 않아 트랜잭션이 적용되지 않으므로, 트랜잭션 메서드는 다른 빈에서 부르기를 권한다.
 - 트랜잭션 안에서 외부 API처럼 오래 걸리는 호출을 하면 그동안 DB 커넥션을 잡고 있게 되므로 피하기를 권한다.',
  '은행 송금을 떠올려 보세요. 내 계좌에서 돈이 빠지고 친구 계좌에 돈이 들어가야 송금이 끝나요. 만약 빼는 것만 되고 넣는 게 실패하면 돈이 사라지겠죠. 그래서 두 일을 하나로 묶어 "둘 다 되거나, 둘 다 안 된 것으로" 처리해요. 이 묶음을 트랜잭션이라고 해요.
 
 스프링에서는 메서드 위에 `@Transactional`을 붙이기만 하면 이 묶음 처리를 스프링이 대신 해 줘요. 트랜잭션을 시작하고 끝내는 코드를 내가 직접 쓰지 않아도 돼요.
 
 ## 용어
-- 트랜잭션: 여러 작업을 하나로 묶어 전부 성공하거나 전부 취소되게 하는 단위예요.
-- 커밋: 묶음 안의 변경을 확정하는 거예요.
-- 롤백: 묶음 안의 변경을 모두 되돌리는 거예요.
-- 선언적: "어떻게"를 코드로 쓰지 않고 "이렇게 해 줘"라고 표시만 하는 방식이에요.
+- 롤백: 현재 트랜잭션을 되돌리는 것으로, 어떤 예외가 자동 롤백을 일으킬지는 롤백 규칙으로 정해요.
+- 선언적: 롤백 규칙 같은 트랜잭션 동작을 자바 코드가 아니라 설정으로 적어 두는 방식이에요.
 
 ## 언제 보게 되나요
-AI가 만든 서비스 클래스에서 저장·수정·삭제를 여러 번 하는 메서드 위에 `@Transactional`이 붙어 있는 것을 자주 봐요.', '## 핵심
+저장·수정·삭제를 여러 번 하는 서비스 메서드 위에서 `@Transactional`을 보게 돼요.', '## 핵심
 - 스프링의 선언적 트랜잭션 관리는 스프링 AOP로 구현된다. 트랜잭션 애스펙트 코드는 프레임워크에 들어 있어서 AOP 개념을 몰라도 쓸 수 있다.
 - 트랜잭션 동작은 개별 메서드 수준까지 지정할 수 있고, EJB 같은 특별한 클래스가 아니라 어떤 클래스에도 적용할 수 있다.
 - JTA 트랜잭션이든 JDBC·JPA·Hibernate의 로컬 트랜잭션이든 설정만 바꿔 같은 방식으로 쓴다.
 
 ## 순서
 1. 호출이 들어오면 트랜잭션 애스펙트가 먼저 트랜잭션을 연다.
-2. 실제 메서드 본문이 실행된다.
-3. 정상으로 끝나면 커밋한다.
-4. unchecked 예외가 나면 롤백한다.
+2. 실제 메서드 본문이 실행되고, 정상으로 끝나면 커밋한다.
+3. unchecked 예외가 나면 롤백한다.
 
-애스펙트가 메서드를 감싸기 때문에 본문보다 먼저 시작하고 본문이 끝난 뒤에 결과를 결정할 수 있다.
+트랜잭션 애스펙트가 메서드 호출을 감싸는 AOP advice로 동작하기 때문에, 본문보다 먼저 시작하고 본문이 끝난 뒤에 커밋·롤백을 정할 수 있다.
 
 ## 주의
 - 스프링의 기본 동작은 EJB 관례를 따라 unchecked 예외에서만 자동 롤백한다. checked 예외에서도 롤백해야 한다면 롤백 규칙(`@Transactional(rollbackFor = ...)`)으로 그 예외를 지정한다.
@@ -2459,6 +3423,92 @@ public class OrderService {
     }
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative.html'),
+
+-- data/seed/concepts/spring/value-annotation.md
+('@Value로 설정 값 주입', 'spring', 'BEGINNER',
+ '`@Value("${키}")`는 application.properties 같은 외부 설정 값을 빈의 생성자 파라미터나 필드에 넣는다. `${키:기본값}`으로 기본값을 주고, `#{...}`로 SpEL 식을 계산할 수도 있다.',
+ '`@Value`는 코드 밖 설정 파일에 적어 둔 값을 꺼내 와 변수에 채워 주는 쪽지 같아요. 값이 바뀌어도 코드를 고치지 않고 설정 파일만 바꾸면 돼요.', '`@Value("${app.key}")`를 생성자 파라미터나 필드에 붙이면 프로퍼티 값을 주입하고, `${app.key:기본값}`으로 기본값을, `#{...}`로 SpEL 계산 값을 넣는다. 문자열은 `ConversionService`가 대상 타입으로 바꾼다.', '`@Value`는 키 하나를 주입 지점에 바로 묶어 가볍게 쓰는 대신, 키 이름이 코드 곳곳에 흩어진다. 못 찾은 키를 시작 단계에서 실패시킬지 글자 그대로 넣을지는 `PropertySourcesPlaceholderConfigurer` 유무로 갈린다.',
+ '## 핵심
+- `@Value("${catalog.name}")`는 외부 설정에서 `catalog.name` 값을 찾아 주입한다.
+- `${catalog.name:defaultCatalog}`처럼 콜론 뒤에 기본값을 줄 수 있다.
+- 문자열 값은 `int`·`Integer` 같은 단순 타입으로 자동 변환되고, 쉼표로 나눈 값은 `String[]`으로 바뀐다.
+- `#{...}` 안에 SpEL 식을 쓰면 값이 실행 시점에 계산된다.
+
+## 주의
+- 스프링의 기본 값 해석기는 관대해서, 키를 못 찾으면 `${catalog.name}` 글자 그대로를 값으로 넣는다. 엄격하게 막으려면 `PropertySourcesPlaceholderConfigurer` 빈을 선언한다.
+- 스프링 부트는 `PropertySourcesPlaceholderConfigurer` 빈을 기본으로 구성해 application.properties·application.yml에서 값을 읽는다.
+- 같은 접두사의 설정이 여러 개라면 `@ConfigurationProperties`로 묶어 받는 편이 관리하기 쉽다.
+- 비밀 키 값은 설정 파일에 직접 적기보다 환경변수에서 읽어 오기를 권한다.',
+ '식당 주방을 떠올려 보세요. 요리사는 레시피(코드)를 외우고 있지만, 오늘의 메뉴 가격은 벽에 붙은 메뉴판(설정 파일)을 보고 말하죠. 가격이 바뀌면 레시피가 아니라 메뉴판만 고쳐요. `@Value`가 바로 "메뉴판에서 이 줄을 읽어 와"라는 표시예요.
+
+`@Value("${catalog.name}")`라고 쓰면 설정 파일에서 `catalog.name` 줄을 찾아 그 값을 넣어 줘요. `${catalog.name:defaultCatalog}`처럼 콜론 뒤에 값을 적으면, 줄이 없을 때 쓸 기본값이 돼요. `"30"`처럼 글자로 적힌 값도 `int` 변수라면 숫자로 바꿔 넣어 줘요.
+
+## 용어
+- 설정 파일(application.properties): `키=값` 모양으로 앱 설정을 적어 두는 파일이에요. 스프링 부트는 application.yml도 읽어요.
+- 자리 표시자(placeholder): `${...}`처럼 "여기에 설정 값을 채워 줘"라고 비워 둔 자리예요.
+- 주입: 스프링이 값이나 객체를 대신 넣어 주는 일이에요.
+- SpEL: `#{...}` 안에 쓰는 스프링 표현식 언어예요. 간단한 계산을 할 수 있어요.
+
+## 언제 보게 되나요
+로그인 기능을 만들면 JWT 비밀 키나 토큰 만료 시간을 `@Value("${jwt.secret}")`처럼 받아 오는 코드가 나와요. 그 키가 설정 파일 어디에 있는지 찾아보면 흐름이 보여요.', '## 핵심
+- 생성자 파라미터에 붙이는 형태가 문서 예제의 기본 모양이다: `MovieRecommender(@Value("${catalog.name}") String catalog)`.
+- `${key:default}`는 키가 없을 때 기본값을 쓴다.
+- 스프링의 `BeanPostProcessor`가 내부에서 `ConversionService`로 문자열을 대상 타입으로 바꾼다. 직접 만든 타입으로 바꾸려면 컨버터를 등록한 `ConversionService` 빈을 제공한다.
+- `#{systemProperties[''user.catalog''] + ''Catalog''}`처럼 SpEL을 쓰면 실행 시점에 계산되고, `#{{''Thriller'': 100}}`처럼 맵 같은 구조도 만들 수 있다.
+
+## 순서
+1. 설정 소스(스프링 부트라면 application.properties·application.yml)가 준비된다.
+2. 빈을 만들 때 `${...}` 자리 표시자를 설정 값으로 푼다.
+3. 풀린 문자열을 파라미터 타입으로 변환해 넣는다.
+
+변환은 값이 풀린 다음에 일어난다. 그래서 키를 못 찾았을 때 무엇을 넣느냐(글자 그대로인지, 실패인지)가 변환 결과에도 영향을 준다.
+
+## 주의
+- 기본 해석기는 못 찾은 키를 `${catalog.name}` 글자 그대로 넣는다. `PropertySourcesPlaceholderConfigurer` 빈이 있으면 풀 수 없는 `${}`가 하나라도 있을 때 초기화가 실패한다.
+- 자바 설정으로 `PropertySourcesPlaceholderConfigurer`를 등록할 때 `@Bean` 메서드는 `static`이어야 한다.', '## 설계 의도
+`@Value`는 주입 지점마다 키를 직접 적는 방식이라 설정 클래스 없이 바로 쓸 수 있다. 대신 같은 키가 여러 클래스에 문자열로 흩어지고, 타입 변환은 `ConversionService`에 맡긴다.
+
+## 다른 선택지
+- 못 찾은 키를 시작 단계에서 잡고 싶다면 `PropertySourcesPlaceholderConfigurer`를 둔다. 스프링 부트는 이 빈을 기본으로 구성한다.
+- `setPlaceholderPrefix()`·`setValueSeparator()`·`setEscapeCharacter()`로 자리 표시자 문법을 바꿀 수 있다.
+- 같은 접두사의 값이 여러 개면 `@ConfigurationProperties`로 한 객체에 묶는 편이 키 관리와 검증에 낫다.
+
+## 위험
+- 부트를 쓰지 않는 구성에서 해석기가 관대하면, 키 오타가 `${...}` 문자열로 그대로 들어가 늦게서야 드러난다.
+- SpEL은 실행 시점에 계산되므로 식이 길어질수록 설정 값의 출처를 따라가기 어렵다. 계산은 짧게 두기를 권한다.',
+ 'import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+class JwtSettings {
+    private final String secret;
+    private final int expireMinutes;
+    private final String[] allowedOrigins;
+    private final Map<String, Integer> quizCountByLevel;
+
+    JwtSettings(
+            @Value("${app.jwt.secret}") String secret,                // 키가 없으면 부트에서는 시작 실패
+            @Value("${app.jwt.expire-minutes:30}") int expireMinutes, // 없으면 30, 문자열을 int로 변환
+            @Value("${app.cors.origins}") String[] allowedOrigins,     // 쉼표로 나눈 값 → 배열
+            @Value("#{{''BEGINNER'': 3, ''JUNIOR'': 5}}") Map<String, Integer> quizCountByLevel) { // SpEL
+        this.secret = secret;
+        this.expireMinutes = expireMinutes;
+        this.allowedOrigins = allowedOrigins;
+        this.quizCountByLevel = quizCountByLevel;
+    }
+
+    int expireMinutes() { return expireMinutes; }
+    boolean allows(String origin) { return java.util.Arrays.asList(allowedOrigins).contains(origin); }
+    int quizCount(String level) { return quizCountByLevel.getOrDefault(level, 3); }
+    boolean hasSecret() { return !secret.isBlank(); }
+}
+
+# application.properties (비밀 값은 환경변수에서 읽는다)
+app.jwt.secret=${JWT_SECRET}
+app.cors.origins=http://localhost:5173,https://vibenote.example
+# app.jwt.expire-minutes 는 적지 않아 기본값 30이 쓰인다',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/value-annotations.html'),
 
 -- ───────────── web ─────────────
 
@@ -2542,7 +3592,7 @@ AI가 만든 Vue 코드에서 서버에 데이터를 요청하는 함수를 읽�
 - 검증 API 타입은 `jakarta.validation` 패키지에 있다 (`jakarta.validation.Validator`, `jakarta.validation.ConstraintValidator`). AI가 다른 패키지를 import한 코드를 내놓으면 이 이름부터 확인해 보자.
 
 ## 주의
-- 서비스 메서드를 검증하려면 대상 클래스에 `@Validated`를 붙여야 한다. AI 코드에서 자주 빠진다.
+- 서비스 메서드를 검증하려면 대상 클래스에 `@Validated`를 붙여야 한다. 메서드 파라미터에 제약만 있고 클래스에 `@Validated`가 없으면 빠뜨리지 않았는지 확인한다.
 - 메서드 검증은 프록시를 거치므로 메서드·접근자로 호출해야 하고, 직접 필드 접근으로는 동작하지 않는다.
 - 입력 형식은 DTO 제약으로, "이미 가입된 이메일" 같은 비즈니스 규칙은 Service에서 확인하는 편이 역할이 잘 나뉜다.',
  '놀이기구 입구에 "키 120cm 이상" 표지판이 붙어 있으면, 직원은 표지판에 적힌 대로만 확인하면 돼요. Bean Validation도 같아요. 데이터를 담는 클래스의 필드 위에 "비어 있으면 안 됨", "64자 이하", "0 이상" 같은 규칙을 애너테이션으로 붙여 두면, 검증기가 그 규칙대로 값을 검사해요. 규칙을 if 문으로 여기저기 흩어 쓰지 않아도 되고, 규칙이 필드 바로 옆에 있어 읽기도 쉬워요.
@@ -2728,6 +3778,210 @@ public class CorsConfig implements WebMvcConfigurer {
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html'),
 
+-- data/seed/concepts/web/custom-validator.md
+('커스텀 검증 애너테이션 (ConstraintValidator)', 'web', 'JUNIOR',
+ '기본 제약(`@NotBlank` 등)으로 표현할 수 없는 규칙은 `@Constraint` 애너테이션과 `ConstraintValidator` 구현 한 쌍으로 직접 만든다. 스프링이 검증기를 만들어 주므로 다른 빈을 주입받아 쓸 수 있다.',
+ '커스텀 검증 애너테이션은 기본 검사 도장으로는 부족할 때 우리 서비스만의 검사 도장을 새로 파는 일이에요. 도장(애너테이션)과 실제로 확인하는 검사원(검증기)을 한 쌍으로 만들어요.', '`@Constraint(validatedBy = XxxValidator.class)`를 붙인 애너테이션을 만들고 `ConstraintValidator<A, T>`의 `isValid`를 구현한다. 스프링이 검증기를 만들기 때문에 생성자로 다른 빈을 주입받을 수 있다.', '제약 선언과 검사 구현을 분리해 같은 규칙을 DTO 필드와 메서드 파라미터 어디에나 붙이게 했다. 검증기를 스프링 빈처럼 만들어 저장소 조회 같은 규칙도 넣을 수 있지만, 메서드 검증은 프록시를 거친 호출에서만 동작한다.',
+ '## 핵심
+- 제약 하나는 두 부분으로 이뤄진다: 제약과 속성을 선언하는 `@Constraint` 애너테이션, 실제 검사를 하는 `jakarta.validation.ConstraintValidator` 구현.
+- `@Constraint(validatedBy = ...)`가 구현 클래스를 가리키고, 실행 중 제약 애너테이션을 만나면 `ConstraintValidatorFactory`가 그 구현을 만든다.
+- `LocalValidatorFactoryBean`은 기본으로 `SpringConstraintValidatorFactory`를 구성해 스프링이 검증기를 만들게 하므로, 검증기도 다른 빈처럼 의존성을 주입받는다.
+- 서비스 메서드의 파라미터를 검사하려면 `MethodValidationPostProcessor`를 두고 대상 클래스에 `@Validated`를 붙인다.
+
+## 주의
+- 스프링 메서드 검증은 AOP 프록시에 기대므로 프록시를 거친 메서드 호출만 검사된다. 필드에 직접 접근하면 동작하지 않는다.
+- 스프링 MVC는 같은 메서드 검증을 AOP 없이 기본으로 지원한다.
+- 기본 오류 메시지는 `MessageSource` 메시지 파일에 오류 코드로 키를 적어 바꿀 수 있다.',
+ '놀이공원 입구에는 "키 120cm 이상" 같은 기본 표지판이 있죠. 그런데 "올해 연간 회원권이 있는 사람만" 같은 규칙은 표지판만으로는 확인할 수 없어서, 회원 명단을 볼 수 있는 직원이 필요해요. 커스텀 검증 애너테이션이 그 역할이에요. 표지판(애너테이션)을 붙여 두면 직원(검증기)이 실제로 확인해요.
+
+스프링에서는 그 직원이 다른 부품을 넘겨받을 수 있어요. 그래서 "목록에 있는 카테고리인지" 같은 확인도 할 수 있어요.
+
+## 용어
+- 검증(validation): 들어온 값이 규칙에 맞는지 확인하는 일이에요.
+- Bean Validation: `@NotBlank`·`@Size`처럼 애너테이션으로 규칙을 선언하는 자바 표준이에요.
+- 제약(constraint): `@NotBlank`처럼 값이 지켜야 할 규칙 하나예요.
+- 검증기(validator): 그 규칙을 실제로 검사하는 클래스예요.
+- 의존성 주입: 스프링이 필요한 부품을 객체에 대신 넣어 주는 일이에요.
+
+## 언제 보게 되나요
+요청 DTO에 `@ValidCategory`처럼 처음 보는 애너테이션이 붙어 있으면, 그 이름으로 `ConstraintValidator`를 구현한 클래스를 찾아보세요. 실제 규칙은 그 클래스의 `isValid` 메서드에 있어요.', '## 핵심
+- 애너테이션에 `@Constraint(validatedBy = AllowedCategoryValidator.class)`와 `@Target`·`@Retention(RUNTIME)`을 붙인다.
+- 검증기는 `ConstraintValidator<AllowedCategory, String>`을 구현하고 `isValid(value, context)`에서 참·거짓을 돌려준다.
+- 스프링이 검증기를 만들므로 문서 예제처럼 `@Autowired` 필드나 생성자로 다른 빈을 받을 수 있다.
+- 컨트롤러에서는 `@Valid @RequestBody`로 DTO를 검사하고, 서비스 메서드는 클래스에 `@Validated`를 붙여 파라미터를 검사한다.
+
+## 순서
+1. 요청 DTO나 메서드 파라미터에 붙은 제약 애너테이션을 만난다.
+2. `ConstraintValidatorFactory`(스프링에서는 `SpringConstraintValidatorFactory`)가 `validatedBy`에 적힌 검증기를 만든다. 이때 의존성이 주입된다.
+3. `isValid`가 불려 결과가 위반 목록으로 모인다.
+4. 메서드 검증에서는 기본으로 `ConstraintViolationException`이 던져진다.
+
+검증기가 스프링을 거쳐 만들어지기 때문에 2단계에서 주입이 가능하다. 그래서 검증기를 직접 `new`로 만들지 않고 애너테이션으로만 연결한다.
+
+## 주의
+- `MethodValidationPostProcessor`의 `setAdaptConstraintViolations(true)`를 켜면 `ConstraintViolationException` 대신 파라미터별로 묶은 `MethodValidationException`이 던져진다.
+- 같은 클래스 안에서 자기 메서드를 부르면 프록시를 거치지 않아 메서드 검증이 일어나지 않는다.', '## 설계 의도
+선언(`@Constraint`)과 구현(`ConstraintValidator`)을 나눠, 도메인 모델에는 규칙의 이름만 남기고 검사 로직은 교체 가능한 클래스로 뺐다. 스프링은 `SpringConstraintValidatorFactory`로 검증기 생성을 맡아 주입을 열어 줬다. 대가는 검증기가 다른 빈에 기대면 그 규칙을 스프링 밖에서 단독으로 쓰기 어려워진다는 점이다.
+
+## 다른 선택지
+- Bean Validation API를 직접 쓰려면 `jakarta.validation.Validator`를, 스프링 `Errors`에 `FieldError`로 받으려면 `org.springframework.validation.Validator`를 주입받는다. `LocalValidatorFactoryBean`이 둘 다 구현한다.
+- 메서드 검증 예외를 다루기 쉽게 하려면 `setAdaptConstraintViolations(true)`로 `MethodValidationException`을 받는다. 파라미터별 `ParameterValidationResult`로 오류가 묶인다.
+- 스프링 MVC 컨트롤러라면 AOP 없이 기본 메서드 검증을 쓸 수 있다.
+
+## 위험
+- 메서드 검증은 JDK 동적 프록시나 CGLIB 프록시에 기대므로, 프록시를 거치지 않는 호출이나 필드 직접 접근에서는 검사가 빠진다.
+- 검증기 안에서 저장소를 조회하면 검사마다 외부 호출이 생긴다. 규칙이 무거우면 서비스 로직으로 옮길지 따져 보기를 권한다.',
+ 'import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Payload;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.util.Set;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@Target({ElementType.FIELD, ElementType.PARAMETER})
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = AllowedCategoryValidator.class)
+@interface AllowedCategory {
+    String message() default "지원하지 않는 카테고리입니다";
+    Class<?>[] groups() default {};
+    Class<? extends Payload>[] payload() default {};
+}
+
+@Component
+class CategoryRegistry {
+    private final Set<String> names = Set.of("java", "spring", "web");
+    boolean exists(String name) { return names.contains(name); }
+}
+
+// 스프링이 만들어 주므로 다른 빈을 생성자로 받을 수 있다
+class AllowedCategoryValidator implements ConstraintValidator<AllowedCategory, String> {
+    private final CategoryRegistry registry;
+    AllowedCategoryValidator(CategoryRegistry registry) { this.registry = registry; }
+
+    @Override
+    public boolean isValid(String value, ConstraintValidatorContext context) {
+        return value == null || registry.exists(value); // null 검사는 @NotBlank에 맡긴다
+    }
+}
+
+record CardRequest(@NotBlank String name, @NotBlank @AllowedCategory String category) {}
+
+@RestController
+class CardController {
+    @PostMapping("/api/cards")
+    String create(@Valid @RequestBody CardRequest request) { return request.name(); }
+}
+
+@Service
+@Validated // 스프링 메서드 검증 대상: 프록시를 거친 호출만 검사한다
+class CardService {
+    public String move(@AllowedCategory String category, @NotBlank String name) { return category + "/" + name; }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html'),
+
+-- data/seed/concepts/web/dispatcher-servlet.md
+('DispatcherServlet 요청 처리 흐름', 'web', 'JUNIOR',
+ '스프링 MVC는 프런트 컨트롤러 패턴을 따른다. 모든 요청을 서블릿 하나인 `DispatcherServlet`이 먼저 받고, 요청 매핑·뷰 결정·예외 처리 같은 실제 일은 스프링 설정에서 찾은 위임 컴포넌트에 맡긴다.',
+ '`DispatcherServlet`은 큰 회사의 안내 데스크 같아요. 모든 방문객(요청)이 먼저 여기로 와서, 담당 부서(컨트롤러)로 안내받아요.', '`DispatcherServlet`은 서블릿 컨테이너에 등록된 중앙 서블릿으로, 스프링 설정에서 찾은 위임 컴포넌트를 이용해 요청을 처리할 핸들러를 고르고 뷰 결정과 예외 처리를 맡긴다.', '처리 순서는 서블릿 하나에 고정하고 각 단계는 교체 가능한 위임 컴포넌트로 뺀 설계다. 덕분에 설정만으로 흐름을 바꿀 수 있지만, 요청 하나가 어떤 컴포넌트를 거쳤는지는 코드만 봐서는 드러나지 않는다.',
+ '## 핵심
+- `DispatcherServlet`은 요청 처리의 공통 알고리즘을 제공하는 중앙 서블릿이고, 실제 작업은 설정으로 바꿀 수 있는 위임 컴포넌트가 한다.
+- 다른 서블릿처럼 서블릿 명세에 따라 자바 설정이나 `web.xml`로 선언하고 URL에 매핑해야 한다.
+- 등록된 뒤에는 스프링 설정에서 요청 매핑, 뷰 결정, 예외 처리 등에 필요한 위임 컴포넌트를 찾는다.
+- 스프링 부트는 다른 순서로 시작한다. 스프링 설정으로 자신과 내장 서블릿 컨테이너를 띄우고, 설정에서 찾은 `Filter`·`Servlet` 선언을 컨테이너에 등록한다.
+
+## 주의
+- 스프링 부트 프로젝트에서는 `DispatcherServlet`을 직접 등록하는 코드를 보통 쓰지 않는다. 옛 예제의 `WebApplicationInitializer`·`web.xml`은 부트 없이 구성할 때의 방식이다.
+- `@RestController` 메서드는 서블릿이 아니다. 요청은 먼저 `DispatcherServlet`으로 들어오고, 위임 컴포넌트를 거쳐 컨트롤러 메서드에 닿는다고 이해하면 흐름을 따라가기 쉽다.',
+ '큰 병원에 가면 먼저 접수 창구에 들러요. 접수 직원은 직접 진료하지 않아요. 증상을 듣고 어느 과로 갈지 정해 주고, 진료가 끝나면 결과를 받아 안내해 줘요. `DispatcherServlet`이 바로 이 접수 창구예요.
+
+브라우저나 프론트엔드가 보낸 요청은 모두 이 서블릿 하나로 먼저 들어와요. 이 서블릿은 "이 주소는 어느 컨트롤러가 맡지?"를 찾아 일을 넘기고, 문제가 생기면 예외 처리 담당에게 넘겨요. 실제 일은 각 담당이 하고, 접수 창구는 정해진 순서대로 연결만 해요.
+
+## 용어
+- 서블릿(Servlet): 자바 웹 서버에서 HTTP 요청을 받아 응답을 만드는 객체예요.
+- 서블릿 컨테이너: 톰캣처럼 서블릿을 실행하고 요청을 전해 주는 프로그램이에요.
+- 프런트 컨트롤러: 모든 요청을 한 입구에서 먼저 받는 설계 방식이에요.
+- 위임 컴포넌트: 입구가 일을 넘기는 담당 객체들이에요.
+- 매핑: 요청 주소와 그 요청을 처리할 메서드를 짝지어 두는 일이에요.
+
+## 언제 보게 되나요
+오류 로그의 스택 트레이스 중간에 `DispatcherServlet`이 보여요. 내 컨트롤러 메서드가 어떤 경로로 불렸는지 따라갈 때 이 이름이 출발점이 돼요.', '## 핵심
+- `DispatcherServlet`은 공통 처리 알고리즘을 갖고, 요청 매핑·뷰 결정·예외 처리는 스프링 설정에서 찾은 위임 컴포넌트가 맡는다.
+- 부트 없이 구성할 때는 `WebApplicationInitializer`를 구현해 `new DispatcherServlet(context)`를 `servletContext.addServlet(...)`으로 등록하고 `addMapping(...)`으로 URL에 매핑한다. 이 구현은 서블릿 컨테이너가 자동으로 찾는다.
+- `ServletContext` API를 직접 쓰는 대신 `AbstractAnnotationConfigDispatcherServletInitializer`를 상속해 필요한 메서드만 재정의할 수도 있다.
+- 위임 컴포넌트의 구체적인 종류는 같은 문서의 하위 절(Special Bean Types)에서 이어 다룬다. `HandlerMapping`·`HandlerAdapter`·`HandlerExceptionResolver`·`ViewResolver` 같은 이름이 거기서 나온다.
+
+## 순서
+1. 스프링 웹 설정을 담은 `ApplicationContext`를 만든다.
+2. 그 컨텍스트로 `DispatcherServlet`을 만들어 서블릿 컨테이너에 등록하고 URL에 매핑한다.
+3. `DispatcherServlet`이 컨텍스트에서 위임 컴포넌트를 찾는다.
+4. 요청이 오면 요청 매핑으로 처리할 컨트롤러 메서드를 정하고, 예외가 나면 예외 처리 컴포넌트에, 화면이 필요하면 뷰 결정 컴포넌트에 맡긴다.
+
+컨텍스트가 먼저 있어야 3단계에서 위임 컴포넌트를 찾을 수 있으므로, 예제도 컨텍스트를 만든 뒤 서블릿을 만든다.
+
+## 주의
+- 스프링 부트는 이 등록 과정을 스프링 설정으로 대신한다. 부트 프로젝트에 `WebApplicationInitializer`를 따로 추가하기보다 부트 설정을 쓰는 편이 좋다.', '## 설계 의도
+프런트 컨트롤러가 공통 알고리즘만 갖고 실제 일은 설정 가능한 위임 컴포넌트에 맡기는 구조라, 문서 표현대로 유연하고 다양한 작업 흐름을 지원한다. 위임 컴포넌트를 스프링 설정에서 찾으므로 빈을 바꾸면 처리 방식이 바뀐다. 대가는 흐름이 설정에 흩어져 있어 한 요청의 경로를 코드만으로 추적하기 어렵다는 점이다.
+
+## 다른 선택지
+- 부트 없이: `WebApplicationInitializer` 직접 구현, `AbstractAnnotationConfigDispatcherServletInitializer` 상속, 또는 `web.xml` 선언.
+- 프로그래밍 방식이라면 `AnnotationConfigWebApplicationContext` 대신 `GenericWebApplicationContext`를 쓸 수 있다.
+- 스프링 부트: 서블릿 컨테이너 생명주기에 끼어드는 대신 스프링 설정으로 내장 컨테이너를 띄우고 `Filter`·`Servlet` 빈을 등록한다.
+- 리액티브 스택에는 같은 역할을 하는 별도 구성 요소가 있다.
+
+## 위험
+- 부트 프로젝트에 서블릿 컨테이너 방식의 초기화 코드를 섞으면, 시작 순서가 두 갈래가 되어 어느 쪽 설정이 적용되는지 헷갈리기 쉽다. 한 방식으로 맞추기를 권한다.',
+ 'import jakarta.servlet.ServletContext;
+import jakarta.servlet.ServletRegistration;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.WebApplicationInitializer;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.servlet.DispatcherServlet;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+
+// 스프링 부트 없이 구성할 때: 서블릿 컨테이너가 이 클래스를 찾아 시작할 때 부른다
+// (스프링 부트는 이 등록을 스프링 설정으로 대신하므로 이 클래스가 필요 없다)
+class StudyWebInitializer implements WebApplicationInitializer {
+
+    @Override
+    public void onStartup(ServletContext servletContext) {
+        // 1. 위임 컴포넌트를 찾을 스프링 웹 설정
+        AnnotationConfigWebApplicationContext context = new AnnotationConfigWebApplicationContext();
+        context.register(StudyWebConfig.class, HelloController.class);
+
+        // 2. 중앙 서블릿 하나를 만들어 등록하고 모든 경로에 매핑
+        DispatcherServlet dispatcher = new DispatcherServlet(context);
+        ServletRegistration.Dynamic registration = servletContext.addServlet("dispatcher", dispatcher);
+        registration.setLoadOnStartup(1);
+        registration.addMapping("/");
+    }
+}
+
+@Configuration
+@EnableWebMvc
+class StudyWebConfig { }
+
+// 요청 매핑으로 찾아져 실제 일을 맡는 컨트롤러 (GET /hello)
+@RestController
+class HelloController {
+
+    @GetMapping("/hello")
+    String hello() { return "hi"; }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html'),
+
 -- data/seed/concepts/web/fetch-api.md
 ('Fetch API', 'web', 'BEGINNER',
  'Fetch API는 브라우저에서 HTTP 요청을 보내는 표준 함수 fetch()다. Promise를 반환하므로 async/await와 함께 쓴다. axios 같은 라이브러리도 내부 개념은 같다.',
@@ -2805,15 +4059,17 @@ AI가 만든 프론트엔드 코드에서 목록을 불러오거나 글을 저�
 -- data/seed/concepts/web/filter-interceptor.md
 ('필터와 인터셉터', 'web', 'SENIOR',
  '서블릿 `Filter`는 나머지 필터 체인과 대상 서블릿 처리의 앞뒤에 공통 로직을 끼워 넣고, spring-web은 CORS·URL 처리 같은 필터를 기본 제공한다. 컨트롤러 단위로 끼어들 일은 인터셉터에 맡기는 편이 구분하기 쉽다.',
- '필터와 인터셉터는 건물 정문 보안 검색대와 각 층 사무실 앞 안내원 같은 거예요. 둘 다 요청이 목적지에 닿기 전에 공통으로 확인할 일을 한곳에서 맡아요.', '스프링 MVC 문서는 CORS 처리용 `CorsFilter`, 경로 끝 슬래시를 다루는 `UrlHandlerFilter` 같은 서블릿 필터를 제공한다. 직접 만들 때는 스프링 빈 수명주기와 묶이는 `GenericFilterBean`이나 요청당 한 번만 도는 `OncePerRequestFilter`를 기반 클래스로 쓴다.', '공통 처리를 필터와 인터셉터 두 층에 나눠 둘 수 있게 해 각 일을 알맞은 단계에 놓게 했지만, 스프링 시큐리티 필터 체인과의 순서를 잘못 잡으면 CORS 같은 처리가 의도대로 돌지 않는다.',
+ '필터와 인터셉터는 건물 정문 보안 검색대와 각 층 사무실 앞 안내원 같은 거예요. 둘 다 요청이 목적지에 닿기 전에 공통으로 확인할 일을 한곳에서 맡아요.', '필터는 `OncePerRequestFilter`의 `doFilterInternal`에서 `chain.doFilter` 앞뒤로, 인터셉터는 `HandlerInterceptor`의 `preHandle`·`postHandle`·`afterCompletion`으로 끼어든다. 요청은 필터 → `DispatcherServlet` → 인터셉터 → 컨트롤러 순서로 들어간다.', '필터는 서블릿 전체를 감싸 스프링 시큐리티보다 앞선 처리까지 맡을 수 있지만 어느 핸들러가 처리할지 모르고, 인터셉터는 핸들러를 알지만 `DispatcherServlet` 안에서만 돈다. 그래서 일마다 층과 필터 순서를 함께 정해야 한다.',
  '## 핵심
-- 필터는 나머지 필터 체인과 대상 서블릿 처리의 앞과 뒤에서 실행된다.
-- 필터: 인코딩, 보안(스프링 시큐리티 필터 체인), 요청 로깅처럼 스프링 MVC 바깥에서도 필요한 일.
-- 스프링 부트에서는 `Filter`를 빈으로 선언하면 부트가 등록해 준다.
+- 필터(`jakarta.servlet.Filter`)는 서블릿 API의 부품으로, 나머지 필터 체인과 대상 서블릿 처리의 앞과 뒤에서 실행된다. 스프링 MVC에서 그 대상 서블릿은 `DispatcherServlet`이다.
+- 인터셉터(`HandlerInterceptor`)는 `DispatcherServlet` 안에서 컨트롤러 호출 앞뒤에 끼어든다. 메서드는 `preHandle`·`postHandle`·`afterCompletion` 세 개다.
+- 요청은 필터 → `DispatcherServlet` → `preHandle` → 컨트롤러 → `postHandle` → `afterCompletion` 순서로 지나간다.
+- 스프링 부트에서는 `Filter`를 빈으로 선언하면 부트가 등록해 준다. 인터셉터는 보통 `WebMvcConfigurer.addInterceptors`에서 경로 패턴과 함께 등록한다.
 
 ## 주의
-- `FilterRegistrationBean`으로 등록할 때는 `ForwardedHeaderFilter`처럼 비동기·오류 처리에도 걸려야 하는 필터에 `DispatcherType.ASYNC`·`DispatcherType.ERROR`를 `REQUEST`와 함께 넣는다.
-- 요청을 감싸 바꾸는 `ForwardedHeaderFilter`는 `RequestContextFilter` 같은 다른 필터보다 앞에 둬야 뒤쪽 처리기가 바뀐 요청을 본다.',
+- 필터는 나머지 필터 체인과 대상 서블릿 처리의 앞뒤를 감싸므로, 요청을 막을 때가 아니면 `chain.doFilter(request, response)`를 꼭 부르기를 권한다.
+- `preHandle`이 `false`를 돌려주면 컨트롤러가 불리지 않는다. 막을 때는 상태 코드 같은 응답을 직접 써 주는 편이 좋다.
+- 스프링 시큐리티와 함께 CORS를 다룰 때는 인터셉터 대신 내장 `CorsFilter`를 시큐리티 필터 체인보다 앞에 둔다.',
  '큰 회사 건물을 떠올려 보세요. 정문 보안 검색대는 누가 어느 층에 가든 모든 방문객을 똑같이 확인해요. 반면 층마다 있는 안내원은 "이 사무실에 온 사람"만 보고 필요한 안내를 해 주죠. 필터가 정문 검색대, 인터셉터가 층별 안내원에 가까워요.
 
 둘 다 요청이 컨트롤러에 닿기 전후로 끼어들어 공통 작업을 하게 해 줘요. 다른 출처에서 온 요청을 허용할지 정하는 일(CORS)이나 주소 끝의 `/`를 정리하는 일을 컨트롤러마다 따로 쓰지 않고 한곳에 맡길 수 있어요.
@@ -2825,48 +4081,89 @@ AI가 만든 프론트엔드 코드에서 목록을 불러오거나 글을 저�
 
 ## 언제 보게 되나
 스프링 부트 프로젝트에서는 `Filter`를 빈으로 선언만 해도 부트가 등록해 줘요. 그래서 설정 클래스에 필터 빈이 보이면 이 이야기예요. AI 코드에서 공통 처리를 발견하면 필터인지 인터셉터인지부터 확인해 보세요.', '## 핵심
-- 스프링 MVC는 컨트롤러 애너테이션으로 세밀한 CORS 설정을 지원한다. 다만 스프링 시큐리티와 함께 쓸 때는 내장 `CorsFilter`에 기대고, 이 필터를 시큐리티 필터 체인보다 앞에 두는 것이 권장된다.
-- 예전에는 스프링 MVC가 URL 끝 슬래시(`/users/`와 `/users`)를 같은 경로로 매칭했다. 이 기능은 보안상 이유로 6.0에서 deprecated, 7.0에서 제거되었고 `UrlHandlerFilter`가 더 안전한 대안이다.
+- 필터를 직접 만들 때는 스프링 빈 수명주기와 묶이는 `GenericFilterBean`이나, REQUEST 디스패치에서 한 번만 실행되고 FORWARD 디스패치는 건너뛰는 `OncePerRequestFilter`를 상속한다. `doFilterInternal` 안의 `chain.doFilter(req, res)` 줄이 ''앞''과 ''뒤''의 경계다.
+- 인터셉터는 `HandlerInterceptor`를 구현하고 `addInterceptors`에서 `addPathPatterns("/api/**")`처럼 걸 경로를 고른다. 세 메서드에는 처리할 핸들러가 `handler` 인자로 들어온다.
 
-## 나누는 기준
-1. 인증 전에 끝나야 하는 일(CORS 사전 요청 응답 같은 것)은 필터에 두고, 시큐리티 체인보다 앞에 놓는다.
-2. 요청 경로를 정리하는 일(끝 슬래시 처리)도 매칭 전에 일어나야 하므로 필터에서 한다.
-3. 컨트롤러마다 다르게 다룰 일은 인터셉터 쪽에 두는 편이 찾기 쉽다.
+## 순서
+1. 필터들이 차례로 `chain.doFilter` 앞부분을 실행한다.
+2. 마지막 필터 다음에 `DispatcherServlet`이 요청을 받아 처리할 컨트롤러 메서드를 찾는다.
+3. 인터셉터의 `preHandle`이 실행된다. `true`면 계속하고 `false`면 여기서 멈춘다.
+4. 컨트롤러 메서드가 실행된다.
+5. 컨트롤러가 예외 없이 끝나면 `postHandle`이 실행된다.
+6. 요청 처리가 모두 끝나면 `afterCompletion`이 실행된다. 예외가 났다면 `ex` 인자로 받는다.
+7. 필터들이 `chain.doFilter` 다음 줄(뒷부분)을 거꾸로 된 차례로 실행한다.
 
-끝 슬래시를 필터에서 먼저 지우는 이유는 URL 기반 인가 판단과 요청 매핑이 서로 다른 경로를 보지 않게 하려는 것이다. CORS를 인터셉터나 컨트롤러에만 두면, 시큐리티가 먼저 막은 요청에는 CORS 헤더가 붙지 않는다.
+## 왜 이 순서인가
+필터는 서블릿 바깥에 있어서 아직 어느 컨트롤러가 처리할지 모른다. 인터셉터는 `DispatcherServlet`이 핸들러를 고른 뒤에 불리므로 경로 패턴별로 걸 수 있다. 그래서 인코딩·보안·CORS처럼 스프링 MVC 바깥에서도 필요한 일은 필터에, 특정 API 묶음에만 필요한 일은 인터셉터에 두기를 권한다.
 
 ## 주의
-- `UrlHandlerFilter`는 경로 패턴마다 308 리다이렉트(`redirect`)로 돌려보낼지, 요청을 감싸 슬래시 없는 경로로 보이게 할지(`wrapRequest`) 고른다.
-- `ShallowEtagHeaderFilter`는 응답 내용의 해시가 `If-None-Match`와 같으면 304를 돌려주지만, 응답은 매번 끝까지 만들므로 대역폭만 아끼고 CPU는 아끼지 못한다.', '필터는 나머지 필터 체인과 서블릿 전체를 앞뒤로 감싸므로, 문서는 CORS와 끝 슬래시 처리를 이 층의 필터(`CorsFilter`, `UrlHandlerFilter`)로 제공한다.
+- 걸린 시간처럼 앞뒤를 잇는 값은 예제처럼 `preHandle`에서 요청 속성에 넣고 `afterCompletion`에서 꺼내는 편이 안전하다. `postHandle`은 예외가 나면 불리지 않는다.
+- 부트에서 `FilterRegistrationBean`으로 등록한 필터가 비동기·오류 처리에도 걸려야 하면 `DispatcherType.ASYNC`·`ERROR`를 `REQUEST`와 함께 넣는다.', '## 설계 의도
+서블릿 필터는 나머지 필터 체인과 서블릿 전체를 앞뒤로 감싸는 가장 바깥 층이라, 핸들러 정보 없이 모든 요청을 한곳에서 다룬다. 인터셉터는 핸들러가 정해진 뒤에 돌지만 `DispatcherServlet`을 거친 요청만 본다. 두 층을 나눈 덕분에 일마다 필요한 정보와 범위에 맞는 위치를 고를 수 있다.
 
-### CORS: 어노테이션 대 필터
-컨트롤러 애너테이션 방식은 핸들러 단위로 세밀하지만, 스프링 시큐리티가 앞에 있으면 그 설정에 닿기 전에 요청이 처리될 수 있다. 그래서 시큐리티를 쓸 때는 `CorsFilter`를 시큐리티 필터 체인 앞에 두는 쪽이 권장된다.
+## 다른 선택지
+- CORS: 스프링 MVC는 컨트롤러 애너테이션으로 세밀한 CORS 설정을 지원하지만, 스프링 시큐리티와 함께 쓸 때 문서는 시큐리티 필터 체인보다 앞에 둔 내장 `CorsFilter`에 기대라고 권한다.
+- 끝 슬래시: 스프링 MVC의 끝 슬래시 매칭은 보안상 이유로 6.0에서 deprecated, 7.0에서 제거되었다. 대신 `UrlHandlerFilter`가 필터 층에서 끝 슬래시를 지워, URL 기반 인가 판단과 요청 매핑이 같은 경로를 보게 한다.
+- 기반 클래스: `OncePerRequestFilter`는 ASYNC·ERROR 디스패치에 관여할지도 정할 수 있어, 한 요청에 여러 디스패치가 생기는 경우에 고르기 좋다.
 
-### 끝 슬래시: 프레임워크 매칭 대 명시적 필터
-끝 슬래시를 매칭 단계에서 너그럽게 받아 주던 기능은 보안상 이유로 deprecated를 거쳐 7.0에서 제거됐다. 경로를 하나로 정리하는 일을 `UrlHandlerFilter`라는 명시적 필터로 옮긴 것이다. 경로 패턴별로 리다이렉트할지 요청을 감쌀지 필터 설정에 적으므로, 어떤 경로를 어떻게 바꾸는지가 설정에 드러난다.
+## 위험
+- 요청을 감싸 바꾸는 `ForwardedHeaderFilter`는 `RequestContextFilter` 같은 다른 필터보다 앞에 둬야 뒤쪽 처리기가 바뀐 요청을 본다. 순서가 어긋나면 뒤쪽이 프록시를 거치기 전 요청 정보를 보지 못한다.
+- `ShallowEtagHeaderFilter`는 응답을 매번 끝까지 만들므로 대역폭만 아끼고 CPU는 아끼지 못한다.',
+ 'import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-### 위험
-- 필터 순서를 확인하지 않고 시큐리티와 CORS 설정을 따로 더하면, 사전 요청이 인증에 막히는 문제가 생기기 쉽다.
-- 끝 슬래시 매칭에 기대던 앱은 7.0에서 그 기능이 빠지므로, `UrlHandlerFilter`를 둬야 `/home`과 `/home/`을 같은 메서드가 받는다.
-- `ShallowEtagHeaderFilter`를 비동기 요청에 쓰면서 `DispatcherType.ASYNC` 매핑을 빼면 마지막 비동기 디스패치까지 ETag 생성을 미루지 못한다.',
- 'public class RequestTimeInterceptor implements HandlerInterceptor {
+// 필터: DispatcherServlet 바깥에서 모든 요청을 감싼다
+class RequestIdFilter extends OncePerRequestFilter {
+    @Override
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        res.setHeader("X-Request-Id", UUID.randomUUID().toString()); // 앞부분
+        chain.doFilter(req, res); // 나머지 필터 → DispatcherServlet → 인터셉터 → 컨트롤러
+    }
+}
+
+// 인터셉터: DispatcherServlet 안에서 컨트롤러 앞뒤에 끼어든다
+class RequestTimeInterceptor implements HandlerInterceptor {
+    private static final Logger log = LoggerFactory.getLogger(RequestTimeInterceptor.class);
 
     @Override
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
         req.setAttribute("start", System.currentTimeMillis());
-        return true;
+        return true; // false면 컨트롤러를 부르지 않는다
     }
 
     @Override
-    public void afterCompletion(HttpServletRequest req, HttpServletResponse res,
-                                Object handler, Exception ex) {
+    public void postHandle(HttpServletRequest req, HttpServletResponse res, Object handler, ModelAndView mv) {
+        log.debug("컨트롤러 정상 종료: {}", handler); // 예외가 나면 불리지 않는다
+    }
+
+    @Override
+    public void afterCompletion(HttpServletRequest req, HttpServletResponse res, Object handler, Exception ex) {
         long ms = System.currentTimeMillis() - (long) req.getAttribute("start");
-        log.info("{} {} {}ms", req.getMethod(), req.getRequestURI(), ms);
+        log.info("{} {} {}ms error={}", req.getMethod(), req.getRequestURI(), ms, ex != null); // ex: 처리되지 않은 예외만 (@ExceptionHandler가 처리했으면 null)
     }
 }
 
 @Configuration
-public class WebConfig implements WebMvcConfigurer {
+class WebConfig implements WebMvcConfigurer {
+    @Bean
+    RequestIdFilter requestIdFilter() { // 부트가 필터 빈을 찾아 등록한다
+        return new RequestIdFilter();
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new RequestTimeInterceptor()).addPathPatterns("/api/**");
@@ -2932,6 +4229,111 @@ Jackson 2와 3이 함께 있으면 Jackson 2를 우선할지를 영역마다 따
 
 // 응답: {"id":1,"nickname":"vibecoder","joinedAt":"2026-11-18T10:00:00"}',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/json.html'),
+
+-- data/seed/concepts/web/mock-mvc.md
+('MockMvc로 컨트롤러 테스트 (@WebMvcTest)', 'web', 'JUNIOR',
+ '`@WebMvcTest`는 스프링 MVC 인프라와 컨트롤러 쪽 빈만 올리는 웹 계층 슬라이스 테스트다. 자동 구성된 `MockMvc`로 서버를 띄우지 않고 요청을 보내 상태 코드와 JSON 본문을 확인한다.',
+ 'MockMvc 테스트는 식당 주방에 손님 없이 주문서만 넣어 보고, 카운터 직원(컨트롤러)이 주문을 제대로 받아 응답하는지 확인하는 연습이에요. 진짜 서버를 켜지 않아서 빨라요.', '`@WebMvcTest(XxxController.class)`로 웹 계층만 올리고, 주입받은 `MockMvc`로 `perform(get(...))` 요청을 보낸 뒤 `andExpect(status().isOk())`, `jsonPath(...)`로 응답을 검증한다. 서비스 의존성은 `@MockitoBean`으로 채운다.', '`@WebMvcTest`는 스캔할 빈을 웹 계층으로 제한해 컨트롤러 검증을 빠르게 하는 대신, 서비스·저장소와 서블릿 컨테이너 수준 동작은 범위 밖에 둔다. 그 틈은 `@SpringBootTest` 테스트로 메운다.',
+ '## 핵심
+- `@WebMvcTest`는 `@Controller`·`@ControllerAdvice`·`Filter`·`HandlerInterceptor`·`WebMvcConfigurer`·`Converter` 같은 웹 계층 빈만 스캔한다.
+- 일반 `@Component`와 `@ConfigurationProperties` 빈은 스캔되지 않는다. 컨트롤러가 쓰는 서비스는 `@MockitoBean`으로 넣는다.
+- `@WebMvcTest`는 `MockMvc`를 자동 구성하고, AssertJ가 있으면 `MockMvcTester`도 구성한다.
+- 전체 컨텍스트로 시험하려면 `@SpringBootTest`에 `@AutoConfigureMockMvc`를 붙여 같은 `MockMvc`를 받는다.
+
+## 주의
+- 목 처리는 스프링 MVC 계층에서 일어나므로, 더 아래 서블릿 컨테이너 동작에 기대는 코드는 MockMvc로 바로 시험할 수 없다.
+- 스프링 시큐리티가 클래스패스에 있으면 `@WebMvcTest`도 보안 설정 빈을 스캔한다. 보안을 통째로 끄기보다 스프링 시큐리티의 테스트 지원을 쓰기를 권한다.
+- `@ConfigurationProperties` 빈이 필요하면 `@EnableConfigurationProperties`로 포함한다.',
+ '새 직원이 들어오면 실제 손님을 받기 전에 가짜 주문서로 연습시키죠. 주문서를 받아 주방에 전하고, 손님에게 무엇을 돌려주는지만 봐요. 주방 안(서비스·DB)은 이 연습에서 관심 밖이라, 정해진 음식이 나온다고 미리 약속해 둬요.
+
+`@WebMvcTest`가 이 연습장이에요. 컨트롤러처럼 요청을 받는 쪽 부품만 준비하고, `MockMvc`라는 도구로 가짜 HTTP 요청을 보내요. 그리고 응답 상태가 200인지, JSON에 원하는 값이 들어 있는지 확인해요.
+
+## 용어
+- 컨트롤러: HTTP 요청을 받아 응답을 돌려주는 클래스예요.
+- 슬라이스 테스트: 앱 전체가 아니라 웹 계층 같은 한 층만 잘라 띄우는 테스트예요.
+- MockMvc: 진짜 서버 없이 컨트롤러에 요청을 보내 보는 도구예요.
+- 상태 코드: 200(성공), 404(없음)처럼 응답 결과를 숫자로 알려 주는 값이에요.
+- `@MockitoBean`: 진짜 서비스 대신 대답이 정해진 가짜를 끼워 넣는 표시예요.
+
+## 언제 보게 되나요
+컨트롤러를 만든 뒤 테스트를 부탁하면 `@WebMvcTest`와 `mockMvc.perform(...)`, `andExpect(...)`가 이어진 코드가 나와요. 어떤 부품이 가짜인지부터 확인하면 테스트가 무엇을 보장하는지 알 수 있어요.', '## 핵심
+- `@WebMvcTest(TagController.class)`처럼 컨트롤러 하나로 범위를 좁히고, 필요한 협력 빈은 `@MockitoBean`으로 채우는 것이 보통의 모양이다.
+- `mockMvc.perform(get("/api/tags/1"))`로 요청을 보내고 `.andExpect(status().isOk())`, `.andExpect(jsonPath("$.name").value("spring"))`로 결과를 단언한다.
+- `MockMvc`와 `MockMvcTester`는 내부에서 같은 `MockMvc` 인스턴스를 쓰므로 한쪽 설정이 둘 다에 적용된다.
+- 서블릿 필터 적용 여부처럼 자동 구성 요소를 바꾸려면 `@AutoConfigureMockMvc`의 속성을 쓴다.
+
+## 순서
+1. `@WebMvcTest`가 MVC 인프라와 웹 계층 빈만으로 컨텍스트를 만든다.
+2. `@MockitoBean` 필드가 서비스 자리에 가짜를 넣는다.
+3. `given(...).willReturn(...)`으로 가짜의 대답을 정한다.
+4. `perform`으로 요청을 보내고 `andExpect`로 상태·본문을 확인한다.
+
+`@Service` 같은 일반 `@Component`는 스캔되지 않으므로, 2단계에서 가짜를 넣지 않으면 컨트롤러가 의존하는 빈을 찾지 못한다. 대답을 정하는 3단계가 요청보다 앞서야 컨트롤러가 그 값을 받는다.
+
+## 주의
+- 시큐리티가 클래스패스에 있으면 보안 설정이 함께 올라와 인증 없는 요청이 거부될 수 있다. `@WithMockUser` 같은 시큐리티 테스트 지원으로 사용자를 넣어 시험하기를 권한다.
+- MockMvc는 서블릿 컨테이너를 띄우지 않으므로 컨테이너 수준 동작 확인은 실제 서버로 띄운 테스트에 맡긴다.', '## 설계 의도
+`@WebMvcTest`는 스캔 대상을 웹 계층 빈 목록으로 제한해, 컨트롤러 시험에 필요 없는 빈을 띄우지 않는다. 목 처리를 MVC 계층에서 하므로 서버를 띄우는 테스트보다 보통 빠르다. 대가는 서블릿 컨테이너 수준 동작을 직접 시험할 수 없다는 점이다.
+
+## 다른 선택지
+- 전체 `ApplicationContext`가 필요하면 `@SpringBootTest`(기본 `MOCK` 환경)에 `@AutoConfigureMockMvc`를 더한다. 같은 목 웹 환경에서 실제 서비스까지 함께 돈다.
+- 단언 스타일은 Hamcrest 기반 `MockMvc`, AssertJ 기반 `MockMvcTester`, MockMvc를 서버로 끼운 `RestTestClient`·`WebTestClient` 중에서 고른다.
+- `@AutoConfigureRestDocs`를 함께 붙이면 같은 테스트에서 API 문서 조각을 만든다.
+
+## 위험
+- 컨트롤러 테스트가 통과해도 가짜로 바꾼 서비스의 실제 동작은 검증되지 않는다. 핵심 흐름은 `@SpringBootTest` 테스트로 한 번 더 묶어 두기를 권한다.
+- 보안 설정을 끄고 시험하면 운영의 접근 규칙이 테스트에서 빠진다. 스프링 시큐리티의 테스트 지원으로 보안을 켠 채 시험하는 편이 낫다.',
+ 'import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.stereotype.Service;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+record TagResponse(long id, String name) {}
+
+@Service
+class TagService {
+    TagResponse find(long id) { throw new UnsupportedOperationException("실제로는 DB 조회"); }
+}
+
+@RestController
+class TagController {
+    private final TagService tagService;
+
+    TagController(TagService tagService) { this.tagService = tagService; }
+
+    @GetMapping("/api/tags/{id}")
+    TagResponse get(@PathVariable long id) { return tagService.find(id); }
+}
+
+// TagController와 MVC 인프라만 올린다. @Service는 스캔되지 않으므로 가짜로 채운다
+@WebMvcTest(TagController.class)
+class TagControllerTest {
+
+    @Autowired MockMvc mockMvc;
+    @MockitoBean TagService tagService;
+
+    @Test
+    @WithMockUser // 시큐리티가 있으면 보안 설정도 올라오므로 로그인 사용자를 넣는다
+    void 태그를_조회한다() throws Exception {
+        given(tagService.find(1L)).willReturn(new TagResponse(1L, "spring"));
+
+        mockMvc.perform(get("/api/tags/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("spring"));
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html'),
 
 -- data/seed/concepts/web/multipart-upload.md
 ('파일 업로드 (MultipartFile)', 'web', 'JUNIOR',
@@ -3006,6 +4408,103 @@ spring:
       max-request-size: 3MB',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/multipart-forms.html'),
 
+-- data/seed/concepts/web/problem-detail.md
+('ProblemDetail 오류 응답 (RFC 9457)', 'web', 'JUNIOR',
+ '`ProblemDetail`은 오류 응답 본문을 RFC 9457 표준 모양(type·title·status·detail 등)으로 담는 스프링 객체다. `@ExceptionHandler`에서 돌려주면 그 status가 HTTP 상태가 되고, 팀마다 제각각인 오류 형식을 표준으로 맞출 수 있다.',
+ '`ProblemDetail`은 오류가 났을 때 쓰는 정해진 양식의 사고 신고서 같아요. 어떤 종류인지, 제목, 상태 번호, 자세한 설명 칸이 정해져 있어서 받는 쪽이 늘 같은 방식으로 읽을 수 있어요.', '`ProblemDetail.forStatusAndDetail(status, detail)`로 만든 객체를 `@ExceptionHandler`에서 돌려주면 `application/problem+json` 본문의 RFC 9457 응답이 된다. 직접 만든 예외는 `ErrorResponseException`을 상속해 응답 모양을 예외가 들게 할 수 있다.', '오류 본문을 표준 형식에 맞춰 클라이언트가 형식 하나로 해석하게 하고, 예외가 응답 모양을 스스로 들게 해 처리기를 단순하게 했다. 대신 자체 오류 코드 같은 필드는 비표준 속성으로 얹어야 하고, 기본 메시지가 내부 정보를 드러내지 않게 다듬는 일이 남는다.',
+ '## 핵심
+- `ProblemDetail`은 RFC 9457 표준 필드와 비표준 필드를 함께 담는 단순한 그릇이다.
+- `ErrorResponse`는 HTTP 상태·헤더·RFC 9457 본문을 드러내는 계약이고, 스프링 MVC 예외는 모두 이것을 구현한다. `ErrorResponseException`은 그 기본 구현이라 직접 만든 예외의 부모로 쓰기 좋다.
+- `@ExceptionHandler`나 `@RequestMapping` 메서드에서 `ProblemDetail`·`ErrorResponse`를 돌려주면 RFC 9457 응답이 되고, `ProblemDetail`의 status가 HTTP 상태를 정한다.
+- `ResponseEntityExceptionHandler`를 상속한 `@ControllerAdvice`를 두면 스프링 MVC 기본 예외와 `ErrorResponseException`이 모두 이 형식으로 바뀐다.
+
+## 주의
+- 비표준 필드는 `properties` 맵에 넣는다. Jackson을 쓰면 이 맵이 JSON 최상위 속성으로 펼쳐진다.
+- 스프링 MVC 예외의 기본 상세 문구가 구현 내부를 드러내지 않도록 메시지를 바꿔 두는 편이 좋다.
+- 스프링 부트에서 `spring.mvc.problemdetails.enabled`를 켜면 부트가 `ResponseEntityExceptionHandler`를 자동 구성한다. 특정 기본 예외를 직접 처리하려면 순서 0인 부트 핸들러보다 앞서게 별도 `@ControllerAdvice`의 순서를 정한다.',
+ '회사에서 사고가 나면 정해진 신고서 양식을 써요. "사고 종류, 제목, 심각도, 자세한 내용" 칸이 정해져 있어서, 누가 써도 담당자가 같은 방식으로 읽죠. 서버의 오류 응답도 이런 양식이 있으면 프론트엔드가 오류를 한 가지 방법으로 처리할 수 있어요.
+
+RFC 9457이 그 양식의 표준이고, 스프링에서는 `ProblemDetail` 객체가 그 신고서예요. 오류 처리 메서드가 이 객체를 돌려주면 스프링이 표준 모양의 JSON으로 바꿔 보내요. 표준 칸 말고 우리 팀만의 오류 코드도 덧붙일 수 있어요.
+
+## 용어
+- RFC 9457: HTTP API의 오류 응답 본문 모양을 정한 표준 문서예요.
+- type: 오류 종류를 가리키는 URI예요.
+- title: 오류 종류를 짧게 설명한 제목이에요.
+- status: 404·409 같은 HTTP 상태 코드예요.
+- detail: 이번 오류에 대한 자세한 설명이에요.
+- `@ExceptionHandler`: 예외가 나면 대신 응답을 만드는 메서드에 붙이는 표시예요.
+
+## 언제 보게 되나요
+오류 응답이 `{"type": ..., "title": ..., "status": 404, "detail": ...}` 모양이면 `ProblemDetail`을 쓰는 서버예요. 그 응답을 만드는 `@RestControllerAdvice` 클래스를 찾아보면 오류 문구를 어디서 정하는지 알 수 있어요.', '## 핵심
+- `@ExceptionHandler` 메서드가 `ProblemDetail`을 돌려주면 그 status가 HTTP 상태가 된다.
+- Jackson JSON·XML 코덱은 `ProblemDetail`에 `application/problem+json`·`application/problem+xml`을 생성 미디어 타입으로 써서 콘텐츠 협상에서 우선되게 한다.
+- 비표준 필드는 `properties` 맵에 넣거나(`setProperty("code", ...)`), `ProblemDetail`을 상속해 전용 속성을 둔다. 상속할 때는 복사 생성자로 기존 객체에서 만든다.
+- 직접 만든 예외가 `ErrorResponseException`을 상속하면, `ResponseEntityExceptionHandler`를 상속한 advice가 따로 핸들러 없이 그 예외를 RFC 9457 본문으로 바꾼다.
+
+## 순서
+1. 컨트롤러에서 예외가 던져진다.
+2. `ResponseEntityExceptionHandler`의 `@ExceptionHandler` 메서드가 `ErrorResponse` 예외(스프링 기본 웹 예외 포함)를 받는다.
+3. `MessageSource`로 type·title·detail 메시지 코드를 풀어 `ProblemDetail` 필드를 고친다.
+4. status로 HTTP 상태를 정하고 본문을 쓴다.
+
+메시지 코드를 3단계에서 푸는 덕분에 예외 클래스를 고치지 않고 메시지 파일만으로 문구를 바꾸고 다국어로 낼 수 있다.
+
+## 주의
+- 메시지 코드 기본 규칙은 `problemDetail.title.` 뒤에 예외의 전체 클래스 이름을 붙이는 식이다(type·detail도 같은 방식).
+- 7.1부터는 `instance` 필드를 요청 경로로 채우지 않는다. 문제 발생 하나를 가리키는 식별자로 쓰라는 명세의 뜻에 맞춘 변경이다.', '## 설계 의도
+예외가 `ErrorResponse`를 구현해 자신이 어떤 HTTP 응답이 되는지 스스로 드러내게 하고, `ResponseEntityExceptionHandler`가 이를 한곳에서 표준 본문으로 렌더링한다. 형식을 표준에 맞춘 대신 팀 고유 정보는 비표준 속성으로 얹는다.
+
+## 다른 선택지
+- 스프링 부트라면 `spring.mvc.problemdetails.enabled`로 자동 구성된 핸들러를 쓰고, 특정 기본 예외만 직접 다루려면 상속 대신 순서가 앞선 별도 `@ControllerAdvice`를 둔다.
+- 모든 RFC 9457 응답에 공통 처리를 하려면 `WebMvcConfigurer`로 `ErrorResponse` 인터셉터를 등록한다.
+- 클라이언트 쪽에서는 `RestClientResponseException`·`WebClientResponseException`의 `getResponseBodyAs`로 본문을 `ProblemDetail`이나 그 하위 클래스로 읽는다.
+
+## 위험
+- 기본 상세 문구에 구현 정보가 드러날 수 있으므로, 스프링 MVC 예외의 problem detail은 메시지 파일로 다듬기를 권한다.
+- 부트의 자동 구성 핸들러는 순서 0이라, 같은 예외를 맡는 내 advice의 순서를 정하지 않으면 내 처리가 적용되지 않을 수 있다.',
+ 'import java.net.URI;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+// 예외가 자신의 HTTP 응답 모양(상태·본문)을 직접 들고 있다
+class CardNotFoundException extends ErrorResponseException {
+    CardNotFoundException(long id) {
+        super(HttpStatus.NOT_FOUND, problem(id), null);
+    }
+
+    private static ProblemDetail problem(long id) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "카드 " + id + "번이 없습니다");
+        pd.setType(URI.create("https://vibenote.example/problems/card-not-found"));
+        pd.setTitle("카드를 찾을 수 없음");
+        pd.setProperty("code", "CARD_404"); // 비표준 필드 → JSON 최상위 속성
+        return pd;
+    }
+}
+
+// 스프링 MVC 기본 예외와 ErrorResponseException(위 예외 포함)을 RFC 9457 본문으로 바꾼다
+@RestControllerAdvice
+class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+    // 직접 만든 핸들러도 ProblemDetail을 돌려주면 같은 형식이 된다
+    @ExceptionHandler(IllegalStateException.class)
+    ProblemDetail handleState(IllegalStateException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        pd.setTitle("요청을 지금 처리할 수 없음");
+        pd.setDetail("잠시 후 다시 시도해 주세요"); // 내부 메시지(ex.getMessage())는 내보내지 않는다
+        return pd;
+    }
+}
+
+HTTP/1.1 404 Not Found
+Content-Type: application/problem+json
+
+{"type":"https://vibenote.example/problems/card-not-found","title":"카드를 찾을 수 없음","status":404,"detail":"카드 4번이 없습니다","code":"CARD_404"}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html'),
+
 -- data/seed/concepts/web/request-binding.md
 ('요청 파라미터 바인딩 (@PathVariable·@RequestParam·@RequestBody)', 'web', 'BEGINNER',
  '컨트롤러 메서드 파라미터에 어노테이션을 붙여 URL 경로, 쿼리 문자열, 요청 본문(JSON)의 값을 자바 객체로 받는다.',
@@ -3039,7 +4538,7 @@ AI가 만든 컨트롤러의 메서드 선언부를 보면 매개변수 앞에 �
 2. 아니고 단순 타입(`BeanUtils#isSimpleProperty` 기준)이면 `@RequestParam`으로 해석한다.
 3. 그 밖의 타입은 `@ModelAttribute`로 해석되어 데이터 바인딩과 검증이 적용된다.
 
-그래서 DTO 파라미터에서 `@RequestBody`를 빠뜨리면 JSON 본문을 읽지 않고 `@ModelAttribute`로 바인딩된다. AI 코드에서 "값이 다 null로 들어온다"는 문제의 흔한 원인이다.
+그래서 DTO 파라미터에서 `@RequestBody`를 빠뜨리면 JSON 본문을 읽지 않고 `@ModelAttribute`로 바인딩된다. "값이 다 null로 들어온다"면 이것부터 확인한다.
 
 ## 주의
 - 검증 오류를 직접 받으려면 `Errors`나 `BindingResult`를 검증 대상 파라미터 바로 뒤에 선언해야 한다.
@@ -3270,48 +4769,48 @@ public class PostController {
 
 -- data/seed/concepts/web/rest-http-methods.md
 ('REST API와 HTTP 메서드', 'web', 'BEGINNER',
- 'REST API는 자원을 URL로 표현하고, 그 자원에 대한 행동을 HTTP 메서드(GET·POST·PUT·PATCH·DELETE)로 나타내는 설계 방식이다.',
- 'HTTP 메서드는 도서관 창구에서 "빌려 주세요", "반납할게요", "새 책 등록해 주세요"처럼 요청의 종류를 말하는 동사예요. 주소(URL)는 어떤 책인지, 메서드는 무엇을 할지를 나타내요.', 'RFC 9110은 GET(현재 표현 조회), POST(대상 자원이 처리할 정보 전달), PUT(대상 자원의 상태 생성·교체), DELETE 같은 표준 메서드의 의미를 정하고, PUT·DELETE와 안전한 메서드를 멱등으로 규정한다.', 'HTTP는 메서드 의미를 자원과 무관하게 통일해 중간 장치와 도구가 요청을 이해하고 재사용하게 했다. 대신 그 의미를 지키는 책임은 자원을 만드는 서버 쪽에 있다.',
+ 'REST API는 대상 자원(target resource)을 URI로 가리키고, 그 자원에 적용할 동작은 요청의 목적을 알리는 HTTP 메서드(request method)로 나타내는 설계 방식이다.',
+ 'HTTP 메서드는 도서관 창구에서 "빌려 주세요", "반납할게요", "새 책 등록해 주세요"처럼 요청의 종류를 말하는 동사예요. 주소(URL)는 어떤 책인지, 메서드는 무엇을 할지를 나타내요.', 'RFC 9110은 GET(현재 표현 조회), POST(대상 자원이 처리할 정보 전달), PUT(대상 자원의 상태 생성·교체), DELETE 같은 표준 메서드의 의미를 정하고, PUT·DELETE와 안전한 메서드를 멱등으로 규정한다.', 'HTTP의 표준 메서드는 자원별로 정의되지 않아 균일한 인터페이스로 가시성과 재사용을 얻었다. 대신 그 의미를 지키는 책임은 자원을 만드는 서버 쪽에 있다.',
  '## 핵심
-- URL은 명사(자원), 행동은 메서드로 표현한다. `POST /api/posts`(생성), `GET /api/posts/3`(조회), `DELETE /api/posts/3`(삭제).
-- GET은 데이터를 바꾸지 않아야 한다.
+- URI는 대상 자원을 가리키고, 그 자원에 적용할 동작은 메서드가 정한다. `GET /api/posts/3`은 현재 표현(representation) 전송, `DELETE /api/posts/3`은 현재 표현 제거, `POST /api/posts`는 새 자원 생성이다.
+- GET은 안전한 메서드(safe method)라 클라이언트가 서버 상태 변경을 요청하지도 기대하지도 않는다.
 - PUT은 전체 교체, PATCH는 일부 수정에 쓴다.
-- 같은 요청을 여러 번 보내도 결과가 같은 성질(멱등성): GET·PUT·DELETE는 멱등, POST는 아니다.
+- 같은 요청을 여러 번 보내도 서버에 의도한 효과가 한 번과 같은 성질이 멱등(idempotent)이고, PUT·DELETE와 안전한 메서드(GET 등)가 여기에 해당하며 POST는 해당하지 않는다.
 
 ## 주의
 `GET /api/deletePost?id=3`처럼 동사를 URL에 넣는 설계는 캐시·크롤러가 데이터를 지우는 사고로 이어질 수 있다.',
  '도서관 창구를 떠올려 보세요. 같은 책(자원)을 두고도 "보여 주세요", "이 내용으로 바꿔 주세요", "없애 주세요"처럼 하고 싶은 일이 다르죠. 웹에서는 책이 URL로, 하고 싶은 일이 HTTP 메서드로 표현돼요. 대부분의 웹 통신은 GET, 즉 "이 주소의 자원을 보여 주세요"라는 요청이에요.
 
-메서드마다 뜻이 정해져 있어서, 브라우저나 검색 엔진 같은 프로그램도 그 뜻을 믿고 움직여요. 예를 들어 GET은 "보기만 하는 요청"이라고 믿기 때문에 링크를 자동으로 따라가며 GET을 보내기도 해요.
+안전한 메서드와 그렇지 않은 메서드를 나눠 두었기 때문에, 검색 엔진의 자동 수집 프로그램도 해를 끼칠 걱정 없이 움직일 수 있어요. 예를 들어 GET은 "보기만 하는 요청"이라고 믿기 때문에 링크를 자동으로 따라가며 GET을 보내기도 해요.
 
 ## 용어
-- 자원(resource): URL이 가리키는 대상이에요. 글 하나, 사용자 한 명 같은 것이요.
+- 자원: URL이 가리키는 대상이에요. 글 하나, 사용자 한 명 같은 것이요.
 - 표현(representation): 자원의 지금 상태를 담아 주고받는 데이터예요. 자원 자체를 보내는 게 아니라 그 모습을 보내는 거예요.
-- 멱등(idempotent): 같은 요청을 여러 번 보내도 한 번 보낸 것과 결과가 같은 성질이에요.
+- 멱등(idempotent): 같은 요청을 여러 번 보내도 서버에 의도한 효과가 한 번 보낸 것과 같은 성질이에요.
 
 ## 언제 보게 되나
 AI가 만든 컨트롤러의 `@GetMapping`, `@PostMapping`을 볼 때, 그리고 API 명세서에서 "어떤 메서드로 부를지" 정할 때 만나요.', '## 핵심
-- GET: 대상 자원의 현재 표현을 달라는 요청이다. GET 요청 본문에는 정해진 의미가 없으므로 본문을 보내지 않는다.
+- GET: 대상 자원의 현재 표현을 달라는 요청이다. GET 요청 본문(content)에는 정해진 의미가 없어서, 클라이언트는 원 서버(origin server)가 미리 지원을 밝힌 경우가 아니면 본문을 보내지 않아야 한다.
 - POST: 본문은 대상 자원이 처리할 정보다. 200 응답 본문은 처리 결과일 수도 있고 처리 뒤의 새 상태일 수도 있다.
 - PUT: 본문의 표현대로 대상 자원의 상태를 만들거나 교체해 달라는 요청이다. 성공하면 이어지는 GET이 같은 표현을 돌려줄 것으로 기대할 수 있다.
 - DELETE: 허용하는 자원이 비교적 적다. PUT으로 만들었거나 POST의 201 응답 `Location`으로 알려진 자원을 되돌리는 데 쓸 수 있다.
 
 ## 멱등과 안전
-- 안전한 메서드(GET 등)와 PUT·DELETE는 멱등이다. 같은 요청을 여러 번 보내도 서버에 미치는 의도된 효과가 한 번과 같다.
+- 안전한 메서드(GET 등)와 PUT·DELETE는 멱등(idempotent)이다. 같은 요청을 여러 번 보내도 서버에 미치는 의도된 효과가 한 번과 같다.
 - POST는 안전하지 않은 메서드라 캐시된 POST 응답으로 새 POST 요청을 대신하지 않는다.
 
 ## 주의
 - `page?do=delete`처럼 URL 파라미터로 동작을 고르는 설계에서, 위험한 동작은 GET으로 실행되지 않게 막아야 한다. 링크 점검·미리 가져오기·검색 색인 같은 자동 GET이 데이터를 바꿔 버린다.
-- 폼 값으로 GET URL을 만들면 민감한 정보가 URI에 드러날 수 있다. 캐시 이점이 없다면 POST 본문으로 보낸다.', 'RFC 9110의 핵심 선택은 메서드를 자원별로 정의하지 않는 것이다. 한 번 정한 메서드는 어떤 자원에서도 같은 의미를 가져야 하고, 그 덕에 캐시·프록시·크롤러 같은 중간 장치가 요청을 해석할 수 있다. 서버는 자원 뒤의 구현을 숨길 수 있지만, 그 대신 메서드 의미를 지키는 책임을 진다.
+- 폼의 쿼리 필드처럼 사용자 입력으로 GET의 대상 URI(target URI)를 만들면 URI에 드러나면 안 될 민감한 정보가 들어갈 수 있다. 응답 캐시 이점이 없다면 GET 대신 POST를 써서 그 정보를 URI가 아닌 요청 본문에 담을 수 있다.', 'RFC 9110의 핵심 선택은 표준 메서드를 자원별로 정의하지 않는 것이다. 한 번 정한 메서드는 어떤 자원에 적용해도 같은 의미를 가져야 하고, 그런 균일한 인터페이스 덕에 네트워크 기반 시스템에서 가시성과 재사용이 좋아진다. 자원 식별자가 어떤 구현에 대응하는지는 원 서버(origin server)만 알면 되지만, URI 파라미터로 동작을 고르게 만들었다면 그 동작을 메서드 의미와 맞출 책임은 자원 소유자에게 있다.
 
 ### 설계 선택지
 - 전체 교체가 의도면 PUT이다. 다만 PUT 성공은 처리 시점에 의도가 이뤄졌다는 뜻일 뿐, 다른 클라이언트가 동시에 바꾸면 이어지는 GET에서 같은 상태를 본다는 보장은 없다.
-- 처리 요청·트랜잭션은 POST다. 응답에 영수증을 담고 `Content-Location`으로 그 영수증을 나중에 GET할 주소를 줄 수 있다.
+- 데이터 처리 과정에 데이터 블록을 넘기거나 아직 식별되지 않은 새 자원을 만드는 일은 POST다. 응답에 영수증을 담고 `Content-Location`으로 그 영수증을 나중에 GET할 주소를 줄 수 있다.
 - 상태를 바꾼 응답에 대상 URI와 같은 `Content-Location`을 넣으면 응답 본문이 새 표현이라는 뜻이라, 클라이언트가 GET을 다시 보내지 않고 로컬 사본을 갱신할 수 있다.
 
 ### 위험
 - 잃어버린 갱신(lost update): 여러 클라이언트가 같은 자원을 동시에 PUT·DELETE하면 한쪽 작업이 덮인다. ETag가 있으면 `If-Match`, 없으면 `If-Unmodified-Since` 조건부 요청으로 막는다.
-- GET 본문은 일부 구현이 요청 밀반입(request smuggling) 위험으로 보고 거부하거나 연결을 끊을 수 있다. 검색 조건이 길어도 GET 본문에 기대지 않는다.
+- GET 본문은 요청 밀반입(request smuggling) 공격 가능성 때문에 일부 구현이 요청을 거부하고 연결을 닫을 수 있다. 원 서버도 요청 경로의 중간 장치를 모를 수 있으니 GET 본문을 받는 사적인 합의에 기대지 않아야 한다.
 - 캐시 의미는 GET·HEAD·POST에 정의되어 있지만 대부분의 캐시 구현은 GET과 HEAD만 지원한다.',
  'GET    /api/posts?page=1        목록
 GET    /api/posts/42            상세
@@ -3319,7 +4818,7 @@ POST   /api/posts               생성 (201 + Location)
 PATCH  /api/posts/42            일부 수정
 DELETE /api/posts/42            삭제 (204)
 POST   /api/posts/42/likes      하위 자원 생성 (좋아요)',
- 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9110.html'),
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9110.html#section-9'),
 
 -- data/seed/concepts/web/springdoc-openapi.md
 ('OpenAPI 문서화 (springdoc)', 'web', 'BEGINNER',
@@ -3612,6 +5111,86 @@ class MeController {
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html'),
 
+-- data/seed/concepts/security/authorize-http-requests.md
+('URL별 인가 규칙 (authorizeHttpRequests)', 'security', 'JUNIOR',
+ '`authorizeHttpRequests`는 요청 경로·HTTP 메서드마다 `permitAll`·`hasRole`·`authenticated` 같은 인가 규칙을 선언하는 Spring Security 설정이다. 규칙은 나열한 순서대로 보고 첫 일치만 적용한다.',
+ '건물 입구의 출입 안내판처럼 "로비는 누구나, 사무실은 사원증, 서버실은 관리자만"을 적어 두는 설정이에요. 경비원은 안내판을 위에서부터 읽다가 처음 맞는 줄을 따라요.', '`authorizeHttpRequests`에 `requestMatchers("/api/admin/**").hasRole("ADMIN")`처럼 매처와 규칙을 나열하면 `AuthorizationFilter`가 선언 순서대로 비교해 처음 맞는 규칙으로 허용하거나 `AccessDeniedException`을 던진다.', '규칙을 우선순위 순서로 나열하고 `AuthorizationFilter`가 첫 일치만 적용하게 해, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있게 했다. 대가로 규칙 목록은 선언한 순서대로 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.',
+ '## 핵심
+- 규칙 하나는 요청 매처(`requestMatchers(...)`, `anyRequest()`)와 인가 규칙의 쌍이다. `AuthorizationFilter`는 이 쌍을 선언한 순서대로 보고 처음 맞는 규칙만 요청에 적용한다.
+- `permitAll`은 인가가 필요 없는 공개 엔드포인트, `denyAll`은 어떤 경우에도 허용하지 않는 규칙이다. 두 경우 모두 세션에서 `Authentication`을 꺼내지 않는다.
+- `hasAuthority`는 일치하는 `GrantedAuthority`를 요구하고, `hasRole`은 `ROLE_`(또는 설정한 기본 접두어)를 붙여 주는 `hasAuthority`의 지름길이다.
+- `requestMatchers`에는 경로 문자열 말고도 `HttpMethod`, `RegexRequestMatcher`, 직접 만든 `RequestMatcher`를 줄 수 있다.
+
+## 주의
+- 첫 일치만 쓰이므로, 문서 예처럼 `/endpoint` 규칙을 `/**`보다 먼저 두면 `/**`가 `/endpoint`에도 맞더라도 문제가 없다. 좁은 규칙을 위에, `anyRequest()`를 맨 끝에 두는 편이 좋다.
+- 기본으로 모든 디스패처 타입(dispatcher type)을 인가하므로 `FORWARD`·`ERROR` 디스패치에서 미묘한 불일치로 뜻밖의 `AccessDeniedException`이 날 수 있다. 필요하면 `dispatcherTypeMatchers(FORWARD, ERROR).permitAll()`을 둔다.',
+ '회사 건물 입구에 출입 안내판이 있다고 해 볼게요. "로비: 누구나", "서버실: 관리자만", "그 밖의 곳: 사원증 필요". 경비원은 위에서부터 읽다가 처음 맞는 줄대로 판단하고 그 아래 줄은 보지 않아요. 그래서 "그 밖의 곳" 줄이 맨 위에 있으면 서버실도 사원증만으로 들어가게 돼요. `authorizeHttpRequests`가 이 안내판이에요.
+
+## 용어
+- **인가(authorization)**: 누구인지 확인된 요청이 이 주소를 써도 되는지 판단하는 일이에요.
+- **요청 매처**: "이 요청이 어떤 주소에 해당하는가"를 가려내는 조건이에요. `requestMatchers("/api/auth/**")`처럼 써요.
+- **`permitAll`**: 누구나 들어올 수 있는 공개 주소라는 뜻이에요.
+- **`authenticated`**: 로그인(인증)한 요청만 허용한다는 뜻이에요.
+- **`hasRole`**: 관리자 같은 특정 역할이 있어야 허용한다는 뜻이에요.
+- **`anyRequest`**: 위 줄들에 걸리지 않은 나머지 모든 요청이에요.
+
+## 언제 보게 되나
+AI가 만든 `SecurityConfig`에서 `.requestMatchers(...).permitAll()` 줄이 이어진 부분이 이 안내판이에요. 줄 순서와 마지막 `anyRequest()` 줄을 꼭 확인해 보세요.', '## 순서
+1. 먼저 `AuthorizationFilter`가 `SecurityContextHolder`에서 `Authentication`을 꺼내는 `Supplier`를 만든다.
+2. 그 `Supplier`와 `HttpServletRequest`를 `AuthorizationManager`에 넘기고, `AuthorizationManager`는 요청을 `authorizeHttpRequests`의 패턴과 맞춰 해당 규칙을 실행한다.
+3. 인가가 거부되면 `AuthorizationDeniedEvent`가 발행되고 `AccessDeniedException`이 던져지며, `ExceptionTranslationFilter`가 이 예외를 처리한다.
+4. 접근이 허용되면 `AuthorizationGrantedEvent`가 발행되고, `AuthorizationFilter`가 `FilterChain`을 이어 가 애플리케이션이 평소대로 처리한다.
+
+## 왜 이 순서인가
+`AuthorizationManager` API는 `Supplier<Authentication>`을 쓰므로, 요청이 항상 허용되거나 항상 거부되는 규칙에서는 `Authentication`을 조회하지 않아 요청이 더 빨라진다.
+
+## 핵심
+- `AuthorizationFilter`는 기본으로 Spring Security 필터 체인의 마지막에 있다. 그래서 인증 필터와 공격 방어 필터는 인가를 요구하지 않는다.
+- 내가 만든 필터를 `AuthorizationFilter` 앞에 넣으면 그 필터도 인가를 요구하지 않는다.
+- `AuthorizationFilter`는 요청마다뿐 아니라 디스패치(dispatch)마다 실행된다. 그래서 뷰로 포워드하거나 오류를 디스패치하면 원래 요청에 한 번, 그 디스패치에 한 번 해서 인가가 두 번 일어난다.
+
+## 주의
+- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로, `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 둔다.', '## 설계 의도
+Spring Security는 기본으로 모든 요청에 인증을 요구하지만, `HttpSecurity`를 쓰면 인가 규칙을 직접 선언해야 한다. 마지막 규칙을 `anyRequest().denyAll()`로 두면 규칙 목록이 허용 목록(allow list)이 되어, 새 경로에 규칙을 깜빡해도 열리지 않는다. 문서는 기본 거부를 건강한 보안 습관으로 본다.
+
+## 다른 선택지
+- 정적 리소스(static resource)는 필터 체인에서 무시하기보다 `permitAll`로 허용하는 편이 더 안전하다. 정적 리소스에도 보안 헤더를 써야 하는데, 무시된 요청에는 Spring Security가 헤더를 쓸 수 없기 때문이다. Spring Security 6부터는 인가 규칙이 필요할 때만 세션을 조회해 예전의 성능 대가도 사라졌다.
+- `securityMatchers`는 주어진 `HttpSecurity`를 요청에 적용할지 정하고, `requestMatchers`는 그 요청에 적용할 인가 규칙을 정한다.
+- 경로 변수와 현재 사용자를 비교하는 등 규칙이 복잡하면 `access(...)`로 직접 만든 `AuthorizationManager`를 쓴다.
+
+## 위험
+- `REQUEST` 디스패치에서 만든 보안 컨텍스트가 뒤 디스패치로 이어지더라도, 미묘한 불일치로 `FORWARD`·`ERROR` 디스패치에서 뜻밖의 `AccessDeniedException`이 날 수 있다.',
+ 'import jakarta.servlet.DispatcherType;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+@EnableWebSecurity
+class AuthorizationConfig {
+
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(auth -> auth
+                // 뷰 포워드와 오류 응답 디스패치는 허용한다
+                .dispatcherTypeMatchers(DispatcherType.FORWARD, DispatcherType.ERROR).permitAll()
+                // 위에서부터 처음 맞는 규칙 하나만 적용된다: 좁은 규칙을 먼저 둔다
+                .requestMatchers("/api/auth/**", "/css/**").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN") // ROLE_ADMIN을 찾는다
+                .requestMatchers(HttpMethod.DELETE, "/api/notes/**").hasAnyRole("USER", "ADMIN")
+                .requestMatchers("/api/**").authenticated()
+                // 위 규칙에 걸리지 않은 나머지는 모두 거부한다 (허용 목록)
+                .anyRequest().denyAll());
+        // 잘못된 순서 예: "/api/**" 규칙을 "/api/admin/**"보다 먼저 두면
+        // 관리자 API도 로그인만으로 열린다
+        return http.build();
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html'),
+
 -- data/seed/concepts/security/csrf.md
 ('CSRF (사이트 간 요청 위조)', 'security', 'JUNIOR',
  'CSRF는 사용자가 로그인한 상태에서 공격자 사이트가 사용자 브라우저를 이용해 우리 서버로 원치 않는 요청(송금, 탈퇴)을 보내게 하는 공격이다. 브라우저가 쿠키를 자동으로 붙이기 때문에 생긴다.',
@@ -3839,21 +5418,21 @@ if (token != null && jwtTokenProvider.isValid(token)) {
 
 -- data/seed/concepts/security/method-security.md
 ('메서드 보안 (@PreAuthorize)', 'security', 'JUNIOR',
- '메서드 보안은 URL 규칙 대신 서비스·컨트롤러 메서드에 @PreAuthorize를 붙여 호출 직전에 권한을 검사한다. SpEL 식으로 역할뿐 아니라 파라미터 값까지 조건으로 쓸 수 있다.',
- '건물 입구 경비원 말고, 중요한 방 문 앞마다 따로 서 있는 경비원이에요. 메서드 위에 "관리자만" 같은 표시를 붙이면, 그 메서드가 실행되기 직전에 자격을 확인해요.', '`@EnableMethodSecurity`를 켜면 `@PreAuthorize`·`@PostAuthorize` 등이 동작한다. `@PreAuthorize`는 메서드 호출 전에, `@PostAuthorize`는 `returnObject`를 돌려주기 직전에 SpEL 식을 평가한다.', '메서드 보안은 인가 규칙을 URL이 아니라 호출 지점에 붙여, 진입 경로와 상관없이 같은 규칙을 지키게 한다. 대신 규칙이 코드 곳곳에 흩어지고 SpEL 문자열이라 컴파일 검사를 받지 못한다.',
+ '메서드 보안은 요청 수준에 더해 메서드 수준에서도 인가를 모델링하는 기능으로, 메서드에 `@PreAuthorize`를 붙이면 메서드 호출 전에 권한을 검사한다. SpEL 식으로 역할뿐 아니라 파라미터 값까지 조건으로 쓸 수 있다.',
+ '건물 입구 경비원 말고, 중요한 방 문 앞마다 따로 서 있는 경비원이에요. 메서드 위에 "관리자만" 같은 표시를 붙이면, 그 메서드가 실행되기 직전에 자격을 확인해요.', '`@EnableMethodSecurity`를 켜면 `@PreAuthorize`·`@PostAuthorize` 등이 동작한다. `@PreAuthorize`는 메서드 호출 전에, `@PostAuthorize`는 `returnObject`를 돌려주기 직전에 SpEL 식을 평가한다.', '메서드 보안은 메서드 파라미터와 반환값이 인가 판단에 들어가는 세밀한 규칙을 메서드 곁에 두게 한다. 대신 규칙이 코드 곳곳에 흩어지고 SpEL 문자열이라 컴파일 검사를 받지 못한다.',
  '## 핵심
-- `@EnableMethodSecurity`로 켠다. (예전 `@EnableGlobalMethodSecurity`는 사용 중단되었다.)
+- `@EnableMethodSecurity`로 켠다. 예전 `@EnableGlobalMethodSecurity`는 이제 사용 중단되었고 옮기기가 권장된다.
 - `@PreAuthorize("hasRole(''ADMIN'')")`: 관리자만 호출할 수 있다.
-- `@PreAuthorize("#userId == authentication.principal.id")`: 파라미터와 로그인 사용자를 비교한다.
-- 실패하면 `AccessDeniedException` → 403.
+- `@PreAuthorize("#userId == authentication.principal.id")`: 메서드 파라미터가 들어간 식을 평가해 `#userId`를 로그인 사용자와 비교한다.
+- 실패하면 인터셉터가 `AccessDeniedException`을 던지고, `ExceptionTranslationFilter`가 이를 잡아 403 상태 코드로 응답한다.
 
 ## URL 규칙과 비교
-- URL 규칙(`requestMatchers("/api/admin/**").hasRole("ADMIN")`)은 한눈에 보이고 경로 단위로 막는다.
-- 메서드 보안은 같은 서비스가 여러 경로에서 불려도 한곳에서 지킨다.
+- 메서드 수준 인가와 요청 수준 인가 중 무엇을 더 쓸지는 어느 정도 취향 문제이고, 가장 큰 차이는 인가 규칙을 어디에 둘지다.
+- 메서드 보안은 서비스 계층에서 보안을 강제하거나, 메서드 파라미터·반환값이 판단에 들어가는 세밀한 인가 로직에 알맞다.
 - 소유자 확인(내 글만 수정)처럼 DB 조회가 필요한 검사는 Service 코드나 커스텀 빈 호출(`@bean.check(...)`)로 하기도 한다.
 
 ## 주의
-- 프록시 방식이라 같은 클래스 내부 호출에는 적용되지 않는다.
+- 어노테이션 방식에서는 어노테이션이 없는 메서드는 보호되지 않으므로, `HttpSecurity`에 모든 요청을 받는 규칙(catch-all rule)을 함께 두기를 권한다.
 - SpEL은 문자열이라 오타를 컴파일 때 잡지 못할 수 있다. 테스트로 확인한다.',
  '박물관을 떠올려 보세요. 입구에서 표를 확인하는 경비원(URL 규칙)이 있지만, 귀중품 보관실 문 앞에는 "직원만 출입"이라는 경비원이 따로 있어요. 어느 복도로 돌아오든 그 방에 들어가려면 결국 문 앞 경비원을 지나야 하죠. 메서드 보안이 그 문 앞 경비원이에요.
 
@@ -3864,31 +5443,31 @@ if (token != null && jwtTokenProvider.isValid(token)) {
 - **SpEL**: `hasRole(''ADMIN'')`처럼 따옴표 안에 쓰는 스프링의 작은 조건식 언어예요.
 
 AI가 만든 서비스 클래스에서 메서드 위에 `@PreAuthorize(...)`가 보이면 이 기능이에요. 권한이 없으면 메서드가 아예 실행되지 않고 접근 거부 오류가 나요.', '## 핵심
-- `@EnableMethodSecurity`는 네 어노테이션의 advisor를 기본으로 등록하므로 따로 켤 것이 없다. 예전 `@EnableGlobalMethodSecurity`를 쓰고 있다면 옮긴다.
+- `@EnableMethodSecurity`는 `@PreAuthorize`·`@PostAuthorize`·`@PreFilter`·`@PostFilter`를 기본으로 켠다. 예전 `@EnableGlobalMethodSecurity`를 쓰고 있다면 `@EnableMethodSecurity`로 옮기기를 권한다.
 - `@PreAuthorize("hasAuthority(''db'') and hasRole(''ADMIN'')")`처럼 조건을 조합하고, `@authz.decide()`처럼 빈 메서드를 부를 수 있다.
-- 파라미터는 `#이름`으로 참조한다. `@Param("n")`을 붙이면 `#n == authentication.name`처럼 쓴다.
-- `@PreAuthorize`는 클래스·인터페이스 수준에 둘 수 있고, `@IsAdmin` 같은 메타 어노테이션으로 묶을 수 있다.
+- 메서드 파라미터는 SpEL에서 `#이름`으로 참조하고, 이름은 `DefaultSecurityParameterNameDiscoverer`가 찾는다. Spring Data의 `@Param("n")`이 붙어 있으면 그 값을 이름으로 써서 `#n == authentication.name`처럼 비교한다.
+- `@PreAuthorize`는 클래스·인터페이스 수준에도 둘 수 있고, `@IsAdmin` 같은 메타 어노테이션(meta annotation)으로 묶을 수 있다.
 
 ## 순서
 1. 메서드 호출이 들어오면 인가 매니저가 `MethodSecurityExpressionHandler`로 SpEL 식을 파싱한다.
-2. `Supplier<Authentication>`과 `MethodInvocation`을 담은 `MethodSecurityExpressionRoot`로 평가 컨텍스트를 만든다.
-3. `@PreAuthorize`가 통과하면 메서드를 실행한다. 실패하면 `AccessDeniedException`이 난다.
+2. `Supplier<Authentication>`과 `MethodInvocation`을 담은 `MethodSecurityExpressionRoot`로 평가 컨텍스트(`EvaluationContext`)를 만든다.
+3. 평가가 통과하면 Spring AOP가 메서드를 호출한다. 실패하면 인터셉터가 `AuthorizationDeniedEvent`를 발행하고 `AccessDeniedException`을 던진다.
 4. `@PostAuthorize`가 있으면 `returnObject`로 결과를 검사한 뒤 돌려준다.
 
-`Authentication`을 Supplier로 받는 이유는 실제로 필요할 때까지 조회를 미루기 위해서다. 이 지연 조회는 `@EnableMethodSecurity`를 쓸 때 자동으로 적용된다.
+`Authentication`을 Supplier로 받는 이유는 실제로 필요할 때까지 조회를 미루기 위해서다. 이 지연 조회는 `@EnableGlobalMethodSecurity` 대신 `@EnableMethodSecurity`를 쓸 때 자동으로 적용된다.
 
 ## 주의
-- 테스트는 `@WithMockUser(roles="ADMIN")`으로 통과를, 다른 역할로 `AccessDeniedException`을 함께 확인한다.', '## 설계 의도
-`@PreAuthorize` 같은 SpEL 어노테이션을 쓰면 스프링 시큐리티가 알맞은 `AuthorizationManager`를 만들어 준다. 즉 메서드 보안도 요청 인가와 같은 `AuthorizationManager` 모델 위에 있다. 어노테이션은 편의 계층이고, 필요하면 그 아래를 직접 다룰 수 있다.
+- 문서처럼 `@WithMockUser(roles="ADMIN")` 테스트로 인가 규칙이 지켜지는지 확인하기를 권한다: 허용 역할은 통과하고 다른 역할은 `AccessDeniedException`이 나는지 본다.', '## 설계 의도
+`@PreAuthorize`·`@PostAuthorize`에 SpEL 식을 쓰면 스프링 시큐리티가 알맞은 `AuthorizationManager` 인스턴스를 만들어 준다. `@EnableMethodSecurity`는 메타데이터 소스·결정 매니저·투표자(voter) 대신 단순해진 `AuthorizationManager` API를 쓴다. 어노테이션은 편의 계층이고, 필요하면 그 아래를 직접 다룰 수 있다.
 
 ## 다른 선택지
 - `@EnableMethodSecurity(prePostEnabled = false)`로 기본 advisor를 끄고, `AuthorizationManagerBeforeMethodInterceptor.preAuthorize(...)`로 직접 만든 매니저를 등록할 수 있다.
 - 어노테이션 없이 AspectJ 포인트컷(`execution(* com.mycompany.*Service.*(..))`)에 `hasRole("USER")`를 걸어 서비스 전체를 한 번에 보호할 수 있다. 규칙이 한곳에 모이지만 메서드를 읽어서는 규칙이 보이지 않는다.
-- `AuthorizationManagerFactory`를 구현하면 `hasRole`이 만드는 매니저 자체를 바꿀 수 있다. 예를 들어 모든 역할 검사에 ADMIN 허용을 더한다.
+- pre·post 어노테이션용 `AuthorizationManager` 인스턴스 생성을 직접 제어하려면 커스텀 `AuthorizationManagerFactory`를 만든다. 예를 들어 모든 역할 검사에 ADMIN 허용을 더한다.
 - `@AuthorizeReturnObject`는 반환 객체의 메서드에도 인가를 이어 붙인다.
 
 ## 위험
-- `@PostAuthorize`는 메서드를 실행한 뒤 결과를 막는다. 실행 자체가 부수 효과를 남기는 메서드에는 맞지 않는다.
+- `@PostAuthorize`는 메서드가 반환된 뒤 검사하므로, 데이터베이스 쓰기를 하는 클래스에는 권장되지 않는다. 실행 자체가 부수 효과를 남기는 메서드에는 맞지 않는다.
 - 메타 어노테이션 템플릿(`hasRole(''{value}'')`)은 편하지만, 값이 식 안에 그대로 들어가므로 호출부에서 넘기는 문자열을 정해 둔 값으로만 쓴다.',
  '@Configuration
 @EnableMethodSecurity
@@ -3909,12 +5488,12 @@ public ProfileResponse getMyProfile(long userId) { ... }',
 
 -- data/seed/concepts/security/oauth2-login.md
 ('OAuth2 소셜 로그인', 'security', 'SENIOR',
- 'OAuth2 로그인은 구글·깃허브·카카오 같은 외부 서비스가 사용자를 인증하고, 우리 서버는 그 결과(사용자 정보)를 받아 로그인 처리하는 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.',
- '우리 서비스가 직접 회원증을 만들지 않고, 구글 같은 큰 회사가 "이 사람 우리 회원 맞아요"라고 확인해 준 결과를 믿고 들여보내는 방식이에요. 사용자는 이미 있는 계정으로 바로 로그인할 수 있어요.', '`spring.security.oauth2.client.registration.[registrationId]`에 client-id·client-secret을 적으면 스프링 부트가 `ClientRegistration`을 만들고, `oauth2Login()`이 `/login/oauth2/code/{registrationId}`로 돌아오는 흐름을 처리한다.', 'OAuth 2.0 로그인은 인증을 외부 제공자에 위임해 비밀번호 관리를 덜어 내는 대신, 제공자 설정(엔드포인트·redirect URI·프록시 환경)을 정확히 맞추는 책임을 진다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.',
+ 'OAuth 2.0 로그인은 사용자가 구글 같은 제공자에서 인증·동의하면, 우리 앱(`OAuth Client`)이 `UserInfo Endpoint`에서 사용자 정보를 받아 인증된 세션을 만드는(`authenticated session`) 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.',
+ '우리 서비스가 직접 회원증을 만들지 않고, 구글 같은 큰 회사가 "이 사람 우리 회원 맞아요"라고 확인해 준 결과를 믿고 들여보내는 방식이에요. 사용자는 이미 있는 계정으로 바로 로그인할 수 있어요.', '`spring.security.oauth2.client.registration.[registrationId]`에 client-id·client-secret을 적으면 스프링 부트가 `ClientRegistration`을 만들고, `oauth2Login()`이 `/login/oauth2/code/{registrationId}`로 돌아오는 흐름을 처리한다.', 'OAuth 2.0 로그인은 사용자 인증을 제공자(`Authentication Provider`)에 맡기는 대신, 앱이 redirect URI와 `authorization-uri`·`token-uri`·`user-info-uri` 같은 제공자 설정을 맞춰야 한다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.',
  '## 핵심
-- 흐름(Authorization Code): 로그인 버튼 → 제공자 로그인·동의 화면 → 우리 서버 콜백으로 인가 코드 전달 → 서버가 코드를 토큰으로 교환 → 사용자 정보 조회 → 우리 회원과 연결.
-- 스프링 시큐리티는 `spring-boot-starter-oauth2-client` + `spring.security.oauth2.client.registration.*` 설정 + `oauth2Login()`으로 이 흐름을 처리한다.
-- 구글·깃허브 등은 제공자 정보가 내장되어 있다. 카카오·네이버는 `provider` 설정을 직접 적는다.
+- 흐름: 로그인 페이지의 제공자 링크 → 제공자에서 인증 → 동의 화면(`Consent screen`)에서 허락 → redirect URI로 돌아옴 → `UserInfo Endpoint`에서 이메일·기본 프로필(`basic profile information`) 조회 → 인증된 세션 생성.
+- 스프링 부트는 OAuth 2.0 로그인 자동 구성 기능을 제공해(`brings full auto-configuration capabilities`), `spring.security.oauth2.client.registration` 아래 속성(`base property prefix`)만 적으면 `oauth2Login()`으로 로그인을 켠(`enables OAuth 2.0 Login through oauth2Login()`) `SecurityFilterChain`을 등록한다(`Registers`).
+- 구글·깃허브·페이스북·X·Okta는 `CommonOAuth2Provider`에 기본 클라이언트 속성이 미리 정의되어 있다(`pre-defines a set of default client properties`). 이 목록에 없는 제공자(예: 카카오·네이버)는 `spring.security.oauth2.client.provider.[providerId]`에 프로토콜 엔드포인트(`protocol endpoint`)를 직접 적는다(`custom provider properties`).
 - `OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 우리 DB에 저장하거나 기존 계정과 연결하는 코드는 보통 이 단계나 로그인 성공 처리에 직접 둔다.
 
 ## 주의
@@ -3925,8 +5504,8 @@ public ProfileResponse getMyProfile(long userId) { ... }',
  '호텔 체크인을 떠올려 보세요. 호텔이 손님 신분을 직접 조사하지 않고, 손님이 내민 여권(구글 계정)을 보고 "정부가 확인한 사람이니 믿자" 하고 방 열쇠를 줘요. 우리 서버는 호텔, 구글은 여권을 발급한 정부 역할이에요.
 
 ## 용어
-- **OAuth 2.0 로그인**: 외부 서비스 계정으로 우리 서비스에 로그인하는 방식이에요.
-- **Client ID·Client Secret**: 외부 서비스에 우리 앱을 등록하면 받는 아이디와 비밀 값이에요. 비밀 값은 남에게 보이면 안 돼요.
+- **OAuth 2.0 로그인(`OAuth 2.0 Login`)**: 구글 같은 외부 서비스 계정(`Google account credentials`)으로 인증하고 우리 서비스에 로그인하는 방식이에요.
+- **Client ID·Client Secret**: 제공자 콘솔(예: `Google API Console`)에서 OAuth 2.0 자격 증명(`OAuth 2.0 credentials`)을 만들면 받는 아이디와 비밀 값이에요. 비밀 값은 남에게 보이면 안 돼요.
 - **Redirect URI**: 사용자가 외부 서비스에서 로그인하고 동의한 뒤 다시 돌아올 우리 서비스 주소예요.
 - **동의 화면**: "이 앱이 내 이메일을 보도록 허락할까요?"라고 묻는 외부 서비스의 화면이에요.
 
@@ -3940,17 +5519,17 @@ public ProfileResponse getMyProfile(long userId) { ... }',
 1. 앱을 실행해 보호된 페이지에 가면 자동 생성된 로그인 페이지로 이동하고, 제공자 링크가 보인다.
 2. 링크를 누르면 제공자에서 인증하고 동의 화면에서 접근을 허락한다.
 3. 브라우저가 redirect URI로 돌아온다.
-4. 스프링 시큐리티가 등록된 제공자 정보로 로그인을 마무리한다.
+4. OAuth 클라이언트가 `UserInfo Endpoint`에서 이메일 주소와 기본 프로필을 가져와 인증된 세션을 만든다(`establishes an authenticated session`).
 
-3단계의 주소가 콘솔 등록값과 다르면 제공자가 돌려보내지 않으므로, 등록값과 템플릿을 반드시 맞춘다.
+3단계가 동작하려면 제공자 콘솔의 허용 redirect URI(`Authorized redirect URIs`)가 기본 템플릿으로 만든 주소와 같은지 확인한다(`ensure`).
 
 ## 주의
-- 프록시 서버 뒤에서 실행하면 `{baseUrl}`이 달라질 수 있다. 문서의 프록시 서버 설정을 확인한다.', '## 설계 의도
+- OAuth 클라이언트가 프록시 서버 뒤에서 실행되면(`behind a proxy server`) 문서의 `Proxy Server Configuration`과 `redirect-uri`에 쓰는 URI 템플릿 변수(`URI template variables`)를 확인하기를 권한다(`you should check the Proxy Server Configuration to ensure the application is correctly configured`).', '## 설계 의도
 제공자마다 `authorization-uri`·`token-uri`·`user-info-uri`는 자주 바뀌지 않는다. 그래서 스프링은 `CommonOAuth2Provider` 같은 기본값을 제공해 필요한 설정을 최소화했다. 표준 제공자라면 `issuer-uri`만 주고 OpenID Connect 설정 엔드포인트나 인가 서버 메타데이터 엔드포인트로 나머지를 발견하게 할 수도 있다.
 
 ## 다른 선택지
-- 스프링 부트 자동 구성(`OAuth2ClientAutoConfiguration`)을 덮어쓰려면 `ClientRegistrationRepository` 빈(예: `InMemoryClientRegistrationRepository`)을 직접 등록하거나 `oauth2Login()`이 있는 `SecurityFilterChain`을 정의한다.
-- 스프링 부트 없이 쓰면 `OAuth2AuthorizedClientService`와 `OAuth2AuthorizedClientRepository` 빈까지 직접 구성해야 한다.
+- 스프링 부트에서 OAuth 클라이언트를 지원하는 자동 구성(`auto-configuration ... for OAuth Client support`) `OAuth2ClientAutoConfiguration`은 설정한 속성으로 `ClientRegistrationRepository` `@Bean`을 만들고(`composed of ClientRegistration(s) from the configured OAuth Client properties`) `oauth2Login()`을 켠 `SecurityFilterChain` `@Bean`을 등록하므로, 덮어쓰려면(`override the auto-configuration`) 둘 중 하나나 둘 다 직접 등록한다.
+- 스프링 부트를 쓸 수 없으면(`not able to use Spring Boot`) 문서 예처럼 `ClientRegistrationRepository`·`OAuth2AuthorizedClientService`·`OAuth2AuthorizedClientRepository` `@Bean`을 직접 등록한다.
 
 ## 고르는 기준
 설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉬운 편이다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
@@ -4044,6 +5623,169 @@ public class AuthService {
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html'),
 
+-- data/seed/concepts/security/refresh-token.md
+('Refresh 토큰과 Access 토큰 재발급', 'security', 'JUNIOR',
+ 'Refresh 토큰은 지금 쓰는 access 토큰이 무효가 되거나 만료됐을 때 새 access 토큰을 얻는 데 쓰는 자격 증명(credentials)이다. 인가 서버(authorization server)에만 쓰고 리소스 서버(resource server)에는 보내지 않는다.',
+ '놀이기구 앞에서 보여 주는 하루 팔찌가 access 토큰이라면, 팔찌가 끊겼을 때 매표소에서만 보여 주고 새 팔찌를 받는 회원증이 refresh 토큰이에요.', '클라이언트는 토큰 엔드포인트에 `grant_type=refresh_token`과 `refresh_token`을 보내고, 인가 서버는 클라이언트를 인증하고 refresh 토큰을 검증한 뒤 새 access 토큰을 주며 새 refresh 토큰도 줄 수 있다.', 'access 토큰을 짧은 수명과 좁은 권한으로 두고 재발급은 인가 서버만 맡게 역할을 나눴다. 대신 인가 서버는 refresh 토큰과 클라이언트의 묶음(binding)을 유지하고 확인해야 하며, 클라이언트 인증이 불가능하면 오용을 찾아낼 다른 수단을 두어야 한다.',
+ '## 핵심
+- access 토큰은 보호된 자원(protected resource)에 접근할 때 쓰는 자격 증명(credentials)이고, refresh 토큰은 access 토큰을 얻을 때 쓰는 자격 증명이다.
+- refresh 토큰 발급은 선택 사항이고 인가 서버(authorization server)의 재량이다. 발급한다면 access 토큰을 줄 때 함께 준다.
+- refresh 토큰은 인가 서버에서만 쓰도록 되어 있어 리소스 서버(resource server)로는 보내지 않는다.
+- 재발급은 토큰 엔드포인트에 `x-www-form-urlencoded` 형식으로 `grant_type=refresh_token`과 `refresh_token` 매개변수를 보내 요청하고(둘 다 필수), `scope`는 선택이다.
+
+## 주의
+- 재발급 요청의 `scope`에는 자원 소유자(resource owner)가 처음에 허락하지 않은 범위를 넣을 수 없다. `scope`를 빼면 원래 허락받은 범위와 같은 것으로 본다.
+- 인가 서버가 새 refresh 토큰을 주면 클라이언트는 예전 refresh 토큰을 버리고 새 것으로 바꿔야 한다.
+- refresh 토큰은 전송·저장 중에 기밀로 지켜야 하고, 서버 인증이 있는 TLS로만 보내야 한다.',
+ '놀이공원을 떠올려 보세요. 놀이기구 앞에서는 하루 팔찌만 보여 주면 돼요. 팔찌가 끊어지면 매표소에 회원증을 보여 주고 새 팔찌를 받아요. 회원증은 놀이기구 앞에서는 꺼내지 않고 매표소에서만 써요. access 토큰이 팔찌, refresh 토큰이 회원증, 매표소가 인가 서버, 놀이기구가 리소스 서버예요.
+
+## 용어
+- **access 토큰**: 보호된 자원에 접근할 때 쓰는 자격 증명 문자열이에요.
+- **refresh 토큰**: 새 access 토큰을 받을 때 인가 서버에만 보여 주는 자격 증명 문자열이에요.
+- **클라이언트**: 인가 서버에서 토큰을 받아 리소스 서버에 보호된 자원을 요청하는 애플리케이션이에요. 웹 앱이나 모바일 앱이 여기에 해당해요.
+- **인가 서버(authorization server)**: 클라이언트를 인증하고 access 토큰과 refresh 토큰을 발급하는 서버예요.
+- **리소스 서버(resource server)**: access 토큰을 검증하고 보호된 자원 요청을 처리하는 서버예요.
+- **스코프**: 토큰으로 할 수 있는 일의 범위예요.
+
+## 언제 보게 되나
+AI가 만든 로그인 코드에 `refreshToken` 필드나 재발급용 경로가 있다면 이 흐름이에요. 그 경로에 어떤 토큰을 보내는지, 새 refresh 토큰을 받으면 예전 것을 버리는지 살펴보세요.', '## 순서
+1. 클라이언트가 인가 서버(authorization server)에 인증하며 인가 그랜트(authorization grant)를 내면, 인가 서버가 access 토큰과 refresh 토큰을 준다.
+2. 클라이언트는 access 토큰을 제시하며 리소스 서버(resource server)에 보호된 자원 요청을 보낸다. access 토큰이 만료될 때까지 이 단계를 되풀이한다.
+3. 토큰이 무효이면 리소스 서버가 `invalid token error`를 돌려준다. 클라이언트가 access 토큰 만료를 미리 알면 이 단계를 건너뛰고 4단계로 간다.
+4. 클라이언트가 refresh 토큰을 인가 서버에 보내 새 access 토큰을 요청한다.
+5. 인가 서버는 클라이언트를 인증하고 refresh 토큰을 검증한 뒤 새 access 토큰을 주고, 새 refresh 토큰을 함께 줄 수도 있다.
+
+## 왜 이 순서인가
+refresh 토큰은 보통 오래 쓰는 자격 증명이라 발급받은 클라이언트에 묶여 있다. 그래서 인가 서버는 기밀 클라이언트(confidential client)나 클라이언트 자격 증명을 받은 클라이언트에 클라이언트 인증을 요구하고, refresh 토큰이 인증된 그 클라이언트에게 발급된 것인지 확인한 다음에 토큰을 검증한다.
+
+## 주의
+- 검증에 실패하거나 요청이 잘못됐으면 인가 서버는 5.2절에 정한 오류 응답을 돌려준다.
+- 토큰을 담은 응답에는 `Cache-Control: no-store`와 `Pragma: no-cache`를 넣어야 한다.
+- 새 refresh 토큰을 발급하면 그 범위(`scope`)는 클라이언트가 요청에 담아 보낸 refresh 토큰의 범위와 같아야 한다.', '## 설계 의도
+refresh 토큰을 두면 access 토큰을 자원 소유자(resource owner)가 허락한 것보다 짧은 수명과 적은 권한으로 발급하고, 같거나 더 좁은 범위(scope)의 access 토큰을 더 받을 수 있다. refresh 토큰은 인가 서버 전용이라 리소스 서버로는 보내지 않는다. 대가로 인가 서버는 refresh 토큰과 클라이언트 사이의 묶음(binding)을 유지하고, 클라이언트 신원을 인증할 수 있을 때마다 그 묶음을 확인해야 한다.
+
+## 다른 선택지
+- 회전(refresh token rotation): access 토큰을 재발급할 때마다 새 refresh 토큰을 주고 이전 refresh 토큰은 무효로 한다.
+- 인가 서버는 새 refresh 토큰을 준 뒤 예전 refresh 토큰을 폐기할 수도 있고, 아예 refresh 토큰을 발급하지 않을 수도 있다.
+
+## 위험
+- 클라이언트 인증이 불가능하면 묶음을 확인할 수 없으므로, 인가 서버는 refresh 토큰 오용을 찾아낼 다른 수단을 두어야 한다.',
+ '### 1) 처음 토큰 응답: access 토큰과 함께 refresh 토큰을 준다 (발급 여부는 인가 서버가 정한다)
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=UTF-8
+Cache-Control: no-store
+Pragma: no-cache
+
+{"access_token":"at-1a2b3c","token_type":"Bearer","expires_in":3600,"refresh_token":"rt-9x8y7z"}
+
+### 2) access 토큰이 만료되면 리소스 서버가 아니라 인가 서버의 토큰 엔드포인트로 재발급을 요청한다
+POST /token HTTP/1.1
+Host: auth.example.com
+Authorization: Basic Y2xpZW50LWlkOmNsaWVudC1zZWNyZXQ=
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=refresh_token&refresh_token=rt-9x8y7z
+
+### 3) 재발급 응답: 새 refresh 토큰이 오면 클라이언트는 rt-9x8y7z를 버리고 rt-4d5e6f로 바꾼다
+HTTP/1.1 200 OK
+Content-Type: application/json;charset=UTF-8
+Cache-Control: no-store
+Pragma: no-cache
+
+{"access_token":"at-7g8h9i","token_type":"Bearer","expires_in":3600,"refresh_token":"rt-4d5e6f"}
+
+### 4) 무효·만료·폐기된 refresh 토큰을 보내면
+HTTP/1.1 400 Bad Request
+Content-Type: application/json;charset=UTF-8
+Cache-Control: no-store
+Pragma: no-cache
+
+{"error":"invalid_grant"}',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc6749'),
+
+-- data/seed/concepts/security/secret-management.md
+('비밀 값 관리 (환경 변수로 키 받기)', 'security', 'JUNIOR',
+ 'JWT 서명 키나 DB 비밀번호 같은 비밀 값은 저장소에 커밋되는 설정 파일 대신 환경 변수나 저장소 밖 파일로 넘기기를 권한다. 스프링 부트의 외부 설정(externalized configuration)이 그 값을 `@Value`·`@ConfigurationProperties`에 채워 준다.',
+ '비밀번호 같은 비밀 값을 코드 파일에 적어 두지 않고, 프로그램을 켤 때 바깥에서 따로 건네주는 방법이에요. 스프링 부트는 환경 변수나 바깥 설정 파일에 적힌 값을 읽어 설정에 채워 넣어요.', '스프링 부트는 `application.properties`, OS 환경 변수, 명령줄 인자 같은 설정 소스를 정해진 순서로 읽고 뒤 소스가 앞 값을 덮어쓴다. `@Value("${jwt.secret}")`는 환경 변수 `JWT_SECRET`으로도 채워진다.', '설정을 코드 밖 여러 소스로 열고 우선순위로 덮어쓰게 해, 같은 애플리케이션 코드를 환경마다 다른 값으로 실행할 수 있게 했다. 대신 어느 소스의 값이 실제로 쓰였는지 따져 봐야 하고, 속성 값 암호화는 기본으로 제공하지 않는다.',
+ '## 핵심
+- 스프링 부트는 여러 설정 소스를 정해진 순서로 읽고, 나중에 고려되는 소스가 앞 소스의 값을 덮어쓴다. 설정 파일(`application.properties`) 뒤에 OS 환경 변수, Java 시스템 속성, 명령줄 인자가 차례로 온다.
+- 속성 이름을 환경 변수 이름으로 바꿀 때는 점(`.`)을 밑줄(`_`)로 바꾸고, 대시(`-`)를 지우고, 대문자로 바꾼다. `jwt.secret`은 `JWT_SECRET`이 된다.
+- `spring.config.import`로 다른 위치의 설정 파일을 가져올 수 있다. `optional:` 접두어를 붙이면 그 파일이 없어도 애플리케이션이 시작된다.
+- 비밀 값은 저장소에 커밋되는 파일에 적지 말고, 실행 환경에서 환경 변수나 `.gitignore`에 넣은 파일로 넘기기를 권한다.
+
+## 주의
+- `optional:` 없이 지정한 설정 위치에 파일이 없으면 `ConfigDataLocationNotFoundException`이 나고 애플리케이션이 시작되지 않는다.
+- `@Value`에는 속성 이름을 정규형(소문자 kebab-case)으로 쓰는 편이 좋다. `@Value("${demo.itemPrice}")`로 쓰면 `application.properties`의 `demo.item-price` 형태는 찾지 못한다.
+- 한 번 커밋한 키는 파일에서 지워도 커밋 기록에 남으므로, 그 키는 새 값으로 바꾸기를 권한다.',
+ '집 설계도에 현관 비밀번호를 적어 두면, 설계도를 본 사람은 누구나 문을 열 수 있어요. 그래서 비밀번호는 설계도와 따로, 입주하는 사람에게만 건네주죠. 코드 저장소가 설계도이고, JWT 서명 키나 DB 비밀번호가 현관 비밀번호예요. 스프링 부트는 프로그램을 켤 때 바깥에서 건네준 값을 읽어 설정에 채워 주는 기능을 갖고 있어요.
+
+## 용어
+- **비밀 값(secret)**: 서명 키, DB 비밀번호처럼 다른 사람이 알면 안 되는 설정 값이에요.
+- **환경 변수**: 프로그램을 실행하는 운영체제 쪽에서 넘겨주는 `이름=값` 쌍이에요. `JWT_SECRET`처럼 대문자와 밑줄로 써요.
+- **`application.properties`**: 스프링 부트가 시작할 때 자동으로 찾아 읽는 설정 파일이에요.
+- **외부 설정**: 설정 값을 코드 밖(환경 변수, 바깥 파일, 명령줄)에서 넣는 방식이에요.
+- **커밋**: 파일의 현재 상태를 저장소 기록에 남기는 일이에요.
+
+## 언제 보게 되나
+AI가 만든 코드에서 `@Value("${jwt.secret}")` 같은 줄을 보면, 그 값이 어디서 오는지 찾아보세요. `application.properties`에 실제 키가 그대로 적혀 있다면 환경 변수 `JWT_SECRET`으로 옮기는 편이 좋아요.', '## 핵심
+- 설정 소스 우선순위(뒤가 이김)에서 주요 소스만 추리면 기본 속성 → `@PropertySource` → 설정 파일 → OS 환경 변수 → Java 시스템 속성 순이고, 명령줄 인자는 그보다 뒤라 더 강하다.
+- 설정 파일끼리는 jar 안의 `application.properties` → jar 안의 프로필별 `application-{profile}.properties` → jar 밖 파일 → jar 밖 프로필별 파일 순으로 고려되어 뒤 파일이 이긴다.
+- `@Value("${jwt.secret}")`처럼 정규형 이름으로 쓰면 설정 파일의 `jwt.secret`과 시스템 환경의 `JWT_SECRET`을 모두 찾는다.
+
+## 순서
+1. jar에 들어 있는 `application.properties`가 먼저 읽혀 기본값을 깐다.
+2. 실행 위치의 설정 파일과 `spring.config.import=optional:file:./secret.properties`로 가져온 파일이 그 위에 얹힌다.
+3. 실행 환경의 `JWT_SECRET` 환경 변수가 파일 값을 덮어쓴다.
+
+나중 소스가 덮어쓰는 구조라서, 배포 환경에서 넣는 값이 jar 안에 굳어 있는 값을 이긴다. 그래서 jar에는 비밀이 아닌 기본값만 두고 비밀 값은 마지막 단계에서 넣는 편이 좋다.
+
+## 주의
+- `spring.config.location`·`spring.config.additional-location`은 아주 이른 시점에 읽히므로 `application.properties` 안이 아니라 환경 변수, 시스템 속성, 명령줄 인자로 준다.
+- 같은 위치에 `.properties`와 YAML 파일이 함께 있으면 `.properties`가 우선한다. 문서는 한 형식만 쓰기를 권한다.', '## 설계 의도
+외부 설정은 같은 애플리케이션 코드를 여러 환경에서 쓰도록 값을 코드 밖으로 빼고, 소스마다 우선순위를 두어 덮어쓰게 했다. 덕분에 빌드 결과물을 바꾸지 않고 실행 환경에서 키를 넣을 수 있지만, 값이 여러 곳에 흩어지는 대가가 있다.
+
+## 다른 선택지
+- 문서는 환경 변수에 값을 두는 방식이 특히 비밀 값에서 단점이 있다고 말한다. 대안으로 Kubernetes `Secrets`나 Docker secrets처럼 볼륨에 파일로 마운트된 값을 `configtree:` 접두어로 읽는 구성 트리(configuration tree)가 있고, 폴더·파일 이름이 속성 이름이 된다.
+- 자격 증명을 안전하게 보관해야 하면 Spring Cloud Vault로 HashiCorp Vault에 외부 설정을 둘 수 있다.
+- 속성이 여러 개이거나 계층 구조면 `@Value` 대신 `@ConfigurationProperties`로 타입 있는 객체에 묶는 편이 낫다. relaxed binding을 온전히 지원하고 검증도 붙일 수 있다.
+
+## 위험
+- 스프링 부트는 속성 값 암호화를 기본으로 지원하지 않는다. 암호화된 값이 필요하면 별도 수단을 골라야 한다.
+- `spring.config.additional-location`으로 더한 위치의 속성은 기본 위치의 값을 덮어쓸 수 있다. 어느 파일이 최종 값을 줬는지 확인하기를 권한다.',
+ '# application.properties (저장소에 커밋되는 파일): jwt.secret은 여기 적지 않는다
+spring.application.name=demo
+# 실행 위치에 secret.properties가 있으면 가져오고, 없어도 시작은 된다 (이 파일은 .gitignore에 넣는다)
+spring.config.import=optional:file:./secret.properties
+
+import java.nio.charset.StandardCharsets;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+// jwt.secret 값은 secret.properties나 환경 변수 JWT_SECRET에서 온다
+@Component
+class JwtKeyHolder {
+    private final byte[] key;
+
+    JwtKeyHolder(@Value("${jwt.secret}") String secret) {
+        if (secret.isBlank()) {
+            throw new IllegalStateException("jwt.secret이 비어 있다");
+        }
+        this.key = secret.getBytes(StandardCharsets.UTF_8);
+    }
+
+    byte[] key() {
+        return key.clone();
+    }
+}
+
+# 실행 환경에서 환경 변수로 넘긴다 (jwt.secret ← JWT_SECRET, 파일 값보다 우선)
+export JWT_SECRET=''여기에-길고-임의로-만든-값''
+java -jar demo.jar
+
+# 저장소 밖 파일 위치를 더할 때는 명령줄 인자로 준다
+java -jar demo.jar --spring.config.additional-location=optional:file:/etc/demo/secret.properties',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-boot/reference/features/external-config.html'),
+
 -- data/seed/concepts/security/security-filter-chain.md
 ('SecurityFilterChain', 'security', 'JUNIOR',
  '스프링 시큐리티는 요청이 컨트롤러에 닿기 전에 여러 보안 필터를 순서대로 통과시킨다. SecurityFilterChain 빈으로 어떤 필터를 어떤 규칙으로 쓸지 설정한다.',
@@ -4109,6 +5851,88 @@ public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilte
     return http.build();
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/architecture.html'),
+
+-- data/seed/concepts/security/security-headers.md
+('보안 응답 헤더 (HSTS·X-Frame-Options·CSP)', 'security', 'JUNIOR',
+ 'Spring Security는 보안 응답 헤더의 기본 묶음(`default set of Security HTTP Response Headers`)을 제공해(`provides`) 안전한 기본값(`secure defaults`)을 준다. CSP처럼 기본으로 붙지 않는 헤더는 `headers()` 설정으로 직접 선언한다.',
+ '서버가 응답에 "이 페이지는 이렇게 다뤄 주세요"라는 안내문을 붙여 브라우저에게 보내는 거예요. Spring Security는 이런 안내문 몇 가지를 처음부터 붙여 줘요.', 'Spring Security는 기본 보안 헤더 묶음을 응답에 넣고, `http.headers()`의 `frameOptions`·`httpStrictTransportSecurity`·`contentSecurityPolicy` 등으로 헤더마다 값을 바꾸거나 `defaultsDisabled()`로 기본 묶음을 끈다.', '안전한 기본 헤더를 먼저 켜 두고 헤더별로 조정하게 해, 설정하지 않아도 기본 보호를 얻게 했다. 대신 CSP처럼 애플리케이션마다 정답이 다른 헤더는 개발자가 직접 정책을 정해야 하고, 헤더를 따르지 않는 클라이언트에는 효과가 없다.',
+ '## 핵심
+- 기본으로 포함되는(`includes ... by default`) 헤더에는 캐시 제어(`Cache Control`), `Content-Type` 옵션, HSTS(`Strict Transport Security`), `X-Frame-Options`, `X-XSS-Protection`이 있다.
+- 헤더는 `http.headers(headers -> ...)` 안에서 `cacheControl`·`frameOptions`·`httpStrictTransportSecurity`·`contentSecurityPolicy` 같은 헤더별 메서드로 바꾼다.
+- CSP(`Content Security Policy`)는 애플리케이션 맥락(`context of the application`)을 모르면 적절한 기본값(`reasonable default`)을 알 수 없어서 기본으로 추가되지 않는다(`does not add`). `policyDirectives(...)`로 정책을 선언한다.
+- Referrer Policy, Permissions Policy, Clear-Site-Data 헤더도 기본으로 붙지 않으며 설정으로 켠다.
+
+## 주의
+- 각 헤더는 모범 사례지만 모든 클라이언트가 이 헤더를 쓰지는 않는다. 문서는 추가 테스트를 권한다.
+- CSS·JavaScript·이미지를 캐시하고 싶다면 캐시 제어 전체를 끄기보다 그 응답에서 `HttpServletResponse.setHeader`로 Spring Security가 넣은 헤더를 덮어쓰는 편이 범위가 좁다.
+- `headers.disable()`을 부르면 HTTP 보안 응답 헤더 전체(`all of the HTTP Security response headers`)가 꺼진다. 한 헤더만 바꾸려면 그 헤더의 메서드만 설정하기를 권한다.',
+ '택배 상자에 "취급 주의", "위로 쌓지 마세요" 스티커가 붙어 있으면 배송 기사가 그대로 지켜 주죠. 보안 응답 헤더는 서버가 응답에 붙이는 이런 스티커예요. 브라우저가 스티커를 읽고 "이 페이지는 다른 사이트 안에 끼워 넣지 말자", "이 사이트는 HTTPS로만 접속하자"처럼 행동해요. Spring Security를 쓰면 이런 스티커 몇 장이 처음부터 붙어요.
+
+## 용어
+- **응답 헤더**: 서버가 응답 본문과 함께 보내는 `이름: 값` 형태의 추가 정보예요.
+- **캐시**: 브라우저가 받은 응답을 저장해 두었다가 다시 쓰는 것이에요.
+- **HSTS**: 이 사이트에는 HTTPS로만 접속하라고 브라우저에 알리는 헤더예요.
+- **X-Frame-Options**: 우리 페이지를 다른 페이지의 프레임 안에 넣어 보여 줘도 되는지 알리는 헤더예요.
+- **CSP**: 어느 출처의 스크립트를 실행해도 되는지 같은 규칙을 적어 보내는 헤더예요.
+
+## 언제 보게 되나
+AI가 만든 `SecurityConfig`에서 `.headers(...)`로 시작하는 설정을 보면 이 헤더들을 바꾸는 코드예요. `.headers(headers -> headers.disable())`가 있다면 기본 스티커가 모두 떨어진 상태라 이유를 확인해 보세요.', '## 핵심
+- `frameOptions(frame -> frame.sameOrigin())`는 기본 X-Frame-Options 대신 `SAMEORIGIN` 값을 보낸다.
+- `httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000))`로 HSTS 값을 명시할 수 있다.
+- `contentSecurityPolicy(csp -> csp.policyDirectives("...").reportOnly())`처럼 `reportOnly()`를 붙이면 CSP를 report-only 헤더로 보낸다.
+- 지원하지 않는 헤더는 `addHeaderWriter(new StaticHeadersWriter("X-Custom-Security-Header", "header-value"))`로 더한다.
+
+## 순서
+1. 아무것도 설정하지 않으면 기본 묶음(`default set`)의 보안 헤더가 붙는다.
+2. 기본값을 유지하면서(`you want the defaults`) 특정 헤더만 바꿀 수 있다(`customize specific headers`).
+3. `defaultsDisabled()`를 부르면 기본 묶음이 빠지고, 뒤에 명시한 헤더(예: `cacheControl`)만 붙는다.
+4. `headers.disable()`을 부르면 HTTP 보안 응답 헤더를 모두 끈다(`disable all`).
+
+문서의 첫 설정 예도 기본값은 두고 `X-Frame-Options`만 `SAMEORIGIN`으로 지정한다(`specify SAMEORIGIN for X-Frame-Options`). 기본 보호를 잃지 않고 필요한 헤더만 고치게 하려는 구성이다.
+
+## 주의
+- 로그아웃 때 캐시·쿠키를 지우게 하려면 `logout`에 `new HeaderWriterLogoutHandler(new ClearSiteDataHeaderWriter(CACHE, COOKIES))`를 더한다. `headers()`가 아니라 `logout()` 쪽 설정이다.
+- Referrer Policy는 `referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))`로 켠다.', '## 설계 의도
+Spring Security는 보안 헤더를 "켜진 상태"로 시작하고, 흔한 헤더는 전용 메서드로, 나머지는 헤더 작성기(`HeaderWriter`)를 꽂는 훅으로 열어 두었다. 설정하지 않아도 기본 보호가 생기는 대신, 기본 묶음에 무엇이 들어 있는지 알고 있어야 바꿀 때 실수를 줄인다.
+
+## 다른 선택지
+- CSP는 바로 강제하는 대신 `reportOnly()`로 위반만 보고받다가 정책이 안정되면 강제로 바꿀 수 있다. 정책 선언은 애플리케이션 작성자의 몫이다.
+- Spring Web MVC를 쓰면 특정 응답 캐시는 보통(`typically`) MVC 설정 안에서 다루며, 방법은 Spring 레퍼런스의 정적 리소스(`Static Resources`) 부분에 있다. 필요하면(`If necessary`) `cacheControl(cache -> cache.disable())`로 캐시 제어 헤더 자체를 끌 수도 있지만, 응답 단위로 덮어쓰는 방법을 먼저 검토하기를 권한다.
+- 특정 경로에만 헤더를 다르게 쓰려면 `DelegatingRequestMatcherHeaderWriter`로 요청 매처와 헤더 작성기를 묶는다. 문서는 `/login`에만 X-Frame-Options를 쓰는 예를 든다.
+
+## 위험
+- HTTP Public Key Pinning은 서블릿 지원이 남아 있지만 더는 권장되지 않는다.
+- 헤더는 브라우저가 따를 때만 효과가 있으므로, 헤더만으로 보호가 끝났다고 보기보다 실제 클라이언트로 확인하기를 권한다.',
+ 'import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+
+@Configuration
+@EnableWebSecurity
+class HeaderConfig {
+
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.headers(headers -> headers
+                // 기본 헤더는 그대로 두고, 아래 헤더만 바꾸거나 더한다
+                .frameOptions(frame -> frame.sameOrigin())
+                .httpStrictTransportSecurity(hsts -> hsts
+                        .includeSubDomains(true)
+                        .maxAgeInSeconds(31536000))
+                // CSP는 기본으로 붙지 않는다. 먼저 report-only로 보내 위반만 확인한다
+                .contentSecurityPolicy(csp -> csp
+                        .policyDirectives("script-src ''self''; object-src ''none''")
+                        .reportOnly())
+                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
+                .addHeaderWriter(new StaticHeadersWriter("X-Custom-Security-Header", "header-value")));
+        return http.build();
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html'),
 
 -- data/seed/concepts/security/security-test.md
 ('보안 테스트 (@WithMockUser)', 'security', 'JUNIOR',
@@ -4440,6 +6264,86 @@ public interface FollowMapper {
 }',
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/java-api.html'),
 
+-- data/seed/concepts/mybatis/association-collection.md
+('연관 매핑 (<association>·<collection>)', 'mybatis', 'JUNIOR',
+ '`<association>`은 객체 하나(has-one, 글의 작성자), `<collection>`은 객체 목록(글의 댓글들)을 결과 매핑 안에 채운다. 둘 다 다른 select를 부르는 중첩 select와, 조인 결과를 resultMap으로 나누는 중첩 결과 중 하나로 쓴다.',
+ '게시글 객체 안에 "작성자 한 명"을 넣는 칸이 association, "댓글 여러 개"를 넣는 칸이 collection이에요. 따로 물어봐서 채울지, 한 번에 합쳐 받은 표에서 나눠 채울지 고를 수 있어요.', '`<association>`은 `javaType`, `<collection>`은 `ofType`으로 대상 타입을 적고, `select`+`column`(중첩 select)이나 안쪽 매핑·`resultMap`(중첩 결과)으로 채운다. 재사용하는 resultMap은 `columnPrefix`로 컬럼 접두어를 맞춘다.', '연관 객체를 별도 구문으로 읽을지 조인 결과에서 나눌지를 매핑 선언만으로 바꿀 수 있게 했다. 중첩 select는 구문이 단순한 대신 실행 횟수가 늘고, 중첩 결과는 한 번에 읽는 대신 별칭·id·접두어 관리를 떠안는다.',
+ '## 핵심
+- `<association property="author" javaType="Author">`는 한 객체, `<collection property="posts" ofType="Post">`는 List 안 요소 타입을 적는다.
+- 중첩 select: `select="selectAuthor" column="author_id"`로 다른 구문을 부르고, `column` 값을 그 구문의 파라미터로 넘긴다.
+- 중첩 결과: 조인한 하나의 ResultSet을 안쪽 매핑이나 `resultMap="authorResult"`로 나눠 담는다.
+- 같은 resultMap을 다른 컬럼 묶음에 다시 쓸 때는 `columnPrefix="co_"`로 접두어를 붙인 컬럼을 읽게 한다.
+
+## 주의
+- 중첩 결과 매핑에서는 각 단계에 `<id>`를 두어 같은 행을 하나로 묶게 한다. 기본키가 가장 좋은 선택이다.
+- 큰 목록에 중첩 select를 쓰면 행마다 구문이 실행된다. 목록 화면은 조인 + 중첩 결과를 먼저 검토하기를 권한다 (N+1 카드 참고).',
+ '택배 상자 안에 작은 상자를 넣는 모습을 떠올려 보세요. 큰 상자(게시글)에는 작가 상자 하나(association)와 댓글 상자 여러 개(collection)가 들어가요. 작은 상자를 채우는 방법은 두 가지예요. 작가 정보를 따로 한 번 더 물어보고 받아서 넣는 방법(중첩 select), 그리고 처음부터 게시글과 작가를 합친 큰 표를 받아 칸을 나눠 넣는 방법(중첩 결과)이에요.
+
+## 용어
+- **has-one**: "하나를 가진다"는 관계예요. 블로그는 작가 한 명을 가져요.
+- **javaType / ofType**: 채울 객체의 자바 타입이에요. ofType은 목록 안에 든 요소의 타입이에요.
+- **중첩 select**: 연관 객체를 다른 SELECT 구문을 한 번 더 실행해 채우는 방법이에요.
+- **중첩 결과**: 여러 테이블을 조인한 한 번의 결과에서 연관 객체를 나눠 채우는 방법이에요.
+- **columnPrefix**: `co_`처럼 컬럼 이름 앞에 붙은 접두어를 떼고 읽게 하는 속성이에요.
+
+## 언제 보게 되나
+AI가 만든 매퍼 XML의 `<resultMap>` 안에서 `<association>`·`<collection>` 줄을 보게 돼요. 상세 화면처럼 객체 안에 객체가 필요할 때 쓰여요.', '## 핵심
+- 중첩 select의 `column`은 값을 대상 select의 파라미터로 넘긴다. 복합키는 `column="{prop1=col1,prop2=col2}"`로 여러 컬럼을 넘긴다.
+- 중첩 결과는 안쪽에 `<id>`·`<result>`를 바로 적는 방식과, 외부 `<resultMap>`을 `resultMap` 속성으로 참조하는 방식이 있다. 외부 참조는 Author 매핑을 다른 곳에서 재사용하게 해 준다.
+- `<collection>`의 `ofType`은 자바빈 프로퍼티 타입(List)과 컬렉션 요소 타입(Post)을 구분하려고 필요하다. 중첩 select에서 `javaType="ArrayList"`는 생략할 수 있다.
+- 작가(author)와 공동 작가(coAuthor)처럼 같은 타입이 두 번 나오면 하나의 `authorResult`를 두고 공동 작가 쪽에 `columnPrefix="co_"`를 준다.
+
+## 순서
+1. SQL에서 조인 컬럼에 겹치지 않는 별칭을 준다 (`author_id`, `co_author_id`).
+2. 부모 resultMap에 부모 `<id>`·`<result>`를 적는다.
+3. `<association>`·`<collection>`에 안쪽 매핑을 적거나 `resultMap`·`columnPrefix`로 외부 매핑을 연결한다.
+
+별칭을 먼저 정해야 3단계에서 어떤 컬럼을 어느 객체로 보낼지, 접두어를 무엇으로 둘지 정할 수 있다.
+
+## 주의
+- 자식 객체는 기본적으로 매핑할 컬럼 중 하나라도 null이 아니면 만들어진다. 특정 컬럼이 있을 때만 만들려면 `notNullColumn`을 쓴다.
+- `columnPrefix`를 줬다면 SQL 별칭도 그 접두어로 시작해야 값이 채워진다.', '## 설계 의도
+`<association>`과 `<collection>`은 같은 속성 체계를 쓰고, collection만 `ofType`이 더해진다. 그래서 has-one과 목록을 같은 방식으로 익히고, 채우는 전략(중첩 select·중첩 결과)은 속성 하나로 바꿀 수 있다. `resultMap` 속성은 다른 select를 호출하는 대신 쓰는 대체 방법으로, 조인한 ResultSet에서 반복되는 데이터를 결과맵을 "연결"해 다루게 한다.
+
+## 다른 선택지와 기준
+- 매핑을 재사용해야 하면 외부 resultMap + `columnPrefix`, 한 곳에서만 쓰면 안쪽에 내포한 매핑이 읽기 쉽다. 문서는 재사용성을 원하면 긴 형태를 쓸 수 있다고 소개한다.
+- 한 건만 읽는 상세 화면이고 연관 구문을 따로 재사용하고 싶다면 중첩 select로 구문을 작게 두는 선택도 있다. 목록을 다룰 때는 조인 + 중첩 결과를 먼저 검토하기를 권한다.
+
+## 위험
+- 문서도 복잡한 association·collection 매핑은 어려운 주제라고 인정한다. 단계를 한 번에 깊게 쌓지 말고 조금씩 늘리며 테스트로 확인하는 편이 좋다.
+- 공동 작가 컬럼은 `co_author_id`처럼 작가 매핑에 정의한 컬럼명과 다르다. 그래서 같은 `authorResult`를 재사용하려면 `columnPrefix`를 명시해야 하고, 빠뜨리면 공동 작가 쪽이 의도한 컬럼을 읽지 못한다.',
+ '<mapper namespace="com.example.blog.BlogMapper">
+  <!-- 작가 매핑 한 벌을 author와 coAuthor에 함께 쓴다 -->
+  <resultMap id="authorResult" type="Author">
+    <id property="id" column="author_id"/>
+    <result property="username" column="author_username"/>
+  </resultMap>
+
+  <resultMap id="blogResult" type="Blog">
+    <id property="id" column="blog_id"/>
+    <result property="title" column="blog_title"/>
+    <association property="author" resultMap="authorResult"/>
+    <association property="coAuthor" resultMap="authorResult" columnPrefix="co_"/>
+    <collection property="posts" ofType="Post">
+      <id property="id" column="post_id"/>
+      <result property="subject" column="post_subject"/>
+    </collection>
+  </resultMap>
+
+  <select id="selectBlog" resultMap="blogResult">
+    SELECT b.id AS blog_id, b.title AS blog_title,
+           a.id AS author_id, a.username AS author_username,
+           ca.id AS co_author_id, ca.username AS co_author_username,
+           p.id AS post_id, p.subject AS post_subject
+    FROM blog b
+    JOIN author a ON a.id = b.author_id
+    LEFT JOIN author ca ON ca.id = b.co_author_id
+    LEFT JOIN post p ON p.blog_id = b.id
+    WHERE b.id = #{id}
+  </select>
+</mapper>',
+ 'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
+
 -- data/seed/concepts/mybatis/dynamic-sql.md
 ('동적 SQL', 'mybatis', 'JUNIOR',
  '동적 SQL은 조건에 따라 SQL 일부를 넣거나 빼는 MyBatis 기능이다. <if>, <where>, <choose>, <foreach>, <set> 태그를 쓴다.',
@@ -4459,7 +6363,7 @@ public interface FollowMapper {
 - **`<where>`**: 조건이 하나라도 붙으면 `WHERE`를 대신 써 주고, 맨 앞에 남은 `AND`·`OR`를 지워 주는 태그예요.
 - **`<foreach>`**: 목록에 든 값을 하나씩 꺼내 `IN (1, 2, 3)` 같은 모양을 만들어 줘요.
 
-자바 코드로 SQL 문자열을 직접 붙이다 보면 공백이나 쉼표를 하나 빠뜨려서 오류가 나기 쉬워요. 검색·필터 화면, 일부 칸만 바꾸는 수정 기능을 만들 때 AI가 쓴 매퍼 XML에서 이 태그들을 자주 보게 될 거예요.', '## 핵심
+자바 코드로 SQL 문자열을 직접 붙이다 보면 공백이나 쉼표를 하나 빠뜨려서 오류가 나기 쉬워요. 검색·필터 화면이나 일부 칸만 바꾸는 수정 기능의 매퍼 XML을 열면 이 태그들을 만나게 될 거예요.', '## 핵심
 - `<if test="...">`: 조건이 참일 때만 안쪽 SQL을 넣는다. 가장 많이 쓰는 태그다.
 - `<choose>`·`<when>`·`<otherwise>`: 자바의 switch처럼 여러 경우 중 하나만 고른다.
 - `<where>`: 안쪽에서 내용이 나오면 `WHERE`를 붙이고, 내용이 `AND`·`OR`로 시작하면 그것을 지운다.
@@ -4500,6 +6404,76 @@ MyBatis 3는 이전 버전보다 익혀야 할 엘리먼트를 절반 이하로 
     </if>
   </where>
 </select>',
+ 'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/dynamic-sql.html'),
+
+-- data/seed/concepts/mybatis/foreach-batch.md
+('<foreach>로 IN 목록·여러 행 넣기', 'mybatis', 'JUNIOR',
+ '`<foreach>`는 List·배열·Map 같은 컬렉션을 돌며 SQL 조각을 반복해 만드는 동적 SQL 태그다. `open`·`separator`·`close`로 `IN (1, 2, 3)` 같은 목록이나 여러 행 INSERT의 값 목록을 만든다.',
+ '장바구니에 담긴 물건 번호를 하나씩 꺼내 쉼표로 이어 `(1, 2, 3)` 같은 목록을 만들어 주는 태그예요. 목록이 길어져도 SQL을 손으로 늘려 쓰지 않아도 돼요.', '`<foreach collection item index open separator close>`가 컬렉션 요소마다 안쪽 SQL을 반복하고, 사이에 구분자를, 앞뒤에 여는·닫는 문자열을 붙인다. List·Set·배열은 index가 순번, Map은 index가 키, item이 값이다.', '반복 조립을 태그 속성으로 선언해 쉼표·괄호 실수를 없앤다. 대신 목록 크기에 따라 SQL 길이가 달라지므로, 빈 목록과 아주 긴 목록에서 어떤 SQL이 나가는지는 호출하는 쪽이 따로 챙겨야 한다.',
+ '## 핵심
+- `collection`에 반복할 컬렉션을, `item`에 요소를 받을 변수 이름을, `index`에 순번(Map이면 키) 변수 이름을 적는다.
+- `open`·`close`는 반복 전체의 앞뒤 문자열, `separator`는 반복 사이에 넣을 구분자다.
+- 안쪽에서는 `#{item}`처럼 `#{}`로 값을 바인딩한다.
+- IN 조건이 대표적인 쓰임이고, `separator=","`로 `(…), (…)`를 이어 여러 행 INSERT의 VALUES 목록도 만든다.
+
+## 주의
+- 빈 목록이 들어올 수 있다면 매퍼를 부르기 전에 서비스에서 걸러 두기를 권한다 (비었으면 빈 결과를 바로 돌려준다). `<if>`로 IN 조건을 감싸기만 하면 목록이 비었을 때 조건이 통째로 빠져 전체 행이 대상이 된다.
+- 목록 값을 `${}`로 이어 붙이는 대신 `#{item}`으로 바인딩한다.',
+ '구슬 목걸이를 꿰는 장면을 떠올려 보세요. 구슬(목록의 값)을 하나씩 꺼내 꿰고, 구슬 사이에는 매듭(쉼표)을 짓고, 양 끝에는 고리(괄호)를 달아요. `<foreach>`가 이 일을 해요. `[3, 5, 8]`이라는 목록을 받으면 `(3, 5, 8)` 모양을 만들어 `WHERE id IN` 뒤에 붙여 줘요. 여러 사람을 한 번에 회원 가입시킬 때처럼, 여러 줄을 한 번에 INSERT하는 SQL을 만들 때도 같은 방식으로 써요.
+
+## 용어
+- **컬렉션**: List, Set, 배열, Map처럼 값을 여러 개 담은 묶음이에요.
+- **item**: 반복할 때마다 꺼낸 값 하나를 부르는 이름이에요.
+- **separator**: 값과 값 사이에 넣을 글자예요. 보통 쉼표예요.
+- **open / close**: 맨 앞과 맨 뒤에 붙일 글자예요. 예: `(`와 `)`.
+- **IN 조건**: "이 목록 안에 있는 것만"을 뜻하는 SQL 조건이에요.
+
+## 언제 보게 되나
+선택한 여러 항목을 한 번에 조회·삭제하거나, 여러 줄을 한 번에 저장하는 기능에서 AI가 쓴 매퍼 XML의 `<foreach>`를 보게 돼요.', '## 핵심
+- 컬렉션 파라미터로 List·Set 같은 반복 가능한 객체, 배열, Map을 넘길 수 있다. 반복 가능한 객체·배열에서 `index`는 현재 몇 번째 반복인지, `item`은 꺼낸 요소다. Map에서는 `index`가 키, `item`이 값이다.
+- `collection` 속성에는 보통 매퍼 메서드 파라미터 이름을 적는다. 예제처럼 `@Param("ids")`를 붙였다면 `collection="ids"`다.
+- 요소가 객체면 `#{item.username}`처럼 프로퍼티를 꺼내 쓴다.
+
+## 순서
+1. `collection`에서 컬렉션을 꺼낸다.
+2. `open` 문자열을 붙인다.
+3. 요소마다 `item`(과 `index`)에 값을 담고 안쪽 SQL을 만든다. 두 번째 요소부터는 앞에 `separator`를 넣는다.
+4. `close` 문자열을 붙인다.
+
+구분자를 반복 "사이"에만 넣기 때문에 마지막에 남는 쉼표를 손으로 지울 필요가 없다.
+
+## 주의
+- 문서 예제처럼 `open="ID in ("`까지 `<foreach>`에 넣고 `<where>`로 감싸면, 조건 키워드도 반복 결과에 따라 붙는다. 목록이 비었을 때 의도와 다른 SQL이 될 수 있으니 빈 목록 처리를 먼저 정한다.
+- 목록이 아주 길면 SQL 한 문장도 그만큼 길어진다. 한 번에 넘길 개수를 나눠 호출하기를 권한다.', '## 설계 의도
+MyBatis 3는 동적 SQL 엘리먼트를 `if`·`choose`·`trim`·`foreach` 정도로 줄이고 조건은 OGNL 표현식에 맡겼다. `<foreach>`는 그중 반복을 맡아, 공백이나 쉼표를 빠뜨리기 쉬운 문자열 조립을 `open`·`separator`·`close` 선언으로 바꾼다. 문서가 말하듯 JDBC로 동적 SQL을 만들 때의 어려움을 덜어 주는 쪽을 택했다.
+
+## 다른 선택지와 기준
+- 어노테이션 매퍼에서도 SQL을 `<script>`로 감싸면 `<foreach>`를 쓸 수 있다. 짧은 IN 조회는 어노테이션, 여러 행 INSERT처럼 긴 구문은 XML이 읽기 쉽다.
+- 값을 가공해 써야 하면 `<bind>`로 OGNL 변수를 만들어 `#{}`로 넘긴다.
+
+## 위험
+- 목록 크기가 SQL 모양을 바꾸므로, 빈 목록·한 개·여러 개 경우를 각각 테스트해 두는 편이 좋다. 특히 DELETE·UPDATE의 IN 조건이 빠지면 대상이 넓어질 수 있으니 필수 조건은 태그 밖에 고정해 둔다.
+- 여러 행 INSERT를 한 문장으로 보내는 방식은 데이터베이스가 다중 레코드 입력을 지원해야 쓸 수 있다.',
+ '<mapper namespace="com.example.user.UserMapper">
+  <!-- List<User> findByIds(@Param("ids") List<Long> ids)
+       ids가 비었으면 서비스에서 매퍼를 부르지 않고 빈 목록을 돌려준다 -->
+  <select id="findByIds" resultType="User">
+    SELECT id, username, email FROM users
+    WHERE deleted = 0
+      AND id IN
+      <foreach collection="ids" item="id" open="(" separator="," close=")">
+        #{id}
+      </foreach>
+  </select>
+
+  <!-- int insertAll(@Param("users") List<User> users): 여러 행을 한 문장으로 -->
+  <insert id="insertAll">
+    INSERT INTO users (username, email) VALUES
+    <foreach collection="users" item="u" separator=",">
+      (#{u.username}, #{u.email})
+    </foreach>
+  </insert>
+</mapper>',
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/dynamic-sql.html'),
 
 -- data/seed/concepts/mybatis/generated-keys.md
@@ -4696,7 +6670,7 @@ public interface PostMapper {
 ## 주의
 - 기본 동작은 내장 메모리 DB로 바꾸는 것이다. MySQL 전용 문법을 쓰는 매퍼라면 `Replace.NONE`으로 실제 DB를 쓰는지 확인한다.
 - `@MybatisTest`는 `@SpringBootApplication` 클래스를 찾아 쓴다. 그 클래스에 붙은 설정 때문에 예상하지 못한 오류가 나거나 필요 없는 빈이 올라올 수 있다.
-- 매퍼 하나를 확인하려고 `@SpringBootTest`로 앱 전체를 띄우는 AI 코드가 흔하다. 매퍼만 볼 때는 슬라이스 테스트가 가볍다.',
+- 매퍼 하나만 확인하는 테스트에 `@SpringBootTest`가 붙어 있으면 앱 전체를 띄우는지 확인한다. 매퍼만 볼 때는 `@MybatisTest` 슬라이스 테스트를 쓰는 편이 가볍다.',
  '매퍼에 적은 SQL은 문자열이라서, 실제로 DB에 보내 보기 전에는 맞는지 알기 어려워요. 그렇다고 테스트할 때마다 앱 전체를 켜면 느리고 상관없는 부분까지 함께 움직여요.
 
 자동차 엔진을 시험대에 따로 올려 놓고 돌려 보는 것을 떠올려 보세요. 바퀴나 핸들은 없어도 엔진이 제대로 도는지는 확인할 수 있어요. `@MybatisTest`도 매퍼와 DB 연결에 필요한 부분만 켜요. 서비스나 컨트롤러 같은 다른 부품은 켜지 않아요.
@@ -4823,33 +6797,62 @@ class TagMapperTest {
 ## 위험
 - 자동 매핑을 FULL로 두고 조인 결과의 Blog와 Author를 함께 자동 매핑하면, 결과의 id 칼럼 때문에 Author의 id가 Blog의 id로 채워질 수 있다. 기본값인 PARTIAL을 유지하고, 조인할 때는 칼럼에 별칭을 주어 이름을 구분한다.
 - `notNullColumn`을 지정하지 않으면 자식 객체는 칼럼 중 하나라도 null이 아니면 만들어진다. 값이 있어야 하는 칼럼을 지정하면 그 칼럼이 null이 아닐 때만 자식 객체를 만든다.',
- '// 문제: 게시글 20개면 쿼리 21번
-List<Post> posts = postMapper.findPage(page);
-for (Post post : posts) {
-    post.setAuthor(userMapper.findById(post.getUserId()));
-}
+ '<!-- 문제: 내포된 select. Blog 목록 1번 + Blog마다 selectAuthor N번 = N+1번 실행 -->
+<resultMap id="blogResult" type="Blog">
+  <id property="id" column="id"/>
+  <result property="title" column="title"/>
+  <association property="author" column="author_id" javaType="Author" select="selectAuthor"/>
+</resultMap>
 
-// 개선: 쿼리 2번
-List<Post> posts = postMapper.findPage(page);
-List<Long> userIds = posts.stream().map(Post::getUserId).distinct().toList();
-Map<Long, User> users = userMapper.findByIds(userIds).stream()
-        .collect(Collectors.toMap(User::getId, u -> u));
-posts.forEach(p -> p.setAuthor(users.get(p.getUserId())));',
+<select id="selectBlogs" resultMap="blogResult">
+  SELECT id, title, author_id FROM blog
+</select>
+
+<!-- column="author_id" 값이 이 구문의 파라미터로 넘어간다 -->
+<select id="selectAuthor" resultType="Author">
+  SELECT id, username, email FROM author WHERE id = #{id}
+</select>
+
+<!-- 해결: 조인 한 번 + 내포된 결과(resultMap) 매핑. 별칭으로 칼럼 이름을 구분한다 -->
+<select id="selectBlogsWithAuthor" resultMap="blogWithAuthorResult">
+  SELECT
+    B.id       AS blog_id,
+    B.title    AS blog_title,
+    A.id       AS author_id,
+    A.username AS author_username,
+    A.email    AS author_email
+  FROM blog B
+  LEFT OUTER JOIN author A ON B.author_id = A.id
+</select>
+
+<resultMap id="blogWithAuthorResult" type="Blog">
+  <!-- id: 같은 Blog 행을 가려내는 값. 기본키를 쓴다 -->
+  <id property="id" column="blog_id"/>
+  <result property="title" column="blog_title"/>
+  <!-- select 대신 resultMap 속성, columnPrefix로 author_ 칼럼만 Author에 매핑 -->
+  <association property="author" resultMap="authorResult" columnPrefix="author_"/>
+</resultMap>
+
+<resultMap id="authorResult" type="Author">
+  <id property="id" column="id"/>
+  <result property="username" column="username"/>
+  <result property="email" column="email"/>
+</resultMap>',
  'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/paging.md
 ('페이징 쿼리 (LIMIT·OFFSET과 COUNT)', 'mybatis', 'JUNIOR',
- '목록 API는 한 번에 일부만 돌려준다. MySQL에서는 LIMIT·OFFSET으로 한 페이지를 가져오고, 같은 조건의 COUNT(*)로 전체 개수를 구해 페이지 정보를 만든다.',
+ '목록 API는 보통 한 번에 일부만 돌려준다. MySQL에서는 보통 LIMIT·OFFSET으로 한 페이지를 가져오고, 같은 조건의 COUNT(*)로 전체 개수를 구해 페이지 정보를 만든다.',
  '책을 한 번에 다 펼치지 않고 한 쪽씩 넘겨 보듯, 목록을 몇 개씩 잘라서 가져오는 방법이에요. "이번 쪽 내용"과 "전체 몇 쪽인지"를 따로 물어봐요.', '목록 구문에 `LIMIT #{size} OFFSET #{offset}`을 두고, 같은 조건의 COUNT 구문을 따로 만든다. 공통 WHERE는 `<sql id>` 조각으로 정의하고 두 구문에서 `<include refid>`로 불러 쓴다.', '목록과 개수를 두 구문으로 나누면 각각 단순해지지만 조건이 어긋날 위험이 생긴다. `<sql>` 조각 재사용과 `#{}` 바인딩으로 그 위험과 주입 위험을 함께 줄이는 것이 MyBatis식 해법이다.',
  '## 핵심
 - `OFFSET = (page - 1) * size`. 페이지 번호 계산은 Java(DTO)에서 하고 SQL에는 값만 넘긴다.
 - 목록 쿼리와 COUNT 쿼리는 **같은 WHERE 조건**을 써야 한다. `<sql>` 조각으로 공유하면 어긋나지 않는다.
-- 정렬(`ORDER BY`)이 없으면 페이지마다 순서가 달라져 중복·누락이 생긴다. 고유 키(id)를 마지막 정렬 기준으로 넣는다.
-- size에 상한(예: 100)을 둔다.
+- 페이지마다 같은 순서로 나오게 하려면 `ORDER BY`를 두고 고유 키(id)를 마지막 정렬 기준으로 넣는 편이 좋다.
+- size에는 상한(예: 100)을 두기를 권한다.
 
 ## 주의
-- OFFSET이 크면(뒤쪽 페이지) DB가 앞의 행을 모두 읽고 버리므로 느려진다. 무한 스크롤처럼 끝없이 넘기는 화면은 "마지막으로 본 id 다음부터"(커서 방식)를 쓴다.
-- 정렬 컬럼을 사용자 입력으로 받을 때 `${}`를 쓰지 말고 `<choose>`나 enum 화이트리스트로 고른다.',
+- OFFSET이 큰 뒤쪽 페이지는 느려지기 쉽다. 무한 스크롤처럼 끝없이 넘기는 화면은 "마지막으로 본 id 다음부터"(커서 방식)로 가져오는 편이 좋다.
+- 정렬 컬럼을 사용자 입력으로 받을 때는 `${}` 대신 `<choose>`나 enum 화이트리스트로 고른다. `${}`는 문자열을 바꾸거나 이스케이프하지 않고 그대로 넣기 때문이다.',
  '게시판 화면 아래의 "1 2 3 … 10" 버튼을 떠올려 보세요. 글이 천 개 있어도 화면에는 20개만 보여 주고, 버튼 개수를 정하려면 "전체 글이 몇 개인지"도 알아야 해요. 그래서 페이징은 보통 두 번 물어봐요. "이번 쪽 20개 주세요"와 "전체 몇 개예요?"예요.
 
 ## 용어
@@ -4858,10 +6861,10 @@ posts.forEach(p -> p.setAuthor(users.get(p.getUserId())));',
 - **COUNT(\\*)**: 조건에 맞는 행이 모두 몇 개인지 세는 SQL이에요.
 - **SQL 조각**: 여러 SQL에서 똑같이 쓰는 부분을 한 번만 적어 두고 불러 쓰는 것이에요.
 
-목록 API, 검색 결과 화면, 관리자 표 화면을 만들 때 AI 코드에서 거의 항상 보게 되는 모양이에요. 목록 쿼리와 개수 쿼리의 조건이 서로 같은지 꼭 비교해 보세요.', '## 핵심
+목록 API, 검색 결과 화면, 관리자 표 화면을 만들 때 이런 모양을 만나게 돼요. 목록 쿼리와 개수 쿼리의 조건이 서로 같은지 꼭 비교해 보세요.', '## 핵심
 - `<sql id="searchWhere">`로 다른 구문에서 재사용할 SQL 조각을 정의하고, 목록·COUNT 구문에서 `<include refid="searchWhere"/>`로 넣는다.
-- `#{size}`·`#{offset}`은 PreparedStatement 파라미터(`?`)로 바인딩된다. 숫자 같은 단순 타입이면 그 값 전체가 자리에 들어간다.
-- 정렬 대상 칼럼처럼 SQL 구조가 바뀌는 부분에 `${}`를 쓰면 값이 그대로 SQL에 들어간다. 사용자 입력이면 SQL 주입 위험이 있다.
+- `#{size}`·`#{offset}`은 PreparedStatement 파라미터(`?`)로 바인딩된다. 예제처럼 검색 조건 객체를 넘기면 그 객체의 `size`·`offset` 프로퍼티 값이 들어가고, Integer 같은 단순 타입 하나를 넘기면 프로퍼티가 없으므로 파라미터 전체가 그 자리에 들어간다.
+- 정렬 대상 칼럼처럼 SQL 구조가 바뀌는 부분에 `${}`를 쓰면 MyBatis는 문자열을 바꾸거나 이스케이프하지 않고 그대로 SQL에 넣는다. 사용자 입력이면 SQL 주입 위험이 있다.
 
 ## 순서
 1. 서비스가 페이지 번호와 크기로 offset을 계산해 검색 조건 객체에 담는다.
@@ -4874,14 +6877,14 @@ offset 계산을 SQL 밖에서 하는 이유는 SQL에는 값만 바인딩하는
 ## 주의
 - 조건을 한쪽 구문에만 추가하면 페이지 수와 실제 목록이 어긋난다. 조건은 공유 조각에만 넣는 습관을 들인다.
 - 정렬 기준을 요청으로 받으면 `<choose>`로 허용된 정렬만 고르게 한다.', '## 설계 의도
-MyBatis는 페이징 전용 문법을 두지 않고 SQL을 그대로 쓰게 한다. 대신 `<sql>` 조각을 로딩 시점에 정적으로 끼워 넣는 재사용 수단을 준다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
+이 카드의 방식은 페이징을 SQL(LIMIT·OFFSET)로 직접 쓰고, 반복되는 부분은 MyBatis `<sql>` 조각으로 재사용한다. `<sql>` 조각은 로딩 시점에 정적으로 포함된다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
 
 ## 포기한 것
-SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 databaseId가 없는 쪽이 무시된다.
+SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 뒤에 말한 쪽, 곧 databaseId가 없는 구문이 무시된다.
 
 ## 다른 선택지와 위험
 - 정렬을 `${}`로 바꾸는 것은 빠른 방법이지만, 문서가 경고하듯 사용자 입력을 그대로 넘기면 SQL 주입에 노출된다.
-- 목록 구문에 `<cache>`를 켜면 캐시가 네임스페이스에 묶이고, flushInterval이 없으면 구문이 호출될 때만 지워진다. 자주 바뀌는 목록에 캐시를 붙일 때는 이 동작을 먼저 확인한다.
+- 매퍼 파일에 `<cache>`를 켜면 캐시가 그 네임스페이스에 묶여 select 결과가 캐시되고, insert·update·delete 구문이 캐시를 지운다. flushInterval을 두지 않으면 주기적으로 지우지 않고 구문이 호출될 때만 지운다. 자주 바뀌는 목록에 캐시를 붙일 때는 이 동작을 먼저 확인하기를 권한다.
 - 오래 걸리는 COUNT가 걱정되면 구문의 `timeout`으로 최대 대기 시간을 둘 수 있다. 다만 드라이버에 따라 지원되지 않을 수 있다.',
  '<sql id="searchWhere">
   <where>
@@ -4906,7 +6909,7 @@ SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 �
 long total = conceptMapper.count(query);
 List<Concept> items = conceptMapper.findPage(query);   // query.offset() = (page - 1) * size
 return new PageResponse<>(items, total, query.page(), query.size());',
- 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/select.html'),
+ 'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
 
 -- data/seed/concepts/mybatis/param-annotation.md
 ('여러 파라미터 전달 (@Param)', 'mybatis', 'BEGINNER',
@@ -5114,6 +7117,77 @@ mybatis:
     default-fetch-size: 100',
  'PUBLISHED', 'SEED', 'https://mybatis.org/spring-boot-starter/mybatis-spring-boot-autoconfigure/'),
 
+-- data/seed/concepts/mybatis/sql-include.md
+('SQL 조각 재사용 (<sql>·<include>)', 'mybatis', 'JUNIOR',
+ '`<sql id>`는 여러 구문에서 다시 쓸 SQL 조각(컬럼 목록 등)을 정의하고, `<include refid>`로 그 조각을 구문 안에 끼워 넣는다. `<property>`로 별칭 같은 값을 포함할 때마다 다르게 줄 수 있다.',
+ '여러 SQL에 똑같이 들어가는 컬럼 목록을 "도장"으로 한 번 만들어 두고, 필요한 곳마다 꾹 찍어 쓰는 기능이에요. 도장을 고치면 찍은 곳이 모두 함께 바뀌어요.', '`<sql id="...">`로 재사용할 SQL 조각을 정의하고 `<include refid="...">`로 구문에 포함한다. 조각 안의 `${name}` 자리는 `<include>` 안의 `<property name value>`로 로딩 시점에 채운다.', '매퍼 XML 안에서 SQL 중복을 줄이는 텍스트 수준 재사용이다. 컬럼 목록을 한곳에서 관리하는 대신, 구문을 읽을 때 조각 정의를 따라가야 실제 SQL이 보인다.',
+ '## 핵심
+- `<sql id="userColumns">`에 반복되는 컬럼 목록을 한 번만 적고, 각 구문에서 `<include refid="userColumns"/>`로 가져온다.
+- 조각 안에 `${alias}`처럼 자리를 두고, `<include>` 안의 `<property name="alias" value="t1"/>`로 값을 채운다. 포함할 때마다 다른 값을 줄 수 있다.
+- 이 프로퍼티 값은 실행할 때가 아니라 매퍼를 로딩하는 시점에 정적으로 채워진다.
+- `refid` 자체에도 `${include_target}`처럼 프로퍼티를 써서 어떤 조각을 넣을지 바꿀 수 있다.
+
+## 주의
+- 조각 안의 `${}`에는 `<property>`로 적은 고정값(별칭·테이블 접두어)만 넣는다. 사용자 입력 값은 `${}` 대신 `#{}`로 바인딩한다. `${}` 문자열 대체에 사용자 값을 넣으면 SQL 주입 공격에 노출된다.
+- 조각을 너무 잘게 나누면 실제 실행될 SQL을 읽기 어려워진다. 컬럼 목록처럼 여러 구문이 똑같이 쓰는 부분부터 묶기를 권한다.',
+ '회사 서류마다 회사 주소를 손으로 쓰지 않고 주소 도장을 찍는다고 생각해 보세요. 주소가 바뀌면 도장 하나만 새로 파면 돼요. MyBatis의 `<sql>`이 그 도장이고, `<include>`가 도장을 찍는 동작이에요. 게시글 목록 조회, 상세 조회, 검색 조회가 모두 같은 컬럼을 읽는다면 컬럼 목록을 `<sql>`로 한 번만 적어 두고 세 곳에서 `<include>`로 가져와요. 도장에 빈칸을 두고 찍을 때마다 다른 글자를 넣을 수도 있어요.
+
+## 용어
+- **SQL 조각(fragment)**: 완전한 SQL 문장이 아니라 그 일부(컬럼 목록, 조건 등)예요.
+- **refid**: 가져올 조각의 이름(id)을 가리키는 속성이에요.
+- **property**: 조각의 빈칸(`${alias}`)에 넣을 값을 정하는 태그예요.
+- **별칭(alias)**: `posts p`의 `p`처럼 테이블을 짧게 부르는 이름이에요.
+
+## 언제 보게 되나
+AI가 만든 매퍼 XML 위쪽에 `<sql id="...Columns">`가 있고, 아래 select 구문들이 `<include refid="...">`로 그것을 가져다 쓰는 모양을 보게 돼요.', '## 핵심
+- `<sql>`은 매퍼 XML의 최상위 엘리먼트 중 하나로, 다른 구문에서 재사용할 SQL 조각을 정의한다.
+- `<include refid="userColumns"><property name="alias" value="t1"/></include>`처럼 포함할 때 프로퍼티를 넘기면 조각 안 `${alias}`가 `t1`으로 바뀐다. 같은 조각을 `t1`, `t2`로 두 번 넣을 수도 있다.
+- 조각이 다른 조각을 `<include>`할 수 있고, 그때 `refid="${include_target}"`처럼 넘겨받은 프로퍼티로 대상을 정할 수 있다.
+
+## 순서
+1. 매퍼 XML을 로딩할 때 `<include>`를 만나면 `refid`의 `<sql>` 조각을 찾는다.
+2. `<property>` 값으로 조각 안의 `${...}` 자리를 채운다.
+3. 완성된 조각이 구문 안 그 위치에 들어간다.
+4. 구문을 실행할 때는 남은 `#{...}`만 PreparedStatement 파라미터로 바인딩된다.
+
+1~3단계가 로딩 시점에 끝나기 때문에, 조각 안 `${}`는 실행 때 들어오는 메서드 파라미터가 아니라 `<property>`로 적어 둔 고정값을 채우는 용도로 쓴다.
+
+## 주의
+- 조인한 두 테이블에 같은 조각을 쓸 때는 별칭 프로퍼티를 달리 주고, 겹치는 컬럼 이름은 SQL 별칭으로 구분한다.
+- 사용자 입력이 테이블·컬럼 이름을 고르게 해야 한다면 `${}`에 그대로 넣는 대신, 허용 목록과 대조해 검증한 값만 쓴다.', '## 설계 의도
+MyBatis는 SQL을 개발자가 직접 쓰게 하는 대신, 반복을 줄일 도구로 `<sql>`·`<include>`를 둔다. 프로퍼티 값을 로딩 시점에 정적으로 채우게 해서 조각 재사용을 SQL 텍스트 조립으로 한정했다. 실행 시점의 값은 계속 `#{}` 파라미터 바인딩이 맡는다.
+
+## 다른 선택지와 기준
+- 컬럼 이름과 프로퍼티 이름 차이만 문제라면 조각보다 `<resultMap>`이나 SQL 별칭으로 푸는 편이 맞다. 조각은 SQL 텍스트 중복을, 결과 매핑은 객체 매핑 중복을 줄인다.
+- 결과 매핑 쪽 재사용은 `<resultMap extends>`나 외부 resultMap 참조로 따로 할 수 있다.
+- 테이블·컬럼 이름이 실행 때마다 달라져야 하는 경우는 `${}` 문자열 대체를 쓸 수 있지만, 문서는 사용자 입력을 이렇게 넘기는 것이 안전하지 않다고 경고한다.
+
+## 위험
+조각과 `refid` 프로퍼티가 겹겹이 쌓이면 최종 SQL이 어떤 모양인지 XML만 보고 알기 어렵다. 조각은 컬럼 목록처럼 뜻이 분명한 단위로 두고, 중첩은 한두 단계에서 멈추기를 권한다.',
+ '<mapper namespace="com.example.post.PostMapper">
+  <!-- 여러 구문이 함께 쓰는 컬럼 목록. ${alias}는 include할 때 채운다 -->
+  <sql id="postColumns">
+    ${alias}.id, ${alias}.title, ${alias}.created_at
+  </sql>
+
+  <select id="findById" resultType="Post">
+    SELECT
+      <include refid="postColumns"><property name="alias" value="p"/></include>
+    FROM posts p
+    WHERE p.id = #{id}
+  </select>
+
+  <select id="findByAuthor" resultType="Post">
+    SELECT
+      <include refid="postColumns"><property name="alias" value="p"/></include>
+    FROM posts p
+    JOIN users u ON u.id = p.user_id
+    WHERE u.nickname = #{nickname}
+    ORDER BY p.created_at DESC
+  </select>
+</mapper>',
+ 'PUBLISHED', 'SEED', 'https://mybatis.org/mybatis-3/ko/sqlmap-xml.html'),
+
 -- data/seed/concepts/mybatis/type-handler.md
 ('TypeHandler (JSON·커스텀 타입 매핑)', 'mybatis', 'SENIOR',
  'TypeHandler는 MyBatis가 PreparedStatement에 파라미터를 넣고 ResultSet에서 값을 꺼낼 때 알맞은 자바 타입의 값을 다루게 해 준다. 지원하지 않거나 비표준인 타입은 TypeHandler를 직접 구현해 자바 타입에 매핑한다.',
@@ -5238,27 +7312,44 @@ Vue 2의 믹스인도 로직을 재사용했지만, 여러 믹스인을 섞으�
 ## 위험
 SSR 앱이라면 DOM을 만지는 부수 효과는 `onMounted` 같은 마운트 이후 훅에 둔다. 이 훅들은 브라우저에서만 호출되어 DOM 접근이 보장되기 때문이다.',
  '// composables/useFetch.js
-import { ref } from "vue";
+import { ref, watchEffect, toValue } from "vue";
 
-export function useFetch(loader) {
+// url: 문자열, ref, getter 모두 받는다
+export function useFetch(url) {
   const data = ref(null);
   const error = ref(null);
-  const loading = ref(false);
 
-  async function run(...args) {
-    loading.value = true;
+  watchEffect(() => {
+    // toValue(url)을 콜백 안에서 불러야 url 안의 반응형 값이 의존성으로 추적된다
+    const target = toValue(url);
+    data.value = null;
     error.value = null;
-    try {
-      data.value = await loader(...args);
-    } catch (e) {
-      error.value = e;
-    } finally {
-      loading.value = false;
-    }
-  }
 
-  return { data, error, loading, run };
-}',
+    fetch(target)
+      .then((res) => res.json())
+      .then((json) => (data.value = json))
+      .catch((err) => (error.value = err));
+  });
+
+  // ref를 담은 평범한 객체로 반환 → 구조 분해해도 반응성이 남는다
+  return { data, error };
+}
+
+<!-- components/PostDetail.vue -->
+<script setup>
+import { useFetch } from "../composables/useFetch.js";
+
+const props = defineProps({ id: Number });
+
+// getter를 넘기면 props.id가 바뀔 때마다 watchEffect가 다시 불러온다
+const { data, error } = useFetch(() => `/api/posts/${props.id}`);
+</script>
+
+<template>
+  <p v-if="error">불러오지 못했어요: {{ error.message }}</p>
+  <pre v-else-if="data">{{ data }}</pre>
+  <p v-else>불러오는 중...</p>
+</template>',
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/reusability/composables'),
 
 -- data/seed/concepts/vue/computed-watch.md
@@ -5400,6 +7491,167 @@ watch(
 );
 </script>',
  'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/essentials/dynamic-matching.html'),
+
+-- data/seed/concepts/vue/event-modifiers.md
+('이벤트 처리와 수식어 (@submit.prevent)', 'vue', 'BEGINNER',
+ '`v-on`(줄여서 `@`)은 DOM 이벤트가 일어날 때 실행할 코드를 연결하는 디렉티브다. `@submit.prevent`처럼 점으로 붙이는 수식어가 `preventDefault()` 같은 DOM 처리를 대신해 핸들러는 데이터 로직에 집중한다.',
+ '버튼을 누르거나 폼을 보낼 때 "이 일을 해 줘"라고 연결하는 방법이 `@click`, `@submit`이에요. 뒤에 `.prevent`처럼 꼬리표를 붙이면 새로고침 같은 브라우저 기본 행동을 막아 줘요.', '`@event="..."`에 인라인 문이나 메서드 이름을 넣어 리스너를 단다. `.prevent`·`.stop`·`.self` 수식어는 `event.preventDefault()`·`stopPropagation()` 호출을 대신하고, `.enter`·`.ctrl`·`.exact` 같은 키 수식어로 조건을 건다.', 'DOM 이벤트 세부 처리를 템플릿의 수식어로 옮겨 메서드를 데이터 로직에 집중시킨다. 대가로 수식어 순서가 생성 코드 순서가 되므로, 조합할 때 순서를 의식해야 한다.',
+ '## 핵심
+- `v-on:click="handler"` 또는 `@click="handler"`로 쓴다. 값은 인라인 핸들러(`count++`)나 메서드 핸들러(`greet`)다.
+- 메서드 핸들러는 네이티브 DOM Event 객체를 자동으로 받는다. 인라인 핸들러에서는 `$event`나 화살표 함수로 이벤트를 넘긴다.
+- 이벤트 수식어: `.stop`(전파 중단), `.prevent`(기본 동작 막기), `.self`, `.capture`, `.once`, `.passive`.
+- 키 수식어: `@keyup.enter`처럼 키 이름을 붙이면 그 키일 때만 핸들러가 불린다.
+
+## 주의
+- 폼 제출 버튼을 눌렀는데 페이지가 새로고침되면 `<form @submit.prevent="onSubmit">`으로 기본 동작을 막는다.
+- `.passive`와 `.prevent`는 함께 쓰지 않는다. 브라우저 경고가 날 수 있다.
+- 수식어는 적은 순서대로 코드가 만들어지므로 `.prevent.self`와 `.self.prevent`는 다르게 동작한다.',
+ '초인종을 떠올려 보세요. 초인종(버튼)이 눌리면 "문을 연다"라는 행동을 미리 연결해 두는 것이 `@click`이에요. 그런데 어떤 초인종은 누르면 집 전체 조명이 깜빡이는 기본 기능이 있다고 해 볼게요. `.prevent`는 그 기본 기능은 끄고 내가 연결한 행동만 하게 하는 꼬리표예요. 폼을 보낼 때 브라우저가 페이지를 새로고침하는 기본 행동을 `@submit.prevent`가 막아 줘요.
+
+## 용어
+- **이벤트**: 클릭, 키 입력, 폼 제출처럼 화면에서 일어나는 일이에요.
+- **핸들러**: 이벤트가 일어나면 실행되는 코드나 함수예요.
+- **v-on / @**: 이벤트와 핸들러를 연결하는 Vue 문법이에요. `@`는 줄임말이에요.
+- **수식어**: `.prevent`처럼 점으로 붙이는 꼬리표예요. 이벤트를 어떻게 다룰지 바꿔요.
+- **기본 동작**: 폼 제출 시 새로고침처럼 브라우저가 원래 하는 행동이에요.
+
+## 언제 보게 되나
+로그인·글쓰기 폼에서 AI가 쓴 `<form @submit.prevent="onSubmit">`과, 검색창의 `@keyup.enter="search"`를 보게 돼요.', '## 핵심
+- 메서드 vs 인라인 감지: 템플릿 컴파일러는 값이 `foo`, `foo.bar`, `foo[''bar'']`처럼 식별자·속성 경로면 메서드 핸들러로, `foo()`·`count++`면 인라인 핸들러로 처리한다.
+- 인자 넘기기: `@click="say(''hello'')"`처럼 인라인에서 메서드를 호출하면 이벤트 대신 원하는 인자를 넘길 수 있다. 원래 이벤트도 필요하면 `say(''hi'', $event)`나 `(event) => say(''hi'', event)`로 쓴다.
+- `.capture`·`.once`·`.passive`는 네이티브 `addEventListener` 옵션과 같다. `.once`는 최대 한 번만 실행된다.
+- 시스템 수정 키 `.ctrl`·`.alt`·`.shift`·`.meta`, 정확한 조합을 요구하는 `.exact`, 마우스 버튼 `.left`·`.right`·`.middle`이 있다.
+
+## 순서
+수식어는 적은 순서대로 코드가 생성된다.
+1. `@click.prevent.self`는 먼저 기본 동작을 막고 그다음 대상 검사를 하므로, 해당 엘리먼트와 자식 모두에서 클릭 기본 동작이 막힌다.
+2. `@click.self.prevent`는 대상이 그 엘리먼트일 때만 다음으로 넘어가므로, 해당 엘리먼트 클릭에서만 기본 동작이 막힌다.
+
+## 주의
+- `keyup.ctrl`은 ctrl을 누른 상태에서 다른 키를 뗄 때 불린다. ctrl만 뗄 때는 불리지 않는다.
+- `@click.ctrl`은 Alt·Shift가 함께 눌려도 실행된다. ctrl만일 때로 제한하려면 `@click.ctrl.exact`를 쓴다.', '## 설계 의도
+핸들러 안에서 `event.preventDefault()`나 `event.stopPropagation()`을 부르는 일은 매우 흔하다. 문서는 메서드가 DOM 이벤트 세부사항 대신 데이터 로직에만 집중하는 편이 낫다고 보고, 이 처리를 디렉티브 접미사인 수식어로 옮겼다. 덕분에 같은 메서드를 다른 이벤트·다른 조건에서 재사용하기 쉽다.
+
+## 다른 선택지와 기준
+- 단순한 상태 변경은 인라인 핸들러, 로직이 길면 메서드 핸들러를 쓴다.
+- 이벤트 객체와 커스텀 인자가 모두 필요하면 `$event` 또는 인라인 화살표 함수 중 하나를 고른다.
+- 키는 `KeyboardEvent.key` 값을 케밥 케이스로 바꿔 `@keyup.page-down`처럼 바로 쓸 수 있고, 자주 쓰는 키는 `.enter`·`.esc`·`.delete` 같은 별칭이 있다. `.delete`는 Delete와 Backspace를 모두 잡는다.
+
+## 위험
+- `.left`·`.right`·`.middle`은 물리 버튼이 아니라 주·보조·보조2 포인팅 이벤트를 뜻한다. 왼손잡이 마우스 설정이나 트랙패드 탭에서는 물리적 위치와 다르게 트리거될 수 있다.
+- `.passive`는 브라우저에 기본 동작을 막지 않겠다고 알리므로 `.prevent`와 같이 쓰면 경고가 난다.',
+ '<script setup>
+import { ref } from ''vue''
+
+const email = ref('''')
+const message = ref('''')
+
+function onSubmit() {
+  // .prevent가 새로고침을 막아 주므로 여기서는 데이터만 다룬다
+  message.value = `${email.value}로 로그인 요청`
+}
+
+function clear(reason, event) {
+  // 인라인 핸들러에서 $event로 원래 이벤트를 넘겨받는다
+  console.log(reason, event.type)
+  email.value = ''''
+}
+</script>
+
+<template>
+  <form @submit.prevent="onSubmit">
+    <input v-model="email" @keyup.esc="clear(''esc'', $event)" placeholder="이메일" />
+    <button type="submit">로그인</button>
+  </form>
+  <!-- 최대 한 번만 실행 -->
+  <button type="button" @click.once="clear(''once'', $event)">한 번만 지우기</button>
+  <!-- Ctrl만 눌렀을 때만 실행 -->
+  <button type="button" @click.ctrl.exact="clear(''ctrl'', $event)">Ctrl+클릭</button>
+  <p>{{ message }}</p>
+</template>',
+ 'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/event-handling'),
+
+-- data/seed/concepts/vue/lazy-route.md
+('라우트 지연 로딩 (동적 import)', 'vue', 'JUNIOR',
+ '라우트 지연 로딩은 `component: () => import(''./views/X.vue'')`처럼 화면 컴포넌트를 동적 import로 적어, 그 라우트에 처음 들어갈 때 불러오게 하는 방법이다. 번들을 라우트별 청크로 나눠 첫 로딩을 가볍게 한다.',
+ '모든 화면을 처음부터 한꺼번에 받지 않고, 사용자가 그 화면에 처음 들어갈 때 그 화면만 받아 오게 하는 방법이에요. 첫 화면이 더 빨리 떠요.', '라우트의 `component`에 `() => import(''./views/X.vue'')`처럼 Promise를 반환하는 함수를 주면, Vue Router가 첫 진입 때만 불러와 캐시한다. 번들러가 이 동적 import를 보고 별도 청크로 나눈다.', '라우트 단위로 코드를 나눠 첫 번들 크기를 줄이는 대신, 화면에 처음 들어갈 때 청크 요청이 하나 더 생긴다. 함께 쓰이는 화면은 같은 청크로 묶어 요청 수와 청크 크기 사이에서 균형을 잡는다.',
+ '## 핵심
+- 정적 `import UserDetails from ...` 대신 `const UserDetails = () => import(...)`로 바꾸면 된다. 라우트 정의 안에 바로 적어도 된다.
+- `component`(와 `components`) 옵션은 컴포넌트의 Promise를 반환하는 함수를 받는다. 처음 들어갈 때만 가져오고 그 뒤에는 캐시된 것을 쓴다.
+- Vite나 webpack 같은 번들러를 쓰면 동적 import만으로 코드 분할이 자동으로 된다.
+- 같은 라우트 아래 컴포넌트를 한 번의 요청으로 받고 싶으면 같은 청크로 묶는다 (Vite는 `manualChunks`).
+
+## 주의
+- `defineAsyncComponent`로 만든 비동기 컴포넌트를 라우트 컴포넌트로 쓰지 않는다. 라우트 컴포넌트에는 `() => import()` 함수를 그대로 준다.
+- 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여 지연 로딩 함수와 구분되게 한다.',
+ '뷔페 대신 주문하면 그때 나오는 식당을 떠올려 보세요. 뷔페는 모든 음식을 미리 차려 두느라 문을 여는 데 오래 걸리지만, 주문식은 손님이 고른 음식만 만들어 내요. 라우트 지연 로딩도 앱의 모든 화면 코드를 처음에 다 받는 대신, 사용자가 어떤 화면에 처음 들어갈 때 그 화면 코드만 받아 와요. 한 번 받은 화면은 기억해 두었다가 다시 들어갈 때 그대로 써요.
+
+## 용어
+- **번들(bundle)**: 여러 자바스크립트 파일을 묶어 브라우저가 받기 좋게 만든 결과 파일이에요.
+- **청크(chunk)**: 번들을 나눈 조각이에요. 필요할 때 따로 받아 와요.
+- **동적 import**: `import(''./파일'')`처럼 실행 중에 필요한 순간 파일을 불러오는 문법이에요.
+- **Promise**: "나중에 결과를 줄게"라는 약속 객체예요.
+
+## 언제 보게 되나
+AI가 만든 `router/index.js`에서 `component: () => import(''@/views/...'')` 줄을 보게 돼요. 위쪽에 import 문 없이 화살표 함수로 화면을 적어 둔 모양이라면 지연 로딩이에요.', '## 핵심
+- `component: () => import(''./views/UserDetails.vue'')`처럼 쓴다. 함수가 Promise를 반환하기만 하면 되므로 `() => Promise.resolve({ /* 컴포넌트 정의 */ })` 같은 더 복잡한 함수도 된다.
+- 문서는 일반적으로 모든 라우트에 동적 import를 쓰는 편이 좋다고 권한다.
+- Vite: `vite.config.js`의 `build.rollupOptions.output.manualChunks`에 청크 이름과 파일 목록을 적어 묶는다.
+- webpack: `import(/* webpackChunkName: "group-user" */ ''./UserDetails.vue'')`처럼 같은 청크 이름 주석을 달면 같은 비동기 청크로 묶인다.
+
+## 순서
+1. 앱이 시작될 때는 라우트 정의만 있고 화면 컴포넌트 코드는 아직 받지 않는다.
+2. 사용자가 그 라우트에 처음 들어가면 Vue Router가 함수를 호출해 컴포넌트를 가져온다.
+3. 가져온 컴포넌트를 RouterView에 그리고, 다음 진입부터는 캐시된 버전을 쓴다.
+
+2단계가 진입 시점에 있기 때문에 사용자가 가지 않는 화면의 코드는 끝까지 내려받지 않는다.
+
+## 주의
+- 라우트 컴포넌트는 그냥 함수여야 한다. 비동기 컴포넌트는 라우트 컴포넌트 안에서 쓰는 것은 괜찮다.
+- 라우트 파일 위쪽에 view 컴포넌트의 정적 import가 남아 있지 않은지 확인하기를 권한다. 지연 로딩하려던 화면이 정적 import로 섞이면 나눈 의미가 줄어든다.', '## 설계 의도
+번들러로 앱을 만들면 JavaScript 번들이 커져 페이지 로드 시간에 영향을 준다. 라우트별로 청크를 나누고 방문할 때만 불러오면 더 효율적이라는 것이 이 기능의 출발점이다. Vue Router는 별도 API를 만들지 않고 "Promise를 반환하는 함수"라는 약속만 정해, 동적 import와 번들러의 코드 분할에 그대로 올라탔다.
+
+## 다른 선택지와 기준
+- 라우트마다 청크를 따로 두는 것이 기본이고, 같은 라우트 아래 중첩된 화면들을 한 번의 요청으로 받고 싶으면 같은 청크로 묶는다. Vite는 `manualChunks`, webpack은 `webpackChunkName` 주석을 쓴다.
+- Vue의 비동기 컴포넌트(`defineAsyncComponent`)는 비슷해 보이지만 별개 기능이다. 라우트 단위 분할은 라우트 함수로, 화면 안 일부 분할은 비동기 컴포넌트로 나눠 쓴다.
+
+## 위험
+- 라우트 컴포넌트 자리에 함수를 받기 때문에, Vue Router는 함수형 컴포넌트와 지연 로딩 함수를 구분할 방법이 필요하다. 그래서 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여야 한다. 흔한 경우는 아니지만 이 규칙을 모르면 원인을 찾기 어렵다.',
+ '// router/index.js
+import { createRouter, createWebHistory } from ''vue-router''
+
+// 정적 import 대신 Promise를 반환하는 함수로 적는다
+const UserDetails = () => import(''../views/UserDetails.vue'')
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: ''/users/:id'', component: UserDetails },
+    // 라우트 정의 안에 바로 적어도 된다
+    { path: ''/users/:id/dashboard'', component: () => import(''../views/UserDashboard.vue'') },
+    { path: ''/users/:id/edit'', component: () => import(''../views/UserProfileEdit.vue'') },
+  ],
+})
+
+// vite.config.js: 사용자 화면 셋을 같은 청크(group-user)로 묶는다
+import { defineConfig } from ''vite''
+
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          ''group-user'': [
+            ''./src/views/UserDetails'',
+            ''./src/views/UserDashboard'',
+            ''./src/views/UserProfileEdit'',
+          ],
+        },
+      },
+    },
+  },
+})',
+ 'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/advanced/lazy-loading.html'),
 
 -- data/seed/concepts/vue/lifecycle-hooks.md
 ('생명주기 훅 (onMounted·onUnmounted)', 'vue', 'JUNIOR',
@@ -5699,7 +7951,7 @@ provide/inject를 쓰면 할머니(위쪽 컴포넌트)가 "이 이름으로 값
 - 주입 키: 값을 찾을 때 쓰는 이름. 글자(문자열)나 Symbol을 쓴다
 
 ## 언제 보게 되나
-폼 안의 여러 입력 칸, 탭 묶음처럼 한 덩어리 컴포넌트들이 같은 정보를 나눠 볼 때 AI가 자주 써요. 앱 전체에 값을 주는 `app.provide(...)`는 플러그인 코드에서 보게 돼요.', '## 핵심
+폼 안의 여러 입력 칸, 탭 묶음처럼 한 덩어리 컴포넌트들이 같은 정보를 나눠 볼 때 쓰여요. 앱 전체에 값을 주는 `app.provide(...)`는 플러그인 코드에서 보게 돼요.', '## 핵심
 - `provide()`는 키와 값을 받는다. 한 컴포넌트가 서로 다른 키로 여러 번 호출할 수 있다.
 - 값으로 `ref` 같은 반응형 상태를 넘기면 자손이 제공자와 반응형으로 연결된다. 주입된 ref는 자동 언래핑되지 않는다.
 - 같은 키를 여러 조상이 제공하면 부모 체인에서 가장 가까운 쪽 값을 쓴다.
@@ -5824,6 +8076,96 @@ function add(text) {
   <button @click="add(''새 할 일'')">추가</button>
 </template>',
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/reactivity-fundamentals'),
+
+-- data/seed/concepts/vue/router-link.md
+('RouterLink와 이름 있는 라우트', 'vue', 'BEGINNER',
+ 'RouterLink는 Vue Router가 제공하는 링크 컴포넌트이고, RouterView는 현재 URL에 맞는 화면 컴포넌트를 그리는 자리다. 일반 a 태그 대신 RouterLink를 쓰면 페이지를 새로 불러오지 않고 URL만 바꿔 화면을 옮긴다.',
+ 'RouterLink는 앱 안에서 화면을 옮겨 주는 "엘리베이터 버튼"이고, RouterView는 문이 열리면 그 층의 화면이 나타나는 "자리"예요. 건물 밖으로 나갔다 들어오지 않고 화면만 바꿔요.', '`<RouterLink to="...">`로 링크를 만들면 Vue Router가 페이지를 다시 불러오지 않고 URL을 바꾸고, `<RouterView />`가 그 경로에 매핑된 컴포넌트를 렌더링한다. 코드에서는 `useRouter().push()`로 이동한다.', '라우팅을 Vue 컴포넌트 시스템 위에 올려 URL과 화면을 선언적으로 잇는다. 링크 생성·인코딩을 RouterLink에 맡겨 일관성을 얻는 대신, 앱 전체가 라우터 플러그인 등록과 history 모드 선택에 의존하게 된다.',
+ '## 핵심
+- `createRouter({ history, routes })`로 라우터를 만들고, `routes`에 URL 경로(`path`)와 보여 줄 컴포넌트(`component`)를 짝지어 적는다.
+- `app.use(router)`는 `mount()`보다 먼저 호출한다. 이때 RouterLink·RouterView가 전역 등록되고 `$router`·`$route`가 생긴다.
+- `<RouterLink to="/about">`는 a 태그와 달리 페이지를 다시 불러오지 않고 URL을 바꾸며, URL 만들기와 인코딩도 맡는다.
+- `<RouterView />`가 현재 경로에 해당하는 컴포넌트를 그린다. 어디에 두어도 되지만 앱 어딘가에는 꼭 있어야 한다.
+- 코드에서 이동할 때는 `useRouter()`로 얻은 라우터의 `push()`를 쓰고, 현재 경로 정보는 `useRoute()`로 읽는다.
+
+## 주의
+- RouterView를 빼먹으면 라우트를 정의해도 아무 화면도 그려지지 않는다.
+- `createMemoryHistory()`는 브라우저 URL을 무시하므로 실제 앱에서는 보통 `createWebHistory()`나 `createWebHashHistory()`를 쓴다.
+- 앱 안 이동은 `<a href>` 대신 RouterLink로 쓰는 편이 좋다. a 태그는 서버에서 페이지를 다시 불러온다.',
+ '큰 건물의 엘리베이터를 떠올려 보세요. 버튼(RouterLink)을 누르면 건물 밖으로 나갔다 다시 들어오지 않고 원하는 층(화면)으로 바로 가요. 문이 열리는 자리(RouterView)에 그 층의 모습이 보여요. 보통 웹 링크인 a 태그는 페이지 전체를 서버에서 다시 받아 오지만, RouterLink는 주소만 바꾸고 필요한 화면만 갈아 끼워요.
+
+## 용어
+- **라우터(router)**: 주소(URL)에 따라 어떤 화면을 보여 줄지 정하는 안내원이에요.
+- **라우트(route)**: "이 주소면 이 화면"이라는 규칙 한 줄이에요.
+- **RouterLink**: 화면을 옮기는 링크를 만드는 Vue Router 컴포넌트예요.
+- **RouterView**: 지금 주소에 맞는 화면이 그려지는 자리예요.
+- **SPA**: 페이지를 새로 불러오지 않고 한 페이지 안에서 화면을 바꾸는 웹앱이에요.
+
+## 언제 보게 되나
+AI가 만든 Vue 프로젝트의 `App.vue`에서 메뉴 링크와 `<RouterView />`를 보게 돼요. 로그인 버튼을 누른 뒤 다른 화면으로 보내는 코드에서는 `router.push()`를 만나요.', '## 핵심
+- 라우터는 `createRouter({ history, routes })`로 만든다. `routes`의 각 항목은 `path`와 `component`를 가지며, 그 컴포넌트가 RouterView에 그려진다.
+- RouterLink·RouterView는 전역 등록되므로 따로 import하지 않아도 되지만, 원하면 `import { RouterLink } from ''vue-router''`로 지역 등록할 수 있다.
+- 템플릿에서는 `$route.fullPath`로 현재 경로를, `$router`로 라우터를 쓴다. `<script setup>`에서는 `this`가 없으므로 `useRoute()`·`useRouter()`를 쓴다.
+- `to`에는 경로 문자열 외에 `{ name: ''about'' }`처럼 라우트 이름을 담은 객체를 줄 수도 있다. 이름으로 링크를 만들면 경로 문자열을 여러 곳에 흩어 쓰지 않아도 된다.
+
+## 순서
+1. `createRouter()`로 라우터 인스턴스를 만든다.
+2. `createApp(App).use(router)`로 플러그인을 등록한다. 이때 RouterLink·RouterView 전역 등록, `$router`·`$route` 추가, 컴포저블 사용 준비, 첫 경로 해석이 일어난다.
+3. `mount(''#app'')`으로 앱을 띄운다.
+
+문서는 대부분의 Vue 플러그인처럼 `use()`를 `mount()`보다 먼저 호출해야 한다고 적는다. 2단계의 전역 등록과 첫 경로 해석이 앱을 띄우기 전에 끝나 있도록 이 순서를 지키기를 권한다.
+
+## 주의
+- 템플릿에서 `$router`(라우터)와 `$route`(현재 경로)는 r 한 글자 차이라 헷갈리기 쉽다.
+- in-DOM 템플릿에서는 kebab-case만 쓰고 셀프 클로징이 안 되므로 `<router-view></router-view>`로 쓴다.', '## 설계 의도
+Vue Router는 Vue의 컴포넌트 시스템 위에 만들어져서, 라우트 설정은 "URL 경로 → 컴포넌트" 표로 끝나고 화면 전환은 RouterView 한 곳에 모인다. RouterLink가 URL 생성과 인코딩을 맡기 때문에 링크를 문자열로 직접 조립하는 코드를 줄일 수 있다.
+
+## 다른 선택지와 기준
+- history 모드는 `createWebHistory()`, `createWebHashHistory()`, `createMemoryHistory()` 중에서 고른다. 메모리 history는 브라우저 URL을 무시하고 자체 URL을 쓰므로 Playground 같은 환경에 맞고, 실제 앱에는 보통 앞의 둘을 쓴다.
+- 라우터 접근은 ES 모듈에서 내보낸 인스턴스를 직접 import하는 방법과, 컴포넌트 안에서 `useRouter()`·`this.$router`로 얻는 방법이 있다. 컴포넌트 밖 모듈에서는 직접 import가 맞는 경우도 있다.
+- 번들러와 SFC 없이 전역 빌드로도 쓸 수 있으며, 그때는 `VueRouter` 전역 객체에서 `createRouter`를 꺼낸다.
+
+## 위험
+RouterView가 어디에도 없으면 라우터는 아무것도 렌더링하지 않는다. 레이아웃을 쪼개며 RouterView를 옮길 때 빠뜨리지 않았는지 확인하는 편이 좋다.',
+ '// router/index.js
+import { createRouter, createWebHistory } from ''vue-router''
+import HomeView from ''../views/HomeView.vue''
+import AboutView from ''../views/AboutView.vue''
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: ''/'', name: ''home'', component: HomeView },
+    { path: ''/about'', name: ''about'', component: AboutView },
+  ],
+})
+
+// main.js: use()를 mount()보다 먼저
+// createApp(App).use(router).mount(''#app'')
+
+<!-- App.vue -->
+<script setup>
+import { useRouter } from ''vue-router''
+
+const router = useRouter()
+
+function goAbout() {
+  router.push(''/about'')
+}
+</script>
+
+<template>
+  <nav>
+    <RouterLink to="/">홈</RouterLink>
+    <RouterLink :to="{ name: ''about'' }">소개</RouterLink>
+    <button type="button" @click="goAbout">소개로 이동</button>
+  </nav>
+  <p>현재 경로: {{ $route.fullPath }}</p>
+  <main>
+    <RouterView />
+  </main>
+</template>',
+ 'PUBLISHED', 'SEED', 'https://router.vuejs.org/guide/'),
 
 -- data/seed/concepts/vue/slots.md
 ('슬롯 (slot)', 'vue', 'JUNIOR',
@@ -6027,6 +8369,76 @@ onMounted(() => {
 </template>',
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/essentials/template-refs'),
 
+-- data/seed/concepts/vue/v-html-sanitize.md
+('v-html과 XSS (HTML 정화)', 'vue', 'JUNIOR',
+ 'Vue는 `{{ }}`와 속성 바인딩 값을 자동으로 이스케이프하지만, `v-html`은 문자열을 HTML 그대로 넣는다. 사용자 입력을 v-html에 넣으면 스크립트가 실행될 수 있으므로 정화한 문자열만 넣는다.',
+ 'Vue는 화면에 글자를 넣을 때 위험한 태그를 "그냥 글자"로 바꿔 줘요. 그런데 v-html은 이 보호막을 끄고 HTML을 그대로 넣기 때문에, 남이 쓴 글은 깨끗이 걸러서 넣어야 해요.', '텍스트 보간과 속성 바인딩은 자동 이스케이프되지만 `v-html`·`innerHTML`은 문자열을 HTML로 렌더링한다. 사용자 제공 HTML은 정화 라이브러리로 거른 뒤 `computed`로 만든 안전한 문자열만 바인딩한다.', 'Vue는 기본 출력을 이스케이프해 실수로 인한 삽입을 막고, HTML 렌더링은 v-html로 명시하게 해 책임을 개발자에게 넘겼다. 정화는 위험을 줄일 뿐이며, 문서는 사용자 HTML을 샌드박스 iframe 밖에서 100% 안전하다고 보지 않는다.',
+ '## 핵심
+- `{{ userText }}`는 자동 이스케이프되어 `<script>`가 글자로 보인다. 브라우저의 `textContent` 같은 네이티브 API로 처리된다.
+- `:title="value"` 같은 동적 속성 바인딩도 `setAttribute` 같은 네이티브 API로 이스케이프된다.
+- `v-html`(렌더 함수의 `innerHTML`)은 이스케이프 없이 HTML을 그대로 렌더링한다. HTML이 안전하다고 확신할 때만 쓰는 기능이다.
+- 사용자 입력을 그대로 v-html에 넣는 대신, 정화 라이브러리를 거친 문자열만 넣기를 권한다. 글자만 보여 주면 되는 곳은 `{{ }}`를 쓴다.
+
+## 주의
+- Markdown을 HTML로 바꾼 결과도 사용자 입력이다. 변환한 뒤 정화하고 나서 v-html에 넣는다.
+- 사용자 입력을 컴포넌트 템플릿 문자열에 이어 붙이는 대신, 데이터로 넘겨 `{{ }}`로 출력한다. 신뢰할 수 없는 템플릿은 임의의 JavaScript 실행을 허용하는 것과 같다.
+- 사용자 URL을 `:href`에 넣을 때는 `javascript:` 실행을 막도록 정화된 URL만 넣고, 그 정화는 백엔드에서 저장 전에 하는 편이 좋다.',
+ '편지를 대신 읽어 주는 비서를 떠올려 보세요. 보통 비서는 편지에 "금고를 열어라"라고 적혀 있어도 그 문장을 소리 내어 읽기만 해요. Vue의 `{{ }}`가 이렇게 동작해서, 사용자 글에 위험한 코드가 있어도 글자로만 보여요. 그런데 `v-html`은 비서에게 "편지에 적힌 대로 해"라고 시키는 것과 같아요. 그래서 남이 쓴 글을 v-html에 넣을 때는 위험한 부분을 먼저 걸러 낸 깨끗한 글만 넣어요.
+
+## 용어
+- **이스케이프**: `<`를 `&lt;`처럼 바꿔서 태그가 아니라 글자로 보이게 하는 일이에요.
+- **v-html**: 문자열을 HTML로 해석해 화면에 넣는 Vue 디렉티브예요.
+- **XSS(교차 사이트 스크립팅)**: 공격자가 넣은 스크립트가 다른 사용자의 브라우저에서 실행되는 공격이에요.
+- **정화(sanitize)**: HTML에서 스크립트처럼 위험한 부분을 지우고 안전한 태그만 남기는 일이에요.
+
+## 언제 보게 되나
+게시글이나 메모를 Markdown으로 받아 HTML로 바꿔 보여 주는 화면에서 AI가 `v-html`을 쓰는 코드를 보게 돼요. 그때 정화 단계가 있는지 꼭 확인하세요.', '## 핵심
+- 자동 이스케이프: `<h1>{{ s }}</h1>`에 `''<script>alert("hi")</script>''`가 들어오면 `&lt;script&gt;...`로 바뀌어 스크립트가 실행되지 않는다. `:title="s"`에 `''" onclick="..."''`를 넣어 속성을 닫고 HTML을 끼워 넣는 시도도 이스케이프로 막힌다.
+- 명시적 HTML 렌더링: 템플릿의 `v-html`, 렌더 함수의 `h(''div'', { innerHTML })`, JSX의 `innerHTML`은 이스케이프하지 않는다.
+- 사용자 HTML을 보여 줘야 한다면 원본 문자열 대신 정화 라이브러리(예: DOMPurify)를 거친 문자열을 `computed`로 만들어 v-html에 바인딩하기를 권한다.
+
+## 순서
+1. 사용자 입력(Markdown 등)을 받는다.
+2. 필요하면 HTML로 변환한다.
+3. 변환된 HTML을 정화한다.
+4. 정화된 문자열만 v-html에 넣는다.
+
+실제로 렌더링되는 것은 변환 결과이므로, 정화는 변환 뒤 v-html 바로 앞에 두는 편이 좋다. 변환 전에만 거르면 변환이 만든 HTML은 검사를 받지 않는다.
+
+## 주의
+- `:style`에 사용자 값을 통째로 넣는 대신 `{ color: userColor }`처럼 객체 문법으로 안전한 속성만 열어 준다. 투명 박스를 덮어 클릭재킹을 할 수 있기 때문이다.
+- `onclick`·`onfocus` 같은 이벤트 속성에 사용자 JavaScript 문자열을 바인딩하지 않는다.', '## 설계 의도
+Vue는 템플릿과 렌더 함수의 출력을 기본으로 이스케이프하고, 이스케이프를 브라우저 네이티브 API(`textContent`·`setAttribute`)에 맡긴다. 그래서 브라우저 자체가 취약하지 않은 한 기본 출력은 안전하다. 반대로 v-html은 "이 HTML은 안전하다"는 판단을 개발자에게 넘기는 출구다.
+
+## 다른 선택지와 기준
+- 사용자 HTML·CSS·JavaScript 실행이 기능의 핵심이라면(CodePen 같은 서비스) 샌드박스된 iframe 안에서만 허용하는 방식이 있다. 문서는 그 기능의 중요성과 최악의 시나리오를 팀이 저울질하라고 권한다.
+- 그 HTML을 쓴 사용자에게만 보이는 화면이라면 위험이 작다. 다른 사용자에게 보이는 화면이면 정화를 거친 문자열만 렌더링한다.
+
+## 위험
+- 서버가 렌더링한, 사용자 콘텐츠가 섞인 HTML 위에 Vue를 마운트하면 일반 HTML로는 안전해도 Vue 템플릿으로는 안전하지 않은 내용이 실행될 수 있다. 그런 노드에는 Vue를 마운트하지 않는 것이 모범 사례다.
+- DOM에 렌더링되는 내용에 영향을 주는 3rd-party 컴포넌트·의존성도 소스에서 위험한 패턴을 검토하라고 문서는 권한다.',
+ '<!-- 사용자가 쓴 Markdown 메모를 보여 주는 컴포넌트 -->
+<script setup>
+import { computed } from ''vue''
+import { marked } from ''marked''
+import DOMPurify from ''dompurify''
+
+const props = defineProps({
+  source: { type: String, required: true },
+})
+
+// 위험: <div v-html="marked.parse(source)"> 처럼 변환 결과를 그대로 넣지 않는다
+// 안전: 변환 → 정화 → 정화된 문자열만 v-html에 넣는다
+const safeHtml = computed(() => DOMPurify.sanitize(marked.parse(props.source)))
+</script>
+
+<template>
+  <!-- 글자만 보여 주면 되는 제목은 자동 이스케이프되는 보간으로 -->
+  <h2>{{ props.source.split(''\\n'')[0] }}</h2>
+  <article v-html="safeHtml"></article>
+</template>',
+ 'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/best-practices/security'),
+
 -- data/seed/concepts/vue/v-if-v-for-key.md
 ('v-if·v-for와 key', 'vue', 'BEGINNER',
  'v-if는 조건에 따라 요소를 만들거나 없애고, v-for는 배열을 반복해 요소를 그린다. v-for에는 항목을 구분하는 고유한 :key를 붙여야 Vue가 바뀐 부분만 정확히 갱신한다.',
@@ -6166,6 +8578,175 @@ const keyword = ref("");
  'PUBLISHED', 'SEED', 'https://ko.vuejs.org/guide/components/v-model'),
 
 -- ───────────── database ─────────────
+
+-- data/seed/concepts/database/charset-collation.md
+('문자 집합과 콜레이션 (utf8mb4)', 'database', 'JUNIOR',
+ '문자 집합(utf8mb4)은 어떤 글자를 저장할 수 있는지, 콜레이션은 그 글자들을 어떻게 비교·정렬할지 정한다. 콜레이션에 따라 ''Kim''과 ''kim''이 같은 값이 되어 WHERE 결과와 UNIQUE 판단이 달라진다.',
+ '문자 집합은 "어떤 글자를 쓸 수 있나", 콜레이션은 "두 글자가 같은지, 어느 쪽이 앞인지"를 정하는 규칙이에요. 규칙에 따라 대문자와 소문자를 같은 글자로 볼 수도 있어요.', '컬럼에 `CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`처럼 지정하면, 그 컬럼의 `=` 비교·`ORDER BY`·`UNIQUE` 판단이 대소문자와 악센트를 무시한다. 구분이 필요하면 `utf8mb4_0900_as_cs`나 `utf8mb4_0900_bin`을 쓴다.', '대소문자·악센트를 무시하는 콜레이션은 사람이 기대하는 검색을 인덱스 그대로 제공하는 대신, 구분해야 할 값을 같은 값으로 합쳐 버린다. 컬럼마다 "같다"의 정의를 고르는 설계 결정이다.',
+ '## 핵심
+- `utf8mb4`는 글자당 1~4바이트를 쓰는 UTF-8로, 이모지 같은 보조 문자까지 저장한다. `utf8mb3`(별칭 `utf8`)는 3바이트까지만 저장하고 폐기 예정이라 `utf8mb4`를 명시하는 편이 좋다.
+- 콜레이션 이름의 꼬리가 비교 규칙을 알려 준다. `_ci`는 대소문자 무시, `_cs`는 구분, `_ai`는 악센트 무시, `_as`는 구분, `_bin`은 바이너리 비교다. `0900`은 UCA 9.0.0 기반이라는 뜻이다.
+- 콜레이션은 `=` 비교, `ORDER BY` 정렬, `UNIQUE` 인덱스의 "같은 값" 판단에 모두 쓰인다.
+- UCA 9.0.0 기반 콜레이션(`utf8mb4_0900_ai_ci` 등)은 `NO PAD`라서 끝 공백을 의미 있는 글자로 본다. `utf8mb4_bin`·`utf8mb4_general_ci` 같은 이전 콜레이션은 `PAD SPACE`다.
+
+## 주의
+- `_ci` 콜레이션 컬럼에 `UNIQUE`를 걸면 ''Kim''과 ''kim''은 같은 값으로 보아 두 번째 삽입이 중복 키 오류가 난다.
+- `_ai` 콜레이션에서는 ''cafe''와 ''café''가 같은 값이 된다. 아이디·태그처럼 정확히 구분해야 하는 값은 `_as_cs`나 `_bin` 콜레이션을 컬럼에 지정하기를 권한다.
+- 같은 콜레이션 이름처럼 보여도 PAD 속성이 다르면 끝 공백이 있는 값의 비교 결과가 달라진다. 콜레이션을 바꿀 때는 `INFORMATION_SCHEMA.COLLATIONS`의 `PAD_ATTRIBUTE`를 확인한다.',
+ '사전에서 단어를 찾을 때 "Apple"과 "apple"은 같은 자리에 있어요. 반면 비밀번호는 대문자 하나만 달라도 다른 값이지요. DB도 글자를 비교할 때 이런 규칙이 필요한데, 그 규칙이 콜레이션이에요. 그리고 애초에 어떤 글자들을 저장할 수 있는지 정하는 것이 문자 집합이에요.
+
+## 용어
+- **문자 집합**: 저장할 수 있는 글자의 범위와 저장 방식이에요. 예: `utf8mb4`.
+- **utf8mb4**: 이모지까지 저장할 수 있는 UTF-8 방식이에요.
+- **콜레이션**: 글자를 비교하고 정렬하는 규칙이에요. 예: `utf8mb4_0900_ai_ci`.
+- **ci / cs**: 대소문자를 무시(case-insensitive) / 구분(case-sensitive)해요.
+- **ai / as**: 악센트(é의 점 같은 표시)를 무시 / 구분해요.
+
+회원 닉네임이 "이미 쓰는 중"으로 나오는데 눈으로 보면 대소문자만 다른 경우, 또는 검색어 대소문자와 상관없이 결과가 나오는 경우에 콜레이션이 원인일 수 있어요. 마이그레이션 파일의 `CREATE TABLE` 끝이나 컬럼 정의 옆에서 `COLLATE`를 보게 돼요.', '## 만나는 상황
+닉네임·이메일·태그 컬럼에 `UNIQUE`를 걸 때, 검색 `WHERE name = ?` 결과가 예상보다 많을 때, 정렬 순서가 이상할 때 콜레이션을 확인한다.
+
+## 고르는 기준
+- 사람이 읽는 이름·검색 대상: `utf8mb4_0900_ai_ci`. ''Kim''으로 검색해도 ''kim''이 나온다.
+- 정확히 구분해야 하는 값(아이디, 토큰, 태그 키): `utf8mb4_0900_as_cs` 또는 `utf8mb4_0900_bin`.
+- 이메일처럼 "대소문자는 같게 보되 저장은 원래대로" 하고 싶으면 `_ci` 컬럼에 `UNIQUE`를 거는 방법을 고를 수 있다.
+
+## 순서
+1. 테이블이나 컬럼에 `CHARACTER SET`·`COLLATE`를 지정한다. 컬럼에 적은 값이 테이블 값보다 우선한다.
+2. 그 컬럼과 비교·정렬하는 쿼리는 컬럼의 콜레이션을 따른다.
+3. 한 쿼리에서만 다르게 비교하려면 `ORDER BY name COLLATE utf8mb4_0900_bin`처럼 식에 `COLLATE`를 붙인다.
+
+쿼리마다 `COLLATE`로 바꾸기보다 컬럼에 맞는 콜레이션을 처음부터 지정하는 편이 좋다.
+
+## 주의
+- `utf8mb4_unicode_ci`는 ''ß''를 ''ss''와 같게, `utf8mb4_general_ci`는 ''s''와 같게 본다. 콜레이션을 바꾸면 기존 `UNIQUE` 데이터가 충돌할 수 있다.
+- `NO PAD` 콜레이션에서는 `''a''`와 `''a ''`가 다른 값이다. 입력값의 끝 공백은 저장 전에 정리하기를 권한다.', '콜레이션은 "두 문자열이 같은가"의 정의를 스키마에 고정한다. 대소문자·악센트를 무시하는 콜레이션은 사람 기준 검색을 인덱스로 처리하게 해 주지만, 그 대가로 구분되어야 할 값이 한 값으로 합쳐진다.
+
+## 다른 선택지와 고르는 기준
+- `_general_ci`는 글자를 하나씩 대응해 비교해 빠르지만 덜 정확하다. `_unicode_ci`는 확장·축약·무시 문자를 지원한다. UCA 9.0.0 기반 `_0900_` 콜레이션은 이전 버전보다 빠르고 새 규칙을 따른다.
+- 바이너리 콜레이션은 `utf8mb4_bin`(`PAD SPACE`)과 `utf8mb4_0900_bin`(`NO PAD`) 두 가지다. 정렬 순서는 같지만 끝 공백 처리와 속도가 다르다.
+- 언어별 콜레이션(`utf8mb4_de_pb_0900_ai_ci`, `utf8mb4_es_0900_ai_ci` 등)은 그 언어 사전 순서를 따른다. 특정 언어의 정렬 규칙이 요구될 때만 고른다.
+
+## 실제로 생길 위험
+- 콜레이션을 바꾸는 마이그레이션은 기존 `UNIQUE` 값을 새 기준으로 다시 판단한다. ''ß''·''ss''처럼 새 규칙에서 같아지는 값이 있으면 실패한다.
+- PAD 속성이 다른 콜레이션으로 옮기면 끝 공백이 있는 값의 비교 결과가 바뀌어, 같은 쿼리가 다른 행을 돌려준다.',
+ '-- 대소문자·악센트 무시 (_ai_ci)
+CREATE TABLE member_ci (
+  nickname VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  UNIQUE KEY uk_member_ci_nickname (nickname)
+);
+
+-- 대소문자·악센트 구분 (_as_cs)
+CREATE TABLE member_cs (
+  nickname VARCHAR(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
+  UNIQUE KEY uk_member_cs_nickname (nickname)
+);
+
+INSERT INTO member_ci VALUES (''Kim''), (''cafe'');
+-- INSERT INTO member_ci VALUES (''kim'');   -- 중복 키 오류: ''Kim''과 같은 값으로 본다
+-- INSERT INTO member_ci VALUES (''café'');  -- 중복 키 오류: ''cafe''와 같은 값으로 본다
+
+INSERT INTO member_cs VALUES (''Kim''), (''kim''), (''cafe''), (''café'');  -- 모두 다른 값
+
+-- 같은 검색어, 다른 결과
+SELECT nickname FROM member_ci WHERE nickname = ''KIM'';   -- Kim
+SELECT nickname FROM member_cs WHERE nickname = ''KIM'';   -- 없음
+SELECT nickname FROM member_cs WHERE nickname = ''cafe'';  -- cafe만
+
+-- NO PAD: 끝 공백이 있으면 다른 값
+SELECT nickname FROM member_ci WHERE nickname = ''Kim '';  -- 없음
+
+-- 이 쿼리에서만 바이너리 순서로 정렬
+SELECT nickname FROM member_cs ORDER BY nickname COLLATE utf8mb4_0900_bin;
+
+-- 콜레이션의 PAD 속성 확인
+SELECT COLLATION_NAME, PAD_ATTRIBUTE
+FROM INFORMATION_SCHEMA.COLLATIONS
+WHERE COLLATION_NAME IN (''utf8mb4_0900_ai_ci'', ''utf8mb4_0900_bin'', ''utf8mb4_bin'', ''utf8mb4_general_ci'');',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html'),
+
+-- data/seed/concepts/database/constraints-default-check.md
+('제약 조건 (NOT NULL·DEFAULT·CHECK)', 'database', 'BEGINNER',
+ 'NOT NULL·DEFAULT·CHECK는 테이블 정의에 적어 두는 값 규칙이다. 애플리케이션 검증을 빠져나간 잘못된 값도 DB가 마지막으로 막아 주어 데이터가 어느 경로로 들어오든 같은 규칙을 지킨다.',
+ '표의 칸마다 "비워 두면 안 돼요", "안 적으면 이 값을 넣어요", "0~100 사이만 돼요" 같은 규칙을 붙여 두는 거예요. 잘못된 값이 들어오면 DB가 받아 주지 않아요.', '`NOT NULL`은 `NULL` 저장을 막고, `DEFAULT`는 생략된 컬럼 값을 채우고, `CHECK (expr)`는 `INSERT`·`UPDATE` 때 조건식이 `FALSE`인 행을 오류로 거부한다. `NULL`로 `UNKNOWN`이 된 조건식은 통과한다.', '값 규칙을 스키마에 두면 저장 경로가 늘어도 규칙이 한 곳에서 지켜진다. 대신 CHECK 식에는 비결정 함수·서브쿼리·변수를 쓸 수 없어, 다른 행이나 다른 테이블을 봐야 하는 규칙은 여전히 애플리케이션 몫으로 남는다.',
+ '## 핵심
+- `NOT NULL`은 그 컬럼에 `NULL`이 들어오지 못하게 한다.
+- `DEFAULT 값`은 `INSERT`가 그 컬럼을 적지 않았을 때 넣을 값이다.
+- `CHECK (조건식)`은 행을 넣거나 고칠 때 조건식을 계산해 결과가 `FALSE`이면 오류로 막는다. `INSERT`·`UPDATE`·`REPLACE`·`LOAD DATA`에서 검사한다.
+- `CONSTRAINT 이름 CHECK (...)`로 이름을 붙일 수 있다. 이름을 생략하면 `테이블명_chk_1`처럼 만들어진다.
+- `CHECK`는 기본이 `ENFORCED`(강제)이고, `NOT ENFORCED`를 붙이면 정의만 남고 검사하지 않는다.
+
+## 주의
+- `CHECK` 조건식이 `NULL` 때문에 `UNKNOWN`이 되면 통과한다. 빈 값도 막으려면 `NOT NULL`을 같이 건다.
+- `INSERT IGNORE`·`UPDATE IGNORE`는 `CHECK` 위반을 오류 대신 경고로 바꾸고 그 행을 건너뛴다. 실패를 알아야 하는 저장 경로에는 `IGNORE` 대신 일반 `INSERT`를 쓴다.
+- `CHECK` 이름은 테이블이 아니라 스키마 안에서 겹치면 안 된다. 여러 테이블에 `chk_status`처럼 같은 이름을 주면 두 번째 테이블 생성이 실패한다.',
+ '시험 답안지 양식을 떠올려 보세요. "이름 칸은 꼭 채워요", "반을 안 적으면 1반으로 처리해요", "점수는 0~100 사이만 적어요" 같은 규칙이 양식에 인쇄돼 있으면, 누가 내든 같은 기준으로 걸러져요. DB 테이블에도 이런 규칙을 붙일 수 있어요.
+
+## 용어
+- **제약 조건**: 컬럼에 들어갈 수 있는 값을 정하는 규칙이에요.
+- **NULL**: "값이 없음"을 뜻하는 표시예요.
+- **NOT NULL**: 이 칸은 비워 둘 수 없다는 규칙이에요.
+- **DEFAULT**: 값을 안 적었을 때 대신 들어갈 기본값이에요.
+- **CHECK**: 값이 조건식을 만족하는지 검사하는 규칙이에요. 예: `score BETWEEN 0 AND 100`.
+
+자바 코드에서 값을 검사해도, 관리 도구로 직접 넣은 데이터나 다른 서비스가 넣은 데이터는 그 검사를 거치지 않아요. 그래서 꼭 지켜야 하는 규칙은 테이블에도 적어 두는 편이 좋아요. 마이그레이션 파일(`CREATE TABLE`)을 읽을 때 이 단어들을 보게 돼요.', '## 만나는 상황
+Flyway 마이그레이션의 `CREATE TABLE`에서 `status VARCHAR(20) NOT NULL DEFAULT ''PENDING''`, `CHECK (score BETWEEN 0 AND 100)` 같은 정의를 만난다. 서비스 코드의 검증과 같은 규칙인지 맞춰 보는 것이 읽는 요령이다.
+
+## 고르는 기준
+- 반드시 있어야 하는 값: `NOT NULL`.
+- 처음에 정해진 상태로 시작하는 값(상태, 개수, 생성 시각): `NOT NULL DEFAULT ...`.
+- 범위·목록·컬럼 사이 관계(`end_date >= start_date`): `CHECK`. 다른 컬럼을 참조하는 조건은 컬럼 정의 밖의 테이블 제약으로 쓴다. 컬럼 정의 안의 `CHECK`는 그 컬럼만 참조할 수 있다.
+
+## 순서
+1. `INSERT`가 컬럼을 생략하면 그 컬럼에 `DEFAULT` 값이 채워진다.
+2. 완성된 행으로 `CHECK` 조건식을 계산한다. `FALSE`면 오류, `TRUE`나 `UNKNOWN`이면 통과한다.
+
+그래서 `DEFAULT`도 `CHECK`를 만족해야 하고, 명시적으로 `NULL`을 넣으면 `DEFAULT`가 아니라 `NULL`이 그대로 검사된다.
+
+## 주의
+- 이름을 직접 붙이는 편이 좋다. 위반 오류 메시지에 제약 이름이 나오므로 `chk_quiz_score_range`처럼 쓰면 원인을 바로 찾는다. 스키마 전체에서 겹치지 않게 테이블 이름을 넣는다.
+- 확인은 `SHOW CREATE TABLE`이나 `INFORMATION_SCHEMA.CHECK_CONSTRAINTS`로 한다.', 'CHECK는 행 하나 안에서 판단할 수 있는 규칙만 DB에 맡기도록 설계되어 있다. 식에는 리터럴, 결정적인 내장 함수, 연산자, 같은 테이블의 컬럼만 쓸 수 있고, `NOW()` 같은 비결정 함수, 저장 함수, 변수, 서브쿼리, `AUTO_INCREMENT` 컬럼은 쓸 수 없다. 덕분에 언제 다시 계산해도 같은 답이 나오지만, "같은 팀에 리더는 한 명" 같은 행 간 규칙은 UNIQUE 인덱스나 애플리케이션 로직으로 풀어야 한다.
+
+## 다른 선택지와 고르는 기준
+- 목록 값 제한은 `CHECK (status IN (...))`와 `ENUM` 중 고를 수 있다. 값 목록이 자주 바뀔 것 같으면 제약 하나를 바꾸는 `CHECK`가 다루기 쉽다.
+- `NOT ENFORCED`는 규칙을 문서로 남기되 기존 데이터 정리 전이라 강제하지 못할 때 쓸 수 있는 중간 단계다.
+
+## 실제로 생길 위험
+- 조건식은 평가 시점의 SQL 모드로 계산된다. 식이 SQL 모드에 영향을 받으면 세션마다 결과가 달라질 수 있다.
+- `CHECK`가 참조하는 컬럼에는 외래 키의 `ON UPDATE`·`ON DELETE` 동작을 쓸 수 없다. 외래 키 연쇄 동작과 CHECK를 한 컬럼에 겹쳐 설계하지 않는다.
+- `IGNORE` 문장은 위반 행을 경고와 함께 건너뛰므로, 일괄 적재에서 행이 조용히 빠질 수 있다.',
+ 'CREATE TABLE quiz_attempt (
+  id      INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  score   INT NOT NULL DEFAULT 0,
+  status  VARCHAR(10) NOT NULL DEFAULT ''PENDING'',
+  bonus   INT NULL CHECK (bonus >= 0),
+  CONSTRAINT chk_quiz_attempt_score CHECK (score BETWEEN 0 AND 100),
+  CONSTRAINT chk_quiz_attempt_status CHECK (status IN (''PENDING'', ''DONE''))
+);
+
+-- 생략한 score·status에는 DEFAULT(0, ''PENDING'')가 들어간다
+INSERT INTO quiz_attempt (user_id) VALUES (1);
+
+INSERT INTO quiz_attempt (user_id, score, status, bonus) VALUES (2, 80, ''DONE'', 5);
+
+-- bonus가 NULL이면 조건식이 UNKNOWN이라 통과한다
+INSERT INTO quiz_attempt (user_id, score, bonus) VALUES (3, 50, NULL);
+
+-- 아래 두 문장은 오류로 거부된다
+-- INSERT INTO quiz_attempt (user_id, score) VALUES (4, 150);      -- CHECK 위반
+-- INSERT INTO quiz_attempt (user_id, status) VALUES (5, NULL);    -- NOT NULL 위반
+
+-- IGNORE는 CHECK 위반을 경고로 바꾸고 그 행을 건너뛴다 (조용히 빠짐)
+INSERT IGNORE INTO quiz_attempt (user_id, score) VALUES (6, 150);
+
+SELECT user_id, score, status, bonus FROM quiz_attempt ORDER BY id;
+
+-- 이름을 생략한 bonus 제약은 quiz_attempt_chk_1처럼 만들어진다
+SELECT CONSTRAINT_NAME, CHECK_CLAUSE
+FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS
+WHERE CONSTRAINT_SCHEMA = DATABASE()
+ORDER BY CONSTRAINT_NAME;',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html'),
 
 -- data/seed/concepts/database/datetime-types.md
 ('날짜·시간 타입 (DATETIME·TIMESTAMP)', 'database', 'BEGINNER',
@@ -6801,6 +9382,179 @@ DELETE FROM post WHERE id = 1;
 SELECT c.id, c.post_id, c.body FROM comment c;',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html'),
 
+-- data/seed/concepts/database/subquery.md
+('서브쿼리 (IN·EXISTS·스칼라)', 'database', 'BEGINNER',
+ '서브쿼리는 다른 SQL 문 안에 괄호로 넣은 SELECT다. "글을 쓴 적 있는 회원"처럼 다른 테이블의 결과를 조건이나 값으로 쓸 때, 질문을 단계별로 나눠 적게 해 준다.',
+ '질문 안에 작은 질문을 하나 더 넣는 방법이에요. "글을 쓴 사람 번호 목록"을 먼저 구하고, 그 목록에 든 회원만 고르는 식으로 단계를 나눠 적을 수 있어요.', '서브쿼리는 값 하나·행 하나·열 하나·표를 돌려주고, 결과 종류에 따라 `=` 비교, `IN`·`ANY`, `EXISTS`·`NOT EXISTS`, `FROM` 절의 파생 테이블처럼 쓸 수 있는 자리가 달라진다.', '서브쿼리는 문장을 부분별로 떼어 읽게 해 주고 복잡한 조인·UNION을 대신할 길을 준다. 대신 같은 질문을 조인과 서브쿼리 중 무엇으로 쓰느냐에 따라 행 수와 NULL 처리가 달라지므로 그 차이를 알고 골라야 한다.',
+ '## 핵심
+- 서브쿼리는 바깥 문장 안에 괄호로 감싼 `SELECT`다. 바깥 문장은 `SELECT`뿐 아니라 `INSERT`·`UPDATE`·`DELETE`도 될 수 있다.
+- 돌려주는 모양에 따라 값 하나(스칼라), 행 하나, 열 하나, 표 전체로 나뉜다.
+- 다른 테이블에서 구한 id 목록으로 거를 때는 보통 `WHERE id IN (SELECT ...)`처럼 열 하나를 돌려주는 서브쿼리를 쓴다.
+- 짝이 되는 행이 있는지만 볼 때는 `WHERE EXISTS (SELECT 1 FROM ... WHERE 바깥 컬럼과 비교)` 형태를 쓰기를 권한다.
+- 행마다 글 수 같은 값 하나를 붙이고 싶다면 `SELECT` 목록에 스칼라 서브쿼리를 두는 방법을 권한다.
+
+## 주의
+- 서브쿼리는 돌려주는 결과 종류에 따라 쓸 수 있는 자리가 정해지는 경우가 많으므로, `=` 비교나 `SELECT` 목록 같은 스칼라 자리에는 값 하나를 돌려주는 서브쿼리를 둔다. 집계 함수나 고유 키 조건으로 한 행만 나오게 쓴다.
+- `NOT IN (SELECT col ...)`을 쓸 때는 서브쿼리 결과에 `NULL`이 섞일 수 있는지 먼저 확인하기를 권한다. "없는 것"을 찾을 때는 `NOT EXISTS`를 쓰는 편이 안전하다.
+- 같은 결과를 JOIN으로 쓸 수 있으면 두 방식의 결과 행 수가 같은지 확인한다.',
+ '도서관에서 "이번 달에 책을 빌린 학생 명단"을 뽑는다고 해 봐요. 먼저 대출 기록에서 학생 번호를 모으고, 그다음 학생 명부에서 그 번호에 해당하는 이름을 찾지요. SQL에서는 이 두 단계를 한 문장에 적을 수 있는데, 안쪽에 들어간 질문이 서브쿼리예요.
+
+서브쿼리는 늘 괄호로 감싸요. 안쪽 결과를 "이 목록에 있나?"(IN), "짝이 하나라도 있나?"(EXISTS), "값 하나"(스칼라)로 바깥에서 써요.
+
+## 용어
+- **서브쿼리**: 다른 SQL 문 안에 괄호로 넣은 `SELECT`예요.
+- **바깥 쿼리**: 서브쿼리를 품고 있는 문장이에요.
+- **IN**: "이 목록에 들어 있나?"를 물을 때 쓰는 낱말로 기억해 두면 좋아요.
+- **EXISTS**: "짝이 하나라도 있나?"를 물을 때 쓰는 낱말로 기억해 두면 좋아요.
+- **스칼라**: 값 딱 하나를 말해요.
+
+회원 목록에 "글 수"를 같이 보여 주거나, 이미 북마크한 카드인지 확인하는 SQL에서 만나게 돼요.', '## 만나는 상황
+MyBatis 매퍼에서 "이미 북마크했는가", "팀원인가"처럼 존재 여부를 볼 때 `EXISTS`, 다른 테이블에서 구한 id 목록으로 거를 때 `IN`, 목록에 글 수·최근 점수를 붙일 때 스칼라 서브쿼리를 쓴다.
+
+## 고르는 기준
+- 짝이 있는지만 알면 될 때는 `EXISTS`를 쓰기를 권한다. 안쪽 `SELECT` 목록은 보통 `SELECT 1`처럼 짧게 쓴다.
+- 짝이 없는 행을 찾을 때는 `NOT EXISTS`를 쓰는 편이 좋다. `NOT IN`을 쓰려면 안쪽 결과에 `NULL`이 섞이는지 먼저 확인하기를 권한다.
+- 오른쪽 테이블의 컬럼도 결과에 보여야 할 때: 서브쿼리 대신 JOIN을 쓴다.
+- 행마다 집계 값 하나가 필요하면 스칼라 서브쿼리와 `GROUP BY`한 결과의 조인 중에서 고르기를 권한다.
+
+## 중첩과 바깥 별칭
+서브쿼리는 바깥 쿼리 안에 중첩되고, 서브쿼리 안에 다시 서브쿼리를 넣을 수도 있다. `EXISTS` 안쪽 `WHERE`에는 `p.member_id = m.id`처럼 바깥 별칭과의 비교를 빠뜨리지 않는 편이 좋다.
+
+## 주의
+- 서브쿼리는 돌려주는 결과 종류에 따라 쓸 수 있는 자리가 정해지는 경우가 많으므로, 스칼라 자리에는 값 하나만 나오는 서브쿼리를 둔다. `MAX()`·`COUNT()`나 고유 키 조건으로 한 행을 보장한다.
+- JOIN으로 바꿀 때 1:N이면 바깥 행이 반복되므로 `DISTINCT`가 필요한지 결과 행 수로 확인한다.', '서브쿼리는 문장의 각 부분을 따로 떼어 읽게 해 주고, 복잡한 조인이나 UNION이 필요할 작업을 다른 방식으로 적게 해 준다. 얻는 것은 의도가 드러나는 SQL이고, 내주는 것은 같은 질문을 쓰는 여러 형태 사이의 미묘한 차이를 직접 관리해야 한다는 점이다.
+
+## 다른 선택지와 고르는 기준
+- JOIN: 오른쪽 컬럼이 결과에 필요하면 JOIN이 맞다. 존재 여부만 볼 때 JOIN을 쓰면 1:N에서 행이 불어나 `DISTINCT`로 다시 줄여야 한다.
+- 파생 테이블(`FROM (SELECT ...) AS t`): 집계 결과를 한 번 만들고 여러 컬럼을 붙일 때 스칼라 서브쿼리를 여러 개 쓰는 것보다 읽기 쉽다.
+- `ANY`·`ALL` 비교: 목록 전체와 크기를 비교할 때 쓰지만, 읽는 사람이 헷갈리기 쉬우니 `MAX()`·`MIN()` 비교로 바꿀 수 있는지 먼저 본다.
+
+## 실제로 생길 위험
+- 스칼라 서브쿼리가 테스트 데이터에서는 한 행이었다가 운영 데이터에서 두 행이 되어 오류가 나는 경우다. 고유 제약이 그 한 행을 보장하는지 확인한다.
+- 실행 계획은 옵티마이저가 정하므로, 목록 화면처럼 바깥 행이 많은 쿼리는 `EXPLAIN`으로 서브쿼리 처리 방식을 확인하는 편이 좋다.',
+ 'CREATE TABLE member (
+  id   INT PRIMARY KEY,
+  name VARCHAR(30) NOT NULL
+);
+
+CREATE TABLE post (
+  id        INT PRIMARY KEY,
+  member_id INT NULL,
+  title     VARCHAR(50) NOT NULL
+);
+
+INSERT INTO member VALUES (1, ''민지''), (2, ''서준''), (3, ''하린'');
+INSERT INTO post VALUES (10, 1, ''첫 글''), (11, 1, ''두 번째 글''), (12, 2, ''질문''), (13, NULL, ''탈퇴 회원 글'');
+
+-- IN: 글을 쓴 적 있는 회원 (민지, 서준)
+SELECT name FROM member
+WHERE id IN (SELECT member_id FROM post);
+
+-- EXISTS: 같은 질문을 상관 서브쿼리로 (바깥 m.id를 안에서 참조)
+SELECT m.name FROM member m
+WHERE EXISTS (SELECT 1 FROM post p WHERE p.member_id = m.id);
+
+-- NOT IN: post.member_id에 NULL이 있어 결과가 비어 버린다
+SELECT name FROM member
+WHERE id NOT IN (SELECT member_id FROM post);
+
+-- NOT EXISTS: 글이 없는 회원 (하린)
+SELECT m.name FROM member m
+WHERE NOT EXISTS (SELECT 1 FROM post p WHERE p.member_id = m.id);
+
+-- 스칼라 서브쿼리: 회원마다 글 수 하나
+SELECT m.name,
+       (SELECT COUNT(*) FROM post p WHERE p.member_id = m.id) AS post_count
+FROM member m;
+
+-- JOIN으로 바꾸면 1:N이라 민지가 두 번 나온다 → DISTINCT가 필요
+SELECT DISTINCT m.name
+FROM member m
+JOIN post p ON p.member_id = m.id;',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/subqueries.html'),
+
+-- data/seed/concepts/database/transaction-commit-rollback.md
+('트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK)', 'database', 'BEGINNER',
+ '트랜잭션은 여러 SQL 문을 "모두 반영하거나 모두 취소하는" 한 묶음으로 다루는 방법이다. START TRANSACTION으로 시작해 COMMIT으로 확정하고 ROLLBACK으로 되돌린다.',
+ '여러 작업을 "전부 하거나, 하나도 안 하거나"로 묶는 상자예요. 상자를 열고 작업한 뒤 COMMIT하면 확정, ROLLBACK하면 상자 안의 작업이 모두 없던 일이 돼요.', '`START TRANSACTION`으로 autocommit을 잠시 끄고, 이어지는 `UPDATE`·`INSERT`를 `COMMIT`으로 한꺼번에 확정하거나 `ROLLBACK`으로 모두 취소한다. 끝나면 autocommit은 원래 상태로 돌아간다.', '트랜잭션 경계를 명시하면 여러 문장의 변경을 원자적으로 다룰 수 있다. 대신 경계 안에 묵시적 커밋 문장이나 비트랜잭션 테이블이 섞이면 그 보장이 조용히 깨지고, 경계가 길수록 잠금을 오래 쥔다.',
+ '## 핵심
+- MySQL은 기본으로 autocommit이 켜져 있다. 문장 하나하나가 끝나자마자 확정되어 나중에 `ROLLBACK`으로 되돌릴 수 없다.
+- `START TRANSACTION`은 `COMMIT`이나 `ROLLBACK`을 만날 때까지 autocommit을 끈다. 트랜잭션이 끝나면 autocommit은 이전 상태로 돌아간다.
+- `COMMIT`은 묶음의 변경을 영구히 반영하고, `ROLLBACK`은 묶음의 변경을 모두 취소한다.
+- `BEGIN`도 트랜잭션을 시작하지만, 옵션을 붙일 수 있는 `START TRANSACTION`이 권장 형태다.
+- `SET autocommit = 0`은 현재 연결(세션)에만 적용된다.
+
+## 주의
+- 트랜잭션 도중에 다시 `START TRANSACTION`을 실행하면 진행 중이던 트랜잭션이 먼저 커밋된다. 그 뒤의 `ROLLBACK`은 앞 변경을 되돌리지 못한다.
+- `CREATE TABLE`·`ALTER TABLE` 같은 일부 문장도 실행 전에 진행 중인 트랜잭션을 커밋한다(묵시적 커밋). 데이터 변경과 스키마 변경을 한 트랜잭션으로 묶으려 하지 않는다.
+- 트랜잭션을 지원하지 않는 저장 엔진의 테이블은 변경이 바로 저장되어 `ROLLBACK`으로 취소되지 않는다. 함께 묶을 테이블은 InnoDB로 둔다.',
+ '계좌 이체를 떠올려 보세요. 내 계좌에서 3만 원을 빼고 친구 계좌에 3만 원을 더해야 해요. 빼기만 되고 더하기 전에 문제가 생기면 돈이 사라지겠죠. 그래서 두 작업을 한 상자에 넣고, 둘 다 성공하면 확정하고 하나라도 실패하면 상자째 취소해요. 이 상자가 트랜잭션이에요.
+
+## 용어
+- **트랜잭션**: 함께 성공하거나 함께 취소되어야 하는 작업 묶음이에요.
+- **COMMIT**: 묶음 안의 변경을 확정해요. 이후에는 취소할 수 없어요.
+- **ROLLBACK**: 묶음 안의 변경을 모두 되돌려요.
+- **autocommit**: 문장 하나가 끝날 때마다 자동으로 확정하는 설정이에요. MySQL은 처음에 켜져 있어요.
+
+포인트를 쓰고 기록을 남기거나, 주문과 재고를 함께 바꾸는 코드처럼 두 테이블 이상을 같이 바꾸는 기능에서 만나게 돼요. 스프링의 `@Transactional`도 결국 이 묶음을 다루는 도구라서, SQL 수준의 동작을 먼저 알아 두면 이해가 쉬워요.', '## 만나는 상황
+포인트 차감 + 사용 기록 삽입처럼 한쪽만 반영되면 데이터가 어긋나는 서비스 메서드다. 서비스 코드의 트랜잭션 경계가 실제로 어떤 SQL 묶음이 되는지 읽을 때 이 문장들이 기준이 된다.
+
+## 순서
+1. `START TRANSACTION` — autocommit이 잠시 꺼진다.
+2. `UPDATE`·`INSERT` 등을 실행한다. 아직 확정되지 않았다.
+3. 모두 성공하면 `COMMIT`, 하나라도 실패하면 `ROLLBACK`.
+4. 끝나면 autocommit이 이전 상태로 돌아간다.
+
+확정을 마지막에 한 번만 하기 때문에, 중간에 실패해도 앞 문장들을 함께 취소할 수 있다.
+
+## 고르는 기준
+- 함께 바뀌어야 하는 문장이 둘 이상이면 트랜잭션으로 묶는다. 문장 하나는 autocommit으로 충분하다.
+- 읽기만 하는 묶음은 `START TRANSACTION READ ONLY`로 의도를 드러낼 수 있다.
+
+## 주의
+- 문장 하나가 오류로 실패하면 보통 그 문장만 취소되고 트랜잭션은 계속 열려 있다(교착 상태로 실패하면 InnoDB가 트랜잭션 전체를 롤백한다). 나머지까지 취소하려면 `ROLLBACK`을 직접 실행해야 한다.
+- 트랜잭션 안에서 `START TRANSACTION`을 다시 실행하면 앞 묶음이 커밋된다. 중첩 트랜잭션처럼 쓰지 않는다.
+- `CREATE TABLE`처럼 묵시적 커밋을 일으키는 문장은 트랜잭션 밖에서 실행한다.', '이 문법은 "기본은 문장 단위 확정(autocommit), 필요할 때만 묶음"으로 설계되어 있다. 짧은 쓰기가 대부분인 서비스에서는 편하지만, 묶음이 필요한 곳을 개발자가 빠짐없이 표시해야 한다.
+
+## 다른 선택지와 고르는 기준
+- `SET autocommit = 0`: 세션 전체를 묶음 모드로 바꾼다. autocommit은 세션 변수라서, 연결을 다시 쓰는 커넥션 풀에서는 바꾼 값이 그 연결을 다음에 쓰는 코드까지 이어질 수 있다. 묶음마다 경계를 여닫는 `START TRANSACTION`을 쓰는 편이 다루기 쉽다.
+- `COMMIT AND CHAIN`: 커밋 직후 같은 격리 수준과 접근 모드로 새 트랜잭션을 바로 시작한다. 긴 일괄 작업을 구간별로 확정할 때 쓸 수 있다.
+- `START TRANSACTION WITH CONSISTENT SNAPSHOT`: InnoDB의 `REPEATABLE READ`에서 시작 시점부터 일관된 읽기를 연다.
+
+## 실제로 생길 위험
+- 트랜잭션 안에 비트랜잭션 테이블 변경이 섞이면 `ROLLBACK` 뒤에도 그 변경만 남고 경고만 나온다.
+- 문장 하나가 실패해 취소되어도 그 문장이 잡은 잠금은 트랜잭션이 끝날 때까지 남는다. 실패 처리 후 커밋·롤백을 빠뜨리면 다른 요청이 그 잠금을 기다리게 된다.
+- `START TRANSACTION`은 `LOCK TABLES`로 잡은 테이블 잠금을 풀어 버린다. 두 기능을 섞어 쓰지 않는다.',
+ 'CREATE TABLE point_account (
+  id      INT PRIMARY KEY,
+  balance INT NOT NULL
+) ENGINE = InnoDB;
+
+INSERT INTO point_account VALUES (1, 100), (2, 0);
+
+-- 1) 두 UPDATE를 한 묶음으로 확정한다
+START TRANSACTION;
+UPDATE point_account SET balance = balance - 30 WHERE id = 1;
+UPDATE point_account SET balance = balance + 30 WHERE id = 2;
+COMMIT;
+
+-- 2) 중간에 문제가 생겼다고 보고 묶음을 모두 취소한다
+START TRANSACTION;
+UPDATE point_account SET balance = balance - 50 WHERE id = 1;
+UPDATE point_account SET balance = balance + 50 WHERE id = 2;
+ROLLBACK;
+
+SELECT id, balance FROM point_account ORDER BY id;  -- 70, 30 (2번 묶음은 취소됨)
+
+-- 3) 트랜잭션 안에서 START TRANSACTION을 다시 쓰면 앞 변경이 커밋된다
+START TRANSACTION;
+UPDATE point_account SET balance = balance - 10 WHERE id = 1;
+START TRANSACTION;  -- 여기서 위 UPDATE가 확정된다
+ROLLBACK;           -- 되돌릴 것이 없다
+
+SELECT id, balance FROM point_account ORDER BY id;  -- 60, 30',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/commit.html'),
+
 -- data/seed/concepts/database/upsert.md
 ('중복 키 처리 (UNIQUE·ON DUPLICATE KEY UPDATE)', 'database', 'JUNIOR',
  'INSERT ... ON DUPLICATE KEY UPDATE는 넣으려는 행이 UNIQUE 인덱스나 PRIMARY KEY 값과 겹치면 새 행 대신 기존 행을 고친다. "없으면 넣고 있으면 갱신"을 한 문장으로 처리한다.',
@@ -6879,6 +9633,84 @@ ON DUPLICATE KEY UPDATE memo = new.memo;
 SELECT id, user_id, concept_id, memo FROM bookmark ORDER BY id;',
  'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html'),
 
+-- data/seed/concepts/database/user-privileges.md
+('DB 계정과 최소 권한 (GRANT)', 'database', 'JUNIOR',
+ 'GRANT는 DB 계정에 어떤 대상(전체·DB·테이블·컬럼)에서 무엇을 할 수 있는지 권한을 주고, REVOKE는 거둔다. 애플리케이션 계정에 필요한 권한만 주면 코드나 비밀번호가 새어도 피해 범위가 줄어든다.',
+ 'DB 계정마다 "읽기만", "읽고 쓰기", "표 만들기까지"처럼 할 수 있는 일을 정해 주는 출입증이에요. 꼭 필요한 문만 열어 주면 출입증을 잃어버려도 피해가 작아요.', '`GRANT SELECT, INSERT, UPDATE, DELETE ON vibenote.* TO ''app''@''%''`는 DB 하나에서 데이터 읽기·쓰기만 허용한다. 대상은 `*.*`(전역)·`db.*`·`db.tbl`·컬럼 목록으로 좁히고, `REVOKE ... FROM`으로 거둔다.', '권한을 계정과 대상별로 쪼개 주면 침해 시 피해 범위를 좁힐 수 있다. 대신 권한이 수준별로 OR로 합쳐지는 모델이라 "넓게 주고 일부만 막기"가 기본으로는 안 되고, 계정을 역할별로 나눠 관리하는 부담을 진다.',
+ '## 핵심
+- 계정은 `CREATE USER`로 먼저 만들고 `GRANT 권한 ON 대상 TO 계정`으로 권한을 준다. 거둘 때는 `REVOKE 권한 ON 대상 FROM 계정`을 쓴다.
+- 권한 수준은 대상 표기로 정한다: `*.*`는 전역, `vibenote.*`는 DB 하나, `vibenote.member`는 테이블 하나, `SELECT (id, nickname)`처럼 괄호를 붙이면 컬럼.
+- 계정 이름은 `''사용자''@''호스트''` 형식이다. 호스트를 생략하면 `''%''`(모든 호스트)가 된다.
+- `ALL PRIVILEGES`는 그 수준의 권한을 모두 주지만 `GRANT OPTION`은 빠진다. `WITH GRANT OPTION`을 주면 그 계정이 자기 권한을 다른 계정에 넘길 수 있다.
+- 결과는 `SHOW GRANTS FOR 계정`으로 확인한다.
+
+## 주의
+- 권한은 전역·DB·테이블·컬럼 수준을 합친(OR) 결과다. 전역에서 준 권한은 아래 수준에서 생략한다고 막히지 않으므로, 앱 계정에는 전역(`*.*`) 대신 DB 수준으로 준다.
+- 테이블이나 DB를 삭제해도 그 대상에 준 권한은 자동으로 사라지지 않는다. 같은 이름으로 다시 만들면 권한이 그대로 적용된다.
+- `GRANT` 문장은 서버 로그나 클라이언트 기록 파일에 남을 수 있다. 계정 관리 스크립트에 비밀번호를 적는 대신 환경변수로 받는 편이 좋다.',
+ '회사 건물의 출입증을 떠올려 보세요. 방문객 카드는 로비만, 직원 카드는 사무실까지, 관리자 카드는 서버실까지 열려요. 모두에게 관리자 카드를 주면 편하지만, 한 장만 잃어버려도 서버실이 열리지요. DB 계정도 같아요. 계정마다 할 수 있는 일을 정해 주는 명령이 `GRANT`예요.
+
+## 용어
+- **계정**: DB에 접속하는 이름이에요. `''사용자''@''접속 위치''`처럼 써요.
+- **권한**: `SELECT`(읽기), `INSERT`(추가), `UPDATE`(수정), `DELETE`(삭제), `CREATE`·`DROP`(표 만들기·지우기) 같은 허가예요.
+- **GRANT / REVOKE**: 권한을 주는 명령 / 거두는 명령이에요.
+- **최소 권한**: 일에 꼭 필요한 권한만 주는 원칙이에요.
+
+로컬 개발에서는 `root` 계정 하나로 다 하기 쉬워요. 하지만 서버에 올릴 때는 애플리케이션용 계정을 따로 만들고 데이터 읽기·쓰기 권한만 주는 편이 좋아요. 설정 파일의 DB 사용자 이름을 볼 때 이 개념을 떠올리면 돼요.', '## 만나는 상황
+배포 환경을 준비하며 애플리케이션이 접속할 DB 계정을 만들 때다. 마이그레이션(테이블 생성·변경)과 평소 요청 처리(데이터 읽기·쓰기)는 필요한 권한이 다르다.
+
+## 순서
+1. 관리 계정으로 `CREATE USER ''vibenote_app''@''%'' IDENTIFIED BY ...`를 실행해 계정을 만든다.
+2. `GRANT SELECT, INSERT, UPDATE, DELETE ON vibenote.* TO ''vibenote_app''@''%''`로 데이터 권한만 준다.
+3. 스키마를 바꾸는 계정은 따로 만들어 `CREATE`·`ALTER`·`DROP`·`INDEX`·`REFERENCES`까지 준다.
+4. `SHOW GRANTS FOR ''vibenote_app''@''%''`로 결과를 확인한다.
+
+계정을 먼저 만들고 권한을 붙이는 순서이므로, 권한을 바꿔도 계정 비밀번호·접속 설정은 그대로다.
+
+## 고르는 기준
+- 앱 계정: DB 수준(`vibenote.*`)의 데이터 권한만.
+- 특정 표만 읽는 리포트 계정: 테이블 수준 `SELECT`, 민감 컬럼이 있으면 컬럼 수준 `SELECT (id, nickname)`.
+- `ALL` 대신 필요한 권한을 나열하기를 권한다. `ALL ON db.*`에는 `DROP`도 들어간다.
+
+## 주의
+- `''app''`처럼 호스트를 빼면 `''app''@''%''`가 되어 어디서나 접속할 수 있는 계정을 뜻한다. 접속 위치를 알면 호스트를 적는 편이 좋다.
+- `WITH GRANT OPTION`은 앱 계정에 주지 않는다. 권한 관리는 관리 계정에만 맡긴다.', 'MySQL 권한은 전역·DB·테이블·컬럼·루틴 수준에 각각 저장되고, 실제 허용 여부는 이 수준들을 OR로 합쳐 정한다. 그래서 "상위에서 넓게 주고 하위에서 일부 막기"는 기본 모델에서 되지 않는다. 처음부터 좁게 주고 필요할 때 더하는 방향이 이 모델에 맞다.
+
+## 다른 선택지와 고르는 기준
+- 부분 회수(`partial_revokes`): 켜 두면 전역 권한을 준 뒤 특정 DB에서만 `REVOKE`할 수 있다. 관리용 계정처럼 거의 모든 DB가 필요한 경우에 맞고, 앱 계정은 DB 수준 부여가 더 단순하다.
+- 역할(role): `GRANT ''app_rw'' TO 계정`처럼 권한 묶음을 여러 계정에 나눠 줄 수 있다. 부여한 역할은 자동으로 활성화되지 않으므로 활성화 설정까지 확인해야 한다.
+
+## 실제로 생길 위험
+- DB 이름에 `_`가 들어간 DB 수준 부여에서 `_`·`%`는 와일드카드로 해석될 수 있고 이 쓰임은 폐기 예정이다. `vibenote_dev`처럼 이름에 `_`가 있으면 `\\_`로 이스케이프하기를 권한다.
+- 삭제한 테이블의 권한이 남아 있다가 같은 이름의 테이블이 다시 생기면 예전 권한이 그대로 적용된다. 테이블을 정리할 때 권한도 `REVOKE`로 함께 정리한다.
+- `WITH GRANT OPTION`을 받은 계정끼리 권한을 주고받으면 의도보다 넓은 권한이 합쳐질 수 있다.',
+ '-- 관리 계정으로 한 번 실행한다 (비밀번호는 환경변수에서 받은 값으로 바꾼다)
+CREATE USER ''vibenote_app''@''%'' IDENTIFIED BY ''<APP_DB_PASSWORD>'';
+CREATE USER ''vibenote_migrator''@''%'' IDENTIFIED BY ''<MIGRATOR_DB_PASSWORD>'';
+CREATE USER ''vibenote_report''@''%'' IDENTIFIED BY ''<REPORT_DB_PASSWORD>'';
+
+-- 앱: DB 하나에서 데이터 읽기·쓰기만
+GRANT SELECT, INSERT, UPDATE, DELETE ON vibenote.* TO ''vibenote_app''@''%'';
+
+-- 마이그레이션: 테이블 생성·변경까지
+GRANT CREATE, ALTER, DROP, INDEX, REFERENCES,
+      SELECT, INSERT, UPDATE, DELETE ON vibenote.* TO ''vibenote_migrator''@''%'';
+
+-- 리포트: 테이블 하나 읽기 + 다른 테이블은 컬럼 두 개만 읽기
+GRANT SELECT ON vibenote.concept TO ''vibenote_report''@''%'';
+GRANT SELECT (id, nickname) ON vibenote.member TO ''vibenote_report''@''%'';
+
+-- 잘못 준 권한 거두기
+REVOKE DELETE ON vibenote.* FROM ''vibenote_app''@''%'';
+
+-- 결과 확인
+SHOW GRANTS FOR ''vibenote_app''@''%'';
+
+-- 지금 접속한 계정과 그 계정이 가진 권한 확인 (권한을 바꾸지 않는 문장)
+SELECT CURRENT_USER();
+SHOW GRANTS FOR CURRENT_USER();',
+ 'PUBLISHED', 'SEED', 'https://dev.mysql.com/doc/refman/8.4/en/grant.html'),
+
 -- ───────────── javascript ─────────────
 
 -- data/seed/concepts/javascript/array-methods.md
@@ -6908,7 +9740,7 @@ SELECT id, user_id, concept_id, memo FROM bookmark ORDER BY id;',
 - 새 배열: `map`·`filter`가 결과로 따로 만들어 돌려주는 배열이에요.
 
 ## 언제 보게 되나
-AI가 쓴 화면 코드에서 서버가 준 목록을 보여 줄 모양으로 바꿀 때 자주 나와요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.', '## 핵심
+서버가 준 목록을 화면에 보여 줄 모양으로 바꾸는 코드에서 만나게 돼요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.', '## 핵심
 - `map`·`filter`는 새 배열을 돌려주므로 `.filter(...).map(...)`처럼 이어 쓸 수 있다. `forEach`는 `undefined`를 돌려주므로 결과를 이어 받을 수 없다.
 - `filter`는 콜백이 true를 돌려준 요소를 모두, `find`는 그런 요소 가운데 첫 번째 하나를 돌려준다.
 - `every`는 모든 요소에서 콜백이 true를 돌려줄 때, `some`은 하나라도 true를 돌려줄 때 true를 반환한다.
@@ -6965,6 +9797,121 @@ console.log(byCategory); // { book: [1], food: [2, 3] }
 console.log([].reduce((a, b) => a + b, 0)); // 0 (초기값이 그대로 나온다)
 // [].reduce((a, b) => a + b); // 이렇게 쓰면 오류: TypeError (빈 배열 + 초기값 없음)',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections'),
+
+-- data/seed/concepts/javascript/class-syntax.md
+('JavaScript 클래스 문법', 'javascript', 'JUNIOR',
+ 'JavaScript 클래스는 `constructor`·메서드·필드를 한곳에 모아 같은 모양의 객체를 만드는 문법이다. 기존 프로토타입 상속 위에 얹은 추상화이며, `#` 비공개 필드, `static`, `extends`·`super`를 지원한다.',
+ '클래스는 붕어빵 틀 같아요. 틀(클래스)을 한 번 만들어 두면 `new`로 같은 모양의 붕어빵(객체)을 계속 찍어 낼 수 있고, 틀에 적은 기능을 모든 붕어빵이 함께 써요.', '`class`는 `constructor`로 인스턴스를 초기화하고, 본문의 메서드·`get`/`set` 접근자·`#` 비공개 필드·`static` 멤버를 정의한다. `extends`로 상속하고 `super()`·`super.method()`로 부모를 부른다.', '클래스는 프로토타입 상속을 다른 객체지향 언어에 가까운 문법으로 감싼 추상화다. `#` 필드로 밖에서 꺼낼 방법이 전혀 없는 강한 은닉을 얻는 대신, 공개 메서드가 없으면 디버깅·테스트에서도 그 값에 접근할 수 없다.',
+ '## 핵심
+- `new Color(255, 0, 0)`처럼 `new`로 호출하면 `constructor`가 실행되고, 그 안의 `this`는 새로 만들어진 인스턴스를 가리킨다. 클래스를 `new` 없이 부르면 TypeError다.
+- 클래스 본문에 선언한 메서드는 인스턴스에 자동으로 붙는다. `get`·`set` 접근자를 쓰면 메서드를 속성처럼 읽고 쓸 수 있다.
+- `#values` 같은 비공개 필드는 클래스 밖에서 쓰면 실행 전에 문법 오류가 난다. 같은 클래스라면 다른 인스턴스의 비공개 필드에도 접근할 수 있다.
+- `static`을 붙인 메서드·필드는 인스턴스가 아니라 클래스 자체에 붙는다(`Color.isValid(...)`).
+- `extends`로 파생 클래스를 만들고, 파생 클래스의 constructor에서는 `this`를 쓰기 전에 `super(...)`를 호출해야 한다.
+
+## 주의
+- constructor에서 값을 반환하지 않는다. 원시값이 아닌 값을 반환하면 그 값이 `new`의 결과가 되고 `this`는 버려진다.
+- getter만 있고 setter가 없는 접근자에 대입해도 값은 바뀌지 않는다.
+- 비공개 필드는 같은 이름으로 두 번 선언하거나 `delete this.#x`로 지울 수 없다. 둘 다 문법 오류다.',
+ '붕어빵 가게를 떠올려 보세요. 틀(클래스)에는 "팥을 넣는다", "반으로 접는다" 같은 방법이 정해져 있고, 반죽을 부을 때마다(`new`) 새 붕어빵(인스턴스)이 나와요. 붕어빵마다 속 재료는 달라도 만드는 방법은 틀에 한 번만 적어 두면 돼요.
+
+`constructor`는 붕어빵이 막 나올 때 한 번 실행되는 준비 단계예요. 여기서 받은 값을 `this`에 담아 두면, 그 붕어빵만의 정보가 돼요. 이름 앞에 `#`을 붙인 필드는 틀 안에서만 만질 수 있는 비밀 재료예요.
+
+## 용어
+- 클래스: 같은 모양의 객체를 만드는 틀
+- 인스턴스: 클래스로 만든 객체 하나하나
+- `constructor`: 인스턴스를 만들 때 처음 실행되는 함수
+- `this`: 지금 만들어지거나 사용 중인 그 인스턴스
+- 메서드: 클래스 안에 정의한 함수
+- 상속(`extends`): 다른 클래스의 기능을 물려받아 새 클래스를 만드는 것
+
+## 언제 보게 되나
+JavaScript에 내장된 `Date`도 클래스라서 `new Date()`로 써 왔어요. 직접 만든 클래스는 API 호출을 묶은 서비스 객체나 에러 종류를 나눈 클래스에서 보게 돼요.', '## 핵심
+- 필드는 `myField = "foo"`처럼 본문에 선언하고, constructor 인자와 무관한 초깃값을 줄 때 쓴다. `#values;`처럼 비공개 필드는 반드시 본문에 먼저 선언한다.
+- `#values in other`로 다른 객체가 이 클래스의 비공개 필드를 가졌는지 확인할 수 있다. 예제의 `redDifference`는 이 검사로 Color가 아닌 값을 걸러 TypeError를 던진다.
+- 접근자 `get red()`·`set red(v)`를 두면 `color.red = 0`처럼 속성 대입 모양으로 검증 코드를 거치게 할 수 있다.
+- `extends`를 쓰면 static 메서드도 상속되어 `super.isValid(...)`로 부모 것을 부르고 덧붙일 수 있다.
+
+## 순서
+`new ColorWithAlpha(255, 0, 0, 0.5)`는 이렇게 진행된다.
+1. 파생 클래스의 constructor가 호출된다. 이 시점의 `this`는 아직 초기화되지 않았다.
+2. `super(r, g, b)`가 부모 `Color`의 constructor를 불러 `this`를 초기화한다. 대략 `this = new Color(r, g, b)`에 해당한다.
+3. 그다음에야 `this.#alpha = a`처럼 `this`를 쓸 수 있다.
+4. constructor가 끝나면 `this`가 `new`의 결과로 반환된다.
+
+`super()` 전에 다른 코드를 둘 수는 있지만 `this`는 쓸 수 없다. 언어가 초기화되지 않은 `this`에 접근하지 못하게 막기 때문이다.
+
+## 주의
+- 메서드를 constructor 안에서 `this.getRed = function () {}`로 만드는 대신 클래스 본문에 선언한다.
+- Chrome 콘솔에서는 클래스 밖에서도 비공개 필드가 읽히지만, 개발자 도구에서만 허용하는 예외다.', '## 설계 의도
+JavaScript 클래스는 기존 프로토타입 상속의 추상화라서, 클래스로 쓴 패턴은 모두 프로토타입 기반 코드로 바꿀 수 있다. 클래스 자체도 보통의 값이고 자기 프로토타입 체인을 가진다. 문법을 Java 같은 언어에 가깝게 해 객체 계층과 상속을 다루기 쉽게 한 것이다.
+
+`#` 필드는 특수 문법이라 실행 전에 정적 분석으로 모든 사용처를 찾을 수 있다. 그래서 클래스 밖 접근을 문법 오류로 막고, 공개 메서드가 없으면 밖에서 꺼낼 방법이 전혀 없는 강한 은닉이 된다. 공개 메서드의 동작만 유지하면 비공개 필드는 마음껏 리팩터링해도 된다.
+
+## 다른 선택지
+- 팩토리 함수: 클래스에 constructor만 있고 메서드가 없다면 평범한 객체를 만드는 `createX` 함수와 큰 차이가 없다. 메서드를 인스턴스에 붙이는 틀이 필요할 때 클래스가 의미가 있다.
+- 접근자와 getter 메서드: `getRed()`·`setRed()` 메서드는 Java 개발자에게 익숙하지만, JavaScript에서는 단순 접근에 접근자 필드가 더 자연스럽다.
+- static 유틸리티: 관련 기능을 클래스 이름 아래 모으면 `Number.parseInt`처럼 무엇을 다루는지 이름에 드러난다.
+
+## 위험
+constructor가 객체를 반환하면 `this`에 설정한 필드가 모두 버려진다. 반환값을 두지 않는 편이 안전하다.',
+ 'class Color {
+  #values; // 비공개 필드: 클래스 밖에서 접근 불가
+
+  constructor(r, g, b) {
+    this.#values = [r, g, b];
+  }
+
+  get red() {
+    return this.#values[0];
+  }
+
+  set red(value) {
+    if (value < 0 || value > 255) throw new RangeError("Invalid R value");
+    this.#values[0] = value;
+  }
+
+  redDifference(other) {
+    if (!(#values in other)) throw new TypeError("Color instance expected");
+    return this.#values[0] - other.#values[0]; // 같은 클래스의 다른 인스턴스
+  }
+
+  toString() {
+    return this.#values.join(", ");
+  }
+
+  static isValid(r, g, b) {
+    return [r, g, b].every((v) => v >= 0 && v <= 255);
+  }
+}
+
+class ColorWithAlpha extends Color {
+  #alpha;
+
+  constructor(r, g, b, a) {
+    super(r, g, b); // this를 쓰기 전에 반드시 먼저 호출
+    this.#alpha = a;
+  }
+
+  toString() {
+    return `${super.toString()}, ${this.#alpha}`;
+  }
+
+  static isValid(r, g, b, a) {
+    return super.isValid(r, g, b) && a >= 0 && a <= 1;
+  }
+}
+
+const red = new Color(255, 0, 0);
+const crimson = new Color(220, 20, 60);
+console.log(red.red, red.redDifference(crimson)); // 255 35
+red.red = 200; // setter가 범위를 검사한다
+console.log(red.toString()); // 200, 0, 0
+console.log(new ColorWithAlpha(255, 0, 0, 0.5).toString()); // 255, 0, 0, 0.5
+console.log(Color.isValid(1000, 0, 0), ColorWithAlpha.isValid(255, 0, 0, -1)); // false false
+// red.#values      → 클래스 밖에서 쓰면 실행 전 SyntaxError
+// Color(1, 2, 3)   → new 없이 부르면 TypeError',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_classes'),
 
 -- data/seed/concepts/javascript/closure.md
 ('클로저', 'javascript', 'JUNIOR',
@@ -7240,6 +10187,110 @@ console.log(scoreText(0), scoreTextFixed(0)); // "점수 없음" "0점"
 console.log(Boolean([]), Boolean("")); // true false',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Expressions_and_operators'),
 
+-- data/seed/concepts/javascript/error-handling.md
+('예외 처리 (try·catch·throw)', 'javascript', 'BEGINNER',
+ '`try...catch`는 실패할 수 있는 코드를 시도하고, 예외가 던져지면 catch 블록에서 처리하게 하는 문법이다. `throw`로 예외를 직접 던지고, `finally`로 성공·실패와 상관없이 정리 코드를 실행한다.',
+ '예외 처리는 "일단 해 보고, 안 되면 이렇게 하자"를 미리 정해 두는 방법이에요. 위험한 일은 try에, 실패했을 때 할 일은 catch에, 어떤 경우든 마지막에 할 정리는 finally에 써요.', '`throw new Error(msg)`로 던진 예외는 감싸고 있는 `try...catch`의 catch 블록이 `catch (e)`로 받는다. `finally`는 예외 여부와 상관없이 try·catch 뒤, 다음 문장 전에 실행된다.', '예외는 오류를 반환값이 아닌 별도 흐름으로 보내, 호출한 함수를 거슬러 올라가 한곳에서 처리하게 한다. 대신 어떤 값이든 던질 수 있어 catch가 받을 값의 모양이 정해져 있지 않고, finally의 return은 결과와 예외를 덮어쓸 수 있다.',
+ '## 핵심
+- `throw 식;`으로 예외를 던진다. 문자열·숫자·객체 등 거의 어떤 값이든 던질 수 있지만, 보통은 `throw new Error("메시지")`처럼 Error 객체를 던지는 편이 좋다.
+- try 블록 안의 문장(또는 그 안에서 부른 함수)이 예외를 던지면 남은 문장은 건너뛰고 곧바로 catch 블록으로 넘어간다. 예외가 없으면 catch 블록은 실행되지 않는다.
+- `catch (e)`의 `e`에는 throw로 던진 값이 담기고, 이 식별자는 catch 블록이 실행되는 동안에만 존재한다.
+- finally 블록은 예외가 났든 안 났든 try·catch 다음, try 문 뒤의 코드보다 먼저 실행된다. 열어 둔 자원을 닫는 데 쓴다.
+- Error 객체의 `name`은 오류의 종류(`Error` 등)를, `message`는 짧은 설명을 준다.
+
+## 주의
+- finally 블록에서 `return`하면 그 값이 try·catch의 return을 덮어쓰고, catch에서 다시 던진 예외도 사라진다. finally에는 정리 코드만 두기를 권한다.
+- catch에서 오류를 기록할 때는 `console.log` 대신 `console.error`를 쓰는 편이 디버깅에 좋다. 오류 형식으로 표시되고 페이지의 오류 메시지 목록에 들어간다.
+- async 함수에서 `await`한 작업의 실패를 try...catch로 받는 방법(예제의 `loadNickname`)은 async/await와 Promise 카드에서 자세히 다룬다.',
+ '요리를 한다고 생각해 보세요. "레시피대로 볶아 본다(try). 태우면 배달을 시킨다(catch). 성공하든 실패하든 가스 불은 끈다(finally)." 예외 처리는 이렇게 실패했을 때의 계획을 코드에 미리 적어 두는 거예요.
+
+`throw`는 "더 못 하겠어요!" 하고 손을 드는 일이에요. 함수가 잘못된 값을 받았을 때 `throw new Error("잘못된 월 번호")`처럼 이유를 적어 던지면, 바깥의 catch가 그 쪽지를 받아 `e.message`로 읽을 수 있어요.
+
+## 용어
+- 예외: 프로그램이 정상적으로 이어 갈 수 없을 때 던져지는 신호
+- throw: 예외를 직접 던지는 문장
+- try 블록: 실패할 수도 있는 코드를 넣는 곳
+- catch 블록: 예외가 났을 때 실행할 코드를 넣는 곳
+- finally 블록: 성공·실패와 상관없이 마지막에 실행할 코드를 넣는 곳
+- Error 객체: 오류의 종류(`name`)와 설명(`message`)을 담는 객체
+
+## 언제 보게 되나
+서버 응답을 해석하거나 값을 저장하는 코드가 `try { ... } catch (e) { ... }`로 감싸여 있는 것을 보게 돼요. 입력이 잘못됐을 때 `throw`로 바로 멈추는 함수도 자주 만나요.', '## 핵심
+- `throw`는 어떤 식이든 던질 수 있다. 다만 catch가 내가 던진 예외와 시스템 예외를 구분하지 않고 받는다면, `name`·`message`를 쓸 수 있게 `Error` 생성자로 만들어 던지기를 권한다.
+- catch 블록 하나가 try 블록에서 나는 모든 예외를 받는다.
+- try...catch는 중첩할 수 있다. 안쪽 try에 catch가 없으면 finally가 반드시 있어야 하고, 그 예외는 바깥 try...catch의 catch가 받는다.
+
+## 순서
+1. try 블록의 문장을 차례로 실행한다.
+2. 어느 문장이 예외를 던지면 그 뒤 문장은 건너뛰고 catch 블록으로 간다.
+3. catch 블록은 던진 값을 식별자로 받아 처리한다. 예외가 없었다면 catch는 건너뛴다.
+4. finally 블록이 실행된다. 예외를 처리한 catch가 없어도 실행된다.
+5. 그다음 try 문 뒤의 코드가 실행된다.
+
+finally가 try 문 뒤 코드보다 먼저 실행되기 때문에, 예외 때문에 스크립트가 실패하기 직전에도 파일 닫기 같은 정리를 끝낼 수 있다.
+
+## 주의
+- finally에서 `return false`를 하면 catch의 `return true`나 catch에서 다시 던진 예외가 덮어써진다. 결과는 try·catch에서 정하고 finally에는 정리만 둔다.
+- catch에서 로그를 남길 때는 `console.error`를 쓰는 편이 좋다.', '## 설계 의도
+JavaScript는 던질 값의 타입을 제한하지 않는다. 그래서 문자열이나 숫자를 던지는 것도 문법상 가능하지만, 받는 쪽은 무엇이 올지 알 수 없다. 문서가 이 용도로 만든 예외 타입(ECMAScript 예외, `DOMException`)이나 `Error` 생성자를 쓰라고 하는 이유다. Error 객체라면 catch에서 `name`으로 종류를, `message`로 설명을 꺼낼 수 있다.
+
+## 다른 선택지
+- 중첩 try: 안쪽 try에는 catch 없이 finally만 두어 자원 정리를 가까이 하고, 처리는 바깥 catch 한곳에 맡길 수 있다.
+- finally를 이용한 정리: 예외가 나도 열어 둔 자원이 남지 않게 해서 스크립트가 덜 망가진 상태로 실패하게 한다.
+
+## 위험
+finally 블록의 return은 try·catch의 return뿐 아니라 catch에서 다시 던진 예외까지 덮어쓴다. 그러면 바깥의 catch는 아예 실행되지 않고, 오류가 났다는 사실이 호출한 쪽에 전달되지 않는다. finally 안에서는 값을 반환하지 않는 편이 안전하다.',
+ 'function getMonthName(mo) {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const name = months[mo - 1];
+  if (!name) {
+    throw new Error("Invalid month code"); // 잘못된 값이면 직접 던진다
+  }
+  return name;
+}
+
+function monthLabel(mo) {
+  try {
+    return getMonthName(mo);
+  } catch (e) {
+    console.error(e.name, e.message); // Error Invalid month code
+    return "unknown";
+  } finally {
+    console.log("monthLabel 끝:", mo); // 성공해도 실패해도 실행된다
+  }
+}
+
+console.log(monthLabel(3)); // Mar
+console.log(monthLabel(13)); // unknown
+
+// finally의 return은 catch의 return을 덮어쓴다
+function f() {
+  try {
+    throw new Error("bogus");
+  } catch (e) {
+    return true;
+  } finally {
+    return false;
+  }
+}
+console.log(f()); // false
+
+// async 함수에서는 await의 실패도 catch가 받는다
+async function loadNickname(fetchUser) {
+  try {
+    const user = await fetchUser();
+    return user.nickname;
+  } catch (e) {
+    console.error("불러오기 실패:", e.message);
+    return "손님";
+  }
+}
+
+loadNickname(() => Promise.reject(new Error("network"))).then(console.log); // 손님
+loadNickname(async () => ({ nickname: "민지" })).then(console.log); // 민지',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling'),
+
 -- data/seed/concepts/javascript/es-modules.md
 ('ES 모듈 (import·export)', 'javascript', 'BEGINNER',
  'ES 모듈은 파일마다 스코프를 따로 두고, `export`로 내보낸 것만 다른 파일이 `import`로 가져다 쓰게 하는 JavaScript 표준 모듈 방식이다. 코드를 파일 단위로 나누고 의존 관계를 드러내려고 쓴다.',
@@ -7287,18 +10338,18 @@ Vue 프로젝트 파일을 열면 맨 위에 `import ... from "..."` 줄이 여�
 - `export`를 함수 안에 쓰면 문법 오류다.
 - 두 모듈에서 같은 이름을 가져오면 SyntaxError가 나므로 `as`로 바꾼다.
 - 네이티브 브라우저 모듈에서는 경로의 파일 확장자를 생략할 수 없다.', '## 설계 의도
-모듈은 파일마다 스코프를 따로 가지고, 가져온 기능은 그 스크립트 안에서만 보인다. 전역 객체에 이름을 붙이던 방식과 달리 의존이 `import` 문에 드러나므로 이름 충돌과 숨은 의존이 줄어든다. 모듈이 자동으로 엄격 모드로 실행되는 것도 같은 방향의 선택이다.
+모듈은 파일마다 스코프를 따로 가지고, 가져온 기능은 그 스크립트 안에서만 보인다. 전역 객체에 이름을 붙이던 방식과 달리 의존이 `import` 문에 드러나므로 이름 충돌과 숨은 의존이 줄어든다.
 
 ## 대가
-모듈 안의 이름은 전역에 없으므로 브라우저 콘솔에서 바로 꺼내 볼 수 없다. 또 HTML을 `file://`로 열면 CORS 오류가 나서 로컬 웹 서버가 필요하다.
+모듈 안의 이름은 전역에 없으므로 브라우저 콘솔에서 바로 꺼내 볼 수 없다. 문법 오류는 DevTools에 보이지만, 전역 이름을 들여다보는 식의 디버깅 방법 일부는 쓸 수 없다.
 
 ## 다른 선택지
-- 이름 있는 내보내기와 기본 내보내기: 여러 기능을 내놓는 유틸 파일은 이름 있는 내보내기가 맞고, 파일이 대표 기능 하나만 가질 때 기본 내보내기를 쓰는 편이 읽기 쉽다.
-- 정적 import와 동적 `import()`: 화면 첫 렌더에 꼭 필요한 모듈은 정적으로, 특정 동작 뒤에만 쓰는 무거운 모듈은 동적으로 불러온다.
-- 다시 내보내기(`export * from`): 여러 하위 모듈을 한 진입 파일로 묶어 공개 범위를 정리한다. 다만 그 파일 안에서는 다시 내보낸 이름을 쓸 수 없다.
+- 브라우저가 모듈을 지원하기 전에는 CommonJS·AMD(RequireJS) 같은 모듈 시스템이나 Webpack·Babel 같은 도구로 코드를 나눴다. 네이티브 모듈은 브라우저가 로딩을 최적화할 수 있어 라이브러리로 처리하는 것보다 효율적이라고 문서는 설명한다.
+- 기본 내보내기는 모듈의 대표 기능 하나를 쉽게 내놓으려고 만든 것이고, CommonJS·AMD 모듈과 함께 쓰는 데도 도움이 된다. 여러 기능을 내놓는 파일은 이름 있는 내보내기를 쓰는 편이 좋다.
+- 이름이 겹칠 때는 내보내는 쪽과 가져오는 쪽 어디서든 `as`로 바꿀 수 있다. 손댈 수 없는 서드파티 모듈이라면 가져오는 쪽을 바꾸는 편이 낫고, 바꿀 이름이 많으면 `import * as Square`처럼 모듈 객체로 받아 네임스페이스처럼 쓰는 편이 깔끔하다.
 
 ## 위험
-AI가 여러 파일에서 같은 이름의 함수를 한 파일로 가져오게 만들면 이름 충돌로 SyntaxError가 난다. 가져오는 쪽에서 `as`로 역할이 드러나는 이름을 붙인다.',
+일반 스크립트로 쓰던 코드를 `type="module"`로 바꾸면 자동으로 엄격 모드가 적용되어 이전과 다르게 동작할 수 있다. 모듈로 옮긴 뒤에는 기존 동작을 다시 확인하기를 권한다.',
  '// api/user.js : 이름 있는 내보내기와 기본 내보내기
 const BASE = "/api/users";
 
@@ -7428,6 +10479,200 @@ log("3 주 프로그램 끝");
 // 7 타임아웃 태스크',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/API/HTML_DOM_API/Microtask_guide'),
 
+-- data/seed/concepts/javascript/json.md
+('JSON.parse와 JSON.stringify', 'javascript', 'BEGINNER',
+ '`JSON.stringify`는 JavaScript 값을 JSON 문자열로, `JSON.parse`는 JSON 문자열을 다시 JavaScript 값으로 바꾼다. 서버와 데이터를 주고받거나 브라우저 저장소에 객체를 넣고 꺼낼 때 쓴다.',
+ 'JSON은 데이터를 글자로 적어 주고받는 약속된 형식이에요. `JSON.stringify`는 객체를 글자로 포장하고, `JSON.parse`는 받은 글자를 다시 객체로 풀어 줘요.', '`JSON.stringify(value, replacer)`는 값을 JSON 텍스트로, `JSON.parse(text, reviver)`는 JSON 텍스트를 값으로 바꾼다. JSON은 큰따옴표 키만 허용하고 `undefined`·주석·`NaN`을 지원하지 않는다.', 'JSON은 JavaScript 문법을 바탕으로 하되 표현할 수 있는 타입을 좁혀 다른 시스템과 주고받기 쉽게 한 통신 형식이다. 대신 BigInt나 고정밀 숫자는 그대로 오가지 못해 받는 시스템에 맞는 변환 규칙을 직접 정해야 한다.',
+ '## 핵심
+- `JSON`은 생성자가 아니라 정적 메서드만 가진 객체다(`Math`와 같다). `new JSON()`이나 `JSON()`처럼 쓸 수 없다.
+- JSON은 객체·배열·숫자·문자열·불리언·`null`을 직렬화하는 문법이다. JavaScript 문법을 바탕으로 했지만 JavaScript 문법 대부분은 JSON이 아니다.
+- `JSON.stringify(value, replacer)`는 값을 JSON 문자열로 만든다. replacer 함수로 특정 속성의 값을 바꾸거나 일부 속성만 넣을 수 있다.
+- `JSON.parse(text, reviver)`는 JSON 문자열을 값으로 바꾼다. reviver 함수로 만들어진 값과 그 속성을 바꿀 수 있다.
+
+## 주의
+- JSON의 속성 이름은 큰따옴표 문자열이어야 하고, 끝 쉼표·작은따옴표 문자열·주석은 쓸 수 없다. 객체 리터럴처럼 쓴 텍스트를 parse에 넘기지 않는다.
+- JSON에는 `undefined`가 없고 `NaN`·`Infinity`도 지원하지 않는다. 숫자의 앞자리 0, 소수점 뒤에 숫자가 없는 형태도 허용하지 않는다.
+- JavaScript 숫자는 정밀도가 정해진 부동소수점이라, 아주 큰 JSON 숫자는 parse할 때 가장 가까운 값으로 반올림된다. 이런 값은 문자열로 주고받기를 권한다.
+- BigInt 같은 타입을 어떻게 직렬화할지는 그 타입에 `toJSON` 메서드를 두거나 stringify의 replacer로 정한다.',
+ '택배로 물건을 보낸다고 생각해 보세요. 물건(객체)은 그대로 보낼 수 없어서 상자(글자)에 포장해 보내고, 받는 사람이 상자를 풀어 다시 꺼내요. `JSON.stringify`가 포장, `JSON.parse`가 풀기예요.
+
+상자에 넣을 수 있는 물건은 정해져 있어요. 객체, 배열, 숫자, 문자열, `true`·`false`, `null`이에요. `undefined`는 넣을 수 없고, 이름표(속성 이름)는 꼭 큰따옴표로 써야 해요. 그래서 JavaScript 코드에서 쓰던 `{ name: ''a'' }` 모양을 그대로 JSON이라고 할 수는 없어요.
+
+## 용어
+- JSON: 데이터를 글자로 적는 형식 (JavaScript Object Notation)
+- 직렬화: 값을 보내거나 저장할 수 있게 글자로 바꾸는 일
+- 파싱: 글자를 읽어 다시 값으로 바꾸는 일
+- 속성 이름: 객체에서 `name: "민지"`의 `name` 같은 이름표
+- `undefined`: 아직 값이 정해지지 않았다는 뜻의 값
+
+## 언제 보게 되나
+서버에 요청 본문을 보내기 전에 `JSON.stringify`를 부르는 코드, 그리고 localStorage에 객체를 넣고 꺼낼 때 stringify와 parse를 짝으로 쓰는 코드(Web Storage 카드 참고)에서 보게 돼요.', '## 핵심
+- stringify와 parse는 짝이다. 보내는 쪽에서 stringify한 문자열을 받는 쪽이 parse해 값으로 되돌린다.
+- 외부에서 온 텍스트는 JSON 문법에 맞지 않을 수 있다. 예제의 `safeParse`처럼 parse를 try...catch로 감싸 두고, 실패하면 기본값을 쓰기를 권한다.
+- 직렬화 방법을 바꿀 때는 replacer(stringify 둘째 인자)나 값의 `toJSON` 메서드를, 해석 결과를 바꿀 때는 reviver(parse 둘째 인자)를 쓴다.
+
+## 순서
+1. 보낼 값을 `JSON.stringify(data, replacer)`로 문자열로 만든다. 예제에서는 replacer가 BigInt 값을 문자열로 바꾼다.
+2. 그 문자열을 요청 본문이나 저장소로 보낸다.
+3. 받는 쪽은 `JSON.parse(str, reviver)`를 부른다. 텍스트가 먼저 값으로 해석되고, 그다음 reviver가 속성마다 (key, value)를 받는다.
+4. reviver가 문자열로 온 `gross_gdp`를 `BigInt`로 되돌린다.
+
+3번에서 reviver가 받는 값은 이미 해석이 끝난 값이다. 그래서 큰 숫자를 JSON 숫자로 받으면 reviver에 도착하기 전에 정밀도가 사라진다. 원문이 필요하면 reviver의 셋째 인자 `context.source`로 다시 해석한다.
+
+## 주의
+- 작은따옴표나 끝 쉼표가 들어간 텍스트는 JSON이 아니다.
+- `JSON.parse("12345678901234567890")`은 `12345678901234568000`을 돌려준다.', '## 설계 의도
+JSON은 다른 시스템과 주고받는 통신 형식이다. 그래서 고정밀 숫자를 어떻게 보낼지는 JavaScript 쪽 사정보다 받는 시스템의 능력으로 정한다.
+
+## 다른 선택지
+- JSON 문자열로 보내기: 받는 쪽이 고정밀 숫자를 지원하지 않으면 숫자를 문자열로 직렬화하고 받는 쪽에서 문자열로 다룬다. 오래된 JavaScript에서는 이 방법뿐이다.
+- JSON 숫자로 보내기: 받는 쪽이 Python 정수처럼 고정밀 숫자를 지원하면 `JSON.rawJSON()`으로 JSON 원문을 직접 지정해, 정밀도를 잃는 number 변환 없이 숫자로 보낸다.
+- 사람이 직접 고치는 설정 파일이라면 JSON 대신 JSON5나 YAML을 쓸 수 있다.
+
+## 위험
+- 같은 텍스트라도 JavaScript 객체 리터럴로 읽을 때와 JSON으로 읽을 때 다른 값이 될 수 있다. 소스에 붙여 넣은 객체 리터럴과 parse 결과가 같다고 가정하지 않는다.
+- 숫자를 stringify에 넘기려고 replacer나 `toJSON`에서 number로 바꾸는 순간 이미 정밀도를 잃는다. 반대로 문자열을 넘기면 JSON 숫자가 아니라 문자열로 직렬화된다.',
+ 'const user = { id: 1, name: "민지", tags: ["vue", "spring"] };
+
+// 객체 → JSON 문자열 (요청 본문·localStorage에 넣을 때)
+const text = JSON.stringify(user);
+console.log(text); // {"id":1,"name":"민지","tags":["vue","spring"]}
+
+// JSON 문자열 → 객체
+const restored = JSON.parse(text);
+console.log(restored.tags[0]); // vue
+
+// 외부에서 온 텍스트는 문법이 틀릴 수 있다
+function safeParse(raw, fallback) {
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    console.error("JSON 형식 오류:", e.message);
+    return fallback;
+  }
+}
+console.log(safeParse(''{"ok": true}'', null)); // { ok: true }
+console.log(safeParse("{''ok'': true,}", null)); // null : 작은따옴표·끝 쉼표
+
+// 큰 숫자: JSON 숫자로 받으면 parse할 때 반올림된다
+console.log(JSON.parse("12345678901234567890")); // 12345678901234568000
+
+// 그래서 문자열로 보내고, 받는 쪽에서 BigInt로 되돌린다
+const data = { gross_gdp: 12345678901234567890n };
+const str = JSON.stringify(data, (key, value) =>
+  key === "gross_gdp" ? value.toString() : value,
+);
+console.log(str); // {"gross_gdp":"12345678901234567890"}
+
+const parsed = JSON.parse(str, (key, value) =>
+  key === "gross_gdp" ? BigInt(value) : value,
+);
+console.log(parsed.gross_gdp); // 12345678901234567890n',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON'),
+
+-- data/seed/concepts/javascript/map-set.md
+('Map과 Set', 'javascript', 'BEGINNER',
+ '`Map`은 어떤 값이든 키로 쓸 수 있는 키-값 모음이고, `Set`은 같은 값이 한 번만 들어가는 값 모음이다. 둘 다 넣은 순서대로 순회되며, 실행 중에 정해지는 키로 값을 찾거나 중복을 없앨 때 쓴다.',
+ '`Map`은 이름표를 붙여 물건을 넣는 사물함이고, `Set`은 같은 물건은 하나만 넣을 수 있는 상자예요. 넣은 순서도 기억해서 그 순서대로 꺼내 볼 수 있어요.', '`Map`은 `set`·`get`·`has`·`delete`와 `size`로 키-값을 다루고 키 타입에 제한이 없다. `Set`은 `add`·`has`·`delete`로 고유한 값을 모으며, `[...new Set(arr)]`로 배열 중복을 지운다.', 'Map·Set은 객체와 배열을 사전·집합으로 빌려 쓰던 방식의 한계(문자열 키, 프로토타입 기본 키, 값 삭제 비용)를 덜어 준다. 대신 모양이 미리 정해져 있고 키가 모두 문자열인 데이터라면 여전히 객체가 더 알맞다.',
+ '## 핵심
+- `Map`: `set(key, value)`로 넣고 `get(key)`로 꺼내며, `has`·`delete`·`clear`와 개수 `size`가 있다. `for...of`로 돌면 `[key, value]` 쌍이 넣은 순서대로 나온다.
+- `Set`: `add(value)`로 넣고 `has`·`delete`·`size`를 쓴다. 이미 있는 값은 다시 들어가지 않는다.
+- 배열 ↔ Set: `new Set(배열)`로 만들면 중복이 지워지고, `Array.from(set)`이나 전개 구문 `[...set]`으로 다시 배열로 바꾼다(전개 구문은 구조 분해 할당과 전개 구문 카드 참고).
+- 키와 값이 같은지는 SameValueZero로 판단한다. `===`처럼 비교하되 `NaN`은 자기 자신과 같다고 보고, `+0`과 `-0`도 같다고 본다.
+
+## 주의
+- 객체의 키는 문자열이나 심볼뿐이고 개수는 직접 세야 한다. 객체에는 프로토타입이 있어 기본 키가 섞여 있다는 점도 다르다(`Object.create(null)`로 피할 수 있다).
+- 키가 실행 중에야 정해지고 특히 외부 입력에서 온다면 객체 대신 Map을 쓰기를 권한다. 모양이 미리 정해져 있고 키가 모두 문자열이면 객체가 낫다.
+- 배열에서 값으로 지우려면 `arr.splice(arr.indexOf(val), 1)`처럼 인덱스를 찾아야 해서 느리고, `indexOf`로는 `NaN`을 찾지 못한다. 값으로 지울 일이 많으면 Set의 `delete(value)`를 쓴다.',
+ '학교 사물함을 떠올려 보세요. `Map`은 사물함마다 이름표(키)를 붙이고 그 안에 물건(값)을 넣어 두는 거예요. 이름표만 알면 바로 꺼낼 수 있고, 이름표로는 글자뿐 아니라 숫자나 객체도 쓸 수 있어요.
+
+`Set`은 "같은 물건은 하나만" 규칙이 있는 상자예요. 이미 들어 있는 물건을 또 넣으려 하면 그냥 무시돼요. 그래서 `["vue", "spring", "vue"]` 같은 목록을 Set에 넣으면 중복이 사라져요.
+
+둘 다 넣은 순서를 기억해서, 꺼내 볼 때도 그 순서대로 나와요.
+
+## 용어
+- 키: 값을 찾을 때 쓰는 이름표
+- 값: 키에 연결해 저장한 데이터
+- 중복: 같은 값이 두 번 이상 들어 있는 것
+- 순회: 모음 안의 항목을 처음부터 하나씩 꺼내 보는 것
+- `size`: 모음에 들어 있는 항목 수
+
+## 언제 보게 되나
+카테고리별 개수를 세는 코드, 선택한 항목 id를 모아 두는 코드, 태그 목록에서 중복을 없애는 `[...new Set(tags)]` 같은 코드에서 보게 돼요.', '## 핵심
+- Map의 키는 어떤 타입이든 되고, 키를 문자열로 바꿀 필요가 없다. 객체를 키로 쓰면 `===`처럼 같은 객체여야 찾는다. 내용이 같은 다른 객체로는 `get`이 `undefined`를 돌려준다.
+- `size`가 항상 개수를 알려 주므로 객체처럼 따로 셀 필요가 없다.
+- Set은 값으로 바로 지울 수 있고(`delete(value)`), 중복을 직접 관리할 필요가 없다.
+
+## 순서
+예제의 `countByCategory`가 카테고리별 개수를 세는 순서다.
+1. 빈 `new Map()`을 만든다.
+2. 카드마다 `counts.get(category)`로 지금 개수를 읽는다. 처음 보는 키면 `undefined`라서 `?? 0`으로 0을 쓴다.
+3. 1을 더해 `counts.set(category, 새 개수)`로 다시 넣는다.
+4. 다 돌면 `for (const [category, n] of counts)`로 처음 나온 카테고리부터 순서대로 출력한다.
+
+카테고리 이름이 실행 중에 데이터에서 정해지기 때문에, 미리 모양을 정하는 객체보다 Map이 맞는다.
+
+## 주의
+- `NaN`은 `===`로는 자기 자신과 다르지만 Set·Map에서는 같은 값으로 본다.
+- Set으로 바꾸면 중복이 지워지므로, 개수를 세야 하는 데이터라면 Set이 아니라 Map에 개수를 담는다.', '## 설계 의도
+객체는 원래 문자열 키를 값에 대응시키는 용도로 쓰였지만 키 타입이 문자열·심볼로 제한되고, 프로토타입의 기본 키가 섞이며, 크기를 따로 관리해야 했다. Map은 이 세 가지를 풀고 삽입 순서 순회를 보장한다. Set은 배열의 값 기준 삭제 비용과 수동 중복 관리를 없앤다.
+
+## 다른 선택지
+- 객체: 모양이 미리 정해져 있고 키가 모두 문자열이면 객체를 쓴다.
+- `WeakMap`: 키는 객체나 등록되지 않은 심볼이어야 하고, 키를 강하게 참조하지 않아 키 객체의 가비지 컬렉션을 막지 않는다. 대신 키 목록을 얻을 수 없다. 목록이 가비지 컬렉션 상태에 따라 달라져 결과가 비결정적이 되기 때문이다.
+- `WeakSet`: 객체·심볼만 담고 열거할 수 없다. 메모리 누수 없이 DOM 요소에 표시를 해 두는 정도로 쓰임이 좁다.
+
+## 참고
+WeakMap으로 객체의 비공개 데이터를 숨기던 방식은 이제 클래스의 비공개 필드로 대신할 수 있다. 새 코드라면 어느 쪽이 의도를 더 잘 드러내는지 보고 고르기를 권한다.',
+ '// Map: 실행 중에 정해지는 키로 개수 세기
+function countByCategory(cards) {
+  const counts = new Map();
+  for (const card of cards) {
+    counts.set(card.category, (counts.get(card.category) ?? 0) + 1);
+  }
+  return counts;
+}
+
+const cards = [
+  { title: "클로저", category: "javascript" },
+  { title: "트랜잭션", category: "database" },
+  { title: "Map과 Set", category: "javascript" },
+  { title: "DI", category: "spring" },
+];
+const counts = countByCategory(cards);
+console.log(counts.size); // 3
+console.log(counts.get("javascript")); // 2
+console.log(counts.has("python")); // false
+for (const [category, n] of counts) {
+  console.log(`${category}: ${n}`); // javascript, database, spring 순서 (넣은 순서)
+}
+
+// 객체도 키가 된다: 같은 객체여야 찾는다
+const owner = { id: 1 };
+const lastSeen = new Map();
+lastSeen.set(owner, "2026-12-03");
+console.log(lastSeen.get(owner)); // 2026-12-03
+console.log(lastSeen.get({ id: 1 })); // undefined : 내용이 같아도 다른 객체
+
+// Set: 중복 제거와 값으로 지우기
+const tags = ["vue", "spring", "vue", "mysql", "spring"];
+const unique = [...new Set(tags)];
+console.log(unique); // ["vue", "spring", "mysql"]
+console.log(Array.from(new Set(tags)).length); // 3
+
+const selected = new Set();
+selected.add(10);
+selected.add(20);
+selected.add(10); // 이미 있어서 무시된다
+selected.delete(20); // 인덱스 없이 값으로 지운다
+console.log(selected.size, selected.has(10)); // 1 true
+
+// SameValueZero: NaN도 같은 값으로 본다
+const nums = new Set([NaN, NaN]);
+console.log(nums.size); // 1
+console.log([NaN].indexOf(NaN)); // -1 : 배열 indexOf로는 못 찾는다',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_collections'),
+
 -- data/seed/concepts/javascript/optional-chaining-nullish.md
 ('옵셔널 체이닝과 널 병합 (?.·??)', 'javascript', 'BEGINNER',
  '옵셔널 체이닝 `?.`은 앞의 값이 `null`이나 `undefined`이면 오류 대신 `undefined`를 돌려주고, 널 병합 `??`는 그 결과가 비었을 때 기본값을 준다. 아직 안 온 데이터를 다룰 때 쓴다.',
@@ -7442,19 +10687,18 @@ log("3 주 프로그램 끝");
 - 할당문 왼쪽에는 쓸 수 없다. `obj?.name = "a"`는 SyntaxError다.
 - `fn?.()`은 속성이 없을 때만 넘어간다. 속성은 있는데 함수가 아니면 여전히 TypeError가 난다.
 - 선언되지 않은 변수 앞에는 쓸 수 없다. 선언은 되어 있고 값이 `undefined`인 변수에는 쓸 수 있다.
-- `||`는 `0`이나 빈 문자열도 기본값으로 바꾸지만 `??`는 `null`·`undefined`일 때만 바꾼다. 개수 0을 그대로 보여 줘야 하면 `??`를 쓴다.',
+- `||`는 `0`이나 빈 문자열도 기본값으로 바꾸므로, 개수 0을 그대로 보여 줘야 하면 `??`를 쓰기를 권한다.',
  '친구 집에 택배를 가지러 갔다고 생각해 보세요. 보통의 점(`.`)은 집이 없어도 문을 열려다 넘어져서 프로그램이 멈춰요. `?.`는 "집이 있으면 문을 열고, 없으면 그냥 빈손으로 돌아와요"라는 조심스러운 방법이에요. 빈손은 `undefined`라는 값으로 돌아와요.
 
 `??`는 빈손으로 돌아왔을 때 대신 쓸 물건을 정해 두는 거예요. `user?.name ?? "손님"`이라고 쓰면 이름이 없을 때 "손님"이 화면에 나와요.
 
 ## 용어
-- `null`: "값이 비어 있다"고 일부러 넣어 둔 값
-- `undefined`: 아직 값이 정해지지 않았다는 뜻의 값
+- `null`·`undefined`: 값이 없음을 나타내는 두 값으로, 둘을 묶어 nullish라고 불러요
 - 단락 평가: 앞에서 결과가 정해지면 뒤쪽 코드는 실행하지 않는 것
 - TypeError: 없는 것의 속성을 읽으려 할 때 나는 대표적인 오류
 
 ## 언제 보게 되나
-서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드가 자주 나와요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.', '## 핵심
+서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드를 쓰게 돼요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.', '## 핵심
 - 세 가지 모양이 있다: 속성 `a?.b`, 계산된 속성·배열 `a?.[expr]`, 호출 `a?.(args)`.
 - `a?.b`는 개념상 `a === null || a === undefined ? undefined : a.b`와 같다. 다만 실제로 임시 변수를 만들지는 않는다.
 - 여러 단계를 이어 쓸 수 있다: `order.customer?.address?.city`.
@@ -7471,7 +10715,7 @@ log("3 주 프로그램 끝");
 ## 주의
 - `obj?.a = 1`은 SyntaxError다. 쓰기 전에는 `if (obj)`로 확인한다.
 - `api.save?.()`는 `save`가 없을 때만 넘어간다. `api` 자체가 비어 있을 수 있으면 `api?.save?.()`로 쓴다.
-- `count || 10`은 `count`가 `0`이어도 10이 된다. 0을 살려야 하면 `count ?? 10`을 쓴다.', '## 설계 의도
+- `count || 10`은 `count`가 `0`이어도 10이 되므로, 0을 살려야 하면 `count ?? 10`을 쓰기를 권한다.', '## 설계 의도
 `?.`은 `null`·`undefined` 확인과 접근을 한 연산자로 묶어, 중간 값이 비어 있을 수 있는 경로를 짧게 쓰게 한다. 왼쪽이 비면 나머지 식 전체를 건너뛰므로 확인 코드와 같은 의미를 유지한다.
 
 ## 대가
@@ -7509,6 +10753,195 @@ save({ title: "메모" }, { onSuccess: (t) => console.log("저장:", t) });
 save(null, { onError: (m) => console.log("실패:", m) });
 save({ title: "콜백 없음" });',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining'),
+
+-- data/seed/concepts/javascript/regex.md
+('정규 표현식', 'javascript', 'BEGINNER',
+ '정규 표현식은 문자열에서 특정한 글자 조합을 찾는 패턴이다. `/패턴/플래그` 리터럴이나 `new RegExp()`로 만들고, `test`로 일치 여부를 보거나 `match`·`replace`로 찾은 글자를 꺼내고 바꿀 때 쓴다.',
+ '정규 표현식은 "숫자 3개, 그다음 하이픈" 같은 글자 모양을 기호로 적은 찾기 규칙이에요. 이 규칙으로 입력한 전화번호가 올바른 모양인지 검사하거나, 글 속에서 원하는 부분을 찾아 바꿀 수 있어요.', '`/패턴/플래그` 또는 `new RegExp(패턴, 플래그)`로 만든 정규식을 `test()`로 검사하고, `match()`·`exec()`로 일치와 캡처 그룹을 꺼내며, `replace()`·`replaceAll()`로 바꾼다. `g`·`i`·`m` 플래그가 검색 방식을 정한다.', '정규식은 문자열 검색 규칙을 짧은 패턴 언어로 표현하는 객체다. 리터럴은 해석 시점에 검사되는 대신 고정되고, 생성자는 실행 중에 조립할 수 있는 대신 이스케이프를 두 번 신경 써야 한다.',
+ '## 핵심
+- 리터럴 `/ab+c/i`는 스크립트를 해석할 때 검사되므로 바뀌지 않는 패턴에 맞다. `new RegExp("ab+c", "i")`는 호출할 때 만들어지므로 사용자 입력처럼 바깥에서 오는 패턴에 쓴다.
+- `re.test(str)`은 `true`·`false`를, `str.search(re)`는 위치나 `-1`을, `str.match(re)`는 일치 배열이나 `null`을 돌려준다. `replace`·`replaceAll`은 찾은 부분을 바꾼 문자열을 만든다.
+- 플래그: `g`는 전체에서 모든 일치를 찾고, `i`는 대소문자를 무시하고, `m`은 `^`·`$`를 줄마다 적용한다. 만든 뒤에는 플래그를 더하거나 뺄 수 없다.
+- 패턴 재료: 문자 클래스 `[a-z]`·`\\d`·`\\w`·`\\s`, 수량자 `*`·`+`·`?`·`{n,m}`, 위치 `^`·`$`, 묶음 `( )`.
+
+## 주의
+- 특수 문자를 글자 그대로 찾으려면 `\\`로 이스케이프한다. 생성자에 문자열로 넘길 때는 문자열 단계에서 한 번 더 이스케이프해야 한다(`/a\\*b/`와 `new RegExp("a\\\\*b")`가 같다).
+- 사용자 입력을 패턴에 넣을 때는 `RegExp.escape(입력)`으로 특수 문자를 이스케이프한다.
+- 단순히 어떤 글자를 포함하는지만 보려면 정규식 대신 `includes()`·`startsWith()` 같은 문자열 메서드가 이스케이프 걱정이 없다.',
+ '도서관에서 "제목이 ''자바''로 시작하고 숫자로 끝나는 책"을 찾아 달라고 부탁한다고 생각해 보세요. 정규 표현식은 이런 찾기 조건을 기호로 짧게 적은 거예요. `^`는 "시작", `\\d`는 "숫자 한 개", `{4}`는 "앞의 것을 4번"처럼 기호마다 뜻이 있어요.
+
+예를 들어 `/^010-\\d{4}-\\d{4}$/`는 "010-으로 시작하고, 숫자 4개, 하이픈, 숫자 4개로 끝난다"는 뜻이에요. `test()`에 입력값을 넣으면 이 모양에 맞는지 `true`나 `false`로 알려 줘요.
+
+## 용어
+- 패턴: 찾고 싶은 글자 모양을 적은 규칙
+- 리터럴: `/abc/`처럼 슬래시 사이에 패턴을 직접 적은 것
+- 플래그: 패턴 뒤에 붙이는 옵션 글자 (`g` 모두 찾기, `i` 대소문자 무시)
+- 이스케이프: 특별한 뜻이 있는 기호 앞에 `\\`를 붙여 글자 그대로 찾게 하는 것
+- 캡처 그룹: 괄호로 묶어 일치한 부분을 따로 꺼낼 수 있게 한 것
+
+## 언제 보게 되나
+회원가입 화면에서 전화번호·아이디 형식을 검사하는 코드, 파일 확장자를 확인하는 코드, 날짜 문자열의 구분자를 바꾸는 코드에서 보게 돼요.', '## 핵심
+- 무엇이 필요하냐에 따라 메서드를 고른다. 있는지만 보려면 `test()`, 위치는 `search()`, 일치한 글자는 `exec()`나 `match()`를 쓴다.
+- `match()`는 `g`가 없으면 첫 일치와 캡처 그룹, `index`를 담은 배열을 돌려준다. `g`가 있으면 위치 없이 일치한 문자열만 모두 모아 돌려준다.
+- `exec()`는 일치하지 않으면 `null`을 돌려준다. 일치하면 `[0]`에 일치한 글자, 그 뒤에 캡처 그룹, `index`에 위치가 들어 있다.
+
+## 순서
+`g` 플래그가 있는 정규식을 변수에 담아 `exec()`를 반복하면 이렇게 진행된다.
+1. `lastIndex`(처음 0) 위치부터 일치를 찾는다.
+2. 찾으면 결과 배열을 돌려주고 `lastIndex`를 일치가 끝난 다음 위치로 옮긴다.
+3. 다시 부르면 그 위치부터 이어서 찾는다.
+4. 더 없으면 `null`을 돌려준다.
+
+`lastIndex`는 정규식 객체에 저장되는 상태다. 그래서 같은 객체를 변수에 담아 다시 써야 이어서 찾고, 리터럴을 매번 새로 쓰면 평가될 때마다 새 객체라 `lastIndex`가 늘 0이다.
+
+## 주의
+- 리터럴 안에서 `/`를 찾으려면 `\\/`로 이스케이프한다. 이스케이프하지 않으면 패턴이 거기서 끝난다.
+- 생성자 문자열에서는 `\\d`를 `"\\\\d"`로 써야 한다.', '## 설계 의도
+JavaScript에서 정규식은 객체다. 리터럴은 해석 시점에 문법이 검사되고 정적 분석이 가능해 고정된 패턴에 맞고, 생성자는 패턴 일부가 외부에서 오는 경우를 위해 실행 중에 조립하게 한다. 같은 정규식을 `RegExp`의 `test`·`exec`와 `String`의 `match`·`matchAll`·`replace`·`replaceAll`·`search`·`split`이 함께 쓰는 구조다.
+
+## 다른 선택지
+- 문자열 메서드: 고정된 글자를 찾는 일이라면 `includes()`·`startsWith()`가 이스케이프 문제를 피한다.
+- `exec()` 반복과 `matchAll()`: 모든 일치의 위치가 필요하면 `match()`의 `g` 결과 대신 이 둘을 쓴다.
+- 이름 붙은 그룹 `(?<name>...)`: 캡처 그룹이 여러 개면 번호 대신 이름으로 꺼낼 수 있다.
+- `u`·`v` 플래그: 입력을 유니코드 코드 포인트 단위로 다루고 `\\p{L}` 같은 유니코드 속성 이스케이프를 쓰게 한다. 실행 동작도 달라진다.
+
+## 위험
+사용자 입력을 그대로 `new RegExp()`에 넣으면 `*`·`.` 같은 글자가 패턴 문법으로 해석된다. `RegExp.escape()`로 감싼 뒤 넣기를 권한다. `g`·`y` 플래그 정규식은 `lastIndex` 상태를 가지므로, 같은 객체를 여러 곳에서 재사용할 때는 이어서 찾는 동작을 의식해야 한다.',
+ '// test: 형식 검사 (010-1234-5678)
+const PHONE = /^010-\\d{4}-\\d{4}$/;
+console.log(PHONE.test("010-1234-5678")); // true
+console.log(PHONE.test("010-12-5678")); // false
+
+// i 플래그: 대소문자 무시
+const IMAGE = /\\.(png|jpe?g|gif)$/i;
+console.log(IMAGE.test("Profile.PNG")); // true
+
+// match: g가 없으면 첫 일치 + 캡처 그룹 + index
+const log = "GET /api/cards 200, POST /api/quiz 201";
+const first = log.match(/(GET|POST) (\\S+)/);
+console.log(first[1], first[2], first.index); // GET /api/cards 0
+// g가 있으면 일치한 문자열만 모두
+console.log(log.match(/\\d{3}/g)); // ["200", "201"]
+
+// search: 위치, 없으면 -1
+console.log(log.search(/POST/)); // 20
+
+// replaceAll: 일치를 모두 바꾼다 (정규식을 넘길 때는 g 플래그를 붙인다)
+console.log("2026.12.03".replaceAll(/\\./g, "-")); // 2026-12-03
+
+// exec 반복: 같은 정규식 객체의 lastIndex로 이어서 찾는다
+const word = /\\w+\\s/g;
+const str = "fee fi fo fum";
+let m;
+while ((m = word.exec(str)) !== null) {
+  console.log(m[0], m.index, word.lastIndex); // "fee " 0 4, "fi " 4 7, "fo " 7 10
+}
+
+// 생성자: 패턴 일부가 바깥 입력일 때. 문자열에서는 \\를 두 번 쓴다
+const ext = "png";
+const byExt = new RegExp("\\\\." + ext + "$", "i");
+console.log(byExt.test("logo.PNG")); // true
+
+// 사용자 입력은 이스케이프한 뒤 넣는다
+function countKeyword(text, keyword) {
+  const re = new RegExp(RegExp.escape(keyword), "gi");
+  return (text.match(re) ?? []).length;
+}
+console.log(countKeyword("a*b, A*B, ab", "a*b")); // 2',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions'),
+
+-- data/seed/concepts/javascript/template-literals.md
+('템플릿 리터럴', 'javascript', 'BEGINNER',
+ '템플릿 리터럴은 백틱(`)으로 감싼 문자열로, `${식}` 자리에 값을 끼워 넣고 여러 줄을 그대로 쓸 수 있다. API 경로나 화면 문구를 `+` 연결 없이 읽기 쉽게 조립할 때 쓴다.',
+ '템플릿 리터럴은 빈칸이 있는 문장 틀이에요. 백틱(`)으로 문장을 쓰고 `${이름}`처럼 빈칸을 두면, 그 자리에 값이 채워진 문자열이 만들어져요.', '`` `${base}/projects/${id}` ``처럼 백틱 안의 `${}`에 식을 넣어 문자열을 조립하고, 줄바꿈도 그대로 담는다. 함수를 앞에 붙인 태그드 템플릿은 조각 배열과 값들을 그 함수에 넘긴다.', '템플릿 리터럴은 문자열 조립을 문법으로 끌어올리고, 태그 함수로 조립 방식 자체를 바꿀 수 있게 했다. 대신 태그드 템플릿의 결과는 태그 함수가 정하므로, 읽는 쪽이 그 태그가 무엇을 돌려주는지 알아야 한다.',
+ '## 핵심
+- 백틱으로 감싸고, `${expression}` 자리에는 식을 계산해 문자열로 바꾼 값이 들어간다.
+- 소스에 적은 줄바꿈이 그대로 문자열 값에 들어가서 `\\n` 없이 여러 줄 문자열을 만들 수 있다. 줄 끝에 백슬래시를 두면 줄바꿈 없이 다음 줄과 이어진다.
+- `${}` 안에 템플릿을 다시 넣을 수 있다. 조건에 따라 달라지는 클래스 이름처럼 삼항 연산자와 `+`를 섞던 코드를 읽기 쉽게 바꾼다.
+- 템플릿 앞에 함수를 붙이면 태그드 템플릿이다. 태그 함수는 첫 인자로 문자열 조각 배열을, 나머지 인자로 `${}`의 값들을 받고, 문자열이 아닌 값을 돌려줘도 된다.
+
+## 주의
+- 백틱 자체는 `` \\` ``로, `${`를 글자 그대로 쓰려면 `\\${`로 이스케이프한다.
+- 태그 없는 템플릿에서 `\\unicode`처럼 잘못된 이스케이프는 SyntaxError다. 백슬래시가 든 경로 같은 글자는 `String.raw` 태그를 붙여 원문 그대로 쓴다.
+- `+`는 피연산자를 먼저 원시값으로 바꾸고, 템플릿은 식을 바로 문자열로 바꾼다. 대부분 결과가 같지만 완전히 같은 동작은 아니다.',
+ '편지 양식을 떠올려 보세요. "___님, 주문하신 ___이(가) 도착했어요."처럼 빈칸이 있는 틀에 이름과 물건만 바꿔 넣으면 편지가 완성돼요. 템플릿 리터럴이 바로 이 틀이에요. 백틱(`)으로 문장을 감싸고, 빈칸 자리에 `${name}`처럼 적으면 그 값이 채워져요.
+
+예전에는 `"/api/projects/" + id + "/cards"`처럼 `+`로 조각을 이어 붙였어요. 템플릿으로 쓰면 `` `/api/projects/${id}/cards` ``가 되어, 완성될 모양이 한눈에 보여요. 엔터를 쳐서 여러 줄로 쓰면 줄바꿈도 그대로 들어가요.
+
+## 용어
+- 백틱: 키보드 숫자 1 왼쪽에 있는 ` 기호
+- 리터럴: 코드에 값을 직접 적어 넣은 것
+- 치환: `${}` 자리를 계산한 값으로 바꾸는 일
+- 이스케이프: 특별한 뜻이 있는 기호 앞에 `\\`를 붙여 글자 그대로 쓰게 하는 것
+- 태그 함수: 템플릿 바로 앞에 붙여 조립 방법을 정하는 함수
+
+## 언제 보게 되나
+API를 부르는 코드에서 주소에 id나 쿼리를 끼워 넣을 때, 화면에 "총 3개"처럼 숫자가 들어간 문구를 만들 때 보게 돼요.', '## 핵심
+- 모양은 네 가지다: 한 줄 문자열, 여러 줄 문자열, `${}`가 있는 문자열, 태그드 템플릿.
+- 태그 함수의 첫 인자(문자열 조각 배열)는 치환 개수보다 항상 하나 많다. 그래서 `${}`로 시작하거나 끝나도 앞뒤에 빈 문자열 조각이 있다.
+- 조각 배열의 `raw` 속성에는 이스케이프를 처리하지 않은 원문이 들어 있다. `String.raw`는 이 원문으로 문자열을 만든다.
+
+## 순서
+태그드 템플릿 `` highlight`${user}님, 오늘 ${count}문제` ``는 이렇게 실행된다.
+1. `${}` 안의 식 `user`, `count`를 계산한다.
+2. 템플릿을 `${}` 기준으로 나눈 조각 배열 `["", "님, 오늘 ", "문제"]`를 만든다.
+3. `highlight(조각 배열, user값, count값)`을 호출한다.
+4. 태그 함수가 돌려준 값이 식 전체의 결과가 된다.
+
+조각과 값을 따로 받기 때문에, 태그 함수는 값만 골라 강조하거나 바꾸는 식으로 조립 규칙을 정할 수 있다.
+
+## 주의
+- 태그 없는 템플릿은 잘못된 이스케이프를 허용하지 않는다. 태그드 템플릿에서는 그런 조각이 조각 배열에 `undefined`로, `raw`에는 원문으로 들어간다.
+- 태그드 템플릿에는 옵셔널 체이닝을 쓸 수 없다. `` console?.log`hi` ``는 SyntaxError다.', '## 설계 의도
+태그드 템플릿은 문자열 조각과 치환 값을 나눠 함수에 넘긴다. 같은 위치의 태그드 템플릿은 평가할 때마다 똑같은 조각 배열을 넘기고, 이 배열과 `raw`는 얼려 있어 바꿀 수 없다. 그래서 태그 함수는 조각을 안전하게 기준으로 삼을 수 있고, 결과가 꼭 문자열이 아니어도 된다.
+
+## 다른 선택지
+- `+` 연결: 식이 많아지면 읽기 어렵다. 템플릿은 식을 바로 문자열로 바꾸고 `+`는 먼저 원시값으로 바꾼다는 작은 차이도 있다.
+- `String.raw`: 이스케이프를 처리하지 않은 원문이 필요할 때 쓴다. 태그드 템플릿은 잘못된 이스케이프 제한이 없어 LaTeX 같은 다른 문법을 담을 수 있다.
+- 항등 태그 `(strings, ...values) => String.raw({ raw: strings }, ...values)`: 태그 없는 템플릿처럼 동작하지만, 도구가 특정 태그 이름(예: HTML 포매터의 `html`)을 알아보게 할 수 있다.
+
+## 위험
+템플릿은 태그 뒤에 붙는 문법이라, 앞줄 식 바로 뒤에 템플릿으로 시작하는 줄이 오면 자동 세미콜론이 들어가지 않는다. `const a = console?.log` 다음 줄이 템플릿으로 시작하면 두 줄이 하나의 태그드 템플릿으로 읽혀 SyntaxError가 난다. 줄 끝 세미콜론을 생략하는 스타일이라면 이 경우를 조심해서 본다.',
+ 'const BASE = "/api/v1";
+
+// API 경로 조립: + 연결보다 완성될 모양이 잘 보인다
+function conceptsUrl(projectId, page = 0) {
+  return `${BASE}/projects/${projectId}/concepts?page=${page}`;
+}
+console.log(conceptsUrl(42)); // /api/v1/projects/42/concepts?page=0
+const viaPlus = BASE + "/projects/" + 42 + "/concepts?page=" + 0;
+console.log(viaPlus === conceptsUrl(42)); // true
+
+// 여러 줄: 소스의 줄바꿈이 그대로 들어간다
+const count = 3;
+const message = `안녕하세요.
+오늘 복습할 카드는 ${count}장입니다.`;
+console.log(message);
+
+// 중첩 템플릿: 조건에 따라 달라지는 클래스 이름
+function cardClass(isLarge, isCollapsed) {
+  return `card ${isLarge ? "" : `icon-${isCollapsed ? "expander" : "collapser"}`}`;
+}
+console.log(cardClass(false, true)); // card icon-expander
+
+// 이스케이프
+console.log(`\\` 와 \\${count}`); // ` 와 ${count}
+
+// 태그드 템플릿: 조각 배열은 치환보다 항상 1개 많다
+function highlight(strings, ...values) {
+  console.log(strings.length, values.length); // 3 2
+  return strings.reduce(
+    (out, str, i) => out + str + (i < values.length ? `[${values[i]}]` : ""),
+    "",
+  );
+}
+const user = "민지";
+console.log(highlight`${user}님, 오늘 ${count}문제`); // [민지]님, 오늘 [3]문제
+
+// String.raw: 이스케이프를 처리하지 않은 원문
+console.log(String.raw`C:\\users\\dev`); // C:\\users\\dev
+// 태그 없이 `C:\\users\\dev`라고 쓰면 \\u 때문에 SyntaxError',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals'),
 
 -- data/seed/concepts/javascript/this-arrow-function.md
 ('this와 화살표 함수', 'javascript', 'JUNIOR',
@@ -7874,6 +11307,95 @@ COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80',
  'PUBLISHED', 'SEED', 'https://docs.docker.com/build/building/multi-stage/'),
 
+-- data/seed/concepts/tooling/eslint.md
+('ESLint 설정과 규칙', 'tooling', 'BEGINNER',
+ 'ESLint는 설정 파일에서 켠 규칙(rules)을 자신이 처리하는 파일에 적용해 코드를 검사하는 도구다. `eslint.config.js`(flat config)에 설정 객체 배열을 두고, `files`로 대상 파일을, `rules`로 켤 규칙과 심각도를 정한다.',
+ 'ESLint는 글을 내기 전에 맞춤법 검사기를 돌리듯, 코드에서 규칙에 어긋난 곳을 찾아 알려 주는 도구예요. 어떤 규칙을 얼마나 엄하게 볼지는 `eslint.config.js` 파일에 적어요.', '`eslint.config.js`에서 `defineConfig([...])`로 설정 객체 배열을 내보낸다. 객체마다 `files`·`ignores`로 대상을 고르고, `rules`에 규칙 이름과 `"off"`·`"warn"`·`"error"` 심각도를 적는다.', 'flat config는 설정을 파일 패턴이 붙은 객체 배열 하나로 표현해, 어느 파일에 무엇이 적용되는지를 `files`와 배열 순서로 따라가게 한다. 대신 `files`·`ignores`를 빠뜨리면 적용 범위가 의도보다 넓어지기 쉽다.',
+ '## 핵심
+- 설정 파일은 보통 프로젝트 루트 디렉터리에 `eslint.config.js`로 둔다.
+- 설정 파일은 `defineConfig([...])`로 설정 객체 배열을 내보낸다. 객체마다 `files`·`ignores`·`rules`·`languageOptions`·`plugins`·`extends` 같은 속성을 둔다.
+- 규칙 심각도는 `"off"`·`"warn"`·`"error"`다. 옵션이 있는 규칙은 `semi: ["error", "never"]`처럼 배열 첫 칸에 심각도, 그 뒤에 옵션을 둔다.
+- ESLint의 기본 대상은 `**/*.js`·`**/*.cjs`·`**/*.mjs`다. 다른 확장자는 `"**/*.ts"`처럼 `files`에 넣어야 검사한다.
+- 한 파일에 여러 설정 객체가 맞으면 합쳐지고, 충돌하면 배열에서 뒤에 있는 객체가 앞 객체를 덮는다.
+
+## 주의
+- `files`가 없는 설정 객체는 다른 설정 객체가 대상으로 고른 모든 파일(기본 대상 포함)에 적용된다. 적용 범위를 좁히려면 `files`와 `ignores`를 함께 써서 대상을 정하는 편이 좋다.
+- `ignores` 말고 다른 속성이 없는 객체는 전역 무시가 된다. `dist/` 같은 빌드 결과는 `globalIgnores(["dist/"])`로 드러나게 빼는 편이 좋다.
+- `js/all`은 ESLint의 마이너·메이저 버전마다 바뀌므로 문서가 운영용으로 권하지 않는다. `js/recommended`는 잠재적 오류를 피하도록 ESLint가 권하는 규칙을 켠다.',
+ 'ESLint는 글쓰기의 맞춤법 검사기와 비슷해요. 검사기가 틀린 글자에 밑줄을 긋듯, ESLint는 규칙에 맞지 않는 코드 줄을 찾아 알려 줘요. 어떤 규칙을 켤지는 프로젝트 폴더의 `eslint.config.js`에 적어요. 규칙 이름 옆에 `"warn"`(경고)이나 `"error"`(오류)를 적어 얼마나 엄하게 볼지 정하고, 끄고 싶으면 `"off"`라고 써요. `files: ["src/**/*.js"]`처럼 검사할 파일을 골라서 폴더마다 다른 규칙을 줄 수도 있어요.
+
+## 용어
+- 린트(lint): 정한 규칙에 맞지 않는 코드를 찾아내는 일이에요.
+- 규칙(rule): `semi`, `no-console`처럼 검사 항목 하나예요.
+- 심각도: 규칙에 걸렸을 때 끄기(`off`)·경고(`warn`)·오류(`error`) 중 무엇으로 볼지예요.
+- 설정 객체(configuration object): 설정 배열(configuration array) 안에 든 `{ ... }` 하나로, `files`·`rules` 같은 속성을 묶어요.
+- 포맷터: 들여쓰기·줄바꿈 같은 코드 모양을 자동으로 맞춰 주는 도구예요.
+
+## 언제 보나요
+AI가 만든 프로젝트에서 `eslint.config.js`나 `package.json`의 `lint` 스크립트가 보이면 이 도구예요. 보통 코드 모양 맞추기는 포맷터에, 실수 찾기는 ESLint에 맡기면 역할이 겹치지 않아 편해요.', '## 순서
+1. 명령줄에서 실행하면 ESLint는 검사할 파일이 있는 디렉터리부터 상위 디렉터리로 올라가며 `eslint.config.*` 파일을 찾는다. `--config`(`-c`) 옵션으로 다른 설정 파일을 지정하면 이 탐색을 하지 않고 그 파일을 쓴다.
+2. 기본 대상은 `**/*.js`·`**/*.cjs`·`**/*.mjs`이고, 다른 확장자는 어떤 객체의 `files`가 골라야 검사된다.
+3. 파일마다 `files`·`ignores`가 맞는 설정 객체를 모아 합친다. 같은 규칙이 충돌하면 뒤 객체의 값이 앞 객체를 덮는다.
+
+## 왜 이 순서인가
+가장 가까운 설정 파일을 찾는 방식은 하위 디렉터리가 자기 설정 파일을 가질 수 있게 해 모노레포 지원을 높인다. `extends: ["js/recommended"]`로 미리 정의된 설정을 먼저 적용하고 `rules`에 `"no-unused-vars": "warn"`을 더하면 그 규칙의 심각도를 바꿀 수 있다.
+
+## 주의
+- `package.json`에 `"type": "commonjs"`가 있으면 `eslint.config.js`는 `require`·`module.exports` 형식으로 써야 한다.
+- `.ts` 파일은 `files`에 `"**/*.ts"` 같은 패턴을 넣어야 검사 대상이 된다. 패턴이 `*`이거나 `/*`·`/**`로 끝나면 확장자 추가로 인정되지 않는다.
+- 테스트 파일의 `describe`·`it` 같은 전역 이름은 `languageOptions.globals`에 `"readonly"`로 알려 주면 `no-undef`에 걸리지 않는다.', '## 설계 의도
+설정 객체마다 `files`·`ignores`로 적용 범위를 직접 적고, 여러 객체가 맞으면 합쳐지며 충돌하면 뒤 객체가 이긴다. 플러그인이 내보내는 미리 정의된 설정(predefined configuration)도 `pluginName/configName` 문자열로 가리키되, 그 플러그인을 먼저 `plugins`에 넣어야 한다. 대가는 `files`를 적지 않은 객체가 다른 객체가 대상으로 고른 모든 파일(기본 대상 포함)에 적용된다는 점이다.
+
+## 다른 선택지
+- 공유 설정(shareable configuration)은 설정 객체나 배열을 내보내는 npm 패키지로, 의존성으로 설치한 뒤 `extends`에 넣어 쓴다.
+- `basePath: "tests"`로 객체의 기준 디렉터리를 옮기면 그 아래 패턴을 짧게 쓸 수 있다.
+- `--config`로 다른 설정 파일을 지정하면 디렉터리 탐색을 건너뛰므로, CI처럼 설정 파일을 하나로 고정하고 싶을 때 쓰기를 권한다.
+
+## 위험
+- `ignores`만 있는 객체는 전역 무시지만 `rules`가 같이 있으면 그 객체에만 해당하는 무시가 된다. 속성 하나로 뜻이 바뀌니 전역 제외는 `globalIgnores()`로 쓰는 편이 좋다.
+- 코드 안의 설정 주석으로 규칙을 끄는 것을 막으려면 `linterOptions.noInlineConfig: true`를, 쓰이지 않는 비활성화 주석을 잡으려면 `reportUnusedDisableDirectives`를 둔다.',
+ '// eslint.config.js
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+
+export default defineConfig([
+  // 빌드 결과는 어떤 규칙도 보지 않는다 (전역 무시)
+  globalIgnores(["dist/"]),
+
+  // 1) 모든 .js: ESLint 권장 규칙에서 출발하고 일부 심각도를 바꾼다
+  {
+    files: ["**/*.js"],
+    plugins: { js },
+    extends: ["js/recommended"],
+    rules: {
+      "no-unused-vars": "warn",
+      "no-console": "warn",
+    },
+  },
+
+  // 2) src 아래 .js에만, 이름이 .config.js로 끝나는 파일은 빼고
+  {
+    files: ["src/**/*.js"],
+    ignores: ["**/*.config.js"],
+    rules: {
+      "prefer-const": "error",
+      semi: ["error", "always"], // [심각도, 옵션]
+    },
+  },
+
+  // 3) 테스트 파일: 전역 이름을 알려 주고, 1)의 no-console을 뒤에서 끈다
+  {
+    files: ["tests/**/*.js"],
+    languageOptions: {
+      globals: { describe: "readonly", it: "readonly" },
+    },
+    rules: {
+      "no-console": "off",
+    },
+  },
+]);',
+ 'PUBLISHED', 'SEED', 'https://eslint.org/docs/latest/use/configure/configuration-files'),
+
 -- data/seed/concepts/tooling/git-branch-merge.md
 ('Git 브랜치와 병합 (git merge)', 'tooling', 'BEGINNER',
  '`git merge`는 다른 브랜치에서 갈라져 나간 뒤 쌓인 변경을 지금 브랜치로 합친다. 두 사람이 각자 브랜치에서 작업한 결과를 하나로 모을 때 쓴다.',
@@ -7937,6 +11459,79 @@ git merge --ff-only origin/develop
 # fast-forward가 가능해도 병합 커밋을 남기기
 git merge --no-ff feature/login',
  'PUBLISHED', 'SEED', 'https://git-scm.com/docs/git-merge'),
+
+-- data/seed/concepts/tooling/git-pull-request.md
+('풀 리퀘스트와 코드 리뷰', 'tooling', 'BEGINNER',
+ '풀 리퀘스트(PR)는 한 브랜치의 변경을 다른 브랜치에 합치자고 제안하는 GitHub 기능이다. 합치기 전에 변경 내용·커밋·자동 검사 결과를 한곳에서 보며 토론하고 리뷰해, 문제를 일찍 잡고 코드 품질을 지킨다.',
+ '풀 리퀘스트는 "제가 고친 내용을 팀 코드에 합쳐도 될까요?" 하고 올리는 검토 요청서예요. 팀원이 변경 내용을 읽고 댓글로 의견을 준 뒤, 괜찮으면 합쳐요.', 'head 브랜치를 push한 뒤 base 브랜치를 골라 PR을 연다. Files changed 탭의 diff로 리뷰하고 Checks 탭에서 CI를 확인하며, 병합 상태의 조건이 모두 풀리면 병합한다.', 'PR은 병합 전에 변경·토론·자동 검사·승인을 한 단위로 묶어 기준 브랜치를 보호하는 장치다. 리뷰를 기다리는 시간이 생기는 대신, 문제를 base 브랜치에 들어가기 전에 잡는다.',
+ '## 핵심
+- 흐름: 작업 브랜치(head)에서 커밋하고 push → 합칠 대상 브랜치(base)를 골라 PR 생성 → 리뷰·수정 → 병합.
+- PR 화면은 탭으로 나뉜다. Conversation(설명·타임라인·댓글·리뷰), Commits(브랜치 변화), Checks(자동 테스트·빌드), Files changed(리뷰어가 보는 diff), Findings(코드 스캐닝 같은 자동 리뷰 결과)다.
+- 병합 상태(merge status)는 PR 머리 부분과 병합 상자에 막는 요인·빠진 승인 같은 조건을 보여 준다.
+- draft PR은 병합할 수 없고 코드 오너에게 리뷰 요청이 자동으로 가지 않는다. ready for review로 바꾸면 코드 오너에게 리뷰가 요청된다.
+
+## 주의
+- 완성 전 작업을 공유할 때는 일반 PR 대신 draft PR로 열면 정식 리뷰 요청 없이 진행 상황을 보여 줄 수 있다.
+- PR을 연 뒤 base 브랜치가 바뀌면, 같은 두 브랜치라도 PR 화면과 compare 화면의 diff가 다르게 보일 수 있다. PR 화면은 그 PR이 들여온 변경에 집중한다.
+- fork는 원본(upstream) 저장소와 Git 데이터를 공유하므로, fork에 올린 내용은 upstream과 다른 fork에서도 접근할 수 있다.',
+ '풀 리퀘스트는 회사에서 결재 서류를 올리는 것과 비슷해요. 내 브랜치에서 고친 내용을 서류로 올리면, 팀원이 내용을 읽고 "여기는 이렇게 바꾸면 좋겠어요" 같은 의견을 달아 줘요. 고칠 점을 반영하고 승인을 받으면 팀의 기준 브랜치에 합쳐요. PR 화면에는 바뀐 줄을 보여 주는 탭, 커밋 목록 탭, 자동 테스트 결과 탭이 있어서 리뷰어가 필요한 정보를 한곳에서 볼 수 있어요. 아직 다 만들지 않았다면 draft(초안)로 열어서 "진행 중이에요"라고 보여 줄 수도 있어요.
+
+## 용어
+- 브랜치: 원래 코드와 떨어져서 작업하는 갈래예요.
+- base 브랜치: 내 변경을 합쳐 넣을 대상 브랜치예요 (예: `develop`).
+- head 브랜치: 내 변경이 들어 있는 작업 브랜치예요.
+- 병합(merge): 한 브랜치의 변경을 다른 브랜치에 합치는 일이에요.
+- 리뷰: 다른 사람이 변경을 읽고 의견이나 승인을 남기는 일이에요.
+- diff: 바뀌기 전과 후를 줄 단위로 비교해 보여 주는 화면이에요.
+
+## 언제 보나요
+팀 프로젝트에서 내 브랜치 작업을 `develop`이나 `main`에 합치고 싶을 때 처음 만들게 돼요.', '## 순서
+1. `feature/login` 같은 topic 브랜치를 만들어 커밋하고 원격에 push한다.
+2. base(`develop`)와 head(`feature/login`)를 골라 PR을 연다. 완성 전이면 draft로 연다.
+3. GitHub는 PR을 열 때 head 브랜치와, 가능하면 시뮬레이션한 병합 결과를 가리키는 임시 Git 참조를 만든다. CI 같은 연동 도구는 base 브랜치를 바꾸지 않고 이 참조로 PR을 평가한다.
+4. 리뷰어는 Files changed 탭에서 diff를 읽고 댓글·리뷰를 남긴다. 작성자는 같은 브랜치에 커밋을 더 push해 반영한다.
+5. 병합 상태에 막는 요인과 빠진 승인이 없으면 병합한다.
+
+## 왜 이 순서인가
+변경을 base에 넣기 전에 검사와 토론을 끝내려는 순서다. 임시 병합 참조 덕분에 "합치면 어떻게 되는가"를 base를 건드리지 않고 미리 확인할 수 있다.
+
+## 주의
+- draft PR은 병합할 수 없다. 리뷰를 받을 준비가 되면 ready for review로 바꾸고, 반대로 언제든 다시 draft로 돌릴 수 있다.
+- 오래 열어 둔 PR은 base가 앞서 나가 diff가 compare 화면과 달라 보일 수 있다. 리뷰는 PR 화면 기준으로 본다.', '## 설계 의도
+PR은 변경 설명·커밋 이력·자동 검사·diff·자동 리뷰 결과를 한 화면에 모아, 작성자와 리뷰어가 병합 시점을 함께 정하게 한다. 병합 조건(승인·검사)은 병합 상태로 드러나므로 규칙을 사람의 기억이 아니라 화면에서 확인한다. 대가는 리뷰 대기 시간과, 오래 열린 PR일수록 base와 멀어지는 비용이다.
+
+## 다른 선택지
+- fork and pull 모델: 읽기 권한만 있어도 upstream을 fork해 PR을 보낼 수 있다. 사전 조율 없이 기여할 수 있어 오픈 소스에서 널리 쓰인다.
+- shared repository 모델: 협업자가 한 저장소에 push 권한을 갖고 topic 브랜치를 만들어 PR로 합친다. 작은 팀과 비공개 프로젝트에서 더 일반적이다.
+- 진행 중 공유는 draft PR로, 정식 리뷰 요청은 ready for review 전환으로 단계를 나눌 수 있다.
+
+## 위험
+- fork는 upstream과 Git 데이터를 공유하므로, fork에 올린 비밀값은 upstream과 다른 fork에서도 보일 수 있다.
+- CI가 시뮬레이션한 병합 참조를 기준으로 돌면 head 브랜치 단독 결과와 다를 수 있다. CI 결과가 로컬과 다르면 이 참조를 먼저 의심해 본다.',
+ '# 1) develop에서 작업 브랜치(head)를 만든다
+git switch develop
+git pull
+git switch -c feature/login
+
+# 2) 커밋하고 원격에 push
+git add src/login
+git commit -m "feat(auth): 로그인 폼 추가"
+git push -u origin feature/login
+
+# 3) base=develop, head=feature/login으로 draft PR 열기 (GitHub CLI)
+gh pr create --base develop --head feature/login --draft \\
+  --title "feat(auth): 로그인 폼" --body "진행 중: 검증 메시지 남음"
+
+# 4) 준비되면 ready for review로 바꿔 코드 오너에게 리뷰 요청
+gh pr ready
+
+# 5) 리뷰 반영은 같은 브랜치에 커밋을 더 push하면 PR에 붙는다
+git commit -am "fix(auth): 리뷰 반영"
+git push
+
+# 6) CI(Checks 탭) 결과 확인
+gh pr checks',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests'),
 
 -- data/seed/concepts/tooling/git-rebase.md
 ('git rebase와 merge 고르기', 'tooling', 'JUNIOR',
@@ -8007,6 +11602,99 @@ git reset --hard feature/quiz@{1}
 git switch feature/quiz
 git merge origin/develop',
  'PUBLISHED', 'SEED', 'https://git-scm.com/docs/git-rebase'),
+
+-- data/seed/concepts/tooling/github-actions.md
+('GitHub Actions CI 워크플로', 'tooling', 'JUNIOR',
+ 'GitHub Actions는 빌드·테스트·배포를 자동화하는 CI/CD 플랫폼이다. `.github/workflows`의 YAML 파일로 워크플로를 정의해, push나 pull request 같은 이벤트가 일어날 때마다 러너에서 잡과 스텝을 실행한다.',
+ 'GitHub Actions는 코드를 올릴 때마다 대신 빌드하고 테스트해 주는 로봇 도우미예요. 무엇을 언제 할지는 저장소의 `.github/workflows` 폴더에 YAML 파일로 적어 둬요.', '`.github/workflows/*.yml`에 `on`으로 트리거 이벤트(`push`·`pull_request`)를, `jobs`에 잡을 적는다. 잡마다 `runs-on`으로 러너를 고르고 `steps`에서 `uses`(액션)나 `run`(셸 명령)을 순서대로 실행한다.', '잡을 실행 단위로 나눠 기본은 병렬로 돌리고 필요한 곳에만 의존을 거는 구조다. 실행마다 새 가상 머신을 쓰므로 결과가 이전 실행에 덜 흔들리는 대신, 잡 사이에 상태를 넘기려면 따로 설계해야 한다.',
+ '## 핵심
+- 워크플로(workflow): 하나 이상의 잡을 실행하는 자동화 과정이다. 저장소의 `.github/workflows` 디렉터리에 YAML 파일로 두고, 저장소 하나에 여러 개를 둘 수 있다.
+- 이벤트(event): 워크플로 실행을 일으키는 저장소 활동이다. pull request 생성, 이슈 열기, 커밋 push 외에 일정·REST API 호출·수동 실행으로도 시작할 수 있다.
+- 잡(job): 같은 러너에서 실행되는 스텝 묶음이다. 잡끼리는 기본으로 의존이 없어 병렬로 돌고, 의존을 걸면 앞 잡이 끝난 뒤 실행된다.
+- 스텝(step): 직접 쓴 셸 스크립트이거나 액션이다. 기본으로 순서대로 실행되고, 같은 러너를 쓰므로 앞 스텝의 결과를 뒤 스텝이 쓸 수 있다.
+- 액션(action)은 저장소 체크아웃·툴체인 설정처럼 자주 하는 일을 묶은 재사용 단위이고, 러너(runner)는 워크플로를 실행하는 서버다.
+
+## 주의
+- 워크플로 실행마다 새로 준비된 가상 머신에서 돌므로, 저장소 코드를 쓰려면 먼저 체크아웃 액션으로 받아 와야 한다.
+- 다른 잡의 결과가 필요한 잡에는 `needs`로 의존을 적는다. 적지 않으면 병렬로 시작되어 순서가 보장되지 않는다.
+- 러너 하나는 한 번에 잡 하나만 실행한다. 여러 운영체제나 언어 버전에서 같은 잡을 돌리려면 matrix를 쓴다.',
+ 'GitHub Actions는 공장의 자동 검사 라인과 비슷해요. 부품(코드)이 들어올 때마다 정해진 순서대로 조립(빌드)하고 검사(테스트)해서 불량이 있으면 알려 줘요. 무엇을 어떤 순서로 할지는 `.github/workflows` 폴더의 YAML 파일에 적어요. 그러면 누군가 pull request를 열거나 코드를 push할 때마다 GitHub가 준비한 컴퓨터에서 그 일을 자동으로 해 줘요. 팀 프로젝트에서는 리뷰어가 코드를 읽기 전에 빌드와 테스트가 통과했는지 먼저 확인할 수 있어서 좋아요.
+
+## 용어
+- CI(지속적 통합): 코드를 합칠 때마다 자동으로 빌드·테스트하는 방식이에요.
+- 워크플로: 자동으로 실행할 작업 전체를 적은 YAML 파일 하나예요.
+- 이벤트: push, pull request 열기처럼 워크플로를 시작하게 하는 일이에요.
+- 잡과 스텝: 잡은 한 컴퓨터에서 하는 일 묶음이고, 스텝은 그 안의 한 단계예요.
+- 러너: 워크플로를 실제로 실행하는 컴퓨터(서버)예요.
+
+## 언제 보나요
+저장소에 `.github/workflows/gradle.yml` 같은 파일이 있거나, pull request 화면에 초록 체크·빨간 X 표시가 보이면 GitHub Actions가 돌고 있는 거예요.', '## 순서
+1. 저장소에서 이벤트가 일어나면 그 이벤트를 `on`에 적은 워크플로가 실행된다. CI라면 보통 `push`와 `pull_request`를 함께 건다.
+2. `jobs` 아래 잡들이 시작된다. 의존이 없는 잡은 병렬로 돌고, `needs: build`처럼 의존을 건 잡은 `build`가 끝나기를 기다린다.
+3. 잡은 자기 러너(가상 머신이나 컨테이너)에서 `steps`를 위에서부터 차례로 실행한다.
+
+## 왜 이 순서인가
+스텝들은 같은 러너에서 돌아 파일 시스템을 공유하므로, 체크아웃 → 툴체인 설정 → 빌드 → 테스트 순서로 두면 앞 단계가 만든 결과를 뒤 단계가 그대로 쓴다. 반대로 잡은 서로 다른 러너에서 돌기 때문에 순서가 필요할 때만 `needs`를 건다. 여러 아키텍처 빌드 잡을 병렬로 돌리고, 그 빌드들에 의존하는 패키징 잡을 마지막에 두는 식이다.
+
+## 주의
+- `actions/checkout` 스텝을 빼면 러너에는 저장소 코드가 없다. 실행마다 새 가상 머신이기 때문이다.
+- 액션은 `uses: 소유자/이름@버전`으로 쓴다. 직접 셸 명령을 쓰려면 `run`을 쓴다.
+- 러너 운영체제는 `runs-on`으로 고른다. GitHub는 Ubuntu Linux·Windows·macOS 러너를 제공하고, 직접 운영하는 self-hosted 러너도 쓸 수 있다.', '## 설계 의도
+워크플로를 이벤트 → 잡 → 스텝으로 나눠, 병렬로 돌 수 있는 단위(잡)와 순서가 묶인 단위(스텝)를 구분했다. 잡은 기본으로 의존이 없어 병렬로 돌고, 스텝은 같은 러너에서 순서대로 돌며 데이터를 공유한다. 워크플로 실행마다 새로 준비된 가상 머신을 쓰므로 이전 실행이 남긴 상태에 영향을 받지 않는다. 대가는 잡 사이에 결과를 넘기거나 같은 준비 작업을 반복하는 비용이다.
+
+## 다른 선택지
+- 운영체제·언어 버전 조합마다 같은 잡을 돌릴 때는 잡을 복사하지 않고 matrix를 쓴다.
+- 여러 저장소에서 같은 절차를 쓰면 액션으로 묶거나 다른 워크플로를 참조하는(재사용 워크플로) 방식으로 중복을 줄인다.
+- 특정 운영체제나 하드웨어가 필요하면 self-hosted 러너를, 더 큰 사양이 필요하면 GitHub의 larger runners를 고른다.
+
+## 위험
+- 러너 하나는 한 번에 잡 하나만 실행하므로, 잡을 잘게 나눌수록 러너 대기와 반복 준비 시간이 늘 수 있다.
+- 워크플로는 이슈 생성 같은 CI 밖 이벤트로도 실행될 수 있으니, `on`에 건 이벤트가 의도한 것인지 확인하는 편이 좋다.',
+ '# .github/workflows/ci.yml
+name: CI
+
+# 이벤트: develop으로 오는 PR과 develop·main push마다 실행
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop, main]
+
+jobs:
+  # 잡 1: 백엔드 빌드·테스트
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4 # 액션: 저장소 코드 받기
+      - uses: actions/setup-java@v4 # 액션: JDK 설치
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Build and test # 셸 명령 스텝
+        working-directory: backend
+        run: ./gradlew build
+
+  # 잡 2: 프론트엔드 (backend와 의존이 없어 병렬로 실행)
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+  # 잡 3: 두 잡이 모두 성공한 뒤에만 실행
+  report:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "backend와 frontend 검사 통과"',
+ 'PUBLISHED', 'SEED', 'https://docs.github.com/en/actions/get-started/understand-github-actions'),
 
 -- data/seed/concepts/tooling/gitignore.md
 ('.gitignore', 'tooling', 'BEGINNER',
@@ -8086,7 +11774,7 @@ dist/
 - 테스트에서만 쓰는 라이브러리(JUnit·Testcontainers 등)를 `implementation`에 넣으면 운영 코드 쪽에도 딸려 간다. 테스트용은 `testImplementation`에 둔다.
 - `files(...)`로 jar 파일을 직접 거는 방식은 전이 의존성 같은 메타데이터가 없다. 가능하면 저장소의 모듈 의존성이나 프로젝트 의존성을 쓴다.
 - 버전 충돌이 의심되면 추측하지 말고 `./gradlew dependencies`로 실제 트리를 본다.',
- 'Gradle 의존성은 이삿짐 상자에 붙이는 꼬리표와 비슷해요. "거실용", "창고용"처럼 꼬리표를 붙이면 짐이 맞는 방으로 가듯, `implementation`은 앱 본체에, `testImplementation`은 테스트에만 라이브러리를 넣어 줘요. 스프링 부트 프로젝트의 `build.gradle`을 열면 `dependencies { ... }` 안에 이런 줄이 여러 개 있어요. 라이브러리 이름은 `그룹:이름:버전`처럼 콜론으로 이어 적어요. 내가 적은 라이브러리가 다른 라이브러리를 필요로 하면 그것도 Gradle이 알아서 가져와요. AI가 "이 의존성을 추가하세요"라고 할 때 어느 꼬리표로 넣는지 보는 습관을 들이면 좋아요.
+ 'Gradle 의존성은 이삿짐 상자에 붙이는 꼬리표와 비슷해요. "거실용", "창고용"처럼 꼬리표를 붙이면 짐이 맞는 방으로 가듯, `implementation`은 앱 본체에, `testImplementation`은 테스트에만 라이브러리를 넣어 줘요. 스프링 부트 프로젝트의 `build.gradle`을 열면 `dependencies { ... }` 안에 이런 줄이 여러 개 있어요. 라이브러리 이름은 `그룹:이름:버전`처럼 콜론으로 이어 적어요. 내가 적은 라이브러리가 다른 라이브러리를 필요로 하면 그것도 Gradle이 알아서 가져와요. "이 의존성을 추가하세요"라는 안내를 받으면 어느 꼬리표로 넣는지 먼저 확인해 보세요.
 
 ## 용어
 - 의존성: 내 프로젝트가 가져다 쓰는 라이브러리예요.
@@ -8281,6 +11969,96 @@ git status
 npm ci --omit=dev',
  'PUBLISHED', 'SEED', 'https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json'),
 
+-- data/seed/concepts/tooling/vite-dev-proxy.md
+('Vite 개발 서버 프록시 (server.proxy)', 'tooling', 'JUNIOR',
+ '`server.proxy`는 Vite 개발 서버에 들어온 요청 가운데 경로가 정한 키(예: `/api`)로 시작하는 것을 다른 서버(`target`)로 넘기는 설정이다. 프론트엔드 코드는 `/api/...`처럼 상대 경로로 부르고, 개발 중 백엔드 주소는 설정 파일 한 곳에 둔다.',
+ 'Vite 프록시는 화면 쪽 개발 서버가 "이 요청은 백엔드 담당이에요" 하고 대신 전달해 주는 안내 데스크예요. 화면 코드는 `/api`로만 부르고, 실제 백엔드 주소는 설정 파일에만 적어요.', '`server.proxy`의 키가 요청 경로의 앞부분과 맞으면 `target`으로 넘긴다. `changeOrigin: true`로 Host 헤더를 대상에 맞추고, `rewrite`로 경로 앞부분을 떼며, `ws: true`로 웹소켓도 넘긴다.', '브라우저가 개발 서버 한 곳만 보게 해 프론트엔드 코드에서 백엔드 주소를 빼는 설계다. 대신 개발 서버에만 있는 장치라 배포 환경의 경로 연결은 따로 맞춰야 하고, 웹소켓 출처 검사는 대상 서버 몫으로 남는다.',
+ '## 핵심
+- `vite.config.js`의 `server.proxy`에 `{ 키: 옵션 }` 쌍을 적는다. 요청 경로가 키로 시작하면 그 규칙의 `target`으로 넘어간다.
+- 값을 문자열로 쓰면 짧은 형식(`''/foo'': ''http://localhost:4567''`)이고, 객체로 쓰면 `target`·`changeOrigin`·`rewrite`·`ws` 같은 옵션을 함께 준다.
+- 키가 `^`로 시작하면 정규식으로 해석한다.
+- `rewrite: (path) => path.replace(/^\\/api/, '''')`처럼 넘기기 전에 경로를 바꿀 수 있다. 쓰지 않으면 경로가 그대로 넘어간다.
+- 프록시 규칙에 맞은 요청은 Vite가 변환하지 않고 그대로 넘긴다.
+
+## 주의
+- `server.proxy`는 개발 서버 설정이다. `vite build` 결과물에는 프록시가 없으니, 배포 환경에서는 웹 서버나 리버스 프록시에 같은 경로 규칙을 따로 두기를 권한다.
+- 웹소켓을 넘기려면 `ws: true`를 준다. Vite는 웹소켓 요청의 출처(Origin)를 확인하지 않고 넘기므로 확인은 대상 서버가 해야 한다.
+- `rewriteWsOrigin`은 출처를 대상 출처로 바꿔 출처 검사를 우회하게 만들어 CSRF 공격에 열릴 수 있으니 조심해서 쓴다.',
+ 'Vite 프록시는 회사 안내 데스크와 비슷해요. 손님(브라우저)은 안내 데스크(Vite 개발 서버, 보통 `localhost:5173`)에만 말을 걸고, 안내 데스크가 "이건 백엔드 부서 일이네요" 하고 `localhost:8080`으로 대신 전달해 줘요. 그래서 화면 코드에는 `fetch(''/api/users'')`처럼 앞부분 경로만 쓰고, 백엔드 주소는 `vite.config.js` 한 곳에만 적어요. 개발 중 다른 출처 요청 때문에 생기는 문제는 `web/cors` 카드에서 따로 다뤄요.
+
+## 용어
+- 프록시: 요청을 받아 다른 서버에 대신 전달해 주는 중간 서버예요.
+- 개발 서버: `npm run dev`로 띄우는, 코드를 고치면 바로 화면에 반영해 주는 서버예요.
+- target: 요청을 넘겨받을 실제 서버 주소예요.
+- 경로(path): 주소에서 `/api/users`처럼 도메인 뒤에 오는 부분이에요.
+
+## 언제 보나요
+AI가 만든 Vue·React 프로젝트의 `vite.config.js`에 `server: { proxy: { ''/api'': ... } }`가 있으면 이 기능이에요. `npm run dev`로 실행할 때만 동작한다는 점을 기억해 두세요.', '## 순서
+1. 브라우저가 `http://localhost:5173/api/users`로 요청한다.
+2. Vite 개발 서버가 경로 `/api/users`를 `server.proxy`의 키와 비교한다. `/api`로 시작하므로 그 규칙을 고른다.
+3. `rewrite`가 있으면 경로를 바꾼다. 없으면 `/api/users` 그대로다.
+4. `target`(예: `http://localhost:8080`)으로 요청을 넘기고, 받은 응답을 브라우저에 돌려준다. 이 요청은 Vite가 변환하지 않는다.
+
+## 왜 이 순서인가
+경로 앞부분으로 규칙을 고르므로 화면 코드는 상대 경로만 알면 되고, 백엔드가 `/api`로 시작하는 경로를 그대로 쓰면 `rewrite` 없이 넘길 수 있다. 백엔드 경로에 `/api`가 없다면 `rewrite`로 떼어 낸다. 예제의 `/legacy` 규칙이 그 경우다.
+
+## 주의
+- `changeOrigin`은 Vite가 확장한 http-proxy-3의 옵션이다. 대상 서버가 Host 헤더를 보고 동작하면 `true`로 둔다.
+- 키는 앞부분 일치라서 `''/api''`는 `/apis/...` 경로도 잡는다. 겹치지 않게 `''/api/''`처럼 끝에 슬래시를 붙이거나 `^`로 시작하는 정규식 키를 쓴다.
+- 설정한 `server.port`가 이미 쓰이고 있으면 Vite가 다음 빈 포트로 옮겨 가므로, 접속 주소가 바뀌었는지 터미널 출력을 확인한다.', '## 설계 의도
+브라우저가 개발 서버 한 출처만 보게 하고, 경로 앞부분으로 요청을 나눠 백엔드에 넘긴다. 백엔드 주소가 설정 파일 한 곳에 모이므로 화면 코드는 환경과 상관없이 같은 상대 경로를 쓴다. 대가는 이 연결이 개발 서버에만 있다는 점이다. 배포 환경에서는 같은 경로 규칙을 다른 곳에서 다시 만들어야 하고, 두 규칙이 어긋나면 개발에서만 되는 코드가 생긴다.
+
+## 다른 선택지
+- 규칙이 커지면 `configure: (proxy, options) => { ... }`로 http-proxy-3 인스턴스에 직접 접근할 수 있다.
+- 프록시로 부족하고 개발 서버 자체에 미들웨어를 붙여야 하면 플러그인을 만들어 `configureServer`를 쓴다.
+- 프록시 대신 `server.cors`로 개발 서버의 CORS를 열 수도 있지만, `true`로 두면 어떤 웹사이트든 개발 서버에 요청해 소스 코드를 받아 갈 수 있다. 문서는 허용 출처를 명시한 목록을 권한다.
+
+## 위험
+- Vite는 웹소켓 요청의 출처를 확인하지 않고 넘긴다. 대상 서버가 Origin 헤더를 검사해야 하며, `rewriteWsOrigin`을 켜면 그 검사가 우회된다.
+- `server.allowedHosts`를 `true`로 두면 DNS 리바인딩으로 다른 사이트가 개발 서버의 소스를 내려받을 수 있다. 명시적인 호스트 목록을 쓰기를 권한다.',
+ '// vite.config.js
+import { defineConfig } from ''vite''
+import vue from ''@vitejs/plugin-vue''
+
+export default defineConfig({
+  plugins: [vue()],
+  server: {
+    port: 5173,
+    proxy: {
+      // 짧은 형식: /health → http://localhost:8080/health
+      ''/health'': ''http://localhost:8080'',
+
+      // /api/users → http://localhost:8080/api/users (경로 그대로)
+      ''/api/'': {
+        target: ''http://localhost:8080'',
+        changeOrigin: true,
+      },
+
+      // /legacy/items → http://localhost:9000/items (앞부분을 떼고 넘긴다)
+      ''/legacy'': {
+        target: ''http://localhost:9000'',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\\/legacy/, ''''),
+      },
+
+      // 웹소켓: ws://localhost:5173/ws → ws://localhost:8080/ws
+      ''/ws'': {
+        target: ''ws://localhost:8080'',
+        ws: true,
+      },
+    },
+  },
+})
+
+// src/api/users.js
+// 백엔드 주소 없이 상대 경로로 부른다. 개발 중에는 Vite가 8080으로 넘긴다
+export async function fetchUsers() {
+  const res = await fetch(''/api/users'')
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.json()
+}',
+ 'PUBLISHED', 'SEED', 'https://vite.dev/config/server-options'),
+
 -- data/seed/concepts/tooling/vite-env-mode.md
 ('Vite 환경 변수와 모드 (import.meta.env)', 'tooling', 'JUNIOR',
  'Vite는 `.env` 파일의 값 가운데 `VITE_`로 시작하는 것만 `import.meta.env`로 클라이언트 코드에 넘긴다. 모드(`development`·`production` 등)에 따라 `.env.[mode]` 파일을 골라 읽어 환경별 설정을 나눈다.',
@@ -8358,6 +12136,212 @@ if (env.DEV) {
  'PUBLISHED', 'SEED', 'https://vite.dev/guide/env-and-mode'),
 
 -- ───────────── typescript ─────────────
+
+-- data/seed/concepts/typescript/declaration-files.md
+('선언 파일 (.d.ts)', 'typescript', 'JUNIOR',
+ '선언 파일(`.d.ts`)은 이미 있는 JavaScript 라이브러리의 변수·함수·클래스 모양을 `declare`로 적어 TypeScript가 타입을 알게 하는 파일이다. 구현 없이 타입 정보만 담는다.',
+ '선언 파일은 타입 정보가 없는 JavaScript 도구에 붙이는 "사용 설명서"예요. 진짜 코드는 없고 "이런 이름의 함수가 있고, 글자를 받아요" 같은 설명만 적어요.', '`.d.ts`에 `declare var`·`declare function`·`declare class`·`declare namespace`로 이미 있는 값의 모양을 적고, `interface`·`type`으로 옵션 객체 타입을 정의한다. 본문 없는 시그니처를 여러 개 적어 오버로드를 표현한다.', '선언 파일은 구현과 타입을 떼어 기존 JavaScript를 그대로 두고 타입만 덧입히는 방식이다. 대신 선언이 실제 동작과 맞는지는 컴파일러가 확인하지 못해, 정확성은 작성자가 책임진다.',
+ '## 핵심
+- 전역 변수는 `declare var`로 적는다. 읽기 전용이면 `declare const`, 블록 범위면 `declare let`을 쓴다.
+- 전역 함수는 `declare function greet(greeting: string): void;`처럼 본문 없이 시그니처만 적는다. 같은 이름으로 여러 번 적으면 오버로드가 된다.
+- `myLib.makeGreeting()`처럼 점으로 접근하는 값·타입은 `declare namespace myLib { ... }`로 묶는다. 타입만 정리할 때도 namespace를 쓰고, `GreetingLib.Options`처럼 중첩할 수 있다.
+- 클래스나 클래스 비슷한 객체는 `declare class`로 생성자·속성·메서드를 적는다.
+- 여러 곳에서 쓰는 객체 모양은 `interface`로, 여러 타입을 합친 짧은 이름은 `type` 별칭으로 적는다.
+
+## 주의
+- 선언은 "이런 값이 있다"는 약속일 뿐 값을 만들지 않는다. 선언과 실제 라이브러리가 어긋나면 타입 검사는 통과해도 실행 중에 오류가 난다.
+- 선택 속성은 `duration?: number`처럼 `?`를 붙인다. 필수 속성에 `?`를 붙이면 빠뜨린 호출을 잡지 못한다.
+- import로 쓰는 라이브러리의 선언 파일 구조는 같은 문서 묶음의 Library Structures 가이드를 참고하기를 권한다.',
+ '선언 파일은 외국 가전제품에 붙이는 한국어 설명서 스티커와 비슷해요. 기계(JavaScript 라이브러리)는 그대로 두고, "이 버튼은 전원, 이 버튼은 온도"라는 설명만 덧붙이는 거죠. `declare function greet(greeting: string): void;`라고 적으면 TypeScript는 "`greet`라는 함수가 있고, 글자 하나를 받는구나" 하고 알게 돼요. 진짜 코드는 라이브러리에 있고, 선언 파일에는 설명만 있어요. 그래서 설명이 틀리면 TypeScript는 속아 넘어가니 정확히 적어야 해요.
+
+## 용어
+- 선언 파일: 이름이 `.d.ts`로 끝나고 타입 정보만 담은 파일이에요.
+- declare: "이 값은 다른 곳에 이미 있어요"라고 TypeScript에 알리는 키워드예요.
+- 전역 변수: 어디서든 이름만으로 쓸 수 있는 변수예요.
+- namespace: `myLib.makeGreeting`처럼 점으로 접근하는 이름들을 묶는 상자예요.
+- 시그니처: 함수 본문 없이 매개변수와 반환 타입만 적은 줄이에요.
+
+## 언제 보나요
+AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보거나, 타입 없는 스크립트를 쓸 때 "선언을 찾을 수 없다"는 오류를 고치는 코드에서 보게 돼요.', '## 핵심
+- 객체와 속성: 문서의 `myLib`처럼 전역 객체에 함수와 속성이 있으면 `declare namespace myLib { function makeGreeting(s: string): string; let numberOfGreetings: number; }`로 적는다.
+- 오버로드: `getWidget(43)`은 `Widget`, `getWidget("all of them")`은 `Widget[]`를 돌려주면 `declare function getWidget`을 두 줄 적는다.
+- 옵션 객체: `greet({ greeting, duration })`의 인자는 `interface GreetingSettings { greeting: string; duration?: number; color?: string }`로 적는다.
+- 여러 형태 허용: 문자열·문자열을 돌려주는 함수·`Greeter` 인스턴스를 모두 받으면 `type GreetingLike = string | (() => string) | MyGreeter`로 묶는다.
+
+## 작성 순서
+1. 라이브러리 문서와 사용 예를 보고 어떤 이름이 전역에 있는지, 어떻게 부르는지 정리한다.
+2. 값의 종류에 맞는 선언을 고른다: 변수는 `declare var/const/let`, 함수는 `declare function`, 점 접근 묶음은 `declare namespace`, `new`로 만드는 것은 `declare class`.
+3. 인자·옵션 객체의 모양을 `interface`·`type`으로 빼고, 관련 타입은 namespace 안에 모은다.
+
+## 왜 이 순서인가
+선언은 실제 사용 코드를 설명해야 하므로, 사용 예에서 출발해야 "이렇게 부르면 이 타입이 나온다"를 빠짐없이 옮길 수 있다.', '## 설계 의도
+선언 파일은 구현과 타입 정보를 분리해, 이미 배포된 JavaScript를 고치지 않고 TypeScript 사용자에게 타입을 제공한다. 같은 이름의 `declare function`을 여러 줄 적는 것만으로 오버로드를 표현하고, namespace로 점 접근 구조를 그대로 옮기게 한 것도 기존 라이브러리의 모양을 바꾸지 않기 위해서다. 대가는 선언이 실제 동작과 맞는지 컴파일러가 확인하지 못한다는 점이다.
+
+## 다른 선택지
+- 객체 모양은 `interface`로, 여러 타입의 조합은 `type` 별칭으로 적는다. 확장 가능한 설정 객체에는 interface가, 유니언에는 별칭이 맞는다.
+- 관련 타입이 많으면 `declare namespace GreetingLib`로 묶어 전역 이름 충돌을 줄이고, `GreetingLib.Options.Log`처럼 중첩해 정리할 수 있다.
+- 값이 바뀌지 않는 전역이면 `declare var` 대신 `declare const`로 적어 재대입을 막는다.
+
+## 위험
+- 선언이 라이브러리 버전과 어긋나면 타입 검사는 통과하고 실행 중에만 오류가 난다. 라이브러리를 올릴 때 선언도 같이 확인하는 편이 좋다.
+- `declare var`로 적은 전역은 어디서든 쓸 수 있으므로, 실제로는 특정 스크립트가 로드된 뒤에만 있는 값이면 사용 위치를 조심해서 본다.',
+ '// Adapted from https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html (CC BY 4.0)
+// 보통은 types/greeter-lib.d.ts 같은 파일에 선언만 따로 둔다
+
+/** 현재 위젯 개수 (전역 변수) */
+declare var foo: number;
+
+// 전역 함수
+declare function greet(greeting: string): void;
+
+// 점으로 접근하는 객체: namespace
+declare namespace myLib {
+  function makeGreeting(s: string): string;
+  let numberOfGreetings: number;
+}
+
+// 오버로드: 숫자면 하나, 문자열이면 배열
+interface Widget {
+  id: number;
+}
+declare function getWidget(n: number): Widget;
+declare function getWidget(s: string): Widget[];
+
+// 옵션 객체: interface와 선택 속성
+interface GreetingSettings {
+  greeting: string;
+  duration?: number;
+  color?: string;
+}
+declare function showGreeting(setting: GreetingSettings): void;
+
+// 클래스
+declare class Greeter {
+  constructor(greeting: string);
+  greeting: string;
+  showGreeting(): void;
+}
+
+// 타입 정리용 중첩 namespace
+declare namespace GreetingLib.Options {
+  interface Log {
+    verbose?: boolean;
+  }
+}
+
+// --- 아래는 선언을 쓰는 코드 (구현은 라이브러리 스크립트에 있다) ---
+export function useLibrary(options: GreetingLib.Options.Log) {
+  console.log("Half the number of widgets is " + foo / 2);
+  greet("hello, world");
+  const result = myLib.makeGreeting("hello");
+  const one: Widget = getWidget(43);
+  const all: Widget[] = getWidget("all of them");
+  showGreeting({ greeting: "hello world", duration: 4000 });
+  const g = new Greeter("hello");
+  g.showGreeting();
+  return { result, one, all, verbose: options.verbose };
+}',
+ 'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html'),
+
+-- data/seed/concepts/typescript/enum-literal-union.md
+('enum과 리터럴 유니언', 'typescript', 'JUNIOR',
+ 'enum은 이름 붙은 상수 묶음을 정의하는 TypeScript 기능으로, 숫자 enum·문자열 enum·`const enum`이 있다. 같은 일을 `as const` 객체와 리터럴 유니언(`"DRAFT" | "PUBLISHED"`)으로도 할 수 있어 둘 중 고르는 기준을 알아 둔다.',
+ 'enum은 "초안, 공개됨"처럼 정해진 몇 가지 값에 이름을 붙여 묶어 둔 목록이에요. `"DRAFT" | "PUBLISHED"`처럼 글자 값을 나열한 타입으로도 같은 일을 할 수 있어요.', '`enum Status { Draft = "DRAFT" }`는 런타임 객체를 만들고, `type Status = "DRAFT" | "PUBLISHED"`는 타입만 만든다. `const enum`은 사용처에 값을 넣고 객체를 남기지 않으며, `as const` 객체 + `keyof typeof`로 enum을 대신할 수 있다.', 'enum은 이름 공간과 런타임 객체를 함께 주지만 JavaScript에 없는 문법이다. `as const` 객체와 리터럴 유니언은 표준 JavaScript에 맞춰지는 대신, 이름 붙은 멤버 타입 같은 enum 전용 동작을 잃는다.',
+ '## 핵심
+- 숫자 enum은 초기값이 없으면 첫 멤버가 `0`이고, 뒤 멤버는 앞 값에 1씩 더한다. `Up = 1`로 시작하면 `Down`은 `2`다.
+- 문자열 enum은 멤버마다 문자열 리터럴(또는 다른 문자열 enum 멤버)로 초기화해야 하고 자동 증가가 없다. 대신 런타임 값이 읽기 쉽다.
+- enum은 런타임에 실제 객체로 남는다. 숫자 enum에는 값 → 이름 역방향 매핑(`Direction[1] === "Up"`)이 생기지만 문자열 enum에는 생기지 않는다.
+- `const enum`은 컴파일 때 완전히 지워지고 사용하는 자리에 값이 그대로 들어간다. 그래서 계산된 멤버를 가질 수 없다.
+- 문서는 `as const` 객체로 충분하면 enum이 필요 없을 수 있다고 말한다. 이 방식은 코드를 JavaScript 표준에 맞춰 둔다는 장점이 있다.
+
+## 주의
+- enum 키 목록 타입이 필요하면 `keyof Direction` 대신 `keyof typeof Direction`을 쓴다.
+- 숫자 enum의 런타임 값은 `2`처럼 그 자체로 뜻이 잘 드러나지 않는다. 로그·API 응답에 실릴 값이면 문자열 enum이나 문자열 리터럴 유니언을 쓰는 편이 좋다.
+- 선언 파일(`.d.ts`)에 있는 ambient `const enum`을 배포하면 받는 쪽이 `isolatedModules`와 함께 쓸 수 없다.',
+ 'enum은 자판기 버튼과 비슷해요. 자판기에는 "콜라, 사이다, 물"처럼 정해진 버튼만 있고, 없는 음료는 누를 수 없죠. `enum Status { Draft, Published }`라고 쓰면 상태 값이 그 몇 가지로 정해지고, `Status.Draft`처럼 이름으로 골라 써요. 오타가 나면 TypeScript가 바로 알려 줘요. 요즘은 `type Status = "DRAFT" | "PUBLISHED"`처럼 글자 값을 나열한 타입으로도 같은 효과를 내요. 이건 타입 검사에만 쓰이고 실행되는 코드에는 아무것도 남지 않아요.
+
+## 용어
+- enum(열거형): 이름 붙은 상수 값을 묶어 둔 목록이에요.
+- 멤버: enum 안의 값 하나(`Draft`, `Published`)예요.
+- 리터럴 타입: `"DRAFT"`처럼 딱 그 값 하나만 허용하는 타입이에요.
+- 유니언: `|`로 여러 타입 중 하나를 허용하는 타입이에요.
+- 런타임: 코드가 실제로 실행되는 때예요. 타입은 이때 사라져요.
+
+## 언제 보나요
+AI가 만든 코드에서 주문 상태·권한·방향처럼 값이 몇 가지로 정해진 데이터를 다룰 때 `enum`이나 `"A" | "B"` 타입을 보게 돼요.', '## 핵심
+- 숫자 enum: `enum Direction { Up = 1, Down, Left, Right }`이면 `Down`은 `2`, `Right`는 `4`다. 초기값 없는 멤버는 맨 앞이거나, 숫자 상수로 초기화된 멤버 뒤에 와야 한다.
+- 문자열 enum: `enum Status { Draft = "DRAFT", Published = "PUBLISHED" }`. 역방향 매핑이 없다.
+- 리터럴 유니언: `type CardStatus = "DRAFT" | "PUBLISHED"`. 타입만 있고 런타임 객체가 없다.
+- `as const` 객체: `const ODirection = { Up: 0, Down: 1 } as const`와 `typeof ODirection[keyof typeof ODirection]`로 값 유니언 타입을 얻는다.
+
+## 컴파일 결과를 보는 순서
+1. 일반 enum은 이름 → 값, (숫자면) 값 → 이름을 모두 담은 객체로 컴파일된다. 다른 멤버 참조는 속성 접근으로 남고 인라인되지 않는다.
+2. `const enum`은 객체가 사라지고 `Direction.Up`이 쓰인 자리에 값 `0`이 직접 들어간다. 그래서 상수 멤버만 허용한다.
+3. 리터럴 유니언과 `as const`의 타입 부분은 컴파일 뒤 남지 않는다. `as const` 객체 자체는 일반 객체로 남는다.
+
+## 고르는 기준
+런타임에 값 목록을 돌거나 이름으로 접근해야 하면 enum이나 `as const` 객체를, 타입 검사만 필요하면 리터럴 유니언을 고르는 편이 좋다.
+
+## 주의
+- `keyof Status`는 enum 키 유니언이 아니다. `keyof typeof Status`로 `"Draft" | "Published"`를 얻는다.', '## 설계 의도
+enum은 값 공간과 타입 공간에 동시에 이름을 만든다. 멤버가 모두 리터럴이면 각 멤버가 타입이 되고 enum 타입은 멤버의 유니언이 되어, 서로 다른 멤버 비교 같은 버그를 컴파일러가 잡는다. 대가는 JavaScript에 없는 문법이라는 점이다. 문서는 `as const` 객체가 코드를 JavaScript 현재 상태에 맞춰 두고, 나중에 JavaScript에 enum이 생기면 그 문법으로 옮길 수 있다는 점을 가장 큰 장점으로 든다.
+
+## 다른 선택지
+- `const enum`은 생성 코드와 간접 참조 비용을 없애지만, 선언 파일의 ambient const enum을 프로젝트 사이에 공유하면 문제가 생긴다.
+- 문서가 제시하는 대응은 두 가지다. linter로 `const enum`을 아예 금지하거나, `preserveConstEnums`로 일반 enum과 같은 JavaScript를 내보내 ambient const enum을 배포하지 않는 것이다.
+
+## 위험
+- ambient const enum을 배포하면 받는 쪽은 `isolatedModules`와 그 enum 값을 함께 쓸 수 없다.
+- ambient const enum은 런타임 `.js` 파일이 있다는 보장이 없어, 값으로 쓴 import가 남으면 런타임에 해석되지 않는 import 오류가 날 수 있다.',
+ '// Adapted from https://www.typescriptlang.org/docs/handbook/enums.html (CC BY 4.0)
+
+// 숫자 enum: Up = 1부터 1씩 증가 (Down 2, Left 3, Right 4)
+enum Direction {
+  Up = 1,
+  Down,
+  Left,
+  Right,
+}
+const nameOfUp = Direction[Direction.Up]; // 역방향 매핑: "Up"
+
+// 문자열 enum: 런타임 값이 읽기 쉽다. 역방향 매핑은 없다
+enum Status {
+  Draft = "DRAFT",
+  Published = "PUBLISHED",
+}
+type StatusKey = keyof typeof Status; // "Draft" | "Published"
+
+// const enum: 사용처에 값이 들어가고 객체는 남지 않는다
+const enum Level {
+  Low,
+  High,
+}
+const level = Level.High; // 컴파일 결과: const level = 1
+
+// as const 객체 + 값 유니언 타입 (enum 대신)
+const ODirection = {
+  Up: 0,
+  Down: 1,
+  Left: 2,
+  Right: 3,
+} as const;
+type DirectionValue = (typeof ODirection)[keyof typeof ODirection]; // 0 | 1 | 2 | 3
+
+function walk(dir: DirectionValue) {
+  return dir === ODirection.Up ? "위로" : "다른 방향";
+}
+
+// 리터럴 유니언: 타입만 있고 런타임 객체가 없다
+type CardStatus = "DRAFT" | "PUBLISHED";
+
+function publish(status: CardStatus): CardStatus {
+  return status === "DRAFT" ? "PUBLISHED" : status;
+}
+// publish("draft"); // 이렇게 쓰면 오류: "draft"는 CardStatus가 아니다
+
+const key: StatusKey = "Draft";
+console.log(nameOfUp, Status[key], level, walk(ODirection.Down), publish("DRAFT"));',
+ 'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/enums.html'),
 
 -- data/seed/concepts/typescript/everyday-types.md
 ('기본 타입과 타입 추론', 'typescript', 'BEGINNER',
@@ -8837,6 +12821,112 @@ function titleLength(t: string | null): number {
 console.log(upperSafe("ts"), titleLength(title));',
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/basic-types.html'),
 
+-- data/seed/concepts/typescript/ts-functions.md
+('함수 타입 (매개변수·반환·선택 인자)', 'typescript', 'BEGINNER',
+ 'TypeScript는 함수의 매개변수와 반환값에 타입을 붙이고, `(a: string) => void` 같은 함수 타입 표현식으로 콜백의 모양을 적는다. 선택·기본·나머지 매개변수와 오버로드로 여러 방식의 호출을 표현한다.',
+ '함수 타입은 "이 함수는 글자 하나를 받고 아무것도 돌려주지 않아요"처럼 함수의 사용 설명서를 적는 거예요. 잘못된 값을 넣으면 실행 전에 TypeScript가 알려 줘요.', '매개변수에 `name: string`, 반환에 `: void`처럼 타입을 붙이고, 콜백은 `(a: string) => void` 함수 타입 표현식으로 적는다. `x?`·`x = 10`·`...rest: T[]`와 오버로드 시그니처로 여러 호출 방식을 표현한다.', '오버로드는 호출 방식별 반환 타입을 정확히 주지만 구현 시그니처가 밖에서 안 보이고 유니언 인자를 받지 못한다. 그래서 문서는 가능하면 유니언 매개변수를 권한다.',
+ '## 핵심
+- 함수 타입 표현식 `(a: string) => void`는 "string 매개변수 `a` 하나를 받고 반환값이 없는 함수"라는 뜻이다. `type GreetFunction = (a: string) => void`처럼 이름을 붙여 쓸 수 있다.
+- `x?: number`는 선택 매개변수이고 타입은 `number | undefined`가 된다. `x = 10`처럼 기본값을 주면 함수 안에서 `x`는 `number`다.
+- 나머지 매개변수 `...m: number[]`는 다른 매개변수 뒤에 오고, 타입은 `T[]`·`Array<T>`·튜플 형태로 적는다.
+- `void`는 값을 돌려주지 않는 함수의 반환 타입이다. `return`이 없으면 반환 타입이 `void`로 추론된다.
+- 오버로드는 시그니처 여러 개 아래에 호환되는 구현 하나를 두는 방식이다.
+
+## 주의
+- 함수 타입에서 매개변수 이름은 생략할 수 없다. `(string) => void`는 이름이 `string`이고 타입이 `any`인 매개변수로 읽힌다.
+- 콜백 타입에는 그 인자 없이 호출할 생각이 있을 때만 선택 매개변수를 쓴다. `index?`로 적으면 "콜백이 인자 하나로 불릴 수도 있다"는 뜻이 된다.
+- 유니언 매개변수로 표현할 수 있으면 오버로드 대신 유니언을 쓰라고 문서가 권한다.',
+ '함수 타입은 가전제품 사용 설명서와 비슷해요. "220V 전원을 꽂으면 바람이 나와요"처럼, `(a: string) => void`는 "글자 하나를 넣으면 돌려주는 값 없이 일을 해요"라는 설명이에요. 설명서와 다른 값을 넣으면 TypeScript가 코드를 실행하기 전에 빨간 줄로 알려 줘요. 매개변수 이름 뒤에 `?`를 붙이면 "안 넣어도 돼요"라는 뜻이고, `times = 2`처럼 쓰면 안 넣었을 때 2를 써요. `...numbers: number[]`처럼 점 세 개를 붙이면 숫자를 몇 개든 받을 수 있어요.
+
+## 용어
+- 매개변수: 함수가 받는 값에 붙인 이름이에요.
+- 반환값: 함수가 일을 마치고 돌려주는 값이에요.
+- 콜백: 다른 함수에 넘겨서 나중에 불리게 하는 함수예요.
+- void: "돌려주는 값이 없어요"를 뜻하는 반환 타입이에요.
+- 오버로드: 같은 함수를 여러 방식으로 부를 수 있게 사용법을 여러 개 적는 거예요.
+
+## 언제 보나요
+AI가 만든 코드에서 `onClick: (e: MouseEvent) => void` 같은 props 타입이나 `function f(x?: number)` 같은 선언을 보면 함수 타입이에요.', '## 핵심
+- 콜백 매개변수: `function greeter(fn: (a: string) => void)`처럼 받는 함수의 모양을 적는다. 이름이 필요하면 `type GreetFunction`으로 뺀다.
+- 기본값: `function f(x = 10)`에서 `undefined`로 넘어온 인자는 `10`으로 바뀌므로 함수 안에서 `x`는 `number`다.
+- 나머지 매개변수에 타입을 안 적으면 `any`가 아니라 `any[]`로 본다. 반대로 `Math.atan2(...args)`처럼 배열을 펼쳐 넘길 수도 있다.
+- 매개변수 구조 분해는 `function sum({ a, b }: { a: number; b: number })`처럼 타입을 구조 분해 뒤에 적는다.
+
+## 오버로드를 읽는 순서
+1. 위쪽 시그니처들(`makeDate(timestamp: number): Date`, `makeDate(m, d, y): Date`)이 밖에서 부를 수 있는 사용법이다.
+2. 마지막 구현 시그니처는 밖에서 보이지 않고 직접 호출할 수 없다. 그래서 시그니처는 구현 위에 두 개 이상 둔다.
+3. 구현 시그니처는 모든 오버로드와 호환되어야 한다.
+
+## 주의
+- `() => void` 타입 자리에 값을 돌려주는 함수를 넘겨도 오류가 아니고 반환값은 무시된다. `forEach((el) => dst.push(el))`가 되는 이유다.
+- 반대로 `function f(): void`처럼 리터럴 함수 정의에 직접 `void`를 적으면 값을 돌려주면 안 된다.', '## 설계 의도
+함수 타입 표현식은 화살표 함수와 모양을 맞춰, 값과 타입을 같은 문법 감각으로 읽게 했다. 문맥상 `void` 반환 타입이 반환값을 막지 않는 것도 의도된 동작이다. `Array.prototype.push`는 숫자를 돌려주지만 `forEach` 콜백에 그대로 넘길 수 있어야 하기 때문이다.
+
+## 다른 선택지
+- 오버로드와 유니언 매개변수: 오버로드는 호출 방식별 반환 타입을 나누지만, `string | any[]` 값을 넘기면 어느 오버로드에도 맞지 않는다. 문서는 가능하면 유니언을 권한다.
+- 속성이 있는 호출 가능 값은 함수 타입 표현식으로 못 적으니 객체 타입 안에 호출 시그니처 `(someArg: number): boolean`을 쓴다.
+- 임의의 함수를 받기만 하고 호출하지 않으면 `Function`보다 `() => void`가 안전하다. `Function` 값 호출은 `any`를 돌려준다.
+
+## 위험
+- 콜백 타입에 `index?: number`처럼 선택 매개변수를 두면, 구현 쪽은 그 인자가 없을 수 있다고 처리해야 해 불필요한 검사가 생긴다.
+- 매개변수 이름을 빠뜨린 `(string) => void`는 `any` 매개변수로 통과해 타입 검사가 사라진다.',
+ '// Adapted from https://www.typescriptlang.org/docs/handbook/2/functions.html (CC BY 4.0)
+
+// 1) 함수 타입 표현식: 매개변수 이름이 꼭 필요하다
+type GreetFunction = (a: string) => void;
+
+function greeter(fn: GreetFunction) {
+  fn("Hello, World");
+}
+greeter((s) => console.log(s));
+
+// 2) 선택 매개변수와 기본값
+function formatPrice(price: number, currency?: string) {
+  // currency는 string | undefined
+  return `${price}${currency ?? "원"}`;
+}
+function repeat(text: string, times = 2) {
+  // 기본값 덕분에 times는 number
+  return text.repeat(times);
+}
+
+// 3) 나머지 매개변수와 펼쳐 넘기기
+function multiply(n: number, ...m: number[]) {
+  return m.map((x) => n * x);
+}
+const args = [8, 5] as const;
+const angle = Math.atan2(...args);
+
+// 4) void 반환: 문맥상 void 콜백은 값을 돌려줘도 무시된다
+function logAll(items: string[]): void {
+  items.forEach((item) => console.log(item));
+}
+const src = [1, 2, 3];
+const dst = [0];
+src.forEach((el) => dst.push(el));
+
+// 5) 오버로드: 시그니처 두 개 + 밖에서 보이지 않는 구현 하나
+function makeDate(timestamp: number): Date;
+function makeDate(m: number, d: number, y: number): Date;
+function makeDate(mOrTimestamp: number, d?: number, y?: number): Date {
+  if (d !== undefined && y !== undefined) {
+    return new Date(y, mOrTimestamp, d);
+  }
+  return new Date(mOrTimestamp);
+}
+const d1 = makeDate(12345678);
+const d2 = makeDate(5, 5, 5);
+// makeDate(1, 3); // 이렇게 쓰면 오류: 인자 2개를 받는 오버로드가 없다
+
+// 유니언 매개변수로 충분하면 오버로드 대신 쓴다
+function len(x: any[] | string) {
+  return x.length;
+}
+
+console.log(formatPrice(1000), repeat("ab"), multiply(10, 1, 2), angle, d1, d2, len("hi"));
+logAll(["a", "b"]);',
+ 'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/functions.html'),
+
 -- data/seed/concepts/typescript/ts-generics.md
 ('TypeScript 제네릭', 'typescript', 'JUNIOR',
  '제네릭은 함수·인터페이스·클래스가 다룰 타입을 `<Type>` 매개변수로 받아, 여러 타입에 쓰면서도 입력과 출력 타입의 연결을 잃지 않게 한다. `any`로 받으면 사라지는 타입 정보를 지킨다.',
@@ -8944,6 +13034,78 @@ s.push(1);
 console.log(identityAny(1), a, b, res.data[0].name, s.pop());',
  'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/docs/handbook/2/generics.html'),
 
+-- data/seed/concepts/typescript/tsconfig.md
+('tsconfig.json 기본', 'typescript', 'JUNIOR',
+ '`tsconfig.json`은 그 디렉터리가 TypeScript 프로젝트의 루트(root)임을 나타내고, 컴파일할 파일(`files`·`include`·`exclude`)과 컴파일러 옵션(`compilerOptions`)을 정하는 파일이다. `extends`에 다른 설정 파일 경로를 적으면 그 기반 설정(base)을 먼저 읽고 현재 파일의 값으로 덮어쓴다.',
+ '`tsconfig.json`은 TypeScript에게 "이 폴더가 프로젝트예요, 이 파일들을 이런 규칙으로 변환해 주세요"라고 알려 주는 설정표예요. 프로젝트 맨 위 폴더에 둬요.', '`files`는 파일 허용 목록(allowlist), `include`는 포함할 파일 패턴, `exclude`는 `include`를 해석할 때 건너뛸 패턴이다. `compilerOptions`에 `outDir`·`noEmit` 같은 옵션을 적고, `extends`는 기반 설정 파일을 먼저 읽은 뒤 현재 값으로 덮는다.', '설정을 파일 하나로 모으고 `extends`로 공통 기반을 물려받게 해, 프로젝트 설정은 자기만의 선택에 집중하게 한다. 대신 상속 규칙(경로 기준·배열 덮어쓰기)을 모르면 의도와 다른 파일 목록이 만들어지기 쉽다.',
+ '## 핵심
+- `files`는 프로그램에 포함할 파일의 허용 목록(allowlist)이다. 목록의 파일을 하나라도 찾지 못하면 오류가 난다.
+- `include`는 프로그램에 포함할 파일 이름·패턴 배열이고, `tsconfig.json`이 있는 디렉터리 기준으로 해석한다. `include`와 `exclude`는 와일드카드 문자로 glob 패턴을 만들 수 있다.
+- `exclude`는 `include`를 해석할 때 건너뛸 패턴이다. 기본값은 `node_modules`·`bower_components`·`jspm_packages`와 `outDir`이다.
+- `extends`는 상속할 다른 설정 파일 경로를 받아, 그 기반 파일(base)의 설정을 먼저 읽고 현재 파일의 값으로 덮는다.
+- `compilerOptions`에는 `outDir`·`rootDir`·`sourceMap`·`noEmit` 같은 컴파일러 옵션을 적는다. `strict` 계열은 `typescript/strict-mode` 카드에서 다룬다.
+
+## 주의
+- `exclude`는 `include`가 찾는 파일만 바꾼다. 제외한 파일도 `import`·`types`·`/// <reference`·`files`로 들어오면 컴파일에 포함된다.
+- `extends`로 상속하는 쪽에 `files`·`include`·`exclude`를 적으면 기반 설정의 값을 덮어쓴다.',
+ '`tsconfig.json`은 요리 레시피 카드와 비슷해요. 어떤 재료(파일)를 쓸지, 어떤 방식으로 조리(변환)할지를 적어 두면, 누가 요리하든 같은 결과가 나와요. 이 파일이 있는 폴더가 TypeScript 프로젝트의 맨 위 폴더가 돼요. `include`에는 프로그램에 넣을 파일 패턴을, `exclude`에는 `include`가 찾은 파일 중 건너뛸 패턴을 적어요. `compilerOptions`에는 결과 `.js` 파일을 내보낼 폴더(`outDir`)나 소스맵 파일을 만들지(`sourceMap`) 같은 규칙을 적어요. `extends`에 다른 설정 파일 경로를 적으면 그 설정을 먼저 불러오고, 이 파일에 적은 값으로 덮어써요.
+
+## 용어
+- 컴파일: TypeScript 코드를 JavaScript 코드로 바꾸는 일이에요.
+- tsc: TypeScript 컴파일러를 실행하는 명령이에요.
+- 컴파일러 옵션: 어떻게 바꿀지 정하는 세부 규칙이에요.
+- 패턴: `src/**/*`처럼 여러 파일을 한 번에 가리키는 표기예요.
+- 상속: `extends`로 기반 설정(base)을 물려받고, 바꿀 값만 이 파일에 다시 적는 방식이에요.
+
+## 언제 보나요
+AI가 만든 Vue·React·Node 프로젝트의 맨 위 폴더에서 `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json` 같은 파일을 보게 돼요.', '## 순서
+1. `extends`가 있으면 기반 파일(base)의 설정을 먼저 읽고, 상속하는 파일의 값으로 덮는다. 설정 파일 안의 상대 경로는 그 경로가 적힌 설정 파일 기준으로 해석한다.
+2. `files`와 `include`로 파일 목록을 만들고, `include` 결과에서 `exclude` 패턴을 뺀다.
+3. 그 파일들이 `import`하는 파일도 프로그램(program)에 들어간다.
+
+## 왜 이 순서인가
+`exclude`가 2단계에서 `include` 결과에만 적용되므로, 3단계의 `import`로 들어온 파일은 막지 못한다. 테스트 파일을 빌드에서 완전히 빼려면 그 파일을 `import`하는 곳이 없는지도 확인한다.
+
+## 자주 쓰는 compilerOptions
+- `outDir`: `.js`(그리고 `.d.ts`·`.js.map`)를 내보낼 디렉터리. 원래 소스 파일의 디렉터리 구조는 그대로 유지된다.
+- `rootDir`: 출력 디렉터리 구조의 기준. 어떤 파일이 컴파일되는지에는 영향을 주지 않는다.
+- `noEmit`: JavaScript 소스 코드·소스맵·선언 파일 같은 컴파일러 결과물을 만들지 않는다. Babel·swc 같은 다른 도구가 변환을 맡고 TypeScript는 타입 검사와 에디터 지원만 할 때 쓴다.
+- `module`: 모듈 시스템. 문서는 번들링할 코드에 `preserve`나 `esnext`를 권한다.', '## 설계 의도
+플랫폼과 버전별 기준 설정(baseline)은 커뮤니티가 모은 `tsconfig/bases`에 있으니, 이를 물려받고 프로젝트 설정에는 자기만의 선택만 적는 편이 좋다. 대가는 상속 규칙을 알아야 결과를 예측할 수 있다는 점이다. 상속하는 쪽의 `files`·`include`·`exclude`는 기반 설정 값을 덮어쓰고, 최상위 속성 중 `references`만 상속에서 빠진다.
+
+## 다른 선택지
+- 파일 수가 적고 고정이면 `files` 허용 목록이, 디렉터리 단위로 늘어나면 `include` 패턴이 맞는다.
+- Babel·swc 같은 다른 도구가 변환을 맡으면 `noEmit`을 켜고, TypeScript는 에디터 통합과 타입 검사 도구로만 쓸 수 있다.
+
+## 위험
+- 설정 파일끼리 순환하는 `extends`는 허용되지 않는다.
+- `rootDir`는 `include`·`exclude`·`files`와 상호작용하지 않아서, 바꿔도 컴파일 대상은 줄지 않는다. 대상은 `include`·`exclude`·`files`로 정하는 편이 좋다.',
+ '# 프로젝트 루트: tsconfig.base.json(공통) + tsconfig.json(이 프로젝트)
+npx tsc                          # 입력 파일 없이: tsconfig.json을 찾아 쓴다
+npx tsc -p tsconfig.build.json   # 다른 설정 파일을 직접 지정
+npx tsc src/index.ts             # 입력 파일을 주면 tsconfig.json은 무시된다
+
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "sourceMap": true,
+    "removeComments": true,
+    "skipLibCheck": true
+  }
+}
+
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["**/*.spec.ts"]
+}',
+ 'PUBLISHED', 'SEED', 'https://www.typescriptlang.org/tsconfig/'),
+
 -- data/seed/concepts/typescript/type-assertion.md
 ('타입 단언과 non-null 단언 (as·!)', 'typescript', 'JUNIOR',
  '타입 단언(`as`)은 개발자가 컴파일러보다 값의 타입을 더 잘 알 때 그 타입으로 다루라고 알리는 문법이고, `!`는 값이 null·undefined가 아니라고 알린다. 둘 다 실행 중 검사가 없다.',
@@ -8957,7 +13119,7 @@ console.log(identityAny(1), a, b, res.data[0].name, s.pop());',
 
 ## 주의
 - 단언은 컴파일할 때 지워지고 실행 중 검사가 없다. 틀린 단언이어도 예외나 `null`이 생기지 않는다.
-- AI 코드에서 흔한 `as any as T` 이중 단언은 단언 규칙까지 우회한다. 정말 필요한 곳인지 확인한다.
+- `as any as T`처럼 두 번 단언하면 단언 규칙까지 우회하게 된다. 이런 코드를 보면 정말 필요한 곳인지 확인한다.
 - `!`도 실행 중 효과가 없으므로, 값이 null일 수 없다고 확실할 때만 쓴다.',
  '타입 단언은 상자의 이름표를 손으로 고쳐 붙이는 것과 같아요. 상자에 ''물건''이라고만 적혀 있을 때, 열어 본 사람이 ''이건 컵''이라고 고쳐 적으면 다들 컵으로 믿죠. 하지만 아무도 다시 열어 보지 않아서, 잘못 적으면 그 실수가 그대로 남아요.
 
@@ -9237,6 +13399,90 @@ console.log(saved.title, labels.done, preview);',
 
 -- ───────────── react ─────────────
 
+-- data/seed/concepts/react/conditional-rendering.md
+('조건부 렌더링', 'react', 'BEGINNER',
+ '조건부 렌더링은 조건에 따라 다른 JSX를 보여 주거나 빼는 방법이다. React는 따로 문법을 두지 않고 `if`, 삼항 연산자 `? :`, 논리 AND `&&` 같은 JavaScript 문법으로 분기한다.',
+ '조건부 렌더링은 "챙긴 물건에는 체크 표시, 안 챙긴 물건은 그냥 이름만"처럼 조건에 따라 화면에 보여 줄 것을 바꾸는 방법이에요. 평소 쓰는 JavaScript의 if나 연산자로 골라요.', '`if`와 `return`, `cond ? <A /> : <B />`, `cond && <A />`, `null` 반환으로 조건에 따라 JSX를 고르거나 뺀다. `&&` 왼쪽이 숫자 0이면 0이 그대로 화면에 그려진다.', 'React는 조건 분기를 JavaScript 제어 흐름에 맡겨, 변수와 함수로 마크업을 정리할 수 있게 했다. 대신 쓰는 방법이 여러 가지라 짧은 연산자를 겹쳐 쓰면 마크업이 지저분해지기 쉽다.',
+ '## 핵심
+- `if`문과 `return`으로 조건마다 다른 JSX 트리를 돌려줄 수 있다.
+- 아무것도 그리지 않으려면 컴포넌트에서 `null`을 반환한다. 다만 이 컴포넌트를 쓰는 개발자를 놀라게 할 수 있어서, 보통은 부모 JSX에서 그 컴포넌트를 넣거나 빼는 편을 고른다.
+- `{cond ? <A /> : <B />}`는 조건이 참이면 `<A />`, 거짓이면 `<B />`를 그린다.
+- `{cond && <A />}`는 조건이 참이면 `<A />`, 거짓이면 아무것도 그리지 않는다. React는 `false`를 `null`·`undefined`처럼 JSX 트리의 빈자리로 본다.
+- 분기가 길어지면 `let` 변수에 JSX를 먼저 담고 `{content}`처럼 중괄호로 넣는다.
+
+## 주의
+- `&&` 왼쪽에 숫자를 그대로 두면 안 된다. 왼쪽이 `0`이면 식 전체가 `0`이 되어 화면에 0이 그려진다. `count > 0 && ...`처럼 왼쪽을 불리언으로 만들어 쓴다.
+- 삼항을 겹겹이 중첩하면 읽기 어려워진다. 자식 컴포넌트로 빼거나 `if`와 변수로 바꾸기를 권한다.',
+ '여행 짐 목록을 떠올려 보세요. 이미 챙긴 물건 옆에는 ✅를 붙이고, 아직 안 챙긴 물건은 이름만 적어요. 이렇게 상황에 따라 화면에 다른 내용을 보여 주는 것이 조건부 렌더링이에요.
+
+React에는 조건 분기를 위한 특별한 문법이 없어요. 컴포넌트는 JavaScript 함수이기 때문에 `if`문, `? :`, `&&`를 그대로 써서 어떤 JSX를 돌려줄지 골라요. 아무것도 보여 주고 싶지 않으면 `null`을 돌려주면 돼요.
+
+한 가지 조심할 점이 있어요. `{count && <p>새 메시지</p>}`에서 `count`가 0이면 화면에 숫자 0이 나타나요. `{count > 0 && ...}`처럼 참·거짓으로 바꿔서 쓰면 안전해요.
+
+## 용어
+- JSX: JavaScript 안에서 HTML처럼 화면 구조를 적는 문법이에요.
+- 삼항 연산자: `조건 ? 참일 때 : 거짓일 때` 모양의 짧은 if/else예요.
+- `&&`(논리 AND): 왼쪽이 참일 때만 오른쪽 값을 돌려주는 연산자예요.
+- `null`: "아무것도 없음"을 뜻하는 값이에요. 컴포넌트가 돌려주면 그 자리에 아무것도 그려지지 않아요.
+
+로그인했는지에 따라 버튼을 바꾸거나, 목록이 비었을 때 안내 문구를 보여 주는 코드에서 만나게 돼요.', '## 핵심
+- `if (isPacked) { return <li>{name} ✅</li>; } return <li>{name}</li>;`처럼 `if`와 `return`으로 컴포넌트 전체를 분기할 수 있다.
+- 일부만 다르면 `{isPacked ? name + '' ✅'' : name}`처럼 JSX 안에 삼항을 넣는다. `className`을 두 곳에서 고쳐야 하는 중복이 줄어든다.
+- `let content = name;`으로 기본값을 두고 `if`에서 다시 대입한 뒤 `{content}`로 넣는 방식은 글자뿐 아니라 임의의 JSX에도 쓸 수 있다.
+
+## 순서
+- `&&` 식은 먼저 왼쪽을 불리언으로 바꿔 조건을 검사한다.
+- 왼쪽이 참이면 식의 값은 오른쪽 JSX가 된다. 거짓이면 식 전체가 `false`가 되고, React는 `false`를 `null`·`undefined`와 같은 빈자리로 보고 아무것도 그리지 않는다.
+- 왼쪽이 `0`이면 식의 값이 `0` 자체가 된다. `0`은 빈자리가 아니라 숫자라서 React는 0을 그린다. 그래서 `messageCount > 0 && ...`처럼 왼쪽을 불리언으로 만든다.
+
+## 주의
+- `if`로 다른 `<li>`를 돌려주는 코드와 삼항을 쓰는 코드는 서로 다른 "인스턴스"를 만들지 않는다. JSX 요소는 상태를 가지지 않는 가벼운 설명(청사진)이라 두 코드는 완전히 같다.
+- 중첩된 조건 마크업이 많아지면 자식 컴포넌트로 추출하기를 권한다.', 'React는 조건 분기를 템플릿 전용 문법 대신 JavaScript의 `if`·`return`·연산자에 맡겼다. 마크업도 코드의 일부이므로 복잡한 표현식은 변수와 함수로 정리할 수 있다는 것이 문서의 설명이다.
+
+방법을 고르는 기준은 이렇다. 컴포넌트 전체가 달라지면 `if`와 `return`, 작은 차이는 삼항, 보이거나 안 보이기만 하면 `&&`가 어울린다. 짧은 연산자가 오히려 코드를 읽기 어렵게 만들면 `if`와 `let` 변수로 돌아간다. 문서도 이런 단축 표현은 흔하지만 반드시 써야 하는 것은 아니라고 말한다.
+
+`null`을 반환하는 컴포넌트는 렌더링하는 쪽에서 보면 아무것도 나오지 않아 놀랄 수 있다. 그래서 보통은 자식이 스스로 사라지게 하기보다 부모 JSX에서 넣고 빼는 쪽을 고른다.
+
+`if`로 다른 JSX를 돌려주든 삼항을 쓰든 결과는 같다. JSX 요소는 상태를 가진 인스턴스가 아니라 설명일 뿐이기 때문이다. 상태가 어떻게 유지되는지는 문서의 "Preserving and Resetting State"가 다룬다.',
+ '// Adapted from https://react.dev/learn/conditional-rendering (CC BY 4.0)
+function Item({ name, isPacked, isHidden }) {
+  // 1) 아무것도 그리지 않을 때는 null을 반환한다
+  if (isHidden) {
+    return null;
+  }
+  // 2) 기본값을 변수에 두고 조건에 맞으면 다른 JSX로 바꾼다
+  let content = name;
+  if (isPacked) {
+    content = <del>{name + '' ✅''}</del>;
+  }
+  return <li className="item">{content}</li>;
+}
+
+function Inbox({ messageCount }) {
+  return (
+    <div>
+      {/* 이렇게 쓰면 0일 때 화면에 0이 보인다: {messageCount && <p>새 메시지</p>} */}
+      {messageCount > 0 && <p>새 메시지 {messageCount}개</p>}
+      {/* 3) 삼항: 참이면 앞, 거짓이면 뒤를 그린다 */}
+      {messageCount > 0 ? <button>모두 읽기</button> : <span>새 메시지 없음</span>}
+    </div>
+  );
+}
+
+export default function PackingList() {
+  return (
+    <section>
+      <Inbox messageCount={0} />
+      <ul>
+        <Item name="우주복" isPacked={true} isHidden={false} />
+        <Item name="헬멧" isPacked={false} isHidden={false} />
+        <Item name="지난 메모" isPacked={true} isHidden={true} />
+      </ul>
+    </section>
+  );
+}',
+ 'PUBLISHED', 'SEED', 'https://react.dev/learn/conditional-rendering'),
+
 -- data/seed/concepts/react/controlled-input.md
 ('이벤트 처리와 제어 입력', 'react', 'BEGINNER',
  '제어 입력은 `<input>`의 값을 state가 정하고 `onChange`에서 그 state를 고치는 방식이다. 입력값을 화면 어디서나 쓰고 검증하기 쉬워지며, 폼 제출은 `onSubmit`에서 처리한다.',
@@ -9482,6 +13728,171 @@ export default function App() {
 }',
  'PUBLISHED', 'SEED', 'https://react.dev/learn/writing-markup-with-jsx'),
 
+-- data/seed/concepts/react/lazy-suspense.md
+('lazy와 Suspense 코드 분할', 'react', 'JUNIOR',
+ '`lazy`는 컴포넌트 코드를 처음 렌더링할 때까지 불러오지 않고 미루는 React API다. `lazy(() => import(''./X.js''))`로 선언하고, 불러오는 동안 보여 줄 화면은 `<Suspense fallback>`으로 정한다.',
+ 'lazy는 "필요할 때 가져오기" 기능이에요. 화면에 처음 나올 때가 되어서야 그 컴포넌트 코드를 불러오고, 기다리는 동안에는 Suspense가 로딩 화면을 대신 보여 줘요.', '`lazy(load)`는 `load`가 돌려준 Promise의 `.default`를 첫 렌더링 시점에 불러와 그리는 컴포넌트를 만든다. 불러오는 동안은 suspend되므로 `<Suspense fallback>`으로 로딩 UI를 정한다.', '`lazy`는 컴포넌트 코드를 처음 렌더링할 때까지 미뤄 필요할 때만 불러오게 하는 대신, 로딩 상태를 `<Suspense>`로, 실패를 Error Boundary로 따로 다뤄야 하고 default export와 동적 `import()` 지원이 필요하다.',
+ '## 핵심
+- `const MarkdownPreview = lazy(() => import(''./MarkdownPreview.js''));`처럼 컴포넌트 밖, 모듈 최상위에서 선언한다.
+- `load` 함수는 Promise(또는 `then`이 있는 thenable)를 반환해야 하고, 그 결과의 `.default`가 React 컴포넌트여야 한다. 그래서 불러올 컴포넌트는 default export로 내보낸다.
+- 코드를 아직 불러오는 중에 렌더링하면 그 컴포넌트는 중단(suspend)된다. lazy 컴포넌트나 그 부모를 `<Suspense fallback={<Loading />}>`로 감싸면 그동안 `fallback`이 대신 보인다.
+- Promise와 그 결과는 캐시되므로 React는 `load`를 두 번 이상 부르지 않는다.
+
+## 주의
+- 컴포넌트 안에서 `lazy`를 선언하면 다시 렌더링할 때마다 state가 모두 초기화된다. 선언은 언제나 모듈 최상위에 둔다.
+- 불러오기에 실패해 Promise가 거부되면 React는 그 이유를 throw하고, 가장 가까운 Error Boundary가 처리한다.
+- 동적 `import()`는 번들러나 프레임워크의 지원이 필요할 수 있다.',
+ '도서관에서 책을 빌린다고 생각해 보세요. 읽을 책을 모두 한꺼번에 빌리지 않고, 지금 읽을 책만 빌린 뒤 다른 책은 필요할 때 가지러 가요. 기다리는 동안에는 "가져오는 중" 안내판을 세워 두고요.
+
+`lazy`가 이 역할을 해요. 평소에는 `import MarkdownPreview from ''./MarkdownPreview.js''`처럼 미리 불러오지만, `lazy(() => import(''./MarkdownPreview.js''))`로 바꾸면 그 컴포넌트가 화면에 처음 나올 때 코드를 불러와요. 이때 `<Suspense fallback={<Loading />}>`로 감싸 두면 불러오는 동안 `Loading`이 대신 보여요.
+
+한 번 불러온 코드는 기억해 두기 때문에, 다음에 다시 보여 줄 때는 로딩 화면 없이 바로 나와요.
+
+## 용어
+- 코드 분할: 앱 코드를 한 덩어리로 내려받지 않고 필요한 부분을 나눠 나중에 불러오는 방식이에요.
+- 동적 `import()`: 실행 중에 필요한 순간 파일을 불러오는 JavaScript 문법이에요. Promise를 돌려줘요.
+- Promise: "나중에 결과가 올 것"을 나타내는 JavaScript 값이에요.
+- fallback: 진짜 내용이 준비되기 전까지 대신 보여 주는 화면이에요.
+- default export: 파일에서 `export default`로 내보낸 대표 값이에요.
+
+미리보기 창, 큰 차트, 관리자 화면처럼 처음부터 보이지 않는 화면을 나중에 불러오는 코드에서 보게 돼요.', '## 순서
+- 1단계: 모듈 최상위에서 `lazy(() => import(''./MarkdownPreview.js''))`로 선언한다. 이때는 아직 `load`를 부르지 않는다.
+- 2단계: 그 컴포넌트를 처음 렌더링하려 할 때 React가 `load`를 부르고 Promise가 끝나기를 기다린다. 그동안 컴포넌트는 suspend된다.
+- 3단계: 가장 가까운 `<Suspense>`의 `fallback`이 그 자리에 보인다.
+- 4단계: Promise가 이행되면 React가 결과의 `.default`를 컴포넌트로 렌더링한다. 거부되면 가장 가까운 Error Boundary로 넘어간다.
+- 왜 이 순서인가: `load`를 처음 렌더링할 때까지 부르지 않아야 화면에 나오지 않는 컴포넌트의 코드를 내려받지 않는다.
+
+## 핵심
+- `load`는 인자를 받지 않는다. 반환한 Promise와 그 결과가 캐시되어 `load`는 한 번만 호출된다.
+- `.default`에는 함수 컴포넌트, `memo`, `forwardRef` 컴포넌트 같은 유효한 컴포넌트 타입이 와야 한다.
+- `<Suspense>`는 lazy 컴포넌트 자체를 감싸도 되고 그 부모를 감싸도 된다.
+
+## 주의
+- `function Editor() { const Preview = lazy(...); }`처럼 컴포넌트 안에서 선언하면 다시 렌더링할 때마다 state가 초기화된다. 선언을 모듈 최상위로 옮긴다.
+- 불러올 컴포넌트를 named export로만 내보냈다면 `.default`가 없다. default export로 내보낸다.', '`lazy`는 정적 `import` 대신 동적 `import()`를 감싸 컴포넌트 코드를 처음 렌더링할 때까지 미룬다. 로딩은 컴포넌트가 suspend되는 방식으로 표현되어, 로딩 표시는 `<Suspense>` 경계가, 실패 처리는 Error Boundary가 맡는다. 컴포넌트 자신이 로딩·오류 분기를 들고 있지 않아도 되는 대신, 두 경계를 트리 어디에 둘지 정해야 한다.
+
+`<Suspense>` 경계는 lazy 컴포넌트 하나만 감쌀 수도, 그 부모를 넓게 감쌀 수도 있다. 어느 범위를 로딩 표시로 묶을지는 화면 설계에 따라 고르는 편이 좋다. 로딩 상태를 다루는 자세한 방법은 `<Suspense>` 문서가 따로 설명한다.
+
+`load`가 반환한 Promise와 결과는 캐시된다. 그래서 문서 예제에서 미리보기를 껐다 다시 켜면 로딩 상태 없이 바로 보인다. 반대로 컴포넌트 안에서 `lazy`를 선언하면 다시 렌더링할 때마다 state가 모두 초기화된다는 위험이 문서에 적혀 있다. 그래서 문서는 lazy 컴포넌트를 언제나 모듈 최상위에 선언하라고 한다.
+
+제약도 있다. 동적 `import()`는 번들러나 프레임워크 지원이 필요할 수 있고, 불러올 모듈은 컴포넌트를 default export로 내보내야 한다.',
+ '// Adapted from https://react.dev/reference/react/lazy (CC BY 4.0)
+import { useState, Suspense, lazy } from ''react'';
+import Loading from ''./Loading.js'';
+
+// 모듈 최상위에서 선언한다. MarkdownPreview.js는 컴포넌트를 default export로 내보낸다
+const MarkdownPreview = lazy(() => import(''./MarkdownPreview.js''));
+
+export default function MarkdownEditor() {
+  // 이렇게 쓰면 안 됨: 여기서 lazy(...)를 선언하면 렌더링마다 state가 초기화된다
+  const [showPreview, setShowPreview] = useState(false);
+  const [markdown, setMarkdown] = useState(''Hello, **world**!'');
+
+  return (
+    <>
+      <textarea value={markdown} onChange={(e) => setMarkdown(e.target.value)} />
+      <label>
+        <input
+          type="checkbox"
+          checked={showPreview}
+          onChange={(e) => setShowPreview(e.target.checked)}
+        />
+        미리보기
+      </label>
+      <hr />
+      {showPreview && (
+        // 처음 체크할 때 코드를 불러오고, 그동안 Loading이 보인다
+        <Suspense fallback={<Loading />}>
+          <h2>미리보기</h2>
+          <MarkdownPreview markdown={markdown} />
+        </Suspense>
+      )}
+    </>
+  );
+}',
+ 'PUBLISHED', 'SEED', 'https://react.dev/reference/react/lazy'),
+
+-- data/seed/concepts/react/lifting-state-up.md
+('상태 끌어올리기 (컴포넌트 간 상태 공유)', 'react', 'BEGINNER',
+ '두 컴포넌트의 state가 언제나 함께 바뀌어야 할 때, 각자의 state를 지우고 가장 가까운 공통 부모로 옮긴 뒤 props로 내려 주는 방법이다. 이를 상태 끌어올리기(lifting state up)라고 한다.',
+ '형제 컴포넌트가 같은 값을 함께 써야 할 때, 그 값을 둘의 부모에게 맡기고 부모가 나눠 주게 하는 방법이에요. 아이들이 각자 메모하지 않고 부모 한 사람이 기록을 들고 있는 셈이에요.', '자식의 `useState`를 지우고 공통 부모에 state를 둔 뒤, 값은 `isActive={activeIndex === 0}`처럼, 바꾸는 방법은 `onShow={() => setActiveIndex(0)}`처럼 props로 내려 준다.', 'state를 공통 부모로 올려 여러 자식을 조율할 수 있게 하는 대신, 자식은 제어 컴포넌트가 되어 부모가 props로 모든 것을 설정해야 한다. 비제어는 쓰기 쉽지만 함께 조율하기 어렵다.',
+ '## 핵심
+- 세 단계로 한다. 자식에서 state를 지우고, 공통 부모에서 하드코딩한 값을 props로 넘겨 보고, 마지막으로 부모에 state를 두고 이벤트 핸들러와 함께 내려 준다.
+- 자식은 부모의 state를 직접 바꿀 수 없다. 부모가 `onShow={() => setActiveIndex(0)}`처럼 바꾸는 함수를 prop으로 내려 줘야 자식이 부모 state를 바꿀 수 있다.
+- 끌어올리면 저장하는 값의 모양이 바뀌기도 한다. 패널마다 `isActive` 불리언을 두는 대신 부모가 `activeIndex` 숫자 하나로 "어느 패널이 열렸나"를 기억하면 한 번에 하나만 열리게 된다.
+- state 조각마다 그것을 "소유"하는 컴포넌트를 하나 정한다. 이를 단일 진실 공급원(single source of truth)이라고 한다.
+
+## 주의
+- 공유해야 하는 state를 여러 컴포넌트에 복제하지 말고, 공통 부모로 끌어올려 필요한 자식에게 내려 준다.
+- 단일 진실 공급원은 모든 state를 한곳에 모으라는 뜻이 아니다. state 조각마다 담당 컴포넌트가 정해져 있다는 뜻이다.',
+ '교실의 두 모둠이 각자 "지금 발표하는 모둠" 메모를 들고 있다고 해 봐요. 두 메모가 어긋나면 두 모둠이 동시에 발표하겠죠. 선생님 한 사람이 "지금은 1모둠"이라고 기록하고 알려 주면 어긋날 일이 없어요. 상태 끌어올리기가 바로 이 방법이에요.
+
+React에서는 각 컴포넌트가 자기 state를 가지고, 서로의 state는 모르는 독립적인 상태예요. 그래서 패널 두 개 중 하나만 열리게 하고 싶으면, 각 패널의 state를 지우고 둘을 감싸는 부모 컴포넌트에 state를 하나 둬요. 부모는 "열려 있는지"를 props로 내려 주고, 버튼을 눌렀을 때 부를 함수도 함께 내려 줘요.
+
+## 용어
+- state: 컴포넌트가 기억하는 값이에요. 바뀌면 화면이 다시 그려져요.
+- props: 부모가 자식에게 넘겨주는 값이에요. 자식은 받기만 해요.
+- 공통 부모: 함께 움직여야 하는 두 컴포넌트를 모두 감싸는 가장 가까운 위쪽 컴포넌트예요.
+- 이벤트 핸들러: 클릭 같은 일이 생겼을 때 실행되는 함수예요.
+
+아코디언 메뉴, 서로 맞춰 바뀌는 입력창 두 개, 검색어로 목록 걸러 내기처럼 여러 컴포넌트가 같은 값을 봐야 하는 화면에서 만나게 돼요.', '## 순서
+- 1단계: 자식(`Panel`)에서 `const [isActive, setIsActive] = useState(false);`를 지우고 `isActive`를 props 목록에 추가한다. 이제 `Panel`은 `isActive`를 스스로 정하지 못한다.
+- 2단계: 두 자식의 가장 가까운 공통 부모(`Accordion`)를 찾아 `isActive={true}`처럼 하드코딩한 값을 넘겨 화면이 props대로 바뀌는지 확인한다.
+- 3단계: 부모에 `const [activeIndex, setActiveIndex] = useState(0);`를 두고 `isActive={activeIndex === 0}`, `onShow={() => setActiveIndex(0)}`를 내려 준다. 자식의 버튼은 `onClick={onShow}`를 쓴다.
+- 왜 이 순서인가: 먼저 자식이 props만으로 그려지는지 확인한 뒤 state를 붙이면, 값의 주인이 부모 하나라는 점이 분명해진다.
+
+## 핵심
+- `Accordion`의 `activeIndex`가 0이면 첫 패널이 `isActive = true`를 받고, 1로 바뀌면 두 번째 패널이 받는다.
+- 이벤트 핸들러를 내려 주면 자식이 부모 state를 바꿀 수 있다. 자식은 `setActiveIndex`를 직접 볼 수 없다.
+
+## 주의
+- 자식에서 state를 지운 뒤에도 `setIsActive(true)` 호출이 남아 있으면 정의되지 않은 함수를 부르게 된다. 3단계에서 `onShow` 같은 prop으로 바꾼다.
+- 공유할 state를 두 자식에 복제하면 둘이 어긋날 수 있다. 공통 부모로 끌어올려 한 곳에서 내려 준다.', '이 문서는 컴포넌트를 제어(controlled)와 비제어(uncontrolled)로 나눠 보는 관점을 준다. 자기 state를 가진 컴포넌트는 부모가 그 값에 영향을 줄 수 없어 비제어라고 부르고, 중요한 정보가 props로 정해지면 제어라고 부른다.
+
+비제어 컴포넌트는 부모가 설정할 것이 적어 쓰기 쉽지만, 여러 개를 서로 맞춰 움직이게 하기는 어렵다. 제어 컴포넌트는 가장 유연한 대신 부모가 props로 동작을 모두 정해야 한다. 실제 컴포넌트는 보통 state와 props가 섞여 있으므로, 이 둘은 엄격한 기술 용어라기보다 설계를 말할 때 쓰는 구분이다.
+
+컴포넌트를 쓸 때 어떤 정보를 props로 제어하고 어떤 정보를 state로 둘지 정해야 하지만, 나중에 리팩터링으로 바꿀 수 있다. 앱을 만드는 동안 state를 아래로 내리거나 다시 위로 올리는 일은 자연스러운 과정이다.
+
+state가 사는 위치도 다양하다. 입력창처럼 트리 아래쪽 컴포넌트 가까이에 사는 state가 있고, 앱 위쪽에 사는 state도 있다. 클라이언트 라우팅 라이브러리도 보통 현재 경로를 React state에 두고 props로 내려 주는 방식으로 구현된다.',
+ '// Adapted from https://react.dev/learn/sharing-state-between-components (CC BY 4.0)
+import { useState } from ''react'';
+
+export default function Accordion() {
+  // 공통 부모가 "어느 패널이 열렸나"를 소유한다 (단일 진실 공급원)
+  const [activeIndex, setActiveIndex] = useState(0);
+  return (
+    <>
+      <h2>알마티</h2>
+      <Panel
+        title="소개"
+        isActive={activeIndex === 0}
+        onShow={() => setActiveIndex(0)}
+      >
+        카자흐스탄에서 가장 큰 도시다.
+      </Panel>
+      <Panel
+        title="이름의 유래"
+        isActive={activeIndex === 1}
+        onShow={() => setActiveIndex(1)}
+      >
+        카자흐어로 사과를 뜻하는 말에서 왔다.
+      </Panel>
+    </>
+  );
+}
+
+// 제어 컴포넌트: 열림 여부를 자기 state가 아니라 props로 받는다
+function Panel({ title, children, isActive, onShow }) {
+  // 이전 비제어 버전: const [isActive, setIsActive] = useState(false);
+  return (
+    <section className="panel">
+      <h3>{title}</h3>
+      {isActive ? <p>{children}</p> : <button onClick={onShow}>보기</button>}
+    </section>
+  );
+}',
+ 'PUBLISHED', 'SEED', 'https://react.dev/learn/sharing-state-between-components'),
+
 -- data/seed/concepts/react/list-key.md
 ('React 리스트 렌더링과 key', 'react', 'BEGINNER',
  'React는 배열을 `map()`으로 JSX 요소 배열로 바꿔 목록을 그린다. 각 요소에는 형제 사이에서 고유하고 바뀌지 않는 `key`를 붙여야 React가 추가·삭제·정렬을 정확히 반영한다.',
@@ -9605,9 +14016,7 @@ AI가 만든 코드에서 `function Something({ ... })`처럼 함수 괄호 안�
 
 설계 선택지는 두 가지가 자주 부딪친다. 값을 하나씩 나눠 넘길지, `person` 같은 객체 하나로 묶어 넘길지는 문서도 대체로 동등하다고 본다. 더 중요한 갈림길은 `{...props}` 전개와 `children`이다. 전개가 곳곳에 퍼졌다면 컴포넌트 경계가 잘못 잡힌 신호이고, 내용을 JSX `children`으로 넘기도록 나누면 중간 컴포넌트가 몰라도 되는 값을 줄일 수 있다.
 
-`children`은 컴포넌트에 구멍을 하나 뚫어 두고 부모가 임의의 JSX로 채우게 하는 방식이다. 패널·그리드 같은 시각적 래퍼에 잘 맞는다.
-
-위험은 불변성을 잊는 것이다. props는 렌더링 시점의 읽기 전용 스냅숏이라, 자식 안에서 고쳐 상호작용을 구현하려 하면 동작하지 않는다. 그 역할은 state가 맡는다.',
+`children`은 컴포넌트에 구멍을 하나 뚫어 두고 부모가 임의의 JSX로 채우게 하는 방식이다. 패널·그리드 같은 시각적 래퍼에 잘 맞는다.',
  '// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/passing-props-to-a-component)
 function Avatar({ person, size = 100 }) {
   return (
@@ -9898,6 +14307,200 @@ export default function TodoPage({ todos, setTodos }) {
 }',
  'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useMemo'),
 
+-- data/seed/concepts/react/use-reducer.md
+('useReducer 상태 관리', 'react', 'JUNIOR',
+ '`useReducer`는 컴포넌트에 reducer를 더하는 React Hook이다. state를 바꾸는 로직을 이벤트 핸들러에서 컴포넌트 밖의 함수 하나로 옮기고, `dispatch(action)`으로 무슨 일이 일어났는지만 알린다.',
+ 'useReducer는 "무엇을 했는지" 적힌 주문서를 받아 다음 상태를 계산해 주는 계산 담당자를 컴포넌트에 붙이는 Hook이에요. 상태를 바꾸는 규칙을 한곳에 모아 둘 수 있어요.', '`useReducer(reducer, initialArg, init?)`는 `[state, dispatch]`를 돌려준다. `dispatch({ type })`를 부르면 React가 `reducer(state, action)`의 반환값을 다음 state로 저장하고 다시 렌더링한다.', '업데이트 로직을 이벤트 핸들러에서 떼어 순수한 reducer 하나로 모은 설계다. 무슨 일이 일어났는지와 state가 어떻게 바뀌는지를 나눠 얻는 대신, action과 `switch`를 따로 써야 하고 state는 언제나 새 객체로 바꿔야 한다.',
+ '## 핵심
+- `const [state, dispatch] = useReducer(reducer, initialArg, init?)`는 현재 state와 `dispatch` 함수를 돌려준다.
+- `reducer(state, action)`은 순수해야 하고, 현재 state와 action을 받아 다음 state를 반환한다.
+- action은 어떤 값이든 되지만, 보통 `{ type: ''added_todo'', text }`처럼 `type`으로 무엇이 일어났는지 표시하고 reducer에 필요한 최소 정보만 담는다.
+- `useState`와 매우 비슷하지만 업데이트 로직을 한 함수로 모을 수 있다.
+
+## 주의
+- reducer에서 state를 직접 고치지 않는다. `state.age = 43; return state;` 대신 `return { ...state, age: state.age + 1 };`처럼 언제나 새 객체를 반환한다.
+- 새 객체를 만들 때 다른 필드를 빠뜨리면 그 필드가 `undefined`가 된다. `...state`로 기존 필드를 복사한다.
+- `case`에서 `return`을 빠뜨리거나 action type이 어느 `case`와도 맞지 않으면 state 전체가 `undefined`가 될 수 있다. `switch` 밖에서 `throw Error(''Unknown action: '' + action.type)`으로 알아차린다.',
+ '식당을 떠올려 보세요. 손님(이벤트 핸들러)은 주방에 "김밥 하나 추가" 같은 주문서만 건네고, 주방장(reducer)이 정해진 규칙대로 음식을 만들어요. 손님이 직접 주방에 들어가 요리하지 않으니 규칙이 한곳에 모여 있어요.
+
+useReducer도 같아요. 버튼을 누르면 `dispatch({ type: ''added_todo'' })`처럼 "무엇을 했는지"만 알려요. 그러면 React가 reducer 함수에 지금 상태와 그 주문서를 넘기고, reducer가 다음 상태를 계산해 돌려줘요. React는 그 값으로 화면을 다시 그려요.
+
+`useState`와 하는 일은 매우 비슷해요. 상태를 바꾸는 방법이 여러 가지로 늘어나서 이벤트 핸들러마다 흩어지기 시작하면 useReducer로 한곳에 모아 볼 만해요.
+
+## 용어
+- reducer: 지금 상태와 action을 받아 다음 상태를 돌려주는 함수예요.
+- action: 사용자가 한 일을 설명하는 값이에요. 보통 `type`이 들어 있는 객체예요.
+- dispatch: action을 React에 보내는 함수예요.
+- 순수 함수: 같은 입력이면 언제나 같은 결과를 내고, 바깥 값을 바꾸지 않는 함수예요.
+
+할 일 목록, 장바구니, 여러 칸짜리 입력 폼처럼 상태가 바뀌는 경우가 많은 화면에서 보게 돼요.', '## 순서
+- 1단계: 컴포넌트 최상위에서 `useReducer(reducer, initialArg)`를 부른다. 초기 state는 `initialArg`이고, 세 번째 인자 `init`를 주면 `init(initialArg)`의 결과가 된다.
+- 2단계: 이벤트 핸들러에서 `dispatch({ type: ''changed_name'', nextName })`처럼 action 하나만 넘긴다. `dispatch`는 반환값이 없다.
+- 3단계: React가 현재 state와 action을 reducer에 넘기고, 반환값을 다음 state로 저장한 뒤 그 state로 다시 렌더링한다.
+- 그래서 `dispatch` 직후에 `state`를 읽으면 여전히 이전 값이다. 다음 값이 필요하면 `reducer(state, action)`을 직접 불러 계산한다.
+
+## 핵심
+- `useReducer(reducer, createInitialState(username))`는 매 렌더링 함수를 호출한다. `useReducer(reducer, username, createInitialState)`처럼 초기화 함수를 세 번째 인자로 넘기면 초기화 때만 부른다.
+- 새 state가 현재 state와 `Object.is`로 같으면 React는 그 컴포넌트와 자식의 다시 렌더링을 건너뛴다.
+- `dispatch`는 식별자가 안정적이라 Effect 의존성에서 빠져 있는 경우가 있다. 넣어도 Effect가 다시 실행되지는 않는다.
+
+## 주의
+- 렌더링 중에 조건 없이 dispatch하면 "Too many re-renders" 오류가 난다. 이벤트 핸들러 자리에 `onClick={handleClick()}`처럼 호출 결과를 넘기지 말고 `onClick={handleClick}`처럼 함수를 넘긴다.
+- Strict Mode 개발 환경에서는 reducer와 초기화 함수를 두 번 부르고 한 결과를 버린다. 배열에 `push`하는 reducer라면 항목이 두 번 들어가 실수가 드러난다.', '`useReducer`는 state 업데이트 로직을 이벤트 핸들러에서 꺼내 컴포넌트 밖의 함수 하나로 옮긴다. action은 사용자가 한 상호작용 하나를 설명하고, 데이터가 여러 군데 바뀌더라도 action은 하나다. action type 이름은 그 컴포넌트 안에서만 쓰인다.
+
+이 분리를 위해 reducer는 순수해야 한다. 그래서 React는 개발 모드 Strict Mode에서 reducer와 초기화 함수를 두 번 불러 불순한 부분을 드러낸다. 순수해야 하는 것은 컴포넌트·초기화 함수·reducer뿐이고, 이벤트 핸들러는 순수할 필요가 없어 React가 두 번 부르지 않는다.
+
+state를 직접 바꾸지 못하는 것이 대가다. 객체와 배열을 고칠 때마다 새로 만들어야 하므로 코드가 길어진다. 변경 없이 갱신하는 코드가 번거롭다면 문서는 Immer 같은 라이브러리로 줄이는 방법을 예제로 보여 준다.
+
+`useState`와 비교하면 두 Hook은 매우 비슷하다. 업데이트 방식이 단순하면 `useState`로 충분하고, 업데이트 로직을 한곳에서 읽고 싶을 때 `useReducer`를 고르는 편이 좋다. 자세한 비교는 문서의 "choosing between useState and useReducer" 글이 다룬다.',
+ '// Adapted from https://react.dev/reference/react/useReducer (CC BY 4.0)
+import { useReducer } from ''react'';
+
+function createInitialState(username) {
+  return { draft: '''', nextId: 1, todos: [{ id: 0, text: username + ''의 첫 할 일'' }] };
+}
+
+function reducer(state, action) {
+  switch (action.type) {
+    case ''changed_draft'': {
+      return { ...state, draft: action.nextDraft };
+    }
+    case ''added_todo'': {
+      // 이렇게 쓰면 안 됨: state.todos.push(...); return state;
+      return {
+        draft: '''',
+        nextId: state.nextId + 1,
+        todos: [...state.todos, { id: state.nextId, text: state.draft }],
+      };
+    }
+    case ''removed_todo'': {
+      return { ...state, todos: state.todos.filter((t) => t.id !== action.id) };
+    }
+  }
+  throw Error(''Unknown action: '' + action.type);
+}
+
+export default function TodoList({ username }) {
+  // 초기화 함수는 세 번째 인자로 넘겨 첫 렌더링에만 부른다
+  const [state, dispatch] = useReducer(reducer, username, createInitialState);
+
+  function handleAdd() {
+    dispatch({ type: ''added_todo'' });
+    // 여기서 state.todos는 아직 이전 값이다
+  }
+
+  return (
+    <>
+      <input
+        value={state.draft}
+        onChange={(e) => dispatch({ type: ''changed_draft'', nextDraft: e.target.value })}
+      />
+      <button onClick={handleAdd}>추가</button>
+      <ul>
+        {state.todos.map((t) => (
+          <li key={t.id}>
+            {t.text}
+            <button onClick={() => dispatch({ type: ''removed_todo'', id: t.id })}>삭제</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}',
+ 'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useReducer'),
+
+-- data/seed/concepts/react/use-ref.md
+('useRef (값 기억·DOM 접근)', 'react', 'JUNIOR',
+ '`useRef`는 렌더링에 필요하지 않은 값을 기억하는 React Hook이다. `current` 속성 하나를 가진 객체를 돌려주며, 값을 바꿔도 다시 렌더링하지 않아 interval ID 저장이나 DOM 노드 접근에 쓴다.',
+ 'useRef는 컴포넌트가 들고 다니는 작은 주머니예요. 안에 넣은 값은 화면을 다시 그려도 남아 있지만, 값을 바꿔도 화면은 다시 그려지지 않아요.', '`useRef(initialValue)`는 `{ current }` 객체를 돌려주고 매 렌더링 같은 객체를 준다. `ref.current`를 바꿔도 다시 렌더링하지 않으며, JSX의 `ref` 속성에 넘기면 React가 DOM 노드를 채운다.', 'ref는 다시 렌더링을 일으키지 않는 변경 가능한 값을 얻는 대신, React가 그 변화를 모른다. 그래서 렌더링 중에 읽고 쓰면 컴포넌트가 순수 함수라는 React의 기대가 깨진다.',
+ '## 핵심
+- `const ref = useRef(initialValue)`는 `current`가 초기값인 객체를 돌려주고, 다음 렌더링부터는 같은 객체를 돌려준다. 초기값 인자는 첫 렌더링 뒤 무시된다.
+- `ref.current`는 state와 달리 직접 바꿀 수 있다. 바꿔도 React는 컴포넌트를 다시 렌더링하지 않는다. ref는 평범한 JavaScript 객체라서 React가 바뀐 때를 알지 못하기 때문이다.
+- `<input ref={inputRef} />`처럼 JSX에 넘기면 React가 DOM 노드를 만들어 화면에 넣은 뒤 `current`에 그 노드를 넣고, 노드가 화면에서 빠지면 `null`로 되돌린다.
+- 화면에 보여 줄 값은 ref 대신 state에 둔다.
+
+## 주의
+- 렌더링 중에 `ref.current`를 읽거나 쓰지 않는다. 초기화만 예외이고, 그 밖에는 이벤트 핸들러나 Effect에서 읽고 쓴다.
+- 직접 만든 컴포넌트는 기본적으로 안쪽 DOM 노드의 ref를 내보내지 않는다. React 19 기준으로는 `ref`를 props로 받아 안쪽 `<input ref={ref} />`에 넘긴다.
+- `useRef(new VideoPlayer())`는 첫 렌더링에만 결과를 쓰지만 함수는 매 렌더링 호출된다. 비싼 객체라면 `null`로 시작해 `if (ref.current === null)`일 때만 만든다.',
+ 'useRef를 컴포넌트 옆에 달린 주머니라고 생각해 보세요. 주머니 안의 쪽지(`ref.current`)는 언제든 꺼내 고쳐 쓸 수 있고, 컴포넌트가 다시 그려져도 사라지지 않아요. 대신 쪽지를 고쳐도 React는 눈치채지 못해서 화면은 그대로예요.
+
+그래서 화면에 보여 줄 필요는 없지만 기억해 둘 값에 잘 맞아요. 예를 들어 스톱워치의 `setInterval`이 돌려준 번호를 넣어 두었다가 멈출 때 꺼내 쓸 수 있어요. 또 `<input ref={inputRef} />`처럼 연결하면 그 입력창 요소를 직접 잡아서 `inputRef.current.focus()`로 커서를 옮길 수 있어요.
+
+화면에 숫자를 보여 줘야 한다면 ref가 아니라 state를 써야 해요. ref 값을 바꿔도 화면이 다시 그려지지 않으니까요.
+
+## 용어
+- ref: `current` 속성 하나를 가진 객체예요. 다시 그려져도 같은 객체가 유지돼요.
+- 렌더링: React가 컴포넌트 함수를 실행해 화면에 그릴 내용을 계산하는 일이에요.
+- DOM 노드: 브라우저 화면에 실제로 만들어진 `<input>` 같은 요소예요.
+- interval ID: `setInterval`이 돌려주는 번호예요. `clearInterval`에 넘겨 멈출 때 써요.
+
+입력창에 자동으로 커서를 두거나, 타이머를 멈추는 코드에서 보게 돼요.', '## 순서
+- 1단계: 컴포넌트 최상위에서 `const inputRef = useRef(null);`로 선언한다.
+- 2단계: `<input ref={inputRef} />`로 연결한다. 첫 렌더링 중에는 아직 DOM 노드가 없으므로 `current`는 초기값 `null`이다.
+- 3단계: React가 DOM 노드를 만들어 화면에 넣은 뒤 `current`를 그 노드로 채운다. 그래서 `inputRef.current.focus()`는 이벤트 핸들러나 Effect에서 부른다.
+- 노드가 화면에서 빠지면 React가 `current`를 다시 `null`로 바꾼다.
+
+## 핵심
+- ref를 쓰면 일반 변수와 달리 다시 렌더링해도 값이 유지되고, state와 달리 바꿔도 다시 렌더링하지 않으며, 컴포넌트 밖 변수와 달리 컴포넌트 복사본마다 따로 저장된다.
+- `intervalRef.current = setInterval(...)`로 저장하고 `clearInterval(intervalRef.current)`로 멈춘다.
+- 클릭 수처럼 이벤트 핸들러 안에서만 읽고 쓰는 값은 ref에 둬도 된다.
+
+## 주의
+- JSX에 `{ref.current}`를 그리면 클릭해도 숫자가 바뀌지 않는다. 렌더링에 쓰는 정보는 state로 옮긴다.
+- 자기 컴포넌트 `<MyInput ref={inputRef} />`에 ref를 넘기면 `TypeError: Cannot read properties of null`이 날 수 있다. React 19 문서 기준 해법은 `MyInput`이 `ref`를 props로 받아 안쪽 `<input>`에 넘기는 것이다. React 18 이하 코드에서는 같은 목적으로 `forwardRef`로 감싼 형태를 보게 된다.
+- Strict Mode 개발 환경에서는 컴포넌트 함수를 두 번 불러 ref 객체도 두 번 만들고 하나는 버린다. 컴포넌트가 순수하면 동작에 영향이 없다.', 'ref는 다시 렌더링을 일으키지 않는 변경 가능한 저장소다. 대신 React는 `current`가 언제 바뀌었는지 알지 못한다. 그래서 문서는 렌더링 중 `ref.current` 읽기·쓰기를 금지한다. React는 컴포넌트 본문이 순수 함수처럼 동작하기를, 즉 props·state·context가 같으면 같은 JSX를 돌려주고 호출 순서와 인자가 다른 호출 결과에 영향을 주지 않기를 기대하는데 렌더링 중 ref 접근이 이를 깨기 때문이다.
+
+규칙을 어겨도 당장은 동작할 수 있다. 문서는 React에 새로 추가되는 기능 대부분이 이 기대에 기댈 것이라고 경고한다. 렌더링 중 무언가를 읽거나 써야 한다면 ref 대신 state를 쓴다.
+
+예외는 초기화다. `if (playerRef.current === null) { playerRef.current = new VideoPlayer(); }`는 결과가 항상 같고 초기화 때만 실행되어 예측할 수 있으므로 허용된다. `useRef(new VideoPlayer())`처럼 매 렌더링 비싼 객체를 만드는 낭비를 이렇게 피한다. 타입 검사기에서 매번 null 검사를 피하고 싶으면 `getPlayer()` 같은 함수 안에서 처음 한 번만 만들어 반환하는 패턴도 문서에 있다.',
+ '// Adapted from https://react.dev/reference/react/useRef (CC BY 4.0)
+import { useRef, useState } from ''react'';
+
+// React 19 문법: ref를 일반 prop처럼 받아 안쪽 <input>에 넘긴다
+function MyInput({ value, onChange, ref }) {
+  return <input value={value} onChange={onChange} ref={ref} />;
+}
+
+export default function Stopwatch() {
+  const [startTime, setStartTime] = useState(null);
+  const [now, setNow] = useState(null);
+  const [memo, setMemo] = useState('''');
+  const intervalRef = useRef(null); // 화면에 안 보이는 값: interval ID
+  const inputRef = useRef(null); // DOM 노드: 화면에 들어간 뒤 React가 채운다
+
+  function handleStart() {
+    setStartTime(Date.now());
+    setNow(Date.now());
+    clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(() => {
+      setNow(Date.now());
+    }, 10);
+  }
+
+  function handleStop() {
+    // 이벤트 핸들러에서는 ref를 읽고 써도 된다
+    clearInterval(intervalRef.current);
+    inputRef.current.focus();
+  }
+
+  let secondsPassed = 0;
+  if (startTime != null && now != null) {
+    secondsPassed = (now - startTime) / 1000;
+  }
+
+  return (
+    <>
+      {/* 화면에 보이는 시간은 state로 계산한다. {intervalRef.current}를 그리지 않는다 */}
+      <h1>지난 시간: {secondsPassed.toFixed(3)}초</h1>
+      <button onClick={handleStart}>시작</button>
+      <button onClick={handleStop}>멈추고 메모하기</button>
+      <MyInput value={memo} onChange={(e) => setMemo(e.target.value)} ref={inputRef} />
+    </>
+  );
+}',
+ 'PUBLISHED', 'SEED', 'https://react.dev/reference/react/useRef'),
+
 -- data/seed/concepts/react/use-state.md
 ('useState 상태', 'react', 'BEGINNER',
  '`useState`는 컴포넌트에 기억할 값(state)을 추가하는 Hook이다. `[값, set함수]` 쌍을 돌려주고, set 함수를 부르면 다음 렌더링에서 새 값으로 화면을 다시 그린다.',
@@ -9991,44 +14594,42 @@ export default function TodoApp() {
 
 -- data/seed/concepts/cs/base64.md
 ('Base64 인코딩', 'cs', 'BEGINNER',
- 'Base64는 바이너리 데이터를 영문자·숫자·`+`·`/` 64개 문자로 바꿔 텍스트만 다루는 곳에 실어 보내는 인코딩이다. 누구나 되돌릴 수 있으므로 암호화가 아니다.',
- 'Base64는 그림·파일 같은 데이터를 글자 64종류만으로 다시 적어서, 글자만 받는 곳에도 보낼 수 있게 해 줘요. 자물쇠가 아니라 번역이라 누구나 원래대로 되돌릴 수 있어요.', 'Base64는 3바이트를 4문자로 바꾸고 모자란 부분은 `=`로 채운다. 자바에서는 `Base64.getEncoder().encodeToString()`, URL용은 `Base64.getUrlEncoder().withoutPadding()`을 쓴다.', 'Base64는 크기가 약 33% 늘어나는 대가로 바이너리를 텍스트 전용 경로에 안전하게 싣는다. 알파벳·패딩·줄바꿈 규칙이 변형마다 달라서, 어느 형식인지를 양쪽이 명시적으로 맞춰야 한다.',
+ 'Base64는 바이너리 데이터를 영문자·숫자·`+`·`/` 64개 문자로 바꿔, US-ASCII 데이터만 다루는 환경에도 저장·전송할 수 있게(`store or transfer data`) 하는 인코딩이다. 누구나 되돌릴 수 있으므로 암호화가 아니다.',
+ 'Base64는 그림·파일 같은 데이터를 글자 64종류만으로 다시 적어서, 글자만 받는 곳에도 보낼 수 있게 해 줘요. 자물쇠가 아니라 번역이라 누구나 원래대로 되돌릴 수 있어요.', 'Base64는 3바이트를 4문자로 바꾸고 모자란 부분은 `=`로 채운다. 자바에서는 `Base64.getEncoder().encodeToString()`을, URL용은 `Base64.getUrlEncoder().withoutPadding()`을 쓰기를 권한다.', 'Base64는 3바이트를 문자 4개로 늘리는 대가로 바이너리를 US-ASCII만 다루는 환경(`restricted to US-ASCII`)에도 싣는다. 알파벳·패딩·줄바꿈 규칙이 변형마다 달라서, 어느 형식인지를 양쪽이 명시적으로 맞춰야 한다.',
  '## 핵심
-- RFC 4648의 Base64는 입력을 24비트(3바이트)씩 묶고, 6비트씩 4개로 나눠 `A-Z a-z 0-9 + /` 중 한 문자로 바꾼다. 그래서 결과는 원본보다 약 4/3배 길다.
+- RFC 4648의 Base64는 입력을 24비트 묶음(`24-bit groups`, 8비트 3개)으로 만들고, 6비트 묶음(`6-bit groups`) 4개로 나눠 각각을 `A-Z a-z 0-9 + /` 알파벳(`base 64 alphabet`)의 한 문자로 바꾼다. 그래서 3바이트마다 문자 4개가 나오고 마지막까지 항상 4문자 단위를 채우므로(`full encoding quantum is always completed`) 결과가 원본보다 길어진다.
 - 마지막 묶음이 3바이트가 안 되면 `=`로 채운다. 예: `"f"` → `Zg==`, `"foobar"` → `Zm9vYmFy`.
-- URL·파일 이름에 쓰는 base64url은 `+` 대신 `-`, `/` 대신 `_`를 쓴다. JWT의 각 부분이 이 형식(패딩 없음)이다.
-- 자바는 `java.util.Base64`의 `getEncoder()`·`getUrlEncoder()`·`getDecoder()`를 쓴다.
+- URL·파일 이름에 쓰는 base64url은 `+` 대신 `-`, `/` 대신 `_`를 쓴다. 길이를 가정할 수 없는 일반적인 경우에는 올바른 디코딩에 패딩이 필요하지만(`padding is required to yield correct decoded data`), 데이터 길이를 따로 알 수 있으면 생략할 수 있다(`skipping the padding`).
 
 ## 주의
-- Base64는 기밀성을 전혀 주지 않는다. HTTP Basic 인증의 `Authorization: Basic ...` 값이나 JWT 페이로드는 누구나 디코딩해 읽을 수 있으므로, 비밀은 HTTPS로 보호하고 토큰에 민감한 정보를 넣지 않는다.
-- 일반 Base64와 base64url은 서로 다른 형식이다. JWT를 `getDecoder()`로 읽으면 `-`·`_`에서 실패하니 `getUrlDecoder()`를 쓴다.
+- Base64는 비밀번호 같은 정보를 눈으로 알아보기 어렵게 할 뿐 계산적 기밀성(`computational confidentiality`)은 전혀 주지 않는다. 평문에 엔트로피를 더하지도 않으므로(`adds no entropy`), 비밀은 HTTPS 같은 다른 수단으로 보호하기를 권한다.
+- 일반 Base64와 base64url은 서로 다른 형식이다. base64url 데이터는 그에 맞는 URL용 디코더(자바는 `getUrlDecoder()`)로 읽기를 권한다.
 - 알파벳 밖 문자는 기본적으로 거부해야 한다. 공백이나 줄바꿈이 섞인 입력을 그냥 받아 주면 검증을 우회하는 통로가 될 수 있다.',
  '친구에게 사진을 문자 메시지로만 보내야 한다고 생각해 보세요. 사진은 글자가 아니라서 그대로는 못 보내요. 그래서 사진의 데이터를 정해진 64개 글자(대문자, 소문자, 숫자, `+`, `/`)만 써서 길게 받아 적고, 받는 쪽이 같은 규칙으로 다시 사진으로 되돌려요. 이게 Base64예요.
 
-중요한 점은 이 규칙이 비밀이 아니라는 거예요. 규칙을 아는 사람은 누구나 원래 내용으로 되돌릴 수 있어요. 그래서 비밀번호를 Base64로 바꿔도 숨겨진 게 아니에요.
+중요한 점은 Base64가 비밀번호 같은 정보를 눈으로 알아보기 어렵게만 할 뿐(`visually hides`), 누구나 되돌릴 수 있어 기밀성(`confidentiality`)은 주지 않는다는 거예요. 그래서 비밀번호(`password`)를 Base64로 바꿔 남에게 보여 주면 비밀번호가 드러난 것과 같아요.
 
 ## 용어
 - **인코딩**: 정해진 규칙에 따라 데이터를 다른 모양으로 바꾸는 일이에요. 암호화와 달리 열쇠가 없어요.
-- **바이너리**: 이미지·파일처럼 글자로 읽을 수 없는 바이트 데이터예요.
+- **바이너리**: 이미지·파일처럼 글자가 아닌 바이트의 나열이에요.
 - **패딩**: 길이를 맞추려고 끝에 붙이는 `=` 문자예요.
-- **JWT**: 로그인 정보를 담은 토큰으로, 점으로 나뉜 세 부분이 Base64의 한 종류로 적혀 있어요.
 
-로그인 토큰(JWT)을 들여다볼 때, 이미지를 JSON에 넣어 보낼 때, `Authorization: Basic` 헤더를 볼 때 만나게 돼요.', '## 순서
-1. 입력 바이트를 앞에서부터 3바이트(24비트)씩 묶는다.
-2. 24비트를 6비트씩 4조각으로 나누고, 각 값(0~63)을 알파벳 표의 문자로 바꾼다.
+`Authorization: Basic` 헤더처럼 뜻을 알 수 없는 글자열이 `=`로 끝나면 Base64인지 먼저 의심해 보기를 권해요.', '## 순서
+1. 입력을 왼쪽부터(`proceeding from left to right`) 8비트 묶음 3개씩 이어 24비트 입력 묶음(`24-bit input group`)을 만든다.
+2. 24비트를 6비트 묶음(`6-bit groups`) 4개로 나누고, 각 값(0~63)에 해당하는 알파벳 표의 문자로 바꾼다.
 3. 마지막에 1바이트가 남으면 문자 2개 + `==`, 2바이트가 남으면 문자 3개 + `=`를 붙인다.
 
 ## 왜 이 순서인가
-6비트는 정확히 64가지 값을 가지므로 문자 하나에 대응시킬 수 있고, 8과 6의 최소공배수가 24라서 3바이트가 4문자로 딱 떨어진다.
+인쇄 가능한 문자 하나에 6비트를 담으므로, 8비트 3개인 24비트가 6비트 묶음 4개로 정확히 나뉜다(`integral number of 6-bit groups`).
 
 ## 핵심
-- `Base64.getEncoder()`: `+`·`/`와 `=` 패딩을 쓰는 기본 형식.
+- `+`·`/`와 `=` 패딩을 쓰는 기본 형식에는 `Base64.getEncoder()`를 쓰기를 권한다.
 - `Base64.getUrlEncoder().withoutPadding()`: `-`·`_`를 쓰고 패딩을 뺀다. JWT·URL 쿼리에 쓴다. 길이를 따로 알 수 있으면 패딩을 생략해도 된다는 것이 RFC 4648의 입장이다.
-- RFC 4648은 참조하는 명세가 요구하지 않는 한 줄바꿈을 넣지 않는다고 정한다. MIME 형식처럼 줄 길이를 제한하는 명세는 예외다.
+- 구현은 참조하는 명세가 명시적으로 지시하지 않는 한 인코딩 결과에 줄바꿈(`line feeds`)을 넣으면 안 된다(`MUST NOT`). MIME(`Content-Transfer-Encoding`)은 줄 길이(`line length`)를 76자, PEM은 64자로 제한하므로, 그런 명세를 따를 때만 줄바꿈이 들어간다.
 
 ## 주의
 - 디코딩한 결과를 문자열로 만들 때도 `StandardCharsets.UTF_8`을 명시하는 편이 안전하다.
-- "인코딩했으니 안전하다"는 오해가 흔하다. AI가 만든 코드에서 비밀번호를 Base64로만 바꿔 저장하는 경우가 있는데, 비밀번호는 해시 함수로 저장한다.', 'Base64의 설계 목표는 데이터를 이해하지 못하는 경로에서도 손상 없이 운반하는 것이다. 그래서 크기 증가를 받아들이고, 안전하게 지나가는 문자만 골랐다. RFC 4648은 이 인코딩이 계산적 기밀성을 전혀 제공하지 않는다고 분명히 적는다.
+- "인코딩했으니 안전하다"는 착각은 Base64가 비밀번호를 보호하지 못한다는 사실을 몰라 비밀번호가 드러나는 보안 사고(`security incidents`)로 이어진 적이 있다. 비밀번호를 저장할 때는 Base64 대신 해시 함수를 쓰기를 권한다.', 'Base 인코딩은 오래된 이유로 US-ASCII 데이터만 허용하는 환경(`restricted to US-ASCII`)에서 데이터를 저장·전송하려고 쓴다. 그래서 US-ASCII 중 65자만 쓰고, 문자 하나에 6비트만 담는 크기 증가를 받아들였다. RFC 4648은 Base 인코딩이 계산적 기밀성(`computational confidentiality`)을 전혀 주지 않는다고 적는다.
 
 ## 다른 선택지
 - **base64url**: URL·파일 이름에 안전한 문자로 바꾼 변형이다. RFC는 일반 Base64와 같은 것으로 취급하지 말라고 한다.
@@ -10037,7 +14638,7 @@ export default function TodoApp() {
 
 ## 위험
 - 알파벳 밖 문자를 무시하는 디코더는 같은 데이터에 여러 표현을 허용하게 되고, RFC는 이것이 은닉 채널로 악용될 수 있다고 경고한다. 기본은 거부다.
-- 패딩·줄바꿈 처리를 양쪽이 다르게 하면 서명 검증처럼 바이트가 정확히 같아야 하는 곳에서 실패한다. 서명은 디코딩한 바이트가 아니라 합의된 인코딩 문자열 기준인지 먼저 확인한다.',
+- 패딩을 쓸 때 남는 의미 없는 비트(`non-significant bits`)는 정보를 흘리거나 문자열 동등 비교(`string equality comparisons`)를 우회하는 데 악용될 수 있다. 인코딩된 문자열을 비교·검증하는 곳에서는 양쪽이 같은 알파벳·패딩 규칙을 쓰는지, 알파벳 밖 문자(`non-alphabet characters`)를 은닉 채널(`covert channel`)이나 버퍼 오버플로 공격(`buffer overflow attacks`)에 쓰이지 않게 거부하는지 먼저 맞추기를 권한다.',
  'import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -10145,7 +14746,7 @@ public class Base64Demo {
 -- data/seed/concepts/cs/dns.md
 ('DNS 이름 해석', 'cs', 'BEGINNER',
  'DNS는 `mozilla.org` 같은 사람이 읽기 쉬운 도메인 이름을 컴퓨터가 접속에 쓰는 IP 주소로 바꿔 주는 시스템이다. 외우기 어렵고 바뀔 수도 있는 IP 주소 대신 이름으로 웹 서버를 찾게 해 준다.',
- 'DNS는 인터넷의 전화번호부예요. 사람이 외우기 쉬운 `mozilla.org` 같은 이름을 보고, 컴퓨터가 접속할 때 쓰는 숫자 주소(IP 주소)를 찾아 줘요.', '브라우저는 먼저 로컬 DNS 캐시에서 도메인 이름에 맞는 IP 주소를 찾고, 없으면 DNS 서버에 물어 받은 주소로 웹 서버와 통신한다. 도메인 이름은 TLD와 라벨을 점으로 이어 오른쪽부터 읽는다.', 'DNS는 도메인 정보를 전 세계 DNS 서버마다 저장하고 소수의 권한 있는 네임 서버를 기준으로 삼는다. 각 서버가 정보를 일정 시간 보관했다가 갱신하므로, 바뀐 정보가 모든 서버에 퍼지기까지 시간이 걸리는 것을 받아들인 구조다.',
+ 'DNS는 인터넷의 전화번호부예요. 사람이 외우기 쉬운 `mozilla.org` 같은 이름을 보고, 컴퓨터가 접속할 때 쓰는 숫자 주소(IP 주소)를 찾아 줘요.', '브라우저는 로컬 DNS 캐시를 먼저 보고, 없으면 DNS 서버에 물어 `A` 레코드(이름 → IPv4 주소)를 받는다. 답이 `CNAME`이면 정식 이름으로 다시 찾고, 받은 답은 TTL(초) 동안 캐시한다. 이 과정은 `dig`로 확인할 수 있다.', 'DNS는 정보를 전 세계 DNS 서버에 나눠 두고 권한 있는 네임 서버를 기준으로 삼으며, 다른 서버는 답을 TTL 동안 캐시한다. 질의 부담을 줄이는 대신 바뀐 정보가 모든 서버에 퍼지기까지 시간이 걸리는 것을 받아들인 구조다.',
  '## 핵심
 - 도메인 이름은 점으로 나눈 여러 부분으로 이뤄지고 오른쪽에서 왼쪽으로 읽는다. 맨 오른쪽이 TLD(`.com`·`.org`·`.fr` 등)이고, TLD 바로 앞 라벨을 SLD라고 한다.
 - 라벨은 1~63자의 영문자 A~Z, 숫자 0~9, 하이픈(`-`)으로 이뤄지며, 하이픈은 맨 앞이나 맨 끝에 올 수 없다. 라벨은 대소문자를 구분하지 않는다.
@@ -10166,51 +14767,50 @@ public class Base64Demo {
 - **라벨**: TLD 앞에 오는 각 부분이에요. 대문자와 소문자를 구분하지 않아요.
 - **IP 주소**: 인터넷에 연결된 컴퓨터에 닿을 수 있는 숫자 주소예요. `192.0.2.172` 같은 IPv4 주소와 더 긴 IPv6 주소가 있어요.
 
-프로젝트를 배포하며 도메인을 등록하거나, 도메인 정보를 바꿨는데 한동안 예전 정보가 보일 때 DNS를 만나게 돼요.', '## 핵심
-- 도메인 이름은 점으로 나눈 부분을 오른쪽에서 왼쪽으로 읽는다. 맨 오른쪽이 TLD, 그 바로 앞 라벨이 SLD이고, 부분이 몇 개여야 한다는 규칙은 없다(`informatics.ed.ac.uk`도 유효하다).
-- 라벨은 1~63자이고 영문자·숫자·하이픈만 쓰며, 하이픈은 처음이나 끝에 둘 수 없다.
+도메인 정보를 바꾸면 DNS 서버마다 새 정보를 받기까지 시간이 걸려서, 배포 직후 한동안 예전 정보가 보일 수 있어요.', '## 핵심
+- 도메인 정보는 전 세계 DNS 서버의 데이터베이스에 레코드로 보관된다. `A` 레코드는 이름에 맞는 IPv4 주소를, `CNAME` 레코드는 별칭(`www.example.com`)이 가리키는 정식 이름(`example.com`)을 담는다.
+- 레코드마다 TTL(초 단위)이 붙는다. 캐시는 TTL 동안 그 답을 다시 쓰고, TTL이 지나면 버린 뒤 다시 묻는다.
+- `dig 이름 A +noall +answer`는 답 부분만 보여 준다. 한 줄의 열은 이름·TTL·클래스(`IN`)·타입·값 순서다. `+short`를 붙이면 값만 나온다.
 
 ## 순서
-1. 브라우저 주소창에 `mozilla.org`를 입력한다.
-2. 브라우저는 컴퓨터의 로컬 DNS 캐시에 이 이름의 IP 주소가 있는지 묻는다. 있으면 그 주소로 바로 웹 서버와 내용을 주고받는다.
-3. 없으면 DNS 서버에 묻는다. DNS 서버는 등록된 도메인 이름마다 맞는 IP 주소를 알려 주는 역할을 한다.
-4. IP 주소를 알게 되면 브라우저가 웹 서버와 내용을 주고받는다.
+1. 주소창에 `www.example.com`을 입력하면 브라우저는 먼저 컴퓨터의 로컬 DNS 캐시를 본다. TTL이 남은 답이 있으면 그 IP 주소로 바로 접속한다.
+2. 없으면 DNS 서버에 묻는다.
+3. 답이 `CNAME`이면 정식 이름(`example.com`)으로 다시 찾아 그 이름의 `A` 레코드를 받는다.
+4. 받은 답은 TTL 동안 캐시되고, 브라우저는 그 IP 주소로 웹 서버와 통신한다.
 
 ## 왜 이 순서인가
-로컬 캐시에 답이 있으면 DNS 서버에 묻는 단계 없이 끝난다. DNS 서버도 도메인 정보를 일정 시간 보관했다가, 무효화되면 권한 있는 네임 서버에 다시 물어 최신 정보를 받아 온다.
+캐시에 답이 있으면 DNS 서버에 묻는 단계 없이 끝나므로 가까운 곳부터 본다. 캐시에서 받은 답의 TTL은 남은 시간이라 다시 물을 때마다 줄어들고, TTL이 끝나야 바뀐 레코드를 새로 받아 온다.
 
 ## 주의
-- 등록 기관이 도메인 정보를 만들거나 바꾸면 모든 DNS 데이터베이스가 새로 고쳐져야 하므로, 이 도메인을 아는 서버들이 최신 정보를 받기까지 시간이 걸린다. 새로 등록한 이름은 몇 시간 안에 모든 DNS 서버에 퍼진다.
-- 도메인을 쓸 수 있는지는 등록 기관 사이트나 `whois` 명령으로 확인한다. `whois` 결과가 `NOT FOUND`면 등록을 신청할 수 있다.', '도메인 이름은 외우기 어렵고 시간이 지나며 바뀔 수 있는 IP 주소 대신 사람이 읽을 수 있는 주소를 주려고 만든 장치다. DNS 데이터베이스는 전 세계 모든 DNS 서버에 저장되고, 이 서버들은 소수의 권한 있는 네임 서버(최상위 DNS 서버)를 기준으로 삼는다. 각 서버는 정보를 일정 시간 보관한 뒤 자동으로 무효화하고 권한 서버에서 새로 받아 오므로, 변경이 모든 서버에 반영되기까지 시간이 걸린다.
+- 레코드를 바꿔도 예전 답을 캐시한 곳은 TTL이 끝날 때까지 예전 IP 주소를 쓸 수 있다. 반영 여부는 `dig` 출력의 TTL 열과 값으로 확인한다.
+- `whois`는 도메인 등록 정보를, `dig`는 DNS 레코드를 보여 준다. 등록 여부는 `whois`로, 이름과 주소의 연결은 `dig`로 본다.', '## 설계 의도
+DNS는 정보를 한 서버에 모으지 않고 전 세계 DNS 서버에 나눠 저장하며, 기준은 소수의 권한 있는 네임 서버에 둔다. 다른 서버는 받은 답을 TTL 동안 캐시해 권한 서버에 몰릴 질의를 줄인다. 그 대가로 레코드를 바꾼 직후에는 서버마다 다른 답을 줄 수 있다.
 
 ## 고르는 기준
-- **서브도메인**: 내가 관리하는 도메인 아래에 `developer.`·`support.`처럼 서브도메인을 만들어 서비스마다 다른 내용을 둘 수 있다.
-- **TLD**: `.com`·`.org`·`.net`은 별다른 조건이 없지만, `.gov`는 정부 기관만, `.edu`는 교육·학술 기관만 쓸 수 있고, 국가 TLD는 특정 언어나 국가 내 호스팅을 요구할 수 있다.
+- **TTL 길이**: 길면 캐시가 오래 쓰여 질의가 줄지만 변경이 늦게 퍼지고, 짧으면 그 반대다. IP 주소를 옮길 계획이 있으면 미리 TTL을 낮춰 두고, 옮긴 뒤 원래 값으로 되돌리기를 권한다.
+- **A 대 CNAME**: `CNAME`은 정식 이름의 `A` 레코드 하나만 고치면 여러 별칭이 따라오지만, 정식 이름을 한 번 더 찾아야 한다. `CNAME`이 있는 이름에는 다른 레코드를 둘 수 없으므로, `NS` 레코드(그 도메인의 권한 네임 서버)가 있는 도메인 자체(`example.com`)에는 `A` 레코드를 쓰는 편이 맞다.
 
 ## 위험
-- 도메인 이름은 소유하는 것이 아니라 기간 단위로 쓸 권리를 얻는 것이다. 쓰지 않는 이름은 결국 다른 사람이 다시 쓸 수 있게 된다.
-- 일부 국가에서는 등록 기관이 유효한 주소를 확인하지 못하면 도메인을 닫아야 할 수 있으므로, 등록 때 실제 주소를 정확히 적는다.',
- '# A 레코드: 이름 → IPv4 주소. 두 번째 열이 TTL(초)
+- 새로 등록하거나 바꾼 도메인 정보가 모든 DNS 서버에 닿기까지 몇 시간이 걸릴 수 있으니, 배포 일정에 그 시간을 넣어 두는 편이 좋다.
+- 도메인은 소유가 아니라 기간 단위 사용권이라, 갱신을 놓치면 결국 다른 사람이 그 이름을 쓸 수 있게 되고 걸어 둔 레코드도 함께 쓸 수 없게 된다.',
+ '# 1) A 레코드: 이름 → IPv4 주소. 열 순서는 이름·TTL(초)·클래스·타입·값
 dig example.com A +noall +answer
-# example.com.        3600  IN  A      203.0.113.10   (출력 예시)
+# example.com.      3600  IN  A      203.0.113.10   (출력 예시)
 
-# CNAME: 별칭이 가리키는 정식 이름을 따라간다
-dig www.example.com +noall +answer
-# www.example.com.    300   IN  CNAME  example.com.
-# example.com.        3600  IN  A      203.0.113.10
+# 2) CNAME: 별칭 → 정식 이름, 이어서 정식 이름의 A 레코드
+dig www.example.com A +noall +answer
+# www.example.com.  300   IN  CNAME  example.com.
+# example.com.      3600  IN  A      203.0.113.10
 
-# 이 존의 권한 네임 서버와 SOA
+# 3) 잠시 뒤 다시 물으면 캐시된 답의 TTL(남은 시간)이 줄어 있다
+dig example.com A +noall +answer
+# example.com.      3542  IN  A      203.0.113.10
+
+# 4) 이 도메인의 권한 네임 서버 (값만 보기)
 dig example.com NS +short
-dig example.com SOA +noall +answer
 
-# 권한 서버에 재귀 없이 직접 묻기 (캐시 영향 없이 실제 값 확인)
-dig @ns1.example.com example.com A +norecurse
-
-# 루트부터 반복 질의 과정을 따라가 보기
-dig +trace example.com
-
-# Windows·macOS 공통으로 간단히
-nslookup example.com',
+# 5) 등록 정보는 DNS 레코드가 아니라 whois로 본다
+whois example.com',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name'),
 
 -- data/seed/concepts/cs/hash-table.md
@@ -10410,54 +15010,335 @@ Content-Type: application/json
 Cache-Control: no-store',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Caching'),
 
+-- data/seed/concepts/cs/http-message.md
+('HTTP 메시지 구조 (요청 줄·헤더·본문)', 'cs', 'JUNIOR',
+ 'HTTP/1.1 메시지는 시작 줄(요청 줄이나 상태 줄), 헤더 필드 줄들, 빈 줄, 선택적인 본문 순서로 이루어진다. 본문 끝은 `Content-Length`나 `Transfer-Encoding: chunked`로 알려야 한 연결에서 다음 메시지를 이어 읽을 수 있다.',
+ 'HTTP 메시지는 택배 상자와 같아요. 맨 위 한 줄에 무엇을 원하는지(또는 결과가 어떤지) 적고, 그 아래 메모(헤더)를 붙인 뒤, 한 줄을 비우고 내용물(본문)을 넣어요.', '요청은 `GET /path HTTP/1.1` 요청 줄, 응답은 `HTTP/1.1 200 OK` 상태 줄로 시작하고 `이름: 값` 헤더 줄과 빈 줄 뒤에 본문이 온다. 본문 길이는 `Content-Length` 또는 `Transfer-Encoding: chunked`로 정한다.', 'HTTP/1.1은 텍스트 기반 문법을 유지하면서 본문 경계를 길이나 chunked로 명시해 연결을 재사용한다. 이 경계를 중간 서버마다 다르게 해석하면 request smuggling 같은 공격 통로가 된다.',
+ '## 핵심
+- 요청 줄은 `메서드 SP 요청 대상 SP HTTP 버전`이다. 서버에 직접 보낼 때 요청 대상은 경로와 쿼리만 쓰고(`GET /where?q=now HTTP/1.1`), 호스트는 `Host` 헤더로 보낸다.
+- 상태 줄은 `HTTP 버전 SP 상태 코드 SP [이유 문구]`다. 이유 문구는 번역되거나 중간에서 덮어써질 수 있어 클라이언트는 무시해야 한다.
+- 헤더 필드 줄은 `이름: 값` 모양이고 이름은 대소문자를 구분하지 않는다. 이름과 콜론 사이에는 공백을 둘 수 없다.
+- 줄 끝은 CRLF이며, CRLF만 있는 빈 줄이 헤더 부분의 끝을 알린다.
+- HTTP/1.1은 기본으로 지속 연결을 써서 한 연결로 여러 요청과 응답을 주고받는다. `Connection: close`가 있으면 그 응답 뒤에 연결이 닫힌다.
+
+## 주의
+- `Content-Length`와 `Transfer-Encoding`을 한 메시지에 함께 보내지 않는다. 둘 다 오면 `Transfer-Encoding`이 우선하고, request smuggling 시도일 수 있어 오류로 다루는 편이 좋다.
+- `Content-Length`보다 적은 바이트를 받은 채 연결이 끊기면 받는 쪽은 메시지를 불완전한 것으로 보고 연결을 닫아야 한다. 길이는 손으로 계산하기보다 라이브러리가 계산하게 두기를 권한다.
+- 메시지는 유니코드 문자열이 아니라 US-ASCII 상위 집합 인코딩의 바이트로 파싱해야 한다. 문자열로 먼저 바꾸면 잘못된 멀티바이트 처리 때문에 보안 취약점이 생길 수 있다.',
+ 'HTTP 메시지를 택배 상자로 생각해 보세요. 상자 맨 위에 송장이 있어요. 요청이면 "이 주소의 물건을 가져다주세요"처럼 무엇을 원하는지, 응답이면 "잘 처리했어요"처럼 결과를 적어요. 그 아래에는 "내용물은 JSON이에요", "크기는 18바이트예요" 같은 메모(헤더)를 여러 장 붙여요. 메모가 끝났다는 표시로 한 줄을 비우고, 그 뒤에 내용물(본문)을 넣어요.
+
+받는 쪽은 상자가 어디서 끝나는지 알아야 다음 상자를 열 수 있어요. 그래서 메모에 크기를 적거나(`Content-Length`), 크기를 미리 모르면 작은 상자 여러 개에 나눠 담고 각각 크기를 적은 뒤 빈 상자(크기 0)로 끝을 알려요(chunked).
+
+## 용어
+- **요청 줄**: 요청 메시지의 첫 줄이에요. `GET /api/posts HTTP/1.1`처럼 생겼어요.
+- **상태 줄**: 응답 메시지의 첫 줄이에요. `HTTP/1.1 200 OK`처럼 생겼어요.
+- **헤더**: `이름: 값` 모양의 메모 줄들이에요.
+- **본문**: 실제로 주고받는 내용물이에요. 없을 수도 있어요.
+- **CRLF**: 줄을 끝내는 두 글자(캐리지 리턴과 줄바꿈)예요.
+- **지속 연결**: 연결 하나로 요청과 응답을 여러 번 주고받는 방식이에요.
+
+개발자 도구 네트워크 탭의 Headers 화면, 스프링 컨트롤러에서 `@RequestHeader`로 헤더 값을, `@RequestBody`로 본문을 받을 때 이 구조를 보게 돼요.', '## 순서
+받는 쪽은 메시지를 다음 순서로 읽는다.
+1. 시작 줄을 읽어 메서드·요청 대상·버전(응답이면 버전·상태 코드)을 얻는다.
+2. 빈 줄이 나올 때까지 헤더 필드 줄을 이름별로 읽는다.
+3. 헤더를 보고 본문이 있는지, 길이가 얼마인지 정한다.
+4. 정한 길이만큼(또는 연결이 닫힐 때까지) 본문을 스트림으로 읽는다.
+
+## 왜 이 순서인가
+본문 길이를 알려 주는 정보가 헤더에 있으므로, 헤더를 다 읽기 전에는 본문이 어디서 끝나는지 알 수 없다.
+
+## 본문 길이를 정하는 규칙
+- HEAD 요청에 대한 응답과 1xx·204·304 응답은 헤더 뒤 빈 줄에서 끝나며 본문이 없다.
+- `Transfer-Encoding`의 마지막 코딩이 chunked면 크기가 0인 청크가 올 때까지 읽는다. 청크 크기는 16진수다.
+- 그렇지 않고 유효한 `Content-Length`가 있으면 그 바이트 수만큼 읽는다.
+- 요청에 둘 다 없으면 본문 길이는 0이다. 응답에 둘 다 없으면 서버가 연결을 닫을 때까지 읽는다.
+
+## 주의
+- 지속 연결에서 서버는 요청 본문을 끝까지 읽거나 응답 뒤에 연결을 닫아야 한다. 남은 바이트가 다음 요청으로 잘못 해석되기 때문이다.
+- 헤더 이름과 콜론 사이에 공백이 있는 요청은 서버가 400으로 거부해야 한다. `Content-Type : x`가 아니라 `Content-Type: x`로 쓴다.', 'RFC 9112는 HTTP/1.1의 문법과 연결 관리만 다루고, 의미는 RFC 9110에 따로 둔다. HTTP/1.1은 기존 텍스트 문법을 유지하면서 고정 길이와 chunked라는 길이 기반 구분자, 기본 지속 연결을 더했다. chunked는 크기를 모르는 스트림을 길이가 정해진 버퍼 여러 개로 보내, 연결을 유지한 채 받는 쪽이 끝을 알게 한다. 연결을 닫아 끝을 알리는 응답은 HTTP/1.0 호환용으로 남았지만, 정상 종료와 네트워크 끊김을 구분할 수 없어 서버는 가능하면 길이나 인코딩으로 끝을 알려야 한다.
+
+## 다른 선택지
+- **`Content-Length` vs chunked**: 길이를 미리 알면 요청에는 `Content-Length`를 쓰는 편이 낫다. 게이트웨이가 길이를 먼저 요구해 chunked 요청에 411(Length Required)을 돌려주는 서비스가 있기 때문이다. 클라이언트는 서버가 HTTP/1.1 이상을 처리한다고 알 때만 chunked를 써야 한다.
+- **파이프라이닝**: 응답을 기다리지 않고 요청을 이어 보낼 수 있지만, 서버는 받은 순서대로 응답해야 한다.
+
+## 위험
+- request smuggling은 수신자들 사이의 파싱 차이를 이용해 무해해 보이는 요청 안에 다른 요청을 숨기는 기법이다. 공백을 너그럽게 받아 주는 파싱이나 `Content-Length`와 `Transfer-Encoding`이 함께 온 요청이 통로가 된다. 서버는 둘 다 있는 요청을 거부하거나 `Transfer-Encoding`만으로 처리할 수 있지만, 어느 쪽이든 응답 뒤에 연결을 닫아야 한다.',
+ '# 요청: 요청 줄 / 헤더 줄 / 빈 줄 / 본문 (모든 줄 끝은 CRLF)
+POST /api/posts HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+Content-Length: 18
+
+{"title":"hello!"}
+# ↑ 빈 줄이 헤더의 끝. 본문은 정확히 18바이트만 읽는다
+
+# 응답 1: 길이를 미리 모를 때 chunked (크기는 16진수, 0 청크가 끝)
+HTTP/1.1 200 OK
+Content-Type: text/plain
+Transfer-Encoding: chunked
+
+5
+Hello
+7
+, world
+0
+
+# ↑ 받는 쪽이 합친 본문: "Hello, world"
+
+# 응답 2: 204는 빈 줄에서 끝난다 (본문 없음)
+HTTP/1.1 204 No Content
+
+# 응답 3: 이 응답 뒤에 연결을 닫는다 (지속 연결 끝)
+HTTP/1.1 200 OK
+Content-Length: 2
+Connection: close
+
+ok
+
+# 잘못된 요청: 둘 다 있으면 Transfer-Encoding이 우선 → 거부하거나 처리 후 연결을 닫는다
+POST /api/posts HTTP/1.1
+Host: localhost:8080
+Content-Length: 4
+Transfer-Encoding: chunked',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9112'),
+
+-- data/seed/concepts/cs/http-status-codes.md
+('HTTP 상태 코드 (2xx·4xx·5xx)', 'cs', 'BEGINNER',
+ 'HTTP 상태 코드(status code)는 요청의 결과를 알려 주는 세 자리 정수다. 첫 자리가 응답의 분류(class)를 정하고 클라이언트는 이 분류를 반드시 이해해야 하므로, API가 결과에 맞는 코드를 고르면 클라이언트는 숫자만 보고 성공과 실패를 나눠 처리할 수 있다.',
+ '상태 코드(status code)는 서버가 요청의 결과를 알려 주는 세 자리 숫자예요. 2로 시작하면 성공, 4로 시작하면 요청한 쪽의 문제, 5로 시작하면 서버 쪽의 문제라는 뜻이에요.', '상태 코드는 응답 상태 줄의 세 자리 숫자이고 첫 자리가 분류를 정한다. 생성은 201과 `Location`, 본문 없는 성공은 204, 인증 정보 없음은 401, 수행 거부는 403, 상태 충돌은 409를 쓴다.', '상태 코드는 확장 가능하게 설계되어 클라이언트가 등록된 코드를 모두 몰라도 첫 자리 분류(class)만 이해하면 되고, 모르는 코드는 그 분류의 x00으로 다룬다.',
+ '## 핵심
+- 유효한 상태 코드는 100~599 범위의 세 자리 정수이고, 첫 자리가 분류(class)다: 1xx 정보(Informational), 2xx 성공(Successful), 3xx 리다이렉션, 4xx 클라이언트 오류(Client Error), 5xx 서버 오류(Server Error). 뒤 두 자리는 분류 역할이 없다.
+- 클라이언트는 모르는 코드를 받으면 같은 분류의 x00으로 취급해야 한다. 예를 들어 471을 받으면 400(`Bad Request`)처럼 처리한다.
+- 성공: 200(`OK`)은 요청 성공(본문의 뜻은 요청 메서드에 따라 다름), 201(`Created`)은 새 리소스 생성(`Location` 헤더가 있으면 그 URI, 없으면 대상 URI가 새 리소스), 204(`No Content`)는 성공했지만 더 보낼 본문이 없음.
+- 클라이언트 오류 4xx는 요청에 잘못된 문법이 있거나 요청을 수행할 수 없다는 뜻이다.
+- 서버 오류 5xx는 겉보기에 올바른 요청을 서버가 처리하지 못했다는 뜻이다.
+
+## 주의
+- 401과 403을 헷갈리기 쉽다. 유효한 인증 정보가 없으면 `WWW-Authenticate` 헤더와 함께 401, 인증 정보를 보냈어도 접근에 부족하면 403을 쓴다.
+- 204 응답은 헤더 섹션 끝에서 끝나 본문(content)을 담을 수 없다. 200 응답은 본문을 담는다고 기대되므로 돌려줄 본문이 있으면 200을 쓴다.
+- 모든 오류를 200 본문에 담거나 500으로 뭉뚱그리기보다, 원인에 맞는 4xx·5xx를 고르는 편이 좋다. 응답 메시지에는 보통 상태를 설명하는 표현(representation)이 담긴다.',
+ '택배를 보내면 "배송 완료", "주소를 찾을 수 없음", "물류센터 사정으로 실패" 같은 알림이 오죠. HTTP 상태 코드도 비슷해요. 클라이언트가 요청을 보내면 서버는 응답에 세 자리 상태 코드를 담아 요청의 결과를 알려 줘요.
+
+첫 자리가 응답의 분류(class)를 정해서, 첫 자리만 봐도 큰 뜻을 알 수 있어요. 2로 시작하면 요청을 잘 받아 처리했다는 뜻이고, 4로 시작하면 요청에 잘못된 문법이 있거나 들어줄 수 없는 요청이라는 뜻이에요. 5로 시작하면 겉보기에 올바른 요청을 서버가 처리하지 못했다는 뜻이에요. 471처럼 처음 보는 번호라도 4로 시작하면 400처럼 다루면 돼요.
+
+## 용어
+- **분류**: 상태 코드 첫 자리가 정하는 다섯 묶음(1xx~5xx)이에요.
+- **클라이언트**: 브라우저나 앱처럼 서버에 요청을 보내는 쪽이에요.
+- **리소스**: 요청이 가리키는 대상이에요. 게시글 하나, 회원 한 명처럼 생각하면 돼요.
+
+개발자 도구의 네트워크 탭이나 API 응답에서 오류를 만나면 이 숫자의 첫 자리부터 확인해 보기를 권해요.', '## 핵심
+- `201 Created`에서 `201`이 상태 코드이고 `Created`는 이유 문구(reason phrase)다. 이유 문구는 권장 사항일 뿐 바꾸거나 빼도 프로토콜에 영향이 없으니, 판단은 숫자로 한다.
+- 한 요청에는 1xx 중간 응답(interim response)이 0개 이상 오고, 그 뒤 최종 응답(final response)이 정확히 하나 온다.
+
+## 순서
+API 오류 코드는 보통 다음 순서로 고른다.
+1. 요청 자체를 본다. 문법이 틀렸으면 400(`Bad Request`), 문법은 맞는데 담긴 내용을 처리할 수 없으면 422다.
+2. 인증·권한을 본다: 유효한 인증 정보가 없으면 401(`WWW-Authenticate` 헤더 필수), 요청을 이해했지만 수행을 거부하면 403이다.
+3. 대상을 본다: 대상이 없으면 404, 대상의 현재 상태와 충돌하면(예: 버전 충돌) 409다.
+4. 성공이면 새 리소스를 만들었을 때 201, 더 보낼 본문이 없을 때 204(`No Content`), 그 밖에는 200(`OK`)이다.
+5. 겉보기에 올바른 요청을 서버가 처리하지 못했으면 5xx다.
+
+## 왜 이 순서인가
+요청을 읽어야 보낸 사람을 확인할 수 있고 보낸 사람을 알아야 권한을 판단할 수 있으니, 이 순서로 검사하기를 권한다. 권한 검사를 대상 조회보다 앞에 두면 권한 없는 사용자에게 대상이 있는지 없는지를 덜 드러내게 된다.
+
+## 주의
+- 409 같은 오류 응답 메시지에도 보통 상태를 설명하는 표현(representation)이 담긴다. 충돌 원인을 알 수 있는 정보를 본문에 담는 편이 좋다.
+- 201을 보낼 때는 새 리소스 주소를 `Location` 헤더에 담는 편이 좋다. 없으면 요청 URI가 새 리소스를 가리키는 것으로 해석된다.', '상태 코드는 확장 가능하게 설계됐다. 클라이언트가 등록된 모든 코드를 알 필요는 없지만 첫 자리 분류(class)는 반드시 이해해야 하고, 모르는 코드는 그 분류의 x00으로 처리한다. 이 RFC 밖에서 정의된 상태 코드도 HTTP 상태 코드 레지스트리(Status Code Registry)에 등록해 쓴다. 100~599 밖의 값은 무효이고 클라이언트는 이를 5xx처럼 다뤄야 하므로, 라이브러리 내부 오류용 범위 밖 번호는 범위 안의 코드로 바꿔 보내는 편이 좋다.
+
+## 다른 선택지
+- **403 대신 404**: 금지된 리소스의 존재 자체를 숨기고 싶으면 404로 응답할 수 있다. 다른 사람의 비공개 글처럼 존재 여부가 정보가 되는 경우에 고려한다.
+- **200 대신 202**: 요청을 받아들였지만 처리가 끝나지 않았으면 202(`Accepted`)로 답하고, 요청의 현재 상태와 상태 모니터(status monitor)를 알려 주는 표현을 함께 보낼 수 있다.
+- **200 대신 204**: 요청이 성공 시 본문을 원하지 않는다는 선호를 나타내면 원 서버는 200 대신 204를 보내는 편이 좋다.
+
+## 위험
+- 200·204·404·405·410 같은 코드는 휴리스틱 캐시 대상(heuristically cacheable)이라 명시적 캐시 제어가 없으면 캐시가 재사용할 수 있다. 일시적인 "없음"을 404로 보낼 때는 명시적 캐시 제어를 함께 정하는 편이 좋다.
+- 서버가 처리하기 싫을 만큼 큰 헤더를 받으면 적절한 4xx로 응답해야 한다. 무시하고 넘기면 request smuggling 공격에 취약해진다.',
+ '# 1) 글 생성 성공 → 201 + 새 리소스 주소
+POST /api/posts HTTP/1.1
+{"title": "첫 글"}
+
+HTTP/1.1 201 Created
+Location: /api/posts/42
+
+# 2) 글 삭제 성공, 돌려줄 본문 없음 → 204 (본문을 담을 수 없다)
+DELETE /api/posts/42 HTTP/1.1
+
+HTTP/1.1 204 No Content
+
+# 3) 토큰 없이 요청 → 401 + WWW-Authenticate 헤더는 필수
+GET /api/me HTTP/1.1
+
+HTTP/1.1 401 Unauthorized
+WWW-Authenticate: Bearer
+
+# 4) 로그인했지만 남의 글 수정 → 403 (존재를 숨기려면 404)
+PUT /api/posts/7 HTTP/1.1
+
+HTTP/1.1 403 Forbidden
+
+# 5) 없는 글 조회 → 404
+GET /api/posts/9999 HTTP/1.1
+
+HTTP/1.1 404 Not Found
+
+# 6) 오래된 버전으로 수정 → 409 + 충돌 원인을 본문에
+PUT /api/posts/42 HTTP/1.1
+{"title": "수정", "version": 3}
+
+HTTP/1.1 409 Conflict
+{"code": "VERSION_CONFLICT", "currentVersion": 5}
+
+# 7) JSON 문법 오류 → 400 / 문법은 맞지만 처리할 수 없는 내용 → 422
+{"title": "글"           → 400 Bad Request
+{"title": ""}           → 422 Unprocessable Content (예: 빈 제목을 처리할 수 없음)
+
+# 8) 처리 중 예상하지 못한 예외 → 500
+HTTP/1.1 500 Internal Server Error',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc9110.html#section-15'),
+
+-- data/seed/concepts/cs/process-thread.md
+('프로세스와 스레드', 'cs', 'JUNIOR',
+ '프로세스는 자기 메모리 공간을 가진 실행 단위이고, 스레드는 프로세스 안의 실행 흐름으로 같은 프로세스의 다른 스레드와 메모리를 공유한다. 그래서 두 스레드가 같은 필드를 고치는 코드에는 동기화가 필요할 수 있다.',
+ '프로세스는 문이 닫힌 작업실 하나이고, 스레드는 그 작업실에서 같은 책상을 함께 쓰는 사람들이에요. 같은 책상을 쓰니 서류를 건네기 쉽지만, 같은 서류를 동시에 고치면 내용이 꼬일 수 있어요.', '자바 프로그램은 `main` 스레드에서 시작하고, `new Thread(...).start()`로 만든 스레드는 같은 객체를 함께 본다. 공유 객체는 `synchronized`로 보호하고 `join()`으로 끝나기를 기다리며, 메모리가 따로인 자식 프로세스는 `ProcessBuilder`로 띄운다.', '스레드로 나누면 메모리를 공유해 객체를 바로 넘길 수 있지만 공유 데이터를 직접 보호해야 하고, 프로세스로 나누면 메모리가 격리되는 대신 데이터를 스트림 같은 별도 통로로 주고받아야 한다.',
+ '## 핵심
+- 요청을 여러 스레드로 나눠 처리하는 서버나 `@Async`처럼 작업을 다른 스레드에 맡기는 코드에서는 여러 스레드가 한 프로세스 안에서 함께 돈다.
+- 자바 애플리케이션은 보통 JVM 프로세스 하나에서 여러 스레드로 실행된다.
+- 같은 프로세스의 스레드는 메모리를 공유하므로 한 스레드가 만든 객체를 다른 스레드가 그대로 쓸 수 있다.
+- 프로세스는 자기 메모리 공간을 가지므로 다른 프로세스의 객체를 직접 볼 수 없다.
+
+## 주의
+- 두 스레드가 같은 필드나 객체를 동기화 없이 고치면 결과가 기대와 다를 수 있다. 공유 데이터는 `synchronized` 같은 동기화로 보호하거나 공유하지 않게 설계하는 편이 좋다 (cs/race-condition 카드).
+- `ProcessBuilder`로 띄운 별도 프로세스와는 객체를 그대로 주고받을 수 없으니, 예제처럼 입출력 스트림으로 데이터를 받는다.',
+ '여러 사람의 요청을 함께 처리하는 서버는 보통 일을 여러 스레드에 나눠 맡겨요. 프로세스는 문이 닫힌 작업실 하나와 같아요. 작업실마다 책상과 서랍(메모리)이 따로 있어서 옆 작업실 서랍은 열어 볼 수 없어요. 스레드는 한 작업실 안에서 일하는 사람들이에요. 같은 책상과 서랍을 함께 쓰니 서류를 건네기는 쉽지만, 두 사람이 같은 서류의 같은 칸을 동시에 고치면 한 사람이 쓴 내용이 사라질 수 있어요. 그래서 함께 쓰는 서류는 한 번에 한 사람만 만지도록 순서를 정하는데, 이것을 동기화라고 해요.
+
+## 용어
+- **프로세스**: 자기 메모리 공간을 가진, 실행 중인 프로그램 단위예요.
+- **스레드**: 프로세스 안에서 코드를 실행하는 흐름이에요. 같은 프로세스의 스레드끼리는 메모리를 함께 써요.
+- **메모리**: 프로그램이 값과 객체를 기억해 두는 공간이에요.
+- **동기화**: 여러 스레드가 같은 데이터를 한 번에 하나씩만 고치도록 순서를 맞추는 일이에요.
+- **JVM**: 자바 프로그램을 실행하는 프로그램이에요. 자바 앱은 보통 JVM 프로세스 하나 안에서 여러 스레드로 돌아요.
+
+## 언제 보나요
+AI가 만든 코드에서 `@Async`, `new Thread(...)`, `synchronized`가 보이거나 "스레드에 안전하지 않다"는 경고 문구를 읽을 때 이 개념이 필요해요.', '## 핵심
+- 자바 애플리케이션은 보통 JVM 프로세스 하나에서 `main` 스레드로 시작하고, 필요한 스레드를 더 만든다. `@Async`처럼 작업을 다른 스레드에 맡기는 코드도 같은 프로세스 안에서 돈다.
+- 같은 프로세스의 스레드는 같은 메모리의 객체를 함께 보고, `ProcessBuilder`로 띄운 자식 프로세스는 자기 메모리 공간을 가져 부모의 객체를 볼 수 없다.
+
+## 순서
+예제는 다음 순서로 실행된다.
+1. 프로그램이 `main` 스레드에서 시작한다.
+2. `main`이 `new Thread(...)`로 작업 스레드를 만들고 `start()`로 실행한다.
+3. 두 스레드가 같은 리스트 `shared`를 `synchronized (shared)` 블록 안에서 쓰고 읽는다.
+4. `main`은 `join()`으로 작업 스레드가 끝나기를 기다린 뒤 결과를 읽는다.
+5. `ProcessBuilder.start()`로 자식 프로세스를 띄우고, 출력은 `getInputStream()`으로 읽고 `waitFor()`로 종료를 기다린다.
+
+## 왜 이 순서인가
+스레드는 같은 메모리를 보므로 `main`이 만든 리스트를 작업 스레드에 그대로 넘길 수 있다. 작업 스레드가 언제 끝날지 `main`은 알 수 없으므로 `join()`으로 기다린 뒤에 읽는다. 자식 프로세스는 `shared`를 볼 수 없어서 결과를 스트림으로 받는다.
+
+## 주의
+- 예제의 `count[0]++`처럼 두 스레드가 같은 값을 동기화 없이 고치면 합계가 기대보다 작게 나올 수 있다.
+- 여러 스레드가 함께 쓰는 객체의 필드에 요청마다 다른 값을 저장하면 다른 스레드의 값과 섞일 수 있다. 요청별 값은 지역 변수나 매개변수로 다루기를 권한다.', '프로세스와 스레드를 가르는 기준은 메모리를 나누느냐다. 스레드는 메모리를 공유해 객체를 복사 없이 넘길 수 있게 한 대신, 어떤 데이터를 누가 언제 고치는지를 프로그래머가 직접 관리하게 만든다. 프로세스는 메모리를 격리해 한쪽의 잘못된 쓰기가 다른 쪽 객체를 망가뜨리지 않게 하지만, 데이터는 스트림 같은 통로로 주고받아야 한다.
+
+## 고르는 기준
+- **한 프로세스 안의 여러 스레드**: 같은 객체를 자주 함께 봐야 할 때 고른다. 공유하는 상태를 줄이고, 남은 공유 데이터는 동기화로 보호하는 편이 좋다.
+- **별도 프로세스**: 다른 프로그램을 실행하거나 메모리를 격리하고 싶을 때 `ProcessBuilder`로 띄운다. 객체 대신 바이트를 주고받는다는 점을 설계에 넣는다.
+
+## 위험
+- 동기화가 빠진 공유 필드는 예제의 카운터처럼 실행할 때마다 결과가 달라질 수 있어, 한 번 통과한 테스트로 안전하다고 보기 어렵다. 공유 지점을 코드에서 먼저 찾는 편이 좋다.
+- `@Async`로 넘긴 작업이 호출한 쪽과 같은 객체를 고치면 같은 문제가 생기니, 넘기는 데이터를 공유하지 않는 값으로 만드는 편이 좋다.',
+ 'import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ProcessThreadDemo {
+
+    public static void main(String[] args) throws InterruptedException, IOException {
+        // 프로그램은 main 스레드 하나로 시작한다
+        System.out.println("시작 스레드: " + Thread.currentThread().getName()); // main
+
+        // 같은 프로세스의 스레드는 같은 메모리(이 리스트 객체)를 함께 본다
+        List<String> shared = new ArrayList<>();
+        Thread worker = new Thread(() -> {
+            synchronized (shared) {
+                shared.add("worker가 넣은 값");
+            }
+        }, "worker");
+        worker.start();
+        worker.join(); // worker가 끝날 때까지 기다린 뒤 결과를 읽는다
+        synchronized (shared) {
+            System.out.println("main이 읽은 값: " + shared); // [worker가 넣은 값]
+        }
+
+        // 동기화 없이 두 스레드가 같은 값을 고치면 합계가 기대보다 작게 나올 수 있다
+        int[] count = {0};
+        Runnable add = () -> {
+            for (int i = 0; i < 100_000; i++) {
+                count[0]++;
+            }
+        };
+        Thread a = new Thread(add);
+        Thread b = new Thread(add);
+        a.start();
+        b.start();
+        a.join();
+        b.join();
+        System.out.println("동기화 없이 센 값: " + count[0]); // 200000보다 작을 수 있다
+
+        // 자식 프로세스는 자기 메모리 공간을 가진다: shared를 볼 수 없고 스트림(IPC)으로만 주고받는다
+        ProcessBuilder pb = new ProcessBuilder("java", "-version");
+        pb.redirectErrorStream(true);
+        Process child = pb.start();
+        String output = new String(child.getInputStream().readAllBytes());
+        int exitCode = child.waitFor();
+        System.out.println("자식 프로세스 종료 코드: " + exitCode);
+        System.out.println(output);
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html'),
+
 -- data/seed/concepts/cs/race-condition.md
 ('경쟁 상태와 동기화', 'cs', 'SENIOR',
- '경쟁 상태는 여러 스레드가 같은 데이터를 동시에 읽고 쓸 때 실행 순서에 따라 결과가 달라지는 버그다. 자바는 `synchronized`·`volatile` 같은 동기화로 스레드 사이의 순서와 가시성을 보장한다.',
- '경쟁 상태는 두 사람이 같은 칠판의 숫자를 동시에 보고 각자 1을 더해 적는 바람에, 2가 늘어야 할 숫자가 1만 느는 것과 같아요. 한 번에 한 명만 쓰게 하는 규칙이 동기화예요.', '`count++`는 읽기·더하기·쓰기로 나뉘어 스레드가 끼어들 수 있다. `synchronized` 블록, `volatile` 필드, `AtomicLong.incrementAndGet()`으로 순서·가시성·원자성을 보장한다.', '자바 메모리 모델은 올바르게 동기화된 프로그램에만 순차적 일관성을 약속하고, 나머지는 컴파일러·CPU의 재배치를 허용해 성능을 얻는다. 그 대가로 동기화 경계는 개발자가 직접 설계해야 한다.',
+ '경쟁 상태는 스레드 사이 실행 순서에 따라 결과가 달라지는 버그이고, JLS는 happens-before 순서가 없는 충돌하는 접근을 데이터 경쟁(data race)이라 부른다. `synchronized`는 모니터의 unlock이 다음 lock보다 먼저 일어나게(happens-before) 해 스레드 사이 순서를 정한다.',
+ '경쟁 상태는 두 사람이 같은 칠판의 숫자를 동시에 보고 각자 1을 더해 적는 바람에, 2가 늘어야 할 숫자가 1만 느는 것과 같아요. 한 번에 한 명만 쓰게 하는 규칙이 동기화예요.', '`synchronized` 블록은 객체의 모니터를 잠근 뒤에야 본문을 실행하고, 본문이 정상이든 예외든 끝나면 자동으로 잠금을 푼다. 같은 모니터의 unlock은 다음 lock보다 먼저 일어나므로(happens-before), 다음 스레드는 앞 스레드가 쓴 값을 본다.', '자바 메모리 모델은 올바르게 동기화된 프로그램에만 순차적 일관성을 약속하고, 나머지는 컴파일러·CPU의 재배치를 허용해 성능을 얻는다. 그 대가로 동기화 경계는 개발자가 직접 설계해야 한다.',
  '## 핵심
 - 같은 변수에 대한 두 접근 중 하나라도 쓰기면 "충돌하는 접근"이고, 이 둘이 happens-before로 순서가 정해지지 않으면 데이터 경쟁(data race)이다 (JLS 17장).
 - `synchronized`는 객체의 모니터를 잠가 한 번에 한 스레드만 들어오게 한다. 한 모니터의 unlock은 그 뒤의 lock보다 먼저 일어난(happens-before) 것으로 보장되어, 앞 스레드가 쓴 값이 다음 스레드에 보인다.
-- `volatile` 필드에 쓴 값은 그 뒤 그 필드를 읽는 모든 스레드에 보인다. 다만 `count++`처럼 읽고-더하고-쓰는 묶음을 원자적으로 만들지는 않는다.
-- `@Async` 메서드, 가상 스레드, 여러 요청을 처리하는 웹 서버 스레드는 모두 스레드다. 싱글톤 빈의 필드나 공유 컬렉션을 고치면 경쟁 상태가 생길 수 있다.
+- `volatile`이 아닌 `long`·`double`에 대한 한 번의 쓰기는 32비트 절반씩 두 번의 쓰기로 다뤄져, 다른 스레드가 서로 다른 쓰기의 절반을 섞어 볼 수 있다.
+- 자바의 스레드는 모두 `Thread` 클래스의 객체로 표현되고, 그 객체의 `start()`를 부르면 시작한다. 웹 서버 요청 스레드나 `@Async` 스레드가 함께 고치는 싱글톤 빈의 필드·공유 컬렉션은 동기화가 필요한지 먼저 확인하기를 권한다.
 
 ## 주의
-- 조회수를 "읽어서 +1 해서 저장"하면 동시 요청에서 증가분이 사라진다. DB에서는 `UPDATE ... SET view_count = view_count + 1`처럼 한 문장으로, 자바 메모리에서는 `AtomicLong`이나 `synchronized`로 처리한다.
-- `if (!map.containsKey(k)) map.put(k, v)`처럼 확인한 뒤 행동하는 코드는 두 동작 사이에 다른 스레드가 끼어들 수 있다.
-- 플래그를 `volatile` 없이 두고 `while (!done) Thread.sleep(...)`으로 기다리면 끝나지 않을 수 있다. `sleep`에는 동기화 효과가 없다.',
+- 조회수처럼 "읽어서 +1 해서 저장"하는 값은 DB면 `UPDATE ... SET view_count = view_count + 1`처럼 한 문장으로, 자바 메모리면 `AtomicLong`이나 `synchronized`로 처리하기를 권한다.
+- `if (!map.containsKey(k)) map.put(k, v)`처럼 확인한 뒤 행동하는 코드는 두 동작 사이에 다른 스레드가 끼어들지 않게 한 `synchronized` 블록 안에 두기를 권한다.
+- 플래그를 `volatile` 없이 두고 `while (!done) Thread.sleep(...)`으로 기다리면 끝나지 않을 수 있다. 컴파일러가 `done`을 한 번만 읽고 캐시한 값을 반복해 쓸 수 있기 때문이다.',
  '교실 칠판에 "오늘 출석: 10"이라고 적혀 있어요. 학생 두 명이 동시에 들어와 각자 칠판을 보고 "10이네, 11로 고쳐야지" 하고 둘 다 11을 적어요. 두 명이 왔는데 숫자는 하나만 늘었어요. 이게 경쟁 상태예요. 누가 먼저 하느냐에 따라 결과가 달라지는 상황이죠.
 
 해결 방법은 칠판 앞에 한 번에 한 명만 서게 하는 거예요. 먼저 온 사람이 숫자를 고치고 비켜 줘야 다음 사람이 봐요. 자바의 `synchronized`가 이런 차례 지키기 역할을 해요.
 
 ## 용어
 - **스레드**: 프로그램 안에서 동시에 일하는 작업자 한 명이에요. 서버는 보통 여러 요청을 여러 스레드로 나눠 처리해요.
-- **공유 데이터**: 여러 스레드가 함께 보는 변수나 객체예요.
-- **동기화**: 스레드가 차례를 지키거나 서로의 변경을 보게 만드는 장치예요.
-- **원자적**: 중간에 끼어들 수 없이 한 번에 끝나는 동작이에요.
+- **동기화**: `synchronized`처럼 객체의 모니터를 잠갔다가 일이 끝나면 풀어서 스레드의 차례를 정하는 장치예요.
 
-조회수·좋아요 수가 동시 요청에서 가끔 덜 올라갈 때, 테스트는 통과하는데 운영에서만 숫자가 어긋날 때 만나게 돼요.', '## 순서
+조회수·좋아요 수가 동시 요청에서 가끔 덜 올라가거나 운영에서만 숫자가 어긋난다면 경쟁 상태를 먼저 의심해 보세요.', '## 순서
 `count++` 한 줄을 읽기 → 더하기 → 쓰기로 나눠 보면 문제가 보인다.
-1. 스레드 A가 `count`(10)를 읽는다.
-2. 스레드 B도 `count`(10)를 읽는다.
-3. A가 11을 쓰고, B도 11을 쓴다. 증가 하나가 사라진다.
+1. 스레드 A와 B가 둘 다 `count`(10)를 읽은 뒤 둘 다 11을 쓰면, 두 번 더했는데 한 번만 늘어난다.
 
 ## 왜 synchronized로 막히는가
-`synchronized (lock) { count++; }`는 블록에 들어갈 때 모니터를 잠그고, 정상 종료든 예외든 나갈 때 자동으로 푼다. 한 모니터는 한 번에 한 스레드만 잡을 수 있으므로 세 단계가 다른 스레드와 섞이지 않는다. 또 unlock이 다음 lock보다 먼저 일어난 것으로 보장되므로, 다음 스레드는 앞 스레드가 쓴 값을 본다. 같은 스레드는 이미 잡은 모니터를 다시 잠글 수 있다.
+`synchronized (lock) { count++; }`는 블록에 들어갈 때 모니터를 잠그고, 정상 종료든 예외든 나갈 때 자동으로 푼다. 한 모니터는 한 번에 한 스레드만 잡을 수 있으므로 세 단계가 다른 스레드와 섞이지 않는다. 또 unlock이 다음 lock보다 먼저 일어난 것으로 보장되므로, 다음 스레드는 앞 스레드가 쓴 값을 본다. 같은 스레드가 한 모니터를 여러 번 잠갔다면, `wait()`는 풀리지 않은 lock 횟수만큼 unlock해 모니터를 내려놓는다.
 
 ## 주의
-- 인스턴스 `synchronized` 메서드는 `this`의, `static synchronized` 메서드는 그 `Class` 객체의 모니터를 잠근다. 둘은 서로를 막지 않는다.
-- `wait()`는 루프 안에서만 쓴다. 이유 없이 깨어나는 일(spurious wake-up)이 허용되기 때문이다.
-- `volatile`이 아닌 `long`·`double` 쓰기는 32비트씩 두 번으로 나뉠 수 있다. 공유하는 64비트 값은 `volatile`로 두거나 동기화한다.
-- 자바는 교착 상태를 막지도, 감지하지도 않는다. 여러 락을 잡는다면 순서를 정해 둔다.', '## 설계 의도와 대가
-JLS 17장은 올바르게 동기화된 프로그램, 즉 순차적 일관 실행에 데이터 경쟁이 없는 프로그램은 모든 실행이 순차적으로 일관되게 보인다고 약속한다. 반대로 경쟁이 있는 코드는 재배치된 결과를 볼 수 있다. 성능을 위해 컴파일러와 하드웨어의 최적화를 허용하고, 그 경계를 happens-before 규칙으로 개발자에게 넘긴 설계다.
+- 인스턴스 `synchronized` 메서드는 `this`의, `static synchronized` 메서드는 그 클래스를 나타내는 `Class` 객체의 모니터를 잠그므로 둘은 서로 다른 모니터를 쓴다.
+- `wait()`는 루프 안에서만 쓴다.
+- `volatile`이 아닌 `long`·`double` 쓰기는 32비트씩 두 번으로 나뉠 수 있다. 공유하는 64비트 값은 `volatile`로 두거나 동기화하기를 권한다.
+- 여러 락을 잡는다면 순서를 정해 둔다.', '## 설계 의도와 대가
+JLS 17장에서 올바르게 동기화된 프로그램이란 순차적 일관 방식으로 실행했을 때 데이터 경쟁이 없는 프로그램이고, 이런 프로그램에는 순차적으로 일관된 동작만 허용된다. 반대로 경쟁이 있는 코드는 재배치된 결과를 볼 수 있다. 컴파일러에게는 동기화 없는 필드를 한 번만 읽고 재사용할 자유를 주고, 데이터 경쟁이 언제 생기는지는 happens-before 관계로 정한 설계다.
 
 ## 다른 선택지와 기준
 - **모니터(`synchronized`)**: 여러 동작을 한 묶음으로 원자적으로 만들 때.
-- **`volatile`**: 한 변수의 쓰기를 다른 스레드가 바로 보게 할 때(종료 플래그 등). 묶음 동작의 원자성은 없다.
+- **`volatile`**: 종료 플래그처럼 다른 스레드가 바꾸는 변수 하나를 반복해 읽을 때 쓰기를 권한다. 동기화 없이 읽으면 컴파일러가 한 번 읽은 값을 루프 내내 재사용할 수 있기 때문이다.
 - **`final` 필드**: 생성이 끝난 뒤에만 참조가 공개되면 다른 스레드도 올바르게 초기화된 `final` 값을 본다. 불변 객체로 공유 자체를 안전하게 만드는 길이다.
 - **스레드 시작·`join`**: `start()` 호출은 시작된 스레드의 동작보다, 스레드의 모든 동작은 `join()`의 반환보다 먼저 일어난다.
 
 ## 위험
-JLS는 데이터 경쟁이 없더라도, 원자적으로 보여야 하는 여러 동작의 묶음이 원자적이지 않으면 오류가 생길 수 있다고 적는다. 필드마다 `volatile`을 붙여도 "확인 후 행동"은 여전히 깨진다. 동기화 단위는 변수가 아니라 불변식(함께 맞아야 하는 값들)으로 정한다.',
+데이터 경쟁이 있는 프로그램에는 메모리 모델이 약한 보장만 준다: JLS는 `String`의 필드가 `final`이 아니었다면 다른 스레드가 같은 문자열을 `/tmp`로 봤다가 `/usr`로 볼 수도 있었다는 예를 든다. 필드마다 `volatile`을 붙이기보다, 함께 맞아야 하는 값들(불변식)을 한 `synchronized` 단위로 묶기를 권한다.',
  'import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
@@ -10630,6 +15511,84 @@ ClientHello
 # 0-RTT: 이전 연결의 PSK로 ClientHello와 함께 (early data)를 보낸다 → 재전송 방어 없음',
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc8446'),
 
+-- data/seed/concepts/cs/uri-url.md
+('URI 구조 (스킴·호스트·경로·쿼리)', 'cs', 'BEGINNER',
+ 'URI는 리소스를 가리키는 문자열로, 스킴·authority(호스트·포트)·경로·쿼리·프래그먼트로 나뉜다. 각 부분은 `:`·`/`·`?`·`#` 같은 예약 문자(`reserved`)로 구분되므로, 데이터에 이런 문자가 들어가면 퍼센트 인코딩(`percent-encoding`)한다.',
+ 'URI는 인터넷에서 무언가를 가리키는 주소예요. 집 주소가 도시·건물·호수로 나뉘듯 URI도 스킴, 호스트, 경로, 쿼리 같은 칸으로 나뉘고, 칸을 나누는 기호는 내용 안에 그대로 쓸 수 없어요.', 'URI는 `scheme://host:port/path?query#fragment` 순서로 읽는다. 경로 변수 `/posts/{id}`는 경로 세그먼트(`path segment`)에, `?page=2&size=10`은 쿼리에 해당하며, 한글은 UTF-8 옥텟으로 바꾼 뒤 unreserved가 아닌 옥텟만 `%XX`로 퍼센트 인코딩한다.', 'URI 일반 문법(`generic URI syntax`)은 스킴·authority·경로·쿼리·프래그먼트의 경계를 예약 문자(`reserved`)로 고정해 구성 요소를 나눌 수 있게 했다. 그 대가로 구분자와 겹치는 데이터는 반드시 퍼센트 인코딩해야 하고, 인코딩 여부만 다른 동등한 URI가 생겨 비교 전에 정규화(`normalization`)가 필요하다.',
+ '## 핵심
+- 일반 문법은 `scheme ":" hier-part [ "?" query ] [ "#" fragment ]`이다. `foo://example.com:8042/over/there?name=ferret#nose`에서 스킴은 `foo`, authority는 `example.com:8042`, 경로는 `/over/there`, 쿼리는 `name=ferret`, 프래그먼트는 `nose`다.
+- 경로(`path`)는 보통 계층형으로 구성된 데이터이고, 쿼리(`query`)는 비계층형 데이터다. 둘이 함께 스킴과 명명 권한(`naming authority`) 범위 안에서 리소스를 식별한다. 쿼리는 첫 물음표 `?`로 시작해 샵 `#`이나 URI 끝에서 끝나므로, 경로는 첫 `?`나 `#`, 또는 URI 끝에서 끝난다.
+- 퍼센트 인코딩은 `%` 뒤에 16진수 두 자리를 붙인 세 글자로 한 옥텟(`octet`)을 나타낸다. 예를 들어 공백은 `%20`이다.
+- unreserved 문자(영문자, 숫자, `-` `.` `_` `~`)는 인코딩하든 안 하든 같은 리소스를 가리키는 동등한 URI다. 반면 예약 문자는 구성 요소를 나누는 구분자로 쓰일 수 있으므로, 데이터가 구분자와 겹치면 URI를 만들기 전에 퍼센트 인코딩해야 한다.
+- URL(`Uniform Resource Locator`)은 리소스를 식별하면서 주된 접근 방법(예: 네트워크 위치)으로 찾아가는 방법까지 알려 주는 URI의 부분집합이다.
+
+## 주의
+- 퍼센트 인코딩은 구성 요소로 URI를 만들 때 하고, 디코딩은 구성 요소를 나눈 뒤에 하며, 같은 문자열을 두 번 이상 인코딩·디코딩하지 않는다. 이미 인코딩된 문자열을 다시 인코딩하면 `%20`이 `%2520`이 되어 뜻이 바뀐다.
+- `%`는 퍼센트 인코딩의 표시라서, `%` 자체를 데이터로 쓰려면 `%25`로 인코딩해야 한다.
+- 비밀번호·토큰 같은 비밀 값은 화면·기록·로그에 남을 수 있는 URI 대신 헤더나 본문으로 보내기를 권한다.',
+ 'URI를 아파트 주소에 빗대 볼게요. "어떤 방법으로 갈지"(스킴), "어느 건물인지"(호스트), "몇 번 출입문인지"(포트), "몇 층 몇 호인지"(경로)를 차례로 적고, 필요하면 "이런 조건으로 찾아 주세요"(쿼리)를 덧붙여요. 마지막 `#` 뒤는 책갈피처럼 페이지 안의 특정 위치를 가리켜요.
+
+각 칸은 `:`, `/`, `?`, `#` 같은 기호로 나뉘어요. 그래서 검색어에 `/`나 `?`가 들어 있으면 칸을 나누는 기호로 오해받지 않게 `%2F`, `%3F`처럼 퍼센트 인코딩(`percent-encoding`)으로 바꿔 적어요. 한글도 UTF-8 바이트로 바꾼 뒤 이렇게 적기 때문에 주소창에 `%EA%B0%80` 같은 글자가 보이는 거예요.
+
+## 용어
+- **URI**: 리소스를 가리키는 문자열 전체를 부르는 이름이에요.
+- **URL**(`Uniform Resource Locator`): URI 중에서 리소스를 찾아갈 방법까지 알려 주는 것이에요.
+- **스킴**(`scheme`): `https`처럼 URI 맨 앞, 첫 `:` 앞에 오는 구성 요소예요.
+- **쿼리**: `?` 뒤에 붙는 조건 부분이에요.
+- **퍼센트 인코딩**: 특별한 기호나 한글을 `%`와 16진수 두 자리로 바꿔 적는 방법이에요.
+
+API 주소 `/api/posts/3?sort=latest`를 만들 때, 브라우저 주소창에서 한글 검색어가 이상한 글자로 바뀐 것을 볼 때 만나게 돼요.', '## 순서
+URI를 나눌 때는 다음 순서로 읽기를 권한다.
+1. 첫 `:` 앞이 스킴이다.
+2. `//`가 오면 그다음 경로 앞까지가 authority다. `userinfo@host:port` 모양이며, 포트가 스킴의 기본값(`http`는 80)과 같으면 생략하는 편이 좋다.
+3. 경로는 첫 `?`나 `#`, 또는 끝에서 끝난다. authority가 있으면 경로는 비어 있거나 `/`로 시작해야 한다.
+4. `?` 다음부터 `#` 전까지가 쿼리, `#` 다음부터 끝까지가 프래그먼트다.
+
+## 왜 이 순서인가
+구성 요소를 먼저 나눈 뒤에 각 부분의 퍼센트 인코딩을 풀어야 한다. 먼저 풀면 `%2F`가 `/`로 바뀌어 데이터가 구분자로 오해될 수 있기 때문이다.
+
+## 핵심
+- 백엔드의 경로 변수 `/posts/{id}`는 경로 세그먼트 하나에서, 쿼리 파라미터는 쿼리의 `key=value` 쌍에서 값을 꺼낸다. 쿼리를 `key=value` 쌍으로 쓰는 것은 보통 따르는 관례다.
+- 퍼센트 인코딩의 16진수는 대소문자가 같은 뜻이지만, RFC는 일관성을 위해 대문자(예: `%3A`)로 만들기를 권한다.
+- 프래그먼트(`fragment`)는 역참조 전에 떼어 내 사용자 에이전트(브라우저)가 처리한다. 그래서 서버 코드에서 `#` 뒤 값을 읽으려 하지 말고, 필요한 값은 경로나 쿼리로 보낸다.
+
+## 주의
+- 이미 인코딩된 문자열을 다시 인코딩하거나 두 번 디코딩하지 말고, 만들 때 한 번 인코딩하고 나눈 뒤 한 번 디코딩한다.', 'RFC 3986의 일반 문법(`generic URI syntax`)은 모든 URI를 스킴·authority·경로·쿼리·프래그먼트라는 공통 구성 요소의 계층적 나열로 본다. 예약 문자(`reserved`)는 일반 문법뿐 아니라 각 스킴 문법이나 역참조 알고리즘의 구현별 문법이 구분자로 쓸 수 있게 남겨 둔 문자다. 포기한 것은 표현의 유일성으로, 인코딩 여부만 다른 동등한 URI가 생긴다. 스킴·호스트의 대소문자, unreserved 문자의 퍼센트 인코딩, 기본 포트 표기 때문에 같은 리소스를 여러 문자열로 쓸 수 있고, 비교 구현이 비교 전에 항상 정규화하는 것도 아니다.
+
+## 다른 선택지
+- **경로 vs 쿼리**: 경로는 계층형, 쿼리는 비계층형 데이터를 담는다. 게시판 → 글처럼 계층이 있는 식별자는 경로에, 필터·정렬처럼 계층 없는 조건은 쿼리에 두는 편이 읽기 쉽다.
+- **세그먼트 매개변수**: `name;v=1.1`처럼 세미콜론·등호로 세그먼트 안에 매개변수를 두는 방식도 RFC가 예로 든다. 다만 그 문법은 대개 역참조 알고리즘의 구현마다 다르다.
+
+## 위험
+- URI는 화면·북마크·방문 기록·프록시 로그에 평문으로 남으므로 비밀 값을 담으면 새어 나간다. `user:password` 형식의 userinfo는 폐기된 방식이다.
+- userinfo(`@` 앞)는 신뢰하는 도메인처럼 보이게 꾸밀 수 있다. `ftp://cnn.example.com&story=breaking_news@10.0.0.1/top_story.htm`의 실제 호스트는 `10.0.0.1`이다. 리다이렉트 주소를 검증할 때는 문자열 포함 여부를 보기보다 URI를 파싱해 얻은 호스트를 비교하기를 권한다.',
+ '# 구성 요소 나누기 (RFC 3986 3절)
+https://api.example.com:8443/api/posts/42/comments?page=2&sort=latest#c7
+\\___/   \\__________________/\\____________________/ \\_________________/ \\/
+스킴          authority              경로                  쿼리         프래그먼트
+        (호스트 api.example.com, 포트 8443)
+
+# 서버가 받는 부분: 프래그먼트(#c7)는 브라우저가 떼고 보낸다
+GET /api/posts/42/comments?page=2&sort=latest HTTP/1.1
+Host: api.example.com:8443
+
+경로 변수   /api/posts/{postId}/comments   → postId = "42"   (경로 세그먼트)
+쿼리 값     page=2, sort=latest                              (쿼리의 key=value 관례)
+
+# 퍼센트 인코딩
+공백                 → %20
+한글 "가"             → UTF-8 바이트 EA B0 80 → %EA%B0%80
+데이터 속 "/"         → %2F   (그대로 두면 경로 구분자가 된다)
+"%" 자체              → %25
+"%20"을 또 인코딩      → %2520 (이중 인코딩: 뜻이 바뀐다)
+
+# 같은 URI로 정규화되는 예
+HTTP://www.EXAMPLE.com/   = http://www.example.com/    (스킴·호스트는 대소문자 무시)
+http://example.com/%7Euser = http://example.com/~user  (unreserved 문자 인코딩)
+http://example.com:80/    = http://example.com/        (기본 포트 생략)
+http://example.com/a%2Fb  ≠ http://example.com/a/b     (예약 문자는 인코딩하면 다른 URI)',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3986'),
+
 -- data/seed/concepts/cs/utf8-unicode.md
 ('문자 인코딩 (유니코드·UTF-8)', 'cs', 'BEGINNER',
  '유니코드는 세상의 글자마다 번호(코드 포인트)를 붙인 표이고, UTF-8은 그 번호를 1~4바이트로 바꿔 저장·전송하는 인코딩이다. 쓰는 쪽과 읽는 쪽의 인코딩이 다르면 글자가 깨진다.',
@@ -10727,7 +15686,81 @@ public class Utf8Demo {
         return sb.toString();
     }
 }',
- 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3629')
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc3629'),
+
+-- data/seed/concepts/cs/websocket.md
+('WebSocket 양방향 통신', 'cs', 'JUNIOR',
+ 'WebSocket은 HTTP 업그레이드 요청(`HTTP Upgrade request`)으로 핸드셰이크한 뒤, 양쪽이 각자 원할 때 데이터를 보내는 양방향 채널을 여는 프로토콜이다. 메시지는 하나 이상의 프레임(`frame`)으로 이루어지고, Close 프레임을 주고받아 닫는다.',
+ 'WebSocket은 서버와 전화를 연결해 두는 것과 같아요. 한 번 연결하면 끊을 때까지 브라우저와 서버가 서로 원할 때 바로 말을 걸 수 있어서, 채팅이나 게임처럼 실시간으로 주고받는 기능에 써요.', '`Upgrade: websocket` 요청에 서버가 `101 Switching Protocols`와 `Sec-WebSocket-Accept`로 답하면 연결이 열린다. 이후 텍스트·바이너리 데이터 프레임과 Close·Ping·Pong 같은 제어 프레임(`control frame`)을 주고받는다.', 'WebSocket은 HTTP 서버 소프트웨어·중간 장치와 호환되게 HTTP Upgrade로 시작해 한 포트를 HTTP와 함께 쓰고, 그 뒤에는 최소한의 프레이밍(`minimal framing`)만 둔다. 메타데이터는 애플리케이션이 그 위에 얹는다.',
+ '## 핵심
+- 클라이언트는 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담은 GET을 보내고, 서버는 `101 Switching Protocols`와 `Sec-WebSocket-Accept`로 답한다. 101이 아닌 응답은 핸드셰이크가 끝나지 않았다는 뜻이고 HTTP 의미가 그대로 적용된다.
+- 프로토콜은 핸드셰이크와 데이터 전송 두 부분으로 되어 있어, 핸드셰이크가 성공하면 데이터 전송이 시작되고, 양쪽이 상대와 상관없이 원할 때 데이터를 보낸다.
+- 메시지(`message`)는 하나 이상의 프레임(`frame`)으로 이루어진다. 프레임은 UTF-8 텍스트, 바이너리, 연결 종료 같은 프로토콜 수준 신호를 담는 제어 프레임(`control frame`)으로 나뉜다.
+- 닫을 때는 한쪽이 Close 프레임으로 종료 핸드셰이크(`closing handshake`)를 시작하고, 상대가 Close로 답하면 처음 보낸 쪽이 연결을 닫는다.
+
+## 주의
+- 클라이언트는 서버로 보내는 프레임을 모두 마스킹해야 하고, 서버는 마스킹되지 않은 프레임을 받으면 연결을 닫아야 한다. 서버는 클라이언트로 보내는 프레임을 마스킹하지 않는다.
+- 조각난 메시지는 중간 장치(`intermediary`)가 합치거나 나눌 수 있으므로, 프레임 경계에 기대기보다 메시지 단위로 처리하기를 권한다.
+- 특정 사이트에서만 쓰는 서버는 `Origin` 헤더가 기대한 출처인지 확인하고, 아니면 403으로 핸드셰이크를 거절하기를 권한다.',
+ '보통의 HTTP는 문자 메시지와 비슷해요. 물어볼 때마다 새로 보내고, 답을 받으면 대화가 끝나요. 서버에 새 소식이 생겼는지 알려면 브라우저가 "새 소식 있어요?"를 계속 물어봐야 해요. 이렇게 계속 물어보는 방식을 폴링이라고 해요.
+
+WebSocket은 전화와 비슷해요. 처음에 "전화로 바꿔도 될까요?"라고 HTTP로 물어보고, 서버가 "좋아요"(101)라고 답하면 그때부터 끊을 때까지 양쪽이 아무 때나 말할 수 있어요. 끊을 때도 "이제 끊을게요", "네, 끊어요" 하고 인사를 주고받아요.
+
+## 용어
+- **양방향**: 클라이언트와 서버가 서로에게 먼저 보낼 수 있다는 뜻이에요.
+- **폴링**: 새 데이터가 있는지 클라이언트가 반복해서 물어보는 방식이에요.
+- **핸드셰이크**: 연결을 시작하거나 끝낼 때 주고받는 약속된 인사예요.
+- **업그레이드**(`Upgrade`): HTTP로 시작한 연결을 다른 프로토콜로 바꾸자고 요청하는 일로, WebSocket의 여는 핸드셰이크가 이 HTTP 업그레이드 요청 모양이에요.
+- **프레임**(`frame`): 개념상 단위인 메시지를 이루는 한 덩어리로, 메시지 하나는 프레임 하나 이상으로 이루어져요.
+
+채팅처럼 실시간으로 주고받는 화면을 만들 때 만나게 되고, 서버의 핸드셰이크 응답 첫 줄이 `HTTP/1.1 101 Switching Protocols`라서 개발자 도구 네트워크 탭에서 상태가 101인 요청으로 보여요.', '## 순서
+1. 클라이언트가 `GET /chat HTTP/1.1`에 `Upgrade: websocket`, `Connection: Upgrade`, `Sec-WebSocket-Key`, `Sec-WebSocket-Version: 13`을 담아 HTTP 업그레이드 요청을 보낸다. 브라우저 클라이언트는 `Origin`도 보낸다.
+2. 서버는 키 뒤에 정해진 GUID `258EAFA5-E914-47DA-95CA-C5AB0DC85B11`을 붙여 SHA-1 해시를 구하고, base64로 인코딩해 `Sec-WebSocket-Accept`로 돌려준다. 상태 코드는 101이다.
+3. 핸드셰이크가 성공하면 데이터 전송이 시작되고 양쪽이 프레임을 보낸다. 클라이언트는 TLS 위에서도 보내는 프레임을 모두 마스킹한다.
+4. 닫을 때는 한쪽이 Close 프레임을 보내고, 받은 쪽이 아직 보내지 않았다면 Close로 답하며, 그 응답을 받은 처음 쪽이 연결을 닫는다.
+
+## 왜 이 순서인가
+핸드셰이크가 HTTP Upgrade 요청 모양이라 HTTP 서버와 같은 포트를 쓸 수 있다. 서버가 키로 계산한 Accept 값은 핸드셰이크를 실제로 읽었다는 증명이라, HTML 폼처럼 WebSocket 클라이언트가 아닌 곳에서 온 요청으로는 연결이 맺어지지 않는다. Close 프레임을 따로 주고받는 것은 TCP 종료 핸드셰이크(`FIN/ACK`)가 가로채는 프록시(`intercepting proxy`) 같은 중간 장치가 있으면 종단 간에 늘 믿을 만하지 않기 때문이다.
+
+## 주의
+- Close 프레임을 보낸 쪽은 더 이상 데이터를 보내지 않고, Close를 받은 쪽은 그 뒤에 오는 데이터를 버린다.
+- Ping을 받으면 같은 데이터를 담은 Pong으로 답해야 하고, Ping은 keepalive 용도로도 쓸 수 있다.', 'RFC 6455는 WebSocket을 최소한의 프레이밍(`minimal framing`) 원칙으로 설계했다고 설명한다. 프레이밍은 스트림 기반을 프레임 기반으로 바꾸고 유니코드 텍스트와 바이너리 프레임을 구분하는 것뿐이고, 메타데이터는 애플리케이션이 위에 얹는다. 여는 핸드셰이크는 HTTP 서버 소프트웨어와 중간 장치(`intermediary`)와 호환되게 HTTP Upgrade 요청 모양을 택해, HTTP 클라이언트와 WebSocket 클라이언트가 한 포트를 같이 쓸 수 있게 했다.
+
+## 고르는 기준
+- 서버에서 클라이언트로 한 방향 푸시만 필요하면 일반 HTTP 응답을 쓰는 SSE(web/sse 카드)를 먼저 검토하는 편이 좋다. 클라이언트도 같은 연결로 수시로 보내야 하는 채팅·게임·동시 편집처럼 양방향이 필요할 때 WebSocket을 고른다.
+
+## 위험
+- 클라이언트 프레임 마스킹은 가로채는 프록시 같은 네트워크 중간 장치를 혼란시키지 않고 보안상 이유를 지키려는 규칙이라, 서버는 마스킹 안 된 프레임을 받으면 1002(protocol error) 상태 코드로 Close 프레임을 보낼 수 있다.
+- 브라우저가 아닌 클라이언트는 `Origin`을 마음대로 보낼 수 있다. `Origin`은 웹 브라우저의 스크립트가 권한 없이 교차 출처로 서버를 쓰는 것을 막는 용도라, 클라이언트 인증은 따로 준비해야 한다.',
+ '# 1) 여는 핸드셰이크: HTTP Upgrade 요청 (RFC 6455 1.2절 예시 값)
+GET /chat HTTP/1.1
+Host: server.example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Origin: http://example.com
+Sec-WebSocket-Version: 13
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+# Accept = base64( SHA-1( Key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11" ) )
+
+# 2) 데이터 전송: 양쪽이 아무 때나 프레임을 보낸다
+클라이언트                                    서버
+  | --- Text "안녕" (마스킹됨) -------------> |
+  | <-- Text "새 메시지 도착" (마스킹 없음) -- |   서버가 먼저 보낼 수 있다
+  | <-- Ping --------------------------------- |
+  | --- Pong (Ping과 같은 데이터) -----------> |
+
+# 3) 닫는 핸드셰이크
+  | --- Close 1000 (정상 종료) --------------> |   이후 데이터 프레임을 보내지 않는다
+  | <-- Close 1000 --------------------------- |
+  (서버가 TCP 연결을 닫는다)
+
+# 101이 아닌 응답(예: Origin이 허용되지 않음 → 403)이면 WebSocket 연결은 열리지 않는다',
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc6455')
 
 AS seed
 ON DUPLICATE KEY UPDATE
