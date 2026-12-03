@@ -59,13 +59,14 @@ public class AiUsageService {
         return switch (kind) {
             case ANALYSIS -> analysisProperties.dailyLimit();
             case INTERVIEW_FEEDBACK -> limits.interviewFeedback();
+            case FILE_EXPLANATION -> limits.fileExplanation();
             case WRONG_EXPLANATION -> limits.wrongExplanation();
         };
     }
 
     /**
-     * 오늘 그 종류를 한도만큼 썼으면 종류별 429를 던진다 (분석 {@code ANALYSIS_429}, 면접 피드백 {@code INTERVIEW_002}). 메시지의
-     * 횟수는 그 회원의 한도다. 호출자가 회원 행을 잠근 뒤 부른다.
+     * 오늘 그 종류를 한도만큼 썼으면 종류별 429를 던진다 (분석 {@code ANALYSIS_429}, 면접 피드백 {@code INTERVIEW_002}, 파일 설명
+     * {@code ANALYSIS_011}). 메시지의 횟수는 그 회원의 한도다. 호출자가 회원 행을 잠근 뒤 부른다.
      */
     public void checkAvailable(User user, AiLimitKind kind) {
         int limit = limitFor(user, kind);
@@ -109,6 +110,7 @@ public class AiUsageService {
         return switch (kind) {
             case ANALYSIS -> ErrorCode.ANALYSIS_429;
             case INTERVIEW_FEEDBACK -> ErrorCode.INTERVIEW_002;
+            case FILE_EXPLANATION -> ErrorCode.ANALYSIS_011;
             case WRONG_EXPLANATION -> throw new IllegalStateException("F-31이 에러 코드를 정한다");
         };
     }

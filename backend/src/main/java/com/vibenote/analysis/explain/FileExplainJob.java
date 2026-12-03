@@ -1,0 +1,63 @@
+package com.vibenote.analysis.explain;
+
+import com.vibenote.analysis.AnalysisMapper;
+import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+/**
+ * 요청 시 파일 설명 한 건 (F-28b AC3·AC5). 파일·분석을 읽고 트랜잭션 밖에서 {@link FileExplainer}를 그 파일 하나로 부른 뒤, 결과가 있으면
+ * 설명을 저장하고 DONE, 없으면 FAILED로 바꾼다. 그사이 분석이 삭제돼 파일 행이 없으면 아무것도 하지 않는다.
+ */
+@Component
+public class FileExplainJob {
+
+    private static final Logger log = LoggerFactory.getLogger(FileExplainJob.class);
+
+    private final AnalysisMapper analysisMapper;
+    private final FileExplainer explainer;
+    private final FileExplainRequestService requestService;
+
+    FileExplainJob(
+            AnalysisMapper analysisMapper,
+            FileExplainer explainer,
+            FileExplainRequestService requestService) {
+        this.analysisMapper = analysisMapper;
+        this.explainer = explainer;
+        this.requestService = requestService;
+    }
+
+    public void run(long fileId) {
+        try {
+            Optional<AnalysisFile> file = analysisMapper.findFileById(fileId);
+            if (file.isEmpty() || !"PENDING".equals(file.get().getExplainStatus())) {
+                return;
+            }
+            Optional<AnalysisDetail> analysis =
+                    analysisMapper.findDetailById(file.get().getAnalysisId());
+            if (analysis.isEmpty()) {
+                requestService.markFailed(fileId);
+                return;
+            }
+            AnalysisDetail detail = analysis.get();
+            String overviewSummary =
+                    detail.getOverview() == null || detail.getOverview().summary() == null
+                            ? ""
+                            : detail.getOverview().summary();
+            List<FileExplanation> result =
+                    explainer.explain(detail, overviewSummary, List.of(file.get()));
+            if (result.isEmpty()) {
+                requestService.markFailed(fileId);
+            } else {
+                requestService.markDone(result.get(0));
+            }
+        } catch (RuntimeException e) {
+            log.warn("파일 {} 설명 요청 실패", fileId, e);
+            requestService.markFailed(fileId);
+        }
+    }
+}

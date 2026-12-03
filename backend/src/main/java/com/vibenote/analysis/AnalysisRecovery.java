@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.interview.InterviewFeedbackSaveService;
 import com.vibenote.interview.InterviewSaveService;
@@ -30,6 +31,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
     private final InterviewSaveService interviewSaveService;
     private final InterviewFeedbackSaveService feedbackSaveService;
     private final PitchSaveService pitchSaveService;
+    private final FileExplainRequestService fileExplainRequestService;
 
     public AnalysisRecovery(
             AnalysisService analysisService,
@@ -37,13 +39,15 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
             FlowService flowService,
             InterviewSaveService interviewSaveService,
             InterviewFeedbackSaveService feedbackSaveService,
-            PitchSaveService pitchSaveService) {
+            PitchSaveService pitchSaveService,
+            FileExplainRequestService fileExplainRequestService) {
         this.analysisService = analysisService;
         this.tempFiles = tempFiles;
         this.flowService = flowService;
         this.interviewSaveService = interviewSaveService;
         this.feedbackSaveService = feedbackSaveService;
         this.pitchSaveService = pitchSaveService;
+        this.fileExplainRequestService = fileExplainRequestService;
     }
 
     @Override
@@ -76,6 +80,10 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         int pitches = pitchSaveService.failInterrupted();
         if (pitches > 0) {
             log.warn("재시작으로 중단된 소개 자료 {}개를 FAILED로 표시함", pitches);
+        }
+        int fileExplains = fileExplainRequestService.failInterrupted();
+        if (fileExplains > 0) {
+            log.warn("재시작으로 중단된 파일 설명 {}개를 FAILED로 표시함", fileExplains);
         }
     }
 }

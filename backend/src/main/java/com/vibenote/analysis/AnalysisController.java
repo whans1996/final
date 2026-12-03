@@ -12,6 +12,7 @@ import com.vibenote.analysis.dto.CreateAnalysisResponse;
 import com.vibenote.analysis.dto.UpdateAnalysisRequest;
 import com.vibenote.analysis.dto.UpdateVisibilityRequest;
 import com.vibenote.analysis.dto.VisibilityResponse;
+import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
@@ -35,6 +36,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,11 +53,15 @@ public class AnalysisController {
 
     private final AnalysisService analysisService;
     private final AnalysisConceptService analysisConceptService;
+    private final FileExplainRequestService fileExplainRequestService;
 
     public AnalysisController(
-            AnalysisService analysisService, AnalysisConceptService analysisConceptService) {
+            AnalysisService analysisService,
+            AnalysisConceptService analysisConceptService,
+            FileExplainRequestService fileExplainRequestService) {
         this.analysisService = analysisService;
         this.analysisConceptService = analysisConceptService;
+        this.fileExplainRequestService = fileExplainRequestService;
     }
 
     @Operation(
@@ -220,8 +226,9 @@ public class AnalysisController {
     @Operation(
             summary = "분석 파일 목록",
             description =
-                    "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. 코드 내용은 단건"
-                            + " 조회에서 받는다.")
+                    "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면"
+                            + " 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 코드 내용은 단건 조회에서"
+                            + " 받는다.")
     @ApiResponse(responseCode = "200", description = "조회 성공 (파일 저장 전이면 빈 배열)")
     @ApiResponse(
             responseCode = "401",
@@ -233,13 +240,19 @@ public class AnalysisController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id:\\d+}/files")
     public List<AnalysisFileSummaryResponse> listFiles(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return analysisService.listFiles(user.id(), id);
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Parameter(description = "true(기본)면 선별 파일, false면 선별 밖 파일 (F-28b)")
+                    @RequestParam(defaultValue = "true")
+                    boolean selected) {
+        return analysisService.listFiles(user.id(), id, selected);
     }
 
     @Operation(
             summary = "분석 파일 하나",
-            description = "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 키·비밀 설정값은 [REDACTED]로 가려져 있다.")
+            description =
+                    "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일도 열 수 있다 (F-28b). 키·비밀"
+                            + " 설정값은 [REDACTED]로 가려져 있다.")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "401",
@@ -255,6 +268,39 @@ public class AnalysisController {
             @PathVariable long id,
             @PathVariable long fileId) {
         return analysisService.getFile(user.id(), id, fileId);
+    }
+
+    @Operation(
+            summary = "파일 설명 요청 (요청 시 설명)",
+            description =
+                    "내 DONE 분석에서 설명이 없는 파일(선별 밖 또는 분석 때 설명 실패) 하나를 AI로 설명한다 (F-28b). 202와 PENDING인"
+                        + " 파일을 바로 주고, 설명은 백그라운드에서 만든다. 파일 단건 조회로 explainStatus가 DONE·FAILED가 될 때까지"
+                        + " 확인한다. 이미 PENDING이면 다시 세지 않고 지금 상태를 준다. 하루(Asia/Seoul) 20회이며 FAILED는 세지"
+                        + " 않는다.")
+    @ApiResponse(responseCode = "202", description = "접수됨 (explainStatus PENDING)")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석·삭제된 분석·남의 분석(공개여도) (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "분석이 DONE이 아님 (ANALYSIS_009), 이미 설명이 있는 파일 (ANALYSIS_010)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "오늘 파일 설명 횟수 소진 (ANALYSIS_011)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/files/{fileId:\\d+}/explanation")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public AnalysisFileResponse requestFileExplanation(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @PathVariable long fileId) {
+        return fileExplainRequestService.request(user.id(), id, fileId);
     }
 
     @Operation(

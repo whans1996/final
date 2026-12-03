@@ -10,6 +10,10 @@ export const LAYER_ORDER = [
   'config',
   'domain',
   'other',
+  // 분석 때 선별하지 않는 인덱스 전용 레이어 (F-26a, 선별 밖 목록 F-28b)
+  'test',
+  'migration',
+  'doc',
 ]
 
 export const LAYER_LABELS = {
@@ -21,6 +25,9 @@ export const LAYER_LABELS = {
   config: '설정',
   domain: '도메인·DTO',
   other: '기타',
+  test: '테스트',
+  migration: '마이그레이션',
+  doc: '문서',
 }
 
 export function layerLabel(layer) {

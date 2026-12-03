@@ -92,6 +92,53 @@ class AnalysisPublicViewApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
+    /** F-28b AC1·AC2: 공개 분석의 선별 밖 목록·파일은 다른 회원도 보고, 비공개면 404 ANALYSIS_404. */
+    @Test
+    void F28b_AC1_공개_분석의_선별_밖_파일은_다른_회원도_보고_비공개면_404() throws Exception {
+        long u = createUser("f28bpub", "JUNIOR");
+        long w = createUser("f28bpubw", "JUNIOR");
+        long open = fullAnalysis(u, true);
+        long hidden = fullAnalysis(u, false);
+        for (long id : new long[] {open, hidden}) {
+            jdbc.update(
+                    "INSERT INTO analysis_files (analysis_id, path, layer, selected, content)"
+                            + " VALUES (?, 'src/test/java/T.java', 'test', FALSE, 'class T {}')",
+                    id);
+        }
+        long openFile =
+                count(
+                        "SELECT id FROM analysis_files WHERE analysis_id = ? AND selected = FALSE",
+                        open);
+        long hiddenFile =
+                count(
+                        "SELECT id FROM analysis_files WHERE analysis_id = ? AND selected = FALSE",
+                        hidden);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files", open)
+                                .param("selected", "false")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(w)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(openFile));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", open, openFile)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(w)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").value("class T {}"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files", hidden)
+                                .param("selected", "false")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(w)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", hidden, hiddenFile)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(w)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+    }
+
     @Test
     void AC10_비공개_DONE아님_삭제_탈퇴_주인이면_다른_회원에게_6개_GET_모두_404() throws Exception {
         long u = createUser("f19ac10", "JUNIOR");

@@ -20,7 +20,7 @@ public record AiUsageResponse(
                 OffsetDateTime resetsAt,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "종류별 사용량 (분석 → 면접 피드백 순)")
+                        description = "종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순)")
                 List<Item> items) {
 
     @Schema(description = "한 종류의 하루 사용량")

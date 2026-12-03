@@ -79,6 +79,12 @@ public enum ErrorCode {
     ANALYSIS_007(HttpStatus.SERVICE_UNAVAILABLE, "구조 계산 요청이 많습니다. 잠시 뒤 다시 시도해 주세요."),
     /** ZIP 분석이거나 FAILED가 아닌 분석의 재실행 (L-1a AC3). */
     ANALYSIS_008(HttpStatus.CONFLICT, "실패한 저장소 주소 분석만 다시 실행할 수 있습니다. ZIP은 파일을 다시 올려 주세요."),
+    /** DONE이 아닌 분석의 파일 설명 요청 (F-28b AC6). */
+    ANALYSIS_009(HttpStatus.CONFLICT, "분석이 끝난 뒤에 파일 설명을 요청할 수 있습니다."),
+    /** 이미 설명(summary)이 있는 파일의 설명 요청 (F-28b AC6). */
+    ANALYSIS_010(HttpStatus.CONFLICT, "이미 설명이 있는 파일입니다."),
+    /** 오늘 요청 시 파일 설명 횟수 소진 (F-28b AC7). {limit}은 그 회원의 한도로 바꿔 보낸다. */
+    ANALYSIS_011(HttpStatus.TOO_MANY_REQUESTS, "오늘 파일 설명 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

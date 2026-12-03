@@ -106,15 +106,55 @@
         ORDER BY id
     </select>
 
+    <!-- F-28b AC1: selected=false는 선별 밖 파일을 경로순으로 (열 콜레이션 utf8mb4_0900_ai_ci라 대소문자 무시) -->
     <select id="findFileSummaries" resultType="com.vibenote.analysis.domain.AnalysisFile">
-        SELECT id, analysis_id, path, layer, role, summary
-        FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
+        SELECT id, analysis_id, path, layer, role, summary, selected, explain_status
+        FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = #{selected}
+        <choose>
+            <when test="selected">ORDER BY id</when>
+            <otherwise>ORDER BY path, id</otherwise>
+        </choose>
     </select>
 
+    <!-- F-28b AC2: 선별 밖 파일도 연다 -->
     <select id="findFile" resultType="com.vibenote.analysis.domain.AnalysisFile">
-        SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception
-        FROM analysis_files WHERE id = #{fileId} AND analysis_id = #{analysisId} AND selected = TRUE
+        SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
+               selected, explain_status
+        FROM analysis_files WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </select>
+
+    <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
+    <select id="findFileById" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
+               selected, explain_status
+        FROM analysis_files WHERE id = #{fileId}
+    </select>
+
+    <!-- F-28b AC7: 분석 한도와 같이 soft delete된 분석도 센다 (삭제하면 파일 행이 지워져 그 요청은 빠진다) -->
+    <select id="countFileExplainSince" resultType="long">
+        SELECT COUNT(*) FROM analysis_files f JOIN analyses a ON a.id = f.analysis_id
+        WHERE a.user_id = #{userId} AND f.explain_requested_at &gt;= #{since}
+          AND f.explain_status IN ('PENDING', 'DONE')
+    </select>
+
+    <update id="startFileExplain">
+        UPDATE analysis_files SET explain_status = 'PENDING', explain_requested_at = #{now} WHERE id = #{fileId}
+    </update>
+
+    <update id="finishFileExplain">
+        UPDATE analysis_files
+        SET role = #{role}, summary = #{summary}, why_this_way = #{whyThisWay},
+            common_misconception = #{commonMisconception}, explain_status = 'DONE'
+        WHERE id = #{fileId} AND explain_status = 'PENDING'
+    </update>
+
+    <update id="failFileExplain">
+        UPDATE analysis_files SET explain_status = 'FAILED' WHERE id = #{fileId} AND explain_status = 'PENDING'
+    </update>
+
+    <update id="failInterruptedFileExplains">
+        UPDATE analysis_files SET explain_status = 'FAILED' WHERE explain_status = 'PENDING'
+    </update>
 
     <resultMap id="analysisDetail" type="com.vibenote.analysis.domain.AnalysisDetail" autoMapping="true">
         <result column="overview" property="overview"
