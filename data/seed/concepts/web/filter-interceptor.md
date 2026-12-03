@@ -18,7 +18,7 @@ reference: https://docs.spring.io/spring-framework/reference/web/webmvc/filters.
 - 스프링 부트에서는 `Filter`를 빈으로 선언하면 부트가 등록해 준다. 인터셉터는 보통 `WebMvcConfigurer.addInterceptors`에서 경로 패턴과 함께 등록한다.
 
 ## 주의
-- 필터에서 `chain.doFilter(request, response)`를 부르지 않으면 요청이 다음 필터와 서블릿으로 넘어가지 않으니, 막을 때가 아니면 꼭 부른다.
+- 필터는 나머지 필터 체인과 대상 서블릿 처리의 앞뒤를 감싸므로, 요청을 막을 때가 아니면 `chain.doFilter(request, response)`를 꼭 부르기를 권한다.
 - `preHandle`이 `false`를 돌려주면 컨트롤러가 불리지 않는다. 막을 때는 상태 코드 같은 응답을 직접 써 주는 편이 좋다.
 - 스프링 시큐리티와 함께 CORS를 다룰 때는 인터셉터 대신 내장 `CorsFilter`를 시큐리티 필터 체인보다 앞에 둔다.
 

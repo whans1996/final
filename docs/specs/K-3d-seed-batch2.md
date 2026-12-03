@@ -84,7 +84,7 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 - 판정 방식(`seed-source-v3`)·프롬프트 변경, 문장 단위 재판정, CI에서 판정 실행
 - K-3d가 다시 판정하지 않는 기존 카드(약 41장, gpt-4.1-mini 결과)를 Gemini로 다시 판정해 판정기를 하나로 맞추는 일
 - 사람 확인·이해도 평가 (SF-2, B)
-- K-3c "플래그 밖 참고" reference 재검토 9장 (java/generics·web/filter-interceptor(✕ 다시 쓰기는 AC9에서 함)·spring/flyway·typescript/unknown-never·tooling/package-lock·vue/computed-watch·cs/dns(AC9)·security/jwt·spring/transactional-event-listener). reference를 바꾸면 다시 판정해야 해서 크레딧 밖이다. 구현 PR에서 follow-up 이슈로 남긴다 (AC9에 들어간 카드는 빼고)
+- K-3c "플래그 밖 참고" reference 재검토 9장 (java/generics·web/filter-interceptor(✕ 다시 쓰기는 AC9에서 함)·spring/flyway·typescript/unknown-never·tooling/package-lock·vue/computed-watch·cs/dns(AC9)·security/jwt·spring/transactional-event-listener). reference를 바꾸면 다시 판정해야 해서 크레딧 밖이다. follow-up #332 (12-03, dns·filter-interceptor는 AC9로 다시 썼지만 reference 한계가 남아 함께 넣음)
 - SW아키텍처·UI/UX 기획 능력단위용 카드 (코드 개념 카드 주제가 아님)
 - 카드 화면·API 변경, 관리자 판정 표시(S-1)
 - 200장을 넘는 추가 (기능 동결 전 T1은 200장+이고, 200에서 멈춘다)

@@ -21,7 +21,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 - 할당문 왼쪽에는 쓸 수 없다. `obj?.name = "a"`는 SyntaxError다.
 - `fn?.()`은 속성이 없을 때만 넘어간다. 속성은 있는데 함수가 아니면 여전히 TypeError가 난다.
 - 선언되지 않은 변수 앞에는 쓸 수 없다. 선언은 되어 있고 값이 `undefined`인 변수에는 쓸 수 있다.
-- `||`는 `0`이나 빈 문자열도 기본값으로 바꾸지만 `??`는 `null`·`undefined`일 때만 바꾼다. 개수 0을 그대로 보여 줘야 하면 `??`를 쓴다.
+- `||`는 `0`이나 빈 문자열도 기본값으로 바꾸므로, 개수 0을 그대로 보여 줘야 하면 `??`를 쓰기를 권한다.
 
 ## summary-beginner
 
@@ -42,13 +42,12 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 `??`는 빈손으로 돌아왔을 때 대신 쓸 물건을 정해 두는 거예요. `user?.name ?? "손님"`이라고 쓰면 이름이 없을 때 "손님"이 화면에 나와요.
 
 ## 용어
-- `null`: "값이 비어 있다"고 일부러 넣어 둔 값
-- `undefined`: 아직 값이 정해지지 않았다는 뜻의 값
+- `null`·`undefined`: 값이 없음을 나타내는 두 값으로, 둘을 묶어 nullish라고 불러요
 - 단락 평가: 앞에서 결과가 정해지면 뒤쪽 코드는 실행하지 않는 것
 - TypeError: 없는 것의 속성을 읽으려 할 때 나는 대표적인 오류
 
 ## 언제 보게 되나
-서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 AI가 쓴 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드가 자주 나와요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.
+서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드를 쓰게 돼요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.
 
 ## body-junior
 
@@ -69,7 +68,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 ## 주의
 - `obj?.a = 1`은 SyntaxError다. 쓰기 전에는 `if (obj)`로 확인한다.
 - `api.save?.()`는 `save`가 없을 때만 넘어간다. `api` 자체가 비어 있을 수 있으면 `api?.save?.()`로 쓴다.
-- `count || 10`은 `count`가 `0`이어도 10이 된다. 0을 살려야 하면 `count ?? 10`을 쓴다.
+- `count || 10`은 `count`가 `0`이어도 10이 되므로, 0을 살려야 하면 `count ?? 10`을 쓰기를 권한다.
 
 ## body-senior
 
