@@ -250,7 +250,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     const { wrapper } = await mountDetail()
 
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(1)
-    expect(analysesApi.fetchAnalysis).toHaveBeenCalledWith(42)
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledWith(42, { signal: expect.any(AbortSignal) })
     expect(wrapper.find('h1').text()).toBe('todo-app')
     const tabs = wrapper.findAll('[role="tab"]')
     expect(tabs.map((t) => t.text())).toEqual([

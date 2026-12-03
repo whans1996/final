@@ -169,7 +169,7 @@ RealWorld는 Medium 같은 …
 
 ## 4. DB 변경
 
-- Flyway: `V27__analysis_pitches.sql` (12-03 develop 최대 V26. 구현 직전 `node scripts/next-migration.mjs`로 다시 확인)
+- Flyway: `V28__analysis_pitches.sql` (구현 때 V27로 만들었으나 같은 날 B의 `V27__review_plan_one_todo.sql`(#329)이 먼저 머지되어 V28로 `git mv`)
 
 ```sql
 CREATE TABLE analysis_pitches (
@@ -305,7 +305,7 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/I-2-project-pitch`
-- [x] Flyway `V27__analysis_pitches.sql`
+- [x] Flyway `V28__analysis_pitches.sql` (V27에서 번호만 바꿈)
 - [ ] AC별 실패 테스트 작성 (red 확인) — AC2·AC3은 빈 구현으로 red 확인. AC1·AC4~AC11은 테스트를 먼저 쓰고 구현과 함께 돌렸다(red 따로 확인 안 함). 구현 중 잡은 실패: `findFiles`에 `why_this_way` 없음, `ErrorCodeTest` 도메인 목록
 - [ ] BE 구현 (green) — 프롬프트 3개, 스키마·fixture, `LlmStage.PITCH`, ErrorCode 3개, 공통 코드 묶음 함수
 - [ ] FE 구현 (green) — SC-31 탭·소개 탭·내보내기·안내 띠

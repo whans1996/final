@@ -10,7 +10,7 @@
 **I-2 소개 스크립트·기술 선택 이유·Markdown 내보내기 (프로젝트 기준)** · 브랜치 `feature/I-2-project-pitch` · spec `docs/specs/I-2-project-pitch.md` **APPROVED** (12-03) · 로드맵 I-2 12/02~12/08 · `/implement` 진행 중
 
 ## 진행
-- ✅ AC2·AC3 (0ac1a14), AC1·AC4~AC11 BE API·V27 (ccc3fa4)
+- ✅ AC2·AC3 (0ac1a14), AC1·AC4~AC11 BE API·V28 (ccc3fa4)
 - ✅ FE AC14~AC17: `api/pitches.js`(`fetchPitch`·`requestPitch`·`downloadPortfolio` blob·에러 본문 JSON 읽기·`filenameFromDisposition`), `PitchTab`·`PitchScriptCard`·`TechChoiceList`·`PortfolioExportButton`·`InterviewUpdateNotice`·`EvidenceLinks`(질문 카드와 공통), `InterviewTab` `@status`, `ProjectInterviewView` 탭 `?tab=pitch`·내보내기·안내 — FE 전체 verify 통과
 - 🟡 AC16 내보내기는 BE `GET /portfolio`가 아직 없음
 
@@ -23,4 +23,4 @@
 
 ## 주의
 - `.github/CODEOWNERS`(공통)에 `pitches.*`·`pitchFormat.*` 줄 추가 → PR 본문 "공통 코드 변경"에 적고 @JoonseobKim 멘션
-- develop에 B의 `V27__review_plan_one_todo.sql`이 머지됨 → 내 `V27__analysis_pitches.sql`은 V28로 `git mv`
+- develop 합침(12-03): B의 `V27__review_plan_one_todo.sql`과 겹쳐 내 마이그레이션은 `V28__analysis_pitches.sql`

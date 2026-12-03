@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.vibenote.quiz.dto.QuizAnswerRequest;
 import com.vibenote.quiz.dto.QuizAttemptRequest;
 import com.vibenote.quiz.dto.QuizAttemptResponse;
-import com.vibenote.quiz.dto.ReviewAction;
+import com.vibenote.reviewplan.ReviewAction;
 import com.vibenote.reviewplan.ReviewPlanService;
 import com.vibenote.reviewplan.ReviewPlanStatus;
 import java.time.LocalDate;

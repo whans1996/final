@@ -34,6 +34,7 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -297,7 +298,12 @@ public class ReviewPlanService {
         }
         LocalDateTime doneAt = status == ReviewPlanStatus.DONE ? now() : null;
         ReviewPlanDoneVia doneVia = doneAt != null ? doneVia(userId, plan.getConceptId()) : null;
-        mapper.updateStatus(userId, planId, status, doneAt, doneVia);
+        try {
+            mapper.updateStatus(userId, planId, status, doneAt, doneVia);
+        } catch (DuplicateKeyException e) {
+            // 위 확인 뒤 다른 요청이 그 카드의 TODO를 넣었다 (uk_review_plans_one_todo, #329)
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_409);
+        }
         refreshChallenges(userId, doneAt != null ? doneAt : plan.getDoneAt());
         plan.setStatus(status);
         plan.setDoneAt(doneAt);
@@ -506,7 +512,11 @@ public class ReviewPlanService {
         return Optional.empty();
     }
 
-    /** 그 카드의 TODO가 없고 같은 날짜의 계획도 없으면 넣는다. @return 넣었으면 true */
+    /**
+     * 그 카드의 TODO가 없고 같은 날짜의 계획도 없으면 넣는다. 확인은 잠그지 않고 읽으므로, 다른 요청이 다른 날짜로 같은 카드의 TODO를 동시에 넣으면 DB
+     * UNIQUE {@code uk_review_plans_one_todo}(회원·카드당 TODO 하나, V27 #329)가 막는다: INSERT IGNORE는 앞 요청이
+     * 커밋할 때까지 기다렸다가 0을 돌려준다. @return 넣었으면 true
+     */
     private boolean addIfNoTodo(
             long userId,
             long conceptId,

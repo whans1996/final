@@ -80,7 +80,8 @@ class ReviewPlanApiTest extends ReviewPlanTestSupport {
         long done = insertPlan(me, a, "2026-11-20", "DONE", "WISH", "2026-11-20 09:12:00");
         long firstOnDay = insertTodo(me, b, "2026-11-21");
         long lastDay = insertTodo(me, a, "2026-11-26");
-        insertTodo(me, b, "2026-11-27"); // 기간 밖
+        // 기간 밖 (한 회원·카드의 TODO는 하나라 다른 카드, V27 #329)
+        insertTodo(me, insertConcept("f15-test-D", "PUBLISHED"), "2026-11-27");
         insertTodo(me, hidden, "2026-11-22");
         insertTodo(me, draft, "2026-11-22");
         insertTodo(other, c, "2026-11-22");
@@ -119,7 +120,7 @@ class ReviewPlanApiTest extends ReviewPlanTestSupport {
         long me = createUser("f15ac1r");
         long a = insertConcept("f15-test-A", "PUBLISHED");
         long b = insertConcept("f15-test-B", "PUBLISHED");
-        insertTodo(me, a, "2026-11-30");
+        insertTodo(me, insertConcept("f15-test-C", "PUBLISHED"), "2026-11-30"); // 기간 앞
         long first = insertPlan(me, b, "2026-12-01", "DONE", "MANUAL", "2026-11-20 08:00:00");
         long last = insertTodo(me, a, "2026-12-31");
         insertTodo(me, b, "2027-01-01");
@@ -148,7 +149,8 @@ class ReviewPlanApiTest extends ReviewPlanTestSupport {
         insertPlan(me, a, "2026-11-19", "DONE", "WRONG", "2026-11-19 20:00:00");
         insertTodo(me, hidden, "2026-11-18");
         insertTodo(other, a, "2026-11-18");
-        insertTodo(me, b, "2026-11-20"); // 오늘은 밀린 복습이 아니다
+        // 오늘은 밀린 복습이 아니다 (한 회원·카드의 TODO는 하나라 다른 카드, V27 #329)
+        insertTodo(me, insertConcept("f15-test-C", "PUBLISHED"), "2026-11-20");
 
         list(me, "?from=2026-12-01&to=2026-12-07")
                 .andExpect(status().isOk())

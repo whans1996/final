@@ -1,30 +1,20 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 10:33 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/E-3-grader-detail
+갱신: 2026-12-03 14:42 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-323-interview-answer-sync
 
 ## 현재 기능
 
-**E-3 평가 채점기 보강 (EV-3 전)** · 브랜치 `feature/E-3-grader-detail` · **PR #331** · spec `docs/specs/E-3-grader-detail.md` **DONE** (완료 표시 커밋) · 로드맵 E-3 12/03 완료 (계획 12/03~12/04) · `prompteval`은 A 영역 → PR에 @whans1996 멘션함
-
+**A 영역 follow-up 이슈 대신 처리 — PR 5개 머지 대기** (12-03 사용자 지시·합의) · #335(#323·#324) #336(#329) #337(#294) #338(#321) #339(#250) 모두 Codex COMPLETE·CI 초록(#336 1개 진행 중). 머지는 사용자가 GitHub에서(@whans1996 멘션함). 다음: SF-2(K-3d #334 머지됨, 시작 가능), EV-3 AC2 재채점(판정 키 결정 대기), UI 참고 사이트 조사
 ## 진행
-
-- ✅ AC1~AC11 구현·문서 (7065b7f·dfb406c·1d2b196·81986dd·03543da)
-- ✅ /pr-review: verify all 통과, reviewer 반드시 수정 1(D.full 묶음 순서, 2d5ebb3)·권장 3(97b1ca8) 반영
-- ✅ PR #331 생성. Codex ✅ 902db6d (1회 실패 → 재요청 → 지적 없음)
-- ✅ CI 모두 초록. 완료 표시 커밋 (spec DONE·로드맵 E-3 끝 12/03·WBS ✅·간트 done)
-- K-3d spec 확인: AC9에서 **A가 SF-1 ✕ 4장을 다시 씀** → SF-2 AC7 수정 필요
-
+- ✅ #336은 Codex P2(챌린지 재집계와 교착)로 사용자 선택에 따라 **DB 제약**으로 바꿈: V27 생성 열 `todo_concept_id`(VIRTUAL, STORED는 CASCADE FK 때문에 MySQL 1215) + UNIQUE `uk_review_plans_one_todo`, 잠금 코드 되돌림, `changeStatus` 중복 키 → 409, `ReviewPlanApiTest` 데이터 정리, 03 ERD·결정로그 (3715631)
+- ✅ #335 Codex P1(늦은 조회 응답이 이전 답 덮음) 반영 (b042053)
 ## 바로 다음 할 일
-
-1. 사용자가 GitHub에서 PR #331 머지 (CI 초록·Codex ✅ 902db6d, 완료 표시는 docs만이라 재리뷰 없음)
-2. 그 뒤 SF-2 브랜치(`feature/SF-2-seed-review-batch2`)에서 spec AC7 고치기: ✕ 4장은 A가 K-3d AC9로 다시 씀 → B는 이해도 판정만. 결정로그 행. SF-2 시작은 K-3d 머지 뒤
-
+1. 사용자가 PR 5개 머지 (#339 먼저면 결정로그 12-03 행 순서가 자연스러움). V27은 김동환 I-2와 겹칠 수 있음 → 나중 머지 쪽이 `git mv`로 V28
+2. 머지 뒤 `git worktree remove ../final-issues ../final-issues2 ../final-issues3`, `git switch develop && git pull`
+3. 사용자가 고르면: SF-2 `/implement SF-2` (Sonnet/medium, `feature/SF-2-seed-review-batch2`에서 `git merge origin/develop` → `node scripts/seed-check.mjs --be` → 부록 A 머리 AC1·AC2) 또는 UI 참고 사이트 조사
 ## 막힌 점 / 결정 필요
-
-- 없음
-
+- EV-3 AC2 Gemini 키 무료 등급 확인 (예상 판정 약 2,400회)
 ## 주의
-
 - **NOW·작업로그·PR·커밋 메시지에 eval 라벨 내용을 적지 않는다**
-- Gemini 과금 키는 사용자 승인 없이 쓰지 않는다. EV-3에서 B 금지 사실은 v1·v2도 E-3 채점기로 다시 채점해야 비교된다
+- 과금 가능한 LLM 호출 금지. Gradle은 한 번에 하나씩(#278). stash는 `git stash push -q`(옵션 순서), pop 금지 (예전 stash `sf1-spec` 보존 중)

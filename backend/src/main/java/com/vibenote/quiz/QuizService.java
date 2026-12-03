@@ -21,9 +21,10 @@ import com.vibenote.quiz.dto.QuizAttemptSummaryResponse;
 import com.vibenote.quiz.dto.QuizQuestionResponse;
 import com.vibenote.quiz.dto.QuizResponse;
 import com.vibenote.quiz.dto.QuizResultItem;
-import com.vibenote.quiz.dto.ReviewAction;
 import com.vibenote.quiz.dto.ReviewAddedItem;
 import com.vibenote.quiz.dto.ReviewOutcome;
+import com.vibenote.reviewplan.AutoPlanOutcome;
+import com.vibenote.reviewplan.ReviewAction;
 import com.vibenote.reviewplan.ReviewPlanService;
 import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
 import com.vibenote.team.TeamAnalysisAccess;
@@ -220,8 +221,9 @@ public class QuizService {
             LocalDate date = conceptId == null ? null : completed.get(conceptId);
             return date == null ? null : new ReviewOutcome(ReviewAction.COMPLETED, date);
         }
-        return ReviewOutcome.forWrong(
-                conceptId == null ? null : wrongResults.get(conceptId), published);
+        return ReviewOutcome.from(
+                AutoPlanOutcome.forWrong(
+                        conceptId == null ? null : wrongResults.get(conceptId), published));
     }
 
     /**

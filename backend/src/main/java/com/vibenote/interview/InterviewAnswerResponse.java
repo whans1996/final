@@ -1,6 +1,6 @@
 package com.vibenote.interview;
 
-import com.vibenote.quiz.dto.ReviewAction;
+import com.vibenote.reviewplan.ReviewAction;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;

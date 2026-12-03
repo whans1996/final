@@ -90,7 +90,7 @@ public class VersionCompareService {
     /**
      * 추출 결과를 저장한 뒤 읽어 둔 기준 연결을 안 바뀐 파일로 복사하고 새 개념을 표시한다 (AC4). 추출 결과가 먼저이므로 복사는 남은 자리만 채운다.
      *
-     * @param base {@link #findBaseLinks} 결과. null이면(기준 없음·추출 전 삭제) 아무것도 하지 않아 {@code
+     * @param base {@link #findBaseLinks} 결과. null이면(기준 없음·추출 전 삭제·기준 연결 0개 #294) 아무것도 하지 않아 {@code
      *     new_in_version}은 NULL이다
      * @param slots 더 연결할 수 있는 수 ({@code concept.max-links} - 이미 연결한 수)
      */

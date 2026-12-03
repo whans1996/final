@@ -194,3 +194,26 @@ describe('api/analyses (P-1b)', () => {
     expect(calls[0].signal).toBe(controller.signal)
   })
 })
+
+describe('api/analyses signal (#250)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('#250 fetchAnalyses·fetchAnalysis는 두 번째 인자의 signal을 요청 설정에 싣고, 없으면 싣지 않는다', async () => {
+    const calls = capture({ items: [], page: 1, size: 20, total: 0 })
+    const controller = new AbortController()
+
+    await fetchAnalyses({ page: 1, size: 20 }, { signal: controller.signal })
+    await fetchAnalysis(42, { signal: controller.signal })
+    await fetchAnalyses({ page: 1, size: 20 })
+    await fetchAnalysis(42)
+
+    expect(calls[0].signal).toBe(controller.signal)
+    expect(calls[0].params).toEqual({ page: 1, size: 20 })
+    expect(calls[1].signal).toBe(controller.signal)
+    expect(calls[1].url).toBe('/analyses/42')
+    expect(calls[2].signal).toBeUndefined()
+    expect(calls[3].signal).toBeUndefined()
+  })
+})
