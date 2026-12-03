@@ -505,6 +505,34 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(v2Links.get("p1b-test-A").get("new_in_version")).isNull();
     }
 
+    /**
+     * #294: 내용이 같은 새 버전이라 설명을 모두 복사해도, 기준 분석의 개념 연결이 0개면 개념 추출 LLM을 전체 파일로 1번 부른다 (AC4의 "새로 설명한 파일이
+     * 없으면 부르지 않는다"의 예외).
+     */
+    @Test
+    void issue294_바뀐_파일이_없어도_기준_연결이_없으면_전체_파일로_추출한다() throws IOException {
+        insertConcept("p1b-test-A");
+        doReturn(new LlmResponse("형식이 틀린 응답", "fake", 0, 0))
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.CONCEPT));
+        Versions v = analyzedV1("i294same", project(8));
+        assertThat(links(v.v1Analysis())).isEmpty();
+        long v2 = v2(v, project(8));
+        answerConcept("p1b-test-A", "3");
+
+        pipeline.run(v2);
+
+        assertThat(llmCalls(v2, "file")).isZero();
+        assertThat(requests(v2, LlmStage.CONCEPT)).isEqualTo(1);
+        String prompt = lastPrompt(v2, LlmStage.CONCEPT);
+        for (int i = 1; i <= 8; i++) {
+            assertThat(prompt).contains("S" + i + ".java");
+        }
+        Map<String, Map<String, Object>> v2Links = links(v2);
+        assertThat(v2Links).containsOnlyKeys("p1b-test-A");
+        assertThat(v2Links.get("p1b-test-A").get("new_in_version")).isNull();
+    }
+
     @Test
     void AC4_복사한_연결은_추출_결과_뒤에_채워_max_links를_넘지_않는다() throws IOException {
         for (int i = 1; i <= 20; i++) {

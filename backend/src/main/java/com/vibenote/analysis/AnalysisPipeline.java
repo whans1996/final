@@ -223,8 +223,9 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개념 추출 1회 (F-08). 기준 분석이 있으면 새로 설명한 파일만 입력으로 한다 (P-1b AC4). 추출이 실패해도 연결 없이 계속한다
-     * (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한 트랜잭션으로 저장한다. 저장 중 예외는 ANALYSIS_500이다.
+     * 개념 추출 1회 (F-08). 기준 분석이 있으면 새로 설명한 파일만 입력으로 한다 (P-1b AC4, 기준 분석의 개념 연결이 0개면 전체 파일, #294). 추출이
+     * 실패해도 연결 없이 계속한다 (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한 트랜잭션으로 저장한다. 저장 중 예외는
+     * ANALYSIS_500이다.
      */
     private void extract(Context context) {
         long id = context.analysisId;
