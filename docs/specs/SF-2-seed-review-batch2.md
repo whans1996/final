@@ -168,6 +168,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | tooling/eslint | 15 | 1 | 3 | 0 | 0 | 11 | 근거는 같은 eslint.org의 rules·CLI 페이지 포함. A가 고친 `files` 없는 객체 문장 이상 없음<br>body-beginner #33 "AI가 만든 프로젝트에서 … `lint` 스크립트가 보이면 이 도구" → "`eslint.config.js`가 보이면 … `lint` 스크립트가 `eslint`를 실행하는지도 확인" · https://eslint.org/docs/latest/use/configure/configuration-files#configuration-files<br>body-senior #51 "CI … 쓰기를 권한다"(문서에 없는 권고) → "쓸 수 있다" · https://eslint.org/docs/latest/use/configure/configuration-files#configuration-file-resolution<br>body-junior #35 탐색 시작점에 "(ESLint v10 기준. v9는 현재 작업 디렉터리부터)" · https://eslint.org/docs/v9.x/use/configure/configuration-files#configuration-file-resolution<br>근거 확인: body #10 뒤 객체가 덮음 · https://eslint.org/docs/latest/use/configure/configuration-files#cascading-configuration-objects |
 | cs/process-thread | 12 | 0 | 1 | 1 | 3 | 7 | reference가 Oracle 튜토리얼(링크만, DS-01 경로와 다름 → C-3)<br>body #3 "요청을 여러 스레드로 나눠 처리하는 서버나" 지움 (DS-01 근거 없음, `@Async` 부분만 남김) · https://docs.spring.io/spring-framework/reference/integration/scheduling.html#scheduling-annotation-support-async<br>지움: body-beginner #15 "여러 사람의 요청을 함께 처리하는 서버는 보통 …"<br>C-1: senior 고르는 기준 단정형 3곳 → "…편이 좋다", junior 주의에 "(지역 변수는 스레드마다 따로 있다)", beginner 용어 thread-safe·`@Async` 추가<br>근거 확인: 없음 (body-junior #36 `join()` 확인 대기 · https://docs.oracle.com/javase/tutorial/essential/concurrency/join.html) |
 | security/authorize-http-requests | 11 | 0 | 1 | 0 | 0 | 10 | summary-senior #16 "첫 일치만 적용하게 해 … 알 수 있게 했다"(설계 의도 해석) → "처음 맞는 규칙만 적용하므로 … 알 수 있다" · https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html#authorizing-endpoints<br>C-1: body-junior 주의 "좁은 규칙을 먼저 둔다" → "두는 편이 좋다"<br>근거 확인: 없음 (summary #2 첫 일치 확인 대기 · https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html#authorizing-endpoints) |
+| database/subquery | 9 | 0 | 2 | 0 | 5 | 2 | reference는 서브쿼리 개요 페이지(링크만). 근거는 같은 매뉴얼 15.2.15 하위 절<br>body #12 "`NOT EXISTS`를 쓰는 편이 안전하다"(비교 근거 없음) → "`NOT IN`은 … NULL이 있으면 행이 하나도 안 남을 수 있으니 … `NOT EXISTS`로도 써 보고 비교" · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html<br>summary-senior #18 "조인과 서브쿼리 … 행 수와 NULL 처리가 달라지므로"(두 현상을 한 인과로) → "1:N 조인은 행이 반복될 수 있고, `NOT IN` 서브쿼리는 … NULL이면 결과가 달라질 수 있다" · https://dev.mysql.com/doc/refman/8.4/en/semijoins.html<br>사실 주장 아님(권고·상황): body #7·#8·#10·#13·body-junior #30. #10 "한 행만 나오게 쓴다" → 이유(두 행 이상이면 오류)를 붙임 · https://dev.mysql.com/doc/refman/8.4/en/subquery-errors.html<br>C-1 ① body #6 "보통" 지움<br>근거 확인: 없음 (body #11 NOT IN·NULL 확인 대기 · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html) |
 
 ### A-3. ③ 판정 실패 · ④ 열림 실패 · ③ 없음
 
@@ -208,6 +209,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | vue/composables | SF-1 ✕ (K-3d AC9) | - | ○ | ○ | ○ | △ | **SF-1 ✕ 풀림** (예제 = `useFetch(url)`·`watchEffect` 안 `toValue(url)`·`{ data, error }`, 본문·beginner와 같음). 공통: body 핵심 3 "ref를 그대로 돌려주면" → "여러 ref를 담은 평범한 객체로 돌려주면", 핵심 2 "Pinia 스토어가 더 적합" → "상태 관리(Pinia 같은 스토어)로 따로 다룬다", beginner 언제 보게 되나 "`composables/` 폴더에 있다면 거의" → "`use`로 시작하는 함수는 … 경우가 많아요" → 고친 뒤 ○ · https://ko.vuejs.org/guide/reusability/composables |
 | cs/uri-url | 2차 새 카드 (표본 늘림) | ② | △ | ○ | △ | △ | beginner 용어에 리소스·호스트·경로 추가 · senior 첫 문장(junior 되풀이) → "구성 요소의 경계를 예약 문자로 정해 두고, 각 스킴·구현이 그 문자를 다시 구분자로 쓰게 남겨 둔다" · 공통: body-junior 핵심에 UTF-8 옥텟 인코딩 한 줄(summary-junior와 맞춤), 예제 구성 요소 눈금자 쿼리·프래그먼트 한 칸 밀림 정렬 → 고친 뒤 ○ · https://www.rfc-editor.org/rfc/rfc3986#section-2.2 |
 | tooling/eslint | 2차 새 카드 | ② | △ | ○ | △ | △ | beginner 용어 글롭 패턴 추가 · senior 설계 의도 첫 문장(핵심·junior 순서 되풀이) 지움 → 고친 뒤 ○ · https://eslint.org/docs/latest/use/configure/configuration-files |
+| database/subquery | 2차 새 카드 | ② | ○ | △ | △ | △ | junior: 상관 서브쿼리 읽는 순서 한 문장, `NOT IN`과 NULL 이유 추가 · senior: ANY·ALL → `MAX()`·`MIN()` 대체에 "안쪽 결과가 비었거나 NULL이면 결과가 달라질 수 있다" 단서(빈 테이블에서 `> ALL`은 TRUE, MAX 비교는 NULL) → 고친 뒤 ○ · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html · https://dev.mysql.com/doc/refman/8.4/en/correlated-subqueries.html |
 
 ## 부록 C. 결과 요약
 
@@ -232,5 +234,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | tooling/eslint | ② · 표본 | body-beginner·용어, body-junior 순서, body-senior 설계 의도·다른 선택지 (A-2, B) |
 | cs/process-thread | ② | body 핵심, body-beginner·용어, body-junior 주의, body-senior 고르는 기준 (A-2) |
 | security/authorize-http-requests | ② | summary-senior, body-junior 주의 (A-2) |
+| database/subquery | ② · 표본 | body 핵심·주의, summary-senior, body-junior 고르는 기준·중첩과 바깥 별칭, body-senior 다른 선택지 (A-2, B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
