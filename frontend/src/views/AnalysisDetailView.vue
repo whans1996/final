@@ -94,6 +94,12 @@ const coverage = computed(() => {
   if (!a || a.indexedFileCount == null) return null
   return { indexed: a.indexedFileCount, dropped: a.droppedFileCount ?? 0 }
 })
+// 파일 탭의 "분석에서 고르지 않은 파일" 수 (F-28b AC11). F-26a 이전 분석은 null이라 영역을 숨긴다
+const unselectedCount = computed(() => {
+  const a = analysis.value
+  if (!a || a.indexedFileCount == null) return null
+  return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
+})
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
 const tabs = computed(() =>
   TABS.filter((t) => mine.value || !OWNER_TABS.includes(t.name)).filter(
@@ -159,6 +165,23 @@ async function loadDetail() {
     if (request.isCurrent()) detailError.value = errorMessage(error)
   } finally {
     if (request.isCurrent()) detailLoading.value = false
+  }
+}
+
+// 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드만 조용히 다시 불러온다 (F-28b, Codex P2). 화면 전체 로딩은 띄우지 않는다
+const countsLatest = useLatestRequest()
+async function refreshCounts() {
+  const request = countsLatest.begin()
+  try {
+    const result = await fetchAnalysis(currentId, { signal: request.signal })
+    if (!request.isCurrent() || analysis.value?.id !== result.id) return
+    analysis.value = {
+      ...analysis.value,
+      explainedFileCount: result.explainedFileCount,
+      liteMode: result.liteMode,
+    }
+  } catch {
+    // 다시 불러오지 못하면 이전 값을 그대로 둔다
   }
 }
 
@@ -401,7 +424,10 @@ watch(
               :selected-file-id="selectedFileId"
               :highlight="highlightLines"
               :focus-layer="focusLayer"
+              :mine="mine"
+              :unselected-count="unselectedCount"
               @select="selectFile"
+              @explained="refreshCounts"
             />
             <AnalysisFlowsTab
               v-else-if="activeTab === 'flows'"

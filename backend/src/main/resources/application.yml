@@ -65,6 +65,8 @@ app:
 # F-28a AI 기능별 하루 한도 (docs/specs/F-28a-ai-usage-progress.md 3.1절). 분석 한도는 analysis.daily-limit
 ai-limits:
   interview-feedback: 10
+  # 요청 시 파일 설명 (F-28b, FAILED 제외)
+  file-explanation: 20
   # 오답 해설 (F-31이 쓴다)
   wrong-explanation: 20
   # 시연 계정 이메일(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절)

@@ -25,7 +25,10 @@ public record AnalysisFileResponse(
                             "js",
                             "config",
                             "domain",
-                            "other"
+                            "other",
+                            "test",
+                            "migration",
+                            "doc"
                         })
                 String layer,
         @Schema(description = "한 줄 역할. 설명을 만들지 못했으면 null", nullable = true) String role,
@@ -49,7 +52,17 @@ public record AnalysisFileResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "코드 내용",
                         example = "package com.example.todo;\n")
-                String content) {
+                String content,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b)",
+                        example = "true")
+                boolean selected,
+        @Schema(
+                        description = "요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null",
+                        nullable = true,
+                        allowableValues = {"PENDING", "DONE", "FAILED"})
+                String explainStatus) {
 
     public static AnalysisFileResponse from(AnalysisFile f) {
         return new AnalysisFileResponse(
@@ -60,6 +73,8 @@ public record AnalysisFileResponse(
                 f.getSummary(),
                 f.getWhyThisWay(),
                 f.getCommonMisconception(),
-                f.getContent());
+                f.getContent(),
+                f.isSelected(),
+                f.getExplainStatus());
     }
 }

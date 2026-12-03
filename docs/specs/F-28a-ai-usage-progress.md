@@ -214,7 +214,7 @@ ai-limits:
 - [x] FE 구현 (green, 전체 1,703개. FE 테스트는 구현 뒤에 써서 red를 따로 보지 않았다)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `INTERVIEW_002`, `.env.example`
 - [x] contract-checker 통과 (2건 반영)
-- [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
+- [x] ui-verifier 통과 (머지 뒤 12-03 확인, 문제 0건. SC-04·05·07 1280·375px, 대시보드 다크. 진행 중 화면은 mock LLM이 빨라 상태 응답만 바꿔 재현. 스크린샷은 F-28b 브랜치 첫 커밋으로 06 화면설계서에)
 - [x] reviewer 지적 사항 반영 (반드시 1·권장 5, V29 `requested_at`), Codex 4회(P1 1·P2 3 반영) COMPLETE `f299e71`
 - [x] 산출물 반영 (화면 설계서 SC-04·SC-05·SC-07, 요구사항 정의서 F-28a·NF-07, 07은 `/progress`가 생성), CODEOWNERS(FE 새 파일 A)
 - [x] PR CI 초록

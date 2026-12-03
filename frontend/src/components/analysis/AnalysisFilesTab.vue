@@ -4,6 +4,7 @@
 // 면접 질문 근거(I-1a AC13·AC15)로 들어오면 highlight 범위를 코드에서 형광펜 색으로 강조한다.
 // 분석·파일을 바꾸면 이전 요청을 취소하고 늦은 응답은 버린다 (V-4, #250).
 // 팀 프로젝트의 "내 분석에서 보기"(T-1a AC15)로 들어오면 focusLayer 묶음으로 스크롤하고 묶음 제목을 강조한다.
+// 선별 파일 아래에 접힌 "분석에서 고르지 않은 파일" 목록(F-28b AC11)을 두고, 설명이 없는 파일은 주인에게 "AI 설명 받기"를 보인다(AC12·AC13).
 import { computed, nextTick, ref, watch } from 'vue'
 import { fetchAnalysisFile, fetchAnalysisFiles } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -12,6 +13,8 @@ import { groupByLayer, layerLabel } from '@/utils/layers'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import FileExplainRequest from '@/components/analysis/FileExplainRequest.vue'
+import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -19,9 +22,14 @@ const props = defineProps({
   highlight: { type: Object, default: null },
   /** 스크롤해 강조할 레이어 (T-1a AC15). 없는 레이어면 아무 일도 하지 않는다 */
   focusLayer: { type: String, default: null },
+  /** 내 분석인지 (설명 요청 버튼, F-28b AC12) */
+  mine: { type: Boolean, default: false },
+  /** 선별 밖 파일 수. null(F-26a 이전 분석)이거나 0이면 목록 영역을 숨긴다 (F-28b AC11) */
+  unselectedCount: { type: Number, default: null },
 })
 
-const emit = defineEmits(['select'])
+// explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
+const emit = defineEmits(['select', 'explained'])
 
 const files = ref([])
 const listLoading = ref(true)
@@ -33,6 +41,28 @@ const fileError = ref('')
 const fileNotFound = ref(false)
 
 const groups = computed(() => groupByLayer(files.value))
+
+const unselectedList = ref(null)
+
+/** 요청 설명이 끝나면 상세·목록 항목을 고친다 (F-28b AC13). */
+// 설명이 끝나면 스크린 리더에 알린다 (요청 영역은 설명이 생기면 사라진다, reviewer 권장)
+const explainNotice = ref('')
+
+function onExplained(updated) {
+  explainNotice.value = updated.explainStatus === 'DONE' ? 'AI 설명을 받았어요.' : ''
+  if (file.value?.id === updated.id) file.value = { ...file.value, ...updated }
+  const index = files.value.findIndex((f) => f.id === updated.id)
+  if (index !== -1) {
+    files.value[index] = {
+      ...files.value[index],
+      role: updated.role,
+      summary: updated.summary,
+      explainStatus: updated.explainStatus,
+    }
+  }
+  unselectedList.value?.updateItem(updated)
+  emit('explained', updated)
+}
 
 const listLatest = useLatestRequest()
 const fileLatest = useLatestRequest()
@@ -51,8 +81,33 @@ async function loadFiles() {
   }
 }
 
+// 목록에서 고른 파일의 상세로 스크롤한다 (F-28b ui 점검). 1024px 미만은 상세가 긴 목록 아래에 있어 누른 뒤 보이지 않는다.
+// 1024px 이상은 상세가 화면에 붙어 있으므로(sticky) 스크롤하지 않는다. 주소로 바로 들어온 경우(면접 근거 등)는 건드리지 않는다.
+const detailRoot = ref(null)
+let scrollAfterLoad = false
+
+function isWide() {
+  return (
+    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches === true
+  )
+}
+
+function scrollToDetail() {
+  if (!isWide()) detailRoot.value?.scrollIntoView?.({ block: 'start' })
+}
+
+function selectFromList(id) {
+  if (id === props.selectedFileId) {
+    scrollToDetail()
+    return
+  }
+  scrollAfterLoad = true
+  emit('select', id)
+}
+
 async function loadFile() {
   const fileId = props.selectedFileId
+  explainNotice.value = ''
   const request = fileLatest.begin()
   file.value = null
   fileError.value = ''
@@ -64,9 +119,17 @@ async function loadFile() {
   fileLoading.value = true
   try {
     const result = await fetchAnalysisFile(props.analysisId, fileId)
-    if (request.isCurrent()) file.value = result
+    if (request.isCurrent()) {
+      file.value = result
+      if (scrollAfterLoad) {
+        scrollAfterLoad = false
+        await nextTick()
+        scrollToDetail()
+      }
+    }
   } catch (error) {
     if (!request.isCurrent()) return
+    scrollAfterLoad = false
     if (errorCode(error) === 'ANALYSIS_001') fileNotFound.value = true
     else fileError.value = errorMessage(error)
   } finally {
@@ -132,7 +195,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
                 "
                 :data-file-id="item.id"
                 :aria-current="item.id === selectedFileId ? 'true' : undefined"
-                @click="emit('select', item.id)"
+                @click="selectFromList(item.id)"
               >
                 <FilePath class="text-sm wrap-anywhere" :path="item.path" />
                 <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
@@ -141,9 +204,22 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
           </ul>
         </section>
       </template>
+      <UnselectedFileList
+        v-if="!listLoading && !listError && unselectedCount > 0"
+        ref="unselectedList"
+        :analysis-id="analysisId"
+        :count="unselectedCount"
+        :selected-file-id="selectedFileId"
+        @select="selectFromList"
+      />
     </nav>
 
-    <article class="flex min-w-0 flex-col gap-4" data-section="file-detail">
+    <article
+      ref="detailRoot"
+      class="flex min-w-0 scroll-mt-16 flex-col gap-4 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
+      data-section="file-detail"
+    >
+      <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
       <p v-if="selectedFileId == null" class="text-text-muted">
         목록에서 파일을 고르면 설명과 코드를 보여 줍니다.
       </p>
@@ -166,7 +242,22 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
           <p v-if="file.role" class="text-sm text-text-muted">{{ file.role }}</p>
         </header>
         <p v-if="file.summary" class="whitespace-pre-line">{{ file.summary }}</p>
-        <p v-else class="text-text-muted">이 파일은 설명을 만들지 못했습니다.</p>
+        <template v-else>
+          <p class="text-text-muted" data-state="no-summary">
+            {{
+              file.selected === false
+                ? '분석 때 설명하지 않은 파일이에요.'
+                : '이 파일은 설명을 만들지 못했습니다.'
+            }}
+          </p>
+          <FileExplainRequest
+            v-if="mine"
+            :key="file.id"
+            :analysis-id="analysisId"
+            :file="file"
+            @explained="onExplained"
+          />
+        </template>
         <section v-if="file.whyThisWay" class="flex flex-col gap-1" data-section="why-this-way">
           <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
           <p class="whitespace-pre-line">{{ file.whyThisWay }}</p>

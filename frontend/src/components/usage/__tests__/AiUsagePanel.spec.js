@@ -41,6 +41,21 @@ describe('AiUsagePanel (F-28a AC13)', () => {
     expect(wrapper.find('[data-message="resets"]').text()).toBe('자정(한국 시간)에 다시 채워져요')
   })
 
+  it('F-28b AC14 파일 설명 행을 응답 순서대로 세 번째에 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ file: 13 }))
+    const wrapper = await mountPanel()
+
+    const rows = wrapper.findAll('[data-usage]')
+    expect(rows.map((r) => r.attributes('data-usage'))).toEqual([
+      'ANALYSIS',
+      'INTERVIEW_FEEDBACK',
+      'FILE_EXPLANATION',
+    ])
+    expect(rows[2].text()).toContain('파일 설명')
+    expect(rows[2].text()).toContain('7/20회')
+    expect(rows[2].text()).toContain('13회 남음')
+  })
+
   it('AC13 한도보다 많이 썼어도 막대의 현재 값은 한도를 넘지 않고 읽을 문구를 준다 (리뷰 반영)', async () => {
     aiUsageApi.fetchAiUsage.mockResolvedValue({
       ...usage(),

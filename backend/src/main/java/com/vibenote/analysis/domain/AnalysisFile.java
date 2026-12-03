@@ -21,6 +21,7 @@ public class AnalysisFile {
     private String whyThisWay;
     private String commonMisconception;
     private boolean explanationReused;
+    private String explainStatus;
 
     public static AnalysisFile of(long analysisId, SelectedFile file) {
         AnalysisFile row = new AnalysisFile();
@@ -40,6 +41,15 @@ public class AnalysisFile {
 
     public void setExplanationReused(boolean explanationReused) {
         this.explanationReused = explanationReused;
+    }
+
+    /** 요청 시 설명 상태 PENDING·DONE·FAILED (F-28b). 요청한 적 없거나 파이프라인 설명이면 null. */
+    public String getExplainStatus() {
+        return explainStatus;
+    }
+
+    public void setExplainStatus(String explainStatus) {
+        this.explainStatus = explainStatus;
     }
 
     public boolean isSelected() {

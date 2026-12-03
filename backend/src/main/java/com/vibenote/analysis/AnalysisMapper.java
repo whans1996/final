@@ -81,12 +81,39 @@ public interface AnalysisMapper {
      */
     List<AnalysisFile> findControllerFiles(long analysisId);
 
-    /** 분석의 선별 파일 목록(content 제외), id 오름차순 (F-06 AC10, F-26a AC8). */
-    List<AnalysisFile> findFileSummaries(long analysisId);
+    /**
+     * 분석의 파일 목록(content 제외, F-06 AC10). selected면 선별 파일 id 오름차순, 아니면 선별 밖 파일 경로 오름차순(열 콜레이션이라 대소문자
+     * 무시, F-28b AC1).
+     */
+    List<AnalysisFile> findFileSummaries(
+            @Param("analysisId") long analysisId, @Param("selected") boolean selected);
 
-    /** 그 분석의 선별 파일 하나(content 포함). 다른 분석의 파일이거나 선별되지 않았으면 empty (F-06 AC11, F-26a AC8). */
+    /** 그 분석의 파일 하나(content 포함, 선별 밖 포함 F-28b AC2). 다른 분석의 파일이면 empty (F-06 AC11). */
     Optional<AnalysisFile> findFile(
             @Param("analysisId") long analysisId, @Param("fileId") long fileId);
+
+    /** 파일 하나(content 포함)를 id로 찾는다. 요청 시 설명 작업용 (F-28b). 분석 삭제로 행이 지워졌으면 empty. */
+    Optional<AnalysisFile> findFileById(long fileId);
+
+    /** 회원의 분석(soft delete 포함) 파일 중 since 이후 요청 시 설명을 요청했고 PENDING·DONE인 수 (F-28b AC7). */
+    long countFileExplainSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
+
+    /** 요청 시 설명을 PENDING으로 두고 요청 시각을 남긴다 (F-28b AC3). */
+    void startFileExplain(@Param("fileId") long fileId, @Param("now") LocalDateTime now);
+
+    /** PENDING인 파일에 설명을 저장하고 DONE으로 바꾼다 (F-28b AC3). 바꾼 행 수. */
+    int finishFileExplain(
+            @Param("fileId") long fileId,
+            @Param("role") String role,
+            @Param("summary") String summary,
+            @Param("whyThisWay") String whyThisWay,
+            @Param("commonMisconception") String commonMisconception);
+
+    /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
+    int failFileExplain(long fileId);
+
+    /** PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. */
+    int failInterruptedFileExplains();
 
     /** 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. */
     Optional<Analysis> findViewable(@Param("id") long id, @Param("userId") long userId);

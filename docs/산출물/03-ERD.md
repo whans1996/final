@@ -203,6 +203,8 @@ erDiagram
         text summary
         text why_this_way "왜 이렇게 썼나 (V21)"
         text common_misconception "흔한 오해 (V21)"
+        varchar explain_status "요청 시 설명 PENDING|DONE|FAILED (V30)"
+        datetime explain_requested_at "요청 시 설명 요청 시각 (V30)"
     }
     analysis_flows {
         bigint id PK
@@ -450,7 +452,7 @@ erDiagram
 | analyses | 분석 요청과 결과 개요(JSON: summary·techStack·layers·readingOrder·apis, F-06 5.3절), 상태·진행률·실패 사유(error_code·error_message, V3), 인덱스 수치(`indexed_files`·`dropped_files`, V12), 퀴즈 상태·재생성 수(`quiz_status`·`quiz_regenerations`, V14), 프로젝트·버전(`project_id` NOT NULL·`project_version_id` 수집 전·수집 실패면 NULL, V15), 증분 재분석 기준(`base_analysis_id`·`base_version_id`, 지워진 파일 `removed_files`·`removed_paths`, V20. 같은 프로젝트·수준·DONE·간이 모드 아닌 이전 분석), 공개 여부, 제목·메모, 삭제 시각(soft delete, V2). 삭제하면 서비스가 파일·흐름·개념 연결을 지우고 `deleted_at`을 채운다. 퀴즈·풀이는 남는다(통계·챌린지·일일 한도가 읽음) | users·projects 1:N, project_versions 0..1:N | F-05a, F-06, F-19, L-1a, P-1a |
 | projects | 분석 묶음 단위(저장소·ZIP 프로젝트, V15). 저장소 프로젝트는 (회원, 정규화한 주소)마다 하나(UNIQUE `(user_id, source_url)`), ZIP은 `source_url` NULL이라 요청마다 새로 생기고 `projectId`를 보내면 그 프로젝트에 붙는다. 이름 100자(바꿀 수 있음, 분석 `title`과 별개). 새 커밋 배지 조회 결과(`latest_commit_*`·`latest_checked_at`)를 5분 캐시로 둔다(조회 실패도 저장). 목록·상세는 삭제하지 않은 분석이 있는 프로젝트만 보인다 | users 1:N | P-1a |
 | project_versions | 프로젝트 버전. 번호는 프로젝트 안에서 최대 + 1(UNIQUE `(project_id, number)`), 저장소 분석은 FETCHING에서 기본 브랜치 최신 커밋으로 찾거나 만들고(UNIQUE `(project_id, commit_sha)`, 같은 커밋을 다른 수준으로 분석하면 같은 버전), 커밋 정보가 없는 버전(ZIP·커밋 조회 실패·V15 백필)은 `commit_sha` NULL로 여럿 있을 수 있다 | projects 1:N | P-1a |
-| analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 content). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조·파일 API는 이 행만 본다. 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256 STORED 생성 열)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b |
+| analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 content). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조와 기본 파일 목록은 이 행만 본다 (선별 밖 목록 `selected=false`·파일 상세는 F-28b부터 인덱스 전체). 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256 STORED 생성 열)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사). 분석 주인이 설명 없는 파일(선별 밖·설명 실패)을 요청해 설명받으면 `explain_status`(PENDING·DONE·FAILED, 파이프라인 설명은 NULL)·`explain_requested_at`(하루 한도 세기, V30) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b, F-28b |
 | analysis_flows | API 실행 흐름(endpoint `"{METHOD} {path}"`, 분석 안에서 UNIQUE, 상태 PENDING·DONE·FAILED, 요약·단계 JSON 캐시·실패 코드, V5) | analyses 1:N | F-07 |
 | analysis_interviews, interview_questions | 분석 하나의 면접 예상 질문(V17). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각을 분석당 1행에 두고, 질문(5~12개, 번호·범주·질문·핵심 포인트·근거 `{fileId, path, startLine, endLine}`·관련 카드 id, 모두 JSON 열)은 별도 테이블이다(I-1b가 질문 id에 답을 붙인다). FAILED는 질문이 없고, 다시 만들기가 성공하면 질문을 통째로 바꾼다. 분석 삭제·재실행 때 서비스가 지우고(`AnalysisDeletedEvent`), 관련 카드는 조회 때 지금 숨김이 아닌 카드만 보인다. T-1b(V23): 범주에 "내가 안 만든 부분"(`NOT_MINE`, 담당 밖 파일만 근거, 최대 3개)을 더하고, 질문을 만들 때 쓴 담당 폴더(같은 주소 팀 프로젝트들의 내 담당 합집합)를 `owned_paths` JSON에 남긴다(담당 없이 만들었거나 DONE이 아니면 NULL) | analyses 1:0..1, analysis_interviews 1:N | I-1a, T-1b |
 | analysis_pitches | 분석 하나의 프로젝트 소개 자료(V28, I-2). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각과 내용 JSON(`shortScript` 30초 소개, `longScript` 2분 소개, `techChoices[]` 기술 이름·이 코드에서의 역할·대안·포기한 것·근거 `{fileId, path, startLine, endLine}`·관련 카드 id)을 분석당 1행에 둔다. 다시 만드는 동안(PENDING)은 이전 내용을 남기고 성공하면 바꾸며, FAILED는 내용이 없다. 분석 삭제·재실행 때 서비스가 지운다(`AnalysisDeletedEvent`). 포트폴리오 Markdown 내보내기는 이 내용과 개요·버전·면접 질문으로 만든다 | analyses 1:0..1 | I-2 |
@@ -510,6 +512,7 @@ erDiagram
 | V27 | `review_plans.todo_concept_id` 생성 열(STORED, TODO면 `concept_id`) + UNIQUE `uk_review_plans_one_todo (user_id, todo_concept_id)`. 이미 겹친 TODO는 가장 이른 날짜 하나만 남김 | #329 |
 | V28 | `analysis_pitches`(UNIQUE `analysis_id`, 인덱스 `status`, 분석 FK CASCADE) | I-2 |
 | V29 | `interview_answers.requested_at`(피드백 요청 시각, 기존 행은 `created_at`) + 인덱스 `(user_id, requested_at)` | F-28a |
+| V30 | `analysis_files.explain_status`·`explain_requested_at`(요청 시 파일 설명) + 인덱스 `explain_requested_at` | F-28b |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

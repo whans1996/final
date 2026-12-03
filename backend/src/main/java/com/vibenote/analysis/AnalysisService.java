@@ -377,16 +377,20 @@ public class AnalysisService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
-    /** 볼 수 있는 분석의 파일 목록 (content 제외, F-06 AC10). */
+    /** 볼 수 있는 분석의 파일 목록 (content 제외, F-06 AC10). selected가 false면 선별 밖 파일만 경로순 (F-28b AC1). */
     @Transactional(readOnly = true)
-    public List<AnalysisFileSummaryResponse> listFiles(long userId, long analysisId) {
+    public List<AnalysisFileSummaryResponse> listFiles(
+            long userId, long analysisId, boolean selected) {
         checkViewable(userId, analysisId);
-        return analysisMapper.findFileSummaries(analysisId).stream()
+        return analysisMapper.findFileSummaries(analysisId, selected).stream()
                 .map(AnalysisFileSummaryResponse::from)
                 .toList();
     }
 
-    /** 볼 수 있는 분석의 파일 하나 (F-06 AC11). 분석을 볼 수 없으면 ANALYSIS_404, 파일이 그 분석 것이 아니면 ANALYSIS_001. */
+    /**
+     * 볼 수 있는 분석의 파일 하나 (F-06 AC11, 선별 밖 포함 F-28b AC2). 분석을 볼 수 없으면 ANALYSIS_404, 파일이 그 분석 것이 아니면
+     * ANALYSIS_001.
+     */
     @Transactional(readOnly = true)
     public AnalysisFileResponse getFile(long userId, long analysisId, long fileId) {
         checkViewable(userId, analysisId);

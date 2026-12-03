@@ -6,6 +6,8 @@ public enum AiLimitKind {
     ANALYSIS,
     /** 면접 답 피드백 접수·다시 시도 (I-1b, {@code ai-limits.interview-feedback}). */
     INTERVIEW_FEEDBACK,
+    /** 요청 시 파일 설명 (F-28b, {@code ai-limits.file-explanation}). */
+    FILE_EXPLANATION,
     /** 오답 해설 (F-31, {@code ai-limits.wrong-explanation}). F-31이 세는 쪽을 더할 때까지 사용량에 나오지 않는다. */
     WRONG_EXPLANATION
 }

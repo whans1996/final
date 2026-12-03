@@ -7,6 +7,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 const NAMES = {
   ANALYSIS: '분석',
   INTERVIEW_FEEDBACK: '면접 피드백',
+  FILE_EXPLANATION: '파일 설명',
   WRONG_EXPLANATION: '오답 해설',
 }
 

@@ -51,18 +51,33 @@ export function fetchAnalysis(id, { signal } = {}) {
   return http.get(`/analyses/${id}`, { signal }).then((res) => res.data)
 }
 
-/** 선별 파일 목록 (id 오름차순 = 선별 우선순위). @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null }[]>} */
-export function fetchAnalysisFiles(id) {
-  return http.get(`/analyses/${id}/files`).then((res) => res.data)
+/**
+ * 선별 파일 목록 (id 오름차순 = 선별 우선순위). `{ selected: false }`면 분석 때 선별하지 않은 파일을 경로순으로 (F-28b AC1).
+ * explainStatus는 요청 시 설명 상태(PENDING·DONE·FAILED), 요청한 적 없으면 null.
+ * @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null, selected: boolean, explainStatus: string|null }[]>}
+ */
+export function fetchAnalysisFiles(id, { selected = true } = {}) {
+  const url = `/analyses/${id}/files`
+  const request = selected ? http.get(url) : http.get(url, { params: { selected: false } })
+  return request.then((res) => res.data)
 }
 
 /**
  * 파일 하나 (content 포함). 그 분석의 파일이 아니면 404 ANALYSIS_001.
  * whyThisWay(왜 이렇게 썼나)·commonMisconception(흔한 오해)은 근거가 없거나 V21 이전 분석이면 null (F-27b AC5).
- * @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null, whyThisWay: string|null, commonMisconception: string|null, content: string }>}
+ * 선별 밖 파일도 연다 (F-28b AC2). selected·explainStatus는 목록과 같다.
+ * @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null, whyThisWay: string|null, commonMisconception: string|null, content: string, selected: boolean, explainStatus: string|null }>}
  */
 export function fetchAnalysisFile(id, fileId) {
   return http.get(`/analyses/${id}/files/${fileId}`).then((res) => res.data)
+}
+
+/**
+ * 설명이 없는 파일 하나를 AI로 설명해 달라고 요청한다 (F-28b AC3, 분석 주인만). 202와 explainStatus PENDING인 파일을 준다.
+ * 끝났는지는 fetchAnalysisFile로 확인한다. 409 ANALYSIS_009(분석 진행 중)·ANALYSIS_010(이미 설명), 429 ANALYSIS_011(하루 한도).
+ */
+export function requestFileExplanation(id, fileId) {
+  return http.post(`/analyses/${id}/files/${fileId}/explanation`).then((res) => res.data)
 }
 
 // 실행 흐름 (F-07, docs/specs/F-07-execution-flow.md 3절). 생성은 비동기라 PENDING이 있으면 목록을 다시 불러 확인한다.
