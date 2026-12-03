@@ -3901,6 +3901,124 @@
         "required" : [ "joined", "participantCount", "participation" ],
         "type" : "object"
       },
+      "PitchContent" : {
+        "description" : "소개 스크립트와 기술 선택 이유",
+        "properties" : {
+          "longScript" : {
+            "description" : "2분 소개 (1,500자 이하)",
+            "example" : "RealWorld는 Medium 같은 블로그 서비스의 백엔드입니다. …",
+            "type" : "string"
+          },
+          "shortScript" : {
+            "description" : "30초 소개 (400자 이하)",
+            "example" : "글을 쓰고 팔로우한 사람의 글을 모아 보는 블로그 서비스의 백엔드를 만들었습니다.",
+            "type" : "string"
+          },
+          "techChoices" : {
+            "description" : "기술 선택 이유 (저장 순서, 2~6개)",
+            "items" : {
+              "$ref" : "#/components/schemas/PitchTechChoice"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "longScript", "shortScript", "techChoices" ],
+        "type" : "object"
+      },
+      "PitchResponse" : {
+        "description" : "프로젝트 소개 자료 (30초·2분 소개, 기술 선택 이유)",
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "content" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PitchContent"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "소개 자료. DONE이 아니면 null"
+          },
+          "errorCode" : {
+            "description" : "실패 사유 코드. FAILED가 아니면 null",
+            "enum" : [ "ANALYSIS_500", "LLM_502", "LLM_503" ],
+            "example" : "LLM_503",
+            "type" : [ "string", "null" ]
+          },
+          "errorMessage" : {
+            "description" : "사용자에게 보여 줄 실패 사유. FAILED가 아니면 null",
+            "example" : "AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "type" : [ "string", "null" ]
+          },
+          "generatedAt" : {
+            "description" : "마지막으로 DONE이 된 시각. DONE이 아니면 null",
+            "example" : "2026-12-04T15:20:00+09:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "regenerationsLeft" : {
+            "description" : "남은 다시 만들기 횟수 (DONE 기준, 최소 0)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "생성 상태. NONE은 요청한 적 없음",
+            "enum" : [ "NONE", "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          }
+        },
+        "required" : [ "analysisId", "regenerationsLeft", "status" ],
+        "type" : "object"
+      },
+      "PitchTechChoice" : {
+        "description" : "기술 선택 이유 한 항목",
+        "properties" : {
+          "alternatives" : {
+            "description" : "대안 (0~3개)",
+            "example" : [ "JPA(Hibernate)" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "concepts" : {
+            "description" : "관련 카드 (지금 숨김이 아닌 카드만, 0~2개)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewConceptRef"
+            },
+            "type" : "array"
+          },
+          "evidence" : {
+            "description" : "근거 코드 (1~3곳)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewEvidence"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "description" : "기술·방식 이름",
+            "example" : "MyBatis",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "이 코드에서의 역할",
+            "example" : "ArticleReadService가 목록 조회 SQL을 XML로 직접 씁니다.",
+            "type" : "string"
+          },
+          "tradeoff" : {
+            "description" : "포기한 것",
+            "example" : "SQL을 직접 관리해야 합니다.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "alternatives", "concepts", "evidence", "name", "role", "tradeoff" ],
+        "type" : "object"
+      },
       "PostAnalysisAttachment" : {
         "description" : "분석 첨부",
         "properties" : {
@@ -7924,6 +8042,122 @@
           }
         },
         "summary" : "면접 예상 질문 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/pitch" : {
+      "get" : {
+        "description" : "내 분석의 소개 자료. 요청한 적이 없으면 status NONE. DONE이 아니면 content는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.",
+        "operationId" : "getPitch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PitchResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "프로젝트 소개 자료 조회",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "내 DONE 분석의 코드를 근거로 30초·2분 소개 스크립트와 기술 선택 이유(2~6개, 근거 코드 포함) 생성을 접수하고 바로 202를 준다. 생성은 백그라운드에서 진행되며 GET으로 확인한다. 처음 만들기(NONE)·다시 시도(FAILED, 횟수 안 씀)·다시 만들기(DONE, 분석당 2회)를 상태로 고른다.",
+        "operationId" : "requestPitch",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PitchResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (status PENDING)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님, 이미 만드는 중(PENDING) (PITCH_409)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "DONE 다시 만들기 횟수를 모두 씀 (PITCH_429)"
+          }
+        },
+        "summary" : "프로젝트 소개 자료 요청",
         "tags" : [ "분석" ]
       }
     },
