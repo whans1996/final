@@ -8,8 +8,14 @@ import com.vibenote.common.Level;
 import com.vibenote.common.TestProjects;
 import com.vibenote.user.UserService;
 import com.vibenote.user.dto.SignupRequest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -236,5 +242,125 @@ class ConceptLinkServiceTest extends IntegrationTestBase {
         service.save(analysisId, List.of());
 
         assertThat(links()).isEmpty();
+    }
+
+    private List<String> ncsCodes(long conceptId) {
+        return jdbc.queryForList(
+                "SELECT ncs_code FROM concept_ncs_units WHERE concept_id = ? ORDER BY ncs_code",
+                String.class,
+                conceptId);
+    }
+
+    private long conceptIdByName(String name) {
+        return jdbc.queryForObject("SELECT id FROM concepts WHERE name = ?", Long.class, name);
+    }
+
+    @Test
+    void K2a_AC3_새_AI_초안_카드에_카테고리_기본_능력단위를_같은_트랜잭션에서_연결한다() {
+        // mybatis 기본 연결 = 2001020205_23v6(DB 프로그래밍)·2001020413_19v4
+        // (resources/ncs/category-defaults.json)
+        service.save(
+                analysisId,
+                List.of(
+                        new ExtractedConcept(
+                                null,
+                                new NewConcept(
+                                        "f08-test-ncs-mybatis",
+                                        "mybatis",
+                                        Level.JUNIOR,
+                                        "요약입니다",
+                                        "## 핵심\n본문"),
+                                fileId,
+                                null,
+                                "x")));
+
+        assertThat(ncsCodes(conceptIdByName("f08-test-ncs-mybatis")))
+                .containsExactly("2001020205_23v6", "2001020413_19v4");
+    }
+
+    @Test
+    void K2a_AC3_같은_이름의_기존_카드에_닿으면_그_카드의_능력단위_연결은_바꾸지_않는다() {
+        long existing = insertConcept("f08-test-ncs-기존", "PUBLISHED");
+        jdbc.update(
+                "INSERT INTO concept_ncs_units (concept_id, ncs_code) VALUES (?,"
+                        + " '2001020235_23v1')",
+                existing);
+
+        service.save(analysisId, List.of(draft("f08-test-ncs-기존", fileId, null, "x")));
+
+        assertThat(ncsCodes(existing)).containsExactly("2001020235_23v1");
+    }
+
+    @Test
+    void K2a_AC3_연결이_없는_시드_카드에_닿아도_AI_기본_연결을_붙이지_않는다() {
+        long existing = insertConcept("f08-test-ncs-시드", "PUBLISHED");
+
+        service.save(analysisId, List.of(draft("f08-test-ncs-시드", fileId, null, "x")));
+
+        assertThat(ncsCodes(existing)).isEmpty();
+    }
+
+    @Test
+    void K2a_AC3_두_분석이_같은_카테고리의_새_카드를_동시에_저장해도_교착_없이_모두_연결한다() throws Exception {
+        // 판정을 INSERT ... SELECT ... NOT EXISTS로 합치면 공유 gap 잠금끼리 교착한다 (잠그지 않는 SELECT + 값 INSERT로 나눔)
+        long userId =
+                jdbc.queryForObject(
+                        "SELECT user_id FROM analyses WHERE id = ?", Long.class, analysisId);
+        for (int round = 0; round < 5; round++) {
+            List<long[]> targets = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                jdbc.update(
+                        "INSERT INTO analyses (user_id, project_id, source_type, project_name,"
+                                + " title, level, status) VALUES (?, ?, 'ZIP', 'p', 'p', 'JUNIOR',"
+                                + " 'EXTRACTING')",
+                        userId,
+                        TestProjects.zip(jdbc, userId));
+                long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+                jdbc.update(
+                        "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
+                                + " 'A.java', 'service', 'class A {}')",
+                        id);
+                long file = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+                targets.add(new long[] {id, file});
+            }
+            CountDownLatch start = new CountDownLatch(1);
+            ExecutorService pool = Executors.newFixedThreadPool(2);
+            try {
+                List<Future<?>> results = new ArrayList<>();
+                for (int i = 0; i < 2; i++) {
+                    long[] t = targets.get(i);
+                    NewConcept concept =
+                            new NewConcept(
+                                    "f08-test-ncs-동시" + round + "-" + i,
+                                    "java",
+                                    Level.JUNIOR,
+                                    "요약입니다",
+                                    "## 핵심\n본문");
+                    results.add(
+                            pool.submit(
+                                    () -> {
+                                        start.await();
+                                        service.save(
+                                                t[0],
+                                                List.of(
+                                                        new ExtractedConcept(
+                                                                null, concept, t[1], null, "x")));
+                                        return null;
+                                    }));
+                }
+                start.countDown();
+                for (Future<?> result : results) {
+                    result.get(10, TimeUnit.SECONDS);
+                }
+            } finally {
+                pool.shutdown();
+                pool.awaitTermination(5, TimeUnit.SECONDS);
+            }
+            for (int i = 0; i < 2; i++) {
+                // java 기본 연결 = 2001020231_23v5·2001020211_23v6 (코드 순 정렬)
+                assertThat(ncsCodes(conceptIdByName("f08-test-ncs-동시" + round + "-" + i)))
+                        .containsExactly("2001020211_23v6", "2001020231_23v5");
+            }
+        }
     }
 }

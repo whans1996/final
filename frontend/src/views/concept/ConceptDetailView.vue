@@ -8,6 +8,7 @@ import CodeBlock from '@/components/concept/CodeBlock.vue'
 import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
+import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
 import ConceptReviews from '@/components/concept/ConceptReviews.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import WishButton from '@/components/concept/WishButton.vue'
@@ -191,6 +192,11 @@ function backToList() {
           카드가 참고한 문서 전체와 라이선스는
           <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있습니다.
         </p>
+      </section>
+
+      <section v-if="concept.ncsUnits?.length" :class="SECTION" data-section="ncs">
+        <h2 :class="SECTION_TITLE">NCS 능력단위</h2>
+        <ConceptNcsUnits :units="concept.ncsUnits" />
       </section>
 
       <section v-if="concept.appearances?.length" :class="SECTION" data-section="appearances">

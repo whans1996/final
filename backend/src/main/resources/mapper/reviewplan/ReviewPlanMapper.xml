@@ -110,4 +110,23 @@
     <delete id="deleteOwned">
         DELETE FROM review_plans WHERE id = #{planId} AND user_id = #{userId}
     </delete>
+
+    <resultMap id="ncsCandidate" type="com.vibenote.reviewplan.domain.NcsCandidate">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="planned" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+
+    <!-- K-2b AC5 능력단위의 공개 카드, 내 수준 먼저(ConceptMapper LEVEL_FIRST와 같은 순서). planned = TODO가 있거나 그 날짜에 계획이 있음 -->
+    <select id="findNcsCandidates" resultMap="ncsCandidate">
+        SELECT c.id AS concept_id,
+               EXISTS (SELECT 1 FROM review_plans rp
+                       WHERE rp.user_id = #{userId} AND rp.concept_id = c.id
+                         AND (rp.status = 'TODO' OR rp.plan_date = #{planDate})) AS planned
+        FROM concept_ncs_units l
+        JOIN concepts c ON c.id = l.concept_id AND c.status = 'PUBLISHED'
+        WHERE l.ncs_code = #{code}
+        ORDER BY (c.difficulty = #{level}) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
+    </select>
 </mapper>

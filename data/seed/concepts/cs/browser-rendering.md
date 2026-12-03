@@ -3,6 +3,7 @@ name: 브라우저 렌더링 과정
 category: cs
 difficulty: JUNIOR
 reference: https://developer.mozilla.org/ko/docs/Web/Performance/Guides/How_browsers_work
+ncs: 2001020232_23v5
 ---
 
 ## summary

@@ -4,7 +4,7 @@ package com.vibenote.common;
 public final class AdminApiDocs {
 
     public static final String TAG = "관리자";
-    public static final String TAG_DESCRIPTION = "관리자 전용 기능 (개념 카드 검수·관리, 학습 챌린지 관리)";
+    public static final String TAG_DESCRIPTION = "관리자 전용 기능 (개념 카드 검수·관리, 학습 챌린지 관리, NCS 능력단위 동기화)";
 
     private AdminApiDocs() {}
 }

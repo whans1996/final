@@ -3,6 +3,7 @@ name: HTTPS와 TLS 핸드셰이크
 category: cs
 difficulty: SENIOR
 reference: https://www.rfc-editor.org/rfc/rfc8446
+ncs: 2001020232_23v5, 2001020611_25v6
 ---
 
 ## summary

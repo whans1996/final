@@ -9,7 +9,13 @@ import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RewardPop from '@/components/reward/RewardPop.vue'
 
 // INTERVIEW: 면접 답 피드백이 빠졌다·틀렸다고 짚은 개념 (I-1b AC15)
-const REASON_LABELS = { WRONG: '오답', WISH: '찜', MANUAL: '직접', INTERVIEW: '면접' }
+const REASON_LABELS = {
+  WRONG: '오답',
+  WISH: '찜',
+  MANUAL: '직접',
+  INTERVIEW: '면접',
+  NCS: '능력단위',
+}
 
 const props = defineProps({
   /** ReviewPlanItemResponse */
@@ -143,6 +149,10 @@ const learnState = computed(() => {
 
 .reason-INTERVIEW {
   color: var(--color-info);
+}
+
+.reason-NCS {
+  color: var(--color-success);
 }
 
 .remove {

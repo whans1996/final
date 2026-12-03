@@ -3,6 +3,7 @@ name: Base64 인코딩
 category: cs
 difficulty: BEGINNER
 reference: https://www.rfc-editor.org/rfc/rfc4648
+ncs: 2001020232_23v5
 ---
 
 ## summary

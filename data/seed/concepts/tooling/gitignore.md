@@ -3,6 +3,7 @@ name: .gitignore
 category: tooling
 difficulty: BEGINNER
 reference: https://git-scm.com/docs/gitignore
+ncs: 2001020233_23v5, 2001020234_23v2
 ---
 
 ## summary

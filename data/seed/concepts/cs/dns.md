@@ -3,6 +3,7 @@ name: DNS 이름 해석
 category: cs
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name
+ncs: 2001020232_23v5
 ---
 
 ## summary

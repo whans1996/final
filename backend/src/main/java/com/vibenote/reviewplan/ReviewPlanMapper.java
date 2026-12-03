@@ -1,5 +1,6 @@
 package com.vibenote.reviewplan;
 
+import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -94,4 +95,14 @@ public interface ReviewPlanMapper {
      * @return 지웠으면 1
      */
     int deleteOwned(@Param("userId") long userId, @Param("planId") long planId);
+
+    /**
+     * 능력단위 {@code code}에 연결된 공개 카드를 내 수준 난이도 먼저, 그 안은 인기순(K-2a LEVEL_FIRST와 같음)으로 준다 (K-2b AC5).
+     * {@code level}이 null이면 인기순이다.
+     */
+    List<NcsCandidate> findNcsCandidates(
+            @Param("userId") long userId,
+            @Param("code") String code,
+            @Param("level") String level,
+            @Param("planDate") LocalDate planDate);
 }

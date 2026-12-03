@@ -528,4 +528,31 @@ class ConceptDetailApiTest extends IntegrationTestBase {
                                 "$.levels[*].body",
                                 contains(nullValue(), nullValue(), nullValue())));
     }
+
+    // ── K-2a AC9 NCS 능력단위 ──
+
+    @Test
+    void K2a_AC9_상세에_연결된_능력단위가_코드_순으로_있고_없으면_빈_배열이다() throws Exception {
+        long id = published("k2a-ac9 카드", "spring");
+        jdbc.update(
+                "INSERT INTO concept_ncs_units (concept_id, ncs_code) VALUES (?, ?), (?, ?)",
+                id,
+                "2001040316_21v5",
+                id,
+                "2001040315_21v5");
+        long bare = published("k2a-ac9 연결 없는 카드", "spring");
+
+        detail(id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ncsUnits", hasSize(2)))
+                .andExpect(
+                        jsonPath(
+                                "$.ncsUnits[*].code",
+                                contains("2001040315_21v5", "2001040316_21v5")))
+                .andExpect(jsonPath("$.ncsUnits[0].name").value("단위테스트 실행"))
+                .andExpect(jsonPath("$.ncsUnits[0].level").value(5))
+                .andExpect(jsonPath("$.ncsUnits[0].subClass").value("IT테스트"))
+                .andExpect(jsonPath("$.ncsUnits[1].name").value("통합테스트 실행"));
+        detail(bare).andExpect(status().isOk()).andExpect(jsonPath("$.ncsUnits", empty()));
+    }
 }

@@ -3,6 +3,7 @@ name: 인덱스와 복합 인덱스
 category: database
 difficulty: JUNIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html
+ncs: 2001020405_19v4, 2001020408_19v4
 ---
 
 ## summary

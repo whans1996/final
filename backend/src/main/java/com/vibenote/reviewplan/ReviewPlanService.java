@@ -2,15 +2,20 @@ package com.vibenote.reviewplan;
 
 import com.vibenote.challenge.ChallengeGoalType;
 import com.vibenote.challenge.ChallengeProgressService;
+import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.concept.ncs.NcsUnitService;
 import com.vibenote.learning.LearningQueryService;
 import com.vibenote.learning.domain.ConceptLearningState;
+import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
+import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
+import com.vibenote.user.UserService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -19,6 +24,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,10 +57,15 @@ public class ReviewPlanService {
     /** 직접 추가할 수 있는 가장 먼 날짜: 오늘+365일 (AC5). */
     static final int MAX_PLAN_AHEAD_DAYS = 365;
 
+    /** 능력단위로 한 번에 담는 카드 수 (K-2b AC5). */
+    static final int NCS_ADD_LIMIT = 5;
+
     private final ReviewPlanMapper mapper;
     private final ConceptQueryService conceptQueryService;
     private final ChallengeProgressService challengeProgressService;
     private final LearningQueryService learningQueryService;
+    private final NcsUnitService ncsUnitService;
+    private final UserService userService;
     private final Clock clock;
 
     public ReviewPlanService(
@@ -62,7 +73,11 @@ public class ReviewPlanService {
             ConceptQueryService conceptQueryService,
             ChallengeProgressService challengeProgressService,
             LearningQueryService learningQueryService,
+            NcsUnitService ncsUnitService,
+            UserService userService,
             Clock clock) {
+        this.ncsUnitService = ncsUnitService;
+        this.userService = userService;
         this.mapper = mapper;
         this.conceptQueryService = conceptQueryService;
         this.challengeProgressService = challengeProgressService;
@@ -168,12 +183,7 @@ public class ReviewPlanService {
      */
     @Transactional
     public ReviewPlanItemResponse addManual(long userId, long conceptId, LocalDate planDate) {
-        LocalDate today = today();
-        LocalDate date = planDate == null ? today.plusDays(1) : planDate;
-        if (date.isBefore(today) || date.isAfter(today.plusDays(MAX_PLAN_AHEAD_DAYS))) {
-            throw new BusinessException(
-                    ErrorCode.COMMON_400, Map.of("planDate", "오늘부터 1년 안의 날짜를 골라 주세요."));
-        }
+        LocalDate date = planDateOrTomorrow(planDate);
         ConceptSummaryResponse concept =
                 ConceptSummaryResponse.from(conceptQueryService.getPublished(conceptId));
         if (!addIfNoTodo(userId, conceptId, date, ReviewPlanReason.MANUAL, now())) {
@@ -181,6 +191,88 @@ public class ReviewPlanService {
         }
         ReviewPlan plan = mapper.findByDate(userId, conceptId, date).orElseThrow();
         return item(userId, plan, concept);
+    }
+
+    /** 직접 고른 날짜(생략하면 내일). 오늘 ~ 오늘+365일이 아니면 COMMON_400 (F-15 AC5). */
+    private LocalDate planDateOrTomorrow(LocalDate planDate) {
+        LocalDate today = today();
+        LocalDate date = planDate == null ? today.plusDays(1) : planDate;
+        if (date.isBefore(today) || date.isAfter(today.plusDays(MAX_PLAN_AHEAD_DAYS))) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("planDate", "오늘부터 1년 안의 날짜를 골라 주세요."));
+        }
+        return date;
+    }
+
+    // ── 능력단위로 담기 (K-2b AC5~AC8) ──
+
+    /**
+     * 능력단위 {@code code}에 연결된 공개 카드 중 학습함이 아니고 계획(그 카드의 TODO, 그 날짜의 계획)이 없는 카드를 내 수준 난이도 먼저, 그 안은
+     * 인기순으로 최대 {@link #NCS_ADD_LIMIT}장 골라 {@code planDate}(생략하면 내일)의 TODO(reason NCS)로 넣는다. 한 장씩 넣는
+     * 규칙은 직접 추가와 같고(F-15 AC5), 고른 카드는 개념 id 순서로 넣어 다른 요청·퀴즈 제출과 교착하지 않는다. 동시에 같은 카드를 넣은 다른 요청이 먼저
+     * 커밋하면 그 카드는 계획 있음으로 센다 (AC8).
+     *
+     * @throws BusinessException COMMON_400 planDate가 오늘 이전·오늘+365일 뒤, NCS_404 없는 능력단위, AUTH_401 탈퇴한
+     *     회원(남은 토큰)
+     */
+    @Transactional
+    public NcsPlanAddResponse addNcsUnit(long userId, String code, LocalDate planDate) {
+        LocalDate date = planDateOrTomorrow(planDate);
+        ncsUnitService.get(code);
+        Level level = userService.getActiveMember(userId).getLevel();
+        List<NcsCandidate> cards =
+                mapper.findNcsCandidates(userId, code, level == null ? null : level.name(), date);
+        Set<Long> learned =
+                cards.isEmpty()
+                        ? Set.of()
+                        : learningQueryService
+                                .states(
+                                        userId,
+                                        cards.stream().map(NcsCandidate::conceptId).toList())
+                                .values()
+                                .stream()
+                                .filter(ConceptLearningState::learned)
+                                .map(ConceptLearningState::conceptId)
+                                .collect(Collectors.toSet());
+        int skippedLearned = 0;
+        int skippedPlanned = 0;
+        List<Long> open = new ArrayList<>();
+        for (NcsCandidate card : cards) {
+            if (learned.contains(card.conceptId())) {
+                skippedLearned++;
+            } else if (card.planned()) {
+                skippedPlanned++;
+            } else {
+                open.add(card.conceptId());
+            }
+        }
+        List<Long> picked = open.subList(0, Math.min(NCS_ADD_LIMIT, open.size()));
+        LocalDateTime now = now();
+        Set<Long> inserted = new HashSet<>();
+        for (long conceptId : new TreeSet<>(picked)) {
+            if (addIfNoTodo(userId, conceptId, date, ReviewPlanReason.NCS, now)) {
+                inserted.add(conceptId);
+            } else {
+                skippedPlanned++;
+            }
+        }
+        List<Long> addedIds = picked.stream().filter(inserted::contains).toList();
+        Map<Long, ConceptSummaryResponse> concepts =
+                conceptQueryService.findPublishedSummaries(addedIds).stream()
+                        .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));
+        Set<Long> quizRequired =
+                addedIds.isEmpty() ? Set.of() : learningQueryService.quizRequired(userId, addedIds);
+        List<ReviewPlanItemResponse> added =
+                addedIds.stream()
+                        .map(
+                                id ->
+                                        ReviewPlanItemResponse.of(
+                                                mapper.findByDate(userId, id, date).orElseThrow(),
+                                                concepts.get(id),
+                                                quizRequired.contains(id)))
+                        .toList();
+        return new NcsPlanAddResponse(
+                added, skippedLearned, skippedPlanned, open.size() - picked.size());
     }
 
     /**

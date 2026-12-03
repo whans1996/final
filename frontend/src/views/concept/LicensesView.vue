@@ -1,7 +1,8 @@
 <script setup>
 // 참고 문서와 라이선스 (#291, 09 DS-01 카드 작성 규칙 ⑥). 공개 화면.
 // 목록 정본은 data/datasets.json DS-01이고 빌드 때 Vite 가상 모듈로 들어온다 (scripts/referenceSources.mjs).
-import sources from 'virtual:reference-sources'
+// 바탕 오픈데이터(DS-10 NCS 능력단위, K-2a AC16)도 같은 모듈의 openData로 받는다.
+import sources, { openData } from 'virtual:reference-sources'
 
 const LINK = '[overflow-wrap:anywhere]'
 </script>
@@ -53,6 +54,35 @@ const LINK = '[overflow-wrap:anywhere]'
           </dd>
           <dt class="text-text-muted">쓰는 방식</dt>
           <dd data-role="use" class="m-0">{{ source.use }}</dd>
+        </dl>
+      </li>
+    </ul>
+
+    <h2 class="mt-4 mb-0 text-lg">바탕 오픈데이터</h2>
+    <p class="m-0 text-text-muted">
+      개념 카드는 아래 공공데이터의 능력단위에 연결되어 있습니다. 카드 목록의 "능력단위로 찾기"와
+      카드 상세의 "NCS 능력단위"가 이 데이터를 씁니다.
+    </p>
+    <ul class="m-0 flex list-none flex-col gap-3 p-0">
+      <li
+        v-for="data in openData"
+        :key="data.url"
+        data-role="open-data"
+        class="rounded-md border border-border bg-surface p-4"
+      >
+        <a
+          data-role="open-data-link"
+          :href="data.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          :class="['font-semibold', LINK]"
+          >{{ data.name }}</a
+        >
+        <dl class="m-0 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+          <dt class="text-text-muted">제공</dt>
+          <dd class="m-0">{{ data.provider }}, 공공데이터포털</dd>
+          <dt class="text-text-muted">라이선스</dt>
+          <dd class="m-0">{{ data.license }}</dd>
         </dl>
       </li>
     </ul>

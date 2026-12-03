@@ -3,6 +3,7 @@ name: 기본 키와 외래 키
 category: database
 difficulty: BEGINNER
 reference: https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html
+ncs: 2001020404_19v4, 2001020405_19v4
 ---
 
 ## summary

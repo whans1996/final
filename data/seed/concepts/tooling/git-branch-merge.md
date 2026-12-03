@@ -3,6 +3,7 @@ name: Git 브랜치와 병합 (git merge)
 category: tooling
 difficulty: BEGINNER
 reference: https://git-scm.com/docs/git-merge
+ncs: 2001020233_23v5, 2001020234_23v2
 ---
 
 ## summary

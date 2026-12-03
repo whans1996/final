@@ -3,6 +3,7 @@ name: Flyway DB 마이그레이션
 category: spring
 difficulty: BEGINNER
 reference: https://docs.spring.io/spring-boot/how-to/data-initialization.html
+ncs: 2001020405_19v4, 2001020214_23v6
 ---
 
 ## summary

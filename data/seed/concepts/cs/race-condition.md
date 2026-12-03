@@ -3,6 +3,7 @@ name: 경쟁 상태와 동기화
 category: cs
 difficulty: SENIOR
 reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html
+ncs: 2001020232_23v5
 ---
 
 ## summary

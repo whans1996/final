@@ -1,7 +1,7 @@
 <script setup>
 // SC-09 개념 카드 검색·필터 바 (F-09 AC9·AC10). 조건의 정본은 라우트 쿼리라 화면이 filters로 내려 주고,
-// 사용자가 검색(Enter·버튼)하거나 선택을 바꾸면 입력란 전체 값을 change로 올린다.
-import { reactive, watch } from 'vue'
+// 사용자가 검색(Enter·버튼)하거나 선택을 바꾸면 입력란 전체 값을 change로 올린다. 로그인하면 정렬에 "내 수준 먼저"가 생긴다 (K-2a AC14).
+import { computed, reactive, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { CONCEPT_CATEGORIES } from '@/utils/conceptCategories'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -9,6 +9,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 const props = defineProps({
   /** { keyword, category, difficulty, sort } */
   filters: { type: Object, required: true },
+  /** 로그인해 "내 수준 먼저"(LEVEL_FIRST) 정렬을 쓸 수 있는가 (K-2a AC14) */
+  levelFirst: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['change'])
@@ -16,10 +18,14 @@ const emit = defineEmits(['change'])
 // 입력란·선택 상자 공통 모양 (토큰 색이라 다크에서도 바뀐다)
 const FIELD = 'h-10 min-w-0 rounded-sm border border-border bg-surface px-3 text-text'
 
-const SORTS = [
+const BASE_SORTS = [
   { value: 'POPULAR', label: '인기순' },
   { value: 'LATEST', label: '최신순' },
 ]
+
+const SORTS = computed(() =>
+  props.levelFirst ? [{ value: 'LEVEL_FIRST', label: '내 수준 먼저' }, ...BASE_SORTS] : BASE_SORTS,
+)
 
 const form = reactive({ ...props.filters })
 

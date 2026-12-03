@@ -8,17 +8,19 @@ import com.vibenote.team.TeamProjectUnderstandingCalculator.Result;
 import com.vibenote.team.domain.BaseAnalysis;
 import com.vibenote.team.domain.MemberAnswer;
 import com.vibenote.team.domain.QuestionFile;
+import com.vibenote.team.domain.QuestionNcsUnit;
 import com.vibenote.team.dto.CorrectCountResponse;
 import com.vibenote.team.dto.MemberModuleResponse;
 import com.vibenote.team.dto.TeamProjectMemberResponse;
 import com.vibenote.team.dto.TeamProjectModuleResponse;
+import com.vibenote.team.dto.TeamProjectNcsUnitResponse;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** 팀 프로젝트 이해도 순수 계산 (T-1a AC7·AC8). */
+/** 팀 프로젝트 이해도 순수 계산 (T-1a AC7·AC8, K-2b AC3·AC4). */
 class TeamProjectUnderstandingCalculatorTest {
 
     private static final LocalDateTime AT = LocalDateTime.of(2026, 12, 3, 12, 0);
@@ -117,5 +119,51 @@ class TeamProjectUnderstandingCalculatorTest {
                         Map.of());
         assertThat(partial.modules())
                 .containsExactly(new TeamProjectModuleResponse("service", 1, 2, 50));
+    }
+
+    @Test
+    void K2b_AC3_문항_하나가_여러_능력단위에_더해지고_정답률_낮은_순_문항_많은_순_코드_순이다() {
+        Result result =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(A, B, C),
+                        Map.of(1L, base(1, 11, 21L), 2L, base(2, 12, 22L), 3L, base(3, 13, 23L)),
+                        List.of(
+                                question(21, 1, "controller", "be/A.java"),
+                                question(21, 2, "vue", "fe/B.vue"),
+                                question(21, 3, null, null),
+                                question(22, 4, "controller", "be/A.java"),
+                                question(23, 5, "service", "be/C.java")),
+                        List.of(
+                                answer(1, 1, true),
+                                answer(1, 2, false),
+                                answer(1, 3, true),
+                                answer(2, 4, false)),
+                        Map.of(),
+                        List.of(
+                                new QuestionNcsUnit(1, "S", "서버", "응용"),
+                                new QuestionNcsUnit(1, "I", "인터페이스", "응용"),
+                                new QuestionNcsUnit(2, "U", "화면", "응용"),
+                                new QuestionNcsUnit(4, "S", "서버", "응용"),
+                                new QuestionNcsUnit(4, "I", "인터페이스", "응용"),
+                                new QuestionNcsUnit(5, "D", "DB", "DB")));
+
+        // C는 풀지 않아 q5(D)는 세지 않는다. q3은 능력단위가 없다
+        assertThat(result.ncsUnits())
+                .containsExactly(
+                        new TeamProjectNcsUnitResponse("U", "화면", "응용", 0, 1, 0),
+                        new TeamProjectNcsUnitResponse("I", "인터페이스", "응용", 1, 2, 50),
+                        new TeamProjectNcsUnitResponse("S", "서버", "응용", 1, 2, 50));
+    }
+
+    @Test
+    void K2b_AC4_능력단위를_주지_않으면_빈_목록이다() {
+        Result result =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(A),
+                        Map.of(1L, base(1, 11, 21L)),
+                        List.of(question(21, 1, "controller", "be/A.java")),
+                        List.of(answer(1, 1, true)),
+                        Map.of());
+        assertThat(result.ncsUnits()).isEmpty();
     }
 }

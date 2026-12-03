@@ -1,5 +1,6 @@
 package com.vibenote.concept;
 
+import com.vibenote.common.Level;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.concept.domain.Concept;
@@ -7,6 +8,7 @@ import com.vibenote.concept.dto.ConceptAppearanceResponse;
 import com.vibenote.concept.dto.ConceptDetailResponse;
 import com.vibenote.concept.dto.ConceptSearchRequest;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.concept.ncs.NcsUnitService;
 import com.vibenote.concept.wish.ConceptWishService;
 import com.vibenote.user.UserService;
 import java.util.ArrayList;
@@ -25,23 +27,32 @@ public class ConceptService {
     private final ConceptQueryService conceptQueryService;
     private final ConceptWishService conceptWishService;
     private final UserService userService;
+    private final NcsUnitService ncsUnitService;
 
     public ConceptService(
             ConceptMapper conceptMapper,
             ConceptQueryService conceptQueryService,
             ConceptWishService conceptWishService,
-            UserService userService) {
+            UserService userService,
+            NcsUnitService ncsUnitService) {
         this.conceptMapper = conceptMapper;
         this.conceptQueryService = conceptQueryService;
         this.conceptWishService = conceptWishService;
         this.userService = userService;
+        this.ncsUnitService = ncsUnitService;
     }
 
+    /**
+     * 공개 카드 목록 (F-09). userId가 있고 활성 회원이면 기본 정렬이 내 수준 먼저다 (K-2a AC8). 비로그인·깨진 토큰·탈퇴 회원은 수준을 모르므로
+     * POPULAR.
+     */
     public PageResponse<ConceptSummaryResponse> search(
-            ConceptSearchRequest search, PageQuery page) {
+            ConceptSearchRequest search, PageQuery page, Long userId) {
         String keyword = search.keyword() == null ? null : escapeLike(search.keyword());
+        Level viewerLevel = userService.findActiveLevel(userId);
         long total =
-                conceptMapper.countPublished(keyword, search.category(), search.difficultyValue());
+                conceptMapper.countPublished(
+                        keyword, search.category(), search.difficultyValue(), search.ncsUnit());
         List<ConceptSummaryResponse> items =
                 total == 0
                         ? List.of()
@@ -50,7 +61,9 @@ public class ConceptService {
                                         keyword,
                                         search.category(),
                                         search.difficultyValue(),
-                                        search.sortValue(),
+                                        search.ncsUnit(),
+                                        search.sortFor(viewerLevel),
+                                        viewerLevel,
                                         page.size(),
                                         page.offset())
                                 .stream()
@@ -76,7 +89,8 @@ public class ConceptService {
                 conceptWishService.isWished(id, userId),
                 appearances,
                 related(concept),
-                userService.findActiveLevel(userId));
+                userService.findActiveLevel(userId),
+                ncsUnitService.findByConcept(id));
     }
 
     /** 함께 등장한 카드를 먼저 담고, 모자란 자리를 같은 카테고리 인기순으로 채운다 (AC6·AC7). */

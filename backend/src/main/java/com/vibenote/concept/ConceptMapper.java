@@ -51,12 +51,18 @@ public interface ConceptMapper {
 
     // ── F-09~13 카드 (B) ──
 
-    /** PUBLISHED 카드 검색 (F-09). keyword는 {@code !}로 이스케이프된 값이고, null인 조건은 걸지 않는다. 요약 컬럼만 채운다. */
+    /**
+     * PUBLISHED 카드 검색 (F-09). keyword는 {@code !}로 이스케이프된 값이고, null인 조건은 걸지 않는다. 요약 컬럼만 채운다.
+     * ncsUnit은 그 능력단위에 연결된 카드만 (K-2a AC7). sort가 LEVEL_FIRST면 viewerLevel 난이도 카드가 먼저다 (K-2a AC8, 이때
+     * viewerLevel은 null이 아니다).
+     */
     List<Concept> findPublished(
             @Param("keyword") String keyword,
             @Param("category") String category,
             @Param("difficulty") Level difficulty,
+            @Param("ncsUnit") String ncsUnit,
             @Param("sort") ConceptSort sort,
+            @Param("viewerLevel") Level viewerLevel,
             @Param("size") int size,
             @Param("offset") long offset);
 
@@ -64,7 +70,8 @@ public interface ConceptMapper {
     long countPublished(
             @Param("keyword") String keyword,
             @Param("category") String category,
-            @Param("difficulty") Level difficulty);
+            @Param("difficulty") Level difficulty,
+            @Param("ncsUnit") String ncsUnit);
 
     /**
      * 회원의 삭제되지 않은 DONE 분석에서 카드가 등장한 위치, 분석 최신순 최대 10개 (F-10 AC3·AC4). 제목은 {@code COALESCE(title,

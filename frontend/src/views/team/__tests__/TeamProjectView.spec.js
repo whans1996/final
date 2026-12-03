@@ -222,4 +222,53 @@ describe('TeamProjectView 담당 폴더 (T-1a AC14)', () => {
     expect(teamsApi.fetchTeamProject).toHaveBeenCalledTimes(2)
     expect(find(wrapper, '[data-role="ownership-picker"]').exists()).toBe(false)
   })
+
+  it('K-2b AC11 능력단위별 이해도 막대, 첫 항목에 가장 약한 능력단위 칩, 카드 보기 링크', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        ncsUnits: [
+          {
+            code: '2001020212_23v6',
+            name: '인터페이스 구현',
+            subClass: '응용SW엔지니어링',
+            correct: 1,
+            total: 3,
+            correctRate: 33,
+          },
+          {
+            code: '2001020225_23v6',
+            name: '화면 구현',
+            subClass: '응용SW엔지니어링',
+            correct: 1,
+            total: 1,
+            correctRate: 100,
+          },
+        ],
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const section = find(wrapper, '[data-section="ncs-units"]')
+    expect(section.find('h2').text()).toBe('능력단위별 이해도')
+    const rows = section.findAll('[data-ncs-unit]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('인터페이스 구현')
+    expect(rows[0].text()).toContain('3문항')
+    expect(rows[0].find('[data-role="weakest"]').text()).toBe('가장 약한 능력단위')
+    expect(rows[1].find('[data-role="weakest"]').exists()).toBe(false)
+    expect(rows[0].find('[data-role="bar"]').attributes('style')).toContain('width: 33%')
+    expect(rows[1].find('[data-action="open-ncs-cards"]').attributes('href')).toBe(
+      '/concepts?ncsUnit=2001020225_23v6',
+    )
+  })
+
+  it('K-2b AC11 ncsUnits가 비어 있으면 능력단위 절을 그리지 않는다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(detail({ ncsUnits: [] }))
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    expect(find(wrapper, '[data-section="layers"]').exists()).toBe(true)
+    expect(find(wrapper, '[data-section="ncs-units"]').exists()).toBe(false)
+  })
 })

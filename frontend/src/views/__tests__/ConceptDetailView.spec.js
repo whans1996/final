@@ -588,3 +588,44 @@ describe('ConceptDetailView 수준별 설명 (CD-1a)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/concepts/58')
   })
 })
+
+describe('ConceptDetailView NCS 능력단위 절 (K-2a AC15)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    conceptsApi.fetchReviews.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 })
+  })
+
+  it('AC15 연결된 능력단위가 있으면 "NCS 능력단위" 절에 칩과 출처를 보이고, 칩은 거른 목록으로 간다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({
+        ncsUnits: [
+          {
+            code: '2001020611_25v6',
+            name: 'SW개발 보안 구축',
+            level: 5,
+            subClass: '보안엔지니어링',
+          },
+        ],
+      }),
+    )
+
+    const { wrapper } = await mountDetail()
+
+    const ncs = section(wrapper, 'ncs')
+    expect(ncs.find('h2').text()).toBe('NCS 능력단위')
+    expect(ncs.text()).toContain('SW개발 보안 구축')
+    expect(ncs.text()).toContain('출처: 한국산업인력공단 NCS, 공공데이터포털')
+    expect(ncs.find('a[data-role="ncs-unit"]').attributes('href')).toBe(
+      '/concepts?ncsUnit=2001020611_25v6',
+    )
+  })
+
+  it('AC15 연결된 능력단위가 없으면 절을 숨긴다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ ncsUnits: [] }))
+
+    const { wrapper } = await mountDetail()
+
+    expect(section(wrapper, 'ncs').exists()).toBe(false)
+  })
+})

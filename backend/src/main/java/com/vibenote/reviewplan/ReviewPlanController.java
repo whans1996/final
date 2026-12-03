@@ -2,6 +2,8 @@ package com.vibenote.reviewplan;
 
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
+import com.vibenote.reviewplan.dto.NcsPlanAddRequest;
+import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanCreateRequest;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
@@ -93,6 +95,34 @@ public class ReviewPlanController {
             @AuthenticationPrincipal AuthUser user,
             @Valid @RequestBody ReviewPlanCreateRequest request) {
         return reviewPlanService.addManual(user.id(), request.conceptId(), request.planDate());
+    }
+
+    @Operation(
+            summary = "능력단위로 복습 담기",
+            description =
+                    "NCS 능력단위에 연결된 공개 카드 중 학습함이 아니고 계획(그 카드의 TODO, 그 날짜의 계획)이 없는 카드를 내 수준 난이도 먼저, 그"
+                        + " 안은 인기순으로 최대 5장 골라 그 날짜(생략하면 내일)의 TODO(reason NCS)로 넣는다. 건너뛴 수와 남은 수를 함께"
+                        + " 준다. 다시 보내면 남은 카드를 이어서 담는다 (K-2b).")
+    @ApiResponse(responseCode = "200", description = "담기 완료 (담을 카드가 없으면 added가 빈 목록)")
+    @ApiResponse(
+            responseCode = "400",
+            description = "planDate가 오늘 이전이거나 오늘+365일 뒤 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료, 탈퇴한 회원 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 능력단위 코드 (NCS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/ncs-units/{code}")
+    public NcsPlanAddResponse addNcsUnitPlans(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable String code,
+            @RequestBody(required = false) NcsPlanAddRequest request) {
+        return reviewPlanService.addNcsUnit(
+                user.id(), code, request == null ? null : request.planDate());
     }
 
     @Operation(

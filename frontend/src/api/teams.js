@@ -155,7 +155,9 @@ export const MAX_OWNED_PATHS = 10
  * @typedef {{ id: number, name: string, sourceUrl: string, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
  *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
- *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null } }} TeamProjectDetail
+ *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null },
+ *   ncsUnits: { code: string, name: string, subClass: string, correct: number, total: number, correctRate: number }[] }} TeamProjectDetail
+ *   (ncsUnits: K-2b 능력단위별 이해도, 정답률 낮은 순)
  */
 
 /** 멤버. 등록 최신순, 최대 3개. 404 TEAM_404. @returns {Promise<TeamProjectSummary[]>} */

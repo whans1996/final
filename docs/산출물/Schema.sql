@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V24
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V25
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -173,6 +173,15 @@ CREATE TABLE `comments` (
   CONSTRAINT `fk_comments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `concept_ncs_units` (
+  `concept_id` bigint NOT NULL,
+  `ncs_code` varchar(20) NOT NULL,
+  PRIMARY KEY (`concept_id`,`ncs_code`),
+  KEY `idx_concept_ncs_units_code` (`ncs_code`),
+  CONSTRAINT `fk_concept_ncs_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_concept_ncs_unit` FOREIGN KEY (`ncs_code`) REFERENCES `ncs_units` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `concept_reviews` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `concept_id` bigint NOT NULL,
@@ -288,6 +297,21 @@ CREATE TABLE `llm_usage_logs` (
   KEY `idx_llm_usage_logs_created` (`created_at`),
   KEY `idx_llm_usage_logs_analysis` (`analysis_id`),
   CONSTRAINT `fk_llm_usage_logs_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `ncs_units` (
+  `code` varchar(20) NOT NULL COMMENT 'NCS 능력단위 코드 (ncsClCd)',
+  `name` varchar(100) NOT NULL,
+  `level` tinyint NOT NULL COMMENT 'NCS 수준 1~8',
+  `definition` varchar(1000) NOT NULL,
+  `large_class` varchar(100) NOT NULL,
+  `middle_class` varchar(100) NOT NULL,
+  `small_class` varchar(100) NOT NULL,
+  `sub_class` varchar(100) NOT NULL,
+  `source_linked_on` date DEFAULT NULL COMMENT 'ncsLastLinkDt',
+  `synced_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`code`),
+  KEY `idx_ncs_units_sub_class` (`sub_class`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `notifications` (

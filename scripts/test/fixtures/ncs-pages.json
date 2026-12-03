@@ -1,0 +1,96 @@
+[
+  {
+    "response": {
+      "header": { "resultCode": "00", "resultMsg": "NORMAL SERVICE." },
+      "body": {
+        "root": {
+          "info": { "pageNo": 1, "totalCount": 5, "numOfRows": 3 },
+          "items": [
+            {
+              "compeUnitDef": "공적개발원조사업 PDM 수립이란 사업의 논리모형을 구성하는 능력이다.",
+              "compeUnitLevel": "5",
+              "compeUnitName": "공적개발원조사업 PDM수립",
+              "coseOrganStdCnt": 0,
+              "hrdnetLastLinkDt": "",
+              "ncsClCd": "0101010103_17v2",
+              "ncsLastLinkDt": "20190706",
+              "ncsLclasCdnm": "사업관리",
+              "ncsMclasCdnm": "사업관리",
+              "ncsSclasCdnm": "프로젝트관리",
+              "ncsSubdCdnm": "공적개발원조사업관리",
+              "rn": 1
+            },
+            {
+              "compeUnitDef": "화면 구현이란 UI 설계를 바탕으로 화면을 구현하는 능력이다.",
+              "compeUnitLevel": "5",
+              "compeUnitName": "화면 구현",
+              "coseOrganStdCnt": 0,
+              "hrdnetLastLinkDt": "",
+              "ncsClCd": "2001020225_23v6",
+              "ncsLastLinkDt": "20231229",
+              "ncsLclasCdnm": "정보통신",
+              "ncsMclasCdnm": "정보기술",
+              "ncsSclasCdnm": "정보기술개발",
+              "ncsSubdCdnm": "응용SW엔지니어링",
+              "rn": 2
+            },
+            {
+              "compeUnitDef": "화면 구현이란 예전 기준의 화면 구현 능력이다.",
+              "compeUnitLevel": "5",
+              "compeUnitName": "화면 구현(구버전)",
+              "coseOrganStdCnt": 0,
+              "hrdnetLastLinkDt": "",
+              "ncsClCd": "2001020225_20v5",
+              "ncsLastLinkDt": "",
+              "ncsLclasCdnm": "정보통신",
+              "ncsMclasCdnm": "정보기술",
+              "ncsSclasCdnm": "정보기술개발",
+              "ncsSubdCdnm": "응용SW엔지니어링",
+              "rn": 3
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "response": {
+      "header": { "resultCode": "00", "resultMsg": "NORMAL SERVICE." },
+      "body": {
+        "root": {
+          "info": { "pageNo": 2, "totalCount": 5, "numOfRows": 3 },
+          "items": [
+            {
+              "compeUnitDef": "SQL활용이란 데이터를 조회·조작하는 능력이다.",
+              "compeUnitLevel": "3",
+              "compeUnitName": "SQL활용",
+              "coseOrganStdCnt": 0,
+              "hrdnetLastLinkDt": "",
+              "ncsClCd": "2001020413_19v4",
+              "ncsLastLinkDt": "20200115",
+              "ncsLclasCdnm": "정보통신",
+              "ncsMclasCdnm": "정보기술",
+              "ncsSclasCdnm": "정보기술개발",
+              "ncsSubdCdnm": "DB엔지니어링",
+              "rn": 4
+            },
+            {
+              "compeUnitDef": "네트워크 구축이란 네트워크를 설계·구축하는 능력이다.",
+              "compeUnitLevel": "4",
+              "compeUnitName": "네트워크 구축",
+              "coseOrganStdCnt": 0,
+              "hrdnetLastLinkDt": "",
+              "ncsClCd": "2001030101_19v3",
+              "ncsLastLinkDt": "20200115",
+              "ncsLclasCdnm": "정보통신",
+              "ncsMclasCdnm": "정보기술",
+              "ncsSclasCdnm": "정보기술운영",
+              "ncsSubdCdnm": "IT시스템관리",
+              "rn": 5
+            }
+          ]
+        }
+      }
+    }
+  }
+]
