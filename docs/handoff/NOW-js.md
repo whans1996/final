@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 16:31 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
+갱신: 2026-12-03 19:38 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
@@ -11,9 +11,9 @@
 - ✅ SF-1 이어 쓰기 (사용자 선택): A-1 ① 18문장 · A-2 gpt 4장 · 부록 B 표본 19장
 - ✅ AC3 작업표 41장 `.harness/sf2/` (커밋 안 함, Sonnet 에이전트 8개). 순서표·먼저 볼 것 21곳·결정 필요는 `.harness/sf2/README.md`, 묶음 요약 `.harness/sf2/_summaries/`
 - AI 제안: SF-1 ✕ 4장 모두 풀림(dns·filter-interceptor·composables △, n-plus-one ○). ② 183문장 중 못 찾음 7·틀린 듯 0
-- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns (f5f85c0) · ✅ web/filter-interceptor (a656512) · ✅ mybatis/n-plus-one ○ (2a74ea3) · ✅ vue/composables △→○ (1a88005). **1단계 끝 (SF-1 ✕ 4장 모두 풀림)**. 2단계 ③ 직접 읽기: ✅ react/lifting-state-up 고침 (92ffd02, AI 추천안). ✅ cs/utf8-unicode 고침 (ef068f4). ✅ java/switch-expression-instanceof 고침 (172acda). **2단계 끝**. 3단계 ②: ✅ security/refresh-token (17af1c5). ✅ cs/uri-url (4e21e6e). ✅ tooling/eslint (099dbec). ✅ cs/process-thread (c766b03, AI 추천안, A `join()` 확인 대기 → 미확인). ✅ security/authorize-http-requests (d75523c, A 미확인). ✅ database/subquery (b1e3266, A 미확인). ✅ database 3장 (26667fa, A 미확인). **3단계 끝** (고친 카드 16 = seed-check 낡음 16). 4단계 표본 25장 남음: problem-detail·websocket 판정 물어 둠. C-1 수는 `.harness/sf2/_c1.md`에 누적
+- 🔨 B 판정 1단계(SF-1 ✕ 4장): ✅ cs/dns (f5f85c0) · ✅ web/filter-interceptor (a656512) · ✅ mybatis/n-plus-one ○ (2a74ea3) · ✅ vue/composables △→○ (1a88005). **1단계 끝 (SF-1 ✕ 4장 모두 풀림)**. 2단계 ③ 직접 읽기: ✅ react/lifting-state-up 고침 (92ffd02, AI 추천안). ✅ cs/utf8-unicode 고침 (ef068f4). ✅ java/switch-expression-instanceof 고침 (172acda). **2단계 끝**. 3단계 ②: ✅ security/refresh-token (17af1c5). ✅ cs/uri-url (4e21e6e). ✅ tooling/eslint (099dbec). ✅ cs/process-thread (c766b03, AI 추천안, A `join()` 확인 대기 → 미확인). ✅ security/authorize-http-requests (d75523c, A 미확인). ✅ database/subquery (b1e3266, A 미확인). ✅ database 3장 (26667fa, A 미확인). **3단계 끝** (고친 카드 16 = seed-check 낡음 16). 4단계 표본: ✅ problem-detail·websocket (0250fe7). 23장 남음, conditional-rendering·use-reducer·declaration-files 판정 물어 둠. C-1 수는 `.harness/sf2/_c1.md`에 누적
 ## 바로 다음 할 일
-1. B 판정 이어서 (4단계 표본 25장): web/problem-detail(junior 주의 detail 메시지 코드 틀림 등 6)·cs/websocket(TCP 닫는 쪽 본문≠예제 등 3) → 나머지 23장 (`.harness/sf2/<category>__<slug>.md` 이해도 절, 남은 목록은 spec 부록 B에 없는 표본) → C-1 표(`.harness/sf2/_c1.md` 합산, 표본 2차 새 카드 포함) → C-3·09 DS-05
+1. B 판정 이어서 (4단계 표본 23장): react/conditional-rendering(&& 설명 2곳·senior 중복)·react/use-reducer(junior 2단계 changed_draft·용어·senior)·typescript/declaration-files(예제 usage.ts 분리·greet 통일·GreetingLike, senior 정리, tsc 확인) → lambda-functional-interface·spring/transactional → 나머지 18장 → C-1 표(`.harness/sf2/_c1.md`) → C-3·09 DS-05
 2. 판정대로 카드 고치기 → spec 부록 A-2·A-3·B·C-1·C-2 채우기
 3. `node scripts/seed-build.mjs` → `node scripts/seed-build.mjs --check`·`node scripts/seed-check.mjs --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10)
 ## 막힌 점 / 결정 필요
