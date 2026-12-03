@@ -223,8 +223,9 @@ public class AnalysisPipeline {
     }
 
     /**
-     * 개념 추출 1회 (F-08). 기준 분석이 있으면 새로 설명한 파일만 입력으로 한다 (P-1b AC4). 추출이 실패해도 연결 없이 계속한다
-     * (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한 트랜잭션으로 저장한다. 저장 중 예외는 ANALYSIS_500이다.
+     * 개념 추출 1회 (F-08). 기준 분석이 있으면 새로 설명한 파일만 입력으로 한다 (P-1b AC4, 기준 분석의 개념 연결이 0개면 전체 파일, #294). 추출이
+     * 실패해도 연결 없이 계속한다 (ConceptExtractor). LLM은 트랜잭션 밖에서 부르고, 새 초안과 연결은 한 트랜잭션으로 저장한다. 저장 중 예외는
+     * ANALYSIS_500이다.
      */
     private void extract(Context context) {
         long id = context.analysisId;
@@ -232,8 +233,11 @@ public class AnalysisPipeline {
         // P-1b AC4: 설명을 복사한 파일은 기준 분석의 연결을 복사하므로 새로 설명한 파일만 추출한다. 그런 파일이 없으면 LLM을 부르지 않는다
         // 복사할 기준 연결은 LLM을 부르기 전에 읽어 둔다 (추출 중 기준이 삭제돼도 복사한다).
         // AC6: 설명을 복사한 뒤 기준 분석이 이미 삭제됐으면 복사할 연결이 없으므로 전체 파일을 추출한다
+        // #294: 기준 분석에 개념 연결이 하나도 없으면(그 분석의 추출 실패 등) 기준이 없는 것처럼 전체 파일을 추출하고 새 개념 표시도 하지 않는다.
+        // 그러지 않으면 안 바뀐 파일의 개념이 빠진 채 다음 버전의 기준이 되어 공백이 이어진다
         List<AnalysisFile> files = analysisService.findFiles(id);
-        Optional<BaseLinks> base = analysisService.findBaseLinks(id);
+        Optional<BaseLinks> base =
+                analysisService.findBaseLinks(id).filter(b -> !b.conceptIds().isEmpty());
         List<AnalysisFile> explained =
                 base.isPresent()
                         ? files.stream().filter(f -> !f.isExplanationReused()).toList()
