@@ -115,12 +115,12 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 - [x] spec 승인 (12-03)
 - [ ] Flyway 마이그레이션 (없음)
 - [x] AC3·AC5·AC6 실패 테스트 (red) → 구현 (green) (12-03, PageFetcherTest AC2는 전체 동시 실행 때만 500ms 초과로 실패 → #278 사례)
-- [ ] 후보 55장 표 (부록 A, dev 빈도·NCS 0건 능력단위, 새 DS-01 호스트는 라이선스 원문 확인 후 등록)
-- [ ] 새 55장 원고·예제·`ncs:` (①② 오류 0, 6칸·빈도 주장 경고 0)
-- [ ] SF-1 ✕ 4장·△ 3절·paging reference (AC9)
-- [ ] `seed-build` 200장, `SeedConceptsTest` (AC1·AC10)
-- [ ] 사람: database 12장 저장본 → `-Pjudge=none`으로 열림 확인
-- [ ] Gemini 판정 (사람 요청: 보정 5장 → 시범 5장 → 1회차 약 104장) → 커밋
+- [x] 후보 55장 표 (부록 A, dev 빈도·NCS 0건 능력단위, 새 DS-01 호스트는 라이선스 원문 확인 후 등록)
+- [x] 새 55장 원고·예제·`ncs:` (①② 오류 0, 6칸·빈도 주장 경고 0, seedExampleTest 통과. 빈도 주장 기존 9장도 고침)
+- [x] SF-1 ✕ 4장·△ 3절·paging reference (AC9)
+- [x] `seed-build` 200장, `SeedConceptsTest` (AC1·AC10)
+- [ ] 사람: database 14장 저장본 (기존 9 + 새 5) → `-Pjudge=none`으로 열림 확인
+- [ ] Gemini 판정 (사람 요청: 보정 5장 → 시범 5장 → 1회차 110장 (`.harness/k3d/targets.txt`)) → 커밋
 - [ ] A 1회 수정 → 고친 카드만 2회차 판정 (AC8) → 커밋, 부록 C
 - [ ] 산출물 09 DS-01·DS-05, 08 갱신, follow-up 이슈 (8절 reference 재검토)
 - [ ] reviewer 반영, Codex COMPLETE, PR CI 초록, B 확인 방법·@JoonseobKim
@@ -128,7 +128,65 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 
 ## 부록 A. AC1 후보 표
 
-> 구현 때 채운다 (K-3c 부록 A 형식 + NCS 열).
+> 근거: dev 저장소 DS-02-01(spring-boot-realworld)·DS-02-02(vue-realworld)·DS-02-03(mybatis-spring-boot-sample annotation·web)을 고정 커밋으로 받아 센 빈도(어노테이션·import·매퍼 XML 태그·SQL 키워드·JS 토큰)와, dev 저장소에 없는 스택은 공식 문서 목차. 빈도가 비슷하면 카드가 0건인 개발 NCS 능력단위(부록 B)를 채우는 주제를 먼저 골랐다. eval 분할은 읽지 않았다. 카테고리별 장수(200장): java 23 · spring 26 · web 19 · vue 18 · mybatis 15 · security 16 · database 14 · javascript 15 · tooling 13 · typescript 13 · react 14 · cs 14. 개발 NCS 4종의 0건 능력단위 43 → 31 (12개 채움). DS-01 새 출처 4곳(Lombok·JUnit·ESLint·GitHub Docs, 12-03 라이선스 원문 확인), Playwright 문서는 라이선스를 확인하지 못해 쓰지 않음.
+
+| 카테고리 | slug | 이름 | 난이도 | 빈도 근거 | NCS 연결 |
+|---|---|---|---|---|---|
+| cs | http-status-codes | HTTP 상태 코드 (2xx·4xx·5xx) | BEGINNER | RFC 9110 15절. DS-02-01 `@ResponseStatus` 3·ResponseEntity 9 | 기본 |
+| cs | uri-url | URI 구조 (스킴·호스트·경로·쿼리) | BEGINNER | RFC 3986. DS-02-01 `@PathVariable` 13·`@RequestParam` 7 | 기본 |
+| cs | http-message | HTTP 메시지 구조 (요청 줄·헤더·본문) | JUNIOR | RFC 9112. DS-02-01 `@RequestHeader` 3·`@RequestBody` 6 | 기본 |
+| cs | websocket | WebSocket 양방향 통신 | JUNIOR | RFC 6455. web/sse(단방향)와 비교할 양방향 연결 | 기본 |
+| cs | process-thread | 프로세스와 스레드 | JUNIOR | Oracle Java 튜토리얼 동시성 목차 (java/virtual-thread·cs/race-condition 앞 개념) | 기본 |
+| database | subquery | 서브쿼리 (IN·EXISTS·스칼라) | BEGINNER | DS-02-01 매퍼 EXISTS 7·IN 2. NCS SQL작성(0건) | 기본 + SQL작성 (0건 → 채움) |
+| database | constraints-default-check | 제약 조건 (NOT NULL·DEFAULT·CHECK) | BEGINNER | DS-02-01 schema NOT NULL 11·DEFAULT 다수. NCS 데이터 품질관리(0건) | 기본 + 데이터 품질관리 (0건 → 채움) |
+| database | transaction-commit-rollback | 트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK) | BEGINNER | DS-02-01 TRANSACTION·`@Transactional`. database/isolation-level 앞 개념 | 기본 |
+| database | charset-collation | 문자 집합과 콜레이션 (utf8mb4) | JUNIOR | DS-02-01 utf8 5. cs/utf8-unicode와 연결. NCS 데이터 표준화(0건) | 기본 + 데이터 표준화 (0건 → 채움) |
+| database | user-privileges | DB 계정과 최소 권한 (GRANT) | JUNIOR | 앱 DB 계정 분리 (K-3a 예제 검사도 권한 제한 계정). NCS DB보안 구축(0건) | 기본 + DB보안 구축 (0건 → 채움) |
+| javascript | error-handling | 예외 처리 (try·catch·throw) | BEGINNER | DS-02-02 try 8·catch 18 | 기본 |
+| javascript | json | JSON.parse와 JSON.stringify | BEGINNER | DS-02-02 JSON.stringify·localStorage 3 | 기본 |
+| javascript | template-literals | 템플릿 리터럴 | BEGINNER | DS-02-02 API 경로 문자열 조합 | 기본 |
+| javascript | map-set | Map과 Set | BEGINNER | MDN JS 가이드 목차 (객체를 사전으로 쓸 때와 비교) | 기본 |
+| javascript | class-syntax | JavaScript 클래스 문법 | JUNIOR | MDN JS 가이드 목차 (TS·Java 클래스와 비교) | 기본 |
+| javascript | regex | 정규 표현식 | BEGINNER | MDN JS 가이드 목차 (입력 검증) | 기본 |
+| react | conditional-rendering | 조건부 렌더링 | BEGINNER | react.dev Learn 목차 | 기본 |
+| react | lifting-state-up | 상태 끌어올리기 (컴포넌트 간 상태 공유) | BEGINNER | react.dev Learn 목차 | 기본 |
+| react | use-ref | useRef (값 기억·DOM 접근) | JUNIOR | react.dev Reference 목차 | 기본 |
+| react | use-reducer | useReducer 상태 관리 | JUNIOR | react.dev Reference 목차 | 기본 |
+| react | lazy-suspense | lazy와 Suspense 코드 분할 | JUNIOR | react.dev Reference 목차 (vue/lazy-route와 대응) | 기본 |
+| tooling | eslint | ESLint 설정과 규칙 | BEGINNER | DS-02-02 eslint.config.mjs·lint 스크립트. NCS 애플리케이션 리팩토링(0건) | 기본 + 애플리케이션 리팩토링 (0건 → 채움) |
+| tooling | github-actions | GitHub Actions CI 워크플로 | JUNIOR | DS-02-01 .github/workflows/gradle.yml. NCS 통합 구현(0건) | 기본 + 통합 구현 (0건 → 채움) |
+| tooling | vite-dev-proxy | Vite 개발 서버 프록시 (server.proxy) | JUNIOR | DS-02-02 vite.config.js. web/cors와 연결 | 기본 |
+| tooling | git-pull-request | 풀 리퀘스트와 코드 리뷰 | BEGINNER | 팀 프로젝트 협업 흐름 (tooling/git-branch-merge 다음). NCS 소프트웨어개발 방법론 활용(0건) | 기본 + 소프트웨어개발 방법론 활용 (0건 → 채움) |
+| typescript | ts-functions | 함수 타입 (매개변수·반환·선택 인자) | BEGINNER | TS 핸드북 목차 | 기본 |
+| typescript | enum-literal-union | enum과 리터럴 유니언 | JUNIOR | TS 핸드북 목차 (상태 값 표현) | 기본 |
+| typescript | declaration-files | 선언 파일 (.d.ts) | JUNIOR | TS 핸드북 목차 (타입 없는 라이브러리 쓰기) | 기본 |
+| typescript | tsconfig | tsconfig.json 기본 | JUNIOR | TS 핸드북 목차 (typescript/strict-mode 앞) | 기본 |
+| java | lombok | Lombok (@Getter·@Data·생성자 애너테이션) | JUNIOR | DS-02-01 @AllArgsConstructor 33·@NoArgsConstructor 18·@Getter 15·@Data 8·@Builder 7·@EqualsAndHashCode 5 | 기본 |
+| java | collection-framework | 컬렉션 프레임워크 (List·Set·Map) | BEGINNER | DS-02-01 List 23·HashMap 19·Map 16·Arrays 15·ArrayList 7 | 기본 |
+| java | custom-annotation | 애너테이션 만들기 (@Retention·@Target) | JUNIOR | DS-02-01 @Retention 5·@Constraint 4 (커스텀 검증 애너테이션) | 기본 |
+| java | junit5 | JUnit 테스트 기본 (@Test·@BeforeEach·단언) | BEGINNER | DS-02-01 @Test 75·@BeforeEach 16·Assertions 10. NCS 테스트 케이스 설계(0건) | 기본 + 테스트 케이스 설계 (0건 → 채움) |
+| java | string-stringbuilder | String과 StringBuilder | BEGINNER | 문자열 조합 (반복문 안 += ) | 기본 |
+| java | access-modifiers | 접근 제어자 (public·protected·private) | BEGINNER | JLS 6.6. DS-02-01 private 필드·getter | 기본 |
+| java | try-with-resources | try-with-resources | JUNIOR | JLS 14.20.3 (파일·스트림·DB 자원 닫기) | 기본 |
+| spring | mockito-bean | @MockitoBean으로 빈 바꿔치기 | JUNIOR | DS-02-01 @MockBean 23·Mockito 15·ArgumentMatchers 17. NCS 테스트 설계(0건) | 기본 + 테스트 설계 (0건 → 채움) |
+| spring | value-annotation | @Value로 설정 값 주입 | BEGINNER | DS-02-01 @Value 4 (JWT 비밀 키·만료 시간) | 기본 |
+| spring | graphql-controller | Spring for GraphQL 컨트롤러 (@QueryMapping) | JUNIOR | DS-02-01 GraphQL(DGS) @DgsData 22·@InputArgument 46·@DgsComponent 9 | 기본 |
+| spring | bean-lifecycle | 빈 생명주기 콜백 (@PostConstruct·@PreDestroy) | JUNIOR | Spring Framework 핵심 목차 (초기화·정리 시점) | 기본 |
+| web | mock-mvc | MockMvc로 컨트롤러 테스트 (@WebMvcTest) | JUNIOR | DS-02-01 @WebMvcTest 8·MockMvc 8·RestAssuredMockMvc 16. NCS 테스트 자동화(0건) | 기본 + 테스트 자동화 (0건 → 채움) |
+| web | custom-validator | 커스텀 검증 애너테이션 (ConstraintValidator) | JUNIOR | DS-02-01 @Constraint 4·@Valid 10·@NotBlank 9 | 기본 |
+| web | dispatcher-servlet | DispatcherServlet 요청 처리 흐름 | JUNIOR | Spring MVC 목차 (@RestController 9·@RequestMapping 11이 어떻게 불리는가) | 기본 |
+| web | problem-detail | ProblemDetail 오류 응답 (RFC 9457) | JUNIOR | DS-02-01 @ExceptionHandler 3·ResourceNotFoundException 10 | 기본 |
+| vue | router-link | RouterLink와 이름 있는 라우트 | BEGINNER | DS-02-02 router-link 44 | 기본 |
+| vue | v-html-sanitize | v-html과 XSS (HTML 정화) | JUNIOR | DS-02-02 marked 3·dompurify (Markdown을 HTML로) | 기본 |
+| vue | lazy-route | 라우트 지연 로딩 (동적 import) | JUNIOR | DS-02-02 vue-router·vite 빌드 | 기본 |
+| vue | event-modifiers | 이벤트 처리와 수식어 (@submit.prevent) | BEGINNER | DS-02-02 로그인·글쓰기 폼 제출 | 기본 |
+| mybatis | sql-include | SQL 조각 재사용 (<sql>·<include>) | JUNIOR | DS-02-01 매퍼 <sql> 5·<include> 14 | 기본 |
+| mybatis | association-collection | 연관 매핑 (<association>·<collection>) | JUNIOR | DS-02-01 매퍼 <association> 2·<collection> 2·<resultMap> 11 | 기본 |
+| mybatis | foreach-batch | <foreach>로 IN 목록·여러 행 넣기 | JUNIOR | DS-02-01 매퍼 <foreach> 7 | 기본 |
+| security | secret-management | 비밀 값 관리 (환경 변수로 키 받기) | JUNIOR | DS-02-01 @Value jwt.secret. NCS 시스템 보안 구축(0건) | 기본 + 시스템 보안 구축 (0건 → 채움) |
+| security | security-headers | 보안 응답 헤더 (HSTS·X-Frame-Options·CSP) | JUNIOR | DS-02-01 WebSecurityConfig 8. NCS 시스템 보안 구축(0건) | 기본 + 시스템 보안 구축 (0건 → 채움) |
+| security | refresh-token | Refresh 토큰과 Access 토큰 재발급 | JUNIOR | security/jwt에 빠진 재발급 (K-3c 부록 B 메모). NCS 보안인증 관리(0건) | 기본 + 보안인증 관리 (0건 → 채움) |
+| security | authorize-http-requests | URL별 인가 규칙 (authorizeHttpRequests) | JUNIOR | DS-02-01 WebSecurityConfig 8 (permitAll·authenticated 규칙) | 기본 |
 
 ## 부록 B. 카드가 0건인 개발 NCS 능력단위 (12-03, 145장 기준)
 

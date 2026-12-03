@@ -28,7 +28,11 @@
         { "name": "Gradle 사용자 매뉴얼 (docs.gradle.org)", "url": "https://docs.gradle.org/current/userguide/userguide.html", "license": "CC BY-NC-SA 4.0 (매뉴얼·DSL 레퍼런스) / 코드 Apache-2.0", "licenseUrl": "https://docs.gradle.org/current/userguide/userguide.html", "use": "링크만 (NC·SA)" },
         { "name": "npm 문서 (docs.npmjs.com)", "url": "https://docs.npmjs.com/", "license": "CC-BY-4.0", "licenseUrl": "https://github.com/npm/documentation/blob/main/LICENSE", "use": "출처 표기 후 요약·링크·짧은 인용" },
         { "name": "MySQL Reference Manual (dev.mysql.com)", "url": "https://dev.mysql.com/doc/refman/8.4/en/", "license": "Oracle 문서 조건 (GPL 아님, 다른 출판물에 쓰려면 사전 서면 동의)", "licenseUrl": "https://dev.mysql.com/doc/refman/8.4/en/preface.html", "use": "링크만" },
-        { "name": "IETF RFC (rfc-editor.org)", "url": "https://www.rfc-editor.org/", "license": "IETF Trust Legal Provisions 5.0 (수정 없는 발췌만, IETF·RFC 번호 표기)", "licenseUrl": "https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/", "use": "요약·링크·짧은 인용 (RFC 번호와 IETF 출처 표기)" }
+        { "name": "IETF RFC (rfc-editor.org)", "url": "https://www.rfc-editor.org/", "license": "IETF Trust Legal Provisions 5.0 (수정 없는 발췌만, IETF·RFC 번호 표기)", "licenseUrl": "https://trustee.ietf.org/documents/trust-legal-provisions/tlp-5/", "use": "요약·링크·짧은 인용 (RFC 번호와 IETF 출처 표기)" },
+        { "name": "Project Lombok (projectlombok.org)", "url": "https://projectlombok.org/", "license": "MIT (사이트 푸터 \"licensed under the MIT license\", 12-03 확인)", "licenseUrl": "https://github.com/projectlombok/lombok/blob/master/LICENSE", "use": "요약·링크·짧은 인용" },
+        { "name": "JUnit 5 User Guide (docs.junit.org)", "url": "https://docs.junit.org/", "license": "EPL-2.0 (페이지 푸터 \"made available under the terms of the Eclipse Public License v2.0\", 12-03 확인)", "licenseUrl": "https://github.com/junit-team/junit-framework/blob/main/LICENSE.md", "use": "요약·링크·짧은 인용" },
+        { "name": "ESLint 문서 (eslint.org)", "url": "https://eslint.org/", "license": "MIT (페이지 푸터 \"Content licensed under MIT License\", 12-03 확인)", "licenseUrl": "https://github.com/eslint/eslint/blob/main/LICENSE", "use": "요약·링크·인용·예제" },
+        { "name": "GitHub Docs (docs.github.com)", "url": "https://docs.github.com/", "license": "CC-BY-4.0 (github/docs 저장소 LICENSE, 코드 예제는 LICENSE-CODE MIT, 12-03 확인)", "licenseUrl": "https://github.com/github/docs/blob/main/LICENSE", "use": "출처 표기 후 요약·링크·짧은 인용" }
       ]
     },
     {

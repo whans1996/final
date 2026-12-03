@@ -20,7 +20,7 @@ Bean Validation은 모델 필드에 `@NotNull`·`@Size`·`@Min` 같은 제약을
 - 검증 API 타입은 `jakarta.validation` 패키지에 있다 (`jakarta.validation.Validator`, `jakarta.validation.ConstraintValidator`). AI가 다른 패키지를 import한 코드를 내놓으면 이 이름부터 확인해 보자.
 
 ## 주의
-- 서비스 메서드를 검증하려면 대상 클래스에 `@Validated`를 붙여야 한다. AI 코드에서 자주 빠진다.
+- 서비스 메서드를 검증하려면 대상 클래스에 `@Validated`를 붙여야 한다. 메서드 파라미터에 제약만 있고 클래스에 `@Validated`가 없으면 빠뜨리지 않았는지 확인한다.
 - 메서드 검증은 프록시를 거치므로 메서드·접근자로 호출해야 하고, 직접 필드 접근으로는 동작하지 않는다.
 - 입력 형식은 DTO 제약으로, "이미 가입된 이메일" 같은 비즈니스 규칙은 Service에서 확인하는 편이 역할이 잘 나뉜다.
 

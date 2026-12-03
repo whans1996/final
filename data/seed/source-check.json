@@ -2105,6 +2105,63 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "cs/http-message" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc9112",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc9112/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 97009
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/http-status-codes" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc9110",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc9110/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 426312
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "cs/process-thread" : {
+      "reference" : "https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html",
+      "finalUrl" : "https://docs.oracle.com/javase/tutorial/essential/concurrency/procthread.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4067
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "cs/race-condition" : {
       "reference" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html",
       "finalUrl" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html",
@@ -3387,6 +3444,25 @@
       "flag" : true,
       "flagReasons" : [ "어긋남 1", "근거 없음 17/49" ]
     },
+    "cs/uri-url" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc3986",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc3986/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 140923
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "cs/utf8-unicode" : {
       "reference" : "https://www.rfc-editor.org/rfc/rfc3629",
       "finalUrl" : "https://www.rfc-editor.org/info/rfc3629/",
@@ -3826,6 +3902,63 @@
       "flag" : true,
       "flagReasons" : [ "근거 없음 36/58" ]
     },
+    "cs/websocket" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc6455",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc6455/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 161158
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "database/charset-collation" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/constraints-default-check" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/create-table-check-constraints.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
     "database/datetime-types" : {
       "reference" : "https://dev.mysql.com/doc/refman/8.4/en/datetime.html",
       "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/datetime.html",
@@ -3978,6 +4111,44 @@
       "flag" : true,
       "flagReasons" : [ "열리지 않음: HTTP 403" ]
     },
+    "database/subquery" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/subqueries.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/subqueries.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/transaction-commit-rollback" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/commit.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/commit.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
     "database/upsert" : {
       "reference" : "https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html",
       "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html",
@@ -3996,6 +4167,63 @@
       "sentences" : [ ],
       "flag" : true,
       "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "database/user-privileges" : {
+      "reference" : "https://dev.mysql.com/doc/refman/8.4/en/grant.html",
+      "finalUrl" : "https://dev.mysql.com/doc/refman/8.4/en/grant.html",
+      "open" : {
+        "ok" : false,
+        "status" : 403,
+        "note" : "HTTP 403",
+        "chars" : null
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "열리지 않음: HTTP 403" ]
+    },
+    "java/access-modifiers" : {
+      "reference" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html",
+      "finalUrl" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 114210
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "java/collection-framework" : {
+      "reference" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/doc-files/coll-overview.html",
+      "finalUrl" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/doc-files/coll-overview.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 9471
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "java/completable-future" : {
       "reference" : "https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CompletableFuture.html",
@@ -4363,6 +4591,25 @@
         "passages" : [ 6 ],
         "reason" : "단락 6 에서 지연·타임아웃을 위해 최대 하나의 데몬 스레드를 두지만 동작 실행은 하지 않는다고 명시한다."
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "java/custom-annotation" : {
+      "reference" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html",
+      "finalUrl" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 115065
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -6650,6 +6897,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "java/junit5" : {
+      "reference" : "https://docs.junit.org/current/user-guide/",
+      "finalUrl" : "https://docs.junit.org/6.1.3/overview.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 3393
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "java/lambda-functional-interface" : {
       "reference" : "https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html",
       "finalUrl" : "https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html",
@@ -7030,6 +7296,25 @@
         "passages" : [ 28 ],
         "reason" : "제네릭 메서드 processElements 와 Predicate, Function, Consumer 조합 설명 단락 28에서 확인됨"
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "java/lombok" : {
+      "reference" : "https://projectlombok.org/features/Data",
+      "finalUrl" : "https://projectlombok.org/features/Data",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 7402
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -9081,6 +9366,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "java/string-stringbuilder" : {
+      "reference" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html",
+      "finalUrl" : "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 44708
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "java/switch-expression-instanceof" : {
       "reference" : "https://docs.oracle.com/en/java/javase/17/language/switch-expressions-and-statements.html",
       "finalUrl" : "https://docs.oracle.com/en/java/javase/17/language/switch-expressions-and-statements.html",
@@ -9952,6 +10256,25 @@
       "flag" : true,
       "flagReasons" : [ "어긋남 1" ]
     },
+    "java/try-with-resources" : {
+      "reference" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html",
+      "finalUrl" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 140978
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "java/virtual-thread" : {
       "reference" : "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html",
       "finalUrl" : "https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html",
@@ -10792,6 +11115,25 @@
         "passages" : [ ],
         "reason" : "AI 코드의 reduce 리뷰시 초기값과 누산기 반환 검토 권장은 공식 문서에 없다."
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/class-syntax" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_classes",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_classes",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 28369
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -12042,6 +12384,25 @@
       "flag" : true,
       "flagReasons" : [ "어긋남 2" ]
     },
+    "javascript/error-handling" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 14160
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "javascript/es-modules" : {
       "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules",
       "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules",
@@ -12843,6 +13204,44 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "javascript/json" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 10938
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/map-set" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_collections",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_collections",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 6543
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "javascript/optional-chaining-nullish" : {
       "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
       "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining",
@@ -13288,6 +13687,44 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "어긋남 1", "근거 없음 19/52" ]
+    },
+    "javascript/regex" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 14863
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "javascript/template-literals" : {
+      "reference" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals",
+      "finalUrl" : "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 13899
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "javascript/this-arrow-function" : {
       "reference" : "https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functions/Arrow_functions",
@@ -14536,6 +14973,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "mybatis/association-collection" : {
+      "reference" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html",
+      "finalUrl" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 40108
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "mybatis/dynamic-sql" : {
       "reference" : "https://mybatis.org/mybatis-3/ko/dynamic-sql.html",
       "finalUrl" : "https://mybatis.org/mybatis-3/ko/dynamic-sql.html",
@@ -14888,6 +15344,25 @@
         "passages" : [ ],
         "reason" : "조회 성능 문제와 UPDATE·DELETE 조건 고정에 관한 설명은 문서에 없음"
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "mybatis/foreach-batch" : {
+      "reference" : "https://mybatis.org/mybatis-3/ko/dynamic-sql.html",
+      "finalUrl" : "https://mybatis.org/mybatis-3/ko/dynamic-sql.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 6685
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -17834,6 +18309,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "mybatis/sql-include" : {
+      "reference" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html",
+      "finalUrl" : "https://mybatis.org/mybatis-3/ko/sqlmap-xml.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 40108
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "mybatis/type-handler" : {
       "reference" : "https://mybatis.org/mybatis-3/ko/configuration.html#typeHandlers",
       "finalUrl" : "https://mybatis.org/mybatis-3/ko/configuration.html",
@@ -18207,6 +18701,25 @@
         "passages" : [ 24, 21, 55 ],
         "reason" : "단락 24와 55, 21에서 3.4.5부터 전역 enum 핸들러 설정 가능하며 기존 형식 확인 필요함을 설명한다."
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/conditional-rendering" : {
+      "reference" : "https://react.dev/learn/conditional-rendering",
+      "finalUrl" : "https://react.dev/learn/conditional-rendering",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 12196
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -19461,6 +19974,44 @@
         "passages" : [ ],
         "reason" : "대부분의 코드베이스가 JSX를 선택한다는 내용은 공식 문서에 없다."
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/lazy-suspense" : {
+      "reference" : "https://react.dev/reference/react/lazy",
+      "finalUrl" : "https://react.dev/reference/react/lazy",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4519
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/lifting-state-up" : {
+      "reference" : "https://react.dev/learn/sharing-state-between-components",
+      "finalUrl" : "https://react.dev/learn/sharing-state-between-components",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 11405
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -21645,6 +22196,44 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "react/use-reducer" : {
+      "reference" : "https://react.dev/reference/react/useReducer",
+      "finalUrl" : "https://react.dev/reference/react/useReducer",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 17214
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "react/use-ref" : {
+      "reference" : "https://react.dev/reference/react/useRef",
+      "finalUrl" : "https://react.dev/reference/react/useRef",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 9298
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "react/use-state" : {
       "reference" : "https://react.dev/reference/react/useState",
       "finalUrl" : "https://react.dev/reference/react/useState",
@@ -22812,6 +23401,25 @@
         "passages" : [ 40, 41 ],
         "reason" : "단락 40-41이 ProviderManager가 인증 후 credentials 지우고 캐시 문제를 설명한다}]}]}"
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "security/authorize-http-requests" : {
+      "reference" : "https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html",
+      "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 37021
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -25218,6 +25826,44 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "security/refresh-token" : {
+      "reference" : "https://www.rfc-editor.org/rfc/rfc6749",
+      "finalUrl" : "https://www.rfc-editor.org/info/rfc6749/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 162482
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "security/secret-management" : {
+      "reference" : "https://docs.spring.io/spring-boot/reference/features/external-config.html",
+      "finalUrl" : "https://docs.spring.io/spring-boot/reference/features/external-config.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 75150
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "security/security-filter-chain" : {
       "reference" : "https://docs.spring.io/spring-security/reference/servlet/architecture.html",
       "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/architecture.html",
@@ -25649,6 +26295,25 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 17/49" ]
+    },
+    "security/security-headers" : {
+      "reference" : "https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html",
+      "finalUrl" : "https://docs.spring.io/spring-security/reference/servlet/exploits/headers.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 22736
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "security/security-test" : {
       "reference" : "https://docs.spring.io/spring-security/reference/servlet/test/method.html",
@@ -28464,6 +29129,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "spring/bean-lifecycle" : {
+      "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 25403
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "spring/bean-scope" : {
       "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
       "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html",
@@ -31068,6 +31752,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "spring/graphql-controller" : {
+      "reference" : "https://docs.spring.io/spring-graphql/reference/controllers.html",
+      "finalUrl" : "https://docs.spring.io/spring-graphql/reference/controllers.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 31717
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "spring/ioc-container-bean" : {
       "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/basics.html",
       "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/beans/basics.html",
@@ -32216,6 +32919,25 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "어긋남 2", "근거 없음 16/50" ]
+    },
+    "spring/mockito-bean" : {
+      "reference" : "https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/testing/annotations/integration-spring/annotation-mockitobean.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 23226
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "spring/profile" : {
       "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/environment.html",
@@ -34546,6 +35268,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "spring/value-annotation" : {
+      "reference" : "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/value-annotations.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/beans/annotation-config/value-annotations.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4524
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "tooling/docker-compose" : {
       "reference" : "https://docs.docker.com/reference/compose-file/services/",
       "finalUrl" : "https://docs.docker.com/reference/compose-file/services/",
@@ -35347,6 +36088,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "tooling/eslint" : {
+      "reference" : "https://eslint.org/docs/latest/use/configure/configuration-files",
+      "finalUrl" : "https://eslint.org/docs/latest/use/configure/configuration-files",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 30982
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "tooling/git-branch-merge" : {
       "reference" : "https://git-scm.com/docs/git-merge",
       "finalUrl" : "https://git-scm.com/docs/git-merge",
@@ -35758,6 +36518,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "tooling/git-pull-request" : {
+      "reference" : "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
+      "finalUrl" : "https://docs.github.com/en/pull-requests/reference/pull-requests",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4758
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "tooling/git-rebase" : {
       "reference" : "https://git-scm.com/docs/git-rebase",
       "finalUrl" : "https://git-scm.com/docs/git-rebase",
@@ -36159,6 +36938,25 @@
         "passages" : [ 12, 13 ],
         "reason" : "단락 12-13이 --keep-base 옵션으로 시작점 조정 설명"
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "tooling/github-actions" : {
+      "reference" : "https://docs.github.com/en/actions/get-started/understand-github-actions",
+      "finalUrl" : "https://docs.github.com/en/actions/get-started/understand-github-actions",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 6387
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -37708,6 +38506,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "tooling/vite-dev-proxy" : {
+      "reference" : "https://vite.dev/config/server-options",
+      "finalUrl" : "https://vite.dev/config/server-options",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 17923
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "tooling/vite-env-mode" : {
       "reference" : "https://vite.dev/guide/env-and-mode",
       "finalUrl" : "https://vite.dev/guide/env-and-mode",
@@ -38109,6 +38926,44 @@
         "passages" : [ 46 ],
         "reason" : "문서가 이 패턴을 피하라고 권고함 명시"
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/declaration-files" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 4371
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/enum-literal-union" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/enums.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/enums.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 12565
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -39999,6 +40854,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "typescript/ts-functions" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 27171
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "typescript/ts-generics" : {
       "reference" : "https://www.typescriptlang.org/docs/handbook/2/generics.html",
       "finalUrl" : "https://www.typescriptlang.org/docs/handbook/2/generics.html",
@@ -40372,6 +41246,25 @@
         "passages" : [ 75, 79 ],
         "reason" : "기본값은 제약 만족해야 하므로 제약 바꾸면 기본값도 확인 필요함 설명}]}"
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "typescript/tsconfig" : {
+      "reference" : "https://www.typescriptlang.org/docs/handbook/tsconfig-json.html",
+      "finalUrl" : "https://www.typescriptlang.org/docs/handbook/tsconfig-json.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 2958
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -42278,6 +43171,44 @@
         "passages" : [ 49, 50 ],
         "reason" : "단락 49,50에서 express 영감 문법과 고급 패턴은 별도 문서 참고하라 한다."
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "vue/event-modifiers" : {
+      "reference" : "https://ko.vuejs.org/guide/essentials/event-handling",
+      "finalUrl" : "https://ko.vuejs.org/guide/essentials/event-handling",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 5955
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "vue/lazy-route" : {
+      "reference" : "https://router.vuejs.org/guide/advanced/lazy-loading.html",
+      "finalUrl" : "https://router.vuejs.org/guide/advanced/lazy-loading.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 3078
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -44719,6 +45650,25 @@
       "flag" : false,
       "flagReasons" : [ ]
     },
+    "vue/router-link" : {
+      "reference" : "https://router.vuejs.org/guide/",
+      "finalUrl" : "https://router.vuejs.org/guide/",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 8285
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "vue/slots" : {
       "reference" : "https://ko.vuejs.org/guide/components/slots",
       "finalUrl" : "https://ko.vuejs.org/guide/components/slots",
@@ -45865,6 +46815,25 @@
         "passages" : [ 64, 67 ],
         "reason" : "동적 많은 요소 다루거나 저장 위치 직접 지정 필요할 때 함수 ref가 적합하다."
       } ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "vue/v-html-sanitize" : {
+      "reference" : "https://ko.vuejs.org/guide/best-practices/security",
+      "finalUrl" : "https://ko.vuejs.org/guide/best-practices/security",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 5356
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
       "flag" : false,
       "flagReasons" : [ ]
     },
@@ -48327,6 +49296,44 @@
       "flag" : true,
       "flagReasons" : [ "어긋남 1" ]
     },
+    "web/custom-validator" : {
+      "reference" : "https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/core/validation/beanvalidation.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 12057
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
+    "web/dispatcher-servlet" : {
+      "reference" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-servlet.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 3453
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "web/fetch-api" : {
       "reference" : "https://developer.mozilla.org/ko/docs/Web/API/Fetch_API/Using_Fetch",
       "finalUrl" : "https://developer.mozilla.org/ko/docs/Web/API/Fetch_API/Using_Fetch",
@@ -49504,6 +50511,25 @@
       "flag" : true,
       "flagReasons" : [ "근거 없음 13/42" ]
     },
+    "web/mock-mvc" : {
+      "reference" : "https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html",
+      "finalUrl" : "https://docs.spring.io/spring-boot/reference/testing/spring-boot-applications.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 102836
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
+    },
     "web/multipart-upload" : {
       "reference" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/multipart-forms.html",
       "finalUrl" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/multipart-forms.html",
@@ -49935,6 +50961,25 @@
       } ],
       "flag" : true,
       "flagReasons" : [ "근거 없음 16/46" ]
+    },
+    "web/problem-detail" : {
+      "reference" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html",
+      "finalUrl" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html",
+      "open" : {
+        "ok" : true,
+        "status" : 200,
+        "note" : null,
+        "chars" : 7051
+      },
+      "cardHash" : null,
+      "pageHash" : null,
+      "model" : null,
+      "respondedModel" : null,
+      "promptVersion" : null,
+      "judgedAt" : null,
+      "sentences" : [ ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "web/request-binding" : {
       "reference" : "https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-methods/arguments.html",

@@ -84,27 +84,44 @@ SSR 앱이라면 DOM을 만지는 부수 효과는 `onMounted` 같은 마운트 
 
 ```js
 // composables/useFetch.js
-import { ref } from "vue";
-```
+import { ref, watchEffect, toValue } from "vue";
 
-```js
-export function useFetch(loader) {
+// url: 문자열, ref, getter 모두 받는다
+export function useFetch(url) {
   const data = ref(null);
   const error = ref(null);
-  const loading = ref(false);
 
-  async function run(...args) {
-    loading.value = true;
+  watchEffect(() => {
+    // toValue(url)을 콜백 안에서 불러야 url 안의 반응형 값이 의존성으로 추적된다
+    const target = toValue(url);
+    data.value = null;
     error.value = null;
-    try {
-      data.value = await loader(...args);
-    } catch (e) {
-      error.value = e;
-    } finally {
-      loading.value = false;
-    }
-  }
 
-  return { data, error, loading, run };
+    fetch(target)
+      .then((res) => res.json())
+      .then((json) => (data.value = json))
+      .catch((err) => (error.value = err));
+  });
+
+  // ref를 담은 평범한 객체로 반환 → 구조 분해해도 반응성이 남는다
+  return { data, error };
 }
+```
+
+```vue
+<!-- components/PostDetail.vue -->
+<script setup>
+import { useFetch } from "../composables/useFetch.js";
+
+const props = defineProps({ id: Number });
+
+// getter를 넘기면 props.id가 바뀔 때마다 watchEffect가 다시 불러온다
+const { data, error } = useFetch(() => `/api/posts/${props.id}`);
+</script>
+
+<template>
+  <p v-if="error">불러오지 못했어요: {{ error.message }}</p>
+  <pre v-else-if="data">{{ data }}</pre>
+  <p v-else>불러오는 중...</p>
+</template>
 ```
