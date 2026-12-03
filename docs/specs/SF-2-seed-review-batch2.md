@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #344) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | SF-2 (로드맵 B, 12/10~12/11, 의존 K-3d. 넘겨주기 12/10 A→B K-3d 시드 2차 플래그 목록 → 이 항목) |
 | 우선순위 | T1 (기획서 7.4b "시드 플래그 확인", K-3 200장+) |
 | 영역 오너 | B 김준섭 (시드 원본 `data/seed/`는 K-3 기간 A 김동환 영역. SF-1과 같이 이 항목만 B가 카드 Markdown을 고치고 PR에서 @whans1996를 멘션한다, 결정로그 11-30) |
@@ -99,7 +99,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 - [x] SF-1 ✕ 4장 → ① 어긋남 (AC4) → ③④·③ 없음 (AC6) → ② 근거 없음 (AC5) → 표본 (AC7) → 지침 재발 (AC8) (12-03)
 - [x] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10) (12-03: 오류 0, SeedConceptsTest 10/10, 낡음 39 = 고친 39)
 - [x] 부록 C-3 미확인, 09 DS-05 절 (AC11·AC12), 작업로그 AI 활용 (12-03, DS-01에 Spring for GraphQL 추가)
-- [ ] /pr-review (본문 `Roadmap: SF-2`, @whans1996)
+- [x] /pr-review (본문 `Roadmap: SF-2`, @whans1996, PR #344 · reviewer 반드시 수정 2·권장 10 반영 · Codex ✅ f9373cd)
 
 ## 부록 A. 플래그 확인 (K-3d 머지본 기준)
 

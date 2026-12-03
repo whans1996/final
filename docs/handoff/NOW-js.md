@@ -1,20 +1,19 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-03 20:16 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
+갱신: 2026-12-03 20:28 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/SF-2-seed-review-batch2
 
 ## 현재 기능
 
-**SF-2 시드 2차 플래그 확인·이해도 표본** · 브랜치 `feature/SF-2-seed-review-batch2` · spec `docs/specs/SF-2-seed-review-batch2.md` APPROVED · **AC1~AC12 모두 끝** (12-03) · `/pr-review` 진행 중 (PR 아직 없음) · 로드맵 SF-2 12/10~12/11 → 실제 12/03
+**SF-2 시드 2차 플래그 확인·이해도 표본** · 브랜치 `feature/SF-2-seed-review-batch2` · spec `docs/specs/SF-2-seed-review-batch2.md` **DONE (PR #344)** · **PR #344 머지 대기** (CI 초록 · Codex ✅ f9373cd) · 로드맵 SF-2 실제 12/03~12/03
 ## 진행
-- ✅ 확인 대상 72장: SF-1 이어 씀(① 18문장·② gpt 4장·표본 19장) + 작업표 41장 B 판정. SF-1 ✕ 4장 모두 풀림
-- ✅ 카드 39장 수정 = seed-check 낡음 39 (AC10). seed-check --be 오류 0, SeedConceptsTest 10/10
-- ✅ /pr-review: verifier all 통과(12-03). AC5 남은 6장(process-thread·authorize-http-requests·database 4장)을 B가 직접 열어 근거 확인 → A-2 근거 확인 16·미확인 183, C-3·09에서 "AC5 미충족" 뺌 (4867205)
-- ✅ reviewer: 반드시 수정 2·권장 10 모두 반영 (eeb216f vite-dev-proxy, eadc911 카드 6장, b9d39e2 부록·09). seed-build --check ✅, seed-check --be 오류 0·낡음 39
-- ✅ PR 설명 `.harness/pr-SF-2.md` (roadmap --check-body ✅) → 사용자 확인 뒤 push·PR 생성
+- ✅ 확인 대상 72장(SF-1 이어 씀 31장 + 작업표 41장), 카드 39장 수정 = seed-check 낡음 39, SF-1 ✕ 4장 모두 풀림
+- ✅ /pr-review: verifier all 통과, reviewer 반드시 수정 2(vite-dev-proxy changeOrigin, AC5 남은 6장 B 직접 근거 확인)·권장 10 모두 반영
+- ✅ PR #344 생성 → CI 9개 초록, Codex COMPLETE f9373cd (지적 없음)
+- ✅ 완료 표시 커밋: spec DONE, `docs/로드맵.md`·04 WBS·05 간트·기획서 4절 SF-2 12/03, 결정로그 12-03 행 (docs만 → Codex 재리뷰 없음)
 ## 바로 다음 할 일
-1. 사용자 확인 → push(timeout 600000) → `gh pr create --base develop`
-2. Codex 루프(`node scripts/codex-review.mjs <PR> --request --wait --status` 백그라운드) → COMPLETE 뒤 완료 표시 커밋: spec DONE, `docs/로드맵.md` 73행·`docs/산출물/04-WBS.md` 192행·`05-간트차트.md` 168행 SF-2를 12/03~12/03으로
+1. 사람이 GitHub에서 PR #344 머지 (CI 초록·Codex ✅ 확인. 상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 다시 초록 확인 뒤)
+2. 머지 뒤 `/clear` → `/pickup`: develop으로 전환, 다음 B 항목 확인 (`node scripts/roadmap.mjs`). 12/04~12/14 빈 기간은 ST-1 산출물(B 03·06·09)과 내 영역 이슈 #343(UserProfileView AC9 테스트 타임아웃)
 ## 막힌 점 / 결정 필요
 - 없음
 ## 주의
