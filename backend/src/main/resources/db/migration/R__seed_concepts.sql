@@ -5116,7 +5116,7 @@ class MeController {
 -- data/seed/concepts/security/authorize-http-requests.md
 ('URL별 인가 규칙 (authorizeHttpRequests)', 'security', 'JUNIOR',
  '`authorizeHttpRequests`는 요청 경로·HTTP 메서드마다 `permitAll`·`hasRole`·`authenticated` 같은 인가 규칙을 선언하는 Spring Security 설정이다. 규칙은 나열한 순서대로 보고 첫 일치만 적용한다.',
- '건물 입구의 출입 안내판처럼 "로비는 누구나, 사무실은 사원증, 서버실은 관리자만"을 적어 두는 설정이에요. 경비원은 안내판을 위에서부터 읽다가 처음 맞는 줄을 따라요.', '`authorizeHttpRequests`에 `requestMatchers("/api/admin/**").hasRole("ADMIN")`처럼 매처와 규칙을 나열하면 `AuthorizationFilter`가 선언 순서대로 비교해 처음 맞는 규칙으로 허용하거나 `AccessDeniedException`을 던진다.', '규칙을 우선순위 순서로 나열하고 `AuthorizationFilter`가 첫 일치만 적용하게 해, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있게 했다. 대가로 규칙 목록은 선언한 순서대로 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.',
+ '건물 입구의 출입 안내판처럼 "로비는 누구나, 사무실은 사원증, 서버실은 관리자만"을 적어 두는 설정이에요. 경비원은 안내판을 위에서부터 읽다가 처음 맞는 줄을 따라요.', '`authorizeHttpRequests`에 `requestMatchers("/api/admin/**").hasRole("ADMIN")`처럼 매처와 규칙을 나열하면 `AuthorizationFilter`가 선언 순서대로 비교해 처음 맞는 규칙으로 허용하거나 `AccessDeniedException`을 던진다.', '규칙을 우선순위 순서로 나열하고 `AuthorizationFilter`가 처음 맞는 규칙만 적용하므로, 규칙을 위에서부터 차례로 읽으면 결과를 알 수 있다. 대가로 규칙 목록은 선언한 순서대로 하나씩 검토되므로, 규칙 배치 순서를 개발자가 직접 맞춰야 한다.',
  '## 핵심
 - 규칙 하나는 요청 매처(`requestMatchers(...)`, `anyRequest()`)와 인가 규칙의 쌍이다. `AuthorizationFilter`는 이 쌍을 선언한 순서대로 보고 처음 맞는 규칙만 요청에 적용한다.
 - `permitAll`은 인가가 필요 없는 공개 엔드포인트, `denyAll`은 어떤 경우에도 허용하지 않는 규칙이다. 두 경우 모두 세션에서 `Authentication`을 꺼내지 않는다.
@@ -5152,7 +5152,7 @@ AI가 만든 `SecurityConfig`에서 `.requestMatchers(...).permitAll()` 줄이 �
 - `AuthorizationFilter`는 요청마다뿐 아니라 디스패치(dispatch)마다 실행된다. 그래서 뷰로 포워드하거나 오류를 디스패치하면 원래 요청에 한 번, 그 디스패치에 한 번 해서 인가가 두 번 일어난다.
 
 ## 주의
-- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로, `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 둔다.', '## 설계 의도
+- 규칙은 나열한 순서대로 처리되고 첫 일치만 적용되므로, `/api/**`를 `/api/admin/**`보다 먼저 두면 `/api/admin/**` 요청에도 `/api/**` 규칙이 적용되어 관리자 규칙은 쓰이지 않는다. 좁은 규칙을 먼저 두는 편이 좋다.', '## 설계 의도
 Spring Security는 기본으로 모든 요청에 인증을 요구하지만, `HttpSecurity`를 쓰면 인가 규칙을 직접 선언해야 한다. 마지막 규칙을 `anyRequest().denyAll()`로 두면 규칙 목록이 허용 목록(allow list)이 되어, 새 경로에 규칙을 깜빡해도 열리지 않는다. 문서는 기본 거부를 건강한 보안 습관으로 본다.
 
 ## 다른 선택지
