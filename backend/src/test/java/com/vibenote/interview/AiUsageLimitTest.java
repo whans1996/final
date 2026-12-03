@@ -69,7 +69,8 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
         for (int i = 0; i < count; i++) {
             long id = insertAnswer(f.questionId(), f.userId(), "DONE", null);
             jdbc.update(
-                    "UPDATE interview_answers SET created_at = ? WHERE id = ?",
+                    "UPDATE interview_answers SET created_at = ?, requested_at = ? WHERE id = ?",
+                    yesterdayLastSecond(),
                     yesterdayLastSecond(),
                     id);
         }
@@ -247,6 +248,35 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                                 .header("Authorization", bearer(f.userId())))
                 .andExpect(status().isAccepted());
         verify(feedbackGenerator, timeout(2000)).generate(failed);
+    }
+
+    @Test
+    void AC4_어제_실패한_답을_오늘_다시_시도하면_오늘_사용량에_들어간다() throws Exception {
+        Fixture f = done("u4c");
+        answers(f, "DONE", 9);
+        long[] failed = new long[2];
+        for (int i = 0; i < failed.length; i++) {
+            failed[i] = insertAnswer(f.questionId(), f.userId(), "FAILED", "LLM_503");
+            jdbc.update(
+                    "UPDATE interview_answers SET created_at = ?, requested_at = ? WHERE id = ?",
+                    yesterdayLastSecond(),
+                    yesterdayLastSecond(),
+                    failed[i]);
+        }
+
+        mockMvc.perform(
+                        post("/api/interview-answers/" + failed[0] + "/retry")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isAccepted());
+        usage(f.userId()).andExpect(jsonPath("$.items[1].used").value(10));
+        // 첫 다시 시도가 피드백을 만드는 중이면 같은 질문의 두 번째는 409라, 끝난 것으로 둔다
+        jdbc.update("UPDATE interview_answers SET status = 'DONE' WHERE id = ?", failed[0]);
+
+        mockMvc.perform(
+                        post("/api/interview-answers/" + failed[1] + "/retry")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_002"));
     }
 
     // ───────────── AC5 ─────────────

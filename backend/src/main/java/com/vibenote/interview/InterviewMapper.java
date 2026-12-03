@@ -77,13 +77,13 @@ public interface InterviewMapper {
     /** PENDING인 답 행을 잠근다 (피드백 저장 전, AC5). 이미 끝났거나 지워졌으면 empty. */
     Optional<Long> lockPendingAnswer(long answerId);
 
-    /** 그 질문의 PENDING 답 수 (AC7). */
     /**
-     * {@code since} 이후 그 회원의 FAILED가 아닌 답 수 (F-28a 면접 피드백 하루 한도,
-     * idx_interview_answers_user_created).
+     * {@code since} 이후 피드백을 요청한(보냄·다시 시도, {@code requested_at}) 그 회원의 FAILED가 아닌 답 수 (F-28a 면접 피드백
+     * 하루 한도, idx_interview_answers_user_requested).
      */
     long countFeedbackSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
 
+    /** 그 질문의 PENDING 답 수 (AC7). */
     int countPendingAnswersOfQuestion(long questionId);
 
     /** 그 면접의 PENDING 답 수 (AC8). */
