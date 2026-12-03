@@ -32,6 +32,7 @@ public class PitchService {
             "AI 응답 형식이 올바르지 않아 소개 자료를 만들지 못했습니다. 다시 요청해 주세요.";
 
     private final PitchMapper mapper;
+    private final InterviewMapper interviewMapper;
     private final AnalysisService analysisService;
     private final AnalysisConceptService conceptService;
     private final PitchProperties properties;
@@ -40,12 +41,14 @@ public class PitchService {
 
     public PitchService(
             PitchMapper mapper,
+            InterviewMapper interviewMapper,
             AnalysisService analysisService,
             AnalysisConceptService conceptService,
             PitchProperties properties,
             ApplicationEventPublisher events,
             Clock clock) {
         this.mapper = mapper;
+        this.interviewMapper = interviewMapper;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
         this.properties = properties;
@@ -103,6 +106,52 @@ public class PitchService {
     public PitchResponse get(long userId, long analysisId) {
         analysisService.checkOwned(userId, analysisId);
         return response(analysisId);
+    }
+
+    /** 내려받을 포트폴리오 Markdown과 파일 이름 (AC12·AC13). */
+    public record Portfolio(String filename, String markdown) {}
+
+    /**
+     * 내 미삭제 분석의 포트폴리오 Markdown (AC12·AC13). 소개 자료가 DONE이 아니면 PITCH_001. 면접 질문은 DONE일 때만 넣는다. LLM을
+     * 부르지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public Portfolio portfolio(long userId, long analysisId) {
+        analysisService.checkOwned(userId, analysisId);
+        AnalysisPitch pitch =
+                mapper.findByAnalysis(analysisId)
+                        .filter(
+                                p ->
+                                        p.getStatus() == InterviewStatus.DONE
+                                                && p.getContent() != null)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.PITCH_001));
+        AnalysisDetail analysis = analysisService.checkViewableDetail(userId, analysisId);
+        List<InterviewQuestionRow> questions =
+                interviewMapper
+                        .findByAnalysis(analysisId)
+                        .filter(i -> i.getStatus() == InterviewStatus.DONE)
+                        .map(i -> interviewMapper.findQuestions(i.getId()))
+                        .orElse(List.of());
+        String name =
+                analysis.getProjectRefName() != null
+                        ? analysis.getProjectRefName()
+                        : analysis.getProjectName();
+        String markdown =
+                PortfolioMarkdown.render(
+                        new PortfolioMarkdown.Input(
+                                name,
+                                analysis.getOverview(),
+                                analysis.getVersionNumber(),
+                                analysis.getVersionCommitSha(),
+                                analysis.getVersionCommittedAt(),
+                                analysis.getSourceType(),
+                                analysis.getSourceUrl(),
+                                analysis.getLevel(),
+                                pitch.getGeneratedAt(),
+                                pitch.getContent(),
+                                questions));
+        return new Portfolio(
+                PortfolioMarkdown.filename(name, analysis.getVersionNumber()), markdown);
     }
 
     private PitchResponse response(long analysisId) {

@@ -35,7 +35,7 @@ AI로 만든 프로젝트를 포트폴리오로 내는 지망생은 면접 첫�
 | AC9 | 내 분석일 때 | `GET /api/analyses/{id}/pitch` | 200과 3절 응답. 요청한 적이 없으면(분석이 진행 중이어도) `status: NONE`, `content: null`, `regenerationsLeft: 2`. `DONE`이면 기술 선택 항목을 저장 순서대로 주고, 관련 카드는 **지금 숨김이 아닌 카드만** `{id, name}`으로 준다. `DONE`이 아니면 `content`가 null이다. LLM을 부르지 않는다 |
 | AC10 | 소개 자료가 `PENDING`인 채로 서버가 꺼졌을 때 / 실행 큐가 가득 차 작업이 거부될 때 | 서버가 다시 시작하면 / 제출이 거부되면 | `PENDING`은 모두 `FAILED`, error_code `ANALYSIS_500`이 된다(`AnalysisRecovery`에서 흐름·면접과 함께) / 그 행만 같은 `FAILED`가 된다. 응답 문구는 "소개 자료 생성이 중단되었습니다. 다시 요청해 주세요."이다 |
 | AC11 | 분석이 삭제(soft delete)되거나 실패 분석 재실행(L-1a)으로 원본이 지워질 때 / 회원이 탈퇴할 때 | 그 뒤 | `AnalysisDeletedEvent` 처리에서 그 분석의 `analysis_pitches`가 지워진다(면접 행과 같은 자리) / FK `ON DELETE CASCADE`로 지워진다 |
-| AC12 | 내 분석의 소개 자료가 `DONE`일 때 (면접 질문 `DONE`, `URL` 소스 `https://github.com/gothinkster/spring-boot-realworld-example-app`, 버전 3 커밋 `a1b2c3d…`) | `GET /api/analyses/{id}/portfolio` | 200, `Content-Type: text/markdown;charset=UTF-8`, `Content-Disposition: attachment; filename*=UTF-8''{프로젝트 이름}-v3.md`(파일 이름에 쓸 수 없는 문자는 `-`로 바꾼다). 본문은 3절 예시 순서를 따른다: 제목(프로젝트 이름) → 요약 인용 → 버전·커밋 7자리·기술 스택·설명 수준·만든 날짜 → `## 30초 소개` → `## 2분 소개` → `## 기술 선택 이유`(항목마다 역할·대안·포기한 것·근거) → `## 구조`(레이어 표) → `## 면접 예상 질문`(범주 순서, 질문마다 핵심 포인트·근거) → 맺음 줄. 근거 링크는 `{sourceUrl}/blob/{commitSha}/{path}#L{a}-L{b}`이다. 표 칸의 `\|`·줄바꿈과 링크 글자의 `[`·`]`는 이스케이프한다. LLM을 부르지 않는다 |
+| AC12 | 내 분석의 소개 자료가 `DONE`일 때 (면접 질문 `DONE`, `URL` 소스 `https://github.com/gothinkster/spring-boot-realworld-example-app`, 버전 3 커밋 `a1b2c3d…`) | `GET /api/analyses/{id}/portfolio` | 200, `Content-Type: text/markdown;charset=UTF-8`, `Content-Disposition: attachment; filename="…"; filename*=UTF-8''{프로젝트 이름}-v3.md`(Spring이 ASCII 대체 이름도 함께 쓴다. 화면은 `filename*`를 먼저 읽는다. 파일 이름에 쓸 수 없는 문자는 `-`로 바꾼다). 본문은 3절 예시 순서를 따른다: 제목(프로젝트 이름) → 요약 인용 → 버전·커밋 7자리·기술 스택·설명 수준·만든 날짜 → `## 30초 소개` → `## 2분 소개` → `## 기술 선택 이유`(항목마다 역할·대안·포기한 것·근거) → `## 구조`(레이어 표) → `## 면접 예상 질문`(범주 순서, 질문마다 핵심 포인트·근거) → 맺음 줄. 근거 링크는 `{sourceUrl}/blob/{commitSha}/{path}#L{a}-L{b}`이다. 표 칸의 `\|`·줄바꿈과 링크 글자의 `[`·`]`는 이스케이프한다. LLM을 부르지 않는다 |
 | AC13 | 면접 질문이 `DONE`이 아닐 때 / 소스가 ZIP이거나 커밋 정보가 없거나 GitHub가 아닌 주소일 때 / 분석에 버전이 없을 때 / 소개 자료가 `DONE`이 아닐 때 / 남의·없는·삭제된 분석일 때 | `GET /portfolio` | `## 면접 예상 질문` 절을 뺀다 / 근거를 링크 없이 `` `path:L25-L52` ``로 쓴다 / 버전 줄을 빼고 나머지를 쓴다 / 409 `PITCH_001` / 404 `ANALYSIS_404` |
 | AC14 | (FE SC-31) 로그인한 주인이 `/projects/{id}/interview`를 열면 | 화면을 보면 | 선택한 분석 아래에 탭 두 개 **"면접 질문"**(기본, 기존 `InterviewTab`)·**"소개·기술 선택"**이 있고, 고른 탭은 주소 `?tab=pitch`로 남는다(분석을 바꿔도 유지, 그 밖의 값이면 기본 탭). "소개·기술 선택" 탭은 `GET /pitch`를 부른다. `NONE`이면 안내 문구("이 프로젝트 코드로 30초·2분 소개와 기술 선택 이유를 만들어요. 기술마다 근거 코드를 함께 보여 드려요.")와 **"소개 자료 만들기"** 버튼을 보인다. `PENDING`이면 "소개 자료를 만드는 중입니다…"를 보이고 3초마다 다시 조회하다가 `PENDING`이 아니면 멈춘다(탭을 떠나거나 화면을 나가면 중지, 6분(120회)을 넘으면 멈추고 "예상보다 오래 걸리고 있습니다."와 "상태 다시 확인"을 보인다). `FAILED`면 `errorMessage`와 **"다시 만들기"**(횟수 표시 없음)를, 409·429·조회 실패면 서버 `message`와 "다시 시도"(조회 다시)를 보인다. 조회는 `useLatestRequest`로 늦은 응답을 버린다 |
 | AC15 | 소개 자료가 `DONE`일 때 | 탭을 보면 | **30초 소개**·**2분 소개** 카드마다 본문, 글자 수와 읽는 시간(`약 {ceil(글자 수/5)}초`, 공백 포함), **"복사"** 버튼이 있다. 복사에 성공하면 "복사했어요", 실패하면 "복사하지 못했어요. 직접 선택해 복사해 주세요."를 보인다. **기술 선택 이유**는 항목마다 이름, 이 코드에서의 역할, 대안 칩, 포기한 것, 근거 칩(`path:L25-L52`)을 보인다. 근거 칩을 누르면 분석 상세 파일 탭(`/analyses/{analysisId}?tab=files&file={fileId}&lines=25-52`, I-1a AC15 강조)으로 가고, 관련 카드 칩을 누르면 `/concepts/{id}`로 간다. 위쪽에 "다시 만들기 (남은 n회)" 버튼이 있다(0회면 비활성이고 "다시 만들기 횟수를 모두 썼습니다."를 보인다). 본문은 텍스트로만 넣는다(`v-html` 없음). 375px에서 페이지 가로 스크롤이 없다 |
@@ -306,10 +306,10 @@ LLM은 테스트에서 실제로 부르지 않는다. `@MockitoBean LlmClient`�
 
 - [x] 브랜치 `feature/I-2-project-pitch`
 - [x] Flyway `V28__analysis_pitches.sql` (V27에서 번호만 바꿈)
-- [ ] AC별 실패 테스트 작성 (red 확인) — AC2·AC3은 빈 구현으로 red 확인. AC1·AC4~AC11은 테스트를 먼저 쓰고 구현과 함께 돌렸다(red 따로 확인 안 함). 구현 중 잡은 실패: `findFiles`에 `why_this_way` 없음, `ErrorCodeTest` 도메인 목록
-- [ ] BE 구현 (green) — 프롬프트 3개, 스키마·fixture, `LlmStage.PITCH`, ErrorCode 3개, 공통 코드 묶음 함수
-- [ ] FE 구현 (green) — SC-31 탭·소개 탭·내보내기·안내 띠
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [ ] AC별 실패 테스트 작성 (red 확인) — AC2·AC3은 빈 구현으로 red 확인. AC1·AC4~AC11은 테스트를 먼저 쓰고 구현과 함께 돌렸다(red 따로 확인 안 함). 구현 중 잡은 실패: `findFiles`에 `why_this_way` 없음, `ErrorCodeTest` 도메인 목록, `FlywayMigrationTest` 테이블 목록, `CODEOWNERS`에 FE 새 파일 없음(하네스 테스트), `Content-Disposition`에 Spring이 ASCII `filename`도 붙임. AC12·AC13은 `PortfolioMarkdown` 초안을 먼저 쓰고 테스트와 함께 맞췄다
+- [x] BE 구현 (green) — 프롬프트 3개, 스키마·fixture, `LlmStage.PITCH`, ErrorCode 3개(`PITCH_409·429·001`), `PortfolioMarkdown`, `GET /portfolio`
+- [x] FE 구현 (green) — SC-31 탭·소개 탭·내보내기·안내 띠, 근거 칩 공통 `EvidenceLinks`
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영

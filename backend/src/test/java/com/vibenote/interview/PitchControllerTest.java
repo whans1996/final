@@ -1,11 +1,19 @@
 package com.vibenote.interview;
 
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestProjects;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -134,5 +142,114 @@ class PitchControllerTest extends PitchTestSupport {
                         jsonPath("$.errorMessage")
                                 .value("AI 응답 형식이 올바르지 않아 소개 자료를 만들지 못했습니다. 다시 요청해 주세요."))
                 .andExpect(jsonPath("$.content").value(nullValue()));
+    }
+
+    private static final String REPO = "https://github.com/demo/todo-app";
+    private static final String SHA = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678";
+
+    /** 분석을 GitHub 저장소 프로젝트의 버전 3(커밋 SHA)에 붙인다. */
+    private void githubVersion3(long userId, long analysisId) {
+        long projectId = TestProjects.url(jdbc, userId, REPO);
+        jdbc.update(
+                "INSERT INTO project_versions (project_id, number, commit_sha, committed_at)"
+                        + " VALUES (?, 3, ?, '2026-12-01 09:00:00')",
+                projectId,
+                SHA);
+        long versionId =
+                jdbc.queryForObject(
+                        "SELECT id FROM project_versions WHERE project_id = ? AND number = 3",
+                        Long.class,
+                        projectId);
+        jdbc.update(
+                "UPDATE analyses SET project_id = ?, project_version_id = ?, source_type = 'URL',"
+                        + " source_url = ? WHERE id = ?",
+                projectId,
+                versionId,
+                REPO,
+                analysisId);
+    }
+
+    private String portfolioUrl(long analysisId) {
+        return "/api/analyses/" + analysisId + "/portfolio";
+    }
+
+    @Test
+    void AC12_소개_자료가_DONE이면_Markdown_파일을_주고_근거는_커밋_고정_링크다() throws Exception {
+        long userId = createUser("pctl7");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        githubVersion3(userId, analysisId);
+        long fileId = fileIds(analysisId).get(0);
+        insertPitch(analysisId, "DONE", 0, null, contentJson(fileId, null));
+        long interviewId = insertInterview(analysisId, "DONE", 0, null);
+        insertQuestion(interviewId, 1, fileId, "[]");
+
+        String body =
+                mockMvc.perform(
+                                get(portfolioUrl(analysisId))
+                                        .header("Authorization", bearer(userId)))
+                        .andExpect(status().isOk())
+                        .andExpect(header().string("Content-Type", startsWith("text/markdown")))
+                        .andExpect(
+                                header().string(
+                                                "Content-Disposition",
+                                                allOf(
+                                                        startsWith("attachment;"),
+                                                        containsString(
+                                                                "filename*=UTF-8''todo-app-v3.md"))))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8);
+
+        org.assertj.core.api.Assertions.assertThat(body)
+                .startsWith("# todo-app\n\n> 할 일 앱\n")
+                .contains("- 버전: v3 · 커밋 `a1b2c3d` (2026-12-01)")
+                .contains("## 30초 소개\n\n30초 소개")
+                .contains("### Spring MVC")
+                .contains(
+                        "[src/main/java/todo/TodoController.java#L1-L2]("
+                                + REPO
+                                + "/blob/"
+                                + SHA
+                                + "/src/main/java/todo/TodoController.java#L1-L2)")
+                .contains("## 면접 예상 질문\n\n### 핵심 흐름\n\n1. 질문 1")
+                .endsWith(PortfolioMarkdown.FOOTER + "\n");
+    }
+
+    @Test
+    void AC13_면접_질문이_DONE이_아니면_면접_절을_빼고_ZIP이면_경로_줄로_쓴다() throws Exception {
+        long userId = createUser("pctl8");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(analysisId, "DONE", 0, null, contentJson(fileIds(analysisId).get(0), null));
+        insertInterview(analysisId, "PENDING", 0, null);
+
+        mockMvc.perform(get(portfolioUrl(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("## 면접 예상 질문"))))
+                .andExpect(
+                        content()
+                                .string(
+                                        containsString(
+                                                "- 근거:"
+                                                    + " `src/main/java/todo/TodoController.java:L1-L2`")));
+    }
+
+    @Test
+    void AC13_소개_자료가_DONE이_아니면_409_남의_것은_404_토큰_없으면_401() throws Exception {
+        long userId = createUser("pctl9");
+        long other = createUser("pctl9o");
+        long none = analysis(userId, "DONE", "JUNIOR");
+        long pending = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(pending, "PENDING", 1, null, contentJson(fileIds(pending).get(0), null));
+
+        mockMvc.perform(get(portfolioUrl(none)).header("Authorization", bearer(userId)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PITCH_001"))
+                .andExpect(jsonPath("$.message").value("소개 자료를 먼저 만들어 주세요."));
+        mockMvc.perform(get(portfolioUrl(pending)).header("Authorization", bearer(userId)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get(portfolioUrl(pending)).header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(get(portfolioUrl(pending))).andExpect(status().isUnauthorized());
     }
 }

@@ -8161,6 +8161,65 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/portfolio" : {
+      "get" : {
+        "description" : "내 분석의 요약·30초·2분 소개·기술 선택 이유(GitHub 저장소면 커밋 고정 링크)·구조·면접 예상 질문(DONE일 때)을 Markdown 파일로 준다. 소개 자료가 DONE이 아니면 409. LLM을 부르지 않는다.",
+        "operationId" : "exportPortfolio",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/markdown" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "Markdown 파일 (Content-Disposition attachment, filename*=UTF-8)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "소개 자료가 DONE이 아님 (PITCH_001)"
+          }
+        },
+        "summary" : "포트폴리오 Markdown 내보내기",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/quiz" : {
       "get" : {
         "description" : "문항(정답·해설·개념 제외)과 요청자의 가장 최근 풀이 요약. 분석 주인과 그 분석을 공유받은 팀 멤버(F-20b)가 볼 수 있다. LLM을 부르지 않는다.",
