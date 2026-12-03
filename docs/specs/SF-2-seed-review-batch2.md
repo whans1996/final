@@ -218,6 +218,9 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | react/conditional-rendering | 2차 새 카드 (표본 늘림) | - | △ | △ | △ | △ | **본문 안 모순**: junior 순서 "거짓이면 식 전체가 `false`" ↔ "`0`이면 `0`" → 예외를 같은 줄에 · beginner 용어 `&&` "왼쪽이 참이면 오른쪽, 아니면 왼쪽 값 그대로" · senior null 반환·JSX 인스턴스 문단(junior 되풀이) 지움 → 고친 뒤 ○ · https://react.dev/learn/conditional-rendering |
 | react/use-reducer | 2차 새 카드 | - | △ | △ | △ | △ | **본문 ≠ 예제**: junior 2단계 `changed_name`·`nextName` → 예제와 같은 `changed_draft`·`nextDraft` · beginner 용어 Hook·이벤트 핸들러 추가 · senior Strict Mode 두 번 호출(junior 되풀이)·"단순하면 useState로 충분"(판단) 지움 → 고친 뒤 ○ · https://react.dev/reference/react/useReducer |
 | typescript/declaration-files | 2차 새 카드 | - | △ | ○ | △ | △ | **예제 오류**: `.d.ts` 예제에 `export function useLibrary` 구현이 섞여 파일이 모듈이 됨(전역 선언이 아니게 됨) → `export`를 빼고 주석으로 전역 선언이 되는 이유를 적음 (seed-check가 블록마다 따로 컴파일해 블록 분리는 안 됨). **본문 ≠ 예제**: `showGreeting(setting)` → 본문과 같은 `greet(setting: GreetingSettings)`, `type GreetingLike = … \| Greeter` 추가(본문 `MyGreeter` → `Greeter`). `tsc --strict` 통과 · beginner 용어 라이브러리·타입 · senior 설계 의도 "대가는 …"·위험 2개(공통 되풀이·근거 없음) → 버전 확인 권고 한 줄 → 고친 뒤 ○ · https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html |
+| java/lambda-functional-interface | 그 밖 (표본 늘림) | - | △ | △ | △ | △ | **본문 ≠ 예제**: junior 순서 3단계·senior가 카드에 없는 `CheckPerson`·`tester.test(p)`·`Person`(튜토리얼 예) → 카드 예제 `longName.test(name)`·`upper.apply(name)`로, 핵심 메서드 참조 `String::length` → 예제의 `String::toUpperCase` · summary "메서드 하나짜리" → "추상 메서드 하나짜리" · 빈도 2곳("자주 나온다"·"거의 항상") · beginner 용어 인터페이스·스트림·콜백 · senior 되풀이 → 람다는 새 스코프를 만들지 않아 shadowing이 없다 → 고친 뒤 ○ · https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html |
+| spring/transactional | 그 밖 (SF-1 이어 봄) | - | △ | ○ | △ | △ | SF-1 △(junior `rollbackFor`) 풀림. **예제 주석 ↔ 본문**: "예외가 나면 insert도 롤백" → "RuntimeException이면 롤백, checked는 `rollbackFor` 없으면 커밋" · beginner 용어 "선언적 = 자바 코드가 아니라 설정"(본문 어노테이션과 어긋남)·"롤백" 쉬운 풀이로 · junior 순서 unchecked에 `RuntimeException`·`Error` · senior 위험 2(세 번째 되풀이·"흔하다") 한 줄로 → 고친 뒤 ○ · https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html |
+| java/text-block-var | 그 밖 (표본 늘림, ① 플래그) | ① | △ | ○ | △ | △ | 이름·summary·예제에 var가 있는데 수준 절에 없음. 이름 유지(AC9)라 카드를 좁히지 않고 수준마다 var 추가: beginner summary·용어, junior 핵심(컴파일 시점 추론·지역 변수만), senior(타입이 안 보이는 곳의 읽기 비용) · senior "람다 안에 넣기보다" → 가이드 G6 "복잡한 식 안에 넣기보다 지역 변수나 `static final` 필드로" · beginner 빈도 "자주" 지움 → 고친 뒤 ○ · https://docs.oracle.com/en/java/javase/17/text-blocks/index.html · https://docs.oracle.com/en/java/javase/17/language/local-variable-type-inference.html |
 
 ## 부록 C. 결과 요약
 
@@ -251,5 +254,8 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | react/conditional-rendering | 표본 | body-beginner 용어, body-junior 순서, body-senior (B) |
 | react/use-reducer | 표본 | body-beginner 용어, body-junior 순서, body-senior (B) |
 | typescript/declaration-files | 표본 | body-beginner 용어, body-junior 핵심, body-senior 설계 의도·위험, example (B) |
+| java/lambda-functional-interface | 표본 | summary, body 핵심·AI 코드에서 보이는 모습, body-beginner 용어·언제 보게 되나, body-junior 순서, body-senior (B) |
+| spring/transactional | 표본 | body-beginner 용어, body-junior 순서, body-senior 위험, example 주석 (B) |
+| java/text-block-var | 표본 | summary-beginner, body-beginner 용어·언제 보게 되나, body-junior 핵심, body-senior (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
