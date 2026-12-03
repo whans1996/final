@@ -98,7 +98,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 - [x] 작업표 `.harness/sf2/` (AC3, 12-03 41장, Sonnet 에이전트 8개, 순서표 `.harness/sf2/README.md`)
 - [x] SF-1 ✕ 4장 → ① 어긋남 (AC4) → ③④·③ 없음 (AC6) → ② 근거 없음 (AC5) → 표본 (AC7) → 지침 재발 (AC8) (12-03)
 - [x] `seed-build` → `seed-build --check`·`seed-check --be`·`SeedConceptsTest` (AC9), 낡음 수 대조 (AC10) (12-03: 오류 0, SeedConceptsTest 10/10, 낡음 39 = 고친 39)
-- [ ] 부록 C-3 미확인, 09 DS-05 절 (AC11·AC12), 작업로그 AI 활용
+- [x] 부록 C-3 미확인, 09 DS-05 절 (AC11·AC12), 작업로그 AI 활용 (12-03, DS-01에 Spring for GraphQL 추가)
 - [ ] /pr-review (본문 `Roadmap: SF-2`, @whans1996)
 
 ## 부록 A. 플래그 확인 (K-3d 머지본 기준)
