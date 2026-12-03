@@ -5,10 +5,13 @@
 // 질문마다 내 답·피드백(I-1b)이 붙는다. 답이 있으면 다시 만들기 전에 "답이 지워진다"를 먼저 보이고(AC14),
 // 피드백을 만드는 중인 답이 있으면 다시 만들기를 막는다. 프로젝트 면접 화면(SC-31)도 이 탭을 그대로 쓴다.
 // 상태가 바뀌면 부모에 알린다 (SC-31 면접 질문 갱신 안내, I-2 AC17).
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+// 탭을 열 때 남은 피드백 횟수를 한 번 다시 불러온다: 탭을 떠난 사이 실패한 피드백은 세지 않아 횟수가 돌아왔을 수 있다.
+// 질문 카드(InterviewAnswerBox)들은 load()로 이 값을 함께 쓴다 (F-28a AC12, Codex P2).
+import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, requestInterview } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
 import { groupByCategory } from '@/utils/interviewFormat'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -113,6 +116,11 @@ async function create() {
     submitting.value = false
   }
 }
+
+const aiUsage = useAiUsageStore()
+onBeforeMount(() => {
+  aiUsage.refresh()
+})
 
 onMounted(reload)
 </script>

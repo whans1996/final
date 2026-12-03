@@ -7,6 +7,7 @@ import { apiError } from '@/views/__tests__/viewTestUtils'
 import { answer, doneInterview, interview, pendingAnswer, question } from './fixtures'
 import { createPinia, setActivePinia } from 'pinia'
 import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/interviews')
@@ -372,5 +373,26 @@ describe('InterviewTab 답이 있을 때 다시 만들기 (I-1b AC14)', () => {
     expect(wrapper.find('[data-evidence]').attributes('href')).toBe(
       '/analyses/42?tab=files&file=101&lines=12-30',
     )
+  })
+})
+
+describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC12 탭을 다시 열면 저장된 "0회" 대신 사용량을 한 번만 다시 불러온다 (탭을 떠난 사이 실패로 돌아온 횟수)', async () => {
+    // 10번째 답을 보내 0회로 받아 두고 탭을 떠났는데, 그사이 피드백이 실패해 서버는 1회 남았다고 한다
+    useAiUsageStore().usage = usage({ feedback: 0 })
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ feedback: 1 }))
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+
+    const wrapper = await mountTab()
+
+    const notes = wrapper.findAll('[data-remaining="INTERVIEW_FEEDBACK"]')
+    expect(notes.length).toBeGreaterThan(1)
+    for (const note of notes) expect(note.text()).toBe('오늘 남은 피드백 1/10회')
+    expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 })
