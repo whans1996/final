@@ -13,6 +13,7 @@ import { JOINED_CHALLENGE_MAX_SIZE, fetchMyChallenges } from '@/api/challenges'
 import ChallengeProgressBar from '@/components/challenge/ChallengeProgressBar.vue'
 import RewardPop from '@/components/reward/RewardPop.vue'
 import { justCompleted } from '@/utils/reward'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const props = defineProps({
   /** 'REVIEW_COUNT' | 'QUIZ_COUNT' | 'ANALYSIS_COUNT' */
@@ -34,7 +35,7 @@ const celebrated = ref(new Set())
  */
 let judgeFrom = props.since
 const headingId = useId()
-let lastRequest = 0
+const latest = useLatestRequest()
 /** 페이지를 이어 받는 상한 (50 × 20 = 1000개). 서버 total이 잘못되어도 끝없이 부르지 않는다 */
 const MAX_PAGES = 20
 
@@ -51,7 +52,7 @@ async function fetchAllOngoing(request) {
       size: JOINED_CHALLENGE_MAX_SIZE,
       page,
     })
-    if (request !== lastRequest) return null
+    if (!request.isCurrent()) return null
     const batch = result?.items ?? []
     for (const c of batch) byId.set(c.id, c)
     received += batch.length
@@ -61,7 +62,7 @@ async function fetchAllOngoing(request) {
 }
 
 async function load() {
-  const request = ++lastRequest
+  const request = latest.begin()
   try {
     const all = await fetchAllOngoing(request)
     if (all === null) return
@@ -74,7 +75,7 @@ async function load() {
       emit('just-completed', fresh)
     }
   } catch {
-    if (request === lastRequest) items.value = []
+    if (request.isCurrent()) items.value = []
   }
 }
 

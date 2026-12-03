@@ -1,6 +1,6 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V26** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V27** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
@@ -333,6 +333,7 @@ erDiagram
         enum reason "WRONG|WISH|MANUAL|INTERVIEW (V24)|NCS (V26)"
         datetime done_at
         enum done_via "CHECK|QUIZ (V19)"
+        bigint todo_concept_id "생성 열: TODO면 concept_id (V27), (user_id, todo_concept_id) UK"
     }
     recommendation_reasons {
         bigint user_id PK, FK
@@ -450,7 +451,7 @@ erDiagram
 | concept_wishes | 카드 찜 PK `(user_id, concept_id)`. 찜·해제 때 카드 행을 잠그고 `concepts.wish_count`를 행 수로 다시 센다(탈퇴 회원의 찜도 센다). 찜하면 내일 복습 계획(`WISH`)과 `WISH` 활동이 한 번 생긴다 | concepts N:M users | F-12 |
 | quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
 | quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음) | users·quizzes 1:N | F-14 |
-| review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)` | users·concepts 1:N | F-14, F-15 |
+| review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) | users·concepts 1:N | F-14, F-15 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |
 | posts | 게시글 (게시판 `board_type` QNA/REVIEW/FREE, 제목·본문, 조회수, 분석·카드 첨부 각 0~1개). 제목 100자·본문 5000자는 애플리케이션 검증이다. 첨부 분석이 soft delete되면 `analysis_id`는 남고 첨부가 `viewable: false`로 보인다. 공개 분석이라도 **주인이 탈퇴했으면** 작성자 본인 외에는 `viewable: false`다(#92). 카드가 실제로 지워지면 FK `ON DELETE SET NULL`로 첨부가 사라진다. 작성자 FK는 RESTRICT(V2), 글을 지우면 댓글은 CASCADE | users 1:N, analyses·concepts 0..1:N | F-17 |
 | comments | 댓글(500자는 애플리케이션 검증). 목록은 `idx_comments_post_created`로 작성순. 내용이 바뀔 때만 서비스가 `updated_at`을 앱 시각으로 넣어 "수정됨"을 판정한다. 작성자 FK는 RESTRICT(V2), 활동은 남기지 않는다 | posts 1:N, users 1:N | F-18 |
@@ -494,6 +495,7 @@ erDiagram
 | V24 | `interview_answers`(인덱스 `(question_id, id)`·`status`·`(user_id, created_at)`, 질문·회원 FK CASCADE), `review_plans.reason`에 `INTERVIEW` 추가 | I-1b |
 | V25 | `ncs_units`(PK `code`, 인덱스 `sub_class`), `concept_ncs_units`(PK `(concept_id, ncs_code)`, 인덱스 `ncs_code`, 카드 FK CASCADE) | K-2a |
 | V26 | `review_plans.reason`에 `NCS` 추가 | K-2b |
+| V27 | `review_plans.todo_concept_id` 생성 열(STORED, TODO면 `concept_id`) + UNIQUE `uk_review_plans_one_todo (user_id, todo_concept_id)`. 이미 겹친 TODO는 가장 이른 날짜 하나만 남김 | #329 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

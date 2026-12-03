@@ -7,6 +7,7 @@ import { deleteTeamChallenge, fetchTeamChallenges } from '@/api/teams'
 import { errorMessage } from '@/api/http'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { challengeStatusLabel, shortDate } from './teamLabels'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -18,16 +19,16 @@ const loadError = ref('')
 const busy = ref(false)
 const actionError = ref('')
 
-let lastRequest = 0
+const latest = useLatestRequest()
 
 async function load() {
-  const request = ++lastRequest
+  const request = latest.begin()
   loadError.value = ''
   try {
     const result = await fetchTeamChallenges(props.teamId)
-    if (request === lastRequest) items.value = result
+    if (request.isCurrent()) items.value = result
   } catch (error) {
-    if (request !== lastRequest) return
+    if (!request.isCurrent()) return
     items.value = null
     loadError.value = errorMessage(error)
   }

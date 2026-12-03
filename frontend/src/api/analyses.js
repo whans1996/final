@@ -22,8 +22,8 @@ export function createAnalysis({ file, sourceUrl, level, consent, projectId }) {
 }
 
 /** 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */
-export function fetchAnalyses({ page, size }) {
-  return http.get('/analyses', { params: { page, size } }).then((res) => res.data)
+export function fetchAnalyses({ page, size }, { signal } = {}) {
+  return http.get('/analyses', { params: { page, size }, signal }).then((res) => res.data)
 }
 
 /**
@@ -46,8 +46,8 @@ export function fetchAnalysisStatus(id) {
  * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12).
  * @returns {Promise<{ id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
  */
-export function fetchAnalysis(id) {
-  return http.get(`/analyses/${id}`).then((res) => res.data)
+export function fetchAnalysis(id, { signal } = {}) {
+  return http.get(`/analyses/${id}`, { signal }).then((res) => res.data)
 }
 
 /** 선별 파일 목록 (id 오름차순 = 선별 우선순위). @returns {Promise<{ id: number, path: string, layer: string, role: string|null, summary: string|null }[]>} */
