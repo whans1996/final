@@ -4,9 +4,11 @@ import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -68,11 +70,14 @@ final class ForbiddenJudge {
         List<Map<String, String>> failures = new ArrayList<>();
         if (!claims.isEmpty()) {
             for (Map.Entry<String, JsonNode> level : report.path("results").properties()) {
+                List<Section> sections = sections(level.getValue());
                 String prompt =
-                        template.replace("{{output}}", sectionedText(level.getValue()).strip())
+                        template.replace("{{output}}", join(sections).strip())
                                 .replace("{{claims}}", numbered.toString().strip());
+                Set<String> present = new HashSet<>();
+                sections.forEach(section -> present.add(section.stage()));
                 Map<Integer, List<String>> made =
-                        ask(prompt, claims.size(), level.getKey(), failures);
+                        ask(prompt, claims.size(), present, level.getKey(), failures);
                 if (made == null) {
                     excluded++;
                     continue;
@@ -107,7 +112,14 @@ final class ForbiddenJudge {
      * EvalGrader#outputText}와 같은 규칙으로 모은다. 그래서 절 머리를 빼면 지금 판정 입력과 같은 문장들이다. 텍스트가 없는 절은 넣지 않는다.
      */
     static String sectionedText(JsonNode levelResult) {
-        List<String> sections = new ArrayList<>();
+        return join(sections(levelResult));
+    }
+
+    /** 판정 입력의 절 하나: 단계 이름과 본문. */
+    private record Section(String stage, String text) {}
+
+    private static List<Section> sections(JsonNode levelResult) {
+        List<Section> sections = new ArrayList<>();
         for (Map.Entry<String, JsonNode> e : levelResult.properties()) {
             if (EvalGrader.NOT_TEXT.contains(e.getKey())) {
                 continue;
@@ -121,13 +133,19 @@ final class ForbiddenJudge {
                 default -> section(sections, "other", e.getValue());
             }
         }
-        return String.join("\n", sections);
+        return sections;
     }
 
-    private static void section(List<String> sections, String stage, JsonNode node) {
+    private static String join(List<Section> sections) {
+        List<String> parts = new ArrayList<>();
+        sections.forEach(section -> parts.add("[" + section.stage() + "]\n" + section.text()));
+        return String.join("\n", parts);
+    }
+
+    private static void section(List<Section> sections, String stage, JsonNode node) {
         String text = EvalGrader.outputText(node);
         if (!text.isBlank()) {
-            sections.add("[" + stage + "]\n" + text);
+            sections.add(new Section(stage, text));
         }
     }
 
@@ -145,12 +163,16 @@ final class ForbiddenJudge {
      * 쓰지 않는다, #312).
      */
     private Map<Integer, List<String>> ask(
-            String prompt, int claims, String level, List<Map<String, String>> failures) {
+            String prompt,
+            int claims,
+            Set<String> present,
+            String level,
+            List<Map<String, String>> failures) {
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
                 String content =
                         client.complete(new LlmRequest(LlmStage.OVERVIEW, null, prompt)).content();
-                Map<Integer, List<String>> made = parse(content, claims);
+                Map<Integer, List<String>> made = parse(content, claims, present);
                 if (made != null) {
                     return made;
                 }
@@ -164,9 +186,11 @@ final class ForbiddenJudge {
 
     /**
      * {@code {"made":[{"no":1,"stages":["file"]}]}}(또는 항목 배열만): 1~{@code claims}의 서로 다른 번호 → 단계 목록.
-     * 항목이 번호만이면 단계는 {@code unknown}이다 (E-3 AC5, 이전 형식). 단계가 비었거나 모르는 이름이거나 번호가 겹치거나 범위 밖이면 null.
+     * 항목이 번호만이면 단계는 {@code unknown}이다 (E-3 AC5, 이전 형식). 단계가 비었거나 그 수준 판정 입력에 없는 절 이름이거나 번호가 겹치거나 범위
+     * 밖이면 null.
      */
-    private static Map<Integer, List<String>> parse(String content, int claims) {
+    private static Map<Integer, List<String>> parse(
+            String content, int claims, Set<String> present) {
         JsonNode root;
         try {
             root = JSON.readTree(LevelJudge.stripFence(content));
@@ -181,7 +205,7 @@ final class ForbiddenJudge {
         for (JsonNode item : list) {
             JsonNode no = item.isObject() ? item.path("no") : item;
             List<String> stages =
-                    item.isObject() ? stages(item.path("stages")) : List.of("unknown");
+                    item.isObject() ? stages(item.path("stages"), present) : List.of("unknown");
             if (!no.isInt()
                     || no.asInt() < 1
                     || no.asInt() > claims
@@ -193,15 +217,15 @@ final class ForbiddenJudge {
         return made;
     }
 
-    /** 서로 다른 {@link #STAGES} 이름 1개 이상. 아니면 null. */
-    private static List<String> stages(JsonNode node) {
+    /** 판정 입력에 있는 절({@code present}, {@link #STAGES} 중)의 서로 다른 이름 1개 이상. 아니면 null. */
+    private static List<String> stages(JsonNode node, Set<String> present) {
         if (!node.isArray() || node.isEmpty()) {
             return null;
         }
         List<String> stages = new ArrayList<>();
         for (JsonNode stage : node) {
             String name = stage.asString("");
-            if (!STAGES.contains(name) || stages.contains(name)) {
+            if (!present.contains(name) || stages.contains(name)) {
                 return null;
             }
             stages.add(name);

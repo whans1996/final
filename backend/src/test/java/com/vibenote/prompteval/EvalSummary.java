@@ -437,6 +437,20 @@ final class EvalSummary {
                     "\n> 기준선 채점 결과에 기준표 값이 없다. 기준선을 이 채점기로 다시 채점한 뒤"
                             + " (`promptGrade -Preport=<기준선 폴더>`) 비교한다.\n");
         }
+        // E-3: 금지 사실 판정 프롬프트가 바뀌어 E-3 전 채점기의 기준선과는 B 금지 사실을 바로 비교할 수 없다
+        Function<JsonNode, Boolean> e3 = s -> s.path("B").path("forbiddenByStage").isObject();
+        boolean baseBefore =
+                !baselineGroups.isEmpty()
+                        && baselineGroups.values().stream()
+                                .flatMap(List::stream)
+                                .noneMatch(e3::apply);
+        boolean currentAfter = groups.values().stream().flatMap(List::stream).anyMatch(e3::apply);
+        if (baseBefore && currentAfter) {
+            md.append(
+                    "\n> 기준선은 E-3 전 채점기로 채점한 결과다. B 금지 사실은 E-3에서 판정 프롬프트가 바뀌어 바로 비교되지 않고"
+                            + " D 수준 구분(새 필드)은 기준선 값이 없다. 기준선을 이 채점기로 다시 채점한 뒤"
+                            + " (`promptGrade -Preport=<기준선 폴더>`) 비교한다.\n");
+        }
         // 그룹 평균끼리 비교하므로 저장소 구성이 다르면(채점 실패로 빠짐 등) 알린다. 금지 사실 합은 저장소 수에 그대로 좌우된다
         for (Map.Entry<List<String>, List<JsonNode>> group : groups.entrySet()) {
             int base = baselineGroups.getOrDefault(group.getKey(), List.of()).size();

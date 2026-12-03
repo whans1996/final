@@ -170,6 +170,21 @@ class LevelJudgeTest {
         assertThat(confusion.path("junior").path("senior").asInt()).isEqualTo(2);
         assertThat(confusion.path("senior").path("junior").asInt()).isEqualTo(2);
         assertThat(confusion.path("senior").path("senior").asInt()).isEqualTo(2);
+        assertThat(confusion.path("junior").path("beginner").asInt()).isZero();
+        assertThat(confusion.path("senior").path("beginner").asInt()).isZero();
+        // 9칸 모두 있고(0 포함), 대각선 합 = 맞힌 수, 전체 합 = judged
+        int diagonal = 0;
+        int total = 0;
+        for (String level : LEVELS) {
+            assertThat(confusion.path(level).size()).isEqualTo(3);
+            for (String guess : LEVELS) {
+                int n = confusion.path(level).path(guess).asInt();
+                total += n;
+                diagonal += level.equals(guess) ? n : 0;
+            }
+        }
+        assertThat(diagonal).isEqualTo(8);
+        assertThat(total).isEqualTo(d.path("judged").asInt());
         JsonNode byStage = d.path("byStage");
         assertThat(byStage.path("overview").path("judged").asInt()).isEqualTo(3);
         assertThat(byStage.path("overview").path("accuracy").asDouble()).isEqualTo(1.0);
@@ -245,6 +260,36 @@ class LevelJudgeTest {
         JsonNode fullGuesses = JSON.valueToTree(details).path("levelGuessesFull");
         assertThat(fullGuesses).hasSize(3);
         assertThat(fullGuesses.get(0).path("key").asString()).isEqualTo(GradeFixtures.API);
+    }
+
+    @Test
+    void E3_AC2_새_필드_재판정이_두_번_다_실패하면_D_full에서만_뺀다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        addNewFields(report);
+        // 새 필드가 보이는 판정(재판정)만 두 번 다 예외
+        LlmClient judge =
+                request -> {
+                    if (request.prompt().contains("왜 이렇게 했나")) {
+                        throw new IllegalStateException("Gemini 429 Too Many Requests");
+                    }
+                    return new LlmResponse(correctAnswer(request.prompt()), "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode d = JSON.valueToTree(new LevelJudge(judge, 42).judge(report, details));
+
+        // 기존 D는 그대로, D.full은 그 묶음만 빼고 센다
+        assertThat(d.path("judged").asInt()).isEqualTo(12);
+        assertThat(d.path("excluded").asInt()).isZero();
+        assertThat(d.path("full").path("calls").asInt()).isEqualTo(1);
+        assertThat(d.path("full").path("excluded").asInt()).isEqualTo(1);
+        assertThat(d.path("full").path("judged").asInt()).isEqualTo(9);
+        JsonNode json = JSON.valueToTree(details);
+        assertThat(json.path("levelFailures")).isEmpty();
+        assertThat(json.path("levelFailuresFull")).hasSize(2);
+        assertThat(json.path("levelFailuresFull").get(0).path("key").asString())
+                .isEqualTo(GradeFixtures.API);
+        assertThat(json.path("levelGuessesFull")).isEmpty();
     }
 
     @Test

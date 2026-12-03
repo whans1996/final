@@ -216,6 +216,53 @@ class ForbiddenJudgeTest {
     }
 
     @Test
+    void E3_AC5_입력에_없는_절_이름과_범위_밖_번호는_다시_묻는다() {
+        // 합성 보고서에는 [other] 절이 없다.
+        // 입문: 없는 절 other → 재질문에 객체 안 번호 배열 {"made":[1]} → unknown.
+        // 주니어: 범위 밖 번호 99 → 재질문에 2번을 file 절에서. 시니어: 주장 없음
+        List<String> prompts = new ArrayList<>();
+        Map<String, Integer> asked = new LinkedHashMap<>();
+        LlmClient judge =
+                request -> {
+                    prompts.add(request.prompt());
+                    String level = level(request.prompt());
+                    int n = asked.merge(level, 1, Integer::sum);
+                    String content =
+                            switch (level) {
+                                case "beginner" ->
+                                        n == 1
+                                                ? "{\"made\":[{\"no\":1,\"stages\":[\"other\"]}]}"
+                                                : "{\"made\":[1]}";
+                                case "junior" ->
+                                        n == 1
+                                                ? "{\"made\":[{\"no\":99,\"stages\":[\"file\"]}]}"
+                                                : "{\"made\":[{\"no\":2,\"stages\":[\"file\"]}]}";
+                                default -> "{\"made\":[]}";
+                            };
+                    return new LlmResponse(content, "gemini-test", 1, 1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode b =
+                JSON.valueToTree(
+                        new ForbiddenJudge(judge)
+                                .judge(
+                                        GradeFixtures.report(GradeFixtures.zip(dir)),
+                                        GradeFixtures.label(),
+                                        details));
+
+        assertThat(prompts).hasSize(5);
+        // 안내문에는 절 이름 목록이 있지만 출력에는 [other] 절 머리 줄이 없다
+        assertThat(prompts.get(0).lines()).doesNotContain("[other]").contains("[file]");
+        assertThat(b.path("forbiddenHits").asInt()).isEqualTo(2);
+        assertThat(b.path("forbiddenExcluded").asInt()).isZero();
+        assertThat(b.path("forbiddenByStage").path("unknown").asInt()).isEqualTo(1);
+        assertThat(b.path("forbiddenByStage").path("file").asInt()).isEqualTo(1);
+        assertThat(b.path("forbiddenByStage").path("other").asInt()).isZero();
+        assertThat(JSON.valueToTree(details).path("forbiddenFailures")).hasSize(2);
+    }
+
+    @Test
     void E2_AC10_금지_사실_판정_오류는_콘솔에_쓰지_않고_details에_남긴다() {
         LlmClient judge =
                 request -> {

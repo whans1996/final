@@ -462,6 +462,15 @@ class EvalSummaryTest {
                         "| 개요 | 파일 | 흐름 | 개념 | 퀴즈 | 그 밖 | 단계 모름 |",
                         g + "2 | 0 | 2 | 0 | 0 | 1 | 0 | 1 |");
 
+        // 기준선이 E-3 전 채점기 결과면 B 금지 사실을 바로 비교하지 말고 다시 채점하라고 알린다
+        assertThat(md).contains("> 기준선은 E-3 전 채점기로 채점한 결과다");
+        Map<String, Object> rescored =
+                scored(
+                        "DS-02-01",
+                        scores(byStage(1, 0, 0), Map.of(), eThreeD(0.80, 0.80), Map.of()));
+        assertThat(EvalSummary.markdown(List.of(a, b), List.of(rescored)))
+                .doesNotContain("E-3 전 채점기");
+
         // E-3 전 채점 결과만 있으면 두 절을 쓰지 않는다
         String old = EvalSummary.markdown(List.of(v1));
         assertThat(old).doesNotContain("## D 수준 혼동", "## B 금지 사실 단계별");
