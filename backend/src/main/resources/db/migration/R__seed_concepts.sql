@@ -12158,6 +12158,8 @@ if (env.DEV) {
  '선언 파일은 외국 가전제품에 붙이는 한국어 설명서 스티커와 비슷해요. 기계(JavaScript 라이브러리)는 그대로 두고, "이 버튼은 전원, 이 버튼은 온도"라는 설명만 덧붙이는 거죠. `declare function greet(greeting: string): void;`라고 적으면 TypeScript는 "`greet`라는 함수가 있고, 글자 하나를 받는구나" 하고 알게 돼요. 진짜 코드는 라이브러리에 있고, 선언 파일에는 설명만 있어요. 그래서 설명이 틀리면 TypeScript는 속아 넘어가니 정확히 적어야 해요.
 
 ## 용어
+- 라이브러리: 남이 만들어 둔, 가져다 쓰는 코드 묶음이에요.
+- 타입: 값이 글자인지 숫자인지 같은 종류예요.
 - 선언 파일: 이름이 `.d.ts`로 끝나고 타입 정보만 담은 파일이에요.
 - declare: "이 값은 다른 곳에 이미 있어요"라고 TypeScript에 알리는 키워드예요.
 - 전역 변수: 어디서든 이름만으로 쓸 수 있는 변수예요.
@@ -12169,7 +12171,7 @@ AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보�
 - 객체와 속성: 문서의 `myLib`처럼 전역 객체에 함수와 속성이 있으면 `declare namespace myLib { function makeGreeting(s: string): string; let numberOfGreetings: number; }`로 적는다.
 - 오버로드: `getWidget(43)`은 `Widget`, `getWidget("all of them")`은 `Widget[]`를 돌려주면 `declare function getWidget`을 두 줄 적는다.
 - 옵션 객체: `greet({ greeting, duration })`의 인자는 `interface GreetingSettings { greeting: string; duration?: number; color?: string }`로 적는다.
-- 여러 형태 허용: 문자열·문자열을 돌려주는 함수·`Greeter` 인스턴스를 모두 받으면 `type GreetingLike = string | (() => string) | MyGreeter`로 묶는다.
+- 여러 형태 허용: 문자열·문자열을 돌려주는 함수·`Greeter` 인스턴스를 모두 받으면 `type GreetingLike = string | (() => string) | Greeter`로 묶는다.
 
 ## 작성 순서
 1. 라이브러리 문서와 사용 예를 보고 어떤 이름이 전역에 있는지, 어떻게 부르는지 정리한다.
@@ -12178,7 +12180,7 @@ AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보�
 
 ## 왜 이 순서인가
 선언은 실제 사용 코드를 설명해야 하므로, 사용 예에서 출발해야 "이렇게 부르면 이 타입이 나온다"를 빠짐없이 옮길 수 있다.', '## 설계 의도
-선언 파일은 구현과 타입 정보를 분리해, 이미 배포된 JavaScript를 고치지 않고 TypeScript 사용자에게 타입을 제공한다. 같은 이름의 `declare function`을 여러 줄 적는 것만으로 오버로드를 표현하고, namespace로 점 접근 구조를 그대로 옮기게 한 것도 기존 라이브러리의 모양을 바꾸지 않기 위해서다. 대가는 선언이 실제 동작과 맞는지 컴파일러가 확인하지 못한다는 점이다.
+선언 파일은 구현과 타입 정보를 분리해, 이미 배포된 JavaScript를 고치지 않고 TypeScript 사용자에게 타입을 제공한다. 같은 이름의 `declare function`을 여러 줄 적는 것만으로 오버로드를 표현하고, namespace로 점 접근 구조를 그대로 옮기게 한 것도 기존 라이브러리의 모양을 바꾸지 않기 위해서다.
 
 ## 다른 선택지
 - 객체 모양은 `interface`로, 여러 타입의 조합은 `type` 별칭으로 적는다. 확장 가능한 설정 객체에는 interface가, 유니언에는 별칭이 맞는다.
@@ -12186,8 +12188,7 @@ AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보�
 - 값이 바뀌지 않는 전역이면 `declare var` 대신 `declare const`로 적어 재대입을 막는다.
 
 ## 위험
-- 선언이 라이브러리 버전과 어긋나면 타입 검사는 통과하고 실행 중에만 오류가 난다. 라이브러리를 올릴 때 선언도 같이 확인하는 편이 좋다.
-- `declare var`로 적은 전역은 어디서든 쓸 수 있으므로, 실제로는 특정 스크립트가 로드된 뒤에만 있는 값이면 사용 위치를 조심해서 본다.',
+- 선언 파일이 실제 라이브러리 버전과 맞는지는 컴파일러가 알려 주지 못하니 라이브러리를 올릴 때 확인하는 편이 좋다.',
  '// Adapted from https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html (CC BY 4.0)
 // 보통은 types/greeter-lib.d.ts 같은 파일에 선언만 따로 둔다
 
@@ -12216,7 +12217,7 @@ interface GreetingSettings {
   duration?: number;
   color?: string;
 }
-declare function showGreeting(setting: GreetingSettings): void;
+declare function greet(setting: GreetingSettings): void;
 
 // 클래스
 declare class Greeter {
@@ -12224,6 +12225,9 @@ declare class Greeter {
   greeting: string;
   showGreeting(): void;
 }
+// 여러 형태를 받는 인자: type 별칭
+type GreetingLike = string | (() => string) | Greeter;
+declare function greet(g: GreetingLike): void;
 
 // 타입 정리용 중첩 namespace
 declare namespace GreetingLib.Options {
@@ -12232,14 +12236,15 @@ declare namespace GreetingLib.Options {
   }
 }
 
-// --- 아래는 선언을 쓰는 코드 (구현은 라이브러리 스크립트에 있다) ---
-export function useLibrary(options: GreetingLib.Options.Log) {
+// --- 선언을 쓰는 코드 (보통 다른 파일). export가 없어야 위 declare가 전역 선언으로 남는다 ---
+function useLibrary(options: GreetingLib.Options.Log) {
   console.log("Half the number of widgets is " + foo / 2);
   greet("hello, world");
   const result = myLib.makeGreeting("hello");
   const one: Widget = getWidget(43);
   const all: Widget[] = getWidget("all of them");
-  showGreeting({ greeting: "hello world", duration: 4000 });
+  greet({ greeting: "hello world", duration: 4000 });
+  greet(() => "hi");
   const g = new Greeter("hello");
   g.showGreeting();
   return { result, one, all, verbose: options.verbose };
@@ -13425,7 +13430,7 @@ React에는 조건 분기를 위한 특별한 문법이 없어요. 컴포넌트�
 ## 용어
 - JSX: JavaScript 안에서 HTML처럼 화면 구조를 적는 문법이에요.
 - 삼항 연산자: `조건 ? 참일 때 : 거짓일 때` 모양의 짧은 if/else예요.
-- `&&`(논리 AND): 왼쪽이 참일 때만 오른쪽 값을 돌려주는 연산자예요.
+- `&&`(논리 AND): 왼쪽이 참이면 오른쪽 값을, 아니면 왼쪽 값을 그대로 돌려주는 연산자예요.
 - `null`: "아무것도 없음"을 뜻하는 값이에요. 컴포넌트가 돌려주면 그 자리에 아무것도 그려지지 않아요.
 
 로그인했는지에 따라 버튼을 바꾸거나, 목록이 비었을 때 안내 문구를 보여 주는 코드에서 만나게 돼요.', '## 핵심
@@ -13435,7 +13440,7 @@ React에는 조건 분기를 위한 특별한 문법이 없어요. 컴포넌트�
 
 ## 순서
 - `&&` 식은 먼저 왼쪽을 불리언으로 바꿔 조건을 검사한다.
-- 왼쪽이 참이면 식의 값은 오른쪽 JSX가 된다. 거짓이면 식 전체가 `false`가 되고, React는 `false`를 `null`·`undefined`와 같은 빈자리로 보고 아무것도 그리지 않는다.
+- 왼쪽이 참이면 식의 값은 오른쪽 JSX가 된다. 왼쪽이 `false`이면 식 전체가 `false`가 되고(왼쪽이 `0`이면 아래처럼 `0` 그대로), React는 `false`를 `null`·`undefined`와 같은 빈자리로 보고 아무것도 그리지 않는다.
 - 왼쪽이 `0`이면 식의 값이 `0` 자체가 된다. `0`은 빈자리가 아니라 숫자라서 React는 0을 그린다. 그래서 `messageCount > 0 && ...`처럼 왼쪽을 불리언으로 만든다.
 
 ## 주의
@@ -13444,9 +13449,7 @@ React에는 조건 분기를 위한 특별한 문법이 없어요. 컴포넌트�
 
 방법을 고르는 기준은 이렇다. 컴포넌트 전체가 달라지면 `if`와 `return`, 작은 차이는 삼항, 보이거나 안 보이기만 하면 `&&`가 어울린다. 짧은 연산자가 오히려 코드를 읽기 어렵게 만들면 `if`와 `let` 변수로 돌아간다. 문서도 이런 단축 표현은 흔하지만 반드시 써야 하는 것은 아니라고 말한다.
 
-`null`을 반환하는 컴포넌트는 렌더링하는 쪽에서 보면 아무것도 나오지 않아 놀랄 수 있다. 그래서 보통은 자식이 스스로 사라지게 하기보다 부모 JSX에서 넣고 빼는 쪽을 고른다.
-
-`if`로 다른 JSX를 돌려주든 삼항을 쓰든 결과는 같다. JSX 요소는 상태를 가진 인스턴스가 아니라 설명일 뿐이기 때문이다. 상태가 어떻게 유지되는지는 문서의 "Preserving and Resetting State"가 다룬다.',
+분기 방식에 따라 상태가 어떻게 유지되는지는 문서의 "Preserving and Resetting State"가 다룬다.',
  '// Adapted from https://react.dev/learn/conditional-rendering (CC BY 4.0)
 function Item({ name, isPacked, isHidden }) {
   // 1) 아무것도 그리지 않을 때는 null을 반환한다
@@ -14336,10 +14339,12 @@ useReducer도 같아요. 버튼을 누르면 `dispatch({ type: ''added_todo'' })
 - action: 사용자가 한 일을 설명하는 값이에요. 보통 `type`이 들어 있는 객체예요.
 - dispatch: action을 React에 보내는 함수예요.
 - 순수 함수: 같은 입력이면 언제나 같은 결과를 내고, 바깥 값을 바꾸지 않는 함수예요.
+- Hook: `use`로 시작하는, 컴포넌트에 기능을 붙이는 React 함수예요.
+- 이벤트 핸들러: 클릭 같은 일이 생겼을 때 실행되는 함수예요.
 
 할 일 목록, 장바구니, 여러 칸짜리 입력 폼처럼 상태가 바뀌는 경우가 많은 화면에서 보게 돼요.', '## 순서
 - 1단계: 컴포넌트 최상위에서 `useReducer(reducer, initialArg)`를 부른다. 초기 state는 `initialArg`이고, 세 번째 인자 `init`를 주면 `init(initialArg)`의 결과가 된다.
-- 2단계: 이벤트 핸들러에서 `dispatch({ type: ''changed_name'', nextName })`처럼 action 하나만 넘긴다. `dispatch`는 반환값이 없다.
+- 2단계: 이벤트 핸들러에서 `dispatch({ type: ''changed_draft'', nextDraft })`처럼 action 하나만 넘긴다. `dispatch`는 반환값이 없다.
 - 3단계: React가 현재 state와 action을 reducer에 넘기고, 반환값을 다음 state로 저장한 뒤 그 state로 다시 렌더링한다.
 - 그래서 `dispatch` 직후에 `state`를 읽으면 여전히 이전 값이다. 다음 값이 필요하면 `reducer(state, action)`을 직접 불러 계산한다.
 
@@ -14352,11 +14357,11 @@ useReducer도 같아요. 버튼을 누르면 `dispatch({ type: ''added_todo'' })
 - 렌더링 중에 조건 없이 dispatch하면 "Too many re-renders" 오류가 난다. 이벤트 핸들러 자리에 `onClick={handleClick()}`처럼 호출 결과를 넘기지 말고 `onClick={handleClick}`처럼 함수를 넘긴다.
 - Strict Mode 개발 환경에서는 reducer와 초기화 함수를 두 번 부르고 한 결과를 버린다. 배열에 `push`하는 reducer라면 항목이 두 번 들어가 실수가 드러난다.', '`useReducer`는 state 업데이트 로직을 이벤트 핸들러에서 꺼내 컴포넌트 밖의 함수 하나로 옮긴다. action은 사용자가 한 상호작용 하나를 설명하고, 데이터가 여러 군데 바뀌더라도 action은 하나다. action type 이름은 그 컴포넌트 안에서만 쓰인다.
 
-이 분리를 위해 reducer는 순수해야 한다. 그래서 React는 개발 모드 Strict Mode에서 reducer와 초기화 함수를 두 번 불러 불순한 부분을 드러낸다. 순수해야 하는 것은 컴포넌트·초기화 함수·reducer뿐이고, 이벤트 핸들러는 순수할 필요가 없어 React가 두 번 부르지 않는다.
+이 분리를 위해 reducer는 순수해야 한다. 순수해야 하는 것은 컴포넌트·초기화 함수·reducer뿐이고, 이벤트 핸들러는 순수할 필요가 없어 React가 두 번 부르지 않는다.
 
 state를 직접 바꾸지 못하는 것이 대가다. 객체와 배열을 고칠 때마다 새로 만들어야 하므로 코드가 길어진다. 변경 없이 갱신하는 코드가 번거롭다면 문서는 Immer 같은 라이브러리로 줄이는 방법을 예제로 보여 준다.
 
-`useState`와 비교하면 두 Hook은 매우 비슷하다. 업데이트 방식이 단순하면 `useState`로 충분하고, 업데이트 로직을 한곳에서 읽고 싶을 때 `useReducer`를 고르는 편이 좋다. 자세한 비교는 문서의 "choosing between useState and useReducer" 글이 다룬다.',
+`useState`와 비교하면 두 Hook은 매우 비슷하다. 업데이트 로직을 한곳에서 읽고 싶을 때 `useReducer`를 고르는 편이 좋다. 자세한 비교는 문서의 "choosing between useState and useReducer" 글이 다룬다.',
  '// Adapted from https://react.dev/reference/react/useReducer (CC BY 4.0)
 import { useReducer } from ''react'';
 

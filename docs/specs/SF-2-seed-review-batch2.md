@@ -215,6 +215,9 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | database/subquery | 2차 새 카드 | ② | ○ | △ | △ | △ | junior: 상관 서브쿼리 읽는 순서 한 문장, `NOT IN`과 NULL 이유 추가 · senior: ANY·ALL → `MAX()`·`MIN()` 대체에 "안쪽 결과가 비었거나 NULL이면 결과가 달라질 수 있다" 단서(빈 테이블에서 `> ALL`은 TRUE, MAX 비교는 NULL) → 고친 뒤 ○ · https://dev.mysql.com/doc/refman/8.4/en/all-subqueries.html · https://dev.mysql.com/doc/refman/8.4/en/correlated-subqueries.html |
 | web/problem-detail | 2차 새 카드 | - | △ | △ | △ | △ | **junior 주의 틀림**: 메시지 코드 "type·detail도 같은 방식" → detail은 `problemDetail.` 뒤에 클래스 이름(+접미사) · beginner 비유 "심각도" → "처리 결과 번호", 용어 `@RestControllerAdvice` 추가, "`ProblemDetail`을 쓰는 서버예요" → "…일 수 있어요" · senior 공통 되풀이(부트 자동 구성 선택지·구현 정보 위험) 지움 · junior 주의 `instance`에 "그 이전 버전에서는 요청 경로가 들어가 예제 응답과 다를 수 있다" → 고친 뒤 ○ · https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-ann-rest-exceptions.html |
 | cs/websocket | 2차 새 카드 | - | △ | △ | △ | △ | **본문 ≠ 예제**: 닫기 "처음 보낸 쪽이 연결을 닫는다" ↔ 예제 "서버가 TCP를 닫는다" → "처음 쪽이 닫힘으로 처리, 실제 TCP는 보통 서버가 먼저 닫는다"(body 핵심·junior 순서) · beginner 용어 HTTP·클라이언트·서버 추가 · senior 첫 문단 HTTP Upgrade·한 포트 문장(junior 되풀이) → 최소 프레이밍 위에 애플리케이션이 얹을 것 → 고친 뒤 ○ · https://www.rfc-editor.org/rfc/rfc6455#section-7.1.1 · #section-1.5 |
+| react/conditional-rendering | 2차 새 카드 (표본 늘림) | - | △ | △ | △ | △ | **본문 안 모순**: junior 순서 "거짓이면 식 전체가 `false`" ↔ "`0`이면 `0`" → 예외를 같은 줄에 · beginner 용어 `&&` "왼쪽이 참이면 오른쪽, 아니면 왼쪽 값 그대로" · senior null 반환·JSX 인스턴스 문단(junior 되풀이) 지움 → 고친 뒤 ○ · https://react.dev/learn/conditional-rendering |
+| react/use-reducer | 2차 새 카드 | - | △ | △ | △ | △ | **본문 ≠ 예제**: junior 2단계 `changed_name`·`nextName` → 예제와 같은 `changed_draft`·`nextDraft` · beginner 용어 Hook·이벤트 핸들러 추가 · senior Strict Mode 두 번 호출(junior 되풀이)·"단순하면 useState로 충분"(판단) 지움 → 고친 뒤 ○ · https://react.dev/reference/react/useReducer |
+| typescript/declaration-files | 2차 새 카드 | - | △ | ○ | △ | △ | **예제 오류**: `.d.ts` 예제에 `export function useLibrary` 구현이 섞여 파일이 모듈이 됨(전역 선언이 아니게 됨) → `export`를 빼고 주석으로 전역 선언이 되는 이유를 적음 (seed-check가 블록마다 따로 컴파일해 블록 분리는 안 됨). **본문 ≠ 예제**: `showGreeting(setting)` → 본문과 같은 `greet(setting: GreetingSettings)`, `type GreetingLike = … \| Greeter` 추가(본문 `MyGreeter` → `Greeter`). `tsc --strict` 통과 · beginner 용어 라이브러리·타입 · senior 설계 의도 "대가는 …"·위험 2개(공통 되풀이·근거 없음) → 버전 확인 권고 한 줄 → 고친 뒤 ○ · https://www.typescriptlang.org/docs/handbook/declaration-files/by-example.html |
 
 ## 부록 C. 결과 요약
 
@@ -245,5 +248,8 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | database/index | ② | body 주의 (A-2) |
 | web/problem-detail | 표본 | body-beginner·용어·언제 보게 되나, body-junior 주의, body-senior (B) |
 | cs/websocket | 표본 | body 핵심, body-beginner 용어, body-junior 순서, body-senior (B) |
+| react/conditional-rendering | 표본 | body-beginner 용어, body-junior 순서, body-senior (B) |
+| react/use-reducer | 표본 | body-beginner 용어, body-junior 순서, body-senior (B) |
+| typescript/declaration-files | 표본 | body-beginner 용어, body-junior 핵심, body-senior 설계 의도·위험, example (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)

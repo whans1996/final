@@ -40,6 +40,8 @@ reference: https://www.typescriptlang.org/docs/handbook/declaration-files/by-exa
 선언 파일은 외국 가전제품에 붙이는 한국어 설명서 스티커와 비슷해요. 기계(JavaScript 라이브러리)는 그대로 두고, "이 버튼은 전원, 이 버튼은 온도"라는 설명만 덧붙이는 거죠. `declare function greet(greeting: string): void;`라고 적으면 TypeScript는 "`greet`라는 함수가 있고, 글자 하나를 받는구나" 하고 알게 돼요. 진짜 코드는 라이브러리에 있고, 선언 파일에는 설명만 있어요. 그래서 설명이 틀리면 TypeScript는 속아 넘어가니 정확히 적어야 해요.
 
 ## 용어
+- 라이브러리: 남이 만들어 둔, 가져다 쓰는 코드 묶음이에요.
+- 타입: 값이 글자인지 숫자인지 같은 종류예요.
 - 선언 파일: 이름이 `.d.ts`로 끝나고 타입 정보만 담은 파일이에요.
 - declare: "이 값은 다른 곳에 이미 있어요"라고 TypeScript에 알리는 키워드예요.
 - 전역 변수: 어디서든 이름만으로 쓸 수 있는 변수예요.
@@ -55,7 +57,7 @@ AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보�
 - 객체와 속성: 문서의 `myLib`처럼 전역 객체에 함수와 속성이 있으면 `declare namespace myLib { function makeGreeting(s: string): string; let numberOfGreetings: number; }`로 적는다.
 - 오버로드: `getWidget(43)`은 `Widget`, `getWidget("all of them")`은 `Widget[]`를 돌려주면 `declare function getWidget`을 두 줄 적는다.
 - 옵션 객체: `greet({ greeting, duration })`의 인자는 `interface GreetingSettings { greeting: string; duration?: number; color?: string }`로 적는다.
-- 여러 형태 허용: 문자열·문자열을 돌려주는 함수·`Greeter` 인스턴스를 모두 받으면 `type GreetingLike = string | (() => string) | MyGreeter`로 묶는다.
+- 여러 형태 허용: 문자열·문자열을 돌려주는 함수·`Greeter` 인스턴스를 모두 받으면 `type GreetingLike = string | (() => string) | Greeter`로 묶는다.
 
 ## 작성 순서
 1. 라이브러리 문서와 사용 예를 보고 어떤 이름이 전역에 있는지, 어떻게 부르는지 정리한다.
@@ -68,7 +70,7 @@ AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보�
 ## body-senior
 
 ## 설계 의도
-선언 파일은 구현과 타입 정보를 분리해, 이미 배포된 JavaScript를 고치지 않고 TypeScript 사용자에게 타입을 제공한다. 같은 이름의 `declare function`을 여러 줄 적는 것만으로 오버로드를 표현하고, namespace로 점 접근 구조를 그대로 옮기게 한 것도 기존 라이브러리의 모양을 바꾸지 않기 위해서다. 대가는 선언이 실제 동작과 맞는지 컴파일러가 확인하지 못한다는 점이다.
+선언 파일은 구현과 타입 정보를 분리해, 이미 배포된 JavaScript를 고치지 않고 TypeScript 사용자에게 타입을 제공한다. 같은 이름의 `declare function`을 여러 줄 적는 것만으로 오버로드를 표현하고, namespace로 점 접근 구조를 그대로 옮기게 한 것도 기존 라이브러리의 모양을 바꾸지 않기 위해서다.
 
 ## 다른 선택지
 - 객체 모양은 `interface`로, 여러 타입의 조합은 `type` 별칭으로 적는다. 확장 가능한 설정 객체에는 interface가, 유니언에는 별칭이 맞는다.
@@ -76,8 +78,7 @@ AI가 만든 프로젝트에서 `src/env.d.ts`나 `types/*.d.ts` 파일을 보�
 - 값이 바뀌지 않는 전역이면 `declare var` 대신 `declare const`로 적어 재대입을 막는다.
 
 ## 위험
-- 선언이 라이브러리 버전과 어긋나면 타입 검사는 통과하고 실행 중에만 오류가 난다. 라이브러리를 올릴 때 선언도 같이 확인하는 편이 좋다.
-- `declare var`로 적은 전역은 어디서든 쓸 수 있으므로, 실제로는 특정 스크립트가 로드된 뒤에만 있는 값이면 사용 위치를 조심해서 본다.
+- 선언 파일이 실제 라이브러리 버전과 맞는지는 컴파일러가 알려 주지 못하니 라이브러리를 올릴 때 확인하는 편이 좋다.
 
 ## example
 
@@ -110,7 +111,7 @@ interface GreetingSettings {
   duration?: number;
   color?: string;
 }
-declare function showGreeting(setting: GreetingSettings): void;
+declare function greet(setting: GreetingSettings): void;
 
 // 클래스
 declare class Greeter {
@@ -118,6 +119,9 @@ declare class Greeter {
   greeting: string;
   showGreeting(): void;
 }
+// 여러 형태를 받는 인자: type 별칭
+type GreetingLike = string | (() => string) | Greeter;
+declare function greet(g: GreetingLike): void;
 
 // 타입 정리용 중첩 namespace
 declare namespace GreetingLib.Options {
@@ -126,14 +130,15 @@ declare namespace GreetingLib.Options {
   }
 }
 
-// --- 아래는 선언을 쓰는 코드 (구현은 라이브러리 스크립트에 있다) ---
-export function useLibrary(options: GreetingLib.Options.Log) {
+// --- 선언을 쓰는 코드 (보통 다른 파일). export가 없어야 위 declare가 전역 선언으로 남는다 ---
+function useLibrary(options: GreetingLib.Options.Log) {
   console.log("Half the number of widgets is " + foo / 2);
   greet("hello, world");
   const result = myLib.makeGreeting("hello");
   const one: Widget = getWidget(43);
   const all: Widget[] = getWidget("all of them");
-  showGreeting({ greeting: "hello world", duration: 4000 });
+  greet({ greeting: "hello world", duration: 4000 });
+  greet(() => "hi");
   const g = new Greeter("hello");
   g.showGreeting();
   return { result, one, all, verbose: options.verbose };
