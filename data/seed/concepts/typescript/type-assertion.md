@@ -20,7 +20,7 @@ reference: https://www.typescriptlang.org/docs/handbook/2/everyday-types.html
 
 ## 주의
 - 단언은 컴파일할 때 지워지고 실행 중 검사가 없다. 틀린 단언이어도 예외나 `null`이 생기지 않는다.
-- AI 코드에서 흔한 `as any as T` 이중 단언은 단언 규칙까지 우회한다. 정말 필요한 곳인지 확인한다.
+- `as any as T`처럼 두 번 단언하면 단언 규칙까지 우회하게 된다. 이런 코드를 보면 정말 필요한 곳인지 확인한다.
 - `!`도 실행 중 효과가 없으므로, 값이 null일 수 없다고 확실할 때만 쓴다.
 
 ## summary-beginner

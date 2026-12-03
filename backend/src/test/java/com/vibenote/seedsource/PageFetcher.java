@@ -34,8 +34,14 @@ final class PageFetcher {
      * @param finalUrl 리다이렉트를 따라간 마지막 URL (조각 제외)
      * @param html 열렸을 때 본문
      * @param note 열리지 않은 이유 (열렸으면 null)
+     * @param via 직접 받지 않고 읽은 방법. {@code "saved"} = 403이라 사람이 저장한 페이지를 읽음 (K-3d AC5), 직접 받았으면 null
      */
-    record Fetch(boolean ok, int status, String finalUrl, String html, String note) {}
+    record Fetch(boolean ok, int status, String finalUrl, String html, String note, String via) {
+
+        Fetch(boolean ok, int status, String finalUrl, String html, String note) {
+            this(ok, status, finalUrl, html, note, null);
+        }
+    }
 
     static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
 

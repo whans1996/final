@@ -78,19 +78,48 @@ N+1 문제는 목록을 한 번 조회한 뒤, 각 레코드의 연관 데이터
 
 ## example
 
-```java
-// 문제: 게시글 20개면 쿼리 21번
-List<Post> posts = postMapper.findPage(page);
-for (Post post : posts) {
-    post.setAuthor(userMapper.findById(post.getUserId()));
-}
+```xml
+<!-- 문제: 내포된 select. Blog 목록 1번 + Blog마다 selectAuthor N번 = N+1번 실행 -->
+<resultMap id="blogResult" type="Blog">
+  <id property="id" column="id"/>
+  <result property="title" column="title"/>
+  <association property="author" column="author_id" javaType="Author" select="selectAuthor"/>
+</resultMap>
+
+<select id="selectBlogs" resultMap="blogResult">
+  SELECT id, title, author_id FROM blog
+</select>
+
+<!-- column="author_id" 값이 이 구문의 파라미터로 넘어간다 -->
+<select id="selectAuthor" resultType="Author">
+  SELECT id, username, email FROM author WHERE id = #{id}
+</select>
 ```
 
-```java
-// 개선: 쿼리 2번
-List<Post> posts = postMapper.findPage(page);
-List<Long> userIds = posts.stream().map(Post::getUserId).distinct().toList();
-Map<Long, User> users = userMapper.findByIds(userIds).stream()
-        .collect(Collectors.toMap(User::getId, u -> u));
-posts.forEach(p -> p.setAuthor(users.get(p.getUserId())));
+```xml
+<!-- 해결: 조인 한 번 + 내포된 결과(resultMap) 매핑. 별칭으로 칼럼 이름을 구분한다 -->
+<select id="selectBlogsWithAuthor" resultMap="blogWithAuthorResult">
+  SELECT
+    B.id       AS blog_id,
+    B.title    AS blog_title,
+    A.id       AS author_id,
+    A.username AS author_username,
+    A.email    AS author_email
+  FROM blog B
+  LEFT OUTER JOIN author A ON B.author_id = A.id
+</select>
+
+<resultMap id="blogWithAuthorResult" type="Blog">
+  <!-- id: 같은 Blog 행을 가려내는 값. 기본키를 쓴다 -->
+  <id property="id" column="blog_id"/>
+  <result property="title" column="blog_title"/>
+  <!-- select 대신 resultMap 속성, columnPrefix로 author_ 칼럼만 Author에 매핑 -->
+  <association property="author" resultMap="authorResult" columnPrefix="author_"/>
+</resultMap>
+
+<resultMap id="authorResult" type="Author">
+  <id property="id" column="id"/>
+  <result property="username" column="username"/>
+  <result property="email" column="email"/>
+</resultMap>
 ```
