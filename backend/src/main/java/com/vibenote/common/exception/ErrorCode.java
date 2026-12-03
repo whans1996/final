@@ -125,6 +125,9 @@ public enum ErrorCode {
     INTERVIEW_404(HttpStatus.NOT_FOUND, "면접 질문이나 답을 찾을 수 없습니다."),
     /** 면접 질문이 DONE이 아니거나 그 질문에 피드백을 만드는 중인 답이 있음, 재시도할 답이 FAILED가 아님 (I-1b AC7·AC10). */
     INTERVIEW_001(HttpStatus.CONFLICT, "지금은 답을 보낼 수 없습니다. 피드백을 만드는 중이거나 질문을 다시 만드는 중인지 확인해 주세요."),
+    /** 오늘(Asia/Seoul) 면접 답 피드백 하루 한도 소진 (F-28a AC3·AC4). {limit}은 AiUsageService가 그 회원의 한도로 채운다. */
+    INTERVIEW_002(
+            HttpStatus.TOO_MANY_REQUESTS, "오늘 면접 답 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요."),
 
     // ── PITCH (A I-2) ──
     /** 분석이 DONE이 아니거나 소개 자료를 이미 만드는 중(PENDING) (I-2 AC5·AC7·AC8). */

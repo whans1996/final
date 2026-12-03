@@ -17,6 +17,8 @@ import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.project.ProjectService;
+import com.vibenote.analysis.usage.AiLimitKind;
+import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.analysis.version.BaseLinks;
 import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.Level;
@@ -71,34 +73,34 @@ public class AnalysisService {
     private final AnalysisMapper analysisMapper;
     private final UserService userService;
     private final AnalysisTempFiles tempFiles;
-    private final AnalysisProperties properties;
     private final ApplicationEventPublisher events;
     private final ActivityService activityService;
     private final QuizProperties quizProperties;
     private final ProjectService projectService;
     private final VersionCompareService versionCompareService;
+    private final AiUsageService aiUsageService;
     private final Clock clock;
 
     public AnalysisService(
             AnalysisMapper analysisMapper,
             UserService userService,
             AnalysisTempFiles tempFiles,
-            AnalysisProperties properties,
             ApplicationEventPublisher events,
             ActivityService activityService,
             QuizProperties quizProperties,
             ProjectService projectService,
             VersionCompareService versionCompareService,
+            AiUsageService aiUsageService,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
         this.tempFiles = tempFiles;
-        this.properties = properties;
         this.events = events;
         this.activityService = activityService;
         this.quizProperties = quizProperties;
         this.projectService = projectService;
         this.versionCompareService = versionCompareService;
+        this.aiUsageService = aiUsageService;
         this.clock = clock;
     }
 
@@ -129,7 +131,7 @@ public class AnalysisService {
             analysis.setProjectId(assignment.projectId());
             analysis.setProjectVersionId(assignment.versionId());
         }
-        checkDailyLimit(userId, now);
+        aiUsageService.checkAvailable(user, AiLimitKind.ANALYSIS);
 
         analysisMapper.insert(analysis);
         if (request.file() != null) {
@@ -147,7 +149,7 @@ public class AnalysisService {
      */
     @Transactional
     public CreateAnalysisResponse rerun(long userId, long analysisId) {
-        userService.lockActiveMember(userId);
+        User user = userService.lockActiveMember(userId);
         LocalDateTime now = now();
         if (analysisMapper.softDeleteFailedUrl(analysisId, userId, now) != 1) {
             analysisMapper
@@ -155,24 +157,13 @@ public class AnalysisService {
                     .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
             throw new BusinessException(ErrorCode.ANALYSIS_008);
         }
-        checkDailyLimit(userId, now);
+        aiUsageService.checkAvailable(user, AiLimitKind.ANALYSIS);
         Analysis analysis = Analysis.rerunOf(findForPipeline(analysisId), now);
         analysisMapper.insert(analysis);
         deleteChildren(analysisId);
         events.publishEvent(new AnalysisRequestedEvent(analysis.getId()));
         return new CreateAnalysisResponse(
                 analysis.getId(), analysis.getStatus(), analysis.getProjectId());
-    }
-
-    /** 오늘(Asia/Seoul) FAILED가 아닌 분석이 한도만큼이면 ANALYSIS_429. 호출자가 회원 행을 잠근 뒤 부른다. */
-    private void checkDailyLimit(long userId, LocalDateTime now) {
-        int limit = properties.dailyLimit();
-        if (analysisMapper.countRequestedSince(userId, now.toLocalDate().atStartOfDay()) >= limit) {
-            throw new BusinessException(
-                    ErrorCode.ANALYSIS_429,
-                    ErrorCode.ANALYSIS_429.message().replace("{limit}", String.valueOf(limit)),
-                    null);
-        }
     }
 
     @Transactional(readOnly = true)
@@ -184,9 +175,10 @@ public class AnalysisService {
         return PageResponse.of(items, query, analysisMapper.countByUser(userId));
     }
 
-    /** 볼 수 있는 분석의 상태 (F-19). 볼 수 없으면 ANALYSIS_404. */
+    /** 볼 수 있는 분석의 상태 (F-19)와 단계 표시용 개수 (F-28a AC7). 볼 수 없으면 ANALYSIS_404. */
     public AnalysisStatusResponse getStatus(long userId, long analysisId) {
-        return AnalysisStatusResponse.from(checkViewable(userId, analysisId));
+        Analysis analysis = checkViewable(userId, analysisId);
+        return AnalysisStatusResponse.from(analysis, analysisMapper.findStatusCounts(analysisId));
     }
 
     /**

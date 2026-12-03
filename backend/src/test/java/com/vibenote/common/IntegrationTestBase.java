@@ -25,7 +25,9 @@ import tools.jackson.databind.ObjectMapper;
             "app.upload-dir=build/test-uploads",
             // 고정 시각 테스트와 겹치지 않게 일괄 작업은 끄고 테스트가 직접 부른다 (#146)
             "challenge.recount-cron=-",
-            "notification.purge-cron=-"
+            "notification.purge-cron=-",
+            // F-28a AC2: 시연 계정 한도 예외. 대소문자·앞뒤 공백을 무시하는지도 함께 본다
+            "ai-limits.exempt-emails= F28AExempt@F05A.test ,f28aexempt@i1a.test"
         })
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {

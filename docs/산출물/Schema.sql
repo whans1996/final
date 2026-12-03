@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V28
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V29
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -268,6 +268,7 @@ CREATE TABLE `interview_answers` (
   `answer` varchar(2000) NOT NULL,
   `status` varchar(16) NOT NULL COMMENT 'PENDING·DONE·FAILED',
   `error_code` varchar(30) DEFAULT NULL,
+  `requested_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '피드백을 마지막으로 요청한 시각 (보냄·다시 시도, F-28a 하루 한도)',
   `grade` varchar(10) DEFAULT NULL COMMENT 'GOOD·PARTIAL·WEAK (DONE만)',
   `feedback` json DEFAULT NULL COMMENT '{coveredPoints, missedPoints, conceptErrors[{quote, correction, conceptId}], advice, review[{conceptId, action, planDate}]} (DONE만)',
   `feedback_at` datetime DEFAULT NULL,
@@ -277,6 +278,7 @@ CREATE TABLE `interview_answers` (
   KEY `idx_interview_answers_question` (`question_id`,`id`),
   KEY `idx_interview_answers_status` (`status`),
   KEY `idx_interview_answers_user_created` (`user_id`,`created_at`),
+  KEY `idx_interview_answers_user_requested` (`user_id`,`requested_at`),
   CONSTRAINT `fk_interview_answers_question` FOREIGN KEY (`question_id`) REFERENCES `interview_questions` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_interview_answers_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

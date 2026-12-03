@@ -344,4 +344,27 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fileCount").value(1));
     }
+
+    /** F-28a AC7: 상세에 인덱스·제외 파일 수를 준다. F-26a 이전 분석(NULL)은 null. */
+    @Test
+    void F28a_AC7_상세에_indexedFileCount와_droppedFileCount를_준다() throws Exception {
+        long userId = createUser("f28aac7d", "JUNIOR");
+        long indexed = doneAnalysis(userId);
+        jdbc.update(
+                "UPDATE analyses SET indexed_files = 120, dropped_files = 15 WHERE id = ?",
+                indexed);
+        long legacy = doneAnalysis(userId);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}", indexed)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.indexedFileCount").value(120))
+                .andExpect(jsonPath("$.droppedFileCount").value(15));
+        mockMvc.perform(
+                        get("/api/analyses/{id}", legacy)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.indexedFileCount").value(nullValue()))
+                .andExpect(jsonPath("$.droppedFileCount").value(nullValue()));
+    }
 }

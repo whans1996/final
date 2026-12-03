@@ -606,4 +606,66 @@ class AnalysisControllerTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.items[0].sourceType").exists())
                 .andExpect(jsonPath("$.items[0].sourceUrl").doesNotExist());
     }
+
+    // ───────────── F-28a ─────────────
+
+    /** F-28a AC2·AC6: 시연 계정(설정 이메일, 대소문자 무시)은 6번째 분석도 202이고, 한도 메시지는 그 회원의 한도다. */
+    @Test
+    void F28a_AC2_시연_계정은_6번째_분석도_202이고_100회를_넘으면_메시지가_100회다() throws Exception {
+        long demo = createUser("f28aexempt", "JUNIOR");
+        for (int i = 0; i < 5; i++) {
+            insertAnalysis(demo, "DONE", null, false, "a" + i);
+        }
+        postZip(demo);
+
+        for (int i = 0; i < 94; i++) {
+            insertAnalysis(demo, "DONE", null, false, "b" + i);
+        }
+        mockMvc.perform(
+                        request(demo)
+                                .file(file("todo.zip", sampleZip()))
+                                .part(part("consent", "true")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_429"))
+                .andExpect(
+                        jsonPath("$.message")
+                                .value("오늘 분석 요청 횟수(100회)를 모두 사용했습니다. 내일 다시 시도해 주세요."));
+    }
+
+    /** F-28a AC7: 상태에 개요 저장 여부·선별 파일 수·설명한 파일 수를 준다. */
+    @Test
+    void F28a_AC7_상태에_overviewReady와_선별_설명_파일_수를_준다() throws Exception {
+        long me = createUser("f28aac7", "JUNIOR");
+        long explaining = insertAnalysis(me, "EXPLAINING", null, false, "explaining");
+        jdbc.update(
+                "UPDATE analyses SET progress = 51, overview = '{\"summary\":\"요약\"}' WHERE id = ?",
+                explaining);
+        for (int i = 0; i < 3; i++) {
+            jdbc.update(
+                    "INSERT INTO analysis_files (analysis_id, path, layer, content, summary,"
+                            + " selected) VALUES (?, ?, 'service', 'x', ?, TRUE)",
+                    explaining,
+                    "S" + i + ".java",
+                    i == 0 ? "설명" : null);
+        }
+        jdbc.update(
+                "INSERT INTO analysis_files (analysis_id, path, layer, content, summary, selected)"
+                        + " VALUES (?, 'U.java', 'other', 'x', '선별 밖', FALSE)",
+                explaining);
+        long filtering = insertAnalysis(me, "FILTERING", null, false, "filtering");
+
+        mockMvc.perform(
+                        get(URL + "/{id}/status", explaining)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overviewReady").value(true))
+                .andExpect(jsonPath("$.selectedFileCount").value(3))
+                .andExpect(jsonPath("$.explainedFileCount").value(1));
+        mockMvc.perform(
+                        get(URL + "/{id}/status", filtering)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(jsonPath("$.overviewReady").value(false))
+                .andExpect(jsonPath("$.selectedFileCount").value(0))
+                .andExpect(jsonPath("$.explainedFileCount").value(0));
+    }
 }

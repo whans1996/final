@@ -10,6 +10,9 @@
 // 주인에게만 "면접 준비" 탭(?tab=interview)을 보인다. 면접 질문 근거는 ?tab=files&file=..&lines=12-30으로 들어와 그 줄들을 강조하고,
 // 다른 파일을 고르면 lines를 지운다 (I-1a AC12·AC13·AC15).
 // 증분 재분석한 내 분석(baseVersionNumber 있음)에는 "바뀐 부분" 탭(?tab=changes)을 개요 다음에 보인다 (P-1b AC12).
+// 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
+// "개요 미리 보기"를 보인다. DONE이면 커버리지(인덱스 m개 중 선별·설명 수, 제외 수)를 보인다 (F-28a AC9·AC10, #113).
+// FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
@@ -17,8 +20,12 @@ import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isInProgress } from '@/utils/analysisStatus'
+import { layerLabel, sortByLayer } from '@/utils/layers'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
+import AnalysisProgressSteps from '@/components/analysis/AnalysisProgressSteps.vue'
+import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
@@ -60,6 +67,8 @@ const detailError = ref('')
 
 const rerunning = ref(false)
 const rerunError = ref('')
+const aiUsage = useAiUsageStore()
+const analysisExhausted = computed(() => aiUsage.isExhausted('ANALYSIS'))
 
 const isDone = computed(() => status.value?.status === 'DONE')
 const isFailed = computed(() => status.value?.status === 'FAILED')
@@ -76,6 +85,14 @@ const manageDetail = computed(() =>
 const sourceLink = computed(() => {
   const url = status.value?.sourceUrl ?? analysis.value?.sourceUrl
   return typeof url === 'string' && url.startsWith('https://') ? url : null
+})
+// 진행 중 "개요 미리 보기" (F-28a AC9): 요약과 레이어 구조만
+const previewLayers = computed(() => sortByLayer(analysis.value?.overview?.layers ?? []))
+// 완료 화면의 커버리지 (F-28a AC10). F-26a 이전 분석(indexedFileCount null)은 예전 문구
+const coverage = computed(() => {
+  const a = analysis.value
+  if (!a || a.indexedFileCount == null) return null
+  return { indexed: a.indexedFileCount, dropped: a.droppedFileCount ?? 0 }
 })
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
 const tabs = computed(() =>
@@ -118,20 +135,21 @@ const focusLayer = computed(() =>
 // 형식이 틀리면 null(강조 없음). 파일 줄 수를 넘는지는 CodeViewer가 본다 (I-1a AC15)
 const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
 
-// 상세는 첫 상태를 받으면 1회(진행 중이면 관리 영역용, F-19 AC13), 진행 중에 불러왔으면 DONE·FAILED가 된 뒤
-// 결과를 위해 1회 더 불러온다 (결과는 다시 바뀌지 않는다). 단계는 요청할 때 정해 실패해도 같은 단계에서 다시 부르지 않는다
+// 상세는 첫 상태를 받으면 1회(진행 중이면 관리 영역용, F-19 AC13), 진행 중에 불러왔으면 개요가 저장된 뒤 미리 보기를 위해
+// 1회(F-28a AC9), DONE·FAILED가 된 뒤 결과를 위해 1회 더 불러온다 (결과는 다시 바뀌지 않는다). 단계는 요청할 때 정해 실패해도 같은 단계에서 다시 부르지 않는다
 // 다른 분석으로 옮기면 이전 상세 요청을 취소하고 늦게 온 응답은 버린다 (V-4)
 const detailLatest = useLatestRequest()
 let detailStage = null
 
-function stageOf(value) {
-  return value === 'DONE' || value === 'FAILED' ? 'finished' : 'progress'
+function stageOf(s) {
+  if (s?.status === 'DONE' || s?.status === 'FAILED') return 'finished'
+  return s?.overviewReady ? 'overview' : 'progress'
 }
 
 async function loadDetail() {
   const id = currentId
   const request = detailLatest.begin()
-  detailStage = stageOf(status.value?.status)
+  detailStage = stageOf(status.value)
   detailLoading.value = true
   detailError.value = ''
   try {
@@ -149,14 +167,17 @@ function onUpdated(changes) {
 }
 
 async function rerun() {
+  if (analysisExhausted.value) return
   rerunning.value = true
   rerunError.value = ''
   try {
     const result = await rerunAnalysis(currentId)
+    aiUsage.refresh()
     // 실패한 분석은 지워졌으므로 뒤로 가기로 돌아오지 않게 바꿔 넣는다. 새 id로 바뀌면 폴링이 다시 시작된다
     await router.replace({ name: 'analysis-detail', params: { id: String(result.analysisId) } })
   } catch (error) {
     rerunError.value = errorMessage(error)
+    if (errorCode(error) === 'ANALYSIS_429') aiUsage.refresh()
   } finally {
     rerunning.value = false
   }
@@ -187,7 +208,7 @@ async function poll(id, isCurrent) {
     if (!isCurrent()) return false
     status.value = result
     loadError.value = ''
-    if (detailStage !== 'finished' && detailStage !== stageOf(result.status)) loadDetail()
+    if (detailStage !== 'finished' && detailStage !== stageOf(result)) loadDetail()
     return isInProgress(result.status)
   } catch (error) {
     if (!isCurrent()) return false
@@ -307,12 +328,23 @@ watch(
           <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
           <p class="font-semibold text-text-muted" data-message="done" role="status">
             분석이 끝났습니다.
-            <template v-if="analysis">
+            <template v-if="analysis && coverage">
+              {{ levelLabel(analysis.level) }} 수준 · 인덱스 {{ coverage.indexed }}개 중
+              {{ analysis.fileCount }}개 선별 · {{ analysis.explainedFileCount }}개 설명
+            </template>
+            <template v-else-if="analysis">
               {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
               {{ analysis.explainedFileCount }}/{{ analysis.fileCount }}개
             </template>
           </p>
         </div>
+        <p
+          v-if="coverage && coverage.dropped > 0"
+          class="m-0 text-sm text-text-muted"
+          data-message="dropped"
+        >
+          상한을 넘어 {{ coverage.dropped }}개 파일은 제외했어요
+        </p>
 
         <p v-if="detailLoading" class="text-text-muted">결과를 불러오는 중…</p>
         <div v-else-if="detailError" class="flex flex-col items-start gap-3">
@@ -420,11 +452,14 @@ watch(
               variant="secondary"
               size="sm"
               data-action="rerun"
-              :disabled="rerunning"
+              aria-describedby="ai-remaining-rerun"
+              :disabled="rerunning || analysisExhausted"
               @click="rerun"
             >
               같은 설정으로 다시 실행
             </BaseButton>
+            <!-- FAILED가 되면 이 줄이 새로 그려지며 다시 불러온다: 실패한 분석은 세지 않아 횟수가 돌아왔을 수 있다 -->
+            <AiRemainingNote id="ai-remaining-rerun" kind="ANALYSIS" fresh />
             <p v-if="rerunError" class="text-danger" role="alert" data-error="rerun">
               {{ rerunError }}
             </p>
@@ -451,6 +486,32 @@ watch(
         <p v-else class="text-text-muted">
           {{ status.progress }}% · 화면을 닫아도 분석은 계속됩니다. 내 분석에서 다시 볼 수 있습니다.
         </p>
+
+        <AnalysisProgressSteps :status="status" />
+
+        <!-- 개요가 저장되면 끝나기 전에 요약·레이어 구조를 먼저 보여 준다 (F-28a AC9) -->
+        <section
+          v-if="!isFailed && status.overviewReady && analysis?.overview"
+          class="flex flex-col gap-3 border-t border-border pt-4"
+          data-section="overview-preview"
+        >
+          <h2 class="m-0 text-lg">개요 미리 보기</h2>
+          <p class="m-0 wrap-anywhere">{{ analysis.overview.summary }}</p>
+          <ul v-if="previewLayers.length" class="m-0 flex list-none flex-col gap-2 p-0">
+            <li
+              v-for="layer in previewLayers"
+              :key="layer.layer"
+              class="flex flex-col gap-0.5 rounded-sm bg-bg px-3 py-2 text-sm sm:flex-row sm:gap-3"
+              :data-preview-layer="layer.layer"
+            >
+              <strong class="shrink-0">{{ layerLabel(layer.layer) }}</strong>
+              <span class="wrap-anywhere text-text-muted">{{ layer.role }}</span>
+            </li>
+          </ul>
+          <p class="m-0 text-sm text-text-muted" data-message="preview-hint">
+            분석이 끝나면 파일·흐름·개념·퀴즈가 열려요
+          </p>
+        </section>
 
         <!-- 진행 중·FAILED의 상세는 관리 영역용이다 (F-19 AC13) -->
         <div v-if="detailError" class="flex flex-col items-start gap-3">

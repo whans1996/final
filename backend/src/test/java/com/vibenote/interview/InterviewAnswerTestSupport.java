@@ -47,8 +47,8 @@ abstract class InterviewAnswerTestSupport extends InterviewTestSupport {
         LocalDateTime now = LocalDateTime.now(KST).withNano(0);
         jdbc.update(
                 "INSERT INTO interview_answers (question_id, user_id, answer, status, error_code,"
-                        + " grade, feedback, feedback_at, created_at, updated_at) VALUES (?, ?, ?,"
-                        + " ?, ?, ?, ?, ?, ?, ?)",
+                        + " grade, feedback, feedback_at, requested_at, created_at, updated_at)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 questionId,
                 userId,
                 VALID_ANSWER,
@@ -57,6 +57,7 @@ abstract class InterviewAnswerTestSupport extends InterviewTestSupport {
                 grade,
                 feedbackJson,
                 status.equals("DONE") ? now : null,
+                now,
                 now,
                 now);
         return jdbc.queryForObject(

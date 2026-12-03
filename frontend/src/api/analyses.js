@@ -29,7 +29,8 @@ export function fetchAnalyses({ page, size }, { signal } = {}) {
 /**
  * 진행 상태. 없거나 볼 수 없는 분석이면 404 ANALYSIS_404.
  * sourceUrl은 URL 분석의 저장소 주소이고 ZIP 분석이면 null이다 (FAILED 화면의 "저장소 보기", F-19 AC12).
- * @returns {Promise<{ analysisId: number, status: string, progress: number, errorCode: string|null, errorMessage: string|null, sourceUrl: string|null, updatedAt: string, quizStatus: 'GENERATING'|'READY'|'FAILED'|null }>}
+ * overviewReady·selectedFileCount·explainedFileCount는 진행 단계 표시용이다 (F-28a AC7, 개수는 상세의 fileCount·explainedFileCount와 같은 정의).
+ * @returns {Promise<{ analysisId: number, status: string, progress: number, errorCode: string|null, errorMessage: string|null, sourceUrl: string|null, updatedAt: string, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, overviewReady: boolean, selectedFileCount: number, explainedFileCount: number }>}
  */
 export function fetchAnalysisStatus(id) {
   return http.get(`/analyses/${id}/status`).then((res) => res.data)
@@ -43,8 +44,8 @@ export function fetchAnalysisStatus(id) {
  * sourceUrl은 URL 분석의 정규화한 저장소 주소이고 ZIP 분석이면 null이다 (F-05b AC12).
  * mine은 내 분석인지, owner는 주인 `{ id, nickname }`, memo는 주인에게만 온다 (남이면 null, F-19 AC9·AC11).
  * project는 묶인 프로젝트 `{ id, name }`, version은 버전 `{ id, number, commitSha, commitMessage, committedAt }`이고
- * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12).
- * @returns {Promise<{ id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
+ * 아직 버전이 없으면(FETCHING·FAILED) null이다 (P-1a AC12). indexedFileCount·droppedFileCount는 커버리지이고 F-26a 이전 분석이면 null (F-28a AC7).
+ * @returns {Promise<{ id: number, title: string|null, memo: string|null, mine: boolean, owner: { id: number, nickname: string }, project: { id: number, name: string }, version: object|null, projectName: string|null, sourceType: string, sourceUrl: string|null, level: string, status: string, progress: number, isPublic: boolean, errorCode: string|null, errorMessage: string|null, createdAt: string, fileCount: number, explainedFileCount: number, indexedFileCount: number|null, droppedFileCount: number|null, overview: { summary: string, techStack: string[], layers: object[], readingOrder: object[], apis: { method: string, path: string, fileId: number, fileSelected?: boolean|null }[] }|null, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, quizRegenerationsLeft: number }>}
  */
 export function fetchAnalysis(id, { signal } = {}) {
   return http.get(`/analyses/${id}`, { signal }).then((res) => res.data)

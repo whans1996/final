@@ -5,6 +5,10 @@ import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 import * as interviewsApi from '@/api/interviews'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 import { answer, pendingAnswer, question } from './fixtures'
+import { createPinia, setActivePinia } from 'pinia'
+import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/interviews', async (importOriginal) => {
   const actual = await importOriginal()
@@ -35,6 +39,18 @@ async function advance(ms) {
   await vi.advanceTimersByTimeAsync(ms)
   await flushPromises()
 }
+
+// resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+// F-28a: 남은 AI 횟수 store가 마운트 때 사용량을 부른다
+beforeEach(() => {
+  setActivePinia(createPinia())
+  vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+})
 
 describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
   beforeEach(() => {
@@ -299,5 +315,93 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
 
     expect(wrapper.emitted('change').at(-1)).toEqual([{ pending: true, count: 2 }])
     expect(wrapper.find('[data-action="toggle-history"]').text()).toBe('이전 답 1개')
+  })
+})
+
+describe('InterviewAnswerBox 남은 피드백 횟수 (F-28a AC12)', () => {
+  const LONG = '컨트롤러가 요청을 받아 서비스에 넘깁니다.'
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('AC12 남은 피드백 횟수를 "AI 피드백 받기" 옆에 보인다', async () => {
+    const wrapper = await mountBox()
+    expect(wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').text()).toBe(
+      '오늘 남은 피드백 7/10회',
+    )
+    wrapper.unmount()
+  })
+
+  it('AC12 0회면 안내를 보이고 보내기·다시 시도를 막지만 입력란은 쓸 수 있다', async () => {
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ feedback: 0 }))
+    const wrapper = await mountBox(
+      question({ answers: [answer({ status: 'FAILED', feedback: null, errorMessage: '실패' })] }),
+    )
+    await wrapper.find('[data-input="answer"]').setValue(LONG)
+
+    expect(wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').text()).toBe(
+      '오늘 피드백 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
+    )
+    expect(wrapper.find('[data-input="answer"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-action="send"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-action="retry-answer"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-action="retry-answer"]').trigger('click')
+    expect(interviewsApi.retryAnswer).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('AC12 피드백이 FAILED로 끝나면 사용량을 다시 불러와, 실패로 돌아온 1회만큼 다시 시도를 풀어 준다 (리뷰 반영)', async () => {
+    // 10번째 답을 보내 0회가 됐는데 그 피드백이 실패하면(FAILED는 세지 않음) 서버는 1회 남았다고 한다
+    useAiUsageStore().usage = usage({ feedback: 0 })
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ feedback: 1 }))
+    interviewsApi.fetchAnswer.mockResolvedValue(
+      answer({ id: 905, status: 'FAILED', feedback: null, errorMessage: '실패' }),
+    )
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    expect(wrapper.find('[data-action="send"]').attributes('disabled')).toBeDefined()
+
+    await advance(3000)
+
+    expect(wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').text()).toBe(
+      '오늘 남은 피드백 1/10회',
+    )
+    const retry = wrapper.find('[data-action="retry-answer"]')
+    expect(retry.attributes('disabled')).toBeUndefined()
+    expect(retry.attributes('aria-describedby')).toBe(
+      wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').attributes('id'),
+    )
+    wrapper.unmount()
+  })
+
+  it('AC12 질문 카드가 여러 개여도 사용량은 한 번만 부르고, 202·429 뒤 다시 부른다', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const first = await mountBox(question({ id: 301 }))
+    const second = await mountBox(question({ id: 302 }))
+    const calls = () => vi.mocked(aiUsageApi.fetchAiUsage).mock.calls.length
+    expect(calls()).toBe(1)
+
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 905 }))
+    interviewsApi.fetchAnswer.mockReturnValue(new Promise(() => {}))
+    await first.find('[data-input="answer"]').setValue(LONG)
+    await first.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(calls()).toBe(2)
+
+    const message = '오늘 면접 답 피드백 횟수(10회)를 모두 썼습니다. 내일 다시 받을 수 있어요.'
+    interviewsApi.submitAnswer.mockRejectedValue(apiError(429, { code: 'INTERVIEW_002', message }))
+    await second.find('[data-input="answer"]').setValue(LONG)
+    await second.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(second.find('[data-error="send"]').text()).toBe(message)
+    expect(calls()).toBe(3)
+    first.unmount()
+    second.unmount()
   })
 })

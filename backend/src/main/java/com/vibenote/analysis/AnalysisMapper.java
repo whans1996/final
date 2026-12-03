@@ -4,6 +4,7 @@ import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.domain.AnalysisListItem;
+import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
@@ -89,6 +90,9 @@ public interface AnalysisMapper {
 
     /** 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. */
     Optional<Analysis> findViewable(@Param("id") long id, @Param("userId") long userId);
+
+    /** 진행 화면의 개요 저장 여부·선별·설명 파일 수 (F-28a AC7). 권한은 호출자가 먼저 확인한다. */
+    AnalysisStatusCounts findStatusCounts(@Param("id") long id);
 
     /** 볼 수 있는 분석 + overview + 파일 수 (F-06 AC9) + 주인 닉네임 (F-19 AC9). */
     Optional<AnalysisDetail> findViewableDetail(@Param("id") long id, @Param("userId") long userId);

@@ -38,7 +38,8 @@ export const ANSWER_MAX = 2000
 
 /**
  * 질문에 답을 보낸다. 202로 PENDING 답을 준다.
- * 400 COMMON_400(details.answer 길이), 409 INTERVIEW_001(질문을 다시 만드는 중·그 질문에 PENDING 답이 있음).
+ * 400 COMMON_400(details.answer 길이), 409 INTERVIEW_001(질문을 다시 만드는 중·그 질문에 PENDING 답이 있음),
+ * 429 INTERVIEW_002(오늘 면접 답 피드백 하루 한도 소진, F-28a).
  * @returns {Promise<InterviewAnswer>}
  */
 export function submitAnswer(questionId, answer) {
@@ -50,7 +51,7 @@ export function fetchAnswer(answerId, { signal } = {}) {
   return http.get(`/interview-answers/${answerId}`, { signal }).then((res) => res.data)
 }
 
-/** FAILED 답의 피드백을 다시 만든다 (202 PENDING). FAILED가 아니면 409 INTERVIEW_001. @returns {Promise<InterviewAnswer>} */
+/** FAILED 답의 피드백을 다시 만든다 (202 PENDING). FAILED가 아니면 409 INTERVIEW_001, 하루 한도 소진은 429 INTERVIEW_002 (F-28a). @returns {Promise<InterviewAnswer>} */
 export function retryAnswer(answerId) {
   return http.post(`/interview-answers/${answerId}/retry`).then((res) => res.data)
 }

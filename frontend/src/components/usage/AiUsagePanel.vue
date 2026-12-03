@@ -1,0 +1,73 @@
+<script setup>
+// SC-04 대시보드 "오늘 AI 사용량" (F-28a AC13). 종류마다 이름·쓴 횟수/한도 막대·남은 횟수, 맨 아래 다시 채워지는 시각.
+import { onMounted } from 'vue'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import AsyncState from '@/components/common/AsyncState.vue'
+
+const NAMES = {
+  ANALYSIS: '분석',
+  INTERVIEW_FEEDBACK: '면접 피드백',
+  WRONG_EXPLANATION: '오답 해설',
+}
+
+const usage = useAiUsageStore()
+
+function percent(item) {
+  if (item.limit <= 0) return 100
+  return Math.min(100, Math.round((item.used / item.limit) * 100))
+}
+
+onMounted(() => {
+  usage.refresh()
+})
+</script>
+
+<template>
+  <section class="flex min-w-0 flex-col gap-3" data-section="ai-usage">
+    <h2 class="m-0">오늘 AI 사용량</h2>
+    <AsyncState
+      :loading="usage.loading && !usage.usage"
+      :error="usage.usage ? '' : usage.error ? '불러오지 못했어요' : ''"
+      @retry="usage.refresh()"
+    >
+      <template v-if="usage.usage">
+        <ul class="m-0 flex list-none flex-col gap-3 p-0">
+          <li
+            v-for="item in usage.usage.items"
+            :key="item.kind"
+            class="flex flex-col gap-1"
+            :data-usage="item.kind"
+          >
+            <div class="flex items-baseline justify-between gap-2 text-sm">
+              <span class="font-semibold">{{ NAMES[item.kind] ?? item.kind }}</span>
+              <span class="text-text-muted">
+                {{ item.used }}/{{ item.limit }}회 ·
+                <strong :class="item.remaining === 0 ? 'text-warning' : 'text-text'"
+                  >{{ item.remaining }}회 남음</strong
+                >
+              </span>
+            </div>
+            <div
+              class="h-2 overflow-hidden rounded-full bg-bg"
+              role="progressbar"
+              :aria-label="`${NAMES[item.kind] ?? item.kind} 사용량`"
+              :aria-valuenow="Math.min(item.used, item.limit)"
+              :aria-valuetext="`${item.used}/${item.limit}회, ${item.remaining}회 남음`"
+              aria-valuemin="0"
+              :aria-valuemax="item.limit"
+            >
+              <div
+                class="h-full rounded-full"
+                :class="item.remaining === 0 ? 'bg-warning' : 'bg-primary'"
+                :style="{ width: `${percent(item)}%` }"
+              />
+            </div>
+          </li>
+        </ul>
+        <p class="m-0 text-xs text-text-muted" data-message="resets">
+          자정(한국 시간)에 다시 채워져요
+        </p>
+      </template>
+    </AsyncState>
+  </section>
+</template>

@@ -143,8 +143,8 @@
 
     <!-- created_at·updated_at은 서비스 Clock 값(Asia/Seoul)으로 넣는다 (#17) -->
     <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO interview_answers (question_id, user_id, answer, status, created_at, updated_at)
-        VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{createdAt}, #{updatedAt})
+        INSERT INTO interview_answers (question_id, user_id, answer, status, requested_at, created_at, updated_at)
+        VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{createdAt}, #{createdAt}, #{updatedAt})
     </insert>
 
     <select id="findAnswer" resultMap="answer">
@@ -153,6 +153,13 @@
 
     <select id="lockPendingAnswer" resultType="long">
         SELECT id FROM interview_answers WHERE id = #{answerId} AND status = 'PENDING' FOR UPDATE
+    </select>
+
+    <!-- F-28a AC1·AC3·AC4: 오늘 면접 답 피드백 사용량. 요청 시각(보냄·다시 시도, V29)으로 세고 FAILED는 세지 않는다.
+         어제 실패한 답을 오늘 다시 시도하면 requested_at이 오늘이 되어 오늘 사용량에 들어간다 (idx_interview_answers_user_requested) -->
+    <select id="countFeedbackSince" resultType="long">
+        SELECT COUNT(*) FROM interview_answers
+        WHERE user_id = #{userId} AND requested_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
     </select>
 
     <select id="countPendingAnswersOfQuestion" resultType="int">
@@ -190,7 +197,7 @@
 
     <update id="resetAnswerFailed">
         UPDATE interview_answers
-        SET status = 'PENDING', error_code = NULL, updated_at = #{now}
+        SET status = 'PENDING', error_code = NULL, requested_at = #{now}, updated_at = #{now}
         WHERE id = #{id} AND status = 'FAILED'
     </update>
 

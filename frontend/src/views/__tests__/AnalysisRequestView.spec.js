@@ -6,6 +6,9 @@ import * as projectsApi from '@/api/projects'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
+import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/projects')
@@ -45,6 +48,17 @@ async function submitForm(wrapper) {
   await wrapper.find('form').trigger('submit')
   await flushPromises()
 }
+
+// resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+// F-28a: 남은 AI 횟수 store가 마운트 때 사용량을 부른다
+beforeEach(() => {
+  vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+})
 
 describe('AnalysisRequestView (F-05a AC14)', () => {
   beforeEach(() => {
@@ -540,5 +554,90 @@ describe('AnalysisRequestView ?sourceUrl= (T-1a AC16)', () => {
     expect(wrapper.find('input[name="sourceUrl"]').element.value).toBe(
       'https://github.com/octo/todo-app',
     )
+  })
+})
+
+describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC11 남은 분석 횟수를 제출 버튼 근처에 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+      '오늘 남은 분석 2/5회 · 자정에 다시 채워져요',
+    )
+  })
+
+  it('AC11 0회면 안내를 보이고 입력을 채워도 제출할 수 없다', async () => {
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 0 }))
+    const { wrapper } = await mountRequest()
+
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+      '오늘 분석 횟수를 모두 썼어요. 내일 다시 요청할 수 있어요.',
+    )
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+    await submitForm(wrapper)
+    expect(analysesApi.createAnalysis).not.toHaveBeenCalled()
+  })
+
+  it('AC11 202·429 뒤 사용량을 다시 불러오고 429는 서버 문구를 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    const calls = () => vi.mocked(aiUsageApi.fetchAiUsage).mock.calls.length
+    const before = calls()
+    const message = '오늘 분석 요청 횟수(5회)를 모두 사용했습니다. 내일 다시 시도해 주세요.'
+    analysesApi.createAnalysis.mockRejectedValue(apiError(429, { code: 'ANALYSIS_429', message }))
+
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+
+    expect(wrapper.text()).toContain(message)
+    expect(calls()).toBe(before + 1)
+
+    analysesApi.createAnalysis.mockResolvedValue({ analysisId: 42, status: 'FETCHING' })
+    await submitForm(wrapper)
+    expect(calls()).toBe(before + 2)
+  })
+
+  it('AC11 다른 화면에서 받은 "다 썼음" 값이 남아 있어도 들어올 때 다시 불러와 막지 않는다 (리뷰 반영)', async () => {
+    // 5번째 요청 뒤 0회로 받아 두었는데 그 분석이 실패해(FAILED는 세지 않음) 서버는 1회 남았다고 한다
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 1 }))
+    const { wrapper } = await mountAt(AnalysisRequestView, '/analyses/new', {
+      beforeNavigate: () => {
+        login()
+        useAiUsageStore().usage = usage({ analysis: 0 })
+      },
+    })
+    await flushPromises()
+
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
+      '오늘 남은 분석 1/5회 · 자정에 다시 채워져요',
+    )
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('AC11 남은 횟수 줄은 라이브 영역이고 제출 버튼이 그 줄을 설명으로 가리킨다 (리뷰 반영)', async () => {
+    const { wrapper } = await mountRequest()
+    const note = wrapper.find('[data-remaining="ANALYSIS"]')
+    expect(note.attributes('role')).toBe('status')
+    expect(submitButton(wrapper).attributes('aria-describedby')).toBe(note.attributes('id'))
+  })
+
+  it('AC11 사용량을 못 불러오면 남은 횟수 줄만 비우고 제출은 막지 않는다', async () => {
+    vi.mocked(aiUsageApi.fetchAiUsage).mockRejectedValue(apiError(500, { message: '오류' }))
+    const { wrapper } = await mountRequest()
+
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe('')
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })
 })

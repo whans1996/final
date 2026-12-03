@@ -9,6 +9,8 @@ import * as learningApi from '@/api/learning'
 import { myChallenge } from '@/components/challenge/__tests__/fixtures'
 import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, mountAt } from './viewTestUtils'
+import * as aiUsageApi from '@/api/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
@@ -99,6 +101,17 @@ async function mountView() {
 }
 
 const section = (wrapper, name) => wrapper.find(`[data-section="${name}"]`)
+
+// resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+// F-28a: 남은 AI 횟수 store가 마운트 때 사용량을 부른다
+beforeEach(() => {
+  vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+})
 
 describe('DashboardView (F-16 SC-04)', () => {
   beforeEach(() => {

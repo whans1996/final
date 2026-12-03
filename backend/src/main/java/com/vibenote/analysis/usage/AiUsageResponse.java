@@ -1,0 +1,49 @@
+package com.vibenote.analysis.usage;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/** 오늘 AI 사용량 (F-28a AC1). */
+@Schema(description = "오늘(Asia/Seoul) AI 기능별 사용량과 남은 횟수")
+public record AiUsageResponse(
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "기준 날짜 (Asia/Seoul)",
+                        example = "2026-12-04")
+                LocalDate date,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "횟수가 다시 채워지는 시각 (다음 날 0시)",
+                        example = "2026-12-05T00:00:00+09:00")
+                OffsetDateTime resetsAt,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "종류별 사용량 (분석 → 면접 피드백 순)")
+                List<Item> items) {
+
+    @Schema(description = "한 종류의 하루 사용량")
+    public record Item(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
+                            example = "ANALYSIS")
+                    AiLimitKind kind,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "하루 한도 (시연 계정은 늘어난 값)",
+                            example = "5")
+                    int limit,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "오늘 쓴 횟수 (실패한 요청 제외)",
+                            example = "3")
+                    long used,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "남은 횟수. max(0, limit − used)",
+                            example = "2",
+                            minimum = "0")
+                    long remaining) {}
+}
