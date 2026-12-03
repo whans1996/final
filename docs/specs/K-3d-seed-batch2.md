@@ -24,10 +24,10 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 |---|---|---|---|
 | AC1 | 시드 145장 | 55장을 더하면 | 200장이 된다. database·javascript·tooling·typescript·react·cs는 각 12장(+3씩, 18장)이고, 나머지 37장은 dev 저장소(DS-02-01~03)에서 코드 등장 빈도(import·어노테이션·설정 키·빌드 파일·SQL 키워드)가 높은 순으로 고른다. 빈도가 비슷하면 **카드가 0건인 개발 NCS 능력단위**(부록 B)를 채우는 주제를 먼저 고른다. 모든 카테고리가 12장 이상이다. 부록 A 후보 표에는 이름·카테고리·난이도·빈도 근거·NCS 연결이 있다. 기존 카드와 이름이 겹치지 않고 ① 이름 중복·비슷한 요약 검사를 통과한다. **eval 분할(DS-02-05~10·DS-03·DS-04)은 읽지 않는다** (절대 규칙 11) |
 | AC2 | 새 55장 | 원고를 쓰면 | 카드마다 공통 `summary`·`body`와 수준별 6칸(`summary-*` 300자 이하, `body-*` 10,000자 이하)이 비지 않는다 (K-3c AC8 기준, 기획서 6.1절 수준 기준표). 200장 모두 ① 오류·6칸 경고가 0이고 ② 예제 오류도 0이다. SF-1 부록 C (3) 작성 지침 8유형을 따른다: 빈도 주장 금지, 권고형 표현, reference 밖 라이브러리 사실 금지, 문서가 드는 이유 그대로 쓰기·주어 생략 금지, 일반화에 예외 함께 적기, senior 되풀이 금지, beginner 용어 풀이, 예제 = 본문 |
-| AC3 | 작성 지침 1유형 (근거 없는 빈도 주장) | `seed-check`를 실행하면 | ① 형식 검사가 "AI 코드에 흔하다"류 표현(`AI (코드|예제)[^.]{0,20}(흔|자주|습관)`, `흔히 (보이|나오)`)이 있는 절을 **경고** `① 빈도 주장: <절>`로 알린다. 오류가 아니므로 CI 판정은 바뀌지 않는다. 200장 모두 이 경고가 0이다 |
+| AC3 | 작성 지침 1유형 (근거 없는 빈도 주장) | `seed-check`를 실행하면 | ① 형식 검사가 "AI 코드에 흔하다"류 표현, 즉 AI를 주어로 한 빈도 주장(`AI[^.\n]{0,40}(흔하|흔한|흔히|자주|습관)`, 한 문장·한 줄 안)이 있는 절을 **경고** `① 빈도 주장: <절>`로 알린다. "자주 쓰인다"처럼 AI와 상관없는 사용 빈도 표현과 예제 코드는 잡지 않는다. 오류가 아니므로 CI 판정은 바뀌지 않는다. 200장 모두 이 경고가 0이다 (12-03 구현 때 기존 카드 4장이 걸려 고친다: mybatis/mybatis-test·mybatis/dynamic-sql·typescript/type-assertion·web/bean-validation, 1회차 판정 대상에 넣는다) |
 | AC4 | 새 카드의 NCS 연결 | `seed-build`로 생성본을 만들면 | 새 카드는 frontmatter `ncs:`나 카테고리 기본 연결로 능력단위가 1개 이상 연결되고, `seed-build --check`를 통과한다 (K-2a AC2). PR 본문에 개발 NCS 세분류 4종(응용SW·DB·보안·IT테스트)에서 카드가 0건인 능력단위 수를 전·후로 적는다 (12-03 기준 43, 부록 B). 목표는 8개 이상 줄이는 것이다 |
 | AC5 | reference가 HTTP **403**을 주는 카드 (dev.mysql.com, #280) | 러너가 페이지를 받을 때 사람이 브라우저로 저장한 파일 `.harness/seed-source/saved/<host>/<URL 경로>`가 있으면 (예: `saved/dev.mysql.com/doc/refman/8.4/en/join.html`) | 그 파일을 원래 URL 기준으로 같은 방식(jsoup 본문 추출, 단락 고르기)으로 읽고 `open.via = "saved"`를 남긴다 (`-Pjudge=none` 포함). 403이 아닌 실패(404·네트워크·허용 목록 밖)이거나 저장본이 없으면 지금처럼 열림 실패다. UA는 바꾸지 않는다. `seed-check`는 저장본으로 연 카드 수를 요약에 보이고, 플래그 목록에 `(저장본)`을 붙인다. `.harness/`는 커밋하지 않는다. 사람이 할 일(저장할 URL 목록과 저장 방법 "웹페이지, HTML만")은 PR 본문과 9절에 있다 |
-| AC6 | 판정 공급자·카드 순서 | `-Pjudge=gemini`, `-Pcards=<category/slug,…>`를 주면 | ① `-Pjudge`는 `gms`(기본)·`gemini`·`none`을 받는다. `gemini`이면 `LLM_PROVIDER` 검사 대신 `GEMINI_API_KEY`가 있는지 보고(없으면 건너뜀), `llm.gemini.model`로 판정하며, 결과의 `model`·`respondedModel`에 Gemini 모델이 남는다. GMS `key-info`는 부르지 않는다. 프롬프트·나눠 판정(최대 30문장)·검증·재질문은 GMS와 같다. Gemini는 출력 스키마를 강제하지 않으므로(JSON 형식만 지정) 스키마 검증 실패도 기존 재질문 경로로 간다 ② `-Pcards`를 주면 그 목록만 **주어진 순서대로** 판정하고, `-Plimit=N`과 함께 주면 앞에서부터 N장만 판정한다. 목록에 없는 경로는 시작 전에 오류로 멈춘다 ③ 다 끝나면 장수·호출 수·입력/출력 토큰 합계를 출력한다. 기존 `-Pcard`·`-Pcategory`는 그대로 동작한다 |
+| AC6 | 판정 공급자·카드 순서 | `-Pjudge=gemini`, `-Pcards=<category/slug,…>`를 주면 | ① `-Pjudge`는 `gms`(기본)·`gemini`·`none`을 받는다. `gemini`이면 `LLM_PROVIDER` 검사 대신 `GEMINI_API_KEY`가 있는지 보고(없으면 건너뜀), `llm.gemini.model`로 판정하며, 결과의 `model`·`respondedModel`에 Gemini 모델이 남는다. GMS `key-info`는 부르지 않는다. 프롬프트·나눠 판정(최대 30문장)·검증·재질문은 GMS와 같다. Gemini는 출력 스키마를 강제하지 않으므로(JSON 형식만 지정) 스키마 검증 실패도 기존 재질문 경로로 간다 ② `-Pcards`를 주면 그 목록만 **주어진 순서대로** 판정하고, `-Plimit=N`과 함께 주면 앞에서부터 N장만 판정한다. 목록에 없는 경로는 시작 전에 오류로 멈춘다. `-Pjudge=gemini`는 거르기(`-Pcards`·`-Pcard`·`-Pcategory`) 없는 전체 실행을 시작 전에 막는다 (러너는 저장된 판정 모델이 다르면 다시 판정하므로, 거르지 않으면 200장 전부를 결제 키로 판정한다) ③ 다 끝나면 장수·호출 수·입력/출력 토큰 합계를 출력한다. 기존 `-Pcard`·`-Pcategory`는 그대로 동작한다 |
 | AC7 | 원고(AC1~AC4)와 SF-1 ✕·△ 수정(AC9)이 끝났을 때 | 사람이 요청해 Gemini로 판정하면 (1회차) | ① **보정**: K-3c에서 gpt-4.1-mini가 판정한 카드 5장(플래그 2·통과 3, 카테고리 섞음)을 Gemini로 판정해 문장 판정 일치율과 플래그 일치를 보고한다. 결과는 커밋하지 않고(`-Pforce`로 덮인 파일은 되돌림) PR 본문에만 적는다. 판정 실패가 2장 이상이거나 일치율이 70% 미만이면 멈추고 사람에게 묻는다 ② **시범**: 대상 중 5장(저장본 MySQL 카드 1장 포함)으로 토큰을 재고 1회차 전체 예상 토큰·비용을 보고한다 ③ 사람이 승인하면 **대상 약 104장**을 판정한다 (9절 표). 대상은 새 55장, ✕ 다시 쓴 4장, △ 3장, paging, 저장본 database 9장, 핸드북이 바뀐 TS 2장, SF-1이 고친 나머지 30장이다. 결과(`source-check.json`)를 커밋한다. PR 본문에 열림 실패(저장본 수 포함), 판정 실패, 플래그 수, 문장 분포(ADVICE 포함), 호출 수, 토큰, 비용(요금표 단가 × 토큰)을 적는다 |
 | AC8 | 1회차 플래그 카드 | A가 한 번 고치면 | 어긋난 문장 중 판정기 오판(SF-1 부록 C "판정기 오판 참고" 유형, 판정 이유가 카드와 같은 말을 함, 근거 단락이 카드를 지지함)은 고치지 않고 "오판 추정"으로 적는다. 실제로 어긋난 문장은 근거 단락에 맞게 고치거나 지운다. 근거 없는 사실 문장은 문서에 있는 내용으로 고치거나, 지우거나, 권고형으로 바꾼다. 링크만 출처(MySQL·Gradle·Pro Git)는 단락 문장을 옮기지 않는다. 수정은 **한 번만** 한다. 그다음 **고친 카드만 Gemini로 다시 판정**한다(2회차, `-Pcards`). 2회차 뒤 남은 플래그는 고치지 않고 넘긴다. 고친 문장은 부록 C-2에 카드·절·문장 번호·"전 → 후" 요지·근거 단락 번호(또는 URL)로 남기고, PR 본문에 1회차 → 2회차 플래그 수 변화를 적는다 |
 | AC9 | SF-1 부록 C (2) | 넘겨받은 것을 반영하면 | ① ✕ 4장을 다시 쓴다: web/filter-interceptor(필터·인터셉터 구분과 호출 순서 Filter → DispatcherServlet → preHandle → postHandle → afterCompletion, 예제 짝 맞추기), cs/dns(junior 실제 이름 A·CNAME·TTL·`dig`, senior 되풀이 제거, 예제와 본문 맞추기), mybatis/n-plus-one(예제 해법과 본문 해법 일치), vue/composables(예제를 본문 `useFetch(url)`·`toValue`·`watchEffect`에 맞춤). ② △ 3절을 고친다: javascript/es-modules·react/react-props body-senior 되풀이 제거, spring/testcontainers body-junior neo4j 코드를 MySQL 예제와 맞춤. ③ mybatis/paging reference를 `https://mybatis.org/mybatis-3/ko/sqlmap-xml.html`로 바꾸고 새 페이지 기준으로 맞춘다 (403에서 빠짐). 다시 쓴 절은 reference 근거 안에서만 쓴다 |
@@ -46,7 +46,7 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 ### `source-check.json` 변경
 
 - `open.via`: `"saved"`(사람 저장본으로 읽음) 또는 없음(직접 받음). 형식 `version` 1과 `promptVersion` `seed-source-v3`은 그대로다 (필드 추가뿐이고 프롬프트·나눠 판정이 같아 기존 gpt-4.1-mini 결과도 유효하다)
-- `model`·`respondedModel`: K-3d가 판정한 카드는 Gemini 모델 이름 (기존 필드, 값만 다름). 모델이 바뀌었다는 이유만으로 다시 판정 대상이 되지는 않는다
+- `model`·`respondedModel`: K-3d가 판정한 카드는 Gemini 모델 이름 (기존 필드, 값만 다름). BE 러너는 저장된 모델이 실행 모델과 다르면 다시 판정 대상으로 보므로(K-3b), K-3d의 Gemini 실행은 `-Pcards`로 대상만 넘긴다(AC6 가드). `seed-check`(Node)는 모델을 보지 않으므로 gpt-4.1-mini 결과가 낡음으로 보이지 않는다
 
 ## 5. 프론트엔드
 
@@ -114,7 +114,7 @@ K-3의 마지막 시드 배치다. 시드를 145장에서 200장으로 늘리고
 - [x] 브랜치 `feature/K-3d-seed-batch2`
 - [x] spec 승인 (12-03)
 - [ ] Flyway 마이그레이션 (없음)
-- [ ] AC3·AC5·AC6 실패 테스트 (red) → 구현 (green)
+- [x] AC3·AC5·AC6 실패 테스트 (red) → 구현 (green) (12-03, PageFetcherTest AC2는 전체 동시 실행 때만 500ms 초과로 실패 → #278 사례)
 - [ ] 후보 55장 표 (부록 A, dev 빈도·NCS 0건 능력단위, 새 DS-01 호스트는 라이선스 원문 확인 후 등록)
 - [ ] 새 55장 원고·예제·`ncs:` (①② 오류 0, 6칸·빈도 주장 경고 0)
 - [ ] SF-1 ✕ 4장·△ 3절·paging reference (AC9)

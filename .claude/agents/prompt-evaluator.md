@@ -81,7 +81,9 @@ cd backend && ./gradlew seedSource --console=plain -Pjudge=none   # LLM 없이 �
 node scripts/seed-check.mjs                                      # ③ 합계·플래그 목록 (.harness/seed-check/report.md)
 ```
 
-- 공급자는 **GMS만** (Claude가 쓴 카드를 다른 계열이 판정, 결정로그 11-26). 다른 공급자면 러너가 실패한다. 모델은 `llm.gms.stage-models.seed_source`(없으면 `llm.gms.model`).
+- 공급자는 기본 **GMS** (Claude가 쓴 카드를 다른 계열이 판정, 결정로그 11-26). 다른 공급자면 러너가 실패한다. 모델은 `llm.gms.stage-models.seed_source`(없으면 `llm.gms.model`).
+- **K-3d만 Gemini** (결정로그 12-03, `docs/specs/K-3d-seed-batch2.md` AC6·AC7): `cd backend && ./gradlew seedSource --console=plain -Pjudge=gemini -Pcards=<category/slug,…> [-Plimit=N] [-Pforce]`. `GEMINI_API_KEY`(김동환 결제 Tier 1, 실제 요금)·`llm.gemini.model`을 쓰고 `LLM_PROVIDER`는 보지 않는다. 러너는 저장된 판정 모델이 다르면 다시 판정하므로 **전체 실행은 막혀 있다** (`-Pcards`로 대상만). 크레딧 대신 출력의 입력·출력 토큰 합계를 보고하고, 비용은 AI Studio 요금표 단가 × 토큰으로 계산한다. 순서는 spec AC7: 보정 5장(K-3c 카드, 결과 파일은 되돌림) → 시범 5장 → 승인 뒤 1회차 → A 수정 → 고친 카드만 2회차.
+- reference가 HTTP 403이면 사람이 브라우저로 저장한 `.harness/seed-source/saved/<host>/<URL 경로>`를 읽는다 (K-3d AC5, #280 MySQL). 저장본이 없으면 열림 실패 그대로다. UA를 바꾸지 않는다.
 - 러너는 페이지를 모두 받은 뒤 `판정할 카드 n장 / 그대로 둘 카드 m장 / 예상 호출 n회`를 먼저 출력한다. 카드·reference·페이지·모델·프롬프트 버전이 같은 카드는 부르지 않는다. 호출자가 범위를 정하지 않았으면 **`-Plimit=5`로 시범**을 돌려 쓴 크레딧(`GET https://gms.ssafy.io/gmsapi/key-info` 잔여 차이, 키 값은 출력하지 않는다)과 토큰을 보고하고, 전체 실행 전에 확인받는다.
 - Windows Git Bash에서는 Gradle 데몬이 cp949로 내보내는 한글이 깨진다(PowerShell은 정상). 러너 출력은 `... 2>&1 | iconv -f cp949 -t utf-8`로 읽거나 숫자를 `source-check.json`·`seed-check.mjs`로 확인한다.
 - 시범은 앞 카드부터 고르므로(java 5장) 평균보다 짧을 수 있다. 11-29 실측: 카드당 크레딧이 시범 16.4 → 나머지 19.4(카드당 +18%, 총합은 예상 1,394 → 실제 1,634로 +17%). 예상치에 20% 여유를 둔다.

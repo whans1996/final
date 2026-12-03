@@ -170,7 +170,7 @@ test('K3b_AC10_판정_없음·낡음·플래그는_경고이고_오류가_아니
     const json = r.json();
     // K-3c AC3에서 문장 판정 분포(verdicts)가 더해졌다. 여기서는 카드 집계만 본다
     const { verdicts, ...cardTotals } = json.source.totals;
-    assert.deepEqual(cardTotals, { judged: 2, flagged: 2, stale: 1, missing: 1 });
+    assert.deepEqual(cardTotals, { judged: 2, flagged: 2, stale: 1, missing: 1, saved: 0 });
     assert.deepEqual(verdicts, { SUPPORTED: 2, CONTRADICTED: 2, NOT_FOUND: 0, ADVICE: 0 });
     const third = json.issues.filter((i) => i.stage === '③');
     assert.ok(third.every((i) => i.severity === 'warn'));
@@ -472,6 +472,59 @@ test('K3c_AC12_보고서에_이해도_표본_절과_report.json_sample이_있다
     for (const s of json.sample) assert.ok(section.includes(`| ${s.key} | ${s.name} | ${s.difficulty} | ${s.flagged ? '🚩' : ''} |`), s.key);
     const flaggedKeys = json.source.flags.map((x) => x.key);
     for (const s of json.sample) assert.equal(s.flagged, flaggedKeys.includes(s.key));
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3d_AC3_AI를_주어로_한_빈도_주장은_절마다_①_경고이고_일반_빈도_표현은_잡지_않는다', () => {
+  const f = fixture([
+    ['java/claim.md', row({
+      name: '빈도 주장 카드',
+      body: '## 핵심\n' + '본문 문장이다. '.repeat(20) + '\n- 매퍼만 보려고 앱 전체를 띄우는 AI 코드가 흔하다.\n- AI 코드에서 자주 빠진다.',
+      body_junior: '- AI가 쓴 매퍼 XML에서 이 태그들을 자주 보게 될 거예요.',
+    })],
+    ['java/plain.md', row({
+      name: '일반 카드',
+      body: '## 핵심\n' + '본문 문장이다. '.repeat(20) + '\n- 긴 SQL 문자열에 텍스트 블록이 자주 쓰인다.\n- "인코딩했으니 안전하다"는 오해가 흔하다.',
+    })],
+  ]);
+  try {
+    const r = f.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const freq = r.json().issues.filter((i) => i.item === 'frequency');
+    assert.deepEqual(
+      freq.map((i) => [i.file.replace(/.*concepts\//, ''), i.stage, i.severity, i.message]),
+      [
+        ['java/claim.md', '①', 'warn', '① 빈도 주장: body'],
+        ['java/claim.md', '①', 'warn', '① 빈도 주장: body-junior'],
+      ],
+    );
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('K3d_AC5_저장본으로_연_카드는_요약에_수를_보이고_플래그_목록에_저장본을_표시한다', () => {
+  const f = fixture([
+    ['java/saved.md', row({ name: '저장본 카드' })],
+    ['java/direct.md', row({ name: '직접 받은 카드' })],
+  ]);
+  try {
+    const cards = readCards(join(f.dir, 'concepts'), ROOT);
+    const store = { version: 1, cards: {} };
+    for (const c of cards) {
+      const key = cardKey(c.file);
+      store.cards[key] = sourceEntry(c, key === 'java/saved' ? { open: { ok: true, status: 403, note: null, chars: 5000, via: 'saved' } } : {});
+    }
+    const storeFile = join(f.dir, 'source-check.json');
+    writeFileSync(storeFile, JSON.stringify(store));
+    const r = f.run('--source-check', storeFile);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(r.json().source.totals.saved, 1);
+    assert.match(r.md(), /③ 출처 대조: 판정 2 · 플래그 2 · 낡음 0 · 판정 없음 0 · 저장본 1/);
+    assert.match(r.md(), /### java\/saved \(저장본\)/);
+    assert.match(r.md(), /### java\/direct\n/);
   } finally {
     f.cleanup();
   }

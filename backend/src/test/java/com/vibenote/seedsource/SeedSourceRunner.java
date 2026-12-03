@@ -29,15 +29,19 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 시드 카드 출처 대조 수동 러너 (K-3b AC9). 실제 공식 문서를 받고 GMS 크레딧을 쓰므로 {@code test}에서 빠지고 사람이 요청할 때만 돈다.
+ * 시드 카드 출처 대조 수동 러너 (K-3b AC9). 실제 공식 문서를 받고 GMS 크레딧(또는 Gemini 요금)을 쓰므로 {@code test}에서 빠지고 사람이 요청할
+ * 때만 돈다.
  *
  * <pre>
- * LLM_PROVIDER=gms ./gradlew seedSource [-Pcard=&lt;slug|category/slug&gt;] [-Pcategory=&lt;c&gt;] [-Plimit=N] [-Pforce]
- *     [-Pjudge=gms|none] [-PpauseMs=1000]
+ * LLM_PROVIDER=gms ./gradlew seedSource [-Pcard=&lt;slug|category/slug&gt;] [-Pcategory=&lt;c&gt;] [-Pcards=a/b,c/d]
+ *     [-Plimit=N] [-Pforce] [-Pjudge=gms|gemini|none] [-PpauseMs=1000]
  * </pre>
  *
- * 결과는 {@code data/seed/source-check.json}(커밋), 판정에 쓴 단락은 {@code .harness/seed-source/pages/}(커밋 안
- * 함). 키는 앱과 같이 {@code ~/.vibenote/.env}에서 읽고 출력하지 않는다.
+ * {@code -Pjudge=gemini}(K-3d만, 결정로그 12-03)는 {@code GEMINI_API_KEY}·{@code llm.gemini.model}로 판정하고
+ * 전체 실행을 막는다. 결과는 {@code data/seed/source-check.json}(커밋), 판정에 쓴 단락은 {@code
+ * .harness/seed-source/pages/}(커밋 안 함). reference가 403이면 사람이 저장한 {@code
+ * .harness/seed-source/saved/<host>/<경로>}를 읽는다 (K-3d AC5, 커밋 안 함). 키는 앱과 같이 {@code
+ * ~/.vibenote/.env}에서 읽고 출력하지 않는다.
  */
 @Tag("seed-source")
 class SeedSourceRunner {
@@ -50,7 +54,14 @@ class SeedSourceRunner {
         LlmClient llm = null;
         String model = null;
         LlmProperties.Gms gms = null;
-        if (s.judge()) {
+        if ("gemini".equals(s.judgeWith())) {
+            LlmProperties props = binder().bindOrCreate("llm", LlmProperties.class);
+            String key = props.gemini().apiKey();
+            assumeTrue(key != null && !key.isBlank(), "GEMINI_API_KEY가 없어 건너뜀");
+            llm = LiveLlmClients.gemini(props.gemini());
+            model = props.gemini().model();
+            System.out.println("판정 모델: " + model + " (Gemini, K-3d)");
+        } else if (s.judge()) {
             LlmProperties props = binder().bindOrCreate("llm", LlmProperties.class);
             s.requireProvider(props.provider());
             Optional<LlmClient> client = LiveLlmClients.single(props);
@@ -62,15 +73,14 @@ class SeedSourceRunner {
             System.out.println("GMS key-info(전)=" + keyInfo(gms));
         }
 
-        List<SeedCard> cards =
-                SeedCard.readAll(ROOT.resolve("data/seed/concepts")).stream()
-                        .filter(s::matches)
-                        .toList();
+        List<SeedCard> cards = s.select(SeedCard.readAll(ROOT.resolve("data/seed/concepts")));
         assumeTrue(!cards.isEmpty(), "고른 카드가 없음");
         PageFetcher fetcher = new PageFetcher(allowedHosts(), PageFetcher.DEFAULT_TIMEOUT);
+        SavedPages saved =
+                new SavedPages(ROOT.resolve(".harness/seed-source/saved"), fetcher::fetch);
         SourceCheckJob job =
                 new SourceCheckJob(
-                        fetcher::fetch,
+                        saved::fetch,
                         llm,
                         ROOT.resolve("data/seed/source-check.json"),
                         ROOT.resolve(".harness/seed-source/pages"),
