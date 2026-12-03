@@ -169,6 +169,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | 카드 | 묶음 | 결과 | 고친 문장 · 근거 URL |
 |---|---|---|---|
 | react/lifting-state-up | ③ (2차 새 카드) | 고침 | body-junior 순서 "왜 이 순서인가: 먼저 자식이 props만으로 … 값의 주인이 부모 하나라는 점이 분명해진다"(카드가 만든 이유) → "하드코딩한 값을 먼저 내려 보면 `Accordion`이 … 진실의 근원이 된다는 점이 보인다" · https://react.dev/learn/sharing-state-between-components#step-2-pass-hardcoded-data-from-the-common-parent<br>주의 1 "`setIsActive(true)` 호출이 남아 있으면 정의되지 않은 함수를 부르게 된다" → "`useState`를 지웠다면 … 호출도 `onShow` prop으로 바꾼다" · https://react.dev/learn/sharing-state-between-components#step-1-remove-state-from-the-child-components<br>주의 2 "복제하면 둘이 어긋날 수 있다" 지움 (body 주의 1과 같은 내용) · https://react.dev/learn/sharing-state-between-components#a-single-source-of-truth-for-each-state<br>beginner 용어에 형제 컴포넌트·아코디언 추가 (C-1 ⑦) |
+| cs/utf8-unicode | ③ (SF-1 고친 카드) | 고침 | beginner "이모지는 4바이트" → "대부분 4바이트"(U+2764 등은 3바이트) · https://www.rfc-editor.org/rfc/rfc3629#section-3<br>senior "그래서 BOM도 필요 없다" → "BOM이 바이트 순서를 알려 주는 구실은 필요 없다"(같은 카드 위험의 서명 용도와 어긋남) · https://www.rfc-editor.org/rfc/rfc3629#section-6<br>junior 핵심 BOM "파싱 오류를 내기도 한다" → "처리에 영향을 줄 수 있다. RFC는 … 이유 없이 지우지 말고 무시하기를 권한다" · https://www.rfc-editor.org/rfc/rfc3629#section-6<br>junior 주의 "실행 환경 기본값에 따라" → "JVM 기본 charset에 기댐 (JDK 18부터 UTF-8 기본)" · https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/Charset.html#defaultCharset()<br>권고 단정형 3곳(charset 명시·utf8mb4·처음부터 맞춤) → "…기를 권한다", beginner "비밀 암호표" → "글자와 번호를 짝지은 표" |
 
 ## 부록 B. 이해도 표본 (+ SF-1 ✕ 4장)
 
@@ -216,5 +217,6 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | mybatis/n-plus-one | 표본 (SF-1 ✕) | body-junior 순서·왜 이 순서인가, body-senior 설계 의도 (B) |
 | vue/composables | 표본 (SF-1 ✕) | body 핵심, body-beginner 언제 보게 되나 (B) |
 | react/lifting-state-up | ③ | body-junior 순서·주의, body-beginner 용어 (A-3) |
+| cs/utf8-unicode | ③ | body 핵심·주의, body-beginner, body-junior 핵심·주의, body-senior (A-3) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
