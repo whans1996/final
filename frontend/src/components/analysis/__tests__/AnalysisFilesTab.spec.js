@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import * as analysesApi from '@/api/analyses'
@@ -517,8 +517,54 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
       const item = wrapper.find('[data-section="unselected-files"] [data-file-id="301"]')
       expect(item.text()).toContain('API 호출 도우미')
       expect(item.find('[data-badge="explained"]').exists()).toBe(true)
+      expect(wrapper.find('[data-notice="explained"]').text()).toBe('AI 설명을 받았어요.')
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b ui 점검)', () => {
+  let scrolled
+  let original
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ id: 102 }))
+    scrolled = []
+    original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.getAttribute('data-section'))
+    }
+  })
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original
+    vi.unstubAllGlobals()
+  })
+
+  async function pick(wrapper, id) {
+    await wrapper.find(`[data-file-id="${id}"]`).trigger('click')
+    await wrapper.setProps({ selectedFileId: wrapper.emitted('select').at(-1)[0] })
+    await flushPromises()
+  }
+
+  it('1024px 미만이면 목록에서 고른 뒤 상세로 스크롤한다', async () => {
+    const wrapper = await mountTab()
+    await pick(wrapper, 102)
+    expect(scrolled).toContain('file-detail')
+  })
+
+  it('1024px 이상이면 상세가 붙어 있어 스크롤하지 않는다', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const wrapper = await mountTab()
+    await pick(wrapper, 102)
+    expect(scrolled).not.toContain('file-detail')
+  })
+
+  it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {
+    await mountTab({ selectedFileId: 102 })
+    expect(scrolled).not.toContain('file-detail')
   })
 })

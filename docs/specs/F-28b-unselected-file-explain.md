@@ -29,11 +29,11 @@ F-26a부터 분석은 인덱스(최대 2000개) 중 중요도 상위 30개 정�
 | AC4 | 내 DONE 분석의 선별 파일인데 summary NULL(파이프라인 묶음 실패) | 같은 POST | 202, AC3과 같이 설명을 저장한다. 끝나면 상태 응답·상세의 `explainedFileCount`가 1 늘어난다(F-28a 정의 그대로 "summary가 있는 선별 파일") |
 | AC5 | LLM이 두 번 다 형식이 틀리거나 응답하지 못할 때(`FileExplainer`가 빈 목록) / 실행기 큐가 가득 찼을 때 | 설명 작업이 끝나면 | 그 파일 `explainStatus: "FAILED"`, summary는 NULL 그대로. FAILED는 하루 사용량에 세지 않는다. 같은 POST로 다시 요청하면 202(다시 1회로 센다) |
 | AC6 | 권한·상태 검사 | 같은 POST | 토큰 없음 401 `AUTH_401` / 없는·삭제된 분석, **공개됐어도 남의 분석** 404 `ANALYSIS_404` (주인만 요청, 존재를 드러내지 않는다) / 그 분석의 파일이 아님 404 `ANALYSIS_001` / 분석이 DONE이 아님 409 `ANALYSIS_009` / 이미 설명이 있음(summary NOT NULL) 409 `ANALYSIS_010`. 모두 LLM을 부르지 않고 사용량에 세지 않는다. 검사 순서는 404 → 409 → 429(AC7) |
-| AC7 | 오늘 FAILED가 아닌 내 파일 설명 요청이 20개일 때 / 19개 + FAILED 3개일 때 / 20개가 모두 어제 23:59:59 것일 때 / 시연 계정(F-28a `exempt-emails`) | 같은 POST | 429 `ANALYSIS_011` "오늘 파일 설명 횟수(20회)를 모두 썼습니다. 내일 다시 받을 수 있어요." 상태를 바꾸지 않고 LLM을 부르지 않는다 / 202 / 202 / 한도 100. 세는 기준은 요청 시각 `explain_requested_at`(요청·다시 요청 때 지금 시각)이고 내 분석(soft delete 포함)의 파일 중 `explainStatus`가 PENDING·DONE인 것이다 |
+| AC7 | 오늘 FAILED가 아닌 내 파일 설명 요청이 20개일 때 / 19개 + FAILED 3개일 때 / 20개가 모두 어제 23:59:59 것일 때 / 시연 계정(F-28a `exempt-emails`) | 같은 POST | 429 `ANALYSIS_011` "오늘 파일 설명 횟수(20회)를 모두 썼습니다. 내일 다시 받을 수 있어요." 상태를 바꾸지 않고 LLM을 부르지 않는다 / 202 / 202 / 한도 100. 세는 기준은 요청 시각 `explain_requested_at`(요청·다시 요청 때 지금 시각)이고 내 분석의 파일 중 `explainStatus`가 PENDING·DONE인 것이다. 분석을 삭제하면 파일 행이 지워져 그 분석의 요청은 사용량에서 빠진다 (reviewer 지적 → 12-03 사용자 선택: 받아들인다. F-28a 면접 질문 다시 만들기와 같은 선택) |
 | AC8 | 그 파일이 이미 PENDING일 때 / 같은 파일에 두 요청이 겹칠 때 / 같은 회원이 서로 다른 분석의 파일에 동시에 요청하고 오늘 19회를 썼을 때 | 같은 POST | 202, 지금 상태(PENDING)를 돌려주고 새로 세지도 부르지도 않는다 / 하나만 작업을 시작하고 LLM 호출은 1회 / 하나만 202, 다른 하나는 429 `ANALYSIS_011`. 잠금 순서는 F-28a와 같은 회원(`lockActiveMember`) → 분석(`lockOwnedDetail`)이다 |
 | AC9 | 오늘 파일 설명 7회 요청(DONE 6·PENDING 1)·FAILED 2 | `GET /api/users/me/ai-usage` | `items` 세 번째에 `FILE_EXPLANATION`(limit 20, used 7, remaining 13). 순서는 `ANALYSIS`·`INTERVIEW_FEEDBACK`·`FILE_EXPLANATION` |
 | AC10 | 파일 설명이 PENDING인 채 서버가 재시작될 때 | 기동 복구(`AnalysisRecovery.recover`) | 그 파일들이 FAILED가 된다 (다른 비동기 작업과 같은 규칙) |
-| AC11 | (FE SC-07 파일 탭) DONE 분석의 인덱스 120·선별 30 | 파일 목록 아래를 보면 | 선별 파일 묶음 아래 접힌 **"분석에서 고르지 않은 파일 90개"** 영역(개수는 상세의 `indexedFileCount - fileCount`, null이면 영역 없음). 펼칠 때 처음 한 번 `selected=false`를 불러오고(로딩·빈 목록·에러 + 다시 시도), "경로로 찾기" 입력으로 대소문자 무시 부분 일치 필터, 레이어별 묶음(테스트·마이그레이션·문서 라벨 추가), 설명이 있는 파일엔 "설명 있음" 배지. 항목을 누르면 선별 파일처럼 `select` → route `file` query가 바뀐다. 375px에서 가로 스크롤이 없다 |
+| AC11 | (FE SC-07 파일 탭) DONE 분석의 인덱스 120·선별 30 | 파일 목록 아래를 보면 | 선별 파일 묶음 아래 접힌 **"분석에서 고르지 않은 파일 90개"** 영역(개수는 상세의 `indexedFileCount - fileCount`, null이면 영역 없음). 펼칠 때 처음 한 번 `selected=false`를 불러오고(로딩·빈 목록·에러 + 다시 시도), "경로로 찾기" 입력으로 대소문자 무시 부분 일치 필터, 레이어별 묶음(테스트·마이그레이션·문서 라벨 추가), 설명이 있는 파일엔 "설명 있음" 배지. 항목을 누르면 선별 파일처럼 `select` → route `file` query가 바뀐다. 목록이 길어 상세가 화면 밖에 남지 않게 1024px 이상은 상세를 화면에 붙이고(sticky, 안에서 스크롤), 미만은 목록에서 누른 뒤 상세로 스크롤한다(주소로 바로 연 파일은 그대로, ui-verifier 지적 반영). 375px에서 가로 스크롤이 없다 |
 | AC12 | (FE 파일 상세) 내 분석의 설명 없는 파일(선별 밖 또는 선별 실패) / 남의 분석 | 파일을 열면 | 안내("분석 때 설명하지 않은 파일이에요" 또는 기존 "설명을 만들지 못했습니다") + **"AI 설명 받기"** 버튼 + F-28a `AiRemainingNote`("오늘 남은 파일 설명 13/20회") / 안내만, 버튼·남은 횟수 없음. 남은 0회면 버튼 비활성 + "오늘 파일 설명 횟수를 모두 썼어요. 내일 다시 받을 수 있어요." 사용량 조회 실패면 남은 횟수 줄만 숨기고 버튼은 막지 않는다 |
 | AC13 | (FE 파일 상세) "AI 설명 받기"를 누름 | 202 / PENDING 중 / DONE이 됨 / FAILED / 409·429 | 버튼 대신 "AI가 이 파일을 설명하는 중이에요…"와 3초 폴링(`usePolling`, 파일을 바꾸거나 화면을 떠나면 멈춤) / 그대로 / 폴링을 멈추고 설명·학습 필드를 보이며 목록 항목의 역할·"설명 있음"을 고친다 / "설명을 만들지 못했어요" + "다시 시도" / 서버 `message`. 202·429·DONE·FAILED 뒤 `aiUsage` store를 한 번 다시 불러온다. 파일을 처음 열 때 이미 PENDING이면 바로 폴링한다 |
 | AC14 | (FE SC-04 대시보드) | 사용량 패널을 보면 | F-28a 패널에 **"파일 설명"** 행이 더해진다 (라벨만 추가, 순서는 응답 순서) |
@@ -128,6 +128,8 @@ ai-limits:
 { "kind": "FILE_EXPLANATION", "limit": 20, "used": 7, "remaining": 13 }
 ```
 
+`kind` enum은 `ANALYSIS`·`INTERVIEW_FEEDBACK`·`FILE_EXPLANATION`·`WRONG_EXPLANATION`이다. `WRONG_EXPLANATION`은 F-28a가 F-31용으로 미리 둔 값이라 세는 쪽이 생길 때까지 `items`에 나오지 않는다 (contract-checker 확인).
+
 ## 4. DB 변경
 
 - Flyway: `V30__analysis_file_explain_request.sql` (`node scripts/next-migration.mjs`로 구현 때 다시 확인)
@@ -139,7 +141,7 @@ ALTER TABLE analysis_files
     ADD KEY idx_analysis_files_explain_requested (explain_requested_at);
 ```
 
-- 하루 사용량: `analysis_files f JOIN analyses a ON a.id = f.analysis_id WHERE a.user_id = ? AND f.explain_requested_at >= 오늘 0시 AND f.explain_status IN ('PENDING','DONE')` (soft delete된 분석도 센다, F-05a 규칙)
+- 하루 사용량: `analysis_files f JOIN analyses a ON a.id = f.analysis_id WHERE a.user_id = ? AND f.explain_requested_at >= 오늘 0시 AND f.explain_status IN ('PENDING','DONE')`. soft delete(`deleted_at`)만 된 분석은 세지만, 실제 삭제는 `analysis_files` 행을 지우므로 그 분석의 요청은 빠진다 (AC7, 받아들임)
 - 사용 테이블: `analysis_files`(selected·summary·role·학습 필드·content), `analyses`(user_id·status·level·overview·deleted_at), `users`(잠금)
 - 03 ERD·`Schema.sql`의 `analysis_files`에 두 열 (Schema.sql은 `/progress`가 생성)
 
@@ -187,9 +189,9 @@ ALTER TABLE analysis_files
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
 | AC1, AC2 | `analysis/AnalysisResultApiTest#F28b_AC1_*`·`F28b_AC2_*` (selected=false 정렬·layer, 기본값 회귀, F-26a 이전 빈 배열), `AnalysisPublicViewApiTest#F28b_AC1_*` (남의 공개 분석 조회 200·비공개 404) + 기존 `AnalysisResultApiTest#F26a_AC8_선별되지_않은_파일_상세는_404`를 F-28b AC2 기대(200)로 바꾼다 | MockMvc 통합 (Testcontainers MySQL, mock LLM) |
-| AC3~AC6 | `analysis/FileExplainRequestApiTest` (202·PENDING → DONE 저장, 선별 실패 파일 → explainedFileCount +1, 빈 결과·큐 거절 FAILED, 다시 요청, 401·404 남의 공개 분석·`ANALYSIS_001`·409 두 종류·LLM 0회) | 통합 (실행기를 동기 실행기로 바꾼 테스트 설정) |
-| AC7, AC8, AC9 | `analysis/usage/FileExplanationLimitTest` (20개 429·상태 그대로, FAILED 제외, 어제 경계, exempt 100, PENDING 재요청 202·호출 0, 같은 파일 두 스레드 호출 1회, 서로 다른 분석 두 스레드 202 1·429 1, ai-usage 세 번째 항목) | 통합 |
-| AC10 | `analysis/AnalysisRecoveryTest#F28b_AC10_*` | 통합 |
+| AC3~AC6 | `analysis/FileExplainRequestApiTest#AC3~AC6_*` (작업은 가짜: 202·PENDING·작업 1회, 다시 요청, 401·404·409·LLM 0회), `analysis/FileExplainJobTest#AC3~AC5_*` (mock LLM으로 저장·DONE, explainedFileCount +1, 형식 오류·LLM 실패 FAILED), `analysis/FileExplainQueueFullTest#AC5_*` (실행기 거절 → 커밋 뒤 FAILED 저장), `analysis/explain/FileExplainLauncherTest` (단위) | 통합·단위 |
+| AC7, AC8, AC9 | `analysis/FileExplainRequestApiTest#AC7~AC9_*` (실제 DELETE 뒤 사용량에서 빠짐, 20개 429·상태 그대로, FAILED 제외, 어제 경계, exempt 100, PENDING 재요청 202·호출 0, 같은 파일 두 스레드 호출 1회, 서로 다른 분석 두 스레드 202 1·429 1, ai-usage 세 번째 항목) | 통합 |
+| AC10 | `analysis/FileExplainJobTest#AC10_*` (`AnalysisRecovery.recover()`) | 통합 |
 | AC11 | `components/analysis/__tests__/AnalysisFilesTab.spec.js` (접힘·처음 펼칠 때 1회 조회, 필터, 레이어 라벨, 설명 있음 배지, 에러·다시 시도, null 개수면 영역 없음) | Vitest |
 | AC12, AC13 | 같은 파일 또는 `FileExplainRequest.spec.js` (주인/남, 남은 13·0, 조회 실패 숨김, 202 → 폴링 → DONE 반영·목록 갱신, FAILED 다시 시도, 409·429 메시지, 처음부터 PENDING이면 폴링, aiUsage refresh) | Vitest (fake timers) |
 | AC14 | `components/usage/__tests__/AiUsagePanel.spec.js` (파일 설명 라벨) | Vitest |
@@ -219,9 +221,9 @@ ALTER TABLE analysis_files
 - [x] BE 구현 (green, 관련 60개)
 - [x] FE 구현 (green, 전체 1,734개)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, conventions 3절 `ANALYSIS_009~011`
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 SC-07 파일 탭·SC-04, 요구사항 정의서 F-28b, ERD `analysis_files` 두 열, CODEOWNERS 새 파일)
+- [x] contract-checker 통과 (설명 문구 3건 반영)
+- [x] ui-verifier 통과 (2회, 1280·375·다크, 콘솔 에러 0. 상세 sticky·모바일 상세 스크롤 반영)
+- [x] reviewer 지적 사항 반영 (반드시 3: markFailed REQUIRES_NEW·삭제 시 사용량 문서화·openapi 재생성, 권장 5: 폴링 404 멈춤·라이브 영역·ERD·F-26a spec·spec 8절)
+- [x] 산출물 반영 (화면 설계서 SC-07 파일 탭·SC-04 + 스크린샷, 요구사항 정의서 F-28b·NF-07, ERD `analysis_files` 두 열·V30, CODEOWNERS는 새 파일이 기존 A 경로라 변경 없음)
 - [ ] PR CI 초록
 - [ ] 상태 DONE

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -258,18 +259,25 @@ class FileExplainRequestApiTest extends AnalysisTestSupport {
         explain(id2, file2, u2).andExpect(status().isAccepted());
     }
 
+    /**
+     * 분석을 삭제하면 파일 행이 지워져 그 분석의 요청은 사용량에서 빠진다 (reviewer 지적 → 12-03 사용자 선택: 받아들이고 문서화). 실제 삭제 API를
+     * 거친다.
+     */
     @Test
-    void AC7_삭제한_분석의_요청도_센다() throws Exception {
+    void AC7_분석을_삭제하면_그_분석의_요청은_사용량에서_빠진다() throws Exception {
         long userId = createUser("f28bac7d", "JUNIOR");
         long deleted = doneAnalysis(userId);
         requested(deleted, "DONE", 20, now());
-        jdbc.update("UPDATE analyses SET deleted_at = NOW() WHERE id = ?", deleted);
         long id = doneAnalysis(userId);
         long fileId = insertFile(id, "src/A.java", false, null);
+        explain(id, fileId, userId).andExpect(status().isTooManyRequests());
 
-        explain(id, fileId, userId)
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("ANALYSIS_011"));
+        mockMvc.perform(
+                        delete("/api/analyses/{id}", deleted)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isNoContent());
+
+        explain(id, fileId, userId).andExpect(status().isAccepted());
     }
 
     @Test

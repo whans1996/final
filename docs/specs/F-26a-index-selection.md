@@ -43,7 +43,7 @@ API 경로·요청·응답 형식은 바뀌지 않는다. 동작만 달라진다
 | API | 바뀌는 점 |
 |---|---|
 | `GET /api/analyses/{id}/files` | `selected = TRUE` 파일만 (AC8). 지금과 같은 30개 이하 |
-| `GET /api/analyses/{id}/files/{fileId}` | 선별되지 않은 파일이면 `ANALYSIS_001` (AC8) |
+| `GET /api/analyses/{id}/files/{fileId}` | 선별되지 않은 파일이면 `ANALYSIS_001` (AC8). **F-28b AC2가 선별 밖 파일도 200으로 바꿨다 (12-03)** |
 | `GET /api/analyses/{id}/structure` | 선별 파일만으로 그린다 (지금과 같음) |
 | `GET /api/analyses/{id}/status` | `ANALYSIS_413`은 이제 아카이브 크기 초과(업로드·URL)에서만 나온다. `errorCode` enum과 Swagger 설명 문구를 고친다 |
 
@@ -137,7 +137,7 @@ ALTER TABLE analyses
 ### 5.5 저장·조회 (`AnalysisService`, `AnalysisMapper.xml`)
 
 - `select` 단계: 인덱스 전체에 `SecretRedactor.redact`를 적용해 저장한다. `insertFiles`는 100행 또는 content 400만 자 중 먼저 닿는 쪽에서 나눠 INSERT한다 (MySQL `max_allowed_packet` 대비). `analyses.indexed_files`·`dropped_files`를 같은 트랜잭션에서 적는다.
-- `findFiles`·`findFileSummaries`·`findFile`에 `AND selected = TRUE`를 붙인다. 하위 단계(설명·개념·퀴즈·흐름·구조)는 코드를 바꾸지 않아도 선별만 본다 (AC8).
+- `findFiles`·`findFileSummaries`·`findFile`에 `AND selected = TRUE`를 붙인다 (F-28b가 `findFile`에서 빼고 `findFileSummaries`는 `selected` 인자로 바꿨다). 하위 단계(설명·개념·퀴즈·흐름·구조)는 코드를 바꾸지 않아도 선별만 본다 (AC8).
 - 새 `findIndexFiles(analysisId)`(인덱스 전체, content는 루트 README만)는 개요 입력(README·파일 목록)에서만 쓴다. F-28·F-33은 내용이 필요하면 별도 조회를 둔다.
 
 ### 5.6 개요 입력 (`explain/ExplainPrompts.overviewInput`, `OverviewExplainer`)

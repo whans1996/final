@@ -44,7 +44,11 @@ const groups = computed(() => groupByLayer(files.value))
 const unselectedList = ref(null)
 
 /** 요청 설명이 끝나면 상세·목록 항목을 고친다 (F-28b AC13). */
+// 설명이 끝나면 스크린 리더에 알린다 (요청 영역은 설명이 생기면 사라진다, reviewer 권장)
+const explainNotice = ref('')
+
 function onExplained(updated) {
+  explainNotice.value = updated.explainStatus === 'DONE' ? 'AI 설명을 받았어요.' : ''
   if (file.value?.id === updated.id) file.value = { ...file.value, ...updated }
   const index = files.value.findIndex((f) => f.id === updated.id)
   if (index !== -1) {
@@ -75,8 +79,33 @@ async function loadFiles() {
   }
 }
 
+// 목록에서 고른 파일의 상세로 스크롤한다 (F-28b ui 점검). 1024px 미만은 상세가 긴 목록 아래에 있어 누른 뒤 보이지 않는다.
+// 1024px 이상은 상세가 화면에 붙어 있으므로(sticky) 스크롤하지 않는다. 주소로 바로 들어온 경우(면접 근거 등)는 건드리지 않는다.
+const detailRoot = ref(null)
+let scrollAfterLoad = false
+
+function isWide() {
+  return (
+    typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches === true
+  )
+}
+
+function scrollToDetail() {
+  if (!isWide()) detailRoot.value?.scrollIntoView?.({ block: 'start' })
+}
+
+function selectFromList(id) {
+  if (id === props.selectedFileId) {
+    scrollToDetail()
+    return
+  }
+  scrollAfterLoad = true
+  emit('select', id)
+}
+
 async function loadFile() {
   const fileId = props.selectedFileId
+  explainNotice.value = ''
   const request = fileLatest.begin()
   file.value = null
   fileError.value = ''
@@ -88,9 +117,17 @@ async function loadFile() {
   fileLoading.value = true
   try {
     const result = await fetchAnalysisFile(props.analysisId, fileId)
-    if (request.isCurrent()) file.value = result
+    if (request.isCurrent()) {
+      file.value = result
+      if (scrollAfterLoad) {
+        scrollAfterLoad = false
+        await nextTick()
+        scrollToDetail()
+      }
+    }
   } catch (error) {
     if (!request.isCurrent()) return
+    scrollAfterLoad = false
     if (errorCode(error) === 'ANALYSIS_001') fileNotFound.value = true
     else fileError.value = errorMessage(error)
   } finally {
@@ -156,7 +193,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
                 "
                 :data-file-id="item.id"
                 :aria-current="item.id === selectedFileId ? 'true' : undefined"
-                @click="emit('select', item.id)"
+                @click="selectFromList(item.id)"
               >
                 <FilePath class="text-sm wrap-anywhere" :path="item.path" />
                 <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
@@ -171,11 +208,16 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         :analysis-id="analysisId"
         :count="unselectedCount"
         :selected-file-id="selectedFileId"
-        @select="emit('select', $event)"
+        @select="selectFromList"
       />
     </nav>
 
-    <article class="flex min-w-0 flex-col gap-4" data-section="file-detail">
+    <article
+      ref="detailRoot"
+      class="flex min-w-0 scroll-mt-16 flex-col gap-4 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto"
+      data-section="file-detail"
+    >
+      <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
       <p v-if="selectedFileId == null" class="text-text-muted">
         목록에서 파일을 고르면 설명과 코드를 보여 줍니다.
       </p>

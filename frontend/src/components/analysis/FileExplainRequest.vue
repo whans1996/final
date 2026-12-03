@@ -5,7 +5,7 @@
 // 부모는 파일이 바뀔 때 :key로 이 컴포넌트를 새로 만든다 (폴링·에러 상태를 넘기지 않는다).
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFile, requestFileExplanation } from '@/api/analyses'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
@@ -28,6 +28,16 @@ const error = ref('')
 const remainingId = `ai-remaining-file-${props.file.id}`
 const exhausted = computed(() => aiUsage.isExhausted('FILE_EXPLANATION'))
 const pending = computed(() => status.value === 'PENDING')
+// 분석·파일이 그사이 지워져 확인할 수 없음 (404). 폴링을 멈추고 버튼도 숨긴다 (reviewer 권장)
+const GONE = 'GONE'
+const GONE_CODES = ['ANALYSIS_404', 'ANALYSIS_001']
+// 상태 문구는 늘 있는 라이브 영역 하나에서 글만 바꾼다: PENDING → FAILED가 되어도 스크린 리더가 알린다 (reviewer 권장)
+const STATUS_TEXT = {
+  PENDING: 'AI가 이 파일을 설명하는 중이에요…',
+  FAILED: '설명을 만들지 못했어요.',
+  [GONE]: '파일을 찾을 수 없어 확인을 멈췄어요. 화면을 새로 고쳐 주세요.',
+}
+const statusText = computed(() => STATUS_TEXT[status.value] ?? '')
 
 const polling = usePolling(
   async (isCurrent) => {
@@ -39,9 +49,14 @@ const polling = usePolling(
       aiUsage.refresh()
       emit('explained', result)
       return false
-    } catch {
-      // 일시적인 조회 실패는 다음 주기에 다시 본다
-      return isCurrent()
+    } catch (e) {
+      if (!isCurrent()) return false
+      if (GONE_CODES.includes(errorCode(e))) {
+        status.value = GONE
+        return false
+      }
+      // 그 밖의 일시적인 조회 실패는 다음 주기에 다시 본다
+      return true
     }
   },
   { interval: POLL_MS },
@@ -71,13 +86,15 @@ onMounted(() => {
 
 <template>
   <div class="flex flex-col items-start gap-2" data-section="file-explain-request">
-    <p v-if="pending" class="m-0 text-text-muted" role="status" data-state="pending">
-      AI가 이 파일을 설명하는 중이에요…
+    <p
+      class="m-0"
+      :class="status === 'PENDING' ? 'text-text-muted' : 'text-danger'"
+      role="status"
+      :data-state="status ? status.toLowerCase() : undefined"
+    >
+      {{ statusText }}
     </p>
-    <template v-else>
-      <p v-if="status === 'FAILED'" class="m-0 text-danger" data-state="failed">
-        설명을 만들지 못했어요.
-      </p>
+    <template v-if="!pending && status !== GONE">
       <BaseButton
         size="sm"
         :loading="sending"

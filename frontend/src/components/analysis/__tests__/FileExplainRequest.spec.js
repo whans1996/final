@@ -168,6 +168,34 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     expect(wrapper.find('[data-state="error"]').text()).toBe('이미 설명이 있는 파일입니다.')
   })
 
+  it('AC13 확인 중 파일·분석이 지워져 404면 폴링을 멈추고 안내한다 (리뷰 반영)', async () => {
+    analysesApi.fetchAnalysisFile.mockRejectedValue(
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+    )
+    const wrapper = await mountRequest({ explainStatus: 'PENDING' })
+
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-state="gone"]').text()).toContain(
+      '파일을 찾을 수 없어 확인을 멈췄어요.',
+    )
+    expect(button(wrapper).exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC13 상태 문구는 같은 라이브 영역에서 바뀐다 (리뷰 반영, 접근성)', async () => {
+    analysesApi.fetchAnalysisFile
+      .mockResolvedValueOnce(file({ explainStatus: 'PENDING' }))
+      .mockResolvedValue(file({ explainStatus: 'FAILED' }))
+    const wrapper = await mountRequest({ explainStatus: 'PENDING' })
+    const live = wrapper.find('[role="status"]')
+    expect(live.text()).toBe('AI가 이 파일을 설명하는 중이에요…')
+
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(wrapper.find('[role="status"]').element).toBe(live.element)
+    expect(live.text()).toBe('설명을 만들지 못했어요.')
+  })
+
   it('AC13 화면을 떠나면 폴링을 멈춘다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ explainStatus: 'PENDING' }))
     const wrapper = await mountRequest({ explainStatus: 'PENDING' })

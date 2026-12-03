@@ -538,7 +538,7 @@
             "type" : "string"
           },
           "items" : {
-            "description" : "종류별 사용량 (분석 → 면접 피드백 순)",
+            "description" : "종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순)",
             "items" : {
               "$ref" : "#/components/schemas/Item"
             },

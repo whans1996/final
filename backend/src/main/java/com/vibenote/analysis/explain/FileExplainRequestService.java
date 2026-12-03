@@ -15,6 +15,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -87,8 +88,11 @@ public class FileExplainRequestService {
                 explanation.commonMisconception());
     }
 
-    /** PENDING이면 FAILED (AC5). */
-    @Transactional
+    /**
+     * PENDING이면 FAILED (AC5). 실행기가 거절할 때 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다 (끝난 요청 트랜잭션에
+     * 참여하면 커밋되지 않는다, reviewer 지적).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long fileId) {
         analysisMapper.failFileExplain(fileId);
     }
