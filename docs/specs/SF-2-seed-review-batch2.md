@@ -242,7 +242,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | vue/provide-inject | 그 밖 (SF-1 이어 봄) | - | ○ | ○ | ○ | ○ | SF-1 뒤 "AI가 자주 써요" 한 줄 지움(개선). 고칠 것 없음 |
 
 > 카테고리별 (12-03, 표본 50장 = SF-1 이어 씀 19 + 새로 읽음 31): java ○2△5✕0 · spring ○1△5✕0 · web ○2△2✕0 · security ○2△2✕0 · mybatis ○1△2✕0 · vue ○1△3✕0 · database ○1△2✕0 · javascript ○0△3✕0 · tooling ○0△3✕0 · typescript ○1△2✕0 · react ○1△4✕0 · cs ○2△3✕0
-> 표본 전체 50장: ○ 14 · △ 36 · ✕ 0 → 이해됨 비율 14/50 = 28% (△를 고친 뒤 49/50 = 98%. 남은 1장은 spring/testcontainers의 junior neo4j 코드 ↔ MySQL 예제, SF-1 이어 씀). 새로 읽은 31장만 보면 ○ 2 · △ 29 (고친 뒤 31/31). △의 대부분은 beginner 용어 누락·senior 되풀이·본문 ↔ 예제 이름 불일치였고, 사실 오류는 web/problem-detail(메시지 코드 규칙)·database/subquery(ANY·ALL → MAX·MIN 대체)·vue/v-html-sanitize(정화를 안전한 경우로 끼움)·cs/websocket(TCP 닫는 쪽)·typescript/declaration-files(예제가 모듈이 됨)였다.
+> 표본 전체 50장: ○ 14 · △ 36 · ✕ 0 → 이해됨 비율 14/50 = 28% (△를 고친 뒤 49/50 = 98%. 남은 1장은 spring/testcontainers의 junior neo4j 코드 ↔ MySQL 예제, SF-1 이어 씀). 새로 읽은 31장만 보면 ○ 3 · △ 28 (고친 뒤 31/31). △의 대부분은 beginner 용어 누락·senior 되풀이·본문 ↔ 예제 이름 불일치였고, 사실 오류는 web/problem-detail(메시지 코드 규칙)·database/subquery(ANY·ALL → MAX·MIN 대체)·vue/v-html-sanitize(정화를 안전한 경우로 끼움)·cs/websocket(TCP 닫는 쪽)·typescript/declaration-files(예제가 모듈이 됨)였다.
 > **SF-1 ✕ 4장: 모두 풀림** (K-3d AC9로 A가 다시 쓴 뒤 B 판정 ✕ 없음). dns·filter-interceptor·composables는 △를 B가 고쳐 ○, n-plus-one은 ○. 수준 칸은 작업표 AI 메모를 B가 읽고 받아들인 것이다 (9절 위험 ③).
 
 ## 부록 C. 결과 요약
@@ -309,7 +309,7 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 ### C-3. 알려진 한계 (미확인·판정 낡음)
 
 - **② 미확인 183문장**: 판정기가 근거 없음으로 본 문장 중 AI 작업표가 `근거 찾음`으로 보고 B가 직접 열지 않은 것 (새로 본 11장 128 + SF-1 이어 쓴 gpt 4장 55). 같은 계열 모델이 찾은 근거라 사람 확인으로 적지 않는다.
-- **판정 낡음 39장**: C-2의 39장 (SF-2가 고친 카드 39 = `seed-check` 낡음 39, ③ 판정 결과가 없던 카드 0, 예제만 바꾼 카드 0 → AC10 일치). SF-2 뒤 판정 항목이 없어 다시 판정하지 않는다.
+- **판정 낡음 39장**: C-2의 39장 (SF-2가 고친 카드 39 = `seed-check` 낡음 39, ③ 판정 결과가 없던 카드 0, 예제만 바꾼 카드 0 → AC10 일치. 부록 A 머리의 "③ 판정 결과가 없는 카드" 판정 실패 3장도 `source-check.json`에 cardHash가 있어 `seed-check`가 낡음으로 세므로 빼는 수에 넣지 않는다). SF-2 뒤 판정 항목이 없어 다시 판정하지 않는다.
 - **reference 한계**: cs/dns의 `dig` 사용법은 DS-01 어디에도 문서가 없어 본문에서 지우고 예제 주석으로만 남겼다. cs/dns·web/filter-interceptor는 reference 한 페이지에 핵심 내용이 없어(#332) 근거를 같은 호스트의 다른 페이지(RFC 1034·1035, Spring MVC Interception)에서 찾았다.
 - **남은 표본 △ 1장**: spring/testcontainers의 junior neo4j 코드(공식 문서 예) ↔ MySQL 예제 (SF-1 부록 C (2)에서 넘긴 것. SF-2는 SF-1 판정을 이어 씀).
 - 못 읽은 카드: 없음 (확인 대상 72장 모두 판정).
