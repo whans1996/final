@@ -2,24 +2,24 @@
 name: 페이징 쿼리 (LIMIT·OFFSET과 COUNT)
 category: mybatis
 difficulty: JUNIOR
-reference: https://dev.mysql.com/doc/refman/8.4/en/select.html
+reference: https://mybatis.org/mybatis-3/ko/sqlmap-xml.html
 ---
 
 ## summary
 
-목록 API는 한 번에 일부만 돌려준다. MySQL에서는 LIMIT·OFFSET으로 한 페이지를 가져오고, 같은 조건의 COUNT(*)로 전체 개수를 구해 페이지 정보를 만든다.
+목록 API는 보통 한 번에 일부만 돌려준다. MySQL에서는 보통 LIMIT·OFFSET으로 한 페이지를 가져오고, 같은 조건의 COUNT(*)로 전체 개수를 구해 페이지 정보를 만든다.
 
 ## body
 
 ## 핵심
 - `OFFSET = (page - 1) * size`. 페이지 번호 계산은 Java(DTO)에서 하고 SQL에는 값만 넘긴다.
 - 목록 쿼리와 COUNT 쿼리는 **같은 WHERE 조건**을 써야 한다. `<sql>` 조각으로 공유하면 어긋나지 않는다.
-- 정렬(`ORDER BY`)이 없으면 페이지마다 순서가 달라져 중복·누락이 생긴다. 고유 키(id)를 마지막 정렬 기준으로 넣는다.
-- size에 상한(예: 100)을 둔다.
+- 페이지마다 같은 순서로 나오게 하려면 `ORDER BY`를 두고 고유 키(id)를 마지막 정렬 기준으로 넣는 편이 좋다.
+- size에는 상한(예: 100)을 두기를 권한다.
 
 ## 주의
-- OFFSET이 크면(뒤쪽 페이지) DB가 앞의 행을 모두 읽고 버리므로 느려진다. 무한 스크롤처럼 끝없이 넘기는 화면은 "마지막으로 본 id 다음부터"(커서 방식)를 쓴다.
-- 정렬 컬럼을 사용자 입력으로 받을 때 `${}`를 쓰지 말고 `<choose>`나 enum 화이트리스트로 고른다.
+- OFFSET이 큰 뒤쪽 페이지는 느려지기 쉽다. 무한 스크롤처럼 끝없이 넘기는 화면은 "마지막으로 본 id 다음부터"(커서 방식)로 가져오는 편이 좋다.
+- 정렬 컬럼을 사용자 입력으로 받을 때는 `${}` 대신 `<choose>`나 enum 화이트리스트로 고른다. `${}`는 문자열을 바꾸거나 이스케이프하지 않고 그대로 넣기 때문이다.
 
 ## summary-beginner
 
@@ -43,14 +43,14 @@ reference: https://dev.mysql.com/doc/refman/8.4/en/select.html
 - **COUNT(\*)**: 조건에 맞는 행이 모두 몇 개인지 세는 SQL이에요.
 - **SQL 조각**: 여러 SQL에서 똑같이 쓰는 부분을 한 번만 적어 두고 불러 쓰는 것이에요.
 
-목록 API, 검색 결과 화면, 관리자 표 화면을 만들 때 AI 코드에서 거의 항상 보게 되는 모양이에요. 목록 쿼리와 개수 쿼리의 조건이 서로 같은지 꼭 비교해 보세요.
+목록 API, 검색 결과 화면, 관리자 표 화면을 만들 때 이런 모양을 만나게 돼요. 목록 쿼리와 개수 쿼리의 조건이 서로 같은지 꼭 비교해 보세요.
 
 ## body-junior
 
 ## 핵심
 - `<sql id="searchWhere">`로 다른 구문에서 재사용할 SQL 조각을 정의하고, 목록·COUNT 구문에서 `<include refid="searchWhere"/>`로 넣는다.
-- `#{size}`·`#{offset}`은 PreparedStatement 파라미터(`?`)로 바인딩된다. 숫자 같은 단순 타입이면 그 값 전체가 자리에 들어간다.
-- 정렬 대상 칼럼처럼 SQL 구조가 바뀌는 부분에 `${}`를 쓰면 값이 그대로 SQL에 들어간다. 사용자 입력이면 SQL 주입 위험이 있다.
+- `#{size}`·`#{offset}`은 PreparedStatement 파라미터(`?`)로 바인딩된다. 예제처럼 검색 조건 객체를 넘기면 그 객체의 `size`·`offset` 프로퍼티 값이 들어가고, Integer 같은 단순 타입 하나를 넘기면 프로퍼티가 없으므로 파라미터 전체가 그 자리에 들어간다.
+- 정렬 대상 칼럼처럼 SQL 구조가 바뀌는 부분에 `${}`를 쓰면 MyBatis는 문자열을 바꾸거나 이스케이프하지 않고 그대로 SQL에 넣는다. 사용자 입력이면 SQL 주입 위험이 있다.
 
 ## 순서
 1. 서비스가 페이지 번호와 크기로 offset을 계산해 검색 조건 객체에 담는다.
@@ -67,14 +67,14 @@ offset 계산을 SQL 밖에서 하는 이유는 SQL에는 값만 바인딩하는
 ## body-senior
 
 ## 설계 의도
-MyBatis는 페이징 전용 문법을 두지 않고 SQL을 그대로 쓰게 한다. 대신 `<sql>` 조각을 로딩 시점에 정적으로 끼워 넣는 재사용 수단을 준다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
+이 카드의 방식은 페이징을 SQL(LIMIT·OFFSET)로 직접 쓰고, 반복되는 부분은 MyBatis `<sql>` 조각으로 재사용한다. `<sql>` 조각은 로딩 시점에 정적으로 포함된다. 조각 안의 프로퍼티 값은 포함하는 쪽마다 달라질 수 있어서, 같은 WHERE를 목록과 COUNT에서 공유하면서도 일부를 바꿔 쓸 수 있다.
 
 ## 포기한 것
-SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 databaseId가 없는 쪽이 무시된다.
+SQL을 직접 쓰는 만큼 DB 방언(MySQL의 LIMIT·OFFSET 등)을 매퍼가 그대로 떠안는다. DB를 여러 개 지원해야 하면 databaseIdProvider를 설정하고 구문별 `databaseId`로 나누는 방법이 있다. 같은 구문에 databaseId가 있는 것과 없는 것이 함께 있으면 뒤에 말한 쪽, 곧 databaseId가 없는 구문이 무시된다.
 
 ## 다른 선택지와 위험
 - 정렬을 `${}`로 바꾸는 것은 빠른 방법이지만, 문서가 경고하듯 사용자 입력을 그대로 넘기면 SQL 주입에 노출된다.
-- 목록 구문에 `<cache>`를 켜면 캐시가 네임스페이스에 묶이고, flushInterval이 없으면 구문이 호출될 때만 지워진다. 자주 바뀌는 목록에 캐시를 붙일 때는 이 동작을 먼저 확인한다.
+- 매퍼 파일에 `<cache>`를 켜면 캐시가 그 네임스페이스에 묶여 select 결과가 캐시되고, insert·update·delete 구문이 캐시를 지운다. flushInterval을 두지 않으면 주기적으로 지우지 않고 구문이 호출될 때만 지운다. 자주 바뀌는 목록에 캐시를 붙일 때는 이 동작을 먼저 확인하기를 권한다.
 - 오래 걸리는 COUNT가 걱정되면 구문의 `timeout`으로 최대 대기 시간을 둘 수 있다. 다만 드라이버에 따라 지원되지 않을 수 있다.
 
 ## example

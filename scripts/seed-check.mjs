@@ -130,7 +130,7 @@ if (storeError) {
 } else if (source.absent) {
   skipped.push(`③ 출처 대조: ${rel(sourceFile)} 없음 → cd backend && LLM_PROVIDER=gms ./gradlew seedSource (사람 요청 시만)`);
 }
-const sourceLine = `③ 출처 대조: 판정 ${source.totals.judged} · 플래그 ${source.totals.flagged} · 낡음 ${source.totals.stale} · 판정 없음 ${source.totals.missing}`;
+const sourceLine = `③ 출처 대조: 판정 ${source.totals.judged} · 플래그 ${source.totals.flagged} · 낡음 ${source.totals.stale} · 판정 없음 ${source.totals.missing}${source.totals.saved ? ` · 저장본 ${source.totals.saved}` : ''}`;
 const verdicts = verdictLine(source.totals.verdicts);
 // 이해도 표본 (SF-1이 볼 카드. 플래그 여부는 ③ 플래그 목록과 같다)
 const sample = pickSample(cards, new Set(source.flags.map((f) => f.key)));

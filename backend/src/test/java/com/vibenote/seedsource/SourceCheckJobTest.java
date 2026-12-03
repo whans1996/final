@@ -531,6 +531,61 @@ class SourceCheckJobTest {
     }
 
     @Test
+    void K3d_AC5_저장본으로_열면_open_via가_saved로_남고_직접_받으면_없다() throws IOException {
+        Function<String, Fetch> savedForA =
+                url -> {
+                    Fetch f = fetch.apply(url);
+                    return PageFetcher.withoutFragment(url).equals(REF_A)
+                            ? new Fetch(true, 403, f.finalUrl(), f.html(), null, "saved")
+                            : f;
+                };
+
+        new SourceCheckJob(savedForA, llm, store, pages, log::add)
+                .run(
+                        cards,
+                        new Options(
+                                false,
+                                false,
+                                Integer.MAX_VALUE,
+                                0,
+                                "gpt-4.1-mini",
+                                "2026-12-03",
+                                true));
+
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        assertThat(saved.get("spring/a").open().via()).isEqualTo("saved");
+        assertThat(saved.get("spring/a").open().ok()).isTrue();
+        assertThat(saved.get("spring/b").open().via()).isNull();
+        assertThat(Files.readString(store)).contains("\"via\" : \"saved\"");
+    }
+
+    @Test
+    void K3d_AC6_카드를_준_순서대로_limit장만_판정하고_모델_이름과_토큰_합계를_남긴다() throws IOException {
+        Summary r =
+                run(
+                        List.of(cards.get(1), cards.get(0)),
+                        new Options(
+                                true, false, 1, 0, "gemini-3.5-flash-lite", "2026-12-03", false));
+
+        Map<String, Entry> saved = SourceCheckStore.read(store);
+        assertThat(saved).containsOnlyKeys("spring/b");
+        assertThat(saved.get("spring/b").model()).isEqualTo("gemini-3.5-flash-lite");
+        assertThat(r.judged()).isEqualTo(1);
+        assertThat(r.skippedByLimit()).isEqualTo(1);
+        assertThat(r.calls()).isEqualTo(llmCalls.get());
+        assertThat(r.inputTokens()).isEqualTo(1000L * llmCalls.get());
+        assertThat(r.outputTokens()).isEqualTo(50L * llmCalls.get());
+    }
+
+    @Test
+    void K3d_AC5_via가_없는_옛_결과도_읽는다() throws IOException {
+        run(cards, options());
+
+        assertThat(SourceCheckStore.read(store).get("spring/a").open().via()).isNull();
+        assertThat(Files.readString(store)).doesNotContain("\"via\"");
+    }
+
+    @Test
     void AC11_카드_해시가_Node와_같다() throws IOException {
         Path file = Path.of("src/test/resources/seedsource/hash-card.md");
         SeedCard c =
