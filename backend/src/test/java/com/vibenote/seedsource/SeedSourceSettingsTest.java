@@ -3,6 +3,7 @@ package com.vibenote.seedsource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -82,7 +83,7 @@ class SeedSourceSettingsTest {
 
     @Test
     void AC9_잘못된_값은_실패한다() {
-        assertThatThrownBy(() -> settings(Map.of("seedSource.judge", "gemini")))
+        assertThatThrownBy(() -> settings(Map.of("seedSource.judge", "ollama")))
                 .hasMessageContaining("judge");
         assertThatThrownBy(() -> settings(Map.of("seedSource.limit", "0")))
                 .hasMessageContaining("limit");
@@ -92,5 +93,66 @@ class SeedSourceSettingsTest {
     void AC9_값_없이_준_force도_다시_판정이다() {
         assertThat(settings(Map.of("seedSource.force", "")).force()).isTrue();
         assertThat(settings(Map.of("seedSource.force", "false")).force()).isFalse();
+    }
+
+    private static SeedCard c(String path) {
+        return SeedCard.parse(path, "---\ncategory: " + path.split("/")[0] + "\n---\n");
+    }
+
+    @Test
+    void K3d_AC6_judge_gemini면_판정하고_LLM_PROVIDER를_보지_않는다() {
+        SeedSourceSettings s =
+                settings(Map.of("seedSource.judge", "gemini", "seedSource.cards", "spring/aop"));
+
+        assertThat(s.judge()).isTrue();
+        assertThat(s.judgeWith()).isEqualTo("gemini");
+        s.requireProvider("mock");
+        s.requireProvider(null);
+    }
+
+    @Test
+    void K3d_AC6_judge_gms는_지금처럼_공급자가_gms여야_한다() {
+        assertThat(settings(Map.of()).judgeWith()).isEqualTo("gms");
+        assertThat(settings(Map.of("seedSource.judge", "none")).judgeWith()).isNull();
+        assertThatThrownBy(() -> settings(Map.of()).requireProvider("gemini"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void K3d_AC6_cards는_목록만_주어진_순서대로_고른다() {
+        SeedSourceSettings s =
+                settings(Map.of("seedSource.cards", " vue/ref , spring/aop,java/record "));
+        List<SeedCard> all =
+                List.of(c("java/record"), c("spring/aop"), c("spring/tx"), c("vue/ref"));
+
+        assertThat(s.select(all))
+                .extracting(SeedCard::path)
+                .containsExactly("vue/ref", "spring/aop", "java/record");
+        assertThat(s.isFullRun()).isFalse();
+    }
+
+    @Test
+    void K3d_AC6_cards에_없는_경로가_있으면_시작_전에_실패한다() {
+        SeedSourceSettings s = settings(Map.of("seedSource.cards", "spring/aop,spring/nope"));
+
+        assertThatThrownBy(() -> s.select(List.of(c("spring/aop"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("spring/nope");
+    }
+
+    @Test
+    void K3d_AC6_cards가_없으면_select는_지금처럼_거른다() {
+        SeedSourceSettings s = settings(Map.of("seedSource.category", "spring"));
+
+        assertThat(s.select(List.of(c("java/record"), c("spring/aop"))))
+                .extracting(SeedCard::path)
+                .containsExactly("spring/aop");
+    }
+
+    @Test
+    void K3d_AC6_gemini로_전체를_판정하려면_시작_전에_실패한다() {
+        assertThatThrownBy(() -> settings(Map.of("seedSource.judge", "gemini")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("-Pcards");
     }
 }

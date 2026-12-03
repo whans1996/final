@@ -188,11 +188,11 @@ class SeedConceptsTest extends IntegrationTestBase {
     }
 
     /**
-     * K-3c AC7: 시드 1차 145장과 카테고리별 장수 (java 16 · spring 22 · web 15 · vue 14 · mybatis 12 · security
-     * 12 · 새 6종 각 9).
+     * K-3d AC1: 시드 2차 200장, 모든 카테고리 12장 이상 (K-3c AC7 145장에서 +55: 새 6종 각 +3 바닥 + 빈도·NCS 빈칸 37장, spec
+     * 부록 A).
      */
     @Test
-    void K3c_AC7_시드는_145장이고_카테고리별_장수가_맞다() {
+    void K3d_AC1_시드는_200장이고_카테고리마다_12장_이상이다() {
         Map<String, Integer> counts = new HashMap<>();
         jdbc.queryForList(
                         "SELECT category, COUNT(*) AS n FROM concepts WHERE source = 'SEED' GROUP"
@@ -206,19 +206,20 @@ class SeedConceptsTest extends IntegrationTestBase {
         assertThat(counts)
                 .containsExactlyInAnyOrderEntriesOf(
                         Map.ofEntries(
-                                Map.entry("java", 16),
-                                Map.entry("spring", 22),
-                                Map.entry("web", 15),
-                                Map.entry("vue", 14),
-                                Map.entry("mybatis", 12),
-                                Map.entry("security", 12),
-                                Map.entry("database", 9),
-                                Map.entry("javascript", 9),
-                                Map.entry("tooling", 9),
-                                Map.entry("typescript", 9),
-                                Map.entry("react", 9),
-                                Map.entry("cs", 9)));
-        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(145);
+                                Map.entry("java", 23),
+                                Map.entry("spring", 26),
+                                Map.entry("web", 19),
+                                Map.entry("vue", 18),
+                                Map.entry("mybatis", 15),
+                                Map.entry("security", 16),
+                                Map.entry("database", 14),
+                                Map.entry("javascript", 15),
+                                Map.entry("tooling", 13),
+                                Map.entry("typescript", 13),
+                                Map.entry("react", 14),
+                                Map.entry("cs", 14)));
+        assertThat(counts.values()).allSatisfy(n -> assertThat(n).isGreaterThanOrEqualTo(12));
+        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(200);
     }
 
     /** K-3c AC8: 시드 카드는 모두 수준별 요약 3개·본문 3개가 비어 있지 않다 (공통 summary·body는 그대로 있다). */
