@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.interview.InterviewFeedbackSaveService;
 import com.vibenote.interview.InterviewSaveService;
+import com.vibenote.interview.PitchSaveService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -28,18 +29,21 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
     private final FlowService flowService;
     private final InterviewSaveService interviewSaveService;
     private final InterviewFeedbackSaveService feedbackSaveService;
+    private final PitchSaveService pitchSaveService;
 
     public AnalysisRecovery(
             AnalysisService analysisService,
             AnalysisTempFiles tempFiles,
             FlowService flowService,
             InterviewSaveService interviewSaveService,
-            InterviewFeedbackSaveService feedbackSaveService) {
+            InterviewFeedbackSaveService feedbackSaveService,
+            PitchSaveService pitchSaveService) {
         this.analysisService = analysisService;
         this.tempFiles = tempFiles;
         this.flowService = flowService;
         this.interviewSaveService = interviewSaveService;
         this.feedbackSaveService = feedbackSaveService;
+        this.pitchSaveService = pitchSaveService;
     }
 
     @Override
@@ -68,6 +72,10 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         int answers = feedbackSaveService.failInterrupted();
         if (answers > 0) {
             log.warn("재시작으로 중단된 면접 답 피드백 {}개를 FAILED로 표시함", answers);
+        }
+        int pitches = pitchSaveService.failInterrupted();
+        if (pitches > 0) {
+            log.warn("재시작으로 중단된 소개 자료 {}개를 FAILED로 표시함", pitches);
         }
     }
 }

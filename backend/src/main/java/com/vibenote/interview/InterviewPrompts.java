@@ -371,7 +371,7 @@ public final class InterviewPrompts {
         return escapeDelimiters(out.toString());
     }
 
-    private static String oneLine(String value) {
+    static String oneLine(String value) {
         return value == null ? "" : value.replaceAll("\\R", " ");
     }
 }

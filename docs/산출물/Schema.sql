@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V25
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V28
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -125,6 +125,22 @@ CREATE TABLE `analysis_interviews` (
   UNIQUE KEY `uk_analysis_interviews_analysis` (`analysis_id`),
   KEY `idx_analysis_interviews_status` (`status`),
   CONSTRAINT `fk_analysis_interviews_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_pitches` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `status` varchar(16) NOT NULL COMMENT 'PENDING·DONE·FAILED (I-2). 행이 없으면 NONE',
+  `error_code` varchar(30) DEFAULT NULL,
+  `regenerations` int NOT NULL DEFAULT '0' COMMENT 'DONE 다시 만들기 사용 수',
+  `content` json DEFAULT NULL COMMENT '{shortScript, longScript, techChoices[{name, role, alternatives[], tradeoff, evidence[{fileId, path, startLine, endLine}], conceptIds[]}]} (DONE만)',
+  `generated_at` datetime DEFAULT NULL COMMENT '마지막으로 DONE이 된 시각',
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_analysis_pitches_analysis` (`analysis_id`),
+  KEY `idx_analysis_pitches_status` (`status`),
+  CONSTRAINT `fk_analysis_pitches_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `challenge_participants` (
@@ -465,12 +481,14 @@ CREATE TABLE `review_plans` (
   `concept_id` bigint NOT NULL,
   `plan_date` date NOT NULL,
   `status` enum('TODO','DONE') NOT NULL DEFAULT 'TODO',
-  `reason` enum('WRONG','WISH','MANUAL','INTERVIEW') NOT NULL,
+  `reason` enum('WRONG','WISH','MANUAL','INTERVIEW','NCS') NOT NULL,
   `done_at` datetime DEFAULT NULL,
   `done_via` enum('CHECK','QUIZ') DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `todo_concept_id` bigint GENERATED ALWAYS AS (if((`status` = _utf8mb4'TODO'),`concept_id`,NULL)) VIRTUAL COMMENT 'TODO일 때만 concept_id (회원·카드당 TODO 하나, #329)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_review_plans_user_concept_date` (`user_id`,`concept_id`,`plan_date`),
+  UNIQUE KEY `uk_review_plans_one_todo` (`user_id`,`todo_concept_id`),
   KEY `idx_review_plans_user_date` (`user_id`,`plan_date`),
   KEY `idx_review_plans_concept` (`concept_id`),
   CONSTRAINT `fk_review_plans_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,

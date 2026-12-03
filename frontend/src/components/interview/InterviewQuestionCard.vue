@@ -5,9 +5,8 @@
 // analysisId를 받아 분석 상세 경로로 보낸다.
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
-import FilePath from '@/components/analysis/FilePath.vue'
+import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 
 const props = defineProps({
@@ -19,14 +18,6 @@ defineEmits(['answers-change'])
 
 const open = ref(false)
 const pointsId = `interview-points-${props.question.id}`
-
-function evidenceTo(evidence) {
-  return {
-    name: 'analysis-detail',
-    params: { id: props.analysisId },
-    query: { tab: 'files', file: String(evidence.fileId), lines: formatLines(evidence) },
-  }
-}
 </script>
 
 <template>
@@ -39,20 +30,7 @@ function evidenceTo(evidence) {
       <span class="min-w-0 wrap-anywhere">{{ question.question }}</span>
     </h4>
 
-    <div class="flex flex-wrap items-center gap-2" data-section="evidence">
-      <span class="text-sm text-text-muted">근거</span>
-      <RouterLink
-        v-for="(evidence, index) in question.evidence"
-        :key="index"
-        :to="evidenceTo(evidence)"
-        class="inline max-w-full rounded-sm border border-border bg-code-bg px-2 py-0.5 font-mono text-xs text-code-text no-underline box-decoration-clone hover:border-primary"
-        data-evidence
-      >
-        <FilePath :path="evidence.path" /><span class="whitespace-nowrap"
-          >:{{ lineLabel(evidence) }}</span
-        >
-      </RouterLink>
-    </div>
+    <EvidenceLinks :evidence="question.evidence" :analysis-id="analysisId" />
 
     <div v-if="question.concepts.length" class="flex flex-wrap items-center gap-2">
       <span class="text-sm text-text-muted">관련 카드</span>

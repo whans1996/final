@@ -166,6 +166,13 @@ interview:
     evidence-max-lines: 60
     evidence-max-chars: 6000
 
+# 프로젝트 소개 자료 (docs/specs/I-2-project-pitch.md 5절): DONE 다시 만들기 횟수, 저장할 기술 선택 항목 수 범위.
+# 코드 예산은 interview.* 값을 그대로 쓴다
+pitch:
+  max-regenerations: 2
+  min-tech-choices: 2
+  max-tech-choices: 6
+
 # LlmConfig가 provider별로 LlmClient 하나를 조립한다 (docs/specs/F-00-llm-client.md, F-27-gms-provider.md).
 # mock | gms | ollama | gemini. gms는 실패(4xx·5xx·타임아웃·거부·잘림·형식 오류)하면 재시도 없이 ollama(간이 모드)로 폴백한다.
 # gemini는 평가 비교용으로 폴백하지 않는다. GMS·Ollama에는 llm-schemas/<stage>.json으로 출력 형식을 강제한다.

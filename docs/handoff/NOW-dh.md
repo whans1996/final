@@ -3,26 +3,25 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-03 12:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/K-3d-seed-batch2
+갱신: 2026-12-03 16:41 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/I-2-project-pitch
 
 ## 현재 기능
 
-**K-3d 시드 2차 (200장 + MySQL 저장본 대조 + Gemini 판정 이번만)** · 브랜치 `feature/K-3d-seed-batch2` · **PR #334** · spec **DONE** · 로드맵 K-3d 12/03~12/03
+**I-2 소개 스크립트·기술 선택 이유·Markdown 내보내기** · 브랜치 `feature/I-2-project-pitch` · spec **DONE (PR #342)** · **CI 초록 + Codex ✅ ae5dfe3** → 사용자 머지 대기
 
 ## 진행
-- ✅ AC1~AC11, 리뷰 반영 `84bc9b3` (반드시 수정 2·권장 6), CI Frontend·하네스 ✅ (Backend 확인), **Codex ✅ `84bc9b3`** (지적 없음)
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 K-3d 12/03~12/03, 넘겨주기 A→B K-3d → SF-2 12/10 → 12/03, 결정로그 12-03 일정 행, 작업로그
-- Gemini 판정 총 약 $1.90 (기록 토큰), 200장 플래그 28·판정 실패 3 → SF-2 (spec 부록 C)
+- ✅ AC1~AC17, contract-checker 0건, reviewer 반드시 0건(권장 4 + 무시 가능 2 반영 `f053d12`)
+- ✅ Codex 1회차 P2 1건(blob 401 refresh 안 됨) → `ae5dfe3` 공통 `http.js` 인터셉터가 blob 오류 본문을 인증 분기 전에 해석, 2회차 COMPLETE
+- ✅ 완료 표시: 로드맵·WBS·간트 I-2 12/02~12/03, **F-28을 12/09~12/14 → 12/04~12/09로 당김** (같은 트랙 다음, 의존 없음)
+- 이슈로 넘김: #340 CORS 노출 헤더(O-1에서 확인), #341 포트폴리오 Markdown 본문 이스케이프
 
 ## 바로 다음 할 일
-1. 사용자가 GitHub에서 PR #334 머지 (wip 없음, CI 초록 확인 뒤)
-2. 머지 뒤 `/clear` → `/pickup` → `node scripts/roadmap.mjs --next --after K-3d` → 트랙 2 I-2(12/02~12/08) `/spec I-2`
-3. 김준섭이 대신 처리하는 A 영역 이슈 PR들(#323·#324·#329·#294·#321·#250) 리뷰
+1. 사용자가 GitHub에서 PR #342 머지 (Merge commit, wip 없음). 그 전에 상대 PR이 develop에 먼저 머지되면 `git merge origin/develop` → push → CI 재확인 (V28 번호·openapi.json)
+2. 머지 뒤 새 세션 `/pickup` → 다음 항목 **F-28 사용량·한도** (12/04~12/09, 트랙 2) `/spec F-28` (기획서 7절 "AI 한도 (F-28)" 행: 분석 5·면접 피드백 10·오답 해설 20, #113 단계별 진행 표시). `node scripts/branches.mjs F-28`로 중복 확인
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- SF-2(12/10~11, B 행)를 당길지는 B가 정함 → PR #334 댓글로 알림
-- K-3d 뒤 GMS 전체 seedSource 실행은 Gemini 판정 110장을 다시 판정 → `-Pcards`로만
-- follow-up #332(reference 재검토)·#333(빈도 표현 기존 카드), #278 사례 댓글
+- 로컬 BE(8080)·FE(5173)는 이 브랜치로 실행 중, 로컬 DB에 V27·V28 적용됨 → develop(V28 없음)으로 BE를 띄우면 Flyway 검증 실패 가능 (머지 뒤엔 해소)
+- verify all 때 B 영역 `UserProfileView.spec.js` AC9가 부하 중 5초 타임아웃 1회 (단독 16/16, pre-push 통과)

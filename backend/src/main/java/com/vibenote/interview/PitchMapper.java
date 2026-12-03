@@ -1,0 +1,43 @@
+package com.vibenote.interview;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** SQL: resources/mapper/interview/PitchMapper.xml (I-2). */
+@Mapper
+public interface PitchMapper {
+
+    Optional<AnalysisPitch> findByAnalysis(long analysisId);
+
+    Optional<AnalysisPitch> findById(long id);
+
+    /** 생성된 id를 {@code pitch.id}에 채운다. */
+    void insert(AnalysisPitch pitch);
+
+    /** FAILED를 PENDING으로 되돌리고 실패 코드를 비운다. 횟수는 바꾸지 않는다 (AC5). */
+    int resetFailed(@Param("id") long id, @Param("now") LocalDateTime now);
+
+    /** DONE이고 횟수가 남았으면 PENDING으로 바꾸고 횟수를 1 늘린다. 내용은 남긴다 (AC6). 0이면 바꾸지 않았다. */
+    int startRegeneration(
+            @Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
+
+    /** PENDING을 DONE으로 (내용 교체, generated_at = now). 이미 끝났으면 0. */
+    int complete(
+            @Param("id") long id,
+            @Param("content") PitchContent content,
+            @Param("now") LocalDateTime now);
+
+    /** PENDING을 FAILED로 (내용을 지운다). 이미 끝났으면 0. */
+    int markFailed(
+            @Param("id") long id,
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now);
+
+    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). */
+    int failAllPending(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+
+    /** 분석의 소개 자료 행을 지운다 (AC11). */
+    int deleteByAnalysis(long analysisId);
+}
