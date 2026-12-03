@@ -233,6 +233,11 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | javascript/template-literals | 2차 새 카드 | - | ○ | ○ | △ | △ | summary "백틱으로 감싼 문자열"(태그드 템플릿은 문자열이 아닐 수 있음) → "리터럴로 … 문자열을 만들고" · senior "조각을 안전하게 기준으로" → 문서 이유 "이 배열을 키로 결과를 캐시", 다른 선택지 `+`·`String.raw`(되풀이) 지움 → 고친 뒤 ○ · https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Template_literals |
 | react/use-ref | 2차 새 카드 | - | △ | ○ | △ | △ | beginner 용어 state · senior 인과 "React가 모른다 → 그래서 금지" → 금지 이유는 순수 함수 기대로 분리, 초기화 예외 문단 되풀이 줄임 → 고친 뒤 ○ · https://react.dev/reference/react/useRef |
 | react/lazy-suspense | 2차 새 카드 (표본 늘림) | - | △ | ○ | △ | △ | beginner 용어 Suspense · senior 셋째·넷째 문단(junior 되풀이) 지움 · summary-junior "Promise의 `.default`" → "Promise가 이행된 값의 `.default`" → 고친 뒤 ○ · https://react.dev/reference/react/lazy |
+| security/authentication-principal | 그 밖 | - | △ | ○ | △ | △ | body 주의 "AI 코드에서 … 흔하다"(빈도) → "이미 있는 컨텍스트를 고치는 코드를 볼 수 있다" · beginner 용어 JWT, 빠진 `## 언제 보게 되나` 제목 · senior 근거 없는 평가("테스트에서 대체하기 쉽다", "웹 계층에 대한 숨은 의존") 약화 → 고친 뒤 ○ · https://docs.spring.io/spring-security/reference/servlet/authentication/architecture.html#servlet-authentication-securitycontextholder |
+| javascript/es-modules | 그 밖 (SF-1 이어 봄) | - | ○ | ○ | ○ | △ | SF-1 △(예제 경로) 풀림. 공통: summary-senior 대가("최상위 export·웹 서버") ↔ body-senior(콘솔 접근·엄격 모드) → body-senior에 맞춤 · 예제 `import("./chart.js")`에 "views/chart.js (이 예제에는 없음)" 주석 → 고친 뒤 ○ · https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules |
+| tooling/gradle-dependencies | 그 밖 (SF-1 이어 봄) | - | ○ | ○ | △ | △ | senior 위험 "전이 의존성을 직접 쓰면 버전이 바뀔 때 깨진다"(Gradle 문서에 근거 없음) 지움 · summary-senior "클래스패스가 가벼워지고"(평가) → 사실 문장 → 고친 뒤 ○ · https://docs.gradle.org/current/userguide/declaring_dependencies.html |
+| web/request-binding | 그 밖 (SF-1 이어 봄) | - | ○ | ○ | ○ | ○ | SF-1 뒤 빈도 문장 1곳이 권고형으로 바뀜(개선). 고칠 것 없음 |
+| vue/provide-inject | 그 밖 (SF-1 이어 봄) | - | ○ | ○ | ○ | ○ | SF-1 뒤 "AI가 자주 써요" 한 줄 지움(개선). 고칠 것 없음 |
 
 ## 부록 C. 결과 요약
 
@@ -281,5 +286,8 @@ SF-1 spec 3절을 그대로 쓴다 (beginner 용어 풀이·비유·필요성 / 
 | javascript/template-literals | 표본 | summary, body-senior (B) |
 | react/use-ref | 표본 | body-beginner 용어, body-senior (B) |
 | react/lazy-suspense | 표본 | summary-junior, body-beginner 용어, body-senior (B) |
+| security/authentication-principal | 표본 | body 주의, body-beginner 용어·언제 보게 되나, body-senior (B) |
+| javascript/es-modules | 표본 | summary-senior, example 주석 (B) |
+| tooling/gradle-dependencies | 표본 | summary-senior, body-senior 위험 (B) |
 
 ### C-3. 알려진 한계 (미확인·판정 낡음)

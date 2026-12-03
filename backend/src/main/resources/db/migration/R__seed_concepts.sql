@@ -5039,7 +5039,7 @@ if (post.userId() != loginUserId) {
 - 기본 저장 방식은 `ThreadLocal`이라 같은 스레드의 메서드는 인자로 넘기지 않아도 꺼낼 수 있다.
 
 ## 주의
-- AI 코드에서 `SecurityContextHolder.getContext().setAuthentication(auth)`가 흔하다. 공식 문서는 여러 스레드 간 경쟁 상태를 피하려면 새 컨텍스트를 만들어 넣으라고 권한다.
+- `SecurityContextHolder.getContext().setAuthentication(auth)`처럼 이미 있는 컨텍스트를 고치는 코드를 볼 수 있다. 공식 문서는 여러 스레드 간 경쟁 상태를 피하려면 새 컨텍스트를 만들어 넣으라고 권한다.
 - `@AuthenticationPrincipal` 파라미터 타입은 필터가 principal로 넣은 객체 타입과 맞춘다. 필터는 `AuthUser`를 넣었는데 컨트롤러는 `UserDetails`로 받으면 원하는 값을 받지 못한다.
 - 요청 스레드에서 새로 만든 스레드는 기본 설정으로는 같은 컨텍스트를 보지 못한다. 필요하면 `MODE_INHERITABLETHREADLOCAL` 같은 저장 전략을 검토한다.',
  '로그인한 사용자가 "내 정보 보기"를 누르면, 서버는 요청을 보낸 사람이 누구인지 알아야 해요. 스프링 시큐리티는 그 정보를 요청마다 정해진 보관함에 넣어 둬요.
@@ -5050,7 +5050,9 @@ if (post.userId() != loginUserId) {
 - **SecurityContextHolder**: 지금 요청의 인증 정보를 담아 두는 보관함이에요.
 - **Authentication**: "누가, 어떤 권한으로" 들어왔는지 담은 객체예요.
 - **principal**: Authentication 안에서 "누구인가"를 나타내는 값이에요. 프로젝트마다 직접 만든 사용자 객체를 넣기도 해요.
+- **JWT**: 로그인한 사용자가 서버에서 받아 요청마다 보내는, 서명된 신분 확인용 문자열이에요.
 
+## 언제 보게 되나
 JWT로 로그인하는 API를 AI로 만들었다면, 토큰을 확인하는 필터와 `@AuthenticationPrincipal`을 쓰는 컨트롤러가 짝으로 나올 거예요. 필터가 넣은 것과 컨트롤러가 받는 것이 같은 종류인지 한번 확인해 보세요.', '## 핵심
 `Authentication`은 두 가지 역할을 한다. 로그인할 때는 사용자가 낸 자격 증명을 `AuthenticationManager`에 넘기는 입력이고, 인증 뒤에는 `SecurityContext`에서 꺼내는 현재 사용자다. 현재 사용자에서는 `getName()`, `getPrincipal()`, `getAuthorities()`를 쓴다.
 
@@ -5066,7 +5068,7 @@ JWT로 로그인하는 API를 AI로 만들었다면, 토큰을 확인하는 필�
 - `AuthenticationManager`에 넘기는 입력용 `Authentication`은 `isAuthenticated()`가 `false`다. 필터에서 컨텍스트에 넣는 것은 인증된 상태로 만든 객체인지 확인한다.
 - 서블릿 API만 필요하면 `HttpServletRequest#getRemoteUser`로 사용자 이름을 얻을 수도 있다.', '`SecurityContextHolder`가 기본으로 `ThreadLocal`을 쓰는 이유는 인증 정보를 모든 메서드 시그니처에 넘기지 않게 하려는 것이다. 대가는 정보가 스레드에 묶인다는 점이다. 요청 스레드가 새 스레드를 만들어 일을 넘기면 기본 모드에서는 그 스레드가 같은 사용자를 보지 못한다. 문서에 있는 대안은 `MODE_INHERITABLETHREADLOCAL`(만든 스레드에 같은 신원을 물려줌)과 `MODE_GLOBAL`(JVM 전체가 하나를 공유, Swing 같은 독립 실행 앱용)이며, 시스템 속성이나 `SecurityContextHolder`의 정적 메서드로 바꾼다.
 
-컨트롤러에서 꺼내는 방법도 고를 수 있다. `@AuthenticationPrincipal`은 principal만 받아 시그니처가 단순하고 테스트에서 대체하기 쉽다. 권한까지 봐야 하면 `@CurrentSecurityContext`로 컨텍스트 전체를 받는다. 서비스 깊은 곳에서 `SecurityContextHolder`를 직접 부르면 편하지만 웹 계층에 대한 숨은 의존이 생긴다.
+컨트롤러에서 꺼내는 방법도 고를 수 있다. `@AuthenticationPrincipal`은 principal만 받아 시그니처가 단순해진다. 권한까지 봐야 하면 `@CurrentSecurityContext`로 컨텍스트 전체를 받는다. 서비스 깊은 곳에서 `SecurityContextHolder`를 직접 부를 수도 있지만, 그러면 서비스가 스프링 시큐리티에 직접 기대게 될 수 있다.
 
 위험은 두 가지다. 이미 있는 컨텍스트를 `getContext().setAuthentication`으로 고치면 스레드 간 경쟁 상태가 생길 수 있다. 또 `ProviderManager`는 기본으로 인증 결과에서 민감한 credentials를 지우므로, `UserDetails`를 캐시해 쓰는 무상태 앱에서는 캐시된 객체가 함께 지워지지 않게 복사하거나 `eraseCredentialsAfterAuthentication`을 조정한다.',
  'import jakarta.servlet.FilterChain;
@@ -10308,7 +10310,7 @@ loadNickname(async () => ({ nickname: "민지" })).then(console.log); // 민지'
 -- data/seed/concepts/javascript/es-modules.md
 ('ES 모듈 (import·export)', 'javascript', 'BEGINNER',
  'ES 모듈은 파일마다 스코프를 따로 두고, `export`로 내보낸 것만 다른 파일이 `import`로 가져다 쓰게 하는 JavaScript 표준 모듈 방식이다. 코드를 파일 단위로 나누고 의존 관계를 드러내려고 쓴다.',
- 'ES 모듈은 코드를 파일별 상자에 나눠 담고, 상자 밖으로 내놓은 것(export)만 다른 파일이 꺼내 쓰게(import) 하는 방법이에요.', '`export`(이름 있는 내보내기·`export default`)로 내보내고 `import { 이름 } from "./경로.js"`, `import 기본이름 from`, `import * as`로 가져온다. `import()`는 모듈을 나중에 불러오는 Promise를 돌려준다.', '파일마다 스코프를 닫고 의존을 `import` 문으로 드러내 전역 이름 충돌을 막는 설계다. 대신 `export`는 최상위에서만 쓸 수 있고, 브라우저에서는 웹 서버를 거쳐 불러와야 한다는 제약을 받아들인다.',
+ 'ES 모듈은 코드를 파일별 상자에 나눠 담고, 상자 밖으로 내놓은 것(export)만 다른 파일이 꺼내 쓰게(import) 하는 방법이에요.', '`export`(이름 있는 내보내기·`export default`)로 내보내고 `import { 이름 } from "./경로.js"`, `import 기본이름 from`, `import * as`로 가져온다. `import()`는 모듈을 나중에 불러오는 Promise를 돌려준다.', '파일마다 스코프를 닫고 의존을 `import` 문으로 드러내 전역 이름 충돌을 막는 설계다. 대신 모듈 안의 이름은 전역·콘솔에서 바로 볼 수 없고, 일반 스크립트를 모듈로 옮기면 엄격 모드로 동작이 달라질 수 있다.',
  '## 핵심
 - 이름 있는 내보내기는 `export const x`나 `export { a, b }`로 쓰고, 가져올 때 `import { a, b } from "./file.js"`처럼 중괄호 안에 같은 이름을 적는다.
 - 기본 내보내기(`export default`)는 모듈마다 하나만 둘 수 있고, 가져올 때는 중괄호 없이 원하는 이름을 붙인다.
@@ -10391,7 +10393,7 @@ export async function showProfile(id) {
 
 export async function openChart(el) {
   // 차트 모듈은 버튼을 눌렀을 때만 불러온다
-  const chart = await import("./chart.js");
+  const chart = await import("./chart.js"); // views/chart.js (이 예제에는 없음)
   chart.draw(el);
 }',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Guide/Modules'),
@@ -11778,7 +11780,7 @@ dist/
 -- data/seed/concepts/tooling/gradle-dependencies.md
 ('Gradle 의존성 구성 (implementation·testImplementation)', 'tooling', 'JUNIOR',
  'Gradle은 `dependencies` 블록에 "구성 이름 + 의존성 표기"를 한 줄씩 적어 라이브러리를 선언한다. `implementation`·`runtimeOnly`·`testImplementation` 같은 구성 이름이 그 라이브러리를 어디에서(컴파일·실행·테스트) 쓸지 정한다.',
- 'Gradle 의존성 구성은 "이 라이브러리는 앱을 만들 때 쓰고, 저 라이브러리는 테스트할 때만 써"라고 꼬리표를 붙이는 방법이에요. 꼬리표에 따라 Gradle이 필요한 곳에만 라이브러리를 넣어 줘요.', '`dependencies { implementation ''그룹:이름:버전'' }`처럼 구성 이름과 좌표를 적는다. `implementation`은 본 코드, `runtimeOnly`는 실행 때만, `testImplementation`은 테스트 코드용이며 `./gradlew dependencies`로 구성별 트리를 확인한다.', '구성으로 의존성의 쓰임새를 나눠 각 클래스패스에 필요한 것만 싣는다. 클래스패스가 가벼워지고 경계가 분명해지는 대신, 어느 구성에 무엇이 들어가는지를 개발자가 정확히 알아야 한다.',
+ 'Gradle 의존성 구성은 "이 라이브러리는 앱을 만들 때 쓰고, 저 라이브러리는 테스트할 때만 써"라고 꼬리표를 붙이는 방법이에요. 꼬리표에 따라 Gradle이 필요한 곳에만 라이브러리를 넣어 줘요.', '`dependencies { implementation ''그룹:이름:버전'' }`처럼 구성 이름과 좌표를 적는다. `implementation`은 본 코드, `runtimeOnly`는 실행 때만, `testImplementation`은 테스트 코드용이며 `./gradlew dependencies`로 구성별 트리를 확인한다.', '구성으로 의존성의 쓰임새를 나눠 각 클래스패스에 필요한 것만 싣는다. 각 클래스패스에 실리는 라이브러리가 구성별로 정해지는 대신, 어느 구성에 무엇이 들어가는지를 개발자가 정확히 알아야 한다.',
  '## 핵심
 - 외부 라이브러리는 `그룹:이름:버전` 형식으로 적는다. 예: `com.google.guava:guava:23.0`.
 - 구성(configuration)은 의존성의 사용 범위다. 컴파일 때, 실행 때, 테스트 때처럼 쓰임새를 나눈다.
@@ -11819,7 +11821,7 @@ Gradle은 의존성을 생산자와 소비자 관계로 본다. 라이브러리�
 - 사내 jar라도 바이너리 저장소에 올려 모듈 의존성으로 쓰는 편이 관리가 쉽다.
 
 ## 위험
-- 전이 의존성은 자동으로 들어오므로, 내가 적지 않은 라이브러리가 클래스패스에 있을 수 있다. 그 라이브러리를 코드에서 직접 쓰기 시작하면 상위 라이브러리 버전이 바뀔 때 함께 깨진다.
+- 전이 의존성은 자동으로 들어오므로, 내가 적지 않은 라이브러리가 클래스패스에 있을 수 있다.
 - 버전 충돌은 빌드 파일만 봐서는 드러나지 않는다. `dependencies` 작업의 트리로 확인한다.',
  '// build.gradle (Groovy DSL, Spring Boot 백엔드)
 plugins {
