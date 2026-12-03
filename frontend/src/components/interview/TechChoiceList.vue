@@ -10,7 +10,7 @@ defineProps({
 </script>
 
 <template>
-  <ol class="flex flex-col gap-3" data-section="tech-choices">
+  <ol class="flex list-none flex-col gap-3 ps-0" data-section="tech-choices">
     <li
       v-for="(choice, index) in choices"
       :key="index"
