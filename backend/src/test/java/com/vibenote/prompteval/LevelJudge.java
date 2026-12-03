@@ -52,7 +52,7 @@ final class LevelJudge {
         JsonNode results = report.path("results");
         List<Map<String, String>> failures = new ArrayList<>();
         Random random = new Random(seed);
-        List<Group> groups = groups(results, EvalTexts::fileText);
+        List<Group> groups = groups(results);
         List<Map<String, String>> answers = new ArrayList<>();
         for (Group group : groups) {
             answers.add(ask(group, random, failures));
@@ -61,8 +61,8 @@ final class LevelJudge {
         details.put("levelGuesses", guesses(groups, answers));
 
         // AC2: 새 필드를 넣어 텍스트가 달라지는 파일 묶음만 다시 판정하고 나머지는 위 판정을 그대로 쓴다.
-        // fileTextFull은 fileText가 있을 때만 있으므로 두 목록의 묶음은 순서·key가 같다
-        List<Group> fullGroups = groups(results, EvalTexts::fileTextFull);
+        // 새 필드 묶음은 위 묶음에서 만들어 순서·key가 같다 (기존 텍스트가 비어 빠진 파일은 새 필드가 있어도 빠진다)
+        List<Group> fullGroups = withNewFields(results, groups);
         List<Map<String, String>> fullFailures = new ArrayList<>();
         List<Map<String, String>> fullAnswers = new ArrayList<>(answers);
         List<Group> rejudged = new ArrayList<>();
@@ -211,14 +211,14 @@ final class LevelJudge {
 
     /** 판정 호출 수 (형식 오류로 더 묻는 호출 제외, E-2 AC9). */
     static int calls(JsonNode report) {
-        return groups(report.path("results"), EvalTexts::fileText).size();
+        return groups(report.path("results")).size();
     }
 
     /** 새 필드로 다시 판정할 파일 묶음 수 (E-3 AC7 예상 호출 `수준 판정(새 필드)`). */
     static int fullCalls(JsonNode report) {
         JsonNode results = report.path("results");
-        List<Group> groups = groups(results, EvalTexts::fileText);
-        List<Group> fullGroups = groups(results, EvalTexts::fileTextFull);
+        List<Group> groups = groups(results);
+        List<Group> fullGroups = withNewFields(results, groups);
         int calls = 0;
         for (int i = 0; i < groups.size(); i++) {
             calls += groups.get(i).texts().equals(fullGroups.get(i).texts()) ? 0 : 1;
@@ -227,12 +227,31 @@ final class LevelJudge {
     }
 
     /**
-     * 세 수준이 모두 있는 key만 묶는다. 순서는 개요 → 파일(입문 수준 목록 순) → 흐름.
-     *
-     * @param fileText 파일 행 → 판정 텍스트 ({@link EvalTexts#fileText} 또는 새 필드 포함 {@link
-     *     EvalTexts#fileTextFull})
+     * 묶음마다 파일 텍스트를 새 필드 포함({@link EvalTexts#fileTextFull})으로 바꾼 묶음 (E-3 AC2). 개요·흐름은 그대로다. {@code
+     * groups}에서 만들므로 순서·key가 같다. {@code fileTextFull}은 {@code fileText}가 있으면 비지 않는다.
      */
-    private static List<Group> groups(JsonNode results, Function<JsonNode, String> fileText) {
+    private static List<Group> withNewFields(JsonNode results, List<Group> groups) {
+        List<Group> full = new ArrayList<>();
+        for (Group group : groups) {
+            if (group.stage() != LlmStage.FILE) {
+                full.add(group);
+                continue;
+            }
+            Map<String, String> texts = new LinkedHashMap<>();
+            for (String level : LEVELS) {
+                texts.put(
+                        level,
+                        EvalTexts.fileTextFull(
+                                EvalTexts.find(
+                                        results.path(level).path("files"), "path", group.key())));
+            }
+            full.add(new Group(group.stage(), group.stageName(), group.key(), texts));
+        }
+        return full;
+    }
+
+    /** 세 수준이 모두 있는 key만 묶는다. 순서는 개요 → 파일(입문 수준 목록 순) → 흐름. 파일 텍스트는 {@link EvalTexts#fileText}. */
+    private static List<Group> groups(JsonNode results) {
         List<Group> groups = new ArrayList<>();
         if (!LEVELS.stream().allMatch(results::has)) {
             return groups;
@@ -250,7 +269,7 @@ final class LevelJudge {
                     LlmStage.FILE,
                     path,
                     results,
-                    r -> fileText.apply(EvalTexts.find(r.path("files"), "path", path)));
+                    r -> EvalTexts.fileText(EvalTexts.find(r.path("files"), "path", path)));
         }
         for (JsonNode flow : results.path("beginner").path("flows")) {
             String endpoint = flow.path("endpoint").asString();

@@ -248,6 +248,29 @@ class LevelJudgeTest {
     }
 
     @Test
+    void E3_AC2_설명이_빈_파일은_새_필드만_있어도_다시_판정하지_않는다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        // 입문 첫 파일: 역할·설명이 비었고 새 필드만 있다 → 기존 D 묶음에서 빠지므로 D.full에서도 빠져야 한다
+        ObjectNode file = (ObjectNode) report.path("results").path("beginner").path("files").get(0);
+        file.put("role", "");
+        file.put("explanation", "");
+        file.put("whyThisWay", "입문 설명: 이렇게 쓴 이유");
+        List<String> prompts = new ArrayList<>();
+
+        JsonNode d =
+                JSON.valueToTree(
+                        new LevelJudge(recording(prompts), 42)
+                                .judge(report, new LinkedHashMap<>()));
+
+        // 개요 1 + 파일 1 + 흐름 1 = 3묶음, 다시 판정하는 묶음 없음
+        assertThat(prompts).hasSize(3);
+        assertThat(d.path("groups").asInt()).isEqualTo(3);
+        assertThat(d.path("full").path("calls").asInt()).isZero();
+        assertThat(d.path("full").path("judged").asInt()).isEqualTo(9);
+        assertThat(LevelJudge.fullCalls(report)).isZero();
+    }
+
+    @Test
     void E3_AC3_새_필드가_없으면_추가_호출_없이_D_full이_D와_같다() {
         // 합성 보고서 파일 행에는 새 필드가 없다 (v1과 같은 모양)
         JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
