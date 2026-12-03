@@ -1,5 +1,6 @@
 package com.vibenote.prompteval;
 
+import static com.vibenote.prompteval.EvalTexts.LEVELS;
 import static com.vibenote.prompteval.GradeFixtures.JSON;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,6 +17,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
 
 /** E-1 AC7: 같은 key의 세 수준 출력을 섞어 판정 LLM에 수준을 묻는다. 판정 응답은 가짜 클라이언트가 준다. */
 class LevelJudgeTest {
@@ -131,6 +133,137 @@ class LevelJudgeTest {
         assertThat(result.path("excluded").asInt()).isZero();
         assertThat(result.path("judged").asInt()).isEqualTo(12);
         assertThat(JSON.valueToTree(details).path("levelFailures")).isEmpty();
+    }
+
+    /** 맞는 답에서 junior·senior를 맞바꾼다 (판정기가 두 수준을 헷갈린 경우). */
+    static String swapJuniorSenior(String answer) {
+        return answer.replace("\"junior\"", "\"tmp\"")
+                .replace("\"senior\"", "\"junior\"")
+                .replace("\"tmp\"", "\"senior\"");
+    }
+
+    @Test
+    void E3_AC1_혼동_행렬과_단계별_정확도를_낸다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        // 파일 묶음(2개)에서만 junior·senior를 맞바꿔 답한다. 개요·흐름은 맞게 답한다
+        LlmClient judge =
+                request -> {
+                    String answer = correctAnswer(request.prompt());
+                    return new LlmResponse(
+                            request.stage() == LlmStage.FILE ? swapJuniorSenior(answer) : answer,
+                            "gemini-test",
+                            1,
+                            1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode d = JSON.valueToTree(new LevelJudge(judge, 42).judge(report, details));
+
+        // 기존 값: 4묶음 × 3수준 = 12, 파일 2묶음의 junior·senior 4개가 틀림
+        assertThat(d.path("judged").asInt()).isEqualTo(12);
+        assertThat(d.path("accuracy").asDouble()).isEqualTo(0.6667);
+        JsonNode confusion = d.path("confusion");
+        assertThat(confusion.path("beginner").path("beginner").asInt()).isEqualTo(4);
+        assertThat(confusion.path("beginner").path("junior").asInt()).isZero();
+        assertThat(confusion.path("beginner").path("senior").asInt()).isZero();
+        assertThat(confusion.path("junior").path("junior").asInt()).isEqualTo(2);
+        assertThat(confusion.path("junior").path("senior").asInt()).isEqualTo(2);
+        assertThat(confusion.path("senior").path("junior").asInt()).isEqualTo(2);
+        assertThat(confusion.path("senior").path("senior").asInt()).isEqualTo(2);
+        JsonNode byStage = d.path("byStage");
+        assertThat(byStage.path("overview").path("judged").asInt()).isEqualTo(3);
+        assertThat(byStage.path("overview").path("accuracy").asDouble()).isEqualTo(1.0);
+        assertThat(byStage.path("file").path("judged").asInt()).isEqualTo(6);
+        assertThat(byStage.path("file").path("correct").asInt()).isEqualTo(2);
+        assertThat(byStage.path("file").path("accuracy").asDouble()).isEqualTo(0.3333);
+        assertThat(byStage.path("flow").path("accuracy").asDouble()).isEqualTo(1.0);
+        // 출력별 판정은 details에만 남는다 (key가 eval 파일 경로일 수 있다)
+        JsonNode guesses = JSON.valueToTree(details).path("levelGuesses");
+        assertThat(guesses).hasSize(12);
+        JsonNode wrong = null;
+        for (JsonNode g : guesses) {
+            if (g.path("key").asString().equals(GradeFixtures.API)
+                    && g.path("level").asString().equals("junior")) {
+                wrong = g;
+            }
+        }
+        assertThat(wrong).isNotNull();
+        assertThat(wrong.path("stage").asString()).isEqualTo("file");
+        assertThat(wrong.path("guess").asString()).isEqualTo("senior");
+    }
+
+    /** 첫 파일(ArticlesApi)에 v2 새 필드를 넣는다: 입문·주니어는 whyThisWay, 시니어는 commonMisconception만. */
+    static void addNewFields(JsonNode report) {
+        Map<String, String> marks =
+                Map.of("beginner", "입문 설명", "junior", "주니어 설명", "senior", "시니어 설명");
+        for (String level : LEVELS) {
+            ObjectNode file = (ObjectNode) report.path("results").path(level).path("files").get(0);
+            if (level.equals("senior")) {
+                file.put("commonMisconception", marks.get(level) + ": 흔한 오해");
+            } else {
+                file.put("whyThisWay", marks.get(level) + ": 이렇게 쓴 이유");
+            }
+        }
+    }
+
+    @Test
+    void E3_AC2_새_필드가_있는_파일_묶음만_한_번_더_판정해_D_full을_낸다() {
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        addNewFields(report);
+        // 새 필드가 보이지 않는 파일 판정은 junior·senior를 헷갈리고, 보이면 맞힌다
+        List<String> prompts = new ArrayList<>();
+        LlmClient judge =
+                request -> {
+                    prompts.add(request.prompt());
+                    String answer = correctAnswer(request.prompt());
+                    boolean sees =
+                            request.prompt().contains("왜 이렇게 했나")
+                                    || request.prompt().contains("흔한 오해");
+                    return new LlmResponse(
+                            request.stage() == LlmStage.FILE && !sees
+                                    ? swapJuniorSenior(answer)
+                                    : answer,
+                            "gemini-test",
+                            1,
+                            1);
+                };
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        JsonNode d = JSON.valueToTree(new LevelJudge(judge, 42).judge(report, details));
+
+        // 기존 D 입력은 그대로(role+explanation): 4묶음 호출, 파일 2묶음 모두 헷갈림
+        assertThat(d.path("accuracy").asDouble()).isEqualTo(0.6667);
+        // 새 필드가 있는 ArticlesApi 묶음만 한 번 더 판정 → 5호출
+        assertThat(prompts).hasSize(5);
+        assertThat(prompts.get(4)).contains("왜 이렇게 했나", "흔한 오해");
+        JsonNode full = d.path("full");
+        assertThat(full.path("calls").asInt()).isEqualTo(1);
+        assertThat(full.path("judged").asInt()).isEqualTo(12);
+        assertThat(full.path("excluded").asInt()).isZero();
+        // 개요 3 + ArticlesApi(새 필드) 3 + ArticleCommandService(재사용) 1 + 흐름 3 = 10
+        assertThat(full.path("accuracy").asDouble()).isEqualTo(0.8333);
+        JsonNode fullGuesses = JSON.valueToTree(details).path("levelGuessesFull");
+        assertThat(fullGuesses).hasSize(3);
+        assertThat(fullGuesses.get(0).path("key").asString()).isEqualTo(GradeFixtures.API);
+    }
+
+    @Test
+    void E3_AC3_새_필드가_없으면_추가_호출_없이_D_full이_D와_같다() {
+        // 합성 보고서 파일 행에는 새 필드가 없다 (v1과 같은 모양)
+        JsonNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        List<String> prompts = new ArrayList<>();
+
+        JsonNode d =
+                JSON.valueToTree(
+                        new LevelJudge(recording(prompts), 42)
+                                .judge(report, new LinkedHashMap<>()));
+
+        // 개요 1 + 파일 2 + 흐름 1 = 4묶음, 다시 판정하지 않는다
+        assertThat(prompts).hasSize(4);
+        assertThat(d.path("full").path("calls").asInt()).isZero();
+        assertThat(d.path("full").path("accuracy").asDouble())
+                .isEqualTo(d.path("accuracy").asDouble());
+        assertThat(d.path("full").path("judged").asInt()).isEqualTo(d.path("judged").asInt());
     }
 
     @Test
