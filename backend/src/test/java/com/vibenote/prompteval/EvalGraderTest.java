@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -285,6 +286,43 @@ class EvalGraderTest {
     }
 
     @Test
+    void E3_AC7_새_필드_수준_판정_예상_호출을_더하고_판정을_끄면_부르지_않는다() {
+        ObjectNode report = GradeFixtures.report(GradeFixtures.zip(dir));
+        LevelJudgeTest.addNewFields(report);
+        List<String> prompts = new ArrayList<>();
+
+        JsonNode grade =
+                JSON.valueToTree(
+                        new EvalGrader(Optional.of(FakeJudge.client(prompts)), 42)
+                                .grade(report, GradeFixtures.label()));
+        JsonNode calls = grade.path("judgeCalls");
+
+        // 새 필드가 있는 파일 묶음 1개만 다시 판정한다. 다른 종류의 수는 그대로
+        assertThat(calls.path("수준 판정(새 필드)").asInt()).isEqualTo(1);
+        assertThat(calls.path("수준 판정").asInt()).isEqualTo(4);
+        int total = 0;
+        for (JsonNode n : calls) {
+            total += n.asInt();
+        }
+        assertThat(prompts).hasSize(total);
+        assertThat(grade.path("scores").path("D").path("full").path("calls").asInt()).isEqualTo(1);
+
+        // 판정을 끄면 LLM을 부르지 않고, 콘솔 예상 호출에는 새 종류가 보인다
+        Map<String, Object> off = new LinkedHashMap<>();
+        String console =
+                GradeFixtures.stdout(
+                        () ->
+                                off.putAll(
+                                        new EvalGrader(Optional.empty(), 42)
+                                                .grade(report, GradeFixtures.label())));
+        JsonNode scores = JSON.valueToTree(off).path("scores");
+        assertThat(scores.path("D").asString()).isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        assertThat(scores.path("E").path("answerIssues").asString())
+                .isEqualTo(EvalGrader.JUDGE_SKIPPED);
+        assertThat(console).contains("수준 판정(새 필드)=1");
+    }
+
+    @Test
     void AC9_판정_예상_호출_수를_종류별로_센다() {
         List<String> prompts = new ArrayList<>();
         ObjectNode v1 = GradeFixtures.baseline(GradeFixtures.zip(dir));
@@ -300,6 +338,7 @@ class EvalGraderTest {
 
         // 수준 판정 4묶음, 정답 6문항, 금지 사실 3수준, D 기준표 4 key, E 기준표 3수준, 쌍 비교 (3 key + 퀴즈 3) × 2
         assertThat(calls.path("수준 판정").asInt()).isEqualTo(4);
+        assertThat(calls.path("수준 판정(새 필드)").asInt()).isZero();
         assertThat(calls.path("정답").asInt()).isEqualTo(6);
         assertThat(calls.path("금지 사실").asInt()).isEqualTo(3);
         assertThat(calls.path("D 기준표").asInt()).isEqualTo(4);

@@ -92,12 +92,17 @@ final class QuizCheck {
         e.put("mechanical", EvalGrader.ratio(passed, questions.size()));
         if (judge.isEmpty()) {
             e.put("uniqueAnswer", EvalGrader.JUDGE_SKIPPED);
+            e.put("answerIssues", EvalGrader.JUDGE_SKIPPED);
         } else {
             String template = EvalGrader.resource("judge/answer.md");
             int judged = 0;
             int unique = 0;
             int excluded = 0;
             List<Map<String, String>> failures = new ArrayList<>();
+            // E-3 AC6: 정답 유일 실패 유형 (정답으로 볼 보기 없음·여럿·하나지만 answerIndex와 다름)
+            Map<String, Integer> issues = new LinkedHashMap<>();
+            List.of("none", "multiple", "mismatch").forEach(issue -> issues.put(issue, 0));
+            List<Map<String, Object>> nonUnique = new ArrayList<>();
             for (int i = 0; i < questions.size(); i++) {
                 JsonNode q = questions.get(i);
                 List<Integer> correct =
@@ -112,14 +117,25 @@ final class QuizCheck {
                     continue;
                 }
                 judged++;
-                unique +=
-                        correct.size() == 1 && correct.get(0) == q.path("answerIndex").asInt(-1)
-                                ? 1
-                                : 0;
+                int answerIndex = q.path("answerIndex").asInt(-1);
+                if (correct.size() == 1 && correct.get(0) == answerIndex) {
+                    unique++;
+                    continue;
+                }
+                String issue =
+                        correct.isEmpty() ? "none" : correct.size() > 1 ? "multiple" : "mismatch";
+                issues.merge(issue, 1, Integer::sum);
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("key", keys.get(i));
+                row.put("correct", correct);
+                row.put("answerIndex", answerIndex);
+                nonUnique.add(row);
             }
             details.put("quizFailures", failures);
+            details.put("quizNonUnique", nonUnique);
             e.put("uniqueAnswer", EvalGrader.ratio(unique, judged));
             e.put("excluded", excluded);
+            e.put("answerIssues", issues);
         }
         e.put("questions", questions.size());
         return e;
