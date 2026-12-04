@@ -4,8 +4,11 @@ import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, sta
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** 저장소 루트 (scripts/lib 기준 두 단계 위) */
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+/**
+ * 저장소 루트 (scripts/lib 기준 두 단계 위). VIBENOTE_ROOT가 있으면 그 폴더 (#229: hook 통합 테스트가 임시 저장소에서 띄워
+ * 실제 저장소의 .harness(peer-watch 기준·상태 캐시)를 건드리지 않게 한다. 사람이 쓸 일은 없다)
+ */
+export const ROOT = process.env.VIBENOTE_ROOT ? resolve(process.env.VIBENOTE_ROOT) : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const WORKLOG_FILE = join(ROOT, 'docs', '작업로그.md');
 /** 지난 주 작업로그 보관 폴더 (HP-5, scripts/archive-worklog.mjs). 파일은 작업로그-<주 id>.md */
 export const WORKLOG_ARCHIVE_DIR = join(ROOT, 'docs', '기록');
