@@ -30,8 +30,9 @@ const BACKEND = `http://localhost:${PORTS.be}`
 // https://vite.dev/config/
 export default defineConfig({
   // 레인의 node_modules는 메인 작업 트리로 이은 junction이라 기본 캐시(node_modules/.vite, Vitest 의존성 묶음 포함)를 메인과 함께 쓴다.
-  // 둘이 함께 돌면 서로의 의존성 최적화를 지우고 다시 만든다 → 레인은 frontend/.vite에 따로 둔다 (#372 reviewer). 메인·CI는 기본 그대로
-  ...(LANE.lane ? { cacheDir: fileURLToPath(new URL('./.vite', import.meta.url)) } : {}),
+  // 둘이 함께 돌면 서로의 의존성 최적화를 지우고 다시 만든다 → 레인은 그 작업 트리의 .harness/vite(gitignore)에 따로 둔다 (#372 reviewer).
+  // frontend 안에 두면 `eslint .`이 묶인 의존성 파일까지 검사한다. 메인·CI는 기본 그대로
+  ...(LANE.lane ? { cacheDir: fileURLToPath(new URL('../.harness/vite', import.meta.url)) } : {}),
   // referenceSources: /licenses 화면의 참고 문서 목록 (data/datasets.json DS-01, #291)
   plugins: [vue(), tailwindcss(), vueDevTools(), referenceSources()],
   resolve: {
