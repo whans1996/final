@@ -63,9 +63,22 @@ export function jaccard(a, b) {
  */
 export const FREQUENCY_CLAIM = /(?<![A-Za-z])AI(?![A-Za-z])[^.\n]{0,120}(흔하|흔한|흔히|자주|습관)/;
 
-/** 인라인 코드(`findById(...)`) 안 마침표를 문장 경계로 보지 않고 FREQUENCY_CLAIM을 검사한다 (#333) */
+/** 빈도 낱말만 (AI가 소제목에 있을 때 그 아래 본문에서 찾는다) */
+const FREQUENCY_WORD = /흔하|흔한|흔히|자주|습관/;
+
+/** AI가 든 소제목(`## AI 코드에서 보이는 모습`) 줄. 영어 단어 속 AI는 보지 않는다 */
+const AI_HEADING = /^#{2,6}[^\n]*(?<![A-Za-z])AI(?![A-Za-z])/;
+
+/**
+ * 인라인 코드(`findById(...)`) 안 마침표를 문장 경계로 보지 않고 FREQUENCY_CLAIM을 검사한다 (#333).
+ * AI가 소제목에 있으면 그 아래 다음 소제목 전까지의 본문은 주어가 AI인 셈이라 빈도 낱말만 본다 (#333 리뷰)
+ */
 export function hasFrequencyClaim(text) {
-  return FREQUENCY_CLAIM.test(text.replace(/`[^`\n]*`/g, (code) => code.replaceAll('.', ' ')));
+  const plain = text.replace(/`[^`\n]*`/g, (code) => code.replaceAll('.', ' '));
+  if (FREQUENCY_CLAIM.test(plain)) return true;
+  return plain
+    .split(/^(?=#{2,6} )/m)
+    .some((part) => AI_HEADING.test(part) && FREQUENCY_WORD.test(part.slice(part.indexOf('\n') + 1)));
 }
 
 function checkCard(card, rules, add) {

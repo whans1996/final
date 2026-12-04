@@ -536,6 +536,38 @@ test('issue333_빈도_주장은_같은_문장_120자까지_보고_코드_안_마
   }
 });
 
+test('issue333_AI가_든_소제목_아래_빈도_주장도_잡고_AI_뒤_120자를_넘으면_잡지_않는다', () => {
+  // 120자 상한: AI와 빈도 낱말 사이 글자 수가 120이면 경고, 121이면 경고 없음.
+  // 조언형 "습관"("AI가 만든 코드는 … 확인하는 습관부터")도 같은 문장이면 경고한다 (경고일 뿐이라 문장을 바꾸거나 그대로 둔다. tooling/package-json은 바꿈)
+  const gap = (n) => '가'.repeat(n);
+  const f = fixture([
+    ['java/heading.md', row({
+      name: '소제목 카드',
+      body: '## 핵심\n' + '본문 문장이다. '.repeat(20) + '\n\n## AI 코드에서 보이는 모습\nLombok `@RequiredArgsConstructor`와 `private final` 필드 조합이 자주 보인다.\n\n## 주의\n- 이 설정은 자주 바뀐다.',
+    })],
+    ['java/heading-plain.md', row({
+      name: '소제목 밖 카드',
+      body: '## 핵심\n' + '본문 문장이다. '.repeat(20) + '\n\n## AI 코드에서 보이는 모습\n생성자 주입으로 쓴다.\n\n## 주의\n- 이 설정은 자주 바뀐다.',
+    })],
+    ['java/gap120.md', row({ name: '120자 카드', body_beginner: `- AI${gap(120)}자주 봐요.` })],
+    ['java/gap121.md', row({ name: '121자 카드', body_beginner: `- AI${gap(121)}자주 봐요.` })],
+  ]);
+  try {
+    const r = f.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const freq = r.json().issues.filter((i) => i.item === 'frequency');
+    assert.deepEqual(
+      freq.map((i) => [i.file.replace(/.*concepts\//, ''), i.message]).sort(),
+      [
+        ['java/gap120.md', '① 빈도 주장: body-beginner'],
+        ['java/heading.md', '① 빈도 주장: body'],
+      ],
+    );
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('K3d_AC5_저장본으로_연_카드는_요약에_수를_보이고_플래그_목록에_저장본을_표시한다', () => {
   const f = fixture([
     ['java/saved.md', row({ name: '저장본 카드' })],

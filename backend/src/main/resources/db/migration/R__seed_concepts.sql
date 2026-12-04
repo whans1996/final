@@ -1408,7 +1408,7 @@ if (ex instanceof BusinessException be) {
 - var: `var list = new ArrayList<String>();`처럼 오른쪽에서 타입이 분명할 때 쓴다. 지역 변수에만 쓸 수 있다.
 
 ## AI 코드에서 보이는 모습
-테스트의 기대 JSON, LLM 프롬프트 템플릿, 긴 SQL 문자열에 텍스트 블록이 자주 쓰인다.
+테스트의 기대 JSON, LLM 프롬프트 템플릿, 긴 SQL 문자열에서 텍스트 블록을 볼 수 있다.
 
 ## 주의
 - var는 타입이 사라지는 것이 아니라 컴파일 시점에 정해진다. 오른쪽만 봐서 타입이 안 보이면(`var result = service.process();`) 읽는 사람이 헷갈리므로 쓰지 않는다.
@@ -2308,7 +2308,7 @@ app:
 - 테스트에서 가짜 객체를 생성자로 넣기 쉽다.
 
 ## AI 코드에서 보이는 모습
-Lombok `@RequiredArgsConstructor`와 `private final` 필드 조합이 자주 보인다. 이것도 생성자 주입이다.
+Lombok `@RequiredArgsConstructor`와 `private final` 필드를 함께 쓴 모습으로 볼 수 있다. 이것도 생성자 주입이다.
 
 ## 주의
 필드에 `@Autowired`를 붙이는 필드 주입은 테스트와 불변성에 불리하다.',
@@ -9428,7 +9428,7 @@ SELECT c.id, c.post_id, c.body FROM comment c;',
 MyBatis 매퍼에서 "이미 북마크했는가", "팀원인가"처럼 존재 여부를 볼 때 `EXISTS`, 다른 테이블에서 구한 id 목록으로 거를 때 `IN`, 목록에 글 수·최근 점수를 붙일 때 스칼라 서브쿼리를 쓴다.
 
 ## 고르는 기준
-- 짝이 있는지만 알면 될 때는 `EXISTS`를 쓰기를 권한다. MySQL은 `EXISTS` 안쪽의 `SELECT` 목록을 보지 않으므로 `SELECT *`든 `SELECT 1`이든 결과가 같다.
+- 짝이 있는지만 알면 될 때는 `EXISTS`를 쓰기를 권한다. MySQL은 `EXISTS` 안쪽의 `SELECT` 목록을 무시하므로 `SELECT *`든 `SELECT 1`이든 결과가 같다.
 - 짝이 없는 행을 찾을 때는 `NOT EXISTS`를 쓰는 편이 좋다. `NOT IN`은 안쪽에 `NULL`이 있으면 ''알 수 없음''이 되어 행이 하나도 남지 않을 수 있으니, 쓰려면 안쪽 결과에 `NULL`이 섞이는지 먼저 확인하기를 권한다.
 - 오른쪽 테이블의 컬럼도 결과에 보여야 할 때: 서브쿼리 대신 JOIN을 쓴다.
 - 행마다 집계 값 하나가 필요하면 스칼라 서브쿼리와 `GROUP BY`한 결과의 조인 중에서 고르기를 권한다.
