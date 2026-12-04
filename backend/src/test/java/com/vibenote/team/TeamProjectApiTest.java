@@ -11,11 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.vibenote.common.TestProjects;
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,163 +21,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** T-1a 팀 프로젝트 API (docs/specs/T-1a-team-project.md AC1~AC9, AC11). */
-class TeamProjectApiTest extends TeamTestSupport {
+class TeamProjectApiTest extends TeamProjectTestSupport {
 
-    private static final String PROJECTS = "/api/teams/{id}/projects";
-    private static final String PROJECT = "/api/teams/{id}/projects/{projectId}";
-    private static final String OWNERSHIP = "/api/teams/{id}/projects/{projectId}/ownership";
-    private static final String URL = "https://github.com/demo/study-mate";
     private static final String PASSWORD = "vibe1234";
 
     @Autowired private PasswordEncoder passwordEncoder;
-
-    // ── 데이터 준비 ──
-
-    private long insertTeamProject(long teamId, long creatorId, String url, LocalDateTime at) {
-        jdbc.update(
-                "INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)"
-                        + " VALUES (?, ?, SUBSTRING_INDEX(?, '/', -1), ?, ?)",
-                teamId,
-                url,
-                url,
-                creatorId,
-                at);
-        return lastId();
-    }
-
-    private void own(long teamProjectId, long userId, String... paths) {
-        for (int i = 0; i < paths.length; i++) {
-            jdbc.update(
-                    "INSERT INTO team_project_ownerships (team_project_id, user_id, position, path)"
-                            + " VALUES (?, ?, ?, ?)",
-                    teamProjectId,
-                    userId,
-                    i,
-                    paths[i]);
-        }
-    }
-
-    private List<String> ownedPaths(long teamProjectId, long userId) {
-        return jdbc.queryForList(
-                "SELECT path FROM team_project_ownerships WHERE team_project_id = ? AND user_id = ?"
-                        + " ORDER BY position",
-                String.class,
-                teamProjectId,
-                userId);
-    }
-
-    /** 저장소 주소 분석. 같은 주소면 그 회원의 저장소 프로젝트에 붙는다. */
-    private long urlAnalysis(
-            long userId, String url, String level, String status, LocalDateTime at) {
-        jdbc.update(
-                "INSERT INTO analyses (user_id, project_id, source_type, source_url, project_name,"
-                        + " title, level, status, progress, created_at) VALUES (?, ?, 'URL', ?,"
-                        + " 'study-mate', 'study-mate', ?, ?, 100, ?)",
-                userId,
-                TestProjects.url(jdbc, userId, url),
-                url,
-                level,
-                status,
-                at);
-        return lastId();
-    }
-
-    private void attachVersion(long analysisId, int number) {
-        long projectId =
-                jdbc.queryForObject(
-                        "SELECT project_id FROM analyses WHERE id = ?", Long.class, analysisId);
-        jdbc.update(
-                "INSERT INTO project_versions (project_id, number) VALUES (?, ?)",
-                projectId,
-                number);
-        jdbc.update(
-                "UPDATE analyses SET project_version_id = ? WHERE id = ?", lastId(), analysisId);
-    }
-
-    private long insertFile(long analysisId, String path, String layer) {
-        jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?, ?,"
-                        + " 'code')",
-                analysisId,
-                path,
-                layer);
-        return lastId();
-    }
-
-    private long insertConcept(String name) {
-        jdbc.update(
-                "INSERT INTO concepts (name, category, difficulty, summary, status, source)"
-                        + " VALUES (?, 'security', 'JUNIOR', '요약', 'PUBLISHED', 'SEED')",
-                "t1a-test-" + name);
-        return lastId();
-    }
-
-    /** 파일에 연결된 개념의 문항. fileId가 null이면 개념 없는 문항. */
-    private long question(long quizId, long analysisId, Long fileId, String conceptName) {
-        Long conceptId = null;
-        if (fileId != null) {
-            conceptId = insertConcept(conceptName);
-            jdbc.update(
-                    "INSERT INTO analysis_concepts (analysis_id, concept_id, file_id) VALUES (?,"
-                            + " ?, ?)",
-                    analysisId,
-                    conceptId,
-                    fileId);
-        }
-        jdbc.update(
-                "INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index,"
-                        + " explanation) VALUES (?, ?, '질문', '[\"a\", \"b\", \"c\", \"d\"]', 0,"
-                        + " '해설')",
-                quizId,
-                conceptId);
-        return lastId();
-    }
-
-    private long insertQuiz(long analysisId) {
-        jdbc.update(
-                "INSERT INTO quizzes (analysis_id, created_at) VALUES (?, ?)", analysisId, BASE);
-        return lastId();
-    }
-
-    private long insertAttempt(
-            long quizId, long userId, LocalDateTime at, Map<Long, Boolean> correctByQuestion) {
-        int score = (int) correctByQuestion.values().stream().filter(c -> c).count();
-        jdbc.update(
-                "INSERT INTO quiz_attempts (quiz_id, user_id, score, total, created_at) VALUES (?,"
-                        + " ?, ?, ?, ?)",
-                quizId,
-                userId,
-                score,
-                correctByQuestion.size(),
-                at);
-        long attemptId = lastId();
-        correctByQuestion.forEach(
-                (questionId, correct) ->
-                        jdbc.update(
-                                "INSERT INTO quiz_answers (attempt_id, question_id,"
-                                        + " selected_index, is_correct) VALUES (?, ?, ?, ?)",
-                                attemptId,
-                                questionId,
-                                correct ? 0 : 1,
-                                correct));
-        return attemptId;
-    }
-
-    private static Map<Long, Boolean> answers(Object... pairs) {
-        Map<Long, Boolean> map = new LinkedHashMap<>();
-        for (int i = 0; i < pairs.length; i += 2) {
-            map.put((Long) pairs[i], (Boolean) pairs[i + 1]);
-        }
-        return map;
-    }
-
-    private int teamProjectCount(long teamId) {
-        return count("SELECT COUNT(*) FROM team_projects WHERE team_id = ?", teamId);
-    }
-
-    private static String urlJson(String url) {
-        return url == null ? "{}" : "{\"sourceUrl\":\"" + url + "\"}";
-    }
 
     // ── AC1 ──
 
@@ -303,6 +148,9 @@ class TeamProjectApiTest extends TeamTestSupport {
         urlAnalysis(v, URL, "SENIOR", "DONE", BASE);
         urlAnalysis(w, URL, "JUNIOR", "EXPLAINING", BASE);
         urlAnalysis(left, URL, "JUNIOR", "DONE", BASE); // 팀 밖 회원은 세지 않는다
+        participate(p1, u); // WP-1 V1: 참여를 켠 멤버만 센다
+        participate(p1, v);
+        participate(p1, w);
 
         perform(get(PROJECTS, team), w)
                 .andExpect(status().isOk())
@@ -491,6 +339,13 @@ class TeamProjectApiTest extends TeamTestSupport {
         long quiz2 = insertQuiz(a2);
         long q5 = question(quiz2, a2, ctrl2, "c5");
         insertAttempt(quiz2, v, BASE.plusHours(1), answers(q5, false));
+        // WP-1: 기준 분석은 참여를 켠 멤버만(V1), 개인 점수는 DETAIL만 남에게 보인다(T1)
+        participate(p, u);
+        participate(p, v);
+        participate(p, w);
+        shareLevel(team, u, "DETAIL");
+        shareLevel(team, v, "DETAIL");
+        shareLevel(team, w, "DETAIL");
         return new long[] {team, p, u, v, w, a1, attemptU};
     }
 
@@ -631,6 +486,7 @@ class TeamProjectApiTest extends TeamTestSupport {
         long a = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE);
         long quiz = insertQuiz(a);
         question(quiz, a, null, null);
+        participate(p, u);
 
         perform(get(PROJECT, team, p), u)
                 .andExpect(status().isOk())

@@ -7,9 +7,12 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
@@ -17,15 +20,30 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <p>토큰이 없거나 잘못되었으면 아무것도 하지 않는다. 인증이 필요한 주소라면 {@link JsonAuthenticationEntryPoint}가 401(AUTH_401)을
  * 응답한다.
+ *
+ * <p>예외: {@code rejectInvalidTokenOn}에 맞는 공개 주소는 토큰을 <b>보냈는데</b> 만료·위조면 비회원으로 내리지 않고 바로 401을 준다.
+ * 주인이 만료된 Access 토큰으로 남 취급을 받아 재발급(FE {@code http.js}는 401에서만 refresh) 기회를 잃지 않게 하려는 것이다 (WP-1 공개
+ * 분석 GET, PR #374). 토큰이 없으면 그대로 비회원이다.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER = "Bearer ";
 
     private final JwtTokenProvider tokenProvider;
+    private final RequestMatcher rejectInvalidTokenOn;
+    private final AuthenticationEntryPoint entryPoint;
 
     public JwtAuthenticationFilter(JwtTokenProvider tokenProvider) {
+        this(tokenProvider, request -> false, null);
+    }
+
+    public JwtAuthenticationFilter(
+            JwtTokenProvider tokenProvider,
+            RequestMatcher rejectInvalidTokenOn,
+            AuthenticationEntryPoint entryPoint) {
         this.tokenProvider = tokenProvider;
+        this.rejectInvalidTokenOn = rejectInvalidTokenOn;
+        this.entryPoint = entryPoint;
     }
 
     @Override
@@ -34,17 +52,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header != null && header.startsWith(BEARER)) {
-            tokenProvider
-                    .parse(header.substring(BEARER.length()).trim())
-                    .ifPresent(
-                            user -> {
-                                var authorities =
-                                        List.of(new SimpleGrantedAuthority("ROLE_" + user.role()));
-                                var auth =
-                                        new UsernamePasswordAuthenticationToken(
-                                                user, null, authorities);
-                                SecurityContextHolder.getContext().setAuthentication(auth);
-                            });
+            var user = tokenProvider.parse(header.substring(BEARER.length()).trim());
+            if (user.isPresent()) {
+                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.get().role()));
+                var auth = new UsernamePasswordAuthenticationToken(user.get(), null, authorities);
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            } else if (rejectInvalidTokenOn.matches(request)) {
+                entryPoint.commence(
+                        request, response, new BadCredentialsException("invalid access token"));
+                return;
+            }
         }
         chain.doFilter(request, response);
     }

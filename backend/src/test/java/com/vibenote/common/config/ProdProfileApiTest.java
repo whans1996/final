@@ -1,0 +1,49 @@
+package com.vibenote.common.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.vibenote.common.IntegrationTestBase;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+/** WP-1 AC2 (N7·N11): prod 프로필은 com.vibenote·매퍼 DEBUG 로그를 끄고 Swagger 주소를 닫는다. */
+@ActiveProfiles("prod")
+class ProdProfileApiTest extends IntegrationTestBase {
+
+    /** prod는 절대 경로 업로드 폴더만 받는다 (AC1). 테스트 기본값(상대 경로)을 덮는다. */
+    @DynamicPropertySource
+    static void prodProperties(DynamicPropertyRegistry registry) {
+        registry.add(
+                "app.upload-dir",
+                () -> Path.of("build/test-uploads-prod").toAbsolutePath().toString());
+    }
+
+    @Autowired Environment env;
+
+    @Test
+    void AC2_prod는_com_vibenote와_매퍼_로거의_DEBUG를_끈다() {
+        assertThat(env.getProperty("logging.level.com.vibenote")).isEqualToIgnoringCase("info");
+        assertThat(LoggerFactory.getLogger("com.vibenote").isDebugEnabled()).isFalse();
+        assertThat(LoggerFactory.getLogger("com.vibenote.analysis.AnalysisMapper").isDebugEnabled())
+                .isFalse();
+        assertThat(
+                        LoggerFactory.getLogger("com.vibenote.team.TeamMapper.findById")
+                                .isDebugEnabled())
+                .isFalse();
+    }
+
+    @Test
+    void AC2_prod는_Swagger_주소가_404다() throws Exception {
+        mockMvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/swagger-ui.html")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isNotFound());
+    }
+}

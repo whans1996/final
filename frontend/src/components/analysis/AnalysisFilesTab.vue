@@ -224,6 +224,10 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         목록에서 파일을 고르면 설명과 코드를 보여 줍니다.
       </p>
       <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
+      <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
+      <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">
+        공개 범위 밖 파일이에요
+      </p>
       <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없습니다.</p>
       <div v-else-if="fileError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ fileError }}</p>

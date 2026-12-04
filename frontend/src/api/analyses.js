@@ -139,6 +139,15 @@ export function updateVisibility(id, isPublic) {
   return http.patch(`/analyses/${id}/visibility`, { isPublic }).then((res) => res.data)
 }
 
+/**
+ * 공개 전 미리보기 (WP-1 AC7, 주인만). 남에게 보일 선별 파일과 가린 값(`[REDACTED]`) 수, 선별 밖(남에게 안 보이는) 파일 수.
+ * DONE이 아니면 409 ANALYSIS_006, 남의 것·없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ files: { fileId: number, path: string, layer: string|null, redactedCount: number }[], hiddenFileCount: number, redactedCount: number }>}
+ */
+export function fetchVisibilityPreview(id) {
+  return http.get(`/analyses/${id}/visibility/preview`).then((res) => res.data)
+}
+
 /** 삭제 (204). 진행 중이면 409 ANALYSIS_005. 퀴즈 풀이 기록은 남는다. */
 export function deleteAnalysis(id) {
   return http.delete(`/analyses/${id}`).then(() => undefined)

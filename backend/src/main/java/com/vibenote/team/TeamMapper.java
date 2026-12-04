@@ -39,6 +39,15 @@ public interface TeamMapper {
 
     int countMembers(long teamId);
 
+    /** 그 회원의 팀 공개 수준 (WP-1 T1). 멤버가 아니면 null. */
+    ShareLevel findShareLevel(@Param("teamId") long teamId, @Param("userId") long userId);
+
+    /** 팀 공개 수준을 바꾼다 (WP-1 AC12). 바꾼 행 수. */
+    int updateShareLevel(
+            @Param("teamId") long teamId,
+            @Param("userId") long userId,
+            @Param("shareLevel") ShareLevel shareLevel);
+
     /** 그 회원이 속한 팀 수 (만든 팀 포함). */
     int countTeamsOf(long userId);
 

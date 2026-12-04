@@ -2,15 +2,18 @@
 // SC-29 팀 프로젝트 (T-1a AC13·AC14). 팀원은 각자 이 저장소를 자기 수준으로 분석하고(요청 화면에 주소만 채워 보낸다),
 // 담당 폴더를 고른다. 화면은 팀원마다 기준 분석(가장 최근 완료 분석)의 퀴즈 풀이로 레이어별 이해도와
 // 내 담당·안 만든 부분 정답을 보여 주고, 레이어마다 내 분석의 그 레이어 파일 설명으로 보낸다.
+// 내 분석은 "내 분석 연결"을 켠 멤버만 팀에 들어간다 (WP-1 V1 AC14). 켤 때는 무엇이 보이는지 확인 창을 거치고, 끌 때는 바로 끊는다.
+// 다른 멤버의 공개 수준이 '합계만'·'숨김'이면 표에 점수 대신 "합계만 공개"·"비공개"가 보인다 (TeamProjectMembersTable).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ExternalLink } from 'lucide-vue-next'
-import { fetchTeamProject } from '@/api/teams'
+import { fetchTeamProject, joinTeamProject, leaveTeamProject } from '@/api/teams'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.vue'
 import NcsUnderstandingBars from '@/components/team/NcsUnderstandingBars.vue'
 import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
@@ -31,12 +34,25 @@ const me = computed(
   () => project.value?.members.find((m) => m.userId === project.value.me.userId) ?? null,
 )
 const myAnalysisId = computed(() => project.value?.me.analysisId ?? null)
+const participating = computed(() => project.value?.me.participating === true)
+const connectOpen = ref(false)
+const connecting = ref(false)
+const leaving = ref(false)
+const participationError = ref('')
 const sourceLink = computed(() => safeSourceLink(project.value?.sourceUrl))
 const analyzeLink = computed(() => ({
   name: 'analysis-new',
   query: { sourceUrl: project.value?.sourceUrl ?? '' },
 }))
-const layers = computed(() => project.value?.modules.map((m) => m.layer) ?? [])
+// 표 열: 팀 합계 레이어 + 행에만 있는 레이어(HIDDEN인 본인 풀이는 합계에 없다, WP-1 AC13)
+const layers = computed(() => {
+  if (!project.value) return []
+  const result = project.value.modules.map((m) => m.layer)
+  for (const member of project.value.members) {
+    for (const m of member.modules) if (!result.includes(m.layer)) result.push(m.layer)
+  }
+  return result
+})
 
 function layerLink(layer) {
   if (myAnalysisId.value === null || layer === 'other') return null
@@ -74,10 +90,47 @@ watch(
     if (!Number.isInteger(t) || !Number.isInteger(p)) return
     project.value = null
     picking.value = false
+    connectOpen.value = false
+    participationError.value = ''
     load()
   },
   { immediate: true },
 )
+
+// 스위치는 서버 응답으로 다시 불러올 때까지 지금 상태를 유지한다 (켜기는 확인 창을 거친다)
+function onParticipationChange(event) {
+  event.target.checked = participating.value
+  participationError.value = ''
+  if (participating.value) leave()
+  else connectOpen.value = true
+}
+
+async function confirmConnect() {
+  connecting.value = true
+  try {
+    await joinTeamProject(teamId.value, projectId.value)
+    connectOpen.value = false
+    await load({ quiet: true })
+  } catch (error) {
+    connectOpen.value = false
+    participationError.value = errorMessage(error)
+  } finally {
+    connecting.value = false
+  }
+}
+
+async function leave() {
+  leaving.value = true
+  try {
+    await leaveTeamProject(teamId.value, projectId.value)
+    picking.value = false
+    await load({ quiet: true })
+  } catch (error) {
+    participationError.value = errorMessage(error)
+  } finally {
+    leaving.value = false
+  }
+}
 
 async function onOwnershipSaved() {
   picking.value = false
@@ -130,7 +183,45 @@ async function onOwnershipSaved() {
         <BaseCard data-section="my-status">
           <div class="flex flex-col gap-3">
             <h2 class="text-lg">내 상태</h2>
-            <template v-if="me?.analysis">
+            <div class="flex flex-col gap-1" data-section="participation">
+              <label class="inline-flex items-center gap-2 self-start font-semibold">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="accent-primary"
+                  data-action="participation"
+                  :checked="participating"
+                  :disabled="connecting || leaving"
+                  @change="onParticipationChange"
+                />
+                <span>내 분석 연결</span>
+              </label>
+              <p class="m-0 text-sm text-text-muted">
+                {{
+                  participating
+                    ? '이 저장소의 내 최신 분석이 팀 이해도에 들어가요. 끄면 팀 화면에서 빠져요.'
+                    : '켜면 이 저장소의 내 최신 분석으로 팀 이해도에 참여해요.'
+                }}
+              </p>
+              <p
+                v-if="participationError"
+                class="m-0 text-sm text-danger"
+                role="alert"
+                data-error="participation"
+              >
+                {{ participationError }}
+              </p>
+            </div>
+            <template v-if="!participating">
+              <p class="m-0" data-role="not-connected">
+                내 분석을 연결하지 않아 팀에 내 분석이 보이지 않아요. 아직 이 저장소를 분석하지
+                않았다면 먼저 분석해 주세요.
+              </p>
+              <BaseButton class="self-start" :to="analyzeLink" data-action="analyze">
+                내 수준으로 분석
+              </BaseButton>
+            </template>
+            <template v-else-if="me?.analysis">
               <div class="flex flex-wrap items-center gap-2">
                 <RouterLink
                   :to="`/analyses/${me.analysis.analysisId}`"
@@ -211,6 +302,19 @@ async function onOwnershipSaved() {
           </div>
         </BaseCard>
 
+        <ConfirmDialog
+          v-model:open="connectOpen"
+          title="내 분석을 연결할까요?"
+          message="이 저장소의 내 최신 분석(비공개 포함)의 수준·버전·퀴즈 결과가 내 공개 범위대로 팀에 보여요"
+          confirm-label="연결하기"
+          :loading="connecting"
+          @confirm="confirmConnect"
+        >
+          <p class="m-0 text-sm text-text-muted">
+            내 공개 범위는 팀 상세의 "내 공개 범위"에서 바꿀 수 있어요. 담당 폴더는 늘 팀에 보여요.
+          </p>
+        </ConfirmDialog>
+
         <section class="flex flex-col gap-3" data-section="layers">
           <h2 class="text-lg">레이어별 이해도</h2>
           <p
@@ -218,16 +322,28 @@ async function onOwnershipSaved() {
             class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
             data-role="no-solves"
           >
-            아직 퀴즈를 푼 팀원이 없습니다. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보입니다.
+            <template v-if="layers.length > 0">
+              팀 합계에 들어간 풀이가 아직 없어요. 내 공개 범위가 "숨김"이면 내 풀이는 나에게만
+              보여요.
+            </template>
+            <template v-else>
+              아직 퀴즈를 푼 팀원이 없습니다. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보입니다.
+            </template>
           </p>
-          <template v-else>
-            <ModuleUnderstandingBars
-              :modules="project.modules"
-              weakest-label="가장 약한 레이어"
-              :link-for="layerLink"
-            />
+          <ModuleUnderstandingBars
+            v-else
+            :modules="project.modules"
+            weakest-label="가장 약한 레이어"
+            :link-for="layerLink"
+          />
+          <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
+          <template v-if="layers.length > 0">
             <h2 class="mt-2 text-lg">멤버별</h2>
-            <TeamProjectMembersTable :layers="layers" :members="project.members" />
+            <TeamProjectMembersTable
+              :layers="layers"
+              :members="project.members"
+              :me-id="project.me.userId"
+            />
           </template>
         </section>
 

@@ -195,14 +195,15 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
     }
 
     @Test
-    void AC9_AC10_AC11_토큰이_없으면_401_AUTH_401() throws Exception {
+    void AC9_AC10_AC11_토큰이_없으면_볼_수_없는_분석은_404() throws Exception {
+        // WP-1 AC4가 바꿨다: 공개 GET이라 비회원도 요청할 수 있고, 볼 수 없는(없는) 분석은 401이 아니라 404다
         for (String url :
                 new String[] {
                     "/api/analyses/1", "/api/analyses/1/files", "/api/analyses/1/files/2"
                 }) {
             mockMvc.perform(get(url))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("AUTH_401"));
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
         }
     }
 

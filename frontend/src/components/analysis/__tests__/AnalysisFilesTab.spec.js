@@ -149,13 +149,28 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
       apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
     )
 
-    const wrapper = await mountTab({ selectedFileId: 999 })
+    // 주인 기준 (WP-1 AC6부터 남·비회원은 "공개 범위 밖 파일이에요")
+    const wrapper = await mountTab({ selectedFileId: 999, mine: true })
 
     expect(wrapper.find('[data-section="file-detail"]').text()).toContain(
       '파일을 찾을 수 없습니다.',
     )
     expect(wrapper.find('[data-action="retry-file"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-file-id]')).toHaveLength(4)
+  })
+
+  it('WP-1 AC6 남·비회원이 ANALYSIS_001을 받으면 "공개 범위 밖 파일이에요"를 보여 준다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockRejectedValue(
+      apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+    )
+
+    const wrapper = await mountTab({ selectedFileId: 999, mine: false })
+
+    expect(wrapper.find('[data-message="file-outside"]').text()).toBe('공개 범위 밖 파일이에요')
+    expect(wrapper.find('[data-section="file-detail"]').text()).not.toContain(
+      '파일을 찾을 수 없습니다.',
+    )
   })
 
   it('AC15 파일 단건이 그 밖의 이유로 실패하면 message와 "다시 시도" 버튼을 보여 준다', async () => {

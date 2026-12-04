@@ -176,7 +176,9 @@ class FlowControllerTest extends FlowTestSupport {
                                 .header("Authorization", bearer(userId)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        // WP-1 AC4: 공개 GET이라 토큰이 없으면 볼 수 없는 분석은 404다
         mockMvc.perform(get("/api/analyses/{id}/flows", running))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 }

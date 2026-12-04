@@ -1,12 +1,15 @@
 <script setup>
 // SC-24 멤버별 이해도 (F-20b AC12). 행 = 멤버(닉네임 → SC-18, 최근 점수), 열 = 모듈, 칸 = 맞힌 수/문항 수 또는 "–".
 // 좁은 화면에서는 표 영역 안에서만 가로로 스크롤한다 (NF-02).
+// 다른 멤버가 공개 수준을 '합계만'·'숨김'으로 두면 점수 칸 대신 "합계만 공개"·"비공개"를 보인다 (WP-1 AC14).
 import { RouterLink } from 'vue-router'
 import { layerLabel } from '@/utils/layers'
+import { restrictedLabel } from '@/components/team/teamLabels'
 
 defineProps({
   modules: { type: Array, required: true },
   members: { type: Array, required: true },
+  meId: { type: Number, default: null },
 })
 
 function cell(member, layer) {
@@ -43,15 +46,25 @@ function cell(member, layer) {
           <th scope="row" class="px-3 py-2 text-left font-bold">
             <RouterLink :to="`/users/${member.userId}`">{{ member.nickname }}</RouterLink>
           </th>
-          <td class="px-3 py-2 text-left">
-            <template v-if="member.lastAttempt">
-              {{ member.lastAttempt.score }}/{{ member.lastAttempt.total }}
-            </template>
-            <span v-else class="text-text-muted">아직 풀지 않음</span>
+          <td
+            v-if="restrictedLabel(member, meId)"
+            :colspan="modules.length + 1"
+            class="px-3 py-2 text-left text-text-muted"
+            data-cell="restricted"
+          >
+            {{ restrictedLabel(member, meId) }}
           </td>
-          <td v-for="m in modules" :key="m.layer" class="px-3 py-2 text-left" data-cell>
-            {{ cell(member, m.layer) }}
-          </td>
+          <template v-else>
+            <td class="px-3 py-2 text-left">
+              <template v-if="member.lastAttempt">
+                {{ member.lastAttempt.score }}/{{ member.lastAttempt.total }}
+              </template>
+              <span v-else class="text-text-muted">아직 풀지 않음</span>
+            </td>
+            <td v-for="m in modules" :key="m.layer" class="px-3 py-2 text-left" data-cell>
+              {{ cell(member, m.layer) }}
+            </td>
+          </template>
         </tr>
       </tbody>
     </table>

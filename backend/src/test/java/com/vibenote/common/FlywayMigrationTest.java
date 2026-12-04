@@ -71,6 +71,7 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         // T-1a 팀 프로젝트·담당 폴더 (V22)
                         "team_projects",
                         "team_project_ownerships",
+                        "team_project_participants",
                         // I-1b 면접 답변 피드백 (V24)
                         "interview_answers",
                         // K-2a NCS 능력단위·카드 연결 (V25)

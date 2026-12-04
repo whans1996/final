@@ -2,6 +2,7 @@ package com.vibenote.analysis.flow;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.common.exception.BusinessException;
@@ -119,7 +120,13 @@ public class FlowService {
     /** 볼 수 있는 분석(내 것 또는 공개·완료된 남의 것, F-19)의 흐름 전체 (AC10). 분석이 진행 중이어도 조회는 된다. */
     @Transactional(readOnly = true)
     public List<FlowResponse> list(long userId, long analysisId) {
-        analysisService.checkViewable(userId, analysisId);
+        return list(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET (WP-1 AC4). */
+    @Transactional(readOnly = true)
+    public List<FlowResponse> list(AnalysisViewer viewer, long analysisId) {
+        analysisService.checkViewable(viewer, analysisId);
         return responses(analysisId);
     }
 

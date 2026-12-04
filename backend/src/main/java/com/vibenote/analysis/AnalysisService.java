@@ -11,10 +11,13 @@ import com.vibenote.analysis.dto.AnalysisSummaryResponse;
 import com.vibenote.analysis.dto.CreateAnalysisRequest;
 import com.vibenote.analysis.dto.CreateAnalysisResponse;
 import com.vibenote.analysis.dto.UpdateAnalysisRequest;
+import com.vibenote.analysis.dto.VisibilityPreviewFileResponse;
+import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
+import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.project.ProjectService;
 import com.vibenote.analysis.usage.AiLimitKind;
@@ -186,8 +189,13 @@ public class AnalysisService {
      * ANALYSIS_404.
      */
     public Analysis checkViewable(long userId, long analysisId) {
+        return checkViewable(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET용 (WP-1 AC4). 비회원은 공개·DONE·주인 ACTIVE 분석만 본다. */
+    public Analysis checkViewable(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewable(analysisId, userId)
+                .findViewable(analysisId, viewer.userId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
@@ -363,25 +371,46 @@ public class AnalysisService {
     /** 볼 수 있는 분석의 상세 (F-06 AC9, F-19 AC9). 진행 중이면 overview가 null일 수 있다. */
     @Transactional(readOnly = true)
     public AnalysisDetailResponse getDetail(long userId, long analysisId) {
+        return getDetail(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET (WP-1 AC4). 주인이 아니면 메모가 null이다. */
+    @Transactional(readOnly = true)
+    public AnalysisDetailResponse getDetail(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewableDetail(analysisId, userId)
-                .map(d -> AnalysisDetailResponse.from(d, userId, quizProperties.maxRegenerations()))
+                .findViewableDetail(analysisId, viewer.userId())
+                .map(
+                        d ->
+                                AnalysisDetailResponse.from(
+                                        d, viewer.userId(), quizProperties.maxRegenerations()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
     /** 볼 수 있는 분석의 상태·개요 (F-21a 구조 그래프). 진행 중이면 개요가 null일 수 있다. 볼 수 없으면 ANALYSIS_404. */
     @Transactional(readOnly = true)
     public AnalysisDetail checkViewableDetail(long userId, long analysisId) {
+        return checkViewableDetail(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET용 (WP-1 AC4, 구조 그래프). */
+    @Transactional(readOnly = true)
+    public AnalysisDetail checkViewableDetail(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewableDetail(analysisId, userId)
+                .findViewableDetail(analysisId, viewer.userId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
-    /** 볼 수 있는 분석의 파일 목록 (content 제외, F-06 AC10). selected가 false면 선별 밖 파일만 경로순 (F-28b AC1). */
+    /**
+     * 볼 수 있는 분석의 파일 목록 (content 제외, F-06 AC10). selected가 false면 선별 밖 파일만 경로순 (F-28b AC1). 선별 밖 목록은
+     * 주인에게만 주고 남·비회원은 빈 목록이다 (WP-1 AC3, V2).
+     */
     @Transactional(readOnly = true)
     public List<AnalysisFileSummaryResponse> listFiles(
-            long userId, long analysisId, boolean selected) {
-        checkViewable(userId, analysisId);
+            AnalysisViewer viewer, long analysisId, boolean selected) {
+        Analysis analysis = checkViewable(viewer, analysisId);
+        if (!selected && !viewer.isOwnerOf(analysis.getUserId())) {
+            return List.of();
+        }
         return analysisMapper.findFileSummaries(analysisId, selected).stream()
                 .map(AnalysisFileSummaryResponse::from)
                 .toList();
@@ -389,13 +418,15 @@ public class AnalysisService {
 
     /**
      * 볼 수 있는 분석의 파일 하나 (F-06 AC11, 선별 밖 포함 F-28b AC2). 분석을 볼 수 없으면 ANALYSIS_404, 파일이 그 분석 것이 아니면
-     * ANALYSIS_001.
+     * ANALYSIS_001. 선별 밖 파일은 주인만 받고 남·비회원에게는 그 분석의 파일이 아닌 것과 같게 ANALYSIS_001이다 (WP-1 AC3, V2).
      */
     @Transactional(readOnly = true)
-    public AnalysisFileResponse getFile(long userId, long analysisId, long fileId) {
-        checkViewable(userId, analysisId);
+    public AnalysisFileResponse getFile(AnalysisViewer viewer, long analysisId, long fileId) {
+        Analysis analysis = checkViewable(viewer, analysisId);
+        boolean owner = viewer.isOwnerOf(analysis.getUserId());
         return analysisMapper
                 .findFile(analysisId, fileId)
+                .filter(f -> owner || f.isSelected())
                 .map(AnalysisFileResponse::from)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
@@ -424,6 +455,28 @@ public class AnalysisService {
             throw new BusinessException(ErrorCode.ANALYSIS_006);
         }
         return new VisibilityResponse(analysisId, isPublic);
+    }
+
+    /**
+     * 공개 전 미리보기 (WP-1 AC7, 결정 9): 공개하면 남·비회원에게 보일 선별 파일과 가린 값 수, 보이지 않는 선별 밖 파일 수. 내 미삭제 분석이 아니면
+     * ANALYSIS_404, DONE이 아니면 공개할 수 없으므로 ANALYSIS_006.
+     */
+    @Transactional(readOnly = true)
+    public VisibilityPreviewResponse previewVisibility(long userId, long analysisId) {
+        Analysis analysis =
+                analysisMapper
+                        .findOwned(analysisId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        if (analysis.getStatus() != AnalysisStatus.DONE) {
+            throw new BusinessException(ErrorCode.ANALYSIS_006);
+        }
+        List<VisibilityPreviewFileResponse> files =
+                analysisMapper.findPreviewFiles(analysisId, SecretRedactor.REDACTED).stream()
+                        .map(VisibilityPreviewFileResponse::from)
+                        .toList();
+        int redacted = files.stream().mapToInt(VisibilityPreviewFileResponse::redactedCount).sum();
+        return new VisibilityPreviewResponse(
+                files, analysisMapper.countUnselectedFiles(analysisId), redacted);
     }
 
     /**

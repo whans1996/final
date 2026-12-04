@@ -20,6 +20,7 @@ import com.vibenote.team.dto.TeamProjectCreatedResponse;
 import com.vibenote.team.dto.TeamProjectCreatorResponse;
 import com.vibenote.team.dto.TeamProjectDetailResponse;
 import com.vibenote.team.dto.TeamProjectMeResponse;
+import com.vibenote.team.dto.TeamProjectParticipationResponse;
 import com.vibenote.team.dto.TeamProjectSummaryResponse;
 import com.vibenote.team.dto.UpdateOwnershipRequest;
 import com.vibenote.user.UserService;
@@ -123,11 +124,17 @@ public class TeamProjectService {
 
         List<Member> members =
                 teamMapper.findMembers(teamId).stream()
-                        .map(m -> new Member(m.getUserId(), m.getNickname(), m.getRole()))
+                        .map(
+                                m ->
+                                        new Member(
+                                                m.getUserId(),
+                                                m.getNickname(),
+                                                m.getRole(),
+                                                m.getShareLevel()))
                         .toList();
         Map<Long, BaseAnalysis> baseByUser = new HashMap<>();
         for (BaseAnalysis base :
-                teamProjectMapper.findBaseAnalyses(teamId, project.getSourceUrl())) {
+                teamProjectMapper.findBaseAnalyses(teamId, teamProjectId, project.getSourceUrl())) {
             baseByUser.put(base.getUserId(), base);
         }
         List<BaseAnalysis> withQuiz =
@@ -151,7 +158,13 @@ public class TeamProjectService {
 
         Result result =
                 TeamProjectUnderstandingCalculator.calculate(
-                        members, baseByUser, questions, answers, ownedByUser, questionNcsUnits);
+                        members,
+                        baseByUser,
+                        questions,
+                        answers,
+                        ownedByUser,
+                        questionNcsUnits,
+                        userId);
         BaseAnalysis mine = baseByUser.get(userId);
         return new TeamProjectDetailResponse(
                 project.getId(),
@@ -163,8 +176,35 @@ public class TeamProjectService {
                 result.solvedMemberCount(),
                 result.modules(),
                 result.members(),
-                new TeamProjectMeResponse(userId, mine == null ? null : mine.getAnalysisId()),
+                new TeamProjectMeResponse(
+                        userId,
+                        mine == null ? null : mine.getAnalysisId(),
+                        teamProjectMapper.isParticipating(teamProjectId, userId)),
                 result.ncsUnits());
+    }
+
+    /**
+     * 내 분석을 이 팀 프로젝트에 연결한다 (WP-1 V1 AC10). 그때부터 이 저장소의 내 최신 DONE 분석(공개 여부 무관)이 기준 분석이다. 멱등이고,
+     * {@link #updateOwnership}처럼 users → teams 순서로 잠가 내보내기와 겹쳐 떠난 회원의 행이 남지 않게 한다.
+     */
+    @Transactional
+    public TeamProjectParticipationResponse participate(
+            long teamId, long userId, long teamProjectId) {
+        userService.lockActiveMember(userId);
+        requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
+        requireProject(teamId, teamProjectId);
+        teamProjectMapper.insertParticipation(
+                teamProjectId, userId, LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+        return new TeamProjectParticipationResponse(true);
+    }
+
+    /** 내 분석 연결을 끈다 (WP-1 AC10). 멱등이다. */
+    @Transactional
+    public void leaveProject(long teamId, long userId, long teamProjectId) {
+        userService.lockActiveMember(userId);
+        requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
+        requireProject(teamId, teamProjectId);
+        teamProjectMapper.deleteParticipation(teamProjectId, userId);
     }
 
     /** 팀 프로젝트와 담당 폴더(FK CASCADE)를 지운다. 팀원들의 분석·풀이는 그대로다 (AC4). */
