@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { apiError, mountAt } from './viewTestUtils'
+import { saveShareToken } from '@/api/shareToken'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/aiUsage', async () => {
@@ -118,6 +119,7 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    sessionStorage.clear()
   })
 
   it('AC6 분석 상세 주소는 비회원도 로그인 화면으로 보내지 않고, 퀴즈 풀이는 그대로 로그인이 필요하다', () => {
@@ -168,6 +170,51 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
     const signup = banner.find('a[data-action="guest-signup"]')
     expect(signup.text()).toBe('가입하고 내 코드로 분석하기')
     expect(signup.attributes('href')).toBe('/signup')
+    expect(banner.text()).toContain('지금 보는 것은 공개된 분석이에요.')
+  })
+
+  it('AC18·AC19 로그인한 남이 비밀 링크로 연 비공개 분석은 /status 없이 상세를 1회 불러와 보여 준다', async () => {
+    saveShareToken(42, 'a'.repeat(43))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ isPublic: false }))
+    analysesApi.fetchAnalysisStatus.mockRejectedValue(
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+    )
+
+    const { wrapper } = await mountOther()
+    await vi.advanceTimersByTimeAsync(6000)
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-message="not-found"]').exists()).toBe(false)
+    expect(wrapper.find('h1').text()).toBe('todo-app')
+    expect(wrapper.find('[data-section="guest-banner"]').exists()).toBe(false)
+  })
+
+  it('AC18 로그인한 남이 링크로 연 분석을 불러오지 못하면 다시 시도 버튼이 있다', async () => {
+    saveShareToken(42, 'a'.repeat(43))
+    analysesApi.fetchAnalysis.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '잠시 후 다시 시도해 주세요.' }),
+    )
+
+    const { wrapper } = await mountOther()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요.')
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ isPublic: false }))
+    await wrapper.find('[data-action="retry-guest"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('todo-app')
+  })
+
+  it('AC19 비밀 링크로 연 비공개 분석이면 안내 띠가 "공개된 분석"이라고 하지 않는다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ isPublic: false }))
+
+    const { wrapper } = await mountGuest()
+
+    const banner = wrapper.find('[data-section="guest-banner"]')
+    expect(banner.exists()).toBe(true)
+    expect(banner.text()).not.toContain('공개된 분석')
+    expect(banner.text()).toContain('링크를 받은 사람만 보는 분석이에요.')
   })
 
   it('AC6 실행 흐름 탭은 흐름 생성 없이 카드만, 파일 탭은 설명 요청·선별 밖 목록 없이 보인다', async () => {

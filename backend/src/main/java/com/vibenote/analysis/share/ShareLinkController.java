@@ -73,7 +73,10 @@ public class ShareLinkController {
         return shareLinkService.create(user.id(), id, request.expiresInDays());
     }
 
-    @Operation(summary = "비밀 링크 목록", description = "내 분석의 비밀 링크를 만든 최신순으로 준다. 토큰·해시는 주지 않는다.")
+    @Operation(
+            summary = "비밀 링크 목록",
+            description =
+                    "내 분석의 비밀 링크를 만든 최신순으로 준다. 활성 링크는 모두, 만료·취소 링크는 최근 50개만 준다. 토큰·해시는 주지 않는다.")
     @ApiResponse(responseCode = "200", description = "조회 성공 (없으면 빈 배열)")
     @ApiResponse(
             responseCode = "401",

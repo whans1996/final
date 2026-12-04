@@ -170,4 +170,20 @@ class UserStatsApiTest extends UserTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.analysisCount").value(2));
     }
+
+    /**
+     * 본인이 만료된 Access 토큰으로 자기 통계를 보면 비회원(공개 분석 수만)으로 내리지 않고 401을 줘 FE가 재발급 뒤 다시 부르게 한다 (WP-1 AC21,
+     * PR② reviewer). 토큰이 없으면 비회원 그대로다.
+     */
+    @Test
+    void AC21_통계에_잘못된_토큰을_보내면_비회원이_아니라_401이다() throws Exception {
+        long me = createUser("user@example.com", "코딩초보");
+
+        mockMvc.perform(
+                        get("/api/users/{id}/stats", me)
+                                .header("Authorization", "Bearer expired.or.forged"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_401"));
+        mockMvc.perform(get("/api/users/{id}/stats", me)).andExpect(status().isOk());
+    }
 }

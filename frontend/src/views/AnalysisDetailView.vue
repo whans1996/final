@@ -19,6 +19,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
+import { shareTokenOf } from '@/api/shareToken'
 import { usePolling } from '@/composables/usePolling'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isInProgress } from '@/utils/analysisStatus'
@@ -60,6 +61,10 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const guest = computed(() => !auth.isLoggedIn)
+// 이 탭에 이 분석의 비밀 링크 토큰이 있다 (WP-1 AC18·AC19). /status는 토큰을 보지 않으므로 로그인했어도 공개 상세로 읽는다
+const viaShareLink = ref(false)
+// 상세를 1회만 읽는 화면: 비회원이거나 비밀 링크로 열었을 때. 링크는 DONE 분석만 만들 수 있어 폴링할 것이 없다
+const readOnce = computed(() => guest.value || viaShareLink.value)
 
 const status = ref(null)
 const loading = ref(true)
@@ -230,7 +235,8 @@ function selectFile(fileId) {
   router.push({ query })
 }
 
-// 비회원은 /status(주인 전용, 401)를 부르지 않고 공개 상세를 1회만 불러온다 (WP-1 AC6). 공개 분석은 늘 DONE이라 폴링할 것이 없다
+// 비회원은 /status(주인 전용, 401)를 부르지 않고 공개 상세를 1회만 불러온다 (WP-1 AC6). 공개 분석은 늘 DONE이라 폴링할 것이 없다.
+// 비밀 링크로 연 회원도 같다: /status는 토큰을 보지 않아 비공개 분석이면 404가 된다 (AC18)
 async function loadGuest(id, isCurrent) {
   try {
     const result = await fetchAnalysis(id)
@@ -256,7 +262,7 @@ function retryGuest() {
 }
 
 async function poll(id, isCurrent) {
-  if (guest.value) return loadGuest(id, isCurrent)
+  if (readOnce.value) return loadGuest(id, isCurrent)
   try {
     const result = await fetchAnalysisStatus(id)
     if (!isCurrent()) return false
@@ -289,6 +295,7 @@ watch(
     // 상세가 아닌 주소로 나가는 중이면 params.id가 없어 NaN이 된다
     if (!Number.isInteger(id)) return
     currentId = id
+    viaShareLink.value = shareTokenOf(id) !== null
     status.value = null
     analysis.value = null
     detailLatest.invalidate()
@@ -315,7 +322,13 @@ watch(
       data-section="guest-banner"
     >
       <p class="m-0 text-sm text-text">
-        AI가 쓴 코드를 내 수준에 맞게 설명받고 퀴즈로 복습해요. 지금 보는 것은 공개된 분석이에요.
+        AI가 쓴 코드를 내 수준에 맞게 설명받고 퀴즈로 복습해요.
+        <!-- 비밀 링크로 연 비공개 분석은 "공개된" 분석이 아니다 (WP-1 AC19) -->
+        {{
+          analysis?.isPublic === false
+            ? '링크를 받은 사람만 보는 분석이에요.'
+            : '지금 보는 것은 공개된 분석이에요.'
+        }}
       </p>
       <BaseButton :to="{ name: 'signup' }" size="sm" class="shrink-0" data-action="guest-signup">
         가입하고 내 코드로 분석하기
@@ -410,7 +423,7 @@ watch(
     <template v-else>
       <p v-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
       <BaseButton
-        v-if="loadError && guest"
+        v-if="loadError && readOnce"
         variant="secondary"
         size="sm"
         class="mt-2 self-start"

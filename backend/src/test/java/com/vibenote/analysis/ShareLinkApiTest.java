@@ -188,6 +188,44 @@ class ShareLinkApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$[0]", not(hasKey("tokenHash"))));
     }
 
+    /**
+     * 만들기·취소를 되풀이해도 목록이 끝없이 길어지지 않게 만료·취소 링크는 최근 50개만 준다. 활성 링크(최대 5개)는 오래됐어도 늘 들어가 취소할 수 있다 (PR②
+     * reviewer).
+     */
+    @Test
+    void AC17_목록은_활성_링크를_모두_주고_만료_취소_링크는_최근_50개만() throws Exception {
+        long o = createUser("wp1ac17cap", "JUNIOR");
+        long a = insertAnalysis(o, "DONE", null, false, "todo-app");
+        long active =
+                createdId(create(a, o, "{\"expiresInDays\":30}").andExpect(status().isCreated()));
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        jdbc.update(
+                "UPDATE analysis_share_links SET created_at = ? WHERE id = ?",
+                now.minusDays(3), // 취소 링크 51개(51시간 전~1시간 전)보다 오래됐다
+                active);
+        for (int i = 0; i < 51; i++) {
+            jdbc.update(
+                    "INSERT INTO analysis_share_links"
+                            + " (analysis_id, token_hash, expires_at, created_at, revoked_at)"
+                            + " VALUES (?, ?, ?, ?, ?)",
+                    a,
+                    String.format("%064d", i),
+                    now.plusDays(7),
+                    now.minusHours(51 - i),
+                    now.minusMinutes(1));
+        }
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/share-links", a)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(o)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(51))
+                .andExpect(jsonPath("$[0].status").value("REVOKED"))
+                .andExpect(jsonPath("$[49].status").value("REVOKED"))
+                .andExpect(jsonPath("$[50].id").value(active))
+                .andExpect(jsonPath("$[50].status").value("ACTIVE"));
+    }
+
     @Test
     void AC17_다른_분석의_링크는_404_ANALYSIS_013_남은_404() throws Exception {
         long o = createUser("wp1ac17o", "JUNIOR");

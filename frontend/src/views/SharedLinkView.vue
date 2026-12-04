@@ -15,6 +15,8 @@ import {
 import BaseButton from '@/components/common/BaseButton.vue'
 
 const EXPIRED_MESSAGE = '링크가 만료되었거나 취소되었어요'
+// BE ShareTokens 형식: 32바이트를 base64url(패딩 없음)로 쓴 43자. 형식이 아니면 부르지 않는다
+const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/
 
 const route = useRoute()
 const router = useRouter()
@@ -22,14 +24,17 @@ const router = useRouter()
 const error = ref('')
 
 onMounted(async () => {
-  const fromHash = route.hash ? decodeURIComponent(route.hash.slice(1)) : ''
-  if (fromHash) {
-    savePendingShareToken(fromHash)
-    // 주소창·방문 기록에서 토큰을 지운다
-    window.history.replaceState(window.history.state, '', route.path)
+  // vue-router가 조각을 이미 디코딩해 준다. base64url 토큰에는 인코딩할 글자가 없어 다시 디코딩하지 않는다
+  const fromHash = route.hash ? route.hash.slice(1) : ''
+  if (route.hash) {
+    if (TOKEN_FORMAT.test(fromHash)) savePendingShareToken(fromHash)
+    // 주소창·방문 기록뿐 아니라 router 상태(fullPath·다음 기록의 state.back)에서도 토큰을 지운다.
+    // 같은 route라 이 화면은 다시 마운트되지 않는다
+    await router.replace({ path: route.path, hash: '' })
   }
   const token = fromHash || pendingShareToken()
-  if (!token) {
+  if (!token || !TOKEN_FORMAT.test(token)) {
+    clearPendingShareToken()
     error.value = EXPIRED_MESSAGE
     return
   }

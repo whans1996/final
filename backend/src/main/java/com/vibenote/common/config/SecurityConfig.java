@@ -89,11 +89,14 @@ public class SecurityConfig {
 
     /**
      * 공개 GET 중 토큰을 보냈는데 만료·위조면 비회원으로 내리지 않고 401을 주는 경로: WP-1에서 연 분석 GET (주인이 만료 토큰으로 남 취급을 받지 않게,
-     * PR #374). 다른 공개 GET은 지금처럼 비회원으로 처리한다.
+     * PR #374)과 본인·남에 따라 분석 수가 달라지는 프로필 통계 (AC21, PR②). 다른 공개 GET은 지금처럼 비회원으로 처리한다 (#376).
      */
     static final String[] REJECT_INVALID_TOKEN_GET_PATHS =
             Arrays.stream(PUBLIC_GET_PATHS)
-                    .filter(path -> path.startsWith("/api/analyses/"))
+                    .filter(
+                            path ->
+                                    path.startsWith("/api/analyses/")
+                                            || path.equals("/api/users/{id:\\d+}/stats"))
                     .toArray(String[]::new);
 
     @Bean

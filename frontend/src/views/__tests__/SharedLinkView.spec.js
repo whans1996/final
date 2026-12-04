@@ -10,12 +10,9 @@ vi.mock('@/api/analyses')
 const TOKEN = 'q3Zx0hW9mY4c1tP8aLk2sV7nB5dR6fJ0uE3iO9wQxYz'
 
 describe('SharedLinkView (WP-1 AC19)', () => {
-  let replaceState
-
   beforeEach(() => {
     vi.resetAllMocks()
     sessionStorage.clear()
-    replaceState = vi.spyOn(window.history, 'replaceState')
   })
 
   afterEach(() => {
@@ -24,16 +21,18 @@ describe('SharedLinkView (WP-1 AC19)', () => {
   })
 
   it('AC19 조각에서 토큰을 읽어 주소에서 지우고, 분석 id를 받아 토큰을 두고 분석 화면으로 옮긴다', async () => {
-    analysesApi.resolveShareLink.mockResolvedValue({
-      analysisId: 42,
-      expiresAt: '2026-12-12T14:00:00+09:00',
+    let routeWhenResolving = null
+    const ctx = {}
+    analysesApi.resolveShareLink.mockImplementation(async () => {
+      routeWhenResolving = ctx.router.currentRoute.value.fullPath
+      return { analysisId: 42, expiresAt: '2026-12-12T14:00:00+09:00' }
     })
     const { router } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
+    ctx.router = router
     await flushPromises()
 
-    expect(replaceState).toHaveBeenCalled()
-    const [, , url] = replaceState.mock.calls[0]
-    expect(url).toBe('/shared')
+    // 주소창뿐 아니라 router 상태(fullPath·방문 기록 state)에서도 토큰을 지운 뒤에 부른다 (PR② reviewer)
+    expect(routeWhenResolving).toBe('/shared')
     expect(analysesApi.resolveShareLink).toHaveBeenCalledWith(TOKEN)
     expect(shareTokenOf(42)).toBe(TOKEN)
     expect(pendingShareToken()).toBeNull()
@@ -51,7 +50,17 @@ describe('SharedLinkView (WP-1 AC19)', () => {
     expect(wrapper.text()).toContain('링크가 만료되었거나 취소되었어요')
     expect(shareTokenOf(42)).toBeNull()
     expect(pendingShareToken()).toBeNull()
-    expect(router.currentRoute.value.path).toBe('/shared')
+    expect(router.currentRoute.value.fullPath).toBe('/shared')
+  })
+
+  it('AC19 조각이 깨진 % 인코딩이어도 멈추지 않고 만료 안내를 보여 준다', async () => {
+    const { wrapper, router } = await mountAt(SharedLinkView, '/shared#%E0%A4%A')
+    await flushPromises()
+
+    expect(analysesApi.resolveShareLink).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('링크가 만료되었거나 취소되었어요')
+    expect(pendingShareToken()).toBeNull()
+    expect(router.currentRoute.value.fullPath).toBe('/shared')
   })
 
   it('AC19 토큰 없이 열면 부르지 않고 안내를 보여 준다', async () => {

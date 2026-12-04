@@ -50,8 +50,11 @@ public interface ShareLinkMapper {
         }
     }
 
-    /** 분석의 모든 링크, 만든 최신순 (같은 시각이면 id 역순). */
-    List<ShareLinkRow> findByAnalysis(@Param("analysisId") long analysisId);
+    /** 분석의 활성 링크 전부와 만료·취소 링크 최근 {@code inactiveLimit}개, 만든 최신순 (같은 시각이면 id 역순). */
+    List<ShareLinkRow> findByAnalysis(
+            @Param("analysisId") long analysisId,
+            @Param("now") LocalDateTime now,
+            @Param("inactiveLimit") int inactiveLimit);
 
     /** 이 분석의 링크인지. */
     boolean existsInAnalysis(@Param("analysisId") long analysisId, @Param("linkId") long linkId);

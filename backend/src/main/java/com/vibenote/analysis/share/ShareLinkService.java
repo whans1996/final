@@ -30,6 +30,9 @@ public class ShareLinkService {
     /** 분석당 활성 링크 상한 (AC16). */
     static final int MAX_ACTIVE = 5;
 
+    /** 목록에 넣는 만료·취소 링크 수 (AC17, 활성 링크는 모두 넣는다). */
+    static final int INACTIVE_LIST_LIMIT = 50;
+
     /** 받는 기간(일) (AC16). */
     static final Set<Integer> ALLOWED_DAYS = Set.of(1, 7, 30);
 
@@ -83,7 +86,7 @@ public class ShareLinkService {
     public List<ShareLinkResponse> list(long userId, long analysisId) {
         analysisService.checkOwned(userId, analysisId);
         LocalDateTime now = now();
-        return shareLinkMapper.findByAnalysis(analysisId).stream()
+        return shareLinkMapper.findByAnalysis(analysisId, now, INACTIVE_LIST_LIMIT).stream()
                 .map(
                         r ->
                                 new ShareLinkResponse(

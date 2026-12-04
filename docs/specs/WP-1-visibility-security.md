@@ -89,9 +89,9 @@ spec은 하나, PR은 둘이다. PR① 본문은 `Roadmap: WP-1 (일부)`(머지
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC16 | O의 DONE 분석 A(공개·비공개 무관) | O가 `POST /api/analyses/A/share-links` `{"expiresInDays":7}`을 하면 | 201과 `id`·`token`(43자 base64url, 32바이트 `SecureRandom`)·`expiresAt`을 받는다. **토큰 원문은 이 응답에서만** 주고 DB에는 SHA-256 해시만 저장한다(테스트가 DB에 원문이 없음을 확인). `expiresInDays`는 1·7·30만(그 밖은 400 `COMMON_400`). 활성(만료·취소 안 된) 링크가 이미 5개면 409 `ANALYSIS_012`, DONE이 아니면 409 `ANALYSIS_006`, 남의 분석은 404 `ANALYSIS_404`다 |
-| AC17 | A에 링크 L1(활성)·L2(취소)가 있을 때 | O가 `GET /api/analyses/A/share-links`, `DELETE /api/analyses/A/share-links/L1`을 하면 | 목록은 만든 최신순으로 `id`·`createdAt`·`expiresAt`·`status`(ACTIVE·EXPIRED·REVOKED)를 주고 토큰·해시는 없다. 삭제는 204이고 L1이 REVOKED가 된다(행은 남김). 다른 분석의 링크 id면 404 `ANALYSIS_013`, 남은 404 `ANALYSIS_404`다 |
+| AC17 | A에 링크 L1(활성)·L2(취소)가 있을 때 | O가 `GET /api/analyses/A/share-links`, `DELETE /api/analyses/A/share-links/L1`을 하면 | 목록은 만든 최신순으로 `id`·`createdAt`·`expiresAt`·`status`(ACTIVE·EXPIRED·REVOKED)를 주고 토큰·해시는 없다. 활성 링크는 모두, 만료·취소 링크는 최근 50개만 준다(12-04 PR② 리뷰). 삭제는 204이고 L1이 REVOKED가 된다(행은 남김). 다른 분석의 링크 id면 404 `ANALYSIS_013`, 남은 404 `ANALYSIS_404`다 |
 | AC18 | 비회원이 활성 링크의 토큰 t를 가질 때 | `X-Share-Token: t` 헤더로 `GET /api/share-links/current`, 그리고 A의 AC4 GET 6개를 요청하면 | `current`는 200 `{analysisId, expiresAt}`이고, 6개는 **A가 비공개여도** 200이며 보이는 범위는 공개 분석의 남과 같다(선별 파일만, 메모 `null`, AC3 규칙). 만료·취소된 토큰, 다른 분석 id, 삭제된 분석, 주인 탈퇴면 모두 404 `ANALYSIS_404`다. 로그인한 남이 헤더를 붙여도 같다. 쓰기 API는 헤더가 있어도 권한이 생기지 않는다 |
-| AC19 | 비회원이 FE에서 | 링크 `{origin}/shared#t`를 열면 | `/shared` 화면이 조각(`#` 뒤)에서 토큰을 읽어 그 탭의 `sessionStorage`에 두고 `history.replaceState`로 주소에서 조각을 지운 뒤, `current`로 분석 id를 받아 `/analyses/{id}`로 이동한다. 그 분석의 API 호출에만 `X-Share-Token` 헤더가 붙고, **토큰이 요청 경로·쿼리에 들어가는 호출이 없다**(Vitest가 axios 호출 주소를 검사). 404면 "링크가 만료되었거나 취소되었어요"를 보여 준다. 조각은 서버로 보내지지 않으므로 Caddy·BE 접근 로그와 Referer에 토큰이 남지 않는다 (R3) |
+| AC19 | 비회원이 FE에서 | 링크 `{origin}/shared#t`를 열면 | `/shared` 화면이 조각(`#` 뒤)에서 토큰을 읽어 그 탭의 `sessionStorage`에 두고 `router.replace`로 주소와 router 상태에서 조각을 지운 뒤(토큰 형식 43자가 아니면 부르지 않고 만료 안내, 12-04 PR② 리뷰), `current`로 분석 id를 받아 `/analyses/{id}`로 이동한다. 그 분석의 API 호출에만 `X-Share-Token` 헤더가 붙고(로그인한 회원이 열어도 `/status` 대신 공개 상세를 1회 읽는다, 12-04 PR② 리뷰), **토큰이 요청 경로·쿼리에 들어가는 호출이 없다**(Vitest가 axios 호출 주소를 검사). 404면 "링크가 만료되었거나 취소되었어요"를 보여 준다. 조각은 서버로 보내지지 않으므로 Caddy·BE 접근 로그와 Referer에 토큰이 남지 않는다 (R3) |
 | AC20 | O가 관리 패널에서 | "공유 범위"를 보면 | 비공개 / 링크 있는 사람(활성 n개) / 공개 3단계로 지금 상태를 보여 준다. "비밀 링크 만들기"(기간 1·7·30일, 기본 7일)를 누르면 링크를 **한 번만** 보여 주고 복사 버튼을 준다("창을 닫으면 다시 볼 수 없어요"). 목록에서 링크별 만료일·상태를 보고 "취소"할 수 있다 |
 
 **남은 공개 범위 (V3·V4·V5·V6)**
@@ -169,7 +169,7 @@ spec은 하나, PR은 둘이다. PR① 본문은 `Roadmap: WP-1 (일부)`(머지
 { "id": 12, "token": "q3Zx0hW9mY4c1tP8aLk2sV7nB5dR6fJ0uE3iO9wQxYz", "expiresAt": "2026-12-12T14:00:00+09:00" }
 ```
 
-`GET /api/analyses/{id}/share-links` — 로그인·주인 → `200`
+`GET /api/analyses/{id}/share-links` — 로그인·주인 → `200` (활성 링크 전부 + 만료·취소 링크 최근 50개, 만든 최신순)
 
 ```json
 [ { "id": 12, "createdAt": "2026-12-05T14:00:00+09:00", "expiresAt": "2026-12-12T14:00:00+09:00", "status": "ACTIVE" } ]
@@ -189,7 +189,7 @@ spec은 하나, PR은 둘이다. PR① 본문은 `Roadmap: WP-1 (일부)`(머지
 
 ### 바뀌는 기존 응답 (PR②)
 
-- `GET /api/users/{id}/stats`: `analysisCount`가 남·비회원에게는 공개 DONE 분석 수 (AC21). Swagger 설명 갱신.
+- `GET /api/users/{id}/stats`: `analysisCount`가 남·비회원에게는 공개 DONE 분석 수 (AC21). Swagger 설명 갱신. 만료·위조 Bearer를 보내면 비회원으로 내리지 않고 401 `AUTH_401` (`SecurityConfig.REJECT_INVALID_TOKEN_GET_PATHS`, 본인이 만료 토큰으로 공개분만 보지 않게, 12-04 PR② 리뷰).
 - 게시글 첨부 `analysis.id`(`PostAnalysisAttachment`): 볼 수 없으면 `null` (`nullable = true`로 스키마 변경, AC22).
 
 ## 4. DB 변경
@@ -274,7 +274,7 @@ CREATE TABLE analysis_share_links (
 | AC18 | `analysis/ShareLinkAccessApiTest#AC18_*` (만료는 `expires_at`을 과거로 바꿔 흉내 낸다. 서비스는 Clock 빈 기준. 새 Spring 컨텍스트를 만들지 않으려고 고정 Clock 대신, 12-04 구현) | MockMvc 통합 |
 | AC19 | `views/__tests__/SharedLinkView.spec.js`, `api/__tests__/shareToken.spec.js` (토큰이 URL에 없음) | Vitest |
 | AC20 | `components/analysis/__tests__/AnalysisShareLinks.spec.js` | Vitest |
-| AC21 | `user/UserStatsApiTest#AC21_*` (기존 AC3 테스트는 본인 요청으로 유지) | MockMvc 통합 |
+| AC21 | `user/UserStatsApiTest#AC21_*` (기존 AC3 테스트는 본인 요청으로 유지. 잘못된 토큰 401 포함) | MockMvc 통합 |
 | AC22 | `post/PostAnalysisAttachmentTest#AC22_*` + `PostDetailApiTest` AC5 3곳 기대값(`id` null) + `PostAttachment.spec.js` | 단위 + 통합 + Vitest |
 | AC23 | `team/__tests__/TeamAnalysisPicker.spec.js`(공유 확인 단계인 고르기 상자의 안내. 따로 확인 창은 없다, 12-04 구현), `concept/ConceptPromptRuleTest#AC23_*`(프롬프트 3개에 규칙 문장), `concept/admin/AdminConceptApiTest#AC23_*` | Vitest + 단위 + 통합 |
 
