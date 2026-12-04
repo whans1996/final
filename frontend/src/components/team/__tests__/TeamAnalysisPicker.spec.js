@@ -181,4 +181,15 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
 
     expect(wrapper.find('[data-action="load-more"]').exists()).toBe(false)
   })
+
+  it('AC23 공유 확인 단계(고르기 상자)에 퀴즈 문항·코드 조각이 팀원에게 보이고 비공개여도 공유된다는 안내가 있다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue({ items: [analysis(1)], total: 1 })
+    const wrapper = mountPicker()
+
+    await open(wrapper)
+
+    expect(wrapper.find('[data-message="share-notice"]').text()).toBe(
+      '이 분석의 퀴즈 문항(코드 조각 포함)이 팀원에게 보여요. 비공개 분석이어도 공유돼요.',
+    )
+  })
 })

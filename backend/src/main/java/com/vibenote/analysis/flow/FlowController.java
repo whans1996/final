@@ -2,9 +2,12 @@ package com.vibenote.analysis.flow;
 
 import com.vibenote.analysis.AnalysisApiDocs;
 import com.vibenote.analysis.AnalysisViewer;
+import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -80,7 +84,14 @@ public class FlowController {
             description = "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
-    public List<FlowResponse> list(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return flowService.list(AnalysisViewer.of(user), id);
+    public List<FlowResponse> list(
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(
+                            in = ParameterIn.HEADER,
+                            description = "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다")
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
+            @PathVariable long id) {
+        return flowService.list(AnalysisViewer.of(user, shareToken), id);
     }
 }

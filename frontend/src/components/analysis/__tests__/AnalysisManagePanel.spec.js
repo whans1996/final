@@ -26,6 +26,7 @@ function mountPanel(partial) {
 describe('AnalysisManagePanel (F-19 AC13)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    analysesApi.fetchShareLinks.mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -83,30 +84,7 @@ describe('AnalysisManagePanel (F-19 AC13)', () => {
     ).toBeDefined()
   })
 
-  // 공개로 켜는 것은 WP-1 AC8 확인 창을 거친다 (아래 describe). 끄는 것은 바로 PATCH한다
-  it('AC13 비공개로 바꾸면 확인 없이 updateVisibility를 부르고 updated를 보낸다', async () => {
-    analysesApi.updateVisibility.mockResolvedValue({ id: 42, isPublic: false })
-    const wrapper = mountPanel({ isPublic: true })
-    await wrapper.find('[data-action="visibility"]').setValue(false)
-    await flushPromises()
-
-    expect(analysesApi.fetchVisibilityPreview).not.toHaveBeenCalled()
-    expect(analysesApi.updateVisibility).toHaveBeenCalledWith(42, false)
-    expect(wrapper.emitted('updated')[0][0]).toEqual({ isPublic: false })
-    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
-  })
-
-  it('AC13 비공개 변경이 실패하면 이전 값으로 되돌리고 서버 message를 보여 준다', async () => {
-    const message = '분석을 찾을 수 없습니다.'
-    analysesApi.updateVisibility.mockRejectedValue(apiError(404, { code: 'ANALYSIS_404', message }))
-    const wrapper = mountPanel({ isPublic: true })
-    await wrapper.find('[data-action="visibility"]').setValue(false)
-    await flushPromises()
-
-    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
-    expect(wrapper.find('[data-error="visibility"]').text()).toBe(message)
-  })
-
+  // 공개로 켜는 것은 WP-1 AC8, 끄는 것은 WP-1 AC15 확인 창을 거친다 (아래 describe)
   it('AC13 삭제는 DONE·FAILED에서만 보인다', () => {
     expect(mountPanel().find('[data-action="delete"]').exists()).toBe(true)
     expect(mountPanel({ status: 'FAILED' }).find('[data-action="delete"]').exists()).toBe(true)
@@ -185,6 +163,7 @@ describe('AnalysisManagePanel 공개 확인 창 (WP-1 AC8)', () => {
 
   beforeEach(() => {
     vi.resetAllMocks()
+    analysesApi.fetchShareLinks.mockResolvedValue([])
   })
 
   afterEach(() => {
@@ -263,5 +242,121 @@ describe('AnalysisManagePanel 공개 확인 창 (WP-1 AC8)', () => {
     expect(dialog()).toBeNull()
     expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
     expect(wrapper.find('[data-error="visibility"]').text()).toBe(message)
+  })
+})
+
+describe('AnalysisManagePanel 비공개 확인 창 (WP-1 AC15)', () => {
+  let wrapper
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
+  async function openUnpublish() {
+    wrapper = mount(AnalysisManagePanel, {
+      props: { detail: detail({ isPublic: true }) },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await wrapper.find('[data-action="visibility"]').setValue(false)
+    await flushPromises()
+    await nextTick()
+  }
+
+  async function click(button) {
+    button.click()
+    await flushPromises()
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchShareLinks.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('AC15 비공개로 끄면 바로 PATCH하지 않고 확인 창을 연다. 취소하면 스위치가 켜진 그대로다', async () => {
+    await openUnpublish()
+
+    expect(analysesApi.updateVisibility).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
+    expect(dialog().textContent).toContain('남과 비회원이 더는 못 봐요. 비밀 링크는 그대로 열려요.')
+
+    await click(dialogButton('취소'))
+
+    expect(analysesApi.updateVisibility).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
+    expect(dialog()).toBeNull()
+  })
+
+  it('AC15 "비공개로 바꾸기"를 누르면 PATCH하고 updated를 보낸다 (목록이 돌아올 때 다시 불러 배지가 바뀐다)', async () => {
+    analysesApi.updateVisibility.mockResolvedValue({ id: 42, isPublic: false })
+    await openUnpublish()
+
+    await click(dialogButton('비공개로 바꾸기'))
+
+    expect(analysesApi.updateVisibility).toHaveBeenCalledWith(42, false)
+    expect(wrapper.emitted('updated')[0][0]).toEqual({ isPublic: false })
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
+    expect(dialog()).toBeNull()
+  })
+
+  it('AC15 비공개 변경이 실패하면 켜진 채 서버 message를 보여 준다', async () => {
+    const message = '분석을 찾을 수 없습니다.'
+    analysesApi.updateVisibility.mockRejectedValue(apiError(404, { code: 'ANALYSIS_404', message }))
+    await openUnpublish()
+
+    await click(dialogButton('비공개로 바꾸기'))
+
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
+    expect(wrapper.find('[data-error="visibility"]').text()).toBe(message)
+  })
+})
+
+describe('AnalysisManagePanel 공유 범위 (WP-1 AC20)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const current = (wrapper) => wrapper.find('[data-scope][aria-current="step"]')
+
+  it('AC20 공개면 "공개", 비공개이고 활성 링크가 있으면 "링크 있는 사람(활성 n개)", 없으면 "비공개"', async () => {
+    analysesApi.fetchShareLinks.mockResolvedValue([])
+    const pub = mountPanel({ isPublic: true })
+    await flushPromises()
+    expect(current(pub).attributes('data-scope')).toBe('PUBLIC')
+
+    const priv = mountPanel()
+    await flushPromises()
+    expect(current(priv).attributes('data-scope')).toBe('PRIVATE')
+
+    analysesApi.fetchShareLinks.mockResolvedValue([
+      {
+        id: 2,
+        createdAt: '2026-12-05T14:00:00+09:00',
+        expiresAt: '2026-12-12T14:00:00+09:00',
+        status: 'ACTIVE',
+      },
+      {
+        id: 1,
+        createdAt: '2026-12-04T14:00:00+09:00',
+        expiresAt: '2026-12-05T14:00:00+09:00',
+        status: 'EXPIRED',
+      },
+    ])
+    const link = mountPanel()
+    await flushPromises()
+    expect(current(link).attributes('data-scope')).toBe('LINK')
+    expect(current(link).text()).toBe('링크 있는 사람 (활성 1개)')
+  })
+
+  it('AC20 DONE이 아니면 공유 범위·비밀 링크를 보이지 않는다', async () => {
+    const wrapper = mountPanel({ status: 'EXPLAINING' })
+    await flushPromises()
+    expect(wrapper.find('[data-section="share-scope"]').exists()).toBe(false)
+    expect(analysesApi.fetchShareLinks).not.toHaveBeenCalled()
   })
 })

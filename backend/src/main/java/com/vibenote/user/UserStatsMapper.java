@@ -2,6 +2,7 @@ package com.vibenote.user;
 
 import com.vibenote.user.dto.UserStatsResponse;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 학습 통계 집계. SQL: resources/mapper/user/UserStatsMapper.xml
@@ -11,5 +12,7 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface UserStatsMapper {
 
-    UserStatsResponse countByUser(long userId);
+    /** publicOnly면 분석 수에 공개 분석만 센다 (본인이 아닌 요청, WP-1 AC21). */
+    UserStatsResponse countByUser(
+            @Param("userId") long userId, @Param("publicOnly") boolean publicOnly);
 }

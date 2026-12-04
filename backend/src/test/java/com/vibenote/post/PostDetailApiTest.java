@@ -133,7 +133,7 @@ class PostDetailApiTest extends PostApiTestBase {
         for (String authorization : new String[] {bearer(other), null}) {
             detail(post, authorization)
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.analysis.id").value((int) analysis))
+                    .andExpect(jsonPath("$.analysis.id").value(nullValue())) // WP-1 AC22 (V4)
                     .andExpect(jsonPath("$.analysis.viewable").value(false))
                     .andExpect(jsonPath("$.analysis.title").value(nullValue()))
                     .andExpect(jsonPath("$.analysis.projectName").value(nullValue()));
@@ -153,7 +153,7 @@ class PostDetailApiTest extends PostApiTestBase {
             detail(post, authorization)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.authorNickname").value("탈퇴한 사용자"))
-                    .andExpect(jsonPath("$.analysis.id").value((int) analysis))
+                    .andExpect(jsonPath("$.analysis.id").value(nullValue())) // WP-1 AC22 (V4)
                     .andExpect(jsonPath("$.analysis.viewable").value(false))
                     .andExpect(jsonPath("$.analysis.title").value(nullValue()))
                     .andExpect(jsonPath("$.analysis.projectName").value(nullValue()));
@@ -166,7 +166,7 @@ class PostDetailApiTest extends PostApiTestBase {
         long post = postWithAnalysis(analysis);
 
         detail(post, bearer(author))
-                .andExpect(jsonPath("$.analysis.id").value((int) analysis))
+                .andExpect(jsonPath("$.analysis.id").value(nullValue())) // WP-1 AC22 (V4)
                 .andExpect(jsonPath("$.analysis.viewable").value(false))
                 .andExpect(jsonPath("$.analysis.title").value(nullValue()))
                 .andExpect(jsonPath("$.analysis.projectName").value(nullValue()));

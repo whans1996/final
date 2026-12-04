@@ -130,8 +130,8 @@ public class UserController {
     @Operation(
             summary = "학습 통계",
             description =
-                    "완료한 분석 수(삭제 제외), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인"
-                            + " 없이 볼 수 있다.")
+                    "완료한 분석 수(삭제 제외. 본인이 아니면 공개 분석만, WP-1 AC21), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드),"
+                            + " 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "404",
@@ -139,7 +139,8 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @SecurityRequirements
     @GetMapping("/{id:\\d+}/stats")
-    public UserStatsResponse getStats(@PathVariable long id) {
-        return userStatsService.getStats(id);
+    public UserStatsResponse getStats(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return userStatsService.getStats(id, user == null ? null : user.id());
     }
 }

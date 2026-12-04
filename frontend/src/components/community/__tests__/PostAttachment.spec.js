@@ -30,6 +30,15 @@ describe('PostAttachment (F-17 AC15)', () => {
     expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
   })
 
+  it('WP-1 AC22 비공개로 바뀌거나 삭제된 분석은 id 없이 와서 링크 없이 "볼 수 없는 분석"이다', () => {
+    const wrapper = mountAttachment({
+      analysis: { id: null, viewable: false, title: null, projectName: null },
+    })
+
+    expect(wrapper.text()).toContain('볼 수 없는 분석입니다')
+    expect(wrapper.findComponent(RouterLinkStub).exists()).toBe(false)
+  })
+
   it('AC15 볼 수 있는 카드는 이름·카테고리·난이도·요약 상자를 카드 상세로 연결한다', () => {
     const wrapper = mountAttachment({
       concept: {

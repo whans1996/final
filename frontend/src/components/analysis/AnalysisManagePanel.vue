@@ -3,7 +3,8 @@
 // detail.status는 상세를 불러온 뒤 바뀔 수 있으므로 부모가 최신 상태를 넣어 준다.
 // 공개로 켤 때는 바로 PATCH하지 않고 확인 창에서 공개 전 미리보기(남에게 보일 파일·가린 값·선별 밖 수)를 보인 뒤
 // "공개하기"를 눌러야 PATCH한다. 미리보기를 못 받으면 확인 버튼이 "다시 불러오기"가 되어 공개하지 않는다 (WP-1 AC8).
-// 비공개로 끄는 것은 확인 없이 바로 PATCH한다.
+// 비공개로 끌 때도 확인 창("남과 비회원이 더는 못 봐요. 비밀 링크는 그대로 열려요")을 거친다 (WP-1 AC15).
+// "공유 범위"는 비공개 / 링크 있는 사람(활성 n개) / 공개 3단계로 지금 상태를 보여 주고, DONE이면 비밀 링크를 관리한다 (AC20).
 import { computed, ref } from 'vue'
 import {
   deleteAnalysis,
@@ -13,6 +14,7 @@ import {
 } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { layerLabel } from '@/utils/layers'
+import AnalysisShareLinks from '@/components/analysis/AnalysisShareLinks.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
@@ -46,6 +48,20 @@ const publishing = ref(false)
 const confirmLabel = computed(() => {
   if (previewLoading.value) return '불러오는 중…'
   return previewError.value ? '다시 불러오기' : '공개하기'
+})
+
+const unpublishOpen = ref(false)
+const unpublishing = ref(false)
+
+const activeLinkCount = ref(0)
+const SCOPES = [
+  { value: 'PRIVATE', label: '비공개' },
+  { value: 'LINK', label: '링크 있는 사람' },
+  { value: 'PUBLIC', label: '공개' },
+]
+const shareScope = computed(() => {
+  if (isPublic.value) return 'PUBLIC'
+  return activeLinkCount.value > 0 ? 'LINK' : 'PRIVATE'
 })
 
 const deleting = ref(false)
@@ -94,7 +110,10 @@ async function setVisibility(next) {
 
 function onVisibilityChange(event) {
   if (isPublic.value) {
-    setVisibility(false)
+    // 확인 전에는 스위치를 끄지 않는다 (취소하면 그대로)
+    event.target.checked = true
+    visibilityError.value = ''
+    unpublishOpen.value = true
     return
   }
   // 확인 전에는 스위치를 켜지 않는다 (취소하면 그대로)
@@ -127,6 +146,13 @@ async function confirmPublish() {
   await setVisibility(true)
   publishing.value = false
   confirmOpen.value = false
+}
+
+async function confirmUnpublish() {
+  unpublishing.value = true
+  await setVisibility(false)
+  unpublishing.value = false
+  unpublishOpen.value = false
 }
 
 async function remove() {
@@ -231,12 +257,49 @@ async function remove() {
           : '분석이 끝난 뒤에 공개할 수 있습니다.'
       }}
     </p>
+    <div
+      v-if="!editing && isDone"
+      class="flex flex-col gap-2 border-t border-border pt-2"
+      data-section="share-scope"
+    >
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="font-semibold">공유 범위</span>
+        <ol class="m-0 flex list-none flex-wrap gap-1 p-0" aria-label="공유 범위 단계">
+          <li
+            v-for="scope in SCOPES"
+            :key="scope.value"
+            class="rounded-full border px-2 py-0.5"
+            :class="
+              shareScope === scope.value
+                ? 'border-primary bg-primary-soft font-semibold text-primary'
+                : 'border-border text-text-muted'
+            "
+            :data-scope="scope.value"
+            :aria-current="shareScope === scope.value ? 'step' : undefined"
+          >
+            {{ scope.label
+            }}<template v-if="scope.value === 'LINK'"> (활성 {{ activeLinkCount }}개)</template>
+          </li>
+        </ol>
+      </div>
+      <AnalysisShareLinks :analysis-id="detail.id" @change="activeLinkCount = $event" />
+    </div>
+
     <p v-if="visibilityError" class="text-danger" role="alert" data-error="visibility">
       {{ visibilityError }}
     </p>
     <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
       {{ deleteError }}
     </p>
+
+    <ConfirmDialog
+      v-model:open="unpublishOpen"
+      title="이 분석을 비공개로 바꿀까요?"
+      message="남과 비회원이 더는 못 봐요. 비밀 링크는 그대로 열려요."
+      confirm-label="비공개로 바꾸기"
+      :loading="unpublishing"
+      @confirm="confirmUnpublish"
+    />
 
     <ConfirmDialog
       v-model:open="confirmOpen"
