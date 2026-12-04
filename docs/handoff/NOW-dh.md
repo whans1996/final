@@ -3,26 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-04 17:53 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/PL-1-expansion-plan
+갱신: 2026-12-04 18:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-1-visibility-security
 
 ## 현재 기능
 
-**PL-1 확장 계획 반영** · 브랜치 `feature/PL-1-expansion-plan` · **PR #371** · Codex ✅ be3cd3f(지적 없음) → B 합의 반영 커밋 뒤 재리뷰 중 · CI 확인 → **사람이 GitHub에서 머지** (`Closes #370`)
+**WP-1 공개 범위·보안** · 브랜치 `feature/WP-1-visibility-security` · spec `docs/specs/WP-1-visibility-security.md` **APPROVED 12-04** · 이슈 #356 · PL-1 PR #371 머지됨
 
 ## 진행
-- ✅ 인터뷰 결정 36개 → 기획서 7.8절·결정로그. 방향: 배포는 하되 운영 안 함, 발표·시연 초점, 초대 코드 가입, 운영용 항목 뺌
-- ✅ **B 전체 합의 (12-04, #370)**: UI v2 채택 → 새 로드맵 **UV-1**(B 12/05~12/06, 12/06 B→A 넘겨주기), WP-12·13 B, E1 함께, WP-3 가입·설정 화면 B. 기획서 4절 역할 갱신
-- ✅ 로드맵 트랙 `5 확장`(PL-1, WP-1~14), O-1a·O-1b, T2 흡수, WBS·간트, 명세서 ID 삭제(R21), 이슈 #356~#369·#370
-- ✅ 위험 R1~R28 (점검 문서 1.11절)
+- ✅ spec 초안: AC23개, PR 2개(PR① 필수 AC1~14: N2·N7·N11·N12 prod 프로필·가드, V2 선별 파일만+공개 전 미리보기, B9 비회원 공개 GET 6개, V1 팀 프로젝트 참여 opt-in, T1 팀 공개 수준 / PR② 나중 AC15~23: B10, P11 비밀 링크+R3, V3~V6)
+- ✅ 사용자 결정 4개(모두 추천안) → 결정로그 새 행, 로드맵 132행·점검 문서 76행(T1 설정 화면은 WP-1 팀 상세), 이슈 #356 본문에 PR 나누기
+- DB: PR① `V31__team_share_level_participation.sql`(team_members.share_level, team_project_participants), PR② `V32__analysis_share_links.sql`
+- ✅ spec 승인 커밋·push (`docs(WP-1): spec 승인`)
 
 ## 바로 다음 할 일
-1. PR #371 Codex 재리뷰·CI 확인 → 사람이 머지 (머지일이 12/04가 아니면 다음 브랜치 첫 커밋으로 PL-1 끝 날짜 고침)
-2. 새 세션(Opus/high) `/spec WP-1` (#356): 필수 V1(`TeamProjectMapper.xml:52-66` findBaseAnalyses 공개 여부 무시)·V2(`AnalysisMapper.xml:120-124` findFile selected 조건)·T1·N2·R3. 결정 7.8절 9·10·14·34
-3. 동시 worktree로 `/spec WP-4` (#357, N1·R18·N4) 가능. UV-1(12/06 B→A) 머지 뒤 A 화면은 새 토큰 사용
+1. 새 세션(Opus/high) `/implement WP-1` PR①부터 (아래 2)
+2. 순서: `node scripts/next-migration.mjs` 확인 → AC1 `ProdProfileGuardTest` red → `application-prod.yml`·`ProdProfileGuard` → AC3~5 `PublicAnalysisAccessApiTest`(`AnalysisViewer`, `SecurityConfig` ANALYSIS 블록) → AC9~13 팀 → FE
+3. 동시 worktree로 `/spec WP-4` (#357) 가능 (B3가 WP-1 B9에 기댐)
 
 ## 막힌 점 / 결정 필요
 - 사람: SSAFY GMS 이용 조건·강사 명세서 ID 이력(12/08), GCP·DuckDNS·봇 토큰(12/10) — 점검 문서 1.8절
 
 ## 주의
-- 결정로그 2026-11-19 행에 명세서 ID 1곳 남음 (기존 행 수정 금지)
+- 공통 파일(`SecurityConfig`·`application*.yml`·`UserStatsMapper.xml`·데모 시드)·B 파일(`PostAnalysisAttachment.java`, PR②)을 고치므로 PR에서 @JoonseobKim 멘션
+- WP-2가 `application-prod.yml`에 forward-headers·R16·R20·R26을 더한다 (WP-1은 N2·N7·N11·N12만)
 - 📥 EV-2 v2 점수는 EV-3(12/15~12/16) · 12/06 /progress, 12/08 중간 점검(동시 세션 수만 정함)
