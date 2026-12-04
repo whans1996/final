@@ -317,6 +317,6 @@ CREATE TABLE analysis_share_links (
 **PR②**
 - [x] Flyway `V32__analysis_share_links.sql`, 에러 코드 `ANALYSIS_012`·`ANALYSIS_013`
 - [x] AC15~AC23 실패 테스트 → 구현
-- [ ] contract-checker·ui-verifier·reviewer
+- [ ] contract-checker(✅ 0건)·ui-verifier(✅ 0건)·reviewer
 - [ ] 산출물 반영, PR CI 초록, `Roadmap: WP-1`, `Closes #356`, @JoonseobKim 멘션(B 파일 `PostAnalysisAttachment.java`)
 - [ ] 상태 DONE (PR② 머지 후)
