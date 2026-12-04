@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -25,6 +26,12 @@ public final class PortfolioMarkdown {
 
     private static final Pattern GITHUB =
             Pattern.compile("^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$");
+
+    /** 줄 맨 앞이면 블록이 되는 표시 (#341): 제목·인용·목록·가로줄·setext 밑줄·표·코드 울타리. */
+    private static final Pattern BLOCK_START = Pattern.compile("[#>\\-+*=_|]|```|~~~");
+
+    /** 번호 목록 {@code 1.}·{@code 2)} — 숫자 뒤 표시만 이스케이프한다. */
+    private static final Pattern ORDERED_LIST = Pattern.compile("\\d{1,9}([.)])");
 
     /** 파일 이름에 쓸 수 없는 문자 (Windows 기준 + 제어 문자). */
     private static final Pattern FILENAME_UNSAFE = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]");
@@ -81,11 +88,11 @@ public final class PortfolioMarkdown {
 
     public static String render(Input in) {
         List<String> out = new ArrayList<>();
-        out.add("# " + oneLine(in.projectName()));
+        out.add("# " + text(in.projectName()));
         AnalysisOverview overview = in.overview();
         if (overview != null && notBlank(overview.summary())) {
             out.add("");
-            out.add("> " + oneLine(overview.summary()));
+            out.add("> " + text(overview.summary()));
         }
         out.add("");
         if (in.versionNumber() != null) {
@@ -105,7 +112,7 @@ public final class PortfolioMarkdown {
             out.add(
                     "- 기술 스택: "
                             + overview.techStack().stream()
-                                    .map(PortfolioMarkdown::oneLine)
+                                    .map(PortfolioMarkdown::text)
                                     .collect(Collectors.joining(", ")));
         }
         out.add(
@@ -122,17 +129,17 @@ public final class PortfolioMarkdown {
         out.add("## 기술 선택 이유");
         for (TechChoice choice : content.techChoices()) {
             out.add("");
-            out.add("### " + oneLine(choice.name()));
+            out.add("### " + text(choice.name()));
             out.add("");
-            out.add("- 이 코드에서의 역할: " + oneLine(choice.role()));
+            out.add("- 이 코드에서의 역할: " + text(choice.role()));
             if (choice.alternatives() != null && !choice.alternatives().isEmpty()) {
                 out.add(
                         "- 대안: "
                                 + choice.alternatives().stream()
-                                        .map(PortfolioMarkdown::oneLine)
+                                        .map(PortfolioMarkdown::text)
                                         .collect(Collectors.joining(", ")));
             }
-            out.add("- 포기한 것: " + oneLine(choice.tradeoff()));
+            out.add("- 포기한 것: " + text(choice.tradeoff()));
             out.add("- 근거: " + evidence(choice.evidence(), in));
         }
 
@@ -160,10 +167,10 @@ public final class PortfolioMarkdown {
                 out.add("");
                 int no = 1;
                 for (InterviewQuestionRow q : group) {
-                    out.add(no++ + ". " + oneLine(q.getQuestion()));
+                    out.add(no++ + ". " + text(q.getQuestion()));
                     if (q.getKeyPoints() != null) {
                         Arrays.stream(q.getKeyPoints())
-                                .forEach(p -> out.add("   - 핵심 포인트: " + oneLine(p)));
+                                .forEach(p -> out.add("   - 핵심 포인트: " + text(p)));
                     }
                     if (q.getEvidence() != null && q.getEvidence().length > 0) {
                         out.add("   - 근거: " + evidence(List.of(q.getEvidence()), in));
@@ -183,7 +190,89 @@ public final class PortfolioMarkdown {
         out.add("");
         out.add("## " + title);
         out.add("");
-        out.add(body == null ? "" : body.strip());
+        out.add(body == null ? "" : block(body));
+    }
+
+    /**
+     * 여러 줄 LLM 본문 (#341): 인라인 이스케이프 뒤 줄마다 들여쓰기를 없애고(들여 쓴 코드 블록 방지), 줄 맨 앞의 블록 표시(제목·인용·목록·
+     * 가로줄·setext 밑줄·코드 울타리·표·번호 목록)를 {@code \}로 이스케이프한다. 빈 줄(문단 나눔)은 그대로 둔다.
+     */
+    static String block(String body) {
+        return inline(body.strip())
+                .lines()
+                .map(String::strip)
+                .map(PortfolioMarkdown::escapeLineStart)
+                .collect(Collectors.joining("\n"));
+    }
+
+    private static String escapeLineStart(String line) {
+        if (line.isEmpty()) {
+            return line;
+        }
+        Matcher ordered = ORDERED_LIST.matcher(line);
+        if (ordered.lookingAt()) {
+            return line.substring(0, ordered.start(1)) + "\\" + line.substring(ordered.start(1));
+        }
+        if (BLOCK_START.matcher(line).lookingAt()) {
+            return "\\" + line;
+        }
+        return line;
+    }
+
+    /** 한 줄 LLM 글: 줄바꿈을 없애고 인라인 이스케이프. */
+    private static String text(String value) {
+        return inline(oneLine(value));
+    }
+
+    /**
+     * 링크·이미지·HTML·이스케이프 문자를 글자로 (#341): 코드 조각(같은 길이 백틱으로 닫힌 구간) 밖의 {@code \ [ ] <}를 {@code \}로
+     * 이스케이프한다. 코드 조각 안은 백슬래시가 그대로 보이므로 건드리지 않는다.
+     */
+    static String inline(String value) {
+        StringBuilder sb = new StringBuilder(value.length() + 8);
+        int i = 0;
+        while (i < value.length()) {
+            char c = value.charAt(i);
+            if (c == '`') {
+                int run = backtickRun(value, i);
+                int close = closingRun(value, i + run, run);
+                int end = close < 0 ? i + run : close + run;
+                sb.append(value, i, end);
+                i = end;
+                continue;
+            }
+            if (c == '\\' || c == '[' || c == ']' || c == '<') {
+                sb.append('\\');
+            }
+            sb.append(c);
+            i++;
+        }
+        return sb.toString();
+    }
+
+    private static int backtickRun(String value, int from) {
+        int end = from;
+        while (end < value.length() && value.charAt(end) == '`') {
+            end++;
+        }
+        return end - from;
+    }
+
+    /** {@code from}부터 길이가 정확히 {@code run}인 백틱 묶음의 시작 위치, 없으면 -1. */
+    private static int closingRun(String value, int from, int run) {
+        int i = from;
+        while (i < value.length()) {
+            if (value.charAt(i) == '`') {
+                int length = backtickRun(value, i);
+                if (length == run) {
+                    return i;
+                }
+                i += length;
+            } else {
+                i++;
+            }
+        }
+        return -1;
     }
 
     private static String evidence(List<InterviewEvidence> evidence, Input in) {
@@ -239,7 +328,7 @@ public final class PortfolioMarkdown {
     }
 
     private static String cell(String text) {
-        return oneLine(text).replace("|", "\\|");
+        return text(text).replace("|", "\\|");
     }
 
     private static String oneLine(String value) {
