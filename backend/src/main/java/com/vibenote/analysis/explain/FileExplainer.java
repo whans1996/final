@@ -6,6 +6,7 @@ import static com.vibenote.analysis.explain.LlmJsonCall.text;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
+import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
@@ -50,10 +51,16 @@ public class FileExplainer {
      */
     public List<FileExplanation> explain(
             Analysis analysis, String overviewSummary, List<AnalysisFile> batch) {
+        return explain(analysis, analysis.getLevel(), overviewSummary, batch);
+    }
+
+    /** 분석의 원래 수준이 아닌 {@code level}로 설명한다 (WP-6 AC3 수준 전환). */
+    public List<FileExplanation> explain(
+            Analysis analysis, Level level, String overviewSummary, List<AnalysisFile> batch) {
         String prompt =
                 templates.render(
                         LlmStage.FILE,
-                        analysis.getLevel(),
+                        level,
                         Map.of(
                                 "projectName",
                                         ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
@@ -61,11 +68,7 @@ public class FileExplainer {
                                 "files", ExplainPrompts.files(batch, properties.maxFileChars())));
         LlmRequest request =
                 new LlmRequest(
-                        LlmStage.FILE,
-                        analysis.getLevel(),
-                        prompt,
-                        analysis.getUserId(),
-                        analysis.getId());
+                        LlmStage.FILE, level, prompt, analysis.getUserId(), analysis.getId());
         try {
             return LlmJsonCall.call(llm, request, root -> parse(root, batch))
                     .orElseGet(

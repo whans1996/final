@@ -23,7 +23,9 @@ public enum LlmStage {
     /** 분석 파이프라인 밖, 사용자 요청 시 프로젝트 소개 스크립트·기술 선택 이유 (I-2). */
     PITCH,
     /** 분석 밖, 시드 카드 검수 ③출처 대조 판정 (K-3b). 수동 러너({@code seedSource})만 쓴다. */
-    SEED_SOURCE;
+    SEED_SOURCE,
+    /** 분석 밖, 수준 전환 때 DONE 흐름의 요약·단계 글을 다른 수준으로 다시 쓴다 (WP-6 AC4). 단계 자체는 바꾸지 않는다. */
+    FLOW_LEVEL;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {

@@ -44,6 +44,9 @@ public class MockLlmClient implements LlmClient {
     /** RECOMMEND 프롬프트 카드 줄의 맨 앞 {@code id |} ({@code RecommendationPrompts.cards}). */
     private static final Pattern RECOMMEND_CARD_LINE = Pattern.compile("(?m)^(\\d+) \\|");
 
+    /** FLOW_LEVEL 프롬프트 단계 머리 줄 ({@code FlowLevelExplainer.steps}, WP-6). */
+    private static final Pattern FLOW_LEVEL_STEP = Pattern.compile("<<<STEP no=(\\d+)");
+
     /** QUIZ_CHECK 프롬프트 문항 머리 줄 ({@code QuizCheck.questions}). */
     private static final Pattern QUIZ_CHECK_QUESTION = Pattern.compile("<<<QUESTION no=(\\d+)>>>");
 
@@ -78,6 +81,8 @@ public class MockLlmClient implements LlmClient {
             content = fillQuizChecks(content, request.prompt());
         } else if (request.stage() == LlmStage.INTERVIEW_FEEDBACK) {
             content = fillMissedConcept(content, request.prompt());
+        } else if (request.stage() == LlmStage.FLOW_LEVEL) {
+            content = fillFlowLevelSteps(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -121,6 +126,31 @@ public class MockLlmClient implements LlmClient {
             checks.add(check);
         }
         obj.set("checks", checks);
+        return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * flow_level fixture의 첫 단계를 본보기로 프롬프트의 단계 번호({@code <<<STEP no=n}, WP-6 AC4)마다 단계 하나씩 만든다. 원래
+     * 흐름과 단계 수가 같아야 하므로 프롬프트에 있는 단계를 모두 채운다.
+     *
+     * @param fixture flow_level 단계 fixture JSON ({@code steps[0]}이 본보기)
+     * @param prompt FLOW_LEVEL 프롬프트
+     */
+    public static String fillFlowLevelSteps(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode sample = root.path("steps").path(0);
+        if (!(root instanceof ObjectNode obj) || !(sample instanceof ObjectNode template)) {
+            return fixture;
+        }
+        ArrayNode steps = JSON.createArrayNode();
+        Matcher m = FLOW_LEVEL_STEP.matcher(prompt == null ? "" : prompt);
+        while (m.find()) {
+            ObjectNode step = template.deepCopy();
+            step.put("no", Integer.parseInt(m.group(1)));
+            step.put("title", template.path("title").asString() + " " + m.group(1));
+            steps.add(step);
+        }
+        obj.set("steps", steps);
         return JSON.writeValueAsString(obj);
     }
 

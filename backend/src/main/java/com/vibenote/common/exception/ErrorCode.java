@@ -89,6 +89,14 @@ public enum ErrorCode {
     ANALYSIS_012(HttpStatus.CONFLICT, "비밀 링크는 분석당 {max}개까지 만들 수 있어요. 쓰지 않는 링크를 취소해 주세요."),
     /** 이 분석의 비밀 링크가 아님 (WP-1 AC17). */
     ANALYSIS_013(HttpStatus.NOT_FOUND, "공유 링크를 찾을 수 없습니다."),
+    /** 수준 전환은 DONE 분석만 (WP-6 AC10). */
+    ANALYSIS_014(HttpStatus.CONFLICT, "분석이 끝난 뒤에 다른 수준 설명을 요청할 수 있습니다."),
+    /** 원래 수준이거나 이미 DONE·진행 중인 수준 (WP-6 AC10). */
+    ANALYSIS_015(HttpStatus.CONFLICT, "이미 있거나 만드는 중인 수준입니다."),
+    /** 같은 분석의 다른 수준이 진행 중 (WP-6 AC10). */
+    ANALYSIS_016(HttpStatus.CONFLICT, "다른 수준 설명을 만드는 중입니다. 끝난 뒤 다시 요청해 주세요."),
+    /** 취소할 PENDING·RUNNING 작업이 없음 (WP-6 AC10). */
+    ANALYSIS_017(HttpStatus.CONFLICT, "취소할 수 있는 수준 설명 작업이 없습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

@@ -77,6 +77,13 @@ public class AiUsageService {
         }
     }
 
+    /** 오늘 그 종류를 더 쓸 수 있는지 (WP-6 AC5 {@code canRequest}). 잠그지 않으므로 표시용이다. */
+    @Transactional(readOnly = true)
+    public boolean hasRemaining(long userId, AiLimitKind kind) {
+        User user = userService.getActiveMember(userId);
+        return counter(kind).countSince(userId, startOfToday()) < limitFor(user, kind);
+    }
+
     /** 오늘 사용량 (AC1). 세는 쪽이 있는 종류만 {@link AiLimitKind} 순서로 준다. */
     @Transactional(readOnly = true)
     public AiUsageResponse todayUsage(long userId) {

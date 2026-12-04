@@ -218,7 +218,12 @@ class MockLlmClientTest {
     void F27b_AC13_main_fixture는_네_단계가_수준별_3개이고_나머지는_공통이다() {
         Path main = Path.of("src/main/resources/llm-fixtures");
         Set<LlmStage> leveled =
-                Set.of(LlmStage.OVERVIEW, LlmStage.FILE, LlmStage.FLOW, LlmStage.QUIZ);
+                Set.of(
+                        LlmStage.OVERVIEW,
+                        LlmStage.FILE,
+                        LlmStage.FLOW,
+                        LlmStage.QUIZ,
+                        LlmStage.FLOW_LEVEL);
         for (LlmStage stage : LlmStage.values()) {
             Path common = main.resolve(stage.key() + ".json");
             if (leveled.contains(stage)) {

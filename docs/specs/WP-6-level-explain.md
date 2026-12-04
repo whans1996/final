@@ -255,6 +255,7 @@ CREATE TABLE analysis_level_runs (
     focus_file_id BIGINT      NULL     COMMENT '먼저 만들 파일 (지금 보는 파일)',
     total_units   INT         NOT NULL DEFAULT 0,
     done_units    INT         NOT NULL DEFAULT 0,
+    made_units    INT         NOT NULL DEFAULT 0 COMMENT '이번 요청에서 만든 단위 수. 0이면 한도에서 빠진다 (AC7·AC8·AC12)',
     failed_units  INT         NOT NULL DEFAULT 0,
     error_code    VARCHAR(30) NULL,
     requested_by  BIGINT      NOT NULL,
@@ -274,7 +275,7 @@ CREATE TABLE analysis_level_explanations (
     level        ENUM('BEGINNER','JUNIOR','SENIOR') NOT NULL,
     target_type  VARCHAR(10) NOT NULL COMMENT 'OVERVIEW·FILE·FLOW',
     target_id    BIGINT      NOT NULL COMMENT 'OVERVIEW면 분석 id, FILE이면 analysis_files.id, FLOW면 analysis_flows.id',
-    content      JSON        NOT NULL COMMENT 'OVERVIEW {summary, layers, readingOrder, metaphor} · FILE {summary, whyThisWay, commonMisconception} · FLOW {summary, steps[{title, description}]}',
+    content      JSON        NOT NULL COMMENT 'OVERVIEW {summary, layers, readingOrder} · FILE {role, summary, whyThisWay, commonMisconception} · FLOW {summary, steps[{title, description}]}',
     created_at   DATETIME    NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_analysis_level_explanations (analysis_id, level, target_type, target_id),
@@ -282,6 +283,7 @@ CREATE TABLE analysis_level_explanations (
 );
 ```
 
+- `made_units`(구현 때 더함, 12-04): AC7·AC8·AC12의 "만든 단위가 0이면 한도에서 빠진다"를 다시 요청(AC9) 때도 이번 요청 기준으로 판정하려고 `done_units`(이미 만든 수부터 셈)와 따로 센다. 취소·실패 뒤 빠진 단위가 없는 수준을 다시 요청하면 한도를 쓰지 않고 바로 `DONE`이다.
 - 원래 수준 설명은 옮기지 않는다 (기존 컬럼 그대로). `explanations` 조회가 원래 수준이면 기존 컬럼을, 아니면 이 표를 읽는다.
 - 파일·흐름 행이 지워지는 경로(E3 흐름 삭제는 WP-5)가 생기면 조회는 `analysis_files`·`analysis_flows`와 join해 남은 것만 낸다.
 
@@ -343,7 +345,7 @@ UI v2 토큰(UV-1, 12/06)을 기다리지 않고 지금 F-29a 토큰·공통 부
 | 항목 | 내용 |
 |---|---|
 | 파이프라인 단계 | F3 수준 전환 작업: 기존 `OVERVIEW`·`FILE` 단계를 **목표 수준**으로 다시 부르고, 흐름은 새 단계 `FLOW_LEVEL`. F1은 `CONCEPT`·`INTERVIEW`·`INTERVIEW_FEEDBACK`·`RECOMMEND` 템플릿만 바꾼다 |
-| 프롬프트 파일 | F1: `prompts/{concept,interview,interview_feedback,recommend}/<level>.md`. F3: `prompts/flow_level/<level>.md` (새, `{{levelGuide}}`·`{{projectName}}`·`{{endpoint}}`·`{{steps}}`(`<<<STEP no=n layer path symbol>>>` 코드 조각) 자리). F2: `prompts/overview/beginner.md`에 `metaphor` 출력 지시, `prompts/{file,flow,flow_level}/beginner.md`에 `{{projectMetaphor}}` |
+| 프롬프트 파일 | F1: `prompts/{concept,interview,interview_feedback,recommend}/<level>.md`. F3: `prompts/flow_level/<level>.md` (새, `{{levelGuide}}`·`{{projectName}}`·`{{endpoint}}`·`{{overviewSummary}}`(그 수준의 새 개요 요약)·`{{steps}}`(`<<<STEP no=n layer= path= symbol=>>>` + 원래 단계 이름)·`{{files}}`(원래 흐름 생성과 같은 입력 파일, `FlowContextBuilder`) 자리. 구현 때 코드 조각을 단계마다 자르지 않고 원래 생성과 같은 파일 묶음으로 넣었다). F2: `prompts/overview/beginner.md`에 `metaphor` 출력 지시, `prompts/{file,flow,flow_level}/beginner.md`에 `{{projectMetaphor}}` |
 | 입력 | 수준 전환 개요·파일: 원래 파이프라인과 같은 입력(선정 파일 원문, 파일 묶음). 흐름: 원래 흐름의 단계 목록과 단계마다 원래 생성 때와 같은 코드 조각 |
 | Mock fixture | `llm-fixtures/flow_level/<level>.json` 3개 (새). `MockLlmClient`가 프롬프트의 `<<<STEP no=n>>>`마다 단계 하나씩 채운다(`fillQuizChecks`와 같은 방식). F2: `llm-fixtures/overview/beginner.json`에 `metaphor`. **fixture는 dev·demo 데이터와 직접 쓴 예로만 만든다 (eval 금지, 절대 규칙 11·R14)** |
 | 캐시·재사용 | (분석, 수준, 단위)마다 한 번 만들어 영구 저장. 다시 요청은 빠진 단위만 만든다(AC9). P-1b 증분 재분석은 원래 수준만 복사하고 수준 전환 설명은 복사하지 않는다(범위 밖) |
@@ -403,10 +405,11 @@ F2 `overview` 입문 출력에 더해지는 필드:
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/WP-6-level-explain`
-- [ ] PR① Flyway `analysis_level_runs`·`analysis_level_explanations`
+- [x] 브랜치 `feature/WP-6-level-explain`
+- [x] PR① Flyway `analysis_level_runs`·`analysis_level_explanations` (V33)
+- [x] PR① AC1 (F1 템플릿 12개), AC2~AC12 BE (`AnalysisLevelControllerTest`·`LevelRunJobTest`·`LevelRunLauncherTest`)
 - [ ] PR① AC1~AC14 실패 테스트 (red) → BE·FE 구현 (green)
-- [ ] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14)
+- [x] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14: fixture는 직접 쓴 일반 문장)
 - [ ] PR① Swagger + `openapi.json`, `SecurityConfig` 공개 GET 2개 (@JoonseobKim 멘션)
 - [ ] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표)
 - [ ] PR② Flyway `explanation_notes`·`explanation_reports`

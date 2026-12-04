@@ -1,0 +1,272 @@
+package com.vibenote.analysis.level;
+
+import com.vibenote.analysis.AnalysisMapper;
+import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
+import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.flow.AnalysisFlow;
+import com.vibenote.analysis.level.dto.LevelRunResponse;
+import com.vibenote.analysis.level.dto.LevelsResponse;
+import com.vibenote.analysis.usage.AiLimitKind;
+import com.vibenote.analysis.usage.AiUsageService;
+import com.vibenote.common.Level;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.user.UserService;
+import com.vibenote.user.domain.User;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 수준 전환 작업 접수·취소·상태 (WP-6 F3). 접수는 PENDING으로 두고 커밋 뒤 {@link LevelRunLauncher}가 {@link LevelRunJob}을
+ * 실행한다. 작업이 단위를 저장·셀 때 부르는 짧은 트랜잭션도 여기 있다.
+ */
+@Service
+public class LevelRunService {
+
+    static final String LEVEL_INVALID = "수준은 BEGINNER·JUNIOR·SENIOR 중 하나여야 합니다.";
+    static final String FOCUS_INVALID = "먼저 만들 파일은 이 분석에서 설명이 있는 파일이어야 합니다.";
+
+    private final LevelMapper levelMapper;
+    private final AnalysisMapper analysisMapper;
+    private final AnalysisService analysisService;
+    private final UserService userService;
+    private final AiUsageService aiUsageService;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    LevelRunService(
+            LevelMapper levelMapper,
+            AnalysisMapper analysisMapper,
+            AnalysisService analysisService,
+            UserService userService,
+            AiUsageService aiUsageService,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.levelMapper = levelMapper;
+        this.analysisMapper = analysisMapper;
+        this.analysisService = analysisService;
+        this.userService = userService;
+        this.aiUsageService = aiUsageService;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * 다른 수준 설명을 요청한다 (AC2·AC9·AC10). 잠금 순서는 회원 → 분석이라 같은 회원의 동시 요청이 한도를 함께 넘지 못하고, 같은 분석의 두 요청은 하나만
+     * 시작한다. 검사 순서는 AC10.
+     */
+    @Transactional
+    public LevelRunResponse request(
+            long userId, long analysisId, String levelText, Long focusFileId) {
+        User user = userService.lockActiveMember(userId);
+        AnalysisDetail analysis =
+                analysisMapper
+                        .lockOwnedDetail(analysisId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        Level level = parseLevel(levelText);
+        if (analysis.getStatus() != AnalysisStatus.DONE) {
+            throw new BusinessException(ErrorCode.ANALYSIS_014);
+        }
+        if (level == analysis.getLevel()) {
+            throw new BusinessException(ErrorCode.ANALYSIS_015);
+        }
+        List<LevelRun> runs = levelMapper.findRuns(analysisId);
+        Optional<LevelRun> existing = runs.stream().filter(r -> r.getLevel() == level).findFirst();
+        if (existing.isPresent()
+                && (existing.get().getStatus() == LevelRunStatus.DONE
+                        || existing.get().getStatus().inProgress())) {
+            throw new BusinessException(ErrorCode.ANALYSIS_015);
+        }
+        if (runs.stream().anyMatch(r -> r.getStatus().inProgress())) {
+            throw new BusinessException(ErrorCode.ANALYSIS_016);
+        }
+        Units units = units(analysisId, level);
+        if (focusFileId != null && !units.fileIds().contains(focusFileId)) {
+            throw new BusinessException(ErrorCode.COMMON_400, Map.of("focusFileId", FOCUS_INVALID));
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (existing.isPresent() && units.done() == units.total()) {
+            // 취소·실패 뒤 빠진 단위가 없으면 만들 것이 없으므로 한도를 쓰지 않고 DONE으로 닫는다
+            LevelRun run = existing.get();
+            fill(run, LevelRunStatus.DONE, focusFileId, units, userId, run.getRequestedAt());
+            run.setFinishedAt(now);
+            levelMapper.resetRun(run);
+            return LevelRunResponse.from(run);
+        }
+        aiUsageService.checkAvailable(user, AiLimitKind.ANALYSIS);
+        LevelRun run = existing.orElseGet(LevelRun::new);
+        run.setAnalysisId(analysisId);
+        run.setLevel(level);
+        fill(run, LevelRunStatus.PENDING, focusFileId, units, userId, now);
+        run.setFinishedAt(null);
+        if (existing.isPresent()) {
+            levelMapper.resetRun(run);
+        } else {
+            levelMapper.insertRun(run);
+        }
+        events.publishEvent(new LevelRunRequestedEvent(run.getId()));
+        return LevelRunResponse.from(run);
+    }
+
+    private static void fill(
+            LevelRun run,
+            LevelRunStatus status,
+            Long focusFileId,
+            Units units,
+            long userId,
+            LocalDateTime requestedAt) {
+        run.setStatus(status);
+        run.setFocusFileId(focusFileId);
+        run.setTotalUnits(units.total());
+        run.setDoneUnits(units.done());
+        run.setMadeUnits(0);
+        run.setFailedUnits(0);
+        run.setErrorCode(null);
+        run.setRequestedBy(userId);
+        run.setRequestedAt(requestedAt);
+    }
+
+    /** 진행 중인 작업을 취소한다 (AC8). 실행기는 다음 단위를 시작하기 전에 멈춘다. */
+    @Transactional
+    public void cancel(long userId, long analysisId, String levelText) {
+        analysisMapper
+                .lockOwnedDetail(analysisId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        Level level = parseLevel(levelText);
+        LevelRun run =
+                levelMapper
+                        .findRun(analysisId, level)
+                        .filter(r -> r.getStatus().inProgress())
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_017));
+        levelMapper.cancelRun(run.getId(), LocalDateTime.now(clock));
+    }
+
+    /** 수준 3개의 상태 (AC5). 분석 상세를 볼 수 있는 누구나. */
+    @Transactional(readOnly = true)
+    public LevelsResponse levels(AnalysisViewer viewer, long analysisId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        Map<Level, LevelRun> runs =
+                levelMapper.findRuns(analysisId).stream()
+                        .collect(Collectors.toMap(LevelRun::getLevel, Function.identity()));
+        List<LevelRunResponse> levels =
+                Arrays.stream(Level.values())
+                        .map(
+                                l ->
+                                        l == analysis.getLevel()
+                                                ? LevelRunResponse.original(l)
+                                                : Optional.ofNullable(runs.get(l))
+                                                        .map(LevelRunResponse::from)
+                                                        .orElseGet(() -> LevelRunResponse.none(l)))
+                        .toList();
+        boolean canRequest =
+                viewer.isOwnerOf(analysis.getUserId())
+                        && analysis.getStatus() == AnalysisStatus.DONE
+                        && aiUsageService.hasRemaining(viewer.userId(), AiLimitKind.ANALYSIS);
+        return new LevelsResponse(analysis.getLevel(), canRequest, levels);
+    }
+
+    /** 경로의 수준 글자. 틀리면 COMMON_400. */
+    static Level parseLevel(String levelText) {
+        return Arrays.stream(Level.values())
+                .filter(l -> l.name().equals(levelText))
+                .findFirst()
+                .orElseThrow(
+                        () ->
+                                new BusinessException(
+                                        ErrorCode.COMMON_400, Map.of("level", LEVEL_INVALID)));
+    }
+
+    /** 전체 단위(개요 1 + 설명 있는 파일 + DONE 흐름)와 그중 그 수준에서 이미 만든 수. */
+    private Units units(long analysisId, Level level) {
+        Set<Long> fileIds =
+                levelMapper.findExplainedFileTexts(analysisId).stream()
+                        .map(AnalysisFile::getId)
+                        .collect(Collectors.toSet());
+        Set<Long> flowIds =
+                levelMapper.findDoneFlows(analysisId).stream()
+                        .map(AnalysisFlow::getId)
+                        .collect(Collectors.toSet());
+        Set<String> made = new HashSet<>();
+        for (LevelExplanation e : levelMapper.findExplanations(analysisId, level)) {
+            boolean current =
+                    switch (e.targetType()) {
+                        case OVERVIEW -> e.targetId() == analysisId;
+                        case FILE -> fileIds.contains(e.targetId());
+                        case FLOW -> flowIds.contains(e.targetId());
+                    };
+            if (current) {
+                made.add(e.targetType() + ":" + e.targetId());
+            }
+        }
+        return new Units(1 + fileIds.size() + flowIds.size(), made.size(), fileIds);
+    }
+
+    private record Units(int total, int done, Set<Long> fileIds) {}
+
+    // ── 작업(LevelRunJob)이 부르는 짧은 트랜잭션 ──
+
+    /** PENDING → RUNNING. 그사이 취소됐으면 false. */
+    @Transactional
+    public boolean start(long runId) {
+        return levelMapper.startRun(runId) == 1;
+    }
+
+    /** 단위 하나를 저장하고 센다 (AC3). */
+    @Transactional
+    public void saveUnit(
+            LevelRun run, ExplanationTarget type, long targetId, LevelContent content) {
+        levelMapper.upsertExplanation(
+                run.getAnalysisId(),
+                run.getLevel(),
+                type,
+                targetId,
+                content,
+                LocalDateTime.now(clock));
+        levelMapper.addDone(run.getId());
+    }
+
+    @Transactional
+    public void failUnit(long runId) {
+        levelMapper.addFailed(runId);
+    }
+
+    /** RUNNING이면 끝낸다 (AC3·AC7). */
+    @Transactional
+    public void finish(long runId, LevelRunStatus status, ErrorCode errorCode) {
+        levelMapper.finishRun(
+                runId,
+                status,
+                errorCode == null ? null : errorCode.name(),
+                LocalDateTime.now(clock));
+    }
+
+    /**
+     * PENDING·RUNNING이면 FAILED (AC11). 실행기가 거절할 때 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다 (F-28b
+     * {@code markFailed}와 같은 이유).
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(long runId, ErrorCode errorCode) {
+        levelMapper.failRun(runId, errorCode.name(), LocalDateTime.now(clock));
+    }
+
+    /** 재시작으로 중단된 작업을 FAILED로 (AC11). FAILED는 한도에서 빠진다. */
+    @Transactional
+    public int failInterrupted() {
+        return levelMapper.failInterrupted(ErrorCode.ANALYSIS_500.name(), LocalDateTime.now(clock));
+    }
+}

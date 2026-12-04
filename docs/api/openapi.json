@@ -2109,6 +2109,59 @@
         },
         "type" : "object"
       },
+      "ExplanationParagraph" : {
+        "description" : "설명 문단",
+        "properties" : {
+          "text" : {
+            "description" : "글",
+            "example" : "읽기·쓰기 서비스를 나눠 조회를 화면에 맞췄습니다.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ],
+        "type" : "object"
+      },
+      "ExplanationsResponse" : {
+        "description" : "한 수준의 개요·파일·흐름 설명",
+        "properties" : {
+          "files" : {
+            "description" : "만든 파일 설명 (id 순). 남·비회원·링크 열람자에게는 선별 파일만",
+            "items" : {
+              "$ref" : "#/components/schemas/FileExplanationItem"
+            },
+            "type" : "array"
+          },
+          "flows" : {
+            "description" : "만든 흐름 설명 (id 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowExplanationItem"
+            },
+            "type" : "array"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "overview" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OverviewExplanation"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "개요. 이 수준에서 아직 만들지 않았으면 null"
+          },
+          "status" : {
+            "description" : "ORIGINAL(원래 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태",
+            "enum" : [ "ORIGINAL", "NONE", "PENDING", "RUNNING", "DONE", "FAILED", "CANCELED" ],
+            "example" : "RUNNING",
+            "type" : "string"
+          }
+        },
+        "required" : [ "files", "flows", "level", "status" ],
+        "type" : "object"
+      },
       "FeedActorResponse" : {
         "description" : "활동한 회원",
         "properties" : {
@@ -2182,6 +2235,54 @@
         "required" : [ "id", "rating", "title" ],
         "type" : "object"
       },
+      "FileExplanationItem" : {
+        "description" : "수준별 파일 설명",
+        "properties" : {
+          "commonMisconception" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExplanationParagraph"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "흔한 오해 문단"
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "layer" : {
+            "description" : "파일 layer",
+            "example" : "service",
+            "type" : [ "string", "null" ]
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/java/com/example/todo/TodoService.java",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "파일 역할 한 줄",
+            "example" : "할 일 저장 규칙을 맡는 서비스",
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "설명 문단"
+          },
+          "whyThisWay" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExplanationParagraph"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "왜 이렇게 짰나 문단"
+          }
+        },
+        "required" : [ "fileId", "path", "summary" ],
+        "type" : "object"
+      },
       "FlowEndpoint" : {
         "description" : "API 하나 (개요 apis의 method·path 그대로)",
         "properties" : {
@@ -2199,6 +2300,35 @@
           }
         },
         "required" : [ "method", "path" ],
+        "type" : "object"
+      },
+      "FlowExplanationItem" : {
+        "description" : "수준별 실행 흐름 설명",
+        "properties" : {
+          "endpoint" : {
+            "description" : "API",
+            "example" : "POST /api/todos",
+            "type" : "string"
+          },
+          "flowId" : {
+            "description" : "흐름 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "steps" : {
+            "description" : "단계. 개수·순서·layer·path·symbol은 원래 흐름과 같다 (AC4)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowStepExplanation"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "흐름 요약 문단"
+          }
+        },
+        "required" : [ "endpoint", "flowId", "steps", "summary" ],
         "type" : "object"
       },
       "FlowResponse" : {
@@ -2297,6 +2427,49 @@
           },
           "title" : {
             "description" : "단계 이름 (60자 이내)",
+            "example" : "요청 받기",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "no", "path", "title" ],
+        "type" : "object"
+      },
+      "FlowStepExplanation" : {
+        "description" : "수준별 흐름 단계",
+        "properties" : {
+          "description" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "단계 설명 문단"
+          },
+          "fileId" : {
+            "description" : "파일 ID. 분석에 없는 경로면 null",
+            "example" : 101,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "layer" : {
+            "description" : "파일 layer",
+            "example" : "controller",
+            "type" : [ "string", "null" ]
+          },
+          "no" : {
+            "description" : "단계 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/java/com/example/todo/TodoController.java",
+            "type" : "string"
+          },
+          "symbol" : {
+            "description" : "클래스.메서드",
+            "example" : "TodoController.create",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "description" : "단계 이름",
             "example" : "요청 받기",
             "type" : "string"
           }
@@ -2922,6 +3095,94 @@
           }
         },
         "required" : [ "continueQuizzes", "continueTotal", "learnedCount", "readCount", "wrongNoteCount" ],
+        "type" : "object"
+      },
+      "LevelRequest" : {
+        "description" : "수준 전환 요청",
+        "properties" : {
+          "focusFileId" : {
+            "description" : "먼저 만들 파일 ID (지금 보는 파일). 이 분석에서 원래 수준 설명이 있는 파일이어야 한다",
+            "example" : 12,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "LevelRunResponse" : {
+        "description" : "수준 하나의 설명 상태",
+        "properties" : {
+          "doneUnits" : {
+            "description" : "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "errorCode" : {
+            "description" : "FAILED일 때 오류 코드",
+            "example" : "LLM_502",
+            "type" : [ "string", "null" ]
+          },
+          "failedUnits" : {
+            "description" : "이번 작업에서 실패한 단위 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "finishedAt" : {
+            "description" : "끝난 시각",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "description" : "요청 시각",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "description" : "ORIGINAL(분석을 요청할 때 고른 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태",
+            "enum" : [ "ORIGINAL", "NONE", "PENDING", "RUNNING", "DONE", "FAILED", "CANCELED" ],
+            "example" : "RUNNING",
+            "type" : "string"
+          },
+          "totalUnits" : {
+            "description" : "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수",
+            "example" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "doneUnits", "failedUnits", "level", "status", "totalUnits" ],
+        "type" : "object"
+      },
+      "LevelsResponse" : {
+        "description" : "분석의 수준별 설명 상태",
+        "properties" : {
+          "canRequest" : {
+            "description" : "다른 수준을 요청할 수 있는지: 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true",
+            "type" : "boolean"
+          },
+          "levels" : {
+            "description" : "BEGINNER → JUNIOR → SENIOR 순 3개",
+            "items" : {
+              "$ref" : "#/components/schemas/LevelRunResponse"
+            },
+            "type" : "array"
+          },
+          "originalLevel" : {
+            "description" : "분석을 요청할 때 고른 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "JUNIOR",
+            "type" : "string"
+          }
+        },
+        "required" : [ "canRequest", "levels", "originalLevel" ],
         "type" : "object"
       },
       "LoginRequest" : {
@@ -3613,6 +3874,31 @@
           }
         },
         "required" : [ "actor", "createdAt", "id", "link", "message", "read", "type" ],
+        "type" : "object"
+      },
+      "OverviewExplanation" : {
+        "description" : "수준별 개요",
+        "properties" : {
+          "layers" : {
+            "description" : "레이어별 역할",
+            "items" : {
+              "$ref" : "#/components/schemas/LayerRole"
+            },
+            "type" : "array"
+          },
+          "readingOrder" : {
+            "description" : "처음 읽을 파일 순서",
+            "items" : {
+              "$ref" : "#/components/schemas/ReadingStep"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "요약 문단"
+          }
+        },
+        "required" : [ "layers", "readingOrder", "summary" ],
         "type" : "object"
       },
       "OwnershipResponse" : {
@@ -7993,6 +8279,74 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/explanations" : {
+      "get" : {
+        "description" : "그 수준에서 만든 개요·파일·흐름 설명만 준다. level을 빼거나 원래 수준이면 분석 때 만든 설명을 같은 모양으로 준다. 작업이 없는 수준이면 status NONE과 빈 목록이다. 남·비회원·링크 열람자에게는 선별 파일만 준다. 개요의 techStack·apis는 수준과 무관하므로 분석 상세 응답 값을 쓴다.",
+        "operationId" : "explanations",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "수준. 빼면 원래 수준",
+          "example" : "SENIOR",
+          "in" : "query",
+          "name" : "level",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level 값이 틀림 (COMMON_400)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "한 수준의 설명",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/files" : {
       "get" : {
         "description" : "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 선별 밖 목록은 주인에게만 주고 남·비회원은 빈 배열이다 (WP-1 AC3). 코드 내용은 단건 조회에서 받는다.",
@@ -8430,6 +8784,222 @@
           }
         },
         "summary" : "면접 예상 질문 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/levels" : {
+      "get" : {
+        "description" : "수준 3개(BEGINNER → JUNIOR → SENIOR)의 상태. 원래 수준은 ORIGINAL, 작업이 없으면 NONE. canRequest는 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true다. 분석 상세를 볼 수 있는 누구나(비회원·비밀 링크 포함) 본다.",
+        "operationId" : "levels",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LevelsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "분석의 수준별 설명 상태",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/levels/{level}" : {
+      "delete" : {
+        "description" : "PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고, 만든 단위가 0이면 한도에서 빠진다.",
+        "operationId" : "cancelLevel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "취소할 수준",
+          "example" : "SENIOR",
+          "in" : "path",
+          "name" : "level",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "취소됨"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level 값이 틀림 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "취소할 작업이 없음 (ANALYSIS_017)"
+          }
+        },
+        "summary" : "수준 설명 작업 취소",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준을 다시 요청하면 빠진 단위만 만든다.",
+        "operationId" : "requestLevel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "만들 수준",
+          "example" : "SENIOR",
+          "in" : "path",
+          "name" : "level",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LevelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LevelRunResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (status PENDING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level 값이 틀림, focusFileId가 이 분석의 설명 있는 파일이 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 이미 있거나 만드는 중 (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 분석 한도를 다 씀 (ANALYSIS_429)"
+          }
+        },
+        "summary" : "다른 수준 설명 요청 (수준 전환)",
         "tags" : [ "분석" ]
       }
     },

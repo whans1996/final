@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-6 F3 수준 전환 (docs/specs/WP-6-level-explain.md 4절) -->
+<mapper namespace="com.vibenote.analysis.level.LevelMapper">
+
+    <sql id="runColumns">
+        id, analysis_id, level, status, focus_file_id, total_units, done_units, made_units, failed_units,
+        error_code, requested_by, requested_at, finished_at
+    </sql>
+
+    <select id="findRuns" resultType="com.vibenote.analysis.level.LevelRun">
+        SELECT <include refid="runColumns"/> FROM analysis_level_runs WHERE analysis_id = #{analysisId}
+    </select>
+
+    <select id="findRun" resultType="com.vibenote.analysis.level.LevelRun">
+        SELECT <include refid="runColumns"/> FROM analysis_level_runs
+        WHERE analysis_id = #{analysisId} AND level = #{level}
+    </select>
+
+    <select id="findRunById" resultType="com.vibenote.analysis.level.LevelRun">
+        SELECT <include refid="runColumns"/> FROM analysis_level_runs WHERE id = #{id}
+    </select>
+
+    <insert id="insertRun" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO analysis_level_runs (analysis_id, level, status, focus_file_id, total_units, done_units,
+                                         made_units, failed_units, requested_by, requested_at)
+        VALUES (#{analysisId}, #{level}, #{status}, #{focusFileId}, #{totalUnits}, #{doneUnits}, 0, 0,
+                #{requestedBy}, #{requestedAt})
+    </insert>
+
+    <update id="resetRun">
+        UPDATE analysis_level_runs
+        SET status = #{status}, focus_file_id = #{focusFileId}, total_units = #{totalUnits},
+            done_units = #{doneUnits}, made_units = 0, failed_units = 0, error_code = NULL,
+            requested_by = #{requestedBy}, requested_at = #{requestedAt}, finished_at = #{finishedAt}
+        WHERE id = #{id}
+    </update>
+
+    <update id="startRun">
+        UPDATE analysis_level_runs SET status = 'RUNNING' WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="addDone">
+        UPDATE analysis_level_runs SET done_units = done_units + 1, made_units = made_units + 1 WHERE id = #{id}
+    </update>
+
+    <update id="addFailed">
+        UPDATE analysis_level_runs SET failed_units = failed_units + 1 WHERE id = #{id}
+    </update>
+
+    <update id="finishRun">
+        UPDATE analysis_level_runs SET status = #{status}, error_code = #{errorCode}, finished_at = #{now}
+        WHERE id = #{id} AND status = 'RUNNING'
+    </update>
+
+    <update id="cancelRun">
+        UPDATE analysis_level_runs SET status = 'CANCELED', finished_at = #{now}
+        WHERE id = #{id} AND status IN ('PENDING', 'RUNNING')
+    </update>
+
+    <update id="failRun">
+        UPDATE analysis_level_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
+        WHERE id = #{id} AND status IN ('PENDING', 'RUNNING')
+    </update>
+
+    <update id="failInterrupted">
+        UPDATE analysis_level_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
+        WHERE status IN ('PENDING', 'RUNNING')
+    </update>
+
+    <!-- AC12. FAILED와 이번 요청에서 만든 단위가 0인 CANCELED는 세지 않는다 -->
+    <select id="countChargedSince" resultType="long">
+        SELECT COUNT(*) FROM analysis_level_runs
+        WHERE requested_by = #{userId} AND requested_at &gt;= #{since}
+          AND (status IN ('PENDING', 'RUNNING', 'DONE') OR (status = 'CANCELED' AND made_units &gt; 0))
+    </select>
+
+    <select id="findExplainedFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, role, content, summary, why_this_way, common_misconception
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId} AND summary IS NOT NULL
+        ORDER BY id
+    </select>
+
+    <select id="findExplainedFileTexts" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, role, summary, why_this_way, common_misconception
+        FROM analysis_files
+        WHERE analysis_id = #{analysisId} AND summary IS NOT NULL
+        ORDER BY id
+    </select>
+
+    <select id="findDoneFlows" resultMap="com.vibenote.analysis.flow.FlowMapper.flow">
+        SELECT id, analysis_id, endpoint, status, summary, steps, error_code, created_at, updated_at
+        FROM analysis_flows
+        WHERE analysis_id = #{analysisId} AND status = 'DONE'
+        ORDER BY id
+    </select>
+
+    <resultMap id="explanation" type="com.vibenote.analysis.level.LevelExplanation">
+        <constructor>
+            <arg column="target_type" javaType="com.vibenote.analysis.level.ExplanationTarget"/>
+            <arg column="target_id" javaType="_long"/>
+            <arg column="content" javaType="com.vibenote.analysis.level.LevelContent"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findExplanations" resultMap="explanation">
+        SELECT target_type, target_id, content FROM analysis_level_explanations
+        WHERE analysis_id = #{analysisId} AND level = #{level}
+        ORDER BY id
+    </select>
+
+    <insert id="upsertExplanation">
+        INSERT INTO analysis_level_explanations (analysis_id, level, target_type, target_id, content, created_at)
+        VALUES (#{analysisId}, #{level}, #{targetType}, #{targetId},
+                #{content, javaType=com.vibenote.analysis.level.LevelContent,
+                           typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                #{now})
+        ON DUPLICATE KEY UPDATE content = VALUES(content), created_at = VALUES(created_at)
+    </insert>
+</mapper>
