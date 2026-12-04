@@ -357,3 +357,62 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
     expect(wrapper.find('h1').text()).toBe('spring-realworld-proj')
   })
 })
+
+describe('TeamUnderstandingView 공개 수준 (WP-1 AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamChallenges.mockResolvedValue([])
+  })
+
+  it('AC14 다른 멤버가 SUMMARY·HIDDEN이면 점수 칸에 "합계만 공개"·"비공개"를 보이고, 본인 행은 그대로다', async () => {
+    const base = understanding()
+    teamsApi.fetchTeamUnderstanding.mockResolvedValue(
+      understanding({
+        members: [
+          { ...base.members[0], shareLevel: 'SUMMARY' },
+          {
+            userId: 9,
+            nickname: 'newbie',
+            role: 'MEMBER',
+            shareLevel: 'SUMMARY',
+            lastAttempt: null,
+            modules: [],
+          },
+          {
+            userId: 10,
+            nickname: 'quiet',
+            role: 'MEMBER',
+            shareLevel: 'HIDDEN',
+            lastAttempt: null,
+            modules: [],
+          },
+          {
+            userId: 11,
+            nickname: 'open',
+            role: 'MEMBER',
+            shareLevel: 'DETAIL',
+            lastAttempt: null,
+            modules: [],
+          },
+        ],
+      }),
+    )
+    const mounted = await mountAt(TeamUnderstandingView, '/teams/12/analyses/42', {
+      beforeNavigate: () =>
+        useAuthStore().setSession({
+          accessToken: 'access-1',
+          user: { id: 3, nickname: 'vibecoder', level: 'JUNIOR', role: 'USER' },
+        }),
+    })
+    await flushPromises()
+    const rows = mounted.wrapper.findAll('[data-member-row]')
+
+    expect(rows[0].text()).toContain('2/4')
+    expect(rows[0].find('[data-cell="restricted"]').exists()).toBe(false)
+    expect(rows[1].find('[data-cell="restricted"]').text()).toBe('합계만 공개')
+    expect(rows[1].text()).not.toContain('아직 풀지 않음')
+    expect(rows[2].find('[data-cell="restricted"]').text()).toBe('비공개')
+    expect(rows[3].find('[data-cell="restricted"]').exists()).toBe(false)
+    expect(rows[3].text()).toContain('아직 풀지 않음')
+  })
+})

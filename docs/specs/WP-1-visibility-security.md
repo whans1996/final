@@ -303,10 +303,10 @@ CREATE TABLE analysis_share_links (
 **PR①**
 - [x] 브랜치 `feature/WP-1-visibility-security`
 - [x] Flyway `V31__team_share_level_participation.sql`, 데모 시드 share_level
-- [ ] AC1~AC14 실패 테스트 (red 확인)
-- [ ] BE 구현 (green): prod 프로필·가드, 공개 GET·`AnalysisViewer`, 선별 파일 제한, 미리보기, 참여·공개 수준
-- [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, 새 에러 코드 없음 확인
+- [x] AC1~AC14 실패 테스트 (red 확인)
+- [x] BE 구현 (green): prod 프로필·가드, 공개 GET·`AnalysisViewer`, 선별 파일 제한, 미리보기, 참여·공개 수준
+- [x] FE 구현 (green)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, 새 에러 코드 없음 확인
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영

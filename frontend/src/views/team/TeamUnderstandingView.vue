@@ -199,7 +199,12 @@ watch(
         <p v-if="data.solvedMemberCount === 0" class="text-text-muted">
           아직 이 분석의 퀴즈를 푼 팀원이 없습니다.
         </p>
-        <MemberUnderstandingTable v-else :modules="data.modules" :members="data.members" />
+        <MemberUnderstandingTable
+          v-else
+          :modules="data.modules"
+          :members="data.members"
+          :me-id="auth.user?.id ?? null"
+        />
       </section>
     </template>
   </article>

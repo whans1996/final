@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import TeamProjectView from '@/views/team/TeamProjectView.vue'
 import * as teamsApi from '@/api/teams'
 import * as analysesApi from '@/api/analyses'
@@ -9,6 +10,8 @@ vi.mock('@/api/teams', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchTeamProject: vi.fn(),
   updateMyOwnership: vi.fn(),
+  joinTeamProject: vi.fn(),
+  leaveTeamProject: vi.fn(),
 }))
 vi.mock('@/api/analyses', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -63,7 +66,7 @@ function detail(partial) {
       { layer: 'other', correct: 1, total: 1, correctRate: 100 },
     ],
     members: [ME, OTHER],
-    me: { userId: 3, analysisId: 42 },
+    me: { userId: 3, analysisId: 42, participating: true },
     ...partial,
   }
 }
@@ -114,7 +117,10 @@ describe('TeamProjectView SC-29 (T-1a AC13)', () => {
 
   it('AC13 내 기준 분석이 없으면 내 수준으로 분석 링크와 담당 폴더 안내만 보이고 레이어 링크가 없다', async () => {
     teamsApi.fetchTeamProject.mockResolvedValue(
-      detail({ members: [{ ...ME, userId: 99 }, OTHER], me: { userId: 5, analysisId: null } }),
+      detail({
+        members: [{ ...ME, userId: 99 }, OTHER],
+        me: { userId: 5, analysisId: null, participating: true },
+      }),
     )
     const { wrapper } = await mountView()
     await flushPromises()
@@ -270,5 +276,140 @@ describe('TeamProjectView 담당 폴더 (T-1a AC14)', () => {
 
     expect(find(wrapper, '[data-section="layers"]').exists()).toBe(true)
     expect(find(wrapper, '[data-section="ncs-units"]').exists()).toBe(false)
+  })
+})
+
+describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
+  let wrapper
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  const notConnected = () =>
+    detail({
+      analyzedMemberCount: 0,
+      members: [{ ...OTHER, userId: 3, nickname: '새싹개발자', role: 'OWNER' }, { ...OTHER }],
+      me: { userId: 3, analysisId: null, participating: false },
+    })
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
+  async function mountAttached() {
+    const mounted = await mountAt(TeamProjectView, '/teams/12/projects/7')
+    wrapper = mounted.wrapper
+    // 확인 창(Reka Dialog)이 body로 그려지므로 붙여서 띄운다
+    document.body.appendChild(wrapper.element)
+    await flushPromises()
+    return wrapper
+  }
+
+  async function settle() {
+    await flushPromises()
+    await nextTick()
+  }
+
+  it('AC14 연결하지 않았으면 스위치가 꺼져 있고 "분석하지 않았어요" 대신 연결 안내를 보인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(notConnected())
+    await mountAttached()
+
+    const toggle = find(wrapper, '[data-action="participation"]')
+    expect(toggle.element.checked).toBe(false)
+    expect(find(wrapper, '[data-role="not-connected"]').exists()).toBe(true)
+    expect(find(wrapper, '[data-role="not-analyzed"]').exists()).toBe(false)
+    expect(find(wrapper, '[data-action="analyze"]').exists()).toBe(true)
+  })
+
+  it('AC14 켜면 바로 연결하지 않고 확인 문구를 보인 뒤 "연결하기"를 눌러야 PUT하고 다시 불러온다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValueOnce(notConnected()).mockResolvedValue(detail())
+    teamsApi.joinTeamProject.mockResolvedValue({ participating: true })
+    await mountAttached()
+
+    await find(wrapper, '[data-action="participation"]').setValue(true)
+    await settle()
+
+    expect(teamsApi.joinTeamProject).not.toHaveBeenCalled()
+    expect(find(wrapper, '[data-action="participation"]').element.checked).toBe(false)
+    expect(dialog().textContent).toContain(
+      '이 저장소의 내 최신 분석(비공개 포함)의 수준·버전·퀴즈 결과가 내 공개 범위대로 팀에 보여요',
+    )
+
+    dialogButton('연결하기').click()
+    await settle()
+
+    expect(teamsApi.joinTeamProject).toHaveBeenCalledWith(12, 7)
+    expect(teamsApi.fetchTeamProject).toHaveBeenCalledTimes(2)
+    expect(dialog()).toBeNull()
+    expect(find(wrapper, '[data-action="participation"]').element.checked).toBe(true)
+    expect(find(wrapper, '[data-action="my-analysis"]').exists()).toBe(true)
+  })
+
+  it('AC14 확인 창에서 취소하면 연결하지 않는다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(notConnected())
+    await mountAttached()
+
+    await find(wrapper, '[data-action="participation"]').setValue(true)
+    await settle()
+    dialogButton('취소').click()
+    await settle()
+
+    expect(teamsApi.joinTeamProject).not.toHaveBeenCalled()
+    expect(find(wrapper, '[data-action="participation"]').element.checked).toBe(false)
+  })
+
+  it('AC14 연결을 끄면 확인 없이 DELETE하고 다시 불러온다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValueOnce(detail()).mockResolvedValue(notConnected())
+    teamsApi.leaveTeamProject.mockResolvedValue(undefined)
+    await mountAttached()
+
+    await find(wrapper, '[data-action="participation"]').setValue(false)
+    await settle()
+
+    expect(teamsApi.leaveTeamProject).toHaveBeenCalledWith(12, 7)
+    expect(dialog()).toBeNull()
+    expect(find(wrapper, '[data-role="not-connected"]').exists()).toBe(true)
+  })
+
+  it('AC14 연결이 실패하면 창을 닫고 스위치를 끈 채 서버 메시지를 보인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(notConnected())
+    teamsApi.joinTeamProject.mockRejectedValue(
+      apiError(404, { code: 'TEAM_016', message: '팀 프로젝트를 찾을 수 없습니다.' }),
+    )
+    await mountAttached()
+
+    await find(wrapper, '[data-action="participation"]').setValue(true)
+    await settle()
+    dialogButton('연결하기').click()
+    await settle()
+
+    expect(dialog()).toBeNull()
+    expect(find(wrapper, '[data-action="participation"]').element.checked).toBe(false)
+    expect(find(wrapper, '[data-error="participation"]').text()).toBe(
+      '팀 프로젝트를 찾을 수 없습니다.',
+    )
+  })
+
+  it('AC14 다른 멤버 행이 SUMMARY·HIDDEN이면 점수 칸에 "합계만 공개"·"비공개", 본인 행은 그대로다', async () => {
+    const hiddenRow = { ...OTHER, userId: 6, nickname: '숨김님', shareLevel: 'HIDDEN' }
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        members: [{ ...ME, shareLevel: 'SUMMARY' }, { ...OTHER, shareLevel: 'SUMMARY' }, hiddenRow],
+      }),
+    )
+    await mountAttached()
+
+    const rows = wrapper.findAll('[data-member-row]')
+    expect(rows[0].find('[data-cell="restricted"]').exists()).toBe(false)
+    expect(rows[0].find('[data-cell="mine"]').text()).toBe('1/1')
+    expect(rows[1].find('[data-cell="restricted"]').text()).toBe('합계만 공개')
+    expect(rows[1].find('[data-cell="analysis"]').text()).not.toBe('분석 전')
+    expect(rows[1].find('[data-cell="owned"]').exists()).toBe(true)
+    expect(rows[2].find('[data-cell="restricted"]').text()).toBe('비공개')
   })
 })

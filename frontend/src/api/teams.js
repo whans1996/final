@@ -147,7 +147,7 @@ export const MAX_OWNED_PATHS = 10
  *   createdBy: { userId: number, nickname: string }, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number }} TeamProjectSummary
  * @typedef {{ correct: number, total: number }} CorrectCount
- * @typedef {{ userId: number, nickname: string, role: TeamRole,
+ * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel,
  *   analysis: { analysisId: number, level: string, versionNumber: number | null, createdAt: string } | null,
  *   hasQuiz: boolean, ownedPaths: string[], lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[],
@@ -155,7 +155,7 @@ export const MAX_OWNED_PATHS = 10
  * @typedef {{ id: number, name: string, sourceUrl: string, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
  *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
- *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null },
+ *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null, participating: boolean },
  *   ncsUnits: { code: string, name: string, subClass: string, correct: number, total: number, correctRate: number }[] }} TeamProjectDetail
  *   (ncsUnits: K-2b 능력단위별 이해도, 정답률 낮은 순)
  */
@@ -186,4 +186,33 @@ export function deleteTeamProject(id, projectId) {
 /** 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
 export function updateMyOwnership(id, projectId, paths) {
   return http.put(`/teams/${id}/projects/${projectId}/ownership`, { paths }).then((res) => res.data)
+}
+
+// ── 팀 프로젝트 참여·내 공개 수준 (WP-1 V1·T1, docs/specs/WP-1-visibility-security.md 3절) ──
+
+/**
+ * @typedef {'DETAIL' | 'SUMMARY' | 'HIDDEN'} ShareLevel
+ * 멤버 행·이해도 행의 `shareLevel`. 본인이 아니고 DETAIL이 아니면 개인 값(analysis·lastAttempt·mine·notMine)이 null, modules가 [] (AC13).
+ */
+
+/**
+ * 멤버. 이 저장소의 내 최신 DONE 분석(비공개 포함)을 이 팀 프로젝트의 기준 분석으로 연결한다 (멱등).
+ * 404 TEAM_404(멤버 아님)·TEAM_016(없는 팀 프로젝트). @returns {Promise<{ participating: true }>}
+ */
+export function joinTeamProject(id, projectId) {
+  return http.put(`/teams/${id}/projects/${projectId}/participation`).then((res) => res.data)
+}
+
+/** 멤버. 연결을 끊는다 (204, 멱등). 404 TEAM_404·TEAM_016. */
+export function leaveTeamProject(id, projectId) {
+  return http.delete(`/teams/${id}/projects/${projectId}/participation`).then(() => undefined)
+}
+
+/**
+ * 멤버. 팀에서 내 퀴즈 결과 공개 수준을 바꾼다. 400 COMMON_400(목록 밖), 404 TEAM_404.
+ * @param {ShareLevel} shareLevel
+ * @returns {Promise<{ shareLevel: ShareLevel }>}
+ */
+export function updateShareLevel(id, shareLevel) {
+  return http.put(`/teams/${id}/members/me/share-level`, { shareLevel }).then((res) => res.data)
 }

@@ -3,6 +3,7 @@
 // 멤버 아래에 팀 프로젝트 영역(T-1a AC12, TeamProjectList), 팀 목표 영역(F-20c AC11, TeamChallengeList),
 // 공유 분석 영역(F-20b AC10·AC11, TeamAnalysisList) 순서로 있다.
 // 팀장: 초대 코드 상자, 수정, 팀 삭제, 팀원 내보내기. 팀원: 팀 탈퇴. 파괴적 동작은 window.confirm으로 확인한다.
+// 멤버 아래에 "내 공개 범위"(퀴즈 결과 자세히·합계만·숨김)를 고른다 (WP-1 AC14, TeamShareLevelPicker).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -22,6 +23,7 @@ import TeamMemberList from '@/components/team/TeamMemberList.vue'
 import TeamAnalysisList from '@/components/team/TeamAnalysisList.vue'
 import TeamChallengeList from '@/components/team/TeamChallengeList.vue'
 import TeamProjectList from '@/components/team/TeamProjectList.vue'
+import TeamShareLevelPicker from '@/components/team/TeamShareLevelPicker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -236,6 +238,13 @@ async function onSave(body) {
           @remove="onRemove"
         />
       </section>
+
+      <TeamShareLevelPicker
+        :key="team.id"
+        :team-id="team.id"
+        :level="team.myShareLevel ?? 'SUMMARY'"
+        @saved="team = { ...team, myShareLevel: $event }"
+      />
 
       <TeamProjectList :team-id="team.id" :is-owner="isOwner" />
 
