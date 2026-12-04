@@ -37,7 +37,7 @@ const emit = defineEmits(['remove'])
         }}</span>
         <BaseButton
           v-if="canManage && member.role !== 'OWNER'"
-          variant="secondary"
+          variant="danger"
           size="sm"
           data-action="remove-member"
           :disabled="busy"

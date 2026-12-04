@@ -129,7 +129,7 @@ async function onDelete(item) {
               </BaseButton>
               <BaseButton
                 v-if="isOwner"
-                variant="secondary"
+                variant="danger"
                 size="sm"
                 data-action="delete-challenge"
                 :disabled="busy"

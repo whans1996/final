@@ -84,6 +84,7 @@ watch(
 
 <template>
   <div class="flex min-w-0 flex-col gap-3">
+    <!-- BaseCard 대신 토큰 클래스: 그림이 넓으면 이 상자 안에서만 가로로 스크롤해야 한다 -->
     <div class="min-w-0 overflow-x-auto rounded-sm border border-border bg-surface p-3">
       <p v-if="rendering" class="text-text-muted">그림을 그리는 중…</p>
       <p v-else-if="failed" class="text-danger" role="alert" data-message="render-failed">

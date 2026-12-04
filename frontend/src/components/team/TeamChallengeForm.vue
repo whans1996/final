@@ -35,6 +35,7 @@ function onSubmit() {
 </script>
 
 <template>
+  <!-- BaseCard 대신 토큰 클래스: 팀 목표 목록 안에 펼치는 폼 테두리라 그림자 없는 상자로 둔다 -->
   <form
     class="flex min-w-0 flex-col items-start gap-3 rounded-sm border border-border p-3"
     data-form="challenge"

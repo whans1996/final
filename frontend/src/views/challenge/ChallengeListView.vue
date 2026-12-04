@@ -158,7 +158,7 @@ const changePage = (page) => go({ page })
     <template v-else>
       <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
       <ul
-        class="mt-6 grid list-none grid-cols-1 gap-4 ps-0 min-[480px]:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
+        class="mt-6 grid list-none grid-cols-1 gap-4 ps-0 min-[481px]:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
       >
         <li v-for="challenge in items" :key="challenge.id">
           <ChallengeCard :challenge="challenge" />

@@ -17,6 +17,7 @@ defineProps({
 <template>
   <ul class="flex list-none flex-col gap-3 ps-0">
     <li v-for="c in items" :key="c.id">
+      <!-- BaseCard 대신 토큰 클래스: 줄 전체가 링크라 BaseCard(as는 태그 이름만)를 쓸 수 없다 -->
       <RouterLink
         :to="`/challenges/${c.id}`"
         class="flex flex-col gap-1 rounded-sm border border-border bg-surface p-3 text-text no-underline hover:border-primary"

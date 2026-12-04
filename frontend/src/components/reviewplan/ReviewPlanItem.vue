@@ -52,7 +52,7 @@ const learnState = computed(() => {
   <li class="list-none" :data-plan-id="item.id" :data-status="item.status">
     <!-- 640 미만에서는 카드가 체크박스 옆 한 줄을 다 쓰고 사유·삭제가 아랫줄로 간다 -->
     <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
-    <div class="flex flex-wrap items-center gap-3 min-[480px]:flex-nowrap">
+    <div class="flex flex-wrap items-center gap-3 min-[481px]:flex-nowrap">
       <RewardPop class="flex-none leading-none" :play="pop">
         <input
           type="checkbox"
@@ -64,14 +64,14 @@ const learnState = computed(() => {
         />
       </RewardPop>
       <div
-        class="min-w-0 grow basis-[calc(100%-2rem)] min-[480px]:basis-0"
+        class="min-w-0 grow basis-[calc(100%-2rem)] min-[481px]:basis-0"
         :class="{ 'opacity-55': item.status === 'DONE' }"
         data-role="plan-card"
       >
         <ConceptCard :concept="item.concept" />
       </div>
       <div
-        class="ms-8 flex flex-none items-center gap-2 min-[480px]:ms-0 min-[480px]:flex-col min-[480px]:items-end"
+        class="ms-8 flex flex-none items-center gap-2 min-[481px]:ms-0 min-[481px]:flex-col min-[481px]:items-end"
       >
         <BaseBadge :tone="REASON_TONES[item.reason] ?? 'neutral'" :data-reason="item.reason">
           {{ REASON_LABELS[item.reason] ?? item.reason }}

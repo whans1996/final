@@ -88,6 +88,7 @@ async function remove() {
 </script>
 
 <template>
+  <!-- BaseCard 대신 토큰 클래스: 분석 상세 머리 아래 얇은 관리 줄이라 그림자·큰 반경 없는 상자로 둔다 -->
   <section
     class="flex flex-col gap-2 rounded-sm border border-border bg-surface px-4 py-3"
     aria-label="분석 관리"

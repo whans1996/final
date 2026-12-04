@@ -89,6 +89,11 @@ describe('useTheme (F-29a)', () => {
     await nextTick()
     expect(isDark()).toBe(false)
     expect(localStorage.getItem('vibenote.theme')).toBe('light')
+
+    // 직접 고른 light도 OS가 다크로 바뀌어도 그대로다 (AM-1 AC10)
+    os.setDark(true)
+    await nextTick()
+    expect(isDark()).toBe(false)
   })
 
   it('AC5 새로 불러와도(새로고침) 저장한 테마가 유지된다', async () => {
@@ -167,6 +172,23 @@ describe('index.html 테마 스크립트 (F-29a AC5 깜빡임 방지)', () => {
     os.setDark(false)
     runInline()
     expect(isDark()).toBe(false)
+  })
+
+  it('AM-1 AC10 저장값이 system이면 OS 설정을 따른다', () => {
+    mockMatchMedia(true)
+    localStorage.setItem('vibenote.theme', 'system')
+    runInline()
+    expect(isDark()).toBe(true)
+  })
+
+  it('AM-1 AC10 저장소가 막혀도 OS 다크면 다크다 (useTheme readStored()와 같은 규칙)', () => {
+    mockMatchMedia(true)
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    runInline()
+    getItem.mockRestore()
+    expect(isDark()).toBe(true)
   })
 
   it('AM-1 AC10 저장값이 light면 OS가 다크여도 라이트다', () => {

@@ -51,7 +51,7 @@ function fileLink(fileId) {
         <li
           v-for="item in layers"
           :key="item.layer"
-          class="grid grid-cols-1 min-[480px]:grid-cols-[7em_1fr] min-[480px]:gap-3"
+          class="grid grid-cols-1 min-[481px]:grid-cols-[7em_1fr] min-[481px]:gap-3"
         >
           <span class="font-bold">{{ layerLabel(item.layer) }}</span>
           <span>{{ item.role }}</span>

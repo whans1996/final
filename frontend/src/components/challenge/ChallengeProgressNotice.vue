@@ -92,6 +92,7 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
 </script>
 
 <template>
+  <!-- BaseCard 대신 토큰 클래스: 다른 화면 안에 끼우는 얇은 안내 상자라 그림자 없는 테두리만 둔다 -->
   <section
     v-if="items.length > 0"
     class="rounded-sm border border-border bg-surface px-4 py-3"
@@ -108,12 +109,12 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
       <li
         v-for="c in items"
         :key="c.id"
-        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 min-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] min-[480px]:gap-3"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 min-[481px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] min-[481px]:gap-3"
         :data-challenge-id="c.id"
       >
         <RouterLink
           :to="{ name: 'challenge-detail', params: { id: c.id } }"
-          class="col-span-full wrap-anywhere min-[480px]:col-auto min-[480px]:truncate"
+          class="col-span-full wrap-anywhere min-[481px]:col-auto min-[481px]:truncate"
         >
           {{ c.title }}
         </RouterLink>

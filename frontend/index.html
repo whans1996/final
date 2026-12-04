@@ -8,8 +8,11 @@
     <!-- 첫 칠하기 전에 테마 클래스를 붙여 라이트→다크 깜빡임을 막는다. 키·규칙은 src/composables/useTheme.js와 같다 (F-29a AC5)
          저장값이 light·dark가 아니면(system·없음) OS 설정을 따른다 (FOLLOW_SYSTEM=true, AM-1 AC10) -->
     <script>
+      var t
       try {
-        var t = localStorage.getItem('vibenote.theme')
+        t = localStorage.getItem('vibenote.theme')
+      } catch (e) {} // 저장소가 막히면 system으로 본다
+      try {
         var os = t !== 'light' && t !== 'dark' && window.matchMedia
         var dark = t === 'dark' || (os && window.matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.classList.toggle('dark', Boolean(dark))
