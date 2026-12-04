@@ -45,9 +45,7 @@ class RecommendationReasonGenerator {
                 templates.render(
                         LlmStage.RECOMMEND,
                         level,
-                        Map.of(
-                                "level", RuleReasons.label(level),
-                                "cards", RecommendationPrompts.cards(asked, level)));
+                        Map.of("cards", RecommendationPrompts.cards(asked, level)));
         LlmRequest request = new LlmRequest(LlmStage.RECOMMEND, level, prompt, userId, null);
         try {
             return LlmJsonCall.call(
