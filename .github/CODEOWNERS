@@ -99,6 +99,7 @@
 /backend/src/main/resources/ncs/             @whans1996
 /backend/src/main/resources/llm-schemas/     @whans1996
 /frontend/src/api/**/analyses.*              @whans1996
+/frontend/src/api/**/shareToken.*            @whans1996
 /frontend/src/api/**/quizzes.*               @whans1996
 /frontend/src/api/**/reviewPlans.*           @whans1996
 /frontend/src/api/**/recommendations.*       @whans1996
@@ -112,6 +113,7 @@
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996
+/frontend/src/views/**/SharedLinkView.*      @whans1996
 /frontend/src/components/analysis/           @whans1996
 /frontend/src/views/**/QuizView.*            @whans1996
 /frontend/src/views/**/WrongNoteView.*       @whans1996
