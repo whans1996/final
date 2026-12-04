@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-04 22:18 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-1-visibility-security
+갱신: 2026-12-04 22:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-1-visibility-security
 
 ## 현재 기능
 
@@ -17,11 +17,11 @@
 
 ## 바로 다음 할 일
 1. push 후 `gh pr checks 377` 전부 초록 확인 (Backend·하네스) → 사람이 GitHub에서 머지
-2. 사용자 결정 대기: 비게 된 12/05~12/06으로 뒤 A 항목(WP-2·WP-6 등)을 당길지. 당기면 `docs/로드맵.md` 행·넘겨주는 시점, WBS 04·간트 05, 결정로그 한 줄, 관련 이슈(#358·#359) 기간을 같이 고친다
+2. 머지 뒤 다음 항목은 **WP-6 수준 설명(12/05, 당김)** → `/spec WP-6`, 이어서 WP-2(12/06, B 넘겨주기 12/06)
 3. 머지 뒤 `/clear` → `/pickup` (WP-4 레인 `.claude/worktrees/wp4`는 V33부터)
 
 ## 막힌 점 / 결정 필요
-- 위 2 (일정 당기기)
+- 없음 (일정 당김 결정: WP-6 12/05·WP-2 12/06, 결정로그·로드맵·WBS·간트·#358·#359 반영)
 
 ## 주의
 - CODEOWNERS·OpenApiConfig는 docs 밖이라 Codex가 다시 STALE로 볼 수 있다 → `codex-review.mjs 377 --request --wait --status`로 재확인
