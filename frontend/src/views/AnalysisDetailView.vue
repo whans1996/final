@@ -13,6 +13,8 @@
 // 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
 // "개요 미리 보기"를 보인다. DONE이면 커버리지(인덱스 m개 중 선별·설명 수, 제외 수)를 보인다 (F-28a AC9·AC10, #113).
 // FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
+// 비회원도 공개·DONE 분석을 본다 (WP-1 AC6): 주인 전용 상태 API 대신 상세를 1회 불러오고, 위에 가입 안내를 보인다.
+// 404면 "볼 수 없는 분석이에요"와 로그인 버튼을 보인다. 남·비회원에게는 선별 밖 파일 목록을 숨긴다 (서버가 빈 목록을 준다, AC3).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
@@ -22,6 +24,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isInProgress } from '@/utils/analysisStatus'
 import { layerLabel, sortByLayer } from '@/utils/layers'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { useAuthStore } from '@/stores/auth'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
 import AnalysisProgressSteps from '@/components/analysis/AnalysisProgressSteps.vue'
@@ -55,6 +58,8 @@ const OWNER_TABS = ['changes', 'quiz', 'interview']
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const guest = computed(() => !auth.isLoggedIn)
 
 const status = ref(null)
 const loading = ref(true)
@@ -225,7 +230,33 @@ function selectFile(fileId) {
   router.push({ query })
 }
 
+// 비회원은 /status(주인 전용, 401)를 부르지 않고 공개 상세를 1회만 불러온다 (WP-1 AC6). 공개 분석은 늘 DONE이라 폴링할 것이 없다
+async function loadGuest(id, isCurrent) {
+  try {
+    const result = await fetchAnalysis(id)
+    if (!isCurrent()) return false
+    analysis.value = result
+    status.value = { analysisId: result.id, status: result.status, progress: result.progress }
+    detailStage = 'finished'
+    loadError.value = ''
+  } catch (error) {
+    if (!isCurrent()) return false
+    if (errorCode(error) === 'ANALYSIS_404') notFound.value = true
+    else loadError.value = errorMessage(error)
+  } finally {
+    if (isCurrent()) loading.value = false
+  }
+  return false
+}
+
+function retryGuest() {
+  loadError.value = ''
+  loading.value = true
+  polling.start()
+}
+
 async function poll(id, isCurrent) {
+  if (guest.value) return loadGuest(id, isCurrent)
   try {
     const result = await fetchAnalysisStatus(id)
     if (!isCurrent()) return false
@@ -277,8 +308,21 @@ watch(
 <template>
   <section class="mx-auto flex flex-col py-8" :class="isDone ? 'max-w-6xl' : 'max-w-3xl'">
     <!-- 진행 중·실패 화면은 주인만 본다. 남의 것으로 확인된 공개 분석만 숨기고, 아래 소유자 줄로 돌아간다 (#200) -->
+    <!-- 비회원 가입 안내 (WP-1 AC6) -->
+    <div
+      v-if="guest && !notFound"
+      class="mb-4 flex flex-col gap-2 rounded-md bg-primary-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      data-section="guest-banner"
+    >
+      <p class="m-0 text-sm text-text">
+        AI가 쓴 코드를 내 수준에 맞게 설명받고 퀴즈로 복습해요. 지금 보는 것은 공개된 분석이에요.
+      </p>
+      <BaseButton :to="{ name: 'signup' }" size="sm" class="shrink-0" data-action="guest-signup">
+        가입하고 내 코드로 분석하기
+      </BaseButton>
+    </div>
     <RouterLink
-      v-if="!isDone || analysis?.mine !== false"
+      v-if="!guest && (!isDone || analysis?.mine !== false)"
       :to="{ name: 'analyses' }"
       class="self-start text-sm"
       data-action="back-to-mine"
@@ -338,13 +382,40 @@ watch(
     </div>
     <ChallengeProgressNotice v-if="mine && isDone" goal-type="ANALYSIS_COUNT" class="mt-2" />
 
-    <p v-if="notFound" class="mt-6 text-danger" data-message="not-found">
+    <div
+      v-if="notFound && guest"
+      class="mt-6 flex flex-col items-start gap-3"
+      data-message="not-found"
+    >
+      <p class="m-0 text-danger">볼 수 없는 분석이에요</p>
+      <p class="m-0 text-sm text-text-muted">
+        비공개이거나 지워진 분석일 수 있어요. 내 분석이라면 로그인해 주세요.
+      </p>
+      <BaseButton
+        :to="{ name: 'login', query: { redirect: route.fullPath } }"
+        size="sm"
+        data-action="guest-login"
+      >
+        로그인
+      </BaseButton>
+    </div>
+    <p v-else-if="notFound" class="mt-6 text-danger" data-message="not-found">
       분석을 찾을 수 없습니다.
     </p>
     <p v-else-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
     <template v-else>
       <p v-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        v-if="loadError && guest"
+        variant="secondary"
+        size="sm"
+        class="mt-2 self-start"
+        data-action="retry-guest"
+        @click="retryGuest"
+      >
+        다시 시도
+      </BaseButton>
 
       <div v-if="status && isDone" class="result mt-4 flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -425,7 +496,7 @@ watch(
               :highlight="highlightLines"
               :focus-layer="focusLayer"
               :mine="mine"
-              :unselected-count="unselectedCount"
+              :unselected-count="mine ? unselectedCount : null"
               @select="selectFile"
               @explained="refreshCounts"
             />

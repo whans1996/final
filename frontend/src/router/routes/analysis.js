@@ -22,7 +22,8 @@ export default [
     path: '/analyses/:id(\\d+)',
     name: 'analysis-detail',
     component: () => import('@/views/AnalysisDetailView.vue'),
-    meta: { requiresAuth: true, wide: true },
+    // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
+    meta: { wide: true },
   },
   {
     // SC-08 퀴즈 풀이 (F-14)
