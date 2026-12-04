@@ -4,13 +4,16 @@ import { exec } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import { ROOT, git, isGitRepo, isWin, ownerKey, readText } from './common.mjs';
+import { ROOT, SHARED_HARNESS_DIR, git, isGitRepo, isWin, ownerKey, readText } from './common.mjs';
 import { envFileCheck } from './env-file.mjs';
 import { EVAL_FETCH_EXCLUDE, evalBlockedFor, evalFetchExcluded } from './protect.mjs';
 
-const HARNESS_DIR = join(ROOT, '.harness');
+// PC 등록·전체 점검은 PC에 하나다: 메인 작업 트리의 .harness에 둔다 (worktree 레인 세션도 같은 것을 본다, #372)
+const HARNESS_DIR = SHARED_HARNESS_DIR;
 export const PC_FILE = join(HARNESS_DIR, 'pc.json');
 export const ENV_CHECK_FILE = join(HARNESS_DIR, 'env-check.json');
+/** 이 작업 트리에만 있는 옛 등록 (lane 지원 전에 worktree에서 setup을 돌린 경우) */
+const TREE_PC_FILE = join(ROOT, '.harness', 'pc.json');
 
 function readJson(path) {
   try {
@@ -35,7 +38,7 @@ export function loadPcs() {
  * hostnameChanged: 등록할 때와 hostname이 다르다 (폴더째 복사했거나 다른 PC의 .harness를 가져옴)
  */
 export function currentPc() {
-  const local = readJson(PC_FILE);
+  const local = readJson(PC_FILE) ?? readJson(TREE_PC_FILE);
   const pcs = loadPcs();
   if (!local?.id || !pcs[local.id]) return { id: null, hostname: hostname() };
   return { id: local.id, ...pcs[local.id], hostname: hostname(), hostnameChanged: !!local.hostname && local.hostname !== hostname() };

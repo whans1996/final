@@ -4,7 +4,26 @@
 //  - eval: 김동환 PC(ctx.evalDir)에서 data/raw/eval 아래 읽기·쓰기·목록·검색 (HX-2)
 // 판정만 한다. git·파일 시스템 조회는 hook이 ctx 함수로 넘긴다.
 import { isAbsolute, relative, resolve } from 'node:path';
+import { parseNowPath } from './common.mjs';
 import { findSecrets, globHitsSecret, isSecretFile, isWithin } from './protect.mjs';
+
+/**
+ * NOW 파일 쓰기 차단 사유 (없으면 null). 사람별 스냅샷은 본인만 쓰고(11-19), 동시 세션(#372)에서는 세션마다 자기 NOW만 쓴다.
+ * - 상대 NOW(메인·레인 모두): peerNowRel 또는 me와 다른 key
+ * - 내 다른 세션의 NOW: myNowRel(이 세션 것)이 아닌 내 NOW (메인 세션 ↔ 레인 세션이 서로의 상태를 덮어쓰지 않게)
+ * NTFS는 대소문자를 무시한다 (now-js.md도 같은 파일)
+ */
+function nowWriteBlock(r, ctx) {
+  const lower = r.toLowerCase();
+  const peer = `${r}: 상대의 NOW 파일입니다. 내 상태는 내 NOW 파일에만 쓰고, 상대에게 전할 말은 PR 댓글이나 Mattermost로 남기세요.`;
+  if (ctx.peerNowRel && lower === ctx.peerNowRel.toLowerCase()) return peer;
+  const p = ctx.me ? parseNowPath(lower.replace(/^docs\/handoff\/now-/, 'docs/handoff/NOW-')) : null;
+  if (!p) return null;
+  if (p.key !== ctx.me) return peer;
+  if (ctx.myNowRel && lower !== ctx.myNowRel.toLowerCase())
+    return `${r}: 다른 세션(${p.lane ? `레인 ${p.lane}` : '메인 작업 트리'})의 NOW 파일입니다. 이 세션의 상태는 ${ctx.myNowRel}에만 씁니다 (동시 세션, #372). 그 세션에 전할 말은 그 세션에서 쓰세요.`;
+  return null;
+}
 
 const DC = /desktop-commander__(\w+)$/;
 
@@ -77,6 +96,7 @@ const EVAL = '평가(eval) 데이터는 김동환(A) PC에서 열람·수정할 
 /**
  * 막을 사유(문자열) 또는 null.
  * ctx: { cwd, root, evalDir?, exists?(path), committedMigration?(rel): 이미 커밋된 파일인가, peerNowRel?: 상대 NOW 경로(미등록 PC는 null),
+ *        me?: 내 사람 key, myNowRel?: 이 세션의 NOW 경로 (레인이면 NOW-<key>.<레인>.md, #372),
  *        secretFiles?(dir): dir 아래 실제 비밀 파일 [{ path }] (검색 글롭 판정) }
  */
 export function checkFileTool(tool, input = {}, ctx = {}) {
@@ -98,7 +118,8 @@ export function checkFileTool(tool, input = {}, ctx = {}) {
     if (/(^|\/)db\/migration\/V[^/]*\.sql$/i.test(r) && ctx.committedMigration?.(r))
       return `${r}: 이미 커밋된 Flyway 마이그레이션은 수정할 수 없습니다 (상대 PC DB와 체크섬이 어긋남). 다음 번호의 V{n}__설명.sql을 새로 만드세요.`;
     // NTFS는 대소문자를 무시한다 (now-js.md도 같은 파일)
-    if (ctx.peerNowRel && r.toLowerCase() === ctx.peerNowRel.toLowerCase()) return `${r}: 상대의 NOW 파일입니다. 내 상태는 내 NOW 파일에만 쓰고, 상대에게 전할 말은 PR 댓글이나 Mattermost로 남기세요.`;
+    const now = nowWriteBlock(r, ctx);
+    if (now) return now;
   }
   for (const text of t.texts) {
     const [s] = findSecrets(text);

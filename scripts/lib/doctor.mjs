@@ -24,7 +24,11 @@ export function settingsHookScripts(settings) {
     for (const g of groups || []) {
       for (const h of g.hooks || []) {
         const m = /\$CLAUDE_PROJECT_DIR\/([^"'\s]+)/.exec(h.command || '');
-        if (m) paths.add(m[1]);
+        if (!m) continue;
+        paths.add(m[1]);
+        // 진입점 run.mjs <이름>이면 실제로 돌 hook 스크립트도 있어야 한다 (#372)
+        const name = /hooks\/run\.mjs["']?\s+([\w-]+)/.exec(h.command)?.[1];
+        if (name) paths.add(`.claude/hooks/${name}.mjs`);
       }
     }
   }

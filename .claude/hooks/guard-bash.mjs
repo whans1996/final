@@ -9,7 +9,7 @@
 // 명령 원문은 남기지 않는다: 차단된 명령에 비밀값이 들어 있을 수 있다 (#135).
 import { appendFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROTECTED_BRANCHES, ROOT, currentBranch, hasCommits, isMerging, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
+import { PROTECTED_BRANCHES, ROOT, SHARED_HARNESS_DIR, currentBranch, hasCommits, isMerging, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
 import { checkTool } from '../../scripts/lib/guard.mjs';
 import { EVAL_DIR_REL, evalBlockedFor } from '../../scripts/lib/protect.mjs';
 import { secretFilesUnder } from '../../scripts/lib/secret-files.mjs';
@@ -38,7 +38,8 @@ const reason = checkTool(input?.tool_name, input?.tool_input || {}, {
 if (!reason) process.exit(0);
 
 try {
-  const dir = join(ROOT, '.harness', 'metrics');
+  // PC마다 하나 (레인 세션도 메인 작업 트리 것에 쌓는다, #372)
+  const dir = join(SHARED_HARNESS_DIR, 'metrics');
   mkdirSync(dir, { recursive: true });
   appendFileSync(join(dir, 'guard.jsonl'), JSON.stringify({ at: new Date().toISOString(), tool: input.tool_name, reason }) + '\n');
 } catch {

@@ -201,3 +201,13 @@ tasks.register('seedSource', Test) {
         exceptionFormat 'full'
     }
 }
+
+// 동시 세션 레인(worktree, #372)이면 그 레인의 BE 포트로 띄운다 (../.harness/lane.json, scripts/lane.mjs). 메인 작업 트리는 기본 8080.
+// --args='--server.port=…'가 시스템 속성보다 우선한다
+tasks.named('bootRun') {
+    def laneFile = file('../.harness/lane.json')
+    if (laneFile.exists()) {
+        def be = new groovy.json.JsonSlurper().parse(laneFile)?.ports?.be
+        if (be instanceof Integer) systemProperty 'server.port', be.toString()
+    }
+}

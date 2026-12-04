@@ -8,19 +8,23 @@
 // 입력 환산 비중은 scripts/lib/common.mjs usageSummary (캐시 쓰기 1.25배, 캐시 읽기 0.1배, 출력 5배).
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { ROOT, nowStamp, readText, transcriptUsage, usageSummary } from './lib/common.mjs';
+import { dirname, join } from 'node:path';
+import { nowStamp, readText, transcriptUsage, usageSummary } from './lib/common.mjs';
+import { claudeProjectDirs } from './lib/lanes.mjs';
 
-// Claude Code는 프로젝트 경로의 영문·숫자 외 문자를 '-'로 바꾼 폴더에 transcript를 둔다
-const projectDir = join(homedir(), '.claude', 'projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'));
-if (!existsSync(projectDir)) {
-  console.error(`transcript 폴더가 없습니다: ${projectDir}`);
+// 메인 작업 트리와 레인 worktree 세션의 transcript 폴더 (#372)
+const projectDirs = claudeProjectDirs({ home: homedir() });
+if (!projectDirs.length) {
+  console.error(`transcript 폴더가 없습니다: ${join(homedir(), '.claude', 'projects')}`);
   process.exit(1);
 }
 
-const sessions = readdirSync(projectDir)
-  .filter((f) => f.endsWith('.jsonl'))
-  .map((f) => ({ id: f.replace(/\.jsonl$/, ''), path: join(projectDir, f), mtime: statSync(join(projectDir, f)).mtimeMs }))
+const sessions = projectDirs
+  .flatMap((dir) =>
+    readdirSync(dir)
+      .filter((f) => f.endsWith('.jsonl'))
+      .map((f) => ({ id: f.replace(/\.jsonl$/, ''), path: join(dir, f), mtime: statSync(join(dir, f)).mtimeMs })),
+  )
   .sort((a, b) => b.mtime - a.mtime);
 
 const k = (n) => `${Math.round(n / 1000).toLocaleString()}k`;
@@ -43,7 +47,7 @@ if (!session) {
 }
 
 const rows = [['메인', usageSummary(transcriptUsage(session.path))]];
-const subDir = join(projectDir, session.id, 'subagents');
+const subDir = join(dirname(session.path), session.id, 'subagents');
 if (existsSync(subDir)) {
   const groups = new Map();
   for (const f of readdirSync(subDir).filter((x) => x.endsWith('.jsonl'))) {

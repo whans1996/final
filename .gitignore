@@ -11,6 +11,9 @@
 # Claude Code 개인 설정
 .claude/settings.local.json
 
+# 동시 세션 레인 worktree (#372, scripts/lane.mjs). 레인 브랜치는 각자 PR로 합친다
+.claude/worktrees/
+
 # Backend
 backend/build/
 backend/.gradle/

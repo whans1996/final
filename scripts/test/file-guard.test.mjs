@@ -36,6 +36,21 @@ test('쓰기: .env·커밋된 마이그레이션·상대 NOW (내장 도구와 M
   ok('Edit', { file_path: '/repo/docs/handoff/NOW-js.md', old_string: 'a', new_string: 'b' }, { peerNowRel: null });
 });
 
+test('동시 세션 NOW (#372): 이 세션 NOW만 쓰고 상대 레인 NOW·내 다른 세션 NOW는 막는다', () => {
+  const lane = { me: 'dh', myNowRel: 'docs/handoff/NOW-dh.wp-4.md' };
+  ok('Write', { file_path: '/repo/docs/handoff/NOW-dh.wp-4.md', content: 'x' }, lane);
+  no('Edit', { file_path: '/repo/docs/handoff/NOW-dh.md', old_string: 'a', new_string: 'b' }, lane);
+  no('Write', { file_path: '/repo/docs/handoff/NOW-dh.wp-5.md', content: 'x' }, lane);
+  no('Write', { file_path: '/repo/docs/handoff/NOW-js.wp-12.md', content: 'x' }, lane);
+  assert.match(check('Edit', { file_path: '/repo/docs/handoff/NOW-dh.md', old_string: 'a', new_string: 'b' }, lane), /메인 작업 트리/);
+  // 메인 세션은 레인 NOW를 덮어쓰지 않는다
+  const main = { me: 'dh', myNowRel: 'docs/handoff/NOW-dh.md' };
+  ok('Edit', { file_path: '/repo/docs/handoff/NOW-dh.md', old_string: 'a', new_string: 'b' }, main);
+  no('Edit', { file_path: 'docs/handoff/now-dh.wp-4.md', old_string: 'a', new_string: 'b' }, main);
+  // 읽기는 막지 않는다 (상대·다른 레인 상태 확인)
+  ok('Read', { file_path: '/repo/docs/handoff/NOW-dh.wp-5.md' }, lane);
+});
+
 test('쓰기 내용의 비밀값 (H-2)', () => {
   no(`${DC}write_file`, { path: '/repo/a.yml', content: 'key: ' + 'ghp_' + 'a'.repeat(36) });
   no('Edit', { file_path: '/repo/a.md', old_string: 'x', new_string: 'https://meeting.ssafy.com/hooks/' + 'a1b2c3d4e5f6g7h8i9j0k1l2m3' });

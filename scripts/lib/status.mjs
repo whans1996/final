@@ -145,16 +145,27 @@ const k = (n) => (n >= 1000 ? `${Math.round(n / 1000)}k` : String(n));
 const dn = (days) => (days === 0 ? 'D-day' : days > 0 ? `D-${days}` : `⚠️ ${-days}일 지남`);
 const pct = (v) => (typeof v === 'number' ? `${Math.round(v)}%` : null);
 
+/** 레인 표시: "🧵 wp-4 :8081/:5174 2/2" (메인은 "🧵 메인 2/2", 상한을 넘으면 ⚠️). 작업 트리가 하나뿐인 메인이면 null */
+export function laneTag(lanes) {
+  if (!lanes || (!lanes.name && (lanes.count ?? 1) <= 1)) return null;
+  const ports = lanes.name && lanes.ports ? ` :${lanes.ports.be}/:${lanes.ports.fe}` : '';
+  const count = lanes.count ? ` ${lanes.count}/${lanes.max ?? '?'}${lanes.max && lanes.count > lanes.max ? ' ⚠️' : ''}` : '';
+  return `🧵 ${lanes.name ?? '메인'}${ports}${count}`;
+}
+
 /**
  * 표시줄 두 줄 (순수 함수).
  * input: Claude Code가 주는 stdin JSON, pc: { id, owner }, branch, cache: .harness/status.json, codex: codex-loop.json의 이 브랜치 항목, today: YYYY-MM-DD
+ * lanes: 동시 세션(#372) { name: 이 세션 레인(메인 null), ports: { be, fe }, count: 이 PC 작업 트리 수, max: 상한 }. 작업 트리가 하나뿐인 메인이면 안 보인다
  */
-export function statusLines({ input = {}, pc, branch, cache = {}, codex = null, today }) {
+export function statusLines({ input = {}, pc, branch, cache = {}, codex = null, today, lanes = null }) {
   const first = [];
   const model = input.model?.display_name;
   if (model) first.push(`🤖 ${model}${input.effort?.level ? ` ${input.effort.level}` : ''}`);
   first.push(pc?.id ? `👤 ${pc.owner ?? '?'} 🖥️ ${pc.id}` : '🖥️ 미등록 PC → node scripts/setup.mjs --pc <id>');
   first.push(`🌿 ${branch ?? '?'}`);
+  const lane = laneTag(lanes);
+  if (lane) first.push(lane);
   const ctx = contextInfo(input);
   if (ctx.tokens || ctx.pct !== null) first.push(`🧠 ${k(ctx.tokens)}${ctx.pct !== null ? ` ${ctx.pct}%` : ''}${ctx.over ? ' ⚠️ /clear 권장' : ''}`);
   const five = pct(input.rate_limits?.five_hour?.used_percentage);

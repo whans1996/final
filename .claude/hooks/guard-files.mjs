@@ -8,7 +8,7 @@
 //  (상대 영역 코드는 막지 않고 PostToolUse area-notice hook이 알린다)
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, git, hasCommits, localPcId, nowRelPath, otherOwnerKey, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
+import { MY_LANE, ROOT, git, hasCommits, localPcId, nowRelPath, otherOwnerKey, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
 import { checkFileTool } from '../../scripts/lib/file-guard.mjs';
 import { EVAL_DIR_REL, evalBlockedFor } from '../../scripts/lib/protect.mjs';
 import { secretFilesUnder } from '../../scripts/lib/secret-files.mjs';
@@ -25,6 +25,9 @@ const reason = checkFileTool(input?.tool_name, input?.tool_input || {}, {
   committedMigration: (rel) => hasCommits() && git(['cat-file', '-e', `HEAD:${rel}`]).ok,
   // 사람별 스냅샷은 본인만 쓴다 (11-19 결정). 미등록 PC는 판정할 수 없어 건너뛴다
   peerNowRel: me ? nowRelPath(otherOwnerKey(me)) : null,
+  // 동시 세션(#372): 이 세션(작업 트리)의 NOW만 쓴다. 상대 레인 NOW와 내 다른 세션 NOW는 막는다
+  me,
+  myNowRel: me ? nowRelPath(me, MY_LANE) : null,
 });
 if (!reason) process.exit(0);
 console.error(`🚫 하네스 가드가 파일 접근을 차단했습니다: ${reason}`);
