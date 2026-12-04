@@ -423,7 +423,7 @@ throw new BusinessException(ErrorCode.DUPLICATE_EMAIL);',
 - 커스텀 예외: `class TestException extends Exception`처럼 직접 이름 지어 만든 예외 클래스예요.
 
 ## 언제 보게 되나
-- AI가 만든 백엔드 코드에서 `UserNotFoundException` 같은 이름의 예외를 만들어 던지는 모습을 자주 봐요.
+- AI가 만든 백엔드 코드에서 `UserNotFoundException` 같은 이름의 예외를 만들어 던지는 모습을 볼 수 있어요.
 - 파일이나 네트워크를 다루는 코드에서 `IOException`을 처리하라는 컴파일 오류를 만나게 돼요.', '## 핵심
 - 예외 클래스는 `Throwable`과 그 하위 클래스 전부다. unchecked는 `RuntimeException`·`Error`와 그 하위 클래스, 나머지는 모두 checked다.
 - 메서드·생성자에서 checked 예외가 나올 수 있으면 `throws` 절에 그 클래스나 상위 클래스를 적어야 한다.
@@ -668,7 +668,7 @@ public class NotificationService {
 - `Duration`과 `Period`: 둘 다 "얼마 동안"이에요. `Duration`은 초 단위 같은 정밀한 길이, `Period`는 "2년 3개월"처럼 사람이 쓰는 단위예요.
 
 ## 언제 보게 되나
-- AI가 만든 코드에서 가입일·작성일 필드가 `LocalDateTime`으로 선언된 모습을 자주 봐요.
+- AI가 만든 코드에서 가입일·작성일 필드가 `LocalDateTime`으로 선언된 모습을 볼 수 있어요.
 - 로그에 찍는 시점이나 저장용 시각에는 `Instant`가 쓰여요.', '## 핵심
 - 다섯 가지로 시작하면 된다. `Instant`(타임스탬프), `LocalDate`(날짜), `LocalTime`(시각), `LocalDateTime`(날짜+시각, 오프셋·시간대 없음), `ZonedDateTime`(시간대와 UTC 오프셋 포함).
 - 메서드 접두사가 일정하다. `of`·`parse`는 정적 팩토리, `get`은 값 읽기, `is`는 검사, `with`는 불변판 setter, `plus`·`minus`는 더하기·빼기, `to`는 변환, `at`은 결합(`date.atTime(time)`)이다.
@@ -979,7 +979,7 @@ record MemberView(String email, String nickname) { }',
 - 기본값: 상자가 비어 있을 때 대신 쓸 값이에요. `orElse("손님")`처럼 정해요.
 
 ## 언제 보게 되나
-- AI가 만든 저장소·서비스 코드에서 `findById(...)` 같은 조회 메서드가 `Optional<User>`를 돌려주는 모습을 자주 봐요.
+- AI가 만든 저장소·서비스 코드에서 `findById(...)` 같은 조회 메서드가 `Optional<User>`를 돌려주는 모습을 볼 수 있어요.
 - 스트림의 `findFirst()`도 결과를 Optional로 돌려줘요.', '## 핵심
 - 만들기: `Optional.of(v)`는 v가 null이면 `NullPointerException`을 던진다. null일 수 있으면 `Optional.ofNullable(v)`, 빈 값은 `Optional.empty()`를 쓴다.
 - 변환: `map`은 값이 있으면 함수 결과를 다시 Optional로 감싸고, 함수가 null을 돌려주면 빈 Optional이 된다. 함수가 이미 Optional을 돌려주면 `flatMap`을 써서 이중으로 감싸지 않는다.
@@ -2963,7 +2963,7 @@ public class MailConfig {
 - 상태 코드: 서버가 돌려주는 결과 번호예요. 4xx는 요청 쪽 문제, 5xx는 서버 쪽 문제를 뜻해요.
 
 ## 언제 보게 되나요
-AI에게 "외부 API 붙여 줘"라고 하면 `RestClient.builder()`나 `restClient.get()`으로 시작하는 코드가 자주 나와요. 예전 코드에서는 같은 일을 `RestTemplate`으로 하기도 해요.', '## 핵심
+AI에게 "외부 API 붙여 줘"라고 하면 `RestClient.builder()`나 `restClient.get()`으로 시작하는 코드가 나올 수 있어요. 예전 코드에서는 같은 일을 `RestTemplate`으로 하기도 해요.', '## 핵심
 - `RestClient.create()`로 기본 클라이언트를, `RestClient.builder()`로 `baseUrl`·`defaultHeader`·`requestInterceptor` 등을 정한 클라이언트를 만든다.
 - 요청 헤더는 `header(String, String)`, `accept(MediaType…)` 등으로, 본문이 있는 POST·PUT·PATCH는 `contentType(...)`과 `body(...)`로 정한다.
 - 응답은 `retrieve()` 뒤에 `body(Class)`, 리스트 같은 제네릭 타입은 `body(ParameterizedTypeReference)`, 상태·헤더까지 필요하면 `toEntity(...)`, 본문이 없으면 `toBodilessEntity()`로 받는다.
@@ -3614,7 +3614,7 @@ AI가 만든 Vue 코드에서 서버에 데이터를 요청하는 함수를 읽�
 - Hibernate Validator: Bean Validation 공급자 중 하나예요. 클래스패스에 있으면 스프링이 알아서 찾아 써요.
 
 ## 언제 보게 되나
-AI가 만든 회원가입·글쓰기 요청 클래스(DTO)를 열면 필드마다 `@NotNull`, `@Size` 같은 애너테이션이 줄줄이 붙어 있는 것을 자주 봐요. 그 클래스가 "어떤 입력을 받아 주는지"가 거기에 적혀 있다고 생각하면 돼요.', '## 핵심
+AI가 만든 회원가입·글쓰기 요청 클래스(DTO)를 열면 필드마다 `@NotNull`, `@Size` 같은 애너테이션이 줄줄이 붙어 있는 것을 볼 수 있어요. 그 클래스가 "어떤 입력을 받아 주는지"가 거기에 적혀 있다고 생각하면 돼요.', '## 핵심
 - 필드에 제약을 선언하면 런타임이 그 제약을 강제한다. 기본 제약 외에 직접 만든 제약도 쓸 수 있다.
 - `LocalValidatorFactoryBean`을 빈으로 두면 기본 부트스트랩으로 Bean Validation이 초기화되고, 클래스패스에 있는 Hibernate Validator 같은 공급자가 자동으로 감지된다.
 - 이 빈은 `jakarta.validation.Validator`를 구현하고 스프링의 `org.springframework.validation.Validator`로도 적응하므로 어느 쪽 타입으로도 주입받을 수 있다.
@@ -6152,7 +6152,7 @@ class SessionConfig {
 - 추가 방어: 토큰을 HttpOnly 쿠키에 두기, Content-Security-Policy 헤더.
 
 ## AI 코드에서 보이는 모습
-마크다운 미리보기·AI 설명 렌더링에서 `v-html="marked(text)"`처럼 변환 결과를 그대로 넣는 코드가 흔하다. LLM 출력도 신뢰할 수 없는 입력으로 다룬다.
+마크다운 미리보기·AI 설명 렌더링에서 `v-html="marked(text)"`처럼 변환 결과를 그대로 넣는 코드가 XSS 통로가 된다. LLM 출력도 신뢰할 수 없는 입력으로 다룬다.
 
 ## 주의
 - 입력 시점에 태그를 지우는 것만으로는 부족하다. 출력 위치(HTML 본문, 속성, URL, 스크립트)마다 필요한 처리가 다르다.
@@ -6696,7 +6696,7 @@ public interface PostMapper {
 - **내장 메모리 DB**: 테스트하는 동안만 메모리에 만들어지는 임시 데이터베이스예요.
 - **롤백**: 테스트에서 넣은 데이터를 끝날 때 되돌려 없애는 일이에요.
 
-테스트가 끝나면 넣은 데이터가 되돌려지기 때문에, 다음 테스트는 깨끗한 상태에서 시작해요. AI가 만든 프로젝트에서 `XxxMapperTest` 같은 테스트 클래스를 열면 이 애너테이션을 자주 보게 될 거예요.', '## 핵심
+테스트가 끝나면 넣은 데이터가 되돌려지기 때문에, 다음 테스트는 깨끗한 상태에서 시작해요. AI가 만든 프로젝트에서 `XxxMapperTest` 같은 테스트 클래스를 열면 이 애너테이션을 보게 될 거예요.', '## 핵심
 `@MybatisTest`를 테스트 클래스에 붙이면 `SqlSessionFactory`, `SqlSessionTemplate`, 매퍼 인터페이스가 구성되고 기본으로 내장 메모리 DB가 준비된다. DataSource·트랜잭션·Flyway 같은 자동 구성도 함께 들어온다. 매퍼는 `@Autowired`로 바로 주입받는다.
 
 ## 순서
@@ -7690,7 +7690,7 @@ export default defineConfig({
 - 콜백: 나중에 불러 달라고 넘겨 두는 함수
 
 ## 언제 보게 되나
-AI가 만든 Vue 코드에서 `onMounted(() => { ... })` 안에서 DOM을 만지거나, `setInterval`을 켜고 `onUnmounted`에서 `clearInterval`로 끄는 모습을 자주 봐요. 짝이 맞는지 꼭 확인해 보세요.', '## 핵심
+AI가 만든 Vue 코드에서 `onMounted(() => { ... })` 안에서 DOM을 만지거나, `setInterval`을 켜고 `onUnmounted`에서 `clearInterval`로 끄는 모습을 볼 수 있어요. 짝이 맞는지 꼭 확인해 보세요.', '## 핵심
 - `onMounted`: 모든 동기 자식이 마운트되고 자기 DOM 트리가 부모 컨테이너에 삽입된 뒤 호출된다. 렌더링된 DOM이나 템플릿 ref에 접근하는 부수 효과를 둔다.
 - `onUpdated`: 반응형 상태 변경으로 DOM 트리가 업데이트된 뒤 호출된다.
 - `onUnmounted`: 모든 자식이 언마운트되고 렌더 효과·setup 중 만든 computed·watcher가 멈춘 뒤 호출된다. 타이머·DOM 리스너·서버 연결을 정리한다.
@@ -7760,7 +7760,7 @@ onUnmounted(() => clearInterval(timer)); // 화면을 떠나면 멈춘다
 - 리다이렉트: 원래 가려던 곳 대신 다른 곳으로 보내는 것
 
 ## 언제 보게 되나
-AI가 만든 라우터 파일(`router/index.js`)에서 `router.beforeEach`로 로그인 여부를 확인하는 코드를 자주 봐요. 글을 쓰다 페이지를 떠나려 할 때 "저장하지 않은 내용이 있어요" 창이 뜨는 것도 가드로 만들어요. 다만 가드는 화면 이동만 막을 뿐이라, 데이터 보호는 서버가 따로 해야 한다는 점을 기억하세요.', '## 핵심
+AI가 만든 라우터 파일(`router/index.js`)에서 `router.beforeEach`로 로그인 여부를 확인하는 코드를 볼 수 있어요. 글을 쓰다 페이지를 떠나려 할 때 "저장하지 않은 내용이 있어요" 창이 뜨는 것도 가드로 만들어요. 다만 가드는 화면 이동만 막을 뿐이라, 데이터 보호는 서버가 따로 해야 한다는 점을 기억하세요.', '## 핵심
 - 전역: `router.beforeEach`(모든 이동), `router.beforeResolve`(이동 확정 직전), `router.afterEach`(이동 뒤, 결과를 바꿀 수 없음).
 - 라우트별: 라우트 정의의 `beforeEnter`. 함수 배열로 여러 가드를 재사용할 수 있다.
 - 컴포넌트 안: `beforeRouteEnter`·`beforeRouteUpdate`·`beforeRouteLeave`. 컴포지션 API에서는 `onBeforeRouteUpdate`·`onBeforeRouteLeave`.
@@ -8205,7 +8205,7 @@ function goAbout() {
 - 명명된 슬롯: 이름을 붙여 자리를 여러 개 만든 슬롯 (header, footer 등)
 
 ## 언제 보게 되나
-AI가 만든 모달, 카드, 레이아웃 컴포넌트에서 `<slot />`과 부모 쪽 `<template #header>`를 자주 봐요. 틀은 같고 내용만 바뀌는 화면이면 슬롯일 가능성이 높아요.', '## 핵심
+AI가 만든 모달, 카드, 레이아웃 컴포넌트에서 `<slot />`과 부모 쪽 `<template #header>`를 볼 수 있어요. 틀은 같고 내용만 바뀌는 화면이면 슬롯일 가능성이 높아요.', '## 핵심
 - 이름 없는 `<slot>`은 암묵적으로 `default`다. `<slot name="header">`로 이름을 붙이고, 부모는 `<template v-slot:header>`나 `<template #header>`로 채운다.
 - `<slot>` 태그 사이에 쓴 내용은 폴백이며, 부모가 아무것도 주지 않을 때만 렌더링된다.
 - 기본·명명 슬롯을 함께 받으면 `<template>`이 아닌 최상위 노드는 기본 슬롯 콘텐츠가 된다.
@@ -10054,7 +10054,7 @@ console.log(withLet.map((f) => f())); // [0, 1, 2]',
 - 전개 구문 (`...`): 배열이나 객체를 펼쳐 다른 배열·객체 안에 넣는 문법. 구조 분해의 `...rest`와 모양은 같지만 방향이 반대예요
 
 ## 언제 보게 되나
-AI가 쓴 Vue 코드에서 `const { data } = await api.get(url)`처럼 응답에서 `data`만 꺼내는 줄을 자주 봐요. 함수 매개변수에 `({ page, size })`처럼 중괄호가 있다면 그것도 구조 분해예요.', '## 핵심
+AI가 쓴 Vue 코드에서 `const { data } = await api.get(url)`처럼 응답에서 `data`만 꺼내는 줄을 볼 수 있어요. 함수 매개변수에 `({ page, size })`처럼 중괄호가 있다면 그것도 구조 분해예요.', '## 핵심
 - 배열 패턴은 위치로 꺼낸다. `[a, b] = [b, a]`는 두 변수의 값을 한 문장으로 바꾼다.
 - 객체 패턴은 속성 이름으로 꺼낸다. `{ p: foo }`는 `p` 속성을 `foo` 변수에 담는다.
 - 속성 이름이 식별자로 쓸 수 없는 문자열이면 `{ "fizz-buzz": fizzBuzz }`처럼 따옴표로 적고 새 이름을 붙인다. 계산된 키 `{ [key]: value }`도 된다.
@@ -11081,7 +11081,7 @@ console.log(handle(), handle()); // 1 2
 - XSS: 남의 사이트에 몰래 스크립트를 심는 공격
 
 ## 언제 보게 되나
-AI가 만든 Vue 앱에서 다크 모드, 최근 본 목록, 마지막으로 고른 탭을 기억하는 코드에 자주 나와요. Pinia 스토어에서 `localStorage.getItem("theme")`으로 처음 값을 읽어 오는 모습이 흔해요.', '## 핵심
+AI가 만든 Vue 앱에서는 다크 모드, 최근 본 목록, 마지막으로 고른 탭을 기억하는 코드에서 만나게 돼요. Pinia 스토어에서 `localStorage.getItem("theme")`으로 처음 값을 읽어 오는 식이에요.', '## 핵심
 - `setItem`은 없으면 만들고 있으면 고친다. `getItem`은 키 하나로 값을 돌려준다.
 - 정수 키도 문자열로 바뀌어 저장된다. 숫자·불리언을 넣으면 꺼낼 때 문자열이므로 다시 변환한다.
 - 꺼낸 값을 `JSON.parse`로 만든 객체는 사본이라, 고쳐도 저장된 원본은 그대로다. 바꾼 뒤 다시 `setItem`해야 한다.
@@ -11867,7 +11867,7 @@ dependencies {
 ## 주의
 - `engines`는 기본적으로 권고일 뿐이다. `engine-strict` 설정이 없으면 맞지 않는 Node 버전에서도 설치가 막히지 않는다.
 - 범위만 적혀 있으면 설치 시점마다 다른 버전이 깔릴 수 있다. 팀원과 같은 버전을 맞추는 것은 lock 파일의 몫이다.',
- '`package.json`은 요리 레시피의 재료 목록 같은 파일이라고 생각하면 쉬워요. `dependencies`에는 내 프로젝트가 쓰는 패키지 이름과 받아들일 버전 범위를 짝지어 적어요. 버전은 딱 하나가 아니라 범위로 적을 수 있어서, 예를 들어 `1.x`나 `^1.0`은 1.x 버전이면 어느 것이든 맞는다는 뜻이에요. `devDependencies`에 적은 패키지는 프로젝트 폴더에서 `npm install`을 할 때 함께 설치돼요. `scripts`에는 자주 쓰는 명령에 별명을 붙여 두고 `npm run 별명`으로 실행해요. 처음에는 AI가 패키지 설치를 권할 때 그 패키지가 `package.json`의 어느 목록에 추가되는지 확인하는 습관부터 들여 보세요.
+ '`package.json`은 요리 레시피의 재료 목록 같은 파일이라고 생각하면 쉬워요. `dependencies`에는 내 프로젝트가 쓰는 패키지 이름과 받아들일 버전 범위를 짝지어 적어요. 버전은 딱 하나가 아니라 범위로 적을 수 있어서, 예를 들어 `1.x`나 `^1.0`은 1.x 버전이면 어느 것이든 맞는다는 뜻이에요. `devDependencies`에 적은 패키지는 프로젝트 폴더에서 `npm install`을 할 때 함께 설치돼요. `scripts`에는 자주 쓰는 명령에 별명을 붙여 두고 `npm run 별명`으로 실행해요. 처음에는 AI가 패키지 설치를 권할 때 그 패키지가 `package.json`의 어느 목록에 추가되는지부터 확인해 보세요.
 
 ## 용어
 - 의존성: 패키지 이름과 버전 범위를 짝지어 적은 목록이에요. 버전 대신 git URL이나 tarball URL을 적을 수도 있어요.
@@ -12691,7 +12691,7 @@ move({ swim: () => console.log("헤엄") });',
 - `readonly`: 다시 대입할 수 없는 속성이에요.
 
 ## 언제 보나요
-AI가 만든 코드에서 서버 응답 모양을 `interface UserResponse`로 정의하거나, 함수가 받는 옵션을 `type Options`로 적어 둔 곳에서 자주 보게 돼요. 이 정의를 먼저 읽으면 그 객체를 쓰는 코드가 훨씬 잘 읽혀요.', '## 핵심
+AI가 만든 코드에서 서버 응답 모양을 `interface UserResponse`로 정의하거나, 함수가 받는 옵션을 `type Options`로 적어 둔 곳에서 보게 돼요. 이 정의를 먼저 읽으면 그 객체를 쓰는 코드가 훨씬 잘 읽혀요.', '## 핵심
 - 쓰는 법은 세 가지다: 그 자리의 익명 객체 타입, `interface`, `type` 별칭. 객체 모양에는 둘 다 쓸 수 있고, `type`은 객체가 아닌 타입도 표현한다.
 - `strictNullChecks`에서 선택 속성을 읽으면 `T | undefined`가 된다. 구조 분해 기본값(`{ xPos = 0 }`)을 주면 함수 안에서는 값이 항상 있다.
 - 문자열 인덱스 시그니처가 있으면 이름 붙은 속성도 모두 그 값 타입과 맞아야 한다.
@@ -12972,7 +12972,7 @@ logAll(["a", "b"]);',
 - 제약: `extends`로 ''이 속성은 꼭 있어야 해''라고 정하는 거예요.
 
 ## 언제 보나요
-AI가 만든 코드에서 `Promise<User>`, `Array<string>`, `ApiResponse<T>` 같은 꺾쇠 표기를 자주 보게 돼요. 응답 모양은 같고 안의 데이터만 다를 때, 타입을 하나만 만들어 두고 꺾쇠 안만 바꿔 쓰는 거예요.', '## 핵심
+AI가 만든 코드에서 `Promise<User>`, `Array<string>`, `ApiResponse<T>` 같은 꺾쇠 표기를 보게 돼요. 응답 모양은 같고 안의 데이터만 다를 때, 타입을 하나만 만들어 두고 꺾쇠 안만 바꿔 쓰는 거예요.', '## 핵심
 - 타입 매개변수는 함수 이름 뒤, 인터페이스·클래스 이름 뒤의 `<Type>`에 선언한다.
 - 매개변수를 `Type[]`로 받으면 배열임이 보장되어 `.length`를 쓸 수 있고, 반환도 같은 원소 타입의 배열이 된다.
 - 인터페이스에 매개변수를 둔 `GenericIdentityFn<Type>`은 쓸 때 `GenericIdentityFn<number>`처럼 타입을 정해야 한다.
@@ -13152,7 +13152,7 @@ npx tsc src/index.ts             # 입력 파일을 주면 tsconfig.json은 무�
 - 런타임: 코드가 실제로 실행되는 때예요. 단언은 이때 아무 일도 하지 않아요.
 
 ## 언제 보나요
-AI가 만든 코드에서 `document.getElementById("app") as HTMLDivElement`나 `user!.name`처럼 쓴 곳을 자주 보게 돼요. 빨간 줄(타입 오류)을 빨리 없애려고 붙인 경우도 있으니, 정말 그 타입이 맞는지 한 번 더 확인해요.', '## 핵심
+AI가 만든 코드에서 `document.getElementById("app") as HTMLDivElement`나 `user!.name`처럼 쓴 곳을 보게 돼요. 빨간 줄(타입 오류)을 빨리 없애려고 붙인 경우도 있으니, 정말 그 타입이 맞는지 한 번 더 확인해요.', '## 핵심
 - `expr as T`는 `T`가 원래 타입보다 더 구체적이거나 덜 구체적일 때만 허용된다. 관계없는 타입(`"hello" as number`)은 오류다.
 - 이 규칙이 너무 엄격하면 `expr as any as T` 또는 `expr as unknown as T`로 두 번 단언할 수 있다.
 - `x!`는 `null`·`undefined`를 확인 없이 타입에서 뺀다.
@@ -14094,7 +14094,7 @@ Vue의 `provide`/`inject`와 거의 같은 역할이에요.
 - 제공자: `<MyContext value={...}>`처럼 값을 아래 트리에 내려 주는 컴포넌트예요.
 - 기본값: 위에 제공자가 없을 때 대신 쓰이는 값이에요.
 
-AI가 만든 코드에서 다크 모드 테마, 로그인한 사용자 정보를 다루는 곳에서 자주 보게 돼요.', '## 순서
+AI가 만든 코드에서 다크 모드 테마, 로그인한 사용자 정보를 다루는 곳에서 보게 돼요.', '## 순서
 - 1단계: `export const LevelContext = createContext(1);`로 만든다.
 - 2단계: 값이 필요한 컴포넌트에서 `useContext(LevelContext)`로 읽는다.
 - 3단계: 값을 정하는 컴포넌트가 `<LevelContext value={level}>{children}</LevelContext>`로 자식을 감싼다.
@@ -14159,7 +14159,7 @@ export default function App() {
 - 개발 모드 Strict Mode에서는 첫 setup 전에 setup+cleanup을 한 번 더 실행한다. cleanup이 setup을 정확히 되돌리면 차이가 없다.
 
 ## 주의
-- 외부 시스템과 동기화하는 일이 아니면 Effect가 필요 없을 가능성이 크다. AI 코드에서 props로 계산할 값을 Effect에서 state로 옮기는 패턴을 자주 본다.
+- 외부 시스템과 동기화하는 일이 아니면 Effect가 필요 없을 가능성이 크다. props로 계산할 수 있는 값을 Effect에서 state로 옮기는 코드가 그런 예다.
 - `react-hooks/exhaustive-deps` 린트 경고를 주석으로 끄지 않는다. React가 틀린 의존성으로 동작하게 된다.
 - Effect에서 state를 바꾸고 그 state가 다시 의존성이면 무한 루프가 된다. `setCount(c => c + 1)` 같은 업데이터로 의존성을 없앤다.
 - 데이터를 가져올 때는 cleanup에서 `ignore = true`로 바꿔 늦게 도착한 응답을 버린다. 응답 순서는 보장되지 않는다.',
@@ -14174,7 +14174,7 @@ Vue를 배웠다면 `onMounted`·`onUnmounted`와 `watch`를 합친 것처럼 �
 - 정리 함수(cleanup): setup이 한 일을 되돌리는 함수예요. 연결을 끊거나 타이머를 지워요.
 - 의존성 배열: Effect가 읽는 값의 목록이에요. 이 값이 바뀌면 Effect가 다시 실행돼요.
 
-AI가 만든 코드에서 데이터를 불러오거나 `window`에 이벤트를 다는 곳에서 자주 보게 돼요.', '## 순서
+AI가 만든 코드에서 데이터를 불러오거나 `window`에 이벤트를 다는 곳에서 보게 돼요.', '## 순서
 - 마운트: setup 실행.
 - 다시 렌더링 후 의존성이 바뀐 커밋: 이전 렌더의 cleanup → 새 렌더의 setup.
 - 언마운트: 마지막 cleanup.

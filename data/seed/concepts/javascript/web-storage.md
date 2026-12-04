@@ -47,7 +47,7 @@ Web Storage는 브라우저 안에 있는 작은 메모장이에요. `localStora
 - XSS: 남의 사이트에 몰래 스크립트를 심는 공격
 
 ## 언제 보게 되나
-AI가 만든 Vue 앱에서 다크 모드, 최근 본 목록, 마지막으로 고른 탭을 기억하는 코드에 자주 나와요. Pinia 스토어에서 `localStorage.getItem("theme")`으로 처음 값을 읽어 오는 모습이 흔해요.
+AI가 만든 Vue 앱에서는 다크 모드, 최근 본 목록, 마지막으로 고른 탭을 기억하는 코드에서 만나게 돼요. Pinia 스토어에서 `localStorage.getItem("theme")`으로 처음 값을 읽어 오는 식이에요.
 
 ## body-junior
 

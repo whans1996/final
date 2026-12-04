@@ -42,7 +42,7 @@ Optional은 "결과 없음"을 반환 타입에 드러내려는 도구다. null 
 - 기본값: 상자가 비어 있을 때 대신 쓸 값이에요. `orElse("손님")`처럼 정해요.
 
 ## 언제 보게 되나
-- AI가 만든 저장소·서비스 코드에서 `findById(...)` 같은 조회 메서드가 `Optional<User>`를 돌려주는 모습을 자주 봐요.
+- AI가 만든 저장소·서비스 코드에서 `findById(...)` 같은 조회 메서드가 `Optional<User>`를 돌려주는 모습을 볼 수 있어요.
 - 스트림의 `findFirst()`도 결과를 Optional로 돌려줘요.
 
 ## body-junior

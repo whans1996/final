@@ -44,7 +44,7 @@ reference: https://ko.vuejs.org/guide/components/slots
 - 명명된 슬롯: 이름을 붙여 자리를 여러 개 만든 슬롯 (header, footer 등)
 
 ## 언제 보게 되나
-AI가 만든 모달, 카드, 레이아웃 컴포넌트에서 `<slot />`과 부모 쪽 `<template #header>`를 자주 봐요. 틀은 같고 내용만 바뀌는 화면이면 슬롯일 가능성이 높아요.
+AI가 만든 모달, 카드, 레이아웃 컴포넌트에서 `<slot />`과 부모 쪽 `<template #header>`를 볼 수 있어요. 틀은 같고 내용만 바뀌는 화면이면 슬롯일 가능성이 높아요.
 
 ## body-junior
 

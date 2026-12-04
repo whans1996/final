@@ -45,7 +45,7 @@ reference: https://www.typescriptlang.org/docs/handbook/2/generics.html
 - 제약: `extends`로 '이 속성은 꼭 있어야 해'라고 정하는 거예요.
 
 ## 언제 보나요
-AI가 만든 코드에서 `Promise<User>`, `Array<string>`, `ApiResponse<T>` 같은 꺾쇠 표기를 자주 보게 돼요. 응답 모양은 같고 안의 데이터만 다를 때, 타입을 하나만 만들어 두고 꺾쇠 안만 바꿔 쓰는 거예요.
+AI가 만든 코드에서 `Promise<User>`, `Array<string>`, `ApiResponse<T>` 같은 꺾쇠 표기를 보게 돼요. 응답 모양은 같고 안의 데이터만 다를 때, 타입을 하나만 만들어 두고 꺾쇠 안만 바꿔 쓰는 거예요.
 
 ## body-junior
 

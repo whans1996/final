@@ -46,7 +46,7 @@ interface 확장은 같은 이름 속성의 타입 충돌을 오류로 알리고
 - `readonly`: 다시 대입할 수 없는 속성이에요.
 
 ## 언제 보나요
-AI가 만든 코드에서 서버 응답 모양을 `interface UserResponse`로 정의하거나, 함수가 받는 옵션을 `type Options`로 적어 둔 곳에서 자주 보게 돼요. 이 정의를 먼저 읽으면 그 객체를 쓰는 코드가 훨씬 잘 읽혀요.
+AI가 만든 코드에서 서버 응답 모양을 `interface UserResponse`로 정의하거나, 함수가 받는 옵션을 `type Options`로 적어 둔 곳에서 보게 돼요. 이 정의를 먼저 읽으면 그 객체를 쓰는 코드가 훨씬 잘 읽혀요.
 
 ## body-junior
 
