@@ -310,9 +310,9 @@ CREATE TABLE analysis_share_links (
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, 새 에러 코드 없음 확인
 - [x] contract-checker 통과
 - [x] ui-verifier 통과 (데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (반드시 1·권장 2), Codex P2 2건 반영 → Codex ✅ `d4218da`
 - [x] 산출물 반영 (ERD 03, 요구사항 01)
-- [ ] PR CI 초록, `Roadmap: WP-1 (일부)`, `Refs #356`, @JoonseobKim 멘션(공통 파일)
+- [x] PR #374 CI 초록, `Roadmap: WP-1 (일부)`, `Refs #356`, @JoonseobKim 멘션(공통 파일)
 
 **PR②**
 - [ ] Flyway `V32__analysis_share_links.sql`, 에러 코드 `ANALYSIS_012`·`ANALYSIS_013`
