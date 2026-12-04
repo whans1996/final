@@ -11,6 +11,7 @@ import com.vibenote.analysis.dto.CreateAnalysisRequest;
 import com.vibenote.analysis.dto.CreateAnalysisResponse;
 import com.vibenote.analysis.dto.UpdateAnalysisRequest;
 import com.vibenote.analysis.dto.UpdateVisibilityRequest;
+import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.common.exception.ErrorResponse;
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -207,12 +209,10 @@ public class AnalysisController {
             summary = "분석 상세",
             description =
                     "내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면"
-                            + " overview가 null이다. 남의 분석이면 mine = false, memo = null. LLM을 부르지 않는다.")
+                        + " overview가 null이다. 남의 분석이면 mine = false, memo = null. 비회원(토큰 없음)도 공개 분석을"
+                        + " 본다 (WP-1 AC4). LLM을 부르지 않는다.")
+    @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
-    @ApiResponse(
-            responseCode = "401",
-            description = "토큰 없음·만료 (AUTH_401)",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
             description = "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)",
@@ -220,20 +220,17 @@ public class AnalysisController {
     @GetMapping("/{id:\\d+}")
     public AnalysisDetailResponse getDetail(
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return analysisService.getDetail(user.id(), id);
+        return analysisService.getDetail(AnalysisViewer.of(user), id);
     }
 
     @Operation(
             summary = "분석 파일 목록",
             description =
                     "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면"
-                            + " 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 코드 내용은 단건 조회에서"
-                            + " 받는다.")
+                            + " 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 선별 밖 목록은 주인에게만 주고"
+                            + " 남·비회원은 빈 배열이다 (WP-1 AC3). 코드 내용은 단건 조회에서 받는다.")
+    @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공 (파일 저장 전이면 빈 배열)")
-    @ApiResponse(
-            responseCode = "401",
-            description = "토큰 없음·만료 (AUTH_401)",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
             description = "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)",
@@ -245,29 +242,28 @@ public class AnalysisController {
             @Parameter(description = "true(기본)면 선별 파일, false면 선별 밖 파일 (F-28b)")
                     @RequestParam(defaultValue = "true")
                     boolean selected) {
-        return analysisService.listFiles(user.id(), id, selected);
+        return analysisService.listFiles(AnalysisViewer.of(user), id, selected);
     }
 
     @Operation(
             summary = "분석 파일 하나",
             description =
-                    "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일도 열 수 있다 (F-28b). 키·비밀"
-                            + " 설정값은 [REDACTED]로 가려져 있다.")
+                    "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일은 주인만 열 수 있고 남·비회원은"
+                            + " ANALYSIS_001이다 (F-28b, WP-1 AC3). 키·비밀 설정값은 [REDACTED]로 가려져 있다.")
+    @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
-            responseCode = "401",
-            description = "토큰 없음·만료 (AUTH_401)",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(
             responseCode = "404",
-            description = "없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)",
+            description =
+                    "없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님·남에게 선별 밖 파일"
+                            + " (ANALYSIS_001)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id:\\d+}/files/{fileId:\\d+}")
     public AnalysisFileResponse getFile(
             @AuthenticationPrincipal AuthUser user,
             @PathVariable long id,
             @PathVariable long fileId) {
-        return analysisService.getFile(user.id(), id, fileId);
+        return analysisService.getFile(AnalysisViewer.of(user), id, fileId);
     }
 
     @Operation(
@@ -308,11 +304,8 @@ public class AnalysisController {
             description =
                     "내 분석 또는 공개·완료된 남의 분석의 코드에 쓰인 공개 개념 카드와 위치(파일·줄·맥락). 검수 전 AI 초안은"
                             + " 수(pendingCount)만 준다. 추출 전이거나 연결이 없으면 빈 목록이다. LLM을 부르지 않는다.")
+    @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
-    @ApiResponse(
-            responseCode = "401",
-            description = "토큰 없음·만료 (AUTH_401)",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
             description = "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)",
@@ -320,7 +313,7 @@ public class AnalysisController {
     @GetMapping("/{id:\\d+}/concepts")
     public AnalysisConceptsResponse listConcepts(
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return analysisConceptService.getConcepts(user.id(), id);
+        return analysisConceptService.getConcepts(AnalysisViewer.of(user), id);
     }
 
     @Operation(
@@ -347,6 +340,30 @@ public class AnalysisController {
             @PathVariable long id,
             @Valid @RequestBody UpdateAnalysisRequest request) {
         return analysisService.update(user.id(), id, request);
+    }
+
+    @Operation(
+            summary = "공개 전 미리보기",
+            description =
+                    "내 DONE 분석을 공개하면 남·비회원에게 보일 선별 파일(경로·레이어·가린 값 수)과, 보이지 않는 선별 밖 파일 수를 준다"
+                            + " (WP-1 AC7). 공개 확인 창이 쓴다. LLM을 부르지 않는다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "DONE이 아닌 분석 (ANALYSIS_006)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/{id:\\d+}/visibility/preview")
+    public VisibilityPreviewResponse previewVisibility(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return analysisService.previewVisibility(user.id(), id);
     }
 
     @Operation(

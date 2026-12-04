@@ -1,10 +1,21 @@
 <script setup>
 // SC-07 주인 "관리" 영역 (F-19 AC13). 제목·메모 수정, 공개 토글(DONE만), 삭제(DONE·FAILED만).
 // detail.status는 상세를 불러온 뒤 바뀔 수 있으므로 부모가 최신 상태를 넣어 준다.
+// 공개로 켤 때는 바로 PATCH하지 않고 확인 창에서 공개 전 미리보기(남에게 보일 파일·가린 값·선별 밖 수)를 보인 뒤
+// "공개하기"를 눌러야 PATCH한다. 미리보기를 못 받으면 확인 버튼이 "다시 불러오기"가 되어 공개하지 않는다 (WP-1 AC8).
+// 비공개로 끄는 것은 확인 없이 바로 PATCH한다.
 import { computed, ref } from 'vue'
-import { deleteAnalysis, updateAnalysis, updateVisibility } from '@/api/analyses'
+import {
+  deleteAnalysis,
+  fetchVisibilityPreview,
+  updateAnalysis,
+  updateVisibility,
+} from '@/api/analyses'
 import { errorMessage } from '@/api/http'
+import { layerLabel } from '@/utils/layers'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import FilePath from '@/components/analysis/FilePath.vue'
 import FormField from '@/components/common/FormField.vue'
 
 const TITLE_MAX = 100
@@ -26,6 +37,16 @@ const saveError = ref('')
 const isPublic = ref(props.detail.isPublic)
 const toggling = ref(false)
 const visibilityError = ref('')
+
+const confirmOpen = ref(false)
+const preview = ref(null)
+const previewLoading = ref(false)
+const previewError = ref('')
+const publishing = ref(false)
+const confirmLabel = computed(() => {
+  if (previewLoading.value) return '불러오는 중…'
+  return previewError.value ? '다시 불러오기' : '공개하기'
+})
 
 const deleting = ref(false)
 const deleteError = ref('')
@@ -54,9 +75,8 @@ async function save() {
   }
 }
 
-async function toggleVisibility() {
+async function setVisibility(next) {
   const previous = isPublic.value
-  const next = !previous
   isPublic.value = next
   toggling.value = true
   visibilityError.value = ''
@@ -70,6 +90,43 @@ async function toggleVisibility() {
   } finally {
     toggling.value = false
   }
+}
+
+function onVisibilityChange(event) {
+  if (isPublic.value) {
+    setVisibility(false)
+    return
+  }
+  // 확인 전에는 스위치를 켜지 않는다 (취소하면 그대로)
+  event.target.checked = false
+  visibilityError.value = ''
+  confirmOpen.value = true
+  loadPreview()
+}
+
+async function loadPreview() {
+  preview.value = null
+  previewError.value = ''
+  previewLoading.value = true
+  try {
+    preview.value = await fetchVisibilityPreview(props.detail.id)
+  } catch (error) {
+    previewError.value = errorMessage(error)
+  } finally {
+    previewLoading.value = false
+  }
+}
+
+async function confirmPublish() {
+  if (previewLoading.value) return
+  if (!preview.value) {
+    loadPreview()
+    return
+  }
+  publishing.value = true
+  await setVisibility(true)
+  publishing.value = false
+  confirmOpen.value = false
 }
 
 async function remove() {
@@ -150,7 +207,7 @@ async function remove() {
           data-action="visibility"
           :checked="isPublic"
           :disabled="!isDone || toggling"
-          @change="toggleVisibility"
+          @change="onVisibilityChange"
         />
         <span>공개</span>
       </label>
@@ -170,7 +227,7 @@ async function remove() {
     <p v-if="!editing" class="text-sm text-text-muted" data-message="visibility-hint">
       {{
         isDone
-          ? '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인한 다른 회원도 이 분석의 코드와 설명을 읽을 수 있습니다.'
+          ? '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 선별한 파일의 코드를 읽을 수 있어요.'
           : '분석이 끝난 뒤에 공개할 수 있습니다.'
       }}
     </p>
@@ -180,5 +237,50 @@ async function remove() {
     <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
       {{ deleteError }}
     </p>
+
+    <ConfirmDialog
+      v-model:open="confirmOpen"
+      title="이 분석을 공개할까요?"
+      message="공개하면 로그인하지 않은 사람도 주소로 이 분석의 설명과 아래 파일의 코드를 볼 수 있어요."
+      :confirm-label="confirmLabel"
+      :loading="publishing"
+      @confirm="confirmPublish"
+    >
+      <p v-if="previewLoading" class="m-0 text-sm text-text-muted" role="status">
+        남에게 보일 파일을 확인하는 중…
+      </p>
+      <p v-else-if="previewError" class="m-0 text-sm text-danger" role="alert" data-error="preview">
+        {{ previewError }} 확인하지 못해 공개하지 않았어요.
+      </p>
+      <div
+        v-else-if="preview"
+        class="flex flex-col gap-2 text-sm"
+        data-section="visibility-preview"
+      >
+        <p class="m-0 font-semibold">남에게 보일 파일 {{ preview.files.length }}개</p>
+        <ul class="m-0 flex max-h-60 list-none flex-col gap-1 overflow-y-auto p-0">
+          <li
+            v-for="file in preview.files"
+            :key="file.fileId"
+            class="flex flex-wrap items-baseline gap-x-2 rounded-sm bg-bg px-2 py-1"
+            :data-preview-file="file.fileId"
+          >
+            <span v-if="file.layer" class="text-xs text-text-muted">{{
+              layerLabel(file.layer)
+            }}</span>
+            <FilePath class="min-w-0 wrap-anywhere" :path="file.path" />
+            <span v-if="file.redactedCount > 0" class="text-xs font-semibold text-warning">
+              가린 값 {{ file.redactedCount }}개
+            </span>
+          </li>
+        </ul>
+        <p v-if="preview.redactedCount > 0" class="m-0 text-text-muted" data-preview="redacted">
+          비밀번호·키처럼 보이는 값 {{ preview.redactedCount }}개는 [REDACTED]로 가려져 보여요.
+        </p>
+        <p v-if="preview.hiddenFileCount > 0" class="m-0 text-text-muted" data-preview="hidden">
+          선별 밖 {{ preview.hiddenFileCount }}개 파일은 남에게 보이지 않아요.
+        </p>
+      </div>
+    </ConfirmDialog>
   </section>
 </template>

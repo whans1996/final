@@ -130,6 +130,7 @@ const sources = import.meta.glob(
     '../components/team/TeamAnalysisPicker.vue',
     '../components/team/TeamProjectList.vue',
     '../components/team/TeamProjectMembersTable.vue',
+    '../components/team/TeamShareLevelPicker.vue',
     '../components/usage/AiRemainingNote.vue',
     '../components/usage/AiUsagePanel.vue',
   ],
@@ -166,8 +167,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 124개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(124)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 125개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(125)
   })
 
   for (const [path, source] of Object.entries(sources)) {

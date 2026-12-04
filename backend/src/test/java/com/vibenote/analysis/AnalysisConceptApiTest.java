@@ -106,14 +106,15 @@ class AnalysisConceptApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.pendingCount").value(0));
     }
 
+    /** WP-1 AC4가 바꿨다: 공개 GET이 되어 토큰 없이 비공개 분석을 요청하면 401이 아니라 404 ANALYSIS_404다. */
     @Test
-    void AC7_토큰이_없으면_401() throws Exception {
+    void AC7_토큰이_없으면_비공개_분석은_404() throws Exception {
         long userId = createUser("f08ac7a", "JUNIOR");
         long id = insertAnalysis(userId, "DONE", null, false, "todo-app");
 
         mockMvc.perform(get("/api/analyses/{id}/concepts", id))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_401"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 
     @Test

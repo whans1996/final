@@ -190,7 +190,7 @@ class StructureControllerTest extends IntegrationTestBase {
     }
 
     @Test
-    void AC13_비공개_미완료_삭제_탈퇴_주인_없는_분석은_404_토큰_없으면_401() throws Exception {
+    void AC13_비공개_미완료_삭제_탈퇴_주인_없는_분석은_404_토큰_없어도_404() throws Exception {
         long owner = createUser("owner");
         long viewer = createUser("viewer");
         long hidden = fullAnalysis(owner, false)[0];
@@ -207,9 +207,10 @@ class StructureControllerTest extends IntegrationTestBase {
                     .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
         }
         getStructure(owner, deleted).andExpect(status().isNotFound());
+        // WP-1 AC4: 공개 GET이라 토큰이 없어도 볼 수 없는 분석은 401이 아니라 404다
         getStructure(null, hidden)
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_401"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 
     @Test

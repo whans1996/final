@@ -94,4 +94,31 @@ class TeamUnderstandingCalculatorTest {
         assertThat(r.modules().get(0).correctRate()).isNull();
         assertThat(r.members()).extracting(m -> m.userId()).containsExactly(2L, 1L);
     }
+
+    @Test
+    void WP1_AC13_남의_SUMMARY_HIDDEN_행은_비우고_HIDDEN은_합계에서도_뺀다() {
+        Member d = new Member(1, "d", TeamRole.OWNER, ShareLevel.DETAIL);
+        Member sm = new Member(2, "s", TeamRole.MEMBER, ShareLevel.SUMMARY);
+        Member h = new Member(3, "h", TeamRole.MEMBER, ShareLevel.HIDDEN);
+        List<QuestionLayer> questions = List.of(new QuestionLayer(1, "service"));
+        List<MemberAnswer> answers =
+                concat(concat(attempt(1, true), attempt(2, false)), attempt(3, true));
+
+        Result asOther =
+                TeamUnderstandingCalculator.calculate(questions, List.of(d, sm, h), answers, 99L);
+        // D 1/1 + S 0/1 = 50, H는 빠진다
+        assertThat(asOther.solvedMemberCount()).isEqualTo(2);
+        assertThat(asOther.modules().get(0).correctRate()).isEqualTo(50);
+        assertThat(asOther.members().get(0).lastAttempt()).isNotNull();
+        assertThat(asOther.members().get(1).lastAttempt()).isNull();
+        assertThat(asOther.members().get(1).modules()).isEmpty();
+        assertThat(asOther.members().get(1).shareLevel()).isEqualTo(ShareLevel.SUMMARY);
+        assertThat(asOther.members().get(2).lastAttempt()).isNull();
+
+        Result asHidden =
+                TeamUnderstandingCalculator.calculate(questions, List.of(d, sm, h), answers, 3L);
+        assertThat(asHidden.solvedMemberCount()).isEqualTo(2);
+        assertThat(asHidden.modules().get(0).correctRate()).isEqualTo(50);
+        assertThat(asHidden.members().get(2).lastAttempt().score()).isEqualTo(1);
+    }
 }

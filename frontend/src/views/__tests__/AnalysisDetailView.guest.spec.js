@@ -1,0 +1,240 @@
+// WP-1 AC6: 비회원이 공개 분석 상세를 연다 (docs/specs/WP-1-visibility-security.md)
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import AnalysisDetailView from '@/views/AnalysisDetailView.vue'
+import * as analysesApi from '@/api/analyses'
+import { useAuthStore } from '@/stores/auth'
+import { authGuard, routes } from '@/router'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { apiError, mountAt } from './viewTestUtils'
+
+vi.mock('@/api/analyses')
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
+
+function detail(partial) {
+  return {
+    id: 42,
+    title: 'todo-app',
+    memo: null,
+    mine: false,
+    owner: { id: 7, nickname: 'vibecoder' },
+    project: null,
+    version: null,
+    projectName: 'todo-app',
+    sourceType: 'ZIP',
+    sourceUrl: null,
+    level: 'JUNIOR',
+    status: 'DONE',
+    progress: 100,
+    isPublic: true,
+    errorCode: null,
+    errorMessage: null,
+    createdAt: '2026-11-24T14:20:00+09:00',
+    fileCount: 2,
+    explainedFileCount: 1,
+    indexedFileCount: 7,
+    droppedFileCount: 0,
+    liteMode: false,
+    quizStatus: 'READY',
+    quizRegenerationsLeft: 0,
+    overview: {
+      summary: '할 일을 등록하는 Todo 서비스입니다.',
+      techStack: ['Spring Boot'],
+      layers: [{ layer: 'controller', role: 'HTTP 요청을 받습니다.' }],
+      readingOrder: [{ fileId: 101, path: 'src/TodoController.java', reason: '먼저 봅니다.' }],
+      apis: [{ method: 'GET', path: '/api/todos', fileId: 101 }],
+    },
+    ...partial,
+  }
+}
+
+const files = [
+  {
+    id: 101,
+    path: 'src/TodoController.java',
+    layer: 'controller',
+    role: '요청을 받습니다.',
+    summary: null,
+    selected: true,
+    explainStatus: null,
+  },
+]
+
+const flow = {
+  id: 7,
+  method: 'GET',
+  path: '/api/todos',
+  status: 'DONE',
+  errorCode: null,
+  errorMessage: null,
+  summary: '목록을 조회합니다.',
+  steps: [
+    {
+      no: 1,
+      layer: 'repository',
+      fileId: 999,
+      path: 'src/TodoRepository.java',
+      symbol: 'TodoRepository.findAll',
+      title: '조회',
+      description: '설명',
+    },
+  ],
+  createdAt: '2026-12-09T10:00:00+09:00',
+}
+
+async function mountGuest(path = '/analyses/42') {
+  const mounted = await mountAt(AnalysisDetailView, path)
+  await flushPromises()
+  return mounted
+}
+
+async function mountOther(path = '/analyses/42') {
+  const mounted = await mountAt(AnalysisDetailView, path, {
+    beforeNavigate: () =>
+      useAuthStore().setSession({
+        accessToken: 'access-1',
+        user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+      }),
+  })
+  await flushPromises()
+  return mounted
+}
+
+describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => {
+      const found = files.find((f) => f.id === fileId)
+      if (!found) throw apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' })
+      return { ...found, content: 'class A {}' }
+    })
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([flow])
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('AC6 분석 상세 주소는 비회원도 로그인 화면으로 보내지 않고, 퀴즈 풀이는 그대로 로그인이 필요하다', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    const loggedOut = { isLoggedIn: false, isAdmin: false }
+
+    expect(authGuard(router.resolve('/analyses/42'), loggedOut)).toBe(true)
+    expect(authGuard(router.resolve('/analyses/42/quiz'), loggedOut)).toEqual({
+      name: 'login',
+      query: { redirect: '/analyses/42/quiz' },
+    })
+    expect(authGuard(router.resolve('/analyses'), loggedOut)).toEqual({
+      name: 'login',
+      query: { redirect: '/analyses' },
+    })
+  })
+
+  it('AC6 비회원이면 주인 전용 상태 API를 부르지 않고 상세만 1회 불러와 공개 분석을 보여 준다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountGuest()
+    await vi.advanceTimersByTimeAsync(6000)
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
+    expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('h1').text()).toBe('todo-app')
+    expect(wrapper.find('[data-section="owner"]').text()).toContain('vibecoder님의 분석')
+    expect(wrapper.text()).toContain('할 일을 등록하는 Todo 서비스입니다.')
+  })
+
+  it('AC6 관리 패널·내 분석 링크·질문·퀴즈·면접 탭이 없고 상단에 가입 안내가 있다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountGuest('/analyses/42?tab=quiz')
+
+    expect(wrapper.find('[data-action="visibility"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="delete"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="back-to-mine"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="ask-community"]').exists()).toBe(false)
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs).not.toContain('퀴즈')
+    expect(tabs).not.toContain('면접 준비')
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
+
+    const banner = wrapper.find('[data-section="guest-banner"]')
+    expect(banner.exists()).toBe(true)
+    const signup = banner.find('a[data-action="guest-signup"]')
+    expect(signup.text()).toBe('가입하고 내 코드로 분석하기')
+    expect(signup.attributes('href')).toBe('/signup')
+  })
+
+  it('AC6 실행 흐름 탭은 흐름 생성 없이 카드만, 파일 탭은 설명 요청·선별 밖 목록 없이 보인다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper, router } = await mountGuest('/analyses/42?tab=flows')
+    expect(wrapper.find('input[data-api]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('목록을 조회합니다.')
+
+    await router.push('/analyses/42?tab=files&file=101')
+    await flushPromises()
+    expect(wrapper.find('[data-state="no-summary"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="request-explanation"]').exists()).toBe(false)
+    expect(analysesApi.fetchAnalysisFiles).not.toHaveBeenCalledWith(42, { selected: false })
+    expect(wrapper.text()).not.toContain('고르지 않은 파일')
+  })
+
+  it('AC6 흐름 단계의 파일이 선별 밖이라 ANALYSIS_001이면 "공개 범위 밖 파일이에요"를 보여 준다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountGuest('/analyses/42?tab=flows')
+    await wrapper.find('[data-action="open-file"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledWith(42, 999)
+    expect(wrapper.find('[data-message="file-outside"]').text()).toBe('공개 범위 밖 파일이에요')
+  })
+
+  it('AC6 로그인한 남이 선별 밖 파일을 열어도 "공개 범위 밖 파일이에요"이고, 가입 안내는 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue({
+      analysisId: 42,
+      status: 'DONE',
+      progress: 100,
+    })
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+
+    const { wrapper } = await mountOther('/analyses/42?tab=files&file=999')
+
+    expect(wrapper.find('[data-message="file-outside"]').text()).toBe('공개 범위 밖 파일이에요')
+    expect(wrapper.find('[data-section="guest-banner"]').exists()).toBe(false)
+  })
+
+  it('AC6 404면 "볼 수 없는 분석이에요"와 로그인 버튼(돌아올 주소 포함)을 보여 준다', async () => {
+    analysesApi.fetchAnalysis.mockRejectedValue(
+      apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' }),
+    )
+
+    const { wrapper } = await mountGuest()
+
+    expect(wrapper.find('h1').text()).toBe('공개 분석')
+    expect(wrapper.find('[data-message="not-found"]').text()).toContain('볼 수 없는 분석이에요')
+    const login = wrapper.find('a[data-action="guest-login"]')
+    expect(login.exists()).toBe(true)
+    expect(login.attributes('href')).toBe('/login?redirect=/analyses/42')
+    expect(wrapper.find('[data-action="back-to-mine"]').exists()).toBe(false)
+  })
+
+  it('AC6 그 밖의 오류면 서버 메시지와 다시 시도를 보이고, 누르면 다시 불러온다', async () => {
+    analysesApi.fetchAnalysis
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류입니다.' }))
+      .mockResolvedValue(detail())
+
+    const { wrapper } = await mountGuest()
+    expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류입니다.')
+
+    await wrapper.find('[data-action="retry-guest"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('todo-app')
+  })
+})

@@ -1,6 +1,7 @@
 package com.vibenote.team.dto;
 
 import com.vibenote.common.config.ClockConfig;
+import com.vibenote.team.ShareLevel;
 import com.vibenote.team.TeamRole;
 import com.vibenote.team.domain.Team;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -25,6 +26,11 @@ public record TeamDetailResponse(
                         allowableValues = {"OWNER", "MEMBER"},
                         example = "OWNER")
                 TeamRole myRole,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "내 팀 공개 수준 (WP-1 T1). 기본 SUMMARY",
+                        example = "SUMMARY")
+                ShareLevel myShareLevel,
         @Schema(nullable = true, description = "초대 코드. 팀원에게는 null", example = "K7M2QX9P")
                 String inviteCode,
         @Schema(
@@ -48,12 +54,17 @@ public record TeamDetailResponse(
                 List<TeamMemberResponse> members) {
 
     public static TeamDetailResponse of(
-            Team team, TeamRole myRole, int maxMembers, List<TeamMemberResponse> members) {
+            Team team,
+            TeamRole myRole,
+            ShareLevel myShareLevel,
+            int maxMembers,
+            List<TeamMemberResponse> members) {
         return new TeamDetailResponse(
                 team.getId(),
                 team.getName(),
                 team.getDescription(),
                 myRole,
+                myShareLevel,
                 myRole == TeamRole.OWNER ? team.getInviteCode() : null,
                 members.size(),
                 maxMembers,

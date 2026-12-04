@@ -115,14 +115,27 @@ public interface AnalysisMapper {
     /** PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. */
     int failInterruptedFileExplains();
 
-    /** 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. */
-    Optional<Analysis> findViewable(@Param("id") long id, @Param("userId") long userId);
+    /**
+     * 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. userId가 null(비회원)이면 공개 분석만
+     * (WP-1 AC4).
+     */
+    Optional<Analysis> findViewable(@Param("id") long id, @Param("userId") Long userId);
+
+    /** WP-1 AC7 공개 전 미리보기의 선별 파일 한 줄. redactedCount는 내용 속 marker 수. */
+    record PreviewFileRow(long id, String path, String layer, int redactedCount) {}
+
+    /** 선별 파일과 각 파일 내용의 marker({@code [REDACTED]}) 수, id 순 (WP-1 AC7). */
+    List<PreviewFileRow> findPreviewFiles(
+            @Param("analysisId") long analysisId, @Param("marker") String marker);
+
+    /** 선별 밖 파일 수 (WP-1 AC7). */
+    int countUnselectedFiles(@Param("analysisId") long analysisId);
 
     /** 진행 화면의 개요 저장 여부·선별·설명 파일 수 (F-28a AC7). 권한은 호출자가 먼저 확인한다. */
     AnalysisStatusCounts findStatusCounts(@Param("id") long id);
 
     /** 볼 수 있는 분석 + overview + 파일 수 (F-06 AC9) + 주인 닉네임 (F-19 AC9). */
-    Optional<AnalysisDetail> findViewableDetail(@Param("id") long id, @Param("userId") long userId);
+    Optional<AnalysisDetail> findViewableDetail(@Param("id") long id, @Param("userId") Long userId);
 
     /** 내 미삭제 분석의 제목·메모를 바꾼다 (F-19 AC1). 바꾼 행 수. */
     int updateInfo(

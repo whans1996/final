@@ -3,9 +3,11 @@ package com.vibenote.team;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.team.domain.Team;
+import com.vibenote.team.domain.TeamMember;
 import com.vibenote.team.dto.InviteCodeResponse;
 import com.vibenote.team.dto.JoinTeamResponse;
 import com.vibenote.team.dto.MyTeamResponse;
+import com.vibenote.team.dto.ShareLevelResponse;
 import com.vibenote.team.dto.TeamCreatedResponse;
 import com.vibenote.team.dto.TeamDetailResponse;
 import com.vibenote.team.dto.TeamMemberResponse;
@@ -100,7 +102,19 @@ public class TeamService {
         if (role == null) {
             throw new BusinessException(ErrorCode.TEAM_404);
         }
-        return detailOf(team, role);
+        return detailOf(team, role, userId);
+    }
+
+    /** 내 팀 공개 수준을 바꾼다 (WP-1 T1 AC12). 멤버가 아니면 TEAM_404. 팀 프로젝트·공유 분석 이해도에서 남에게 보이는 내 결과가 바뀐다. */
+    @Transactional
+    public ShareLevelResponse updateShareLevel(long teamId, long userId, ShareLevel shareLevel) {
+        userService.getActiveMember(userId);
+        Team team = teamMapper.findById(teamId);
+        if (team == null || teamMapper.findRole(teamId, userId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_404);
+        }
+        teamMapper.updateShareLevel(teamId, userId, shareLevel);
+        return new ShareLevelResponse(shareLevel);
     }
 
     /** 이름·소개를 보낸 값으로 통째로 바꾼다. 팀원이 잘못된 본문을 보내도 403이 먼저라 검증을 팀장 확인 뒤 여기서 한다 (AC7). */
@@ -110,7 +124,7 @@ public class TeamService {
         lockAsOwner(teamId, userId);
         validate(request);
         teamMapper.updateInfo(teamId, request.name(), request.description());
-        return detailOf(teamMapper.findById(teamId), TeamRole.OWNER);
+        return detailOf(teamMapper.findById(teamId), TeamRole.OWNER, userId);
     }
 
     /** 팀 행을 지우면 멤버 행은 FK CASCADE로 지워지고 코드도 무효가 된다 (AC9). */
@@ -171,6 +185,7 @@ public class TeamService {
         teamMapper.deleteMember(teamId, userId);
         teamMapper.deleteTeamAnalysesSharedBy(teamId, userId);
         teamProjectMapper.deleteTeamOwnershipsOf(teamId, userId);
+        teamProjectMapper.deleteTeamParticipationsOf(teamId, userId);
     }
 
     /**
@@ -189,6 +204,7 @@ public class TeamService {
         }
         teamMapper.deleteTeamAnalysesSharedBy(teamId, targetId);
         teamProjectMapper.deleteTeamOwnershipsOf(teamId, targetId);
+        teamProjectMapper.deleteTeamParticipationsOf(teamId, targetId);
     }
 
     /**
@@ -199,6 +215,7 @@ public class TeamService {
     public void removeAllOf(long userId) {
         teamMapper.deleteAllTeamAnalysesSharedBy(userId);
         teamProjectMapper.deleteAllOwnershipsOf(userId);
+        teamProjectMapper.deleteAllParticipationsOf(userId);
         teamMapper.deleteTeamsOwnedBy(userId);
         teamMapper.deleteMembershipsOf(userId);
     }
@@ -241,12 +258,16 @@ public class TeamService {
         return String.valueOf(e.getMessage()).contains("uk_teams_invite_code");
     }
 
-    private TeamDetailResponse detailOf(Team team, TeamRole myRole) {
-        List<TeamMemberResponse> members =
-                teamMapper.findMembers(team.getId()).stream()
-                        .map(TeamMemberResponse::from)
-                        .toList();
-        return TeamDetailResponse.of(team, myRole, MAX_MEMBERS, members);
+    private TeamDetailResponse detailOf(Team team, TeamRole myRole, long userId) {
+        List<TeamMember> rows = teamMapper.findMembers(team.getId());
+        ShareLevel mine =
+                rows.stream()
+                        .filter(m -> m.getUserId() == userId)
+                        .map(TeamMember::getShareLevel)
+                        .findFirst()
+                        .orElse(ShareLevel.SUMMARY);
+        List<TeamMemberResponse> members = rows.stream().map(TeamMemberResponse::from).toList();
+        return TeamDetailResponse.of(team, myRole, mine, MAX_MEMBERS, members);
     }
 
     /** {@code @Valid}와 같은 제약을 직접 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */

@@ -82,14 +82,11 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     vi.useRealTimers()
   })
 
-  it('AC15 로그인하지 않았으면 인증 가드가 로그인 화면으로 보낸다', () => {
+  it('AC15 로그인하지 않았어도 인증 가드가 로그인 화면으로 보내지 않는다 (WP-1 AC6이 바꿈, 비회원 화면은 guest spec)', () => {
     const route = routes.find((r) => r.path.startsWith('/analyses/:id'))
     const to = { meta: route.meta, fullPath: '/analyses/42' }
 
-    expect(authGuard(to, { isLoggedIn: false })).toEqual({
-      name: 'login',
-      query: { redirect: '/analyses/42' },
-    })
+    expect(authGuard(to, { isLoggedIn: false })).toBe(true)
   })
 
   it('AC15 상태를 바로 1회, 이후 2초마다 조회하며 단계 라벨과 진행률 막대를 보여 준다', async () => {

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
@@ -75,32 +76,34 @@ describe('AnalysisManagePanel (F-19 AC13)', () => {
   it('AC13 공개 토글은 DONE일 때만 켜지고 안내 문구를 보여 준다', () => {
     expect(mountPanel().find('[data-action="visibility"]').attributes('disabled')).toBeUndefined()
     expect(mountPanel().find('[data-message="visibility-hint"]').text()).toBe(
-      '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인한 다른 회원도 이 분석의 코드와 설명을 읽을 수 있습니다.',
+      '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 선별한 파일의 코드를 읽을 수 있어요.',
     )
     expect(
       mountPanel({ status: 'FAILED' }).find('[data-action="visibility"]').attributes('disabled'),
     ).toBeDefined()
   })
 
-  it('AC13 공개로 바꾸면 updateVisibility를 부르고 updated를 보낸다', async () => {
-    analysesApi.updateVisibility.mockResolvedValue({ id: 42, isPublic: true })
-    const wrapper = mountPanel()
-    await wrapper.find('[data-action="visibility"]').setValue(true)
+  // 공개로 켜는 것은 WP-1 AC8 확인 창을 거친다 (아래 describe). 끄는 것은 바로 PATCH한다
+  it('AC13 비공개로 바꾸면 확인 없이 updateVisibility를 부르고 updated를 보낸다', async () => {
+    analysesApi.updateVisibility.mockResolvedValue({ id: 42, isPublic: false })
+    const wrapper = mountPanel({ isPublic: true })
+    await wrapper.find('[data-action="visibility"]').setValue(false)
     await flushPromises()
 
-    expect(analysesApi.updateVisibility).toHaveBeenCalledWith(42, true)
-    expect(wrapper.emitted('updated')[0][0]).toEqual({ isPublic: true })
-    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
+    expect(analysesApi.fetchVisibilityPreview).not.toHaveBeenCalled()
+    expect(analysesApi.updateVisibility).toHaveBeenCalledWith(42, false)
+    expect(wrapper.emitted('updated')[0][0]).toEqual({ isPublic: false })
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
   })
 
-  it('AC13 공개 변경이 실패하면 이전 값으로 되돌리고 서버 message를 보여 준다', async () => {
-    const message = '완료된 분석만 공개할 수 있습니다.'
-    analysesApi.updateVisibility.mockRejectedValue(apiError(409, { code: 'ANALYSIS_006', message }))
-    const wrapper = mountPanel()
-    await wrapper.find('[data-action="visibility"]').setValue(true)
+  it('AC13 비공개 변경이 실패하면 이전 값으로 되돌리고 서버 message를 보여 준다', async () => {
+    const message = '분석을 찾을 수 없습니다.'
+    analysesApi.updateVisibility.mockRejectedValue(apiError(404, { code: 'ANALYSIS_404', message }))
+    const wrapper = mountPanel({ isPublic: true })
+    await wrapper.find('[data-action="visibility"]').setValue(false)
     await flushPromises()
 
-    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
     expect(wrapper.find('[data-error="visibility"]').text()).toBe(message)
   })
 
@@ -136,5 +139,129 @@ describe('AnalysisManagePanel (F-19 AC13)', () => {
 
     expect(wrapper.find('[data-error="delete"]').text()).toBe(message)
     expect(wrapper.emitted('deleted')).toBeUndefined()
+  })
+})
+
+describe('AnalysisManagePanel 공개 확인 창 (WP-1 AC8)', () => {
+  const preview = {
+    files: [
+      {
+        fileId: 101,
+        path: 'src/main/java/com/example/todo/TodoController.java',
+        layer: 'controller',
+        redactedCount: 0,
+      },
+      {
+        fileId: 102,
+        path: 'src/main/resources/application.yml',
+        layer: 'config',
+        redactedCount: 2,
+      },
+    ],
+    hiddenFileCount: 5,
+    redactedCount: 2,
+  }
+
+  let wrapper
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
+  async function openConfirm(partial) {
+    wrapper = mount(AnalysisManagePanel, {
+      props: { detail: detail(partial) },
+      attachTo: document.body,
+    })
+    await wrapper.find('[data-action="visibility"]').setValue(true)
+    await flushPromises()
+    await nextTick()
+  }
+
+  async function click(button) {
+    button.click()
+    await flushPromises()
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('AC8 공개 스위치를 켜면 바로 PATCH하지 않고 확인 창에 미리보기(파일·가린 값·선별 밖 수)를 보여 준다', async () => {
+    analysesApi.fetchVisibilityPreview.mockResolvedValue(preview)
+    await openConfirm()
+
+    expect(analysesApi.updateVisibility).not.toHaveBeenCalled()
+    expect(analysesApi.fetchVisibilityPreview).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
+    expect(dialog()).not.toBeNull()
+    const items = dialog().querySelectorAll('[data-preview-file]')
+    expect(items).toHaveLength(2)
+    expect(items[0].textContent).toContain('src/main/java/com/example/todo/TodoController.java')
+    expect(items[1].textContent).toContain('가린 값 2개')
+    expect(dialog().querySelector('[data-preview="redacted"]').textContent).toContain('2개')
+    expect(dialog().querySelector('[data-preview="hidden"]').textContent).toContain(
+      '선별 밖 5개 파일은 남에게 보이지 않아요',
+    )
+  })
+
+  it('AC8 "공개하기"를 눌러야 PATCH하고, 성공하면 창을 닫고 스위치를 켜며 updated를 보낸다', async () => {
+    analysesApi.fetchVisibilityPreview.mockResolvedValue(preview)
+    analysesApi.updateVisibility.mockResolvedValue({ id: 42, isPublic: true })
+    await openConfirm()
+
+    await click(dialogButton('공개하기'))
+
+    expect(analysesApi.updateVisibility).toHaveBeenCalledWith(42, true)
+    expect(wrapper.emitted('updated')[0][0]).toEqual({ isPublic: true })
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(true)
+    expect(dialog()).toBeNull()
+  })
+
+  it('AC8 취소하면 PATCH하지 않고 스위치가 꺼진 그대로다', async () => {
+    analysesApi.fetchVisibilityPreview.mockResolvedValue(preview)
+    await openConfirm()
+
+    await click(dialogButton('취소'))
+
+    expect(analysesApi.updateVisibility).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
+    expect(dialog()).toBeNull()
+  })
+
+  it('AC8 미리보기를 못 받으면 창에 오류를 보이고 확인 버튼은 공개하지 않고 다시 불러온다', async () => {
+    const message = '완료된 분석만 공개할 수 있습니다.'
+    analysesApi.fetchVisibilityPreview
+      .mockRejectedValueOnce(apiError(409, { code: 'ANALYSIS_006', message }))
+      .mockResolvedValue(preview)
+    await openConfirm()
+
+    expect(dialog().querySelector('[data-error="preview"]').textContent).toContain(message)
+    expect(dialogButton('공개하기')).toBeUndefined()
+
+    await click(dialogButton('다시 불러오기'))
+
+    expect(analysesApi.updateVisibility).not.toHaveBeenCalled()
+    expect(analysesApi.fetchVisibilityPreview).toHaveBeenCalledTimes(2)
+    expect(dialog().querySelectorAll('[data-preview-file]')).toHaveLength(2)
+    expect(dialogButton('공개하기')).toBeDefined()
+  })
+
+  it('AC8 공개 PATCH가 실패하면 창을 닫고 스위치를 끈 채 서버 message를 보여 준다', async () => {
+    const message = '완료된 분석만 공개할 수 있습니다.'
+    analysesApi.fetchVisibilityPreview.mockResolvedValue(preview)
+    analysesApi.updateVisibility.mockRejectedValue(apiError(409, { code: 'ANALYSIS_006', message }))
+    await openConfirm()
+
+    await click(dialogButton('공개하기'))
+
+    expect(dialog()).toBeNull()
+    expect(wrapper.find('[data-action="visibility"]').element.checked).toBe(false)
+    expect(wrapper.find('[data-error="visibility"]').text()).toBe(message)
   })
 })

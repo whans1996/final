@@ -196,10 +196,19 @@ watch(
 
       <section class="min-w-0">
         <h2 class="mb-3 text-lg">멤버별</h2>
-        <p v-if="data.solvedMemberCount === 0" class="text-text-muted">
+        <!-- 합계(solvedMemberCount)는 HIDDEN을 빼므로, HIDDEN인 본인만 풀었으면 0이어도 본인 행은 보인다 (WP-1 AC13) -->
+        <p
+          v-if="data.solvedMemberCount === 0 && data.members.every((m) => !m.lastAttempt)"
+          class="text-text-muted"
+        >
           아직 이 분석의 퀴즈를 푼 팀원이 없습니다.
         </p>
-        <MemberUnderstandingTable v-else :modules="data.modules" :members="data.members" />
+        <MemberUnderstandingTable
+          v-else
+          :modules="data.modules"
+          :members="data.members"
+          :me-id="auth.user?.id ?? null"
+        />
       </section>
     </template>
   </article>

@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  */
 public final class SecretRedactor {
 
-    static final String REDACTED = "[REDACTED]";
+    public static final String REDACTED = "[REDACTED]";
 
     /** 2차 마스킹 토큰 상한. 넘으면 비정상 설정으로 보고 파일 전체를 가린다 (토큰 수 × 본문 길이 비용 제한). */
     static final int MAX_SECRET_TOKENS = 200;

@@ -1,12 +1,14 @@
 package com.vibenote.analysis.flow;
 
 import com.vibenote.analysis.AnalysisApiDocs;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -71,17 +73,14 @@ public class FlowController {
             description =
                     "내 분석 또는 공개·완료된 남의 분석의 흐름 전체(id 오름차순). DONE이 아니면 summary·steps는 null. 화면은"
                             + " PENDING이 있으면 3초마다 다시 부른다.")
+    @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공 (흐름이 없으면 빈 배열)")
-    @ApiResponse(
-            responseCode = "401",
-            description = "토큰 없음·만료 (AUTH_401)",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
             description = "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
     public List<FlowResponse> list(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return flowService.list(user.id(), id);
+        return flowService.list(AnalysisViewer.of(user), id);
     }
 }
