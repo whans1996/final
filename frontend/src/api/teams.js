@@ -72,7 +72,7 @@ export const MAX_TEAM_ANALYSES = 10
  *   sharedBy: SharedBy, sharedAt: string, questionCount: number, solvedMemberCount: number,
  *   myLastAttempt: LastAttempt | null, canUnshare: boolean }} TeamAnalysis
  * @typedef {{ layer: string, questionCount: number, correctRate: number | null }} ModuleUnderstanding
- * @typedef {{ userId: number, nickname: string, role: TeamRole, lastAttempt: LastAttempt | null,
+ * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[] }} MemberUnderstanding
  * @typedef {{ analysisId: number, title: string | null, projectName: string, sharedBy: SharedBy,
  *   questionCount: number,
@@ -197,7 +197,7 @@ export function updateMyOwnership(id, projectId, paths) {
 
 /**
  * 멤버. 이 저장소의 내 최신 DONE 분석(비공개 포함)을 이 팀 프로젝트의 기준 분석으로 연결한다 (멱등).
- * 404 TEAM_404(멤버 아님)·TEAM_016(없는 팀 프로젝트). @returns {Promise<{ participating: true }>}
+ * 404 TEAM_404(멤버 아님)·TEAM_016(없는 팀 프로젝트). @returns {Promise<{ participating: boolean }>}
  */
 export function joinTeamProject(id, projectId) {
   return http.put(`/teams/${id}/projects/${projectId}/participation`).then((res) => res.data)

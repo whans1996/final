@@ -24,7 +24,7 @@
 
 ### 1.1 PR 나누기 (12-04 사용자 결정)
 
-spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-1`을 쓰고, 로드맵 끝 날짜는 PR② 머지일이다.
+spec은 하나, PR은 둘이다. PR① 본문은 `Roadmap: WP-1 (일부)`(머지돼도 🔨로 남는다), PR② 본문은 `Roadmap: WP-1`을 쓰고, 로드맵 끝 날짜는 PR② 머지일이다.
 
 | PR | 항목 | AC | 이유 |
 |---|---|---|---|
@@ -311,7 +311,7 @@ CREATE TABLE analysis_share_links (
 - [x] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
 - [x] 산출물 반영 (ERD 03, 요구사항 01)
-- [ ] PR CI 초록, `Roadmap: WP-1`, `Refs #356`, @JoonseobKim 멘션(공통 파일)
+- [ ] PR CI 초록, `Roadmap: WP-1 (일부)`, `Refs #356`, @JoonseobKim 멘션(공통 파일)
 
 **PR②**
 - [ ] Flyway `V32__analysis_share_links.sql`, 에러 코드 `ANALYSIS_012`·`ANALYSIS_013`

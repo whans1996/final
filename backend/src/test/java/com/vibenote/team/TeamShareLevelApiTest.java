@@ -184,5 +184,10 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
         perform(get(UNDERSTANDING, team, da), h)
                 .andExpect(jsonPath("$.solvedMemberCount").value(2))
                 .andExpect(jsonPath("$.members[3].lastAttempt.score").value(0));
+        // 팀 공유 분석 목록 카드("n명 풀이")도 같은 합계 규칙: HIDDEN은 빠진다 (리뷰 지적)
+        perform(get("/api/teams/{id}/analyses", team), x)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].analysisId").value(da))
+                .andExpect(jsonPath("$[0].solvedMemberCount").value(2));
     }
 }

@@ -415,4 +415,36 @@ describe('TeamUnderstandingView 공개 수준 (WP-1 AC14)', () => {
     expect(rows[3].find('[data-cell="restricted"]').exists()).toBe(false)
     expect(rows[3].text()).toContain('아직 풀지 않음')
   })
+
+  it('AC13 HIDDEN인 본인만 풀어 합계가 0이어도 본인 행은 표에 보인다', async () => {
+    const base = understanding()
+    teamsApi.fetchTeamUnderstanding.mockResolvedValue(
+      understanding({
+        solvedMemberCount: 0,
+        members: [
+          { ...base.members[0], shareLevel: 'HIDDEN' },
+          {
+            userId: 9,
+            nickname: 'newbie',
+            role: 'MEMBER',
+            shareLevel: 'DETAIL',
+            lastAttempt: null,
+            modules: [],
+          },
+        ],
+      }),
+    )
+    const mounted = await mountAt(TeamUnderstandingView, '/teams/12/analyses/42', {
+      beforeNavigate: () =>
+        useAuthStore().setSession({
+          accessToken: 'access-1',
+          user: { id: 3, nickname: 'vibecoder', level: 'JUNIOR', role: 'USER' },
+        }),
+    })
+    await flushPromises()
+    const rows = mounted.wrapper.findAll('[data-member-row]')
+
+    expect(mounted.wrapper.text()).not.toContain('아직 이 분석의 퀴즈를 푼 팀원이 없습니다.')
+    expect(rows[0].text()).toContain('2/4')
+  })
 })

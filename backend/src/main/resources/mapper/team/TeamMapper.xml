@@ -114,7 +114,7 @@
         INSERT INTO team_analyses (team_id, analysis_id, shared_at) VALUES (#{teamId}, #{analysisId}, #{sharedAt})
     </insert>
 
-    <!-- solved_member_count는 지금 멤버만 센다. my_*는 요청자의 최근 풀이 -->
+    <!-- solved_member_count는 지금 멤버만, 공개 수준 HIDDEN은 빼고 센다 (WP-1 AC13, 이해도 화면 합계와 같은 규칙). my_*는 요청자의 최근 풀이 -->
     <sql id="teamAnalysisSelect">
         SELECT a.id AS analysis_id, a.title, a.project_name, a.level,
                a.user_id AS shared_by_user_id, u.nickname AS shared_by_nickname, ta.shared_at,
@@ -123,6 +123,7 @@
                (SELECT COUNT(DISTINCT qa.user_id)
                 FROM quiz_attempts qa
                 JOIN team_members tm ON tm.user_id = qa.user_id AND tm.team_id = ta.team_id
+                                    AND tm.share_level &lt;&gt; 'HIDDEN'
                 WHERE qa.quiz_id = z.id) AS solved_member_count,
                my.id AS my_attempt_id, my.score AS my_score, my.total AS my_total, my.created_at AS my_created_at
         FROM team_analyses ta
