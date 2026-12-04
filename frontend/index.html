@@ -6,11 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>바이브노트</title>
     <!-- 첫 칠하기 전에 테마 클래스를 붙여 라이트→다크 깜빡임을 막는다. 키·규칙은 src/composables/useTheme.js와 같다 (F-29a AC5)
-         지금은 FOLLOW_SYSTEM=false라 직접 고른 dark만 따른다. 다시 켤 때는 저장값이 light·dark가 아니면 matchMedia를 보게 바꾼다 -->
+         저장값이 light·dark가 아니면(system·없음) OS 설정을 따른다 (FOLLOW_SYSTEM=true, AM-1 AC10) -->
     <script>
       try {
         var t = localStorage.getItem('vibenote.theme')
-        document.documentElement.classList.toggle('dark', t === 'dark')
+        var os = t !== 'light' && t !== 'dark' && window.matchMedia
+        var dark = t === 'dark' || (os && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', Boolean(dark))
       } catch (e) {}
     </script>
   </head>
