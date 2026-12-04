@@ -70,8 +70,12 @@ if (existsSync(lockPath)) {
 const lock = join(ROOT, 'frontend', 'package-lock.json');
 const installed = join(ROOT, 'frontend', 'node_modules', '.package-lock.json');
 if (existsSync(lock) && existsSync(join(ROOT, 'frontend', 'node_modules'))) {
-  const stale = depsStale(statSync(lock).mtimeMs, existsSync(installed) ? statSync(installed).mtimeMs : null);
-  add(stale ? 'warn' : 'ok', 'FE 의존성 동기화', stale ? 'package-lock.json이 설치 뒤 바뀜 → cd frontend && npm ci' : 'package-lock.json과 설치 일치');
+  // 설치 기록이 없으면 설치가 끝나지 않은 것이다 (#241). 동기화 비교를 건너뛰지 않고 불완전으로 알린다
+  if (!existsSync(installed)) add('warn', 'FE 의존성 동기화', '설치 불완전 (node_modules/.package-lock.json 없음) → cd frontend && npm ci');
+  else {
+    const stale = depsStale(statSync(lock).mtimeMs, statSync(installed).mtimeMs);
+    add(stale ? 'warn' : 'ok', 'FE 의존성 동기화', stale ? 'package-lock.json이 설치 뒤 바뀜 → cd frontend && npm ci' : 'package-lock.json과 설치 일치');
+  }
 }
 
 const key = ownerKey(localPcId());

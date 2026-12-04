@@ -100,6 +100,24 @@ export function gitBareRow(bareValue) {
  * 환경 점검. 결과 행은 { status: 'ok'|'warn'|'fail', item, detail }.
  * fast: 세션 시작용. 프로세스를 거의 띄우지 않고 외부 명령은 병렬·3초 제한 (SessionStart hook timeout 15초 안)
  */
+/**
+ * FE 의존성 설치 상태 (#241). 폴더만 보면 설치가 중간에 끊긴 경우(패키지 몇 개만, .bin·vite 없음)를 ✅로 보인다.
+ * npm이 설치를 끝내야 쓰는 `node_modules/.package-lock.json`과 build가 부르는 vite(패키지·.bin 실행 파일)를 본다.
+ */
+export function feDepsRow(feDir) {
+  const nm = join(feDir, 'node_modules');
+  const row = (status, detail) => ({ status, item: 'FE 의존성', detail });
+  if (!existsSync(nm)) return row('warn', '없음 → cd frontend && npm ci');
+  const missing = [
+    !existsSync(join(nm, '.package-lock.json')) && '.package-lock.json',
+    !existsSync(join(nm, 'vite', 'package.json')) && 'vite',
+    !['vite', 'vite.cmd'].some((b) => existsSync(join(nm, '.bin', b))) && '.bin/vite',
+  ].filter(Boolean);
+  return missing.length
+    ? row('warn', `설치 불완전 (${missing.join('·')} 없음) → cd frontend && npm ci`)
+    : row('ok', 'frontend/node_modules 설치됨');
+}
+
 export async function runChecks({ fast = false } = {}) {
   const timeout = fast ? 3000 : 20_000;
   const rows = [];
@@ -173,8 +191,8 @@ export async function runChecks({ fast = false } = {}) {
   // 로컬 파일 (존재만 본다. .env 내용은 읽지 않는다)
   const envRow = envFileCheck();
   add(envRow.status, envRow.item, envRow.detail);
-  const nm = existsSync(join(ROOT, 'frontend', 'node_modules'));
-  add(nm ? 'ok' : 'warn', 'FE 의존성', nm ? 'frontend/node_modules 있음' : '없음 → cd frontend && npm ci');
+  const fe = feDepsRow(join(ROOT, 'frontend'));
+  add(fe.status, fe.item, fe.detail);
 
   // GitHub CLI — 활성 계정이 등록부의 이 PC 계정과 같은지
   const gh = await ghP;
