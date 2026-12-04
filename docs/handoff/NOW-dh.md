@@ -3,26 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-04 22:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-1-visibility-security
+갱신: 2026-12-04 22:45 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-6-level-explain
 
 ## 현재 기능
 
-**WP-1 공개 범위·보안 PR②** (AC15~AC23) · 브랜치 `feature/WP-1-visibility-security` · **PR #377** (Closes #356, Roadmap: WP-1) · spec DONE (PR #374, #377)
+**WP-6 수준 설명** · spec `docs/specs/WP-6-level-explain.md` **APPROVED** (김동환 12-04) · 브랜치 `feature/WP-6-level-explain` · 이슈 #359
 
 ## 진행
-- ✅ 구현·리뷰 반영 `3a859eb`, 화면 점검 A~D 통과(분석 46, wp1owner/wp1other…@local.test), 스크린샷 `227b4f6`
-- ✅ Codex 1차 P2 2건 반영 `94ba3b9` → **Codex ✅ `94ba3b9`** (재리뷰 2회)
-- ✅ CI 하네스 실패(새 FE 파일 4개 CODEOWNERS 주인 없음) → CODEOWNERS A 영역 추가, 로컬 harness ✅
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 WP-1 12/04~12/04 (계획보다 2일 일찍)
+- ✅ spec 초안: PR① 필수 F1(levelGuide 4단계)·F3(수준 전환 AC2~AC14) / PR② 나중 F2·C5·I3·F4 (AC15~AC26)
+- ✅ 사용자 결정 4개(모두 추천안): H3 → WP-8, F3 = 개요·파일·흐름만, I3 수정은 모두에게 "작성자 수정", F4 = C5 신고 집계 관리자 API·표
+- ✅ H3 이동 문서 반영(spec 승인 커밋에 포함): 로드맵 WP-6·WP-8, WBS 04, 확장계획 1.2절, 결정로그 새 행, 이슈 #359·#362 본문(이미 반영)
 
 ## 바로 다음 할 일
-1. push 후 `gh pr checks 377` 전부 초록 확인 (Backend·하네스) → 사람이 GitHub에서 머지
-2. 머지 뒤 다음 항목은 **WP-6 수준 설명(12/05, 당김)** → `/spec WP-6`, 이어서 WP-2(12/06, B 넘겨주기 12/06)
-3. 머지 뒤 `/clear` → `/pickup` (WP-4 레인 `.claude/worktrees/wp4`는 V33부터)
+1. ✅ spec 승인·커밋·push 끝
+2. `/clear` → `/implement WP-6` PR① 시작: `node scripts/next-migration.mjs`로 번호 → `V{n}__analysis_level_runs.sql`, AC1 `PromptTemplatesTest` 단계 목록에 concept·interview·interview_feedback·recommend 더하기(red) → 템플릿 12개 `{{levelGuide}}`
 
 ## 막힌 점 / 결정 필요
-- 없음 (일정 당김 결정: WP-6 12/05·WP-2 12/06, 결정로그·로드맵·WBS·간트·#358·#359 반영)
+- 없음
 
 ## 주의
-- CODEOWNERS·OpenApiConfig는 docs 밖이라 Codex가 다시 STALE로 볼 수 있다 → `codex-review.mjs 377 --request --wait --status`로 재확인
-- #376에 stats만 이번 PR에서 처리했다고 댓글 남김. 나머지 공개 GET은 B 합의 필요
+- WP-4 레인 `.claude/worktrees/wp4` 진행 중. 마이그레이션 번호는 구현 때 다시 확인 (WP-4가 V33을 먼저 쓸 수 있음)
+- PR①·② 모두 공통 파일(`SecurityConfig` 공개 GET 2개, `views/admin/`) → @JoonseobKim 멘션
+- flow_level mock fixture는 dev·demo 데이터만 (절대 규칙 11·R14)
+- 📥 EV-2 v2 점수(B→A): F1은 4단계만 바꾸고 개요·파일·흐름 D 하락 대응은 EV-3 (spec 8절)
