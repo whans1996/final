@@ -22,7 +22,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.io.ClassPathResource;
 
-/** F-06 AC2(수준별 템플릿)·AC3(코드 안 지시 무시 문장), F-27b AC1(수준 기준표 주입)·AC2(기준표 필수 문구). */
+/**
+ * F-06 AC2(수준별 템플릿)·AC3(코드 안 지시 무시 문장), F-27b AC1(수준 기준표 주입)·AC2(기준표 필수 문구), WP-6 AC1(기준표 4단계 확대).
+ */
 class PromptTemplatesTest {
 
     private final PromptTemplates templates = new PromptTemplates();
@@ -107,8 +109,18 @@ class PromptTemplatesTest {
 
     // ── F-27b AC1·AC2 수준 기준표 ──
 
+    /** 수준별 템플릿이 있는 단계 전부. WP-6 AC1에서 개념·면접·면접 피드백·추천을 더했다. */
     private static final Set<LlmStage> GUIDED =
-            EnumSet.of(LlmStage.OVERVIEW, LlmStage.FILE, LlmStage.FLOW, LlmStage.QUIZ);
+            EnumSet.of(
+                    LlmStage.OVERVIEW,
+                    LlmStage.FILE,
+                    LlmStage.FLOW,
+                    LlmStage.QUIZ,
+                    LlmStage.PITCH,
+                    LlmStage.CONCEPT,
+                    LlmStage.INTERVIEW,
+                    LlmStage.INTERVIEW_FEEDBACK,
+                    LlmStage.RECOMMEND);
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\w+)}}");
 
@@ -171,15 +183,21 @@ class PromptTemplatesTest {
     }
 
     @ParameterizedTest
+    @MethodSource("guidedStageLevels")
+    void WP6_AC1_템플릿에_손으로_쓴_독자_문단과_level_자리가_없다(LlmStage stage, Level level) {
+        String raw = resource(PromptTemplates.path(stage, level));
+
+        assertThat(raw).doesNotContain("## 독자:").doesNotContain("{{level}}");
+    }
+
+    @ParameterizedTest
     @EnumSource(
             value = LlmStage.class,
-            names = {"CONCEPT", "RECOMMEND", "INTERVIEW"})
-    void AC1_levelGuide가_없는_템플릿은_기준표를_넣지_않는다(LlmStage stage) {
+            names = {"CONCEPT", "INTERVIEW", "INTERVIEW_FEEDBACK", "RECOMMEND"})
+    void WP6_AC1_네_단계는_기준표를_이_단계에_적용하는_법을_남긴다(LlmStage stage) {
         for (Level level : Level.values()) {
             assertThat(resource(PromptTemplates.path(stage, level)))
-                    .doesNotContain("{{levelGuide}}");
-            assertThat(templates.render(stage, level, valuesFor(stage, level)))
-                    .doesNotContain(guide(level));
+                    .contains("## 이 단계에서 수준에 맞게 쓰는 법");
         }
     }
 
@@ -190,9 +208,8 @@ class PromptTemplatesTest {
         // 기준표가 필요 없는 템플릿은 그대로 렌더된다 (기동 때 읽지 않는다)
         assertThat(
                         missing.render(
-                                LlmStage.CONCEPT,
-                                Level.JUNIOR,
-                                valuesFor(LlmStage.CONCEPT, Level.JUNIOR)))
+                                LlmStage.QUIZ_CHECK,
+                                Map.of("projectName", "값", "files", "값", "questions", "값")))
                 .isNotBlank();
         assertThatThrownBy(
                         () ->

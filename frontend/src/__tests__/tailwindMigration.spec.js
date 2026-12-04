@@ -107,6 +107,8 @@ const sources = import.meta.glob(
     '../components/analysis/CodeViewer.vue',
     '../components/analysis/FileExplainRequest.vue',
     '../components/analysis/UnselectedFileList.vue',
+    '../components/analysis/LevelSwitcher.vue',
+    '../components/analysis/LevelMissingNote.vue',
     '../components/dashboard/LearningSummaryPanel.vue',
     '../components/dashboard/NcsProgressPanel.vue',
     '../components/interview/EvidenceLinks.vue',
@@ -169,8 +171,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 127개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(127)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6 대상 129개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(129)
   })
 
   for (const [path, source] of Object.entries(sources)) {

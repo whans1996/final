@@ -10,6 +10,7 @@ import com.vibenote.analysis.explain.AnalysisOverview.ReadingStep;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -74,6 +75,16 @@ public class OverviewExplainer {
             List<AnalysisFile> files,
             List<AnalysisFile> index,
             List<ApiEndpoint> apis) {
+        return explain(analysis, analysis.getLevel(), files, index, apis);
+    }
+
+    /** 분석의 원래 수준이 아닌 {@code level}로 만든다 (WP-6 AC3 수준 전환). */
+    public AnalysisOverview explain(
+            Analysis analysis,
+            Level level,
+            List<AnalysisFile> files,
+            List<AnalysisFile> index,
+            List<ApiEndpoint> apis) {
         ExplainPrompts.OverviewInput input =
                 ExplainPrompts.overviewInput(
                         files,
@@ -84,7 +95,7 @@ public class OverviewExplainer {
         String prompt =
                 templates.render(
                         LlmStage.OVERVIEW,
-                        analysis.getLevel(),
+                        level,
                         Map.of(
                                 "projectName",
                                         ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
@@ -94,11 +105,7 @@ public class OverviewExplainer {
                                 "sources", input.sources()));
         LlmRequest request =
                 new LlmRequest(
-                        LlmStage.OVERVIEW,
-                        analysis.getLevel(),
-                        prompt,
-                        analysis.getUserId(),
-                        analysis.getId());
+                        LlmStage.OVERVIEW, level, prompt, analysis.getUserId(), analysis.getId());
         Map<String, Long> fileIds = new HashMap<>();
         files.forEach(f -> fileIds.putIfAbsent(f.getPath(), f.getId()));
         try {

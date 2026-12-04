@@ -239,21 +239,26 @@ class LlmSchemasTest {
     }
 
     @Test
-    void F27b_AC14_수준별_fixture_12개가_스키마_순회에_들어간다() throws IOException {
+    void F27b_AC14_수준별_fixture_15개가_스키마_순회에_들어간다() throws IOException {
         Path main = FIXTURE_DIRS.get(0);
         List<Path> leveled =
                 fixtures().filter(p -> p.startsWith(main) && !p.getParent().equals(main)).toList();
 
-        assertThat(leveled).hasSize(12);
+        // WP-6: flow_level 3개가 더해져 12 → 15
+        assertThat(leveled).hasSize(15);
         assertThat(leveled.stream().map(LlmSchemasTest::stageOf).distinct())
                 .containsExactlyInAnyOrder(
-                        LlmStage.OVERVIEW, LlmStage.FILE, LlmStage.FLOW, LlmStage.QUIZ);
+                        LlmStage.OVERVIEW,
+                        LlmStage.FILE,
+                        LlmStage.FLOW,
+                        LlmStage.QUIZ,
+                        LlmStage.FLOW_LEVEL);
     }
 
     @Test
     void F27b_AC14_같은_단계의_세_수준_fixture는_서로_다르다() throws IOException {
         Path main = FIXTURE_DIRS.get(0);
-        for (String stage : List.of("overview", "file", "flow", "quiz")) {
+        for (String stage : List.of("overview", "file", "flow", "quiz", "flow_level")) {
             Set<String> contents = new HashSet<>();
             for (String level : List.of("beginner", "junior", "senior")) {
                 contents.add(

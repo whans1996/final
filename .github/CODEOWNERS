@@ -100,6 +100,9 @@
 /backend/src/main/resources/llm-schemas/     @whans1996
 /frontend/src/api/**/analyses.*              @whans1996
 /frontend/src/api/**/shareToken.*            @whans1996
+/frontend/src/api/**/analysisExplanations.*  @whans1996
+# 수준 전환 store (WP-6). stores/는 공통이지만 이 파일은 분석 상세 전용
+/frontend/src/stores/**/analysisExplanations.* @whans1996
 /frontend/src/api/**/quizzes.*               @whans1996
 /frontend/src/api/**/reviewPlans.*           @whans1996
 /frontend/src/api/**/recommendations.*       @whans1996

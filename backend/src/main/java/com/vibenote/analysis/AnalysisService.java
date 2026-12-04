@@ -17,6 +17,7 @@ import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
+import com.vibenote.analysis.level.LevelMapper;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.project.ProjectService;
@@ -82,6 +83,7 @@ public class AnalysisService {
     private final ProjectService projectService;
     private final VersionCompareService versionCompareService;
     private final AiUsageService aiUsageService;
+    private final LevelMapper levelMapper;
     private final Clock clock;
 
     public AnalysisService(
@@ -94,6 +96,7 @@ public class AnalysisService {
             ProjectService projectService,
             VersionCompareService versionCompareService,
             AiUsageService aiUsageService,
+            LevelMapper levelMapper,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -104,6 +107,7 @@ public class AnalysisService {
         this.projectService = projectService;
         this.versionCompareService = versionCompareService;
         this.aiUsageService = aiUsageService;
+        this.levelMapper = levelMapper;
         this.clock = clock;
     }
 
@@ -509,6 +513,8 @@ public class AnalysisService {
     }
 
     private void deleteChildren(long analysisId) {
+        // 진행 중인 수준 전환 작업은 취소해 다음 단위부터 LLM을 부르지 않게 한다 (WP-6 AC8)
+        levelMapper.cancelRunsOf(analysisId, now());
         // analysis_concepts.file_id가 analysis_files를 참조하므로 개념 연결을 먼저 지운다
         analysisMapper.deleteConceptLinks(analysisId);
         analysisMapper.deleteFlows(analysisId);

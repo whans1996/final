@@ -15,7 +15,9 @@
 // FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
 // 비회원도 공개·DONE 분석을 본다 (WP-1 AC6): 주인 전용 상태 API 대신 상세를 1회 불러오고, 위에 가입 안내를 보인다.
 // 404면 "볼 수 없는 분석이에요"와 로그인 버튼을 보인다. 남·비회원에게는 선별 밖 파일 목록을 숨긴다 (서버가 빈 목록을 준다, AC3).
-import { computed, nextTick, ref, watch } from 'vue'
+// DONE이면 개요·파일·흐름 탭 위에 설명 수준 전환(LevelSwitcher)을 둔다. 지금 수준은 ?level=에 두고(원래 수준이면 뺀다),
+// 볼 수 없는 수준(작업 없음·만든 것 없이 끝남)이면 원래 수준으로 보인다. 화면을 떠나면 수준 폴링을 멈춘다 (WP-6 AC13·AC14).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -26,11 +28,13 @@ import { isInProgress } from '@/utils/analysisStatus'
 import { layerLabel, sortByLayer } from '@/utils/layers'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useAuthStore } from '@/stores/auth'
+import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
 import AnalysisProgressSteps from '@/components/analysis/AnalysisProgressSteps.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
+import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
@@ -54,6 +58,8 @@ const TABS = [
   { name: 'quiz', label: '퀴즈' },
   { name: 'interview', label: '면접 준비' },
 ]
+// 설명 수준이 바꾸는 탭 (WP-6 AC13)
+const LEVEL_TABS = ['overview', 'files', 'flows']
 // 주인만 보는 탭: 퀴즈는 주인만 풀고(F-14, F-19 AC14), 면접 준비도 주인만 (I-1a AC12). 바뀐 부분도 주인만 (P-1b AC12)
 const OWNER_TABS = ['changes', 'quiz', 'interview']
 
@@ -150,6 +156,46 @@ const focusLayer = computed(() =>
 )
 // 형식이 틀리면 null(강조 없음). 파일 줄 수를 넘는지는 CodeViewer가 본다 (I-1a AC15)
 const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
+
+// 설명 수준 (WP-6 AC13). 이 분석의 수준 목록을 받은 뒤에만 정한다
+const levelStore = useAnalysisExplanationsStore()
+const levelsReady = computed(
+  () => levelStore.levels !== null && levelStore.analysisId === analysis.value?.id,
+)
+const displayLevel = computed(() => {
+  if (!levelsReady.value) return null
+  const wanted = route.query.level
+  if (typeof wanted === 'string' && isViewableLevel(levelStore.entry(wanted))) return wanted
+  return levelStore.originalLevel
+})
+watch(displayLevel, (level) => levelStore.setCurrent(level), { immediate: true })
+// 볼 수 없는 수준이 주소에 있으면 원래 수준을 보이고 주소에서도 지운다 (공유한 링크와 화면이 같게)
+watch(
+  () => (levelsReady.value ? route.query.level : undefined),
+  (wanted) => {
+    if (typeof wanted !== 'string' || wanted === displayLevel.value) return
+    const query = { ...route.query }
+    delete query.level
+    router.replace({ query })
+  },
+  { immediate: true },
+)
+watch(
+  () => (isDone.value && analysis.value ? analysis.value.id : null),
+  (id) => {
+    if (id) levelStore.open(id)
+    else levelStore.leave()
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => levelStore.leave())
+
+function selectLevel(level) {
+  const query = { ...route.query }
+  if (level === levelStore.originalLevel) delete query.level
+  else query.level = level
+  router.push({ query })
+}
 
 // 상세는 첫 상태를 받으면 1회(진행 중이면 관리 영역용, F-19 AC13), 진행 중에 불러왔으면 개요가 저장된 뒤 미리 보기를 위해
 // 1회(F-28a AC9), DONE·FAILED가 된 뒤 결과를 위해 1회 더 불러온다 (결과는 다시 바뀌지 않는다). 단계는 요청할 때 정해 실패해도 같은 단계에서 다시 부르지 않는다
@@ -473,6 +519,13 @@ watch(
           >
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
+          <LevelSwitcher
+            v-if="levelsReady && LEVEL_TABS.includes(activeTab)"
+            :model-value="displayLevel"
+            :mine="mine"
+            :focus-file-id="activeTab === 'files' ? selectedFileId : null"
+            @update:model-value="selectLevel"
+          />
           <div
             ref="tabsEl"
             class="flex gap-1 overflow-x-auto border-b border-border"
@@ -500,7 +553,11 @@ watch(
             role="tabpanel"
             :aria-labelledby="`tab-${activeTab}`"
           >
-            <AnalysisOverviewTab v-if="activeTab === 'overview'" :overview="analysis.overview" />
+            <AnalysisOverviewTab
+              v-if="activeTab === 'overview'"
+              :overview="analysis.overview"
+              :analysis-id="analysis.id"
+            />
             <AnalysisStructureTab
               v-else-if="activeTab === 'structure'"
               :analysis-id="analysis.id"

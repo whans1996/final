@@ -12,11 +12,15 @@ import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import * as levelApi from '@/api/analysisExplanations'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { explanationsResponse, levelsResponse } from '@/components/analysis/__tests__/levelFixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
 vi.mock('@/api/interviews')
+vi.mock('@/api/analysisExplanations')
 // 구조 탭 그래프는 U-1b Vue Flow(동적 import)다. 화면 테스트에서는 받은 구조만 표시하는 stub으로 둔다
 vi.mock('@/components/graph/StructureGraph.vue', async () => {
   const { defineComponent, h } = await import('vue')
@@ -1524,5 +1528,106 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       expect(vi.mocked(aiUsageApi.fetchAiUsage).mock.calls.length).toBe(before + 1)
       wrapper.unmount()
     })
+  })
+})
+
+describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => ({
+      ...files.find((f) => f.id === fileId),
+      content: 'class A {}',
+    }))
+    levelApi.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3, totalUnits: 3 }] } }),
+    )
+    levelApi.fetchExplanations.mockResolvedValue(
+      explanationsResponse('SENIOR', {
+        overview: { summary: { text: '숙련 개요 요약' }, layers: [], readingOrder: [] },
+      }),
+    )
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const summaryText = (wrapper) => wrapper.find('[data-section="summary"]').text()
+
+  it('AC13 개요 탭 위에 수준 전환이 있고 만든 수준을 누르면 ?level=로 바꿔 개요 글이 그 수준이 된다', async () => {
+    const { wrapper, router } = await mountDetail()
+    expect(levelApi.fetchLevels).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-section="level-switcher"]').exists()).toBe(true)
+    expect(summaryText(wrapper)).toContain('Todo 서비스')
+
+    await wrapper.find('[data-level="SENIOR"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.level).toBe('SENIOR')
+    expect(summaryText(wrapper)).toContain('숙련 개요 요약')
+
+    // 원래 수준으로 돌아가면 level을 뺀다
+    await wrapper.find('[data-level="JUNIOR"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.level).toBeUndefined()
+    expect(summaryText(wrapper)).toContain('Todo 서비스')
+  })
+
+  it('AC13 ?level=로 들어오면 그 수준을 보이고, 탭·파일을 옮겨도 level이 남는다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42?level=SENIOR')
+    expect(summaryText(wrapper)).toContain('숙련 개요 요약')
+    expect(wrapper.find('[data-level="SENIOR"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.find('#tab-files').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-file-id="102"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({
+      tab: 'files',
+      file: '102',
+      level: 'SENIOR',
+    })
+  })
+
+  it('AC13 볼 수 없는 수준(작업 없음)이 주소에 있으면 원래 수준으로 보이고 주소에서 level을 지운다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&level=BEGINNER')
+    await flushPromises()
+    expect(wrapper.find('[data-level="JUNIOR"]').attributes('aria-pressed')).toBe('true')
+    expect(levelApi.fetchExplanations).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.query.level).toBeUndefined()
+    expect(router.currentRoute.value.query.tab).toBe('files')
+  })
+
+  it('AC13 파일 탭에서 없는 수준을 요청하면 지금 파일을 focusFileId로 보낸다', async () => {
+    levelApi.requestLevel.mockResolvedValue({
+      level: 'BEGINNER',
+      status: 'PENDING',
+      doneUnits: 0,
+      failedUnits: 0,
+      totalUnits: 4,
+      errorCode: null,
+      requestedAt: null,
+      finishedAt: null,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&file=101')
+    await wrapper.find('[data-level="BEGINNER"]').trigger('click')
+    await flushPromises()
+    expect(levelApi.requestLevel).toHaveBeenCalledWith(42, 'BEGINNER', { focusFileId: 101 })
+    expect(router.currentRoute.value.query.level).toBe('BEGINNER')
+    expect(wrapper.find('[data-section="level-progress"]').text()).toContain(
+      '입문 설명을 만드는 중…',
+    )
+  })
+
+  it('AC13 수준이 바꾸지 않는 탭(개념)에서는 수준 전환을 숨기고, 화면을 떠나면 수준 폴링을 멈춘다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [] })
+    const { wrapper } = await mountDetail('/analyses/42?tab=concepts')
+    expect(wrapper.find('[data-section="level-switcher"]').exists()).toBe(false)
+    expect(useAnalysisExplanationsStore().analysisId).toBe(42)
+    wrapper.unmount()
+    expect(useAnalysisExplanationsStore().analysisId).toBeNull()
   })
 })

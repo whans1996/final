@@ -163,7 +163,8 @@ public class FlowService {
         return flowMapper.findByAnalysis(analysisId).stream().map(FlowResponse::from).toList();
     }
 
-    static String key(ApiEndpoint api) {
+    /** 흐름 endpoint 문자열 ({@code "{METHOD} {path}"}). 수준 전환(WP-6)도 같은 규칙으로 API를 찾는다. */
+    public static String key(ApiEndpoint api) {
         return api.method() + " " + api.path();
     }
 

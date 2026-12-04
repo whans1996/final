@@ -1,0 +1,227 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { flushPromises } from '@vue/test-utils'
+import * as api from '@/api/analysisExplanations'
+import { POLL_INTERVAL_MS, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { apiError } from '@/views/__tests__/viewTestUtils'
+import {
+  explanationsResponse,
+  fileExplanation,
+  levelEntry,
+  levelsResponse,
+} from '@/components/analysis/__tests__/levelFixtures'
+
+vi.mock('@/api/analysisExplanations')
+
+describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers()
+    setActivePinia(createPinia())
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('AC13 만든 수준을 고르면 그 수준 설명을 한 번만 불러오고 원래 수준은 부르지 않는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
+    api.fetchExplanations.mockResolvedValue(
+      explanationsResponse('SENIOR', { files: [fileExplanation(12, 'SENIOR')] }),
+    )
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+
+    store.setCurrent('JUNIOR')
+    expect(api.fetchExplanations).not.toHaveBeenCalled()
+    expect(store.fileView(7, 12).state).toBe('original')
+
+    store.setCurrent('SENIOR')
+    await flushPromises()
+    store.setCurrent('JUNIOR')
+    store.setCurrent('SENIOR')
+    await flushPromises()
+    expect(api.fetchExplanations).toHaveBeenCalledTimes(1)
+    expect(api.fetchExplanations).toHaveBeenCalledWith(7, 'SENIOR')
+    expect(store.fileView(7, 12)).toMatchObject({ state: 'level' })
+    expect(store.fileView(7, 12).item.summary.text).toBe('SENIOR 파일 12 요약')
+    // 다른 분석 id로 물으면 원래 글
+    expect(store.fileView(8, 12).state).toBe('original')
+  })
+
+  it('AC14 끝난 수준에 빠진 파일은 missing, 만드는 중이면 pending', async () => {
+    api.fetchLevels.mockResolvedValue(
+      levelsResponse({
+        statuses: {
+          SENIOR: ['DONE', { doneUnits: 2, failedUnits: 1 }],
+          BEGINNER: ['RUNNING', { doneUnits: 1, totalUnits: 4 }],
+        },
+      }),
+    )
+    api.fetchExplanations.mockImplementation((id, level) =>
+      Promise.resolve(explanationsResponse(level, { files: [fileExplanation(12, level)] })),
+    )
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    store.setCurrent('SENIOR')
+    await flushPromises()
+    expect(store.fileView(7, 99).state).toBe('missing')
+
+    store.setCurrent('BEGINNER')
+    expect(store.fileView(7, 12).state).toBe('pending') // 아직 불러오는 중
+    await flushPromises()
+    expect(store.fileView(7, 12).state).toBe('level')
+    expect(store.fileView(7, 99).state).toBe('pending')
+    store.leave()
+  })
+
+  it('AC13 요청하면 지금 파일을 focusFileId로 보내고, 진행 중이면 3초마다 상태와 보는 수준 설명을 다시 읽고 끝나면 justMade', async () => {
+    api.fetchLevels.mockResolvedValueOnce(levelsResponse())
+    api.requestLevel.mockResolvedValue(
+      levelEntry('SENIOR', 'PENDING', { totalUnits: 4, requestedAt: '2026-12-05T10:00:00+09:00' }),
+    )
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('SENIOR', { status: 'PENDING' }))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+
+    const ok = await store.request('SENIOR', { focusFileId: 12 })
+    expect(ok).toBe(true)
+    expect(api.requestLevel).toHaveBeenCalledWith(7, 'SENIOR', { focusFileId: 12 })
+    expect(store.entry('SENIOR').status).toBe('PENDING')
+    store.setCurrent('SENIOR')
+    await flushPromises()
+
+    api.fetchLevels.mockResolvedValueOnce(
+      levelsResponse({ statuses: { SENIOR: ['RUNNING', { doneUnits: 2, totalUnits: 4 }] } }),
+    )
+    api.fetchExplanations.mockResolvedValue(
+      explanationsResponse('SENIOR', { status: 'RUNNING', files: [fileExplanation(12, 'SENIOR')] }),
+    )
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    expect(store.entry('SENIOR').doneUnits).toBe(2)
+    expect(store.fileView(7, 12).state).toBe('level')
+
+    api.fetchLevels.mockResolvedValueOnce(
+      levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 4, totalUnits: 4 }] } }),
+    )
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    expect(store.justMade).toBe('SENIOR')
+    const calls = api.fetchLevels.mock.calls.length
+
+    // 진행 중인 수준이 없으면 더 부르지 않는다
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3)
+    expect(api.fetchLevels).toHaveBeenCalledTimes(calls)
+  })
+
+  it('AC13 지금 파일이 설명 없는 파일이라 400이면 focus 없이 한 번 더 요청한다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    api.requestLevel
+      .mockRejectedValueOnce(apiError(400, { code: 'COMMON_400', message: '잘못된 요청' }))
+      .mockResolvedValueOnce(levelEntry('SENIOR', 'PENDING'))
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('SENIOR', { status: 'PENDING' }))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+
+    expect(await store.request('SENIOR', { focusFileId: 99 })).toBe(true)
+    expect(api.requestLevel).toHaveBeenLastCalledWith(7, 'SENIOR')
+    expect(store.actionError).toBe('')
+    store.leave()
+  })
+
+  it('AC13 400 뒤 다시 요청하기 전에 다른 분석으로 옮겼으면 다시 요청하지 않는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    let rejectLate
+    api.requestLevel.mockReturnValueOnce(new Promise((_, reject) => (rejectLate = reject)))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+
+    const pending = store.request('SENIOR', { focusFileId: 99 })
+    await store.open(8)
+    rejectLate(apiError(400, { code: 'COMMON_400', message: '잘못된 요청' }))
+
+    expect(await pending).toBe(false)
+    expect(api.requestLevel).toHaveBeenCalledTimes(1)
+    expect(api.requestLevel).toHaveBeenCalledWith(7, 'SENIOR', { focusFileId: 99 })
+    expect(store.actionError).toBe('')
+  })
+
+  it('AC13 만드는 중에 읽은 수준 설명은 그 작업이 끝나면 다시 읽는다 (다른 수준을 보다 돌아와도)', async () => {
+    api.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['RUNNING', { doneUnits: 1, totalUnits: 4 }] } }),
+    )
+    api.fetchExplanations.mockResolvedValueOnce(
+      explanationsResponse('SENIOR', { status: 'RUNNING', files: [] }),
+    )
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    store.setCurrent('SENIOR')
+    await flushPromises()
+    store.setCurrent('JUNIOR')
+
+    api.fetchLevels.mockResolvedValue(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
+    api.fetchExplanations.mockResolvedValue(
+      explanationsResponse('SENIOR', { files: [fileExplanation(12, 'SENIOR')] }),
+    )
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    store.setCurrent('SENIOR')
+    await flushPromises()
+
+    expect(api.fetchExplanations).toHaveBeenCalledTimes(2)
+    expect(store.fileView(7, 12)).toMatchObject({ state: 'level' })
+  })
+
+  it('AC14 요청이 거절되면 메시지를 남기고 상태를 다시 읽는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    api.requestLevel.mockRejectedValue(
+      apiError(429, { code: 'ANALYSIS_429', message: '오늘 분석 횟수를 모두 썼어요' }),
+    )
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+
+    expect(await store.request('SENIOR')).toBe(false)
+    expect(store.actionError).toBe('오늘 분석 횟수를 모두 썼어요')
+    expect(api.fetchLevels).toHaveBeenCalledTimes(2)
+  })
+
+  it('AC13 화면을 떠나면 폴링을 멈추고 늦은 응답을 버린다', async () => {
+    api.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['RUNNING', { totalUnits: 4 }] } }),
+    )
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    let resolveLate
+    api.fetchLevels.mockReturnValueOnce(new Promise((resolve) => (resolveLate = resolve)))
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    store.leave()
+    resolveLate(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
+    await flushPromises()
+    expect(store.levels.levels.find((l) => l.level === 'SENIOR').status).toBe('RUNNING')
+    const calls = api.fetchLevels.mock.calls.length
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS * 3)
+    expect(api.fetchLevels).toHaveBeenCalledTimes(calls)
+  })
+
+  it('AC8 화면을 떠난 뒤 취소가 실패하면 오류를 남기지 않고 상태도 다시 읽지 않는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    let rejectLate
+    api.cancelLevel.mockReturnValueOnce(new Promise((_, reject) => (rejectLate = reject)))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    const pending = store.cancel('SENIOR')
+    store.leave()
+    rejectLate(new Error('늦은 실패'))
+    await pending
+    expect(store.actionError).toBe('')
+    expect(api.fetchLevels).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC8 취소하면 DELETE 뒤 상태를 다시 읽는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    api.cancelLevel.mockResolvedValue(undefined)
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    await store.cancel('SENIOR')
+    expect(api.cancelLevel).toHaveBeenCalledWith(7, 'SENIOR')
+    expect(api.fetchLevels).toHaveBeenCalledTimes(2)
+  })
+})

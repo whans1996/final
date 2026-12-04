@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { routes } from '@/router'
+import * as levelApi from '@/api/analysisExplanations'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
 
 vi.mock('@/api/analyses')
+vi.mock('@/api/analysisExplanations')
 
 const apis = [
   { method: 'GET', path: '/api/todos', fileId: 101 },
@@ -50,6 +57,7 @@ async function advance(ms) {
 describe('AnalysisFlowsTab (F-07)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   })
 
@@ -334,6 +342,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
 describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('AC14 readonly면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다', async () => {
@@ -358,5 +367,115 @@ describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
 
     expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없습니다.')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
+  })
+})
+
+describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
+  const done = flow({
+    status: 'DONE',
+    summary: '원래 흐름 요약',
+    steps: [
+      {
+        no: 1,
+        layer: 'controller',
+        fileId: 101,
+        path: 'src/TodoController.java',
+        symbol: 'create',
+        title: '요청 받기',
+        description: '원래 단계 설명',
+      },
+      {
+        no: 2,
+        layer: 'service',
+        fileId: 102,
+        path: 'src/TodoService.java',
+        symbol: 'save',
+        title: '저장',
+        description: '원래 저장 설명',
+      },
+    ],
+  })
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([done])
+  })
+
+  afterEach(() => {
+    useAnalysisExplanationsStore().leave()
+  })
+
+  async function mountLeveled({ levels, explanations }) {
+    await showLevel(levelApi, useAnalysisExplanationsStore(), { levels, explanations })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/analyses/42?tab=flows&level=SENIOR')
+    await router.isReady()
+    const wrapper = mount(AnalysisFlowsTab, {
+      props: { analysisId: 42, apis },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC13 만든 수준이면 흐름 요약·단계 제목·설명을 그 수준 글로 바꾸고 단계 파일은 그대로다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2 }] } }),
+      explanations: explanationsResponse('SENIOR', {
+        flows: [
+          {
+            flowId: 7,
+            endpoint: 'POST /api/todos',
+            summary: { text: '숙련 흐름 요약' },
+            steps: [
+              {
+                no: 1,
+                layer: 'controller',
+                fileId: 101,
+                path: 'src/TodoController.java',
+                symbol: 'create',
+                title: '진입점',
+                description: { text: '숙련 단계 1' },
+              },
+              {
+                no: 2,
+                layer: 'service',
+                fileId: 102,
+                path: 'src/TodoService.java',
+                symbol: 'save',
+                title: '트랜잭션',
+                description: { text: '숙련 단계 2' },
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    const card = wrapper.find('[data-flow="7"]')
+    expect(card.text()).toContain('숙련 흐름 요약')
+    const steps = card.findAll('[data-step]').map((li) => li.text())
+    expect(steps[0]).toContain('진입점')
+    expect(steps[0]).toContain('숙련 단계 1')
+    expect(steps[0]).toContain('src/TodoController.java')
+    expect(steps[1]).toContain('숙련 단계 2')
+    expect(card.text()).not.toContain('원래 흐름 요약')
+  })
+
+  it('AC13 만드는 중이면 원래 흐름 글을 흐리게, AC14 끝난 수준에 빠졌으면 안내를 보인다', async () => {
+    const pending = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['RUNNING', { totalUnits: 4 }] } }),
+      explanations: explanationsResponse('SENIOR', { status: 'RUNNING' }),
+    })
+    expect(pending.find('[data-flow="7"]').text()).toContain('원래 흐름 요약')
+    expect(pending.find('[data-flow="7"] [data-state="level-pending"]').exists()).toBe(true)
+    pending.unmount()
+    useAnalysisExplanationsStore().leave()
+
+    const missing = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } }),
+      explanations: explanationsResponse('SENIOR'),
+    })
+    expect(missing.find('[data-flow="7"] [data-message="level-missing"]').exists()).toBe(true)
   })
 })

@@ -1,0 +1,36 @@
+import http from '@/api/http'
+
+// 수준 전환·수준별 설명 (WP-6 F3, docs/specs/WP-6-level-explain.md 3절). 비밀 링크 토큰은 http 인터셉터가 붙인다.
+
+/**
+ * 수준 3개(BEGINNER → JUNIOR → SENIOR)의 설명 상태. 원래 수준은 ORIGINAL, 작업이 없으면 NONE (AC5).
+ * canRequest는 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true. 404 ANALYSIS_404.
+ * @returns {Promise<{ originalLevel: string, canRequest: boolean, levels: { level: string, status: 'ORIGINAL'|'NONE'|'PENDING'|'RUNNING'|'DONE'|'FAILED'|'CANCELED', doneUnits: number, failedUnits: number, totalUnits: number, errorCode: string|null, requestedAt: string|null, finishedAt: string|null }[] }>}
+ */
+export function fetchLevels(id) {
+  return http.get(`/analyses/${id}/levels`).then((res) => res.data)
+}
+
+/**
+ * 다른 수준 설명을 요청한다 (AC2). 202로 그 수준의 작업 상태를 돌려준다. focusFileId는 지금 보는 파일(없으면 null).
+ * 400 COMMON_400, 404 ANALYSIS_404, 409 ANALYSIS_014·015·016, 429 ANALYSIS_429.
+ */
+export function requestLevel(id, level, { focusFileId = null } = {}) {
+  return http.post(`/analyses/${id}/levels/${level}`, { focusFileId }).then((res) => res.data)
+}
+
+/** 진행 중인 수준 작업을 취소한다 (AC8). 204. 409 ANALYSIS_017. */
+export function cancelLevel(id, level) {
+  return http.delete(`/analyses/${id}/levels/${level}`).then(() => undefined)
+}
+
+/**
+ * 한 수준의 개요·파일·흐름 설명 (AC6). 그 수준에서 만든 단위만 들어 있다. level을 빼면 원래 수준.
+ * 문단은 `{ text }` 객체다 (없으면 null).
+ * @returns {Promise<{ level: string, status: string, overview: { summary: { text: string }|null, layers: object[], readingOrder: object[] }|null, files: { fileId: number, path: string, layer: string|null, role: string|null, summary: { text: string }|null, whyThisWay: { text: string }|null, commonMisconception: { text: string }|null }[], flows: { flowId: number, endpoint: string, summary: { text: string }|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: { text: string }|null }[] }[] }>}
+ */
+export function fetchExplanations(id, level, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/explanations`, { params: level ? { level } : {}, signal })
+    .then((res) => res.data)
+}
