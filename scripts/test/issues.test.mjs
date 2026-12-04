@@ -157,6 +157,20 @@ test('blocker 라벨은 영역과 무관하게 차단 그룹으로 먼저 모으
   assert.match(issueBannerLine(summarizeIssues([issue(63, ['area:B', 'blocker'])], { key: 'dh' }, NOW)), /^🔴 이슈: 차단 1 · 내 0 · 공통 0 \(#63/);
 });
 
+test('handoff 라벨이고 나에게 할당된 이슈는 넘겨받은 일로 따로 모은다 (#314)', () => {
+  const mineHandoff = issue(320, ['follow-up', 'handoff', 'area:A'], { title: 'EV-1r 시작 가능' });
+  mineHandoff.assignees = [{ login: 'whans1996' }];
+  const peerHandoff = issue(321, ['follow-up', 'handoff', 'area:B']);
+  peerHandoff.assignees = [{ login: 'JoonseobKim' }];
+  const s = summarizeIssues([...ISSUES, mineHandoff, peerHandoff], { key: 'dh', github: 'whans1996' }, NOW);
+  assert.deepEqual(s.handoffs.map((i) => i.number), [320]);
+  // 원래 그룹(내 영역)에도 그대로 남는다
+  assert.ok(s.mine.some((i) => i.number === 320));
+  assert.match(issueContext(s), /^- 📥 넘겨받은 일 \(handoff[^\n]*\) 1개\n {2}- #320 EV-1r 시작 가능/);
+  // 내 GitHub 계정을 모르면(미등록 PC) 고르지 않는다
+  assert.deepEqual(summarizeIssues([mineHandoff], { key: 'dh' }, NOW).handoffs, []);
+});
+
 test('PR 본문의 닫는 키워드에서 이슈 번호를 뽑는다', () => {
   assert.deepEqual(closingRefs('## 해결 이슈\nCloses #16\nfixes #23, Resolved: #24'), [16, 23, 24]);
   assert.deepEqual(closingRefs('closes #16\nCLOSES #16'), [16]);

@@ -11,6 +11,7 @@ import {
   daysBetween,
   fetchRoadmapPrs,
   loadView,
+  mentionedMergedPrs,
   newlyOverdue,
   overduePayload,
   overdueOutcome,
@@ -20,6 +21,8 @@ import {
   overdueMessage,
   normalizeItemId,
   parseRoadmap,
+  receivedHandoffs,
+  receivedLines,
   roadmapBlock,
   roadmapRefs,
   roadmapStatus,
@@ -185,7 +188,17 @@ test('roadmapStatus: 머지된 Roadmap 줄 = ✅, 일부·열린 PR·브랜치 =
     ],
     branches: ['feature/V-2-freeze'],
   });
-  assert.deepEqual(s.get('HP-1'), { state: 'done', prs: [192], branches: [] });
+  assert.deepEqual(s.get('HP-1'), { state: 'done', prs: [192], branches: [], doneAt: null });
+  // 끝낸 PR의 가장 늦은 머지 시각 (#314 나에게 넘어온 것). 일부 머지는 세지 않는다
+  const t = roadmapStatus(r.items, {
+    prs: [
+      { ...merged(1, 'Roadmap: HP-1'), mergedAt: '2026-11-26T01:00:00Z' },
+      { ...merged(2, 'Roadmap: HP-1'), mergedAt: '2026-11-27T01:00:00Z' },
+      { ...merged(3, 'Roadmap: E-1 (일부)'), mergedAt: '2026-11-27T01:00:00Z' },
+    ],
+  });
+  assert.equal(t.get('HP-1').doneAt, Date.parse('2026-11-27T01:00:00Z'));
+  assert.equal(t.get('E-1').doneAt, null);
   assert.equal(s.get('E-1').state, 'doing');
   assert.deepEqual(s.get('HP-2').prs, [201]);
   assert.equal(s.get('HP-2').state, 'doing');
@@ -284,6 +297,66 @@ test('roadmapBlock은 지금 할 일·내 남은 항목·상대 이번 기간·�
   assert.match(block, /🤝 11\/28 \(D-2\) B→A V-2 평가 세트 고정 → 기준선 \(항목 ⬜\)/);
   assert.match(block, /- 공통 일정: 12\/14 \(D-18\) 기능 동결/);
   assert.match(roadmapBlock(view([], [], '2026-11-26', { statusOk: false, reason: 'x' }), 'dh'), /❔ 상태 조회 실패 \(x\)/);
+});
+
+test('receivedHandoffs: 받는 쪽이고 주는 쪽 PR이 3일 안에 머지된 넘겨주기만, 혼자 주고받기·머지 시각 모름·상태 모름은 뺀다 (#314)', () => {
+  const at = (number, body, mergedAt) => ({ ...merged(number, body), mergedAt });
+  // V-2(B→A) PR이 11/27 01시(UTC) 머지: 3일 뒤까지 보이고 그 뒤 빠진다
+  const done = (today) => view([at(5, 'Roadmap: V-2', '2026-11-27T01:00:00Z'), at(6, 'Roadmap: P-1a', '2026-11-27T01:00:00Z')], [], today);
+  const day = (iso) => ({ now: Date.parse(iso) });
+  assert.deepEqual(receivedHandoffs(done('2026-11-27'), 'dh', day('2026-11-27T02:00:00Z')).map((h) => h.item), ['V-2']);
+  assert.deepEqual(receivedHandoffs(done('2026-11-30'), 'dh', day('2026-11-30T00:59:00Z')).map((h) => h.item), ['V-2']);
+  assert.deepEqual(receivedHandoffs(done('2026-11-30'), 'dh', day('2026-11-30T01:01:00Z')), []);
+  // P-1a는 A→A·B: B에게는 넘어온 것, A에게는 혼자 주고받기라 뺀다
+  assert.deepEqual(receivedHandoffs(done('2026-11-27'), 'js', day('2026-11-27T02:00:00Z')).map((h) => h.item), ['P-1a']);
+  // 머지 시각을 모르면(옛 PR 목록) 뺀다, 끝나지 않은 것은 뺀다(🤝 줄이 맡는다), 상태를 모르면 뺀다
+  assert.deepEqual(receivedHandoffs(view([merged(5, 'Roadmap: V-2')], [], '2026-11-26'), 'dh'), []);
+  assert.deepEqual(receivedHandoffs(view([], [], '2026-11-26'), 'dh'), []);
+  assert.deepEqual(receivedHandoffs(view([at(5, 'Roadmap: V-2', '2026-11-27T01:00:00Z')], [], '2026-11-27', { statusOk: false, reason: 'x' }), 'dh', day('2026-11-27T02:00:00Z')), []);
+  // 일부(Roadmap: V-2 (일부)) 머지는 끝난 것이 아니다
+  assert.deepEqual(receivedHandoffs(view([at(5, 'Roadmap: V-2 (일부)', '2026-11-27T01:00:00Z')], [], '2026-11-27'), 'dh', day('2026-11-27T02:00:00Z')), []);
+  // 블록에도 넘어온 것 절이 생긴다 (지금 시각 기준이라 방금 머지한 것으로 만든다)
+  const fresh = view([at(5, 'Roadmap: V-2', new Date().toISOString())], [], '2026-11-29');
+  assert.match(roadmapBlock(fresh, 'dh'), /- 📥 나에게 넘어온 것[^\n]*\n {2}- 📥 11\/28 B→A V-2 평가 세트 고정 → 기준선/);
+});
+
+test('mentionedMergedPrs: 나를 @멘션한 상대의 3일 안 머지 PR만 (#314)', () => {
+  const now = Date.parse('2026-12-04T03:00:00Z');
+  const pr = (number, body, { state = 'MERGED', mergedAt = '2026-12-03T00:00:00Z', login = 'JoonseobKim', title = `PR ${number}` } = {}) => ({ number, state, body, mergedAt, author: { login }, title });
+  const prs = [
+    pr(1, '공통 파일 변경 @whans1996 확인 부탁'),
+    pr(2, '@whans1996x 다른 계정'),
+    pr(3, '@whans1996', { state: 'OPEN', mergedAt: null }),
+    pr(4, '@whans1996', { mergedAt: '2026-11-30T00:00:00Z' }),
+    pr(5, '@WHANS1996 대소문자', { mergedAt: '2026-12-02T00:00:00Z' }),
+    pr(6, '@whans1996 내 PR', { login: 'whans1996' }),
+    pr(7, '멘션 없음'),
+  ];
+  assert.deepEqual(mentionedMergedPrs(prs, 'whans1996', { now }).map((p) => p.number), [5, 1]);
+  // 세션 시작은 직전 확인 시각을 since로 준다: 그 뒤 머지만
+  assert.deepEqual(mentionedMergedPrs(prs, 'whans1996', { now, since: Date.parse('2026-12-02T12:00:00Z') }).map((p) => p.number), [1]);
+  assert.deepEqual(mentionedMergedPrs(prs, null, { now }), []);
+  assert.deepEqual(mentionedMergedPrs(null, 'whans1996', { now }), []);
+});
+
+test('receivedLines와 배너: 나에게 넘어온 것을 환경 줄 바로 다음, 경고보다 먼저 보인다 (#314)', () => {
+  const v = view([{ ...merged(5, 'Roadmap: V-2'), mergedAt: new Date().toISOString() }], [], '2026-11-29');
+  const lines = receivedLines({
+    handoffs: receivedHandoffs(v, 'dh'),
+    issues: [{ number: 320, title: 'EV-1r 시작 가능' }, { number: 321, title: 'x' }],
+    prs: [{ number: 349, title: '공통 버튼' }],
+  });
+  assert.deepEqual(lines, ['📥 넘어옴: 11/28 B→A V-2 평가 세트 고정 → 기준선', '📥 넘겨받은 이슈: #320 EV-1r 시작 가능 외 1개', '📥 나를 멘션한 머지 PR: #349 공통 버튼']);
+  assert.deepEqual(receivedLines(), []);
+  const banner = sessionBanner({ pc: { id: 'dh-home', owner: '김동환', label: '김동환 집' }, branch: 'b', receivedLines: lines, warnings: ['경고'] }).split('\n');
+  assert.deepEqual(banner.slice(1, 5), ['환경 ✅', ...lines]);
+  assert.equal(banner[5], '⚠️ 경고');
+  // session-start는 넘어온 것을 배너와 모델 컨텍스트 맨 위에 넘긴다
+  const src = readFileSync(new URL('../../.claude/hooks/session-start.mjs', import.meta.url), 'utf8');
+  assert.match(src, /receivedLines: received,/);
+  assert.match(src, /## 📥 나에게 넘어온 것/);
+  // PR 목록에 멘션 판정에 쓰는 필드가 있다
+  assert.match(readFileSync(new URL('../lib/roadmap.mjs', import.meta.url), 'utf8'), /'number,state,body,headRefName,title,mergedAt,author'/);
 });
 
 test('newlyOverdue: 직전 develop 끝 커밋 날 ≤ D < 오늘인 미완료 넘겨주기만 (push마다 한 번)', () => {

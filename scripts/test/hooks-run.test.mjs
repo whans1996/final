@@ -85,7 +85,8 @@ test('session-start: 예산 0초로 띄워도 15초 안에 JSON을 내고 NOW를
   assert.match(ctx, /## docs\/handoff\/NOW-dh\.md \(내 작업\)\n# NOW — 김동환/);
   assert.match(ctx, /훅 통합 테스트 기능/);
   assert.match(ctx, /- 브랜치: feature\/HP-6b-hook-test/);
-  assert.match(ctx, /세션 시작 시간 예산\(0초\)이 모자라 건너뛴 것: [^\n]*환경 점검/);
+  // 남은 시간으로 고르는 동기 단계는 늘 건너뛴다 (gh·환경 점검은 0ms 타이머와 경주라 PC마다 다르다)
+  assert.match(ctx, /세션 시작 시간 예산\(0초\)이 모자라 건너뛴 것: [^\n]*상대 NOW 원격 조회/);
   // 사람 배너: 누구·어느 PC·브랜치·내 작업
   assert.match(out.systemMessage, /^\[바이브노트\] 👤 김동환 · 🖥️ [^\n]*\(dh-home\) · 🌿 feature\/HP-6b-hook-test/);
   assert.match(out.systemMessage, /내 작업: \*\*훅 통합 테스트 기능\*\*/);
