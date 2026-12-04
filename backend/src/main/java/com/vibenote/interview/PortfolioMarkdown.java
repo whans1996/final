@@ -27,11 +27,17 @@ public final class PortfolioMarkdown {
     private static final Pattern GITHUB =
             Pattern.compile("^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$");
 
-    /** 줄 맨 앞이면 블록이 되는 표시 (#341): 제목·인용·목록·가로줄·setext 밑줄·표·코드 울타리. */
-    private static final Pattern BLOCK_START = Pattern.compile("[#>\\-+*=_|]|```|~~~");
+    /**
+     * 줄 맨 앞에서 블록이 되는 모양 (#341, CommonMark): ATX 제목, 인용, 글머리 목록, 가로줄, setext 밑줄({@code =}·{@code
+     * -}), {@code ~} 코드 울타리. 백틱 울타리·표({@code |})·HTML({@code <})은 {@link #blockText}가 글자 단위로 이미
+     * 막는다. 블록이 되지 않는 모양({@code **굵게**}, {@code #태그})은 그대로 둔다.
+     */
+    private static final Pattern BLOCK_START =
+            Pattern.compile(
+                    "#{1,6}(\\s|$)|>|[-+*](\\s|$)|([-*_])(\\s*\\3){2,}\\s*$|(=+|-+)\\s*$|~{3,}");
 
-    /** 번호 목록 {@code 1.}·{@code 2)} — 숫자 뒤 표시만 이스케이프한다. */
-    private static final Pattern ORDERED_LIST = Pattern.compile("\\d{1,9}([.)])");
+    /** 번호 목록 {@code 1. }·{@code 2) } — 숫자 뒤 표시만 이스케이프한다 ({@code 3.5배}는 목록이 아니다). */
+    private static final Pattern ORDERED_LIST = Pattern.compile("\\d{1,9}([.)])(\\s|$)");
 
     /** 파일 이름에 쓸 수 없는 문자 (Windows 기준 + 제어 문자). */
     private static final Pattern FILENAME_UNSAFE = Pattern.compile("[\\\\/:*?\"<>|\\p{Cntrl}]");
@@ -194,11 +200,11 @@ public final class PortfolioMarkdown {
     }
 
     /**
-     * 여러 줄 LLM 본문 (#341): 인라인 이스케이프 뒤 줄마다 들여쓰기를 없애고(들여 쓴 코드 블록 방지), 줄 맨 앞의 블록 표시(제목·인용·목록·
-     * 가로줄·setext 밑줄·코드 울타리·표·번호 목록)를 {@code \}로 이스케이프한다. 빈 줄(문단 나눔)은 그대로 둔다.
+     * 여러 줄 LLM 본문 (#341): {@link #blockText} 뒤 줄마다 들여쓰기를 없애고(들여 쓴 코드 블록 방지), 줄 맨 앞의 블록 모양(제목·인용·
+     * 목록·번호 목록·가로줄·setext 밑줄·{@code ~} 울타리)을 {@code \}로 이스케이프한다. 빈 줄(문단 나눔)은 그대로 둔다.
      */
     static String block(String body) {
-        return inline(body.strip())
+        return blockText(body.strip())
                 .lines()
                 .map(String::strip)
                 .map(PortfolioMarkdown::escapeLineStart)
@@ -219,14 +225,31 @@ public final class PortfolioMarkdown {
         return line;
     }
 
+    /**
+     * 여러 줄 본문은 코드 조각을 인정하지 않는다 (#341 리뷰): Markdown은 블록(문단·울타리·HTML 블록)을 먼저 나누므로 줄·빈 줄을 넘는 백틱 구간을
+     * 코드로 보고 건너뛰면 그 안의 HTML·링크가 렌더링에서 살아난다. 소개는 말로 읽는 스크립트라 백틱까지 {@code \ [ ] < ` |}를 모두 글자로 만든다
+     * ({@code |}는 GFM 표, 백틱은 울타리·코드 조각을 막는다).
+     */
+    private static String blockText(String value) {
+        StringBuilder sb = new StringBuilder(value.length() + 8);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if ("\\[]<`|".indexOf(c) >= 0) {
+                sb.append('\\');
+            }
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
     /** 한 줄 LLM 글: 줄바꿈을 없애고 인라인 이스케이프. */
     private static String text(String value) {
         return inline(oneLine(value));
     }
 
     /**
-     * 링크·이미지·HTML·이스케이프 문자를 글자로 (#341): 코드 조각(같은 길이 백틱으로 닫힌 구간) 밖의 {@code \ [ ] <}를 {@code \}로
-     * 이스케이프한다. 코드 조각 안은 백슬래시가 그대로 보이므로 건드리지 않는다.
+     * 한 줄 글의 링크·이미지·HTML·이스케이프 문자를 글자로 (#341): 코드 조각(같은 길이 백틱으로 닫힌 구간) 밖의 {@code \ [ ] <}를 {@code
+     * \}로 이스케이프한다. 코드 조각 안은 백슬래시가 그대로 보이므로 건드리지 않는다.
      */
     static String inline(String value) {
         StringBuilder sb = new StringBuilder(value.length() + 8);
@@ -327,8 +350,8 @@ public final class PortfolioMarkdown {
         return oneLine(text).replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]");
     }
 
-    private static String cell(String text) {
-        return text(text).replace("|", "\\|");
+    private static String cell(String value) {
+        return text(value).replace("|", "\\|");
     }
 
     private static String oneLine(String value) {
