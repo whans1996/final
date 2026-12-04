@@ -47,7 +47,7 @@ DB_URL='jdbc:mysql://localhost:3306/vibenote_demo?serverTimezone=Asia/Seoul&char
   ./gradlew bootRun --args='--spring.profiles.active=local,demo'
 ```
 
-**시연 서버 (O-1 Compose)**: 백엔드 컨테이너의 `SPRING_PROFILES_ACTIVE`에 `demo`를 더한다 (예: `prod,demo`. 앞의 프로필 이름은 O-1 설정을 따른다). `application-demo.yml`은 `spring.flyway.locations` 목록을 통째로 정하므로, 앞 프로필이 위치를 더 넣으면 `application-demo.yml`에도 같이 넣는다.
+**시연 서버 (O-1a·O-1b Compose, 12-04 기획서 7.8절)**: 백엔드 컨테이너의 `SPRING_PROFILES_ACTIVE`에 `demo`를 더한다 (예: `prod,demo`. 앞의 프로필 이름은 O-1 설정을 따른다). `application-demo.yml`은 `spring.flyway.locations` 목록을 통째로 정하므로, 앞 프로필이 위치를 더 넣으면 `application-demo.yml`에도 같이 넣는다.
 
 > ⚠️ `demo`로 한 번 띄운 DB를 `demo` 없이 띄우면 Flyway validate가 "적용됐지만 로컬에 없는 마이그레이션"으로 실패한다. 시연 DB는 늘 `demo`로 띄우고, 개발 DB에는 적용하지 않는다.
 
@@ -59,8 +59,8 @@ DB_URL='jdbc:mysql://localhost:3306/vibenote_demo?serverTimezone=Asia/Seoul&char
 
 공개 비밀번호 (8명 공통): **`VibeDemo2026!`**
 
-> ⚠️ 이 비밀번호는 공개 저장소에 있다. 그래서 시연 서버가 공개 주소(O-1 Tunnel)로 열려 있는 동안에는 누구나 데모 계정으로 로그인할 수 있다. 그러면 회원당 일일 분석 한도만큼 실제 LLM(GMS) 크레딧을 쓰거나, 계정을 탈퇴시키거나 비밀번호를 바꿀 수 있다.
-> - **터널은 리허설·시연 시간에만 연다.**
+> ⚠️ 이 비밀번호는 공개 저장소에 있다. 12-04부터 배포 서버는 12/12~12/24 동안 공개 주소(DuckDNS)에 **계속** 열려 있으므로(O-1a·O-1b), 이 비밀번호를 그대로 쓰면 누구나 데모 계정으로 로그인해 실제 LLM(GMS) 크레딧을 쓰거나 계정을 탈퇴시키거나 비밀번호를 바꿀 수 있다 (위험 R16).
+> - **배포 서버에는 이 공개 비밀번호를 쓰지 않는다.** WP-2가 시연 계정 비밀번호를 환경변수로 받고, 공개 비밀번호 계정을 한도 면제에서 빼고, 시연 계정의 탈퇴·비밀번호 변경을 막는다 (기획서 7.8절, `docs/점검/2026-12-04-확장계획.md` 1.11절). 그 전에는 로컬·시연 PC에서만 `demo`를 켠다.
 > - 시드는 비밀번호·상태를 처음 값으로 두므로 다시 배포해도 망가진 계정은 복구되지 않는다. 그러면 DB를 새로 만들어 다시 시드하고 ST-1 사전 분석을 다시 하거나, `users`의 `status`·`password_hash`를 SQL 해시 값으로 직접 되돌린다.
 
 | 닉네임 | 이메일 | 수준 | 역할 |
