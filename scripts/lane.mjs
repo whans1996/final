@@ -43,7 +43,7 @@ import {
   treeGitInfo,
 } from './lib/common.mjs';
 import { loadPcs } from './lib/env-check.mjs';
-import { LANES_DIR_REL, LANE_DB_GRANT, MAX_SESSIONS, laneCandidates, laneDbName, laneNameFor, lanePorts, listTrees, nextSlot, portsOf } from './lib/lanes.mjs';
+import { LANES_DIR_REL, LANE_DB_GRANT, MAX_SESSIONS, branchMergedInto, laneCandidates, laneDbName, laneNameFor, lanePorts, listTrees, nextSlot, portsOf } from './lib/lanes.mjs';
 import { nowHeadline } from './lib/peer.mjs';
 import { laneNowHeader } from './lib/records.mjs';
 import { ROADMAP_FILE, branchMatches, fetchRoadmapPrs, loadView, normalizeItemId } from './lib/roadmap.mjs';
@@ -279,7 +279,8 @@ if (cmd === 'list') {
   if (at(['status', '--porcelain']).out) die(`${rel(t.root)}에 커밋 안 한 변경이 있습니다. 그 레인 세션에서 커밋·push 하거나 /handoff 하세요`);
   g(['fetch', '--quiet', 'origin'], { timeout: 30000 });
   if (!t.branch) die(`${rel(t.root)}가 브랜치 위에 있지 않습니다 (detached). 그 레인에서 확인하세요`);
-  const merged = g(['merge-base', '--is-ancestor', t.branch, 'origin/develop']).ok;
+  // squash 머지도 머지로 본다 (조상·트리 비교·GitHub 머지 PR, #375 Codex)
+  const merged = branchMergedInto(t.branch, 'origin/develop');
   // develop에 다 들어간 브랜치는 push 여부를 볼 필요가 없다. 아니면 원격에 모두 올라가 있어야 한다 (다른 PC에서 이어 갈 수 있게)
   if (!merged) {
     const hasRemote = g(['rev-parse', '--verify', '-q', `refs/remotes/origin/${t.branch}`]).ok;
@@ -306,7 +307,7 @@ if (cmd === 'list') {
     // 갱신 줄의 브랜치 = 그 레인이 마지막으로 기록한 브랜치 (stamp가 쓴다)
     const b = /^갱신:.*브랜치: (\S+)/m.exec(readText(join(ROOT, f)) ?? '')?.[1];
     const remote = b && g(['rev-parse', '--verify', '-q', `refs/remotes/origin/${b}`]).ok;
-    const finished = !remote || g(['merge-base', '--is-ancestor', `origin/${b}`, 'origin/develop']).ok;
+    const finished = !remote || branchMergedInto(`origin/${b}`, 'origin/develop');
     if (!finished) {
       console.log(`- 남김 ${f}: ${b}에 develop 밖 커밋이 있다 (다른 PC에서 진행 중일 수 있음)`);
       continue;

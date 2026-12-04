@@ -1,10 +1,11 @@
 // 동시 세션 레인 (#372, 기획서 7.8절 18): 같은 사람이 worktree 여러 개에서 Claude 세션을 동시에 돌린다.
 // 레인 = 메인 작업 트리가 아닌 worktree 하나 (.claude/worktrees/<레인>). 레인마다 NOW 파일(NOW-<key>.<레인>.md)·포트(.harness/lane.json)를 나눈다.
 // 목록은 git을 띄우지 않고 공용 .git/worktrees를 읽는다 (상태 표시줄·세션 시작 hook이 쓴다). 순수 함수는 scripts/test/lanes.test.mjs.
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { MAIN_ROOT, laneOf, readLane, readText } from './common.mjs';
+import { MAIN_ROOT, git, laneOf, readLane, readText } from './common.mjs';
 
 /** 레인 worktree를 두는 곳 (메인 작업 트리 기준). Claude Code EnterWorktree도 이 아래만 옮겨 갈 수 있다 */
 export const LANES_DIR_REL = '.claude/worktrees';
@@ -24,6 +25,30 @@ export const portsOf = (slot) => ({ be: BASE_PORTS.be + slot, fe: BASE_PORTS.fe 
  * 뒤에 뜬 쪽이 validate에 실패한다. 그래서 레인마다 vibenote_<레인>을 쓴다 (bootRun이 createDatabaseIfNotExist로 만든다).
  * backend/build.gradle bootRun이 같은 규칙을 쓴다 (lane.json db가 있으면 그 값)
  */
+/** GitHub에서 그 브랜치(head)의 PR이 머지됐는지. gh 실패면 false */
+export function ghPrMerged(branch, cwd = MAIN_ROOT) {
+  const r = spawnSync('gh', ['pr', 'list', '--head', branch, '--state', 'merged', '--json', 'number', '--limit', '1'], { cwd, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+  try {
+    return r.status === 0 && JSON.parse(r.stdout || '[]').length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * branch의 변경이 base에 모두 들어갔는지 (lane.mjs done·prune, #375 Codex). squash 머지는 조상이 아니므로
+ * ① 조상(일반 머지) ② branch를 base에 합쳐도 base 트리가 그대로(squash 직후) ③ 그 브랜치의 PR이 GitHub에서 머지됨(squash 뒤 develop이 같은 파일을 더 고친 경우) 순으로 본다
+ */
+export function branchMergedInto(branch, base, cwd = MAIN_ROOT, { prMerged = (b) => ghPrMerged(b.replace(/^origin\//, ''), cwd) } = {}) {
+  const at = (args) => git(args, { cwd });
+  if (!at(['rev-parse', '--verify', '-q', `${branch}^{commit}`]).ok) return false;
+  if (at(['merge-base', '--is-ancestor', branch, base]).ok) return true;
+  const merged = at(['merge-tree', '--write-tree', base, branch]);
+  const baseTree = at(['rev-parse', `${base}^{tree}`]);
+  if (merged.ok && baseTree.ok && merged.out.split('\n')[0].trim() === baseTree.out.trim()) return true;
+  return Boolean(prMerged(branch));
+}
+
 export const LANE_DB_GRANT = "GRANT ALL PRIVILEGES ON `vibenote\\_%`.* TO 'vibenote'@'localhost';";
 export const laneDbName = (lane) => `vibenote_${String(lane).replace(/[^A-Za-z0-9]/g, '_')}`;
 

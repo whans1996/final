@@ -6,18 +6,20 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import referenceSources from './scripts/referenceSources.mjs'
+import { laneCookieProxy } from './scripts/laneCookie.mjs'
 
 // 동시 세션 레인(worktree, #372)이면 그 레인의 포트 (.harness/lane.json, scripts/lane.mjs). 아니면 기본 BE 8080·FE 5173
 function laneInfo() {
   try {
-    const { ports } = JSON.parse(
+    const { name, ports } = JSON.parse(
       readFileSync(new URL('../.harness/lane.json', import.meta.url), 'utf8'),
     )
-    if (Number.isInteger(ports?.be) && Number.isInteger(ports?.fe)) return { lane: true, ports }
+    if (Number.isInteger(ports?.be) && Number.isInteger(ports?.fe))
+      return { lane: true, name: String(name || 'lane'), ports }
   } catch {
     // 레인이 아니다 (메인 작업 트리)
   }
-  return { lane: false, ports: { be: 8080, fe: 5173 } }
+  return { lane: false, name: null, ports: { be: 8080, fe: 5173 } }
 }
 const LANE = laneInfo()
 const PORTS = LANE.ports
@@ -42,7 +44,8 @@ export default defineConfig({
     // 포트가 차 있으면 다음 번호로 넘어가지 않고 실패한다 (다음 번호는 다른 레인의 포트다)
     strictPort: true,
     proxy: {
-      '/api': BACKEND,
+      // 레인이면 refresh 쿠키를 레인 이름으로 바꿔 둔다: 쿠키는 포트를 가리지 않아 메인·레인 로그인이 서로 덮어쓴다 (scripts/laneCookie.mjs)
+      '/api': LANE.lane ? { target: BACKEND, ...laneCookieProxy(LANE.name) } : BACKEND,
       '/uploads': BACKEND,
     },
   },

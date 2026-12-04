@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { laneOf, laneSlug, sessionTreeFor, treeGitInfo } from '../lib/common.mjs';
-import { LANE_DB_GRANT, claudeProjectDirs, laneCandidates, laneDbName, laneNameFor, listTrees, nextSlot, portsOf, sessionsBlock } from '../lib/lanes.mjs';
+import { LANE_DB_GRANT, branchMergedInto, claudeProjectDirs, laneCandidates, laneDbName, laneNameFor, listTrees, nextSlot, portsOf, sessionsBlock } from '../lib/lanes.mjs';
 import { parseRoadmap, roadmapStatus, roadmapView } from '../lib/roadmap.mjs';
 
 // git hook(커밋 테스트 게이트) 안에서 돌면 GIT_DIR 등이 실제 저장소를 가리킨다. 임시 저장소 git이 실제 저장소를 건드리지 않게 지운다 (sync.test.mjs 상단)
@@ -76,6 +76,51 @@ test('작업 트리 목록: 메인이 맨 앞, 레인은 폴더 이름·브랜�
     mkdirSync(forged2);
     writeFileSync(join(forged2, '.git'), `gitdir: ${fake}\n`);
     assert.equal(sessionTreeFor(forged2, main), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('레인 브랜치 머지 판정: 일반 머지·squash 머지 모두 머지됨, develop 밖 변경이 남으면 아님 (#375 Codex)', () => {
+  const { dir, main } = repoWithLane();
+  try {
+    const c = (...a) => git(main, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...a);
+    const file = (name, text) => writeFileSync(join(main, name), text);
+    // squash 머지: 커밋 둘을 develop에 한 커밋으로
+    git(main, 'switch', '-q', '-c', 'feature/sq', 'develop');
+    file('a.txt', 'a1\n');
+    git(main, 'add', 'a.txt');
+    c('commit', '-q', '-m', 'a1');
+    file('b.txt', 'b\n');
+    git(main, 'add', 'b.txt');
+    c('commit', '-q', '-m', 'b');
+    git(main, 'switch', '-q', 'develop');
+    git(main, 'merge', '-q', '--squash', 'feature/sq');
+    c('commit', '-q', '-m', 'sq (#1)');
+    const noPr = { prMerged: () => false };
+    assert.equal(branchMergedInto('feature/sq', 'develop', main, noPr), true);
+    // squash 뒤 develop이 같은 파일을 더 고치면 git만으로는 판정할 수 없다 → 머지된 PR(GitHub)로 본다
+    file('a.txt', 'a2\n');
+    git(main, 'add', 'a.txt');
+    c('commit', '-q', '-m', 'a2');
+    assert.equal(branchMergedInto('feature/sq', 'develop', main, noPr), false);
+    assert.equal(branchMergedInto('feature/sq', 'develop', main, { prMerged: (b) => b === 'feature/sq' }), true);
+    // 일반 머지(조상)
+    git(main, 'switch', '-q', '-c', 'feature/ff', 'develop');
+    file('c.txt', 'c\n');
+    git(main, 'add', 'c.txt');
+    c('commit', '-q', '-m', 'c');
+    git(main, 'switch', '-q', 'develop');
+    c('merge', '-q', '--no-ff', '-m', 'Merge ff', 'feature/ff');
+    assert.equal(branchMergedInto('feature/ff', 'develop', main, noPr), true);
+    // 머지 안 된 변경이 있으면 아님
+    git(main, 'switch', '-q', '-c', 'feature/open', 'develop');
+    file('d.txt', 'd\n');
+    git(main, 'add', 'd.txt');
+    c('commit', '-q', '-m', 'd');
+    git(main, 'switch', '-q', 'develop');
+    assert.equal(branchMergedInto('feature/open', 'develop', main, noPr), false);
+    assert.equal(branchMergedInto('feature/nope', 'develop', main, noPr), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
