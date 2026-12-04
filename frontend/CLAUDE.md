@@ -51,6 +51,7 @@ src/
 - **테스트 이름에 spec의 AC 번호를 넣는다**: `it('AC3 빈 목록이면 안내 문구를 보여 준다', ...)`
 - 실제 화면 렌더링 확인은 `ui-verifier` 에이전트(`node scripts/ui-check.mjs`, Playwright)로 한다. PC마다 1회 `npx playwright install chromium`이 필요하다.
 - `vitest.config.js`는 테스트에서만 `reka-ui`를 미리 한 파일로 묶는다 (#267, 배럴 588개 파일 때문에 느린 디스크에서 첫 import가 타임아웃). include에 넣은 패키지는 `vue`를 뺀 의존성이 번들 안에 복사되므로, `@vue/*` 하위 패키지를 끌고 오는 패키지(예: `@vue/test-utils`)는 넣지 않는다. `src`에서 reka-ui가 품은 `@vueuse/*`·`@floating-ui/vue`를 직접 import하면 번들 안 복사본과 갈린다.
+- 테스트 하나의 시간 제한은 15초다 (`vitest.config.js` `testTimeout`, #278). 같은 PC에서 BE·하네스·다른 worktree 검증이 함께 돌 때 셸을 마운트하는 테스트가 기본 5초를 넘었다. 무거운 테스트는 필요한 부분만 마운트한다 (#343).
 - API 모킹 예: `http.spec.js`처럼 `http.defaults.adapter`를 바꾸거나 `vi.mock('@/api/xxx')`를 쓴다.
 
 ## 명령어 (frontend 폴더에서)

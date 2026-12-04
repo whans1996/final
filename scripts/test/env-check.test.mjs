@@ -1,7 +1,10 @@
 // 환경 점검의 외부 명령 실행 (세션 시작 3초 제한)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gitBareRow, gitUserRow, run } from '../lib/env-check.mjs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { feDepsRow, gitBareRow, gitUserRow, run } from '../lib/env-check.mjs';
 
 const node = (code) => `"${process.execPath}" -e "${code}"`;
 
@@ -48,4 +51,30 @@ test('공용 저장소가 core.bare=true로 바뀌었으면 실패로 알리고 
   // 설정 없음(빈 출력)·false는 정상
   assert.equal(gitBareRow(''), null);
   assert.equal(gitBareRow('false'), null);
+});
+
+test('FE 의존성은 node_modules 폴더만이 아니라 설치 기록과 vite 실행 파일까지 있어야 ✅다 (#241)', () => {
+  const fe = mkdtempSync(join(tmpdir(), 'vn-fe-'));
+  try {
+    const nm = join(fe, 'node_modules');
+    assert.equal(feDepsRow(fe).status, 'warn');
+    assert.match(feDepsRow(fe).detail, /없음 → cd frontend && npm ci/);
+    // js-ssafy 사례: 폴더는 있는데 패키지 몇 개만 있고 .bin·vite가 없다 (설치가 중간에 끊김)
+    mkdirSync(join(nm, 'vue'), { recursive: true });
+    let row = feDepsRow(fe);
+    assert.equal(row.status, 'warn');
+    assert.match(row.detail, /설치 불완전/);
+    assert.match(row.detail, /npm ci/);
+    writeFileSync(join(nm, '.package-lock.json'), '{}');
+    mkdirSync(join(nm, 'vite'), { recursive: true });
+    writeFileSync(join(nm, 'vite', 'package.json'), '{}');
+    assert.equal(feDepsRow(fe).status, 'warn', '.bin/vite가 없으면 build가 실패한다');
+    mkdirSync(join(nm, '.bin'), { recursive: true });
+    writeFileSync(join(nm, '.bin', process.platform === 'win32' ? 'vite.cmd' : 'vite'), '');
+    row = feDepsRow(fe);
+    assert.equal(row.status, 'ok');
+    assert.equal(row.item, 'FE 의존성');
+  } finally {
+    rmSync(fe, { recursive: true, force: true });
+  }
 });

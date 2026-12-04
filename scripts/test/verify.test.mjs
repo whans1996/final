@@ -20,6 +20,17 @@ test('HP-4 AC1: be 외 영역·--staged·패턴 없는 --tests는 사용법 오�
   }
 });
 
+test('#302: harness --tests는 그 테스트 파일만 돌고 검증 기록을 남기지 않는다 (pre-push 하네스 데이터 push)', () => {
+  const p = parseVerifyArgs(['harness', '--tests', 'scripts/test/roadmap.test.mjs', '--tests', 'scripts/test/common.test.mjs']);
+  assert.equal(p.error, null);
+  assert.deepEqual(p.targets, ['harness']);
+  assert.deepEqual(p.tests, ['scripts/test/roadmap.test.mjs', 'scripts/test/common.test.mjs']);
+  assert.equal(p.record, false);
+  // be와 harness를 섞거나 하네스 테스트 파일이 아닌 것은 사용법 오류
+  assert.match(parseVerifyArgs(['harness', '--tests', 'RoadmapTest']).error || '', /--tests/);
+  assert.match(parseVerifyArgs(['be', '--tests', 'scripts/test/roadmap.test.mjs']).error || '', /--tests/);
+});
+
 test('HP-4 AC1: --tests 없는 기존 사용법은 그대로 (기본 be·fe·seed, 전체 검증만 기록)', () => {
   assert.deepEqual(parseVerifyArgs([]), { targets: ['be', 'fe', 'seed'], tests: [], fix: false, staged: false, record: true, error: null });
   assert.deepEqual(parseVerifyArgs(['all', 'harness']).targets, ['harness', 'be', 'fe', 'seed']);

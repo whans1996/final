@@ -173,7 +173,53 @@ test('pre-push: wip는 건너뛰고, 같은 커밋을 이미 통과한 영역은
     skip: null,
     targets: ['fe'],
     cached: ['be'],
+    harnessData: [],
   });
+});
+
+test('pre-push: 통과 기록 뒤로 어느 영역도 읽지 않는 문서만 바뀌었으면 다시 돌리지 않는다 (#302 A)', () => {
+  const files = ['backend/src/main/java/A.java', 'frontend/src/A.vue', 'docs/결정로그.md'];
+  // 전체 검증(sha v1) 뒤 결정로그·산출물만 고친 커밋을 push: 같은 내용을 통과했으니 다시 돌지 않는다
+  const diffs = { v1: ['docs/결정로그.md', 'docs/산출물/04-WBS.md'], v0: ['frontend/src/A.vue', 'docs/결정로그.md'] };
+  const changedSince = (from) => diffs[from] ?? null;
+  assert.deepEqual(prePushPlan({ tipSubject: 'docs(F-08): x', files, sha: 'v2', verified: { be: 'v1', fe: 'v0' }, changedSince }), {
+    skip: null,
+    targets: ['fe'],
+    cached: ['be'],
+    harnessData: [],
+  });
+  // 비교할 수 없으면(null: 다른 PC의 커밋 등) 다시 돈다
+  assert.deepEqual(prePushPlan({ tipSubject: 'feat(F-08): x', files, sha: 'v2', verified: { be: 'gone', fe: 'gone' }, changedSince }).targets, ['be', 'fe']);
+  // 다른 영역의 코드만 바뀌어도 재사용하지 않는다: 영역 규칙(areasOf)보다 테스트가 읽는 파일이 넓다 (reviewer 반드시 1)
+  //  하네스 테스트(seed-ncs)는 backend의 category-defaults.json을, BE NcsUnitSeedTest는 data/ncs를 읽는다
+  const plan = (changed, area) =>
+    prePushPlan({ tipSubject: 'x(y): z', files: ['scripts/lib/seed.mjs', 'backend/src/main/java/A.java'], sha: 'v2', verified: { [area]: 'v1' }, changedSince: () => changed }).cached;
+  assert.deepEqual(plan(['backend/src/main/resources/ncs/category-defaults.json'], 'harness'), []);
+  assert.deepEqual(plan(['data/ncs/ncs-units.json'], 'be'), []);
+  assert.deepEqual(plan(['scripts/test/fixtures/ncs-pages.json'], 'harness'), []);
+  assert.deepEqual(plan(['CLAUDE.md'], 'harness'), []);
+  assert.deepEqual(plan(['.claude/skills/handoff/SKILL.md'], 'harness'), []);
+  // 하네스가 읽는 문서(로드맵·NOW)와 API 명세는 문서여도 재사용하지 않는다
+  assert.deepEqual(plan(['docs/로드맵.md'], 'harness'), []);
+  assert.deepEqual(plan(['docs/api/openapi.json'], 'be'), []);
+  assert.deepEqual(plan(['docs/결정로그.md'], 'harness'), ['harness']);
+});
+
+test('pre-push: 하네스 데이터 문서만 바뀐 push는 관련 하네스 테스트만 돈다 (#302 B)', () => {
+  const plan = prePushPlan({ tipSubject: 'docs(HP-6a): 로드맵', files: ['docs/로드맵.md', 'docs/handoff/NOW-dh.md', 'docs/a.md'], sha: 'x' });
+  assert.deepEqual(plan.targets, ['harness']);
+  assert.deepEqual(plan.harnessData, ['docs/로드맵.md', 'docs/handoff/NOW-dh.md']);
+  // 하네스 스크립트가 하나라도 바뀌면 전체를 돈다
+  assert.deepEqual(prePushPlan({ tipSubject: 'chore(harness): x', files: ['docs/로드맵.md', 'scripts/lib/roadmap.mjs'], sha: 'x' }).harnessData, []);
+  // 설정 파일(settings·pcs.json·CI·CODEOWNERS·verifier.md)은 여러 테스트가 실제 내용을 읽으므로 전체를 돈다 (reviewer 권장 2)
+  for (const f of ['.claude/settings.json', 'scripts/lib/pcs.json', '.github/workflows/ci.yml', '.github/CODEOWNERS', '.claude/agents/verifier.md']) {
+    assert.deepEqual(prePushPlan({ tipSubject: 'chore(harness): x', files: ['docs/로드맵.md', f], sha: 'x' }).harnessData, [], f);
+  }
+  // 관련 테스트는 커밋 hook과 같은 규칙으로 고른다
+  assert.deepEqual(relatedHarnessTests(plan.harnessData, ['scripts/test/roadmap.test.mjs', 'scripts/test/common.test.mjs', 'scripts/test/x.test.mjs'], () => ''), [
+    'scripts/test/common.test.mjs',
+    'scripts/test/roadmap.test.mjs',
+  ]);
 });
 
 test('pre-push: main·develop으로 가는 push(삭제 포함)는 사람이든 Claude든 거부한다', () => {

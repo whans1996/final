@@ -32,7 +32,15 @@ const NOW_BODY = [
 
 const temps = [];
 after(() => {
-  for (const d of temps) rmSync(d, { recursive: true, force: true });
+  // hook이 띄운 외부 명령(멈춘 Docker의 docker info 등)이 아직 이 폴더를 쥐고 있으면 Windows에서 EPERM이 난다.
+  // 정리 실패는 테스트 결과가 아니므로 몇 번 다시 해 보고 남긴다 (HP-6a, #278 계열)
+  for (const d of temps) {
+    try {
+      rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    } catch {
+      // OS 임시 폴더라 다음 정리 때 지워진다
+    }
+  }
 });
 
 const run = (cmd, args, cwd) => spawnSync(cmd, args, { cwd, encoding: 'utf8', windowsHide: true });

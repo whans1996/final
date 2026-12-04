@@ -13,6 +13,15 @@ import org.junit.jupiter.api.Test;
  */
 class SecretRedactorTest {
 
+    /**
+     * 선형 시간 테스트의 제한. 평소 0.1~0.3초라 느린 PC·부하(전체 검증이 평소의 4배 넘게 걸림)에서도 넘지 않게 넉넉히 잡는다 (#278). 잡으려는
+     * 회귀(ReDoS·위치 변환 2차 시간)는 아래 입력 크기에서 이 제한을 훨씬 넘는다.
+     */
+    private static final Duration LINEAR_LIMIT = Duration.ofSeconds(10);
+
+    /** 짧은 값 개수. 2차 시간이면 처리량이 개수의 제곱으로 늘어 LINEAR_LIMIT을 넘도록 키웠다 (#278, 4만 → 12만). */
+    private static final int MANY = 120_000;
+
     private static final String GOOGLE = "AIza" + "a".repeat(35);
     private static final String OPENAI = "sk-" + "b".repeat(24);
     private static final String GHP = "ghp_" + "c".repeat(36);
@@ -388,14 +397,14 @@ class SecretRedactorTest {
 
         String redacted =
                 assertTimeoutPreemptively(
-                        Duration.ofSeconds(2),
+                        LINEAR_LIMIT,
                         () -> SecretRedactor.redact("application.yml", line + "\npassword: x"));
 
         assertThat(redacted).isEqualTo(line + "\npassword: [REDACTED]");
 
         String flow = "a: {password: " + "${\"".repeat(200_000);
         assertTimeoutPreemptively(
-                Duration.ofSeconds(2), () -> SecretRedactor.redact("application.yml", flow));
+                LINEAR_LIMIT, () -> SecretRedactor.redact("application.yml", flow));
     }
 
     @Test
@@ -538,13 +547,13 @@ class SecretRedactorTest {
     void 이슈16_짧은_값이_아주_많아도_선형_시간에_모두_가린다() {
         String yml =
                 "key:\n"
-                        + IntStream.range(0, 40_000)
+                        + IntStream.range(0, MANY)
                                 .mapToObj(i -> "  - abc")
                                 .collect(Collectors.joining("\n"));
 
         String redacted =
                 assertTimeoutPreemptively(
-                        Duration.ofSeconds(3), () -> SecretRedactor.redact("application.yml", yml));
+                        LINEAR_LIMIT, () -> SecretRedactor.redact("application.yml", yml));
 
         assertThat(redacted).doesNotContain("abc").startsWith("key:\n  - [REDACTED]\n");
     }
@@ -569,16 +578,16 @@ class SecretRedactorTest {
     void 이슈16_값_하나에_짧은_토큰이_아주_많아도_선형_시간에_모두_가린다() {
         String yml =
                 "key:\n  value: \""
-                        + IntStream.range(0, 40_000)
-                                .mapToObj(i -> String.format("t%05d", i))
+                        + IntStream.range(0, MANY)
+                                .mapToObj(i -> String.format("t%06d", i))
                                 .collect(Collectors.joining(" "))
                         + "\"";
 
         String redacted =
                 assertTimeoutPreemptively(
-                        Duration.ofSeconds(3), () -> SecretRedactor.redact("application.yml", yml));
+                        LINEAR_LIMIT, () -> SecretRedactor.redact("application.yml", yml));
 
-        assertThat(redacted).doesNotContain("t00000", "t39999");
+        assertThat(redacted).doesNotContain("t000000", "t119999");
     }
 
     @Test
