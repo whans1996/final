@@ -20,7 +20,7 @@ const toneClass = computed(() => METHOD_TONES[props.method] ?? 'bg-text-muted')
 
 <template>
   <span
-    class="inline-block min-w-[4.2em] rounded-sm px-2 text-center text-xs font-bold text-on-solid"
+    class="inline-block min-w-[4.2em] whitespace-nowrap rounded-sm px-2 text-center text-xs font-bold text-on-solid"
     :class="toneClass"
     :data-method="method"
     >{{ method }}</span
