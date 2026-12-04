@@ -1,11 +1,14 @@
 // verify.mjs의 인자 해석과 검증 기록 판정. git·파일 호출 없이 계산하는 부분이다 (scripts/test/verify.test.mjs).
 
-const USAGE_TESTS = '--tests는 be에만 쓰고 --staged와 함께 쓰지 않는다: node scripts/verify.mjs be --tests <패턴> [--tests <패턴>…]';
+const USAGE_TESTS =
+  '--tests는 be(Gradle 패턴)나 harness(scripts/test/*.test.mjs 파일) 하나에만 쓰고 --staged와 함께 쓰지 않는다: node scripts/verify.mjs be --tests <패턴> [--tests <패턴>…]';
+const HARNESS_TEST_RE = /^scripts\/test\/[\w.-]+\.test\.mjs$/;
 
 /**
  * verify.mjs 인자 → { targets, tests, fix, staged, record, error }.
  * - 영역이 없거나 all이면 be·fe·seed를 더한다. --tests만 주면 be
  * - --tests <패턴>(또는 --tests=<패턴>)은 여러 번 줄 수 있고 be 전용이다 (H-9: verifier가 gradlew를 직접 불러 잠금을 우회하지 않게)
+ *   harness 하나와 함께면 scripts/test/*.test.mjs 파일만 돈다 (#302: pre-push가 하네스 데이터 문서만 바뀐 push에서 쓴다)
  * - record: 전체 검증만 .harness/verified.json에 남긴다 (--staged·--fix·--tests는 일부만 본다)
  */
 export function parseVerifyArgs(args) {
@@ -26,7 +29,9 @@ export function parseVerifyArgs(args) {
   }
   if (tests.length || error) {
     if (!targets.length) targets.push('be');
-    if (targets.some((t) => t !== 'be') || staged) error = USAGE_TESTS;
+    const harness = targets.length === 1 && targets[0] === 'harness' && tests.every((t) => HARNESS_TEST_RE.test(t));
+    if (!harness && (targets.some((t) => t !== 'be') || tests.some((t) => HARNESS_TEST_RE.test(t)))) error = USAGE_TESTS;
+    if (staged) error = USAGE_TESTS;
     return { targets, tests, fix, staged, record: false, error };
   }
   const resolved = staged || (targets.length && !targets.includes('all')) ? targets : [...new Set([...targets.filter((t) => t !== 'all'), 'be', 'fe', 'seed'])];

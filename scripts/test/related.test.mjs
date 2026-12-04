@@ -173,7 +173,41 @@ test('pre-push: wip는 건너뛰고, 같은 커밋을 이미 통과한 영역은
     skip: null,
     targets: ['fe'],
     cached: ['be'],
+    harnessData: [],
   });
+});
+
+test('pre-push: 통과 기록 뒤로 그 영역 파일이 바뀌지 않았으면 다시 돌리지 않는다 (#302 A)', () => {
+  const files = ['backend/src/main/java/A.java', 'frontend/src/A.vue', 'docs/결정로그.md'];
+  // 전체 검증(sha v1) 뒤 문서·FE만 고친 커밋을 push: BE는 v1과 같은 내용이라 다시 돌지 않는다
+  const diffs = { v1: ['frontend/src/A.vue', 'docs/결정로그.md'], v0: ['backend/src/main/java/A.java'] };
+  const changedSince = (from) => diffs[from] ?? null;
+  assert.deepEqual(prePushPlan({ tipSubject: 'docs(F-08): x', files, sha: 'v2', verified: { be: 'v1', fe: 'v1' }, changedSince }), {
+    skip: null,
+    targets: ['fe'],
+    cached: ['be'],
+    harnessData: [],
+  });
+  // 기록 뒤 그 영역이 바뀌었거나(v0), 비교할 수 없으면(null: 다른 PC의 커밋 등) 다시 돈다
+  assert.deepEqual(prePushPlan({ tipSubject: 'feat(F-08): x', files, sha: 'v2', verified: { be: 'v0', fe: 'gone' }, changedSince }).targets, ['be', 'fe']);
+  // 시드 카드는 be 영역이기도 하다: 카드만 바뀌었어도 be를 다시 돈다
+  assert.deepEqual(
+    prePushPlan({ tipSubject: 'feat(K-3): x', files: ['data/seed/a.json'], sha: 'v2', verified: { be: 'v1' }, changedSince: () => ['data/seed/a.json'] }).cached,
+    [],
+  );
+});
+
+test('pre-push: 하네스 데이터 문서만 바뀐 push는 관련 하네스 테스트만 돈다 (#302 B)', () => {
+  const plan = prePushPlan({ tipSubject: 'docs(HP-6a): 로드맵', files: ['docs/로드맵.md', 'docs/handoff/NOW-dh.md', 'docs/a.md'], sha: 'x' });
+  assert.deepEqual(plan.targets, ['harness']);
+  assert.deepEqual(plan.harnessData, ['docs/로드맵.md', 'docs/handoff/NOW-dh.md']);
+  // 하네스 스크립트가 하나라도 바뀌면 전체를 돈다
+  assert.deepEqual(prePushPlan({ tipSubject: 'chore(harness): x', files: ['docs/로드맵.md', 'scripts/lib/roadmap.mjs'], sha: 'x' }).harnessData, []);
+  // 관련 테스트는 커밋 hook과 같은 규칙으로 고른다
+  assert.deepEqual(relatedHarnessTests(plan.harnessData, ['scripts/test/roadmap.test.mjs', 'scripts/test/common.test.mjs', 'scripts/test/x.test.mjs'], () => ''), [
+    'scripts/test/common.test.mjs',
+    'scripts/test/roadmap.test.mjs',
+  ]);
 });
 
 test('pre-push: main·develop으로 가는 push(삭제 포함)는 사람이든 Claude든 거부한다', () => {

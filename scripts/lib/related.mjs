@@ -144,13 +144,25 @@ export function relatedHarnessTests(files, testFiles, readTest) {
  * pre-push에서 돌릴 verify 대상.
  * - tip 커밋이 wip면 건너뛴다 (교대 push, handoff.mjs)
  * - files: 이번 push로 바뀐 파일 중 develop과 내용이 다른 것 (develop을 합쳐 들어온 상대 변경은 상대 PR·CI가 검사했다)
- * - verified[영역] === sha면 같은 커밋을 깨끗한 작업 트리에서 이미 통과했으므로 다시 돌리지 않는다 (verify.mjs가 남김)
+ * - verified[영역]은 그 영역을 깨끗한 작업 트리에서 마지막으로 통과한 커밋이다 (verify.mjs가 남김). 그 커밋이 sha이거나,
+ *   그 커밋과 sha 사이에 바뀐 파일(changedSince)이 그 영역에 들지 않으면 같은 내용을 통과한 것이라 다시 돌리지 않는다 (#302 A).
+ *   changedSince(from)는 from..sha에서 바뀐 파일, 비교할 수 없으면(커밋이 없음 등) null
+ * - harnessData: 하네스 영역이 하네스가 읽는 문서·설정(로드맵·NOW 등)만으로 걸렸으면 그 파일들. pre-push는 관련 테스트만 돈다 (#302 B)
  */
-export function prePushPlan({ tipSubject, files, verified = {}, sha }) {
-  if (/^wip\(/.test(tipSubject || '')) return { skip: 'wip', targets: [], cached: [] };
+export function prePushPlan({ tipSubject, files, verified = {}, sha, changedSince = () => null }) {
+  if (/^wip\(/.test(tipSubject || '')) return { skip: 'wip', targets: [], cached: [], harnessData: [] };
   const areas = areasOf(files);
-  const cached = areas.filter((a) => sha && verified[a] === sha);
-  return { skip: areas.length ? null : 'none', targets: areas.filter((a) => !cached.includes(a)), cached };
+  const unchangedSince = (a) => {
+    if (!verified[a]) return false;
+    if (verified[a] === sha) return true;
+    const changed = changedSince(verified[a]);
+    return Array.isArray(changed) && !areasOf(changed).includes(a);
+  };
+  const cached = sha ? areas.filter(unchangedSince) : [];
+  const targets = areas.filter((a) => !cached.includes(a));
+  const harnessFiles = files.filter(isHarness);
+  const harnessData = targets.includes('harness') && harnessFiles.every((f) => Object.hasOwn(HARNESS_DATA, f)) ? harnessFiles : [];
+  return { skip: areas.length ? null : 'none', targets, cached, harnessData };
 }
 
 /**

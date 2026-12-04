@@ -4,6 +4,7 @@
 //
 // 사용법: node scripts/verify.mjs [be|fe|harness|seed|all] [--fix] [--staged]
 //        node scripts/verify.mjs be --tests <패턴> [--tests <패턴>…]
+//        node scripts/verify.mjs harness --tests scripts/test/<이름>.test.mjs [--tests …]  (pre-push가 하네스 데이터 문서만 바뀐 push에 쓴다, #302)
 //   be       backend: (spotlessCheck | --fix면 spotlessApply) → test (시드 예제 검사 제외)
 //   fe       frontend: lint → test:unit/test (--run) → build
 //   harness  scripts/test 단위 테스트
@@ -215,6 +216,8 @@ function verifyFrontendStaged(dir) {
 function verifyHarness() {
   const testFiles = listFiles(join(ROOT, 'scripts', 'test'), /\.test\.mjs$/);
   if (!testFiles.length) return skip('harness', 'scripts/test 없음');
+  // harness --tests: pre-push가 하네스 데이터 문서만 바뀐 push에서 관련 테스트만 돈다 (#302)
+  if (testFilters.length) return void run('harness', `관련 테스트 ${testFilters.length}개`, `node --test ${testFilters.join(' ')}`, ROOT);
   if (!staged) return void run('harness', 'test', `node --test "scripts/test/*.test.mjs"`, ROOT);
   const picked = relatedHarnessTests(stagedFiles, testFiles, (p) => readFileSync(join(ROOT, p), 'utf8'));
   if (!picked.length) return skip('harness', '관련 단위 테스트 없음 (전체는 pre-push)');
