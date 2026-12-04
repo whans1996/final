@@ -128,10 +128,11 @@ H3(직무별 강조 설명)은 H1(희망 직무 선택, WP-8 12/09)이 있어야
 - 응답 `202`
 
 ```json
-{ "level": "SENIOR", "status": "RUNNING", "doneUnits": 0, "failedUnits": 0, "totalUnits": 12,
+{ "level": "SENIOR", "status": "PENDING", "doneUnits": 0, "failedUnits": 0, "totalUnits": 12,
   "errorCode": null, "requestedAt": "2026-12-05T10:00:00+09:00", "finishedAt": null }
 ```
 
+- 접수 직후는 늘 `PENDING`이고 작업이 시작되면 `RUNNING`이 된다 (다시 요청해도 PENDING부터)
 - 에러: AC10 순서 (401 / 404 `ANALYSIS_404` / 400 `COMMON_400` / 409 `ANALYSIS_014`·`ANALYSIS_015`·`ANALYSIS_016` / 429 `ANALYSIS_429`)
 
 ### `DELETE /api/analyses/{id}/levels/{level}` (PR①)
@@ -173,21 +174,22 @@ H3(직무별 강조 설명)은 H1(희망 직무 선택, WP-8 12/09)이 있어야
     "summary": { "text": "읽기·쓰기 서비스를 나눠 조회를 화면에 맞췄습니다.", "edited": false, "aiText": null, "memo": null, "myReport": null },
     "layers": [ { "layer": "service", "role": "트랜잭션 경계와 규칙 검사" } ],
     "readingOrder": [ { "path": "src/main/java/com/example/todo/TodoController.java", "reason": "요청 입구" } ],
-    "metaphor": null
+    "metaphor": null  // PR② F2(AC15)에서 더한다. PR①에는 없다
   },
   "files": [
-    { "fileId": 12, "path": "src/main/java/com/example/todo/TodoService.java", "role": "service",
+    { "fileId": 12, "path": "src/main/java/com/example/todo/TodoService.java", "layer": "service", "role": "트랜잭션 경계",
       "summary": { "text": "…", "edited": true, "aiText": "…", "memo": "면접에서 이 문장 쓰기", "myReport": null },
       "whyThisWay": { "text": "…" }, "commonMisconception": null }
   ],
   "flows": [
     { "flowId": 3, "endpoint": "POST /api/todos", "summary": { "text": "…" },
-      "steps": [ { "layer": "controller", "path": "…/TodoController.java", "symbol": "create", "title": "요청 받기",
+      "steps": [ { "no": 1, "layer": "controller", "fileId": 11, "path": "…/TodoController.java", "symbol": "create", "title": "요청 받기",
                    "description": { "text": "…" } } ] }
   ]
 }
 ```
 
+- 파일 `layer`, 단계 `no`·`fileId`(선별 밖·못 찾은 파일이면 null)는 원래 파일·흐름 값이다 (FE가 파일 탭 링크·단계 맞추기에 쓴다, 구현 때 더함)
 - `overview.layers`·`readingOrder`·`techStack`·`apis`는 고치기·신고 대상이 아니다. 개요의 `techStack`·`apis`는 수준과 무관하므로 원래 개요 값을 쓰고 이 응답에는 넣지 않는다 (FE는 상세 응답 값을 쓴다)
 - 에러: 400 `COMMON_400`(level 형식), 404 `ANALYSIS_404`
 
