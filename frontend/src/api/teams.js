@@ -13,7 +13,7 @@ export const INVITE_CODE_LENGTH = 8
  * @typedef {{ userId: number, nickname: string, level: string, role: TeamRole, joinedAt: string }} TeamMember
  * @typedef {{ id: number, name: string, description: string | null, myRole: TeamRole,
  *   inviteCode: string | null, memberCount: number, maxMembers: number, createdAt: string,
- *   members: TeamMember[] }} TeamDetail
+ *   members: TeamMember[], myShareLevel: ShareLevel }} TeamDetail (myShareLevel: WP-1 내 공개 수준, ShareLevel은 아래)
  */
 
 /** 내가 가입한 시각 최신순, 최대 5개. @returns {Promise<MyTeam[]>} */

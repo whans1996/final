@@ -265,7 +265,9 @@ async function remove() {
             class="flex flex-wrap items-baseline gap-x-2 rounded-sm bg-bg px-2 py-1"
             :data-preview-file="file.fileId"
           >
-            <span class="text-xs text-text-muted">{{ layerLabel(file.layer) }}</span>
+            <span v-if="file.layer" class="text-xs text-text-muted">{{
+              layerLabel(file.layer)
+            }}</span>
             <FilePath class="min-w-0 wrap-anywhere" :path="file.path" />
             <span v-if="file.redactedCount > 0" class="text-xs font-semibold text-warning">
               가린 값 {{ file.redactedCount }}개

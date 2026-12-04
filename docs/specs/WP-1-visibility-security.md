@@ -307,10 +307,10 @@ CREATE TABLE analysis_share_links (
 - [x] BE 구현 (green): prod 프로필·가드, 공개 GET·`AnalysisViewer`, 선별 파일 제한, 미리보기, 참여·공개 수준
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, 새 에러 코드 없음 확인
-- [ ] contract-checker 통과
+- [x] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (ERD 03, 요구사항 01)
+- [x] 산출물 반영 (ERD 03, 요구사항 01)
 - [ ] PR CI 초록, `Roadmap: WP-1`, `Refs #356`, @JoonseobKim 멘션(공통 파일)
 
 **PR②**
