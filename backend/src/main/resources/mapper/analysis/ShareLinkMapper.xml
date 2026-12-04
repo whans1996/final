@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-1 P11 비밀 링크 (docs/specs/WP-1-visibility-security.md AC16~AC18). 토큰 원문은 다루지 않고 SHA-256 hex만 비교한다 -->
+<mapper namespace="com.vibenote.analysis.share.ShareLinkMapper">
+
+    <resultMap id="row" type="com.vibenote.analysis.share.ShareLinkMapper$ShareLinkRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+            <arg column="revoked_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="target" type="com.vibenote.analysis.share.ShareLinkMapper$ShareLinkTarget">
+        <constructor>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="lockOwnedStatus" resultType="string">
+        SELECT status FROM analyses
+        WHERE id = #{analysisId} AND user_id = #{userId} AND deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
+    <select id="countActive" resultType="int">
+        SELECT COUNT(*) FROM analysis_share_links
+        WHERE analysis_id = #{analysisId} AND revoked_at IS NULL AND expires_at &gt; #{now}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO analysis_share_links (analysis_id, token_hash, expires_at, created_at)
+        VALUES (#{analysisId}, #{tokenHash}, #{expiresAt}, #{createdAt})
+    </insert>
+
+    <!-- idx_analysis_share_links_analysis(analysis_id, created_at) -->
+    <select id="findByAnalysis" resultMap="row">
+        SELECT id, created_at, expires_at, revoked_at FROM analysis_share_links
+        WHERE analysis_id = #{analysisId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="existsInAnalysis" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM analysis_share_links WHERE id = #{linkId} AND analysis_id = #{analysisId})
+    </select>
+
+    <update id="revoke">
+        UPDATE analysis_share_links SET revoked_at = #{now}
+        WHERE id = #{linkId} AND analysis_id = #{analysisId} AND revoked_at IS NULL
+    </update>
+
+    <!-- AnalysisMapper "viewable"의 링크 분기와 같은 조건 (AC18) -->
+    <select id="findActiveTarget" resultMap="target">
+        SELECT l.analysis_id, l.expires_at
+        FROM analysis_share_links l
+        JOIN analyses a ON a.id = l.analysis_id
+        WHERE l.token_hash = #{tokenHash} AND l.revoked_at IS NULL AND l.expires_at &gt; #{now}
+          AND a.deleted_at IS NULL AND a.status = 'DONE'
+          AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE')
+    </select>
+</mapper>

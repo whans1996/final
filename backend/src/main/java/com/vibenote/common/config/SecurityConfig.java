@@ -64,6 +64,7 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}/concepts",
         "/api/analyses/{id:\\d+}/flows",
         "/api/analyses/{id:\\d+}/structure",
+        "/api/share-links/current", // WP-1 P11 비밀 링크 확인. 토큰은 X-Share-Token 헤더로만 받는다
 
         // ── CONCEPT (B F-09~12) ──
         "/api/concepts",

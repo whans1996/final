@@ -198,6 +198,19 @@ describe('AnalysisListView 공개 배지·메모 (F-19 AC15)', () => {
     expect(priv.find('[data-section="memo"]').exists()).toBe(false)
   })
 
+  it('WP-1 AC15 상세에서 공개 여부를 바꾸고 목록으로 돌아오면 새로고침 없이 다시 불러 배지가 바뀌어 있다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValueOnce(page([item({ id: 1, isPublic: false })]))
+    const first = await mountList()
+    expect(first.wrapper.find('[data-badge="public"]').exists()).toBe(false)
+    first.wrapper.unmount() // 상세로 이동
+
+    analysesApi.fetchAnalyses.mockResolvedValueOnce(page([item({ id: 1, isPublic: true })]))
+    const back = await mountList() // 목록으로 돌아옴
+
+    expect(analysesApi.fetchAnalyses).toHaveBeenCalledTimes(2)
+    expect(back.wrapper.find('[data-badge="public"]').text()).toBe('공개')
+  })
+
   it('AC15 제목이 없으면 프로젝트 이름, 그것도 없으면 "제목 없는 분석"을 보여 준다', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue(
       page([

@@ -101,7 +101,9 @@ class UserStatsApiTest extends UserTestSupport {
         reviewPlan(me, aop, "TODO", 0);
         reviewPlan(other, tx, "DONE", 0);
 
-        mockMvc.perform(get("/api/users/{id}/stats", me))
+        mockMvc.perform(
+                        get("/api/users/{id}/stats", me)
+                                .header("Authorization", bearer(me))) // 본인 요청 (WP-1 AC21)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.analysisCount").value(1))
                 .andExpect(jsonPath("$.learnedConceptCount").value(2))
@@ -115,7 +117,9 @@ class UserStatsApiTest extends UserTestSupport {
                 insert("INSERT INTO quizzes (analysis_id) VALUES (?)", analysis(me, "DONE", false));
         attempt(quiz, me, 0, 0);
 
-        mockMvc.perform(get("/api/users/{id}/stats", me))
+        mockMvc.perform(
+                        get("/api/users/{id}/stats", me)
+                                .header("Authorization", bearer(me))) // 본인 요청 (WP-1 AC21)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.analysisCount").value(1))
                 .andExpect(jsonPath("$.quizAccuracy").isEmpty());
@@ -125,7 +129,9 @@ class UserStatsApiTest extends UserTestSupport {
     void AC3_기록이_없으면_0_0_null() throws Exception {
         long me = createUser("user@example.com", "코딩초보");
 
-        mockMvc.perform(get("/api/users/{id}/stats", me))
+        mockMvc.perform(
+                        get("/api/users/{id}/stats", me)
+                                .header("Authorization", bearer(me))) // 본인 요청 (WP-1 AC21)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.analysisCount").value(0))
                 .andExpect(jsonPath("$.learnedConceptCount").value(0))
@@ -142,5 +148,26 @@ class UserStatsApiTest extends UserTestSupport {
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("USER_404"));
         }
+    }
+
+    @Test
+    void AC21_남과_비회원에게_분석_수는_공개_완료_분석만_본인은_전부() throws Exception {
+        // WP-1 AC21 (V3): 본인은 F-03 AC3 정의 그대로, 남·비회원에게는 공개 분석만
+        long me = createUser("user@example.com", "코딩초보");
+        long other = createUser("other@example.com", "다른사람");
+        long pub1 = analysis(me, "DONE", false);
+        long pub2 = analysis(me, "DONE", false);
+        analysis(me, "DONE", false); // 비공개
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id IN (?, ?)", pub1, pub2);
+
+        mockMvc.perform(get("/api/users/{id}/stats", me).header("Authorization", bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.analysisCount").value(3));
+        mockMvc.perform(get("/api/users/{id}/stats", me).header("Authorization", bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.analysisCount").value(2));
+        mockMvc.perform(get("/api/users/{id}/stats", me))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.analysisCount").value(2));
     }
 }

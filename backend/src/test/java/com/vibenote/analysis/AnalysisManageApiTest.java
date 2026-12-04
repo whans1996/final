@@ -304,7 +304,7 @@ class AnalysisManageApiTest extends AnalysisTestSupport {
         mockMvc.perform(get("/api/feed").header(HttpHeaders.AUTHORIZATION, bearer(f)))
                 .andExpect(jsonPath("$.items[*].target.id", not(hasItem((int) id))));
         mockMvc.perform(get("/api/posts/{id}", post).header(HttpHeaders.AUTHORIZATION, bearer(f)))
-                .andExpect(jsonPath("$.analysis.id").value(id))
+                .andExpect(jsonPath("$.analysis.id").value(nullValue())) // WP-1 AC22 (V4)
                 .andExpect(jsonPath("$.analysis.viewable").value(false));
         // 일일 한도는 돌아오지 않는다 (countRequestedSince는 삭제 행도 센다)
         assertThat(

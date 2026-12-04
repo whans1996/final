@@ -117,9 +117,13 @@ public interface AnalysisMapper {
 
     /**
      * 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. userId가 null(비회원)이면 공개 분석만
-     * (WP-1 AC4).
+     * (WP-1 AC4). shareTokenHash가 활성(now 기준 만료·취소 안 됨) 비밀 링크와 맞으면 비공개여도 공개 분석과 같은 조건으로 본다 (AC18).
      */
-    Optional<Analysis> findViewable(@Param("id") long id, @Param("userId") Long userId);
+    Optional<Analysis> findViewable(
+            @Param("id") long id,
+            @Param("userId") Long userId,
+            @Param("shareTokenHash") String shareTokenHash,
+            @Param("now") LocalDateTime now);
 
     /** WP-1 AC7 공개 전 미리보기의 선별 파일 한 줄. redactedCount는 내용 속 marker 수. */
     record PreviewFileRow(long id, String path, String layer, int redactedCount) {}
@@ -135,7 +139,11 @@ public interface AnalysisMapper {
     AnalysisStatusCounts findStatusCounts(@Param("id") long id);
 
     /** 볼 수 있는 분석 + overview + 파일 수 (F-06 AC9) + 주인 닉네임 (F-19 AC9). */
-    Optional<AnalysisDetail> findViewableDetail(@Param("id") long id, @Param("userId") Long userId);
+    Optional<AnalysisDetail> findViewableDetail(
+            @Param("id") long id,
+            @Param("userId") Long userId,
+            @Param("shareTokenHash") String shareTokenHash,
+            @Param("now") LocalDateTime now);
 
     /** 내 미삭제 분석의 제목·메모를 바꾼다 (F-19 AC1). 바꾼 행 수. */
     int updateInfo(

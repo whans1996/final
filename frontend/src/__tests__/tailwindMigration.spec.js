@@ -45,6 +45,7 @@ const sources = import.meta.glob(
     '../layouts/AdminLayout.vue',
     '../views/admin/AdminHomeView.vue',
     '../views/NotFoundView.vue',
+    '../views/SharedLinkView.vue',
     '../views/admin/challenge/AdminChallengeListView.vue',
     '../views/admin/challenge/AdminChallengeEditView.vue',
     '../components/challenge/admin/AdminChallengeForm.vue',
@@ -55,6 +56,7 @@ const sources = import.meta.glob(
     '../components/analysis/AnalysisFlowCard.vue',
     '../components/analysis/AnalysisFlowsTab.vue',
     '../components/analysis/AnalysisManagePanel.vue',
+    '../components/analysis/AnalysisShareLinks.vue',
     '../components/analysis/AnalysisOverviewTab.vue',
     '../components/analysis/AnalysisStatusBadge.vue',
     '../components/analysis/AnalysisStructureTab.vue',
@@ -167,8 +169,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 125개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(125)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 127개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(127)
   })
 
   for (const [path, source] of Object.entries(sources)) {

@@ -85,6 +85,10 @@ public enum ErrorCode {
     ANALYSIS_010(HttpStatus.CONFLICT, "이미 설명이 있는 파일입니다."),
     /** 오늘 요청 시 파일 설명 횟수 소진 (F-28b AC7). {limit}은 그 회원의 한도로 바꿔 보낸다. */
     ANALYSIS_011(HttpStatus.TOO_MANY_REQUESTS, "오늘 파일 설명 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요."),
+    /** 분석의 활성(만료·취소 안 된) 비밀 링크가 이미 상한 (WP-1 AC16). {max}는 서비스가 채운다. */
+    ANALYSIS_012(HttpStatus.CONFLICT, "비밀 링크는 분석당 {max}개까지 만들 수 있어요. 쓰지 않는 링크를 취소해 주세요."),
+    /** 이 분석의 비밀 링크가 아님 (WP-1 AC17). */
+    ANALYSIS_013(HttpStatus.NOT_FOUND, "공유 링크를 찾을 수 없습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

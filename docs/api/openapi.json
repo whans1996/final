@@ -2024,6 +2024,19 @@
         "required" : [ "endpoints" ],
         "type" : "object"
       },
+      "CreateShareLinkRequest" : {
+        "properties" : {
+          "expiresInDays" : {
+            "description" : "링크가 열려 있는 기간(일). 1·7·30 중 하나",
+            "enum" : [ "1", "7", "30" ],
+            "example" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "expiresInDays" ],
+        "type" : "object"
+      },
       "CreateTeamChallengeRequest" : {
         "description" : "팀 목표 만들기 요청",
         "properties" : {
@@ -4136,10 +4149,10 @@
         "description" : "분석 첨부",
         "properties" : {
           "id" : {
-            "description" : "분석 ID",
+            "description" : "분석 ID (볼 수 없으면 null, WP-1 AC22)",
             "example" : 15,
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "projectName" : {
             "description" : "프로젝트명 (볼 수 없으면 null)",
@@ -5182,6 +5195,74 @@
           }
         },
         "required" : [ "shareLevel" ],
+        "type" : "object"
+      },
+      "ShareLinkCreatedResponse" : {
+        "properties" : {
+          "expiresAt" : {
+            "description" : "만료 시각",
+            "example" : "2026-12-12T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "링크 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "token" : {
+            "description" : "토큰 원문 (43자 base64url). 이 응답에서만 주고 서버는 해시만 저장한다. 링크는 {origin}/shared#{token}",
+            "example" : "q3Zx0hW9mY4c1tP8aLk2sV7nB5dR6fJ0uE3iO9wQxYz",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShareLinkCurrentResponse" : {
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 id",
+            "example" : 42,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expiresAt" : {
+            "description" : "링크 만료 시각",
+            "example" : "2026-12-12T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ShareLinkResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "description" : "만든 시각",
+            "example" : "2026-12-05T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "만료 시각",
+            "example" : "2026-12-12T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "링크 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "ACTIVE(열림)·EXPIRED(만료)·REVOKED(취소)",
+            "enum" : [ "ACTIVE", "EXPIRED", "REVOKED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "ShareTeamAnalysisRequest" : {
@@ -6355,7 +6436,7 @@
         "description" : "학습 통계",
         "properties" : {
           "analysisCount" : {
-            "description" : "완료된 분석 수 (삭제한 분석 제외)",
+            "description" : "완료된 분석 수 (삭제한 분석 제외. 본인이 아니면 공개 분석만, WP-1 AC21)",
             "example" : 3,
             "format" : "int64",
             "type" : "integer"
@@ -6595,7 +6676,7 @@
     "/api/admin/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준으로 계산)로 거르고 시작일 최신순(같으면 id 역순)으로 페이지 조회한다. 항목마다 참여자 수가 있다.",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "description" : "상태 (없으면 전체). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -6686,7 +6767,7 @@
       },
       "post" : {
         "description" : "기간·목표·대표 이미지(선택)로 챌린지를 만든다. 종료일은 오늘 이후, 기간은 90일 이하이고 시작일은 과거여도 된다. 이미지는 /uploads/challenges/{UUID}.{ext}로 공개된다.",
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -6966,7 +7047,7 @@
     "/api/admin/concepts" : {
       "get" : {
         "description" : "상태와 상관없이 모든 카드를 상태·출처·키워드(이름·요약 부분 일치)로 거르고 수정일 최신순으로 페이지 조회한다.",
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "description" : "상태 (없으면 전체)",
           "example" : "DRAFT",
@@ -7083,7 +7164,7 @@
       },
       "post" : {
         "description" : "관리자가 카드를 직접 만든다 (출처 ADMIN). 상태는 DRAFT(초안)·PUBLISHED(바로 공개)만 받는다.",
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7692,6 +7773,14 @@
         "description" : "내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면 overview가 null이다. 남의 분석이면 mine = false, memo = null. 비회원(토큰 없음)도 공개 분석을 본다 (WP-1 AC4). LLM을 부르지 않는다.",
         "operationId" : "getDetail_1",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7858,6 +7947,14 @@
         "description" : "내 분석 또는 공개·완료된 남의 분석의 코드에 쓰인 공개 개념 카드와 위치(파일·줄·맥락). 검수 전 AI 초안은 수(pendingCount)만 준다. 추출 전이거나 연결이 없으면 빈 목록이다. LLM을 부르지 않는다.",
         "operationId" : "listConcepts",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7898,6 +7995,14 @@
         "description" : "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 선별 밖 목록은 주인에게만 주고 남·비회원은 빈 배열이다 (WP-1 AC3). 코드 내용은 단건 조회에서 받는다.",
         "operationId" : "listFiles",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7950,6 +8055,14 @@
         "description" : "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일은 주인만 열 수 있고 남·비회원은 ANALYSIS_001이다 (F-28b, WP-1 AC3). 키·비밀 설정값은 [REDACTED]로 가려져 있다.",
         "operationId" : "getFile",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -8073,8 +8186,16 @@
     "/api/analyses/{id}/flows" : {
       "get" : {
         "description" : "내 분석 또는 공개·완료된 남의 분석의 흐름 전체(id 오름차순). DONE이 아니면 summary·steps는 null. 화면은 PENDING이 있으면 3초마다 다시 부른다.",
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -8669,6 +8790,185 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/share-links" : {
+      "get" : {
+        "description" : "내 분석의 비밀 링크를 만든 최신순으로 준다. 토큰·해시는 주지 않는다.",
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShareLinkResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공 (없으면 빈 배열)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "비밀 링크 목록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "내 DONE 분석(공개·비공개 무관)을 링크를 가진 사람만 보게 하는 비밀 링크를 만든다. 토큰 원문은 이 응답에서만 주고 서버는 SHA-256 해시만 저장한다. 링크를 가진 사람은 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 활성 링크는 분석당 5개까지.",
+        "operationId" : "create_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateShareLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareLinkCreatedResponse"
+                }
+              }
+            },
+            "description" : "만듦"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "expiresInDays가 1·7·30이 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 남의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_006), 활성 링크가 이미 5개 (ANALYSIS_012)"
+          }
+        },
+        "summary" : "비밀 링크 만들기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/share-links/{linkId}" : {
+      "delete" : {
+        "description" : "링크를 취소한다(REVOKED). 기록은 남는다. 이미 취소한 링크도 204다.",
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "취소함"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404), 이 분석의 링크가 아님 (ANALYSIS_013)"
+          }
+        },
+        "summary" : "비밀 링크 취소",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/status" : {
       "get" : {
         "description" : "내 분석 또는 공개·완료된 남의 분석의 단계·진행률·실패 사유·저장소 주소. 진행 화면이 2초마다 폴링한다.",
@@ -8723,6 +9023,14 @@
         "description" : "선별 파일 사이의 의존 관계(Java 타입 참조·MyBatis XML·JS import·FE→API 호출)를 코드에서 확정한 것만 간선으로 준다. 확정하지 못한 연결은 사유와 함께 unresolved에 담는다. 요청 때 계산하며 DB에 저장하지 않는다(DONE 분석은 서버 메모리에 캐시). 파일이 없으면 세 배열이 비고, 개요가 없으면 FE→API 판정을 건너뛴다.",
         "operationId" : "getStructure",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -9090,7 +9398,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -9327,7 +9635,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -10204,7 +10512,7 @@
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -10279,7 +10587,7 @@
     "/api/notifications" : {
       "get" : {
         "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.",
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -11028,7 +11336,7 @@
     "/api/projects" : {
       "get" : {
         "description" : "삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.",
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -11802,6 +12110,46 @@
         },
         "summary" : "복습 완료·되돌림",
         "tags" : [ "복습 계획" ]
+      }
+    },
+    "/api/share-links/current" : {
+      "get" : {
+        "description" : "X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비회원도 부른다. FE /shared 화면이 분석 화면으로 옮길 때 쓴다.",
+        "operationId" : "current",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 원문",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareLinkCurrentResponse"
+                }
+              }
+            },
+            "description" : "열린 링크"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음, 만료·취소된 링크, 볼 수 없는 분석(삭제·주인 탈퇴) (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "비밀 링크 확인",
+        "tags" : [ "분석" ]
       }
     },
     "/api/teams" : {
@@ -14059,7 +14407,7 @@
     },
     "/api/users/{id}/stats" : {
       "get" : {
-        "description" : "완료한 분석 수(삭제 제외), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.",
+        "description" : "완료한 분석 수(삭제 제외. 본인이 아니면 공개 분석만, WP-1 AC21), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.",
         "operationId" : "getStats",
         "parameters" : [ {
           "in" : "path",

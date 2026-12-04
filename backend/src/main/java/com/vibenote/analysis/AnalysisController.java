@@ -14,12 +14,14 @@ import com.vibenote.analysis.dto.UpdateVisibilityRequest;
 import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.FileExplainRequestService;
+import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.common.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -37,6 +39,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -219,8 +222,14 @@ public class AnalysisController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id:\\d+}")
     public AnalysisDetailResponse getDetail(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return analysisService.getDetail(AnalysisViewer.of(user), id);
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(
+                            in = ParameterIn.HEADER,
+                            description = "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다")
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
+            @PathVariable long id) {
+        return analysisService.getDetail(AnalysisViewer.of(user, shareToken), id);
     }
 
     @Operation(
@@ -238,11 +247,16 @@ public class AnalysisController {
     @GetMapping("/{id:\\d+}/files")
     public List<AnalysisFileSummaryResponse> listFiles(
             @AuthenticationPrincipal AuthUser user,
+            @Parameter(
+                            in = ParameterIn.HEADER,
+                            description = "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다")
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
             @PathVariable long id,
             @Parameter(description = "true(기본)면 선별 파일, false면 선별 밖 파일 (F-28b)")
                     @RequestParam(defaultValue = "true")
                     boolean selected) {
-        return analysisService.listFiles(AnalysisViewer.of(user), id, selected);
+        return analysisService.listFiles(AnalysisViewer.of(user, shareToken), id, selected);
     }
 
     @Operation(
@@ -261,9 +275,14 @@ public class AnalysisController {
     @GetMapping("/{id:\\d+}/files/{fileId:\\d+}")
     public AnalysisFileResponse getFile(
             @AuthenticationPrincipal AuthUser user,
+            @Parameter(
+                            in = ParameterIn.HEADER,
+                            description = "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다")
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
             @PathVariable long id,
             @PathVariable long fileId) {
-        return analysisService.getFile(AnalysisViewer.of(user), id, fileId);
+        return analysisService.getFile(AnalysisViewer.of(user, shareToken), id, fileId);
     }
 
     @Operation(
@@ -312,8 +331,14 @@ public class AnalysisController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{id:\\d+}/concepts")
     public AnalysisConceptsResponse listConcepts(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        return analysisConceptService.getConcepts(AnalysisViewer.of(user), id);
+            @AuthenticationPrincipal AuthUser user,
+            @Parameter(
+                            in = ParameterIn.HEADER,
+                            description = "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다")
+                    @RequestHeader(value = ShareTokens.HEADER, required = false)
+                    String shareToken,
+            @PathVariable long id) {
+        return analysisConceptService.getConcepts(AnalysisViewer.of(user, shareToken), id);
     }
 
     @Operation(

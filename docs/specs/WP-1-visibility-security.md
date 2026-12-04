@@ -270,13 +270,13 @@ CREATE TABLE analysis_share_links (
 | AC12·AC13 | `team/TeamShareLevelApiTest#AC12_*`·`#AC13_*` (프로젝트 상세·공유 분석 이해도 둘 다) + `TeamProjectUnderstandingCalculatorTest`·`TeamUnderstandingCalculatorTest` 합계 규칙 | MockMvc 통합 + 단위 |
 | AC14 | `views/team/__tests__/TeamProjectView.spec.js`·`TeamDetailView.spec.js`·`TeamListView.spec.js` | Vitest |
 | AC15 | `views/__tests__/AnalysisListView.spec.js#AC15`, `AnalysisManagePanel.spec.js#AC15` | Vitest |
-| AC16·AC17 | `analysis/share/ShareLinkApiTest#AC16_*·AC17_*` (DB `token_hash`가 원문과 다르고 64자인지) | MockMvc 통합 |
-| AC18 | `analysis/share/ShareLinkAccessApiTest#AC18_*` (만료는 고정 `Clock`) | MockMvc 통합 |
+| AC16·AC17 | `analysis/ShareLinkApiTest#AC16_*·AC17_*` (DB `token_hash`가 원문과 다르고 64자인지. `AnalysisTestSupport`를 쓰려고 `analysis` 패키지, 12-04 구현) | MockMvc 통합 |
+| AC18 | `analysis/ShareLinkAccessApiTest#AC18_*` (만료는 `expires_at`을 과거로 바꿔 흉내 낸다. 서비스는 Clock 빈 기준. 새 Spring 컨텍스트를 만들지 않으려고 고정 Clock 대신, 12-04 구현) | MockMvc 통합 |
 | AC19 | `views/__tests__/SharedLinkView.spec.js`, `api/__tests__/shareToken.spec.js` (토큰이 URL에 없음) | Vitest |
 | AC20 | `components/analysis/__tests__/AnalysisShareLinks.spec.js` | Vitest |
 | AC21 | `user/UserStatsApiTest#AC21_*` (기존 AC3 테스트는 본인 요청으로 유지) | MockMvc 통합 |
-| AC22 | `post/PostAnalysisAttachmentTest#AC22_*` + 첨부 카드 Vitest | 단위 + Vitest |
-| AC23 | `team/__tests__/TeamAnalysisPicker.spec.js`, `concept/PromptRuleTest#AC23_*`(프롬프트 3개에 규칙 문장), `concept/admin/AdminConceptApiTest#AC23_*` | Vitest + 단위 + 통합 |
+| AC22 | `post/PostAnalysisAttachmentTest#AC22_*` + `PostDetailApiTest` AC5 3곳 기대값(`id` null) + `PostAttachment.spec.js` | 단위 + 통합 + Vitest |
+| AC23 | `team/__tests__/TeamAnalysisPicker.spec.js`(공유 확인 단계인 고르기 상자의 안내. 따로 확인 창은 없다, 12-04 구현), `concept/ConceptPromptRuleTest#AC23_*`(프롬프트 3개에 규칙 문장), `concept/admin/AdminConceptApiTest#AC23_*` | Vitest + 단위 + 통합 |
 
 화면 점검: PR①·② 각각 ui-verifier로 분석 상세(비회원·주인)·팀 프로젝트·팀 상세, 데스크톱·모바일.
 
@@ -315,8 +315,8 @@ CREATE TABLE analysis_share_links (
 - [x] PR #374 CI 초록, `Roadmap: WP-1 (일부)`, `Refs #356`, @JoonseobKim 멘션(공통 파일)
 
 **PR②**
-- [ ] Flyway `V32__analysis_share_links.sql`, 에러 코드 `ANALYSIS_012`·`ANALYSIS_013`
-- [ ] AC15~AC23 실패 테스트 → 구현
+- [x] Flyway `V32__analysis_share_links.sql`, 에러 코드 `ANALYSIS_012`·`ANALYSIS_013`
+- [x] AC15~AC23 실패 테스트 → 구현
 - [ ] contract-checker·ui-verifier·reviewer
 - [ ] 산출물 반영, PR CI 초록, `Roadmap: WP-1`, `Closes #356`, @JoonseobKim 멘션(B 파일 `PostAnalysisAttachment.java`)
 - [ ] 상태 DONE (PR② 머지 후)

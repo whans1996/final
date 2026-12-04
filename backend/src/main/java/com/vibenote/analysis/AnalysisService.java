@@ -195,7 +195,7 @@ public class AnalysisService {
     /** 비회원도 받는 공개 GET용 (WP-1 AC4). 비회원은 공개·DONE·주인 ACTIVE 분석만 본다. */
     public Analysis checkViewable(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewable(analysisId, viewer.userId())
+                .findViewable(analysisId, viewer.userId(), viewer.shareTokenHash(), now())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
@@ -378,7 +378,7 @@ public class AnalysisService {
     @Transactional(readOnly = true)
     public AnalysisDetailResponse getDetail(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewableDetail(analysisId, viewer.userId())
+                .findViewableDetail(analysisId, viewer.userId(), viewer.shareTokenHash(), now())
                 .map(
                         d ->
                                 AnalysisDetailResponse.from(
@@ -396,7 +396,7 @@ public class AnalysisService {
     @Transactional(readOnly = true)
     public AnalysisDetail checkViewableDetail(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewableDetail(analysisId, viewer.userId())
+                .findViewableDetail(analysisId, viewer.userId(), viewer.shareTokenHash(), now())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 

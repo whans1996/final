@@ -26,6 +26,12 @@ export default [
     meta: { wide: true },
   },
   {
+    // 비밀 링크 열기 (WP-1 AC19). 비회원·회원 모두. 링크 {origin}/shared#{토큰}의 조각에서 토큰을 읽는다
+    path: '/shared',
+    name: 'shared-link',
+    component: () => import('@/views/SharedLinkView.vue'),
+  },
+  {
     // SC-08 퀴즈 풀이 (F-14)
     path: '/analyses/:id(\\d+)/quiz',
     name: 'analysis-quiz',
