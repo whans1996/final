@@ -6,10 +6,20 @@ import java.time.OffsetDateTime;
 
 /** 비밀 링크 목록의 한 줄 (WP-1 AC17). 토큰·해시는 없다. */
 public record ShareLinkResponse(
-        @Schema(description = "링크 id", example = "12") long id,
-        @Schema(description = "만든 시각", example = "2026-12-05T14:00:00+09:00")
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "링크 id", example = "12")
+                long id,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "만든 시각",
+                        example = "2026-12-05T14:00:00+09:00")
                 OffsetDateTime createdAt,
-        @Schema(description = "만료 시각", example = "2026-12-12T14:00:00+09:00")
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "만료 시각",
+                        example = "2026-12-12T14:00:00+09:00")
                 OffsetDateTime expiresAt,
-        @Schema(description = "ACTIVE(열림)·EXPIRED(만료)·REVOKED(취소)", example = "ACTIVE")
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "ACTIVE(열림)·EXPIRED(만료)·REVOKED(취소)",
+                        example = "ACTIVE")
                 ShareLinkStatus status) {}

@@ -5217,6 +5217,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "expiresAt", "id", "token" ],
         "type" : "object"
       },
       "ShareLinkCurrentResponse" : {
@@ -5234,6 +5235,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "analysisId", "expiresAt" ],
         "type" : "object"
       },
       "ShareLinkResponse" : {
@@ -5263,6 +5265,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "createdAt", "expiresAt", "id", "status" ],
         "type" : "object"
       },
       "ShareTeamAnalysisRequest" : {
