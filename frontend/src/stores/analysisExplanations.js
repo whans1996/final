@@ -122,13 +122,23 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
     try {
       const result = await fetchLevels(id)
       if (gen !== generation) return
+      const finished = []
       for (const next of result.levels) {
-        if (isInProgressLevel(entry(next.level)) && next.status === 'DONE') {
-          justMade.value = next.level
-        }
+        if (!isInProgressLevel(entry(next.level)) || isInProgressLevel(next)) continue
+        finished.push(next.level)
+        if (next.status === 'DONE') justMade.value = next.level
       }
       levels.value = result
       loadError.value = ''
+      // 만드는 중에 읽어 둔 설명은 일부뿐이다. 작업이 끝나면 버리고, 지금 보는 수준이면 다시 읽는다
+      if (finished.length) {
+        const rest = { ...explanations.value }
+        finished.forEach((level) => delete rest[level])
+        explanations.value = rest
+        if (finished.includes(current.value) && current.value !== originalLevel.value) {
+          await loadExplanations(current.value)
+        }
+      }
     } catch (error) {
       if (gen === generation) loadError.value = errorMessage(error)
     }
@@ -140,7 +150,8 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
     const level = current.value
     const watching = level && level !== originalLevel.value && isInProgressLevel(entry(level))
     await refreshLevels()
-    if (watching) await loadExplanations(level, { force: true })
+    // 끝났으면 refreshLevels가 이미 다시 읽었다
+    if (watching && isInProgressLevel(entry(level))) await loadExplanations(level, { force: true })
   }
 
   async function loadExplanations(level, { force = false } = {}) {
@@ -174,15 +185,19 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
    */
   async function request(level, { focusFileId = null } = {}) {
     const gen = generation
+    const id = analysisId.value
     busy.value = true
     actionError.value = ''
     try {
       let run
       try {
-        run = await requestLevel(analysisId.value, level, { focusFileId })
+        run = await requestLevel(id, level, { focusFileId })
       } catch (error) {
-        if (focusFileId == null || errorCode(error) !== 'COMMON_400') throw error
-        run = await requestLevel(analysisId.value, level)
+        // 그사이 다른 분석으로 옮겼거나 떠났으면 다시 요청하지 않는다 (사용자가 고르지 않은 분석의 한도를 쓰지 않게)
+        if (focusFileId == null || errorCode(error) !== 'COMMON_400' || gen !== generation) {
+          throw error
+        }
+        run = await requestLevel(id, level)
       }
       if (gen !== generation) return false
       replaceEntry(run)

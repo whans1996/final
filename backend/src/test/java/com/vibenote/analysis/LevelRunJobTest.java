@@ -8,6 +8,10 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
+import com.vibenote.analysis.level.ExplanationTarget;
+import com.vibenote.analysis.level.LevelContent;
+import com.vibenote.analysis.level.LevelMapper;
+import com.vibenote.analysis.level.LevelRun;
 import com.vibenote.analysis.level.LevelRunJob;
 import com.vibenote.analysis.level.LevelRunService;
 import com.vibenote.analysis.usage.AiUsageService;
@@ -21,11 +25,18 @@ import com.vibenote.llm.LlmStage;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -40,6 +51,8 @@ class LevelRunJobTest extends AnalysisTestSupport {
     @Autowired LevelRunService levelRunService;
     @Autowired AnalysisRecovery recovery;
     @Autowired AiUsageService aiUsageService;
+    @Autowired LevelMapper levelMapper;
+    @Autowired PlatformTransactionManager txManager;
 
     /** 원래 수준 JUNIOR인 분석과 그 파일·흐름 id. */
     private record Fixture(long analysisId, long ctrl, long svc, long extra, long flow) {}
@@ -392,6 +405,68 @@ class LevelRunJobTest extends AnalysisTestSupport {
         assertThat(row.get("status")).isEqualTo("DONE");
         assertThat(row.get("done_units")).isEqualTo(5);
         assertThat(row.get("made_units")).isEqualTo(5);
+    }
+
+    @Test
+    void AC8_단위_저장과_취소가_겹쳐도_데드락_없이_취소가_이기고_늦은_저장은_버린다() throws Exception {
+        long userId = createUser("wp6job8l", "JUNIOR");
+        Fixture f = analysis(userId);
+        long runId = pendingRun(f.analysisId(), userId, null, 0);
+        jdbc.update("UPDATE analysis_level_runs SET status = 'RUNNING' WHERE id = ?", runId);
+        LevelRun run = levelMapper.findRunById(runId).orElseThrow();
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            // 취소·삭제처럼 분석 행을 먼저 잠그고 작업 행을 바꾸는 트랜잭션
+            Future<?> cancel =
+                    pool.submit(
+                            () ->
+                                    tx.executeWithoutResult(
+                                            status -> {
+                                                jdbc.queryForObject(
+                                                        "SELECT id FROM analyses WHERE id = ? FOR"
+                                                                + " UPDATE",
+                                                        Long.class,
+                                                        f.analysisId());
+                                                locked.countDown();
+                                                awaitQuietly(release);
+                                                jdbc.update(
+                                                        "UPDATE analysis_level_runs SET status ="
+                                                                + " 'CANCELED' WHERE id = ?",
+                                                        runId);
+                                            }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+            Future<Boolean> save =
+                    pool.submit(
+                            () ->
+                                    levelRunService.saveUnit(
+                                            run,
+                                            ExplanationTarget.OVERVIEW,
+                                            f.analysisId(),
+                                            new LevelContent(
+                                                    "숙련 개요", null, null, null, null, null, null)));
+            Thread.sleep(500); // 저장이 잠금을 기다리는 곳까지 가게 둔다
+            release.countDown();
+
+            cancel.get(20, TimeUnit.SECONDS);
+            assertThat(save.get(20, TimeUnit.SECONDS)).isFalse();
+        } finally {
+            release.countDown();
+            pool.shutdownNow();
+        }
+        assertThat(run(runId).get("status")).isEqualTo("CANCELED");
+        assertThat(run(runId).get("done_units")).isEqualTo(0);
+        assertThat(explanationKeys(f.analysisId())).isEmpty();
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Test

@@ -238,13 +238,15 @@ public class LevelRunService {
     }
 
     /**
-     * 단위 하나를 세고 저장한다 (AC3). 셈을 먼저 해 행을 잠그므로 취소와 겹쳐도 둘 중 하나만 된다. 취소된 뒤에 온 응답은 버린다 (AC8).
+     * 단위 하나를 세고 저장한다 (AC3). 잠금은 취소·삭제·다시 요청과 같은 순서로 분석 행(공유) → 작업 행이다. 셈을 먼저 해 작업 행을 잠그므로 취소와 겹쳐도 둘
+     * 중 하나만 된다. 취소된 뒤에 온 응답은 버린다 (AC8).
      *
      * @return 저장했으면 true
      */
     @Transactional
     public boolean saveUnit(
             LevelRun run, ExplanationTarget type, long targetId, LevelContent content) {
+        levelMapper.lockAnalysisShared(run.getAnalysisId());
         if (levelMapper.addDone(run.getId(), run.getAttempt()) != 1) {
             return false;
         }

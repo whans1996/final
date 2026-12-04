@@ -128,6 +128,48 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     store.leave()
   })
 
+  it('AC13 400 뒤 다시 요청하기 전에 다른 분석으로 옮겼으면 다시 요청하지 않는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    let rejectLate
+    api.requestLevel.mockReturnValueOnce(new Promise((_, reject) => (rejectLate = reject)))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+
+    const pending = store.request('SENIOR', { focusFileId: 99 })
+    await store.open(8)
+    rejectLate(apiError(400, { code: 'COMMON_400', message: '잘못된 요청' }))
+
+    expect(await pending).toBe(false)
+    expect(api.requestLevel).toHaveBeenCalledTimes(1)
+    expect(api.requestLevel).toHaveBeenCalledWith(7, 'SENIOR', { focusFileId: 99 })
+    expect(store.actionError).toBe('')
+  })
+
+  it('AC13 만드는 중에 읽은 수준 설명은 그 작업이 끝나면 다시 읽는다 (다른 수준을 보다 돌아와도)', async () => {
+    api.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['RUNNING', { doneUnits: 1, totalUnits: 4 }] } }),
+    )
+    api.fetchExplanations.mockResolvedValueOnce(
+      explanationsResponse('SENIOR', { status: 'RUNNING', files: [] }),
+    )
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    store.setCurrent('SENIOR')
+    await flushPromises()
+    store.setCurrent('JUNIOR')
+
+    api.fetchLevels.mockResolvedValue(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
+    api.fetchExplanations.mockResolvedValue(
+      explanationsResponse('SENIOR', { files: [fileExplanation(12, 'SENIOR')] }),
+    )
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS)
+    store.setCurrent('SENIOR')
+    await flushPromises()
+
+    expect(api.fetchExplanations).toHaveBeenCalledTimes(2)
+    expect(store.fileView(7, 12)).toMatchObject({ state: 'level' })
+  })
+
   it('AC14 요청이 거절되면 메시지를 남기고 상태를 다시 읽는다', async () => {
     api.fetchLevels.mockResolvedValue(levelsResponse())
     api.requestLevel.mockRejectedValue(

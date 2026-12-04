@@ -59,6 +59,12 @@
         WHERE id = #{id} AND attempt = #{attempt} AND status = 'RUNNING'
     </update>
 
+    <!-- 단위 저장의 첫 잠금. 취소·삭제·다시 요청이 분석 행 → 작업 행 순서로 잠그므로 저장도 같은 순서로 한다.
+         설명 INSERT의 외래 키 검사가 분석 행 공유 잠금을 뒤에 잡으면 순서가 엇갈려 데드락이 난다 (PR #378 Codex) -->
+    <select id="lockAnalysisShared" resultType="long">
+        SELECT id FROM analyses WHERE id = #{analysisId} FOR SHARE
+    </select>
+
     <select id="isCurrent" resultType="boolean">
         SELECT COUNT(*) > 0 FROM analysis_level_runs
         WHERE id = #{id} AND attempt = #{attempt} AND status = 'RUNNING'

@@ -33,6 +33,9 @@ public interface LevelMapper {
 
     int addFailed(@Param("id") long id, @Param("attempt") int attempt);
 
+    /** 분석 행 공유 잠금. 단위 저장이 취소·삭제와 같은 순서(분석 → 작업)로 잠그게 한다. */
+    Optional<Long> lockAnalysisShared(long analysisId);
+
     /** 그 attempt가 아직 RUNNING인가. 아니면 작업은 멈춘다 (AC8). */
     boolean isCurrent(@Param("id") long id, @Param("attempt") int attempt);
 
