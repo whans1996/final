@@ -30,7 +30,20 @@ import {
 } from '../../scripts/lib/common.mjs';
 import { followUpIssues, issueBannerLine, issueContext, issueFailureLine, summarizeIssues } from '../../scripts/lib/issues.mjs';
 import { MY_BRANCH_BUDGET_MS, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, readPeerState, writePeerState } from '../../scripts/lib/peer.mjs';
-import { ROADMAP_FILE, ROADMAP_REL, bannerLines, fetchRoadmapPrs, loadView, roadmapBlock, unmergedRemoteBranches } from '../../scripts/lib/roadmap.mjs';
+import {
+  ROADMAP_FILE,
+  ROADMAP_REL,
+  mentionsSinceAt,
+  nextMentionsSeenAt,
+  bannerLines,
+  fetchRoadmapPrs,
+  loadView,
+  mentionedMergedPrs,
+  receivedHandoffs,
+  receivedLines,
+  roadmapBlock,
+  unmergedRemoteBranches,
+} from '../../scripts/lib/roadmap.mjs';
 import { roadmapSnapshot, writeStatus } from '../../scripts/lib/status.mjs';
 import { autoSync, mergeNotes } from '../../scripts/lib/sync.mjs';
 
@@ -168,6 +181,9 @@ if (myBranches.others.length) {
       '내 NOW와 다른 일이면 /pickup에서 그 브랜치로 switch할지 확인합니다 (같은 기능을 새로 시작하지 않는다).',
   );
 }
+// 나를 멘션한 머지 PR(#314)은 마지막으로 보여 준 때(PR 조회에 성공한 세션 시작, peer 상태 mentionsSeenAt) 뒤 것만 보인다.
+// peer-watch의 checkedAt은 조회 실패에도 앞으로 가고 멘션은 알리지 않으므로 따로 둔다 (reviewer)
+let mentionsSince = null;
 const myEntry = me ? lastWorklogEntryOf(worklogEntries(readWorklog()), me, loadPcs()) : null;
 
 // 이전 세션이 체크포인트 없이 남긴 변경 (Stop hook은 이 세션이 건드린 파일만 보므로 여기서 알린다)
@@ -206,11 +222,14 @@ if (me) {
   // peer-watch hook의 비교 기준 (PR 목록은 직전 것을 유지해 자리를 비운 사이의 변화를 알린다)
   if (inRepo) {
     const prevState = readPeerState();
+    mentionsSince = prevState?.mentionsSeenAt ?? null;
     writePeerState({
       checkedAt: Date.now(),
       developSha: git(['rev-parse', '-q', '--verify', 'origin/develop']).out || null,
       peerNow: otherNow ? { source: otherNow.source, ...nowHeadline(otherNow.text) } : null,
       prs: prevState?.prs ?? null,
+      // PR 목록을 받았을 때만 "보여 줬다"로 친다 (조회 실패·예산 초과면 다음 세션이 같은 범위를 다시 본다)
+      mentionsSeenAt: nextMentionsSeenAt(prevState?.mentionsSeenAt, Boolean(roadmapPrsRes?.ok)),
     });
   }
 }
@@ -240,6 +259,7 @@ if (issueFailure) {
 
 // 로드맵이 깨져도 NOW 주입은 살린다 (형식 오류는 블록에 적어 /pickup에서 고치게 한다)
 let roadmapLines = [];
+let roadmapView = null;
 try {
   const md = me ? readText(ROADMAP_FILE) : null;
   if (md) {
@@ -248,6 +268,7 @@ try {
     if (branchesMs < 300) budget.skip('진행 중 브랜치 조회(로드맵)');
     const remote = branchesMs >= 300 ? unmergedRemoteBranches({ timeout: budget.timeout(3000) }) : [];
     const { roadmap, view } = loadView(md, roadmapPrsRes, { branches: [...remote, branchName].filter(Boolean) });
+    roadmapView = view;
     const peerName = other ? Object.entries(loadPcs()).find(([id]) => ownerKey(id) === other)?.[1].owner : undefined;
     const errors = roadmap.errors.length ? `\n- ⚠️ ${ROADMAP_REL} 형식 오류 ${roadmap.errors.length}건 → \`node scripts/roadmap.mjs --check\`` : '';
     parts.push(`${roadmapBlock(view, me, { branch: branchName, peerName })}${errors}\n- /pickup 보고에 🗺️ 줄로 넣는다`);
@@ -257,6 +278,33 @@ try {
   }
 } catch (e) {
   parts.push(`## 로드맵\n- ⚠️ 표시 오류: ${e?.message ?? e} → \`node scripts/roadmap.mjs\``);
+}
+
+// 나에게 넘어온 것 (#314): 끝난 넘겨주기·나에게 할당된 handoff 이슈·나를 멘션한 상대 머지 PR. 받는 쪽이 메시지 없이도 알게 맨 위에 둔다
+let received = [];
+let receivedFull = [];
+try {
+  if (me) {
+    const what = {
+      handoffs: roadmapView ? receivedHandoffs(roadmapView, me) : [],
+      issues: issueSummary?.handoffs ?? [],
+      prs: roadmapPrsRes?.ok ? mentionedMergedPrs(roadmapPrsRes.prs, pc.github, { since: mentionsSinceAt(mentionsSince) }) : [],
+    };
+    // 사람 배너는 줄이고, 모델에는 전부 준다 (멘션 PR은 이번에 보여 준 것으로 쳐 다음 세션에 다시 뜨지 않는다)
+    received = receivedLines(what);
+    receivedFull = receivedLines(what, { full: true });
+  }
+} catch (e) {
+  received = [`📥 나에게 넘어온 것 표시 오류: ${e?.message ?? e} → node scripts/roadmap.mjs`];
+  receivedFull = received;
+}
+if (receivedFull.length) {
+  parts.splice(
+    1,
+    0,
+    `## 📥 나에게 넘어온 것 (#314)\n${receivedFull.map((l) => `- ${l}`).join('\n')}\n` +
+      '- /pickup 보고 맨 위에 넣는다. 받는 쪽 실행 순서·주의·완료 처리는 그 PR 본문·spec·handoff 이슈에 있다. 읽고 시작한다',
+  );
 }
 
 if (budget.skipped.length) {
@@ -281,6 +329,7 @@ try {
     pc: shownPc,
     branch: inRepo ? branchName || '(detached)' : null,
     envBad: bad.map((r) => `${icon(r.status)} ${r.item}`),
+    receivedLines: received,
     warnings,
     syncLines: synced.filter((l) => /^- (✅|⚠️|⏸️)/.test(l)),
     issueLine: issueFailure ?? (issueSummary ? issueBannerLine(issueSummary) : null),

@@ -211,19 +211,24 @@ export function branchMatches(branch, id) {
  * - done: 머지된 PR에 `Roadmap: <ID>` (일부 아님)
  * - doing: `Roadmap: <ID> (일부)`로 머지됨, 열린 PR이 ID를 적었거나 head가 ID 브랜치, develop에 안 합쳐진 원격 ID 브랜치
  * - todo: 그 밖. prs가 null(조회 실패)이면 브랜치로 doing만 알 수 있고 나머지는 unknown
- * prs: [{ number, state: 'MERGED'|'OPEN'|'CLOSED', body, headRefName }], branches: 원격 브랜치 이름 목록
+ * - doneAt: done으로 만든 PR 중 가장 늦은 mergedAt (ms, 모르면 null. 나에게 넘어온 것 #314)
+ * prs: [{ number, state: 'MERGED'|'OPEN'|'CLOSED', body, headRefName, mergedAt? }], branches: 원격 브랜치 이름 목록
  */
 export function roadmapStatus(items, { prs = [], branches = [] } = {}) {
   const status = new Map();
   for (const item of items) {
-    const mine = { state: prs ? 'todo' : 'unknown', prs: [], branches: branches.filter((b) => branchMatches(b, item.id)) };
+    const mine = { state: prs ? 'todo' : 'unknown', prs: [], branches: branches.filter((b) => branchMatches(b, item.id)), doneAt: null };
     for (const pr of prs ?? []) {
       if (pr.state === 'CLOSED') continue;
       const ref = roadmapRefs(pr.body).find((r) => r.id.toLowerCase() === item.id.toLowerCase());
       const named = pr.state === 'OPEN' && branchMatches(pr.headRefName, item.id);
       if (!ref && !named) continue;
       mine.prs.push(pr.number);
-      if (pr.state === 'MERGED' && ref && !ref.partial) mine.state = 'done';
+      if (pr.state === 'MERGED' && ref && !ref.partial) {
+        mine.state = 'done';
+        const at = Date.parse(pr.mergedAt ?? '');
+        if (Number.isFinite(at)) mine.doneAt = Math.max(mine.doneAt ?? 0, at);
+      }
       else if (mine.state !== 'done') mine.state = 'doing';
     }
     if (mine.state !== 'done' && mine.branches.length) mine.state = 'doing';
@@ -298,6 +303,72 @@ function handoffText(h) {
   return `${shortDate(h.date)} ${h.from}→${h.to} ${h.item} ${h.what}`;
 }
 
+/** 나에게 넘어온 것(#314)을 보이는 최대 날 수: 주는 쪽 PR 머지·멘션 PR 머지 뒤 */
+export const RECEIVED_DAYS = 3;
+
+/**
+ * 나에게 넘어온 넘겨주기 (#314): 내가 받는 쪽이고 주는 쪽 항목을 끝낸 PR이 since 뒤(기본 RECEIVED_DAYS일 전)에 머지된 것 (날짜순).
+ * 끝난 넘겨주기는 myHandoffs에서 빠져 받는 쪽 배너에서 바로 사라졌다. 머지 시각을 모르거나(doneAt null) 혼자 주고받는 것(A→A), 상태를 모를 때는 뺀다
+ */
+export function receivedHandoffs(view, key, { now = Date.now(), since = now - RECEIVED_DAYS * DAY_MS } = {}) {
+  if (!view.statusOk) return [];
+  return view.handoffs
+    .filter((h) => h.state === 'done' && h.toKeys.includes(key) && h.fromKeys.some((k) => k !== key))
+    .filter((h) => (view.byId.get(h.item)?.doneAt ?? 0) >= since)
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+}
+
+/** 멘션 PR을 볼 시작 시각: 마지막으로 보여 준 때(seenAt) 뒤, 그래도 RECEIVED_DAYS일 안 (처음이면 RECEIVED_DAYS일) */
+export function mentionsSinceAt(seenAt, now = Date.now()) {
+  return Math.max(Number(seenAt) || 0, now - RECEIVED_DAYS * DAY_MS);
+}
+
+/** 다음 seenAt: PR 목록을 받았으면(보여 줄 수 있었으면) 지금, 아니면 그대로 (조회 실패한 세션 뒤에도 놓치지 않게) */
+export function nextMentionsSeenAt(prevSeenAt, fetched, now = Date.now()) {
+  return fetched ? now : (prevSeenAt ?? null);
+}
+
+/**
+ * 나를 @멘션한 상대의 최근 머지 PR (#314, 공통 코드를 바꾼 PR은 상대를 멘션한다 = 절대 규칙 1). prs는 fetchRoadmapPrs 결과(mergedAt·author 포함).
+ * 내가 쓴 PR, 머지 안 된 PR, since(기본 RECEIVED_DAYS일 전. 세션 시작은 마지막으로 보여 준 시각을 준다) 전에 머지된 것은 뺀다.
+ * GitHub가 알리지 않는 곳(HTML 주석 = PR 템플릿 안내문, 코드)의 @계정과 이메일·URL 안의 @은 멘션이 아니다. 순수 함수
+ */
+export function mentionedMergedPrs(prs, github, { now = Date.now(), since = now - RECEIVED_DAYS * DAY_MS } = {}) {
+  if (!github || !Array.isArray(prs)) return [];
+  const re = new RegExp(`(?<![\\w./-])@${github.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i');
+  const visible = (body) =>
+    String(body ?? '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`[^`\n]*`/g, '');
+  return prs
+    .filter((p) => p.state === 'MERGED' && Date.parse(p.mergedAt ?? '') >= since)
+    .filter((p) => p.author?.login?.toLowerCase() !== github.toLowerCase() && re.test(visible(p.body)))
+    .sort((a, b) => b.number - a.number);
+}
+
+/**
+ * 세션 시작 배너·모델 컨텍스트 맨 위의 "나에게 넘어온 것" 줄 (#314). 순수 함수.
+ * ① 주는 쪽이 끝낸 넘겨주기 ② 나에게 할당된 handoff 이슈(issues.mjs handoffIssues) ③ 나를 멘션한 상대 머지 PR. 없으면 []
+ * full: 모델 컨텍스트용으로 이슈·PR을 줄이지 않고 하나씩 보인다. 멘션 PR은 보여 준 것으로 쳐 다음 세션에 다시 뜨지 않으므로
+ * "외 n개"로 줄이면 그 PR을 영영 놓친다 (Codex P2). 사람 배너만 줄인다
+ */
+export function receivedLines({ handoffs = [], issues = [], prs = [] } = {}, { full = false } = {}) {
+  const lines = [];
+  for (const h of handoffs) lines.push(`📥 넘어옴: ${full ? `${handoffText(h)} → ${h.unlocks}` : cut(`${handoffText(h)} → ${h.unlocks}`, 100)}`);
+  if (full) {
+    for (const i of issues) lines.push(`📥 넘겨받은 이슈: #${i.number} ${i.title}`);
+    for (const p of prs) lines.push(`📥 나를 멘션한 머지 PR: #${p.number} ${p.title ?? ''} (\`gh pr view ${p.number}\`)`);
+    return lines;
+  }
+  if (issues.length) {
+    const first = issues[0];
+    lines.push(`📥 넘겨받은 이슈: #${first.number} ${cut(first.title, 50)}${issues.length > 1 ? ` 외 ${issues.length - 1}개` : ''}`);
+  }
+  if (prs.length) lines.push(`📥 나를 멘션한 머지 PR: ${prs.slice(0, 3).map((p) => `#${p.number} ${cut(p.title ?? '', 30)}`).join(' · ')}${prs.length > 3 ? ` 외 ${prs.length - 3}개` : ''}`);
+  return lines;
+}
+
 /** 내가 주거나 받는 넘겨주는 시점 중 가장 이른 미완료 것 { date, text } | null (상태 표시줄, HX-6). 날짜 없는 것은 뺀다 */
 export function nextHandoff(view, key) {
   const h = myHandoffs(view, key).list.find((x) => x.date && x.days !== null);
@@ -355,6 +426,11 @@ export function roadmapBlock(view, key, { branch = null, after = null, limit = 1
   if (theirs.length) {
     out.push(`- ${peerName}(${LABEL_OF[other]}) 이번 기간:`);
     for (const i of theirs.slice(0, limit)) out.push(`  - ${itemLine(view, i)}`);
+  }
+  const received = receivedHandoffs(view, key);
+  if (received.length) {
+    out.push(`- 📥 나에게 넘어온 것 (주는 쪽 PR 머지 ${RECEIVED_DAYS}일 안): 풀린 작업을 시작할 수 있다. 받는 쪽 할 일·주의는 그 항목 PR 본문·spec·handoff 이슈에 있다`);
+    for (const h of received) out.push(`  - 📥 ${shortDate(h.date)} ${h.from}→${h.to} ${h.item} ${h.what} → ${h.unlocks}`);
   }
   const hand = myHandoffs(view, key).list.slice(0, 5);
   if (hand.length) {
@@ -417,7 +493,7 @@ export function fetchRoadmapPrs({ timeout = 4000, exec = execFile, limit = 500 }
   return new Promise((resolve) => {
     exec(
       'gh',
-      ['pr', 'list', '--state', 'all', '--limit', String(limit), '--json', 'number,state,body,headRefName'],
+      ['pr', 'list', '--state', 'all', '--limit', String(limit), '--json', 'number,state,body,headRefName,title,mergedAt,author'],
       { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 32 * 1024 * 1024 },
       (err, stdout, stderr) => {
         if (err?.code === 'ENOENT') return resolve({ ok: false, reason: 'gh 없음' });
