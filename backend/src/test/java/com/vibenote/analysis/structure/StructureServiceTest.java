@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
@@ -72,7 +73,8 @@ class StructureServiceTest {
         detail.setId(id);
         detail.setStatus(status);
         detail.setOverview(new AnalysisOverview("요약", List.of(), List.of(), List.of(), List.of()));
-        when(analysisService.checkViewableDetail(USER, id)).thenReturn(detail);
+        when(analysisService.checkViewableDetail(AnalysisViewer.member(USER), id))
+                .thenReturn(detail);
         when(analysisService.findFiles(id)).thenReturn(files(id));
     }
 
@@ -98,7 +100,7 @@ class StructureServiceTest {
         assertThat(first.edges()).hasSize(1);
         assertThat(second).isEqualTo(first);
         verify(analysisService, times(1)).findFiles(1);
-        verify(analysisService, times(2)).checkViewableDetail(USER, 1);
+        verify(analysisService, times(2)).checkViewableDetail(AnalysisViewer.member(USER), 1);
     }
 
     @Test
@@ -122,7 +124,7 @@ class StructureServiceTest {
         viewable(1, AnalysisStatus.DONE);
         service.get(USER, 1);
 
-        when(analysisService.checkViewableDetail(USER, 1))
+        when(analysisService.checkViewableDetail(AnalysisViewer.member(USER), 1))
                 .thenThrow(new BusinessException(ErrorCode.ANALYSIS_404));
 
         assertThatThrownBy(() -> service.get(USER, 1))
@@ -242,7 +244,8 @@ class StructureServiceTest {
         detail.setOverview(
                 new AnalysisOverview(
                         "요약", List.of(), List.of(), List.of(), ApiDetector.detect(files)));
-        when(analysisService.checkViewableDetail(USER, 9)).thenReturn(detail);
+        when(analysisService.checkViewableDetail(AnalysisViewer.member(USER), 9))
+                .thenReturn(detail);
         when(analysisService.findFiles(9)).thenReturn(files);
         when(analysisService.findControllerFiles(9)).thenReturn(files);
 
@@ -275,7 +278,8 @@ class StructureServiceTest {
         detail.setId(8L);
         detail.setStatus(AnalysisStatus.DONE);
         detail.setOverview(new AnalysisOverview("요약", List.of(), List.of(), List.of(), List.of()));
-        when(analysisService.checkViewableDetail(USER, 8)).thenReturn(detail);
+        when(analysisService.checkViewableDetail(AnalysisViewer.member(USER), 8))
+                .thenReturn(detail);
         when(analysisService.findFiles(8)).thenReturn(files);
         when(analysisService.findControllerFiles(8)).thenReturn(files);
 
@@ -304,7 +308,8 @@ class StructureServiceTest {
         detail.setOverview(
                 new AnalysisOverview(
                         "요약", List.of(), List.of(), List.of(), ApiDetector.detect(apiFiles)));
-        when(analysisService.checkViewableDetail(USER, id)).thenReturn(detail);
+        when(analysisService.checkViewableDetail(AnalysisViewer.member(USER), id))
+                .thenReturn(detail);
         when(analysisService.findFiles(id)).thenReturn(selected);
         when(analysisService.findControllerFiles(id)).thenReturn(apiFiles);
     }

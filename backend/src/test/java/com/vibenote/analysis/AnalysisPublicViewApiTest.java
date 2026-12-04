@@ -92,9 +92,12 @@ class AnalysisPublicViewApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
-    /** F-28b AC1·AC2: 공개 분석의 선별 밖 목록·파일은 다른 회원도 보고, 비공개면 404 ANALYSIS_404. */
+    /**
+     * F-28b AC1·AC2를 WP-1 AC3(V2)이 바꿨다: 공개 분석이어도 선별 밖 목록은 다른 회원에게 빈 배열, 파일은 ANALYSIS_001이다. 비공개면
+     * 404 ANALYSIS_404.
+     */
     @Test
-    void F28b_AC1_공개_분석의_선별_밖_파일은_다른_회원도_보고_비공개면_404() throws Exception {
+    void F28b_AC1_공개_분석의_선별_밖_파일은_다른_회원에게_안_보이고_비공개면_404() throws Exception {
         long u = createUser("f28bpub", "JUNIOR");
         long w = createUser("f28bpubw", "JUNIOR");
         long open = fullAnalysis(u, true);
@@ -119,11 +122,15 @@ class AnalysisPublicViewApiTest extends AnalysisTestSupport {
                                 .param("selected", "false")
                                 .header(HttpHeaders.AUTHORIZATION, bearer(w)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(openFile));
+                .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(
                         get("/api/analyses/{id}/files/{fileId}", open, openFile)
                                 .header(HttpHeaders.AUTHORIZATION, bearer(w)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{fileId}", open, openFile)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("class T {}"));
         mockMvc.perform(

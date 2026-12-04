@@ -51,7 +51,13 @@ public class SecurityConfig {
         "/api/users/{id:\\d+}/followers",
         "/api/users/{id:\\d+}/followings",
 
-        // ── ANALYSIS (A F-19 공개 분석) ──
+        // ── ANALYSIS (A F-19 공개 분석, WP-1 B9 비회원 읽기. 서비스가 비회원에게 공개·DONE 분석·선별 파일만 준다) ──
+        "/api/analyses/{id:\\d+}",
+        "/api/analyses/{id:\\d+}/files",
+        "/api/analyses/{id:\\d+}/files/{fileId:\\d+}",
+        "/api/analyses/{id:\\d+}/concepts",
+        "/api/analyses/{id:\\d+}/flows",
+        "/api/analyses/{id:\\d+}/structure",
 
         // ── CONCEPT (B F-09~12) ──
         "/api/concepts",

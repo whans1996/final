@@ -7,10 +7,11 @@
         error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations
     </sql>
 
-    <!-- F-19 "볼 수 있는 분석": 미삭제 AND (내 분석 OR 공개·DONE이고 주인이 ACTIVE) -->
+    <!-- F-19 "볼 수 있는 분석": 미삭제 AND (내 분석 OR 공개·DONE이고 주인이 ACTIVE).
+         WP-1 B9: 비회원이면 userId가 NULL이라 공개 분석만 (AC4) -->
     <sql id="viewable">
         a.id = #{id} AND a.deleted_at IS NULL
-        AND (a.user_id = #{userId}
+        AND ((#{userId} IS NOT NULL AND a.user_id = #{userId})
              OR (a.is_public = TRUE AND a.status = 'DONE'
                  AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE')))
     </sql>
@@ -117,6 +118,29 @@
     </select>
 
     <!-- F-28b AC2: 선별 밖 파일도 연다 -->
+    <!-- WP-1 AC7 공개 전 미리보기: 선별 파일과 내용 속 가린 값 표식 수 (내용은 DB 밖으로 꺼내지 않는다) -->
+    <resultMap id="previewFile" type="com.vibenote.analysis.AnalysisMapper$PreviewFileRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="layer" javaType="java.lang.String"/>
+            <arg column="redacted_count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findPreviewFiles" resultMap="previewFile">
+        SELECT id, path, layer,
+               CASE WHEN content IS NULL THEN 0
+                    ELSE (CHAR_LENGTH(content) - CHAR_LENGTH(REPLACE(content, #{marker}, ''))) DIV CHAR_LENGTH(#{marker})
+               END AS redacted_count
+        FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE
+        ORDER BY id
+    </select>
+
+    <select id="countUnselectedFiles" resultType="int">
+        SELECT COUNT(*) FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = FALSE
+    </select>
+
     <select id="findFile" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
                selected, explain_status

@@ -57,7 +57,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-1`을 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC7 | 회원 O의 DONE 분석 A(선별 3개, 그중 1개에 `[REDACTED]` 2곳, 선별 밖 5개) | O가 `GET /api/analyses/A/visibility/preview`를 요청하면 | 200과 선별 파일 3개(경로·레이어·가린 값 수), `hiddenFileCount` 5, `redactedCount` 2를 받는다. 남·비회원은 404 `ANALYSIS_404`/401, DONE이 아니면 409 `ANALYSIS_009`다 |
+| AC7 | 회원 O의 DONE 분석 A(선별 3개, 그중 1개에 `[REDACTED]` 2곳, 선별 밖 5개) | O가 `GET /api/analyses/A/visibility/preview`를 요청하면 | 200과 선별 파일 3개(경로·레이어·가린 값 수), `hiddenFileCount` 5, `redactedCount` 2를 받는다. 남·비회원은 404 `ANALYSIS_404`/401, DONE이 아니면 409 `ANALYSIS_006`("완료된 분석만 공개할 수 있습니다")이다 |
 | AC8 | O가 분석 상세 관리 패널에서 | 공개로 바꾸는 스위치를 누르면 | 바로 PATCH하지 않고 확인 창이 열려 AC7 미리보기(남에게 보일 파일 목록, 가린 값 n개, "선별 밖 m개 파일은 남에게 보이지 않아요")를 보여 준다. "공개하기"를 눌러야 PATCH하고, 취소하면 스위치가 그대로다. 미리보기를 못 받으면 확인 창에 오류를 보이고 공개하지 않는다 |
 
 **팀 프로젝트 참여 opt-in (V1)**
@@ -88,7 +88,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-1`을 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC16 | O의 DONE 분석 A(공개·비공개 무관) | O가 `POST /api/analyses/A/share-links` `{"expiresInDays":7}`을 하면 | 201과 `id`·`token`(43자 base64url, 32바이트 `SecureRandom`)·`expiresAt`을 받는다. **토큰 원문은 이 응답에서만** 주고 DB에는 SHA-256 해시만 저장한다(테스트가 DB에 원문이 없음을 확인). `expiresInDays`는 1·7·30만(그 밖은 400 `COMMON_400`). 활성(만료·취소 안 된) 링크가 이미 5개면 409 `ANALYSIS_012`, DONE이 아니면 409 `ANALYSIS_009`, 남의 분석은 404 `ANALYSIS_404`다 |
+| AC16 | O의 DONE 분석 A(공개·비공개 무관) | O가 `POST /api/analyses/A/share-links` `{"expiresInDays":7}`을 하면 | 201과 `id`·`token`(43자 base64url, 32바이트 `SecureRandom`)·`expiresAt`을 받는다. **토큰 원문은 이 응답에서만** 주고 DB에는 SHA-256 해시만 저장한다(테스트가 DB에 원문이 없음을 확인). `expiresInDays`는 1·7·30만(그 밖은 400 `COMMON_400`). 활성(만료·취소 안 된) 링크가 이미 5개면 409 `ANALYSIS_012`, DONE이 아니면 409 `ANALYSIS_006`, 남의 분석은 404 `ANALYSIS_404`다 |
 | AC17 | A에 링크 L1(활성)·L2(취소)가 있을 때 | O가 `GET /api/analyses/A/share-links`, `DELETE /api/analyses/A/share-links/L1`을 하면 | 목록은 만든 최신순으로 `id`·`createdAt`·`expiresAt`·`status`(ACTIVE·EXPIRED·REVOKED)를 주고 토큰·해시는 없다. 삭제는 204이고 L1이 REVOKED가 된다(행은 남김). 다른 분석의 링크 id면 404 `ANALYSIS_013`, 남은 404 `ANALYSIS_404`다 |
 | AC18 | 비회원이 활성 링크의 토큰 t를 가질 때 | `X-Share-Token: t` 헤더로 `GET /api/share-links/current`, 그리고 A의 AC4 GET 6개를 요청하면 | `current`는 200 `{analysisId, expiresAt}`이고, 6개는 **A가 비공개여도** 200이며 보이는 범위는 공개 분석의 남과 같다(선별 파일만, 메모 `null`, AC3 규칙). 만료·취소된 토큰, 다른 분석 id, 삭제된 분석, 주인 탈퇴면 모두 404 `ANALYSIS_404`다. 로그인한 남이 헤더를 붙여도 같다. 쓰기 API는 헤더가 있어도 권한이 생기지 않는다 |
 | AC19 | 비회원이 FE에서 | 링크 `{origin}/shared#t`를 열면 | `/shared` 화면이 조각(`#` 뒤)에서 토큰을 읽어 그 탭의 `sessionStorage`에 두고 `history.replaceState`로 주소에서 조각을 지운 뒤, `current`로 분석 id를 받아 `/analyses/{id}`로 이동한다. 그 분석의 API 호출에만 `X-Share-Token` 헤더가 붙고, **토큰이 요청 경로·쿼리에 들어가는 호출이 없다**(Vitest가 axios 호출 주소를 검사). 404면 "링크가 만료되었거나 취소되었어요"를 보여 준다. 조각은 서버로 보내지지 않으므로 Caddy·BE 접근 로그와 Referer에 토큰이 남지 않는다 (R3) |
@@ -132,7 +132,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-1`을 쓰고,
 ```
 
 - `redactedCount`는 파일 내용의 `[REDACTED]` 개수다 (`SecretRedactor.REDACTED`).
-- 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`(없음·삭제·남의 것), 409 `ANALYSIS_009`(DONE 아님)
+- 에러: 401 `AUTH_401`, 404 `ANALYSIS_404`(없음·삭제·남의 것), 409 `ANALYSIS_006`(DONE 아님. 12-04 구현 때 `ANALYSIS_009`(파일 설명 전용 메시지)에서 바꿈)
 
 ### `PUT /api/teams/{id}/projects/{projectId}/participation` · `DELETE` (PR①)
 
@@ -183,7 +183,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-1`을 쓰고,
 | 400 | COMMON_400 | `expiresInDays`가 1·7·30 밖 |
 | 404 | ANALYSIS_404 | 분석 없음·삭제·남의 것 / 토큰이 없거나 만료·취소·분석 볼 수 없음 |
 | 404 | ANALYSIS_013 (새) | 이 분석의 링크가 아님 — "공유 링크를 찾을 수 없습니다." |
-| 409 | ANALYSIS_009 | 분석이 DONE 아님 |
+| 409 | ANALYSIS_006 | 분석이 DONE 아님 ("완료된 분석만 공개할 수 있습니다") |
 | 409 | ANALYSIS_012 (새) | 활성 링크가 이미 5개 — "비밀 링크는 분석당 {max}개까지 만들 수 있어요. 쓰지 않는 링크를 취소해 주세요." |
 
 ### 바뀌는 기존 응답 (PR②)
@@ -301,8 +301,8 @@ CREATE TABLE analysis_share_links (
 `/implement`가 진행하며 체크한다.
 
 **PR①**
-- [ ] 브랜치 `feature/WP-1-visibility-security`
-- [ ] Flyway `V31__team_share_level_participation.sql`, 데모 시드 share_level
+- [x] 브랜치 `feature/WP-1-visibility-security`
+- [x] Flyway `V31__team_share_level_participation.sql`, 데모 시드 share_level
 - [ ] AC1~AC14 실패 테스트 (red 확인)
 - [ ] BE 구현 (green): prod 프로필·가드, 공개 GET·`AnalysisViewer`, 선별 파일 제한, 미리보기, 참여·공개 수준
 - [ ] FE 구현 (green)

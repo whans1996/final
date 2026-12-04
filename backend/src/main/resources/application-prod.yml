@@ -1,0 +1,20 @@
+# 배포(공개 서버)용 프로필 (docs/specs/WP-1-visibility-security.md 4절, 점검 문서 N2·N7·N11·N12).
+# 기동할 때 common.config.ProdProfileGuard가 JWT 키·Secure 쿠키·local 동시 켜짐·절대 업로드 경로를 검사한다.
+# WP-2가 forward-headers-strategy·compose 환경변수·필수 env 검사(R20·R26)·demo 동시 기동 거부(R16)를 더한다.
+app:
+  jwt:
+    # 배포는 https 뒤에서 돈다. 공통 기본값과 같지만 다른 설정이 끄지 못하게 적어 둔다 (가드가 확인)
+    refresh-cookie-secure: true
+  # 기본값 없음: 환경변수 UPLOAD_DIR(절대 경로)을 반드시 준다
+  upload-dir: ${UPLOAD_DIR}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# 매퍼 DEBUG 로그는 SQL 파라미터(분석 파일 원문 등)를 남긴다 (N7)
+logging:
+  level:
+    com.vibenote: info

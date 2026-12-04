@@ -42,7 +42,7 @@
     </select>
 
     <select id="findMembers" resultType="com.vibenote.team.domain.TeamMember">
-        SELECT m.user_id, u.nickname, u.level, m.role, m.joined_at
+        SELECT m.user_id, u.nickname, u.level, m.role, m.joined_at, m.share_level
         FROM team_members m JOIN users u ON u.id = m.user_id
         WHERE m.team_id = #{teamId}
         ORDER BY (m.role = 'OWNER') DESC, m.joined_at ASC, m.user_id ASC
@@ -218,4 +218,13 @@
         WHERE la.rn = 1
         ORDER BY la.user_id, ans.question_id
     </select>
+
+    <!-- WP-1 T1 내 팀 공개 수준 (AC12) -->
+    <select id="findShareLevel" resultType="com.vibenote.team.ShareLevel">
+        SELECT share_level FROM team_members WHERE team_id = #{teamId} AND user_id = #{userId}
+    </select>
+
+    <update id="updateShareLevel">
+        UPDATE team_members SET share_level = #{shareLevel} WHERE team_id = #{teamId} AND user_id = #{userId}
+    </update>
 </mapper>

@@ -166,4 +166,47 @@ class TeamProjectUnderstandingCalculatorTest {
                         Map.of());
         assertThat(result.ncsUnits()).isEmpty();
     }
+
+    @Test
+    void WP1_AC13_남의_SUMMARY_HIDDEN_행은_담당_폴더만_남기고_HIDDEN은_합계에서도_뺀다() {
+        Member d = new Member(1, "d", TeamRole.OWNER, ShareLevel.DETAIL);
+        Member sm = new Member(2, "s", TeamRole.MEMBER, ShareLevel.SUMMARY);
+        Member h = new Member(3, "h", TeamRole.MEMBER, ShareLevel.HIDDEN);
+        Map<Long, BaseAnalysis> bases =
+                Map.of(1L, base(1, 11, 21L), 2L, base(2, 12, 22L), 3L, base(3, 13, 23L));
+        List<QuestionFile> questions =
+                List.of(
+                        question(21, 1, "service", "src/a/A.java"),
+                        question(22, 2, "service", "src/a/A.java"),
+                        question(23, 3, "service", "src/a/A.java"));
+        List<MemberAnswer> answers =
+                List.of(answer(1, 1, true), answer(2, 2, false), answer(3, 3, true));
+        Map<Long, List<String>> owned = Map.of(2L, List.of("src/a"), 3L, List.of("src/a"));
+
+        Result asOther =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(d, sm, h), bases, questions, answers, owned, List.of(), 99L);
+        assertThat(asOther.analyzedMemberCount()).isEqualTo(2);
+        assertThat(asOther.solvedMemberCount()).isEqualTo(2);
+        assertThat(asOther.modules().get(0).correct()).isEqualTo(1);
+        assertThat(asOther.modules().get(0).total()).isEqualTo(2);
+        assertThat(asOther.members().get(0).analysis()).isNotNull();
+        for (int i : new int[] {1, 2}) {
+            var row = asOther.members().get(i);
+            assertThat(row.analysis()).isNull();
+            assertThat(row.hasQuiz()).isFalse();
+            assertThat(row.lastAttempt()).isNull();
+            assertThat(row.modules()).isEmpty();
+            assertThat(row.mine()).isNull();
+            assertThat(row.notMine()).isNull();
+            assertThat(row.ownedPaths()).containsExactly("src/a");
+        }
+
+        Result asSummary =
+                TeamProjectUnderstandingCalculator.calculate(
+                        List.of(d, sm, h), bases, questions, answers, owned, List.of(), 2L);
+        assertThat(asSummary.members().get(1).lastAttempt()).isNotNull();
+        assertThat(asSummary.members().get(1).mine().total()).isEqualTo(1);
+        assertThat(asSummary.analyzedMemberCount()).isEqualTo(2);
+    }
 }

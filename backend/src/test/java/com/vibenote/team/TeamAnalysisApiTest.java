@@ -395,6 +395,8 @@ class TeamAnalysisApiTest extends TeamTestSupport {
                         insertQuestion(quiz, c2),
                         insertQuestion(quiz, null));
         share(team, a, BASE);
+        // WP-1 T1: 기본 SUMMARY면 남의 풀이가 가려지므로 멤버별 표를 보는 예시는 모두 DETAIL로 둔다
+        jdbc.update("UPDATE team_members SET share_level = 'DETAIL' WHERE team_id = ?", team);
         return new Example(team, a, u, v, w, q);
     }
 
