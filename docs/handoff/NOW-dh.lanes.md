@@ -2,27 +2,28 @@
 
 > 레인 `lanes`(worktree `.claude/worktrees/lanes`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-04 20:06 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-372-multi-session
+갱신: 2026-12-04 20:48 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-372-multi-session
 
 ## 현재 기능
 
-**#372 동시 세션 레인 (하네스)** · 브랜치 `feature/issue-372-multi-session` · 레인 `lanes` (BE :8081 · FE :5174) · 로드맵 밖 이슈 작업 · #373도 이 PR에서 닫음
+**#372 동시 세션 레인 (하네스)** · 브랜치 `feature/issue-372-multi-session` · 레인 `lanes` (BE :8081 · FE :5174) · PR #375 (Closes #372·#373) · 로드맵 밖 이슈 작업
 
 ## 진행
-- ✅ 구현 `6339b9c` (run.mjs 진입점, 레인 NOW, lane.mjs, 포트, 가드, 문서)
-- ✅ /pr-review: verifier all 통과(하네스 441), reviewer 반드시 수정 3 + 권장 9
-- ✅ 리뷰 반영 `26eb0cc`: 등록 worktree만 넘김·가드 실행 실패면 차단, 레인 세션 메인 eval 차단, 다른 작업 트리 쓰기 차단, 레인 DB `vibenote_<레인>`, Vite 캐시 레인별, agent-* 제외, CODEOWNERS, #373 레인 NOW 요약·Mattermost
-- ✅ PR 설명 `.harness/pr-issue-372.md` (Closes #372·#373, @JoonseobKim 공통 vite.config·build.gradle)
+- ✅ 구현 `6339b9c`, reviewer 반영 `26eb0cc` (등록 worktree만 넘김, 레인 eval 차단, 다른 트리 쓰기 차단, 레인 DB, #373)
+- ✅ PR #375 생성. Codex 1차 FINDINGS P2 2건 → `31817a6` 고침 (`branchMergedInto` squash 판정, `frontend/scripts/laneCookie.mjs` 레인 refresh 쿠키 이름 바꾸기)
+- ✅ pre-push가 잡은 레인 Vite 캐시 lint 문제 → `816ecfa` (`frontend/.vite`, `eslint.config.js` `**/.vite/**` 제외)
+- ✅ develop 합침 (WP-1 PR #374 머지분, 로컬 충돌 없음. GitHub 충돌은 merge=union 파일 결정로그·작업로그)
+- ⏳ Codex 재리뷰 2회째 대기 (코드 head 816ecfa, 그 뒤는 develop 합치기·NOW만)
 
 ## 바로 다음 할 일
-1. 사용자 확인 뒤 `git push -u origin feature/issue-372-multi-session` → `gh pr create --base develop --title "chore(harness): 동시 세션(worktree 레인) 지원 (#372)" --body-file .harness/pr-issue-372.md`
-2. `gh pr checks` 한 번 → `node scripts/codex-review.mjs <PR> --request --wait --status` (background) 루프
-3. COMPLETE면 사람이 머지. 머지 뒤 다음 브랜치에서 `node scripts/lane.mjs prune`
+1. Codex 판정 확인: COMPLETE면 이 NOW에 `Codex ✅ <sha>`, FINDINGS면 지적별로 실패 테스트부터(`scripts/test/lanes.test.mjs`·`lanes-hooks.test.mjs`·`frontend/src/__tests__/laneCookie.spec.js`) 고치고 push → 다시 `codex-review.mjs 375 --request --wait --status`
+2. `gh pr checks 375` 초록 + Codex COMPLETE → 사람이 GitHub에서 머지
+3. 머지 뒤 다음 브랜치에서 `node scripts/lane.mjs prune`(레인 NOW 정리), wp4 레인은 develop 합친 뒤 `lane.mjs init`
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- 레인 dev 서버를 실제로 띄워 보지 않았다 (포트·DB 설정은 Gradle 설정 평가·FE 빌드만 확인). 레인 bootRun 전에 PC마다 한 번 MySQL root로 `GRANT ALL PRIVILEGES ON \`vibenote\_%\`.* TO 'vibenote'@'localhost';`
-- 동시 세션 3/2(메인 WP-1, wp4, 이 레인). 머지 전 레인 세션의 hook은 메인 트리 옛 설정으로 돈다
-- wp4 레인은 develop 합친 뒤 `lane.mjs init`으로 `NOW-dh.wp4.md`로 옮기고 `NOW-dh.md` 변경은 되돌린다
+- 머지 전에는 이 레인의 Stop hook이 메인 트리 옛 설정으로 돌아 메인 세션(WP-1)의 변경(V32 등)으로 체크포인트 경고를 낸다. 메인 `NOW-dh.md`는 고치지 않는다 (#372가 고치는 문제)
+- 레인 dev 서버를 실제로 띄워 보지 않았다. 레인 bootRun 전 PC마다 MySQL root로 `GRANT ALL PRIVILEGES ON \`vibenote\_%\`.* TO 'vibenote'@'localhost';`
+- PR 본문의 공통 파일 3개(vite.config·eslint.config·build.gradle)에 대해 @JoonseobKim 멘션
