@@ -328,7 +328,10 @@ watch(
       data-action="back-to-mine"
       >← 내 분석</RouterLink
     >
-    <h1 class="mt-2 wrap-anywhere">{{ isDone ? title : '분석 진행 상태' }}</h1>
+    <!-- 비회원은 진행 중 화면을 보지 않는다 (공개 분석은 늘 DONE). 불러오는 중·404에는 "공개 분석" -->
+    <h1 class="mt-2 wrap-anywhere">
+      {{ isDone ? title : guest ? '공개 분석' : '분석 진행 상태' }}
+    </h1>
     <template v-if="projectLabel">
       <RouterLink
         v-if="mine"

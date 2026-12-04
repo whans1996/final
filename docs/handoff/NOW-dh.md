@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-04 19:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-1-visibility-security
+갱신: 2026-12-04 19:43 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-1-visibility-security
 
 ## 현재 기능
 
@@ -13,12 +13,12 @@
 - ✅ BE AC1~AC5·AC7·AC9~AC13 (`882858c`)
 - ✅ AC6 비회원 분석 상세(`AnalysisDetailView` 상세 1회·가입 안내·404 로그인, `AnalysisFilesTab` "공개 범위 밖 파일이에요")
 - ✅ AC8 `AnalysisManagePanel` 공개 확인 창(`fetchVisibilityPreview`)
-- ✅ contract-checker 일치(문서 2건 고침), 산출물 01·03·06 반영
+- ✅ contract-checker 일치(문서 2건 고침), 산출물 01·03·06 반영, ui-verifier 6개 화면 통과(스크린샷 11장, 06 표 반영). 비회원 404 제목 "공개 분석"
 - ✅ AC14 `teams.js` `joinTeamProject`·`leaveTeamProject`·`updateShareLevel`, `TeamShareLevelPicker`(팀 상세), `TeamProjectView` "내 분석 연결" 스위치·확인 창, 두 멤버 표 `restrictedLabel`("합계만 공개"/"비공개"), `TeamListView` 가입 안내. FE 전체 통과
 
 ## 바로 다음 할 일
-1. ui-verifier: 사람이 BE(local)·FE dev를 켠 뒤 `/analyses/:id`(비회원·주인 공개 확인 창), `/teams/:id`(내 공개 범위), `/teams/:id/projects/:pid`(내 분석 연결) 데스크톱·모바일. 스크린샷을 `docs/산출물/screens/`에 넣고 06 표에 행 추가
-2. `/pr-review` (PR①, `Roadmap: WP-1`, `Refs #356`, @JoonseobKim 멘션)
+1. `/pr-review` (PR①, `Roadmap: WP-1`, `Refs #356`, @JoonseobKim 멘션). PR 스크린샷은 `node scripts/pr-screens.mjs SC-07 SC-22 SC-23 SC-29`
+2. PR① 머지 뒤 PR②(AC15~AC23 비밀 링크, V32 이후)
 
 ## 막힌 점 / 결정 필요
 - 없음

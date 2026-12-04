@@ -217,6 +217,7 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
 
     const { wrapper } = await mountGuest()
 
+    expect(wrapper.find('h1').text()).toBe('공개 분석')
     expect(wrapper.find('[data-message="not-found"]').text()).toContain('볼 수 없는 분석이에요')
     const login = wrapper.find('a[data-action="guest-login"]')
     expect(login.exists()).toBe(true)
