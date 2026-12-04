@@ -238,7 +238,7 @@ export function previousPc({ nowText, entry, knownIds, key }) {
   );
 }
 
-/** assistant 메시지 한 줄의 usage를 { ctx, input, cacheWrite, cacheRead, output, model }로. usage가 없으면 null */
+/** assistant 메시지 한 줄의 usage를 { ctx, input, cacheWrite, cacheRead, output, model, at }로. at = 턴 시각(ms, 모르면 null, #140). usage가 없으면 null */
 function usageOf(line) {
   let o;
   try {
@@ -259,6 +259,7 @@ function usageOf(line) {
     cacheRead,
     output: u.output_tokens || 0,
     ctx: input + cacheWrite + cacheRead,
+    at: Number.isFinite(Date.parse(o.timestamp ?? '')) ? Date.parse(o.timestamp) : null,
   };
 }
 
