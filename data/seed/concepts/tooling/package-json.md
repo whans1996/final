@@ -35,7 +35,7 @@ reference: https://docs.npmjs.com/cli/v11/configuring-npm/package-json
 
 ## body-beginner
 
-`package.json`은 요리 레시피의 재료 목록 같은 파일이라고 생각하면 쉬워요. `dependencies`에는 내 프로젝트가 쓰는 패키지 이름과 받아들일 버전 범위를 짝지어 적어요. 버전은 딱 하나가 아니라 범위로 적을 수 있어서, 예를 들어 `1.x`나 `^1.0`은 1.x 버전이면 어느 것이든 맞는다는 뜻이에요. `devDependencies`에 적은 패키지는 프로젝트 폴더에서 `npm install`을 할 때 함께 설치돼요. `scripts`에는 자주 쓰는 명령에 별명을 붙여 두고 `npm run 별명`으로 실행해요. 처음에는 AI가 패키지 설치를 권할 때 그 패키지가 `package.json`의 어느 목록에 추가되는지 확인하는 습관부터 들여 보세요.
+`package.json`은 요리 레시피의 재료 목록 같은 파일이라고 생각하면 쉬워요. `dependencies`에는 내 프로젝트가 쓰는 패키지 이름과 받아들일 버전 범위를 짝지어 적어요. 버전은 딱 하나가 아니라 범위로 적을 수 있어서, 예를 들어 `1.x`나 `^1.0`은 1.x 버전이면 어느 것이든 맞는다는 뜻이에요. `devDependencies`에 적은 패키지는 프로젝트 폴더에서 `npm install`을 할 때 함께 설치돼요. `scripts`에는 자주 쓰는 명령에 별명을 붙여 두고 `npm run 별명`으로 실행해요. 처음에는 AI가 패키지 설치를 권할 때 그 패키지가 `package.json`의 어느 목록에 추가되는지부터 확인해 보세요.
 
 ## 용어
 - 의존성: 패키지 이름과 버전 범위를 짝지어 적은 목록이에요. 버전 대신 git URL이나 tarball URL을 적을 수도 있어요.

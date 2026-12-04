@@ -43,7 +43,7 @@ checked 예외는 `throws` 절을 메서드 계약의 일부로 만들어 처리
 - 커스텀 예외: `class TestException extends Exception`처럼 직접 이름 지어 만든 예외 클래스예요.
 
 ## 언제 보게 되나
-- AI가 만든 백엔드 코드에서 `UserNotFoundException` 같은 이름의 예외를 만들어 던지는 모습을 자주 봐요.
+- AI가 만든 백엔드 코드에서 `UserNotFoundException` 같은 이름의 예외를 만들어 던지는 모습을 볼 수 있어요.
 - 파일이나 네트워크를 다루는 코드에서 `IOException`을 처리하라는 컴파일 오류를 만나게 돼요.
 
 ## body-junior

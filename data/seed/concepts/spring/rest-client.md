@@ -50,7 +50,7 @@ RestClient는 HTTP 라이브러리 위에 fluent API를 얹은 추상화로, Res
 - 상태 코드: 서버가 돌려주는 결과 번호예요. 4xx는 요청 쪽 문제, 5xx는 서버 쪽 문제를 뜻해요.
 
 ## 언제 보게 되나요
-AI에게 "외부 API 붙여 줘"라고 하면 `RestClient.builder()`나 `restClient.get()`으로 시작하는 코드가 자주 나와요. 예전 코드에서는 같은 일을 `RestTemplate`으로 하기도 해요.
+AI에게 "외부 API 붙여 줘"라고 하면 `RestClient.builder()`나 `restClient.get()`으로 시작하는 코드가 나올 수 있어요. 예전 코드에서는 같은 일을 `RestTemplate`으로 하기도 해요.
 
 ## body-junior
 

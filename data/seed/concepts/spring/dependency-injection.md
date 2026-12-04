@@ -17,7 +17,7 @@ reference: https://docs.spring.io/spring-framework/reference/core/beans/dependen
 - 테스트에서 가짜 객체를 생성자로 넣기 쉽다.
 
 ## AI 코드에서 보이는 모습
-Lombok `@RequiredArgsConstructor`와 `private final` 필드 조합이 자주 보인다. 이것도 생성자 주입이다.
+Lombok `@RequiredArgsConstructor`와 `private final` 필드를 함께 쓴 모습으로 볼 수 있다. 이것도 생성자 주입이다.
 
 ## 주의
 필드에 `@Autowired`를 붙이는 필드 주입은 테스트와 불변성에 불리하다.
