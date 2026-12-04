@@ -13,12 +13,15 @@ const percent = computed(() =>
 const text = computed(
   () => `${props.progress.toLocaleString('ko-KR')} / ${props.goalValue.toLocaleString('ko-KR')}회`,
 )
+// 다 채우면 성공 색으로 바꾼다
+const fillClass = computed(() => (percent.value === 100 ? 'bg-success' : 'bg-primary'))
 </script>
 
 <template>
-  <div class="progress">
+  <!-- 진행 바는 공통 컴포넌트가 없어 토큰 클래스로 그린다 -->
+  <div class="flex min-w-0 items-center gap-2">
     <div
-      class="track"
+      class="h-2 flex-1 overflow-hidden rounded-full bg-border"
       role="progressbar"
       aria-label="달성도"
       aria-valuemin="0"
@@ -26,42 +29,13 @@ const text = computed(
       :aria-valuenow="progress"
       :aria-valuetext="text"
     >
-      <div class="fill" :class="{ full: percent === 100 }" :style="{ width: `${percent}%` }" />
+      <div
+        class="h-full rounded-full"
+        :class="fillClass"
+        data-fill
+        :style="{ width: `${percent}%` }"
+      />
     </div>
-    <span class="count">{{ text }}</span>
+    <span class="shrink-0 text-sm whitespace-nowrap text-text-muted">{{ text }}</span>
   </div>
 </template>
-
-<style scoped>
-.progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.track {
-  flex: 1;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--color-border);
-}
-
-.fill {
-  height: 100%;
-  border-radius: 999px;
-  background: var(--color-primary);
-}
-
-.fill.full {
-  background: #059669;
-}
-
-.count {
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-  white-space: nowrap;
-}
-</style>

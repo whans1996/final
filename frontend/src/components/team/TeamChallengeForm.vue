@@ -2,6 +2,8 @@
 // SC-24 팀장의 목표 만들기 폼 (F-20c AC12). 검증은 서버가 하고, 400 details는 필드 아래, 그 밖의 실패는 폼 아래에 보여 준다.
 // 실패해도 입력은 그대로 둔다 (부모가 폼을 다시 만들지 않는다).
 import { reactive } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 import { addDays, todayString } from './teamLabels'
 
 defineProps({
@@ -11,6 +13,9 @@ defineProps({
 })
 
 const emit = defineEmits(['submit'])
+
+const INPUT_CLASS =
+  'h-10 max-w-full rounded-sm border border-border bg-surface px-3 text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary'
 
 // Start date upper bound, same as server TeamChallengeService.MAX_START_AHEAD_DAYS (#95)
 const MAX_START_AHEAD_DAYS = 365
@@ -30,108 +35,76 @@ function onSubmit() {
 </script>
 
 <template>
-  <form class="challenge-form" data-form="challenge" novalidate @submit.prevent="onSubmit">
-    <h3>목표 만들기</h3>
-    <div class="fields">
-      <label>
-        시작일
+  <form
+    class="flex min-w-0 flex-col items-start gap-3 rounded-sm border border-border p-3"
+    data-form="challenge"
+    novalidate
+    @submit.prevent="onSubmit"
+  >
+    <h3 class="text-base">목표 만들기</h3>
+    <div class="flex min-w-0 flex-wrap gap-3">
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="시작일"
+        :error="fieldErrors.startDate"
+        data-field="startDate"
+      >
         <input
+          :id="id"
           v-model="form.startDate"
           type="date"
           name="startDate"
           :min="today"
           :max="maxStartDate"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          :class="INPUT_CLASS"
         />
-        <span v-if="fieldErrors.startDate" class="field-error" data-error="startDate">
-          {{ fieldErrors.startDate }}
-        </span>
-      </label>
-      <label>
-        종료일
-        <input v-model="form.endDate" type="date" name="endDate" :min="form.startDate || today" />
-        <span v-if="fieldErrors.endDate" class="field-error" data-error="endDate">
-          {{ fieldErrors.endDate }}
-        </span>
-      </label>
-      <label>
-        목표 정답률 (%)
-        <input v-model="form.targetRate" type="number" name="targetRate" min="1" max="100" />
-        <span v-if="fieldErrors.targetRate" class="field-error" data-error="targetRate">
-          {{ fieldErrors.targetRate }}
-        </span>
-      </label>
+      </FormField>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="종료일"
+        :error="fieldErrors.endDate"
+        data-field="endDate"
+      >
+        <input
+          :id="id"
+          v-model="form.endDate"
+          type="date"
+          name="endDate"
+          :min="form.startDate || today"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          :class="INPUT_CLASS"
+        />
+      </FormField>
+      <FormField
+        v-slot="{ id, describedBy, invalid }"
+        label="목표 정답률 (%)"
+        :error="fieldErrors.targetRate"
+        data-field="targetRate"
+      >
+        <input
+          :id="id"
+          v-model="form.targetRate"
+          type="number"
+          name="targetRate"
+          min="1"
+          max="100"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          :class="INPUT_CLASS"
+        />
+      </FormField>
     </div>
-    <p v-if="fieldErrors.analysisId" class="form-error" data-error="analysisId">
+    <p v-if="fieldErrors.analysisId" class="text-sm text-danger" data-error="analysisId">
       {{ fieldErrors.analysisId }}
     </p>
-    <button type="submit" class="primary" data-action="create-challenge" :disabled="busy">
+    <BaseButton type="submit" data-action="create-challenge" :disabled="busy">
       목표 만들기
-    </button>
-    <p v-if="formError" class="form-error" role="alert" data-error="challenge-form">
+    </BaseButton>
+    <p v-if="formError" class="text-sm text-danger" role="alert" data-error="challenge-form">
       {{ formError }}
     </p>
   </form>
 </template>
-
-<style scoped>
-.challenge-form {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-h3 {
-  margin: 0;
-  font-size: 1em;
-}
-
-.fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-  font-size: 0.9em;
-}
-
-input {
-  max-width: 100%;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-}
-
-.primary {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.field-error,
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-  font-size: 0.9em;
-}
-</style>

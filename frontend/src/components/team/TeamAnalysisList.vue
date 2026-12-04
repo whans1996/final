@@ -3,9 +3,10 @@
 // 목록 조회가 실패해도 팀 정보·멤버(부모)는 그대로 보이게 이 영역 안에서만 에러를 보여 준다.
 // 해제에 성공하면 `unshared`를 보낸다 (그 분석의 팀 목표가 함께 지워지므로 부모가 목표 목록을 다시 불러온다, F-20c AC11).
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { MAX_TEAM_ANALYSES, fetchTeamAnalyses, unshareTeamAnalysis } from '@/api/teams'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import TeamAnalysisPicker from './TeamAnalysisPicker.vue'
 import { formatDate } from './teamLabels'
@@ -83,9 +84,9 @@ async function onUnshare(item) {
 </script>
 
 <template>
-  <section class="team-analyses">
-    <div class="head">
-      <h2 data-role="shared-count">
+  <section class="flex min-w-0 flex-col gap-3">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <h2 class="text-lg" data-role="shared-count">
         {{ countLabel }}
       </h2>
       <TeamAnalysisPicker
@@ -97,177 +98,73 @@ async function onUnshare(item) {
       />
     </div>
 
-    <div v-if="loadError" class="load-error">
-      <p class="form-error" role="alert" data-error="team-analyses">{{ loadError }}</p>
-      <button type="button" class="secondary" data-action="retry-team-analyses" @click="load">
+    <div v-if="loadError" class="flex flex-wrap items-center gap-3">
+      <p class="text-danger" role="alert" data-error="team-analyses">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-team-analyses" @click="load">
         다시 시도
-      </button>
+      </BaseButton>
     </div>
 
-    <p v-else-if="items === null" class="hint">불러오는 중…</p>
+    <p v-else-if="items === null" class="text-sm text-text-muted">불러오는 중…</p>
 
     <EmptyState
       v-else-if="items.length === 0"
       message="아직 공유한 분석이 없습니다. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요."
     />
 
-    <ul v-else class="list">
-      <li
-        v-for="item in items"
-        :key="item.analysisId"
-        class="item"
-        :data-team-analysis="item.analysisId"
-      >
-        <div class="info">
-          <strong class="title">{{ item.title || item.projectName }}</strong>
-          <span class="meta">
-            {{ item.sharedBy.nickname }} 님 공유 · {{ formatDate(item.sharedAt) }}
-          </span>
-          <span class="meta">
-            {{ item.solvedMemberCount }}/{{ memberCount }}명 풀이 ·
-            <template v-if="item.myLastAttempt">
-              내 점수 {{ item.myLastAttempt.score }}/{{ item.myLastAttempt.total }}
-            </template>
-            <template v-else>아직 풀지 않음</template>
-          </span>
-        </div>
-        <div class="buttons">
-          <RouterLink
-            :to="{ path: `/analyses/${item.analysisId}/quiz`, query: { team: String(teamId) } }"
-            class="link primary"
-            data-action="solve"
-            >퀴즈 풀기</RouterLink
-          >
-          <RouterLink
-            :to="`/teams/${teamId}/analyses/${item.analysisId}`"
-            class="link"
-            data-action="understanding"
-            >이해도 보기</RouterLink
-          >
-          <button
-            v-if="item.canUnshare"
-            type="button"
-            class="danger"
-            data-action="unshare"
-            :disabled="busy"
-            @click="onUnshare(item)"
-          >
-            공유 해제
-          </button>
-        </div>
+    <ul v-else class="m-0 flex list-none flex-col gap-2 ps-0">
+      <li v-for="item in items" :key="item.analysisId" :data-team-analysis="item.analysisId">
+        <BaseCard>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-col gap-1">
+              <strong class="wrap-anywhere">{{ item.title || item.projectName }}</strong>
+              <span class="text-sm text-text-muted">
+                {{ item.sharedBy.nickname }} 님 공유 · {{ formatDate(item.sharedAt) }}
+              </span>
+              <span class="text-sm text-text-muted">
+                {{ item.solvedMemberCount }}/{{ memberCount }}명 풀이 ·
+                <template v-if="item.myLastAttempt">
+                  내 점수 {{ item.myLastAttempt.score }}/{{ item.myLastAttempt.total }}
+                </template>
+                <template v-else>아직 풀지 않음</template>
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                size="sm"
+                :to="{
+                  path: `/analyses/${item.analysisId}/quiz`,
+                  query: { team: String(teamId) },
+                }"
+                data-action="solve"
+              >
+                퀴즈 풀기
+              </BaseButton>
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                :to="`/teams/${teamId}/analyses/${item.analysisId}`"
+                data-action="understanding"
+              >
+                이해도 보기
+              </BaseButton>
+              <BaseButton
+                v-if="item.canUnshare"
+                variant="secondary"
+                size="sm"
+                data-action="unshare"
+                :disabled="busy"
+                @click="onUnshare(item)"
+              >
+                공유 해제
+              </BaseButton>
+            </div>
+          </div>
+        </BaseCard>
       </li>
     </ul>
-    <p v-if="actionError" class="form-error" role="alert" data-error="unshare">
+    <p v-if="actionError" class="text-danger" role="alert" data-error="unshare">
       {{ actionError }}
     </p>
   </section>
 </template>
-
-<style scoped>
-.team-analyses {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.1em;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.title {
-  overflow-wrap: anywhere;
-}
-
-.meta,
-.hint {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.hint {
-  margin: 0;
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.link,
-.secondary,
-.danger {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.link.primary {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.load-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>

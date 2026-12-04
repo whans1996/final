@@ -3,6 +3,7 @@
 // mermaid는 이 컴포넌트가 처음 그릴 때만 동적 import한다. strict라 라벨의 HTML·클릭 이벤트를 쓰지 않는다.
 // 렌더링이 실패하면 그림 자리에만 실패 문구를 두고 원본 보기는 그대로 둔다.
 import { onMounted, ref, watch } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 
 const props = defineProps({
   code: { type: String, required: true },
@@ -82,106 +83,36 @@ watch(
 </script>
 
 <template>
-  <div class="mermaid-diagram">
-    <div class="diagram-box">
-      <p v-if="rendering" class="hint">그림을 그리는 중…</p>
-      <p v-else-if="failed" class="form-error" role="alert" data-message="render-failed">
+  <div class="flex min-w-0 flex-col gap-3">
+    <div class="min-w-0 overflow-x-auto rounded-sm border border-border bg-surface p-3">
+      <p v-if="rendering" class="text-text-muted">그림을 그리는 중…</p>
+      <p v-else-if="failed" class="text-danger" role="alert" data-message="render-failed">
         다이어그램을 그리지 못했습니다.
       </p>
       <div
         v-show="!rendering && !failed"
         ref="diagramEl"
-        class="diagram"
+        class="[&_svg]:mx-auto [&_svg]:block"
         role="img"
         :aria-label="label"
         data-role="diagram"
       ></div>
     </div>
 
-    <details class="source" data-section="source">
-      <summary>mermaid 코드 보기</summary>
-      <div class="source-body">
-        <button type="button" class="copy-button" data-action="copy-source" @click="copySource">
+    <details data-section="source">
+      <summary class="cursor-pointer font-semibold">mermaid 코드 보기</summary>
+      <div class="mt-2 flex flex-col items-start gap-2">
+        <BaseButton variant="secondary" size="sm" data-action="copy-source" @click="copySource">
           복사
-        </button>
-        <p v-if="copyResult" class="copy-result" role="status" data-role="copy-result">
+        </BaseButton>
+        <p v-if="copyResult" class="text-sm text-text-muted" role="status" data-role="copy-result">
           {{ copyResult }}
         </p>
-        <pre data-role="source">{{ code }}</pre>
+        <pre
+          class="max-h-80 self-stretch overflow-auto rounded-sm bg-code-bg p-3 text-sm text-code-text"
+          data-role="source"
+          >{{ code }}</pre>
       </div>
     </details>
   </div>
 </template>
-
-<style scoped>
-.mermaid-diagram {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.diagram-box {
-  min-width: 0;
-  overflow-x: auto;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.diagram :deep(svg) {
-  display: block;
-  margin: 0 auto;
-}
-
-.source summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.source-body {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.source pre {
-  align-self: stretch;
-  max-height: 320px;
-  margin: 0;
-  overflow: auto;
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-background);
-  font-size: 0.85em;
-}
-
-.copy-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: inherit;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-}
-
-.copy-result {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>

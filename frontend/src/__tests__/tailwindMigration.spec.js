@@ -1,5 +1,6 @@
 // Tailwind 이전 확인 (CD-1a AC9, CD-1b AC1). 옮긴 파일에 scoped 스타일·별칭 변수·16진 색이 남지 않았는지 원문으로 본다.
-// 이 배열이 이전 대상의 정본이다. A 화면은 AM-1이 이어 붙인다 (관리자 챌린지 5개는 #243 PR).
+// 이 배열이 이전 대상의 정본이다. 관리자 챌린지 5개는 #243 PR, A 화면 80개는 AM-1이 넣었다.
+// 의도된 scoped 스타일(그래프 Vue Flow 덮기·코드 하이라이트·보상 애니메이션)은 넣지 않는다 (AM-1 5절).
 import { describe, expect, it } from 'vitest'
 
 const sources = import.meta.glob(
@@ -49,6 +50,88 @@ const sources = import.meta.glob(
     '../components/challenge/admin/AdminChallengeForm.vue',
     '../components/challenge/admin/AdminChallengeStatusTabs.vue',
     '../components/challenge/admin/AdminChallengeTable.vue',
+    // AM-1: 남은 A 파일 35개 (AC1)
+    '../components/analysis/AnalysisConceptsTab.vue',
+    '../components/analysis/AnalysisFlowCard.vue',
+    '../components/analysis/AnalysisFlowsTab.vue',
+    '../components/analysis/AnalysisManagePanel.vue',
+    '../components/analysis/AnalysisOverviewTab.vue',
+    '../components/analysis/AnalysisStatusBadge.vue',
+    '../components/analysis/AnalysisStructureTab.vue',
+    '../components/analysis/FilePath.vue',
+    '../components/analysis/MermaidDiagram.vue',
+    '../components/analysis/MethodBadge.vue',
+    '../components/challenge/ChallengeCard.vue',
+    '../components/challenge/ChallengeJoinPanel.vue',
+    '../components/challenge/ChallengeProgressBar.vue',
+    '../components/challenge/ChallengeProgressNotice.vue',
+    '../components/challenge/MyChallengeList.vue',
+    '../components/challenge/UserChallenges.vue',
+    '../components/recommendation/RecommendationCard.vue',
+    '../components/recommendation/RecommendationList.vue',
+    '../components/reviewplan/ReviewPlanAddButton.vue',
+    '../components/reviewplan/ReviewPlanItem.vue',
+    '../components/team/InviteCodeBox.vue',
+    '../components/team/MemberUnderstandingTable.vue',
+    '../components/team/TeamAnalysisList.vue',
+    '../components/team/TeamCard.vue',
+    '../components/team/TeamChallengeForm.vue',
+    '../components/team/TeamChallengeList.vue',
+    '../components/team/TeamChallengeProgress.vue',
+    '../components/team/TeamForm.vue',
+    '../components/team/TeamMemberList.vue',
+    '../views/challenge/ChallengeDetailView.vue',
+    '../views/challenge/ChallengeListView.vue',
+    '../views/dashboard/DashboardView.vue',
+    '../views/reviewplan/ReviewPlanView.vue',
+    '../views/team/TeamListView.vue',
+    '../views/team/TeamUnderstandingView.vue',
+    // AM-1: 기능 PR에서 이미 옮긴 A 파일 45개 (AC2, 회귀 방지)
+    '../views/AnalysisDetailView.vue',
+    '../views/AnalysisListView.vue',
+    '../views/AnalysisRequestView.vue',
+    '../views/QuizView.vue',
+    '../views/WrongNoteView.vue',
+    '../views/interview/InterviewHomeView.vue',
+    '../views/interview/ProjectInterviewView.vue',
+    '../views/project/ProjectDetailView.vue',
+    '../views/project/ProjectListView.vue',
+    '../views/team/TeamDetailView.vue',
+    '../views/team/TeamProjectView.vue',
+    '../components/analysis/AnalysisChangesTab.vue',
+    '../components/analysis/AnalysisFilesTab.vue',
+    '../components/analysis/AnalysisProgressSteps.vue',
+    '../components/analysis/AnalysisQuizTab.vue',
+    '../components/analysis/CodeViewer.vue',
+    '../components/analysis/FileExplainRequest.vue',
+    '../components/analysis/UnselectedFileList.vue',
+    '../components/dashboard/LearningSummaryPanel.vue',
+    '../components/dashboard/NcsProgressPanel.vue',
+    '../components/interview/EvidenceLinks.vue',
+    '../components/interview/InterviewAnswerBox.vue',
+    '../components/interview/InterviewAnswerHistory.vue',
+    '../components/interview/InterviewFeedback.vue',
+    '../components/interview/InterviewQuestionCard.vue',
+    '../components/interview/InterviewTab.vue',
+    '../components/interview/InterviewUpdateNotice.vue',
+    '../components/interview/PitchScriptCard.vue',
+    '../components/interview/PitchTab.vue',
+    '../components/interview/PortfolioExportButton.vue',
+    '../components/interview/TechChoiceList.vue',
+    '../components/project/LatestCommitBadge.vue',
+    '../components/project/ProjectVersionList.vue',
+    '../components/quiz/QuizAttemptHistory.vue',
+    '../components/quiz/QuizQuestion.vue',
+    '../components/quiz/WrongNoteItem.vue',
+    '../components/reviewplan/NcsPlanAdder.vue',
+    '../components/team/ModuleUnderstandingBars.vue',
+    '../components/team/NcsUnderstandingBars.vue',
+    '../components/team/OwnershipPicker.vue',
+    '../components/team/TeamAnalysisPicker.vue',
+    '../components/team/TeamProjectList.vue',
+    '../components/team/TeamProjectMembersTable.vue',
+    '../components/usage/AiRemainingNote.vue',
+    '../components/usage/AiUsagePanel.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -72,7 +155,7 @@ const withoutComments = (source) =>
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '')
 
-describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1)', () => {
+describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
   it('CD-1b AC1 16진 색 검사는 3·4·6·8자리 색을 잡고 이슈 번호·id는 넘긴다', () => {
     const hex = FORBIDDEN.find(({ name }) => name === '16진 색').pattern
     for (const color of ['#fff', '#ffff', '#a1b2c3', '#a1b2c3d4']) {
@@ -83,8 +166,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243 대상 44개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(44)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 124개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(124)
   })
 
   for (const [path, source] of Object.entries(sources)) {

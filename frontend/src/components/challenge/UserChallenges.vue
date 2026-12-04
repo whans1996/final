@@ -70,23 +70,24 @@ watch(
 </script>
 
 <template>
-  <section class="user-challenges" data-section="challenges">
-    <h2>참여 챌린지 {{ total ?? '' }}</h2>
+  <section class="min-w-0" data-section="challenges">
+    <h2 class="mt-6 text-lg">참여 챌린지 {{ total ?? '' }}</h2>
 
-    <MyChallengeList v-if="items.length" :items="items" class="list" />
+    <MyChallengeList v-if="items.length" :items="items" class="mt-3" />
 
-    <p v-if="loading" class="status">참여 챌린지를 불러오는 중…</p>
-    <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
+    <p v-if="loading" class="text-text-muted">참여 챌린지를 불러오는 중…</p>
+    <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>
     <EmptyState v-else-if="total === 0" message="아직 참여한 챌린지가 없습니다.">
       <template v-if="isMe" #action>
         <RouterLink to="/challenges" data-action="browse-challenges">챌린지 둘러보기</RouterLink>
       </template>
     </EmptyState>
 
+    <!-- 가운데 블록 버튼이라 inline-flex인 BaseButton 대신 같은 프로필의 UserWishes "더 보기"와 같은 토큰 클래스로 둔다 -->
     <button
       v-if="hasMore && !loading"
       type="button"
-      class="more"
+      class="mx-auto mt-4 block h-10 cursor-pointer rounded-sm border border-border bg-surface px-6 text-text hover:bg-bg"
       data-action="more-challenges"
       @click="load(page + 1)"
     >
@@ -94,37 +95,3 @@ watch(
     </button>
   </section>
 </template>
-
-<style scoped>
-.user-challenges {
-  min-width: 0;
-}
-
-h2 {
-  margin-top: var(--space-6);
-  font-size: 1.1em;
-}
-
-.list {
-  margin-top: var(--space-3);
-}
-
-.status {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.more {
-  display: block;
-  margin: var(--space-4) auto 0;
-  padding: var(--space-2) var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-</style>

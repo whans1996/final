@@ -3,10 +3,11 @@
 // 참여 중인 진행 중 챌린지를 아직 달성하지 않았으면 목표를 채우러 갈 링크를 함께 보인다 (#211).
 // 취소는 브라우저 confirm 대신 화면 안 대화상자로 확인한다. 409(종료·달성)와 그 밖의 에러는 버튼 아래에 서버 메시지를 보인다.
 import { computed, nextTick, ref } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { cancelChallenge, joinChallenge } from '@/api/challenges'
 import { errorMessage } from '@/api/http'
 import ChallengeProgressBar from '@/components/challenge/ChallengeProgressBar.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { goalAction } from '@/components/challenge/labels'
 import { useAuthStore } from '@/stores/auth'
 
@@ -80,175 +81,78 @@ async function confirmCancel() {
 </script>
 
 <template>
-  <div class="join-panel">
+  <div class="flex flex-col items-stretch gap-3">
     <template v-if="participation">
       <ChallengeProgressBar
         :progress="participation.progress"
         :goal-value="participation.goalValue"
       />
-      <span v-if="participation.completedAt" class="completed" data-badge="completed">
+      <!-- BaseBadge는 작은 글자라 달성 완료 표시는 본문 크기 토큰 클래스로 둔다 -->
+      <span
+        v-if="participation.completedAt"
+        class="self-start rounded-full bg-success-soft px-3 py-1 font-bold text-success"
+        data-badge="completed"
+      >
         달성 완료 · {{ monthDay(participation.completedAt) }}
       </span>
-      <p v-else-if="ended" class="hint">종료된 챌린지입니다.</p>
-      <RouterLink v-if="action" :to="action.to" class="primary go-goal" data-action="go-goal">
+      <p v-else-if="ended" class="text-text-muted">종료된 챌린지입니다.</p>
+      <BaseButton v-if="action" :to="action.to" class="self-start" data-action="go-goal">
         {{ action.label }}
-      </RouterLink>
-      <button
+      </BaseButton>
+      <BaseButton
         v-if="!participation.completedAt && !ended"
-        type="button"
-        class="outline"
+        variant="secondary"
+        class="self-start"
         data-action="cancel"
         :disabled="busy"
         @click="askCancel"
       >
         참여 취소
-      </button>
+      </BaseButton>
     </template>
-    <p v-else-if="ended" class="hint">종료된 챌린지입니다.</p>
-    <button v-else type="button" class="primary" data-action="join" :disabled="busy" @click="join">
-      참여하기
-    </button>
+    <p v-else-if="ended" class="text-text-muted">종료된 챌린지입니다.</p>
+    <BaseButton v-else data-action="join" :disabled="busy" @click="join">참여하기</BaseButton>
 
-    <p v-if="error" class="form-error" role="alert" data-testid="join-error">{{ error }}</p>
+    <p v-if="error" class="text-danger" role="alert" data-testid="join-error">{{ error }}</p>
 
-    <div v-if="confirming" class="backdrop" @click.self="closeDialog">
+    <!-- "닫기"에 포커스를 두려고 ConfirmDialog(Reka, 포털) 대신 화면 안 대화상자를 토큰 클래스로 그린다 -->
+    <div
+      v-if="confirming"
+      class="fixed inset-0 z-100 flex items-center justify-center bg-black/40 p-4"
+      @click.self="closeDialog"
+    >
       <div
-        class="dialog"
+        class="w-full max-w-[420px] rounded-sm border border-border bg-surface p-6 text-text shadow-2 dark:bg-surface-raised"
         role="dialog"
         aria-modal="true"
         aria-labelledby="cancel-dialog-title"
         @keydown.esc="closeDialog"
       >
-        <h2 id="cancel-dialog-title">참여를 취소할까요?</h2>
-        <p class="target">{{ challenge.title }}</p>
-        <p>지금까지의 달성도는 사라지고, 다시 참여하면 시작일부터 다시 셉니다.</p>
-        <div class="dialog-actions">
+        <h2 id="cancel-dialog-title" class="mb-3 text-lg">참여를 취소할까요?</h2>
+        <p class="mb-3 font-bold wrap-anywhere">{{ challenge.title }}</p>
+        <p class="mb-3">지금까지의 달성도는 사라지고, 다시 참여하면 시작일부터 다시 셉니다.</p>
+        <div class="mt-4 flex justify-end gap-2">
+          <!-- ref로 포커스를 옮겨야 해서 BaseButton(secondary)과 같은 모양의 버튼으로 둔다 -->
           <button
             ref="closeButton"
             type="button"
+            class="inline-flex h-10 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface px-4 font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
             data-action="close-dialog"
             :disabled="busy"
             @click="closeDialog"
           >
             닫기
           </button>
-          <button
-            type="button"
-            class="danger"
+          <BaseButton
+            variant="danger"
             data-action="confirm-cancel"
             :disabled="busy"
             @click="confirmCancel"
           >
             참여 취소
-          </button>
+          </BaseButton>
         </div>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.join-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-3);
-}
-
-button {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.primary {
-  border-color: var(--color-primary);
-  color: #fff;
-  background: var(--color-primary);
-  font-weight: 700;
-}
-
-.outline {
-  align-self: flex-start;
-}
-
-.go-goal {
-  align-self: flex-start;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  text-decoration: none;
-}
-
-.completed {
-  align-self: flex-start;
-  padding: var(--space-1) var(--space-3);
-  border-radius: 999px;
-  color: #047857;
-  background: #d1fae5;
-  font-weight: 700;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-4);
-  background: rgb(0 0 0 / 40%);
-}
-
-.dialog {
-  width: min(420px, 100%);
-  padding: var(--space-6);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.dialog h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.15em;
-}
-
-.dialog p {
-  margin: 0 0 var(--space-3);
-}
-
-.dialog .target {
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.dialog-actions .danger {
-  border-color: var(--color-danger);
-  color: #fff;
-  background: var(--color-danger);
-  font-weight: 700;
-}
-</style>

@@ -10,16 +10,8 @@ const parts = computed(() => props.path.split('/'))
 </script>
 
 <template>
-  <span class="file-path"
+  <span class="font-mono wrap-break-word break-normal"
     ><template v-for="(part, index) in parts" :key="index"
       >{{ part }}<template v-if="index < parts.length - 1">/<wbr /></template></template
   ></span>
 </template>
-
-<style scoped>
-.file-path {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  overflow-wrap: break-word;
-  word-break: normal;
-}
-</style>

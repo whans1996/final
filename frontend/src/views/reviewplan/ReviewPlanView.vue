@@ -10,6 +10,7 @@ import { RouterLink } from 'vue-router'
 import { deleteReviewPlan, fetchReviewPlans, updateReviewPlanStatus } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import NcsPlanAdder from '@/components/reviewplan/NcsPlanAdder.vue'
 import ReviewPlanItem from '@/components/reviewplan/ReviewPlanItem.vue'
@@ -242,30 +243,50 @@ load()
 </script>
 
 <template>
-  <section class="review-plans">
-    <h1>복습 계획</h1>
+  <section class="mx-auto max-w-[760px]">
+    <h1 class="mb-4">복습 계획</h1>
     <p class="text-sm text-text-muted">
       틀린 문항은
       <RouterLink to="/wrong-notes" data-action="wrong-notes">오답 노트</RouterLink>에서 다시 볼 수
       있어요.
     </p>
 
-    <div v-if="data" class="period">
+    <div v-if="data" class="flex flex-wrap items-center justify-between gap-3">
       <strong data-message="period">{{ periodLabel }}</strong>
-      <div class="period-nav">
-        <button type="button" data-action="prev" :disabled="loading" @click="move(-PERIOD_DAYS)">
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="prev"
+          :disabled="loading"
+          @click="move(-PERIOD_DAYS)"
+        >
           ◀ 이전 7일
-        </button>
-        <button type="button" data-action="today" :disabled="loading" @click="load()">오늘</button>
-        <button type="button" data-action="next" :disabled="loading" @click="move(PERIOD_DAYS)">
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="today"
+          :disabled="loading"
+          @click="load()"
+        >
+          오늘
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="next"
+          :disabled="loading"
+          @click="move(PERIOD_DAYS)"
+        >
           다음 7일 ▶
-        </button>
+        </BaseButton>
       </div>
     </div>
 
     <details
       v-if="data"
-      class="mt-3 rounded-md border border-border bg-surface px-4 py-3"
+      class="mt-4 rounded-md border border-border bg-surface px-4 py-3"
       data-section="ncs-add"
       @toggle="onNcsAddToggle"
     >
@@ -278,32 +299,25 @@ load()
       </div>
     </details>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
 
-    <div v-else-if="loadError" class="error-box">
-      <p class="form-error" role="alert">{{ loadError }}</p>
-      <button
-        type="button"
-        class="outline-button"
-        data-action="retry-load"
-        @click="load(lastPeriod)"
-      >
+    <div v-else-if="loadError">
+      <p class="mb-2 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load(lastPeriod)">
         다시 시도
-      </button>
+      </BaseButton>
     </div>
 
     <template v-else-if="data">
       <EmptyState v-if="isEmpty" message="이 기간에 복습할 카드가 없습니다.">
         <template #action>
-          <RouterLink to="/concepts" class="link-button" data-action="browse-concepts">
-            개념 카드 둘러보기
-          </RouterLink>
+          <BaseButton to="/concepts" data-action="browse-concepts">개념 카드 둘러보기</BaseButton>
         </template>
       </EmptyState>
 
-      <section v-if="overdue.length > 0" class="day overdue" data-section="overdue">
-        <h2>밀린 복습 {{ overdueCount }}개</h2>
-        <ul class="plans">
+      <section v-if="overdue.length > 0" class="mt-6" data-section="overdue">
+        <h2 class="mb-3 text-base text-danger">밀린 복습 {{ overdueCount }}개</h2>
+        <ul class="m-0 flex flex-col gap-3 p-0">
           <ReviewPlanItem
             v-for="item in overdue"
             :key="item.id"
@@ -318,10 +332,12 @@ load()
         </ul>
       </section>
 
-      <section v-for="group in groups" :key="group.date" class="day" :data-date="group.date">
+      <section v-for="group in groups" :key="group.date" class="mt-6" :data-date="group.date">
         <ReviewDayComplete v-if="group.date === data.today && todayDone" />
-        <h2>{{ dayLabel(group.date) }}<span v-if="group.date === data.today"> · 오늘</span></h2>
-        <ul class="plans">
+        <h2 class="mb-3 text-base">
+          {{ dayLabel(group.date) }}<span v-if="group.date === data.today"> · 오늘</span>
+        </h2>
+        <ul class="m-0 flex flex-col gap-3 p-0">
           <ReviewPlanItem
             v-for="item in group.items"
             :key="item.id"
@@ -340,7 +356,7 @@ load()
     <!-- 체크하던 목록을 밀지 않게 목록 뒤에 둔다 (#211) -->
     <ChallengeProgressNotice
       v-if="statusChanges > 0"
-      class="challenges"
+      class="mt-6"
       goal-type="REVIEW_COUNT"
       :refresh-key="statusChanges"
       :since="reviewSince"
@@ -350,7 +366,7 @@ load()
     <div
       v-if="recommendationsStarted"
       v-show="showingEmpty"
-      class="empty-recommendations"
+      class="mt-6"
       data-section="empty-recommendations"
     >
       <RecommendationList title="이런 카드부터 시작해 보세요" :size="3" hide-on-empty-or-error />
@@ -358,89 +374,3 @@ load()
     <RewardBurst ref="burst" />
   </section>
 </template>
-
-<style scoped>
-.review-plans {
-  max-width: 760px;
-  margin: 0 auto;
-}
-
-.challenges {
-  margin-top: var(--space-6);
-}
-
-h1 {
-  margin-bottom: var(--space-4);
-}
-
-.period {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.period-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.period-nav button,
-.outline-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.period-nav button:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.day {
-  margin-top: var(--space-6);
-}
-
-.day h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.05em;
-}
-
-.overdue h2 {
-  color: var(--color-danger);
-}
-
-.plans {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-}
-
-.empty-recommendations {
-  margin-top: var(--space-6);
-}
-
-.link-button {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  text-decoration: none;
-}
-</style>

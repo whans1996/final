@@ -11,6 +11,7 @@ import { ref, useId, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { JOINED_CHALLENGE_MAX_SIZE, fetchMyChallenges } from '@/api/challenges'
 import ChallengeProgressBar from '@/components/challenge/ChallengeProgressBar.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import RewardPop from '@/components/reward/RewardPop.vue'
 import { justCompleted } from '@/utils/reward'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -93,15 +94,27 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
 <template>
   <section
     v-if="items.length > 0"
-    class="challenge-progress"
+    class="rounded-sm border border-border bg-surface px-4 py-3"
     data-section="challenge-progress"
     role="status"
     :aria-labelledby="headingId"
   >
-    <h2 :id="headingId"><span aria-hidden="true">🏁 </span>참여 중인 챌린지</h2>
-    <ul>
-      <li v-for="c in items" :key="c.id" :data-challenge-id="c.id">
-        <RouterLink :to="{ name: 'challenge-detail', params: { id: c.id } }" class="title">
+    <h2 :id="headingId" class="mb-2 text-base">
+      <span aria-hidden="true">🏁 </span>참여 중인 챌린지
+    </h2>
+    <ul class="flex list-none flex-col gap-2 ps-0">
+      <!-- 좁은 화면에서는 제목을 위 줄에 두고 달성도 바·배지를 아래 줄에 둔다 -->
+      <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
+      <li
+        v-for="c in items"
+        :key="c.id"
+        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 min-[480px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] min-[480px]:gap-3"
+        :data-challenge-id="c.id"
+      >
+        <RouterLink
+          :to="{ name: 'challenge-detail', params: { id: c.id } }"
+          class="col-span-full wrap-anywhere min-[480px]:col-auto min-[480px]:truncate"
+        >
           {{ c.title }}
         </RouterLink>
         <ChallengeProgressBar :progress="c.progress" :goal-value="c.goalValue" />
@@ -112,67 +125,10 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
             >방금 달성!</span
           >
         </RewardPop>
-        <span v-else-if="c.completedAt" class="completed" data-badge="completed">달성 완료</span>
+        <BaseBadge v-else-if="c.completedAt" tone="success" data-badge="completed"
+          >달성 완료</BaseBadge
+        >
       </li>
     </ul>
   </section>
 </template>
-
-<style scoped>
-.challenge-progress {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-h2 {
-  margin: 0 0 var(--space-2);
-  font-size: 1em;
-}
-
-ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 좁은 화면에서는 제목을 위 줄에 두고 달성도 바·배지를 아래 줄에 둔다 */
-@media (max-width: 480px) {
-  li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1) var(--space-3);
-  }
-
-  .title {
-    grid-column: 1 / -1;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-}
-
-.completed {
-  padding: 0 var(--space-2);
-  border-radius: 999px;
-  color: #047857;
-  background: #d1fae5;
-  font-size: 0.85em;
-  font-weight: 700;
-}
-</style>

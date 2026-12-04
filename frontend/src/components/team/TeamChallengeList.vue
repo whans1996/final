@@ -2,9 +2,11 @@
 // SC-23 팀 목표 영역 (F-20c AC11). 목록을 직접 불러오고, 팀장의 삭제·공유 해제(부모가 load 호출) 뒤 다시 불러온다.
 // 조회가 실패해도 팀 정보·멤버·공유 분석은 그대로 보이게 이 영역 안에서만 에러를 보여 준다.
 import { ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { deleteTeamChallenge, fetchTeamChallenges } from '@/api/teams'
 import { errorMessage } from '@/api/http'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { challengeStatusLabel, shortDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -65,17 +67,17 @@ async function onDelete(item) {
 </script>
 
 <template>
-  <section class="team-challenges">
-    <h2>팀 목표</h2>
+  <section class="flex min-w-0 flex-col gap-3">
+    <h2 class="text-lg">팀 목표</h2>
 
-    <div v-if="loadError" class="load-error">
-      <p class="form-error" role="alert" data-error="team-challenges">{{ loadError }}</p>
-      <button type="button" class="secondary" data-action="retry-team-challenges" @click="load">
+    <div v-if="loadError" class="flex flex-wrap items-center gap-3">
+      <p class="text-danger" role="alert" data-error="team-challenges">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-team-challenges" @click="load">
         다시 시도
-      </button>
+      </BaseButton>
     </div>
 
-    <p v-else-if="items === null" class="hint">불러오는 중…</p>
+    <p v-else-if="items === null" class="text-sm text-text-muted">불러오는 중…</p>
 
     <EmptyState
       v-else-if="items.length === 0"
@@ -86,173 +88,62 @@ async function onDelete(item) {
       "
     />
 
-    <ul v-else class="list">
-      <li
-        v-for="item in items"
-        :key="item.challengeId"
-        class="item"
-        :data-team-challenge="item.challengeId"
-      >
-        <div class="info">
-          <strong class="title">
-            {{ item.title || item.projectName }} · 정답률 {{ item.targetRate }}% 이상
-          </strong>
-          <span class="meta">
-            {{ shortDate(item.startDate) }} ~ {{ shortDate(item.endDate) }}
-            <span class="chip" :class="item.status.toLowerCase()" data-role="status">
-              {{ challengeStatusLabel(item) }}
-            </span>
-          </span>
-          <span class="meta">
-            <span data-role="progress"
-              >{{ item.achievedMemberCount }}/{{ item.memberCount }}명 달성</span
-            >
-            <span v-if="item.achieved" class="chip achieved" data-role="achieved">달성</span>
-            <span v-else-if="item.status === 'ENDED'" class="chip missed" data-role="missed"
-              >미달성</span
-            >
-          </span>
-        </div>
-        <div class="buttons">
-          <RouterLink
-            :to="`/teams/${teamId}/analyses/${item.analysisId}`"
-            class="link"
-            data-action="challenge-understanding"
-            >이해도 보기</RouterLink
-          >
-          <button
-            v-if="isOwner"
-            type="button"
-            class="danger"
-            data-action="delete-challenge"
-            :disabled="busy"
-            @click="onDelete(item)"
-          >
-            삭제
-          </button>
-        </div>
+    <ul v-else class="m-0 flex list-none flex-col gap-2 ps-0">
+      <li v-for="item in items" :key="item.challengeId" :data-team-challenge="item.challengeId">
+        <BaseCard>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-col gap-1">
+              <strong class="wrap-anywhere">
+                {{ item.title || item.projectName }} · 정답률 {{ item.targetRate }}% 이상
+              </strong>
+              <span class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+                {{ shortDate(item.startDate) }} ~ {{ shortDate(item.endDate) }}
+                <!-- 진행 중만 primary로 강조한다 (예정·종료는 neutral) -->
+                <BaseBadge
+                  :tone="item.status === 'ONGOING' ? 'primary' : 'neutral'"
+                  data-role="status"
+                >
+                  {{ challengeStatusLabel(item) }}
+                </BaseBadge>
+              </span>
+              <span class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+                <span data-role="progress"
+                  >{{ item.achievedMemberCount }}/{{ item.memberCount }}명 달성</span
+                >
+                <BaseBadge v-if="item.achieved" tone="primary" data-role="achieved">
+                  달성
+                </BaseBadge>
+                <BaseBadge v-else-if="item.status === 'ENDED'" tone="danger" data-role="missed">
+                  미달성
+                </BaseBadge>
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                :to="`/teams/${teamId}/analyses/${item.analysisId}`"
+                data-action="challenge-understanding"
+              >
+                이해도 보기
+              </BaseButton>
+              <BaseButton
+                v-if="isOwner"
+                variant="secondary"
+                size="sm"
+                data-action="delete-challenge"
+                :disabled="busy"
+                @click="onDelete(item)"
+              >
+                삭제
+              </BaseButton>
+            </div>
+          </div>
+        </BaseCard>
       </li>
     </ul>
-    <p v-if="actionError" class="form-error" role="alert" data-error="delete-challenge">
+    <p v-if="actionError" class="text-danger" role="alert" data-error="delete-challenge">
       {{ actionError }}
     </p>
   </section>
 </template>
-
-<style scoped>
-.team-challenges {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.1em;
-}
-
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.info {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.title {
-  overflow-wrap: anywhere;
-}
-
-.meta,
-.hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.hint {
-  margin: 0;
-}
-
-.chip {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font-size: 0.85em;
-}
-
-.chip.ongoing,
-.chip.achieved {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-
-.chip.missed {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.link,
-.secondary,
-.danger {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.load-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>

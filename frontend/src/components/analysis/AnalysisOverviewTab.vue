@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 
@@ -15,70 +16,80 @@ const layers = computed(() => sortByLayer(props.overview?.layers ?? []))
 const readingOrder = computed(() => props.overview?.readingOrder ?? [])
 const apis = computed(() => props.overview?.apis ?? [])
 
+// 표 칸 공통 모양 (예전 th·td 규칙)
+const CELL = 'border-b border-border p-2 text-left align-top'
+
 function fileLink(fileId) {
   return { query: { tab: 'files', file: String(fileId) } }
 }
 </script>
 
 <template>
-  <div v-if="!overview" class="overview">
-    <p class="hint">개요가 아직 없습니다.</p>
+  <div v-if="!overview" class="flex flex-col gap-6">
+    <p class="text-sm text-text-muted">개요가 아직 없습니다.</p>
   </div>
 
-  <div v-else class="overview">
+  <div v-else class="flex flex-col gap-6">
     <section data-section="summary">
-      <h2>프로젝트 요약</h2>
-      <p class="summary">{{ overview.summary }}</p>
+      <h2 class="mb-2 text-base">프로젝트 요약</h2>
+      <p class="whitespace-pre-line">{{ overview.summary }}</p>
     </section>
 
     <section v-if="overview.techStack?.length" data-section="tech-stack">
-      <h2>기술 스택</h2>
-      <ul class="chips">
-        <li v-for="tech in overview.techStack" :key="tech" class="chip">{{ tech }}</li>
+      <h2 class="mb-2 text-base">기술 스택</h2>
+      <ul class="flex list-none flex-wrap gap-2 ps-0">
+        <li v-for="tech in overview.techStack" :key="tech">
+          <BaseBadge tone="primary">{{ tech }}</BaseBadge>
+        </li>
       </ul>
     </section>
 
     <section v-if="layers.length" data-section="layers">
-      <h2>레이어별 역할</h2>
-      <ul class="layers">
-        <li v-for="item in layers" :key="item.layer">
-          <span class="layer-label">{{ layerLabel(item.layer) }}</span>
+      <h2 class="mb-2 text-base">레이어별 역할</h2>
+      <ul class="flex list-none flex-col gap-2 ps-0">
+        <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
+        <li
+          v-for="item in layers"
+          :key="item.layer"
+          class="grid grid-cols-1 min-[480px]:grid-cols-[7em_1fr] min-[480px]:gap-3"
+        >
+          <span class="font-bold">{{ layerLabel(item.layer) }}</span>
           <span>{{ item.role }}</span>
         </li>
       </ul>
     </section>
 
     <section v-if="readingOrder.length" data-section="reading-order">
-      <h2>이 순서로 읽어 보세요</h2>
-      <ol class="reading">
+      <h2 class="mb-2 text-base">이 순서로 읽어 보세요</h2>
+      <ol class="flex flex-col gap-2 ps-[1.4em]">
         <li v-for="item in readingOrder" :key="item.fileId">
-          <RouterLink :to="fileLink(item.fileId)" class="path"
+          <RouterLink :to="fileLink(item.fileId)" class="font-mono text-sm wrap-anywhere"
             ><FilePath :path="item.path"
           /></RouterLink>
-          <p class="hint">{{ item.reason }}</p>
+          <p class="text-sm text-text-muted">{{ item.reason }}</p>
         </li>
       </ol>
     </section>
 
     <section data-section="apis">
-      <h2>API 목록</h2>
-      <p v-if="!apis.length" class="hint">탐지된 API가 없습니다.</p>
-      <div v-else class="table-wrap">
-        <table>
+      <h2 class="mb-2 text-base">API 목록</h2>
+      <p v-if="!apis.length" class="text-sm text-text-muted">탐지된 API가 없습니다.</p>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th scope="col">메서드</th>
-              <th scope="col">경로</th>
-              <th scope="col">파일</th>
+              <th scope="col" :class="CELL" class="font-semibold text-text-muted">메서드</th>
+              <th scope="col" :class="CELL" class="font-semibold text-text-muted">경로</th>
+              <th scope="col" :class="CELL" class="font-semibold text-text-muted">파일</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="api in apis" :key="`${api.method} ${api.path}`">
-              <td>
+              <td :class="CELL">
                 <MethodBadge :method="api.method" />
               </td>
-              <td class="path">{{ api.path }}</td>
-              <td>
+              <td :class="CELL" class="font-mono wrap-anywhere">{{ api.path }}</td>
+              <td :class="CELL" class="whitespace-nowrap">
                 <!-- F-26b AC13: 선별 밖 파일은 상세가 404라 링크를 걸지 않는다. 값이 없는 옛 개요는 선별로 본다 -->
                 <span v-if="api.fileSelected === false" class="text-text-muted"
                   >설명 대상 아님</span
@@ -98,107 +109,3 @@ function fileLink(fileId) {
     </section>
   </div>
 </template>
-
-<style scoped>
-.overview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-h2 {
-  margin-bottom: var(--space-2);
-  font-size: 1.05em;
-}
-
-.hint {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.summary {
-  white-space: pre-line;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  padding: 2px var(--space-3);
-  border-radius: 999px;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  font-size: 0.85em;
-  font-weight: 600;
-}
-
-.layers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.layers li {
-  display: grid;
-  grid-template-columns: 7em 1fr;
-  gap: var(--space-3);
-}
-
-.layer-label {
-  font-weight: 700;
-}
-
-.reading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-left: 1.4em;
-}
-
-.path {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.9em;
-  overflow-wrap: anywhere;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9em;
-}
-
-th,
-td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: top;
-}
-
-th {
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-td:last-child {
-  white-space: nowrap;
-}
-
-@media (max-width: 480px) {
-  .layers li {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-}
-</style>
