@@ -114,6 +114,32 @@ class PublicAnalysisAccessApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$[0].id").value(hiddenFile));
     }
 
+    /**
+     * 토큰을 보냈는데 만료·위조면 비회원으로 내리지 않고 401 AUTH_401을 준다. 주인이 만료된 Access 토큰으로 남 취급(선별 밖 404·비공개 404)을 받아
+     * 재발급 기회를 잃지 않게 한다 (PR #374 Codex 리뷰). 토큰이 없으면 비회원 그대로다.
+     */
+    @Test
+    void AC3_분석_공개_GET에_잘못된_토큰을_보내면_비회원이_아니라_401이다() throws Exception {
+        long o = createUser("wp1ac3t", "JUNIOR");
+        long a = analysis(o, true);
+        long priv = analysis(o, false);
+        String bad = "Bearer expired.or.forged";
+
+        for (String url : publicUrls(a)) {
+            mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, bad))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_401"));
+        }
+        mockMvc.perform(
+                        get("/api/analyses/{id}/files/{f}", a, hiddenFile)
+                                .header(HttpHeaders.AUTHORIZATION, bad))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/analyses/{id}", priv).header(HttpHeaders.AUTHORIZATION, bad))
+                .andExpect(status().isUnauthorized());
+        // 토큰이 없으면 비회원 (AC4)
+        mockMvc.perform(get("/api/analyses/{id}", a)).andExpect(status().isOk());
+    }
+
     @Test
     void AC4_비회원은_공개_DONE_분석의_GET_6개를_로그인한_남과_같게_본다() throws Exception {
         long o = createUser("wp1ac4", "JUNIOR");

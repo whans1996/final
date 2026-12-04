@@ -44,7 +44,15 @@ const analyzeLink = computed(() => ({
   name: 'analysis-new',
   query: { sourceUrl: project.value?.sourceUrl ?? '' },
 }))
-const layers = computed(() => project.value?.modules.map((m) => m.layer) ?? [])
+// 표 열: 팀 합계 레이어 + 행에만 있는 레이어(HIDDEN인 본인 풀이는 합계에 없다, WP-1 AC13)
+const layers = computed(() => {
+  if (!project.value) return []
+  const result = project.value.modules.map((m) => m.layer)
+  for (const member of project.value.members) {
+    for (const m of member.modules) if (!result.includes(m.layer)) result.push(m.layer)
+  }
+  return result
+})
 
 function layerLink(layer) {
   if (myAnalysisId.value === null || layer === 'other') return null
@@ -314,14 +322,22 @@ async function onOwnershipSaved() {
             class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
             data-role="no-solves"
           >
-            아직 퀴즈를 푼 팀원이 없습니다. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보입니다.
+            <template v-if="layers.length > 0">
+              팀 합계에 들어간 풀이가 아직 없어요. 내 공개 범위가 "숨김"이면 내 풀이는 나에게만
+              보여요.
+            </template>
+            <template v-else>
+              아직 퀴즈를 푼 팀원이 없습니다. 각자 분석하고 퀴즈를 풀면 레이어별 이해도가 보입니다.
+            </template>
           </p>
-          <template v-else>
-            <ModuleUnderstandingBars
-              :modules="project.modules"
-              weakest-label="가장 약한 레이어"
-              :link-for="layerLink"
-            />
+          <ModuleUnderstandingBars
+            v-else
+            :modules="project.modules"
+            weakest-label="가장 약한 레이어"
+            :link-for="layerLink"
+          />
+          <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
+          <template v-if="layers.length > 0">
             <h2 class="mt-2 text-lg">멤버별</h2>
             <TeamProjectMembersTable
               :layers="layers"

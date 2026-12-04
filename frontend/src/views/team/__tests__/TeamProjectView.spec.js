@@ -139,7 +139,10 @@ describe('TeamProjectView SC-29 (T-1a AC13)', () => {
   })
 
   it('AC13 아무도 풀지 않았으면 표 대신 안내를 보여 준다', async () => {
-    teamsApi.fetchTeamProject.mockResolvedValue(detail({ modules: [], solvedMemberCount: 0 }))
+    const unsolved = { ...ME, lastAttempt: null, modules: [], mine: null, notMine: null }
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ modules: [], solvedMemberCount: 0, members: [unsolved, OTHER] }),
+    )
     const { wrapper } = await mountView()
     await flushPromises()
 
@@ -411,5 +414,25 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
     expect(rows[1].find('[data-cell="analysis"]').text()).not.toBe('분석 전')
     expect(rows[1].find('[data-cell="owned"]').exists()).toBe(true)
     expect(rows[2].find('[data-cell="restricted"]').text()).toBe('비공개')
+  })
+
+  it('AC13 HIDDEN인 본인만 풀어 팀 합계가 비어도 본인 행과 본인 레이어 열은 보인다 (PR #374 Codex)', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        solvedMemberCount: 0,
+        modules: [],
+        members: [{ ...ME, shareLevel: 'HIDDEN' }, OTHER],
+      }),
+    )
+    await mountAttached()
+
+    expect(find(wrapper, '[data-role="no-solves"]').text()).toBe(
+      '팀 합계에 들어간 풀이가 아직 없어요. 내 공개 범위가 "숨김"이면 내 풀이는 나에게만 보여요.',
+    )
+    expect(find(wrapper, '[data-role="members-table"]').exists()).toBe(true)
+    const rows = wrapper.findAll('[data-member-row]')
+    const cells = rows[0].findAll('[data-cell="layer"]')
+    expect(cells).toHaveLength(2)
+    expect(cells.map((c) => c.text())).toEqual(['1/2', '1/1'])
   })
 })

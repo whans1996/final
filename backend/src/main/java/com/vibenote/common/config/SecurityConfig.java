@@ -3,6 +3,9 @@ package com.vibenote.common.config;
 import com.vibenote.common.security.JsonAuthenticationEntryPoint;
 import com.vibenote.common.security.JwtAuthenticationFilter;
 import com.vibenote.common.security.JwtTokenProvider;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,6 +17,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * JWT 기반 무상태 인증. 공개 주소는 {@link #PUBLIC_PATHS}에 모으고, 나머지는 인증이 필요하다.
@@ -80,6 +86,15 @@ public class SecurityConfig {
         "/api/users/{id:\\d+}/challenges", // 숫자 id만이라 /users/me/challenges는 인증 필요
     };
 
+    /**
+     * 공개 GET 중 토큰을 보냈는데 만료·위조면 비회원으로 내리지 않고 401을 주는 경로: WP-1에서 연 분석 GET (주인이 만료 토큰으로 남 취급을 받지 않게,
+     * PR #374). 다른 공개 GET은 지금처럼 비회원으로 처리한다.
+     */
+    static final String[] REJECT_INVALID_TOKEN_GET_PATHS =
+            Arrays.stream(PUBLIC_GET_PATHS)
+                    .filter(path -> path.startsWith("/api/analyses/"))
+                    .toArray(String[]::new);
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -104,9 +119,20 @@ public class SecurityConfig {
                 .exceptionHandling(
                         e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(entryPoint))
                 .addFilterBefore(
-                        new JwtAuthenticationFilter(tokenProvider),
+                        new JwtAuthenticationFilter(
+                                tokenProvider,
+                                getMatcher(REJECT_INVALID_TOKEN_GET_PATHS),
+                                entryPoint),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static RequestMatcher getMatcher(String[] paths) {
+        List<RequestMatcher> matchers = new ArrayList<>();
+        for (String path : paths) {
+            matchers.add(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path));
+        }
+        return new OrRequestMatcher(matchers);
     }
 
     @Bean
