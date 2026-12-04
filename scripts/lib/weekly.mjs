@@ -2,6 +2,7 @@
 //  - 진행현황 초안: spec 상태·체크리스트 비율, follow-up 이슈 영역별 집계
 //  - 주간 지표: PR별 Codex 재리뷰 횟수·지적 우선순위, PC별 가드 차단·토큰 (아래 "PC별 하네스 지표")
 import { CODEX_BOT, requestCount } from './codex.mjs';
+import { weightedTokens } from './common.mjs';
 import { COMMON_AREA, STALE_DAYS } from './issues.mjs';
 
 const DAY_MS = 86_400_000;
@@ -73,13 +74,12 @@ export function seoulDay(ms) {
 export function dayBuckets({ sessions = [], guardLines = [], since = 0 }) {
   const days = {};
   const day = (ms) => (days[seoulDay(ms)] ||= { guard: {}, sessions: {} });
-  const weight = (t) => t.input + t.cacheWrite * 1.25 + t.cacheRead * 0.1 + t.output * 5;
   for (const s of sessions) {
     const id = String(s.id).slice(0, 8);
     const add = (t, main) => {
       if (!t.at || t.at < since) return;
       const e = (day(t.at).sessions[id] ||= { w: 0, t: 0, c: 0 });
-      e.w += weight(t);
+      e.w += weightedTokens(t);
       if (main) {
         e.t++;
         e.c += t.ctx;
@@ -106,12 +106,20 @@ export function dayBuckets({ sessions = [], guardLines = [], since = 0 }) {
 }
 
 /**
- * 올려 둔 기록(prev)에 새로 계산한 날(fresh)을 덮어쓰고 keepDays일보다 오래된 날을 지운다 (순수 함수).
- * fresh는 다시 계산한 날 전체를 담으므로 같은 날은 통째로 바꾼다 (transcript가 지워진 옛 날은 prev를 유지)
+ * 올려 둔 기록(prev)에 새로 계산한 날(fresh)을 합치고 keepDays일보다 오래된 날을 지운다 (순수 함수).
+ * 같은 날 안에서 세션은 id마다 새 값으로 바꾸고 fresh에 없는 세션은 남긴다: 같은 PC의 다른 체크아웃(worktree)은 transcript 폴더가 달라
+ * 서로의 세션을 모르므로 날을 통째로 바꾸면 마지막에 올린 쪽만 남는다 (reviewer). 가드 사유는 큰 값을 쓴다
+ * (체크아웃마다 guard.jsonl이 따로라 같은 기록을 다시 올려도 두 번 세지 않게. 두 체크아웃이 같은 날 같은 사유로 막혔으면 적게 센다)
  */
 export function mergeRecord(prev, fresh, { today, keepDays = METRICS_KEEP_DAYS } = {}) {
   const cut = seoulDay(Date.parse(`${today}T00:00:00+09:00`) - (keepDays - 1) * DAY_MS);
-  const days = { ...(prev?.days || {}), ...fresh };
+  const days = { ...(prev?.days || {}) };
+  for (const [d, v] of Object.entries(fresh || {})) {
+    const old = days[d] || { guard: {}, sessions: {} };
+    const guard = { ...old.guard };
+    for (const [k, n] of Object.entries(v.guard || {})) guard[k] = Math.max(guard[k] || 0, n);
+    days[d] = { guard, sessions: { ...old.sessions, ...v.sessions } };
+  }
   return { days: Object.fromEntries(Object.entries(days).filter(([d]) => d >= cut).sort(([a], [b]) => a.localeCompare(b))) };
 }
 
@@ -173,6 +181,22 @@ export function metricsComment(pc, record, updatedAt) {
     JSON.stringify({ pc, updatedAt, days: record.days }),
     '```',
   ].join('\n');
+}
+
+/**
+ * 지표 이슈 댓글들 → { pcId: { days, updatedAt, commentId } } (순수 함수).
+ * 공개 저장소라 누구나 댓글을 달 수 있다 → 그 PC의 GitHub 계정(pcs.json github)이 쓴 댓글만 받는다 (reviewer). 같은 PC 댓글이 여럿이면 처음 것
+ */
+export function metricsRecords(comments, pcs) {
+  const records = {};
+  for (const c of comments || []) {
+    const rec = parseMetricsComment(c.body);
+    if (!rec || records[rec.pc]) continue;
+    const github = pcs?.[rec.pc]?.github;
+    if (!github || c.user?.login?.toLowerCase() !== github.toLowerCase()) continue;
+    records[rec.pc] = { days: rec.days, updatedAt: rec.updatedAt, commentId: c.id };
+  }
+  return records;
 }
 
 /** 댓글 본문 → { pc, updatedAt, days } | null (표시가 없거나 JSON이 깨졌으면 null) */

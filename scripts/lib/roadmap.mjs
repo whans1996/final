@@ -318,16 +318,32 @@ export function receivedHandoffs(view, key, { now = Date.now(), since = now - RE
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
 }
 
+/** 멘션 PR을 볼 시작 시각: 마지막으로 보여 준 때(seenAt) 뒤, 그래도 RECEIVED_DAYS일 안 (처음이면 RECEIVED_DAYS일) */
+export function mentionsSinceAt(seenAt, now = Date.now()) {
+  return Math.max(Number(seenAt) || 0, now - RECEIVED_DAYS * DAY_MS);
+}
+
+/** 다음 seenAt: PR 목록을 받았으면(보여 줄 수 있었으면) 지금, 아니면 그대로 (조회 실패한 세션 뒤에도 놓치지 않게) */
+export function nextMentionsSeenAt(prevSeenAt, fetched, now = Date.now()) {
+  return fetched ? now : (prevSeenAt ?? null);
+}
+
 /**
  * 나를 @멘션한 상대의 최근 머지 PR (#314, 공통 코드를 바꾼 PR은 상대를 멘션한다 = 절대 규칙 1). prs는 fetchRoadmapPrs 결과(mergedAt·author 포함).
- * 내가 쓴 PR, 머지 안 된 PR, since(기본 RECEIVED_DAYS일 전. 세션 시작은 직전 확인 시각을 준다) 전에 머지된 것은 뺀다. 순수 함수
+ * 내가 쓴 PR, 머지 안 된 PR, since(기본 RECEIVED_DAYS일 전. 세션 시작은 마지막으로 보여 준 시각을 준다) 전에 머지된 것은 뺀다.
+ * GitHub가 알리지 않는 곳(HTML 주석 = PR 템플릿 안내문, 코드)의 @계정과 이메일·URL 안의 @은 멘션이 아니다. 순수 함수
  */
 export function mentionedMergedPrs(prs, github, { now = Date.now(), since = now - RECEIVED_DAYS * DAY_MS } = {}) {
   if (!github || !Array.isArray(prs)) return [];
-  const re = new RegExp(`@${github.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i');
+  const re = new RegExp(`(?<![\\w./-])@${github.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`, 'i');
+  const visible = (body) =>
+    String(body ?? '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`[^`\n]*`/g, '');
   return prs
     .filter((p) => p.state === 'MERGED' && Date.parse(p.mergedAt ?? '') >= since)
-    .filter((p) => p.author?.login?.toLowerCase() !== github.toLowerCase() && re.test(p.body ?? ''))
+    .filter((p) => p.author?.login?.toLowerCase() !== github.toLowerCase() && re.test(visible(p.body)))
     .sort((a, b) => b.number - a.number);
 }
 

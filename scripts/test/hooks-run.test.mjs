@@ -2,12 +2,16 @@
 // 임시 저장소를 VIBENOTE_ROOT로 넘겨 hook이 실제 저장소의 .harness(peer-watch 기준·상태 캐시)를 건드리지 않게 한다.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ROOT } from '../lib/common.mjs';
+import { REPO_ROOT, ROOT, rootFor } from '../lib/common.mjs';
+
+// git hook(커밋 테스트 게이트) 안에서 돌면 GIT_DIR·GIT_INDEX_FILE이 실제 저장소를 가리킨다.
+// 그대로 두면 임시 저장소의 git과 띄운 hook이 실제 저장소를 건드리므로 지운다 (#319, sync.test.mjs 상단과 같음)
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
 
 const HOOKS = fileURLToPath(new URL('../../.claude/hooks/', import.meta.url));
 const BRANCH = 'feature/HP-6b-hook-test';
@@ -61,12 +65,9 @@ function hookEnv(root, { noPath = false, extra = {} } = {}) {
   return env;
 }
 
-const mtime = (p) => (existsSync(p) ? statSync(p).mtimeMs : null);
 
 test('session-start: 예산 0초로 띄워도 15초 안에 JSON을 내고 NOW를 주입하며, 건너뛴 단계를 알린다 (#229, H-5)', () => {
   const root = tempRepo();
-  const realPeer = join(ROOT, '.harness', 'peer-watch.json');
-  const before = mtime(realPeer);
   const start = Date.now();
   const r = spawnSync(process.execPath, [join(HOOKS, 'session-start.mjs')], {
     cwd: root,
@@ -90,9 +91,9 @@ test('session-start: 예산 0초로 띄워도 15초 안에 JSON을 내고 NOW를
   // 사람 배너: 누구·어느 PC·브랜치·내 작업
   assert.match(out.systemMessage, /^\[바이브노트\] 👤 김동환 · 🖥️ [^\n]*\(dh-home\) · 🌿 feature\/HP-6b-hook-test/);
   assert.match(out.systemMessage, /내 작업: \*\*훅 통합 테스트 기능\*\*/);
-  // peer-watch 기준은 임시 저장소에 쓰고, 실제 저장소의 것은 그대로다
+  // 임시 저장소의 NOW·브랜치가 보이고 peer-watch 기준도 그쪽에 썼다 = ROOT가 임시 저장소다
+  // (실제 저장소 파일의 수정 시각은 비교하지 않는다: 같은 체크아웃의 다른 세션·표시줄 새로 고침이 쓰면 우연히 실패한다)
   assert.ok(existsSync(join(root, '.harness', 'peer-watch.json')));
-  assert.equal(mtime(realPeer), before);
 });
 
 test('statusline: PATH에서 git·gh가 없어도 캐시로 두 줄을 낸다 (#229, HX-6)', () => {
@@ -106,8 +107,6 @@ test('statusline: PATH에서 git·gh가 없어도 캐시로 두 줄을 낸다 (#
       roadmap: { branch: BRANCH, at, key: 'dh', next: { id: 'HP-6b', end: '2099-12-06', state: 'doing', here: true }, handoff: null },
     }),
   );
-  const realStatus = join(ROOT, '.harness', 'status.json');
-  const before = mtime(realStatus);
   const r = spawnSync(process.execPath, [join(HOOKS, 'statusline.mjs')], {
     cwd: root,
     input: JSON.stringify({ model: { display_name: 'Opus' }, effort: { level: 'medium' } }),
@@ -121,7 +120,25 @@ test('statusline: PATH에서 git·gh가 없어도 캐시로 두 줄을 낸다 (#
   assert.equal(lines.length, 2, r.stdout);
   assert.match(lines[0], /^🤖 Opus medium · 👤 김동환 🖥️ dh-home · 🌿 feature\/HP-6b-hook-test/);
   assert.match(lines[1], /^🔀 PR #7 CI ✅ · 🗺️ HP-6b 🔨 ~12\/06/);
-  // 캐시가 새것이라 새로 고침 표시(refreshingAt)를 쓰지 않았고, 실제 저장소 캐시도 그대로다
+  // 캐시가 새것이라 새로 고침 표시(refreshingAt)를 쓰지 않았다
   assert.equal(JSON.parse(readFileSync(join(root, '.harness', 'status.json'), 'utf8')).refreshingAt, undefined);
-  assert.equal(mtime(realStatus), before);
+});
+
+test('VIBENOTE_ROOT는 Claude Code hook 스크립트만 받는다: git hook·다른 스크립트로 검사를 다른 저장소에 돌릴 수 없다 (#229 reviewer)', () => {
+  const env = { VIBENOTE_ROOT: 'elsewhere' };
+  assert.equal(rootFor(env, join(REPO_ROOT, '.claude', 'hooks', 'session-start.mjs')), resolve('elsewhere'));
+  assert.equal(rootFor(env, '/r/.claude/hooks/statusline.mjs'), resolve('elsewhere'));
+  for (const script of [join(REPO_ROOT, '.githooks', 'commit-msg.mjs'), join(REPO_ROOT, '.githooks', 'pre-push.mjs'), join(REPO_ROOT, 'scripts', 'verify.mjs'), '/x/.claude/hooks/sub/a.mjs', '']) {
+    assert.equal(rootFor(env, script), REPO_ROOT, script);
+  }
+  assert.equal(rootFor({}, join(REPO_ROOT, '.claude', 'hooks', 'session-start.mjs')), REPO_ROOT);
+  // 실제 프로세스: node로 다른 스크립트를 띄우면 VIBENOTE_ROOT를 줘도 이 저장소다
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', "import('./scripts/lib/common.mjs').then((m) => console.log(m.ROOT))"], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    windowsHide: true,
+    env: { ...process.env, VIBENOTE_ROOT: tmpdir() },
+  });
+  assert.equal(r.stdout.trim(), REPO_ROOT);
+  assert.equal(ROOT, REPO_ROOT);
 });

@@ -33,7 +33,8 @@ import { MY_BRANCH_BUDGET_MS, latestPeerNow, myBranchLines, myBranchNows, nowHea
 import {
   ROADMAP_FILE,
   ROADMAP_REL,
-  RECEIVED_DAYS,
+  mentionsSinceAt,
+  nextMentionsSeenAt,
   bannerLines,
   fetchRoadmapPrs,
   loadView,
@@ -180,8 +181,9 @@ if (myBranches.others.length) {
       '내 NOW와 다른 일이면 /pickup에서 그 브랜치로 switch할지 확인합니다 (같은 기능을 새로 시작하지 않는다).',
   );
 }
-// 나를 멘션한 머지 PR(#314)은 직전 확인(세션 시작·peer-watch) 뒤 것만 보인다. 그 사이 것은 peer-watch가 이미 알렸다
-let lastCheckedAt = null;
+// 나를 멘션한 머지 PR(#314)은 마지막으로 보여 준 때(PR 조회에 성공한 세션 시작, peer 상태 mentionsSeenAt) 뒤 것만 보인다.
+// peer-watch의 checkedAt은 조회 실패에도 앞으로 가고 멘션은 알리지 않으므로 따로 둔다 (reviewer)
+let mentionsSince = null;
 const myEntry = me ? lastWorklogEntryOf(worklogEntries(readWorklog()), me, loadPcs()) : null;
 
 // 이전 세션이 체크포인트 없이 남긴 변경 (Stop hook은 이 세션이 건드린 파일만 보므로 여기서 알린다)
@@ -220,12 +222,14 @@ if (me) {
   // peer-watch hook의 비교 기준 (PR 목록은 직전 것을 유지해 자리를 비운 사이의 변화를 알린다)
   if (inRepo) {
     const prevState = readPeerState();
-    lastCheckedAt = prevState?.checkedAt ?? null;
+    mentionsSince = prevState?.mentionsSeenAt ?? null;
     writePeerState({
       checkedAt: Date.now(),
       developSha: git(['rev-parse', '-q', '--verify', 'origin/develop']).out || null,
       peerNow: otherNow ? { source: otherNow.source, ...nowHeadline(otherNow.text) } : null,
       prs: prevState?.prs ?? null,
+      // PR 목록을 받았을 때만 "보여 줬다"로 친다 (조회 실패·예산 초과면 다음 세션이 같은 범위를 다시 본다)
+      mentionsSeenAt: nextMentionsSeenAt(prevState?.mentionsSeenAt, Boolean(roadmapPrsRes?.ok)),
     });
   }
 }
@@ -283,7 +287,7 @@ try {
     received = receivedLines({
       handoffs: roadmapView ? receivedHandoffs(roadmapView, me) : [],
       issues: issueSummary?.handoffs ?? [],
-      prs: roadmapPrsRes?.ok ? mentionedMergedPrs(roadmapPrsRes.prs, pc.github, lastCheckedAt ? { since: Math.max(lastCheckedAt, Date.now() - RECEIVED_DAYS * 86_400_000) } : {}) : [],
+      prs: roadmapPrsRes?.ok ? mentionedMergedPrs(roadmapPrsRes.prs, pc.github, { since: mentionsSinceAt(mentionsSince) }) : [],
     });
   }
 } catch (e) {

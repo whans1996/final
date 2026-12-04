@@ -1,7 +1,7 @@
 // 주간 /progress 초안과 하네스 지표 (H-1)
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aggregateMetrics, codexStats, dayBuckets, issueWeekStats, mergeRecord, metricsComment, parseMetricsComment, seoulDay, specStatus } from '../lib/weekly.mjs';
+import { aggregateMetrics, codexStats, dayBuckets, issueWeekStats, mergeRecord, metricsComment, metricsRecords, parseMetricsComment, seoulDay, specStatus } from '../lib/weekly.mjs';
 
 test('spec 상태와 체크리스트 비율', () => {
   const md = '# F-21a\n| 항목 | 값 |\n|---|---|\n| 상태 | DONE (PR #118) <!-- DRAFT → … --> |\n\n- [x] 브랜치\n- [X] 테스트\n  - [ ] 하위 항목\n';
@@ -102,6 +102,14 @@ test('#181 PC별 기록: 같은 날은 새 값으로 바꾸고 남길 기간 밖
   // transcript가 지워진 옛 날(11-20)은 올려 둔 값을 유지한다
   assert.deepEqual(merged.days['2026-11-20'].guard, { old: 9 });
   assert.deepEqual(mergeRecord(null, fresh, { today: '2026-11-22' }).days, fresh);
+  // 같은 PC의 다른 체크아웃(worktree)이 올린 세션은 남기고 같은 세션만 바꾼다, 가드는 큰 값 (다시 올려도 두 번 세지 않음)
+  const a = { '2026-11-22': { guard: { push: 1 }, sessions: { s1: { w: 1, t: 1, c: 1 } } } };
+  const b = { '2026-11-22': { guard: { push: 1, env: 1 }, sessions: { s2: { w: 2, t: 1, c: 2 } } } };
+  const both = mergeRecord(mergeRecord(null, a, { today: '2026-11-22' }), b, { today: '2026-11-22' });
+  assert.deepEqual(both.days['2026-11-22'], { guard: { push: 1, env: 1 }, sessions: { s1: { w: 1, t: 1, c: 1 }, s2: { w: 2, t: 1, c: 2 } } });
+  const again = mergeRecord(both, { '2026-11-22': { guard: { push: 1 }, sessions: { s1: { w: 5, t: 2, c: 3 } } } }, { today: '2026-11-22' });
+  assert.deepEqual(again.days['2026-11-22'].sessions.s1, { w: 5, t: 2, c: 3 });
+  assert.deepEqual(again.days['2026-11-22'].guard, { push: 1, env: 1 });
 });
 
 test('#181 집계: PC마다 기간 안 날만 더하고, 여러 날 이어진 세션은 하나로 세어 평균 컨텍스트를 본다', () => {
@@ -137,4 +145,16 @@ test('#181 댓글: PC 표시와 JSON을 왕복하고, 표시가 없거나 깨졌
   assert.equal(parseMetricsComment('<!-- harness-metrics: dh-home -->\n```json\n{깨짐\n```'), null);
   // 다른 PC 이름으로 바꿔 쓴 JSON은 믿지 않는다
   assert.equal(parseMetricsComment(body.replace('"pc":"dh-home"', '"pc":"js-home"')), null);
+});
+
+test('#181 댓글 모으기: 그 PC의 GitHub 계정이 쓴 댓글만 받는다 (공개 이슈 위조 방지, reviewer)', () => {
+  const pcs = { 'dh-home': { github: 'whans1996' }, 'js-home': { github: 'JoonseobKim' } };
+  const rec = { days: { '2026-11-21': { guard: {}, sessions: {} } } };
+  const c = (id, login, pc) => ({ id, user: { login }, body: metricsComment(pc, rec, '2026-11-21 10:00') });
+  const out = metricsRecords([c(1, 'stranger', 'dh-home'), c(2, 'whans1996', 'dh-home'), c(3, 'WHANS1996', 'dh-home'), c(4, 'joonseobkim', 'js-home'), c(5, 'whans1996', 'js-home'), c(6, 'x', 'unknown-pc')], pcs);
+  assert.deepEqual(Object.keys(out).sort(), ['dh-home', 'js-home']);
+  // 위조 댓글(1)은 건너뛰고 그 PC 계정의 첫 댓글을 쓴다 (고칠 댓글 id)
+  assert.equal(out['dh-home'].commentId, 2);
+  assert.equal(out['js-home'].commentId, 4);
+  assert.deepEqual(metricsRecords(null, pcs), {});
 });

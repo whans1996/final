@@ -3,7 +3,7 @@
 AI로 개인·팀 프로젝트를 만드는 개발자 지망생과 주니어가 **AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습**으로 내 지식으로 만들고, 내 프로젝트를 근거를 들어 설명할 수 있게 돕는 학습 플랫폼이다 (한 줄 정의는 `docs/기획서.md` 1절, 11-26 개정).
 SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBatis + MySQL 8 / Vue 3 + Pinia.
 
-2인이 **영역별로 병렬 개발**한다 (11-19부터. A 김동환 = AI·분석·학습 루프·팀·시드 카드·하네스·일정(로드맵), B 김준섭 = 카드·소셜·디자인 공통(F-29)·평가 실행, `docs/기획서.md` 4절. 11-26 합의로 팀·시드는 B→A). 각자 PC 2대(SSAFY 교육장·집, id `dh-ssafy`·`dh-home`·`js-ssafy`·`js-home`)를 오가며 Claude Code로 작업하고, 같은 사람의 PC 사이에서는 사람별 NOW 파일로 교대한다. PC는 `setup.mjs --pc`로 등록하고, 세션 시작 hook이 PC·환경 점검·PC 전환·상대 작업 요약(원격 브랜치의 상대 NOW)을 알리고, 세션 중에는 `peer-watch` hook(10분 간격)과 Mattermost가 상대 변화를 알리고, 상태 표시줄이 PC·브랜치·컨텍스트 크기·내 PR CI/Codex·다음 로드맵 항목·넘겨주는 시점을 보인다 (`docs/환경설정.md` 0·7절, `docs/conventions.md` 9절). 세션은 토큰 소진으로 언제든 끊길 수 있다.
+2인이 **영역별로 병렬 개발**한다 (11-19부터. A 김동환 = AI·분석·학습 루프·팀·시드 카드·하네스·일정(로드맵), B 김준섭 = 카드·소셜·디자인 공통(F-29)·평가 실행, `docs/기획서.md` 4절. 11-26 합의로 팀·시드는 B→A). 각자 PC 2대(SSAFY 교육장·집, id `dh-ssafy`·`dh-home`·`js-ssafy`·`js-home`)를 오가며 Claude Code로 작업하고, 같은 사람의 PC 사이에서는 사람별 NOW 파일로 교대한다. PC는 `setup.mjs --pc`로 등록하고, 세션 시작 hook이 PC·환경 점검·PC 전환·상대 작업 요약(원격 브랜치의 상대 NOW)·📥 나에게 넘어온 것(끝난 넘겨주기·`handoff` 이슈·나를 멘션한 머지 PR, #314)을 알리고, 세션 중에는 `peer-watch` hook(10분 간격)과 Mattermost가 상대 변화를 알리고, 상태 표시줄이 PC·브랜치·컨텍스트 크기·내 PR CI/Codex·다음 로드맵 항목·넘겨주는 시점을 보인다 (`docs/환경설정.md` 0·7절, `docs/conventions.md` 9절). 세션은 토큰 소진으로 언제든 끊길 수 있다.
 그래서 **상태를 파일에 남기는 일을 코드 작성만큼 중요하게** 다룬다.
 
 - 개발 저장소: **GitHub public** (`origin`, PR + Actions CI). Actions 한도 때문에 개발이 끝날 때까지 public으로 둔다 (11-26). 그래서 비밀값·eval 데이터 내용이 커밋·PR·이슈에 들어가지 않게 더 엄격히 본다. develop·main은 브랜치 보호(PR 필수, CI 5개 필수, 관리자 포함, force push·삭제 금지)
@@ -98,7 +98,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 | 최초 1회 세팅·PC 등록 (PC마다) | `node scripts/setup.mjs --pc <dh-ssafy\|dh-home\|js-ssafy\|js-home>` (루트 `.env`를 `~/.vibenote/.env`로 옮기기: `--move-env`) |
 | 검증 (실패만 요약) | `node scripts/verify.mjs [be\|fe\|harness\|seed\|all] [--fix] [--staged]` (`--staged`는 커밋 hook의 빠른 검사. `seed` = 시드 예제 검사, 카드·검사기가 바뀐 push와 CI에서만) |
 | 하네스·환경 점검 (읽기 전용) | `node scripts/doctor.mjs` (hook 권한, 남은 Gradle 잠금, CRLF, FE 의존성, NOW 파일 등) |
-| 주간 초안·지표 (`/progress` 전) | `node scripts/weekly.mjs [--days 7]` |
+| 주간 초안·지표 (`/progress` 전) | `node scripts/weekly.mjs [--days 7] [--no-record]` (실행한 PC의 가드·토큰 지표를 공개 지표 이슈 #349에 올리고 4대를 합친다, #181. 올리기만: `--record`, `/handoff`가 부른다) |
 | 화면 점검 | `node scripts/ui-check.mjs / /concepts` (FE dev 서버 실행 중일 때) |
 | AI 없이 교대 | `node scripts/handoff.mjs [-m "메모"] [--no-push]` |
 | 기록 머리 줄·내 NOW 파일·내 이슈 영역 라벨 | `node scripts/stamp.mjs [--now\|--log\|--file\|--area]` |

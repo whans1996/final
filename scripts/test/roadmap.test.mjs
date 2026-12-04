@@ -12,6 +12,8 @@ import {
   fetchRoadmapPrs,
   loadView,
   mentionedMergedPrs,
+  mentionsSinceAt,
+  nextMentionsSeenAt,
   newlyOverdue,
   overduePayload,
   overdueOutcome,
@@ -337,6 +339,30 @@ test('mentionedMergedPrs: 나를 @멘션한 상대의 3일 안 머지 PR만 (#31
   assert.deepEqual(mentionedMergedPrs(prs, 'whans1996', { now, since: Date.parse('2026-12-02T12:00:00Z') }).map((p) => p.number), [1]);
   assert.deepEqual(mentionedMergedPrs(prs, null, { now }), []);
   assert.deepEqual(mentionedMergedPrs(null, 'whans1996', { now }), []);
+  // GitHub가 알리지 않는 곳은 멘션이 아니다: PR 템플릿 HTML 주석, 코드, 이메일·URL
+  const quiet = [
+    pr(10, '영역 오너(머지): <!-- @whans1996 (A) 또는 @JoonseobKim (B) -->'),
+    pr(11, '명령 `gh pr edit --add-reviewer @whans1996`'),
+    pr(12, '```\n@whans1996\n```'),
+    pr(13, '메일 x@whans1996.dev · https://example.com/@whans1996'),
+    pr(14, '공통 파일 변경 (@whans1996)'),
+  ];
+  assert.deepEqual(mentionedMergedPrs(quiet, 'whans1996', { now }).map((p) => p.number), [14]);
+});
+
+test('멘션 PR 기준 시각: 보여 준 때 뒤·최대 3일, PR 조회에 실패한 세션은 기준을 옮기지 않는다 (#314 reviewer)', () => {
+  const now = Date.parse('2026-12-04T03:00:00Z');
+  const day = 86_400_000;
+  assert.equal(mentionsSinceAt(null, now), now - 3 * day);
+  assert.equal(mentionsSinceAt(now - day, now), now - day);
+  assert.equal(mentionsSinceAt(now - 10 * day, now), now - 3 * day);
+  // 조회 실패 → 그대로, 성공 → 지금. 실패한 세션 다음 세션은 그 전에 머지된 멘션 PR을 아직 본다
+  const seen = now - 2 * day;
+  assert.equal(nextMentionsSeenAt(seen, false, now), seen);
+  assert.equal(nextMentionsSeenAt(undefined, false, now), null);
+  assert.equal(nextMentionsSeenAt(seen, true, now), now);
+  // peer-watch는 이 기준을 그대로 넘긴다 (덮어쓰면 기준이 사라져 3일 창 전체가 다시 뜬다)
+  assert.match(readFileSync(new URL('../../.claude/hooks/peer-watch.mjs', import.meta.url), 'utf8'), /mentionsSeenAt: prev\?\.mentionsSeenAt \?\? null/);
 });
 
 test('receivedLines와 배너: 나에게 넘어온 것을 환경 줄 바로 다음, 경고보다 먼저 보인다 (#314)', () => {

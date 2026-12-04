@@ -23,7 +23,7 @@ import {
   issueWeekStats,
   mergeRecord,
   metricsComment,
-  parseMetricsComment,
+  metricsRecords,
   seoulDay,
   specStatus,
 } from './lib/weekly.mjs';
@@ -32,7 +32,7 @@ const args = process.argv.slice(2);
 const days = Number(args[args.indexOf('--days') + 1]) || 7;
 const now = Date.now();
 const since = now - days * 86_400_000;
-const sinceDay = nowStamp(new Date(since)).slice(0, 10);
+const sinceDay = seoulDay(since); // 지표 날 키(seoulDay)와 같은 기준
 
 const gh = (ghArgs) => {
   const r = spawnSync('gh', ghArgs, { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 30_000, maxBuffer: 64 * 1024 * 1024 });
@@ -68,11 +68,15 @@ function localDays() {
   return dayBuckets({ sessions, guardLines, since: keepSince });
 }
 
-/** 지표 이슈 번호. 없으면 create일 때 라벨·이슈를 만들고 바로 닫는다 (follow-up 목록·배너에 섞이지 않게). 조회 실패면 null */
+/**
+ * 지표 이슈 번호 (가장 먼저 만든 것, #349). 없으면 create일 때 라벨·이슈를 만들고 바로 닫고 잠근다 (follow-up 목록·배너에 섞이지 않게).
+ * 조회 실패면 null: 실패를 "없음"으로 보고 새로 만들면 기록이 두 이슈로 갈라진다 (reviewer)
+ */
 function metricsIssue({ create }) {
-  const list = gh(['issue', 'list', '--label', METRICS_LABEL, '--state', 'all', '--limit', '1', '--json', 'number']);
-  if (list?.length) return list[0].number;
-  if (!create) return list ? 0 : null;
+  const list = gh(['issue', 'list', '--label', METRICS_LABEL, '--state', 'all', '--limit', '20', '--json', 'number']);
+  if (list === null) return null;
+  if (list.length) return Math.min(...list.map((i) => i.number));
+  if (!create) return 0;
   ghOk(['label', 'create', METRICS_LABEL, '--color', 'ededed', '--description', '하네스 지표 PC별 기록 (scripts/weekly.mjs)', '--force']);
   const body =
     'PC마다 가드 차단·토큰 사용의 날짜별 요약을 댓글 하나로 남긴다 (#181). `node scripts/weekly.mjs --record`(/handoff)가 자동으로 고치고, `node scripts/weekly.mjs`(/progress)가 모아 PC별 표를 만든다. 손으로 고치지 않는다.';
@@ -85,6 +89,8 @@ function metricsIssue({ create }) {
   const n = Number(/\/issues\/(\d+)/.exec(r.stdout || '')?.[1]);
   if (!n) return null;
   ghOk(['issue', 'close', String(n)]);
+  // 저장소 협업자(두 사람)만 댓글을 달 수 있게 잠근다. 그래도 읽을 때 작성자를 확인한다 (metricsRecords)
+  ghOk(['issue', 'lock', String(n)]);
   return n;
 }
 
@@ -93,12 +99,7 @@ function remoteRecords(repo, issue) {
   if (!repo || !issue) return issue === 0 ? {} : null;
   const comments = gh(['api', '--paginate', '--slurp', `repos/${repo}/issues/${issue}/comments?per_page=100`]);
   if (!comments) return null;
-  const records = {};
-  for (const c of comments.flat()) {
-    const rec = parseMetricsComment(c.body);
-    if (rec) records[rec.pc] = { days: rec.days, updatedAt: rec.updatedAt, commentId: c.id };
-  }
-  return records;
+  return metricsRecords(comments.flat(), loadPcs());
 }
 
 /** 이 PC 기록을 새로 계산해 합치고 댓글을 고친다(없으면 단다) → { ok, records, issue, message } */
@@ -185,7 +186,7 @@ if (args.includes('--no-record')) {
 } else res = recordThisPc();
 const { rows, total } = aggregateMetrics(res.records ?? {}, sinceDay);
 const m = (n) => `${(n / 1_000_000).toFixed(1)}M`;
-out.push('', `## 하네스 지표 (PC별${res.issue ? `, 지표 이슈 #${res.issue}` : ''}, ${sinceDay}부터 · 기간 밖 턴 제외)`);
+out.push('', `## 하네스 지표 (PC별${res.issue ? `, 지표 이슈 #${res.issue}` : ''}, ${sinceDay} 00:00(서울)부터 · 기간 밖 턴 제외)`);
 if (res.message && !res.message.startsWith('📈')) out.push(`- ⚠️ ${res.message.replace(/^⚠️ /, '')}`);
 out.push('| PC | 마지막 기록 | 가드 차단 | 세션 | 입력 환산 (서브에이전트 포함) | 메인 평균 150k 넘은 세션 |', '|---|---|---|---|---|---|');
 for (const r of [...rows, total]) {

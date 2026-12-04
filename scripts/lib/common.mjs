@@ -4,11 +4,20 @@ import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, sta
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** 이 파일이 있는 저장소 (scripts/lib 기준 두 단계 위) */
+export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+/** VIBENOTE_ROOT를 받는 스크립트: Claude Code hook(.claude/hooks/*.mjs)만 */
+const CLAUDE_HOOK_SCRIPT = /[\\/]\.claude[\\/]hooks[\\/][^\\/]+\.mjs$/;
+
 /**
- * 저장소 루트 (scripts/lib 기준 두 단계 위). VIBENOTE_ROOT가 있으면 그 폴더 (#229: hook 통합 테스트가 임시 저장소에서 띄워
- * 실제 저장소의 .harness(peer-watch 기준·상태 캐시)를 건드리지 않게 한다. 사람이 쓸 일은 없다)
+ * 저장소 루트. Claude Code hook 스크립트로 띄웠고 VIBENOTE_ROOT가 있을 때만 그 폴더다 (#229: hook 통합 테스트가 임시 저장소에서 띄워
+ * 실제 저장소의 .harness를 건드리지 않게 한다). git hook(.githooks)·verify·handoff 같은 다른 진입점은 이 값을 무시한다:
+ * git hook은 git을 부른 명령의 환경을 받으므로, 받으면 `VIBENOTE_ROOT=<다른 클론> git commit`으로 비밀값·보호 브랜치 검사를 피할 수 있다 (reviewer)
  */
-export const ROOT = process.env.VIBENOTE_ROOT ? resolve(process.env.VIBENOTE_ROOT) : resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export function rootFor(env = process.env, script = process.argv[1] ?? '') {
+  return env.VIBENOTE_ROOT && CLAUDE_HOOK_SCRIPT.test(script) ? resolve(env.VIBENOTE_ROOT) : REPO_ROOT;
+}
+export const ROOT = rootFor();
 export const WORKLOG_FILE = join(ROOT, 'docs', '작업로그.md');
 /** 지난 주 작업로그 보관 폴더 (HP-5, scripts/archive-worklog.mjs). 파일은 작업로그-<주 id>.md */
 export const WORKLOG_ARCHIVE_DIR = join(ROOT, 'docs', '기록');
@@ -275,9 +284,12 @@ export function transcriptUsage(path) {
 }
 
 /**
- * 턴 usage 합계. weighted는 입력 환산치: 캐시 쓰기 1.25배, 캐시 읽기 0.1배, 출력 5배 (모델 간 단가 차이는 무시한 대략치).
- * token-report(세션별)와 weekly(주간 지표)가 함께 쓴다
+ * 입력 환산치: 캐시 쓰기 1.25배, 캐시 읽기 0.1배, 출력 5배 (모델 간 단가 차이는 무시한 대략치).
+ * token-report(usageSummary, 세션별)와 weekly(dayBuckets, 날짜별)가 함께 쓴다
  */
+export const weightedTokens = (u) => u.input + u.cacheWrite * 1.25 + u.cacheRead * 0.1 + u.output * 5;
+
+/** 턴 usage 합계 (weighted = weightedTokens) */
 export function usageSummary(turns) {
   const s = { turns: turns.length, input: 0, cacheWrite: 0, cacheRead: 0, output: 0, maxCtx: 0, models: new Set() };
   for (const t of turns) {
@@ -289,7 +301,7 @@ export function usageSummary(turns) {
     if (t.model) s.models.add(t.model.replace(/^claude-/, ''));
   }
   s.avgCtx = s.turns ? (s.input + s.cacheWrite + s.cacheRead) / s.turns : 0;
-  s.weighted = s.input + s.cacheWrite * 1.25 + s.cacheRead * 0.1 + s.output * 5;
+  s.weighted = weightedTokens(s);
   return s;
 }
 

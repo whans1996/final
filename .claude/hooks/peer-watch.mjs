@@ -31,6 +31,8 @@ try {
   const developSha = git(['rev-parse', '-q', '--verify', 'origin/develop']).out || null;
   const now = peer.latestPeerNow(other);
   const curr = {
+    // 세션 시작 hook이 남긴 멘션 PR 기준 시각(#314)은 여기서 바꾸지 않고 그대로 넘긴다
+    mentionsSeenAt: prev?.mentionsSeenAt ?? null,
     checkedAt: Date.now(),
     developSha,
     develop: peer.developChanges(prev?.developSha, developSha),
