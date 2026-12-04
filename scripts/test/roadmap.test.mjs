@@ -374,6 +374,16 @@ test('receivedLines와 배너: 나에게 넘어온 것을 환경 줄 바로 다�
   });
   assert.deepEqual(lines, ['📥 넘어옴: 11/28 B→A V-2 평가 세트 고정 → 기준선', '📥 넘겨받은 이슈: #320 EV-1r 시작 가능 외 1개', '📥 나를 멘션한 머지 PR: #349 공통 버튼']);
   assert.deepEqual(receivedLines(), []);
+  // 모델 컨텍스트(full)는 줄이지 않는다: 멘션 PR은 보여 준 것으로 쳐 다음 세션에 다시 뜨지 않으므로 "외 n개"면 영영 놓친다 (Codex P2)
+  const many = Array.from({ length: 5 }, (_, i) => ({ number: 400 + i, title: `PR ${i}` }));
+  assert.match(receivedLines({ prs: many })[0], / 외 2개$/);
+  const full = receivedLines({ prs: many, issues: [{ number: 320, title: 'a' }, { number: 321, title: 'b' }] }, { full: true });
+  assert.equal(full.length, 7);
+  assert.deepEqual(full.slice(0, 2), ['📥 넘겨받은 이슈: #320 a', '📥 넘겨받은 이슈: #321 b']);
+  assert.equal(full[6], '📥 나를 멘션한 머지 PR: #404 PR 4 (`gh pr view 404`)');
+  const src2 = readFileSync(new URL('../../.claude/hooks/session-start.mjs', import.meta.url), 'utf8');
+  assert.match(src2, /receivedFull = receivedLines\(what, \{ full: true \}\)/);
+  assert.match(src2, /receivedFull\.map\(/);
   const banner = sessionBanner({ pc: { id: 'dh-home', owner: '김동환', label: '김동환 집' }, branch: 'b', receivedLines: lines, warnings: ['경고'] }).split('\n');
   assert.deepEqual(banner.slice(1, 5), ['환경 ✅', ...lines]);
   assert.equal(banner[5], '⚠️ 경고');

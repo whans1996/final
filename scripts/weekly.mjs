@@ -51,21 +51,21 @@ const ghOk = (ghArgs, input) => spawnSync('gh', ghArgs, { cwd: ROOT, input, enco
 const today = seoulDay(now);
 const keepSince = Date.parse(`${seoulDay(now - (METRICS_KEEP_DAYS - 1) * 86_400_000)}T00:00:00+09:00`);
 
-/** 이 PC의 날짜별 요약: 남길 기간(METRICS_KEEP_DAYS) 안에 바뀐 transcript와 가드 기록 */
-function localDays() {
+/** 이 PC의 날짜별 요약: from(기본 남길 기간 METRICS_KEEP_DAYS의 첫날) 뒤에 바뀐 transcript와 가드 기록 */
+function localDays(from = keepSince) {
   const projectDir = join(homedir(), '.claude', 'projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'));
   const sessions = [];
   if (existsSync(projectDir)) {
     for (const f of readdirSync(projectDir).filter((x) => x.endsWith('.jsonl'))) {
       const path = join(projectDir, f);
-      if (statSync(path).mtimeMs < keepSince) continue;
+      if (statSync(path).mtimeMs < from) continue;
       const subDir = join(projectDir, basename(f, '.jsonl'), 'subagents');
       const subs = existsSync(subDir) ? readdirSync(subDir).filter((x) => x.endsWith('.jsonl')).map((x) => transcriptUsage(join(subDir, x))) : [];
       sessions.push({ id: basename(f, '.jsonl'), main: transcriptUsage(path), subs });
     }
   }
   const guardLines = (readText(join(ROOT, '.harness', 'metrics', 'guard.jsonl')) || '').split('\n');
-  return dayBuckets({ sessions, guardLines, since: keepSince });
+  return dayBuckets({ sessions, guardLines, since: from });
 }
 
 /**
@@ -184,10 +184,22 @@ if (args.includes('--no-record')) {
   const mine = pc ? { [pc]: { ...mergeRecord(records?.[pc], localDays(), { today }), updatedAt: `${nowStamp(new Date(now))} (올리지 않음)` } } : {};
   res = { records: { ...(records ?? {}), ...mine }, issue, message: records ? null : '지표 이슈 조회 실패 (gh) → 이 PC 값만 보인다' };
 } else res = recordThisPc();
+// 요청 기간이 올려 두는 기간(METRICS_KEEP_DAYS)보다 길면 (Codex P2): 이 PC는 로컬 기록을 요청 기간만큼 다시 읽고,
+// 다른 PC는 올려 둔 날까지만 있으므로 불완전하다고 알린다
+const sinceStart = Date.parse(`${sinceDay}T00:00:00+09:00`);
+const beyondKeep = sinceStart < keepSince;
+const thisPc = localPcId();
+if (beyondKeep && thisPc && res.records?.[thisPc]) {
+  const longer = mergeRecord(res.records[thisPc], localDays(sinceStart), { today, keepDays: days + 1 });
+  res.records[thisPc] = { ...res.records[thisPc], days: longer.days };
+}
 const { rows, total } = aggregateMetrics(res.records ?? {}, sinceDay);
 const m = (n) => `${(n / 1_000_000).toFixed(1)}M`;
 out.push('', `## 하네스 지표 (PC별${res.issue ? `, 지표 이슈 #${res.issue}` : ''}, ${sinceDay} 00:00(서울)부터 · 기간 밖 턴 제외)`);
 if (res.message && !res.message.startsWith('📈')) out.push(`- ⚠️ ${res.message.replace(/^⚠️ /, '')}`);
+if (beyondKeep) {
+  out.push(`- ⚠️ 요청 기간(${days}일)이 지표 이슈에 남기는 ${METRICS_KEEP_DAYS}일보다 길다: ${thisPc ?? '이 PC'}는 로컬 기록 전체를, 다른 PC는 최근 ${METRICS_KEEP_DAYS}일만 센다 (불완전한 합계)`);
+}
 out.push('| PC | 마지막 기록 | 가드 차단 | 세션 | 입력 환산 (서브에이전트 포함) | 메인 평균 150k 넘은 세션 |', '|---|---|---|---|---|---|');
 for (const r of [...rows, total]) {
   out.push(`| ${r.pc} | ${r.updatedAt ?? '-'} | ${r.guard} | ${r.sessions} | ${m(r.weighted)} | ${r.heavy} |`);

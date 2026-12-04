@@ -350,10 +350,17 @@ export function mentionedMergedPrs(prs, github, { now = Date.now(), since = now 
 /**
  * 세션 시작 배너·모델 컨텍스트 맨 위의 "나에게 넘어온 것" 줄 (#314). 순수 함수.
  * ① 주는 쪽이 끝낸 넘겨주기 ② 나에게 할당된 handoff 이슈(issues.mjs handoffIssues) ③ 나를 멘션한 상대 머지 PR. 없으면 []
+ * full: 모델 컨텍스트용으로 이슈·PR을 줄이지 않고 하나씩 보인다. 멘션 PR은 보여 준 것으로 쳐 다음 세션에 다시 뜨지 않으므로
+ * "외 n개"로 줄이면 그 PR을 영영 놓친다 (Codex P2). 사람 배너만 줄인다
  */
-export function receivedLines({ handoffs = [], issues = [], prs = [] } = {}) {
+export function receivedLines({ handoffs = [], issues = [], prs = [] } = {}, { full = false } = {}) {
   const lines = [];
-  for (const h of handoffs) lines.push(`📥 넘어옴: ${cut(`${handoffText(h)} → ${h.unlocks}`, 100)}`);
+  for (const h of handoffs) lines.push(`📥 넘어옴: ${full ? `${handoffText(h)} → ${h.unlocks}` : cut(`${handoffText(h)} → ${h.unlocks}`, 100)}`);
+  if (full) {
+    for (const i of issues) lines.push(`📥 넘겨받은 이슈: #${i.number} ${i.title}`);
+    for (const p of prs) lines.push(`📥 나를 멘션한 머지 PR: #${p.number} ${p.title ?? ''} (\`gh pr view ${p.number}\`)`);
+    return lines;
+  }
   if (issues.length) {
     const first = issues[0];
     lines.push(`📥 넘겨받은 이슈: #${first.number} ${cut(first.title, 50)}${issues.length > 1 ? ` 외 ${issues.length - 1}개` : ''}`);

@@ -282,22 +282,27 @@ try {
 
 // 나에게 넘어온 것 (#314): 끝난 넘겨주기·나에게 할당된 handoff 이슈·나를 멘션한 상대 머지 PR. 받는 쪽이 메시지 없이도 알게 맨 위에 둔다
 let received = [];
+let receivedFull = [];
 try {
   if (me) {
-    received = receivedLines({
+    const what = {
       handoffs: roadmapView ? receivedHandoffs(roadmapView, me) : [],
       issues: issueSummary?.handoffs ?? [],
       prs: roadmapPrsRes?.ok ? mentionedMergedPrs(roadmapPrsRes.prs, pc.github, { since: mentionsSinceAt(mentionsSince) }) : [],
-    });
+    };
+    // 사람 배너는 줄이고, 모델에는 전부 준다 (멘션 PR은 이번에 보여 준 것으로 쳐 다음 세션에 다시 뜨지 않는다)
+    received = receivedLines(what);
+    receivedFull = receivedLines(what, { full: true });
   }
 } catch (e) {
   received = [`📥 나에게 넘어온 것 표시 오류: ${e?.message ?? e} → node scripts/roadmap.mjs`];
+  receivedFull = received;
 }
-if (received.length) {
+if (receivedFull.length) {
   parts.splice(
     1,
     0,
-    `## 📥 나에게 넘어온 것 (#314)\n${received.map((l) => `- ${l}`).join('\n')}\n` +
+    `## 📥 나에게 넘어온 것 (#314)\n${receivedFull.map((l) => `- ${l}`).join('\n')}\n` +
       '- /pickup 보고 맨 위에 넣는다. 받는 쪽 실행 순서·주의·완료 처리는 그 PR 본문·spec·handoff 이슈에 있다. 읽고 시작한다',
   );
 }
