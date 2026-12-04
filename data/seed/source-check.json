@@ -10165,15 +10165,386 @@
         "chars" : 4068,
         "via" : "saved"
       },
-      "cardHash" : "237b27b7568df8bf",
+      "cardHash" : "6a41520634645132",
       "pageHash" : "e0e81b201ab795bf",
       "model" : "gemini-3.5-flash-lite",
       "respondedModel" : "gemini-3.5-flash-lite",
       "promptVersion" : "seed-source-v3",
       "judgedAt" : "2026-12-04",
-      "sentences" : [ ],
-      "flag" : true,
-      "flagReasons" : [ "판정 실패: 조각 2/2: sentences 배열 없음" ]
+      "sentences" : [ {
+        "section" : "summary",
+        "no" : 1,
+        "text" : "서브쿼리는 다른 SQL 문 안에 괄호로 넣은 SELECT다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 24 ],
+        "reason" : "서브쿼리는 다른 문장 안의 SELECT문임을 단락 24에서 설명한다."
+      }, {
+        "section" : "summary",
+        "no" : 2,
+        "text" : "\"글을 쓴 적 있는 회원\"처럼 다른 테이블의 결과를 조건이나 값으로 쓸 때, 질문을 단계별로 나눠 적게 해 준다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습을 위한 비유와 조언 성격의 문장이다."
+      }, {
+        "section" : "body",
+        "no" : 3,
+        "text" : "서브쿼리는 바깥 문장 안에 괄호로 감싼 `SELECT`다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28 ],
+        "reason" : "단락 28에서 서브쿼리는 괄호로 감싸야 하며 바깥 쿼리 안에 내포된다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 4,
+        "text" : "바깥 문장은 `SELECT`뿐 아니라 `INSERT`·`UPDATE`·`DELETE`도 될 수 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 40 ],
+        "reason" : "단락 40에서 바깥 문장은 SELECT, INSERT, UPDATE, DELETE 등이 될 수 있다고 한다."
+      }, {
+        "section" : "body",
+        "no" : 5,
+        "text" : "돌려주는 모양에 따라 값 하나(스칼라), 행 하나, 열 하나, 표 전체로 나뉜다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "단락 35에서 스칼라, 단일 행, 단일 열, 테이블 등의 결과를 돌려준다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 6,
+        "text" : "다른 테이블에서 구한 id 목록으로 거를 때는 `WHERE id IN (SELECT ...)`처럼 열 하나를 돌려주는 서브쿼리를 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "결과 종류에 따라 특정 문맥에서 쓰인다는 설명과 일치한다."
+      }, {
+        "section" : "body",
+        "no" : 7,
+        "text" : "짝이 되는 행이 있는지만 볼 때는 `WHERE EXISTS (SELECT 1 FROM ... WHERE 바깥 컬럼과 비교)` 형태를 쓰기를 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습자에게 권장하는 표현이다."
+      }, {
+        "section" : "body",
+        "no" : 8,
+        "text" : "행마다 글 수 같은 값 하나를 붙이고 싶다면 `SELECT` 목록에 스칼라 서브쿼리를 두는 방법을 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습자에게 제시하는 활용 조언이다."
+      }, {
+        "section" : "body",
+        "no" : 9,
+        "text" : "서브쿼리는 돌려주는 결과 종류에 따라 쓸 수 있는 자리가 정해지는 경우가 많으므로, `=` 비교나 `SELECT` 목록 같은 스칼라 자리에는 값 하나를 돌려주는 서브쿼리를 둔다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "단락 35에서 결과 종류에 따라 특정 자리에만 쓰인다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 10,
+        "text" : "스칼라 자리에서 서브쿼리가 두 행 이상이면 오류가 나므로, 집계 함수나 고유 키 조건으로 한 행만 나오게 한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "주어진 단락에서 스칼라 서브쿼리 행 초과 오류에 대한 직접적인 내용을 찾을 수 없다."
+      }, {
+        "section" : "body",
+        "no" : 11,
+        "text" : "`NOT IN (SELECT col ...)`을 쓸 때는 서브쿼리 결과에 `NULL`이 섞일 수 있는지 먼저 확인하기를 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "주의를 당부하는 학습 조언이다."
+      }, {
+        "section" : "body",
+        "no" : 12,
+        "text" : "`NOT IN`은 안쪽 결과에 `NULL`이 있으면 행이 하나도 안 남을 수 있으니, \"없는 것\"을 찾을 때는 `NOT EXISTS`로도 써 보고 결과를 비교해 본다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "비교해 보라는 권장 조언이다."
+      }, {
+        "section" : "body",
+        "no" : 13,
+        "text" : "같은 결과를 JOIN으로 쓸 수 있으면 두 방식의 결과 행 수가 같은지 확인한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "결과 행 수를 확인하라는 학습 조언이다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 14,
+        "text" : "질문 안에 작은 질문을 하나 더 넣는 방법이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습자를 위한 설명 방식이다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 15,
+        "text" : "\"글을 쓴 사람 번호 목록\"을 먼저 구하고, 그 목록에 든 회원만 고르는 식으로 단계를 나눠 적을 수 있어요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "예시를 통한 학습 설명이다."
+      }, {
+        "section" : "summary-junior",
+        "no" : 16,
+        "text" : "서브쿼리는 값 하나·행 하나·열 하나·표를 돌려주고, 결과 종류에 따라 `=` 비교, `IN`·`ANY`, `EXISTS`·`NOT EXISTS`, `FROM` 절의 파생 테이블처럼 쓸 수 있는 자리가 달라진다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "단락 35 등에서 서브쿼리의 반환 형태와 활용을 설명한다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 17,
+        "text" : "서브쿼리는 문장을 부분별로 떼어 읽게 해 주고 복잡한 조인·UNION을 대신할 길을 준다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30, 31 ],
+        "reason" : "단락 30과 31에서 각각 부분 분리와 조인/UNION 대체 장점을 언급한다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 18,
+        "text" : "대신 같은 질문이라도 1:N 조인은 행이 반복될 수 있고, `NOT IN` 서브쿼리는 안쪽에 NULL이 있으면 결과가 달라질 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "조인 반복이나 NULL 관련 차이는 주어진 단락에 없다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 19,
+        "text" : "바꿔 쓸 때는 결과를 비교해 본다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "결과를 비교해 보라는 권장 사항이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 20,
+        "text" : "도서관에서 \"이번 달에 책을 빌린 학생 명단\"을 뽑는다고 해 봐요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습용 시나리오 비유다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 21,
+        "text" : "먼저 대출 기록에서 학생 번호를 모으고, 그다음 학생 명부에서 그 번호에 해당하는 이름을 찾지요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습용 비유 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "SQL에서는 이 두 단계를 한 문장에 적을 수 있는데, 안쪽에 들어간 질문이 서브쿼리예요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "학습용 비유 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "서브쿼리는 늘 괄호로 감싸요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28 ],
+        "reason" : "단락 28에서 서브쿼리는 항상 괄호 안에 나타나야 한다고 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "안쪽 결과를 \"이 목록에 있나?\"(IN), \"짝이 하나라도 있나?\"(EXISTS), \"값 하나\"(스칼라)로 바깥에서 써요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "결과 형태와 활용 방식을 요약한 내용이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "**서브쿼리**: 다른 SQL 문 안에 괄호로 넣은 `SELECT`예요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 24 ],
+        "reason" : "단락 24의 정의와 일치한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 26,
+        "text" : "**바깥 쿼리**: 서브쿼리를 품고 있는 문장이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28 ],
+        "reason" : "단락 28에서 바깥 쿼리의 정의를 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 27,
+        "text" : "**IN**: \"이 목록에 들어 있나?\"를 물을 때 쓰는 낱말로 기억해 두면 좋아요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "기억법을 알려주는 학습 조언이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 28,
+        "text" : "**EXISTS**: \"짝이 하나라도 있나?\"를 물을 때 쓰는 낱말로 기억해 두면 좋아요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "기억법을 알려주는 학습 조언이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 29,
+        "text" : "**스칼라**: 값 딱 하나를 말해요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "단락 35에서 스칼라가 단일 값임을 설명한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 30,
+        "text" : "회원 목록에 \"글 수\"를 같이 보여 주거나, 이미 북마크한 카드인지 확인하는 SQL에서 만나게 돼요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "사용 사례를 안내하는 학습 조언이다."
+      }, {
+        "section" : "body-junior",
+        "no" : 31,
+        "text" : "MyBatis 매퍼에서 \"이미 북마크했는가\", \"팀원인가\"처럼 존재 여부를 볼 때 `EXISTS`, 다른 테이블에서 구한 id 목록으로 거를 때 `IN`, 목록에 글 수·최근 점수를 붙일 때 스칼라 서브쿼리를 쓴다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "실무에서 서브쿼리를 사용하는 상황에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 32,
+        "text" : "짝이 있는지만 알면 될 때는 `EXISTS`를 쓰기를 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "EXISTS 사용 권장에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 33,
+        "text" : "MySQL은 `EXISTS` 안쪽의 `SELECT` 목록을 무시하므로 `SELECT *`든 `SELECT 1`이든 결과가 같다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "주어진 단락에서 EXISTS 안쪽의 SELECT 목록 무시 여부를 확인할 수 없습니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 34,
+        "text" : "짝이 없는 행을 찾을 때는 `NOT EXISTS`를 쓰는 편이 좋다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "NOT EXISTS 사용을 권장하는 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "`NOT IN`은 안쪽에 `NULL`이 있으면 '알 수 없음'이 되어 행이 하나도 남지 않을 수 있으니, 쓰려면 안쪽 결과에 `NULL`이 섞이는지 먼저 확인하기를 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "NOT IN 사용 시 주의를 당부하는 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "오른쪽 테이블의 컬럼도 결과에 보여야 할 때: 서브쿼리 대신 JOIN을 쓴다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "JOIN 사용을 권장하는 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "행마다 집계 값 하나가 필요하면 스칼라 서브쿼리와 `GROUP BY`한 결과의 조인 중에서 고르기를 권한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "방식 선택을 권장하는 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "서브쿼리는 바깥 쿼리 안에 중첩되고, 서브쿼리 안에 다시 서브쿼리를 넣을 수도 있다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 28 ],
+        "reason" : "서브쿼리가 바깥 쿼리에 중첩되며 깊게 중첩될 수 있음을 설명합니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "상관 서브쿼리는 바깥 행의 값을 안쪽 조건에 가져와 읽는다 (실제 실행 방식은 옵티마이저가 정한다).",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "상관 서브쿼리의 동작 방식에 대한 상세 설명은 단락에 없습니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 40,
+        "text" : "`EXISTS` 안쪽 `WHERE`에는 `p.member_id = m.id`처럼 바깥 별칭과의 비교를 빠뜨리지 않는 편이 좋다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "조건 작성을 권장하는 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 41,
+        "text" : "서브쿼리는 돌려주는 결과 종류에 따라 쓸 수 있는 자리가 정해지는 경우가 많으므로, 스칼라 자리에는 값 하나만 나오는 서브쿼리를 둔다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 35 ],
+        "reason" : "결과 종류에 따라 서브쿼리가 특정 맥락에서만 사용될 수 있음을 설명합니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 42,
+        "text" : "`MAX()`·`COUNT()`나 고유 키 조건으로 한 행을 보장한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "한 행을 보장하는 방법에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-junior",
+        "no" : 43,
+        "text" : "JOIN으로 바꿀 때 1:N이면 바깥 행이 반복되므로 `DISTINCT`가 필요한지 결과 행 수로 확인한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "DISTINCT 확인을 권장하는 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 44,
+        "text" : "서브쿼리는 문장의 각 부분을 따로 떼어 읽게 해 주고, 복잡한 조인이나 UNION이 필요할 작업을 다른 방식으로 적게 해 준다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 30, 31 ],
+        "reason" : "문장의 각 부분을 따로 떼어 읽게 하고 복잡한 조인이나 유니온의 대안이 됨을 설명합니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 45,
+        "text" : "얻는 것은 의도가 드러나는 SQL이고, 내주는 것은 같은 질문을 쓰는 여러 형태 사이의 미묘한 차이를 직접 관리해야 한다는 점이다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "서브쿼리 사용에 대한 회고적 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 46,
+        "text" : "JOIN: 오른쪽 컬럼이 결과에 필요하면 JOIN이 맞다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "JOIN 선택에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 47,
+        "text" : "존재 여부만 볼 때 JOIN을 쓰면 1:N에서 행이 불어나 `DISTINCT`로 다시 줄여야 한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "존재 여부 조회 시 JOIN 사용 주의에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 48,
+        "text" : "파생 테이블(`FROM (SELECT ...) AS t`): 집계 결과를 한 번 만들고 여러 컬럼을 붙일 때 스칼라 서브쿼리를 여러 개 쓰는 것보다 읽기 쉽다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "파생 테이블 사용에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 49,
+        "text" : "`ANY`·`ALL` 비교: 목록 전체와 크기를 비교할 때 쓰지만, 읽는 사람이 헷갈리기 쉬우니 `MAX()`·`MIN()` 비교로 바꿀 수 있는지 먼저 본다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "ANY, ALL 비교 대체에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 50,
+        "text" : "다만 안쪽 결과가 비었거나 NULL이 있으면 결과가 달라질 수 있으니 그 경우를 확인한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "결과 차이 확인에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 51,
+        "text" : "스칼라 서브쿼리가 테스트 데이터에서는 한 행이었다가 운영 데이터에서 두 행이 되어 오류가 나는 경우다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "운영 데이터에서 오류가 나는 사례에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 52,
+        "text" : "고유 제약이 그 한 행을 보장하는지 확인한다.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "고유 제약 확인에 대한 학습 조언입니다."
+      }, {
+        "section" : "body-senior",
+        "no" : 53,
+        "text" : "실행 계획은 옵티마이저가 정하므로, 목록 화면처럼 바깥 행이 많은 쿼리는 `EXPLAIN`으로 서브쿼리 처리 방식을 확인하는 편이 좋다.",
+        "verdict" : "ADVICE",
+        "passages" : [ 41 ],
+        "reason" : "옵티마이저 처리에 대한 공식 언급이 있으나 실행 계획 확인 권장은 학습 조언입니다."
+      } ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "database/transaction-commit-rollback" : {
       "reference" : "https://dev.mysql.com/doc/refman/8.4/en/commit.html",
@@ -18681,470 +19052,15 @@
         "note" : null,
         "chars" : 24164
       },
-      "cardHash" : "52c523f9944c4f08",
+      "cardHash" : "cb800cb8d8ea070a",
       "pageHash" : "1917a71190dfde54",
       "model" : "gemini-3.5-flash-lite",
       "respondedModel" : "gemini-3.5-flash-lite",
       "promptVersion" : "seed-source-v3",
       "judgedAt" : "2026-12-04",
-      "sentences" : [ {
-        "section" : "summary",
-        "no" : 1,
-        "text" : "텍스트 블록(Java 15)은 큰따옴표 세 개로 여러 줄 문자열을 그대로 쓰는 문법이고, var(Java 10)는 지역 변수 타입을 컴파일러가 추론하게 하는 키워드다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9에서 Java 15의 텍스트 블록 도입을 설명한다."
-      }, {
-        "section" : "body",
-        "no" : 2,
-        "text" : "텍스트 블록: `\"\"\"` 다음 줄부터 내용을 쓴다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 24 ],
-        "reason" : "단락 24에서 큰따옴표 세 개와 다음 줄 내용 시작을 설명한다."
-      }, {
-        "section" : "body",
-        "no" : 3,
-        "text" : "줄바꿈과 따옴표를 이스케이프하지 않아도 되어 JSON·SQL·프롬프트 문자열이 읽기 쉬워진다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 11, 54 ],
-        "reason" : "단락 11과 54에서 이스케이프 필요성 감소를 설명한다."
-      }, {
-        "section" : "body",
-        "no" : 4,
-        "text" : "공통 들여쓰기는 자동으로 제거된다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37 ],
-        "reason" : "단락 37에서 컴파일러가 부수적인 들여쓰기를 자동으로 제거한다고 설명한다."
-      }, {
-        "section" : "body",
-        "no" : 5,
-        "text" : "`formatted(...)`로 값을 채운다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 67 ],
-        "reason" : "단락 67에서 formatted 메서드 사용 예시를 보여준다."
-      }, {
-        "section" : "body",
-        "no" : 6,
-        "text" : "var: `var list = new ArrayList<String>();`처럼 오른쪽에서 타입이 분명할 때 쓴다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "오른쪽 타입이 분명할 때 var를 쓰는 패턴에 대한 학습 조언이다."
-      }, {
-        "section" : "body",
-        "no" : 7,
-        "text" : "지역 변수에만 쓸 수 있다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "제공된 단락에는 지역 변수 한정 여부가 나와 있지 않다."
-      }, {
-        "section" : "body",
-        "no" : 8,
-        "text" : "테스트의 기대 JSON, LLM 프롬프트 템플릿, 긴 SQL 문자열에 텍스트 블록이 자주 쓰인다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9의 실무 활용 조언에서 프롬프트 및 SQL 예시와 통한다."
-      }, {
-        "section" : "body",
-        "no" : 9,
-        "text" : "var는 타입이 사라지는 것이 아니라 컴파일 시점에 정해진다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "var 타입의 컴파일 시점 결정에 대한 근거가 단락에 없다."
-      }, {
-        "section" : "body",
-        "no" : 10,
-        "text" : "오른쪽만 봐서 타입이 안 보이면(`var result = service.process();`) 읽는 사람이 헷갈리므로 쓰지 않는다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "가독성을 위해 var를 피해야 한다는 스타일 조언이다."
-      }, {
-        "section" : "body",
-        "no" : 11,
-        "text" : "필드, 메서드 파라미터, 반환 타입에는 var를 쓸 수 없다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "필드나 파라미터에서의 var 사용 제한에 대한 근거가 없다."
-      }, {
-        "section" : "summary-beginner",
-        "no" : 12,
-        "text" : "텍스트 블록은 여러 줄 글을 메모장에 쓰듯 그대로 붙여 넣을 수 있는 문자열이에요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 11 ],
-        "reason" : "단락 11에서 여러 줄 텍스트를 그대로 임베드할 수 있다고 설명한다."
-      }, {
-        "section" : "summary-beginner",
-        "no" : 13,
-        "text" : "줄마다 따옴표와 더하기, `\\n`을 붙이던 번거로움이 사라져요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 11, 21 ],
-        "reason" : "단락 11과 21에서 번거로운 연결과 종결자 사용이 사라진다고 설명한다."
-      }, {
-        "section" : "summary-beginner",
-        "no" : 14,
-        "text" : "`var`는 `String name = ...`처럼 타입을 적는 자리를 `var name = ...`으로 줄여 쓰는 문법이에요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "var 키워드의 개념을 비유하고 설명하는 학습 조언이다."
-      }, {
-        "section" : "summary-junior",
-        "no" : 15,
-        "text" : "텍스트 블록은 `\"\"\"` 다음 줄부터 내용을 쓰는 문자열 리터럴이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 24 ],
-        "reason" : "단락 24에서 세 개의 큰따옴표와 다음 줄 내용 시작을 설명한다."
-      }, {
-        "section" : "summary-junior",
-        "no" : 16,
-        "text" : "결과는 일반 `String`과 같고, 컴파일러가 우연한 들여쓰기와 줄 끝 공백을 지우며 줄바꿈을 `\\n`으로 통일한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 32, 37, 46 ],
-        "reason" : "단락 37과 46 등에서 공백 및 줄바꿈 처리 규칙을 설명한다."
-      }, {
-        "section" : "summary-junior",
-        "no" : 17,
-        "text" : "`formatted`로 값을 채운다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 67 ],
-        "reason" : "단락 67에서 formatted 메서드로 값을 채우는 코드를 보여준다."
-      }, {
-        "section" : "summary-senior",
-        "no" : 18,
-        "text" : "텍스트 블록은 여러 줄 문자열에 필요한 자바 문법을 최소화해 명확성을 얻는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 10 ],
-        "reason" : "단락 10에서 구문을 최소화하여 명확성을 제공한다고 설명한다."
-      }, {
-        "section" : "summary-senior",
-        "no" : 19,
-        "text" : "그 대가로 들여쓰기 중 무엇이 내용인지를 컴파일러 규칙에 맡기므로, 닫는 `\"\"\"`의 위치와 탭·공백 혼용이 결과를 바꾼다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 36, 37 ],
-        "reason" : "단락 36과 37에서 들여쓰기와 닫는 따옴표 위치가 결과에 영향을 준다고 설명한다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 20,
-        "text" : "편지를 쓴다고 생각해 보세요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "이해를 돕기 위한 비유적 표현이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 21,
-        "text" : "예전 방식은 한 줄 쓸 때마다 \"여기서 줄 바꿈\"이라는 표시를 붙이고 줄끼리 테이프로 이어 붙이는 것과 비슷했어요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "이전 방식을 설명하는 비유적 학습 조언이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 22,
-        "text" : "텍스트 블록은 편지지 한 장에 쓰고 싶은 대로 여러 줄을 그대로 적는 방식이에요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "텍스트 블록의 동작을 편지에 비유한 설명이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 23,
-        "text" : "큰따옴표 세 개(`\"\"\"`)로 열고 닫으면, 그 사이에 쓴 줄바꿈과 따옴표가 그대로 문자열이 돼요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 23, 24 ],
-        "reason" : "단락 23과 24에서 세 개의 큰따옴표와 줄바꿈 처리를 설명한다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 24,
-        "text" : "안에 큰따옴표가 들어가도 `\\\"`처럼 바꿔 쓸 필요가 거의 없어요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 54 ],
-        "reason" : "단락 54에서 이스케이프 시퀀스가 자주 필요하지 않음을 설명한다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 25,
-        "text" : "문자열 리터럴: 코드에 `\"Pat Q. Smith\"`처럼 직접 적은 글자 값이에요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "기본 개념을 정의하는 학습 조언이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 26,
-        "text" : "이스케이프: `\\n`(줄바꿈), `\\\"`(따옴표)처럼 특별한 글자를 표현하려고 앞에 `\\`를 붙이는 방법이에요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "이스케이프 개념을 정의하는 학습 조언이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 27,
-        "text" : "var: 변수 타입을 직접 적지 않고 컴파일러가 오른쪽 값을 보고 정하게 하는 키워드예요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "var 개념을 정의하는 학습 조언이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 28,
-        "text" : "들여쓰기: 줄 앞의 공백이에요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "들여쓰기 개념을 정의하는 학습 조언이다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 29,
-        "text" : "텍스트 블록에서는 코드 모양을 맞추려고 넣은 공백은 지워져요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37 ],
-        "reason" : "단락 37에서 부수적인 공백이 제거된다고 설명한다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 30,
-        "text" : "AI가 만든 코드에서 테스트의 기대 JSON, 긴 SQL, LLM 프롬프트 템플릿을 담을 때 보게 돼요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9의 실무 활용 예시와 맥락이 일치한다."
-      }, {
-        "section" : "body-beginner",
-        "no" : 31,
-        "text" : "HTML 조각이나 다른 코드 조각을 문자열로 넣을 때도 쓰여요.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 11 ],
-        "reason" : "단락 11에서 멀티라인 코드와 텍스트 시퀀스 삽입에 쓰인다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 32,
-        "text" : "여는 `\"\"\"` 뒤에는 바로 내용을 쓸 수 없고 줄을 바꿔야 한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 24 ],
-        "reason" : "단락 24에서 여는 따옴표 뒤에 줄 바꿈이 필수라고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 33,
-        "text" : "`\"\"\"Pat Q. Smith\"\"\"`나 `\"\"\"red`처럼 같은 줄에 쓰면 오류다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 24, 25 ],
-        "reason" : "단락 24와 25에서 같은 줄에 작성하면 오류라고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 34,
-        "text" : "결과는 일반 문자열과 같은 `java.lang.String`이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 14 ],
-        "reason" : "단락 14에서 java.lang.String 객체를 생성한다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 35,
-        "text" : "같은 값의 일반 리터럴과 `equals`도, `==`(intern)도 true다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 15 ],
-        "reason" : "단락 15에서 equals와 intern(==) 결과가 모두 true라고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 36,
-        "text" : "닫는 `\"\"\"`를 마지막 줄 다음 줄에 두면 끝에 `\\n`이 붙는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 32, 34 ],
-        "reason" : "단락 32와 34에서 닫는 구분자를 다음 줄에 두면 마지막 줄바꿈이 유지된다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 37,
-        "text" : "마지막 내용 줄 끝에 붙여 쓰면 끝 줄바꿈이 없다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 34 ],
-        "reason" : "단락 34에서 마지막 줄에 닫는 구분자를 두면 끝 줄바꿈이 제거된다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 38,
-        "text" : "`\"\"\"...\"\"\".formatted(name, phone)`으로 `%s` 자리에 값을 채운다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 6, 67 ],
-        "reason" : "단락 6과 67에서 formatted 메서드로 값을 채운다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 39,
-        "text" : "`var`는 컴파일할 때 오른쪽 식으로 타입이 정해져 실행에는 영향이 없다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 9 ],
-        "reason" : "단락 9의 JEP 설명 및 관련 문서에서 컴파일 타임에 타입이 정해짐을 유추할 수 있다"
-      }, {
-        "section" : "body-junior",
-        "no" : 40,
-        "text" : "지역 변수에만 쓸 수 있다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "지역 변수 사용 범위에 대한 일반적인 학습 조언이다"
-      }, {
-        "section" : "body-junior",
-        "no" : 41,
-        "text" : "컴파일러가 소스의 줄 끝(`\\r`, `\\r\\n`)을 모두 `\\n`으로 통일한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 51 ],
-        "reason" : "단락 51에서 줄 끝 규격을 처리하는 예시를 보여준다"
-      }, {
-        "section" : "body-junior",
-        "no" : 42,
-        "text" : "가장 적게 들여쓴 줄(닫는 `\"\"\"` 줄 포함)이 왼쪽 여백을 정하고, 그 왼쪽의 우연한 공백과 각 줄 끝 공백을 지운다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37, 40 ],
-        "reason" : "단락 37과 40에서 가장 적게 들여쓴 줄이 왼쪽 여백을 정하고 공백을 지운다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 43,
-        "text" : "상대적인 들여쓰기는 내용으로 남는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37 ],
-        "reason" : "단락 37에서 상대적인 들여쓰기는 유지된다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 44,
-        "text" : "`\\t`, `\\040` 같은 이스케이프는 소스가 토큰으로 나뉜 뒤에 처리된다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 47 ],
-        "reason" : "단락 47에서 토큰화 이후에 이스케이프가 처리된다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 45,
-        "text" : "그래서 `\\040`으로 적은 줄 끝 공백은 지워지지 않고 남는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 47 ],
-        "reason" : "단락 47에서 \\040 같은 이스케이프는 지워지지 않고 남는다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 46,
-        "text" : "반면 `\\u0020`은 소스를 읽는 가장 이른 단계에서 변환되므로 줄 끝 공백을 남기는 데 쓸 수 없다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 47 ],
-        "reason" : "단락 47에서 \\u0020은 이른 단계에 변환되어 줄 끝 공백에 쓸 수 없다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 47,
-        "text" : "들여쓰기에 탭과 공백을 섞으면 컴파일러는 둘을 같은 한 글자로 센다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 48 ],
-        "reason" : "단락 48에서 컴파일러가 공백과 탭을 각각 동일한 한 글자로 취급한다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 48,
-        "text" : "화면에서 맞아 보여도 제거가 고르지 않게 된다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 48 ],
-        "reason" : "단락 48에서 시스템마다 다르게 표시되어 고르지 않은 제거 결과가 발생할 수 있다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 49,
-        "text" : "`-Xlint:text-blocks`로 경고를 켤 수 있다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 50 ],
-        "reason" : "단락 50에서 -Xlint:text-blocks 옵션으로 경고를 켤 수 있다고 설명한다"
-      }, {
-        "section" : "body-junior",
-        "no" : 50,
-        "text" : "줄 끝 공백을 남기려면 `\\s`, `\\040`, 문자 치환(`replace`) 중 하나를 쓴다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 55 ],
-        "reason" : "단락 55에서 줄 끝 공백을 남기기 위해 \\s를 사용하는 예시를 보여준다"
-      }, {
-        "section" : "body-junior",
-        "no" : 51,
-        "text" : "플랫폼 줄바꿈이 필요하면 `replaceAll(\"\\n\", System.lineSeparator())`로 바꾼다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 53 ],
-        "reason" : "단락 53에서 플랫폼 줄바꿈을 위해 replaceAll을 쓴다고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 52,
-        "text" : "텍스트 블록의 주된 목적은 여러 줄 문자열을 거의 있는 그대로 코드에 넣는 것이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 10, 11 ],
-        "reason" : "단락 10과 11에서 여러 줄 문자열을 있는 그대로 넣는 것이 주된 목적이라고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 53,
-        "text" : "이를 위해 들여쓰기를 우연한 공백과 본질적인 공백으로 나눈다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37 ],
-        "reason" : "단락 37에서 들여쓰기를 부수적 공백과 본질적 공백으로 나눈다고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 54,
-        "text" : "모든 공백을 내용으로 보면 코드를 다시 들여쓸 때마다 문자열이 바뀌어 오류가 되기 쉽기 때문이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 36 ],
-        "reason" : "단락 36에서 코드를 재들여쓸 때 문자열이 바뀌는 오류를 방지하기 위함이라고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 55,
-        "text" : "대신 무엇이 지워질지는 컴파일러 규칙이 정하므로, 결과를 정확히 알려면 그 규칙을 이해해야 한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37 ],
-        "reason" : "단락 37에서 컴파일러 규칙이 지워질 공백을 정하므로 규칙 이해가 필요함을 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 56,
-        "text" : "닫는 `\"\"\"`의 위치가 사실상 들여쓰기 제어 수단이다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 34 ],
-        "reason" : "단락 34에서 닫는 구분자의 위치가 들여쓰기와 줄바꿈 제어 수단임을 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 57,
-        "text" : "닫는 구분자를 왼쪽으로 내리면 우연한 공백이 줄어 각 줄 앞 공백이 남는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 37, 40 ],
-        "reason" : "단락 37과 40에서 닫는 구분자의 위치에 따라 여백 처리가 달라진다고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 58,
-        "text" : "이 기법은 마지막 줄이 줄바꿈으로 끝날 때만 통하고, 끝 줄바꿈이 없는 블록은 `indent(n)`로 명시적으로 조정해야 한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 42 ],
-        "reason" : "단락 42에서 끝 줄바꿈이 없는 블록은 indent(n)로 조정해야 한다고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 59,
-        "text" : "줄 끝 공백 제거와 줄바꿈 정규화도 같은 의도다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 46, 51 ],
-        "reason" : "단락 46과 51에서 공백 제거와 줄바꿈 정규화의 의도를 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 60,
-        "text" : "편집기가 줄 끝 공백을 몰래 지우거나 플랫폼마다 줄 끝 문자를 바꿔도 문자열 내용이 보이는 그대로 유지된다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 46 ],
-        "reason" : "단락 46에서 편집기가 공백을 지워도 문자열 내용이 유지되도록 설계되었음을 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 61,
-        "text" : "반면 의도적으로 끝 공백이 필요한 데이터라면 `\\s`, 문자 치환, 울타리 문자 같은 우회가 필요하다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 55 ],
-        "reason" : "끝 공백 유지를 위해 \\s를 사용할 수 있다고 설명한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 62,
-        "text" : "외부에서 읽은 텍스트를 같은 규칙으로 다루고 싶다면 `stripIndent()`가 컴파일러와 같은 알고리즘으로 들여쓰기를 지우고, `translateEscapes()`가 이스케이프를 처리한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 68, 69 ],
-        "reason" : "두 메서드가 컴파일러와 같은 방식으로 들여쓰기와 이스케이프를 처리한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 63,
-        "text" : "다만 `translateEscapes()`는 유니코드 이스케이프는 처리하지 않는다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 69 ],
-        "reason" : "translateEscapes는 유니코드 이스케이프를 처리하지 않는다고 명시되어 있다"
-      }, {
-        "section" : "body-senior",
-        "no" : 64,
-        "text" : "복잡한 식 안에 텍스트 블록을 넣기보다 지역 변수나 `static final` 필드로 빼는 편이 읽기 쉽다고 가이드가 권한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 59 ],
-        "reason" : "복잡한 식 안의 텍스트 블록은 지역 변수나 static final 필드로 빼는 것을 권장한다"
-      }, {
-        "section" : "body-senior",
-        "no" : 65,
-        "text" : "`var`는 타입 이름이 길고 오른쪽에서 분명할 때 읽기를 돕지만, 타입이 안 보이는 곳에서는 읽는 사람이 메서드 반환 타입을 찾아야 한다.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "var 사용에 대한 일반적인 가독성 조언이다"
-      } ],
-      "flag" : false,
-      "flagReasons" : [ ]
+      "sentences" : [ ],
+      "flag" : true,
+      "flagReasons" : [ "판정 실패: 조각 2/3: 11번 SUPPORTED에 근거 단락 없음" ]
     },
     "java/try-with-resources" : {
       "reference" : "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html",
@@ -48068,348 +47984,348 @@
         "note" : null,
         "chars" : 18679
       },
-      "cardHash" : "9f792b4e05dac2e7",
+      "cardHash" : "34220ae672010d61",
       "pageHash" : "d8b312ef155898a5",
-      "model" : "gpt-4.1-mini",
-      "respondedModel" : "gpt-4.1-mini-2025-04-14",
+      "model" : "gemini-3.5-flash-lite",
+      "respondedModel" : "gemini-3.5-flash-lite",
       "promptVersion" : "seed-source-v3",
-      "judgedAt" : "2026-11-30",
+      "judgedAt" : "2026-12-04",
       "sentences" : [ {
         "section" : "summary",
         "no" : 1,
         "text" : "의존성 주입은 객체가 필요한 다른 객체를 스스로 만들지 않고 외부(스프링 컨테이너)로부터 받는 방식이다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 2 ],
-        "reason" : "단락 2는 객체가 직접 의존 객체를 만들지 않고 외부에서 주입받는 과정을 설명함"
+        "reason" : "단락 2에서 객체가 의존성을 생성자나 프로퍼티 등으로 정의하고 컨테이너가 주입한다고 설명한다."
       }, {
         "section" : "summary",
         "no" : 2,
         "text" : "생성자 주입이 권장된다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 생성자 주입이 권장된다고 명시함"
+        "reason" : "단락 16에서 필수 의존성에 대해 생성자를 사용하는 것이 좋은 규칙이라고 설명한다."
       }, {
         "section" : "body",
         "no" : 3,
         "text" : "생성자 주입: 필드를 `final`로 둘 수 있고, 필요한 의존성이 빠지면 객체가 만들어지지 않는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 6, 16, 17 ],
-        "reason" : "단락 6은 final 필드와 생성자 주입 예시이며, 16,17은 생성자 주입 장점 언급"
+        "passages" : [ 6, 8, 16 ],
+        "reason" : "단락 6과 8에서 final 필드와 생성자를 사용하는 생성자 주입 코드를 보여준다."
       }, {
         "section" : "body",
         "no" : 4,
         "text" : "생성자가 하나면 `@Autowired`를 생략해도 된다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "@Autowired 생략 관련 공식 문서 내용이 없음"
+        "reason" : "생성자 하나일 때 @Autowired 생략에 관한 내용은 단락에 없다."
       }, {
         "section" : "body",
         "no" : 5,
         "text" : "테스트에서 가짜 객체를 생성자로 넣기 쉽다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "테스트에서 가짜 객체 주입 용이성 언급은 공식 문서에 없음"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "단락 3에서 DI를 사용하면 단위 테스트에서 목이나 스텁 구현을 사용하기 쉬워진다고 설명한다."
       }, {
         "section" : "body",
         "no" : 6,
-        "text" : "Lombok `@RequiredArgsConstructor`와 `private final` 필드 조합이 자주 보인다.",
+        "text" : "Lombok `@RequiredArgsConstructor`와 `private final` 필드를 함께 쓴 모습으로 볼 수 있다.",
         "verdict" : "NOT_FOUND",
         "passages" : [ ],
-        "reason" : "Lombok 관련 내용이 공식 문서에 없음"
+        "reason" : "Lombok @RequiredArgsConstructor에 대한 내용은 단락에 없다."
       }, {
         "section" : "body",
         "no" : 7,
         "text" : "이것도 생성자 주입이다.",
-        "verdict" : "NOT_FOUND",
-        "passages" : [ ],
-        "reason" : "'이것도' 생성자 주입이라는 내용은 공식 문서에 별도 설명 없음"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 5 ],
+        "reason" : "앞선 문맥과 이어져 생성자 주입을 설명하는 내용으로 단락 5의 근거와 일치한다."
       }, {
         "section" : "body",
         "no" : 8,
         "text" : "필드에 `@Autowired`를 붙이는 필드 주입은 테스트와 불변성에 불리하다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 17 ],
-        "reason" : "단락 17에서 setter 주입은 선택적 의존성에 적합하며 테스트와 불변성에 불리함을 암시함"
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "필드 주입의 테스트 및 불변성 불리에 대한 직접적 설명은 단락에 없다."
       }, {
         "section" : "summary-beginner",
         "no" : 9,
         "text" : "의존성 주입은 요리사가 재료를 직접 사러 가지 않고, 주방에서 손질된 재료를 받아 요리만 하는 것과 같아요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "요리사와 재료 비유는 사실 설명이 아니라 학습 조언임"
+        "reason" : "학습을 돕기 위한 비유적 설명이다."
       }, {
         "section" : "summary-beginner",
         "no" : 10,
         "text" : "객체는 필요한 다른 객체를 스프링에게서 받아 써요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 2, 19 ],
-        "reason" : "단락 2,19에서 객체가 의존성(다른 객체)을 스프링 컨테이너에서 받는다고 설명함"
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 객체가 의존성을 정의하고 컨테이너가 주입한다고 설명한다."
       }, {
         "section" : "summary-junior",
         "no" : 11,
         "text" : "스프링 컨테이너는 생성자 인자나 setter 메서드로 의존 객체를 넣어 준다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 2, 11 ],
-        "reason" : "단락 2,11에서 생성자 인자와 setter 메서드로 의존객체를 주입한다고 명시함"
+        "reason" : "단락 2와 11에서 생성자 인자나 setter 메서드를 통해 의존 객체가 주입된다고 설명한다."
       }, {
         "section" : "summary-junior",
         "no" : 12,
         "text" : "필수 의존성은 생성자로, 선택 의존성은 setter나 설정 메서드로 받는 것이 기본 원칙이다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 필수 의존성은 생성자, 선택 의존성은 setter로 받는 것을 기본 원칙으로 설명함"
+        "reason" : "단락 16에서 필수 의존성은 생성자를, 선택 의존성은 setter를 사용하는 것이 좋은 규칙이라고 한다."
       }, {
         "section" : "summary-senior",
         "no" : 13,
         "text" : "생성자 주입은 필수 의존성을 `final` 필드로 고정하고 인자를 코드로 검증하게 해 준다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 6, 16, 17 ],
-        "reason" : "단락 6,16는 생성자 주입이 필수 의존성을 final 필드로 고정시키고 검증을 돕는다고 함"
+        "passages" : [ 16 ],
+        "reason" : "단락 16에서 필수 의존성에 생성자와 인자 검증이 선호된다고 설명한다."
       }, {
         "section" : "summary-senior",
         "no" : 14,
         "text" : "setter 주입은 선택 의존성을 나중에 넣는 유연함을 주는 대신, 필수라는 사실을 따로 표시해야 한다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 17 ],
-        "reason" : "단락 17에서 setter 주입은 선택적 의존성에 유연하나 필수 표시가 필요하다고 설명함"
+        "passages" : [ 16, 17 ],
+        "reason" : "단락 17에서 setter 주입은 선택 의존성과 재구성의 유연함을 제공한다고 설명한다."
       }, {
         "section" : "body-beginner",
         "no" : 15,
         "text" : "식당 주방을 떠올려 보세요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "식당 주방 비유로 사실 설명이 아니라 학습 조언임"
+        "reason" : "비유 도입을 위한 학습 조언 문장이다."
       }, {
         "section" : "body-beginner",
         "no" : 16,
         "text" : "요리사가 요리할 때마다 시장에 가서 재료를 사 오면 요리에 집중하기 어려워요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "요리사가 시장가서 재료 사오는 비유는 학습 조언임"
+        "reason" : "비유를 위한 설명 문장이다."
       }, {
         "section" : "body-beginner",
         "no" : 17,
         "text" : "대신 누군가 재료를 준비해 건네주면 요리사는 요리만 하면 돼요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "재료를 준비해주는 측과 요리사는 비유로 학습 조언임"
+        "reason" : "비유를 위한 설명 문장이다."
       }, {
         "section" : "body-beginner",
         "no" : 18,
         "text" : "의존성 주입에서 요리사는 내 클래스, 재료는 그 클래스가 쓰는 다른 객체, 재료를 건네주는 쪽은 스프링 컨테이너예요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "비유 설명이라 공식 사실 근거 없음"
+        "reason" : "개념 이해를 돕기 위한 비유 정리 문장이다."
       }, {
         "section" : "body-beginner",
         "no" : 19,
         "text" : "의존성: 어떤 객체가 일을 하려고 필요로 하는 다른 객체예요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "의존성 정의는 학습적 설명이지 문서 근거 아님"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 객체가 일하는 데 필요한 다른 객체인 의존성을 정의한다고 설명한다."
       }, {
         "section" : "body-beginner",
         "no" : 20,
         "text" : "예를 들어 영화 목록을 보여 주는 객체는 영화를 찾아 주는 객체가 필요해요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "예시 설명도 학습 조언으로 근거 부족"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "단락 6에서 SimpleMovieLister가 MovieFinder에 의존하는 예시를 제공한다."
       }, {
         "section" : "body-beginner",
         "no" : 21,
         "text" : "주입: 그 필요한 객체를 밖에서 넣어 주는 일이에요.",
-        "verdict" : "ADVICE",
-        "passages" : [ ],
-        "reason" : "주입 의미 설명은 학습 조언"
+        "verdict" : "SUPPORTED",
+        "passages" : [ 2 ],
+        "reason" : "단락 2에서 컨테이너가 필요한 객체를 주입한다고 설명한다."
       }, {
         "section" : "body-beginner",
         "no" : 22,
         "text" : "생성자 주입: 객체를 만들 때 생성자의 인자로 받는 방식이에요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4, 5 ],
-        "reason" : "단락 4,5에서 생성자 주입 정의함"
+        "passages" : [ 5 ],
+        "reason" : "단락 5에서 생성자 인자를 통해 의존성을 받는 방식이라고 설명한다."
       }, {
         "section" : "body-beginner",
         "no" : 23,
         "text" : "setter 주입: 객체를 만든 뒤 `setXxx` 메서드로 받는 방식이에요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 10, 11, 12, 13 ],
-        "reason" : "단락 10-13에서 setter 주입 정의 및 예시제공"
+        "passages" : [ 11 ],
+        "reason" : "단락 11에서 컨테이너가 setter 메서드를 호출해 값을 받는 방식이라고 설명한다."
       }, {
         "section" : "body-beginner",
         "no" : 24,
         "text" : "서비스 클래스 맨 위에 `private final` 필드가 있고, 그 값을 생성자에서 받는 코드를 자주 보게 돼요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 13, 24 ],
-        "reason" : "단락 13,24에 setter 주입 예시가 나옴"
+        "passages" : [ 6, 8 ],
+        "reason" : "단락 6과 8에서 private final 필드와 생성자를 사용하는 코드를 보여준다."
       }, {
         "section" : "body-beginner",
         "no" : 25,
         "text" : "그게 바로 생성자 주입이에요.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 6, 25 ],
-        "reason" : "단락 6,25에서 생성자 주입 예시가 제시됨"
+        "passages" : [ 5 ],
+        "reason" : "앞선 코드 설명이 생성자 주입임을 확인해 준다."
       }, {
         "section" : "body-beginner",
         "no" : 26,
         "text" : "처음에는 \"필요한 건 생성자로 받는다\"만 기억해도 충분해요.",
         "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "기본 기억 포인트 제안은 학습 조언임"
+        "reason" : "학습자를 위한 권장 조언 문장이다."
       }, {
         "section" : "body-junior",
         "no" : 27,
         "text" : "생성자 기반 DI: 컨테이너가 생성자 인자로 의존 객체를 넘긴다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 4, 5, 27 ],
-        "reason" : "단락 4,5,27에서 생성자 기반 DI 정의 및 예시 있음"
+        "passages" : [ 5 ],
+        "reason" : "단락 5에서 컨테이너가 생성자 인자로 의존 객체를 넘긴다고 설명한다."
       }, {
         "section" : "body-junior",
         "no" : 28,
         "text" : "받은 값을 `final` 필드에 담을 수 있다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 6, 8, 27, 28 ],
-        "reason" : "단락 6,8,27,28에서 final 필드와 생성자 기반 DI 설명"
+        "passages" : [ 6, 8 ],
+        "reason" : "단락 6과 8에서 final 필드에 값을 담는 예시를 보여준다."
       }, {
         "section" : "body-junior",
         "no" : 29,
         "text" : "setter 기반 DI: 컨테이너가 객체를 만든 뒤 setter 메서드를 호출해 값을 넣는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 10, 11, 29 ],
-        "reason" : "단락 10,11,29에서 setter 기반 DI 설명 및 예시 제공"
+        "passages" : [ 11 ],
+        "reason" : "단락 11에서 컨테이너가 객체를 만든 후 setter 메서드를 호출해 값을 넣는다고 설명한다."
       }, {
         "section" : "body-junior",
         "no" : 30,
         "text" : "static 팩토리 메서드로 빈을 만들 때도, 그 메서드의 인자는 반환되는 빈의 의존성으로 취급된다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 28, 30, 31 ],
-        "reason" : "단락 28,30,31에서 static 팩토리 메서드로 빈 생성과 인자가 의존성으로 처리된다고 설명함"
+        "passages" : [ 29, 30 ],
+        "reason" : "단락 29와 30에서 static 팩토리 메서드의 인자가 빈의 의존성으로 취급된다고 설명한다."
       }, {
         "section" : "body-junior",
         "no" : 31,
         "text" : "두 방식은 한 클래스에서 섞어 쓸 수 있다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 두 방식의 혼용 가능성을 명확히 설명한다."
+        "reason" : "필수와 선택 방식을 섞어 쓸 수 있다고 설명한다."
       }, {
         "section" : "body-junior",
         "no" : 32,
         "text" : "없으면 동작할 수 없는 필수 의존성은 생성자로 받는다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 필수 의존성은 생성자로 받는 것이 좋다고 명시한다."
+        "reason" : "필수 의존성에는 생성자를 사용하라고 권장한다."
       }, {
         "section" : "body-junior",
         "no" : 33,
         "text" : "없어도 되는 선택 의존성은 setter나 설정 메서드로 받는다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 16, 17 ],
-        "reason" : "단락 16과 17에서 선택 의존성은 setter나 설정 메서드로 받는다고 설명한다."
+        "passages" : [ 16 ],
+        "reason" : "선택 의존성에는 setter나 설정 메서드를 사용하라고 한다."
       }, {
         "section" : "body-junior",
         "no" : 34,
         "text" : "setter에 `@Autowired`를 붙여 필수로 만들 수도 있지만, 생성자로 받고 인자를 코드로 검증하는 편이 더 낫다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 setter에 @Autowired를 붙여 필수로 만드는 방법보다 생성자 주입이 낫다고 적시한다."
+        "reason" : "setter에 @Autowired를 써서 필수로 만들 수 있으나 생성자 주입과 인자 검증이 더 낫다고 한다."
       }, {
         "section" : "body-junior",
         "no" : 35,
         "text" : "생성자 안에서 받은 인자가 비어 있지 않은지 바로 확인해 두면, 잘못 만든 객체가 쓰이기 전에 문제를 드러낼 수 있다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 16 ],
-        "reason" : "단락 16에서 생성자 주입과 프로그램 검증이 권장된다고 하여 생성자에서 인자 검증을 의미한다."
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "객체 사용 전 검증에 대한 구체적 설명은 단락에 없다."
       }, {
         "section" : "body-junior",
         "no" : 36,
         "text" : "필수 의존성을 setter로 받는 코드는 위 기준에 어긋나므로, 생성자로 옮길지 먼저 검토한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 16 ],
-        "reason" : "단락 16의 경험칙에 따라 필수 의존성은 생성자로 받고 setter사용은 검토 대상임을 유추할 수 있다."
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "필수 의존성을 생성자로 옮기라는 학습 조언이다."
       }, {
         "section" : "body-junior",
         "no" : 37,
         "text" : "숫자·문자열 같은 값도 빈과 마찬가지로 생성자 인자로 받을 수 있다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8, 9 ],
-        "reason" : "단락 8과 9에서 숫자와 문자열 값도 생성자 인자로 받을 수 있음을 보여준다."
+        "reason" : "숫자나 문자열 값도 생성자 인자로 받을 수 있음을 보여준다."
       }, {
         "section" : "body-junior",
         "no" : 38,
         "text" : "의존성이 객체일 필요는 없다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 8, 9 ],
-        "reason" : "단락 8과 9에서 의존성이 꼭 객체일 필요 없이 값도 가능함을 설명한다."
+        "reason" : "원시 타입 값도 생성자 인자로 주입할 수 있다."
       }, {
         "section" : "body-senior",
         "no" : 39,
         "text" : "생성자 주입은 의존성을 객체 생성 시점에 확정한다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 5, 19 ],
-        "reason" : "단락 5와 19에서 생성자 주입이 객체 생성 시점에 의존성 확정임을 의미한다."
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "생성 시점에 확정한다는 표현은 단락에 명시되어 있지 않다."
       }, {
         "section" : "body-senior",
         "no" : 40,
         "text" : "필드를 `final`로 둘 수 있고, 인자 검증을 생성자 한곳에서 할 수 있다.",
-        "verdict" : "SUPPORTED",
-        "passages" : [ 6, 8, 9, 16 ],
-        "reason" : "단락 6,8,9,16에서 final 필드와 생성자 한 곳에서 인자 검증 가능함을 유추할 수 있다."
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "final 사용이나 한곳에서의 인자 검증은 문서에 명시되지 않았다."
       }, {
         "section" : "body-senior",
         "no" : 41,
         "text" : "setter 주입은 값을 setter 메서드로 따로 넣는 방식이라 선택 의존성에 어울린다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 11, 17 ],
-        "reason" : "단락 11과 17에서 setter 주입은 선택적 의존성에 적합함을 명시한다."
+        "passages" : [ 17 ],
+        "reason" : "setter 주입은 선택 의존성에 어울린다고 설명한다."
       }, {
         "section" : "body-senior",
         "no" : 42,
         "text" : "setter로 받는 값을 필수로 만들려면 `@Autowired`를 붙여야 하는데, 문서는 이보다 생성자 주입을 권한다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 setter에 @Autowired를 붙여 필수로 만들 수 있으나 생성자 주입 권장을 명시한다."
+        "reason" : "setter에 @Autowired로 필수로 만들 수 있지만 생성자 주입이 선호된다."
       }, {
         "section" : "body-senior",
         "no" : 43,
         "text" : "생성자, setter, static 팩토리 메서드 인자가 모두 주입 지점이 될 수 있다.",
         "verdict" : "SUPPORTED",
-        "passages" : [ 5, 14, 19 ],
-        "reason" : "단락 5,14,19에서 생성자, setter, static 팩토리 메서드 모두 주입 지점이 될 수 있음을 설명한다."
+        "passages" : [ 2 ],
+        "reason" : "생성자, 팩토리 메서드, 프로퍼티가 주입 지점이 될 수 있다."
       }, {
         "section" : "body-senior",
         "no" : 44,
         "text" : "생성자를 private으로 두고 팩토리 메서드로만 만들게 하는 설계도 가능하다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 29, 30 ],
-        "reason" : "단락 29과 30에서 생성자를 private으로 두고 팩토리 메서드로 생성 가능함을 보여준다."
+        "reason" : "private 생성자와 팩토리 메서드를 사용하는 설계가 가능하다."
       }, {
         "section" : "body-senior",
         "no" : 45,
         "text" : "문서의 경험칙은 \"필수는 생성자, 선택은 setter·설정 메서드\"다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 경험칙으로 필수는 생성자, 선택은 setter 또는 설정 메서드를 권장한다."
+        "reason" : "필수는 생성자, 선택은 setter나 설정 메서드가 경험칙이다."
       }, {
         "section" : "body-senior",
         "no" : 46,
         "text" : "setter에 `@Autowired`를 붙여 필수로 만드는 방법보다 생성자 주입과 인자 검증이 권장된다.",
         "verdict" : "SUPPORTED",
         "passages" : [ 16 ],
-        "reason" : "단락 16에서 setter에 @Autowired 붙여 필수로 만드는 방법보다 생성자 주입이 권장됨을 명시한다."
+        "reason" : "setter에 @Autowired를 쓰는 것보다 생성자 주입과 인자 검증이 권장된다."
       }, {
         "section" : "body-senior",
         "no" : 47,
         "text" : "AI가 만든 코드에서 필수 협력 객체를 setter로 받고 있다면 생성자 주입으로 바꿀지 검토한다.",
-        "verdict" : "NOT_FOUND",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "AI 관련 권고 사항은 문서에 언급되지 않아 근거 없음."
+        "reason" : "AI 코드를 검토하라는 학습 조언이다."
       }, {
         "section" : "body-senior",
         "no" : 48,
         "text" : "반대로 생성자 인자가 지나치게 많아진다면, 주입 방식보다 클래스가 너무 많은 일을 하는지부터 본다.",
-        "verdict" : "NOT_FOUND",
+        "verdict" : "ADVICE",
         "passages" : [ ],
-        "reason" : "과도한 생성자 인자에 대한 클래스 책임 분리 조언은 공식 문서에 없음."
+        "reason" : "클래스의 일에 따라 판단하라는 권장 사항이다."
       } ],
       "flag" : false,
       "flagReasons" : [ ]
@@ -65944,9 +65860,366 @@
       "respondedModel" : "gemini-3.5-flash-lite",
       "promptVersion" : "seed-source-v3",
       "judgedAt" : "2026-12-04",
-      "sentences" : [ ],
-      "flag" : true,
-      "flagReasons" : [ "판정 실패: 조각 2/2: sentences 배열 없음" ]
+      "sentences" : [ {
+        "section" : "summary",
+        "no" : 1,
+        "text" : "라우트 지연 로딩은 `component: () => import('./views/X.vue')`처럼 화면 컴포넌트를 동적 import로 적어, 그 라우트에 처음 들어갈 때 불러오게 하는 방법이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3, 4 ],
+        "reason" : "동적 import를 사용해 라우트 방문 시 컴포넌트를 불러오는 방식이다."
+      }, {
+        "section" : "summary",
+        "no" : 2,
+        "text" : "번들을 라우트별 청크로 나눠 첫 로딩을 가볍게 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "청크로 나누어 첫 로딩 시간을 개선한다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 3,
+        "text" : "정적 `import UserDetails from ...` 대신 `const UserDetails = () => import(...)`로 바꾸면 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "정적 import를 화살표 함수의 dynamic import로 교체하는 예시가 있다."
+      }, {
+        "section" : "body",
+        "no" : 4,
+        "text" : "라우트 정의 안에 바로 적어도 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "라우트 정의 내에 직접 적는 방법이 코드에 포함되어 있다."
+      }, {
+        "section" : "body",
+        "no" : 5,
+        "text" : "`component`(와 `components`) 옵션은 컴포넌트의 Promise를 반환하는 함수를 받는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7 ],
+        "reason" : "component 옵션은 Promise를 반환하는 함수를 받는다."
+      }, {
+        "section" : "body",
+        "no" : 6,
+        "text" : "처음 들어갈 때만 가져오고 그 뒤에는 캐시된 것을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7 ],
+        "reason" : "처음 페이지에 들어갈 때 가져온 뒤 캐시된 버전을 사용한다."
+      }, {
+        "section" : "body",
+        "no" : 7,
+        "text" : "Vite나 webpack 같은 번들러를 쓰면 동적 import만으로 코드 분할이 자동으로 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11 ],
+        "reason" : "Vite나 webpack 사용 시 코드 분할이 자동 적용된다."
+      }, {
+        "section" : "body",
+        "no" : 8,
+        "text" : "같은 라우트 아래 컴포넌트를 한 번의 요청으로 받고 싶으면 같은 청크로 묶는다 (Vite는 `manualChunks`).",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 20, 24 ],
+        "reason" : "Vite 설정의 rollupOptions와 manualChunks를 통해 같은 청크로 묶을 수 있다."
+      }, {
+        "section" : "body",
+        "no" : 9,
+        "text" : "`defineAsyncComponent`로 만든 비동기 컴포넌트를 라우트 컴포넌트로 쓰지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 13 ],
+        "reason" : "비동기 컴포넌트를 라우트 컴포넌트로 사용하지 말라고 명시되어 있다."
+      }, {
+        "section" : "body",
+        "no" : 10,
+        "text" : "라우트 컴포넌트에는 `() => import()` 함수를 그대로 준다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 13 ],
+        "reason" : "라우트 컴포넌트 자체는 함수여야 한다고 설명한다."
+      }, {
+        "section" : "body",
+        "no" : 11,
+        "text" : "함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여 지연 로딩 함수와 구분되게 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15, 17 ],
+        "reason" : "함수형 컴포넌트 사용 시 displayName을 붙여야 한다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 12,
+        "text" : "모든 화면을 처음부터 한꺼번에 받지 않고, 사용자가 그 화면에 처음 들어갈 때 그 화면만 받아 오게 하는 방법이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "처음 라우트에 방문할 때만 로드하는 지연 로딩 설명과 일치한다."
+      }, {
+        "section" : "summary-beginner",
+        "no" : 13,
+        "text" : "첫 화면이 더 빨리 떠요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "페이지 로드 시간에 영향을 주어 효율적이라는 내용에 부합한다."
+      }, {
+        "section" : "summary-junior",
+        "no" : 14,
+        "text" : "라우트의 `component`에 `() => import('./views/X.vue')`처럼 Promise를 반환하는 함수를 주면, Vue Router가 첫 진입 때만 불러와 캐시한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7 ],
+        "reason" : "Promise를 반환하는 함수를 주면 첫 진입 때 불러와 캐시한다."
+      }, {
+        "section" : "summary-junior",
+        "no" : 15,
+        "text" : "번들러가 이 동적 import를 보고 별도 청크로 나눈다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 11 ],
+        "reason" : "번들러가 동적 import를 보고 별도 청크로 나눈다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 16,
+        "text" : "라우트 단위로 코드를 나눠 첫 번들 크기를 줄이는 대신, 화면에 처음 들어갈 때 청크 요청이 하나 더 생긴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "청크로 나누어 방문 시점에 로드한다는 설명과 같다."
+      }, {
+        "section" : "summary-senior",
+        "no" : 17,
+        "text" : "함께 쓰이는 화면은 같은 청크로 묶어 요청 수와 청크 크기 사이에서 균형을 잡는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 19 ],
+        "reason" : "컴포넌트를 같은 청크로 묶어 단일 요청으로 불러올 수 있다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 18,
+        "text" : "뷔페 대신 주문하면 그때 나오는 식당을 떠올려 보세요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "이 이해를 돕기 위한 비유 표현이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 19,
+        "text" : "뷔페는 모든 음식을 미리 차려 두느라 문을 여는 데 오래 걸리지만, 주문식은 손님이 고른 음식만 만들어 내요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "지연 로딩의 동작을 설명하기 위한 비유 표현이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 20,
+        "text" : "라우트 지연 로딩도 앱의 모든 화면 코드를 처음에 다 받는 대신, 사용자가 어떤 화면에 처음 들어갈 때 그 화면 코드만 받아 와요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "첫 로딩 대신 방문 시점에 로드하는 지연 로딩의 핵심 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 21,
+        "text" : "한 번 받은 화면은 기억해 두었다가 다시 들어갈 때 그대로 써요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7 ],
+        "reason" : "캐시된 버전을 사용한다는 내용과 일치한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 22,
+        "text" : "**라우트(route)**: 주소(URL)와 보여 줄 화면을 짝지어 둔 한 줄이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "라우트 개념에 대한 일반 학습 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 23,
+        "text" : "`/users/1`로 가면 사용자 화면이 뜨는 식이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "라우트 예시에 대한 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 24,
+        "text" : "**번들(bundle)**: 여러 자바스크립트 파일을 묶어 브라우저가 받기 좋게 만든 결과 파일이에요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "번들에 대한 일반적인 정의 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 25,
+        "text" : "**청크(chunk)**: 번들을 나눈 조각이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "컴포넌트를 별도 청크로 나눈다는 설명과 일치한다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 26,
+        "text" : "필요할 때 따로 받아 와요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "필요할 때(방문할 때) 로드한다는 내용이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 27,
+        "text" : "**동적 import**: `import('./파일')`처럼 실행 중에 필요한 순간 파일을 불러오는 문법이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "동적 import 문법에 대한 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 28,
+        "text" : "**Promise**: \"나중에 결과를 줄게\"라는 약속 객체예요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "Promise 객체에 대한 일반 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 29,
+        "text" : "AI가 만든 `router/index.js`에서 `component: () => import('@/views/...')` 줄을 보게 돼요.",
+        "verdict" : "ADVICE",
+        "passages" : [ ],
+        "reason" : "코드 생성 맥락에 대한 조언 및 설명이다."
+      }, {
+        "section" : "body-beginner",
+        "no" : 30,
+        "text" : "위쪽에 import 문 없이 화살표 함수로 화면을 적어 둔 모양이라면 지연 로딩이에요.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "화살표 함수로 컴포넌트를 정의하는 방식을 설명한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 31,
+        "text" : "`component: () => import('./views/UserDetails.vue')`처럼 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 6 ],
+        "reason" : "단락 6에 관련 코드가 나와 있다."
+      }, {
+        "section" : "body-junior",
+        "no" : 32,
+        "text" : "함수가 Promise를 반환하기만 하면 되므로 `() => Promise.resolve({ /* 컴포넌트 정의 */ })` 같은 더 복잡한 함수도 된다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7, 9 ],
+        "reason" : "단락 7과 9에서 Promise를 반환하는 복잡한 함수 예시를 설명한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 33,
+        "text" : "문서는 일반적으로 모든 라우트에 동적 import를 쓰는 편이 좋다고 권한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 10 ],
+        "reason" : "단락 10에 모든 라우트에 동적 import를 권장한다고 되어 있다."
+      }, {
+        "section" : "body-junior",
+        "no" : 34,
+        "text" : "Vite: `vite.config.js`의 `build.rollupOptions.output.manualChunks`에 청크 이름과 파일 목록을 적어 묶는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 21, 24 ],
+        "reason" : "단락 21과 24에 rollupOptions의 manualChunks 설정 예시가 있다."
+      }, {
+        "section" : "body-junior",
+        "no" : 35,
+        "text" : "webpack: `import(/* webpackChunkName: \"group-user\" */ './UserDetails.vue')`처럼 같은 청크 이름 주석을 달면 같은 비동기 청크로 묶인다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 26, 28, 29 ],
+        "reason" : "단락 26, 28, 29에 웹팩 주석을 통한 청크 그룹화 설명이 있다."
+      }, {
+        "section" : "body-junior",
+        "no" : 36,
+        "text" : "앱이 시작될 때는 라우트 정의만 있고 화면 컴포넌트 코드는 아직 받지 않는다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "앱 시작 시점의 라우트 정의 상태는 단락에 명시되어 있지 않다."
+      }, {
+        "section" : "body-junior",
+        "no" : 37,
+        "text" : "사용자가 그 라우트에 처음 들어가면 Vue Router가 함수를 호출해 컴포넌트를 가져온다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7 ],
+        "reason" : "단락 7에서 처음 진입할 때 뷰 라우터가 페치를 수행한다고 설명한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 38,
+        "text" : "가져온 컴포넌트를 RouterView에 그리고, 다음 진입부터는 캐시된 버전을 쓴다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 7 ],
+        "reason" : "단락 7에 캐시된 버전을 쓴다는 내용이 있다."
+      }, {
+        "section" : "body-junior",
+        "no" : 39,
+        "text" : "2단계가 진입 시점에 있기 때문에 사용자가 가지 않는 화면의 코드는 끝까지 내려받지 않는다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "단락 3에서 방문할 때만 불러와 더 효율적이라고 설명한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 40,
+        "text" : "라우트 컴포넌트는 그냥 함수여야 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 13 ],
+        "reason" : "단락 13에서 라우트 컴포넌트는 그냥 함수여야 한다고 명시한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 41,
+        "text" : "비동기 컴포넌트는 라우트 컴포넌트 안에서 쓰는 것은 괜찮다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 13 ],
+        "reason" : "단락 13에서 라우트 컴포넌트 안에서는 비동기 컴포넌트를 쓸 수 있다고 한다."
+      }, {
+        "section" : "body-junior",
+        "no" : 42,
+        "text" : "라우트 파일 위쪽에 view 컴포넌트의 정적 import가 남아 있지 않은지 확인하기를 권한다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "정적 import가 남아 있지 않은지 확인하라는 권고는 단락에 없다."
+      }, {
+        "section" : "body-junior",
+        "no" : 43,
+        "text" : "문서는 정적 import를 동적 import로 바꾸라고 안내한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 4 ],
+        "reason" : "단락 4에서 정적 import를 동적 import로 바꿀 수 있다고 안내한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 44,
+        "text" : "번들러로 앱을 만들면 JavaScript 번들이 커져 페이지 로드 시간에 영향을 준다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "단락 3에 번들이 커져 페이지 로드 시간에 영향을 준다고 나와 있다."
+      }, {
+        "section" : "body-senior",
+        "no" : 45,
+        "text" : "라우트별로 청크를 나누고 방문할 때만 불러오면 더 효율적이라는 것이 이 기능의 출발점이다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 3 ],
+        "reason" : "단락 3에 청크를 나누고 방문할 때만 불러오는 효율성에 대한 설명이 있다."
+      }, {
+        "section" : "body-senior",
+        "no" : 46,
+        "text" : "Vue Router는 별도 API를 만들지 않고 \"Promise를 반환하는 함수\"라는 약속만 정해, 동적 import와 번들러의 코드 분할에 그대로 올라탔다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "별도 API를 만들지 않고 약속만 정했다는 배경 설명은 단락에 없다."
+      }, {
+        "section" : "body-senior",
+        "no" : 47,
+        "text" : "정적 import(첫 번들에 들어감)와 동적 import는 라우트마다 `component`에 골라 쓸 수 있다.",
+        "verdict" : "NOT_FOUND",
+        "passages" : [ ],
+        "reason" : "정적과 동적을 라우트마다 골라 쓸 수 있다는 표현은 단락에 직접 없다."
+      }, {
+        "section" : "body-senior",
+        "no" : 48,
+        "text" : "문서는 모든 라우트에 동적 import를 쓰는 편이 좋다고 권한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 10 ],
+        "reason" : "단락 10에 모든 라우트에 동적 import를 쓰는 것이 좋다고 되어 있다."
+      }, {
+        "section" : "body-senior",
+        "no" : 49,
+        "text" : "라우트 컴포넌트 자리에 함수를 받기 때문에, Vue Router는 함수형 컴포넌트와 지연 로딩 함수를 구분할 방법이 필요하다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "단락 15에 라우터가 둘을 구분할 방법이 필요하다고 설명한다."
+      }, {
+        "section" : "body-senior",
+        "no" : 50,
+        "text" : "그래서 함수형 컴포넌트를 라우트 컴포넌트로 쓰려면 `displayName`을 붙여야 한다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "단락 15에 displayName을 붙여야 한다고 나와 있다."
+      }, {
+        "section" : "body-senior",
+        "no" : 51,
+        "text" : "흔한 경우는 아니다.",
+        "verdict" : "SUPPORTED",
+        "passages" : [ 15 ],
+        "reason" : "단락 15에 흔한 경우는 아니라고 적혀 있다."
+      } ],
+      "flag" : false,
+      "flagReasons" : [ ]
     },
     "vue/lifecycle-hooks" : {
       "reference" : "https://ko.vuejs.org/api/composition-api-lifecycle",
