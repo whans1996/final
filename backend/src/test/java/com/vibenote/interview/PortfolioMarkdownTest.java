@@ -193,6 +193,190 @@ class PortfolioMarkdownTest {
                 .contains("- 버전: v2\n");
     }
 
+    static PortfolioMarkdown.Input withContent(PitchContent content) {
+        PortfolioMarkdown.Input base = input(SourceType.URL, REPO, 3, SHA, List.of());
+        return new PortfolioMarkdown.Input(
+                base.projectName(),
+                base.overview(),
+                base.versionNumber(),
+                base.commitSha(),
+                base.committedAt(),
+                base.sourceType(),
+                base.sourceUrl(),
+                base.level(),
+                base.generatedAt(),
+                content,
+                base.questions());
+    }
+
+    @Test
+    void AC12_이슈341_소개_본문_줄_맨_앞의_Markdown_블록_표시는_절_인용_목록이_되지_않는다() {
+        String body =
+                String.join(
+                        "\n",
+                        "## 숨은 제목",
+                        "#",
+                        "> 인용처럼 보이는 줄",
+                        "- 목록 1",
+                        "  * 들여 쓴 목록",
+                        "+ 더하기 목록",
+                        "1. 번호 목록",
+                        "2) 괄호 번호",
+                        "---",
+                        "* * *",
+                        "--",
+                        "===",
+                        "___",
+                        "```java",
+                        "~~~",
+                        "| 표 | 칸 |",
+                        "    네 칸 들여쓰기",
+                        "",
+                        "평범한 문장입니다.");
+        String md = PortfolioMarkdown.render(withContent(new PitchContent(body, body, List.of())));
+
+        assertThat(md)
+                .contains(
+                        String.join(
+                                "\n",
+                                "\\## 숨은 제목",
+                                "\\#",
+                                "\\> 인용처럼 보이는 줄",
+                                "\\- 목록 1",
+                                "\\* 들여 쓴 목록",
+                                "\\+ 더하기 목록",
+                                "1\\. 번호 목록",
+                                "2\\) 괄호 번호",
+                                "\\---",
+                                "\\* * *",
+                                "\\--",
+                                "\\===",
+                                "\\___",
+                                "\\`\\`\\`java",
+                                "\\~~~",
+                                "\\| 표 \\| 칸 \\|",
+                                "네 칸 들여쓰기",
+                                "",
+                                "평범한 문장입니다."));
+        assertThat(md.lines().filter(l -> l.startsWith("#")))
+                .containsExactly("# todo-app", "## 30초 소개", "## 2분 소개", "## 기술 선택 이유", "## 구조");
+    }
+
+    @Test
+    void AC12_이슈341_소개_본문은_블록이_되는_모양만_이스케이프하고_굵게_소수점은_그대로_둔다() {
+        String body = String.join("\n", "**문제**: 느린 조회", "3.5배 빨라졌습니다.", "#태그 없음");
+        String md = PortfolioMarkdown.render(withContent(new PitchContent(body, body, List.of())));
+
+        assertThat(md).contains(body);
+    }
+
+    @Test
+    void AC12_이슈341_소개_본문은_줄_문단을_넘는_백틱으로_HTML_링크_표를_되살리지_못한다() {
+        PitchContent content =
+                new PitchContent(
+                        "```html\n<script>alert(1)</script>\nfoo <img src=x onerror=y> bar\n```",
+                        "`a\n\n[여기](https://evil.example)\n`\n\n이름 | 설명\n:-- | :--\n값 | 값",
+                        List.of());
+
+        String md = PortfolioMarkdown.render(withContent(content));
+
+        assertThat(md)
+                .contains("\\`\\`\\`html\n\\<script>alert(1)\\</script>\nfoo \\<img src=x")
+                .contains("\\`a\n\n\\[여기\\](https://evil.example)\n\\`")
+                .contains("이름 \\| 설명\n:-- \\| :--\n값 \\| 값")
+                .doesNotContainPattern("(?m)^<")
+                .doesNotContainPattern("[^\\\\]<(script|img)")
+                .doesNotContainPattern("(?<!\\\\)\\]\\(https://evil");
+    }
+
+    @Test
+    void AC12_이슈341_한_줄_글은_닫히지_않은_백틱_뒤와_길이가_다른_백틱_묶음을_코드로_보지_않는다() {
+        PitchContent content =
+                new PitchContent(
+                        "짧은 소개",
+                        "긴 소개",
+                        List.of(
+                                new TechChoice(
+                                        "`a [x](https://evil.example)",
+                                        "``a`b`` 뒤 [y](https://evil.example)",
+                                        List.of(),
+                                        "없음",
+                                        List.of(new InterviewEvidence(1, "src/A.java", 1, 1)),
+                                        List.of())));
+
+        String md = PortfolioMarkdown.render(withContent(content));
+
+        assertThat(md)
+                .contains("### `a \\[x\\](https://evil.example)")
+                .contains("- 이 코드에서의 역할: ``a`b`` 뒤 \\[y\\](https://evil.example)")
+                .doesNotContainPattern("(?<!\\\\)\\]\\(https://evil");
+    }
+
+    @Test
+    void AC12_이슈341_LLM_글의_대괄호_꺾쇠_백슬래시를_이스케이프하고_한_줄_글의_코드_조각_안은_그대로_둔다() {
+        PitchContent content =
+                new PitchContent(
+                        "[여기](https://evil.example)를 보세요 <b>굵게</b>",
+                        "`List<String>`을 돌려주고 C:\\temp에 씁니다.",
+                        List.of(
+                                new TechChoice(
+                                        "[MyBatis](https://evil.example)",
+                                        "<script>x</script> `Map<K, V>`를 씁니다.",
+                                        List.of("![그림](https://evil.example/a.png)"),
+                                        "[포기](javascript:x)",
+                                        List.of(new InterviewEvidence(1, "src/A.java", 1, 1)),
+                                        List.of())));
+
+        String md = PortfolioMarkdown.render(withContent(content));
+
+        assertThat(md)
+                .contains("\\[여기\\](https://evil.example)를 보세요 \\<b>굵게\\</b>")
+                .contains("\\`List\\<String>\\`을 돌려주고 C:\\\\temp에 씁니다.")
+                .contains("### \\[MyBatis\\](https://evil.example)")
+                .contains("- 이 코드에서의 역할: \\<script>x\\</script> `Map<K, V>`를 씁니다.")
+                .contains("- 대안: !\\[그림\\](https://evil.example/a.png)")
+                .contains("- 포기한 것: \\[포기\\](javascript:x)")
+                .doesNotContainPattern("(?<!\\\\)\\]\\((https://evil|javascript)");
+    }
+
+    @Test
+    void AC12_이슈341_개요_요약_스택_구조_면접_질문도_같은_규칙으로_이스케이프한다() {
+        PortfolioMarkdown.Input base =
+                input(
+                        SourceType.URL,
+                        REPO,
+                        3,
+                        SHA,
+                        List.of(question(1, InterviewCategory.STRUCTURE, "[질문](https://x.io)")));
+        PortfolioMarkdown.Input in =
+                new PortfolioMarkdown.Input(
+                        base.projectName(),
+                        new AnalysisOverview(
+                                "<요약> [링크](https://x.io)",
+                                List.of("[Spring](https://x.io)"),
+                                List.of(new LayerRole("<api>", "`a|b` [x](https://x.io)")),
+                                List.of(),
+                                List.of()),
+                        base.versionNumber(),
+                        base.commitSha(),
+                        base.committedAt(),
+                        base.sourceType(),
+                        base.sourceUrl(),
+                        base.level(),
+                        base.generatedAt(),
+                        base.content(),
+                        base.questions());
+
+        String md = PortfolioMarkdown.render(in);
+
+        assertThat(md)
+                .contains("> \\<요약> \\[링크\\](https://x.io)")
+                .contains("- 기술 스택: \\[Spring\\](https://x.io)")
+                .contains("| \\<api> | `a\\|b` \\[x\\](https://x.io) |")
+                .contains("1. \\[질문\\](https://x.io)")
+                .doesNotContainPattern("(?<!\\\\)\\]\\(https://x\\.io");
+    }
+
     @Test
     void AC12_파일_이름은_쓸_수_없는_문자를_바꾸고_버전을_붙인다() {
         assertThat(PortfolioMarkdown.filename("todo-app", 3)).isEqualTo("todo-app-v3.md");
