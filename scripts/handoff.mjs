@@ -12,6 +12,7 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import {
   PROTECTED_BRANCHES,
+  MY_LANE,
   ROOT,
   WORKLOG_FILE,
   currentBranch,
@@ -72,9 +73,9 @@ const tracked = git(['diff', '--name-only', 'HEAD']).out.split('\n').filter(Bool
 const secret = [...newFiles, ...tracked].find((f) => SECRET_FILE.test(f));
 if (secret) die(`비밀 파일로 보이는 ${secret} 이(가) 커밋 대상에 있어 중단했습니다. .gitignore를 확인하세요.`);
 
-const nowFile = key ? nowFileOf(key) : null;
+const nowFile = key ? nowFileOf(key, MY_LANE) : null;
 const nowMd = (nowFile && readText(nowFile)) || '';
-const nowName = key ? nowRelPath(key) : 'NOW 파일';
+const nowName = key ? nowRelPath(key, MY_LANE) : 'NOW 파일';
 const next = mdSection(nowMd, '바로 다음 할 일') || `(${nowName}에 없음)`;
 const blocked = mdSection(nowMd, '막힌 점') || '없음';
 

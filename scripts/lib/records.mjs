@@ -25,6 +25,19 @@ export function touchNowHeader(md, head) {
   return /^갱신:.*$/m.test(md) ? md.replace(/^갱신:.*$/m, head) : `${head}\n\n${md}`;
 }
 
+/**
+ * 레인 NOW 파일(NOW-<key>.<lane>.md, #372)을 처음 만들 때의 머리말. 제목은 nowFormatProblems가 보는 "# NOW"로 시작한다.
+ * mainRel: 같은 사람의 메인 NOW 경로
+ */
+export function laneNowHeader({ owner, lane, mainRel }) {
+  return [
+    `# NOW — ${owner || '?'} 동시 세션 레인 \`${lane}\``,
+    '',
+    `> 레인 \`${lane}\`(worktree \`.claude/worktrees/${lane}\`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 \`${mainRel}\`, 다른 레인은 \`NOW-<key>.<레인>.md\`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.`,
+    '> 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.',
+  ].join('\n');
+}
+
 export const NOW_MAX_LINES = 30;
 const NOW_REQUIRED_SECTIONS = ['현재 기능', '바로 다음 할 일'];
 const hasSection = (md, title) => new RegExp(`^## ${title}\\s*$`, 'm').test(md);

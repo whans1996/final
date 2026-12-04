@@ -516,7 +516,9 @@ test('#191: gh 별칭에 숨긴 명령, worktree remove --force, git rm -rf', ()
     'git rm -r --force src',
   ])
     no(cmd);
-  for (const cmd of ["gh alias set co 'pr checkout'", 'gh alias list', 'gh alias delete co', 'git worktree remove ../wt', 'git worktree add ../wt -b x', 'git rm src/a.js', 'git rm -r src', 'git rm -r --cached build', 'git rm -rf --cached build'])
+  // 맨 worktree remove도 lane.mjs done으로 보낸다 (#372: 레인 node_modules 링크)
+  assert.match(blocked('git worktree remove ../wt') ?? '', /lane.mjs done/);
+  for (const cmd of ["gh alias set co 'pr checkout'", 'gh alias list', 'gh alias delete co', 'git worktree add ../wt -b x', 'git rm src/a.js', 'git rm -r src', 'git rm -r --cached build', 'git rm -rf --cached build'])
     ok(cmd);
 });
 

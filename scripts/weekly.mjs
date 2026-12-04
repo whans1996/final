@@ -9,10 +9,10 @@
 //         node scripts/weekly.mjs --record   (이 PC 기록만 올리고 끝낸다. /handoff·handoff.mjs가 부른다)
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
-import { ROOT, localPcId, nowStamp, readText, transcriptUsage } from './lib/common.mjs';
+import { ROOT, SHARED_HARNESS_DIR, localPcId, nowStamp, readText, transcriptUsage } from './lib/common.mjs';
 import { loadPcs } from './lib/env-check.mjs';
+import { claudeProjectDirs } from './lib/lanes.mjs';
 import {
   AREA_ORDER,
   METRICS_KEEP_DAYS,
@@ -53,9 +53,9 @@ const keepSince = Date.parse(`${seoulDay(now - (METRICS_KEEP_DAYS - 1) * 86_400_
 
 /** 이 PC의 날짜별 요약: from(기본 남길 기간 METRICS_KEEP_DAYS의 첫날) 뒤에 바뀐 transcript와 가드 기록 */
 function localDays(from = keepSince) {
-  const projectDir = join(homedir(), '.claude', 'projects', ROOT.replace(/[^A-Za-z0-9]/g, '-'));
   const sessions = [];
-  if (existsSync(projectDir)) {
+  // 메인 작업 트리와 레인 worktree 세션 (#372)
+  for (const projectDir of claudeProjectDirs()) {
     for (const f of readdirSync(projectDir).filter((x) => x.endsWith('.jsonl'))) {
       const path = join(projectDir, f);
       if (statSync(path).mtimeMs < from) continue;
@@ -64,7 +64,7 @@ function localDays(from = keepSince) {
       sessions.push({ id: basename(f, '.jsonl'), main: transcriptUsage(path), subs });
     }
   }
-  const guardLines = (readText(join(ROOT, '.harness', 'metrics', 'guard.jsonl')) || '').split('\n');
+  const guardLines = (readText(join(SHARED_HARNESS_DIR, 'metrics', 'guard.jsonl')) || '').split('\n');
   return dayBuckets({ sessions, guardLines, since: from });
 }
 

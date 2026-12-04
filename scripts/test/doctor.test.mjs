@@ -19,6 +19,9 @@ test('settings.json hook이 부르는 스크립트 경로', () => {
   };
   assert.deepEqual(settingsHookScripts(settings), ['.claude/hooks/a.mjs', '.claude/hooks/guard-bash.mjs']);
   assert.deepEqual(settingsHookScripts({}), []);
+  // 진입점 run.mjs <이름> (#372): 진입점과 실제 hook 둘 다
+  const viaRun = { hooks: { Stop: [{ hooks: [{ command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs" checkpoint-nudge' }] }] } };
+  assert.deepEqual(settingsHookScripts(viaRun), ['.claude/hooks/checkpoint-nudge.mjs', '.claude/hooks/run.mjs']);
 });
 
 test('작업 트리만 CRLF인 파일', () => {

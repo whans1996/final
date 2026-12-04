@@ -201,3 +201,21 @@ tasks.register('seedSource', Test) {
         exceptionFormat 'full'
     }
 }
+
+// 동시 세션 레인(worktree, #372)이면 그 레인의 BE 포트·로컬 DB로 띄운다 (../.harness/lane.json, scripts/lane.mjs). 메인 작업 트리는 기본 8080·vibenote.
+// 레인 DB(vibenote_<레인>)는 두 레인이 서로 모르는 V 파일을 같은 flyway_schema_history에 올리지 않게 나눈다. 처음 띄울 때 만든다
+// (PC마다 한 번 MySQL root로 GRANT ALL PRIVILEGES ON `vibenote\_%`.* TO 'vibenote'@'localhost', docs/환경설정.md 0절).
+// --args='--server.port=… --spring.datasource.url=…'가 시스템 속성보다 우선한다
+tasks.named('bootRun') {
+    def laneFile = file('../.harness/lane.json')
+    if (laneFile.exists()) {
+        def lane = new groovy.json.JsonSlurper().parse(laneFile)
+        def be = lane?.ports?.be
+        if (be instanceof Integer) systemProperty 'server.port', be.toString()
+        // scripts/lib/lanes.mjs laneDbName과 같은 규칙
+        def db = lane?.db instanceof String ? lane.db : (lane?.name instanceof String ? 'vibenote_' + lane.name.replaceAll('[^A-Za-z0-9]', '_') : null)
+        if (db instanceof String && db ==~ /[A-Za-z0-9_]{1,64}/) {
+            systemProperty 'spring.datasource.url', "jdbc:mysql://localhost:3306/${db}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true"
+        }
+    }
+}

@@ -8,7 +8,7 @@
 // 사용법: node scripts/doctor.mjs   (❌가 있으면 종료 코드 1)
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROTECTED_BRANCHES, ROOT, currentBranch, git, isGitRepo, localPcId, nowFileOf, nowRelPath, ownerKey, readText } from './lib/common.mjs';
+import { MY_LANE, PROTECTED_BRANCHES, ROOT, currentBranch, git, isGitRepo, localPcId, nowFileOf, nowRelPath, ownerKey, readText } from './lib/common.mjs';
 import { REQUIRED_HOOKS, crlfFiles, depsStale, hookModeProblems, settingsHookScripts } from './lib/doctor.mjs';
 import { currentPc, icon, runChecks } from './lib/env-check.mjs';
 import { STALE_MS, isStale } from './lib/lock.mjs';
@@ -80,9 +80,9 @@ if (existsSync(lock) && existsSync(join(ROOT, 'frontend', 'node_modules'))) {
 
 const key = ownerKey(localPcId());
 if (key) {
-  const now = readText(nowFileOf(key));
+  const now = readText(nowFileOf(key, MY_LANE));
   const head = /^갱신: (\d{4}-\d{2}-\d{2} \d{2}:\d{2}).*?PC: ([\w-]+)/m.exec(now || '');
-  add(now ? 'ok' : 'warn', '내 NOW 파일', now ? `${nowRelPath(key)} (갱신 ${head ? `${head[1]} @${head[2]}` : '줄 없음'})` : `${nowRelPath(key)} 없음`);
+  add(now ? 'ok' : 'warn', '내 NOW 파일', now ? `${nowRelPath(key, MY_LANE)} (갱신 ${head ? `${head[1]} @${head[2]}` : '줄 없음'})` : `${nowRelPath(key, MY_LANE)} 없음`);
 }
 
 const pc = currentPc();

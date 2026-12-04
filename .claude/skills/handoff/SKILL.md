@@ -6,7 +6,7 @@ description: PC를 옮기거나 세션을 마칠 때 내 NOW 파일 갱신, 작�
 # /handoff — 인수인계
 
 다음 세션(내 다른 PC, 또는 드물게 상대)이 **이 대화를 전혀 보지 못한 채** 이어받는다고 가정하고 남긴다.
-두 사람이 병렬로 일하므로 **내 NOW 파일**(`node scripts/stamp.mjs --file` → `docs/handoff/NOW-<dh|js>.md`)만 고친다. 상대 NOW 파일은 건드리지 않는다.
+두 사람이 병렬로 일하므로 **내 NOW 파일**(`node scripts/stamp.mjs --file` → `docs/handoff/NOW-<dh|js>.md`, 동시 세션 레인이면 `NOW-<dh|js>.<레인>.md`, #372)만 고친다. 상대 NOW 파일과 내 다른 세션(메인·다른 레인)의 NOW는 건드리지 않는다. 레인 세션의 교대는 그 레인 브랜치만 커밋·push한다 (다른 PC는 `node scripts/lane.mjs new <ID>`로 같은 브랜치를 이어 간다).
 토큰이 부족해 보이면 1~3단계만 최소로 하고 4단계는 `node scripts/handoff.mjs`로 대신한다.
 
 ## 절차

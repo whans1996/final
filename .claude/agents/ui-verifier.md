@@ -10,7 +10,8 @@ effort: medium
 
 ## 사전 확인
 
-1. FE dev 서버가 응답하는지 확인: `node -e "fetch('http://localhost:5173').then(r=>console.log(r.status)).catch(e=>console.log('DOWN',e.message))"`
+0. 이 작업 트리의 dev 서버 포트를 확인한다: `node scripts/lane.mjs ports` (메인 작업 트리는 BE :8080 · FE :5173, 동시 세션 레인은 다른 번호다, #372). 아래 `<FE>`는 그 FE 포트다. `ui-check.mjs`는 기본으로 그 포트를 쓴다.
+1. FE dev 서버가 응답하는지 확인: `node -e "fetch('http://localhost:<FE>').then(r=>console.log(r.status)).catch(e=>console.log('DOWN',e.message))"`
    - 꺼져 있으면 실행하지 말고 "dev 서버(`cd frontend && npm run dev`)와 BE(local 프로필)를 켜 달라"고 보고한다. 서버를 직접 띄우지 않는다.
 2. 로그인이 필요한 화면이면 `.harness/auth.json`(storageState)이 있는지 확인한다. 없으면 공개 화면만 점검하고 그 사실을 알린다.
 

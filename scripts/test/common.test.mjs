@@ -1,15 +1,16 @@
 // 사람별 NOW 파일·작업로그·PC 전환 판정 (11-19 병렬 전환)
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  ROOT,
   lastWorklogEntryOf,
-  nowFileOf,
   nowRelPath,
   otherOwnerKey,
   ownerKey,
+  parseNowPath,
   previousPc,
   readWorklog,
   recordStamp,
@@ -25,6 +26,17 @@ test('PC id 접두로 사람 key를 정한다', () => {
   assert.equal(ownerKey(null), null);
   assert.equal(otherOwnerKey('dh'), 'js');
   assert.equal(nowRelPath('js'), 'docs/handoff/NOW-js.md');
+});
+
+test('레인 NOW 경로 (#372): NOW-<key>.<레인>.md ↔ { key, lane }', () => {
+  assert.equal(nowRelPath('dh', 'wp-4'), 'docs/handoff/NOW-dh.wp-4.md');
+  // Array.map이 넘기는 배열 번호는 레인으로 보지 않는다
+  assert.deepEqual(['dh', 'js'].map(nowRelPath), ['docs/handoff/NOW-dh.md', 'docs/handoff/NOW-js.md']);
+  assert.deepEqual(parseNowPath('docs/handoff/NOW-dh.wp-4.md'), { key: 'dh', lane: 'wp-4' });
+  assert.deepEqual(parseNowPath('docs/handoff/NOW-js.md'), { key: 'js', lane: null });
+  assert.equal(parseNowPath('docs/handoff/NOW-xx.md'), null);
+  assert.equal(parseNowPath('docs/handoff/NOW-dh.WP-4.md'), null);
+  assert.equal(parseNowPath('docs/handoff/README.md'), null);
 });
 
 test('기록 머리 줄은 시각·작업자·PC·브랜치 순서다', () => {
@@ -120,11 +132,15 @@ test('세션 배너: label·owner가 없으면 id로, 상대 이름이 없으면
 });
 
 test('NOW 파일마다 맨 앞이 "갱신:"인 줄이 있다 (previousPc·peer-watch·handoff가 이 줄을 읽는다)', () => {
-  for (const key of ['dh', 'js']) {
-    const text = readFileSync(nowFileOf(key), 'utf8');
-    assert.match(text, /^갱신: \d{4}-\d{2}-\d{2} \d{2}:\d{2}/m, nowRelPath(key));
+  // 메인 NOW 둘은 반드시 있고, 레인 NOW(NOW-<key>.<레인>.md, #372)도 있으면 같은 형식이다
+  const lanes = readdirSync(join(ROOT, 'docs', 'handoff'))
+    .map((f) => `docs/handoff/${f}`)
+    .filter((rel) => parseNowPath(rel)?.lane);
+  for (const rel of [...['dh', 'js'].map((k) => nowRelPath(k)), ...lanes]) {
+    const text = readFileSync(join(ROOT, rel), 'utf8');
+    assert.match(text, /^갱신: \d{4}-\d{2}-\d{2} \d{2}:\d{2}/m, rel);
     // 제목·필수 섹션까지 (HP-4 AC3: NOW 파일 커밋은 커밋 hook에서 이 테스트를 돈다)
-    assert.deepEqual(nowFormatProblems(text), [], nowRelPath(key));
+    assert.deepEqual(nowFormatProblems(text), [], rel);
   }
 });
 

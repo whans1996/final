@@ -53,6 +53,9 @@
       "Bash(node scripts/doctor.mjs:*)",
       "Bash(node scripts/weekly.mjs:*)",
       "Bash(node scripts/branches.mjs:*)",
+      "Bash(node scripts/lane.mjs list:*)",
+      "Bash(node scripts/lane.mjs suggest:*)",
+      "Bash(node scripts/lane.mjs ports:*)",
       "Bash(node --check:*)",
       "Bash(cd:*)",
       "Bash(ls:*)",
@@ -112,7 +115,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/statusline.mjs\"",
+    "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/run.mjs\" statusline",
     "refreshInterval": 30
   },
   "hooks": {
@@ -122,7 +125,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" session-start",
             "timeout": 15
           }
         ]
@@ -134,7 +137,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" guard-bash",
             "timeout": 10
           }
         ]
@@ -144,7 +147,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-files.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" guard-files",
             "timeout": 10
           }
         ]
@@ -156,12 +159,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-on-edit.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" format-on-edit",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/area-notice.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" area-notice",
             "timeout": 10
           }
         ]
@@ -172,7 +175,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/peer-watch.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" peer-watch",
             "timeout": 15
           }
         ]
@@ -183,12 +186,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/checkpoint-nudge.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" checkpoint-nudge",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/codex-loop.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/run.mjs\" codex-loop",
             "timeout": 30
           }
         ]
