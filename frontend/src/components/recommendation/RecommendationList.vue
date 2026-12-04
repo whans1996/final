@@ -4,6 +4,7 @@
 import { computed, ref } from 'vue'
 import { fetchRecommendations } from '@/api/recommendations'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
 import RecommendationCard from '@/components/recommendation/RecommendationCard.vue'
 
 const props = defineProps({
@@ -37,53 +38,17 @@ load()
 
 <template>
   <div v-if="visible" class="recommendations">
-    <h2>{{ title }}</h2>
-    <p v-if="loading" class="hint">추천을 만드는 중…</p>
-    <div v-else-if="loadError" class="error-box">
-      <p class="form-error" role="alert">{{ loadError }}</p>
-      <button
-        type="button"
-        class="outline-button"
-        data-action="retry-recommendations"
-        @click="load"
-      >
+    <h2 class="mb-3 text-lg">{{ title }}</h2>
+    <p v-if="loading" class="text-text-muted">추천을 만드는 중…</p>
+    <div v-else-if="loadError">
+      <p class="mb-2 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-recommendations" @click="load">
         다시 시도
-      </button>
+      </BaseButton>
     </div>
-    <p v-else-if="items.length === 0" class="hint">추천할 카드가 없습니다.</p>
-    <div v-else class="grid">
+    <p v-else-if="items.length === 0" class="text-text-muted">추천할 카드가 없습니다.</p>
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
       <RecommendationCard v-for="item in items" :key="item.concept.id" :item="item" />
     </div>
   </div>
 </template>
-
-<style scoped>
-h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.1em;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-  gap: var(--space-4);
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  margin: 0 0 var(--space-2);
-  color: var(--color-danger);
-}
-
-.outline-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-</style>

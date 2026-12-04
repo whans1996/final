@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { addReviewPlan } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { planDateLabel } from '@/utils/quizFormat'
 
@@ -32,50 +33,21 @@ async function add() {
 </script>
 
 <template>
-  <div v-if="auth.isLoggedIn" class="review-add">
-    <button type="button" class="add" :disabled="adding" data-action="add-review-plan" @click="add">
+  <div v-if="auth.isLoggedIn" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <BaseButton variant="secondary" :disabled="adding" data-action="add-review-plan" @click="add">
       복습에 추가
-    </button>
-    <p v-if="addedDate" class="done" data-message="review-plan-added">
+    </BaseButton>
+    <p v-if="addedDate" class="m-0 text-sm" data-message="review-plan-added">
       {{ planDateLabel(addedDate) }} 복습 계획에 추가했습니다.
       <RouterLink to="/review-plans" data-action="review-plans">복습 계획 보기</RouterLink>
     </p>
-    <p v-else-if="error" class="form-error" role="alert" data-message="review-plan-error">
+    <p
+      v-else-if="error"
+      class="m-0 text-sm text-danger"
+      role="alert"
+      data-message="review-plan-error"
+    >
       {{ error }}
     </p>
   </div>
 </template>
-
-<style scoped>
-.review-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-3);
-}
-
-.add {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-primary);
-  cursor: pointer;
-}
-
-.add:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.done,
-.form-error {
-  margin: 0;
-  font-size: 0.9em;
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-</style>

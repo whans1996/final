@@ -4,6 +4,8 @@
 import { computed, ref } from 'vue'
 import { deleteAnalysis, updateAnalysis, updateVisibility } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 
 const TITLE_MAX = 100
 const MEMO_MAX = 1000
@@ -86,36 +88,65 @@ async function remove() {
 </script>
 
 <template>
-  <section class="manage" aria-label="분석 관리">
-    <form v-if="editing" class="edit" data-form="edit" @submit.prevent="save">
-      <label class="field">
-        <span>제목</span>
-        <input v-model="title" type="text" name="title" data-field="title" />
-        <span class="counter" data-counter="title">{{ title.length }}/{{ TITLE_MAX }}</span>
-      </label>
-      <label class="field">
-        <span>메모</span>
-        <textarea v-model="memo" name="memo" rows="4" data-field="memo"></textarea>
-        <span class="counter" data-counter="memo">{{ memo.length }}/{{ MEMO_MAX }}</span>
-      </label>
-      <p v-if="saveError" class="form-error" role="alert" data-error="save">{{ saveError }}</p>
-      <div class="actions">
-        <button type="submit" class="primary" data-action="save" :disabled="saving">
+  <!-- BaseCard 대신 토큰 클래스: 분석 상세 머리 아래 얇은 관리 줄이라 그림자·큰 반경 없는 상자로 둔다 -->
+  <section
+    class="flex flex-col gap-2 rounded-sm border border-border bg-surface px-4 py-3"
+    aria-label="분석 관리"
+  >
+    <form v-if="editing" class="flex flex-col gap-3" data-form="edit" @submit.prevent="save">
+      <FormField v-slot="{ id }" label="제목">
+        <input
+          :id="id"
+          v-model="title"
+          type="text"
+          name="title"
+          data-field="title"
+          class="box-border w-full rounded-sm border border-border bg-surface p-2 text-text"
+        />
+        <span class="self-end text-sm text-text-muted" data-counter="title"
+          >{{ title.length }}/{{ TITLE_MAX }}</span
+        >
+      </FormField>
+      <FormField v-slot="{ id }" label="메모">
+        <textarea
+          :id="id"
+          v-model="memo"
+          name="memo"
+          rows="4"
+          data-field="memo"
+          class="box-border w-full resize-y rounded-sm border border-border bg-surface p-2 text-text"
+        ></textarea>
+        <span class="self-end text-sm text-text-muted" data-counter="memo"
+          >{{ memo.length }}/{{ MEMO_MAX }}</span
+        >
+      </FormField>
+      <p v-if="saveError" class="text-danger" role="alert" data-error="save">{{ saveError }}</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <BaseButton type="submit" size="sm" data-action="save" :disabled="saving">
           {{ saving ? '저장 중…' : '저장' }}
-        </button>
-        <button type="button" data-action="cancel-edit" :disabled="saving" @click="editing = false">
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="cancel-edit"
+          :disabled="saving"
+          @click="editing = false"
+        >
           취소
-        </button>
+        </BaseButton>
       </div>
     </form>
 
-    <div v-else class="actions">
-      <button type="button" data-action="edit" @click="startEdit">제목·메모 수정</button>
+    <div v-else class="flex flex-wrap items-center gap-2">
+      <BaseButton variant="secondary" size="sm" data-action="edit" @click="startEdit">
+        제목·메모 수정
+      </BaseButton>
 
-      <label class="switch">
+      <label class="inline-flex items-center gap-1 font-semibold">
         <input
           type="checkbox"
           role="switch"
+          class="accent-primary"
           data-action="visibility"
           :checked="isPublic"
           :disabled="!isDone || toggling"
@@ -124,123 +155,30 @@ async function remove() {
         <span>공개</span>
       </label>
 
-      <button
+      <BaseButton
         v-if="canDelete"
-        type="button"
-        class="danger"
+        variant="danger"
+        size="sm"
         data-action="delete"
         :disabled="deleting"
         @click="remove"
       >
         {{ deleting ? '삭제 중…' : '삭제' }}
-      </button>
+      </BaseButton>
     </div>
 
-    <p v-if="!editing" class="hint" data-message="visibility-hint">
+    <p v-if="!editing" class="text-sm text-text-muted" data-message="visibility-hint">
       {{
         isDone
           ? '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인한 다른 회원도 이 분석의 코드와 설명을 읽을 수 있습니다.'
           : '분석이 끝난 뒤에 공개할 수 있습니다.'
       }}
     </p>
-    <p v-if="visibilityError" class="form-error" role="alert" data-error="visibility">
+    <p v-if="visibilityError" class="text-danger" role="alert" data-error="visibility">
       {{ visibilityError }}
     </p>
-    <p v-if="deleteError" class="form-error" role="alert" data-error="delete">
+    <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
       {{ deleteError }}
     </p>
   </section>
 </template>
-
-<style scoped>
-.manage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.actions button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.actions button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.actions .primary {
-  border-color: var(--color-primary);
-  color: #fff;
-  background: var(--color-primary);
-}
-
-.actions .danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: 400;
-}
-
-.counter {
-  align-self: flex-end;
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-  font-weight: 400;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>

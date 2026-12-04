@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { CHALLENGE_PAGE_SIZE, fetchChallenges, fetchMyChallenges } from '@/api/challenges'
 import { errorMessage } from '@/api/http'
 import ChallengeCard from '@/components/challenge/ChallengeCard.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -112,10 +113,15 @@ const changePage = (page) => go({ page })
 </script>
 
 <template>
-  <section class="challenges">
+  <section class="mx-auto max-w-[1080px] py-8">
     <h1>챌린지</h1>
 
-    <div class="tabs" role="tablist" aria-label="챌린지 상태">
+    <!-- 패널 없이 쿼리만 바꾸는 탭이라 BaseTabs(Reka) 대신 관리자 상태 탭과 같은 토큰 클래스로 둔다 -->
+    <div
+      class="mt-4 flex gap-1 overflow-x-auto border-b border-border"
+      role="tablist"
+      aria-label="챌린지 상태"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.value"
@@ -123,27 +129,37 @@ const changePage = (page) => go({ page })
         role="tab"
         :data-status-tab="tab.value"
         :aria-selected="conditions.tab === tab.value ? 'true' : 'false'"
-        :class="{ active: conditions.tab === tab.value }"
+        class="-mb-px shrink-0 cursor-pointer border-b-2 border-transparent bg-transparent px-3 py-2 whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:font-bold aria-selected:text-primary"
         @click="selectTab(tab.value)"
       >
         {{ tab.label }}
       </button>
     </div>
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <div v-else-if="loadError" class="error" role="alert">
+    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+    <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
       <p>{{ loadError }}</p>
-      <button type="button" class="retry" data-action="retry" @click="load()">다시 시도</button>
+      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load()"
+        >다시 시도</BaseButton
+      >
     </div>
     <EmptyState v-else-if="items.length === 0" :message="current.empty">
       <template v-if="conditions.tab === 'MY'" #action>
-        <button type="button" class="retry" data-action="browse" @click="selectTab(DEFAULT_TAB)">
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="browse"
+          @click="selectTab(DEFAULT_TAB)"
+        >
           진행 중 챌린지 보기
-        </button>
+        </BaseButton>
       </template>
     </EmptyState>
     <template v-else>
-      <ul class="grid">
+      <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
+      <ul
+        class="mt-6 grid list-none grid-cols-1 gap-4 ps-0 min-[481px]:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
+      >
         <li v-for="challenge in items" :key="challenge.id">
           <ChallengeCard :challenge="challenge" />
         </li>
@@ -157,81 +173,3 @@ const changePage = (page) => go({ page })
     </template>
   </section>
 </template>
-
-<style scoped>
-.challenges {
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-h1 {
-  margin: 0;
-}
-
-.tabs {
-  display: flex;
-  gap: var(--space-1);
-  margin-top: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  overflow-x: auto;
-}
-
-.tabs button {
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  font: inherit;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.tabs button.active {
-  color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
-  font-weight: 700;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-4);
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hint {
-  margin-top: var(--space-6);
-  color: var(--color-text-muted);
-}
-
-.error {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-  color: var(--color-danger);
-}
-
-.error p {
-  margin: 0;
-}
-
-.retry {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-@media (max-width: 480px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

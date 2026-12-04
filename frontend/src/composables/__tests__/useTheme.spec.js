@@ -39,16 +39,15 @@ afterEach(() => {
 })
 
 describe('useTheme (F-29a)', () => {
-  // 11-27 결정: 옮기지 않은 화면에 하드코딩 색이 남아 있어, 화면 이전이 끝날 때까지 system은 라이트로 본다.
-  // 다시 켤 때는 useTheme.js FOLLOW_SYSTEM과 index.html 스크립트를 함께 바꾸고 이 테스트를 되돌린다.
-  it('AC4 저장된 테마가 없으면 OS가 다크여도 지금은 라이트로 보인다 (FOLLOW_SYSTEM=false)', async () => {
+  // AM-1 AC10 (#243): A 화면 이전이 끝나 11-27에 꺼 둔 OS 다크 따르기를 다시 켰다.
+  it('AM-1 AC10 저장된 테마가 없고 OS가 다크면 다크로 보인다', async () => {
     mockMatchMedia(true)
     const { initTheme, useTheme, FOLLOW_SYSTEM } = await loadTheme()
     initTheme()
-    expect(FOLLOW_SYSTEM).toBe(false)
+    expect(FOLLOW_SYSTEM).toBe(true)
     expect(useTheme().theme.value).toBe('system')
-    expect(useTheme().resolved.value).toBe('light')
-    expect(isDark()).toBe(false)
+    expect(useTheme().resolved.value).toBe('dark')
+    expect(isDark()).toBe(true)
   })
 
   it('AC4 OS가 라이트면 dark가 붙지 않는다', async () => {
@@ -58,11 +57,14 @@ describe('useTheme (F-29a)', () => {
     expect(isDark()).toBe(false)
   })
 
-  it('AC4 system일 때 OS 설정이 다크로 바뀌어도 라이트를 유지한다 (FOLLOW_SYSTEM=false)', async () => {
+  it('AM-1 AC10 system일 때 OS 설정이 바뀌면 바로 따라 바뀐다', async () => {
     const os = mockMatchMedia(false)
     const { initTheme } = await loadTheme()
     initTheme()
     os.setDark(true)
+    await nextTick()
+    expect(isDark()).toBe(true)
+    os.setDark(false)
     await nextTick()
     expect(isDark()).toBe(false)
   })
@@ -87,6 +89,11 @@ describe('useTheme (F-29a)', () => {
     await nextTick()
     expect(isDark()).toBe(false)
     expect(localStorage.getItem('vibenote.theme')).toBe('light')
+
+    // 직접 고른 light도 OS가 다크로 바뀌어도 그대로다 (AM-1 AC10)
+    os.setDark(true)
+    await nextTick()
+    expect(isDark()).toBe(false)
   })
 
   it('AC5 새로 불러와도(새로고침) 저장한 테마가 유지된다', async () => {
@@ -105,7 +112,7 @@ describe('useTheme (F-29a)', () => {
     initTheme()
     const { theme, setTheme } = useTheme()
     expect(theme.value).toBe('system')
-    expect(isDark()).toBe(false)
+    expect(isDark()).toBe(true) // system이라 OS 다크를 따른다 (AM-1 AC10)
     setTheme('sepia')
     expect(theme.value).toBe('system')
   })
@@ -153,13 +160,53 @@ describe('index.html 테마 스크립트 (F-29a AC5 깜빡임 방지)', () => {
     expect(isDark()).toBe(false)
   })
 
-  it('AC5 저장값이 없거나 잘못되면 OS가 다크여도 라이트다 (FOLLOW_SYSTEM=false와 같은 규칙)', () => {
-    mockMatchMedia(true)
+  it('AM-1 AC10 저장값이 없거나 잘못되면 OS 설정을 따른다 (useTheme과 같은 규칙)', () => {
+    const os = mockMatchMedia(true)
     localStorage.setItem('vibenote.theme', 'purple')
     runInline()
-    expect(isDark()).toBe(false)
+    expect(isDark()).toBe(true)
+    document.documentElement.className = ''
     localStorage.clear()
     runInline()
+    expect(isDark()).toBe(true)
+    os.setDark(false)
+    runInline()
+    expect(isDark()).toBe(false)
+  })
+
+  it('AM-1 AC10 저장값이 system이면 OS 설정을 따른다', () => {
+    mockMatchMedia(true)
+    localStorage.setItem('vibenote.theme', 'system')
+    runInline()
+    expect(isDark()).toBe(true)
+  })
+
+  it('AM-1 AC10 저장소가 막혀도 OS 다크면 다크다 (useTheme readStored()와 같은 규칙)', () => {
+    mockMatchMedia(true)
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    runInline()
+    getItem.mockRestore()
+    expect(isDark()).toBe(true)
+  })
+
+  it('AM-1 AC10 저장값이 light면 OS가 다크여도 라이트다', () => {
+    mockMatchMedia(true)
+    localStorage.setItem('vibenote.theme', 'light')
+    runInline()
+    expect(isDark()).toBe(false)
+  })
+
+  it('AM-1 AC10 matchMedia·localStorage가 없어도 에러 없이 라이트다', () => {
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    expect(() => runInline()).not.toThrow()
+    expect(isDark()).toBe(false)
+    getItem.mockRestore()
+    localStorage.clear()
+    expect(() => runInline()).not.toThrow() // matchMedia 없음
     expect(isDark()).toBe(false)
   })
 })

@@ -238,7 +238,7 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
     await createForm(wrapper).find('input[name="name"]').setValue('스프링')
     await createForm(wrapper).trigger('submit')
     await flushPromises()
-    expect(createForm(wrapper).find('[data-error="name"]').text()).toBe(
+    expect(createForm(wrapper).find('[data-field="name"] [data-error]').text()).toBe(
       '팀 이름은 30자 이하로 입력해 주세요.',
     )
 
@@ -247,7 +247,7 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
     expect(createForm(wrapper).find('[data-error="form"]').text()).toBe(
       '더 이상 팀에 속할 수 없습니다. (최대 5개)',
     )
-    expect(createForm(wrapper).find('[data-error="name"]').exists()).toBe(false)
+    expect(createForm(wrapper).find('[data-field="name"] [data-error]').exists()).toBe(false)
     expect(createForm(wrapper).find('input[name="name"]').element.value).toBe('스프링')
 
     await joinForm(wrapper).find('input[name="inviteCode"]').setValue('ZZZZ2222')

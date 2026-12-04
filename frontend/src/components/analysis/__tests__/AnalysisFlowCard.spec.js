@@ -52,7 +52,7 @@ describe('AnalysisFlowCard (F-07)', () => {
   it('AC15 DONE이면 요약과 단계(번호, 레이어, title, symbol, 설명)를 보여 준다', () => {
     const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })
 
-    expect(wrapper.find('.method').text()).toBe('POST')
+    expect(wrapper.find('[data-method]').text()).toBe('POST')
     expect(wrapper.text()).toContain('/api/todos')
     expect(wrapper.text()).toContain('완료')
     expect(wrapper.text()).toContain('새 할 일을 등록하면 컨트롤러가 입력을 검사합니다.')

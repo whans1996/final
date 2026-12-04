@@ -78,7 +78,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(checkbox(wrapper, 'PATCH /api/todos/{id}').attributes('disabled')).toBeDefined()
     expect(checkbox(wrapper, 'POST /api/todos').attributes('disabled')).toBeUndefined()
     const done = wrapper.find('[data-api-row="GET /api/todos"]')
-    expect(done.find('.method').text()).toBe('GET')
+    expect(done.find('[data-method]').text()).toBe('GET')
     expect(done.text()).toContain('완료')
     expect(wrapper.find('[data-api-row="PATCH /api/todos/{id}"]').text()).toContain('실패')
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()

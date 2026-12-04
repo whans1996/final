@@ -4,6 +4,7 @@
 // 그림에는 간선이 있는 파일만 넣고, 나머지는 "연결 없는 파일"에 경로로 나열한다. 파일 이름은 파일 탭 링크다.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import BaseButton from '@/components/common/BaseButton.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
 import { fetchAnalysisStructure } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -41,6 +42,9 @@ const isolatedNodes = computed(() => {
 })
 const layerGroups = computed(() => groupByLayer(structure.value?.nodes ?? []))
 
+// 접힌 목록 공통 모양 (연결 없는 파일·연결 목록·확인하지 못한 연결·레이어 묶음)
+const ROWS = 'mt-2 flex flex-col gap-1 ps-4 text-sm [&_li]:wrap-anywhere'
+
 function fileName(fileId) {
   return nodesById.value.get(fileId)?.name ?? `파일 ${fileId}`
 }
@@ -51,24 +55,24 @@ function fileLink(fileId) {
 </script>
 
 <template>
-  <div class="structure-tab">
-    <p v-if="loading" class="hint">구조를 불러오는 중입니다…</p>
+  <div class="flex min-w-0 flex-col gap-4">
+    <p v-if="loading" class="text-text-muted">구조를 불러오는 중입니다…</p>
 
-    <div v-else-if="loadError" class="error-box">
-      <p class="form-error" role="alert">{{ loadError }}</p>
-      <button type="button" class="retry-button" data-action="retry-load" @click="load">
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load">
         다시 시도
-      </button>
+      </BaseButton>
     </div>
 
     <template v-else-if="structure">
       <template v-if="hasEdges">
-        <p class="legend" data-role="legend">
+        <p class="text-sm text-text-muted" data-role="legend">
           실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다
         </p>
         <p
           v-if="structure.edgesTruncated"
-          class="notice"
+          class="rounded-sm bg-bg px-3 py-2 text-sm"
           role="status"
           data-message="edges-truncated"
         >
@@ -76,16 +80,18 @@ function fileLink(fileId) {
         </p>
         <StructureGraphLoader :structure="structure" />
 
-        <details v-if="isolatedNodes.length > 0" class="fold" data-section="isolated">
-          <summary>연결 없는 파일 {{ isolatedNodes.length }}개</summary>
-          <ul class="rows">
-            <li v-for="n in isolatedNodes" :key="n.fileId" class="path">{{ n.path }}</li>
+        <details v-if="isolatedNodes.length > 0" data-section="isolated">
+          <summary class="cursor-pointer font-semibold">
+            연결 없는 파일 {{ isolatedNodes.length }}개
+          </summary>
+          <ul :class="ROWS">
+            <li v-for="n in isolatedNodes" :key="n.fileId">{{ n.path }}</li>
           </ul>
         </details>
 
-        <details class="fold" data-section="edges">
-          <summary>연결 목록</summary>
-          <ul class="rows">
+        <details data-section="edges">
+          <summary class="cursor-pointer font-semibold">연결 목록</summary>
+          <ul :class="ROWS">
             <li v-for="(edge, index) in structure.edges" :key="index">
               <RouterLink :to="fileLink(edge.from)">{{ fileName(edge.from) }}</RouterLink>:{{
                 edge.line
@@ -99,23 +105,20 @@ function fileLink(fileId) {
       </template>
 
       <template v-else>
-        <p class="hint" data-message="no-edges">파일 사이 연결을 찾지 못했습니다.</p>
-        <section
-          v-for="group in layerGroups"
-          :key="group.layer"
-          class="layer-group"
-          data-layer-group
-        >
-          <h3>{{ group.label }}</h3>
-          <ul class="rows">
-            <li v-for="n in group.items" :key="n.fileId" class="path">{{ n.path }}</li>
+        <p class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했습니다.</p>
+        <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
+          <h3 class="text-base">{{ group.label }}</h3>
+          <ul :class="ROWS">
+            <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
           </ul>
         </section>
       </template>
 
-      <details v-if="structure.unresolved.length > 0" class="fold" data-section="unresolved">
-        <summary>확인하지 못한 연결 {{ structure.unresolved.length }}개</summary>
-        <ul class="rows">
+      <details v-if="structure.unresolved.length > 0" data-section="unresolved">
+        <summary class="cursor-pointer font-semibold">
+          확인하지 못한 연결 {{ structure.unresolved.length }}개
+        </summary>
+        <ul :class="ROWS">
           <li v-for="(item, index) in structure.unresolved" :key="index">
             {{ fileName(item.fileId) }}:{{ item.line }} · {{ unresolvedReasonLabel(item.reason)
             }}<template v-if="item.detail">
@@ -127,81 +130,3 @@ function fileLink(fileId) {
     </template>
   </div>
 </template>
-
-<style scoped>
-.structure-tab {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.legend,
-.notice {
-  margin: 0;
-  font-size: 0.9em;
-}
-
-.legend {
-  color: var(--color-text-muted);
-}
-
-.notice {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.fold summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: var(--space-2) 0 0;
-  padding-left: var(--space-4);
-  font-size: 0.9em;
-}
-
-.rows li {
-  overflow-wrap: anywhere;
-}
-
-.rows code {
-  font-size: 0.95em;
-}
-
-.layer-group h3 {
-  margin: 0;
-  font-size: 1em;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.error-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.retry-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: var(--color-primary);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-</style>

@@ -4,7 +4,9 @@
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import FlowReplay from '@/components/replay/FlowReplay.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
@@ -21,6 +23,7 @@ const props = defineProps({
 defineEmits(['retry', 'select-file'])
 
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
+const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
 const replaying = ref(false)
 const openButton = ref(null)
@@ -37,11 +40,17 @@ const canReplay = computed(
 </script>
 
 <template>
-  <article class="flow-card" :data-flow="flow.id">
-    <header class="head">
+  <BaseCard as="article" class="min-w-0" :data-flow="flow.id">
+    <header class="flex flex-wrap items-center gap-2">
       <MethodBadge :method="flow.method" />
-      <span class="endpoint"><FilePath :path="flow.path" /></span>
-      <span class="status" :data-status="flow.status">{{ STATUS_LABELS[flow.status] }}</span>
+      <span class="min-w-0 font-semibold"><FilePath :path="flow.path" /></span>
+      <BaseBadge
+        :tone="STATUS_TONES[flow.status] ?? 'neutral'"
+        class="ms-auto"
+        :data-status="flow.status"
+      >
+        {{ STATUS_LABELS[flow.status] }}
+      </BaseBadge>
       <BaseButton
         v-if="canReplay && !replaying"
         ref="openButton"
@@ -55,44 +64,53 @@ const canReplay = computed(
       </BaseButton>
     </header>
 
-    <p v-if="flow.status === 'PENDING'" class="hint" role="status">실행 흐름을 만드는 중입니다…</p>
+    <p v-if="flow.status === 'PENDING'" class="text-text-muted" role="status">
+      실행 흐름을 만드는 중입니다…
+    </p>
 
-    <div v-else-if="flow.status === 'FAILED'" class="failed">
-      <p class="form-error">{{ flow.errorMessage }}</p>
-      <button
+    <div v-else-if="flow.status === 'FAILED'" class="flex flex-wrap items-center gap-3">
+      <p class="text-danger">{{ flow.errorMessage }}</p>
+      <BaseButton
         v-if="!readonly"
-        type="button"
-        class="retry-button"
+        variant="secondary"
+        size="sm"
         data-action="retry-flow"
         :disabled="busy"
         @click="$emit('retry', flow)"
       >
         다시 만들기
-      </button>
+      </BaseButton>
     </div>
 
     <template v-else>
-      <p class="summary">{{ flow.summary }}</p>
+      <p>{{ flow.summary }}</p>
       <FlowReplay
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
         :flow="flow"
         @close="closeReplay"
       />
-      <ol v-else class="steps">
-        <li v-for="step in flow.steps ?? []" :key="step.no" class="step" data-step>
-          <span class="no">{{ step.no }}</span>
-          <div class="body">
-            <p class="title">
-              <span v-if="step.layer" class="layer">{{ layerLabel(step.layer) }}</span>
+      <ol v-else class="flex list-none flex-col gap-3 ps-0">
+        <li v-for="step in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
+          <span
+            class="size-[1.8em] flex-none rounded-full bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"
+          >
+            {{ step.no }}
+          </span>
+          <div class="flex min-w-0 flex-col gap-1">
+            <p class="flex flex-wrap items-baseline gap-2">
+              <span v-if="step.layer" class="text-sm text-text-muted">{{
+                layerLabel(step.layer)
+              }}</span>
               <strong>{{ step.title }}</strong>
-              <code v-if="step.symbol" class="symbol">{{ step.symbol }}</code>
+              <code v-if="step.symbol" class="text-sm wrap-anywhere">{{ step.symbol }}</code>
             </p>
-            <p class="path">
+            <p class="text-sm text-text-muted">
+              <!-- 단계 안의 파일 경로 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
               <button
                 v-if="step.fileId"
                 type="button"
-                class="file-link"
+                class="cursor-pointer text-left text-primary underline"
                 data-action="open-file"
                 @click="$emit('select-file', step.fileId)"
               >
@@ -100,160 +118,10 @@ const canReplay = computed(
               </button>
               <FilePath v-else :path="step.path" />
             </p>
-            <p class="description">{{ step.description }}</p>
+            <p class="wrap-anywhere">{{ step.description }}</p>
           </div>
         </li>
       </ol>
     </template>
-  </article>
+  </BaseCard>
 </template>
-
-<style scoped>
-.flow-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.endpoint {
-  min-width: 0;
-  font-weight: 600;
-}
-
-.status {
-  margin-left: auto;
-  padding: 0 var(--space-2);
-  border-radius: 999px;
-  font-size: 0.8em;
-  color: var(--color-text-muted);
-  background: var(--color-border);
-}
-
-.status[data-status='DONE'] {
-  color: #065f46;
-  background: #d1fae5;
-}
-
-.status[data-status='FAILED'] {
-  color: #991b1b;
-  background: #fee2e2;
-}
-
-.summary {
-  margin: 0;
-}
-
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.no {
-  flex: none;
-  width: 1.8em;
-  height: 1.8em;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--color-primary);
-  font-size: 0.85em;
-  font-weight: 700;
-  line-height: 1.8em;
-  text-align: center;
-}
-
-.body {
-  min-width: 0;
-}
-
-.body p {
-  margin: 0 0 var(--space-1);
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.layer {
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-.symbol {
-  overflow-wrap: anywhere;
-  font-size: 0.85em;
-}
-
-.path {
-  font-size: 0.85em;
-  color: var(--color-text-muted);
-}
-
-.file-link {
-  padding: 0;
-  border: none;
-  color: var(--color-primary);
-  background: none;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.description {
-  overflow-wrap: anywhere;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.failed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.failed .form-error {
-  margin: 0;
-}
-
-.retry-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: var(--color-primary);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.retry-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-</style>
