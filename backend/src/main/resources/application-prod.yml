@@ -5,8 +5,8 @@ app:
   jwt:
     # 배포는 https 뒤에서 돈다. 공통 기본값과 같지만 다른 설정이 끄지 못하게 적어 둔다 (가드가 확인)
     refresh-cookie-secure: true
-  # 기본값 없음: 환경변수 UPLOAD_DIR(절대 경로)을 반드시 준다
-  upload-dir: ${UPLOAD_DIR}
+  # 환경변수 UPLOAD_DIR(절대 경로)을 반드시 준다. 빈 기본값은 없을 때 placeholder 예외 대신 가드가 키 이름으로 알리게 하려는 것 (JWT_SECRET과 같음)
+  upload-dir: ${UPLOAD_DIR:}
 
 springdoc:
   api-docs:

@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,7 +61,7 @@ class VisibilityPreviewApiTest extends AnalysisTestSupport {
     }
 
     @Test
-    void AC7_남은_404_비회원은_401_DONE이_아니면_409() throws Exception {
+    void AC7_남은_404_비회원은_401_DONE이_아니면_409_삭제는_404() throws Exception {
         long o = createUser("wp1ac7o", "JUNIOR");
         long w = createUser("wp1ac7w", "JUNIOR");
         long done = analysis(o, "DONE");
@@ -80,5 +81,16 @@ class VisibilityPreviewApiTest extends AnalysisTestSupport {
                                 .header(HttpHeaders.AUTHORIZATION, bearer(o)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_006"));
+
+        // 삭제한 분석은 주인에게도 404 (리뷰 권장)
+        mockMvc.perform(
+                        delete("/api/analyses/{id}", done)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(o)))
+                .andExpect(status().is2xxSuccessful());
+        mockMvc.perform(
+                        get("/api/analyses/{id}/visibility/preview", done)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(o)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 }

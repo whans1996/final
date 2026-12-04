@@ -236,7 +236,7 @@ CREATE TABLE analysis_share_links (
 
 ### 배포 프로필 파일 (PR①)
 
-- `application-prod.yml` (새): `logging.level.com.vibenote: info`, `springdoc.api-docs.enabled: false`, `springdoc.swagger-ui.enabled: false`, `app.upload-dir: ${UPLOAD_DIR}`(기본값 없음), `app.jwt.refresh-cookie-secure: true`.
+- `application-prod.yml` (새): `logging.level.com.vibenote: info`, `springdoc.api-docs.enabled: false`, `springdoc.swagger-ui.enabled: false`, `app.upload-dir: ${UPLOAD_DIR:}`(빈 기본값: 없으면 가드가 키 이름으로 알린다), `app.jwt.refresh-cookie-secure: true`.
 - `ProdProfileGuard` (`common/config`, `@Profile("prod")`): AC1 네 조건을 기동 때 검사한다. 비밀값은 메시지에 넣지 않는다.
 - WP-2가 같은 파일에 `forward-headers-strategy`·compose 환경변수·필수 env 검사(R20·R26)·demo 동시 기동 거부(R16)를 더한다. WP-1은 위 네 가지만 넣는다.
 

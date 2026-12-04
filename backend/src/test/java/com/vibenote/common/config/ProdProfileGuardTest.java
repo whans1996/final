@@ -129,6 +129,20 @@ class ProdProfileGuardTest {
                         });
     }
 
+    /** 실제 application-prod.yml: UPLOAD_DIR이 없어도 placeholder 예외 대신 가드가 키 이름으로 알린다 (리뷰 권장). */
+    @Test
+    void AC1_실제_prod_설정에서_UPLOAD_DIR이_없으면_가드가_키_이름으로_알린다() throws Exception {
+        var env = new org.springframework.mock.env.MockEnvironment();
+        new org.springframework.boot.env.YamlPropertySourceLoader()
+                .load(
+                        "prod",
+                        new org.springframework.core.io.ClassPathResource("application-prod.yml"))
+                .forEach(env.getPropertySources()::addLast);
+
+        assertThat(ProdProfileGuard.problems(env))
+                .anyMatch(problem -> problem.contains("app.upload-dir"));
+    }
+
     /** AC2 뒷부분: local 프로필은 지금처럼 DEBUG·Swagger가 켜져 있다 (prod 설정이 local로 새지 않는다). */
     @Test
     void AC2_local_프로필은_DEBUG와_Swagger를_그대로_둔다() throws Exception {

@@ -117,7 +117,6 @@
         </choose>
     </select>
 
-    <!-- F-28b AC2: 선별 밖 파일도 연다 -->
     <!-- WP-1 AC7 공개 전 미리보기: 선별 파일과 내용 속 가린 값 표식 수 (내용은 DB 밖으로 꺼내지 않는다) -->
     <resultMap id="previewFile" type="com.vibenote.analysis.AnalysisMapper$PreviewFileRow">
         <constructor>
@@ -141,6 +140,7 @@
         SELECT COUNT(*) FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = FALSE
     </select>
 
+    <!-- F-28b AC2: 선별 밖 파일도 연다 (주인만, 남·비회원 판정은 AnalysisService.getFile, WP-1 AC3) -->
     <select id="findFile" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
                selected, explain_status
