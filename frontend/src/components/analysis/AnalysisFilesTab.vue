@@ -5,6 +5,8 @@
 // 분석·파일을 바꾸면 이전 요청을 취소하고 늦은 응답은 버린다 (V-4, #250).
 // 팀 프로젝트의 "내 분석에서 보기"(T-1a AC15)로 들어오면 focusLayer 묶음으로 스크롤하고 묶음 제목을 강조한다.
 // 선별 파일 아래에 접힌 "분석에서 고르지 않은 파일" 목록(F-28b AC11)을 두고, 설명이 없는 파일은 주인에게 "AI 설명 받기"를 보인다(AC12·AC13).
+// 다른 수준을 보고 있으면 선택 파일의 역할·요약·왜·흔한 오해를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게,
+// 그 수준에 빠졌으면 "이 수준 설명이 없어요"를 보인다 (WP-6 AC13·AC14). 코드는 수준과 무관하다.
 import { computed, nextTick, ref, watch } from 'vue'
 import { fetchAnalysisFile, fetchAnalysisFiles } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -15,6 +17,8 @@ import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import FileExplainRequest from '@/components/analysis/FileExplainRequest.vue'
 import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -41,6 +45,27 @@ const fileError = ref('')
 const fileNotFound = ref(false)
 
 const groups = computed(() => groupByLayer(files.value))
+
+const levelStore = useAnalysisExplanationsStore()
+// 설명이 없는 파일(원래 수준에도 없음)은 수준과 무관하게 원래 안내·설명 요청을 보인다
+const levelView = computed(() =>
+  file.value?.summary
+    ? levelStore.fileView(props.analysisId, file.value.id)
+    : { state: 'original', item: null },
+)
+const shown = computed(() => {
+  const f = file.value
+  const v = levelView.value
+  if (!f || v.state !== 'level') return f
+  return {
+    ...f,
+    role: v.item.role ?? f.role,
+    summary: v.item.summary?.text ?? f.summary,
+    whyThisWay: v.item.whyThisWay?.text ?? null,
+    commonMisconception: v.item.commonMisconception?.text ?? null,
+  }
+})
+const dimmed = computed(() => levelView.value.state === 'pending')
 
 const unselectedList = ref(null)
 
@@ -243,9 +268,17 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             {{ layerLabel(file.layer) }}
           </span>
           <h3 class="text-base"><FilePath class="wrap-anywhere" :path="file.path" /></h3>
-          <p v-if="file.role" class="text-sm text-text-muted">{{ file.role }}</p>
+          <p v-if="shown.role" class="text-sm text-text-muted" :class="{ 'opacity-60': dimmed }">
+            {{ shown.role }}
+          </p>
         </header>
-        <p v-if="file.summary" class="whitespace-pre-line">{{ file.summary }}</p>
+        <LevelMissingNote v-if="levelView.state === 'missing'" />
+        <p v-if="dimmed" class="sr-only" data-state="level-pending">
+          이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+        </p>
+        <p v-if="shown.summary" class="whitespace-pre-line" :class="{ 'opacity-60': dimmed }">
+          {{ shown.summary }}
+        </p>
         <template v-else>
           <p class="text-text-muted" data-state="no-summary">
             {{
@@ -262,17 +295,23 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             @explained="onExplained"
           />
         </template>
-        <section v-if="file.whyThisWay" class="flex flex-col gap-1" data-section="why-this-way">
+        <section
+          v-if="shown.whyThisWay"
+          class="flex flex-col gap-1"
+          :class="{ 'opacity-60': dimmed }"
+          data-section="why-this-way"
+        >
           <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
-          <p class="whitespace-pre-line">{{ file.whyThisWay }}</p>
+          <p class="whitespace-pre-line">{{ shown.whyThisWay }}</p>
         </section>
         <section
-          v-if="file.commonMisconception"
+          v-if="shown.commonMisconception"
           class="flex flex-col gap-1"
+          :class="{ 'opacity-60': dimmed }"
           data-section="common-misconception"
         >
           <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
-          <p class="whitespace-pre-line">{{ file.commonMisconception }}</p>
+          <p class="whitespace-pre-line">{{ shown.commonMisconception }}</p>
         </section>
         <CodeViewer
           :content="file.content ?? ''"

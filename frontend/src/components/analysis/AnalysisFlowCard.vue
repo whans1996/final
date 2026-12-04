@@ -1,6 +1,7 @@
 <script setup>
 // 실행 흐름 하나 (F-07 AC15·AC16). PENDING은 안내, DONE은 요약과 단계 목록, FAILED는 사유와 "다시 만들기".
 // DONE이고 단계가 있으면 "흐름 재생"으로 단계 목록 자리에 재생 패널을 연다 (U-1a AC7, 패널은 B의 components/replay).
+// levelState(WP-6 AC13·AC14): pending이면 원래 글을 흐리게, missing이면 "이 수준 설명이 없어요"를 보인다.
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
@@ -10,6 +11,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import FlowReplay from '@/components/replay/FlowReplay.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -18,6 +20,8 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   // 남의 공개 분석 (F-19 AC14): "다시 만들기"를 숨긴다
   readonly: { type: Boolean, default: false },
+  /** 지금 수준으로 이 흐름 글의 상태: original·level·pending·missing (WP-6) */
+  levelState: { type: String, default: 'original' },
 })
 
 defineEmits(['retry', 'select-file'])
@@ -83,14 +87,22 @@ const canReplay = computed(
     </div>
 
     <template v-else>
-      <p>{{ flow.summary }}</p>
+      <LevelMissingNote v-if="levelState === 'missing'" />
+      <p v-if="levelState === 'pending'" class="sr-only" data-state="level-pending">
+        이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+      </p>
+      <p :class="{ 'opacity-60': levelState === 'pending' }">{{ flow.summary }}</p>
       <FlowReplay
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
         :flow="flow"
         @close="closeReplay"
       />
-      <ol v-else class="flex list-none flex-col gap-3 ps-0">
+      <ol
+        v-else
+        class="flex list-none flex-col gap-3 ps-0"
+        :class="{ 'opacity-60': levelState === 'pending' }"
+      >
         <li v-for="step in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
           <span
             class="size-[1.8em] flex-none rounded-full bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"

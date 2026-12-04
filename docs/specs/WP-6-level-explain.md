@@ -408,9 +408,9 @@ F2 `overview` 입문 출력에 더해지는 필드:
 - [x] 브랜치 `feature/WP-6-level-explain`
 - [x] PR① Flyway `analysis_level_runs`·`analysis_level_explanations` (V33)
 - [x] PR① AC1 (F1 템플릿 12개), AC2~AC12 BE (`AnalysisLevelControllerTest`·`LevelRunJobTest`·`LevelRunLauncherTest`)
-- [ ] PR① AC1~AC14 실패 테스트 (red) → BE·FE 구현 (green)
+- [x] PR① AC1~AC14 실패 테스트 (red) → BE·FE 구현 (green). FE AC13·AC14: `LevelSwitcher`·`LevelMissingNote`, store `analysisExplanations`, 개요·파일·흐름 탭이 수준 글을 읽음 (`LevelSwitcher.spec.js` 9·store 7·탭 7·상세 5)
 - [x] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14: fixture는 직접 쓴 일반 문장)
-- [ ] PR① Swagger + `openapi.json`, `SecurityConfig` 공개 GET 2개 (@JoonseobKim 멘션)
+- [x] PR① Swagger + `openapi.json`, `SecurityConfig` 공개 GET 2개 (@JoonseobKim 멘션은 PR 본문)
 - [ ] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표)
 - [ ] PR② Flyway `explanation_notes`·`explanation_reports`
 - [ ] PR② AC15~AC26 실패 테스트 (red) → BE·FE 구현 (green)

@@ -2,6 +2,7 @@
 // SC-07 "실행 흐름" 탭 (F-07 AC14~AC16). 개요 apis에서 남은 개수(3 − FAILED가 아닌 흐름)까지 골라 요청하고,
 // PENDING이 있으면 3초마다 목록을 다시 불러 모두 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // readonly(남의 공개 분석, F-19 AC14)면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다.
+// 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -11,6 +12,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_FLOWS = 3
@@ -39,6 +41,30 @@ const remaining = computed(
   () => MAX_FLOWS - (flows.value ?? []).filter((f) => f.status !== 'FAILED').length,
 )
 const hasPending = (list) => list.some((f) => f.status === 'PENDING')
+
+const levelStore = useAnalysisExplanationsStore()
+// 흐름 id → { flow: 보일 흐름, levelState } (원래·그 수준·만드는 중·빠짐)
+const shownFlows = computed(
+  () =>
+    new Map(
+      (flows.value ?? []).map((flow) => {
+        if (flow.status !== 'DONE') return [flow.id, { flow, levelState: 'original' }]
+        const view = levelStore.flowView(props.analysisId, flow.id)
+        if (view.state !== 'level') return [flow.id, { flow, levelState: view.state }]
+        const steps = (flow.steps ?? []).map((step, i) => {
+          const leveled = view.item.steps?.[i]
+          if (!leveled) return step
+          return {
+            ...step,
+            title: leveled.title ?? step.title,
+            description: leveled.description?.text ?? step.description,
+          }
+        })
+        const summary = view.item.summary?.text ?? flow.summary
+        return [flow.id, { flow: { ...flow, summary, steps }, levelState: 'level' }]
+      }),
+    ),
+)
 
 function isDisabled(api) {
   const k = key(api)
@@ -182,7 +208,8 @@ function retryFlow(flow) {
         <AnalysisFlowCard
           v-for="flow in flows"
           :key="flow.id"
-          :flow="flow"
+          :flow="shownFlows.get(flow.id)?.flow ?? flow"
+          :level-state="shownFlows.get(flow.id)?.levelState ?? 'original'"
           :analysis-id="analysisId"
           :busy="submitting || remaining <= 0"
           :readonly="readonly"

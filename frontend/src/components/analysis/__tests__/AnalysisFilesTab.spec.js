@@ -6,9 +6,15 @@ import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
 import { createPinia, setActivePinia } from 'pinia'
 import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { routes } from '@/router'
+import * as levelApi from '@/api/analysisExplanations'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { explanationsResponse, fileExplanation, levelsResponse, showLevel } from './levelFixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/aiUsage')
+vi.mock('@/api/analysisExplanations')
 
 const files = [
   {
@@ -46,6 +52,7 @@ async function mountTab(props = {}) {
 describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('AC14 파일 목록을 레이어별로 묶어(선별 우선순위 순) 경로·역할을 보여 준다', async () => {
@@ -223,6 +230,7 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
 describe('AnalysisFilesTab 학습 필드 (F-27b AC6)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
   })
 
@@ -282,6 +290,7 @@ describe('AnalysisFilesTab 학습 필드 (F-27b AC6)', () => {
 describe('AnalysisFilesTab focusLayer (T-1a AC15)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('AC15 그 레이어 묶음으로 스크롤하고 묶음 제목을 강조한다', async () => {
@@ -582,5 +591,77 @@ describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b
   it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {
     await mountTab({ selectedFileId: 102 })
     expect(scrolled).not.toContain('file-detail')
+  })
+})
+
+describe('AnalysisFilesTab 수준 전환 (WP-6 AC13·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ whyThisWay: '원래 왜', commonMisconception: '원래 오해' }),
+    )
+  })
+
+  afterEach(() => {
+    useAnalysisExplanationsStore().leave()
+  })
+
+  async function mountLeveled({ levels, explanations }) {
+    await showLevel(levelApi, useAnalysisExplanationsStore(), { levels, explanations })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/analyses/42?tab=files&file=101&level=SENIOR')
+    await router.isReady()
+    const wrapper = mount(AnalysisFilesTab, {
+      props: { analysisId: 42, selectedFileId: 101 },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC13 만든 수준이면 선택 파일의 역할·요약·왜·오해를 그 수준 글로 바꾸고 코드는 그대로다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } }),
+      explanations: explanationsResponse('SENIOR', {
+        files: [
+          fileExplanation(101, 'SENIOR', {
+            whyThisWay: { text: '숙련 왜' },
+            commonMisconception: null,
+          }),
+        ],
+      }),
+    })
+    const detail = wrapper.find('[data-section="file-detail"]')
+    expect(detail.text()).toContain('SENIOR 역할')
+    expect(detail.text()).toContain('SENIOR 파일 101 요약')
+    expect(detail.find('[data-section="why-this-way"]').text()).toContain('숙련 왜')
+    expect(detail.find('[data-section="common-misconception"]').exists()).toBe(false)
+    expect(detail.text()).toContain('class TodoController')
+    expect(detail.find('[data-message="level-missing"]').exists()).toBe(false)
+  })
+
+  it('AC13 만드는 중이고 아직 없는 파일은 원래 글을 흐리게 둔다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['RUNNING', { totalUnits: 4 }] } }),
+      explanations: explanationsResponse('SENIOR', { status: 'RUNNING', overview: null }),
+    })
+    const detail = wrapper.find('[data-section="file-detail"]')
+    expect(detail.text()).toContain('@RestController가 붙어 있어')
+    expect(detail.find('[data-state="level-pending"]').exists()).toBe(true)
+    expect(detail.find('[data-section="why-this-way"]').classes()).toContain('opacity-60')
+  })
+
+  it('AC14 끝난 수준에 빠진 파일이면 안내와 "원래 수준으로 보기"(level만 지움)를 보인다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2, failedUnits: 1 }] } }),
+      explanations: explanationsResponse('SENIOR', { files: [fileExplanation(102, 'SENIOR')] }),
+    })
+    const note = wrapper.find('[data-message="level-missing"]')
+    expect(note.text()).toContain('이 수준 설명이 없어요')
+    expect(note.find('[data-action="level-original"]').attributes('href')).toBe(
+      '/analyses/42?tab=files&file=101',
+    )
   })
 })
