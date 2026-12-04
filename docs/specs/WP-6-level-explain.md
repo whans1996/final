@@ -8,7 +8,7 @@
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`(공개 GET 2개), `frontend/src/views/admin/`(관리자 화면)을 고치므로 PR에서 @JoonseobKim 멘션) |
 | 관련 필수 요구사항 | AI 활용(수준별 설명), 관리자 기능(설명 신고 지표) |
 | 의존 spec | F-06(개요)·F-07(흐름)·F-27b(levelGuide·학습 필드), F-28a·F-28b(하루 한도·요청 시 설명 실행기), WP-1(공개 GET·비밀 링크·선정 파일만), F-13(관리자) |
-| 관련 이슈 | #359 (PR②에 `Closes #359`, PR①은 `Refs #359`). #110(F-30 품질 신호)은 `Refs`만: "틀렸어요"만 여기서 하고 나머지는 T2 |
+| 관련 이슈 | #359 (PR②에 `Closes #359`, PR①은 `Refs #359`). #379 (PR① #378 Codex P2 3건: 취소 수준 이어 만들기·설명 조회 실패 표시·자정 뒤 요청 가능 갱신, PR②에서 흡수해 `Closes #379`). #110(F-30 품질 신호)은 `Refs`만: "틀렸어요"만 여기서 하고 나머지는 T2 |
 | 승인 | 김동환 2026-12-04 |
 
 ## 1. 목적
@@ -414,10 +414,10 @@ F2 `overview` 입문 출력에 더해지는 필드:
 - [x] PR① AC1~AC14 실패 테스트 (red) → BE·FE 구현 (green). FE AC13·AC14: `LevelSwitcher`·`LevelMissingNote`, store `analysisExplanations`, 개요·파일·흐름 탭이 수준 글을 읽음 (`LevelSwitcher.spec.js` 9·store 7·탭 7·상세 5)
 - [x] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14: fixture는 직접 쓴 일반 문장)
 - [x] PR① Swagger + `openapi.json`, `SecurityConfig` 공개 GET 2개 (@JoonseobKim 멘션은 PR 본문)
-- [ ] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표) — contract-checker(막는 불일치 0)·ui-verifier(치명 0)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장) 끝, reviewer는 `/pr-review`
+- [x] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표) — contract-checker(막는 불일치 0)·ui-verifier(치명 0)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장)·reviewer(반드시 1·권장 → d00aa25, 결정로그 12-05). API 명세(07)는 생성본이라 `/progress`에서
 - [ ] PR② Flyway `explanation_notes`·`explanation_reports`
 - [ ] PR② AC15~AC26 실패 테스트 (red) → BE·FE 구현 (green)
 - [ ] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션)
 - [ ] PR② contract-checker·ui-verifier·reviewer, 산출물
-- [ ] PR CI 초록·Codex COMPLETE
+- [ ] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② 남음
 - [ ] 상태 DONE (PR② 머지 후)
