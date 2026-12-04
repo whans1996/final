@@ -21,7 +21,12 @@ class PageFetcherTest {
     private HttpServer server;
     private String base;
     private final AtomicInteger pageHits = new AtomicInteger();
+
+    /** 시간 초과를 보지 않는 테스트는 넉넉한 제한을 쓴다. JVM이 막 뜬 첫 요청은 느린 PC·부하에서 500ms를 넘어 열림이 실패한다 (#278). */
     private PageFetcher fetcher;
+
+    /** 시간 초과 테스트 전용. 서버가 1.5초 늦게 답하므로 부하가 있어도 결과가 같다. */
+    private PageFetcher impatient;
 
     @BeforeEach
     void start() throws IOException {
@@ -88,7 +93,8 @@ class PageFetcherTest {
                 });
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
-        fetcher = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500));
+        fetcher = new PageFetcher(Set.of("127.0.0.1"), Duration.ofSeconds(5));
+        impatient = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500));
     }
 
     @AfterEach
@@ -155,7 +161,7 @@ class PageFetcherTest {
 
     @Test
     void AC2_타임아웃이면_열리지_않음이다() {
-        Fetch f = fetcher.fetch(base + "/slow");
+        Fetch f = impatient.fetch(base + "/slow");
 
         assertThat(f.ok()).isFalse();
         assertThat(f.note()).contains("타임아웃");
@@ -196,7 +202,7 @@ class PageFetcherTest {
 
     @Test
     void AC2_본문이_상한을_넘으면_열리지_않음이다() {
-        PageFetcher small = new PageFetcher(Set.of("127.0.0.1"), Duration.ofMillis(500), 1_000);
+        PageFetcher small = new PageFetcher(Set.of("127.0.0.1"), Duration.ofSeconds(5), 1_000);
 
         Fetch f = small.fetch(base + "/big");
 
@@ -207,7 +213,7 @@ class PageFetcherTest {
 
     @Test
     void AC2_본문을_느리게_보내도_타임아웃으로_끝난다() {
-        Fetch f = fetcher.fetch(base + "/slowbody");
+        Fetch f = impatient.fetch(base + "/slowbody");
 
         assertThat(f.ok()).isFalse();
         assertThat(f.note()).contains("타임아웃");

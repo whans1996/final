@@ -25,7 +25,11 @@ class StructureWorkloadTest {
             new StructureAnalyzer(
                     150, 100, StructureAnalyzer.DEFAULT_MAX_WORK_STEPS, Duration.ofSeconds(30));
 
-    private static final Duration LIMIT = Duration.ofSeconds(10);
+    /**
+     * 선형인지는 단계 예산(edgesTruncated)이 정확히 본다. 이 제한은 예산을 확인하지 않는 반복만 잡으면 되므로, 평소 3초 안팎인 테스트가 느린 PC·부하에서
+     * 넘지 않게 분석기 마감(30초)보다 조금 짧게 둔다 (#278).
+     */
+    private static final Duration LIMIT = Duration.ofSeconds(25);
 
     private static final String HEADER = "import axios from 'axios'\n";
 
