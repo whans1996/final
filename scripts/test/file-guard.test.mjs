@@ -51,6 +51,27 @@ test('동시 세션 NOW (#372): 이 세션 NOW만 쓰고 상대 레인 NOW·내 
   ok('Read', { file_path: '/repo/docs/handoff/NOW-dh.wp-5.md' }, lane);
 });
 
+test('동시 세션 (#372 reviewer): 다른 작업 트리 아래 파일은 절대 경로로도 쓰지 않는다', () => {
+  const LANE = '/repo/.claude/worktrees/wp-4';
+  // 메인 세션: 레인 NOW·레인 코드를 덮어쓰지 않는다 (레인은 메인 트리 안에 있다)
+  const main = { me: 'dh', myNowRel: 'docs/handoff/NOW-dh.md', otherTrees: [LANE] };
+  no('Write', { file_path: `${LANE}/docs/handoff/NOW-dh.wp-4.md`, content: 'x' }, main);
+  no('Edit', { file_path: `${LANE}/frontend/src/App.vue`, old_string: 'a', new_string: 'b' }, main);
+  no(`${DC}write_file`, { path: '.claude/worktrees/wp-4/a.md', content: 'x' }, main);
+  assert.match(check('Write', { file_path: `${LANE}/a.md`, content: 'x' }, main), /다른 작업 트리/);
+  ok('Edit', { file_path: '/repo/docs/handoff/NOW-dh.md', old_string: 'a', new_string: 'b' }, main);
+  ok('Write', { file_path: '/repo/frontend/src/App.vue', content: 'x' }, main);
+  ok('Read', { file_path: `${LANE}/docs/handoff/NOW-dh.wp-4.md` }, main);
+  // 레인 세션: 메인 NOW·메인 코드를 덮어쓰지 않고, 자기 트리는 쓴다
+  const lane = { cwd: LANE, root: LANE, me: 'dh', myNowRel: 'docs/handoff/NOW-dh.wp-4.md', otherTrees: ['/repo'] };
+  no('Edit', { file_path: '/repo/docs/handoff/NOW-dh.md', old_string: 'a', new_string: 'b' }, lane);
+  no('Write', { file_path: '../../../backend/build.gradle', content: 'x' }, lane);
+  ok('Write', { file_path: `${LANE}/docs/handoff/NOW-dh.wp-4.md`, content: 'x' }, lane);
+  ok('Write', { file_path: 'frontend/src/App.vue', content: 'x' }, lane);
+  // 저장소 밖(임시 폴더 등)은 이 검사와 무관하다
+  ok('Write', { file_path: '/tmp/x.md', content: 'x' }, lane);
+});
+
 test('쓰기 내용의 비밀값 (H-2)', () => {
   no(`${DC}write_file`, { path: '/repo/a.yml', content: 'key: ' + 'ghp_' + 'a'.repeat(36) });
   no('Edit', { file_path: '/repo/a.md', old_string: 'x', new_string: 'https://meeting.ssafy.com/hooks/' + 'a1b2c3d4e5f6g7h8i9j0k1l2m3' });

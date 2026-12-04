@@ -1,7 +1,7 @@
 // Mattermost 알림 메시지
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildMessage, changedNowKeys, senderKey, whoOf } from '../lib/notify.mjs';
+import { buildMessage, changedNowKeys, changedNows, senderKey, whoOf } from '../lib/notify.mjs';
 
 const PCS = {
   'dh-ssafy': { owner: '김동환', github: 'whans1996' },
@@ -49,6 +49,26 @@ test('NOW push는 바뀐 사람의 현재 기능과 다음 할 일', () => {
     '📝 **B 김준섭** 작업 상태 (`feature/F-09-cards`)\n- 현재: F-09 카드 목록 — AC2\n- 다음: FE 목록 화면',
   );
   assert.equal(buildMessage('push', { ref: 'refs/heads/x', commits: [] }, { pcs: PCS }), null);
+});
+
+test('동시 세션 레인 NOW push도 알린다: 어느 레인인지 붙인다 (#373)', () => {
+  const payload = {
+    ref: 'refs/heads/feature/WP-12-feed',
+    sender: { login: 'JoonseobKim' },
+    commits: [{ added: ['docs/handoff/NOW-js.wp-12.md'], modified: ['docs/handoff/NOW-js.md'] }],
+  };
+  assert.deepEqual(
+    changedNows(payload, PCS).map((n) => n.rel),
+    ['docs/handoff/NOW-js.wp-12.md', 'docs/handoff/NOW-js.md'],
+  );
+  assert.deepEqual(changedNowKeys(payload, PCS), ['js']);
+  const now = (f) => `갱신: 2026-12-04 19:00\n\n## 현재 기능\n\n${f}\n\n## 바로 다음 할 일\n\n1. 다음\n`;
+  assert.equal(
+    buildMessage('push', payload, { pcs: PCS, nowTexts: { 'docs/handoff/NOW-js.wp-12.md': now('WP-12 피드'), 'docs/handoff/NOW-js.md': now('메인') } }),
+    '📝 **B 김준섭** 작업 상태 (`feature/WP-12-feed` · 레인 wp-12)\n- 현재: WP-12 피드\n- 다음: 다음\n📝 **B 김준섭** 작업 상태 (`feature/WP-12-feed`)\n- 현재: 메인\n- 다음: 다음',
+  );
+  // 상대 레인 NOW는 push한 사람이 아니면 알리지 않는다
+  assert.deepEqual(changedNows({ ...payload, sender: { login: 'whans1996' } }, PCS), []);
 });
 
 test('Actions push payload에는 파일 목록이 없어 커밋 id로 조회한 파일을 쓴다 (Codex 리뷰)', () => {

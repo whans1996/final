@@ -31,7 +31,7 @@ import {
   worklogEntries,
 } from '../../scripts/lib/common.mjs';
 import { followUpIssues, issueBannerLine, issueContext, issueFailureLine, summarizeIssues } from '../../scripts/lib/issues.mjs';
-import { MY_BRANCH_BUDGET_MS, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, readPeerState, writePeerState } from '../../scripts/lib/peer.mjs';
+import { MY_BRANCH_BUDGET_MS, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, peerNowSource, readPeerState, writePeerState } from '../../scripts/lib/peer.mjs';
 import {
   ROADMAP_FILE,
   ROADMAP_REL,
@@ -232,7 +232,7 @@ if (me) {
   if (otherNow) {
     const h = nowHeadline(otherNow.text);
     parts.push(
-      `## 상대 작업 (${nowRelPath(other)} · 출처 ${otherNow.source}, 수정하지 않는다)\n- ${h.stamp}\n- 현재 기능: ${h.feature}\n- 다음: ${h.next}`,
+      `## 상대 작업 (${otherNow.rel ?? nowRelPath(other)} · 출처 ${otherNow.source}, 수정하지 않는다)\n- ${h.stamp}\n- 현재 기능: ${h.feature}\n- 다음: ${h.next}`,
     );
   }
   // peer-watch hook의 비교 기준 (PR 목록은 직전 것을 유지해 자리를 비운 사이의 변화를 알린다)
@@ -242,7 +242,7 @@ if (me) {
     writePeerState({
       checkedAt: Date.now(),
       developSha: git(['rev-parse', '-q', '--verify', 'origin/develop']).out || null,
-      peerNow: otherNow ? { source: otherNow.source, ...nowHeadline(otherNow.text) } : null,
+      peerNow: otherNow ? { source: peerNowSource(otherNow), ...nowHeadline(otherNow.text) } : null,
       prs: prevState?.prs ?? null,
       // PR 목록을 받았을 때만 "보여 줬다"로 친다 (조회 실패·예산 초과면 다음 세션이 같은 범위를 다시 본다)
       mentionsSeenAt: nextMentionsSeenAt(prevState?.mentionsSeenAt, Boolean(roadmapPrsRes?.ok)),

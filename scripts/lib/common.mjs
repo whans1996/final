@@ -48,6 +48,11 @@ export function treeGitInfo(root) {
     if (!pointer) return null;
     const gitDir = resolve(root, pointer);
     const commonDir = resolve(gitDir, readFileSync(join(gitDir, 'commondir'), 'utf8').trim());
+    // git worktree add로 등록된 트리만 인정한다 (#372 reviewer): git 디렉터리가 공용 .git/worktrees 바로 아래이고, 그 gitdir 파일이
+    // 이 트리의 .git을 되가리켜야 한다. 아무 폴더에 .git 파일만 위조해 레인을 가리키면 run.mjs가 그 폴더의 hook을 실행하게 된다
+    if (!samePath(dirname(gitDir), join(commonDir, 'worktrees'))) return null;
+    const back = readFileSync(join(gitDir, 'gitdir'), 'utf8').trim();
+    if (!samePath(resolve(gitDir, back), dotGit)) return null;
     return { root, gitDir, commonDir, main: dirname(commonDir), linked: true };
   } catch {
     return null;

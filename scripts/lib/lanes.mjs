@@ -3,7 +3,7 @@
 // 목록은 git을 띄우지 않고 공용 .git/worktrees를 읽는다 (상태 표시줄·세션 시작 hook이 쓴다). 순수 함수는 scripts/test/lanes.test.mjs.
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { MAIN_ROOT, laneOf, readLane, readText } from './common.mjs';
 
 /** 레인 worktree를 두는 곳 (메인 작업 트리 기준). Claude Code EnterWorktree도 이 아래만 옮겨 갈 수 있다 */
@@ -19,6 +19,14 @@ export const MAX_SESSIONS = 2;
 export const BASE_PORTS = Object.freeze({ be: 8080, fe: 5173 });
 export const portsOf = (slot) => ({ be: BASE_PORTS.be + slot, fe: BASE_PORTS.fe + slot });
 
+/**
+ * 레인의 로컬 DB 이름 (#372 reviewer): 두 레인이 같은 `vibenote` DB에 서로 모르는 V 파일을 올리면 flyway_schema_history가 섞여
+ * 뒤에 뜬 쪽이 validate에 실패한다. 그래서 레인마다 vibenote_<레인>을 쓴다 (bootRun이 createDatabaseIfNotExist로 만든다).
+ * backend/build.gradle bootRun이 같은 규칙을 쓴다 (lane.json db가 있으면 그 값)
+ */
+export const LANE_DB_GRANT = "GRANT ALL PRIVILEGES ON `vibenote\\_%`.* TO 'vibenote'@'localhost';";
+export const laneDbName = (lane) => `vibenote_${String(lane).replace(/[^A-Za-z0-9]/g, '_')}`;
+
 /** git 디렉터리의 HEAD → 브랜치 이름 (detached·읽기 실패면 null) */
 function branchOfGitDir(gitDir) {
   return /^ref:\s*refs\/heads\/(.+)$/m.exec(readText(join(gitDir, 'HEAD')) ?? '')?.[1]?.trim() ?? null;
@@ -27,9 +35,12 @@ function branchOfGitDir(gitDir) {
 /**
  * 이 PC의 작업 트리 목록 → [{ root, lane, branch, slot, ports, main }] (메인이 맨 앞).
  * 레인의 slot·ports는 .harness/lane.json 것이고, lane.mjs로 만들지 않은 worktree는 null이다.
- * 지워진 폴더(git worktree prune 대상)는 뺀다
+ * 지워진 폴더(git worktree prune 대상)는 뺀다.
+ * Claude Code가 서브에이전트 격리(isolation: worktree)로 만드는 `agent-*` worktree는 세션이 아니므로 기본으로 뺀다 (#372 reviewer:
+ * 그동안 상한·후보 판정이 막혔다). 가드처럼 모든 트리가 필요하면 { agents: true }
  */
-export function listTrees(mainRoot = MAIN_ROOT) {
+export const isAgentTree = (root) => /^agent-/i.test(basename(root));
+export function listTrees(mainRoot = MAIN_ROOT, { agents = false } = {}) {
   const trees = [{ root: mainRoot, lane: null, branch: branchOfGitDir(join(mainRoot, '.git')), slot: 0, ports: portsOf(0), main: true }];
   const dir = join(mainRoot, '.git', 'worktrees');
   let names = [];
@@ -44,6 +55,7 @@ export function listTrees(mainRoot = MAIN_ROOT) {
     if (!pointer) continue;
     const root = resolve(pointer, '..');
     if (!existsSync(join(root, '.git'))) continue;
+    if (!agents && isAgentTree(root)) continue;
     const meta = readLane(root);
     trees.push({ root, lane: laneOf(root), branch: branchOfGitDir(gitDir), slot: meta?.slot ?? null, ports: meta?.ports ?? null, main: false });
   }
@@ -146,7 +158,7 @@ export function sessionsBlock({ trees = [], here = null, features = new Map(), c
   const out = [`## 🧵 동시 세션 (이 PC 작업 트리 ${trees.length}/${max}, #372)`, ...lines];
   if (trees.length > 1) {
     out.push(
-      '- 다른 세션의 작업 트리·NOW 파일은 고치지 않는다 (가드가 막는다). 메인 작업 트리에서 `git switch` 하지 않는다 (다른 세션의 브랜치가 바뀐다)',
+      '- 다른 세션의 작업 트리·NOW 파일은 고치지 않는다 (가드가 막는다). 메인 작업 트리에서 `git switch`, 다른 작업 트리로 `cd` 하지 않는다 (다른 세션의 브랜치가 바뀌거나 hook이 그 트리 기준으로 돈다). 레인에서 `npm install` 하지 않는다 (node_modules가 메인 것)',
       '- 마이그레이션 번호는 `node scripts/next-migration.mjs`, openapi.json·로드맵·결정로그 충돌은 먼저 머지되는 쪽 기준으로 나중 PR이 `git merge origin/develop`으로 푼다',
     );
   }

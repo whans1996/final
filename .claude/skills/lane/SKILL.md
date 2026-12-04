@@ -22,9 +22,12 @@ hook은 세션 cwd의 작업 트리로 넘겨 돈다(`.claude/hooks/run.mjs`). �
    - `--open`을 주면 새 터미널(Windows Terminal, 없으면 cmd)에서 그 폴더의 `claude "/pickup"`을 띄운다. 모델과 effort는 그 세션에서 고른다 (CLAUDE.md "세션 운영" 표).
    - 지금 세션을 레인으로 옮기는 방법도 있다(EnterWorktree). 다만 그러면 이 세션의 메인 작업 흐름이 끊기므로, 사람이 원할 때만 한다.
 5. **레인 세션에서**: `/pickup`부터 시작하고 흐름(`/spec` → `/implement` → `/pr-review`)은 같다. 차이는 다음과 같다.
-   - NOW는 `node scripts/stamp.mjs --file`이 알려 주는 레인 NOW에 쓴다. 메인 NOW·다른 레인 NOW는 가드가 막는다.
+   - NOW는 `node scripts/stamp.mjs --file`이 알려 주는 레인 NOW에 쓴다. 메인 NOW·다른 레인 NOW와 다른 작업 트리 아래 파일은 가드가 막는다 (절대 경로 포함).
    - dev 서버를 띄울 때 BE는 `bootRun`, FE는 `npm run dev`를 쓰면 레인 포트로 뜬다. `ui-check.mjs`도 레인 FE 포트를 기본으로 쓴다. 포트는 `node scripts/lane.mjs ports`로 확인한다.
+   - 레인 BE는 로컬 DB `vibenote_<레인>`을 쓴다 (`.harness/lane.json` `db`, 처음 띄울 때 생성). PC마다 한 번 MySQL root로 `GRANT ALL PRIVILEGES ON \`vibenote\_%\`.* TO 'vibenote'@'localhost';`가 필요하다. 권한이 없어 bootRun이 실패하면 사람에게 이 SQL 실행을 부탁한다. 레인 DB에는 회원이 없으니 화면 점검 전에 그 레인 화면에서 가입한다.
+   - **레인에서 `npm install`·`npm ci`를 하지 않는다.** `frontend/node_modules`는 메인 작업 트리로 이은 junction이라 메인 것이 바뀐다. 의존성을 바꾸는 항목은 메인 작업 트리 세션에서 한다.
    - 메인 작업 트리에서 `git switch`하지 않는다. 그러면 다른 세션의 브랜치가 바뀐다.
+   - **다른 작업 트리 폴더로 `cd`하지 않는다.** hook은 세션 cwd의 작업 트리를 이 세션으로 보므로, 메인 세션이 레인 폴더로 `cd`하면 그 뒤 체크포인트·NOW·가드가 레인 기준으로 돈다 (반대도 같다). 작업 트리를 옮기려면 새 세션을 띄우거나 EnterWorktree를 쓴다.
 6. **끝내기**: 레인 PR이 머지되면 그 레인에서 다음 항목으로 이어 갈 수 있다(`git switch -c feature/<다음 ID>-slug origin/develop`. 레인 NOW의 현재 기능을 바꾼다). 이어 가지 않을 때는 **다른 세션에서** 레인을 정리한다.
    - `node scripts/lane.mjs done <레인>`: 미커밋 변경과 push 안 한 커밋이 없는지 보고, 머지 여부를 확인한 뒤 junction을 떼고 worktree를 지운다. 브랜치는 남는다. 머지 전에 그만두는 레인은 `--abandon`을 붙인다. 맨 `git worktree remove`는 가드가 막는다.
    - 머지되어 끝난 레인의 NOW 파일은 다음 feature 브랜치에서 `node scripts/lane.mjs prune`으로 `git rm`한다. 그 브랜치에 develop 밖 커밋이 남아 있으면 지우지 않는다.

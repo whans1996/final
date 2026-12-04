@@ -43,7 +43,7 @@ import {
   treeGitInfo,
 } from './lib/common.mjs';
 import { loadPcs } from './lib/env-check.mjs';
-import { LANES_DIR_REL, MAX_SESSIONS, laneCandidates, laneNameFor, lanePorts, listTrees, nextSlot, portsOf } from './lib/lanes.mjs';
+import { LANES_DIR_REL, LANE_DB_GRANT, MAX_SESSIONS, laneCandidates, laneDbName, laneNameFor, lanePorts, listTrees, nextSlot, portsOf } from './lib/lanes.mjs';
 import { nowHeadline } from './lib/peer.mjs';
 import { laneNowHeader } from './lib/records.mjs';
 import { ROADMAP_FILE, branchMatches, fetchRoadmapPrs, loadView, normalizeItemId } from './lib/roadmap.mjs';
@@ -120,14 +120,19 @@ function unlinkNodeModules(root) {
   }
 }
 
+/** 레인 로컬 DB 안내 (PC마다 한 번 권한이 필요하다) */
+const dbNote = (db) => `- 로컬 DB: ${db} (bootRun이 처음 띄울 때 만든다. PC마다 한 번 MySQL root로: ${LANE_DB_GRANT})`;
+
 /** 지금 작업 트리(또는 root)를 레인으로 등록: lane.json·node_modules·NOW */
 function register(root, { name, branch, id = null, task = '' }) {
   const trees = listTrees();
   const existing = readLane(root);
   const slot = existing?.slot ?? nextSlot(trees);
   const ports = existing?.ports ?? portsOf(slot);
+  // 레인마다 로컬 DB를 나눈다 (bootRun이 읽는다, #372 reviewer)
+  const db = existing?.db ?? laneDbName(name);
   mkdirSync(join(root, '.harness'), { recursive: true });
-  writeFileSync(laneFileOf(root), `${JSON.stringify({ name, slot, ports, branch, roadmapId: id, createdAt: existing?.createdAt ?? new Date().toISOString() }, null, 2)}\n`);
+  writeFileSync(laneFileOf(root), `${JSON.stringify({ name, slot, ports, db, branch, roadmapId: id, createdAt: existing?.createdAt ?? new Date().toISOString() }, null, 2)}\n`);
   const linked = linkNodeModules(root);
   const nowRel = nowRelPath(key, name);
   const nowFile = join(root, nowRel);
@@ -136,7 +141,7 @@ function register(root, { name, branch, id = null, task = '' }) {
     writeFileSync(nowFile, laneNowText({ lane: name, branch, id, ports, task, mainBranch: trees.find((t) => t.main)?.branch }), 'utf8');
     nowNote = `${nowRel} 만듦 (커밋은 그 레인 세션이 한다)`;
   }
-  return { slot, ports, linked, nowNote };
+  return { slot, ports, db, linked, nowNote };
 }
 
 /** 새 터미널에서 root의 claude 세션을 띄운다 (첫 입력 /pickup) */
@@ -150,7 +155,8 @@ function openSession(root) {
       ? spawn('wt', ['-w', 'new', '-d', root, 'cmd', '/k', 'claude', prompt], { detached: true, stdio: 'ignore', windowsHide: false })
       : spawn('cmd', ['/c', 'start', '""', '/D', root, 'cmd', '/k', 'claude', prompt], { detached: true, stdio: 'ignore', windowsHide: false, shell: false });
   } else if (process.platform === 'darwin') {
-    const script = `tell application "Terminal" to do script "cd ${JSON.stringify(root).slice(1, -1)} && claude ${prompt}"`;
+    // 경로의 공백이 셸에서 갈라지지 않게 작은따옴표로 감싼다 (AppleScript 문자열 안이라 \·"는 JSON 이스케이프로, #372 reviewer)
+    const script = `tell application "Terminal" to do script "cd '${JSON.stringify(root).slice(1, -1)}' && claude ${prompt}"`;
     child = spawn('osascript', ['-e', script], { detached: true, stdio: 'ignore' });
   } else {
     console.log(`새 터미널에서: cd "${root}" && claude ${prompt}`);
@@ -245,6 +251,7 @@ if (cmd === 'list') {
   console.log(`✅ 레인 ${name} · ${branch}${isNew ? ' (새 브랜치, develop 기준)' : local ? ' (로컬 브랜치 이어 감)' : ' (원격 브랜치 이어 감)'}`);
   console.log(`- 폴더: ${rel(path)}`);
   console.log(`- 포트: BE :${info.ports.be} · FE :${info.ports.fe} (bootRun·vite·ui-check가 .harness/lane.json을 읽는다)`);
+  console.log(dbNote(info.db));
   console.log(`- ${info.linked}`);
   console.log(`- ${info.nowNote}`);
   const opened = has('--open') && openSession(path);
@@ -262,7 +269,7 @@ if (cmd === 'list') {
   if (!info?.linked || !MY_LANE) die('메인 작업 트리입니다. 레인 등록은 worktree 안에서 합니다');
   const branch = currentBranch();
   const r = register(ROOT, { name: MY_LANE, branch, id: normalizeItemId(branch?.split('/')[1]?.split('-').slice(0, 2).join('-')) });
-  console.log(`✅ 레인 ${MY_LANE} 등록 · BE :${r.ports.be} · FE :${r.ports.fe}\n- ${r.linked}\n- ${r.nowNote}`);
+  console.log(`✅ 레인 ${MY_LANE} 등록 · BE :${r.ports.be} · FE :${r.ports.fe}\n${dbNote(r.db)}\n- ${r.linked}\n- ${r.nowNote}`);
 } else if (cmd === 'done') {
   const name = args[1];
   const t = treeByLane(name);

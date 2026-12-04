@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { laneOf, laneSlug, sessionTreeFor, treeGitInfo } from '../lib/common.mjs';
-import { claudeProjectDirs, laneCandidates, laneNameFor, listTrees, nextSlot, portsOf, sessionsBlock } from '../lib/lanes.mjs';
+import { LANE_DB_GRANT, claudeProjectDirs, laneCandidates, laneDbName, laneNameFor, listTrees, nextSlot, portsOf, sessionsBlock } from '../lib/lanes.mjs';
 import { parseRoadmap, roadmapStatus, roadmapView } from '../lib/roadmap.mjs';
 
 // git hook(커밋 테스트 게이트) 안에서 돌면 GIT_DIR 등이 실제 저장소를 가리킨다. 임시 저장소 git이 실제 저장소를 건드리지 않게 지운다 (sync.test.mjs 상단)
@@ -43,6 +43,10 @@ test('작업 트리 목록: 메인이 맨 앞, 레인은 폴더 이름·브랜�
     trees = listTrees(main);
     assert.deepEqual(trees[1].ports, { be: 8081, fe: 5174 });
     assert.equal(nextSlot(trees), 2);
+    // 서브에이전트 격리 worktree(agent-*)는 세션이 아니다: 기본 목록·상한에서 빼고, 가드용 { agents: true }에만 넣는다
+    git(main, 'worktree', 'add', '-q', '--detach', join(main, '.claude', 'worktrees', 'agent-a1b2c3'));
+    assert.equal(listTrees(main).length, 2);
+    assert.equal(listTrees(main, { agents: true }).length, 3);
     // worktree 판정·메인 찾기 (git을 띄우지 않고 .git 파일을 읽는다)
     const info = treeGitInfo(lane);
     assert.equal(info.linked, true);
@@ -57,9 +61,30 @@ test('작업 트리 목록: 메인이 맨 앞, 레인은 폴더 이름·브랜�
     mkdirSync(other);
     git(other, 'init', '-q');
     assert.equal(sessionTreeFor(other, main), null);
+    // 등록된 worktree만: .git 파일을 위조해 레인의 git 디렉터리를 가리켜도 넘기지 않는다 (#372 reviewer, 그 폴더의 hook을 실행하게 된다)
+    const forged = join(dir, 'forged');
+    mkdirSync(forged);
+    writeFileSync(join(forged, '.git'), `gitdir: ${join(main, '.git', 'worktrees', 'wp-4')}\n`);
+    assert.equal(treeGitInfo(forged), null);
+    assert.equal(sessionTreeFor(forged, main), null);
+    // git 디렉터리가 공용 .git/worktrees 바로 아래가 아니면 (commondir만 맞춘 가짜) 넘기지 않는다
+    const fake = join(dir, 'fake-gitdir');
+    mkdirSync(fake);
+    writeFileSync(join(fake, 'commondir'), join(main, '.git'));
+    writeFileSync(join(fake, 'gitdir'), join(dir, 'forged2', '.git'));
+    const forged2 = join(dir, 'forged2');
+    mkdirSync(forged2);
+    writeFileSync(join(forged2, '.git'), `gitdir: ${fake}\n`);
+    assert.equal(sessionTreeFor(forged2, main), null);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('레인 로컬 DB 이름: vibenote_<레인>, 하이픈은 밑줄 (bootRun과 같은 규칙)', () => {
+  assert.equal(laneDbName('wp-4'), 'vibenote_wp_4');
+  assert.equal(laneDbName('lanes'), 'vibenote_lanes');
+  assert.match(LANE_DB_GRANT, /`vibenote\\_%`\.\*/);
 });
 
 test('레인 이름·포트·번호', () => {

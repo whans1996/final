@@ -36,7 +36,7 @@ try {
     checkedAt: Date.now(),
     developSha,
     develop: peer.developChanges(prev?.developSha, developSha),
-    peerNow: now ? { source: now.source, ...peer.nowHeadline(now.text) } : null,
+    peerNow: now ? { source: peer.peerNowSource(now), ...peer.nowHeadline(now.text) } : null,
     // gh가 실패하면 직전 목록을 유지해 다음 확인 때 비교한다
     prs: (budget.has(1500) ? peer.peerPrs(peerPerson?.github, { timeout: budget.timeout(3000, 500) }) : null) ?? prev?.prs ?? null,
   };

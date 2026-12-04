@@ -8,24 +8,28 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import referenceSources from './scripts/referenceSources.mjs'
 
 // 동시 세션 레인(worktree, #372)이면 그 레인의 포트 (.harness/lane.json, scripts/lane.mjs). 아니면 기본 BE 8080·FE 5173
-function lanePorts() {
+function laneInfo() {
   try {
     const { ports } = JSON.parse(
       readFileSync(new URL('../.harness/lane.json', import.meta.url), 'utf8'),
     )
-    if (Number.isInteger(ports?.be) && Number.isInteger(ports?.fe)) return ports
+    if (Number.isInteger(ports?.be) && Number.isInteger(ports?.fe)) return { lane: true, ports }
   } catch {
     // 레인이 아니다 (메인 작업 트리)
   }
-  return { be: 8080, fe: 5173 }
+  return { lane: false, ports: { be: 8080, fe: 5173 } }
 }
-const PORTS = lanePorts()
+const LANE = laneInfo()
+const PORTS = LANE.ports
 
 // 백엔드(local 프로필, 레인이 아니면 8080)로 /api와 /uploads를 프록시한다. 브라우저는 같은 출처로 보므로 CORS 설정이 필요 없다.
 const BACKEND = `http://localhost:${PORTS.be}`
 
 // https://vite.dev/config/
 export default defineConfig({
+  // 레인의 node_modules는 메인 작업 트리로 이은 junction이라 기본 캐시(node_modules/.vite, Vitest 의존성 묶음 포함)를 메인과 함께 쓴다.
+  // 둘이 함께 돌면 서로의 의존성 최적화를 지우고 다시 만든다 → 레인은 frontend/.vite에 따로 둔다 (#372 reviewer). 메인·CI는 기본 그대로
+  ...(LANE.lane ? { cacheDir: fileURLToPath(new URL('./.vite', import.meta.url)) } : {}),
   // referenceSources: /licenses 화면의 참고 문서 목록 (data/datasets.json DS-01, #291)
   plugins: [vue(), tailwindcss(), vueDevTools(), referenceSources()],
   resolve: {

@@ -28,6 +28,8 @@ frontend/coverage/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.eslintcache
+# 레인 worktree의 Vite·Vitest 캐시 (#372, vite.config.js cacheDir)
+frontend/.vite/
 
 # IDE / OS
 .idea/

@@ -112,7 +112,17 @@ export function checkFileTool(tool, input = {}, ctx = {}) {
     // .gitignore(data/raw/)를 따르지 않는다. 그래서 eval 폴더가 있으면 그 상위에서 시작한 내용 검색은 막는다
     if (t.searches.some((s) => s.mcp && s.content && isWithin(ctx.evalDir, abs(s.path || ctx.cwd || root))) && ctx.exists?.(ctx.evalDir)) return EVAL;
   }
+  // 동시 세션(#372): 다른 작업 트리(메인·다른 레인) 아래 파일은 쓰지 않는다. 레인은 메인 작업 트리 안(.claude/worktrees)에 있으므로
+  // 가장 깊이 감싸는 트리로 판정한다 (메인 세션이 레인 NOW를, 레인 세션이 메인 NOW를 절대 경로로 덮어쓰던 구멍)
+  const otherTree = (p) => {
+    const a = abs(p);
+    const owner = [root, ...(ctx.otherTrees ?? [])].filter((d) => isWithin(a, d)).sort((x, y) => resolve(y).length - resolve(x).length)[0];
+    return owner && owner !== root ? owner : null;
+  };
   for (const p of t.writes) {
+    const tree = otherTree(p);
+    if (tree)
+      return `${p}: 다른 작업 트리(${tree})의 파일입니다. 동시 세션은 자기 작업 트리만 고칩니다 (#372). 그 세션에서 고치거나, 끝난 레인이면 node scripts/lane.mjs done으로 정리하세요.`;
     const r = rel(p);
     if (isSecretFile(p)) return `${r}: .env·키 파일은 AI가 수정하지 않습니다. 필요한 변수는 .env.example에 이름만 추가하고, 값은 사용자에게 직접 넣도록 안내하세요.`;
     if (/(^|\/)db\/migration\/V[^/]*\.sql$/i.test(r) && ctx.committedMigration?.(r))

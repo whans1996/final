@@ -210,3 +210,6 @@
 # ── 사람별 NOW (상대 것은 수정 금지, guard-files가 막는다) ──
 /docs/handoff/NOW-dh.md                      @whans1996
 /docs/handoff/NOW-js.md                      @JoonseobKim
+# 동시 세션 레인 NOW (#372, NOW-<key>.<레인>.md)
+/docs/handoff/NOW-dh.*.md                    @whans1996
+/docs/handoff/NOW-js.*.md                    @JoonseobKim

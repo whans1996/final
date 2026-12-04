@@ -9,7 +9,7 @@
 // 명령 원문은 남기지 않는다: 차단된 명령에 비밀값이 들어 있을 수 있다 (#135).
 import { appendFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROTECTED_BRANCHES, ROOT, SHARED_HARNESS_DIR, currentBranch, hasCommits, isMerging, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
+import { MAIN_ROOT, PROTECTED_BRANCHES, ROOT, SHARED_HARNESS_DIR, currentBranch, hasCommits, isMerging, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
 import { checkTool } from '../../scripts/lib/guard.mjs';
 import { EVAL_DIR_REL, evalBlockedFor } from '../../scripts/lib/protect.mjs';
 import { secretFilesUnder } from '../../scripts/lib/secret-files.mjs';
@@ -27,8 +27,9 @@ const reason = checkTool(input?.tool_name, input?.tool_input || {}, {
   },
   // 검색 폴더 아래 실제 비밀 파일 (#188 재귀 검색. git 조회는 재귀 검색일 때만)
   secretFiles: secretFilesUnder,
-  // eval 블라인드 (HX-2): 김동환 PC에서만 data/raw/eval 접근을 막는다
-  evalDir: evalBlockedFor(ownerKey(localPcId())) ? join(ROOT, EVAL_DIR_REL) : null,
+  // eval 블라인드 (HX-2): 김동환 PC에서만 data/raw/eval 접근을 막는다. data/raw/는 gitignore라 실제 데이터는 메인 작업 트리에만 있다 →
+  // 레인 세션(#372)도 메인의 eval 폴더를 막는다 (레인 ROOT 기준이면 빈 <레인>/data/raw/eval만 막던 회귀, reviewer)
+  evalDir: evalBlockedFor(ownerKey(localPcId())) ? join(MAIN_ROOT, EVAL_DIR_REL) : null,
   // 보호 브랜치 직접 커밋 (첫 커밋, merge 진행 중은 예외)
   commitBlocked: (cwd) => {
     const branch = currentBranch(cwd);

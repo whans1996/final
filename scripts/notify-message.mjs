@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { git, nowFileOf, readText } from './lib/common.mjs';
 import { loadPcs } from './lib/env-check.mjs';
-import { buildMessage, changedNowKeys, senderKey } from './lib/notify.mjs';
+import { buildMessage, changedNows, senderKey } from './lib/notify.mjs';
 
 const eventName = process.env.GITHUB_EVENT_NAME;
 const payload = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
@@ -21,8 +21,9 @@ if (process.argv.includes('--sender')) {
 const filesOf = (c) =>
   c.added || c.modified ? [...(c.added || []), ...(c.modified || [])] : git(['show', '--name-only', '--format=', c.id]).out.split('\n').filter(Boolean);
 
+// NOW 경로별 본문 (동시 세션 레인 NOW-<key>.<레인>.md 포함, #373)
 const nowTexts = {};
-if (eventName === 'push') for (const k of changedNowKeys(payload, pcs, filesOf)) nowTexts[k] = readText(nowFileOf(k));
+if (eventName === 'push') for (const n of changedNows(payload, pcs, filesOf)) nowTexts[n.rel] = readText(nowFileOf(n.key, n.lane));
 
 const text = buildMessage(eventName, payload, { pcs, nowTexts, filesOf });
 // username은 넣지 않는다: 서버가 허용하면 글쓴이가 "VibeNote"로 바뀌어 누가 했는지가 다시 가려진다

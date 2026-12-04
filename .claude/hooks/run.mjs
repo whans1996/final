@@ -32,6 +32,11 @@ if (target) {
     // 테스트용 저장소 지정(VIBENOTE_ROOT)이 넘겨받은 트리를 가리지 않게 뺀다
     delete env.VIBENOTE_ROOT;
     const r = spawnSync(process.execPath, script, { cwd: target, input: readStdinRaw(), stdio: ['pipe', 'inherit', 'inherit'], env, windowsHide: true });
+    if (r.status === null && name.startsWith('guard-')) {
+      // 넘겨받은 가드가 띄워지지 못했거나 신호로 끝났다: 통과(0)로 두면 가드가 꺼진 것과 같다 → 막는다 (#372 reviewer)
+      process.stderr.write(`🚫 하네스 가드(${name})를 작업 트리 ${target}에서 실행하지 못했습니다 (${r.error?.message ?? r.signal ?? '알 수 없음'}). 다시 시도하세요.\n`);
+      process.exit(2);
+    }
     process.exit(r.status ?? 0);
   }
 }
