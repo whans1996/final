@@ -53,6 +53,21 @@ describe('SharedLinkView (WP-1 AC19)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/shared')
   })
 
+  it('AC19 응답 전에 화면을 떠나면 늦은 응답으로 분석 화면에 끌고 가지 않는다', async () => {
+    let resolve
+    analysesApi.resolveShareLink.mockReturnValue(new Promise((r) => (resolve = r)))
+    const { wrapper, router } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
+    await flushPromises()
+
+    await router.push('/')
+    wrapper.unmount()
+    resolve({ analysisId: 42, expiresAt: '2026-12-12T14:00:00+09:00' })
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/')
+    expect(shareTokenOf(42)).toBeNull()
+  })
+
   it('AC19 조각이 깨진 % 인코딩이어도 멈추지 않고 만료 안내를 보여 준다', async () => {
     const { wrapper, router } = await mountAt(SharedLinkView, '/shared#%E0%A4%A')
     await flushPromises()

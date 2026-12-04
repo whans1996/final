@@ -6,6 +6,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { resolveShareLink } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import {
   clearPendingShareToken,
   pendingShareToken,
@@ -22,6 +23,8 @@ const route = useRoute()
 const router = useRouter()
 
 const error = ref('')
+// 응답 전에 화면을 떠나면 늦은 응답으로 분석 화면에 끌고 가지 않는다 (PR② Codex 리뷰)
+const latest = useLatestRequest()
 
 onMounted(async () => {
   // vue-router가 조각을 이미 디코딩해 준다. base64url 토큰에는 인코딩할 글자가 없어 다시 디코딩하지 않는다
@@ -38,12 +41,15 @@ onMounted(async () => {
     error.value = EXPIRED_MESSAGE
     return
   }
+  const req = latest.begin()
   try {
     const { analysisId } = await resolveShareLink(token)
+    if (!req.isCurrent()) return
     saveShareToken(analysisId, token)
     clearPendingShareToken()
     await router.replace(`/analyses/${analysisId}`)
   } catch (e) {
+    if (!req.isCurrent()) return
     clearPendingShareToken()
     error.value = errorCode(e) === 'ANALYSIS_404' ? EXPIRED_MESSAGE : errorMessage(e)
   }
