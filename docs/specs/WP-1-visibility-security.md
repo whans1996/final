@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #374, #377) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-1 (로드맵 트랙 `5 확장`, 12/05~12/06) |
 | 우선순위 | 필수: V1·V2·T1·B9·N2·N7·N11·N12 (PR①) / 나중: B10·P11(+R3)·V3·V4·V5·V6 (PR②) |
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`·`application*.yml`·`UserStatsMapper.xml`·`R__seed_demo_data.sql`, B 파일 `PostAnalysisAttachment.java`를 고치므로 PR에서 @JoonseobKim 멘션) |
@@ -317,6 +317,6 @@ CREATE TABLE analysis_share_links (
 **PR②**
 - [x] Flyway `V32__analysis_share_links.sql`, 에러 코드 `ANALYSIS_012`·`ANALYSIS_013`
 - [x] AC15~AC23 실패 테스트 → 구현
-- [ ] contract-checker(✅ 0건)·ui-verifier(✅ 0건)·reviewer
-- [ ] 산출물 반영, PR CI 초록, `Roadmap: WP-1`, `Closes #356`, @JoonseobKim 멘션(B 파일 `PostAnalysisAttachment.java`)
-- [ ] 상태 DONE (PR② 머지 후)
+- [x] contract-checker(✅ 0건)·ui-verifier(✅ 0건)·reviewer(반드시 1·권장 5 반영)·Codex ✅ `94ba3b9`(P2 2건 반영)
+- [x] 산출물 반영, PR #377 CI 초록, `Roadmap: WP-1`, `Closes #356`, @JoonseobKim 멘션(B 파일 `PostAnalysisAttachment.java`)
+- [x] 상태 DONE (PR #377 완료 표시, 12/04)
