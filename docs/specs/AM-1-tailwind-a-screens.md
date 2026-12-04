@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #355) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | AM-1 (로드맵 트랙 1 분석·프로젝트, 계획 12/09~12/11 → 12-04 버퍼로 당김) |
 | 우선순위 | T1 (F-29 "scoped CSS 전부 Tailwind 이전", 기획서 6절 5번 UI) |
 | 영역 오너 | A 김동환. `src/__tests__/tailwindMigration.spec.js`는 공통 파일이라 PR에서 @JoonseobKim 멘션 |
@@ -105,5 +105,5 @@ ui-verifier 데이터: 로컬 `mock` 프로필에 회원 2명·끝난 분석(moc
 - [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크, OS 다크) — 14개 라우트 × 1280·375 × 라이트·다크 문제 0건, 375px `DELETE` 메서드 배지 줄바꿈 1건 수정. OS 다크 에뮬레이션: 인라인 스크립트만으로 첫 화면 다크, OS 변경 따라감, 저장 light 유지
 - [x] reviewer 지적 사항 반영 — 반드시 수정 0, 권장 5건 모두 반영(인라인 스크립트 저장소 막힘 + OS 다크, useTheme 테스트 보강, 행 안 파괴 버튼 danger, BaseCard 대신 이유 주석 5곳, 반응형 예외 문서화) + 480px 경계 `min-[481px]`. B 파일 대비는 #354
 - [x] 산출물 반영 (화면 설계서 SC-04·07(개요·실행 흐름·개념)·11·12·13·22·23·24 스크린샷 `screens/AM-1-*.png` 30장, vite preview 빌드본)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 (Codex COMPLETE 0f0b5a7, 지적 없음)
+- [x] 상태 DONE (PR 머지 후)
