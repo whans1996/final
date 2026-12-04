@@ -169,6 +169,17 @@ const displayLevel = computed(() => {
   return levelStore.originalLevel
 })
 watch(displayLevel, (level) => levelStore.setCurrent(level), { immediate: true })
+// 볼 수 없는 수준이 주소에 있으면 원래 수준을 보이고 주소에서도 지운다 (공유한 링크와 화면이 같게)
+watch(
+  () => (levelsReady.value ? route.query.level : undefined),
+  (wanted) => {
+    if (typeof wanted !== 'string' || wanted === displayLevel.value) return
+    const query = { ...route.query }
+    delete query.level
+    router.replace({ query })
+  },
+  { immediate: true },
+)
 watch(
   () => (isDone.value && analysis.value ? analysis.value.id : null),
   (id) => {

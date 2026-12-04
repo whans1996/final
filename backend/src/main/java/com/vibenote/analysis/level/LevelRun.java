@@ -10,6 +10,7 @@ public class LevelRun {
     private long analysisId;
     private Level level;
     private LevelRunStatus status;
+    private int attempt;
     private Long focusFileId;
     private int totalUnits;
     private int doneUnits;
@@ -50,6 +51,15 @@ public class LevelRun {
 
     public void setStatus(LevelRunStatus status) {
         this.status = status;
+    }
+
+    /** 다시 요청(AC9)마다 +1. 작업은 시작 때 읽은 값과 같을 때만 행을 쓴다 (V34). */
+    public int getAttempt() {
+        return attempt;
+    }
+
+    public void setAttempt(int attempt) {
+        this.attempt = attempt;
     }
 
     public Long getFocusFileId() {

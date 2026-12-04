@@ -330,4 +330,29 @@ class MockLlmClientTest {
             assertThat(checks.get(i).path("reason").asString()).isNotBlank();
         }
     }
+
+    @Test
+    void WP6_AC4_flow_level_fixture를_프롬프트의_단계_번호마다_채운다() {
+        String fixture =
+                "{\"summary\":\"요약\",\"steps\":[{\"no\":1,\"title\":\"받기\","
+                        + "\"description\":\"설명\"}]}";
+        String prompt = "흐름\n<<<STEP no=1 ...\n<<<STEP no=2 ...\n<<<STEP no=3 ...";
+
+        JsonNode json =
+                new ObjectMapper().readTree(MockLlmClient.fillFlowLevelSteps(fixture, prompt));
+
+        assertThat(json.path("summary").asString()).isEqualTo("요약");
+        assertThat(json.path("steps")).hasSize(3);
+        assertThat(json.path("steps").get(2).path("no").asInt()).isEqualTo(3);
+        assertThat(json.path("steps").get(2).path("title").asString()).isEqualTo("받기 3");
+        assertThat(json.path("steps").get(2).path("description").asString()).isEqualTo("설명");
+        // 단계 머리 줄이 없으면 빈 단계 (FlowLevelExplainer가 단계 수 불일치로 실패 처리), 본보기가 없으면 그대로
+        assertThat(
+                        new ObjectMapper()
+                                .readTree(MockLlmClient.fillFlowLevelSteps(fixture, null))
+                                .path("steps"))
+                .isEmpty();
+        assertThat(MockLlmClient.fillFlowLevelSteps("{\"steps\":[]}", prompt))
+                .isEqualTo("{\"steps\":[]}");
+    }
 }

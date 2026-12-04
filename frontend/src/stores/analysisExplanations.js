@@ -12,6 +12,10 @@ import { errorCode, errorMessage } from '@/api/http'
  * 분석 상세의 수준 전환 (WP-6 F3, AC13·AC14). 분석 하나의 수준 3개 상태와 수준별 설명을 캐시한다.
  * 진행 중인 수준이 있으면 3초마다 상태를 다시 읽고, 보고 있는 수준이 진행 중이면 그 설명도 다시 읽어 만든 단위가 바로 보이게 한다.
  * 진행 중이던 수준이 DONE이 되면 justMade로 알린다 ("방금 만듦"). 화면을 떠나면 leave()로 멈추고 늦은 응답은 버린다.
+ *
+ * 순번 가드(generation)와 setTimeout 폴링을 useLatestRequest·usePolling 대신 직접 쓴다 (frontend/CLAUDE.md의 예외):
+ * 두 컴포저블은 컴포넌트 수명(onBeforeUnmount)에 묶이는데, 이 store는 개요·파일·흐름 탭과 LevelSwitcher가 함께 쓰고
+ * 분석 상세가 open()·leave()로 수명을 정한다. 요청·취소·폴링·설명 읽기가 모두 같은 generation을 본다.
  */
 export const POLL_INTERVAL_MS = 3000
 const IN_PROGRESS = ['PENDING', 'RUNNING']
@@ -198,16 +202,17 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
 
   /** 진행 중인 수준 작업을 취소한다 (AC8). */
   async function cancel(level) {
+    const gen = generation
     busy.value = true
     actionError.value = ''
     try {
       await cancelLevel(analysisId.value, level)
     } catch (error) {
-      actionError.value = errorMessage(error)
+      if (gen === generation) actionError.value = errorMessage(error)
     } finally {
       busy.value = false
     }
-    await refreshLevels()
+    if (gen === generation) await refreshLevels()
   }
 
   return {

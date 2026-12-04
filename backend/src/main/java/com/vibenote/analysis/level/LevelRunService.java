@@ -100,10 +100,17 @@ public class LevelRunService {
             throw new BusinessException(ErrorCode.COMMON_400, Map.of("focusFileId", FOCUS_INVALID));
         }
         LocalDateTime now = LocalDateTime.now(clock);
+        // 같은 날 만든 단위가 있는 취소를 다시 요청하면 그 차감을 이어 간다. 0으로 되돌리면 다시 요청 → 바로 취소로 앞의 차감이 사라진다
+        int carried =
+                existing.filter(r -> r.getStatus() == LevelRunStatus.CANCELED)
+                        .filter(r -> r.getRequestedAt().toLocalDate().equals(now.toLocalDate()))
+                        .map(LevelRun::getMadeUnits)
+                        .orElse(0);
         if (existing.isPresent() && units.done() == units.total()) {
             // 취소·실패 뒤 빠진 단위가 없으면 만들 것이 없으므로 한도를 쓰지 않고 DONE으로 닫는다
             LevelRun run = existing.get();
             fill(run, LevelRunStatus.DONE, focusFileId, units, userId, run.getRequestedAt());
+            run.setMadeUnits(carried);
             run.setFinishedAt(now);
             levelMapper.resetRun(run);
             return LevelRunResponse.from(run);
@@ -113,6 +120,7 @@ public class LevelRunService {
         run.setAnalysisId(analysisId);
         run.setLevel(level);
         fill(run, LevelRunStatus.PENDING, focusFileId, units, userId, now);
+        run.setMadeUnits(carried);
         run.setFinishedAt(null);
         if (existing.isPresent()) {
             levelMapper.resetRun(run);
@@ -220,16 +228,26 @@ public class LevelRunService {
 
     // ── 작업(LevelRunJob)이 부르는 짧은 트랜잭션 ──
 
-    /** PENDING → RUNNING. 그사이 취소됐으면 false. */
+    // 아래는 모두 작업이 시작 때 읽은 attempt가 아직 RUNNING일 때만 쓴다 (V34). 취소됐거나 같은 행이 다시 요청됐으면
+    // 옛 작업은 아무것도 바꾸지 않는다
+
+    /** PENDING → RUNNING. 그사이 취소·다시 요청됐으면 false. */
     @Transactional
-    public boolean start(long runId) {
-        return levelMapper.startRun(runId) == 1;
+    public boolean start(LevelRun run) {
+        return levelMapper.startRun(run.getId(), run.getAttempt()) == 1;
     }
 
-    /** 단위 하나를 저장하고 센다 (AC3). */
+    /**
+     * 단위 하나를 세고 저장한다 (AC3). 셈을 먼저 해 행을 잠그므로 취소와 겹쳐도 둘 중 하나만 된다. 취소된 뒤에 온 응답은 버린다 (AC8).
+     *
+     * @return 저장했으면 true
+     */
     @Transactional
-    public void saveUnit(
+    public boolean saveUnit(
             LevelRun run, ExplanationTarget type, long targetId, LevelContent content) {
+        if (levelMapper.addDone(run.getId(), run.getAttempt()) != 1) {
+            return false;
+        }
         levelMapper.upsertExplanation(
                 run.getAnalysisId(),
                 run.getLevel(),
@@ -237,19 +255,26 @@ public class LevelRunService {
                 targetId,
                 content,
                 LocalDateTime.now(clock));
-        levelMapper.addDone(run.getId());
+        return true;
     }
 
     @Transactional
-    public void failUnit(long runId) {
-        levelMapper.addFailed(runId);
+    public void failUnit(LevelRun run) {
+        levelMapper.addFailed(run.getId(), run.getAttempt());
+    }
+
+    /** 이 작업이 아직 계속해도 되는가 (취소·다시 요청이면 false, AC8). */
+    @Transactional(readOnly = true)
+    public boolean isCurrent(LevelRun run) {
+        return levelMapper.isCurrent(run.getId(), run.getAttempt());
     }
 
     /** RUNNING이면 끝낸다 (AC3·AC7). */
     @Transactional
-    public void finish(long runId, LevelRunStatus status, ErrorCode errorCode) {
+    public void finish(LevelRun run, LevelRunStatus status, ErrorCode errorCode) {
         levelMapper.finishRun(
-                runId,
+                run.getId(),
+                run.getAttempt(),
                 status,
                 errorCode == null ? null : errorCode.name(),
                 LocalDateTime.now(clock));
@@ -261,7 +286,14 @@ public class LevelRunService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long runId, ErrorCode errorCode) {
-        levelMapper.failRun(runId, errorCode.name(), LocalDateTime.now(clock));
+        levelMapper.failRun(runId, null, errorCode.name(), LocalDateTime.now(clock));
+    }
+
+    /** 작업 중 예기치 못한 오류: 그 attempt일 때만 FAILED (다시 요청된 새 작업은 건드리지 않는다). */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markFailed(LevelRun run, ErrorCode errorCode) {
+        levelMapper.failRun(
+                run.getId(), run.getAttempt(), errorCode.name(), LocalDateTime.now(clock));
     }
 
     /** 재시작으로 중단된 작업을 FAILED로 (AC11). FAILED는 한도에서 빠진다. */

@@ -65,11 +65,11 @@ H3(직무별 강조 설명)은 H1(희망 직무 선택, WP-8 12/09)이 있어야
 | AC5 | 분석 상세를 볼 수 있는 누구나(주인·남·비회원·링크 열람자) | `GET /api/analyses/{id}/levels` | 수준 3개를 `BEGINNER→JUNIOR→SENIOR` 순으로 받는다: 원래 수준은 `ORIGINAL`, 작업이 없으면 `NONE`, 있으면 `PENDING`·`RUNNING`·`DONE`·`FAILED`·`CANCELED`와 `doneUnits`·`failedUnits`·`totalUnits`. `canRequest`는 주인이고 분석이 DONE이며 한도가 남았을 때만 true다 |
 | AC6 | 분석 상세를 볼 수 있는 누구나 | `GET /api/analyses/{id}/explanations?level=SENIOR` | 그 수준에서 **만든 단위만** 받는다: `overview`(없으면 null), `files`(만든 파일만), `flows`(만든 흐름만). `level`을 빼거나 원래 수준이면 기존 컬럼의 설명을 같은 모양으로 받는다. 남·비회원·링크 열람자에게는 선정 파일만 들어간다 (WP-1 V2, F-28b로 설명한 선정 밖 파일은 주인만). 작업이 없는 수준이면 200, `status: NONE`, 빈 목록 |
 | AC7 | 작업 중 일부 단위가 실패하면 (LLM 장애·JSON 검증 실패) | 끝까지 진행한 뒤 | 만든 단위가 1개 이상이면 `DONE`이고 `failedUnits`에 실패 수가 남는다. 만든 단위가 0이면 `FAILED`(`errorCode`)이고 **한도에서 빠진다** (ai-usage `used`가 요청 전 값으로 돌아감) |
-| AC8 | 주인이 `PENDING`·`RUNNING` 작업을 | `DELETE /api/analyses/{id}/levels/SENIOR` | 204. 작업은 `CANCELED`가 되고 실행기는 다음 단위를 시작하기 전에 멈춘다. 이미 만든 단위는 남는다. 만든 단위가 0이면 한도에서 빠지고, 1개 이상이면 그대로 1회 차감이다 |
-| AC9 | `FAILED`·`CANCELED`인 수준을 | 주인이 다시 요청하면 | 202. 같은 행을 다시 쓰고, 이미 만든 단위는 건너뛰고 **빠진 단위만** 만든다 (`totalUnits`는 빠진 단위 수가 아니라 전체 수, `doneUnits`는 이미 만든 수부터). 한도는 다시 1회 센다 |
+| AC8 | 주인이 `PENDING`·`RUNNING` 작업을 | `DELETE /api/analyses/{id}/levels/SENIOR` | 204. 작업은 `CANCELED`가 되고 실행기는 다음 단위를 시작하기 전에 멈춘다. 이미 만든 단위는 남고, **취소할 때 응답을 기다리던 단위는 응답이 와도 버린다** (12-04 PR① 리뷰). 만든 단위가 0이면 한도에서 빠지고, 1개 이상이면 그대로 1회 차감이다. 분석을 지우면 진행 중인 작업도 같은 방식으로 취소된다 |
+| AC9 | `FAILED`·`CANCELED`인 수준을 | 주인이 다시 요청하면 | 202. 같은 행을 다시 쓰고, 이미 만든 단위는 건너뛰고 **빠진 단위만** 만든다 (`totalUnits`는 빠진 단위 수가 아니라 전체 수, `doneUnits`는 이미 만든 수부터). 한도는 다시 1회 센다. 단 **같은 날 만든 단위가 있는 `CANCELED`를 다시 요청하면 그 차감을 이어 간다**(`made_units`를 0으로 되돌리지 않음, 다시 요청 → 바로 취소로 앞의 차감이 사라지지 않게, 12-04 PR① 리뷰). 빠진 단위가 없으면 한도를 쓰지 않고 바로 `DONE`. 취소 직후 다시 요청해도 옛 작업은 새 작업의 행에 쓰지 않는다 (`attempt`, 4절) |
 | AC10 | 요청이 | 규칙에 맞지 않으면 | 순서대로: 비회원 401 → 남의 분석·없는 분석·삭제한 분석 404 `ANALYSIS_404` → `level` 값 틀림 400 `COMMON_400` → 분석이 DONE이 아님 409 `ANALYSIS_014` → 원래 수준이거나 이미 `DONE`·진행 중인 그 수준 409 `ANALYSIS_015` → 다른 수준이 진행 중 409 `ANALYSIS_016` → `focusFileId`가 이 분석의 설명 있는 파일이 아님 400 `COMMON_400` → 한도 없음 429 `ANALYSIS_429`. 취소할 작업이 없으면(`NONE`·`DONE`·`FAILED`·`CANCELED`·원래 수준) 409 `ANALYSIS_017` |
 | AC11 | 실행기 큐가 가득 차 작업을 거절하거나, 서버가 작업 중 재기동되면 | 거절 즉시 / 기동 때 | 그 작업은 `FAILED`(`ANALYSIS_500`)가 되고 한도에서 빠진다 (F-28b `failInterrupted`와 같은 방식, `AnalysisRecovery`) |
-| AC12 | 하루 분석 한도를 셀 때 | `AnalysisUsageCounter.countSince` | 분석 요청 수 + 오늘 요청한 수준 전환 작업 중 `PENDING`·`RUNNING`·`DONE`과 "만든 단위가 1개 이상인 `CANCELED`" 수를 더한다. `FAILED`와 "만든 단위 0인 `CANCELED`"는 세지 않는다. 다시 요청(AC9)은 `requested_at`을 새로 쓴다 |
+| AC12 | 하루 분석 한도를 셀 때 | `AnalysisUsageCounter.countSince` | 분석 요청 수 + 오늘 요청한 수준 전환 작업 중 `PENDING`·`RUNNING`과 "만든 단위가 1개 이상인 `DONE`·`CANCELED`" 수를 더한다. `FAILED`, "만든 단위 0인 `CANCELED`", 만들 것이 없어 바로 닫은 `DONE`은 세지 않는다. 다시 요청(AC9)은 `requested_at`을 새로 쓴다 |
 
 **F3 화면**
 
@@ -285,6 +285,7 @@ CREATE TABLE analysis_level_explanations (
 );
 ```
 
+- `attempt`(PR① 리뷰로 더함, 12-04, V34 `analysis_level_runs_attempt`): 다시 요청(AC9)마다 +1. 작업은 시작 때 읽은 값을 들고 다니고 시작·단위 셈·저장·끝내기를 모두 `attempt`가 같고 `RUNNING`일 때만 한다. 취소 직후 다시 요청하면 옛 작업과 새 작업이 같은 행을 함께 쓰던 경합(단위 수 초과, 새 작업 도중 행이 닫힘, 크레딧 두 배)을 막는다. 단위는 셈(행 잠금)을 먼저 하고 저장하므로 취소 뒤에 온 응답은 저장되지 않는다 (AC8).
 - `made_units`(구현 때 더함, 12-04): AC7·AC8·AC12의 "만든 단위가 0이면 한도에서 빠진다"를 다시 요청(AC9) 때도 이번 요청 기준으로 판정하려고 `done_units`(이미 만든 수부터 셈)와 따로 센다. 취소·실패 뒤 빠진 단위가 없는 수준을 다시 요청하면 한도를 쓰지 않고 바로 `DONE`이다.
 - 원래 수준 설명은 옮기지 않는다 (기존 컬럼 그대로). `explanations` 조회가 원래 수준이면 기존 컬럼을, 아니면 이 표를 읽는다.
 - 파일·흐름 행이 지워지는 경로(E3 흐름 삭제는 WP-5)가 생기면 조회는 `analysis_files`·`analysis_flows`와 join해 남은 것만 낸다.
@@ -408,7 +409,7 @@ F2 `overview` 입문 출력에 더해지는 필드:
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-6-level-explain`
-- [x] PR① Flyway `analysis_level_runs`·`analysis_level_explanations` (V33)
+- [x] PR① Flyway `analysis_level_runs`·`analysis_level_explanations` (V33), 리뷰 반영 `attempt` (V34)
 - [x] PR① AC1 (F1 템플릿 12개), AC2~AC12 BE (`AnalysisLevelControllerTest`·`LevelRunJobTest`·`LevelRunLauncherTest`)
 - [x] PR① AC1~AC14 실패 테스트 (red) → BE·FE 구현 (green). FE AC13·AC14: `LevelSwitcher`·`LevelMissingNote`, store `analysisExplanations`, 개요·파일·흐름 탭이 수준 글을 읽음 (`LevelSwitcher.spec.js` 9·store 7·탭 7·상세 5)
 - [x] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14: fixture는 직접 쓴 일반 문장)

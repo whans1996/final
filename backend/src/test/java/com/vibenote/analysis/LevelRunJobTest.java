@@ -21,6 +21,7 @@ import com.vibenote.llm.LlmStage;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -302,7 +303,7 @@ class LevelRunJobTest extends AnalysisTestSupport {
     // ───────────── AC8 ─────────────
 
     @Test
-    void AC8_취소하면_다음_단위_전에_멈추고_만든_단위는_남는다() {
+    void AC8_취소하면_응답을_기다리던_단위는_버리고_다음_단위_전에_멈춘다() {
         long userId = createUser("wp6job8", "JUNIOR");
         Fixture f = analysis(userId);
         long runId = pendingRun(f.analysisId(), userId, null, 0);
@@ -321,10 +322,76 @@ class LevelRunJobTest extends AnalysisTestSupport {
 
         Map<String, Object> row = run(runId);
         assertThat(row.get("status")).isEqualTo("CANCELED");
-        assertThat(explanationKeys(f.analysisId())).containsExactly("OVERVIEW:" + f.analysisId());
+        assertThat(row.get("done_units")).isEqualTo(0);
+        assertThat(row.get("made_units")).isEqualTo(0);
+        assertThat(explanationKeys(f.analysisId())).isEmpty();
         assertThat(llmCalls()).extracting(LlmRequest::stage).containsExactly(LlmStage.OVERVIEW);
-        // 만든 단위가 있으므로 1회 차감 그대로 (분석 1 + 작업 1)
+        // 취소 뒤에 온 응답은 저장하지 않으므로 만든 단위 0 → 한도에서 빠진다 (분석 1회만)
+        assertThat(analysisUsed(userId)).isEqualTo(1);
+    }
+
+    @Test
+    void AC8_취소하면_이미_만든_단위는_남고_1회_차감이다() {
+        long userId = createUser("wp6job8c", "JUNIOR");
+        Fixture f = analysis(userId);
+        long runId = pendingRun(f.analysisId(), userId, null, 0);
+        doAnswer(
+                        inv -> {
+                            jdbc.update(
+                                    "UPDATE analysis_level_runs SET status = 'CANCELED' WHERE id ="
+                                            + " ?",
+                                    runId);
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(stage(LlmStage.FILE));
+
+        job.run(runId);
+
+        Map<String, Object> row = run(runId);
+        assertThat(row.get("status")).isEqualTo("CANCELED");
+        assertThat(row.get("made_units")).isEqualTo(1);
+        assertThat(explanationKeys(f.analysisId())).containsExactly("OVERVIEW:" + f.analysisId());
         assertThat(analysisUsed(userId)).isEqualTo(2);
+    }
+
+    @Test
+    void AC8_AC9_취소_직후_다시_요청하면_옛_작업은_저장하지_않고_멈추며_새_작업만_센다() {
+        long userId = createUser("wp6job8r", "JUNIOR");
+        Fixture f = analysis(userId);
+        long runId = pendingRun(f.analysisId(), userId, null, 0);
+        AtomicBoolean first = new AtomicBoolean(true);
+        doAnswer(
+                        inv -> {
+                            if (first.getAndSet(false)) {
+                                // 옛 작업이 개요 응답을 기다리는 동안 취소 → 같은 행으로 다시 요청 (attempt +1)
+                                jdbc.update(
+                                        "UPDATE analysis_level_runs SET status = 'PENDING',"
+                                                + " attempt = attempt + 1, done_units = 0,"
+                                                + " made_units = 0 WHERE id = ?",
+                                        runId);
+                            }
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(stage(LlmStage.OVERVIEW));
+
+        job.run(runId);
+
+        Map<String, Object> row = run(runId);
+        assertThat(row.get("status")).isEqualTo("PENDING");
+        assertThat(row.get("done_units")).isEqualTo(0);
+        assertThat(row.get("made_units")).isEqualTo(0);
+        assertThat(row.get("failed_units")).isEqualTo(0);
+        assertThat(explanationKeys(f.analysisId())).isEmpty();
+        assertThat(llmCalls()).extracting(LlmRequest::stage).containsExactly(LlmStage.OVERVIEW);
+
+        job.run(runId); // 새 요청의 작업
+
+        row = run(runId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("done_units")).isEqualTo(5);
+        assertThat(row.get("made_units")).isEqualTo(5);
     }
 
     @Test

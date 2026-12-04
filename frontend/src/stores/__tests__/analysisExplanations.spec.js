@@ -159,6 +159,20 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     expect(api.fetchLevels).toHaveBeenCalledTimes(calls)
   })
 
+  it('AC8 화면을 떠난 뒤 취소가 실패하면 오류를 남기지 않고 상태도 다시 읽지 않는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    let rejectLate
+    api.cancelLevel.mockReturnValueOnce(new Promise((_, reject) => (rejectLate = reject)))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    const pending = store.cancel('SENIOR')
+    store.leave()
+    rejectLate(new Error('늦은 실패'))
+    await pending
+    expect(store.actionError).toBe('')
+    expect(api.fetchLevels).toHaveBeenCalledTimes(1)
+  })
+
   it('AC8 취소하면 DELETE 뒤 상태를 다시 읽는다', async () => {
     api.fetchLevels.mockResolvedValue(levelsResponse())
     api.cancelLevel.mockResolvedValue(undefined)

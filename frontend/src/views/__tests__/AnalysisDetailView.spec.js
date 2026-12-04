@@ -1592,11 +1592,13 @@ describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
     })
   })
 
-  it('AC13 볼 수 없는 수준(작업 없음)이 주소에 있으면 원래 수준으로 보인다', async () => {
-    const { wrapper } = await mountDetail('/analyses/42?level=BEGINNER')
-    expect(summaryText(wrapper)).toContain('Todo 서비스')
+  it('AC13 볼 수 없는 수준(작업 없음)이 주소에 있으면 원래 수준으로 보이고 주소에서 level을 지운다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&level=BEGINNER')
+    await flushPromises()
     expect(wrapper.find('[data-level="JUNIOR"]').attributes('aria-pressed')).toBe('true')
     expect(levelApi.fetchExplanations).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.query.level).toBeUndefined()
+    expect(router.currentRoute.value.query.tab).toBe('files')
   })
 
   it('AC13 파일 탭에서 없는 수준을 요청하면 지금 파일을 focusFileId로 보낸다', async () => {

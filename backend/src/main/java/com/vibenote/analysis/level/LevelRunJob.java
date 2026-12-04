@@ -32,8 +32,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * 수준 전환 작업 하나 (WP-6 AC3·AC4·AC7·AC8·AC9). 개요 → {@code focusFileId} 파일 → 나머지 파일(`batch-size` 묶음) →
- * 흐름 순으로 그 수준 프롬프트로 만들고 단위마다 바로 저장한다. 이미 만든 단위는 건너뛴다 (AC9). 단위를 시작하기 전마다 작업 상태를 다시 읽어 취소됐으면 멈춘다
- * (AC8). 단위가 실패해도 끝까지 가고, 이번 요청에서 만든 단위가 있으면 DONE, 없으면 FAILED다 (AC7).
+ * 흐름 순으로 그 수준 프롬프트로 만들고 단위마다 바로 저장한다. 이미 만든 단위는 건너뛴다 (AC9). 단위를 시작하기 전마다 작업 상태를 다시 읽어 취소됐거나 같은 행이
+ * 다시 요청됐으면(attempt가 바뀜, V34) 멈추고, 그 뒤에 온 응답은 저장하지 않는다 (AC8). 단위가 실패해도 끝까지 가고, 이번 요청에서 만든 단위가 있으면
+ * DONE, 없으면 FAILED다 (AC7).
  *
  * <p>LLM 호출은 트랜잭션 밖에서 하고 단위 저장만 짧은 트랜잭션으로 한다 ({@link LevelRunService}).
  */
@@ -71,17 +72,18 @@ public class LevelRunJob {
     }
 
     public void run(long runId) {
+        LevelRun run = null;
         try {
             Optional<LevelRun> found = levelMapper.findRunById(runId);
             if (found.isEmpty()
                     || found.get().getStatus() != LevelRunStatus.PENDING
-                    || !service.start(runId)) {
+                    || !service.start(found.get())) {
                 return;
             }
-            LevelRun run = found.get();
+            run = found.get();
             Optional<AnalysisDetail> analysis = analysisMapper.findDetailById(run.getAnalysisId());
             if (analysis.isEmpty() || analysis.get().getOverview() == null) {
-                service.markFailed(runId, ErrorCode.ANALYSIS_500);
+                service.markFailed(run, ErrorCode.ANALYSIS_500);
                 return;
             }
             Progress progress = new Progress();
@@ -90,12 +92,12 @@ public class LevelRunJob {
             }
             boolean made = progress.made > 0 || progress.attempted == 0;
             service.finish(
-                    runId,
+                    run,
                     made ? LevelRunStatus.DONE : LevelRunStatus.FAILED,
                     made ? null : progress.error);
         } catch (RuntimeException e) {
             log.error("수준 전환 작업 {}: 예기치 못한 오류로 FAILED", runId, e);
-            markFailed(runId);
+            markFailed(run, runId);
         }
     }
 
@@ -114,7 +116,7 @@ public class LevelRunJob {
         if (overview != null) {
             summary = overview.summary();
         } else {
-            if (canceled(run.getId())) {
+            if (canceled(run)) {
                 return false;
             }
             summary = Objects.requireNonNullElse(overviewUnit(run, analysis, progress), summary);
@@ -127,7 +129,7 @@ public class LevelRunJob {
                         .toList();
         for (List<AnalysisFile> batch :
                 batches(files, run.getFocusFileId(), explainProperties.batchSize())) {
-            if (canceled(run.getId())) {
+            if (canceled(run)) {
                 return false;
             }
             fileUnits(run, analysis, summary, batch, progress);
@@ -150,7 +152,7 @@ public class LevelRunJob {
                                                     Function.identity(),
                                                     (a, b) -> a));
             for (AnalysisFlow flow : flows) {
-                if (canceled(run.getId())) {
+                if (canceled(run)) {
                     return false;
                 }
                 flowUnit(
@@ -180,12 +182,13 @@ public class LevelRunJob {
                             analysisService.findFiles(id),
                             analysisService.findIndexFiles(id),
                             ApiDetector.detect(analysisService.findApiAndFlowFiles(id)));
-            service.saveUnit(
+            if (service.saveUnit(
                     run,
                     ExplanationTarget.OVERVIEW,
                     id,
-                    LevelContent.overview(o.summary(), o.layers(), o.readingOrder()));
-            progress.made++;
+                    LevelContent.overview(o.summary(), o.layers(), o.readingOrder()))) {
+                progress.made++;
+            }
             return o.summary();
         } catch (AnalysisFailedException e) {
             log.warn("수준 전환 {}: 개요 실패 ({})", run.getId(), e.code());
@@ -194,7 +197,7 @@ public class LevelRunJob {
             log.warn("수준 전환 {}: 개요 실패 ({})", run.getId(), e.getErrorCode());
             progress.fail(e.getErrorCode());
         }
-        service.failUnit(run.getId());
+        service.failUnit(run);
         return null;
     }
 
@@ -214,16 +217,17 @@ public class LevelRunJob {
             FileExplanation e = result.get(f.getId());
             if (e == null) {
                 progress.fail(ErrorCode.LLM_502);
-                service.failUnit(run.getId());
+                service.failUnit(run);
                 continue;
             }
-            service.saveUnit(
+            if (service.saveUnit(
                     run,
                     ExplanationTarget.FILE,
                     f.getId(),
                     LevelContent.file(
-                            e.role(), e.summary(), e.whyThisWay(), e.commonMisconception()));
-            progress.made++;
+                            e.role(), e.summary(), e.whyThisWay(), e.commonMisconception()))) {
+                progress.made++;
+            }
         }
     }
 
@@ -243,8 +247,9 @@ public class LevelRunJob {
                             : flowExplainer.explain(
                                     analysis, run.getLevel(), summary, flow, files, api);
             if (content.isPresent()) {
-                service.saveUnit(run, ExplanationTarget.FLOW, flow.getId(), content.get());
-                progress.made++;
+                if (service.saveUnit(run, ExplanationTarget.FLOW, flow.getId(), content.get())) {
+                    progress.made++;
+                }
                 return;
             }
             log.warn("수준 전환 {}: 흐름 {} 형식 오류", run.getId(), flow.getId());
@@ -253,7 +258,7 @@ public class LevelRunJob {
             log.warn("수준 전환 {}: 흐름 {} 실패 ({})", run.getId(), flow.getId(), e.getErrorCode());
             progress.fail(e.getErrorCode());
         }
-        service.failUnit(run.getId());
+        service.failUnit(run);
     }
 
     /** focus 파일이 있으면 그 파일 하나를 첫 묶음으로, 나머지는 {@code size}개씩 (AC3). */
@@ -273,16 +278,18 @@ public class LevelRunJob {
         return result;
     }
 
-    private boolean canceled(long runId) {
-        return levelMapper
-                .findRunById(runId)
-                .map(r -> r.getStatus() == LevelRunStatus.CANCELED)
-                .orElse(true);
+    /** 취소됐거나(분석 삭제 포함) 같은 행이 다시 요청됐으면 true. 단위를 시작하기 전마다 본다 (AC8). */
+    private boolean canceled(LevelRun run) {
+        return !service.isCurrent(run);
     }
 
-    private void markFailed(long runId) {
+    private void markFailed(LevelRun run, long runId) {
         try {
-            service.markFailed(runId, ErrorCode.ANALYSIS_500);
+            if (run == null) {
+                service.markFailed(runId, ErrorCode.ANALYSIS_500);
+            } else {
+                service.markFailed(run, ErrorCode.ANALYSIS_500);
+            }
         } catch (RuntimeException e) {
             log.error("수준 전환 작업 {}: FAILED 기록 실패", runId, e);
         }

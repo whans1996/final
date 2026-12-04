@@ -126,6 +126,22 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                 level);
     }
 
+    private static final String SHARE_HEADER = "X-Share-Token";
+
+    private String shareToken(long analysisId, long ownerId) throws Exception {
+        String json =
+                perform(
+                                post("/api/analyses/{id}/share-links", analysisId)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"expiresInDays\":7}"),
+                                ownerId)
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        return objectMapper.readTree(json).path("token").asString();
+    }
+
     private long analysisUsed(long userId) throws Exception {
         String body =
                 perform(get("/api/users/me/ai-usage"), userId)
@@ -353,6 +369,33 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.code").value("COMMON_400"));
     }
 
+    @Test
+    void AC5_AC6_비밀_링크_열람자는_비공개_분석의_수준과_선별_파일만_본다() throws Exception {
+        long userId = createUser("wp6link", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        long shown = insertFile(id, "src/A.java", true, "A 설명");
+        long hidden = insertFile(id, "src/B.java", false, "B 설명");
+        insertRun(id, userId, "SENIOR", "DONE", 3);
+        insertExplanation(id, "SENIOR", "FILE", shown, "{\"summary\":\"숙련 A\"}");
+        insertExplanation(id, "SENIOR", "FILE", hidden, "{\"summary\":\"숙련 B\"}");
+        String token = shareToken(id, userId);
+
+        mockMvc.perform(get("/api/analyses/{id}/levels", id).header(SHARE_HEADER, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canRequest").value(false))
+                .andExpect(jsonPath("$.levels[2].status").value("DONE"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/explanations", id)
+                                .param("level", "SENIOR")
+                                .header(SHARE_HEADER, token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.files.length()").value(1))
+                .andExpect(jsonPath("$.files[0].fileId").value(shown));
+        perform(get("/api/analyses/{id}/levels", id), null).andExpect(status().isNotFound());
+        perform(get("/api/analyses/{id}/explanations", id).param("level", "SENIOR"), null)
+                .andExpect(status().isNotFound());
+    }
+
     // ───────────── AC8 ─────────────
 
     @Test
@@ -403,6 +446,63 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
         assertThat(analysisUsed(userId)).isEqualTo(before + 1);
     }
 
+    @Test
+    void AC8_분석을_삭제하면_진행_중인_수준_작업은_CANCELED() throws Exception {
+        long userId = createUser("wp6ac8d", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        insertRun(id, userId, "SENIOR", "RUNNING", 0);
+
+        perform(delete("/api/analyses/{id}", id), userId).andExpect(status().isNoContent());
+
+        Map<String, Object> row = runRow(id, "SENIOR");
+        assertThat(row.get("status")).isEqualTo("CANCELED");
+        assertThat(row.get("finished_at")).isNotNull();
+        assertThat(analysisUsed(userId)).isEqualTo(1);
+    }
+
+    @Test
+    void AC9_같은_날_만든_단위가_있는_취소를_다시_요청하면_차감을_이어_가_바로_취소해도_남는다() throws Exception {
+        long userId = createUser("wp6ac9c", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        insertFile(id, "src/A.java", true, "A 설명");
+        insertFile(id, "src/B.java", true, "B 설명");
+        insertRun(id, userId, "SENIOR", "CANCELED", 1);
+        long attempt = ((Number) runRow(id, "SENIOR").get("attempt")).longValue();
+        insertExplanation(id, "SENIOR", "OVERVIEW", id, "{\"summary\":\"숙련 개요\"}");
+        long before = analysisUsed(userId);
+
+        requestLevel(id, "SENIOR", userId, null)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.doneUnits").value(1));
+        Map<String, Object> row = runRow(id, "SENIOR");
+        assertThat(row.get("made_units")).isEqualTo(1);
+        assertThat(((Number) row.get("attempt")).longValue()).isEqualTo(attempt + 1);
+        assertThat(analysisUsed(userId)).isEqualTo(before);
+
+        perform(delete("/api/analyses/{id}/levels/{level}", id, "SENIOR"), userId)
+                .andExpect(status().isNoContent());
+        assertThat(analysisUsed(userId)).isEqualTo(before);
+    }
+
+    @Test
+    void AC9_빠진_단위가_없으면_한도를_쓰지_않고_DONE() throws Exception {
+        long userId = createUser("wp6ac9d", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        long a = insertFile(id, "src/A.java", true, "A 설명");
+        insertRun(id, userId, "SENIOR", "FAILED", 0);
+        insertExplanation(id, "SENIOR", "OVERVIEW", id, "{\"summary\":\"숙련 개요\"}");
+        insertExplanation(id, "SENIOR", "FILE", a, "{\"summary\":\"숙련 A\"}");
+        long before = analysisUsed(userId);
+
+        requestLevel(id, "SENIOR", userId, null)
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("DONE"))
+                .andExpect(jsonPath("$.doneUnits").value(2));
+
+        assertThat(analysisUsed(userId)).isEqualTo(before);
+        verify(job, never()).run(anyLong());
+    }
+
     // ───────────── AC10 ─────────────
 
     @Test
@@ -437,6 +537,13 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
         requestLevel(id, "SENIOR", userId, null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_016"));
+        jdbc.update(
+                "UPDATE analysis_level_runs SET status = 'DONE' WHERE analysis_id = ? AND level ="
+                        + " 'BEGINNER'",
+                id);
+        requestLevel(id, "BEGINNER", userId, null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_015"));
         verify(job, never()).run(anyLong());
     }
 

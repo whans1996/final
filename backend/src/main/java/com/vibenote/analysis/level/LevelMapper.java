@@ -22,20 +22,24 @@ public interface LevelMapper {
 
     void insertRun(LevelRun run);
 
-    /** 다시 요청 (AC9): 같은 행을 PENDING으로 되돌리고 요청 시각·단위 수를 새로 쓴다. */
+    /** 다시 요청 (AC9): 같은 행을 PENDING으로 되돌리고 요청 시각·단위 수를 새로 쓰며 attempt를 +1 한다. */
     int resetRun(LevelRun run);
 
-    /** PENDING → RUNNING. 바꾼 행 수 (취소됐으면 0). */
-    int startRun(long id);
+    /** PENDING → RUNNING. 바꾼 행 수 (취소됐거나 다시 요청됐으면 0). */
+    int startRun(@Param("id") long id, @Param("attempt") int attempt);
 
-    /** 단위 하나를 만들었다: done_units·made_units +1. */
-    void addDone(long id);
+    /** 단위 하나를 만들었다: done_units·made_units +1. 그 attempt가 RUNNING이 아니면 0. */
+    int addDone(@Param("id") long id, @Param("attempt") int attempt);
 
-    void addFailed(long id);
+    int addFailed(@Param("id") long id, @Param("attempt") int attempt);
 
-    /** RUNNING이면 끝낸다 (DONE·FAILED). 그사이 취소됐으면 0. */
+    /** 그 attempt가 아직 RUNNING인가. 아니면 작업은 멈춘다 (AC8). */
+    boolean isCurrent(@Param("id") long id, @Param("attempt") int attempt);
+
+    /** 그 attempt가 RUNNING이면 끝낸다 (DONE·FAILED). 그사이 취소·다시 요청됐으면 0. */
     int finishRun(
             @Param("id") long id,
+            @Param("attempt") int attempt,
             @Param("status") LevelRunStatus status,
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now);
@@ -43,17 +47,21 @@ public interface LevelMapper {
     /** PENDING·RUNNING이면 CANCELED (AC8). 바꾼 행 수. */
     int cancelRun(@Param("id") long id, @Param("now") LocalDateTime now);
 
-    /** PENDING·RUNNING이면 FAILED (AC11 거절). 바꾼 행 수. */
+    /** PENDING·RUNNING이면 FAILED (AC11 거절). attempt가 있으면 그 attempt일 때만. 바꾼 행 수. */
     int failRun(
             @Param("id") long id,
+            @Param("attempt") Integer attempt,
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now);
+
+    /** 분석을 지울 때 그 분석의 PENDING·RUNNING 작업을 CANCELED로. 바꾼 행 수. */
+    int cancelRunsOf(@Param("analysisId") long analysisId, @Param("now") LocalDateTime now);
 
     /** PENDING·RUNNING인 작업을 모두 FAILED로 (재시작 복구, AC11). 바꾼 행 수. */
     int failInterrupted(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
 
     /**
-     * 회원이 since 이후 요청한 수준 전환 중 한도에 세는 수 (AC12): PENDING·RUNNING·DONE과 이번 요청에서 만든 단위가 있는 CANCELED.
+     * 회원이 since 이후 요청한 수준 전환 중 한도에 세는 수 (AC12): PENDING·RUNNING과 이번 요청에서 만든 단위가 있는 DONE·CANCELED.
      */
     long countChargedSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
 
