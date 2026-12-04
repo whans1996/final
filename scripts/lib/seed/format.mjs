@@ -57,8 +57,16 @@ export function jaccard(a, b) {
   return union ? inter / union : 0;
 }
 
-/** AI를 주어로 한 빈도 주장 (한 문장·한 줄 안, AI 뒤 40자 이내) */
-export const FREQUENCY_CLAIM = /AI[^.\n]{0,40}(흔하|흔한|흔히|자주|습관)/;
+/**
+ * AI를 주어로 한 빈도 주장 (K-3d AC3, #333): 같은 문장·같은 줄 안에서 AI 뒤 120자 이내.
+ * CONSTRAINT·EMAIL처럼 영어 단어 속 AI는 보지 않는다. 인라인 코드 안 마침표는 hasFrequencyClaim이 지운 뒤 본다
+ */
+export const FREQUENCY_CLAIM = /(?<![A-Za-z])AI(?![A-Za-z])[^.\n]{0,120}(흔하|흔한|흔히|자주|습관)/;
+
+/** 인라인 코드(`findById(...)`) 안 마침표를 문장 경계로 보지 않고 FREQUENCY_CLAIM을 검사한다 (#333) */
+export function hasFrequencyClaim(text) {
+  return FREQUENCY_CLAIM.test(text.replace(/`[^`\n]*`/g, (code) => code.replaceAll('.', ' ')));
+}
 
 function checkCard(card, rules, add) {
   const err = (item, message) => add('error', item, message);
@@ -114,7 +122,7 @@ function checkCard(card, rules, add) {
   // "자주 쓰인다"처럼 AI와 상관없는 사용 빈도 표현은 잡지 않는다. 예제 코드는 보지 않는다
   for (const [section, text] of Object.entries(card.sections)) {
     if (section === 'example') continue;
-    if (FREQUENCY_CLAIM.test(text)) warn('frequency', `① 빈도 주장: ${section}`);
+    if (hasFrequencyClaim(text)) warn('frequency', `① 빈도 주장: ${section}`);
   }
   // 수준별 선택 절 (K-1 AC13): 쓰면 비어 있지 않아야 하고 DB 한도(요약 VARCHAR(300), 본문은 관리자 API와 같은 10,000자) 안이어야 한다
   for (const [section, column] of Object.entries(LEVEL_SECTIONS)) {

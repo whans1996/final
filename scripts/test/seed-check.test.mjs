@@ -505,6 +505,37 @@ test('K3d_AC3_AI를_주어로_한_빈도_주장은_절마다_①_경고이고_�
   }
 });
 
+test('issue333_빈도_주장은_같은_문장_120자까지_보고_코드_안_마침표와_영어_단어_속_AI는_경계로_보지_않는다', () => {
+  const f = fixture([
+    ['java/code-dot.md', row({
+      name: '코드 마침표 카드',
+      body_beginner: '- AI가 만든 저장소·서비스 코드에서 `findById(...)` 같은 조회 뒤에 `.orElseThrow()`를 붙인 모습을 자주 봐요.',
+    })],
+    ['java/long.md', row({
+      name: '긴 문장 카드',
+      body_beginner: '- AI가 만든 코드에서 가입일·작성일 같은 날짜 필드가 시간대 정보 없이 `LocalDateTime`으로 선언된 모습을 자주 봐요.',
+    })],
+    ['java/boundary.md', row({
+      name: '문장 경계 카드',
+      body_beginner: '- AI 도구로 만든 코드를 예로 든다. 이 메서드는 자주 쓰인다.\n- UNIQUE CONSTRAINT 이름은 팀마다 정하는 습관이 있다.\n- EMAIL 칸은 자주 비어 있다.',
+    })],
+  ]);
+  try {
+    const r = f.run();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const freq = r.json().issues.filter((i) => i.item === 'frequency');
+    assert.deepEqual(
+      freq.map((i) => [i.file.replace(/.*concepts\//, ''), i.message]).sort(),
+      [
+        ['java/code-dot.md', '① 빈도 주장: body-beginner'],
+        ['java/long.md', '① 빈도 주장: body-beginner'],
+      ],
+    );
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('K3d_AC5_저장본으로_연_카드는_요약에_수를_보이고_플래그_목록에_저장본을_표시한다', () => {
   const f = fixture([
     ['java/saved.md', row({ name: '저장본 카드' })],
