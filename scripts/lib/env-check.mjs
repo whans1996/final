@@ -97,10 +97,6 @@ export function gitBareRow(bareValue) {
 }
 
 /**
- * 환경 점검. 결과 행은 { status: 'ok'|'warn'|'fail', item, detail }.
- * fast: 세션 시작용. 프로세스를 거의 띄우지 않고 외부 명령은 병렬·3초 제한 (SessionStart hook timeout 15초 안)
- */
-/**
  * FE 의존성 설치 상태 (#241). 폴더만 보면 설치가 중간에 끊긴 경우(패키지 몇 개만, .bin·vite 없음)를 ✅로 보인다.
  * npm이 설치를 끝내야 쓰는 `node_modules/.package-lock.json`과 build가 부르는 vite(패키지·.bin 실행 파일)를 본다.
  */
@@ -118,6 +114,10 @@ export function feDepsRow(feDir) {
     : row('ok', 'frontend/node_modules 설치됨');
 }
 
+/**
+ * 환경 점검. 결과 행은 { status: 'ok'|'warn'|'fail', item, detail }.
+ * fast: 세션 시작용. 프로세스를 거의 띄우지 않고 외부 명령은 병렬·3초 제한 (SessionStart hook timeout 15초 안)
+ */
 export async function runChecks({ fast = false } = {}) {
   const timeout = fast ? 3000 : 20_000;
   const rows = [];

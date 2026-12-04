@@ -5,8 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, dirname } from 'node:path';
+import { localPcId } from './common.mjs';
 
-export const STALE_MS = 30 * 60_000;
+// 살아 있는 주인도 이보다 오래되면 버린다 (PID가 다른 node.exe에 재사용된 경우의 상한). 부하 때 BE 전체 테스트가 22분 걸린 적이 있어(#278) 그 2배
+export const STALE_MS = 45 * 60_000;
 // 버려진 잠금을 지우는 보조 잠금(<path>.reap)은 몇 ms만 쥔다. 이보다 오래 남았으면 지우다 죽은 것이다
 const REAP_STALE_MS = 10_000;
 
@@ -28,24 +30,30 @@ function windowsImage(pid) {
 /**
  * 잠금 주인이 살아 있는가. Windows는 PID를 빨리 재사용하므로(#131) PID가 살아 있어도 실행 파일이 잠금을 만든
  * 실행 파일(node.exe)과 다르면 죽은 것으로 본다. 확인하지 못하면 살아 있다고 본다(기다리는 쪽이 안전).
+ * 한계: 다른 node.exe(Claude Code·vite)에 재사용되면 구분하지 못해 STALE_MS까지 기다린다 (프로세스 시작 시각은 Windows에서 싸게 못 얻는다)
  */
-function pidAlive(pid, exe) {
+export function pidAlive(pid, exe, { kill = (p) => process.kill(p, 0), image: imageOf = windowsImage, platform = process.platform } = {}) {
   try {
-    process.kill(pid, 0);
+    kill(pid);
   } catch (e) {
     if (e.code !== 'EPERM') return false; // EPERM: 다른 사용자의 살아 있는 프로세스
   }
-  if (process.platform !== 'win32' || !exe) return true;
-  const image = windowsImage(pid);
+  if (platform !== 'win32' || !exe) return true;
+  const image = imageOf(pid);
   if (image === undefined) return true;
   return image !== null && image.toLowerCase() === exe.toLowerCase();
+}
+
+/** 잠금을 만든 PC. 등록된 PC id를 쓴다: macOS hostname은 네트워크에 따라 바뀐다 (HP-6a reviewer). 미등록이면 hostname */
+export function lockHost() {
+  return localPcId() || hostname();
 }
 
 /**
  * 잠금 정보가 버려진 것인가: 주인 프로세스가 죽었거나 STALE_MS를 넘겼거나 내용이 깨졌다.
  * 다른 PC가 남긴 잠금(폴더 동기화 등)은 그 PID를 이 PC에서 확인할 수 없으니 버려진 것으로 본다.
  */
-export function isStale(info, now = Date.now(), alive = pidAlive, host = hostname()) {
+export function isStale(info, now = Date.now(), alive = pidAlive, host = lockHost()) {
   if (!info || !Number.isInteger(info.pid) || !Number.isFinite(info.at)) return true;
   if (now - info.at > STALE_MS) return true;
   if (info.host && info.host !== host) return true;
@@ -81,7 +89,9 @@ export function reapStale(path) {
   try {
     closeSync(openSync(reap, 'wx'));
   } catch (e) {
-    if (e.code !== 'EEXIST') throw e;
+    // EPERM·EACCES: Windows에서 지워지는 중(delete-pending)인 .reap을 다시 만들거나 OneDrive가 쥐고 있다. 다른 프로세스가 지우는 중으로 본다
+    if (!['EEXIST', 'EPERM', 'EACCES'].includes(e.code)) throw e;
+    // 한계: 버려진 .reap을 두 프로세스가 함께 보고 차례로 지우면 그사이 셋째가 만든 .reap을 지울 수 있다 (보조 잠금을 쥔 몇 ms 안에 죽어야 해서 둔다)
     try {
       if (Date.now() - statSync(reap).mtimeMs > REAP_STALE_MS) rmSync(reap, { force: true });
     } catch {
@@ -112,7 +122,7 @@ export function acquireLock(path, { label = '', pollMs = 2000, timeoutMs = STALE
   for (;;) {
     try {
       const fd = openSync(path, 'wx');
-      writeSync(fd, JSON.stringify({ pid: process.pid, at: Date.now(), label, host: hostname(), exe: basename(process.execPath) }));
+      writeSync(fd, JSON.stringify({ pid: process.pid, at: Date.now(), label, host: lockHost(), exe: basename(process.execPath) }));
       closeSync(fd);
       return () => {
         if (readInfo(path)?.pid === process.pid) rmSync(path, { force: true });

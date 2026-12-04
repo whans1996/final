@@ -3,8 +3,8 @@
 // 커밋 hook은 포맷·린트·관련 테스트만 하므로, push 전에 바뀐 영역의 전체 검증(verify be|fe|harness)을 돌린다.
 //  - tip 커밋이 wip면 건너뛴다 (교대 push, handoff.mjs)
 //  - develop을 합쳐 들어온 상대 변경은 빼고, 이번 push에서 develop과 달라진 파일만 본다
-//  - 깨끗한 작업 트리에서 통과한 커밋(.harness/verified.json, verify.mjs가 남김) 뒤로 그 영역 파일이 바뀌지 않았으면 다시 돌리지 않는다 (#302)
-//  - 하네스 영역이 로드맵·NOW 같은 하네스 데이터 문서만으로 걸렸으면 그 문서를 읽는 하네스 테스트만 돈다 (#302)
+//  - 깨끗한 작업 트리에서 통과한 커밋(.harness/verified.json, verify.mjs가 남김) 뒤로 어느 영역도 읽지 않는 문서만 바뀌었으면 다시 돌리지 않는다 (#302)
+//  - 하네스 영역이 로드맵·NOW만으로 걸렸으면 그 문서를 읽는 하네스 테스트만 돈다 (#302)
 //  - 브랜치 삭제 push는 검사하지 않는다
 //  - main·develop으로 가는 push(삭제 포함)는 거부한다 (규칙 1. develop에는 PR로만 합친다)
 // stdin: <local ref> <local sha> <remote ref> <remote sha> (줄마다)
@@ -46,17 +46,18 @@ for (const [, sha, , remoteSha] of updates) {
   // 새 브랜치면 develop에서 갈라진 지점부터, 원격 sha가 로컬에 없으면(다른 PC push 등) develop 기준으로 본다
   const known = !ZERO.test(remoteSha) && git(['cat-file', '-e', `${remoteSha}^{commit}`]).ok;
   const base = known ? remoteSha : develop ? git(['merge-base', develop, sha]).out : '';
-  const pushed = base ? lines(['diff', '--name-only', base, sha]) : lines(['show', '--name-only', '--format=', sha]);
-  const own = develop ? new Set(lines(['diff', '--name-only', develop, sha])) : null;
+  // --no-renames: 이름 바꾸기는 원래 경로도 넣는다 (영역을 넘는 이동에서 원래 영역을 놓치지 않게, HP-6a reviewer)
+  const pushed = base ? lines(['diff', '--name-only', '--no-renames', base, sha]) : lines(['show', '--name-only', '--no-renames', '--format=', sha]);
+  const own = develop ? new Set(lines(['diff', '--name-only', '--no-renames', develop, sha])) : null;
   const files = own ? pushed.filter((f) => own.has(f)) : pushed;
   // 통과 기록 커밋 → 이번 커밋에서 바뀐 파일. 그 커밋이 없으면(다른 PC·지운 커밋) null이라 다시 돈다
   const changedSince = (from) => {
-    const d = git(['diff', '--name-only', from, sha]);
+    const d = git(['diff', '--name-only', '--no-renames', from, sha]);
     return d.ok ? d.out.split('\n').filter(Boolean) : null;
   };
   const plan = prePushPlan({ tipSubject: git(['log', '-1', '--format=%s', sha]).out, files, verified, sha, changedSince });
   if (plan.skip === 'wip') notes.push(`⏭  ${sha.slice(0, 7)}: wip 커밋이라 검증을 건너뜁니다 (PR 전에 verify를 돌리세요)`);
-  if (plan.cached.length) notes.push(`✅ ${sha.slice(0, 7)}: ${plan.cached.join(' ')}는 통과한 커밋 뒤로 바뀌지 않았습니다`);
+  if (plan.cached.length) notes.push(`✅ ${sha.slice(0, 7)}: ${plan.cached.join(' ')}는 통과한 커밋 뒤로 문서만 바뀌어 다시 돌지 않습니다`);
   plan.targets.forEach((t) => targets.add(t));
   if (plan.harnessData.length) plan.harnessData.forEach((f) => harnessData.add(f));
   else if (plan.targets.includes('harness')) harnessFull = true;

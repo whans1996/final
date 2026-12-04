@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSyn
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { STALE_MS, acquireLock, imageFromTasklist, isStale, reapStale } from '../lib/lock.mjs';
+import { STALE_MS, acquireLock, imageFromTasklist, isStale, lockHost, pidAlive, reapStale } from '../lib/lock.mjs';
 
 test('주인이 죽었거나 오래되었거나 깨진 잠금은 버려진 것이다', () => {
   const now = 1_000_000_000;
@@ -93,7 +93,8 @@ test('잠금에 PC 이름과 실행 파일을 남기고, 다른 PC의 잠금은 
   try {
     const release = acquireLock(path, { label: 't' });
     const info = JSON.parse(readFileSync(path, 'utf8'));
-    assert.equal(info.host, hostname());
+    assert.equal(info.host, lockHost());
+    assert.ok(lockHost(), 'PC id나 hostname');
     assert.match(info.exe, /node/i);
     release();
   } finally {
@@ -114,4 +115,25 @@ test('Windows PID 재사용: tasklist 출력에서 그 PID의 실행 파일 이�
   assert.equal(imageFromTasklist('"svchost.exe","12345","Services","0","9,000 K"'), 'svchost.exe');
   assert.equal(imageFromTasklist('정보: 지정된 조건에 일치하는 작업이 실행되고 있지 않습니다.'), null);
   assert.equal(imageFromTasklist(''), null);
+});
+
+test('잠금 주인 판정: PID가 없으면 죽음, Windows에서 실행 파일이 다르면 재사용된 PID, 확인 못 하면 살아 있다고 본다 (#131 reviewer)', () => {
+  const alive = () => {};
+  const dead = () => {
+    throw Object.assign(new Error('x'), { code: 'ESRCH' });
+  };
+  const otherUser = () => {
+    throw Object.assign(new Error('x'), { code: 'EPERM' });
+  };
+  const win = (image) => ({ kill: alive, image: () => image, platform: 'win32' });
+  assert.equal(pidAlive(1, 'node.exe', { kill: dead, image: () => 'node.exe', platform: 'win32' }), false);
+  assert.equal(pidAlive(1, 'node.exe', win('node.exe')), true);
+  assert.equal(pidAlive(1, 'node.exe', win('NODE.EXE')), true, '대소문자 무시');
+  assert.equal(pidAlive(1, 'node.exe', win('svchost.exe')), false, '다른 실행 파일에 재사용된 PID');
+  assert.equal(pidAlive(1, 'node.exe', win(null)), false, 'tasklist에 그 PID가 없음');
+  assert.equal(pidAlive(1, 'node.exe', win(undefined)), true, 'tasklist 실패·시간 초과는 살아 있다고 본다');
+  assert.equal(pidAlive(1, 'node.exe', { kill: otherUser, image: () => 'node.exe', platform: 'win32' }), true);
+  // 실행 파일을 모르는 예전 잠금과 Windows 밖은 PID만 본다
+  assert.equal(pidAlive(1, undefined, win('svchost.exe')), true);
+  assert.equal(pidAlive(1, 'node', { kill: alive, image: () => 'bash', platform: 'darwin' }), true);
 });
