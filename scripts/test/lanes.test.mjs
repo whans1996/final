@@ -104,7 +104,17 @@ test('레인 브랜치 머지 판정: 일반 머지·squash 머지 모두 머지
     git(main, 'add', 'a.txt');
     c('commit', '-q', '-m', 'a2');
     assert.equal(branchMergedInto('feature/sq', 'develop', main, noPr), false);
-    assert.equal(branchMergedInto('feature/sq', 'develop', main, { prMerged: (b) => b === 'feature/sq' }), true);
+    // 머지된 PR의 head가 지금 브랜치 끝과 같을 때만 머지됨 (#375 Codex)
+    const mergedHead = git(main, 'rev-parse', 'feature/sq');
+    const ghSays = { prMerged: (b, tip) => b === 'feature/sq' && tip === mergedHead };
+    assert.equal(branchMergedInto('feature/sq', 'develop', main, ghSays), true);
+    // 머지 뒤 같은 브랜치에 새 커밋을 올려 이어 가면(PR②) 그 PR 머지만으로는 끝난 레인이 아니다
+    git(main, 'switch', '-q', 'feature/sq');
+    file('e.txt', 'e\n');
+    git(main, 'add', 'e.txt');
+    c('commit', '-q', '-m', 'e (PR②)');
+    git(main, 'switch', '-q', 'develop');
+    assert.equal(branchMergedInto('feature/sq', 'develop', main, ghSays), false);
     // 일반 머지(조상)
     git(main, 'switch', '-q', '-c', 'feature/ff', 'develop');
     file('c.txt', 'c\n');

@@ -21,15 +21,13 @@ export const BASE_PORTS = Object.freeze({ be: 8080, fe: 5173 });
 export const portsOf = (slot) => ({ be: BASE_PORTS.be + slot, fe: BASE_PORTS.fe + slot });
 
 /**
- * 레인의 로컬 DB 이름 (#372 reviewer): 두 레인이 같은 `vibenote` DB에 서로 모르는 V 파일을 올리면 flyway_schema_history가 섞여
- * 뒤에 뜬 쪽이 validate에 실패한다. 그래서 레인마다 vibenote_<레인>을 쓴다 (bootRun이 createDatabaseIfNotExist로 만든다).
- * backend/build.gradle bootRun이 같은 규칙을 쓴다 (lane.json db가 있으면 그 값)
+ * GitHub에서 그 브랜치(head)의 머지된 PR 중 head 커밋이 tip인 것이 있는지. gh 실패면 false.
+ * 머지 뒤 같은 브랜치에 커밋을 더 올려 이어 가면(PR②) 그 커밋은 머지되지 않았으므로 PR 머지 사실만으로 보지 않는다 (#375 Codex)
  */
-/** GitHub에서 그 브랜치(head)의 PR이 머지됐는지. gh 실패면 false */
-export function ghPrMerged(branch, cwd = MAIN_ROOT) {
-  const r = spawnSync('gh', ['pr', 'list', '--head', branch, '--state', 'merged', '--json', 'number', '--limit', '1'], { cwd, encoding: 'utf8', windowsHide: true, timeout: 15000 });
+export function ghPrMerged(branch, tip, cwd = MAIN_ROOT) {
+  const r = spawnSync('gh', ['pr', 'list', '--head', branch, '--state', 'merged', '--json', 'headRefOid', '--limit', '20'], { cwd, encoding: 'utf8', windowsHide: true, timeout: 15000 });
   try {
-    return r.status === 0 && JSON.parse(r.stdout || '[]').length > 0;
+    return r.status === 0 && JSON.parse(r.stdout || '[]').some((p) => p.headRefOid === tip);
   } catch {
     return false;
   }
@@ -37,18 +35,25 @@ export function ghPrMerged(branch, cwd = MAIN_ROOT) {
 
 /**
  * branch의 변경이 base에 모두 들어갔는지 (lane.mjs done·prune, #375 Codex). squash 머지는 조상이 아니므로
- * ① 조상(일반 머지) ② branch를 base에 합쳐도 base 트리가 그대로(squash 직후) ③ 그 브랜치의 PR이 GitHub에서 머지됨(squash 뒤 develop이 같은 파일을 더 고친 경우) 순으로 본다
+ * ① 조상(일반 머지) ② branch를 base에 합쳐도 base 트리가 그대로(squash 직후) ③ 지금 tip을 head로 한 PR이 GitHub에서 머지됨(squash 뒤 develop이 같은 파일을 더 고친 경우) 순으로 본다.
+ * prMerged(branch, tip): ③ 판정 (테스트가 바꾼다)
  */
-export function branchMergedInto(branch, base, cwd = MAIN_ROOT, { prMerged = (b) => ghPrMerged(b.replace(/^origin\//, ''), cwd) } = {}) {
+export function branchMergedInto(branch, base, cwd = MAIN_ROOT, { prMerged = (b, tip) => ghPrMerged(b.replace(/^origin\//, ''), tip, cwd) } = {}) {
   const at = (args) => git(args, { cwd });
-  if (!at(['rev-parse', '--verify', '-q', `${branch}^{commit}`]).ok) return false;
+  const tip = at(['rev-parse', '--verify', '-q', `${branch}^{commit}`]);
+  if (!tip.ok) return false;
   if (at(['merge-base', '--is-ancestor', branch, base]).ok) return true;
   const merged = at(['merge-tree', '--write-tree', base, branch]);
   const baseTree = at(['rev-parse', `${base}^{tree}`]);
   if (merged.ok && baseTree.ok && merged.out.split('\n')[0].trim() === baseTree.out.trim()) return true;
-  return Boolean(prMerged(branch));
+  return Boolean(prMerged(branch, tip.out.trim()));
 }
 
+/**
+ * 레인의 로컬 DB 이름 (#372 reviewer): 두 레인이 같은 `vibenote` DB에 서로 모르는 V 파일을 올리면 flyway_schema_history가 섞여
+ * 뒤에 뜬 쪽이 validate에 실패한다. 그래서 레인마다 vibenote_<레인>을 쓴다 (bootRun이 createDatabaseIfNotExist로 만든다).
+ * backend/build.gradle bootRun이 같은 규칙을 쓴다 (lane.json db가 있으면 그 값)
+ */
 export const LANE_DB_GRANT = "GRANT ALL PRIVILEGES ON `vibenote\\_%`.* TO 'vibenote'@'localhost';";
 export const laneDbName = (lane) => `vibenote_${String(lane).replace(/[^A-Za-z0-9]/g, '_')}`;
 
