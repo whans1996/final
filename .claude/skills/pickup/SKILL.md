@@ -19,6 +19,7 @@ SessionStart hook이 내 NOW 파일, 상대 작업 요약, git 상태를 이미 
    - `origin`(GitHub)이 있으면 `git pull --ff-only`. 충돌·실패 시 멈추고 상황을 보고한다.
    - `gh pr status`로 내 브랜치의 PR, CI 실패를 확인한다 (gh가 없거나 원격이 없으면 건너뜀). 상대가 나를 @멘션한 PR(공통 코드 변경)이 있으면 보고에 포함한다.
    - 내 NOW 파일의 PR이 있으면 `node scripts/codex-review.mjs <번호>`(대기 없음)로 Codex 상태를 확인한다. `STALE`이나 `FINDINGS`이면 `/pr-review` 8단계 루프로 이어 간다. `RUNNING`이면 `--wait --status`를 백그라운드로 다시 걸어 결과를 받는다. `ERROR Codex 계정 미연결`이면 `docs/환경설정.md` 8절을 사용자에게 안내한다. `CLOSED`(이미 머지·종료)면 루프를 돌지 않는다.
+   - **동시 세션 레인이면** (SessionStart "## 🧵 동시 세션"에 `← 이 세션`이 레인, #372) 내 NOW는 레인 NOW(`node scripts/stamp.mjs --file`)이고 이 레인 브랜치에서만 일한다. 메인 작업 트리·다른 레인의 파일과 NOW는 고치지 않는다. 메인 작업 트리 세션이면 다른 레인이 쓰는 브랜치로 `git switch`하지 않는다 (git이 막는다).
    - 현재 브랜치가 main/develop이면 **내 NOW 파일의 브랜치**로 `git switch` 한다 (없으면 사용자에게 확인). **상대 NOW 파일의 브랜치로는 switch하지 않는다.**
    - SessionStart에 "내 원격 브랜치 (develop 미머지)" 섹션이 있으면 내 다른 PC가 진행 중인 브랜치다 (#54). 그 브랜치 NOW의 현재 기능이 내 NOW의 "다음 할 일"과 엇갈리면(예: 내 NOW는 "F-14 `/spec`"인데 `feature/F-14-*`에 구현이 진행됨) 보고 ⚠️ 줄에 넣고, 어느 브랜치를 이어 갈지 사용자에게 묻는다. 그 기능을 새로 시작(`/spec`)하지 않는다. 다시 볼 때는 `node scripts/branches.mjs`.
    - **내 NOW 파일의 PR이 머지되었으면** (`gh pr view <번호> --json state,body`가 `MERGED`) `git switch develop && git pull` 후 다음 기능을 시작한다. 다음 기능은 `node scripts/roadmap.mjs --next --after <그 PR 본문 Roadmap: ID>`(같은 트랙의 다음 로드맵 항목·추천 모델)로 고르고, 그 ID로 `feature/<ID>-slug` 브랜치를 만든다. PR 본문의 `Closes #n` 이슈가 아직 열려 있으면 `close-issues` 워크플로가 실패한 것이니 보고에 적는다. spec DONE과 로드맵·WBS·간트의 자기 항목 날짜는 `/pr-review` 10단계에서 PR 안에 이미 반영했다. **실제 머지일(KST)이 그 날짜와 다르면** 새 브랜치의 첫 커밋(`docs(<ID>): 머지일 반영·일정 재조정`)으로 로드맵·WBS·간트의 끝 날짜를 고치고 뒤 항목을 당기거나 민다 (CLAUDE.md "일정은 바로 반영", 11-27). 진행현황 집계는 주간 `/progress`가 맞춘다.
@@ -52,7 +53,10 @@ SessionStart hook이 내 NOW 파일, 상대 작업 요약, git 상태를 이미 
 ➡️ 다음: ConceptExtractor.link()에서 기존 카드 매칭 → AC3 테스트 green
 ```
 
+   동시 세션이면(작업 트리 2개 이상) `🧵 동시 세션: 메인 WP-1 · 레인 wp-4(이 세션) 2/2` 줄을 🗺️ 줄 아래에 넣는다.
+
 5. 사용자가 확인하면 바로 다음 할 일을 시작한다. 큰 방향 전환이 필요해 보이면 시작 전에 묻는다.
+6. **동시 레인 제안** (#372): SessionStart "## 🧵 동시 세션"에 "동시에 띄울 만한 내 항목"이 있으면(상한 안), 보고 뒤 AskUserQuestion으로 레인을 띄울지 묻는다. 지금 항목과 파일이 겹치는 후보는 빼고, 겹칠 수 있는 공통 파일을 질문에 적는다. **승인받은 뒤에만** `/lane` 절차대로 `node scripts/lane.mjs new <ID> --open`을 실행한다. 거절하면 이 세션에서 다시 묻지 않는다.
 
 ## 주의
 

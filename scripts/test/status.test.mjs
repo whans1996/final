@@ -185,6 +185,17 @@ test('표시줄: 모델·사람·PC·브랜치·컨텍스트·사용량 / PR·CI
   assert.doesNotMatch(other, /PR #230/);
 });
 
+test('표시줄: 동시 세션 레인 이름·포트·작업 트리 수 (#372)', () => {
+  const pc = { id: 'dh-home', owner: '김동환', key: 'dh' };
+  const [lane] = statusLines({ pc, branch: 'feature/WP-4-x', today: '2026-12-04', lanes: { name: 'wp-4', ports: { be: 8081, fe: 5174 }, count: 2, max: 2 } });
+  assert.equal(lane, '👤 김동환 🖥️ dh-home · 🌿 feature/WP-4-x · 🧵 wp-4 :8081/:5174 2/2');
+  const [main] = statusLines({ pc, branch: 'develop', today: '2026-12-04', lanes: { name: null, ports: { be: 8080, fe: 5173 }, count: 3, max: 2 } });
+  assert.match(main, /🧵 메인 3\/2 ⚠️$/);
+  // 작업 트리가 하나뿐이면 보이지 않는다
+  const [alone] = statusLines({ pc, branch: 'develop', today: '2026-12-04', lanes: { name: null, count: 1, max: 2 } });
+  assert.doesNotMatch(alone, /🧵/);
+});
+
 test('표시줄: 미등록 PC·입력 없음·200k 넘음', () => {
   const [l1, l2] = statusLines({ input: {}, pc: { id: null }, branch: 'develop', cache: {}, today: '2026-11-26' });
   assert.equal(l1, '🖥️ 미등록 PC → node scripts/setup.mjs --pc <id> · 🌿 develop');

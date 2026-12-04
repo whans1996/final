@@ -2,9 +2,9 @@
 // 상대 NOW 파일은 상대 PR이 develop에 머지되기 전까지 내 작업 트리에 오지 않으므로, 원격 브랜치마다 읽어 갱신 시각이 가장 늦은 것을 고른다.
 // 내 NOW도 PC마다 다른 브랜치에서 갈라질 수 있어(#54), develop에 머지 안 된 브랜치 중 내 NOW를 바꾼 것을 따로 모은다.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROTECTED_BRANCHES, ROOT, git, mdSection, nowRelPath, nowStamp, readText } from './common.mjs';
+import { PROTECTED_BRANCHES, ROOT, git, mdSection, nowRelPath, nowStamp, parseNowPath, readText } from './common.mjs';
 import { mergeNotes } from './sync.mjs';
 
 export const PEER_STATE_FILE = join(ROOT, '.harness', 'peer-watch.json');
@@ -44,6 +44,9 @@ export function pickLatestNow(cands) {
   return best;
 }
 
+/** latestPeerNow 결과의 출처 표시: 브랜치(레인 NOW면 "· 레인 <이름>"을 붙인다, #373) */
+export const peerNowSource = (now) => (now?.lane ? `${now.source} · 레인 ${now.lane}` : (now?.source ?? '?'));
+
 /** NOW 요약: 갱신 줄, 현재 기능 첫 줄, 바로 다음 할 일 1번 */
 export function nowHeadline(text) {
   const stamp = /^갱신:.*$/m.exec(text || '')?.[0] ?? '갱신: ?';
@@ -69,8 +72,8 @@ function remoteBranches(cwd, { noMerged, timeout = LOCAL_GIT_TIMEOUT } = {}) {
     .map(([name, ct]) => ({ branch: `origin/${name}`, name, at: Number(ct) * 1000 }));
 }
 
-/** `<rev>:<path>` 여러 개를 git 한 번으로 읽는다 (원격 브랜치가 많아도 hook 제한 안에 끝나게) → [{ sha, text }]. 없는 것은 null */
-function readBlobs(specs, cwd, timeout = LOCAL_GIT_TIMEOUT) {
+/** `<rev>:<path>` 여러 개를 git 한 번으로 읽는다 (원격 브랜치가 많아도 hook 제한 안에 끝나게) → [{ sha, type, buf }]. 없는 것은 null */
+function readObjects(specs, cwd, timeout = LOCAL_GIT_TIMEOUT) {
   if (!specs.length) return [];
   const r = spawnSync('git', ['cat-file', '--batch'], { cwd, input: specs.join('\n') + '\n', windowsHide: true, timeout });
   if (r.status !== 0 || !r.stdout) return specs.map(() => null);
@@ -85,30 +88,74 @@ function readBlobs(specs, cwd, timeout = LOCAL_GIT_TIMEOUT) {
     const m = /^([0-9a-f]+) (\w+) (\d+)$/.exec(header);
     if (!m) return null;
     const size = Number(m[3]);
-    const blob = m[2] === 'blob' ? { sha: m[1], text: buf.subarray(pos, pos + size).toString('utf8') } : null;
+    const obj = { sha: m[1], type: m[2], buf: buf.subarray(pos, pos + size) };
     pos += size + 1;
-    return blob;
+    return obj;
   });
 }
 
+/** `<rev>:<path>` 여러 개의 파일 내용 → [{ sha, text }]. 없거나 파일이 아니면 null */
+function readBlobs(specs, cwd, timeout = LOCAL_GIT_TIMEOUT) {
+  return readObjects(specs, cwd, timeout).map((o) => (o?.type === 'blob' ? { sha: o.sha, text: o.buf.toString('utf8') } : null));
+}
+
+/** git 트리 객체 원문("<mode> <name>\0<sha 바이트>" 반복) → 이름 목록. sha 길이는 헤더 sha(hex)의 절반 (SHA-1 20·SHA-256 32바이트) */
+export function treeEntryNames(buf, shaHexLength = 40) {
+  const names = [];
+  let pos = 0;
+  while (pos < buf.length) {
+    const sp = buf.indexOf(0x20, pos);
+    const nul = buf.indexOf(0x00, sp + 1);
+    if (sp < 0 || nul < 0) break;
+    names.push(buf.subarray(sp + 1, nul).toString('utf8'));
+    pos = nul + 1 + shaHexLength / 2;
+  }
+  return names;
+}
+
+const HANDOFF_DIR = 'docs/handoff';
+/** 사람 key의 NOW 파일 이름 (메인 NOW-dh.md, 동시 세션 레인 NOW-dh.<레인>.md, #372·#373) → 저장소 기준 경로. 아니면 null */
+function keyNowRel(name, key) {
+  const rel = `${HANDOFF_DIR}/${name}`;
+  return parseNowPath(rel)?.key === key ? rel : null;
+}
+
 /**
- * 사람 key의 NOW 중 가장 최근 것: 작업 트리와 원격 브랜치마다의 NOW를 갱신 시각으로 비교 → { source, text } | null.
+ * 사람 key의 NOW 중 가장 최근 것: 작업 트리와 원격 브랜치마다의 NOW를 갱신 시각으로 비교 → { source, rel, lane, text } | null.
  * NOW를 바꾼 커밋 1개만 보면 나중에 머지된 옛 브랜치의 NOW가 다른 브랜치의 새 NOW를 가린다 (#32)
- * timeoutMs: git 두 번(브랜치 목록·NOW 읽기)에 쓸 전체 시간 (H-5, 세션 시작 예산의 남은 시간). 0 이하면 git 없이 작업 트리만 본다
+ * 동시 세션 레인(#373): 브랜치마다 docs/handoff 목록을 읽어 레인 NOW(NOW-<key>.<레인>.md)도 후보에 넣는다 (레인 브랜치는 레인 NOW만 바꾼다)
+ * timeoutMs: git 세 번(브랜치 목록·docs/handoff 목록·NOW 읽기)에 쓸 전체 시간 (H-5, 세션 시작 예산의 남은 시간). 0 이하면 git 없이 작업 트리만 본다
  */
 export function latestPeerNow(key, { cwd = ROOT, timeoutMs = LOCAL_GIT_TIMEOUT } = {}) {
-  const rel = nowRelPath(key);
   const started = Date.now();
+  const left = () => Math.max(1, timeoutMs - (Date.now() - started));
   const branches = timeoutMs > 0 ? (remoteBranches(cwd, { timeout: timeoutMs }) ?? []) : [];
-  const blobs = readBlobs(
-    branches.map((b) => `${b.branch}:${rel}`),
+  const trees = readObjects(
+    branches.map((b) => `${b.branch}:${HANDOFF_DIR}`),
     cwd,
-    Math.max(1, timeoutMs - (Date.now() - started)),
+    left(),
   );
-  return pickLatestNow([
-    { source: '작업 트리', text: readText(join(cwd, rel)), at: 0 },
-    ...branches.map((b, i) => ({ source: b.branch, text: blobs[i]?.text ?? null, at: b.at })),
-  ]);
+  // 목록을 못 읽은 브랜치(시간 초과 등)는 메인 NOW만 본다
+  const pairs = branches.flatMap((b, i) => {
+    const t = trees[i];
+    const rels = t?.type === 'tree' ? treeEntryNames(t.buf, t.sha.length).map((n) => keyNowRel(n, key)).filter(Boolean) : [nowRelPath(key)];
+    return rels.map((rel) => ({ b, rel }));
+  });
+  const blobs = readBlobs(
+    pairs.map(({ b, rel }) => `${b.branch}:${rel}`),
+    cwd,
+    left(),
+  );
+  let local = [];
+  try {
+    local = readdirSync(join(cwd, HANDOFF_DIR))
+      .map((n) => keyNowRel(n, key))
+      .filter(Boolean);
+  } catch {
+    // docs/handoff 없음
+  }
+  const cand = (source, rel, text, at) => ({ source, rel, lane: parseNowPath(rel)?.lane ?? null, text, at });
+  return pickLatestNow([...local.map((rel) => cand('작업 트리', rel, readText(join(cwd, rel)), 0)), ...pairs.map(({ b, rel }, i) => cand(b.branch, rel, blobs[i]?.text ?? null, b.at))]);
 }
 
 /** 세션 시작 hook 제한(15초) 안에서 내 브랜치 조회에 쓰는 시간 */
@@ -124,7 +171,6 @@ export const MY_BRANCH_BUDGET_MS = 3000;
  *   git 한 번이 1.5초를 넘겨 판정이 비므로 테스트는 넉넉히 준다 (#278)
  */
 export function myBranchNows(key, { cwd = ROOT, base = 'origin/develop', budgetMs = MY_BRANCH_BUDGET_MS, gitTimeoutMs = LOCAL_GIT_TIMEOUT } = {}) {
-  const rel = nowRelPath(key);
   const started = Date.now();
   // 호출마다 줄 제한 시간: 기본 상한과 남은 budgetMs 중 작은 것 (0이 되면 1ms로 바로 끝나 결과 없음으로 본다)
   const remaining = () => Math.max(1, Math.min(gitTimeoutMs, budgetMs - (Date.now() - started)));
@@ -136,25 +182,34 @@ export function myBranchNows(key, { cwd = ROOT, base = 'origin/develop', budgetM
       truncated = true;
       break;
     }
-    // 마지막 호출이 budgetMs를 넘기지 않게 남은 시간만 준다 (H-5, reviewer)
-    if (git(['log', '-1', '--format=%H', `${base}..${b.branch}`, '--', rel], { cwd, timeout: remaining() }).out) touched.push(b);
+    // 그 브랜치가 직접 바꾼 key의 NOW (메인·동시 세션 레인 NOW, #373). 마지막 호출이 budgetMs를 넘기지 않게 남은 시간만 준다 (H-5, reviewer)
+    const out = git(['log', '--format=', '--name-only', `${base}..${b.branch}`, '--', `${HANDOFF_DIR}/`], { cwd, timeout: remaining() }).out;
+    const rels = [...new Set(out.split('\n').map((p) => p.trim()))].filter((p) => parseNowPath(p)?.key === key);
+    if (rels.length) touched.push({ b, rels });
   }
   if (!touched.length) return { branches: [], truncated };
   // 시간이 모자라 develop 이력을 못 읽으면 squash 머지된 브랜치를 거르지 못해 거짓 경고가 나므로 생략으로 알린다
-  const onBase = blobsInHistory(base, rel, cwd, remaining());
+  const onBase = blobsInHistory(base, `${HANDOFF_DIR}/`, cwd, remaining());
   if (!onBase) return { branches: [], truncated: true };
+  const pairs = touched.flatMap(({ b, rels }) => rels.map((rel) => ({ b, rel })));
   const blobs = readBlobs(
-    touched.map((b) => `${b.branch}:${rel}`),
+    pairs.map(({ b, rel }) => `${b.branch}:${rel}`),
     cwd,
     remaining(),
   );
-  return {
-    branches: touched
-      .map((b, i) => ({ branch: b.branch, at: b.at, blob: blobs[i] }))
-      .filter((b) => b.blob && !onBase.has(b.blob.sha))
-      .map(({ branch, at, blob }) => ({ branch, at, text: blob.text })),
-    truncated,
-  };
+  // 브랜치마다 갱신 시각이 가장 늦은 NOW 하나 (메인 NOW와 레인 NOW를 함께 바꾼 브랜치도 한 줄)
+  const branches = touched
+    .map(({ b }) =>
+      pickLatestNow(
+        pairs
+          .map((p, i) => ({ ...p, blob: blobs[i] }))
+          .filter((p) => p.b === b && p.blob && !onBase.has(p.blob.sha))
+          .map(({ rel, blob }) => ({ source: b.branch, branch: b.branch, at: b.at, rel, lane: parseNowPath(rel)?.lane ?? null, text: blob.text })),
+      ),
+    )
+    .filter(Boolean)
+    .map(({ branch, at, rel, lane, text }) => ({ branch, at, rel, lane, text }));
+  return { branches, truncated };
 }
 
 /** `--raw` 줄 ":<old mode> <new mode> <old sha> <new sha> <status>\t<path>" → { sha(새 내용), path }. 지운 파일은 null */
@@ -225,7 +280,7 @@ export function myBranchLines({ branches, truncated }, current) {
     const here = b.branch === `origin/${current}`;
     if (!here) others.push(b.branch);
     const commit = b.at ? ` · 커밋 ${nowStamp(new Date(b.at)).slice(5)}` : '';
-    lines.push(`- ${here ? '(지금 브랜치)' : '⚠️'} ${b.branch} · NOW ${stampBrief(h.stamp)}${commit} · ${cut(h.feature)}`);
+    lines.push(`- ${here ? '(지금 브랜치)' : '⚠️'} ${b.branch}${b.lane ? ` (레인 ${b.lane})` : ''} · NOW ${stampBrief(h.stamp)}${commit} · ${cut(h.feature)}`);
   }
   if (truncated) lines.push('- … 시간 제한으로 일부 생략 → 전체는 node scripts/branches.mjs');
   return { lines, others, truncated: Boolean(truncated) };

@@ -12,13 +12,15 @@ import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { ROOT } from './lib/common.mjs';
+import { lanePorts } from './lib/lanes.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : def;
 };
-const base = opt('--base', 'http://localhost:5173').replace(/\/$/, '');
+// 동시 세션 레인(#372)이면 그 레인의 FE 포트 (.harness/lane.json, 메인 작업 트리는 5173)
+const base = opt('--base', `http://localhost:${lanePorts(ROOT).fe}`).replace(/\/$/, '');
 const storage = opt('--storage', null);
 const width = Number(opt('--width', 1280));
 const mobile = args.includes('--mobile');

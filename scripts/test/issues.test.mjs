@@ -89,7 +89,8 @@ test('session-start는 gh를 기다린 뒤의 로컬 git에도 남은 예산에�
   const src = readFileSync(new URL('../../.claude/hooks/session-start.mjs', import.meta.url), 'utf8');
   assert.match(src, /latestPeerNow\(other, \{ timeoutMs: /);
   assert.match(src, /myBranchNows\(me, \{ budgetMs: myBranchMs \}\)/);
-  assert.match(src, /workFilesNewerThanNow\(ROOT, nowFileOf\(me\), \{ timeout: /);
+  // 동시 세션 레인이면 그 레인의 NOW (#372)
+  assert.match(src, /workFilesNewerThanNow\(ROOT, nowFileOf\(me, MY_LANE\), \{ timeout: /);
   assert.match(src, /unmergedRemoteBranches\(\{ timeout: budget\.timeout\(/);
 });
 

@@ -20,10 +20,8 @@ import {
   isGitRepo,
   lastContextTokens,
   myNowFile,
+  myNowRel,
   mtimeOf,
-  nowRelPath,
-  ownerKey,
-  localPcId,
   readStdinJson,
   readText,
 } from '../../scripts/lib/common.mjs';
@@ -102,7 +100,7 @@ if (!isGitRepo()) process.exit(0);
 
 const missing = missingCheckpoint();
 if (missing) {
-  const nowFile = nowRelPath(ownerKey(localPcId()));
+  const nowFile = myNowRel();
   process.stdout.write(
     JSON.stringify({
       decision: 'block',

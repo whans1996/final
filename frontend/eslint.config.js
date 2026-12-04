@@ -12,7 +12,8 @@ export default defineConfig([
     files: ['**/*.{vue,js,mjs,jsx}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  // .vite: 동시 세션 레인의 Vite·Vitest 캐시 (vite.config.js cacheDir, #372). 묶인 의존성 파일이라 검사하지 않는다
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/.vite/**']),
 
   {
     languageOptions: {
