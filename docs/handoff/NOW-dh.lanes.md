@@ -2,7 +2,7 @@
 
 > 레인 `lanes`(worktree `.claude/worktrees/lanes`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-04 19:21 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-372-multi-session
+갱신: 2026-12-04 19:37 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-372-multi-session
 
 ## 현재 기능
 
@@ -18,9 +18,9 @@
 - ✅ `node scripts/verify.mjs harness` 통과
 
 ## 바로 다음 할 일
-1. 커밋 `chore(harness): 동시 세션 레인 (#372)` → `git push -u origin feature/issue-372-multi-session`
-2. follow-up 이슈: 레인 NOW 변경 Mattermost 알림(`scripts/lib/notify.mjs` NOW_PATH, area:common)
-3. `/pr-review` → PR (`Closes #372`, 공통 `vite.config.js`·`build.gradle` 때문에 @JoonseobKim 멘션)
+1. ✅ 커밋 6339b9c push 완료 (pre-push BE·seed·FE·harness 전체 통과). follow-up #373 (레인 NOW Mattermost 알림) 만듦
+2. 새 세션(Opus/high)에서 `/pr-review`: reviewer·verifier, PR 본문에 공통 파일(`frontend/vite.config.js` strictPort·레인 포트, `backend/build.gradle` bootRun) 이유
+3. PR 본문 `Closes #372`, @JoonseobKim 멘션, 한계: 레인 NOW 알림(#373)·상대 레인 NOW 요약 없음
 
 ## 막힌 점 / 결정 필요
 - 없음
