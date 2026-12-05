@@ -34,10 +34,10 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 | AC5 | `ScenarioTabs`(시나리오 목록, `items=[{ value, label, meta? }]`, `v-model`) | 그리면·↑↓를 누르면 | 세로 목록이고 지금 것은 왼쪽 3px 잉크 세로줄 + 굵게 + `aria-selected`다. ↑↓·Home·End로 포커스가 옮겨 가고 Enter·Space(또는 클릭)로 고른다. `meta`(예: "파일 4")는 고정폭 글꼴 흐린 글자다 | 필수 |
 | AC6 | `FactLine`(사실 한 줄, `items=[{ label, value }]`) | 그리면 | `<dl>` 한 줄에 `파일 4  SQL 1회  응답 201 Created  단계 3/6`처럼 고정폭 글꼴(`font-mono`)로 나열하고 좁은 화면에서는 줄을 바꾼다. 숫자 타일·상자·아이콘이 없다 | 필수 |
 | AC7 | `EvidenceMark`(`kind` = `code` ■ 코드로 확인 · `partial` ◩ 일부 · `ai` □ AI 해석 · `guess` 추정 · `none` – 코드로 확인 불가, `label`로 글자만 바꿈) | 그리면 | 기호와 글자가 늘 함께 나오고(기호만 쓰지 않음) 기호는 `aria-hidden`, 글자가 읽힌다. 색을 쓰지 않는다(잉크·흐린 글자만). 자소서는 `label`로 "확인됨·일부·못 찾음"을 쓴다 | 필수 |
-| AC8 | `Kbd`(키캡, `keys=['Ctrl','K']`) | 맥(`navigator.platform`·`userAgentData`가 Mac)에서·그 밖에서 그리면 | `<kbd>` 고정폭 글꼴 1px 선 상자로 그리고, `Ctrl`은 맥에서 `⌘`, 그 밖에서 `Ctrl`로 보인다. 접근 이름은 "Command K"·"Ctrl K"다 | 필수 |
+| AC8 | `BaseKbd`(키캡, `keys=['Ctrl','K']`) | 맥(`navigator.platform`·`userAgentData`가 Mac)에서·그 밖에서 그리면 | `<kbd>` 고정폭 글꼴 1px 선 상자로 그리고, `Ctrl`은 맥에서 `⌘`, 그 밖에서 `Ctrl`로 보인다. 접근 이름은 "Command K"·"Ctrl K"다 | 필수 |
 | AC9 | `BasePopover`(Reka Popover, `#trigger`·기본 슬롯) | 640px 이상에서 열고 Esc·바깥 클릭하면 | 트리거 근처에 1px 잉크 선 상자로 뜨고(그림자 없음) 닫히면 포커스가 트리거로 돌아간다 | 필수 |
 | AC10 | `BasePopover` | 640px 미만에서 열면 | 아래에서 올라오는 시트(Reka Dialog, 포커스 가둠·Esc·덮개 클릭으로 닫힘)로 열리고 시트 안 누를 수 있는 요소는 44px 이상이다 | 필수 |
-| AC11 | `Disclosure`(펼침, Reka Collapsible, `label`·`v-model:open`) | 버튼을 누르면 | 바로 아래에 내용이 펼쳐지고 버튼은 `aria-expanded`와 ▸/▾ 모양으로 상태를 알린다. 페이지 이동·덮개가 없다 | 필수 |
+| AC11 | `BaseDisclosure`(펼침, Reka Collapsible, `label`·`v-model:open`) | 버튼을 누르면 | 바로 아래에 내용이 펼쳐지고 버튼은 `aria-expanded`와 ▸/▾ 모양으로 상태를 알린다. 페이지 이동·덮개가 없다 | 필수 |
 | AC12 | 형광펜 칠하기 클래스(`main.css`의 `hl-sweep`, 줄마다 `--hl-delay`) | 코드 줄에 붙이면 | 움직임 2: `highlight-line` 바탕이 왼→오로 0.25초 칠해지고 줄마다 0.08초씩 늦는다. 동작 줄이기면 칠해진 채로 나온다. A의 WP-5 워크스페이스가 이 클래스를 쓴다 | 필수 |
 
 ### 2.2 단축키·확인창·떠나기 경고 (B8)
@@ -75,7 +75,7 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 | 항목 | 내용 |
 |---|---|
 | 화면/라우트 | 새 화면 없음. `/dev/components`(개발 서버 전용 갤러리)에 새 부품 예시 |
-| 새 컴포넌트 | `components/common/`: `RowList.vue`·`RowItem.vue`·`StepRail.vue`·`ScenarioTabs.vue`·`FactLine.vue`·`EvidenceMark.vue`·`Kbd.vue`·`BasePopover.vue`·`Disclosure.vue` |
+| 새 컴포넌트 | `components/common/`: `RowList.vue`·`RowItem.vue`·`StepRail.vue`·`ScenarioTabs.vue`·`FactLine.vue`·`EvidenceMark.vue`·`BaseKbd.vue`·`BasePopover.vue`·`BaseDisclosure.vue` |
 | 새 composable | `composables/useHotkeys.js`(`useHotkeys`·`registeredHotkeys`·`isMac`), `composables/useLeaveGuard.js` |
 | 바꾸는 공통 | `BaseButton`·`AsyncState`·`BaseBadge`·`BaseTabs`·`ConfirmDialog`, `assets/main.css`(`hl-sweep`·움직임 1 키프레임, 동작 줄이기 분기) |
 | 바꾸는 화면 | `PostWriteView`(떠나기 경고), `UserMenu`·`NotificationBell`(깜빡이 → "불러오는 중"), `PostAttachment`(칩), A 파일 `AnalysisChangesTab`(Sparkles 아이콘 교체)·`ChallengeJoinPanel`·`AdminChallengeListView`(N16) — A 파일·공통 파일은 PR "공통 코드 변경"에 이유를 적고 @whans1996 멘션 |
@@ -96,9 +96,9 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 | AC1·AC2 | `components/common/__tests__/RowList.spec.js` | Vitest |
 | AC3·AC4 | `components/common/__tests__/StepRail.spec.js` (동작 줄이기 분기 포함) | Vitest |
 | AC5 | `components/common/__tests__/ScenarioTabs.spec.js` | Vitest |
-| AC6·AC7·AC8 | `FactLine.spec.js`·`EvidenceMark.spec.js`·`Kbd.spec.js` (맥/그 밖 플랫폼 바꿔 끼움) | Vitest |
+| AC6·AC7·AC8 | `FactLine.spec.js`·`EvidenceMark.spec.js`·`BaseKbd.spec.js` (맥/그 밖 플랫폼 바꿔 끼움) | Vitest |
 | AC9·AC10 | `BasePopover.spec.js` (`matchMedia` 640 바꿔 끼움) | Vitest |
-| AC11 | `Disclosure.spec.js` | Vitest |
+| AC11 | `BaseDisclosure.spec.js` | Vitest |
 | AC12 | `assets/__tests__/tokens.spec.js`에 `hl-sweep`·`prefers-reduced-motion` 분기 검사 추가 | Vitest (CSS 소스) |
 | AC13·AC14 | `composables/__tests__/useHotkeys.spec.js` | Vitest |
 | AC15 | `ConfirmDialog.spec.js` (기존에 추가) | Vitest |
@@ -122,6 +122,7 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 ## 9. 결정 필요
 
 - (없음. 12-05 질문 4개 반영: WP-12를 WP-12a/WP-12b로 나눔, U19 분석 탭·U20 퀴즈는 A WP로, 랜딩 자동 투어는 WP-12b 필수, U7 문의는 커뮤니티 글쓰기)
+- 구현 중 정함 (12-05 `/implement`): `Kbd`·`Disclosure`는 ESLint `vue/multi-word-component-names`(한 단어 이름은 HTML `<kbd>`와 겹친다)에 걸려 기존 `Base*` 관례대로 **`BaseKbd`·`BaseDisclosure`**로 이름만 바꿨다. `EvidenceMark` `guess`(추정)의 기호는 표에 없어 `?`로 정했다. `useLeaveGuard`는 화면이 RouterView 밖에서 떠도(테스트) 동작하게 `onBeforeRouteLeave` 대신 `router.beforeEach`(경로가 바뀌는 이동만)를 쓴다
 
 ## 10. 구현 체크리스트
 

@@ -185,6 +185,52 @@ describe('디자인 토큰 (F-29a, UV-1 v2 값)', () => {
   })
 })
 
+// ── 움직임 (WP-12a AC4·AC12). 클래스 이름은 A의 WP-5 워크스페이스가 쓴다 ──
+
+/** `selector {` 블록 본문 (중첩 없는 규칙) */
+function ruleBody(source, selector) {
+  const start = source.indexOf(`${selector} {`)
+  expect(start, `${selector} 규칙이 없다`).toBeGreaterThanOrEqual(0)
+  return source.slice(start, source.indexOf('}', start))
+}
+
+describe('움직임 클래스 (WP-12a)', () => {
+  const reduceAt = css.indexOf('@media (prefers-reduced-motion: reduce)')
+  const reduce = css.slice(reduceAt, css.indexOf('\n}', reduceAt))
+
+  it('AC12 hl-sweep: highlight-line 바탕이 왼→오로 0.25초 칠해지고 줄마다 --hl-delay만큼 늦는다', () => {
+    const body = ruleBody(css, '.hl-sweep')
+    expect(body).toContain('var(--color-highlight-line)')
+    expect(body).toMatch(/background-repeat:\s*no-repeat/)
+    expect(body).toMatch(/animation:\s*vn-hl-sweep 0\.25s ease-out var\(--hl-delay, 0s\) both/)
+    expect(css).toMatch(
+      /@keyframes vn-hl-sweep \{\s*from \{\s*background-size: 0% 100%;\s*\}\s*to \{\s*background-size: 100% 100%;/,
+    )
+  })
+
+  it('AC4 움직임 1: 선 칠하기 0.2초(왼쪽 기준), 정거장 0.75→1배 0.18~0.3초, ease-out', () => {
+    expect(ruleBody(css, '.motion-rail-fill')).toMatch(
+      /animation:\s*vn-rail-fill 0\.2s ease-out both/,
+    )
+    expect(ruleBody(css, '.motion-rail-fill')).toMatch(/transform-origin:\s*left/)
+    const pop = ruleBody(css, '.motion-rail-pop').match(
+      /animation:\s*vn-rail-pop (0\.\d+)s ease-out both/,
+    )
+    expect(Number(pop[1])).toBeGreaterThanOrEqual(0.18)
+    expect(Number(pop[1])).toBeLessThanOrEqual(0.3)
+    expect(css).toMatch(/@keyframes vn-rail-fill \{\s*from \{\s*transform: scaleX\(0\);/)
+    expect(css).toMatch(/@keyframes vn-rail-pop \{\s*from \{\s*transform: scale\(0\.75\);/)
+  })
+
+  it('AC4 AC12 동작 줄이기면 움직임 없이 최종 상태다 (형광펜은 칠해진 채로)', () => {
+    expect(reduceAt).toBeGreaterThanOrEqual(0)
+    for (const cls of ['.hl-sweep', '.motion-rail-fill', '.motion-rail-pop'])
+      expect(reduce).toContain(cls)
+    expect(reduce).toMatch(/animation:\s*none/)
+    expect(reduce).toMatch(/background-size:\s*100% 100%/)
+  })
+})
+
 // ── 소스 검사 (UV-1 AC6~AC9). 테스트·main.css는 빼고 src의 .vue·.js를 읽는다 ──
 
 // sources()·stripComments()·stringsIn()은 src/__tests__/sourceScan.js (WP-12a uiBans.spec.js와 같이 쓴다).
