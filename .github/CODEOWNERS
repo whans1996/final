@@ -173,6 +173,13 @@
 /frontend/src/views/team/                    @whans1996
 /frontend/src/components/team/               @whans1996
 /frontend/src/api/**/teams.*                 @whans1996
+# 직무(WP-8 희망 직무·역량 지도·직무별 강조·공채속보). 직무 정의는 위 resources/ncs/job-roles.json
+**/vibenote/job/                             @whans1996
+/backend/src/main/resources/mapper/job/      @whans1996
+/backend/src/test/resources/ncs/             @whans1996
+/frontend/src/api/**/jobs.*                  @whans1996
+/frontend/src/components/job/                @whans1996
+/frontend/src/utils/**/ncsPlanResult.*       @whans1996
 /frontend/src/router/routes/team.js          @whans1996
 /frontend/src/utils/**/folderTree.*          @whans1996
 
