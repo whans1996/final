@@ -30,7 +30,7 @@ class RefreshApiTest extends AuthTestSupport {
     }
 
     @Test
-    void AC3_유효한_쿠키로_재발급하면_새_accessToken과_새_쿠키를_받고_옛_토큰은_지워진다() throws Exception {
+    void AC3_유효한_쿠키로_재발급하면_새_accessToken과_새_쿠키를_받고_옛_토큰은_회전된다() throws Exception {
         long id = createUser("user@example.com", "코딩초보");
         String oldToken = loginAndGetRefreshToken("user@example.com");
 
@@ -46,7 +46,14 @@ class RefreshApiTest extends AuthTestSupport {
 
         String newToken = result.getResponse().getCookie(COOKIE).getValue();
         assertThat(newToken).isNotEqualTo(oldToken);
-        assertThat(refreshRows(oldToken)).isZero();
+        // WP-3 AC20: 옛 행은 지우지 않고 rotated_at을 채운다 (재사용 감지)
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT rotated_at IS NOT NULL FROM refresh_tokens WHERE token_hash"
+                                        + " = ?",
+                                Boolean.class,
+                                sha256(oldToken)))
+                .isTrue();
         assertThat(refreshRows(newToken)).isEqualTo(1);
     }
 

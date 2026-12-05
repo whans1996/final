@@ -210,7 +210,8 @@ public class TeamProjectService {
     /** 팀 프로젝트와 담당 폴더(FK CASCADE)를 지운다. 팀원들의 분석·풀이는 그대로다 (AC4). */
     @Transactional
     public void delete(long teamId, long userId, long teamProjectId) {
-        userService.getActiveMember(userId);
+        // 잠금 읽기로 시작해 스냅샷이 팀 잠금 뒤에 잡히게 한다 (기다리는 동안 넘겨진 팀장을 옛 팀장으로 보지 않게, WP-3 리뷰)
+        userService.lockActiveMember(userId);
         requireOwner(teamMapper.findByIdForUpdate(teamId), teamId, userId);
         requireProject(teamId, teamProjectId);
         teamProjectMapper.delete(teamProjectId);

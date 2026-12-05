@@ -1,19 +1,22 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
 
 ## 다이어그램
 
-테이블 36개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 38개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
-### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1)
+### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1, WP-3)
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "로그인 유지"
+    signup_invites |o--o{ users : "가입 때 쓴 초대 코드 (SET NULL, WP-3)"
+    users |o--o{ signup_invites : "만든 관리자 (SET NULL)"
+    users ||--o{ notification_mutes : "끈 알림 종류 (CASCADE, WP-3)"
     users ||--o{ follows : "팔로우함 (follower)"
     users ||--o{ follows : "팔로우받음 (following)"
     users ||--o{ activities : "공개 활동"
@@ -36,12 +39,31 @@ erDiagram
         enum role "USER|ADMIN"
         enum status "ACTIVE|WITHDRAWN"
         datetime withdrawn_at
+        bigint signup_invite_id FK "NULL 가능 (WP-3)"
+        varchar terms_version "동의한 고지 버전"
+        datetime terms_agreed_at
     }
     refresh_tokens {
         bigint id PK
         bigint user_id FK
         char token_hash UK "SHA-256"
         datetime expires_at
+        char family_id "로그인 묶음 UUID (WP-3)"
+        datetime rotated_at "NULL = 아직 쓸 수 있음"
+    }
+    signup_invites {
+        bigint id PK
+        char code_hash UK "정규화 원문의 SHA-256"
+        varchar label "50자"
+        int max_uses
+        int used_count
+        datetime expires_at
+        datetime revoked_at
+        bigint created_by FK "NULL = CLI"
+    }
+    notification_mutes {
+        bigint user_id PK, FK
+        varchar type PK "NotificationType"
     }
     follows {
         bigint follower_id PK, FK
@@ -477,6 +499,7 @@ erDiagram
         varchar description "200자"
         bigint owner_id FK
         char invite_code UK "8자 (V8)"
+        datetime invite_code_expires_at "7일 (V38)"
     }
     team_members {
         bigint team_id PK, FK
@@ -523,8 +546,10 @@ erDiagram
 
 | 테이블 | 설명 | 주요 관계 | 기능 |
 |---|---|---|---|
-| users | 회원 (이메일·닉네임 UNIQUE, 수준 `level`, 역할 `USER`·`ADMIN`, 상태 `ACTIVE`·`WITHDRAWN`, 탈퇴 시각). 탈퇴는 행을 지우지 않고 `status=WITHDRAWN`으로 바꾸며 이메일·닉네임·소개를 즉시 마스킹한다(F-03). 같은 트랜잭션에서 그 회원의 Refresh 토큰 전부와 팔로우(양방향)를 지우고, 팀은 팀장이면 팀 삭제·멤버면 탈퇴 처리한다(F-20a). 그 회원의 분석은 진행 중이면 중단하고 F-19 삭제처럼 soft delete하며 파일·흐름·개념 연결을 지운다(#91). 게시글·댓글·리뷰·풀이·찜은 남기고, 화면은 `status`를 보고 작성자를 "탈퇴한 사용자"로 보여 준다 | - | F-01~03 |
-| refresh_tokens | Refresh 토큰. 원문 대신 SHA-256 해시(`token_hash` UNIQUE)와 만료 시각을 저장한다 | users 1:N | F-02 |
+| users | 회원 (이메일·닉네임 UNIQUE, 수준 `level`, 역할 `USER`·`ADMIN`, 상태 `ACTIVE`·`WITHDRAWN`, 탈퇴 시각). 탈퇴는 행을 지우지 않고 `status=WITHDRAWN`으로 바꾸며 이메일·닉네임·소개를 즉시 마스킹한다(F-03). 같은 트랜잭션에서 그 회원의 Refresh 토큰 전부와 팔로우(양방향)를 지우고, 팀은 팀장이면 팀 삭제·멤버면 탈퇴 처리한다(F-20a). 그 회원의 분석은 진행 중이면 중단하고 F-19 삭제처럼 soft delete하며 파일·흐름·개념 연결을 지운다(#91). 게시글·댓글·리뷰·풀이·찜은 남기고, 화면은 `status`를 보고 작성자를 "탈퇴한 사용자"로 보여 준다  가입 때 쓴 초대 코드 `signup_invite_id`와 동의한 고지 버전·시각 `terms_version`·`terms_agreed_at`(기존·데모 회원은 NULL, V38) | - | F-01~03, WP-3 |
+| refresh_tokens | Refresh 토큰. 원문 대신 SHA-256 해시(`token_hash` UNIQUE)와 만료 시각을 저장한다. 로그인 한 번에서 이어진 토큰은 같은 `family_id`(UUID)를 갖고, 재발급하면 이전 행은 지우지 않고 `rotated_at`을 채운다. 회전된 토큰이 30초 안에 다시 오면 401만, 30초 뒤에 오면 탈취로 보고 그 family를 모두 지운다. 비밀번호 변경·모든 기기 로그아웃은 회원의 모든 행을 지운다 (V38, WP-3) | users 1:N | F-02, WP-3 |
+| signup_invites | 가입 초대 코드 (V38). 원문(12자, 화면은 XXXX-XXXX-XXXX)은 만들 때 한 번만 보이고 정규화(대문자, `-`·공백 제거)한 원문의 SHA-256 hex(`code_hash` UNIQUE)만 저장한다. 이름표, 최대 사용 수(1~500), 사용 수, 만료(유효 일수 마지막 날 23:59:59 KST), 취소 시각, 만든 관리자(CLI면 NULL). 가입은 행을 잠그고 유효(취소 안 됨·만료 전·사용 수 < 최대)한지 본 뒤 회원 행을 넣고 사용 수를 올린다 | users(가입자) 1:N, users(관리자) 1:N | WP-3 |
+| notification_mutes | 끈 알림 종류 PK `(user_id, type)` (V38). 행이 있으면 그 종류를 끈 것이고, 알림을 넣을 때 `NOT EXISTS`로 거른다. 탈퇴 정리와 회원 FK CASCADE로 지워진다 | users 1:N | WP-3 |
 | follows | 팔로우 PK `(follower_id, following_id)`, 역방향 조회용 `idx_follows_following`. 팔로우 수는 반정규화 없이 `COUNT(*)`로 센다. 팔로우 자체는 활동을 남기지 않는다 | users N:M users | F-04 |
 | activities | 공개 활동 기록(팔로우 피드의 원천). `type`은 `ANALYSIS`·`REVIEW`·`WISH`·`POST`·`CHALLENGE_JOIN`·`CHALLENGE_COMPLETE`(V2에서 챌린지를 참여·달성으로 나눔). `target_id`는 type에 따라 분석·리뷰·카드·게시글·챌린지 id를 가리키는 **다형 참조라 FK가 없다**. 대상이 지워지거나 비공개가 돼도 행은 남기고, 피드 쿼리가 대상 테이블과 `LEFT JOIN`해 보일 것만 고른다. 예외로 챌린지 참여를 취소하면 그 `CHALLENGE_JOIN` 행은 지운다(F-25) | users 1:N | F-04, F-05a, F-11, F-12, F-17, F-25 |
 | notifications | 헤더 알림(V18). 받는 회원·종류(`VARCHAR(40)`, 새 종류에 마이그레이션 불필요)·일으킨 회원(없으면 NULL)·문장(서버가 만든 주어 없는 문장, 120자)·이동 경로·읽은 시각. 받는 사람이 활성 회원일 때만 넣고(`INSERT … SELECT`), 자기가 한 일은 넣지 않는다. 탈퇴하면 받은 알림은 서비스가 지우고, 일으킨 알림은 남아 마스킹 닉네임으로 보인다. 90일보다 오래된 행은 매일 03:30 정리 작업이 지운다 | users 1:N (받는 사람·일으킨 사람) | NT-1 |
@@ -556,8 +581,8 @@ erDiagram
 | comments | 댓글(500자는 애플리케이션 검증). 목록은 `idx_comments_post_created`로 작성순. 내용이 바뀔 때만 서비스가 `updated_at`을 앱 시각으로 넣어 "수정됨"을 판정한다. 작성자 FK는 RESTRICT(V2), 활동은 남기지 않는다 | posts 1:N, users 1:N | F-18 |
 | challenges | 학습 챌린지 (제목 100자, 설명, 대표 이미지 경로 `/uploads/challenges/{UUID}.{ext}`, 기간 `start_date`~`end_date` CHECK, 목표 유형 `REVIEW_COUNT`·`QUIZ_COUNT`·`ANALYSIS_COUNT`와 목표값 CHECK > 0, 등록 관리자 `created_by`). 시작한 챌린지는 목표 유형·값·시작일을 바꿀 수 없다. 삭제는 실제 삭제이고 참여 기록은 CASCADE로 함께 지워진다 | users(등록 관리자) 1:N | F-24 |
 | challenge_participants | 챌린지 참여 PK `(challenge_id, user_id)`와 달성도. `progress`는 복습 완료·퀴즈 풀이·분석 완료가 생길 때 기간 안 활동을 다시 세어 `min(센 수, goal_value)`로 저장하고, 목표에 닿는 순간 `completed_at`을 채우고 `CHALLENGE_COMPLETE` 활동을 남긴다. **달성한 뒤에는 다시 세지 않는다**(되돌려도 고정). 조회 API는 저장값만 읽는다. 참여 취소는 달성 전·종료 전에만 되고 행을 지운다 | challenges N:M users | F-25 |
-| teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 팀장이 탈퇴하면 팀을 지운다 | users(팀장) 1:N | F-20a |
-| team_members | 팀 멤버 PK `(team_id, user_id)`, 역할 `OWNER`·`MEMBER`(역할의 정본, 팀당 OWNER 1명·위임 없음), 가입 시각. 팀당 10명·1인 5팀은 서비스가 `teams` 행 잠금 후 센다. 팀 삭제·회원 탈퇴 시 지워진다(FK CASCADE·탈퇴 정리, V8). 팀원에게 보이는 내 퀴즈 결과 수준 `share_level`(자세히·합계만·숨김, 기본 합계만. 합계만이면 팀 합계에만 들어가고 개인 값은 본인에게만, 숨김이면 합계에서도 빠진다, V31) | teams N:M users | F-20a, WP-1 |
+| teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 초대 코드 만료 `invite_code_expires_at`(만들거나 다시 만든 뒤 7일, 지나면 가입 400 `TEAM_017`, V38). 팀장이 떠나거나 탈퇴하면 가장 먼저 가입한 팀원(같으면 회원 id 작은 쪽)에게 넘기고 혼자면 팀을 지운다 (WP-3) | users(팀장) 1:N | F-20a, WP-3 |
+| team_members | 팀 멤버 PK `(team_id, user_id)`, 역할 `OWNER`·`MEMBER`(역할의 정본, 팀당 OWNER 1명. 팀장 넘기기·떠날 때 위임은 WP-3), 가입 시각. 팀당 10명·1인 5팀은 서비스가 `teams` 행 잠금 후 센다. 팀 삭제·회원 탈퇴 시 지워진다(FK CASCADE·탈퇴 정리, V8). 팀원에게 보이는 내 퀴즈 결과 수준 `share_level`(자세히·합계만·숨김, 기본 합계만. 합계만이면 팀 합계에만 들어가고 개인 값은 본인에게만, 숨김이면 합계에서도 빠진다, V31) | teams N:M users | F-20a, WP-1 |
 | team_analyses | 팀 공유 분석 PK `(team_id, analysis_id)`, 공유 시각. 공유한 사람 = 분석 주인(`analyses.user_id`). 팀당 미삭제 10개(서비스가 `teams` 행 잠금 후 셈), 같은 분석을 여러 팀에 공유 가능. 공유받은 팀 멤버는 그 퀴즈만 풀 수 있다. soft delete된 분석은 지우지 않고 조회·권한에서 거른다. 팀 삭제·분석 삭제 시 CASCADE, 공유자가 팀을 떠나거나 탈퇴하면 서비스가 지운다 (V9) | teams N:M analyses | F-20b |
 | team_projects | 팀 프로젝트(T-1a): 팀장이 등록한 저장소. 정규화 주소(`projects.source_url`과 같은 규칙, UNIQUE `(team_id, source_url)`), 이름(주소 마지막 조각), 등록한 팀장. 팀당 3개(서비스가 `teams` 행 잠금 후 셈). 팀원은 이 주소로 각자 분석하고, 화면은 멤버마다 `projects.source_url`이 같은 내 프로젝트의 가장 최근 DONE 분석(기준 분석)과 자기 최근 풀이로 레이어별 이해도를 계산한다(저장하지 않음). 팀 삭제 시 CASCADE (V22) | teams 1:N | T-1a |
 | team_project_ownerships | 팀 프로젝트에서 멤버마다 담당 폴더 0~10개 PK `(team_project_id, user_id, position)`. 저장소 루트 기준 폴더 경로(앞뒤 공백·끝 `/` 정리, `..`·`\` 금지). 파일 경로가 같거나 `폴더/`로 시작하면 "내 담당", 아니면 "안 만든 부분". 팀을 떠나거나 회원 탈퇴하면 서비스가 지우고, 팀 프로젝트 삭제 시 CASCADE (V22) | team_projects·users N:M | T-1a |
@@ -606,6 +631,7 @@ erDiagram
 | V35 | `explanation_notes`(UK `(analysis_id, level, target_type, target_id, field)`, 분석 FK CASCADE), `explanation_reports`(UK `(user_id, analysis_id, level, target_type, target_id, field)`, 인덱스 `created_at`, 회원·분석 FK CASCADE) | WP-6 |
 | V36 | `analysis_flows`·`analysis_interviews`·`analysis_pitches`.`retry_count` INT(기본 0). FAILED 다시 시도마다 +1, 3회면 429 (A4·R24) | WP-2 |
 | V37 | `file_blobs`(PK `hash` CHAR(64), `content` MEDIUMTEXT) 새로 만들고 기존 원문을 옮김(같은 해시는 한 행), `analysis_files.content_hash`를 생성 열에서 일반 열로 바꾸고 `content`를 지운 뒤 `file_blobs` FK(RESTRICT) | WP-2 |
+| V38 | `signup_invites`(UK `code_hash`, 관리자 FK SET NULL)·`notification_mutes`(PK `(user_id, type)`, 회원 FK CASCADE) 새로 만듦, `users.signup_invite_id`(FK SET NULL)·`terms_version`·`terms_agreed_at`, `refresh_tokens.family_id`(기존 행 UUID, NOT NULL, 인덱스)·`rotated_at`, `teams.invite_code_expires_at`(기존 팀 적용 시각+7일, 기본값 `CURRENT_TIMESTAMP + 7일`) | WP-3 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

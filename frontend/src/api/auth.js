@@ -1,10 +1,42 @@
 import http from '@/api/http'
 
-// 회원가입(F-01), 로그인·재발급·로그아웃(F-02). Refresh 토큰은 HttpOnly 쿠키라 JS에서 다루지 않는다.
+// 회원가입(F-01), 로그인·재발급·로그아웃(F-02), 가입 설정·비밀번호 변경·모든 기기 로그아웃(WP-3).
+// Refresh 토큰은 HttpOnly 쿠키라 JS에서 다루지 않는다.
 
-/** @returns {Promise<{ id: number }>} */
-export function signup({ email, password, nickname, level }) {
-  return http.post('/auth/signup', { email, password, nickname, level }).then((res) => res.data)
+/**
+ * 가입 화면 설정 (WP-3 AC5). termsVersion은 가입 요청에 그대로 보낸다.
+ * @returns {Promise<{ inviteRequired: boolean, termsVersion: string }>}
+ */
+export function fetchSignupOptions() {
+  return http.get('/auth/signup-options').then((res) => res.data)
+}
+
+/**
+ * 400 COMMON_400(검증·동의·고지 버전), 400 USER_004(초대 코드, details.inviteCode), 409 USER_409.
+ * @returns {Promise<{ id: number }>}
+ */
+export function signup({
+  email,
+  password,
+  nickname,
+  level,
+  inviteCode,
+  agreeTerms,
+  ageOver14,
+  termsVersion,
+}) {
+  return http
+    .post('/auth/signup', {
+      email,
+      password,
+      nickname,
+      level,
+      inviteCode,
+      agreeTerms,
+      ageOver14,
+      termsVersion,
+    })
+    .then((res) => res.data)
 }
 
 /** @returns {Promise<{ accessToken: string, expiresIn: number, user: object }>} */
@@ -19,4 +51,17 @@ export function refresh() {
 
 export function logout() {
   return http.post('/auth/logout')
+}
+
+/**
+ * 비밀번호 변경 (WP-3 AC17). 성공하면 로그인과 같은 형식으로 새 토큰을 주고 다른 기기의 Refresh 토큰은 폐기된다.
+ * 호출한 쪽이 auth store의 setSession으로 새 세션을 넣는다. 400 USER_001(details.currentPassword)·COMMON_400, 403 USER_005.
+ */
+export function changePassword({ currentPassword, newPassword }) {
+  return http.post('/auth/password', { currentPassword, newPassword }).then((res) => res.data)
+}
+
+/** 모든 기기에서 로그아웃 (WP-3 AC18, 204). 호출한 쪽이 auth store를 비우고 로그인 화면으로 보낸다. */
+export function logoutAll() {
+  return http.post('/auth/logout-all').then(() => undefined)
 }

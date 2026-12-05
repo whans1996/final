@@ -27,6 +27,8 @@ class ProdProfileApiTest extends IntegrationTestBase {
         // WP-2 AC9: prod는 GitHub 토큰이 있어야 하고 mock LLM은 로컬 compose 연습 예외로만 뜬다
         registry.add("analysis.fetch.github-token", () -> "test-github-token");
         registry.add("app.deploy.allow-mock-llm", () -> "true");
+        // WP-3 AC5: prod는 초대 코드를 끌 수 없다 (IntegrationTestBase는 끈다)
+        registry.add("app.signup.invite-required", () -> "true");
     }
 
     @Autowired Environment env;

@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> VibeNote API v1 · 엔드포인트 98개 · 스키마 138개
+> VibeNote API v1 · 엔드포인트 147개 · 스키마 215개
 
 ## 공통 규칙
 
@@ -12,22 +12,6 @@
 
 ## 엔드포인트 목록
 
-### 관리자
-
-| 메서드 | URL | 요약 | 권한 |
-|---|---|---|---|
-| `GET` | /api/admin/challenges | 관리자 챌린지 목록 | ADMIN |
-| `POST` | /api/admin/challenges | 챌린지 등록 | ADMIN |
-| `GET` | /api/admin/challenges/{id} | 관리자 챌린지 상세 | ADMIN |
-| `PUT` | /api/admin/challenges/{id} | 챌린지 수정 | ADMIN |
-| `DELETE` | /api/admin/challenges/{id} | 챌린지 삭제 | ADMIN |
-| `GET` | /api/admin/concepts | 관리자 카드 목록 | ADMIN |
-| `POST` | /api/admin/concepts | 카드 생성 | ADMIN |
-| `GET` | /api/admin/concepts/status-counts | 상태별 카드 수 | ADMIN |
-| `GET` | /api/admin/concepts/{id} | 관리자 카드 상세 | ADMIN |
-| `PUT` | /api/admin/concepts/{id} | 카드 수정·검수 | ADMIN |
-| `DELETE` | /api/admin/concepts/{id} | 초안 삭제 | ADMIN |
-
 ### 회원
 
 | 메서드 | URL | 요약 | 권한 |
@@ -35,6 +19,10 @@
 | `GET` | /api/users/me | 내 프로필 조회 | 로그인 |
 | `PATCH` | /api/users/me | 내 프로필 수정 | 로그인 |
 | `DELETE` | /api/users/me | 회원 탈퇴 | 로그인 |
+| `GET` | /api/users/me/learning-summary | 내 학습 현황·이어서 학습 | 로그인 |
+| `GET` | /api/users/me/ncs-progress | 내 능력단위별 학습 진척 | 로그인 |
+| `GET` | /api/users/me/notification-settings | 내 알림 설정 | 로그인 |
+| `PUT` | /api/users/me/notification-settings | 알림 종류 켜기·끄기 | 로그인 |
 | `GET` | /api/users/{id} | 공개 프로필 조회 | 공개 |
 | `GET` | /api/users/{id}/stats | 학습 통계 | 공개 |
 
@@ -52,14 +40,14 @@
 | `PUT` | /api/posts/{postId}/comments/{commentId} | 댓글 수정 | 로그인 |
 | `DELETE` | /api/posts/{postId}/comments/{commentId} | 댓글 삭제 | 로그인 |
 
-### 인증
+### 알림
 
 | 메서드 | URL | 요약 | 권한 |
 |---|---|---|---|
-| `POST` | /api/auth/login | 로그인 | 공개 |
-| `POST` | /api/auth/logout | 로그아웃 | 공개 |
-| `POST` | /api/auth/refresh | 토큰 재발급 | 공개 |
-| `POST` | /api/auth/signup | 회원가입 | 공개 |
+| `GET` | /api/notifications | 내 알림 목록 | 로그인 |
+| `PATCH` | /api/notifications/read-all | 모두 읽음 | 로그인 |
+| `GET` | /api/notifications/unread-count | 안 읽은 알림 수 | 로그인 |
+| `PATCH` | /api/notifications/{id}/read | 알림 읽음 | 로그인 |
 
 ### 분석
 
@@ -67,24 +55,45 @@
 |---|---|---|---|
 | `GET` | /api/analyses | 내 분석 목록 | 로그인 |
 | `POST` | /api/analyses | 분석 요청 (ZIP·저장소 URL) | 로그인 |
-| `GET` | /api/analyses/{id} | 분석 상세 | 로그인 |
+| `GET` | /api/analyses/{id} | 분석 상세 | 공개 |
 | `PATCH` | /api/analyses/{id} | 분석 제목·메모 수정 | 로그인 |
 | `DELETE` | /api/analyses/{id} | 분석 삭제 | 로그인 |
-| `GET` | /api/analyses/{id}/concepts | 분석의 개념 카드 | 로그인 |
-| `GET` | /api/analyses/{id}/files | 분석 파일 목록 | 로그인 |
-| `GET` | /api/analyses/{id}/files/{fileId} | 분석 파일 하나 | 로그인 |
-| `GET` | /api/analyses/{id}/flows | 실행 흐름 목록 | 로그인 |
+| `GET` | /api/analyses/{id}/changes | 이번 버전에서 바뀐 부분 | 로그인 |
+| `GET` | /api/analyses/{id}/concepts | 분석의 개념 카드 | 공개 |
+| `PUT` | /api/analyses/{id}/explanation-notes | 설명 문단 고치기·메모 | 로그인 |
+| `DELETE` | /api/analyses/{id}/explanation-notes | 설명 문단 고친 글·메모 지우기 | 로그인 |
+| `POST` | /api/analyses/{id}/explanation-reports | 설명 문단 "틀렸어요" 신고 | 로그인 |
+| `GET` | /api/analyses/{id}/explanations | 한 수준의 설명 | 공개 |
+| `GET` | /api/analyses/{id}/files | 분석 파일 목록 | 공개 |
+| `GET` | /api/analyses/{id}/files/{fileId} | 분석 파일 하나 | 공개 |
+| `POST` | /api/analyses/{id}/files/{fileId}/explanation | 파일 설명 요청 (요청 시 설명) | 로그인 |
+| `GET` | /api/analyses/{id}/flows | 실행 흐름 목록 | 공개 |
 | `POST` | /api/analyses/{id}/flows | 실행 흐름 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/interview | 면접 예상 질문 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/interview | 면접 예상 질문 요청 | 로그인 |
+| `GET` | /api/analyses/{id}/levels | 분석의 수준별 설명 상태 | 공개 |
+| `POST` | /api/analyses/{id}/levels/{level} | 다른 수준 설명 요청 (수준 전환) | 로그인 |
+| `DELETE` | /api/analyses/{id}/levels/{level} | 수준 설명 작업 취소 | 로그인 |
+| `GET` | /api/analyses/{id}/pitch | 프로젝트 소개 자료 조회 | 로그인 |
+| `POST` | /api/analyses/{id}/pitch | 프로젝트 소개 자료 요청 | 로그인 |
+| `GET` | /api/analyses/{id}/portfolio | 포트폴리오 Markdown 내보내기 | 로그인 |
 | `POST` | /api/analyses/{id}/rerun | 실패한 저장소 분석 재실행 | 로그인 |
+| `GET` | /api/analyses/{id}/share-links | 비밀 링크 목록 | 로그인 |
+| `POST` | /api/analyses/{id}/share-links | 비밀 링크 만들기 | 로그인 |
+| `DELETE` | /api/analyses/{id}/share-links/{linkId} | 비밀 링크 취소 | 로그인 |
 | `GET` | /api/analyses/{id}/status | 분석 진행 상태 | 로그인 |
-| `GET` | /api/analyses/{id}/structure | 구조 그래프 | 로그인 |
+| `GET` | /api/analyses/{id}/structure | 구조 그래프 | 공개 |
 | `PATCH` | /api/analyses/{id}/visibility | 분석 공개 설정 | 로그인 |
+| `GET` | /api/analyses/{id}/visibility/preview | 공개 전 미리보기 | 로그인 |
+| `GET` | /api/interview-answers/{answerId} | 면접 답·피드백 조회 | 로그인 |
+| `POST` | /api/interview-answers/{answerId}/retry | 면접 답 피드백 다시 시도 | 로그인 |
+| `POST` | /api/interview-questions/{questionId}/answers | 면접 답 보내기 | 로그인 |
 | `GET` | /api/projects | 내 프로젝트 목록 | 로그인 |
 | `GET` | /api/projects/{id} | 프로젝트 상세 | 로그인 |
 | `PATCH` | /api/projects/{id} | 프로젝트 이름 바꾸기 | 로그인 |
 | `GET` | /api/projects/{id}/latest-commit | 새 커밋 배지 | 로그인 |
+| `GET` | /api/share-links/current | 비밀 링크 확인 | 공개 |
+| `GET` | /api/users/me/ai-usage | 오늘 AI 사용량 | 로그인 |
 
 ### 복습 계획
 
@@ -92,6 +101,7 @@
 |---|---|---|---|
 | `GET` | /api/review-plans | 복습 계획 조회 | 로그인 |
 | `POST` | /api/review-plans | 복습 계획 직접 추가 | 로그인 |
+| `POST` | /api/review-plans/ncs-units/{code} | 능력단위로 복습 담기 | 로그인 |
 | `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림 | 로그인 |
 | `DELETE` | /api/review-plans/{id} | 복습 계획 삭제 | 로그인 |
 
@@ -124,7 +134,72 @@
 | `POST` | /api/concepts/{conceptId}/wish | 카드 찜 | 로그인 |
 | `DELETE` | /api/concepts/{conceptId}/wish | 카드 찜 해제 | 로그인 |
 | `GET` | /api/concepts/{id} | 개념 카드 상세 | 공개 |
+| `GET` | /api/ncs-units | NCS 능력단위 목록 | 공개 |
+| `GET` | /api/ncs-units/{code} | NCS 능력단위 상세 | 공개 |
 | `GET` | /api/users/{userId}/wishes | 회원의 찜 목록 | 공개 |
+
+### 인증
+
+| 메서드 | URL | 요약 | 권한 |
+|---|---|---|---|
+| `POST` | /api/auth/login | 로그인 | 공개 |
+| `POST` | /api/auth/logout | 로그아웃 | 공개 |
+| `POST` | /api/auth/logout-all | 모든 기기에서 로그아웃 | 로그인 |
+| `POST` | /api/auth/password | 비밀번호 변경 | 로그인 |
+| `POST` | /api/auth/refresh | 토큰 재발급 | 공개 |
+| `POST` | /api/auth/signup | 회원가입 | 공개 |
+| `GET` | /api/auth/signup-options | 가입 화면 설정 | 공개 |
+
+### 팀
+
+| 메서드 | URL | 요약 | 권한 |
+|---|---|---|---|
+| `POST` | /api/teams | 팀 만들기 | 로그인 |
+| `POST` | /api/teams/join | 초대 코드로 가입 | 로그인 |
+| `GET` | /api/teams/{id} | 팀 상세 | 로그인 |
+| `PUT` | /api/teams/{id} | 팀 정보 수정 (팀장) | 로그인 |
+| `DELETE` | /api/teams/{id} | 팀 삭제 (팀장) | 로그인 |
+| `GET` | /api/teams/{id}/analyses | 팀 공유 분석 목록 | 로그인 |
+| `POST` | /api/teams/{id}/analyses | 팀에 분석 공유 | 로그인 |
+| `DELETE` | /api/teams/{id}/analyses/{analysisId} | 팀 분석 공유 해제 (공유한 사람·팀장) | 로그인 |
+| `GET` | /api/teams/{id}/analyses/{analysisId}/understanding | 팀 이해도 (모듈별·멤버별) | 로그인 |
+| `GET` | /api/teams/{id}/challenges | 팀 목표 목록 | 로그인 |
+| `POST` | /api/teams/{id}/challenges | 팀 목표 만들기 (팀장) | 로그인 |
+| `DELETE` | /api/teams/{id}/challenges/{challengeId} | 팀 목표 삭제 (팀장) | 로그인 |
+| `POST` | /api/teams/{id}/invite-code | 초대 코드 재발급 (팀장) | 로그인 |
+| `DELETE` | /api/teams/{id}/members/me | 팀 떠나기 | 로그인 |
+| `PUT` | /api/teams/{id}/members/me/share-level | 내 팀 공개 수준 바꾸기 | 로그인 |
+| `DELETE` | /api/teams/{id}/members/{userId} | 멤버 내보내기 (팀장) | 로그인 |
+| `PUT` | /api/teams/{id}/owner | 팀장 넘기기 (팀장) | 로그인 |
+| `GET` | /api/teams/{id}/projects | 팀 프로젝트 목록 | 로그인 |
+| `POST` | /api/teams/{id}/projects | 팀 프로젝트 등록 (팀장) | 로그인 |
+| `GET` | /api/teams/{id}/projects/{projectId} | 팀 프로젝트 상세·레이어별 이해도 | 로그인 |
+| `DELETE` | /api/teams/{id}/projects/{projectId} | 팀 프로젝트 삭제 (팀장) | 로그인 |
+| `PUT` | /api/teams/{id}/projects/{projectId}/ownership | 내 담당 폴더 바꾸기 | 로그인 |
+| `PUT` | /api/teams/{id}/projects/{projectId}/participation | 내 분석 연결 켜기 | 로그인 |
+| `DELETE` | /api/teams/{id}/projects/{projectId}/participation | 내 분석 연결 끄기 | 로그인 |
+| `GET` | /api/users/me/teams | 내 팀 목록 | 로그인 |
+
+### 관리자
+
+| 메서드 | URL | 요약 | 권한 |
+|---|---|---|---|
+| `GET` | /api/admin/challenges | 관리자 챌린지 목록 | ADMIN |
+| `POST` | /api/admin/challenges | 챌린지 등록 | ADMIN |
+| `GET` | /api/admin/challenges/{id} | 관리자 챌린지 상세 | ADMIN |
+| `PUT` | /api/admin/challenges/{id} | 챌린지 수정 | ADMIN |
+| `DELETE` | /api/admin/challenges/{id} | 챌린지 삭제 | ADMIN |
+| `GET` | /api/admin/concepts | 관리자 카드 목록 | ADMIN |
+| `POST` | /api/admin/concepts | 카드 생성 | ADMIN |
+| `GET` | /api/admin/concepts/status-counts | 상태별 카드 수 | ADMIN |
+| `GET` | /api/admin/concepts/{id} | 관리자 카드 상세 | ADMIN |
+| `PUT` | /api/admin/concepts/{id} | 카드 수정·검수 | ADMIN |
+| `DELETE` | /api/admin/concepts/{id} | 초안 삭제 | ADMIN |
+| `GET` | /api/admin/explanation-reports/stats | 설명 신고·수준 지표 | 로그인 |
+| `POST` | /api/admin/ncs-units/sync | NCS 능력단위 동기화 | ADMIN |
+| `GET` | /api/admin/signup-invites | 가입 초대 코드 목록 | ADMIN |
+| `POST` | /api/admin/signup-invites | 가입 초대 코드 만들기 | ADMIN |
+| `DELETE` | /api/admin/signup-invites/{id} | 가입 초대 코드 취소 | ADMIN |
 
 ### 챌린지
 
@@ -154,28 +229,2455 @@
 |---|---|---|---|
 | `GET` | /api/recommendations | 맞춤 추천 카드 조회 | 로그인 |
 
+## 엔드포인트 상세
+
+### 회원
+
+#### `GET` /api/users/me
+
+**내 프로필 조회** · 권한: 로그인
+
+email·role을 포함한 내 정보를 준다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [MyProfileResponse](#myprofileresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/users/me
+
+**내 프로필 수정** · 권한: 로그인
+
+닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.
+
+**요청 본문** (`application/json`, 필수): [UpdateProfileRequest](#updateprofilerequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 수정 성공. 수정된 내 프로필 | [MyProfileResponse](#myprofileresponse) |
+| 400 | 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 409 | 다른 회원이 쓰는 닉네임 (USER_409, details.nickname) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/users/me
+
+**회원 탈퇴** · 권한: 로그인
+
+현재 비밀번호를 확인한 뒤 비활성화(WITHDRAWN)하고 이메일·닉네임·소개를 마스킹한다. 모든 기기의 Refresh 토큰과 팔로우 관계, 팀 멤버 정보(팀장인 팀은 삭제)를 지우고, 작성한 글·댓글·리뷰와 퀴즈 기록은 남긴다. 같은 이메일로 다시 가입할 수 있다.
+
+**요청 본문** (`application/json`, 필수): [WithdrawRequest](#withdrawrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 탈퇴 성공 | - |
+| 400 | 비밀번호 누락 (COMMON_400) 또는 불일치 (USER_001), details.password | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료·이미 탈퇴 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | demo 프로필의 시연 계정 (USER_003) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/learning-summary
+
+**내 학습 현황·이어서 학습** · 권한: 로그인
+
+학습함·읽음 공개 카드 수, 오답 노트 문항 수, 퀴즈 정답률과 아직 풀지 않은 내 분석 퀴즈(최신순 3개, 전체 수)를 준다. 학습함: 그 카드 문항이 지금 열 수 있는 퀴즈에 있으면 푼 문항의 마지막 답이 모두 정답, 없으면 복습 완료나 정답 기록. 읽음: 문항이 있는데 복습 체크만 함 (L-1c).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [LearningSummaryResponse](#learningsummaryresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/ncs-progress
+
+**내 능력단위별 학습 진척** · 권한: 로그인
+
+내가 만난(학습함·읽음·퀴즈 필요인 공개 카드가 있는) NCS 능력단위마다 연결 공개 카드 수, 학습함·읽음 수, 오답 노트 문항 수, 진척(학습함 ÷ 연결 카드, %)을 준다. 진척 낮은 순, 같으면 오답 많은 순, 같으면 코드 순 (K-2b).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [NcsProgressResponse](#ncsprogressresponse)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/notification-settings
+
+**내 알림 설정** · 권한: 로그인
+
+모든 알림 종류와 받는지(기본 true)를 준다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [NotificationSettingsResponse](#notificationsettingsresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/users/me/notification-settings
+
+**알림 종류 켜기·끄기** · 권한: 로그인
+
+끄면 그 뒤로 그 종류 알림이 만들어지지 않는다. 이미 받은 알림은 그대로다. 바뀐 전체 목록을 준다.
+
+**요청 본문** (`application/json`, 필수): [UpdateNotificationSettingRequest](#updatenotificationsettingrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀜 | [NotificationSettingsResponse](#notificationsettingsresponse) |
+| 400 | 모르는 종류·enabled 없음 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/{id}
+
+**공개 프로필 조회** · 권한: 공개
+
+로그인 없이 볼 수 있다. email·role은 주지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [UserProfileResponse](#userprofileresponse) |
+| 404 | 없는 회원 또는 탈퇴 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/{id}/stats
+
+**학습 통계** · 권한: 공개
+
+완료한 분석 수(삭제 제외. 본인이 아니면 공개 분석만, WP-1 AC21), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [UserStatsResponse](#userstatsresponse) |
+| 404 | 없는 회원 또는 탈퇴 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+### 커뮤니티
+
+#### `GET` /api/posts
+
+**게시글 목록·검색** · 권한: 공개
+
+게시판 구분 없이 또는 한 게시판의 글을 최신순(작성 시각 내림차순)으로 페이지 조회한다. keyword는 제목·본문 부분 일치. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `boardType` | query | 선택 | string: QNA · REVIEW · FREE | 게시판 (QNA: 코드 이해 Q&A, REVIEW: 학습 후기, FREE: 자유). 없으면 전체 | `QNA` |
+| `keyword` | query | 선택 | string | 제목·본문 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시) (길이 0~50자) | `트랜잭션` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponsePostSummaryResponse](#pageresponsepostsummaryresponse) |
+| 400 | 게시판·검색어·페이지 값 오류 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/posts
+
+**게시글 작성** · 권한: 로그인
+
+게시판·제목(앞뒤 공백 제외 1~100자)·본문(1~5000자)으로 글을 쓴다. 내 공개 DONE 분석이나 공개 개념 카드 중 하나를 첨부할 수 있다. 팔로워 피드용 POST 활동을 함께 남긴다.
+
+**요청 본문** (`application/json`, 필수): [PostRequest](#postrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 작성 성공 | [PostIdResponse](#postidresponse) |
+| 400 | 검증 실패 (COMMON_400, details에 필드별 사유. 첨부 둘 다는 details.conceptId) 또는 첨부할 수 없는 분석 (POST_001)·카드 (POST_002) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/posts/{postId}
+
+**게시글 상세** · 권한: 공개
+
+조회수를 1 올리고 글을 돌려준다(작성자 본인도 오른다. countView=false면 올리지 않는다). 비로그인도 쓸 수 있고, 유효한 토큰이 있으면 분석 첨부의 볼 수 있는지 판단(내 분석)에 쓴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+| `countView` | query | 선택 | boolean | false면 조회수를 올리지 않고 지금 값을 돌려준다 (글 수정 화면이 글을 불러올 때, #209) (기본 `true`) | `true` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PostDetailResponse](#postdetailresponse) |
+| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/posts/{postId}
+
+**게시글 수정** · 권한: 로그인
+
+내 글의 게시판·제목·본문·첨부를 보낸 값으로 통째로 바꾼다(첨부를 없애려면 둘 다 null). 조회수·작성 시각은 그대로다. 검증은 작성과 같고, 글 존재(404)·작성자(403)를 먼저 본다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+
+**요청 본문** (`application/json`, 필수): [PostRequest](#postrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 수정 성공 | [PostDetailResponse](#postdetailresponse) |
+| 400 | 검증 실패 (COMMON_400) 또는 첨부할 수 없는 분석 (POST_001)·카드 (POST_002) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 글 (POST_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/posts/{postId}
+
+**게시글 삭제** · 권한: 로그인
+
+내 글과 그 댓글을 지운다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 글 (POST_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/posts/{postId}/comments
+
+**댓글 목록** · 권한: 공개
+
+한 글의 댓글 중 가장 최근 200개를 오래된순(작성 시각, id 오름차순)으로 돌려준다. total은 전체 댓글 수. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [CommentListResponse](#commentlistresponse) |
+| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/posts/{postId}/comments
+
+**댓글 작성** · 권한: 로그인
+
+글에 댓글(앞뒤 공백 제외 1~500자)을 쓴다. 남의 글·자기 글 모두 쓸 수 있고, 피드 활동은 남기지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+
+**요청 본문** (`application/json`, 필수): [CommentRequest](#commentrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 작성 성공 | [CommentResponse](#commentresponse) |
+| 400 | 검증 실패 (COMMON_400, details.content) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/posts/{postId}/comments/{commentId}
+
+**댓글 수정** · 권한: 로그인
+
+내 댓글의 내용을 바꾼다. 같은 내용이면 바꾸지 않는다(edited 유지). 글(404) → 댓글(404) → 작성자(403)를 본 뒤 내용을 검증한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+| `commentId` | path | 필수 | integer(int64) | 댓글 ID | `101` |
+
+**요청 본문** (`application/json`, 필수): [CommentRequest](#commentrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 수정 성공 | [CommentResponse](#commentresponse) |
+| 400 | 검증 실패 (COMMON_400, details.content) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 댓글 (POST_004, 글 작성자여도) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) 또는 없는 댓글·그 글의 댓글이 아님 (POST_003) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/posts/{postId}/comments/{commentId}
+
+**댓글 삭제** · 권한: 로그인
+
+내 댓글을 지운다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
+| `commentId` | path | 필수 | integer(int64) | 댓글 ID | `101` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 댓글 (POST_004, 글 작성자여도) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) 또는 없는 댓글·그 글의 댓글이 아님 (POST_003) | [ErrorResponse](#errorresponse) |
+
+### 알림
+
+#### `GET` /api/notifications
+
+**내 알림 목록** · 권한: 로그인
+
+내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseNotificationResponse](#pageresponsenotificationresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/notifications/read-all
+
+**모두 읽음** · 권한: 로그인
+
+내 안 읽은 알림을 모두 읽음으로 바꾼다. 없어도 204다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 읽음 처리 | - |
+| 401 | 로그인 필요, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/notifications/unread-count
+
+**안 읽은 알림 수** · 권한: 로그인
+
+헤더 종 배지에 쓰는 안 읽은 알림 수.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [UnreadCountResponse](#unreadcountresponse) |
+| 401 | 로그인 필요, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/notifications/{id}/read
+
+**알림 읽음** · 권한: 로그인
+
+알림 하나를 읽음으로 바꾼다. 이미 읽었으면 그대로 204(멱등)다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 알림 ID | `41` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 읽음 처리 | - |
+| 401 | 로그인 필요, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 남의 알림 (NOTIFICATION_404) | [ErrorResponse](#errorresponse) |
+
+### 분석
+
+#### `GET` /api/analyses
+
+**내 분석 목록** · 권한: 로그인
+
+삭제하지 않은 내 분석을 요청 시각 최신순으로 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseAnalysisSummaryResponse](#pageresponseanalysissummaryresponse) |
+| 400 | page·size 범위 밖 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses
+
+**분석 요청 (ZIP·저장소 URL)** · 권한: 로그인
+
+ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourceUrl) 중 하나를 접수하고 바로 202를 준다. 저장소는 기본 브랜치 아카이브를 백그라운드 FETCHING 단계에서 받는다. 코드 수집·필터·선별은 백그라운드에서 진행되며 상태는 /api/analyses/{id}/status로 확인한다. 하루(Asia/Seoul) 5회까지(ZIP·URL 합산)이며 FAILED는 세지 않는다.
+
+**요청 본문** (`multipart/form-data`, 선택): object
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `consent` | string: true | 선택 | SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다 | - |
+| `file` | string(binary) | 선택 | 프로젝트 ZIP (.zip, 10MB 이하). sourceUrl과 둘 중 하나만 보낸다 | - |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 선택 | 분석 수준. 생략하면 내 프로필 수준 | - |
+| `projectId` | string | 선택 | 붙일 내 프로젝트 ID (P-1a). 없으면 저장소는 같은 주소의 내 프로젝트(없으면 새로), ZIP은 새 프로젝트에 붙는다. 저장소 프로젝트에는 같은 주소만, ZIP 프로젝트에는 ZIP만 보낼 수 있다 | `12` |
+| `sourceUrl` | string | 선택 | 공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이). file과 둘 중 하나만 보낸다 (길이 ~500자) | `https://github.com/octo/todo-app` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 | [CreateAnalysisResponse](#createanalysisresponse) |
+| 400 | 검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | projectId가 없거나 남의 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
+| 413 | 업로드 10MB 초과 (COMMON_413) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}
+
+**분석 상세** · 권한: 공개
+
+내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면 overview가 null이다. 남의 분석이면 mine = false, memo = null. 비회원(토큰 없음)도 공개 분석을 본다 (WP-1 AC4). LLM을 부르지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisDetailResponse](#analysisdetailresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/analyses/{id}
+
+**분석 제목·메모 수정** · 권한: 로그인
+
+내 분석의 제목(100자)·메모(1000자)를 보낸 값으로 바꾼다 (누락·빈 문자열은 null). 진행 중이어도 되고 파이프라인에는 영향이 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [UpdateAnalysisRequest](#updateanalysisrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 수정됨 (바뀐 상세) | [AnalysisDetailResponse](#analysisdetailresponse) |
+| 400 | 제목 100자·메모 1000자 초과 (COMMON_400, details.title·memo) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/analyses/{id}
+
+**분석 삭제** · 권한: 로그인
+
+끝난(DONE·FAILED) 내 분석을 지운다. 파일·실행 흐름·개념 연결은 지우고 퀴즈 풀이 기록과 일일 한도 집계는 남긴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제됨 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석(공개여도), 이미 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 진행 중(FETCHING~QUIZ)인 분석 (ANALYSIS_005) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/changes
+
+**이번 버전에서 바뀐 부분** · 권한: 로그인
+
+내 DONE 분석을 같은 프로젝트·같은 수준의 이전 분석(기준)과 비교한 결과. 새·바뀐 파일, 지워진 경로, 이어받은 설명 수, 이번 버전에서 새로 연결된 개념 카드를 준다. 기준이 없으면 base는 null이고 목록은 비어 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisChangesResponse](#analysischangesresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석(공개·팀 공유 포함), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (CHANGES_409) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/concepts
+
+**분석의 개념 카드** · 권한: 공개
+
+내 분석 또는 공개·완료된 남의 분석의 코드에 쓰인 공개 개념 카드와 위치(파일·줄·맥락). 검수 전 AI 초안은 수(pendingCount)만 준다. 추출 전이거나 연결이 없으면 빈 목록이다. LLM을 부르지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/analyses/{id}/explanation-notes
+
+**설명 문단 고치기·메모** · 권한: 로그인
+
+주인이 한 수준의 문단 하나를 고치거나 메모를 단다. 고친 글은 누구에게나 "작성자 수정"으로 보이고 AI 원문은 aiText로 남는다. 메모는 주인에게만 보인다. text·memo가 null이면 그것을 지우고, 둘 다 null이면 행을 지운다. 원본 설명 행은 바뀌지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ExplanationNoteRequest](#explanationnoterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장한 문단 | [ExplanationParagraph](#explanationparagraph) |
+| 400 | level·targetType·field 형식, text 1~2,000자·memo 1~500자가 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
+| 404 | 주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/analyses/{id}/explanation-notes
+
+**설명 문단 고친 글·메모 지우기** · 권한: 로그인
+
+고친 글과 메모를 모두 지워 AI 원문으로 되돌린다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `level` | query | 필수 | string: BEGINNER · JUNIOR · SENIOR | 수준 | `SENIOR` |
+| `targetType` | query | 필수 | string: OVERVIEW · FILE · FLOW | 문단 단위 종류 | `FILE` |
+| `targetId` | query | 필수 | integer(int64) | OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID | `12` |
+| `field` | query | 필수 | string | 문단 이름 | `summary` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 지움 | - |
+| 400 | level·targetType·field 형식이 틀림 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
+| 404 | 주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/explanation-reports
+
+**설명 문단 "틀렸어요" 신고** · 권한: 로그인
+
+분석을 볼 수 있는 로그인 회원이 문단 하나를 신고한다. 같은 문단을 다시 신고하면 행은 하나이고 이유만 바뀐다. 관리자 수준 지표(F4)에 쓰인다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 로그인 회원이 링크로 본 비공개 분석도 신고할 수 있다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ExplanationReportRequest](#explanationreportrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장한 신고 | [ExplanationReportResponse](#explanationreportresponse) |
+| 400 | level·targetType·field·reason 형식이 틀림 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (비밀 링크만으로는 신고할 수 없음) | [ErrorResponse](#errorresponse) |
+| 404 | 볼 수 없는 분석 (ANALYSIS_404), 그 수준에 없거나 볼 수 없는 문단 (ANALYSIS_018) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/explanations
+
+**한 수준의 설명** · 권한: 공개
+
+그 수준에서 만든 개요·파일·흐름 설명만 준다. level을 빼거나 원래 수준이면 분석 때 만든 설명을 같은 모양으로 준다. 작업이 없는 수준이면 status NONE과 빈 목록이다. 남·비회원·링크 열람자에게는 선별 파일만 준다. 개요의 techStack·apis는 수준과 무관하므로 분석 상세 응답 값을 쓴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `level` | query | 선택 | string: BEGINNER · JUNIOR · SENIOR | 수준. 빼면 원래 수준 | `SENIOR` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ExplanationsResponse](#explanationsresponse) |
+| 400 | level 값이 틀림 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/files
+
+**분석 파일 목록** · 권한: 공개
+
+내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 선별 밖 목록은 주인에게만 주고 남·비회원은 빈 배열이다 (WP-1 AC3). 코드 내용은 단건 조회에서 받는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `selected` | query | 선택 | boolean | true(기본)면 선별 파일, false면 선별 밖 파일 (F-28b) (기본 `true`) | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 (파일 저장 전이면 빈 배열) | [AnalysisFileSummaryResponse](#analysisfilesummaryresponse)[] |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/files/{fileId}
+
+**분석 파일 하나** · 권한: 공개
+
+내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일은 주인만 열 수 있고 남·비회원은 ANALYSIS_001이다 (F-28b, WP-1 AC3). 키·비밀 설정값은 [REDACTED]로 가려져 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `fileId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisFileResponse](#analysisfileresponse) |
+| 404 | 없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님·남에게 선별 밖 파일 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/files/{fileId}/explanation
+
+**파일 설명 요청 (요청 시 설명)** · 권한: 로그인
+
+내 DONE 분석에서 설명이 없는 파일(선별 밖 또는 분석 때 설명 실패) 하나를 AI로 설명한다 (F-28b). 202와 PENDING인 파일을 바로 주고, 설명은 백그라운드에서 만든다. 파일 단건 조회로 explainStatus가 DONE·FAILED가 될 때까지 확인한다. 이미 PENDING이면 다시 세지 않고 지금 상태를 준다. 하루(Asia/Seoul) 20회이며 FAILED는 세지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `fileId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (explainStatus PENDING) | [AnalysisFileResponse](#analysisfileresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석·삭제된 분석·남의 분석(공개여도) (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_009), 이미 설명이 있는 파일 (ANALYSIS_010) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 파일 설명 횟수 소진 (ANALYSIS_011) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/flows
+
+**실행 흐름 목록** · 권한: 공개
+
+내 분석 또는 공개·완료된 남의 분석의 흐름 전체(id 오름차순). DONE이 아니면 summary·steps는 null. 화면은 PENDING이 있으면 3초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 (흐름이 없으면 빈 배열) | [FlowResponse](#flowresponse)[] |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/flows
+
+**실행 흐름 요청** · 권한: 로그인
+
+개요 apis에서 고른 API(1~3개)의 실행 흐름 생성을 접수하고 바로 202와 이 분석의 흐름 전체를 준다. 생성은 백그라운드에서 진행되며 GET으로 확인한다. 이미 PENDING·DONE인 API는 다시 만들지 않고, FAILED면 다시 만든다. 분석당 FAILED가 아닌 흐름은 3개까지.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [CreateFlowsRequest](#createflowsrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (흐름 전체, 방금 요청한 것은 PENDING) | [FlowResponse](#flowresponse)[] |
+| 400 | endpoints 0개·4개 이상·중복·빈 값 (COMMON_400), 개요에 없는 API (ANALYSIS_002), 3개 초과 (ANALYSIS_003) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 아직 DONE이 아님 (ANALYSIS_409) | [ErrorResponse](#errorresponse) |
+| 429 | FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b). 요청 전체를 거절한다 | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/interview
+
+**면접 예상 질문 조회** · 권한: 로그인
+
+내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이 아니면 questions는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [InterviewResponse](#interviewresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/interview
+
+**면접 예상 질문 요청** · 권한: 로그인
+
+내 DONE 분석의 코드를 근거로 면접 예상 질문(5~12개) 생성을 접수하고 바로 202를 준다. 생성은 백그라운드에서 진행되며 GET으로 확인한다. 처음 만들기(NONE)·다시 시도(FAILED, 횟수 안 씀)·다시 만들기(DONE, 분석당 2회)를 상태로 고른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (status PENDING) | [InterviewResponse](#interviewresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님, 이미 만드는 중(PENDING), 피드백을 만드는 중인 답이 있음(I-1b) (INTERVIEW_409) | [ErrorResponse](#errorresponse) |
+| 429 | DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429), FAILED 다시 시도 3회를 모두 씀 (INTERVIEW_003, WP-2) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/levels
+
+**분석의 수준별 설명 상태** · 권한: 공개
+
+수준 3개(BEGINNER → JUNIOR → SENIOR)의 상태. 원래 수준은 ORIGINAL, 작업이 없으면 NONE. canRequest는 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true다. 분석 상세를 볼 수 있는 누구나(비회원·비밀 링크 포함) 본다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [LevelsResponse](#levelsresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/levels/{level}
+
+**다른 수준 설명 요청 (수준 전환)** · 권한: 로그인
+
+내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준을 다시 요청하면 빠진 단위만 만든다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `level` | path | 필수 | string: BEGINNER · JUNIOR · SENIOR | 만들 수준 | `SENIOR` |
+
+**요청 본문** (`application/json`, 선택): [LevelRequest](#levelrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (status PENDING) | [LevelRunResponse](#levelrunresponse) |
+| 400 | level 값이 틀림, focusFileId가 이 분석의 설명 있는 파일이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 이미 있거나 만드는 중 (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 분석 한도를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/analyses/{id}/levels/{level}
+
+**수준 설명 작업 취소** · 권한: 로그인
+
+PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고, 만든 단위가 0이면 한도에서 빠진다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `level` | path | 필수 | string: BEGINNER · JUNIOR · SENIOR | 취소할 수준 | `SENIOR` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 취소됨 | - |
+| 400 | level 값이 틀림 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 취소할 작업이 없음 (ANALYSIS_017) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/pitch
+
+**프로젝트 소개 자료 조회** · 권한: 로그인
+
+내 분석의 소개 자료. 요청한 적이 없으면 status NONE. DONE이 아니면 content는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PitchResponse](#pitchresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/pitch
+
+**프로젝트 소개 자료 요청** · 권한: 로그인
+
+내 DONE 분석의 코드를 근거로 30초·2분 소개 스크립트와 기술 선택 이유(2~6개, 근거 코드 포함) 생성을 접수하고 바로 202를 준다. 생성은 백그라운드에서 진행되며 GET으로 확인한다. 처음 만들기(NONE)·다시 시도(FAILED, 횟수 안 씀)·다시 만들기(DONE, 분석당 2회)를 상태로 고른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (status PENDING) | [PitchResponse](#pitchresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님, 이미 만드는 중(PENDING) (PITCH_409) | [ErrorResponse](#errorresponse) |
+| 429 | DONE 다시 만들기 횟수를 모두 씀 (PITCH_429), FAILED 다시 시도 3회를 모두 씀 (PITCH_002, WP-2) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/portfolio
+
+**포트폴리오 Markdown 내보내기** · 권한: 로그인
+
+내 분석의 요약·30초·2분 소개·기술 선택 이유(GitHub 저장소면 커밋 고정 링크)·구조·면접 예상 질문(DONE일 때)을 Markdown 파일로 준다. 소개 자료가 DONE이 아니면 409. LLM을 부르지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | Markdown 파일 (Content-Disposition attachment, filename*=UTF-8) | string (`text/markdown`) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 소개 자료가 DONE이 아님 (PITCH_001) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/rerun
+
+**실패한 저장소 분석 재실행** · 권한: 로그인
+
+FAILED로 끝난 내 저장소 URL 분석을 같은 주소·수준·제목·메모로 새 분석으로 다시 접수하고 202를 준다. 실패한 분석은 삭제된다(F-19 삭제와 같음). 새 분석은 비공개이고 오늘 요청 1회로 센다. ZIP 분석은 원본을 보관하지 않아 다시 올려야 한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 새 분석 접수됨 | [CreateAnalysisResponse](#createanalysisresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석(공개·팀 공유여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | ZIP 분석이거나 FAILED가 아닌 분석 (ANALYSIS_008) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/share-links
+
+**비밀 링크 목록** · 권한: 로그인
+
+내 분석의 비밀 링크를 만든 최신순으로 준다. 활성 링크는 모두, 만료·취소 링크는 최근 50개만 준다. 토큰·해시는 주지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 (없으면 빈 배열) | [ShareLinkResponse](#sharelinkresponse)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/share-links
+
+**비밀 링크 만들기** · 권한: 로그인
+
+내 DONE 분석(공개·비공개 무관)을 링크를 가진 사람만 보게 하는 비밀 링크를 만든다. 토큰 원문은 이 응답에서만 주고 서버는 SHA-256 해시만 저장한다. 링크를 가진 사람은 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 활성 링크는 분석당 5개까지.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [CreateShareLinkRequest](#createsharelinkrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 만듦 | [ShareLinkCreatedResponse](#sharelinkcreatedresponse) |
+| 400 | expiresInDays가 1·7·30이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_006), 활성 링크가 이미 5개 (ANALYSIS_012) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/analyses/{id}/share-links/{linkId}
+
+**비밀 링크 취소** · 권한: 로그인
+
+링크를 취소한다(REVOKED). 기록은 남는다. 이미 취소한 링크도 204다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `linkId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 취소함 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404), 이 분석의 링크가 아님 (ANALYSIS_013) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/status
+
+**분석 진행 상태** · 권한: 로그인
+
+내 분석 또는 공개·완료된 남의 분석의 단계·진행률·실패 사유·저장소 주소. 진행 화면이 2초마다 폴링한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisStatusResponse](#analysisstatusresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/structure
+
+**구조 그래프** · 권한: 공개
+
+선별 파일 사이의 의존 관계(Java 타입 참조·MyBatis XML·JS import·FE→API 호출)를 코드에서 확정한 것만 간선으로 준다. 확정하지 못한 연결은 사유와 함께 unresolved에 담는다. 요청 때 계산하며 DB에 저장하지 않는다(DONE 분석은 서버 메모리에 캐시). 파일이 없으면 세 배열이 비고, 개요가 없으면 FE→API 판정을 건너뛴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisStructureResponse](#analysisstructureresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 503 | 동시 계산 상한이 차서 기다려도 자리가 나지 않음 (ANALYSIS_007) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/analyses/{id}/visibility
+
+**분석 공개 설정** · 권한: 로그인
+
+공개하면 완료 때 기록된 피드 활동이 팔로워에게 보이고, 다른 회원이 읽기 전용으로 열람할 수 있다. 공개는 DONE일 때만 되고, 비공개는 상태와 관계없이 된다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [UpdateVisibilityRequest](#updatevisibilityrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀜 | [VisibilityResponse](#visibilityresponse) |
+| 400 | isPublic 누락·null (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE이 아닌 분석을 공개로 바꾸려 함 (ANALYSIS_006) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/visibility/preview
+
+**공개 전 미리보기** · 권한: 로그인
+
+내 DONE 분석을 공개하면 남·비회원에게 보일 선별 파일(경로·레이어·가린 값 수)과, 보이지 않는 선별 밖 파일 수를 준다 (WP-1 AC7). 공개 확인 창이 쓴다. LLM을 부르지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [VisibilityPreviewResponse](#visibilitypreviewresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE이 아닌 분석 (ANALYSIS_006) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/interview-answers/{answerId}
+
+**면접 답·피드백 조회** · 권한: 로그인
+
+내 답 하나와 AI 피드백. DONE이 아니면 feedback은 null. 화면은 PENDING이면 3초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `answerId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [InterviewAnswerResponse](#interviewanswerresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 답, 다른 회원의 답, 삭제된 분석의 답 (INTERVIEW_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/interview-answers/{answerId}/retry
+
+**면접 답 피드백 다시 시도** · 권한: 로그인
+
+FAILED 답의 피드백을 같은 답으로 다시 만든다. 202를 바로 주고 GET으로 확인한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `answerId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (status PENDING) | [InterviewAnswerResponse](#interviewanswerresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 답, 다른 회원의 답, 삭제된 분석의 답 (INTERVIEW_404) | [ErrorResponse](#errorresponse) |
+| 409 | FAILED가 아님, 질문을 다시 만드는 중, 그 질문에 피드백을 만드는 중인 다른 답이 있음 (INTERVIEW_001) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정 | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/interview-questions/{questionId}/answers
+
+**면접 답 보내기** · 권한: 로그인
+
+내 분석의 면접 질문에 답을 보내고 바로 202를 준다. AI 피드백(짚은·빠진 포인트, 개념 오류, 보완 방향)은 백그라운드에서 만들며 GET /api/interview-answers/{id}로 확인한다. 빠지거나 틀린 개념은 복습 계획에 자동으로 넣는다(사유 INTERVIEW).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `questionId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [InterviewAnswerRequest](#interviewanswerrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (status PENDING) | [InterviewAnswerResponse](#interviewanswerresponse) |
+| 400 | 답이 없거나 앞뒤 공백을 뗀 뒤 10자 미만·2,000자 초과 (COMMON_400, details.answer) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404) | [ErrorResponse](#errorresponse) |
+| 409 | 질문을 다시 만드는 중이거나 그 질문에 피드백을 만드는 중인 답이 있음 (INTERVIEW_001) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정 | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/projects
+
+**내 프로젝트 목록** · 권한: 로그인
+
+삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseProjectSummaryResponse](#pageresponseprojectsummaryresponse) |
+| 400 | page·size 범위 밖 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/projects/{id}
+
+**프로젝트 상세** · 권한: 로그인
+
+프로젝트 정보, 버전(번호 내림차순), 삭제하지 않은 분석(요청 최신순). 아직 버전이 없는 분석은 versionId가 null이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ProjectDetailResponse](#projectdetailresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/projects/{id}
+
+**프로젝트 이름 바꾸기** · 권한: 로그인
+
+분석의 제목은 바뀌지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [UpdateProjectRequest](#updateprojectrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀜 | [UpdateProjectResponse](#updateprojectresponse) |
+| 400 | 이름이 비었거나 100자 초과 (COMMON_400, details.name) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/projects/{id}/latest-commit
+
+**새 커밋 배지** · 권한: 로그인
+
+저장소 프로젝트의 기본 브랜치 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두 200이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [LatestCommitResponse](#latestcommitresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/share-links/current
+
+**비밀 링크 확인** · 권한: 공개
+
+X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비회원도 부른다. FE /shared 화면이 분석 화면으로 옮길 때 쓴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 원문 | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 열린 링크 | [ShareLinkCurrentResponse](#sharelinkcurrentresponse) |
+| 404 | 토큰 없음, 만료·취소된 링크, 볼 수 없는 분석(삭제·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/ai-usage
+
+**오늘 AI 사용량** · 권한: 로그인
+
+오늘(Asia/Seoul) 기능별 하루 한도·쓴 횟수·남은 횟수를 준다. 실패한 요청은 세지 않고 삭제한 분석은 센다. 시연 계정(설정 ai-limits.exempt-user-ids)은 한도가 ai-limits.exempt-limit이다. 횟수는 다음 날 0시에 다시 채워진다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AiUsageResponse](#aiusageresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+### 복습 계획
+
+#### `GET` /api/review-plans
+
+**복습 계획 조회** · 권한: 로그인
+
+기간(from~to, 생략하면 오늘부터 7일) 안의 내 계획과, 기간과 상관없이 오늘 이전 날짜의 TODO(밀린 복습). 공개되지 않은 카드의 계획은 뺀다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `from` | query | 선택 | string | 기간 시작 (YYYY-MM-DD, to와 함께) | `2026-11-20` |
+| `to` | query | 선택 | string | 기간 끝 (YYYY-MM-DD, from과 함께, from부터 30일 뒤까지) | `2026-11-26` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ReviewPlanListResponse](#reviewplanlistresponse) |
+| 400 | 날짜 형식 오류, 한쪽만 줌, from > to, 31일 초과 (COMMON_400, details에 from·to) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/review-plans
+
+**복습 계획 직접 추가** · 권한: 로그인
+
+공개 카드를 planDate(생략하면 내일)의 TODO로 넣는다 (reason MANUAL). 한 카드의 TODO는 하나만 둔다.
+
+**요청 본문** (`application/json`, 필수): [ReviewPlanCreateRequest](#reviewplancreaterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 추가 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
+| 400 | conceptId 없음·0 이하, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드, 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+| 409 | 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/review-plans/ncs-units/{code}
+
+**능력단위로 복습 담기** · 권한: 로그인
+
+NCS 능력단위에 연결된 공개 카드 중 학습함이 아니고 계획(그 카드의 TODO, 그 날짜의 계획)이 없는 카드를 내 수준 난이도 먼저, 그 안은 인기순으로 최대 5장 골라 그 날짜(생략하면 내일)의 TODO(reason NCS)로 넣는다. 건너뛴 수와 남은 수를 함께 준다. 다시 보내면 남은 카드를 이어서 담는다 (K-2b).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `code` | path | 필수 | string | - | - |
+
+**요청 본문** (`application/json`, 선택): [NcsPlanAddRequest](#ncsplanaddrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 담기 완료 (담을 카드가 없으면 added가 빈 목록) | [NcsPlanAddResponse](#ncsplanaddresponse) |
+| 400 | planDate가 오늘 이전이거나 오늘+365일 뒤 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료, 탈퇴한 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 능력단위 코드 (NCS_404) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/review-plans/{id}
+
+**복습 완료·되돌림** · 권한: 로그인
+
+DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ReviewPlanStatusRequest](#reviewplanstatusrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 변경 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
+| 400 | status 없음, TODO·DONE이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/review-plans/{id}
+
+**복습 계획 삭제** · 권한: 로그인
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+
+### 피드
+
+#### `GET` /api/feed
+
+**내 피드** · 권한: 로그인
+
+팔로우한 사람이 공개한 분석·남긴 리뷰·찜한 카드·쓴 글·챌린지 참여/달성을 활동 시각 최신순(같으면 활동 id 내림차순)으로 페이지 조회한다. 내 활동은 넣지 않는다. 대상을 지금 볼 수 없으면(비공개·삭제된 분석, 지운 리뷰·글·챌린지, 해제한 찜, 공개가 아닌 카드) 목록과 total에서 뺀다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseFeedItemResponse](#pageresponsefeeditemresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+### 팔로우
+
+#### `GET` /api/users/{id}/follow
+
+**팔로우 상태** · 권한: 공개
+
+회원의 팔로워·팔로잉 수와 로그인한 내가 팔로우 중인지 조회한다. 비로그인도 쓸 수 있고, 비로그인·내 프로필이면 following은 false다. 토큰이 깨졌거나 만료되면 비로그인과 같다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 회원 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [FollowStatusResponse](#followstatusresponse) |
+| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/users/{id}/follow
+
+**팔로우** · 권한: 로그인
+
+회원을 팔로우한다. 이미 팔로우 중이어도 200(멱등)이다. 수는 대상 회원 기준이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팔로우할 회원 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 팔로우 상태 | [FollowStatusResponse](#followstatusresponse) |
+| 400 | 자기 자신 (USER_002) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/users/{id}/follow
+
+**언팔로우** · 권한: 로그인
+
+팔로우를 푼다. 팔로우하지 않은 회원이어도 200(멱등)이다. 수는 대상 회원 기준이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 언팔로우할 회원 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 팔로우 상태 | [FollowStatusResponse](#followstatusresponse) |
+| 400 | 자기 자신 (USER_002) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/{id}/followers
+
+**팔로워 목록** · 권한: 공개
+
+회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 회원 ID | `7` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseFollowUserResponse](#pageresponsefollowuserresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/{id}/followings
+
+**팔로잉 목록** · 권한: 공개
+
+회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 회원 ID | `7` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseFollowUserResponse](#pageresponsefollowuserresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+### 개념 카드
+
+#### `GET` /api/concepts
+
+**개념 카드 목록·검색** · 권한: 공개
+
+공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `keyword` | query | 선택 | string | 이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시) (길이 0~50자) | `jwt` |
+| `category` | query | 선택 | string | 카테고리 (java, spring, web, security, mybatis, vue, database, javascript, tooling, typescript, react, cs). 없는 값이면 빈 목록 (길이 0~50자) | `security` |
+| `difficulty` | query | 선택 | string: BEGINNER · JUNIOR · SENIOR | 난이도 | `JUNIOR` |
+| `sort` | query | 선택 | string: POPULAR · LATEST · LEVEL_FIRST | 정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록, LEVEL_FIRST: 내 수준 난이도 카드 먼저 그 안은 인기순). 생략하면 로그인 회원은 LEVEL_FIRST, 비로그인은 POPULAR. 수준을 모르면 LEVEL_FIRST도 POPULAR로 정렬한다 | `LEVEL_FIRST` |
+| `ncsUnit` | query | 선택 | string | NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록 (길이 0~20자) | `2001020211_23v6` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseConceptSummaryResponse](#pageresponseconceptsummaryresponse) |
+| 400 | 검색 조건·페이지 값 오류 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{conceptId}/reviews
+
+**카드 리뷰 목록** · 권한: 공개
+
+공개 카드의 리뷰를 최신순(작성 시각 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseConceptReviewResponse](#pageresponseconceptreviewresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/concepts/{conceptId}/reviews
+
+**리뷰 작성** · 권한: 로그인
+
+별점(1~5)과 내용(앞뒤 공백 제외 1~200자)으로 리뷰를 쓴다. 카드당 한 번만 쓸 수 있고, 카드 평균 별점을 다시 계산해 함께 돌려준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**요청 본문** (`application/json`, 필수): [ConceptReviewRequest](#conceptreviewrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 작성 성공 | [ConceptReviewSaveResponse](#conceptreviewsaveresponse) |
+| 400 | 별점·내용 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 이 카드에 리뷰를 남김 (CONCEPT_409) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{conceptId}/reviews/me
+
+**내 리뷰 조회** · 권한: 로그인
+
+이 카드에 내가 쓴 리뷰. 없으면 204(본문 없음).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 내 리뷰 | [ConceptReviewResponse](#conceptreviewresponse) |
+| 204 | 이 카드에 쓴 리뷰가 없음 | - |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/concepts/{conceptId}/reviews/me
+
+**내 리뷰 수정** · 권한: 로그인
+
+내 리뷰의 별점·내용을 바꾼다. 작성 시각과 목록 순서는 그대로이고, 카드 평균 별점을 다시 계산해 돌려준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**요청 본문** (`application/json`, 필수): [ConceptReviewRequest](#conceptreviewrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 수정 성공 | [ConceptReviewSaveResponse](#conceptreviewsaveresponse) |
+| 400 | 별점·내용 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는·비공개 카드 (CONCEPT_404) 또는 작성한 리뷰가 없음 (CONCEPT_001) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/concepts/{conceptId}/reviews/me
+
+**내 리뷰 삭제** · 권한: 로그인
+
+내 리뷰를 지우고 다시 계산한 카드 평균 별점·리뷰 수를 돌려준다 (반올림된 평균을 화면이 다시 계산할 수 없어 200).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 삭제 성공 | [ConceptRatingResponse](#conceptratingresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는·비공개 카드 (CONCEPT_404) 또는 작성한 리뷰가 없음 (CONCEPT_001) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/concepts/{conceptId}/wish
+
+**카드 찜** · 권한: 로그인
+
+공개 카드를 찜한다. 이미 찜했어도 200(멱등)이다. 새로 찜하면 내일 복습 계획(reason WISH)에 넣어 보고, 넣었으면 reviewPlanDate로 그 날짜를 돌려준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 찜 상태 | [ConceptWishResponse](#conceptwishresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/concepts/{conceptId}/wish
+
+**카드 찜 해제** · 권한: 로그인
+
+찜을 푼다. 찜하지 않은 카드여도 200(멱등)이고 바뀐 찜 수를 돌려준다. 복습 계획은 지우지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 찜 상태 | [ConceptWishResponse](#conceptwishresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{id}
+
+**개념 카드 상세** · 권한: 공개
+
+공개(PUBLISHED) 카드의 본문·예제 코드·출처와 관련 카드(최대 4개)를 조회한다. 비로그인도 쓸 수 있고, 로그인하면 내 분석(삭제되지 않은 DONE)에서 이 개념이 등장한 위치(최신 10개)를 함께 받는다. 토큰이 깨졌거나 만료되면 비로그인과 같다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ConceptDetailResponse](#conceptdetailresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/ncs-units
+
+**NCS 능력단위 목록** · 권한: 공개
+
+공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `subClass` | query | 선택 | string | 세분류로 거르기 (없으면 전체) | `응용SW엔지니어링` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [NcsUnitSummaryResponse](#ncsunitsummaryresponse)[] |
+
+#### `GET` /api/ncs-units/{code}
+
+**NCS 능력단위 상세** · 권한: 공개
+
+능력단위의 정의·수준·분류 4단계·출처와 연결된 공개 카드 수를 조회한다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `code` | path | 필수 | string | NCS 능력단위 코드 | `2001020211_23v6` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [NcsUnitResponse](#ncsunitresponse) |
+| 404 | 없는 능력단위 코드 (NCS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/{userId}/wishes
+
+**회원의 찜 목록** · 권한: 공개
+
+회원이 찜한 공개(PUBLISHED) 카드를 찜한 시각 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `userId` | path | 필수 | integer(int64) | 회원 ID | `3` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseConceptSummaryResponse](#pageresponseconceptsummaryresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+
+### 인증
+
+#### `POST` /api/auth/login
+
+**로그인** · 권한: 공개
+
+Access 토큰과 회원 정보를 본문으로, Refresh 토큰을 HttpOnly 쿠키 refresh_token(Path=/api/auth, 14일)으로 준다.
+
+**요청 본문** (`application/json`, 필수): [LoginRequest](#loginrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 로그인 성공 | [LoginResponse](#loginresponse) |
+| 400 | 이메일·비밀번호 누락 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 이메일 없음·비밀번호 불일치·탈퇴 회원 (AUTH_001) | [ErrorResponse](#errorresponse) |
+| 429 | 같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/auth/logout
+
+**로그아웃** · 권한: 공개
+
+이 기기의 Refresh 토큰을 폐기하고 쿠키를 지운다. 쿠키가 없어도 204.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `refresh_token` | cookie | 선택 | string | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 로그아웃 완료 | - |
+| 429 | 같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/auth/logout-all
+
+**모든 기기에서 로그아웃** · 권한: 로그인
+
+이 회원의 모든 Refresh 토큰을 폐기하고 이 브라우저의 쿠키를 지운다. 다른 기기는 Access 토큰이 끝나면 로그아웃된다 (WP-3 AC18).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 로그아웃 완료 | - |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/auth/password
+
+**비밀번호 변경** · 권한: 로그인
+
+현재 비밀번호를 확인하고 바꾼다. 이 회원의 모든 Refresh 토큰을 폐기하고 새로 로그인한 것처럼 Access 토큰과 refresh_token 쿠키를 다시 준다. 다른 기기는 Access 토큰이 끝나면(최대 30분) 로그아웃된다 (WP-3 AC17).
+
+**요청 본문** (`application/json`, 필수): [ChangePasswordRequest](#changepasswordrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 변경 성공 | [LoginResponse](#loginresponse) |
+| 400 | 현재 비밀번호 틀림 (USER_001, details.currentPassword), 새 비밀번호가 규칙에 안 맞거나 현재와 같음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 시연 계정 (USER_005) | [ErrorResponse](#errorresponse) |
+| 429 | 같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, 10분에 5회) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/auth/refresh
+
+**토큰 재발급** · 권한: 공개
+
+refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 바꾼다(회전). 앱 시작 시 세션 복원에도 쓴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `refresh_token` | cookie | 선택 | string | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 재발급 성공 | [LoginResponse](#loginresponse) |
+| 401 | 쿠키 없음·무효·만료·이미 사용·탈퇴 회원 (AUTH_002). 만료·탈퇴면 쿠키를 지우고, 없거나 이미 회전된 토큰이면 다른 탭이 받은 새 쿠키를 지키려고 그대로 둔다 | [ErrorResponse](#errorresponse) |
+| 429 | 같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/auth/signup
+
+**회원가입** · 권한: 공개
+
+이메일·비밀번호·닉네임·학습 수준과 고지 동의·만 14세 확인·고지 버전, 필요하면 초대 코드로 가입한다. 로그인은 따로 호출한다. 초대 코드는 이메일·닉네임 중복보다 먼저 본다 (WP-3).
+
+**요청 본문** (`application/json`, 필수): [SignupRequest](#signuprequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 가입 성공 | [SignupResponse](#signupresponse) |
+| 400 | 검증 실패·동의 안 함·고지 버전 다름 (COMMON_400, details에 필드별 사유), 초대 코드 없음·틀림·만료·취소·소진 (USER_004, details.inviteCode) | [ErrorResponse](#errorresponse) |
+| 409 | 이메일 또는 닉네임 중복 (USER_409, details에 해당 필드) | [ErrorResponse](#errorresponse) |
+| 429 | 같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/auth/signup-options
+
+**가입 화면 설정** · 권한: 공개
+
+초대 코드가 필요한지와 지금 고지 버전을 준다 (WP-3 AC5). 가입 요청의 termsVersion으로 이 값을 보낸다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [SignupOptionsResponse](#signupoptionsresponse) |
+
 ### 팀
 
-| 메서드 | URL | 요약 | 권한 |
-|---|---|---|---|
-| `POST` | /api/teams | 팀 만들기 | 로그인 |
-| `POST` | /api/teams/join | 초대 코드로 가입 | 로그인 |
-| `GET` | /api/teams/{id} | 팀 상세 | 로그인 |
-| `PUT` | /api/teams/{id} | 팀 정보 수정 (팀장) | 로그인 |
-| `DELETE` | /api/teams/{id} | 팀 삭제 (팀장) | 로그인 |
-| `GET` | /api/teams/{id}/analyses | 팀 공유 분석 목록 | 로그인 |
-| `POST` | /api/teams/{id}/analyses | 팀에 분석 공유 | 로그인 |
-| `DELETE` | /api/teams/{id}/analyses/{analysisId} | 팀 분석 공유 해제 (공유한 사람·팀장) | 로그인 |
-| `GET` | /api/teams/{id}/analyses/{analysisId}/understanding | 팀 이해도 (모듈별·멤버별) | 로그인 |
-| `GET` | /api/teams/{id}/challenges | 팀 목표 목록 | 로그인 |
-| `POST` | /api/teams/{id}/challenges | 팀 목표 만들기 (팀장) | 로그인 |
-| `DELETE` | /api/teams/{id}/challenges/{challengeId} | 팀 목표 삭제 (팀장) | 로그인 |
-| `POST` | /api/teams/{id}/invite-code | 초대 코드 재발급 (팀장) | 로그인 |
-| `DELETE` | /api/teams/{id}/members/me | 팀 탈퇴 (팀원) | 로그인 |
-| `DELETE` | /api/teams/{id}/members/{userId} | 멤버 내보내기 (팀장) | 로그인 |
-| `GET` | /api/users/me/teams | 내 팀 목록 | 로그인 |
+#### `POST` /api/teams
 
-## 엔드포인트 상세
+**팀 만들기** · 권한: 로그인
+
+팀을 만들고 팀장이 된다. 초대 코드 8자를 함께 돌려준다.
+
+**요청 본문** (`application/json`, 필수): [TeamRequest](#teamrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 생성 성공 | [TeamCreatedResponse](#teamcreatedresponse) |
+| 400 | 이름·소개 형식 오류 (COMMON_400, details.name·description) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 5개 팀에 속함 (TEAM_003) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/join
+
+**초대 코드로 가입** · 권한: 로그인
+
+코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 팀당 10명, 1인당 5개 팀까지다. 코드는 만들거나 다시 만든 뒤 7일 동안 쓴다.
+
+**요청 본문** (`application/json`, 필수): [JoinTeamRequest](#jointeamrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 가입 성공 | [JoinTeamResponse](#jointeamresponse) |
+| 400 | 코드 없음·공백뿐 (COMMON_400, details.inviteCode), 만료된 코드 (TEAM_017) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 유효하지 않은 초대 코드 (TEAM_001) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 가입함 (TEAM_409), 팀 인원 가득 참 (TEAM_002), 이미 5개 팀에 속함 (TEAM_003) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}
+
+**팀 상세** · 권한: 로그인
+
+팀 정보와 멤버(팀장이 맨 앞, 나머지는 가입 순)를 준다. 초대 코드는 팀장에게만 값이 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamDetailResponse](#teamdetailresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}
+
+**팀 정보 수정 (팀장)** · 권한: 로그인
+
+이름·소개를 보낸 값으로 통째로 바꾼다. 검증은 팀장 확인 뒤에 한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [TeamRequest](#teamrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 수정 성공 | [TeamDetailResponse](#teamdetailresponse) |
+| 400 | 이름·소개 형식 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}
+
+**팀 삭제 (팀장)** · 권한: 로그인
+
+팀과 모든 멤버 정보를 지운다. 초대 코드도 무효가 된다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/analyses
+
+**팀 공유 분석 목록** · 권한: 로그인
+
+삭제되지 않은 공유 분석을 공유 최신순으로 전부 준다 (최대 10개). solvedMemberCount는 지금 멤버 중 푼 사람 수, myLastAttempt는 내 최근 풀이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamAnalysisResponse](#teamanalysisresponse)[] |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/{id}/analyses
+
+**팀에 분석 공유** · 권한: 로그인
+
+내 완료(DONE)·퀴즈 있는 분석을 팀에 공유한다. 팀원은 그 퀴즈만 풀 수 있다. 팀당 최대 10개.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [ShareTeamAnalysisRequest](#shareteamanalysisrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 공유 성공 | [TeamAnalysisSharedResponse](#teamanalysissharedresponse) |
+| 400 | analysisId 없음·1 미만 (COMMON_400, details.analysisId) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는·남의·삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE 아님·퀴즈 없음 (TEAM_009), 이미 공유 (TEAM_007), 공유 10개 (TEAM_008) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/analyses/{analysisId}
+
+**팀 분석 공유 해제 (공유한 사람·팀장)** · 권한: 로그인
+
+공유만 해제한다. 팀원의 풀이 기록은 남는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `analysisId` | path | 필수 | integer(int64) | 분석 ID | `42` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 해제 성공 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 공유한 사람도 팀장도 아님 (TEAM_010) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/analyses/{analysisId}/understanding
+
+**팀 이해도 (모듈별·멤버별)** · 권한: 로그인
+
+지금 멤버마다 가장 최근 풀이로 레이어(모듈)별 정답률과 멤버 × 모듈 결과를 준다. 모듈 = 문항 개념이 연결된 파일의 레이어(없으면 other).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `analysisId` | path | 필수 | integer(int64) | 분석 ID | `42` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamUnderstandingResponse](#teamunderstandingresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/challenges
+
+**팀 목표 목록** · 권한: 로그인
+
+진행 중(종료일 ASC) → 예정(시작일 ASC) → 종료(종료일 DESC), 같으면 목표 id DESC. 달성은 지금 멤버마다 기간 안 가장 최근 풀이로 조회할 때 계산한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `analysisId` | query | 선택 | integer(int64) | 이 분석의 목표만 (선택) | `42` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamChallengeResponse](#teamchallengeresponse)[] |
+| 400 | analysisId가 숫자가 아니거나 1 미만 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/{id}/challenges
+
+**팀 목표 만들기 (팀장)** · 권한: 로그인
+
+공유 분석 하나에 기간(Asia/Seoul 날짜, 양끝 포함, 최대 30일)과 목표 정답률을 정한다. 분석마다 끝나지 않은 목표는 하나, 팀당 목표는 최대 20개.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [CreateTeamChallengeRequest](#createteamchallengerequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 만들기 성공 | [TeamChallengeResponse](#teamchallengeresponse) |
+| 400 | analysisId·startDate·endDate·targetRate 오류, 시작일이 오늘 전이거나 오늘 + 365일 뒤, 종료일이 시작일 전, 30일 초과 (COMMON_400, 필드별 details) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
+| 409 | 끝나지 않은 목표가 이미 있음 (TEAM_011), 목표 20개 (TEAM_012) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/challenges/{challengeId}
+
+**팀 목표 삭제 (팀장)** · 권한: 로그인
+
+상태와 상관없이 지운다. 풀이 기록은 남는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `challengeId` | path | 필수 | integer(int64) | 목표 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는·다른 팀의·삭제된 분석의 목표 (TEAM_013) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/{id}/invite-code
+
+**초대 코드 재발급 (팀장)** · 권한: 로그인
+
+새 코드를 발급한다. 이전 코드로는 더 가입할 수 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 재발급 성공 | [InviteCodeResponse](#invitecoderesponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/members/me
+
+**팀 떠나기** · 권한: 로그인
+
+내 멤버 행을 지운다. 팀장이면 가장 먼저 가입한 팀원(같으면 회원 ID 작은 쪽, 팀 상세 nextOwnerId)이 팀장이 되고, 혼자면 팀을 지운다 (WP-3 AC13).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 떠남 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/members/me/share-level
+
+**내 팀 공개 수준 바꾸기** · 권한: 로그인
+
+팀원에게 보이는 내 퀴즈 결과 수준을 고른다 (WP-1 T1). DETAIL은 내 점수가 보이고, SUMMARY(기본)는 팀 합계에만 들어가고, HIDDEN은 합계에서도 빠진다. 닉네임·학습 수준·담당 폴더는 늘 보인다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [ShareLevelRequest](#sharelevelrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀜 | [ShareLevelResponse](#sharelevelresponse) |
+| 400 | shareLevel 없음·목록 밖 값 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/members/{userId}
+
+**멤버 내보내기 (팀장)** · 권한: 로그인
+
+팀원의 멤버 행을 지운다. 그 회원은 같은 코드로 다시 가입할 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `userId` | path | 필수 | integer(int64) | 내보낼 회원 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 내보내기 성공 | - |
+| 400 | 자기 자신 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 그 팀 멤버가 아님 (TEAM_005) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/owner
+
+**팀장 넘기기 (팀장)** · 권한: 로그인
+
+고른 팀원이 팀장이 되고 나는 팀원이 된다 (WP-3 AC12).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [TransferOwnerRequest](#transferownerrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 넘김 | - |
+| 400 | 자기 자신·userId 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 그 팀 멤버가 아님 (TEAM_005) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/projects
+
+**팀 프로젝트 목록** · 권한: 로그인
+
+등록 최신순으로 전부 준다 (최대 3개). analyzedMemberCount는 이 저장소의 완료 분석이 있는 지금 멤버 수다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamProjectSummaryResponse](#teamprojectsummaryresponse)[] |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/{id}/projects
+
+**팀 프로젝트 등록 (팀장)** · 권한: 로그인
+
+팀이 함께 만드는 저장소를 등록한다 (팀당 최대 3개). 주소는 분석 요청과 같은 규칙으로 검사하고 정규화해 저장한다. 팀원은 이 주소로 각자 분석을 요청한다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [CreateTeamProjectRequest](#createteamprojectrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 등록 성공 | [TeamProjectCreatedResponse](#teamprojectcreatedresponse) |
+| 400 | sourceUrl 없음·형식 오류 (COMMON_400, details.sourceUrl) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀원이 요청 (TEAM_403, 형식 검증보다 먼저) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 등록한 저장소 (TEAM_014), 팀 프로젝트 3개 (TEAM_015) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/projects/{projectId}
+
+**팀 프로젝트 상세·레이어별 이해도** · 권한: 로그인
+
+멤버마다 기준 분석(이 저장소의 가장 최근 DONE 분석)과 그 퀴즈에서 자기가 가장 최근에 푼 풀이로 레이어별 정답률을 모은다. 담당 폴더를 고른 멤버는 내 담당·안 만든 부분 정답을 나눠 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamProjectDetailResponse](#teamprojectdetailresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/projects/{projectId}
+
+**팀 프로젝트 삭제 (팀장)** · 권한: 로그인
+
+팀 프로젝트와 팀원의 담당 폴더를 지운다. 각자의 분석과 풀이 기록은 남는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 팀원이 요청 (TEAM_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/projects/{projectId}/ownership
+
+**내 담당 폴더 바꾸기** · 권한: 로그인
+
+보낸 목록으로 내 담당 폴더를 통째로 바꾼다 (0~10개, 빈 배열이면 모두 지움). 앞뒤 공백·끝 /를 지우고 겹치는 것은 처음 순서대로 하나만 남긴다. 다른 팀원의 담당 폴더는 바꿀 수 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**요청 본문** (`application/json`, 필수): [UpdateOwnershipRequest](#updateownershiprequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 성공 (정리한 결과) | [OwnershipResponse](#ownershipresponse) |
+| 400 | paths 없음, 11개 이상, 형식 오류 (COMMON_400, details.paths) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/projects/{projectId}/participation
+
+**내 분석 연결 켜기** · 권한: 로그인
+
+이 팀 프로젝트에 내 분석을 연결한다 (WP-1 V1, opt-in). 그때부터 이 저장소의 내 가장 최근 DONE 분석(비공개 포함)이 기준 분석이 되고, 그 수준·버전·퀴즈 결과가 내 팀 공개 수준대로 팀원에게 보인다. 이미 켜져 있어도 200이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 켜짐 | [TeamProjectParticipationResponse](#teamprojectparticipationresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/projects/{projectId}/participation
+
+**내 분석 연결 끄기** · 권한: 로그인
+
+이 팀 프로젝트에서 내 기준 분석을 뗀다 (WP-1 V1). 이미 꺼져 있어도 204다. 담당 폴더는 그대로다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `projectId` | path | 필수 | integer(int64) | 팀 프로젝트 ID | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 꺼짐 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/teams
+
+**내 팀 목록** · 권한: 로그인
+
+내가 속한 팀을 내가 가입한 시각 최신순(같으면 팀 id 내림차순)으로 전부 준다 (최대 5개).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [MyTeamResponse](#myteamresponse)[] |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 ### 관리자
 
@@ -413,1218 +2915,94 @@
 | 404 | 없는 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
 | 409 | 공개·숨김 카드 (CONCEPT_003) | [ErrorResponse](#errorresponse) |
 
-### 회원
+#### `GET` /api/admin/explanation-reports/stats
 
-#### `GET` /api/users/me
+**설명 신고·수준 지표** · 권한: 로그인
 
-**내 프로필 조회** · 권한: 로그인
+수준별 설명 묶음 수(기간 안에 DONE이 된 원래 수준 분석 + DONE 수준 전환 작업), 이유별 "틀렸어요" 신고 수, 수준 안 맞음 비율, 수준 전환 방향(원래 수준 → 만든 수준)별 DONE 작업 수.
 
-email·role을 포함한 내 정보를 준다.
+**파라미터**
 
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [MyProfileResponse](#myprofileresponse) |
-| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-#### `PATCH` /api/users/me
-
-**내 프로필 수정** · 권한: 로그인
-
-닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.
-
-**요청 본문** (`application/json`, 필수): [UpdateProfileRequest](#updateprofilerequest)
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `days` | query | 선택 | integer(int32) | 기간 (1~90일, 기본 30) | `30` |
 
 **응답**
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
-| 200 | 수정 성공. 수정된 내 프로필 | [MyProfileResponse](#myprofileresponse) |
+| 200 | 조회 성공 | [ExplanationReportStatsResponse](#explanationreportstatsresponse) |
+| 400 | days가 1~90이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
+| 403 | 관리자가 아님 | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/admin/ncs-units/sync
+
+**NCS 능력단위 동기화** · 권한: ADMIN
+
+서버가 공공데이터포털 NCS 상세 API(한국산업인력공단)를 쪽마다 불러 개발 6종 세분류·구버전 제외로 거른 뒤 upsert한다. 스냅샷에 없던 능력단위도 들어가고 기존 능력단위는 지우지 않는다(카드 연결 보존). 받다가 실패하면 DB는 바뀌지 않는다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 동기화 성공 | [NcsSyncResponse](#ncssyncresponse) |
+| 401 | 비로그인 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | ADMIN이 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+| 502 | 공공데이터 API 오류·시간 초과·응답 형식 이상 (NCS_002) | [ErrorResponse](#errorresponse) |
+| 503 | 서버에 공공데이터 인증키가 없음 (NCS_001) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/admin/signup-invites
+
+**가입 초대 코드 목록** · 권한: ADMIN
+
+최근 만든 순. 원문 코드(code)는 null이다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [SignupInviteResponse](#signupinviteresponse)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | ADMIN이 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/admin/signup-invites
+
+**가입 초대 코드 만들기** · 권한: ADMIN
+
+원문 코드(XXXX-XXXX-XXXX)는 이 응답에서 한 번만 준다. 서버에는 해시만 남는다.
+
+**요청 본문** (`application/json`, 필수): [SignupInviteRequest](#signupinviterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 만듦 | [SignupInviteResponse](#signupinviteresponse) |
 | 400 | 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 409 | 다른 회원이 쓰는 닉네임 (USER_409, details.nickname) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/users/me
-
-**회원 탈퇴** · 권한: 로그인
-
-현재 비밀번호를 확인한 뒤 비활성화(WITHDRAWN)하고 이메일·닉네임·소개를 마스킹한다. 모든 기기의 Refresh 토큰과 팔로우 관계, 팀 멤버 정보(팀장인 팀은 삭제)를 지우고, 작성한 글·댓글·리뷰와 퀴즈 기록은 남긴다. 같은 이메일로 다시 가입할 수 있다.
-
-**요청 본문** (`application/json`, 필수): [WithdrawRequest](#withdrawrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 탈퇴 성공 | - |
-| 400 | 비밀번호 누락 (COMMON_400) 또는 불일치 (USER_001), details.password | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료·이미 탈퇴 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/users/{id}
-
-**공개 프로필 조회** · 권한: 공개
-
-로그인 없이 볼 수 있다. email·role은 주지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [UserProfileResponse](#userprofileresponse) |
-| 404 | 없는 회원 또는 탈퇴 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/users/{id}/stats
-
-**학습 통계** · 권한: 공개
-
-완료한 분석 수(삭제 제외), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [UserStatsResponse](#userstatsresponse) |
-| 404 | 없는 회원 또는 탈퇴 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-### 커뮤니티
-
-#### `GET` /api/posts
-
-**게시글 목록·검색** · 권한: 공개
-
-게시판 구분 없이 또는 한 게시판의 글을 최신순(작성 시각 내림차순)으로 페이지 조회한다. keyword는 제목·본문 부분 일치. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `boardType` | query | 선택 | string: QNA · REVIEW · FREE | 게시판 (QNA: 코드 이해 Q&A, REVIEW: 학습 후기, FREE: 자유). 없으면 전체 | `QNA` |
-| `keyword` | query | 선택 | string | 제목·본문 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시) (길이 0~50자) | `트랜잭션` |
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponsePostSummaryResponse](#pageresponsepostsummaryresponse) |
-| 400 | 게시판·검색어·페이지 값 오류 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/posts
-
-**게시글 작성** · 권한: 로그인
-
-게시판·제목(앞뒤 공백 제외 1~100자)·본문(1~5000자)으로 글을 쓴다. 내 공개 DONE 분석이나 공개 개념 카드 중 하나를 첨부할 수 있다. 팔로워 피드용 POST 활동을 함께 남긴다.
-
-**요청 본문** (`application/json`, 필수): [PostRequest](#postrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 작성 성공 | [PostIdResponse](#postidresponse) |
-| 400 | 검증 실패 (COMMON_400, details에 필드별 사유. 첨부 둘 다는 details.conceptId) 또는 첨부할 수 없는 분석 (POST_001)·카드 (POST_002) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/posts/{postId}
-
-**게시글 상세** · 권한: 공개
-
-조회수를 1 올리고 글을 돌려준다(작성자 본인도 오른다. countView=false면 올리지 않는다). 비로그인도 쓸 수 있고, 유효한 토큰이 있으면 분석 첨부의 볼 수 있는지 판단(내 분석)에 쓴다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-| `countView` | query | 선택 | boolean | false면 조회수를 올리지 않고 지금 값을 돌려준다 (글 수정 화면이 글을 불러올 때, #209) (기본 `true`) | `true` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PostDetailResponse](#postdetailresponse) |
-| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
-
-#### `PUT` /api/posts/{postId}
-
-**게시글 수정** · 권한: 로그인
-
-내 글의 게시판·제목·본문·첨부를 보낸 값으로 통째로 바꾼다(첨부를 없애려면 둘 다 null). 조회수·작성 시각은 그대로다. 검증은 작성과 같고, 글 존재(404)·작성자(403)를 먼저 본다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-
-**요청 본문** (`application/json`, 필수): [PostRequest](#postrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 수정 성공 | [PostDetailResponse](#postdetailresponse) |
-| 400 | 검증 실패 (COMMON_400) 또는 첨부할 수 없는 분석 (POST_001)·카드 (POST_002) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 남의 글 (POST_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/posts/{postId}
-
-**게시글 삭제** · 권한: 로그인
-
-내 글과 그 댓글을 지운다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제 성공 | - |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 남의 글 (POST_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/posts/{postId}/comments
-
-**댓글 목록** · 권한: 공개
-
-한 글의 댓글 중 가장 최근 200개를 오래된순(작성 시각, id 오름차순)으로 돌려준다. total은 전체 댓글 수. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [CommentListResponse](#commentlistresponse) |
-| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/posts/{postId}/comments
-
-**댓글 작성** · 권한: 로그인
-
-글에 댓글(앞뒤 공백 제외 1~500자)을 쓴다. 남의 글·자기 글 모두 쓸 수 있고, 피드 활동은 남기지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-
-**요청 본문** (`application/json`, 필수): [CommentRequest](#commentrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 작성 성공 | [CommentResponse](#commentresponse) |
-| 400 | 검증 실패 (COMMON_400, details.content) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
-
-#### `PUT` /api/posts/{postId}/comments/{commentId}
-
-**댓글 수정** · 권한: 로그인
-
-내 댓글의 내용을 바꾼다. 같은 내용이면 바꾸지 않는다(edited 유지). 글(404) → 댓글(404) → 작성자(403)를 본 뒤 내용을 검증한다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-| `commentId` | path | 필수 | integer(int64) | 댓글 ID | `101` |
-
-**요청 본문** (`application/json`, 필수): [CommentRequest](#commentrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 수정 성공 | [CommentResponse](#commentresponse) |
-| 400 | 검증 실패 (COMMON_400, details.content) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 남의 댓글 (POST_004, 글 작성자여도) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 글 (POST_404) 또는 없는 댓글·그 글의 댓글이 아님 (POST_003) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/posts/{postId}/comments/{commentId}
-
-**댓글 삭제** · 권한: 로그인
-
-내 댓글을 지운다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `postId` | path | 필수 | integer(int64) | 글 ID | `42` |
-| `commentId` | path | 필수 | integer(int64) | 댓글 ID | `101` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제 성공 | - |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 남의 댓글 (POST_004, 글 작성자여도) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 글 (POST_404) 또는 없는 댓글·그 글의 댓글이 아님 (POST_003) | [ErrorResponse](#errorresponse) |
-
-### 인증
-
-#### `POST` /api/auth/login
-
-**로그인** · 권한: 공개
-
-Access 토큰과 회원 정보를 본문으로, Refresh 토큰을 HttpOnly 쿠키 refresh_token(Path=/api/auth, 14일)으로 준다.
-
-**요청 본문** (`application/json`, 필수): [LoginRequest](#loginrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 로그인 성공 | [LoginResponse](#loginresponse) |
-| 400 | 이메일·비밀번호 누락 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 이메일 없음·비밀번호 불일치·탈퇴 회원 (AUTH_001) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/auth/logout
-
-**로그아웃** · 권한: 공개
-
-이 기기의 Refresh 토큰을 폐기하고 쿠키를 지운다. 쿠키가 없어도 204.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `refresh_token` | cookie | 선택 | string | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 로그아웃 완료 | - |
-
-#### `POST` /api/auth/refresh
-
-**토큰 재발급** · 권한: 공개
-
-refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 바꾼다(회전). 앱 시작 시 세션 복원에도 쓴다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `refresh_token` | cookie | 선택 | string | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 재발급 성공 | [LoginResponse](#loginresponse) |
-| 401 | 쿠키 없음·무효·만료·이미 사용·탈퇴 회원 (AUTH_002). 만료·탈퇴면 쿠키를 지우고, 없거나 이미 회전된 토큰이면 다른 탭이 받은 새 쿠키를 지키려고 그대로 둔다 | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/auth/signup
-
-**회원가입** · 권한: 공개
-
-이메일·비밀번호·닉네임·학습 수준으로 가입한다. 로그인은 따로 호출한다.
-
-**요청 본문** (`application/json`, 필수): [SignupRequest](#signuprequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 가입 성공 | [SignupResponse](#signupresponse) |
-| 400 | 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
-| 409 | 이메일 또는 닉네임 중복 (USER_409, details에 해당 필드) | [ErrorResponse](#errorresponse) |
-
-### 분석
-
-#### `GET` /api/analyses
-
-**내 분석 목록** · 권한: 로그인
-
-삭제하지 않은 내 분석을 요청 시각 최신순으로 준다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseAnalysisSummaryResponse](#pageresponseanalysissummaryresponse) |
-| 400 | page·size 범위 밖 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | ADMIN이 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
 
-#### `POST` /api/analyses
+#### `DELETE` /api/admin/signup-invites/{id}
 
-**분석 요청 (ZIP·저장소 URL)** · 권한: 로그인
+**가입 초대 코드 취소** · 권한: ADMIN
 
-ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourceUrl) 중 하나를 접수하고 바로 202를 준다. 저장소는 기본 브랜치 아카이브를 백그라운드 FETCHING 단계에서 받는다. 코드 수집·필터·선별은 백그라운드에서 진행되며 상태는 /api/analyses/{id}/status로 확인한다. 하루(Asia/Seoul) 5회까지(ZIP·URL 합산)이며 FAILED는 세지 않는다.
+그 뒤로 이 코드로 가입할 수 없다. 이미 취소했어도 204.
 
-**요청 본문** (`multipart/form-data`, 선택): object
+**파라미터**
 
-| 이름 | 타입 | 필수 | 설명 | 예 |
-|---|---|---|---|---|
-| `consent` | string: true | 선택 | SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다 | - |
-| `file` | string(binary) | 선택 | 프로젝트 ZIP (.zip, 10MB 이하). sourceUrl과 둘 중 하나만 보낸다 | - |
-| `level` | string: BEGINNER · JUNIOR · SENIOR | 선택 | 분석 수준. 생략하면 내 프로필 수준 | - |
-| `projectId` | string | 선택 | 붙일 내 프로젝트 ID (P-1a). 없으면 저장소는 같은 주소의 내 프로젝트(없으면 새로), ZIP은 새 프로젝트에 붙는다. 저장소 프로젝트에는 같은 주소만, ZIP 프로젝트에는 ZIP만 보낼 수 있다 | `12` |
-| `sourceUrl` | string | 선택 | 공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이). file과 둘 중 하나만 보낸다 (길이 ~500자) | `https://github.com/octo/todo-app` |
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 초대 코드 ID | `3` |
 
 **응답**
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
-| 202 | 접수됨 | [CreateAnalysisResponse](#createanalysisresponse) |
-| 400 | 검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId) | [ErrorResponse](#errorresponse) |
+| 204 | 취소함 | - |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | projectId가 없거나 남의 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
-| 413 | 업로드 10MB 초과 (COMMON_413) | [ErrorResponse](#errorresponse) |
-| 429 | 오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}
-
-**분석 상세** · 권한: 로그인
-
-내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면 overview가 null이다. 남의 분석이면 mine = false, memo = null. LLM을 부르지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [AnalysisDetailResponse](#analysisdetailresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `PATCH` /api/analyses/{id}
-
-**분석 제목·메모 수정** · 권한: 로그인
-
-내 분석의 제목(100자)·메모(1000자)를 보낸 값으로 바꾼다 (누락·빈 문자열은 null). 진행 중이어도 되고 파이프라인에는 영향이 없다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**요청 본문** (`application/json`, 필수): [UpdateAnalysisRequest](#updateanalysisrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 수정됨 (바뀐 상세) | [AnalysisDetailResponse](#analysisdetailresponse) |
-| 400 | 제목 100자·메모 1000자 초과 (COMMON_400, details.title·memo) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/analyses/{id}
-
-**분석 삭제** · 권한: 로그인
-
-끝난(DONE·FAILED) 내 분석을 지운다. 파일·실행 흐름·개념 연결은 지우고 퀴즈 풀이 기록과 일일 한도 집계는 남긴다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제됨 | - |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석(공개여도), 이미 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | 진행 중(FETCHING~QUIZ)인 분석 (ANALYSIS_005) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/concepts
-
-**분석의 개념 카드** · 권한: 로그인
-
-내 분석 또는 공개·완료된 남의 분석의 코드에 쓰인 공개 개념 카드와 위치(파일·줄·맥락). 검수 전 AI 초안은 수(pendingCount)만 준다. 추출 전이거나 연결이 없으면 빈 목록이다. LLM을 부르지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/files
-
-**분석 파일 목록** · 권한: 로그인
-
-내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. 코드 내용은 단건 조회에서 받는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 (파일 저장 전이면 빈 배열) | [AnalysisFileSummaryResponse](#analysisfilesummaryresponse)[] |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/files/{fileId}
-
-**분석 파일 하나** · 권한: 로그인
-
-내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 키·비밀 설정값은 [REDACTED]로 가려져 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-| `fileId` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [AnalysisFileResponse](#analysisfileresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/flows
-
-**실행 흐름 목록** · 권한: 로그인
-
-내 분석 또는 공개·완료된 남의 분석의 흐름 전체(id 오름차순). DONE이 아니면 summary·steps는 null. 화면은 PENDING이 있으면 3초마다 다시 부른다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 (흐름이 없으면 빈 배열) | [FlowResponse](#flowresponse)[] |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/analyses/{id}/flows
-
-**실행 흐름 요청** · 권한: 로그인
-
-개요 apis에서 고른 API(1~3개)의 실행 흐름 생성을 접수하고 바로 202와 이 분석의 흐름 전체를 준다. 생성은 백그라운드에서 진행되며 GET으로 확인한다. 이미 PENDING·DONE인 API는 다시 만들지 않고, FAILED면 다시 만든다. 분석당 FAILED가 아닌 흐름은 3개까지.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**요청 본문** (`application/json`, 필수): [CreateFlowsRequest](#createflowsrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 202 | 접수됨 (흐름 전체, 방금 요청한 것은 PENDING) | [FlowResponse](#flowresponse)[] |
-| 400 | endpoints 0개·4개 이상·중복·빈 값 (COMMON_400), 개요에 없는 API (ANALYSIS_002), 3개 초과 (ANALYSIS_003) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | 분석이 아직 DONE이 아님 (ANALYSIS_409) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/interview
-
-**면접 예상 질문 조회** · 권한: 로그인
-
-내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이 아니면 questions는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [InterviewResponse](#interviewresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/analyses/{id}/interview
-
-**면접 예상 질문 요청** · 권한: 로그인
-
-내 DONE 분석의 코드를 근거로 면접 예상 질문(5~12개) 생성을 접수하고 바로 202를 준다. 생성은 백그라운드에서 진행되며 GET으로 확인한다. 처음 만들기(NONE)·다시 시도(FAILED, 횟수 안 씀)·다시 만들기(DONE, 분석당 2회)를 상태로 고른다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 202 | 접수됨 (status PENDING) | [InterviewResponse](#interviewresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | 분석이 DONE이 아님, 이미 만드는 중(PENDING) (INTERVIEW_409) | [ErrorResponse](#errorresponse) |
-| 429 | DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/analyses/{id}/rerun
-
-**실패한 저장소 분석 재실행** · 권한: 로그인
-
-FAILED로 끝난 내 저장소 URL 분석을 같은 주소·수준·제목·메모로 새 분석으로 다시 접수하고 202를 준다. 실패한 분석은 삭제된다(F-19 삭제와 같음). 새 분석은 비공개이고 오늘 요청 1회로 센다. ZIP 분석은 원본을 보관하지 않아 다시 올려야 한다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 202 | 새 분석 접수됨 | [CreateAnalysisResponse](#createanalysisresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석(공개·팀 공유여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | ZIP 분석이거나 FAILED가 아닌 분석 (ANALYSIS_008) | [ErrorResponse](#errorresponse) |
-| 429 | 오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/status
-
-**분석 진행 상태** · 권한: 로그인
-
-내 분석 또는 공개·완료된 남의 분석의 단계·진행률·실패 사유·저장소 주소. 진행 화면이 2초마다 폴링한다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [AnalysisStatusResponse](#analysisstatusresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/analyses/{id}/structure
-
-**구조 그래프** · 권한: 로그인
-
-선별 파일 사이의 의존 관계(Java 타입 참조·MyBatis XML·JS import·FE→API 호출)를 코드에서 확정한 것만 간선으로 준다. 확정하지 못한 연결은 사유와 함께 unresolved에 담는다. 요청 때 계산하며 DB에 저장하지 않는다(DONE 분석은 서버 메모리에 캐시). 파일이 없으면 세 배열이 비고, 개요가 없으면 FE→API 판정을 건너뛴다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [AnalysisStructureResponse](#analysisstructureresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 503 | 동시 계산 상한이 차서 기다려도 자리가 나지 않음 (ANALYSIS_007) | [ErrorResponse](#errorresponse) |
-
-#### `PATCH` /api/analyses/{id}/visibility
-
-**분석 공개 설정** · 권한: 로그인
-
-공개하면 완료 때 기록된 피드 활동이 팔로워에게 보이고, 다른 회원이 읽기 전용으로 열람할 수 있다. 공개는 DONE일 때만 되고, 비공개는 상태와 관계없이 된다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**요청 본문** (`application/json`, 필수): [UpdateVisibilityRequest](#updatevisibilityrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 바뀜 | [VisibilityResponse](#visibilityresponse) |
-| 400 | isPublic 누락·null (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | DONE이 아닌 분석을 공개로 바꾸려 함 (ANALYSIS_006) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/projects
-
-**내 프로젝트 목록** · 권한: 로그인
-
-삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseProjectSummaryResponse](#pageresponseprojectsummaryresponse) |
-| 400 | page·size 범위 밖 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/projects/{id}
-
-**프로젝트 상세** · 권한: 로그인
-
-프로젝트 정보, 버전(번호 내림차순), 삭제하지 않은 분석(요청 최신순). 아직 버전이 없는 분석은 versionId가 null이다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [ProjectDetailResponse](#projectdetailresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
-
-#### `PATCH` /api/projects/{id}
-
-**프로젝트 이름 바꾸기** · 권한: 로그인
-
-분석의 제목은 바뀌지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**요청 본문** (`application/json`, 필수): [UpdateProjectRequest](#updateprojectrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 바뀜 | [UpdateProjectResponse](#updateprojectresponse) |
-| 400 | 이름이 비었거나 100자 초과 (COMMON_400, details.name) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/projects/{id}/latest-commit
-
-**새 커밋 배지** · 권한: 로그인
-
-저장소 프로젝트의 기본 브랜치 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두 200이다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [LatestCommitResponse](#latestcommitresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
-
-### 복습 계획
-
-#### `GET` /api/review-plans
-
-**복습 계획 조회** · 권한: 로그인
-
-기간(from~to, 생략하면 오늘부터 7일) 안의 내 계획과, 기간과 상관없이 오늘 이전 날짜의 TODO(밀린 복습). 공개되지 않은 카드의 계획은 뺀다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `from` | query | 선택 | string | 기간 시작 (YYYY-MM-DD, to와 함께) | `2026-11-20` |
-| `to` | query | 선택 | string | 기간 끝 (YYYY-MM-DD, from과 함께, from부터 30일 뒤까지) | `2026-11-26` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [ReviewPlanListResponse](#reviewplanlistresponse) |
-| 400 | 날짜 형식 오류, 한쪽만 줌, from > to, 31일 초과 (COMMON_400, details에 from·to) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/review-plans
-
-**복습 계획 직접 추가** · 권한: 로그인
-
-공개 카드를 planDate(생략하면 내일)의 TODO로 넣는다 (reason MANUAL). 한 카드의 TODO는 하나만 둔다.
-
-**요청 본문** (`application/json`, 필수): [ReviewPlanCreateRequest](#reviewplancreaterequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 추가 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
-| 400 | conceptId 없음·0 이하, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드, 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-| 409 | 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
-
-#### `PATCH` /api/review-plans/{id}
-
-**복습 완료·되돌림** · 권한: 로그인
-
-DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**요청 본문** (`application/json`, 필수): [ReviewPlanStatusRequest](#reviewplanstatusrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 변경 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
-| 400 | status 없음, TODO·DONE이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
-| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/review-plans/{id}
-
-**복습 계획 삭제** · 권한: 로그인
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제 성공 | - |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
-
-### 피드
-
-#### `GET` /api/feed
-
-**내 피드** · 권한: 로그인
-
-팔로우한 사람이 공개한 분석·남긴 리뷰·찜한 카드·쓴 글·챌린지 참여/달성을 활동 시각 최신순(같으면 활동 id 내림차순)으로 페이지 조회한다. 내 활동은 넣지 않는다. 대상을 지금 볼 수 없으면(비공개·삭제된 분석, 지운 리뷰·글·챌린지, 해제한 찜, 공개가 아닌 카드) 목록과 total에서 뺀다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseFeedItemResponse](#pageresponsefeeditemresponse) |
-| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-### 팔로우
-
-#### `GET` /api/users/{id}/follow
-
-**팔로우 상태** · 권한: 공개
-
-회원의 팔로워·팔로잉 수와 로그인한 내가 팔로우 중인지 조회한다. 비로그인도 쓸 수 있고, 비로그인·내 프로필이면 following은 false다. 토큰이 깨졌거나 만료되면 비로그인과 같다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 회원 ID | `7` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [FollowStatusResponse](#followstatusresponse) |
-| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/users/{id}/follow
-
-**팔로우** · 권한: 로그인
-
-회원을 팔로우한다. 이미 팔로우 중이어도 200(멱등)이다. 수는 대상 회원 기준이다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팔로우할 회원 ID | `7` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 팔로우 상태 | [FollowStatusResponse](#followstatusresponse) |
-| 400 | 자기 자신 (USER_002) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/users/{id}/follow
-
-**언팔로우** · 권한: 로그인
-
-팔로우를 푼다. 팔로우하지 않은 회원이어도 200(멱등)이다. 수는 대상 회원 기준이다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 언팔로우할 회원 ID | `7` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 팔로우 상태 | [FollowStatusResponse](#followstatusresponse) |
-| 400 | 자기 자신 (USER_002) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/users/{id}/followers
-
-**팔로워 목록** · 권한: 공개
-
-회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 회원 ID | `7` |
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseFollowUserResponse](#pageresponsefollowuserresponse) |
-| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/users/{id}/followings
-
-**팔로잉 목록** · 권한: 공개
-
-회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 회원 ID | `7` |
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseFollowUserResponse](#pageresponsefollowuserresponse) |
-| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
-
-### 개념 카드
-
-#### `GET` /api/concepts
-
-**개념 카드 목록·검색** · 권한: 공개
-
-공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `keyword` | query | 선택 | string | 이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시) (길이 0~50자) | `jwt` |
-| `category` | query | 선택 | string | 카테고리 (java, spring, web, security, mybatis, vue, database, javascript, tooling, typescript, react, cs). 없는 값이면 빈 목록 (길이 0~50자) | `security` |
-| `difficulty` | query | 선택 | string: BEGINNER · JUNIOR · SENIOR | 난이도 | `JUNIOR` |
-| `sort` | query | 선택 | string: POPULAR · LATEST | 정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록) (기본 `POPULAR`) | `POPULAR` |
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseConceptSummaryResponse](#pageresponseconceptsummaryresponse) |
-| 400 | 검색 조건·페이지 값 오류 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/concepts/{conceptId}/reviews
-
-**카드 리뷰 목록** · 권한: 공개
-
-공개 카드의 리뷰를 최신순(작성 시각 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseConceptReviewResponse](#pageresponseconceptreviewresponse) |
-| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/concepts/{conceptId}/reviews
-
-**리뷰 작성** · 권한: 로그인
-
-별점(1~5)과 내용(앞뒤 공백 제외 1~200자)으로 리뷰를 쓴다. 카드당 한 번만 쓸 수 있고, 카드 평균 별점을 다시 계산해 함께 돌려준다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**요청 본문** (`application/json`, 필수): [ConceptReviewRequest](#conceptreviewrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 작성 성공 | [ConceptReviewSaveResponse](#conceptreviewsaveresponse) |
-| 400 | 별점·내용 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-| 409 | 이미 이 카드에 리뷰를 남김 (CONCEPT_409) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/concepts/{conceptId}/reviews/me
-
-**내 리뷰 조회** · 권한: 로그인
-
-이 카드에 내가 쓴 리뷰. 없으면 204(본문 없음).
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 내 리뷰 | [ConceptReviewResponse](#conceptreviewresponse) |
-| 204 | 이 카드에 쓴 리뷰가 없음 | - |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-
-#### `PUT` /api/concepts/{conceptId}/reviews/me
-
-**내 리뷰 수정** · 권한: 로그인
-
-내 리뷰의 별점·내용을 바꾼다. 작성 시각과 목록 순서는 그대로이고, 카드 평균 별점을 다시 계산해 돌려준다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**요청 본문** (`application/json`, 필수): [ConceptReviewRequest](#conceptreviewrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 수정 성공 | [ConceptReviewSaveResponse](#conceptreviewsaveresponse) |
-| 400 | 별점·내용 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는·비공개 카드 (CONCEPT_404) 또는 작성한 리뷰가 없음 (CONCEPT_001) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/concepts/{conceptId}/reviews/me
-
-**내 리뷰 삭제** · 권한: 로그인
-
-내 리뷰를 지우고 다시 계산한 카드 평균 별점·리뷰 수를 돌려준다 (반올림된 평균을 화면이 다시 계산할 수 없어 200).
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 삭제 성공 | [ConceptRatingResponse](#conceptratingresponse) |
-| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는·비공개 카드 (CONCEPT_404) 또는 작성한 리뷰가 없음 (CONCEPT_001) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/concepts/{conceptId}/wish
-
-**카드 찜** · 권한: 로그인
-
-공개 카드를 찜한다. 이미 찜했어도 200(멱등)이다. 새로 찜하면 내일 복습 계획(reason WISH)에 넣어 보고, 넣었으면 reviewPlanDate로 그 날짜를 돌려준다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 찜 상태 | [ConceptWishResponse](#conceptwishresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/concepts/{conceptId}/wish
-
-**카드 찜 해제** · 권한: 로그인
-
-찜을 푼다. 찜하지 않은 카드여도 200(멱등)이고 바뀐 찜 수를 돌려준다. 복습 계획은 지우지 않는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 찜 상태 | [ConceptWishResponse](#conceptwishresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/concepts/{id}
-
-**개념 카드 상세** · 권한: 공개
-
-공개(PUBLISHED) 카드의 본문·예제 코드·출처와 관련 카드(최대 4개)를 조회한다. 비로그인도 쓸 수 있고, 로그인하면 내 분석(삭제되지 않은 DONE)에서 이 개념이 등장한 위치(최신 10개)를 함께 받는다. 토큰이 깨졌거나 만료되면 비로그인과 같다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 카드 ID | `57` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [ConceptDetailResponse](#conceptdetailresponse) |
-| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/users/{userId}/wishes
-
-**회원의 찜 목록** · 권한: 공개
-
-회원이 찜한 공개(PUBLISHED) 카드를 찜한 시각 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `userId` | path | 필수 | integer(int64) | 회원 ID | `3` |
-| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
-| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [PageResponseConceptSummaryResponse](#pageresponseconceptsummaryresponse) |
-| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 404 | 없거나 탈퇴한 회원 (USER_404) | [ErrorResponse](#errorresponse) |
+| 403 | ADMIN이 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 초대 코드 (INVITE_404) | [ErrorResponse](#errorresponse) |
 
 ### 챌린지
 
@@ -1898,342 +3276,6 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | 400 | size가 정수가 아님, 1 미만, 10 초과 (COMMON_400, details.size) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
-### 팀
-
-#### `POST` /api/teams
-
-**팀 만들기** · 권한: 로그인
-
-팀을 만들고 팀장이 된다. 초대 코드 8자를 함께 돌려준다.
-
-**요청 본문** (`application/json`, 필수): [TeamRequest](#teamrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 생성 성공 | [TeamCreatedResponse](#teamcreatedresponse) |
-| 400 | 이름·소개 형식 오류 (COMMON_400, details.name·description) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 409 | 이미 5개 팀에 속함 (TEAM_003) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/teams/join
-
-**초대 코드로 가입** · 권한: 로그인
-
-코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 팀당 10명, 1인당 5개 팀까지다.
-
-**요청 본문** (`application/json`, 필수): [JoinTeamRequest](#jointeamrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 가입 성공 | [JoinTeamResponse](#jointeamresponse) |
-| 400 | 코드 없음·공백뿐 (COMMON_400, details.inviteCode) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 유효하지 않은 초대 코드 (TEAM_001) | [ErrorResponse](#errorresponse) |
-| 409 | 이미 가입함 (TEAM_409), 팀 인원 가득 참 (TEAM_002), 이미 5개 팀에 속함 (TEAM_003) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/teams/{id}
-
-**팀 상세** · 권한: 로그인
-
-팀 정보와 멤버(팀장이 맨 앞, 나머지는 가입 순)를 준다. 초대 코드는 팀장에게만 값이 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [TeamDetailResponse](#teamdetailresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `PUT` /api/teams/{id}
-
-**팀 정보 수정 (팀장)** · 권한: 로그인
-
-이름·소개를 보낸 값으로 통째로 바꾼다. 검증은 팀장 확인 뒤에 한다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**요청 본문** (`application/json`, 필수): [TeamRequest](#teamrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 수정 성공 | [TeamDetailResponse](#teamdetailresponse) |
-| 400 | 이름·소개 형식 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/teams/{id}
-
-**팀 삭제 (팀장)** · 권한: 로그인
-
-팀과 모든 멤버 정보를 지운다. 초대 코드도 무효가 된다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제 성공 | - |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/teams/{id}/analyses
-
-**팀 공유 분석 목록** · 권한: 로그인
-
-삭제되지 않은 공유 분석을 공유 최신순으로 전부 준다 (최대 10개). solvedMemberCount는 지금 멤버 중 푼 사람 수, myLastAttempt는 내 최근 풀이다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [TeamAnalysisResponse](#teamanalysisresponse)[] |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/teams/{id}/analyses
-
-**팀에 분석 공유** · 권한: 로그인
-
-내 완료(DONE)·퀴즈 있는 분석을 팀에 공유한다. 팀원은 그 퀴즈만 풀 수 있다. 팀당 최대 10개.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**요청 본문** (`application/json`, 필수): [ShareTeamAnalysisRequest](#shareteamanalysisrequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 공유 성공 | [TeamAnalysisSharedResponse](#teamanalysissharedresponse) |
-| 400 | analysisId 없음·1 미만 (COMMON_400, details.analysisId) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는·남의·삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | DONE 아님·퀴즈 없음 (TEAM_009), 이미 공유 (TEAM_007), 공유 10개 (TEAM_008) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/teams/{id}/analyses/{analysisId}
-
-**팀 분석 공유 해제 (공유한 사람·팀장)** · 권한: 로그인
-
-공유만 해제한다. 팀원의 풀이 기록은 남는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-| `analysisId` | path | 필수 | integer(int64) | 분석 ID | `42` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 해제 성공 | - |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 공유한 사람도 팀장도 아님 (TEAM_010) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/teams/{id}/analyses/{analysisId}/understanding
-
-**팀 이해도 (모듈별·멤버별)** · 권한: 로그인
-
-지금 멤버마다 가장 최근 풀이로 레이어(모듈)별 정답률과 멤버 × 모듈 결과를 준다. 모듈 = 문항 개념이 연결된 파일의 레이어(없으면 other).
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-| `analysisId` | path | 필수 | integer(int64) | 분석 ID | `42` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [TeamUnderstandingResponse](#teamunderstandingresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/teams/{id}/challenges
-
-**팀 목표 목록** · 권한: 로그인
-
-진행 중(종료일 ASC) → 예정(시작일 ASC) → 종료(종료일 DESC), 같으면 목표 id DESC. 달성은 지금 멤버마다 기간 안 가장 최근 풀이로 조회할 때 계산한다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-| `analysisId` | query | 선택 | integer(int64) | 이 분석의 목표만 (선택) | `42` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [TeamChallengeResponse](#teamchallengeresponse)[] |
-| 400 | analysisId가 숫자가 아니거나 1 미만 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/teams/{id}/challenges
-
-**팀 목표 만들기 (팀장)** · 권한: 로그인
-
-공유 분석 하나에 기간(Asia/Seoul 날짜, 양끝 포함, 최대 30일)과 목표 정답률을 정한다. 분석마다 끝나지 않은 목표는 하나, 팀당 목표는 최대 20개.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**요청 본문** (`application/json`, 필수): [CreateTeamChallengeRequest](#createteamchallengerequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 만들기 성공 | [TeamChallengeResponse](#teamchallengeresponse) |
-| 400 | analysisId·startDate·endDate·targetRate 오류, 시작일이 오늘 전이거나 오늘 + 365일 뒤, 종료일이 시작일 전, 30일 초과 (COMMON_400, 필드별 details) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
-| 409 | 끝나지 않은 목표가 이미 있음 (TEAM_011), 목표 20개 (TEAM_012) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/teams/{id}/challenges/{challengeId}
-
-**팀 목표 삭제 (팀장)** · 권한: 로그인
-
-상태와 상관없이 지운다. 풀이 기록은 남는다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-| `challengeId` | path | 필수 | integer(int64) | 목표 ID | `7` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제 성공 | - |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는·다른 팀의·삭제된 분석의 목표 (TEAM_013) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/teams/{id}/invite-code
-
-**초대 코드 재발급 (팀장)** · 권한: 로그인
-
-새 코드를 발급한다. 이전 코드로는 더 가입할 수 없다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 재발급 성공 | [InviteCodeResponse](#invitecoderesponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/teams/{id}/members/me
-
-**팀 탈퇴 (팀원)** · 권한: 로그인
-
-내 멤버 행을 지운다. 팀장은 탈퇴할 수 없고 팀을 삭제해야 한다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 탈퇴 성공 | - |
-| 400 | 팀장 (TEAM_004) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/teams/{id}/members/{userId}
-
-**멤버 내보내기 (팀장)** · 권한: 로그인
-
-팀원의 멤버 행을 지운다. 그 회원은 같은 코드로 다시 가입할 수 있다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
-| `userId` | path | 필수 | integer(int64) | 내보낼 회원 ID | `7` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 내보내기 성공 | - |
-| 400 | 자기 자신 (TEAM_004) | [ErrorResponse](#errorresponse) |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 그 팀 멤버가 아님 (TEAM_005) | [ErrorResponse](#errorresponse) |
-
-#### `GET` /api/users/me/teams
-
-**내 팀 목록** · 권한: 로그인
-
-내가 속한 팀을 내가 가입한 시각 최신순(같으면 팀 id 내림차순)으로 전부 준다 (최대 5개).
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [MyTeamResponse](#myteamresponse)[] |
-| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
 ## 스키마 부록
 
 ### AdminChallengeCreateResponse
@@ -2379,6 +3421,30 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `updatedAt` | string(date-time) | 필수 | 수정 시각 | `2026-11-20T14:20:00+09:00` |
 | `wishCount` | integer(int32) | 필수 | 찜 수 | `0` |
 
+### AiUsageResponse
+
+오늘(Asia/Seoul) AI 기능별 사용량과 남은 횟수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `aiAvailable` | boolean | 필수 | 지금 AI 요청을 받는지. 비상 스위치·서비스 전체 하루 상한이면 false이고 요청 버튼을 끈다 (WP-2 AC22) | `true` |
+| `date` | string(date) | 필수 | 기준 날짜 (Asia/Seoul) | `2026-12-04` |
+| `items` | [Item](#item)[] | 필수 | 종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순) | - |
+| `resetsAt` | string(date-time) | 필수 | 횟수가 다시 채워지는 시각 (다음 날 0시) | `2026-12-05T00:00:00+09:00` |
+
+### AnalysisChangesResponse
+
+이번 버전에서 바뀐 부분
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `base` | (복합 스키마) | 선택 | 비교한 기준 버전. 기준 분석이 없으면(첫 분석·다른 수준만 있음) null | - |
+| `files` | [ChangedFile](#changedfile)[] | 필수 | 새 파일·바뀐 파일. 선별 파일 먼저 중요도 내림차순, 그다음 경로 오름차순 | - |
+| `newConcepts` | [NewConcept](#newconcept)[] | 필수 | 이번 버전에서 새로 연결된 개념 카드 (숨긴 카드 제외) | - |
+| `removedPaths` | string[] | 필수 | 기준에만 있던(지워진) 경로. 경로 오름차순 최대 200개 | - |
+| `removedPathsTruncated` | boolean | 필수 | 지워진 경로가 200개를 넘어 잘렸는지 | `false` |
+| `summary` | [Summary](#summary) | 필수 | 개수 요약 | - |
+
 ### AnalysisConceptItem
 
 분석 코드에 쓰인 개념 카드와 위치
@@ -2406,18 +3472,21 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `baseVersionNumber` | integer(int32) · null 가능 | 선택 | 증분 재분석의 기준 버전 번호 (P-1b). 같은 프로젝트·수준의 이전 분석과 비교했으면 그 버전 번호, 아니면 null. 주인에게는 "바뀐 부분" 탭을 보이는 기준이다 | `1` |
 | `createdAt` | string(date-time) | 필수 | 요청 시각 | `2026-11-24T14:20:00+09:00` |
+| `droppedFileCount` | integer(int32) · null 가능 | 선택 | 상한(파일 수·합계·단일 크기)을 넘어 인덱스에서 뺀 파일 수 (F-28a). F-26a 이전 분석이면 null | `15` |
 | `errorCode` | string · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 실패 사유 문구. FAILED가 아니면 null | - |
 | `explainedFileCount` | integer(int32) | 필수 | 설명이 만들어진 파일 수 | `14` |
 | `fileCount` | integer(int32) | 필수 | 선별해 저장한 파일 수 | `14` |
 | `id` | integer(int64) | 필수 | 분석 ID | `42` |
+| `indexedFileCount` | integer(int32) · null 가능 | 선택 | 인덱스에 담은 파일 수 (커버리지, F-28a). F-26a 이전 분석이거나 인덱스를 만들기 전이면 null | `120` |
 | `isPublic` | boolean | 필수 | 공개 여부 | `false` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 분석 수준 | `JUNIOR` |
 | `liteMode` | boolean | 필수 | 간이 모드 여부. 성공한 LLM 호출 중 서버의 로컬 AI(Ollama)가 1건 이상이면 true. 처리 중이면 그 시점까지의 기록으로 계산한다 (F-27) | `false` |
 | `memo` | string · null 가능 | 선택 | 메모. 주인이 아니면(mine = false) 항상 null | `JWT 필터 순서 다시 보기` |
 | `mine` | boolean | 필수 | 요청한 회원의 분석인지 | `true` |
-| `overview` | [AnalysisOverview](#analysisoverview) | 선택 | 프로젝트 개요. 개요 생성 전·실패 시 null | - |
+| `overview` | (복합 스키마) | 선택 | 프로젝트 개요. 개요 생성 전·실패 시 null | - |
 | `owner` | [AnalysisOwnerResponse](#analysisownerresponse) | 필수 | 분석 주인 | - |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100) | `100` |
 | `project` | [AnalysisProjectRefResponse](#analysisprojectrefresponse) | 필수 | 붙은 프로젝트 (P-1a) | - |
@@ -2428,7 +3497,7 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null (F-05b AC12) | `https://github.com/octo/todo-app` |
 | `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
 | `title` | string · null 가능 | 선택 | 제목 | `todo-app` |
-| `version` | [AnalysisVersionRefResponse](#analysisversionrefresponse) | 선택 | 붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null | - |
+| `version` | (복합 스키마) | 선택 | 붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null | - |
 
 ### AnalysisFileResponse
 
@@ -2436,12 +3505,16 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `commonMisconception` | string · null 가능 | 선택 | 이 파일을 읽을 때 흔한 오해 한 가지 (F-27b). 근거가 없거나 V21 이전 분석이면 null | `@AuthenticationPrincipal이 붙은 매개변수가 항상 채워진다고 생각하기 쉽지만, 로그인하지 않은 요청이면 null이 들어옵니다.` |
 | `content` | string | 필수 | 코드 내용 | `package com.example.todo;` |
+| `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
 | `id` | integer(int64) | 필수 | 파일 ID | `101` |
-| `layer` | string: controller · service · mapper · vue · js · config · domain · other | 필수 | 레이어 | `controller` |
+| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 | `controller` |
 | `path` | string | 필수 | 프로젝트 루트 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `role` | string · null 가능 | 선택 | 한 줄 역할. 설명을 만들지 못했으면 null | - |
+| `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | - |
+| `whyThisWay` | string · null 가능 | 선택 | 왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null | `쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인 규칙에 집중하게 했습니다.` |
 
 ### AnalysisFileSummaryResponse
 
@@ -2449,10 +3522,12 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
 | `id` | integer(int64) | 필수 | 파일 ID | `101` |
-| `layer` | string: controller · service · mapper · vue · js · config · domain · other | 필수 | 레이어 | `controller` |
+| `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 | `controller` |
 | `path` | string | 필수 | 프로젝트 루트 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `role` | string · null 가능 | 선택 | 한 줄 역할. 설명을 만들지 못했으면 null | `할 일 목록·등록·완료 API를 제공하는 컨트롤러` |
+| `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | `@RestController가 붙어 있어 메서드의 반환값이 JSON으로 응답됩니다.` |
 
 ### AnalysisOverview
@@ -2463,6 +3538,7 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 |---|---|---|---|---|
 | `apis` | [ApiEndpoint](#apiendpoint)[] | 필수 | 컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 최대 50개) | - |
 | `layers` | [LayerRole](#layerrole)[] | 필수 | 레이어별 역할 | - |
+| `metaphor` | (복합 스키마) | 선택 | 프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 주니어·숙련·옛 분석·검증 실패면 null | - |
 | `readingOrder` | [ReadingStep](#readingstep)[] | 필수 | 처음 읽을 파일 순서 (최대 5개) | - |
 | `summary` | string | 필수 | 프로젝트 요약 (800자 이내) | `할 일을 등록하고 완료 표시하는 Todo 웹 서비스입니다.` |
 | `techStack` | string[] | 필수 | 기술 스택 (최대 10개, 항목 40자 이내) | - |
@@ -2494,8 +3570,11 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
 | `errorCode` | string: ANALYSIS_004 · ANALYSIS_400 · ANALYSIS_413 · ANALYSIS_415 · ANALYSIS_500 · ANALYSIS_502 · ANALYSIS_503 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null. ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다 | `ANALYSIS_413` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.` |
+| `explainedFileCount` | integer(int32) | 필수 | 설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 "파일 설명 n/m" | `6` |
+| `overviewReady` | boolean | 필수 | 개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113) | `true` |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100). FAILED면 실패 직전 값 | `15` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
+| `selectedFileCount` | integer(int32) | 필수 | 선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0 | `30` |
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null. FAILED 화면의 "저장소 보기" 링크 (F-19 AC12) | `https://github.com/octo/todo-app` |
 | `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `FILTERING` |
 | `updatedAt` | string(date-time) | 필수 | 마지막 상태 변경 시각 | `2026-11-24T14:20:01+09:00` |
@@ -2519,6 +3598,7 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `createdAt` | string(date-time) | 필수 | 요청 시각 | `2026-11-24T14:20:00+09:00` |
+| `hasQuiz` | boolean | 필수 | 퀴즈가 있는지 (팀 공유 선택 목록에서 퀴즈 없는 분석을 거른다, T-1a) | `true` |
 | `id` | integer(int64) | 필수 | 분석 ID | `42` |
 | `isPublic` | boolean | 필수 | 공개 여부 | `false` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 분석 수준 | `JUNIOR` |
@@ -2550,8 +3630,22 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `fileId` | integer(int64) | 필수 | 매핑이 있는 파일 ID | `101` |
+| `fileSelected` | boolean · null 가능 | 선택 | 매핑이 있는 파일이 선별(설명 대상) 파일인지. false면 그 파일 상세는 열 수 없다. F-26b 전에 저장된 개요는 null(선별로 본다) | `true` |
 | `method` | string | 필수 | HTTP 메서드 (method 없는 @RequestMapping은 ANY) | `GET` |
 | `path` | string | 필수 | 경로 | `/api/todos/{id}` |
+
+### Base
+
+비교한 기준 버전
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) · null 가능 | 선택 | 기준 분석 ID. 기준 분석을 지금 삭제했으면 null | `120` |
+| `commitMessage` | string · null 가능 | 선택 | 커밋 메시지 첫 줄 | `feat: 할 일 목록` |
+| `commitSha` | string · null 가능 | 선택 | 커밋 SHA (40자) | `9f2c4e1a7b3d5f60812c9e4a1b2c3d4e5f607182` |
+| `committedAt` | string(date-time) · null 가능 | 선택 | 커밋 시각 | `2026-11-27T09:40:00+09:00` |
+| `versionId` | integer(int64) | 필수 | 기준 버전 ID | `30` |
+| `versionNumber` | integer(int32) | 필수 | 기준 버전 번호 | `1` |
 
 ### ChallengeDetailResponse
 
@@ -2566,7 +3660,7 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `id` | integer(int64) | 필수 | 챌린지 ID | `7` |
 | `imageUrl` | string · null 가능 | 필수 | 대표 이미지 공개 주소 (없으면 null) | `/uploads/challenges/3f2b9c1e-8a4d-4f7e-9b1a-2c5d6e7f8a90.png` |
 | `participantCount` | integer(int64) | 필수 | 참여자 수 | `2` |
-| `participation` | [ChallengeProgressResponse](#challengeprogressresponse) | 필수 | 내 참여·달성도 (비로그인이거나 참여하지 않았으면 null) | - |
+| `participation` | (복합 스키마) | 필수 | 내 참여·달성도 (비로그인이거나 참여하지 않았으면 null) | - |
 | `startDate` | string(date) | 필수 | 시작일 | `2026-11-20` |
 | `status` | string: UPCOMING · ONGOING · ENDED | 필수 | 상태 (UPCOMING 예정, ONGOING 진행 중, ENDED 종료). 오늘(Asia/Seoul) 기준으로 계산 | `ONGOING` |
 | `title` | string | 필수 | 제목 | `12월 퀴즈 챌린지` |
@@ -2598,6 +3692,28 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `startDate` | string(date) | 필수 | 시작일 | `2026-11-20` |
 | `status` | string: UPCOMING · ONGOING · ENDED | 필수 | 상태 (UPCOMING 예정, ONGOING 진행 중, ENDED 종료). 오늘(Asia/Seoul) 기준으로 계산 | `ONGOING` |
 | `title` | string | 필수 | 제목 | `12월 퀴즈 챌린지` |
+
+### ChangePasswordRequest
+
+비밀번호 변경 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `currentPassword` | string | 필수 | 현재 비밀번호 (길이 1~자) | `vibe1234` |
+| `newPassword` | string | 필수 | 새 비밀번호. 8~64자의 ASCII 영문·숫자·특수문자(공백 포함), 영문과 숫자를 각각 1자 이상. 현재와 달라야 한다 | `newVibe5678` |
+
+### ChangedFile
+
+새 파일·바뀐 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `change` | string: ADDED · MODIFIED | 필수 | ADDED 새 파일, MODIFIED 바뀐 파일 (UNCHANGED는 목록에 없다) | `ADDED` |
+| `explanationReused` | boolean | 필수 | 기준 분석의 설명을 이어받음 (새·바뀐 파일은 늘 false) | `false` |
+| `fileId` | integer(int64) | 필수 | 파일 ID | `9012` |
+| `path` | string | 필수 | 경로 | `src/main/java/com/octo/todo/auth/JwtProvider.java` |
+| `role` | string · null 가능 | 선택 | 한 줄 역할. 선별되지 않았거나 설명이 없으면 null | `JWT 발급·검증` |
+| `selected` | boolean | 필수 | 설명 대상으로 선별됨 | `true` |
 
 ### CommentListResponse
 
@@ -2658,6 +3774,7 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `id` | integer(int64) | 필수 | 카드 ID | `57` |
 | `levels` | [ConceptLevelResponse](#conceptlevelresponse)[] | 필수 | 수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1) (항목 3~3개) | - |
 | `name` | string | 필수 | 개념 이름 | `JWT 기반 인증` |
+| `ncsUnits` | [ConceptNcsUnitResponse](#conceptncsunitresponse)[] | 필수 | 이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털 | - |
 | `referenceUrl` | string · null 가능 | 필수 | 공식 문서 출처 링크 | `https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html` |
 | `related` | [ConceptSummaryResponse](#conceptsummaryresponse)[] | 필수 | 관련 카드 최대 4개 (함께 등장한 횟수순, 모자라면 같은 카테고리 인기순) | - |
 | `summary` | string | 필수 | 한 줄 요약 | `JWT는 사용자 정보와 만료 시간을 담고 서명한 토큰이다.` |
@@ -2674,6 +3791,17 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `body` | string · null 가능 | 필수 | 그 수준의 본문 (Markdown 원문). 없으면 null이고 화면은 공통 body + 그 수준 summary를 보인다 | `## 핵심<br>- 빈은 타입으로 찾고, 같은 타입이 둘이면 @Qualifier로 고른다.` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `JUNIOR` |
 | `summary` | string · null 가능 | 필수 | 그 수준 독자에게 맞춘 한 줄 요약 (300자 이하). 없으면 null | `생성자 파라미터로 받은 빈을 컨테이너가 주입하고, @RequiredArgsConstructor가 그 생성자를 만들어 줍니다.` |
+
+### ConceptNcsUnitResponse
+
+카드에 연결된 NCS 능력단위
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020211_23v6` |
+| `level` | integer(int32) | 필수 | NCS 수준 1~8 | `5` |
+| `name` | string | 필수 | 능력단위 이름 | `서버프로그램 구현` |
+| `subClass` | string | 필수 | 세분류 | `응용SW엔지니어링` |
 
 ### ConceptRatingResponse
 
@@ -2740,6 +3868,27 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `wishCount` | integer(int32) | 필수 | 요청 처리 후 카드의 찜 수 | `13` |
 | `wished` | boolean | 필수 | 요청 후 내가 찜했는지 | `true` |
 
+### ContinueQuizResponse
+
+아직 풀지 않은 내 분석 퀴즈
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisCreatedAt` | string(date-time) | 필수 | 분석 요청 시각 | `2026-11-29T20:41:10+09:00` |
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `41` |
+| `analysisTitle` | string | 필수 | 분석 제목 → 프로젝트 이름 → "제목 없는 분석" | `vibenote-backend 인증 흐름` |
+| `questionCount` | integer(int32) | 필수 | 문항 수 | `6` |
+| `quizId` | integer(int64) | 필수 | 퀴즈 ID | `19` |
+
+### CorrectCountResponse
+
+맞힌 수 / 문항 수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `correct` | integer(int32) | 필수 | 맞힌 문항 수 | `1` |
+| `total` | integer(int32) | 필수 | 문항 수 | `2` |
+
 ### CreateAnalysisResponse
 
 분석 요청 접수 결과
@@ -2758,6 +3907,12 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 |---|---|---|---|---|
 | `endpoints` | [FlowEndpoint](#flowendpoint)[] | 필수 | 흐름을 만들 API (개요 apis에서 1~3개, 중복 불가) (항목 1~3개) | - |
 
+### CreateShareLinkRequest
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `expiresInDays` | integer(int32): 1 · 7 · 30 | 필수 | 링크가 열려 있는 기간(일). 1·7·30 중 하나 | `7` |
+
 ### CreateTeamChallengeRequest
 
 팀 목표 만들기 요청
@@ -2769,6 +3924,14 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `startDate` | string(date) | 필수 | 시작일 (YYYY-MM-DD, 오늘부터 오늘 + 365일까지) | `2026-11-25` |
 | `targetRate` | integer(int32) | 필수 | 목표 정답률 (%) (범위 1~100) | `80` |
 
+### CreateTeamProjectRequest
+
+팀 프로젝트 등록 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `sourceUrl` | string | 필수 | 공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이) | `https://github.com/demo/study-mate` |
+
 ### ErrorResponse
 
 실패 응답 (docs/conventions.md 2절)
@@ -2778,6 +3941,73 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `code` | string | 선택 | 에러 코드 | `COMMON_400` |
 | `details` | map<string, string> | 선택 | 검증 실패 시 필드별 사유. 없으면 null | `{"email":"이메일 형식이 아닙니다."}` |
 | `message` | string | 선택 | 사용자에게 보여 줄 한국어 메시지 | `요청 값이 올바르지 않습니다.` |
+
+### ExplanationNoteRequest
+
+설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `field` | string | 필수 | 문단 이름: summary, whyThisWay, commonMisconception(FILE), steps.{i}(FLOW, 0부터) | `summary` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `SENIOR` |
+| `memo` | string · null 가능 | 선택 | 주인만 보는 메모 (1~500자). null이면 메모를 지운다 | - |
+| `targetId` | integer(int64) | 필수 | OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID | `12` |
+| `targetType` | string: OVERVIEW · FILE · FLOW | 필수 | 문단 단위 종류 | `FILE` |
+| `text` | string · null 가능 | 선택 | 고친 글 (1~2,000자). null이면 고친 글을 지운다 | `고친 글` |
+
+### ExplanationParagraph
+
+설명 문단
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `aiText` | string · null 가능 | 선택 | 고쳤을 때만 AI 원문 ("원본 보기"). 고치지 않았으면 null | - |
+| `edited` | boolean | 필수 | 주인이 고친 글이면 true ("작성자 수정", AC21) | `false` |
+| `memo` | string · null 가능 | 선택 | 주인만 보는 메모. 주인이 아니거나 없으면 null (AC22) | - |
+| `myReport` | string: CODE_MISMATCH · HARD_TO_UNDERSTAND · LEVEL_MISMATCH · null 가능 | 선택 | 내가 이 문단에 남긴 신고 이유. 비회원이거나 신고하지 않았으면 null (AC18) | - |
+| `text` | string | 필수 | 보여 줄 글. 주인이 고쳤으면 고친 글 | `읽기·쓰기 서비스를 나눠 조회를 화면에 맞췄습니다.` |
+
+### ExplanationReportRequest
+
+설명 문단 신고
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `field` | string | 필수 | 문단 이름: summary, whyThisWay, commonMisconception(FILE), steps.{i}(FLOW, 0부터) | `steps.1` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `SENIOR` |
+| `reason` | string: CODE_MISMATCH · HARD_TO_UNDERSTAND · LEVEL_MISMATCH | 필수 | 이유: 코드와 달라요 · 이해가 안 돼요 · 수준이 안 맞아요 | `LEVEL_MISMATCH` |
+| `targetId` | integer(int64) | 필수 | OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID | `3` |
+| `targetType` | string: OVERVIEW · FILE · FLOW | 필수 | 문단 단위 종류 | `FLOW` |
+
+### ExplanationReportResponse
+
+저장한 신고
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `reason` | string: CODE_MISMATCH · HARD_TO_UNDERSTAND · LEVEL_MISMATCH | 필수 | 신고 이유 | `LEVEL_MISMATCH` |
+
+### ExplanationReportStatsResponse
+
+설명 신고·수준 지표
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `days` | integer(int32) | 필수 | 기간 (일) | `30` |
+| `levels` | [LevelStats](#levelstats)[] | 필수 | 수준별 지표 (BEGINNER → JUNIOR → SENIOR) | - |
+| `switches` | [SwitchStats](#switchstats)[] | 필수 | 수준 전환 방향별 DONE 작업 수 (많은 순) | - |
+
+### ExplanationsResponse
+
+한 수준의 개요·파일·흐름 설명
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `files` | [FileExplanationItem](#fileexplanationitem)[] | 필수 | 만든 파일 설명 (id 순). 남·비회원·링크 열람자에게는 선별 파일만 | - |
+| `flows` | [FlowExplanationItem](#flowexplanationitem)[] | 필수 | 만든 흐름 설명 (id 순) | - |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `SENIOR` |
+| `overview` | (복합 스키마) | 선택 | 개요. 이 수준에서 아직 만들지 않았으면 null | - |
+| `status` | string: ORIGINAL · NONE · PENDING · RUNNING · DONE · FAILED · CANCELED | 필수 | ORIGINAL(원래 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태 | `RUNNING` |
 
 ### FeedActorResponse
 
@@ -2810,6 +4040,20 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `rating` | integer(int32) · null 가능 | 필수 | REVIEW의 별점(1~5). 나머지 종류는 null | `5` |
 | `title` | string | 필수 | 대상 이름. ANALYSIS는 분석 제목, 없으면 프로젝트명, 둘 다 없으면 "제목 없는 분석" | `JWT 기반 인증` |
 
+### FileExplanationItem
+
+수준별 파일 설명
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `commonMisconception` | (복합 스키마) | 선택 | 흔한 오해 문단 | - |
+| `fileId` | integer(int64) | 필수 | 파일 ID | `12` |
+| `layer` | string · null 가능 | 선택 | 파일 layer | `service` |
+| `path` | string | 필수 | 파일 경로 | `src/main/java/com/example/todo/TodoService.java` |
+| `role` | string · null 가능 | 선택 | 파일 역할 한 줄 | `할 일 저장 규칙을 맡는 서비스` |
+| `summary` | [ExplanationParagraph](#explanationparagraph) | 필수 | 설명 문단 | - |
+| `whyThisWay` | (복합 스키마) | 선택 | 왜 이렇게 짰나 문단 | - |
+
 ### FlowEndpoint
 
 API 하나 (개요 apis의 method·path 그대로)
@@ -2818,6 +4062,17 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `method` | string | 필수 | HTTP 메서드 (개요 apis 값, ANY 포함) (길이 1~자) | `POST` |
 | `path` | string | 필수 | 경로 (길이 1~자) | `/api/todos` |
+
+### FlowExplanationItem
+
+수준별 실행 흐름 설명
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `endpoint` | string | 필수 | API | `POST /api/todos` |
+| `flowId` | integer(int64) | 필수 | 흐름 ID | `3` |
+| `steps` | [FlowStepExplanation](#flowstepexplanation)[] | 필수 | 단계. 개수·순서·layer·path·symbol은 원래 흐름과 같다 (AC4) | - |
+| `summary` | [ExplanationParagraph](#explanationparagraph) | 필수 | 흐름 요약 문단 | - |
 
 ### FlowResponse
 
@@ -2849,6 +4104,20 @@ API 하나 (개요 apis의 method·path 그대로)
 | `symbol` | string · null 가능 | 선택 | 클래스.메서드 (100자 이내) | `TodoController.create` |
 | `title` | string | 필수 | 단계 이름 (60자 이내) | `요청 받기` |
 
+### FlowStepExplanation
+
+수준별 흐름 단계
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `description` | [ExplanationParagraph](#explanationparagraph) | 필수 | 단계 설명 문단 | - |
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 분석에 없는 경로면 null | `101` |
+| `layer` | string · null 가능 | 선택 | 파일 layer | `controller` |
+| `no` | integer(int32) | 필수 | 단계 번호 (1부터) | `1` |
+| `path` | string | 필수 | 파일 경로 | `src/main/java/com/example/todo/TodoController.java` |
+| `symbol` | string · null 가능 | 선택 | 클래스.메서드 | `TodoController.create` |
+| `title` | string | 필수 | 단계 이름 | `요청 받기` |
+
 ### FollowStatusResponse
 
 팔로우 여부와 대상 회원의 팔로워·팔로잉 수
@@ -2870,6 +4139,40 @@ API 하나 (개요 apis의 method·path 그대로)
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `JUNIOR` |
 | `nickname` | string | 필수 | 닉네임 | `java러버` |
 
+### InterviewAnswerRequest
+
+면접 답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answer` | string | 필수 | 내 답. 앞뒤 공백을 뗀 뒤 10~2,000자 | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
+
+### InterviewAnswerResponse
+
+면접 답과 AI 피드백
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answer` | string | 필수 | 내 답 (앞뒤 공백을 뗀 값) | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
+| `createdAt` | string(date-time) | 필수 | 답을 보낸 시각 | `2026-12-03T10:12:00+09:00` |
+| `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
+| `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `피드백 생성이 중단되었습니다. 다시 시도해 주세요.` |
+| `feedback` | (복합 스키마) | 선택 | AI 피드백. DONE이 아니면 null | - |
+| `feedbackAt` | string(date-time) · null 가능 | 선택 | 피드백이 만들어진 시각. DONE이 아니면 null | `2026-12-03T10:12:18+09:00` |
+| `id` | integer(int64) | 필수 | 답 ID | `901` |
+| `questionId` | integer(int64) | 필수 | 질문 ID | `301` |
+| `status` | string: PENDING · DONE · FAILED | 필수 | 피드백 생성 상태 | `DONE` |
+
+### InterviewConceptError
+
+답의 개념 오류
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concept` | (복합 스키마) | 선택 | 관련 카드. 없거나 지금 숨김이면 null | - |
+| `correction` | string | 필수 | 바로잡기 (300자 이내) | `@Transactional은 기본으로 RuntimeException일 때만 되돌립니다.` |
+| `quote` | string | 필수 | 내 답에서 틀린 부분 (200자 이내) | `중간에 실패하면 둘 다 되돌아갑니다` |
+
 ### InterviewConceptRef
 
 관련 개념 카드
@@ -2890,13 +4193,27 @@ API 하나 (개요 apis의 method·path 그대로)
 | `path` | string | 필수 | 파일 경로 | `src/main/java/io/spring/api/ArticlesApi.java` |
 | `startLine` | integer(int32) | 필수 | 시작 줄 | `31` |
 
+### InterviewFeedback
+
+답 피드백
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `advice` | string | 필수 | 보완 방향 (600자 이내) | `ArticleMapper.xml이 SQL을 맡는다는 점을 더하면 레이어 책임까지 설명할 수 있습니다.` |
+| `conceptErrors` | [InterviewConceptError](#interviewconcepterror)[] | 필수 | 개념 오류 (0~3개) | - |
+| `coveredPoints` | integer(int32)[] | 필수 | 짚은 핵심 포인트 번호 (질문 keyPoints의 1부터 센 번호) | - |
+| `grade` | string: GOOD · PARTIAL · WEAK | 필수 | 등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음 | `PARTIAL` |
+| `missedPoints` | integer(int32)[] | 필수 | 빠진 핵심 포인트 번호 | - |
+| `review` | [InterviewReviewOutcome](#interviewreviewoutcome)[] | 필수 | 빠지거나 틀린 개념의 복습 추가 결과 (개념 id 오름차순) | - |
+
 ### InterviewQuestion
 
 면접 질문 하나
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `category` | string: STRUCTURE · TECH_CHOICE · FLOW · LIMITATION | 필수 | 범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선 | `STRUCTURE` |
+| `answers` | [InterviewAnswerResponse](#interviewanswerresponse)[] | 필수 | 이 질문에 쓴 내 답과 AI 피드백 (최신순, I-1b) | - |
+| `category` | string: STRUCTURE · TECH_CHOICE · FLOW · LIMITATION · NOT_MINE | 필수 | 범주: 구조·기술 선택 이유·핵심 흐름·한계와 개선·내가 안 만든 부분(NOT_MINE, T-1b) | `STRUCTURE` |
 | `concepts` | [InterviewConceptRef](#interviewconceptref)[] | 필수 | 관련 개념 카드 (0~3개, 지금 숨김이 아닌 카드만) | - |
 | `evidence` | [InterviewEvidence](#interviewevidence)[] | 필수 | 근거 코드 (1~3개) | - |
 | `id` | integer(int64) | 필수 | 질문 ID | `301` |
@@ -2911,12 +4228,25 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `41` |
+| `answeredQuestionCount` | integer(int32) | 필수 | 답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0 | `2` |
 | `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.` |
 | `generatedAt` | string(date-time) · null 가능 | 선택 | 마지막으로 DONE이 된 시각. DONE이 아니면 null | `2026-11-30T14:05:00+09:00` |
+| `ownedPaths` | string[] · null 가능 | 선택 | 이 질문을 만들 때 쓴 담당 폴더 (T-1b, 팀 프로젝트에서 고른 내 담당). 담당 없이 만들었거나 DONE이 아니면 null | `["frontend/src/views"]` |
 | `questions` | [InterviewQuestion](#interviewquestion)[] · null 가능 | 선택 | 질문 (no 오름차순, 5~12개). DONE이 아니면 null | - |
 | `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0) | `1` |
 | `status` | string: NONE · PENDING · DONE · FAILED | 필수 | 생성 상태. NONE은 요청한 적 없음 | `DONE` |
+
+### InterviewReviewOutcome
+
+개념 하나의 복습 추가 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `action` | string: ADDED · ALREADY_PLANNED · CARD_PENDING · NO_CARD | 필수 | ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음 | `ADDED` |
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `12` |
+| `conceptName` | string · null 가능 | 선택 | 카드 이름. 지금 숨김이거나 지워졌으면 null | `계층형 아키텍처` |
+| `planDate` | string(date) · null 가능 | 필수 | 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null | `2026-12-04` |
 
 ### InviteCodeResponse
 
@@ -2925,6 +4255,18 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `inviteCode` | string | 필수 | 새 초대 코드 8자 | `P4ZR8NWE` |
+| `inviteCodeExpiresAt` | string(date-time) | 필수 | 새 코드 만료 시각 (다시 만든 뒤 7일, WP-3) | `2026-12-14T10:00:00+09:00` |
+
+### Item
+
+한 종류의 하루 사용량
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · WRONG_EXPLANATION | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
+| `limit` | integer(int32) | 필수 | 하루 한도 (시연 계정은 늘어난 값) | `5` |
+| `remaining` | integer(int64) | 필수 | 남은 횟수. max(0, limit − used) (범위 0~) | `2` |
+| `used` | integer(int64) | 필수 | 오늘 쓴 횟수 (실패한 요청 제외) | `3` |
 
 ### JoinTeamRequest
 
@@ -2971,7 +4313,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `analyzedSha` | string · null 가능 | 선택 | 분석한 최신 커밋 SHA. 없거나 ZIP이면 null | `9f2c4e1a7b3d5f60812c9e4a1b2c3d4e5f607182` |
 | `checkedAt` | string(date-time) · null 가능 | 선택 | 외부 조회 시각 (5분 동안 다시 쓴다). ZIP이면 null | `2026-11-29T10:00:00+09:00` |
-| `latest` | [LatestCommit](#latestcommit) | 선택 | 기본 브랜치 최신 커밋. 조회하지 못했거나 ZIP이면 null | - |
+| `latest` | (복합 스키마) | 선택 | 기본 브랜치 최신 커밋. 조회하지 못했거나 ZIP이면 null | - |
 | `status` | string: NEW_COMMIT · UP_TO_DATE · UNKNOWN · NOT_SUPPORTED | 필수 | NEW_COMMIT: 최신 커밋 ≠ 분석한 최신 커밋 · UP_TO_DATE: 같음 · UNKNOWN: 조회 실패·비공개로 바뀜·분석한 커밋 없음 · NOT_SUPPORTED: ZIP 프로젝트 | `NEW_COMMIT` |
 
 ### LayerRole
@@ -2982,6 +4324,63 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `layer` | string: controller · service · mapper · vue · js · config · domain · other | 필수 | 레이어 | `controller` |
 | `role` | string | 필수 | 역할 (300자 이내) | `HTTP 요청을 받아 입력을 검사하고 Service를 부릅니다.` |
+
+### LearningSummaryResponse
+
+내 학습 현황과 아직 풀지 않은 퀴즈
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `continueQuizzes` | [ContinueQuizResponse](#continuequizresponse)[] | 필수 | 아직 풀지 않은 내 분석 퀴즈, 분석 최신순 최대 3개 | - |
+| `continueTotal` | integer(int32) | 필수 | 아직 풀지 않은 내 분석 퀴즈 전체 수 | `1` |
+| `learnedCount` | integer(int64) | 필수 | 학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값) | `12` |
+| `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
+| `readCount` | integer(int64) | 필수 | 읽음인 공개 카드 수: 퀴즈 문항이 있는데 복습 체크만 한 카드 | `3` |
+| `wrongNoteCount` | integer(int32) | 필수 | 오답 노트 문항 수 (GET /api/users/me/wrong-notes의 totalCount) | `4` |
+
+### LevelRequest
+
+수준 전환 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `focusFileId` | integer(int64) · null 가능 | 선택 | 먼저 만들 파일 ID (지금 보는 파일). 이 분석에서 원래 수준 설명이 있는 파일이어야 한다 | `12` |
+
+### LevelRunResponse
+
+수준 하나의 설명 상태
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `doneUnits` | integer(int32) | 필수 | 이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩) | `3` |
+| `errorCode` | string · null 가능 | 선택 | FAILED일 때 오류 코드 | `LLM_502` |
+| `failedUnits` | integer(int32) | 필수 | 이번 작업에서 실패한 단위 수 | `0` |
+| `finishedAt` | string(date-time) · null 가능 | 선택 | 끝난 시각 | - |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `SENIOR` |
+| `requestedAt` | string(date-time) · null 가능 | 선택 | 요청 시각 | - |
+| `status` | string: ORIGINAL · NONE · PENDING · RUNNING · DONE · FAILED · CANCELED | 필수 | ORIGINAL(분석을 요청할 때 고른 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태 | `RUNNING` |
+| `totalUnits` | integer(int32) | 필수 | 전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수 | `12` |
+
+### LevelStats
+
+한 수준의 지표
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `explanationSets` | integer(int64) | 필수 | 기간 안에 DONE이 된 원래 수준 분석 + DONE 수준 전환 작업 수 | `14` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `BEGINNER` |
+| `levelMismatchRate` | number(double) | 필수 | LEVEL_MISMATCH 신고가 하나라도 있는 묶음 / explanationSets (소수 셋째 자리, 묶음이 0이면 0, 1을 넘지 않음) | `0.143` |
+| `reports` | [ReportCounts](#reportcounts) | 필수 | 이유별 신고 수 | - |
+
+### LevelsResponse
+
+분석의 수준별 설명 상태
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `canRequest` | boolean | 필수 | 다른 수준을 요청할 수 있는지: 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true | - |
+| `levels` | [LevelRunResponse](#levelrunresponse)[] | 필수 | BEGINNER → JUNIOR → SENIOR 순 3개 | - |
+| `originalLevel` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 분석을 요청할 때 고른 수준 | `JUNIOR` |
 
 ### LoginRequest
 
@@ -3029,11 +4428,21 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `lastAttempt` | [LastAttemptResponse](#lastattemptresponse) | 선택 | 가장 최근 풀이 (안 풀었으면 null) | - |
+| `lastAttempt` | (복합 스키마) | 선택 | 가장 최근 풀이 (안 풀었으면 null) | - |
 | `modules` | [MemberModuleResponse](#membermoduleresponse)[] | 필수 | 레이어별 결과 (모듈 순서, 안 풀었으면 빈 배열) | - |
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
 | `role` | string: OWNER · MEMBER | 필수 | 역할 | `OWNER` |
+| `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 이 멤버의 팀 공개 수준 (WP-1 T1). 본인이 아니고 DETAIL이 아니면 개인 값(분석·풀이·레이어)이 비어 있다 | `DETAIL` |
 | `userId` | integer(int64) | 필수 | 회원 ID | `3` |
+
+### Metaphor
+
+프로젝트를 관통하는 비유 하나 (WP-6 F2)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `mappings` | [LayerRole](#layerrole)[] | 필수 | 레이어 → 비유 속 역할 (1~8개, 역할 60자 이내) | - |
+| `theme` | string | 필수 | 비유 주제 (30자 이내) | `식당` |
 
 ### ModuleUnderstandingResponse
 
@@ -3090,6 +4499,165 @@ API 하나 (개요 apis의 method·path 그대로)
 | `myRole` | string: OWNER · MEMBER | 필수 | 내 역할 | `OWNER` |
 | `name` | string | 필수 | 팀 이름 | `스프링 스터디` |
 | `ownerNickname` | string | 필수 | 팀장 닉네임 | `vibecoder` |
+
+### NcsPlanAddRequest
+
+능력단위로 복습 담기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `planDate` | string(date) · null 가능 | 선택 | 복습할 날짜 (오늘 ~ 오늘+365일). 생략하면 내일 | `2026-12-05` |
+
+### NcsPlanAddResponse
+
+능력단위로 복습 담기 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `added` | [ReviewPlanItemResponse](#reviewplanitemresponse)[] | 필수 | 새로 담은 계획 (내 수준 난이도 먼저, 그 안은 인기순). 최대 5개 | - |
+| `remaining` | integer(int32) | 필수 | 담을 수 있었지만 5장 상한으로 남은 카드 수. 다시 보내면 이어서 담는다 | `2` |
+| `skippedLearned` | integer(int32) | 필수 | 학습함이라 건너뛴 연결 카드 수 | `1` |
+| `skippedPlanned` | integer(int32) | 필수 | TODO가 이미 있거나 그 날짜에 계획이 있어 건너뛴 연결 카드 수 | `1` |
+
+### NcsProgressResponse
+
+능력단위별 내 학습 진척
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020225_23v6` |
+| `conceptCount` | integer(int64) | 필수 | 연결된 공개 카드 수 | `24` |
+| `learnedCount` | integer(int64) | 필수 | 그중 학습함인 카드 수 | `2` |
+| `level` | integer(int32) | 필수 | NCS 수준 1~8 | `3` |
+| `name` | string | 필수 | 능력단위 이름 | `화면 구현` |
+| `progress` | integer(int32) | 필수 | 진척(%, 정수) = 학습함 ÷ 연결 카드 | `8` |
+| `readCount` | integer(int64) | 필수 | 그중 읽음인 카드 수 | `1` |
+| `subClass` | string | 필수 | 세분류 | `응용SW엔지니어링` |
+| `wrongNoteCount` | integer(int64) | 필수 | 오답 노트에 있는 이 능력단위 카드의 문항 수 | `3` |
+
+### NcsSourceResponse
+
+NCS 능력단위 출처
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `dataset` | string | 필수 | 데이터셋 | `국가기술자격시험_공통 NCS 정보 (공공데이터포털 15150267)` |
+| `license` | string | 필수 | 이용 허락 범위 | `이용허락범위 제한 없음` |
+| `provider` | string | 필수 | 제공 기관 | `한국산업인력공단` |
+| `syncedAt` | string(date-time) | 필수 | 이 능력단위를 받은 시각 (스냅샷 또는 관리자 동기화) | `2026-12-02T16:50:07` |
+| `url` | string | 필수 | 데이터셋 주소 | `https://www.data.go.kr/data/15150267/openapi.do` |
+
+### NcsSyncResponse
+
+NCS 능력단위 동기화 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `created` | integer(int32) | 필수 | 새로 넣은 수 | `0` |
+| `fetched` | integer(int32) | 필수 | 받은 능력단위 수 (개발 6종 세분류·구버전 제외로 거른 뒤) | `91` |
+| `unchanged` | integer(int32) | 필수 | 그대로인 수 | `89` |
+| `updated` | integer(int32) | 필수 | 내용이 바뀐 수 | `2` |
+
+### NcsUnitResponse
+
+NCS 능력단위 상세
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020211_23v6` |
+| `conceptCount` | integer(int64) | 필수 | 이 능력단위에 연결된 공개 카드 수 | `38` |
+| `definition` | string | 필수 | 능력단위 정의 | `서버프로그램 구현이란 애플리케이션 설계를 기반으로 개발에 필요한 환경을 구성하고 … 구현하는 능력이다.` |
+| `largeClass` | string | 필수 | 대분류 | `정보통신` |
+| `level` | integer(int32) | 필수 | NCS 수준 1~8 | `5` |
+| `middleClass` | string | 필수 | 중분류 | `정보기술` |
+| `name` | string | 필수 | 능력단위 이름 | `서버프로그램 구현` |
+| `smallClass` | string | 필수 | 소분류 | `정보기술개발` |
+| `source` | [NcsSourceResponse](#ncssourceresponse) | 필수 | 출처 | - |
+| `subClass` | string | 필수 | 세분류 | `응용SW엔지니어링` |
+
+### NcsUnitSummaryResponse
+
+NCS 능력단위 요약
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020211_23v6` |
+| `conceptCount` | integer(int64) | 필수 | 이 능력단위에 연결된 공개 카드 수 | `38` |
+| `level` | integer(int32) | 필수 | NCS 수준 1~8 | `5` |
+| `name` | string | 필수 | 능력단위 이름 | `서버프로그램 구현` |
+| `subClass` | string | 필수 | 세분류 (개발 6종) | `응용SW엔지니어링` |
+
+### NewConcept
+
+이번 버전에서 새로 연결된 개념 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `category` | string | 필수 | 카테고리 | `security` |
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `41` |
+| `contextNote` | string · null 가능 | 선택 | 그 코드에서 쓰인 방식 | `로그인 성공 시 토큰을 발급한다` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 개념이 쓰인 파일 ID | `9012` |
+| `lineHint` | string · null 가능 | 선택 | 줄 범위 | `L12-L40` |
+| `name` | string | 필수 | 카드 이름 | `JWT` |
+
+### NotificationActorResponse
+
+알림을 일으킨 회원
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 회원 ID | `7` |
+| `nickname` | string | 필수 | 지금 닉네임 (탈퇴했으면 마스킹 값 #탈퇴{id}) | `java러버` |
+
+### NotificationResponse
+
+알림 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `actor` | (복합 스키마) | 필수 | 일으킨 회원. 없는 알림(챌린지 달성 등)은 null | - |
+| `createdAt` | string(date-time) | 필수 | 알림 시각 | `2026-11-29T14:02:11+09:00` |
+| `id` | integer(int64) | 필수 | 알림 ID | `41` |
+| `link` | string | 필수 | 누르면 이동할 FE 경로 | `/community/12` |
+| `message` | string | 필수 | 문장 (주어 없음. actor가 있으면 FE가 "{닉네임}님이 "를 앞에 붙인다) | `회원님의 글에 댓글을 남겼어요 · Spring 질문` |
+| `read` | boolean | 필수 | 읽음 여부 | `false` |
+| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE | 필수 | 알림 종류 (FE는 모르는 종류도 기본 아이콘으로 그린다) | `COMMENT` |
+
+### NotificationSettingResponse
+
+알림 종류별 설정
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `enabled` | boolean | 필수 | 받는지. 기본 true | `true` |
+| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE | 필수 | 알림 종류 | `FOLLOW` |
+
+### NotificationSettingsResponse
+
+알림 종류별 설정 전체
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `settings` | [NotificationSettingResponse](#notificationsettingresponse)[] | 필수 | 모든 알림 종류 | - |
+
+### OverviewExplanation
+
+수준별 개요
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `layers` | [LayerRole](#layerrole)[] | 필수 | 레이어별 역할 | - |
+| `metaphor` | (복합 스키마) | 선택 | 프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 없으면 null | - |
+| `readingOrder` | [ReadingStep](#readingstep)[] | 필수 | 처음 읽을 파일 순서 | - |
+| `summary` | [ExplanationParagraph](#explanationparagraph) | 필수 | 요약 문단 | - |
+
+### OwnershipResponse
+
+저장한 담당 폴더
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `paths` | string[] | 필수 | 담당 폴더 (고른 순서) | - |
 
 ### PageResponseAdminChallengeSummaryResponse
 
@@ -3190,6 +4758,17 @@ API 하나 (개요 apis의 method·path 그대로)
 | `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
 | `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
 
+### PageResponseNotificationResponse
+
+페이지 응답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [NotificationResponse](#notificationresponse)[] | 선택 | 현재 페이지 항목 | - |
+| `page` | integer(int32) | 선택 | 페이지 번호 (1부터) | `1` |
+| `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
+| `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
+
 ### PageResponsePostSummaryResponse
 
 페이지 응답
@@ -3220,7 +4799,44 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `joined` | boolean | 필수 | 참여 여부 | `true` |
 | `participantCount` | integer(int64) | 필수 | 참여자 수 | `3` |
-| `participation` | [ChallengeProgressResponse](#challengeprogressresponse) | 필수 | 내 참여·달성도 (참여하지 않았으면 null) | - |
+| `participation` | (복합 스키마) | 필수 | 내 참여·달성도 (참여하지 않았으면 null) | - |
+
+### PitchContent
+
+소개 스크립트와 기술 선택 이유
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `longScript` | string | 필수 | 2분 소개 (1,500자 이하) | `RealWorld는 Medium 같은 블로그 서비스의 백엔드입니다. …` |
+| `shortScript` | string | 필수 | 30초 소개 (400자 이하) | `글을 쓰고 팔로우한 사람의 글을 모아 보는 블로그 서비스의 백엔드를 만들었습니다.` |
+| `techChoices` | [PitchTechChoice](#pitchtechchoice)[] | 필수 | 기술 선택 이유 (저장 순서, 2~6개) | - |
+
+### PitchResponse
+
+프로젝트 소개 자료 (30초·2분 소개, 기술 선택 이유)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `41` |
+| `content` | (복합 스키마) | 선택 | 소개 자료. DONE이 아니면 null | - |
+| `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
+| `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.` |
+| `generatedAt` | string(date-time) · null 가능 | 선택 | 마지막으로 DONE이 된 시각. DONE이 아니면 null | `2026-12-04T15:20:00+09:00` |
+| `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0) | `1` |
+| `status` | string: NONE · PENDING · DONE · FAILED | 필수 | 생성 상태. NONE은 요청한 적 없음 | `DONE` |
+
+### PitchTechChoice
+
+기술 선택 이유 한 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `alternatives` | string[] | 필수 | 대안 (0~3개) | `["JPA(Hibernate)"]` |
+| `concepts` | [InterviewConceptRef](#interviewconceptref)[] | 필수 | 관련 카드 (지금 숨김이 아닌 카드만, 0~2개) | - |
+| `evidence` | [InterviewEvidence](#interviewevidence)[] | 필수 | 근거 코드 (1~3곳) | - |
+| `name` | string | 필수 | 기술·방식 이름 | `MyBatis` |
+| `role` | string | 필수 | 이 코드에서의 역할 | `ArticleReadService가 목록 조회 SQL을 XML로 직접 씁니다.` |
+| `tradeoff` | string | 필수 | 포기한 것 | `SQL을 직접 관리해야 합니다.` |
 
 ### PostAnalysisAttachment
 
@@ -3228,7 +4844,7 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `id` | integer(int64) | 필수 | 분석 ID | `15` |
+| `id` | integer(int64) · null 가능 | 필수 | 분석 ID (볼 수 없으면 null, WP-1 AC22) | `15` |
 | `projectName` | string · null 가능 | 필수 | 프로젝트명 (볼 수 없으면 null) | `shop-backend` |
 | `title` | string · null 가능 | 필수 | 분석 제목 (볼 수 없거나 제목이 없으면 null) | `쇼핑몰 과제` |
 | `viewable` | boolean | 필수 | 요청한 사람이 볼 수 있는지 (삭제되지 않았고, 내 분석이거나 탈퇴하지 않은 회원의 공개 분석) | `true` |
@@ -3252,12 +4868,12 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `analysis` | [PostAnalysisAttachment](#postanalysisattachment) | 필수 | 분석 첨부 | - |
+| `analysis` | (복합 스키마) | 필수 | 분석 첨부 | - |
 | `authorId` | integer(int64) · null 가능 | 필수 | 작성자 ID (탈퇴한 회원이면 null) | `7` |
 | `authorNickname` | string | 필수 | 작성자 현재 닉네임 (탈퇴한 회원이면 "탈퇴한 사용자") | `코딩초보` |
 | `boardType` | string: QNA · REVIEW · FREE | 필수 | 게시판 (QNA: 코드 이해 Q&A, REVIEW: 학습 후기, FREE: 자유) | `QNA` |
 | `commentCount` | integer(int64) | 필수 | 댓글 수 | `3` |
-| `concept` | [PostConceptAttachment](#postconceptattachment) | 필수 | 개념 카드 첨부 | - |
+| `concept` | (복합 스키마) | 필수 | 개념 카드 첨부 | - |
 | `content` | string | 필수 | 본문 (글자 그대로. 화면은 HTML로 해석하지 않는다) | `같은 클래스 안에서 메서드를 호출하면 트랜잭션이 안 걸린다는데<br>왜 그런지 모르겠어요.` |
 | `createdAt` | string(date-time) | 필수 | 작성 시각 | `2026-11-20T14:02:11+09:00` |
 | `id` | integer(int64) | 필수 | 글 ID | `42` |
@@ -3337,7 +4953,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 프로젝트 ID | `12` |
 | `lastAnalyzedAt` | string(date-time) | 필수 | 마지막 분석 요청 시각 | `2026-11-28T17:30:00+09:00` |
-| `latestVersion` | [ProjectVersionResponse](#projectversionresponse) | 선택 | 번호가 가장 큰 버전 (삭제하지 않은 분석이 붙은 것). 첫 분석이 아직 FETCHING이거나 실패했으면 null | - |
+| `latestVersion` | (복합 스키마) | 선택 | 번호가 가장 큰 버전 (삭제하지 않은 분석이 붙은 것). 첫 분석이 아직 FETCHING이거나 실패했으면 null | - |
 | `levels` | string: BEGINNER · JUNIOR · SENIOR[] | 필수 | 삭제하지 않은 분석의 수준 (중복 없이 BEGINNER → SENIOR 순) | - |
 | `name` | string | 필수 | 이름 | `todo-app` |
 | `sourceType` | string: URL · ZIP | 필수 | 입력 종류 | `URL` |
@@ -3438,7 +5054,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `7` |
-| `lastAttempt` | [LastAttemptResponse](#lastattemptresponse) | 선택 | 내 가장 최근 풀이. 풀이가 없으면 null | - |
+| `lastAttempt` | (복합 스키마) | 선택 | 내 가장 최근 풀이. 풀이가 없으면 null | - |
 | `questions` | [QuizQuestionResponse](#quizquestionresponse)[] | 필수 | 문항 5~10개 (no 순서) | - |
 | `quizId` | integer(int64) | 필수 | 퀴즈 ID | `3` |
 
@@ -3450,12 +5066,13 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `answerIndex` | integer(int32) | 필수 | 정답 위치 | `1` |
 | `choices` | string[] | 필수 | 선택지 4개 | - |
-| `concept` | [ConceptSummaryResponse](#conceptsummaryresponse) | 선택 | 관련 개념 카드. 없거나 공개되지 않은 카드면 null | - |
+| `concept` | (복합 스키마) | 선택 | 관련 개념 카드. 없거나 공개되지 않은 카드면 null | - |
 | `correct` | boolean | 필수 | 맞혔는지 | `false` |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
 | `no` | integer(int32) | 필수 | 문항 번호 | `2` |
 | `question` | string | 필수 | 질문 | `JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?` |
 | `questionId` | integer(int64) | 필수 | 문항 ID | `22` |
+| `review` | (복합 스키마) | 선택 | 이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null | - |
 | `selectedIndex` | integer(int32) | 필수 | 내가 고른 위치 | `3` |
 
 ### ReadingStep
@@ -3497,7 +5114,17 @@ API 하나 (개요 apis의 method·path 그대로)
 | `inMyCode` | boolean | 필수 | 삭제되지 않은 내 분석에 이 카드가 나왔는지 | `true` |
 | `levelFit` | integer(int32): -1 · 0 · 1 | 필수 | 회원 수준과 카드 난이도의 적합도 (같음 1, 한 단계 차이 0, 두 단계 차이 -1) | `1` |
 | `wishedCategory` | boolean | 필수 | 내가 찜한 카드 중 같은 카테고리가 있는지 | `false` |
-| `wrongCount` | integer(int32) | 필수 | 내 퀴즈 오답 중 이 카드를 다룬 문항 수 (상한 없는 실제 개수. 점수에는 3까지만 넣는다) | `2` |
+| `wrongCount` | integer(int32) | 필수 | 오답 노트에 있는(마지막 답이 틀린) 이 카드의 문항 수 (L-1c. 상한 없는 실제 개수, 점수에는 3까지만 넣는다) | `2` |
+
+### ReportCounts
+
+이유별 신고 수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `CODE_MISMATCH` | integer(int64) | 필수 | 코드와 달라요 | `2` |
+| `HARD_TO_UNDERSTAND` | integer(int64) | 필수 | 이해가 안 돼요 | `1` |
+| `LEVEL_MISMATCH` | integer(int64) | 필수 | 수준이 안 맞아요 | `3` |
 
 ### ReviewAddedItem
 
@@ -3507,6 +5134,15 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `conceptId` | integer(int64) | 필수 | 개념 카드 ID | `57` |
 | `planDate` | string(date) | 필수 | 복습 날짜 (제출 다음 날, Asia/Seoul) | `2026-11-20` |
+
+### ReviewOutcome
+
+이 문항의 복습 처리. 처리가 없으면(맞혔는데 완료할 TODO가 없음, 지난 풀이 상세) 필드 자체가 null
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `action` | string: ADDED · ALREADY_PLANNED · CARD_PENDING · NO_CARD · COMPLETED | 필수 | ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함 | `ADDED` |
+| `planDate` | string(date) · null 가능 | 필수 | 관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null | `2026-11-20` |
 
 ### ReviewPlanCreateRequest
 
@@ -3525,9 +5161,11 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `concept` | [ConceptSummaryResponse](#conceptsummaryresponse) | 필수 | 카드 요약 | - |
 | `doneAt` | string(date-time) · null 가능 | 필수 | 완료 시각 (DONE일 때만, 아니면 null) | `2026-11-20T10:00:00+09:00` |
+| `doneVia` | string: CHECK · QUIZ · null 가능 | 필수 | 어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이 됨). TODO면 null (L-1c) | `CHECK` |
 | `id` | integer(int64) | 필수 | 계획 ID | `31` |
 | `planDate` | string(date) | 필수 | 복습할 날짜 | `2026-11-21` |
-| `reason` | string: WRONG · WISH · MANUAL | 필수 | 추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가) | `WRONG` |
+| `quizRequired` | boolean | 필수 | 그 카드의 문항이 지금 열 수 있는 퀴즈에 있는지. true면 체크만으로는 "읽음"이고 퀴즈를 맞혀야 학습함이다 (L-1c) | `true` |
+| `reason` | string: WRONG · WISH · MANUAL · INTERVIEW · NCS | 필수 | 추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가, INTERVIEW 면접 피드백, NCS 능력단위로 담기) | `WRONG` |
 | `status` | string: TODO · DONE | 필수 | 상태 (TODO 할 일, DONE 완료) | `TODO` |
 
 ### ReviewPlanListResponse
@@ -3550,6 +5188,46 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `status` | string: TODO · DONE | 필수 | 바꿀 상태 (TODO 되돌림, DONE 완료) | `DONE` |
 
+### ShareLevelRequest
+
+팀 공개 수준 변경 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | DETAIL(자세히: 내 점수가 팀원에게 보임) · SUMMARY(합계만: 팀 합계에만 들어감) · HIDDEN(숨김: 합계에서도 빠짐) | `SUMMARY` |
+
+### ShareLevelResponse
+
+내 팀 공개 수준
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | DETAIL · SUMMARY · HIDDEN | `SUMMARY` |
+
+### ShareLinkCreatedResponse
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `expiresAt` | string(date-time) | 필수 | 만료 시각 | `2026-12-12T14:00:00+09:00` |
+| `id` | integer(int64) | 필수 | 링크 id | `12` |
+| `token` | string | 필수 | 토큰 원문 (43자 base64url). 이 응답에서만 주고 서버는 해시만 저장한다. 링크는 {origin}/shared#{token} | `q3Zx0hW9mY4c1tP8aLk2sV7nB5dR6fJ0uE3iO9wQxYz` |
+
+### ShareLinkCurrentResponse
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 id | `42` |
+| `expiresAt` | string(date-time) | 필수 | 링크 만료 시각 | `2026-12-12T14:00:00+09:00` |
+
+### ShareLinkResponse
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `createdAt` | string(date-time) | 필수 | 만든 시각 | `2026-12-05T14:00:00+09:00` |
+| `expiresAt` | string(date-time) | 필수 | 만료 시각 | `2026-12-12T14:00:00+09:00` |
+| `id` | integer(int64) | 필수 | 링크 id | `12` |
+| `status` | string: ACTIVE · EXPIRED · REVOKED | 필수 | ACTIVE(열림)·EXPIRED(만료)·REVOKED(취소) | `ACTIVE` |
+
 ### ShareTeamAnalysisRequest
 
 팀에 분석 공유 요청
@@ -3567,16 +5245,54 @@ API 하나 (개요 apis의 method·path 그대로)
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
 | `userId` | integer(int64) | 필수 | 회원 ID | `3` |
 
+### SignupInviteRequest
+
+가입 초대 코드 만들기 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `label` | string | 필수 | 이름표 1~50자 (어디에 나눠 준 코드인지) (길이 0~50자) | `12/24 발표 청중` |
+| `maxUses` | integer(int32) | 필수 | 최대 사용 수 1~500 (범위 1~500) | `50` |
+| `validDays` | integer(int32) | 필수 | 유효 일수 1~30. 오늘 + 이 일수 날짜의 23:59:59(서울)까지 쓸 수 있다 (범위 1~30) | `14` |
+
+### SignupInviteResponse
+
+가입 초대 코드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string · null 가능 | 선택 | 원문 코드. 만들 때 한 번만 주고 서버에는 해시만 남는다. 목록에서는 null | `K7QM-X4RT-9PWA` |
+| `createdAt` | string(date-time) | 필수 | 만든 시각 | `2026-12-12T10:00:00+09:00` |
+| `expiresAt` | string(date-time) | 필수 | 이 시각까지 쓸 수 있다 | `2026-12-26T23:59:59+09:00` |
+| `id` | integer(int64) | 필수 | 초대 코드 ID | `3` |
+| `label` | string | 필수 | 이름표 | `12/24 발표 청중` |
+| `maxUses` | integer(int32) | 필수 | 최대 사용 수 | `50` |
+| `revoked` | boolean | 필수 | 취소했는지 | `false` |
+| `usedCount` | integer(int32) | 필수 | 가입에 쓴 수 | `0` |
+
+### SignupOptionsResponse
+
+가입 화면 설정
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `inviteRequired` | boolean | 필수 | 가입에 초대 코드가 필요한지 | `true` |
+| `termsVersion` | string | 필수 | 지금 고지 버전. 가입 요청의 termsVersion으로 그대로 보낸다 | `2026-12-07` |
+
 ### SignupRequest
 
 회원가입 요청
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `ageOver14` | boolean | 필수 | 만 14세 이상 확인. true여야 한다 | `true` |
+| `agreeTerms` | boolean | 필수 | 이용 안내·개인정보 처리 방침(/terms) 동의. true여야 한다 | `true` |
 | `email` | string(email) | 필수 | 이메일 (앞뒤 공백 제거, 소문자로 저장) (길이 0~255자) | `user@example.com` |
+| `inviteCode` | string · null 가능 | 선택 | 가입 초대 코드 (WP-3). 대소문자·-·공백은 무시한다. signup-options.inviteRequired가 false면 보내지 않아도 되고 보내도 무시한다 (길이 0~40자) | `K7QM-X4RT-9PWA` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `BEGINNER` |
 | `nickname` | string | 필수 | 닉네임. 2~20자의 한글·영문·숫자·_ | `코딩초보` |
 | `password` | string | 필수 | 비밀번호. 8~64자의 ASCII 영문·숫자·특수문자(공백 포함), 영문과 숫자를 각각 1자 이상 | `vibe1234` |
+| `termsVersion` | string | 필수 | 동의한 고지 버전 (signup-options.termsVersion). 서버 버전과 다르면 400 (길이 0~20자) | `2026-12-07` |
 
 ### SignupResponse
 
@@ -3609,6 +5325,29 @@ API 하나 (개요 apis의 method·path 그대로)
 | `path` | string | 필수 | 저장소 기준 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `role` | string · null 가능 | 선택 | 한 줄 역할 (F-06). 없으면 null | `할 일 API 요청을 받아 서비스로 넘깁니다` |
 
+### Summary
+
+개수 요약 (파일 수는 인덱스 전체 기준, 설명 수는 선별 파일 기준)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `added` | integer(int32) | 필수 | 새 파일 수 | `3` |
+| `modified` | integer(int32) | 필수 | 바뀐 파일 수 | `2` |
+| `newExplanations` | integer(int32) | 필수 | 이번에 새로 만든 설명 수 | `5` |
+| `removed` | integer(int32) | 필수 | 지워진 파일 수 | `1` |
+| `reusedExplanations` | integer(int32) | 필수 | 기준 분석에서 이어받은 설명 수 | `25` |
+| `unchanged` | integer(int32) | 필수 | 안 바뀐 파일 수 | `112` |
+
+### SwitchStats
+
+수준 전환 방향
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int64) | 필수 | DONE 작업 수 | `4` |
+| `from` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 원래 수준 | `JUNIOR` |
+| `to` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 만든 수준 | `BEGINNER` |
+
 ### TeamAnalysisResponse
 
 팀 공유 분석
@@ -3618,7 +5357,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
 | `canUnshare` | boolean | 필수 | 내가 공유한 사람이거나 팀장이면 true | `true` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 설명 수준 | `JUNIOR` |
-| `myLastAttempt` | [LastAttemptResponse](#lastattemptresponse) | 선택 | 내 가장 최근 풀이 (안 풀었으면 null) | - |
+| `myLastAttempt` | (복합 스키마) | 선택 | 내 가장 최근 풀이 (안 풀었으면 null) | - |
 | `projectName` | string | 필수 | 프로젝트 이름 | `spring-realworld` |
 | `questionCount` | integer(int32) | 필수 | 퀴즈 문항 수 | `6` |
 | `sharedAt` | string(date-time) | 필수 | 공유 시각 | `2026-11-25T14:20:00+09:00` |
@@ -3642,7 +5381,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `achieved` | boolean | 필수 | 달성 여부 (score × 100 ≥ 목표 정답률 × total) | `false` |
-| `attempt` | [LastAttemptResponse](#lastattemptresponse) | 선택 | 기간 안의 가장 최근 풀이 (없으면 null) | - |
+| `attempt` | (복합 스키마) | 선택 | 기간 안의 가장 최근 풀이 (없으면 null) | - |
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
 | `role` | string: OWNER · MEMBER | 필수 | 역할 | `OWNER` |
 | `userId` | integer(int64) | 필수 | 회원 ID | `3` |
@@ -3676,6 +5415,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 팀 ID | `12` |
 | `inviteCode` | string | 필수 | 초대 코드 8자 | `K7M2QX9P` |
+| `inviteCodeExpiresAt` | string(date-time) | 필수 | 초대 코드 만료 시각 (만든 뒤 7일, WP-3) | `2026-12-14T10:00:00+09:00` |
 
 ### TeamDetailResponse
 
@@ -3687,11 +5427,14 @@ API 하나 (개요 apis의 method·path 그대로)
 | `description` | string · null 가능 | 선택 | 소개 | `F-05 분석 결과를 같이 공부합니다` |
 | `id` | integer(int64) | 필수 | 팀 ID | `12` |
 | `inviteCode` | string · null 가능 | 선택 | 초대 코드. 팀원에게는 null | `K7M2QX9P` |
+| `inviteCodeExpiresAt` | string(date-time) · null 가능 | 선택 | 초대 코드 만료 시각 (WP-3 AC25). 지났으면 이 코드로 가입할 수 없다. 팀원에게는 null | `2026-12-14T10:00:00+09:00` |
 | `maxMembers` | integer(int32) | 필수 | 팀 최대 인원 | `10` |
 | `memberCount` | integer(int32) | 필수 | 멤버 수 (팀장 포함) | `3` |
 | `members` | [TeamMemberResponse](#teammemberresponse)[] | 필수 | 멤버 (팀장이 맨 앞, 나머지는 가입 순) | - |
 | `myRole` | string: OWNER · MEMBER | 필수 | 요청한 사람의 역할 | `OWNER` |
+| `myShareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 내 팀 공개 수준 (WP-1 T1). 기본 SUMMARY | `SUMMARY` |
 | `name` | string | 필수 | 팀 이름 | `스프링 스터디` |
+| `nextOwnerId` | integer(int64) · null 가능 | 선택 | 내가 떠나면 팀장이 될 회원 ID (WP-3 AC15). 혼자이거나 팀원에게는 null | `7` |
 
 ### TeamMemberResponse
 
@@ -3704,6 +5447,129 @@ API 하나 (개요 apis의 method·path 그대로)
 | `nickname` | string | 필수 | 닉네임 | `learner` |
 | `role` | string: OWNER · MEMBER | 필수 | 역할 | `MEMBER` |
 | `userId` | integer(int64) | 필수 | 회원 ID | `7` |
+
+### TeamProjectAnalysisRefResponse
+
+멤버의 기준 분석
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
+| `createdAt` | string(date-time) | 필수 | 분석 요청 시각 | `2026-12-03T11:00:00+09:00` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 분석 수준 | `BEGINNER` |
+| `versionNumber` | integer(int32) · null 가능 | 선택 | P-1a 버전 번호. 버전이 없으면 null | `2` |
+
+### TeamProjectCreatedResponse
+
+등록한 팀 프로젝트
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `createdAt` | string(date-time) | 필수 | 등록 시각 | `2026-12-03T10:00:00+09:00` |
+| `id` | integer(int64) | 필수 | 팀 프로젝트 ID | `7` |
+| `name` | string | 필수 | 이름 (주소의 마지막 조각) | `study-mate` |
+| `sourceUrl` | string | 필수 | 정규화한 저장소 주소 | `https://github.com/demo/study-mate` |
+
+### TeamProjectCreatorResponse
+
+팀 프로젝트를 등록한 회원
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `nickname` | string | 필수 | 닉네임 | `백엔드담당` |
+| `userId` | integer(int64) | 필수 | 회원 ID | `3` |
+
+### TeamProjectDetailResponse
+
+팀 프로젝트 상세·이해도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analyzedMemberCount` | integer(int32) | 필수 | 기준 분석이 있는 멤버 수 | `2` |
+| `createdAt` | string(date-time) | 필수 | 등록 시각 | `2026-12-03T10:00:00+09:00` |
+| `id` | integer(int64) | 필수 | 팀 프로젝트 ID | `7` |
+| `me` | [TeamProjectMeResponse](#teamprojectmeresponse) | 필수 | 요청한 멤버 | - |
+| `memberCount` | integer(int32) | 필수 | 지금 멤버 수 | `3` |
+| `members` | [TeamProjectMemberResponse](#teamprojectmemberresponse)[] | 필수 | 멤버별 (팀장 먼저, 가입 순) | - |
+| `modules` | [TeamProjectModuleResponse](#teamprojectmoduleresponse)[] | 필수 | 레이어별 이해도 (레이어 순서, 푼 문항이 있는 것만) | - |
+| `name` | string | 필수 | 이름 | `study-mate` |
+| `ncsUnits` | [TeamProjectNcsUnitResponse](#teamprojectncsunitresponse)[] | 필수 | NCS 능력단위별 이해도 (문항 → 개념 → 연결 능력단위, 정답률 낮은 순, 같으면 문항 많은 순·코드 순, K-2b) | - |
+| `solvedMemberCount` | integer(int32) | 필수 | 기준 분석 퀴즈를 푼 멤버 수 | `2` |
+| `sourceUrl` | string | 필수 | 정규화한 저장소 주소 | `https://github.com/demo/study-mate` |
+
+### TeamProjectMeResponse
+
+요청한 멤버
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) · null 가능 | 선택 | 내 기준 분석 ID. 없으면 null | `42` |
+| `participating` | boolean | 필수 | 내 분석을 이 팀 프로젝트에 연결했는지 (WP-1 V1). 꺼져 있으면 기준 분석이 없다 | `true` |
+| `userId` | integer(int64) | 필수 | 회원 ID | `3` |
+
+### TeamProjectMemberResponse
+
+팀 프로젝트 멤버별 이해도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysis` | (복합 스키마) | 선택 | 기준 분석 (이 저장소의 가장 최근 DONE 분석). 없으면 null | - |
+| `hasQuiz` | boolean | 필수 | 기준 분석에 퀴즈가 있는지 | `true` |
+| `lastAttempt` | (복합 스키마) | 선택 | 기준 분석 퀴즈에서 이 멤버의 가장 최근 풀이. 없으면 null | - |
+| `mine` | (복합 스키마) | 선택 | 담당 폴더 안 파일 문항의 결과. 담당 폴더나 풀이가 없으면 null | - |
+| `modules` | [MemberModuleResponse](#membermoduleresponse)[] | 필수 | 레이어별 맞힌 수 (레이어 순서). 풀이가 없으면 빈 배열 | - |
+| `nickname` | string | 필수 | 닉네임 | `새싹개발자` |
+| `notMine` | (복합 스키마) | 선택 | 담당 폴더 밖 파일 문항(내가 안 만든 부분)의 결과. 담당 폴더나 풀이가 없으면 null | - |
+| `ownedPaths` | string[] | 필수 | 담당 폴더 (고른 순서). 없으면 빈 배열 | - |
+| `role` | string: OWNER · MEMBER | 필수 | 팀 역할 | `OWNER` |
+| `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 이 멤버의 팀 공개 수준 (WP-1 T1). 본인이 아니고 DETAIL이 아니면 개인 값(분석·풀이·레이어)이 비어 있다 | `DETAIL` |
+| `userId` | integer(int64) | 필수 | 회원 ID | `3` |
+
+### TeamProjectModuleResponse
+
+팀 프로젝트 레이어별 이해도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `correct` | integer(int32) | 필수 | 맞힌 문항 수 합 | `1` |
+| `correctRate` | integer(int32) | 필수 | 정답률 (0~100, correct ÷ total × 100 반올림) | `33` |
+| `layer` | string: controller · service · mapper · vue · js · config · domain · other | 필수 | 레이어 | `controller` |
+| `total` | integer(int32) | 필수 | 문항 수 합 | `3` |
+
+### TeamProjectNcsUnitResponse
+
+팀 프로젝트 능력단위별 이해도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020212_23v6` |
+| `correct` | integer(int32) | 필수 | 맞힌 문항 수 합 | `1` |
+| `correctRate` | integer(int32) | 필수 | 정답률(%, 반올림 정수) | `33` |
+| `name` | string | 필수 | 능력단위 이름 | `인터페이스 구현` |
+| `subClass` | string | 필수 | 세분류 | `응용SW엔지니어링` |
+| `total` | integer(int32) | 필수 | 문항 수 합 | `3` |
+
+### TeamProjectParticipationResponse
+
+팀 프로젝트 참여 상태
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `participating` | boolean | 필수 | 내 분석을 이 팀 프로젝트에 연결했는지 | `true` |
+
+### TeamProjectSummaryResponse
+
+팀 프로젝트 목록 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analyzedMemberCount` | integer(int32) | 필수 | 이 저장소의 완료(DONE) 분석이 있는 지금 멤버 수 | `2` |
+| `createdAt` | string(date-time) | 필수 | 등록 시각 | `2026-12-03T10:00:00+09:00` |
+| `createdBy` | [TeamProjectCreatorResponse](#teamprojectcreatorresponse) | 필수 | 등록한 회원 | - |
+| `id` | integer(int64) | 필수 | 팀 프로젝트 ID | `7` |
+| `memberCount` | integer(int32) | 필수 | 지금 멤버 수 | `4` |
+| `name` | string | 필수 | 이름 | `study-mate` |
+| `sourceUrl` | string | 필수 | 정규화한 저장소 주소 | `https://github.com/demo/study-mate` |
 
 ### TeamRequest
 
@@ -3730,6 +5596,22 @@ API 하나 (개요 apis의 method·path 그대로)
 | `solvedMemberCount` | integer(int32) | 필수 | 푼 멤버 수 | `2` |
 | `title` | string | 선택 | 분석 제목 (없으면 null) | `spring-realworld` |
 
+### TransferOwnerRequest
+
+팀장 넘기기 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `userId` | integer(int64) | 필수 | 새 팀장이 될 팀원의 회원 ID | `7` |
+
+### UnreadCountResponse
+
+안 읽은 알림 수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int64) | 필수 | 안 읽은 알림 수 | `3` |
+
 ### UnresolvedLink
 
 확인하지 못한 연결
@@ -3750,6 +5632,23 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `memo` | string · null 가능 | 선택 | 메모 (1000자 이하). 비우면 null (길이 0~1000자) | `JWT 필터 순서 다시 보기` |
 | `title` | string · null 가능 | 선택 | 제목 (100자 이하). 비우면 null (길이 0~100자) | `할 일 앱 백엔드` |
+
+### UpdateNotificationSettingRequest
+
+알림 종류 켜기·끄기 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `enabled` | boolean | 필수 | 받을지 | `false` |
+| `type` | string | 필수 | 알림 종류 (NotificationType) (길이 1~자) | `FOLLOW` |
+
+### UpdateOwnershipRequest
+
+내 담당 폴더
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `paths` | string[] | 필수 | 폴더 경로 0~10개 (저장소 루트 기준, 앞에 / 없이). 빈 배열이면 모두 지운다 | `["frontend/src/views"]` |
 
 ### UpdateProfileRequest
 
@@ -3804,9 +5703,30 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `analysisCount` | integer(int64) | 필수 | 완료된 분석 수 (삭제한 분석 제외) | `3` |
-| `learnedConceptCount` | integer(int64) | 필수 | 학습한 카드 수: 퀴즈에서 맞힌 카드와 복습을 완료한 카드 (중복 제외) | `12` |
+| `analysisCount` | integer(int64) | 필수 | 완료된 분석 수 (삭제한 분석 제외. 본인이 아니면 공개 분석만, WP-1 AC21) | `3` |
+| `learnedConceptCount` | integer(int64) | 필수 | 학습한 공개 카드 수 (L-1c 학습함: 그 카드 문항이 열 수 있는 퀴즈에 있으면 마지막 답이 모두 정답, 없으면 복습 완료나 정답 기록) | `12` |
 | `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
+
+### VisibilityPreviewFileResponse
+
+공개 전 미리보기의 파일 한 줄
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `fileId` | integer(int64) | 필수 | 파일 ID | `101` |
+| `layer` | string · null 가능 | 선택 | 레이어 | `config` |
+| `path` | string | 필수 | 저장소 안 경로 | `src/main/resources/application.yml` |
+| `redactedCount` | integer(int32) | 필수 | 내용에서 가린 값([REDACTED]) 수 | `2` |
+
+### VisibilityPreviewResponse
+
+공개 전 미리보기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `files` | [VisibilityPreviewFileResponse](#visibilitypreviewfileresponse)[] | 필수 | 남에게 보일 선별 파일 (선별 순서) | - |
+| `hiddenFileCount` | integer(int32) | 필수 | 남에게 보이지 않는 선별 밖 파일 수 | `5` |
+| `redactedCount` | integer(int32) | 필수 | 보일 파일들에서 가린 값([REDACTED])의 합 | `2` |
 
 ### VisibilityResponse
 
@@ -3831,7 +5751,7 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `concept` | [ConceptSummaryResponse](#conceptsummaryresponse) | 선택 | 관련 개념 카드. 개념이 없거나 공개되지 않은 문항 묶음이면 null | - |
+| `concept` | (복합 스키마) | 선택 | 관련 개념 카드. 개념이 없거나 공개되지 않은 문항 묶음이면 null | - |
 | `items` | [WrongNoteItemResponse](#wrongnoteitemresponse)[] | 필수 | 문항 (lastAnsweredAt 내림차순 → questionId 오름차순) | - |
 
 ### WrongNoteItemResponse

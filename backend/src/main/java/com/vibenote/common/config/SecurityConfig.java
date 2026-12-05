@@ -33,6 +33,7 @@ public class SecurityConfig {
     /** 인증 API는 와일드카드 대신 공개할 주소만 나열한다 (F-02 AC7). */
     static final String[] PUBLIC_PATHS = {
         "/api/auth/signup",
+        "/api/auth/signup-options",
         "/api/auth/login",
         "/api/auth/refresh",
         "/api/auth/logout",

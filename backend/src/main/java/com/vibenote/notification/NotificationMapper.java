@@ -45,5 +45,18 @@ public interface NotificationMapper {
 
     int deleteByRecipient(long recipientId);
 
+    // ── 알림 종류별 끄기 (WP-3 AC27·AC28) ──
+
+    List<String> findMutedTypes(long userId);
+
+    void insertMute(
+            @Param("userId") long userId,
+            @Param("type") NotificationType type,
+            @Param("createdAt") LocalDateTime createdAt);
+
+    void deleteMute(@Param("userId") long userId, @Param("type") NotificationType type);
+
+    void deleteMutesOf(long userId);
+
     int deleteCreatedBefore(LocalDateTime cutoff);
 }

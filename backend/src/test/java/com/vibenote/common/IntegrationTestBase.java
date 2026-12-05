@@ -29,6 +29,8 @@ import tools.jackson.databind.ObjectMapper;
             "jobs.stuck.cron=-",
             // WP-2 AC17: 테스트는 같은 IP(127.0.0.1)로 로그인을 많이 하므로 끄고 AuthRateLimitFilterTest만 켠다
             "rate-limit.auth.enabled=false",
+            // WP-3 AC5: 기존 가입 테스트는 초대 코드 없이 가입한다. 초대 코드 테스트(SignupInviteTest)만 켠다
+            "app.signup.invite-required=false",
             // F-28a AC2·WP-2 AC16: 시연 계정 한도 예외(회원 ID). 자동 증가 id가 닿지 않게 멀리 떨어진 큰 값을 쓰고,
             // 테스트는 가입한 회원의 id를 이 값으로 바꾼다 (IntegrationTestBase.EXEMPT_USER_IDS)
             "ai-limits.exempt-user-ids=2000000001,2010000001,2020000001"

@@ -6,13 +6,19 @@ import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.notification.domain.NotificationRow;
 import com.vibenote.notification.dto.NotificationResponse;
+import com.vibenote.notification.dto.NotificationSettingResponse;
+import com.vibenote.notification.dto.NotificationSettingsResponse;
 import com.vibenote.notification.dto.UnreadCountResponse;
+import com.vibenote.notification.dto.UpdateNotificationSettingRequest;
 import com.vibenote.user.UserService;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -128,10 +134,52 @@ public class NotificationService {
 
     // ── 정리 (AC8·AC9) ──
 
-    /** 탈퇴한 회원이 받은 알림을 모두 지운다. 그 회원이 일으킨 남의 알림은 남는다 (AC9). */
+    /** 탈퇴한 회원이 받은 알림과 알림 끄기 설정을 모두 지운다. 그 회원이 일으킨 남의 알림은 남는다 (AC9, WP-3 AC28). */
     @Transactional
     public void removeAllOf(long userId) {
         notificationMapper.deleteByRecipient(userId);
+        notificationMapper.deleteMutesOf(userId);
+    }
+
+    // ── 알림 종류별 끄기 (WP-3 AC27·AC28, I11) ──
+
+    /** 모든 종류를 enum 순서로, 끄지 않았으면 enabled=true. */
+    @Transactional(readOnly = true)
+    public NotificationSettingsResponse settings(long userId) {
+        userService.getActiveMember(userId);
+        return settingsOf(userId);
+    }
+
+    /** 한 종류를 켜거나 끈다. 모르는 종류는 COMMON_400(details.type). 끄면 그 뒤로 그 종류 알림을 만들지 않는다. */
+    @Transactional
+    public NotificationSettingsResponse updateSetting(long userId, String type, boolean enabled) {
+        // 탈퇴와 직렬화한다. 일반 조회면 탈퇴가 설정을 지운 뒤 insertMute가 다시 만들어 탈퇴한 회원의 설정이 남는다 (WP-3 AC28, Codex 리뷰)
+        userService.lockActiveMember(userId);
+        NotificationType parsed = parseType(type);
+        if (enabled) {
+            notificationMapper.deleteMute(userId, parsed);
+        } else {
+            notificationMapper.insertMute(userId, parsed, now());
+        }
+        return settingsOf(userId);
+    }
+
+    private NotificationSettingsResponse settingsOf(long userId) {
+        Set<String> muted = Set.copyOf(notificationMapper.findMutedTypes(userId));
+        return new NotificationSettingsResponse(
+                Arrays.stream(NotificationType.values())
+                        .map(t -> new NotificationSettingResponse(t, !muted.contains(t.name())))
+                        .toList());
+    }
+
+    private static NotificationType parseType(String type) {
+        try {
+            return NotificationType.valueOf(type);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of("type", UpdateNotificationSettingRequest.TYPE_MESSAGE));
+        }
     }
 
     /** 만든 지 {@value #RETENTION_DAYS}일보다 오래된 알림을 지운다. 정확히 90일 전 시각의 행은 남는다 (AC8). */

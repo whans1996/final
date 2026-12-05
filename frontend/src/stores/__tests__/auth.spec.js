@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useAuthStore } from '@/stores/auth'
+import { REFRESH_RETRY_DELAY_MS, useAuthStore } from '@/stores/auth'
 import * as authApi from '@/api/auth'
 
 vi.mock('@/api/auth')
@@ -191,5 +191,94 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
 
     expect(authApi.refresh).not.toHaveBeenCalled()
     expect(auth.isLoggedIn).toBe(false)
+  })
+
+  // ── WP-3 AC24: 여러 탭이 같은 쿠키로 재발급할 때 ──
+
+  describe('WP-3 AC24 AUTH_002 재시도', () => {
+    const auth002 = () =>
+      Object.assign(new Error('401'), {
+        response: { status: 401, data: { code: 'AUTH_002', message: '로그인이 만료되었습니다.' } },
+      })
+
+    beforeEach(() => {
+      vi.mocked(authApi.refresh).mockReset()
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('AC24 로그인한 탭의 재발급이 AUTH_002면 500ms 뒤 한 번 더 시도하고 성공하면 세션을 넣는다', async () => {
+      authApi.refresh.mockRejectedValueOnce(auth002()).mockResolvedValueOnce(SESSION)
+      const auth = useAuthStore()
+      auth.setSession({ ...SESSION, accessToken: 'expired-access' })
+
+      const pending = auth.refresh()
+      await vi.advanceTimersByTimeAsync(499)
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(1)
+
+      await expect(pending).resolves.toBe('access-1')
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+      expect(auth.isLoggedIn).toBe(true)
+    })
+
+    it('AC24 다시 시도도 실패하면 로그아웃 처리하고 더 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(auth002())
+      const auth = useAuthStore()
+      auth.setSession(SESSION)
+
+      const pending = auth.refresh().catch((error) => error)
+      await vi.advanceTimersByTimeAsync(REFRESH_RETRY_DELAY_MS)
+      const error = await pending
+
+      expect(error.response.data.code).toBe('AUTH_002')
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+      expect(auth.isLoggedIn).toBe(false)
+    })
+
+    it('AC24 세션이 없던 탭(앱 시작 restore·비회원)은 다시 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(auth002())
+      const auth = useAuthStore()
+
+      await auth.restore()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      expect(auth.isLoggedIn).toBe(false)
+    })
+
+    it('AC24 기다리는 동안 세션이 비면(탈퇴 등) 다시 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(auth002())
+      const auth = useAuthStore()
+      auth.setSession(SESSION)
+
+      const pending = auth.refresh().catch((error) => error)
+      await vi.advanceTimersByTimeAsync(100)
+      auth.clear()
+      await vi.advanceTimersByTimeAsync(REFRESH_RETRY_DELAY_MS)
+      await pending
+
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      expect(auth.isLoggedIn).toBe(false)
+    })
+
+    it('AC24 다른 에러·네트워크 오류는 다시 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValueOnce(
+        Object.assign(new Error('500'), {
+          response: { status: 500, data: { code: 'COMMON_500' } },
+        }),
+      )
+      const auth = useAuthStore()
+      await expect(auth.refresh()).rejects.toThrow('500')
+
+      authApi.refresh.mockRejectedValueOnce(new Error('Network Error'))
+      await expect(auth.refresh()).rejects.toThrow('Network Error')
+
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+    })
   })
 })

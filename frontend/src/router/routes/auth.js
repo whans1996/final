@@ -12,4 +12,10 @@ export default [
     component: () => import('@/views/SignupView.vue'),
     meta: { guestOnly: true, nav: { label: '회원가입', order: 20, show: 'guest' } },
   },
+  {
+    // 이용 안내·개인정보 처리 방침 (WP-3 AC9). 공개, 메뉴에 없고 가입 화면·분석 요청 고지에서 연결 (랜딩 푸터 링크는 B, WP-3 spec 5.2)
+    path: '/terms',
+    name: 'terms',
+    component: () => import('@/views/TermsView.vue'),
+  },
 ]

@@ -40,6 +40,14 @@ public enum ErrorCode {
     USER_002(HttpStatus.BAD_REQUEST, "자기 자신은 팔로우할 수 없습니다."),
     /** demo 프로필의 데모 회원 탈퇴 (WP-2 AC14, R16). */
     USER_003(HttpStatus.FORBIDDEN, "시연 계정은 탈퇴할 수 없습니다."),
+    /** 가입 초대 코드 없음·틀림·만료·취소·사용 수 소진. 구분하지 않는다. details.inviteCode (WP-3 AC2). */
+    USER_004(HttpStatus.BAD_REQUEST, "초대 코드가 올바르지 않거나 만료되었습니다."),
+    /** 데모 회원의 비밀번호 변경 (WP-3 AC17). */
+    USER_005(HttpStatus.FORBIDDEN, "시연 계정은 비밀번호를 바꿀 수 없습니다."),
+
+    // ── INVITE (A WP-3 가입 초대 코드) ──
+    /** 관리자 초대 코드 취소: 없는 id (WP-3 AC6). */
+    INVITE_404(HttpStatus.NOT_FOUND, "초대 코드를 찾을 수 없습니다."),
 
     // ── ANALYSIS (A F-05~07·F-19) ──
     /** 없는 분석, 다른 회원의 분석, soft delete된 분석. 존재 여부를 드러내지 않으려고 403 대신 404 (F-05a). */
@@ -204,9 +212,7 @@ public enum ErrorCode {
     TEAM_002(HttpStatus.CONFLICT, "팀 인원이 가득 찼습니다. (최대 10명)"),
     /** 5개 팀에 속한 회원의 생성·가입 (F-20a AC6). TEAM_002보다 먼저 본다. */
     TEAM_003(HttpStatus.CONFLICT, "더 이상 팀에 속할 수 없습니다. (최대 5개)"),
-    /** 팀장의 탈퇴·자기 내보내기 (F-20a AC8). */
-    TEAM_004(HttpStatus.BAD_REQUEST, "팀장은 팀을 떠날 수 없습니다. 팀을 삭제해 주세요."),
-    /** 내보낼 대상이 그 팀 멤버가 아님 (F-20a AC8). */
+    /** 내보내거나 팀장을 넘길 대상이 그 팀 멤버가 아님 (F-20a AC8, WP-3 AC12). */
     TEAM_005(HttpStatus.NOT_FOUND, "팀원을 찾을 수 없습니다."),
     /** 그 팀에 공유되지 않은 분석, soft delete된 공유 분석 (F-20b AC4·AC7). */
     TEAM_006(HttpStatus.NOT_FOUND, "팀에 공유된 분석을 찾을 수 없습니다."),
@@ -230,6 +236,8 @@ public enum ErrorCode {
     TEAM_015(HttpStatus.CONFLICT, "팀 프로젝트는 최대 3개까지 등록할 수 있습니다."),
     /** 없는 팀 프로젝트, 다른 팀의 팀 프로젝트 (T-1a AC4·AC6·AC8). */
     TEAM_016(HttpStatus.NOT_FOUND, "팀 프로젝트를 찾을 수 없습니다."),
+    /** 만료된 팀 초대 코드로 가입 (WP-3 AC26, J6). */
+    TEAM_017(HttpStatus.BAD_REQUEST, "만료된 초대 코드입니다. 팀장에게 새 코드를 받으세요."),
 
     // ── NOTIFICATION (B NT-1) ──
     /** 없는 알림이거나 남의 알림. 둘을 구분하지 않는다 (NT-1 AC5). */
