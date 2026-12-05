@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V37
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V38
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -429,6 +429,14 @@ CREATE TABLE `ncs_units` (
   KEY `idx_ncs_units_sub_class` (`sub_class`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `notification_mutes` (
+  `user_id` bigint NOT NULL,
+  `type` varchar(40) NOT NULL COMMENT 'NotificationType 이름',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`,`type`),
+  CONSTRAINT `fk_notification_mutes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='끈 알림 종류 (WP-3 I11)';
+
 CREATE TABLE `notifications` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `recipient_id` bigint NOT NULL,
@@ -568,9 +576,12 @@ CREATE TABLE `refresh_tokens` (
   `token_hash` char(64) NOT NULL,
   `expires_at` datetime NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `family_id` char(36) NOT NULL COMMENT '로그인 한 번에서 이어진 토큰 묶음 (UUID)',
+  `rotated_at` datetime DEFAULT NULL COMMENT '재발급으로 회전된 시각. NULL이면 아직 쓸 수 있다',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_refresh_tokens_hash` (`token_hash`),
   KEY `idx_refresh_tokens_user` (`user_id`),
+  KEY `idx_refresh_tokens_family` (`family_id`),
   CONSTRAINT `fk_refresh_tokens_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -593,6 +604,22 @@ CREATE TABLE `review_plans` (
   CONSTRAINT `fk_review_plans_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_review_plans_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `signup_invites` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `code_hash` char(64) NOT NULL COMMENT '정규화(대문자, - 공백 제거)한 원문의 SHA-256 hex',
+  `label` varchar(50) NOT NULL COMMENT '운영자가 붙인 이름표 (예: 12/24 발표 청중)',
+  `max_uses` int NOT NULL,
+  `used_count` int NOT NULL DEFAULT '0',
+  `expires_at` datetime NOT NULL,
+  `revoked_at` datetime DEFAULT NULL,
+  `created_by` bigint DEFAULT NULL COMMENT '만든 관리자. CLI(deploy/admin.sh)로 만들면 NULL',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_signup_invites_code_hash` (`code_hash`),
+  KEY `fk_signup_invites_created_by` (`created_by`),
+  CONSTRAINT `fk_signup_invites_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='가입 초대 코드 (WP-3, 7.8절 34)';
 
 CREATE TABLE `team_analyses` (
   `team_id` bigint NOT NULL,
@@ -675,6 +702,7 @@ CREATE TABLE `teams` (
   `invite_code` char(8) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `invite_code_expires_at` datetime NOT NULL DEFAULT ((now() + interval 7 day)) COMMENT '초대 코드 만료 시각 (만들거나 다시 만든 뒤 7일)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_teams_invite_code` (`invite_code`),
   KEY `fk_teams_owner` (`owner_id`),
@@ -693,9 +721,14 @@ CREATE TABLE `users` (
   `withdrawn_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `signup_invite_id` bigint DEFAULT NULL COMMENT '가입 때 쓴 초대 코드 (WP-3 AC1)',
+  `terms_version` varchar(20) DEFAULT NULL COMMENT '동의한 고지 버전 (app.terms.version)',
+  `terms_agreed_at` datetime DEFAULT NULL COMMENT '고지·만 14세 이상 동의 시각',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_email` (`email`),
-  UNIQUE KEY `uk_users_nickname` (`nickname`)
+  UNIQUE KEY `uk_users_nickname` (`nickname`),
+  KEY `fk_users_signup_invite` (`signup_invite_id`),
+  CONSTRAINT `fk_users_signup_invite` FOREIGN KEY (`signup_invite_id`) REFERENCES `signup_invites` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 SET FOREIGN_KEY_CHECKS=1;

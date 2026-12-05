@@ -260,12 +260,12 @@ PUT 요청 `{ "type": "FOLLOW", "enabled": false }`. 에러 400 `COMMON_400`, 40
 - [x] AC별 실패 테스트 작성 (red 확인)
 - [x] BE 구현 (green): 초대 코드·동의 → 팀 위임·만료 → 비밀번호·모든 기기 → Refresh family → 알림 끄기
 - [x] `deploy/admin.sh invite`, `deploy/README.md` 절차
-- [ ] FE 구현 (green): 가입 칸·고지·라이선스·팀 상세·auth 재시도·API 함수
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 3절 에러 코드(`USER_004`·`USER_005`·`TEAM_017`·새 접두어 `INVITE`, `TEAM_004` 삭제)
+- [x] FE 구현 (green): 가입 칸·고지·라이선스·팀 상세·auth 재시도·API 함수 (랜딩 푸터 `/terms` 링크는 B 영역이라 넘겨주기 이슈에)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 3절 에러 코드(`USER_004`·`USER_005`·`TEAM_017`·새 접두어 `INVITE`, `TEAM_004` 삭제)
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (가입·고지·팀 상세·라이선스, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (ERD·Schema·요구사항 정의서·화면 설계서), 기획서 4·6절 팀 상한(T8), F-20a spec 위임 메모
+- [x] 산출물 반영 (ERD·Schema·요구사항 정의서·화면 설계서), 기획서 팀 상한(T8, 팀 기능이 정의된 2절 F-20 행에 적음), F-20a spec 위임 메모
 - [ ] B `handoff` 이슈 (5.2절)
 - [ ] PR CI 초록, `Roadmap: WP-3`, `Closes #360`, @JoonseobKim 멘션
 - [ ] 상태 DONE (PR 머지 후)

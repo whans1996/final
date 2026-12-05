@@ -212,7 +212,7 @@ public enum ErrorCode {
     TEAM_002(HttpStatus.CONFLICT, "팀 인원이 가득 찼습니다. (최대 10명)"),
     /** 5개 팀에 속한 회원의 생성·가입 (F-20a AC6). TEAM_002보다 먼저 본다. */
     TEAM_003(HttpStatus.CONFLICT, "더 이상 팀에 속할 수 없습니다. (최대 5개)"),
-    /** 내보낼 대상이 그 팀 멤버가 아님 (F-20a AC8). */
+    /** 내보내거나 팀장을 넘길 대상이 그 팀 멤버가 아님 (F-20a AC8, WP-3 AC12). */
     TEAM_005(HttpStatus.NOT_FOUND, "팀원을 찾을 수 없습니다."),
     /** 그 팀에 공유되지 않은 분석, soft delete된 공유 분석 (F-20b AC4·AC7). */
     TEAM_006(HttpStatus.NOT_FOUND, "팀에 공유된 분석을 찾을 수 없습니다."),
