@@ -1,5 +1,6 @@
 <script setup>
-// 상태·분류 배지 (F-29a AC10). tone별 글자/바탕 쌍은 토큰이 라이트·다크에서 바꾼다.
+// 상태·분류 배지 (F-29a AC10). v2 글자 배지 (WP-12a AC20): 알약·색 점·색 바탕 없이 반경 2px 1px 선.
+// danger만 빨간 글자, highlight만 형광펜 바탕. success·warning·info는 잉크 선 + 글자로만 구분한다 (글자가 상태를 말한다).
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -11,14 +12,15 @@ const props = defineProps({
   },
 })
 
+const INK = 'text-text bg-transparent border-text'
 const TONES = {
-  neutral: 'text-text-muted bg-bg border-border',
-  primary: 'text-primary bg-primary-soft border-transparent',
-  success: 'text-success bg-success-soft border-transparent',
-  warning: 'text-warning bg-warning-soft border-transparent',
-  info: 'text-info bg-info-soft border-transparent',
-  danger: 'text-danger bg-danger-soft border-transparent',
-  highlight: 'text-on-highlight bg-highlight border-transparent',
+  neutral: INK,
+  primary: 'text-primary bg-transparent border-primary',
+  success: INK,
+  warning: INK,
+  info: INK,
+  danger: 'text-danger bg-transparent border-danger',
+  highlight: 'text-on-highlight bg-highlight border-highlight',
 }
 
 const toneClass = computed(() => TONES[props.tone])
@@ -27,7 +29,7 @@ const toneClass = computed(() => TONES[props.tone])
 <template>
   <span
     :data-tone="tone"
-    class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap"
+    class="inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap"
     :class="toneClass"
   >
     <slot />

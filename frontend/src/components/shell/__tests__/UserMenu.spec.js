@@ -54,6 +54,14 @@ describe('UserMenu (F-29b AC11)', () => {
     wrapper.unmount()
   })
 
+  it('WP-12a AC23 메뉴 상자는 1px 잉크 선(shadow-2) 하나이고 border와 겹친 이중선이 없다', async () => {
+    const { wrapper } = await mountOpen({ beforeNavigate: loginAs('USER') })
+    const classes = document.querySelector('[role="menu"]').className.split(/\s+/)
+    expect(classes).toContain('shadow-2')
+    expect(classes.filter((c) => /^border(?:-|$)/.test(c))).toEqual([])
+    wrapper.unmount()
+  })
+
   it('AC11 ADMIN은 관리자(/admin)가 더해진다', async () => {
     const { wrapper } = await mountOpen({ beforeNavigate: loginAs('ADMIN') })
 

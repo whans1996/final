@@ -191,13 +191,14 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     wrapper.unmount()
   })
 
-  it('AC15 로딩 중 스켈레톤, 0개면 안내', async () => {
+  it('AC15 로딩 중 "불러오는 중" 한 줄(WP-12a AC21 깜빡이 뼈대 없음), 0개면 안내', async () => {
     let resolve
     api.fetchNotifications.mockReturnValue(new Promise((r) => (resolve = r)))
     const { wrapper } = await mountBell()
 
     await openPanel(wrapper)
-    expect(document.querySelectorAll('[data-testid="notification-skeleton"]').length).toBe(3)
+    expect(panel().querySelector('[role="status"]').textContent).toBe('알림 불러오는 중…')
+    expect(panel().innerHTML).not.toContain('animate-pulse')
 
     resolve(page([]))
     await flushPromises()

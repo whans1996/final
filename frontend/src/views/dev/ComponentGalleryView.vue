@@ -12,6 +12,16 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FormField from '@/components/common/FormField.vue'
 import PageNav from '@/components/common/PageNav.vue'
+import BasePopover from '@/components/common/BasePopover.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import EvidenceMark from '@/components/common/EvidenceMark.vue'
+import FactLine from '@/components/common/FactLine.vue'
+import BaseKbd from '@/components/common/BaseKbd.vue'
+import RowItem from '@/components/common/RowItem.vue'
+import RowList from '@/components/common/RowList.vue'
+import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
+import StepRail from '@/components/common/StepRail.vue'
+import { useHotkeys } from '@/composables/useHotkeys'
 import { useTheme } from '@/composables/useTheme'
 
 const { theme, setTheme } = useTheme()
@@ -33,6 +43,45 @@ const asyncMode = ref('loading')
 const dialogOpen = ref(false)
 const dialogLoading = ref(false)
 const page = ref(1)
+
+// WP-12a 공통 부품 예시
+const rowMode = ref('content')
+const selectedRow = ref(2)
+const railSteps = [
+  { key: 'controller', label: '컨트롤러' },
+  { key: 'service', label: '서비스' },
+  { key: 'mapper', label: '매퍼' },
+  { key: 'db', label: 'DB' },
+  { key: 'response', label: '응답' },
+]
+const railStep = ref('mapper')
+const scenario = ref('signup')
+const scenarios = [
+  { value: 'signup', label: '회원가입', meta: '파일 4' },
+  { value: 'login', label: '로그인', meta: '파일 3' },
+  { value: 'post', label: '글쓰기', meta: '파일 6' },
+]
+const facts = [
+  { label: '파일', value: 4 },
+  { label: 'SQL', value: '1회' },
+  { label: '응답', value: '201 Created' },
+  { label: '단계', value: '3/5' },
+]
+const evidenceKinds = ['code', 'partial', 'ai', 'guess', 'none']
+const codeLines = [
+  '@PostMapping("/posts")',
+  'public PostResponse create(...) {',
+  '  return service.create(req);',
+]
+const sweepKey = ref(0)
+const railIndex = () => railSteps.findIndex((s) => s.key === railStep.value)
+useHotkeys(
+  {
+    '[': () => (railStep.value = railSteps[Math.max(railIndex() - 1, 0)].key),
+    ']': () => (railStep.value = railSteps[Math.min(railIndex() + 1, railSteps.length - 1)].key),
+  },
+  { label: '이전·다음 단계 (갤러리)' },
+)
 
 function confirmDelete() {
   dialogLoading.value = true
@@ -211,6 +260,96 @@ const inputClass =
         :loading="dialogLoading"
         @confirm="confirmDelete"
       />
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">RowList · RowItem</h2>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          v-for="mode in ['loading', 'error', 'empty', 'content']"
+          :key="mode"
+          size="sm"
+          :variant="rowMode === mode ? 'primary' : 'secondary'"
+          @click="rowMode = mode"
+        >
+          {{ mode }}
+        </BaseButton>
+      </div>
+      <RowList
+        :loading="rowMode === 'loading'"
+        :error="rowMode === 'error' ? '목록을 불러오지 못했습니다.' : ''"
+        :empty="rowMode === 'empty'"
+        empty-message="아직 글이 없어요"
+        @retry="rowMode = 'content'"
+      >
+        <RowItem
+          v-for="n in 3"
+          :key="n"
+          as="button"
+          :selected="selectedRow === n"
+          @click="selectedRow = n"
+        >
+          시나리오 {{ n }} · 누르면 선택
+        </RowItem>
+        <RowItem to="/concepts">링크 행 (RouterLink)</RowItem>
+        <RowItem as="button" disabled disabled-reason="분석이 끝나면 열려요">막힌 행</RowItem>
+      </RowList>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">StepRail · ScenarioTabs · FactLine</h2>
+      <p class="text-sm text-text-muted">
+        정거장을 누르거나 ←·→, 또는 <BaseKbd :keys="['[']" /> <BaseKbd :keys="[']']" />
+      </p>
+      <StepRail v-model="railStep" :steps="railSteps" label="요청 흐름" />
+      <div class="grid gap-4 sm:grid-cols-[200px_1fr]">
+        <ScenarioTabs v-model="scenario" :items="scenarios" />
+        <FactLine :items="facts" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">EvidenceMark · Kbd</h2>
+      <div class="flex flex-wrap gap-4">
+        <EvidenceMark v-for="kind in evidenceKinds" :key="kind" :kind="kind" />
+        <EvidenceMark kind="code" label="확인됨" />
+      </div>
+      <p class="flex flex-wrap items-center gap-3 text-sm">
+        <BaseKbd :keys="['Ctrl', 'K']" /> 명령창 <BaseKbd :keys="['1']" />
+        <BaseKbd :keys="['2']" /> 퀴즈 보기 <BaseKbd :keys="['?']" /> 단축키
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">BasePopover · Disclosure</h2>
+      <div>
+        <BasePopover title="SQL 1회">
+          <template #trigger>
+            <BaseButton variant="secondary" size="sm">근거 보기</BaseButton>
+          </template>
+          <p class="m-0 font-mono text-sm">INSERT INTO post (...) VALUES (...)</p>
+          <a href="#">PostMapper.xml 열기</a>
+        </BasePopover>
+      </div>
+      <BaseDisclosure label="왜 이렇게 했나">
+        <p class="m-0 text-sm">서비스에서 트랜잭션을 열어 글과 첨부를 한 번에 저장한다.</p>
+      </BaseDisclosure>
+    </section>
+
+    <section class="flex flex-col gap-3">
+      <h2 class="text-lg font-bold">형광펜 칠하기 (hl-sweep)</h2>
+      <div>
+        <BaseButton size="sm" variant="secondary" @click="sweepKey++">다시 칠하기</BaseButton>
+      </div>
+      <pre
+        :key="sweepKey"
+        class="overflow-x-auto rounded-md bg-code-bg p-4 text-sm text-code-text"
+      ><code><span
+        v-for="(line, i) in codeLines"
+        :key="i"
+        class="hl-sweep block"
+        :style="{ '--hl-delay': `${i * 0.08}s` }"
+      >{{ line }}</span></code></pre>
     </section>
   </div>
 </template>
