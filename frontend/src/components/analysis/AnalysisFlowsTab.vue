@@ -118,14 +118,25 @@ async function submit(endpoints) {
     if (hasPending(result)) polling.start({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     requestError.value = errorMessage(error)
-    // 비상 스위치·하루 상한(WP-2b): 사용량을 다시 불러 다시 만들기를 끈다
-    if (errorCode(error) === 'LLM_001') aiUsage.refresh()
+    // 비상 스위치·하루 상한(WP-2b #383): 사용량을 다시 불러 다시 만들기를 끈다. 멈춤이 확인되면 다시 만들기 자리에
+    // 같은 안내가 보이므로 서버 문구를 비운다 (사용량을 못 불러오면 서버 문구를 그대로 둔다)
+    if (errorCode(error) === 'LLM_001') {
+      await aiUsage.refresh()
+      if (aiUsage.isPaused()) requestError.value = ''
+    }
     // 400(한도·apis에 없음)·409는 목록이 바뀌었을 수 있으므로 다시 불러 남은 개수를 맞춘다
     const status = error.response?.status
     if (status >= 400 && status < 500) polling.start()
   } finally {
     submitting.value = false
   }
+}
+
+// 멈춘 동안 FAILED 흐름을 다시 보내는 "다시 시도"는 끈다 (WP-2b, 카드의 다시 만들기와 같은 규칙)
+function retryBlocked() {
+  return (
+    aiUsage.isPaused() && lastRequest.some((e) => flowByKey.value.get(key(e))?.status === 'FAILED')
+  )
 }
 
 function requestSelected() {
@@ -212,7 +223,7 @@ function retryFlow(flow) {
             variant="secondary"
             size="sm"
             data-action="retry-request"
-            :disabled="submitting"
+            :disabled="submitting || retryBlocked()"
             @click="submit(lastRequest)"
           >
             다시 시도

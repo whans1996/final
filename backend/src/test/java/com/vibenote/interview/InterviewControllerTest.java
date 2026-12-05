@@ -309,4 +309,19 @@ class InterviewControllerTest extends InterviewTestSupport {
         org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
                 .generate(org.mockito.ArgumentMatchers.anyLong());
     }
+
+    @Test
+    void WP2b_범위_밖_비상_스위치여도_처음_만들기와_DONE_다시_만들기는_202로_접수한다() throws Exception {
+        long userId = createUser("wp2bi2");
+        long none = analysis(userId, "DONE", "JUNIOR");
+        long done = analysis(userId, "DONE", "JUNIOR");
+        insertInterview(done, "DONE", 0, null);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // #383 결정: 처음 만들기·DONE 다시 만들기는 막지 않는다 (FAILED 다시 시도만)
+        mockMvc.perform(post(url(none)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post(url(done)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+    }
 }

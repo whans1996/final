@@ -75,7 +75,7 @@
 |---|---|---|---|
 | AC19 | `LLM_DISABLED=true`로 기동하면 | 어떤 단계든 LLM을 부를 때 | 공급자를 부르지 않고 `LlmUnavailableException`(→ 단계 FAILED `LLM_503`)이 되고 사용량 로그에 남지 않는다. FAILED는 회원 한도에서 빠진다 (지금 규칙) |
 | AC20 | 오늘(KST) `llm_usage_logs`의 유료 공급자(`gms`·`gemini`) 행 수가 `llm.budget.daily-calls`(기본 1500, `LLM_DAILY_CALL_LIMIT`) 이상이면 | 다음 LLM 호출은 | 공급자를 부르지 않고 AC19와 같이 실패한다. 자정(KST)이 지나면 다시 된다. 성공·실패 행을 모두 센다 (실패가 빨리 반복되는 경우도 막는다). 동시 호출로 몇 건 넘을 수 있다 (실행기 스레드 수만큼, 문서에 적음) |
-| AC21 | AC19·AC20 상태에서 | 회원이 분석·파일 설명·면접 답 피드백을 요청하면 | 접수 단계에서 503 `LLM_001`("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.")로 거절하고 행을 만들지 않는다 (`AiUsageService.checkAvailable` 앞) |
+| AC21 | AC19·AC20 상태에서 | 회원이 분석·파일 설명·면접 답 피드백을 요청하면 | 접수 단계에서 503 `LLM_001`("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.")로 거절하고 행을 만들지 않는다 (`AiUsageService.checkAvailable` 앞). WP-2b(#383)에서 실행 흐름·면접 질문·소개 자료의 FAILED 다시 시도에도 넓혔다 (8절) |
 | AC22 | `GET /api/users/me/ai-usage`가 | AC19·AC20 상태면 | 응답 `aiAvailable: false`, 아니면 true다 (새 필드) |
 | AC23 | 실행 흐름·면접 질문·소개 자료가 FAILED일 때 (R24) | 같은 항목을 다시 시도하면 | 항목마다 FAILED 다시 시도가 3번(`analysis.flow.max-retries`·`interview.max-retries`·`pitch.max-retries`)까지 되고, 4번째는 429 `ANALYSIS_019`·`INTERVIEW_003`·`PITCH_002`다. DONE 다시 만들기 횟수(기존)와 따로 센다 |
 | AC24 | 분석 요청 화면, 파일 설명 요청, 수준 전환, 면접 답 피드백에서 (P3) | 한도를 보이는 곳에 | "남은 n회 · 실패하거나 서버 오류면 차감하지 않아요" 한 줄을 같은 문구로 보인다. `aiAvailable=false`면 요청 버튼을 끄고 "AI 기능을 잠시 멈췄어요"를 보인다 |
@@ -123,7 +123,7 @@
 |---|---|---|
 | 429 | COMMON_429 | `/api/auth/*` 같은 IP 요청 한도 초과 (AC17). `Retry-After` 헤더 |
 | 403 | USER_003 | 데모 계정 탈퇴 (AC14) |
-| 503 | LLM_001 | 비상 스위치·서비스 전체 하루 상한으로 AI 접수 거절 (AC21) |
+| 503 | LLM_001 | 비상 스위치·서비스 전체 하루 상한으로 AI 접수 거절 (AC21. WP-2b: 흐름·면접 질문·소개 자료 FAILED 다시 시도 포함, #383) |
 | 429 | ANALYSIS_019 | 실행 흐름 FAILED 다시 시도 3회 소진 (AC23) |
 | 429 | INTERVIEW_003 | 면접 질문 FAILED 다시 시도 3회 소진 (AC23) |
 | 429 | PITCH_002 | 소개 자료 FAILED 다시 시도 3회 소진 (AC23) |
@@ -191,7 +191,7 @@
 - 비상 스위치 관리자 API·화면 (결정 ②), GMS 장애 때 Gemini로 넘기는 폴백 (결정 25·35, VM에는 Ollama가 없어 GMS 실패는 바로 `LLM_503`)
 - 진행 시각 열이 없는 퀴즈 재생성(`quiz_status`)의 감시: 기동 때 복구만 그대로 둔다 (구현 때 고침: 요청 시 파일 설명은 시작 시각 `explain_requested_at`이 있어 AC25대로 `jobs.stuck.task`로 감시한다)
 - #340 `Content-Disposition` 노출 헤더: Caddy로 같은 출처라 필요 없을 것으로 보며 O-1a에서 확인한다
-- 비상 스위치·하루 상한 중 실행 흐름·면접 질문·소개 자료의 FAILED 다시 시도(AC23)는 접수되어 횟수가 줄고 곧바로 `LLM_503`이 된다 (AC21은 분석·파일 설명·면접 답 피드백만 막는다). 12-05 사용자 결정(#383 ①): 이 세 다시 시도 접수에도 503 `LLM_001`(행·횟수 그대로)과 FE 버튼 끄기를 후속 항목 **WP-2b**(12/06, 로드맵)에서 더한다. 그때까지는 알려진 한계다 (`/pr-review` reviewer 지적). → WP-2b에서 반영: `FlowService`·`InterviewService`·`PitchService`의 FAILED 다시 시도 접수가 `LlmBudget`을 보고 503 `LLM_001`(흐름은 다시 시도가 섞인 요청 전체), FE `AnalysisFlowCard`·`InterviewTab`·`PitchTab`의 다시 만들기는 `aiUsage.isPaused()`면 끄고 `PAUSED_NOTE` (#383)
+- WP-2 머지 시점(PR #384)에는 비상 스위치·하루 상한 중 실행 흐름·면접 질문·소개 자료의 FAILED 다시 시도(AC23)가 접수되어 횟수가 줄고 곧바로 `LLM_503`이 됐다 (AC21은 분석·파일 설명·면접 답 피드백만 막는다). 12-05 사용자 결정(#383 ①): 이 세 다시 시도 접수에도 503 `LLM_001`(행·횟수 그대로)과 FE 버튼 끄기를 후속 항목 **WP-2b**(12/06, 로드맵)에서 더한다. 그때까지는 알려진 한계였다 (`/pr-review` reviewer 지적). → **WP-2b에서 반영**: `FlowService`·`InterviewService`·`PitchService`의 FAILED 다시 시도 접수가 `LlmBudget`을 보고 503 `LLM_001`(흐름은 다시 시도가 섞인 요청 전체), FE `AnalysisFlowCard`·`InterviewTab`·`PitchTab`의 다시 만들기는 `aiUsage.isPaused()`면 끄고 `PAUSED_NOTE` (#383)
 
 ## 9. 결정 필요
 

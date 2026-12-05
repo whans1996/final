@@ -116,8 +116,12 @@ async function create() {
     polling.start({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     requestError.value = errorMessage(error)
-    // 비상 스위치·하루 상한(WP-2b #383): 사용량을 다시 불러 다시 만들기를 끈다
-    if (errorCode(error) === 'LLM_001') aiUsage.refresh()
+    // 비상 스위치·하루 상한(WP-2b #383): 사용량을 다시 불러 다시 만들기를 끈다. 멈춤이 확인되면 다시 만들기 자리에
+    // 같은 안내가 보이므로 서버 문구를 비운다 (사용량을 못 불러오면 서버 문구를 그대로 둔다)
+    if (errorCode(error) === 'LLM_001') {
+      await aiUsage.refresh()
+      if (aiUsage.isPaused()) requestError.value = ''
+    }
   } finally {
     submitting.value = false
   }

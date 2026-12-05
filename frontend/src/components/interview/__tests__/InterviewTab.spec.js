@@ -461,5 +461,8 @@ describe('InterviewTab AI 잠시 멈춤 (WP-2b #383)', () => {
 
     expect(aiUsageApi.fetchAiUsage.mock.calls.length).toBe(before + 1)
     expect(wrapper.find('[data-action="retry-failed"]').attributes('disabled')).toBeDefined()
+    // 같은 안내를 두 번 보이지 않는다 (리뷰 권장 1)
+    expect(wrapper.find('[data-error="request"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
   })
 })

@@ -246,4 +246,20 @@ class FlowControllerTest extends FlowTestSupport {
         org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
                 .generate(org.mockito.ArgumentMatchers.anyLong());
     }
+
+    @Test
+    void WP2b_범위_밖_비상_스위치여도_새_흐름만_요청하면_202로_접수한다() throws Exception {
+        long userId = createUser("wp2bnew");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // #383 결정: 처음 만들기는 막지 않는다 (FAILED 다시 시도만)
+        postFlows(userId, analysisId, body("POST /api/todos")).andExpect(status().isAccepted());
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM analysis_flows WHERE analysis_id = ?",
+                                Integer.class,
+                                analysisId))
+                .isEqualTo(1);
+    }
 }

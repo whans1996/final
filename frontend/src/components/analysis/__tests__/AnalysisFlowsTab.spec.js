@@ -9,6 +9,7 @@ import { routes } from '@/router'
 import * as levelApi from '@/api/analysisExplanations'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
 
@@ -533,6 +534,45 @@ describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
 
     expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    // 카드의 안내만 남기고 서버 문구·"다시 시도"는 보이지 않는다 (리뷰 권장 1)
+    expect(wrapper.find('[data-action="retry-request"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
+  })
+
+  it('WP-2b 503 LLM_001인데 사용량을 다시 불러도 멈춤이 아니면 서버 문구를 그대로 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('WP-2b 오류 뒤 멈춤이 알려지면 FAILED 흐름을 다시 보내는 "다시 시도"도 끈다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버에서 오류가 발생했습니다.' }),
+    )
+    const wrapper = await mountTab()
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeUndefined()
+
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage({ aiAvailable: false }))
+    await useAiUsageStore().refresh()
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeDefined()
   })
 
   it('WP-2b readonly(남의 공개 분석)면 AI 사용량을 부르지 않는다', async () => {
