@@ -1,7 +1,7 @@
 <script setup>
 // 선으로 나눈 행 하나 (WP-12a AC1). <li> 안에 행 요소를 그린다: to면 RouterLink, as="button"이면 버튼, 그 밖에는 as 태그(기본 div).
 // 상태 (확장 계획 2부 "공통 부품 상태"): 올림 bg-primary-soft, 누름 bg-border(위치·크기 그대로), :focus-visible만 2px 잉크 테두리,
-// selected는 왼쪽 3px 잉크 줄 + 굵게 + aria-current, disabled는 글자 40% + disabledReason 한 줄(클릭·이동 안 함). 반경·그림자 없음
+// selected는 왼쪽 3px 잉크 줄 + 굵게 + 바탕 bg-primary-soft + aria-current, disabled는 글자 40% + disabledReason 한 줄(클릭·이동 안 함). 반경·그림자 없음
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -24,7 +24,7 @@ const tag = computed(() => {
 
 const classes = computed(() => [
   'flex w-full flex-col items-stretch gap-0.5 border-l-[3px] px-3 py-3 text-start text-text no-underline',
-  props.selected ? 'border-l-text font-bold' : 'border-l-transparent',
+  props.selected ? 'border-l-text bg-primary-soft font-bold' : 'border-l-transparent',
   interactive.value &&
     'cursor-pointer hover:bg-primary-soft active:bg-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text',
   props.disabled && 'cursor-not-allowed',

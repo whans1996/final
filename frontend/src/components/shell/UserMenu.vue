@@ -41,7 +41,7 @@ const item =
       <DropdownMenuContent
         align="end"
         :side-offset="4"
-        class="z-50 min-w-44 rounded-md border border-border bg-surface p-1 shadow-2 dark:bg-surface-raised"
+        class="z-50 min-w-44 rounded-md bg-surface p-1 shadow-2 dark:bg-surface-raised"
       >
         <DropdownMenuItem as-child>
           <RouterLink :to="{ name: 'user-profile', params: { id: auth.user.id } }" :class="item">

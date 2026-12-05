@@ -122,19 +122,19 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 ## 9. 결정 필요
 
 - (없음. 12-05 질문 4개 반영: WP-12를 WP-12a/WP-12b로 나눔, U19 분석 탭·U20 퀴즈는 A WP로, 랜딩 자동 투어는 WP-12b 필수, U7 문의는 커뮤니티 글쓰기)
-- 구현 중 정함 (12-05 `/implement`): `Kbd`·`Disclosure`는 ESLint `vue/multi-word-component-names`(한 단어 이름은 HTML `<kbd>`와 겹친다)에 걸려 기존 `Base*` 관례대로 **`BaseKbd`·`BaseDisclosure`**로 이름만 바꿨다. `EvidenceMark` `guess`(추정)의 기호는 표에 없어 `?`로 정했다. `useLeaveGuard`는 화면이 RouterView 밖에서 떠도(테스트) 동작하게 `onBeforeRouteLeave` 대신 `router.beforeEach`(경로가 바뀌는 이동만)를 쓴다
+- 구현 중 정함 (12-05 `/implement`): `Kbd`·`Disclosure`는 ESLint `vue/multi-word-component-names`(한 단어 이름은 HTML `<kbd>`와 겹친다)에 걸려 기존 `Base*` 관례대로 **`BaseKbd`·`BaseDisclosure`**로 이름만 바꿨다. `EvidenceMark` `guess`(추정)의 기호는 표에 없어 `?`로 정했다. `useLeaveGuard`는 화면이 RouterView 밖에서 떠도(테스트) 동작하게 `onBeforeRouteLeave` 대신 `router.beforeEach`(경로가 바뀌는 이동만)를 쓴다. `RowItem`·`ScenarioTabs`의 선택 상태는 5절대로 확장 계획 "공통 부품 상태" 표의 바탕 #F5F5F5(`bg-primary-soft`)도 더했다
 
 ## 10. 구현 체크리스트
 
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-12a-common-parts`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] FE 구현 (green)
-- [ ] `frontend/CLAUDE.md` 금지 목록·부품 사용법 (AC22)
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] FE 구현 (green)
+- [x] `frontend/CLAUDE.md` 금지 목록·부품 사용법 (AC22)
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 2-1절 공통 부품)
+- [x] 산출물 반영 (화면 설계서 2-1절 공통 부품, SC-16 떠나기 경고. 스크린샷은 ui-verifier 뒤)
 - [ ] PR 본문 `Roadmap: WP-12a`, `Closes #385`, 공통·A 파일 @whans1996 멘션
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)

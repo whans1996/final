@@ -1,7 +1,7 @@
 <script setup>
 // SC-21 관리자 챌린지 목록 (F-24 AC11·AC12). 조건의 정본은 라우트 쿼리(?status=&page=)다. status가 없으면 전체 탭이다.
-// 삭제는 브라우저 confirm 대신 화면 안 대화상자로 참여 기록이 함께 지워진다는 것을 알린다.
-import { computed, nextTick, ref, watch } from 'vue'
+// 삭제는 ConfirmDialog(danger라 처음 포커스가 "취소", WP-12a AC24 N16)로 참여 기록이 함께 지워진다는 것을 알린다.
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { deleteAdminChallenge, fetchAdminChallenges } from '@/api/adminChallenges'
 import { errorMessage } from '@/api/http'
@@ -9,6 +9,7 @@ import AdminChallengeStatusTabs from '@/components/challenge/admin/AdminChalleng
 import AdminChallengeTable from '@/components/challenge/admin/AdminChallengeTable.vue'
 import { CHALLENGE_STATUSES } from '@/components/challenge/labels'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
@@ -36,9 +37,13 @@ const notice = ref('')
 const actionError = ref('')
 // 삭제 확인 대화상자에 띄운 챌린지
 const pendingDelete = ref(null)
-const deleting = ref(false)
-// 대화상자가 열리면 되돌릴 수 없는 삭제 대신 취소에 포커스를 둔다
-const cancelButton = ref(null)
+const deleting = ref(false) // 경고 문구 (대화상자의 aria-describedby로 읽힌다)
+const deleteMessage = computed(() => {
+  const count = pendingDelete.value?.participantCount ?? 0
+  return count > 0
+    ? `참여자 ${count}명의 참여 기록도 함께 지워집니다. 되돌릴 수 없습니다.`
+    : '참여자가 없어 이 챌린지만 지워집니다. 되돌릴 수 없습니다.'
+})
 
 const text = (value) => (typeof value === 'string' ? value : '')
 
@@ -129,11 +134,9 @@ function go(next) {
 const selectTab = (tab) => go({ tab, page: 1 })
 const changePage = (page) => go({ page })
 
-async function askDelete(challenge) {
+function askDelete(challenge) {
   actionError.value = ''
   pendingDelete.value = challenge
-  await nextTick()
-  cancelButton.value?.focus()
 }
 
 function cancelDelete() {
@@ -201,54 +204,17 @@ async function confirmDelete() {
       <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="changePage" />
     </template>
 
-    <!-- 취소에 포커스를 두려고 ConfirmDialog(Reka, 포털) 대신 화면 안 대화상자를 토큰 클래스로 그린다 -->
-    <div
-      v-if="pendingDelete"
-      class="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
-      @click.self="cancelDelete"
+    <ConfirmDialog
+      :open="Boolean(pendingDelete)"
+      title="챌린지를 삭제할까요?"
+      :message="deleteMessage"
+      confirm-label="삭제"
+      danger
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
     >
-      <div
-        class="flex w-full max-w-md flex-col gap-3 rounded-md border border-border bg-surface p-6 text-text shadow-2 dark:bg-surface-raised"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-dialog-title"
-        aria-describedby="delete-dialog-desc"
-        @keydown.esc="cancelDelete"
-      >
-        <h2 id="delete-dialog-title" class="m-0 text-lg font-bold">챌린지를 삭제할까요?</h2>
-        <p class="m-0 font-bold">{{ pendingDelete.title }}</p>
-        <p
-          v-if="pendingDelete.participantCount > 0"
-          id="delete-dialog-desc"
-          class="m-0 text-text-muted"
-        >
-          참여자 {{ pendingDelete.participantCount }}명의 참여 기록도 함께 지워집니다. 되돌릴 수
-          없습니다.
-        </p>
-        <p v-else id="delete-dialog-desc" class="m-0 text-text-muted">
-          참여자가 없어 이 챌린지만 지워집니다. 되돌릴 수 없습니다.
-        </p>
-        <div class="mt-1 flex justify-end gap-2">
-          <button
-            ref="cancelButton"
-            type="button"
-            class="inline-flex h-10 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface px-4 font-semibold text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
-            data-action="cancel-delete"
-            :disabled="deleting"
-            @click="cancelDelete"
-          >
-            취소
-          </button>
-          <BaseButton
-            variant="danger"
-            data-action="confirm-delete"
-            :disabled="deleting"
-            @click="confirmDelete"
-          >
-            삭제
-          </BaseButton>
-        </div>
-      </div>
-    </div>
+      <p class="m-0 font-bold">{{ pendingDelete?.title }}</p>
+    </ConfirmDialog>
   </section>
 </template>

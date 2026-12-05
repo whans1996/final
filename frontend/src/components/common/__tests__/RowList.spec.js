@@ -60,7 +60,7 @@ describe('RowList·RowItem (WP-12a AC1)', () => {
     const off = mountItem({ as: 'button' })
     expect(row(on).attributes('aria-current')).toBe('true')
     expect(row(on).classes()).toEqual(
-      expect.arrayContaining(['border-l-[3px]', 'border-l-text', 'font-bold']),
+      expect.arrayContaining(['border-l-[3px]', 'border-l-text', 'font-bold', 'bg-primary-soft']),
     )
     expect(row(off).attributes('aria-current')).toBeUndefined()
     expect(row(off).classes()).toEqual(

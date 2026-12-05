@@ -36,7 +36,7 @@ describe('ScenarioTabs (WP-12a AC5)', () => {
     expect(list.attributes('aria-label')).toBe('시나리오')
     expect(options().map((o) => o.attributes('aria-selected'))).toEqual(['false', 'true', 'false'])
     expect(options()[1].classes()).toEqual(
-      expect.arrayContaining(['border-l-[3px]', 'border-l-text', 'font-bold']),
+      expect.arrayContaining(['border-l-[3px]', 'border-l-text', 'font-bold', 'bg-primary-soft']),
     )
     expect(options()[0].classes()).toContain('border-l-transparent')
   })

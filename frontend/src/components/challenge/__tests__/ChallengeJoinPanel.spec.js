@@ -32,6 +32,18 @@ async function mountPanel(challenge, { loggedIn = true } = {}) {
 }
 
 const find = (wrapper, action) => wrapper.find(`[data-action="${action}"]`)
+// 확인 대화상자는 ConfirmDialog(Reka 포털)라 body에서 찾는다 (WP-12a AC24)
+const dialog = () => document.querySelector('[role="dialog"]')
+const dialogButton = (label) =>
+  [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+async function openCancelDialog(wrapper) {
+  await find(wrapper, 'cancel').trigger('click')
+  await flushPromises()
+}
+async function clickInDialog(label) {
+  dialogButton(label).click()
+  await flushPromises()
+}
 
 function deferred() {
   let resolve
@@ -87,19 +99,35 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
     expect(wrapper.text()).toContain('3 / 10회')
     expect(find(wrapper, 'join').exists()).toBe(false)
 
-    await find(wrapper, 'cancel').trigger('click')
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
-    await find(wrapper, 'close-dialog').trigger('click')
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    await openCancelDialog(wrapper)
+    expect(dialog()).not.toBeNull()
+    await clickInDialog('닫기')
+    expect(dialog()).toBeNull()
     expect(challengesApi.cancelChallenge).not.toHaveBeenCalled()
 
-    await find(wrapper, 'cancel').trigger('click')
-    await find(wrapper, 'confirm-cancel').trigger('click')
-    await flushPromises()
+    await openCancelDialog(wrapper)
+    await clickInDialog('참여 취소')
 
     expect(challengesApi.cancelChallenge).toHaveBeenCalledWith(7)
     expect(wrapper.emitted('change')).toEqual([[result]])
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(dialog()).toBeNull()
+  })
+
+  it('WP-12a AC24 참여 취소 확인창은 ConfirmDialog라 처음 포커스가 "닫기"이고 Esc로 닫히면 연 버튼으로 돌아간다', async () => {
+    const { wrapper } = await mountPanel(challengeDetail(7, { participation: participation() }))
+    find(wrapper, 'cancel').element.focus()
+    await openCancelDialog(wrapper)
+    expect(dialog().textContent).toContain('참여를 취소할까요?')
+    expect(dialog().textContent).toContain('지금까지의 달성도는 사라지고')
+    expect(document.activeElement).toBe(dialogButton('닫기'))
+    expect(dialog().contains(document.activeElement)).toBe(true)
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(find(wrapper, 'cancel').element)
+    expect(challengesApi.cancelChallenge).not.toHaveBeenCalled()
   })
 
   it('AC13 달성했으면 "달성 완료 · 11월 24일" 배지만 있고 취소 버튼이 없다', async () => {
@@ -151,11 +179,10 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
     )
     const { wrapper } = await mountPanel(challengeDetail(7, { participation: participation() }))
 
-    await find(wrapper, 'cancel').trigger('click')
-    await find(wrapper, 'confirm-cancel').trigger('click')
-    await flushPromises()
+    await openCancelDialog(wrapper)
+    await clickInDialog('참여 취소')
 
-    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(dialog()).toBeNull()
     expect(wrapper.find('[data-testid="join-error"]').text()).toBe(
       '달성한 챌린지는 참여를 취소할 수 없습니다.',
     )

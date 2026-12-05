@@ -1,6 +1,6 @@
 <script setup>
 // 시나리오 목록 (WP-12a AC5). 세로 listbox: ↑↓·Home·End는 포커스만 옮기고 Enter·Space·클릭으로 고른다.
-// 지금 것은 왼쪽 3px 잉크 세로줄 + 굵게 + aria-selected. meta(예: "파일 4")는 고정폭 흐린 글자. 지금 것만 Tab으로 들어간다
+// 지금 것은 왼쪽 3px 잉크 세로줄 + 굵게 + 바탕 bg-primary-soft + aria-selected (확장 계획 2부 "선택·지금"). meta(예: "파일 4")는 고정폭 흐린 글자. 지금 것만 Tab으로 들어간다
 import { computed, useTemplateRef } from 'vue'
 
 const props = defineProps({
@@ -47,7 +47,9 @@ function onKeydown(event, i) {
       :aria-selected="String(item.value === model)"
       :tabindex="i === (selectedIndex < 0 ? 0 : selectedIndex) ? 0 : -1"
       class="flex cursor-pointer items-baseline justify-between gap-3 border-l-[3px] px-3 py-2 text-text hover:bg-primary-soft active:bg-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text"
-      :class="item.value === model ? 'border-l-text font-bold' : 'border-l-transparent'"
+      :class="
+        item.value === model ? 'border-l-text bg-primary-soft font-bold' : 'border-l-transparent'
+      "
       @click="model = item.value"
       @keydown="onKeydown($event, i)"
     >
