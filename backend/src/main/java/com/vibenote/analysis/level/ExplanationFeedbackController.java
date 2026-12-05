@@ -85,23 +85,29 @@ public class ExplanationFeedbackController {
             responseCode = "404",
             description = "주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    // 쿼리 4개는 문서상 필수지만 @RequestParam은 선택으로 받는다: 빠져도 분석 권한(404)을 먼저 보고 그 뒤 COMMON_400(details)을 주는
+    // 순서(AC23)를 지키려고
     @DeleteMapping("/explanation-notes")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteNote(
             @AuthenticationPrincipal AuthUser user,
             @PathVariable long id,
-            @Parameter(description = "수준", example = "SENIOR")
+            @Parameter(description = "수준", example = "SENIOR", required = true)
                     @Schema(allowableValues = {"BEGINNER", "JUNIOR", "SENIOR"})
                     @RequestParam(required = false)
                     String level,
-            @Parameter(description = "문단 단위 종류", example = "FILE")
+            @Parameter(description = "문단 단위 종류", example = "FILE", required = true)
                     @Schema(allowableValues = {"OVERVIEW", "FILE", "FLOW"})
                     @RequestParam(required = false)
                     String targetType,
-            @Parameter(description = "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID", example = "12")
+            @Parameter(
+                            description = "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+                            example = "12",
+                            required = true)
                     @RequestParam(required = false)
                     Long targetId,
-            @Parameter(description = "문단 이름", example = "summary") @RequestParam(required = false)
+            @Parameter(description = "문단 이름", example = "summary", required = true)
+                    @RequestParam(required = false)
                     String field) {
         service.deleteNote(user.id(), id, level, targetType, targetId, field);
     }

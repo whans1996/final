@@ -8604,7 +8604,7 @@
           "example" : "SENIOR",
           "in" : "query",
           "name" : "level",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
             "type" : "string"
@@ -8614,7 +8614,7 @@
           "example" : "FILE",
           "in" : "query",
           "name" : "targetType",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
             "type" : "string"
@@ -8624,7 +8624,7 @@
           "example" : 12,
           "in" : "query",
           "name" : "targetId",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "format" : "int64",
             "type" : "integer"
@@ -8634,7 +8634,7 @@
           "example" : "summary",
           "in" : "query",
           "name" : "field",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }

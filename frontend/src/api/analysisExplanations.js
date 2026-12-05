@@ -27,7 +27,7 @@ export function cancelLevel(id, level) {
 /**
  * 한 수준의 개요·파일·흐름 설명 (AC6). 그 수준에서 만든 단위만 들어 있다. level을 빼면 원래 수준.
  * 문단은 `{ text, edited, aiText, memo, myReport }` 객체다 (없으면 null, PR② I3·C5). overview.metaphor는 입문 비유(F2, 없으면 null).
- * @returns {Promise<{ level: string, status: string, overview: { summary: { text: string }|null, layers: object[], readingOrder: object[] }|null, files: { fileId: number, path: string, layer: string|null, role: string|null, summary: { text: string }|null, whyThisWay: { text: string }|null, commonMisconception: { text: string }|null }[], flows: { flowId: number, endpoint: string, summary: { text: string }|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: { text: string }|null }[] }[] }>}
+ * @returns {Promise<{ level: string, status: string, overview: { summary: { text: string, edited: boolean, aiText: string|null, memo: string|null, myReport: string|null }|null, layers: object[], readingOrder: object[], metaphor: { theme: string, mappings: { layer: string, role: string }[] }|null }|null, files: { fileId: number, path: string, layer: string|null, role: string|null, summary: { text: string, edited: boolean, aiText: string|null, memo: string|null, myReport: string|null }|null, whyThisWay: { text: string, edited: boolean, aiText: string|null, memo: string|null, myReport: string|null }|null, commonMisconception: { text: string, edited: boolean, aiText: string|null, memo: string|null, myReport: string|null }|null }[], flows: { flowId: number, endpoint: string, summary: { text: string, edited: boolean, aiText: string|null, memo: string|null, myReport: string|null }|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: { text: string, edited: boolean, aiText: string|null, memo: string|null, myReport: string|null }|null }[] }[] }>}
  */
 export function fetchExplanations(id, level, { signal } = {}) {
   return http
@@ -51,7 +51,10 @@ export function saveExplanationNote(
     .then((res) => res.data)
 }
 
-/** 고친 글과 메모를 모두 지운다 (AC23). 204. */
+/**
+ * 고친 글과 메모를 모두 지운다 (AC23). 204. spec 5절 API 함수 목록에 있어 둔다.
+ * 지금 화면의 "되돌리기"는 메모를 남기려고 saveExplanationNote(text: null)를 쓰고, 이 함수는 아직 부르는 곳이 없다.
+ */
 export function deleteExplanationNote(id, { level, targetType, targetId, field }) {
   return http
     .delete(`/analyses/${id}/explanation-notes`, {

@@ -338,7 +338,7 @@ UI v2 토큰(UV-1, 12/06)을 기다리지 않고 지금 F-29a 토큰·공통 부
 
 | 항목 | 내용 |
 |---|---|
-| 화면/라우트 | `/analyses/:id` → `AnalysisDetailView.vue` (`?level=` 쿼리 추가). PR② `/admin/explanation-reports` → `views/admin/AdminExplanationReportsView.vue`(관리자 홈 `AdminHomeView.vue`에서 링크, 공통 폴더) |
+| 화면/라우트 | `/analyses/:id` → `AnalysisDetailView.vue` (`?level=` 쿼리 추가). PR② `/admin/explanation-reports` → `views/admin/AdminExplanationReportsView.vue`(구현 때 정함: 관리자 홈 링크 대신 다른 관리 화면처럼 사이드 메뉴 `meta.adminNav` "설명 신고·수준 지표", route는 `routes/analysis.js` `adminChildren`이고 공통 `admin.js`는 합치기 한 줄) |
 | 컴포넌트 | PR① `components/analysis/LevelSwitcher.vue`(탭 3개·진행 줄·취소·`[` `]`), 개요·파일·흐름 탭(`AnalysisOverviewTab`·`AnalysisFilesTab`·`AnalysisFlowsTab`/`AnalysisFlowCard`)은 설명 글을 store에서 읽는다. PR② `components/analysis/ExplanationParagraph.vue`(글·작성자 수정·원본 보기·고치기·메모·틀렸어요), 개요 비유 상자 |
 | store | `stores/analysisExplanations.js` (Pinia): 분석 id·지금 수준·수준 목록·수준별 설명 캐시·진행 중 폴링(3초, 화면을 떠나면 멈춤) |
 | API 함수 | `src/api/analysisExplanations.js`: `fetchLevels()`, `requestLevel()`, `cancelLevel()`, `fetchExplanations()` / PR② `saveExplanationNote()`, `deleteExplanationNote()`, `reportExplanation()` / `src/api/adminExplanationReports.js` `fetchExplanationReportStats()` |
