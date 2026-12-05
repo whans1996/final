@@ -134,4 +134,30 @@ describe('ConfirmDialog (F-29a AC12)', () => {
     expect(current.open.value).toBe(true)
     expect(dialog()).not.toBeNull()
   })
+
+  it('AC15 danger면 처음 포커스가 취소 버튼이다 (되돌릴 수 없는 동작을 Enter로 바로 실행하지 않게)', async () => {
+    current = mountHost()
+    await openWith()
+    expect(document.activeElement).toBe(button('취소'))
+  })
+
+  it('AC15 danger가 아니면 처음 포커스가 확인 버튼이다', async () => {
+    current = mountHost({ danger: false, confirmLabel: '저장' })
+    await openWith()
+    expect(document.activeElement).toBe(button('저장'))
+  })
+
+  it('AC15 initialFocus="cancel"이면 danger가 아니어도 취소에 처음 포커스가 간다', async () => {
+    current = mountHost({ danger: false, confirmLabel: '나가기', initialFocus: 'cancel' })
+    await openWith()
+    expect(document.activeElement).toBe(button('취소'))
+  })
+
+  it('AC15 테두리는 1px 잉크 선(shadow-2) 하나이고 border와 겹친 이중선이 없다', async () => {
+    current = mountHost()
+    await openWith()
+    const classes = dialog().className.split(/\s+/)
+    expect(classes).toContain('shadow-2')
+    expect(classes.filter((c) => /^border(?:-|$)/.test(c))).toEqual([])
+  })
 })
