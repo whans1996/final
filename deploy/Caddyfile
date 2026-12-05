@@ -53,9 +53,21 @@ http://:2080 {
 		reverse_proxy backend:8080
 	}
 
-	# 그 밖은 SPA: 파일이 없으면 index.html (새로고침·직접 주소 진입, AC2)
+	# 빌드가 이름에 해시를 붙인 조각·CSS: 내용이 바뀌면 이름이 바뀌므로 1년 캐시 (WP-12b AC17).
+	# 없는 조각은 index.html로 바꾸지 않고 404다 (재배포 뒤 옛 탭은 FE router/navigation.js가 새로고침한다, AC16).
+	# 캐시는 파일이 있을 때만: 404까지 1년 캐시되면 배포 중 잠깐 없던 조각이 그 브라우저에서 계속 실패한다
+	handle /assets/* {
+		root * /srv
+		@asset file
+		header @asset Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# 그 밖은 SPA: 파일이 없으면 index.html (새로고침·직접 주소 진입, AC2).
+	# index.html은 늘 다시 확인한다: 재배포 뒤 옛 조각 이름을 가진 index.html이 남지 않게 (WP-12b AC17, N6)
 	handle {
 		root * /srv
+		header Cache-Control "no-cache"
 		try_files {path} /index.html
 		file_server
 	}

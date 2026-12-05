@@ -1,0 +1,109 @@
+// 화면 이동의 기본기 (WP-12b). router/index.js는 붙이기만 한다.
+// - AC13 scrollBehavior: 새 경로 맨 위, 뒤로·앞으로는 저장된 위치, 같은 경로에서 쿼리만 바뀌면 그대로, 해시는 그 요소(헤더 높이만큼 띄움)
+// - AC16 재배포 뒤 열려 있던 탭의 화면 조각(동적 import) 로드 실패: 가려던 주소로 전체 새로고침.
+//   같은 주소에서 RETRY_WINDOW_MS 안에 다시 실패하면 새로고침하지 않고(무한 반복 방지, sessionStorage) ChunkReloadNotice를 띄운다
+import { ref } from 'vue'
+
+/** 고정 헤더(h-14 = 56px) + 8px. 해시로 가는 요소가 헤더 밑에 가리지 않게 */
+export const HASH_OFFSET = 64
+
+export function scrollBehavior(to, from, savedPosition) {
+  if (savedPosition) return savedPosition
+  const samePath = to.path === from.path
+  if (to.hash && (!samePath || to.hash !== from.hash)) return { el: to.hash, top: HASH_OFFSET }
+  if (samePath) return false
+  return { top: 0 }
+}
+
+// Chrome·Edge / Safari / Firefox
+const CHUNK_ERROR =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i
+
+export function isChunkLoadError(error) {
+  const message = typeof error === 'string' ? error : error?.message
+  return typeof message === 'string' && CHUNK_ERROR.test(message)
+}
+
+export const CHUNK_RELOAD_KEY = 'vibenote.chunkReload'
+export const RETRY_WINDOW_MS = 10_000
+
+/** 같은 주소에서 다시 실패해 새로고침을 멈췄는지 (ChunkReloadNotice가 본다) */
+export const chunkReloadFailed = ref(false)
+
+const defaultStorage = () => (typeof window !== 'undefined' ? window.sessionStorage : null)
+const defaultAssign = (url) => window.location.assign(url)
+
+function readLast(storage) {
+  try {
+    return JSON.parse(storage?.getItem(CHUNK_RELOAD_KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 조각 로드 실패면 가려던 주소로 새로고침하고(같은 주소 10초 안 반복이면 안내만) true, 아니면 false.
+ * @param {unknown} error
+ * @param {string} path 가려던 주소 (fullPath)
+ */
+export function handleChunkError(
+  error,
+  path,
+  { storage = defaultStorage(), assign = defaultAssign, now = Date.now() } = {},
+) {
+  if (!isChunkLoadError(error)) return false
+  const last = readLast(storage)
+  if (last?.path === path && now - last.at < RETRY_WINDOW_MS) {
+    chunkReloadFailed.value = true
+    return true
+  }
+  try {
+    storage?.setItem(CHUNK_RELOAD_KEY, JSON.stringify({ path, at: now }))
+  } catch {
+    // 사생활 모드 등에서 못 쓰면 반복 방지 없이 새로고침만 한다
+  }
+  assign(path)
+  return true
+}
+
+/**
+ * 라우터에 조각 로드 실패 처리를 붙인다. 해제 함수를 돌려준다 (테스트용).
+ * vite:preloadError(조각이 미리 받는 CSS·JS 실패)는 메시지가 달라 이동 중인 주소로 바로 새로고침한다.
+ */
+export function installNavigation(
+  router,
+  { storage = defaultStorage(), assign = defaultAssign, now = () => Date.now() } = {},
+) {
+  const deps = () => ({ storage, assign, now: now() })
+  let pending = null
+
+  router.beforeEach((to) => {
+    pending = to.fullPath
+  })
+  router.afterEach((to, _from, failure) => {
+    pending = null
+    if (failure) return
+    // 새로고침 뒤 그 주소가 열렸으면 반복 방지 기록을 지운다
+    if (readLast(storage)?.path === to.fullPath) {
+      try {
+        storage?.removeItem(CHUNK_RELOAD_KEY)
+      } catch {
+        // 무시
+      }
+    }
+  })
+  // 처리기를 하나라도 달면 라우터가 기본 콘솔 출력을 하지 않으므로, 조각 로드가 아닌 오류는 지금처럼 콘솔에 남긴다
+  router.onError((error, to) => {
+    const path = to?.fullPath ?? pending ?? window.location.pathname
+    if (!handleChunkError(error, path, deps())) console.error(error)
+  })
+
+  const onPreloadError = (event) => {
+    event.preventDefault()
+    const path =
+      pending ?? `${window.location.pathname}${window.location.search}${window.location.hash}`
+    handleChunkError(new Error('Failed to fetch dynamically imported module'), path, deps())
+  }
+  window.addEventListener('vite:preloadError', onPreloadError)
+  return () => window.removeEventListener('vite:preloadError', onPreloadError)
+}

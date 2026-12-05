@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { installNavigation, scrollBehavior } from './navigation'
 import LandingView from '@/views/landing/LandingView.vue'
 import adminRoutes from './routes/admin'
 import analysisRoutes from './routes/analysis'
@@ -84,8 +85,10 @@ export function redirectTarget(query) {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior, // WP-12b AC13
 })
 
 router.beforeEach((to) => authGuard(to, useAuthStore()))
+installNavigation(router) // WP-12b AC16 조각 로드 실패
 
 export default router

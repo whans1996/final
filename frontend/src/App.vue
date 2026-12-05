@@ -14,6 +14,7 @@ import {
   useRoute,
   useRouter,
 } from 'vue-router'
+import ChunkReloadNotice from '@/components/common/ChunkReloadNotice.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import GuestShell from '@/layouts/GuestShell.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -47,4 +48,6 @@ const shell = computed(() => {
     <RouterView />
   </component>
   <RouterView v-else />
+  <!-- 셸 밖에 한 번: 랜딩(bare)에서도 보인다 (WP-12b AC16) -->
+  <ChunkReloadNotice />
 </template>
