@@ -7,6 +7,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -33,6 +34,7 @@ public class FlowService {
     private final AnalysisService analysisService;
     private final FlowProperties properties;
     private final ApplicationEventPublisher events;
+    private final LlmBudget llmBudget;
     private final Clock clock;
 
     public FlowService(
@@ -40,11 +42,13 @@ public class FlowService {
             AnalysisService analysisService,
             FlowProperties properties,
             ApplicationEventPublisher events,
+            LlmBudget llmBudget,
             Clock clock) {
         this.flowMapper = flowMapper;
         this.analysisService = analysisService;
         this.properties = properties;
         this.events = events;
+        this.llmBudget = llmBudget;
         this.clock = clock;
     }
 
@@ -98,6 +102,11 @@ public class FlowService {
         }
         if (active + created.size() + retried.size() > properties.maxPerAnalysis()) {
             throw new BusinessException(ErrorCode.ANALYSIS_003);
+        }
+
+        // WP-2b (#383): 비상 스위치·하루 상한이면 다시 시도가 섞인 요청 전체를 접수하지 않는다 (행·횟수 그대로)
+        if (!retried.isEmpty() && !llmBudget.available()) {
+            throw new BusinessException(ErrorCode.LLM_001);
         }
 
         LocalDateTime now = now();

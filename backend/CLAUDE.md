@@ -102,7 +102,7 @@ com.vibenote
 - LLM 출력은 **JSON으로 받고 파싱 실패를 항상 처리**한다 (재시도 1회 → 실패 시 단계 FAILED).
 - 모든 호출은 `llm_usage_logs`에 기록한다.
 - **`LlmClient`는 트랜잭션 밖에서 부른다.** 사용량 기록이 호출자의 `@Transactional`에 참여하므로 롤백되면 기록이 사라지고, LLM 응답을 기다리는 동안(최대 180초) DB 커넥션을 잡는다. LLM 호출 → 결과 저장만 짧은 트랜잭션으로 나눈다.
-- 비용 가드 (WP-2): `LlmConfig`가 만든 클라이언트는 가장 바깥에서 `GuardedLlmClient`가 감싼다. `llm.disabled=true`(비상 스위치 `LLM_DISABLED`)이거나 오늘 유료 공급자(gms·gemini) 호출 수가 `llm.budget.daily-calls`(기본 1500) 이상이면 공급자를 부르지 않고 `LLM_503`이다. AI 요청 접수는 같은 `LlmBudget`을 보고 503 `LLM_001`로 막는다 (`AiUsageService.checkAvailable`).
+- 비용 가드 (WP-2): `LlmConfig`가 만든 클라이언트는 가장 바깥에서 `GuardedLlmClient`가 감싼다. `llm.disabled=true`(비상 스위치 `LLM_DISABLED`)이거나 오늘 유료 공급자(gms·gemini) 호출 수가 `llm.budget.daily-calls`(기본 1500) 이상이면 공급자를 부르지 않고 `LLM_503`이다. AI 요청 접수는 같은 `LlmBudget`을 보고 503 `LLM_001`로 막는다 (`AiUsageService.checkAvailable`. 실행 흐름·면접 질문·소개 자료의 FAILED 다시 시도는 각 Service가 `resetFailed` 앞에서 직접 본다, WP-2b).
 - API 키는 환경변수 `GMS_API_KEY`(·평가용 `GEMINI_API_KEY`)로만 받는다. GMS는 팀 키의 크레딧 총량제다 (잔여: `GET https://gms.ssafy.io/gmsapi/key-info`).
 
 ## 분석 파이프라인
