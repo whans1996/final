@@ -128,7 +128,9 @@
 
 ## 4. DB 변경
 
-- Flyway: `V36__deploy_base.sql` (번호는 `node scripts/next-migration.mjs`로 다시 확인)
+- Flyway (구현 때 두 파일로 나눔: 다시 시도 횟수는 AC23과, 원문 공유 저장은 AC28과 함께 커밋해 각 커밋이 초록이게 한다)
+  - `V36__job_retry_counts.sql`: 아래 `retry_count` 3개
+  - `V37__file_blobs.sql`: 아래 `file_blobs`와 `analysis_files` 변경
   - `file_blobs (hash CHAR(64) PK, content MEDIUMTEXT NOT NULL, created_at DATETIME NOT NULL)`
   - 기존 `analysis_files`의 원문을 `INSERT IGNORE INTO file_blobs SELECT content_hash, content …`로 옮긴다
   - `analysis_files.content_hash`를 생성 열(`SHA2(content,256) STORED`, V20)에서 일반 `CHAR(64) NOT NULL` 열로 바꾸고 `content`를 지운 뒤 `fk_analysis_files_blob → file_blobs(hash)` (RESTRICT)를 단다. 해시는 앱이 키 가림 뒤 원문으로 계산한다 (V20과 같은 SHA-256 hex)
@@ -141,8 +143,8 @@
 | 항목 | 내용 |
 |---|---|
 | 화면/라우트 | 분석 요청 화면, 분석 워크스페이스의 파일 설명 요청·수준 전환, 면접 탭 답 피드백 (기존 화면) |
-| 컴포넌트 | 한도 문구 한 줄 `AiUsageNote.vue`(새, `components/analysis/`): `remaining`·`aiAvailable`를 받아 AC24 문구. 기존 `FileExplainRequest.vue`·`LevelSwitcher.vue`·`InterviewAnswerBox.vue`·분석 요청 화면이 쓴다 |
-| store | 없음 |
+| 컴포넌트 | 한도 문구 한 줄은 새로 만들지 않고 기존 `components/usage/AiRemainingNote.vue`(F-28a)를 넓힌다 (구현 때 바꿈: 같은 역할의 컴포넌트·store가 이미 있다). 문구는 `utils/aiUsageText.js`(`NO_CHARGE_NOTE`·`PAUSED_NOTE`), 버튼 끄기는 store `isBlocked(kind)`(다 썼거나 `aiAvailable=false`). `FileExplainRequest.vue`·`LevelSwitcher.vue`·`InterviewAnswerBox.vue`·분석 요청·다시 분석이 쓰고, 접수가 503 `LLM_001`이면 사용량을 다시 부른다 |
+| store | `stores/aiUsage.js`에 `isPaused()`·`isBlocked(kind)` |
 | API 함수 | `src/api/aiUsage.js`의 기존 함수 (응답에 `aiAvailable`) |
 | 상태별 UI | 남은 횟수 있음 / 0회(기존 문구) / `aiAvailable=false`(버튼 끔 + 문구) |
 | 빌드 | `index.html` 인라인 스크립트를 바꾸면 Caddyfile CSP 해시를 같이 고친다 (AC5 테스트가 알림). `frontend/CLAUDE.md`에 한 줄 |
@@ -152,7 +154,7 @@
 | 항목 | 내용 |
 |---|---|
 | 파이프라인 단계 | 전 단계 공통 가드 (단계·프롬프트 변경 없음) |
-| 구현 | `LlmConfig`가 만든 클라이언트를 가장 바깥에서 `GuardedLlmClient`(새, `llm`)로 감싼다: ① `llm.disabled` ② 오늘 유료 공급자 행 수 ≥ `llm.budget.daily-calls`면 `LlmUnavailableException`. 사용량 로그는 기존 `UsageLoggingLlmClient`가 남기고 가드가 막은 호출은 남기지 않는다 |
+| 구현 | `LlmConfig`가 만든 클라이언트를 가장 바깥에서 `GuardedLlmClient`(새, `llm`)로 감싼다: `LlmBudget.available()`(① `llm.disabled` ② 오늘 유료 공급자 행 수 < `llm.budget.daily-calls`, 집계는 새 `LlmBudgetMapper`)이 아니면 공급자를 부르지 않고 `BusinessException(LLM_503)`(폴백까지 실패했을 때와 같은 예외라 호출자가 지금처럼 단계를 FAILED·`LLM_503`으로 둔다. 구현 때 `LlmUnavailableException`에서 바꿈: 그 예외는 Fallback 안쪽 계약이다). 사용량 로그는 기존 `UsageLoggingLlmClient`가 남기고 가드가 막은 호출은 남기지 않는다. AC21 접수 거절도 같은 `LlmBudget`을 `AiUsageService.checkAvailable` 맨 앞에서 본다 |
 | Mock | mock 공급자 행은 세지 않으므로 테스트·로컬은 상한에 걸리지 않는다. 테스트는 상한을 작게 두고 `gms` 행을 직접 넣어 확인 |
 | 설정 | `llm.disabled: ${LLM_DISABLED:false}`, `llm.budget.daily-calls: ${LLM_DAILY_CALL_LIMIT:1500}` (분석 1회 약 10~15호출 → 약 100회분. O-1a에서 실측 뒤 조정) |
 
@@ -195,11 +197,11 @@
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-2-deploy-base`
-- [ ] Flyway 마이그레이션 `V36__deploy_base.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green): 가드·데모·승격·면제·A4·A7·R24·N3·N5·N8
-- [ ] 배포 파일: Dockerfile 2개·compose·Caddyfile·dockerignore·`.env.example`·워크플로·admin/backup/restore 스크립트·README
-- [ ] FE 구현 (green): `AiUsageNote`
+- [ ] Flyway 마이그레이션: ✅ `V36__job_retry_counts.sql` · ⬜ `V37__file_blobs.sql` (AC28)
+- [ ] AC별 테스트: ✅ AC1·AC3~AC5·AC7~AC24 · ⬜ AC25~AC29
+- [ ] BE 구현 (green): ✅ 가드·데모·승격·면제·A4·A7·R24·actuator·forward headers · ⬜ N3·N5·N8
+- [x] 배포 파일: Dockerfile 2개·compose·Caddyfile·dockerignore·`.env.example`·워크플로·admin/backup/restore 스크립트·README
+- [x] FE 구현 (green): `AiRemainingNote`·store `isBlocked` (AC24)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] 로컬 compose 연습 (AC2·AC6·AC30) + ui-verifier
 - [ ] contract-checker 통과

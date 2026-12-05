@@ -27,7 +27,7 @@ const status = ref(props.file.explainStatus)
 const sending = ref(false)
 const error = ref('')
 const remainingId = `ai-remaining-file-${props.file.id}`
-const exhausted = computed(() => aiUsage.isExhausted('FILE_EXPLANATION'))
+const exhausted = computed(() => aiUsage.isBlocked('FILE_EXPLANATION'))
 const pending = computed(() => status.value === 'PENDING')
 // 분석·파일이 그사이 지워져 확인할 수 없음 (404). 폴링을 멈추고 버튼도 숨긴다 (reviewer 권장)
 const GONE = 'GONE'
@@ -74,7 +74,7 @@ async function request() {
     if (result.explainStatus === 'PENDING') polling.start({ delay: POLL_MS })
   } catch (e) {
     error.value = errorMessage(e)
-    if (e?.response?.status === 429) aiUsage.refresh()
+    if (e?.response?.status === 429 || e?.response?.data?.code === 'LLM_001') aiUsage.refresh()
   } finally {
     sending.value = false
   }

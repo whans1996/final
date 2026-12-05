@@ -29,7 +29,7 @@ public interface FlowMapper {
     void insert(AnalysisFlow flow);
 
     /** FAILED 흐름을 PENDING으로 되돌리고 결과·실패 코드를 비운다 (AC6). */
-    int resetFailed(@Param("id") long id, @Param("now") LocalDateTime now);
+    int resetFailed(@Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
 
     /** PENDING 흐름을 DONE으로. 이미 끝났으면 0. */
     int complete(

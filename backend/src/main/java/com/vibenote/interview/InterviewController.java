@@ -51,7 +51,9 @@ public class InterviewController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",
-            description = "DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429)",
+            description =
+                    "DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429), FAILED 다시 시도 3회를 모두 씀 (INTERVIEW_003,"
+                            + " WP-2)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)

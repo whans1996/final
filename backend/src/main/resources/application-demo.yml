@@ -5,3 +5,19 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/demo
+
+# WP-2 (docs/specs/WP-2-deploy-base.md AC12~AC14, R16): 데모 회원 8명. 이 회원은 탈퇴할 수 없고(USER_003),
+# 배포 서버(prod + demo)는 기동할 때 이 회원 비밀번호를 DEMO_PASSWORD로 다시 설정한다 (user.DemoPasswordReset).
+# 값이 없거나 12자 미만이거나 공개 비밀번호면 ProdProfileGuard가 기동을 거부한다. 로컬 demo는 공개 비밀번호를 그대로 쓴다.
+app:
+  demo:
+    password: ${DEMO_PASSWORD:}
+    emails:
+      - sprout@example.com
+      - minjun@example.com
+      - seoyeon@example.com
+      - jiho@example.com
+      - bear@example.com
+      - vuekid@example.com
+      - springlover@example.com
+      - challenge@example.com

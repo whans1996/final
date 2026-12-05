@@ -18,7 +18,7 @@ public interface InterviewMapper {
     void insert(AnalysisInterview interview);
 
     /** FAILED를 PENDING으로 되돌리고 실패 코드를 비운다. 횟수는 바꾸지 않는다 (AC5). */
-    int resetFailed(@Param("id") long id, @Param("now") LocalDateTime now);
+    int resetFailed(@Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
 
     /** DONE이고 횟수가 남았으면 PENDING으로 바꾸고 횟수를 1 늘린다 (AC6). 0이면 바꾸지 않았다. */
     int startRegeneration(

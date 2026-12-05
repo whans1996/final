@@ -85,7 +85,18 @@ public class InterviewService {
                 throw new BusinessException(ErrorCode.INTERVIEW_409);
             }
             switch (interview.getStatus()) {
-                case FAILED -> mapper.resetFailed(interviewId, now);
+                case FAILED -> {
+                    // WP-2 AC23: FAILED 다시 시도 상한
+                    if (mapper.resetFailed(interviewId, properties.maxRetries(), now) != 1) {
+                        throw new BusinessException(
+                                ErrorCode.INTERVIEW_003,
+                                ErrorCode.INTERVIEW_003
+                                        .message()
+                                        .replace(
+                                                "{limit}", String.valueOf(properties.maxRetries())),
+                                null);
+                    }
+                }
                 case DONE -> {
                     if (mapper.startRegeneration(interviewId, properties.maxRegenerations(), now)
                             != 1) {

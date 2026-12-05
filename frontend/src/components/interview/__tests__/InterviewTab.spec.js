@@ -416,7 +416,8 @@ describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
 
     const notes = wrapper.findAll('[data-remaining="INTERVIEW_FEEDBACK"]')
     expect(notes.length).toBeGreaterThan(1)
-    for (const note of notes) expect(note.text()).toBe('오늘 남은 피드백 1/10회')
+    for (const note of notes)
+      expect(note.text()).toBe('오늘 남은 피드백 1/10회 · 실패하거나 서버 오류면 차감하지 않아요')
     expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(1)
     wrapper.unmount()
   })

@@ -10,10 +10,12 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxFiles 입력 파일 수 상한
  * @param maxPerAnalysis 분석당 FAILED가 아닌 흐름 수 상한
  * @param maxSteps 저장하는 단계 수 상한
+ * @param maxRetries 흐름 하나의 FAILED 다시 시도 상한 (WP-2 AC23, R24)
  */
 @ConfigurationProperties("analysis.flow")
 public record FlowProperties(
         @DefaultValue("24000") int maxChars,
         @DefaultValue("8") int maxFiles,
         @DefaultValue("3") int maxPerAnalysis,
-        @DefaultValue("12") int maxSteps) {}
+        @DefaultValue("12") int maxSteps,
+        @DefaultValue("3") int maxRetries) {}

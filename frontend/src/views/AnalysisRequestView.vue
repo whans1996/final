@@ -60,7 +60,7 @@ const canSubmit = computed(
     hasSource.value &&
     consent.value &&
     !submitting.value &&
-    !aiUsage.isExhausted('ANALYSIS') &&
+    !aiUsage.isBlocked('ANALYSIS') &&
     (!hasProjectQuery.value || locked.value),
 )
 
@@ -167,7 +167,7 @@ async function onSubmit() {
   } catch (error) {
     formError.value = errorMessage(error)
     fieldErrors.value = errorDetails(error)
-    if (errorCode(error) === 'ANALYSIS_429') aiUsage.refresh()
+    if (['ANALYSIS_429', 'LLM_001'].includes(errorCode(error))) aiUsage.refresh()
   } finally {
     submitting.value = false
   }

@@ -84,7 +84,7 @@ const detailError = ref('')
 const rerunning = ref(false)
 const rerunError = ref('')
 const aiUsage = useAiUsageStore()
-const analysisExhausted = computed(() => aiUsage.isExhausted('ANALYSIS'))
+const analysisExhausted = computed(() => aiUsage.isBlocked('ANALYSIS'))
 
 const isDone = computed(() => status.value?.status === 'DONE')
 const isFailed = computed(() => status.value?.status === 'FAILED')
@@ -256,7 +256,7 @@ async function rerun() {
     await router.replace({ name: 'analysis-detail', params: { id: String(result.analysisId) } })
   } catch (error) {
     rerunError.value = errorMessage(error)
-    if (errorCode(error) === 'ANALYSIS_429') aiUsage.refresh()
+    if (['ANALYSIS_429', 'LLM_001'].includes(errorCode(error))) aiUsage.refresh()
   } finally {
     rerunning.value = false
   }

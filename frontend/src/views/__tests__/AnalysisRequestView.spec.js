@@ -565,7 +565,7 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
   it('AC11 남은 분석 횟수를 제출 버튼 근처에 보인다', async () => {
     const { wrapper } = await mountRequest()
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-      '오늘 남은 분석 2/5회 · 자정에 다시 채워져요',
+      '오늘 남은 분석 2/5회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
   })
 
@@ -618,7 +618,7 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
     await wrapper.find('input[name="consent"]').setValue(true)
 
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-      '오늘 남은 분석 1/5회 · 자정에 다시 채워져요',
+      '오늘 남은 분석 1/5회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })

@@ -44,10 +44,12 @@
         VALUES (#{analysisId}, #{endpoint}, #{status}, #{createdAt}, #{updatedAt})
     </insert>
 
+    <!-- FAILED 다시 시도. retry_count가 max 미만일 때만 1 늘린다 (WP-2 AC23). 0행이면 횟수 소진 -->
     <update id="resetFailed">
         UPDATE analysis_flows
-        SET status = 'PENDING', summary = NULL, steps = NULL, error_code = NULL, updated_at = #{now}
-        WHERE id = #{id} AND status = 'FAILED'
+        SET status = 'PENDING', summary = NULL, steps = NULL, error_code = NULL, updated_at = #{now},
+            retry_count = retry_count + 1
+        WHERE id = #{id} AND status = 'FAILED' AND retry_count &lt; #{max}
     </update>
 
     <update id="complete">

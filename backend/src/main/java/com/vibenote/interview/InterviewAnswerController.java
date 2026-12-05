@@ -55,6 +55,10 @@ public class InterviewAnswerController {
             responseCode = "429",
             description = "오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/api/interview-questions/{questionId:\\d+}/answers")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public InterviewAnswerResponse submitAnswer(
@@ -101,6 +105,10 @@ public class InterviewAnswerController {
     @ApiResponse(
             responseCode = "429",
             description = "오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/api/interview-answers/{answerId:\\d+}/retry")
     @ResponseStatus(HttpStatus.ACCEPTED)

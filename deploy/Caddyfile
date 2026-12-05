@@ -1,0 +1,62 @@
+# 바이브노트 웹 서버 (docs/specs/WP-2-deploy-base.md AC4·AC5, R23, 결정 ⑤ Caddy 하나).
+# FE 빌드 결과(/srv)를 서빙하고 /api·/uploads를 backend로 보내고 TLS를 받는다.
+# SITE_ADDRESS: 배포 VM은 DuckDNS 이름(자동 인증서), 로컬 연습은 localhost(Caddy 내부 CA, tls internal과 같다).
+#
+# frontend/index.html 인라인 테마 스크립트를 고치면 아래 CSP script-src 해시를 같이 고친다.
+# scripts/test/deploy.test.mjs(AC5)가 실제 sha256과 다르면 실패한다.
+
+{
+	# 관리 API를 끈다 (설정은 이미지에 굽고 바꿀 때는 이미지를 다시 만든다)
+	admin off
+}
+
+# compose healthcheck 전용. 포트를 publish하지 않아 밖에서는 닿지 않는다
+http://:2080 {
+	respond "ok" 200
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# 업로드 ZIP 10MB·요청 12MB(Spring multipart) 위에 여유를 둔다. 넘으면 Caddy가 413 (R23)
+	request_body {
+		max_size 13MB
+	}
+
+	# 보안 헤더 (AC5). defer로 응답을 쓸 때 정하므로 BE(Spring Security)가 붙인 같은 이름 헤더를 덮어 한 번씩만 나간다 (AC6)
+	header {
+		defer
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-98zKuihuYyepZztjobOOHYmKtpDdkGNIKg/mmEBLWms='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# actuator는 compose healthcheck만 컨테이너 안에서 본다. 밖에서는 404 (AC4·AC11)
+	handle /actuator/* {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			transport http {
+				# N1 추천 최대 360초(WP-4에서 줄기 전까지)보다 길게 기다린다 (AC4)
+				read_timeout 400s
+				write_timeout 400s
+			}
+		}
+	}
+
+	handle /uploads/* {
+		reverse_proxy backend:8080
+	}
+
+	# 그 밖은 SPA: 파일이 없으면 index.html (새로고침·직접 주소 진입, AC2)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

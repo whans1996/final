@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { NO_CHARGE_NOTE } from '@/utils/aiUsageText'
 import {
   isInProgressLevel,
   isViewableLevel,
@@ -33,7 +34,7 @@ const labelOf = (level) => LEVELS.find((l) => l.value === level)?.label ?? level
 const remaining = computed(() =>
   props.mine ? (aiUsage.item('ANALYSIS')?.remaining ?? null) : null,
 )
-const exhausted = computed(() => props.mine && aiUsage.isExhausted('ANALYSIS'))
+const exhausted = computed(() => props.mine && aiUsage.isBlocked('ANALYSIS'))
 // 새 요청을 받을 수 있는가: 주인이고 서버가 허락했고(DONE·한도) 다른 수준을 만드는 중이 아니다
 const requestable = computed(
   () =>
@@ -208,7 +209,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           {{ store.running.doneUnits }}/{{ store.running.totalUnits }}
         </template>
         <template v-if="remaining != null"> · 남은 {{ remaining }}회</template>
-        · 실패 시 차감 없음
+        · {{ NO_CHARGE_NOTE }}
       </span>
       <button
         v-if="mine"

@@ -77,7 +77,7 @@ class InterviewNotMineTest {
     void AC2_코드_예산은_바뀐_파일_다음에_담당_밖_파일_2개를_먼저_넣는다() {
         // 파일마다 약 1,100자라 상한 2,500자 안에 블록 2개만 들어간다
         InterviewProperties small =
-                new InterviewProperties(2500, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+                new InterviewProperties(2500, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
         List<AnalysisFile> files = new ArrayList<>();
         files.add(file(1, "front/a/A.vue", "view", 90, lines(20, 50)));
         files.add(file(2, "front/a/B.vue", "view", 80, lines(20, 50)));
@@ -101,7 +101,8 @@ class InterviewNotMineTest {
 
     @Test
     void AC2_팀원_파일_번호는_코드를_넣은_담당_밖_파일만이다() {
-        InterviewProperties tiny = new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+        InterviewProperties tiny =
+                new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
 
         InterviewPrompts.Input input =
                 InterviewPrompts.input(null, files(), List.of(), tiny, Set.of(), OWNED);
@@ -146,7 +147,8 @@ class InterviewNotMineTest {
 
     @Test
     void AC3_담당_밖_파일에_코드를_하나도_넣지_못하면_담당이_없는_것과_같다() {
-        InterviewProperties tiny = new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+        InterviewProperties tiny =
+                new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
 
         InterviewPrompts.Input input =
                 InterviewPrompts.input(
@@ -167,7 +169,8 @@ class InterviewNotMineTest {
     @Test
     void AC3_담당_밖_파일을_먼저_넣다_예산이_넘쳐_무효가_되면_I_1a_순서로_다시_채운다() {
         // 바뀐 파일 4(담당, 작음)를 넣은 뒤 담당 밖 2(큼)가 넘쳐 멈추면 담당 밖 코드가 없다 → I-1a 순서면 들어갔을 1(담당, 작음)이 있어야 한다
-        InterviewProperties small = new InterviewProperties(300, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+        InterviewProperties small =
+                new InterviewProperties(300, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
         List<AnalysisFile> files =
                 List.of(
                         file(1, "front/A.vue", "view", 90, "a"),

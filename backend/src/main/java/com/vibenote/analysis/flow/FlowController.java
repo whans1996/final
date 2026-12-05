@@ -63,6 +63,10 @@ public class FlowController {
             responseCode = "409",
             description = "분석이 아직 DONE이 아님 (ANALYSIS_409)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public List<FlowResponse> request(

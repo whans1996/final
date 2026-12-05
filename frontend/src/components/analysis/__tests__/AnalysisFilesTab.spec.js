@@ -480,7 +480,7 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
     )
     expect(wrapper.find('[data-action="request-explanation"]').text()).toBe('AI 설명 받기')
     expect(wrapper.find('[data-remaining="FILE_EXPLANATION"]').text()).toBe(
-      '오늘 남은 파일 설명 13/20회',
+      '오늘 남은 파일 설명 13/20회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
   })
 

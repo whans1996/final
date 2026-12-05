@@ -19,7 +19,7 @@ import tools.jackson.databind.json.JsonMapper;
 class PitchResponseParserTest {
 
     static final JsonMapper JSON = JsonMapper.builder().build();
-    static final PitchProperties PITCH = new PitchProperties(2, 2, 6);
+    static final PitchProperties PITCH = new PitchProperties(2, 2, 6, 3);
 
     /** 파일 1(5줄)·파일 2(3줄)에 코드를 넣고 개념 7·9를 넣은 입력. */
     static InterviewPrompts.Input base() {

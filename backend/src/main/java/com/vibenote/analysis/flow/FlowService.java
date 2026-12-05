@@ -103,7 +103,15 @@ public class FlowService {
         LocalDateTime now = now();
         List<Long> started = new ArrayList<>();
         for (AnalysisFlow flow : retried) {
-            flowMapper.resetFailed(flow.getId(), now);
+            // WP-2 AC23: 다시 시도 상한이면 이 요청 전체를 거절한다 (트랜잭션이라 앞서 바꾼 흐름도 되돌아간다)
+            if (flowMapper.resetFailed(flow.getId(), properties.maxRetries(), now) != 1) {
+                throw new BusinessException(
+                        ErrorCode.ANALYSIS_019,
+                        ErrorCode.ANALYSIS_019
+                                .message()
+                                .replace("{limit}", String.valueOf(properties.maxRetries())),
+                        null);
+            }
             started.add(flow.getId());
         }
         for (String key : created) {

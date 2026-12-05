@@ -24,6 +24,9 @@ class ProdProfileApiTest extends IntegrationTestBase {
         registry.add(
                 "app.upload-dir",
                 () -> Path.of("build/test-uploads-prod").toAbsolutePath().toString());
+        // WP-2 AC9: prod는 GitHub 토큰이 있어야 하고 mock LLM은 로컬 compose 연습 예외로만 뜬다
+        registry.add("analysis.fetch.github-token", () -> "test-github-token");
+        registry.add("app.deploy.allow-mock-llm", () -> "true");
     }
 
     @Autowired Environment env;

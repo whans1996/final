@@ -1,0 +1,83 @@
+# 바이브노트 배포 구성 (docs/specs/WP-2-deploy-base.md AC1~AC3·AC10·AC11, A9·R2·R15).
+# VM·시연 PC: deploy/.env를 만든 뒤 `docker compose -f deploy/compose.yml pull && docker compose -f deploy/compose.yml up -d`
+# 개발 PC 연습: `docker compose -f deploy/compose.yml up -d --build` (이미지를 직접 만든다. 절차는 deploy/README.md)
+#
+# 밖으로 여는 포트는 web의 80·443뿐이다 (R2). mysql·backend는 compose 내부 네트워크에서만 닿는다.
+name: vibenote
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: vibenote
+      MYSQL_USER: vibenote
+      MYSQL_PASSWORD: ${DB_PASSWORD:?deploy/.env에 DB_PASSWORD를 넣으세요}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?deploy/.env에 MYSQL_ROOT_PASSWORD를 넣으세요}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      # 앱이 연결마다 세션 시간대를 +09:00으로 맞춘다 (#17)
+      - --default-time-zone=+00:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: ghcr.io/${GHCR_OWNER:-whans1996}/vibenote-backend:${IMAGE_TAG:-latest}
+    build:
+      context: ../backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # 비밀값은 여기서만 받는다. 이미지에는 들어가지 않는다 (R26)
+    env_file: .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod,demo}
+      DB_URL: jdbc:mysql://mysql:3306/vibenote?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USERNAME: vibenote
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    # 4GB VM: MySQL·Caddy 몫을 남긴다. JVM 힙은 이 값의 70% (Dockerfile MaxRAMPercentage)
+    mem_limit: 2g
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8080/actuator/health']
+      interval: 15s
+      timeout: 5s
+      start_period: 120s
+      retries: 10
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:-whans1996}/vibenote-web:${IMAGE_TAG:-latest}
+    build:
+      context: ../frontend
+      additional_contexts:
+        deploy: .
+        data: ../data
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?deploy/.env에 SITE_ADDRESS를 넣으세요 (로컬 연습은 localhost)}
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - caddy-data:/data
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2080/']
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql-data:
+  uploads:
+  caddy-data:

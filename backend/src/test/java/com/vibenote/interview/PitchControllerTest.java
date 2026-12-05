@@ -302,4 +302,23 @@ class PitchControllerTest extends PitchTestSupport {
                 .andExpect(status().isOk());
         assertThat(pitchRow(shared).get("regenerations")).isEqualTo(0);
     }
+
+    // ── WP-2 AC23 (R24): FAILED 다시 시도 상한 ──
+
+    @Test
+    void WP2_AC23_FAILED_소개_자료는_3번까지_다시_시도하고_4번째는_429_PITCH_002() throws Exception {
+        long userId = createUser("wp2ac23p");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long pitchId = insertPitch(analysisId, "FAILED", 0, "LLM_503");
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 3 WHERE id = ?", pitchId);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("PITCH_002"))
+                .andExpect(jsonPath("$.message").value("이 분석의 소개 자료 다시 시도 횟수(3회)를 모두 썼습니다."));
+
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 2 WHERE id = ?", pitchId);
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+    }
 }

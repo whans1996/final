@@ -37,6 +37,16 @@ spring:
       max-file-size: 10MB
       max-request-size: 12MB
 
+# compose healthcheck (WP-2 AC11). health만 노출하고 상세(DB 상태 등)는 보이지 않는다
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
@@ -61,6 +71,18 @@ app:
     refresh-cookie-secure: true
   upload-dir: ./uploads
 
+# /api/auth/* 같은 IP 요청 한도 (docs/specs/WP-2-deploy-base.md AC17·AC18, A4, common.web.AuthRateLimitFilter).
+# 메모리 고정 창이다. 그 밖의 경로는 제한하지 않는다. 통합 테스트는 끈다 (IntegrationTestBase)
+rate-limit:
+  auth:
+    enabled: true
+    max-keys: 10000
+    rules:
+      login: { requests: 10, window: 1m }
+      signup: { requests: 5, window: 10m }
+      refresh: { requests: 60, window: 1m }
+      logout: { requests: 60, window: 1m }
+
 # 분석 요청·파이프라인 (docs/specs/F-05a-analysis-request-zip.md 5절). 업로드 ZIP은 {app.upload-dir}/analysis-tmp/에 잠시 둔다.
 # F-28a AI 기능별 하루 한도 (docs/specs/F-28a-ai-usage-progress.md 3.1절). 분석 한도는 analysis.daily-limit
 ai-limits:
@@ -69,8 +91,9 @@ ai-limits:
   file-explanation: 20
   # 오답 해설 (F-31이 쓴다)
   wrong-explanation: 20
-  # 시연 계정 이메일(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절)
-  exempt-emails: ${AI_LIMITS_EXEMPT_EMAILS:}
+  # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
+  # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
+  exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
   exempt-limit: 100
 
 analysis:
@@ -113,6 +136,8 @@ analysis:
     max-files: 8
     max-per-analysis: 3
     max-steps: 12
+    # 흐름 하나의 FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 ANALYSIS_019
+    max-retries: 3
   # EXTRACTING 단계 (docs/specs/F-08-concept-extraction.md 5절): 프롬프트 입력 상한, 분석당 연결·새 초안 수 상한
   concept:
     catalog-max-chars: 6000
@@ -169,6 +194,8 @@ interview:
   max-questions: 12
   max-regenerations: 2
   max-not-mine: 3
+  # FAILED 다시 시도 상한 (WP-2 AC23, R24). DONE 다시 만들기와 따로 센다. 넘으면 429 INTERVIEW_003
+  max-retries: 3
   # I-1b 면접 답변 피드백 (docs/specs/I-1b-interview-feedback.md 5절)
   feedback:
     answer-min-chars: 10
@@ -181,6 +208,8 @@ interview:
 # 코드 예산은 interview.* 값을 그대로 쓴다
 pitch:
   max-regenerations: 2
+  # FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 PITCH_002
+  max-retries: 3
   min-tech-choices: 2
   max-tech-choices: 6
 
@@ -189,6 +218,11 @@ pitch:
 # gemini는 평가 비교용으로 폴백하지 않는다. GMS·Ollama에는 llm-schemas/<stage>.json으로 출력 형식을 강제한다.
 llm:
   provider: ${LLM_PROVIDER:mock}
+  # 비상 스위치 (WP-2 AC19, A7): true면 공급자를 부르지 않고 AI 요청 접수는 503 LLM_001이다. 바꾸면 재시작(docker compose up -d)
+  disabled: ${LLM_DISABLED:false}
+  budget:
+    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini) 호출 상한 (WP-2 AC20). 분석 1회 약 10~15호출 → 약 100회분. O-1a 실측 뒤 조정
+    daily-calls: ${LLM_DAILY_CALL_LIMIT:1500}
   gms:
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}

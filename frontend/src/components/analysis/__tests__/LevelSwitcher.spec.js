@@ -85,7 +85,7 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     const progress = wrapper.find('[data-section="level-progress"]')
     expect(progress.text()).toContain('숙련 설명을 만드는 중… 3/12')
     expect(progress.text()).toContain('남은 3회')
-    expect(progress.text()).toContain('실패 시 차감 없음')
+    expect(progress.text()).toContain('실패하거나 서버 오류면 차감하지 않아요')
 
     api.cancelLevel.mockResolvedValue(undefined)
     api.fetchLevels.mockResolvedValue(
