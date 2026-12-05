@@ -4,9 +4,11 @@
 // 상태가 바뀔 때마다 부모에 알려 내보내기 버튼(AC16)이 따라가게 한다.
 import { onMounted, ref } from 'vue'
 import { fetchPitch, requestPitch } from '@/api/pitches'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
+import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import PitchScriptCard from '@/components/interview/PitchScriptCard.vue'
@@ -20,6 +22,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['status'])
+// AI를 잠시 멈췄으면 FAILED 다시 만들기를 끈다 (WP-2b #383)
+const aiUsage = useAiUsageStore()
 
 const pitch = ref(null)
 const loading = ref(true)
@@ -80,12 +84,17 @@ async function create() {
     polling.start({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     requestError.value = errorMessage(error)
+    // 비상 스위치·하루 상한(WP-2b #383): 사용량을 다시 불러 다시 만들기를 끈다
+    if (errorCode(error) === 'LLM_001') aiUsage.refresh()
   } finally {
     submitting.value = false
   }
 }
 
-onMounted(reload)
+onMounted(() => {
+  reload()
+  aiUsage.load()
+})
 </script>
 
 <template>
@@ -150,9 +159,17 @@ onMounted(reload)
           data-state="failed"
         >
           <p class="text-danger">{{ pitch.errorMessage }}</p>
-          <BaseButton :loading="submitting" data-action="retry-failed" @click="create">
+          <BaseButton
+            :loading="submitting"
+            :disabled="aiUsage.isPaused()"
+            data-action="retry-failed"
+            @click="create"
+          >
             다시 만들기
           </BaseButton>
+          <p v-if="aiUsage.isPaused()" class="text-text-muted" data-message="paused">
+            {{ PAUSED_NOTE }}
+          </p>
         </div>
 
         <template v-else-if="pitch.status === 'DONE' && pitch.content">

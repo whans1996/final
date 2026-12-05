@@ -2,10 +2,11 @@
 // SC-07 "실행 흐름" 탭 (F-07 AC14~AC16). 개요 apis에서 남은 개수(3 − FAILED가 아닌 흐름)까지 골라 요청하고,
 // PENDING이 있으면 3초마다 목록을 다시 불러 모두 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // readonly(남의 공개 분석, F-19 AC14)면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다.
+// 내 분석이면 AI 사용량을 불러와 AI를 잠시 멈췄을 때 FAILED 다시 만들기를 끄고, 접수가 503 LLM_001이면 다시 불러온다 (WP-2b #383).
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -13,6 +14,7 @@ import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { useAiUsageStore } from '@/stores/aiUsage'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_FLOWS = 3
@@ -26,6 +28,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select-file'])
+const aiUsage = useAiUsageStore()
 
 const flows = ref(null)
 const loadError = ref('')
@@ -95,7 +98,11 @@ async function poll(isCurrent) {
 
 const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
 
-onMounted(() => polling.start())
+onMounted(() => {
+  polling.start()
+  // 남의 공개 분석(readonly)은 다시 만들기가 없으므로 내 사용량을 부르지 않는다
+  if (!props.readonly) aiUsage.load()
+})
 
 async function submit(endpoints) {
   lastRequest = endpoints
@@ -111,6 +118,8 @@ async function submit(endpoints) {
     if (hasPending(result)) polling.start({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     requestError.value = errorMessage(error)
+    // 비상 스위치·하루 상한(WP-2b): 사용량을 다시 불러 다시 만들기를 끈다
+    if (errorCode(error) === 'LLM_001') aiUsage.refresh()
     // 400(한도·apis에 없음)·409는 목록이 바뀌었을 수 있으므로 다시 불러 남은 개수를 맞춘다
     const status = error.response?.status
     if (status >= 400 && status < 500) polling.start()
@@ -220,6 +229,7 @@ function retryFlow(flow) {
           :level-state="shownFlows.get(flow.id)?.levelState ?? 'original'"
           :analysis-id="analysisId"
           :busy="submitting || remaining <= 0"
+          :paused="aiUsage.isPaused()"
           :readonly="readonly"
           @retry="retryFlow"
           @select-file="emit('select-file', $event)"

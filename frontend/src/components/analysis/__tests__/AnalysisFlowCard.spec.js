@@ -161,3 +161,41 @@ describe('AnalysisFlowCard (F-07)', () => {
     expect(tokenize).toHaveBeenCalledWith('class A {}', 'java')
   })
 })
+
+describe('AnalysisFlowCard AI 잠시 멈춤 (WP-2b #383)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('WP-2b paused면 FAILED 카드의 다시 만들기를 끄고 잠시 멈춤 안내를 보인다', async () => {
+    const failed = flow({
+      status: 'FAILED',
+      errorCode: 'LLM_503',
+      errorMessage: '실패',
+      summary: null,
+      steps: null,
+    })
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: failed, paused: true } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="paused"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
+  it('WP-2b paused가 아니면 안내 없이 다시 만들기를 켠다', async () => {
+    const failed = flow({
+      status: 'FAILED',
+      errorCode: 'LLM_503',
+      errorMessage: '실패',
+      summary: null,
+      steps: null,
+    })
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: failed } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-message="paused"]').exists()).toBe(false)
+  })
+})
