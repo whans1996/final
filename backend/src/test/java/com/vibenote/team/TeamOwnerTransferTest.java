@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestProjects;
 import org.junit.jupiter.api.Test;
 
 /** WP-3 팀장 위임·팀장 떠나기·팀 초대 코드 만료 (docs/specs/WP-3-account-notice.md AC12·AC13·AC15·AC25·AC26). */
@@ -88,6 +89,82 @@ class TeamOwnerTransferTest extends TeamTestSupport {
         assertThat(role(team, early)).isEqualTo("OWNER");
         assertThat(ownerOf(team)).isEqualTo(early);
         assertThat(memberCount(team)).isEqualTo(3);
+    }
+
+    @Test
+    void AC13_팀장이_넘기고_떠나면_내_공유_분석과_담당_폴더만_정리되고_팀원의_것은_남는다() throws Exception {
+        long owner = insertUser("wp3owner");
+        long v = insertUser("wp3v");
+        long team = insertTeam(owner, "팀", "WP3T0001", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+        long mine = doneAnalysis(owner, "내 분석");
+        long theirs = doneAnalysis(v, "팀원 분석");
+        jdbc.update(
+                "INSERT INTO team_analyses (team_id, analysis_id) VALUES (?, ?), (?, ?)",
+                team,
+                mine,
+                team,
+                theirs);
+        jdbc.update(
+                "INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)"
+                        + " VALUES (?, 'https://github.com/demo/wp3', 'wp3', ?, ?)",
+                team,
+                owner,
+                BASE);
+        long project = lastId();
+        jdbc.update(
+                "INSERT INTO team_project_ownerships (team_project_id, user_id, position, path)"
+                        + " VALUES (?, ?, 0, 'src/a'), (?, ?, 0, 'src/b')",
+                project,
+                owner,
+                project,
+                v);
+
+        perform(delete(LEAVE, team), owner).andExpect(status().isNoContent());
+
+        assertThat(ownerOf(team)).isEqualTo(v);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM team_analyses WHERE team_id = ? AND"
+                                        + " analysis_id = ?",
+                                team,
+                                mine))
+                .isZero();
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM team_analyses WHERE team_id = ? AND"
+                                        + " analysis_id = ?",
+                                team,
+                                theirs))
+                .isEqualTo(1);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM team_project_ownerships WHERE team_project_id"
+                                        + " = ? AND user_id = ?",
+                                project,
+                                owner))
+                .isZero();
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM team_project_ownerships WHERE team_project_id"
+                                        + " = ? AND user_id = ?",
+                                project,
+                                v))
+                .isEqualTo(1);
+        assertThat(count("SELECT COUNT(*) FROM team_projects WHERE id = ?", project)).isEqualTo(1);
+    }
+
+    private long doneAnalysis(long userId, String title) {
+        jdbc.update(
+                "INSERT INTO analyses (user_id, project_id, source_type, project_name, title,"
+                        + " level, status, progress, created_at) VALUES (?, ?, 'ZIP', ?, ?,"
+                        + " 'JUNIOR', 'DONE', 100, ?)",
+                userId,
+                TestProjects.zip(jdbc, userId),
+                "proj-" + title,
+                title,
+                BASE);
+        return lastId();
     }
 
     @Test

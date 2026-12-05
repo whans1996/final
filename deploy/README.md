@@ -59,7 +59,7 @@ docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplic
 
 ## 4-1. 로그인·가입 요청 한도 (A4)
 
-같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
+같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`·`AUTH_PASSWORD_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
 
 ## 4-2. 가입 초대 코드 (WP-3, 7.8절 34)
 

@@ -23,8 +23,9 @@ const fieldErrors = ref({})
 const formError = ref('')
 const submitting = ref(false)
 
-// 설정을 못 받으면 코드 칸을 보인다 (안전한 쪽). 고지 버전 없이 보내면 서버가 COMMON_400으로 알린다 (spec 5.1절)
-const inviteRequired = ref(true)
+// 설정을 받기 전(null)에는 칸을 숨겨 깜빡이지 않게 하고, 못 받으면 코드 칸을 보인다 (안전한 쪽).
+// 고지 버전 없이 보내면 서버가 COMMON_400으로 알린다 (spec 5.1절)
+const inviteRequired = ref(null)
 const termsVersion = ref(null)
 const canSubmit = computed(() => agreeTerms.value && ageOver14.value && !submitting.value)
 
@@ -34,7 +35,7 @@ onMounted(async () => {
     inviteRequired.value = options.inviteRequired !== false
     termsVersion.value = options.termsVersion ?? null
   } catch {
-    // 코드 칸을 보인 채로 둔다
+    inviteRequired.value = true
   }
 })
 
@@ -42,6 +43,8 @@ const INVITE_CODE_REQUIRED = '초대 코드를 입력하세요.'
 
 async function onSubmit() {
   if (!agreeTerms.value || !ageOver14.value) return
+  // 설정을 받기 전에 누르면 코드가 필요한 것으로 보고 칸을 보인다
+  if (inviteRequired.value === null) inviteRequired.value = true
   formError.value = ''
   fieldErrors.value = validateSignup(form)
   if (inviteRequired.value && !form.inviteCode.trim()) {
@@ -84,7 +87,7 @@ async function onSubmit() {
       <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 
       <FormField
-        v-if="inviteRequired"
+        v-if="inviteRequired === true"
         v-slot="{ id, describedBy, invalid }"
         label="초대 코드"
         :error="fieldErrors.inviteCode"

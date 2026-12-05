@@ -90,7 +90,7 @@ rate-limit:
       refresh: { requests: 60, window: 1m }
       logout: { requests: 60, window: 1m }
       # 비밀번호 변경 (WP-3 AC19)
-      password: { requests: 5, window: 10m }
+      password: { requests: "${AUTH_PASSWORD_LIMIT:5}", window: 10m }
 
 # 분석 요청·파이프라인 (docs/specs/F-05a-analysis-request-zip.md 5절). 업로드 ZIP은 {app.upload-dir}/analysis-tmp/에 잠시 둔다.
 # F-28a AI 기능별 하루 한도 (docs/specs/F-28a-ai-usage-progress.md 3.1절). 분석 한도는 analysis.daily-limit

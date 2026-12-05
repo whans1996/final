@@ -13,7 +13,9 @@ export const INVITE_CODE_LENGTH = 8
  * @typedef {{ userId: number, nickname: string, level: string, role: TeamRole, joinedAt: string }} TeamMember
  * @typedef {{ id: number, name: string, description: string | null, myRole: TeamRole,
  *   inviteCode: string | null, memberCount: number, maxMembers: number, createdAt: string,
- *   members: TeamMember[], myShareLevel: ShareLevel }} TeamDetail (myShareLevel: WP-1 내 공개 수준, ShareLevel은 아래)
+ *   members: TeamMember[], myShareLevel: ShareLevel, inviteCodeExpiresAt: string | null,
+ *   nextOwnerId: number | null }} TeamDetail (myShareLevel: WP-1 내 공개 수준, ShareLevel은 아래.
+ *   inviteCodeExpiresAt·nextOwnerId: WP-3, 팀장에게만 값이 있다. nextOwnerId는 팀장이 떠나면 팀장이 될 회원, 혼자면 null)
  */
 
 /** 내가 가입한 시각 최신순, 최대 5개. @returns {Promise<MyTeam[]>} */
@@ -21,7 +23,7 @@ export function fetchMyTeams() {
   return http.get('/users/me/teams').then((res) => res.data)
 }
 
-/** 400 COMMON_400(name·description), 409 TEAM_003. @returns {Promise<{ id: number, inviteCode: string }>} */
+/** 400 COMMON_400(name·description), 409 TEAM_003. @returns {Promise<{ id: number, inviteCode: string, inviteCodeExpiresAt: string }>} */
 export function createTeam(body) {
   return http.post('/teams', body).then((res) => res.data)
 }
@@ -41,7 +43,7 @@ export function deleteTeam(id) {
   return http.delete(`/teams/${id}`).then(() => undefined)
 }
 
-/** 팀장. 이전 코드는 바로 무효다. @returns {Promise<{ inviteCode: string }>} */
+/** 팀장. 이전 코드는 바로 무효이고 새 코드는 7일 뒤 만료된다 (WP-3 AC25). @returns {Promise<{ inviteCode: string, inviteCodeExpiresAt: string }>} */
 export function regenerateInviteCode(id) {
   return http.post(`/teams/${id}/invite-code`).then((res) => res.data)
 }

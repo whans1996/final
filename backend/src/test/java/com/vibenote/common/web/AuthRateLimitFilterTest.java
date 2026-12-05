@@ -8,12 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.security.JwtTokenProvider;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -22,8 +24,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @TestPropertySource(properties = "rate-limit.auth.enabled=true")
 class AuthRateLimitFilterTest extends IntegrationTestBase {
 
-    @org.springframework.beans.factory.annotation.Autowired
-    com.vibenote.common.security.JwtTokenProvider tokenProvider;
+    @Autowired JwtTokenProvider tokenProvider;
 
     private MockHttpServletRequestBuilder login(String ip) throws Exception {
         return post("/api/auth/login")

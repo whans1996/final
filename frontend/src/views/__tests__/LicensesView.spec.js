@@ -174,7 +174,9 @@ describe('pickOpenData (K-2a AC16)', () => {
       }),
     ).toThrow(/DS-10/)
   })
+})
 
+describe('LicensesView 사용한 소프트웨어·글꼴 (WP-3 AC11)', () => {
   it('WP-3 AC11 package.json dependencies의 모든 패키지와 BE 주요 의존성을 이름·라이선스·주소로 보인다', async () => {
     const pkg = JSON.parse(
       readFileSync(

@@ -5993,8 +5993,6 @@
           "inviteCode" : {
             "description" : "가입 초대 코드 (WP-3). 대소문자·-·공백은 무시한다. signup-options.inviteRequired가 false면 보내지 않아도 되고 보내도 무시한다",
             "example" : "K7QM-X4RT-9PWA",
-            "maxLength" : 40,
-            "minLength" : 0,
             "type" : [ "string", "null" ]
           },
           "level" : {

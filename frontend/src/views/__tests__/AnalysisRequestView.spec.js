@@ -85,7 +85,7 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     )
     expect(wrapper.text()).not.toContain('SSAFY GMS')
     expect(wrapper.find('[data-role="terms-link"]').attributes('href')).toBe('/terms')
-    expect(wrapper.text()).toContain('서버의 로컬 AI로 간이 분석')
+    expect(wrapper.text()).toContain('서버에 로컬 AI가 있으면 그것으로 간이 분석')
     expect(wrapper.text()).not.toContain('Gemini')
     expect(wrapper.text()).toContain('하루 5회')
     // F-26a부터 코드 파일 수로 실패하지 않는다 (#155)

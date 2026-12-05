@@ -37,6 +37,9 @@ public interface TeamMapper {
     /** 그 회원의 역할. 멤버가 아니면 null. */
     TeamRole findRole(@Param("teamId") long teamId, @Param("userId") long userId);
 
+    /** 멤버 행을 배타 잠금으로 읽어 최신 역할을 돌려준다. teams FOR UPDATE 뒤 떠나기·넘기기에서 쓴다 (WP-3). */
+    TeamRole lockRole(@Param("teamId") long teamId, @Param("userId") long userId);
+
     int countMembers(long teamId);
 
     /** 그 회원의 팀 공개 수준 (WP-1 T1). 멤버가 아니면 null. */
@@ -68,18 +71,21 @@ public interface TeamMapper {
             @Param("inviteCode") String inviteCode,
             @Param("expiresAt") LocalDateTime expiresAt);
 
-    /** 팀장이 떠나면 팀장이 될 회원 (가장 먼저 가입한 팀원, 같으면 ID 작은 쪽). 혼자면 null (WP-3 AC13·AC15). */
+    /**
+     * 팀장이 떠나면 팀장이 될 회원 (가장 먼저 가입한 팀원, 같으면 ID 작은 쪽). 혼자면 null (WP-3 AC13·AC15). 잠금 읽기라 먼저 떠난 팀원을 고르지
+     * 않는다.
+     */
     Long findNextOwnerId(@Param("teamId") long teamId, @Param("ownerId") long ownerId);
 
-    void updateRole(
+    int updateRole(
             @Param("teamId") long teamId,
             @Param("userId") long userId,
             @Param("role") TeamRole role);
 
     void updateOwner(@Param("teamId") long teamId, @Param("ownerId") long ownerId);
 
-    /** 그 회원이 팀장인 팀 id를 배타 잠금으로 읽는다 (탈퇴 위임, WP-3 AC14). */
-    List<Long> lockTeamIdsOwnedBy(long userId);
+    /** 그 회원이 멤버인 팀 id, 오름차순 (탈퇴 위임, WP-3 AC14). 잠그지 않는다. */
+    List<Long> findTeamIdsOf(long userId);
 
     int deleteMember(@Param("teamId") long teamId, @Param("userId") long userId);
 

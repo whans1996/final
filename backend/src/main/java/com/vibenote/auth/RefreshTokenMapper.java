@@ -1,5 +1,6 @@
 package com.vibenote.auth;
 
+import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -30,8 +31,11 @@ public interface RefreshTokenMapper {
     /** 그 로그인 묶음의 행을 모두 지운다 (재사용 감지 AC22, 로그아웃). */
     int deleteByFamily(String familyId);
 
-    /** 그 회원의 만료된 행을 지운다 (발급할 때, AC23). */
-    int deleteExpiredOf(long userId);
+    /** 그 회원의 만료된 행 id (발급할 때 정리, AC23). 잠그지 않는다. */
+    List<Long> findExpiredIdsOf(long userId);
+
+    /** 만료된 행만 PK로 지운다. ids는 비어 있지 않아야 한다. */
+    int deleteExpiredByIds(@Param("ids") List<Long> ids);
 
     /** 그 회원의 토큰을 모두 지운다 (탈퇴 F-03, 비밀번호 변경·모든 기기 로그아웃 WP-3). */
     int deleteByUserId(long userId);

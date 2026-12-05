@@ -45,7 +45,7 @@ public record SignupRequest(
                                 "가입 초대 코드 (WP-3). 대소문자·-·공백은 무시한다. signup-options.inviteRequired가"
                                         + " false면 보내지 않아도 되고 보내도 무시한다",
                         example = "K7QM-X4RT-9PWA")
-                @Size(max = 40, message = INVITE_CODE_MESSAGE)
+                // 길이 제한을 두지 않는다: 틀린 코드는 길이와 상관없이 모두 USER_004로 같게 답한다 (AC2, 리뷰)
                 String inviteCode,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,

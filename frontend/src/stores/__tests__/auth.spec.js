@@ -210,9 +210,10 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
       vi.useRealTimers()
     })
 
-    it('AC24 AUTH_002면 500ms 뒤 한 번 더 시도하고 성공하면 세션을 넣는다', async () => {
+    it('AC24 로그인한 탭의 재발급이 AUTH_002면 500ms 뒤 한 번 더 시도하고 성공하면 세션을 넣는다', async () => {
       authApi.refresh.mockRejectedValueOnce(auth002()).mockResolvedValueOnce(SESSION)
       const auth = useAuthStore()
+      auth.setSession({ ...SESSION, accessToken: 'expired-access' })
 
       const pending = auth.refresh()
       await vi.advanceTimersByTimeAsync(499)
@@ -235,6 +236,32 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
 
       expect(error.response.data.code).toBe('AUTH_002')
       expect(authApi.refresh).toHaveBeenCalledTimes(2)
+      expect(auth.isLoggedIn).toBe(false)
+    })
+
+    it('AC24 세션이 없던 탭(앱 시작 restore·비회원)은 다시 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(auth002())
+      const auth = useAuthStore()
+
+      await auth.restore()
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      expect(auth.isLoggedIn).toBe(false)
+    })
+
+    it('AC24 기다리는 동안 세션이 비면(탈퇴 등) 다시 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(auth002())
+      const auth = useAuthStore()
+      auth.setSession(SESSION)
+
+      const pending = auth.refresh().catch((error) => error)
+      await vi.advanceTimersByTimeAsync(100)
+      auth.clear()
+      await vi.advanceTimersByTimeAsync(REFRESH_RETRY_DELAY_MS)
+      await pending
+
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
       expect(auth.isLoggedIn).toBe(false)
     })
 

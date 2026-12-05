@@ -37,6 +37,8 @@ class SignupInviteTest extends IntegrationTestBase {
 
     static final String TERMS_VERSION = "2026-12-07";
     static final String CODE = "K7QM-X4RT-9PWA";
+    static final String TAB = String.valueOf((char) 9);
+    static final String NEWLINE = String.valueOf((char) 10);
 
     @Autowired JdbcTemplate jdbc;
 
@@ -102,7 +104,11 @@ class SignupInviteTest extends IntegrationTestBase {
         long userId =
                 objectMapper
                         .readTree(
-                                signup(body("invite@example.com", "초대가입", " k7qm x4rt-9pwa "))
+                                signup(
+                                                body(
+                                                        "invite@example.com",
+                                                        "초대가입",
+                                                        " k7qm" + TAB + "x4rt-9pwa" + NEWLINE))
                                         .andExpect(status().isCreated())
                                         .andReturn()
                                         .getResponse()
@@ -127,7 +133,8 @@ class SignupInviteTest extends IntegrationTestBase {
                 Arguments.of("틀린 코드", "AAAA-BBBB-CCCC"),
                 Arguments.of("만료", "EXPI-RED0-CODE"),
                 Arguments.of("취소", "REVO-KED0-CODE"),
-                Arguments.of("소진", "USED-UP00-CODE"));
+                Arguments.of("소진", "USED-UP00-CODE"),
+                Arguments.of("아주 긴 코드", "K".repeat(500)));
     }
 
     @ParameterizedTest(name = "{0}")

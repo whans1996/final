@@ -22,7 +22,9 @@
     </select>
 
     <insert id="insertMute">
-        INSERT IGNORE INTO notification_mutes (user_id, type, created_at) VALUES (#{userId}, #{type}, #{createdAt})
+        <!-- 이미 꺼져 있으면 그대로 둔다. INSERT IGNORE는 FK 위반 같은 다른 오류까지 경고로 삼켜 쓰지 않는다 (리뷰) -->
+        INSERT INTO notification_mutes (user_id, type, created_at) VALUES (#{userId}, #{type}, #{createdAt})
+        ON DUPLICATE KEY UPDATE user_id = user_id
     </insert>
 
     <delete id="deleteMute">

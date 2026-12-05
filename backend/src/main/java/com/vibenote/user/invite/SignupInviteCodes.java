@@ -38,7 +38,8 @@ public final class SignupInviteCodes {
         if (code == null) {
             return "";
         }
-        return code.replaceAll("[\s-]", "").toUpperCase(Locale.ROOT);
+        // "\\s"로 써야 정규식 공백 클래스다. Java 15+의 "\s"는 공백 한 글자라 탭·줄바꿈을 지우지 않는다 (리뷰)
+        return code.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
     }
 
     /** 정규화한 코드의 SHA-256 hex. */

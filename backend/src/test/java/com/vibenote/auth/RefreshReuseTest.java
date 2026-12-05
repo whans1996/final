@@ -13,11 +13,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** WP-3 Refresh family·재사용 감지 (docs/specs/WP-3-account-notice.md AC20~AC23, R25·N9). */
+@ExtendWith(OutputCaptureExtension.class)
 class RefreshReuseTest extends AuthTestSupport {
 
     String family(String token) {
@@ -72,12 +76,13 @@ class RefreshReuseTest extends AuthTestSupport {
     }
 
     @Test
-    void AC22_회전된_지_30초가_지난_토큰이면_그_family만_모두_지우고_쿠키를_지운다() throws Exception {
-        createUser("user@example.com", "코딩초보");
+    void AC22_회전된_지_30초가_지난_토큰이면_그_family만_모두_지우고_쿠키를_지운다(CapturedOutput output) throws Exception {
+        long userId = createUser("user@example.com", "코딩초보");
         String old = loginAndGetRefreshToken("user@example.com");
         String otherDevice = loginAndGetRefreshToken("user@example.com");
         String current = refreshAndGetToken(old);
         rotatedSecondsAgo(old, 31);
+        String reused = family(old);
 
         refresh(old)
                 .andExpect(status().isUnauthorized())
@@ -86,6 +91,19 @@ class RefreshReuseTest extends AuthTestSupport {
         assertThat(refreshRows(old)).isZero();
         assertThat(refreshRows(current)).isZero();
         assertThat(refreshRows(otherDevice)).isEqualTo(1);
+        // 경고 로그에는 회원 ID와 family 앞 8자만 남고 토큰 원문·해시·family 전체는 없다
+        assertThat(output.getOut())
+                .contains(
+                        "Refresh 토큰 재사용 감지: 회원 "
+                                + userId
+                                + " family "
+                                + reused.substring(0, 8)
+                                + "…")
+                .doesNotContain(reused);
+        assertThat(output.getOut())
+                .doesNotContain(old)
+                .doesNotContain(sha256(old))
+                .doesNotContain(current);
     }
 
     @Test
@@ -137,6 +155,43 @@ class RefreshReuseTest extends AuthTestSupport {
                                     Integer.class,
                                     id))
                     .isEqualTo(2);
+        } finally {
+            pool.shutdownNow();
+            jdbc.update("DELETE FROM refresh_tokens WHERE user_id = ?", id);
+            jdbc.update("DELETE FROM users WHERE id = ?", id);
+        }
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void AC23_같은_회원의_두_기기가_동시에_재발급해도_둘_다_성공한다() throws Exception {
+        String email = "two-devices@example.com";
+        long id = createUser(email, "두기기");
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            // 만료 행이 있어야 발급 때 정리가 실제로 돈다 (교착은 그 정리에서 났다, WP-3 리뷰)
+            for (int round = 0; round < 5; round++) {
+                jdbc.update(
+                        "INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id)"
+                                + " VALUES (?, SHA2(UUID(), 256), NOW() - INTERVAL 1 DAY, UUID())",
+                        id);
+                String first = loginAndGetRefreshToken(email);
+                String second = loginAndGetRefreshToken(email);
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<Integer>> results = new ArrayList<>();
+                for (String token : List.of(first, second)) {
+                    results.add(
+                            pool.submit(
+                                    () -> {
+                                        start.await();
+                                        return refresh(token).andReturn().getResponse().getStatus();
+                                    }));
+                }
+                start.countDown();
+                for (var f : results) {
+                    assertThat(f.get()).isEqualTo(200);
+                }
+            }
         } finally {
             pool.shutdownNow();
             jdbc.update("DELETE FROM refresh_tokens WHERE user_id = ?", id);

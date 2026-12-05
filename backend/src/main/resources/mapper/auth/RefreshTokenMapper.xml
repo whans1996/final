@@ -46,8 +46,16 @@
         DELETE FROM refresh_tokens WHERE family_id = #{familyId}
     </delete>
 
-    <delete id="deleteExpiredOf">
-        DELETE FROM refresh_tokens WHERE user_id = #{userId} AND expires_at &lt;= NOW()
+    <!-- 발급 때 만료 행 정리(AC23). 일반 SELECT로 id만 읽고 PK로 지운다: user_id로 훑는 DELETE는 다른 기기의 재발급이 잠근 행까지
+         잠그려 해 같은 회원의 두 기기가 동시에 재발급하면 교착한다 (WP-3 리뷰) -->
+    <select id="findExpiredIdsOf" resultType="long">
+        SELECT id FROM refresh_tokens WHERE user_id = #{userId} AND expires_at &lt;= NOW()
+    </select>
+
+    <delete id="deleteExpiredByIds">
+        DELETE FROM refresh_tokens
+        WHERE expires_at &lt;= NOW() AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </delete>
 
     <delete id="deleteByUserId">

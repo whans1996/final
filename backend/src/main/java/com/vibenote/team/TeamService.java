@@ -203,7 +203,8 @@ public class TeamService {
      */
     @Transactional
     public void leave(long teamId, long userId) {
-        userService.getActiveMember(userId);
+        // 잠금 읽기로 시작해야 스냅샷이 팀 잠금 뒤에 잡힌다 (join Javadoc과 같은 이유, WP-3 리뷰: 넘긴 직후의 옛 팀장·먼저 떠난 후보)
+        userService.lockActiveMember(userId);
         if (lockMembership(teamId, userId) == TeamRole.OWNER && !handOverOrDelete(teamId, userId)) {
             return;
         }
@@ -219,16 +220,15 @@ public class TeamService {
      */
     @Transactional
     public void transferOwner(long teamId, long ownerId, long targetId) {
-        userService.getActiveMember(ownerId);
+        userService.lockActiveMember(ownerId);
         lockAsOwner(teamId, ownerId);
         if (targetId == ownerId) {
             throw new BusinessException(
                     ErrorCode.COMMON_400, Map.of("userId", SELF_TRANSFER_MESSAGE));
         }
-        if (teamMapper.findRole(teamId, targetId) == null) {
+        if (teamMapper.lockRole(teamId, targetId) == null || !handOver(teamId, ownerId, targetId)) {
             throw new BusinessException(ErrorCode.TEAM_005);
         }
-        handOver(teamId, ownerId, targetId);
     }
 
     /**
@@ -237,7 +237,7 @@ public class TeamService {
      */
     @Transactional
     public void removeMember(long teamId, long ownerId, long targetId) {
-        userService.getActiveMember(ownerId);
+        userService.lockActiveMember(ownerId);
         lockAsOwner(teamId, ownerId);
         if (targetId == ownerId) {
             throw new BusinessException(
@@ -257,36 +257,55 @@ public class TeamService {
      */
     @Transactional
     public void removeAllOf(long userId) {
+        // 내가 멤버인 팀마다 팀 행을 먼저 잠그고(떠나기·넘기기와 같은 순서, id 순) 역할을 잠금 읽기로 본다.
+        // 팀장인 팀만 골라 잠그면, 다른 팀장이 나에게 넘기는 중에 내 멤버 행을 지워 팀장 없는 팀이 생긴다 (WP-3 리뷰)
+        for (long teamId : teamMapper.findTeamIdsOf(userId)) {
+            if (teamMapper.findByIdForUpdate(teamId) != null
+                    && teamMapper.lockRole(teamId, userId) == TeamRole.OWNER) {
+                handOverOrDelete(teamId, userId);
+            }
+        }
         teamMapper.deleteAllTeamAnalysesSharedBy(userId);
         teamProjectMapper.deleteAllOwnershipsOf(userId);
         teamProjectMapper.deleteAllParticipationsOf(userId);
-        for (long teamId : teamMapper.lockTeamIdsOwnedBy(userId)) {
-            handOverOrDelete(teamId, userId);
-        }
         teamMapper.deleteMembershipsOf(userId);
     }
 
-    /** 팀 행을 잠근 상태에서 부른다. 다음 팀장(가장 먼저 가입한 팀원)에게 넘기면 true, 혼자라 팀을 지웠으면 false (WP-3 AC13·AC14). */
+    /**
+     * 팀 행을 잠근 상태에서 부른다. 다음 팀장(가장 먼저 가입한 팀원)에게 넘기면 true, 혼자라 팀을 지웠으면 false (WP-3 AC13·AC14). 후보는 잠금
+     * 읽기로 고르므로 먼저 떠난 팀원은 고르지 않고, 그래도 올리지 못하면(0행) 다음 후보를 다시 찾는다.
+     */
     private boolean handOverOrDelete(long teamId, long ownerId) {
-        Long next = teamMapper.findNextOwnerId(teamId, ownerId);
-        if (next == null) {
-            teamMapper.deleteTeam(teamId);
+        for (int i = 0; i <= MAX_MEMBERS; i++) {
+            Long next = teamMapper.findNextOwnerId(teamId, ownerId);
+            if (next == null) {
+                teamMapper.deleteTeam(teamId);
+                return false;
+            }
+            if (handOver(teamId, ownerId, next)) {
+                return true;
+            }
+        }
+        throw new IllegalStateException("팀장을 넘길 팀원을 정하지 못했습니다: team " + teamId);
+    }
+
+    /** 새 팀장 행을 OWNER로 올렸으면 나머지를 바꾸고 true. 그 행이 없으면(이미 떠남) 아무것도 바꾸지 않고 false. */
+    private boolean handOver(long teamId, long ownerId, long nextOwnerId) {
+        if (teamMapper.updateRole(teamId, nextOwnerId, TeamRole.OWNER) == 0) {
             return false;
         }
-        handOver(teamId, ownerId, next);
+        teamMapper.updateRole(teamId, ownerId, TeamRole.MEMBER);
+        teamMapper.updateOwner(teamId, nextOwnerId);
         return true;
     }
 
-    private void handOver(long teamId, long ownerId, long nextOwnerId) {
-        teamMapper.updateRole(teamId, nextOwnerId, TeamRole.OWNER);
-        teamMapper.updateRole(teamId, ownerId, TeamRole.MEMBER);
-        teamMapper.updateOwner(teamId, nextOwnerId);
-    }
-
-    /** 팀 행을 잠그고 내 역할을 돌려준다. 없는 팀이거나 내가 멤버가 아니면 TEAM_404. */
+    /**
+     * 팀 행을 잠그고 내 역할을 돌려준다. 없는 팀이거나 내가 멤버가 아니면 TEAM_404. 역할은 잠금 읽기로 읽는다: 회원 확인의 일반 SELECT가 잠금 전에
+     * 스냅샷을 잡으므로, 일반 SELECT로는 기다리는 동안 다른 탭이 넘긴 팀장을 아직 팀장으로 본다 (리뷰).
+     */
     private TeamRole lockMembership(long teamId, long userId) {
         Team team = teamMapper.findByIdForUpdate(teamId);
-        TeamRole role = team == null ? null : teamMapper.findRole(teamId, userId);
+        TeamRole role = team == null ? null : teamMapper.lockRole(teamId, userId);
         if (role == null) {
             throw new BusinessException(ErrorCode.TEAM_404);
         }

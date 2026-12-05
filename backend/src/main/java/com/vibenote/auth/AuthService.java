@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -201,7 +202,11 @@ public class AuthService {
      * refresh 행이 남지 않게).
      */
     private IssuedTokens issue(User user, ErrorCode failure, String familyId) {
-        refreshTokenMapper.deleteExpiredOf(user.getId());
+        // 만료 행은 id만 읽어 PK로 지운다. user_id로 훑어 지우면 다른 기기의 재발급이 잠근 행을 기다려 교착한다 (WP-3 리뷰)
+        List<Long> expired = refreshTokenMapper.findExpiredIdsOf(user.getId());
+        if (!expired.isEmpty()) {
+            refreshTokenMapper.deleteExpiredByIds(expired);
+        }
         String refreshToken = newRefreshToken();
         int inserted =
                 refreshTokenMapper.insert(
