@@ -127,6 +127,21 @@ describe('useLandingMotion 로드 (U-1d AC1)', () => {
 })
 
 describe('useLandingMotion 형광펜 (U-1d AC2)', () => {
+  it('UV1 AC6 칠하면서 글자색을 --vn-on-highlight로 옮긴다 (칠하기 전 다크 바탕에서 글자가 묻히지 않게)', async () => {
+    document.documentElement.style.setProperty('--vn-on-highlight', '#111111')
+    try {
+      const { wrapper, fake } = await mountHost()
+
+      expect(fake.gsap.fromTo).toHaveBeenCalledWith(
+        [$(wrapper, '[data-highlight]')],
+        { backgroundSize: '0% 100%' },
+        expect.objectContaining({ backgroundSize: '100% 100%', color: '#111111' }),
+      )
+    } finally {
+      document.documentElement.style.removeProperty('--vn-on-highlight')
+    }
+  })
+
   it('AC2 형광펜을 backgroundSize 0% → 100%로 0.8초, 0.3초 지연해 칠한다', async () => {
     const { wrapper, fake } = await mountHost()
 

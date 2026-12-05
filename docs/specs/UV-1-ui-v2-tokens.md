@@ -67,7 +67,7 @@ v2 원칙: 종이(바탕)·잉크(글자·주 버튼)·형광펜 하나. 다크�
 | `text-muted` | `#5c5c5c` | `#a3a3a3` | |
 | `border` (1px 선) | `#e5e5e5` | `#2e2e2e` | |
 | `primary` | `#111111` | `#f5f5f5` | = 잉크. 주 버튼은 잉크 바탕 |
-| `primary-soft` | `#f5f5f5` | `#1f1f1f` | 마우스 올림·선택 바탕 |
+| `primary-soft` | `#f5f5f5` | `#2a2a2a` | 마우스 올림·선택 바탕. 다크는 `#1f1f1f`이면 팝오버 바탕(`surface-raised` #1c1c1c)과 대비 1.03:1이라 메뉴 키보드 강조가 안 보여 PR 리뷰로 올림 (12-05) |
 | `accent` | `#111111` | `#f5f5f5` | = 잉크 (색은 형광펜 하나) |
 | `highlight` (형광펜) | `#ffe14d` | `#ffe14d` | |
 | `on-highlight` (새 토큰) | `#111111` | `#111111` | 형광펜 위 글자 |
@@ -98,9 +98,10 @@ v2 원칙: 종이(바탕)·잉크(글자·주 버튼)·형광펜 하나. 다크�
 | `NOTICE` | 글꼴 라이선스 두 줄 교체 |
 | `src/assets/__tests__/tokens.spec.js` | 기대값 교체 + AC3 대비 쌍 추가 + AC6·AC9 소스 검사 |
 | `src/__tests__/fonts.spec.js` | IBM Plex import, Pretendard·JetBrains 없음 |
-| `components/common/BaseBadge.vue`, `views/dev/ComponentGalleryView.vue`, `views/landing/LandingHero.vue` | 형광펜 위 `text-on-highlight` (공통. 랜딩 히어로 형광펜 글자 `from-highlight`도 같은 경우라 구현 중 12-05 추가) |
+| `components/common/BaseBadge.vue`, `views/dev/ComponentGalleryView.vue`, `views/landing/LandingHero.vue` | 형광펜 위 `text-on-highlight` (공통. 랜딩 히어로 형광펜 글자 `from-highlight`도 같은 경우라 구현 중 12-05 추가. 히어로는 연출이 켜지면 칠하기 전 상속 글자색이고 GSAP 트윈이 칠하면서 `--vn-on-highlight`로 옮긴다: 처음부터 on-highlight면 다크에서 #111 바탕에 #111 글자, PR 리뷰) |
 | `components/concept/ConceptLevelTabs.vue` | 같음 (공통) |
 | `components/analysis/AnalysisFilesTab.vue`, `components/challenge/ChallengeProgressNotice.vue` | 같음 (**A 파일**, class 한 단어만 바꿈) |
+| `utils/structureGraph.js`·`components/graph/StructureGraph.vue` (B) | v2에서 primary·accent가 같은 잉크라 레이어 색이 겹쳐 service → `text-muted`, other → `border`(미니맵 `.layer-border`)로 나눈다 (PR 리뷰, 12-05) |
 | `components/analysis/CodeViewer.vue` (**A**), `components/replay/ShikiCode.vue` (B) | 코드 줄 강조를 `highlight-line`으로. `StructureGraph.vue` 미니맵의 설정 레이어 채움은 글자가 없고 노드 띠(StructureNode)와 같은 색이어야 해 `--color-highlight`로 둔다 (구현 중 12-05) |
 | `components/notification/NotificationBell.vue` | `text-white` → `text-on-solid` (#354) |
 | `frontend/CLAUDE.md` | 스타일 규칙에 v2 한 줄(종이·잉크·형광펜, 형광펜 위 글자는 `text-on-highlight`, 코드 줄은 `bg-highlight-line`) |

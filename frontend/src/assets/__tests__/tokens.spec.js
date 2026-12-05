@@ -23,7 +23,7 @@ const theme = varsIn('@theme inline')
 // 토큰 이름 → [라이트, 다크] (UV-1 spec 5.2절 표)
 const PALETTE = {
   primary: ['#111111', '#f5f5f5'],
-  'primary-soft': ['#f5f5f5', '#1f1f1f'],
+  'primary-soft': ['#f5f5f5', '#2a2a2a'],
   accent: ['#111111', '#f5f5f5'],
   highlight: ['#ffe14d', '#ffe14d'],
   'on-highlight': ['#111111', '#111111'],
@@ -205,12 +205,12 @@ function sources() {
   return out
 }
 
-// 주석의 이슈 번호(#211·#250 …)가 색 리터럴로 잡히지 않게 주석을 지운다. URL의 //는 남긴다
+// 주석의 이슈 번호(#211·#250 …)가 색 리터럴로 잡히지 않게 주석을 지운다.
+// 문자열과 주석을 한 번에 훑어 문자열 안의 `//`(URL)·`/*`(`routes/*.js`·`image/*`)는 주석으로 보지 않는다 (PR 리뷰)
+const STRING_OR_COMMENT =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|\/\/.*$/gm
 function stripComments(text) {
-  return text
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+  return text.replace(STRING_OR_COMMENT, (match, str) => str ?? '')
 }
 
 /** 따옴표·백틱 문자열 하나하나 (class 문자열 단위로 본다) */
@@ -219,8 +219,13 @@ function stringsIn(text) {
 }
 
 const SRC = sources()
-const HIGHLIGHT_BG = /(?:^|\s)(?:bg|from)-highlight(?=\s|$)/
-const hasClass = (str, cls) => new RegExp(`(?:^|\\s)${cls}(?=\\s|$)`).test(str)
+// 변형 접두사(dark:·hover:·aria-selected:·data-[state=active]:)와 그라디언트(from·via·to)·투명도(/50)까지 형광펜 바탕으로 본다.
+// bg-highlight-line(코드 줄)은 구문 색 글자를 그대로 쓰므로 뺀다
+const VARIANTS = String.raw`(?:[\w\-\[\]=&]+:)*`
+const HIGHLIGHT_BG = new RegExp(
+  String.raw`(?:^|\s)${VARIANTS}(?:bg|from|via|to)-highlight(?:\/\d+)?(?=\s|$)`,
+)
+const hasClass = (str, cls) => new RegExp(String.raw`(?:^|\s)${VARIANTS}${cls}(?=\s|$)`).test(str)
 
 describe('토큰 사용 (UV-1 소스 검사)', () => {
   it('UV1 AC6 형광펜 바탕과 text-text가 같은 class 문자열에 없다', () => {
@@ -233,21 +238,47 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
     expect(bad).toEqual([])
   })
 
-  it('UV1 AC6 형광펜 위에 글자를 놓는 곳은 text-on-highlight를 쓴다', () => {
-    const files = [
+  it('UV1 AC6 형광펜 바탕 class 문자열에는 text-on-highlight가 함께 있다 (허용 목록 제외)', () => {
+    // 글자가 없거나 글자색을 다른 곳에서 정하는 곳: 이유와 함께 적는다
+    const ALLOWED = {
+      'components/reward/RewardBurst.vue': '폭죽 조각 색 배열. 글자가 없다',
+      'views/landing/LandingHero.vue':
+        '연출 켜짐이면 칠하면서 글자색을 옮긴다 (조건부 class + GSAP, LandingHero.spec·useLandingMotion.spec)',
+    }
+    const bad = []
+    for (const [file, text] of Object.entries(SRC)) {
+      if (file in ALLOWED) continue
+      for (const str of stringsIn(text)) {
+        if (HIGHLIGHT_BG.test(str) && !hasClass(str, 'text-on-highlight'))
+          bad.push(`${file}: ${str}`)
+      }
+    }
+    expect(bad).toEqual([])
+    // 지금 형광펜 위 글자가 있는 곳 (spec AC6)
+    for (const file of [
       'components/common/BaseBadge.vue',
       'components/concept/ConceptLevelTabs.vue',
       'components/analysis/AnalysisFilesTab.vue',
       'components/challenge/ChallengeProgressNotice.vue',
       'views/dev/ComponentGalleryView.vue',
-      'views/landing/LandingHero.vue',
-    ]
-    for (const file of files) {
+    ]) {
       const ok = stringsIn(SRC[file]).some(
         (str) => HIGHLIGHT_BG.test(str) && hasClass(str, 'text-on-highlight'),
       )
       expect(ok, `${file}`).toBe(true)
     }
+  })
+
+  it('UV1 소스 검사 도우미: 문자열 안의 /*·//는 주석으로 지우지 않고, 변형 접두사의 형광펜도 잡는다', () => {
+    expect(SRC['router/index.js']).toContain('export const routes = [')
+    expect(stripComments("const a = 'image/*' // 주석\nconst b = '#111' /* x */")).toBe(
+      "const a = 'image/*' \nconst b = '#111' ",
+    )
+    expect(HIGHLIGHT_BG.test('aria-selected:bg-highlight aria-selected:text-text')).toBe(true)
+    expect(hasClass('aria-selected:bg-highlight aria-selected:text-text', 'text-text')).toBe(true)
+    expect(HIGHLIGHT_BG.test('via-highlight')).toBe(true)
+    expect(HIGHLIGHT_BG.test('bg-highlight/50 px-1')).toBe(true)
+    expect(HIGHLIGHT_BG.test('bg-highlight-line')).toBe(false)
   })
 
   it('UV1 AC7 코드 줄 강조는 bg-highlight-line과 --color-highlight-line을 쓴다', () => {
@@ -273,7 +304,7 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
 
   it('UV1 AC9 색 리터럴과 토큰 밖 흰색·검정 클래스가 없다 (허용 목록 제외)', () => {
     const LITERAL =
-      /#[0-9a-f]{3}(?:[0-9a-f]{3})?\b|\brgba?\(|\bhsla?\(|\[#|\b(?:text|bg|border|fill|stroke|from|to|via|ring|outline|decoration|shadow)-(?:white|black)\b(?:\/\d+)?/gi
+      /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\brgba?\(|\bhsla?\(|\boklch\(|\bcolor-mix\(|\[#|\b(?:text|bg|border|fill|stroke|from|to|via|ring|outline|decoration|shadow)-(?:white|black)\b(?:\/\d+)?|\b(?:color|fill|stroke|background(?:-color)?)\s*:\s*(?:white|black)\b/gi
     // 토큰 밖 예외: 이유와 함께 적는다
     const ALLOWED = {
       'bg-black/40': '대화상자 덮개. 라이트·다크 모두 뒤 화면을 같은 정도로 어둡게 한다',
