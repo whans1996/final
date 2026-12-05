@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -78,8 +79,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         return name == null ? null : properties.rules().get(name);
     }
 
+    /**
+     * 디코딩·정규화한 경로로 판정한다. 원문 {@code getRequestURI()}로 보면 {@code /api/auth/%6Cogin}처럼 인코딩한 경로가 규칙을
+     * 피하면서 Spring MVC(디코딩한 경로로 매칭)의 로그인 핸들러에 닿는다 (리뷰 반영).
+     */
     private static String name(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
         if (!path.startsWith(PREFIX)) {
             return null;
         }

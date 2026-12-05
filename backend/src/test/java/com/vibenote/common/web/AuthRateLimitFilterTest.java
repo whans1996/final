@@ -54,6 +54,31 @@ class AuthRateLimitFilterTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC17_퍼센트_인코딩한_경로도_같은_한도로_센다() throws Exception {
+        // /api/auth/%6Cogin은 디코딩하면 /api/auth/login이라 같은 핸들러에 닿는다 (리뷰 반영, 우회 막기)
+        String ip = "198.51.100.19";
+        for (int i = 0; i < 10; i++) {
+            mockMvc.perform(withPath(login(ip), "/api/auth/%6Cogin"))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(withPath(login(ip), "/api/auth/%6Cogin"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("COMMON_429"));
+        // 인코딩하지 않은 경로와 같은 칸이다
+        mockMvc.perform(login(ip)).andExpect(status().isTooManyRequests());
+    }
+
+    private static MockHttpServletRequestBuilder withPath(
+            MockHttpServletRequestBuilder builder, String rawPath) {
+        return builder.with(
+                req -> {
+                    req.setRequestURI(rawPath);
+                    req.setServletPath("/api/auth/login");
+                    return req;
+                });
+    }
+
+    @Test
     void AC18_auth_밖의_경로는_같은_IP에서_많이_보내도_제한하지_않는다() throws Exception {
         for (int i = 0; i < 30; i++) {
             mockMvc.perform(
