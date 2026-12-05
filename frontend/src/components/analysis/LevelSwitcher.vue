@@ -128,11 +128,12 @@ function onKeydown(event) {
   if (next) emit('update:modelValue', next)
 }
 
-// 남은 횟수·초기화 시각이 바뀌면(요청·자정 지남) 수준 목록의 canRequest를 다시 읽는다 (#379)
+// 남은 횟수·초기화 시각이 바뀌면(요청·자정 지남) 수준 목록의 canRequest를 다시 읽는다 (#379).
+// resetsAt은 항목이 아니라 응답 최상위에 있다 (GET /api/users/me/ai-usage)
 watch(
   () => {
     const item = props.mine ? aiUsage.item('ANALYSIS') : null
-    return item ? `${item.remaining}|${item.resetsAt}` : null
+    return item ? `${item.remaining}|${aiUsage.usage?.resetsAt}` : null
   },
   (now, before) => {
     if (now && before && now !== before) store.refreshLevels()

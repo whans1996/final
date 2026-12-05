@@ -266,4 +266,15 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     expect(api.fetchLevels.mock.calls.length).toBe(before + 1)
     expect(store.levels).not.toBeNull()
   })
+
+  it('#379 남은 횟수가 같아도 초기화 시각(응답 최상위 resetsAt)이 바뀌면 수준 목록을 다시 읽는다 (WP-2 계약 점검)', async () => {
+    await mountSwitcher()
+    const before = api.fetchLevels.mock.calls.length
+    const nextDay = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 3, resetsAt: nextDay }))
+    await useAiUsageStore().refresh()
+    await flushPromises()
+
+    expect(api.fetchLevels.mock.calls.length).toBe(before + 1)
+  })
 })
