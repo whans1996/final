@@ -3,26 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-05 19:00 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-2-deploy-base
+갱신: 2026-12-05 19:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-2-deploy-base
 
 ## 현재 기능
 
-**WP-2 배포 기반** (운영 항목 뺌, 기획서 7.8절 35) · 브랜치 `feature/WP-2-deploy-base` · 이슈 #358·#293 · spec `docs/specs/WP-2-deploy-base.md` **APPROVED 12-05**
+**WP-2 배포 기반** (운영 항목 뺌, 기획서 7.8절 35) · 브랜치 `feature/WP-2-deploy-base` · 이슈 #358·#293 · spec `docs/specs/WP-2-deploy-base.md` **APPROVED 12-05** · `/pr-review` 6단계(push·PR 생성) 중
 
 ## 진행
-- ✅ 커밋·push: `780ced50` AC1~AC24, `74be830d` AC25~AC29, `e687a1fb` 연습 수정(/actuator*·MSYS_NO_PATHCONV), `887be232` Schema.sql(V37)
-- ✅ 로컬 compose 연습 12-05 (PR 본문 "배포 연습"에 옮길 것): `up -d --build` 3개 healthy, 열린 포트 80·443만 / `/`·`/api/concepts` 보안 헤더 한 번씩(CSP·XFO·nosniff·Referrer·HSTS) / http→https 308 / `/actuator`·`/actuator/health`·`/actuator/env` 404 / SPA 깊은 경로 200 / 9.5MB ZIP 202 → mock DONE, 11MB 413 `COMMON_413` / 공개 데모 비밀번호 401(DEMO_PASSWORD 재설정 로그) / 로그인 11번째 429+Retry-After / 파일 3·blob 3 / backup.sh → down -v → up → restore.sh → 회원·분석 DONE·파일 3 복구
-- ✅ ui-verifier https://localhost: CSP 위반 0, 랜딩·로그인·홈·분석 상세(파일 코드)·구조·개념·다크·새로고침 정상 (구조 그래프 노드 적을 때 확대·미니맵 겹침 → #382 B follow-up) / contract-checker 불일치 0 (LevelSwitcher 멈춤 문구 `61de3fb3`로 고침)
+- ✅ 구현·로컬 compose 연습·ui-verifier·contract-checker (`780ced50`~`f923de05`)
+- ✅ /pr-review 점검 반영: `d5877db` LevelSwitcher resetsAt(계약) · `49b9307` 인증 요청 한도 인코딩 경로 우회(반드시 수정) · `b62deab` 배포 파일(prod 고정·키만 전달·백업/복구·latest·README) · `5058c24` blob 해시 순 · `a6f8b84` AC25 감시 테스트
+- ✅ 리뷰 반영 뒤 compose 다시 확인: ACTIVE=demo → prod,demo, root 비밀번호 없음, %6Cogin 11번째 429, 백업→추가 테이블→복구 OK, `down -v` 완료
+- 후속: #382(B), #383(A, 결정 필요: 비상 스위치 중 다시 시도 소진)
 
 ## 바로 다음 할 일
-1. (연습 정리 끝: `down -v` 완료. deploy/.env는 연습용 값, gitignore)
-2. B에게 12/06 넘겨주기 알림 (compose 기동 확인됨) → `/clear` 뒤 `/pr-review` (Closes #358·#293, @JoonseobKim 멘션, PR 본문 "배포 연습" = 위 기록)
+1. `git push` → `gh pr create --base develop --title "feat(WP-2): 배포 기반 — compose·Caddy·prod 가드·데모 계정·LLM 비용 가드·멈춘 작업 감시·원문 공유 저장" --body-file .harness/pr-WP-2.md`
+2. `gh pr checks <PR>` → `node scripts/codex-review.mjs <PR> --request --wait --status` (run_in_background) → FINDINGS면 판단·수정 루프
+3. COMPLETE·CI 초록 → 완료 표시 커밋(spec DONE·로드맵 WP-2 끝 12/05·WBS·간트) + B 넘겨주기 `handoff` 이슈(12/06 A→A·B, @JoonseobKim, deploy/README.md 링크) → 사람이 머지
 
 ## 막힌 점 / 결정 필요
-- 없음. 구현 때 바꾼 것은 spec에 적음 (V36/V37 분할, AiRemainingNote 확장, BusinessException(LLM_503)·LlmBudgetMapper, 수준 전환 감시 30분, 파일 설명도 감시)
+- #383 처리 방식(사용자 결정). PR 머지를 막지는 않는다
 
 ## 주의
 - Python으로 파일을 쓸 때 `newline=''` 필수 (CRLF면 spotless 실패)
-- 공통 파일(SecurityConfig·ProdProfileGuard·application*.yml·ErrorCode·build.gradle·auth·user) 변경 → PR에서 @JoonseobKim 멘션
-- 12/06 넘겨주기(A→A·B 배포 프로필·compose·Caddy)는 AC2 로컬 compose 기동 확인 뒤 B에게 알린다
+- 공통 파일 변경 → PR에서 @JoonseobKim 멘션 (초안 "공통 코드 변경" 절)
 - 📥 EV-2 v2 점수(B→A) 프롬프트 개선 검토: EV-3(12/15~16)에서. GMS 키 12/09 만료
