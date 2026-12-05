@@ -39,11 +39,11 @@ src/
   - `FactLine`(`items=[{label,value}]`): 숫자 타일 대신 고정폭 사실 한 줄 `<dl>`
   - `EvidenceMark`(`kind` code ■·partial ◩·ai □·guess ?·none –, `label`로 글자만 바꿈): 기호와 글자를 늘 함께, 색 없이
   - `BaseKbd`(`keys=['Ctrl','K']`): 키캡. 맥은 `Ctrl`·`Mod`가 ⌘
-  - `BasePopover`(`title`, `#trigger`·기본 슬롯, `v-model:open`): 640 이상은 트리거 근처 1px 선 상자, 미만은 아래 시트(누를 것 44px)
+  - `BasePopover`(`title`, `#trigger`·기본 슬롯, `v-model:open`): 640 이상은 트리거 근처 1px 선 상자(Esc는 트리거로 포커스 복귀, 바깥 클릭은 누른 곳으로), 미만은 아래 시트(버튼·링크 44px)
   - `BaseDisclosure`(`label`, `v-model:open`): 바로 아래에 펼침 (▸/▾, `aria-expanded`)
   - 형광펜 칠하기(움직임 2): 코드 줄에 `bg-highlight-line` 대신 `class="hl-sweep"` + `:style="{ '--hl-delay': i * 0.08 + 's' }"` (줄마다 0.08초씩 늦게). 움직임 1은 `motion-rail-fill`·`motion-rail-pop`(StepRail 안). 모두 `main.css`에 있고 동작 줄이기면 최종 상태로 바로 보인다. 새 움직임은 JS에서 `useReducedMotion()`으로 분기한다
-  - 단축키 `useHotkeys({ '[': prev, ']': next, 'Mod+k': open }, { label: '이전·다음 단계' })`(`composables/useHotkeys.js`): 입력창 포커스·IME 조합 중에는 한 글자·화살표를 무시하고 `Mod+`·Esc만 받는다. 같은 키는 나중에 등록한 화면이 받고, 화면을 떠나면 해제된다. `registeredHotkeys()`가 label 있는 목록(WP-12b `?` 도움말), `isMac()`
-  - 떠나기 경고 `const { open, stay, leave, dialog } = useLeaveGuard(dirty)`(`composables/useLeaveGuard.js`) + `<ConfirmDialog v-model:open="open" v-bind="dialog" @confirm="leave" @cancel="stay" />`: `dirty`(ref·getter)가 참이면 앱 안 이동은 확인창(머물기면 이동 취소), 새로고침·탭 닫기는 `beforeunload`. 저장 성공 뒤에는 `dirty`를 거짓으로 만든 다음 이동한다 (예: `PostWriteView`)
+  - 단축키 `useHotkeys({ '[': prev, ']': next, 'Mod+k': open }, { label: '이전·다음 단계' })`(`composables/useHotkeys.js`): 입력창 포커스 중에는 조합 키(`Mod`·`Ctrl`·`Alt`)와 Esc만, IME 조합 중에는 모두 무시한다. 이미 처리된 키(`defaultPrevented`: StepRail·ScenarioTabs·BaseTabs의 화살표)와 열린 대화상자·메뉴·목록 상자 안의 키는 받지 않는다(대화상자 Esc가 먼저). 글자·숫자는 `event.code`로도 맞춘다. 같은 키는 나중에 등록한 화면이 받고, 화면을 떠나면 해제된다. `registeredHotkeys()`가 label 있는 목록(WP-12b `?` 도움말), `isMac()`
+  - 떠나기 경고 `const { open, stay, leave, dialog } = useLeaveGuard(dirty)`(`composables/useLeaveGuard.js`) + `<ConfirmDialog v-model:open="open" v-bind="dialog" @confirm="leave" @cancel="stay" />`: `dirty`(ref·getter)가 참이면 경로가 바뀌는 앱 안 이동은 모두 확인창(같은 화면 안 params 변경 포함, 쿼리·해시만 바뀌면 묻지 않음. 머물기면 이동 취소), 새로고침·탭 닫기는 `beforeunload`. 저장 성공 뒤에는 `dirty`를 거짓으로 만든 다음 이동한다 (예: `PostWriteView`)
 - **금지 목록** (WP-12a, 확장 계획 2부 "피할 것"·움직임 "넣지 않는 것"). 🤖 = `src/__tests__/uiBans.spec.js`가 소스에서 자동으로 막는다 (class 토큰 단위, 주석·문구 속 단어는 걸리지 않음). 나머지는 리뷰로 본다
   - 🤖 스피너·깜빡이·맥박(`animate-spin`·`animate-pulse`·`animate-ping`·`animate-bounce`): 로딩은 "불러오는 중" 글자 한 줄, 버튼은 `loadingLabel`
   - 🤖 그라데이션 글자(`bg-clip-text`, CSS `background-clip: text`), 🤖 발광(`drop-shadow-*`, CSS `drop-shadow(`), 🤖 hover 들어 올림(`hover:-translate-*`·`hover:scale-*`), 🤖 lucide 반짝이 아이콘(`Sparkles`·`Sparkle`)

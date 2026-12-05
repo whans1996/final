@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { effectScope } from 'vue'
+import { effectScope, nextTick } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import StepRail from '@/components/common/StepRail.vue'
 import { isMac, registeredHotkeys, useHotkeys } from '@/composables/useHotkeys'
 
 const scopes = []
@@ -108,6 +111,71 @@ describe('useHotkeys (WP-12a AC13)', () => {
     })
     expect(isMac()).toBe(true)
     vi.unstubAllGlobals()
+  })
+})
+
+// PR 리뷰: 다른 키 처리기(대화상자 Esc·StepRail ←→)와 겹치지 않는다
+describe('useHotkeys 다른 처리기와 겹치지 않음 (WP-12a AC13, PR 리뷰)', () => {
+  it('AC13 이미 처리된 키(defaultPrevented)는 부르지 않는다: StepRail의 →가 화면의 →와 겹쳐 두 번 이동하지 않는다', async () => {
+    const next = vi.fn()
+    register({ ArrowRight: next })
+    const wrapper = mount(StepRail, {
+      attachTo: document.body,
+      props: {
+        steps: [
+          { key: 'a', label: 'A' },
+          { key: 'b', label: 'B' },
+          { key: 'c', label: 'C' },
+        ],
+        modelValue: 'a',
+        'onUpdate:modelValue': (v) => wrapper.setProps({ modelValue: v }),
+      },
+    })
+    const station = wrapper.find('[data-station]')
+    station.element.focus()
+    station.element.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
+    expect(next).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('AC13 열린 대화상자 안에서 난 키는 받지 않아 Esc가 대화상자를 닫는다', async () => {
+    const pageEscape = vi.fn()
+    const pageNext = vi.fn()
+    register({ Escape: pageEscape, ']': pageNext })
+    let open = true
+    const wrapper = mount(ConfirmDialog, {
+      attachTo: document.body,
+      props: { title: '삭제할까요?', open, 'onUpdate:open': (v) => (open = v) },
+    })
+    await flushPromises()
+    const inside = document.querySelector('[role="dialog"] button')
+    press(']', {}, inside)
+    expect(pageNext).not.toHaveBeenCalled()
+    press('Escape', {}, inside)
+    await flushPromises()
+    expect(pageEscape).not.toHaveBeenCalled()
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    expect(open).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('AC13 글자 키는 event.code로도 맞춘다 (맥 Alt+k는 key가 ˚, 한글 입력 상태는 자모로 온다)', () => {
+    setPlatform('MacIntel')
+    const alt = vi.fn()
+    const mod = vi.fn()
+    const digit = vi.fn()
+    register({ 'Alt+k': alt, 'Mod+k': mod, 1: digit })
+    press('˚', { altKey: true, code: 'KeyK' })
+    press('ㅏ', { metaKey: true, code: 'KeyK' })
+    press('!', { shiftKey: true, code: 'Digit1' })
+    press('1', { code: 'Digit1' })
+    expect(alt).toHaveBeenCalledTimes(1)
+    expect(mod).toHaveBeenCalledTimes(1)
+    expect(digit).toHaveBeenCalledTimes(2)
   })
 })
 

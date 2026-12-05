@@ -12,7 +12,7 @@ const props = defineProps({
 
 const model = defineModel({ type: String, required: true })
 const reduced = useReducedMotion()
-const buttons = useTemplateRef('stations')
+const rail = useTemplateRef('rail')
 
 const current = computed(() =>
   Math.max(
@@ -36,7 +36,8 @@ async function go(i) {
   if (next === current.value) return
   model.value = props.steps[next].key
   await nextTick()
-  buttons.value?.[next]?.focus()
+  // v-for template ref 배열은 순서를 보장하지 않아 DOM 순서로 찾는다 (PR 리뷰)
+  rail.value?.querySelectorAll('[data-station]')[next]?.focus()
 }
 
 function onKeydown(event) {
@@ -48,7 +49,7 @@ function onKeydown(event) {
 </script>
 
 <template>
-  <ol :aria-label="label" class="m-0 flex list-none items-start p-0">
+  <ol ref="rail" :aria-label="label" class="m-0 flex list-none items-start p-0">
     <li
       v-for="(step, i) in steps"
       :key="step.key"
@@ -70,7 +71,6 @@ function onKeydown(event) {
         />
       </span>
       <button
-        ref="stations"
         type="button"
         data-station
         :aria-label="`단계 ${i + 1}/${total} ${step.label}(${STATE_LABEL[stateOf(i)]})`"

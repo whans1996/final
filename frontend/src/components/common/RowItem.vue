@@ -5,6 +5,8 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
+defineOptions({ inheritAttrs: false }) // href·aria-label·data-*는 li가 아니라 행 요소에 (PR 리뷰)
+
 const props = defineProps({
   as: { type: String, default: 'div' },
   to: { type: [String, Object], default: null },
@@ -43,6 +45,7 @@ function onClick(event) {
   <li class="border-b border-border">
     <component
       :is="tag"
+      v-bind="$attrs"
       data-row
       :to="to && !disabled ? to : undefined"
       :type="tag === 'button' ? 'button' : undefined"

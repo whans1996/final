@@ -9,12 +9,13 @@ const props = defineProps({
 })
 
 const model = defineModel({ type: String, required: true })
-const options = useTemplateRef('options')
+const list = useTemplateRef('list')
 const selectedIndex = computed(() => props.items.findIndex((it) => it.value === model.value))
 
 function focusAt(i) {
   const last = props.items.length - 1
-  options.value?.[Math.min(Math.max(i, 0), last)]?.focus()
+  // v-for template ref 배열은 순서를 보장하지 않아 DOM 순서로 찾는다 (PR 리뷰)
+  list.value?.querySelectorAll('[role="option"]')[Math.min(Math.max(i, 0), last)]?.focus()
 }
 
 function onKeydown(event, i) {
@@ -34,6 +35,7 @@ function onKeydown(event, i) {
 
 <template>
   <ul
+    ref="list"
     role="listbox"
     aria-orientation="vertical"
     :aria-label="label"
@@ -41,7 +43,6 @@ function onKeydown(event, i) {
   >
     <li
       v-for="(item, i) in items"
-      ref="options"
       :key="item.value"
       role="option"
       :aria-selected="String(item.value === model)"

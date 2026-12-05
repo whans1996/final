@@ -37,7 +37,8 @@ const notice = ref('')
 const actionError = ref('')
 // 삭제 확인 대화상자에 띄운 챌린지
 const pendingDelete = ref(null)
-const deleting = ref(false) // 경고 문구 (대화상자의 aria-describedby로 읽힌다)
+const deleting = ref(false)
+// 경고 문구 (대화상자의 aria-describedby로 읽힌다)
 const deleteMessage = computed(() => {
   const count = pendingDelete.value?.participantCount ?? 0
   return count > 0

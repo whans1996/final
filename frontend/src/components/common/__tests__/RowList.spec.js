@@ -85,6 +85,18 @@ describe('RowList·RowItem (WP-12a AC1)', () => {
     expect(row(button).attributes('disabled')).toBeDefined()
   })
 
+  it('AC1 속성(href·aria-label·data-*)은 li가 아니라 행 요소에 붙는다 (PR 리뷰)', () => {
+    const linkRow = mount(RowItem, {
+      props: { as: 'a' },
+      attrs: { href: '/x', 'aria-label': '행', 'data-testid': 'row-x' },
+      slots: { default: '행' },
+    })
+    expect(row(linkRow).attributes('href')).toBe('/x')
+    expect(row(linkRow).attributes('aria-label')).toBe('행')
+    expect(row(linkRow).attributes('data-testid')).toBe('row-x')
+    expect(linkRow.find('li').attributes('href')).toBeUndefined()
+  })
+
   it('AC1 누를 수 있는 행을 누르면 click을 내보낸다', async () => {
     const wrapper = mountItem({ as: 'button' })
     await row(wrapper).trigger('click')

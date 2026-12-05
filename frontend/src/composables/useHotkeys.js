@@ -1,7 +1,10 @@
 // 화면 단축키 (WP-12a AC13·AC14). useHotkeys({ '[': prev, ']': next, 'Mod+k': open }, { label: '이전·다음 단계' })
 // - 키 이름은 KeyboardEvent.key (글자는 대소문자 무시). 조합은 'Mod+k'(맥 ⌘, 그 밖 Ctrl)·'Ctrl+'·'Alt+'·'Shift+'
 // - 입력창(input·textarea·select·contenteditable)에 포커스가 있으면 한 글자·화살표 단축키는 무시하고 Mod·Ctrl·Alt 조합과 Esc만 받는다
-// - IME 조합 중(isComposing)이면 무시한다. 맞으면 preventDefault하고, 여러 화면이 같은 키를 쓰면 나중에 등록한 쪽이 받는다
+// - IME 조합 중(isComposing)이면 모두 무시한다. 맞으면 preventDefault하고, 여러 화면이 같은 키를 쓰면 나중에 등록한 쪽이 받는다
+// - 다른 처리기가 이미 처리한 키(defaultPrevented: StepRail·ScenarioTabs·BaseTabs의 화살표)와 열린 대화상자·메뉴·목록 상자
+//   안에서 난 키는 받지 않는다 (Esc가 대화상자를 닫고, 모달 뒤 화면으로 키가 새지 않게, PR 리뷰)
+// - 글자·숫자 키는 event.code(KeyK·Digit1)로도 맞춘다 (맥 Alt+k는 key가 ˚, 한글 입력 상태는 자모로 온다)
 // - effect scope(컴포넌트)가 사라지면 해제된다. registeredHotkeys()는 label이 있는 살아 있는 등록 목록 (WP-12b `?` 도움말)
 import { getCurrentScope, onScopeDispose, shallowReactive } from 'vue'
 
@@ -32,8 +35,14 @@ function matches({ key, mods }, event) {
   // Shift는 적었을 때만 본다 ('?'·'['처럼 Shift로 치는 글자가 있다)
   if (mods.has('shift') && !event.shiftKey) return false
   const pressed = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  return pressed === key
+  if (pressed === key) return true
+  if (/^[a-z]$/.test(key)) return event.code === `Key${key.toUpperCase()}`
+  if (/^[0-9]$/.test(key)) return event.code === `Digit${key}`
+  return false
 }
+
+const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+const inOverlay = (target) => target instanceof Element && Boolean(target.closest(OVERLAY))
 
 function isTyping(target) {
   if (!(target instanceof Element)) return false
@@ -46,7 +55,8 @@ const allowedWhileTyping = ({ key, mods }) =>
   key === 'Escape' || mods.has('mod') || mods.has('ctrl') || mods.has('meta') || mods.has('alt')
 
 function onKeydown(event) {
-  if (event.isComposing || event.keyCode === 229) return
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+  if (inOverlay(event.target)) return
   const typing = isTyping(event.target)
   for (let i = registry.length - 1; i >= 0; i--) {
     const entry = registry[i]

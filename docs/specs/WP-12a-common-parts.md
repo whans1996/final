@@ -122,7 +122,7 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 ## 9. 결정 필요
 
 - (없음. 12-05 질문 4개 반영: WP-12를 WP-12a/WP-12b로 나눔, U19 분석 탭·U20 퀴즈는 A WP로, 랜딩 자동 투어는 WP-12b 필수, U7 문의는 커뮤니티 글쓰기)
-- 구현 중 정함 (12-05 `/implement`): `Kbd`·`Disclosure`는 ESLint `vue/multi-word-component-names`(한 단어 이름은 HTML `<kbd>`와 겹친다)에 걸려 기존 `Base*` 관례대로 **`BaseKbd`·`BaseDisclosure`**로 이름만 바꿨다. `EvidenceMark` `guess`(추정)의 기호는 표에 없어 `?`로 정했다. `useLeaveGuard`는 화면이 RouterView 밖에서 떠도(테스트) 동작하게 `onBeforeRouteLeave` 대신 `router.beforeEach`(경로가 바뀌는 이동만)를 쓴다. `RowItem`·`ScenarioTabs`의 선택 상태는 5절대로 확장 계획 "공통 부품 상태" 표의 바탕 #F5F5F5(`bg-primary-soft`)도 더했다
+- 구현 중 정함 (12-05 `/implement`): `Kbd`·`Disclosure`는 ESLint `vue/multi-word-component-names`(한 단어 이름은 HTML `<kbd>`와 겹친다)에 걸려 기존 `Base*` 관례대로 **`BaseKbd`·`BaseDisclosure`**로 이름만 바꿨다. `EvidenceMark` `guess`(추정)의 기호는 표에 없어 `?`로 정했다. `useLeaveGuard`는 화면이 RouterView 밖에서 떠도(테스트) 동작하게 `onBeforeRouteLeave` 대신 `router.beforeEach`(경로가 바뀌는 이동만)를 쓴다. `RowItem`·`ScenarioTabs`의 선택 상태는 5절대로 확장 계획 "공통 부품 상태" 표의 바탕 #F5F5F5(`bg-primary-soft`)도 더했다. PR 리뷰: AC9의 "바깥 클릭하면 포커스가 트리거로"는 Reka 비모달 팝오버 기본대로 **Esc는 트리거로, 바깥 클릭은 누른 곳으로** 간다(누른 곳에서 포커스를 빼앗지 않는 쪽이 접근성에 맞다). `useHotkeys`는 이미 처리된 키·열린 대화상자·메뉴 안의 키를 받지 않고 글자 키를 `event.code`로도 맞춘다. `BaseKbd`의 접근 이름은 `aria-label` 대신 sr-only 글자다
 
 ## 10. 구현 체크리스트
 

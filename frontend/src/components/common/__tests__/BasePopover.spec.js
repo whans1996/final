@@ -79,6 +79,8 @@ describe('BasePopover 넓은 화면 (WP-12a AC9)', () => {
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
     expect(body()).toBeNull()
+    // 바깥을 누르면 포커스는 누른 곳으로 간다 (트리거로 끌어오지 않음, Esc만 트리거로. spec 9절)
+    expect(document.activeElement.id).not.toBe('trigger')
   })
 })
 
@@ -104,7 +106,10 @@ describe('BasePopover 좁은 화면 (WP-12a AC10)', () => {
     mountPopover()
     await open()
     const classes = panel().className.split(/\s+/)
-    expect(classes).toEqual(expect.arrayContaining(['[&_a]:min-h-11', '[&_button]:min-h-11']))
+    // 인라인 <a>에는 min-height가 먹지 않으므로 inline-flex로 바꿔야 44px이 된다 (PR 리뷰)
+    expect(classes).toEqual(
+      expect.arrayContaining(['[&_a]:inline-flex', '[&_a]:min-h-11', '[&_button]:min-h-11']),
+    )
     const close = [...panel().querySelectorAll('button')].find(
       (b) => b.textContent.trim() === '닫기',
     )

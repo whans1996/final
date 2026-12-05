@@ -88,12 +88,13 @@ describe('BaseButton (F-29a AC7)', () => {
     expect(wrapper.html()).not.toContain('animate-spin')
     const label = wrapper.find('[data-loading-label]')
     expect(label.text()).toBe('처리 중…')
-    // 글자를 겹쳐 그려 버튼 폭은 원래 글자 폭 그대로다
-    expect(label.classes()).toEqual(expect.arrayContaining(['absolute', 'inset-0']))
+    // 두 글자를 grid 같은 칸에 쌓아 폭은 둘 중 긴 쪽 (짧은 "삭제"가 "처리 중…"으로 바뀌어도 넘치지 않음, PR 리뷰)
     const content = wrapper.find('[data-content]')
     expect(content.text()).toBe('저장')
-    expect(content.classes()).toContain('invisible')
-    expect(wrapper.find('button').classes()).toContain('relative')
+    expect(content.classes()).toEqual(expect.arrayContaining(['invisible', '[grid-area:1/1]']))
+    expect(label.classes()).toContain('[grid-area:1/1]')
+    expect(label.element.parentElement).toBe(content.element.parentElement)
+    expect(label.element.parentElement.classList.contains('grid')).toBe(true)
   })
 
   it('AC19 loadingLabel로 바뀌는 글자를 정한다', () => {
