@@ -132,7 +132,7 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 - [x] AC별 실패 테스트 작성 (red 확인)
 - [x] FE 구현 (green)
 - [x] `frontend/CLAUDE.md` 금지 목록·부품 사용법 (AC22)
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크. 12-05 문제 0건, `/community/write` 머물기·떠나기 확인)
 - [ ] reviewer 지적 사항 반영
 - [x] 산출물 반영 (화면 설계서 2-1절 공통 부품, SC-16 떠나기 경고. 스크린샷은 ui-verifier 뒤)
 - [ ] PR 본문 `Roadmap: WP-12a`, `Closes #385`, 공통·A 파일 @whans1996 멘션
