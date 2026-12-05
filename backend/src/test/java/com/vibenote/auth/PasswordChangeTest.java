@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.common.security.JwtTokenProvider;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -16,6 +19,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** WP-3 비밀번호 변경·모든 기기 로그아웃 (docs/specs/WP-3-account-notice.md AC17·AC18). */
 @TestPropertySource(properties = "app.demo.emails=demo@vibe.dev")
@@ -23,6 +30,65 @@ class PasswordChangeTest extends AuthTestSupport {
 
     @Autowired JwtTokenProvider tokenProvider;
     @Autowired PasswordEncoder passwordEncoder;
+    @Autowired PlatformTransactionManager txManager;
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void AC17_비밀번호_변경과_옛_비밀번호_로그인이_겹치면_로그인은_실패하고_세션이_남지_않는다() throws Exception {
+        String email = "pw-race@example.com";
+        long id = createUser(email, "비번경쟁");
+        String newHash = passwordEncoder.encode("newPass99");
+        CountDownLatch locked = new CountDownLatch(1);
+        try {
+            // T1: 비밀번호 변경처럼 회원 행을 잠그고, 로그인이 옛 해시로 확인을 마칠 시간을 준 뒤 해시를 바꾸고 모든 세션을 지운다 (Codex 리뷰)
+            CompletableFuture<Void> change =
+                    CompletableFuture.runAsync(
+                            () ->
+                                    new TransactionTemplate(txManager)
+                                            .executeWithoutResult(
+                                                    s -> {
+                                                        jdbc.queryForList(
+                                                                "SELECT id FROM users WHERE id = ?"
+                                                                        + " FOR UPDATE",
+                                                                id);
+                                                        locked.countDown();
+                                                        pause(800);
+                                                        jdbc.update(
+                                                                "UPDATE users SET password_hash"
+                                                                        + " = ? WHERE id = ?",
+                                                                newHash,
+                                                                id);
+                                                        jdbc.update(
+                                                                "DELETE FROM refresh_tokens"
+                                                                        + " WHERE user_id = ?",
+                                                                id);
+                                                    }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+
+            int status = login(email, PASSWORD).andReturn().getResponse().getStatus();
+            change.get(30, TimeUnit.SECONDS);
+
+            assertThat(status).isEqualTo(401);
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT COUNT(*) FROM refresh_tokens WHERE user_id = ?",
+                                    Integer.class,
+                                    id))
+                    .isZero();
+        } finally {
+            jdbc.update("DELETE FROM refresh_tokens WHERE user_id = ?", id);
+            jdbc.update("DELETE FROM users WHERE id = ?", id);
+        }
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
 
     String bearer(long id) {
         return "Bearer " + tokenProvider.createAccessToken(id, "USER");

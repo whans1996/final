@@ -57,7 +57,9 @@ public class UserWithdrawalService {
      */
     @Transactional
     public void withdraw(long userId, String password) {
-        User user = userService.getActiveMember(userId);
+        // 잠금 읽기로 시작해 REPEATABLE READ 스냅샷이 회원 잠금 뒤에 잡히게 한다. 일반 SELECT로 시작하면 회원을 잠근 채 만든 팀(팀 만들기·가입)을
+        // 뒤의 팀 목록 조회가 못 보고 멤버 행만 지워 팀장 없는 팀이 남는다 (WP-3 Codex 리뷰, TeamService.join Javadoc)
+        User user = userService.lockActiveMember(userId);
         if (demoProperties.isDemoAccount(user.getEmail())) {
             throw new BusinessException(ErrorCode.USER_003);
         }

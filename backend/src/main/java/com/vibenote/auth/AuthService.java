@@ -77,10 +77,15 @@ public class AuthService {
         }
     }
 
-    /** 이메일 없음·비밀번호 불일치·탈퇴 회원을 구분하지 않고 AUTH_001. */
+    /**
+     * 이메일 없음·비밀번호 불일치·탈퇴 회원을 구분하지 않고 AUTH_001.
+     *
+     * <p>비밀번호를 확인한 뒤 회원 행을 공유 잠금으로 다시 읽어 해시가 그대로인지 본다. 비밀번호 변경(배타 잠금)이 그 사이 커밋됐으면 옛 비밀번호로 새 세션을 만들지
+     * 않고, 잠금을 쥔 동안 발급하면 뒤이은 변경이 이 세션도 지운다 (WP-3 AC17, Codex 리뷰).
+     */
     @Transactional
     public IssuedTokens login(LoginRequest request) {
-        User user =
+        User checked =
                 userService
                         .findByEmail(request.email())
                         .filter(User::isActive)
@@ -88,6 +93,12 @@ public class AuthService {
                                 u ->
                                         passwordEncoder.matches(
                                                 request.password(), u.getPasswordHash()))
+                        .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_001));
+        User user =
+                userService
+                        .findByIdForShare(checked.getId())
+                        .filter(User::isActive)
+                        .filter(u -> u.getPasswordHash().equals(checked.getPasswordHash()))
                         .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_001));
         return issue(user, ErrorCode.AUTH_001, newFamily());
     }

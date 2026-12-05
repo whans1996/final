@@ -72,12 +72,22 @@
         UPDATE teams SET invite_code = #{inviteCode}, invite_code_expires_at = #{expiresAt} WHERE id = #{teamId}
     </update>
 
-    <!-- 팀장이 떠날 때 넘겨받을 회원: 가장 먼저 가입한 팀원, 같으면 회원 ID 작은 쪽 (WP-3 AC13) -->
-    <select id="findNextOwnerId" resultType="java.lang.Long">
+    <!-- 팀장이 떠날 때 넘겨받을 회원: 가장 먼저 가입한 팀원, 같으면 회원 ID 작은 쪽 (WP-3 AC13).
+         findNextOwnerId는 팀 상세 표시용(읽기 전용 트랜잭션이라 잠금 읽기를 MySQL이 거부한다, Codex 리뷰),
+         lockNextOwnerId는 실제 위임용 잠금 읽기 -->
+    <sql id="nextOwner">
         SELECT user_id FROM team_members
         WHERE team_id = #{teamId} AND user_id &lt;&gt; #{ownerId}
         ORDER BY joined_at ASC, user_id ASC
         LIMIT 1
+    </sql>
+
+    <select id="findNextOwnerId" resultType="java.lang.Long">
+        <include refid="nextOwner"/>
+    </select>
+
+    <select id="lockNextOwnerId" resultType="java.lang.Long">
+        <include refid="nextOwner"/>
         FOR UPDATE
     </select>
 

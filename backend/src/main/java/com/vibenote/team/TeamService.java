@@ -277,7 +277,7 @@ public class TeamService {
      */
     private boolean handOverOrDelete(long teamId, long ownerId) {
         for (int i = 0; i <= MAX_MEMBERS; i++) {
-            Long next = teamMapper.findNextOwnerId(teamId, ownerId);
+            Long next = teamMapper.lockNextOwnerId(teamId, ownerId);
             if (next == null) {
                 teamMapper.deleteTeam(teamId);
                 return false;

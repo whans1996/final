@@ -2,8 +2,11 @@ package com.vibenote.team;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
@@ -11,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,11 +34,18 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
 
     @Autowired PlatformTransactionManager txManager;
     @Autowired TeamService teamService;
+    @Autowired PasswordEncoder passwordEncoder;
+
+    /** 탈퇴하면 이메일이 가려져 이름으로 못 찾으므로 id로 지운다. */
+    final List<Long> withdrawn = new ArrayList<>();
 
     @AfterEach
     void cleanUp() {
         jdbc.update("DELETE FROM teams WHERE name LIKE 'wp3c-%'");
         jdbc.update("DELETE FROM users WHERE email LIKE 'wp3c%@f20.test'");
+        for (long id : withdrawn) {
+            jdbc.update("DELETE FROM users WHERE id = ?", id);
+        }
     }
 
     List<Long> owners(long teamId) {
@@ -158,6 +169,41 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
                                 team,
                                 owner))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void AC15_팀장의_팀_상세는_읽기_전용_트랜잭션에서도_다음_팀장을_보인다() throws Exception {
+        // 테스트 트랜잭션이 없어야 getDetail의 readOnly가 MySQL까지 간다 (Codex 리뷰: 잠금 읽기를 쓰면 거부되어 500)
+        long a = insertUser("wp3ca");
+        long b = insertUser("wp3cb");
+        long team = insertTeam(a, "wp3c-팀", "WP3C0004", BASE);
+        addMember(team, b, BASE.plusMinutes(1));
+
+        perform(get("/api/teams/{id}", team), a)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nextOwnerId").value(b));
+    }
+
+    @Test
+    void AC14_팀을_만드는_중에_탈퇴해도_그_팀이_팀장_없이_남지_않는다() throws Exception {
+        long a = insertUser("wp3ca");
+        jdbc.update(
+                "UPDATE users SET password_hash = ? WHERE id = ?",
+                passwordEncoder.encode("vibe1234"),
+                a);
+        withdrawn.add(a);
+        long[] team = new long[1];
+
+        // T1: 팀 만들기처럼 회원 행을 잠근 채, 탈퇴 요청이 시작한 뒤 팀과 OWNER 멤버 행을 넣고 커밋한다.
+        // 탈퇴가 잠금 전에 스냅샷을 잡으면 이 팀을 못 보고 멤버 행만 지워 owner_id가 탈퇴 회원인 팀이 남는다 (Codex 리뷰)
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", a),
+                s -> team[0] = insertTeam(a, "wp3c-새팀", "WP3C0005", BASE),
+                () ->
+                        perform(delete("/api/users/me"), a, "{\"password\":\"vibe1234\"}")
+                                .andExpect(status().isNoContent()));
+
+        assertThat(count("SELECT COUNT(*) FROM teams WHERE id = ?", team[0])).isZero();
     }
 
     // ── 두 트랜잭션을 겹치게 실행한다 ──

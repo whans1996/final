@@ -72,10 +72,13 @@ public interface TeamMapper {
             @Param("expiresAt") LocalDateTime expiresAt);
 
     /**
-     * 팀장이 떠나면 팀장이 될 회원 (가장 먼저 가입한 팀원, 같으면 ID 작은 쪽). 혼자면 null (WP-3 AC13·AC15). 잠금 읽기라 먼저 떠난 팀원을 고르지
-     * 않는다.
+     * 팀장이 떠나면 팀장이 될 회원 (가장 먼저 가입한 팀원, 같으면 ID 작은 쪽). 혼자면 null (WP-3 AC15). 잠그지 않는다: 팀 상세 표시용 (읽기 전용
+     * 트랜잭션).
      */
     Long findNextOwnerId(@Param("teamId") long teamId, @Param("ownerId") long ownerId);
+
+    /** {@link #findNextOwnerId}의 잠금 읽기 (WP-3 AC13 위임). 먼저 떠난 팀원을 고르지 않는다. */
+    Long lockNextOwnerId(@Param("teamId") long teamId, @Param("ownerId") long ownerId);
 
     int updateRole(
             @Param("teamId") long teamId,
