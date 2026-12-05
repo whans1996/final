@@ -189,14 +189,17 @@ public class UserService {
     }
 
     /**
-     * 보낸 필드만 바꾼다 (null은 SQL이 건드리지 않아 동시에 온 다른 필드 수정을 덮어쓰지 않는다. bio ''는 지움). 다른 회원의 닉네임이면 USER_409
-     * (details.nickname).
+     * 보낸 필드만 바꾼다 (null은 SQL이 건드리지 않아 동시에 온 다른 필드 수정을 덮어쓰지 않는다. bio·desiredJob ''는 지움). 다른 회원의 닉네임이면
+     * USER_409 (details.nickname).
      */
     @Transactional
     public MyProfileResponse updateMe(long userId, UpdateProfileRequest request) {
         getActiveMember(userId);
         String nickname = request.nickname();
-        if (nickname == null && request.bio() == null && request.levelValue() == null) {
+        if (nickname == null
+                && request.bio() == null
+                && request.levelValue() == null
+                && request.desiredJob() == null) {
             return getMe(userId);
         }
         if (nickname != null && userMapper.existsByNicknameExceptId(nickname, userId)) {
@@ -205,7 +208,12 @@ public class UserService {
         int updated;
         try {
             updated =
-                    userMapper.updateProfile(userId, nickname, request.bio(), request.levelValue());
+                    userMapper.updateProfile(
+                            userId,
+                            nickname,
+                            request.bio(),
+                            request.levelValue(),
+                            request.desiredJob());
         } catch (DuplicateKeyException e) {
             // 중복 확인과 저장 사이에 다른 회원이 같은 닉네임을 가져간 경우 (바꾸는 UNIQUE 컬럼은 닉네임뿐이다)
             throw new BusinessException(ErrorCode.USER_409, Map.of("nickname", NICKNAME_TAKEN));

@@ -1,0 +1,35 @@
+package com.vibenote.job;
+
+import java.util.List;
+
+/**
+ * 직무 하나의 정의 ({@code job-roles.json} 한 행). 직무 능력단위 M(J) = {@code subClass}의 능력단위 전부(본선) + {@code
+ * related}(환승역, 0~3개).
+ *
+ * @param searchQuery 고용24 채용 검색어 (H5)
+ * @param work24JobsCd 고용24 공채속보 직종코드 (H5). 비어 있으면 직종으로 거르지 않는다
+ */
+public record JobDefinition(
+        JobRole role,
+        String name,
+        String subClass,
+        String description,
+        List<String> related,
+        String searchQuery,
+        List<String> work24JobsCd) {
+
+    public JobDefinition {
+        related = List.copyOf(related);
+        work24JobsCd = List.copyOf(work24JobsCd);
+    }
+
+    /** 이 능력단위가 M(J)에 드는가 (본선이거나 환승역). */
+    public boolean covers(String code, String unitSubClass) {
+        return subClass.equals(unitSubClass) || related.contains(code);
+    }
+
+    /** 환승역인가 (다른 세분류에서 붙인 능력단위). */
+    public boolean isRelated(String code, String unitSubClass) {
+        return !subClass.equals(unitSubClass) && related.contains(code);
+    }
+}

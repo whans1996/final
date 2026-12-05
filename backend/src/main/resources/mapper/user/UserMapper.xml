@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.vibenote.user.UserMapper">
 
-    <sql id="columns">id, email, password_hash, nickname, bio, level, role, status, created_at</sql>
+    <sql id="columns">id, email, password_hash, nickname, bio, level, desired_job, role, status, created_at</sql>
 
     <!-- collation utf8mb4_0900_ai_ci라 대소문자를 구분하지 않는다 (UNIQUE 키와 같은 기준) -->
     <select id="existsByEmail" resultType="boolean">
@@ -47,6 +47,7 @@
             <if test="nickname != null">nickname = #{nickname},</if>
             <if test="bio != null">bio = NULLIF(#{bio}, ''),</if>
             <if test="level != null">level = #{level},</if>
+            <if test="desiredJob != null">desired_job = NULLIF(#{desiredJob}, ''),</if>
         </set>
         WHERE id = #{id} AND status = 'ACTIVE'
     </update>
@@ -62,6 +63,7 @@
             email = CONCAT('withdrawn:', id),
             nickname = CONCAT('#탈퇴', id),
             bio = NULL,
+            desired_job = NULL,
             password_hash = '!WITHDRAWN'
         WHERE id = #{id} AND status = 'ACTIVE'
     </update>
