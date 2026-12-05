@@ -3,28 +3,25 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-05 22:54 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-3-account-notice
+갱신: 2026-12-05 23:44 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-8-job
 
 ## 현재 기능
 
-**WP-3 계정·고지** (#360) · 브랜치 `feature/WP-3-account-notice` · spec **DONE (PR #393)** · **머지 대기 (사람)**
+**WP-8 직무** (#362) · 브랜치 `feature/WP-8-job` · spec `docs/specs/WP-8-job.md` **APPROVED** (12-05, `/implement WP-8 머지전까지` 지시) · 로드맵 12/06 · Opus/high
 
 ## 진행
-- ✅ PR #393: 구현·리뷰 반영·스크린샷·develop(WP-12a) 병합. Codex ✅ d7d405c (재리뷰 2회: P1 3건 2c9b1ce, P2 2건 d7d405c, 모두 실패 테스트로 재현 후 수정)
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 WP-3 12/05, 넘겨주기 A→B 12/05(#394), 뒤 항목 당김 WP-8 12/06·WP-7 12/07~08·WP-10 12/09·WP-9 12/10~11 (결정로그 12-05)
-- 이슈: handoff #394(B), follow-up #391(배포 Ollama, O-1a), #395(팀 상세 확인창 → ConfirmDialog, A)
-- CI: d7d405c Backend job이 12초 만에 Gradle 단계 실패(코드 무관 추정) → 재실행. 완료 표시 push 뒤 CI 초록 확인
+- ✅ spec 승인 커밋 (결정로그·기획서·로드맵·확장계획 같이)
+- ⏳ 이번 세션 목표: AC1~AC26 전부 → PR → CI·Codex COMPLETE (머지는 사람)
 
 ## 바로 다음 할 일
-1. CI 초록 확인 (`gh pr checks 393`). 빨강이면 `gh run view <id> --log-failed`로 원인 확인
-2. 사람이 GitHub에서 PR #393 머지 (상대 PR이 먼저 머지되면 `git merge origin/develop` → push → CI 초록 다시)
-3. 머지 뒤 `/pickup` → #360 닫힘 확인 → 다음 항목 **WP-8 직무** (12/06, `/spec WP-8`)
+1. 첫 커밋: `data/datasets.json` DS-11(runtime)·`docs/산출물/09-데이터셋.md`, `V39__desired_job.sql`, `backend/src/main/resources/ncs/job-roles.json`
+2. AC1 `job/JobControllerTest` red → `GET /api/jobs` (공개 GET, `PUBLIC_GET_PATHS`)
 
 ## 막힌 점 / 결정 필요
-- 없음
+- 사람: `~/.vibenote/.env`에 `WORK24_RECRUIT_AUTH_KEY` 넣고 로컬에서 공채속보 확인 (키는 채팅·커밋 금지)
 
 ## 주의
 - Python으로 파일을 쓸 때 `newline=''` 필수
-- 로컬 BE(`.harness/logs/bootrun-wp3.log`)·FE dev 서버 떠 있음. 로컬 DB에 점검용 계정(wp3s*)·팀 남음
-- 레인 wp4(WP-4 분석 요청·진행) 동시 진행 중. 그 작업 트리·NOW는 건드리지 않는다
-- 📥 EV-2 v2 점수(B→A) 프롬프트 개선 검토: EV-3(12/15~16)에서. GMS 키 12/09 만료
+- 레인 wp4(WP-4) 동시 진행 중. WP-8 FE가 분석 워크스페이스 개요·개념·파일 탭을 고쳐 겹칠 수 있다
+- 공통 파일(MySettingsView·PUBLIC_GET_PATHS·ErrorCode) → PR에서 @JoonseobKim 멘션
+- WP-8 FE는 v2 토큰·WP-12a 부품으로 (handoff #389·#392)
