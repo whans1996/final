@@ -1,26 +1,31 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-05 21:01 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/UV-1-ui-v2-tokens
+갱신: 2026-12-05 22:08 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12a-common-parts
 
 ## 현재 기능
 
-**UV-1 UI v2 토큰 교체** · 브랜치 `feature/UV-1-ui-v2-tokens` · spec `docs/specs/UV-1-ui-v2-tokens.md` **DONE (PR #388)** · 로드맵 12/05~12/05 (하루 당김), B→A 넘겨주기 12/05 `handoff` #389
-(EV-3는 `feature/EV-3-v3-eval`에 AC1~AC3 끝나 push됨, AC4는 12/14 동결 뒤. 그 브랜치 NOW에 상세)
+**WP-12a 공통 부품·확인창·떠나기 경고** · spec `docs/specs/WP-12a-common-parts.md` **APPROVED** (12-05 김준섭) · 로드맵 12/05~12/07, B→A 넘겨주기 12/07 · Opus/high
+(12-05 WP-12를 WP-12a/WP-12b로 나눔, 기획서 7.8절 37. EV-3는 `feature/EV-3-v3-eval`에 AC1~AC3, AC4는 12/14 동결 뒤)
 
 ## 진행
-- ✅ AC1~AC10, reviewer 반드시 1 + 권장 3 반영 (7707121)
-- ✅ PR #388: CI 초록(BE는 변경 없어 건너뜀), Codex ✅ eefa993 (재리뷰 0회)
-- ✅ 완료 표시: spec DONE, 로드맵·WBS·간트 UV-1 12/05, 넘겨주는 시점 12/06 → 12/05, 결정로그·기획서 7.8절 36, A에게 `handoff` #389
+- ✅ AC1~AC24 전부 green (필수 22 + 나중 2). FE 테스트 전체·린트·빌드 통과
+- ✅ 새 부품 9개·`useHotkeys`·`useLeaveGuard`·`hl-sweep`, `PostWriteView` 떠나기 경고, AC24 `ChallengeJoinPanel`·`AdminChallengeListView` → ConfirmDialog
+- ✅ AC22 `frontend/CLAUDE.md` 금지 목록·쓰는 법, 화면 설계서 2-1절·SC-13·SC-16·관리자 챌린지 반영
+- ✅ ui-verifier 문제 0건 (스크린샷 `docs/산출물/screens/WP-12a-*.png` 6장, 커밋 cbdfe4c, 아직 push 안 함)
+- ✅ `/pr-review`: verify all 통과(알려진 ProdProfileApiTest만), reviewer 반드시 3(useHotkeys 겹침·시트 링크 44px·BaseKbd 접근 이름)·권장 8 반영
+- 🔨 PR 만들기: 설명 `.harness/pr-WP-12a.md`(스크린샷 자리 `SCREENSHOTS_PLACEHOLDER`)
 
 ## 바로 다음 할 일
-1. **사람이 GitHub에서 PR #388 머지** (CI 초록 + Codex ✅). 머지 전 상대 PR이 develop에 먼저 들어가면 `git merge origin/develop` → push(아래 TMPDIR)로 CI 재확인
-2. 머지 뒤 `/clear` → `/pickup`: 다음 항목 WP-12 셸·화면 개편(12/05~12/10) `/spec WP-12`. WP-12 spec에 넣을 것: `bg-surface` 칩이 `bg-bg` 상자 안에서 바탕이 사라짐(PostAttachment 언어·수준 칩), `shadow-2` 잉크 선 + `border` 이중선(UserMenu·ConfirmDialog), 배지 모양·상태 색
+1. (끝남) 리뷰 반영 커밋 `fix(WP-12a): … (리뷰)`
+2. push → `node scripts/pr-screens.mjs`로 스크린샷 Markdown을 만들어 `.harness/pr-WP-12a.md`의 `SCREENSHOTS_PLACEHOLDER` 자리에 넣고 `node scripts/roadmap.mjs --check-body .harness/pr-WP-12a.md`
+3. 사용자 확인 뒤 `gh pr create --base develop --title "feat(WP-12a): 공통 부품·확인창·떠나기 경고" --body-file .harness/pr-WP-12a.md` → `gh pr checks` → Codex 루프(`node scripts/codex-review.mjs <PR> --request --wait --status`, 백그라운드)
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- push: 이 맥에서 NOW가 바뀐 push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())") git push` (하네스 레인 테스트가 /var → /private/var 링크로 실패, 하네스는 A 영역)
-- verify all: BE `ProdProfileApiTest` AC2가 이 PC에서만 실패 (`application.yml`이 `~/.vibenote/.env`를 읽어 ADMIN_BOOTSTRAP_EMAIL이 prod 테스트에 들어감). A 테스트의 환경 의존
-- EV-3: NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다. 과금 LLM 호출은 사용자 승인 뒤에만
+- push: 이 맥에서 NOW가 바뀐 push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())") git push`. push 검증 중에는 작업 트리를 고치지 않는다 (작업 트리를 검사한다)
+- verify all: BE `ProdProfileApiTest` AC2가 이 PC에서만 실패 (`~/.vibenote/.env`의 ADMIN_BOOTSTRAP_EMAIL). A 테스트의 환경 의존
+- WP-12a PR 본문: `Roadmap: WP-12a`, `Closes #385`, 공통·A 파일 @whans1996 멘션 — A 파일 `AnalysisChangesTab`(Sparkles→Link2)·`ChallengeJoinPanel`·`AdminChallengeListView`(N16), 공통 `BaseButton`·`AsyncState`·`BaseBadge`·`BaseTabs`·`ConfirmDialog`·`UserMenu`·`NotificationBell`·main.css·새 common 부품·composable·`sourceScan.js`·`uiBans.spec.js`. BaseBadge가 잉크 선으로 바뀌어 A 화면 상태 배지 색이 사라짐(글자로 상태를 말하는지 확인함)
+- EV-3: NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다

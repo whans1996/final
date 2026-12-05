@@ -250,3 +250,64 @@
     color: revert;
   }
 }
+
+/*
+ * 움직임 (WP-12a, 확장 계획 2부 "움직임"). 넣는 것은 두 가지뿐이고 동작 줄이기면 최종 상태로 바로 보인다.
+ * - 움직임 1 (StepRail): 지나온 선이 왼→오로 0.2초 칠해지고(motion-rail-fill) 새 정거장 ■가 0.75→1배로 커진다(motion-rail-pop)
+ * - 움직임 2 (형광펜 칠하기 hl-sweep): 코드 줄 강조 바탕(highlight-line)이 왼→오로 0.25초 칠해진다. 줄마다
+ *   :style="{ '--hl-delay': `${i * 0.08}s` }"로 0.08초씩 늦춘다. 바탕색 클래스(bg-highlight-line) 대신 붙인다 (A WP-5 워크스페이스)
+ * 넣지 않는 것: 스피너·깜빡이·튀기·들어 올림·발광·그라데이션 글자 (uiBans.spec.js, frontend/CLAUDE.md "금지 목록")
+ */
+@keyframes vn-rail-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes vn-rail-pop {
+  from {
+    transform: scale(0.75);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes vn-hl-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@layer components {
+  .motion-rail-fill {
+    transform-origin: left;
+    animation: vn-rail-fill 0.2s ease-out both;
+  }
+
+  .motion-rail-pop {
+    animation: vn-rail-pop 0.24s ease-out both;
+  }
+
+  .hl-sweep {
+    background-image: linear-gradient(var(--color-highlight-line), var(--color-highlight-line));
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    animation: vn-hl-sweep 0.25s ease-out var(--hl-delay, 0s) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hl-sweep,
+    .motion-rail-fill,
+    .motion-rail-pop {
+      animation: none;
+      background-size: 100% 100%;
+    }
+  }
+}

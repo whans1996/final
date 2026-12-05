@@ -3,7 +3,7 @@
 // 새·바뀐 파일을 누르면 파일 탭으로, 새 개념 카드를 누르면 카드 상세(/concepts/{id})로 간다. 지워진 파일은 접어 둔다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FileCode, Sparkles } from 'lucide-vue-next'
+import { FileCode, Link2 } from 'lucide-vue-next'
 import { fetchAnalysisChanges } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -129,7 +129,8 @@ const nothingChanged = computed(
 
       <section aria-labelledby="changes-concepts" class="min-w-0">
         <h3 id="changes-concepts" class="mb-3 flex items-center gap-2 text-base">
-          <Sparkles class="size-4 text-text-muted" aria-hidden="true" />
+          <!-- 반짝이 아이콘 대신 연결 (WP-12a AC21 금지 목록) -->
+          <Link2 class="size-4 text-text-muted" aria-hidden="true" />
           이번 버전에서 새로 연결된 개념
         </h3>
         <p
