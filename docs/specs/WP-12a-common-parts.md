@@ -127,7 +127,7 @@ UI v2 토큰(UV-1)만으로는 화면 구조가 그대로다. A의 화면 WP(WP-
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/WP-12a-common-parts`
+- [x] 브랜치 `feature/WP-12a-common-parts`
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] FE 구현 (green)
 - [ ] `frontend/CLAUDE.md` 금지 목록·부품 사용법 (AC22)

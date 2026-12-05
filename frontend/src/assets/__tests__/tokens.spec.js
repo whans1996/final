@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { sources, stringsIn, stripComments } from '@/__tests__/sourceScan.js'
 
 // 토큰 표가 main.css에 그대로 들어 있는지, 기존 변수가 별칭으로 남았는지 본다 (F-29a AC2·AC13).
 // 값은 12-05 UV-1 v2(종이·잉크·형광펜)로 바꿨다. 정본은 docs/specs/UV-1-ui-v2-tokens.md 5.2·5.3절
@@ -186,38 +187,8 @@ describe('디자인 토큰 (F-29a, UV-1 v2 값)', () => {
 
 // ── 소스 검사 (UV-1 AC6~AC9). 테스트·main.css는 빼고 src의 .vue·.js를 읽는다 ──
 
-/** src 아래 .vue·.js (테스트 폴더 제외) → { 상대 경로: 주석을 지운 내용 } */
-function sources() {
-  const out = {}
-  const walk = (dir) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name)
-      if (statSync(path).isDirectory()) {
-        if (name !== '__tests__') walk(path)
-      } else if (/\.(vue|js)$/.test(name)) {
-        out[relative(resolve('src'), path).replaceAll('\\', '/')] = stripComments(
-          readFileSync(path, 'utf8'),
-        )
-      }
-    }
-  }
-  walk(resolve('src'))
-  return out
-}
-
-// 주석의 이슈 번호(#211·#250 …)가 색 리터럴로 잡히지 않게 주석을 지운다.
-// 문자열과 주석을 한 번에 훑어 문자열 안의 `//`(URL)·`/*`(`routes/*.js`·`image/*`)는 주석으로 보지 않는다 (PR 리뷰)
-const STRING_OR_COMMENT =
-  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|\/\/.*$/gm
-function stripComments(text) {
-  return text.replace(STRING_OR_COMMENT, (match, str) => str ?? '')
-}
-
-/** 따옴표·백틱 문자열 하나하나 (class 문자열 단위로 본다) */
-function stringsIn(text) {
-  return [...text.matchAll(/(["'`])((?:(?!\1)[^\n\\]|\\.)*)\1/g)].map((m) => m[2])
-}
-
+// sources()·stripComments()·stringsIn()은 src/__tests__/sourceScan.js (WP-12a uiBans.spec.js와 같이 쓴다).
+// 주석의 이슈 번호(#211·#250 …)가 색 리터럴로 잡히지 않게 주석을 지운 내용을 읽는다
 const SRC = sources()
 // 변형 접두사(dark:·hover:·aria-selected:·data-[state=active]:)와 그라디언트(from·via·to)·투명도(/50)까지 형광펜 바탕으로 본다.
 // bg-highlight-line(코드 줄)은 구문 색 글자를 그대로 쓰므로 뺀다

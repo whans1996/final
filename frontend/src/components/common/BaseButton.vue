@@ -1,5 +1,6 @@
 <script setup>
 // 공통 버튼 (F-29a AC7). to를 주면 RouterLink로 그린다. loading·disabled면 click을 내보내지 않는다.
+// loading은 스피너 없이 글자만 loadingLabel로 바꾼다 (WP-12a AC19): 원래 글자는 invisible로 자리를 지키고 그 위에 겹쳐 그려 폭이 그대로다.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -12,6 +13,7 @@ const props = defineProps({
   size: { type: String, default: 'md', validator: (v) => ['sm', 'md'].includes(v) },
   type: { type: String, default: 'button' },
   loading: { type: Boolean, default: false },
+  loadingLabel: { type: String, default: '처리 중…' },
   disabled: { type: Boolean, default: false },
   to: { type: [String, Object], default: null },
 })
@@ -31,7 +33,7 @@ const SIZES = {
 }
 
 const classes = computed(() => [
-  'inline-flex items-center justify-center gap-2 rounded-sm font-semibold no-underline',
+  'relative inline-flex items-center justify-center gap-2 rounded-sm font-semibold no-underline',
   'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   'disabled:cursor-not-allowed disabled:opacity-50',
   VARIANTS[props.variant],
@@ -67,11 +69,18 @@ function onClick(event) {
     @click="onClick"
   >
     <span
+      data-content
+      class="inline-flex items-center justify-center gap-2"
+      :class="{ invisible: loading }"
+    >
+      <slot />
+    </span>
+    <span
       v-if="loading"
-      data-spinner
-      aria-hidden="true"
-      class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-    />
-    <slot />
+      data-loading-label
+      class="absolute inset-0 flex items-center justify-center whitespace-nowrap"
+    >
+      {{ loadingLabel }}
+    </span>
   </button>
 </template>

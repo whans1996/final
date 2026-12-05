@@ -1,6 +1,6 @@
 <script setup>
 // 닉네임 메뉴 (F-29b AC11). Reka UI DropdownMenu가 키보드 이동·Esc·바깥 클릭·포커스 되돌리기를 맡는다.
-// auth.user가 아직 없으면(세션 복원 중) 닉네임 자리만 둔다 (5.2 상태별 UI).
+// auth.user가 아직 없으면(세션 복원 중) 닉네임 자리에 "불러오는 중" 글자만 둔다 (5.2 상태별 UI, 깜빡이 없이 WP-12a AC21).
 import { RouterLink } from 'vue-router'
 import { ChevronDown, LogOut, Settings, Shield, User } from 'lucide-vue-next'
 import {
@@ -25,9 +25,10 @@ const item =
   <span
     v-if="!auth.user"
     data-testid="user-menu-placeholder"
-    class="h-9 w-20 shrink-0 animate-pulse rounded-sm bg-surface-raised"
+    class="flex h-9 w-20 shrink-0 items-center px-2 text-sm text-text-muted"
     aria-hidden="true"
-  />
+    >불러오는 중</span
+  >
   <DropdownMenuRoot v-else :modal="false">
     <DropdownMenuTrigger
       class="flex h-9 max-w-40 shrink-0 items-center gap-1 rounded-sm px-2 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
