@@ -22,6 +22,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @TestPropertySource(properties = "rate-limit.auth.enabled=true")
 class AuthRateLimitFilterTest extends IntegrationTestBase {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    com.vibenote.common.security.JwtTokenProvider tokenProvider;
+
     private MockHttpServletRequestBuilder login(String ip) throws Exception {
         return post("/api/auth/login")
                 .with(
@@ -51,6 +54,37 @@ class AuthRateLimitFilterTest extends IntegrationTestBase {
 
         // 다른 IP는 영향받지 않는다
         mockMvc.perform(login("198.51.100.18")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void WP3_AC19_같은_IP의_비밀번호_변경은_10분에_5회까지이고_6번째는_429다() throws Exception {
+        String ip = "198.51.100.19";
+        String body =
+                objectMapper.writeValueAsString(
+                        Map.of("currentPassword", "wrong-pw1", "newPassword", "newVibe5678"));
+        // 인증 필터 뒤에서 세므로 토큰을 보낸다 (훔친 Access 토큰으로 현재 비밀번호를 맞혀 보는 경우를 막는다). 없는 회원이라 429 전에는 401이다
+        String token = "Bearer " + tokenProvider.createAccessToken(1_999_999_999L, "USER");
+        int limited = 0;
+        for (int i = 0; i < 6; i++) {
+            int status =
+                    mockMvc.perform(
+                                    post("/api/auth/password")
+                                            .header("Authorization", token)
+                                            .with(
+                                                    req -> {
+                                                        req.setRemoteAddr(ip);
+                                                        return req;
+                                                    })
+                                            .contentType(MediaType.APPLICATION_JSON)
+                                            .content(body))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
+            if (status == 429) {
+                limited++;
+            }
+        }
+        org.assertj.core.api.Assertions.assertThat(limited).isEqualTo(1);
     }
 
     @Test

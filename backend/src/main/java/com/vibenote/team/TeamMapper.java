@@ -62,16 +62,29 @@ public interface TeamMapper {
             @Param("name") String name,
             @Param("description") String description);
 
-    /** 코드가 이미 있으면 uk_teams_invite_code 위반(DuplicateKeyException). */
-    void updateInviteCode(@Param("teamId") long teamId, @Param("inviteCode") String inviteCode);
+    /** 코드가 이미 있으면 uk_teams_invite_code 위반(DuplicateKeyException). 만료 시각도 함께 바꾼다 (WP-3 AC25). */
+    void updateInviteCode(
+            @Param("teamId") long teamId,
+            @Param("inviteCode") String inviteCode,
+            @Param("expiresAt") LocalDateTime expiresAt);
+
+    /** 팀장이 떠나면 팀장이 될 회원 (가장 먼저 가입한 팀원, 같으면 ID 작은 쪽). 혼자면 null (WP-3 AC13·AC15). */
+    Long findNextOwnerId(@Param("teamId") long teamId, @Param("ownerId") long ownerId);
+
+    void updateRole(
+            @Param("teamId") long teamId,
+            @Param("userId") long userId,
+            @Param("role") TeamRole role);
+
+    void updateOwner(@Param("teamId") long teamId, @Param("ownerId") long ownerId);
+
+    /** 그 회원이 팀장인 팀 id를 배타 잠금으로 읽는다 (탈퇴 위임, WP-3 AC14). */
+    List<Long> lockTeamIdsOwnedBy(long userId);
 
     int deleteMember(@Param("teamId") long teamId, @Param("userId") long userId);
 
     /** team_members는 FK CASCADE로 함께 지워진다. */
     void deleteTeam(long teamId);
-
-    /** 그 회원이 팀장인 팀을 지운다 (멤버 행은 CASCADE). */
-    void deleteTeamsOwnedBy(long userId);
 
     /** 그 회원의 남은 멤버 행을 지운다. */
     void deleteMembershipsOf(long userId);

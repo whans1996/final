@@ -7,8 +7,8 @@
       로그인·재발급이 회원을 읽은 뒤 탈퇴가 커밋되면 0행이 된다.
     -->
     <insert id="insert">
-        INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
-        SELECT id, #{tokenHash}, NOW() + INTERVAL #{validitySeconds} SECOND
+        INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id)
+        SELECT id, #{tokenHash}, NOW() + INTERVAL #{validitySeconds} SECOND, #{familyId}
         FROM users
         WHERE id = #{userId} AND status = 'ACTIVE'
     </insert>
@@ -17,18 +17,37 @@
         <constructor>
             <arg column="id" javaType="_long"/>
             <arg column="user_id" javaType="_long"/>
+            <arg column="family_id" javaType="java.lang.String"/>
             <arg column="expired" javaType="_boolean"/>
+            <arg column="rotated" javaType="_boolean"/>
+            <arg column="rotated_within_grace" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
     <select id="findByHash" resultMap="stored">
-        SELECT id, user_id, expires_at &lt;= NOW() AS expired
+        SELECT id, user_id, family_id,
+               expires_at &lt;= NOW() AS expired,
+               rotated_at IS NOT NULL AS rotated,
+               COALESCE(rotated_at &gt; NOW() - INTERVAL #{graceSeconds} SECOND, FALSE) AS rotated_within_grace
         FROM refresh_tokens
         WHERE token_hash = #{tokenHash}
     </select>
 
+    <!-- 커밋된 최신 행을 보고 잠그므로 같은 토큰으로 동시에 와도 하나만 1행이다 (WP-3 AC23) -->
+    <update id="markRotated">
+        UPDATE refresh_tokens SET rotated_at = NOW() WHERE token_hash = #{tokenHash} AND rotated_at IS NULL
+    </update>
+
     <delete id="deleteByHash">
         DELETE FROM refresh_tokens WHERE token_hash = #{tokenHash}
+    </delete>
+
+    <delete id="deleteByFamily">
+        DELETE FROM refresh_tokens WHERE family_id = #{familyId}
+    </delete>
+
+    <delete id="deleteExpiredOf">
+        DELETE FROM refresh_tokens WHERE user_id = #{userId} AND expires_at &lt;= NOW()
     </delete>
 
     <delete id="deleteByUserId">

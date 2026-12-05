@@ -50,6 +50,9 @@ public interface UserMapper {
      */
     int promoteToAdmin(String email);
 
+    /** 활성 회원의 비밀번호 해시를 바꾼다 (WP-3 AC17). 바뀐 행 수. */
+    int updatePasswordHash(@Param("id") long id, @Param("passwordHash") String passwordHash);
+
     /** 배포 서버 데모 회원(ACTIVE)의 비밀번호 해시를 바꾼다 (WP-2 AC13). 바뀐 행 수(찾은 행 수)를 돌려준다. */
     int resetPasswordHash(
             @Param("emails") List<String> emails, @Param("passwordHash") String passwordHash);

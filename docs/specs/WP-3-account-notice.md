@@ -256,9 +256,9 @@ PUT 요청 `{ "type": "FOLLOW", "enabled": false }`. 에러 400 `COMMON_400`, 40
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/WP-3-account-notice`
-- [ ] Flyway `V38__account_notice.sql` (번호 재확인)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green): 초대 코드·동의 → 팀 위임·만료 → 비밀번호·모든 기기 → Refresh family → 알림 끄기
+- [x] Flyway `V38__account_notice.sql` (번호 재확인)
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] BE 구현 (green): 초대 코드·동의 → 팀 위임·만료 → 비밀번호·모든 기기 → Refresh family → 알림 끄기
 - [ ] `deploy/admin.sh invite`, `deploy/README.md` 절차
 - [ ] FE 구현 (green): 가입 칸·고지·라이선스·팀 상세·auth 재시도·API 함수
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 3절 에러 코드(`USER_004`·`USER_005`·`TEAM_017`·새 접두어 `INVITE`, `TEAM_004` 삭제)

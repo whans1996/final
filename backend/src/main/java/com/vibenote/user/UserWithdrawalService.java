@@ -51,9 +51,9 @@ public class UserWithdrawalService {
     }
 
     /**
-     * 비밀번호가 맞으면 한 트랜잭션에서 마스킹, 모든 기기의 Refresh 토큰 폐기, 팔로우 양방향 삭제, 팀 정리(팀장인 팀 삭제·멤버 행 삭제, F-20a AC10),
-     * 분석 삭제(#91), 받은 알림 삭제(NT-1 AC9)를 한다. 틀리면 USER_001. demo 프로필의 데모 회원이면 비밀번호를 보기 전에 USER_003이다
-     * (WP-2 AC14: 배포 서버의 시연 계정을 남이 지우지 못하게).
+     * 비밀번호가 맞으면 한 트랜잭션에서 마스킹, 모든 기기의 Refresh 토큰 폐기, 팔로우 양방향 삭제, 팀 정리(팀장인 팀은 다음 팀원에게 넘기고 혼자면 삭제, 멤버
+     * 행 삭제, F-20a AC10·WP-3 AC14), 분석 삭제(#91), 받은 알림·알림 끄기 설정 삭제(NT-1 AC9, WP-3 AC28)를 한다. 틀리면
+     * USER_001. demo 프로필의 데모 회원이면 비밀번호를 보기 전에 USER_003이다 (WP-2 AC14: 배포 서버의 시연 계정을 남이 지우지 못하게).
      */
     @Transactional
     public void withdraw(long userId, String password) {

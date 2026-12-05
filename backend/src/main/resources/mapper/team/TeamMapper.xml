@@ -3,8 +3,8 @@
 <mapper namespace="com.vibenote.team.TeamMapper">
 
     <insert id="insertTeam" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO teams (name, description, owner_id, invite_code, created_at, updated_at)
-        VALUES (#{name}, #{description}, #{ownerId}, #{inviteCode}, #{createdAt}, #{createdAt})
+        INSERT INTO teams (name, description, owner_id, invite_code, invite_code_expires_at, created_at, updated_at)
+        VALUES (#{name}, #{description}, #{ownerId}, #{inviteCode}, #{inviteCodeExpiresAt}, #{createdAt}, #{createdAt})
     </insert>
 
     <insert id="insertMember">
@@ -13,7 +13,7 @@
     </insert>
 
     <sql id="teamColumns">
-        id, name, description, owner_id, invite_code, created_at
+        id, name, description, owner_id, invite_code, invite_code_expires_at, created_at
     </sql>
 
     <select id="findById" resultType="com.vibenote.team.domain.Team">
@@ -64,8 +64,29 @@
     </update>
 
     <update id="updateInviteCode">
-        UPDATE teams SET invite_code = #{inviteCode} WHERE id = #{teamId}
+        UPDATE teams SET invite_code = #{inviteCode}, invite_code_expires_at = #{expiresAt} WHERE id = #{teamId}
     </update>
+
+    <!-- 팀장이 떠날 때 넘겨받을 회원: 가장 먼저 가입한 팀원, 같으면 회원 ID 작은 쪽 (WP-3 AC13) -->
+    <select id="findNextOwnerId" resultType="java.lang.Long">
+        SELECT user_id FROM team_members
+        WHERE team_id = #{teamId} AND user_id &lt;&gt; #{ownerId}
+        ORDER BY joined_at ASC, user_id ASC
+        LIMIT 1
+    </select>
+
+    <update id="updateRole">
+        UPDATE team_members SET role = #{role} WHERE team_id = #{teamId} AND user_id = #{userId}
+    </update>
+
+    <update id="updateOwner">
+        UPDATE teams SET owner_id = #{ownerId} WHERE id = #{teamId}
+    </update>
+
+    <!-- 탈퇴(WP-3 AC14): 내가 팀장인 팀을 잠근다. users 행을 먼저 잠근 뒤 부른다 -->
+    <select id="lockTeamIdsOwnedBy" resultType="long">
+        SELECT id FROM teams WHERE owner_id = #{userId} ORDER BY id FOR UPDATE
+    </select>
 
     <delete id="deleteMember">
         DELETE FROM team_members WHERE team_id = #{teamId} AND user_id = #{userId}
@@ -73,10 +94,6 @@
 
     <delete id="deleteTeam">
         DELETE FROM teams WHERE id = #{teamId}
-    </delete>
-
-    <delete id="deleteTeamsOwnedBy">
-        DELETE FROM teams WHERE owner_id = #{userId}
     </delete>
 
     <delete id="deleteMembershipsOf">

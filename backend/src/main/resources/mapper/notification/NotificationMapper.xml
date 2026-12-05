@@ -2,13 +2,36 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.vibenote.notification.NotificationMapper">
 
-    <!-- 수신자 활성 여부를 같은 문장에서 본다 (NT-1 AC6: 탈퇴했거나 없으면 0행) -->
+    <!--
+      수신자 활성 여부를 같은 문장에서 본다 (NT-1 AC6: 탈퇴했거나 없으면 0행).
+      받는 사람이 그 종류를 껐으면 넣지 않는다 (WP-3 AC28, I11)
+    -->
     <insert id="insertForActive">
         INSERT INTO notifications (recipient_id, type, actor_id, message, link, created_at)
         SELECT u.id, #{type}, #{actorId}, #{message}, #{link}, #{createdAt}
         FROM users u
         WHERE u.id = #{recipientId} AND u.status = 'ACTIVE'
+          AND NOT EXISTS (
+              SELECT 1 FROM notification_mutes m WHERE m.user_id = u.id AND m.type = #{type}
+          )
     </insert>
+
+    <!-- 알림 종류별 끄기 (WP-3 AC27·AC28). 행이 있으면 끈 것이다 -->
+    <select id="findMutedTypes" resultType="java.lang.String">
+        SELECT type FROM notification_mutes WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insertMute">
+        INSERT IGNORE INTO notification_mutes (user_id, type, created_at) VALUES (#{userId}, #{type}, #{createdAt})
+    </insert>
+
+    <delete id="deleteMute">
+        DELETE FROM notification_mutes WHERE user_id = #{userId} AND type = #{type}
+    </delete>
+
+    <delete id="deleteMutesOf">
+        DELETE FROM notification_mutes WHERE user_id = #{userId}
+    </delete>
 
     <select id="existsUnread" resultType="boolean">
         SELECT EXISTS (
