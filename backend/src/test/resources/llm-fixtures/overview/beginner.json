@@ -7,5 +7,12 @@
   ],
   "readingOrder": [
     { "path": "src/main/java/com/example/todo/controller/UserController.java", "reason": "요청이 들어오는 곳을 먼저 봅니다." }
-  ]
+  ],
+  "metaphor": {
+    "theme": "동네 도서관",
+    "mappings": [
+      { "layer": "controller", "role": "대출 창구 직원" },
+      { "layer": "service", "role": "대출 규칙을 확인하는 사서" }
+    ]
+  }
 }

@@ -5,6 +5,7 @@ import * as api from '@/api/analysisExplanations'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { useAuthStore } from '@/stores/auth'
+import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
@@ -181,5 +182,79 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     document.body.appendChild(input)
     input.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }))
     expect(wrapper.emitted('update:modelValue')).toHaveLength(1)
+  })
+  it('#379 일부 만들고 취소한 수준은 주인에게 n/m 만들고 멈춤 · 이어서 만들기를 보인다', async () => {
+    api.requestLevel.mockResolvedValue({ level: 'SENIOR', status: 'QUEUED' })
+    const stopped = levelsResponse({
+      statuses: { SENIOR: ['CANCELED', { doneUnits: 2, totalUnits: 5 }] },
+    })
+    const { wrapper } = await mountSwitcher({ levels: stopped })
+
+    const line = wrapper.find('[data-message="level-stopped"]')
+    expect(line.text()).toContain('2/5 만들고 멈춤')
+    await line.find('[data-action="resume-level"]').trigger('click')
+    await flushPromises()
+    expect(api.requestLevel).toHaveBeenCalledWith(7, 'SENIOR', { focusFileId: null })
+
+    wrapper.unmount()
+    useAnalysisExplanationsStore().leave()
+    const other = await mountSwitcher({ levels: stopped, props: { mine: false } })
+    expect(other.wrapper.find('[data-message="level-stopped"]').exists()).toBe(false)
+  })
+
+  it('#379 다 만들고 취소된 수준(doneUnits = totalUnits)에는 이어서 만들기가 없다', async () => {
+    const { wrapper } = await mountSwitcher({
+      levels: levelsResponse({
+        statuses: { SENIOR: ['CANCELED', { doneUnits: 5, totalUnits: 5 }] },
+      }),
+    })
+    expect(wrapper.find('[data-message="level-stopped"]').exists()).toBe(false)
+  })
+
+  it('#379 보는 수준 설명을 불러오지 못하면 다시 시도로 다시 읽는다', async () => {
+    const levels = levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } })
+    const { wrapper, store } = await mountSwitcher({ levels })
+    api.fetchExplanations.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    store.setCurrent('SENIOR')
+    await flushPromises()
+
+    const error = wrapper.find('[data-error="level-explanations"]')
+    expect(error.text()).toContain('설명을 불러오지 못했어요')
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('SENIOR'))
+    await error.find('[data-action="retry-explanations"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-error="level-explanations"]').exists()).toBe(false)
+  })
+
+  it('#379 원래 수준 설명(문단 메타)을 불러오지 못해도 다시 시도가 보이고 다시 읽는다', async () => {
+    const { wrapper, store } = await mountSwitcher()
+    api.fetchExplanations.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    store.setCurrent('JUNIOR')
+    await flushPromises()
+
+    const error = wrapper.find('[data-error="level-explanations"]')
+    expect(error.exists()).toBe(true)
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('JUNIOR'))
+    const before = api.fetchExplanations.mock.calls.length
+    await error.find('[data-action="retry-explanations"]').trigger('click')
+    await flushPromises()
+    expect(api.fetchExplanations.mock.calls.length).toBe(before + 1)
+    expect(api.fetchExplanations.mock.calls.at(-1)[1]).toBe('JUNIOR')
+    expect(wrapper.find('[data-error="level-explanations"]').exists()).toBe(false)
+  })
+
+  it('#379 남은 분석 횟수·초기화 시각이 바뀌면 수준 목록을 다시 읽는다', async () => {
+    const { store } = await mountSwitcher()
+    const before = api.fetchLevels.mock.calls.length
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 5 }))
+    await useAiUsageStore().refresh()
+    await flushPromises()
+
+    expect(api.fetchLevels.mock.calls.length).toBe(before + 1)
+    expect(store.levels).not.toBeNull()
   })
 })

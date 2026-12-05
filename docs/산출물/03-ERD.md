@@ -118,6 +118,9 @@ erDiagram
     analyses ||--o{ analysis_share_links : "비밀 링크 (CASCADE, V32)"
     analyses ||--o{ analysis_level_runs : "수준 전환 작업 (CASCADE, V33)"
     analyses ||--o{ analysis_level_explanations : "수준별 설명 (CASCADE, V33)"
+    analyses ||--o{ explanation_notes : "설명 고친 글·메모 (CASCADE, V35)"
+    analyses ||--o{ explanation_reports : "틀렸어요 신고 (CASCADE, V35)"
+    users ||--o{ explanation_reports : "신고한 회원 (CASCADE)"
     users ||--o{ analysis_level_runs : "요청한 회원 (CASCADE)"
     analysis_interviews ||--o{ interview_questions : "질문 (CASCADE)"
     interview_questions ||--o{ interview_answers : "내 답·AI 피드백 (CASCADE, I-1b)"
@@ -269,6 +272,29 @@ erDiagram
         bigint target_id "분석·파일·흐름 id"
         json content "그 수준 설명 글"
         datetime created_at "(analysis_id, level, target_type, target_id) UK, V33"
+    }
+    explanation_notes {
+        bigint id PK
+        bigint analysis_id FK
+        enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar target_type "OVERVIEW|FILE|FLOW"
+        bigint target_id
+        varchar field "summary·whyThisWay·commonMisconception·steps.i"
+        text edited_text "주인이 고친 글 (null이면 AI 원문)"
+        varchar memo "주인만 보는 메모"
+        datetime updated_at "(analysis_id, level, target_type, target_id, field) UK, V35"
+    }
+    explanation_reports {
+        bigint id PK
+        bigint user_id FK
+        bigint analysis_id FK
+        enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar target_type "OVERVIEW|FILE|FLOW"
+        bigint target_id
+        varchar field
+        varchar reason "CODE_MISMATCH|HARD_TO_UNDERSTAND|LEVEL_MISMATCH"
+        datetime created_at
+        datetime updated_at "(user_id, analysis_id, level, target_type, target_id, field) UK, V35"
     }
     interview_questions {
         bigint id PK
@@ -504,6 +530,8 @@ erDiagram
 | analysis_share_links | 분석의 비밀 링크 (P11·R3). 토큰 원문은 만들 때 응답에만 주고 SHA-256 hex만 저장한다. 활성(취소 안 됐고 만료 전) 링크의 토큰을 `X-Share-Token` 헤더로 보내면 비공개 분석도 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 분석당 활성 5개, 기간 1·7·30일. 취소해도 행은 남기고(`revoked_at`), 분석 물리 삭제 시 CASCADE (V32) | analyses 1:N | WP-1 |
 | analysis_level_runs | 분석의 원래 수준이 아닌 수준(입문·주니어·숙련) 설명을 만드는 백그라운드 작업 (F3, V33). 분석·수준마다 1행(UNIQUE `(analysis_id, level)`)이고 다시 요청하면 같은 행을 다시 쓴다. 지금 보는 파일(`focus_file_id`)을 먼저, 개요 → 파일 묶음 → 흐름 순서로 만들며 단위 수(`total_units`·`done_units`·`failed_units`)로 진행을 보인다. 주인만 요청·취소하고, 분석 하루 한도에 `requested_at`으로 세되 이번 요청에서 만든 것이 없으면(`made_units` 0, 실패·만들기 전 취소) 세지 않는다. 다시 요청할 때마다 `attempt`를 늘리고 작업은 자기 `attempt`일 때만 행을 써, 취소 직후 다시 요청해도 옛 작업이 끼어들지 않는다(V34). 서버가 재시작되면 진행 중 행을 FAILED로 | analyses 1:N, users 1:N | WP-6 |
 | analysis_level_explanations | 수준별 설명 글 (V33). 대상(`target_type` OVERVIEW·FILE·FLOW, `target_id`)마다 한 행이고 `content` JSON에 그 수준 글(개요 요약·레이어 역할·읽는 순서 / 파일 역할·요약·왜·흔한 오해 / 흐름 요약·단계 제목·설명)을 둔다. 원래 수준 글은 기존 열(`analyses.overview`·`analysis_files`·`analysis_flows`)에 그대로 두고 여기에 복사하지 않는다. 흐름 단계의 개수·순서·파일은 원래 흐름을 따른다 | analyses 1:N | WP-6 |
+| explanation_notes | 설명 문단 하나를 주인이 고친 글과 메모 (I3, V35). 문단 키는 `(level, target_type, target_id, field)`이고 흐름 단계는 `steps.{i}`(0부터). `edited_text`는 누구에게나 보이고("작성자 수정", AI 원문은 "원본 보기"), `memo`는 주인에게만 보인다. 고친 글·메모가 모두 비면 행을 지운다. 원래 수준 글도 같은 키로 고칠 수 있다 | analyses 1:N | WP-6 |
+| explanation_reports | 설명 문단 "틀렸어요" 신고 (C5, V35). 회원·문단마다 1행이라 다시 신고하면 이유만 바뀐다(코드와 달라요·이해가 안 돼요·수준이 안 맞아요). 본 회원 자신의 신고만 응답에 `myReport`로 실린다. 관리자 수준 지표(F4)가 기간 안 신고를 수준·이유별로 센다 | analyses 1:N, users 1:N | WP-6 |
 | interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 | interview_questions 1:N, users 1:N | I-1b |
 | concepts | 개념 카드 (상태 DRAFT/PUBLISHED/HIDDEN, 출처 SEED/AI/ADMIN — ADMIN은 관리자가 직접 만든 카드, V7). AI 초안은 분석의 EXTRACTING 단계가 `DRAFT·AI`로 만들고 예제 코드·출처는 비워 둔다(관리자 검수 F-13에서 채움). `name` UNIQUE라 같은 이름이면 기존 카드를 쓴다. 관리자는 DRAFT만 삭제할 수 있고(연결은 FK CASCADE), 시드 재적용(`R__seed_concepts.sql`)은 내용만 덮어쓰고 상태·`wish_count`·`avg_rating`은 유지한다. 카테고리는 12종(`java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, K-1. 컬럼은 VARCHAR(50) 그대로이고 애플리케이션이 검사). 수준별 한 줄 요약 `summary_beginner/junior/senior`(VARCHAR(300))와 수준별 본문 `body_beginner/junior/senior`(TEXT)는 모두 NULL 가능(V16): AI 초안은 요약 3개만, 시드·관리자는 둘 다 채울 수 있다. 상세 API는 언제나 3개 `levels`로 준다 | - | F-08~13, K-1 |
 | analysis_concepts | 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
@@ -566,6 +594,7 @@ erDiagram
 | V32 | `analysis_share_links`(토큰 SHA-256 `token_hash` UK, 만료·취소 시각, 인덱스 `(analysis_id, created_at)`, 분석 FK CASCADE) | WP-1 |
 | V33 | `analysis_level_runs`(UK `(analysis_id, level)`, 인덱스 `(requested_by, requested_at)`·`status`, 분석·회원 FK CASCADE), `analysis_level_explanations`(UK `(analysis_id, level, target_type, target_id)`, 분석 FK CASCADE) | WP-6 |
 | V34 | `analysis_level_runs.attempt` INT(기본 0, 다시 요청마다 +1. 수준 전환 작업은 자기 attempt일 때만 행을 쓴다) | WP-6 |
+| V35 | `explanation_notes`(UK `(analysis_id, level, target_type, target_id, field)`, 분석 FK CASCADE), `explanation_reports`(UK `(user_id, analysis_id, level, target_type, target_id, field)`, 인덱스 `created_at`, 회원·분석 FK CASCADE) | WP-6 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

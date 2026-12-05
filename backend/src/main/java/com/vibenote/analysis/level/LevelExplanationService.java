@@ -21,12 +21,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 한 수준의 개요·파일·흐름 설명 (WP-6 AC6). 원래 수준이면 기존 컬럼을, 아니면 {@code analysis_level_explanations}를 같은 모양으로
- * 준다. 남·비회원·링크 열람자에게는 선별 파일만 준다 (WP-1 V2).
+ * 준다. 남·비회원·링크 열람자에게는 선별 파일만 준다 (WP-1 V2). 문단마다 주인이 고친 글·메모(I3)와 내 신고(C5)를 붙인다 (PR②).
  */
 @Service
 public class LevelExplanationService {
@@ -35,10 +36,15 @@ public class LevelExplanationService {
     static final String NONE = "NONE";
 
     private final LevelMapper levelMapper;
+    private final ExplanationFeedbackMapper feedbackMapper;
     private final AnalysisService analysisService;
 
-    LevelExplanationService(LevelMapper levelMapper, AnalysisService analysisService) {
+    LevelExplanationService(
+            LevelMapper levelMapper,
+            ExplanationFeedbackMapper feedbackMapper,
+            AnalysisService analysisService) {
         this.levelMapper = levelMapper;
+        this.feedbackMapper = feedbackMapper;
         this.analysisService = analysisService;
     }
 
@@ -52,13 +58,58 @@ public class LevelExplanationService {
         Level level =
                 levelText == null ? analysis.getLevel() : LevelRunService.parseLevel(levelText);
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
+        Paragraphs paragraphs =
+                new Paragraphs(
+                        level,
+                        feedbackMapper.findNotes(analysisId, level),
+                        viewer.userId() == null
+                                ? List.of()
+                                : feedbackMapper.findReports(viewer.userId(), analysisId, level),
+                        owner);
+        return build(analysis, level, owner, paragraphs);
+    }
+
+    /**
+     * 이 사람에게 보이는 그 수준의 문단이면 AI 원문 (고치기·신고 대상 확인, AC19·AC23). 만들지 않은 단위·남에게 안 보이는 선정 밖 파일·없는 단계면
+     * empty.
+     */
+    @Transactional(readOnly = true)
+    public Optional<String> aiText(AnalysisViewer viewer, long analysisId, ParagraphKey key) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
+        Paragraphs paragraphs = new Paragraphs(key.level(), List.of(), List.of(), false);
+        build(analysis, key.level(), viewer.isOwnerOf(analysis.getUserId()), paragraphs);
+        return Optional.ofNullable(paragraphs.aiTexts.get(key));
+    }
+
+    /** 고친 글·메모·내 신고를 붙인 문단 하나 (PUT 응답). */
+    static ExplanationParagraph paragraph(
+            ParagraphKey key, String aiText, ExplanationNote note, ReportReason myReport) {
+        Paragraphs paragraphs =
+                new Paragraphs(
+                        key.level(),
+                        note == null ? List.of() : List.of(note),
+                        myReport == null
+                                ? List.of()
+                                : List.of(
+                                        new ExplanationReport(
+                                                key.targetType(),
+                                                key.targetId(),
+                                                key.field(),
+                                                myReport)),
+                        true);
+        return paragraphs.of(key.targetType(), key.targetId(), key.field(), aiText);
+    }
+
+    private ExplanationsResponse build(
+            AnalysisDetail analysis, Level level, boolean owner, Paragraphs paragraphs) {
+        long analysisId = analysis.getId();
         List<AnalysisFile> files =
                 levelMapper.findExplainedFileTexts(analysisId).stream()
                         .filter(f -> owner || f.isSelected())
                         .toList();
         List<AnalysisFlow> flows = levelMapper.findDoneFlows(analysisId);
         if (level == analysis.getLevel()) {
-            return original(analysis, files, flows);
+            return original(analysis, files, flows, paragraphs);
         }
         String status =
                 levelMapper.findRun(analysisId, level).map(r -> r.getStatus().name()).orElse(NONE);
@@ -71,14 +122,20 @@ public class LevelExplanationService {
             LevelContent c = made.get(ExplanationTarget.FILE).get(f.getId());
             if (c != null) {
                 fileItems.add(
-                        file(f, c.role(), c.summary(), c.whyThisWay(), c.commonMisconception()));
+                        file(
+                                f,
+                                c.role(),
+                                c.summary(),
+                                c.whyThisWay(),
+                                c.commonMisconception(),
+                                paragraphs));
             }
         }
         List<FlowExplanationItem> flowItems = new ArrayList<>();
         for (AnalysisFlow flow : flows) {
             LevelContent c = made.get(ExplanationTarget.FLOW).get(flow.getId());
             if (c != null && c.steps() != null && c.steps().size() == stepCount(flow)) {
-                flowItems.add(flow(flow, c.summary(), c.steps()));
+                flowItems.add(flow(flow, c.summary(), c.steps(), paragraphs));
             }
         }
         return new ExplanationsResponse(
@@ -86,26 +143,35 @@ public class LevelExplanationService {
                 status,
                 overview == null
                         ? null
-                        : new OverviewExplanation(
-                                ExplanationParagraph.of(overview.summary()),
-                                Objects.requireNonNullElse(overview.layers(), List.of()),
-                                Objects.requireNonNullElse(overview.readingOrder(), List.of())),
+                        : overview(
+                                analysisId,
+                                overview.summary(),
+                                overview.layers(),
+                                overview.readingOrder(),
+                                overview.metaphor(),
+                                paragraphs),
                 fileItems,
                 flowItems);
     }
 
     private static ExplanationsResponse original(
-            AnalysisDetail analysis, List<AnalysisFile> files, List<AnalysisFlow> flows) {
+            AnalysisDetail analysis,
+            List<AnalysisFile> files,
+            List<AnalysisFlow> flows,
+            Paragraphs paragraphs) {
         AnalysisOverview overview = analysis.getOverview();
         return new ExplanationsResponse(
                 analysis.getLevel(),
                 ORIGINAL,
                 overview == null
                         ? null
-                        : new OverviewExplanation(
-                                ExplanationParagraph.of(overview.summary()),
-                                Objects.requireNonNullElse(overview.layers(), List.of()),
-                                Objects.requireNonNullElse(overview.readingOrder(), List.of())),
+                        : overview(
+                                analysis.getId(),
+                                overview.summary(),
+                                overview.layers(),
+                                overview.readingOrder(),
+                                overview.metaphor(),
+                                paragraphs),
                 files.stream()
                         .map(
                                 f ->
@@ -114,7 +180,8 @@ public class LevelExplanationService {
                                                 f.getRole(),
                                                 f.getSummary(),
                                                 f.getWhyThisWay(),
-                                                f.getCommonMisconception()))
+                                                f.getCommonMisconception(),
+                                                paragraphs))
                         .toList(),
                 flows.stream()
                         .map(
@@ -128,8 +195,23 @@ public class LevelExplanationService {
                                                                         new StepText(
                                                                                 s.title(),
                                                                                 s.description()))
-                                                        .toList()))
+                                                        .toList(),
+                                                paragraphs))
                         .toList());
+    }
+
+    private static OverviewExplanation overview(
+            long analysisId,
+            String summary,
+            List<AnalysisOverview.LayerRole> layers,
+            List<AnalysisOverview.ReadingStep> readingOrder,
+            AnalysisOverview.Metaphor metaphor,
+            Paragraphs paragraphs) {
+        return new OverviewExplanation(
+                paragraphs.of(ExplanationTarget.OVERVIEW, analysisId, "summary", summary),
+                Objects.requireNonNullElse(layers, List.of()),
+                Objects.requireNonNullElse(readingOrder, List.of()),
+                metaphor);
     }
 
     private static FileExplanationItem file(
@@ -137,20 +219,25 @@ public class LevelExplanationService {
             String role,
             String summary,
             String whyThisWay,
-            String commonMisconception) {
+            String commonMisconception,
+            Paragraphs paragraphs) {
         return new FileExplanationItem(
                 f.getId(),
                 f.getPath(),
                 f.getLayer(),
                 role,
-                ExplanationParagraph.of(summary),
-                ExplanationParagraph.of(whyThisWay),
-                ExplanationParagraph.of(commonMisconception));
+                paragraphs.of(ExplanationTarget.FILE, f.getId(), "summary", summary),
+                paragraphs.of(ExplanationTarget.FILE, f.getId(), "whyThisWay", whyThisWay),
+                paragraphs.of(
+                        ExplanationTarget.FILE,
+                        f.getId(),
+                        "commonMisconception",
+                        commonMisconception));
     }
 
     /** 원래 단계의 layer·path·symbol에 그 수준의 글을 붙인다 (AC4). 호출자가 단계 수가 같음을 확인한다. */
     private static FlowExplanationItem flow(
-            AnalysisFlow flow, String summary, List<StepText> texts) {
+            AnalysisFlow flow, String summary, List<StepText> texts, Paragraphs paragraphs) {
         List<FlowStep> steps = flowSteps(flow);
         List<FlowStepExplanation> items = new ArrayList<>();
         for (int i = 0; i < steps.size(); i++) {
@@ -164,10 +251,17 @@ public class LevelExplanationService {
                             s.path(),
                             s.symbol(),
                             t.title(),
-                            ExplanationParagraph.of(t.description())));
+                            paragraphs.of(
+                                    ExplanationTarget.FLOW,
+                                    flow.getId(),
+                                    ParagraphKey.stepField(i),
+                                    t.description())));
         }
         return new FlowExplanationItem(
-                flow.getId(), flow.getEndpoint(), ExplanationParagraph.of(summary), items);
+                flow.getId(),
+                flow.getEndpoint(),
+                paragraphs.of(ExplanationTarget.FLOW, flow.getId(), "summary", summary),
+                items);
     }
 
     private static List<FlowStep> flowSteps(AnalysisFlow flow) {
@@ -187,5 +281,53 @@ public class LevelExplanationService {
         }
         rows.forEach(r -> result.get(r.targetType()).put(r.targetId(), r.content()));
         return result;
+    }
+
+    /**
+     * 한 수준의 문단을 만든다. 주인이 고친 글은 누구에게나(AC21), 메모는 주인에게만(AC22), 신고는 요청한 회원 것만(AC18) 붙인다. 만든 문단의 AI 원문을
+     * {@code aiTexts}에 남겨 고치기·신고 대상 확인에 쓴다.
+     */
+    private static final class Paragraphs {
+
+        private final Level level;
+        private final Map<ParagraphKey, ExplanationNote> notes = new HashMap<>();
+        private final Map<ParagraphKey, ReportReason> reports = new HashMap<>();
+        private final boolean owner;
+        private final Map<ParagraphKey, String> aiTexts = new HashMap<>();
+
+        Paragraphs(
+                Level level,
+                List<ExplanationNote> notes,
+                List<ExplanationReport> reports,
+                boolean owner) {
+            this.level = level;
+            this.owner = owner;
+            notes.forEach(n -> this.notes.put(key(n.targetType(), n.targetId(), n.field()), n));
+            reports.forEach(
+                    r ->
+                            this.reports.put(
+                                    key(r.targetType(), r.targetId(), r.field()), r.reason()));
+        }
+
+        private ParagraphKey key(ExplanationTarget type, long id, String field) {
+            return new ParagraphKey(level, type, id, field);
+        }
+
+        ExplanationParagraph of(ExplanationTarget type, long id, String field, String aiText) {
+            if (aiText == null || aiText.isBlank()) {
+                return null;
+            }
+            ParagraphKey key = key(type, id, field);
+            aiTexts.put(key, aiText);
+            ExplanationNote note = notes.get(key);
+            ReportReason report = reports.get(key);
+            boolean edited = note != null && note.editedText() != null;
+            return new ExplanationParagraph(
+                    edited ? note.editedText() : aiText,
+                    edited,
+                    edited ? aiText : null,
+                    owner && note != null ? note.memo() : null,
+                    report == null ? null : report.name());
+        }
     }
 }

@@ -3,6 +3,8 @@
 // 없는 수준은 주인이 누르면 지금 보는 파일을 먼저 만들도록 요청한다. 진행 줄(만든 수·남은 횟수·실패 시 차감 없음·취소),
 // 실패 줄과 "다시 시도"(주인만), 비활성 이유 한 줄. `[`·`]` 키는 만든 수준 사이에서만 옮긴다 (입력창에 포커스가 있으면 무시).
 // 지금 수준은 부모가 주소(?level=)로 관리하고, 여기서는 update:modelValue로 알리기만 한다.
+// #379: 일부 만들고 취소한 수준은 주인에게 "이어서 만들기"(AC9), 보는 수준 설명을 불러오지 못하면 "다시 시도",
+// 남은 횟수·초기화 시각이 바뀌면(자정 지남 등) 수준 목록을 다시 읽어 canRequest를 맞춘다.
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -71,6 +73,18 @@ const disabledReason = computed(() => {
 })
 
 const failed = computed(() => (store.levels?.levels ?? []).filter((l) => l.status === 'FAILED'))
+// 일부 만들고 멈춘 수준 (#379): 빠진 단위만 이어서 만들 수 있다 (AC9)
+const stopped = computed(() =>
+  props.mine
+    ? (store.levels?.levels ?? []).filter(
+        (l) => l.status === 'CANCELED' && l.doneUnits < l.totalUnits,
+      )
+    : [],
+)
+// 보이는 수준 설명을 불러오지 못함 (#379). 원래 수준도 문단 메타(고친 글·메모·신고) 때문에 읽는다 (PR②)
+const explainError = computed(() =>
+  store.shownLevel ? (store.explainErrors[store.shownLevel] ?? '') : '',
+)
 const canRetry = computed(() => requestable.value)
 
 async function request(level) {
@@ -110,6 +124,17 @@ function onKeydown(event) {
       : made.find((level) => order.indexOf(level) > at)
   if (next) emit('update:modelValue', next)
 }
+
+// 남은 횟수·초기화 시각이 바뀌면(요청·자정 지남) 수준 목록의 canRequest를 다시 읽는다 (#379)
+watch(
+  () => {
+    const item = props.mine ? aiUsage.item('ANALYSIS') : null
+    return item ? `${item.remaining}|${item.resetsAt}` : null
+  },
+  (now, before) => {
+    if (now && before && now !== before) store.refreshLevels()
+  },
+)
 
 // 작업이 끝나면 남은 횟수를 다시 읽는다 (실패·취소로 만든 것이 없으면 차감되지 않는다)
 watch(
@@ -210,6 +235,41 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         size="sm"
         data-action="retry-level"
         @click="request(entry.level)"
+      >
+        다시 시도
+      </BaseButton>
+    </p>
+
+    <p
+      v-for="entry in stopped"
+      :key="entry.level"
+      class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+      data-message="level-stopped"
+    >
+      {{ labelOf(entry.level) }} 설명 {{ entry.doneUnits }}/{{ entry.totalUnits }} 만들고 멈춤
+      <BaseButton
+        v-if="canRetry"
+        variant="secondary"
+        size="sm"
+        data-action="resume-level"
+        @click="request(entry.level)"
+      >
+        이어서 만들기
+      </BaseButton>
+    </p>
+
+    <p
+      v-if="explainError"
+      class="m-0 flex flex-wrap items-center gap-2 text-sm text-danger"
+      role="alert"
+      data-error="level-explanations"
+    >
+      설명을 불러오지 못했어요
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-explanations"
+        @click="store.retryExplanations(store.shownLevel)"
       >
         다시 시도
       </BaseButton>

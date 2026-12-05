@@ -50,7 +50,12 @@ describe('AdminChallengeListView (F-24 AC11·AC12)', () => {
     const admin = routes.find((r) => r.path === '/admin')
     const labels = adminNavItems(admin).map((item) => item.label)
 
-    expect(labels.slice(labels.indexOf('개념 카드'))).toEqual(['개념 카드', '챌린지'])
+    // 뒤에 다른 관리 화면(WP-6 설명 신고·수준 지표 등)이 붙어도 개념 카드 바로 다음이 챌린지다
+    expect(labels.slice(labels.indexOf('개념 카드'), labels.indexOf('개념 카드') + 2)).toEqual([
+      '개념 카드',
+      '챌린지',
+    ])
+    expect(labels).toContain('설명 신고·수준 지표')
     expect(adminNavItems(admin).find((item) => item.label === '챌린지').to).toEqual({
       name: 'admin-challenges',
     })

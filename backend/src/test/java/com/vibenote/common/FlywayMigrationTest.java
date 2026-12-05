@@ -77,6 +77,9 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         // WP-6 F3 수준 전환 (V33)
                         "analysis_level_runs",
                         "analysis_level_explanations",
+                        // WP-6 I3·C5 설명 고치기·신고 (V35)
+                        "explanation_notes",
+                        "explanation_reports",
                         // I-1b 면접 답변 피드백 (V24)
                         "interview_answers",
                         // K-2a NCS 능력단위·카드 연결 (V25)

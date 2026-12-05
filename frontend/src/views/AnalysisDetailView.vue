@@ -183,7 +183,7 @@ watch(
 watch(
   () => (isDone.value && analysis.value ? analysis.value.id : null),
   (id) => {
-    if (id) levelStore.open(id)
+    if (id) levelStore.open(id, { mine: mine.value, loggedIn: !guest.value })
     else levelStore.leave()
   },
   { immediate: true },

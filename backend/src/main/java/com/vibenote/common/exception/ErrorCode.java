@@ -97,6 +97,8 @@ public enum ErrorCode {
     ANALYSIS_016(HttpStatus.CONFLICT, "다른 수준 설명을 만드는 중입니다. 끝난 뒤 다시 요청해 주세요."),
     /** 취소할 PENDING·RUNNING 작업이 없음 (WP-6 AC10). */
     ANALYSIS_017(HttpStatus.CONFLICT, "취소할 수 있는 수준 설명 작업이 없습니다."),
+    /** 그 수준에 없는 설명 문단 (만들지 않은 단위, 볼 수 없는 선정 밖 파일 포함, WP-6 AC19·AC23). */
+    ANALYSIS_018(HttpStatus.NOT_FOUND, "설명 문단을 찾을 수 없습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

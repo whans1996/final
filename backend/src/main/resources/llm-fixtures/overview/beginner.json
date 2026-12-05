@@ -12,5 +12,15 @@
     { "path": "src/main/java/io/spring/api/ArticlesApi.java", "reason": "손님의 주문이 처음 들어오는 곳이라 여기서부터 보면 전체 흐름이 잡힙니다." },
     { "path": "src/main/java/io/spring/application/article/ArticleCommandService.java", "reason": "주문받은 글이 실제로 어떻게 만들어지는지 볼 수 있습니다." },
     { "path": "src/main/java/io/spring/infrastructure/mybatis/mapper/ArticleMapper.java", "reason": "만든 글이 창고(데이터베이스)에 어떻게 들어가는지 확인합니다." }
-  ]
+  ],
+  "metaphor": {
+    "theme": "식당",
+    "mappings": [
+      { "layer": "controller", "role": "주문을 받는 직원" },
+      { "layer": "service", "role": "요리사" },
+      { "layer": "mapper", "role": "창고 관리인" },
+      { "layer": "domain", "role": "재료" },
+      { "layer": "config", "role": "가게 운영 규칙" }
+    ]
+  }
 }

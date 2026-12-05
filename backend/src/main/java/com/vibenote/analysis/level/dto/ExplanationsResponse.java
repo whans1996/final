@@ -1,5 +1,6 @@
 package com.vibenote.analysis.level.dto;
 
+import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.AnalysisOverview.LayerRole;
 import com.vibenote.analysis.explain.AnalysisOverview.ReadingStep;
 import com.vibenote.common.Level;
@@ -56,7 +57,9 @@ public record ExplanationsResponse(
                                     @Schema(
                                             requiredMode = Schema.RequiredMode.REQUIRED,
                                             description = "처음 읽을 파일 순서"))
-                    List<ReadingStep> readingOrder) {}
+                    List<ReadingStep> readingOrder,
+            @Schema(description = "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 없으면 null", nullable = true)
+                    AnalysisOverview.Metaphor metaphor) {}
 
     @Schema(description = "수준별 파일 설명")
     public record FileExplanationItem(

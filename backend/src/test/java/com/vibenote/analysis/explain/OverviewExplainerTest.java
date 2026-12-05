@@ -238,4 +238,114 @@ class OverviewExplainerTest {
             assertThat(llm.requests.get(0).prompt()).as(level.name()).contains("`*` 표시가 붙은 파일");
         }
     }
+
+    // ───────────── WP-6 F2 비유 (AC15) ─────────────
+
+    private static String withMetaphor(String metaphor) {
+        return """
+        {"summary":"할 일 앱입니다.","techStack":[],"layers":[],"readingOrder":[],
+         "metaphor":%s}
+        """
+                .formatted(metaphor);
+    }
+
+    private static final String RESTAURANT =
+            """
+            {"theme":"식당","mappings":[{"layer":"controller","role":"주문을 받는 직원"},
+             {"layer":"service","role":"요리사"}]}
+            """;
+
+    @Test
+    void AC15_입문_개요는_검증한_비유를_저장한다() {
+        FakeLlmClient llm = new FakeLlmClient().answer(withMetaphor(RESTAURANT));
+
+        AnalysisOverview overview =
+                explainer(llm).explain(analysis(Level.BEGINNER), files, files, apis);
+
+        assertThat(overview.metaphor())
+                .isEqualTo(
+                        new AnalysisOverview.Metaphor(
+                                "식당",
+                                List.of(
+                                        new AnalysisOverview.LayerRole("controller", "주문을 받는 직원"),
+                                        new AnalysisOverview.LayerRole("service", "요리사"))));
+        assertThat(llm.requests.get(0).prompt()).contains("\"metaphor\"").contains("theme");
+    }
+
+    @Test
+    void AC15_비유_검증에_실패하면_비유만_null이고_개요는_성공한다() {
+        String nineMappings =
+                "{\"theme\":\"식당\",\"mappings\":["
+                        + String.join(
+                                ",",
+                                java.util.Collections.nCopies(
+                                        9, "{\"layer\":\"service\",\"role\":\"요리사\"}"))
+                        + "]}";
+        List<String> invalid =
+                List.of(
+                        "{\"theme\":\"\",\"mappings\":[{\"layer\":\"service\",\"role\":\"요리사\"}]}",
+                        "{\"theme\":\""
+                                + "가".repeat(31)
+                                + "\",\"mappings\":[{\"layer\":\"service\",\"role\":\"요리사\"}]}",
+                        "{\"theme\":\"식당\",\"mappings\":[]}",
+                        nineMappings,
+                        "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"kitchen\",\"role\":\"요리사\"}]}",
+                        "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"test\",\"role\":\"요리사\"}]}",
+                        "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"service\",\"role\":\""
+                                + "가".repeat(61)
+                                + "\"}]}",
+                        "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"service\",\"role\":\" \"}]}",
+                        "\"식당\"",
+                        "null");
+        for (String metaphor : invalid) {
+            FakeLlmClient llm = new FakeLlmClient().answer(withMetaphor(metaphor));
+
+            AnalysisOverview overview =
+                    explainer(llm).explain(analysis(Level.BEGINNER), files, files, apis);
+
+            assertThat(overview.summary()).as(metaphor).isEqualTo("할 일 앱입니다.");
+            assertThat(overview.metaphor()).as(metaphor).isNull();
+            assertThat(llm.requests).as(metaphor).hasSize(1);
+        }
+    }
+
+    @Test
+    void AC15_같은_레이어가_겹치면_처음_것만_남긴다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                withMetaphor(
+                                        "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"controller\",\"role\":\"주문을"
+                                            + " 받는 직원\"},{\"layer\":\"service\",\"role\":\"요리사\"},"
+                                            + "{\"layer\":\"controller\",\"role\":\"계산원\"}]}"));
+
+        AnalysisOverview overview =
+                explainer(llm).explain(analysis(Level.BEGINNER), files, files, apis);
+
+        assertThat(overview.metaphor().mappings())
+                .extracting(m -> m.layer() + ":" + m.role())
+                .containsExactly("controller:주문을 받는 직원", "service:요리사");
+    }
+
+    @Test
+    void AC15_주니어_숙련_개요의_비유는_늘_null이고_프롬프트에_지시가_없다() {
+        for (Level level : List.of(Level.JUNIOR, Level.SENIOR)) {
+            FakeLlmClient llm = new FakeLlmClient().answer(withMetaphor(RESTAURANT));
+
+            AnalysisOverview overview = explainer(llm).explain(analysis(level), files, files, apis);
+
+            assertThat(overview.metaphor()).as(level.name()).isNull();
+            assertThat(llm.requests.get(0).prompt()).as(level.name()).doesNotContain("metaphor");
+        }
+    }
+
+    @Test
+    void AC15_수준_전환으로_입문_개요를_만들어도_비유를_저장한다() {
+        FakeLlmClient llm = new FakeLlmClient().answer(withMetaphor(RESTAURANT));
+
+        AnalysisOverview overview =
+                explainer(llm).explain(analysis(Level.SENIOR), Level.BEGINNER, files, files, apis);
+
+        assertThat(overview.metaphor().theme()).isEqualTo("식당");
+    }
 }

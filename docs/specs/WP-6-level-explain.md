@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #378·#381) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-6 (로드맵 트랙 `5 확장`, 12/05~12/05) |
 | 우선순위 | 필수: F1·F3 (PR①) / 나중: F2·C5·I3·F4 (PR②). H3은 WP-8로 옮김 (12-04 사용자 결정, 1.2절) |
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`(공개 GET 2개), `frontend/src/views/admin/`(관리자 화면)을 고치므로 PR에서 @JoonseobKim 멘션) |
@@ -76,7 +76,7 @@ H3(직무별 강조 설명)은 H1(희망 직무 선택, WP-8 12/09)이 있어야
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC13 | 주인이 분석 상세(DONE)에서 | 수준 탭(입문·주니어·숙련, 원래 수준에 "원래" 표시)을 누르면 | 만든 수준이면 개요·파일·흐름 탭의 설명이 바로 그 수준으로 바뀌고 보던 탭·파일·흐름은 그대로다. 없는 수준이면 바로 요청하고(지금 보는 파일을 `focusFileId`로) 탭 아래에 "숙련 설명을 만드는 중… 3/12 · 남은 n회 · 실패 시 차감 없음 · 취소" 한 줄을 보이며 기존 설명은 흐리게 둔다. 3초마다 `levels`를 다시 읽어 지금 보는 파일·개요가 만들어지면 바로 바꾸고, 끝나면 "방금 만듦" 표시. `[`·`]` 키는 **만든 수준 사이에서만** 옮긴다(입력창에 포커스가 있으면 무시). 주소에 `?level=`이 남아 새로고침·뒤로 가기에도 유지된다 |
-| AC14 | 남·비회원·링크 열람자이거나 주인의 한도가 0이면 | 수준 탭을 보면 | 없는 수준 탭은 비활성이고 아래에 이유 한 줄("분석 주인만 다른 수준을 만들 수 있어요" / "오늘 분석 횟수를 모두 썼어요"). 작업이 `FAILED`면 빨간 한 줄과 "다시 시도"(주인만). 만든 수준에서 빠진 파일·흐름을 열면 "이 수준 설명이 없어요 · 원래 수준으로 보기"를 보인다 |
+| AC14 | 남·비회원·링크 열람자이거나 주인의 한도가 0이면 | 수준 탭을 보면 | 없는 수준 탭은 비활성이고 아래에 이유 한 줄("분석 주인만 다른 수준을 만들 수 있어요" / "오늘 분석 횟수를 모두 썼어요"). 작업이 `FAILED`면 빨간 한 줄과 "다시 시도"(주인만). 만든 수준에서 빠진 파일·흐름을 열면 "이 수준 설명이 없어요 · 원래 수준으로 보기"를 보인다. (#379) 일부 만들고 취소된 수준(`CANCELED`, doneUnits < totalUnits)은 주인에게 "n/m 만들고 멈춤 · 이어서 만들기", 보는 수준 설명 조회가 실패하면 "설명을 불러오지 못했어요 · 다시 시도"(흐리게 두지 않음), 남은 분석 횟수·초기화 시각이 바뀌면(자정 지남) 수준 목록을 다시 읽어 요청 가능 여부를 맞춘다 |
 
 ### PR② 나중
 
@@ -328,7 +328,8 @@ CREATE TABLE explanation_reports (
 );
 ```
 
-- F2는 DB 변경이 없다 (개요 JSON에 `metaphor` 필드가 더해질 뿐, 옛 행은 null).
+- F2는 DB 변경이 없다 (개요 JSON에 `metaphor` 필드가 더해질 뿐, 옛 행은 null). 수준 전환 개요는 `analysis_level_explanations.content.metaphor`에 둔다 (구현 때 정함).
+- PR② 구현 때 정함 (12-05): V35. F4 "기간 안에 DONE이 된 원래 수준 분석"은 분석에 끝난 시각 컬럼이 없어 DONE 분석의 `updated_at`으로 센다. `levelMismatchRate`는 기간 밖에 만든 묶음에 달린 신고 때문에 1을 넘을 수 있어 1로 자른다. 신고는 비밀 링크로 본 **로그인 회원**도 할 수 있다(`X-Share-Token` 함께, 비회원은 401). 고친 글이 없고 메모만 있으면 `edited: false`·`aiText: null`이다. (PR② 리뷰 반영) F4 지표는 지운 분석(`deleted_at`)의 묶음·전환·신고를 모두 세지 않는다(지우면 `updated_at`이 바뀌어 옛 분석이 기간 안 묶음이 되는 것도 막는다). 비유 `mappings`에서 같은 `layer`가 다시 오면 처음 역할만 남긴다.
 - 산출물: ERD(`docs/산출물/03-*`)에 표 4개, 요구사항 정의서·API 명세 표에 행을 같은 PR에서 더한다. 스크린샷 재촬영은 ST-1 (확장계획 R13).
 
 ## 5. 프론트엔드
@@ -337,7 +338,7 @@ UI v2 토큰(UV-1, 12/06)을 기다리지 않고 지금 F-29a 토큰·공통 부
 
 | 항목 | 내용 |
 |---|---|
-| 화면/라우트 | `/analyses/:id` → `AnalysisDetailView.vue` (`?level=` 쿼리 추가). PR② `/admin/explanation-reports` → `views/admin/AdminExplanationReportsView.vue`(관리자 홈 `AdminHomeView.vue`에서 링크, 공통 폴더) |
+| 화면/라우트 | `/analyses/:id` → `AnalysisDetailView.vue` (`?level=` 쿼리 추가). PR② `/admin/explanation-reports` → `views/admin/AdminExplanationReportsView.vue`(구현 때 정함: 관리자 홈 링크 대신 다른 관리 화면처럼 사이드 메뉴 `meta.adminNav` "설명 신고·수준 지표", route는 `routes/analysis.js` `adminChildren`이고 공통 `admin.js`는 합치기 한 줄) |
 | 컴포넌트 | PR① `components/analysis/LevelSwitcher.vue`(탭 3개·진행 줄·취소·`[` `]`), 개요·파일·흐름 탭(`AnalysisOverviewTab`·`AnalysisFilesTab`·`AnalysisFlowsTab`/`AnalysisFlowCard`)은 설명 글을 store에서 읽는다. PR② `components/analysis/ExplanationParagraph.vue`(글·작성자 수정·원본 보기·고치기·메모·틀렸어요), 개요 비유 상자 |
 | store | `stores/analysisExplanations.js` (Pinia): 분석 id·지금 수준·수준 목록·수준별 설명 캐시·진행 중 폴링(3초, 화면을 떠나면 멈춤) |
 | API 함수 | `src/api/analysisExplanations.js`: `fetchLevels()`, `requestLevel()`, `cancelLevel()`, `fetchExplanations()` / PR② `saveExplanationNote()`, `deleteExplanationNote()`, `reportExplanation()` / `src/api/adminExplanationReports.js` `fetchExplanationReportStats()` |
@@ -361,7 +362,7 @@ UI v2 토큰(UV-1, 12/06)을 기다리지 않고 지금 F-29a 토큰·공통 부
   "steps": [ { "no": 1, "title": "요청 받기", "description": "@PostMapping create가 @Valid로 본문을 검사합니다." } ] }
 ```
 
-F2 `overview` 입문 출력에 더해지는 필드:
+F2 `overview` 입문 출력에 더해지는 필드 (스키마는 OpenAI strict 규칙대로 `metaphor`를 required + `anyOf [object, null]`로 두어 주니어·숙련은 null을 낸다, 구현 때 정함):
 
 ```json
 { "metaphor": { "theme": "식당", "mappings": [ { "layer": "controller", "role": "주문을 받는 직원" }, { "layer": "service", "role": "요리사" }, { "layer": "mapper", "role": "창고 관리인" } ] } }
@@ -415,9 +416,10 @@ F2 `overview` 입문 출력에 더해지는 필드:
 - [x] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14: fixture는 직접 쓴 일반 문장)
 - [x] PR① Swagger + `openapi.json`, `SecurityConfig` 공개 GET 2개 (@JoonseobKim 멘션은 PR 본문)
 - [x] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표) — contract-checker(막는 불일치 0)·ui-verifier(치명 0)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장)·reviewer(반드시 1·권장 → d00aa25, 결정로그 12-05). API 명세(07)는 생성본이라 `/progress`에서
-- [ ] PR② Flyway `explanation_notes`·`explanation_reports`
-- [ ] PR② AC15~AC26 실패 테스트 (red) → BE·FE 구현 (green)
-- [ ] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션)
-- [ ] PR② contract-checker·ui-verifier·reviewer, 산출물
-- [ ] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② 남음
-- [ ] 상태 DONE (PR② 머지 후)
+- [x] PR② Flyway `explanation_notes`·`explanation_reports` (V35)
+- [x] PR② BE AC15~AC19·AC21~AC23·AC25 (`OverviewExplainerTest`·`FileExplainerTest`·`FlowGeneratorTest`·`LevelRunJobTest` AC15·16, `ExplanationNoteControllerTest`·`ExplanationReportControllerTest`·`AdminExplanationStatsControllerTest`·`ExplanationStatsServiceTest`)
+- [x] PR② FE AC17·AC20·AC24·AC26, #379 흡수 (`ExplanationParagraph.spec.js` 10·`AnalysisOverviewTab.spec.js` AC17 3·`AdminExplanationReportsView.spec.js` 4·`LevelSwitcher.spec.js` #379 4·store 2. 원래 수준 설명도 문단 메타(고친 글·메모·신고)용으로 읽게 바뀌어 store·상세 테스트 기대값 조정)
+- [x] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션) — `/admin/explanation-reports`는 `routes/analysis.js` `adminChildren`(A)로, `admin.js`(공통)는 합치기 한 줄
+- [x] PR② contract-checker·ui-verifier·reviewer, 산출물 — contract-checker(막는 것 0, 권장 4 반영 b2406a89, `/pr-review` 때 다시 0)·ui-verifier(치명 0·권장 0, 관리자 SC-33은 ADMIN 계정이 없어 단위 테스트로만)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장)·reviewer(반드시 0·권장 4 → f90674ed, 결정로그 12-05, 흐름 재생 패널 → #380)
+- [x] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② #381 ✅ (Codex ✅ 83a490f, P1 2건 고침 172ee8f7: 비밀 링크 신고 토큰 헤더·새 문단 원래 수준 다시 읽기)
+- [x] 상태 DONE (PR #381, 12/05)

@@ -1,0 +1,262 @@
+<script setup>
+// 설명 문단 하나 (WP-6 PR② I3 AC24, C5 AC20). 지금 보이는 수준의 문단을 store에서 찾아 그린다.
+// 고친 문단이면 누구에게나 "작성자 수정"과 "원본 보기"(AI 원문으로 바꿔 보기), 주인에게는 "고치기"(그 자리 편집·메모, Esc 취소)와
+// "되돌리기"를 보인다. 로그인 회원에게는 "틀렸어요"(이유 3개)가 있고, 이미 신고했으면 "신고함 · 이유 바꾸기"다.
+// 그 수준 문단이 아직 없거나(만드는 중·빠짐·불러오는 중) active가 false면 fallback 글만 보인다.
+import { computed, nextTick, ref, watch } from 'vue'
+import { errorMessage } from '@/api/http'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { REPORT_REASONS } from '@/utils/explanationParagraphs'
+import BaseButton from '@/components/common/BaseButton.vue'
+
+const props = defineProps({
+  analysisId: { type: Number, default: null },
+  targetType: { type: String, required: true },
+  targetId: { type: Number, default: null },
+  field: { type: String, required: true },
+  /** store에 문단이 없을 때 보일 글 */
+  fallback: { type: String, default: '' },
+  /** false면 고치기·신고를 보이지 않는다 (만드는 중이라 흐린 원래 글 등) */
+  active: { type: Boolean, default: true },
+  textClass: { type: [String, Array, Object], default: '' },
+})
+
+const store = useAnalysisExplanationsStore()
+const target = computed(() => ({
+  targetType: props.targetType,
+  targetId: props.targetId,
+  field: props.field,
+}))
+const paragraph = computed(() =>
+  props.active && props.targetId != null ? store.paragraph(props.analysisId, target.value) : null,
+)
+const owner = computed(() => store.owner && paragraph.value != null)
+const member = computed(() => store.member && paragraph.value != null)
+const edited = computed(() => paragraph.value?.edited === true)
+
+const showOriginal = ref(false)
+const text = computed(() => {
+  if (!paragraph.value) return props.fallback
+  return showOriginal.value && edited.value ? paragraph.value.aiText : paragraph.value.text
+})
+
+const editing = ref(false)
+const draft = ref('')
+const memoDraft = ref('')
+const saving = ref(false)
+const error = ref('')
+const textarea = ref(null)
+
+const reporting = ref(false)
+const thanks = ref('')
+
+// 다른 문단·수준으로 바뀌면 열어 둔 편집·신고를 닫는다
+watch(
+  () => [store.shownLevel, props.targetType, props.targetId, props.field],
+  () => {
+    editing.value = false
+    reporting.value = false
+    showOriginal.value = false
+    error.value = ''
+    thanks.value = ''
+  },
+)
+
+async function startEdit() {
+  draft.value = paragraph.value.text
+  memoDraft.value = paragraph.value.memo ?? ''
+  error.value = ''
+  reporting.value = false
+  editing.value = true
+  await nextTick()
+  textarea.value?.focus()
+}
+
+function cancelEdit() {
+  editing.value = false
+  error.value = ''
+}
+
+const aiText = computed(() =>
+  edited.value ? paragraph.value.aiText : (paragraph.value?.text ?? ''),
+)
+const draftInvalid = computed(() => !draft.value.trim() || draft.value.length > 2000)
+const memoInvalid = computed(() => memoDraft.value.length > 500)
+
+async function save(text, memo) {
+  saving.value = true
+  error.value = ''
+  try {
+    await store.saveNote(target.value, { text, memo })
+    editing.value = false
+    showOriginal.value = false
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    saving.value = false
+  }
+}
+
+function submitEdit() {
+  if (draftInvalid.value || memoInvalid.value) return
+  // AI 원문과 같으면 고친 글로 남기지 않는다
+  const nextText = draft.value === aiText.value ? null : draft.value
+  const memo = memoDraft.value.trim() ? memoDraft.value : null
+  save(nextText, memo)
+}
+
+function revert() {
+  save(null, paragraph.value.memo ?? null)
+}
+
+function toggleReport() {
+  editing.value = false
+  thanks.value = ''
+  error.value = ''
+  reporting.value = !reporting.value
+}
+
+async function chooseReason(reason) {
+  error.value = ''
+  try {
+    await store.report(target.value, reason)
+    reporting.value = false
+    thanks.value = '알려 주셔서 고마워요'
+  } catch (e) {
+    error.value = errorMessage(e)
+  }
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-1" :data-paragraph="field">
+    <form
+      v-if="editing"
+      class="flex flex-col gap-2"
+      data-section="paragraph-edit"
+      @submit.prevent="submitEdit"
+      @keydown.esc.prevent="cancelEdit"
+    >
+      <label class="sr-only" :for="`paragraph-${targetType}-${targetId}-${field}`">고친 글</label>
+      <textarea
+        :id="`paragraph-${targetType}-${targetId}-${field}`"
+        ref="textarea"
+        v-model="draft"
+        rows="4"
+        maxlength="2000"
+        class="w-full rounded-sm border border-border bg-surface p-2 text-sm text-text"
+        data-input="paragraph-text"
+      />
+      <label class="flex flex-col gap-1 text-sm text-text-muted">
+        메모 (나만 보여요)
+        <input
+          v-model="memoDraft"
+          type="text"
+          maxlength="500"
+          class="rounded-sm border border-border bg-surface p-2 text-sm text-text"
+          data-input="paragraph-memo"
+        />
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton
+          type="submit"
+          size="sm"
+          :disabled="saving || draftInvalid || memoInvalid"
+          data-action="save-paragraph"
+        >
+          저장
+        </BaseButton>
+        <BaseButton
+          type="button"
+          variant="secondary"
+          size="sm"
+          data-action="cancel-paragraph"
+          @click="cancelEdit"
+        >
+          취소
+        </BaseButton>
+      </div>
+    </form>
+    <p v-else class="whitespace-pre-line" :class="textClass" data-text="paragraph">{{ text }}</p>
+
+    <div
+      v-if="paragraph && !editing"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted"
+    >
+      <span v-if="edited" class="font-semibold" data-mark="edited">작성자 수정</span>
+      <button
+        v-if="edited"
+        type="button"
+        class="cursor-pointer underline"
+        :aria-pressed="showOriginal ? 'true' : 'false'"
+        data-action="toggle-original"
+        @click="showOriginal = !showOriginal"
+      >
+        {{ showOriginal ? '고친 글 보기' : '원본 보기' }}
+      </button>
+      <button
+        v-if="owner"
+        type="button"
+        class="cursor-pointer underline"
+        data-action="edit-paragraph"
+        @click="startEdit"
+      >
+        고치기
+      </button>
+      <button
+        v-if="owner && edited"
+        type="button"
+        class="cursor-pointer underline disabled:cursor-not-allowed"
+        :disabled="saving"
+        data-action="revert-paragraph"
+        @click="revert"
+      >
+        되돌리기
+      </button>
+      <button
+        v-if="member"
+        type="button"
+        class="cursor-pointer underline"
+        :aria-expanded="reporting ? 'true' : 'false'"
+        data-action="report-paragraph"
+        @click="toggleReport"
+      >
+        {{ paragraph.myReport ? '신고함 · 이유 바꾸기' : '틀렸어요' }}
+      </button>
+    </div>
+
+    <p
+      v-if="owner && paragraph.memo && !editing"
+      class="rounded-sm bg-bg px-2 py-1 text-sm text-text-muted"
+      data-section="paragraph-memo"
+    >
+      메모: {{ paragraph.memo }}
+    </p>
+
+    <div
+      v-if="reporting"
+      class="flex flex-wrap items-center gap-2"
+      role="group"
+      aria-label="틀린 이유"
+      data-section="report-reasons"
+    >
+      <BaseButton
+        v-for="reason in REPORT_REASONS"
+        :key="reason.value"
+        type="button"
+        variant="secondary"
+        size="sm"
+        :aria-pressed="paragraph.myReport === reason.value ? 'true' : 'false'"
+        :data-reason="reason.value"
+        @click="chooseReason(reason.value)"
+      >
+        {{ reason.label }}
+      </BaseButton>
+    </div>
+
+    <p v-if="thanks" class="text-xs text-success" role="status" data-message="report-thanks">
+      {{ thanks }}
+    </p>
+    <p v-if="error" class="text-xs text-danger" role="alert" data-error="paragraph">{{ error }}</p>
+  </div>
+</template>

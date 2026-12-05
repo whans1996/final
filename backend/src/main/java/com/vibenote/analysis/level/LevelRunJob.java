@@ -22,7 +22,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -110,17 +109,16 @@ public class LevelRunJob {
         Map<ExplanationTarget, Map<Long, LevelContent>> made =
                 byTarget(levelMapper.findExplanations(id, level));
 
-        // 1. 개요. 파일 프롬프트에는 그 수준의 새 개요 요약을 넣는다 (실패하면 원래 요약)
-        String summary = analysis.getOverview().summary();
+        // 1. 개요. 파일·흐름 프롬프트에는 그 수준의 새 개요 요약(실패하면 원래 요약)과 입문 비유(F2 AC16)를 넣는다
         LevelContent overview = made.get(ExplanationTarget.OVERVIEW).get(id);
-        if (overview != null) {
-            summary = overview.summary();
-        } else {
+        if (overview == null) {
             if (canceled(run)) {
                 return false;
             }
-            summary = Objects.requireNonNullElse(overviewUnit(run, analysis, progress), summary);
+            overview = overviewUnit(run, analysis, progress);
         }
+        String summary = overview == null ? analysis.getOverview().summary() : overview.summary();
+        AnalysisOverview.Metaphor metaphor = overview == null ? null : overview.metaphor();
 
         // 2. 파일: focusFileId 먼저, 나머지는 batch-size 묶음
         List<AnalysisFile> files =
@@ -132,7 +130,7 @@ public class LevelRunJob {
             if (canceled(run)) {
                 return false;
             }
-            fileUnits(run, analysis, summary, batch, progress);
+            fileUnits(run, analysis, summary, metaphor, batch, progress);
         }
 
         // 3. 흐름
@@ -159,6 +157,7 @@ public class LevelRunJob {
                         run,
                         analysis,
                         summary,
+                        metaphor,
                         flow,
                         flowFiles,
                         apis.get(flow.getEndpoint()),
@@ -169,9 +168,9 @@ public class LevelRunJob {
     }
 
     /**
-     * @return 새 개요 요약. 실패하면 null
+     * @return 새 개요. 실패하면 null
      */
-    private String overviewUnit(LevelRun run, AnalysisDetail analysis, Progress progress) {
+    private LevelContent overviewUnit(LevelRun run, AnalysisDetail analysis, Progress progress) {
         progress.attempted++;
         long id = analysis.getId();
         try {
@@ -182,14 +181,12 @@ public class LevelRunJob {
                             analysisService.findFiles(id),
                             analysisService.findIndexFiles(id),
                             ApiDetector.detect(analysisService.findApiAndFlowFiles(id)));
-            if (service.saveUnit(
-                    run,
-                    ExplanationTarget.OVERVIEW,
-                    id,
-                    LevelContent.overview(o.summary(), o.layers(), o.readingOrder()))) {
+            LevelContent content =
+                    LevelContent.overview(o.summary(), o.layers(), o.readingOrder(), o.metaphor());
+            if (service.saveUnit(run, ExplanationTarget.OVERVIEW, id, content)) {
                 progress.made++;
             }
-            return o.summary();
+            return content;
         } catch (AnalysisFailedException e) {
             log.warn("수준 전환 {}: 개요 실패 ({})", run.getId(), e.code());
             progress.fail(e.code());
@@ -205,11 +202,12 @@ public class LevelRunJob {
             LevelRun run,
             AnalysisDetail analysis,
             String summary,
+            AnalysisOverview.Metaphor metaphor,
             List<AnalysisFile> batch,
             Progress progress) {
         progress.attempted += batch.size();
         Map<Long, FileExplanation> result =
-                fileExplainer.explain(analysis, run.getLevel(), summary, batch).stream()
+                fileExplainer.explain(analysis, run.getLevel(), summary, metaphor, batch).stream()
                         .collect(
                                 Collectors.toMap(
                                         FileExplanation::fileId, Function.identity(), (a, b) -> a));
@@ -235,6 +233,7 @@ public class LevelRunJob {
             LevelRun run,
             AnalysisDetail analysis,
             String summary,
+            AnalysisOverview.Metaphor metaphor,
             AnalysisFlow flow,
             List<AnalysisFile> files,
             ApiEndpoint api,
@@ -245,7 +244,7 @@ public class LevelRunJob {
                     flow.getSteps() == null || flow.getSteps().length == 0
                             ? Optional.empty()
                             : flowExplainer.explain(
-                                    analysis, run.getLevel(), summary, flow, files, api);
+                                    analysis, run.getLevel(), summary, metaphor, flow, files, api);
             if (content.isPresent()) {
                 if (service.saveUnit(run, ExplanationTarget.FLOW, flow.getId(), content.get())) {
                     progress.made++;

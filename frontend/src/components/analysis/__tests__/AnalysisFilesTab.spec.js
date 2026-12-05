@@ -520,6 +520,9 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
       })
       analysesApi.fetchAnalysisFile.mockResolvedValueOnce(pending)
       analysesApi.requestFileExplanation.mockResolvedValue({ ...pending, explainStatus: 'PENDING' })
+      const refreshOriginal = vi
+        .spyOn(useAnalysisExplanationsStore(), 'refreshOriginal')
+        .mockResolvedValue()
       const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
       await toggle(wrapper).trigger('click')
       await flushPromises()
@@ -543,6 +546,8 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
       expect(item.find('[data-badge="explained"]').exists()).toBe(true)
       expect(wrapper.find('[data-notice="explained"]').text()).toBe('AI 설명을 받았어요.')
       expect(wrapper.emitted('explained')[0][0]).toMatchObject({ id: 301, explainStatus: 'DONE' })
+      // 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+      expect(refreshOriginal).toHaveBeenCalledWith(42)
     } finally {
       vi.useRealTimers()
     }

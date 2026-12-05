@@ -1545,10 +1545,13 @@ describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
     levelApi.fetchLevels.mockResolvedValue(
       levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3, totalUnits: 3 }] } }),
     )
-    levelApi.fetchExplanations.mockResolvedValue(
-      explanationsResponse('SENIOR', {
-        overview: { summary: { text: '숙련 개요 요약' }, layers: [], readingOrder: [] },
-      }),
+    // PR②부터 원래 수준 설명(고친 글·메모·신고가 붙은 문단)도 읽는다. 원래 수준 개요 문단이 없으면 상세의 글을 그대로 보인다
+    levelApi.fetchExplanations.mockImplementation(async (_, level) =>
+      level === 'SENIOR'
+        ? explanationsResponse('SENIOR', {
+            overview: { summary: { text: '숙련 개요 요약' }, layers: [], readingOrder: [] },
+          })
+        : explanationsResponse(level, { status: 'ORIGINAL', overview: null }),
     )
   })
 
@@ -1596,7 +1599,7 @@ describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
     const { wrapper, router } = await mountDetail('/analyses/42?tab=files&level=BEGINNER')
     await flushPromises()
     expect(wrapper.find('[data-level="JUNIOR"]').attributes('aria-pressed')).toBe('true')
-    expect(levelApi.fetchExplanations).not.toHaveBeenCalled()
+    expect(levelApi.fetchExplanations).not.toHaveBeenCalledWith(42, 'BEGINNER')
     expect(router.currentRoute.value.query.level).toBeUndefined()
     expect(router.currentRoute.value.query.tab).toBe('files')
   })

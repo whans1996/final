@@ -3,6 +3,7 @@
 // 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다 (보던 수준 ?level=은 남긴다).
 // 다른 수준을 보고 있으면 요약·레이어 역할·읽는 순서를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게, 빠졌으면 안내를 보인다 (WP-6 AC13·AC14).
 // 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
+// 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
@@ -11,6 +12,7 @@ import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
@@ -36,6 +38,13 @@ const readingOrder = computed(() =>
     : (props.overview?.readingOrder ?? []),
 )
 const apis = computed(() => props.overview?.apis ?? [])
+// 그 수준 개요가 있으면 그 비유(입문만 있음), 원래 수준이면 원래 개요의 비유. 만드는 중·빠짐이면 보이지 않는다
+const metaphor = computed(() => {
+  if (levelView.value.state === 'level') return leveled.value?.metaphor ?? null
+  if (levelView.value.state === 'original') return props.overview?.metaphor ?? null
+  return null
+})
+const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 // 표 칸 공통 모양 (예전 th·td 규칙)
 const CELL = 'border-b border-border p-2 text-left align-top'
@@ -58,7 +67,26 @@ function fileLink(fileId) {
     </p>
     <section data-section="summary" :class="{ 'opacity-60': dimmed }">
       <h2 class="mb-2 text-base">프로젝트 요약</h2>
-      <p class="whitespace-pre-line">{{ summary }}</p>
+      <ExplanationParagraph
+        :analysis-id="analysisId"
+        target-type="OVERVIEW"
+        :target-id="analysisId"
+        field="summary"
+        :fallback="summary ?? ''"
+        :active="paragraphActive"
+      />
+      <blockquote
+        v-if="metaphor"
+        class="mt-3 border-l-4 border-primary bg-bg py-2 ps-4 pe-3"
+        data-section="metaphor"
+      >
+        <p class="font-semibold">이 프로젝트의 비유: {{ metaphor.theme }}</p>
+        <ul class="mt-1 flex list-none flex-col gap-1 ps-0 text-sm">
+          <li v-for="(m, i) in metaphor.mappings" :key="`${i}-${m.layer}`">
+            <span class="font-semibold">{{ layerLabel(m.layer) }}</span> → {{ m.role }}
+          </li>
+        </ul>
+      </blockquote>
     </section>
 
     <section v-if="overview.techStack?.length" data-section="tech-stack">
