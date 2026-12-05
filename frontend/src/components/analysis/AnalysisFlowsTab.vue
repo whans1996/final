@@ -72,12 +72,20 @@ function isDisabled(api) {
   return !selected.value.includes(k) && selected.value.length >= remaining.value
 }
 
+function hasNewDone(before, after) {
+  const done = new Set(before.filter((f) => f.status === 'DONE').map((f) => f.id))
+  return after.some((f) => f.status === 'DONE' && !done.has(f.id))
+}
+
 async function poll(isCurrent) {
   try {
     const result = await fetchAnalysisFlows(props.analysisId)
     if (!isCurrent()) return false
+    const before = flows.value
     flows.value = result
     loadError.value = ''
+    // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+    if (before && hasNewDone(before, result)) levelStore.refreshOriginal(props.analysisId)
     return hasPending(result)
   } catch (error) {
     if (isCurrent()) loadError.value = errorMessage(error)

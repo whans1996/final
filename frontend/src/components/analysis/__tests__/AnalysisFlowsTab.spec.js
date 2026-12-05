@@ -162,11 +162,18 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(wrapper.text()).toContain('실행 흐름을 만드는 중입니다…')
     const callsAfterRequest = analysesApi.fetchAnalysisFlows.mock.calls.length
 
+    const refreshOriginal = vi
+      .spyOn(useAnalysisExplanationsStore(), 'refreshOriginal')
+      .mockResolvedValue()
     await advance(3000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 1)
+    expect(refreshOriginal).not.toHaveBeenCalled()
     await advance(3000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 2)
     expect(wrapper.text()).toContain('요약')
+    // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+    expect(refreshOriginal).toHaveBeenCalledTimes(1)
+    expect(refreshOriginal).toHaveBeenCalledWith(42)
 
     await advance(9000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 2)

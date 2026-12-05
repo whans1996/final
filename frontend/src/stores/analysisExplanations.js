@@ -201,6 +201,17 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
     return loadExplanations(level, { force: true })
   }
 
+  /**
+   * 원래 수준에 문단이 새로 생겼을 때(요청한 파일 설명·실행 흐름이 끝남) 원래 수준 설명을 다시 읽어
+   * 새 문단에도 고치기·신고가 붙게 한다 (PR② Codex). 아직 읽지 않았으면 다음 setCurrent가 읽는다.
+   */
+  function refreshOriginal(id) {
+    const level = originalLevel.value
+    if (id !== analysisId.value || !level) return Promise.resolve()
+    if (!explanations.value[level] && current.value !== level) return Promise.resolve()
+    return loadExplanations(level, { force: true })
+  }
+
   /** 지금 보이는 수준의 문단 { text, edited, aiText, memo, myReport }. 아직 없으면 null. */
   function paragraph(id, target) {
     if (id !== analysisId.value || !shownLevel.value) return null
@@ -308,6 +319,7 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
     member,
     shownLevel,
     retryExplanations,
+    refreshOriginal,
     paragraph,
     saveNote,
     report,

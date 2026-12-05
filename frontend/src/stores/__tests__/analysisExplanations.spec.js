@@ -49,6 +49,31 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     expect(store.fileView(8, 12).state).toBe('original')
   })
 
+  it('PR② 요청한 파일 설명·흐름이 끝나면 refreshOriginal이 원래 수준 설명을 다시 읽는다 (Codex)', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse())
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('JUNIOR'))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    store.setCurrent('JUNIOR')
+    await flushPromises()
+    const before = api.fetchExplanations.mock.calls.length
+
+    api.fetchExplanations.mockResolvedValue(
+      explanationsResponse('JUNIOR', { files: [fileExplanation(31, 'JUNIOR')] }),
+    )
+    await store.refreshOriginal(7)
+    await flushPromises()
+
+    expect(api.fetchExplanations.mock.calls.length).toBe(before + 1)
+    expect(api.fetchExplanations.mock.calls.at(-1)).toEqual([7, 'JUNIOR'])
+    expect(
+      store.paragraph(7, { targetType: 'FILE', targetId: 31, field: 'summary' }),
+    ).not.toBeNull()
+    // 다른 분석이면 읽지 않는다
+    await store.refreshOriginal(8)
+    expect(api.fetchExplanations.mock.calls.length).toBe(before + 1)
+  })
+
   it('AC14 끝난 수준에 빠진 파일은 missing, 만드는 중이면 pending', async () => {
     api.fetchLevels.mockResolvedValue(
       levelsResponse({

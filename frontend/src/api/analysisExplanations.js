@@ -1,4 +1,5 @@
 import http from '@/api/http'
+import { SHARE_TOKEN_HEADER, shareTokenOf } from '@/api/shareToken'
 
 // 수준 전환·수준별 설명 (WP-6 F3, docs/specs/WP-6-level-explain.md 3절). 비밀 링크 토큰은 http 인터셉터가 붙인다.
 
@@ -65,10 +66,16 @@ export function deleteExplanationNote(id, { level, targetType, targetId, field }
 
 /**
  * "틀렸어요" 신고 (AC18). reason = CODE_MISMATCH·HARD_TO_UNDERSTAND·LEVEL_MISMATCH. 같은 문단은 이유만 바뀐다.
+ * 비밀 링크로 본 로그인 회원도 신고하므로 그 분석의 토큰을 X-Share-Token 헤더로 붙인다 (인터셉터는 GET에만 붙인다).
  * 200 { reason }. 401, 400 COMMON_400, 404 ANALYSIS_404·ANALYSIS_018.
  */
 export function reportExplanation(id, { level, targetType, targetId, field, reason }) {
+  const token = shareTokenOf(id)
   return http
-    .post(`/analyses/${id}/explanation-reports`, { level, targetType, targetId, field, reason })
+    .post(
+      `/analyses/${id}/explanation-reports`,
+      { level, targetType, targetId, field, reason },
+      token ? { headers: { [SHARE_TOKEN_HEADER]: token } } : undefined,
+    )
     .then((res) => res.data)
 }

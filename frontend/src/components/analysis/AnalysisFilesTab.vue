@@ -89,6 +89,8 @@ function onExplained(updated) {
     }
   }
   unselectedList.value?.updateItem(updated)
+  // 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+  if (updated.explainStatus === 'DONE') levelStore.refreshOriginal(props.analysisId)
   emit('explained', updated)
 }
 
