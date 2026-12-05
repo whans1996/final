@@ -44,7 +44,10 @@ const tooltipClass = computed(() =>
   >
     <nav aria-label="주 메뉴" class="flex flex-1 flex-col gap-3 px-2 py-4">
       <section v-for="group in groups" :key="group.key" class="flex flex-col gap-1">
-        <h2 :class="[labelClass, 'px-3 pb-1 text-xs font-semibold tracking-wide text-text-muted']">
+        <h2
+          v-if="group.label"
+          :class="[labelClass, 'px-3 pb-1 text-xs font-semibold tracking-wide text-text-muted']"
+        >
           {{ group.label }}
         </h2>
         <ul class="flex list-none flex-col gap-1 ps-0">

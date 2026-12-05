@@ -49,7 +49,9 @@ const row =
         </div>
         <nav aria-label="전체 메뉴" class="flex flex-col gap-3">
           <section v-for="group in groups" :key="group.key" class="flex flex-col gap-1">
-            <h3 class="px-3 text-xs font-semibold text-text-muted">{{ group.label }}</h3>
+            <h3 v-if="group.label" class="px-3 text-xs font-semibold text-text-muted">
+              {{ group.label }}
+            </h3>
             <ul class="flex list-none flex-col ps-0">
               <li v-for="item in group.items" :key="item.to">
                 <RouterLink :to="item.to" :class="row">

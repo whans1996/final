@@ -6,7 +6,7 @@ export default [
     component: () => import('@/views/AnalysisListView.vue'),
     meta: {
       requiresAuth: true,
-      nav: { label: '내 분석', order: 20, show: 'user', group: 'learn', icon: 'FileSearch' },
+      nav: { label: '내 분석', order: 20, show: 'user', group: 'code', icon: 'FileSearch' },
     },
   },
   {
@@ -15,7 +15,7 @@ export default [
     component: () => import('@/views/AnalysisRequestView.vue'),
     meta: {
       requiresAuth: true,
-      nav: { label: '분석 요청', order: 10, show: 'user', group: 'learn', icon: 'FilePlus2' },
+      nav: { label: '분석 요청', order: 10, show: 'user', group: 'code', icon: 'FilePlus2' },
     },
   },
   {

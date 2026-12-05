@@ -6,7 +6,7 @@ export default [
     component: () => import('@/views/project/ProjectListView.vue'),
     meta: {
       requiresAuth: true,
-      nav: { label: '프로젝트', order: 25, show: 'user', group: 'learn', icon: 'FolderGit2' },
+      nav: { label: '프로젝트', order: 25, show: 'user', group: 'code', icon: 'FolderGit2' },
     },
   },
   {

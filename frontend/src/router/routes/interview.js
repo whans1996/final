@@ -6,7 +6,7 @@ export default [
     component: () => import('@/views/interview/InterviewHomeView.vue'),
     meta: {
       requiresAuth: true,
-      nav: { label: '면접 준비', order: 40, show: 'user', group: 'prepare', icon: 'Mic' },
+      nav: { label: '면접 준비', order: 40, show: 'user', group: 'code', icon: 'Mic' },
     },
   },
   {

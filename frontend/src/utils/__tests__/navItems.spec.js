@@ -10,19 +10,19 @@ const labels = (items) => items.map((i) => i.label)
 
 describe('navItems (F-00b AC8)', () => {
   it('AC8 비로그인은 개념 카드·커뮤니티·챌린지·로그인·회원가입을 본다 (F-09 AC9, F-17 AC13, F-25 AC12)', () => {
+    // 순서는 order 값 그대로다 (개념 카드는 WP-12b AC8에서 오늘 할 학습 끝으로 옮겨 36). 셸은 묶음(navGroups)으로 그린다
     expect(labels(navItems(routes, loggedOut))).toEqual([
-      '개념 카드',
       '커뮤니티',
       '챌린지',
       '로그인',
       '회원가입',
+      '개념 카드',
     ])
   })
 
   it('AC8 로그인하면 대시보드(F-16 AC9)·개념 카드·커뮤니티(F-17 AC13)·피드(F-04 AC11)·팀(F-20a AC12)·챌린지(F-25 AC12)·분석 요청·내 분석·프로젝트(P-1a)·복습(F-15 AC12)·오답 노트(L-1b AC13)·면접 준비(I-1b AC16)를 본다', () => {
     expect(navItems(routes, user)).toEqual([
       { label: '대시보드', to: '/dashboard' },
-      { label: '개념 카드', to: '/concepts' },
       { label: '커뮤니티', to: '/community' },
       { label: '피드', to: '/feed' },
       { label: '팀', to: '/teams' },
@@ -32,6 +32,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '프로젝트', to: '/projects' },
       { label: '복습', to: '/review-plans' },
       { label: '오답 노트', to: '/wrong-notes' },
+      { label: '개념 카드', to: '/concepts' },
       { label: '면접 준비', to: '/interview' },
     ])
   })
@@ -39,7 +40,6 @@ describe('navItems (F-00b AC8)', () => {
   it('AC8 ADMIN은 여기에 관리자가 더해진다', () => {
     expect(navItems(routes, admin)).toEqual([
       { label: '대시보드', to: '/dashboard' },
-      { label: '개념 카드', to: '/concepts' },
       { label: '커뮤니티', to: '/community' },
       { label: '피드', to: '/feed' },
       { label: '팀', to: '/teams' },
@@ -49,6 +49,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '프로젝트', to: '/projects' },
       { label: '복습', to: '/review-plans' },
       { label: '오답 노트', to: '/wrong-notes' },
+      { label: '개념 카드', to: '/concepts' },
       { label: '면접 준비', to: '/interview' },
       { label: '관리자', to: '/admin' },
     ])
@@ -110,24 +111,24 @@ describe('adminNavItems (F-00b AC9)', () => {
 describe('navGroups (F-29b AC1)', () => {
   const shape = (groups) => groups.map((g) => [g.key, labels(g.items)])
 
-  it('AC1 그룹 순서는 NAV_GROUPS(dashboard·learn·together·prepare)이고 label을 붙인다', () => {
-    expect(NAV_GROUPS.map((g) => g.key)).toEqual(['dashboard', 'learn', 'together', 'prepare'])
-    expect(navGroups(routes, user).map(({ key, label }) => ({ key, label }))).toEqual([
-      { key: 'dashboard', label: '대시보드' },
-      { key: 'learn', label: '학습' },
+  it('WP-12b AC8 묶음 순서는 home(제목 없음)·내 코드·오늘 할 학습·함께다', () => {
+    expect(NAV_GROUPS).toEqual([
+      { key: 'home', label: '' },
+      { key: 'code', label: '내 코드' },
+      { key: 'learn', label: '오늘 할 학습' },
       { key: 'together', label: '함께' },
-      { key: 'prepare', label: '준비' },
     ])
+    expect(navGroups(routes, user).map(({ key, label }) => ({ key, label }))).toEqual(NAV_GROUPS)
   })
 
-  it('AC1 회원: 그룹 안은 order 순, 아이콘 이름을 함께 돌려준다', () => {
+  it('WP-12b AC8 회원: 맨 위 대시보드 한 줄, 내 코드·오늘 할 학습·함께 순이고 아이콘 이름을 함께 돌려준다', () => {
     const groups = navGroups(routes, user)
 
     expect(shape(groups)).toEqual([
-      ['dashboard', ['대시보드']],
-      ['learn', ['개념 카드', '분석 요청', '내 분석', '프로젝트', '복습', '오답 노트']],
+      ['home', ['대시보드']],
+      ['code', ['분석 요청', '내 분석', '프로젝트', '면접 준비']],
+      ['learn', ['복습', '오답 노트', '개념 카드']],
       ['together', ['커뮤니티', '피드', '팀', '챌린지']],
-      ['prepare', ['면접 준비']],
     ])
     expect(groups[0].items[0]).toEqual({
       label: '대시보드',
@@ -135,14 +136,13 @@ describe('navGroups (F-29b AC1)', () => {
       icon: 'LayoutDashboard',
     })
     expect(groups[1].items.map((i) => i.icon)).toEqual([
-      'BookOpen',
       'FilePlus2',
       'FileSearch',
       'FolderGit2',
-      'RotateCcw',
-      'NotebookPen',
+      'Mic',
     ])
-    expect(groups[2].items.map((i) => i.icon)).toEqual(['MessagesSquare', 'Rss', 'Users', 'Trophy'])
+    expect(groups[2].items.map((i) => i.icon)).toEqual(['RotateCcw', 'NotebookPen', 'BookOpen'])
+    expect(groups[3].items.map((i) => i.icon)).toEqual(['MessagesSquare', 'Rss', 'Users', 'Trophy'])
   })
 
   it('AC1 group이 없는 항목(로그인·회원가입·관리자)은 그룹에 들어가지 않는다', () => {
@@ -158,7 +158,7 @@ describe('navGroups (F-29b AC1)', () => {
 
   it('AC1 보이는 항목이 없는 그룹은 빠지고, 모르는 group 값도 버린다', () => {
     const fake = [
-      { path: '/i', meta: { nav: { label: 'I', order: 1, show: 'admin', group: 'prepare' } } },
+      { path: '/i', meta: { nav: { label: 'I', order: 1, show: 'admin', group: 'together' } } },
       { path: '/b', meta: { nav: { label: 'B', order: 20, show: 'user', group: 'learn' } } },
       { path: '/a', meta: { nav: { label: 'A', order: 10, show: 'user', group: 'learn' } } },
       { path: '/z', meta: { nav: { label: 'Z', order: 1, show: 'user', group: 'nope' } } },
@@ -167,7 +167,7 @@ describe('navGroups (F-29b AC1)', () => {
     expect(shape(navGroups(fake, user))).toEqual([['learn', ['A', 'B']]])
     expect(shape(navGroups(fake, admin))).toEqual([
       ['learn', ['A', 'B']],
-      ['prepare', ['I']],
+      ['together', ['I']],
     ])
   })
 })

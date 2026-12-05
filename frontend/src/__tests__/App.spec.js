@@ -86,23 +86,23 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('header nav').exists()).toBe(false)
     expect(sidebarLinks(wrapper)).toEqual([
       '대시보드',
-      '개념 카드',
       '분석 요청',
       '내 분석',
       '프로젝트',
+      '면접 준비',
       '복습',
       '오답 노트',
+      '개념 카드',
       '커뮤니티',
       '피드',
       '팀',
       '챌린지',
-      '면접 준비',
     ])
+    // WP-12b AC8: 대시보드는 제목 없는 맨 위 한 줄
     expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual([
-      '대시보드',
-      '학습',
+      '내 코드',
+      '오늘 할 학습',
       '함께',
-      '준비',
     ])
     expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('개념 카드')
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
