@@ -453,6 +453,24 @@ class DemoDataTest extends IntegrationTestBase {
                         HERO + " MEMBER");
     }
 
+    // ── WP-8 AC20 ──
+
+    @Test
+    void WP8_AC20_시연_팀원은_희망_직무가_있고_주인공은_비어_있다() {
+        assertThat(
+                        jdbc.queryForList(
+                                "SELECT CONCAT(u.email, ' ', COALESCE(u.desired_job, '-'))"
+                                        + " FROM team_members m JOIN teams t ON t.id = m.team_id"
+                                        + " JOIN users u ON u.id = m.user_id"
+                                        + " WHERE t.name = '스터디메이트'",
+                                String.class))
+                .containsExactlyInAnyOrder(
+                        "minjun@example.com SECURITY",
+                        "seoyeon@example.com DB",
+                        "jiho@example.com UI_UX",
+                        HERO + " -");
+    }
+
     // ── AC12 ──
 
     @Test

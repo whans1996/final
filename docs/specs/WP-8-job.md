@@ -271,7 +271,7 @@ ALTER TABLE users
 | AC12·AC13 | `JobRecommendationControllerTest#AC12_…` | MockMvc 통합 |
 | AC14·AC15 | `TeamProjectControllerTest#AC14_…`·`AC15_…` | MockMvc 통합 |
 | AC17~AC19 | `JobPostingControllerTest#AC17_…~AC19_…` (고용24는 `MockRestServiceServer`로 흉내. 실제 고용24 호출 테스트는 두지 않는다), `Work24ClientTest`(XML 파싱·URL 검사·키 미노출) | MockMvc 통합 + 단위 |
-| AC20 | `DemoSeedTest#AC20_…` (기존 demo 시드 테스트에 추가) | 통합 |
+| AC20 | `DemoDataTest#WP8_AC20_…` (기존 demo 시드 테스트에 추가) | 통합 |
 | AC21~AC26 | `JobPicker.spec.js`, `JobMapPanel.spec.js`, `JobFocusNote.spec.js`, `TeamJobDistribution.spec.js`, 각 View spec | Vitest |
 | 화면 | ui-verifier: `/dashboard`, `/me/settings`, `/analyses/{id}`, 팀 프로젝트 (데스크톱·375px) | Playwright |
 
