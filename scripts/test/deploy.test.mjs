@@ -1,6 +1,7 @@
 // WP-2 배포 파일 검사 (docs/specs/WP-2-deploy-base.md AC1·AC3·AC4·AC5·AC8·AC10·AC15).
 // compose·Caddyfile·dockerignore·이미지 워크플로·admin.sh를 텍스트로 본다 (루트에 YAML 파서 의존성을 두지 않는다).
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -198,6 +199,60 @@ test('AC15 admin.sh는 숫자 회원 ID만 받고 확인 뒤 ACTIVE 회원만 �
   assert.match(script, /"\$answer" != "y"/);
   assert.match(script, /UPDATE users SET role = 'ADMIN' WHERE id = \$id AND status = 'ACTIVE'/);
   assert.doesNotMatch(script, /email\s*=/);
+});
+
+// ───────────── WP-3 AC7 가입 초대 코드 (docs/specs/WP-3-account-notice.md) ─────────────
+
+/** ADMIN_SH_DRY_RUN=1로 admin.sh를 돌린다 (SQL을 실행하지 않고 출력만). */
+const adminSh = (...args) =>
+  spawnSync('bash', [join(ROOT, 'deploy/admin.sh'), ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, ADMIN_SH_DRY_RUN: '1' },
+  });
+
+test('WP3 AC7 invite create는 백엔드와 같은 형식·해시로 코드를 만들고 원문을 한 번 출력한다', () => {
+  const r = adminSh('invite', 'create', "12/24 발표 청중's", '50', '14');
+  assert.equal(r.status, 0, r.stderr);
+  const code = r.stdout.match(/초대 코드[^:]*: ([A-Z0-9-]+)/)[1];
+  // SignupInviteCodes.ALPHABET: 0·O·1·I·L 없음
+  assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{4}$/);
+  const hash = createHash('sha256').update(code.replaceAll('-', '')).digest('hex');
+  const sql = r.stdout.split(/\r?\n/).find((line) => line.startsWith('SQL: '));
+  assert.ok(sql.includes(`'${hash}'`), '정규화한 12자의 SHA-256만 SQL에 들어간다');
+  assert.ok(!sql.includes(code.replaceAll('-', '')), '원문은 SQL에 들어가지 않는다');
+  // 이름표는 따옴표가 있어도 hex로만 들어간다
+  const labelHex = Buffer.from("12/24 발표 청중's", 'utf8').toString('hex');
+  assert.ok(sql.includes(`UNHEX('${labelHex}')`));
+  assert.doesNotMatch(sql, /청중's/);
+  assert.match(sql, /max_uses, expires_at\) VALUES \('[0-9a-f]{64}', CONVERT\(UNHEX\('[0-9a-f]+'\) USING utf8mb4\), 50, TIMESTAMP\(CURDATE\(\) \+ INTERVAL 14 DAY, '23:59:59'\)\)/);
+  assert.match(sql, /SET time_zone = '\+09:00'/);
+});
+
+test('WP3 AC7 숫자 인자가 숫자가 아니거나 범위 밖이면 SQL을 실행하지 않는다', () => {
+  for (const args of [
+    ['invite', 'create', 'x', 'abc', '3'],
+    ['invite', 'create', 'x', '0', '3'],
+    ['invite', 'create', 'x', '501', '3'],
+    ['invite', 'create', 'x', '5', '31'],
+    ['invite', 'create', 'x', '5', '1;DROP'],
+    ['invite', 'create', '', '5', '3'],
+    ['invite', 'create', 'x'.repeat(51), '5', '3'],
+    ['invite', 'revoke', '1 OR 1=1'],
+    ['invite', 'nope'],
+  ]) {
+    const r = adminSh(...args);
+    assert.equal(r.status, 2, `${args.join(' ')} → ${r.status}`);
+    assert.doesNotMatch(r.stdout, /SQL:/, args.join(' '));
+  }
+});
+
+test('WP3 AC7 invite list·revoke는 숫자 ID로만 SQL을 만든다', () => {
+  const list = adminSh('invite', 'list');
+  assert.equal(list.status, 0, list.stderr);
+  assert.match(list.stdout, /FROM signup_invites ORDER BY created_at DESC, id DESC/);
+  const revoke = adminSh('invite', 'revoke', '3');
+  assert.equal(revoke.status, 0, revoke.stderr);
+  assert.match(revoke.stdout, /UPDATE signup_invites SET revoked_at = NOW\(\) WHERE id = 3 AND revoked_at IS NULL/);
 });
 
 // ───────────── /pr-review 리뷰 반영 (12-05) ─────────────

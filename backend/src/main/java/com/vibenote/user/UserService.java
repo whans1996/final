@@ -8,6 +8,10 @@ import com.vibenote.user.dto.MyProfileResponse;
 import com.vibenote.user.dto.SignupRequest;
 import com.vibenote.user.dto.UpdateProfileRequest;
 import com.vibenote.user.dto.UserProfileResponse;
+import com.vibenote.user.invite.SignupInviteService;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -25,15 +29,74 @@ public class UserService {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
+    private final SignupInviteService signupInviteService;
+    private final SignupProperties signupProperties;
+    private final TermsProperties termsProperties;
+    private final Clock clock;
 
-    public UserService(UserMapper userMapper, PasswordEncoder passwordEncoder) {
+    public UserService(
+            UserMapper userMapper,
+            PasswordEncoder passwordEncoder,
+            SignupInviteService signupInviteService,
+            SignupProperties signupProperties,
+            TermsProperties termsProperties,
+            Clock clock) {
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
+        this.signupInviteService = signupInviteService;
+        this.signupProperties = signupProperties;
+        this.termsProperties = termsProperties;
+        this.clock = clock;
     }
 
-    /** 가입하고 새 회원 ID를 돌려준다. 이메일·닉네임이 이미 있으면 USER_409 (details에 해당 필드). */
+    /**
+     * API 가입 (F-01, WP-3 AC1~AC5). 고지 버전이 서버와 다르면 COMMON_400(details.termsVersion), 초대 코드가 필요한데 쓸 수
+     * 없으면 USER_004를 <b>이메일·닉네임 중복(USER_409)보다 먼저</b> 본다 (코드 없이 이메일 가입 여부를 알아내지 못하게). 코드 행은 잠근 채로 두고
+     * 회원 행을 넣은 뒤에 사용 수를 늘리므로 중복으로 실패하면 사용 수가 그대로다 (AC3).
+     */
+    @Transactional
+    public long register(SignupRequest request) {
+        if (!termsProperties.version().equals(request.termsVersion())) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of("termsVersion", SignupRequest.TERMS_VERSION_MESSAGE));
+        }
+        Long inviteId =
+                signupProperties.inviteRequired()
+                        ? signupInviteService.lockUsable(request.inviteCode())
+                        : null;
+        long userId =
+                insertMember(
+                        request,
+                        inviteId,
+                        termsProperties.version(),
+                        LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
+        if (inviteId != null) {
+            signupInviteService.markUsed(inviteId);
+        }
+        return userId;
+    }
+
+    /** 지금 가입 화면 설정 (AC5). */
+    public boolean inviteRequired() {
+        return signupProperties.inviteRequired();
+    }
+
+    public String termsVersion() {
+        return termsProperties.version();
+    }
+
+    /**
+     * 동의·초대 코드를 보지 않고 회원을 만든다 (테스트·서버 안 준비용. API는 {@link #register}). 이메일·닉네임이 이미 있으면 USER_409
+     * (details에 해당 필드).
+     */
     @Transactional
     public long signup(SignupRequest request) {
+        return insertMember(request, null, null, null);
+    }
+
+    private long insertMember(
+            SignupRequest request, Long inviteId, String termsVersion, LocalDateTime agreedAt) {
         Map<String, String> taken = new LinkedHashMap<>();
         if (userMapper.existsByEmail(request.email())) {
             taken.put("email", EMAIL_TAKEN);
@@ -51,6 +114,9 @@ public class UserService {
                         passwordEncoder.encode(request.password()),
                         request.nickname(),
                         request.levelValue());
+        user.setSignupInviteId(inviteId);
+        user.setTermsVersion(termsVersion);
+        user.setTermsAgreedAt(agreedAt);
         try {
             userMapper.insert(user);
         } catch (DuplicateKeyException e) {
@@ -149,6 +215,14 @@ public class UserService {
             throw new BusinessException(ErrorCode.AUTH_401);
         }
         return getMe(userId);
+    }
+
+    /** 비밀번호 해시를 바꾼다 (WP-3 AC17). 호출자가 {@link #lockActiveMember}로 행을 잠근 뒤 부른다. */
+    @Transactional
+    public void changePasswordHash(long userId, String passwordHash) {
+        if (userMapper.updatePasswordHash(userId, passwordHash) == 0) {
+            throw new BusinessException(ErrorCode.AUTH_401);
+        }
     }
 
     /** 탈퇴 마스킹 (F-03). 그 사이 다른 요청이 먼저 탈퇴시켰으면 AUTH_401. 다른 데이터 정리는 UserWithdrawalService가 한다. */

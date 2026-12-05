@@ -68,6 +68,8 @@
 /frontend/src/views/**/HomeView.*            @whans1996 @JoonseobKim
 /frontend/src/views/**/LoginView.*           @whans1996 @JoonseobKim
 /frontend/src/views/**/SignupView.*          @whans1996 @JoonseobKim
+/frontend/src/views/**/TermsView.*           @whans1996 @JoonseobKim
+/frontend/src/content/                       @whans1996 @JoonseobKim
 /frontend/src/views/**/MySettingsView.*      @whans1996 @JoonseobKim
 /frontend/src/views/**/NotFoundView.*        @whans1996 @JoonseobKim
 /frontend/src/views/**/UserProfileView.*     @whans1996 @JoonseobKim

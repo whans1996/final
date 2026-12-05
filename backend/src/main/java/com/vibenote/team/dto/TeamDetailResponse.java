@@ -8,7 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-/** 팀 상세 (F-20a AC4·AC7). 초대 코드는 팀장에게만 값이 있다. */
+/** 팀 상세 (F-20a AC4·AC7). 초대 코드·만료·다음 팀장은 팀장에게만 값이 있다 (WP-3 AC15·AC25). */
 @Schema(description = "팀 상세")
 public record TeamDetailResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "팀 ID", example = "12")
@@ -34,6 +34,16 @@ public record TeamDetailResponse(
         @Schema(nullable = true, description = "초대 코드. 팀원에게는 null", example = "K7M2QX9P")
                 String inviteCode,
         @Schema(
+                        nullable = true,
+                        description = "초대 코드 만료 시각 (WP-3 AC25). 지났으면 이 코드로 가입할 수 없다. 팀원에게는 null",
+                        example = "2026-12-14T10:00:00+09:00")
+                OffsetDateTime inviteCodeExpiresAt,
+        @Schema(
+                        nullable = true,
+                        description = "내가 떠나면 팀장이 될 회원 ID (WP-3 AC15). 혼자이거나 팀원에게는 null",
+                        example = "7")
+                Long nextOwnerId,
+        @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "멤버 수 (팀장 포함)",
                         example = "3")
@@ -58,17 +68,25 @@ public record TeamDetailResponse(
             TeamRole myRole,
             ShareLevel myShareLevel,
             int maxMembers,
-            List<TeamMemberResponse> members) {
+            List<TeamMemberResponse> members,
+            Long nextOwnerId) {
+        boolean owner = myRole == TeamRole.OWNER;
         return new TeamDetailResponse(
                 team.getId(),
                 team.getName(),
                 team.getDescription(),
                 myRole,
                 myShareLevel,
-                myRole == TeamRole.OWNER ? team.getInviteCode() : null,
+                owner ? team.getInviteCode() : null,
+                owner ? offset(team.getInviteCodeExpiresAt()) : null,
+                owner ? nextOwnerId : null,
                 members.size(),
                 maxMembers,
-                team.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
+                offset(team.getCreatedAt()),
                 members);
+    }
+
+    private static OffsetDateTime offset(java.time.LocalDateTime time) {
+        return time.atZone(ClockConfig.ZONE).toOffsetDateTime();
     }
 }

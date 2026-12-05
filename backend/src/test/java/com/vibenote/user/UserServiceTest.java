@@ -16,6 +16,8 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.user.domain.User;
 import com.vibenote.user.dto.SignupRequest;
 import com.vibenote.user.dto.UpdateProfileRequest;
+import com.vibenote.user.invite.SignupInviteService;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +36,14 @@ class UserServiceTest {
         userMapper = mock(UserMapper.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         given(encoder.encode(anyString())).willReturn("hashed");
-        userService = new UserService(userMapper, encoder);
+        userService =
+                new UserService(
+                        userMapper,
+                        encoder,
+                        mock(SignupInviteService.class),
+                        new SignupProperties(false),
+                        new TermsProperties("2026-12-07"),
+                        Clock.systemDefaultZone());
     }
 
     private static SignupRequest request() {

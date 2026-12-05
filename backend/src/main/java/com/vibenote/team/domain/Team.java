@@ -11,6 +11,7 @@ public class Team {
     private Long ownerId;
     private String inviteCode;
     private LocalDateTime createdAt;
+    private LocalDateTime inviteCodeExpiresAt;
 
     public Team() {}
 
@@ -19,12 +20,14 @@ public class Team {
             String description,
             long ownerId,
             String inviteCode,
-            LocalDateTime createdAt) {
+            LocalDateTime createdAt,
+            LocalDateTime inviteCodeExpiresAt) {
         this.name = name;
         this.description = description;
         this.ownerId = ownerId;
         this.inviteCode = inviteCode;
         this.createdAt = createdAt;
+        this.inviteCodeExpiresAt = inviteCodeExpiresAt;
     }
 
     public Long getId() {
@@ -57,5 +60,14 @@ public class Team {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    /** 초대 코드 만료 시각 (WP-3 AC25, J6). */
+    public LocalDateTime getInviteCodeExpiresAt() {
+        return inviteCodeExpiresAt;
+    }
+
+    public void setInviteCodeExpiresAt(LocalDateTime inviteCodeExpiresAt) {
+        this.inviteCodeExpiresAt = inviteCodeExpiresAt;
     }
 }

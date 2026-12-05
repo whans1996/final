@@ -51,6 +51,12 @@ class ProdProfileGuardTest {
     }
 
     @Test
+    void WP3_AC5_prod에서_가입_초대_코드를_끄면_기동하지_않는다() {
+        runner("prod", good("app.signup.invite-required=false"))
+                .run(ctx -> assertFailedWith(ctx, "app.signup.invite-required"));
+    }
+
+    @Test
     void AC1_prod가_아니면_검사하지_않는다() {
         runner("local", "app.jwt.secret=short", "app.upload-dir=./uploads")
                 .run(ctx -> assertThat(ctx).hasNotFailed());

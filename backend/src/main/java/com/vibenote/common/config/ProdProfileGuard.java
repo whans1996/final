@@ -90,6 +90,10 @@ public class ProdProfileGuard {
             problems.add(
                     "AI_LIMITS_EXEMPT_EMAILS는 없어진 키입니다 (AI_LIMITS_EXEMPT_USER_IDS에 회원 ID를 적습니다)");
         }
+        // WP-3 AC5: 공개 서버는 초대 코드로만 가입받는다 (7.8절 34)
+        if (!env.getProperty("app.signup.invite-required", Boolean.class, true)) {
+            problems.add("app.signup.invite-required(SIGNUP_INVITE_REQUIRED)가 false입니다");
+        }
         if (Arrays.asList(env.getActiveProfiles()).contains("demo")) {
             String demoPassword = env.getProperty("app.demo.password", "");
             if (demoPassword.isBlank()

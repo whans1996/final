@@ -59,11 +59,23 @@ docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplic
 
 ## 4-1. 로그인·가입 요청 한도 (A4)
 
-같은 IP에서 로그인 10회/분, 가입 5회/10분을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
+같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`·`AUTH_PASSWORD_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
+
+## 4-2. 가입 초대 코드 (WP-3, 7.8절 34)
+
+배포 서버는 초대 코드로만 가입받는다 (`SIGNUP_INVITE_REQUIRED=false`면 기동 거부). 코드는 원문을 만들 때 한 번만 보이고 DB에는 해시만 남는다. 첫 운영자도 회원이 없을 때 가입해야 하므로 VM에서 CLI로 만든다:
+
+```bash
+deploy/admin.sh invite create "운영자" 1 1          # 이름표, 최대 사용 수(1~500), 유효 일수(1~30). 원문 코드를 한 번 출력한다
+deploy/admin.sh invite list                         # 이름표·사용 수·만료·취소 여부 (원문 없음)
+deploy/admin.sh invite revoke 3                     # 초대 코드 3 취소
+```
+
+관리자가 된 뒤에는 API(`POST·GET /api/admin/signup-invites`, `DELETE /api/admin/signup-invites/{id}`, Swagger 관리자 태그)로도 만든다. 시험 배포(O-1a) 참가자·발표 청중처럼 나눠 줄 대상마다 이름표를 달리 붙인다. 코드는 오늘 + 유효 일수 날짜의 23:59:59(KST)까지 쓴다.
 
 ## 5. 관리자 승격·한도 면제 (R17·A10)
 
-배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 그 계정으로 가입한 뒤:
+배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 4-2의 초대 코드로 그 계정을 가입한 뒤:
 
 ```bash
 deploy/admin.sh show 3       # 회원 3의 id·닉네임·이메일·역할을 본다

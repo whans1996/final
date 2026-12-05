@@ -47,14 +47,22 @@ async function parseBlobErrorBody(response) {
 
 /**
  * Access 만료(401 AUTH_401) → refresh 1회 → 원 요청 재시도 (F-02 AC9, docs/conventions.md 4절).
- * /auth/* 요청(로그인 실패 AUTH_001, 재발급 실패 AUTH_002 등)은 재시도하지 않는다.
+ * 로그인 없이 부르는 /auth 요청(로그인 실패 AUTH_001, 재발급 실패 AUTH_002 등)은 재시도하지 않는다.
+ * 로그인이 필요한 /auth/password·/auth/logout-all(WP-3)은 다른 보호 API처럼 재시도한다 (Codex 리뷰).
  */
+const NO_REFRESH_AUTH_PATHS = new Set([
+  '/auth/login',
+  '/auth/signup',
+  '/auth/signup-options',
+  '/auth/refresh',
+  '/auth/logout',
+])
 http.interceptors.response.use(
   (response) => response,
   async (error) => {
     const { config, response } = error
     await parseBlobErrorBody(response)
-    const isAuthRequest = config?.url?.startsWith('/auth/')
+    const isAuthRequest = NO_REFRESH_AUTH_PATHS.has(config?.url?.split('?')[0])
     if (response?.status !== 401 || errorCode(error) !== 'AUTH_401' || isAuthRequest) {
       return Promise.reject(error)
     }
