@@ -41,6 +41,16 @@ export function formatDate(iso) {
   return iso.slice(0, 10)
 }
 
+/** 서버 시각(+09:00 ISO)의 "YYYY-MM-DD HH:mm" (WP-3 AC26 초대 코드 만료) */
+export function formatDateTime(iso) {
+  return iso.slice(0, 16).replace('T', ' ')
+}
+
+/** 만료 시각이 지났는가 (WP-3 AC26). 값이 없으면 false */
+export function isExpired(iso, now = new Date()) {
+  return !!iso && new Date(iso).getTime() <= now.getTime()
+}
+
 // ── 팀 목표 (F-20c) ──
 
 /** 브라우저 날짜(Asia/Seoul 사용자 전제)의 YYYY-MM-DD */

@@ -51,12 +51,17 @@ export function joinTeam(inviteCode) {
   return http.post('/teams/join', { inviteCode }).then((res) => res.data)
 }
 
-/** 팀원 탈퇴. 팀장이면 400 TEAM_004. 204. */
+/** 팀 떠나기. 팀장이면 가장 먼저 가입한 팀원(상세 nextOwnerId)이 팀장이 되고, 혼자면 팀이 지워진다 (WP-3 AC13). 204. */
 export function leaveTeam(id) {
   return http.delete(`/teams/${id}/members/me`).then(() => undefined)
 }
 
-/** 팀장이 팀원을 내보낸다. 204. 404 TEAM_005, 400 TEAM_004(자기 자신). */
+/** 팀장 넘기기 (WP-3 AC12). 204. 404 TEAM_005, 400 COMMON_400(자기 자신), 403 TEAM_403. */
+export function transferOwner(id, userId) {
+  return http.put(`/teams/${id}/owner`, { userId }).then(() => undefined)
+}
+
+/** 팀장이 팀원을 내보낸다. 204. 404 TEAM_005, 400 COMMON_400(자기 자신). */
 export function removeTeamMember(id, userId) {
   return http.delete(`/teams/${id}/members/${userId}`).then(() => undefined)
 }

@@ -174,4 +174,42 @@ describe('pickOpenData (K-2a AC16)', () => {
       }),
     ).toThrow(/DS-10/)
   })
+
+  it('WP-3 AC11 package.json dependencies의 모든 패키지와 BE 주요 의존성을 이름·라이선스·주소로 보인다', async () => {
+    const pkg = JSON.parse(
+      readFileSync(
+        resolve(dirname(fileURLToPath(import.meta.url)), '../../../package.json'),
+        'utf8',
+      ),
+    )
+    const wrapper = await mountView()
+
+    expect(wrapper.find('[data-role="oss-heading"]').text()).toBe('사용한 소프트웨어·글꼴')
+    const shown = wrapper.findAll('[data-role="oss"]').map((li) => ({
+      name: li.find('[data-role="oss-name"]').text(),
+      license: li.find('[data-role="oss-license"]').text(),
+      href: li.find('[data-role="oss-name"]').attributes('href'),
+    }))
+    const missing = Object.keys(pkg.dependencies).filter(
+      (dep) => !shown.some((item) => item.name === dep),
+    )
+    expect(missing).toEqual([])
+    for (const be of [
+      'Spring Boot',
+      'MyBatis',
+      'JJWT',
+      'MySQL Connector/J',
+      'springdoc',
+      'Flyway',
+    ]) {
+      expect(shown.some((item) => item.name.includes(be))).toBe(true)
+    }
+    expect(shown.find((item) => item.name === 'gsap').license).toBe(
+      "GreenSock Standard 'No Charge' License",
+    )
+    shown.forEach((item) => {
+      expect(item.license).not.toBe('')
+      expect(item.href).toMatch(/^https:\/\//)
+    })
+  })
 })

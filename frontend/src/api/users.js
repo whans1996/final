@@ -26,3 +26,15 @@ export function fetchUser(id) {
 export function fetchUserStats(id) {
   return http.get(`/users/${id}/stats`).then((res) => res.data)
 }
+
+// ── 알림 종류별 끄기 (WP-3 AC27·AC28, 설정 화면 B) ──
+
+/** @returns {Promise<{ settings: { type: string, enabled: boolean }[] }>} */
+export function fetchNotificationSettings() {
+  return http.get('/users/me/notification-settings').then((res) => res.data)
+}
+
+/** 한 종류를 켜거나 끈다. 응답은 바뀐 전체 목록 (fetchNotificationSettings와 같은 형식). */
+export function updateNotificationSetting(type, enabled) {
+  return http.put('/users/me/notification-settings', { type, enabled }).then((res) => res.data)
+}

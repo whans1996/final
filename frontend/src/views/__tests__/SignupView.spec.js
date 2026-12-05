@@ -17,9 +17,23 @@ async function chooseLevel(wrapper, level) {
   await wrapper.find(`input[name="level"][value="${level}"]`).setValue(true)
 }
 
+const TERMS_VERSION = '2026-12-07'
+const CONSENT = { agreeTerms: true, ageOver14: true, termsVersion: TERMS_VERSION }
+
+/** WP-3 AC8: 이용 안내 동의·만 14세 확인을 켠다. */
+async function consent(wrapper) {
+  await wrapper.find('input[name="agreeTerms"]').setValue(true)
+  await wrapper.find('input[name="ageOver14"]').setValue(true)
+}
+
 describe('SignupView (F-01 AC7)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    // F-01 테스트는 초대 코드를 끈 설정으로 본다 (WP-3 AC5 local 기본)
+    authApi.fetchSignupOptions.mockResolvedValue({
+      inviteRequired: false,
+      termsVersion: TERMS_VERSION,
+    })
   })
 
   it('AC7 수준 3가지를 고를 수 있다', async () => {
@@ -32,6 +46,7 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
 
     await fill(wrapper, { email: 'not-an-email', password: 'short', nickname: '!' })
+    await consent(wrapper)
     await submit(wrapper)
 
     expect(authApi.signup).not.toHaveBeenCalled()
@@ -54,9 +69,15 @@ describe('SignupView (F-01 AC7)', () => {
 
     await fill(wrapper, VALID)
     await chooseLevel(wrapper, 'JUNIOR')
+    await consent(wrapper)
     await submit(wrapper)
 
-    expect(authApi.signup).toHaveBeenCalledWith({ ...VALID, level: 'JUNIOR' })
+    expect(authApi.signup).toHaveBeenCalledWith({
+      ...VALID,
+      level: 'JUNIOR',
+      inviteCode: undefined,
+      ...CONSENT,
+    })
     expect(authApi.login).toHaveBeenCalledWith({ email: VALID.email, password: VALID.password })
     expect(useAuthStore().isLoggedIn).toBe(true)
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/new'))
@@ -74,6 +95,7 @@ describe('SignupView (F-01 AC7)', () => {
 
     await fill(wrapper, VALID)
     await chooseLevel(wrapper, 'BEGINNER')
+    await consent(wrapper)
     await submit(wrapper)
 
     expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
@@ -89,6 +111,7 @@ describe('SignupView (F-01 AC7)', () => {
 
     await fill(wrapper, VALID)
     await chooseLevel(wrapper, 'SENIOR')
+    await consent(wrapper)
     await submit(wrapper)
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
@@ -103,6 +126,7 @@ describe('SignupView (F-01 AC7)', () => {
 
     await fill(wrapper, VALID)
     await chooseLevel(wrapper, 'JUNIOR')
+    await consent(wrapper)
     await submit(wrapper)
 
     await vi.waitFor(() =>
@@ -114,5 +138,101 @@ describe('SignupView (F-01 AC7)', () => {
   it('AC7 로그인 화면 링크가 있다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
     expect(wrapper.find('a[href="/login"]').exists()).toBe(true)
+  })
+})
+
+describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  async function mountWith(options) {
+    if (options instanceof Error) authApi.fetchSignupOptions.mockRejectedValue(options)
+    else authApi.fetchSignupOptions.mockResolvedValue(options)
+    return mountAt(SignupView, '/signup')
+  }
+
+  it('AC8 초대 코드가 필요하면 코드 칸을 보이고 동의 둘 다 켜야 가입 버튼이 눌린다', async () => {
+    const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
+    const button = () => wrapper.find('button[type="submit"]')
+
+    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
+    expect(button().attributes('disabled')).toBeDefined()
+    await wrapper.find('input[name="agreeTerms"]').setValue(true)
+    expect(button().attributes('disabled')).toBeDefined()
+    await wrapper.find('input[name="ageOver14"]').setValue(true)
+    expect(button().attributes('disabled')).toBeUndefined()
+
+    const link = wrapper.find('[data-role="terms-link"]')
+    expect(link.attributes('href')).toBe('/terms')
+    expect(link.attributes('target')).toBe('_blank')
+  })
+
+  it('AC8 코드와 동의·고지 버전을 보내고 USER_004는 초대 코드 칸 아래에 보인다', async () => {
+    authApi.signup.mockRejectedValue(
+      apiError(400, {
+        code: 'USER_004',
+        message: '초대 코드가 올바르지 않거나 만료되었습니다.',
+        details: { inviteCode: '초대 코드가 올바르지 않거나 만료되었습니다.' },
+      }),
+    )
+    const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
+
+    await fill(wrapper, { ...VALID, inviteCode: ' k7qm-x4rt-9pwa ' })
+    await chooseLevel(wrapper, 'BEGINNER')
+    await consent(wrapper)
+    await submit(wrapper)
+
+    expect(authApi.signup).toHaveBeenCalledWith({
+      ...VALID,
+      level: 'BEGINNER',
+      inviteCode: 'k7qm-x4rt-9pwa',
+      ...CONSENT,
+    })
+    expect(wrapper.find('[data-field="inviteCode"] [data-error]').text()).toBe(
+      '초대 코드가 올바르지 않거나 만료되었습니다.',
+    )
+    expect(authApi.login).not.toHaveBeenCalled()
+  })
+
+  it('AC8 코드가 필요한데 비어 있으면 요청하지 않는다', async () => {
+    const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
+
+    await fill(wrapper, VALID)
+    await chooseLevel(wrapper, 'BEGINNER')
+    await consent(wrapper)
+    await submit(wrapper)
+
+    expect(authApi.signup).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-field="inviteCode"] [data-error]').text()).toBe(
+      '초대 코드를 입력하세요.',
+    )
+  })
+
+  it('AC8 초대 코드가 필요 없으면 코드 칸을 숨긴다', async () => {
+    const { wrapper } = await mountWith({ inviteRequired: false, termsVersion: TERMS_VERSION })
+    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(false)
+  })
+
+  it('AC8 설정을 못 받으면 코드 칸을 보이고, 버전 없이 보내 서버가 알린 고지 변경을 보인다', async () => {
+    authApi.signup.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '요청 값이 올바르지 않습니다.',
+        details: { termsVersion: '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.' },
+      }),
+    )
+    const { wrapper } = await mountWith(new Error('Network Error'))
+
+    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
+    await fill(wrapper, { ...VALID, inviteCode: 'K7QM-X4RT-9PWA' })
+    await chooseLevel(wrapper, 'BEGINNER')
+    await consent(wrapper)
+    await submit(wrapper)
+
+    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining({ termsVersion: null }))
+    expect(wrapper.find('[data-error="termsVersion"]').text()).toBe(
+      '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.',
+    )
   })
 })

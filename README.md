@@ -82,3 +82,7 @@ npm run dev   # http://localhost:5173 (/api는 8080으로 프록시)
 | 서브에이전트 | verifier, reviewer, contract-checker, ui-verifier, prompt-evaluator |
 
 자세한 내용과 사례: [외부 API 및 생성형 AI 활용 3절](docs/산출물/08-외부API-생성형AI-활용.md)
+
+## 라이선스
+
+학습 프로젝트이며 이 저장소의 코드에는 라이선스를 부여하지 않았습니다 (모든 권리 보유). 사용한 오픈소스와 글꼴은 앱의 `/licenses` 화면과 [NOTICE](NOTICE)에 있습니다.

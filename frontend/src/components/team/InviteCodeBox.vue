@@ -1,12 +1,18 @@
 <script setup>
 // 팀장 전용 초대 코드 상자 (F-20a AC14·AC15). 코드 복사, 초대 링크(`/teams?code=`) 복사, 재발급(확인은 부모가 한다).
-import { ref } from 'vue'
+// 만료 날짜와, 지났으면 "만료됨" 표시를 보인다 (WP-3 AC26. 만료된 코드로는 가입할 수 없고 재발급하면 7일 뒤로 다시 정해진다).
+import { computed, ref } from 'vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { formatDateTime, isExpired } from './teamLabels'
 
 const props = defineProps({
   code: { type: String, required: true },
+  expiresAt: { type: String, default: null },
   busy: { type: Boolean, default: false },
 })
+
+const expired = computed(() => isExpired(props.expiresAt))
 
 const emit = defineEmits(['regenerate'])
 
@@ -40,7 +46,13 @@ const copyLink = () => copy(`${window.location.origin}/teams?code=${props.code}`
       <code class="text-lg font-bold tracking-[0.15em] select-all" data-role="invite-code">{{
         code
       }}</code>
+      <BaseBadge v-if="expired" tone="danger" data-role="invite-expired">만료됨</BaseBadge>
     </div>
+    <p v-if="expiresAt" class="m-0 text-sm text-text-muted" data-role="invite-expires">
+      {{ formatDateTime(expiresAt) }}까지 쓸 수 있습니다{{
+        expired ? ' — 재발급하면 새 코드가 7일 동안 유효합니다.' : '.'
+      }}
+    </p>
     <div class="flex flex-wrap gap-2">
       <BaseButton variant="secondary" size="sm" data-action="copy-code" @click="copyCode">
         코드 복사

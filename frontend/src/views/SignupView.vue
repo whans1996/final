@@ -1,11 +1,13 @@
 <script setup>
 // SC-03 회원가입 (F-01). 가입에 성공하면 같은 자격 증명으로 로그인한 뒤 redirect 쿼리 또는 대시보드(F-16)로 이동한다.
-import { reactive, ref } from 'vue'
+// WP-3 AC8: 초대 코드(서버가 요구할 때만), 이용 안내 동의·만 14세 확인(둘 다 켜야 가입 버튼이 눌린다) 최소 칸.
+// 다듬기·비밀번호 보기(U17)는 B 몫 (WP-3 spec 5.2절).
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
-import { signup } from '@/api/auth'
+import { fetchSignupOptions, signup } from '@/api/auth'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
 import { LEVELS, validateSignup } from '@/utils/authValidation'
@@ -14,19 +16,49 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 
-const form = reactive({ email: '', password: '', nickname: '', level: '' })
+const form = reactive({ email: '', password: '', nickname: '', level: '', inviteCode: '' })
+const agreeTerms = ref(false)
+const ageOver14 = ref(false)
 const fieldErrors = ref({})
 const formError = ref('')
 const submitting = ref(false)
 
+// 설정을 못 받으면 코드 칸을 보인다 (안전한 쪽). 고지 버전 없이 보내면 서버가 COMMON_400으로 알린다 (spec 5.1절)
+const inviteRequired = ref(true)
+const termsVersion = ref(null)
+const canSubmit = computed(() => agreeTerms.value && ageOver14.value && !submitting.value)
+
+onMounted(async () => {
+  try {
+    const options = await fetchSignupOptions()
+    inviteRequired.value = options.inviteRequired !== false
+    termsVersion.value = options.termsVersion ?? null
+  } catch {
+    // 코드 칸을 보인 채로 둔다
+  }
+})
+
+const INVITE_CODE_REQUIRED = '초대 코드를 입력하세요.'
+
 async function onSubmit() {
+  if (!agreeTerms.value || !ageOver14.value) return
   formError.value = ''
   fieldErrors.value = validateSignup(form)
+  if (inviteRequired.value && !form.inviteCode.trim()) {
+    fieldErrors.value = { ...fieldErrors.value, inviteCode: INVITE_CODE_REQUIRED }
+  }
   if (Object.keys(fieldErrors.value).length > 0) return
 
   submitting.value = true
   try {
-    await signup({ ...form })
+    const { inviteCode, ...rest } = form
+    await signup({
+      ...rest,
+      inviteCode: inviteRequired.value ? inviteCode.trim() : undefined,
+      agreeTerms: true,
+      ageOver14: true,
+      termsVersion: termsVersion.value,
+    })
   } catch (error) {
     fieldErrors.value = errorDetails(error)
     if (Object.keys(fieldErrors.value).length === 0) formError.value = errorMessage(error)
@@ -50,6 +82,28 @@ async function onSubmit() {
     <h1>회원가입</h1>
     <form class="mt-6 flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
       <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
+
+      <FormField
+        v-if="inviteRequired"
+        v-slot="{ id, describedBy, invalid }"
+        label="초대 코드"
+        :error="fieldErrors.inviteCode"
+        hint="받은 초대 코드 12자 (대소문자·- 상관없음)"
+        data-field="inviteCode"
+      >
+        <input
+          :id="id"
+          v-model="form.inviteCode"
+          name="inviteCode"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          :aria-describedby="describedBy"
+          :aria-invalid="invalid"
+          class="rounded-sm border border-border bg-surface px-3 py-2 font-mono text-text uppercase aria-invalid:border-danger"
+        />
+      </FormField>
 
       <FormField
         v-slot="{ id, describedBy, invalid }"
@@ -133,7 +187,38 @@ async function onSubmit() {
         </p>
       </fieldset>
 
-      <BaseButton type="submit" :disabled="submitting">
+      <!-- WP-3 AC8: 둘 다 켜야 가입 버튼이 눌린다. 버전이 바뀌었다는 서버 응답은 termsVersion 아래에 보인다 -->
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" data-field="consent">
+        <legend class="sr-only">동의</legend>
+        <label class="flex items-start gap-2">
+          <input
+            v-model="agreeTerms"
+            type="checkbox"
+            name="agreeTerms"
+            class="mt-1 accent-primary"
+          />
+          <span>
+            <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
+              >이용 안내·개인정보 처리 방침</RouterLink
+            >을 읽었고 동의합니다.
+          </span>
+        </label>
+        <label class="flex items-start gap-2">
+          <input v-model="ageOver14" type="checkbox" name="ageOver14" class="mt-1 accent-primary" />
+          <span>만 14세 이상입니다.</span>
+        </label>
+        <p
+          v-for="key in ['agreeTerms', 'ageOver14', 'termsVersion']"
+          v-show="fieldErrors[key]"
+          :key="key"
+          class="m-0 text-sm text-danger"
+          :data-error="key"
+        >
+          {{ fieldErrors[key] }}
+        </p>
+      </fieldset>
+
+      <BaseButton type="submit" :disabled="!canSubmit">
         {{ submitting ? '가입 중…' : '가입하기' }}
       </BaseButton>
     </form>
