@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.common.TestProjects;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -22,6 +23,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class PitchControllerTest extends PitchTestSupport {
 
     @MockitoBean PitchGenerator generator;
+
+    /** WP-2b: 비상 스위치·하루 상한을 테스트마다 바꾼다. 기본은 쓸 수 있음. */
+    @MockitoBean com.vibenote.llm.LlmBudget llmBudget;
+
+    @BeforeEach
+    void llmAvailable() {
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
+    }
 
     private String url(long analysisId) {
         return "/api/analyses/" + analysisId + "/pitch";
@@ -320,5 +329,32 @@ class PitchControllerTest extends PitchTestSupport {
         jdbc.update("UPDATE analysis_pitches SET retry_count = 2 WHERE id = ?", pitchId);
         mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
                 .andExpect(status().isAccepted());
+    }
+
+    // ── WP-2b (#383): 비상 스위치·하루 상한이면 FAILED 다시 시도도 접수에서 거절 ──
+
+    @Test
+    void WP2b_비상_스위치면_FAILED_소개_자료_다시_시도는_503_LLM_001이고_retry_count가_그대로() throws Exception {
+        long userId = createUser("wp2bp");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long id = insertPitch(analysisId, "FAILED", 1, "LLM_503");
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 1 WHERE id = ?", id);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"))
+                .andExpect(jsonPath("$.message").value("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."));
+
+        java.util.Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT status, retry_count, regenerations FROM analysis_pitches WHERE id ="
+                                + " ?",
+                        id);
+        assertThat(row.get("status")).isEqualTo("FAILED");
+        assertThat(((Number) row.get("retry_count")).intValue()).isEqualTo(1);
+        assertThat(((Number) row.get("regenerations")).intValue()).isEqualTo(1);
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
+                .generate(org.mockito.ArgumentMatchers.anyLong());
     }
 }

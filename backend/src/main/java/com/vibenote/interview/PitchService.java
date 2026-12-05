@@ -8,6 +8,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -37,6 +38,7 @@ public class PitchService {
     private final AnalysisConceptService conceptService;
     private final PitchProperties properties;
     private final ApplicationEventPublisher events;
+    private final LlmBudget llmBudget;
     private final Clock clock;
 
     public PitchService(
@@ -46,6 +48,7 @@ public class PitchService {
             AnalysisConceptService conceptService,
             PitchProperties properties,
             ApplicationEventPublisher events,
+            LlmBudget llmBudget,
             Clock clock) {
         this.mapper = mapper;
         this.interviewMapper = interviewMapper;
@@ -53,6 +56,7 @@ public class PitchService {
         this.conceptService = conceptService;
         this.properties = properties;
         this.events = events;
+        this.llmBudget = llmBudget;
         this.clock = clock;
     }
 
@@ -81,6 +85,10 @@ public class PitchService {
             pitchId = pitch.getId();
             switch (pitch.getStatus()) {
                 case FAILED -> {
+                    // WP-2b (#383): 비상 스위치·하루 상한이면 다시 시도를 접수하지 않는다 (행·횟수 그대로)
+                    if (!llmBudget.available()) {
+                        throw new BusinessException(ErrorCode.LLM_001);
+                    }
                     // WP-2 AC23: FAILED 다시 시도 상한
                     if (mapper.resetFailed(pitchId, properties.maxRetries(), now) != 1) {
                         throw new BusinessException(
