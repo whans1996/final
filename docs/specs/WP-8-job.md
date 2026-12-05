@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #397) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-8 (로드맵 트랙 `5 확장`, 12/06~12/06) |
 | 우선순위 | **전부 필수** (H1·H2·H3·H4·H5, PR 하나. 12-05 사용자 선택) |
 | 영역 오너 | A 김동환. 공통 파일 `MySettingsView`(희망 직무 고르기), `PUBLIC_GET_PATHS`(공개 GET 2개), `ErrorCode`(블록 안 추가)를 고치므로 PR에서 @JoonseobKim 멘션 |
@@ -305,5 +305,5 @@ ALTER TABLE users
 - [x] reviewer 지적 사항 반영
 - [x] 산출물 반영 (화면 설계서 SC-04·07·19·29, ERD `users.desired_job`, 요구사항 정의서, 09 데이터셋(H5))
 - [x] 사람이 `WORK24_RECRUIT_AUTH_KEY`를 넣고 로컬에서 공채속보 표시 확인 (키는 채팅·커밋에 남기지 않음) — 12-06 DB·UI_UX·SECURITY 모두 available, 5건씩
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 후)
