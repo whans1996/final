@@ -9,7 +9,8 @@
 // 질문 카드(InterviewAnswerBox)들은 load()로 이 값을 함께 쓴다 (F-28a AC12, Codex P2).
 import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, requestInterview } from '@/api/interviews'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
+import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
@@ -115,6 +116,12 @@ async function create() {
     polling.start({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     requestError.value = errorMessage(error)
+    // 비상 스위치·하루 상한(WP-2b #383): 사용량을 다시 불러 다시 만들기를 끈다. 멈춤이 확인되면 다시 만들기 자리에
+    // 같은 안내가 보이므로 서버 문구를 비운다 (사용량을 못 불러오면 서버 문구를 그대로 둔다)
+    if (errorCode(error) === 'LLM_001') {
+      await aiUsage.refresh()
+      if (aiUsage.isPaused()) requestError.value = ''
+    }
   } finally {
     submitting.value = false
   }
@@ -194,9 +201,17 @@ onMounted(reload)
           data-state="failed"
         >
           <p class="text-danger">{{ interview.errorMessage }}</p>
-          <BaseButton :loading="submitting" data-action="retry-failed" @click="create">
+          <BaseButton
+            :loading="submitting"
+            :disabled="aiUsage.isPaused()"
+            data-action="retry-failed"
+            @click="create"
+          >
             다시 만들기
           </BaseButton>
+          <p v-if="aiUsage.isPaused()" class="text-text-muted" data-message="paused">
+            {{ PAUSED_NOTE }}
+          </p>
         </div>
 
         <template v-else-if="interview.status === 'DONE'">

@@ -3,6 +3,7 @@
 // DONE이고 단계가 있으면 "흐름 재생"으로 단계 목록 자리에 재생 패널을 연다 (U-1a AC7, 패널은 B의 components/replay).
 // levelState(WP-6 AC13·AC14): pending이면 원래 글을 흐리게, missing이면 "이 수준 설명이 없어요"를 보인다.
 // 흐름 요약·단계 설명은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙인다 (WP-6 AC20·AC24, 단계 field는 steps.{i}).
+// paused(WP-2b #383)면 AI를 잠시 멈춘 것이라 FAILED의 "다시 만들기"를 끄고 안내를 보인다 (서버도 503 LLM_001로 거절).
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
@@ -15,12 +16,15 @@ import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import { stepField } from '@/utils/explanationParagraphs'
+import { PAUSED_NOTE } from '@/utils/aiUsageText'
 
 const props = defineProps({
   flow: { type: Object, required: true },
   // 흐름 재생이 파일을 부를 때 쓴다 (U-1a). 없으면 재생 버튼을 숨긴다
   analysisId: { type: Number, default: null },
   busy: { type: Boolean, default: false },
+  // 비상 스위치·서비스 전체 하루 상한 (WP-2b): 다시 만들기를 끈다
+  paused: { type: Boolean, default: false },
   // 남의 공개 분석 (F-19 AC14): "다시 만들기"를 숨긴다
   readonly: { type: Boolean, default: false },
   /** 지금 수준으로 이 흐름 글의 상태: original·level·pending·missing (WP-6) */
@@ -85,11 +89,14 @@ const canReplay = computed(
         variant="secondary"
         size="sm"
         data-action="retry-flow"
-        :disabled="busy"
+        :disabled="busy || paused"
         @click="$emit('retry', flow)"
       >
         다시 만들기
       </BaseButton>
+      <p v-if="paused && !readonly" class="text-text-muted" data-message="paused">
+        {{ PAUSED_NOTE }}
+      </p>
     </div>
 
     <template v-else>

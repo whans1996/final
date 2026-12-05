@@ -8,10 +8,18 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { routes } from '@/router'
 import * as levelApi from '@/api/analysisExplanations'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
 import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/analysisExplanations')
+// WP-2b: 탭이 AI 사용량(잠시 멈춤)을 불러온다. resetAllMocks 뒤에도 기본값을 주게 구현을 vi.fn에 둔다
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
 
 const apis = [
   { method: 'GET', path: '/api/todos', fileId: 101 },
@@ -484,5 +492,94 @@ describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
       explanations: explanationsResponse('SENIOR'),
     })
     expect(missing.find('[data-flow="7"] [data-message="level-missing"]').exists()).toBe(true)
+  })
+})
+
+describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  const failed = () =>
+    flow({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: '실패했습니다.' })
+
+  it('WP-2b aiAvailable=false면 FAILED 흐름의 다시 만들기를 끄고 안내를 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="paused"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
+  it('WP-2b 다시 만들기가 503 LLM_001이면 사용량을 다시 불러와 버튼을 끈다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeUndefined()
+
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage({ aiAvailable: false }))
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    // 카드의 안내만 남기고 서버 문구·"다시 시도"는 보이지 않는다 (리뷰 권장 1)
+    expect(wrapper.find('[data-action="retry-request"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
+  })
+
+  it('WP-2b 503 LLM_001인데 사용량을 다시 불러도 멈춤이 아니면 서버 문구를 그대로 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('WP-2b 오류 뒤 멈춤이 알려지면 FAILED 흐름을 다시 보내는 "다시 시도"도 끈다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버에서 오류가 발생했습니다.' }),
+    )
+    const wrapper = await mountTab()
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeUndefined()
+
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage({ aiAvailable: false }))
+    await useAiUsageStore().refresh()
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('WP-2b readonly(남의 공개 분석)면 AI 사용량을 부르지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+
+    await mountTab({ readonly: true })
+
+    expect(aiUsageApi.fetchAiUsage).not.toHaveBeenCalled()
   })
 })

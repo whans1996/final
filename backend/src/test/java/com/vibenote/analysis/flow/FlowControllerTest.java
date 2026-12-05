@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -15,6 +16,14 @@ import org.springframework.test.web.servlet.ResultActions;
 class FlowControllerTest extends FlowTestSupport {
 
     @MockitoBean FlowGenerator generator;
+
+    /** WP-2b: 비상 스위치·하루 상한을 테스트마다 바꾼다. 기본은 쓸 수 있음. */
+    @MockitoBean com.vibenote.llm.LlmBudget llmBudget;
+
+    @BeforeEach
+    void llmAvailable() {
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
+    }
 
     private static final List<String> APIS = List.of("POST /api/todos", "ANY /api/todos/x");
 
@@ -204,5 +213,53 @@ class FlowControllerTest extends FlowTestSupport {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_019"))
                 .andExpect(jsonPath("$.message").value("이 실행 흐름의 다시 시도 횟수(3회)를 모두 썼습니다."));
+    }
+
+    // ── WP-2b (#383): 비상 스위치·하루 상한이면 FAILED 다시 시도도 접수에서 거절 ──
+
+    @Test
+    void WP2b_비상_스위치면_FAILED_흐름_다시_시도는_503_LLM_001이고_retry_count가_그대로() throws Exception {
+        long userId = createUser("wp2b");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
+        long failed = insertFlow(analysisId, "POST /api/todos", "FAILED", "LLM_503");
+        jdbc.update("UPDATE analysis_flows SET retry_count = 1 WHERE id = ?", failed);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // 다시 시도와 새 흐름을 함께 요청해도 요청 전체를 거절한다 (새 행도 만들지 않는다)
+        postFlows(userId, analysisId, body("POST /api/todos", "ANY /api/todos/x"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"))
+                .andExpect(jsonPath("$.message").value("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."));
+
+        java.util.Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT status, retry_count FROM analysis_flows WHERE id = ?", failed);
+        org.assertj.core.api.Assertions.assertThat(row.get("status")).isEqualTo("FAILED");
+        org.assertj.core.api.Assertions.assertThat(((Number) row.get("retry_count")).intValue())
+                .isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM analysis_flows WHERE analysis_id = ?",
+                                Integer.class,
+                                analysisId))
+                .isEqualTo(1);
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
+                .generate(org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    void WP2b_범위_밖_비상_스위치여도_새_흐름만_요청하면_202로_접수한다() throws Exception {
+        long userId = createUser("wp2bnew");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // #383 결정: 처음 만들기는 막지 않는다 (FAILED 다시 시도만)
+        postFlows(userId, analysisId, body("POST /api/todos")).andExpect(status().isAccepted());
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM analysis_flows WHERE analysis_id = ?",
+                                Integer.class,
+                                analysisId))
+                .isEqualTo(1);
     }
 }

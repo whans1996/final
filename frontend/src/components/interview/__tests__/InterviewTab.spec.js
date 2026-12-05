@@ -422,3 +422,47 @@ describe('InterviewTab 남은 피드백 횟수 (F-28a AC12, Codex P2)', () => {
     wrapper.unmount()
   })
 })
+
+describe('InterviewTab AI 잠시 멈춤 (WP-2b #383)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('WP-2b aiAvailable=false면 FAILED의 다시 만들기를 끄고 안내를 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    interviewsApi.fetchInterview.mockResolvedValue(
+      interview({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: '실패' }),
+    )
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-action="retry-failed"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="paused"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
+  it('WP-2b 다시 만들기가 503 LLM_001이면 사용량을 다시 불러온다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      interview({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: '실패' }),
+    )
+    interviewsApi.requestInterview.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+    const before = aiUsageApi.fetchAiUsage.mock.calls.length
+
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    await wrapper.find('[data-action="retry-failed"]').trigger('click')
+    await flushPromises()
+
+    expect(aiUsageApi.fetchAiUsage.mock.calls.length).toBe(before + 1)
+    expect(wrapper.find('[data-action="retry-failed"]').attributes('disabled')).toBeDefined()
+    // 같은 안내를 두 번 보이지 않는다 (리뷰 권장 1)
+    expect(wrapper.find('[data-error="request"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
+  })
+})
