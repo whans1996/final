@@ -219,6 +219,7 @@ public class OverviewExplainer {
             return null;
         }
         List<LayerRole> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (JsonNode m : mappings) {
             JsonNode layer = m.get("layer");
             JsonNode role = m.get("role");
@@ -231,7 +232,10 @@ public class OverviewExplainer {
                 log.info("개요 비유가 규칙에 맞지 않아 버림");
                 return null;
             }
-            result.add(new LayerRole(layer.asString(), role.asString().strip()));
+            // 같은 레이어가 다시 오면 처음 역할만 남긴다 (FE 목록 키가 겹치지 않게, PR② 리뷰)
+            if (seen.add(layer.asString())) {
+                result.add(new LayerRole(layer.asString(), role.asString().strip()));
+            }
         }
         return new AnalysisOverview.Metaphor(theme.asString().strip(), List.copyOf(result));
     }

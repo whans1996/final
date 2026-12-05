@@ -310,6 +310,24 @@ class OverviewExplainerTest {
     }
 
     @Test
+    void AC15_같은_레이어가_겹치면_처음_것만_남긴다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(
+                                withMetaphor(
+                                        "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"controller\",\"role\":\"주문을"
+                                            + " 받는 직원\"},{\"layer\":\"service\",\"role\":\"요리사\"},"
+                                            + "{\"layer\":\"controller\",\"role\":\"계산원\"}]}"));
+
+        AnalysisOverview overview =
+                explainer(llm).explain(analysis(Level.BEGINNER), files, files, apis);
+
+        assertThat(overview.metaphor().mappings())
+                .extracting(m -> m.layer() + ":" + m.role())
+                .containsExactly("controller:주문을 받는 직원", "service:요리사");
+    }
+
+    @Test
     void AC15_주니어_숙련_개요의_비유는_늘_null이고_프롬프트에_지시가_없다() {
         for (Level level : List.of(Level.JUNIOR, Level.SENIOR)) {
             FakeLlmClient llm = new FakeLlmClient().answer(withMetaphor(RESTAURANT));

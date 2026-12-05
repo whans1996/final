@@ -329,7 +329,7 @@ CREATE TABLE explanation_reports (
 ```
 
 - F2는 DB 변경이 없다 (개요 JSON에 `metaphor` 필드가 더해질 뿐, 옛 행은 null). 수준 전환 개요는 `analysis_level_explanations.content.metaphor`에 둔다 (구현 때 정함).
-- PR② 구현 때 정함 (12-05): V35. F4 "기간 안에 DONE이 된 원래 수준 분석"은 분석에 끝난 시각 컬럼이 없어 DONE 분석의 `updated_at`으로 센다. `levelMismatchRate`는 기간 밖에 만든 묶음에 달린 신고 때문에 1을 넘을 수 있어 1로 자른다. 신고는 비밀 링크로 본 **로그인 회원**도 할 수 있다(`X-Share-Token` 함께, 비회원은 401). 고친 글이 없고 메모만 있으면 `edited: false`·`aiText: null`이다.
+- PR② 구현 때 정함 (12-05): V35. F4 "기간 안에 DONE이 된 원래 수준 분석"은 분석에 끝난 시각 컬럼이 없어 DONE 분석의 `updated_at`으로 센다. `levelMismatchRate`는 기간 밖에 만든 묶음에 달린 신고 때문에 1을 넘을 수 있어 1로 자른다. 신고는 비밀 링크로 본 **로그인 회원**도 할 수 있다(`X-Share-Token` 함께, 비회원은 401). 고친 글이 없고 메모만 있으면 `edited: false`·`aiText: null`이다. (PR② 리뷰 반영) F4 지표는 지운 분석(`deleted_at`)의 묶음·전환·신고를 모두 세지 않는다(지우면 `updated_at`이 바뀌어 옛 분석이 기간 안 묶음이 되는 것도 막는다). 비유 `mappings`에서 같은 `layer`가 다시 오면 처음 역할만 남긴다.
 - 산출물: ERD(`docs/산출물/03-*`)에 표 4개, 요구사항 정의서·API 명세 표에 행을 같은 PR에서 더한다. 스크린샷 재촬영은 ST-1 (확장계획 R13).
 
 ## 5. 프론트엔드

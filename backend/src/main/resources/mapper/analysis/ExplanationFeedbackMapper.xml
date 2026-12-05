@@ -82,35 +82,39 @@
         ON DUPLICATE KEY UPDATE reason = VALUES(reason), updated_at = VALUES(updated_at)
     </insert>
 
-    <!-- 분석에는 끝난 시각 컬럼이 없어 DONE 분석의 updated_at을 쓴다 (DONE 뒤 공개 범위 변경 등으로 늦어질 수 있음) -->
+    <!-- 지운 분석은 어느 지표에도 세지 않는다 (soft delete가 updated_at을 바꿔 옛 분석이 기간 안 묶음이 되는 것도 막는다, PR② 리뷰).
+         분석에는 끝난 시각 컬럼이 없어 DONE 분석의 updated_at을 쓴다 (DONE 뒤 공개 범위 변경 등으로 늦어질 수 있음) -->
     <select id="countOriginalSets" resultMap="levelCount">
         SELECT level, COUNT(*) AS cnt FROM analyses
-        WHERE status = 'DONE' AND updated_at &gt;= #{since}
+        WHERE status = 'DONE' AND deleted_at IS NULL AND updated_at &gt;= #{since}
         GROUP BY level
     </select>
 
     <select id="countRunSets" resultMap="levelCount">
-        SELECT level, COUNT(*) AS cnt FROM analysis_level_runs
-        WHERE status = 'DONE' AND finished_at &gt;= #{since}
-        GROUP BY level
+        SELECT r.level, COUNT(*) AS cnt
+        FROM analysis_level_runs r JOIN analyses a ON a.id = r.analysis_id
+        WHERE r.status = 'DONE' AND r.finished_at &gt;= #{since} AND a.deleted_at IS NULL
+        GROUP BY r.level
     </select>
 
     <select id="countReports" resultMap="reasonCount">
-        SELECT level, reason, COUNT(*) AS cnt FROM explanation_reports
-        WHERE created_at &gt;= #{since}
-        GROUP BY level, reason
+        SELECT e.level, e.reason, COUNT(*) AS cnt
+        FROM explanation_reports e JOIN analyses a ON a.id = e.analysis_id
+        WHERE e.created_at &gt;= #{since} AND a.deleted_at IS NULL
+        GROUP BY e.level, e.reason
     </select>
 
     <select id="countMismatchSets" resultMap="levelCount">
-        SELECT level, COUNT(DISTINCT analysis_id) AS cnt FROM explanation_reports
-        WHERE reason = 'LEVEL_MISMATCH' AND created_at &gt;= #{since}
-        GROUP BY level
+        SELECT e.level, COUNT(DISTINCT e.analysis_id) AS cnt
+        FROM explanation_reports e JOIN analyses a ON a.id = e.analysis_id
+        WHERE e.reason = 'LEVEL_MISMATCH' AND e.created_at &gt;= #{since} AND a.deleted_at IS NULL
+        GROUP BY e.level
     </select>
 
     <select id="countSwitches" resultMap="switchCount">
         SELECT a.level AS from_level, r.level AS to_level, COUNT(*) AS cnt
         FROM analysis_level_runs r JOIN analyses a ON a.id = r.analysis_id
-        WHERE r.status = 'DONE' AND r.finished_at &gt;= #{since}
+        WHERE r.status = 'DONE' AND r.finished_at &gt;= #{since} AND a.deleted_at IS NULL
         GROUP BY a.level, r.level
     </select>
 </mapper>

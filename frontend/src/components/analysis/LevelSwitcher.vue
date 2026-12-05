@@ -81,9 +81,9 @@ const stopped = computed(() =>
       )
     : [],
 )
-// 보는 수준 설명을 불러오지 못함 (#379)
+// 보이는 수준 설명을 불러오지 못함 (#379). 원래 수준도 문단 메타(고친 글·메모·신고) 때문에 읽는다 (PR②)
 const explainError = computed(() =>
-  store.viewing ? (store.explainErrors[store.viewing] ?? '') : '',
+  store.shownLevel ? (store.explainErrors[store.shownLevel] ?? '') : '',
 )
 const canRetry = computed(() => requestable.value)
 
@@ -269,7 +269,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         variant="secondary"
         size="sm"
         data-action="retry-explanations"
-        @click="store.retryExplanations(store.viewing)"
+        @click="store.retryExplanations(store.shownLevel)"
       >
         다시 시도
       </BaseButton>

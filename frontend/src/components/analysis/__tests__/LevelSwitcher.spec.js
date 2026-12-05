@@ -228,6 +228,25 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     expect(wrapper.find('[data-error="level-explanations"]').exists()).toBe(false)
   })
 
+  it('#379 원래 수준 설명(문단 메타)을 불러오지 못해도 다시 시도가 보이고 다시 읽는다', async () => {
+    const { wrapper, store } = await mountSwitcher()
+    api.fetchExplanations.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    store.setCurrent('JUNIOR')
+    await flushPromises()
+
+    const error = wrapper.find('[data-error="level-explanations"]')
+    expect(error.exists()).toBe(true)
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('JUNIOR'))
+    const before = api.fetchExplanations.mock.calls.length
+    await error.find('[data-action="retry-explanations"]').trigger('click')
+    await flushPromises()
+    expect(api.fetchExplanations.mock.calls.length).toBe(before + 1)
+    expect(api.fetchExplanations.mock.calls.at(-1)[1]).toBe('JUNIOR')
+    expect(wrapper.find('[data-error="level-explanations"]').exists()).toBe(false)
+  })
+
   it('#379 남은 분석 횟수·초기화 시각이 바뀌면 수준 목록을 다시 읽는다', async () => {
     const { store } = await mountSwitcher()
     const before = api.fetchLevels.mock.calls.length

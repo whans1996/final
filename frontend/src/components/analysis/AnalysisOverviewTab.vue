@@ -82,7 +82,7 @@ function fileLink(fileId) {
       >
         <p class="font-semibold">이 프로젝트의 비유: {{ metaphor.theme }}</p>
         <ul class="mt-1 flex list-none flex-col gap-1 ps-0 text-sm">
-          <li v-for="m in metaphor.mappings" :key="m.layer">
+          <li v-for="(m, i) in metaphor.mappings" :key="`${i}-${m.layer}`">
             <span class="font-semibold">{{ layerLabel(m.layer) }}</span> → {{ m.role }}
           </li>
         </ul>

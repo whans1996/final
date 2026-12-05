@@ -5,13 +5,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.analysis.level.ExplanationFeedbackMapper;
+import com.vibenote.common.Level;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import tools.jackson.databind.JsonNode;
 
 /** WP-6 F4 관리자 설명 신고·수준 지표 (AC25). 다른 테스트가 남긴 행과 섞이지 않게 넣기 전·후 값의 차이를 본다. */
 class AdminExplanationStatsControllerTest extends ExplanationFeedbackTestSupport {
+
+    @Autowired ExplanationFeedbackMapper feedbackMapper;
 
     private String adminBearer(long adminId) {
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", adminId);
@@ -154,5 +159,72 @@ class AdminExplanationStatsControllerTest extends ExplanationFeedbackTestSupport
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/admin/explanation-reports/stats"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    private static long count(Iterable<ExplanationFeedbackMapper.LevelCount> counts, Level level) {
+        for (ExplanationFeedbackMapper.LevelCount c : counts) {
+            if (c.level() == level) {
+                return c.count();
+            }
+        }
+        return 0;
+    }
+
+    @Test
+    void AC25_지운_분석은_묶음_신고_전환_어디에도_세지_않는다() throws Exception {
+        long owner = createUser("wp6s25e", "JUNIOR");
+        String admin = adminBearer(createUser("wp6s25admin2", "JUNIOR"));
+        // 기간 밖에 끝난 분석: 지우면 updated_at이 오늘로 바뀌어도 기간 안 묶음이 되면 안 된다
+        Fixture old = fixture(owner, true);
+        jdbc.update(
+                "UPDATE analyses SET updated_at = ? WHERE id = ?",
+                LocalDateTime.now(KST).minusDays(60),
+                old.id());
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        insertReport(owner, old.id(), "JUNIOR", old.fileA(), "summary", "LEVEL_MISMATCH", now);
+        JsonNode before = stats(admin, null);
+
+        jdbc.update(
+                "UPDATE analyses SET deleted_at = ?, updated_at = ? WHERE id = ?",
+                now,
+                now,
+                old.id());
+        JsonNode after = stats(admin, null);
+
+        for (String lv : new String[] {"JUNIOR", "SENIOR"}) {
+            assertThat(
+                            level(before, lv).path("explanationSets").asLong()
+                                    - level(after, lv).path("explanationSets").asLong())
+                    .as(lv + " 묶음")
+                    .isEqualTo("SENIOR".equals(lv) ? 1 : 0);
+        }
+        assertThat(
+                        level(before, "JUNIOR").at("/reports/LEVEL_MISMATCH").asLong()
+                                - level(after, "JUNIOR").at("/reports/LEVEL_MISMATCH").asLong())
+                .isEqualTo(1);
+        assertThat(switchCount(before, "JUNIOR", "SENIOR") - switchCount(after, "JUNIOR", "SENIOR"))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void AC25_같은_분석의_수준_안_맞음_신고_여러_건은_묶음_하나로_센다() {
+        long owner = createUser("wp6s25f", "JUNIOR");
+        long reporter = createUser("wp6s25g", "JUNIOR");
+        LocalDateTime since = LocalDateTime.now(KST).minusDays(1);
+        long before = count(feedbackMapper.countMismatchSets(since), Level.JUNIOR);
+        Fixture a = fixture(owner, true);
+        Fixture b = fixture(owner, true);
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        insertReport(reporter, a.id(), "JUNIOR", a.fileA(), "summary", "LEVEL_MISMATCH", now);
+        insertReport(reporter, a.id(), "JUNIOR", a.fileA(), "whyThisWay", "LEVEL_MISMATCH", now);
+        insertReport(owner, a.id(), "JUNIOR", a.fileB(), "summary", "LEVEL_MISMATCH", now);
+
+        assertThat(count(feedbackMapper.countMismatchSets(since), Level.JUNIOR) - before)
+                .isEqualTo(1);
+
+        insertReport(reporter, b.id(), "JUNIOR", b.fileA(), "summary", "LEVEL_MISMATCH", now);
+
+        assertThat(count(feedbackMapper.countMismatchSets(since), Level.JUNIOR) - before)
+                .isEqualTo(2);
     }
 }
