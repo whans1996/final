@@ -1,6 +1,6 @@
 // 랜딩 스크롤 연출 (U-1d). 연출은 얹는 것이라 꺼지거나 GSAP를 못 받아도 글·버튼·샘플은 LP-1과 같다.
 // - 랜딩은 진입 청크에 정적으로 묶여 있어 GSAP는 마운트 뒤 동적 import로만 받는다 (AC1).
-// - 대상: rootRef 안의 [data-highlight](형광펜, AC2)·[data-reveal](절, AC3·AC4)·[data-reveal-item](차례 등장).
+// - 대상: rootRef 안의 [data-highlight](형광펜, AC2. 글자색도 함께 on-highlight로, UV-1)·[data-reveal](절, AC3·AC4)·[data-reveal-item](차례 등장).
 // - active: 형광펜을 칠하지 않은 채 시작할지. 꺼짐(AC7)·로드 실패(AC8)면 false라 처음부터 칠해진다.
 // - 만든 트윈·ScrollTrigger는 gsap.context 하나에 모아 꺼질 때·언마운트 때 revert한다 (AC7·AC9).
 import { onBeforeUnmount, onMounted, readonly, ref, unref, watch } from 'vue'
@@ -40,10 +40,21 @@ export function useLandingMotion(rootRef, { enabled, load = loadGsap }) {
     ctx = gsap.context(() => {
       const highlights = within('[data-highlight]')
       if (highlights.length) {
+        // 칠하기 전 글자는 상속색(다크 = 밝은 잉크)이고, 칠하면서 형광펜 위 글자색으로 옮긴다 (UV-1 AC6).
+        // 처음부터 on-highlight면 다크에서 GSAP를 받을 때까지 #111 바탕에 #111 글자라 보이지 않는다
+        const onHighlight = getComputedStyle(document.documentElement)
+          .getPropertyValue('--vn-on-highlight')
+          .trim()
         gsap.fromTo(
           highlights,
           { backgroundSize: '0% 100%' },
-          { backgroundSize: '100% 100%', duration: 0.8, delay: 0.3, ease: 'power2.out' },
+          {
+            backgroundSize: '100% 100%',
+            ...(onHighlight && { color: onHighlight }),
+            duration: 0.8,
+            delay: 0.3,
+            ease: 'power2.out',
+          },
         )
       }
       for (const section of within('[data-reveal]')) {

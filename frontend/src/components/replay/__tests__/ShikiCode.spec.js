@@ -63,8 +63,8 @@ describe('ShikiCode 문법 색 (U-1a AC5)', () => {
       'true',
       undefined,
     ])
-    expect(lines[1].classes()).toContain('bg-highlight')
-    expect(lines[0].classes()).not.toContain('bg-highlight')
+    expect(lines[1].classes()).toContain('bg-highlight-line')
+    expect(lines[0].classes()).not.toContain('bg-highlight-line')
     expect(wrapper.get('[role="region"]').classes()).toContain('overflow-auto')
   })
 

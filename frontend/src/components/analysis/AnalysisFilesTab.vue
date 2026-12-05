@@ -207,7 +207,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             class="mb-1 text-sm"
             :class="
               group.layer === focusLayer
-                ? 'rounded-sm bg-highlight px-1 font-semibold text-text'
+                ? 'rounded-sm bg-highlight px-1 font-semibold text-on-highlight'
                 : 'text-text-muted'
             "
           >

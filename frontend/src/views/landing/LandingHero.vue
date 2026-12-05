@@ -27,7 +27,7 @@ const points = [
       <span
         data-highlight
         class="box-decoration-clone rounded-sm bg-linear-to-r from-highlight to-highlight bg-no-repeat px-1"
-        :class="motion ? 'bg-size-[0%_100%]' : 'bg-size-[100%_100%]'"
+        :class="motion ? 'bg-size-[0%_100%]' : 'bg-size-[100%_100%] text-on-highlight'"
         >내가 설명할 수 있게</span
       >
     </h1>

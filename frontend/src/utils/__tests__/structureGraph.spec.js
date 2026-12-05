@@ -252,4 +252,10 @@ describe('LAYER_COLOR_TOKENS', () => {
       expect(LAYER_COLOR_TOKENS[layer]).toMatch(/^[a-z-]+$/)
     }
   })
+
+  it('UV1 레이어마다 색이 다르다 (v2에서 primary·accent가 같은 잉크라 accent는 쓰지 않는다)', () => {
+    const tokens = Object.values(LAYER_COLOR_TOKENS)
+    expect(new Set(tokens).size).toBe(tokens.length)
+    expect(tokens).not.toContain('accent')
+  })
 })

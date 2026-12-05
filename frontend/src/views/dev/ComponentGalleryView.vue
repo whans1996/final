@@ -73,10 +73,10 @@ const inputClass =
       <h2 class="text-lg font-bold">토큰</h2>
       <p class="text-hero font-bold">바이브노트</p>
       <p>
-        본문 Pretendard. 코드는
-        <code class="rounded-sm bg-code-bg px-1 text-code-text">useTheme()</code> JetBrains Mono.
-        <mark class="bg-highlight text-text">형광펜 강조</mark>와
-        <span class="text-accent">코랄 포인트</span>.
+        본문 IBM Plex Sans KR. 코드는
+        <code class="rounded-sm bg-code-bg px-1 text-code-text">useTheme()</code> IBM Plex Mono.
+        <mark class="bg-highlight text-on-highlight">형광펜 강조</mark>와
+        <span class="text-accent">잉크 포인트</span>.
       </p>
       <pre
         class="overflow-x-auto rounded-md bg-code-bg p-4 text-sm text-code-text"

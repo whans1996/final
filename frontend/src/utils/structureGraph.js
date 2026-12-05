@@ -8,16 +8,19 @@ export const ROW_GAP = 72
 export const LAYER_GAP = 140
 export const ROW_SIZE = 3
 
-/** 레이어 → 색 토큰 이름 (`var(--color-{token})`·`bg-{token}`). 모르는 레이어는 `other`. */
+/**
+ * 레이어 → 색 토큰 이름 (`var(--color-{token})`·`bg-{token}`). 모르는 레이어는 `other`.
+ * v2(UV-1)는 primary·accent가 같은 잉크라 service는 회색(text-muted), 가장 덜 중요한 other는 선 색(border)으로 나눈다.
+ */
 export const LAYER_COLOR_TOKENS = {
   controller: 'primary',
-  service: 'accent',
+  service: 'text-muted',
   mapper: 'warning',
   vue: 'success',
   js: 'info',
   config: 'highlight',
   domain: 'danger',
-  other: 'text-muted',
+  other: 'border',
 }
 
 export function layerColorToken(layer) {

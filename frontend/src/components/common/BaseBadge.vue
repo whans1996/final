@@ -18,7 +18,7 @@ const TONES = {
   warning: 'text-warning bg-warning-soft border-transparent',
   info: 'text-info bg-info-soft border-transparent',
   danger: 'text-danger bg-danger-soft border-transparent',
-  highlight: 'text-text bg-highlight border-transparent',
+  highlight: 'text-on-highlight bg-highlight border-transparent',
 }
 
 const toneClass = computed(() => TONES[props.tone])
