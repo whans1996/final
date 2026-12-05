@@ -264,13 +264,13 @@ ALTER TABLE users
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1·AC16 | `JobControllerTest#AC1_…`, `JobRolesTest`(json 검증·기동 실패) | MockMvc 통합 + 단위 |
-| AC2~AC4 | `UserControllerTest#AC2_…~AC4_…` | MockMvc 통합 |
-| AC5~AC8 | `JobMapControllerTest#AC5_…~AC8_…` | MockMvc 통합 (Testcontainers) |
-| AC9~AC11 | `AnalysisJobFocusControllerTest#AC9_…~AC11_…` | MockMvc 통합 |
-| AC12·AC13 | `JobRecommendationControllerTest#AC12_…` | MockMvc 통합 |
-| AC14·AC15 | `TeamProjectControllerTest#AC14_…`·`AC15_…` | MockMvc 통합 |
-| AC17~AC19 | `JobPostingControllerTest#AC17_…~AC19_…` (고용24는 `MockRestServiceServer`로 흉내. 실제 고용24 호출 테스트는 두지 않는다), `Work24ClientTest`(XML 파싱·URL 검사·키 미노출) | MockMvc 통합 + 단위 |
+| AC1·AC16 | `JobControllerTest#AC1_…`·`AC16_…`, `JobRolesTest`(json 검증·기동 실패) | MockMvc 통합 + 단위 |
+| AC2~AC4 | `user/DesiredJobApiTest#AC2_…~AC4_…` | MockMvc 통합 |
+| AC5~AC8 | `JobMapApiTest#AC5_…~AC8_…` | MockMvc 통합 (Testcontainers) |
+| AC9~AC11 | `AnalysisJobFocusApiTest#AC9_…~AC11_…` | MockMvc 통합 |
+| AC12·AC13 | `JobRecommendationApiTest#AC12_…`·`AC13_…` | MockMvc 통합 |
+| AC14·AC15 | `team/TeamProjectJobsApiTest#AC14_…`·`AC15_…` | MockMvc 통합 |
+| AC17~AC19 | `JobPostingApiTest#AC19_…`(키 없음·400·401), `JobPostingServiceTest#AC17_…~AC19_…`(선택·캐시·자정 만료·동시 요청·직무 단위 시간 상한·로그에 키 없음, 가짜 클라이언트), `work24/Work24ClientTest`(`MockRestServiceServer`로 XML 파싱·요청 주소·오류 본문·5xx·시간초과·DOCTYPE 거부·키 미노출). 실제 고용24 호출 테스트는 두지 않는다 | MockMvc 통합 + 단위 |
 | AC20 | `DemoDataTest#WP8_AC20_…` (기존 demo 시드 테스트에 추가) | 통합 |
 | AC21~AC26 | `JobPicker.spec.js`, `JobMapPanel.spec.js`, `JobFocusNote.spec.js`, `TeamJobDistribution.spec.js`, 각 View spec | Vitest |
 | 화면 | ui-verifier: `/dashboard`, `/me/settings`, `/analyses/{id}`, 팀 프로젝트 (데스크톱·375px) | Playwright |
@@ -301,7 +301,7 @@ ALTER TABLE users
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일)
+- [x] ui-verifier 통과 (데스크톱·모바일)
 - [x] reviewer 지적 사항 반영
 - [x] 산출물 반영 (화면 설계서 SC-04·07·19·29, ERD `users.desired_job`, 요구사항 정의서, 09 데이터셋(H5))
 - [ ] 사람이 `WORK24_RECRUIT_AUTH_KEY`를 넣고 로컬에서 공채속보 표시 확인 (키는 채팅·커밋에 남기지 않음)
