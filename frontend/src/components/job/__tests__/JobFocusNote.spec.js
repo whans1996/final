@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import JobFocusNote from '@/components/job/JobFocusNote.vue'
+import JobBadge from '@/components/job/JobBadge.vue'
+import { EMPTY_FOCUS, jobFocus, jobs } from './fixtures'
+
+function mountNote(props = {}) {
+  return mount(JobFocusNote, { props: { focus: jobFocus(), jobs: jobs(), ...props } })
+}
+
+describe('JobFocusNote 분석 개요의 직무 한 줄 (WP-8 AC24)', () => {
+  it('AC24 job이 있으면 "내 직무(세분류)와 이어지는 곳: 파일 n개 · 개념 m개"와 상위 파일 3개를 보인다', async () => {
+    const wrapper = mountNote()
+
+    expect(wrapper.find('[data-role="job-focus-line"]').text()).toBe(
+      '내 직무(DB엔지니어링)와 이어지는 곳: 파일 4개 · 개념 2개',
+    )
+    const files = wrapper.findAll('button[data-action="open-job-file"]')
+    expect(files).toHaveLength(3)
+    expect(files[0].text()).toContain('UserMapper.xml')
+
+    await files[0].trigger('click')
+
+    expect(wrapper.emitted('select-file')).toEqual([[41]])
+    expect(wrapper.find('select[data-role="job-select"]').exists()).toBe(false)
+  })
+
+  it('AC24 job이 null이면 한 줄 대신 "직무로 보기" 선택(6개)만 있고 고르면 select-job을 내보낸다', async () => {
+    const wrapper = mountNote({ focus: EMPTY_FOCUS })
+
+    expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(false)
+    const select = wrapper.find('select[data-role="job-select"]')
+    expect(select.findAll('option').filter((o) => o.attributes('value'))).toHaveLength(6)
+    expect(wrapper.text()).toContain('직무로 보기')
+
+    await select.setValue('SECURITY')
+
+    expect(wrapper.emitted('select-job')).toEqual([['SECURITY']])
+  })
+
+  it('AC24 직무를 골라 보는 중이면 한 줄과 함께 선택도 남긴다', () => {
+    const wrapper = mountNote({ selectedJob: 'DB' })
+
+    expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
+    expect(wrapper.find('select[data-role="job-select"]').element.value).toBe('DB')
+  })
+
+  it('AC24 불러오기 전(focus null)이면 아무것도 그리지 않는다', () => {
+    const wrapper = mountNote({ focus: null })
+
+    expect(wrapper.text()).toBe('')
+  })
+
+  it('AC24 요청이 실패하면 이 자리에만 한 줄 에러와 다시 시도를 보인다', async () => {
+    const wrapper = mountNote({ focus: null, error: '서버 오류' })
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류')
+    await wrapper.find('button[data-action="retry-job-focus"]').trigger('click')
+
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+  })
+})
+
+describe('JobBadge (WP-8 AC24)', () => {
+  it('AC24 ■ 표시와 "내 직무" 글자를 함께 보인다 (색만으로 알리지 않는다)', () => {
+    const wrapper = mount(JobBadge)
+
+    expect(wrapper.find('[aria-hidden="true"]').text()).toBe('■')
+    expect(wrapper.text()).toContain('내 직무')
+  })
+})

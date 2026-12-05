@@ -670,3 +670,20 @@ describe('AnalysisFilesTab 수준 전환 (WP-6 AC13·AC14)', () => {
     )
   })
 })
+
+describe('AnalysisFilesTab 직무 배지 (WP-8 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC24 내 직무와 이어지는 파일 행에만 "내 직무" 배지를 붙인다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+
+    const wrapper = await mountTab({ jobFileIds: [102] })
+
+    expect(wrapper.find('[data-file-id="102"] [data-job-badge]').text()).toContain('내 직무')
+    expect(wrapper.find('[data-file-id="101"] [data-job-badge]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-job-badge]')).toHaveLength(1)
+  })
+})

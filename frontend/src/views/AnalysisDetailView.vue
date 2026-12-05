@@ -43,6 +43,8 @@ import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
+import JobFocusNote from '@/components/job/JobFocusNote.vue'
+import { useJobFocus } from '@/components/job/useJobFocus'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { LEVELS } from '@/utils/authValidation'
@@ -126,6 +128,18 @@ const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
 )
 const tabsEl = ref(null)
+// WP-8 AC24 직무 강조: 완료된 분석에서만 job-focus를 부른다. 개요 위 한 줄과 개념·파일 탭 "내 직무" 배지가 같은 응답을 쓰고,
+// 실패해도 다른 탭은 그대로다
+const {
+  focus: jobFocus,
+  error: jobFocusError,
+  selectedJob: jobFocusSelected,
+  jobs: jobFocusJobs,
+  load: loadJobFocus,
+  selectJob: selectFocusJob,
+  conceptIds: jobConceptIds,
+  fileIds: jobFileIds,
+} = useJobFocus(() => (isDone.value && analysis.value ? analysis.value.id : null))
 // 프로젝트·버전 (P-1a AC16). 버전이 아직 없으면(FETCHING·버전 전 실패) 이름만
 const projectLabel = computed(() => {
   const project = analysis.value?.project
@@ -553,6 +567,17 @@ watch(
             role="tabpanel"
             :aria-labelledby="`tab-${activeTab}`"
           >
+            <JobFocusNote
+              v-if="activeTab === 'overview'"
+              class="mb-4"
+              :focus="jobFocus"
+              :jobs="jobFocusJobs"
+              :selected-job="jobFocusSelected"
+              :error="jobFocusError"
+              @select-file="selectFile"
+              @select-job="selectFocusJob"
+              @retry="loadJobFocus"
+            />
             <AnalysisOverviewTab
               v-if="activeTab === 'overview'"
               :overview="analysis.overview"
@@ -570,6 +595,7 @@ watch(
               :focus-layer="focusLayer"
               :mine="mine"
               :unselected-count="mine ? unselectedCount : null"
+              :job-file-ids="jobFileIds"
               @select="selectFile"
               @explained="refreshCounts"
             />
@@ -583,6 +609,7 @@ watch(
             <AnalysisConceptsTab
               v-else-if="activeTab === 'concepts'"
               :analysis-id="analysis.id"
+              :job-concept-ids="jobConceptIds"
               @select-file="selectFile"
             />
             <AnalysisChangesTab

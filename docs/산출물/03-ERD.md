@@ -36,6 +36,7 @@ erDiagram
         varchar nickname UK "30자"
         varchar bio "300자"
         enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar desired_job "희망 직무 JobRole 코드 (WP-8, V39, NULL 가능)"
         enum role "USER|ADMIN"
         enum status "ACTIVE|WITHDRAWN"
         datetime withdrawn_at
@@ -546,7 +547,7 @@ erDiagram
 
 | 테이블 | 설명 | 주요 관계 | 기능 |
 |---|---|---|---|
-| users | 회원 (이메일·닉네임 UNIQUE, 수준 `level`, 역할 `USER`·`ADMIN`, 상태 `ACTIVE`·`WITHDRAWN`, 탈퇴 시각). 탈퇴는 행을 지우지 않고 `status=WITHDRAWN`으로 바꾸며 이메일·닉네임·소개를 즉시 마스킹한다(F-03). 같은 트랜잭션에서 그 회원의 Refresh 토큰 전부와 팔로우(양방향)를 지우고, 팀은 팀장이면 팀 삭제·멤버면 탈퇴 처리한다(F-20a). 그 회원의 분석은 진행 중이면 중단하고 F-19 삭제처럼 soft delete하며 파일·흐름·개념 연결을 지운다(#91). 게시글·댓글·리뷰·풀이·찜은 남기고, 화면은 `status`를 보고 작성자를 "탈퇴한 사용자"로 보여 준다  가입 때 쓴 초대 코드 `signup_invite_id`와 동의한 고지 버전·시각 `terms_version`·`terms_agreed_at`(기존·데모 회원은 NULL, V38) | - | F-01~03, WP-3 |
+| users | 회원 (이메일·닉네임 UNIQUE, 수준 `level`, 희망 직무 `desired_job`(WP-8, NULL 가능), 역할 `USER`·`ADMIN`, 상태 `ACTIVE`·`WITHDRAWN`, 탈퇴 시각). 탈퇴는 행을 지우지 않고 `status=WITHDRAWN`으로 바꾸며 이메일·닉네임·소개를 즉시 마스킹한다(F-03). 같은 트랜잭션에서 그 회원의 Refresh 토큰 전부와 팔로우(양방향)를 지우고, 팀은 팀장이면 팀 삭제·멤버면 탈퇴 처리한다(F-20a). 그 회원의 분석은 진행 중이면 중단하고 F-19 삭제처럼 soft delete하며 파일·흐름·개념 연결을 지운다(#91). 게시글·댓글·리뷰·풀이·찜은 남기고, 화면은 `status`를 보고 작성자를 "탈퇴한 사용자"로 보여 준다  가입 때 쓴 초대 코드 `signup_invite_id`와 동의한 고지 버전·시각 `terms_version`·`terms_agreed_at`(기존·데모 회원은 NULL, V38) | - | F-01~03, WP-3 |
 | refresh_tokens | Refresh 토큰. 원문 대신 SHA-256 해시(`token_hash` UNIQUE)와 만료 시각을 저장한다. 로그인 한 번에서 이어진 토큰은 같은 `family_id`(UUID)를 갖고, 재발급하면 이전 행은 지우지 않고 `rotated_at`을 채운다. 회전된 토큰이 30초 안에 다시 오면 401만, 30초 뒤에 오면 탈취로 보고 그 family를 모두 지운다. 비밀번호 변경·모든 기기 로그아웃은 회원의 모든 행을 지운다 (V38, WP-3) | users 1:N | F-02, WP-3 |
 | signup_invites | 가입 초대 코드 (V38). 원문(12자, 화면은 XXXX-XXXX-XXXX)은 만들 때 한 번만 보이고 정규화(대문자, `-`·공백 제거)한 원문의 SHA-256 hex(`code_hash` UNIQUE)만 저장한다. 이름표, 최대 사용 수(1~500), 사용 수, 만료(유효 일수 마지막 날 23:59:59 KST), 취소 시각, 만든 관리자(CLI면 NULL). 가입은 행을 잠그고 유효(취소 안 됨·만료 전·사용 수 < 최대)한지 본 뒤 회원 행을 넣고 사용 수를 올린다 | users(가입자) 1:N, users(관리자) 1:N | WP-3 |
 | notification_mutes | 끈 알림 종류 PK `(user_id, type)` (V38). 행이 있으면 그 종류를 끈 것이고, 알림을 넣을 때 `NOT EXISTS`로 거른다. 탈퇴 정리와 회원 FK CASCADE로 지워진다 | users 1:N | WP-3 |
@@ -632,6 +633,7 @@ erDiagram
 | V36 | `analysis_flows`·`analysis_interviews`·`analysis_pitches`.`retry_count` INT(기본 0). FAILED 다시 시도마다 +1, 3회면 429 (A4·R24) | WP-2 |
 | V37 | `file_blobs`(PK `hash` CHAR(64), `content` MEDIUMTEXT) 새로 만들고 기존 원문을 옮김(같은 해시는 한 행), `analysis_files.content_hash`를 생성 열에서 일반 열로 바꾸고 `content`를 지운 뒤 `file_blobs` FK(RESTRICT) | WP-2 |
 | V38 | `signup_invites`(UK `code_hash`, 관리자 FK SET NULL)·`notification_mutes`(PK `(user_id, type)`, 회원 FK CASCADE) 새로 만듦, `users.signup_invite_id`(FK SET NULL)·`terms_version`·`terms_agreed_at`, `refresh_tokens.family_id`(기존 행 UUID, NOT NULL, 인덱스)·`rotated_at`, `teams.invite_code_expires_at`(기존 팀 적용 시각+7일, 기본값 `CURRENT_TIMESTAMP + 7일`) | WP-3 |
+| V39 | `users.desired_job` VARCHAR(20) NULL (희망 직무 JobRole 코드 6종, 탈퇴 때 NULL. 직무 ↔ NCS 세분류·환승역 매핑은 테이블이 아니라 `ncs/job-roles.json`) | WP-8 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

@@ -130,3 +130,34 @@ describe('AnalysisConceptsTab (F-08)', () => {
     expect(failed.findAll('[data-concept-item]')).toHaveLength(1)
   })
 })
+
+describe('AnalysisConceptsTab 직무 배지 (WP-8 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC24 내 직무와 이어지는 개념 행에만 "내 직무" 배지(■ + 글자)를 붙인다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item(), item({ concept: { ...item().concept, id: 40, name: 'JWT 기반 인증' } })],
+      pendingCount: 0,
+    })
+    const wrapper = mount(AnalysisConceptsTab, {
+      props: { analysisId: 42, jobConceptIds: [40] },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+
+    const rows = wrapper.findAll('[data-concept-item]')
+    expect(rows[0].find('[data-job-badge]').exists()).toBe(false)
+    expect(rows[1].find('[data-job-badge]').text()).toContain('■')
+    expect(rows[1].find('[data-job-badge]').text()).toContain('내 직무')
+  })
+
+  it('AC24 job-focus가 없으면(기본값) 배지를 그리지 않는다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [item()], pendingCount: 0 })
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-job-badge]').exists()).toBe(false)
+  })
+})
