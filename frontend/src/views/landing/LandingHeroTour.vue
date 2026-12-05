@@ -174,7 +174,13 @@ onBeforeUnmount(() => {
       <p class="m-0 min-w-0 truncate text-sm text-text-muted">
         샘플 <span class="font-mono">{{ sample.projectName }}</span>
       </p>
-      <BaseButton variant="secondary" size="sm" data-action="tour-toggle" @click="toggle">
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        class="shrink-0 whitespace-nowrap"
+        data-action="tour-toggle"
+        @click="toggle"
+      >
         {{ userPaused ? '재생' : '일시정지' }}
       </BaseButton>
     </div>

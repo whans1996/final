@@ -106,6 +106,12 @@ describe('LandingHeroTour 패널 (WP-12b AC2)', () => {
     expect(w.get('[data-line="25"]').text()).toContain('@SpringBootApplication')
   })
 
+  it('AC4 재생·일시정지 버튼은 좁은 화면에서도 줄어들거나 꺾이지 않는다', () => {
+    expect(toggle(mountTour()).classes()).toEqual(
+      expect.arrayContaining(['shrink-0', 'whitespace-nowrap']),
+    )
+  })
+
   it('AC2 설명 한 줄은 개념 이름 + contextNote다', () => {
     const w = mountTour()
 
