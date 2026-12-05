@@ -26,11 +26,46 @@ export function cancelLevel(id, level) {
 
 /**
  * 한 수준의 개요·파일·흐름 설명 (AC6). 그 수준에서 만든 단위만 들어 있다. level을 빼면 원래 수준.
- * 문단은 `{ text }` 객체다 (없으면 null).
+ * 문단은 `{ text, edited, aiText, memo, myReport }` 객체다 (없으면 null, PR② I3·C5). overview.metaphor는 입문 비유(F2, 없으면 null).
  * @returns {Promise<{ level: string, status: string, overview: { summary: { text: string }|null, layers: object[], readingOrder: object[] }|null, files: { fileId: number, path: string, layer: string|null, role: string|null, summary: { text: string }|null, whyThisWay: { text: string }|null, commonMisconception: { text: string }|null }[], flows: { flowId: number, endpoint: string, summary: { text: string }|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: { text: string }|null }[] }[] }>}
  */
 export function fetchExplanations(id, level, { signal } = {}) {
   return http
     .get(`/analyses/${id}/explanations`, { params: level ? { level } : {}, signal })
+    .then((res) => res.data)
+}
+
+// ── PR② I3 고치기·메모, C5 "틀렸어요" ──
+// 문단 키: { level, targetType: 'OVERVIEW'|'FILE'|'FLOW', targetId, field: 'summary'|'whyThisWay'|'commonMisconception'|'steps.{i}' }
+
+/**
+ * 주인이 문단을 고치거나 메모를 단다 (AC21~AC23). text·memo가 null이면 그것을 지우고, 둘 다 null이면 행을 지운다.
+ * 200으로 바뀐 문단 { text, edited, aiText, memo, myReport }. 400 COMMON_400, 404 ANALYSIS_404·ANALYSIS_018.
+ */
+export function saveExplanationNote(
+  id,
+  { level, targetType, targetId, field, text = null, memo = null },
+) {
+  return http
+    .put(`/analyses/${id}/explanation-notes`, { level, targetType, targetId, field, text, memo })
+    .then((res) => res.data)
+}
+
+/** 고친 글과 메모를 모두 지운다 (AC23). 204. */
+export function deleteExplanationNote(id, { level, targetType, targetId, field }) {
+  return http
+    .delete(`/analyses/${id}/explanation-notes`, {
+      params: { level, targetType, targetId, field },
+    })
+    .then(() => undefined)
+}
+
+/**
+ * "틀렸어요" 신고 (AC18). reason = CODE_MISMATCH·HARD_TO_UNDERSTAND·LEVEL_MISMATCH. 같은 문단은 이유만 바뀐다.
+ * 200 { reason }. 401, 400 COMMON_400, 404 ANALYSIS_404·ANALYSIS_018.
+ */
+export function reportExplanation(id, { level, targetType, targetId, field, reason }) {
+  return http
+    .post(`/analyses/${id}/explanation-reports`, { level, targetType, targetId, field, reason })
     .then((res) => res.data)
 }

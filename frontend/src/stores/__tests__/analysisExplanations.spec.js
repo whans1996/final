@@ -24,7 +24,7 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     vi.useRealTimers()
   })
 
-  it('AC13 만든 수준을 고르면 그 수준 설명을 한 번만 불러오고 원래 수준은 부르지 않는다', async () => {
+  it('AC13 만든 수준을 고르면 그 수준 설명을 한 번만 불러온다 (원래 수준은 PR② 문단용으로 따로 한 번)', async () => {
     api.fetchLevels.mockResolvedValue(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
     api.fetchExplanations.mockResolvedValue(
       explanationsResponse('SENIOR', { files: [fileExplanation(12, 'SENIOR')] }),
@@ -33,7 +33,7 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     await store.open(7)
 
     store.setCurrent('JUNIOR')
-    expect(api.fetchExplanations).not.toHaveBeenCalled()
+    expect(api.fetchExplanations).toHaveBeenCalledWith(7, 'JUNIOR')
     expect(store.fileView(7, 12).state).toBe('original')
 
     store.setCurrent('SENIOR')
@@ -41,8 +41,8 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     store.setCurrent('JUNIOR')
     store.setCurrent('SENIOR')
     await flushPromises()
-    expect(api.fetchExplanations).toHaveBeenCalledTimes(1)
-    expect(api.fetchExplanations).toHaveBeenCalledWith(7, 'SENIOR')
+    expect(api.fetchExplanations.mock.calls.filter((c) => c[1] === 'SENIOR')).toHaveLength(1)
+    expect(api.fetchExplanations.mock.calls.filter((c) => c[1] === 'JUNIOR')).toHaveLength(1)
     expect(store.fileView(7, 12)).toMatchObject({ state: 'level' })
     expect(store.fileView(7, 12).item.summary.text).toBe('SENIOR 파일 12 요약')
     // 다른 분석 id로 물으면 원래 글
@@ -166,7 +166,7 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     store.setCurrent('SENIOR')
     await flushPromises()
 
-    expect(api.fetchExplanations).toHaveBeenCalledTimes(2)
+    expect(api.fetchExplanations.mock.calls.filter((c) => c[1] === 'SENIOR')).toHaveLength(2)
     expect(store.fileView(7, 12)).toMatchObject({ state: 'level' })
   })
 
@@ -223,5 +223,74 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     await store.cancel('SENIOR')
     expect(api.cancelLevel).toHaveBeenCalledWith(7, 'SENIOR')
     expect(api.fetchLevels).toHaveBeenCalledTimes(2)
+  })
+  it('#379 보는 수준 설명을 불러오지 못하면 error 상태이고 다시 시도로 읽는다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
+    api.fetchExplanations.mockImplementation(async (_, level) => {
+      if (level === 'SENIOR') throw apiError(500, { code: 'COMMON_500', message: '잠시 뒤 다시' })
+      return explanationsResponse(level, { status: 'ORIGINAL' })
+    })
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    store.setCurrent('SENIOR')
+    await flushPromises()
+
+    expect(store.fileView(7, 12).state).toBe('error')
+    expect(store.explainErrors.SENIOR).toBe('잠시 뒤 다시')
+
+    api.fetchExplanations.mockResolvedValue(
+      explanationsResponse('SENIOR', { files: [fileExplanation(12, 'SENIOR')] }),
+    )
+    await store.retryExplanations('SENIOR')
+
+    expect(store.fileView(7, 12).state).toBe('level')
+    expect(store.explainErrors.SENIOR).toBeUndefined()
+  })
+
+  it('PR② 고치기·신고 결과로 지금 보이는 수준의 그 문단만 바꾼다', async () => {
+    api.fetchLevels.mockResolvedValue(levelsResponse({ statuses: { SENIOR: ['DONE', {}] } }))
+    api.fetchExplanations.mockImplementation(async (_, level) =>
+      explanationsResponse(level, {
+        files: [
+          fileExplanation(12, level, {
+            summary: {
+              text: `${level} 원문`,
+              edited: false,
+              aiText: null,
+              memo: null,
+              myReport: null,
+            },
+          }),
+        ],
+      }),
+    )
+    api.saveExplanationNote.mockResolvedValue({
+      text: '고침',
+      edited: true,
+      aiText: 'SENIOR 원문',
+      memo: null,
+      myReport: null,
+    })
+    api.reportExplanation.mockResolvedValue({ reason: 'CODE_MISMATCH' })
+    const store = useAnalysisExplanationsStore()
+    await store.open(7, { mine: true, loggedIn: true })
+    store.setCurrent('JUNIOR')
+    store.setCurrent('SENIOR')
+    await flushPromises()
+    const target = { targetType: 'FILE', targetId: 12, field: 'summary' }
+
+    await store.saveNote(target, { text: '고침' })
+    await store.report(target, 'CODE_MISMATCH')
+
+    expect(api.saveExplanationNote).toHaveBeenCalledWith(7, {
+      level: 'SENIOR',
+      ...target,
+      text: '고침',
+      memo: null,
+    })
+    expect(store.paragraph(7, target)).toMatchObject({ text: '고침', myReport: 'CODE_MISMATCH' })
+    store.setCurrent('JUNIOR')
+    expect(store.paragraph(7, target)).toMatchObject({ text: 'JUNIOR 원문', myReport: null })
+    expect(store.paragraph(8, target)).toBeNull()
   })
 })

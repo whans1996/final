@@ -49,3 +49,13 @@ export default [
     },
   },
 ]
+
+// ── A WP-6 F4 관리자 설명 신고·수준 지표 (/admin 자식) ──
+export const adminChildren = [
+  {
+    path: 'explanation-reports',
+    name: 'admin-explanation-reports',
+    component: () => import('@/views/admin/AdminExplanationReportsView.vue'),
+    meta: { adminNav: { label: '설명 신고·수준 지표', order: 30 } },
+  },
+]

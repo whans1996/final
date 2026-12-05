@@ -19,6 +19,7 @@ import FileExplainRequest from '@/components/analysis/FileExplainRequest.vue'
 import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -66,6 +67,8 @@ const shown = computed(() => {
   }
 })
 const dimmed = computed(() => levelView.value.state === 'pending')
+// 고치기·틀렸어요는 원래 글이나 그 수준 글이 보일 때만 (WP-6 AC20·AC24)
+const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 const unselectedList = ref(null)
 
@@ -276,9 +279,16 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         <p v-if="dimmed" class="sr-only" data-state="level-pending">
           이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
         </p>
-        <p v-if="shown.summary" class="whitespace-pre-line" :class="{ 'opacity-60': dimmed }">
-          {{ shown.summary }}
-        </p>
+        <ExplanationParagraph
+          v-if="shown.summary"
+          :analysis-id="analysisId"
+          target-type="FILE"
+          :target-id="file.id"
+          field="summary"
+          :fallback="shown.summary"
+          :active="paragraphActive"
+          :text-class="{ 'opacity-60': dimmed }"
+        />
         <template v-else>
           <p class="text-text-muted" data-state="no-summary">
             {{
@@ -302,7 +312,14 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
           data-section="why-this-way"
         >
           <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
-          <p class="whitespace-pre-line">{{ shown.whyThisWay }}</p>
+          <ExplanationParagraph
+            :analysis-id="analysisId"
+            target-type="FILE"
+            :target-id="file.id"
+            field="whyThisWay"
+            :fallback="shown.whyThisWay"
+            :active="paragraphActive"
+          />
         </section>
         <section
           v-if="shown.commonMisconception"
@@ -311,7 +328,14 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
           data-section="common-misconception"
         >
           <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
-          <p class="whitespace-pre-line">{{ shown.commonMisconception }}</p>
+          <ExplanationParagraph
+            :analysis-id="analysisId"
+            target-type="FILE"
+            :target-id="file.id"
+            field="commonMisconception"
+            :fallback="shown.commonMisconception"
+            :active="paragraphActive"
+          />
         </section>
         <CodeViewer
           :content="file.content ?? ''"

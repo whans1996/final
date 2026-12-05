@@ -166,3 +166,58 @@ describe('AnalysisOverviewTab 수준 전환 (WP-6 AC13)', () => {
     expect(wrapper.find('[data-state="level-pending"]').exists()).toBe(true)
   })
 })
+
+describe('AnalysisOverviewTab 프로젝트 비유 (WP-6 F2 AC17)', () => {
+  const metaphor = {
+    theme: '식당',
+    mappings: [
+      { layer: 'controller', role: '주문을 받는 직원' },
+      { layer: 'service', role: '요리사' },
+    ],
+  }
+
+  it('AC17 입문 개요에 비유가 있으면 요약 아래 인용 상자와 레이어 → 역할 목록을 보인다', async () => {
+    const { wrapper } = await mountTab({ overview: { ...overview, metaphor } })
+
+    const box = wrapper.find('[data-section="summary"] [data-section="metaphor"]')
+    expect(box.exists()).toBe(true)
+    expect(box.element.tagName).toBe('BLOCKQUOTE')
+    expect(box.text()).toContain('이 프로젝트의 비유: 식당')
+    const rows = box.findAll('li').map((li) => li.text())
+    expect(rows[0]).toContain('컨트롤러')
+    expect(rows[0]).toContain('→ 주문을 받는 직원')
+    expect(rows[1]).toContain('요리사')
+  })
+
+  it('AC17 비유가 null이면 상자가 없다', async () => {
+    const { wrapper } = await mountTab({ overview: { ...overview, metaphor: null } })
+    expect(wrapper.find('[data-section="metaphor"]').exists()).toBe(false)
+  })
+
+  it('AC17 입문으로 전환한 설명을 보면 그 개요의 비유를 보인다', async () => {
+    setActivePinia(createPinia())
+    const store = useAnalysisExplanationsStore()
+    await showLevel(levelApi, store, {
+      level: 'BEGINNER',
+      levels: levelsResponse({ statuses: { BEGINNER: ['DONE', { doneUnits: 3 }] } }),
+      explanations: explanationsResponse('BEGINNER', {
+        overview: {
+          summary: { text: '입문 개요 요약' },
+          layers: [],
+          readingOrder: [],
+          metaphor,
+        },
+      }),
+    })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/analyses/42?level=BEGINNER')
+    await router.isReady()
+    const wrapper = mount(AnalysisOverviewTab, {
+      props: { overview, analysisId: 42 },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-section="metaphor"]').text()).toContain('식당')
+  })
+})

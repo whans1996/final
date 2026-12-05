@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 
 vi.mock('@/api/analyses', () => ({
@@ -49,6 +50,9 @@ function flow(partial) {
 }
 
 describe('AnalysisFlowCard (F-07)', () => {
+  // 요약·단계 설명은 문단 컴포넌트가 수준 전환 store에서 고친 글을 찾는다 (WP-6 PR②)
+  beforeEach(() => setActivePinia(createPinia()))
+
   it('AC15 DONE이면 요약과 단계(번호, 레이어, title, symbol, 설명)를 보여 준다', () => {
     const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })
 

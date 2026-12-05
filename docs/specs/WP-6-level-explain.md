@@ -76,7 +76,7 @@ H3(직무별 강조 설명)은 H1(희망 직무 선택, WP-8 12/09)이 있어야
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC13 | 주인이 분석 상세(DONE)에서 | 수준 탭(입문·주니어·숙련, 원래 수준에 "원래" 표시)을 누르면 | 만든 수준이면 개요·파일·흐름 탭의 설명이 바로 그 수준으로 바뀌고 보던 탭·파일·흐름은 그대로다. 없는 수준이면 바로 요청하고(지금 보는 파일을 `focusFileId`로) 탭 아래에 "숙련 설명을 만드는 중… 3/12 · 남은 n회 · 실패 시 차감 없음 · 취소" 한 줄을 보이며 기존 설명은 흐리게 둔다. 3초마다 `levels`를 다시 읽어 지금 보는 파일·개요가 만들어지면 바로 바꾸고, 끝나면 "방금 만듦" 표시. `[`·`]` 키는 **만든 수준 사이에서만** 옮긴다(입력창에 포커스가 있으면 무시). 주소에 `?level=`이 남아 새로고침·뒤로 가기에도 유지된다 |
-| AC14 | 남·비회원·링크 열람자이거나 주인의 한도가 0이면 | 수준 탭을 보면 | 없는 수준 탭은 비활성이고 아래에 이유 한 줄("분석 주인만 다른 수준을 만들 수 있어요" / "오늘 분석 횟수를 모두 썼어요"). 작업이 `FAILED`면 빨간 한 줄과 "다시 시도"(주인만). 만든 수준에서 빠진 파일·흐름을 열면 "이 수준 설명이 없어요 · 원래 수준으로 보기"를 보인다 |
+| AC14 | 남·비회원·링크 열람자이거나 주인의 한도가 0이면 | 수준 탭을 보면 | 없는 수준 탭은 비활성이고 아래에 이유 한 줄("분석 주인만 다른 수준을 만들 수 있어요" / "오늘 분석 횟수를 모두 썼어요"). 작업이 `FAILED`면 빨간 한 줄과 "다시 시도"(주인만). 만든 수준에서 빠진 파일·흐름을 열면 "이 수준 설명이 없어요 · 원래 수준으로 보기"를 보인다. (#379) 일부 만들고 취소된 수준(`CANCELED`, doneUnits < totalUnits)은 주인에게 "n/m 만들고 멈춤 · 이어서 만들기", 보는 수준 설명 조회가 실패하면 "설명을 불러오지 못했어요 · 다시 시도"(흐리게 두지 않음), 남은 분석 횟수·초기화 시각이 바뀌면(자정 지남) 수준 목록을 다시 읽어 요청 가능 여부를 맞춘다 |
 
 ### PR② 나중
 
@@ -418,8 +418,8 @@ F2 `overview` 입문 출력에 더해지는 필드 (스키마는 OpenAI strict �
 - [x] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표) — contract-checker(막는 불일치 0)·ui-verifier(치명 0)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장)·reviewer(반드시 1·권장 → d00aa25, 결정로그 12-05). API 명세(07)는 생성본이라 `/progress`에서
 - [x] PR② Flyway `explanation_notes`·`explanation_reports` (V35)
 - [x] PR② BE AC15~AC19·AC21~AC23·AC25 (`OverviewExplainerTest`·`FileExplainerTest`·`FlowGeneratorTest`·`LevelRunJobTest` AC15·16, `ExplanationNoteControllerTest`·`ExplanationReportControllerTest`·`AdminExplanationStatsControllerTest`·`ExplanationStatsServiceTest`)
-- [ ] PR② FE AC17·AC20·AC24·AC26, #379 흡수
-- [ ] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션)
+- [x] PR② FE AC17·AC20·AC24·AC26, #379 흡수 (`ExplanationParagraph.spec.js` 10·`AnalysisOverviewTab.spec.js` AC17 3·`AdminExplanationReportsView.spec.js` 4·`LevelSwitcher.spec.js` #379 4·store 2. 원래 수준 설명도 문단 메타(고친 글·메모·신고)용으로 읽게 바뀌어 store·상세 테스트 기대값 조정)
+- [x] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션) — `/admin/explanation-reports`는 `routes/analysis.js` `adminChildren`(A)로, `admin.js`(공통)는 합치기 한 줄
 - [ ] PR② contract-checker·ui-verifier·reviewer, 산출물
 - [ ] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② 남음
 - [ ] 상태 DONE (PR② 머지 후)
