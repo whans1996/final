@@ -101,6 +101,8 @@
 /frontend/src/api/**/analyses.*              @whans1996
 /frontend/src/api/**/shareToken.*            @whans1996
 /frontend/src/api/**/analysisExplanations.*  @whans1996
+/frontend/src/api/**/adminExplanationReports.* @whans1996
+/frontend/src/utils/**/explanationParagraphs.* @whans1996
 # 수준 전환 store (WP-6). stores/는 공통이지만 이 파일은 분석 상세 전용
 /frontend/src/stores/**/analysisExplanations.* @whans1996
 /frontend/src/api/**/quizzes.*               @whans1996
