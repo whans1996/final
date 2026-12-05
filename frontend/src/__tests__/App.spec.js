@@ -22,13 +22,6 @@ vi.mock('@/api/recommendations', () => ({
   fetchRecommendations: vi.fn().mockResolvedValue({ items: [] }),
 }))
 
-// 셸만 보는 테스트라 랜딩 스크롤 연출(U-1d)을 끈다. 켜 두면 로그아웃 뒤 랜딩이 GSAP를 동적 import하고, jsdom에 없는
-// ResizeObserver로 실패하며, 부하에서는 그 import가 테스트 시간을 잡아먹는다 (#288)
-vi.mock('@/composables/useReducedMotion', async () => {
-  const { readonly, ref } = await import('vue')
-  return { useReducedMotion: () => readonly(ref(true)) }
-})
-
 const Page = { template: '<p id="page">본문</p>' }
 // 실제 route에 더해 셸 선택만 보는 가짜 화면 (F-29b에는 bare를 쓰는 실제 route가 없다)
 const testRoutes = [

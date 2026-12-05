@@ -189,7 +189,7 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/WP-12b-shell`
+- [x] 브랜치 `feature/WP-12b-shell`
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] FE 구현 (green)
 - [ ] BE 구현 (green) — `OgController`·permitAll·설정
