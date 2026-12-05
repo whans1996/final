@@ -105,6 +105,10 @@ public class UserController {
             responseCode = "401",
             description = "토큰 없음·만료·이미 탈퇴 (AUTH_401)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = "demo 프로필의 시연 계정 (USER_003)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdraw(

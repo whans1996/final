@@ -77,6 +77,10 @@ public class AnalysisLevelController {
             responseCode = "429",
             description = "오늘 분석 한도를 다 씀 (ANALYSIS_429)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/levels/{level}")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public LevelRunResponse requestLevel(

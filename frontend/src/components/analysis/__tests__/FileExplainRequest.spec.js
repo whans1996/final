@@ -54,7 +54,7 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     expect(button(wrapper).text()).toBe('AI 설명 받기')
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
     const note = wrapper.find('[data-remaining="FILE_EXPLANATION"]')
-    expect(note.text()).toBe('오늘 남은 파일 설명 13/20회')
+    expect(note.text()).toBe('오늘 남은 파일 설명 13/20회 · 실패하거나 서버 오류면 차감하지 않아요')
     expect(button(wrapper).attributes('aria-describedby')).toBe(note.attributes('id'))
   })
 
@@ -216,5 +216,39 @@ describe('FileExplainRequest (F-28b AC12·AC13)', () => {
     wrapper.unmount()
     await vi.advanceTimersByTimeAsync(9000)
     expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('FileExplainRequest AI 잠시 멈춤 (WP-2 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC24 aiAvailable=false면 버튼을 끄고 잠시 멈춤 안내를 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    const wrapper = await mountRequest()
+
+    expect(button(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-remaining="FILE_EXPLANATION"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
+  it('AC24 접수가 503 LLM_001이면 사용량을 다시 불러온다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage())
+    analysesApi.requestFileExplanation.mockRejectedValue(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountRequest()
+    const before = aiUsageApi.fetchAiUsage.mock.calls.length
+
+    await button(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(aiUsageApi.fetchAiUsage.mock.calls.length).toBeGreaterThan(before)
   })
 })

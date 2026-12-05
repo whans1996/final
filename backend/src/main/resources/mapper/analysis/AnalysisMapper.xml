@@ -70,10 +70,19 @@
         WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED')
     </update>
 
-    <insert id="insertFiles">
-        INSERT INTO analysis_files (analysis_id, path, layer, selected, importance, content) VALUES
+    <!-- WP-2 AC28: 원문은 file_blobs에 한 번만. 이미 있으면 그대로 둔다 (IGNORE는 다른 오류까지 삼켜 쓰지 않는다) -->
+    <insert id="insertBlobs">
+        INSERT INTO file_blobs (hash, content) VALUES
         <foreach collection="files" item="f" separator=",">
-            (#{f.analysisId}, #{f.path}, #{f.layer}, #{f.selected}, #{f.importance}, #{f.content})
+            (#{f.contentHash}, #{f.content})
+        </foreach>
+        ON DUPLICATE KEY UPDATE hash = hash
+    </insert>
+
+    <insert id="insertFiles">
+        INSERT INTO analysis_files (analysis_id, path, layer, selected, importance, content_hash) VALUES
+        <foreach collection="files" item="f" separator=",">
+            (#{f.analysisId}, #{f.path}, #{f.layer}, #{f.selected}, #{f.importance}, #{f.contentHash})
         </foreach>
     </insert>
 
@@ -86,20 +95,25 @@
     <select id="findFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, importance, content, summary, why_this_way, common_misconception,
                explanation_reused
-        FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND selected = TRUE ORDER BY id
     </select>
 
     <!-- F-26a 5.5절: 인덱스 전체 (선별 여부와 상관없음). 개요 입력의 README·파일 목록용이라 내용은 루트 README.md만 읽는다 -->
     <select id="findIndexFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, importance, role,
                CASE WHEN LOWER(path) = 'readme.md' THEN content END AS content, summary
-        FROM analysis_files WHERE analysis_id = #{analysisId} ORDER BY id
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} ORDER BY id
     </select>
 
     <!-- F-26b 5.5절: API 탐지·실행 흐름 입력. 선별 파일 + 선별 밖 controller·service·mapper 파일, 선별 먼저 -->
     <select id="findApiAndFlowFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, importance, role, content, summary
         FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId}
           AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper'))
         ORDER BY selected DESC, id
@@ -109,6 +123,7 @@
     <select id="findControllerFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, content
         FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId} AND layer = 'controller'
         ORDER BY id
     </select>
@@ -138,7 +153,9 @@
                CASE WHEN content IS NULL THEN 0
                     ELSE (CHAR_LENGTH(content) - CHAR_LENGTH(REPLACE(content, #{marker}, ''))) DIV CHAR_LENGTH(#{marker})
                END AS redacted_count
-        FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = TRUE
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND selected = TRUE
         ORDER BY id
     </select>
 
@@ -150,14 +167,18 @@
     <select id="findFile" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
                selected, explain_status
-        FROM analysis_files WHERE id = #{fileId} AND analysis_id = #{analysisId}
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </select>
 
     <!-- F-28b: 요청 시 파일 설명 작업이 읽는다 -->
     <select id="findFileById" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, content, summary, why_this_way, common_misconception,
                selected, explain_status
-        FROM analysis_files WHERE id = #{fileId}
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE id = #{fileId}
     </select>
 
     <!-- F-28b AC7: 분석 한도와 같이 soft delete된 분석도 센다 (삭제하면 파일 행이 지워져 그 요청은 빠진다) -->
@@ -184,6 +205,7 @@
 
     <update id="failInterruptedFileExplains">
         UPDATE analysis_files SET explain_status = 'FAILED' WHERE explain_status = 'PENDING'
+          <if test="before != null">AND explain_requested_at &lt; #{before}</if>
     </update>
 
     <resultMap id="analysisDetail" type="com.vibenote.analysis.domain.AnalysisDetail" autoMapping="true">
@@ -325,8 +347,19 @@
         DELETE FROM analysis_flows WHERE analysis_id = #{analysisId}
     </delete>
 
+    <select id="findContentHashes" resultType="string">
+        SELECT DISTINCT content_hash FROM analysis_files WHERE analysis_id = #{analysisId}
+    </select>
+
     <delete id="deleteFiles">
         DELETE FROM analysis_files WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <!-- WP-2 AC29. 그사이 다른 분석이 같은 원문을 참조하게 되면 FK가 막는데, IGNORE로 그 행만 남긴다 -->
+    <delete id="deleteOrphanBlobs">
+        DELETE IGNORE FROM file_blobs
+        WHERE hash IN <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
+          AND NOT EXISTS (SELECT 1 FROM analysis_files f WHERE f.content_hash = file_blobs.hash)
     </delete>
 
     <update id="updateOverview">
@@ -343,10 +376,11 @@
         WHERE id = #{fileId} AND analysis_id = #{analysisId}
     </update>
 
-    <!-- 삭제된 분석은 그대로 둔다 (AC11) -->
+    <!-- 삭제된 분석은 그대로 둔다 (AC11). before가 있으면 그보다 오래 멈춘 것만 (WP-2 AC25 감시) -->
     <update id="failInterrupted">
         UPDATE analyses
         SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage}, updated_at = #{now}
         WHERE status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
+          <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 </mapper>

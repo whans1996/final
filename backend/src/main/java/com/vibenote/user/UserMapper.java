@@ -2,6 +2,7 @@ package com.vibenote.user;
 
 import com.vibenote.common.Level;
 import com.vibenote.user.domain.User;
+import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -48,4 +49,8 @@ public interface UserMapper {
      * (Connector/J 기본 useAffectedRows=false는 바뀐 행이 아니라 찾은 행 수를 준다). 회원이 없거나 탈퇴했으면 0.
      */
     int promoteToAdmin(String email);
+
+    /** 배포 서버 데모 회원(ACTIVE)의 비밀번호 해시를 바꾼다 (WP-2 AC13). 바뀐 행 수(찾은 행 수)를 돌려준다. */
+    int resetPasswordHash(
+            @Param("emails") List<String> emails, @Param("passwordHash") String passwordHash);
 }

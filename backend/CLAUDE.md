@@ -102,6 +102,7 @@ com.vibenote
 - LLM 출력은 **JSON으로 받고 파싱 실패를 항상 처리**한다 (재시도 1회 → 실패 시 단계 FAILED).
 - 모든 호출은 `llm_usage_logs`에 기록한다.
 - **`LlmClient`는 트랜잭션 밖에서 부른다.** 사용량 기록이 호출자의 `@Transactional`에 참여하므로 롤백되면 기록이 사라지고, LLM 응답을 기다리는 동안(최대 180초) DB 커넥션을 잡는다. LLM 호출 → 결과 저장만 짧은 트랜잭션으로 나눈다.
+- 비용 가드 (WP-2): `LlmConfig`가 만든 클라이언트는 가장 바깥에서 `GuardedLlmClient`가 감싼다. `llm.disabled=true`(비상 스위치 `LLM_DISABLED`)이거나 오늘 유료 공급자(gms·gemini) 호출 수가 `llm.budget.daily-calls`(기본 1500) 이상이면 공급자를 부르지 않고 `LLM_503`이다. AI 요청 접수는 같은 `LlmBudget`을 보고 503 `LLM_001`로 막는다 (`AiUsageService.checkAvailable`).
 - API 키는 환경변수 `GMS_API_KEY`(·평가용 `GEMINI_API_KEY`)로만 받는다. GMS는 팀 키의 크레딧 총량제다 (잔여: `GET https://gms.ssafy.io/gmsapi/key-info`).
 
 ## 분석 파이프라인
@@ -109,6 +110,9 @@ com.vibenote
 - `POST /api/analyses`는 202와 `analysisId`를 즉시 반환하고, `@Async` 작업이 `FETCHING → FILTERING → SELECTING → EXPLAINING → EXTRACTING → QUIZ → DONE/FAILED` 순으로 상태를 DB에 기록한다.
 - 업로드 ZIP 처리 시 **Zip Slip 방어**(엔트리 경로 정규화 후 대상 폴더 밖이면 거부), 인덱스 상한(파일 2,000개·합계 30MB, 넘는 파일은 버리고 `dropped_files`에 센다, F-26a), `.env`와 키 패턴 제거를 반드시 한다.
 - 원본 ZIP과 압축 해제 폴더는 `finally`에서 삭제한다.
+- 파일 원문은 `file_blobs`(PK = 키를 가린 원문의 SHA-256 hex)에 한 번만 두고 `analysis_files.content_hash`가 참조한다 (V37, WP-2 AC28). 원문을 읽는 SELECT는 `JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash`로 `content`를 얻고, 저장은 `insertBlobs` → `insertFiles`를 같은 트랜잭션에서 한다. 테스트가 `analysis_files`를 직접 넣을 때는 `content_hash`에 `SHA2(?, 256)`과 `TestBlobs.put(jdbc, 원문)`을 쓴다.
+- 멈춘 작업 감시 `StuckJobWatchdog`(WP-2 AC25)이 `jobs.stuck.cron`(5분마다)으로 오래 진행 중인 분석·요청 시 작업을 FAILED로 바꾼다. 결과 저장 SQL은 진행 중일 때만 쓰는 조건부 갱신을 유지한다 (AC26). 테스트는 `IntegrationTestBase`가 감시를 끈다(`jobs.stuck.cron=-`).
+- 실행기: 분석 `analysisExecutor`, 실행 흐름·면접 질문 `flowExecutor`, 파일 설명 `fileExplainExecutor`, 수준 전환 `levelRunExecutor`, 면접 답 피드백·퀴즈 재생성 `quickExecutor`(core 2·queue 20, WP-2 AC27).
 
 ## 테스트
 

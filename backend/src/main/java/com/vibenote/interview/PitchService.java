@@ -80,7 +80,18 @@ public class PitchService {
             AnalysisPitch pitch = existing.get();
             pitchId = pitch.getId();
             switch (pitch.getStatus()) {
-                case FAILED -> mapper.resetFailed(pitchId, now);
+                case FAILED -> {
+                    // WP-2 AC23: FAILED 다시 시도 상한
+                    if (mapper.resetFailed(pitchId, properties.maxRetries(), now) != 1) {
+                        throw new BusinessException(
+                                ErrorCode.PITCH_002,
+                                ErrorCode.PITCH_002
+                                        .message()
+                                        .replace(
+                                                "{limit}", String.valueOf(properties.maxRetries())),
+                                null);
+                    }
+                }
                 case DONE -> {
                     if (mapper.startRegeneration(pitchId, properties.maxRegenerations(), now)
                             != 1) {

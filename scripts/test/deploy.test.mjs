@@ -1,0 +1,237 @@
+// WP-2 배포 파일 검사 (docs/specs/WP-2-deploy-base.md AC1·AC3·AC4·AC5·AC8·AC10·AC15).
+// compose·Caddyfile·dockerignore·이미지 워크플로·admin.sh를 텍스트로 본다 (루트에 YAML 파서 의존성을 두지 않는다).
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { ROOT } from '../lib/common.mjs';
+
+const read = (path) => readFileSync(join(ROOT, path), 'utf8');
+
+/** compose.yml의 services 블록을 서비스 이름 → 본문으로 나눈다 (2칸 들여쓴 키가 서비스). */
+function services(compose) {
+  const body = compose.split(/^services:\s*$/m)[1].split(/^\S/m)[0];
+  const result = {};
+  let name = null;
+  for (const line of body.split('\n')) {
+    const m = line.match(/^ {2}([a-z][\w-]*):\s*$/);
+    if (m) {
+      name = m[1];
+      result[name] = '';
+    } else if (name) {
+      result[name] += line + '\n';
+    }
+  }
+  return result;
+}
+
+/** frontend/index.html 인라인(모듈이 아닌) 스크립트들의 CSP 해시. */
+function inlineScriptHashes() {
+  const html = read('frontend/index.html');
+  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
+    (m) => `'sha256-${createHash('sha256').update(m[1], 'utf8').digest('base64')}'`,
+  );
+}
+
+test('AC1 배포 파일이 모두 있다', () => {
+  for (const path of [
+    'backend/Dockerfile',
+    'frontend/Dockerfile',
+    'deploy/compose.yml',
+    'deploy/Caddyfile',
+    'deploy/.env.example',
+    'deploy/README.md',
+    'deploy/admin.sh',
+    'deploy/backup.sh',
+    'deploy/restore.sh',
+  ]) {
+    assert.ok(existsSync(join(ROOT, path)), `${path}가 없다`);
+  }
+});
+
+test('AC1 backend Dockerfile은 JDK 21 빌드 → JRE 21 실행, root가 아닌 사용자, MaxRAMPercentage', () => {
+  const file = read('backend/Dockerfile');
+  assert.match(file, /^FROM eclipse-temurin:21-jdk AS build/m);
+  assert.match(file, /^FROM eclipse-temurin:21-jre\s*$/m);
+  assert.match(file, /bootJar/);
+  assert.match(file, /^USER app\s*$/m);
+  assert.match(file, /-XX:MaxRAMPercentage=/);
+});
+
+test('AC1 frontend Dockerfile은 Node 24 빌드 → caddy:2에 dist와 Caddyfile', () => {
+  const file = read('frontend/Dockerfile');
+  assert.match(file, /^FROM node:24[\w.-]* AS build/m);
+  assert.match(file, /npm ci/);
+  assert.match(file, /npm run build/);
+  assert.match(file, /^FROM caddy:2\s*$/m);
+  assert.match(file, /COPY --from=deploy Caddyfile \/etc\/caddy\/Caddyfile/);
+  assert.match(file, /COPY --from=build \S*dist \/srv/);
+});
+
+test('AC1 compose는 mysql:8.4·backend·web 3개와 볼륨 3개', () => {
+  const compose = read('deploy/compose.yml');
+  const svc = services(compose);
+  assert.deepEqual(Object.keys(svc).sort(), ['backend', 'mysql', 'web']);
+  assert.match(svc.mysql, /image: mysql:8\.4/);
+  for (const volume of ['mysql-data', 'uploads', 'caddy-data']) {
+    assert.match(compose.split(/^volumes:\s*$/m)[1], new RegExp(`^  ${volume}:`, 'm'));
+  }
+});
+
+test('AC1 .env.example은 키 이름과 설명만 있고 값이 없다', () => {
+  const lines = read('deploy/.env.example')
+    .split('\n')
+    .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l));
+  assert.ok(lines.length >= 10);
+  // 비밀이 될 수 있는 키는 값이 비어 있어야 한다
+  for (const key of [
+    'DB_PASSWORD',
+    'MYSQL_ROOT_PASSWORD',
+    'JWT_SECRET',
+    'DEMO_PASSWORD',
+    'GITHUB_TOKEN',
+    'GMS_API_KEY',
+  ]) {
+    assert.ok(
+      lines.includes(`${key}=`),
+      `${key}는 값 없이 있어야 한다`,
+    );
+  }
+});
+
+test('AC3 ports는 web 하나이고 80·443만 연다 (R2)', () => {
+  const svc = services(read('deploy/compose.yml'));
+  for (const name of ['mysql', 'backend']) {
+    assert.doesNotMatch(svc[name], /^\s+ports:/m, `${name}에 ports가 있다`);
+    assert.doesNotMatch(svc[name], /^\s+network_mode:\s*host/m);
+  }
+  const ports = [...svc.web.matchAll(/^\s+- '?([\d.:]+)(?:\/\w+)?'?\s*$/gm)]
+    .map((m) => m[1])
+    .filter((p) => p.includes(':'));
+  assert.deepEqual(ports.sort(), ['443:443', '80:80']);
+});
+
+test('AC4 Caddyfile은 /api·/uploads를 backend로, 나머지는 SPA, 본문 상한·대기 시간·actuator 404', () => {
+  const caddy = read('deploy/Caddyfile');
+  assert.match(caddy, /handle \/api\/\* \{[\s\S]*?reverse_proxy backend:8080/);
+  assert.match(caddy, /handle \/uploads\/\* \{[\s\S]*?reverse_proxy backend:8080/);
+  assert.match(caddy, /try_files \{path\} \/index\.html/);
+  const size = caddy.match(/max_size (\d+)MB/);
+  assert.ok(size && Number(size[1]) >= 13, '요청 본문 상한이 13MB 이상이어야 한다');
+  const timeout = caddy.match(/read_timeout (\d+)s/);
+  assert.ok(timeout && Number(timeout[1]) >= 400, 'BE 응답을 400초 이상 기다려야 한다');
+  assert.match(caddy, /handle \/actuator\* \{\s*respond 404/);
+});
+
+test('AC5 보안 헤더와 CSP, script-src 해시가 index.html 인라인 스크립트와 같다', () => {
+  const caddy = read('deploy/Caddyfile');
+  const csp = caddy.match(/Content-Security-Policy "([^"]+)"/)?.[1];
+  assert.ok(csp, 'CSP가 없다');
+  for (const directive of [
+    "default-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+  ]) {
+    assert.ok(csp.includes(directive), `CSP에 ${directive}가 없다`);
+  }
+  const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'));
+  assert.ok(scriptSrc.includes("'self'"));
+  assert.doesNotMatch(scriptSrc, /unsafe-inline|unsafe-eval/);
+  for (const hash of inlineScriptHashes()) {
+    assert.ok(
+      scriptSrc.includes(hash),
+      `frontend/index.html 인라인 스크립트를 바꿨다면 deploy/Caddyfile CSP script-src를 ${hash}로 고친다`,
+    );
+  }
+  assert.match(caddy, /X-Frame-Options "DENY"/);
+  assert.match(caddy, /X-Content-Type-Options "nosniff"/);
+  assert.match(caddy, /Referrer-Policy "strict-origin-when-cross-origin"/);
+  assert.match(caddy, /Strict-Transport-Security "max-age=\d+/);
+  // BE(Spring Security) 헤더를 덮어 한 번씩만 나가게 한다 (AC6)
+  assert.match(caddy, /header \{\s*defer/);
+});
+
+test('AC8 dockerignore에 비밀·빌드 산출물이 들어 있다 (R26)', () => {
+  for (const path of ['backend/.dockerignore', 'frontend/.dockerignore']) {
+    const lines = read(path).split('\n').map((l) => l.trim());
+    for (const entry of ['.env', '**/.env', '*.env', 'build/', 'uploads/', 'node_modules/', 'dist/']) {
+      assert.ok(lines.includes(entry), `${path}에 ${entry}가 없다`);
+    }
+  }
+  // application.yml이 읽는 ../.env·~/.vibenote/.env가 이미지 안에서 없는 경로가 되게 작업 폴더·HOME을 정한다
+  const docker = read('backend/Dockerfile');
+  assert.match(docker, /^WORKDIR \/opt\/vibenote\/app\s*$/m);
+  assert.match(docker, /HOME=\/home\/app/);
+  assert.doesNotMatch(docker, /COPY[^\n]*\.env/);
+});
+
+test('AC10 이미지 워크플로는 deploy-* 태그와 수동 실행으로 GHCR에 올리고 compose는 image와 build를 함께 쓴다', () => {
+  const workflow = read('.github/workflows/images.yml');
+  assert.match(workflow, /tags: \['deploy-\*'\]/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /packages: write/);
+  assert.match(workflow, /registry: ghcr\.io/);
+  assert.match(workflow, /vibenote\/?-?backend|-backend:/);
+  assert.match(workflow, /-web:/);
+  // 비밀값을 추가하지 않는다 (GITHUB_TOKEN만)
+  const secrets = [...workflow.matchAll(/secrets\.(\w+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(secrets)], ['GITHUB_TOKEN']);
+  // 필수 CI(ci.yml)는 그대로다: 이 워크플로는 PR에서 돌지 않는다
+  assert.doesNotMatch(workflow, /pull_request/);
+
+  const svc = services(read('deploy/compose.yml'));
+  assert.match(svc.backend, /image: ghcr\.io\/.*vibenote-backend:/);
+  assert.match(svc.backend, /build:/);
+  assert.match(svc.web, /image: ghcr\.io\/.*vibenote-web:/);
+  assert.match(svc.web, /build:/);
+});
+
+test('AC15 admin.sh는 숫자 회원 ID만 받고 확인 뒤 ACTIVE 회원만 승격한다', () => {
+  const script = read('deploy/admin.sh');
+  assert.match(script, /\[\[ "\$id" =~ \^\[1-9\]\[0-9\]\{0,18\}\$ \]\]/);
+  // 숫자 검사가 SQL 실행보다 먼저다
+  assert.ok(script.indexOf('=~') < script.indexOf('mysql_exec "'));
+  assert.match(script, /read -r -p/);
+  assert.match(script, /"\$answer" != "y"/);
+  assert.match(script, /UPDATE users SET role = 'ADMIN' WHERE id = \$id AND status = 'ACTIVE'/);
+  assert.doesNotMatch(script, /email\s*=/);
+});
+
+// ───────────── /pr-review 리뷰 반영 (12-05) ─────────────
+
+test('리뷰 prod 프로필은 .env로 뺄 수 없다 (SPRING_PROFILES_INCLUDE 고정값)', () => {
+  const backend = services(read('deploy/compose.yml')).backend;
+  assert.match(backend, /^\s+SPRING_PROFILES_INCLUDE: prod\s*$/m);
+});
+
+test('리뷰 backend는 env_file로 .env를 통째로 받지 않고 MYSQL_ROOT_PASSWORD를 받지 않는다', () => {
+  const backend = services(read('deploy/compose.yml')).backend;
+  assert.doesNotMatch(backend, /^\s+env_file:/m);
+  assert.doesNotMatch(backend, /^\s+MYSQL_ROOT_PASSWORD:/m);
+  // 앱이 읽는 비밀·설정 키는 environment에 있다 (.env.example의 키 중 DB·이미지·주소용을 뺀 것)
+  const example = read('deploy/.env.example');
+  const keys = [...example.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]);
+  const composeOnly = ['SITE_ADDRESS', 'GHCR_OWNER', 'IMAGE_TAG', 'MYSQL_ROOT_PASSWORD'];
+  for (const key of keys.filter((k) => !composeOnly.includes(k))) {
+    assert.match(backend, new RegExp(`^\\s+${key}: `, 'm'), `${key}가 backend environment에 없다`);
+  }
+});
+
+test('리뷰 latest 태그는 deploy-* 태그로 돌 때만 붙는다', () => {
+  const workflow = read('.github/workflows/images.yml');
+  assert.doesNotMatch(workflow, /-(backend|web):latest\s*$/m);
+  assert.match(workflow, /refs\/tags\/deploy-\*/);
+});
+
+test('리뷰 backup.sh는 umask를 폴더보다 먼저, 임시 이름으로 쓴 뒤 바꾸고, restore.sh는 DB를 통째로 바꾼다', () => {
+  const backup = read('deploy/backup.sh');
+  assert.ok(backup.indexOf('umask 077') < backup.indexOf('mkdir -p'), 'umask가 mkdir보다 먼저');
+  assert.match(backup, /\.part"\s*$/m);
+  assert.match(backup, /mv "\$DB_OUT\.part" "\$DB_OUT"/);
+  assert.match(backup, /--add-drop-database/);
+  const restore = read('deploy/restore.sh');
+  assert.match(restore, /DROP DATABASE IF EXISTS vibenote/);
+});

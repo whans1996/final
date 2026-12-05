@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
@@ -22,13 +23,13 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
     private long insertFile(
             long analysisId, String path, String layer, String role, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, role, content, summary)"
-                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, role, content_hash, summary)"
+                        + " VALUES (?, ?, ?, ?, SHA2(?, 256), ?)",
                 analysisId,
                 path,
                 layer,
                 role,
-                "class X {}\n",
+                TestBlobs.put(jdbc, "class X {}\n"),
                 summary);
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);

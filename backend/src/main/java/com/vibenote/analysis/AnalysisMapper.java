@@ -52,6 +52,11 @@ public interface AnalysisMapper {
             @Param("progress") int progress,
             @Param("now") LocalDateTime now);
 
+    /**
+     * 원문을 file_blobs에 넣는다. 같은 해시가 있으면 그대로 둔다 (WP-2 AC28). {@link #insertFiles}보다 먼저, 같은 트랜잭션에서 부른다.
+     */
+    void insertBlobs(@Param("files") List<AnalysisFile> files);
+
     void insertFiles(@Param("files") List<AnalysisFile> files);
 
     /** 인덱스에 담은 파일 수와 상한으로 버린 파일 수 (F-26a AC2). */
@@ -112,8 +117,11 @@ public interface AnalysisMapper {
     /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
     int failFileExplain(long fileId);
 
-    /** PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. */
-    int failInterruptedFileExplains();
+    /**
+     * PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. {@code before}가 있으면 그 시각보다 오래
+     * 멈춘 것만 (WP-2 AC25 감시).
+     */
+    int failInterruptedFileExplains(@Param("before") LocalDateTime before);
 
     /**
      * 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. userId가 null(비회원)이면 공개 분석만
@@ -205,7 +213,13 @@ public interface AnalysisMapper {
 
     void deleteFlows(long analysisId);
 
+    /** 분석 파일이 참조하는 원문 해시 (중복 없음, WP-2 AC29). */
+    List<String> findContentHashes(long analysisId);
+
     void deleteFiles(long analysisId);
+
+    /** 주어진 해시 중 어떤 analysis_files도 참조하지 않는 원문을 지운다 (WP-2 AC29). 지운 행 수. */
+    int deleteOrphanBlobs(@Param("hashes") List<String> hashes);
 
     void updateOverview(@Param("id") long id, @Param("overview") AnalysisOverview overview);
 
@@ -217,9 +231,13 @@ public interface AnalysisMapper {
             @Param("whyThisWay") String whyThisWay,
             @Param("commonMisconception") String commonMisconception);
 
-    /** 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). */
+    /**
+     * 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만
+     * (WP-2 AC25 감시).
+     */
     int failInterrupted(
             @Param("errorCode") String errorCode,
             @Param("errorMessage") String errorMessage,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 }

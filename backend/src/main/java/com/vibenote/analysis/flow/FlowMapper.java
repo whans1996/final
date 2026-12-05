@@ -29,7 +29,7 @@ public interface FlowMapper {
     void insert(AnalysisFlow flow);
 
     /** FAILED 흐름을 PENDING으로 되돌리고 결과·실패 코드를 비운다 (AC6). */
-    int resetFailed(@Param("id") long id, @Param("now") LocalDateTime now);
+    int resetFailed(@Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
 
     /** PENDING 흐름을 DONE으로. 이미 끝났으면 0. */
     int complete(
@@ -44,6 +44,11 @@ public interface FlowMapper {
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now);
 
-    /** PENDING 흐름을 모두 FAILED로 (서버 재시작, AC11). */
-    int failAllPending(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+    /**
+     * PENDING 흐름을 모두 FAILED로 (서버 재시작, AC11). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시).
+     */
+    int failAllPending(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 }

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -30,10 +31,11 @@ class AnalysisConceptApiTest extends AnalysisTestSupport {
 
     private long insertFile(long analysisId, String path) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?,"
-                        + " 'service', 'class X {}')",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " 'service', SHA2(?, 256))",
                 analysisId,
-                path);
+                path,
+                TestBlobs.put(jdbc, "class X {}"));
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 

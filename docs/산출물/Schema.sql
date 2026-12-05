@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V29
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V37
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -83,17 +83,21 @@ CREATE TABLE `analysis_files` (
   `selected` tinyint(1) NOT NULL DEFAULT '1' COMMENT '설명 대상으로 선별됨 (F-26a)',
   `importance` int DEFAULT NULL COMMENT '선별 점수. test·migration·doc은 NULL',
   `role` varchar(200) DEFAULT NULL,
-  `content` mediumtext NOT NULL,
-  `content_hash` char(64) GENERATED ALWAYS AS (sha2(`content`,256)) STORED NOT NULL COMMENT '저장 원문의 SHA-256 hex (P-1b)',
+  `content_hash` char(64) NOT NULL COMMENT '원문 file_blobs.hash (P-1b 비교, N8)',
   `summary` text,
   `why_this_way` text COMMENT '왜 이렇게 썼나 (F-27b, LLM)',
   `common_misconception` text COMMENT '흔한 오해 (F-27b, LLM, 퀴즈 오답 보기 소재)',
   `change_type` varchar(10) DEFAULT NULL COMMENT 'ADDED·MODIFIED·UNCHANGED. 기준 분석이 없으면 NULL',
   `explanation_reused` tinyint(1) NOT NULL DEFAULT '0' COMMENT '기준 분석의 설명을 복사함',
+  `explain_status` varchar(10) DEFAULT NULL COMMENT '요청 시 설명 상태 PENDING·DONE·FAILED. 파이프라인 설명은 NULL (F-28b)',
+  `explain_requested_at` datetime DEFAULT NULL COMMENT '요청 시 설명을 마지막으로 요청한 시각 (하루 한도 세기)',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
   KEY `idx_analysis_files_selected` (`analysis_id`,`selected`),
-  CONSTRAINT `fk_analysis_files_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+  KEY `idx_analysis_files_explain_requested` (`explain_requested_at`),
+  KEY `fk_analysis_files_blob` (`content_hash`),
+  CONSTRAINT `fk_analysis_files_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_analysis_files_blob` FOREIGN KEY (`content_hash`) REFERENCES `file_blobs` (`hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_flows` (
@@ -106,6 +110,7 @@ CREATE TABLE `analysis_flows` (
   `error_code` varchar(30) DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime DEFAULT NULL,
+  `retry_count` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_flows_endpoint` (`analysis_id`,`endpoint`),
   CONSTRAINT `fk_analysis_flows_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
@@ -121,10 +126,47 @@ CREATE TABLE `analysis_interviews` (
   `owned_paths` json DEFAULT NULL COMMENT '질문을 만들 때 쓴 담당 폴더 배열 (T-1b). 담당 없이 만들었으면 NULL',
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
+  `retry_count` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_interviews_analysis` (`analysis_id`),
   KEY `idx_analysis_interviews_status` (`status`),
   CONSTRAINT `fk_analysis_interviews_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_level_explanations` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `level` enum('BEGINNER','JUNIOR','SENIOR') NOT NULL,
+  `target_type` varchar(10) NOT NULL COMMENT 'OVERVIEW·FILE·FLOW',
+  `target_id` bigint NOT NULL COMMENT 'OVERVIEW면 분석 id, FILE이면 analysis_files.id, FLOW면 analysis_flows.id',
+  `content` json NOT NULL COMMENT 'OVERVIEW {summary, layers, readingOrder} · FILE {role, summary, whyThisWay, commonMisconception} · FLOW {summary, steps[{title, description}]}',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_analysis_level_explanations` (`analysis_id`,`level`,`target_type`,`target_id`),
+  CONSTRAINT `fk_analysis_level_explanations_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_level_runs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `level` enum('BEGINNER','JUNIOR','SENIOR') NOT NULL,
+  `status` varchar(16) NOT NULL COMMENT 'PENDING·RUNNING·DONE·FAILED·CANCELED',
+  `attempt` int NOT NULL DEFAULT '0' COMMENT '다시 요청(AC9)마다 +1. 작업은 시작 때 읽은 값과 같을 때만 쓴다',
+  `focus_file_id` bigint DEFAULT NULL COMMENT '먼저 만들 파일 (지금 보는 파일)',
+  `total_units` int NOT NULL DEFAULT '0',
+  `done_units` int NOT NULL DEFAULT '0' COMMENT '이 수준에서 만든 단위 수 (다시 요청하면 이미 만든 수부터)',
+  `made_units` int NOT NULL DEFAULT '0' COMMENT '이번 요청에서 만든 단위 수. 0이면 한도에서 빠진다 (AC7·AC8·AC12)',
+  `failed_units` int NOT NULL DEFAULT '0',
+  `error_code` varchar(30) DEFAULT NULL,
+  `requested_by` bigint NOT NULL,
+  `requested_at` datetime NOT NULL COMMENT '하루 분석 한도 세기 (AC12). 다시 요청하면 새로 쓴다',
+  `finished_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_analysis_level_runs` (`analysis_id`,`level`),
+  KEY `idx_analysis_level_runs_user_requested` (`requested_by`,`requested_at`),
+  KEY `idx_analysis_level_runs_status` (`status`),
+  CONSTRAINT `fk_analysis_level_runs_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_analysis_level_runs_user` FOREIGN KEY (`requested_by`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_pitches` (
@@ -137,11 +179,25 @@ CREATE TABLE `analysis_pitches` (
   `generated_at` datetime DEFAULT NULL COMMENT '마지막으로 DONE이 된 시각',
   `created_at` datetime NOT NULL,
   `updated_at` datetime NOT NULL,
+  `retry_count` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_pitches_analysis` (`analysis_id`),
   KEY `idx_analysis_pitches_status` (`status`),
   CONSTRAINT `fk_analysis_pitches_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `analysis_share_links` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `token_hash` char(64) NOT NULL COMMENT 'SHA-256 hex. 원문은 저장하지 않는다',
+  `expires_at` datetime NOT NULL,
+  `revoked_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_analysis_share_links_token` (`token_hash`),
+  KEY `idx_analysis_share_links_analysis` (`analysis_id`,`created_at`),
+  CONSTRAINT `fk_share_links_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='WP-1 P11 비밀 링크';
 
 CREATE TABLE `challenge_participants` (
   `challenge_id` bigint NOT NULL,
@@ -250,6 +306,47 @@ CREATE TABLE `concepts` (
   UNIQUE KEY `uk_concepts_name` (`name`),
   KEY `idx_concepts_status_category` (`status`,`category`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `explanation_notes` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `level` enum('BEGINNER','JUNIOR','SENIOR') NOT NULL,
+  `target_type` varchar(10) NOT NULL,
+  `target_id` bigint NOT NULL,
+  `field` varchar(40) NOT NULL COMMENT 'summary·whyThisWay·commonMisconception·steps.{i}',
+  `edited_text` text COMMENT '주인이 고친 글 (누구에게나 보임). NULL이면 AI 원문',
+  `memo` varchar(500) DEFAULT NULL COMMENT '주인만 보는 메모',
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_explanation_notes` (`analysis_id`,`level`,`target_type`,`target_id`,`field`),
+  CONSTRAINT `fk_explanation_notes_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `explanation_reports` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `analysis_id` bigint NOT NULL,
+  `level` enum('BEGINNER','JUNIOR','SENIOR') NOT NULL,
+  `target_type` varchar(10) NOT NULL,
+  `target_id` bigint NOT NULL,
+  `field` varchar(40) NOT NULL,
+  `reason` varchar(30) NOT NULL COMMENT 'CODE_MISMATCH·HARD_TO_UNDERSTAND·LEVEL_MISMATCH',
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_explanation_reports` (`user_id`,`analysis_id`,`level`,`target_type`,`target_id`,`field`),
+  KEY `idx_explanation_reports_created` (`created_at`),
+  KEY `fk_explanation_reports_analysis` (`analysis_id`),
+  CONSTRAINT `fk_explanation_reports_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_explanation_reports_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `file_blobs` (
+  `hash` char(64) NOT NULL COMMENT '원문(키 가림 뒤)의 SHA-256 hex',
+  `content` mediumtext NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`hash`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='파일 원문 공유 저장 (N8). 어떤 analysis_files도 참조하지 않으면 분석 삭제 때 지운다 (AC29)';
 
 CREATE TABLE `follows` (
   `follower_id` bigint NOT NULL,
@@ -528,6 +625,7 @@ CREATE TABLE `team_members` (
   `user_id` bigint NOT NULL,
   `role` enum('OWNER','MEMBER') NOT NULL,
   `joined_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `share_level` enum('DETAIL','SUMMARY','HIDDEN') NOT NULL DEFAULT 'SUMMARY' COMMENT 'WP-1 T1 팀원에게 보이는 내 퀴즈 결과 수준. 기본 합계만',
   PRIMARY KEY (`team_id`,`user_id`),
   KEY `idx_team_members_user` (`user_id`),
   CONSTRAINT `fk_team_members_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE,
@@ -544,6 +642,16 @@ CREATE TABLE `team_project_ownerships` (
   CONSTRAINT `fk_tpo_project` FOREIGN KEY (`team_project_id`) REFERENCES `team_projects` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_tpo_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `team_project_participants` (
+  `team_project_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `joined_at` datetime NOT NULL,
+  PRIMARY KEY (`team_project_id`,`user_id`),
+  KEY `idx_team_project_participants_user` (`user_id`),
+  CONSTRAINT `fk_tpp_project` FOREIGN KEY (`team_project_id`) REFERENCES `team_projects` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tpp_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='WP-1 V1 팀 프로젝트에 내 분석을 붙이기로 켠 멤버 (opt-in)';
 
 CREATE TABLE `team_projects` (
   `id` bigint NOT NULL AUTO_INCREMENT,

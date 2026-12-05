@@ -1,5 +1,6 @@
 package com.vibenote.team;
 
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -79,11 +80,12 @@ abstract class TeamProjectTestSupport extends TeamTestSupport {
 
     protected long insertFile(long analysisId, String path, String layer) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?, ?,"
-                        + " 'code')",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " ?, SHA2(?, 256))",
                 analysisId,
                 path,
-                layer);
+                layer,
+                TestBlobs.put(jdbc, "code"));
         return lastId();
     }
 

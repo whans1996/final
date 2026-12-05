@@ -68,4 +68,11 @@
     <update id="promoteToAdmin">
         UPDATE users SET role = 'ADMIN' WHERE email = #{email} AND status = 'ACTIVE'
     </update>
+
+    <!-- 배포 서버 데모 회원 비밀번호 재설정 (WP-2 AC13). 탈퇴 회원은 바꾸지 않는다 -->
+    <update id="resetPasswordHash">
+        UPDATE users SET password_hash = #{passwordHash}
+        WHERE status = 'ACTIVE' AND email IN
+        <foreach collection="emails" item="email" open="(" separator="," close=")">#{email}</foreach>
+    </update>
 </mapper>

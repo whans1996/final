@@ -1,0 +1,88 @@
+package com.vibenote.analysis;
+
+import com.vibenote.analysis.explain.FileExplainRequestService;
+import com.vibenote.analysis.flow.FlowService;
+import com.vibenote.analysis.level.LevelRunService;
+import com.vibenote.interview.InterviewFeedbackSaveService;
+import com.vibenote.interview.InterviewSaveService;
+import com.vibenote.interview.PitchSaveService;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.function.IntSupplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * 멈춘 작업 감시 (WP-2 AC25, N3). 서버가 살아 있는데 작업 스레드가 LLM·저장소 응답을 기다리다 멈추면 기동 때 복구({@link
+ * AnalysisRecovery})로는 풀리지 않으므로, 일정 시간보다 오래 진행 중인 작업을 주기적으로 FAILED·ANALYSIS_500으로 바꾼다.
+ *
+ * <p>재시작 복구와 같은 SQL에 "이 시각보다 오래된 것만" 조건을 더해 쓴다. 늦게 끝난 작업 스레드의 결과 저장은 진행 중일 때만 쓰는 조건부 갱신이라 0행이 되고
+ * FAILED가 남는다 (AC26). 퀴즈 재생성은 시작 시각을 남기지 않아 재시작 복구만 한다.
+ *
+ * <p>항목마다 따로 실행해 하나가 실패해도 나머지는 정리한다.
+ */
+@Component
+public class StuckJobWatchdog {
+
+    static final String STUCK_MESSAGE = "작업이 너무 오래 걸려 중단했습니다. 다시 요청해 주세요.";
+
+    private static final Logger log = LoggerFactory.getLogger(StuckJobWatchdog.class);
+
+    private final StuckJobProperties properties;
+    private final AnalysisService analysisService;
+    private final FlowService flowService;
+    private final InterviewSaveService interviewSaveService;
+    private final InterviewFeedbackSaveService feedbackSaveService;
+    private final PitchSaveService pitchSaveService;
+    private final FileExplainRequestService fileExplainRequestService;
+    private final LevelRunService levelRunService;
+    private final Clock clock;
+
+    StuckJobWatchdog(
+            StuckJobProperties properties,
+            AnalysisService analysisService,
+            FlowService flowService,
+            InterviewSaveService interviewSaveService,
+            InterviewFeedbackSaveService feedbackSaveService,
+            PitchSaveService pitchSaveService,
+            FileExplainRequestService fileExplainRequestService,
+            LevelRunService levelRunService,
+            Clock clock) {
+        this.properties = properties;
+        this.analysisService = analysisService;
+        this.flowService = flowService;
+        this.interviewSaveService = interviewSaveService;
+        this.feedbackSaveService = feedbackSaveService;
+        this.pitchSaveService = pitchSaveService;
+        this.fileExplainRequestService = fileExplainRequestService;
+        this.levelRunService = levelRunService;
+        this.clock = clock;
+    }
+
+    @Scheduled(cron = "${jobs.stuck.cron:0 */5 * * * *}", zone = "Asia/Seoul")
+    public void sweep() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime longBefore = now.minus(properties.analysis());
+        LocalDateTime taskBefore = now.minus(properties.task());
+        fail("분석", () -> analysisService.failInterrupted(STUCK_MESSAGE, longBefore));
+        fail("수준 전환", () -> levelRunService.failInterrupted(longBefore));
+        fail("실행 흐름", () -> flowService.failInterrupted(taskBefore));
+        fail("면접 질문", () -> interviewSaveService.failInterrupted(taskBefore));
+        fail("면접 답 피드백", () -> feedbackSaveService.failInterrupted(taskBefore));
+        fail("소개 자료", () -> pitchSaveService.failInterrupted(taskBefore));
+        fail("파일 설명", () -> fileExplainRequestService.failInterrupted(taskBefore));
+    }
+
+    private void fail(String name, IntSupplier action) {
+        try {
+            int count = action.getAsInt();
+            if (count > 0) {
+                log.warn("너무 오래 멈춘 {} {}개를 FAILED로 표시함", name, count);
+            }
+        } catch (RuntimeException e) {
+            log.error("멈춘 {} 정리 실패", name, e);
+        }
+    }
+}

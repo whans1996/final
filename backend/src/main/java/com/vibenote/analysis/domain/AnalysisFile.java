@@ -34,6 +34,14 @@ public class AnalysisFile {
         return row;
     }
 
+    /**
+     * 원문(키 가림 뒤)의 SHA-256 hex. {@code file_blobs.hash}이자 {@code analysis_files.content_hash}다 (WP-2
+     * AC28). 저장할 때만 쓴다. MySQL {@code SHA2(utf8mb4 원문, 256)}과 같은 값이라 V37 전 행과 비교(P-1b)가 이어진다.
+     */
+    public String getContentHash() {
+        return com.vibenote.analysis.version.ContentHash.sha256Hex(content);
+    }
+
     /** 기준 분석의 설명을 복사함 (P-1b AC3). findFiles만 읽는다. */
     public boolean isExplanationReused() {
         return explanationReused;

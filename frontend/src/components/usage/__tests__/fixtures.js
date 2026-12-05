@@ -1,9 +1,18 @@
 // 오늘 AI 사용량 응답 (F-28a 3.2절, F-28b 파일 설명). 남은 횟수를 바꾸려면 usage({ analysis: 0 })처럼 넘긴다.
-// resetsAt은 기본으로 지금부터 하루 뒤라, 날짜가 지나도 테스트가 "이미 지난 값"으로 보지 않는다 (Codex P2 반영 뒤 store가 지난 값을 버린다).
-export function usage({ analysis = 2, feedback = 7, file = 13, resetsAt } = {}) {
+// resetsAt은 기본으로 다음 날 0시(UTC)라, 날짜가 지나도 테스트가 "이미 지난 값"으로 보지 않는다 (Codex P2 반영 뒤 store가 지난 값을 버린다).
+// 서버처럼 같은 날에는 부를 때마다 같은 값이다 (LevelSwitcher는 resetsAt이 바뀌면 수준 목록을 다시 읽는다, WP-2 계약 점검).
+// aiAvailable=false는 비상 스위치·서비스 전체 하루 상한 (WP-2 AC22).
+export function usage({
+  analysis = 2,
+  feedback = 7,
+  file = 13,
+  resetsAt,
+  aiAvailable = true,
+} = {}) {
   return {
     date: '2026-12-04',
-    resetsAt: resetsAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    resetsAt: resetsAt ?? nextDayStart(),
+    aiAvailable,
     items: [
       { kind: 'ANALYSIS', limit: 5, used: 5 - analysis, remaining: analysis },
       { kind: 'INTERVIEW_FEEDBACK', limit: 10, used: 10 - feedback, remaining: feedback },
@@ -11,4 +20,9 @@ export function usage({ analysis = 2, feedback = 7, file = 13, resetsAt } = {}) 
       { kind: 'FILE_EXPLANATION', limit: 20, used: 20 - file, remaining: file },
     ],
   }
+}
+
+function nextDayStart() {
+  const day = 24 * 60 * 60 * 1000
+  return new Date((Math.floor(Date.now() / day) + 1) * day).toISOString()
 }

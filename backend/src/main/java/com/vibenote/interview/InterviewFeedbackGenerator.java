@@ -22,8 +22,8 @@ import org.springframework.stereotype.Component;
  * PENDING 답 하나의 피드백을 만든다: 입력 구성 → 프롬프트 → LLM 1회(형식 오류 시 1회 재시도) → 검증 → 복습 추가·저장 (I-1b AC1·AC4·AC5).
  * 실패하면 FAILED로 둔다.
  *
- * <p>{@code @Transactional} 안에서 부르지 않는다 ({@link LlmClient} 주석). 요청 시 생성 실행기({@code flowExecutor})
- * 스레드에서 돈다.
+ * <p>{@code @Transactional} 안에서 부르지 않는다 ({@link LlmClient} 주석). 짧은 작업 실행기({@code quickExecutor},
+ * WP-2 AC27) 스레드에서 돈다.
  */
 @Component
 public class InterviewFeedbackGenerator {

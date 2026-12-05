@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import com.vibenote.analysis.explain.FileExplainJob;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -50,12 +51,13 @@ class FileExplainJobTest extends AnalysisTestSupport {
 
     private long pendingFile(long analysisId, String path, boolean selected) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content,"
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
                         + " explain_status, explain_requested_at) VALUES (?, ?, 'other', ?,"
-                        + " 'public class Dates {}', 'PENDING', ?)",
+                        + " SHA2(?, 256), 'PENDING', ?)",
                 analysisId,
                 path,
                 selected,
+                TestBlobs.put(jdbc, "public class Dates {}"),
                 LocalDateTime.now(KST).withNano(0));
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);

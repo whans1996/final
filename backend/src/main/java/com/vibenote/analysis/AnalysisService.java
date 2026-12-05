@@ -24,6 +24,7 @@ import com.vibenote.analysis.project.ProjectService;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.analysis.version.BaseLinks;
+import com.vibenote.analysis.version.ContentHash;
 import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
@@ -40,6 +41,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -248,12 +250,28 @@ public class AnalysisService {
         if (!lockInProgress(analysisId)) {
             return;
         }
+        // 원문은 file_blobs에 한 번만 (WP-2 AC28, N8). 같은 원문을 공유하는 다른 트랜잭션(다른 분석 저장·삭제)과
+        // 잠금 순서가 엇갈려 교착되지 않게 해시 순으로 넣는다. 삭제의 IN 범위도 PK(해시) 순으로 잠근다 (리뷰 반영)
+        for (List<SelectedFile> chunk : chunks(byContentHash(files))) {
+            analysisMapper.insertBlobs(
+                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
+        }
         for (List<SelectedFile> chunk : chunks(files)) {
             analysisMapper.insertFiles(
                     chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
+    }
+
+    /** 원문 해시 순으로 정렬한 사본 (해시는 파일마다 한 번만 계산한다). */
+    static List<SelectedFile> byContentHash(List<SelectedFile> files) {
+        record Keyed(String hash, SelectedFile file) {}
+        return files.stream()
+                .map(f -> new Keyed(ContentHash.sha256Hex(f.content()), f))
+                .sorted(Comparator.comparing(Keyed::hash))
+                .map(Keyed::file)
+                .toList();
     }
 
     /**
@@ -518,7 +536,12 @@ public class AnalysisService {
         // analysis_concepts.file_id가 analysis_files를 참조하므로 개념 연결을 먼저 지운다
         analysisMapper.deleteConceptLinks(analysisId);
         analysisMapper.deleteFlows(analysisId);
+        // 파일을 지운 뒤 아무도 참조하지 않게 된 원문을 지운다 (WP-2 AC29). 다른 분석이 쓰는 원문은 남는다
+        List<String> hashes = analysisMapper.findContentHashes(analysisId);
         analysisMapper.deleteFiles(analysisId);
+        if (!hashes.isEmpty()) {
+            analysisMapper.deleteOrphanBlobs(hashes);
+        }
         events.publishEvent(new AnalysisDeletedEvent(analysisId));
     }
 
@@ -597,7 +620,17 @@ public class AnalysisService {
     /** 진행 중이던 미삭제 분석을 모두 FAILED·ANALYSIS_500으로 바꾼다 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
     @Transactional
     public int failInterrupted(String message) {
-        return analysisMapper.failInterrupted(ErrorCode.ANALYSIS_500.name(), message, now());
+        return failInterrupted(message, null);
+    }
+
+    /**
+     * {@code before}보다 오래 멈춘(updated_at) 미삭제 분석만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code
+     * null}이면 모두.
+     */
+    @Transactional
+    public int failInterrupted(String message, LocalDateTime before) {
+        return analysisMapper.failInterrupted(
+                ErrorCode.ANALYSIS_500.name(), message, now(), before);
     }
 
     /**

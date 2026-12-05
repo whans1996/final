@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -50,9 +51,10 @@ class AnalysisRerunApiTest extends AnalysisTestSupport {
                 LocalDateTime.now(KST).withNano(0).minusMinutes(5),
                 id);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content)"
-                        + " VALUES (?, 'A.java', 'controller', 'class A {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash)"
+                        + " VALUES (?, 'A.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         jdbc.update(
                 "INSERT INTO analysis_flows (analysis_id, endpoint, status, created_at)"
                         + " VALUES (?, 'GET /a', 'FAILED', NOW())",

@@ -35,8 +35,18 @@ public class LlmConfig {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     static final String PROVIDERS = "mock, gms, ollama, gemini";
 
+    /** 공급자별 클라이언트를 비상 스위치·서비스 하루 상한 가드로 감싼다 (WP-2 AC19·AC20). */
     @Bean
     LlmClient llmClient(
+            LlmProperties properties,
+            RestClient.Builder restClientBuilder,
+            LlmUsageLogMapper usageLogMapper,
+            LlmBudget budget) {
+        return new GuardedLlmClient(
+                providerClient(properties, restClientBuilder, usageLogMapper), budget);
+    }
+
+    static LlmClient providerClient(
             LlmProperties properties,
             RestClient.Builder restClientBuilder,
             LlmUsageLogMapper usageLogMapper) {

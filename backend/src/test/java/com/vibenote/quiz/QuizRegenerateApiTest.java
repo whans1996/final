@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
@@ -51,9 +52,10 @@ class QuizRegenerateApiTest extends QuizTestSupport {
                 used,
                 id);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'web/TodoController.java', 'controller', 'class TodoController {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'web/TodoController.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class TodoController {}"));
         return id;
     }
 

@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { NO_CHARGE_NOTE, PAUSED_NOTE } from '@/utils/aiUsageText'
 import {
   isInProgressLevel,
   isViewableLevel,
@@ -33,7 +34,7 @@ const labelOf = (level) => LEVELS.find((l) => l.value === level)?.label ?? level
 const remaining = computed(() =>
   props.mine ? (aiUsage.item('ANALYSIS')?.remaining ?? null) : null,
 )
-const exhausted = computed(() => props.mine && aiUsage.isExhausted('ANALYSIS'))
+const exhausted = computed(() => props.mine && aiUsage.isBlocked('ANALYSIS'))
 // 새 요청을 받을 수 있는가: 주인이고 서버가 허락했고(DONE·한도) 다른 수준을 만드는 중이 아니다
 const requestable = computed(
   () =>
@@ -69,6 +70,8 @@ const disabledReason = computed(() => {
   if (!props.mine) return '분석 주인만 다른 수준을 만들 수 있어요'
   if (store.running) return '지금 만드는 수준이 끝나면 다른 수준을 요청할 수 있어요'
   if (store.busy) return ''
+  // 비상 스위치·서비스 전체 하루 상한 (WP-2 AC24)
+  if (aiUsage.isPaused()) return PAUSED_NOTE
   return '오늘 분석 횟수를 모두 썼어요'
 })
 
@@ -125,11 +128,12 @@ function onKeydown(event) {
   if (next) emit('update:modelValue', next)
 }
 
-// 남은 횟수·초기화 시각이 바뀌면(요청·자정 지남) 수준 목록의 canRequest를 다시 읽는다 (#379)
+// 남은 횟수·초기화 시각이 바뀌면(요청·자정 지남) 수준 목록의 canRequest를 다시 읽는다 (#379).
+// resetsAt은 항목이 아니라 응답 최상위에 있다 (GET /api/users/me/ai-usage)
 watch(
   () => {
     const item = props.mine ? aiUsage.item('ANALYSIS') : null
-    return item ? `${item.remaining}|${item.resetsAt}` : null
+    return item ? `${item.remaining}|${aiUsage.usage?.resetsAt}` : null
   },
   (now, before) => {
     if (now && before && now !== before) store.refreshLevels()
@@ -208,7 +212,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           {{ store.running.doneUnits }}/{{ store.running.totalUnits }}
         </template>
         <template v-if="remaining != null"> · 남은 {{ remaining }}회</template>
-        · 실패 시 차감 없음
+        · {{ NO_CHARGE_NOTE }}
       </span>
       <button
         v-if="mine"

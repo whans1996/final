@@ -1,0 +1,63 @@
+# 배포 이미지 빌드 (docs/specs/WP-2-deploy-base.md AC10, 결정 ③, R15).
+# 4GB VM에서는 빌드하지 않는다. 여기서 backend·web 이미지를 만들어 GHCR에 올리고, VM·시연 PC는 pull만 한다.
+# 트리거: deploy-* 태그 push(예: git tag deploy-1212 && git push origin deploy-1212)와 수동 실행.
+# latest 태그는 deploy-* 태그로 돌 때만 붙는다. 수동 실행은 브랜치 이름 태그(예: feature-WP-2-deploy-base)만 올린다.
+# 비밀값을 추가로 쓰지 않는다 (GITHUB_TOKEN의 packages: write만). 필수 CI 5개(ci.yml)와 따로 돈다.
+name: 배포 이미지
+
+on:
+  push:
+    tags: ['deploy-*']
+  workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    name: backend·web 이미지
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 이미지 이름·태그
+        id: meta
+        run: |
+          owner="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          tag="${GITHUB_REF_NAME//\//-}"
+          echo "prefix=ghcr.io/${owner}/vibenote" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          # latest는 deploy-* 태그에서만 옮긴다. 수동 실행(아무 브랜치)이 VM이 pull하는 latest를 덮지 않게 한다 (리뷰 반영)
+          if [[ "${GITHUB_REF}" == refs/tags/deploy-* ]]; then
+            echo "latest=latest" >> "$GITHUB_OUTPUT"
+          fi
+      - name: backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-backend:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.latest && format('{0}-backend:latest', steps.meta.outputs.prefix) || '' }}
+      - name: web (FE + Caddy)
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          build-contexts: |
+            deploy=deploy
+            data=data
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.prefix }}-web:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.latest && format('{0}-web:latest', steps.meta.outputs.prefix) || '' }}

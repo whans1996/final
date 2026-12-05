@@ -40,7 +40,10 @@ public class SecurityConfig {
         "/swagger-ui/**",
         "/swagger-ui.html",
         "/uploads/**",
-        "/error"
+        "/error",
+        // compose healthcheck (WP-2 AC11). 다른 actuator 경로는 노출하지 않고, Caddy가 밖에서 /actuator/*를 404로
+        // 막는다
+        "/actuator/health"
     };
 
     /**

@@ -333,7 +333,7 @@ describe('InterviewAnswerBox 남은 피드백 횟수 (F-28a AC12)', () => {
   it('AC12 남은 피드백 횟수를 "AI 피드백 받기" 옆에 보인다', async () => {
     const wrapper = await mountBox()
     expect(wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').text()).toBe(
-      '오늘 남은 피드백 7/10회',
+      '오늘 남은 피드백 7/10회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
     wrapper.unmount()
   })
@@ -369,7 +369,7 @@ describe('InterviewAnswerBox 남은 피드백 횟수 (F-28a AC12)', () => {
     await advance(3000)
 
     expect(wrapper.find('[data-remaining="INTERVIEW_FEEDBACK"]').text()).toBe(
-      '오늘 남은 피드백 1/10회',
+      '오늘 남은 피드백 1/10회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
     const retry = wrapper.find('[data-action="retry-answer"]')
     expect(retry.attributes('disabled')).toBeUndefined()

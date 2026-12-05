@@ -97,6 +97,10 @@ public class AnalysisController {
             responseCode = "429",
             description = "오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     public CreateAnalysisResponse create(
@@ -166,6 +170,10 @@ public class AnalysisController {
     @ApiResponse(
             responseCode = "429",
             description = "오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/{id:\\d+}/rerun")
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -308,6 +316,10 @@ public class AnalysisController {
     @ApiResponse(
             responseCode = "429",
             description = "오늘 파일 설명 횟수 소진 (ANALYSIS_011)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/{id:\\d+}/files/{fileId:\\d+}/explanation")
     @ResponseStatus(HttpStatus.ACCEPTED)

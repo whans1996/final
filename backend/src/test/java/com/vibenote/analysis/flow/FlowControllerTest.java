@@ -181,4 +181,28 @@ class FlowControllerTest extends FlowTestSupport {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
+
+    // ── WP-2 AC23 (R24): FAILED 다시 시도 상한 ──
+
+    @Test
+    void WP2_AC23_FAILED_흐름은_3번까지_다시_시도하고_4번째는_429_ANALYSIS_019() throws Exception {
+        long userId = createUser("wp2ac23");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
+        long failed = insertFlow(analysisId, "POST /api/todos", "FAILED", "LLM_503");
+        jdbc.update("UPDATE analysis_flows SET retry_count = 2 WHERE id = ?", failed);
+
+        postFlows(userId, analysisId, body("POST /api/todos")).andExpect(status().isAccepted());
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT retry_count FROM analysis_flows WHERE id = ?",
+                                Integer.class,
+                                failed))
+                .isEqualTo(3);
+
+        jdbc.update("UPDATE analysis_flows SET status = 'FAILED' WHERE id = ?", failed);
+        postFlows(userId, analysisId, body("POST /api/todos"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_019"))
+                .andExpect(jsonPath("$.message").value("이 실행 흐름의 다시 시도 횟수(3회)를 모두 썼습니다."));
+    }
 }

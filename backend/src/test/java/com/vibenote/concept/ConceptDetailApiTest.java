@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.common.security.JwtProperties;
 import com.vibenote.common.security.JwtTokenProvider;
@@ -97,10 +98,11 @@ class ConceptDetailApiTest extends IntegrationTestBase {
 
     private long insertFile(long analysisId, String path) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?,"
-                        + " 'service', 'class X {}')",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " 'service', SHA2(?, 256))",
                 analysisId,
-                path);
+                path,
+                TestBlobs.put(jdbc, "class X {}"));
         return lastId();
     }
 

@@ -17,6 +17,8 @@ public enum ErrorCode {
     COMMON_405(HttpStatus.METHOD_NOT_ALLOWED, "지원하지 않는 요청 방식입니다."),
     COMMON_413(HttpStatus.CONTENT_TOO_LARGE, "요청 크기가 허용 범위를 넘었습니다."),
     COMMON_415(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "지원하지 않는 요청 형식입니다."),
+    /** {@code /api/auth/*} 같은 IP 요청 한도 초과 (WP-2 AC17). {seconds}는 필터가 Retry-After 값으로 채운다. */
+    COMMON_429(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많습니다. {seconds}초 뒤 다시 시도해 주세요."),
     COMMON_500(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."),
 
     // ── AUTH (공통 F-02) ──
@@ -36,6 +38,8 @@ public enum ErrorCode {
     USER_001(HttpStatus.BAD_REQUEST, "비밀번호가 올바르지 않습니다."),
     /** 자기 자신을 팔로우·언팔로우 (F-04 AC3). */
     USER_002(HttpStatus.BAD_REQUEST, "자기 자신은 팔로우할 수 없습니다."),
+    /** demo 프로필의 데모 회원 탈퇴 (WP-2 AC14, R16). */
+    USER_003(HttpStatus.FORBIDDEN, "시연 계정은 탈퇴할 수 없습니다."),
 
     // ── ANALYSIS (A F-05~07·F-19) ──
     /** 없는 분석, 다른 회원의 분석, soft delete된 분석. 존재 여부를 드러내지 않으려고 403 대신 404 (F-05a). */
@@ -99,6 +103,8 @@ public enum ErrorCode {
     ANALYSIS_017(HttpStatus.CONFLICT, "취소할 수 있는 수준 설명 작업이 없습니다."),
     /** 그 수준에 없는 설명 문단 (만들지 않은 단위, 볼 수 없는 선정 밖 파일 포함, WP-6 AC19·AC23). */
     ANALYSIS_018(HttpStatus.NOT_FOUND, "설명 문단을 찾을 수 없습니다."),
+    /** 실행 흐름 FAILED 다시 시도 횟수(analysis.flow.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
+    ANALYSIS_019(HttpStatus.TOO_MANY_REQUESTS, "이 실행 흐름의 다시 시도 횟수({limit}회)를 모두 썼습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
@@ -148,6 +154,8 @@ public enum ErrorCode {
     /** 오늘(Asia/Seoul) 면접 답 피드백 하루 한도 소진 (F-28a AC3·AC4). {limit}은 AiUsageService가 그 회원의 한도로 채운다. */
     INTERVIEW_002(
             HttpStatus.TOO_MANY_REQUESTS, "오늘 면접 답 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요."),
+    /** 면접 질문 FAILED 다시 시도 횟수(interview.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
+    INTERVIEW_003(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 면접 질문 다시 시도 횟수({limit}회)를 모두 썼습니다."),
 
     // ── PITCH (A I-2) ──
     /** 분석이 DONE이 아니거나 소개 자료를 이미 만드는 중(PENDING) (I-2 AC5·AC7·AC8). */
@@ -156,6 +164,8 @@ public enum ErrorCode {
     PITCH_429(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 소개 자료 다시 만들기 횟수({limit}회)를 모두 썼습니다."),
     /** 소개 자료가 DONE이 아닐 때 포트폴리오 내보내기 (I-2 AC13). */
     PITCH_001(HttpStatus.CONFLICT, "소개 자료를 먼저 만들어 주세요."),
+    /** 소개 자료 FAILED 다시 시도 횟수(pitch.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
+    PITCH_002(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 소개 자료 다시 시도 횟수({limit}회)를 모두 썼습니다."),
 
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
@@ -226,6 +236,8 @@ public enum ErrorCode {
     NOTIFICATION_404(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."),
 
     // ── LLM (A) ──
+    /** 비상 스위치(llm.disabled)나 서비스 전체 하루 상한(llm.budget.daily-calls)으로 AI 요청 접수 거절 (WP-2 AC21, A7). */
+    LLM_001(HttpStatus.SERVICE_UNAVAILABLE, "AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."),
     /** 개요 응답이 1회 재시도 후에도 스키마 위반. 파이프라인 FAILED 사유다 (F-06 AC5). */
     LLM_502(HttpStatus.BAD_GATEWAY, "AI 응답 형식이 올바르지 않아 설명을 만들지 못했습니다. 다시 요청해 주세요."),
     /** 설정된 LLM이 폴백까지 모두 응답하지 못함. 호출자는 파이프라인 단계를 FAILED로 표시한다 (F-00). */

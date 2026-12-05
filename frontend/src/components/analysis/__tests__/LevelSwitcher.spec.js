@@ -85,7 +85,7 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     const progress = wrapper.find('[data-section="level-progress"]')
     expect(progress.text()).toContain('숙련 설명을 만드는 중… 3/12')
     expect(progress.text()).toContain('남은 3회')
-    expect(progress.text()).toContain('실패 시 차감 없음')
+    expect(progress.text()).toContain('실패하거나 서버 오류면 차감하지 않아요')
 
     api.cancelLevel.mockResolvedValue(undefined)
     api.fetchLevels.mockResolvedValue(
@@ -132,6 +132,15 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     expect(tab(wrapper, 'SENIOR').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[data-message="level-disabled"]').text()).toBe(
       '오늘 분석 횟수를 모두 썼어요',
+    )
+  })
+
+  it('WP-2 AC24 AI 기능이 멈췄으면(aiAvailable=false) 수준 요청을 끄고 "AI 기능을 잠시 멈췄어요"', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    const { wrapper } = await mountSwitcher({ levels: levelsResponse({ canRequest: false }) })
+    expect(tab(wrapper, 'SENIOR').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="level-disabled"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
     )
   })
 
@@ -256,5 +265,16 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
 
     expect(api.fetchLevels.mock.calls.length).toBe(before + 1)
     expect(store.levels).not.toBeNull()
+  })
+
+  it('#379 남은 횟수가 같아도 초기화 시각(응답 최상위 resetsAt)이 바뀌면 수준 목록을 다시 읽는다 (WP-2 계약 점검)', async () => {
+    await mountSwitcher()
+    const before = api.fetchLevels.mock.calls.length
+    const nextDay = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString()
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 3, resetsAt: nextDay }))
+    await useAiUsageStore().refresh()
+    await flushPromises()
+
+    expect(api.fetchLevels.mock.calls.length).toBe(before + 1)
   })
 })

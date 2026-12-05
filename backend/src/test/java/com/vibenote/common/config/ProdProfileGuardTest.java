@@ -22,12 +22,27 @@ class ProdProfileGuardTest {
                 .withPropertyValues(properties);
     }
 
-    private static String[] good() {
-        return new String[] {
+    private static String[] good(String... extra) {
+        String[] base = {
             "app.jwt.secret=" + GOOD_SECRET,
             "app.jwt.refresh-cookie-secure=true",
-            "app.upload-dir=" + ABSOLUTE_DIR
+            "app.upload-dir=" + ABSOLUTE_DIR,
+            // WP-2 AC9: DB 비밀번호·GitHub 토큰·실제 LLM 공급자 키
+            "spring.datasource.password=db-secret",
+            "analysis.fetch.github-token=gh-token",
+            "llm.provider=gms",
+            "llm.gms.api-key=gms-key"
         };
+        String[] all = java.util.Arrays.copyOf(base, base.length + extra.length);
+        System.arraycopy(extra, 0, all, base.length, extra.length);
+        return all;
+    }
+
+    /** good()에서 key로 시작하는 값을 뺀다. */
+    private static String[] goodWithout(String key, String... extra) {
+        return java.util.Arrays.stream(good(extra))
+                .filter(p -> !p.startsWith(key + "="))
+                .toArray(String[]::new);
     }
 
     @Test
@@ -157,6 +172,93 @@ class ProdProfileGuardTest {
                 .isEqualToIgnoringCase("debug");
         assertThat(local.getProperty("springdoc.api-docs.enabled")).isNull();
         assertThat(local.getProperty("springdoc.swagger-ui.enabled")).isNull();
+    }
+
+    // ───────────── WP-2 AC9 (R20·R17): 필수 env와 이메일 승격·면제 키 ─────────────
+
+    @Test
+    void AC9_DB_비밀번호가_비었으면_기동하지_않는다() {
+        runner("prod", goodWithout("spring.datasource.password"))
+                .run(ctx -> assertFailedWith(ctx, "DB_PASSWORD"));
+    }
+
+    @Test
+    void AC9_GitHub_토큰이_비었으면_기동하지_않는다() {
+        runner("prod", goodWithout("analysis.fetch.github-token"))
+                .run(ctx -> assertFailedWith(ctx, "GITHUB_TOKEN"));
+    }
+
+    @Test
+    void AC9_mock_LLM은_allow_mock_llm이_true일_때만_기동한다() {
+        runner("prod", good("llm.provider=mock")).run(ctx -> assertFailedWith(ctx, "llm.provider"));
+        runner("prod", good("llm.provider=mock", "app.deploy.allow-mock-llm=true"))
+                .run(ctx -> assertThat(ctx).hasNotFailed());
+    }
+
+    @Test
+    void AC9_gms인데_키가_비었으면_기동하지_않는다() {
+        runner("prod", goodWithout("llm.gms.api-key"))
+                .run(ctx -> assertFailedWith(ctx, "GMS_API_KEY"));
+    }
+
+    @Test
+    void AC9_관리자_이메일_승격_키가_있으면_기동하지_않고_값을_넣지_않는다() {
+        runner("prod", good("app.admin.bootstrap-email=boss@vibe.dev"))
+                .run(
+                        ctx -> {
+                            assertFailedWith(ctx, "ADMIN_BOOTSTRAP_EMAIL");
+                            assertThat(ctx.getStartupFailure())
+                                    .rootCause()
+                                    .message()
+                                    .doesNotContain("boss@vibe.dev");
+                        });
+        runner("prod", good("ADMIN_BOOTSTRAP_EMAIL=boss@vibe.dev"))
+                .run(ctx -> assertFailedWith(ctx, "ADMIN_BOOTSTRAP_EMAIL"));
+    }
+
+    @Test
+    void AC9_옛_이메일_한도_면제_키가_있으면_기동하지_않는다() {
+        runner("prod", good("AI_LIMITS_EXEMPT_EMAILS=a@vibe.dev"))
+                .run(ctx -> assertFailedWith(ctx, "AI_LIMITS_EXEMPT_EMAILS"));
+        runner("prod", good("ai-limits.exempt-emails=a@vibe.dev"))
+                .run(ctx -> assertFailedWith(ctx, "AI_LIMITS_EXEMPT_EMAILS"));
+    }
+
+    // ───────────── WP-2 AC12 (R16): prod + demo는 공개가 아닌 DEMO_PASSWORD가 있어야 한다 ─────────────
+
+    @Test
+    void AC12_demo와_함께_켜고_DEMO_PASSWORD가_없으면_기동하지_않는다() {
+        runner("prod,demo", good()).run(ctx -> assertFailedWith(ctx, "DEMO_PASSWORD"));
+    }
+
+    @Test
+    void AC12_DEMO_PASSWORD가_12자_미만이면_기동하지_않는다() {
+        runner("prod,demo", good("app.demo.password=short-pw1"))
+                .run(ctx -> assertFailedWith(ctx, "DEMO_PASSWORD"));
+    }
+
+    @Test
+    void AC12_DEMO_PASSWORD가_공개_비밀번호면_기동하지_않고_값을_넣지_않는다() {
+        runner("prod,demo", good("app.demo.password=VibeDemo2026!"))
+                .run(
+                        ctx -> {
+                            assertFailedWith(ctx, "DEMO_PASSWORD");
+                            assertThat(ctx.getStartupFailure())
+                                    .rootCause()
+                                    .message()
+                                    .doesNotContain("VibeDemo2026!");
+                        });
+    }
+
+    @Test
+    void AC12_올바른_DEMO_PASSWORD면_기동한다() {
+        runner("prod,demo", good("app.demo.password=a-strong-demo-password"))
+                .run(ctx -> assertThat(ctx).hasNotFailed());
+    }
+
+    @Test
+    void AC12_demo가_아니면_DEMO_PASSWORD를_보지_않는다() {
+        runner("prod", good()).run(ctx -> assertThat(ctx).hasNotFailed());
     }
 
     private static void assertFailedWith(

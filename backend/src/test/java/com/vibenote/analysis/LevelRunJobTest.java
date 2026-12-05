@@ -16,6 +16,7 @@ import com.vibenote.analysis.level.LevelRunJob;
 import com.vibenote.analysis.level.LevelRunService;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.Level;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -104,12 +105,12 @@ class LevelRunJobTest extends AnalysisTestSupport {
 
     private long file(long analysisId, String path, String layer, String content, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content, summary)"
-                        + " VALUES (?, ?, ?, TRUE, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
+                        + " summary) VALUES (?, ?, ?, TRUE, SHA2(?, 256), ?)",
                 analysisId,
                 path,
                 layer,
-                content,
+                TestBlobs.put(jdbc, content),
                 summary);
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);

@@ -26,4 +26,5 @@ public record InterviewProperties(
         @DefaultValue("5") int minQuestions,
         @DefaultValue("12") int maxQuestions,
         @DefaultValue("2") int maxRegenerations,
-        @DefaultValue("3") int maxNotMine) {}
+        @DefaultValue("3") int maxNotMine,
+        @DefaultValue("3") int maxRetries) {}

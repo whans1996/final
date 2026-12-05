@@ -42,7 +42,8 @@ class UserWithdrawalServiceTest {
                         followService,
                         teamService,
                         analysisService,
-                        notificationService)
+                        notificationService,
+                        new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
         InOrder order =

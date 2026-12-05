@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.vibenote.common.TestBlobs;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -41,17 +42,19 @@ class ShareLinkAccessApiTest extends AnalysisTestSupport {
                         + "\"readingOrder\":[],\"apis\":[]}' WHERE id = ?",
                 id);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, role, content, summary)"
-                    + " VALUES (?, 'web/TodoController.java', 'controller', 'API', 'class A {}',"
+                "INSERT INTO analysis_files (analysis_id, path, layer, role, content_hash, summary)"
+                    + " VALUES (?, 'web/TodoController.java', 'controller', 'API', SHA2(?, 256),"
                     + " '설명')",
-                id);
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         selectedFile =
                 id("SELECT id FROM analysis_files WHERE analysis_id = ? AND selected = TRUE", id);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content) VALUES"
-                        + " (?, 'src/main/resources/application.yml', 'config', FALSE,"
-                        + " 'password: [REDACTED]')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash)"
+                    + " VALUES (?, 'src/main/resources/application.yml', 'config', FALSE, SHA2(?,"
+                    + " 256))",
+                id,
+                TestBlobs.put(jdbc, "password: [REDACTED]"));
         hiddenFile =
                 id("SELECT id FROM analysis_files WHERE analysis_id = ? AND selected = FALSE", id);
         jdbc.update(

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.analysis.explain.FileExplainJob;
 import com.vibenote.analysis.explain.FileExplainRequestService;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.BusinessException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,7 +34,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * F-28b AC3·AC5~AC9: 요청 시 파일 설명 접수·권한·하루 한도·동시 요청·사용량. 설명 작업({@link FileExplainJob})은 가짜로 두어 접수와
- * 상태만 본다 (실제 설명 저장은 {@link FileExplainJobTest}). 시연 계정 이메일 {@code F28AExempt@F05A.test}는 {@code
+ * 상태만 본다 (실제 설명 저장은 {@link FileExplainJobTest}). 시연 계정 ID({@code EXEMPT_USER_IDS[1]})는 {@code
  * IntegrationTestBase} 설정에 있다.
  */
 class FileExplainRequestApiTest extends AnalysisTestSupport {
@@ -60,11 +61,12 @@ class FileExplainRequestApiTest extends AnalysisTestSupport {
 
     private long insertFile(long analysisId, String path, boolean selected, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content, summary)"
-                        + " VALUES (?, ?, 'other', ?, 'class X {}', ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
+                        + " summary) VALUES (?, ?, 'other', ?, SHA2(?, 256), ?)",
                 analysisId,
                 path,
                 selected,
+                TestBlobs.put(jdbc, "class X {}"),
                 summary);
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);
@@ -282,7 +284,9 @@ class FileExplainRequestApiTest extends AnalysisTestSupport {
 
     @Test
     void AC7_시연_계정은_한도가_100이다() throws Exception {
-        long userId = createUser("f28aexempt", "JUNIOR");
+        long userId = EXEMPT_USER_IDS[1];
+        jdbc.update(
+                "UPDATE users SET id = ? WHERE id = ?", userId, createUser("f28aexempt", "JUNIOR"));
         long id = doneAnalysis(userId);
         requested(id, "DONE", 20, now());
         long fileId = insertFile(id, "src/A.java", false, null);

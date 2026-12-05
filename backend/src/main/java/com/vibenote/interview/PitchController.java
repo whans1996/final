@@ -55,7 +55,8 @@ public class PitchController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",
-            description = "DONE 다시 만들기 횟수를 모두 씀 (PITCH_429)",
+            description =
+                    "DONE 다시 만들기 횟수를 모두 씀 (PITCH_429), FAILED 다시 시도 3회를 모두 씀 (PITCH_002, WP-2)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/pitch")
     @ResponseStatus(HttpStatus.ACCEPTED)
