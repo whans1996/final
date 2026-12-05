@@ -11,12 +11,15 @@ import { recommendation } from '@/components/recommendation/__tests__/fixtures'
 import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import * as jobsApi from '@/api/jobs'
+import { jobMap, jobs } from '@/components/job/__tests__/fixtures'
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/analyses')
 vi.mock('@/api/recommendations')
 vi.mock('@/api/challenges')
 vi.mock('@/api/learning')
+vi.mock('@/api/jobs')
 
 function learningSummary(partial = {}) {
   return {
@@ -427,5 +430,36 @@ describe('DashboardView (F-16 SC-04)', () => {
       await flushPromises()
       expect(section(again, 'ncs-progress').find('[role="alert"]').exists()).toBe(false)
     })
+  })
+})
+
+describe('DashboardView 직무 역량 지도 (WP-8 AC22)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    learningApi.fetchNcsProgress.mockResolvedValue([])
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+    jobsApi.fetchJobMap.mockResolvedValue(jobMap())
+  })
+
+  it('AC22 능력단위별 이해도 아래에 직무 역량 지도 절이 있다', async () => {
+    const { wrapper } = await mountView()
+
+    const sections = wrapper.findAll('[data-section]').map((s) => s.attributes('data-section'))
+    expect(sections.indexOf('job-map-card')).toBeGreaterThan(sections.indexOf('ncs-progress'))
+    const card = section(wrapper, 'job-map-card')
+    expect(card.find('h2').text()).toBe('직무 역량 지도')
+    expect(card.findAll('[data-station]')).toHaveLength(4)
+  })
+
+  it('AC22 직무 지도가 실패해도 다른 절은 그대로 보인다', async () => {
+    jobsApi.fetchJobMap.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(plans())
+
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'job-map-card').find('[role="alert"]').text()).toContain('서버 오류')
+    expect(section(wrapper, 'today').find('[role="alert"]').exists()).toBe(false)
   })
 })

@@ -1,6 +1,7 @@
 package com.vibenote.user.dto;
 
 import com.vibenote.common.Level;
+import com.vibenote.job.JobRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -9,7 +10,7 @@ import jakarta.validation.constraints.Size;
  * 내 프로필 수정 요청 (F-03). 모든 필드는 선택이며 null이면 바꾸지 않는다.
  *
  * <p>nickname·bio는 검증 전에 trim한다. bio가 빈 문자열이면 소개를 지운다. level은 허용되지 않은 값도 {@code details.level}로 알려
- * 주려고 문자열로 받는다 (F-01과 같은 방식).
+ * 주려고 문자열로 받는다 (F-01과 같은 방식). desiredJob(WP-8)도 같은 이유로 문자열이고 빈 문자열이면 지운다.
  */
 @Schema(description = "내 프로필 수정 요청. 보낸 필드만 바뀐다")
 public record UpdateProfileRequest(
@@ -30,7 +31,24 @@ public record UpdateProfileRequest(
                         nullable = true,
                         allowableValues = {"BEGINNER", "JUNIOR", "SENIOR"})
                 @Pattern(regexp = "BEGINNER|JUNIOR|SENIOR", message = SignupRequest.LEVEL_MESSAGE)
-                String level) {
+                String level,
+        @Schema(
+                        description = "희망 직무 (WP-8). 빈 문자열이면 지운다",
+                        example = "DB",
+                        nullable = true,
+                        allowableValues = {
+                            "APP_SW",
+                            "DB",
+                            "SECURITY",
+                            "UI_UX",
+                            "ARCHITECTURE",
+                            "TEST",
+                            ""
+                        })
+                @Pattern(
+                        regexp = "(" + JobRole.PATTERN + ")?",
+                        message = JobRole.DESIRED_JOB_MESSAGE)
+                String desiredJob) {
 
     public static final String BIO_MESSAGE = "소개는 300자 이하로 입력하세요.";
 

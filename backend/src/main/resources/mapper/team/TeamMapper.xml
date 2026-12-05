@@ -47,7 +47,7 @@
     </select>
 
     <select id="findMembers" resultType="com.vibenote.team.domain.TeamMember">
-        SELECT m.user_id, u.nickname, u.level, m.role, m.joined_at, m.share_level
+        SELECT m.user_id, u.nickname, u.level, m.role, m.joined_at, m.share_level, u.desired_job
         FROM team_members m JOIN users u ON u.id = m.user_id
         WHERE m.team_id = #{teamId}
         ORDER BY (m.role = 'OWNER') DESC, m.joined_at ASC, m.user_id ASC

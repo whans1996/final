@@ -6,6 +6,7 @@ import { addNcsUnitPlans } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import NcsUnitPicker from '@/components/concept/NcsUnitPicker.vue'
+import { ncsPlanResultText } from '@/utils/ncsPlanResult'
 
 const props = defineProps({
   /** 서버 기준 오늘 (YYYY-MM-DD, GET /api/review-plans의 today) */
@@ -60,13 +61,7 @@ async function submit() {
   }
 }
 
-const skippedText = computed(() => {
-  if (!result.value) return ''
-  const parts = []
-  if (result.value.skippedLearned > 0) parts.push(`학습함 ${result.value.skippedLearned}장`)
-  if (result.value.skippedPlanned > 0) parts.push(`이미 계획 ${result.value.skippedPlanned}장`)
-  return parts.length > 0 ? `${parts.join('·')}은 건너뛰었어요.` : ''
-})
+const resultText = computed(() => (result.value ? ncsPlanResultText(result.value) : null))
 </script>
 
 <template>
@@ -96,19 +91,13 @@ const skippedText = computed(() => {
     <p v-if="!code" class="m-0 text-sm text-text-muted" data-message="ncs-pick-hint">
       능력단위를 고르면 아직 학습하지 않은 카드를 내 수준 먼저 담아요.
     </p>
-    <div v-if="result" class="flex flex-col gap-1 text-sm" role="status" data-role="ncs-result">
-      <p class="m-0" data-message="ncs-added">
-        {{
-          result.added.length > 0
-            ? `${result.added.length}장을 담았어요.`
-            : '새로 담을 카드가 없어요.'
-        }}
+    <div v-if="resultText" class="flex flex-col gap-1 text-sm" role="status" data-role="ncs-result">
+      <p class="m-0" data-message="ncs-added">{{ resultText.added }}</p>
+      <p v-if="resultText.skipped" class="m-0 text-text-muted" data-message="ncs-skipped">
+        {{ resultText.skipped }}
       </p>
-      <p v-if="skippedText" class="m-0 text-text-muted" data-message="ncs-skipped">
-        {{ skippedText }}
-      </p>
-      <p v-if="result.remaining > 0" class="m-0 text-text-muted" data-message="ncs-remaining">
-        남은 카드 {{ result.remaining }}장 · 다시 누르면 이어서 담아요.
+      <p v-if="resultText.remaining" class="m-0 text-text-muted" data-message="ncs-remaining">
+        {{ resultText.remaining }}
       </p>
     </div>
     <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-message="ncs-error">

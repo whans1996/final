@@ -20,6 +20,7 @@ import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import JobBadge from '@/components/job/JobBadge.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -31,6 +32,8 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
   /** 선별 밖 파일 수. null(F-26a 이전 분석)이거나 0이면 목록 영역을 숨긴다 (F-28b AC11) */
   unselectedCount: { type: Number, default: null },
+  /** 내 직무와 이어지는 파일 id (WP-8 AC24 job-focus). 해당 행에 "내 직무" 배지 */
+  jobFileIds: { type: Array, default: () => [] },
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
@@ -229,6 +232,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
               >
                 <FilePath class="text-sm wrap-anywhere" :path="item.path" />
                 <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
+                <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
               </button>
             </li>
           </ul>

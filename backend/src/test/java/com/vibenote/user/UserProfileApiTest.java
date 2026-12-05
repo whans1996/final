@@ -179,12 +179,12 @@ class UserProfileApiTest extends UserTestSupport {
         // 다른 요청이 먼저 닉네임·소개를 바꿔 커밋한 상태
         jdbc.update("UPDATE users SET nickname = '먼저바꿈', bio = '먼저' WHERE id = ?", id);
 
-        assertThat(userMapper.updateProfile(id, null, null, Level.JUNIOR)).isEqualTo(1);
+        assertThat(userMapper.updateProfile(id, null, null, Level.JUNIOR, null)).isEqualTo(1);
         assertThat(column("nickname", id)).isEqualTo("먼저바꿈");
         assertThat(column("bio", id)).isEqualTo("먼저");
         assertThat(column("level", id)).isEqualTo("JUNIOR");
 
-        userMapper.updateProfile(id, null, "", null);
+        userMapper.updateProfile(id, null, "", null, null);
         assertThat(column("bio", id)).isNull();
         assertThat(column("nickname", id)).isEqualTo("먼저바꿈");
     }

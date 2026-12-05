@@ -5,8 +5,11 @@ import * as usersApi from '@/api/users'
 import { useAuthStore } from '@/stores/auth'
 import { authGuard, routes } from '@/router'
 import { apiError, mountAt } from './viewTestUtils'
+import * as jobsApi from '@/api/jobs'
+import { jobs } from '@/components/job/__tests__/fixtures'
 
 vi.mock('@/api/users')
+vi.mock('@/api/jobs')
 
 const ME = {
   id: 1,
@@ -217,5 +220,93 @@ describe('MySettingsView (F-03 AC10)', () => {
     )
     expect(useAuthStore().isLoggedIn).toBe(true)
     expect(router.currentRoute.value.path).toBe('/me/settings')
+  })
+})
+
+describe('MySettingsView 희망 직무 (WP-8 AC21)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+  })
+
+  const section = (wrapper) => wrapper.find('form[data-form="desired-job"]')
+
+  it('AC21 6개 직무 + "정하지 않음"을 라디오 행으로 보이고 지금 희망 직무를 고른 상태로 시작한다', async () => {
+    usersApi.fetchMe.mockResolvedValue({ ...ME, desiredJob: 'DB' })
+    const { wrapper } = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
+    await flushPromises()
+
+    const radios = section(wrapper).findAll('input[type="radio"]')
+    expect(radios).toHaveLength(7)
+    expect(section(wrapper).find('[data-job-option="DB"] input').element.checked).toBe(true)
+    expect(section(wrapper).find('[data-job-option="DB"]').text()).toContain(
+      'DB엔지니어링 한 줄 설명',
+    )
+  })
+
+  it('AC21 고르고 저장하면 desiredJob만 PATCH로 보내고, "정하지 않음"은 ""로 지운다', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockResolvedValueOnce({ ...ME, desiredJob: 'UI_UX' })
+
+    await section(wrapper).find('[data-job-option="UI_UX"] input').setValue(true)
+    await section(wrapper).trigger('submit')
+    await flushPromises()
+
+    expect(usersApi.updateMe).toHaveBeenCalledWith({ desiredJob: 'UI_UX' })
+    expect(section(wrapper).find('[data-message="desired-job-saved"]').exists()).toBe(true)
+
+    usersApi.updateMe.mockResolvedValueOnce({ ...ME, desiredJob: null })
+    await section(wrapper).find('[data-job-option=""] input').setValue(true)
+    await section(wrapper).trigger('submit')
+    await flushPromises()
+
+    expect(usersApi.updateMe).toHaveBeenLastCalledWith({ desiredJob: '' })
+  })
+
+  it('AC21 저장이 실패하면 서버 message를 보여 준다', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않습니다.',
+        details: {
+          desiredJob: '희망 직무는 APP_SW·DB·SECURITY·UI_UX·ARCHITECTURE·TEST 중 하나예요.',
+        },
+      }),
+    )
+
+    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await section(wrapper).trigger('submit')
+    await flushPromises()
+
+    expect(section(wrapper).find('[role="alert"]').text()).toBe('입력값이 올바르지 않습니다.')
+  })
+
+  it('AC21 정보 수정 저장은 그대로 닉네임·소개·수준만 보낸다', async () => {
+    const { wrapper } = await mountSettings()
+    usersApi.updateMe.mockResolvedValue({ ...ME, desiredJob: null })
+
+    await section(wrapper).find('[data-job-option="DB"] input').setValue(true)
+    await saveProfile(wrapper)
+
+    expect(usersApi.updateMe).toHaveBeenCalledWith({
+      nickname: ME.nickname,
+      bio: ME.bio,
+      level: ME.level,
+    })
+  })
+
+  it('AC21 직무 목록을 불러오지 못하면 이 절에만 에러와 다시 시도를 보인다', async () => {
+    jobsApi.fetchJobs.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    const { wrapper } = await mountSettings()
+
+    expect(section(wrapper).find('[role="alert"]').text()).toContain('서버 오류')
+    expect(wrapper.find('form[data-form="profile"]').exists()).toBe(true)
+
+    await section(wrapper).find('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(section(wrapper).findAll('input[type="radio"]')).toHaveLength(7)
   })
 })

@@ -66,6 +66,7 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}/files",
         "/api/analyses/{id:\\d+}/files/{fileId:\\d+}",
         "/api/analyses/{id:\\d+}/concepts",
+        "/api/analyses/{id:\\d+}/job-focus", // WP-8 H3 직무별 강조 (concepts와 같은 범위)
         "/api/analyses/{id:\\d+}/flows",
         "/api/analyses/{id:\\d+}/structure",
         "/api/analyses/{id:\\d+}/levels", // WP-6 수준 상태. POST·DELETE /levels/{level}은 인증 필요
@@ -81,6 +82,9 @@ public class SecurityConfig {
         // ── NCS (A K-2a 능력단위 목록·상세) ──
         "/api/ncs-units",
         "/api/ncs-units/{code}",
+
+        // ── JOB (A WP-8 직무 목록. /api/jobs/{code}/postings는 인증 필요) ──
+        "/api/jobs",
 
         // ── POST (B F-17·F-18) ──
         "/api/posts",

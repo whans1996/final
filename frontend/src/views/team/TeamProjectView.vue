@@ -18,6 +18,7 @@ import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.v
 import NcsUnderstandingBars from '@/components/team/NcsUnderstandingBars.vue'
 import OwnershipPicker from '@/components/team/OwnershipPicker.vue'
 import TeamProjectMembersTable from '@/components/team/TeamProjectMembersTable.vue'
+import TeamJobDistribution from '@/components/team/TeamJobDistribution.vue'
 import { levelLabel, safeSourceLink } from '@/components/project/projectLabels'
 
 const route = useRoute()
@@ -53,6 +54,11 @@ const layers = computed(() => {
   }
   return result
 })
+
+// WP-8 AC25 직무 이름 (멤버 행 희망 직무 배지)
+const jobNames = computed(() =>
+  Object.fromEntries((project.value?.jobs ?? []).map((j) => [j.code, j.name])),
+)
 
 function layerLink(layer) {
   if (myAnalysisId.value === null || layer === 'other') return null
@@ -343,6 +349,7 @@ async function onOwnershipSaved() {
               :layers="layers"
               :members="project.members"
               :me-id="project.me.userId"
+              :job-names="jobNames"
             />
           </template>
         </section>
@@ -355,6 +362,8 @@ async function onOwnershipSaved() {
           <h2 class="text-lg">능력단위별 이해도</h2>
           <NcsUnderstandingBars :units="project.ncsUnits" />
         </section>
+
+        <TeamJobDistribution :jobs="project.jobs ?? []" />
       </template>
     </AsyncState>
   </section>
