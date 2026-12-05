@@ -3,6 +3,7 @@ package com.vibenote.analysis.flow;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.ExplainProperties;
@@ -105,6 +106,7 @@ public class FlowGenerator {
                         analysis.getProjectName(),
                         analysis.getLevel(),
                         analysis.getOverview().summary(),
+                        analysis.getOverview().metaphor(),
                         analysis.getUserId(),
                         analysis.getId()),
                 api,
@@ -138,6 +140,7 @@ public class FlowGenerator {
                                         ExplainPrompts.escapeDelimiters(
                                                 Objects.requireNonNullElse(
                                                         source.overviewSummary(), "")),
+                                "projectMetaphor", ExplainPrompts.metaphor(source.metaphor()),
                                 "files",
                                         FlowContextBuilder.render(
                                                 input,
@@ -157,11 +160,15 @@ public class FlowGenerator {
                 root -> FlowResponseParser.parse(root, selected, properties.maxSteps()));
     }
 
-    /** 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. */
+    /**
+     * 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. {@code metaphor}는 입문
+     * 개요의 비유(WP-6 AC16, 없으면 null)로 입문 템플릿만 쓴다.
+     */
     public record FlowSource(
             String projectName,
             Level level,
             String overviewSummary,
+            AnalysisOverview.Metaphor metaphor,
             Long userId,
             Long analysisId) {}
 }

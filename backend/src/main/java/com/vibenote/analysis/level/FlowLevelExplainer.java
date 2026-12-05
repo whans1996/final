@@ -5,6 +5,7 @@ import static com.vibenote.analysis.explain.LlmJsonCall.text;
 
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.ExplainProperties;
@@ -62,6 +63,7 @@ public class FlowLevelExplainer {
 
     /**
      * @param overviewSummary 그 수준의 개요 요약 (없으면 원래 개요 요약)
+     * @param metaphor 입문 개요의 비유 (WP-6 AC16). 입문 템플릿만 쓴다. 없으면 null
      * @param files 선별 파일 + 선별 밖 controller·service·mapper ({@code
      *     AnalysisService#findApiAndFlowFiles})
      * @param api 흐름의 API (개요 {@code apis}). 없으면 단계 파일로 입력을 고른다
@@ -72,6 +74,7 @@ public class FlowLevelExplainer {
             Analysis analysis,
             Level level,
             String overviewSummary,
+            AnalysisOverview.Metaphor metaphor,
             AnalysisFlow flow,
             List<AnalysisFile> files,
             ApiEndpoint api) {
@@ -87,6 +90,7 @@ public class FlowLevelExplainer {
                                 "overviewSummary",
                                         ExplainPrompts.escapeDelimiters(
                                                 Objects.requireNonNullElse(overviewSummary, "")),
+                                "projectMetaphor", ExplainPrompts.metaphor(metaphor),
                                 "steps", steps(steps),
                                 "files",
                                         FlowContextBuilder.render(

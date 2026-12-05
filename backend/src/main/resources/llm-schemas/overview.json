@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["summary", "techStack", "layers", "readingOrder"],
+  "required": ["summary", "techStack", "layers", "readingOrder", "metaphor"],
   "properties": {
     "summary": { "type": "string" },
     "techStack": { "type": "array", "items": { "type": "string" } },
@@ -28,6 +28,31 @@
           "reason": { "type": "string" }
         }
       }
+    },
+    "metaphor": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["theme", "mappings"],
+          "properties": {
+            "theme": { "type": "string" },
+            "mappings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["layer", "role"],
+                "properties": {
+                  "layer": { "type": "string" },
+                  "role": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        { "type": "null" }
+      ]
     }
   }
 }

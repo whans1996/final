@@ -45,6 +45,7 @@ class PromptTemplatesTest {
         return Map.of(
                 "projectName", "todo-app",
                 "overviewSummary", "할 일 앱입니다.",
+                "projectMetaphor", "(없음)",
                 "files",
                         "<<<FILE no=1 path=src/A.java layer=controller>>>\n"
                                 + "class A {}\n"

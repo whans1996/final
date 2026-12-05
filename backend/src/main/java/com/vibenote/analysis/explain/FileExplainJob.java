@@ -49,7 +49,11 @@ public class FileExplainJob {
                             ? ""
                             : detail.getOverview().summary();
             List<FileExplanation> result =
-                    explainer.explain(detail, overviewSummary, List.of(file.get()));
+                    explainer.explain(
+                            detail,
+                            overviewSummary,
+                            detail.getOverview() == null ? null : detail.getOverview().metaphor(),
+                            List.of(file.get()));
             if (result.isEmpty()) {
                 requestService.markFailed(fileId);
             } else {

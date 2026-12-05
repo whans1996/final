@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-6 I3 설명 고치기·메모, C5 "틀렸어요" 신고, F4 수준 지표 (docs/specs/WP-6-level-explain.md 4절) -->
+<mapper namespace="com.vibenote.analysis.level.ExplanationFeedbackMapper">
+
+    <resultMap id="note" type="com.vibenote.analysis.level.ExplanationNote">
+        <constructor>
+            <arg column="target_type" javaType="com.vibenote.analysis.level.ExplanationTarget"/>
+            <arg column="target_id" javaType="_long"/>
+            <arg column="field" javaType="string"/>
+            <arg column="edited_text" javaType="string"/>
+            <arg column="memo" javaType="string"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="report" type="com.vibenote.analysis.level.ExplanationReport">
+        <constructor>
+            <arg column="target_type" javaType="com.vibenote.analysis.level.ExplanationTarget"/>
+            <arg column="target_id" javaType="_long"/>
+            <arg column="field" javaType="string"/>
+            <arg column="reason" javaType="com.vibenote.analysis.level.ReportReason"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="levelCount" type="com.vibenote.analysis.level.ExplanationFeedbackMapper$LevelCount">
+        <constructor>
+            <arg column="level" javaType="com.vibenote.common.Level"/>
+            <arg column="cnt" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="reasonCount" type="com.vibenote.analysis.level.ExplanationFeedbackMapper$ReasonCount">
+        <constructor>
+            <arg column="level" javaType="com.vibenote.common.Level"/>
+            <arg column="reason" javaType="com.vibenote.analysis.level.ReportReason"/>
+            <arg column="cnt" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="switchCount" type="com.vibenote.analysis.level.ExplanationFeedbackMapper$SwitchCount">
+        <constructor>
+            <arg column="from_level" javaType="com.vibenote.common.Level"/>
+            <arg column="to_level" javaType="com.vibenote.common.Level"/>
+            <arg column="cnt" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findNotes" resultMap="note">
+        SELECT target_type, target_id, field, edited_text, memo FROM explanation_notes
+        WHERE analysis_id = #{analysisId} AND level = #{level}
+    </select>
+
+    <select id="findNote" resultMap="note">
+        SELECT target_type, target_id, field, edited_text, memo FROM explanation_notes
+        WHERE analysis_id = #{analysisId} AND level = #{key.level} AND target_type = #{key.targetType}
+          AND target_id = #{key.targetId} AND field = #{key.field}
+    </select>
+
+    <insert id="upsertNote">
+        INSERT INTO explanation_notes (analysis_id, level, target_type, target_id, field, edited_text, memo, updated_at)
+        VALUES (#{analysisId}, #{key.level}, #{key.targetType}, #{key.targetId}, #{key.field},
+                #{editedText}, #{memo}, #{now})
+        ON DUPLICATE KEY UPDATE edited_text = VALUES(edited_text), memo = VALUES(memo), updated_at = VALUES(updated_at)
+    </insert>
+
+    <delete id="deleteNote">
+        DELETE FROM explanation_notes
+        WHERE analysis_id = #{analysisId} AND level = #{key.level} AND target_type = #{key.targetType}
+          AND target_id = #{key.targetId} AND field = #{key.field}
+    </delete>
+
+    <select id="findReports" resultMap="report">
+        SELECT target_type, target_id, field, reason FROM explanation_reports
+        WHERE user_id = #{userId} AND analysis_id = #{analysisId} AND level = #{level}
+    </select>
+
+    <insert id="upsertReport">
+        INSERT INTO explanation_reports (user_id, analysis_id, level, target_type, target_id, field, reason,
+                                         created_at, updated_at)
+        VALUES (#{userId}, #{analysisId}, #{key.level}, #{key.targetType}, #{key.targetId}, #{key.field},
+                #{reason}, #{now}, #{now})
+        ON DUPLICATE KEY UPDATE reason = VALUES(reason), updated_at = VALUES(updated_at)
+    </insert>
+
+    <!-- 분석에는 끝난 시각 컬럼이 없어 DONE 분석의 updated_at을 쓴다 (DONE 뒤 공개 범위 변경 등으로 늦어질 수 있음) -->
+    <select id="countOriginalSets" resultMap="levelCount">
+        SELECT level, COUNT(*) AS cnt FROM analyses
+        WHERE status = 'DONE' AND updated_at &gt;= #{since}
+        GROUP BY level
+    </select>
+
+    <select id="countRunSets" resultMap="levelCount">
+        SELECT level, COUNT(*) AS cnt FROM analysis_level_runs
+        WHERE status = 'DONE' AND finished_at &gt;= #{since}
+        GROUP BY level
+    </select>
+
+    <select id="countReports" resultMap="reasonCount">
+        SELECT level, reason, COUNT(*) AS cnt FROM explanation_reports
+        WHERE created_at &gt;= #{since}
+        GROUP BY level, reason
+    </select>
+
+    <select id="countMismatchSets" resultMap="levelCount">
+        SELECT level, COUNT(DISTINCT analysis_id) AS cnt FROM explanation_reports
+        WHERE reason = 'LEVEL_MISMATCH' AND created_at &gt;= #{since}
+        GROUP BY level
+    </select>
+
+    <select id="countSwitches" resultMap="switchCount">
+        SELECT a.level AS from_level, r.level AS to_level, COUNT(*) AS cnt
+        FROM analysis_level_runs r JOIN analyses a ON a.id = r.analysis_id
+        WHERE r.status = 'DONE' AND r.finished_at &gt;= #{since}
+        GROUP BY a.level, r.level
+    </select>
+</mapper>

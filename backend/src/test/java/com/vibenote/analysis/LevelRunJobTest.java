@@ -116,11 +116,16 @@ class LevelRunJobTest extends AnalysisTestSupport {
     }
 
     private long pendingRun(long analysisId, long userId, Long focus, int done) {
+        return pendingRun(analysisId, userId, focus, done, "SENIOR");
+    }
+
+    private long pendingRun(long analysisId, long userId, Long focus, int done, String level) {
         jdbc.update(
                 "INSERT INTO analysis_level_runs (analysis_id, level, status, focus_file_id,"
                         + " total_units, done_units, requested_by, requested_at) VALUES (?,"
-                        + " 'SENIOR', 'PENDING', ?, 5, ?, ?, ?)",
+                        + " ?, 'PENDING', ?, 5, ?, ?, ?)",
                 analysisId,
+                level,
                 focus,
                 done,
                 userId,
@@ -446,7 +451,8 @@ class LevelRunJobTest extends AnalysisTestSupport {
                                             ExplanationTarget.OVERVIEW,
                                             f.analysisId(),
                                             new LevelContent(
-                                                    "숙련 개요", null, null, null, null, null, null)));
+                                                    "숙련 개요", null, null, null, null, null, null,
+                                                    null)));
             Thread.sleep(500); // 저장이 잠금을 기다리는 곳까지 가게 둔다
             release.countDown();
 
@@ -533,5 +539,49 @@ class LevelRunJobTest extends AnalysisTestSupport {
         assertThat(row.get("error_code")).isEqualTo("ANALYSIS_500");
         assertThat(row.get("finished_at")).isNotNull();
         assertThat(analysisUsed(userId)).isEqualTo(1);
+    }
+
+    // ───────────── WP-6 F2 비유 (AC15·AC16) ─────────────
+
+    @Test
+    void AC15_AC16_입문으로_전환하면_새_개요의_비유를_저장하고_파일_흐름_프롬프트에_넣는다() throws Exception {
+        long userId = createUser("wp6job15", "JUNIOR");
+        Fixture f = analysis(userId);
+        long runId = pendingRun(f.analysisId(), userId, null, 0, "BEGINNER");
+
+        job.run(runId);
+
+        JsonNode overview =
+                objectMapper.readTree(
+                        jdbc.queryForObject(
+                                "SELECT content FROM analysis_level_explanations WHERE"
+                                        + " analysis_id = ? AND level = 'BEGINNER' AND target_type"
+                                        + " = 'OVERVIEW'",
+                                String.class,
+                                f.analysisId()));
+        String theme = overview.path("metaphor").path("theme").asString();
+        assertThat(theme).isNotBlank();
+        String firstRole =
+                overview.path("metaphor").path("mappings").get(0).path("role").asString();
+        List<LlmRequest> calls = llmCalls();
+        assertThat(calls)
+                .filteredOn(r -> r.stage() == LlmStage.FILE || r.stage() == LlmStage.FLOW_LEVEL)
+                .isNotEmpty()
+                .allSatisfy(
+                        r ->
+                                assertThat(r.prompt())
+                                        .contains(theme + " — ")
+                                        .contains(firstRole)
+                                        .contains("새 비유를 만들지 않는다"));
+
+        mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                                        "/api/analyses/{id}/explanations", f.analysisId())
+                                .param("level", "BEGINNER")
+                                .header("Authorization", bearer(userId)))
+                .andExpect(
+                        org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath(
+                                        "$.overview.metaphor.theme")
+                                .value(theme));
     }
 }

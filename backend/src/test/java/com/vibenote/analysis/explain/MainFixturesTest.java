@@ -106,7 +106,7 @@ class MainFixturesTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(level), "블로그", batch);
+                        .explain(analysis(level), "블로그", null, batch);
 
         assertThat(llm.requests).hasSize(1);
         assertThat(result).hasSize(5);

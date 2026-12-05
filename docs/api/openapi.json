@@ -923,6 +923,14 @@
             },
             "type" : "array"
           },
+          "metaphor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Metaphor"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 주니어·숙련·옛 분석·검증 실패면 null"
+          },
           "readingOrder" : {
             "description" : "처음 읽을 파일 순서 (최대 5개)",
             "items" : {
@@ -2109,16 +2117,149 @@
         },
         "type" : "object"
       },
+      "ExplanationNoteRequest" : {
+        "description" : "설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다",
+        "properties" : {
+          "field" : {
+            "description" : "문단 이름: summary, whyThisWay, commonMisconception(FILE), steps.{i}(FLOW, 0부터)",
+            "example" : "summary",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "memo" : {
+            "description" : "주인만 보는 메모 (1~500자). null이면 메모를 지운다",
+            "type" : [ "string", "null" ]
+          },
+          "targetId" : {
+            "description" : "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetType" : {
+            "description" : "문단 단위 종류",
+            "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
+            "example" : "FILE",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "고친 글 (1~2,000자). null이면 고친 글을 지운다",
+            "example" : "고친 글",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "field", "level", "targetId", "targetType" ],
+        "type" : "object"
+      },
       "ExplanationParagraph" : {
         "description" : "설명 문단",
         "properties" : {
+          "aiText" : {
+            "description" : "고쳤을 때만 AI 원문 (\"원본 보기\"). 고치지 않았으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "edited" : {
+            "description" : "주인이 고친 글이면 true (\"작성자 수정\", AC21)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "memo" : {
+            "description" : "주인만 보는 메모. 주인이 아니거나 없으면 null (AC22)",
+            "type" : [ "string", "null" ]
+          },
+          "myReport" : {
+            "description" : "내가 이 문단에 남긴 신고 이유. 비회원이거나 신고하지 않았으면 null (AC18)",
+            "enum" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+            "type" : [ "string", "null" ]
+          },
           "text" : {
-            "description" : "글",
+            "description" : "보여 줄 글. 주인이 고쳤으면 고친 글",
             "example" : "읽기·쓰기 서비스를 나눠 조회를 화면에 맞췄습니다.",
             "type" : "string"
           }
         },
-        "required" : [ "text" ],
+        "required" : [ "edited", "text" ],
+        "type" : "object"
+      },
+      "ExplanationReportRequest" : {
+        "description" : "설명 문단 신고",
+        "properties" : {
+          "field" : {
+            "description" : "문단 이름: summary, whyThisWay, commonMisconception(FILE), steps.{i}(FLOW, 0부터)",
+            "example" : "steps.1",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "이유: 코드와 달라요 · 이해가 안 돼요 · 수준이 안 맞아요",
+            "enum" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+            "example" : "LEVEL_MISMATCH",
+            "type" : "string"
+          },
+          "targetId" : {
+            "description" : "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetType" : {
+            "description" : "문단 단위 종류",
+            "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
+            "example" : "FLOW",
+            "type" : "string"
+          }
+        },
+        "required" : [ "field", "level", "reason", "targetId", "targetType" ],
+        "type" : "object"
+      },
+      "ExplanationReportResponse" : {
+        "description" : "저장한 신고",
+        "properties" : {
+          "reason" : {
+            "description" : "신고 이유",
+            "enum" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+            "example" : "LEVEL_MISMATCH",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ExplanationReportStatsResponse" : {
+        "description" : "설명 신고·수준 지표",
+        "properties" : {
+          "days" : {
+            "description" : "기간 (일)",
+            "example" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "levels" : {
+            "description" : "수준별 지표 (BEGINNER → JUNIOR → SENIOR)",
+            "items" : {
+              "$ref" : "#/components/schemas/LevelStats"
+            },
+            "type" : "array"
+          },
+          "switches" : {
+            "description" : "수준 전환 방향별 DONE 작업 수 (많은 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/SwitchStats"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "days", "levels", "switches" ],
         "type" : "object"
       },
       "ExplanationsResponse" : {
@@ -3161,6 +3302,35 @@
         "required" : [ "doneUnits", "failedUnits", "level", "status", "totalUnits" ],
         "type" : "object"
       },
+      "LevelStats" : {
+        "description" : "한 수준의 지표",
+        "properties" : {
+          "explanationSets" : {
+            "description" : "기간 안에 DONE이 된 원래 수준 분석 + DONE 수준 전환 작업 수",
+            "example" : 14,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "BEGINNER",
+            "type" : "string"
+          },
+          "levelMismatchRate" : {
+            "description" : "LEVEL_MISMATCH 신고가 하나라도 있는 묶음 / explanationSets (소수 셋째 자리, 묶음이 0이면 0, 1을 넘지 않음)",
+            "example" : 0.143,
+            "format" : "double",
+            "type" : "number"
+          },
+          "reports" : {
+            "$ref" : "#/components/schemas/ReportCounts",
+            "description" : "이유별 신고 수"
+          }
+        },
+        "required" : [ "explanationSets", "level", "levelMismatchRate", "reports" ],
+        "type" : "object"
+      },
       "LevelsResponse" : {
         "description" : "분석의 수준별 설명 상태",
         "properties" : {
@@ -3323,6 +3493,25 @@
           }
         },
         "required" : [ "modules", "nickname", "role", "shareLevel", "userId" ],
+        "type" : "object"
+      },
+      "Metaphor" : {
+        "description" : "프로젝트를 관통하는 비유 하나 (WP-6 F2)",
+        "properties" : {
+          "mappings" : {
+            "description" : "레이어 → 비유 속 역할 (1~8개, 역할 60자 이내)",
+            "items" : {
+              "$ref" : "#/components/schemas/LayerRole"
+            },
+            "type" : "array"
+          },
+          "theme" : {
+            "description" : "비유 주제 (30자 이내)",
+            "example" : "식당",
+            "type" : "string"
+          }
+        },
+        "required" : [ "mappings", "theme" ],
         "type" : "object"
       },
       "ModuleUnderstandingResponse" : {
@@ -3885,6 +4074,14 @@
               "$ref" : "#/components/schemas/LayerRole"
             },
             "type" : "array"
+          },
+          "metaphor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Metaphor"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 없으면 null"
           },
           "readingOrder" : {
             "description" : "처음 읽을 파일 순서",
@@ -5295,6 +5492,31 @@
         "required" : [ "inMyCode", "levelFit", "wishedCategory", "wrongCount" ],
         "type" : "object"
       },
+      "ReportCounts" : {
+        "description" : "이유별 신고 수",
+        "properties" : {
+          "CODE_MISMATCH" : {
+            "description" : "코드와 달라요",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "HARD_TO_UNDERSTAND" : {
+            "description" : "이해가 안 돼요",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "LEVEL_MISMATCH" : {
+            "description" : "수준이 안 맞아요",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+        "type" : "object"
+      },
       "ReviewAddedItem" : {
         "description" : "새로 추가한 복습 계획",
         "properties" : {
@@ -5739,6 +5961,31 @@
           }
         },
         "required" : [ "added", "modified", "newExplanations", "removed", "reusedExplanations", "unchanged" ],
+        "type" : "object"
+      },
+      "SwitchStats" : {
+        "description" : "수준 전환 방향",
+        "properties" : {
+          "count" : {
+            "description" : "DONE 작업 수",
+            "example" : 4,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "from" : {
+            "description" : "원래 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "JUNIOR",
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "만든 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "BEGINNER",
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "from", "to" ],
         "type" : "object"
       },
       "TeamAnalysisResponse" : {
@@ -7772,6 +8019,67 @@
         "tags" : [ "관리자" ]
       }
     },
+    "/api/admin/explanation-reports/stats" : {
+      "get" : {
+        "description" : "수준별 설명 묶음 수(기간 안에 DONE이 된 원래 수준 분석 + DONE 수준 전환 작업), 이유별 \"틀렸어요\" 신고 수, 수준 안 맞음 비율, 수준 전환 방향(원래 수준 → 만든 수준)별 DONE 작업 수.",
+        "operationId" : "stats",
+        "parameters" : [ {
+          "description" : "기간 (1~90일, 기본 30)",
+          "example" : 30,
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationReportStatsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "days가 1~90이 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "관리자가 아님"
+          }
+        },
+        "summary" : "설명 신고·수준 지표",
+        "tags" : [ "관리자" ]
+      }
+    },
     "/api/admin/ncs-units/sync" : {
       "post" : {
         "description" : "서버가 공공데이터포털 NCS 상세 API(한국산업인력공단)를 쪽마다 불러 개발 6종 세분류·구버전 제외로 거른 뒤 upsert한다. 스냅샷에 없던 능력단위도 들어가고 기존 능력단위는 지우지 않는다(카드 연결 보존). 받다가 실패하면 DB는 바뀌지 않는다.",
@@ -8276,6 +8584,241 @@
         },
         "security" : [ ],
         "summary" : "분석의 개념 카드",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/explanation-notes" : {
+      "delete" : {
+        "description" : "고친 글과 메모를 모두 지워 AI 원문으로 되돌린다.",
+        "operationId" : "deleteNote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "수준",
+          "example" : "SENIOR",
+          "in" : "query",
+          "name" : "level",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "문단 단위 종류",
+          "example" : "FILE",
+          "in" : "query",
+          "name" : "targetType",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+          "example" : 12,
+          "in" : "query",
+          "name" : "targetId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "문단 이름",
+          "example" : "summary",
+          "in" : "query",
+          "name" : "field",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "지움"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level·targetType·field 형식이 틀림 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018)"
+          }
+        },
+        "summary" : "설명 문단 고친 글·메모 지우기",
+        "tags" : [ "분석" ]
+      },
+      "put" : {
+        "description" : "주인이 한 수준의 문단 하나를 고치거나 메모를 단다. 고친 글은 누구에게나 \"작성자 수정\"으로 보이고 AI 원문은 aiText로 남는다. 메모는 주인에게만 보인다. text·memo가 null이면 그것을 지우고, 둘 다 null이면 행을 지운다. 원본 설명 행은 바뀌지 않는다.",
+        "operationId" : "saveNote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplanationNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationParagraph"
+                }
+              }
+            },
+            "description" : "저장한 문단"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level·targetType·field 형식, text 1~2,000자·memo 1~500자가 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018)"
+          }
+        },
+        "summary" : "설명 문단 고치기·메모",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/explanation-reports" : {
+      "post" : {
+        "description" : "분석을 볼 수 있는 로그인 회원이 문단 하나를 신고한다. 같은 문단을 다시 신고하면 행은 하나이고 이유만 바뀐다. 관리자 수준 지표(F4)에 쓰인다.",
+        "operationId" : "report",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 로그인 회원이 링크로 본 비공개 분석도 신고할 수 있다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplanationReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationReportResponse"
+                }
+              }
+            },
+            "description" : "저장한 신고"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level·targetType·field·reason 형식이 틀림 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (비밀 링크만으로는 신고할 수 없음)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석 (ANALYSIS_404), 그 수준에 없거나 볼 수 없는 문단 (ANALYSIS_018)"
+          }
+        },
+        "summary" : "설명 문단 \"틀렸어요\" 신고",
         "tags" : [ "분석" ]
       }
     },

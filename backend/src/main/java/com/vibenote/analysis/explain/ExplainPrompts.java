@@ -74,6 +74,19 @@ public final class ExplainPrompts {
         return value.replace("<<<", "‹‹‹");
     }
 
+    /** 입문 프롬프트에 넣는 프로젝트 비유 (WP-6 AC16): {@code 식당 — controller: 주문을 받는 직원, …}. 없으면 {@code (없음)}. */
+    public static String metaphor(AnalysisOverview.Metaphor metaphor) {
+        if (metaphor == null || metaphor.mappings() == null || metaphor.mappings().isEmpty()) {
+            return "(없음)";
+        }
+        return escapeDelimiters(
+                metaphor.theme()
+                        + " — "
+                        + metaphor.mappings().stream()
+                                .map(m -> m.layer() + ": " + m.role())
+                                .collect(java.util.stream.Collectors.joining(", ")));
+    }
+
     /** 줄마다 1부터 {@code 12: } 형태의 번호를 붙인다 (F-08 AC2, I-1a AC2). 응답의 {@code L12-L30} 근거를 검증하는 기준이다. */
     public static String numberLines(String content) {
         StringBuilder out = new StringBuilder(content.length() + 64);

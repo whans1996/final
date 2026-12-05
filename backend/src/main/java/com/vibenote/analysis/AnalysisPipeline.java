@@ -214,7 +214,9 @@ public class AnalysisPipeline {
             List<AnalysisFile> batch =
                     pending.subList((k - 1) * size, Math.min(k * size, pending.size()));
             analysisService.saveFileExplanations(
-                    id, fileExplainer.explain(analysis, overview.summary(), batch));
+                    id,
+                    fileExplainer.explain(
+                            analysis, overview.summary(), overview.metaphor(), batch));
             int progress = EXPLAIN_OVERVIEW_DONE + EXPLAIN_FILES_SPAN * k / batches;
             if (!analysisService.advance(id, AnalysisStatus.EXPLAINING, progress)) {
                 return;

@@ -328,7 +328,8 @@ CREATE TABLE explanation_reports (
 );
 ```
 
-- F2는 DB 변경이 없다 (개요 JSON에 `metaphor` 필드가 더해질 뿐, 옛 행은 null).
+- F2는 DB 변경이 없다 (개요 JSON에 `metaphor` 필드가 더해질 뿐, 옛 행은 null). 수준 전환 개요는 `analysis_level_explanations.content.metaphor`에 둔다 (구현 때 정함).
+- PR② 구현 때 정함 (12-05): V35. F4 "기간 안에 DONE이 된 원래 수준 분석"은 분석에 끝난 시각 컬럼이 없어 DONE 분석의 `updated_at`으로 센다. `levelMismatchRate`는 기간 밖에 만든 묶음에 달린 신고 때문에 1을 넘을 수 있어 1로 자른다. 신고는 비밀 링크로 본 **로그인 회원**도 할 수 있다(`X-Share-Token` 함께, 비회원은 401). 고친 글이 없고 메모만 있으면 `edited: false`·`aiText: null`이다.
 - 산출물: ERD(`docs/산출물/03-*`)에 표 4개, 요구사항 정의서·API 명세 표에 행을 같은 PR에서 더한다. 스크린샷 재촬영은 ST-1 (확장계획 R13).
 
 ## 5. 프론트엔드
@@ -361,7 +362,7 @@ UI v2 토큰(UV-1, 12/06)을 기다리지 않고 지금 F-29a 토큰·공통 부
   "steps": [ { "no": 1, "title": "요청 받기", "description": "@PostMapping create가 @Valid로 본문을 검사합니다." } ] }
 ```
 
-F2 `overview` 입문 출력에 더해지는 필드:
+F2 `overview` 입문 출력에 더해지는 필드 (스키마는 OpenAI strict 규칙대로 `metaphor`를 required + `anyOf [object, null]`로 두어 주니어·숙련은 null을 낸다, 구현 때 정함):
 
 ```json
 { "metaphor": { "theme": "식당", "mappings": [ { "layer": "controller", "role": "주문을 받는 직원" }, { "layer": "service", "role": "요리사" }, { "layer": "mapper", "role": "창고 관리인" } ] } }
@@ -415,8 +416,9 @@ F2 `overview` 입문 출력에 더해지는 필드:
 - [x] PR① `flow_level` 프롬프트 3개·mock fixture 3개 (eval 데이터 안 씀 확인, R14: fixture는 직접 쓴 일반 문장)
 - [x] PR① Swagger + `openapi.json`, `SecurityConfig` 공개 GET 2개 (@JoonseobKim 멘션은 PR 본문)
 - [x] PR① contract-checker·ui-verifier·reviewer, 산출물(ERD·요구사항·API 명세 표) — contract-checker(막는 불일치 0)·ui-verifier(치명 0)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장)·reviewer(반드시 1·권장 → d00aa25, 결정로그 12-05). API 명세(07)는 생성본이라 `/progress`에서
-- [ ] PR② Flyway `explanation_notes`·`explanation_reports`
-- [ ] PR② AC15~AC26 실패 테스트 (red) → BE·FE 구현 (green)
+- [x] PR② Flyway `explanation_notes`·`explanation_reports` (V35)
+- [x] PR② BE AC15~AC19·AC21~AC23·AC25 (`OverviewExplainerTest`·`FileExplainerTest`·`FlowGeneratorTest`·`LevelRunJobTest` AC15·16, `ExplanationNoteControllerTest`·`ExplanationReportControllerTest`·`AdminExplanationStatsControllerTest`·`ExplanationStatsServiceTest`)
+- [ ] PR② FE AC17·AC20·AC24·AC26, #379 흡수
 - [ ] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션)
 - [ ] PR② contract-checker·ui-verifier·reviewer, 산출물
 - [ ] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② 남음
