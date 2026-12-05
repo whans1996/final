@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #393) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-3 (로드맵 트랙 `5 확장`, 12/06~12/07) |
 | 우선순위 | **전부 필수, PR 1개** (12-05 사용자 결정 ⑤): 가입 초대 코드 · A3(축소)·P6 · A1·T2·U12 · A5 · R25·N9 · J6·T8 · I11 · R27. U17은 B 화면 몫 (5.2절) |
 | 영역 오너 | A 김동환 (서버 전부, 초대 코드, 고지 화면, 팀 화면, 가입 화면 최소 칸). B 김준섭 (가입 화면 다듬기·U17, 설정 화면 A5·I11, 12/07 넘겨받은 뒤 B 일정대로). 공통·B 파일(`auth`·`user`·`notification`·`SecurityConfig`·`ErrorCode`·`SignupView.vue`·`stores/auth.js`·`router`·`LicensesView.vue`)을 고치므로 PR에서 @JoonseobKim 멘션 |
@@ -262,10 +262,10 @@ PUT 요청 `{ "type": "FOLLOW", "enabled": false }`. 에러 400 `COMMON_400`, 40
 - [x] `deploy/admin.sh invite`, `deploy/README.md` 절차
 - [x] FE 구현 (green): 가입 칸·고지·라이선스·팀 상세·auth 재시도·API 함수 (랜딩 푸터 `/terms` 링크는 B 영역이라 넘겨주기 이슈에)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 3절 에러 코드(`USER_004`·`USER_005`·`TEAM_017`·새 접두어 `INVITE`, `TEAM_004` 삭제)
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (가입·고지·팀 상세·라이선스, 데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
+- [x] contract-checker 통과
+- [x] ui-verifier 통과 (가입·고지·팀 상세·라이선스, 데스크톱·모바일)
+- [x] reviewer 지적 사항 반영 (중간 4·낮음 8, Codex P1 3·P2 2도 반영: 2c9b1ce·d7d405c)
 - [x] 산출물 반영 (ERD·Schema·요구사항 정의서·화면 설계서), 기획서 팀 상한(T8, 팀 기능이 정의된 2절 F-20 행에 적음), F-20a spec 위임 메모
-- [ ] B `handoff` 이슈 (5.2절)
-- [ ] PR CI 초록, `Roadmap: WP-3`, `Closes #360`, @JoonseobKim 멘션
-- [ ] 상태 DONE (PR 머지 후)
+- [x] B `handoff` 이슈 (5.2절) → #394
+- [x] PR CI 초록, `Roadmap: WP-3`, `Closes #360`, @JoonseobKim 멘션
+- [x] 상태 DONE (PR #393, Codex ✅ d7d405c)
