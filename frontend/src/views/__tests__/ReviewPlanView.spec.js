@@ -71,6 +71,10 @@ async function mountView() {
 }
 
 const item = (wrapper, id) => wrapper.find(`[data-plan-id="${id}"]`)
+/** 항목이 완료(DONE)로 흐리게 보이는지: 상태 속성과 카드 흐림을 함께 본다 */
+const isDimmedDone = (wrapper, id) =>
+  item(wrapper, id).attributes('data-status') === 'DONE' &&
+  item(wrapper, id).get('[data-role="plan-card"]').classes().includes('opacity-55')
 
 describe('ReviewPlanView (F-15 SC-11)', () => {
   beforeEach(() => {
@@ -115,9 +119,9 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
 
-    expect(item(wrapper, 3).classes()).toContain('done')
+    expect(isDimmedDone(wrapper, 3)).toBe(true)
     expect(item(wrapper, 3).find('input[type="checkbox"]').element.checked).toBe(true)
-    expect(item(wrapper, 4).classes()).not.toContain('done')
+    expect(isDimmedDone(wrapper, 4)).toBe(false)
     expect(item(wrapper, 4).find('input[type="checkbox"]').element.checked).toBe(false)
   })
 
@@ -310,7 +314,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     await flushPromises()
 
     expect(reviewPlansApi.updateReviewPlanStatus).toHaveBeenCalledWith(3, 'TODO')
-    expect(item(wrapper, 3).classes()).not.toContain('done')
+    expect(isDimmedDone(wrapper, 3)).toBe(false)
     expect(item(wrapper, 3).find('input[type="checkbox"]').element.checked).toBe(false)
   })
 

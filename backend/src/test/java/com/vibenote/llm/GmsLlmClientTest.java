@@ -74,7 +74,11 @@ class GmsLlmClientTest {
                         jsonPath("$.response_format.json_schema.schema.required")
                                 .value(
                                         Matchers.contains(
-                                                "summary", "techStack", "layers", "readingOrder")))
+                                                "summary",
+                                                "techStack",
+                                                "layers",
+                                                "readingOrder",
+                                                "metaphor")))
                 .andExpect(
                         jsonPath("$.response_format.json_schema.schema.additionalProperties")
                                 .value(false))

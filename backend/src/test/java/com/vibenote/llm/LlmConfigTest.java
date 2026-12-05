@@ -18,6 +18,11 @@ class LlmConfigTest {
                     .withUserConfiguration(LlmConfig.class)
                     .withBean(RestClient.Builder.class, RestClient::builder)
                     .withBean(LlmUsageLogMapper.class, () -> log -> {})
+                    .withBean(
+                            LlmBudget.class,
+                            () ->
+                                    new LlmBudget(
+                                            false, 1500, since -> 0L, java.time.Clock.systemUTC()))
                     .withPropertyValues(
                             "llm.gemini.model=gemini-test",
                             "llm.ollama.model=qwen-test",
@@ -25,11 +30,11 @@ class LlmConfigTest {
 
     static Stream<Arguments> providers() {
         return Stream.of(
-                Arguments.of(null, "Logging(Mock)"),
-                Arguments.of("mock", "Logging(Mock)"),
-                Arguments.of("ollama", "Fallback(Logging(Ollama))"),
-                Arguments.of("gms", "Fallback(Logging(Gms), Logging(Ollama))"),
-                Arguments.of("gemini", "Fallback(Logging(Gemini))"));
+                Arguments.of(null, "Guarded(Logging(Mock))"),
+                Arguments.of("mock", "Guarded(Logging(Mock))"),
+                Arguments.of("ollama", "Guarded(Fallback(Logging(Ollama)))"),
+                Arguments.of("gms", "Guarded(Fallback(Logging(Gms), Logging(Ollama)))"),
+                Arguments.of("gemini", "Guarded(Fallback(Logging(Gemini)))"));
     }
 
     @ParameterizedTest(name = "provider={0}")
@@ -153,6 +158,9 @@ class LlmConfigTest {
 
     /** 조립 구조를 {@code Fallback(Logging(Gemini), Logging(Ollama))} 형태 문자열로 만든다. */
     static String shape(LlmClient client) {
+        if (client instanceof GuardedLlmClient guarded) {
+            return "Guarded(" + shape(guarded.delegate()) + ")";
+        }
         if (client instanceof UsageLoggingLlmClient logging) {
             return "Logging(" + shape(logging.delegate()) + ")";
         }

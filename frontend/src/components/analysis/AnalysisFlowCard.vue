@@ -1,13 +1,20 @@
 <script setup>
 // 실행 흐름 하나 (F-07 AC15·AC16). PENDING은 안내, DONE은 요약과 단계 목록, FAILED는 사유와 "다시 만들기".
 // DONE이고 단계가 있으면 "흐름 재생"으로 단계 목록 자리에 재생 패널을 연다 (U-1a AC7, 패널은 B의 components/replay).
+// levelState(WP-6 AC13·AC14): pending이면 원래 글을 흐리게, missing이면 "이 수준 설명이 없어요"를 보인다.
+// 흐름 요약·단계 설명은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙인다 (WP-6 AC20·AC24, 단계 field는 steps.{i}).
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import FlowReplay from '@/components/replay/FlowReplay.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import { stepField } from '@/utils/explanationParagraphs'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -16,11 +23,14 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   // 남의 공개 분석 (F-19 AC14): "다시 만들기"를 숨긴다
   readonly: { type: Boolean, default: false },
+  /** 지금 수준으로 이 흐름 글의 상태: original·level·pending·missing (WP-6) */
+  levelState: { type: String, default: 'original' },
 })
 
 defineEmits(['retry', 'select-file'])
 
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
+const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
 const replaying = ref(false)
 const openButton = ref(null)
@@ -31,17 +41,26 @@ async function closeReplay() {
   await nextTick()
   openButton.value?.$el?.focus?.()
 }
+const paragraphActive = computed(
+  () => props.flow.status === 'DONE' && ['original', 'level'].includes(props.levelState),
+)
 const canReplay = computed(
   () => props.analysisId != null && props.flow.status === 'DONE' && props.flow.steps?.length > 0,
 )
 </script>
 
 <template>
-  <article class="flow-card" :data-flow="flow.id">
-    <header class="head">
+  <BaseCard as="article" class="min-w-0" :data-flow="flow.id">
+    <header class="flex flex-wrap items-center gap-2">
       <MethodBadge :method="flow.method" />
-      <span class="endpoint"><FilePath :path="flow.path" /></span>
-      <span class="status" :data-status="flow.status">{{ STATUS_LABELS[flow.status] }}</span>
+      <span class="min-w-0 font-semibold"><FilePath :path="flow.path" /></span>
+      <BaseBadge
+        :tone="STATUS_TONES[flow.status] ?? 'neutral'"
+        class="ms-auto"
+        :data-status="flow.status"
+      >
+        {{ STATUS_LABELS[flow.status] }}
+      </BaseBadge>
       <BaseButton
         v-if="canReplay && !replaying"
         ref="openButton"
@@ -55,44 +74,69 @@ const canReplay = computed(
       </BaseButton>
     </header>
 
-    <p v-if="flow.status === 'PENDING'" class="hint" role="status">실행 흐름을 만드는 중입니다…</p>
+    <p v-if="flow.status === 'PENDING'" class="text-text-muted" role="status">
+      실행 흐름을 만드는 중입니다…
+    </p>
 
-    <div v-else-if="flow.status === 'FAILED'" class="failed">
-      <p class="form-error">{{ flow.errorMessage }}</p>
-      <button
+    <div v-else-if="flow.status === 'FAILED'" class="flex flex-wrap items-center gap-3">
+      <p class="text-danger">{{ flow.errorMessage }}</p>
+      <BaseButton
         v-if="!readonly"
-        type="button"
-        class="retry-button"
+        variant="secondary"
+        size="sm"
         data-action="retry-flow"
         :disabled="busy"
         @click="$emit('retry', flow)"
       >
         다시 만들기
-      </button>
+      </BaseButton>
     </div>
 
     <template v-else>
-      <p class="summary">{{ flow.summary }}</p>
+      <LevelMissingNote v-if="levelState === 'missing'" />
+      <p v-if="levelState === 'pending'" class="sr-only" data-state="level-pending">
+        이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+      </p>
+      <ExplanationParagraph
+        :analysis-id="analysisId"
+        target-type="FLOW"
+        :target-id="flow.id"
+        field="summary"
+        :fallback="flow.summary ?? ''"
+        :active="paragraphActive"
+        :text-class="{ 'opacity-60': levelState === 'pending' }"
+      />
       <FlowReplay
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
         :flow="flow"
         @close="closeReplay"
       />
-      <ol v-else class="steps">
-        <li v-for="step in flow.steps ?? []" :key="step.no" class="step" data-step>
-          <span class="no">{{ step.no }}</span>
-          <div class="body">
-            <p class="title">
-              <span v-if="step.layer" class="layer">{{ layerLabel(step.layer) }}</span>
+      <ol
+        v-else
+        class="flex list-none flex-col gap-3 ps-0"
+        :class="{ 'opacity-60': levelState === 'pending' }"
+      >
+        <li v-for="(step, i) in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
+          <span
+            class="size-[1.8em] flex-none rounded-full bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"
+          >
+            {{ step.no }}
+          </span>
+          <div class="flex min-w-0 flex-col gap-1">
+            <p class="flex flex-wrap items-baseline gap-2">
+              <span v-if="step.layer" class="text-sm text-text-muted">{{
+                layerLabel(step.layer)
+              }}</span>
               <strong>{{ step.title }}</strong>
-              <code v-if="step.symbol" class="symbol">{{ step.symbol }}</code>
+              <code v-if="step.symbol" class="text-sm wrap-anywhere">{{ step.symbol }}</code>
             </p>
-            <p class="path">
+            <p class="text-sm text-text-muted">
+              <!-- 단계 안의 파일 경로 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
               <button
                 v-if="step.fileId"
                 type="button"
-                class="file-link"
+                class="cursor-pointer text-left text-primary underline"
                 data-action="open-file"
                 @click="$emit('select-file', step.fileId)"
               >
@@ -100,160 +144,18 @@ const canReplay = computed(
               </button>
               <FilePath v-else :path="step.path" />
             </p>
-            <p class="description">{{ step.description }}</p>
+            <ExplanationParagraph
+              :analysis-id="analysisId"
+              target-type="FLOW"
+              :target-id="flow.id"
+              :field="stepField(i)"
+              :fallback="step.description ?? ''"
+              :active="paragraphActive"
+              text-class="wrap-anywhere"
+            />
           </div>
         </li>
       </ol>
     </template>
-  </article>
+  </BaseCard>
 </template>
-
-<style scoped>
-.flow-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.endpoint {
-  min-width: 0;
-  font-weight: 600;
-}
-
-.status {
-  margin-left: auto;
-  padding: 0 var(--space-2);
-  border-radius: 999px;
-  font-size: 0.8em;
-  color: var(--color-text-muted);
-  background: var(--color-border);
-}
-
-.status[data-status='DONE'] {
-  color: #065f46;
-  background: #d1fae5;
-}
-
-.status[data-status='FAILED'] {
-  color: #991b1b;
-  background: #fee2e2;
-}
-
-.summary {
-  margin: 0;
-}
-
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.no {
-  flex: none;
-  width: 1.8em;
-  height: 1.8em;
-  border-radius: 50%;
-  color: #fff;
-  background: var(--color-primary);
-  font-size: 0.85em;
-  font-weight: 700;
-  line-height: 1.8em;
-  text-align: center;
-}
-
-.body {
-  min-width: 0;
-}
-
-.body p {
-  margin: 0 0 var(--space-1);
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.layer {
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-}
-
-.symbol {
-  overflow-wrap: anywhere;
-  font-size: 0.85em;
-}
-
-.path {
-  font-size: 0.85em;
-  color: var(--color-text-muted);
-}
-
-.file-link {
-  padding: 0;
-  border: none;
-  color: var(--color-primary);
-  background: none;
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.description {
-  overflow-wrap: anywhere;
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.failed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.failed .form-error {
-  margin: 0;
-}
-
-.retry-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: var(--color-primary);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-
-.retry-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-</style>

@@ -42,7 +42,7 @@ reference: https://router.vuejs.org/guide/advanced/navigation-guards.html
 - 리다이렉트: 원래 가려던 곳 대신 다른 곳으로 보내는 것
 
 ## 언제 보게 되나
-AI가 만든 라우터 파일(`router/index.js`)에서 `router.beforeEach`로 로그인 여부를 확인하는 코드를 자주 봐요. 글을 쓰다 페이지를 떠나려 할 때 "저장하지 않은 내용이 있어요" 창이 뜨는 것도 가드로 만들어요. 다만 가드는 화면 이동만 막을 뿐이라, 데이터 보호는 서버가 따로 해야 한다는 점을 기억하세요.
+AI가 만든 라우터 파일(`router/index.js`)에서 `router.beforeEach`로 로그인 여부를 확인하는 코드를 볼 수 있어요. 글을 쓰다 페이지를 떠나려 할 때 "저장하지 않은 내용이 있어요" 창이 뜨는 것도 가드로 만들어요. 다만 가드는 화면 이동만 막을 뿐이라, 데이터 보호는 서버가 따로 해야 한다는 점을 기억하세요.
 
 ## body-junior
 

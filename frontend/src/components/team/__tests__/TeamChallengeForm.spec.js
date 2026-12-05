@@ -43,8 +43,10 @@ describe('TeamChallengeForm SC-24 팀장 목표 만들기 (F-20c AC12)', () => {
     })
 
     expect(wrapper.find('[data-action="create-challenge"]').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('[data-error="endDate"]').text()).toBe('기간은 최대 30일입니다.')
-    expect(wrapper.find('[data-error="targetRate"]').text()).toBe('1~100')
+    expect(wrapper.find('[data-field="endDate"] [data-error]').text()).toBe(
+      '기간은 최대 30일입니다.',
+    )
+    expect(wrapper.find('[data-field="targetRate"] [data-error]').text()).toBe('1~100')
     expect(wrapper.find('[data-error="challenge-form"]').text()).toBe(
       '이 분석에는 이미 예정되거나 진행 중인 팀 목표가 있습니다.',
     )

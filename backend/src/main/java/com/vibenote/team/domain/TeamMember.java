@@ -1,6 +1,7 @@
 package com.vibenote.team.domain;
 
 import com.vibenote.common.Level;
+import com.vibenote.team.ShareLevel;
 import com.vibenote.team.TeamRole;
 import java.time.LocalDateTime;
 
@@ -12,6 +13,7 @@ public class TeamMember {
     private Level level;
     private TeamRole role;
     private LocalDateTime joinedAt;
+    private ShareLevel shareLevel;
 
     public Long getUserId() {
         return userId;
@@ -31,5 +33,10 @@ public class TeamMember {
 
     public LocalDateTime getJoinedAt() {
         return joinedAt;
+    }
+
+    /** 팀 공개 수준 (WP-1 T1). */
+    public ShareLevel getShareLevel() {
+        return shareLevel;
     }
 }

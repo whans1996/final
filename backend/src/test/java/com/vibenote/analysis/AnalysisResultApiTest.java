@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
@@ -22,13 +23,13 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
     private long insertFile(
             long analysisId, String path, String layer, String role, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, role, content, summary)"
-                        + " VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, role, content_hash, summary)"
+                        + " VALUES (?, ?, ?, ?, SHA2(?, 256), ?)",
                 analysisId,
                 path,
                 layer,
                 role,
-                "class X {}\n",
+                TestBlobs.put(jdbc, "class X {}\n"),
                 summary);
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);
@@ -195,14 +196,15 @@ class AnalysisResultApiTest extends AnalysisTestSupport {
     }
 
     @Test
-    void AC9_AC10_AC11_토큰이_없으면_401_AUTH_401() throws Exception {
+    void AC9_AC10_AC11_토큰이_없으면_볼_수_없는_분석은_404() throws Exception {
+        // WP-1 AC4가 바꿨다: 공개 GET이라 비회원도 요청할 수 있고, 볼 수 없는(없는) 분석은 401이 아니라 404다
         for (String url :
                 new String[] {
                     "/api/analyses/1", "/api/analyses/1/files", "/api/analyses/1/files/2"
                 }) {
             mockMvc.perform(get(url))
-                    .andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.code").value("AUTH_401"));
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
         }
     }
 

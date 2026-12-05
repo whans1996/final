@@ -4,6 +4,7 @@
 import { RouterLink } from 'vue-router'
 import { periodLabel } from '@/components/challenge/labels'
 import ChallengeProgressBar from '@/components/challenge/ChallengeProgressBar.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import { dDayLabel } from '@/utils/seoulDate'
 
 defineProps({
@@ -14,15 +15,24 @@ defineProps({
 </script>
 
 <template>
-  <ul class="challenges">
+  <ul class="flex list-none flex-col gap-3 ps-0">
     <li v-for="c in items" :key="c.id">
-      <RouterLink :to="`/challenges/${c.id}`" class="challenge" :data-challenge-id="c.id">
-        <span class="head">
-          <strong class="title" data-field="title">{{ c.title }}</strong>
-          <span v-if="c.completedAt" class="badge" data-badge="completed">달성</span>
+      <!-- BaseCard 대신 토큰 클래스: 줄 전체가 링크라 BaseCard(as는 태그 이름만)를 쓸 수 없다 -->
+      <RouterLink
+        :to="`/challenges/${c.id}`"
+        class="flex flex-col gap-1 rounded-sm border border-border bg-surface p-3 text-text no-underline hover:border-primary"
+        :data-challenge-id="c.id"
+      >
+        <span class="flex items-center gap-2">
+          <strong class="min-w-0 wrap-anywhere" data-field="title">{{ c.title }}</strong>
+          <BaseBadge v-if="c.completedAt" tone="success" class="shrink-0" data-badge="completed"
+            >달성</BaseBadge
+          >
         </span>
-        <span v-if="today" class="meta" data-field="dday">{{ dDayLabel(today, c.endDate) }}</span>
-        <span v-else class="meta" data-field="period">{{
+        <span v-if="today" class="text-sm text-text-muted" data-field="dday">{{
+          dDayLabel(today, c.endDate)
+        }}</span>
+        <span v-else class="text-sm text-text-muted" data-field="period">{{
           periodLabel(c.startDate, c.endDate)
         }}</span>
         <ChallengeProgressBar :progress="c.progress" :goal-value="c.goalValue" />
@@ -30,56 +40,3 @@ defineProps({
     </li>
   </ul>
 </template>
-
-<style scoped>
-.challenges {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.challenge {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: inherit;
-  text-decoration: none;
-}
-
-.challenge:hover {
-  border-color: var(--color-primary);
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.badge {
-  flex-shrink: 0;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  color: #047857;
-  background: #d1fae5;
-  font-size: 0.8em;
-  font-weight: 700;
-}
-
-.meta {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-</style>

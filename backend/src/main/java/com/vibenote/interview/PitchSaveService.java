@@ -47,7 +47,13 @@ public class PitchSaveService {
     /** PENDING을 모두 FAILED·ANALYSIS_500으로 (서버 재시작, AC10). 바꾼 수를 돌려준다. */
     @Transactional
     public int failInterrupted() {
-        return mapper.failAllPending(ErrorCode.ANALYSIS_500.name(), now());
+        return failInterrupted(null);
+    }
+
+    /** 그 시각보다 오래 멈춘 것만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code null}이면 모두. */
+    @Transactional
+    public int failInterrupted(LocalDateTime before) {
+        return mapper.failAllPending(ErrorCode.ANALYSIS_500.name(), now(), before);
     }
 
     /** 분석 삭제·실패 분석 재실행 때 그 분석의 소개 자료를 지운다. 삭제 트랜잭션 안에서 함께 처리된다 (AC11). */

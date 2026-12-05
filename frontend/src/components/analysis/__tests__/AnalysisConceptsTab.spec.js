@@ -66,10 +66,10 @@ describe('AnalysisConceptsTab (F-08)', () => {
       'src/main/java/com/example/todo/TodoService.java',
     )
     expect(items[0].find('[data-action="open-file"]').text()).toContain('· L8-L15')
-    expect(items[0].find('.note').text()).toBe('생성자로 TodoMapper를 받습니다.')
+    expect(items[0].find('[data-role="note"]').text()).toBe('생성자로 TodoMapper를 받습니다.')
     // fileId가 없으면 위치 줄을 그리지 않는다
     expect(items[1].find('[data-action="open-file"]').exists()).toBe(false)
-    expect(items[1].find('.note').text()).toBe('설정 파일에서 JWT 필터를 등록합니다.')
+    expect(items[1].find('[data-role="note"]').text()).toBe('설정 파일에서 JWT 필터를 등록합니다.')
     expect(wrapper.find('[data-message="pending"]').exists()).toBe(false)
   })
 
@@ -91,7 +91,7 @@ describe('AnalysisConceptsTab (F-08)', () => {
     const wrapper = await mountTab()
 
     expect(wrapper.find('[data-action="open-file"]').text()).not.toContain('·')
-    expect(wrapper.find('.note').exists()).toBe(false)
+    expect(wrapper.find('[data-role="note"]').exists()).toBe(false)
   })
 
   it('AC8 pendingCount가 있으면 검수 대기 안내를, 목록이 비면 빈 상태를 보여 준다', async () => {

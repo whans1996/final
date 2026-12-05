@@ -316,11 +316,13 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
 
     await form(wrapper).trigger('submit')
     await flushPromises()
-    expect(wrapper.find('[data-error="endDate"]').text()).toBe('기간은 최대 30일입니다.')
+    expect(wrapper.find('[data-field="endDate"] [data-error]').text()).toBe(
+      '기간은 최대 30일입니다.',
+    )
 
     await form(wrapper).trigger('submit')
     await flushPromises()
-    expect(wrapper.find('[data-error="endDate"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="endDate"] [data-error]').exists()).toBe(false)
     expect(wrapper.find('[data-error="challenge-form"]').text()).toBe(
       '이 분석에는 이미 예정되거나 진행 중인 팀 목표가 있습니다.',
     )
@@ -353,5 +355,96 @@ describe('TeamUnderstandingView SC-24 팀 목표 (F-20c AC12·AC13)', () => {
     const { wrapper } = await mountAs(9)
 
     expect(wrapper.find('h1').text()).toBe('spring-realworld-proj')
+  })
+})
+
+describe('TeamUnderstandingView 공개 수준 (WP-1 AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamChallenges.mockResolvedValue([])
+  })
+
+  it('AC14 다른 멤버가 SUMMARY·HIDDEN이면 점수 칸에 "합계만 공개"·"비공개"를 보이고, 본인 행은 그대로다', async () => {
+    const base = understanding()
+    teamsApi.fetchTeamUnderstanding.mockResolvedValue(
+      understanding({
+        members: [
+          { ...base.members[0], shareLevel: 'SUMMARY' },
+          {
+            userId: 9,
+            nickname: 'newbie',
+            role: 'MEMBER',
+            shareLevel: 'SUMMARY',
+            lastAttempt: null,
+            modules: [],
+          },
+          {
+            userId: 10,
+            nickname: 'quiet',
+            role: 'MEMBER',
+            shareLevel: 'HIDDEN',
+            lastAttempt: null,
+            modules: [],
+          },
+          {
+            userId: 11,
+            nickname: 'open',
+            role: 'MEMBER',
+            shareLevel: 'DETAIL',
+            lastAttempt: null,
+            modules: [],
+          },
+        ],
+      }),
+    )
+    const mounted = await mountAt(TeamUnderstandingView, '/teams/12/analyses/42', {
+      beforeNavigate: () =>
+        useAuthStore().setSession({
+          accessToken: 'access-1',
+          user: { id: 3, nickname: 'vibecoder', level: 'JUNIOR', role: 'USER' },
+        }),
+    })
+    await flushPromises()
+    const rows = mounted.wrapper.findAll('[data-member-row]')
+
+    expect(rows[0].text()).toContain('2/4')
+    expect(rows[0].find('[data-cell="restricted"]').exists()).toBe(false)
+    expect(rows[1].find('[data-cell="restricted"]').text()).toBe('합계만 공개')
+    expect(rows[1].text()).not.toContain('아직 풀지 않음')
+    expect(rows[2].find('[data-cell="restricted"]').text()).toBe('비공개')
+    expect(rows[3].find('[data-cell="restricted"]').exists()).toBe(false)
+    expect(rows[3].text()).toContain('아직 풀지 않음')
+  })
+
+  it('AC13 HIDDEN인 본인만 풀어 합계가 0이어도 본인 행은 표에 보인다', async () => {
+    const base = understanding()
+    teamsApi.fetchTeamUnderstanding.mockResolvedValue(
+      understanding({
+        solvedMemberCount: 0,
+        members: [
+          { ...base.members[0], shareLevel: 'HIDDEN' },
+          {
+            userId: 9,
+            nickname: 'newbie',
+            role: 'MEMBER',
+            shareLevel: 'DETAIL',
+            lastAttempt: null,
+            modules: [],
+          },
+        ],
+      }),
+    )
+    const mounted = await mountAt(TeamUnderstandingView, '/teams/12/analyses/42', {
+      beforeNavigate: () =>
+        useAuthStore().setSession({
+          accessToken: 'access-1',
+          user: { id: 3, nickname: 'vibecoder', level: 'JUNIOR', role: 'USER' },
+        }),
+    })
+    await flushPromises()
+    const rows = mounted.wrapper.findAll('[data-member-row]')
+
+    expect(mounted.wrapper.text()).not.toContain('아직 이 분석의 퀴즈를 푼 팀원이 없습니다.')
+    expect(rows[0].text()).toContain('2/4')
   })
 })

@@ -9,6 +9,9 @@ export default mergeConfig(
       environment: 'jsdom',
       exclude: [...configDefaults.exclude, 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
+      // 기본 5초는 같은 PC에서 다른 검증(BE·하네스·다른 worktree의 pre-push)이 함께 돌 때 셸·헤더를 마운트하는 테스트가
+      // 넘었다 (12-03 dh-home 5건, #278·#343). 멈춘 테스트를 잡는 용도라 느린 PC 기준으로 늘린다.
+      testTimeout: 15_000,
       deps: {
         optimizer: {
           client: {

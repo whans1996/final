@@ -8,7 +8,7 @@
 // 사용법: node scripts/doctor.mjs   (❌가 있으면 종료 코드 1)
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROTECTED_BRANCHES, ROOT, currentBranch, git, isGitRepo, localPcId, nowFileOf, nowRelPath, ownerKey, readText } from './lib/common.mjs';
+import { MY_LANE, PROTECTED_BRANCHES, ROOT, currentBranch, git, isGitRepo, localPcId, nowFileOf, nowRelPath, ownerKey, readText } from './lib/common.mjs';
 import { REQUIRED_HOOKS, crlfFiles, depsStale, hookModeProblems, settingsHookScripts } from './lib/doctor.mjs';
 import { currentPc, icon, runChecks } from './lib/env-check.mjs';
 import { STALE_MS, isStale } from './lib/lock.mjs';
@@ -70,15 +70,19 @@ if (existsSync(lockPath)) {
 const lock = join(ROOT, 'frontend', 'package-lock.json');
 const installed = join(ROOT, 'frontend', 'node_modules', '.package-lock.json');
 if (existsSync(lock) && existsSync(join(ROOT, 'frontend', 'node_modules'))) {
-  const stale = depsStale(statSync(lock).mtimeMs, existsSync(installed) ? statSync(installed).mtimeMs : null);
-  add(stale ? 'warn' : 'ok', 'FE 의존성 동기화', stale ? 'package-lock.json이 설치 뒤 바뀜 → cd frontend && npm ci' : 'package-lock.json과 설치 일치');
+  // 설치 기록이 없으면 설치가 끝나지 않은 것이다 (#241). 동기화 비교를 건너뛰지 않고 불완전으로 알린다
+  if (!existsSync(installed)) add('warn', 'FE 의존성 동기화', '설치 불완전 (node_modules/.package-lock.json 없음) → cd frontend && npm ci');
+  else {
+    const stale = depsStale(statSync(lock).mtimeMs, statSync(installed).mtimeMs);
+    add(stale ? 'warn' : 'ok', 'FE 의존성 동기화', stale ? 'package-lock.json이 설치 뒤 바뀜 → cd frontend && npm ci' : 'package-lock.json과 설치 일치');
+  }
 }
 
 const key = ownerKey(localPcId());
 if (key) {
-  const now = readText(nowFileOf(key));
+  const now = readText(nowFileOf(key, MY_LANE));
   const head = /^갱신: (\d{4}-\d{2}-\d{2} \d{2}:\d{2}).*?PC: ([\w-]+)/m.exec(now || '');
-  add(now ? 'ok' : 'warn', '내 NOW 파일', now ? `${nowRelPath(key)} (갱신 ${head ? `${head[1]} @${head[2]}` : '줄 없음'})` : `${nowRelPath(key)} 없음`);
+  add(now ? 'ok' : 'warn', '내 NOW 파일', now ? `${nowRelPath(key, MY_LANE)} (갱신 ${head ? `${head[1]} @${head[2]}` : '줄 없음'})` : `${nowRelPath(key, MY_LANE)} 없음`);
 }
 
 const pc = currentPc();

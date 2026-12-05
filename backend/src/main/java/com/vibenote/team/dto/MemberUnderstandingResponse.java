@@ -1,6 +1,7 @@
 package com.vibenote.team.dto;
 
 import com.vibenote.quiz.dto.LastAttemptResponse;
+import com.vibenote.team.ShareLevel;
 import com.vibenote.team.TeamRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -21,6 +22,13 @@ public record MemberUnderstandingResponse(
                         allowableValues = {"OWNER", "MEMBER"},
                         example = "OWNER")
                 TeamRole role,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "이 멤버의 팀 공개 수준 (WP-1 T1). 본인이 아니고 DETAIL이 아니면 개인 값(분석·풀이·레이어)이 비어"
+                                        + " 있다",
+                        example = "DETAIL")
+                ShareLevel shareLevel,
         @Schema(nullable = true, description = "가장 최근 풀이 (안 풀었으면 null)")
                 LastAttemptResponse lastAttempt,
         @Schema(

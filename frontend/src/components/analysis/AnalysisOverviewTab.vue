@@ -1,84 +1,157 @@
 <script setup>
 // SC-07 "개요" 탭 (F-06 AC13): 요약, 기술 스택, 레이어별 역할, 읽는 순서, API 목록.
-// 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다.
+// 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다 (보던 수준 ?level=은 남긴다).
+// 다른 수준을 보고 있으면 요약·레이어 역할·읽는 순서를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게, 빠졌으면 안내를 보인다 (WP-6 AC13·AC14).
+// 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
+// 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
+  /** 수준 전환 store에서 이 분석의 글을 찾을 때 쓴다 (없으면 늘 원래 글) */
+  analysisId: { type: Number, default: null },
 })
 
-const layers = computed(() => sortByLayer(props.overview?.layers ?? []))
-const readingOrder = computed(() => props.overview?.readingOrder ?? [])
+const route = useRoute()
+const levelStore = useAnalysisExplanationsStore()
+const levelView = computed(() => levelStore.overviewView(props.analysisId))
+const leveled = computed(() => (levelView.value.state === 'level' ? levelView.value.item : null))
+const dimmed = computed(() => levelView.value.state === 'pending')
+
+const summary = computed(() => leveled.value?.summary?.text ?? props.overview?.summary)
+const layers = computed(() =>
+  sortByLayer(
+    leveled.value?.layers?.length ? leveled.value.layers : (props.overview?.layers ?? []),
+  ),
+)
+const readingOrder = computed(() =>
+  leveled.value?.readingOrder?.length
+    ? leveled.value.readingOrder
+    : (props.overview?.readingOrder ?? []),
+)
 const apis = computed(() => props.overview?.apis ?? [])
+// 그 수준 개요가 있으면 그 비유(입문만 있음), 원래 수준이면 원래 개요의 비유. 만드는 중·빠짐이면 보이지 않는다
+const metaphor = computed(() => {
+  if (levelView.value.state === 'level') return leveled.value?.metaphor ?? null
+  if (levelView.value.state === 'original') return props.overview?.metaphor ?? null
+  return null
+})
+const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
+
+// 표 칸 공통 모양 (예전 th·td 규칙)
+const CELL = 'border-b border-border p-2 text-left align-top'
 
 function fileLink(fileId) {
-  return { query: { tab: 'files', file: String(fileId) } }
+  const level = typeof route.query.level === 'string' ? { level: route.query.level } : {}
+  return { query: { ...level, tab: 'files', file: String(fileId) } }
 }
 </script>
 
 <template>
-  <div v-if="!overview" class="overview">
-    <p class="hint">개요가 아직 없습니다.</p>
+  <div v-if="!overview" class="flex flex-col gap-6">
+    <p class="text-sm text-text-muted">개요가 아직 없습니다.</p>
   </div>
 
-  <div v-else class="overview">
-    <section data-section="summary">
-      <h2>프로젝트 요약</h2>
-      <p class="summary">{{ overview.summary }}</p>
+  <div v-else class="flex flex-col gap-6">
+    <LevelMissingNote v-if="levelView.state === 'missing'" />
+    <p v-if="dimmed" class="sr-only" data-state="level-pending">
+      이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+    </p>
+    <section data-section="summary" :class="{ 'opacity-60': dimmed }">
+      <h2 class="mb-2 text-base">프로젝트 요약</h2>
+      <ExplanationParagraph
+        :analysis-id="analysisId"
+        target-type="OVERVIEW"
+        :target-id="analysisId"
+        field="summary"
+        :fallback="summary ?? ''"
+        :active="paragraphActive"
+      />
+      <blockquote
+        v-if="metaphor"
+        class="mt-3 border-l-4 border-primary bg-bg py-2 ps-4 pe-3"
+        data-section="metaphor"
+      >
+        <p class="font-semibold">이 프로젝트의 비유: {{ metaphor.theme }}</p>
+        <ul class="mt-1 flex list-none flex-col gap-1 ps-0 text-sm">
+          <li v-for="(m, i) in metaphor.mappings" :key="`${i}-${m.layer}`">
+            <span class="font-semibold">{{ layerLabel(m.layer) }}</span> → {{ m.role }}
+          </li>
+        </ul>
+      </blockquote>
     </section>
 
     <section v-if="overview.techStack?.length" data-section="tech-stack">
-      <h2>기술 스택</h2>
-      <ul class="chips">
-        <li v-for="tech in overview.techStack" :key="tech" class="chip">{{ tech }}</li>
+      <h2 class="mb-2 text-base">기술 스택</h2>
+      <ul class="flex list-none flex-wrap gap-2 ps-0">
+        <li v-for="tech in overview.techStack" :key="tech">
+          <BaseBadge tone="primary">{{ tech }}</BaseBadge>
+        </li>
       </ul>
     </section>
 
-    <section v-if="layers.length" data-section="layers">
-      <h2>레이어별 역할</h2>
-      <ul class="layers">
-        <li v-for="item in layers" :key="item.layer">
-          <span class="layer-label">{{ layerLabel(item.layer) }}</span>
+    <section v-if="layers.length" data-section="layers" :class="{ 'opacity-60': dimmed }">
+      <h2 class="mb-2 text-base">레이어별 역할</h2>
+      <ul class="flex list-none flex-col gap-2 ps-0">
+        <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
+        <li
+          v-for="item in layers"
+          :key="item.layer"
+          class="grid grid-cols-1 min-[481px]:grid-cols-[7em_1fr] min-[481px]:gap-3"
+        >
+          <span class="font-bold">{{ layerLabel(item.layer) }}</span>
           <span>{{ item.role }}</span>
         </li>
       </ul>
     </section>
 
-    <section v-if="readingOrder.length" data-section="reading-order">
-      <h2>이 순서로 읽어 보세요</h2>
-      <ol class="reading">
-        <li v-for="item in readingOrder" :key="item.fileId">
-          <RouterLink :to="fileLink(item.fileId)" class="path"
+    <section
+      v-if="readingOrder.length"
+      data-section="reading-order"
+      :class="{ 'opacity-60': dimmed }"
+    >
+      <h2 class="mb-2 text-base">이 순서로 읽어 보세요</h2>
+      <ol class="flex flex-col gap-2 ps-[1.4em]">
+        <li v-for="item in readingOrder" :key="item.fileId ?? item.path">
+          <RouterLink
+            v-if="item.fileId != null"
+            :to="fileLink(item.fileId)"
+            class="font-mono text-sm wrap-anywhere"
             ><FilePath :path="item.path"
           /></RouterLink>
-          <p class="hint">{{ item.reason }}</p>
+          <FilePath v-else class="font-mono text-sm wrap-anywhere" :path="item.path" />
+          <p class="text-sm text-text-muted">{{ item.reason }}</p>
         </li>
       </ol>
     </section>
 
     <section data-section="apis">
-      <h2>API 목록</h2>
-      <p v-if="!apis.length" class="hint">탐지된 API가 없습니다.</p>
-      <div v-else class="table-wrap">
-        <table>
+      <h2 class="mb-2 text-base">API 목록</h2>
+      <p v-if="!apis.length" class="text-sm text-text-muted">탐지된 API가 없습니다.</p>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th scope="col">메서드</th>
-              <th scope="col">경로</th>
-              <th scope="col">파일</th>
+              <th scope="col" :class="CELL" class="font-semibold text-text-muted">메서드</th>
+              <th scope="col" :class="CELL" class="font-semibold text-text-muted">경로</th>
+              <th scope="col" :class="CELL" class="font-semibold text-text-muted">파일</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="api in apis" :key="`${api.method} ${api.path}`">
-              <td>
+              <td :class="CELL">
                 <MethodBadge :method="api.method" />
               </td>
-              <td class="path">{{ api.path }}</td>
-              <td>
+              <td :class="CELL" class="font-mono wrap-anywhere">{{ api.path }}</td>
+              <td :class="CELL" class="whitespace-nowrap">
                 <!-- F-26b AC13: 선별 밖 파일은 상세가 404라 링크를 걸지 않는다. 값이 없는 옛 개요는 선별로 본다 -->
                 <span v-if="api.fileSelected === false" class="text-text-muted"
                   >설명 대상 아님</span
@@ -98,107 +171,3 @@ function fileLink(fileId) {
     </section>
   </div>
 </template>
-
-<style scoped>
-.overview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-h2 {
-  margin-bottom: var(--space-2);
-  font-size: 1.05em;
-}
-
-.hint {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.summary {
-  white-space: pre-line;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  padding: 2px var(--space-3);
-  border-radius: 999px;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
-  font-size: 0.85em;
-  font-weight: 600;
-}
-
-.layers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-.layers li {
-  display: grid;
-  grid-template-columns: 7em 1fr;
-  gap: var(--space-3);
-}
-
-.layer-label {
-  font-weight: 700;
-}
-
-.reading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-left: 1.4em;
-}
-
-.path {
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 0.9em;
-  overflow-wrap: anywhere;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9em;
-}
-
-th,
-td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: top;
-}
-
-th {
-  color: var(--color-text-muted);
-  font-weight: 600;
-}
-
-td:last-child {
-  white-space: nowrap;
-}
-
-@media (max-width: 480px) {
-  .layers li {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-}
-</style>

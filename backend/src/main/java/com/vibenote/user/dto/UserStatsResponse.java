@@ -7,7 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record UserStatsResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "완료된 분석 수 (삭제한 분석 제외)",
+                        description = "완료된 분석 수 (삭제한 분석 제외. 본인이 아니면 공개 분석만, WP-1 AC21)",
                         example = "3")
                 long analysisCount,
         @Schema(

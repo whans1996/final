@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.vibenote.analysis.concept.ExtractedConcept.NewConcept;
 import com.vibenote.common.IntegrationTestBase;
 import com.vibenote.common.Level;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.user.UserService;
 import com.vibenote.user.dto.SignupRequest;
@@ -44,9 +45,10 @@ class ConceptLinkServiceTest extends IntegrationTestBase {
                 TestProjects.zip(jdbc, userId));
         analysisId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'A.java', 'service', 'class A {}')",
-                analysisId);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'A.java', 'service', SHA2(?, 256))",
+                analysisId,
+                TestBlobs.put(jdbc, "class A {}"));
         fileId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 
@@ -317,9 +319,10 @@ class ConceptLinkServiceTest extends IntegrationTestBase {
                         TestProjects.zip(jdbc, userId));
                 long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
                 jdbc.update(
-                        "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                                + " 'A.java', 'service', 'class A {}')",
-                        id);
+                        "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES"
+                                + " (?, 'A.java', 'service', SHA2(?, 256))",
+                        id,
+                        TestBlobs.put(jdbc, "class A {}"));
                 long file = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
                 targets.add(new long[] {id, file});
             }

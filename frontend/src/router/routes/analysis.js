@@ -22,7 +22,14 @@ export default [
     path: '/analyses/:id(\\d+)',
     name: 'analysis-detail',
     component: () => import('@/views/AnalysisDetailView.vue'),
-    meta: { requiresAuth: true, wide: true },
+    // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
+    meta: { wide: true },
+  },
+  {
+    // 비밀 링크 열기 (WP-1 AC19). 비회원·회원 모두. 링크 {origin}/shared#{토큰}의 조각에서 토큰을 읽는다
+    path: '/shared',
+    name: 'shared-link',
+    component: () => import('@/views/SharedLinkView.vue'),
   },
   {
     // SC-08 퀴즈 풀이 (F-14)
@@ -40,5 +47,15 @@ export default [
       requiresAuth: true,
       nav: { label: '오답 노트', order: 35, show: 'user', group: 'learn', icon: 'NotebookPen' },
     },
+  },
+]
+
+// ── A WP-6 F4 관리자 설명 신고·수준 지표 (/admin 자식) ──
+export const adminChildren = [
+  {
+    path: 'explanation-reports',
+    name: 'admin-explanation-reports',
+    component: () => import('@/views/admin/AdminExplanationReportsView.vue'),
+    meta: { adminNav: { label: '설명 신고·수준 지표', order: 30 } },
   },
 ]

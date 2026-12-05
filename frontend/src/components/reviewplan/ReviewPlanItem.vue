@@ -5,6 +5,8 @@
 // 방금 체크해 DONE이 되면 부모가 pop 키를 주고, 체크 표시와 학습 상태 줄이 한 번 튄다 (U-1c AC7).
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RewardPop from '@/components/reward/RewardPop.vue'
 
@@ -15,6 +17,15 @@ const REASON_LABELS = {
   MANUAL: '직접',
   INTERVIEW: '면접',
   NCS: '능력단위',
+}
+
+/** 사유별 배지 색. 사유마다 다른 색이다 */
+const REASON_TONES = {
+  WRONG: 'danger',
+  WISH: 'warning',
+  MANUAL: 'primary',
+  INTERVIEW: 'info',
+  NCS: 'success',
 }
 
 const props = defineProps({
@@ -38,39 +49,42 @@ const learnState = computed(() => {
 </script>
 
 <template>
-  <li
-    class="plan"
-    :class="{ done: item.status === 'DONE' }"
-    :data-plan-id="item.id"
-    :data-status="item.status"
-  >
-    <div class="row">
+  <li class="list-none" :data-plan-id="item.id" :data-status="item.status">
+    <!-- 640 미만에서는 카드가 체크박스 옆 한 줄을 다 쓰고 사유·삭제가 아랫줄로 간다 -->
+    <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
+    <div class="flex flex-wrap items-center gap-3 min-[481px]:flex-nowrap">
       <RewardPop class="flex-none leading-none" :play="pop">
         <input
           type="checkbox"
-          class="check"
+          class="size-5 flex-none"
           :checked="checked"
           :disabled="busy"
           :aria-label="`${item.concept.name} 복습 완료`"
           @change="emit('toggle', $event.target.checked)"
         />
       </RewardPop>
-      <div class="card">
+      <div
+        class="min-w-0 grow basis-[calc(100%-2rem)] min-[481px]:basis-0"
+        :class="{ 'opacity-55': item.status === 'DONE' }"
+        data-role="plan-card"
+      >
         <ConceptCard :concept="item.concept" />
       </div>
-      <div class="side">
-        <span class="badge" :class="`reason-${item.reason}`" data-reason>
+      <div
+        class="ms-8 flex flex-none items-center gap-2 min-[481px]:ms-0 min-[481px]:flex-col min-[481px]:items-end"
+      >
+        <BaseBadge :tone="REASON_TONES[item.reason] ?? 'neutral'" :data-reason="item.reason">
           {{ REASON_LABELS[item.reason] ?? item.reason }}
-        </span>
-        <button
-          type="button"
-          class="remove"
+        </BaseBadge>
+        <BaseButton
+          variant="secondary"
+          size="sm"
           :disabled="busy"
           data-action="remove"
           @click="emit('remove')"
         >
           삭제
-        </button>
+        </BaseButton>
       </div>
     </div>
     <RewardPop
@@ -88,107 +102,8 @@ const learnState = computed(() => {
         <RouterLink to="/wrong-notes" data-action="item-wrong-notes">오답 노트</RouterLink>
       </template>
     </RewardPop>
-    <p v-if="error" class="form-error" role="alert" data-message="item-error">{{ error }}</p>
+    <p v-if="error" class="mt-1 ms-8 text-sm text-danger" role="alert" data-message="item-error">
+      {{ error }}
+    </p>
   </li>
 </template>
-
-<style scoped>
-.plan {
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.check {
-  flex: none;
-  width: 20px;
-  height: 20px;
-}
-
-.card {
-  flex: 1;
-  min-width: 0;
-}
-
-.side {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
-}
-
-.done .card {
-  opacity: 0.55;
-}
-
-.badge {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius);
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  font-size: 0.8em;
-  white-space: nowrap;
-}
-
-.reason-WRONG {
-  color: var(--color-danger);
-}
-
-.reason-WISH {
-  color: #b45309;
-}
-
-.reason-MANUAL {
-  color: var(--color-primary);
-}
-
-.reason-INTERVIEW {
-  color: var(--color-info);
-}
-
-.reason-NCS {
-  color: var(--color-success);
-}
-
-.remove {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  font-size: 0.85em;
-  cursor: pointer;
-}
-
-.remove:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.form-error {
-  margin: var(--space-1) 0 0 calc(20px + var(--space-3));
-  color: var(--color-danger);
-  font-size: 0.9em;
-}
-
-@media (max-width: 480px) {
-  .row {
-    flex-wrap: wrap;
-  }
-
-  .card {
-    flex-basis: calc(100% - 20px - var(--space-3));
-  }
-
-  .side {
-    flex-direction: row;
-    align-items: center;
-    margin-left: calc(20px + var(--space-3));
-  }
-}
-</style>

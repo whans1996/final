@@ -1,15 +1,18 @@
 // 바뀐 파일에서 검증 영역과 "관련 테스트"를 고른다 (H-1: 커밋 hook은 빠른 검사만, 전체는 pre-push·CI).
 // git·파일 시스템 호출 없이 계산하는 부분이다 (scripts/test/related.test.mjs).
 import { posix } from 'node:path';
-import { OWNER_KEYS, nowRelPath } from './common.mjs';
+import { OWNER_KEYS, nowRelPath, parseNowPath } from './common.mjs';
 
 const HARNESS_RE = /^(scripts|\.claude\/hooks|\.githooks)\/.*\.mjs$/;
 // 하네스가 읽는 문서·설정: 형식이 깨지면 표시·판정이 틀리므로 하네스 영역으로 보고 그 파일을 읽는 테스트를 고른다
 // (로드맵 R-1, HP-4 AC3: NOW 머리말이 깨진 커밋이 커밋 hook·pre-push를 지나 CI에서만 잡혔다 #166, 설정 파일 H-10)
-const NOW_FILES = OWNER_KEYS.map(nowRelPath);
+const NOW_FILES = OWNER_KEYS.map((k) => nowRelPath(k));
+/** 메인 NOW와 레인 NOW(NOW-<key>.<레인>.md, #372). 레인 NOW도 같은 형식 검사(common.test)를 받는다 */
+const isNowFile = (f) => Boolean(parseNowPath(f));
+const NOW_TESTS = ['scripts/test/common.test.mjs'];
 const HARNESS_DATA = {
   'docs/로드맵.md': ['scripts/test/roadmap.test.mjs'],
-  ...Object.fromEntries(NOW_FILES.map((f) => [f, ['scripts/test/common.test.mjs']])),
+  ...Object.fromEntries(NOW_FILES.map((f) => [f, NOW_TESTS])),
   '.claude/settings.json': ['scripts/test/settings.test.mjs'],
   'scripts/lib/pcs.json': ['scripts/test/env-check.test.mjs'],
   '.github/CODEOWNERS': ['scripts/test/codeowners.test.mjs', 'scripts/test/owners.test.mjs'],
@@ -22,7 +25,7 @@ const HARNESS_DATA = {
 };
 /** 하네스 영역에 드는 문서·설정 경로 (verify.mjs가 검증 캐시의 미커밋 변경 검사에 쓴다, Codex 리뷰) */
 export const HARNESS_DATA_FILES = Object.keys(HARNESS_DATA);
-const isHarness = (f) => HARNESS_RE.test(f) || Object.hasOwn(HARNESS_DATA, f);
+const isHarness = (f) => HARNESS_RE.test(f) || Object.hasOwn(HARNESS_DATA, f) || isNowFile(f);
 // 실제 Gemini·Ollama를 부르는 테스트는 `test` 태스크에서 빠진다 (build.gradle 태그 제외). 필터에 넣으면 "No tests found"로 실패한다
 const LIVE_TEST_RE = /LiveTest$/;
 const BE_TEST_DIR = 'backend/src/test/java/';
@@ -128,7 +131,7 @@ export function frontendCodeFiles(files) {
  */
 export function relatedHarnessTests(files, testFiles, readTest) {
   const picked = new Set();
-  for (const f of files) for (const t of Object.hasOwn(HARNESS_DATA, f) ? HARNESS_DATA[f] : []) if (testFiles.includes(t)) picked.add(t);
+  for (const f of files) for (const t of Object.hasOwn(HARNESS_DATA, f) ? HARNESS_DATA[f] : isNowFile(f) ? NOW_TESTS : []) if (testFiles.includes(t)) picked.add(t);
   const changed = files.filter((f) => HARNESS_RE.test(f));
   for (const f of changed) if (testFiles.includes(f)) picked.add(f);
   const names = changed.filter((f) => !testFiles.includes(f)).map((f) => posix.basename(f));
@@ -144,14 +147,33 @@ export function relatedHarnessTests(files, testFiles, readTest) {
  * pre-push에서 돌릴 verify 대상.
  * - tip 커밋이 wip면 건너뛴다 (교대 push, handoff.mjs)
  * - files: 이번 push로 바뀐 파일 중 develop과 내용이 다른 것 (develop을 합쳐 들어온 상대 변경은 상대 PR·CI가 검사했다)
- * - verified[영역] === sha면 같은 커밋을 깨끗한 작업 트리에서 이미 통과했으므로 다시 돌리지 않는다 (verify.mjs가 남김)
+ * - verified[영역]은 그 영역을 깨끗한 작업 트리에서 마지막으로 통과한 커밋이다 (verify.mjs가 남김). 그 커밋이 sha이거나,
+ *   그 커밋 뒤로 바뀐 파일(changedSince)이 모두 어느 영역도 읽지 않는 문서(isInertDoc)면 같은 내용을 통과한 것이라 다시 돌리지 않는다 (#302 A).
+ *   areasOf로 판정하지 않는다: 테스트가 읽는 파일이 영역 규칙보다 넓다 (하네스 테스트가 backend의 ncs JSON·CLAUDE.md를, BE가 data/ncs를 읽음)
+ *   changedSince(from)는 from..sha에서 바뀐 파일(이름 바꾸기는 양쪽 경로), 비교할 수 없으면(커밋이 없음 등) null
+ * - harnessData: 하네스 영역이 하네스가 읽는 문서(로드맵·NOW, HARNESS_DOCS)만으로 걸렸으면 그 파일들. pre-push는 관련 테스트만 돈다 (#302 B).
+ *   설정 파일(settings·pcs.json·CI·CODEOWNERS·verifier.md)은 여러 테스트가 실제 내용을 읽으므로 전체를 돈다
  */
-export function prePushPlan({ tipSubject, files, verified = {}, sha }) {
-  if (/^wip\(/.test(tipSubject || '')) return { skip: 'wip', targets: [], cached: [] };
+export function prePushPlan({ tipSubject, files, verified = {}, sha, changedSince = () => null }) {
+  if (/^wip\(/.test(tipSubject || '')) return { skip: 'wip', targets: [], cached: [], harnessData: [] };
   const areas = areasOf(files);
-  const cached = areas.filter((a) => sha && verified[a] === sha);
-  return { skip: areas.length ? null : 'none', targets: areas.filter((a) => !cached.includes(a)), cached };
+  const unchangedSince = (a) => {
+    if (!verified[a]) return false;
+    if (verified[a] === sha) return true;
+    const changed = changedSince(verified[a]);
+    return Array.isArray(changed) && changed.every(isInertDoc);
+  };
+  const cached = sha ? areas.filter(unchangedSince) : [];
+  const targets = areas.filter((a) => !cached.includes(a));
+  const harnessFiles = files.filter(isHarness);
+  const harnessData = targets.includes('harness') && harnessFiles.every((f) => HARNESS_DOCS.includes(f) || isNowFile(f)) ? harnessFiles : [];
+  return { skip: areas.length ? null : 'none', targets, cached, harnessData };
 }
+
+/** 하네스 영역에 드는 문서 중 그 문서를 읽는 테스트만 돌려도 되는 것: 로드맵·NOW (#302 B) */
+const HARNESS_DOCS = ['docs/로드맵.md', ...NOW_FILES];
+/** 어느 검증 영역(BE·FE·하네스·seed)의 테스트도 읽지 않는 문서: docs/ 아래 md 중 하네스가 읽는 것(로드맵·NOW) 밖 (#302 A) */
+const isInertDoc = (f) => f.startsWith('docs/') && f.endsWith('.md') && !Object.hasOwn(HARNESS_DATA, f) && !isNowFile(f);
 
 /**
  * pre-push stdin 줄([local ref, local sha, remote ref, remote sha]) 중 main·develop으로 가는 것(삭제 포함)의 브랜치 이름.

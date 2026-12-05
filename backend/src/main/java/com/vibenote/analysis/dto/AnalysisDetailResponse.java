@@ -123,13 +123,13 @@ public record AnalysisDetailResponse(
                 Integer baseVersionNumber) {
 
     /**
-     * viewerId가 주인이 아니면 메모를 숨긴다 (F-19 AC9).
+     * viewerId가 주인이 아니면 메모를 숨긴다 (F-19 AC9). 비회원이면 viewerId가 null이다 (WP-1 AC4).
      *
      * @param maxRegenerations 분석당 퀴즈 재생성 상한 ({@code quiz.max-regenerations})
      */
     public static AnalysisDetailResponse from(
-            AnalysisDetail a, long viewerId, int maxRegenerations) {
-        boolean mine = a.getUserId() == viewerId;
+            AnalysisDetail a, Long viewerId, int maxRegenerations) {
+        boolean mine = viewerId != null && viewerId.equals(a.getUserId());
         return new AnalysisDetailResponse(
                 a.getId(),
                 a.getTitle(),

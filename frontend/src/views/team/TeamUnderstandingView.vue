@@ -8,6 +8,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { createTeamChallenge, fetchTeamChallenges, fetchTeamUnderstanding } from '@/api/teams'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import BaseButton from '@/components/common/BaseButton.vue'
 import ModuleUnderstandingBars from '@/components/team/ModuleUnderstandingBars.vue'
 import MemberUnderstandingTable from '@/components/team/MemberUnderstandingTable.vue'
 import TeamChallengeProgress from '@/components/team/TeamChallengeProgress.vue'
@@ -118,64 +119,66 @@ watch(
 </script>
 
 <template>
-  <article class="team-understanding">
+  <article class="flex min-w-0 flex-col gap-6 py-8">
     <RouterLink
       v-if="notFound !== 'team'"
       :to="`/teams/${teamId}`"
-      class="back"
+      class="self-start text-text-muted no-underline"
       data-action="back-to-team"
       >← 팀으로</RouterLink
     >
 
-    <p v-if="loading" class="hint">불러오는 중…</p>
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
 
-    <div v-else-if="notFound === 'team'" class="not-found">
+    <div v-else-if="notFound === 'team'" class="flex flex-wrap items-center gap-3">
       <p>팀을 찾을 수 없습니다.</p>
       <RouterLink to="/teams" data-action="back-to-teams">← 내 팀으로</RouterLink>
     </div>
 
-    <div v-else-if="notFound === 'analysis'" class="not-found">
+    <div v-else-if="notFound === 'analysis'" class="flex flex-wrap items-center gap-3">
       <p>팀에 공유된 분석을 찾을 수 없습니다.</p>
     </div>
 
-    <div v-else-if="loadError" class="load-error">
-      <p class="form-error" role="alert">{{ loadError }}</p>
-      <button type="button" class="secondary" data-action="retry" @click="load">다시 시도</button>
+    <div v-else-if="loadError" class="flex flex-wrap items-center gap-3">
+      <p class="text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" data-action="retry" @click="load">다시 시도</BaseButton>
     </div>
 
     <template v-else-if="data">
-      <header>
-        <h1>{{ data.title || data.projectName }}</h1>
-        <p class="meta">{{ data.sharedBy.nickname }} 님 공유</p>
-        <p class="meta">
+      <header class="flex flex-col items-start gap-1">
+        <h1 class="wrap-anywhere">{{ data.title || data.projectName }}</h1>
+        <p class="text-text-muted">{{ data.sharedBy.nickname }} 님 공유</p>
+        <p class="text-text-muted">
           {{ data.solvedMemberCount }}/{{ data.memberCount }}명 풀이 · 객관식
           {{ data.questionCount }}문항
         </p>
-        <RouterLink
+        <BaseButton
+          class="mt-2"
           :to="{ path: `/analyses/${data.analysisId}/quiz`, query: { team: String(teamId) } }"
-          class="solve"
           data-action="solve"
-          >퀴즈 풀기</RouterLink
         >
+          퀴즈 풀기
+        </BaseButton>
       </header>
 
-      <section class="challenge" data-section="team-challenge">
-        <h2>팀 목표</h2>
-        <div v-if="challengeError" class="load-error">
-          <p class="form-error" role="alert" data-error="team-challenge">{{ challengeError }}</p>
-          <button
-            type="button"
-            class="secondary"
+      <section class="flex min-w-0 flex-col gap-3" data-section="team-challenge">
+        <h2 class="text-lg">팀 목표</h2>
+        <div v-if="challengeError" class="flex flex-wrap items-center gap-3">
+          <p class="text-danger" role="alert" data-error="team-challenge">{{ challengeError }}</p>
+          <BaseButton
+            variant="secondary"
             data-action="retry-team-challenge"
             @click="loadChallenges"
           >
             다시 시도
-          </button>
+          </BaseButton>
         </div>
-        <p v-else-if="challenges === null" class="hint">불러오는 중…</p>
+        <p v-else-if="challenges === null" class="text-text-muted">불러오는 중…</p>
         <template v-else>
           <TeamChallengeProgress v-if="shownChallenge" :challenge="shownChallenge" />
-          <p v-else class="hint" data-role="no-challenge">이 분석에 팀 목표가 없습니다.</p>
+          <p v-else class="text-text-muted" data-role="no-challenge">
+            이 분석에 팀 목표가 없습니다.
+          </p>
           <TeamChallengeForm
             v-if="showForm"
             :busy="creating"
@@ -186,103 +189,27 @@ watch(
         </template>
       </section>
 
-      <section>
-        <h2>모듈별 이해도</h2>
+      <section class="min-w-0">
+        <h2 class="mb-3 text-lg">모듈별 이해도</h2>
         <ModuleUnderstandingBars :modules="data.modules" />
       </section>
 
-      <section>
-        <h2>멤버별</h2>
-        <p v-if="data.solvedMemberCount === 0" class="hint">
+      <section class="min-w-0">
+        <h2 class="mb-3 text-lg">멤버별</h2>
+        <!-- 합계(solvedMemberCount)는 HIDDEN을 빼므로, HIDDEN인 본인만 풀었으면 0이어도 본인 행은 보인다 (WP-1 AC13) -->
+        <p
+          v-if="data.solvedMemberCount === 0 && data.members.every((m) => !m.lastAttempt)"
+          class="text-text-muted"
+        >
           아직 이 분석의 퀴즈를 푼 팀원이 없습니다.
         </p>
-        <MemberUnderstandingTable v-else :modules="data.modules" :members="data.members" />
+        <MemberUnderstandingTable
+          v-else
+          :modules="data.modules"
+          :members="data.members"
+          :me-id="auth.user?.id ?? null"
+        />
       </section>
     </template>
   </article>
 </template>
-
-<style scoped>
-.team-understanding {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  min-width: 0;
-  padding: var(--space-8) 0;
-}
-
-.back {
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-
-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-}
-
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-h2 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.1em;
-}
-
-section {
-  min-width: 0;
-}
-
-.challenge {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.challenge h2 {
-  margin: 0;
-}
-
-.meta,
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.solve {
-  margin-top: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  text-decoration: none;
-}
-
-.not-found,
-.load-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.secondary {
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-</style>

@@ -238,7 +238,7 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
     await createForm(wrapper).find('input[name="name"]').setValue('스프링')
     await createForm(wrapper).trigger('submit')
     await flushPromises()
-    expect(createForm(wrapper).find('[data-error="name"]').text()).toBe(
+    expect(createForm(wrapper).find('[data-field="name"] [data-error]').text()).toBe(
       '팀 이름은 30자 이하로 입력해 주세요.',
     )
 
@@ -247,7 +247,7 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
     expect(createForm(wrapper).find('[data-error="form"]').text()).toBe(
       '더 이상 팀에 속할 수 없습니다. (최대 5개)',
     )
-    expect(createForm(wrapper).find('[data-error="name"]').exists()).toBe(false)
+    expect(createForm(wrapper).find('[data-field="name"] [data-error]').exists()).toBe(false)
     expect(createForm(wrapper).find('input[name="name"]').element.value).toBe('스프링')
 
     await joinForm(wrapper).find('input[name="inviteCode"]').setValue('ZZZZ2222')
@@ -257,5 +257,24 @@ describe('TeamListView 만들기·가입 (F-20a AC13)', () => {
       '유효하지 않은 초대 코드입니다.',
     )
     expect(joinForm(wrapper).find('input[name="inviteCode"]').element.value).toBe('ZZZZ2222')
+  })
+})
+
+describe('TeamListView 가입 안내 (WP-1 AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchMyTeams.mockResolvedValue([])
+  })
+
+  it('AC14 초대 코드 입력란 아래에 팀에 보이는 것과 기본 공개 수준을 안내한다', async () => {
+    const { wrapper } = await mountList()
+
+    const hint = joinForm(wrapper).find('[data-role="share-hint"]')
+    expect(hint.text()).toBe(
+      "팀에 보이는 것: 닉네임·학습 수준·담당 폴더. 퀴즈 결과는 기본 '합계만'(팀 합계에만 들어가고 내 점수는 안 보여요). 팀 상세에서 바꿀 수 있어요",
+    )
+    expect(
+      joinForm(wrapper).find('input[name="inviteCode"]').attributes('aria-describedby'),
+    ).toContain(hint.attributes('id'))
   })
 })

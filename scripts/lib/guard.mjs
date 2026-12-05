@@ -798,6 +798,7 @@ const R = {
   stashDrop: 'git stash drop·clear는 금지입니다. 보관한 변경이 영구 삭제됩니다.',
   ghUnknown: '모르는 gh 하위 명령은 미리 만든 별칭·확장일 수 있어 막습니다. gh alias list로 확인하고 원래 명령(gh pr view …)을 쓰세요.',
   worktreeForce:'git worktree remove --force는 금지입니다. 그 작업 트리의 미커밋 변경이 사라집니다. 사용자에게 확인하세요.',
+  worktreeRemove:'git worktree remove 대신 node scripts/lane.mjs done <레인>을 씁니다 (#372). 레인의 frontend/node_modules는 메인 작업 트리로 이은 링크(junction)라 먼저 떼지 않으면 메인의 의존성까지 지울 수 있고, push·머지 여부도 확인합니다.',
   rmForce: 'git rm -r -f는 금지입니다. 폴더의 미커밋 변경까지 지웁니다. 파일을 하나씩 지정하거나(--cached는 허용) 사용자에게 확인하세요.',
   ghAlias: 'gh 별칭으로 막힌 명령을 숨길 수 있어 막습니다 (import·표준 입력, 하위 명령을 덜 쓴 확장 pr·api·\'pr $1\', 셸 별칭의 gh $N). 확장에 하위 명령까지 모두 쓰세요.',
   addForce: 'git add --force는 금지입니다. .gitignore된 비밀 파일이 커밋될 수 있습니다.',
@@ -881,7 +882,8 @@ function checkGit(args, cwd, ctx) {
     case 'worktree': {
       if (rest[0] !== 'remove') return null;
       const o = options(rest.slice(1));
-      return o.flags.has('-f') || o.flags.has('--force') ? R.worktreeForce : null;
+      // 레인 정리는 lane.mjs done이 링크를 떼고 확인한 뒤 한다 (#372)
+      return o.flags.has('-f') || o.flags.has('--force') ? R.worktreeForce : R.worktreeRemove;
     }
     case 'rm': {
       const o = options(rest, '', ['--pathspec-from-file']);

@@ -61,6 +61,11 @@ public class AuthController {
             responseCode = "409",
             description = "이메일 또는 닉네임 중복 (USER_409, details에 해당 필드)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            headers = @Header(name = "Retry-After", description = "다시 시도할 수 있을 때까지 남은 초"),
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
     public SignupResponse signup(@Valid @RequestBody SignupRequest request) {
@@ -84,6 +89,11 @@ public class AuthController {
             responseCode = "401",
             description = "이메일 없음·비밀번호 불일치·탈퇴 회원 (AUTH_001)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            headers = @Header(name = "Retry-After", description = "다시 시도할 수 있을 때까지 남은 초"),
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/login")
     public LoginResponse login(
             @Valid @RequestBody LoginRequest request, HttpServletResponse response) {
@@ -105,6 +115,11 @@ public class AuthController {
             description =
                     "쿠키 없음·무효·만료·이미 사용·탈퇴 회원 (AUTH_002). 만료·탈퇴면 쿠키를 지우고, 없거나 이미 회전된 토큰이면 다른 탭이 받은 새"
                             + " 쿠키를 지키려고 그대로 둔다",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            headers = @Header(name = "Retry-After", description = "다시 시도할 수 있을 때까지 남은 초"),
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/refresh")
     public LoginResponse refresh(
@@ -130,6 +145,11 @@ public class AuthController {
             responseCode = "204",
             description = "로그아웃 완료",
             headers = @Header(name = "Set-Cookie", description = SET_COOKIE_CLEAR))
+    @ApiResponse(
+            responseCode = "429",
+            description = "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            headers = @Header(name = "Retry-After", description = "다시 시도할 수 있을 때까지 남은 초"),
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(

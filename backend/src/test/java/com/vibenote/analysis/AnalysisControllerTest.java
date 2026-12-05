@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -36,6 +37,14 @@ class AnalysisControllerTest extends AnalysisTestSupport {
 
     /** 파이프라인 시작 여부만 확인한다. 실제 단계는 AnalysisPipelineTest가 run을 직접 불러 검증한다. */
     @MockitoBean AnalysisPipeline pipeline;
+
+    /** WP-2 AC21·AC22: 서비스 LLM 가드. 기본은 열려 있고 AC21·AC22 테스트만 닫는다. */
+    @MockitoBean com.vibenote.llm.LlmBudget llmBudget;
+
+    @org.junit.jupiter.api.BeforeEach
+    void openLlmBudget() {
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
+    }
 
     private static MockMultipartFile file(String name, byte[] content) {
         return new MockMultipartFile("file", name, "application/zip", content);
@@ -609,10 +618,12 @@ class AnalysisControllerTest extends AnalysisTestSupport {
 
     // ───────────── F-28a ─────────────
 
-    /** F-28a AC2·AC6: 시연 계정(설정 이메일, 대소문자 무시)은 6번째 분석도 202이고, 한도 메시지는 그 회원의 한도다. */
+    /** F-28a AC2·AC6, WP-2 AC16: 시연 계정(설정 회원 ID)은 6번째 분석도 202이고, 한도 메시지는 그 회원의 한도다. */
     @Test
     void F28a_AC2_시연_계정은_6번째_분석도_202이고_100회를_넘으면_메시지가_100회다() throws Exception {
-        long demo = createUser("f28aexempt", "JUNIOR");
+        long demo = EXEMPT_USER_IDS[0];
+        jdbc.update(
+                "UPDATE users SET id = ? WHERE id = ?", demo, createUser("f28aexempt", "JUNIOR"));
         for (int i = 0; i < 5; i++) {
             insertAnalysis(demo, "DONE", null, false, "a" + i);
         }
@@ -642,16 +653,18 @@ class AnalysisControllerTest extends AnalysisTestSupport {
                 explaining);
         for (int i = 0; i < 3; i++) {
             jdbc.update(
-                    "INSERT INTO analysis_files (analysis_id, path, layer, content, summary,"
-                            + " selected) VALUES (?, ?, 'service', 'x', ?, TRUE)",
+                    "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, summary,"
+                            + " selected) VALUES (?, ?, 'service', SHA2(?, 256), ?, TRUE)",
                     explaining,
                     "S" + i + ".java",
+                    TestBlobs.put(jdbc, "x"),
                     i == 0 ? "설명" : null);
         }
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content, summary, selected)"
-                        + " VALUES (?, 'U.java', 'other', 'x', '선별 밖', FALSE)",
-                explaining);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, summary,"
+                        + " selected) VALUES (?, 'U.java', 'other', SHA2(?, 256), '선별 밖', FALSE)",
+                explaining,
+                TestBlobs.put(jdbc, "x"));
         long filtering = insertAnalysis(me, "FILTERING", null, false, "filtering");
 
         mockMvc.perform(
@@ -667,5 +680,41 @@ class AnalysisControllerTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.overviewReady").value(false))
                 .andExpect(jsonPath("$.selectedFileCount").value(0))
                 .andExpect(jsonPath("$.explainedFileCount").value(0));
+    }
+
+    // ───────────── WP-2 AC21·AC22 (A7) ─────────────
+
+    @Test
+    void WP2_AC21_비상_스위치나_하루_상한이면_분석_접수를_503_LLM_001로_거절하고_행을_만들지_않는다() throws Exception {
+        long me = createUser("wp2ac21", "JUNIOR");
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        mockMvc.perform(
+                        request(me)
+                                .file(file("todo.zip", sampleZip()))
+                                .part(part("consent", "true")))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"))
+                .andExpect(jsonPath("$.message").value("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM analyses WHERE user_id = ?",
+                                Integer.class,
+                                me))
+                .isZero();
+        verify(pipeline, never()).run(anyLong());
+    }
+
+    @Test
+    void WP2_AC22_사용량_응답의_aiAvailable이_가드를_따른다() throws Exception {
+        long me = createUser("wp2ac22", "JUNIOR");
+        mockMvc.perform(get("/api/users/me/ai-usage").header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.aiAvailable").value(true));
+
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+        mockMvc.perform(get("/api/users/me/ai-usage").header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(jsonPath("$.aiAvailable").value(false));
     }
 }

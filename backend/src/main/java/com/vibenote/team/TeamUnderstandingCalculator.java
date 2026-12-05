@@ -26,8 +26,14 @@ final class TeamUnderstandingCalculator {
 
     private static final String OTHER = "other";
 
-    /** 계산에 필요한 멤버 정보. 순서가 곧 응답 순서다. */
-    record Member(long userId, String nickname, TeamRole role) {}
+    /** 계산에 필요한 멤버 정보. 순서가 곧 응답 순서다. shareLevel은 팀 공개 수준 (WP-1 T1). */
+    record Member(long userId, String nickname, TeamRole role, ShareLevel shareLevel) {
+
+        /** 공개 수준을 따지지 않는 계산 (F-20b 단위 테스트). */
+        Member(long userId, String nickname, TeamRole role) {
+            this(userId, nickname, role, ShareLevel.DETAIL);
+        }
+    }
 
     record Result(
             int solvedMemberCount,
@@ -38,6 +44,18 @@ final class TeamUnderstandingCalculator {
 
     static Result calculate(
             List<QuestionLayer> questions, List<Member> members, List<MemberAnswer> answers) {
+        return calculate(questions, members, answers, null);
+    }
+
+    /**
+     * WP-1 T1 (AC13): {@code viewerId}가 아닌 멤버는 DETAIL일 때만 최근 풀이·레이어별 결과를 준다. 팀 합계(푼 멤버 수, 모듈 정답률)는
+     * 보는 사람과 관계없이 HIDDEN만 뺀다.
+     */
+    static Result calculate(
+            List<QuestionLayer> questions,
+            List<Member> members,
+            List<MemberAnswer> answers,
+            Long viewerId) {
         Map<Long, String> layerOf = new HashMap<>();
         Map<String, Integer> questionCount = new LinkedHashMap<>();
         LAYER_ORDER.forEach(layer -> questionCount.put(layer, 0));
@@ -60,17 +78,26 @@ final class TeamUnderstandingCalculator {
         int solved = 0;
         for (Member member : members) {
             List<MemberAnswer> rows = answersByUser.get(member.userId());
-            if (rows == null) {
+            boolean counts = member.shareLevel().countsInTeam();
+            boolean visible =
+                    member.shareLevel() == ShareLevel.DETAIL
+                            || (viewerId != null && viewerId == member.userId());
+            if (rows == null || !visible) {
                 memberResults.add(
                         new MemberUnderstandingResponse(
                                 member.userId(),
                                 member.nickname(),
                                 member.role(),
+                                member.shareLevel(),
                                 null,
                                 List.of()));
+            }
+            if (rows == null) {
                 continue;
             }
-            solved++;
+            if (counts) {
+                solved++;
+            }
             Map<String, Integer> correct = new HashMap<>();
             for (MemberAnswer a : rows) {
                 if (a.questionId() != null
@@ -84,8 +111,13 @@ final class TeamUnderstandingCalculator {
                 int c = correct.getOrDefault(layer, 0);
                 int t = questionCount.get(layer);
                 modules.add(new MemberModuleResponse(layer, c, t));
-                teamCorrect.merge(layer, c, Integer::sum);
-                teamTotal.merge(layer, t, Integer::sum);
+                if (counts) {
+                    teamCorrect.merge(layer, c, Integer::sum);
+                    teamTotal.merge(layer, t, Integer::sum);
+                }
+            }
+            if (!visible) {
+                continue;
             }
             MemberAnswer first = rows.get(0);
             memberResults.add(
@@ -93,6 +125,7 @@ final class TeamUnderstandingCalculator {
                             member.userId(),
                             member.nickname(),
                             member.role(),
+                            member.shareLevel(),
                             new LastAttemptResponse(
                                     first.attemptId(),
                                     first.score(),

@@ -246,4 +246,31 @@ class InterviewControllerTest extends InterviewTestSupport {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.ownedPaths").value(nullValue()));
     }
+
+    // ── WP-2 AC23 (R24): FAILED 다시 시도 상한, DONE 다시 만들기와 따로 센다 ──
+
+    @Test
+    void WP2_AC23_FAILED_면접_질문은_3번까지_다시_시도하고_4번째는_429_INTERVIEW_003() throws Exception {
+        long userId = createUser("wp2ac23");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long interviewId = insertInterview(analysisId, "FAILED", 2, "LLM_503");
+        jdbc.update("UPDATE analysis_interviews SET retry_count = 2 WHERE id = ?", interviewId);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+
+        jdbc.update(
+                "UPDATE analysis_interviews SET status = 'FAILED', error_code = 'LLM_503' WHERE id"
+                        + " = ?",
+                interviewId);
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_003"));
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT regenerations FROM analysis_interviews WHERE id = ?",
+                                Integer.class,
+                                interviewId))
+                .isEqualTo(2);
+    }
 }

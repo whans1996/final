@@ -15,7 +15,24 @@ class AdminBootstrapTest extends UserTestSupport {
     @Autowired UserMapper userMapper;
 
     private AdminBootstrap bootstrap(String email) {
-        return new AdminBootstrap(new AdminProperties(email), userMapper);
+        return new AdminBootstrap(
+                new AdminProperties(email),
+                userMapper,
+                new org.springframework.mock.env.MockEnvironment());
+    }
+
+    /** WP-2 AC15 (R17): 배포 서버에서는 이메일로 승격하지 않는다. 승격은 deploy/admin.sh promote <회원ID>. */
+    @Test
+    void WP2_AC15_prod면_승격하지_않는다(CapturedOutput output) {
+        long id = createUser("admin-boot@vibe.dev", "adminboot");
+        var prod = new org.springframework.mock.env.MockEnvironment();
+        prod.setActiveProfiles("prod");
+
+        new AdminBootstrap(new AdminProperties("admin-boot@vibe.dev"), userMapper, prod)
+                .onApplicationReady();
+
+        assertThat(column("role", id)).isEqualTo("USER");
+        assertThat(output).doesNotContain("bootstrap-email");
     }
 
     @Test

@@ -5,6 +5,7 @@ import { onMounted, ref } from 'vue'
 import { fetchAnalysisConcepts } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 
@@ -34,31 +35,45 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="concepts-tab">
-    <p v-if="loading" class="hint">개념을 불러오는 중…</p>
+  <div class="flex min-w-0 flex-col gap-4">
+    <p v-if="loading" class="text-text-muted">개념을 불러오는 중…</p>
 
-    <div v-else-if="loadError" class="error-box">
-      <p class="form-error" role="alert">{{ loadError }}</p>
-      <button type="button" class="retry-button" data-action="retry-load" @click="load">
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load">
         다시 시도
-      </button>
+      </BaseButton>
     </div>
 
     <template v-else-if="result">
-      <p v-if="result.pendingCount > 0" class="pending" data-message="pending" role="status">
+      <p
+        v-if="result.pendingCount > 0"
+        class="rounded-sm bg-bg px-4 py-3"
+        data-message="pending"
+        role="status"
+      >
         새 개념 {{ result.pendingCount }}개는 관리자 검수 후 카드로 공개됩니다.
       </p>
       <EmptyState
         v-if="result.items.length === 0"
         message="이 분석에서 연결된 개념 카드가 없습니다."
       />
-      <ul v-else class="list">
-        <li v-for="item in result.items" :key="item.concept.id" class="item" data-concept-item>
+      <ul
+        v-else
+        class="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4 ps-0"
+      >
+        <li
+          v-for="item in result.items"
+          :key="item.concept.id"
+          class="flex min-w-0 flex-col gap-2"
+          data-concept-item
+        >
           <ConceptCard :concept="item.concept" />
+          <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
           <button
             v-if="item.fileId"
             type="button"
-            class="location"
+            class="max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
             data-action="open-file"
             @click="emit('select-file', item.fileId)"
           >
@@ -66,90 +81,11 @@ onMounted(load)
               · {{ item.lineHint }}</span
             >
           </button>
-          <p v-if="item.contextNote" class="note">{{ item.contextNote }}</p>
+          <p v-if="item.contextNote" class="text-sm wrap-anywhere" data-role="note">
+            {{ item.contextNote }}
+          </p>
         </li>
       </ul>
     </template>
   </div>
 </template>
-
-<style scoped>
-.concepts-tab {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.location {
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 0;
-  border: none;
-  color: var(--color-primary);
-  background: none;
-  font: inherit;
-  font-size: 0.9em;
-  text-align: left;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-
-.location:hover {
-  text-decoration: underline;
-}
-
-.note {
-  margin: 0;
-  font-size: 0.9em;
-  overflow-wrap: anywhere;
-}
-
-.pending {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-background);
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-
-.error-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.retry-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-primary);
-  border-radius: var(--radius);
-  color: var(--color-primary);
-  background: var(--color-surface);
-  font: inherit;
-  cursor: pointer;
-}
-</style>

@@ -52,6 +52,11 @@ public interface AnalysisMapper {
             @Param("progress") int progress,
             @Param("now") LocalDateTime now);
 
+    /**
+     * 원문을 file_blobs에 넣는다. 같은 해시가 있으면 그대로 둔다 (WP-2 AC28). {@link #insertFiles}보다 먼저, 같은 트랜잭션에서 부른다.
+     */
+    void insertBlobs(@Param("files") List<AnalysisFile> files);
+
     void insertFiles(@Param("files") List<AnalysisFile> files);
 
     /** 인덱스에 담은 파일 수와 상한으로 버린 파일 수 (F-26a AC2). */
@@ -112,17 +117,41 @@ public interface AnalysisMapper {
     /** PENDING인 파일을 FAILED로 바꾼다 (F-28b AC5). 바꾼 행 수. */
     int failFileExplain(long fileId);
 
-    /** PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. */
-    int failInterruptedFileExplains();
+    /**
+     * PENDING인 요청 시 설명을 모두 FAILED로 바꾼다 (재시작 복구, F-28b AC10). 바꾼 행 수. {@code before}가 있으면 그 시각보다 오래
+     * 멈춘 것만 (WP-2 AC25 감시).
+     */
+    int failInterruptedFileExplains(@Param("before") LocalDateTime before);
 
-    /** 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. */
-    Optional<Analysis> findViewable(@Param("id") long id, @Param("userId") long userId);
+    /**
+     * 볼 수 있는 분석: 미삭제이고 내 것이거나 공개·DONE이고 주인이 ACTIVE (F-19). 아니면 empty. userId가 null(비회원)이면 공개 분석만
+     * (WP-1 AC4). shareTokenHash가 활성(now 기준 만료·취소 안 됨) 비밀 링크와 맞으면 비공개여도 공개 분석과 같은 조건으로 본다 (AC18).
+     */
+    Optional<Analysis> findViewable(
+            @Param("id") long id,
+            @Param("userId") Long userId,
+            @Param("shareTokenHash") String shareTokenHash,
+            @Param("now") LocalDateTime now);
+
+    /** WP-1 AC7 공개 전 미리보기의 선별 파일 한 줄. redactedCount는 내용 속 marker 수. */
+    record PreviewFileRow(long id, String path, String layer, int redactedCount) {}
+
+    /** 선별 파일과 각 파일 내용의 marker({@code [REDACTED]}) 수, id 순 (WP-1 AC7). */
+    List<PreviewFileRow> findPreviewFiles(
+            @Param("analysisId") long analysisId, @Param("marker") String marker);
+
+    /** 선별 밖 파일 수 (WP-1 AC7). */
+    int countUnselectedFiles(@Param("analysisId") long analysisId);
 
     /** 진행 화면의 개요 저장 여부·선별·설명 파일 수 (F-28a AC7). 권한은 호출자가 먼저 확인한다. */
     AnalysisStatusCounts findStatusCounts(@Param("id") long id);
 
     /** 볼 수 있는 분석 + overview + 파일 수 (F-06 AC9) + 주인 닉네임 (F-19 AC9). */
-    Optional<AnalysisDetail> findViewableDetail(@Param("id") long id, @Param("userId") long userId);
+    Optional<AnalysisDetail> findViewableDetail(
+            @Param("id") long id,
+            @Param("userId") Long userId,
+            @Param("shareTokenHash") String shareTokenHash,
+            @Param("now") LocalDateTime now);
 
     /** 내 미삭제 분석의 제목·메모를 바꾼다 (F-19 AC1). 바꾼 행 수. */
     int updateInfo(
@@ -184,7 +213,13 @@ public interface AnalysisMapper {
 
     void deleteFlows(long analysisId);
 
+    /** 분석 파일이 참조하는 원문 해시 (중복 없음, WP-2 AC29). */
+    List<String> findContentHashes(long analysisId);
+
     void deleteFiles(long analysisId);
+
+    /** 주어진 해시 중 어떤 analysis_files도 참조하지 않는 원문을 지운다 (WP-2 AC29). 지운 행 수. */
+    int deleteOrphanBlobs(@Param("hashes") List<String> hashes);
 
     void updateOverview(@Param("id") long id, @Param("overview") AnalysisOverview overview);
 
@@ -196,9 +231,13 @@ public interface AnalysisMapper {
             @Param("whyThisWay") String whyThisWay,
             @Param("commonMisconception") String commonMisconception);
 
-    /** 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). */
+    /**
+     * 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만
+     * (WP-2 AC25 감시).
+     */
     int failInterrupted(
             @Param("errorCode") String errorCode,
             @Param("errorMessage") String errorMessage,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 }

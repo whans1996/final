@@ -10,6 +10,8 @@ import { fetchAnalyses } from '@/api/analyses'
 import { fetchMyChallenges } from '@/api/challenges'
 import { fetchLearningSummary, fetchNcsProgress } from '@/api/learning'
 import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
+import BaseCard from '@/components/common/BaseCard.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RecommendationList from '@/components/recommendation/RecommendationList.vue'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
@@ -85,73 +87,76 @@ function monthDay(value) {
 function analysisTitle(a) {
   return a.title?.trim() ? a.title : a.projectName
 }
+
+// 절 상자. 안에 끼운 패널(학습 현황·AI 사용량·능력단위 이해도)의 h2도 대시보드 절 제목 크기로 맞춘다
+const PANEL = 'min-w-0 [&_h2]:text-lg'
 </script>
 
 <template>
-  <section class="dashboard">
+  <section class="mx-auto flex max-w-[960px] flex-col gap-4">
     <h1>대시보드</h1>
 
-    <div class="row">
-      <section class="panel" data-section="today">
-        <div class="panel-head">
+    <!-- 이전 전 배치를 지키려고 720px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
+    <div class="grid grid-cols-1 gap-4 min-[721px]:grid-cols-2">
+      <BaseCard as="section" :class="PANEL" data-section="today">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2>{{ todayTitle }}</h2>
           <span class="flex gap-3">
-            <RouterLink to="/wrong-notes" class="more-link" data-action="wrong-notes"
+            <RouterLink to="/wrong-notes" class="text-sm" data-action="wrong-notes"
               >오답 노트</RouterLink
             >
-            <RouterLink to="/review-plans" class="more-link">복습 계획 보기</RouterLink>
+            <RouterLink to="/review-plans" class="text-sm">복습 계획 보기</RouterLink>
           </span>
         </div>
-        <p v-if="today.loading.value" class="hint">불러오는 중…</p>
+        <p v-if="today.loading.value" class="text-text-muted">불러오는 중…</p>
         <div v-else-if="today.error.value">
-          <p class="form-error" role="alert">{{ today.error.value }}</p>
-          <button
-            type="button"
-            class="outline-button"
-            data-action="retry-today"
-            @click="today.load"
-          >
+          <p class="mb-2 text-danger" role="alert">{{ today.error.value }}</p>
+          <BaseButton variant="secondary" size="sm" data-action="retry-today" @click="today.load">
             다시 시도
-          </button>
+          </BaseButton>
         </div>
-        <p v-else-if="todayPlans.length === 0" class="hint">오늘 복습할 카드가 없습니다.</p>
+        <p v-else-if="todayPlans.length === 0" class="text-text-muted">
+          오늘 복습할 카드가 없습니다.
+        </p>
         <template v-else>
-          <ul class="cards">
+          <ul class="m-0 flex list-none flex-col gap-3 p-0">
             <li v-for="item in todayShown" :key="item.id">
               <ConceptCard :concept="item.concept" />
             </li>
           </ul>
-          <p v-if="todayMore > 0" class="hint" data-message="more">외 {{ todayMore }}개</p>
+          <p v-if="todayMore > 0" class="text-text-muted" data-message="more">
+            외 {{ todayMore }}개
+          </p>
         </template>
-      </section>
+      </BaseCard>
 
-      <section class="panel" data-section="recent">
-        <div class="panel-head">
+      <BaseCard as="section" :class="PANEL" data-section="recent">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h2>최근 분석</h2>
-          <RouterLink to="/analyses" class="more-link">전체 보기</RouterLink>
+          <RouterLink to="/analyses" class="text-sm">전체 보기</RouterLink>
         </div>
-        <p v-if="recent.loading.value" class="hint">불러오는 중…</p>
+        <p v-if="recent.loading.value" class="text-text-muted">불러오는 중…</p>
         <div v-else-if="recent.error.value">
-          <p class="form-error" role="alert">{{ recent.error.value }}</p>
-          <button
-            type="button"
-            class="outline-button"
-            data-action="retry-recent"
-            @click="recent.load"
-          >
+          <p class="mb-2 text-danger" role="alert">{{ recent.error.value }}</p>
+          <BaseButton variant="secondary" size="sm" data-action="retry-recent" @click="recent.load">
             다시 시도
-          </button>
+          </BaseButton>
         </div>
-        <div v-else-if="analyses.length === 0" class="empty">
-          <p class="hint">아직 분석한 코드가 없습니다.</p>
-          <RouterLink to="/analyses/new" class="link-button">분석 요청</RouterLink>
+        <div v-else-if="analyses.length === 0" class="flex flex-col items-start gap-3">
+          <p class="text-text-muted">아직 분석한 코드가 없습니다.</p>
+          <BaseButton to="/analyses/new">분석 요청</BaseButton>
         </div>
-        <ul v-else class="analyses">
+        <ul v-else class="m-0 flex list-none flex-col gap-3 p-0">
           <li v-for="a in analyses" :key="a.id">
-            <RouterLink :to="`/analyses/${a.id}`" class="analysis" :data-analysis-id="a.id">
-              <strong class="title">{{ analysisTitle(a) }}</strong>
-              <span class="meta">
-                <span class="status" :data-status="a.status">{{
+            <!-- 줄 전체가 링크인 목록 항목이라 BaseCard 대신 테두리 링크로 그린다 -->
+            <RouterLink
+              :to="`/analyses/${a.id}`"
+              class="flex flex-col gap-1 rounded-sm border border-border p-3 text-text no-underline transition-colors hover:border-primary"
+              :data-analysis-id="a.id"
+            >
+              <strong class="wrap-anywhere">{{ analysisTitle(a) }}</strong>
+              <span class="text-sm text-text-muted">
+                <span :class="{ 'text-danger': a.status === 'FAILED' }" :data-status="a.status">{{
                   STATUS_LABELS[a.status] ?? a.status
                 }}</span>
                 · {{ monthDay(a.createdAt) }}
@@ -159,38 +164,36 @@ function analysisTitle(a) {
             </RouterLink>
           </li>
         </ul>
-      </section>
+      </BaseCard>
     </div>
 
-    <section class="panel" data-section="challenges">
-      <div class="panel-head">
+    <BaseCard as="section" :class="PANEL" data-section="challenges">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2>참여 중 챌린지</h2>
-        <RouterLink to="/challenges?status=MY" class="more-link" data-action="all-challenges">
+        <RouterLink to="/challenges?status=MY" class="text-sm" data-action="all-challenges">
           전체 보기
         </RouterLink>
       </div>
-      <p v-if="challenges.loading.value" class="hint">불러오는 중…</p>
+      <p v-if="challenges.loading.value" class="text-text-muted">불러오는 중…</p>
       <div v-else-if="challenges.error.value">
-        <p class="form-error" role="alert">{{ challenges.error.value }}</p>
-        <button
-          type="button"
-          class="outline-button"
+        <p class="mb-2 text-danger" role="alert">{{ challenges.error.value }}</p>
+        <BaseButton
+          variant="secondary"
+          size="sm"
           data-action="retry-challenges"
           @click="challenges.load"
         >
           다시 시도
-        </button>
+        </BaseButton>
       </div>
-      <div v-else-if="myChallenges.length === 0" class="empty">
-        <p class="hint">참여 중인 챌린지가 없습니다.</p>
-        <RouterLink to="/challenges" class="link-button" data-action="browse-challenges">
-          챌린지 둘러보기
-        </RouterLink>
+      <div v-else-if="myChallenges.length === 0" class="flex flex-col items-start gap-3">
+        <p class="text-text-muted">참여 중인 챌린지가 없습니다.</p>
+        <BaseButton to="/challenges" data-action="browse-challenges">챌린지 둘러보기</BaseButton>
       </div>
       <MyChallengeList v-else :items="myChallenges" :today="seoulToday" />
-    </section>
+    </BaseCard>
 
-    <section class="panel" data-section="learning">
+    <BaseCard as="section" :class="PANEL" data-section="learning">
       <LearningSummaryPanel
         :summary="learning.data.value"
         :loading="learning.loading.value"
@@ -198,150 +201,23 @@ function analysisTitle(a) {
         :no-analyses="!!recent.data.value && analyses.length === 0"
         @retry="learning.load"
       />
-    </section>
+    </BaseCard>
 
-    <section class="panel" data-section="ai-usage-panel">
+    <BaseCard as="section" :class="PANEL" data-section="ai-usage-panel">
       <AiUsagePanel />
-    </section>
+    </BaseCard>
 
-    <section class="panel" data-section="ncs-progress">
+    <BaseCard as="section" :class="PANEL" data-section="ncs-progress">
       <NcsProgressPanel
         :items="ncsProgress.data.value"
         :loading="ncsProgress.loading.value"
         :error="ncsProgress.error.value"
         @retry="ncsProgress.load"
       />
-    </section>
+    </BaseCard>
 
-    <section class="panel" data-section="recommendations">
+    <BaseCard as="section" :class="PANEL" data-section="recommendations">
       <RecommendationList title="맞춤 추천" :size="5" />
-    </section>
+    </BaseCard>
   </section>
 </template>
-
-<style scoped>
-.dashboard {
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-h1 {
-  margin-bottom: var(--space-4);
-}
-
-.row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-@media (max-width: 720px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.panel {
-  min-width: 0;
-  margin-bottom: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.panel-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.panel h2,
-.panel :deep(h2) {
-  margin: 0;
-  font-size: 1.1em;
-}
-
-.panel :deep(.recommendations h2) {
-  margin-bottom: var(--space-3);
-}
-
-.more-link {
-  font-size: 0.9em;
-}
-
-.cards,
-.analyses {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.analysis {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  color: inherit;
-  text-decoration: none;
-}
-
-.analysis:hover {
-  border-color: var(--color-primary);
-}
-
-.title {
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  color: var(--color-text-muted);
-  font-size: 0.9em;
-}
-
-.status[data-status='FAILED'] {
-  color: var(--color-danger);
-}
-
-.hint {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.form-error {
-  margin: 0 0 var(--space-2);
-  color: var(--color-danger);
-}
-
-.outline-button {
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.link-button {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  text-decoration: none;
-}
-</style>

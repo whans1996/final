@@ -4,13 +4,16 @@ import { exec } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { join } from 'node:path';
-import { ROOT, git, isGitRepo, isWin, ownerKey, readText } from './common.mjs';
+import { ROOT, SHARED_HARNESS_DIR, git, isGitRepo, isWin, ownerKey, readText } from './common.mjs';
 import { envFileCheck } from './env-file.mjs';
 import { EVAL_FETCH_EXCLUDE, evalBlockedFor, evalFetchExcluded } from './protect.mjs';
 
-const HARNESS_DIR = join(ROOT, '.harness');
+// PC 등록·전체 점검은 PC에 하나다: 메인 작업 트리의 .harness에 둔다 (worktree 레인 세션도 같은 것을 본다, #372)
+const HARNESS_DIR = SHARED_HARNESS_DIR;
 export const PC_FILE = join(HARNESS_DIR, 'pc.json');
 export const ENV_CHECK_FILE = join(HARNESS_DIR, 'env-check.json');
+/** 이 작업 트리에만 있는 옛 등록 (lane 지원 전에 worktree에서 setup을 돌린 경우) */
+const TREE_PC_FILE = join(ROOT, '.harness', 'pc.json');
 
 function readJson(path) {
   try {
@@ -35,7 +38,7 @@ export function loadPcs() {
  * hostnameChanged: 등록할 때와 hostname이 다르다 (폴더째 복사했거나 다른 PC의 .harness를 가져옴)
  */
 export function currentPc() {
-  const local = readJson(PC_FILE);
+  const local = readJson(PC_FILE) ?? readJson(TREE_PC_FILE);
   const pcs = loadPcs();
   if (!local?.id || !pcs[local.id]) return { id: null, hostname: hostname() };
   return { id: local.id, ...pcs[local.id], hostname: hostname(), hostnameChanged: !!local.hostname && local.hostname !== hostname() };
@@ -94,6 +97,24 @@ export function gitUserRow({ name, email, github }) {
 export function gitBareRow(bareValue) {
   if (String(bareValue).trim() !== 'true') return null;
   return { status: 'fail', detail: 'core.bare=true → git config core.bare false (다른 작업 공간의 테스트가 바꿨을 수 있다, #319. 저장소 user.name도 확인)' };
+}
+
+/**
+ * FE 의존성 설치 상태 (#241). 폴더만 보면 설치가 중간에 끊긴 경우(패키지 몇 개만, .bin·vite 없음)를 ✅로 보인다.
+ * npm이 설치를 끝내야 쓰는 `node_modules/.package-lock.json`과 build가 부르는 vite(패키지·.bin 실행 파일)를 본다.
+ */
+export function feDepsRow(feDir) {
+  const nm = join(feDir, 'node_modules');
+  const row = (status, detail) => ({ status, item: 'FE 의존성', detail });
+  if (!existsSync(nm)) return row('warn', '없음 → cd frontend && npm ci');
+  const missing = [
+    !existsSync(join(nm, '.package-lock.json')) && '.package-lock.json',
+    !existsSync(join(nm, 'vite', 'package.json')) && 'vite',
+    !['vite', 'vite.cmd'].some((b) => existsSync(join(nm, '.bin', b))) && '.bin/vite',
+  ].filter(Boolean);
+  return missing.length
+    ? row('warn', `설치 불완전 (${missing.join('·')} 없음) → cd frontend && npm ci`)
+    : row('ok', 'frontend/node_modules 설치됨');
 }
 
 /**
@@ -173,8 +194,8 @@ export async function runChecks({ fast = false } = {}) {
   // 로컬 파일 (존재만 본다. .env 내용은 읽지 않는다)
   const envRow = envFileCheck();
   add(envRow.status, envRow.item, envRow.detail);
-  const nm = existsSync(join(ROOT, 'frontend', 'node_modules'));
-  add(nm ? 'ok' : 'warn', 'FE 의존성', nm ? 'frontend/node_modules 있음' : '없음 → cd frontend && npm ci');
+  const fe = feDepsRow(join(ROOT, 'frontend'));
+  add(fe.status, fe.item, fe.detail);
 
   // GitHub CLI — 활성 계정이 등록부의 이 PC 계정과 같은지
   const gh = await ghP;

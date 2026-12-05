@@ -2,6 +2,7 @@ package com.vibenote.analysis.flow;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.common.exception.BusinessException;
@@ -102,7 +103,15 @@ public class FlowService {
         LocalDateTime now = now();
         List<Long> started = new ArrayList<>();
         for (AnalysisFlow flow : retried) {
-            flowMapper.resetFailed(flow.getId(), now);
+            // WP-2 AC23: 다시 시도 상한이면 이 요청 전체를 거절한다 (트랜잭션이라 앞서 바꾼 흐름도 되돌아간다)
+            if (flowMapper.resetFailed(flow.getId(), properties.maxRetries(), now) != 1) {
+                throw new BusinessException(
+                        ErrorCode.ANALYSIS_019,
+                        ErrorCode.ANALYSIS_019
+                                .message()
+                                .replace("{limit}", String.valueOf(properties.maxRetries())),
+                        null);
+            }
             started.add(flow.getId());
         }
         for (String key : created) {
@@ -119,7 +128,13 @@ public class FlowService {
     /** 볼 수 있는 분석(내 것 또는 공개·완료된 남의 것, F-19)의 흐름 전체 (AC10). 분석이 진행 중이어도 조회는 된다. */
     @Transactional(readOnly = true)
     public List<FlowResponse> list(long userId, long analysisId) {
-        analysisService.checkViewable(userId, analysisId);
+        return list(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET (WP-1 AC4). */
+    @Transactional(readOnly = true)
+    public List<FlowResponse> list(AnalysisViewer viewer, long analysisId) {
+        analysisService.checkViewable(viewer, analysisId);
         return responses(analysisId);
     }
 
@@ -149,14 +164,21 @@ public class FlowService {
     /** PENDING 흐름을 모두 FAILED·ANALYSIS_500으로 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
     @Transactional
     public int failInterrupted() {
-        return flowMapper.failAllPending(ErrorCode.ANALYSIS_500.name(), now());
+        return failInterrupted(null);
+    }
+
+    /** 그 시각보다 오래 멈춘 것만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code null}이면 모두. */
+    @Transactional
+    public int failInterrupted(LocalDateTime before) {
+        return flowMapper.failAllPending(ErrorCode.ANALYSIS_500.name(), now(), before);
     }
 
     private List<FlowResponse> responses(long analysisId) {
         return flowMapper.findByAnalysis(analysisId).stream().map(FlowResponse::from).toList();
     }
 
-    static String key(ApiEndpoint api) {
+    /** 흐름 endpoint 문자열 ({@code "{METHOD} {path}"}). 수준 전환(WP-6)도 같은 규칙으로 API를 찾는다. */
+    public static String key(ApiEndpoint api) {
         return api.method() + " " + api.path();
     }
 

@@ -65,6 +65,6 @@ describe('ChallengeProgressBar (F-25 AC12·AC13)', () => {
     expect(wrapper.text()).toContain('3 / 10회')
     expect(bar.attributes('aria-valuenow')).toBe('3')
     expect(bar.attributes('aria-valuemax')).toBe('10')
-    expect(wrapper.find('.fill').attributes('style')).toContain('width: 30%')
+    expect(wrapper.find('[data-fill]').attributes('style')).toContain('width: 30%')
   })
 })

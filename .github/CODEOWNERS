@@ -10,6 +10,12 @@
 # ── 공통 (둘 다) ─────────────────────────────────────────
 /backend/build.gradle*                       @whans1996 @JoonseobKim
 /backend/settings.gradle*                    @whans1996 @JoonseobKim
+# 배포 구성 (WP-2, A가 만들고 B도 배포 프로필·compose를 쓴다)
+/deploy/                                     @whans1996 @JoonseobKim
+/backend/Dockerfile                          @whans1996 @JoonseobKim
+/backend/.dockerignore                       @whans1996 @JoonseobKim
+/frontend/Dockerfile                         @whans1996 @JoonseobKim
+/frontend/.dockerignore                      @whans1996 @JoonseobKim
 /backend/src/main/resources/application*.yml @whans1996 @JoonseobKim
 /backend/src/main/resources/db/              @whans1996 @JoonseobKim
 /backend/src/main/java/com/vibenote/VibeNoteApplication.java @whans1996 @JoonseobKim
@@ -99,6 +105,12 @@
 /backend/src/main/resources/ncs/             @whans1996
 /backend/src/main/resources/llm-schemas/     @whans1996
 /frontend/src/api/**/analyses.*              @whans1996
+/frontend/src/api/**/shareToken.*            @whans1996
+/frontend/src/api/**/analysisExplanations.*  @whans1996
+/frontend/src/api/**/adminExplanationReports.* @whans1996
+/frontend/src/utils/**/explanationParagraphs.* @whans1996
+# 수준 전환 store (WP-6). stores/는 공통이지만 이 파일은 분석 상세 전용
+/frontend/src/stores/**/analysisExplanations.* @whans1996
 /frontend/src/api/**/quizzes.*               @whans1996
 /frontend/src/api/**/reviewPlans.*           @whans1996
 /frontend/src/api/**/recommendations.*       @whans1996
@@ -112,6 +124,7 @@
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996
+/frontend/src/views/**/SharedLinkView.*      @whans1996
 /frontend/src/components/analysis/           @whans1996
 /frontend/src/views/**/QuizView.*            @whans1996
 /frontend/src/views/**/WrongNoteView.*       @whans1996
@@ -149,6 +162,7 @@
 /frontend/src/stores/aiUsage.*                @whans1996
 /frontend/src/stores/__tests__/aiUsage.*      @whans1996
 /frontend/src/components/usage/              @whans1996
+/frontend/src/utils/**/aiUsageText.*         @whans1996
 /frontend/src/utils/**/analysisSteps.*        @whans1996
 /frontend/src/router/routes/project.js       @whans1996
 # 팀(F-20a~c, T-1a 팀 프로젝트·담당 폴더 트리 folderTree): 11-26 합의로 B → A (기획서 7.5절)
@@ -210,3 +224,6 @@
 # ── 사람별 NOW (상대 것은 수정 금지, guard-files가 막는다) ──
 /docs/handoff/NOW-dh.md                      @whans1996
 /docs/handoff/NOW-js.md                      @JoonseobKim
+# 동시 세션 레인 NOW (#372, NOW-<key>.<레인>.md)
+/docs/handoff/NOW-dh.*.md                    @whans1996
+/docs/handoff/NOW-js.*.md                    @JoonseobKim

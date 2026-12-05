@@ -18,7 +18,7 @@ reference: https://react.dev/reference/react/useEffect
 - 개발 모드 Strict Mode에서는 첫 setup 전에 setup+cleanup을 한 번 더 실행한다. cleanup이 setup을 정확히 되돌리면 차이가 없다.
 
 ## 주의
-- 외부 시스템과 동기화하는 일이 아니면 Effect가 필요 없을 가능성이 크다. AI 코드에서 props로 계산할 값을 Effect에서 state로 옮기는 패턴을 자주 본다.
+- 외부 시스템과 동기화하는 일이 아니면 Effect가 필요 없을 가능성이 크다. props로 계산할 수 있는 값을 Effect에서 state로 옮기는 코드가 그런 예다.
 - `react-hooks/exhaustive-deps` 린트 경고를 주석으로 끄지 않는다. React가 틀린 의존성으로 동작하게 된다.
 - Effect에서 state를 바꾸고 그 state가 다시 의존성이면 무한 루프가 된다. `setCount(c => c + 1)` 같은 업데이터로 의존성을 없앤다.
 - 데이터를 가져올 때는 cleanup에서 `ignore = true`로 바꿔 늦게 도착한 응답을 버린다. 응답 순서는 보장되지 않는다.
@@ -48,7 +48,7 @@ Vue를 배웠다면 `onMounted`·`onUnmounted`와 `watch`를 합친 것처럼 �
 - 정리 함수(cleanup): setup이 한 일을 되돌리는 함수예요. 연결을 끊거나 타이머를 지워요.
 - 의존성 배열: Effect가 읽는 값의 목록이에요. 이 값이 바뀌면 Effect가 다시 실행돼요.
 
-AI가 만든 코드에서 데이터를 불러오거나 `window`에 이벤트를 다는 곳에서 자주 보게 돼요.
+AI가 만든 코드에서 데이터를 불러오거나 `window`에 이벤트를 다는 곳에서 보게 돼요.
 
 ## body-junior
 

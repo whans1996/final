@@ -15,9 +15,10 @@ public class UserStatsService {
         this.userStatsMapper = userStatsMapper;
     }
 
-    /** 없거나 탈퇴한 회원이면 USER_404. */
-    public UserStatsResponse getStats(long userId) {
+    /** 없거나 탈퇴한 회원이면 USER_404. viewerId가 본인이 아니면(비회원은 null) 분석 수에 공개 분석만 센다 (WP-1 AC21, V3). */
+    public UserStatsResponse getStats(long userId, Long viewerId) {
         userService.getPublicMember(userId);
-        return userStatsMapper.countByUser(userId);
+        boolean self = viewerId != null && viewerId == userId;
+        return userStatsMapper.countByUser(userId, !self);
     }
 }

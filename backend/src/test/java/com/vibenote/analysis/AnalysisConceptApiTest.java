@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -30,10 +31,11 @@ class AnalysisConceptApiTest extends AnalysisTestSupport {
 
     private long insertFile(long analysisId, String path) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?,"
-                        + " 'service', 'class X {}')",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " 'service', SHA2(?, 256))",
                 analysisId,
-                path);
+                path,
+                TestBlobs.put(jdbc, "class X {}"));
         return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
     }
 
@@ -106,14 +108,15 @@ class AnalysisConceptApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.pendingCount").value(0));
     }
 
+    /** WP-1 AC4가 바꿨다: 공개 GET이 되어 토큰 없이 비공개 분석을 요청하면 401이 아니라 404 ANALYSIS_404다. */
     @Test
-    void AC7_토큰이_없으면_401() throws Exception {
+    void AC7_토큰이_없으면_비공개_분석은_404() throws Exception {
         long userId = createUser("f08ac7a", "JUNIOR");
         long id = insertAnalysis(userId, "DONE", null, false, "todo-app");
 
         mockMvc.perform(get("/api/analyses/{id}/concepts", id))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_401"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 
     @Test

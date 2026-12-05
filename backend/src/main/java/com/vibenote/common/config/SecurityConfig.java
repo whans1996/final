@@ -3,6 +3,9 @@ package com.vibenote.common.config;
 import com.vibenote.common.security.JsonAuthenticationEntryPoint;
 import com.vibenote.common.security.JwtAuthenticationFilter;
 import com.vibenote.common.security.JwtTokenProvider;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -14,6 +17,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 /**
  * JWT 기반 무상태 인증. 공개 주소는 {@link #PUBLIC_PATHS}에 모으고, 나머지는 인증이 필요하다.
@@ -34,7 +40,10 @@ public class SecurityConfig {
         "/swagger-ui/**",
         "/swagger-ui.html",
         "/uploads/**",
-        "/error"
+        "/error",
+        // compose healthcheck (WP-2 AC11). 다른 actuator 경로는 노출하지 않고, Caddy가 밖에서 /actuator/*를 404로
+        // 막는다
+        "/actuator/health"
     };
 
     /**
@@ -51,7 +60,16 @@ public class SecurityConfig {
         "/api/users/{id:\\d+}/followers",
         "/api/users/{id:\\d+}/followings",
 
-        // ── ANALYSIS (A F-19 공개 분석) ──
+        // ── ANALYSIS (A F-19 공개 분석, WP-1 B9 비회원 읽기. 서비스가 비회원에게 공개·DONE 분석·선별 파일만 준다) ──
+        "/api/analyses/{id:\\d+}",
+        "/api/analyses/{id:\\d+}/files",
+        "/api/analyses/{id:\\d+}/files/{fileId:\\d+}",
+        "/api/analyses/{id:\\d+}/concepts",
+        "/api/analyses/{id:\\d+}/flows",
+        "/api/analyses/{id:\\d+}/structure",
+        "/api/analyses/{id:\\d+}/levels", // WP-6 수준 상태. POST·DELETE /levels/{level}은 인증 필요
+        "/api/analyses/{id:\\d+}/explanations", // WP-6 수준별 설명
+        "/api/share-links/current", // WP-1 P11 비밀 링크 확인. 토큰은 X-Share-Token 헤더로만 받는다
 
         // ── CONCEPT (B F-09~12) ──
         "/api/concepts",
@@ -73,6 +91,18 @@ public class SecurityConfig {
         "/api/challenges/{id:\\d+}",
         "/api/users/{id:\\d+}/challenges", // 숫자 id만이라 /users/me/challenges는 인증 필요
     };
+
+    /**
+     * 공개 GET 중 토큰을 보냈는데 만료·위조면 비회원으로 내리지 않고 401을 주는 경로: WP-1에서 연 분석 GET (주인이 만료 토큰으로 남 취급을 받지 않게,
+     * PR #374)과 본인·남에 따라 분석 수가 달라지는 프로필 통계 (AC21, PR②). 다른 공개 GET은 지금처럼 비회원으로 처리한다 (#376).
+     */
+    static final String[] REJECT_INVALID_TOKEN_GET_PATHS =
+            Arrays.stream(PUBLIC_GET_PATHS)
+                    .filter(
+                            path ->
+                                    path.startsWith("/api/analyses/")
+                                            || path.equals("/api/users/{id:\\d+}/stats"))
+                    .toArray(String[]::new);
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -98,9 +128,20 @@ public class SecurityConfig {
                 .exceptionHandling(
                         e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(entryPoint))
                 .addFilterBefore(
-                        new JwtAuthenticationFilter(tokenProvider),
+                        new JwtAuthenticationFilter(
+                                tokenProvider,
+                                getMatcher(REJECT_INVALID_TOKEN_GET_PATHS),
+                                entryPoint),
                         UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static RequestMatcher getMatcher(String[] paths) {
+        List<RequestMatcher> matchers = new ArrayList<>();
+        for (String path : paths) {
+            matchers.add(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, path));
+        }
+        return new OrRequestMatcher(matchers);
     }
 
     @Bean

@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { SHARE_TOKEN_HEADER, shareTokenFor } from '@/api/shareToken'
 
 /**
  * 모든 HTTP 호출이 쓰는 Axios 인스턴스. 컴포넌트와 store는 axios를 직접 import하지 않고
@@ -21,6 +22,11 @@ http.interceptors.request.use((config) => {
   const auth = useAuthStore()
   if (auth.accessToken) {
     config.headers.Authorization = `Bearer ${auth.accessToken}`
+  }
+  // 비밀 링크로 연 분석의 GET에만 토큰을 헤더로 붙인다 (WP-1 AC19, 토큰은 주소에 넣지 않는다)
+  const shareToken = shareTokenFor(config)
+  if (shareToken && !config.headers[SHARE_TOKEN_HEADER]) {
+    config.headers[SHARE_TOKEN_HEADER] = shareToken
   }
   return config
 })

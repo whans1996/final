@@ -20,10 +20,11 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
-import { ROOT, WORKLOG_FILE, currentBranch, git, localPcId, nowFileOf, nowRelPath, nowStamp, ownerKey, readText, readWorklog, recordStamp } from './lib/common.mjs';
+import { MY_LANE, ROOT, WORKLOG_FILE, currentBranch, git, localPcId, nowRelPath, nowStamp, ownerKey, readText, readWorklog, recordStamp } from './lib/common.mjs';
 import { AREA_OF } from './lib/issues.mjs';
-import { branchChangedFiles, lastEntryAt, logEntry, replaceNowBody, touchNowHeader, undoMsysPathConv, verifiedLine } from './lib/records.mjs';
+import { branchChangedFiles, laneNowHeader, lastEntryAt, logEntry, replaceNowBody, touchNowHeader, undoMsysPathConv, verifiedLine } from './lib/records.mjs';
 import { areasOf } from './lib/related.mjs';
+import { loadPcs } from './lib/env-check.mjs';
 
 const args = process.argv.slice(2);
 const has = (f) => args.includes(f);
@@ -36,6 +37,16 @@ const pcId = localPcId();
 const author = git(['config', 'user.name']).out || userInfo().username;
 const branch = currentBranch();
 const key = ownerKey(pcId);
+// 이 세션의 NOW: 레인(worktree) 세션이면 NOW-<key>.<레인>.md (#372)
+const nowRel = key ? nowRelPath(key, MY_LANE) : null;
+const nowFile = nowRel ? join(ROOT, nowRel) : null;
+/** 지금 NOW 원문. 레인 NOW가 아직 없으면 레인 머리말로 시작한다 */
+function currentNow() {
+  const text = readText(nowFile);
+  if (text !== null || !MY_LANE) return text || '';
+  const owner = loadPcs()[pcId]?.owner;
+  return `${laneNowHeader({ owner, lane: MY_LANE, mainRel: nowRelPath(key) })}\n`;
+}
 
 function needKey() {
   if (key) return;
@@ -66,16 +77,15 @@ function commitsSinceMyLastEntry() {
 
 if (has('--file') || has('--area')) {
   needKey();
-  console.log(has('--area') ? AREA_OF[key] : nowRelPath(key));
+  console.log(has('--area') ? AREA_OF[key] : nowRel);
 } else if (has('--now')) {
   console.log(nowLine());
 } else if (has('--log')) {
   console.log(`## ${recordStamp({ author, pcId, branch })}`);
 } else if (has('--touch-now')) {
   needKey();
-  const file = nowFileOf(key);
-  writeFileSync(file, touchNowHeader(readText(file) || '', nowLine()), 'utf8');
-  console.log(`📝 ${nowRelPath(key)} ${nowLine()}`);
+  writeFileSync(nowFile, touchNowHeader(currentNow(), nowLine()), 'utf8');
+  console.log(`📝 ${nowRel} ${nowLine()}`);
 } else if (has('--write-now')) {
   needKey();
   const bodyPath = value('--write-now');
@@ -84,14 +94,13 @@ if (has('--file') || has('--area')) {
     console.error(`본문 파일을 읽을 수 없습니다: ${bodyPath || '(없음)'} — node scripts/stamp.mjs --write-now <본문 파일>`);
     process.exit(1);
   }
-  const file = nowFileOf(key);
-  const r = replaceNowBody(readText(file) || '', body, nowLine());
+  const r = replaceNowBody(currentNow(), body, nowLine());
   if (r.error) {
-    console.error(`❌ ${nowRelPath(key)}을 바꾸지 않았습니다: ${r.error}`);
+    console.error(`❌ ${nowRel}을 바꾸지 않았습니다: ${r.error}`);
     process.exit(1);
   }
-  writeFileSync(file, r.text, 'utf8');
-  console.log(`📝 ${nowRelPath(key)} 본문 교체 · ${nowLine()}`);
+  writeFileSync(nowFile, r.text, 'utf8');
+  console.log(`📝 ${nowRel} 본문 교체 · ${nowLine()}`);
   if (r.warning) console.log(`⚠️  ${r.warning}`);
 } else if (has('--append-log')) {
   needKey();
@@ -135,7 +144,7 @@ if (has('--file') || has('--area')) {
   console.log(
     [
       nowLine(),
-      `NOW 파일: ${nowRelPath(key)}`,
+      `NOW 파일: ${nowRel}`,
       `내 마지막 작업로그: ${since || '없음'}`,
       `그 뒤 이 브랜치 커밋 ${commits.length}개:`,
       ...commits.slice(0, 12).map((c) => `  - ${c.subject} (${c.sha.slice(0, 7)})`),

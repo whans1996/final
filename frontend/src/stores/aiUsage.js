@@ -105,5 +105,15 @@ export const useAiUsageStore = defineStore('aiUsage', () => {
     return item(kind)?.remaining === 0
   }
 
-  return { usage, loading, error, load, refresh, item, isExhausted }
+  /** 서비스가 AI 요청을 잠시 멈췄는지 (WP-2 AC22·AC24: 비상 스위치·서비스 전체 하루 상한). 모르면 false. */
+  function isPaused() {
+    return Boolean(usage.value && !expired(usage.value) && usage.value.aiAvailable === false)
+  }
+
+  /** 요청 버튼을 꺼야 하는지: 그 종류를 다 썼거나 AI를 잠시 멈췄다 (WP-2 AC24). */
+  function isBlocked(kind) {
+    return isExhausted(kind) || isPaused()
+  }
+
+  return { usage, loading, error, load, refresh, item, isExhausted, isPaused, isBlocked }
 })

@@ -824,4 +824,42 @@ class AdminConceptApiTest extends IntegrationTestBase {
                                 "$.details.category",
                                 org.hamcrest.Matchers.containsString("react, cs")));
     }
+
+    @Test
+    void AC23_관리자_카드_상세와_목록에_출처_분석의_id_주인_저장소_정보가_없다() throws Exception {
+        // WP-1 AC23 (V6) 회귀: AI 초안이 어느 분석·누구의 저장소에서 나왔는지 관리자 응답에 드러나지 않는다
+        long draft = insertConcept("출처 확인 카드", "DRAFT", "AI");
+        long owner = insertUser("wp1ac23owner");
+        long analysis = insertAnalysis(owner);
+        jdbc.update(
+                "UPDATE analyses SET source_type = 'URL', source_url ="
+                        + " 'https://github.com/wp1ac23/secret-repo', project_name ="
+                        + " 'secret-repo', title = 'secret-title' WHERE id = ?",
+                analysis);
+        link(analysis, draft);
+
+        for (String body :
+                new String[] {
+                    asAdmin(get(ONE, draft))
+                            .andExpect(status().isOk())
+                            .andReturn()
+                            .getResponse()
+                            .getContentAsString(),
+                    asAdmin(get(LIST))
+                            .andExpect(status().isOk())
+                            .andReturn()
+                            .getResponse()
+                            .getContentAsString()
+                }) {
+            assertThat(body)
+                    .doesNotContain("secret-repo")
+                    .doesNotContain("secret-title")
+                    .doesNotContain("wp1ac23owner")
+                    .doesNotContain("\"analysisId\"")
+                    .doesNotContain("\"userId\"")
+                    .doesNotContain("\"ownerId\"")
+                    .doesNotContain("\"sourceUrl\"")
+                    .doesNotContain("\"projectName\"");
+        }
+    }
 }

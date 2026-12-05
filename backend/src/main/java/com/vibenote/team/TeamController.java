@@ -6,6 +6,8 @@ import com.vibenote.team.dto.InviteCodeResponse;
 import com.vibenote.team.dto.JoinTeamRequest;
 import com.vibenote.team.dto.JoinTeamResponse;
 import com.vibenote.team.dto.MyTeamResponse;
+import com.vibenote.team.dto.ShareLevelRequest;
+import com.vibenote.team.dto.ShareLevelResponse;
 import com.vibenote.team.dto.TeamCreatedResponse;
 import com.vibenote.team.dto.TeamDetailResponse;
 import com.vibenote.team.dto.TeamRequest;
@@ -192,6 +194,32 @@ public class TeamController {
     public JoinTeamResponse joinTeam(
             @AuthenticationPrincipal AuthUser user, @Valid @RequestBody JoinTeamRequest request) {
         return teamService.join(user.id(), request.inviteCode());
+    }
+
+    @Operation(
+            summary = "내 팀 공개 수준 바꾸기",
+            description =
+                    "팀원에게 보이는 내 퀴즈 결과 수준을 고른다 (WP-1 T1). DETAIL은 내 점수가 보이고, SUMMARY(기본)는 팀 합계에만"
+                            + " 들어가고, HIDDEN은 합계에서도 빠진다. 닉네임·학습 수준·담당 폴더는 늘 보인다.")
+    @ApiResponse(responseCode = "200", description = "바뀜")
+    @ApiResponse(
+            responseCode = "400",
+            description = "shareLevel 없음·목록 밖 값 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = NOT_FOUND,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PutMapping("/api/teams/{id}/members/me/share-level")
+    public ShareLevelResponse updateMyShareLevel(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody ShareLevelRequest request) {
+        return teamService.updateShareLevel(id, user.id(), request.shareLevel());
     }
 
     @Operation(summary = "팀 탈퇴 (팀원)", description = "내 멤버 행을 지운다. 팀장은 탈퇴할 수 없고 팀을 삭제해야 한다.")

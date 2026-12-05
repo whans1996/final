@@ -22,7 +22,8 @@ const difficultyLabel = computed(
     class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border border-border bg-bg p-4"
     data-attachment="analysis"
   >
-    <template v-if="analysis.viewable">
+    <!-- 볼 수 없으면 id도 오지 않는다 (WP-1 AC22) -->
+    <template v-if="analysis.viewable && analysis.id != null">
       <span class="text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 분석</span>
       <strong>{{ analysis.title || analysis.projectName }}</strong>
       <span v-if="analysis.title && analysis.projectName" class="text-text-muted">{{

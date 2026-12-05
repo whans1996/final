@@ -46,7 +46,7 @@ reference: https://www.typescriptlang.org/docs/handbook/2/everyday-types.html
 - 런타임: 코드가 실제로 실행되는 때예요. 단언은 이때 아무 일도 하지 않아요.
 
 ## 언제 보나요
-AI가 만든 코드에서 `document.getElementById("app") as HTMLDivElement`나 `user!.name`처럼 쓴 곳을 자주 보게 돼요. 빨간 줄(타입 오류)을 빨리 없애려고 붙인 경우도 있으니, 정말 그 타입이 맞는지 한 번 더 확인해요.
+AI가 만든 코드에서 `document.getElementById("app") as HTMLDivElement`나 `user!.name`처럼 쓴 곳을 보게 돼요. 빨간 줄(타입 오류)을 빨리 없애려고 붙인 경우도 있으니, 정말 그 타입이 맞는지 한 번 더 확인해요.
 
 ## body-junior
 

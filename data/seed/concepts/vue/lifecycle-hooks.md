@@ -43,7 +43,7 @@ reference: https://ko.vuejs.org/api/composition-api-lifecycle
 - 콜백: 나중에 불러 달라고 넘겨 두는 함수
 
 ## 언제 보게 되나
-AI가 만든 Vue 코드에서 `onMounted(() => { ... })` 안에서 DOM을 만지거나, `setInterval`을 켜고 `onUnmounted`에서 `clearInterval`로 끄는 모습을 자주 봐요. 짝이 맞는지 꼭 확인해 보세요.
+AI가 만든 Vue 코드에서 `onMounted(() => { ... })` 안에서 DOM을 만지거나, `setInterval`을 켜고 `onUnmounted`에서 `clearInterval`로 끄는 모습을 볼 수 있어요. 짝이 맞는지 꼭 확인해 보세요.
 
 ## body-junior
 

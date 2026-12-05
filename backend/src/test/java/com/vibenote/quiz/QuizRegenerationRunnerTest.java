@@ -11,6 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -60,9 +61,10 @@ class QuizRegenerationRunnerTest extends QuizTestSupport {
                         + " ?",
                 id);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'web/TodoController.java', 'controller', 'class TodoController {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'web/TodoController.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class TodoController {}"));
         return id;
     }
 

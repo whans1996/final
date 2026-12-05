@@ -171,7 +171,7 @@ SET quiz_status = CASE
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과
-- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일). 로그인이 필요한 FAILED·퀴즈 없음 화면은 연결된 Chrome으로 확인 (11-26 Chrome: URL 재실행 8→9·원본 404, ZIP 안내, 1280·375px 넘침·콘솔 에러 없음, 409 QUIZ_409·ANALYSIS_008. 퀴즈 FAILED·GENERATING 화면은 mock이 항상 성공해 Vitest로만 확인)
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일). 로그인이 필요한 FAILED·퀴즈 없음 화면은 연결된 Chrome으로 확인 (11-26 Chrome: URL 재실행 8→9·원본 404, ZIP 안내, 1280·375px 넘침·콘솔 에러 없음, 409 QUIZ_409·ANALYSIS_008. 퀴즈 FAILED·GENERATING 화면은 mock이 항상 성공해 Vitest로만 확인 → 12-04 #226에서 실제 GMS로 FAILED·재생성 실패 복귀·재기동 복구(GENERATING→FAILED)·READY를 화면으로 확인. 6분 상한·남은 0회는 여전히 Vitest만)
 - [x] reviewer 지적 사항 반영 (반드시 수정 1건, 권장 4건 모두 반영)
 - [x] 산출물 반영: 화면 설계서 SC-07(재실행·재생성), ERD `analyses` 두 열, 요구사항 정의서 F-14 행(생성 실패 시 재생성)
 - [x] PR CI 초록 (Codex ✅ 394038c)

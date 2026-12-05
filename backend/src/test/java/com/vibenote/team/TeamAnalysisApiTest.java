@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -85,11 +86,12 @@ class TeamAnalysisApiTest extends TeamTestSupport {
 
     private long insertFile(long analysisId, String layer) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?, ?,"
-                        + " 'code')",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " ?, SHA2(?, 256))",
                 analysisId,
                 "src/" + layer + ".java",
-                layer);
+                layer,
+                TestBlobs.put(jdbc, "code"));
         return lastId();
     }
 
@@ -395,6 +397,8 @@ class TeamAnalysisApiTest extends TeamTestSupport {
                         insertQuestion(quiz, c2),
                         insertQuestion(quiz, null));
         share(team, a, BASE);
+        // WP-1 T1: 기본 SUMMARY면 남의 풀이가 가려지므로 멤버별 표를 보는 예시는 모두 DETAIL로 둔다
+        jdbc.update("UPDATE team_members SET share_level = 'DETAIL' WHERE team_id = ?", team);
         return new Example(team, a, u, v, w, q);
     }
 

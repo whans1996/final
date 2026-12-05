@@ -41,7 +41,21 @@ public record AnalysisOverview(
                                         description =
                                                 "컨트롤러 매핑 어노테이션으로 탐지한 API (path → method 순, 최대"
                                                         + " 50개)"))
-                List<ApiEndpoint> apis) {
+                List<ApiEndpoint> apis,
+        @Schema(
+                        description = "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 주니어·숙련·옛 분석·검증 실패면 null",
+                        nullable = true)
+                Metaphor metaphor) {
+
+    /** 비유가 없는 개요 (주니어·숙련, 옛 분석). */
+    public AnalysisOverview(
+            String summary,
+            List<String> techStack,
+            List<LayerRole> layers,
+            List<ReadingStep> readingOrder,
+            List<ApiEndpoint> apis) {
+        this(summary, techStack, layers, readingOrder, apis, null);
+    }
 
     @Schema(description = "레이어 하나의 역할")
     public record LayerRole(
@@ -83,4 +97,18 @@ public record AnalysisOverview(
                             description = "이 순서로 읽는 이유 (200자 이내)",
                             example = "어떤 API가 있는지 먼저 봅니다.")
                     String reason) {}
+
+    @Schema(description = "프로젝트를 관통하는 비유 하나 (WP-6 F2)")
+    public record Metaphor(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "비유 주제 (30자 이내)",
+                            example = "식당")
+                    String theme,
+            @ArraySchema(
+                            arraySchema =
+                                    @Schema(
+                                            requiredMode = Schema.RequiredMode.REQUIRED,
+                                            description = "레이어 → 비유 속 역할 (1~8개, 역할 60자 이내)"))
+                    List<LayerRole> mappings) {}
 }

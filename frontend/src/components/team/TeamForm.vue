@@ -3,6 +3,8 @@
 // 서버 검증 메시지(details)는 fieldErrors로, 그 밖의 실패 메시지는 formError로 받아 보여 준다.
 import { computed, reactive } from 'vue'
 import { TEAM_DESCRIPTION_MAX, TEAM_NAME_MAX } from '@/api/teams'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FormField from '@/components/common/FormField.vue'
 
 const props = defineProps({
   submitLabel: { type: String, required: true },
@@ -14,6 +16,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['submit', 'cancel'])
+
+const INPUT_CLASS =
+  'w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary'
 
 const form = reactive({
   name: props.initial?.name ?? '',
@@ -29,114 +34,58 @@ function onSubmit() {
 </script>
 
 <template>
-  <form class="team-form" novalidate @submit.prevent="onSubmit">
-    <label class="field">
-      <span>팀 이름</span>
+  <form class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
+    <FormField
+      v-slot="{ id, describedBy, invalid }"
+      label="팀 이름"
+      :error="fieldErrors.name"
+      data-field="name"
+    >
       <input
+        :id="id"
         v-model="form.name"
         name="name"
         type="text"
         :maxlength="TEAM_NAME_MAX"
         placeholder="예: 스프링 스터디"
+        :aria-describedby="describedBy"
+        :aria-invalid="invalid"
+        :class="INPUT_CLASS"
       />
-    </label>
-    <p v-if="fieldErrors.name" class="field-error" data-error="name">{{ fieldErrors.name }}</p>
+    </FormField>
 
-    <label class="field">
-      <span>소개 (선택)</span>
+    <FormField
+      v-slot="{ id, describedBy, invalid }"
+      label="소개 (선택)"
+      :error="fieldErrors.description"
+      data-field="description"
+    >
       <textarea
+        :id="id"
         v-model="form.description"
         name="description"
         rows="3"
         :maxlength="TEAM_DESCRIPTION_MAX"
         placeholder="무엇을 함께 공부하는 팀인지 적어 주세요"
+        :aria-describedby="describedBy"
+        :aria-invalid="invalid"
+        :class="[INPUT_CLASS, 'resize-y']"
       />
-    </label>
-    <p v-if="fieldErrors.description" class="field-error" data-error="description">
-      {{ fieldErrors.description }}
-    </p>
+    </FormField>
 
-    <p v-if="formError" class="form-error" role="alert" data-error="form">{{ formError }}</p>
+    <p v-if="formError" class="text-danger" role="alert" data-error="form">{{ formError }}</p>
 
-    <div class="actions">
-      <button
+    <div class="flex justify-end gap-2">
+      <BaseButton
         v-if="cancelable"
-        type="button"
-        class="secondary"
+        variant="secondary"
         data-action="cancel"
         :disabled="busy"
         @click="emit('cancel')"
       >
         취소
-      </button>
-      <button type="submit" class="primary" :disabled="!canSubmit">{{ submitLabel }}</button>
+      </BaseButton>
+      <BaseButton type="submit" :disabled="!canSubmit">{{ submitLabel }}</BaseButton>
     </div>
   </form>
 </template>
-
-<style scoped>
-.team-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-weight: 600;
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font: inherit;
-  font-weight: normal;
-}
-
-.field textarea {
-  resize: vertical;
-}
-
-.field-error,
-.form-error {
-  margin: 0;
-  color: var(--color-danger);
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.primary,
-.secondary {
-  padding: var(--space-2) var(--space-6);
-  border-radius: var(--radius);
-  font: inherit;
-  cursor: pointer;
-}
-
-.primary {
-  border: none;
-  background: var(--color-primary);
-  color: #fff;
-}
-
-.secondary {
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: inherit;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-</style>

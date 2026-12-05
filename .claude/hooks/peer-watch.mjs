@@ -31,10 +31,12 @@ try {
   const developSha = git(['rev-parse', '-q', '--verify', 'origin/develop']).out || null;
   const now = peer.latestPeerNow(other);
   const curr = {
+    // 세션 시작 hook이 남긴 멘션 PR 기준 시각(#314)은 여기서 바꾸지 않고 그대로 넘긴다
+    mentionsSeenAt: prev?.mentionsSeenAt ?? null,
     checkedAt: Date.now(),
     developSha,
     develop: peer.developChanges(prev?.developSha, developSha),
-    peerNow: now ? { source: now.source, ...peer.nowHeadline(now.text) } : null,
+    peerNow: now ? { source: peer.peerNowSource(now), ...peer.nowHeadline(now.text) } : null,
     // gh가 실패하면 직전 목록을 유지해 다음 확인 때 비교한다
     prs: (budget.has(1500) ? peer.peerPrs(peerPerson?.github, { timeout: budget.timeout(3000, 500) }) : null) ?? prev?.prs ?? null,
   };

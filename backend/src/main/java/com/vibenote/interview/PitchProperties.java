@@ -14,4 +14,5 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record PitchProperties(
         @DefaultValue("2") int maxRegenerations,
         @DefaultValue("2") int minTechChoices,
-        @DefaultValue("6") int maxTechChoices) {}
+        @DefaultValue("6") int maxTechChoices,
+        @DefaultValue("3") int maxRetries) {}

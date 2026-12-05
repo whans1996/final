@@ -396,5 +396,10 @@ FROM (VALUES
 INSERT IGNORE INTO team_members (team_id, user_id, role, joined_at)
 SELECT team_id, user_id, role, joined_at FROM demo_team_member;
 
+-- WP-1 T1: 데모 팀원(가상 계정)은 시연 장면 6을 위해 퀴즈 결과를 자세히 공개한다 (기본은 SUMMARY)
+UPDATE team_members m
+JOIN demo_team_member d ON d.team_id = m.team_id AND d.user_id = m.user_id
+SET m.share_level = 'DETAIL';
+
 DROP TEMPORARY TABLE IF EXISTS demo_user, demo_follow, demo_wish, demo_review, demo_post, demo_comment,
     demo_challenge, demo_participant, demo_team_member;

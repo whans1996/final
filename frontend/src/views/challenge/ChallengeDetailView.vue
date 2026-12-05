@@ -6,6 +6,7 @@ import { useRoute } from 'vue-router'
 import { fetchChallenge } from '@/api/challenges'
 import { errorCode, errorMessage } from '@/api/http'
 import ChallengeJoinPanel from '@/components/challenge/ChallengeJoinPanel.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import {
   goalCriterion,
   goalIcon,
@@ -31,6 +32,10 @@ const dDay = computed(() => {
   if (c?.status === 'UPCOMING') return dDayLabel(todayInSeoul(), c.startDate)
   return ''
 })
+
+// 상태 배지 색: 예정은 정보, 진행 중은 성공, 종료는 중립
+const STATUS_TONES = { UPCOMING: 'info', ONGOING: 'success' }
+const statusTone = computed(() => STATUS_TONES[challenge.value?.status] ?? 'neutral')
 
 // 늦게 도착한 이전 요청의 응답은 버리고, 화면을 떠나면 진행 중 요청을 무효로 한다
 const latest = useLatestRequest()
@@ -65,48 +70,62 @@ function applyParticipation({ participantCount, participation }) {
 </script>
 
 <template>
-  <section class="challenge">
-    <p v-if="loading" class="hint">불러오는 중…</p>
-    <p v-else-if="notFound" class="hint">챌린지를 찾을 수 없습니다.</p>
-    <p v-else-if="loadError" class="form-error" role="alert">{{ loadError }}</p>
+  <section class="mx-auto flex max-w-[720px] flex-col gap-4 py-8">
+    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <p v-else-if="notFound" class="text-text-muted">챌린지를 찾을 수 없습니다.</p>
+    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="challenge">
-      <img v-if="challenge.imageUrl" class="image" :src="challenge.imageUrl" alt="" />
-      <div v-else class="image placeholder" :data-thumb="challenge.goalType" aria-hidden="true">
+      <img
+        v-if="challenge.imageUrl"
+        class="block aspect-video w-full rounded-sm object-cover"
+        :src="challenge.imageUrl"
+        alt=""
+      />
+      <div
+        v-else
+        class="flex aspect-video w-full items-center justify-center rounded-sm bg-bg text-[4rem]"
+        :data-thumb="challenge.goalType"
+        aria-hidden="true"
+      >
         {{ goalIcon(challenge.goalType) }}
       </div>
 
-      <header class="head">
-        <span class="status" :class="challenge.status.toLowerCase()" data-field="status">{{
+      <header class="flex flex-col items-start gap-2">
+        <BaseBadge :tone="statusTone" data-field="status">{{
           statusLabel(challenge.status)
-        }}</span>
-        <h1>{{ challenge.title }}</h1>
+        }}</BaseBadge>
+        <h1 class="wrap-anywhere">{{ challenge.title }}</h1>
       </header>
 
-      <dl class="facts">
-        <div>
-          <dt>기간</dt>
-          <dd>
+      <dl class="flex flex-col gap-2">
+        <div class="flex gap-4">
+          <dt class="w-12 shrink-0 text-text-muted">기간</dt>
+          <dd class="flex flex-wrap gap-2">
             <span data-field="period">{{
               periodLabel(challenge.startDate, challenge.endDate)
             }}</span>
-            <span v-if="dDay" class="dday" data-field="dday">{{ dDay }}</span>
+            <span v-if="dDay" class="font-bold text-primary" data-field="dday">{{ dDay }}</span>
           </dd>
         </div>
-        <div>
-          <dt>목표</dt>
-          <dd data-field="goal">{{ goalLabel(challenge.goalType, challenge.goalValue) }}</dd>
+        <div class="flex gap-4">
+          <dt class="w-12 shrink-0 text-text-muted">목표</dt>
+          <dd class="flex flex-wrap gap-2" data-field="goal">
+            {{ goalLabel(challenge.goalType, challenge.goalValue) }}
+          </dd>
           <dd
             v-if="goalCriterion(challenge.goalType)"
-            class="text-sm text-text-muted"
+            class="flex flex-wrap gap-2 text-sm text-text-muted"
             data-field="goal-criterion"
           >
             {{ goalCriterion(challenge.goalType) }}
           </dd>
         </div>
-        <div>
-          <dt>참여</dt>
-          <dd data-field="participants">참여자 {{ challenge.participantCount }}명</dd>
+        <div class="flex gap-4">
+          <dt class="w-12 shrink-0 text-text-muted">참여</dt>
+          <dd class="flex flex-wrap gap-2" data-field="participants">
+            참여자 {{ challenge.participantCount }}명
+          </dd>
         </div>
       </dl>
 
@@ -115,113 +134,10 @@ function applyParticipation({ participantCount, participation }) {
       <!-- pre-wrap이라 템플릿 줄바꿈이 보이지 않게 v-text로 넣는다 -->
       <p
         v-if="challenge.description"
-        class="description"
+        class="border-t border-border pt-4 whitespace-pre-wrap wrap-anywhere"
         data-field="description"
         v-text="challenge.description"
       />
     </template>
   </section>
 </template>
-
-<style scoped>
-.challenge {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 720px;
-  margin: 0 auto;
-  padding: var(--space-8) 0;
-}
-
-.image {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: var(--radius);
-  object-fit: cover;
-}
-
-.placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-background);
-  font-size: 4em;
-}
-
-.head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.status {
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  font-size: 0.85em;
-  background: var(--color-background);
-  color: var(--color-text-muted);
-}
-
-.status.upcoming {
-  color: #1e40af;
-  background: #dbeafe;
-}
-
-.status.ongoing {
-  color: #047857;
-  background: #d1fae5;
-}
-
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.facts div {
-  display: flex;
-  gap: var(--space-4);
-}
-
-.facts dt {
-  flex-shrink: 0;
-  width: 3em;
-  color: var(--color-text-muted);
-}
-
-.facts dd {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.dday {
-  color: var(--color-primary);
-  font-weight: 700;
-}
-
-.description {
-  margin: 0;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-border);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.hint {
-  color: var(--color-text-muted);
-}
-
-.form-error {
-  color: var(--color-danger);
-}
-</style>

@@ -17,7 +17,7 @@ reference: https://docs.oracle.com/en/java/javase/17/text-blocks/index.html
 - var: `var list = new ArrayList<String>();`처럼 오른쪽에서 타입이 분명할 때 쓴다. 지역 변수에만 쓸 수 있다.
 
 ## AI 코드에서 보이는 모습
-테스트의 기대 JSON, LLM 프롬프트 템플릿, 긴 SQL 문자열에 텍스트 블록이 자주 쓰인다.
+테스트의 기대 JSON, LLM 프롬프트 템플릿, 긴 SQL 문자열에서 텍스트 블록을 볼 수 있다.
 
 ## 주의
 - var는 타입이 사라지는 것이 아니라 컴파일 시점에 정해진다. 오른쪽만 봐서 타입이 안 보이면(`var result = service.process();`) 읽는 사람이 헷갈리므로 쓰지 않는다.

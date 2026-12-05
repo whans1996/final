@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class InterviewPromptsTest {
 
     static final InterviewProperties PROPS =
-            new InterviewProperties(24000, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+            new InterviewProperties(24000, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
 
     static AnalysisFile file(
             long id, String path, String layer, Integer importance, String content) {
@@ -152,7 +152,7 @@ class InterviewPromptsTest {
                 (maxFileChars, visible) -> {
                     InterviewProperties props =
                             new InterviewProperties(
-                                    24000, maxFileChars, 6000, 3000, 20, 5, 12, 2, 3);
+                                    24000, maxFileChars, 6000, 3000, 20, 5, 12, 2, 3, 3);
                     InterviewPrompts.Input input =
                             InterviewPrompts.input(
                                     null,
@@ -199,7 +199,8 @@ class InterviewPromptsTest {
 
     @Test
     void AC2_첫_파일은_상한을_넘어도_넣는다() {
-        InterviewProperties tiny = new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2, 3);
+        InterviewProperties tiny =
+                new InterviewProperties(100, 4000, 6000, 3000, 20, 5, 12, 2, 3, 3);
 
         InterviewPrompts.Input input =
                 InterviewPrompts.input(

@@ -1,6 +1,7 @@
 package com.vibenote.analysis.concept;
 
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.concept.AnalysisConceptMapper.LinkRow;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.ConceptStatus;
@@ -31,8 +32,8 @@ public class AnalysisConceptService {
 
     /** 공개 카드만 위치와 함께, 검수 대기 초안은 수만. 볼 수 있는 분석(F-19)이 아니면 ANALYSIS_404. */
     @Transactional(readOnly = true)
-    public AnalysisConceptsResponse getConcepts(long userId, long analysisId) {
-        analysisService.checkViewable(userId, analysisId);
+    public AnalysisConceptsResponse getConcepts(AnalysisViewer viewer, long analysisId) {
+        analysisService.checkViewable(viewer, analysisId);
         List<LinkRow> links = mapper.findByAnalysis(analysisId);
         Map<Long, ConceptSummaryResponse> published =
                 conceptQueryService

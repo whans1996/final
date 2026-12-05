@@ -2,6 +2,7 @@
 // SC-23 "분석 공유" (F-20b AC11, T-1a AC17 #201). 내 분석 중 DONE이고 이 팀에 아직 공유하지 않은 것을 골라 공유한다.
 // 내 분석을 50개씩 불러오고 더 있으면 "더 보기"로 붙인다. 퀴즈가 없는 분석(hasQuiz false)은 이유와 함께 고를 수 없다.
 // 서버도 TEAM_009로 막는다 (고르기 목록 아래 message, 선택 유지).
+// 고르기 상자가 공유 확인 단계라 "공유" 버튼 위에 팀원에게 보이는 것(퀴즈 문항·코드 조각, 비공개여도)을 알린다 (WP-1 AC23, V5).
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalyses } from '@/api/analyses'
@@ -22,6 +23,8 @@ const emit = defineEmits(['shared'])
 
 const PAGE_SIZE = 50
 const NO_QUIZ = '퀴즈가 없어 공유할 수 없어요'
+const SHARE_NOTICE =
+  '이 분석의 퀴즈 문항(코드 조각 포함)이 팀원에게 보여요. 비공개 분석이어도 공유돼요.'
 
 const open = ref(false)
 const analyses = ref(null)
@@ -129,6 +132,13 @@ async function share() {
         >
           공유할 수 있는 완료된 분석이 없습니다.
           <RouterLink to="/analyses/new">분석 요청하기</RouterLink>
+        </p>
+        <p
+          v-if="candidates.length > 0"
+          class="m-0 text-sm text-warning"
+          data-message="share-notice"
+        >
+          {{ SHARE_NOTICE }}
         </p>
         <div v-if="candidates.length > 0" class="flex flex-wrap items-center gap-2">
           <select

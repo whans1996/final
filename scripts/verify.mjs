@@ -4,6 +4,7 @@
 //
 // 사용법: node scripts/verify.mjs [be|fe|harness|seed|all] [--fix] [--staged]
 //        node scripts/verify.mjs be --tests <패턴> [--tests <패턴>…]
+//        node scripts/verify.mjs harness --tests scripts/test/<이름>.test.mjs [--tests …]  (pre-push가 하네스 데이터 문서만 바뀐 push에 쓴다, #302)
 //   be       backend: (spotlessCheck | --fix면 spotlessApply) → test (시드 예제 검사 제외)
 //   fe       frontend: lint → test:unit/test (--run) → build
 //   harness  scripts/test 단위 테스트
@@ -11,10 +12,11 @@
 //   all      be·fe·seed (기본값)
 //   --staged 커밋 hook용 빠른 검사 (H-1): 스테이징된 파일의 영역만, 포맷·린트와 관련 테스트만 돈다
 //            (scripts/lib/related.mjs). 빌드와 전체 테스트는 pre-push·CI가 한다
-//   --tests  BE 테스트 일부만 gradle `test --tests <패턴>`으로 돈다 (H-9, be 전용). verifier가 gradlew를 직접 불러 잠금을 우회하지 않게 한다
+//   --tests  be: BE 테스트 일부만 gradle `test --tests <패턴>`으로 돈다 (H-9). verifier가 gradlew를 직접 불러 잠금을 우회하지 않게 한다
+//            harness: scripts/test/*.test.mjs 파일만 돈다 (#302, pre-push가 로드맵·NOW만 바뀐 push에 쓴다)
 // BE 단계는 .harness/gradle.lock으로 직렬화한다 (같은 PC에서 Gradle 동시 실행 방지).
 // --staged·--fix·--tests 없이 통과하고, 그 영역에 커밋 안 된 변경이 없고, 검증하는 동안 HEAD가 그대로면
-// .harness/verified.json에 HEAD를 남긴다 (pre-push가 같은 커밋을 다시 돌리지 않게, #133).
+// .harness/verified.json에 HEAD를 남긴다 (pre-push가 같은 커밋, 또는 그 뒤로 어느 영역도 읽지 않는 문서만 바뀐 커밋을 다시 돌리지 않게, #133·#302).
 // 종료 코드: 0 = 모두 통과 또는 건너뜀, 1 = 실패, 2 = 사용법 오류
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -215,6 +217,8 @@ function verifyFrontendStaged(dir) {
 function verifyHarness() {
   const testFiles = listFiles(join(ROOT, 'scripts', 'test'), /\.test\.mjs$/);
   if (!testFiles.length) return skip('harness', 'scripts/test 없음');
+  // harness --tests: pre-push가 하네스 데이터 문서만 바뀐 push에서 관련 테스트만 돈다 (#302)
+  if (testFilters.length) return void run('harness', `관련 테스트 ${testFilters.length}개`, `node --test ${testFilters.join(' ')}`, ROOT);
   if (!staged) return void run('harness', 'test', `node --test "scripts/test/*.test.mjs"`, ROOT);
   const picked = relatedHarnessTests(stagedFiles, testFiles, (p) => readFileSync(join(ROOT, p), 'utf8'));
   if (!picked.length) return skip('harness', '관련 단위 테스트 없음 (전체는 pre-push)');

@@ -290,4 +290,36 @@ class FlowGeneratorTest extends FlowTestSupport {
         assertThat(requests()).isEmpty();
         assertThat(flowRow(flowId).get("status")).isEqualTo("FAILED");
     }
+
+    // ───────────── WP-6 F2 비유 (AC16) ─────────────
+
+    @Test
+    void AC16_입문_흐름_프롬프트에_개요의_비유를_넣는다() {
+        long userId = createUser("gen-metaphor");
+        long analysisId = analysis(userId, "DONE", "BEGINNER", List.of("POST /api/todos"));
+        jdbc.update(
+                "UPDATE analyses SET overview = JSON_SET(overview, '$.metaphor', CAST(? AS JSON))"
+                        + " WHERE id = ?",
+                "{\"theme\":\"식당\",\"mappings\":[{\"layer\":\"controller\",\"role\":\"주문을"
+                        + " 받는 직원\"}]}",
+                analysisId);
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt())
+                .contains("식당 — controller: 주문을 받는 직원")
+                .contains("새 비유를 만들지 않는다");
+    }
+
+    @Test
+    void AC16_비유가_없는_옛_분석이면_없음을_넣는다() {
+        long userId = createUser("gen-nometaphor");
+        long analysisId = analysis(userId, "DONE", "BEGINNER", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt()).contains("이 프로젝트의 비유").contains("(없음)");
+    }
 }

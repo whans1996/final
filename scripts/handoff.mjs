@@ -4,12 +4,16 @@
 //   2) 내 NOW 파일(docs/handoff/NOW-<dh|js>.md)의 "갱신:" 줄만 지금 값으로 바꾼다 (본문은 그대로. 다음 세션의 PC 전환 판정용)
 //   3) 변경을 wip(F-xx) 커밋 (wip는 테스트 게이트 예외). 추적 중인 파일과 작업 폴더의 새 파일만 넣는다
 //   4) 원격에 push
+//   5) 이 PC의 가드·토큰 지표를 지표 이슈에 올린다 (#181, weekly.mjs --record. 실패해도 인계는 끝난 것으로 본다)
 //
 // 사용법: node scripts/handoff.mjs [-m "메모"] [--no-push]
+import { spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import {
   PROTECTED_BRANCHES,
+  MY_LANE,
+  ROOT,
   WORKLOG_FILE,
   currentBranch,
   featureIdFrom,
@@ -69,9 +73,9 @@ const tracked = git(['diff', '--name-only', 'HEAD']).out.split('\n').filter(Bool
 const secret = [...newFiles, ...tracked].find((f) => SECRET_FILE.test(f));
 if (secret) die(`비밀 파일로 보이는 ${secret} 이(가) 커밋 대상에 있어 중단했습니다. .gitignore를 확인하세요.`);
 
-const nowFile = key ? nowFileOf(key) : null;
+const nowFile = key ? nowFileOf(key, MY_LANE) : null;
 const nowMd = (nowFile && readText(nowFile)) || '';
-const nowName = key ? nowRelPath(key) : 'NOW 파일';
+const nowName = key ? nowRelPath(key, MY_LANE) : 'NOW 파일';
 const next = mdSection(nowMd, '바로 다음 할 일') || `(${nowName}에 없음)`;
 const blocked = mdSection(nowMd, '막힌 점') || '없음';
 
@@ -149,4 +153,6 @@ if (!remote.length) {
 const p = git(['push', '-u', remote.includes('origin') ? 'origin' : remote[0], branch], { timeout: 60_000 });
 if (!p.ok) die(`push 실패 (커밋은 로컬에 남아 있음):\n${p.err}`);
 console.log(`🚀 push 완료: ${branch}`);
+const rec = spawnSync(process.execPath, ['scripts/weekly.mjs', '--record'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, timeout: 60_000 });
+console.log((rec.stdout || '').trim() || '⚠️ 지표 기록을 올리지 못했습니다 (node scripts/weekly.mjs --record로 다시)');
 console.log(`\n이어받을 때(내 다른 PC 또는 상대): "git switch ${branch} && git pull" 후 Claude Code에서 /pickup`);

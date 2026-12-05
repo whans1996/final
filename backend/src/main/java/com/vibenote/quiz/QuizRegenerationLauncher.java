@@ -1,7 +1,7 @@
 package com.vibenote.quiz;
 
-import com.vibenote.analysis.AnalysisExecutorConfig;
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.QuickExecutorConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -12,7 +12,8 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * 재생성 요청이 커밋된 뒤 분석 실행기에 넘긴다 (L-1a AC5, AnalysisPipelineLauncher와 같은 패턴). 큐가 차서 거절되면 FAILED (AC6).
+ * 재생성 요청이 커밋된 뒤 짧은 작업 실행기({@code quickExecutor}, WP-2 AC27에서 분석 실행기에서 옮김)에 넘긴다 (L-1a AC5,
+ * AnalysisPipelineLauncher와 같은 패턴). 큐가 차서 거절되면 FAILED (AC6).
  */
 @Component
 class QuizRegenerationLauncher {
@@ -26,7 +27,7 @@ class QuizRegenerationLauncher {
     QuizRegenerationLauncher(
             QuizRegenerationRunner runner,
             AnalysisService analysisService,
-            @Qualifier(AnalysisExecutorConfig.EXECUTOR) TaskExecutor executor) {
+            @Qualifier(QuickExecutorConfig.EXECUTOR) TaskExecutor executor) {
         this.runner = runner;
         this.analysisService = analysisService;
         this.executor = executor;
@@ -38,7 +39,7 @@ class QuizRegenerationLauncher {
         try {
             executor.execute(() -> runner.run(id));
         } catch (TaskRejectedException e) {
-            log.warn("분석 실행기가 가득 차 분석 {}의 퀴즈 재생성을 시작하지 못함", id);
+            log.warn("짧은 작업 실행기가 가득 차 분석 {}의 퀴즈 재생성을 시작하지 못함", id);
             analysisService.failQuizRegeneration(id);
         }
     }

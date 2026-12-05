@@ -23,6 +23,7 @@ vi.mock('@/api/teams', async (importOriginal) => {
     fetchTeamProjects: vi.fn(),
     createTeamProject: vi.fn(),
     deleteTeamProject: vi.fn(),
+    updateShareLevel: vi.fn(),
   }
 })
 
@@ -696,5 +697,64 @@ describe('TeamDetailView SC-23 팀 목표 (F-20c AC11)', () => {
     teamsApi.fetchTeam.mockResolvedValue(team(asMember))
     const member = await mountDetail()
     expect(member.wrapper.find('[data-action="delete-challenge"]').exists()).toBe(false)
+  })
+})
+
+describe('TeamDetailView 내 공개 범위 (WP-1 AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamAnalyses.mockResolvedValue([])
+    teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
+  })
+
+  const radios = (wrapper) => wrapper.findAll('[data-section="share-level"] input[type="radio"]')
+
+  it('AC14 라디오 3개(자세히·합계만·숨김)가 각 뜻을 한 줄로 보이고 지금 값이 골라져 있다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
+    const { wrapper } = await mountDetail()
+
+    const options = wrapper.findAll('[data-share-level]')
+    expect(options.map((o) => o.attributes('data-share-level'))).toEqual([
+      'DETAIL',
+      'SUMMARY',
+      'HIDDEN',
+    ])
+    expect(options[0].text()).toContain('자세히')
+    expect(options[0].find('[data-role="desc"]').text()).not.toBe('')
+    expect(options[1].text()).toContain('합계만')
+    expect(options[1].find('[data-role="desc"]').text()).toContain('내 점수는 안 보여요')
+    expect(options[2].text()).toContain('숨김')
+    expect(options[2].find('[data-role="desc"]').text()).toContain('합계에서도 빠져요')
+    expect(radios(wrapper).map((r) => r.element.checked)).toEqual([false, true, false])
+  })
+
+  it('AC14 다른 값을 고르면 PUT하고 저장 결과를 알린다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
+    teamsApi.updateShareLevel.mockResolvedValue({ shareLevel: 'DETAIL' })
+    const { wrapper } = await mountDetail()
+
+    await radios(wrapper)[0].setValue(true)
+    await flushPromises()
+
+    expect(teamsApi.updateShareLevel).toHaveBeenCalledWith(12, 'DETAIL')
+    expect(wrapper.find('[data-role="share-level-status"]').text()).toBe(
+      "내 공개 범위를 '자세히'로 저장했어요.",
+    )
+    expect(radios(wrapper)[0].element.checked).toBe(true)
+  })
+
+  it('AC14 저장이 실패하면 이전 값으로 되돌리고 서버 메시지를 보여 준다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
+    teamsApi.updateShareLevel.mockRejectedValue(
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+    )
+    const { wrapper } = await mountDetail()
+
+    await radios(wrapper)[2].setValue(true)
+    await flushPromises()
+
+    expect(radios(wrapper).map((r) => r.element.checked)).toEqual([false, true, false])
+    expect(wrapper.find('[data-error="share-level"]').text()).toBe('팀을 찾을 수 없습니다.')
   })
 })
