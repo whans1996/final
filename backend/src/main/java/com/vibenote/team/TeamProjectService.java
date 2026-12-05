@@ -5,6 +5,8 @@ import com.vibenote.analysis.fetch.RepositoryUrl;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.job.JobTeamService;
+import com.vibenote.job.dto.TeamJobResponse;
 import com.vibenote.team.TeamProjectUnderstandingCalculator.Member;
 import com.vibenote.team.TeamProjectUnderstandingCalculator.Result;
 import com.vibenote.team.domain.BaseAnalysis;
@@ -13,6 +15,7 @@ import com.vibenote.team.domain.Ownership;
 import com.vibenote.team.domain.QuestionFile;
 import com.vibenote.team.domain.QuestionNcsUnit;
 import com.vibenote.team.domain.Team;
+import com.vibenote.team.domain.TeamMember;
 import com.vibenote.team.domain.TeamProject;
 import com.vibenote.team.dto.CreateTeamProjectRequest;
 import com.vibenote.team.dto.OwnershipResponse;
@@ -20,6 +23,7 @@ import com.vibenote.team.dto.TeamProjectCreatedResponse;
 import com.vibenote.team.dto.TeamProjectCreatorResponse;
 import com.vibenote.team.dto.TeamProjectDetailResponse;
 import com.vibenote.team.dto.TeamProjectMeResponse;
+import com.vibenote.team.dto.TeamProjectMemberResponse;
 import com.vibenote.team.dto.TeamProjectParticipationResponse;
 import com.vibenote.team.dto.TeamProjectSummaryResponse;
 import com.vibenote.team.dto.UpdateOwnershipRequest;
@@ -51,16 +55,19 @@ public class TeamProjectService {
     private final TeamMapper teamMapper;
     private final TeamProjectMapper teamProjectMapper;
     private final UserService userService;
+    private final JobTeamService jobTeamService;
     private final Clock clock;
 
     public TeamProjectService(
             TeamMapper teamMapper,
             TeamProjectMapper teamProjectMapper,
             UserService userService,
+            JobTeamService jobTeamService,
             Clock clock) {
         this.teamMapper = teamMapper;
         this.teamProjectMapper = teamProjectMapper;
         this.userService = userService;
+        this.jobTeamService = jobTeamService;
         this.clock = clock;
     }
 
@@ -122,8 +129,9 @@ public class TeamProjectService {
         requireRole(teamMapper.findById(teamId), teamId, userId);
         TeamProject project = requireProject(teamId, teamProjectId);
 
+        List<TeamMember> teamMembers = teamMapper.findMembers(teamId);
         List<Member> members =
-                teamMapper.findMembers(teamId).stream()
+                teamMembers.stream()
                         .map(
                                 m ->
                                         new Member(
@@ -166,6 +174,31 @@ public class TeamProjectService {
                         questionNcsUnits,
                         userId);
         BaseAnalysis mine = baseByUser.get(userId);
+
+        // WP-8 AC14·AC15: 직무 분포는 팀 합계와 같이 HIDDEN만 빼고, 멤버 행의 희망 직무는 본인·DETAIL만 보인다
+        Map<Long, TeamMember> memberById = new HashMap<>();
+        teamMembers.forEach(m -> memberById.put(m.getUserId(), m));
+        List<TeamMember> counted =
+                teamMembers.stream().filter(m -> m.getShareLevel().countsInTeam()).toList();
+        List<TeamJobResponse> jobs =
+                jobTeamService.distribution(
+                        counted.stream().map(TeamMember::getDesiredJob).toList(),
+                        counted.stream()
+                                .map(m -> baseByUser.get(m.getUserId()))
+                                .filter(java.util.Objects::nonNull)
+                                .map(BaseAnalysis::getAnalysisId)
+                                .toList());
+        List<TeamProjectMemberResponse> memberRows =
+                result.members().stream()
+                        .map(
+                                row -> {
+                                    TeamMember m = memberById.get(row.userId());
+                                    boolean visible =
+                                            row.userId() == userId
+                                                    || m.getShareLevel() == ShareLevel.DETAIL;
+                                    return row.withDesiredJob(visible ? m.getDesiredJob() : null);
+                                })
+                        .toList();
         return new TeamProjectDetailResponse(
                 project.getId(),
                 project.getName(),
@@ -175,12 +208,13 @@ public class TeamProjectService {
                 result.analyzedMemberCount(),
                 result.solvedMemberCount(),
                 result.modules(),
-                result.members(),
+                memberRows,
                 new TeamProjectMeResponse(
                         userId,
                         mine == null ? null : mine.getAnalysisId(),
                         teamProjectMapper.isParticipating(teamProjectId, userId)),
-                result.ncsUnits());
+                result.ncsUnits(),
+                jobs);
     }
 
     /**

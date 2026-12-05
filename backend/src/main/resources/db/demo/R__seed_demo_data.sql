@@ -401,5 +401,14 @@ UPDATE team_members m
 JOIN demo_team_member d ON d.team_id = m.team_id AND d.user_id = m.user_id
 SET m.share_level = 'DETAIL';
 
+-- WP-8 AC20: 장면 6 팀 화면의 직무 분포가 비지 않게 팀원 희망 직무를 넣는다 (세 직무). 주인공은 비워 두어 시연에서 직접 고른다
+UPDATE users u
+JOIN (VALUES
+    ROW('minjun@example.com',  'SECURITY'),
+    ROW('seoyeon@example.com', 'DB'),
+    ROW('jiho@example.com',    'UI_UX')
+) AS v (email, job) ON v.email = u.email
+SET u.desired_job = v.job;
+
 DROP TEMPORARY TABLE IF EXISTS demo_user, demo_follow, demo_wish, demo_review, demo_post, demo_comment,
     demo_challenge, demo_participant, demo_team_member;

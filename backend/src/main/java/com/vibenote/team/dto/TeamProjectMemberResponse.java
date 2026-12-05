@@ -45,4 +45,37 @@ public record TeamProjectMemberResponse(
         @Schema(description = "담당 폴더 안 파일 문항의 결과. 담당 폴더나 풀이가 없으면 null", nullable = true)
                 CorrectCountResponse mine,
         @Schema(description = "담당 폴더 밖 파일 문항(내가 안 만든 부분)의 결과. 담당 폴더나 풀이가 없으면 null", nullable = true)
-                CorrectCountResponse notMine) {}
+                CorrectCountResponse notMine,
+        @Schema(
+                        description =
+                                "희망 직무 (WP-8). 본인 행과 DETAIL 행만 값이 있고 남의 SUMMARY·HIDDEN 행과 정하지 않은"
+                                        + " 멤버는 null",
+                        example = "DB",
+                        nullable = true,
+                        allowableValues = {
+                            "APP_SW",
+                            "DB",
+                            "SECURITY",
+                            "UI_UX",
+                            "ARCHITECTURE",
+                            "TEST"
+                        })
+                String desiredJob) {
+
+    /** 희망 직무를 채운 사본 (WP-8 AC15). */
+    public TeamProjectMemberResponse withDesiredJob(String job) {
+        return new TeamProjectMemberResponse(
+                userId,
+                nickname,
+                role,
+                shareLevel,
+                analysis,
+                hasQuiz,
+                ownedPaths,
+                lastAttempt,
+                modules,
+                mine,
+                notMine,
+                job);
+    }
+}

@@ -29,6 +29,19 @@ public record MyProfileResponse(
                         example = "BEGINNER")
                 Level level,
         @Schema(
+                        description = "희망 직무 (WP-8). 정하지 않았으면 null",
+                        example = "DB",
+                        nullable = true,
+                        allowableValues = {
+                            "APP_SW",
+                            "DB",
+                            "SECURITY",
+                            "UI_UX",
+                            "ARCHITECTURE",
+                            "TEST"
+                        })
+                String desiredJob,
+        @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "권한",
                         example = "USER",
@@ -47,6 +60,7 @@ public record MyProfileResponse(
                 user.getNickname(),
                 user.getBio(),
                 user.getLevel(),
+                user.getDesiredJob(),
                 user.getRole(),
                 user.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime());
     }

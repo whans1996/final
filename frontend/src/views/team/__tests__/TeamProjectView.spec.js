@@ -436,3 +436,54 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
     expect(cells.map((c) => c.text())).toEqual(['1/2', '1/1'])
   })
 })
+
+describe('TeamProjectView 직무 분포 (WP-8 AC25)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const JOBS = [
+    { code: 'APP_SW', name: '응용SW 개발자', memberCount: 0, conceptCount: 9 },
+    { code: 'DB', name: 'DB 엔지니어', memberCount: 1, conceptCount: 4 },
+    { code: 'SECURITY', name: '보안 엔지니어', memberCount: 0, conceptCount: 0 },
+    { code: 'UI_UX', name: '프론트엔드 개발자', memberCount: 0, conceptCount: 0 },
+    { code: 'ARCHITECTURE', name: 'SW 아키텍트', memberCount: 0, conceptCount: 0 },
+    { code: 'TEST', name: 'QA 엔지니어', memberCount: 0, conceptCount: 0 },
+  ]
+
+  it('AC25 jobs로 "직무 분포" 절을 그리고 멤버 행에 희망 직무 배지(값이 있을 때만)를 붙인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        jobs: JOBS,
+        members: [
+          { ...ME, desiredJob: 'DB' },
+          { ...OTHER, desiredJob: null },
+        ],
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const section = find(wrapper, '[data-section="job-distribution"]')
+    expect(section.text()).toContain('직무 분포')
+    expect(section.findAll('[data-job]')).toHaveLength(6)
+    expect(section.find('[data-job="APP_SW"] [data-role="no-members"]').exists()).toBe(true)
+    const rows = wrapper.findAll('[data-member-row]')
+    expect(rows[0].find('[data-role="desired-job"]').text()).toBe('DB 엔지니어')
+    expect(rows[1].find('[data-role="desired-job"]').exists()).toBe(false)
+  })
+
+  it('AC25 코드 개념이 모두 0이거나 jobs가 없으면 절을 그리지 않는다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({ jobs: JOBS.map((j) => ({ ...j, conceptCount: 0 })) }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+    expect(find(wrapper, '[data-section="job-distribution"]').exists()).toBe(false)
+
+    teamsApi.fetchTeamProject.mockResolvedValue(detail())
+    const second = await mountView()
+    await flushPromises()
+    expect(find(second.wrapper, '[data-section="job-distribution"]').exists()).toBe(false)
+  })
+})

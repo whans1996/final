@@ -33,7 +33,9 @@ import tools.jackson.databind.ObjectMapper;
             "app.signup.invite-required=false",
             // F-28a AC2·WP-2 AC16: 시연 계정 한도 예외(회원 ID). 자동 증가 id가 닿지 않게 멀리 떨어진 큰 값을 쓰고,
             // 테스트는 가입한 회원의 id를 이 값으로 바꾼다 (IntegrationTestBase.EXEMPT_USER_IDS)
-            "ai-limits.exempt-user-ids=2000000001,2010000001,2020000001"
+            "ai-limits.exempt-user-ids=2000000001,2010000001,2020000001",
+            // WP-8 H5: 개발 PC의 ~/.vibenote/.env에 고용24 키가 있어도 테스트는 고용24를 부르지 않는다
+            "app.work24.recruit-auth-key="
         })
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {

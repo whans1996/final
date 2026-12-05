@@ -39,7 +39,8 @@ public interface UserMapper {
             @Param("id") long id,
             @Param("nickname") String nickname,
             @Param("bio") String bio,
-            @Param("level") Level level);
+            @Param("level") Level level,
+            @Param("desiredJob") String desiredJob);
 
     /** 탈퇴 처리: status·withdrawn_at을 채우고 개인정보를 마스킹한다 (F-03 AC6). 활성 회원만 바꾸며 바뀐 행 수를 돌려준다. */
     int withdraw(long id);

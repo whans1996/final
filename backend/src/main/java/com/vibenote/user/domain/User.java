@@ -16,6 +16,8 @@ public class User {
     private String nickname;
     private String bio;
     private Level level;
+    // WP-8 H1 희망 직무 JobRole 코드. 없으면 null
+    private String desiredJob;
     private String role;
     private String status;
     private LocalDateTime createdAt;
@@ -86,6 +88,14 @@ public class User {
 
     public void setLevel(Level level) {
         this.level = level;
+    }
+
+    public String getDesiredJob() {
+        return desiredJob;
+    }
+
+    public void setDesiredJob(String desiredJob) {
+        this.desiredJob = desiredJob;
     }
 
     public String getRole() {

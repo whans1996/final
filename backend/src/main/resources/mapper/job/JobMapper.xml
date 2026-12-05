@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  WP-8 직무 (docs/specs/WP-8-job.md). 학습함·읽음·오답 노트는 L-1c conceptStates(LearningMapper.xml)를 그대로 쓴다.
+  카드 수는 모두 공개(PUBLISHED) 카드만 센다 (K-2b 2절).
+-->
+<mapper namespace="com.vibenote.job.JobMapper">
+
+    <resultMap id="subClassCount" type="com.vibenote.job.domain.SubClassCount">
+        <constructor>
+            <arg column="sub_class" javaType="java.lang.String"/>
+            <arg column="unit_count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="countUnitsBySubClass" resultMap="subClassCount">
+        SELECT sub_class, COUNT(*) AS unit_count FROM ncs_units GROUP BY sub_class
+    </select>
+
+    <resultMap id="station" type="com.vibenote.job.domain.StationRow">
+        <constructor>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="level" javaType="_int"/>
+            <arg column="sub_class" javaType="java.lang.String"/>
+            <arg column="concept_count" javaType="_long"/>
+            <arg column="met_count" javaType="_long"/>
+            <arg column="learned_count" javaType="_long"/>
+            <arg column="read_count" javaType="_long"/>
+            <arg column="wrong_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- AC5·AC8: 본선(세분류 전부) + 환승역. 한 카드가 여러 역에 걸리면 역마다 센다 -->
+    <select id="findStations" resultMap="station">
+        SELECT u.code, u.name, u.level, u.sub_class,
+               (SELECT COUNT(*)
+                FROM concept_ncs_units cl
+                JOIN concepts cc ON cc.id = cl.concept_id AND cc.status = 'PUBLISHED'
+                WHERE cl.ncs_code = u.code) AS concept_count,
+               COUNT(m.concept_id) AS met_count,
+               COALESCE(SUM(m.learned), 0) AS learned_count,
+               COALESCE(SUM(m.read_only), 0) AS read_count,
+               COALESCE(SUM(m.wrong_count), 0) AS wrong_count
+        FROM ncs_units u
+        LEFT JOIN (
+            SELECT l.ncs_code, s.concept_id, s.learned, s.read_only, s.wrong_count
+            FROM (<include refid="com.vibenote.learning.LearningMapper.conceptStates"/>) s
+            JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
+            JOIN concept_ncs_units l ON l.concept_id = s.concept_id
+        ) m ON m.ncs_code = u.code
+        WHERE u.sub_class = #{subClass}
+        <if test="related != null and !related.isEmpty()">
+            OR u.code IN
+            <foreach collection="related" item="code" open="(" separator="," close=")">#{code}</foreach>
+        </if>
+        GROUP BY u.code, u.name, u.level, u.sub_class
+    </select>
+
+    <resultMap id="learnedLink" type="com.vibenote.job.domain.LearnedLink">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="learned" javaType="_boolean"/>
+            <arg column="read_only" javaType="_boolean"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="sub_class" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findLearnedLinks" resultMap="learnedLink">
+        SELECT s.concept_id, s.learned, s.read_only, u.code, u.sub_class
+        FROM (<include refid="com.vibenote.learning.LearningMapper.conceptStates"/>) s
+        JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
+        JOIN concept_ncs_units l ON l.concept_id = s.concept_id
+        JOIN ncs_units u ON u.code = l.ncs_code
+    </select>
+
+    <resultMap id="conceptUnitLink" type="com.vibenote.job.domain.ConceptUnitLink">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="sub_class" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- AC12 내 코드: 삭제하지 않은 내 DONE 분석 (L-1c 이어서 학습과 같은 분석 범위) -->
+    <select id="findMyAnalysisConceptLinks" resultMap="conceptUnitLink">
+        SELECT DISTINCT ac.concept_id, u.code, u.name, u.sub_class
+        FROM analyses a
+        JOIN analysis_concepts ac ON ac.analysis_id = a.id
+        JOIN concepts c ON c.id = ac.concept_id AND c.status = 'PUBLISHED'
+        JOIN concept_ncs_units l ON l.concept_id = ac.concept_id
+        JOIN ncs_units u ON u.code = l.ncs_code
+        WHERE a.user_id = #{userId} AND a.status = 'DONE' AND a.deleted_at IS NULL
+    </select>
+
+    <select id="findAnalysisConceptLinks" resultMap="conceptUnitLink">
+        SELECT DISTINCT ac.concept_id, u.code, u.name, u.sub_class
+        FROM analysis_concepts ac
+        JOIN concepts c ON c.id = ac.concept_id AND c.status = 'PUBLISHED'
+        JOIN concept_ncs_units l ON l.concept_id = ac.concept_id
+        JOIN ncs_units u ON u.code = l.ncs_code
+        WHERE ac.analysis_id IN
+        <foreach collection="analysisIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findConceptLinks" resultMap="conceptUnitLink">
+        SELECT l.concept_id, u.code, u.name, u.sub_class
+        FROM concept_ncs_units l
+        JOIN ncs_units u ON u.code = l.ncs_code
+        WHERE l.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY l.concept_id, u.code
+    </select>
+</mapper>

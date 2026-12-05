@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
+import DesiredJobForm from '@/components/job/DesiredJobForm.vue'
 import { fetchMe, updateMe, withdraw } from '@/api/users'
 import { errorDetails, errorMessage } from '@/api/http'
 import { BIO_MAX, LEVELS, validateProfile } from '@/utils/authValidation'
@@ -15,6 +16,7 @@ const router = useRouter()
 const loading = ref(true)
 const loadError = ref('')
 const email = ref('')
+const desiredJob = ref(null) // WP-8 AC21 희망 직무 (따로 저장)
 
 const form = reactive({ nickname: '', bio: '', level: '' })
 const fieldErrors = ref({})
@@ -33,6 +35,7 @@ function fillForm(me) {
   form.nickname = me.nickname
   form.bio = me.bio ?? ''
   form.level = me.level
+  desiredJob.value = me.desiredJob ?? null
 }
 
 onMounted(async () => {
@@ -179,6 +182,8 @@ async function onWithdraw() {
           {{ saving ? '저장 중…' : '저장하기' }}
         </BaseButton>
       </form>
+
+      <DesiredJobForm :desired-job="desiredJob" @saved="desiredJob = $event?.desiredJob ?? null" />
 
       <form
         class="mt-6 flex flex-col gap-4 rounded-sm border bg-surface p-6 border-danger/40"

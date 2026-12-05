@@ -3094,6 +3094,494 @@
         "required" : [ "kind", "limit", "remaining", "used" ],
         "type" : "object"
       },
+      "JobFocusConceptResponse" : {
+        "description" : "내 직무와 이어지는 개념",
+        "properties" : {
+          "conceptId" : {
+            "description" : "카드 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "쓰인 파일 ID. 없으면 null",
+            "example" : 41,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "filePath" : {
+            "description" : "쓰인 파일 경로. 없으면 null",
+            "example" : "src/main/resources/mapper/UserMapper.xml",
+            "type" : [ "string", "null" ]
+          },
+          "lineHint" : {
+            "description" : "줄 위치. 없으면 null",
+            "example" : "L12-L30",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "MyBatis 동적 SQL",
+            "type" : "string"
+          },
+          "units" : {
+            "description" : "이 카드가 연결된 내 직무 능력단위 (코드 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobUnitRefResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "conceptId", "name", "units" ],
+        "type" : "object"
+      },
+      "JobFocusFileResponse" : {
+        "description" : "내 직무와 이어지는 파일",
+        "properties" : {
+          "conceptCount" : {
+            "description" : "이 파일에서 내 직무에 걸린 개념 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "분석 파일 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/resources/mapper/UserMapper.xml",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conceptCount", "fileId", "path" ],
+        "type" : "object"
+      },
+      "JobFocusResponse" : {
+        "description" : "분석의 직무별 강조",
+        "properties" : {
+          "concepts" : {
+            "description" : "개념 (파일 경로 → 개념 이름 순, 파일 없는 개념은 뒤)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusConceptResponse"
+            },
+            "type" : "array"
+          },
+          "files" : {
+            "description" : "파일 (개념 수 내림차순 → 경로 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusFileResponse"
+            },
+            "type" : "array"
+          },
+          "job" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobRefResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "본 직무. job 파라미터도 희망 직무도 없으면 null"
+          },
+          "units" : {
+            "description" : "능력단위 (개념 수 내림차순 → 코드 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusUnitResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "concepts", "files", "units" ],
+        "type" : "object"
+      },
+      "JobFocusUnitResponse" : {
+        "description" : "내 직무와 이어지는 능력단위",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020413_19v4",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "이 능력단위에 걸린 이 분석의 개념 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "SQL활용",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "name" ],
+        "type" : "object"
+      },
+      "JobMapResponse" : {
+        "description" : "직무 역량 지도",
+        "properties" : {
+          "job" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobRefResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "본 직무. 희망 직무도 job 파라미터도 없으면 null"
+          },
+          "next" : {
+            "description" : "다음 역: 순서대로 첫 IN_PROGRESS 역, 없으면 첫 NOT_STARTED 역의 코드. 둘 다 없으면 null",
+            "example" : "2001020413_19v4",
+            "type" : [ "string", "null" ]
+          },
+          "stations" : {
+            "description" : "역 (NCS 수준 오름차순 → 본선 먼저 → 코드 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobStationResponse"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobMapSummaryResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "요약. job이 null이면 null"
+          }
+        },
+        "required" : [ "stations" ],
+        "type" : "object"
+      },
+      "JobMapSummaryResponse" : {
+        "description" : "직무 역량 지도 요약",
+        "properties" : {
+          "done" : {
+            "description" : "DONE 역 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inProgress" : {
+            "description" : "IN_PROGRESS 역 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "noCards" : {
+            "description" : "NO_CARDS 역 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "notStarted" : {
+            "description" : "NOT_STARTED 역 수",
+            "example" : 9,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stationCount" : {
+            "description" : "역 수 (본선 + 환승역)",
+            "example" : 16,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "withCards" : {
+            "description" : "연결 카드가 있는 역 수",
+            "example" : 11,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "done", "inProgress", "noCards", "notStarted", "stationCount", "withCards" ],
+        "type" : "object"
+      },
+      "JobPostingResponse" : {
+        "description" : "공채속보 한 건",
+        "properties" : {
+          "company" : {
+            "description" : "회사명. 없으면 null",
+            "example" : "○○공사",
+            "type" : [ "string", "null" ]
+          },
+          "endDate" : {
+            "description" : "마감일. 없거나 형식이 다르면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "description" : "접수 시작일. 없거나 형식이 다르면 null",
+            "example" : "2026-12-01",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "description" : "공고 제목",
+            "example" : "2026년 하반기 신입사원 공개채용 (IT)",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "채용사이트 주소. http(s)://가 아니면 null",
+            "example" : "https://recruit.example.or.kr/notice/123",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "JobPostingsResponse" : {
+        "description" : "직무별 공채속보",
+        "properties" : {
+          "available" : {
+            "description" : "공채를 받아 왔는지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "fetchedAt" : {
+            "description" : "조회 시각 (캐시면 처음 받은 시각)",
+            "example" : "2026-12-06T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "items" : {
+            "description" : "마감 전 공고, 마감일 빠른 순 최대 5건",
+            "items" : {
+              "$ref" : "#/components/schemas/JobPostingResponse"
+            },
+            "type" : "array"
+          },
+          "searchUrl" : {
+            "description" : "그 직무의 고용24 채용정보 검색 주소",
+            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%B0%B1%EC%97%94%EB%93%9C%20%EA%B0%9C%EB%B0%9C%EC%9E%90",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "출처",
+            "example" : "고용24 공채속보",
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "fetchedAt", "items", "searchUrl", "source" ],
+        "type" : "object"
+      },
+      "JobRecommendationResponse" : {
+        "description" : "직무 추천 (학습 기록·내 코드)",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "codeConceptCount" : {
+            "description" : "삭제하지 않은 내 완료 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "learnedCount" : {
+            "description" : "이 직무 능력단위에 연결된 공개 카드 중 학습함인 서로 다른 카드 수",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          },
+          "readCount" : {
+            "description" : "그중 읽음인 서로 다른 카드 수",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "recommended" : {
+            "description" : "추천 (점수가 가장 높고 0보다 큰 직무 하나만 true)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "score" : {
+            "description" : "점수 = 학습함×2 + 읽음 + 내 코드 개념",
+            "example" : 8,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "codeConceptCount", "learnedCount", "name", "readCount", "recommended", "score" ],
+        "type" : "object"
+      },
+      "JobRefResponse" : {
+        "description" : "직무 요약",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "NCS 세분류",
+            "example" : "DB엔지니어링",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name", "subClass" ],
+        "type" : "object"
+      },
+      "JobResponse" : {
+        "description" : "직무 (NCS 세분류)",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "description" : {
+            "description" : "한 줄 설명",
+            "example" : "데이터 모델을 설계하고 SQL로 데이터를 다루며 성능과 품질을 관리해요.",
+            "type" : "string"
+          },
+          "jobSearch" : {
+            "$ref" : "#/components/schemas/JobSearchResponse",
+            "description" : "채용 검색 링크 (H5)"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          },
+          "relatedCount" : {
+            "description" : "환승역(다른 세분류에서 함께 쓰는 능력단위) 수, 0~3",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subClass" : {
+            "description" : "NCS 세분류",
+            "example" : "DB엔지니어링",
+            "type" : "string"
+          },
+          "unitCount" : {
+            "description" : "본선 능력단위 수 (그 세분류의 능력단위 수)",
+            "example" : 13,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "description", "jobSearch", "name", "relatedCount", "subClass", "unitCount" ],
+        "type" : "object"
+      },
+      "JobSearchResponse" : {
+        "description" : "채용 검색 링크",
+        "properties" : {
+          "provider" : {
+            "description" : "제공처",
+            "example" : "고용24",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "그 직무 검색어를 넣은 고용24 채용정보 검색 주소",
+            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4",
+            "type" : "string"
+          }
+        },
+        "required" : [ "provider", "url" ],
+        "type" : "object"
+      },
+      "JobStationResponse" : {
+        "description" : "직무 역량 지도의 역 (능력단위)",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020413_19v4",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "연결된 공개 카드 수",
+            "example" : 4,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "learnedCount" : {
+            "description" : "그중 학습함인 카드 수",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "NCS 수준 1~8",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "SQL활용",
+            "type" : "string"
+          },
+          "progress" : {
+            "description" : "진척(%, 정수) = 학습함 ÷ 연결 카드",
+            "example" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readCount" : {
+            "description" : "그중 읽음인 카드 수",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "related" : {
+            "description" : "환승역(다른 세분류에서 함께 쓰는 능력단위)인지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "status" : {
+            "description" : "NO_CARDS 연결 카드 없음, DONE 모두 학습함, IN_PROGRESS 만났고 남음, NOT_STARTED 카드는 있지만 만나지 않음",
+            "enum" : [ "NO_CARDS", "DONE", "IN_PROGRESS", "NOT_STARTED" ],
+            "example" : "IN_PROGRESS",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "세분류",
+            "example" : "DB엔지니어링",
+            "type" : "string"
+          },
+          "wrongNoteCount" : {
+            "description" : "오답 노트에 있는 이 능력단위 카드의 문항 수",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "conceptCount", "learnedCount", "level", "name", "progress", "readCount", "related", "status", "subClass", "wrongNoteCount" ],
+        "type" : "object"
+      },
+      "JobUnitRefResponse" : {
+        "description" : "능력단위",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020413_19v4",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "SQL활용",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ],
+        "type" : "object"
+      },
       "JoinTeamRequest" : {
         "description" : "초대 코드로 가입 요청",
         "properties" : {
@@ -3653,6 +4141,12 @@
             "example" : "2026-11-18T10:30:00+09:00",
             "format" : "date-time",
             "type" : "string"
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 정하지 않았으면 null",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : [ "string", "null" ]
           },
           "email" : {
             "description" : "이메일",
@@ -6481,6 +6975,36 @@
         "required" : [ "createdAt", "id", "maxMembers", "memberCount", "members", "myRole", "myShareLevel", "name" ],
         "type" : "object"
       },
+      "TeamJobResponse" : {
+        "description" : "팀 프로젝트 직무 분포",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "팀 합계 범위의 기준 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memberCount" : {
+            "description" : "희망 직무가 이 직무인 멤버 수 (숨김 멤버 제외, 합계만 공개 멤버 포함)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "memberCount", "name" ],
+        "type" : "object"
+      },
       "TeamMemberResponse" : {
         "description" : "팀 멤버",
         "properties" : {
@@ -6616,6 +7140,13 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "jobs" : {
+            "description" : "직무별 희망 멤버 수·코드 개념 수 (6개, 코드 개념 많은 순, 같으면 고정 순서. 숨김 멤버 제외, WP-8)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamJobResponse"
+            },
+            "type" : "array"
+          },
           "me" : {
             "$ref" : "#/components/schemas/TeamProjectMeResponse",
             "description" : "요청한 멤버"
@@ -6664,7 +7195,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analyzedMemberCount", "createdAt", "id", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
+        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
         "type" : "object"
       },
       "TeamProjectMeResponse" : {
@@ -6701,6 +7232,12 @@
               "type" : "null"
             } ],
             "description" : "기준 분석 (이 저장소의 가장 최근 DONE 분석). 없으면 null"
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 본인 행과 DETAIL 행만 값이 있고 남의 SUMMARY·HIDDEN 행과 정하지 않은 멤버는 null",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : [ "string", "null" ]
           },
           "hasQuiz" : {
             "description" : "기준 분석에 퀴즈가 있는지",
@@ -7103,6 +7640,13 @@
             "example" : "AI로 만든 Spring 프로젝트를 공부하고 있어요.",
             "maxLength" : 300,
             "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 빈 문자열이면 지운다",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST", "" ],
+            "example" : "DB",
+            "pattern" : "(APP_SW|DB|SECURITY|UI_UX|ARCHITECTURE|TEST)?",
             "type" : [ "string", "null" ]
           },
           "level" : {
@@ -9767,6 +10311,73 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/job-focus" : {
+      "get" : {
+        "description" : "분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8).",
+        "operationId" : "getFocus",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "볼 직무. 없으면 희망 직무",
+          "example" : "DB",
+          "in" : "query",
+          "name" : "job",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobFocusResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "job이 6종 밖 (COMMON_400, details.job)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "분석의 직무별 강조",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/levels" : {
       "get" : {
         "description" : "수준 3개(BEGINNER → JUNIOR → SENIOR)의 상태. 원래 수준은 ORIGINAL, 작업이 없으면 NONE. canRequest는 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true다. 분석 상세를 볼 수 있는 누구나(비회원·비밀 링크 포함) 본다.",
@@ -11183,7 +11794,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -11420,7 +12031,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -12312,6 +12923,80 @@
         },
         "summary" : "면접 답 보내기",
         "tags" : [ "분석" ]
+      }
+    },
+    "/api/jobs" : {
+      "get" : {
+        "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
+        "operationId" : "list_12",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JobResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          }
+        },
+        "security" : [ ],
+        "summary" : "직무 목록",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/jobs/{code}/postings" : {
+      "get" : {
+        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
+        "operationId" : "postings",
+        "parameters" : [ {
+          "description" : "직무 코드",
+          "example" : "DB",
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobPostingsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공 (실패해도 200, available=false)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "code가 6종 밖 (COMMON_400, details.code)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "직무별 공채속보",
+        "tags" : [ "회원" ]
       }
     },
     "/api/ncs-units" : {
@@ -15625,7 +16310,7 @@
         "tags" : [ "회원" ]
       },
       "patch" : {
-        "description" : "닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.",
+        "description" : "닉네임·소개·학습 수준·희망 직무(WP-8) 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개·희망 직무를 빈 문자열로 보내면 지운다.",
         "operationId" : "updateMe",
         "requestBody" : {
           "content" : {
@@ -15656,7 +16341,7 @@
                 }
               }
             },
-            "description" : "검증 실패 (COMMON_400, details에 필드별 사유)"
+            "description" : "검증 실패 (COMMON_400, details에 필드별 사유. 희망 직무가 6종 밖이면 details.desiredJob)"
           },
           "401" : {
             "content" : {
@@ -15794,6 +16479,89 @@
         },
         "summary" : "내 챌린지",
         "tags" : [ "챌린지" ]
+      }
+    },
+    "/api/users/me/job-map" : {
+      "get" : {
+        "description" : "직무의 능력단위 전부(본선 = 그 NCS 세분류)와 환승역(다른 세분류에서 함께 쓰는 능력단위)마다 연결 공개 카드 수, 학습함·읽음 수, 오답 노트 문항 수, 진척, 상태를 준다. 만나지 않은 능력단위도 있다. job이 없으면 희망 직무로 보고, 둘 다 없으면 빈 지도다 (WP-8).",
+        "operationId" : "getMap",
+        "parameters" : [ {
+          "description" : "볼 직무 (APP_SW·DB·SECURITY·UI_UX·ARCHITECTURE·TEST). 없으면 희망 직무",
+          "example" : "DB",
+          "in" : "query",
+          "name" : "job",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobMapResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "job이 6종 밖 (COMMON_400, details.job)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "내 직무 역량 지도",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/job-recommendations" : {
+      "get" : {
+        "description" : "6개 직무마다 학습함·읽음 카드 수와 내 완료 분석의 개념 수로 점수(학습함×2 + 읽음 + 내 코드 개념)를 내 높은 순으로 준다. 점수가 가장 높고 0보다 큰 직무 하나만 recommended다 (WP-8).",
+        "operationId" : "recommend",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JobRecommendationResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "직무 추천",
+        "tags" : [ "회원" ]
       }
     },
     "/api/users/me/learning-summary" : {

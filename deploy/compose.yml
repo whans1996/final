@@ -58,6 +58,7 @@ services:
       AUTH_SIGNUP_LIMIT: ${AUTH_SIGNUP_LIMIT:-5}
       AUTH_PASSWORD_LIMIT: ${AUTH_PASSWORD_LIMIT:-5}
       DATA_GO_KR_SERVICE_KEY: ${DATA_GO_KR_SERVICE_KEY:-}
+      WORK24_RECRUIT_AUTH_KEY: ${WORK24_RECRUIT_AUTH_KEY:-}
     volumes:
       - uploads:/data/uploads
     # 4GB VM: MySQL·Caddy 몫을 남긴다. JVM 힙은 이 값의 70% (Dockerfile MaxRAMPercentage)

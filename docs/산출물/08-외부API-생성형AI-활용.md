@@ -302,6 +302,7 @@ K-3e 시드 재검토·재판정 실측 (2026-12-04 집 PC, 결정로그 12-04):
 | GitLab 저장소 아카이브 | 공개 저장소 기본 브랜치 코드 수집 (F-05b) | `GET https://gitlab.com/api/v4/projects/{URL 인코딩한 경로}/repository/archive.zip` | 동일 (토큰 없음) |
 | SSAFY GMS (OpenAI 호환) | 생성형 AI (주 공급자, F-27) | REST(JSON), `POST https://gms.ssafy.io/gmsapi/api.openai.com/v1/chat/completions` (구조화 출력 `json_schema` strict) | 키는 환경변수 `GMS_API_KEY`·`Authorization: Bearer` 헤더, 팀 키 크레딧 총량제(`/gmsapi/key-info`), 사용량 기록, 실패 시 Ollama(간이 모드) 폴백 |
 | Gemini API | 생성형 AI (평가 비교용) | REST(JSON), `POST /v1beta/models/{model}:generateContent` | 키는 환경변수·`x-goog-api-key` 헤더, 사용량 기록, 폴백 없음 |
+| 고용24 공채속보 (한국고용정보원, DS-11) | 직무별 마감 전 공채 5건 (WP-8 H5) | REST(XML), `GET https://www.work24.go.kr/cm/openApi/call/wk/callOpenApiSvcInfo210L21.do?callTp=L&jobsCd={3자리 직종}` | 키는 환경변수 `WORK24_RECRUIT_AUTH_KEY`(비면 부르지 않음), 로그·예외·응답에 키·요청 주소를 남기지 않음, 직무 단위 3초 상한, 오류는 HTTP 200 + `<GO24><error>` 본문, DOCTYPE 거부. 공고는 저장하지 않고 직무별 메모리 캐시(성공 1시간·실패 5분), 받은 값은 고치지 않고 출처 표시(공공누리 제4유형). 실패하면 고용24 검색 링크만 |
 
 - 저장소 아카이브 응답 처리: 404·401·403·그 밖 4xx → `ANALYSIS_004`(저장소 없음·비공개), 429·`x-ratelimit-remaining: 0`인 403 → `ANALYSIS_503`(요청 한도), 5xx·연결 실패·시간 초과·ZIP 아닌 본문·허용되지 않은 리다이렉트 → `ANALYSIS_502`, 30MB 초과 → `ANALYSIS_413`. 분석은 FAILED가 되고 문구가 화면에 나온다. 테스트는 JDK `HttpServer` 가짜 서버로 하고(외부 네트워크 없음), 실제 연결은 `RepositoryArchiveFetcherLiveTest`(`@Tag("live")`, DS-02-01)로 확인한다
 - GMS·Gemini 연결은 `LlmLiveTest`(`@Tag("live")`, 일반 `test`·CI에서 제외)로 확인한다. GMS는 호출 앞뒤 `key-info`로 크레딧 소모를 찍는다. 실측은 §1.5.

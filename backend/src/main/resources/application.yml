@@ -76,6 +76,13 @@ app:
   # 고지(/terms) 버전. FE src/content/terms.js 본문을 바꾸면 같이 올린다 (AC4)
   terms:
     version: "2026-12-07"
+  # 고용24 공채속보 (docs/specs/WP-8-job.md H5, DS-11). 키가 비면 부르지 않고 검색 링크만 준다. 공고는 저장하지 않고
+  # 직무별로 메모리에만 캐시한다 (성공 1시간·실패 5분)
+  work24:
+    recruit-auth-key: ${WORK24_RECRUIT_AUTH_KEY:}
+    timeout: 3s
+    success-ttl: 1h
+    failure-ttl: 5m
 
 # /api/auth/* 같은 IP 요청 한도 (docs/specs/WP-2-deploy-base.md AC17·AC18, A4, common.web.AuthRateLimitFilter).
 # 메모리 고정 창이다. 그 밖의 경로는 제한하지 않는다. 통합 테스트는 끈다 (IntegrationTestBase)
