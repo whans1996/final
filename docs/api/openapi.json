@@ -3296,6 +3296,75 @@
         "required" : [ "done", "inProgress", "noCards", "notStarted", "stationCount", "withCards" ],
         "type" : "object"
       },
+      "JobPostingResponse" : {
+        "description" : "공채속보 한 건",
+        "properties" : {
+          "company" : {
+            "description" : "회사명. 없으면 null",
+            "example" : "○○공사",
+            "type" : [ "string", "null" ]
+          },
+          "endDate" : {
+            "description" : "마감일. 없거나 형식이 다르면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "description" : "접수 시작일. 없거나 형식이 다르면 null",
+            "example" : "2026-12-01",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "description" : "공고 제목",
+            "example" : "2026년 하반기 신입사원 공개채용 (IT)",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "채용사이트 주소. http(s)://가 아니면 null",
+            "example" : "https://recruit.example.or.kr/notice/123",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "JobPostingsResponse" : {
+        "description" : "직무별 공채속보",
+        "properties" : {
+          "available" : {
+            "description" : "공채를 받아 왔는지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "fetchedAt" : {
+            "description" : "조회 시각 (캐시면 처음 받은 시각)",
+            "example" : "2026-12-06T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "items" : {
+            "description" : "마감 전 공고, 마감일 빠른 순 최대 5건",
+            "items" : {
+              "$ref" : "#/components/schemas/JobPostingResponse"
+            },
+            "type" : "array"
+          },
+          "searchUrl" : {
+            "description" : "그 직무의 고용24 채용정보 검색 주소",
+            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%B0%B1%EC%97%94%EB%93%9C%20%EA%B0%9C%EB%B0%9C%EC%9E%90",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "출처",
+            "example" : "고용24 공채속보",
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "fetchedAt", "items", "searchUrl", "source" ],
+        "type" : "object"
+      },
       "JobRecommendationResponse" : {
         "description" : "직무 추천 (학습 기록·내 코드)",
         "properties" : {
@@ -12877,6 +12946,56 @@
         },
         "security" : [ ],
         "summary" : "직무 목록",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/jobs/{code}/postings" : {
+      "get" : {
+        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
+        "operationId" : "postings",
+        "parameters" : [ {
+          "description" : "직무 코드",
+          "example" : "DB",
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobPostingsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공 (실패해도 200, available=false)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "code가 6종 밖 (COMMON_400, details.code)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "직무별 공채속보",
         "tags" : [ "회원" ]
       }
     },
