@@ -123,7 +123,7 @@ const iconButton =
         v-if="badge"
         data-testid="notification-badge"
         aria-hidden="true"
-        class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-white"
+        class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-on-solid"
       >
         {{ badge }}
       </span>

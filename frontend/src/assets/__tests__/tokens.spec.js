@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// F-29a 5.2절 토큰 표가 main.css에 그대로 들어 있는지, 기존 변수가 별칭으로 남았는지 본다 (AC2·AC13)
+// 토큰 표가 main.css에 그대로 들어 있는지, 기존 변수가 별칭으로 남았는지 본다 (F-29a AC2·AC13).
+// 값은 12-05 UV-1 v2(종이·잉크·형광펜)로 바꿨다. 정본은 docs/specs/UV-1-ui-v2-tokens.md 5.2·5.3절
 const css = readFileSync(resolve('src/assets/main.css'), 'utf8') // vitest root = frontend
 
 /** `selector { ... }` 블록 하나의 `--name: value` 목록 */
@@ -19,21 +20,23 @@ const light = varsIn(':root')
 const dark = varsIn('.dark')
 const theme = varsIn('@theme inline')
 
-// 토큰 이름 → [라이트, 다크] (spec 5.2절 표)
+// 토큰 이름 → [라이트, 다크] (UV-1 spec 5.2절 표)
 const PALETTE = {
-  primary: ['#0f766e', '#2dd4bf'],
-  'primary-soft': ['#e6f4f2', '#123a37'],
-  accent: ['#f97362', '#fb8b7c'],
-  highlight: ['#fde68a', 'rgb(161 98 7 / 0.4)'],
-  bg: ['#faf8f5', '#1c1a18'],
-  surface: ['#ffffff', '#262321'],
-  'surface-raised': ['#ffffff', '#302c29'],
-  text: ['#1f1d1b', '#f2eee9'],
-  'text-muted': ['#6b645d', '#a69e95'],
-  border: ['#e7e2dc', '#3a3532'],
-  'code-bg': ['#f6f4f0', '#141211'],
-  'code-text': ['#1f1d1b', '#e8e3dc'],
-  'on-solid': ['#ffffff', '#1c1a18'],
+  primary: ['#111111', '#f5f5f5'],
+  'primary-soft': ['#f5f5f5', '#1f1f1f'],
+  accent: ['#111111', '#f5f5f5'],
+  highlight: ['#ffe14d', '#ffe14d'],
+  'on-highlight': ['#111111', '#111111'],
+  'highlight-line': ['#ffe14d', 'rgb(255 225 77 / 0.22)'],
+  bg: ['#ffffff', '#111111'],
+  surface: ['#ffffff', '#111111'],
+  'surface-raised': ['#ffffff', '#1c1c1c'],
+  text: ['#111111', '#f5f5f5'],
+  'text-muted': ['#5c5c5c', '#a3a3a3'],
+  border: ['#e5e5e5', '#2e2e2e'],
+  'code-bg': ['#f7f7f7', '#0a0a0a'],
+  'code-text': ['#111111', '#e5e5e5'],
+  'on-solid': ['#ffffff', '#111111'],
   success: ['#3a7535', '#8fca86'],
   'success-soft': ['#e8f1e3', '#1f3320'],
   warning: ['#a15c07', '#f0b45a'],
@@ -57,15 +60,15 @@ function contrast(a, b) {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-describe('디자인 토큰 (F-29a)', () => {
-  it('AC2 라이트·다크 팔레트가 spec 5.2절 값과 같다', () => {
+describe('디자인 토큰 (F-29a, UV-1 v2 값)', () => {
+  it('UV1 AC2 라이트·다크 팔레트가 UV-1 spec 5.2절 값과 같다', () => {
     for (const [name, [l, d]] of Object.entries(PALETTE)) {
       expect(light[`--vn-${name}`], `라이트 --vn-${name}`).toBe(l)
       expect(dark[`--vn-${name}`], `다크 --vn-${name}`).toBe(d)
     }
   })
 
-  it('AC2 @theme inline이 팔레트를 Tailwind 색 이름(bg-primary, text-danger…)으로 연결한다', () => {
+  it('UV1 AC2 @theme inline이 팔레트(새 on-highlight·highlight-line 포함)를 Tailwind 색 이름으로 연결한다', () => {
     for (const name of Object.keys(PALETTE)) {
       expect(theme[`--color-${name}`], `--color-${name}`).toBe(`var(--vn-${name})`)
     }
@@ -80,8 +83,6 @@ describe('디자인 토큰 (F-29a)', () => {
     expect(theme['--text-hero']).toBe('var(--vn-text-hero)')
     expect(light['--vn-text-hero']).toBe('2rem')
     expect(css).toMatch(/@media \(width >= 40rem\) \{\s*:root \{\s*--vn-text-hero: 3rem;/)
-    expect(theme['--radius-sm']).toBe('6px')
-    expect(theme['--radius-md']).toBe('12px')
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
     expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
     expect(theme['--breakpoint-*']).toBe('initial')
@@ -92,7 +93,7 @@ describe('디자인 토큰 (F-29a)', () => {
     expect(theme['--font-weight-bold']).toBe('700')
   })
 
-  it('AC2 기존 변수는 새 토큰을 가리키는 별칭으로 남는다', () => {
+  it('UV1 AC2 기존 변수는 새 토큰을 가리키는 별칭으로 남는다 (--radius 2px)', () => {
     const aliases = varsIn(':root,\n.dark')
     expect(aliases['--color-primary']).toBe('var(--vn-primary)')
     expect(aliases['--color-text']).toBe('var(--vn-text)')
@@ -102,7 +103,7 @@ describe('디자인 토큰 (F-29a)', () => {
     expect(aliases['--color-background']).toBe('var(--vn-bg)')
     expect(aliases['--color-danger']).toBe('var(--vn-danger)')
     expect(aliases['--color-warning']).toBe('var(--vn-warning)')
-    expect(aliases['--radius']).toBe('6px')
+    expect(aliases['--radius']).toBe('2px')
     for (const n of [1, 2, 3, 4, 6, 8]) expect(aliases[`--space-${n}`]).toBe(`${n * 4}px`)
   })
 
@@ -133,14 +134,29 @@ describe('디자인 토큰 (F-29a)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('AC13 글자/바탕 쌍이 라이트·다크 모두 WCAG AA 4.5:1을 넘는다', () => {
+  it('UV1 AC4 반경은 2px 하나, 카드 그림자는 없고 팝오버·대화상자는 1px 잉크 선이다', () => {
+    expect(theme['--radius-*']).toBe('initial')
+    expect(theme['--radius-sm']).toBe('2px')
+    expect(theme['--radius-md']).toBe('2px')
+    // Tailwind가 box-shadow를 여러 겹 목록으로 합치므로 none 대신 투명 그림자(0 0 #0000, shadow-none과 같은 값)
+    expect(light['--vn-shadow-1']).toBe('0 0 #0000')
+    expect(light['--vn-shadow-2']).toBe('0 0 0 1px var(--vn-text)')
+    // 다크는 --vn-text가 뒤집혀 선도 따라 바뀐다. .dark에서 따로 정하지 않는다
+    expect(dark['--vn-shadow-1']).toBeUndefined()
+    expect(dark['--vn-shadow-2']).toBeUndefined()
+  })
+
+  it('UV1 AC3 글자/바탕 쌍이 라이트·다크 모두 WCAG AA 4.5:1을 넘는다', () => {
     const pairs = [
       ['text', 'bg'],
       ['text', 'surface'],
+      ['text', 'surface-raised'],
+      ['text', 'primary-soft'],
       ['text-muted', 'bg'],
       ['text-muted', 'surface'],
       ['text-muted', 'surface-raised'],
-      ['text', 'highlight'],
+      ['text-muted', 'primary-soft'],
+      ['on-highlight', 'highlight'], // 형광펜 위 글자 (F-29a의 text/highlight 대신, UV-1 AC6)
       ['primary', 'bg'],
       ['primary', 'surface'],
       ['primary', 'primary-soft'],
@@ -160,9 +176,114 @@ describe('디자인 토큰 (F-29a)', () => {
       for (const [fg, bg] of pairs) {
         const a = vars[`--vn-${fg}`]
         const b = vars[`--vn-${bg}`]
-        if (!a.startsWith('#') || !b.startsWith('#')) continue // 투명 형광펜(다크)은 화면에서 본다
+        expect(a, `${mode} --vn-${fg}`).toMatch(/^#[0-9a-f]{6}$/)
+        expect(b, `${mode} --vn-${bg}`).toMatch(/^#[0-9a-f]{6}$/)
         expect(contrast(a, b), `${mode} ${fg}/${bg}`).toBeGreaterThanOrEqual(4.5)
       }
     }
+  })
+})
+
+// ── 소스 검사 (UV-1 AC6~AC9). 테스트·main.css는 빼고 src의 .vue·.js를 읽는다 ──
+
+/** src 아래 .vue·.js (테스트 폴더 제외) → { 상대 경로: 주석을 지운 내용 } */
+function sources() {
+  const out = {}
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) {
+        if (name !== '__tests__') walk(path)
+      } else if (/\.(vue|js)$/.test(name)) {
+        out[relative(resolve('src'), path).replaceAll('\\', '/')] = stripComments(
+          readFileSync(path, 'utf8'),
+        )
+      }
+    }
+  }
+  walk(resolve('src'))
+  return out
+}
+
+// 주석의 이슈 번호(#211·#250 …)가 색 리터럴로 잡히지 않게 주석을 지운다. URL의 //는 남긴다
+function stripComments(text) {
+  return text
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+}
+
+/** 따옴표·백틱 문자열 하나하나 (class 문자열 단위로 본다) */
+function stringsIn(text) {
+  return [...text.matchAll(/(["'`])((?:(?!\1)[^\n\\]|\\.)*)\1/g)].map((m) => m[2])
+}
+
+const SRC = sources()
+const HIGHLIGHT_BG = /(?:^|\s)(?:bg|from)-highlight(?=\s|$)/
+const hasClass = (str, cls) => new RegExp(`(?:^|\\s)${cls}(?=\\s|$)`).test(str)
+
+describe('토큰 사용 (UV-1 소스 검사)', () => {
+  it('UV1 AC6 형광펜 바탕과 text-text가 같은 class 문자열에 없다', () => {
+    const bad = []
+    for (const [file, text] of Object.entries(SRC)) {
+      for (const str of stringsIn(text)) {
+        if (HIGHLIGHT_BG.test(str) && hasClass(str, 'text-text')) bad.push(`${file}: ${str}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('UV1 AC6 형광펜 위에 글자를 놓는 곳은 text-on-highlight를 쓴다', () => {
+    const files = [
+      'components/common/BaseBadge.vue',
+      'components/concept/ConceptLevelTabs.vue',
+      'components/analysis/AnalysisFilesTab.vue',
+      'components/challenge/ChallengeProgressNotice.vue',
+      'views/dev/ComponentGalleryView.vue',
+      'views/landing/LandingHero.vue',
+    ]
+    for (const file of files) {
+      const ok = stringsIn(SRC[file]).some(
+        (str) => HIGHLIGHT_BG.test(str) && hasClass(str, 'text-on-highlight'),
+      )
+      expect(ok, `${file}`).toBe(true)
+    }
+  })
+
+  it('UV1 AC7 코드 줄 강조는 bg-highlight-line과 --color-highlight-line을 쓴다', () => {
+    for (const file of ['components/analysis/CodeViewer.vue', 'components/replay/ShikiCode.vue']) {
+      expect(SRC[file], `${file}`).toContain("'bg-highlight-line'")
+      expect(SRC[file], `${file}`).not.toContain("'bg-highlight'")
+    }
+    expect(SRC['components/replay/ShikiCode.vue']).toContain(
+      'linear-gradient(var(--color-highlight-line), var(--color-highlight-line))',
+    )
+  })
+
+  it('UV1 AC8 알림 배지는 bg-danger 위에 text-on-solid를 쓴다 (#354)', () => {
+    const badge = stringsIn(SRC['components/notification/NotificationBell.vue']).filter((str) =>
+      hasClass(str, 'bg-danger'),
+    )
+    expect(badge.length).toBeGreaterThan(0)
+    for (const str of badge) {
+      expect(hasClass(str, 'text-on-solid'), `${str}`).toBe(true)
+      expect(hasClass(str, 'text-white'), `${str}`).toBe(false)
+    }
+  })
+
+  it('UV1 AC9 색 리터럴과 토큰 밖 흰색·검정 클래스가 없다 (허용 목록 제외)', () => {
+    const LITERAL =
+      /#[0-9a-f]{3}(?:[0-9a-f]{3})?\b|\brgba?\(|\bhsla?\(|\[#|\b(?:text|bg|border|fill|stroke|from|to|via|ring|outline|decoration|shadow)-(?:white|black)\b(?:\/\d+)?/gi
+    // 토큰 밖 예외: 이유와 함께 적는다
+    const ALLOWED = {
+      'bg-black/40': '대화상자 덮개. 라이트·다크 모두 뒤 화면을 같은 정도로 어둡게 한다',
+    }
+    const bad = []
+    for (const [file, text] of Object.entries(SRC)) {
+      for (const hit of text.match(LITERAL) ?? []) {
+        if (!(hit in ALLOWED)) bad.push(`${file}: ${hit}`)
+      }
+    }
+    expect(bad).toEqual([])
   })
 })

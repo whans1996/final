@@ -26,7 +26,7 @@ const points = [
       AI가 쓴 코드, 이제
       <span
         data-highlight
-        class="box-decoration-clone rounded-sm bg-linear-to-r from-highlight to-highlight bg-no-repeat px-1"
+        class="box-decoration-clone rounded-sm bg-linear-to-r from-highlight to-highlight bg-no-repeat px-1 text-on-highlight"
         :class="motion ? 'bg-size-[0%_100%]' : 'bg-size-[100%_100%]'"
         >내가 설명할 수 있게</span
       >

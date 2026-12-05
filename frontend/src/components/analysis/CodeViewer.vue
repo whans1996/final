@@ -58,7 +58,7 @@ watch(
       v-for="(text, index) in lines"
       :key="index"
       class="block pr-4"
-      :class="{ 'bg-highlight': highlighted(index + 1) }"
+      :class="{ 'bg-highlight-line': highlighted(index + 1) }"
       :data-line="index + 1"
       :data-highlighted="highlighted(index + 1) ? 'true' : undefined"
     ><span
