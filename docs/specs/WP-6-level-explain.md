@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #378·#381) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-6 (로드맵 트랙 `5 확장`, 12/05~12/05) |
 | 우선순위 | 필수: F1·F3 (PR①) / 나중: F2·C5·I3·F4 (PR②). H3은 WP-8로 옮김 (12-04 사용자 결정, 1.2절) |
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`(공개 GET 2개), `frontend/src/views/admin/`(관리자 화면)을 고치므로 PR에서 @JoonseobKim 멘션) |
@@ -420,6 +420,6 @@ F2 `overview` 입문 출력에 더해지는 필드 (스키마는 OpenAI strict �
 - [x] PR② BE AC15~AC19·AC21~AC23·AC25 (`OverviewExplainerTest`·`FileExplainerTest`·`FlowGeneratorTest`·`LevelRunJobTest` AC15·16, `ExplanationNoteControllerTest`·`ExplanationReportControllerTest`·`AdminExplanationStatsControllerTest`·`ExplanationStatsServiceTest`)
 - [x] PR② FE AC17·AC20·AC24·AC26, #379 흡수 (`ExplanationParagraph.spec.js` 10·`AnalysisOverviewTab.spec.js` AC17 3·`AdminExplanationReportsView.spec.js` 4·`LevelSwitcher.spec.js` #379 4·store 2. 원래 수준 설명도 문단 메타(고친 글·메모·신고)용으로 읽게 바뀌어 store·상세 테스트 기대값 조정)
 - [x] PR② Swagger + `openapi.json`, 관리자 화면(공통 폴더, @JoonseobKim 멘션) — `/admin/explanation-reports`는 `routes/analysis.js` `adminChildren`(A)로, `admin.js`(공통)는 합치기 한 줄
-- [ ] PR② contract-checker·ui-verifier·reviewer, 산출물 — contract-checker(막는 것 0, 권장 4 반영 b2406a89)·ui-verifier(치명 0·권장 0, 관리자 SC-33은 ADMIN 계정이 없어 단위 테스트로만)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장) ✅ / reviewer는 `/pr-review`
-- [ ] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② 남음
-- [ ] 상태 DONE (PR② 머지 후)
+- [x] PR② contract-checker·ui-verifier·reviewer, 산출물 — contract-checker(막는 것 0, 권장 4 반영 b2406a89, `/pr-review` 때 다시 0)·ui-verifier(치명 0·권장 0, 관리자 SC-33은 ADMIN 계정이 없어 단위 테스트로만)·산출물(ERD·요구사항·화면 설계서+스크린샷 6장)·reviewer(반드시 0·권장 4 → f90674ed, 결정로그 12-05, 흐름 재생 패널 → #380)
+- [x] PR CI 초록·Codex COMPLETE — PR① #378 ✅ (Codex ✅ 7b2f592, P1 2건 고침·P2 3건 → #379) / PR② #381 ✅ (Codex ✅ 83a490f, P1 2건 고침 172ee8f7: 비밀 링크 신고 토큰 헤더·새 문단 원래 수준 다시 읽기)
+- [x] 상태 DONE (PR #381, 12/05)
