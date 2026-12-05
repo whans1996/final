@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -652,16 +653,18 @@ class AnalysisControllerTest extends AnalysisTestSupport {
                 explaining);
         for (int i = 0; i < 3; i++) {
             jdbc.update(
-                    "INSERT INTO analysis_files (analysis_id, path, layer, content, summary,"
-                            + " selected) VALUES (?, ?, 'service', 'x', ?, TRUE)",
+                    "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, summary,"
+                            + " selected) VALUES (?, ?, 'service', SHA2(?, 256), ?, TRUE)",
                     explaining,
                     "S" + i + ".java",
+                    TestBlobs.put(jdbc, "x"),
                     i == 0 ? "설명" : null);
         }
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content, summary, selected)"
-                        + " VALUES (?, 'U.java', 'other', 'x', '선별 밖', FALSE)",
-                explaining);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, summary,"
+                        + " selected) VALUES (?, 'U.java', 'other', SHA2(?, 256), '선별 밖', FALSE)",
+                explaining,
+                TestBlobs.put(jdbc, "x"));
         long filtering = insertAnalysis(me, "FILTERING", null, false, "filtering");
 
         mockMvc.perform(

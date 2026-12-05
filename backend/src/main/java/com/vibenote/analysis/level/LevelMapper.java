@@ -60,8 +60,14 @@ public interface LevelMapper {
     /** 분석을 지울 때 그 분석의 PENDING·RUNNING 작업을 CANCELED로. 바꾼 행 수. */
     int cancelRunsOf(@Param("analysisId") long analysisId, @Param("now") LocalDateTime now);
 
-    /** PENDING·RUNNING인 작업을 모두 FAILED로 (재시작 복구, AC11). 바꾼 행 수. */
-    int failInterrupted(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+    /**
+     * PENDING·RUNNING인 작업을 모두 FAILED로 (재시작 복구, AC11). 바꾼 행 수. {@code before}가 있으면 그 시각보다 먼저 요청한 것만
+     * (WP-2 AC25 감시).
+     */
+    int failInterrupted(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 
     /**
      * 회원이 since 이후 요청한 수준 전환 중 한도에 세는 수 (AC12): PENDING·RUNNING과 이번 요청에서 만든 단위가 있는 DONE·CANCELED.

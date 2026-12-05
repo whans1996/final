@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -85,11 +86,12 @@ class TeamAnalysisApiTest extends TeamTestSupport {
 
     private long insertFile(long analysisId, String layer) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?, ?,"
-                        + " 'code')",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " ?, SHA2(?, 256))",
                 analysisId,
                 "src/" + layer + ".java",
-                layer);
+                layer,
+                TestBlobs.put(jdbc, "code"));
         return lastId();
     }
 

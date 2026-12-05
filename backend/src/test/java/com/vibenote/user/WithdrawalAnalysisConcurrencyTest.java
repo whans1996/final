@@ -3,6 +3,7 @@ package com.vibenote.user;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.user.dto.SignupRequest;
 import org.junit.jupiter.api.AfterEach;
@@ -63,8 +64,9 @@ class WithdrawalAnalysisConcurrencyTest extends IntegrationTestBase {
                                         TestProjects.zip(jdbc, me));
                                 jdbc.update(
                                         "INSERT INTO analysis_files (analysis_id, path, layer,"
-                                                + " content) VALUES (LAST_INSERT_ID(), 'A.java',"
-                                                + " 'controller', 'class A {}')");
+                                            + " content_hash) VALUES (LAST_INSERT_ID(), 'A.java',"
+                                            + " 'controller', SHA2(?, 256))",
+                                        TestBlobs.put(jdbc, "class A {}"));
                             });
                     withdrawalService.withdraw(me, PASSWORD);
                 });

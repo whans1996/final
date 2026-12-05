@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -32,10 +33,11 @@ class AnalysisPublicViewApiTest extends AnalysisTestSupport {
                 isPublic,
                 id);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, role, content, summary)"
-                    + " VALUES (?, 'web/TodoController.java', 'controller', 'API', 'class A {}',"
+                "INSERT INTO analysis_files (analysis_id, path, layer, role, content_hash, summary)"
+                    + " VALUES (?, 'web/TodoController.java', 'controller', 'API', SHA2(?, 256),"
                     + " '설명')",
-                id);
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         fileId = count("SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", id);
         jdbc.update(
                 "INSERT INTO analysis_concepts (analysis_id, concept_id, file_id) VALUES (?,"
@@ -104,9 +106,10 @@ class AnalysisPublicViewApiTest extends AnalysisTestSupport {
         long hidden = fullAnalysis(u, false);
         for (long id : new long[] {open, hidden}) {
             jdbc.update(
-                    "INSERT INTO analysis_files (analysis_id, path, layer, selected, content)"
-                            + " VALUES (?, 'src/test/java/T.java', 'test', FALSE, 'class T {}')",
-                    id);
+                    "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash)"
+                            + " VALUES (?, 'src/test/java/T.java', 'test', FALSE, SHA2(?, 256))",
+                    id,
+                    TestBlobs.put(jdbc, "class T {}"));
         }
         long openFile =
                 count(

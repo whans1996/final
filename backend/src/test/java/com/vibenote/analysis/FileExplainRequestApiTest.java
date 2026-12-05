@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.analysis.explain.FileExplainJob;
 import com.vibenote.analysis.explain.FileExplainRequestService;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.BusinessException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -60,11 +61,12 @@ class FileExplainRequestApiTest extends AnalysisTestSupport {
 
     private long insertFile(long analysisId, String path, boolean selected, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content, summary)"
-                        + " VALUES (?, ?, 'other', ?, 'class X {}', ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
+                        + " summary) VALUES (?, ?, 'other', ?, SHA2(?, 256), ?)",
                 analysisId,
                 path,
                 selected,
+                TestBlobs.put(jdbc, "class X {}"),
                 summary);
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);

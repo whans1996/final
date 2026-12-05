@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.analysis.level.LevelRunJob;
+import com.vibenote.common.TestBlobs;
 import java.time.LocalDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -45,12 +46,13 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
 
     private long insertFile(long analysisId, String path, boolean selected, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content, summary,"
-                        + " role, why_this_way) VALUES (?, ?, 'service', ?, 'class X {}', ?, ?,"
-                        + " ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
+                    + " summary, role, why_this_way) VALUES (?, ?, 'service', ?, SHA2(?, 256), ?,"
+                    + " ?, ?)",
                 analysisId,
                 path,
                 selected,
+                TestBlobs.put(jdbc, "class X {}"),
                 summary,
                 summary == null ? null : "역할 " + path,
                 summary == null ? null : "왜 " + path);

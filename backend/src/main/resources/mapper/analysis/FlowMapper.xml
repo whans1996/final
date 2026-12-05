@@ -71,5 +71,6 @@
         UPDATE analysis_flows
         SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
         WHERE status = 'PENDING'
+          <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 </mapper>

@@ -90,6 +90,7 @@
     <update id="failInterrupted">
         UPDATE analysis_level_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
         WHERE status IN ('PENDING', 'RUNNING')
+          <if test="before != null">AND requested_at &lt; #{before}</if>
     </update>
 
     <!-- AC12. 진행 중이거나 이번 요청에서 만든 단위가 있는 DONE·CANCELED만 센다.
@@ -103,6 +104,7 @@
     <select id="findExplainedFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, selected, role, content, summary, why_this_way, common_misconception
         FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId} AND summary IS NOT NULL
         ORDER BY id
     </select>

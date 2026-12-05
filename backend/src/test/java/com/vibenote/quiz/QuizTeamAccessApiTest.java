@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -124,9 +125,10 @@ class QuizTeamAccessApiTest extends QuizTestSupport {
     void AC5_퀴즈_외_분석_API는_팀원에게_계속_404다() throws Exception {
         Setup s = setup("f20b5c");
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'A.java', 'controller', 'code')",
-                s.analysis());
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'A.java', 'controller', SHA2(?, 256))",
+                s.analysis(),
+                TestBlobs.put(jdbc, "code"));
         long fileId = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
 
         for (String path :

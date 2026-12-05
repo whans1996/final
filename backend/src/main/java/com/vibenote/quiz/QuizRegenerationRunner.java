@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * 퀴즈 재생성 1회 (L-1a AC5·AC6). F-14 QUIZ 단계와 같은 입력(연결 개념·선별 파일·분석 수준)으로 LLM을 트랜잭션 밖에서 부르고 결과만 짧은
- * 트랜잭션으로 저장한다. 빈 결과·예기치 못한 예외는 FAILED이고 사용한 횟수는 돌려주지 않는다. 분석 실행기 스레드에서 부른다.
+ * 트랜잭션으로 저장한다. 빈 결과·예기치 못한 예외는 FAILED이고 사용한 횟수는 돌려주지 않는다. 짧은 작업 실행기(quickExecutor) 스레드에서 부른다.
  */
 @Component
 public class QuizRegenerationRunner {

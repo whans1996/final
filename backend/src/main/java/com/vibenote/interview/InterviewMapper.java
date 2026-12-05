@@ -39,10 +39,13 @@ public interface InterviewMapper {
             @Param("now") LocalDateTime now);
 
     /** PENDING인 면접의 질문을 모두 지운다 (서버 재시작, AC10). {@link #failAllPending}보다 먼저 부른다. */
-    int deleteQuestionsOfPending();
+    int deleteQuestionsOfPending(@Param("before") LocalDateTime before);
 
-    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). */
-    int failAllPending(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시). */
+    int failAllPending(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 
     int deleteQuestions(long interviewId);
 
@@ -110,5 +113,7 @@ public interface InterviewMapper {
 
     /** PENDING 답을 모두 FAILED로 (서버 재시작, AC11). */
     int failAllPendingAnswers(
-            @Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 }

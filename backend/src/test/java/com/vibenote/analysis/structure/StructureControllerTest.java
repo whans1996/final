@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.common.security.JwtTokenProvider;
 import com.vibenote.user.UserService;
@@ -69,13 +70,13 @@ class StructureControllerTest extends IntegrationTestBase {
     private long insertFile(
             long analysisId, String path, String layer, String role, String content) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, role, content) VALUES (?, ?,"
-                        + " ?, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, role, content_hash) VALUES"
+                        + " (?, ?, ?, ?, SHA2(?, 256))",
                 analysisId,
                 path,
                 layer,
                 role,
-                content);
+                TestBlobs.put(jdbc, content));
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);
     }

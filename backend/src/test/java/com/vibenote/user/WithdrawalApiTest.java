@@ -16,6 +16,7 @@ import com.vibenote.analysis.concept.ExtractedConcept;
 import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.auth.RefreshTokenMapper;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
@@ -126,9 +127,10 @@ class WithdrawalApiTest extends UserTestSupport {
                 status);
         long id = count("SELECT MAX(id) FROM analyses WHERE user_id = ?", userId);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'A.java', 'controller', 'class A {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'A.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         jdbc.update(
                 "INSERT INTO analysis_concepts (analysis_id, concept_id, file_id) VALUES (?,"
                         + " (SELECT MIN(id) FROM concepts), (SELECT MAX(id) FROM analysis_files))",

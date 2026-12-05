@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.vibenote.analysis.flow.FlowResult;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.analysis.flow.FlowStep;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -238,9 +239,10 @@ class AnalysisManageApiTest extends AnalysisTestSupport {
         jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
         activity(u, id, LocalDateTime.of(2026, 11, 20, 10, 0));
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'A.java', 'controller', 'class A {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'A.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         long file = count("SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", id);
         long concept = count("SELECT MIN(id) FROM concepts");
         jdbc.update(
@@ -328,9 +330,10 @@ class AnalysisManageApiTest extends AnalysisTestSupport {
                 }) {
             long id = insertAnalysis(u, stage, null, false, "running");
             jdbc.update(
-                    "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                            + " 'A.java', 'controller', 'class A {}')",
-                    id);
+                    "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                            + " 'A.java', 'controller', SHA2(?, 256))",
+                    id,
+                    TestBlobs.put(jdbc, "class A {}"));
 
             deleteAnalysis(u, id)
                     .andExpect(status().isConflict())

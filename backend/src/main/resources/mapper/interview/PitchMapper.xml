@@ -56,6 +56,7 @@
         UPDATE analysis_pitches
         SET status = 'FAILED', error_code = #{errorCode}, content = NULL, updated_at = #{now}
         WHERE status = 'PENDING'
+          <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 
     <delete id="deleteByAnalysis">

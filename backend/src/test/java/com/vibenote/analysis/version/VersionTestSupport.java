@@ -1,6 +1,7 @@
 package com.vibenote.analysis.version;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.user.UserService;
 import com.vibenote.user.dto.SignupRequest;
 import java.io.ByteArrayOutputStream;
@@ -100,12 +101,12 @@ abstract class VersionTestSupport extends IntegrationTestBase {
     /** 이미 설명된 기준 파일. summary가 null이면 설명 없음. */
     long file(long analysisId, String path, String content, boolean selected, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content, role,"
-                        + " summary) VALUES (?, ?, 'service', ?, ?, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
+                        + " role, summary) VALUES (?, ?, 'service', ?, SHA2(?, 256), ?, ?)",
                 analysisId,
                 path,
                 selected,
-                content,
+                TestBlobs.put(jdbc, content),
                 summary == null ? null : "역할: " + path,
                 summary);
         return jdbc.queryForObject(

@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import java.time.LocalDateTime;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -49,12 +50,13 @@ abstract class ExplanationFeedbackTestSupport extends AnalysisTestSupport {
 
     long file(long analysisId, String path, boolean selected, String summary) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content, summary,"
-                        + " role, why_this_way) VALUES (?, ?, 'service', ?, 'class X {}', ?, '역할',"
-                        + " ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash,"
+                    + " summary, role, why_this_way) VALUES (?, ?, 'service', ?, SHA2(?, 256), ?,"
+                    + " '역할', ?)",
                 analysisId,
                 path,
                 selected,
+                TestBlobs.put(jdbc, "class X {}"),
                 summary,
                 "왜 " + path);
         return jdbc.queryForObject(

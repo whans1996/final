@@ -1,6 +1,7 @@
 package com.vibenote.analysis.flow;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.common.security.JwtTokenProvider;
 import com.vibenote.user.UserService;
@@ -141,12 +142,12 @@ abstract class FlowTestSupport extends IntegrationTestBase {
 
     long insertFile(long analysisId, String path, String layer, String content) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?, ?, ?,"
-                        + " ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?, ?,"
+                        + " ?, SHA2(?, 256))",
                 analysisId,
                 path,
                 layer,
-                content);
+                TestBlobs.put(jdbc, content));
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);
     }

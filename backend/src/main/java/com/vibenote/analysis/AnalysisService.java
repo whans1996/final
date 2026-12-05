@@ -249,8 +249,11 @@ public class AnalysisService {
             return;
         }
         for (List<SelectedFile> chunk : chunks(files)) {
-            analysisMapper.insertFiles(
-                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
+            List<AnalysisFile> rows =
+                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList();
+            // 원문은 file_blobs에 한 번만 (WP-2 AC28, N8)
+            analysisMapper.insertBlobs(rows);
+            analysisMapper.insertFiles(rows);
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
@@ -518,7 +521,12 @@ public class AnalysisService {
         // analysis_concepts.file_id가 analysis_files를 참조하므로 개념 연결을 먼저 지운다
         analysisMapper.deleteConceptLinks(analysisId);
         analysisMapper.deleteFlows(analysisId);
+        // 파일을 지운 뒤 아무도 참조하지 않게 된 원문을 지운다 (WP-2 AC29). 다른 분석이 쓰는 원문은 남는다
+        List<String> hashes = analysisMapper.findContentHashes(analysisId);
         analysisMapper.deleteFiles(analysisId);
+        if (!hashes.isEmpty()) {
+            analysisMapper.deleteOrphanBlobs(hashes);
+        }
         events.publishEvent(new AnalysisDeletedEvent(analysisId));
     }
 
@@ -597,7 +605,17 @@ public class AnalysisService {
     /** 진행 중이던 미삭제 분석을 모두 FAILED·ANALYSIS_500으로 바꾼다 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
     @Transactional
     public int failInterrupted(String message) {
-        return analysisMapper.failInterrupted(ErrorCode.ANALYSIS_500.name(), message, now());
+        return failInterrupted(message, null);
+    }
+
+    /**
+     * {@code before}보다 오래 멈춘(updated_at) 미삭제 분석만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code
+     * null}이면 모두.
+     */
+    @Transactional
+    public int failInterrupted(String message, LocalDateTime before) {
+        return analysisMapper.failInterrupted(
+                ErrorCode.ANALYSIS_500.name(), message, now(), before);
     }
 
     /**

@@ -68,12 +68,14 @@
         DELETE q FROM interview_questions q
         JOIN analysis_interviews i ON i.id = q.interview_id
         WHERE i.status = 'PENDING'
+          <if test="before != null">AND i.updated_at &lt; #{before}</if>
     </delete>
 
     <update id="failAllPending">
         UPDATE analysis_interviews
         SET status = 'FAILED', error_code = #{errorCode}, owned_paths = NULL, updated_at = #{now}
         WHERE status = 'PENDING'
+          <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 
     <delete id="deleteQuestions">
@@ -206,5 +208,6 @@
         UPDATE interview_answers
         SET status = 'FAILED', error_code = #{errorCode}, updated_at = #{now}
         WHERE status = 'PENDING'
+          <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 </mapper>

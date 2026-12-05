@@ -301,6 +301,13 @@ public class LevelRunService {
     /** 재시작으로 중단된 작업을 FAILED로 (AC11). FAILED는 한도에서 빠진다. */
     @Transactional
     public int failInterrupted() {
-        return levelMapper.failInterrupted(ErrorCode.ANALYSIS_500.name(), LocalDateTime.now(clock));
+        return failInterrupted(null);
+    }
+
+    /** 그 시각보다 먼저 요청한 것만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code null}이면 모두. */
+    @Transactional
+    public int failInterrupted(LocalDateTime before) {
+        return levelMapper.failInterrupted(
+                ErrorCode.ANALYSIS_500.name(), LocalDateTime.now(clock), before);
     }
 }

@@ -35,8 +35,11 @@ public interface PitchMapper {
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now);
 
-    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). */
-    int failAllPending(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시). */
+    int failAllPending(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 
     /** 분석의 소개 자료 행을 지운다 (AC11). */
     int deleteByAnalysis(long analysisId);

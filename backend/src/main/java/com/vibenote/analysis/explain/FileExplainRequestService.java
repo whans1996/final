@@ -100,6 +100,12 @@ public class FileExplainRequestService {
     /** 재시작으로 중단된 요청 시 설명을 FAILED로 (AC10). */
     @Transactional
     public int failInterrupted() {
-        return analysisMapper.failInterruptedFileExplains();
+        return failInterrupted(null);
+    }
+
+    /** 그 시각보다 먼저 요청한 것만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code null}이면 모두. */
+    @Transactional
+    public int failInterrupted(LocalDateTime before) {
+        return analysisMapper.failInterruptedFileExplains(before);
     }
 }

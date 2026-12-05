@@ -44,6 +44,11 @@ public interface FlowMapper {
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now);
 
-    /** PENDING 흐름을 모두 FAILED로 (서버 재시작, AC11). */
-    int failAllPending(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+    /**
+     * PENDING 흐름을 모두 FAILED로 (서버 재시작, AC11). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시).
+     */
+    int failAllPending(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 }

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 
@@ -14,13 +15,13 @@ class VisibilityPreviewApiTest extends AnalysisTestSupport {
     private void file(
             long analysisId, String path, String layer, boolean selected, String content) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content) VALUES"
-                        + " (?, ?, ?, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash)"
+                        + " VALUES (?, ?, ?, ?, SHA2(?, 256))",
                 analysisId,
                 path,
                 layer,
                 selected,
-                content);
+                TestBlobs.put(jdbc, content));
     }
 
     /** 선별 3개(그중 하나에 [REDACTED] 2곳), 선별 밖 5개. */

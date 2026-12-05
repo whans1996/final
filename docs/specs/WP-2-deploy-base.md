@@ -91,6 +91,8 @@
 | AC29 | 분석을 삭제(soft delete)해 | 어떤 `analysis_files`도 참조하지 않는 blob이 생기면 | 같은 트랜잭션에서 그 blob을 지운다. 다른 분석이 참조하는 blob은 남는다 (결정 26 "원문은 분석이 있는 동안 유지") |
 | AC30 | VM에서 (A12·R8) | `deploy/backup.sh`를 실행하면 | `mysqldump --single-transaction` 결과와 `uploads` 볼륨을 날짜 이름 `.gz`로 백업 폴더에 남기고 최근 7개만 둔다. `deploy/README.md`에 하루 1회 crontab 줄, VM 밖 복사(사람 PC로 `gcloud compute scp` 또는 GCS 버킷), `deploy/restore.sh <파일>` 복구 절차가 있다. **로컬 compose에서 백업 → `down -v` → `up` → 복구 → 데이터가 돌아옴을 한 번 해 보고 PR에 기록한다** |
 
+> 구현 때 바꿈 (AC25): 수준 전환은 진행 시각 열이 없고 요청 시각(`requested_at`)부터 재며, 파일 여러 개를 차례로 만드는 긴 작업이라 `jobs.stuck.task`(15분) 대신 분석과 같은 `jobs.stuck.analysis`(30분)를 쓴다. 감시는 재시작 복구와 같은 SQL에 선택 조건 `before`를 더해 쓴다.
+
 ## 3. API 계약
 
 > 구현 후 `docs/api/openapi.json`과 일치해야 한다. 새 엔드포인트는 없다. Swagger Tag는 기존 그대로.
@@ -175,7 +177,7 @@
 | AC21·AC22 | `AnalysisControllerTest`·`AiUsageControllerTest`에 AC 메서드 추가 | MockMvc 통합 |
 | AC23 | `FlowControllerTest`·`InterviewControllerTest`·`PitchControllerTest` | MockMvc 통합 |
 | AC24 | `AiUsageNote.spec.js`, 기존 컴포넌트 spec에 문구·비활성 확인 | Vitest |
-| AC25·AC26 | `StuckJobWatchdogTest`, `AnalysisPipelineLateWriteTest` | 통합 |
+| AC25·AC26 | `StuckJobWatchdogTest` (늦은 저장 AC26도 같은 클래스, 구현 때 합침) | 통합 |
 | AC27 | `QuickExecutorConfigTest`(실행기 이름·주입 대상) | 통합 |
 | AC28·AC29 | `FileBlobMapperTest`, 기존 파일 조회·면접 근거·버전 비교 테스트 | Mapper·통합 |
 
@@ -185,7 +187,7 @@
 - 가입 초대 코드(WP-3), Refresh 토큰 재사용 감지(R25, WP-3), 추천 한도·360초(N1·R18, WP-4)
 - 운영용 항목 (결정 35): Sentry·업타임 감시, 정리 cron(A13·N10), K6 DB 작업 큐, R19 회원별 동시 상한, 메일, A8 자체 키. A4는 `/api/auth/*`만 (R10의 분석 요청·공개 조회·비밀 링크 제한은 하지 않는다. 분석은 하루 한도가 있고 초대제다)
 - 비상 스위치 관리자 API·화면 (결정 ②), GMS 장애 때 Gemini로 넘기는 폴백 (결정 25·35, VM에는 Ollama가 없어 GMS 실패는 바로 `LLM_503`)
-- 진행 시각 열이 없는 작업(요청 시 파일 설명 `explain_status`, 퀴즈 재생성 `quiz_status`)의 감시: 기동 때 복구만 그대로 둔다
+- 진행 시각 열이 없는 퀴즈 재생성(`quiz_status`)의 감시: 기동 때 복구만 그대로 둔다 (구현 때 고침: 요청 시 파일 설명은 시작 시각 `explain_requested_at`이 있어 AC25대로 `jobs.stuck.task`로 감시한다)
 - #340 `Content-Disposition` 노출 헤더: Caddy로 같은 출처라 필요 없을 것으로 보며 O-1a에서 확인한다
 
 ## 9. 결정 필요
@@ -197,9 +199,9 @@
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-2-deploy-base`
-- [ ] Flyway 마이그레이션: ✅ `V36__job_retry_counts.sql` · ⬜ `V37__file_blobs.sql` (AC28)
-- [ ] AC별 테스트: ✅ AC1·AC3~AC5·AC7~AC24 · ⬜ AC25~AC29
-- [ ] BE 구현 (green): ✅ 가드·데모·승격·면제·A4·A7·R24·actuator·forward headers · ⬜ N3·N5·N8
+- [x] Flyway 마이그레이션: `V36__job_retry_counts.sql`, `V37__file_blobs.sql`
+- [x] AC별 테스트: AC1·AC3~AC5·AC7~AC29 (AC2·AC6·AC30은 로컬 compose 연습)
+- [x] BE 구현 (green): 가드·데모·승격·면제·A4·A7·R24·actuator·forward headers·N3·N5·N8
 - [x] 배포 파일: Dockerfile 2개·compose·Caddyfile·dockerignore·`.env.example`·워크플로·admin/backup/restore 스크립트·README
 - [x] FE 구현 (green): `AiRemainingNote`·store `isBlocked` (AC24)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 퀴즈 재생성 요청 접수 (L-1a AC5·AC7). 상태 전환은 조건부 UPDATE 한 문장이고, 생성은 커밋 뒤 분석 실행기에서 한다 ({@link
+ * 퀴즈 재생성 요청 접수 (L-1a AC5·AC7). 상태 전환은 조건부 UPDATE 한 문장이고, 생성은 커밋 뒤 짧은 작업 실행기에서 한다 ({@link
  * QuizRegenerationLauncher}).
  */
 @Service

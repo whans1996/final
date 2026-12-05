@@ -69,6 +69,7 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
     private List<Map<String, Object>> files(long analysisId) {
         return jdbc.queryForList(
                 "SELECT path, layer, content FROM analysis_files"
+                        + " JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash"
                         + " WHERE analysis_id = ? AND selected = TRUE ORDER BY id",
                 analysisId);
     }
@@ -308,8 +309,9 @@ class AnalysisPipelineTest extends AnalysisTestSupport {
 
         List<Map<String, Object>> all =
                 jdbc.queryForList(
-                        "SELECT id, path, layer, selected, importance, content, summary"
-                                + " FROM analysis_files WHERE analysis_id = ? ORDER BY id",
+                        "SELECT id, path, layer, selected, importance, content, summary FROM"
+                                + " analysis_files JOIN file_blobs ON file_blobs.hash ="
+                                + " analysis_files.content_hash WHERE analysis_id = ? ORDER BY id",
                         id);
         assertThat(all).hasSize(500);
         assertThat(all).filteredOn(f -> Boolean.TRUE.equals(f.get("selected"))).hasSize(30);
