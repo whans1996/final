@@ -35,13 +35,28 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-    # 비밀값은 여기서만 받는다. 이미지에는 들어가지 않는다 (R26)
-    env_file: .env
+    # 비밀값은 deploy/.env에서 여기 적은 키만 받는다. 이미지에는 들어가지 않는다 (R26).
+    # env_file로 통째로 넘기지 않는다: backend가 쓰지 않는 MYSQL_ROOT_PASSWORD가 앱 컨테이너에 들어가지 않게 (리뷰 반영)
     environment:
+      # prod는 .env로 뺄 수 없다 (빼면 ProdProfileGuard·forward headers가 모두 꺼진다, 리뷰 반영). .env는 demo 등만 고른다
+      SPRING_PROFILES_INCLUDE: prod
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod,demo}
       DB_URL: jdbc:mysql://mysql:3306/vibenote?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
       DB_USERNAME: vibenote
+      DB_PASSWORD: ${DB_PASSWORD:?deploy/.env에 DB_PASSWORD를 넣으세요}
       UPLOAD_DIR: /data/uploads
+      JWT_SECRET: ${JWT_SECRET:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-gms}
+      GMS_API_KEY: ${GMS_API_KEY:-}
+      ALLOW_MOCK_LLM: ${ALLOW_MOCK_LLM:-false}
+      LLM_DISABLED: ${LLM_DISABLED:-false}
+      LLM_DAILY_CALL_LIMIT: ${LLM_DAILY_CALL_LIMIT:-1500}
+      AI_LIMITS_EXEMPT_USER_IDS: ${AI_LIMITS_EXEMPT_USER_IDS:-}
+      AUTH_LOGIN_LIMIT: ${AUTH_LOGIN_LIMIT:-10}
+      AUTH_SIGNUP_LIMIT: ${AUTH_SIGNUP_LIMIT:-5}
+      DATA_GO_KR_SERVICE_KEY: ${DATA_GO_KR_SERVICE_KEY:-}
     volumes:
       - uploads:/data/uploads
     # 4GB VM: MySQL·Caddy 몫을 남긴다. JVM 힙은 이 값의 70% (Dockerfile MaxRAMPercentage)

@@ -199,3 +199,39 @@ test('AC15 admin.sh는 숫자 회원 ID만 받고 확인 뒤 ACTIVE 회원만 �
   assert.match(script, /UPDATE users SET role = 'ADMIN' WHERE id = \$id AND status = 'ACTIVE'/);
   assert.doesNotMatch(script, /email\s*=/);
 });
+
+// ───────────── /pr-review 리뷰 반영 (12-05) ─────────────
+
+test('리뷰 prod 프로필은 .env로 뺄 수 없다 (SPRING_PROFILES_INCLUDE 고정값)', () => {
+  const backend = services(read('deploy/compose.yml')).backend;
+  assert.match(backend, /^\s+SPRING_PROFILES_INCLUDE: prod\s*$/m);
+});
+
+test('리뷰 backend는 env_file로 .env를 통째로 받지 않고 MYSQL_ROOT_PASSWORD를 받지 않는다', () => {
+  const backend = services(read('deploy/compose.yml')).backend;
+  assert.doesNotMatch(backend, /^\s+env_file:/m);
+  assert.doesNotMatch(backend, /^\s+MYSQL_ROOT_PASSWORD:/m);
+  // 앱이 읽는 비밀·설정 키는 environment에 있다 (.env.example의 키 중 DB·이미지·주소용을 뺀 것)
+  const example = read('deploy/.env.example');
+  const keys = [...example.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]);
+  const composeOnly = ['SITE_ADDRESS', 'GHCR_OWNER', 'IMAGE_TAG', 'MYSQL_ROOT_PASSWORD'];
+  for (const key of keys.filter((k) => !composeOnly.includes(k))) {
+    assert.match(backend, new RegExp(`^\\s+${key}: `, 'm'), `${key}가 backend environment에 없다`);
+  }
+});
+
+test('리뷰 latest 태그는 deploy-* 태그로 돌 때만 붙는다', () => {
+  const workflow = read('.github/workflows/images.yml');
+  assert.doesNotMatch(workflow, /-(backend|web):latest\s*$/m);
+  assert.match(workflow, /refs\/tags\/deploy-\*/);
+});
+
+test('리뷰 backup.sh는 umask를 폴더보다 먼저, 임시 이름으로 쓴 뒤 바꾸고, restore.sh는 DB를 통째로 바꾼다', () => {
+  const backup = read('deploy/backup.sh');
+  assert.ok(backup.indexOf('umask 077') < backup.indexOf('mkdir -p'), 'umask가 mkdir보다 먼저');
+  assert.match(backup, /\.part"\s*$/m);
+  assert.match(backup, /mv "\$DB_OUT\.part" "\$DB_OUT"/);
+  assert.match(backup, /--add-drop-database/);
+  const restore = read('deploy/restore.sh');
+  assert.match(restore, /DROP DATABASE IF EXISTS vibenote/);
+});

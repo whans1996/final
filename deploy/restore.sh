@@ -29,7 +29,9 @@ if [ -n "$UPLOADS_FILE" ]; then
 fi
 "${COMPOSE[@]}" stop backend
 
-# 덤프에 CREATE DATABASE·USE가 들어 있다 (--databases). 기존 테이블은 덤프의 DROP TABLE이 바꾼다
+# DB를 먼저 통째로 지운다: 백업 뒤 새 마이그레이션이 만든 테이블이 남으면 되돌아간 flyway_schema_history 때문에
+# backend 기동이 실패한다. 덤프에 CREATE DATABASE·USE가 들어 있다 (backup.sh --databases). vibenote 계정 권한은 DB를 지워도 남는다
+"${COMPOSE[@]}" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "DROP DATABASE IF EXISTS vibenote"'
 gunzip -c "$DB_FILE" | "${COMPOSE[@]}" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot'
 
 "${COMPOSE[@]}" start backend

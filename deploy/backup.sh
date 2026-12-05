@@ -15,20 +15,29 @@ DIR="${1:-$HOME/vibenote-backups}"
 KEEP=7
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
-mkdir -p "$DIR"
+# 백업 폴더와 파일은 주인만 읽는다 (폴더를 만들기 전에 정한다)
 umask 077
+mkdir -p "$DIR"
 
-# 1) DB: 비밀번호는 컨테이너 환경변수에서 읽어 명령줄에 남기지 않는다
+# 중간에 실패하면 잘린 파일이 보관 수에 들어가 정상 백업을 밀어내지 않게 임시 이름(.part)으로 쓰고 끝나면 바꾼다
+DB_OUT="$DIR/db-$STAMP.sql.gz"
+UPLOADS_OUT="$DIR/uploads-$STAMP.tar.gz"
+trap 'rm -f "$DB_OUT.part" "$UPLOADS_OUT.part"' EXIT
+
+# 1) DB: 비밀번호는 컨테이너 환경변수에서 읽어 명령줄에 남기지 않는다.
+#    --add-drop-database: 복구가 DB를 통째로 바꾼다 (백업 뒤 생긴 테이블이 남으면 Flyway 기동이 실패한다)
 "${COMPOSE[@]}" exec -T mysql sh -c \
-  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers --set-gtid-purged=OFF --databases vibenote' \
-  | gzip > "$DIR/db-$STAMP.sql.gz"
+  'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysqldump -uroot --single-transaction --routines --triggers --set-gtid-purged=OFF --add-drop-database --databases vibenote' \
+  | gzip > "$DB_OUT.part"
+mv "$DB_OUT.part" "$DB_OUT"
 
 # 2) 업로드 폴더 (챌린지 이미지 등). backend 컨테이너의 /data/uploads를 tar로 받는다
-"${COMPOSE[@]}" exec -T backend tar -C /data -cf - uploads | gzip > "$DIR/uploads-$STAMP.tar.gz"
+"${COMPOSE[@]}" exec -T backend tar -C /data -cf - uploads | gzip > "$UPLOADS_OUT.part"
+mv "$UPLOADS_OUT.part" "$UPLOADS_OUT"
 
 # 3) 최근 KEEP개만 남긴다
 for prefix in db uploads; do
   ls -1t "$DIR"/"$prefix"-*.gz 2>/dev/null | tail -n +$((KEEP + 1)) | xargs -r rm -f
 done
 
-echo "백업 완료: $DIR/db-$STAMP.sql.gz, $DIR/uploads-$STAMP.tar.gz"
+echo "백업 완료: $DB_OUT, $UPLOADS_OUT"

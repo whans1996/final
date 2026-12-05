@@ -32,6 +32,7 @@ docker compose -f deploy/compose.yml ps               # 세 컨테이너가 heal
 - `https://localhost`를 연다. Caddy 내부 인증서라 브라우저가 경고하면 그대로 진행한다.
 - 헤더 확인: `curl -skI https://localhost/`, `curl -skI https://localhost/api/concepts` → CSP·X-Frame-Options 등이 한 번씩만 있다. `curl -sk -o /dev/null -w '%{http_code}' https://localhost/actuator/health` → 404
 - 끝나면 `docker compose -f deploy/compose.yml down` (데이터까지 지우려면 `down -v`)
+- 주의: Caddy가 `localhost`에도 HSTS(1년)를 보낸다. 브라우저가 기억하면 `http://localhost:5173`(Vite 개발 서버)도 https로 바뀌어 열리지 않을 수 있다. 연습은 시크릿 창에서 하고, 이미 걸렸으면 Chrome `chrome://net-internals/#hsts`의 "Delete domain security policies"에서 `localhost`를 지운다
 
 ## 3. 배포·업데이트 (VM)
 
@@ -46,14 +47,19 @@ docker compose -f deploy/compose.yml up -d
 docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplication" 확인
 ```
 
-- 프로필은 `prod,demo`다 (시연 장면 6의 데모 회원·팀). 데모 회원 비밀번호는 기동할 때마다 `DEMO_PASSWORD`로 다시 설정되고, 데모 회원은 탈퇴할 수 없다 (R16).
+- 프로필은 `prod,demo`다 (시연 장면 6의 데모 회원·팀). `prod`는 compose가 항상 더하므로(`SPRING_PROFILES_INCLUDE`) `.env`에서 빼도 prod 가드가 꺼지지 않는다.
+- backend 컨테이너는 `deploy/.env`의 키 중 `compose.yml` backend `environment:`에 적은 것만 받는다 (`MYSQL_ROOT_PASSWORD`는 받지 않는다). 새 환경변수를 쓰려면 그 목록에도 더한다. 데모 회원 비밀번호는 기동할 때마다 `DEMO_PASSWORD`로 다시 설정되고, 데모 회원은 탈퇴할 수 없다 (R16).
 - 기동 거부 메시지(`prod 프로필 설정이 안전하지 않아 기동하지 않습니다: …`)가 나오면 그 키를 `deploy/.env`에서 고치고 `up -d`.
 
 ## 4. 비상 스위치·비용 (A7)
 
 - LLM을 멈추려면 `deploy/.env`의 `LLM_DISABLED=true` → `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다). AI 요청은 503 "AI 기능을 잠시 멈췄어요"가 되고 화면의 요청 버튼이 꺼진다.
 - 서비스 전체 하루 유료 호출 상한 `LLM_DAILY_CALL_LIMIT`(기본 1500, 분석 약 100회분). 자정(KST)에 다시 열린다. 실행기 스레드 수만큼 동시에 들어온 호출은 상한을 몇 건 넘을 수 있다.
-- 오늘 호출 수: `docker compose -f deploy/compose.yml exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot vibenote -e "SELECT provider, COUNT(*) FROM llm_usage_logs WHERE created_at >= CURDATE() GROUP BY provider"'`
+- 오늘(KST) 호출 수: `docker compose -f deploy/compose.yml exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot vibenote -e "SET time_zone = \"+09:00\"; SELECT provider, COUNT(*) FROM llm_usage_logs WHERE created_at >= CURDATE() GROUP BY provider"'` (MySQL 서버 시간대가 UTC라 `time_zone`을 앱과 같은 +09:00으로 맞춘다. 빼면 KST 0~9시에 어제 호출까지 센다)
+
+## 4-1. 로그인·가입 요청 한도 (A4)
+
+같은 IP에서 로그인 10회/분, 가입 5회/10분을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
 
 ## 5. 관리자 승격·한도 면제 (R17·A10)
 
@@ -77,4 +83,5 @@ deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backup
 - **VM 밖으로 복사한다** (VM 디스크가 사라지면 VM 안 백업도 사라진다). 둘 중 하나:
   - 사람 PC에서: `gcloud compute scp --recurse <VM이름>:~/vibenote-backups ./vibenote-backups --zone <영역>` (시연 전날·발표 전날은 반드시)
   - GCS 버킷: VM 서비스 계정에 버킷 쓰기 권한을 주고 crontab에 `gsutil -m rsync ~/vibenote-backups gs://<버킷>/vibenote-backups`를 더한다
+- `restore.sh`는 `vibenote` DB를 **통째로 지우고** 백업으로 바꾼다 (백업 뒤 새 마이그레이션이 만든 테이블이 남으면 Flyway 기동이 실패하기 때문). 확인(`y`) 전에 지금 상태를 한 번 더 백업해 두면 안전하다. 같은 이미지(또는 더 새 이미지)로 띄운다: 새 이미지는 백업 뒤 마이그레이션을 다시 적용한다
 - 복구 연습(AC30): 로컬 compose에서 `backup.sh` → `down -v` → `up -d` → `restore.sh` → 데이터가 돌아오는지 본다. 결과는 PR 본문 "배포 연습"에 적는다.

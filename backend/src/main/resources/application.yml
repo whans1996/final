@@ -78,8 +78,9 @@ rate-limit:
     enabled: true
     max-keys: 10000
     rules:
-      login: { requests: 10, window: 1m }
-      signup: { requests: 5, window: 10m }
+      # 발표장처럼 여러 사람이 공인 IP 하나를 같이 쓰는 곳에서는 AUTH_LOGIN_LIMIT·AUTH_SIGNUP_LIMIT로 올린다 (deploy/README.md)
+      login: { requests: "${AUTH_LOGIN_LIMIT:10}", window: 1m }
+      signup: { requests: "${AUTH_SIGNUP_LIMIT:5}", window: 10m }
       refresh: { requests: 60, window: 1m }
       logout: { requests: 60, window: 1m }
 

@@ -91,6 +91,8 @@
 | AC29 | 분석을 삭제(soft delete)해 | 어떤 `analysis_files`도 참조하지 않는 blob이 생기면 | 같은 트랜잭션에서 그 blob을 지운다. 다른 분석이 참조하는 blob은 남는다 (결정 26 "원문은 분석이 있는 동안 유지") |
 | AC30 | VM에서 (A12·R8) | `deploy/backup.sh`를 실행하면 | `mysqldump --single-transaction` 결과와 `uploads` 볼륨을 날짜 이름 `.gz`로 백업 폴더에 남기고 최근 7개만 둔다. `deploy/README.md`에 하루 1회 crontab 줄, VM 밖 복사(사람 PC로 `gcloud compute scp` 또는 GCS 버킷), `deploy/restore.sh <파일>` 복구 절차가 있다. **로컬 compose에서 백업 → `down -v` → `up` → 복구 → 데이터가 돌아옴을 한 번 해 보고 PR에 기록한다** |
 
+> 리뷰 때 바꿈 (12-05 `/pr-review`): ① AC17 요청 한도는 디코딩한 경로(`UrlPathHelper`)로 판정한다 (`/api/auth/%6Cogin` 우회) ② compose는 `SPRING_PROFILES_INCLUDE: prod`로 prod를 늘 켜고, backend에는 `env_file` 대신 쓰는 키만 넘긴다 (`MYSQL_ROOT_PASSWORD` 안 받음) ③ 로그인·가입 한도는 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`로 바꿀 수 있다 (발표장 NAT) ④ 백업은 `--add-drop-database`·임시 이름 뒤 이름 바꾸기, 복구는 DB를 통째로 지우고 넣는다 ⑤ 이미지 `latest`는 `deploy-*` 태그로만 옮긴다 ⑥ 원문 blob은 해시 순으로 넣어 공유 원문의 잠금 순서를 맞춘다.
+
 > 구현 때 바꿈 (AC25): 수준 전환은 진행 시각 열이 없고 요청 시각(`requested_at`)부터 재며, 파일 여러 개를 차례로 만드는 긴 작업이라 `jobs.stuck.task`(15분) 대신 분석과 같은 `jobs.stuck.analysis`(30분)를 쓴다. 감시는 재시작 복구와 같은 SQL에 선택 조건 `before`를 더해 쓴다.
 
 ## 3. API 계약
@@ -189,6 +191,7 @@
 - 비상 스위치 관리자 API·화면 (결정 ②), GMS 장애 때 Gemini로 넘기는 폴백 (결정 25·35, VM에는 Ollama가 없어 GMS 실패는 바로 `LLM_503`)
 - 진행 시각 열이 없는 퀴즈 재생성(`quiz_status`)의 감시: 기동 때 복구만 그대로 둔다 (구현 때 고침: 요청 시 파일 설명은 시작 시각 `explain_requested_at`이 있어 AC25대로 `jobs.stuck.task`로 감시한다)
 - #340 `Content-Disposition` 노출 헤더: Caddy로 같은 출처라 필요 없을 것으로 보며 O-1a에서 확인한다
+- 비상 스위치·하루 상한 중 실행 흐름·면접 질문·소개 자료의 FAILED 다시 시도(AC23)는 접수되어 횟수가 줄고 곧바로 `LLM_503`이 된다 (AC21은 분석·파일 설명·면접 답 피드백만 막는다). 알려진 한계로 두고 #383에서 정한다 (`/pr-review` reviewer 지적)
 
 ## 9. 결정 필요
 
@@ -204,10 +207,10 @@
 - [x] BE 구현 (green): 가드·데모·승격·면제·A4·A7·R24·actuator·forward headers·N3·N5·N8
 - [x] 배포 파일: Dockerfile 2개·compose·Caddyfile·dockerignore·`.env.example`·워크플로·admin/backup/restore 스크립트·README
 - [x] FE 구현 (green): `AiRemainingNote`·store `isBlocked` (AC24)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] 로컬 compose 연습 (AC2·AC6·AC30) + ui-verifier
-- [ ] contract-checker 통과
-- [ ] reviewer 지적 사항 반영
-- [ ] 문서: `docs/conventions.md` 에러 코드, `data/demo/README.md`(DEMO_PASSWORD·탈퇴 막힘), `backend/CLAUDE.md`·`frontend/CLAUDE.md`, 기획서 7.6절 `AI_LIMITS_EXEMPT_EMAILS` 언급, 산출물 03 ERD·`Schema.sql`, `docs/환경설정.md`(compose 연습)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] 로컬 compose 연습 (AC2·AC6·AC30) + ui-verifier (12-05, 리뷰 반영 뒤 프로필·복구 다시 확인)
+- [x] contract-checker 통과 (LevelSwitcher 멈춤 문구 `61de3fb`, resetsAt 감시 키 `d5877db`)
+- [x] reviewer 지적 사항 반영 (반드시 수정: 인코딩 경로 요청 한도 우회 `49b9307`. 권장은 PR 본문, #383)
+- [x] 문서: `docs/conventions.md` 에러 코드, `data/demo/README.md`(DEMO_PASSWORD·탈퇴 막힘), `backend/CLAUDE.md`·`frontend/CLAUDE.md`, 기획서 7.6절 `AI_LIMITS_EXEMPT_EMAILS` 언급, 산출물 03 ERD·`Schema.sql`, `docs/환경설정.md`(compose 연습)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
