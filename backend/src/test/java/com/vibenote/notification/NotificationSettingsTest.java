@@ -6,17 +6,85 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** WP-3 알림 종류별 끄기 (docs/specs/WP-3-account-notice.md AC27·AC28, I11). */
 @Transactional
 class NotificationSettingsTest extends NotificationTestSupport {
 
     static final String URL = "/api/users/me/notification-settings";
+
+    @Autowired PlatformTransactionManager txManager;
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void AC28_알림_끄기와_탈퇴가_겹치면_탈퇴한_회원의_설정이_남지_않는다() throws Exception {
+        long me = insertUser("wp3race");
+        CountDownLatch locked = new CountDownLatch(1);
+        try {
+            // T1: 탈퇴처럼 회원 행을 잠그고, 끄기 요청이 활성 확인을 마칠 시간을 준 뒤 탈퇴 처리·설정 삭제를 커밋한다 (Codex 리뷰)
+            CompletableFuture<Void> withdraw =
+                    CompletableFuture.runAsync(
+                            () ->
+                                    new TransactionTemplate(txManager)
+                                            .executeWithoutResult(
+                                                    s -> {
+                                                        jdbc.queryForList(
+                                                                "SELECT id FROM users WHERE id = ?"
+                                                                        + " FOR UPDATE",
+                                                                me);
+                                                        locked.countDown();
+                                                        pause(800);
+                                                        jdbc.update(
+                                                                "UPDATE users SET status ="
+                                                                    + " 'WITHDRAWN' WHERE id = ?",
+                                                                me);
+                                                        jdbc.update(
+                                                                "DELETE FROM notification_mutes"
+                                                                        + " WHERE user_id = ?",
+                                                                me);
+                                                    }));
+            assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+
+            int status =
+                    update(me, "{\"type\":\"FOLLOW\",\"enabled\":false}")
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
+            withdraw.get(30, TimeUnit.SECONDS);
+
+            assertThat(status).isEqualTo(401);
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT COUNT(*) FROM notification_mutes WHERE user_id = ?",
+                                    Integer.class,
+                                    me))
+                    .isZero();
+        } finally {
+            jdbc.update("DELETE FROM notification_mutes WHERE user_id = ?", me);
+            jdbc.update("DELETE FROM users WHERE id = ?", me);
+        }
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
 
     ResultActions update(long userId, String json) throws Exception {
         return mockMvc.perform(

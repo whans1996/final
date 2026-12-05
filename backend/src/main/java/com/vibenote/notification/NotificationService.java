@@ -153,7 +153,8 @@ public class NotificationService {
     /** 한 종류를 켜거나 끈다. 모르는 종류는 COMMON_400(details.type). 끄면 그 뒤로 그 종류 알림을 만들지 않는다. */
     @Transactional
     public NotificationSettingsResponse updateSetting(long userId, String type, boolean enabled) {
-        userService.getActiveMember(userId);
+        // 탈퇴와 직렬화한다. 일반 조회면 탈퇴가 설정을 지운 뒤 insertMute가 다시 만들어 탈퇴한 회원의 설정이 남는다 (WP-3 AC28, Codex 리뷰)
+        userService.lockActiveMember(userId);
         NotificationType parsed = parseType(type);
         if (enabled) {
             notificationMapper.deleteMute(userId, parsed);

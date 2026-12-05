@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-05 22:18 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-3-account-notice
+갱신: 2026-12-05 22:34 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-3-account-notice
 
 ## 현재 기능
 
@@ -13,7 +13,8 @@
 - ✅ 구현·문서·리뷰 반영(2f6a6fb)·스크린샷(ad9e98c)·develop 병합(WP-12a #390, a9189f6) push
 - ✅ **PR #393** 열림 (`Roadmap: WP-3`, `Closes #360`, @JoonseobKim 멘션)
 - ✅ 이슈: handoff #394(A→B 가입·설정 화면, JoonseobKim), follow-up #391(배포 Ollama, O-1a), #395(팀 상세 확인창 → ConfirmDialog)
-- ⏳ CI 진행 중, Codex 리뷰 요청·대기 중 (`node scripts/codex-review.mjs 393 --request --wait --status`)
+- ✅ Codex 1차 P1 3건(팀 상세 readOnly 잠금 500, 로그인·비밀번호 변경 경쟁, 탈퇴·팀 만들기 스냅샷) → 2c9b1ce 수정·push
+- ⏳ Codex 재리뷰(1회) 대기 중
 
 ## 바로 다음 할 일
 1. Codex 판정 확인: FINDINGS면 spec·보안 위반만 실패 테스트부터 고쳐 `fix(WP-3): … (Codex 리뷰)` push 후 재요청, 나머지 P2는 follow-up 이관·`--resolve`
