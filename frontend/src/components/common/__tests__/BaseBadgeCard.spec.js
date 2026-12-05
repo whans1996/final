@@ -13,7 +13,7 @@ describe('BaseBadge (F-29a AC10)', () => {
     ['warning', 'text-warning', 'bg-warning-soft'],
     ['info', 'text-info', 'bg-info-soft'],
     ['danger', 'text-danger', 'bg-danger-soft'],
-    ['highlight', 'text-text', 'bg-highlight'],
+    ['highlight', 'text-on-highlight', 'bg-highlight'],
   ])('AC10 tone %s이면 글자 %s·바탕 %s', (tone, text, bg) => {
     const badge = mount(BaseBadge, { props: { tone }, slots: { default: '새 카드' } })
     expect(badge.attributes('data-tone')).toBe(tone)

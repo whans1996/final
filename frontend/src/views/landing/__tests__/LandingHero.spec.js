@@ -35,4 +35,11 @@ describe('LandingHero 형광펜 (U-1d AC2·AC7)', () => {
     expect(mark.classes()).toContain('bg-size-[100%_100%]')
     expect(mark.classes()).not.toContain('bg-size-[0%_100%]')
   })
+
+  it('UV1 AC6 연출 켜짐이면 칠하기 전에는 상속 글자색이고(다크 바탕에 묻히지 않게), 꺼짐이면 text-on-highlight다', () => {
+    expect(mountHero({ motion: true }).get('[data-highlight]').classes()).not.toContain(
+      'text-on-highlight',
+    )
+    expect(mountHero({}).get('[data-highlight]').classes()).toContain('text-on-highlight')
+  })
 })

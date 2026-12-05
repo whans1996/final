@@ -500,8 +500,8 @@ const controlClass =
 .structure-graph-box :deep(.structure-minimap-node.layer-primary) {
   fill: var(--color-primary);
 }
-.structure-graph-box :deep(.structure-minimap-node.layer-accent) {
-  fill: var(--color-accent);
+.structure-graph-box :deep(.structure-minimap-node.layer-border) {
+  fill: var(--color-border);
 }
 .structure-graph-box :deep(.structure-minimap-node.layer-warning) {
   fill: var(--color-warning);
