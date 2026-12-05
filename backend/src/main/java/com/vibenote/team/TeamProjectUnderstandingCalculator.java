@@ -123,6 +123,7 @@ final class TeamProjectUnderstandingCalculator {
                                 null,
                                 List.of(),
                                 null,
+                                null,
                                 null));
             }
             if (base == null || base.getQuizId() == null || rows == null) {
@@ -138,6 +139,7 @@ final class TeamProjectUnderstandingCalculator {
                                 owned,
                                 null,
                                 List.of(),
+                                null,
                                 null,
                                 null));
                 continue;
@@ -208,7 +210,8 @@ final class TeamProjectUnderstandingCalculator {
                                     first.createdAt().atZone(ClockConfig.ZONE).toOffsetDateTime()),
                             modules,
                             split ? new CorrectCountResponse(mineCorrect, mineTotal) : null,
-                            split ? new CorrectCountResponse(notMineCorrect, notMineTotal) : null));
+                            split ? new CorrectCountResponse(notMineCorrect, notMineTotal) : null,
+                            null));
         }
 
         List<TeamProjectModuleResponse> modules = new ArrayList<>();

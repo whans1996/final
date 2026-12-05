@@ -6906,6 +6906,36 @@
         "required" : [ "createdAt", "id", "maxMembers", "memberCount", "members", "myRole", "myShareLevel", "name" ],
         "type" : "object"
       },
+      "TeamJobResponse" : {
+        "description" : "팀 프로젝트 직무 분포",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "팀 합계 범위의 기준 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memberCount" : {
+            "description" : "희망 직무가 이 직무인 멤버 수 (숨김 멤버 제외, 합계만 공개 멤버 포함)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "memberCount", "name" ],
+        "type" : "object"
+      },
       "TeamMemberResponse" : {
         "description" : "팀 멤버",
         "properties" : {
@@ -7041,6 +7071,13 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "jobs" : {
+            "description" : "직무별 희망 멤버 수·코드 개념 수 (6개, 코드 개념 많은 순, 같으면 고정 순서. 숨김 멤버 제외, WP-8)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamJobResponse"
+            },
+            "type" : "array"
+          },
           "me" : {
             "$ref" : "#/components/schemas/TeamProjectMeResponse",
             "description" : "요청한 멤버"
@@ -7089,7 +7126,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analyzedMemberCount", "createdAt", "id", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
+        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
         "type" : "object"
       },
       "TeamProjectMeResponse" : {
@@ -7126,6 +7163,12 @@
               "type" : "null"
             } ],
             "description" : "기준 분석 (이 저장소의 가장 최근 DONE 분석). 없으면 null"
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 본인 행과 DETAIL 행만 값이 있고 남의 SUMMARY·HIDDEN 행과 정하지 않은 멤버는 null",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : [ "string", "null" ]
           },
           "hasQuiz" : {
             "description" : "기준 분석에 퀴즈가 있는지",
