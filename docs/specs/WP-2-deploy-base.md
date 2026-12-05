@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | WP-2 (로드맵 트랙 `5 확장`, 12/06~12/06) |
+| 상태 | DONE (PR #384) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | WP-2 (로드맵 트랙 `5 확장`, 12/05~12/05. 계획 12/06에서 하루 당김) |
 | 우선순위 | **전부 필수, PR 1개** (12-05 사용자 결정, 1.1절): A9·R23·R2·R15·R26·R20 · R16 · R17(A10) · A4 · A7 · R24 · N3 · N5 · N8(#293) · P3 · A12(R8) |
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`·`ProdProfileGuard`·`application*.yml`·`ErrorCode`·`build.gradle`·`R__seed_demo_data.sql`·`data/demo/README.md`, B 영역과 겹치는 `auth`·`user`(`AdminBootstrap`·`UserWithdrawalService`)를 고치므로 PR에서 @JoonseobKim 멘션) |
 | 관련 필수 요구사항 | 배포, 보안·권한 |
@@ -212,5 +212,5 @@
 - [x] contract-checker 통과 (LevelSwitcher 멈춤 문구 `61de3fb`, resetsAt 감시 키 `d5877db`)
 - [x] reviewer 지적 사항 반영 (반드시 수정: 인코딩 경로 요청 한도 우회 `49b9307`. 권장은 PR 본문, #383)
 - [x] 문서: `docs/conventions.md` 에러 코드, `data/demo/README.md`(DEMO_PASSWORD·탈퇴 막힘), `backend/CLAUDE.md`·`frontend/CLAUDE.md`, 기획서 7.6절 `AI_LIMITS_EXEMPT_EMAILS` 언급, 산출물 03 ERD·`Schema.sql`, `docs/환경설정.md`(compose 연습)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 (PR #384, Codex ✅ `86fc439` P2 1건 → #386)
+- [x] 상태 DONE (PR #384)
