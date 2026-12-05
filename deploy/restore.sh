@@ -4,6 +4,8 @@
 # 사용: deploy/restore.sh <db-YYYYMMDD-HHMMSS.sql.gz> [uploads-YYYYMMDD-HHMMSS.tar.gz]
 #   mysql·backend 컨테이너가 떠 있어야 한다. 복구하는 동안 backend를 멈췄다가 끝나면 다시 띄운다.
 set -euo pipefail
+# Windows Git Bash(시연 PC)가 컨테이너 경로(/data)를 C:/Program Files/Git/data로 바꾸지 않게 한다. Linux에서는 영향 없음
+export MSYS_NO_PATHCONV=1
 
 cd "$(dirname "$0")"
 COMPOSE=(docker compose -f compose.yml)

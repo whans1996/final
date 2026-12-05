@@ -6,6 +6,8 @@
 # 사용: deploy/backup.sh [백업 폴더]   (기본 ~/vibenote-backups)
 # crontab 예: 30 4 * * * /home/<사용자>/final/deploy/backup.sh >> /home/<사용자>/vibenote-backups/backup.log 2>&1
 set -euo pipefail
+# Windows Git Bash(시연 PC)가 컨테이너 경로(/data)를 C:/Program Files/Git/data로 바꾸지 않게 한다. Linux에서는 영향 없음
+export MSYS_NO_PATHCONV=1
 
 cd "$(dirname "$0")"
 COMPOSE=(docker compose -f compose.yml)

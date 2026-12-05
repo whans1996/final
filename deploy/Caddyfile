@@ -34,8 +34,8 @@ http://:2080 {
 		-Server
 	}
 
-	# actuator는 compose healthcheck만 컨테이너 안에서 본다. 밖에서는 404 (AC4·AC11)
-	handle /actuator/* {
+	# actuator는 compose healthcheck만 컨테이너 안에서 본다. 밖에서는 /actuator 자체까지 404 (AC4·AC11)
+	handle /actuator* {
 		respond 404
 	}
 

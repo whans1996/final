@@ -121,7 +121,7 @@ test('AC4 Caddyfile은 /api·/uploads를 backend로, 나머지는 SPA, 본문 �
   assert.ok(size && Number(size[1]) >= 13, '요청 본문 상한이 13MB 이상이어야 한다');
   const timeout = caddy.match(/read_timeout (\d+)s/);
   assert.ok(timeout && Number(timeout[1]) >= 400, 'BE 응답을 400초 이상 기다려야 한다');
-  assert.match(caddy, /handle \/actuator\/\* \{\s*respond 404/);
+  assert.match(caddy, /handle \/actuator\* \{\s*respond 404/);
 });
 
 test('AC5 보안 헤더와 CSP, script-src 해시가 index.html 인라인 스크립트와 같다', () => {
