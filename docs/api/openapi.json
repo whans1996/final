@@ -3489,7 +3489,7 @@
           },
           "url" : {
             "description" : "그 직무 검색어를 넣은 고용24 채용정보 검색 주소",
-            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?keyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4",
+            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4",
             "type" : "string"
           }
         },
@@ -16310,7 +16310,7 @@
         "tags" : [ "회원" ]
       },
       "patch" : {
-        "description" : "닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.",
+        "description" : "닉네임·소개·학습 수준·희망 직무(WP-8) 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개·희망 직무를 빈 문자열로 보내면 지운다.",
         "operationId" : "updateMe",
         "requestBody" : {
           "content" : {
@@ -16341,7 +16341,7 @@
                 }
               }
             },
-            "description" : "검증 실패 (COMMON_400, details에 필드별 사유)"
+            "description" : "검증 실패 (COMMON_400, details에 필드별 사유. 희망 직무가 6종 밖이면 details.desiredJob)"
           },
           "401" : {
             "content" : {

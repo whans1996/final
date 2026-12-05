@@ -13,7 +13,9 @@
         "2001040315_21v5"
       ],
       "jobSearch": "백엔드 개발자",
-      "work24JobsCd": []
+      "work24JobsCd": [
+        "024"
+      ]
     },
     {
       "code": "DB",
@@ -27,7 +29,9 @@
         "2001020225_23v6"
       ],
       "jobSearch": "데이터베이스 엔지니어",
-      "work24JobsCd": []
+      "work24JobsCd": [
+        "024"
+      ]
     },
     {
       "code": "SECURITY",
@@ -40,7 +44,9 @@
         "2001020232_23v5"
       ],
       "jobSearch": "정보보안",
-      "work24JobsCd": []
+      "work24JobsCd": [
+        "024"
+      ]
     },
     {
       "code": "UI_UX",
@@ -53,7 +59,9 @@
         "2001020230_23v5"
       ],
       "jobSearch": "프론트엔드 개발자",
-      "work24JobsCd": []
+      "work24JobsCd": [
+        "024"
+      ]
     },
     {
       "code": "ARCHITECTURE",
@@ -66,7 +74,9 @@
         "2001020214_23v6"
       ],
       "jobSearch": "소프트웨어 아키텍트",
-      "work24JobsCd": []
+      "work24JobsCd": [
+        "024"
+      ]
     },
     {
       "code": "TEST",
@@ -79,7 +89,9 @@
         "2001020231_23v5"
       ],
       "jobSearch": "QA 테스트 엔지니어",
-      "work24JobsCd": []
+      "work24JobsCd": [
+        "024"
+      ]
     }
   ]
 }

@@ -452,9 +452,8 @@ const fetchedText = (value) => (value ? value.slice(0, 16).replace('T', ' ') : '
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1 self-start text-sm"
               data-action="job-search"
-              >{{ job.name }} 채용공고 더 보기 (고용24)<ExternalLink
-                class="size-3.5"
-                aria-hidden="true"
+              >{{ job.name }} 채용공고 더 보기 (고용24)<span class="sr-only"> (새 탭)</span
+              ><ExternalLink class="size-3.5" aria-hidden="true"
             /></a>
           </div>
         </BaseDisclosure>

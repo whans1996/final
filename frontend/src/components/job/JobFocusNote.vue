@@ -47,8 +47,8 @@ const showSelect = computed(
     <template v-else>
       <template v-if="job">
         <p class="m-0" data-role="job-focus-line">
-          내 직무({{ job.subClass }})와 이어지는 곳: 파일 {{ focus.files.length }}개 · 개념
-          {{ focus.concepts.length }}개
+          {{ selectedJob ? `${job.subClass} 직무` : `내 직무(${job.subClass})` }}와 이어지는 곳:
+          파일 {{ focus.files.length }}개 · 개념 {{ focus.concepts.length }}개
         </p>
         <ul v-if="topFiles.length > 0" class="m-0 flex list-none flex-col gap-1 p-0">
           <li v-for="file in topFiles" :key="file.fileId">

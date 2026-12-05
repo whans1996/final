@@ -300,9 +300,9 @@ ALTER TABLE users
 - [x] BE 구현 (green)
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영
 - [x] 산출물 반영 (화면 설계서 SC-04·07·19·29, ERD `users.desired_job`, 요구사항 정의서, 09 데이터셋(H5))
 - [ ] 사람이 `WORK24_RECRUIT_AUTH_KEY`를 넣고 로컬에서 공채속보 표시 확인 (키는 채팅·커밋에 남기지 않음)
 - [ ] PR CI 초록

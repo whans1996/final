@@ -11,7 +11,7 @@ public record JobSearchResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "그 직무 검색어를 넣은 고용24 채용정보 검색 주소",
                         example =
-                                "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?keyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4")
+                                "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4")
                 String url) {
 
     public static final String PROVIDER = "고용24";

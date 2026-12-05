@@ -7,7 +7,7 @@ import java.util.List;
  * related}(환승역, 0~3개).
  *
  * @param searchQuery 고용24 채용 검색어 (H5)
- * @param work24JobsCd 고용24 공채속보 직종코드 (H5). 비어 있으면 직종으로 거르지 않는다
+ * @param work24JobsCd 고용24 공채속보 직종코드 3자리 중분류 (H5, 1개 이상. 여럿이면 모두 불러 합친다)
  */
 public record JobDefinition(
         JobRole role,

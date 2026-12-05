@@ -263,7 +263,7 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     expect(section.text()).toContain('출처: 고용24 공채속보 (한국고용정보원)')
     expect(section.text()).toContain('2026-12-06 10:00')
     const search = wrapper.find('a[data-action="job-search"]')
-    expect(search.text()).toBe('DB 엔지니어 채용공고 더 보기 (고용24)')
+    expect(search.text()).toBe('DB 엔지니어 채용공고 더 보기 (고용24) (새 탭)')
     expect(search.attributes('href')).toBe('https://www.work24.go.kr/search?q=db')
     expect(search.attributes('target')).toBe('_blank')
     expect(search.attributes('rel')).toBe('noopener noreferrer')
@@ -285,7 +285,7 @@ describe('JobMapPanel 직무 역량 지도 (WP-8 AC22·AC23·AC26)', () => {
     expect(wrapper.findAll('[data-posting]')).toHaveLength(0)
     expect(section.text()).not.toContain('출처: 고용24 공채속보')
     expect(wrapper.find('a[data-action="job-search"]').text()).toBe(
-      'DB 엔지니어 채용공고 더 보기 (고용24)',
+      'DB 엔지니어 채용공고 더 보기 (고용24) (새 탭)',
     )
   })
 })

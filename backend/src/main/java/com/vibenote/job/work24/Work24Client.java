@@ -104,8 +104,7 @@ public class Work24Client {
             throw new Work24Exception("FORMAT");
         }
         Element root = doc.getDocumentElement();
-        if (root.getElementsByTagName("error").getLength() > 0
-                || "GO24".equals(root.getTagName())) {
+        if ("GO24".equals(root.getTagName()) || hasChild(root, "error")) {
             // 오류 문구(예: 인증키가 존재하지 않습니다)에는 키가 없지만 로그에는 종류만 남긴다
             throw new Work24Exception("API_ERROR");
         }
@@ -126,6 +125,16 @@ public class Work24Client {
                             text(item, "empWantedHomepgDetail")));
         }
         return out;
+    }
+
+    /** 바로 아래 자식만 본다 (목록 항목 안의 같은 이름 요소를 오류로 보지 않게). */
+    private static boolean hasChild(Element parent, String tag) {
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element e && tag.equals(e.getTagName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String text(Element parent, String tag) {

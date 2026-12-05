@@ -10,6 +10,7 @@ import com.vibenote.job.work24.Work24Exception;
 import com.vibenote.job.work24.Work24Posting;
 import com.vibenote.job.work24.Work24Properties;
 import com.vibenote.user.UserService;
+import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -18,11 +19,19 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.locks.ReentrantLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -44,6 +53,8 @@ public class JobPostingService {
     private final UserService userService;
     private final Clock clock;
     private final Map<JobRole, Cached> cache = new ConcurrentHashMap<>();
+    private final Map<JobRole, ReentrantLock> locks = new EnumMap<>(JobRole.class);
+    private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     private record Cached(JobPostingsResponse response, LocalDateTime expiresAt) {}
 
@@ -58,6 +69,9 @@ public class JobPostingService {
         this.props = props;
         this.userService = userService;
         this.clock = clock;
+        for (JobRole role : JobRole.values()) {
+            locks.put(role, new ReentrantLock());
+        }
     }
 
     /** 회원만 (탈퇴 회원 AUTH_401). {@code code}가 6종 밖이면 COMMON_400(details.code). */
@@ -84,6 +98,22 @@ public class JobPostingService {
         if (hit != null && now.isBefore(hit.expiresAt())) {
             return hit.response();
         }
+        // 같은 직무를 동시에 물어도 고용24는 한 번만 부른다. 다른 직무는 막지 않는다
+        ReentrantLock lock = locks.get(role);
+        lock.lock();
+        try {
+            return refresh(role, def);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private JobPostingsResponse refresh(JobRole role, JobDefinition def) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        Cached hit = cache.get(role);
+        if (hit != null && now.isBefore(hit.expiresAt())) {
+            return hit.response();
+        }
         JobPostingsResponse response;
         LocalDateTime expiresAt;
         try {
@@ -94,7 +124,9 @@ public class JobPostingService {
                             offset(now),
                             jobRoles.searchUrl(def),
                             select(fetchAll(def), now.toLocalDate()));
-            expiresAt = now.plus(props.successTtl());
+            // 마감일 필터는 받을 때 한 번 하므로 자정을 넘겨 어제 마감한 공고가 남지 않게 한다
+            LocalDateTime midnight = now.toLocalDate().plusDays(1).atStartOfDay();
+            expiresAt = min(now.plus(props.successTtl()), midnight);
         } catch (Work24Exception e) {
             // 키·요청 주소는 남기지 않는다 (AC19). 사유는 Work24Client가 만든 짧은 종류뿐이다
             log.warn("고용24 공채속보 조회 실패: job={} reason={}", role, e.getMessage());
@@ -105,18 +137,53 @@ public class JobPostingService {
                             offset(now),
                             jobRoles.searchUrl(def),
                             List.of());
-            expiresAt = now.plus(props.failureTtl());
+            expiresAt =
+                    min(now.plus(props.failureTtl()), now.toLocalDate().plusDays(1).atStartOfDay());
         }
         cache.put(role, new Cached(response, expiresAt));
         return response;
     }
 
+    /**
+     * 직종코드마다 동시에 부르고 직무 전체에 {@code app.work24.timeout} 상한을 둔다 (AC19 "3초 안에 답하지 않으면"). 넘으면 TIMEOUT으로
+     * 끝내고 남은 호출은 클라이언트 자체 시간 제한까지 가상 스레드에서 정리된다.
+     */
     private List<Work24Posting> fetchAll(JobDefinition def) {
-        List<Work24Posting> all = new ArrayList<>();
-        for (String jobsCd : def.work24JobsCd()) {
-            all.addAll(client.fetch(jobsCd));
+        List<CompletableFuture<List<Work24Posting>>> calls =
+                def.work24JobsCd().stream()
+                        .map(
+                                code ->
+                                        CompletableFuture.supplyAsync(
+                                                () -> client.fetch(code), executor))
+                        .toList();
+        try {
+            CompletableFuture.allOf(calls.toArray(CompletableFuture[]::new))
+                    .get(props.timeout().toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            calls.forEach(c -> c.cancel(true));
+            throw new Work24Exception("TIMEOUT");
+        } catch (ExecutionException e) {
+            calls.forEach(c -> c.cancel(true));
+            if (e.getCause() instanceof Work24Exception w) {
+                throw w;
+            }
+            throw new Work24Exception("CLIENT " + e.getCause().getClass().getSimpleName());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Work24Exception("INTERRUPTED");
         }
+        List<Work24Posting> all = new ArrayList<>();
+        calls.forEach(c -> all.addAll(c.join()));
         return all;
+    }
+
+    @PreDestroy
+    void shutdown() {
+        executor.shutdownNow();
+    }
+
+    private static LocalDateTime min(LocalDateTime a, LocalDateTime b) {
+        return a.isBefore(b) ? a : b;
     }
 
     /** 마감 전(오늘 마감 포함) 공고를 마감일 빠른 순으로 {@value #LIMIT}건. 마감일을 읽을 수 없는 공고는 뺀다. 같은 공고는 한 번. */

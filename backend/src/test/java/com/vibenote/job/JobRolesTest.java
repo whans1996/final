@@ -52,6 +52,13 @@ class JobRolesTest {
     }
 
     @Test
+    void 고용24_직종코드가_없으면_기동_실패() {
+        assertThatThrownBy(() -> new JobRoles("ncs/job-roles-bad-jobscd.json", null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("work24JobsCd");
+    }
+
+    @Test
     void 세분류나_환승역이_ncs_units와_맞지_않으면_기동_실패() {
         JobRoles roles = new JobRoles(null);
 

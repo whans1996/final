@@ -71,6 +71,10 @@ public class JobRoles implements SmartInitializingSingleton {
             if (related.size() > MAX_RELATED || new HashSet<>(related).size() != related.size()) {
                 throw invalid(path, code + " 환승역은 서로 다른 능력단위 " + MAX_RELATED + "개 이하여야 합니다");
             }
+            List<String> jobsCd = strings(node, "work24JobsCd", path);
+            if (jobsCd.isEmpty() || !jobsCd.stream().allMatch(cd -> cd.matches("[0-9]{3}"))) {
+                throw invalid(path, code + " work24JobsCd는 3자리 직종코드 1개 이상이어야 합니다");
+            }
             read.add(
                     new JobDefinition(
                             role,
@@ -79,7 +83,7 @@ public class JobRoles implements SmartInitializingSingleton {
                             text(node, "description", path),
                             related,
                             text(node, "jobSearch", path),
-                            strings(node, "work24JobsCd", path)));
+                            jobsCd));
         }
         List<JobRole> order = read.stream().map(JobDefinition::role).toList();
         if (!order.equals(List.of(JobRole.values()))) {

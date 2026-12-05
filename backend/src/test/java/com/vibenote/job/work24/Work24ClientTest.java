@@ -121,4 +121,21 @@ class Work24ClientTest {
                         + "</dhsOpenEmpInfo></dhsOpenEmpInfoList>";
         assertThatThrownBy(() -> Work24Client.parse(xxe)).hasMessage("FORMAT");
     }
+
+    @Test
+    void AC17_항목_안의_error_요소는_오류로_보지_않는다() {
+        String body =
+                "<dhsOpenEmpInfoList><dhsOpenEmpInfo><empSeqno>1</empSeqno>"
+                        + "<empWantedTitle>오류 없는 공고</empWantedTitle><error>x</error>"
+                        + "</dhsOpenEmpInfo></dhsOpenEmpInfoList>";
+        assertThat(Work24Client.parse(body))
+                .extracting(Work24Posting::title)
+                .containsExactly("오류 없는 공고");
+        assertThatThrownBy(
+                        () ->
+                                Work24Client.parse(
+                                        "<dhsOpenEmpInfoList><error>인증"
+                                                + " 실패</error></dhsOpenEmpInfoList>"))
+                .hasMessage("API_ERROR");
+    }
 }

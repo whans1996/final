@@ -25,6 +25,14 @@ describe('JobFocusNote 분석 개요의 직무 한 줄 (WP-8 AC24)', () => {
     expect(wrapper.find('select[data-role="job-select"]').exists()).toBe(false)
   })
 
+  it('AC24 희망 직무 없이 "직무로 보기"로 고른 직무면 "내 직무" 대신 그 직무 이름으로 쓴다', () => {
+    const wrapper = mountNote({ selectedJob: 'DB' })
+
+    expect(wrapper.find('[data-role="job-focus-line"]').text()).toBe(
+      'DB엔지니어링 직무와 이어지는 곳: 파일 4개 · 개념 2개',
+    )
+  })
+
   it('AC24 job이 null이면 한 줄 대신 "직무로 보기" 선택(6개)만 있고 고르면 select-job을 내보낸다', async () => {
     const wrapper = mountNote({ focus: EMPTY_FOCUS })
 

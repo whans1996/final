@@ -18,8 +18,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.function.Function;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +39,7 @@ class JobPostingServiceTest {
 
     /** 부른 직종코드를 기록하고 정해 둔 응답(또는 예외)을 주는 가짜. */
     static class FakeClient extends Work24Client {
-        final List<String> calls = new ArrayList<>();
+        final List<String> calls = new CopyOnWriteArrayList<>();
         Function<String, List<Work24Posting>> answer = code -> List.of();
 
         FakeClient(Work24Properties props) {
@@ -73,16 +77,29 @@ class JobPostingServiceTest {
     ListAppender<ILoggingEvent> logs;
 
     private static Work24Properties props(String key) {
+        return props(key, Duration.ofSeconds(3));
+    }
+
+    private static Work24Properties props(String key, Duration timeout) {
         return new Work24Properties(
-                key,
-                "https://work24.test",
-                Duration.ofSeconds(3),
-                Duration.ofHours(1),
-                Duration.ofMinutes(5));
+                key, "https://work24.test", timeout, Duration.ofHours(1), Duration.ofMinutes(5));
     }
 
     private JobPostingService service(FakeClient client, String key) {
-        return new JobPostingService(roles, client, props(key), mock(UserService.class), clock);
+        return service(client, props(key));
+    }
+
+    private JobPostingService service(FakeClient client, Work24Properties props) {
+        return new JobPostingService(roles, client, props, mock(UserService.class), clock);
+    }
+
+    private static List<Work24Posting> slow(long millis, List<Work24Posting> result) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return result;
     }
 
     private static Work24Posting posting(String id, String end, String url) {
@@ -138,7 +155,7 @@ class JobPostingServiceTest {
         client.answer =
                 code -> List.of(posting("1", "20261220", null), posting(code, "20261221", null));
         JobPostingsResponse r = service(client, KEY).getPostings(1L, "UI_UX");
-        assertThat(client.calls).containsExactly("024", "056");
+        assertThat(client.calls).containsExactlyInAnyOrder("024", "056");
         assertThat(r.items())
                 .extracting(JobPostingResponse::title)
                 .containsExactly("공고1", "공고024", "공고056");
@@ -202,5 +219,61 @@ class JobPostingServiceTest {
             assertThat(e.getFormattedMessage()).contains("TIMEOUT").doesNotContain(KEY);
         }
         assertThat(r.toString()).doesNotContain(KEY);
+    }
+
+    @Test
+    void AC19_직종코드를_다_합쳐_시간_상한을_넘으면_실패로_답한다() {
+        FakeClient client = new FakeClient(props(KEY));
+        client.answer = code -> slow(2_000, List.of(posting(code, "20261220", null)));
+        JobPostingService service = service(client, props(KEY, Duration.ofMillis(300)));
+
+        long start = System.nanoTime();
+        JobPostingsResponse r = service.getPostings(1L, "UI_UX");
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+
+        assertThat(r.available()).isFalse();
+        assertThat(elapsedMs).isLessThan(1_500);
+        assertThat(client.calls).containsExactlyInAnyOrder("024", "056");
+        assertThat(logs.list.get(0).getFormattedMessage()).contains("TIMEOUT");
+    }
+
+    @Test
+    void AC18_같은_직무를_동시에_물어도_고용24는_한_번만_부른다() throws Exception {
+        FakeClient client = new FakeClient(props(KEY));
+        client.answer = code -> slow(300, List.of(posting("1", "20261220", null)));
+        JobPostingService service = service(client, KEY);
+        CountDownLatch ready = new CountDownLatch(1);
+        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
+            List<Future<JobPostingsResponse>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                results.add(
+                        pool.submit(
+                                () -> {
+                                    ready.await();
+                                    return service.getPostings(1L, "DB");
+                                }));
+            }
+            ready.countDown();
+            for (Future<JobPostingsResponse> f : results) {
+                assertThat(f.get().available()).isTrue();
+            }
+        }
+        assertThat(client.calls).containsExactly("026");
+    }
+
+    @Test
+    void AC18_자정을_넘기면_한_시간이_안_됐어도_다시_부른다() {
+        clock.now = LocalDate.of(2026, 12, 6).atTime(23, 40).atZone(KST).toInstant();
+        FakeClient client = new FakeClient(props(KEY));
+        client.answer =
+                code -> List.of(posting("1", "20261206", null), posting("2", "20261220", null));
+        JobPostingService service = service(client, KEY);
+
+        assertThat(service.getPostings(1L, "DB").items()).hasSize(2);
+        clock.now = clock.now.plus(Duration.ofMinutes(30)); // 12-07 00:10
+        assertThat(service.getPostings(1L, "DB").items())
+                .extracting(JobPostingResponse::title)
+                .containsExactly("공고2");
+        assertThat(client.calls).hasSize(2);
     }
 }
