@@ -135,6 +135,15 @@ describe('LevelSwitcher (WP-6 AC13·AC14)', () => {
     )
   })
 
+  it('WP-2 AC24 AI 기능이 멈췄으면(aiAvailable=false) 수준 요청을 끄고 "AI 기능을 잠시 멈췄어요"', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    const { wrapper } = await mountSwitcher({ levels: levelsResponse({ canRequest: false }) })
+    expect(tab(wrapper, 'SENIOR').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="level-disabled"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
   it('AC14 FAILED면 빨간 한 줄과 주인에게만 "다시 시도"', async () => {
     const failed = levelsResponse({
       statuses: { SENIOR: ['FAILED', { failedUnits: 4, totalUnits: 4, errorCode: 'LLM_502' }] },

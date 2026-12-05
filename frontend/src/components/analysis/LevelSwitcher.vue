@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { LEVELS } from '@/utils/authValidation'
 import { useAiUsageStore } from '@/stores/aiUsage'
-import { NO_CHARGE_NOTE } from '@/utils/aiUsageText'
+import { NO_CHARGE_NOTE, PAUSED_NOTE } from '@/utils/aiUsageText'
 import {
   isInProgressLevel,
   isViewableLevel,
@@ -70,6 +70,8 @@ const disabledReason = computed(() => {
   if (!props.mine) return '분석 주인만 다른 수준을 만들 수 있어요'
   if (store.running) return '지금 만드는 수준이 끝나면 다른 수준을 요청할 수 있어요'
   if (store.busy) return ''
+  // 비상 스위치·서비스 전체 하루 상한 (WP-2 AC24)
+  if (aiUsage.isPaused()) return PAUSED_NOTE
   return '오늘 분석 횟수를 모두 썼어요'
 })
 
