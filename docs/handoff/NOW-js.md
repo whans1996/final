@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 21:11 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 21:18 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
 
 ## 현재 기능
 
@@ -14,11 +14,11 @@
 
 - ✅ **J3 끝** AC15 BE `?unread=true` · AC16 `views/NotificationsView.vue`(/notifications, 탭 filter 쿼리, 더 보기, 모두 읽음) + 종 아래 링크 2개, REPLY 아이콘
 
-- ✅ **J4 AC17·AC18 BE** `follow/PeopleController` `GET /api/users/search`·`/recommendations` (`PeopleApiTest` 6개, openapi.json. DTO 이름은 A `RecommendationListResponse`와 겹치지 않게 `PeopleRecommendationResponse`)
+- ✅ **J4 끝** BE `follow/PeopleController` search·recommendations (`PeopleApiTest`, DTO는 A와 겹치지 않게 `PeopleRecommendationResponse`) · FE `/people` `PeopleView`·`people/PersonRow` (메뉴 order 8.5 = 팀 다음, A 팀 테스트가 "팀은 피드 바로 다음")
 
 ## 바로 다음 할 일
-1. J4 AC19 FE: `api/users.js` `searchUsers(q, page)`·`fetchRecommendations()` → `/people` `views/community/PeopleView.vue`·`components/people/PersonRow.vue`
-2. 그 뒤 AC20·AC21 → A2(V다음) 맨 뒤
+1. AC20 #401: `components/concept/ConceptNoteSection.vue` 저장 중 textarea `readonly`·버튼 "저장 중" + `ConceptNoteSection.spec.js` AC20 (요청 중 setValue 반영 안 됨). AC21 #402: `views/showcase/ShowcaseView.vue` items 비고 total>0이면 마지막 쪽으로 query replace 후 다시 부름 + `ShowcaseView.spec.js` AC21
+2. 그 뒤 A2(V다음) 맨 뒤
 3. 산출물 03 ERD(comments 3컬럼)·06 SC-03·SC-19 절(가입 보기 버튼, 설정 절 5개)은 /pr-review 전에 고친다
 
 ## 막힌 점 / 결정 필요

@@ -33,6 +33,8 @@ const sources = import.meta.glob(
     '../components/settings/NotificationSettingsSection.vue',
     '../components/community/PostBody.vue',
     '../views/NotificationsView.vue',
+    '../views/community/PeopleView.vue',
+    '../components/people/PersonRow.vue',
     // CD-1b: B 나머지 화면 24개 + 공통 셸 3개
     '../views/LoginView.vue',
     '../views/SignupView.vue',
@@ -196,8 +198,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b 대상 151개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(151)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b 대상 153개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(153)
   })
 
   for (const [path, source] of Object.entries(sources)) {

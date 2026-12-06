@@ -14,6 +14,7 @@ import {
   Rss,
   LayoutGrid,
   Trophy,
+  UserSearch,
   Users,
 } from 'lucide-vue-next'
 
@@ -31,6 +32,7 @@ export const NAV_ICONS = {
   Rss,
   Mic,
   LayoutGrid,
+  UserSearch,
 }
 
 /** 아이콘 이름을 Lucide 컴포넌트로 바꾼다. 모르는 이름·빈 값은 Circle */

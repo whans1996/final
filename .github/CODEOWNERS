@@ -197,6 +197,7 @@
 /frontend/src/views/community/               @JoonseobKim
 /frontend/src/views/**/Post*                 @JoonseobKim
 /frontend/src/components/community/          @JoonseobKim
+/frontend/src/components/people/             @JoonseobKim
 /frontend/src/router/routes/community.js     @JoonseobKim
 # 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출만 더한다 (spec 3절)
 **/vibenote/notification/                    @JoonseobKim
