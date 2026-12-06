@@ -23,6 +23,8 @@ export const MESSAGES = {
   emailRequired: '이메일을 입력하세요.',
   passwordRequired: '비밀번호를 입력하세요.',
   bio: '소개는 300자 이하로 입력하세요.',
+  currentPasswordRequired: '현재 비밀번호를 입력하세요.',
+  newPasswordMismatch: '새 비밀번호가 서로 달라요.',
 }
 
 export const BIO_MAX = 300
@@ -42,6 +44,16 @@ export function validateLogin({ email, password }) {
   const errors = {}
   if (!email.trim()) errors.email = MESSAGES.emailRequired
   if (!password) errors.password = MESSAGES.passwordRequired
+  return errors
+}
+
+/** 비밀번호 변경 (WP-13b AC2). 새 비밀번호는 가입과 같은 규칙이고, 확인 칸은 화면에서만 본다. */
+export function validatePasswordChange({ currentPassword, newPassword, newPasswordConfirm }) {
+  const errors = {}
+  if (!currentPassword) errors.currentPassword = MESSAGES.currentPasswordRequired
+  if (!PASSWORD.test(newPassword)) errors.newPassword = MESSAGES.password
+  else if (newPassword !== newPasswordConfirm)
+    errors.newPasswordConfirm = MESSAGES.newPasswordMismatch
   return errors
 }
 
