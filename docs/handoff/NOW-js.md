@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 20:13 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 20:17 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
 
 ## 현재 기능
 
@@ -11,12 +11,12 @@
 ## 진행
 - ✅ 12-06 결정: 가입 화면 비밀번호 확인 칸 없음 (보기 버튼이 대신)
 - ✅ **필수 AC1~AC6 끝** (FE만, `verify fe` 통과): `common/PasswordInput.vue`(U17) · `settings/PasswordChangeSection`·`SessionSection`·`NotificationSettingsSection`(id=notifications) · `MySettingsView` 절 순서·탈퇴 ConfirmDialog(팀장 위임 한 줄, #205 안내 문구도 WP-3 AC14대로 고침) · `LandingFooter` /terms
-- ✅ **J1 AC13** `community/postBlocks.js`(나누기·fenceLang·insertCodeFence) · `common/CodeBlock.vue`(Shiki 토큰 span, 실패 시 평문) · `community/PostBody.vue` → `PostDetailView` 본문
+- ✅ **J1 끝** (AC13·AC14) `community/postBlocks.js`(나누기·fenceLang·insertCodeFence) · `common/CodeBlock.vue`(Shiki 토큰 span, 실패 시 평문) · `community/PostBody.vue` → `PostDetailView` 본문 · `PostWriteView` "코드 블록 넣기"·쓰기/미리보기 탭
 - ✅ **J7 끝** (AC7~AC12): V42 `comment_replies`, `CommentReplyApiTest` 11개, openapi.json · FE `CommentItem`·`PostComments`(묶음 끝 답글 입력창, #comment-N 강조)·`CommentForm`. total·commentCount는 자리표시 제외
 
 ## 바로 다음 할 일
-1. J1 AC14: `PostWriteView.vue`에 "코드 블록 넣기" 버튼(`postBlocks.insertCodeFence(value, selectionStart, selectionEnd)` → 값·커서) + `BaseTabs` 쓰기/미리보기(미리보기 = `PostBody`) · `views/__tests__/PostWriteView.spec.js` AC14
-2. 그 뒤 J3(AC15·AC16) → J4(AC17~AC19) → AC20·AC21 → A2(V다음) 맨 뒤
+1. J3 AC15 BE: `notification/NotificationControllerTest#AC15_…`(unread=true면 안 읽은 것만·total도) → `NotificationController` `@RequestParam(defaultValue="false") boolean unread` → `NotificationService`·`NotificationMapper.xml` 조건 → openapi.json. 그다음 AC16 FE `views/NotificationsView.vue`(route `/notifications` requiresAuth, BaseTabs 전체/안 읽음 쿼리 filter, NotificationItem, 더 보기, 모두 읽음) + `NotificationBell.vue` 아래 링크 2개
+2. 그 뒤 J4(AC17~AC19) → AC20·AC21 → A2(V다음) 맨 뒤
 3. 산출물 03 ERD(comments 3컬럼)·06 SC-03·SC-19 절(가입 보기 버튼, 설정 절 5개)은 /pr-review 전에 고친다
 
 ## 막힌 점 / 결정 필요

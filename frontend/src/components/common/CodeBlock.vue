@@ -88,7 +88,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       class="code-token"
       data-token
       :style="token.htmlStyle"
-    >{{ token.content }}</span><template v-if="row.length === 0">&#8203;</template></span></template><template v-else>{{ code }}</template></code></pre>
+    >{{ token.content }}</span><template v-if="row.length === 0">{{ ' ' }}</template></span></template><template v-else>{{ code }}</template></code></pre>
   </div>
 </template>
 
