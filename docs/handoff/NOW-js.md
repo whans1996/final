@@ -1,23 +1,23 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 22:51 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-408-social-ui-races
+갱신: 2026-12-06 22:58 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-408-social-ui-races
 
 ## 현재 기능
 
-**#408 WP-13b 화면 응답 경쟁·목록 갱신 4건** · 브랜치 `feature/issue-408-social-ui-races` (develop 3965c2c 이후, PR #407 머지 12/06 22:49 KST) · spec 없음 (follow-up 이슈, `docs/conventions.md` 7절) · FE만, API 변경 없음
+**#408 WP-13b 화면 응답 경쟁·목록 갱신 4건** · 브랜치 `feature/issue-408-social-ui-races` · spec 없음 (follow-up 이슈) · FE만, API 변경 없음
 
 ## 진행
-- ✅ WP-13b PR #407 머지 (12/06, 로드맵 날짜와 같아 재조정 없음) · #394·#369·#401·#402 닫힘 확인
-- ⬜ #408 아직 시작 안 함
+- ✅ WP-13b PR #407 머지 (12/06) · #394·#369·#401·#402 닫힘
+- ✅ #408 4건 모두 실패 테스트 먼저 → 수정 (a1d5d4b), `verify.mjs fe` 통과
+  - `NotificationSettingsSection.vue` 응답 반영 때 요청 중인 다른 종류는 화면 값 유지
+  - `AdminCommunityReportsView.vue` 처리 뒤 `load({ quiet: true })`로 지금 쪽 다시 받기 (빈 쪽이면 마지막 쪽)
+  - `PostComments.vue` 답글 저장 응답은 같은 `replying` 대상일 때만 창·초안·저장 중 해제 / `hash` prop 추가: 바뀌면 다시 받아 스크롤·강조, 글이 바뀌면 `hashHandled` 초기화, 성공 시 로딩을 먼저 끈 뒤 포커스
+  - `PostDetailView.vue` `:hash="route.hash"` 전달
 
 ## 바로 다음 할 일
-지적마다 실패하는 테스트 먼저 → 고치기 (Opus/high 세션)
-1. `frontend/src/components/settings/NotificationSettingsSection.vue`: 종류별 요청 중 상태를 두고, 응답(전체 목록) 반영 때 요청 중인 다른 종류는 화면 값 유지. 테스트 `__tests__/NotificationSettingsSection.spec.js`에 "A·B 연달아 바꾸고 A 응답이 먼저 오면 B 스위치 유지"
-2. `frontend/src/views/admin/AdminCommunityReportsView.vue`: 처리 성공 뒤 행 빼기 대신 `load()`로 현재 쪽 다시 받기 (빈 쪽이면 마지막 쪽)
-3. `frontend/src/components/community/PostComments.vue`: 답글 요청마다 대상 id 기억, 응답 때 지금 대상과 같을 때만 창·초안 닫기
-4. `frontend/src/views/community/PostDetailView.vue`: `route.hash` 변경을 watch해 `PostComments`에 다시 받기·스크롤 알림 (해시 처리 1회 제한 풀기)
-5. `node scripts/verify.mjs fe` → PR (`Closes #408`), 다음 #382 (U-1b 구조 탭 그래프)
+1. `/pr-review`로 PR 열기 (`Closes #408`, 공통 코드 아님 → 멘션 불필요). 화면 변화는 작아 스크린샷 생략 가능
+2. 그다음 #382 (U-1b 구조 탭 그래프: 노드가 적으면 과하게 확대·미니맵이 노드를 가림, `components/graph/StructureGraph.vue`)
 
 ## 막힌 점 / 결정 필요
 - 없음
