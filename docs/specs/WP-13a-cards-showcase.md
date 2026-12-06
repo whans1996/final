@@ -268,7 +268,7 @@ CREATE TABLE concept_notes (
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] `SecurityConfig` 공개 경로·CODEOWNERS (공통, PR에 @whans1996 멘션)
 - [x] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일·다크)
+- [x] ui-verifier 통과 (데스크톱·모바일·다크)
 - [ ] reviewer 지적 사항 반영
 - [x] 산출물 반영 (06 SC-09·SC-10·SC-18·SC-36, 01, 03 ERD)
 - [ ] PR CI 초록
