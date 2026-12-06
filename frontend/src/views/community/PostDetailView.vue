@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { deletePost, fetchPost } from '@/api/posts'
 import { errorCode, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import PostBody from '@/components/community/PostBody.vue'
 import PostAttachment from '@/components/community/PostAttachment.vue'
 import PostComments from '@/components/community/PostComments.vue'
 import { authorName, boardChip, formatDateTime } from '@/components/community/boardTypes'
@@ -135,9 +136,8 @@ async function onDelete() {
         </div>
       </header>
 
-      <p class="mt-6 mb-0 leading-[1.7] whitespace-pre-wrap" data-role="content">
-        {{ post.content }}
-      </p>
+      <!-- WP-13b AC13: ``` 울타리는 코드 상자로, 나머지는 평문 그대로 -->
+      <PostBody :content="post.content" class="mt-6 leading-[1.7]" data-role="content" />
 
       <PostAttachment :analysis="post.analysis" :concept="post.concept" />
 
