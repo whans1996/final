@@ -81,6 +81,36 @@ export function hasFrequencyClaim(text) {
     .some((part) => AI_HEADING.test(part) && FREQUENCY_WORD.test(part.slice(part.indexOf('\n') + 1)));
 }
 
+/** ④ 원문 인용 (WP-7 AC35, R22): 코드 밖에서 라틴 문자 단어가 이만큼 이어지면 원문 문장을 옮긴 것으로 본다 */
+export const QUOTE_RUN_WORDS = 8;
+/**
+ * 인라인 코드 안의 영어 구절: 소문자 기능어가 든 3단어 이상 (예: `store or transfer data`). SQL 키워드(대문자)는 걸리지 않고,
+ * TS·JS 문법에 쓰는 is·as·in·of·on은 기능어로 보지 않는다 (`pet is Fish`, `x as T`, `item in items`). 오류 메시지 원문은 코드 블록에 둔다
+ */
+const STOPWORDS = new Set(['the', 'to', 'or', 'and', 'are', 'a', 'an', 'that', 'which', 'for', 'with', 'be', 'can', 'this', 'it', 'from', 'when', 'not', 'should', 'does']);
+const PHRASE_WORD = /^[A-Za-z][A-Za-z'-]*[,.]?$/;
+
+/** 인라인 코드 내용이 영어 문장 구절인가 */
+export function isEnglishPhrase(code) {
+  const words = code.trim().split(/\s+/);
+  if (words.length < 3 || !words.every((w) => PHRASE_WORD.test(w))) return false;
+  return words.some((w) => STOPWORDS.has(w.replace(/[,.]$/, '')));
+}
+
+/**
+ * 원문 인용 의심 목록 (코드 블록은 보지 않는다). ① 코드 밖 라틴 단어 QUOTE_RUN_WORDS개 이상 연속 ② 인라인 코드 속 영어 구절
+ * @returns {string[]} 걸린 구절
+ */
+export function findQuotes(text) {
+  const out = [];
+  const noBlocks = text.replace(/```[\s\S]*?```/g, ' ');
+  for (const m of noBlocks.matchAll(/`([^`\n]+)`/g)) if (isEnglishPhrase(m[1])) out.push(m[1].trim());
+  const prose = noBlocks.replace(/`[^`\n]*`/g, ' · ');
+  const run = new RegExp(`(?:[A-Za-z][A-Za-z'-]*[,.;:]?\\s+){${QUOTE_RUN_WORDS - 1},}[A-Za-z][A-Za-z'-]*`, 'g');
+  for (const m of prose.matchAll(run)) out.push(m[0].trim());
+  return out;
+}
+
 function checkCard(card, rules, add) {
   const err = (item, message) => add('error', item, message);
   const warn = (item, message) => add('warn', item, message);
@@ -136,6 +166,8 @@ function checkCard(card, rules, add) {
   for (const [section, text] of Object.entries(card.sections)) {
     if (section === 'example') continue;
     if (hasFrequencyClaim(text)) warn('frequency', `① 빈도 주장: ${section}`);
+    // ④ 원문 인용 (WP-7 AC35, R22): 출처 문장을 옮기거나 영어 구절을 인용하지 않는다 (라이선스 "링크만")
+    for (const q of findQuotes(text)) err('quote', `④ 원문 인용 의심 (${section}): "${q.length > 60 ? `${q.slice(0, 59)}…` : q}" → 자기 말로 다시 쓴다`);
   }
   // 수준별 선택 절 (K-1 AC13): 쓰면 비어 있지 않아야 하고 DB 한도(요약 VARCHAR(300), 본문은 관리자 API와 같은 10,000자) 안이어야 한다
   for (const [section, column] of Object.entries(LEVEL_SECTIONS)) {

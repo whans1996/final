@@ -117,7 +117,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC34 [필수] | 위험군 카드 60장 (R22) | 다시 쓴 뒤 | 모든 절(요약·본문·수준별 6절)과 예제가 원문 문장·문단 순서·예제를 옮기지 않은 새 글이다: 예제는 바이브노트 맥락(회원·분석·카드 등)으로 새로 쓰고, `reference` 링크는 "더 읽을 곳"으로 남긴다. 다시 쓴 카드는 `data/seed/rewrite-r22.json`에 목록(파일·이전 해시·검수자)으로 남기고 PR에서 사람이 10장 이상 표본 검수한다 |
-| AC35 [필수] | 시드 검사기 (R22) | `node scripts/seed-check.mjs` | 새 규칙 ④ **원문 인용**: 코드 블록·인라인 코드 밖에서 라틴 문자 단어 8개 이상이 이어지면 오류("원문 문장 인용 의심"). 위험군 호스트 카드의 예제가 `source-check.json`에 기록된 원문 예제 식별자(클래스·메서드 이름 조합)와 같으면 오류. 검사기 단위 테스트(`scripts/test/seed-*.test.mjs`)에 통과·실패 예가 있다 |
+| AC35 [필수] | 시드 검사기 (R22) | `node scripts/seed-check.mjs` | 새 규칙 ④ **원문 인용** (모든 카드, 오류): 코드 블록·인라인 코드 밖에서 라틴 문자 단어 8개 이상이 이어지거나, 인라인 코드 안이 영어 문장 구절(소문자 기능어가 든 3단어 이상, 예 `store or transfer data`)이면 "④ 원문 인용 의심". TS·JS 문법(`pet is Fish`, `x as T`, `item in items`)·SQL 키워드·코드 블록 속 오류 메시지는 걸리지 않는다. 구현 때 위험군 밖 5장(base64·list-key·oauth2-login·password-encoder·security-headers, 19곳)도 걸려 같이 고친다. (`source-check.json`에는 원문 예제가 없어 "원문 예제 식별자 대조"는 하지 않고 표본 검수로 본다, 12-06 구현 중 수정.) 검사기 단위 테스트 `scripts/test/seed-format.test.mjs` `WP7_AC35_*` |
 | AC36 [필수] | `/licenses` 화면 (R22) | 문구를 보면 | 실제와 맞는다: "기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글이며, 원문 문장·예제를 옮기거나 번역하지 않습니다. 출처 링크는 더 읽을 곳입니다." AI 초안 카드·직접 인용 문장은 지금 문구 유지. `LicensesView.spec.js` 갱신 |
 | AC37 [나중] | 새 카드 20장 (G7) | seed-build·seed-check | `html`·`css`·`jpa` 카테고리가 BE `ConceptCategories.ORDERED`·FE `conceptCategories.js` 끝에 같은 순서로 붙고(`conceptCategories.spec.js` 통과), 카드는 html 5·css 5·jpa 5·javascript(axios) 5장이다. 형식·수준별 6절·예제 실행·NCS 연결(해당 능력단위가 있으면)이 검사기를 통과한다. reference는 DS-01 출처만(새 출처는 `data/datasets.json`에 라이선스와 함께 먼저 등록). 개념 추출 프롬프트가 카테고리 목록을 쓰면 3종을 더한다 |
 
