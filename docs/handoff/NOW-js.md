@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 21:06 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 21:11 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
 
 ## 현재 기능
 
@@ -14,8 +14,10 @@
 
 - ✅ **J3 끝** AC15 BE `?unread=true` · AC16 `views/NotificationsView.vue`(/notifications, 탭 filter 쿼리, 더 보기, 모두 읽음) + 종 아래 링크 2개, REPLY 아이콘
 
+- ✅ **J4 AC17·AC18 BE** `follow/PeopleController` `GET /api/users/search`·`/recommendations` (`PeopleApiTest` 6개, openapi.json. DTO 이름은 A `RecommendationListResponse`와 겹치지 않게 `PeopleRecommendationResponse`)
+
 ## 바로 다음 할 일
-1. J4 AC17·AC18 BE: `user/UserSearchControllerTest#AC17_…`·`#AC18_…` red → `GET /api/users/search?q=&page=&size=`(활동 회원, 같음→앞 일치→포함→id, 나·탈퇴 제외, LikeEscape, q 1~30자 COMMON_400 details.q) · `GET /api/users/recommendations`(팔로잉의 팔로잉 mutualCount순 → 팔로워 많은 순, 최대 10, via 닉네임 순 첫 사람) → openapi.json → AC19 FE `/people` `views/community/PeopleView.vue`·`components/people/PersonRow.vue`
+1. J4 AC19 FE: `api/users.js` `searchUsers(q, page)`·`fetchRecommendations()` → `/people` `views/community/PeopleView.vue`·`components/people/PersonRow.vue`
 2. 그 뒤 AC20·AC21 → A2(V다음) 맨 뒤
 3. 산출물 03 ERD(comments 3컬럼)·06 SC-03·SC-19 절(가입 보기 버튼, 설정 절 5개)은 /pr-review 전에 고친다
 

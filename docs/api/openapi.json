@@ -5104,6 +5104,37 @@
         },
         "type" : "object"
       },
+      "PageResponsePersonResponse" : {
+        "description" : "페이지 응답",
+        "properties" : {
+          "items" : {
+            "description" : "현재 페이지 항목",
+            "items" : {
+              "$ref" : "#/components/schemas/PersonResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "페이지 크기",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "전체 항목 수",
+            "example" : 134,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponsePostSummaryResponse" : {
         "description" : "페이지 응답",
         "properties" : {
@@ -5221,6 +5252,60 @@
           }
         },
         "required" : [ "joined", "participantCount", "participation" ],
+        "type" : "object"
+      },
+      "PeopleRecommendationResponse" : {
+        "description" : "추천 회원 목록",
+        "properties" : {
+          "items" : {
+            "description" : "최대 10명",
+            "items" : {
+              "$ref" : "#/components/schemas/RecommendedPersonResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "items" ],
+        "type" : "object"
+      },
+      "PersonResponse" : {
+        "description" : "회원 검색 결과",
+        "properties" : {
+          "bio" : {
+            "description" : "소개",
+            "example" : "백엔드 공부 중",
+            "type" : [ "string", "null" ]
+          },
+          "followerCount" : {
+            "description" : "팔로워 수",
+            "example" : 4,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "following" : {
+            "description" : "내가 팔로우 중인지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "회원 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "학습 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "JUNIOR",
+            "type" : "string"
+          },
+          "nickname" : {
+            "description" : "닉네임",
+            "example" : "스프링러버",
+            "type" : "string"
+          }
+        },
+        "required" : [ "bio", "followerCount", "following", "id", "level", "nickname" ],
         "type" : "object"
       },
       "PitchContent" : {
@@ -6279,6 +6364,84 @@
           }
         },
         "required" : [ "inMyCode", "levelFit", "wishedCategory", "wrongCount" ],
+        "type" : "object"
+      },
+      "RecommendationVia" : {
+        "description" : "추천 이유가 된 내 팔로잉",
+        "properties" : {
+          "id" : {
+            "description" : "회원 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nickname" : {
+            "description" : "닉네임",
+            "example" : "스프링러버",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nickname" ],
+        "type" : "object"
+      },
+      "RecommendedPersonResponse" : {
+        "description" : "추천 회원",
+        "properties" : {
+          "bio" : {
+            "description" : "소개",
+            "example" : "바이브노트 운영",
+            "type" : [ "string", "null" ]
+          },
+          "followerCount" : {
+            "description" : "팔로워 수",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "following" : {
+            "description" : "내가 팔로우 중인지 (추천은 늘 false)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "회원 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "학습 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "mutualCount" : {
+            "description" : "이 사람을 팔로우하는 내 팔로잉 수 (POPULAR면 0)",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nickname" : {
+            "description" : "닉네임",
+            "example" : "자바고수",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "추천 이유. FOLLOWED_BY_FOLLOWING = 내가 팔로우한 사람이 팔로우함, POPULAR = 팔로워가 많음",
+            "enum" : [ "FOLLOWED_BY_FOLLOWING", "POPULAR" ],
+            "example" : "FOLLOWED_BY_FOLLOWING",
+            "type" : "string"
+          },
+          "via" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RecommendationVia"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이 사람을 팔로우하는 내 팔로잉 중 닉네임 순 첫 사람 (POPULAR면 null)"
+          }
+        },
+        "required" : [ "bio", "followerCount", "following", "id", "level", "mutualCount", "nickname", "reason", "via" ],
         "type" : "object"
       },
       "ReportCounts" : {
@@ -17407,6 +17570,115 @@
         },
         "summary" : "내 오답 노트",
         "tags" : [ "퀴즈" ]
+      }
+    },
+    "/api/users/recommendations" : {
+      "get" : {
+        "description" : "내 팔로잉이 팔로우한 사람(겹치는 수 많은 순)을 먼저, 모자라면 팔로워 많은 순(같으면 id 순) 회원으로 채워 최대 10명. 나·이미 팔로우한 사람·탈퇴 회원은 없다 (WP-13b AC18).",
+        "operationId" : "recommendations",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PeopleRecommendationResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          }
+        },
+        "summary" : "추천 회원",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/search" : {
+      "get" : {
+        "description" : "닉네임에 q(앞뒤 공백 제거, 대소문자 무시, %·_는 글자 그대로)가 든 활동 회원을 닉네임 같음 → 앞 일치 → 포함 다음 id 순으로 준다. 나 자신·탈퇴 회원은 빠진다 (WP-13b AC17).",
+        "operationId" : "search",
+        "parameters" : [ {
+          "description" : "닉네임 검색어 (1~30자)",
+          "example" : "스프링",
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "페이지 번호 (1부터)",
+          "example" : 1,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "페이지 크기 (최대 100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "description" : "페이지 크기 (최대 100)",
+            "example" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePersonResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "q가 비었거나 30자 초과, 페이지 값 오류 (COMMON_400, details.q)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          }
+        },
+        "summary" : "회원 검색",
+        "tags" : [ "회원" ]
       }
     },
     "/api/users/{id}" : {

@@ -257,7 +257,7 @@
 | AC14 | `views/__tests__/PostWriteView.spec.js` | Vitest |
 | AC15 | `notification/NotificationControllerTest#AC15_…` | MockMvc 통합 |
 | AC16 | `views/__tests__/NotificationsView.spec.js`, `components/notification/__tests__/NotificationBell.spec.js` | Vitest |
-| AC17·AC18 | `user/UserSearchControllerTest#AC17_…`·`#AC18_…` | MockMvc 통합 |
+| AC17·AC18 | `follow/PeopleApiTest#AC17_…`·`#AC18_…` (B follow 패키지 `PeopleController`) | MockMvc 통합 |
 | AC19 | `views/community/__tests__/PeopleView.spec.js` | Vitest |
 | AC20 | `components/concept/__tests__/ConceptNoteSection.spec.js` | Vitest |
 | AC21 | `views/showcase/__tests__/ShowcaseView.spec.js` | Vitest |
