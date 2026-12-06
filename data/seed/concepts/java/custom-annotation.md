@@ -7,114 +7,140 @@ reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html
 
 ## summary
 
-`@interface`로 나만의 애너테이션 타입을 선언하고, `@Target`으로 붙일 수 있는 위치를, `@Retention`으로 소스·클래스 파일·실행 중 어디까지 남길지를 정한다.
+직접 만드는 애너테이션은 `@interface`로 선언하고, 값을 담을 요소를 메서드 모양으로 적는다. 그 위에 `@Target`으로 붙일 수 있는 자리를, `@Retention`으로 소스·클래스 파일·실행 중 어디까지 정보를 남길지를 정한다.
 
 ## body
 
 ## 핵심
-- 애너테이션 타입은 `@interface`로 선언하는 특별한 인터페이스다. 몸체의 메서드 선언 하나가 요소(element) 하나가 된다.
-- 요소 메서드는 매개변수·타입 매개변수·throws 절을 가질 수 없고, 반환 타입은 기본형, `String`, `Class`, enum, 애너테이션 타입, 또는 이것들의 1차원 배열만 된다.
-- `default`로 요소의 기본값을 줄 수 있다. 기본값이 없는 요소는 애너테이션을 쓸 때 반드시 값을 적어야 한다.
-- `@Target`이 없으면 모든 선언 위치에 붙일 수 있고 타입 사용 위치에는 붙일 수 없다. `@Retention`으로 `SOURCE`·`CLASS`·`RUNTIME` 중 하나를 고른다.
+- `@interface Prompt { Level level(); int maxQuestions() default 3; }`처럼 선언하면 `level`, `maxQuestions`가 요소가 된다. `default`가 없는 요소는 붙일 때 반드시 값을 적어야 한다.
+- 요소 타입은 기본형, `String`, `Class`, enum, 다른 애너테이션, 그리고 이것들의 1차원 배열로 제한된다. 요소 메서드에는 매개변수나 `throws`를 쓸 수 없다.
+- 보존 정책은 `SOURCE`(컴파일 뒤 버림), `CLASS`(클래스 파일까지), `RUNTIME`(실행 중 리플렉션으로 읽기 가능) 셋이다. `@Retention`을 생략하면 `CLASS`로 다룬다.
+- 애너테이션은 스스로 아무 일도 하지 않는다. 컴파일러, 도구, 프레임워크, 직접 쓴 리플렉션 코드처럼 읽는 쪽이 있어야 효과가 생긴다.
 
 ## 주의
-- 실행 중에 리플렉션으로 읽으려면 `@Retention(RetentionPolicy.RUNTIME)`을 붙인다. `@Retention`이 없으면 `CLASS`로 취급되어 실행 중에 읽힌다는 보장이 없다.
-- 요소 값으로 null을 쓸 수 없다. 값이 없음을 나타내려면 빈 문자열이나 빈 배열 `{}` 같은 기본값을 정해 둔다.
-- 요소가 하나뿐이면 이름을 보통 `value`로 짓는다. 그래야 `@Audit("주문")`처럼 이름 없이 값만 적을 수 있다.
+- 실행 중에 읽을 애너테이션에 `@Retention(RetentionPolicy.RUNTIME)`을 빠뜨리면 컴파일은 되지만 읽는 코드가 아무것도 찾지 못한다.
+- 요소 값에 `null`을 줄 수 없다. "값 없음"이 필요하면 빈 문자열이나 빈 배열 `{}`을 기본값으로 두는 편이 좋다.
 
 ## summary-beginner
 
-애너테이션은 코드에 붙이는 이름표예요. 직접 이름표를 만들 때는 어디에 붙일 수 있는지(@Target)와 언제까지 남겨 둘지(@Retention)를 함께 정해 줘야 해요.
+애너테이션은 코드에 붙이는 메모 스티커예요. 직접 만들 때는 어디에 붙일 수 있는지(@Target)와 스티커를 언제까지 떼지 않고 둘지(@Retention)를 함께 정해요.
 
 ## summary-junior
 
-`@interface`로 선언하고 요소를 메서드 모양으로 적으며, `default`로 기본값을 준다. `@Target(ElementType.METHOD)`로 위치를, `@Retention(RetentionPolicy.RUNTIME)`으로 실행 중 리플렉션 노출 여부를 정한다.
+`@Retention(RUNTIME)`과 `@Target(METHOD)`를 붙인 `@interface`를 선언하고, 요소는 `Level level();`, `int maxQuestions() default 3;`처럼 적는다. 한 자리에 여러 번 붙이려면 `@Repeatable`과 담는 애너테이션을 함께 만들고 `getAnnotationsByType`으로 읽는다.
 
 ## summary-senior
 
-애너테이션은 코드에 메타데이터만 붙이고 동작은 읽는 쪽에 맡긴다. 선언과 처리 로직을 분리하는 대신, 보존 정책과 대상 위치를 잘못 정하면 컴파일은 되지만 아무 효과가 없는 표시가 된다.
+애너테이션은 선언(메타데이터)과 처리(동작)를 분리한다. 붙이는 쪽 코드는 깔끔해지지만, 효과가 읽는 쪽에 숨어 있어 보존 정책이나 대상 위치를 잘못 정하면 아무 일도 일어나지 않는 표시가 남는다.
 
 ## body-beginner
 
-택배 상자에 붙이는 "취급 주의" 스티커를 떠올려 보세요. 스티커 자체는 아무 일도 하지 않지만, 배송 기사가 그것을 읽고 조심히 다뤄요. 애너테이션도 코드에 붙이는 스티커라서, 그것을 읽는 프로그램이 있어야 의미가 생겨요.
+책에 붙이는 색깔 인덱스 스티커를 떠올려 보세요. 노란 스티커는 "시험에 나옴", 빨간 스티커는 "다시 보기"라고 정해 두면, 나중에 그 스티커만 찾아서 그 쪽을 펼쳐요. 스티커 자체는 책 내용을 바꾸지 않아요. 스티커를 찾아 읽는 사람이 있어야 쓸모가 생겨요.
 
-스티커를 직접 만들 때는 두 가지를 정해요. 하나는 어디에 붙일 수 있는지예요. 메서드에만 붙일지, 클래스에도 붙일지 정해요. 다른 하나는 언제까지 남겨 둘지예요. 컴파일할 때만 볼지, 프로그램이 실행되는 동안에도 읽을 수 있게 할지 정해요.
+애너테이션도 코드에 붙이는 스티커예요. 예제의 `@Prompt`는 퀴즈 생성 메서드에 "초급용으로 3문항", "고급용으로 5문항" 같은 정보를 붙여요. 그리고 `PromptReader`가 실행 중에 그 스티커를 찾아 읽어요.
+
+스티커를 직접 만들 때는 두 가지를 정해요.
+- 어디에 붙일 수 있나요? `@Target(ElementType.METHOD)`는 "메서드에만"이에요.
+- 언제까지 남겨 둘까요? `@Retention(RetentionPolicy.RUNTIME)`은 "프로그램이 실행되는 동안에도 읽을 수 있게"예요. 예제의 `@Draft`는 `SOURCE`라서 컴파일이 끝나면 사라지고, 그래서 실행 중에 찾으면 `false`가 나와요.
 
 ## 용어
-- `@interface`: 새 애너테이션 타입을 만들 때 쓰는 키워드예요.
-- 요소(element): 애너테이션에 적는 값 칸이에요. `value()`, `level()`처럼 메서드 모양으로 선언해요.
-- 메타 애너테이션: `@Target`, `@Retention`처럼 애너테이션 선언 위에 붙이는 애너테이션이에요.
-- 리플렉션: 실행 중인 프로그램이 클래스·메서드 정보를 들여다보는 기능이에요.
+- **`@interface`**: 새 애너테이션 타입을 만드는 키워드예요.
+- **요소**: 애너테이션에 적는 값 칸이에요. `level()`처럼 메서드 모양으로 선언해요.
+- **기본값(`default`)**: 값을 적지 않았을 때 대신 쓰는 값이에요.
+- **메타 애너테이션**: `@Target`, `@Retention`처럼 애너테이션 선언 위에 붙이는 애너테이션이에요.
+- **리플렉션**: 실행 중인 프로그램이 클래스와 메서드의 정보를 들여다보는 기능이에요.
+- **enum**: 정해진 값 몇 개만 고를 수 있게 만든 타입이에요. 예제의 `Level`이에요.
 
 ## 언제 보게 되나
-- 입력값 검증용 애너테이션이나 로그를 남길 메서드를 표시하는 애너테이션을 직접 만드는 코드에서 보게 돼요.
+- 입력값 검사, 권한 확인, 로그 남기기처럼 여러 메서드에 같은 규칙을 표시하는 코드에서 직접 만든 애너테이션을 만나요.
+- 프레임워크 애너테이션이 왜 어떤 자리에는 붙지 않는지 궁금할 때 `@Target`을 보면 답이 나와요.
 
 ## body-junior
 
-## 핵심
-- 요소 선언: `String value();`, `String level() default "INFO";`, `String[] tags() default {};`.
-- 요소가 하나도 없으면 마커 애너테이션이라 `@Marker`처럼 괄호 없이 쓴다.
-- `@Target`에는 `ElementType` 배열을 준다. 같은 값을 두 번 적으면 컴파일 오류다.
+## 예제로 보는 선언 규칙
+- `level()`은 기본값이 없어 `@Prompt(level = Level.BEGINNER)`처럼 꼭 적는다. 빠뜨리면 컴파일 오류다.
+- `maxQuestions()`는 기본값 3, `tags()`는 빈 배열이 기본값이다. 배열 요소에 값이 하나뿐이면 중괄호 없이 `tags = "설계"`로 쓸 수 있다.
+- `@Draft`처럼 요소가 없는 애너테이션은 마커라 부르고 괄호 없이 붙인다.
+- 요소가 하나이고 이름이 `value`면 `@Prompts({...})`처럼 이름을 생략할 수 있다.
 
-## 순서
-1. `@Retention`과 `@Target`을 선언 위에 붙이고 `@interface`로 타입을 만든다.
-2. 사용하는 쪽에서 기본값이 없는 요소에는 값을 적는다. 빠뜨리면 컴파일 오류가 나서, 필수 정보가 빠진 애너테이션이 생기지 않는다.
-3. 처리하는 쪽은 `RUNTIME`으로 남긴 애너테이션만 리플렉션으로 읽을 수 있다. 그래서 실행 중에 읽을 애너테이션은 선언할 때부터 `RUNTIME`으로 둔다.
+## 반복해서 붙이기
+1. `@Prompt`에 `@Repeatable(Prompts.class)`를 붙인다.
+2. 담는 애너테이션 `@Prompts`를 만들고 `Prompt[] value();` 요소를 둔다. 보존 기간은 `@Prompt`보다 짧지 않게, 붙일 수 있는 자리는 `@Prompt`보다 넓지 않게 둔다. 어긋나면 컴파일 오류다.
+3. `@Prompt`를 한 메서드에 두 번 붙이면 컴파일러가 `@Prompts`로 감싸 저장한다.
+4. 읽을 때는 `getAnnotationsByType(Prompt.class)`를 쓴다. `getAnnotation(Prompt.class)`는 감싸진 경우 `null`을 돌려준다.
 
 ## 주의
-- `@Retention`을 빼면 `CLASS` 정책이 적용된다. 클래스 파일에는 남지만 실행 중 리플렉션으로 보인다는 보장이 없어서, 읽는 코드가 아무것도 찾지 못할 수 있다.
-- 지역 변수 선언에 붙인 애너테이션은 보존 정책과 상관없이 클래스 파일에 남지 않는다.
-- 애너테이션 타입에는 `extends`나 타입 매개변수를 쓸 수 없다.
+- `@Target`에 같은 `ElementType`을 두 번 적으면 컴파일 오류다.
+- 지역 변수에 붙인 애너테이션은 보존 정책과 상관없이 클래스 파일에 남지 않는다.
+- 애너테이션 타입에는 `extends`나 타입 매개변수를 쓸 수 없다. 공통 요소를 물려주는 방식으로 설계할 수 없다는 뜻이다.
 
 ## body-senior
 
-애너테이션 타입은 인터페이스의 한 종류지만 구현하라고 만든 것이 아니라 애너테이션의 리플렉션 표현이 구현하도록 의도된 타입이다. 그래서 요소 타입을 상수로 표현할 수 있는 것으로 제한하고, null을 허용하지 않으며, 상속과 제네릭도 막았다. 표현력을 포기한 대신 컴파일 시점에 값이 확정되는 단순한 메타데이터가 된다.
+## 왜 이렇게 제한했나
+애너테이션 요소 타입을 상수로 표현할 수 있는 것으로 묶고 `null`·상속·제네릭을 막은 것은, 애너테이션을 "컴파일 시점에 값이 확정되는 단순한 데이터"로 유지하려는 선택이다. 그래서 클래스 파일에 그대로 기록하고 어떤 도구든 같은 방식으로 읽을 수 있다. 표현력은 낮지만, 복잡한 규칙을 애너테이션 하나에 몰아넣지 못하게 막는 효과도 있다.
 
-기본값 처리 방식은 호환성에 영향을 준다. 기본값은 각 애너테이션에 컴파일되어 박히지 않고 애너테이션을 읽는 시점에 적용된다. 그래서 기본값을 바꾸면 값을 명시하지 않은 기존 클래스는 다시 컴파일하지 않아도 새 기본값을 보게 된다. 여러 모듈이 쓰는 애너테이션의 기본값을 바꿀 때는 이 점을 감안하기를 권한다.
+## 기본값과 호환성
+기본값은 애너테이션을 붙인 클래스에 새겨지지 않고 읽는 시점에 채워진다. 그래서 공용 라이브러리에서 `maxQuestions()`의 기본값을 3에서 4로 바꾸면, 값을 적지 않은 기존 클래스는 다시 컴파일하지 않아도 새 기본값을 보게 된다. 의도한 변경이면 편하지만, 동작이 조용히 바뀌는 셈이라 기본값 변경은 릴리스 노트에 남기기를 권한다.
 
-보존 정책은 처리 시점을 고르는 일이다. 컴파일러나 도구만 보면 되는 정보는 `SOURCE`, 실행 중 프레임워크가 읽어야 하는 정보는 `RUNTIME`이 맞다. 같은 애너테이션을 한 자리에 여러 번 붙여야 하면 `@Repeatable`과 담는 애너테이션 타입을 함께 선언하는 방법이 있다.
+## 보존 정책 고르기
+- 컴파일러나 정적 분석 도구만 보면 되는 표시는 `SOURCE`로 두어 결과물에 흔적을 남기지 않는다.
+- 바이트코드 도구가 읽을 표시는 `CLASS`가 맞다.
+- 실행 중 프레임워크나 리플렉션 코드가 읽어야 하면 `RUNTIME`이다. 이때 읽는 코드가 어디 있는지 애너테이션 문서 주석에 적어 두면, 붙이는 사람이 효과를 추적하기 쉽다.
+
+## 다른 선택지
+설정이 메서드마다 조금씩 다르고 코드를 따라가며 읽혀야 한다면, 애너테이션 대신 설정 객체를 메서드 인자로 넘기는 편이 디버깅하기 쉽다. 같은 규칙을 여러 곳에 선언적으로 붙이는 일이 많을 때 애너테이션이 값을 한다.
 
 ## example
 
 ```java
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Repeatable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.Method;
 
-@Retention(RetentionPolicy.RUNTIME)   // 실행 중 리플렉션으로 읽는다
-@Target(ElementType.METHOD)           // 메서드에만 붙인다
-@interface Audit {
-    String value();                   // 기본값 없음 → 쓸 때 반드시 적는다
-    String level() default "INFO";
-    String[] tags() default {};       // null 대신 빈 배열을 기본값으로
+enum Level { BEGINNER, JUNIOR, SENIOR }
+
+@Retention(RetentionPolicy.RUNTIME)            // 실행 중 리플렉션으로 읽을 수 있게
+@Target(ElementType.METHOD)                    // 메서드에만
+@Repeatable(Prompts.class)                     // 한 메서드에 여러 번 붙일 수 있게
+@interface Prompt {
+    Level level();                             // 기본값 없음: 붙일 때 꼭 적는다
+    int maxQuestions() default 3;
+    String[] tags() default {};                // null 대신 빈 배열
 }
 
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.TYPE)
-@interface Marker { }                 // 요소가 없는 마커 애너테이션
-
-@Marker
-class OrderService {
-    @Audit("주문 생성")                // 요소 이름이 value라서 값만 적는다
-    void create() { }
-
-    @Audit(value = "주문 취소", level = "WARN", tags = {"order", "cancel"})
-    void cancel() { }
+@Target(ElementType.METHOD)
+@interface Prompts {                           // 반복된 @Prompt를 담는 그릇
+    Prompt[] value();
 }
 
-class AuditReader {
-    public static void main(String[] args) throws NoSuchMethodException {
-        System.out.println(OrderService.class.isAnnotationPresent(Marker.class)); // true
+@Retention(RetentionPolicy.SOURCE)             // 컴파일이 끝나면 사라진다
+@Target(ElementType.TYPE)
+@interface Draft { }                           // 요소 없는 마커
 
-        for (String name : new String[] {"create", "cancel"}) {
-            Method method = OrderService.class.getDeclaredMethod(name);
-            Audit audit = method.getAnnotation(Audit.class);
-            System.out.println(audit.value() + " / " + audit.level() + " / " + audit.tags().length);
+@Draft
+class QuizGenerator {
+    @Prompt(level = Level.BEGINNER)
+    @Prompt(level = Level.SENIOR, maxQuestions = 5, tags = {"설계", "대가"})
+    void generate() { }
+
+    void helper() { }                          // 애너테이션 없음
+}
+
+class PromptReader {
+    public static void main(String[] args) {
+        for (Method m : QuizGenerator.class.getDeclaredMethods()) {
+            for (Prompt p : m.getAnnotationsByType(Prompt.class)) {
+                System.out.println(m.getName() + " " + p.level()
+                        + " 최대 " + p.maxQuestions() + "문항, 태그 " + p.tags().length + "개");
+            }
         }
-        // 주문 생성 / INFO / 0
-        // 주문 취소 / WARN / 2
+        // generate BEGINNER 최대 3문항, 태그 0개
+        // generate SENIOR 최대 5문항, 태그 2개
+        System.out.println(QuizGenerator.class.isAnnotationPresent(Draft.class)); // false
     }
 }
 ```

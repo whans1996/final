@@ -7,110 +7,133 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 
 ## summary
 
-옵셔널 체이닝 `?.`은 앞의 값이 `null`이나 `undefined`이면 오류 대신 `undefined`를 돌려주고, 널 병합 `??`는 그 결과가 비었을 때 기본값을 준다. 아직 안 온 데이터를 다룰 때 쓴다.
+`?.`는 왼쪽 값이 `null`이나 `undefined`일 때 속성 읽기·호출을 멈추고 `undefined`를 돌려주는 연산자이고, `??`는 왼쪽이 `null`·`undefined`일 때만 오른쪽 값을 쓰는 연산자다. 응답이 덜 왔거나 일부가 빠진 데이터를 화면에 안전하게 보여 줄 때 함께 쓴다.
 
 ## body
 
 ## 핵심
-- `obj?.prop`은 `obj`가 `null` 또는 `undefined`이면 TypeError 없이 `undefined`가 된다.
-- 앞이 비어 있으면 뒤쪽 식은 아예 평가하지 않는다(단락 평가). `obj?.[x++]`에서 `obj`가 없으면 `x`는 늘지 않는다.
-- 대괄호 접근 `arr?.[0]`, 함수 호출 `onError?.(msg)`에도 쓸 수 있다.
-- `customer?.city ?? "알 수 없음"`처럼 `??`와 함께 써서 값이 없을 때 보여 줄 기본값을 정한다.
+- `?.`에는 세 모양이 있다. 속성 `analysis?.project`, 대괄호 `concepts?.[0]`, 호출 `onGraded?.(isRight)`.
+- 왼쪽이 `null`·`undefined`이면 그 뒤에 이어진 접근·호출 전체를 건너뛰고 결과는 `undefined`다. 대괄호 안 식이나 인자도 평가하지 않는다.
+- 왼쪽에 값이 있으면 보통의 `.`과 똑같이 동작한다.
+- `??`는 `0`, 빈 문자열, `false`를 그대로 둔다. 이런 값까지 바꾸는 `||`와 다른 점이다.
 
 ## 주의
-- 할당문 왼쪽에는 쓸 수 없다. `obj?.name = "a"`는 SyntaxError다.
-- `fn?.()`은 속성이 없을 때만 넘어간다. 속성은 있는데 함수가 아니면 여전히 TypeError가 난다.
-- 선언되지 않은 변수 앞에는 쓸 수 없다. 선언은 되어 있고 값이 `undefined`인 변수에는 쓸 수 있다.
-- `||`는 `0`이나 빈 문자열도 기본값으로 바꾸므로, 개수 0을 그대로 보여 줘야 하면 `??`를 쓰기를 권한다.
+- `?.`는 읽기 전용이다. `analysis?.title = '새 제목'`처럼 할당 왼쪽에 두면 문법 오류다.
+- `plugin.init?.()`는 `init`이 `null`·`undefined`일 때만 멈춘다. 함수가 아닌 다른 값이 들어 있으면 TypeError가 난다.
+- `??`를 `||`·`&&`와 괄호 없이 한 식에 섞으면 문법 오류다. 어느 쪽을 먼저 할지 괄호로 적는다.
 
 ## summary-beginner
 
-`?.`는 "있으면 열어 보고, 없으면 그냥 넘어가요"라는 뜻의 조심스러운 점(.)이에요. `??`는 결과가 비었을 때 대신 쓸 값을 정해 줘요.
+`?.`는 "있으면 열어 보고, 없으면 멈춰요"라는 조심스러운 점이에요. 값이 없으면 오류 대신 `undefined`를 줘요. `??`는 그렇게 비어 버린 자리에 넣을 대신할 값을 정해 줘요.
 
 ## summary-junior
 
-`a?.b`, `a?.[key]`, `a?.()`는 `a`가 `null`·`undefined`이면 나머지를 평가하지 않고 `undefined`를 반환한다. `??`는 왼쪽이 `null`·`undefined`일 때 오른쪽 값을 쓴다.
+`a?.b`, `a?.[i]`, `a?.()`는 `a`가 `null`·`undefined`면 나머지를 평가하지 않고 `undefined`가 된다. `x ?? y`는 `x`가 `null`·`undefined`일 때만 `y`를 쓰므로, 퀴즈 점수 `0`처럼 의미 있는 거짓 값을 지킨다.
 
 ## summary-senior
 
-`?.`은 `null` 검사 분기를 식 하나로 줄여 주지만, 값이 없어야 할 곳에서도 조용히 `undefined`를 만들어 오류를 뒤로 미룬다. 어디까지가 정말 없어도 되는 값인지 정하고 써야 한다.
+`?.`와 `??`는 "없을 수 있음"을 식 안에 적게 해 방어 분기를 줄인다. 대신 반드시 있어야 할 값에 붙이면 오류가 나야 할 자리를 `undefined`로 덮어, 원인과 증상이 멀리 떨어진 버그가 된다.
 
 ## body-beginner
 
-친구 집에 택배를 가지러 갔다고 생각해 보세요. 보통의 점(`.`)은 집이 없어도 문을 열려다 넘어져서 프로그램이 멈춰요. `?.`는 "집이 있으면 문을 열고, 없으면 그냥 빈손으로 돌아와요"라는 조심스러운 방법이에요. 빈손은 `undefined`라는 값으로 돌아와요.
+어두운 복도에서 문을 하나씩 열며 지나간다고 생각해 보세요. 보통의 점(`.`)은 문이 없어도 손잡이를 잡으려다 넘어져요. 프로그램에서는 이게 TypeError라는 오류로 멈추는 거예요. `?.`는 손전등을 비춰 문이 있을 때만 열고, 없으면 거기서 멈춰 "없음(`undefined`)"을 들고 돌아와요.
 
-`??`는 빈손으로 돌아왔을 때 대신 쓸 물건을 정해 두는 거예요. `user?.name ?? "손님"`이라고 쓰면 이름이 없을 때 "손님"이 화면에 나와요.
+예제의 `analysis?.project?.owner?.nickname`은 분석 결과, 프로젝트, 주인 정보를 차례로 비춰 봐요. 분석 결과가 아직 안 왔으면(`null`) 첫 칸에서 멈추고, 주인 정보만 빠져 있으면 그 칸에서 멈춰요.
+
+`??`는 빈손으로 돌아왔을 때 대신 내밀 값을 정해 두는 거예요. 뒤에 `?? '알 수 없음'`을 붙이면 화면에 빈칸 대신 '알 수 없음'이 보여요. 비슷해 보이는 `||`는 숫자 0도 "없음"으로 봐서, 퀴즈를 0개 맞힌 기록을 '기록 없음'으로 바꿔 버려요. 0을 살려야 할 때는 `??`를 쓰기를 권해요.
 
 ## 용어
-- `null`·`undefined`: 값이 없음을 나타내는 두 값으로, 둘을 묶어 nullish라고 불러요
-- 단락 평가: 앞에서 결과가 정해지면 뒤쪽 코드는 실행하지 않는 것
-- TypeError: 없는 것의 속성을 읽으려 할 때 나는 대표적인 오류
+- `null`·`undefined`: "값이 없음"을 뜻하는 두 값이에요
+- 속성: 객체 안에 이름을 붙여 넣어 둔 값 (`project.name`의 `name`)
+- TypeError: 없는 것의 속성을 읽거나 함수가 아닌 것을 부를 때 나는 오류
+- 콜백: 다른 함수에 넘겨 두고 나중에 불러 달라고 맡기는 함수
+- 연산자: `+`, `.`, `??`처럼 값을 가지고 계산하거나 꺼내는 기호
 
-## 언제 보게 되나
-서버에서 데이터를 가져오는 화면은 응답이 오기 전에 먼저 그려질 때가 많아요. 그래서 템플릿에 `{{ user?.profile?.nickname ?? "불러오는 중" }}` 같은 코드를 쓰게 돼요. 데이터가 오기 전 잠깐 비어 있는 순간에도 화면이 깨지지 않게 하려는 거예요.
+## 이게 왜 필요해요?
+화면은 서버 응답보다 먼저 그려지는 경우가 있어요. 그 잠깐 동안 데이터가 비어 있어도 화면 전체가 멈추지 않게 하려면, 비어 있을 수 있는 자리마다 이렇게 조심스럽게 꺼내야 해요.
 
 ## body-junior
 
 ## 핵심
-- 세 가지 모양이 있다: 속성 `a?.b`, 계산된 속성·배열 `a?.[expr]`, 호출 `a?.(args)`.
-- `a?.b`는 개념상 `a === null || a === undefined ? undefined : a.b`와 같다. 다만 실제로 임시 변수를 만들지는 않는다.
-- 여러 단계를 이어 쓸 수 있다: `order.customer?.address?.city`.
-- 콜백이 선택 사항일 때 `if (onError) onError(msg)` 대신 `onError?.(msg)`로 쓸 수 있다.
+- `a?.b`는 의미상 "`a`가 `null`이나 `undefined`면 `undefined`, 아니면 `a.b`"와 같다. 왼쪽 식은 한 번만 평가된다.
+- 건너뛰기는 이어진 체인 끝까지 적용된다. `analysis?.project.owner`에서 `analysis`가 `null`이면 뒤의 `.owner`도 읽지 않는다. 반대로 `analysis`는 있는데 `project`가 비면 `.owner`에서 TypeError가 나므로 비어 있을 수 있는 칸마다 `?.`를 붙인다.
+- 선택 콜백은 `if (onGraded) onGraded(isRight)` 대신 `onGraded?.(isRight)`로 쓸 수 있다. 예제의 `submitAnswer`는 콜백 없이 불러도 오류가 없다.
+- 선언하지 않은 변수 이름 앞에는 쓸 수 없다. 선언되어 있고 값이 `undefined`인 변수에만 쓴다.
 
 ## 순서
-1. `?.` 왼쪽 식을 평가한다.
-2. 그 값이 `null`이나 `undefined`이면 거기서 멈추고 전체 결과를 `undefined`로 한다. 오른쪽의 대괄호 안 식이나 함수 인자는 평가하지 않는다.
-3. 아니면 평소처럼 속성을 읽거나 함수를 호출한다.
-4. 그 결과를 `??`가 받아, `null`·`undefined`이면 오른쪽 기본값으로 바꾼다.
+`analysis?.concepts?.[0]?.name ?? '추출된 개념 없음'`은 이렇게 계산된다.
+1. `analysis`를 평가한다. 비어 있으면 체인 전체가 `undefined`가 되고 4번으로 간다.
+2. `concepts`를 읽고, 비어 있으면 대괄호 안 식을 평가하지 않고 `undefined`로 4번에 간다.
+3. `[0]`, `.name`을 차례로 같은 방식으로 읽는다. 빈 배열이면 `[0]`이 `undefined`라 `.name`에서 멈춘다.
+4. `??`가 결과를 받아 `null`·`undefined`면 오른쪽 기본값을 쓴다.
 
-멈추는 지점이 왼쪽 검사 직후이기 때문에 `obj?.[x++]`처럼 부수 효과가 있는 식은 `obj`가 없으면 실행되지 않는다.
+왼쪽 검사 직후에 멈추므로 예제의 `none?.[lookups++]`는 `lookups`를 늘리지 않는다.
 
 ## 주의
-- `obj?.a = 1`은 SyntaxError다. 쓰기 전에는 `if (obj)`로 확인한다.
-- `api.save?.()`는 `save`가 없을 때만 넘어간다. `api` 자체가 비어 있을 수 있으면 `api?.save?.()`로 쓴다.
-- `count || 10`은 `count`가 `0`이어도 10이 되므로, 0을 살려야 하면 `count ?? 10`을 쓰기를 권한다.
+- `count || 10`은 `0`도 10으로 바꾼다. 개수·점수처럼 0이 의미 있는 값이면 `count ?? 10`을 쓰기를 권한다.
+- `(a || b) ?? c`처럼 괄호를 넣어야 `??`를 `||`와 섞을 수 있다.
 
 ## body-senior
 
-## 설계 의도
-`?.`은 `null`·`undefined` 확인과 접근을 한 연산자로 묶어, 중간 값이 비어 있을 수 있는 경로를 짧게 쓰게 한다. 왼쪽이 비면 나머지 식 전체를 건너뛰므로 확인 코드와 같은 의미를 유지한다.
+## 설계 판단
+`?.`는 확인과 접근을 한 연산자로 묶고, 왼쪽이 비면 체인 나머지를 통째로 건너뛰게 정의되었다. 덕분에 `a && a.b && a.b.c` 같은 반복 확인이 사라지고 왼쪽 식이 한 번만 평가된다. `??`는 `||`가 `0`·빈 문자열을 기본값으로 덮던 문제를 따로 풀기 위해 `null`·`undefined`에만 반응하게 나뉘었고, 둘을 괄호 없이 섞지 못하게 해 우선순위 혼동을 막았다.
 
 ## 대가
-값이 없어서는 안 되는 곳에 `?.`을 붙이면 오류가 나야 할 지점에서 `undefined`가 조용히 흘러간다. 문제는 훨씬 뒤에서 엉뚱한 화면이나 잘못된 요청으로 드러난다. 또 `fn?.()`은 함수가 아닌 값까지 막아 주지는 않는다.
+"없어도 되는 값"과 "없으면 버그인 값"의 구분이 코드에서 사라지기 쉽다. 로그인한 회원 id처럼 반드시 있어야 하는 값에 `?.`를 붙이면 빠진 값이 `undefined`로 계속 흘러가, 엉뚱한 API 경로나 빈 화면으로 한참 뒤에 드러난다.
 
 ## 다른 선택지
-- 명시적 확인(`if (!user) return`): 값이 없을 때 해야 할 일이 따로 있으면 분기가 의도를 더 잘 드러낸다.
-- `?.` 뒤에 `??`: 비었을 때 보여 줄 값이 정해져 있으면 둘을 묶어 한 식으로 끝낸다.
-
-## 위험
-AI 코드는 모든 점을 `?.`으로 바꾸는 경향이 있다. 로그인한 사용자의 `id`처럼 반드시 있어야 하는 값까지 `?.`로 감싸면, 그 값이 빠진 버그를 테스트에서 놓친다. 비어 있어도 되는 경로에만 쓴다.
+- 이른 반환·예외(`if (!analysis) throw ...`): 값이 없을 때 할 일이 정해져 있거나 없으면 안 되는 값이면 분기가 의도를 드러낸다.
+- 데이터 경계에서 한 번 정규화: 응답을 받는 함수에서 빈 칸을 기본값으로 채워 두면 화면 코드 곳곳에 `?.`를 흩뿌리지 않아도 된다.
 
 ## example
 
 ```js
-function shippingLabel(order) {
-  // address가 없으면 city를 읽지 않고 undefined, 그다음 ??가 기본값을 준다
-  const city = order.customer?.address?.city ?? "주소 미입력";
-  const firstItem = order.items?.[0]?.name ?? "상품 없음";
-  return `${city} / ${firstItem}`;
+// /api/analyses/:id 응답이 오는 단계별 모습을 흉내 낸 값
+const loading = null;
+const partial = { project: { name: 'vibe-todo' }, concepts: [] };
+const done = {
+  project: { name: 'vibe-todo', owner: { nickname: '해나' } },
+  concepts: [{ name: '클로저', quiz: { total: 4, correct: 0 } }],
+};
+
+function headline(analysis) {
+  const owner = analysis?.project?.owner?.nickname ?? '알 수 없음';
+  const top = analysis?.concepts?.[0]?.name ?? '추출된 개념 없음';
+  return `${owner} · ${top}`;
+}
+console.log(headline(loading)); // 알 수 없음 · 추출된 개념 없음
+console.log(headline(partial)); // 알 수 없음 · 추출된 개념 없음
+console.log(headline(done)); // 해나 · 클로저
+
+// 0은 빈 값이 아니다: || 와 ?? 차이
+const correct = done.concepts[0].quiz.correct;
+console.log(correct || '기록 없음'); // 기록 없음 : 0을 잃는다
+console.log(correct ?? '기록 없음'); // 0
+
+// 선택 콜백: 넘겨받았을 때만 부른다
+function submitAnswer(answer, { onGraded } = {}) {
+  const isRight = answer?.trim() === '렉시컬 스코프';
+  onGraded?.(isRight);
+  return isRight;
+}
+submitAnswer(' 렉시컬 스코프', { onGraded: (ok) => console.log('채점:', ok) }); // 채점: true
+console.log(submitAnswer(undefined)); // false : 콜백이 없어도 오류가 없다
+
+// 왼쪽이 비면 대괄호 안 식도 실행하지 않는다
+let lookups = 0;
+const none = undefined;
+none?.[lookups++];
+console.log(lookups); // 0
+
+// 값은 있는데 함수가 아니면 ?.()도 막아 주지 않는다
+const plugin = { init: '준비됨' };
+try {
+  plugin.init?.();
+} catch (e) {
+  console.log(e.constructor.name); // TypeError
 }
 
-function save(data, { onSuccess, onError } = {}) {
-  try {
-    if (!data?.title) throw new Error("제목이 비었습니다");
-    onSuccess?.(data.title); // 콜백이 없으면 호출을 건너뛴다
-  } catch (err) {
-    onError?.(err.message);
-  }
-}
-
-const stock = 0;
-console.log(stock || 10); // 10 : 0도 비었다고 보고 바꿔 버린다
-console.log(stock ?? 10); // 0  : null·undefined일 때만 바꾼다
-
-console.log(shippingLabel({ customer: null, items: [] }));
-console.log(shippingLabel({ customer: { address: { city: "서울" } }, items: [{ name: "책" }] }));
-save({ title: "메모" }, { onSuccess: (t) => console.log("저장:", t) });
-save(null, { onError: (m) => console.log("실패:", m) });
-save({ title: "콜백 없음" });
+// ??와 ||를 섞을 때는 괄호가 필요하다
+const label = (partial.title || null) ?? '제목 없음';
+console.log(label); // 제목 없음
 ```

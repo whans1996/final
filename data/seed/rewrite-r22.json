@@ -1,0 +1,410 @@
+{
+  "spec": "docs/specs/WP-7-learning-loop.md AC34·AC35 (R22)",
+  "date": "2026-12-06",
+  "author": "김동환 + Claude Code (서브에이전트가 카드별로 다시 쓰고 seed-check --card로 확인)",
+  "rule": "위험군(reference가 docs.oracle.com·developer.mozilla.org·dev.mysql.com) 카드는 원문 문장·문단 순서·예제를 옮기지 않고 바이브노트 맥락으로 새로 쓴다. frontmatter·절 목록은 그대로. 위험군 밖 5장은 검사기 ④에 걸린 원문 구절만 고쳤다",
+  "counts": {
+    "oracle": 24,
+    "mdn": 22,
+    "mysql": 14,
+    "quote-fix": 5,
+    "total": 65
+  },
+  "review": {
+    "required": "PR에서 사람이 10장 이상 표본 검수 (AC34)",
+    "reviewer": null,
+    "sampled": []
+  },
+  "cards": [
+    {
+      "file": "data/seed/concepts/cs/base64.md",
+      "group": "quote-fix",
+      "previousBlob": "2734e9fdfac7c438ccfe14d20defe5ecced69b4d",
+      "kind": "인용만 고침"
+    },
+    {
+      "file": "data/seed/concepts/cs/browser-rendering.md",
+      "group": "mdn",
+      "previousBlob": "eedcd9438a13f2534ac87321b2e45fd3291bab61",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/cs/dns.md",
+      "group": "mdn",
+      "previousBlob": "a35b32eef60f5876f4530c75b1e2e66faed122ef",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/cs/hash-table.md",
+      "group": "oracle",
+      "previousBlob": "75c4e0247a1a699cc1963e3816f276f80218257b",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/cs/http-caching.md",
+      "group": "mdn",
+      "previousBlob": "ce7188c61574a27c54f0097b47368f665861a434",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/cs/process-thread.md",
+      "group": "oracle",
+      "previousBlob": "29745f24a6718f84b003039fa20494b07a690eec",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/cs/race-condition.md",
+      "group": "oracle",
+      "previousBlob": "98bc6418cef24f9223d9b1b15353fb3105ce581f",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/charset-collation.md",
+      "group": "mysql",
+      "previousBlob": "4a5d641af69ca40a7eb6a52bbbc4e7f20e27a493",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/constraints-default-check.md",
+      "group": "mysql",
+      "previousBlob": "01d9fbc9ceab0302f857b85e14730c39461a143e",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/datetime-types.md",
+      "group": "mysql",
+      "previousBlob": "fbb35e6daa79a66203c67f7e771cb551d1068b19",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/explain.md",
+      "group": "mysql",
+      "previousBlob": "4229f34aa6c0e2bdb7a960a01fe1da153cb0ec4f",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/group-by-aggregate.md",
+      "group": "mysql",
+      "previousBlob": "4e7d82aecd3ff77aab865c80115c3b4032648c06",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/index.md",
+      "group": "mysql",
+      "previousBlob": "85424be18d7b7fab97752f9d4876dfa90e60ada8",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/isolation-level.md",
+      "group": "mysql",
+      "previousBlob": "18385ebc27583d560ae089e25e929b31b9e40f34",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/join.md",
+      "group": "mysql",
+      "previousBlob": "884d069c6a8ba3ba1387b470af3256bdfcea37a0",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/locking-read.md",
+      "group": "mysql",
+      "previousBlob": "4753d32eb742300e645b18cd633f2c11d7c3ccbb",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/primary-foreign-key.md",
+      "group": "mysql",
+      "previousBlob": "c92225e6a71762c3ef5eb80676310540f5b322e8",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/subquery.md",
+      "group": "mysql",
+      "previousBlob": "83816565dd1c3f06149e3ab79463a0427abe5c67",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/transaction-commit-rollback.md",
+      "group": "mysql",
+      "previousBlob": "a194d4de6063ec19467b3c014b13667a15a7068d",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/upsert.md",
+      "group": "mysql",
+      "previousBlob": "755dbc3665fd3341790d80d7af0ee5b7fde5a5b0",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/database/user-privileges.md",
+      "group": "mysql",
+      "previousBlob": "94890cd546f7c08576bb805dae9c427607b9e3a2",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/access-modifiers.md",
+      "group": "oracle",
+      "previousBlob": "9c49a5a33b6550e5d29f45bee50af8de2ef627ad",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/collection-framework.md",
+      "group": "oracle",
+      "previousBlob": "19f00ea7d8344bb447eb514b74d24f580e44b9c0",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/completable-future.md",
+      "group": "oracle",
+      "previousBlob": "11532790578af22c23fd1b22df49d7cdc62fec81",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/custom-annotation.md",
+      "group": "oracle",
+      "previousBlob": "74cba63c4b773b90e0fcd1ecc66c18e5e72c4c9e",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/enum.md",
+      "group": "oracle",
+      "previousBlob": "e31c190a4435f2dc0c68f3b1ee4632dfba00047e",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/exception-custom.md",
+      "group": "oracle",
+      "previousBlob": "561a5ed8e715cd0aabb0d4139cfafd7fb78d9e95",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/generics.md",
+      "group": "oracle",
+      "previousBlob": "b2a6f1458c4c37cfc389b5ffb2fdaeb6f72591c1",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/immutable-collections.md",
+      "group": "oracle",
+      "previousBlob": "8fa95bc8caea9e8c9c457c72eba51c185360f3e9",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/interface-polymorphism.md",
+      "group": "oracle",
+      "previousBlob": "5a60482a96f8bf4e1788c03215d2142d212377c2",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/java-time.md",
+      "group": "oracle",
+      "previousBlob": "4874f60fb005c472a6e71fd2982f0689527158da",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/lambda-functional-interface.md",
+      "group": "oracle",
+      "previousBlob": "4854ebbd6937694ef750286364bcc7761b54dd60",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/optional.md",
+      "group": "oracle",
+      "previousBlob": "4225559b324d71f21b983e703b05d3c6fb87e2f4",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/pattern-matching-switch.md",
+      "group": "oracle",
+      "previousBlob": "373fda8141975e5d4fd75b896b386e87f2d2f572",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/record.md",
+      "group": "oracle",
+      "previousBlob": "5975c646d6a0c26d7d6ebec146146ee3420edd33",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/sealed-class.md",
+      "group": "oracle",
+      "previousBlob": "7a86a24d57924f5f23acee627bbedb1b389be4e9",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/stream-api.md",
+      "group": "oracle",
+      "previousBlob": "d1e841ddc2363e302f3dc52d8d51668a01bb53ee",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/string-stringbuilder.md",
+      "group": "oracle",
+      "previousBlob": "8ba7cf22ac3f4d64588ea7dc65b8829cef37c2de",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/switch-expression-instanceof.md",
+      "group": "oracle",
+      "previousBlob": "1d6f4e061c27e27f284d692d9706f80e1cd15913",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/text-block-var.md",
+      "group": "oracle",
+      "previousBlob": "a264392272d3952c4424c02064b8ee00125d6eca",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/try-with-resources.md",
+      "group": "oracle",
+      "previousBlob": "7b7c4d681d51e14fe6946f33a225f64e4d5558aa",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/java/virtual-thread.md",
+      "group": "oracle",
+      "previousBlob": "74ca24c8097b617125adf7c4cc67537b145e0be9",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/array-methods.md",
+      "group": "mdn",
+      "previousBlob": "99f4e7d6e4c9d46d7b15a95a7ee9ae2ce1e92616",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/class-syntax.md",
+      "group": "mdn",
+      "previousBlob": "4c7de543aab0f2f7146100ab9a9b6b24c01b057d",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/closure.md",
+      "group": "mdn",
+      "previousBlob": "07e78e079f85485d83eadc759fd1f16af56c97a1",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/destructuring-spread.md",
+      "group": "mdn",
+      "previousBlob": "37d008e7ba8d91a3040ce5f107c20b2e9e223ef6",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/equality-truthy.md",
+      "group": "mdn",
+      "previousBlob": "892b48266f9b52ead8b104227d926d19d7371d19",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/error-handling.md",
+      "group": "mdn",
+      "previousBlob": "4dca799762244c786d2a9bf3baf69ad168c6f694",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/es-modules.md",
+      "group": "mdn",
+      "previousBlob": "60b6f2e1a7b5f4f0a7e49a9e2ac71ecba707c092",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/event-loop.md",
+      "group": "mdn",
+      "previousBlob": "abe691f4043a541a4103dd498de73861504a8007",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/json.md",
+      "group": "mdn",
+      "previousBlob": "67bc438d2699fe1ce783556f1dc37c92220f30b1",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/map-set.md",
+      "group": "mdn",
+      "previousBlob": "24dcb47dda1a8c6298db52e5e59e23db0e92b170",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/optional-chaining-nullish.md",
+      "group": "mdn",
+      "previousBlob": "bef13679924d46604fc8de2c987ed2a9ae6c50cc",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/regex.md",
+      "group": "mdn",
+      "previousBlob": "eb0fe421e810a3539479739849fd467334880adc",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/template-literals.md",
+      "group": "mdn",
+      "previousBlob": "eaa2f8e5b115927c6b16ab92c3506de7cc3f320f",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/this-arrow-function.md",
+      "group": "mdn",
+      "previousBlob": "c4b9c91b0d9e4b145a32c948fd715b4fe13c5489",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/javascript/web-storage.md",
+      "group": "mdn",
+      "previousBlob": "cdac35439ae04e3171f2859ab770ce72deed7ebe",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/react/list-key.md",
+      "group": "quote-fix",
+      "previousBlob": "a33563e4e56fe4aef428f41b74347ea6e6bfa327",
+      "kind": "인용만 고침"
+    },
+    {
+      "file": "data/seed/concepts/security/oauth2-login.md",
+      "group": "quote-fix",
+      "previousBlob": "d53d6208c7877f40efc56f5380c652809d7a691f",
+      "kind": "인용만 고침"
+    },
+    {
+      "file": "data/seed/concepts/security/password-encoder.md",
+      "group": "quote-fix",
+      "previousBlob": "8cd8cb489124ff3a40726bb301bb541cea98a12a",
+      "kind": "인용만 고침"
+    },
+    {
+      "file": "data/seed/concepts/security/security-headers.md",
+      "group": "quote-fix",
+      "previousBlob": "bc50e195f0eb68c9931bc1ff3e466c2a1c2a8dfd",
+      "kind": "인용만 고침"
+    },
+    {
+      "file": "data/seed/concepts/security/xss.md",
+      "group": "mdn",
+      "previousBlob": "b8a4417a56538cbc92a6bde495972ff1e62187c7",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/web/async-await-promise.md",
+      "group": "mdn",
+      "previousBlob": "188539fd2cee921fb0fce33c0d2ed510dc0d6d6b",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/web/cookie-session.md",
+      "group": "mdn",
+      "previousBlob": "c93003995d466a5e45e493fc8edaa2fb4573219d",
+      "kind": "처음부터 다시 씀"
+    },
+    {
+      "file": "data/seed/concepts/web/fetch-api.md",
+      "group": "mdn",
+      "previousBlob": "c87057cef3a72cf2df10265ed77dfda6f7460723",
+      "kind": "처음부터 다시 씀"
+    }
+  ]
+}

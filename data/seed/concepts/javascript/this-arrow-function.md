@@ -7,126 +7,143 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functi
 
 ## summary
 
-일반 함수의 `this`는 함수를 어떻게 호출했는지로 정해지고, 화살표 함수는 자기 `this`가 없어 둘러싼 스코프의 `this`를 그대로 쓴다. 콜백에서 바깥 `this`를 유지하려고 화살표 함수를 쓴다.
+일반 함수 안의 `this`는 함수를 부르는 방식에 따라 매번 정해진다. 화살표 함수에는 자기 `this`가 없어서 자신을 감싼 코드의 `this`를 그대로 쓰므로, 메서드 안에서 넘기는 콜백에 알맞다.
 
 ## body
 
 ## 핵심
-- `obj.method()`처럼 메서드로 부르면 일반 함수의 `this`는 `obj`다. 그냥 함수로 부르면 객체를 가리키지 않는다.
-- 화살표 함수는 자체 `this`, `arguments`, `super`가 없다. 정의된 위치의 바깥 `this`를 쓴다.
-- 화살표 함수의 `this`는 `call`, `apply`, `bind`로 바꿀 수 없다.
-- 표현식 본문은 결과를 바로 반환하고, 블록 본문 `{ }`은 `return`이 필요하다. 객체를 바로 반환하려면 `() => ({ id: 1 })`처럼 괄호로 감싼다.
+- 일반 함수의 `this`는 호출 모양으로 정해진다. `progress.advance()`처럼 점 앞 객체와 함께 부르면 그 객체, `new`로 부르면 새로 만든 객체, `call`·`apply`·`bind`를 쓰면 넘긴 값이 된다.
+- 점 앞 객체 없이 그냥 부르면 엄격 모드(클래스 본문·모듈 포함)에서는 `this`가 `undefined`이고, 엄격 모드가 아니면 전역 객체다.
+- 화살표 함수는 `this`·`arguments`·`super`를 따로 만들지 않고, 정의된 자리의 바깥 값을 읽는다. 그래서 `call`·`bind`로 넘긴 `this`도 무시된다.
+- 화살표 함수는 생성자가 될 수 없다. `new`로 부르면 TypeError가 난다.
 
 ## 주의
-- 객체 메서드를 화살표 함수로 정의하면 `this`가 그 객체가 아니다. 메서드는 일반 함수(메서드 단축 문법)로 쓴다.
-- 화살표 함수는 생성자로 쓸 수 없다. `new`로 부르면 TypeError가 난다.
-- `callback || () => {}`는 SyntaxError다. `callback || (() => {})`처럼 괄호로 묶는다.
+- 객체 리터럴의 메서드를 화살표 함수로 적으면 `this`가 그 객체가 아니다. 메서드는 `advance(step) { ... }` 같은 메서드 문법으로 쓰는 편이 좋다.
+- 본문이 `{`로 시작하면 블록으로 읽힌다. 객체를 바로 돌려주려면 `(card) => ({ id: card.id })`처럼 소괄호로 감싼다.
+- `onDone || () => {}`는 문법 오류다. `onDone || (() => {})`처럼 화살표 함수 전체를 괄호로 묶는다.
 
 ## summary-beginner
 
-`this`는 "지금 이 일을 시킨 주인"을 가리키는 말이에요. 일반 함수는 부를 때마다 주인이 바뀌고, 화살표 함수는 태어난 곳의 주인을 계속 따라가요.
+`this`는 함수 안에서 "나를 부른 주인"을 가리키는 말이에요. 일반 함수는 부를 때마다 주인을 새로 확인하고, 화살표 함수는 주인을 따로 정하지 않고 자기를 만든 바깥 함수의 주인을 빌려 써요.
 
 ## summary-junior
 
-일반 함수의 `this`는 호출 방식(`obj.f()`, `f.call(x)`, 일반 호출)으로 정해지고, 화살표 함수는 렉시컬 `this`를 쓰며 `bind`·`new`·`arguments`를 지원하지 않는다.
+일반 함수의 `this`는 호출 방식(메서드 호출, `new`, `call`·`bind`, 단순 호출)으로 정해진다. 화살표 함수는 바깥 스코프의 `this`를 쓰고 `call`·`bind`로 바꿀 수 없으며 생성자로 쓸 수 없다. 메서드 안 타이머·이벤트 콜백에 알맞다.
 
 ## summary-senior
 
-화살표 함수는 `this`·`arguments` 바인딩을 없애 콜백에서 바깥 문맥을 잃는 문제를 풀었다. 대신 메서드·생성자·제너레이터로는 쓸 수 없고, 클래스 필드로 쓰면 인스턴스마다 함수가 새로 생긴다.
+화살표 함수는 `this` 결정을 호출 시점에서 정의 위치로 옮긴 함수다. 콜백이 바깥 문맥을 잃는 문제는 사라지지만, 메서드·생성자로는 쓸 수 없고 클래스 필드에 두면 인스턴스마다 함수가 따로 생긴다는 비용이 있다.
 
 ## body-beginner
 
-회사에서 "이거 처리해 주세요"라는 쪽지를 받았다고 해 볼게요. 일반 함수는 쪽지를 누가 건넸는지에 따라 "주인(`this`)"이 달라져요. 팀장이 건네면 팀장 일, 동료가 건네면 동료 일이 되는 거죠.
+함수를 부를 때 앞에 붙는 이름을 이름표라고 생각해 보세요. `progress.advance(30)`이라고 부르면 이름표가 `progress`라서, 일반 함수 안의 `this`는 `progress`가 돼요. 이름표 없이 `advance(30)`처럼 함수만 떼어 부르면 `this`가 비어 버려요.
 
-화살표 함수는 자기만의 주인이 없어요. 대신 자기가 만들어진 자리의 주인을 그대로 따라가요. 그래서 `setTimeout` 같은 곳에 넘겨도 원래 주인을 잃지 않아요.
+화살표 함수는 이름표를 아예 보지 않아요. 자기를 감싼 바깥 함수가 받은 `this`를 그대로 가져다 써요. 그래서 예제의 `finishLater`처럼 메서드 안에서 타이머에 화살표 함수를 넘기면, 나중에 타이머가 부를 때도 `this`가 여전히 `progress`예요. 같은 자리에 일반 함수를 넘기면 타이머가 이름표 없이 부르니 `progress`를 잃어요.
 
 ## 용어
 - `this`: 함수 안에서 "지금 이 함수를 부른 대상"을 가리키는 특별한 이름
-- 화살표 함수: `(a) => a + 1`처럼 `=>`로 쓰는 짧은 함수
-- 콜백: 다른 함수에 넘겨서 나중에 불리게 하는 함수
-- 메서드: 객체의 속성으로 들어 있는 함수
+- 화살표 함수: `(card) => card.id`처럼 `=>`로 짧게 쓰는 함수
+- 메서드: 객체 안에 들어 있는 함수
+- 콜백: 다른 함수에 넘겨서 나중에 대신 불러 달라고 맡기는 함수
+- 타이머: `setTimeout`처럼 정해 둔 시간 뒤에 콜백을 부르는 기능
 
-## 언제 보게 되나
-AI가 쓴 코드에는 `items.map((i) => i.id)`, `setTimeout(() => { ... }, 300)`처럼 화살표 함수가 아주 많아요. Vue `<script setup>`에서는 `this`를 거의 쓰지 않지만, 옛 방식인 옵션 API나 클래스 코드를 보면 `this` 때문에 헷갈리는 일이 생겨요.
+## 이게 왜 필요해요?
+`this`를 잃으면 `this.percent` 같은 값이 `undefined`가 되거나 오류가 나요. 어떤 함수 모양을 쓰느냐에 따라 `this`가 달라진다는 것을 알면 이런 버그를 코드만 보고 찾을 수 있어요.
 
 ## body-junior
 
 ## 핵심
-- 매개변수가 하나이고 단순한 이름이면 괄호를 생략할 수 있다. 없거나 여럿이거나, 기본값·구조 분해·나머지 매개변수가 있으면 괄호가 필요하다.
-- 화살표 함수 안의 `arguments`는 둘러싼 일반 함수의 인수를 가리킨다. 보통은 `...args`(나머지 매개변수)를 쓴다.
-- 화살표 함수에는 `prototype` 속성이 없고 `new.target`도 쓸 수 없다.
-- `async (x) => { ... }`처럼 비동기 화살표 함수를 만들 수 있다.
+- 화살표 함수는 정의될 때 바깥 함수의 `this`를 읽어 둔다. 예제의 `makeLabeler.call({ label: '퀴즈' })`가 돌려준 함수는 나중에 `call({ label: '복습' })`로 불러도 `퀴즈`를 돌려준다.
+- 매개변수가 이름 하나뿐이면 괄호를 생략할 수 있다. 매개변수가 없거나 둘 이상이거나 기본값·구조 분해·나머지 매개변수를 쓰면 괄호가 필요하다.
+- 화살표 함수 안에서 인수 목록이 필요하면 `arguments` 대신 `(...args) => ...`처럼 나머지 매개변수를 쓴다.
+- 화살표 함수에는 `prototype` 속성이 없다. `async (id) => { ... }`처럼 비동기 함수로는 만들 수 있다.
 
 ## 순서
-일반 함수 메서드 안에서 콜백을 넘길 때 `this`는 이렇게 흐른다.
-1. `counter.start()`로 메서드를 부르면 `start` 안의 `this`는 `counter`다.
-2. 안에서 `setTimeout(function () { this.count++ })`처럼 일반 함수를 넘기면, 그 함수는 나중에 일반 호출되어 `this`가 `counter`가 아니다.
-3. 대신 `setTimeout(() => { this.count++ })`로 넘기면 화살표 함수가 1번의 `this`를 그대로 쓴다.
+예제의 `progress.finishLater()`에서 `this`는 이렇게 이어진다.
+1. 점 앞 객체와 함께 불렀으므로 `finishLater` 안의 `this`는 `progress`다.
+2. `setTimeout`에 넘기는 화살표 함수가 이 자리에서 만들어지며 1번의 `this`를 바깥 값으로 잡는다.
+3. 지금 실행 중인 코드가 모두 끝난 뒤 타이머가 콜백을 부른다. 화살표 함수는 부르는 방식을 보지 않으므로 `this.percent = 100`이 `progress`를 바꾼다.
 
-화살표 함수는 호출될 때가 아니라 정의된 위치에서 `this`를 가져오기 때문에, 누가 나중에 부르든 결과가 같다.
+`finishLaterBroken`은 2번에서 일반 함수를 넘겨, 3번에서 타이머가 정한 `this`를 받는다. 그래서 `progress`가 아니다.
 
 ## 주의
-- 객체 리터럴의 메서드나 `Object.defineProperty`의 getter를 화살표 함수로 쓰면 `this`가 객체를 가리키지 않는다.
-- 매개변수 목록과 `=>` 사이에서 줄을 바꾸면 SyntaxError다.
-- `() => { foo: 1 }`은 블록으로 읽혀 `undefined`를 반환한다.
+- 클래스 메서드를 `const { reset } = timer`처럼 떼어 부르면 클래스 본문이 엄격 모드라 `this`가 `undefined`가 되어 TypeError가 난다. `reset.call(timer)`나 `bind`로 대상을 정해 준다.
+- 매개변수 목록과 `=>` 사이에서 줄을 바꾸면 문법 오류다.
 
 ## body-senior
 
-## 설계 의도
-화살표 함수는 짧은 문법과 함께 `this`·`arguments`·`super` 바인딩을 갖지 않는 쪽을 택했다. 그래서 바깥 메서드 안에서 만든 콜백이 별도 조치 없이 바깥 `this`를 쓴다. 그 대가로 메서드, 생성자, 제너레이터로는 쓸 수 없다.
+## 설계 판단
+`this`를 호출 방식으로 정하면 같은 함수를 여러 객체가 메서드로 나눠 쓸 수 있다. 대신 함수를 값으로 떼어 넘기는 순간 대상이 사라진다. 화살표 함수는 이 둘 중 콜백 쪽에 맞춰, 바인딩을 만들지 않고 바깥 스코프를 읽는 함수로 설계되었다. 그래서 두 함수 모양은 대체재가 아니라 역할이 나뉜 도구로 보는 편이 맞다.
+
+## 대가
+- 클래스 필드 화살표 함수(`tick = () => {}`)는 떼어 넘겨도 `this`가 인스턴스에 묶이지만, 프로토타입이 아니라 인스턴스마다 새 함수가 생긴다. 인스턴스가 많으면 메모리를, 하위 클래스에서 `super.tick()`으로 부를 수 없다는 점을 함께 따진다.
+- 화살표 함수에는 `prototype`이 없고 생성자로 쓸 수 없으므로, 나중에 `new`로 쓸 가능성이 있는 함수에는 맞지 않는다.
 
 ## 다른 선택지
-- 메서드: 객체·클래스의 메서드는 일반 메서드 문법으로 쓴다. 호출한 객체가 `this`가 된다.
-- 클래스 필드 화살표 함수(`handleClick = () => {}`): 메서드를 떼어 넘겨도 `this`가 인스턴스에 고정된다. 다만 필드는 프로토타입이 아니라 인스턴스에 생기므로 인스턴스마다 함수와 클로저가 새로 만들어져 메모리를 더 쓴다.
-- `bind`: 일반 함수의 `this`를 고정해야 할 때 쓴다. 화살표 함수에는 효과가 없다.
-
-## 위험
-AI 코드가 객체 리터럴 메서드를 화살표 함수로 바꿔 쓰면 `this.x`가 `undefined`가 되는 버그가 생긴다. 반대로 콜백을 일반 함수로 바꾸면 바깥 `this`를 잃는다. 리팩터링 때 함수 모양을 바꾸면 `this`를 쓰는 곳을 함께 확인한다.
+- 프로토타입 메서드 + 넘기는 쪽에서 `bind`: 함수는 하나로 두고, 콜백으로 넘길 때만 대상을 고정한다.
+- 콜백 자리에서 감싸기(`() => timer.reset()`): 메서드 정의는 그대로 두고 호출하는 쪽에서 대상을 명시한다.
 
 ## example
 
 ```js
-const timer = {
-  count: 0,
-  // 메서드는 일반 함수 문법: this는 timer
-  startWithArrow() {
+const progress = {
+  label: '분석',
+  percent: 0,
+  // 메서드 문법: 점 앞 객체(progress)가 this
+  advance(step) {
+    this.percent += step;
+    return `${this.label} ${this.percent}%`;
+  },
+  // 화살표 콜백은 finishLater의 this를 그대로 쓴다
+  finishLater() {
     setTimeout(() => {
-      this.count += 1; // 화살표 함수는 바깥(startWithArrow)의 this를 쓴다
-      console.log("arrow:", this.count); // 1
-    }, 10);
+      this.percent = 100;
+      console.log('화살표 콜백:', this.advance(0)); // 분석 100%
+    }, 0);
   },
-  startWithFunction() {
+  // 일반 함수 콜백은 타이머가 정한 this를 받는다
+  finishLaterBroken() {
     setTimeout(function () {
-      // 일반 함수로 나중에 불리므로 this가 timer가 아니다
-      console.log("function:", this === timer); // false
-    }, 10);
-  },
-  // 이렇게 쓰면 안 된다: 화살표 함수 메서드의 this는 timer가 아니다
-  badReset: () => {
-    return typeof this;
+      console.log('일반 함수 콜백:', this === progress); // false
+    }, 0);
   },
 };
 
-timer.startWithArrow();
-timer.startWithFunction();
-console.log(timer.badReset());
+console.log(progress.advance(30)); // 분석 30%
+progress.finishLater();
+progress.finishLaterBroken();
 
-// 객체를 바로 반환할 때는 괄호로 감싼다
-const toOption = (user) => ({ value: user.id, label: user.name });
-console.log(toOption({ id: 1, name: "민지" }));
-
-// 클래스 필드 화살표 함수: 떼어 넘겨도 this가 인스턴스에 고정된다
-class Clicker {
-  clicks = 0;
-  handle = () => {
-    this.clicks += 1;
-    return this.clicks;
-  };
+// 화살표 함수의 this는 call로 바뀌지 않는다
+function makeLabeler() {
+  return () => this.label;
 }
-const c = new Clicker();
-const { handle } = c;
-console.log(handle(), handle()); // 1 2
+const labeler = makeLabeler.call({ label: '퀴즈' });
+console.log(labeler.call({ label: '복습' })); // 퀴즈
 
-// new로 부르면 오류: TypeError (화살표 함수는 생성자가 아니다)
-// const Bad = () => {}; new Bad();
+// 객체를 바로 돌려줄 때는 소괄호로 감싼다
+const toChip = (card) => ({ id: card.id, text: card.name });
+console.log(toChip({ id: 3, name: '클로저' })); // { id: 3, text: '클로저' }
+
+class QuizTimer {
+  remaining = 3;
+  // 클래스 필드 화살표 함수: 인스턴스마다 생기고 this가 고정된다
+  tick = () => {
+    this.remaining -= 1;
+    return this.remaining;
+  };
+  // 프로토타입 메서드: 떼어 부르면 this를 잃는다
+  reset() {
+    this.remaining = 3;
+  }
+}
+const timer = new QuizTimer();
+const { tick, reset } = timer;
+console.log(tick(), tick()); // 2 1
+try { reset(); } catch (e) { console.log(e.constructor.name); } // TypeError : 클래스 본문은 엄격 모드
+reset.call(timer);
+console.log(timer.remaining); // 3
+
+const Arrow = () => {};
+try { new Arrow(); } catch (e) { console.log(e.constructor.name); } // TypeError : 생성자가 아니다
+// 타이머 콜백 두 줄은 위의 출력이 모두 끝난 뒤에 나온다
 ```

@@ -7,14 +7,14 @@ reference: https://docs.spring.io/spring-security/reference/servlet/oauth2/login
 
 ## summary
 
-OAuth 2.0 로그인은 사용자가 구글 같은 제공자에서 인증·동의하면, 우리 앱(`OAuth Client`)이 `UserInfo Endpoint`에서 사용자 정보를 받아 인증된 세션을 만드는(`authenticated session`) 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.
+OAuth 2.0 로그인은 사용자가 구글 같은 제공자에서 인증·동의하면, 우리 앱이 `UserInfo Endpoint`에서 사용자 정보를 받아 인증된 세션을 만드는 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.
 
 ## body
 
 ## 핵심
-- 흐름: 로그인 페이지의 제공자 링크 → 제공자에서 인증 → 동의 화면(`Consent screen`)에서 허락 → redirect URI로 돌아옴 → `UserInfo Endpoint`에서 이메일·기본 프로필(`basic profile information`) 조회 → 인증된 세션 생성.
-- 스프링 부트는 OAuth 2.0 로그인 자동 구성 기능을 제공해(`brings full auto-configuration capabilities`), `spring.security.oauth2.client.registration` 아래 속성(`base property prefix`)만 적으면 `oauth2Login()`으로 로그인을 켠(`enables OAuth 2.0 Login through oauth2Login()`) `SecurityFilterChain`을 등록한다(`Registers`).
-- 구글·깃허브·페이스북·X·Okta는 `CommonOAuth2Provider`에 기본 클라이언트 속성이 미리 정의되어 있다(`pre-defines a set of default client properties`). 이 목록에 없는 제공자(예: 카카오·네이버)는 `spring.security.oauth2.client.provider.[providerId]`에 프로토콜 엔드포인트(`protocol endpoint`)를 직접 적는다(`custom provider properties`).
+- 흐름: 로그인 페이지의 제공자 링크 → 제공자에서 인증 → 동의 화면에서 허락 → redirect URI로 돌아옴 → `UserInfo Endpoint`에서 이메일·기본 프로필 조회 → 인증된 세션 생성.
+- 스프링 부트는 OAuth 2.0 로그인 자동 구성 기능을 제공해, `spring.security.oauth2.client.registration` 아래 속성만 적으면 `oauth2Login()`으로 로그인을 켠 `SecurityFilterChain`을 등록한다.
+- 구글·깃허브·페이스북·X·Okta는 `CommonOAuth2Provider`에 기본 클라이언트 속성이 미리 정의되어 있다. 이 목록에 없는 제공자(예: 카카오·네이버)는 `spring.security.oauth2.client.provider.[providerId]`에 프로토콜 엔드포인트를 직접 적는다.
 - `OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 우리 DB에 저장하거나 기존 계정과 연결하는 코드는 보통 이 단계나 로그인 성공 처리에 직접 둔다.
 
 ## 주의
@@ -33,15 +33,15 @@ OAuth 2.0 로그인은 사용자가 구글 같은 제공자에서 인증·동의
 
 ## summary-senior
 
-OAuth 2.0 로그인은 사용자 인증을 제공자(`Authentication Provider`)에 맡기는 대신, 앱이 redirect URI와 `authorization-uri`·`token-uri`·`user-info-uri` 같은 제공자 설정을 맞춰야 한다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.
+OAuth 2.0 로그인은 사용자 인증을 제공자에 맡기는 대신, 앱이 redirect URI와 `authorization-uri`·`token-uri`·`user-info-uri` 같은 제공자 설정을 맞춰야 한다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.
 
 ## body-beginner
 
 호텔 체크인을 떠올려 보세요. 호텔이 손님 신분을 직접 조사하지 않고, 손님이 내민 여권(구글 계정)을 보고 "정부가 확인한 사람이니 믿자" 하고 방 열쇠를 줘요. 우리 서버는 호텔, 구글은 여권을 발급한 정부 역할이에요.
 
 ## 용어
-- **OAuth 2.0 로그인(`OAuth 2.0 Login`)**: 구글 같은 외부 서비스 계정(`Google account credentials`)으로 인증하고 우리 서비스에 로그인하는 방식이에요.
-- **Client ID·Client Secret**: 제공자 콘솔(예: `Google API Console`)에서 OAuth 2.0 자격 증명(`OAuth 2.0 credentials`)을 만들면 받는 아이디와 비밀 값이에요. 비밀 값은 남에게 보이면 안 돼요.
+- **OAuth 2.0 로그인**: 구글 같은 외부 서비스 계정으로 인증하고 우리 서비스에 로그인하는 방식이에요.
+- **Client ID·Client Secret**: 제공자 콘솔(예: `Google API Console`)에서 OAuth 2.0 자격 증명을 만들면 받는 아이디와 비밀 값이에요. 비밀 값은 남에게 보이면 안 돼요.
 - **Redirect URI**: 사용자가 외부 서비스에서 로그인하고 동의한 뒤 다시 돌아올 우리 서비스 주소예요.
 - **동의 화면**: "이 앱이 내 이메일을 보도록 허락할까요?"라고 묻는 외부 서비스의 화면이에요.
 
@@ -59,12 +59,12 @@ OAuth 2.0 로그인은 사용자 인증을 제공자(`Authentication Provider`)�
 1. 앱을 실행해 보호된 페이지에 가면 자동 생성된 로그인 페이지로 이동하고, 제공자 링크가 보인다.
 2. 링크를 누르면 제공자에서 인증하고 동의 화면에서 접근을 허락한다.
 3. 브라우저가 redirect URI로 돌아온다.
-4. OAuth 클라이언트가 `UserInfo Endpoint`에서 이메일 주소와 기본 프로필을 가져와 인증된 세션을 만든다(`establishes an authenticated session`).
+4. OAuth 클라이언트가 `UserInfo Endpoint`에서 이메일 주소와 기본 프로필을 가져와 인증된 세션을 만든다.
 
-3단계가 동작하려면 제공자 콘솔의 허용 redirect URI(`Authorized redirect URIs`)가 기본 템플릿으로 만든 주소와 같은지 확인한다(`ensure`).
+3단계가 동작하려면 제공자 콘솔의 허용 redirect URI가 기본 템플릿으로 만든 주소와 같은지 확인한다.
 
 ## 주의
-- OAuth 클라이언트가 프록시 서버 뒤에서 실행되면(`behind a proxy server`) 문서의 `Proxy Server Configuration`과 `redirect-uri`에 쓰는 URI 템플릿 변수(`URI template variables`)를 확인하기를 권한다(`you should check the Proxy Server Configuration to ensure the application is correctly configured`).
+- 애플리케이션이 프록시 서버 뒤에서 돌면 `redirect-uri`의 URI 템플릿 변수가 바깥에서 보이는 주소로 풀리는지, 문서의 프록시 서버 설정 절을 보고 확인하기를 권한다.
 
 ## body-senior
 
@@ -72,8 +72,8 @@ OAuth 2.0 로그인은 사용자 인증을 제공자(`Authentication Provider`)�
 제공자마다 `authorization-uri`·`token-uri`·`user-info-uri`는 자주 바뀌지 않는다. 그래서 스프링은 `CommonOAuth2Provider` 같은 기본값을 제공해 필요한 설정을 최소화했다. 표준 제공자라면 `issuer-uri`만 주고 OpenID Connect 설정 엔드포인트나 인가 서버 메타데이터 엔드포인트로 나머지를 발견하게 할 수도 있다.
 
 ## 다른 선택지
-- 스프링 부트에서 OAuth 클라이언트를 지원하는 자동 구성(`auto-configuration ... for OAuth Client support`) `OAuth2ClientAutoConfiguration`은 설정한 속성으로 `ClientRegistrationRepository` `@Bean`을 만들고(`composed of ClientRegistration(s) from the configured OAuth Client properties`) `oauth2Login()`을 켠 `SecurityFilterChain` `@Bean`을 등록하므로, 덮어쓰려면(`override the auto-configuration`) 둘 중 하나나 둘 다 직접 등록한다.
-- 스프링 부트를 쓸 수 없으면(`not able to use Spring Boot`) 문서 예처럼 `ClientRegistrationRepository`·`OAuth2AuthorizedClientService`·`OAuth2AuthorizedClientRepository` `@Bean`을 직접 등록한다.
+- 스프링 부트에서 OAuth 클라이언트를 지원하는 자동 구성 `OAuth2ClientAutoConfiguration`은 설정 속성에 적은 클라이언트들로 `ClientRegistrationRepository` `@Bean`을 만들고 `oauth2Login()`을 켠 `SecurityFilterChain` `@Bean`을 등록하므로, 자동 구성 대신 직접 정하려면 둘 중 하나나 둘 다 직접 등록한다.
+- 스프링 부트 없이 구성한다면 문서 예처럼 `ClientRegistrationRepository`·`OAuth2AuthorizedClientService`·`OAuth2AuthorizedClientRepository` `@Bean`을 직접 등록한다.
 
 ## 고르는 기준
 설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉬운 편이다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.

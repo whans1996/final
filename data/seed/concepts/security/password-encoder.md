@@ -60,7 +60,11 @@ reference: https://docs.spring.io/spring-security/reference/features/authenticat
 접두어를 저장값에 함께 두기 때문에 비교 단계에서 어떤 알고리즘으로 만든 해시인지 따로 기억할 필요가 없다.
 
 ## 주의
-- 접두어가 없거나 등록되지 않은 id(null 포함)면 `matches`가 `IllegalArgumentException`("There is no PasswordEncoder mapped for the id \"null\"")을 던진다. 기존 해시를 옮길 때 자주 만난다.
+- 접두어가 없거나 등록되지 않은 id(null 포함)면 `matches`가 `IllegalArgumentException`을 던진다. 메시지는 아래처럼 나온다. 기존 해시를 옮길 때 자주 만난다.
+
+```text
+There is no PasswordEncoder mapped for the id "null"
+```
 
 ## body-senior
 

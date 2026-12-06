@@ -7,126 +7,130 @@ reference: https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Usin
 
 ## summary
 
-Web Storage는 브라우저에 키·값 문자열을 저장하는 API다. `localStorage`는 브라우저를 다시 열어도 남고, `sessionStorage`는 그 탭의 페이지 세션 동안만 남는다. 테마·필터 같은 작은 화면 설정을 기억할 때 쓴다.
+Web Storage는 브라우저가 사이트(출처)마다 마련해 주는 문자열 키·값 보관함이다. `localStorage`는 브라우저를 껐다 켜도 남고, `sessionStorage`는 탭을 닫으면 사라진다. 설명 수준 선택처럼 작고 민감하지 않은 화면 상태를 기억할 때 알맞다.
 
 ## body
 
 ## 핵심
-- 키와 값은 항상 문자열이다. 객체·배열은 `JSON.stringify()`로 바꿔 넣고 `JSON.parse()`로 되살린다.
-- `setItem(key, value)`로 넣거나 고치고, `getItem(key)`로 읽고, `removeItem(key)`로 지우고, `clear()`로 그 출처의 저장소를 비운다.
-- 저장소는 출처(origin)마다 따로다. 다른 출처의 페이지는 같은 저장소를 읽을 수 없다.
-- `localStorage`는 같은 출처의 모든 탭이 함께 쓰고, `sessionStorage`는 한 탭 안에서만 공유된다.
+- 읽기·쓰기는 메서드 네 개로 한다. `setItem`은 넣거나 덮어쓰고, `getItem`은 읽고(없으면 `null`), `removeItem`은 하나를, `clear`는 그 출처 보관함 전체를 지운다.
+- 보관되는 것은 문자열뿐이다. 숫자를 넣으면 문자열로 바뀌고, 객체는 `JSON.stringify`로 글자로 만들어 넣은 뒤 `JSON.parse`로 되살린다.
+- 출처(프로토콜·호스트·포트)가 다르면 보관함도 다르다. `localStorage`는 같은 출처의 모든 탭이 같이 쓰고, `sessionStorage`는 탭마다 따로다.
+- 다른 탭에서 `localStorage` 값이 바뀌면 나머지 탭에 `storage` 이벤트가 온다.
 
 ## 주의
-- `localStorage.theme = "dark"`처럼 속성으로도 쓸 수 있지만, 내장 메서드 이름과 부딪히지 않게 항상 `setItem`·`getItem`을 쓴다.
-- `window.localStorage`가 있어도 쓸 수 있다는 보장은 없다. 어떤 브라우저의 사생활 보호 모드는 용량이 0인 저장소를 준다. `try`로 감싸 확인한다.
-- 같은 출처의 JavaScript는 모두 이 저장소를 읽을 수 있다. XSS로 스크립트가 실행되면 저장된 로그인 토큰도 읽히므로, 토큰은 여기 두지 않는 편이 안전하다.
+- 저장소 객체가 있어도 쓰기가 막혔거나 용량이 찼을 수 있다. `setItem`은 예외를 던질 수 있으므로 `try`로 감싸 두기를 권한다.
+- 같은 출처에서 실행되는 스크립트라면 누구든 읽을 수 있다. 로그인 토큰처럼 새면 곤란한 값은 두지 않는 편이 안전하다.
 
 ## summary-beginner
 
-Web Storage는 브라우저 안에 있는 작은 메모장이에요. `localStorage`는 창을 닫아도 남는 메모, `sessionStorage`는 탭을 닫을 때까지만 남는 메모예요.
+Web Storage는 사이트마다 브라우저에 하나씩 있는 작은 서랍이에요. `localStorage` 서랍은 브라우저를 다시 켜도 그대로고, `sessionStorage` 서랍은 탭을 닫으면 비워져요. 서랍에는 글자만 넣을 수 있어요.
 
 ## summary-junior
 
-`localStorage`·`sessionStorage`의 `setItem`·`getItem`·`removeItem`·`clear`로 출처별 문자열 키·값을 다루고, 다른 문서의 변경은 `storage` 이벤트로 받는다.
+`setItem`·`getItem`·`removeItem`·`clear`로 출처별 문자열 키·값을 다룬다. 객체는 JSON으로 바꿔 넣고, `getItem`의 `null`과 깨진 JSON을 기본값으로 처리하며, 탭 간 변경은 `storage` 이벤트로 받는다.
 
 ## summary-senior
 
-서버 없이 브라우저에 작은 상태를 남기는 단순한 키·값 저장소다. 대신 값은 문자열뿐이고, 같은 출처의 모든 스크립트가 읽을 수 있어 비밀 값을 두기에는 맞지 않는다.
+Web Storage는 동기 API에 문자열만 받는 대신 사용법이 가장 단순한 클라이언트 저장소다. 같은 출처의 스크립트에 모두 열려 있으므로, 잃거나 노출돼도 괜찮은 화면 상태에만 쓰는 것이 설계 기준이다.
 
 ## body-beginner
 
-브라우저 안에 출처(사이트 주소)마다 메모장이 하나씩 있다고 생각해 보세요. 메모장에는 "제목: 내용" 모양으로 글자만 적을 수 있어요. `localStorage`는 브라우저를 껐다 켜도 남는 메모장이고, `sessionStorage`는 그 탭을 닫으면 사라지는 메모장이에요.
+바이브노트에서 설명 수준을 "주니어"로 바꿔 놓았는데, 다음 날 다시 들어오니 "입문"으로 돌아가 있으면 불편하겠죠? 이럴 때 브라우저 서랍에 "level: junior"라고 적어 두면, 다음에 들어왔을 때 서랍을 열어 보고 바로 주니어 설명을 보여 줄 수 있어요.
 
-다른 사이트는 내 사이트의 메모장을 볼 수 없어요. 하지만 내 사이트에서 돌아가는 스크립트는 누구든 읽을 수 있어요. 그래서 비밀번호나 로그인 토큰 같은 중요한 값은 적지 않는 게 좋아요.
+서랍은 두 종류예요. 오래 기억해야 하는 설정은 `localStorage`에, 퀴즈를 풀다가 잠깐 적어 둔 답처럼 탭을 닫으면 버려도 되는 것은 `sessionStorage`에 넣어요. 다만 서랍에는 글자만 들어가서, 여러 값을 묶은 객체는 글자로 바꿔서 넣어야 해요.
 
 ## 용어
-- 출처 (origin): 사이트를 구분하는 주소 단위. 출처가 다르면 저장소도 달라요
-- 키·값: 이름(키)과 내용(값)의 쌍. 둘 다 글자로 저장돼요
-- JSON: 객체를 글자로 바꿔 적는 형식. 객체를 저장할 때 써요
-- XSS: 남의 사이트에 몰래 스크립트를 심는 공격
-
-## 언제 보게 되나
-AI가 만든 Vue 앱에서는 다크 모드, 최근 본 목록, 마지막으로 고른 탭을 기억하는 코드에서 만나게 돼요. Pinia 스토어에서 `localStorage.getItem("theme")`으로 처음 값을 읽어 오는 식이에요.
+- **출처(origin)**: 사이트를 구분하는 주소 단위예요. `https`인지, 어떤 도메인인지, 몇 번 포트인지가 모두 같아야 같은 출처예요.
+- **키·값**: 이름표(키)와 내용(값)의 쌍이에요. 둘 다 글자로 저장돼요.
+- **JSON**: 객체를 글자로 적는 형식이에요. 저장할 때 글자로 바꾸고, 꺼낼 때 다시 객체로 바꿔요.
+- **토큰**: 로그인했다는 증표로 쓰는 값이에요. 남에게 보이면 안 돼요.
 
 ## body-junior
 
-## 핵심
-- `setItem`은 없으면 만들고 있으면 고친다. `getItem`은 키 하나로 값을 돌려준다.
-- 정수 키도 문자열로 바뀌어 저장된다. 숫자·불리언을 넣으면 꺼낼 때 문자열이므로 다시 변환한다.
-- 꺼낸 값을 `JSON.parse`로 만든 객체는 사본이라, 고쳐도 저장된 원본은 그대로다. 바꾼 뒤 다시 `setItem`해야 한다.
-- `length`로 비었는지 확인할 수 있다.
-
 ## 순서
-1. 처음 쓰기 전에 `try` 블록에서 시험용 키를 `setItem`하고 `removeItem`해 사용 가능 여부를 본다.
-2. 읽을 때는 `getItem` 결과를 `JSON.parse`로 되살린다.
-3. 바꿀 때는 객체를 고친 뒤 `JSON.stringify`로 다시 넣는다.
-4. 다른 탭에서 같은 값을 바꾸면 그 탭이 아닌 다른 문서들에 `storage` 이벤트가 온다. 이벤트의 `key`, `oldValue`, `newValue`, `url`, `storageArea`로 무엇이 바뀌었는지 안다.
+1. 읽기: `getItem(KEY)`가 `null`이면 처음 방문이므로 기본값을 쓴다.
+2. 되살리기: 문자열을 `JSON.parse`로 객체로 바꾼다. 누군가 값을 손으로 고쳐 깨졌을 수 있으니 `try`로 감싸고 실패하면 기본값으로 돌아간다.
+3. 고치기: 되살린 객체는 사본이라 고쳐도 보관함은 그대로다. 바꾼 뒤 `setItem(KEY, JSON.stringify(obj))`로 다시 넣어야 반영된다.
+4. 다른 탭 따라가기: `storage` 이벤트의 `key`·`newValue`로 무엇이 바뀌었는지 보고 화면을 맞춘다. 값을 바꾼 탭 자신에게는 이 이벤트가 오지 않으므로 그 탭의 화면은 직접 갱신한다.
 
-1번을 먼저 하는 이유는 저장소 객체가 있어도 막혀 있거나 꽉 차 있을 수 있기 때문이다. 꽉 찼을 때는 `QuotaExceededError`가 난다.
+## 예제의 구조
+예제는 저장소를 함수 인자로 받는다. 브라우저에서는 `localStorage`를 넘기고, 테스트나 node에서는 같은 메서드를 가진 메모리 저장소를 넘겨 똑같이 돌려 볼 수 있다.
 
 ## 주의
-- `storage` 이벤트는 값을 바꾼 그 페이지에서는 발생하지 않는다. 같은 탭의 화면 갱신은 직접 처리한다.
-- 속성 접근(`localStorage.key = ...`)은 `clear`, `getItem` 같은 내장 이름과 충돌할 수 있다.
+- `localStorage.level = "junior"`처럼 속성으로 쓰는 방법도 있지만, `clear`·`key` 같은 내장 이름과 부딪힐 수 있어 메서드를 쓰는 편이 안전하다.
+- 숫자로 넣은 값도 꺼내면 문자열이다. 비교하기 전에 `Number()`로 바꾼다.
 
 ## body-senior
 
 ## 설계 의도
-Web Storage는 출처마다 분리된 문자열 키·값 저장소 두 개를 준다. 하나는 브라우저를 다시 열어도 남고, 하나는 페이지 세션 동안만 남는다. 객체처럼 쓰는 단순한 API를 얻는 대신, 타입과 구조는 개발자가 `JSON` 변환으로 직접 책임진다.
+Web Storage는 쿠키처럼 요청마다 서버로 실려 가지 않는 클라이언트 전용 저장소를 가장 단순한 형태로 준다. 대신 형식(문자열)과 손상 처리, 버전 관리는 모두 앱이 책임진다.
 
 ## 대가
-같은 출처의 모든 스크립트가 같은 저장소를 읽으므로 페이지에 XSS가 생기면 저장된 값도 함께 노출된다. 또 브라우저가 저장소를 꺼 두거나 사생활 보호 모드에서 용량 0을 주는 경우가 있어, 항상 쓸 수 있다고 가정할 수 없다.
+- API가 동기라서 큰 값을 자주 읽고 쓰면 메인 스레드를 붙잡는다. 데이터가 크거나 구조가 있으면 비동기인 IndexedDB를 검토한다.
+- 사용자가 저장소를 지우거나 브라우저가 막아 두면 값은 언제든 사라진다. 서버에 있어야 할 학습 기록을 여기에만 두면 안 된다.
 
 ## 다른 선택지
-- `sessionStorage`: 탭이 닫히면 사라져도 되는 입력 중 상태에 맞다. 다른 탭과 섞이지 않는다.
-- `localStorage`: 테마처럼 모든 탭이 같이 보는 설정에 맞다. 탭 사이 동기화는 `storage` 이벤트로 한다.
-- 로그인 토큰은 스크립트가 읽을 수 없는 HttpOnly 쿠키에 두는 방식이 흔히 권장된다.
+- 설정을 서버에 저장: 기기를 바꿔도 같은 설정이 보이지만 요청이 하나 는다. 로그인 회원의 설명 수준처럼 기기와 무관해야 하는 값은 서버 쪽이 맞을 수 있다.
+- HttpOnly 쿠키: 스크립트가 읽을 수 없어 세션 식별자 보관에 맞는다.
 
 ## 위험
-신뢰할 수 없는 입력을 키로 써서 속성 접근으로 저장하면 내장 메서드를 덮거나 프로토타입 상속으로 예상 밖의 값을 읽을 수 있다. 메서드 API만 쓴다.
+값의 모양이 버전에 따라 바뀌면 예전 형식이 남아 있을 수 있다. 기본값과 펼쳐 합치는 방식은 빠진 필드를 메우지만, 이름이 바뀐 필드는 옮겨 주지 않으므로 키에 버전을 붙이는 방법도 고려한다.
 
 ## example
 
 ```js
-// 저장소를 쓸 수 있는지 먼저 확인한다
-function storageAvailable(type) {
+// 설명 수준·퀴즈 문항 수 설정. 저장소를 인자로 받아 브라우저·테스트 모두에서 쓴다
+const KEY = "vibenote.prefs";
+const DEFAULT_PREFS = { level: "beginner", quizCount: 5 };
+
+function readPrefs(storage) {
+  const raw = storage.getItem(KEY); // 없으면 null
+  if (raw === null) return { ...DEFAULT_PREFS };
   try {
-    const storage = window[type];
-    const probe = "__storage_test__";
-    storage.setItem(probe, probe);
-    storage.removeItem(probe);
+    return { ...DEFAULT_PREFS, ...JSON.parse(raw) };
+  } catch {
+    return { ...DEFAULT_PREFS }; // 깨진 값은 기본값으로
+  }
+}
+
+function writePrefs(storage, prefs) {
+  try {
+    storage.setItem(KEY, JSON.stringify(prefs));
     return true;
   } catch (e) {
+    console.warn("설정을 저장하지 못함:", e.name); // 용량 초과·차단
     return false;
   }
 }
 
-const KEY = "vibenote.settings";
-const defaults = { theme: "light", pageSize: 20 };
-
-export function loadSettings() {
-  if (!storageAvailable("localStorage")) return { ...defaults };
-  const raw = localStorage.getItem(KEY); // 없으면 null
-  if (raw === null) return { ...defaults };
-  try {
-    return { ...defaults, ...JSON.parse(raw) };
-  } catch {
-    return { ...defaults }; // 깨진 값이면 기본값으로
-  }
+// node에서 돌려 보는 메모리 저장소 (브라우저에서는 localStorage를 넘긴다)
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => void data.set(String(k), String(v)),
+    removeItem: (k) => void data.delete(k),
+  };
 }
 
-export function saveSettings(settings) {
-  if (!storageAvailable("localStorage")) return;
-  localStorage.setItem(KEY, JSON.stringify(settings)); // 문자열로 바꿔 넣는다
+const store = memoryStorage();
+console.log(readPrefs(store)); // { level: 'beginner', quizCount: 5 }
+
+const prefs = readPrefs(store);
+prefs.level = "junior"; // 사본만 바뀜
+console.log(readPrefs(store).level); // beginner
+writePrefs(store, prefs); // 다시 넣어야 반영
+console.log(readPrefs(store).level); // junior
+
+store.setItem("vibenote.lastQuizId", 42);
+console.log(typeof store.getItem("vibenote.lastQuizId")); // string
+
+if (typeof window !== "undefined") {
+  // 다른 탭에서 수준을 바꾸면 이 탭도 따라간다 (바꾼 탭에는 이벤트가 오지 않음)
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) console.log("다른 탭 변경:", readPrefs(localStorage).level);
+  });
+  // 탭을 닫으면 버려도 되는 퀴즈 답안 임시본
+  sessionStorage.setItem("vibenote.quizDraft.7", "클로저는 함수와 환경의 묶음");
 }
-
-// 다른 탭에서 설정을 바꾸면 이 탭에 알림이 온다 (바꾼 탭에는 오지 않는다)
-window.addEventListener("storage", (event) => {
-  if (event.key !== KEY) return;
-  console.log("다른 탭에서 바뀜:", event.oldValue, "→", event.newValue);
-});
-
-// 탭을 닫으면 사라져도 되는 값은 sessionStorage에
-sessionStorage.setItem("draft.title", "작성 중인 제목");
-console.log(sessionStorage.getItem("draft.title"));
 ```

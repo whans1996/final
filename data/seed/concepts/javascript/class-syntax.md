@@ -7,144 +7,153 @@ reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_c
 
 ## summary
 
-JavaScript 클래스는 `constructor`·메서드·필드를 한곳에 모아 같은 모양의 객체를 만드는 문법이다. 기존 프로토타입 상속 위에 얹은 추상화이며, `#` 비공개 필드, `static`, `extends`·`super`를 지원한다.
+클래스는 객체가 가질 데이터(필드)와 동작(메서드)을 한 블록에 적어 두고 `new`로 같은 구조의 객체를 찍어 내는 문법이다. 내부적으로는 프로토타입 상속 위에서 동작하며 `#` 비공개 필드, `static` 멤버, `extends` 상속을 함께 제공한다.
 
 ## body
 
 ## 핵심
-- `new Color(255, 0, 0)`처럼 `new`로 호출하면 `constructor`가 실행되고, 그 안의 `this`는 새로 만들어진 인스턴스를 가리킨다. 클래스를 `new` 없이 부르면 TypeError다.
-- 클래스 본문에 선언한 메서드는 인스턴스에 자동으로 붙는다. `get`·`set` 접근자를 쓰면 메서드를 속성처럼 읽고 쓸 수 있다.
-- `#values` 같은 비공개 필드는 클래스 밖에서 쓰면 실행 전에 문법 오류가 난다. 같은 클래스라면 다른 인스턴스의 비공개 필드에도 접근할 수 있다.
-- `static`을 붙인 메서드·필드는 인스턴스가 아니라 클래스 자체에 붙는다(`Color.isValid(...)`).
-- `extends`로 파생 클래스를 만들고, 파생 클래스의 constructor에서는 `this`를 쓰기 전에 `super(...)`를 호출해야 한다.
+- `new 클래스이름(...)`을 실행하면 빈 인스턴스가 만들어지고 필드 초깃값이 채워진 뒤 `constructor`가 돈다. `constructor` 안의 `this`가 그 인스턴스다.
+- 클래스 본문에 적은 메서드는 인스턴스마다 복사되지 않고 프로토타입 한 곳에 있어 모든 인스턴스가 함께 쓴다.
+- `get 이름()`·`set 이름(v)` 접근자는 메서드를 속성처럼 읽고 쓰게 한다. 계산값이나 대입 검증에 쓴다.
+- 이름이 `#`으로 시작하는 필드·메서드는 그 클래스 본문 안에서만 쓸 수 있다. 밖에서 쓰면 코드를 실행하기 전에 문법 오류가 난다.
+- `static`이 붙은 멤버는 인스턴스가 아니라 클래스 자신에 붙는다.
+- 클래스를 `new` 없이 함수처럼 부르면 `TypeError`가 난다.
 
 ## 주의
-- constructor에서 값을 반환하지 않는다. 원시값이 아닌 값을 반환하면 그 값이 `new`의 결과가 되고 `this`는 버려진다.
-- getter만 있고 setter가 없는 접근자에 대입해도 값은 바뀌지 않는다.
-- 비공개 필드는 같은 이름으로 두 번 선언하거나 `delete this.#x`로 지울 수 없다. 둘 다 문법 오류다.
+- 파생 클래스 `constructor`에서는 `super(...)`를 부르기 전에 `this`를 쓸 수 없다. 쓰면 `ReferenceError`다.
+- getter만 있는 속성에 값을 넣으면 엄격 모드(모듈과 클래스 본문 포함)에서는 `TypeError`, 엄격 모드가 아니면 조용히 무시된다.
 
 ## summary-beginner
 
-클래스는 붕어빵 틀 같아요. 틀(클래스)을 한 번 만들어 두면 `new`로 같은 모양의 붕어빵(객체)을 계속 찍어 낼 수 있고, 틀에 적은 기능을 모든 붕어빵이 함께 써요.
+클래스는 시험지 양식 같아요. 양식(클래스)을 한 번 만들어 두면 `new`를 쓸 때마다 같은 칸을 가진 새 시험지(객체)가 나오고, 칸에 적는 내용은 시험지마다 달라요.
 
 ## summary-junior
 
-`class`는 `constructor`로 인스턴스를 초기화하고, 본문의 메서드·`get`/`set` 접근자·`#` 비공개 필드·`static` 멤버를 정의한다. `extends`로 상속하고 `super()`·`super.method()`로 부모를 부른다.
+`class` 본문에 공개 필드·`#` 비공개 필드·메서드·`get`/`set` 접근자·`static` 멤버를 선언하고, `constructor`로 인스턴스를 초기화한다. `extends`로 물려받으며 파생 `constructor`는 `this`보다 `super()`를 먼저 부른다.
 
 ## summary-senior
 
-클래스는 프로토타입 상속을 다른 객체지향 언어에 가까운 문법으로 감싼 추상화다. `#` 필드로 밖에서 꺼낼 방법이 전혀 없는 강한 은닉을 얻는 대신, 공개 메서드가 없으면 디버깅·테스트에서도 그 값에 접근할 수 없다.
+클래스는 프로토타입 상속을 읽기 쉬운 선언 문법으로 정리한 것이고, `#` 필드는 언어 차원의 진짜 은닉을 준다. 그 대가로 은닉한 값은 테스트·디버깅에서도 공개 메서드로만 볼 수 있고, 상속 계층이 깊어질수록 바꾸기 어려워진다.
 
 ## body-beginner
 
-붕어빵 가게를 떠올려 보세요. 틀(클래스)에는 "팥을 넣는다", "반으로 접는다" 같은 방법이 정해져 있고, 반죽을 부을 때마다(`new`) 새 붕어빵(인스턴스)이 나와요. 붕어빵마다 속 재료는 달라도 만드는 방법은 틀에 한 번만 적어 두면 돼요.
+퀴즈 화면을 만든다고 해 볼게요. 퀴즈를 풀 때마다 "어떤 개념인지", "몇 문제 맞혔는지" 같은 같은 칸이 필요해요. 이 칸들과 "답을 기록한다" 같은 동작을 한 번에 적어 둔 양식이 클래스예요.
 
-`constructor`는 붕어빵이 막 나올 때 한 번 실행되는 준비 단계예요. 여기서 받은 값을 `this`에 담아 두면, 그 붕어빵만의 정보가 돼요. 이름 앞에 `#`을 붙인 필드는 틀 안에서만 만질 수 있는 비밀 재료예요.
+`new QuizSession("클로저")`라고 쓰면 양식대로 새 퀴즈 기록 하나가 만들어져요. 이때 `constructor`가 먼저 실행돼서 받은 개념 이름을 이 기록에 적어 둬요. 기록을 여러 개 만들어도 서로 섞이지 않아요.
+
+답안 목록처럼 밖에서 함부로 고치면 안 되는 칸은 이름 앞에 `#`을 붙여요. 그러면 클래스 안의 코드만 그 칸을 만질 수 있고, 바깥에서는 `answer()` 같은 정해진 방법으로만 바꿀 수 있어요.
 
 ## 용어
-- 클래스: 같은 모양의 객체를 만드는 틀
-- 인스턴스: 클래스로 만든 객체 하나하나
-- `constructor`: 인스턴스를 만들 때 처음 실행되는 함수
-- `this`: 지금 만들어지거나 사용 중인 그 인스턴스
-- 메서드: 클래스 안에 정의한 함수
-- 상속(`extends`): 다른 클래스의 기능을 물려받아 새 클래스를 만드는 것
+- 클래스: 객체를 만드는 양식이에요.
+- 인스턴스: 클래스로 만든 객체 하나하나예요.
+- 필드: 인스턴스가 가진 값을 담는 칸이에요.
+- 메서드: 클래스 안에 적은 함수예요. 인스턴스의 동작이 돼요.
+- `constructor`: 인스턴스를 만들 때 맨 처음 한 번 실행되는 준비 함수예요.
+- `this`: 지금 다루는 바로 그 인스턴스를 가리키는 말이에요.
+- 상속: 이미 있는 클래스를 바탕으로 기능을 더한 새 클래스를 만드는 것이에요.
 
 ## 언제 보게 되나
-JavaScript에 내장된 `Date`도 클래스라서 `new Date()`로 써 왔어요. 직접 만든 클래스는 API 호출을 묶은 서비스 객체나 에러 종류를 나눈 클래스에서 보게 돼요.
+에러 종류를 나누려고 `class ApiError extends Error`처럼 쓰는 코드, API 호출을 한데 묶은 서비스 객체, 프론트엔드 상태를 다루는 객체에서 만나게 돼요.
 
 ## body-junior
 
 ## 핵심
-- 필드는 `myField = "foo"`처럼 본문에 선언하고, constructor 인자와 무관한 초깃값을 줄 때 쓴다. `#values;`처럼 비공개 필드는 반드시 본문에 먼저 선언한다.
-- `#values in other`로 다른 객체가 이 클래스의 비공개 필드를 가졌는지 확인할 수 있다. 예제의 `redDifference`는 이 검사로 Color가 아닌 값을 걸러 TypeError를 던진다.
-- 접근자 `get red()`·`set red(v)`를 두면 `color.red = 0`처럼 속성 대입 모양으로 검증 코드를 거치게 할 수 있다.
-- `extends`를 쓰면 static 메서드도 상속되어 `super.isValid(...)`로 부모 것을 부르고 덧붙일 수 있다.
+- 필드 선언(`status = "READY"`)은 인자와 상관없는 초깃값에 쓰고, 인자로 받는 값은 `constructor`에서 `this`에 넣는다. 비공개 필드는 본문에 먼저 선언해야 쓸 수 있다.
+- `#필드 in 값`은 그 값이 이 클래스로 만든 객체인지 오류 없이 확인한다. 다른 객체의 비공개 필드를 읽기 전에 거르는 데 쓴다.
+- 같은 클래스 안이라면 다른 인스턴스의 비공개 필드도 읽을 수 있다.
+- `static` 메서드 안의 `this`는 호출한 클래스다. `new this(...)`로 만들면 파생 클래스에서 불렀을 때 파생 클래스 인스턴스가 나온다.
 
 ## 순서
-`new ColorWithAlpha(255, 0, 0, 0.5)`는 이렇게 진행된다.
-1. 파생 클래스의 constructor가 호출된다. 이 시점의 `this`는 아직 초기화되지 않았다.
-2. `super(r, g, b)`가 부모 `Color`의 constructor를 불러 `this`를 초기화한다. 대략 `this = new Color(r, g, b)`에 해당한다.
-3. 그다음에야 `this.#alpha = a`처럼 `this`를 쓸 수 있다.
-4. constructor가 끝나면 `this`가 `new`의 결과로 반환된다.
+`new TimedQuizSession("JSON", 30)`을 실행하면:
+1. 파생 클래스 `constructor`가 시작된다. 아직 `this`는 준비되지 않았다.
+2. `super("JSON")`이 부모 `constructor`를 실행한다. 이때 부모 필드(`#answers`, `status`)가 채워지고 `this`가 생긴다.
+3. 이어서 파생 클래스의 필드(`#limitSec`)가 초기화된다.
+4. `super` 뒤의 코드가 `this.#limitSec = 30`을 실행하고, 끝나면 그 인스턴스가 `new`의 결과가 된다.
 
-`super()` 전에 다른 코드를 둘 수는 있지만 `this`는 쓸 수 없다. 언어가 초기화되지 않은 `this`에 접근하지 못하게 막기 때문이다.
+`this`가 부모 쪽에서 만들어지기 때문에, 언어가 `super()` 이전의 `this` 사용을 막는다.
 
 ## 주의
-- 메서드를 constructor 안에서 `this.getRed = function () {}`로 만드는 대신 클래스 본문에 선언한다.
-- Chrome 콘솔에서는 클래스 밖에서도 비공개 필드가 읽히지만, 개발자 도구에서만 허용하는 예외다.
+- 메서드를 `constructor` 안에서 `this.summary = function () {}`로 만들면 인스턴스마다 함수가 새로 생긴다. 공유할 동작은 본문에 메서드로 둔다.
+- 메서드를 이벤트 핸들러로 떼어 넘기면 `this`가 사라진다. 화살표 함수로 감싸거나 `bind`로 묶는다.
 
 ## body-senior
 
 ## 설계 의도
-JavaScript 클래스는 기존 프로토타입 상속의 추상화라서, 클래스로 쓴 패턴은 모두 프로토타입 기반 코드로 바꿀 수 있다. 클래스 자체도 보통의 값이고 자기 프로토타입 체인을 가진다. 문법을 Java 같은 언어에 가깝게 해 객체 계층과 상속을 다루기 쉽게 한 것이다.
+클래스는 새 객체 모델이 아니다. 메서드는 여전히 프로토타입에 붙고, 클래스로 쓴 코드는 생성자 함수와 프로토타입으로 바꿔 쓸 수 있다. 문법만 다른 객체지향 언어 사용자에게 익숙하게 맞춰 계층 구조를 선언적으로 읽히게 했다.
 
-`#` 필드는 특수 문법이라 실행 전에 정적 분석으로 모든 사용처를 찾을 수 있다. 그래서 클래스 밖 접근을 문법 오류로 막고, 공개 메서드가 없으면 밖에서 꺼낼 방법이 전혀 없는 강한 은닉이 된다. 공개 메서드의 동작만 유지하면 비공개 필드는 마음껏 리팩터링해도 된다.
+`#` 필드는 이름이 문법에 박혀 있어 엔진이 실행 전에 모든 사용처를 확인할 수 있다. 그래서 바깥 접근이 런타임 우회 없이 막히고, 공개 메서드의 동작만 지키면 내부 필드를 바꿔도 사용하는 쪽이 깨지지 않는다.
+
+## 대가
+- 은닉이 강한 만큼 테스트에서 내부 상태를 직접 확인할 수 없다. 공개 getter나 결과 메서드로 검증할 수 있게 설계해 둔다.
+- `extends` 계층이 깊어지면 부모를 바꿀 때 영향 범위를 가늠하기 어렵다. 공통 기능이 두세 클래스에만 필요하면 상속보다 함수나 객체를 넘겨 조합하는 편이 바꾸기 쉽다.
 
 ## 다른 선택지
-- 팩토리 함수: 클래스에 constructor만 있고 메서드가 없다면 평범한 객체를 만드는 `createX` 함수와 큰 차이가 없다. 메서드를 인스턴스에 붙이는 틀이 필요할 때 클래스가 의미가 있다.
-- 접근자와 getter 메서드: `getRed()`·`setRed()` 메서드는 Java 개발자에게 익숙하지만, JavaScript에서는 단순 접근에 접근자 필드가 더 자연스럽다.
-- static 유틸리티: 관련 기능을 클래스 이름 아래 모으면 `Number.parseInt`처럼 무엇을 다루는지 이름에 드러난다.
+- 팩토리 함수 + 클로저: `createQuizSession()`이 객체를 돌려주고 비공개 값은 함수 지역 변수로 둔다. `this` 문제가 없지만 메서드를 인스턴스마다 새로 만든다.
+- 평범한 객체 + 모듈 함수: 상태가 단순한 데이터라면 클래스 없이 객체와 그것을 받는 함수로도 충분하고, JSON으로 주고받을 때 변환이 필요 없다.
 
 ## 위험
-constructor가 객체를 반환하면 `this`에 설정한 필드가 모두 버려진다. 반환값을 두지 않는 편이 안전하다.
+`constructor`에서 객체를 `return`하면 그 객체가 `new`의 결과가 되어 `this`에 채운 필드가 버려진다. `constructor`에는 반환문을 두지 않기를 권한다.
 
 ## example
 
 ```js
-class Color {
-  #values; // 비공개 필드: 클래스 밖에서 접근 불가
+class QuizSession {
+  static MAX_QUESTIONS = 3; // 클래스 자신에 붙는 값
+  #answers = []; // 비공개 필드: 클래스 밖에서 접근 불가
+  status = "READY"; // 공개 필드
 
-  constructor(r, g, b) {
-    this.#values = [r, g, b];
+  constructor(conceptName) {
+    this.conceptName = conceptName;
   }
 
-  get red() {
-    return this.#values[0];
+  answer(isCorrect) {
+    if (this.#answers.length >= QuizSession.MAX_QUESTIONS) throw new RangeError("문항 수 초과");
+    this.#answers.push(isCorrect);
+    this.status = "IN_PROGRESS";
   }
 
-  set red(value) {
-    if (value < 0 || value > 255) throw new RangeError("Invalid R value");
-    this.#values[0] = value;
+  get correctCount() {
+    return this.#answers.filter(Boolean).length;
   }
 
-  redDifference(other) {
-    if (!(#values in other)) throw new TypeError("Color instance expected");
-    return this.#values[0] - other.#values[0]; // 같은 클래스의 다른 인스턴스
+  isAheadOf(other) {
+    if (!(#answers in other)) return false; // QuizSession이 아니면 거른다
+    return this.#answers.length > other.#answers.length; // 같은 클래스라 읽을 수 있다
   }
 
-  toString() {
-    return this.#values.join(", ");
+  summary() {
+    return `${this.conceptName} ${this.correctCount}/${this.#answers.length}`;
   }
 
-  static isValid(r, g, b) {
-    return [r, g, b].every((v) => v >= 0 && v <= 255);
-  }
-}
-
-class ColorWithAlpha extends Color {
-  #alpha;
-
-  constructor(r, g, b, a) {
-    super(r, g, b); // this를 쓰기 전에 반드시 먼저 호출
-    this.#alpha = a;
-  }
-
-  toString() {
-    return `${super.toString()}, ${this.#alpha}`;
-  }
-
-  static isValid(r, g, b, a) {
-    return super.isValid(r, g, b) && a >= 0 && a <= 1;
+  static fromApi(dto) {
+    const s = new this(dto.conceptName); // this = 호출한 클래스
+    dto.answers.forEach((a) => s.answer(a));
+    return s;
   }
 }
 
-const red = new Color(255, 0, 0);
-const crimson = new Color(220, 20, 60);
-console.log(red.red, red.redDifference(crimson)); // 255 35
-red.red = 200; // setter가 범위를 검사한다
-console.log(red.toString()); // 200, 0, 0
-console.log(new ColorWithAlpha(255, 0, 0, 0.5).toString()); // 255, 0, 0, 0.5
-console.log(Color.isValid(1000, 0, 0), ColorWithAlpha.isValid(255, 0, 0, -1)); // false false
-// red.#values      → 클래스 밖에서 쓰면 실행 전 SyntaxError
-// Color(1, 2, 3)   → new 없이 부르면 TypeError
+class TimedQuizSession extends QuizSession {
+  #limitSec;
+  constructor(conceptName, limitSec) {
+    super(conceptName); // this를 쓰기 전에 먼저
+    this.#limitSec = limitSec;
+  }
+  summary() {
+    return `${super.summary()} (제한 ${this.#limitSec}초)`;
+  }
+}
+
+const s = QuizSession.fromApi({ conceptName: "클로저", answers: [true, false, true] });
+console.log(s.summary(), s.status); // 클로저 2/3 IN_PROGRESS
+const t = new TimedQuizSession("JSON", 30);
+t.answer(true);
+console.log(t.summary()); // JSON 1/1 (제한 30초)
+console.log(s.isAheadOf(t), s.isAheadOf({ conceptName: "가짜" })); // true false
+try {
+  s.correctCount = 99; // getter만 있는 속성 (모듈은 엄격 모드)
+} catch (e) {
+  console.log(e.name); // TypeError
+}
+// QuizSession("JSON") → new 없이 부르면 TypeError
+// s.#answers → 클래스 밖에서 쓰면 실행 전 SyntaxError
 ```

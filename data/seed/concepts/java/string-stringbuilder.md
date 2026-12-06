@@ -7,113 +7,128 @@ reference: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lan
 
 ## summary
 
-StringBuilder는 내용을 바꿀 수 있는 문자열 버퍼로, `append`·`insert`로 글자를 붙인 뒤 `toString()`으로 String을 얻는다. 반복문에서 문자열을 여러 번 이어 붙일 때 쓴다.
+String은 한 번 만들면 내용이 바뀌지 않는 문자열이고, StringBuilder는 같은 버퍼에 글자를 붙이고 끼우고 지울 수 있는 가변 문자열이다. 여러 조각을 반복해서 이어 붙일 때는 StringBuilder에 모은 뒤 `toString()`으로 String을 한 번 만든다.
 
 ## body
 
 ## 핵심
-- String은 만든 뒤 내용을 바꿀 수 없고, StringBuilder는 내용을 바꿀 수 있는 문자 시퀀스다.
-- `append`는 항상 끝에 붙이고, `insert(위치, 값)`은 지정한 위치에 끼워 넣는다. 둘 다 숫자·문자·객체 등 어떤 타입이든 문자열로 바꿔 넣는다.
-- 다 만든 뒤 `toString()`으로 String을 얻는다.
-- StringBuffer와 API가 같지만 동기화를 보장하지 않는다. 한 스레드에서만 쓰면 StringBuilder를 쓰기를 권한다.
+- String의 `concat`, `replace`, `toUpperCase` 같은 메서드는 원래 문자열을 고치지 않고 새 String을 돌려준다.
+- StringBuilder는 `append`(끝에 붙이기), `insert`(위치에 끼우기), `delete`·`replace`(범위 지우기·바꾸기), `setLength`(길이 자르기)로 같은 객체의 내용을 바꾼다.
+- `append`는 자기 자신을 돌려주므로 `sb.append(a).append(',').append(b)`처럼 이어 쓸 수 있다. 숫자·문자·객체 등 어떤 값이든 글자로 바꿔 붙인다.
+- 내부 버퍼가 차면 자동으로 늘어난다. 결과 길이를 대략 안다면 `new StringBuilder(64)`처럼 처음 용량을 줄 수 있다.
 
 ## 주의
-- 반복문 안에서 `result += s`로 String을 계속 이어 붙이기보다, 반복문 밖에 StringBuilder를 하나 만들고 `append`하는 편이 좋다.
-- StringBuilder는 equals를 재정의하지 않는다. 내용이 같은지 보려면 `compareTo`가 0인지 확인하거나 `toString()` 결과끼리 비교한다.
-- `append((String) null)`은 오류 대신 `"null"` 네 글자를 붙인다.
+- 반복문 안에서 `result += 조각`을 쓰면 반복마다 새 String이 생긴다. 반복문 밖에 StringBuilder 하나를 두고 `append`하는 편이 좋다.
+- StringBuilder는 `equals`를 재정의하지 않아 내용이 같아도 `false`다. 내용 비교는 `compareTo(...) == 0`이나 `"문자열".contentEquals(sb)`로 한다.
 
 ## summary-beginner
 
-String은 한 번 쓰면 고칠 수 없는 인쇄된 글자이고, StringBuilder는 글자를 계속 덧붙이고 고칠 수 있는 메모장이에요. 글자를 여러 번 이어 붙일 때는 메모장을 쓰고 마지막에 한 번 인쇄해요.
+String은 인쇄해서 코팅한 이름표라 글자를 고칠 수 없고, StringBuilder는 화이트보드라 계속 덧쓰고 지울 수 있어요. 글자를 여러 번 이어 붙일 때는 화이트보드에 다 쓴 뒤 마지막에 한 번 인쇄해요.
 
 ## summary-junior
 
-`new StringBuilder()`를 만들어 `append`로 끝에 붙이고 `insert(offset, x)`로 중간에 넣은 뒤 `toString()`으로 String을 꺼낸다. 여러 스레드가 함께 쓰면 동기화되는 StringBuffer를 쓴다.
+`new StringBuilder(용량)`을 반복문 밖에 만들고 `append`를 이어 부른 뒤 `toString()`으로 꺼낸다. 끝의 구분자는 `setLength(length() - 1)`로 지우고, 구분자가 있는 목록은 `StringJoiner`나 `String.join`이 더 간단하다. 내용 비교는 `equals`가 아니라 `compareTo`·`contentEquals`로 한다.
 
 ## summary-senior
 
-StringBuilder는 동기화를 빼서 단일 스레드 문자열 조립을 빠르게 하려는 StringBuffer 대체재다. 대신 스레드 안전하지 않고, equals를 재정의하지 않아 자연 순서가 equals와 맞지 않는다.
+String을 불변으로 두어 공유와 캐싱을 안전하게 만든 대가로, 조각을 이어 붙이는 작업은 가변 버퍼인 StringBuilder가 맡는다. StringBuilder는 동기화를 빼서 단일 스레드에서 빠른 대신 스레드 안전하지 않고 값 비교 의미도 갖지 않는다.
 
 ## body-beginner
 
-종이에 인쇄된 글을 생각해 보세요. 한 글자를 고치려면 새 종이에 처음부터 다시 인쇄해야 해요. String이 이 인쇄된 글과 비슷해요. 반대로 StringBuilder는 화이트보드 같아서, 끝에 글자를 덧붙이거나 중간에 끼워 넣어도 같은 판을 계속 쓸 수 있어요.
+회의실 문에 붙이는 코팅된 이름표를 떠올려 보세요. 글자 하나를 고치려면 새로 인쇄해서 다시 코팅해야 해요. String이 이 이름표와 같아요. `title.concat(" 목록")`을 해도 원래 `title`은 그대로이고, 새 이름표가 하나 더 생겨요.
 
-그래서 이름 목록을 쉼표로 이어 붙이는 것처럼 글자를 여러 번 붙여야 할 때는 StringBuilder에 모아 두고, 다 끝나면 `toString()`으로 완성된 String을 한 번 만들어요.
+화이트보드는 달라요. 끝에 글을 덧붙이거나, 중간에 끼워 넣거나, 일부를 지워도 같은 보드를 계속 써요. StringBuilder가 화이트보드예요.
+
+예제의 `csv` 메서드는 틀린 개념 목록으로 표 형식 글을 만들어요. 줄마다 새 이름표를 인쇄하는 대신, 화이트보드(`sb`) 하나에 "트랜잭션,3", "인덱스,1"을 차례로 덧붙이고, 마지막에 남은 줄바꿈 하나를 지운 뒤 `toString()`으로 완성본을 한 번 인쇄해요.
 
 ## 용어
-- 불변(immutable): 만든 뒤에는 내용을 바꿀 수 없다는 뜻이에요. String이 그래요.
-- 가변(mutable): 만든 뒤에도 내용을 바꿀 수 있다는 뜻이에요. StringBuilder가 그래요.
-- `append`: 끝에 덧붙이는 메서드예요.
-- `insert`: 원하는 위치에 끼워 넣는 메서드예요.
-- 스레드: 프로그램 안에서 동시에 일하는 작업 흐름이에요.
+- **불변**: 만든 뒤 내용을 바꿀 수 없다는 뜻이에요. String이 그래요.
+- **가변**: 만든 뒤에도 내용을 바꿀 수 있다는 뜻이에요. StringBuilder가 그래요.
+- **버퍼**: 글자를 모아 두는 내부 저장 공간이에요.
+- **용량**: 버퍼가 지금 담을 수 있는 글자 수예요. 넘치면 자동으로 늘어나요.
+- **스레드**: 프로그램 안에서 동시에 일하는 작업 흐름이에요.
+- **CSV**: 값을 쉼표로 나눠 적은 표 형식 글이에요.
 
 ## 언제 보게 되나
-- 반복문으로 문자열을 조립해 로그 메시지, CSV 한 줄, SQL 조각을 만드는 코드에서 보게 돼요.
+- 반복문으로 로그 메시지, CSV 내보내기, 프롬프트 문자열을 조립하는 코드에서 만나요.
+- 문자열을 뒤집거나 특정 위치에 글자를 끼워 넣는 코드에서도 볼 수 있어요.
 
 ## body-junior
 
-## 핵심
-- 생성자: `new StringBuilder()`는 빈 상태로 용량 16에서 시작하고, `new StringBuilder("abc")`는 그 문자열로 시작한다. `new StringBuilder(용량)`으로 처음 용량을 정할 수도 있다.
-- 내용이 용량을 넘으면 내부 버퍼가 자동으로 커진다.
-- 내용이 `"start"`일 때 `append("le")`는 `"startle"`, `insert(4, "le")`는 `"starlet"`이 된다. `sb.append(x)`는 `sb.insert(sb.length(), x)`와 효과가 같다.
-- 그 밖에 `replace(start, end, str)`, `indexOf(str)`, `reverse()` 같은 편집 메서드가 있다.
+## 예제로 보는 메서드
+1. `new StringBuilder(64)`: 처음 용량 64로 시작한다. 인자 없이 만들면 용량 16에서 시작해 필요할 때 늘어난다.
+2. `append(w.concept()).append(',').append(w.count())`: 문자열, 문자, 정수를 차례로 붙인다. 정수는 `"3"`처럼 글자로 바뀌어 붙는다.
+3. `sb.setLength(sb.length() - 1)`: 길이를 줄여 마지막 글자를 버린다. `deleteCharAt(sb.length() - 1)`도 같은 일을 한다.
+4. `tag.insert(1, "learn-")`: 1번 위치 앞에 끼워 넣어 `#learn-java`가 된다. `tag.replace(0, 1, "@")`는 0번 글자를 바꿔 `@learn-java`를 만든다.
+5. `a.equals(b)`는 `false`, `a.compareTo(b) == 0`은 `true`(Java 11+), `"record".contentEquals(a)`는 `true`다.
+6. `append(nickname)`에서 `nickname`이 null이면 오류 없이 `"null"` 네 글자가 붙는다. 화면용 문자열이라면 null을 먼저 걸러 두는 편이 좋다.
 
 ## 순서
 1. 반복문 밖에서 StringBuilder를 하나 만든다.
-2. 반복문 안에서는 `append`만 부른다. 같은 버퍼에 덧붙이므로 반복마다 새 String을 만들지 않는다.
-3. 반복이 끝난 뒤 `toString()`을 한 번 불러 결과 String을 얻는다.
+2. 반복문 안에서는 `append`만 한다.
+3. 반복이 끝난 뒤 남은 구분자를 정리하고 `toString()`을 한 번 부른다.
 
 ## 주의
-- `append`는 StringBuilder를 반환하므로 `sb.append(a).append(", ")`처럼 이어 쓸 수 있다.
-- `sb1.equals(sb2)`는 내용을 비교하지 않는다. `sb1.compareTo(sb2) == 0`이나 `sb1.toString().equals(sb2.toString())`을 쓴다.
-- 여러 스레드가 같은 StringBuilder를 고치면 안전하지 않다. 그런 경우에는 StringBuffer를 쓴다.
+- 한 식 안에서 `"a" + b + "c"`처럼 연결하는 것은 컴파일러가 효율적으로 처리하므로 굳이 StringBuilder로 바꾸지 않아도 된다. 문제는 반복문에서 String 변수에 계속 `+=`하는 경우다.
+- 같은 StringBuilder를 여러 스레드가 함께 고치면 내용이 깨질 수 있다. 이때는 동기화된 StringBuffer를 쓰거나, 스레드마다 따로 만든다.
 
 ## body-senior
 
-StringBuilder는 StringBuffer와 호환되는 API를 가지되 동기화를 보장하지 않도록 만든 클래스다. 문자열 버퍼를 한 스레드에서만 쓰는 자리를 그대로 대체하려는 설계이고, 가능하면 StringBuffer보다 StringBuilder를 쓰기를 권장한다. 대부분의 구현에서 더 빠르기 때문이다. 포기한 것은 스레드 안전성이므로, 여러 스레드가 같은 버퍼를 고쳐야 할 때는 StringBuffer가 대안이다.
+## 불변 String과 가변 버퍼의 분업
+String을 불변으로 만든 덕분에 같은 문자열을 여러 곳이 복사 없이 함께 쓰고, 해시 값을 한 번 계산해 재사용하며, 맵의 키로 넣은 뒤 내용이 바뀔 걱정이 없다. 그 대가로 String만으로 문자열을 조립하면 단계마다 새 객체와 복사가 생긴다. StringBuilder는 이 조립 비용을 맡는 짝이다. 조립하는 동안만 가변 버퍼를 쓰고, 다 만든 결과는 불변 String으로 넘기는 경계가 설계의 핵심이다.
 
-비교 규칙도 설계상의 대가다. StringBuilder는 Comparable을 구현해 사전 순으로 비교할 수 있지만 equals는 재정의하지 않았다. 그래서 자연 순서가 equals와 일치하지 않고, StringBuilder를 SortedMap의 키나 SortedSet의 원소로 쓰면 예상과 다르게 동작할 수 있다. 키로 써야 한다면 `toString()`으로 만든 String을 키로 쓰는 편이 안전하다.
+## StringBuffer와의 관계
+StringBuilder는 StringBuffer와 같은 API를 가지되 동기화를 뺀 클래스다. 문자열 조립은 대부분 메서드 하나 안에서 끝나 다른 스레드와 공유할 일이 없으므로, 잠금 비용이 없는 StringBuilder를 기본으로 고르기를 권한다. 여러 스레드가 한 버퍼를 함께 써야 하는 드문 구조라면 StringBuffer를 쓰기보다, 각 스레드가 자기 조각을 만든 뒤 마지막에 합치는 구조를 먼저 검토하는 편이 낫다.
 
-용량은 성능 조정 지점이다. 길이가 용량을 넘지 않는 동안에는 새 내부 버퍼를 할당할 필요가 없으므로, 결과 길이를 대략 안다면 `new StringBuilder(용량)`으로 시작할 수 있다.
+## 비교와 키로 쓰기
+StringBuilder는 `Comparable`을 구현하지만 `equals`·`hashCode`는 객체 동일성 그대로다. 그래서 정렬 순서와 같음 판단이 일치하지 않는다. StringBuilder를 `HashMap`의 키나 `TreeSet`의 원소로 넣으면, 내용이 같은 버퍼가 다른 키로 취급되거나 넣은 뒤 내용이 바뀌어 다시 찾을 수 없게 된다. 키가 필요하면 `toString()`으로 만든 String을 쓴다.
+
+## 용량 조정
+결과 길이를 대략 알면 처음 용량을 주어 버퍼 재할당과 복사를 줄일 수 있다. 다만 효과는 아주 긴 문자열을 반복해서 만들 때나 측정으로 보일 정도이므로, 근거 없이 큰 값을 넣어 메모리를 낭비하지 않는 편이 좋다.
 
 ## example
 
 ```java
 import java.util.List;
+import java.util.StringJoiner;
 
-class StringBuilderDemo {
-    static String joinNames(List<String> names) {
-        StringBuilder sb = new StringBuilder();      // 반복문 밖에서 하나만 만든다
-        for (int i = 0; i < names.size(); i++) {
-            if (i > 0) {
-                sb.append(", ");
-            }
-            sb.append(names.get(i));                  // 같은 버퍼에 덧붙인다
+class ReportBuilder {
+    record Wrong(String concept, int count) { }
+
+    static String csv(List<Wrong> rows) {
+        StringBuilder sb = new StringBuilder(64);              // 대략 길이를 알면 처음 용량을 준다
+        sb.append("개념,틀린 횟수\n");
+        for (Wrong w : rows) {
+            sb.append(w.concept()).append(',').append(w.count()).append('\n'); // 같은 버퍼에 덧붙인다
         }
-        return sb.toString();                         // 마지막에 한 번 String으로
+        sb.setLength(sb.length() - 1);                          // 마지막 줄바꿈 하나 지우기
+        return sb.toString();                                   // 다 만든 뒤 한 번 String으로
     }
 
     public static void main(String[] args) {
-        System.out.println(joinNames(List.of("민지", "준호", "서연"))); // 민지, 준호, 서연
+        String title = "오늘의 복습";
+        String longer = title.concat(" 목록");                   // String은 그대로, 새 String이 생긴다
+        System.out.println(title + " / " + longer);             // 오늘의 복습 / 오늘의 복습 목록
 
-        StringBuilder z = new StringBuilder("start");
-        z.append("le");
-        System.out.println(z);                        // startle
+        System.out.println(csv(List.of(new Wrong("트랜잭션", 3), new Wrong("인덱스", 1))));
 
-        StringBuilder w = new StringBuilder("start");
-        w.insert(4, "le");
-        System.out.println(w);                        // starlet
+        StringBuilder tag = new StringBuilder("#java");
+        tag.insert(1, "learn-");                                // #learn-java
+        tag.replace(0, 1, "@");                                 // @learn-java
+        System.out.println(tag);
 
-        // 메서드 체이닝
-        String line = new StringBuilder().append("id=").append(7).append(", ok=").append(true).toString();
-        System.out.println(line);                     // id=7, ok=true
+        StringBuilder a = new StringBuilder("record");
+        StringBuilder b = new StringBuilder("record");
+        System.out.println(a.equals(b));                        // false: 객체를 비교
+        System.out.println(a.compareTo(b) == 0);                // true
+        System.out.println("record".contentEquals(a));          // true
 
-        // 내용 비교: equals 대신 compareTo 또는 toString
-        StringBuilder a = new StringBuilder("abc");
-        StringBuilder b = new StringBuilder("abc");
-        System.out.println(a.equals(b));              // false
-        System.out.println(a.compareTo(b) == 0);      // true
-        System.out.println(a.toString().equals(b.toString())); // true
+        String nickname = null;
+        System.out.println(new StringBuilder("작성자: ").append(nickname)); // 작성자: null
+
+        StringJoiner joiner = new StringJoiner(", ", "[", "]"); // 구분자 있는 목록은 이쪽이 간단
+        joiner.add("record").add("enum").add("sealed");
+        System.out.println(joiner);                             // [record, enum, sealed]
     }
 }
 ```
