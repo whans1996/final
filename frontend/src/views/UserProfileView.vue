@@ -10,6 +10,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import UserWishes from '@/components/concept/UserWishes.vue'
 import FollowSummary from '@/components/follow/FollowSummary.vue'
 import UserChallenges from '@/components/challenge/UserChallenges.vue'
+import UserPublicAnalyses from '@/components/user/UserPublicAnalyses.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePageTitle } from '@/composables/usePageTitle'
 
@@ -111,6 +112,7 @@ watch(userId, load, { immediate: true })
         </li>
       </ul>
 
+      <UserPublicAnalyses :user-id="userId" :is-me="isMe" />
       <UserWishes :user-id="userId" :is-me="isMe" />
       <UserChallenges :user-id="userId" :is-me="isMe" />
     </template>

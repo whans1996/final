@@ -16,6 +16,15 @@ const sources = import.meta.glob(
     '../components/concept/ReviewForm.vue',
     '../components/concept/StarRating.vue',
     '../components/concept/UserWishes.vue',
+    // WP-13a 카드 학습·공개 분석
+    '../components/concept/LearningStatusBadge.vue',
+    '../components/concept/ConceptStatusChips.vue',
+    '../components/concept/ConceptScopeTabs.vue',
+    '../components/concept/ConceptNoteSection.vue',
+    '../components/concept/ConceptCheckQuiz.vue',
+    '../components/showcase/PublicAnalysisRow.vue',
+    '../components/user/UserPublicAnalyses.vue',
+    '../views/showcase/ShowcaseView.vue',
     '../components/concept/WishButton.vue',
     // CD-1b: B 나머지 화면 24개 + 공통 셸 3개
     '../views/LoginView.vue',
@@ -180,8 +189,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8 대상 137개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(137)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a 대상 145개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(145)
   })
 
   for (const [path, source] of Object.entries(sources)) {

@@ -262,10 +262,10 @@ CREATE TABLE concept_notes (
 
 - [x] 브랜치 `feature/WP-13a-cards-showcase`
 - [x] Flyway `V40__concept_notes.sql` (번호 확인)
-- [ ] AC별 실패 테스트 작성 (red 확인)
+- [x] AC별 실패 테스트 작성 (red 확인)
 - [x] BE 구현 (green): 학습 상태·`status`·`scope` → 메모 → 확인 문항 → 공개 분석 목록
-- [ ] FE 구현 (green): 배지·칩 → 내 카드 탭·메모 절 → 확인 문항 절 → 프로필 절·쇼케이스
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] FE 구현 (green): 배지·칩 → 내 카드 탭·메모 절 → 확인 문항 절 → 프로필 절·쇼케이스
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] `SecurityConfig` 공개 경로·CODEOWNERS (공통, PR에 @whans1996 멘션)
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일·다크)
