@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -166,5 +167,25 @@ class RecommendationLimitApiTest extends RecommendationTestSupport {
                                 Integer.class,
                                 me))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void AC3_접수_뒤_실행_전에_전체_상한이_차면_공급자를_부르지_않고_호출도_유예도_세지_않는다_Codex() throws Exception {
+        long me = createUser("wp4ac3g", "JUNIOR");
+        insertConcept("P", "java", "JUNIOR");
+        // 요청 스레드(접수 mayCall)에서는 열려 있고, 백그라운드 실행 때는 다른 분석이 전체 상한을 채웠다
+        Thread requestThread = Thread.currentThread();
+        doAnswer(inv -> Thread.currentThread() == requestThread).when(llmBudget).available();
+
+        recommend(me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].reasonSource").value("RULE"));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM recommendation_llm_calls WHERE user_id = ?",
+                                Integer.class,
+                                me))
+                .isZero();
     }
 }

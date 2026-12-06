@@ -142,7 +142,8 @@ class RecommendationReasonJobs {
             RecommendationReasonGenerator.Generated generated =
                     generator.generate(userId, level, misses);
             // 저장보다 먼저 센다: 저장이 실패해도 LLM은 이미 불렀으므로 한도·실패 유예에 잡혀야 한다 (AC3·R18, 리뷰 반영)
-            recorded = recordCall(userId, generated.succeeded());
+            // 비용 가드로 막혀 공급자를 부르지 않았으면 세지 않는다 (AC3 전체 상한, Codex 리뷰)
+            recorded = !generated.called() || recordCall(userId, generated.succeeded());
             reasons = generated.reasons();
             save(userId, misses, reasons);
         } catch (RuntimeException e) {

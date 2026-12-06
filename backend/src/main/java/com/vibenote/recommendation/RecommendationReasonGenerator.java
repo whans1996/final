@@ -4,6 +4,8 @@ import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
@@ -29,17 +31,24 @@ class RecommendationReasonGenerator {
      *
      * @param reasons 카드 id → 정리한 이유. 못 받은 카드는 없다
      * @param succeeded LLM이 형식에 맞게 답했는지. 형식 오류·실패면 false (실패 유예 판단)
+     * @param called 공급자를 실제로 불렀는지. 비상 스위치·전체 하루 상한(비용 가드)으로 막혔으면 false라 호출로 세지 않는다 (AC3, Codex 리뷰)
      */
-    record Generated(Map<Long, String> reasons, boolean succeeded) {}
+    record Generated(Map<Long, String> reasons, boolean succeeded, boolean called) {
+        static Generated blocked() {
+            return new Generated(Map.of(), false, false);
+        }
+    }
 
     private static final Logger log = LoggerFactory.getLogger(RecommendationReasonGenerator.class);
 
     private final LlmClient llm;
     private final PromptTemplates templates;
+    private final LlmBudget budget;
 
-    RecommendationReasonGenerator(LlmClient llm, PromptTemplates templates) {
+    RecommendationReasonGenerator(LlmClient llm, PromptTemplates templates, LlmBudget budget) {
         this.llm = llm;
         this.templates = templates;
+        this.budget = budget;
     }
 
     /**
@@ -47,6 +56,10 @@ class RecommendationReasonGenerator {
      * @return 카드 id → 정리한 이유(못 받은 카드는 없다)와 성공 여부
      */
     Generated generate(long userId, Level level, List<ScoredConcept> cards) {
+        // 접수(mayCall) 뒤 대기열에 있는 동안 다른 요청이 전체 상한을 채웠으면 부르지 않는다
+        if (!budget.available()) {
+            return Generated.blocked();
+        }
         List<ScoredConcept> asked = cards.stream().limit(RecommendationPrompts.MAX_CARDS).toList();
         Set<Long> ids = asked.stream().map(c -> c.concept().id()).collect(Collectors.toSet());
         String prompt =
@@ -58,15 +71,20 @@ class RecommendationReasonGenerator {
         try {
             return LlmJsonCall.call(
                             llm, request, root -> RecommendationResponseParser.parse(root, ids))
-                    .map(reasons -> new Generated(reasons, true))
+                    .map(reasons -> new Generated(reasons, true, true))
                     .orElseGet(
                             () -> {
                                 log.warn("회원 {} 추천 이유: 형식 오류로 규칙 문장 사용", userId);
-                                return new Generated(Map.of(), false);
+                                return new Generated(Map.of(), false, true);
                             });
         } catch (BusinessException e) {
+            // 비용 가드(GuardedLlmClient)도 공급자를 부르지 않고 LLM_503을 던진다: 그 사이 상한이 찼으면 호출로 세지 않는다
+            if (e.getErrorCode() == ErrorCode.LLM_503 && !budget.available()) {
+                log.info("회원 {} 추천 이유: 비용 가드로 막혀 규칙 문장 사용", userId);
+                return Generated.blocked();
+            }
             log.warn("회원 {} 추천 이유: LLM 실패로 규칙 문장 사용 ({})", userId, e.getErrorCode());
-            return new Generated(Map.of(), false);
+            return new Generated(Map.of(), false, true);
         }
     }
 }
