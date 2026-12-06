@@ -219,6 +219,23 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     expect(unload().defaultPrevented).toBe(false)
   })
 
+  it('WP-12b AC20 ?board=FREE로 들어오면 게시판이 "자유"로 골라져 있고, 손대지 않았으면 떠날 때 묻지 않는다', async () => {
+    const { wrapper, router } = await mountWrite('/community/write?board=FREE')
+
+    expect(wrapper.find('input[name="boardType"][value="FREE"]').element.checked).toBe(true)
+    await router.push('/community')
+    expect(leaveDialog()).toBeNull()
+    expect(router.currentRoute.value.path).toBe('/community')
+  })
+
+  it.each(['NOTICE', 'free', ''])(
+    'WP-12b AC20 ?board=%s처럼 허용 값이 아니면 기본 게시판(Q&A)이다',
+    async (board) => {
+      const { wrapper } = await mountWrite(`/community/write?board=${board}`)
+      expect(wrapper.find('input[name="boardType"][value="QNA"]').element.checked).toBe(true)
+    },
+  )
+
   it('AC18 ?conceptId=·?analysisId=로 들어오면 첨부를 미리 채운다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue({ id: 12, name: 'JWT', category: 'security' })
     postsApi.createPost.mockResolvedValue({ id: 50 })

@@ -24,6 +24,13 @@ export default [
     meta: { title: '참고 문서와 라이선스' },
     component: () => import('@/views/concept/LicensesView.vue'),
   },
+  {
+    // 도움말·문의 (WP-12b AC19~AC21, SC-35). 공개, 메뉴에 없고 닉네임 메뉴·더보기 드로어·랜딩 푸터·명령창에서 연결
+    path: '/help',
+    name: 'help',
+    meta: { title: '도움말' },
+    component: () => import('@/views/help/HelpView.vue'),
+  },
 ]
 
 // ── B F-13 관리자 카드 관리 (/admin 자식) ──

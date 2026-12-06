@@ -1,8 +1,8 @@
 <script setup>
-// 닉네임 메뉴 (F-29b AC11). Reka UI DropdownMenu가 키보드 이동·Esc·바깥 클릭·포커스 되돌리기를 맡는다.
+// 닉네임 메뉴 (F-29b AC11, 도움말·문의 WP-12b AC21). Reka UI DropdownMenu가 키보드 이동·Esc·바깥 클릭·포커스 되돌리기를 맡는다.
 // auth.user가 아직 없으면(세션 복원 중) 닉네임 자리에 "불러오는 중" 글자만 둔다 (5.2 상태별 UI, 깜빡이 없이 WP-12a AC21).
 import { RouterLink } from 'vue-router'
-import { ChevronDown, LogOut, Settings, Shield, User } from 'lucide-vue-next'
+import { ChevronDown, CircleHelp, LogOut, Settings, Shield, User } from 'lucide-vue-next'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -56,6 +56,11 @@ const item =
         <DropdownMenuItem v-if="auth.isAdmin" as-child>
           <RouterLink to="/admin" :class="item">
             <Shield class="size-4" aria-hidden="true" />관리자
+          </RouterLink>
+        </DropdownMenuItem>
+        <DropdownMenuItem as-child>
+          <RouterLink :to="{ name: 'help' }" :class="item">
+            <CircleHelp class="size-4" aria-hidden="true" />도움말·문의
           </RouterLink>
         </DropdownMenuItem>
         <DropdownMenuSeparator class="my-1 h-px bg-border" />

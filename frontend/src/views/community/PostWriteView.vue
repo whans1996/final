@@ -1,5 +1,6 @@
 <script setup>
-// SC-16 글쓰기·수정 (F-17 AC17·AC18). /community/write(새 글, ?conceptId=·?analysisId=로 첨부 미리 채움)와
+// SC-16 글쓰기·수정 (F-17 AC17·AC18). /community/write(새 글, ?conceptId=·?analysisId=로 첨부 미리 채움,
+// ?board=로 게시판 미리 고름 WP-12b AC20)와
 // /community/:id/edit(내 글 수정)이 같은 화면을 쓴다. 로그인 필요(라우트 meta.requiresAuth).
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -12,7 +13,12 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FormField from '@/components/common/FormField.vue'
 import AttachmentPicker from '@/components/community/AttachmentPicker.vue'
-import { BOARD_TYPES, DEFAULT_BOARD_TYPE, analysisLabel } from '@/components/community/boardTypes'
+import {
+  BOARD_TYPES,
+  DEFAULT_BOARD_TYPE,
+  analysisLabel,
+  isBoardType,
+} from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 
@@ -29,7 +35,10 @@ const auth = useAuthStore()
 const isEdit = route.name === 'post-edit'
 const postId = isEdit ? Number(route.params.id) : null
 
-const form = reactive({ boardType: DEFAULT_BOARD_TYPE, title: '', content: '' })
+// 새 글은 ?board=(허용 값만, 예: 도움말 "문의·피드백 남기기" → FREE)로 게시판을 미리 고른다 (WP-12b AC20).
+// 기준 상태(initial)에 들어가므로 손대지 않고 떠나면 묻지 않는다
+const queryBoard = !isEdit && isBoardType(route.query.board) ? route.query.board : null
+const form = reactive({ boardType: queryBoard ?? DEFAULT_BOARD_TYPE, title: '', content: '' })
 const attachment = ref(null)
 
 // 글 불러오기·첨부 미리 채우기와 기준 상태(initial) 설정이 끝날 때까지 폼을 열지 않는다.
