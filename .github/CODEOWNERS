@@ -218,6 +218,7 @@
 /frontend/src/api/**/showcase.*              @JoonseobKim
 /frontend/src/views/showcase/                @JoonseobKim
 /frontend/src/components/showcase/           @JoonseobKim
+/frontend/src/utils/**/learningStatus.*       @JoonseobKim
 # 실행 흐름 재생 (U-1a, B). 진입 버튼이 있는 AnalysisFlowCard는 A 파일 그대로
 /frontend/src/components/replay/             @JoonseobKim
 /frontend/src/utils/**/symbolRange.*         @JoonseobKim
