@@ -135,6 +135,22 @@ describe('SignupView (F-01 AC7)', () => {
     expect(useAuthStore().isLoggedIn).toBe(false)
   })
 
+  it('WP-13b AC1 비밀번호 칸 옆 보기 버튼으로 입력을 글자로 보였다 가린다 (U17)', async () => {
+    const { wrapper } = await mountAt(SignupView, '/signup')
+    const field = wrapper.find('[data-field="password"]')
+    const toggle = () => field.find('button[data-action="toggle-password"]')
+
+    expect(field.find('input[name="password"]').attributes('type')).toBe('password')
+    expect(field.find('input[name="password"]').attributes('autocomplete')).toBe('new-password')
+    await toggle().trigger('click')
+    expect(field.find('input[name="password"]').attributes('type')).toBe('text')
+    expect(toggle().attributes('aria-pressed')).toBe('true')
+    expect(toggle().attributes('aria-label')).toBe('비밀번호 숨기기')
+    // FormField 힌트가 입력에 연결된다
+    const describedBy = field.find('input[name="password"]').attributes('aria-describedby')
+    expect(field.find(`#${describedBy}`).text()).toContain('8~64자')
+  })
+
   it('AC7 로그인 화면 링크가 있다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
     expect(wrapper.find('a[href="/login"]').exists()).toBe(true)

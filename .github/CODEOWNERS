@@ -209,6 +209,8 @@
 /frontend/src/views/landing/sample.json      @whans1996
 # 도움말 SC-35 (WP-12b U7, B). FAQ 문구는 supportedStacks·content/terms(공통)를 가져다 쓴다
 /frontend/src/views/help/                    @JoonseobKim
+# 설정 화면 절 (WP-13b AC2~AC5, B: 비밀번호 변경·로그인 기기·알림 설정). 화면 MySettingsView는 공통
+/frontend/src/components/settings/           @JoonseobKim
 # 카드 메모·확인 문항·공개 분석 쇼케이스 (WP-13a, B). 학습 상태 SQL은 공통 ConceptMapper.xml 안에 있다
 **/vibenote/concept/note/                    @JoonseobKim
 **/vibenote/concept/check/                   @JoonseobKim
