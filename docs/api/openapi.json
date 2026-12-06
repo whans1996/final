@@ -13539,7 +13539,7 @@
     },
     "/api/notifications" : {
       "get" : {
-        "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.",
+        "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다. unread=true면 안 읽은 알림만, total도 안 읽은 수다 (WP-13b AC15).",
         "operationId" : "list_11",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
@@ -13569,6 +13569,16 @@
             "maximum" : 100,
             "minimum" : 1,
             "type" : "integer"
+          }
+        }, {
+          "description" : "true면 안 읽은 알림만",
+          "example" : false,
+          "in" : "query",
+          "name" : "unread",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
           }
         } ],
         "responses" : {
