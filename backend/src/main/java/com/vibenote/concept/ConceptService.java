@@ -50,9 +50,18 @@ public class ConceptService {
             ConceptSearchRequest search, PageQuery page, Long userId) {
         String keyword = search.keyword() == null ? null : escapeLike(search.keyword());
         Level viewerLevel = userService.findActiveLevel(userId);
+        // 비회원은 학습 상태·내 카드 조건을 무시한다 (WP-13a AC2·AC8)
+        String status = userId == null ? null : search.status();
+        boolean mine = userId != null && search.mine();
         long total =
                 conceptMapper.countPublished(
-                        keyword, search.category(), search.difficultyValue(), search.ncsUnit());
+                        keyword,
+                        search.category(),
+                        search.difficultyValue(),
+                        search.ncsUnit(),
+                        userId,
+                        status,
+                        mine);
         List<ConceptSummaryResponse> items =
                 total == 0
                         ? List.of()
@@ -64,6 +73,9 @@ public class ConceptService {
                                         search.ncsUnit(),
                                         search.sortFor(viewerLevel),
                                         viewerLevel,
+                                        userId,
+                                        status,
+                                        mine,
                                         page.size(),
                                         page.offset())
                                 .stream()
@@ -74,7 +86,7 @@ public class ConceptService {
 
     /**
      * 공개 카드 상세 (F-10). userId가 null(비로그인·깨진 토큰)이면 등장 위치는 빈 배열이고 찜 여부는 false, 내 수준은 null이다 (F-12
-     * AC7, K-1 AC2). 없거나 비공개 카드면 CONCEPT_404 (AC2).
+     * AC7, K-1 AC2), 학습 상태도 null이다 (WP-13a AC3). 없거나 비공개 카드면 CONCEPT_404 (AC2).
      */
     public ConceptDetailResponse getDetail(long id, Long userId) {
         Concept concept = conceptQueryService.getPublished(id);
@@ -90,7 +102,8 @@ public class ConceptService {
                 appearances,
                 related(concept),
                 userService.findActiveLevel(userId),
-                ncsUnitService.findByConcept(id));
+                ncsUnitService.findByConcept(id),
+                userId == null ? null : conceptMapper.findLearningStatus(id, userId));
     }
 
     /** 함께 등장한 카드를 먼저 담고, 모자란 자리를 같은 카테고리 인기순으로 채운다 (AC6·AC7). */

@@ -1675,6 +1675,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "learningStatus" : {
+            "description" : "내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null",
+            "enum" : [ "WRONG", "PLANNED", "LEARNED", "READ" ],
+            "example" : "PLANNED",
+            "type" : [ "string", "null" ]
+          },
           "levels" : {
             "description" : "수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1)",
             "items" : {
@@ -1731,7 +1737,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {
@@ -1783,6 +1789,38 @@
           }
         },
         "required" : [ "code", "level", "name", "subClass" ],
+        "type" : "object"
+      },
+      "ConceptNoteRequest" : {
+        "description" : "카드 메모 저장 요청",
+        "properties" : {
+          "content" : {
+            "description" : "메모 (앞뒤 공백을 뺀 뒤 1~2,000자, 나만 봄)",
+            "example" : "Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "content" ],
+        "type" : "object"
+      },
+      "ConceptNoteResponse" : {
+        "description" : "카드 메모",
+        "properties" : {
+          "content" : {
+            "description" : "메모 내용. 없으면 null",
+            "example" : "Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.",
+            "type" : [ "string", "null" ]
+          },
+          "updatedAt" : {
+            "description" : "마지막으로 고친 시각 (Asia/Seoul). 없으면 null",
+            "example" : "2026-12-07T14:03:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "content", "updatedAt" ],
         "type" : "object"
       },
       "ConceptRatingResponse" : {
@@ -1910,11 +1948,22 @@
             "example" : "JUNIOR",
             "type" : "string"
           },
+          "hasNote" : {
+            "description" : "내 메모가 있는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null",
+            "example" : false,
+            "type" : [ "boolean", "null" ]
+          },
           "id" : {
             "description" : "카드 ID",
             "example" : 12,
             "format" : "int64",
             "type" : "integer"
+          },
+          "learningStatus" : {
+            "description" : "내 학습 상태 (WP-13a G4. WRONG 오답 있음 → PLANNED 복습 예정 → LEARNED 학습함 → READ 읽음 순으로 먼저 맞는 것). 처음이거나 비회원이면 null. 카드 목록 밖 API는 null",
+            "enum" : [ "WRONG", "PLANNED", "LEARNED", "READ" ],
+            "example" : "PLANNED",
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "description" : "개념 이름",
@@ -1931,9 +1980,14 @@
             "example" : 12,
             "format" : "int32",
             "type" : "integer"
+          },
+          "wished" : {
+            "description" : "내가 찜했는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "avgRating", "category", "difficulty", "id", "name", "summary", "wishCount" ],
+        "required" : [ "avgRating", "category", "difficulty", "hasNote", "id", "learningStatus", "name", "summary", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptWishResponse" : {
@@ -8148,7 +8202,7 @@
     "/api/admin/challenges/{id}" : {
       "delete" : {
         "description" : "언제든 실제로 지운다. 참여 기록도 함께 지워지고 대표 이미지 파일도 지운다.",
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "description" : "챌린지 ID",
           "example" : 7,
@@ -8586,7 +8640,7 @@
     "/api/admin/concepts/{id}" : {
       "delete" : {
         "description" : "검수 대기(DRAFT) 카드와 그 분석 연결을 지운다. 공개 이력이 있는 카드의 찜·리뷰가 사라지지 않게 공개·숨김 카드는 지울 수 없다 (숨김을 쓴다).",
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "description" : "카드 ID",
           "example" : 91,
@@ -9259,7 +9313,7 @@
     "/api/analyses/{id}" : {
       "delete" : {
         "description" : "끝난(DONE·FAILED) 내 분석을 지운다. 파일·실행 흐름·개념 연결은 지우고 퀴즈 풀이 기록과 일일 한도 집계는 남긴다.",
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -12098,6 +12152,32 @@
             "type" : "string"
           }
         }, {
+          "description" : "내 학습 상태로 거르기 (WP-13a G4). NONE은 상태가 없는(처음) 카드. 비로그인이면 무시한다",
+          "example" : "WRONG",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "description" : "내 학습 상태로 거르기 (WP-13a G4). NONE은 상태가 없는(처음) 카드. 비로그인이면 무시한다",
+            "enum" : [ "WRONG", "PLANNED", "LEARNED", "READ", "NONE" ],
+            "example" : "WRONG",
+            "pattern" : "WRONG|PLANNED|LEARNED|READ|NONE",
+            "type" : "string"
+          }
+        }, {
+          "description" : "범위 (WP-13a I8). MINE은 찜했거나 메모가 있거나 학습 상태가 있는 내 카드만. 기본 ALL, 비로그인이면 무시한다",
+          "example" : "MINE",
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "description" : "범위 (WP-13a I8). MINE은 찜했거나 메모가 있거나 학습 상태가 있는 내 카드만. 기본 ALL, 비로그인이면 무시한다",
+            "enum" : [ "ALL", "MINE" ],
+            "example" : "MINE",
+            "pattern" : "ALL|MINE",
+            "type" : "string"
+          }
+        }, {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
           "in" : "query",
@@ -12151,6 +12231,168 @@
         },
         "security" : [ ],
         "summary" : "개념 카드 목록·검색",
+        "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/concepts/{conceptId}/note" : {
+      "delete" : {
+        "description" : "메모가 없어도 204다.",
+        "operationId" : "delete_3",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "삭제함"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "내 카드 메모 삭제",
+        "tags" : [ "개념 카드" ]
+      },
+      "get" : {
+        "description" : "이 카드에 남긴 내 메모. 없으면 content·updatedAt이 null이다.",
+        "operationId" : "get",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConceptNoteResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "내 카드 메모",
+        "tags" : [ "개념 카드" ]
+      },
+      "put" : {
+        "description" : "없으면 만들고 있으면 바꾼다. 앞뒤 공백을 뺀 1~2,000자. 메모는 나만 본다.",
+        "operationId" : "save",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConceptNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConceptNoteResponse"
+                }
+              }
+            },
+            "description" : "저장한 메모"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내용이 비었거나 2,000자 초과 (COMMON_400, details.content)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "내 카드 메모 저장",
         "tags" : [ "개념 카드" ]
       }
     },
