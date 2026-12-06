@@ -57,6 +57,10 @@ describe('LicensesView (#291 참고 문서와 라이선스)', () => {
     const intro = wrapper.find('[data-role="intro"]').text()
     expect(intro).toContain('새로 쓴')
     expect(intro).toContain('관리자가 검토')
+    // WP-7 AC36 (R22): 기본 카드는 AI와 함께 새로 쓴 글, 원문 문장·예제를 옮기거나 번역하지 않음
+    expect(intro).toContain(
+      '기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글이며, 원문 문장·예제를 옮기거나 번역하지 않습니다. 출처 링크는 더 읽을 곳입니다.',
+    )
     expect(intro).toContain('Adapted from')
     expect(intro).toContain('출처')
     expect(wrapper.find('a[href="/concepts"]').exists()).toBe(true)

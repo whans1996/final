@@ -129,7 +129,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 - 권한: 로그인 필요 (본인 계획)
 - 요청 `{ "grade": "GOOD" }`
-- 응답 `200`
+- 응답 `200` (예시는 일부 필드 생략. `plan`·`nextPlan`은 복습 계획 항목 전체 필드 `reason`·`doneAt`·`concept` 요약 등을 가진다, 정본은 `openapi.json`)
 
 ```json
 {
@@ -140,7 +140,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 - 에러: 400 `COMMON_400`, 404 `REVIEW_PLAN_404`, 409 `REVIEW_PLAN_002`
 
-### `DELETE /api/review-plans/{id}/grade` (AC4) → 200 `{ plan }` / 409 `REVIEW_PLAN_002`
+### `DELETE /api/review-plans/{id}/grade` (AC4) → 200 `{ plan, nextPlan: null }` / 404 `REVIEW_PLAN_404` / 409 `REVIEW_PLAN_002`(평가로 끝낸 계획이 아니거나 다음 회차가 DONE)·`REVIEW_PLAN_409`(그 카드의 다른 TODO가 있음, 구현 중 추가)
 
 ### `GET /api/review-plans/{id}/grade-preview` (AC3)
 
@@ -148,7 +148,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 { "planId": 88, "step": 2, "targetDate": null, "dates": { "AGAIN": "2026-12-08", "HARD": "2026-12-14", "GOOD": "2026-12-21", "EASY": "2027-01-06" } }
 ```
 
-### `GET /api/review-plans/today` (AC9)
+### `GET /api/review-plans/today` (AC9) — 예시는 일부 필드 생략 (`concept.difficulty`, `plan`의 복습 계획 항목 전체 필드)
 
 ```json
 {
@@ -181,7 +181,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 ### 퀴즈 (AC5·AC16·AC18~AC20)
 
-- `POST /api/quizzes/{quizId}/attempts` 요청: `{ "answers": [{ "questionId": 12, "selectedIndex": 1, "confident": true }], "partial": false }`. 응답 문항별 `review.action`에 `RESET` 추가, 항목에 `grade`(GOOD·HARD·null)
+- `POST /api/quizzes/{quizId}/attempts` 요청: `{ "answers": [{ "questionId": 12, "selectedIndex": 1, "confident": true }], "partial": false }`. 응답 문항별 `review.action`에 `RESET` 추가, 항목에 `grade`(GOOD·HARD·null)와 `nextPlanDate`(COMPLETED일 때 평가로 생긴 다음 복습 날짜, 아니면 null, 구현 중 추가)
 - `GET /api/analyses/{id}/quiz` 문항: `{ "id": 12, "type": "CODE_BLANK", "question": "빈칸에 들어갈 어노테이션은?", "code": "@____\npublic class MemberController {", "choices": ["RestController", "Entity", "Mapper", "Value"], "conceptId": 8 }` (정답 없음, 숨긴 문항 없음). 주인에게는 `hidden: true` 문항도 따로 `hiddenQuestions`로 온다
 - `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{ "hidden": true }` → 200 `{ id, hidden }`
 - `POST /api/analyses/{id}/quiz` 요청(선택) `{ "count": 5, "difficulty": "HARD" }` → 202 `{ analysisId, quizStatus: "GENERATING", quizRegenerationsLeft, mode: "APPEND" | "CREATE" }`
@@ -245,7 +245,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 | 화면/라우트 | 새 `/review` → `views/reviewplan/TodayReviewView.vue` (`meta.title` "오늘 복습", `requiresAuth`, `meta.nav` 학습 묶음). 기존 SC-04 대시보드, SC-08 퀴즈, SC-10 카드 상세, SC-11 복습 계획, 오답 노트, 분석 개념 탭, 설정 |
 | 컴포넌트 | `components/reviewplan/GradeButtons.vue`(4버튼·날짜·1~4 키), `ReviewCard.vue`(접힘·스페이스), `components/dashboard/OnboardingSteps.vue`·`TodayPanel.vue`·`LearningCalendar.vue`, `components/quiz/QuizNextActions.vue`·`ConfidenceToggle.vue`·`OxChoices.vue`, `components/concept/SelfExplainPanel.vue`·`MyQuestionsPanel.vue`·`PrerequisiteLine.vue` |
 | store | 없음 (화면별 조회, `useLatestRequest`) |
-| API 함수 | `api/reviewPlans.js` `gradeReviewPlan`·`undoGrade`·`fetchGradePreview`·`fetchTodayReview`·`changePlanDate`·`bulkAddReviewPlans`, `api/quiz.js` `hideQuestion`·`regenerateQuiz(id, {count, difficulty})`, `api/learning.js` `fetchLearningCalendar`, `api/concepts.js` `my-questions`·`self-explanations` 함수 |
+| API 함수 | `api/reviewPlans.js` `gradeReviewPlan`·`undoGrade`·`fetchGradePreview`·`fetchTodayReview`·`changePlanDate`·`bulkAddReviewPlans`, `api/quizzes.js` `hideQuestion`·`regenerateQuiz(id, {count, difficulty})`, `api/learning.js` `fetchLearningCalendar`, `api/concepts.js` `my-questions`·`self-explanations` 함수 |
 | 상태별 UI | `AsyncState` 로딩("불러오는 중" 글자)·오류+다시 시도·빈 상태+다음 행동. 스피너·카운터·폭죽 없음 (WP-12a 금지 목록), 상태는 ■□·글자로 |
 | 접근성 | 점수·평가 결과 `role="status"`, 4버튼은 `aria-keyshortcuts`, 달력은 `<table>` + 각 칸 `aria-label`("12월 2일 쉬는 날") |
 

@@ -22,8 +22,9 @@ const LINK = '[overflow-wrap:anywhere]'
     <div data-role="intro" class="flex flex-col gap-2 text-text-muted">
       <p class="m-0">
         <RouterLink to="/concepts">개념 카드</RouterLink>의 설명은 아래 공식 문서를 참고해 새로 쓴
-        글입니다. 기본 카드는 팀이 직접 썼고, 코드 분석 중 AI가 만든 카드 초안은 관리자가 검토한 뒤
-        공개합니다. 원문을 번역하거나 각색하지 않고, 직접 인용은 한두 문장만 따옴표와 출처를 붙여
+        글입니다. 기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글이며, 원문
+        문장·예제를 옮기거나 번역하지 않습니다. 출처 링크는 더 읽을 곳입니다. 코드 분석 중 AI가 만든
+        카드 초안은 관리자가 검토한 뒤 공개하고, 직접 인용은 한두 문장만 따옴표와 출처를 붙여
         씁니다.
       </p>
       <p class="m-0">
