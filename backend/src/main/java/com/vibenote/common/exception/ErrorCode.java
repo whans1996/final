@@ -113,6 +113,10 @@ public enum ErrorCode {
     ANALYSIS_018(HttpStatus.NOT_FOUND, "설명 문단을 찾을 수 없습니다."),
     /** 실행 흐름 FAILED 다시 시도 횟수(analysis.flow.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
     ANALYSIS_019(HttpStatus.TOO_MANY_REQUESTS, "이 실행 흐름의 다시 시도 횟수({limit}회)를 모두 썼습니다."),
+    /** 이미 끝난(DONE·FAILED) 분석을 취소 (WP-4 AC9). */
+    ANALYSIS_020(HttpStatus.CONFLICT, "진행 중인 분석만 취소할 수 있습니다."),
+    /** 주인이 취소한 분석의 FAILED 사유 (WP-4 AC9). 상태 응답 errorCode로만 나온다. */
+    ANALYSIS_021(HttpStatus.OK, "분석을 취소했습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

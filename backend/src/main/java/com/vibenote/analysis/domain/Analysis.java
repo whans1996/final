@@ -39,7 +39,7 @@ public class Analysis {
     /** 퀴즈 재생성 요청 수 (L-1a AC5). */
     private int quizRegenerations;
 
-    /** 막 접수된 ZIP 분석 (FETCHING, progress 0, 비공개). 제목은 프로젝트 이름으로 시작한다. */
+    /** 막 접수된 ZIP 분석 (QUEUED, progress 0, 비공개, WP-4 AC6). 제목은 프로젝트 이름으로 시작한다. */
     public static Analysis newZip(
             long userId, String projectName, Level level, LocalDateTime createdAt) {
         Analysis analysis = new Analysis();
@@ -48,7 +48,7 @@ public class Analysis {
         analysis.projectName = projectName;
         analysis.title = projectName;
         analysis.level = level;
-        analysis.status = AnalysisStatus.FETCHING;
+        analysis.status = AnalysisStatus.QUEUED;
         analysis.createdAt = createdAt;
         return analysis;
     }
@@ -62,7 +62,10 @@ public class Analysis {
         return analysis;
     }
 
-    /** 실패한 URL 분석을 같은 설정으로 다시 실행할 새 분석 (L-1a AC1). 주소·이름·수준·제목·메모를 그대로 쓰고 비공개·FETCHING으로 시작한다. */
+    /**
+     * 실패한 URL 분석을 같은 설정으로 다시 실행할 새 분석 (L-1a AC1). 주소·이름·수준·제목·메모를 그대로 쓰고 비공개·QUEUED로 시작한다 (WP-4
+     * AC6).
+     */
     public static Analysis rerunOf(Analysis failed, LocalDateTime createdAt) {
         Analysis analysis = newZip(failed.userId, failed.projectName, failed.level, createdAt);
         analysis.sourceType = SourceType.URL;

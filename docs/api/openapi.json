@@ -789,7 +789,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "DONE",
             "type" : "string"
           },
@@ -1006,8 +1006,8 @@
             "type" : "integer"
           },
           "errorCode" : {
-            "description" : "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
-            "enum" : [ "ANALYSIS_004", "ANALYSIS_400", "ANALYSIS_413", "ANALYSIS_415", "ANALYSIS_500", "ANALYSIS_502", "ANALYSIS_503", "LLM_502", "LLM_503" ],
+            "description" : "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
+            "enum" : [ "ANALYSIS_004", "ANALYSIS_400", "ANALYSIS_413", "ANALYSIS_415", "ANALYSIS_021", "ANALYSIS_500", "ANALYSIS_502", "ANALYSIS_503", "LLM_502", "LLM_503" ],
             "example" : "ANALYSIS_413",
             "type" : [ "string", "null" ]
           },
@@ -1033,11 +1033,25 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "queuePosition" : {
+            "description" : "QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4 AC6)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "quizStatus" : {
             "description" : "퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a)",
             "enum" : [ "GENERATING", "READY", "FAILED" ],
             "example" : "READY",
             "type" : [ "string", "null" ]
+          },
+          "recentFiles" : {
+            "description" : "설명이 저장된 선별 파일 경로, 저장 순서로 최대 30개 (WP-4 AC7 진행 기록). 기준 분석에서 재사용한 설명 포함. EXPLAINING 전·대기 중·끝난 분석은 빈 배열",
+            "items" : {
+              "example" : "src/main/java/sample/mybatis/xml/SampleXmlApplication.java",
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "selectedFileCount" : {
             "description" : "선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0",
@@ -1052,7 +1066,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "FILTERING",
             "type" : "string"
           },
@@ -1063,7 +1077,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "explainedFileCount", "overviewReady", "progress", "selectedFileCount", "status", "updatedAt" ],
+        "required" : [ "analysisId", "explainedFileCount", "overviewReady", "progress", "recentFiles", "selectedFileCount", "status", "updatedAt" ],
         "type" : "object"
       },
       "AnalysisStructureResponse" : {
@@ -1165,7 +1179,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "SELECTING",
             "type" : "string"
           },
@@ -2031,9 +2045,9 @@
             "type" : "integer"
           },
           "status" : {
-            "description" : "현재 상태 (접수 직후 FETCHING)",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
-            "example" : "FETCHING",
+            "description" : "현재 상태 (접수 직후 QUEUED, WP-4 AC6)",
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "example" : "QUEUED",
             "type" : "string"
           }
         },
@@ -5472,7 +5486,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "DONE",
             "type" : "string"
           },
@@ -9423,6 +9437,65 @@
           }
         },
         "summary" : "분석 제목·메모 수정",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/cancel" : {
+      "post" : {
+        "description" : "진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). FAILED·ANALYSIS_021이 되고 파이프라인은 다음 단계 경계나 저장 시점에서 멈춘다. EXPLAINING 전(진행률 40 미만)에 취소하면 하루 한도에 세지 않는다.",
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisStatusResponse"
+                }
+              }
+            },
+            "description" : "취소함. 상태 응답과 같은 모양"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "이미 끝난(DONE·FAILED) 분석 (ANALYSIS_020)"
+          }
+        },
+        "summary" : "분석 취소",
         "tags" : [ "분석" ]
       }
     },

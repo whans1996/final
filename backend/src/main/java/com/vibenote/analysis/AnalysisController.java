@@ -217,6 +217,30 @@ public class AnalysisController {
     }
 
     @Operation(
+            summary = "분석 취소",
+            description =
+                    "진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). FAILED·ANALYSIS_021이 되고 파이프라인은 다음 단계"
+                            + " 경계나 저장 시점에서 멈춘다. EXPLAINING 전(진행률 40 미만)에 취소하면 하루 한도에 세지 않는다.")
+    @ApiResponse(responseCode = "200", description = "취소함. 상태 응답과 같은 모양")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "이미 끝난(DONE·FAILED) 분석 (ANALYSIS_020)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/cancel")
+    public AnalysisStatusResponse cancel(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return analysisService.cancel(user.id(), id);
+    }
+
+    @Operation(
             summary = "분석 상세",
             description =
                     "내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면"

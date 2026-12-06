@@ -29,6 +29,10 @@ public class QuizSaveService {
     /** QUIZ 단계: 문항이 있으면 quizzes 1행과 문항을 넣고 READY, 비었으면 FAILED를 같은 트랜잭션으로 기록한다. */
     @Transactional
     public void save(long analysisId, List<GeneratedQuestion> questions) {
+        // WP-4 AC9: 그사이 취소·중단·삭제됐으면 퀴즈를 남기지 않는다
+        if (!analysisService.lockInProgress(analysisId)) {
+            return;
+        }
         analysisService.updateQuizStatus(
                 analysisId, questions.isEmpty() ? QuizStatus.FAILED : QuizStatus.READY);
         insert(analysisId, questions);
