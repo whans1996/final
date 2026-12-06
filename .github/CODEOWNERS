@@ -136,6 +136,9 @@
 /frontend/src/components/quiz/               @whans1996
 /frontend/src/views/reviewplan/              @whans1996
 /frontend/src/views/**/ReviewPlan*           @whans1996
+/frontend/src/views/**/TodayReviewView.*     @whans1996
+/frontend/src/utils/**/reviewGrade.*         @whans1996
+/frontend/src/utils/**/onboarding.*          @whans1996
 /frontend/src/components/reviewplan/         @whans1996
 /frontend/src/views/dashboard/               @whans1996
 /frontend/src/components/dashboard/          @whans1996
