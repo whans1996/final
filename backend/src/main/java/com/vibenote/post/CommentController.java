@@ -40,8 +40,9 @@ public class CommentController {
     @Operation(
             summary = "댓글 목록",
             description =
-                    "한 글의 댓글 중 가장 최근 200개를 오래된순(작성 시각, id 오름차순)으로 돌려준다. total은 전체 댓글 수. 비로그인도 쓸 수"
-                            + " 있다.")
+                    "한 글의 댓글 중 가장 최근 200개를 최상위 댓글 작성순으로, 각 최상위 바로 뒤에 그 답글을 작성순으로 늘어놓아 돌려준다(WP-13b"
+                        + " AC11). 답글이 남은 지운 댓글은 deleted=true 자리표시로 온다. total은 자리표시를 뺀 댓글 수. 비로그인도"
+                        + " 쓸 수 있다.")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
@@ -56,7 +57,10 @@ public class CommentController {
 
     @Operation(
             summary = "댓글 작성",
-            description = "글에 댓글(앞뒤 공백 제외 1~500자)을 쓴다. 남의 글·자기 글 모두 쓸 수 있고, 피드 활동은 남기지 않는다.")
+            description =
+                    "글에 댓글(앞뒤 공백 제외 1~500자)을 쓴다. 남의 글·자기 글 모두 쓸 수 있고, 피드 활동은 남기지 않는다. parentId를 주면"
+                            + " 답글이다(1단계: 답글에 답하면 그 최상위 아래에 붙고 replyToNickname이 그 답글 작성자). 최상위 댓글은"
+                            + " 글쓴이에게 COMMENT, 답글은 받은 댓글 작성자에게 REPLY 알림을 보낸다.")
     @ApiResponse(responseCode = "201", description = "작성 성공")
     @ApiResponse(
             responseCode = "400",
@@ -68,7 +72,7 @@ public class CommentController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
-            description = "없는 글 (POST_404)",
+            description = "없는 글 (POST_404) 또는 parentId가 없는 댓글·다른 글의 댓글·자리표시 (POST_003)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -110,7 +114,12 @@ public class CommentController {
         return commentService.update(postId, commentId, user.id(), request);
     }
 
-    @Operation(summary = "댓글 삭제", description = "내 댓글을 지운다.")
+    @Operation(
+            summary = "댓글 삭제",
+            description =
+                    "내 댓글을 지운다. ADMIN은 남의 댓글도 지울 수 있다(수정은 못 한다). 답글이 남은 최상위 댓글은 자리표시(deleted=true)로"
+                        + " 남고, 자리표시의 마지막 답글이 지워지면 자리표시도 지운다. 자리표시는 수정·삭제·답글이 POST_003이다. 그 댓글의 신고도"
+                        + " 지워진다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공", content = @Content)
     @ApiResponse(
             responseCode = "401",
@@ -118,7 +127,7 @@ public class CommentController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "403",
-            description = "남의 댓글 (POST_004, 글 작성자여도)",
+            description = "남의 댓글이고 ADMIN도 아님 (POST_004, 글 작성자여도)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
@@ -130,6 +139,6 @@ public class CommentController {
             @Parameter(description = "글 ID", example = "42") @PathVariable long postId,
             @Parameter(description = "댓글 ID", example = "101") @PathVariable long commentId,
             @AuthenticationPrincipal AuthUser user) {
-        commentService.delete(postId, commentId, user.id());
+        commentService.delete(postId, commentId, user.id(), "ADMIN".equals(user.role()));
     }
 }

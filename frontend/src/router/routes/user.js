@@ -19,4 +19,11 @@ export default [
     component: () => import('@/views/MySettingsView.vue'),
     meta: { title: '설정', requiresAuth: true },
   },
+  {
+    // WP-13b AC16 알림 전체 목록 (?filter=unread). 메뉴 없이 종 드롭다운 "모든 알림 보기"로 온다
+    path: '/notifications',
+    name: 'notifications',
+    component: () => import('@/views/NotificationsView.vue'),
+    meta: { title: '알림', requiresAuth: true },
+  },
 ]

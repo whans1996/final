@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import NotificationSettingsSection from '@/components/settings/NotificationSettingsSection.vue'
+import * as usersApi from '@/api/users'
+import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
+
+vi.mock('@/api/users')
+
+const SETTINGS = {
+  settings: [
+    { type: 'COMMENT', enabled: true },
+    { type: 'REPLY', enabled: true },
+    { type: 'FOLLOW', enabled: false },
+    { type: 'CHALLENGE_COMPLETE', enabled: true },
+    { type: 'ANALYSIS_DONE', enabled: true },
+  ],
+}
+
+async function mountSection() {
+  const wrapper = mount(NotificationSettingsSection)
+  await flushPromises()
+  return wrapper
+}
+
+const toggle = (wrapper, type) => wrapper.find(`[data-setting="${type}"] input[role="switch"]`)
+
+describe('NotificationSettingsSection (WP-13b AC5)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC5 종류마다 한국어 라벨과 스위치를 보이고 모르는 종류는 "기타 알림"이다', async () => {
+    usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
+    const wrapper = await mountSection()
+
+    expect(wrapper.find('h2').text()).toBe('알림')
+    expect(wrapper.attributes('id')).toBe('notifications')
+    const labels = wrapper.findAll('[data-setting]').map((row) => row.find('label').text())
+    expect(labels).toEqual([
+      '내 글에 댓글',
+      '내 댓글에 답글',
+      '새 팔로워',
+      '챌린지 달성',
+      '기타 알림',
+    ])
+    expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('true')
+    expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('false')
+    expect(toggle(wrapper, 'FOLLOW').element.checked).toBe(false)
+  })
+
+  it('AC5 스위치를 바꾸면 바로 반영하고 요청하며, 응답의 전체 목록으로 다시 그린다', async () => {
+    usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
+    const pending = deferred()
+    usersApi.updateNotificationSetting.mockReturnValue(pending.promise)
+    const wrapper = await mountSection()
+
+    await toggle(wrapper, 'COMMENT').setValue(false)
+
+    expect(usersApi.updateNotificationSetting).toHaveBeenCalledWith('COMMENT', false)
+    expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('false')
+    // 요청 중인 스위치는 다시 누를 수 없다
+    expect(toggle(wrapper, 'COMMENT').attributes('disabled')).toBeDefined()
+    expect(toggle(wrapper, 'FOLLOW').attributes('disabled')).toBeUndefined()
+
+    pending.resolve({
+      settings: SETTINGS.settings.map((s) =>
+        s.type === 'COMMENT' ? { ...s, enabled: false } : { ...s, enabled: true },
+      ),
+    })
+    await flushPromises()
+
+    expect(toggle(wrapper, 'COMMENT').attributes('disabled')).toBeUndefined()
+    expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('false')
+    expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('true')
+  })
+
+  it('AC5 바꾸기에 실패하면 스위치를 되돌리고 절 안에 오류를 보인다', async () => {
+    usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
+    usersApi.updateNotificationSetting.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    const wrapper = await mountSection()
+
+    await toggle(wrapper, 'FOLLOW').setValue(true)
+    await flushPromises()
+
+    expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('false')
+    expect(toggle(wrapper, 'FOLLOW').element.checked).toBe(false)
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류')
+  })
+
+  it('AC5 설정을 못 불러오면 오류와 다시 시도만 보이고, 다시 시도하면 목록을 그린다', async () => {
+    usersApi.fetchNotificationSettings
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+      .mockResolvedValueOnce(SETTINGS)
+    const wrapper = await mountSection()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류')
+    expect(wrapper.findAll('input[role="switch"]')).toHaveLength(0)
+
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('input[role="switch"]')).toHaveLength(5)
+  })
+})

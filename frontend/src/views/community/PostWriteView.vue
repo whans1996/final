@@ -2,7 +2,7 @@
 // SC-16 글쓰기·수정 (F-17 AC17·AC18). /community/write(새 글, ?conceptId=·?analysisId=로 첨부 미리 채움,
 // ?board=로 게시판 미리 고름 WP-12b AC20)와
 // /community/:id/edit(내 글 수정)이 같은 화면을 쓴다. 로그인 필요(라우트 meta.requiresAuth).
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPost, fetchPost, updatePost } from '@/api/posts'
 import { fetchAnalysis } from '@/api/analyses'
@@ -11,7 +11,10 @@ import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import BaseTabs from '@/components/common/BaseTabs.vue'
 import FormField from '@/components/common/FormField.vue'
+import PostBody from '@/components/community/PostBody.vue'
+import { insertCodeFence } from '@/components/community/postBlocks'
 import AttachmentPicker from '@/components/community/AttachmentPicker.vue'
 import {
   BOARD_TYPES,
@@ -24,6 +27,26 @@ import { useLeaveGuard } from '@/composables/useLeaveGuard'
 
 const TITLE_MAX = 100
 const CONTENT_MAX = 5000
+
+// WP-13b AC14: 본문 쓰기·미리보기 탭과 "코드 블록 넣기"
+const CONTENT_TABS = [
+  { value: 'write', label: '쓰기' },
+  { value: 'preview', label: '미리보기' },
+]
+const contentTab = ref('write')
+const contentInput = ref(null)
+
+/** 커서 자리(고른 글이 있으면 감싸)에 ``` 울타리를 넣고 커서를 안에 둔다. 글자 수 한도를 넘으면 넣지 않는다. */
+async function insertCodeBlock() {
+  const el = contentInput.value
+  if (!el) return
+  const { value, caret } = insertCodeFence(form.content, el.selectionStart, el.selectionEnd)
+  if (value.length > CONTENT_MAX) return
+  form.content = value
+  await nextTick()
+  el.focus()
+  el.setSelectionRange(caret, caret)
+}
 const PREFILL_FAILED = '첨부할 수 없는 항목이라 빼고 열었습니다.'
 const NOT_MINE = '본인이 쓴 글만 수정할 수 있습니다.'
 const ATTACHMENT_ERROR_CODES = ['POST_001', 'POST_002']
@@ -243,17 +266,44 @@ async function onSubmit() {
         :error="fieldErrors.content"
         data-field="content"
       >
-        <textarea
-          :id="id"
-          v-model="form.content"
-          name="content"
-          rows="12"
-          :maxlength="CONTENT_MAX"
-          placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="resize-y box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
-        />
+        <BaseTabs v-model="contentTab" :items="CONTENT_TABS" label="본문 쓰기와 미리보기">
+          <template #write>
+            <div class="flex flex-col gap-2">
+              <BaseButton
+                variant="secondary"
+                size="sm"
+                class="self-end"
+                data-action="insert-code-block"
+                @click="insertCodeBlock"
+              >
+                코드 블록 넣기
+              </BaseButton>
+              <textarea
+                :id="id"
+                ref="contentInput"
+                v-model="form.content"
+                name="content"
+                rows="12"
+                :maxlength="CONTENT_MAX"
+                placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요. 코드는 ``` 줄로 감싸면 코드 상자로 보여요"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                class="resize-y box-border w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
+              />
+            </div>
+          </template>
+          <template #preview>
+            <PostBody
+              v-if="form.content.trim()"
+              :content="form.content"
+              class="min-h-40 leading-[1.7]"
+              data-role="content-preview"
+            />
+            <p v-else class="m-0 min-h-40 text-text-muted" data-role="content-preview">
+              미리 볼 본문이 없어요
+            </p>
+          </template>
+        </BaseTabs>
       </FormField>
       <p class="m-0 text-end text-xs text-text-muted" data-role="content-count">
         {{ form.content.length }}/{{ CONTENT_MAX }}

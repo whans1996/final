@@ -3,6 +3,7 @@
 // 사이드 메뉴는 자식의 meta.adminNav = { label, order }로 만든다 (utils/navItems.js adminNavItems)
 import { adminChildren as analysisAdmin } from './analysis'
 import { adminChildren as challengeAdmin } from './challenge'
+import { adminChildren as communityAdmin } from './community'
 import { adminChildren as conceptAdmin } from './concept'
 
 export default [
@@ -25,6 +26,7 @@ export default [
       ...conceptAdmin,
       ...challengeAdmin,
       ...analysisAdmin,
+      ...communityAdmin,
     ],
   },
 ]

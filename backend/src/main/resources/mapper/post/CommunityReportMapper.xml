@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-13b A2 커뮤니티 글·댓글 신고 (B) -->
+<mapper namespace="com.vibenote.post.CommunityReportMapper">
+
+    <insert id="upsert">
+        INSERT INTO community_reports (user_id, target_type, target_id, post_id, reason, created_at, updated_at)
+        VALUES (#{userId}, #{targetType}, #{targetId}, #{postId}, #{reason}, #{at}, #{at}) AS new
+        ON DUPLICATE KEY UPDATE reason = new.reason, updated_at = new.updated_at
+    </insert>
+
+    <!-- 대상별로 묶는다. 최근 신고 시각은 다시 신고하면 바뀌는 updated_at. 발췌는 글이면 제목, 댓글이면 본문 앞 80자 -->
+    <select id="findQueue" resultType="com.vibenote.post.domain.CommunityReportRow">
+        SELECT q.target_type, q.target_id, q.post_id, q.report_count, q.last_reported_at,
+               q.spam_count, q.abuse_count, q.privacy_count, q.other_count,
+               LEFT(CASE q.target_type WHEN 'POST' THEN p.title ELSE c.content END, 80) AS excerpt,
+               u.id AS author_id, u.nickname AS author_nickname, u.status AS author_status
+        FROM (
+            SELECT target_type, target_id, MIN(post_id) AS post_id, COUNT(*) AS report_count,
+                   MAX(updated_at) AS last_reported_at,
+                   SUM(reason = 'SPAM') AS spam_count, SUM(reason = 'ABUSE') AS abuse_count,
+                   SUM(reason = 'PRIVACY') AS privacy_count, SUM(reason = 'OTHER') AS other_count
+            FROM community_reports
+            GROUP BY target_type, target_id
+            ORDER BY last_reported_at DESC, target_type, target_id
+            LIMIT #{size} OFFSET #{offset}
+        ) q
+        LEFT JOIN posts p ON q.target_type = 'POST' AND p.id = q.target_id
+        LEFT JOIN comments c ON q.target_type = 'COMMENT' AND c.id = q.target_id
+        LEFT JOIN users u ON u.id = COALESCE(p.user_id, c.user_id)
+        ORDER BY q.last_reported_at DESC, q.target_type, q.target_id
+    </select>
+
+    <select id="countQueue" resultType="long">
+        SELECT COUNT(*) FROM (SELECT 1 FROM community_reports GROUP BY target_type, target_id) t
+    </select>
+
+    <delete id="deleteByTarget">
+        DELETE FROM community_reports WHERE target_type = #{targetType} AND target_id = #{targetId}
+    </delete>
+</mapper>

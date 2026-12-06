@@ -1,5 +1,5 @@
 <script setup>
-// 댓글 입력창 (F-18 AC12·AC13). 작성("등록")과 인라인 수정("저장"·"취소")이 같이 쓴다.
+// 댓글 입력창 (F-18 AC12·AC13). 작성("등록")과 인라인 수정("저장"·"취소"), 답글(WP-13b AC12 "@닉네임에게 답글")이 같이 쓴다.
 // 값은 부모가 v-model로 가진다. 500자는 textarea maxlength로 막고, 공백뿐이거나 저장 중이면 제출을 막는다.
 import { computed } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -12,6 +12,8 @@ const props = defineProps({
   saving: { type: Boolean, default: false },
   fieldError: { type: String, default: '' },
   cancellable: { type: Boolean, default: false },
+  placeholder: { type: String, default: '댓글을 입력해 주세요' },
+  label: { type: String, default: '댓글 내용' },
 })
 const emit = defineEmits(['update:modelValue', 'submit', 'cancel'])
 
@@ -29,8 +31,8 @@ function onSubmit() {
       name="content"
       rows="3"
       :maxlength="MAX_LENGTH"
-      aria-label="댓글 내용"
-      placeholder="댓글을 입력해 주세요"
+      :aria-label="label"
+      :placeholder="placeholder"
       class="box-border w-full resize-y rounded-sm border border-border bg-surface px-3 py-2 text-text"
       :value="modelValue"
       @input="emit('update:modelValue', $event.target.value)"

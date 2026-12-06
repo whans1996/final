@@ -57,6 +57,14 @@ function cancelEdit() {
   saveError.value = ''
 }
 
+function onInput(event) {
+  if (saving.value) {
+    event.target.value = draft.value
+    return
+  }
+  draft.value = event.target.value
+}
+
 async function save() {
   if (!canSave.value) return
   saving.value = true
@@ -97,14 +105,17 @@ async function remove() {
 
     <form v-else-if="editing" class="grid gap-2" @submit.prevent="save">
       <label class="sr-only" for="concept-note-input">메모</label>
+      <!-- WP-13b AC20 (#401): 저장 요청 중에는 잠가서, 보낸 뒤 더 입력한 글이 응답으로 사라지지 않게 한다 -->
       <textarea
         id="concept-note-input"
-        v-model="draft"
+        :value="draft"
+        :readonly="saving"
         name="content"
         rows="5"
         :aria-invalid="length > MAX || undefined"
         aria-describedby="concept-note-count"
-        class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text"
+        class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text read-only:bg-bg read-only:text-text-muted"
+        @input="onInput"
       />
       <p
         id="concept-note-count"
@@ -118,7 +129,13 @@ async function remove() {
         {{ saveError }}
       </p>
       <div class="flex gap-2">
-        <BaseButton type="submit" :loading="saving" :disabled="!canSave" data-action="save-note">
+        <BaseButton
+          type="submit"
+          :loading="saving"
+          loading-label="저장 중…"
+          :disabled="!canSave"
+          data-action="save-note"
+        >
           저장
         </BaseButton>
         <BaseButton variant="ghost" data-action="cancel-note" @click="cancelEdit">취소</BaseButton>

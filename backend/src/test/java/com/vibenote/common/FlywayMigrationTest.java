@@ -90,7 +90,21 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "ncs_units",
                         "concept_ncs_units",
                         // WP-13a I8 카드 메모 (V40)
-                        "concept_notes");
+                        "concept_notes",
+                        // WP-13b A2 커뮤니티 신고 (V43)
+                        "community_reports");
+    }
+
+    @Test
+    void WP13b_댓글에_대댓글_컬럼이_있다() {
+        List<String> columns =
+                jdbc.queryForList(
+                        "SELECT column_name FROM information_schema.columns WHERE table_schema ="
+                                + " DATABASE() AND table_name = 'comments' AND column_name IN"
+                                + " ('parent_id', 'reply_to_user_id', 'deleted_at')",
+                        String.class);
+        assertThat(columns)
+                .containsExactlyInAnyOrder("parent_id", "reply_to_user_id", "deleted_at");
     }
 
     @Test

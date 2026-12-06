@@ -26,8 +26,10 @@ public interface NotificationMapper {
 
     long countByRecipient(long recipientId);
 
+    /** unreadOnly면 안 읽은 알림만 (WP-13b AC15). */
     List<NotificationRow> findPage(
             @Param("recipientId") long recipientId,
+            @Param("unreadOnly") boolean unreadOnly,
             @Param("size") int size,
             @Param("offset") long offset);
 

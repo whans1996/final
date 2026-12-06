@@ -246,6 +246,28 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     wrapper.unmount()
   })
 
+  // ── WP-13b AC16 ──
+
+  it('WP-13b AC16 목록 아래에 "모든 알림 보기"·"알림 설정" 링크가 있고 누르면 닫고 이동한다', async () => {
+    api.fetchNotifications.mockResolvedValue(page([notification(5)]))
+    const { wrapper, router } = await mountBell({ count: 1 })
+
+    await openPanel(wrapper)
+    const all = panel().querySelector('[data-testid="notification-all"]')
+    const settings = panel().querySelector('[data-testid="notification-settings"]')
+    expect(all.getAttribute('href')).toBe('/notifications')
+    expect(all.textContent.trim()).toBe('모든 알림 보기')
+    expect(settings.getAttribute('href')).toBe('/me/settings#notifications')
+    expect(settings.textContent.trim()).toBe('알림 설정')
+
+    all.click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/notifications')
+    expect(panel()).toBeNull()
+    wrapper.unmount()
+  })
+
   // ── AC16 ──
 
   it('AC16 안 읽은 항목을 누르면 응답을 기다리지 않고 이동하고 배지·항목을 읽음으로 바꾼다', async () => {

@@ -123,3 +123,33 @@ describe('ShowcaseView (WP-13a AC19)', () => {
     expect(router.currentRoute.value.query).toEqual({ page: '2' })
   })
 })
+
+describe('ShowcaseView 범위 밖 쪽 (WP-13b AC21, #402)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC21 범위 밖 page로 들어와 items가 비고 total>0이면 마지막 쪽으로 바꿔 다시 부른다', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => item({ id: 100 + i }))
+    showcaseApi.fetchPublicAnalyses
+      .mockResolvedValueOnce({ items: [], page: 9, size: 20, total: 25 })
+      .mockResolvedValueOnce({ items: many.slice(0, 5), page: 2, size: 20, total: 25 })
+    const { wrapper, router } = await mountShowcase('/showcase?page=9&keyword=blog')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ keyword: 'blog', page: '2' })
+    expect(lastCall()).toMatchObject({ keyword: 'blog', page: 2 })
+    expect(showcaseApi.fetchPublicAnalyses).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).not.toContain('아직 공개된 분석이 없어요')
+    expect(wrapper.findAll('[data-analysis-id]')).toHaveLength(5)
+  })
+
+  it('AC21 total이 0이면 쪽을 바꾸지 않고 빈 문구만 보인다', async () => {
+    showcaseApi.fetchPublicAnalyses.mockResolvedValue({ items: [], page: 3, size: 20, total: 0 })
+    const { wrapper, router } = await mountShowcase('/showcase?page=3')
+
+    expect(showcaseApi.fetchPublicAnalyses).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query).toEqual({ page: '3' })
+    expect(wrapper.text()).toContain('아직 공개된 분석이 없어요')
+  })
+})

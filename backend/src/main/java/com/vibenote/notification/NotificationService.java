@@ -100,13 +100,16 @@ public class NotificationService {
     // ── 조회·읽음 (AC1~AC5) ──
 
     @Transactional(readOnly = true)
-    public PageResponse<NotificationResponse> list(long userId, PageQuery page) {
+    public PageResponse<NotificationResponse> list(long userId, PageQuery page, boolean unread) {
         userService.getActiveMember(userId);
-        long total = notificationMapper.countByRecipient(userId);
+        long total =
+                unread
+                        ? notificationMapper.countUnread(userId)
+                        : notificationMapper.countByRecipient(userId);
         List<NotificationRow> rows =
                 total == 0
                         ? List.of()
-                        : notificationMapper.findPage(userId, page.size(), page.offset());
+                        : notificationMapper.findPage(userId, unread, page.size(), page.offset());
         return PageResponse.of(rows.stream().map(NotificationResponse::from).toList(), page, total);
     }
 

@@ -1,12 +1,13 @@
 <script setup>
 // SC-03 회원가입 (F-01). 가입에 성공하면 같은 자격 증명으로 로그인한 뒤 redirect 쿼리 또는 대시보드(F-16)로 이동한다.
 // WP-3 AC8: 초대 코드(서버가 요구할 때만), 이용 안내 동의·만 14세 확인(둘 다 켜야 가입 버튼이 눌린다) 최소 칸.
-// 다듬기·비밀번호 보기(U17)는 B 몫 (WP-3 spec 5.2절).
+// 비밀번호 보기(U17)는 WP-13b AC1 (PasswordInput).
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import { fetchSignupOptions, signup } from '@/api/auth'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
@@ -133,15 +134,14 @@ async function onSubmit() {
         hint="8~64자 영문·숫자·특수문자, 영문과 숫자 모두 포함"
         data-field="password"
       >
-        <input
+        <!-- U17 비밀번호 보기 (WP-13b AC1). 보기 버튼이 확인 칸 역할을 해 확인 칸은 두지 않는다 -->
+        <PasswordInput
           :id="id"
           v-model="form.password"
           name="password"
-          type="password"
           autocomplete="new-password"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger"
+          :described-by="describedBy"
+          :invalid="invalid"
         />
       </FormField>
 
