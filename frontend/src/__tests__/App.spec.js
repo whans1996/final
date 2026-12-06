@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '@/App.vue'
+import CommandPalette from '@/components/shell/CommandPalette.vue'
+import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { fetchReviewPlans } from '@/api/reviewPlans'
@@ -193,5 +195,20 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.findAll('header')).toHaveLength(1)
     expect(wrapper.findAll('main')).toHaveLength(1)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
+  })
+})
+
+describe('App 명령창·단축키 도움말 (WP-12b AC9·AC12)', () => {
+  // 열기·닫기·키 동작은 CommandPalette.spec·HotkeyHelpDialog.spec이 본다. 여기서는 셸과 상관없이 한 번씩 붙는지만 본다
+  it('AC9·AC12 셸이 없는 랜딩·회원 셸 모두 명령창과 단축키 도움말이 한 번씩 마운트된다', async () => {
+    for (const [path, role] of [
+      ['/', undefined],
+      ['/concepts', 'USER'],
+    ]) {
+      const wrapper = await mountApp(path, role)
+      expect(wrapper.findAllComponents(CommandPalette)).toHaveLength(1)
+      expect(wrapper.findAllComponents(HotkeyHelpDialog)).toHaveLength(1)
+      wrapper.unmount()
+    }
   })
 })
