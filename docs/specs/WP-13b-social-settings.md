@@ -280,6 +280,7 @@
 ## 9. 결정 필요
 
 - 없음 (12-06 사용자 선택 4개 반영)
+- 구현 메모 (12-06): AC23 "더 보기" 메뉴는 글·댓글에 아직 메뉴가 없어 새로 만들지 않고, 머리 줄의 "신고" 글자 버튼(댓글)·"신고" 버튼(글)으로 같은 대화창을 연다. 메뉴가 생기면 그 안으로 옮긴다
 
 ## 10. 구현 체크리스트
 
@@ -288,11 +289,11 @@
 - [x] 브랜치 `feature/WP-13b-social-settings`
 - [x] 필수 AC1~AC6 (FE만)
 - [x] Flyway V42 (J7), V43 (A2)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green)
-- [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] CODEOWNERS 새 FE 파일
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] BE 구현 (green)
+- [x] FE 구현 (green)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] CODEOWNERS 새 FE 파일
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영

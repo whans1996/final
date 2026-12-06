@@ -192,6 +192,8 @@
 /backend/src/main/resources/mapper/post/     @JoonseobKim
 /frontend/src/api/**/follows.*               @JoonseobKim
 /frontend/src/api/**/posts.*                 @JoonseobKim
+/frontend/src/api/**/adminCommunityReports.* @JoonseobKim
+/frontend/src/views/**/AdminCommunityReportsView.* @JoonseobKim
 /frontend/src/components/follow/             @JoonseobKim
 /frontend/src/views/**/UserFollowsView.*     @JoonseobKim
 /frontend/src/views/community/               @JoonseobKim

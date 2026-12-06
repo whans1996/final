@@ -65,3 +65,13 @@ export default [
     },
   },
 ]
+
+// WP-13b A2 관리자 커뮤니티 신고 대기열 (/admin 자식, admin.js가 합친다)
+export const adminChildren = [
+  {
+    path: 'community-reports',
+    name: 'admin-community-reports',
+    component: () => import('@/views/admin/AdminCommunityReportsView.vue'),
+    meta: { title: '글 신고', adminNav: { label: '글 신고', order: 40 } },
+  },
+]

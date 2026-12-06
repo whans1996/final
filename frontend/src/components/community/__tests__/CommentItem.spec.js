@@ -221,3 +221,81 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     expect(wrapper.find('[data-role="comment-author"]').exists()).toBe(false)
   })
 })
+
+describe('CommentItem 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  const mountAttached = (props) =>
+    mount(CommentItem, {
+      props: { comment: comment(), postId: 42, mine: false, editing: false, ...props },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
+  it('AC22 관리자는 남의 댓글을 확인창으로 물은 뒤 지우고 changed를 보낸다', async () => {
+    postsApi.deleteComment.mockResolvedValue()
+    const wrapper = mountAttached({ admin: true, reportable: true })
+
+    expect(wrapper.find('[data-action="edit-comment"]').exists()).toBe(false)
+    await wrapper.find('[data-action="admin-delete-comment"]').trigger('click')
+    await flushPromises()
+    dialogButton('삭제').click()
+    await flushPromises()
+
+    expect(postsApi.deleteComment).toHaveBeenCalledWith(42, 101)
+    expect(wrapper.emitted('changed')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('AC23 남의 댓글은 신고할 수 있고 실패하면 확인창 안에 알린다', async () => {
+    postsApi.reportComment
+      .mockRejectedValueOnce(
+        apiError(400, { code: 'POST_005', message: '본인 글·댓글은 신고할 수 없습니다.' }),
+      )
+      .mockResolvedValueOnce()
+    const wrapper = mountAttached({ reportable: true })
+
+    await wrapper.find('[data-action="report-comment"]').trigger('click')
+    await flushPromises()
+    dialogButton('신고하기').click()
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]').textContent).toContain('사유를 골라 주세요')
+    expect(postsApi.reportComment).not.toHaveBeenCalled()
+
+    dialog().querySelector('input[value="SPAM"]').click()
+    await flushPromises()
+    dialogButton('신고하기').click()
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]').textContent).toContain('본인 글·댓글은')
+
+    dialogButton('신고하기').click()
+    await flushPromises()
+    expect(postsApi.reportComment).toHaveBeenLastCalledWith(42, 101, 'SPAM')
+    expect(dialog()).toBeNull()
+    expect(wrapper.find('[data-message="reported"]').text()).toBe('신고했어요')
+    wrapper.unmount()
+  })
+
+  it('AC23 내 댓글·자리표시에는 신고·관리자 삭제가 없다', () => {
+    expect(
+      mountItem({ mine: true, reportable: false, admin: true })
+        .find('[data-action="report-comment"]')
+        .exists(),
+    ).toBe(false)
+    const placeholder = mountItem({
+      comment: comment({ deleted: true, content: '', authorId: null, authorNickname: null }),
+      admin: true,
+      reportable: true,
+    })
+    expect(placeholder.findAll('button')).toHaveLength(0)
+  })
+})

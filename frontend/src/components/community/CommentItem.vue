@@ -8,7 +8,9 @@ import { ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { deleteComment, updateComment } from '@/api/posts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import CommentForm from '@/components/community/CommentForm.vue'
+import ReportDialog from '@/components/community/ReportDialog.vue'
 import { authorName, formatDateTime } from '@/components/community/boardTypes'
 
 const props = defineProps({
@@ -18,6 +20,10 @@ const props = defineProps({
   editing: { type: Boolean, default: false },
   replyable: { type: Boolean, default: false },
   highlighted: { type: Boolean, default: false },
+  /** WP-13b AC22: ADMIN이면 남의 댓글에 "삭제(관리자)" */
+  admin: { type: Boolean, default: false },
+  /** WP-13b AC23: 로그인한 회원의 남의 댓글이면 "신고" */
+  reportable: { type: Boolean, default: false },
 })
 const emit = defineEmits(['edit', 'cancel', 'changed', 'reply'])
 
@@ -50,6 +56,26 @@ async function onSave() {
     else error.value = errorMessage(e)
   } finally {
     saving.value = false
+  }
+}
+
+const adminDeleteOpen = ref(false)
+const reportOpen = ref(false)
+const reported = ref(false)
+
+async function onAdminDelete() {
+  deleting.value = true
+  error.value = ''
+  try {
+    await deleteComment(props.postId, props.comment.id)
+    adminDeleteOpen.value = false
+    emit('changed')
+  } catch (e) {
+    adminDeleteOpen.value = false
+    error.value = errorMessage(e)
+    if (errorCode(e) === 'POST_003') emit('changed')
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -100,7 +126,10 @@ async function onDelete() {
         </time>
         <span v-if="comment.edited" class="text-text-muted" data-role="edited">(수정됨)</span>
         <!-- 머리 줄 안의 글자 버튼이라 BaseButton(높이·배경 있음) 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
-        <span v-if="(mine || replyable) && !editing" class="ms-auto flex gap-2">
+        <span
+          v-if="(mine || replyable || reportable || admin) && !editing"
+          class="ms-auto flex gap-2"
+        >
           <button
             v-if="replyable"
             type="button"
@@ -129,6 +158,27 @@ async function onDelete() {
               삭제
             </button>
           </template>
+          <template v-else>
+            <button
+              v-if="reportable"
+              type="button"
+              class="cursor-pointer border-0 bg-transparent p-0 text-text-muted hover:underline"
+              data-action="report-comment"
+              @click="reportOpen = true"
+            >
+              신고
+            </button>
+            <button
+              v-if="admin"
+              type="button"
+              class="cursor-pointer border-0 bg-transparent p-0 text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              data-action="admin-delete-comment"
+              :disabled="deleting"
+              @click="adminDeleteOpen = true"
+            >
+              삭제(관리자)
+            </button>
+          </template>
         </span>
       </div>
 
@@ -154,6 +204,31 @@ async function onDelete() {
       <p v-if="error" class="mt-2 mb-0 text-danger" role="alert" data-role="comment-error">
         {{ error }}
       </p>
+      <p
+        v-if="reported"
+        class="mt-2 mb-0 text-sm text-text-muted"
+        data-message="reported"
+        role="status"
+      >
+        신고했어요
+      </p>
+      <ReportDialog
+        v-if="reportable"
+        v-model:open="reportOpen"
+        :post-id="postId"
+        :comment-id="comment.id"
+        @reported="reported = true"
+      />
+      <ConfirmDialog
+        v-if="admin"
+        v-model:open="adminDeleteOpen"
+        title="이 댓글을 삭제할까요?"
+        message="관리자 권한으로 남의 댓글을 지웁니다. 답글이 있으면 '삭제된 댓글입니다'로 남아요."
+        confirm-label="삭제"
+        danger
+        :loading="deleting"
+        @confirm="onAdminDelete"
+      />
     </template>
   </li>
 </template>

@@ -115,3 +115,15 @@ export function updateComment(postId, commentId, { content }) {
 export function deleteComment(postId, commentId) {
   return http.delete(`/posts/${postId}/comments/${commentId}`).then(() => undefined)
 }
+
+/** 글 신고 (WP-13b AC23, 204·멱등). 400 COMMON_400(details.reason)·POST_005(내 글), 404 POST_404. */
+export function reportPost(postId, reason) {
+  return http.post(`/posts/${postId}/reports`, { reason }).then(() => undefined)
+}
+
+/** 댓글 신고 (WP-13b AC23, 204·멱등). 400 COMMON_400·POST_005, 404 POST_404·POST_003. */
+export function reportComment(postId, commentId, reason) {
+  return http
+    .post(`/posts/${postId}/comments/${commentId}/reports`, { reason })
+    .then(() => undefined)
+}

@@ -12,6 +12,8 @@ import PostComments from '@/components/community/PostComments.vue'
 import { authorName, boardChip, formatDateTime } from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import ReportDialog from '@/components/community/ReportDialog.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
@@ -31,6 +33,12 @@ const notice = ref('')
 const liveCommentCount = ref(null)
 
 const isMine = computed(() => post.value?.authorId != null && post.value.authorId === auth.user?.id)
+// WP-13b AC22·AC23: 관리자는 남의 글도 지운다(수정은 못 함), 회원은 남의 글을 신고한다
+const canAdminDelete = computed(() => auth.isAdmin && !isMine.value)
+const canReport = computed(() => auth.isLoggedIn && !isMine.value)
+const adminDeleteOpen = ref(false)
+const reportOpen = ref(false)
+const reported = ref(false)
 
 // :id를 바꾸거나 화면을 떠나면 늦게 도착한 이전 요청의 응답은 버린다 (V-4)
 const latest = useLatestRequest()
@@ -81,6 +89,21 @@ function deleteConfirmMessage() {
   return count > 0
     ? `이 글을 삭제할까요?\n댓글 ${count}개도 함께 삭제됩니다.`
     : '이 글을 삭제할까요?'
+}
+
+async function onAdminDelete() {
+  deleting.value = true
+  actionError.value = ''
+  try {
+    await deletePost(post.value.id)
+    adminDeleteOpen.value = false
+    await router.push('/community')
+  } catch (error) {
+    adminDeleteOpen.value = false
+    actionError.value = errorMessage(error)
+  } finally {
+    deleting.value = false
+  }
 }
 
 async function onDelete() {
@@ -149,7 +172,52 @@ async function onDelete() {
           삭제
         </BaseButton>
       </div>
+      <div v-else-if="canAdminDelete || canReport" class="mt-6 flex justify-end gap-2">
+        <BaseButton
+          v-if="canReport"
+          variant="ghost"
+          size="sm"
+          data-action="report-post"
+          @click="reportOpen = true"
+        >
+          신고
+        </BaseButton>
+        <BaseButton
+          v-if="canAdminDelete"
+          variant="danger"
+          size="sm"
+          data-action="admin-delete"
+          :disabled="deleting"
+          @click="adminDeleteOpen = true"
+        >
+          삭제(관리자)
+        </BaseButton>
+      </div>
+      <p
+        v-if="reported"
+        class="mt-2 text-end text-sm text-text-muted"
+        data-message="reported"
+        role="status"
+      >
+        신고했어요
+      </p>
       <p v-if="actionError" class="mt-4 text-danger" role="alert">{{ actionError }}</p>
+      <ReportDialog
+        v-if="canReport"
+        v-model:open="reportOpen"
+        :post-id="post.id"
+        @reported="reported = true"
+      />
+      <ConfirmDialog
+        v-if="canAdminDelete"
+        v-model:open="adminDeleteOpen"
+        title="이 글을 삭제할까요?"
+        message="관리자 권한으로 남의 글과 그 댓글을 지웁니다. 되돌릴 수 없어요."
+        confirm-label="삭제"
+        danger
+        :loading="deleting"
+        @confirm="onAdminDelete"
+      />
 
       <PostComments :post-id="post.id" @count="liveCommentCount = $event" />
     </template>

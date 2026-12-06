@@ -222,6 +222,8 @@ function onEdit(id) {
             :mine="isMine(comment)"
             :editing="editingId === comment.id"
             :replyable="auth.isLoggedIn && !comment.deleted"
+            :admin="auth.isAdmin && !isMine(comment) && !comment.deleted"
+            :reportable="auth.isLoggedIn && !isMine(comment) && !comment.deleted"
             :highlighted="highlightedId === comment.id"
             @edit="onEdit(comment.id)"
             @cancel="editingId = null"
