@@ -29,6 +29,10 @@ class ProdProfileApiTest extends IntegrationTestBase {
         registry.add("app.deploy.allow-mock-llm", () -> "true");
         // WP-3 AC5: prod는 초대 코드를 끌 수 없다 (IntegrationTestBase는 끈다)
         registry.add("app.signup.invite-required", () -> "true");
+        // 개발 PC의 ~/.vibenote/.env에 로컬 관리자 승격용 ADMIN_BOOTSTRAP_EMAIL이 있으면 ProdProfileGuard가 기동을 막아
+        // PC마다 결과가 달라진다. 배포 서버처럼 비운 상태로 본다 (WP-12b push 중 발견)
+        registry.add("app.admin.bootstrap-email", () -> "");
+        registry.add("ADMIN_BOOTSTRAP_EMAIL", () -> "");
     }
 
     @Autowired Environment env;
