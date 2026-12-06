@@ -120,8 +120,9 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                 .andExpect(
                         jsonPath("$.resetsAt")
                                 .value(LocalDate.now(KST).plusDays(1) + "T00:00:00+09:00"))
-                // F-28b AC9: 세 번째에 FILE_EXPLANATION (이 회원은 0회)
-                .andExpect(jsonPath("$.items.length()").value(3))
+                // F-28b AC9: 세 번째에 FILE_EXPLANATION (이 회원은 0회), WP-4 AC3: 네 번째에 RECOMMENDATION
+                .andExpect(jsonPath("$.items.length()").value(4))
+                .andExpect(jsonPath("$.items[3].kind").value("RECOMMENDATION"))
                 .andExpect(jsonPath("$.items[2].kind").value("FILE_EXPLANATION"))
                 .andExpect(jsonPath("$.items[2].used").value(0))
                 .andExpect(jsonPath("$.items[0].kind").value("ANALYSIS"))

@@ -345,7 +345,8 @@ class RecommendationApiTest extends RecommendationTestSupport {
     }
 
     @Test
-    void AC6_형식_오류가_두_번이면_규칙_문장이고_다음_조회에서_다시_시도한다() throws Exception {
+    void AC6_형식_오류가_두_번이면_규칙_문장이고_실패_유예가_지난_다음_조회에서_다시_시도한다() throws Exception {
+        // WP-4 AC4가 "다음 조회에서 다시 시도"를 실패 유예(기본 10분) 뒤로 바꿨다
         long me = createUser("f16ac6f", "JUNIOR");
         insertConcept("P", "java", "JUNIOR");
         answer("not json");
@@ -356,6 +357,13 @@ class RecommendationApiTest extends RecommendationTestSupport {
         assertThat(recommendRequests()).hasSize(2);
         assertThat(count("recommendation_reasons", "user_id = ?", me)).isZero();
 
+        recommend(me, "").andExpect(jsonPath("$.items[0].reasonSource").value("RULE"));
+        assertThat(recommendRequests()).hasSize(2);
+
+        jdbc.update(
+                "UPDATE recommendation_llm_calls SET created_at = ? WHERE user_id = ?",
+                FIXED_NOW.minusMinutes(11),
+                me);
         recommend(me, "").andExpect(jsonPath("$.items[0].reasonSource").value("RULE"));
         assertThat(recommendRequests()).hasSize(4);
     }

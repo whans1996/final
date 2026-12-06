@@ -98,7 +98,10 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "learning_reads",
                         "concept_prerequisites",
                         "user_questions",
-                        "self_explanations");
+                        "self_explanations",
+
+                        // WP-4 추천 이유 LLM 호출 기록 (V45)
+                        "recommendation_llm_calls");
     }
 
     @Test

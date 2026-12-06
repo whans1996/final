@@ -4,6 +4,7 @@ import {
   BookOpen,
   CalendarCheck,
   Circle,
+  Compass,
   FilePlus2,
   FileSearch,
   FolderGit2,
@@ -34,6 +35,7 @@ export const NAV_ICONS = {
   Rss,
   Mic,
   LayoutGrid,
+  Compass,
   UserSearch,
 }
 

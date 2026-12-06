@@ -47,6 +47,20 @@
         <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
+    <!-- WP-4 AC3·AC4 (idx_recommendation_llm_calls_user) -->
+    <insert id="insertLlmCall">
+        INSERT INTO recommendation_llm_calls (user_id, succeeded, created_at)
+        VALUES (#{userId}, #{succeeded}, #{createdAt})
+    </insert>
+
+    <select id="countLlmCallsSince" resultType="long">
+        SELECT COUNT(*) FROM recommendation_llm_calls WHERE user_id = #{userId} AND created_at &gt;= #{since}
+    </select>
+
+    <select id="findLastFailedLlmCallAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(created_at) FROM recommendation_llm_calls WHERE user_id = #{userId} AND succeeded = FALSE
+    </select>
+
     <insert id="upsertReasons">
         INSERT INTO recommendation_reasons (user_id, concept_id, reason, signal_key, created_at)
         VALUES

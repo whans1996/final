@@ -4,6 +4,8 @@
 // ?projectId=가 있으면 그 프로젝트의 새 버전으로 분석한다: 프로젝트를 불러와 입력 방식(저장소 프로젝트는 주소까지)을
 // 고정하고 projectId를 함께 보낸다 (P-1a AC15).
 // 제출 버튼 근처에 오늘 남은 분석 횟수를 보이고, 다 썼으면 제출을 막는다. 202·429 뒤에는 사용량을 다시 불러온다 (F-28a AC11).
+// 버튼이 비활성이면 아래에 빠진 것만 목록으로 보이고(버튼이 aria-describedby로 가리킴), ZIP을 올리는 동안 버튼 글자에
+// 진행률을 쓴다. "분석할 수 있는 코드"는 공통 supportedStacks.js 값을 한 줄 펼침으로 보인다 (WP-4 AC10·AC13).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -13,7 +15,17 @@ import { fetchProject } from '@/api/projects'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEVELS } from '@/utils/authValidation'
+import { isRepositoryUrl } from '@/utils/repositoryUrl'
+import {
+  MAX_ZIP_MB,
+  PRIVATE_REPO_NOTE,
+  REPO_HOSTS,
+  STRUCTURE_STACKS,
+  SUMMARY_ONLY,
+  UNREAD_NOTE,
+} from '@/utils/supportedStacks'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 // 서버 multipart 한도와 같다 (backend application.yml max-file-size)
@@ -38,6 +50,8 @@ const consent = ref(false)
 const submitting = ref(false)
 const formError = ref('')
 const fieldErrors = ref({})
+// ZIP 업로드 진행률 (0~100). 주소 요청이거나 아직 진행 이벤트가 없으면 null
+const uploadPercent = ref(null)
 
 // ?projectId= 프로젝트 (P-1a AC15)
 const project = ref(null)
@@ -54,14 +68,51 @@ const fileError = computed(() => (fileTooLarge.value ? FILE_TOO_LARGE : fieldErr
 const hasSource = computed(() =>
   isUrl.value ? !!trimmedUrl.value : !!file.value && !fileTooLarge.value,
 )
+// 프로젝트로 고정한 주소는 서버가 준 값이라 다시 검사하지 않는다. 최종 판정은 서버다
+const urlFormatOk = computed(
+  () => !isUrl.value || locked.value || isRepositoryUrl(trimmedUrl.value),
+)
 // projectId로 들어왔으면 프로젝트를 불러온 뒤에만 보낼 수 있다 (못 찾으면 새 프로젝트로 몰래 보내지 않는다)
 const canSubmit = computed(
   () =>
     hasSource.value &&
+    urlFormatOk.value &&
     consent.value &&
     !submitting.value &&
     !aiUsage.isBlocked('ANALYSIS') &&
     (!hasProjectQuery.value || locked.value),
+)
+
+// 버튼이 비활성인 이유 (WP-4 AC13). 요청 중이면 목록 대신 버튼 글자로 알린다
+const missing = computed(() => {
+  if (submitting.value) return []
+  const items = []
+  if (!hasSource.value) {
+    items.push(
+      fileTooLarge.value && !isUrl.value
+        ? FILE_TOO_LARGE
+        : 'ZIP 파일을 고르거나 저장소 주소를 입력하세요',
+    )
+  } else if (!urlFormatOk.value) {
+    items.push('저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)')
+  }
+  if (!consent.value) items.push('외부 AI 전송에 동의해 주세요')
+  if (aiUsage.isBlocked('ANALYSIS')) {
+    items.push('오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)')
+  }
+  if (hasProjectQuery.value && !locked.value) {
+    // 버튼이 프로젝트 때문에 꺼진 이유도 목록에 남긴다 (리뷰 반영)
+    if (projectLoading.value) items.push('프로젝트를 불러오는 중이에요')
+    else if (projectNotFound.value) items.push('프로젝트를 찾을 수 없어요')
+    else if (projectError.value) items.push('프로젝트를 불러오지 못했어요 (위에서 다시 시도)')
+  }
+  return items
+})
+const submitDescribedBy = computed(() =>
+  missing.value.length ? 'missing-list ai-remaining-analysis' : 'ai-remaining-analysis',
+)
+const submitLoadingLabel = computed(() =>
+  uploadPercent.value == null ? '요청 중…' : `올리는 중 ${uploadPercent.value}%`,
 )
 
 // 방식을 바꾸면 다른 방식의 입력값과 그 필드 오류를 비운다 (ZIP 칸은 v-if로 다시 그려져 선택이 사라진다).
@@ -156,12 +207,16 @@ async function onSubmit() {
   formError.value = ''
   fieldErrors.value = {}
   submitting.value = true
+  uploadPercent.value = null
   try {
     const payload = isUrl.value
       ? { sourceUrl: trimmedUrl.value, level: level.value, consent: true }
       : { file: file.value, level: level.value, consent: true }
     if (locked.value) payload.projectId = project.value.id
-    const { analysisId } = await createAnalysis(payload)
+    const options = isUrl.value
+      ? {}
+      : { onUploadProgress: (percent) => (uploadPercent.value = percent) }
+    const { analysisId } = await createAnalysis(payload, options)
     aiUsage.refresh()
     await router.push({ name: 'analysis-detail', params: { id: analysisId } })
   } catch (error) {
@@ -170,6 +225,7 @@ async function onSubmit() {
     if (['ANALYSIS_429', 'LLM_001'].includes(errorCode(error))) aiUsage.refresh()
   } finally {
     submitting.value = false
+    uploadPercent.value = null
   }
 }
 
@@ -275,8 +331,7 @@ const choiceClass =
           입력하세요.
         </small>
         <small class="text-sm font-normal text-text-muted">
-          하루 5회 · 지원 스택 Java/Spring/MyBatis/JavaScript/Vue · 저장소 아카이브 30MB 이하 · 큰
-          저장소는 중요한 파일 30개를 골라 설명합니다
+          하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명합니다
         </small>
       </label>
 
@@ -294,10 +349,28 @@ const choiceClass =
           {{ fileError }}
         </small>
         <small v-else class="text-sm font-normal text-text-muted">
-          하루 5회 · 지원 스택 Java/Spring/MyBatis/JavaScript/Vue · ZIP 10MB 이하 · 큰 프로젝트는
-          중요한 파일 30개를 골라 설명합니다
+          하루 5회 · ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명합니다
         </small>
       </label>
+
+      <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
+        <div class="flex flex-col gap-2 text-sm">
+          <p class="m-0">구조와 실행 흐름까지 봐요</p>
+          <ul class="m-0 flex flex-col gap-1 ps-5">
+            <li v-for="stack in STRUCTURE_STACKS" :key="stack.name">
+              {{ stack.name }} <span class="text-text-muted">{{ stack.files.join(' ') }}</span>
+            </li>
+          </ul>
+          <p class="m-0">
+            설명·요약만 해요 <span class="text-text-muted">{{ SUMMARY_ONLY.join(' ') }}</span>
+          </p>
+          <p class="m-0 text-text-muted">{{ UNREAD_NOTE }}</p>
+          <p class="m-0 text-text-muted">
+            ZIP {{ MAX_ZIP_MB }}MB 이하 · 주소는 {{ REPO_HOSTS.join('·') }} 공개 저장소.
+            {{ PRIVATE_REPO_NOTE }}
+          </p>
+        </div>
+      </BaseDisclosure>
 
       <fieldset class="flex flex-col gap-2">
         <legend class="mb-2 font-semibold">설명 수준</legend>
@@ -346,10 +419,19 @@ const choiceClass =
           type="submit"
           :disabled="!canSubmit"
           :loading="submitting"
-          aria-describedby="ai-remaining-analysis"
+          :loading-label="submitLoadingLabel"
+          :aria-describedby="submitDescribedBy"
         >
-          {{ submitting ? '요청 중…' : '분석 요청' }}
+          분석 요청
         </BaseButton>
+        <ul
+          v-if="missing.length"
+          id="missing-list"
+          class="m-0 flex flex-col gap-1 ps-5 text-sm text-text-muted"
+          data-section="missing"
+        >
+          <li v-for="item in missing" :key="item">{{ item }}</li>
+        </ul>
         <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
       </div>
     </form>

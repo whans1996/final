@@ -789,7 +789,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "DONE",
             "type" : "string"
           },
@@ -1006,8 +1006,8 @@
             "type" : "integer"
           },
           "errorCode" : {
-            "description" : "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
-            "enum" : [ "ANALYSIS_004", "ANALYSIS_400", "ANALYSIS_413", "ANALYSIS_415", "ANALYSIS_500", "ANALYSIS_502", "ANALYSIS_503", "LLM_502", "LLM_503" ],
+            "description" : "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
+            "enum" : [ "ANALYSIS_004", "ANALYSIS_400", "ANALYSIS_413", "ANALYSIS_415", "ANALYSIS_021", "ANALYSIS_500", "ANALYSIS_502", "ANALYSIS_503", "LLM_502", "LLM_503" ],
             "example" : "ANALYSIS_413",
             "type" : [ "string", "null" ]
           },
@@ -1033,11 +1033,25 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "queuePosition" : {
+            "description" : "QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4 AC6)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "quizStatus" : {
             "description" : "퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a)",
             "enum" : [ "GENERATING", "READY", "FAILED" ],
             "example" : "READY",
             "type" : [ "string", "null" ]
+          },
+          "recentFiles" : {
+            "description" : "설명이 저장된 선별 파일 경로, 저장 순서로 최대 30개 (WP-4 AC7 진행 기록). 기준 분석에서 재사용한 설명 포함. EXPLAINING 전·대기 중·끝난 분석은 빈 배열",
+            "items" : {
+              "example" : "src/main/java/sample/mybatis/xml/SampleXmlApplication.java",
+              "type" : "string"
+            },
+            "type" : "array"
           },
           "selectedFileCount" : {
             "description" : "선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0",
@@ -1052,7 +1066,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "FILTERING",
             "type" : "string"
           },
@@ -1063,7 +1077,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "explainedFileCount", "overviewReady", "progress", "selectedFileCount", "status", "updatedAt" ],
+        "required" : [ "analysisId", "explainedFileCount", "overviewReady", "progress", "recentFiles", "selectedFileCount", "status", "updatedAt" ],
         "type" : "object"
       },
       "AnalysisStructureResponse" : {
@@ -1165,7 +1179,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "SELECTING",
             "type" : "string"
           },
@@ -2236,9 +2250,9 @@
             "type" : "integer"
           },
           "status" : {
-            "description" : "현재 상태 (접수 직후 FETCHING)",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
-            "example" : "FETCHING",
+            "description" : "현재 상태 (접수 직후 QUEUED, WP-4 AC6)",
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "example" : "QUEUED",
             "type" : "string"
           }
         },
@@ -3311,7 +3325,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -5951,7 +5965,7 @@
           },
           "status" : {
             "description" : "진행 상태",
-            "enum" : [ "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
+            "enum" : [ "QUEUED", "FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ", "DONE", "FAILED" ],
             "example" : "DONE",
             "type" : "string"
           },
@@ -6567,6 +6581,11 @@
       "RecommendationListResponse" : {
         "description" : "맞춤 추천 목록",
         "properties" : {
+          "aiPending" : {
+            "description" : "AI 이유를 아직 만드는 중인지 (WP-4 AC1·AC2). true면 RULE 이유로 먼저 답한 것이고, 화면은 20초 뒤 한 번만 다시 불러 이유를 바꾼다. 하루 한도·실패 유예·비상 스위치로 부르지 않았으면 false",
+            "example" : false,
+            "type" : "boolean"
+          },
           "items" : {
             "description" : "추천 카드 (점수 → 찜 수 → 평점 → id 순, 최대 size개)",
             "items" : {
@@ -6575,7 +6594,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "items" ],
+        "required" : [ "aiPending", "items" ],
         "type" : "object"
       },
       "RecommendationSignals" : {
@@ -6967,6 +6986,116 @@
           }
         },
         "required" : [ "status" ],
+        "type" : "object"
+      },
+      "SampleQuizQuestion" : {
+        "description" : "샘플 퀴즈 문항",
+        "properties" : {
+          "answerIndex" : {
+            "description" : "정답 선택지 번호 (0부터)",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "choices" : {
+            "description" : "선택지 (4개)",
+            "items" : {
+              "example" : "CityMapper.findByState",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "conceptId" : {
+            "description" : "연결된 개념 카드 ID. 카드가 지워졌으면 null",
+            "example" : 31,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "explanation" : {
+            "description" : "해설",
+            "example" : "MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "문항 ID",
+            "example" : 301,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "CityMapper.xml의 <select id=\"findByState\">는 어느 메서드와 연결되나요?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answerIndex", "choices", "id", "question" ],
+        "type" : "object"
+      },
+      "SampleQuizResponse" : {
+        "description" : "샘플 퀴즈 (정답 포함, 화면에서 채점)",
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "questions" : {
+            "description" : "문항 (id 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/SampleQuizQuestion"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "analysisId", "questions" ],
+        "type" : "object"
+      },
+      "SampleResponse" : {
+        "description" : "샘플 체험 분석",
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "conceptCount" : {
+            "description" : "연결된 개념 카드 수",
+            "example" : 9,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fileCount" : {
+            "description" : "선별 파일 수",
+            "example" : 24,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "설명 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "BEGINNER",
+            "type" : "string"
+          },
+          "projectName" : {
+            "description" : "프로젝트 이름",
+            "example" : "spring-boot-starter",
+            "type" : "string"
+          },
+          "quizQuestionCount" : {
+            "description" : "퀴즈 문항 수 (퀴즈가 없으면 0)",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "description" : "분석 제목",
+            "example" : "spring-boot-starter (MyBatis 샘플)",
+            "type" : "string"
+          }
+        },
+        "required" : [ "analysisId", "conceptCount", "fileCount", "level", "projectName", "quizQuestionCount", "title" ],
         "type" : "object"
       },
       "ShareLevelRequest" : {
@@ -10364,6 +10493,65 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/cancel" : {
+      "post" : {
+        "description" : "진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). FAILED·ANALYSIS_021이 되고 파이프라인은 다음 단계 경계나 저장 시점에서 멈춘다. EXPLAINING 전(진행률 40 미만)에 취소하면 하루 한도에 세지 않는다.",
+        "operationId" : "cancel_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisStatusResponse"
+                }
+              }
+            },
+            "description" : "취소함. 상태 응답과 같은 모양"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "이미 끝난(DONE·FAILED) 분석 (ANALYSIS_020)"
+          }
+        },
+        "summary" : "분석 취소",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/changes" : {
       "get" : {
         "description" : "내 DONE 분석을 같은 프로젝트·같은 수준의 이전 분석(기준)과 비교한 결과. 새·바뀐 파일, 지워진 경로, 이어받은 설명 수, 이번 버전에서 새로 연결된 개념 카드를 준다. 기준이 없으면 base는 null이고 목록은 비어 있다.",
@@ -12737,7 +12925,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -12974,7 +13162,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -14101,7 +14289,7 @@
     "/api/jobs" : {
       "get" : {
         "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "content" : {
@@ -14175,7 +14363,7 @@
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -14250,7 +14438,7 @@
     "/api/notifications" : {
       "get" : {
         "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다. unread=true면 안 읽은 알림만, total도 안 읽은 수다 (WP-13b AC15).",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -15229,7 +15417,7 @@
     "/api/projects" : {
       "get" : {
         "description" : "삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -15464,7 +15652,7 @@
     "/api/public-analyses" : {
       "get" : {
         "description" : "공개로 바꾼 완료(DONE) 분석을 최신순으로 페이지 조회한다. 삭제한 분석과 탈퇴한 회원의 분석, 비밀 링크로만 볼 수 있는 비공개 분석은 나오지 않는다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "이 회원의 공개 분석만. 탈퇴했거나 없는 회원이면 빈 목록",
           "example" : 7,
@@ -16304,6 +16492,70 @@
         },
         "summary" : "복습 평가 미리보기",
         "tags" : [ "복습 계획" ]
+      }
+    },
+    "/api/samples" : {
+      "get" : {
+        "description" : "설정 app.samples.analysis-ids(SAMPLE_ANALYSIS_IDS)의 분석 중 공개·완료·미삭제·주인 활동 중인 것을 설정 순서로 준다. 설정이 비었으면 빈 배열. 비회원·회원 모두 같다.",
+        "operationId" : "list_9",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SampleResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          }
+        },
+        "security" : [ ],
+        "summary" : "샘플 목록",
+        "tags" : [ "샘플 체험" ]
+      }
+    },
+    "/api/samples/{analysisId}/quiz" : {
+      "get" : {
+        "description" : "샘플 분석의 퀴즈를 정답·해설과 함께 준다 (화면에서 채점, 서버에 아무것도 저장하지 않음). 일반 공개 분석의 퀴즈는 이 API로 받을 수 없다.",
+        "operationId" : "quiz",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "analysisId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SampleQuizResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "샘플 목록에 없음, 비공개·미완료·삭제·주인 탈퇴, 퀴즈 READY 아님 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "샘플 퀴즈",
+        "tags" : [ "샘플 체험" ]
       }
     },
     "/api/share-links/current" : {
@@ -19208,6 +19460,9 @@
   }, {
     "description" : "분석한 코드로 만든 객관식 퀴즈 조회, 다시 만들기, 풀이 제출·채점, 풀이 기록, 오답 노트",
     "name" : "퀴즈"
+  }, {
+    "description" : "비회원이 가입 전에 미리 만든 분석으로 설명 → 개념 카드 → 퀴즈를 체험한다 (WP-4 B3·P1)",
+    "name" : "샘플 체험"
   }, {
     "description" : "퀴즈 오답·내 코드·찜한 분야·수준으로 고른 맞춤 개념 카드와 AI 추천 이유",
     "name" : "추천"

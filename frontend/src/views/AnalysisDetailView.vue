@@ -17,12 +17,17 @@
 // 404면 "볼 수 없는 분석이에요"와 로그인 버튼을 보인다. 남·비회원에게는 선별 밖 파일 목록을 숨긴다 (서버가 빈 목록을 준다, AC3).
 // DONE이면 개요·파일·흐름 탭 위에 설명 수준 전환(LevelSwitcher)을 둔다. 지금 수준은 ?level=에 두고(원래 수준이면 뺀다),
 // 볼 수 없는 수준(작업 없음·만든 것 없이 끝남)이면 원래 수준으로 보인다. 화면을 떠나면 수준 폴링을 멈춘다 (WP-6 AC13·AC14).
+// 진행 중에는 대기 순번(QUEUED), 읽은 파일 기록, 알림 받기·분석 취소를 보이고, 탭 제목에 진행률을 넣는다. 알림을 켰으면 숨긴 탭에서도
+// 10초마다 확인해 끝나면 알린다 (WP-4 AC8·AC10·AC11·AC12).
+// ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { shareTokenOf } from '@/api/shareToken'
 import { usePolling } from '@/composables/usePolling'
+import { usePageTitle } from '@/composables/usePageTitle'
+import { useCompletionNotice } from '@/composables/useCompletionNotice'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isInProgress } from '@/utils/analysisStatus'
 import { layerLabel, sortByLayer } from '@/utils/layers'
@@ -32,6 +37,10 @@ import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysis
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
 import AnalysisProgressSteps from '@/components/analysis/AnalysisProgressSteps.vue'
+import AnalysisProgressLog from '@/components/analysis/AnalysisProgressLog.vue'
+import AnalysisProgressControls from '@/components/analysis/AnalysisProgressControls.vue'
+import SampleTourBand from '@/components/analysis/SampleTourBand.vue'
+import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
@@ -50,6 +59,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import { LEVELS } from '@/utils/authValidation'
 
 const POLL_INTERVAL_MS = 2000
+// 알림을 켰을 때 숨긴 탭에서 확인하는 간격 (WP-4 AC12)
+const HIDDEN_POLL_INTERVAL_MS = 10000
 const TABS = [
   { name: 'overview', label: '개요' },
   { name: 'changes', label: '바뀐 부분' },
@@ -95,6 +106,25 @@ const title = computed(() => {
   if (!analysis.value) return '분석 결과'
   return analysis.value.title ?? analysis.value.projectName ?? '제목 없는 분석'
 })
+// 진행 화면의 탭 제목 (WP-4 AC11). 진행 중이던 화면이 끝나면 ✓·✕를 붙이고, 처음부터 DONE이면 제목만
+const sawProgress = ref(false)
+const cancelled = computed(() => isFailed.value && status.value?.errorCode === 'ANALYSIS_021')
+const notice = useCompletionNotice()
+usePageTitle(() => {
+  const s = status.value
+  if (!s || readOnce.value || !analysis.value) return null
+  if (s.status === 'DONE') return sawProgress.value ? `✓ 분석 완료 · ${title.value}` : title.value
+  if (s.status === 'FAILED') return `✕ 분석 실패 · ${title.value}`
+  if (s.status === 'QUEUED') return `대기 중 · ${title.value}`
+  return `[${s.progress}%] 분석 중 · ${title.value}`
+})
+// QUEUED의 "앞에 n개" (queuePosition은 내 순번, WP-4 AC8)
+const queueAhead = computed(() =>
+  status.value?.status === 'QUEUED' && status.value.queuePosition != null
+    ? Math.max(0, status.value.queuePosition - 1)
+    : null,
+)
+
 // 관리 영역은 상세를 불러온 뒤의 상태 변화(진행 중 → DONE·FAILED)를 따라야 하므로 폴링한 상태를 덮어쓴다
 const manageDetail = computed(() =>
   analysis.value && status.value ? { ...analysis.value, status: status.value.status } : null,
@@ -118,11 +148,13 @@ const unselectedCount = computed(() => {
   if (!a || a.indexedFileCount == null) return null
   return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
 })
+// 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
+const sampleMode = computed(() => route.query.sample === '1')
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
 const tabs = computed(() =>
-  TABS.filter((t) => mine.value || !OWNER_TABS.includes(t.name)).filter(
-    (t) => t.name !== 'changes' || analysis.value?.baseVersionNumber != null,
-  ),
+  TABS.filter(
+    (t) => mine.value || !OWNER_TABS.includes(t.name) || (sampleMode.value && t.name === 'quiz'),
+  ).filter((t) => t.name !== 'changes' || analysis.value?.baseVersionNumber != null),
 )
 const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
@@ -326,8 +358,11 @@ async function poll(id, isCurrent) {
   try {
     const result = await fetchAnalysisStatus(id)
     if (!isCurrent()) return false
+    const wasInProgress = status.value != null && isInProgress(status.value.status)
     status.value = result
     loadError.value = ''
+    if (isInProgress(result.status)) sawProgress.value = true
+    else if (wasInProgress) notifyFinished(result)
     if (detailStage !== 'finished' && detailStage !== stageOf(result)) loadDetail()
     return isInProgress(result.status)
   } catch (error) {
@@ -344,9 +379,23 @@ async function poll(id, isCurrent) {
   }
 }
 
+function notifyFinished(result) {
+  const done = result.status === 'DONE'
+  notice.notify(done ? '분석이 끝났어요' : '분석이 실패했어요', title.value)
+}
+
+// 취소 API가 준 상태(FAILED·ANALYSIS_021)로 바로 바꾼다. 취소는 내가 한 것이라 알리지 않는다 (WP-4 AC10)
+function onCancelled(result) {
+  polling.stop()
+  status.value = { ...status.value, ...result }
+  detailStage = null
+  loadDetail()
+}
+
 let currentId = null
 const polling = usePolling((isCurrent) => poll(currentId, isCurrent), {
   interval: POLL_INTERVAL_MS,
+  hiddenInterval: () => (notice.enabled.value ? HIDDEN_POLL_INTERVAL_MS : 0),
 })
 
 watch(
@@ -363,6 +412,7 @@ watch(
     detailLoading.value = false
     detailError.value = ''
     rerunError.value = ''
+    sawProgress.value = false
     notFound.value = false
     loadError.value = ''
     loading.value = true
@@ -533,6 +583,7 @@ watch(
           >
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
+          <SampleTourBand v-if="sampleMode" :tab="activeTab" :guest="guest" @select="selectTab" />
           <LevelSwitcher
             v-if="levelsReady && LEVEL_TABS.includes(activeTab)"
             :model-value="displayLevel"
@@ -621,6 +672,11 @@ watch(
               v-else-if="activeTab === 'interview' && mine"
               :analysis-id="analysis.id"
             />
+            <SampleQuiz
+              v-else-if="activeTab === 'quiz' && sampleMode"
+              :analysis-id="analysis.id"
+              :guest="guest"
+            />
             <AnalysisQuizTab
               v-else-if="mine"
               :analysis-id="analysis.id"
@@ -643,7 +699,8 @@ watch(
           class="flex flex-col items-start gap-3"
           data-message="failed"
         >
-          <p class="text-danger">{{ status.errorMessage }}</p>
+          <p v-if="cancelled" class="font-semibold" data-message="cancelled">분석을 취소했어요</p>
+          <p v-else class="text-danger">{{ status.errorMessage }}</p>
           <template v-if="mine && analysis.sourceType === 'URL'">
             <BaseButton
               variant="secondary"
@@ -680,11 +737,31 @@ watch(
             다시 요청하기
           </BaseButton>
         </div>
-        <p v-else class="text-text-muted">
-          {{ status.progress }}% · 화면을 닫아도 분석은 계속됩니다. 내 분석에서 다시 볼 수 있습니다.
-        </p>
+        <template v-else>
+          <p v-if="status.status === 'QUEUED'" class="m-0 font-semibold" data-message="queued">
+            대기 중<template v-if="queueAhead != null">
+              · {{ queueAhead > 0 ? `앞에 ${queueAhead}개` : '곧 시작해요' }}</template
+            >
+          </p>
+          <p class="m-0 text-text-muted">
+            {{ status.progress }}% · 화면을 닫아도 분석은 계속됩니다. 내 분석에서 다시 볼 수
+            있습니다.
+          </p>
+          <AnalysisProgressControls
+            :analysis-id="status.analysisId"
+            :notify-permission="notice.permission.value"
+            :notify-enabled="notice.enabled.value"
+            @enable-notify="notice.enable()"
+            @cancelled="onCancelled"
+            @refresh="polling.start()"
+          />
+        </template>
 
         <AnalysisProgressSteps :status="status" />
+        <AnalysisProgressLog
+          v-if="!isFailed && status.status !== 'QUEUED'"
+          :files="status.recentFiles ?? []"
+        />
 
         <!-- 개요가 저장되면 끝나기 전에 요약·레이어 구조를 먼저 보여 준다 (F-28a AC9) -->
         <section

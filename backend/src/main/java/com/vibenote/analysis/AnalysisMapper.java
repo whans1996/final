@@ -223,13 +223,28 @@ public interface AnalysisMapper {
 
     void updateOverview(@Param("id") long id, @Param("overview") AnalysisOverview overview);
 
+    /** 실행기를 기다리는 미삭제 분석 중 id가 이것보다 작은 것의 수 (WP-4 AC6 대기 순번 = 이 값 + 1). */
+    int countQueuedBefore(long id);
+
+    /** 설명이 저장된 선별 파일 경로, 저장 순서(explained_at, id)로 최대 30개 (WP-4 AC7 진행 기록). */
+    List<String> findRecentExplainedPaths(long analysisId);
+
+    /** 주인의 진행 중 미삭제 분석을 FAILED·취소 사유로 바꾼다 (WP-4 AC9, progress는 그대로). 바꾼 행 수. */
+    int cancel(
+            @Param("id") long id,
+            @Param("userId") long userId,
+            @Param("errorCode") String errorCode,
+            @Param("errorMessage") String errorMessage,
+            @Param("now") LocalDateTime now);
+
     void updateFileExplanation(
             @Param("analysisId") long analysisId,
             @Param("fileId") long fileId,
             @Param("role") String role,
             @Param("summary") String summary,
             @Param("whyThisWay") String whyThisWay,
-            @Param("commonMisconception") String commonMisconception);
+            @Param("commonMisconception") String commonMisconception,
+            @Param("now") LocalDateTime now);
 
     /**
      * 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만

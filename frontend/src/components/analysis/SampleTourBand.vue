@@ -1,0 +1,48 @@
+<script setup>
+// 샘플 둘러보기 띠 (WP-4 AC16·AC17). 1 설명 → 2 개념 카드 → 3 퀴즈를 StepRail로 보이고, 단계를 고르면 그 탭으로 간다.
+// 끝 버튼: 비회원은 가입, 회원은 분석 요청. "다른 샘플 보기"는 /samples
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+import StepRail from '@/components/common/StepRail.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+
+const SAMPLE_STEPS = [
+  { key: 'overview', label: '1 설명' },
+  { key: 'concepts', label: '2 개념 카드' },
+  { key: 'quiz', label: '3 퀴즈' },
+]
+
+const props = defineProps({
+  /** 지금 탭 이름 (overview·concepts·quiz, 그 밖의 탭이면 띠는 1단계로 보인다) */
+  tab: { type: String, required: true },
+  guest: { type: Boolean, default: true },
+})
+const emit = defineEmits(['select'])
+
+const step = computed({
+  get: () => (SAMPLE_STEPS.some((s) => s.key === props.tab) ? props.tab : 'overview'),
+  set: (key) => emit('select', key),
+})
+</script>
+
+<template>
+  <div
+    class="flex flex-col gap-3 border-y border-border py-3 sm:flex-row sm:items-center sm:justify-between"
+    data-section="sample-tour"
+  >
+    <!-- 옆에 버튼이 오는 넓은 화면에서 선로가 글자 폭으로 줄어 "2 개념…"으로 잘리지 않게 남는 폭을 다 쓴다 (화면 점검) -->
+    <StepRail v-model="step" :steps="SAMPLE_STEPS" label="샘플 둘러보기 단계" class="sm:flex-1" />
+    <div class="flex flex-wrap items-center gap-3">
+      <RouterLink :to="{ name: 'samples' }" class="text-sm" data-action="other-samples">
+        다른 샘플 보기
+      </RouterLink>
+      <BaseButton
+        :to="guest ? { name: 'signup' } : { name: 'analysis-new' }"
+        size="sm"
+        data-action="sample-cta"
+      >
+        {{ guest ? '가입하고 내 코드로 분석하기' : '내 코드로 분석하기' }}
+      </BaseButton>
+    </div>
+  </div>
+</template>

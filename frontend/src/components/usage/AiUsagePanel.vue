@@ -9,6 +9,8 @@ const NAMES = {
   INTERVIEW_FEEDBACK: '면접 피드백',
   FILE_EXPLANATION: '파일 설명',
   WRONG_EXPLANATION: '오답 해설',
+  // WP-4 AC3 추천 이유 LLM 호출 (한도를 넘으면 규칙 이유로 답하고 막지 않는다)
+  RECOMMENDATION: '추천 이유',
 }
 
 const usage = useAiUsageStore()

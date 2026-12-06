@@ -186,8 +186,52 @@ public class AnalysisService {
 
     /** 볼 수 있는 분석의 상태 (F-19)와 단계 표시용 개수 (F-28a AC7). 볼 수 없으면 ANALYSIS_404. */
     public AnalysisStatusResponse getStatus(long userId, long analysisId) {
-        Analysis analysis = checkViewable(userId, analysisId);
-        return AnalysisStatusResponse.from(analysis, analysisMapper.findStatusCounts(analysisId));
+        return statusOf(checkViewable(userId, analysisId));
+    }
+
+    /**
+     * 상태 응답. 대기 중이면 순번(WP-4 AC6), 진행 중이면 설명이 저장된 파일 경로(AC7)를 붙인다. 끝난 분석은 진행 기록을 읽지 않는다 (2초 폴링 비용).
+     */
+    private AnalysisStatusResponse statusOf(Analysis analysis) {
+        long id = analysis.getId();
+        AnalysisStatus status = analysis.getStatus();
+        Integer queuePosition =
+                status == AnalysisStatus.QUEUED ? analysisMapper.countQueuedBefore(id) + 1 : null;
+        boolean inProgress = status != AnalysisStatus.DONE && status != AnalysisStatus.FAILED;
+        List<String> recentFiles =
+                inProgress && status != AnalysisStatus.QUEUED
+                        ? analysisMapper.findRecentExplainedPaths(id)
+                        : List.of();
+        return AnalysisStatusResponse.from(
+                analysis, analysisMapper.findStatusCounts(id), queuePosition, recentFiles);
+    }
+
+    /**
+     * 진행 중인 내 분석을 취소한다 (WP-4 AC9). FAILED·{@code ANALYSIS_021}로 바꾸면 파이프라인은 다음 단계 경계나 저장 시점에서 멈추고(진행
+     * 중일 때만 쓰는 조건부 갱신) 그 뒤 결과를 저장하지 않는다. 하루 한도는 EXPLAINING 전이면 세지 않는다 ({@code
+     * countRequestedSince}).
+     */
+    @Transactional
+    public AnalysisStatusResponse cancel(long userId, long analysisId) {
+        Analysis analysis =
+                analysisMapper
+                        .findOwned(analysisId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        int changed =
+                analysisMapper.cancel(
+                        analysisId,
+                        userId,
+                        ErrorCode.ANALYSIS_021.name(),
+                        ErrorCode.ANALYSIS_021.message(),
+                        now());
+        if (changed != 1) {
+            throw new BusinessException(ErrorCode.ANALYSIS_020);
+        }
+        tempFiles.delete(analysisId);
+        return statusOf(
+                analysisMapper
+                        .findOwned(analysis.getId(), userId)
+                        .orElseThrow(() -> new IllegalStateException("취소한 분석 없음")));
     }
 
     /**
@@ -370,15 +414,24 @@ public class AnalysisService {
         return versionCompareService.findBaseLinks(analysisId);
     }
 
-    /** 개요 저장 (EXPLAINING, F-06). LLM 호출과 분리한 짧은 트랜잭션. */
+    /** 개요 저장 (EXPLAINING, F-06). LLM 호출과 분리한 짧은 트랜잭션. 그사이 취소·중단·삭제됐으면 저장하지 않는다 (WP-4 AC9). */
     @Transactional
     public void saveOverview(long analysisId, AnalysisOverview overview) {
-        analysisMapper.updateOverview(analysisId, overview);
+        if (lockInProgress(analysisId)) {
+            analysisMapper.updateOverview(analysisId, overview);
+        }
     }
 
-    /** 파일 묶음 하나의 역할·설명 저장 (EXPLAINING, F-06). */
+    /**
+     * 파일 묶음 하나의 역할·설명 저장 (EXPLAINING, F-06). 저장 시각은 진행 기록 순서다 (WP-4 AC7). 그사이 취소·중단·삭제됐으면 저장하지 않는다
+     * (AC9).
+     */
     @Transactional
     public void saveFileExplanations(long analysisId, List<FileExplanation> explanations) {
+        if (!lockInProgress(analysisId)) {
+            return;
+        }
+        LocalDateTime now = now();
         for (FileExplanation e : explanations) {
             analysisMapper.updateFileExplanation(
                     analysisId,
@@ -386,7 +439,8 @@ public class AnalysisService {
                     e.role(),
                     e.summary(),
                     e.whyThisWay(),
-                    e.commonMisconception());
+                    e.commonMisconception(),
+                    now);
         }
     }
 

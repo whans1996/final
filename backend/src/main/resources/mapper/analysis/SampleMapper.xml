@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.analysis.sample.SampleMapper">
+
+    <!-- WP-4 AC14·AC15: 공개·DONE·미삭제·주인 ACTIVE -->
+    <sql id="showable">
+        a.deleted_at IS NULL AND a.is_public = TRUE AND a.status = 'DONE'
+        AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE')
+    </sql>
+
+    <select id="findSamples" resultType="com.vibenote.analysis.sample.SampleSummary">
+        SELECT a.id AS analysis_id, a.title, a.project_name, a.level,
+               (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS file_count,
+               (SELECT COUNT(*) FROM analysis_concepts c WHERE c.analysis_id = a.id) AS concept_count,
+               (SELECT COUNT(*) FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id
+                WHERE q.analysis_id = a.id) AS quiz_question_count
+        FROM analyses a
+        WHERE a.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+          AND <include refid="showable"/>
+    </select>
+
+    <resultMap id="sampleQuestion" type="com.vibenote.analysis.sample.SampleQuestion">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="question" javaType="string"/>
+            <arg column="choices" javaType="[Ljava.lang.String;"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="answer_index" javaType="_int"/>
+            <arg column="explanation" javaType="string"/>
+            <arg column="concept_id" javaType="java.lang.Long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findQuizQuestions" resultMap="sampleQuestion">
+        SELECT qq.id, qq.question, qq.choices, qq.answer_index, qq.explanation, qq.concept_id
+        FROM analyses a
+        JOIN quizzes q ON q.analysis_id = a.id
+        JOIN quiz_questions qq ON qq.quiz_id = q.id
+        WHERE a.id = #{analysisId} AND a.quiz_status = 'READY' AND <include refid="showable"/>
+        ORDER BY qq.id
+    </select>
+</mapper>

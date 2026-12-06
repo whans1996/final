@@ -10,16 +10,27 @@ const UPLOAD_TIMEOUT_MS = 60000
  * multipart로 `file` 또는 `sourceUrl` 파트 하나와 `level`·`consent` 파트를 보낸다. file이 있으면 file을,
  * 없으면 sourceUrl을 보낸다. level을 생략하면 서버가 내 프로필 수준을 쓴다.
  * projectId가 있으면 그 프로젝트의 새 버전으로 분석한다 (P-1a AC1·AC4·AC5, 잘못되면 400 COMMON_400·404 PROJECT_404).
+ * onUploadProgress(percent 0~100)를 주면 올리는 동안 부른다 (WP-4 AC10). 접수 직후 status는 QUEUED (WP-4 AC6).
  * @returns {Promise<{ analysisId: number, status: string, projectId: number }>} 202
  */
-export function createAnalysis({ file, sourceUrl, level, consent, projectId }) {
+export function createAnalysis(
+  { file, sourceUrl, level, consent, projectId },
+  { onUploadProgress } = {},
+) {
   const form = new FormData()
   if (file) form.append('file', file)
   else form.append('sourceUrl', sourceUrl)
   if (level) form.append('level', level)
   form.append('consent', String(consent))
   if (projectId != null) form.append('projectId', String(projectId))
-  return http.post('/analyses', form, { timeout: UPLOAD_TIMEOUT_MS }).then((res) => res.data)
+  const config = { timeout: UPLOAD_TIMEOUT_MS }
+  if (onUploadProgress) {
+    config.onUploadProgress = (event) => {
+      if (event.total)
+        onUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+    }
+  }
+  return http.post('/analyses', form, config).then((res) => res.data)
 }
 
 /** 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */
@@ -31,10 +42,19 @@ export function fetchAnalyses({ page, size }, { signal } = {}) {
  * 진행 상태. 없거나 볼 수 없는 분석이면 404 ANALYSIS_404.
  * sourceUrl은 URL 분석의 저장소 주소이고 ZIP 분석이면 null이다 (FAILED 화면의 "저장소 보기", F-19 AC12).
  * overviewReady·selectedFileCount·explainedFileCount는 진행 단계 표시용이다 (F-28a AC7, 개수는 상세의 fileCount·explainedFileCount와 같은 정의).
- * @returns {Promise<{ analysisId: number, status: string, progress: number, errorCode: string|null, errorMessage: string|null, sourceUrl: string|null, updatedAt: string, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, overviewReady: boolean, selectedFileCount: number, explainedFileCount: number }>}
+ * queuePosition은 QUEUED일 때 대기 순번(아니면 null), recentFiles는 설명이 저장된 파일 경로(저장 순, 최대 30개)다 (WP-4 AC6·AC7).
+ * @returns {Promise<{ analysisId: number, status: string, progress: number, errorCode: string|null, errorMessage: string|null, sourceUrl: string|null, updatedAt: string, quizStatus: 'GENERATING'|'READY'|'FAILED'|null, overviewReady: boolean, selectedFileCount: number, explainedFileCount: number, queuePosition: number|null, recentFiles: string[] }>}
  */
 export function fetchAnalysisStatus(id) {
   return http.get(`/analyses/${id}/status`).then((res) => res.data)
+}
+
+/**
+ * 진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). 200과 상태 응답(status FAILED, errorCode ANALYSIS_021)을 준다.
+ * 이미 끝났으면 409 ANALYSIS_020, 남의 것·없음이면 404 ANALYSIS_404.
+ */
+export function cancelAnalysis(id) {
+  return http.post(`/analyses/${id}/cancel`).then((res) => res.data)
 }
 
 // 결과 조회 (F-06, docs/specs/F-06-overview-explanation.md 3절). 내 분석과 공개·완료된 남의 분석을 볼 수 있고 (F-19),

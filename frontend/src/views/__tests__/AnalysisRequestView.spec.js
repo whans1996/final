@@ -133,11 +133,14 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     await wrapper.find('input[name="consent"]').setValue(true)
     await submitForm(wrapper)
 
-    expect(analysesApi.createAnalysis).toHaveBeenCalledWith({
-      file,
-      level: 'BEGINNER',
-      consent: true,
-    })
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      {
+        file,
+        level: 'BEGINNER',
+        consent: true,
+      },
+      expect.any(Object),
+    )
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/analyses/42'))
   })
 
@@ -263,11 +266,14 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
     await wrapper.find('input[name="consent"]').setValue(true)
     await submitForm(wrapper)
 
-    expect(analysesApi.createAnalysis).toHaveBeenCalledWith({
-      sourceUrl: REPO,
-      level: 'SENIOR',
-      consent: true,
-    })
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      {
+        sourceUrl: REPO,
+        level: 'SENIOR',
+        consent: true,
+      },
+      expect.any(Object),
+    )
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/analyses/57'))
   })
 
@@ -287,10 +293,10 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
   })
 
+  // 형식이 맞아도 서버가 거부할 수 있다 (WP-4 AC13부터 /tree/… 같은 형식 위반은 화면에서 먼저 막는다)
   it('AC13 400의 details.sourceUrl을 주소 칸 아래에 보여 준다', async () => {
     const { wrapper } = await mountRequest()
-    const message =
-      '저장소 주소만 입력하세요. 브랜치·파일 경로(/tree/…, /blob/…)는 지원하지 않습니다.'
+    const message = '저장소 주소 형식이 올바르지 않습니다. 예: https://github.com/owner/repo'
     analysesApi.createAnalysis.mockRejectedValue(
       apiError(400, {
         code: 'COMMON_400',
@@ -300,7 +306,7 @@ describe('AnalysisRequestView 저장소 주소 (F-05b AC13)', () => {
     )
 
     await chooseSource(wrapper, 'URL')
-    await wrapper.find('input[name="sourceUrl"]').setValue(`${REPO}/tree/dev`)
+    await wrapper.find('input[name="sourceUrl"]').setValue(REPO)
     await wrapper.find('input[name="consent"]').setValue(true)
     await submitForm(wrapper)
 
@@ -361,12 +367,15 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
     await wrapper.find('input[name="consent"]').setChecked(true)
     await submitForm(wrapper)
 
-    expect(analysesApi.createAnalysis).toHaveBeenCalledWith({
-      sourceUrl: 'https://github.com/octo/todo-app',
-      level: 'SENIOR',
-      consent: true,
-      projectId: 12,
-    })
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      {
+        sourceUrl: 'https://github.com/octo/todo-app',
+        level: 'SENIOR',
+        consent: true,
+        projectId: 12,
+      },
+      expect.any(Object),
+    )
     expect(router.currentRoute.value.fullPath).toBe('/analyses/128')
   })
 
@@ -389,12 +398,15 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
     await wrapper.find('input[name="consent"]').setChecked(true)
     await submitForm(wrapper)
 
-    expect(analysesApi.createAnalysis).toHaveBeenCalledWith({
-      file,
-      level: 'JUNIOR',
-      consent: true,
-      projectId: 13,
-    })
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      {
+        file,
+        level: 'JUNIOR',
+        consent: true,
+        projectId: 13,
+      },
+      expect.any(Object),
+    )
   })
 
   it('AC15 프로젝트를 찾을 수 없으면 안내를 보여 주고 요청 버튼을 막는다', async () => {
@@ -407,6 +419,25 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
 
     expect(wrapper.find('[data-section="project"]').text()).toContain('프로젝트를 찾을 수 없어요')
     expect(submitButton(wrapper).attributes()).toHaveProperty('disabled')
+  })
+
+  it('AC13 프로젝트를 못 찾거나 못 불러오면 소스·동의를 채워도 빠진 것 목록에 이유를 쓴다 (리뷰 반영)', async () => {
+    projectsApi.fetchProject.mockRejectedValue(
+      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없습니다.' }),
+    )
+    const { wrapper } = await mountWithProject(99)
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setChecked(true)
+    expect(submitButton(wrapper).attributes()).toHaveProperty('disabled')
+    expect(wrapper.find('[data-section="missing"]').text()).toContain('프로젝트를 찾을 수 없어요')
+
+    projectsApi.fetchProject.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '오류' }),
+    )
+    const second = (await mountWithProject(98)).wrapper
+    await chooseFile(second, zipFile())
+    await second.find('input[name="consent"]').setChecked(true)
+    expect(second.find('[data-section="missing"]').text()).toContain('프로젝트를 불러오지 못했어요')
   })
 
   it('AC15 projectId 없이 다시 들어오면 고정을 풀고 처음 상태로 돌아간다', async () => {
@@ -632,7 +663,9 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
     const { wrapper } = await mountRequest()
     const note = wrapper.find('[data-remaining="ANALYSIS"]')
     expect(note.attributes('role')).toBe('status')
-    expect(submitButton(wrapper).attributes('aria-describedby')).toBe(note.attributes('id'))
+    expect(submitButton(wrapper).attributes('aria-describedby').split(' ')).toContain(
+      note.attributes('id'),
+    )
   })
 
   it('AC11 사용량을 못 불러오면 남은 횟수 줄만 비우고 제출은 막지 않는다', async () => {
@@ -644,5 +677,98 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
 
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe('')
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+})
+
+describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP-4 AC10·AC13)', () => {
+  const REPO = 'https://github.com/octo/todo-app'
+  const missing = (wrapper) => wrapper.findAll('[data-section="missing"] li').map((li) => li.text())
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('AC13 버튼이 비활성이면 빠진 것만 목록으로 보이고 버튼이 그 목록을 가리키며, 다 채우면 사라진다', async () => {
+    const { wrapper } = await mountRequest()
+
+    expect(missing(wrapper)).toEqual([
+      'ZIP 파일을 고르거나 저장소 주소를 입력하세요',
+      '외부 AI 전송에 동의해 주세요',
+    ])
+    expect(submitButton(wrapper).attributes('aria-describedby').split(' ')).toContain(
+      'missing-list',
+    )
+    expect(wrapper.find('#missing-list').exists()).toBe(true)
+
+    await chooseFile(wrapper, zipFile())
+    expect(missing(wrapper)).toEqual(['외부 AI 전송에 동의해 주세요'])
+    await wrapper.find('input[name="consent"]').setValue(true)
+    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(submitButton(wrapper).attributes('aria-describedby')).toBe('ai-remaining-analysis')
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('AC13 저장소 주소 형식이 아니면 버튼을 막고 형식 안내를 보인다 (BE RepositoryUrl과 같은 규칙)', async () => {
+    const { wrapper } = await mountRequest()
+    await wrapper.find('input[name="source"][value="URL"]').setValue(true)
+    await flushPromises()
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    await wrapper.find('input[name="sourceUrl"]').setValue(`${REPO}/tree/dev`)
+    expect(missing(wrapper)).toEqual([
+      '저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)',
+    ])
+    expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
+
+    await wrapper.find('input[name="sourceUrl"]').setValue(REPO)
+    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
+  })
+
+  it('AC13 오늘 분석 횟수를 다 썼으면 그 이유를 목록에 보인다', async () => {
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ analysis: 0 }))
+    const { wrapper } = await mountRequest()
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+
+    expect(missing(wrapper)).toEqual(['오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)'])
+  })
+
+  it('AC10 ZIP을 올리는 동안 버튼 글자에 진행률을 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    let report
+    let resolve
+    analysesApi.createAnalysis.mockImplementation((_, { onUploadProgress }) => {
+      report = onUploadProgress
+      return new Promise((r) => (resolve = r))
+    })
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+
+    expect(submitButton(wrapper).text()).toContain('요청 중…')
+    report(45)
+    await flushPromises()
+    expect(submitButton(wrapper).text()).toContain('올리는 중 45%')
+    expect(wrapper.find('[data-section="missing"]').exists()).toBe(false)
+    resolve({ analysisId: 7, status: 'QUEUED', projectId: 1 })
+    await flushPromises()
+  })
+
+  it('AC13 "분석할 수 있는 코드"를 펼치면 공통 supportedStacks 값을 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    const section = wrapper.find('[data-section="supported-stacks"]')
+    await section.find('button').trigger('click')
+    await flushPromises()
+
+    const text = wrapper.find('[data-section="supported-stacks"]').text()
+    expect(text).toContain('Java · Spring Boot')
+    expect(text).toContain('MyBatis XML 매퍼')
+    expect(text).toContain('build.gradle')
+    expect(text).toContain('그 밖의 언어(Python·Go 등)는 아직 읽지 않아요.')
+    expect(text).toContain('ZIP 10MB 이하')
+    expect(text).toContain('github.com·gitlab.com')
+    expect(text).toContain('비공개 저장소는 주소로 받을 수 없어요')
   })
 })

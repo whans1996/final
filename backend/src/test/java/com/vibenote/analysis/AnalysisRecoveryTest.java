@@ -26,6 +26,7 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         Map<String, Long> ids = new LinkedHashMap<>();
         for (String status :
                 List.of(
+                        "QUEUED",
                         "FETCHING",
                         "FILTERING",
                         "SELECTING",
@@ -51,7 +52,14 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         recovery.recover();
 
         for (String status :
-                List.of("FETCHING", "FILTERING", "SELECTING", "EXPLAINING", "EXTRACTING", "QUIZ")) {
+                List.of(
+                        "QUEUED",
+                        "FETCHING",
+                        "FILTERING",
+                        "SELECTING",
+                        "EXPLAINING",
+                        "EXTRACTING",
+                        "QUIZ")) {
             Map<String, Object> row = analysisRow(ids.get(status));
             assertThat(row.get("status")).as(status).isEqualTo("FAILED");
             assertThat(row.get("error_code")).as(status).isEqualTo("ANALYSIS_500");

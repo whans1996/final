@@ -37,12 +37,13 @@ describe('api/recommendations (F-16)', () => {
     expect(calls[0].params).toEqual({ size: 3 })
   })
 
-  it('AC6 LLM 폴백·재시도 예산(2회 × (GMS 60초 + Ollama 120초))보다 길게 기다려 RULE 응답을 받는다', async () => {
-    const calls = capture({ items: [] })
+  it('WP-4 AC5 서버 마감(25초)보다 길고 35초 이하로 기다린다 (360초 대기를 없앴다)', async () => {
+    const calls = capture({ items: [], aiPending: false })
 
     await fetchRecommendations()
 
-    // 기본 15초에 끊으면 LLM 장애 때 서버가 200 + RULE로 답하기 전에 화면이 에러가 된다 (PR #62 Codex)
-    expect(calls[0].timeout).toBeGreaterThan(2 * (60_000 + 120_000))
+    // 서버는 마감이 지나면 규칙 이유와 aiPending으로 먼저 답한다 (WP-4 AC1). 기본 15초에 끊으면 그 응답 대신 에러가 된다
+    expect(calls[0].timeout).toBeGreaterThan(25_000)
+    expect(calls[0].timeout).toBeLessThanOrEqual(35_000)
   })
 })

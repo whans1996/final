@@ -83,7 +83,7 @@ class AnalysisRerunApiTest extends AnalysisTestSupport {
         String body =
                 rerun(userId, id)
                         .andExpect(status().isAccepted())
-                        .andExpect(jsonPath("$.status").value("FETCHING"))
+                        .andExpect(jsonPath("$.status").value("QUEUED"))
                         .andReturn()
                         .getResponse()
                         .getContentAsString();
@@ -98,7 +98,7 @@ class AnalysisRerunApiTest extends AnalysisTestSupport {
         assertThat(row.get("level")).isEqualTo("JUNIOR");
         assertThat(row.get("title")).isEqualTo("내 제목");
         assertThat(row.get("memo")).isEqualTo("메모");
-        assertThat(row.get("status")).isEqualTo("FETCHING");
+        assertThat(row.get("status")).isEqualTo("QUEUED");
         assertThat(row.get("progress")).isEqualTo(0);
         assertThat(row.get("is_public")).isEqualTo(false);
         assertThat(row.get("error_code")).isNull();

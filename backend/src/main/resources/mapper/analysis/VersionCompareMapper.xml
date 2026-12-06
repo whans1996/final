@@ -71,7 +71,7 @@
                             AND b.content_hash = f.content_hash
         SET f.role = b.role, f.summary = b.summary,
             f.why_this_way = b.why_this_way, f.common_misconception = b.common_misconception,
-            f.explanation_reused = TRUE
+            f.explanation_reused = TRUE, f.explained_at = NOW()
         WHERE f.analysis_id = #{analysisId} AND f.selected = TRUE AND f.change_type = 'UNCHANGED'
           AND b.selected = TRUE AND b.summary IS NOT NULL
     </update>
