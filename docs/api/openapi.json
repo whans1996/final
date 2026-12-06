@@ -1632,6 +1632,56 @@
         "required" : [ "analysisId", "analysisTitle", "contextNote", "fileId", "filePath", "lineHint" ],
         "type" : "object"
       },
+      "ConceptCheckChoiceResponse" : {
+        "description" : "확인 문항 보기",
+        "properties" : {
+          "conceptId" : {
+            "description" : "이 보기 카드 ID. 묻는 카드의 ID와 같으면 정답",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "이 보기 카드 이름 (가리지 않음. 화면은 답하기 전에 숨긴다)",
+            "example" : "Base64 인코딩",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "이 보기 카드의 요약. 이 카드와 묻는 카드의 이름을 ○○로 가린다",
+            "example" : "○○는 바이너리 데이터를 64개 문자로 바꾸는 방식이다.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conceptId", "name", "text" ],
+        "type" : "object"
+      },
+      "ConceptCheckResponse" : {
+        "description" : "카드 확인 문항",
+        "properties" : {
+          "choices" : {
+            "description" : "보기 1~4개 (정답 1개 포함). 같은 분류 공개 카드에서 고르고 모자라면 다른 분류로 채운다. 고르기·순서는 (카드, 오늘 날짜 KST)마다 같다",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptCheckChoiceResponse"
+            },
+            "maxItems" : 4,
+            "minItems" : 1,
+            "type" : "array"
+          },
+          "conceptId" : {
+            "description" : "묻는 카드 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "다음 중 'Base64 인코딩'을 설명한 것은?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "choices", "conceptId", "question" ],
+        "type" : "object"
+      },
       "ConceptDetailResponse" : {
         "description" : "개념 카드 상세",
         "properties" : {
@@ -1674,6 +1724,12 @@
             "example" : 57,
             "format" : "int64",
             "type" : "integer"
+          },
+          "learningStatus" : {
+            "description" : "내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null",
+            "enum" : [ "WRONG", "PLANNED", "LEARNED", "READ" ],
+            "example" : "PLANNED",
+            "type" : [ "string", "null" ]
           },
           "levels" : {
             "description" : "수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1)",
@@ -1731,7 +1787,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {
@@ -1783,6 +1839,38 @@
           }
         },
         "required" : [ "code", "level", "name", "subClass" ],
+        "type" : "object"
+      },
+      "ConceptNoteRequest" : {
+        "description" : "카드 메모 저장 요청",
+        "properties" : {
+          "content" : {
+            "description" : "메모 (앞뒤 공백을 뺀 뒤 1~2,000자, 나만 봄)",
+            "example" : "Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "content" ],
+        "type" : "object"
+      },
+      "ConceptNoteResponse" : {
+        "description" : "카드 메모",
+        "properties" : {
+          "content" : {
+            "description" : "메모 내용. 없으면 null",
+            "example" : "Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.",
+            "type" : [ "string", "null" ]
+          },
+          "updatedAt" : {
+            "description" : "마지막으로 고친 시각 (Asia/Seoul). 없으면 null",
+            "example" : "2026-12-07T14:03:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "content", "updatedAt" ],
         "type" : "object"
       },
       "ConceptRatingResponse" : {
@@ -1910,11 +1998,22 @@
             "example" : "JUNIOR",
             "type" : "string"
           },
+          "hasNote" : {
+            "description" : "내 메모가 있는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null",
+            "example" : false,
+            "type" : [ "boolean", "null" ]
+          },
           "id" : {
             "description" : "카드 ID",
             "example" : 12,
             "format" : "int64",
             "type" : "integer"
+          },
+          "learningStatus" : {
+            "description" : "내 학습 상태 (WP-13a G4. WRONG 오답 있음 → PLANNED 복습 예정 → LEARNED 학습함 → READ 읽음 순으로 먼저 맞는 것). 처음이거나 비회원이면 null. 카드 목록 밖 API는 null",
+            "enum" : [ "WRONG", "PLANNED", "LEARNED", "READ" ],
+            "example" : "PLANNED",
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "description" : "개념 이름",
@@ -1931,9 +2030,14 @@
             "example" : 12,
             "format" : "int32",
             "type" : "integer"
+          },
+          "wished" : {
+            "description" : "내가 찜했는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
           }
         },
-        "required" : [ "avgRating", "category", "difficulty", "id", "name", "summary", "wishCount" ],
+        "required" : [ "avgRating", "category", "difficulty", "hasNote", "id", "learningStatus", "name", "summary", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptWishResponse" : {
@@ -5040,6 +5144,37 @@
         },
         "type" : "object"
       },
+      "PageResponsePublicAnalysisItemResponse" : {
+        "description" : "페이지 응답",
+        "properties" : {
+          "items" : {
+            "description" : "현재 페이지 항목",
+            "items" : {
+              "$ref" : "#/components/schemas/PublicAnalysisItemResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "페이지 크기",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "전체 항목 수",
+            "example" : 134,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "ParticipationResponse" : {
         "description" : "챌린지 참여 상태",
         "properties" : {
@@ -5636,6 +5771,82 @@
           }
         },
         "required" : [ "createdAt", "id", "number" ],
+        "type" : "object"
+      },
+      "PublicAnalysisItemResponse" : {
+        "description" : "공개 분석 목록 항목",
+        "properties" : {
+          "conceptCount" : {
+            "description" : "개념 카드 수",
+            "example" : 9,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "createdAt" : {
+            "description" : "분석 요청 시각 (Asia/Seoul)",
+            "example" : "2026-12-05T21:10:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "분석 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "설명 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "JUNIOR",
+            "type" : "string"
+          },
+          "owner" : {
+            "$ref" : "#/components/schemas/PublicAnalysisOwnerResponse",
+            "description" : "주인"
+          },
+          "projectName" : {
+            "description" : "프로젝트 이름",
+            "example" : "spring-boot-realworld",
+            "type" : "string"
+          },
+          "summary" : {
+            "description" : "개요 요약 앞 140자 (넘으면 잘라 … 를 붙인다). 개요가 없으면 null",
+            "example" : "RealWorld 명세를 따르는 블로그 플랫폼 백엔드로…",
+            "type" : [ "string", "null" ]
+          },
+          "techStack" : {
+            "description" : "개요 기술 스택 앞 3개. 없으면 빈 배열",
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 3,
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "제목 (비었으면 프로젝트 이름)",
+            "example" : "RealWorld 블로그 백엔드",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conceptCount", "createdAt", "id", "level", "owner", "projectName", "summary", "techStack", "title" ],
+        "type" : "object"
+      },
+      "PublicAnalysisOwnerResponse" : {
+        "description" : "공개 분석 주인",
+        "properties" : {
+          "id" : {
+            "description" : "회원 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nickname" : {
+            "description" : "닉네임",
+            "example" : "vibecoder",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "nickname" ],
         "type" : "object"
       },
       "QuizAnswerRequest" : {
@@ -8148,7 +8359,7 @@
     "/api/admin/challenges/{id}" : {
       "delete" : {
         "description" : "언제든 실제로 지운다. 참여 기록도 함께 지워지고 대표 이미지 파일도 지운다.",
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "description" : "챌린지 ID",
           "example" : 7,
@@ -8586,7 +8797,7 @@
     "/api/admin/concepts/{id}" : {
       "delete" : {
         "description" : "검수 대기(DRAFT) 카드와 그 분석 연결을 지운다. 공개 이력이 있는 카드의 찜·리뷰가 사라지지 않게 공개·숨김 카드는 지울 수 없다 (숨김을 쓴다).",
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "description" : "카드 ID",
           "example" : 91,
@@ -9259,7 +9470,7 @@
     "/api/analyses/{id}" : {
       "delete" : {
         "description" : "끝난(DONE·FAILED) 내 분석을 지운다. 파일·실행 흐름·개념 연결은 지우고 퀴즈 풀이 기록과 일일 한도 집계는 남긴다.",
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -11794,7 +12005,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -12031,7 +12242,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -12098,6 +12309,32 @@
             "type" : "string"
           }
         }, {
+          "description" : "내 학습 상태로 거르기 (WP-13a G4). NONE은 상태가 없는(처음) 카드. 비로그인이면 무시한다",
+          "example" : "WRONG",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "description" : "내 학습 상태로 거르기 (WP-13a G4). NONE은 상태가 없는(처음) 카드. 비로그인이면 무시한다",
+            "enum" : [ "WRONG", "PLANNED", "LEARNED", "READ", "NONE" ],
+            "example" : "WRONG",
+            "pattern" : "WRONG|PLANNED|LEARNED|READ|NONE",
+            "type" : "string"
+          }
+        }, {
+          "description" : "범위 (WP-13a I8). MINE은 찜했거나 메모가 있거나 학습 상태가 있는 내 카드만. 기본 ALL, 비로그인이면 무시한다",
+          "example" : "MINE",
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "description" : "범위 (WP-13a I8). MINE은 찜했거나 메모가 있거나 학습 상태가 있는 내 카드만. 기본 ALL, 비로그인이면 무시한다",
+            "enum" : [ "ALL", "MINE" ],
+            "example" : "MINE",
+            "pattern" : "ALL|MINE",
+            "type" : "string"
+          }
+        }, {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
           "in" : "query",
@@ -12151,6 +12388,210 @@
         },
         "security" : [ ],
         "summary" : "개념 카드 목록·검색",
+        "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/concepts/{conceptId}/check" : {
+      "get" : {
+        "description" : "카드 요약으로 만든 4지선다. 보기는 같은 분류 공개 카드 요약(모자라면 다른 분류)이고 각 보기 글의 카드 이름은 ○○로 가린다. 같은 날 같은 카드는 같은 문항이다. LLM을 부르지 않고 아무것도 저장하지 않는다.",
+        "operationId" : "get_1",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConceptCheckResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "카드 확인 문항",
+        "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/concepts/{conceptId}/note" : {
+      "delete" : {
+        "description" : "메모가 없어도 204다.",
+        "operationId" : "delete_3",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "삭제함"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "내 카드 메모 삭제",
+        "tags" : [ "개념 카드" ]
+      },
+      "get" : {
+        "description" : "이 카드에 남긴 내 메모. 없으면 content·updatedAt이 null이다.",
+        "operationId" : "get",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConceptNoteResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "내 카드 메모",
+        "tags" : [ "개념 카드" ]
+      },
+      "put" : {
+        "description" : "없으면 만들고 있으면 바꾼다. 앞뒤 공백을 뺀 1~2,000자. 메모는 나만 본다.",
+        "operationId" : "save",
+        "parameters" : [ {
+          "description" : "카드 ID",
+          "example" : 57,
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConceptNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ConceptNoteResponse"
+                }
+              }
+            },
+            "description" : "저장한 메모"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내용이 비었거나 2,000자 초과 (COMMON_400, details.content)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 카드이거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "내 카드 메모 저장",
         "tags" : [ "개념 카드" ]
       }
     },
@@ -12928,7 +13369,7 @@
     "/api/jobs" : {
       "get" : {
         "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "content" : {
@@ -13002,7 +13443,7 @@
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -13077,7 +13518,7 @@
     "/api/notifications" : {
       "get" : {
         "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -13908,7 +14349,7 @@
     "/api/projects" : {
       "get" : {
         "description" : "삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -14137,6 +14578,92 @@
           }
         },
         "summary" : "새 커밋 배지",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/public-analyses" : {
+      "get" : {
+        "description" : "공개로 바꾼 완료(DONE) 분석을 최신순으로 페이지 조회한다. 삭제한 분석과 탈퇴한 회원의 분석, 비밀 링크로만 볼 수 있는 비공개 분석은 나오지 않는다. 비로그인도 쓸 수 있다.",
+        "operationId" : "list_9",
+        "parameters" : [ {
+          "description" : "이 회원의 공개 분석만. 탈퇴했거나 없는 회원이면 빈 목록",
+          "example" : 7,
+          "in" : "query",
+          "name" : "userId",
+          "required" : false,
+          "schema" : {
+            "description" : "이 회원의 공개 분석만. 탈퇴했거나 없는 회원이면 빈 목록",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "제목·프로젝트 이름 부분 일치 (trim 후 50자 이하, 대소문자 무시)",
+          "example" : "블로그",
+          "in" : "query",
+          "name" : "keyword",
+          "required" : false,
+          "schema" : {
+            "description" : "제목·프로젝트 이름 부분 일치 (trim 후 50자 이하, 대소문자 무시)",
+            "example" : "블로그",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "페이지 번호 (1부터)",
+          "example" : 1,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "페이지 크기 (최대 100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "description" : "페이지 크기 (최대 100)",
+            "example" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePublicAnalysisItemResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "검색어 50자 초과, 페이지 값 오류 (COMMON_400)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "공개 분석 목록",
         "tags" : [ "분석" ]
       }
     },

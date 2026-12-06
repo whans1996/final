@@ -7,11 +7,11 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * 카드 목록 검색 조건 {@code ?keyword=&category=&difficulty=&sort=&ncsUnit=} (F-09, K-2a). 페이지는 {@code
- * PageQuery}로 따로 받는다.
+ * 카드 목록 검색 조건 {@code ?keyword=&category=&difficulty=&sort=&ncsUnit=&status=&scope=} (F-09, K-2a,
+ * WP-13a). 페이지는 {@code PageQuery}로 따로 받는다.
  *
- * <p>difficulty·sort는 허용되지 않은 값도 {@code details}에 필드별로 알려 주려고 문자열로 받는다 (enum이면 변환 실패가 필드 없이 400이
- * 된다). keyword는 검증 전에 trim하고, 비면 조건 없음(null)으로 둔다.
+ * <p>difficulty·sort·status·scope는 허용되지 않은 값도 {@code details}에 필드별로 알려 주려고 문자열로 받는다 (enum이면 변환 실패가
+ * 필드 없이 400이 된다). keyword는 검증 전에 trim하고, 비면 조건 없음(null)으로 둔다.
  */
 @Schema(description = "개념 카드 검색 조건")
 public record ConceptSearchRequest(
@@ -46,7 +46,23 @@ public record ConceptSearchRequest(
                 String sort,
         @Schema(description = "NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록", example = "2001020211_23v6")
                 @Size(max = 20, message = "능력단위 코드는 20자 이하여야 합니다.")
-                String ncsUnit) {
+                String ncsUnit,
+        @Schema(
+                        description = "내 학습 상태로 거르기 (WP-13a G4). NONE은 상태가 없는(처음) 카드. 비로그인이면 무시한다",
+                        allowableValues = {"WRONG", "PLANNED", "LEARNED", "READ", "NONE"},
+                        example = "WRONG")
+                @Pattern(
+                        regexp = "WRONG|PLANNED|LEARNED|READ|NONE",
+                        message = "학습 상태는 WRONG, PLANNED, LEARNED, READ, NONE 중 하나여야 합니다.")
+                String status,
+        @Schema(
+                        description =
+                                "범위 (WP-13a I8). MINE은 찜했거나 메모가 있거나 학습 상태가 있는 내 카드만. 기본 ALL, 비로그인이면"
+                                        + " 무시한다",
+                        allowableValues = {"ALL", "MINE"},
+                        example = "MINE")
+                @Pattern(regexp = "ALL|MINE", message = "범위는 ALL, MINE 중 하나여야 합니다.")
+                String scope) {
 
     public ConceptSearchRequest {
         keyword = blankToNull(keyword);
@@ -54,12 +70,19 @@ public record ConceptSearchRequest(
         difficulty = blankToNull(difficulty);
         sort = blankToNull(sort);
         ncsUnit = blankToNull(ncsUnit);
+        status = blankToNull(status);
+        scope = blankToNull(scope);
     }
 
     private static String blankToNull(String value) {
         if (value == null) return null;
         String trimmed = value.strip();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    /** 내 카드만 볼지 (WP-13a AC8). 비로그인은 호출자가 무시한다. */
+    public boolean mine() {
+        return "MINE".equals(scope);
     }
 
     public Level difficultyValue() {

@@ -1,11 +1,15 @@
 <script setup>
 // SC-10 개념 카드 상세 (F-10 AC9~AC13, F-11 리뷰 절 AC13~AC18, F-12 찜 버튼 AC12~AC14, F-17 AC18 글쓰기 버튼). 공개 화면. 로그인하면 응답의 appearances(내 코드 등장 위치)가 채워진다.
+// WP-13a: 제목 옆 학습 상태 배지(AC4), 본문 뒤 확인 문항 절(AC14), 회원만 내 메모 절(AC9).
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcept } from '@/api/concepts'
 import { errorCode, errorMessage } from '@/api/http'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
+import ConceptCheckQuiz from '@/components/concept/ConceptCheckQuiz.vue'
+import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
+import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
@@ -165,6 +169,7 @@ onScopeDispose(() => disposeEsc?.())
       <header class="mt-4 grid gap-2">
         <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 class="m-0 [overflow-wrap:anywhere]">{{ concept.name }}</h1>
+          <LearningStatusBadge :status="concept.learningStatus ?? null" />
           <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <WishButton
               :concept-id="concept.id"
@@ -226,6 +231,18 @@ onScopeDispose(() => disposeEsc?.())
           <RouterLink to="/licenses">참고 문서와 라이선스</RouterLink>에 있습니다.
         </p>
       </section>
+
+      <!-- 본문 뒤 확인 문항 (WP-13a AC14). 카드가 바뀌면 처음 상태로 다시 부른다 -->
+      <ConceptCheckQuiz
+        :key="`check-${concept.id}`"
+        :concept-id="concept.id"
+        :summary="concept.summary"
+      />
+      <ConceptNoteSection
+        v-if="auth.isLoggedIn"
+        :key="`note-${concept.id}`"
+        :concept-id="concept.id"
+      />
 
       <section v-if="concept.ncsUnits?.length" :class="SECTION" data-section="ncs">
         <h2 :class="SECTION_TITLE">NCS 능력단위</h2>

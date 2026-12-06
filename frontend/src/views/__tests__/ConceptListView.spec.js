@@ -109,6 +109,8 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
       difficulty: 'JUNIOR',
       sort: 'LATEST',
       ncsUnit: '',
+      status: '', // WP-13a: 회원만 쓰는 조건
+      scope: '',
       page: 2,
       size: 20,
     })
@@ -129,6 +131,8 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
       difficulty: '',
       sort: 'POPULAR',
       ncsUnit: '',
+      status: '', // WP-13a: 회원만 쓰는 조건
+      scope: '',
       page: 1,
       size: 20,
     })
@@ -458,5 +462,126 @@ describe('ConceptListView 비로그인 LEVEL_FIRST 주소 (K-2a reviewer)', () =
     )
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('다시 불러온 카드')
+  })
+})
+
+describe('ConceptListView (WP-13a AC4·AC10 학습 상태·내 카드)', () => {
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  async function mountAs(path, { loggedIn = true } = {}) {
+    const mounted = await mountAt(ConceptListView, path, loggedIn ? { beforeNavigate: login } : {})
+    await flushPromises()
+    return mounted
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    ncsApi.fetchNcsUnits.mockResolvedValue([])
+    conceptsApi.fetchConcepts.mockResolvedValue(
+      page([
+        concept({ id: 1, learningStatus: 'WRONG', wished: true, hasNote: false }),
+        concept({ id: 2, learningStatus: null, wished: false, hasNote: true }),
+      ]),
+    )
+  })
+
+  it('WP-13a AC4 행 이름 옆에 상태 배지가 있고 null이면 배지가 없다', async () => {
+    const { wrapper } = await mountAs('/concepts')
+
+    const first = wrapper.find('[data-concept-id="1"]')
+    expect(first.find('[data-field="learning-status"]').text()).toBe('오답 있음')
+    expect(
+      wrapper.find('[data-concept-id="2"]').find('[data-field="learning-status"]').exists(),
+    ).toBe(false)
+  })
+
+  it('WP-13a AC4 상태 칩으로 거르면 ?status=로 1페이지부터 다시 부르고 쿼리가 정본이다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?category=java&page=3')
+
+    const chips = wrapper.findAll('[data-status-chip]').map((c) => c.text())
+    expect(chips).toEqual(['전체', '오답 있음', '복습 예정', '학습함', '읽음', '처음'])
+    expect(wrapper.find('[data-status-chip="ALL"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.find('[data-status-chip="LEARNED"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ category: 'java', status: 'LEARNED' })
+    expect(lastCall()).toMatchObject({ category: 'java', status: 'LEARNED', page: 1 })
+    expect(wrapper.find('[data-status-chip="LEARNED"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('WP-13a AC4 쿼리의 status로 시작하고(새로고침) 모르는 값은 보내지 않는다', async () => {
+    await mountAs('/concepts?status=NONE')
+    expect(lastCall().status).toBe('NONE')
+
+    await mountAs('/concepts?status=DONE')
+    expect(lastCall().status).toBe('')
+  })
+
+  it('WP-13a AC4 거른 결과가 없으면 안내와 필터 초기화 버튼', async () => {
+    conceptsApi.fetchConcepts.mockResolvedValue(page([]))
+    const { wrapper, router } = await mountAs('/concepts?status=READ')
+
+    expect(wrapper.text()).toContain('이 상태의 카드가 없어요')
+    await wrapper.find('[data-action="reset-filters"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
+  it('WP-13a AC4·AC10 비회원에게는 칩과 탭이 없고 쿼리의 status·scope를 보내지 않는다', async () => {
+    const { wrapper } = await mountAs('/concepts?status=WRONG&scope=MINE', { loggedIn: false })
+
+    expect(wrapper.find('[data-status-chip]').exists()).toBe(false)
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(lastCall()).toMatchObject({ status: '', scope: '' })
+    expect(wrapper.findAll('[data-concept-id]')).toHaveLength(2)
+  })
+
+  it('WP-13a AC10 "내 카드" 탭으로 바꾸면 ?scope=MINE으로 부르고 행마다 찜·메모 표시가 있다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?status=WRONG')
+
+    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
+    expect(tabs).toEqual(['전체', '내 카드'])
+    expect(wrapper.find('[data-mark]').exists()).toBe(false)
+
+    await router.push({ query: { status: 'WRONG', scope: 'MINE' } })
+    await flushPromises()
+
+    expect(lastCall()).toMatchObject({ status: 'WRONG', scope: 'MINE' })
+    expect(wrapper.find('[data-scope="MINE"]').attributes('data-state')).toBe('active')
+    const first = wrapper.find('[data-concept-id="1"]')
+    expect(first.find('[data-mark="wished"]').text()).toContain('찜한 카드')
+    expect(first.find('[data-mark="note"]').exists()).toBe(false)
+    expect(wrapper.find('[data-concept-id="2"] [data-mark="note"]').text()).toContain('메모 있음')
+    // 상태 칩은 내 카드에서도 그대로 쓴다
+    expect(wrapper.find('[data-status-chip="WRONG"]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('WP-13a AC10 탭을 누르면 쿼리 scope가 바뀐다', async () => {
+    const { wrapper, router } = await mountAs('/concepts?page=2')
+
+    const mine = wrapper.find('[data-scope="MINE"]')
+    await mine.trigger('mousedown', { button: 0 })
+    await mine.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ scope: 'MINE' })
+  })
+
+  it('WP-13a AC10 내 카드가 없으면 안내와 "전체 카드 보기" 버튼', async () => {
+    conceptsApi.fetchConcepts.mockResolvedValue(page([]))
+    const { wrapper, router } = await mountAs('/concepts?scope=MINE')
+
+    expect(wrapper.text()).toContain(
+      '아직 내 카드가 없어요. 카드를 찜하거나 메모를 남기면 여기에 모여요',
+    )
+    await wrapper.find('[data-action="show-all"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({})
   })
 })

@@ -65,38 +65,95 @@
     <!-- ── F-09~13 카드 (B) ── -->
 
     <!-- F-09 목록 조건. keyword는 Service가 ! 로 이스케이프한 값. 대소문자 무시는 collation(utf8mb4_0900_ai_ci)에 맡긴다 -->
+    <!-- WP-13a: 회원 기준 조인이 붙으므로 concepts 컬럼은 c.로 쓴다 -->
     <sql id="publishedSearchWhere">
-        WHERE status = 'PUBLISHED'
-        <if test="category != null">AND category = #{category}</if>
-        <if test="difficulty != null">AND difficulty = #{difficulty}</if>
+        WHERE c.status = 'PUBLISHED'
+        <if test="category != null">AND c.category = #{category}</if>
+        <if test="difficulty != null">AND c.difficulty = #{difficulty}</if>
         <!-- K-2a AC7 능력단위로 거르기 (A) -->
         <if test="ncsUnit != null">
-            AND id IN (SELECT concept_id FROM concept_ncs_units WHERE ncs_code = #{ncsUnit})
+            AND c.id IN (SELECT concept_id FROM concept_ncs_units WHERE ncs_code = #{ncsUnit})
         </if>
         <if test="keyword != null">
-            AND (name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
-                 OR summary LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+            AND (c.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR c.summary LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+        </if>
+        <if test="userId != null">
+            <choose>
+                <when test="status == 'NONE'">AND <include refid="learningStatusExpr"/> IS NULL</when>
+                <when test="status != null">AND <include refid="learningStatusExpr"/> = #{status}</when>
+            </choose>
+            <if test="mine">
+                AND (mw.concept_id IS NOT NULL OR mn.concept_id IS NOT NULL
+                     OR <include refid="learningStatusExpr"/> IS NOT NULL)
+            </if>
         </if>
     </sql>
 
-    <select id="findPublished" resultType="com.vibenote.concept.domain.Concept">
-        SELECT <include refid="summaryColumns"/>
-        FROM concepts
+    <!--
+      WP-13a G4 학습 상태. L-1c 학습함 정의(LearningMapper.conceptStates)를 고치지 않고 include로 읽고 복습 계획 TODO를 더한다.
+      우선순위: 오답 있음 → 복습 예정 → 학습함 → 읽음 (spec 2절 표). userId가 있을 때만 붙인다.
+    -->
+    <sql id="learningJoins">
+        LEFT JOIN (<include refid="com.vibenote.learning.LearningMapper.conceptStates"/>) ls
+               ON ls.concept_id = c.id
+        LEFT JOIN (SELECT DISTINCT concept_id FROM review_plans
+                   WHERE user_id = #{userId} AND status = 'TODO') lp
+               ON lp.concept_id = c.id
+    </sql>
+
+    <sql id="learningStatusExpr">
+        (CASE WHEN ls.wrong_count &gt; 0 THEN 'WRONG'
+              WHEN lp.concept_id IS NOT NULL THEN 'PLANNED'
+              WHEN ls.learned THEN 'LEARNED'
+              WHEN ls.read_only THEN 'READ' END)
+    </sql>
+
+    <!-- WP-13a I8 내 찜·내 메모 -->
+    <sql id="mineJoins">
+        LEFT JOIN concept_wishes mw ON mw.concept_id = c.id AND mw.user_id = #{userId}
+        LEFT JOIN concept_notes mn ON mn.concept_id = c.id AND mn.user_id = #{userId}
+    </sql>
+
+    <select id="findPublished" resultType="com.vibenote.concept.domain.ConceptListRow">
+        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.wish_count, c.avg_rating
+        <if test="userId != null">
+            , <include refid="learningStatusExpr"/> AS learning_status,
+            mw.concept_id IS NOT NULL AS wished, mn.concept_id IS NOT NULL AS has_note
+        </if>
+        FROM concepts c
+        <if test="userId != null">
+            <include refid="learningJoins"/>
+            <include refid="mineJoins"/>
+        </if>
         <include refid="publishedSearchWhere"/>
         <choose>
-            <when test="sort.name() == 'LATEST'">ORDER BY created_at DESC, id DESC</when>
+            <when test="sort.name() == 'LATEST'">ORDER BY c.created_at DESC, c.id DESC</when>
             <!-- K-2a AC8 내 수준 먼저 (A): 그 안은 POPULAR와 같은 순서 -->
             <when test="sort.name() == 'LEVEL_FIRST'">
-                ORDER BY (difficulty = #{viewerLevel}) DESC, wish_count DESC, avg_rating DESC, id ASC
+                ORDER BY (c.difficulty = #{viewerLevel}) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
             </when>
-            <otherwise>ORDER BY wish_count DESC, avg_rating DESC, id ASC</otherwise>
+            <otherwise>ORDER BY c.wish_count DESC, c.avg_rating DESC, c.id ASC</otherwise>
         </choose>
         LIMIT #{size} OFFSET #{offset}
     </select>
 
     <select id="countPublished" resultType="long">
-        SELECT COUNT(*) FROM concepts
+        SELECT COUNT(*) FROM concepts c
+        <!-- 개수는 학습 상태를 SELECT하지 않으므로 status·scope로 거를 때만 조인한다 (PR 리뷰: conceptStates CTE를 쓸데없이 돌리지 않게) -->
+        <if test="userId != null and (status != null or mine)">
+            <include refid="learningJoins"/>
+            <include refid="mineJoins"/>
+        </if>
         <include refid="publishedSearchWhere"/>
+    </select>
+
+    <!-- WP-13a AC3 상세의 학습 상태 (목록과 같은 규칙). 카드가 없으면 행이 없다 -->
+    <select id="findLearningStatus" resultType="com.vibenote.concept.LearningStatus">
+        SELECT <include refid="learningStatusExpr"/>
+        FROM concepts c
+        <include refid="learningJoins"/>
+        WHERE c.id = #{conceptId}
     </select>
 
     <!-- F-10 상세: 내 코드 등장 위치 -->
