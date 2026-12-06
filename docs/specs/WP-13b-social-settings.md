@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #407) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-13b (WP-13을 둘로 나눈 뒤쪽. 앞쪽 WP-13a는 DONE, PR #400) |
 | 우선순위 | T1 (트랙 B, 12-04 확장 계획) |
 | 영역 오너 | B 김준섭 |
@@ -294,9 +294,9 @@
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] CODEOWNERS 새 FE 파일
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (06 화면 설계서 SC-03·SC-19 고침 + 새 SC-37 `/notifications`·SC-38 `/people`·SC-39 `/admin/community-reports`, 03 ERD, 01 요구사항 정의서, `docs/conventions.md` 3절 `POST_005`)
-- [ ] PR CI 초록 (`Closes #394` `#369` `#401` `#402`)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] contract-checker 통과
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
+- [x] reviewer 지적 사항 반영
+- [x] 산출물 반영 (06 화면 설계서 SC-03·SC-19 고침 + 새 SC-37 `/notifications`·SC-38 `/people`·SC-39 `/admin/community-reports`, 03 ERD, 01 요구사항 정의서, `docs/conventions.md` 3절 `POST_005`)
+- [x] PR CI 초록 (`Closes #394` `#369` `#401` `#402`)
+- [x] 상태 DONE (PR 머지 후)
