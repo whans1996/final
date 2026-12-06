@@ -278,3 +278,102 @@ describe('PostComments 늦은 응답 (V-4 AC6·AC7)', () => {
     expect(wrapper.emitted('count')).toBeUndefined()
   })
 })
+
+describe('PostComments 답글 (WP-13b AC12)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.location.hash = ''
+  })
+
+  const THREAD = {
+    items: [
+      comment(1, { parentId: null }),
+      comment(2, {
+        parentId: 1,
+        replyToNickname: '스프링러버',
+        authorId: 7,
+        authorNickname: '코딩새싹',
+      }),
+      comment(3, { parentId: null }),
+    ],
+    total: 3,
+  }
+
+  it('AC12 답글을 누르면 그 묶음 끝에 "@닉네임에게 답글" 입력창이 열리고 등록하면 parentId로 보낸다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    postsApi.createComment.mockResolvedValue(comment(4))
+    const wrapper = await mountComments({ userId: 5 })
+
+    await wrapper.find('[data-comment-id="2"] [data-action="reply-comment"]').trigger('click')
+
+    const form = wrapper.find('[data-role="reply-form"]')
+    expect(form.exists()).toBe(true)
+    // 묶음(1, 2) 끝 = 2 바로 뒤, 3 앞
+    const order = wrapper
+      .findAll('[data-comment-id], [data-role="reply-form"]')
+      .map((el) => el.attributes('data-comment-id') ?? 'form')
+    expect(order).toEqual(['1', '2', 'form', '3'])
+    expect(form.find('textarea').attributes('placeholder')).toBe('@코딩새싹에게 답글')
+
+    await form.find('textarea').setValue('고마워요')
+    await form.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsApi.createComment).toHaveBeenCalledWith(42, { content: '고마워요', parentId: 2 })
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-role="reply-form"]').exists()).toBe(false)
+  })
+
+  it('AC12 답글 입력창은 취소로 닫고, 비회원에게는 답글 버튼이 없다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    const member = await mountComments({ userId: 5 })
+    await member.find('[data-comment-id="1"] [data-action="reply-comment"]').trigger('click')
+    await member.find('[data-role="reply-form"] [data-action="cancel"]').trigger('click')
+    expect(member.find('[data-role="reply-form"]').exists()).toBe(false)
+
+    const guest = await mountComments()
+    expect(guest.find('[data-action="reply-comment"]').exists()).toBe(false)
+  })
+
+  it('AC12 자리표시는 "이전 댓글 n개" 계산에서 뺀다 (total은 자리표시 제외 수)', async () => {
+    // 살아 있는 댓글 3개 중 2개(답글)만 받았고 자리표시 1개가 함께 왔다 → 안 보이는 것은 1개
+    postsApi.fetchComments.mockResolvedValue({
+      items: [
+        comment(1, { deleted: true, content: '', authorId: null, authorNickname: null }),
+        comment(2, { parentId: 1 }),
+        comment(3, { parentId: 1 }),
+      ],
+      total: 3,
+    })
+    const wrapper = await mountComments()
+
+    expect(wrapper.find('h2').text()).toBe('댓글 3')
+    expect(wrapper.find('[data-role="comments-truncated"]').text()).toBe(
+      '이전 댓글 1개는 보이지 않습니다',
+    )
+  })
+
+  it('AC12 #comment-{id}로 들어오면 그 댓글로 스크롤하고 잠깐 강조한다', async () => {
+    window.location.hash = '#comment-2'
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+
+    setActivePinia(createPinia())
+    const wrapper = mount(PostComments, {
+      props: { postId: 42 },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-comment-id="2"]').attributes('data-highlighted')).toBe('true')
+    wrapper.unmount()
+    delete Element.prototype.scrollIntoView
+  })
+})

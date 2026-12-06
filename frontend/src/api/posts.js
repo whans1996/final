@@ -72,7 +72,7 @@ export function deletePost(id) {
 // ── 댓글 (F-18, docs/specs/F-18-comments.md 3절). 목록은 로그인 없이 부를 수 있다 ──
 
 /**
- * @typedef {{ id: number, content: string, authorId: number|null, authorNickname: string, edited: boolean, createdAt: string, updatedAt: string }} PostComment
+ * @typedef {{ id: number, content: string, authorId: number|null, authorNickname: string|null, edited: boolean, createdAt: string, updatedAt: string, parentId: number|null, replyToNickname: string|null, deleted: boolean }} PostComment
  */
 
 /**
@@ -85,13 +85,14 @@ export function fetchComments(postId) {
 }
 
 /**
- * 댓글 작성 (201). 400 COMMON_400(details.content), 404 POST_404.
+ * 댓글·답글 작성 (201). parentId를 주면 답글 (WP-13b AC7, 답글에 답하면 서버가 그 최상위 아래에 붙인다).
+ * 400 COMMON_400(details.content), 404 POST_404·POST_003(답할 댓글 없음·자리표시).
  * @param {number} postId
- * @param {{ content: string }} body
+ * @param {{ content: string, parentId?: number }} body
  * @returns {Promise<PostComment>}
  */
-export function createComment(postId, { content }) {
-  return http.post(`/posts/${postId}/comments`, { content }).then((res) => res.data)
+export function createComment(postId, { content, parentId }) {
+  return http.post(`/posts/${postId}/comments`, { content, parentId }).then((res) => res.data)
 }
 
 /**

@@ -185,4 +185,39 @@ describe('CommentItem (F-18 AC11·AC13)', () => {
     )
     expect(wrapper.emitted('changed')).toBeUndefined()
   })
+
+  it('WP-13b AC12 회원에게만 "답글" 버튼이 있고 누르면 reply를 보낸다', async () => {
+    expect(mountItem().find('[data-action="reply-comment"]').exists()).toBe(false)
+
+    const wrapper = mountItem({ replyable: true })
+    await wrapper.find('[data-action="reply-comment"]').trigger('click')
+
+    expect(wrapper.emitted('reply')).toHaveLength(1)
+  })
+
+  it('WP-13b AC12 답글은 들여쓰고 "@닉네임"을 앞에 붙이며 #comment-{id}로 찾을 수 있다', () => {
+    const wrapper = mountItem({
+      comment: comment({ id: 140, parentId: 101, replyToNickname: '코딩새싹', content: '저도요' }),
+      replyable: true,
+    })
+
+    const li = wrapper.find('li')
+    expect(li.attributes('id')).toBe('comment-140')
+    expect(li.attributes('data-reply')).toBe('true')
+    expect(li.classes()).toContain('ps-6')
+    expect(wrapper.find('[data-role="reply-to"]').text()).toBe('@코딩새싹')
+    expect(wrapper.find('[data-role="comment-content"]').text()).toContain('저도요')
+  })
+
+  it('WP-13b AC12 자리표시 댓글은 "삭제된 댓글입니다"만 보이고 버튼이 없다', () => {
+    const wrapper = mountItem({
+      comment: comment({ content: '', authorId: null, authorNickname: null, deleted: true }),
+      mine: false,
+      replyable: true,
+    })
+
+    expect(wrapper.text()).toBe('삭제된 댓글입니다')
+    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.find('[data-role="comment-author"]').exists()).toBe(false)
+  })
 })
