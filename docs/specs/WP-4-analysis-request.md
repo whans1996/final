@@ -192,7 +192,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 번호는 `/implement` 때 `node scripts/next-migration.mjs`로 다시 확인한다 (12-06: develop은 V39까지, B WP-13a가 V40 예정이라 지금 예정은 PR① V41·PR② 그다음. 먼저 머지된 쪽이 번호를 가지고, 겹치면 머지 전 내 파일 이름만 `git mv`, 절대 규칙 4).
 
-- **PR①** `V41__analysis_queue_recent_files_recommend_calls.sql`
+- **PR①** `V44__analysis_queue_recent_files_recommend_calls.sql` (처음 V41로 만들었으나 B WP-13b V42·V43이 먼저 머지돼 머지 전에 이름만 V44로 바꿈, 12-06)
 
 ```sql
 ALTER TABLE analyses
@@ -335,7 +335,7 @@ app:
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-4-analysis-request` (레인 `wp4`, BE :8081·FE :5174)
-- [x] PR① Flyway V41 (번호 재확인)
+- [x] PR① Flyway V44 (V41 → B WP-13b V42·V43 머지 뒤 V44로 이름만 바꿈)
 - [x] PR① AC1~AC15 실패 테스트(red) → BE 구현(green)
 - [x] PR① AC5·AC8·AC10~AC13·AC16·AC17 FE
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 8절 Tag `샘플 체험`

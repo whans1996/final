@@ -3,7 +3,7 @@
 // 안 읽은 수는 진입 때 1회, 이후 60초마다 다시 센다 (문서가 숨겨져 있으면 건너뛰고 다시 보이면 바로 1회).
 // 목록은 열 때마다 첫 20개를 새로 부르고 "더 보기"로 이어 붙인다. Reka Popover가 Esc·바깥 클릭·포커스 되돌리기를 맡는다.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { Bell } from 'lucide-vue-next'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -185,6 +185,27 @@ const iconButton =
               더 보기
             </button>
           </AsyncState>
+        </div>
+        <!-- WP-13b AC16: 전체 목록·알림 설정으로 가는 길 -->
+        <div
+          class="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs"
+        >
+          <RouterLink
+            to="/notifications"
+            data-testid="notification-all"
+            class="font-semibold text-primary"
+            @click="open = false"
+          >
+            모든 알림 보기
+          </RouterLink>
+          <RouterLink
+            to="/me/settings#notifications"
+            data-testid="notification-settings"
+            class="text-text-muted"
+            @click="open = false"
+          >
+            알림 설정
+          </RouterLink>
         </div>
       </PopoverContent>
     </PopoverPortal>

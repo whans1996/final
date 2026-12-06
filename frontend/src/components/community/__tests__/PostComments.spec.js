@@ -278,3 +278,207 @@ describe('PostComments 늦은 응답 (V-4 AC6·AC7)', () => {
     expect(wrapper.emitted('count')).toBeUndefined()
   })
 })
+
+describe('PostComments 답글 (WP-13b AC12)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.location.hash = ''
+  })
+
+  const THREAD = {
+    items: [
+      comment(1, { parentId: null }),
+      comment(2, {
+        parentId: 1,
+        replyToNickname: '스프링러버',
+        authorId: 7,
+        authorNickname: '코딩새싹',
+      }),
+      comment(3, { parentId: null }),
+    ],
+    total: 3,
+  }
+
+  it('AC12 답글을 누르면 그 묶음 끝에 "@닉네임에게 답글" 입력창이 열리고 등록하면 parentId로 보낸다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    postsApi.createComment.mockResolvedValue(comment(4))
+    const wrapper = await mountComments({ userId: 5 })
+
+    await wrapper.find('[data-comment-id="2"] [data-action="reply-comment"]').trigger('click')
+
+    const form = wrapper.find('[data-role="reply-form"]')
+    expect(form.exists()).toBe(true)
+    // 묶음(1, 2) 끝 = 2 바로 뒤, 3 앞
+    const order = wrapper
+      .findAll('[data-comment-id], [data-role="reply-form"]')
+      .map((el) => el.attributes('data-comment-id') ?? 'form')
+    expect(order).toEqual(['1', '2', 'form', '3'])
+    expect(form.find('textarea').attributes('placeholder')).toBe('@코딩새싹에게 답글')
+
+    await form.find('textarea').setValue('고마워요')
+    await form.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsApi.createComment).toHaveBeenCalledWith(42, { content: '고마워요', parentId: 2 })
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-role="reply-form"]').exists()).toBe(false)
+  })
+
+  it('AC12 답글 입력창은 취소로 닫고, 비회원에게는 답글 버튼이 없다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    const member = await mountComments({ userId: 5 })
+    await member.find('[data-comment-id="1"] [data-action="reply-comment"]').trigger('click')
+    await member.find('[data-role="reply-form"] [data-action="cancel"]').trigger('click')
+    expect(member.find('[data-role="reply-form"]').exists()).toBe(false)
+
+    const guest = await mountComments()
+    expect(guest.find('[data-action="reply-comment"]').exists()).toBe(false)
+  })
+
+  it('AC12 자리표시는 "이전 댓글 n개" 계산에서 뺀다 (total은 자리표시 제외 수)', async () => {
+    // 살아 있는 댓글 3개 중 2개(답글)만 받았고 자리표시 1개가 함께 왔다 → 안 보이는 것은 1개
+    postsApi.fetchComments.mockResolvedValue({
+      items: [
+        comment(1, { deleted: true, content: '', authorId: null, authorNickname: null }),
+        comment(2, { parentId: 1 }),
+        comment(3, { parentId: 1 }),
+      ],
+      total: 3,
+    })
+    const wrapper = await mountComments()
+
+    expect(wrapper.find('h2').text()).toBe('댓글 3')
+    expect(wrapper.find('[data-role="comments-truncated"]').text()).toBe(
+      '이전 댓글 1개는 보이지 않습니다',
+    )
+  })
+
+  it('AC12 #comment-{id}로 들어오면 그 댓글로 스크롤하고 잠깐 강조한다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+
+    setActivePinia(createPinia())
+    const wrapper = mount(PostComments, {
+      props: { postId: 42, hash: '#comment-2' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-comment-id="2"]').attributes('data-highlighted')).toBe('true')
+    wrapper.unmount()
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('AC12 #408 같은 글에서 #comment-{id}로 바뀌면 댓글을 다시 받아 새 답글로 스크롤하고 강조한다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const withNewReply = {
+      items: [...THREAD.items.slice(0, 2), comment(4, { parentId: 1 }), THREAD.items[2]],
+      total: 4,
+    }
+    postsApi.fetchComments.mockResolvedValueOnce(THREAD).mockResolvedValueOnce(withNewReply)
+
+    setActivePinia(createPinia())
+    const wrapper = mount(PostComments, {
+      props: { postId: 42, hash: '' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ hash: '#comment-4' })
+    await flushPromises()
+
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(2)
+    expect(ids(wrapper)).toEqual([1, 2, 4, 3])
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-comment-id="4"]').attributes('data-highlighted')).toBe('true')
+    wrapper.unmount()
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('AC12 #408 다른 글의 #comment-{id}로 옮기면 그 글의 목록에서 스크롤하고 강조한다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    postsApi.fetchComments.mockImplementation(async (postId) =>
+      postId === 42 ? THREAD : { items: [comment(9, { parentId: null })], total: 1 },
+    )
+
+    setActivePinia(createPinia())
+    const wrapper = mount(PostComments, {
+      props: { postId: 42, hash: '#comment-2' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+    // 상세 화면은 글이 바뀌면 이 절을 새로 마운트하지만, 컴포넌트를 유지한 채 해시·글이 차례로 바뀌어도 맞게 동작한다 (방어)
+    await wrapper.setProps({ hash: '#comment-9' })
+    await flushPromises()
+    await wrapper.setProps({ postId: 43 })
+    await flushPromises()
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-comment-id="9"]').attributes('data-highlighted')).toBe('true')
+    wrapper.unmount()
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('AC12 #408 답글 저장 중 다른 댓글의 답글 창을 열면 이전 저장 응답이 새 창과 초안을 닫지 않는다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    const saving = deferred()
+    postsApi.createComment.mockReturnValueOnce(saving.promise)
+    const wrapper = await mountComments({ userId: 5 })
+
+    await wrapper.find('[data-comment-id="1"] [data-action="reply-comment"]').trigger('click')
+    await wrapper.find('[data-role="reply-form"] textarea').setValue('첫 답글')
+    await wrapper.find('[data-role="reply-form"] form').trigger('submit')
+
+    await wrapper.find('[data-comment-id="3"] [data-action="reply-comment"]').trigger('click')
+    await wrapper.find('[data-role="reply-form"] textarea').setValue('두 번째 초안')
+
+    saving.resolve(comment(4))
+    await flushPromises()
+
+    const form = wrapper.find('[data-role="reply-form"]')
+    expect(form.exists()).toBe(true)
+    expect(form.find('textarea').attributes('placeholder')).toBe('@스프링러버에게 답글')
+    expect(form.find('textarea').element.value).toBe('두 번째 초안')
+    // 새 창은 저장 중으로 묶이지 않는다
+    expect(form.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+    const order = wrapper
+      .findAll('[data-comment-id], [data-role="reply-form"]')
+      .map((el) => el.attributes('data-comment-id') ?? 'form')
+    expect(order).toEqual(['1', '2', '3', 'form'])
+  })
+
+  it('AC12 #408 답글 저장 중 다른 답글 창으로 옮긴 뒤 이전 답글이 실패하면 댓글 절 오류로 알린다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    const saving = deferred()
+    postsApi.createComment.mockReturnValueOnce(saving.promise)
+    const wrapper = await mountComments({ userId: 5 })
+
+    await wrapper.find('[data-comment-id="1"] [data-action="reply-comment"]').trigger('click')
+    await wrapper.find('[data-role="reply-form"] textarea').setValue('첫 답글')
+    await wrapper.find('[data-role="reply-form"] form').trigger('submit')
+    await wrapper.find('[data-comment-id="3"] [data-action="reply-comment"]').trigger('click')
+
+    saving.reject(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-role="comment-form-error"]').text()).toContain(
+      '이전 답글을 등록하지 못했어요',
+    )
+    expect(wrapper.find('[data-role="reply-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="reply-form"]').exists()).toBe(true)
+  })
+})

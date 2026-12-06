@@ -1,30 +1,26 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 16:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13a-cards-showcase
+갱신: 2026-12-06 23:09 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-408-social-ui-races
 
 ## 현재 기능
 
-**WP-13a 카드 학습·공개 분석** · spec `docs/specs/WP-13a-cards-showcase.md` **APPROVED** · 브랜치 `feature/WP-13a-cards-showcase` · AC1~AC20 끝, **PR #400** 열림, Codex ✅ 78bb4c8, CI 재실행 대기 (첫 CI: CODEOWNERS 주인 없는 `UserPublicAnalyses` → 5f47025로 고침, BE는 Maven Central 429 일시 장애)
-(EV-3는 `feature/EV-3-v3-eval`에 AC1~AC3, AC4는 12/14 동결 뒤)
+**#408 WP-13b 화면 응답 경쟁·목록 갱신 4건** · 브랜치 `feature/issue-408-social-ui-races` · **PR #409** (`Closes #408`) · FE만, API 변경 없음
 
 ## 진행
-- ✅ BE AC1~AC3·AC5~AC8·AC11~AC13·AC15~AC17 (`ConceptLearningStatusTest`·`ConceptNoteControllerTest`·`ConceptCheckControllerTest`·`ConceptCheckMaskerTest`·`ShowcaseControllerTest`)
-- ✅ FE AC4·AC9·AC10·AC14·AC18·AC19, `verify fe` 초록
-- ✅ contract-checker 불일치 0, 산출물 06·01·03 반영
-- ✅ reviewer 반드시 수정 0, 권장 3건 반영(78bb4c8: 메모 절 다시 시도, countPublished 조인, `common/mybatis/LikeEscape`)
-- ✅ AC20 ui-verifier 문제 0건 (375·1440·라이트·다크, 새 코드 BE를 8090·FE 5180에 따로 띄워 점검). 스크린샷 `screens/SC-09-wp13a.png`·`SC-10-wp13a.png`·`SC-36.png`를 06에 넣음
+- ✅ WP-13b PR #407 머지 (12/06) · #394·#369·#401·#402 닫힘
+- ✅ #408 4건 수정 (a1d5d4b) + reviewer 반드시 1건(알림 응답 순서 역전 → 종류별 요청 순번 `lastSeqOf`)·권장 2건 반영 (947ae04)
+- ✅ `verify.mjs all` 통과 · PR #409 열림 · **Codex ✅ 947ae04** (지적 없음) · CI Frontend 진행 중이었음 (`gh pr checks 409`)
 
 ## 바로 다음 할 일
-1. 사람이 GitHub에서 PR #400 머지 (상대 PR이 먼저 머지되면 `git merge origin/develop` → push → CI 초록 재확인)
-2. 머지 뒤 `/clear` → `/pickup` → WP-13b(12/07~12/09로 당김) `/spec WP-13b`. #394(WP-3 가입·설정 화면)·#401(메모 저장 중 입력 보존)·#402(/showcase 범위 밖 page 보정)를 흡수할지 spec "관련 이슈"에서 정함
+1. `gh pr checks 409` 초록 확인 → 사람이 GitHub에서 머지 (spec·로드맵 변경 없음, 완료 표시 커밋 불필요). 머지 전 상대 PR(#406)이 먼저 들어오면 `git merge origin/develop` → push → CI
+2. 머지 뒤 `/pickup`: #408 닫혔는지 확인
+3. 그다음 `feature/issue-382-…`로 #382 (U-1b 구조 탭 그래프: 노드가 적으면 과하게 확대·미니맵이 노드를 가림, `components/graph/StructureGraph.vue`)
+
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
 - push: `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())") git push`
-- BE 테스트가 이 PC에서 느리다 (`common.config.*` 포함 18분, 다른 레인 Gradle과 겹침)
-- 공통 변경: `ConceptMapper.xml`(`publishedSearchWhere` `c.` 별칭), `ConceptSummaryResponse` 필드 3개, `UserWithdrawalService`(+테스트), `FlywayMigrationTest`, `SecurityConfig`, CODEOWNERS, `UserProfileView.vue`, FE 메뉴 테스트(`App.spec`·`navItems.spec`)·`tailwindMigration.spec`·`navIcons.js` → PR에 @whans1996 멘션
-- 테스트 순서: BE는 AC마다 red 확인, 메모(AC5~AC7)와 FE는 구현과 함께 써서 red를 따로 확인하지 않음
-- 로컬 DB에 ui-verifier 테스트 계정(id 28) 남음. 공개 분석 0건이라 SC-36은 빈 상태로 찍힘(ST-1 재촬영)
-- EV-3: NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다
+- 레인 `final-v1` 작업 트리 detached로 남음 (사람 확인 대기)
+- 다음 로드맵 항목 EV-3은 12/15~ (원격 `feature/EV-3-v3-eval` 이어 감, 새 GMS 키 필요). NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다

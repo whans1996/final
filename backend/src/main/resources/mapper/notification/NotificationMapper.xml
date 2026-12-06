@@ -54,6 +54,7 @@
         FROM notifications n
         LEFT JOIN users u ON u.id = n.actor_id
         WHERE n.recipient_id = #{recipientId}
+        <if test="unreadOnly">AND n.read_at IS NULL</if>
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>

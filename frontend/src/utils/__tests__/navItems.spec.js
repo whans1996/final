@@ -30,6 +30,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '공개 분석', to: '/showcase' }, // WP-13a 쇼케이스
       { label: '피드', to: '/feed' },
       { label: '팀', to: '/teams' },
+      { label: '함께하는 사람', to: '/people' }, // WP-13b J4
       { label: '챌린지', to: '/challenges' },
       { label: '분석 요청', to: '/analyses/new' },
       { label: '내 분석', to: '/analyses' },
@@ -49,6 +50,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '공개 분석', to: '/showcase' }, // WP-13a 쇼케이스
       { label: '피드', to: '/feed' },
       { label: '팀', to: '/teams' },
+      { label: '함께하는 사람', to: '/people' }, // WP-13b J4
       { label: '챌린지', to: '/challenges' },
       { label: '분석 요청', to: '/analyses/new' },
       { label: '내 분석', to: '/analyses' },
@@ -135,7 +137,7 @@ describe('navGroups (F-29b AC1)', () => {
       ['home', ['대시보드']],
       ['code', ['분석 요청', '내 분석', '프로젝트', '샘플 체험', '면접 준비']],
       ['learn', ['복습', '오답 노트', '개념 카드']],
-      ['together', ['커뮤니티', '공개 분석', '피드', '팀', '챌린지']],
+      ['together', ['커뮤니티', '공개 분석', '피드', '팀', '함께하는 사람', '챌린지']],
     ])
     expect(groups[0].items[0]).toEqual({
       label: '대시보드',
@@ -155,6 +157,7 @@ describe('navGroups (F-29b AC1)', () => {
       'LayoutGrid',
       'Rss',
       'Users',
+      'UserSearch',
       'Trophy',
     ])
   })

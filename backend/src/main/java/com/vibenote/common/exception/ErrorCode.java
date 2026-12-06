@@ -202,6 +202,8 @@ public enum ErrorCode {
     POST_003(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."),
     /** 남의 댓글 수정·삭제 (F-18 AC9). 글 작성자여도 같고, 형식 검증(400)보다 먼저 판단한다. */
     POST_004(HttpStatus.FORBIDDEN, "본인이 쓴 댓글만 수정·삭제할 수 있습니다."),
+    /** 내 글·댓글 신고 (WP-13b AC23). */
+    POST_005(HttpStatus.BAD_REQUEST, "본인 글·댓글은 신고할 수 없습니다."),
 
     // ── TEAM (B F-20) ──
     /** 없는 팀, 내가 멤버가 아닌 팀. 남의 팀은 존재 여부를 드러내지 않는다 (F-20a AC4). */

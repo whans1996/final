@@ -38,3 +38,25 @@ export function fetchNotificationSettings() {
 export function updateNotificationSetting(type, enabled) {
   return http.put('/users/me/notification-settings', { type, enabled }).then((res) => res.data)
 }
+
+// ── 회원 검색·추천 (WP-13b J4 AC17·AC18, B. 로그인 필요) ──
+
+export const PEOPLE_PAGE_SIZE = 20
+
+/**
+ * 닉네임 검색 (같음 → 앞 일치 → 포함). 400 COMMON_400(details.q: 1~30자).
+ * @returns {Promise<{ items: { id: number, nickname: string, level: string, bio: string|null, followerCount: number, following: boolean }[], page: number, size: number, total: number }>}
+ */
+export function searchUsers(q, page = 1) {
+  return http
+    .get('/users/search', { params: { q, page, size: PEOPLE_PAGE_SIZE } })
+    .then((res) => res.data)
+}
+
+/**
+ * 추천 회원 최대 10명. reason FOLLOWED_BY_FOLLOWING(mutualCount·via) | POPULAR.
+ * @returns {Promise<{ items: object[] }>}
+ */
+export function fetchRecommendations() {
+  return http.get('/users/recommendations').then((res) => res.data)
+}
