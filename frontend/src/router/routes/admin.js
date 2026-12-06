@@ -10,6 +10,7 @@ export default [
     path: '/admin',
     component: () => import('@/layouts/AdminLayout.vue'),
     meta: {
+      title: '관리자',
       requiresAuth: true,
       requiresAdmin: true,
       nav: { label: '관리자', order: 90, show: 'admin' },
@@ -18,6 +19,7 @@ export default [
       {
         path: '',
         name: 'admin-home',
+        meta: { title: '관리자' },
         component: () => import('@/views/admin/AdminHomeView.vue'),
       },
       ...conceptAdmin,

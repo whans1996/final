@@ -11,11 +11,13 @@ import UserWishes from '@/components/concept/UserWishes.vue'
 import FollowSummary from '@/components/follow/FollowSummary.vue'
 import UserChallenges from '@/components/challenge/UserChallenges.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const auth = useAuthStore()
 
 const profile = ref(null)
+usePageTitle(() => profile.value?.nickname) // WP-12b AC14 탭 제목
 const stats = ref(null)
 const loading = ref(true)
 const notFound = ref(false)

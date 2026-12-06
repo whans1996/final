@@ -108,3 +108,17 @@ describe('StepRail 이동 (WP-12a AC4)', () => {
     expect(shapes()).toEqual(['past', 'past', 'current', 'future'])
   })
 })
+
+describe('StepRail 긴 이름 (WP-12b AC2 화면 점검)', () => {
+  it('AC2 정거장 버튼은 칸 폭을 넘지 않고(max-w-full) 긴 이름은 말줄임한다', () => {
+    const w = mountRail()
+
+    for (const station of w.findAll('[data-station]')) {
+      expect(station.classes()).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full']))
+      // 버튼의 마지막 자식이 이름이다 (앞은 정거장 모양)
+      expect([...station.element.lastElementChild.classList]).toEqual(
+        expect.arrayContaining(['max-w-full', 'truncate']),
+      )
+    }
+  })
+})

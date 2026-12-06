@@ -290,3 +290,113 @@ test('리뷰 backup.sh는 umask를 폴더보다 먼저, 임시 이름으로 쓴 
   const restore = read('deploy/restore.sh');
   assert.match(restore, /DROP DATABASE IF EXISTS vibenote/);
 });
+
+// ── WP-12b (docs/specs/WP-12b-shell.md AC17·AC30) ──
+
+/** Caddyfile에서 `<머리> {`로 시작하는 블록 본문 (중괄호 짝 맞춤). 없으면 null. */
+function caddyBlock(caddy, head) {
+  const start = caddy.indexOf(`${head} {`);
+  if (start < 0) return null;
+  let depth = 0;
+  for (let i = caddy.indexOf('{', start); i < caddy.length; i++) {
+    if (caddy[i] === '{') depth++;
+    else if (caddy[i] === '}' && --depth === 0) return caddy.slice(start, i + 1);
+  }
+  return null;
+}
+
+/** Caddy 봇 matcher의 User-Agent 정규식 (Go RE2의 (?i)는 JS 플래그로 바꾼다). */
+function botRegex(block) {
+  const m = block.match(/header_regexp \w+ User-Agent \(\?i\)(\S+)/);
+  return m ? new RegExp(m[1], 'i') : null;
+}
+
+const BOTS = [
+  'facebookexternalhit/1.1',
+  'Facebot',
+  'Twitterbot/1.0',
+  'Slackbot-LinkExpanding 1.0',
+  'Mozilla/5.0 (compatible; Discordbot/2.0)',
+  'kakaotalk-scrap/1.0',
+  'LinkedInBot/1.0',
+  'TelegramBot (like TwitterBot)',
+  'WhatsApp/2.23',
+  'Mattermost-Bot/1.1',
+  'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)',
+  'Mozilla/5.0 (compatible; Googlebot/2.1)',
+  'Mozilla/5.0 (compatible; bingbot/2.0)',
+];
+
+test('WP12b AC17 해시가 붙은 /assets/*는 파일이 있을 때만 1년 immutable, SPA 주소(index.html)는 no-cache', () => {
+  const caddy = read('deploy/Caddyfile');
+  const assets = caddyBlock(caddy, 'handle /assets/*');
+  assert.ok(assets, 'handle /assets/* 블록이 있어야 한다');
+  assert.match(assets, /@asset file/);
+  assert.match(assets, /header @asset Cache-Control "public, max-age=31536000, immutable"/);
+  assert.doesNotMatch(assets, /try_files/, '없는 조각을 index.html로 바꾸면 안 된다 (AC16 새로고침이 먹지 않음)');
+
+  const spa = caddy.slice(caddy.lastIndexOf('\thandle {'));
+  assert.match(spa, /header Cache-Control "no-cache"/);
+  assert.match(spa, /try_files \{path\} \/index\.html/);
+});
+
+test('WP12b AC30 봇 User-Agent(대소문자 무시)만 OG로 보내고 일반 브라우저는 SPA 그대로', () => {
+  const caddy = read('deploy/Caddyfile');
+  const blocks = ['@ogAnalysis', '@ogUser', '@ogSite'].map((name) => caddyBlock(caddy, name));
+  blocks.forEach((b, i) => assert.ok(b, `${['@ogAnalysis', '@ogUser', '@ogSite'][i]} matcher가 있어야 한다`));
+  const regexes = blocks.map(botRegex);
+  assert.ok(regexes.every(Boolean), '세 matcher 모두 header_regexp User-Agent (?i)… 이어야 한다');
+  assert.ok(regexes.every((r) => r.source === regexes[0].source), '세 matcher의 봇 목록이 같아야 한다');
+
+  for (const ua of BOTS) {
+    assert.ok(regexes[0].test(ua), `봇으로 잡아야 한다: ${ua}`);
+    assert.ok(regexes[0].test(ua.toUpperCase()), `대소문자 무시: ${ua}`);
+  }
+  for (const ua of [
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0 Safari/537.36',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
+  ]) {
+    assert.ok(!regexes[0].test(ua), `일반 브라우저는 봇이 아니다: ${ua}`);
+  }
+});
+
+test('WP12b AC30 봇 경로: 공개 분석·프로필은 각 OG, 그 밖 화면은 사이트 기본, /api·/assets·/uploads는 그대로', () => {
+  const caddy = read('deploy/Caddyfile');
+  const analysis = caddyBlock(caddy, '@ogAnalysis');
+  const user = caddyBlock(caddy, '@ogUser');
+  const site = caddyBlock(caddy, '@ogSite');
+  assert.match(analysis, /path_regexp analysis \^\/analyses\/\(\\d\+\)\$/);
+  assert.match(user, /path_regexp user \^\/users\/\(\\d\+\)\$/);
+  assert.match(caddyBlock(caddy, 'handle @ogAnalysis'), /rewrite \* \/api\/og\/analyses\/\{re\.analysis\.1\}[\s\S]*reverse_proxy backend:8080/);
+  assert.match(caddyBlock(caddy, 'handle @ogUser'), /rewrite \* \/api\/og\/users\/\{re\.user\.1\}[\s\S]*reverse_proxy backend:8080/);
+  assert.match(caddyBlock(caddy, 'handle @ogSite'), /rewrite \* \/api\/og\/site[\s\S]*reverse_proxy backend:8080/);
+  // 사이트 기본은 다른 두 matcher와 경로로 겹치지 않고 /api·/assets·/uploads·/actuator를 뺀다
+  assert.match(site, /not path \/api\/\* \/assets\/\* \/uploads\/\* \/actuator\*/);
+  assert.match(site, /not path_regexp \^\/\(analyses\|users\)\/\\d\+\$/);
+  // SPA 블록보다 앞에 있다 (일반 브라우저는 아래 SPA로 간다)
+  assert.ok(caddy.indexOf('handle @ogSite') < caddy.lastIndexOf('\thandle {'));
+});
+
+test('WP12b AC30 봇이 받아 가는 대표 이미지·파비콘 같은 정적 파일(확장자 있음)은 OG HTML로 바꾸지 않는다 (PR 리뷰)', () => {
+  const caddy = read('deploy/Caddyfile');
+  const site = caddyBlock(caddy, '@ogSite');
+  const m = site.match(/not path_regexp (?:\w+ )?(\S+)\s*$/m);
+  const exts = [...site.matchAll(/not path_regexp (?:\w+ )?(\S+)/g)].map((x) => new RegExp(x[1]));
+  assert.ok(m, '@ogSite에 not path_regexp가 있어야 한다');
+  for (const path of ['/og-image.png', '/favicon.ico', '/robots.txt', '/fonts/a.woff2']) {
+    assert.ok(exts.some((re) => re.test(path)), `${path}는 봇이어도 그대로 파일이어야 한다`);
+  }
+  for (const path of ['/', '/concepts', '/concepts/12', '/community/3', '/help']) {
+    assert.ok(!exts.some((re) => re.test(path)), `${path}는 봇이면 사이트 기본 OG`);
+  }
+});
+
+test('WP12b AC30 같은 주소가 User-Agent에 따라 OG·SPA로 갈리므로 Vary: User-Agent를 단다 (PR 리뷰)', () => {
+  const caddy = read('deploy/Caddyfile');
+  for (const head of ['handle @ogAnalysis', 'handle @ogUser', 'handle @ogSite']) {
+    assert.match(caddyBlock(caddy, head), /header Vary User-Agent/, `${head}에 Vary`);
+  }
+  const spa = caddy.slice(caddy.lastIndexOf('\thandle {'));
+  assert.match(spa, /header Vary User-Agent/, 'SPA handle에 Vary');
+});

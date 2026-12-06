@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import { FolderGit2 } from 'lucide-vue-next'
 import { fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
+import RowList from '@/components/common/RowList.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { LEVELS } from '@/utils/authValidation'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
@@ -21,6 +22,8 @@ const page = ref(1)
 const total = ref(0)
 const loading = ref(true)
 const loadError = ref('')
+// 마지막으로 부른 쪽. 실패한 쪽을 "다시 시도"로 다시 부른다 (page는 성공해야 바뀐다, WP-12b AC22)
+const requestedPage = ref(1)
 
 function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
@@ -41,6 +44,7 @@ const latest = useLatestRequest()
 
 async function load(target) {
   const request = latest.begin()
+  requestedPage.value = target
   loading.value = true
   loadError.value = ''
   try {
@@ -77,7 +81,7 @@ onMounted(() => load(1))
     </div>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
+    <RowList v-else-if="loadError" :error="loadError" @retry="load(requestedPage)" />
 
     <EmptyState
       v-else-if="items.length === 0"

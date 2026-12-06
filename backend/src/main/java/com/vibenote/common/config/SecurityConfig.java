@@ -95,6 +95,9 @@ public class SecurityConfig {
         "/api/challenges",
         "/api/challenges/{id:\\d+}",
         "/api/users/{id:\\d+}/challenges", // 숫자 id만이라 /users/me/challenges는 인증 필요
+
+        // ── 공유 미리보기 (B WP-12b R11). 봇용 OG HTML, 토큰을 보지 않는다 ──
+        "/api/og/**",
     };
 
     /**

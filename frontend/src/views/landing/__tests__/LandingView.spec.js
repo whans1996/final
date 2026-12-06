@@ -1,32 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { ref } from 'vue'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 const reduced = { value: false }
 vi.mock('@/composables/useReducedMotion', () => ({ useReducedMotion: () => reduced }))
 
-// 연출 자체는 useLandingMotion.spec.js가 본다. 여기서는 켜짐 조건과 연결(revealNow·refresh)만 본다
-const motion = { enabled: null, active: ref(false), revealNow: vi.fn(), refresh: vi.fn() }
-vi.mock('../useLandingMotion', () => ({
-  useLandingMotion: (rootRef, { enabled }) => {
-    motion.enabled = enabled
-    motion.rootRef = rootRef
-    return { active: motion.active, revealNow: motion.revealNow, refresh: motion.refresh }
-  },
-}))
-
 const { default: LandingView } = await import('../LandingView.vue')
 const { SIGNUP_TO } = await import('../links')
 
-// 샘플 절·공개 카드 절은 각자 테스트가 있어 자리만 둔다
+// 샘플 절·공개 카드 절·히어로 투어는 각자 테스트가 있어 자리만 둔다
 const stubs = {
   LandingSample: { template: '<div data-role="sample-stub" />' },
   LandingPopularConcepts: {
-    name: 'LandingPopularConcepts',
-    emits: ['settled'],
     template: '<section data-role="popular-stub"><h2>카드</h2></section>',
+  },
+  LandingHeroTour: {
+    props: ['still'],
+    template: '<div data-role="tour-stub" :data-still="String(still)" />',
   },
 }
 
@@ -49,9 +42,6 @@ async function mountView(path = '/') {
 let scrollIntoView
 beforeEach(() => {
   reduced.value = false
-  motion.active.value = false
-  motion.revealNow.mockClear()
-  motion.refresh.mockClear()
   scrollIntoView = vi.fn()
   Element.prototype.scrollIntoView = scrollIntoView
 })
@@ -140,70 +130,47 @@ describe('LandingView 학습 흐름·마무리 (LP-1 AC12)', () => {
   })
 })
 
-describe('LandingView 스크롤 연출 연결 (U-1d)', () => {
-  it('AC7 기본은 연출 켜짐이고, 화면 루트를 연출 범위로 넘긴다', async () => {
+describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', () => {
+  it('AC1 히어로에 투어 패널이 있고 기본은 자동 재생(still 아님)이다', async () => {
     const w = await mountView()
 
-    expect(motion.enabled.value).toBe(true)
-    expect(motion.rootRef.value).toBe(w.get('[data-view="landing"]').element)
+    expect(
+      w
+        .get('section[aria-labelledby="landing-title"] [data-role="tour-stub"]')
+        .attributes('data-still'),
+    ).toBe('false')
   })
 
-  it('AC7 reduced-motion이면 연출 꺼짐이다', async () => {
-    reduced.value = true
-    await mountView()
+  it('AC5 주소에 ?motion=off가 있으면 투어를 still로 그린다', async () => {
+    const w = await mountView('/?motion=off')
 
-    expect(motion.enabled.value).toBe(false)
+    expect(w.get('[data-role="tour-stub"]').attributes('data-still')).toBe('true')
   })
 
-  it('AC7 주소에 ?motion=off가 있으면 연출 꺼짐이다', async () => {
-    await mountView('/?motion=off')
-
-    expect(motion.enabled.value).toBe(false)
-  })
-
-  it('AC2 연출이 active일 때만 히어로 형광펜이 칠해지지 않은 채 시작한다', async () => {
-    motion.active.value = true
+  it('AC6 절 떠오름 표시가 없고 히어로 형광펜은 처음부터 칠해져 있다', async () => {
     const w = await mountView()
 
-    expect(w.get('[data-highlight]').classes()).toContain('bg-size-[0%_100%]')
-  })
-
-  it('AC7 연출이 active가 아니면(꺼짐·로드 실패) 히어로 형광펜이 처음부터 칠해져 있다', async () => {
-    const w = await mountView()
-
+    expect(w.find('[data-reveal]').exists()).toBe(false)
+    expect(w.find('[data-reveal-item]').exists()).toBe(false)
     expect(w.get('[data-highlight]').classes()).toContain('bg-size-[100%_100%]')
   })
 
-  it('AC3 샘플 절 머리·샘플 본문·학습 흐름·공개 카드·마무리가 연출 대상(data-reveal)이고 히어로는 아니다', async () => {
+  it('AC7 히어로 바로 아래에 "분석할 수 있는 코드" 절이 있고 그 다음이 샘플 절이다', async () => {
     const w = await mountView()
 
-    const reveal = w.findAll('[data-reveal]')
-    expect(reveal).toHaveLength(5)
-    expect(w.get('#sample').findAll('[data-reveal]')).toHaveLength(2)
-    expect(w.find('[data-reveal] [data-role="steps"]').exists()).toBe(true)
-    expect(w.find('[data-reveal] [data-role="popular-stub"]').exists()).toBe(true)
-    expect(w.find('[data-reveal] [data-action="closing-signup"]').exists()).toBe(true)
-    expect(w.find('[data-reveal] h1').exists()).toBe(false)
-    expect(w.findAll('[data-role="steps"] [data-reveal-item]')).toHaveLength(3)
+    const titles = w.findAll('main h1, main h2').map((h) => h.text())
+    expect(titles.slice(0, 3)).toEqual([
+      'AI가 쓴 코드, 이제 내가 설명할 수 있게',
+      '분석할 수 있는 코드',
+      '샘플 분석 결과를 직접 눌러 보세요',
+    ])
   })
 
-  it('AC5 "샘플 분석 보기"는 샘플 절을 바로 보이게 한 뒤 스크롤·포커스한다', async () => {
-    const w = await mountView()
-
-    await w.get('[data-action="show-sample"]').trigger('click')
-
-    expect(motion.revealNow).toHaveBeenCalledWith(w.get('#sample').element)
-    expect(motion.revealNow.mock.invocationCallOrder[0]).toBeLessThan(
-      scrollIntoView.mock.invocationCallOrder[0],
+  it('AC6 README·frontend/CLAUDE.md가 GSAP 랜딩 연출을 더 이상 안내하지 않는다', () => {
+    expect(readFileSync(resolve('../README.md'), 'utf8')).not.toMatch(/gsap/i)
+    // CLAUDE.md는 금지 목록에서 gsap import 금지만 적는다
+    expect(readFileSync(resolve('CLAUDE.md'), 'utf8')).not.toMatch(
+      /useLandingMotion|gsapImport|GSAP\(/,
     )
-    expect(document.activeElement).toBe(w.get('#landing-sample-title').element)
-  })
-
-  it('AC6 공개 카드 조회가 끝나면(settled) 연출 위치를 새로 계산한다', async () => {
-    const w = await mountView()
-
-    w.findComponent({ name: 'LandingPopularConcepts' }).vm.$emit('settled')
-
-    expect(motion.refresh).toHaveBeenCalledTimes(1)
   })
 })

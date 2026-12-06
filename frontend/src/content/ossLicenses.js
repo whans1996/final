@@ -1,6 +1,6 @@
 // 사용한 소프트웨어·글꼴과 라이선스 (WP-3 AC11, R27). /licenses "사용한 소프트웨어·글꼴" 절이 보인다.
 // frontend/package.json dependencies의 모든 패키지가 여기 있어야 한다 (LicensesView.spec.js가 대조한다).
-// 의존성을 더하면 이 목록에도 더한다. 글꼴·GSAP은 저장소 루트 NOTICE에도 적는다.
+// 의존성을 더하면 이 목록에도 더하고 지우면 뺀다. 글꼴은 저장소 루트 NOTICE에도 적는다.
 
 /** @type {{ name: string, license: string, url: string, group: 'frontend' | 'font' | 'backend' }[]} */
 export const OSS_LICENSES = [
@@ -36,12 +36,6 @@ export const OSS_LICENSES = [
     name: '@vue-flow/minimap',
     license: 'MIT',
     url: 'https://github.com/bcakmakoglu/vue-flow',
-    group: 'frontend',
-  },
-  {
-    name: 'gsap',
-    license: "GreenSock Standard 'No Charge' License",
-    url: 'https://gsap.com/standard-license',
     group: 'frontend',
   },
   // ── 글꼴 (npm으로 받아 빌드 결과물에 들어간다) ──

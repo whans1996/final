@@ -259,8 +259,6 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
     // 글자가 없거나 글자색을 다른 곳에서 정하는 곳: 이유와 함께 적는다
     const ALLOWED = {
       'components/reward/RewardBurst.vue': '폭죽 조각 색 배열. 글자가 없다',
-      'views/landing/LandingHero.vue':
-        '연출 켜짐이면 칠하면서 글자색을 옮긴다 (조건부 class + GSAP, LandingHero.spec·useLandingMotion.spec)',
     }
     const bad = []
     for (const [file, text] of Object.entries(SRC)) {
@@ -278,6 +276,7 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
       'components/analysis/AnalysisFilesTab.vue',
       'components/challenge/ChallengeProgressNotice.vue',
       'views/dev/ComponentGalleryView.vue',
+      'views/landing/LandingHero.vue',
     ]) {
       const ok = stringsIn(SRC[file]).some(
         (str) => HIGHLIGHT_BG.test(str) && hasClass(str, 'text-on-highlight'),

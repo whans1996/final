@@ -437,4 +437,26 @@ describe('ConceptListView 비로그인 LEVEL_FIRST 주소 (K-2a reviewer)', () =
     expect(lastCall()).toMatchObject({ sort: 'POPULAR' })
     expect(wrapper.find('select[name="sort"]').element.value).toBe('POPULAR')
   })
+
+  it('WP-12b AC22 목록이 실패하면 "다시 시도"가 나오고, 누르면 같은 조건으로 다시 불러 목록을 보인다', async () => {
+    conceptsApi.fetchConcepts
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류입니다.' }))
+      .mockResolvedValueOnce(page([concept({ id: 9, name: '다시 불러온 카드' })]))
+    const { wrapper } = await mountList('/concepts?keyword=jwt&category=security')
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.find('p').text()).toBe('서버 오류입니다.')
+    await alert
+      .findAll('button')
+      .find((b) => b.text() === '다시 시도')
+      .trigger('click')
+    await flushPromises()
+
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledTimes(2)
+    expect(conceptsApi.fetchConcepts.mock.calls[1][0]).toEqual(
+      conceptsApi.fetchConcepts.mock.calls[0][0],
+    )
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('다시 불러온 카드')
+  })
 })

@@ -13241,6 +13241,88 @@
         "tags" : [ "알림" ]
       }
     },
+    "/api/og/analyses/{id}" : {
+      "get" : {
+        "description" : "비회원이 볼 수 있는 공개 분석만 채운다. 그 밖(비공개·삭제·없음·진행 중)은 사이트 기본 메타",
+        "operationId" : "analysis",
+        "parameters" : [ {
+          "description" : "분석 ID (숫자가 아니면 사이트 기본)",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "분석 제목·개요 요약 메타, 또는 사이트 기본 메타"
+          }
+        },
+        "security" : [ ],
+        "summary" : "공개 분석 OG HTML",
+        "tags" : [ "공유 미리보기" ]
+      }
+    },
+    "/api/og/site" : {
+      "get" : {
+        "operationId" : "site",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "사이트 기본 메타"
+          }
+        },
+        "security" : [ ],
+        "summary" : "사이트 기본 OG HTML",
+        "tags" : [ "공유 미리보기" ]
+      }
+    },
+    "/api/og/users/{id}" : {
+      "get" : {
+        "description" : "닉네임·소개만 쓴다. 탈퇴·없는 회원은 사이트 기본 메타",
+        "operationId" : "user",
+        "parameters" : [ {
+          "description" : "회원 ID (숫자가 아니면 사이트 기본)",
+          "example" : 3,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "닉네임·소개 메타, 또는 사이트 기본 메타"
+          }
+        },
+        "security" : [ ],
+        "summary" : "프로필 OG HTML",
+        "tags" : [ "공유 미리보기" ]
+      }
+    },
     "/api/posts" : {
       "get" : {
         "description" : "게시판 구분 없이 또는 한 게시판의 글을 최신순(작성 시각 내림차순)으로 페이지 조회한다. keyword는 제목·본문 부분 일치. 비로그인도 쓸 수 있다.",
@@ -17365,6 +17447,9 @@
   }, {
     "description" : "프로젝트 분석 요청, 내 분석 목록, 진행 상태, 분석 결과(개요·파일·개념·구조 그래프) 조회, 실행 흐름 요청·조회, 수정·공개·삭제",
     "name" : "분석"
+  }, {
+    "description" : "카카오톡·슬랙 등 미리보기 봇에게 주는 OG 메타 HTML (Caddy가 봇 요청만 보낸다)",
+    "name" : "공유 미리보기"
   }, {
     "description" : "날짜별 복습 계획 조회, 직접 추가, 완료 체크, 삭제",
     "name" : "복습 계획"

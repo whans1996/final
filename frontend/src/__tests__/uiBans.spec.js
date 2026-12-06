@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { sources, stringsIn, stripComments } from './sourceScan.js'
 
@@ -100,5 +102,36 @@ describe('UI v2 금지 목록 (WP-12a AC21)', () => {
       `<span class="shadow-2 rounded-full">x</span>`,
     ].join('\n')
     expect(bansIn(stripComments(src))).toEqual([])
+  })
+})
+
+// WP-12b AC6: 랜딩 스크롤 연출(U-1d)을 지웠다 (금지 목록 "모든 구역의 fade-up", 12-05 사용자 결정). GSAP를 다시 들이지 않는다
+const GSAP_IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]gsap(?:\/[^'"]*)?['"]/
+
+describe('랜딩 스크롤 연출 제거 (WP-12b AC6)', () => {
+  it('AC6 src(테스트 제외)의 어느 파일도 gsap을 정적·동적 import하지 않는다', () => {
+    const bad = Object.entries(sources())
+      .filter(([, text]) => GSAP_IMPORT.test(text))
+      .map(([file]) => file)
+    expect(bad).toEqual([])
+  })
+
+  it('AC6 검사기: 정적·동적·하위 경로 import를 잡고 문구 속 단어는 지나친다', () => {
+    expect(GSAP_IMPORT.test(`import { gsap } from 'gsap'`)).toBe(true)
+    expect(GSAP_IMPORT.test(`await import("gsap/ScrollTrigger")`)).toBe(true)
+    expect(GSAP_IMPORT.test(`import 'gsap'`)).toBe(true)
+    expect(GSAP_IMPORT.test(`const msg = 'gsap 없이 움직인다'`)).toBe(false)
+  })
+
+  it('AC6 package.json에 gsap 의존성이 없다', () => {
+    const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
+    expect({ ...pkg.dependencies, ...pkg.devDependencies }).not.toHaveProperty('gsap')
+  })
+
+  it('AC6 랜딩에 절 떠오름 표시(data-reveal·data-reveal-item)가 없다', () => {
+    const bad = Object.entries(sources())
+      .filter(([file, text]) => file.startsWith('views/landing/') && /data-reveal/.test(text))
+      .map(([file]) => file)
+    expect(bad).toEqual([])
   })
 })

@@ -1,5 +1,6 @@
 <script setup>
 // 선로 단계 표시 (WP-12a AC3·AC4). 정거장을 선 하나로 잇고 지나온 곳 작은 ■, 지금 큰 ■, 남은 곳 □. 색이 아니라 모양으로 구분한다.
+// 긴 이름은 칸 폭(max-w-full) 안에서 말줄임한다 (WP-12b 랜딩 투어 화면 점검: 버튼이 칸을 넘어 이름이 겹쳤다).
 // 정거장을 누르거나 ←·→(첫·끝에서 멈춤)로 v-model을 바꾼다. 지금 정거장만 Tab으로 들어간다 (roving tabindex).
 // 움직임 1 (main.css motion-rail-fill·motion-rail-pop): 지나온 선이 왼→오로 칠해지고 새 정거장이 0.75→1배로 커진다. 동작 줄이기면 없음
 import { computed, nextTick, useTemplateRef } from 'vue'
@@ -76,7 +77,7 @@ function onKeydown(event) {
         :aria-label="`단계 ${i + 1}/${total} ${step.label}(${STATE_LABEL[stateOf(i)]})`"
         :aria-current="i === current ? 'step' : undefined"
         :tabindex="i === current ? 0 : -1"
-        class="relative z-10 flex min-w-0 flex-col items-center gap-1 px-1 text-sm text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
+        class="relative z-10 flex max-w-full min-w-0 flex-col items-center gap-1 px-1 text-sm text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text"
         :class="{ 'font-bold text-text': i === current }"
         @click="go(i)"
         @keydown="onKeydown"

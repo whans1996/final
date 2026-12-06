@@ -9,13 +9,13 @@ const paths = ['/dashboard', '/analyses', '/analyses/new', '/analyses/:id', '/co
 
 const groups = [
   {
-    key: 'dashboard',
-    label: '대시보드',
+    key: 'home',
+    label: '',
     items: [{ label: '대시보드', to: '/dashboard', icon: 'LayoutDashboard' }],
   },
   {
-    key: 'learn',
-    label: '학습',
+    key: 'code',
+    label: '내 코드',
     items: [
       { label: '개념 카드', to: '/concepts', icon: 'BookOpen' },
       { label: '분석 요청', to: '/analyses/new', icon: 'FilePlus2' },
@@ -43,11 +43,11 @@ const current = (wrapper) =>
 describe('AppSidebar (F-29b AC2·AC3·AC4)', () => {
   beforeEach(() => localStorage.clear())
 
-  it('AC2 그룹 제목과 아이콘·이름 메뉴를 그룹 순서대로 그린다', async () => {
+  it('AC2 그룹 제목과 아이콘·이름 메뉴를 그룹 순서대로 그린다 (WP-12b AC8 제목 없는 첫 묶음은 제목을 그리지 않는다)', async () => {
     const wrapper = await mountAt('/dashboard')
 
     expect(wrapper.find('nav').attributes('aria-label')).toBe('주 메뉴')
-    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['대시보드', '학습'])
+    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['내 코드'])
     expect(wrapper.findAll('a').map((a) => a.attributes('aria-label'))).toEqual([
       '대시보드',
       '개념 카드',

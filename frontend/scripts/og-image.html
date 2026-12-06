@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  공유 미리보기 대표 이미지 틀 (docs/specs/WP-12b-shell.md 3절, R11). 1200×630, v2 토큰 값(종이 #ffffff·잉크 #111111·형광펜 #ffe14d).
+  장식 없음. 다시 만들 때: node scripts/og-image.mjs → public/og-image.png
+-->
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'IBM Plex Sans KR';
+        font-weight: 400;
+        src: url('../node_modules/@fontsource/ibm-plex-sans-kr/files/ibm-plex-sans-kr-korean-400-normal.woff2');
+      }
+      @font-face {
+        font-family: 'IBM Plex Sans KR';
+        font-weight: 700;
+        src: url('../node_modules/@fontsource/ibm-plex-sans-kr/files/ibm-plex-sans-kr-korean-700-normal.woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        background: #ffffff;
+        color: #111111;
+        font-family: 'IBM Plex Sans KR', sans-serif;
+      }
+      main {
+        box-sizing: border-box;
+        height: 100%;
+        padding: 88px 96px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-bottom: 1px solid #111111;
+      }
+      .brand {
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 76px;
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -1.5px;
+      }
+      mark {
+        background: #ffe14d;
+        color: #111111;
+        padding: 0 8px;
+        border-radius: 2px;
+      }
+      .foot {
+        font-size: 28px;
+        color: #5c5c5c;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">바이브노트</div>
+      <h1>AI가 쓴 코드, 이제<br /><mark>내가 설명할 수 있게</mark></h1>
+      <div class="foot">수준별 설명 → 개념 카드 → 퀴즈·복습</div>
+    </main>
+  </body>
+</html>

@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '@/App.vue'
+import CommandPalette from '@/components/shell/CommandPalette.vue'
+import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { fetchReviewPlans } from '@/api/reviewPlans'
@@ -21,13 +23,6 @@ vi.mock('@/api/challenges', () => ({
 vi.mock('@/api/recommendations', () => ({
   fetchRecommendations: vi.fn().mockResolvedValue({ items: [] }),
 }))
-
-// 셸만 보는 테스트라 랜딩 스크롤 연출(U-1d)을 끈다. 켜 두면 로그아웃 뒤 랜딩이 GSAP를 동적 import하고, jsdom에 없는
-// ResizeObserver로 실패하며, 부하에서는 그 import가 테스트 시간을 잡아먹는다 (#288)
-vi.mock('@/composables/useReducedMotion', async () => {
-  const { readonly, ref } = await import('vue')
-  return { useReducedMotion: () => readonly(ref(true)) }
-})
 
 const Page = { template: '<p id="page">본문</p>' }
 // 실제 route에 더해 셸 선택만 보는 가짜 화면 (F-29b에는 bare를 쓰는 실제 route가 없다)
@@ -93,23 +88,23 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('header nav').exists()).toBe(false)
     expect(sidebarLinks(wrapper)).toEqual([
       '대시보드',
-      '개념 카드',
       '분석 요청',
       '내 분석',
       '프로젝트',
+      '면접 준비',
       '복습',
       '오답 노트',
+      '개념 카드',
       '커뮤니티',
       '피드',
       '팀',
       '챌린지',
-      '면접 준비',
     ])
+    // WP-12b AC8: 대시보드는 제목 없는 맨 위 한 줄
     expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual([
-      '대시보드',
-      '학습',
+      '내 코드',
+      '오늘 할 학습',
       '함께',
-      '준비',
     ])
     expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('개념 카드')
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
@@ -200,5 +195,20 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.findAll('header')).toHaveLength(1)
     expect(wrapper.findAll('main')).toHaveLength(1)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
+  })
+})
+
+describe('App 명령창·단축키 도움말 (WP-12b AC9·AC12)', () => {
+  // 열기·닫기·키 동작은 CommandPalette.spec·HotkeyHelpDialog.spec이 본다. 여기서는 셸과 상관없이 한 번씩 붙는지만 본다
+  it('AC9·AC12 셸이 없는 랜딩·회원 셸 모두 명령창과 단축키 도움말이 한 번씩 마운트된다', async () => {
+    for (const [path, role] of [
+      ['/', undefined],
+      ['/concepts', 'USER'],
+    ]) {
+      const wrapper = await mountApp(path, role)
+      expect(wrapper.findAllComponents(CommandPalette)).toHaveLength(1)
+      expect(wrapper.findAllComponents(HotkeyHelpDialog)).toHaveLength(1)
+      wrapper.unmount()
+    }
   })
 })

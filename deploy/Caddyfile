@@ -53,9 +53,61 @@ http://:2080 {
 		reverse_proxy backend:8080
 	}
 
-	# 그 밖은 SPA: 파일이 없으면 index.html (새로고침·직접 주소 진입, AC2)
+	# 공유 미리보기 봇 (WP-12b AC25·AC29·AC30, R11): 카카오톡·슬랙 등은 JS를 돌리지 않아 SPA index.html로는 제목·설명이 안 나온다.
+	# 봇 User-Agent면 공개 분석·프로필 주소는 BE OG HTML로, 그 밖 화면 주소는 사이트 기본 OG로 보낸다. /api·/assets·/uploads는 봇이어도 그대로.
+	# 일반 브라우저(목록에 없는 User-Agent)는 아래 SPA 그대로다. 세 matcher는 경로로 서로 겹치지 않는다
+	@ogAnalysis {
+		header_regexp bot User-Agent (?i)(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|kakaotalk-scrap|LinkedInBot|TelegramBot|WhatsApp|Mattermost|Yeti|Googlebot|bingbot)
+		path_regexp analysis ^/analyses/(\d+)$
+	}
+	handle @ogAnalysis {
+		# 같은 주소가 User-Agent에 따라 OG·SPA로 갈린다 (공유 캐시가 섞지 않게)
+		header Vary User-Agent
+		rewrite * /api/og/analyses/{re.analysis.1}
+		reverse_proxy backend:8080
+	}
+
+	@ogUser {
+		header_regexp bot User-Agent (?i)(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|kakaotalk-scrap|LinkedInBot|TelegramBot|WhatsApp|Mattermost|Yeti|Googlebot|bingbot)
+		path_regexp user ^/users/(\d+)$
+	}
+	handle @ogUser {
+		# 같은 주소가 User-Agent에 따라 OG·SPA로 갈린다 (공유 캐시가 섞지 않게)
+		header Vary User-Agent
+		rewrite * /api/og/users/{re.user.1}
+		reverse_proxy backend:8080
+	}
+
+	@ogSite {
+		header_regexp bot User-Agent (?i)(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|kakaotalk-scrap|LinkedInBot|TelegramBot|WhatsApp|Mattermost|Yeti|Googlebot|bingbot)
+		not path /api/* /assets/* /uploads/* /actuator*
+		not path_regexp ^/(analyses|users)/\d+$
+		# 확장자가 있는 정적 파일(og-image.png·favicon.ico 등)은 봇이 og:image로 같은 UA로 받아 가므로 그대로 둔다 (PR 리뷰)
+		not path_regexp static \.[A-Za-z0-9]+$
+	}
+	handle @ogSite {
+		# 같은 주소가 User-Agent에 따라 OG·SPA로 갈린다 (공유 캐시가 섞지 않게)
+		header Vary User-Agent
+		rewrite * /api/og/site
+		reverse_proxy backend:8080
+	}
+
+	# 빌드가 이름에 해시를 붙인 조각·CSS: 내용이 바뀌면 이름이 바뀌므로 1년 캐시 (WP-12b AC17).
+	# 없는 조각은 index.html로 바꾸지 않고 404다 (재배포 뒤 옛 탭은 FE router/navigation.js가 새로고침한다, AC16).
+	# 캐시는 파일이 있을 때만: 404까지 1년 캐시되면 배포 중 잠깐 없던 조각이 그 브라우저에서 계속 실패한다
+	handle /assets/* {
+		root * /srv
+		@asset file
+		header @asset Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# 그 밖은 SPA: 파일이 없으면 index.html (새로고침·직접 주소 진입, AC2).
+	# index.html은 늘 다시 확인한다: 재배포 뒤 옛 조각 이름을 가진 index.html이 남지 않게 (WP-12b AC17, N6)
 	handle {
 		root * /srv
+		header Cache-Control "no-cache"
+		header Vary User-Agent
 		try_files {path} /index.html
 		file_server
 	}

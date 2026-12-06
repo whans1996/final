@@ -112,7 +112,7 @@ describe('AnalysisListView (F-05a AC16)', () => {
 
     reject(apiError(500, { code: 'COMMON_500', message }))
     await flushPromises()
-    expect(wrapper.find('[role="alert"]').text()).toBe(message)
+    expect(wrapper.find('[role="alert"] p').text()).toBe(message)
   })
 
   it('AC16 20개 넘으면 이전·다음 페이지로 이동한다', async () => {
@@ -239,5 +239,31 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
     const link = wrapper.find('a[data-action="by-project"]')
     expect(link.text()).toContain('프로젝트별로 보기')
     expect(link.attributes('href')).toBe('/projects')
+  })
+
+  it('WP-12b AC22 다른 쪽을 부르다 실패하면 "다시 시도"가 그 쪽으로 다시 불러 목록을 보인다', async () => {
+    const first = Array.from({ length: 20 }, (_, i) => item({ id: 100 - i }))
+    analysesApi.fetchAnalyses
+      .mockResolvedValueOnce(page(first, { page: 1, total: 21 }))
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류입니다.' }))
+      .mockResolvedValueOnce(page([item({ id: 80 })], { page: 2, total: 21 }))
+    const { wrapper } = await mountList()
+
+    await wrapper.find('[data-action="next"]').trigger('click')
+    await flushPromises()
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.find('p').text()).toBe('서버 오류입니다.')
+    await alert
+      .findAll('button')
+      .find((b) => b.text() === '다시 시도')
+      .trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+      { page: 2, size: 20 },
+      expect.anything(),
+    )
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-analysis-id="80"]').exists()).toBe(true)
   })
 })

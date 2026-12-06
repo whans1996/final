@@ -3,10 +3,11 @@
 // v2 글자 탭 (WP-12a AC18): 지금 탭은 잉크 글자 + 2px 잉크 밑줄 + 굵게, 나머지는 흐린 글자. 상자·바탕색 없음.
 // 탭 내용은 item.value 이름의 슬롯으로 넣는다: <BaseTabs v-model="level" :items="..."><template #easy>…</template></BaseTabs>
 // 탭 이름 칸을 바꾸려면 #trigger="{ item }" 슬롯을 쓴다 (없으면 item.label, CD-1a "내 수준" 배지)
+// item.attrs는 탭 버튼에 그대로 붙는다 (예: { 'data-board': 'QNA' }, WP-12b AC23)
 import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 
 defineProps({
-  items: { type: Array, required: true }, // [{ value, label }]
+  items: { type: Array, required: true }, // [{ value, label, attrs? }]
   label: { type: String, default: undefined }, // tablist의 aria-label
 })
 
@@ -23,6 +24,7 @@ const model = defineModel({ type: String, required: true })
         v-for="item in items"
         :key="item.value"
         :value="item.value"
+        v-bind="item.attrs"
         class="-mb-px shrink-0 border-b-2 border-transparent px-3 py-2 text-sm font-normal text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:border-text data-[state=active]:font-bold data-[state=active]:text-text"
       >
         <slot name="trigger" :item="item">{{ item.label }}</slot>
