@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 09:12 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12b-shell
+갱신: 2026-12-06 09:26 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12b-shell
 
 ## 현재 기능
 
@@ -20,11 +20,11 @@
 3. AC18~AC24 (U5·U7 `/help` SC-35·U13·U19·U20)
 
 ## 막힌 점 / 결정 필요
-- AC17·AC30 spec은 `scripts/test/deploy.test.mjs`(A·하네스)에 캐시 헤더·봇 정규식 검사를 더하라고 하지만 하네스는 김동환이 고친다는 결정이 있어 보류 → 사용자 확인
+- **push 막힘**: 커밋 `e3cfb12`(OG)까지 로컬에만 있다. pre-push BE 전체 검증에서 `ProdProfileApiTest` AC2가 `~/.vibenote/.env`의 `ADMIN_BOOTSTRAP_EMAIL` 때문에 `ProdProfileGuard`에 막힌다(환경 의존, 변경과 무관). 사람이 그 줄을 빼거나(주석) 다른 방법을 정한 뒤 push
+- AC17·AC30 spec의 `scripts/test/deploy.test.mjs`(A·하네스) 검사 추가는 하네스는 김동환이 고친다는 결정 때문에 보류 → 사용자 확인
 
 ## 주의
 - push: `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())") git push`
-- verify all: BE `ProdProfileApiTest` AC2가 이 PC에서만 실패 (A 테스트 환경 의존)
 - A 파일·공통(`SecurityConfig`·Caddyfile·compose·route) 변경 → PR에서 @whans1996
 - 산출물: 06 화면설계서 SC-01 156행 GSAP 연출 설명을 투어로 바꾸기(아직 안 함)
 - EV-3: NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다
