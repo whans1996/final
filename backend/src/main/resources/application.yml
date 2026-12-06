@@ -70,6 +70,8 @@ app:
     refresh-token-validity: 14d
     refresh-cookie-secure: true
   upload-dir: ./uploads
+  # 공유 미리보기 OG의 og:url·og:image 앞부분 (docs/specs/WP-12b-shell.md 3절). 끝 /는 떼어 쓴다
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}
   # 가입 초대 코드 (docs/specs/WP-3-account-notice.md AC5). prod에서 false면 ProdProfileGuard가 기동을 거부한다
   signup:
     invite-required: ${SIGNUP_INVITE_REQUIRED:true}
