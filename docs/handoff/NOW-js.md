@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 10:38 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12b-shell
+갱신: 2026-12-06 10:46 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12b-shell
 
 ## 현재 기능
 
@@ -15,8 +15,8 @@
 - ✅ reviewer 반드시 2(Caddy 봇이 og-image.png를 OG HTML로 바꿈·FAQ 공개 범위)·권장 8 반영 (bb98c1e·e7d90fa)
 
 ## 바로 다음 할 일
-1. **PR #398** (head `ac503c3`): CI 진행 중 → `gh pr checks 398`. Codex 루프 `node scripts/codex-review.mjs 398 --request --wait --status`(background) — FINDINGS면 실패 테스트부터 고치고 `fix(WP-12b): … (Codex 리뷰)` → push → 다시 요청
-2. CI 초록 + Codex ✅ → 완료 표시 커밋 `docs(WP-12b): 완료 표시 (spec DONE)`: spec 헤더 `DONE (PR #398)`, 로드맵 WP-12b 끝 = 머지일, 04 WBS·05 간트 같은 행 → 머지는 사람이 GitHub에서
+1. **PR #398** (head `0f7ee69`): Codex 1차 FINDINGS 2건(P1 `router/navigation.js` `defaultStorage` sessionStorage getter 예외, P2 `utils/commandItems.js` 검색어 50자 → `searchTargets.js` `KEYWORD_MAX`) 고쳐 push, 재리뷰 대기 `node scripts/codex-review.mjs 398 --request --wait --status`(background, 재리뷰 1회)
+2. CI `gh pr checks 398` 초록 + Codex ✅ → 완료 표시 커밋 `docs(WP-12b): 완료 표시 (spec DONE)`: spec 헤더 `DONE (PR #398)`, 로드맵 WP-12b 끝 = 머지일, 04 WBS·05 간트 같은 행 → 머지는 사람이 GitHub에서
 
 ## 막힌 점 / 결정 필요
 - 없음
