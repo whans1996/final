@@ -7,18 +7,28 @@ const isEmpty = (value) => value === undefined || value === null || value === ''
 /**
  * 공개 카드 목록. 빈 값(빈 문자열·null·undefined)은 쿼리에서 뺀다.
  * K-2a: ncsUnit(능력단위 코드)로 거르고, sort를 주지 않으면 BE가 로그인이면 LEVEL_FIRST·비로그인이면 POPULAR로 정렬한다.
- * @param {{ keyword?: string, category?: string, difficulty?: string, sort?: 'POPULAR'|'LATEST'|'LEVEL_FIRST', ncsUnit?: string, page?: number, size?: number }} query
+ * WP-13a: status(내 학습 상태, NONE = 처음)·scope(ALL·MINE 내 카드)로 거른다. 로그인하면 항목마다 learningStatus·wished·hasNote를
+ * 채우고 비로그인이면 셋 다 null이다 (status·scope는 BE가 무시).
+ * @param {{ keyword?: string, category?: string, difficulty?: string, sort?: 'POPULAR'|'LATEST'|'LEVEL_FIRST', ncsUnit?: string, status?: 'WRONG'|'PLANNED'|'LEARNED'|'READ'|'NONE', scope?: 'ALL'|'MINE', page?: number, size?: number }} query
  * @param {{ signal?: AbortSignal }} [options] 취소용 signal (V-4)
- * @returns {Promise<{ items: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], page: number, size: number, total: number }>}
+ * @returns {Promise<{ items: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number, learningStatus: 'WRONG'|'PLANNED'|'LEARNED'|'READ'|null, wished: boolean|null, hasNote: boolean|null }[], page: number, size: number, total: number }>}
  */
 export function fetchConcepts(
-  { keyword, category, difficulty, sort, ncsUnit, page, size } = {},
+  { keyword, category, difficulty, sort, ncsUnit, status, scope, page, size } = {},
   { signal } = {},
 ) {
   const params = Object.fromEntries(
-    Object.entries({ keyword, category, difficulty, sort, ncsUnit, page, size }).filter(
-      ([, value]) => !isEmpty(value),
-    ),
+    Object.entries({
+      keyword,
+      category,
+      difficulty,
+      sort,
+      ncsUnit,
+      status,
+      scope,
+      page,
+      size,
+    }).filter(([, value]) => !isEmpty(value)),
   )
   return http.get('/concepts', { params, signal }).then((res) => res.data)
 }
@@ -26,10 +36,11 @@ export function fetchConcepts(
 /**
  * 공개 카드 상세 (F-10). 로그인 상태면 인터셉터가 토큰을 붙여 appearances가 채워진다.
  * 없거나 비공개 카드면 404 CONCEPT_404.
+ * WP-13a: learningStatus는 내 학습 상태 (처음·비로그인이면 null).
  * K-1: viewerLevel은 로그인 회원의 수준(비로그인이면 null), levels는 언제나 BEGINNER·JUNIOR·SENIOR 순 3개이고
  * 없는 summary·body는 null이다. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다.
  * @param {number} id
- * @returns {Promise<{ id: number, name: string, category: string, difficulty: string, summary: string, body: string|null, exampleCode: string|null, referenceUrl: string|null, wishCount: number, wished: boolean, avgRating: number, appearances: { analysisId: number, analysisTitle: string, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null }[], related: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], viewerLevel: 'BEGINNER'|'JUNIOR'|'SENIOR'|null, levels: { level: 'BEGINNER'|'JUNIOR'|'SENIOR', summary: string|null, body: string|null }[], ncsUnits: { code: string, name: string, level: number, subClass: string }[] }>}
+ * @returns {Promise<{ id: number, name: string, category: string, difficulty: string, summary: string, body: string|null, exampleCode: string|null, referenceUrl: string|null, wishCount: number, wished: boolean, avgRating: number, appearances: { analysisId: number, analysisTitle: string, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null }[], related: { id: number, name: string, category: string, difficulty: string, summary: string, wishCount: number, avgRating: number }[], viewerLevel: 'BEGINNER'|'JUNIOR'|'SENIOR'|null, levels: { level: 'BEGINNER'|'JUNIOR'|'SENIOR', summary: string|null, body: string|null }[], ncsUnits: { code: string, name: string, level: number, subClass: string }[], learningStatus: 'WRONG'|'PLANNED'|'LEARNED'|'READ'|null }>}
  */
 export function fetchConcept(id) {
   return http.get(`/concepts/${id}`).then((res) => res.data)
@@ -131,4 +142,46 @@ export function fetchUserWishes(userId, { page, size } = {}) {
     Object.entries({ page, size }).filter(([, value]) => !isEmpty(value)),
   )
   return http.get(`/users/${userId}/wishes`, { params }).then((res) => res.data)
+}
+
+// ── 카드 확인 문항 (WP-13a G6, spec 3절). 공개 ──
+
+/**
+ * 카드 요약으로 만든 4지선다. 정답은 conceptId가 묻는 카드와 같은 보기다. 보기 text의 카드 이름은 ○○로 가려 온다.
+ * 없거나 비공개 카드면 404 CONCEPT_404.
+ * @param {number} id
+ * @returns {Promise<{ conceptId: number, question: string, choices: { conceptId: number, name: string, text: string }[] }>}
+ */
+export function fetchConceptCheck(id) {
+  return http.get(`/concepts/${id}/check`).then((res) => res.data)
+}
+
+// ── 카드 내 메모 (WP-13a I8, spec 3절). 로그인 필요, 본인 메모만 ──
+
+/**
+ * 내 메모. 없으면 { content: null, updatedAt: null }.
+ * @param {number} id
+ * @returns {Promise<{ content: string|null, updatedAt: string|null }>}
+ */
+export function fetchConceptNote(id) {
+  return http.get(`/concepts/${id}/note`).then((res) => res.data)
+}
+
+/**
+ * 메모 저장 (없으면 만들고 있으면 바꿈). 400 COMMON_400(details.content), 404 CONCEPT_404.
+ * @param {number} id
+ * @param {string} content 앞뒤 공백을 뺀 1~2,000자
+ * @returns {Promise<{ content: string, updatedAt: string }>}
+ */
+export function saveConceptNote(id, content) {
+  return http.put(`/concepts/${id}/note`, { content }).then((res) => res.data)
+}
+
+/**
+ * 메모 삭제 (없어도 204).
+ * @param {number} id
+ * @returns {Promise<void>}
+ */
+export function deleteConceptNote(id) {
+  return http.delete(`/concepts/${id}/note`).then(() => undefined)
 }
