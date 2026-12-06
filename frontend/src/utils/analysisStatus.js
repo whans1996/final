@@ -1,6 +1,7 @@
 // 분석 단계의 화면 라벨 (docs/specs/F-05a-analysis-request-zip.md 5.1절). 단계가 늘면 여기에 더한다.
 
 export const STATUS_LABELS = {
+  QUEUED: '대기 중',
   FETCHING: '코드 수집 중',
   FILTERING: '파일 검사 중',
   SELECTING: '주요 파일 선별 중',
