@@ -134,6 +134,49 @@ describe('ConceptNoteSection (WP-13a AC9)', () => {
     expect(wrapper.find('[data-action="write-note"]').exists()).toBe(true)
   })
 
+  it('AC9 처음 조회가 실패하면 서버 문구와 "다시 시도"로 다시 부른다 (PR 리뷰)', async () => {
+    conceptsApi.fetchConceptNote
+      .mockRejectedValueOnce(
+        apiError(500, { code: 'COMMON_500', message: '잠시 후 다시 시도하세요.' }),
+      )
+      .mockResolvedValueOnce({ content: '다시 온 메모', updatedAt: 'x' })
+    const { wrapper } = await mountSection()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도하세요.')
+    await wrapper.find('[data-action="retry-note"]').trigger('click')
+    await flushPromises()
+
+    expect(conceptsApi.fetchConceptNote).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="note-content"]').text()).toBe('다시 온 메모')
+  })
+
+  it('AC9 삭제 실패 문구는 다시 고쳐 저장하면 사라진다 (PR 리뷰)', async () => {
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: '지울 메모', updatedAt: 'x' })
+    conceptsApi.deleteConceptNote.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '삭제하지 못했어요.' }),
+    )
+    conceptsApi.saveConceptNote.mockResolvedValue({ content: '고친 메모', updatedAt: 'y' })
+    const { wrapper } = await mountSection()
+
+    await wrapper.find('[data-action="delete-note"]').trigger('click')
+    await flushPromises()
+    const dialog = document.querySelector('[role="alertdialog"], [role="dialog"]')
+    ;[...dialog.querySelectorAll('button')].find((b) => b.textContent.trim() === '삭제').click()
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toBe('삭제하지 못했어요.')
+    expect(wrapper.find('[data-field="note-content"]').text()).toBe('지울 메모')
+    expect(wrapper.find('[data-action="retry-note"]').exists()).toBe(false)
+
+    await wrapper.find('[data-action="edit-note"]').trigger('click')
+    await wrapper.find('textarea').setValue('고친 메모')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('[data-field="note-content"]').text()).toBe('고친 메모')
+  })
+
   it('AC9 고친 내용을 저장하지 않고 다른 화면으로 가면 떠나기 경고가 뜬다', async () => {
     conceptsApi.fetchConceptNote.mockResolvedValue({ content: null, updatedAt: null })
     const { wrapper, router } = await mountSection()

@@ -1,6 +1,7 @@
 package com.vibenote.concept;
 
 import com.vibenote.common.Level;
+import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.concept.domain.Concept;
@@ -48,7 +49,7 @@ public class ConceptService {
      */
     public PageResponse<ConceptSummaryResponse> search(
             ConceptSearchRequest search, PageQuery page, Long userId) {
-        String keyword = search.keyword() == null ? null : escapeLike(search.keyword());
+        String keyword = LikeEscape.escape(search.keyword());
         Level viewerLevel = userService.findActiveLevel(userId);
         // 비회원은 학습 상태·내 카드 조건을 무시한다 (WP-13a AC2·AC8)
         String status = userId == null ? null : search.status();
@@ -120,13 +121,5 @@ public class ConceptService {
                             concept.getCategory(), excludeIds, remaining));
         }
         return picked.stream().map(ConceptSummaryResponse::from).toList();
-    }
-
-    /**
-     * LIKE 패턴의 와일드카드를 글자 그대로 찾도록 {@code !}로 이스케이프한다 (SQL은 {@code ESCAPE '!'}). MySQL 기본 모드에서 백슬래시가
-     * 문자열 이스케이프라 쓰지 않는다.
-     */
-    public static String escapeLike(String keyword) {
-        return keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 }

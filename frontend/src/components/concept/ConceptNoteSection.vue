@@ -23,6 +23,7 @@ const saving = ref(false)
 const saveError = ref('')
 const confirmOpen = ref(false)
 const deleting = ref(false)
+const removeError = ref('') // 삭제 실패. 조회 실패(loadError, 다시 시도)와 따로 둔다
 
 const length = computed(() => draft.value.length)
 const dirty = computed(() => editing.value && draft.value !== (note.value?.content ?? ''))
@@ -47,6 +48,7 @@ onMounted(load)
 function startEdit() {
   draft.value = note.value?.content ?? ''
   saveError.value = ''
+  removeError.value = ''
   editing.value = true
 }
 
@@ -72,13 +74,14 @@ async function save() {
 
 async function remove() {
   deleting.value = true
+  removeError.value = ''
   try {
     await deleteConceptNote(props.conceptId)
     note.value = null
     confirmOpen.value = false
   } catch (error) {
     confirmOpen.value = false
-    loadError.value = errorMessage(error)
+    removeError.value = errorMessage(error)
   } finally {
     deleting.value = false
   }
@@ -122,8 +125,17 @@ async function remove() {
       </div>
     </form>
 
+    <div v-else-if="loadError" class="grid justify-items-start gap-2">
+      <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-note" @click="load">
+        다시 시도
+      </BaseButton>
+    </div>
+
     <template v-else>
-      <p v-if="loadError" class="mt-0 mb-2 text-sm text-danger" role="alert">{{ loadError }}</p>
+      <p v-if="removeError" class="mt-0 mb-2 text-sm text-danger" role="alert">
+        {{ removeError }}
+      </p>
       <div v-if="note" class="grid gap-2">
         <p class="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]" data-field="note-content">
           {{ note.content }}
@@ -142,12 +154,7 @@ async function remove() {
           </BaseButton>
         </div>
       </div>
-      <BaseButton
-        v-else-if="!loadError"
-        variant="secondary"
-        data-action="write-note"
-        @click="startEdit"
-      >
+      <BaseButton v-else variant="secondary" data-action="write-note" @click="startEdit">
         메모 쓰기
       </BaseButton>
     </template>

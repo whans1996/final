@@ -1,8 +1,8 @@
 package com.vibenote.showcase;
 
+import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
-import com.vibenote.concept.ConceptService;
 import com.vibenote.showcase.dto.PublicAnalysisItemResponse;
 import com.vibenote.showcase.dto.ShowcaseSearchRequest;
 import java.util.List;
@@ -24,8 +24,7 @@ public class ShowcaseService {
 
     public PageResponse<PublicAnalysisItemResponse> search(
             ShowcaseSearchRequest search, PageQuery page) {
-        String keyword =
-                search.keyword() == null ? null : ConceptService.escapeLike(search.keyword());
+        String keyword = LikeEscape.escape(search.keyword());
         long total = showcaseMapper.countPublic(search.userId(), keyword);
         List<PublicAnalysisItemResponse> items =
                 total == 0

@@ -2,6 +2,7 @@ package com.vibenote.post;
 
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.feed.ActivityService;
@@ -57,7 +58,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public PageResponse<PostSummaryResponse> search(PostSearchRequest search, PageQuery page) {
         BoardType boardType = search.boardTypeValue();
-        String keyword = search.keyword() == null ? null : escapeLike(search.keyword());
+        String keyword = LikeEscape.escape(search.keyword());
         List<PostSummaryResponse> items =
                 postMapper.findPage(boardType, keyword, page.size(), page.offset()).stream()
                         .map(PostSummaryResponse::from)
@@ -179,13 +180,5 @@ public class PostService {
 
     private LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-    }
-
-    /**
-     * LIKE 패턴의 와일드카드를 글자 그대로 찾도록 {@code !}로 이스케이프한다 (SQL은 {@code ESCAPE '!'}). F-09 {@code
-     * ConceptService.escapeLike}와 같은 규칙이다. MySQL 기본 모드에서 백슬래시가 문자열 이스케이프라 {@code !}를 쓴다.
-     */
-    static String escapeLike(String keyword) {
-        return keyword.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 }

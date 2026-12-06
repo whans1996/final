@@ -1,11 +1,11 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 16:15 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13a-cards-showcase
+갱신: 2026-12-06 16:23 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13a-cards-showcase
 
 ## 현재 기능
 
-**WP-13a 카드 학습·공개 분석** · spec `docs/specs/WP-13a-cards-showcase.md` **APPROVED** · 브랜치 `feature/WP-13a-cards-showcase` · AC1~AC20 끝, PR 전
+**WP-13a 카드 학습·공개 분석** · spec `docs/specs/WP-13a-cards-showcase.md` **APPROVED** · 브랜치 `feature/WP-13a-cards-showcase` · AC1~AC20 끝, `/pr-review` 중 (reviewer 권장 3건 반영 중, 커밋 전)
 (EV-3는 `feature/EV-3-v3-eval`에 AC1~AC3, AC4는 12/14 동결 뒤)
 
 ## 진행
@@ -15,9 +15,8 @@
 - ✅ AC20 ui-verifier 문제 0건 (375·1440·라이트·다크, 새 코드 BE를 8090·FE 5180에 따로 띄워 점검). 스크린샷 `screens/SC-09-wp13a.png`·`SC-10-wp13a.png`·`SC-36.png`를 06에 넣음
 
 ## 바로 다음 할 일
-1. `/clear` 뒤 `/pr-review` (PR 본문 `Roadmap: WP-13a`, `Refs #369`, 공통 변경 @whans1996 멘션)
-2. 8080 BE(12-06 08:56 옛 코드)는 사람이 재시작해야 새 API가 보인다
-
+1. 미커밋 reviewer 권장 3건: `ConceptNoteSection.vue`(조회 실패 "다시 시도" `retry-note`, 삭제 실패 `removeError` 분리, spec 2개 추가·통과), `ConceptMapper.xml` `countPublished`(status·mine일 때만 조인), 새 `common/mybatis/LikeEscape`+`LikeEscapeTest`(옛 `ConceptServiceTest`·`PostServiceTest` 삭제, 4개 Service가 사용) → `node scripts/verify.mjs be --fix` 통과 확인 뒤 `fix(WP-13a): reviewer 권장 반영` 커밋·push
+2. `.harness/pr-WP-13a.md`(초안 완성, SCREENS_PLACEHOLDER는 `node scripts/pr-screens.mjs SC-09 SC-10 SC-36` 출력으로 교체) → 사용자 확인 뒤 `gh pr create --base develop --title "feat(WP-13a): 카드 학습 상태·내 메모·확인 문항·공개 분석"` → Codex 루프
 ## 막힌 점 / 결정 필요
 - 없음
 
