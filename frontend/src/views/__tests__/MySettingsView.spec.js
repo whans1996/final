@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import MySettingsView from '@/views/MySettingsView.vue'
 import * as usersApi from '@/api/users'
 import { useAuthStore } from '@/stores/auth'
@@ -30,11 +31,40 @@ function login() {
   })
 }
 
+let mounted
+
 async function mountSettings() {
   usersApi.fetchMe.mockResolvedValue(ME)
-  const mounted = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
+  usersApi.fetchNotificationSettings.mockResolvedValue({ settings: [] })
+  mounted = await mountAt(MySettingsView, '/me/settings', {
+    beforeNavigate: login,
+    attachTo: document.body,
+  })
   await flushPromises()
   return mounted
+}
+
+afterEach(() => {
+  mounted?.wrapper.unmount()
+  mounted = null
+  document.body.innerHTML = ''
+})
+
+const dialog = () => document.querySelector('[role="dialog"]')
+
+/** WP-13b AC6: 탈퇴 폼을 내면 위험 확인창이 뜨고, "탈퇴하기"를 눌러야 요청한다. */
+async function withdrawWith(wrapper, password = 'vibe1234') {
+  await wrapper.find('input[name="withdraw-password"]').setValue(password)
+  await wrapper.find('input[name="withdraw-confirm"]').setValue(true)
+  await wrapper.find('form[data-form="withdraw"]').trigger('submit')
+  await flushPromises()
+  await nextTick()
+  const confirm = [...dialog().querySelectorAll('button')].find(
+    (b) => b.textContent.trim() === '탈퇴하기',
+  )
+  confirm.click()
+  await flushPromises()
+  await nextTick()
 }
 
 async function saveProfile(wrapper) {
@@ -146,12 +176,12 @@ describe('MySettingsView (F-03 AC10)', () => {
     ).toContain('내 분석(업로드한 코드와 결과)은 모두 삭제됩니다')
   })
 
-  it('AC10 탈퇴 안내에 내가 만든 팀이 공유 분석·팀 목표와 함께 삭제된다는 것을 알린다 (#205)', async () => {
+  it('AC10 탈퇴 안내에 팀장인 팀이 어떻게 되는지 알린다 (#205, WP-3 AC14 위임으로 바뀜)', async () => {
     const { wrapper } = await mountSettings()
 
     expect(
       wrapper.find('form[data-form="withdraw"] [data-role="withdraw-notice"]').text(),
-    ).toContain('내가 만든 팀은 공유한 분석·팀 목표와 함께 삭제됩니다.')
+    ).toContain('팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제됩니다.')
   })
 
   it('AC10 탈퇴에 성공하면 logout 호출 없이 세션만 비우고 홈으로 이동한다', async () => {
@@ -160,10 +190,7 @@ describe('MySettingsView (F-03 AC10)', () => {
     // 서버가 이미 쿠키·토큰을 폐기했으므로 /auth/logout을 다시 부르지 않는다 (spec 5절)
     const logout = vi.spyOn(useAuthStore(), 'logout')
 
-    await wrapper.find('input[name="withdraw-password"]').setValue('vibe1234')
-    await wrapper.find('input[name="withdraw-confirm"]').setValue(true)
-    await wrapper.find('form[data-form="withdraw"]').trigger('submit')
-    await flushPromises()
+    await withdrawWith(wrapper)
 
     expect(usersApi.withdraw).toHaveBeenCalledWith('vibe1234')
     expect(logout).not.toHaveBeenCalled()
@@ -173,7 +200,8 @@ describe('MySettingsView (F-03 AC10)', () => {
 
   it('AC10 내 정보를 불러오지 못하면 서버 메시지를 보여 주고 폼을 띄우지 않는다', async () => {
     usersApi.fetchMe.mockRejectedValue(apiError(500, { code: 'COMMON_500', message: SERVER_ERROR }))
-    const { wrapper } = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
+    mounted = await mountAt(MySettingsView, '/me/settings', { beforeNavigate: login })
+    const { wrapper } = mounted
     await flushPromises()
 
     expect(wrapper.find('[role="alert"]').text()).toBe(SERVER_ERROR)
@@ -190,10 +218,7 @@ describe('MySettingsView (F-03 AC10)', () => {
     )
 
     await saveProfile(wrapper)
-    await wrapper.find('input[name="withdraw-password"]').setValue('vibe1234')
-    await wrapper.find('input[name="withdraw-confirm"]').setValue(true)
-    await wrapper.find('form[data-form="withdraw"]').trigger('submit')
-    await flushPromises()
+    await withdrawWith(wrapper)
 
     expect(wrapper.find('form[data-form="profile"] [role="alert"]').text()).toBe(SERVER_ERROR)
     expect(wrapper.find('form[data-form="withdraw"] [role="alert"]').text()).toBe(SERVER_ERROR)
@@ -210,16 +235,58 @@ describe('MySettingsView (F-03 AC10)', () => {
       }),
     )
 
-    await wrapper.find('input[name="withdraw-password"]').setValue('wrong1234')
-    await wrapper.find('input[name="withdraw-confirm"]').setValue(true)
-    await wrapper.find('form[data-form="withdraw"]').trigger('submit')
-    await flushPromises()
+    await withdrawWith(wrapper, 'wrong1234')
 
     expect(wrapper.find('[data-field="withdraw-password"] [data-error]').text()).toBe(
       '비밀번호가 올바르지 않습니다.',
     )
     expect(useAuthStore().isLoggedIn).toBe(true)
     expect(router.currentRoute.value.path).toBe('/me/settings')
+  })
+})
+
+describe('MySettingsView 절 구성·탈퇴 확인창 (WP-13b AC6)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('AC6 프로필 → 비밀번호 변경 → 로그인 기기 → 알림 → 탈퇴 순 절이고 제목은 h2다', async () => {
+    const { wrapper } = await mountSettings()
+
+    expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
+      '정보 수정',
+      '희망 직무',
+      '비밀번호 변경',
+      '로그인 기기',
+      '알림',
+      '회원 탈퇴',
+    ])
+  })
+
+  it('AC6 탈퇴는 위험 확인창으로 묻고 팀장 위임 안내가 있으며, 취소하면 요청하지 않는다', async () => {
+    const { wrapper } = await mountSettings()
+
+    await wrapper.find('input[name="withdraw-password"]').setValue('vibe1234')
+    await wrapper.find('input[name="withdraw-confirm"]').setValue(true)
+    await wrapper.find('form[data-form="withdraw"]').trigger('submit')
+    await flushPromises()
+    await nextTick()
+
+    expect(usersApi.withdraw).not.toHaveBeenCalled()
+    expect(dialog().textContent).toContain(
+      '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제됩니다',
+    )
+    expect(document.activeElement.textContent.trim()).toBe('취소')
+
+    const cancel = [...dialog().querySelectorAll('button')].find(
+      (b) => b.textContent.trim() === '취소',
+    )
+    cancel.click()
+    await flushPromises()
+    await nextTick()
+
+    expect(dialog()).toBeNull()
+    expect(usersApi.withdraw).not.toHaveBeenCalled()
   })
 })
 

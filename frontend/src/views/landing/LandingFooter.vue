@@ -1,5 +1,5 @@
 <script setup>
-// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 공개 화면 링크(개념 카드·커뮤니티·챌린지·도움말 WP-12b AC21·참고 문서와 라이선스 #291). 샘플 코드 출처는 샘플 절(LandingSample)에 있다.
+// 랜딩 푸터 (LP-1 AC1). 서비스 한 줄과 공개 화면 링크(개념 카드·커뮤니티·챌린지·도움말 WP-12b AC21·참고 문서와 라이선스 #291·이용 안내 WP-13b AC6). 샘플 코드 출처는 샘플 절(LandingSample)에 있다.
 import { RouterLink } from 'vue-router'
 </script>
 
@@ -17,6 +17,7 @@ import { RouterLink } from 'vue-router'
         <RouterLink to="/challenges" class="text-text-muted">챌린지</RouterLink>
         <RouterLink to="/help" class="text-text-muted">도움말</RouterLink>
         <RouterLink to="/licenses" class="text-text-muted">참고 문서와 라이선스</RouterLink>
+        <RouterLink to="/terms" class="text-text-muted">이용 안내·개인정보 처리 방침</RouterLink>
       </nav>
     </div>
   </footer>

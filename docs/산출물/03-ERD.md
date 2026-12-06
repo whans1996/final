@@ -25,6 +25,9 @@ erDiagram
     users ||--o{ posts : "작성 (RESTRICT)"
     posts ||--o{ comments : "댓글 (CASCADE)"
     users ||--o{ comments : "작성 (RESTRICT)"
+    comments ||--o{ comments : "답글 (V42, CASCADE)"
+    posts ||--o{ community_reports : "신고 (V43, CASCADE)"
+    users ||--o{ community_reports : "신고함 (V43)"
     analyses |o--o{ posts : "분석 첨부 (SET NULL)"
     concepts |o--o{ posts : "카드 첨부 (SET NULL)"
     users |o--o{ llm_usage_logs : "호출 (SET NULL)"
@@ -100,7 +103,18 @@ erDiagram
         bigint id PK
         bigint post_id FK
         bigint user_id FK
+        bigint parent_id FK "NULL 가능 (최상위 댓글, V42)"
+        bigint reply_to_user_id FK "NULL 가능 (V42)"
         varchar content
+        datetime deleted_at "NULL 가능 (자리표시, V42)"
+    }
+    community_reports {
+        bigint id PK
+        bigint user_id FK
+        enum target_type "POST|COMMENT"
+        bigint target_id
+        bigint post_id FK
+        varchar reason "SPAM|ABUSE|PRIVACY|OTHER"
     }
     llm_usage_logs {
         bigint id PK
@@ -592,7 +606,8 @@ erDiagram
 | review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) WP-7(V44)부터 4버튼 평가(`grade`)로 완료하면 그 단계(`step` 0~4, 간격 1·3·7·14·30일)로 다음 회차 TODO를 만들고 `source_plan_id`에 원래 계획을 둔다(되돌리기 때 지움). 퀴즈 정답 완료도 확신하면 `GOOD`, 아니면 `HARD`로 평가한다 | users·concepts 1:N | F-14, F-15, WP-7 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |
 | posts | 게시글 (게시판 `board_type` QNA/REVIEW/FREE, 제목·본문, 조회수, 분석·카드 첨부 각 0~1개). 제목 100자·본문 5000자는 애플리케이션 검증이다. 첨부 분석이 soft delete되면 `analysis_id`는 남고 첨부가 `viewable: false`로 보인다. 공개 분석이라도 **주인이 탈퇴했으면** 작성자 본인 외에는 `viewable: false`다(#92). 카드가 실제로 지워지면 FK `ON DELETE SET NULL`로 첨부가 사라진다. 작성자 FK는 RESTRICT(V2), 글을 지우면 댓글은 CASCADE | users 1:N, analyses·concepts 0..1:N | F-17 |
-| comments | 댓글(500자는 애플리케이션 검증). 목록은 `idx_comments_post_created`로 작성순. 내용이 바뀔 때만 서비스가 `updated_at`을 앱 시각으로 넣어 "수정됨"을 판정한다. 작성자 FK는 RESTRICT(V2), 활동은 남기지 않는다 | posts 1:N, users 1:N | F-18 |
+| comments | 댓글(500자는 애플리케이션 검증). 목록은 `idx_comments_post_created`로 작성순. 내용이 바뀔 때만 서비스가 `updated_at`을 앱 시각으로 넣어 "수정됨"을 판정한다. 작성자 FK는 RESTRICT(V2), 활동은 남기지 않는다. WP-13b J7(V42): 답글은 최상위 댓글 하나를 `parent_id`로 가리키고(1단계, 부모 CASCADE) 답 받은 회원을 `reply_to_user_id`(SET NULL)에 둔다. 답글이 남은 댓글을 지우면 `deleted_at`을 채운 자리표시로 남고 마지막 답글이 지워지면 함께 지운다. 글의 댓글 수는 자리표시를 세지 않는다 | posts 1:N, users 1:N, comments 1:N(답글) | F-18, WP-13b |
+| community_reports | 커뮤니티 글·댓글 신고(V43, WP-13b A2). 회원·대상마다 한 행 `UNIQUE(user_id, target_type, target_id)`(다시 신고하면 사유만 바뀜). 댓글 신고도 `post_id`에 그 글을 넣어 글이 지워지면 CASCADE로 함께 지워지고, 댓글만 지워질 때(자리표시 포함)·관리자가 무시할 때는 서비스가 지운다. 관리자 대기열은 대상별로 묶어 최근 신고 순 | posts 1:N, users 1:N | WP-13b |
 | challenges | 학습 챌린지 (제목 100자, 설명, 대표 이미지 경로 `/uploads/challenges/{UUID}.{ext}`, 기간 `start_date`~`end_date` CHECK, 목표 유형 `REVIEW_COUNT`·`QUIZ_COUNT`·`ANALYSIS_COUNT`와 목표값 CHECK > 0, 등록 관리자 `created_by`). 시작한 챌린지는 목표 유형·값·시작일을 바꿀 수 없다. 삭제는 실제 삭제이고 참여 기록은 CASCADE로 함께 지워진다 | users(등록 관리자) 1:N | F-24 |
 | challenge_participants | 챌린지 참여 PK `(challenge_id, user_id)`와 달성도. `progress`는 복습 완료·퀴즈 풀이·분석 완료가 생길 때 기간 안 활동을 다시 세어 `min(센 수, goal_value)`로 저장하고, 목표에 닿는 순간 `completed_at`을 채우고 `CHALLENGE_COMPLETE` 활동을 남긴다. **달성한 뒤에는 다시 세지 않는다**(되돌려도 고정). 조회 API는 저장값만 읽는다. 참여 취소는 달성 전·종료 전에만 되고 행을 지운다 | challenges N:M users | F-25 |
 | teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 초대 코드 만료 `invite_code_expires_at`(만들거나 다시 만든 뒤 7일, 지나면 가입 400 `TEAM_017`, V38). 팀장이 떠나거나 탈퇴하면 가장 먼저 가입한 팀원(같으면 회원 id 작은 쪽)에게 넘기고 혼자면 팀을 지운다 (WP-3) | users(팀장) 1:N | F-20a, WP-3 |
@@ -648,6 +663,8 @@ erDiagram
 | V38 | `signup_invites`(UK `code_hash`, 관리자 FK SET NULL)·`notification_mutes`(PK `(user_id, type)`, 회원 FK CASCADE) 새로 만듦, `users.signup_invite_id`(FK SET NULL)·`terms_version`·`terms_agreed_at`, `refresh_tokens.family_id`(기존 행 UUID, NOT NULL, 인덱스)·`rotated_at`, `teams.invite_code_expires_at`(기존 팀 적용 시각+7일, 기본값 `CURRENT_TIMESTAMP + 7일`) | WP-3 |
 | V39 | `users.desired_job` VARCHAR(20) NULL (희망 직무 JobRole 코드 6종, 탈퇴 때 NULL. 직무 ↔ NCS 세분류·환승역 매핑은 테이블이 아니라 `ncs/job-roles.json`) | WP-8 |
 | V40 | `concept_notes` 카드별 내 메모 PK `(user_id, concept_id)`, `content` VARCHAR(2000), 회원·카드 FK CASCADE | WP-13a |
+| V42 | `comments`에 `parent_id`(FK comments CASCADE)·`reply_to_user_id`(FK users SET NULL)·`deleted_at`, `idx_comments_parent` | WP-13b |
+| V43 | `community_reports` 글·댓글 신고, `UNIQUE(user_id, target_type, target_id)`, 회원·글 FK CASCADE | WP-13b |
 | V44 | `review_plans.step` TINYINT(기본 0)·`grade` ENUM(`AGAIN`·`HARD`·`GOOD`·`EASY`) NULL·`source_plan_id`(자기 FK SET NULL), `quiz_answers.confident`, `quiz_questions.type` ENUM(`MCQ`·`OX`·`CODE_BLANK`)·`code`·`hidden_at`, `users.daily_goal`(기본 3)·`target_date`, `analysis_concepts.hidden_at`·`source` ENUM(`AI`·`MANUAL`), 새 테이블 `learning_days`(PK `(user_id, day)`)·`learning_reads`(PK `(user_id, concept_id, day)`)·`concept_prerequisites`(PK `(concept_id, prereq_id)`)·`user_questions`·`self_explanations`(모두 FK CASCADE). 간격 복습(1·3·7·14·30일)과 오늘 복습은 이번 PR, 나머지 열·테이블은 WP-7 나중 항목이 쓴다 | WP-7 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |

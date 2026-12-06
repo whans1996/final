@@ -430,3 +430,48 @@ describe('PostWriteView 떠난 뒤 온 글 응답 (V-4 AC8)', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 })
+
+describe('PostWriteView 코드 블록·미리보기 (WP-13b AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const contentBox = (wrapper) => wrapper.find('textarea[name="content"]')
+
+  it('AC14 "코드 블록 넣기"는 커서 자리에 울타리를 넣고 커서를 안에 둔다', async () => {
+    const { wrapper } = await mountWrite()
+    await contentBox(wrapper).setValue('질문입니다')
+    contentBox(wrapper).element.setSelectionRange(5, 5)
+
+    await wrapper.find('[data-action="insert-code-block"]').trigger('click')
+
+    expect(contentBox(wrapper).element.value).toBe('질문입니다\n```\n\n```')
+    expect(contentBox(wrapper).element.selectionStart).toBe(10)
+    expect(contentBox(wrapper).element.selectionEnd).toBe(10)
+  })
+
+  it('AC14 고른 글이 있으면 그 글을 울타리로 감싼다', async () => {
+    const { wrapper } = await mountWrite()
+    await contentBox(wrapper).setValue('int x;')
+    contentBox(wrapper).element.setSelectionRange(0, 6)
+
+    await wrapper.find('[data-action="insert-code-block"]').trigger('click')
+
+    expect(contentBox(wrapper).element.value).toBe('```\nint x;\n```')
+  })
+
+  it('AC14 "미리보기" 탭은 글 상세와 같은 렌더러로 본문을 보여 준다', async () => {
+    const { wrapper } = await mountWrite()
+    await contentBox(wrapper).setValue('앞 글\n```sql\nSELECT 1;\n```')
+
+    const tabs = wrapper.findAll('[role="tab"]')
+    expect(tabs.map((t) => t.text())).toEqual(['쓰기', '미리보기'])
+    await tabs[1].trigger('mousedown', { button: 0 })
+    await flushPromises()
+
+    const preview = wrapper.find('[data-role="content-preview"]')
+    expect(preview.find('[data-block="text"]').text()).toBe('앞 글')
+    expect(preview.find('[data-block="code"] [data-role="code-lang"]').text()).toBe('sql')
+    expect(preview.find('[data-block="code"] code').text()).toBe('SELECT 1;')
+  })
+})

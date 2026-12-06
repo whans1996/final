@@ -1,5 +1,6 @@
 <script setup>
 // SC-36 공개 분석 쇼케이스 (WP-13a P14 AC19). 누구나 본다. 조건의 정본은 쿼리(keyword·page·userId)이고 바뀔 때마다 다시 부른다.
+// 범위 밖 page로 들어오면 마지막 쪽으로 바꾼다 (WP-13b AC21).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchPublicAnalyses } from '@/api/showcase'
@@ -56,19 +57,27 @@ async function load() {
   const request = latest.begin()
   loading.value = true
   loadError.value = ''
+  let movingPage = false
   try {
     const result = await fetchPublicAnalyses(
       { ...conditions.value, size: PAGE_SIZE },
       { signal: request.signal },
     )
     if (!request.isCurrent()) return
+    // WP-13b AC21 (#402): 범위 밖 쪽이면 마지막 쪽으로 바꾼다 (쿼리가 바뀌면 watch가 다시 부른다). 빈 문구는 total이 0일 때만
+    const lastPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE))
+    if (result.items.length === 0 && result.total > 0 && conditions.value.page > lastPage) {
+      movingPage = true
+      router.replace({ query: toQuery({ ...conditions.value, page: lastPage }) })
+      return
+    }
     items.value = result.items
     total.value = result.total
   } catch (error) {
     if (!request.isCurrent()) return
     loadError.value = errorMessage(error)
   } finally {
-    if (request.isCurrent()) loading.value = false
+    if (request.isCurrent() && !movingPage) loading.value = false
   }
 }
 

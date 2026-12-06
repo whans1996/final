@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-13b J4 회원 검색·추천 (B). 닉네임 비교는 컬럼 콜레이션(대소문자 무시)을 따른다 -->
+<mapper namespace="com.vibenote.follow.PeopleMapper">
+
+    <sql id="personColumns">
+        u.id, u.nickname, u.level, u.bio,
+        (SELECT COUNT(*) FROM follows fc JOIN users fu ON fu.id = fc.follower_id AND fu.status = 'ACTIVE'
+          WHERE fc.following_id = u.id) AS follower_count
+    </sql>
+
+    <sql id="searchWhere">
+        WHERE u.status = 'ACTIVE' AND u.id &lt;&gt; #{me}
+          AND u.nickname LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+    </sql>
+
+    <select id="search" resultType="com.vibenote.follow.domain.Person">
+        SELECT <include refid="personColumns"/>,
+               EXISTS (SELECT 1 FROM follows mf WHERE mf.follower_id = #{me} AND mf.following_id = u.id) AS following
+        FROM users u
+        <include refid="searchWhere"/>
+        ORDER BY CASE
+                   WHEN u.nickname = #{exact} THEN 0
+                   WHEN u.nickname LIKE CONCAT(#{keyword}, '%') ESCAPE '!' THEN 1
+                   ELSE 2
+                 END,
+                 u.id
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countSearch" resultType="long">
+        SELECT COUNT(*) FROM users u <include refid="searchWhere"/>
+    </select>
+
+    <!-- mid = 내가 팔로우한 활동 회원, u = mid가 팔로우한 활동 회원. via는 u를 팔로우하는 mid 중 닉네임 순 첫 사람 -->
+    <select id="findFollowedByFollowing" resultType="com.vibenote.follow.domain.Person">
+        SELECT <include refid="personColumns"/>,
+               c.mutual_count,
+               (SELECT m.id FROM follows a JOIN follows b ON b.follower_id = a.following_id
+                  JOIN users m ON m.id = a.following_id AND m.status = 'ACTIVE'
+                 WHERE a.follower_id = #{me} AND b.following_id = u.id
+                 ORDER BY m.nickname, m.id LIMIT 1) AS via_id,
+               (SELECT m.nickname FROM follows a JOIN follows b ON b.follower_id = a.following_id
+                  JOIN users m ON m.id = a.following_id AND m.status = 'ACTIVE'
+                 WHERE a.follower_id = #{me} AND b.following_id = u.id
+                 ORDER BY m.nickname, m.id LIMIT 1) AS via_nickname
+        FROM (
+            SELECT f2.following_id AS id, COUNT(*) AS mutual_count
+            FROM follows f1
+            JOIN users mid ON mid.id = f1.following_id AND mid.status = 'ACTIVE'
+            JOIN follows f2 ON f2.follower_id = f1.following_id
+            WHERE f1.follower_id = #{me}
+              AND f2.following_id &lt;&gt; #{me}
+              AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = #{me} AND x.following_id = f2.following_id)
+            GROUP BY f2.following_id
+        ) c
+        JOIN users u ON u.id = c.id AND u.status = 'ACTIVE'
+        ORDER BY c.mutual_count DESC, u.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findPopular" resultType="com.vibenote.follow.domain.Person">
+        SELECT <include refid="personColumns"/>
+        FROM users u
+        WHERE u.status = 'ACTIVE' AND u.id &lt;&gt; #{me}
+          AND NOT EXISTS (SELECT 1 FROM follows x WHERE x.follower_id = #{me} AND x.following_id = u.id)
+          <if test="exclude != null and !exclude.isEmpty()">
+              AND u.id NOT IN <foreach collection="exclude" item="id" open="(" separator="," close=")">#{id}</foreach>
+          </if>
+        ORDER BY follower_count DESC, u.id
+        LIMIT #{limit}
+    </select>
+</mapper>

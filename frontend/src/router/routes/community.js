@@ -1,4 +1,4 @@
-// 커뮤니티 게시판·댓글 (B F-17·F-18), 활동 피드 (B F-04), 공개 분석 쇼케이스 (B WP-13a P14)
+// 커뮤니티 게시판·댓글 (B F-17·F-18), 활동 피드 (B F-04), 공개 분석 쇼케이스 (B WP-13a P14), 함께하는 사람 (B WP-13b J4)
 export default [
   {
     path: '/community',
@@ -29,6 +29,23 @@ export default [
     meta: { title: '글 수정', requiresAuth: true },
   },
   {
+    // WP-13b J4 회원 검색·추천 (?q=)
+    path: '/people',
+    name: 'people',
+    component: () => import('@/views/community/PeopleView.vue'),
+    meta: {
+      title: '함께하는 사람',
+      requiresAuth: true,
+      nav: {
+        label: '함께하는 사람',
+        order: 8.5,
+        show: 'user',
+        group: 'together',
+        icon: 'UserSearch',
+      },
+    },
+  },
+  {
     path: '/showcase',
     name: 'showcase',
     component: () => import('@/views/showcase/ShowcaseView.vue'),
@@ -46,5 +63,15 @@ export default [
       requiresAuth: true,
       nav: { label: '피드', order: 7, show: 'user', group: 'together', icon: 'Rss' },
     },
+  },
+]
+
+// WP-13b A2 관리자 커뮤니티 신고 대기열 (/admin 자식, admin.js가 합친다)
+export const adminChildren = [
+  {
+    path: 'community-reports',
+    name: 'admin-community-reports',
+    component: () => import('@/views/admin/AdminCommunityReportsView.vue'),
+    meta: { title: '글 신고', adminNav: { label: '글 신고', order: 40 } },
   },
 ]

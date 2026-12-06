@@ -195,23 +195,29 @@
 /backend/src/main/resources/mapper/post/     @JoonseobKim
 /frontend/src/api/**/follows.*               @JoonseobKim
 /frontend/src/api/**/posts.*                 @JoonseobKim
+/frontend/src/api/**/adminCommunityReports.* @JoonseobKim
+/frontend/src/views/**/AdminCommunityReportsView.* @JoonseobKim
 /frontend/src/components/follow/             @JoonseobKim
 /frontend/src/views/**/UserFollowsView.*     @JoonseobKim
 /frontend/src/views/community/               @JoonseobKim
 /frontend/src/views/**/Post*                 @JoonseobKim
 /frontend/src/components/community/          @JoonseobKim
+/frontend/src/components/people/             @JoonseobKim
 /frontend/src/router/routes/community.js     @JoonseobKim
 # 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출만 더한다 (spec 3절)
 **/vibenote/notification/                    @JoonseobKim
 /backend/src/main/resources/mapper/notification/ @JoonseobKim
 /frontend/src/api/**/notifications.*         @JoonseobKim
 /frontend/src/components/notification/       @JoonseobKim
+/frontend/src/views/**/NotificationsView.*     @JoonseobKim
 **/vibenote/notification/NotificationType.java @whans1996 @JoonseobKim
 # 랜딩 SC-01 (LP-1, B). 샘플 분석 데이터 sample.json만 A가 만든다 (SD-1, 결정로그 11-27)
 /frontend/src/views/landing/                 @JoonseobKim
 /frontend/src/views/landing/sample.json      @whans1996
 # 도움말 SC-35 (WP-12b U7, B). FAQ 문구는 supportedStacks·content/terms(공통)를 가져다 쓴다
 /frontend/src/views/help/                    @JoonseobKim
+# 설정 화면 절 (WP-13b AC2~AC5, B: 비밀번호 변경·로그인 기기·알림 설정). 화면 MySettingsView는 공통
+/frontend/src/components/settings/           @JoonseobKim
 # 카드 메모·확인 문항·공개 분석 쇼케이스 (WP-13a, B). 학습 상태 SQL은 공통 ConceptMapper.xml 안에 있다
 **/vibenote/concept/note/                    @JoonseobKim
 **/vibenote/concept/check/                   @JoonseobKim
