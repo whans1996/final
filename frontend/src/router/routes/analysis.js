@@ -5,6 +5,7 @@ export default [
     name: 'analyses',
     component: () => import('@/views/AnalysisListView.vue'),
     meta: {
+      title: '내 분석',
       requiresAuth: true,
       nav: { label: '내 분석', order: 20, show: 'user', group: 'code', icon: 'FileSearch' },
     },
@@ -14,6 +15,7 @@ export default [
     name: 'analysis-new',
     component: () => import('@/views/AnalysisRequestView.vue'),
     meta: {
+      title: '분석 요청',
       requiresAuth: true,
       nav: { label: '분석 요청', order: 10, show: 'user', group: 'code', icon: 'FilePlus2' },
     },
@@ -23,12 +25,13 @@ export default [
     name: 'analysis-detail',
     component: () => import('@/views/AnalysisDetailView.vue'),
     // 비회원도 공개 분석을 본다 (WP-1 AC6). 볼 수 없으면 화면이 404 안내와 로그인 버튼을 보인다
-    meta: { wide: true },
+    meta: { title: '분석 결과', wide: true },
   },
   {
     // 비밀 링크 열기 (WP-1 AC19). 비회원·회원 모두. 링크 {origin}/shared#{토큰}의 조각에서 토큰을 읽는다
     path: '/shared',
     name: 'shared-link',
+    meta: { title: '공유된 분석' },
     component: () => import('@/views/SharedLinkView.vue'),
   },
   {
@@ -36,7 +39,7 @@ export default [
     path: '/analyses/:id(\\d+)/quiz',
     name: 'analysis-quiz',
     component: () => import('@/views/QuizView.vue'),
-    meta: { requiresAuth: true },
+    meta: { title: '퀴즈', requiresAuth: true },
   },
   {
     // SC-27 오답 노트 (L-1b)
@@ -44,6 +47,7 @@ export default [
     name: 'wrong-notes',
     component: () => import('@/views/WrongNoteView.vue'),
     meta: {
+      title: '오답 노트',
       requiresAuth: true,
       nav: { label: '오답 노트', order: 35, show: 'user', group: 'learn', icon: 'NotebookPen' },
     },
@@ -56,6 +60,6 @@ export const adminChildren = [
     path: 'explanation-reports',
     name: 'admin-explanation-reports',
     component: () => import('@/views/admin/AdminExplanationReportsView.vue'),
-    meta: { adminNav: { label: '설명 신고·수준 지표', order: 30 } },
+    meta: { title: '설명 신고·수준 지표', adminNav: { label: '설명 신고·수준 지표', order: 30 } },
   },
 ]

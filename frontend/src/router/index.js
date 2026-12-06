@@ -21,6 +21,7 @@ const devRoutes = import.meta.env.DEV
       {
         path: '/dev/components',
         name: 'dev-components',
+        meta: { title: '컴포넌트 미리보기' },
         component: () => import('@/views/dev/ComponentGalleryView.vue'),
       },
     ]
@@ -30,7 +31,12 @@ const devRoutes = import.meta.env.DEV
 // 헤더 메뉴는 route의 meta.nav, 관리자 사이드 메뉴는 /admin 자식의 meta.adminNav로 정한다 (utils/navItems.js)
 export const routes = [
   // SC-01 랜딩 (LP-1): 셸 없이 그리고, 로그인 상태면 guestOnly라 대시보드로 간다 (AC2)
-  { path: '/', name: 'home', component: LandingView, meta: { layout: 'bare', guestOnly: true } },
+  {
+    path: '/',
+    name: 'home',
+    component: LandingView,
+    meta: { title: '', layout: 'bare', guestOnly: true },
+  },
   ...authRoutes,
   ...dashboardRoutes,
   ...userRoutes,
@@ -47,6 +53,7 @@ export const routes = [
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
+    meta: { title: '페이지를 찾을 수 없어요' },
     component: () => import('@/views/NotFoundView.vue'),
   },
 ]

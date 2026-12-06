@@ -5,6 +5,7 @@ export default [
     name: 'teams',
     component: () => import('@/views/team/TeamListView.vue'),
     meta: {
+      title: '팀',
       requiresAuth: true,
       nav: { label: '팀', order: 8, show: 'user', group: 'together', icon: 'Users' },
     },
@@ -14,18 +15,18 @@ export default [
     path: '/teams/:id(\\d+)',
     name: 'team-detail',
     component: () => import('@/views/team/TeamDetailView.vue'),
-    meta: { requiresAuth: true },
+    meta: { title: '팀', requiresAuth: true },
   },
   {
     path: '/teams/:id(\\d+)/analyses/:analysisId(\\d+)',
     name: 'team-understanding',
     component: () => import('@/views/team/TeamUnderstandingView.vue'),
-    meta: { requiresAuth: true, wide: true },
+    meta: { title: '팀 이해도', requiresAuth: true, wide: true },
   },
   {
     path: '/teams/:id(\\d+)/projects/:projectId(\\d+)',
     name: 'team-project',
     component: () => import('@/views/team/TeamProjectView.vue'),
-    meta: { requiresAuth: true, wide: true },
+    meta: { title: '팀 프로젝트', requiresAuth: true, wide: true },
   },
 ]

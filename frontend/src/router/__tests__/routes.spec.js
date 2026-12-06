@@ -76,3 +76,23 @@ describe('routes (F-00b AC7)', () => {
     expect(admin.children.find((c) => c.path === '').name).toBe('admin-home')
   })
 })
+
+// WP-12b AC14: 탭 제목은 각 route의 meta.title (없으면 nav.label). 빠진 route가 없게 목록을 돈다
+describe('route meta.title (WP-12b AC14)', () => {
+  const all = (rs, parent = '') =>
+    rs.flatMap((r) => [
+      { ...r, full: parent + r.path },
+      ...all(r.children ?? [], `${parent}${r.path}/`),
+    ])
+
+  it('AC14 모든 route(관리자 자식 포함)에 문자열 meta.title이 있다 (랜딩만 빈 문자열 = 사이트 이름만)', () => {
+    const missing = all(routes)
+      .filter((r) => typeof r.meta?.title !== 'string')
+      .map((r) => r.name ?? r.full)
+    expect(missing).toEqual([])
+    const blank = all(routes)
+      .filter((r) => r.meta.title === '')
+      .map((r) => r.name)
+    expect(blank).toEqual(['home'])
+  })
+})

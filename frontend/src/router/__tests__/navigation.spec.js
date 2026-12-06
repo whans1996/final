@@ -9,6 +9,7 @@ import {
   handleChunkError,
   installNavigation,
   isChunkLoadError,
+  routeTitle,
   scrollBehavior,
 } from '@/router/navigation'
 import ChunkReloadNotice from '@/components/common/ChunkReloadNotice.vue'
@@ -251,5 +252,89 @@ describe('ChunkReloadNotice (WP-12b AC16)', () => {
     expect(alert.text()).toContain('새 버전을 불러오지 못했어요. 새로고침해 주세요')
     await alert.get('button').trigger('click')
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('탭 제목 (WP-12b AC14)', () => {
+  it('AC14 meta.title이 있으면 "{제목} · 바이브노트", 없으면 nav.label, 둘 다 없거나 빈 문자열이면 바이브노트', () => {
+    expect(routeTitle({ meta: { title: '복습' } })).toBe('복습 · 바이브노트')
+    expect(routeTitle({ meta: { nav: { label: '팀' } } })).toBe('팀 · 바이브노트')
+    expect(routeTitle({ meta: { title: '' } })).toBe('바이브노트')
+    expect(routeTitle({ meta: {} })).toBe('바이브노트')
+  })
+})
+
+describe('이동 뒤 제목·포커스 (WP-12b AC14·AC15)', () => {
+  let after
+  let router
+  let main
+  beforeEach(() => {
+    after = []
+    router = { onError() {}, beforeEach() {}, afterEach: (fn) => after.push(fn) }
+    document.body.innerHTML =
+      '<nav><a id="side" href="/b">B</a></nav><main id="main" tabindex="-1"><input id="auto" /></main>'
+    main = document.getElementById('main')
+    document.title = ''
+  })
+  let uninstall
+  afterEach(() => {
+    uninstall?.()
+    document.body.innerHTML = ''
+  })
+  const START = { path: '/', fullPath: '/', meta: {}, matched: [] }
+  const go = async (to, from, failure) => {
+    for (const fn of after) await fn(to, from, failure)
+    await nextTick()
+    await nextTick()
+  }
+
+  it('AC14 다른 경로로 이동이 끝나면 탭 제목을 바꾸고, 실패한 이동·쿼리만 바뀐 이동은 그대로 둔다', async () => {
+    uninstall = installNavigation(router, { storage: memoryStorage(), assign: vi.fn() })
+
+    await go(loc('/review-plans', { meta: { title: '복습' } }), loc('/dashboard'))
+    expect(document.title).toBe('복습 · 바이브노트')
+
+    document.title = 'DI · 바이브노트' // 상세 화면이 usePageTitle로 바꾼 제목
+    await go(
+      loc('/concepts/1', { query: { tab: 'b' }, meta: { title: '개념 카드' } }),
+      loc('/concepts/1'),
+    )
+    expect(document.title).toBe('DI · 바이브노트')
+
+    await go(loc('/x', { meta: { title: 'X' } }), loc('/concepts/1'), { type: 4 })
+    expect(document.title).toBe('DI · 바이브노트')
+  })
+
+  it('AC15 앱 안에서 다른 경로로 가면 포커스가 #main으로 간다 (스크롤 없이)', async () => {
+    uninstall = installNavigation(router, { storage: memoryStorage(), assign: vi.fn() })
+    document.getElementById('side').focus()
+    const focus = vi.spyOn(main, 'focus')
+
+    await go(loc('/b', { meta: { title: 'B' } }), loc('/a'))
+
+    expect(document.activeElement).toBe(main)
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+  })
+
+  it('AC15 첫 진입·쿼리만 바뀐 이동에는 포커스를 옮기지 않는다', async () => {
+    uninstall = installNavigation(router, { storage: memoryStorage(), assign: vi.fn() })
+    const side = document.getElementById('side')
+    side.focus()
+
+    await go(loc('/b', { meta: { title: 'B' } }), START)
+    expect(document.activeElement).toBe(side)
+
+    await go(loc('/b', { query: { page: '2' }, meta: { title: 'B' } }), loc('/b'))
+    expect(document.activeElement).toBe(side)
+  })
+
+  it('AC15 새 화면이 이미 #main 안으로 포커스를 옮겼으면(자동 포커스 입력) 그대로 둔다', async () => {
+    uninstall = installNavigation(router, { storage: memoryStorage(), assign: vi.fn() })
+    const auto = document.getElementById('auto')
+    auto.focus()
+
+    await go(loc('/b', { meta: { title: 'B' } }), loc('/a'))
+
+    expect(document.activeElement).toBe(auto)
   })
 })

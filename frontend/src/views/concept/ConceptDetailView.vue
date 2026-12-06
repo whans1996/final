@@ -20,12 +20,14 @@ import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { availableLevels } from '@/utils/conceptLevels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
 const concept = ref(null)
+usePageTitle(() => concept.value?.name) // WP-12b AC14 탭 제목
 const loading = ref(true)
 const notFound = ref(false)
 const loadError = ref('')

@@ -2,7 +2,25 @@
 // - AC13 scrollBehavior: 새 경로 맨 위, 뒤로·앞으로는 저장된 위치, 같은 경로에서 쿼리만 바뀌면 그대로, 해시는 그 요소(헤더 높이만큼 띄움)
 // - AC16 재배포 뒤 열려 있던 탭의 화면 조각(동적 import) 로드 실패: 가려던 주소로 전체 새로고침.
 //   같은 주소에서 RETRY_WINDOW_MS 안에 다시 실패하면 새로고침하지 않고(무한 반복 방지, sessionStorage) ChunkReloadNotice를 띄운다
-import { ref } from 'vue'
+// - AC14 탭 제목 `{meta.title} · 바이브노트`(없으면 nav.label). 상세 화면은 usePageTitle로 데이터 제목을 덮는다
+// - AC15 앱 안에서 다른 경로로 가면 포커스를 #main으로 (첫 진입·쿼리만 바뀐 이동·새 화면이 이미 #main 안에 포커스를 둔 경우 제외)
+import { nextTick, ref } from 'vue'
+
+export const SITE_TITLE = '바이브노트'
+
+/** route → 탭 제목. meta.title이 빈 문자열이면(랜딩) 사이트 이름만 */
+export function routeTitle(to) {
+  const title = to.meta?.title ?? to.meta?.nav?.label
+  return title ? `${title} · ${SITE_TITLE}` : SITE_TITLE
+}
+
+function focusMain() {
+  const main = document.getElementById('main')
+  if (!main) return
+  const current = document.activeElement
+  if (current && current !== document.body && main.contains(current)) return
+  main.focus({ preventScroll: true })
+}
 
 /** 고정 헤더(h-14 = 56px) + 8px. 해시로 가는 요소가 헤더 밑에 가리지 않게 */
 export const HASH_OFFSET = 64
@@ -80,9 +98,13 @@ export function installNavigation(
   router.beforeEach((to) => {
     pending = to.fullPath
   })
-  router.afterEach((to, _from, failure) => {
+  router.afterEach((to, from, failure) => {
     pending = null
     if (failure) return
+    // vue-router의 첫 진입은 from이 START_LOCATION(matched 빈 배열)이다
+    const first = Array.isArray(from.matched) && from.matched.length === 0
+    if (first || to.path !== from.path) document.title = routeTitle(to)
+    if (!first && to.path !== from.path) nextTick().then(focusMain)
     // 새로고침 뒤 그 주소가 열렸으면 반복 방지 기록을 지운다
     if (readLast(storage)?.path === to.fullPath) {
       try {
