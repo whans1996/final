@@ -1,6 +1,6 @@
 <script setup>
 // 설정 화면 "알림" 절 (WP-13b AC5, API는 WP-3 AC27·AC28). 스위치는 바로 반영하고 요청하며, 응답의 전체 목록으로 다시 그린다
-// (그때 요청 중인 다른 종류는 화면 값 유지, #408).
+// 단, 이 요청보다 뒤에 보낸 요청이 있는 종류는 화면 값을 지킨다 (응답이 늦거나 순서가 바뀌어도 옛 값으로 덮지 않게, #408).
 // 실패하면 그 스위치만 되돌린다. 종류 라벨은 B가 정한다. A 종류(NT-2)는 A가 종류를 더하는 PR에서 여기 한 줄 (그전에는 "기타 알림").
 // 알림 종 드롭다운의 "알림 설정" 링크가 #notifications로 온다 (AC16).
 import { onMounted, ref } from 'vue'
@@ -21,6 +21,9 @@ const loading = ref(true)
 const loadError = ref('')
 const saveError = ref('')
 const pendingTypes = ref(new Set())
+// 요청 순번과 종류마다 마지막으로 보낸 요청의 순번 (#408)
+let requestSeq = 0
+const lastSeqOf = new Map()
 
 async function load() {
   loading.value = true
@@ -52,12 +55,14 @@ async function onToggle(type, enabled) {
   saveError.value = ''
   setEnabled(type, enabled)
   setPending(type, true)
+  const seq = ++requestSeq
+  lastSeqOf.set(type, seq)
   try {
     const saved = (await updateNotificationSetting(type, enabled)).settings
-    // 아직 요청 중인 다른 종류는 이 응답에 반영되지 않았을 수 있으니 화면 값을 지킨다 (#408)
+    // 이 요청 뒤에 보낸 요청이 있는 종류는 이 응답에 반영되지 않았을 수 있으니 화면 값을 지킨다 (#408)
     const shown = new Map(settings.value.map((s) => [s.type, s.enabled]))
     settings.value = saved.map((s) =>
-      s.type !== type && pendingTypes.value.has(s.type) && shown.has(s.type)
+      (lastSeqOf.get(s.type) ?? 0) > seq && shown.has(s.type)
         ? { ...s, enabled: shown.get(s.type) }
         : s,
     )

@@ -421,7 +421,7 @@ describe('PostComments 답글 (WP-13b AC12)', () => {
     await flushPromises()
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
 
-    // 상세 화면은 새 글을 받기 전에 해시가 먼저 바뀐다
+    // 상세 화면은 글이 바뀌면 이 절을 새로 마운트하지만, 컴포넌트를 유지한 채 해시·글이 차례로 바뀌어도 맞게 동작한다 (방어)
     await wrapper.setProps({ hash: '#comment-9' })
     await flushPromises()
     await wrapper.setProps({ postId: 43 })
@@ -459,5 +459,26 @@ describe('PostComments 답글 (WP-13b AC12)', () => {
       .findAll('[data-comment-id], [data-role="reply-form"]')
       .map((el) => el.attributes('data-comment-id') ?? 'form')
     expect(order).toEqual(['1', '2', '3', 'form'])
+  })
+
+  it('AC12 #408 답글 저장 중 다른 답글 창으로 옮긴 뒤 이전 답글이 실패하면 댓글 절 오류로 알린다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    const saving = deferred()
+    postsApi.createComment.mockReturnValueOnce(saving.promise)
+    const wrapper = await mountComments({ userId: 5 })
+
+    await wrapper.find('[data-comment-id="1"] [data-action="reply-comment"]').trigger('click')
+    await wrapper.find('[data-role="reply-form"] textarea').setValue('첫 답글')
+    await wrapper.find('[data-role="reply-form"] form').trigger('submit')
+    await wrapper.find('[data-comment-id="3"] [data-action="reply-comment"]').trigger('click')
+
+    saving.reject(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-role="comment-form-error"]').text()).toContain(
+      '이전 답글을 등록하지 못했어요',
+    )
+    expect(wrapper.find('[data-role="reply-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="reply-form"]').exists()).toBe(true)
   })
 })

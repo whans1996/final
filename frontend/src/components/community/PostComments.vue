@@ -160,7 +160,11 @@ async function onCreateReply() {
   } catch (error) {
     // 답할 댓글이 그사이 지워졌으면(POST_003) 목록을 다시 받는다
     if (errorCode(error) === 'POST_003') load()
-    if (!isCurrent()) return
+    if (!isCurrent()) {
+      // 그사이 다른 답글 창을 열거나 닫아 초안이 사라졌으니 댓글 절 공통 오류로 알린다 (#408 reviewer)
+      formError.value = `이전 답글을 등록하지 못했어요. ${errorMessage(error)}`
+      return
+    }
     if (errorCode(error) === 'COMMON_400') {
       replyFieldError.value = errorDetails(error).content ?? errorMessage(error)
     } else {

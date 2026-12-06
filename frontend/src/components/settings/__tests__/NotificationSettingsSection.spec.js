@@ -111,6 +111,39 @@ describe('NotificationSettingsSection (WP-13b AC5)', () => {
     expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('true')
   })
 
+  it('AC5 #408 나중에 보낸 요청의 응답이 먼저 와도 늦게 온 앞 응답이 그 종류를 옛 값으로 덮지 않는다', async () => {
+    usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
+    const first = deferred()
+    const second = deferred()
+    usersApi.updateNotificationSetting
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const wrapper = await mountSection()
+
+    await toggle(wrapper, 'COMMENT').setValue(false)
+    await toggle(wrapper, 'FOLLOW').setValue(true)
+
+    // 서버는 COMMENT → FOLLOW 순으로 처리했지만 FOLLOW 응답이 먼저 도착한다
+    second.resolve({
+      settings: SETTINGS.settings.map((s) =>
+        s.type === 'COMMENT'
+          ? { ...s, enabled: false }
+          : s.type === 'FOLLOW'
+            ? { ...s, enabled: true }
+            : s,
+      ),
+    })
+    await flushPromises()
+    first.resolve({
+      settings: SETTINGS.settings.map((s) => (s.type === 'COMMENT' ? { ...s, enabled: false } : s)),
+    })
+    await flushPromises()
+
+    expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('false')
+    expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('true')
+    expect(toggle(wrapper, 'FOLLOW').element.checked).toBe(true)
+  })
+
   it('AC5 바꾸기에 실패하면 스위치를 되돌리고 절 안에 오류를 보인다', async () => {
     usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
     usersApi.updateNotificationSetting.mockRejectedValue(
