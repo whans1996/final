@@ -2,17 +2,17 @@
 
 > 레인 `wp4`(worktree `.claude/worktrees/wp4`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-06 22:46 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request
+갱신: 2026-12-06 23:36 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request
 
 ## 현재 기능
 
-**WP-4 분석 요청·진행** (#357) · 브랜치 `feature/WP-4-analysis-request` · 레인 `wp4` (BE :8081 · FE :5174) · spec `docs/specs/WP-4-analysis-request.md` **APPROVED** · PR① **#406** Codex 재리뷰 대기
+**WP-4 분석 요청·진행** (#357) · 브랜치 `feature/WP-4-analysis-request` · 레인 `wp4` (BE :8081 · FE :5174) · spec `docs/specs/WP-4-analysis-request.md` **APPROVED** · PR① **#406** Codex 재리뷰 중 (head 9c4a1c6)
 
 ## 진행
 - ✅ PR① 구현·reviewer·ui-verifier 반영, develop(WP-13a) 병합, PR #406 (Refs #357, Closes #389 #392 #399)
 - ✅ 첫 Codex 리뷰 failed(리뷰 중 NOW push) → 재요청 → P1 1건: 비용 가드로 막힌 추천 이유 생성을 호출·유예로 셈 → `RecommendationReasonGenerator.Generated.called` + `RecommendationReasonJobs.generate`가 called=false면 기록 안 함, 테스트 `RecommendationLimitApiTest#AC3_접수_뒤_실행_전에_전체_상한이_차면_…_Codex`
 - ✅ CI 하네스 실패(새 파일 CODEOWNERS 없음) → `.github/CODEOWNERS`에 repositoryUrl·samples·SampleListView (A)
-- 🔄 `f9c2bf88` push 중(pre-push), 이 NOW 커밋 함께
+- ✅ develop(WP-13b V42·V43, #410) 합침: 내 V41 → **V44**로 이름만 바꿈(spec·ERD도), openapi 재생성. push `9c4a1c6f` → Codex 재리뷰 요청함
 
 ## 바로 다음 할 일
 1. push 끝나면 `node scripts/codex-review.mjs 406 --request --wait --status` (백그라운드). FINDINGS면 P1·AC 위반은 실패 테스트 먼저 → 고침 → push → 재요청, 그 밖의 P2는 follow-up 이슈 + `--resolve`. 리뷰 중에는 push하지 않는다 (첫 리뷰가 그래서 failed)
