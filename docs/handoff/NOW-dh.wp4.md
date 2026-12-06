@@ -2,13 +2,14 @@
 
 > 레인 `wp4`(worktree `.claude/worktrees/wp4`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-07 00:39 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request
+갱신: 2026-12-07 00:46 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request
 
 ## 현재 기능
 
-**WP-4 분석 요청·진행** (#357) · 브랜치 `feature/WP-4-analysis-request` · 레인 `wp4` (BE :8081 · FE :5174) · spec `docs/specs/WP-4-analysis-request.md` **APPROVED** · PR① **#406** develop(WP-7) 재병합 후 Codex 재리뷰 중
+**WP-4 분석 요청·진행** (#357) · 브랜치 `feature/WP-4-analysis-request` · 레인 `wp4` (BE :8081 · FE :5174) · spec `docs/specs/WP-4-analysis-request.md` **APPROVED** · PR① **#406** Codex 4차 P1(회원 동시 요청 경쟁) 반영, push 뒤 재리뷰
 
 ## 진행
+- ✅ Codex 4차 P1: `RecommendationReasonJobs.fetch`가 회원 슬롯(`putIfAbsent`)을 먼저 잡고 `mayCall`(거절·예외면 반납). 테스트 `RecommendationLimitApiTest#AC4_같은_회원_동시_요청이_…_Codex`
 - ✅ 12-07 develop(WP-7 V44) 재병합: 내 마이그레이션 V44 → **V45**(spec·ERD 이력 표), push `19229b9`
 - ✅ PR① 구현·reviewer·ui-verifier 반영, develop(WP-13a) 병합, PR #406 (Refs #357, Closes #389 #392 #399)
 - ✅ 첫 Codex 리뷰 failed(리뷰 중 NOW push) → 재요청 → P1 1건: 비용 가드로 막힌 추천 이유 생성을 호출·유예로 셈 → `RecommendationReasonGenerator.Generated.called` + `RecommendationReasonJobs.generate`가 called=false면 기록 안 함, 테스트 `RecommendationLimitApiTest#AC3_접수_뒤_실행_전에_전체_상한이_차면_…_Codex`

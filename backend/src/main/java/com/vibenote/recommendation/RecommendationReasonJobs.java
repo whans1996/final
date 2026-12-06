@@ -83,15 +83,24 @@ class RecommendationReasonJobs {
      * @param misses 이유가 필요한 카드 (비어 있지 않다)
      */
     Outcome fetch(long userId, Level level, List<ScoredConcept> misses) {
-        if (running.containsKey(userId)) {
-            return Outcome.waiting();
-        }
-        if (!mayCall(userId)) {
-            return Outcome.none();
-        }
+        // 회원별 슬롯을 먼저 잡고 한도·실패 유예를 본다. 거꾸로 하면 검사와 슬롯 사이에 같은 회원의 다른 요청이
+        // 생성·실패 기록·슬롯 반납까지 끝내 유예 중에 다시 부를 수 있다 (AC3·AC4, Codex 리뷰)
         CompletableFuture<Map<Long, String>> future = new CompletableFuture<>();
         if (running.putIfAbsent(userId, future) != null) {
             return Outcome.waiting();
+        }
+        boolean allowed = false;
+        try {
+            allowed = mayCall(userId);
+        } finally {
+            // 거절이든 조회 예외든 슬롯을 돌려준다 (남으면 그 회원은 계속 "준비 중"이 된다)
+            if (!allowed) {
+                running.remove(userId, future);
+                future.complete(Map.of());
+            }
+        }
+        if (!allowed) {
+            return Outcome.none();
         }
         try {
             executor.execute(() -> generate(userId, level, misses, future));

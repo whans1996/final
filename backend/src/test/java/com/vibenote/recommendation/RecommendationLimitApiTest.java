@@ -22,6 +22,7 @@ import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
 import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -241,6 +242,36 @@ class RecommendationLimitApiTest extends RecommendationTestSupport {
 
         recommend(me).andExpect(status().isOk());
 
+        assertThat(callRows(me, false)).isEqualTo(1);
+    }
+
+    @Test
+    void AC4_같은_회원_동시_요청이_검사와_슬롯_사이에_실패를_남겨도_유예_중에_다시_부르지_않는다_Codex() throws Exception {
+        long me = createUser("wp4ac4race", "JUNIOR");
+        insertConcept("P", "java", "JUNIOR");
+        failRecommend();
+        // 첫 요청이 실패 유예를 읽은 직후(아직 실패 없음), 같은 회원의 다른 요청이 생성·실패 기록·슬롯 반납까지 끝낸다
+        AtomicBoolean raced = new AtomicBoolean();
+        doAnswer(
+                        inv -> {
+                            // 매퍼는 인터페이스 프록시라 실제 메서드 대신 같은 SQL로 읽는다
+                            LocalDateTime lastFailure =
+                                    jdbc.queryForObject(
+                                            "SELECT MAX(created_at) FROM recommendation_llm_calls"
+                                                    + " WHERE user_id = ? AND succeeded = FALSE",
+                                            LocalDateTime.class,
+                                            me);
+                            if (raced.compareAndSet(false, true)) {
+                                recommend(me).andExpect(status().isOk());
+                            }
+                            return lastFailure;
+                        })
+                .when(recommendationMapper)
+                .findLastFailedLlmCallAt(me);
+
+        recommend(me).andExpect(status().isOk());
+
+        assertThat(recommendCalls()).isEqualTo(1);
         assertThat(callRows(me, false)).isEqualTo(1);
     }
 }
