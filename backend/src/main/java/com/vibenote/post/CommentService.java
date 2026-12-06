@@ -35,6 +35,7 @@ public class CommentService {
     static final int MAX_COMMENTS = 200;
 
     private final CommentMapper commentMapper;
+    private final CommunityReportMapper reportMapper;
     private final UserService userService;
     private final NotificationService notificationService;
     private final Validator validator;
@@ -42,11 +43,13 @@ public class CommentService {
 
     public CommentService(
             CommentMapper commentMapper,
+            CommunityReportMapper reportMapper,
             UserService userService,
             NotificationService notificationService,
             Validator validator,
             Clock clock) {
         this.commentMapper = commentMapper;
+        this.reportMapper = reportMapper;
         this.userService = userService;
         this.notificationService = notificationService;
         this.validator = validator;
@@ -136,9 +139,11 @@ public class CommentService {
      * (WP-13b AC10).
      */
     @Transactional
-    public void delete(long postId, long commentId, long userId) {
+    public void delete(long postId, long commentId, long userId, boolean admin) {
         userService.getActiveMember(userId);
-        Comment comment = getOwnComment(postId, commentId, userId);
+        Comment comment = getOwnComment(postId, commentId, userId, admin);
+        // 자리표시가 되든 행이 지워지든 그 댓글의 신고는 대기열에서 뺀다 (WP-13b AC25)
+        reportMapper.deleteByTarget(CommunityReportService.COMMENT, commentId);
         Long parentId = comment.getParentId();
         if (parentId == null) {
             if (commentMapper.hasReplies(commentId)) {
@@ -154,6 +159,11 @@ public class CommentService {
     }
 
     private Comment getOwnComment(long postId, long commentId, long userId) {
+        return getOwnComment(postId, commentId, userId, false);
+    }
+
+    /** admin이면 남의 댓글도 통과한다 (WP-13b AC22, 삭제만). */
+    private Comment getOwnComment(long postId, long commentId, long userId, boolean admin) {
         if (!commentMapper.existsPost(postId)) {
             throw new BusinessException(ErrorCode.POST_404);
         }
@@ -161,7 +171,7 @@ public class CommentService {
                 commentMapper
                         .findInPostForUpdate(postId, commentId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.POST_003));
-        if (comment.getUserId() != userId) {
+        if (comment.getUserId() != userId && !admin) {
             throw new BusinessException(ErrorCode.POST_004);
         }
         return comment;

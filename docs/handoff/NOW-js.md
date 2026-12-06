@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 21:23 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 21:41 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
 
 ## 현재 기능
 
@@ -9,11 +9,12 @@
 
 ## 진행
 - ✅ **AC1~AC21 끝** (A2만 남음): 필수 AC1~AC6 가입·설정 화면(#394) · J7 대댓글 AC7~AC12 (V42) · J1 코드 블록 AC13·AC14 · J3 알림 목록 AC15·AC16 · J4 회원 검색·추천 AC17~AC19 (`/people`, 메뉴 order 8.5) · AC20 #401 · AC21 #402
+- ✅ **A2 BE AC22~AC25** V43 `community_reports` · ADMIN 삭제(수정은 403) · `POST/…/reports` 신고(upsert, POST_005) · `/api/admin/community-reports` 목록·무시 · 댓글 삭제 때 신고 정리 (`CommunityModerationApiTest` 11개)
 - 12-06 결정: 가입 화면 비밀번호 확인 칸 없음 (보기 버튼이 대신, spec AC1 고침)
 - spec 테스트 위치 고침: J7 `post/CommentReplyApiTest`, J4 `follow/PeopleApiTest`(B follow 패키지 `PeopleController`)
 
 ## 바로 다음 할 일
-1. A2(AC22~AC26, 맨 뒤): `node scripts/next-migration.mjs` → `V{n}__community_reports.sql` → AC22 ADMIN 삭제 테스트(`PostAuthApiTest`·`CommentReplyApiTest`) · `post/CommunityReportApiTest` AC23~AC25 red → 구현 · `ErrorCode.POST_005`(+conventions 3절) · FE 신고 대화창·관리자 삭제 버튼·`/admin/community-reports`. 12/09까지 안 끝나면 A2만 T2
+1. A2 FE: AC22 `PostDetailView`·`CommentItem` 관리자 "삭제"(ConfirmDialog danger) · AC23 글·댓글 "신고" + `components/community/ReportDialog.vue`(사유 4개 라디오) · `api/posts.js` `reportPost`·`reportComment` · AC26 `views/admin/AdminCommunityReportsView.vue`(adminNav "글 신고") + 새 `api/adminCommunityReports.js`
 2. 기능 마무리: contract-checker · ui-verifier(`/signup`·`/me/settings`·`/community/:id`·`/community/write`·`/notifications`·`/people`) · 산출물 03 ERD(comments 3컬럼)·06 SC-03·SC-15·SC-19 + 새 SC-37 `/notifications`·SC-38 `/people`·01 요구사항 → `/pr-review`
 
 ## 막힌 점 / 결정 필요

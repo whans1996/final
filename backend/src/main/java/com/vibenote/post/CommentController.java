@@ -117,8 +117,9 @@ public class CommentController {
     @Operation(
             summary = "댓글 삭제",
             description =
-                    "내 댓글을 지운다. 답글이 남은 최상위 댓글은 자리표시(deleted=true)로 남고, 자리표시의 마지막 답글이 지워지면 자리표시도"
-                            + " 지운다. 자리표시는 수정·삭제·답글이 POST_003이다.")
+                    "내 댓글을 지운다. ADMIN은 남의 댓글도 지울 수 있다(수정은 못 한다). 답글이 남은 최상위 댓글은 자리표시(deleted=true)로"
+                        + " 남고, 자리표시의 마지막 답글이 지워지면 자리표시도 지운다. 자리표시는 수정·삭제·답글이 POST_003이다. 그 댓글의 신고도"
+                        + " 지워진다.")
     @ApiResponse(responseCode = "204", description = "삭제 성공", content = @Content)
     @ApiResponse(
             responseCode = "401",
@@ -138,6 +139,6 @@ public class CommentController {
             @Parameter(description = "글 ID", example = "42") @PathVariable long postId,
             @Parameter(description = "댓글 ID", example = "101") @PathVariable long commentId,
             @AuthenticationPrincipal AuthUser user) {
-        commentService.delete(postId, commentId, user.id());
+        commentService.delete(postId, commentId, user.id(), "ADMIN".equals(user.role()));
     }
 }

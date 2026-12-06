@@ -221,7 +221,7 @@
 - **V43 `V43__community_reports.sql`** (A2, A2를 구현할 때만)
   - `community_reports(id, user_id FK users ON DELETE CASCADE, target_type ENUM('POST','COMMENT'), target_id BIGINT, post_id BIGINT FK posts ON DELETE CASCADE, reason VARCHAR(20), created_at, updated_at, UNIQUE(user_id, target_type, target_id), KEY(target_type, target_id), KEY(created_at))`. 댓글 신고는 `post_id` CASCADE로 글과 함께 지워지고, 댓글만 지워질 때는 서비스가 지운다
 - 알림 종류 `REPLY`는 `NotificationType` SOCIAL 블록에 더한다 (VARCHAR라 마이그레이션 없음)
-- 탈퇴(`UserWithdrawalService`): 댓글은 지금처럼 남고(작성자 표시만 바뀜), 탈퇴 회원의 신고 행은 FK CASCADE로 지워진다. 탈퇴 회원이 쓴 댓글이 자리표시가 되지는 않는다
+- 탈퇴(`UserWithdrawalService`): 댓글은 지금처럼 남고(작성자 표시만 바뀜), 탈퇴 회원이 쓴 댓글이 자리표시가 되지는 않는다. 회원은 soft delete라 `community_reports.user_id` CASCADE는 일어나지 않고 탈퇴 회원이 낸 신고는 남는다 (12-06 구현 때 확인, 대기열 처리에 영향 없음)
 - 산출물 03 ERD에 두 변경을 반영한다
 
 ## 5. 프론트엔드
@@ -261,9 +261,9 @@
 | AC19 | `views/community/__tests__/PeopleView.spec.js` | Vitest |
 | AC20 | `components/concept/__tests__/ConceptNoteSection.spec.js` | Vitest |
 | AC21 | `views/showcase/__tests__/ShowcaseView.spec.js` | Vitest |
-| AC22 | `post/PostControllerTest#AC22_…`, `post/CommentControllerTest#AC22_…`, `PostDetailView.spec.js` | MockMvc 통합 + Vitest |
-| AC23·AC25 | `post/CommunityReportControllerTest#AC23_…`·`#AC25_…` | MockMvc 통합 |
-| AC24 | `post/CommunityReportControllerTest#AC24_…` | MockMvc 통합 |
+| AC22 | `post/CommunityModerationApiTest#AC22_…`, `PostDetailView.spec.js` | MockMvc 통합 + Vitest |
+| AC23·AC25 | `post/CommunityModerationApiTest#AC23_…`·`#AC25_…` | MockMvc 통합 |
+| AC24 | `post/CommunityModerationApiTest#AC24_…` | MockMvc 통합 |
 | AC26 | `views/admin/__tests__/AdminCommunityReportsView.spec.js` | Vitest |
 | 전체 | `FlywayMigrationTest`(V42·V43), ui-verifier (`/signup`·`/me/settings`·`/community/:id`·`/community/write`·`/notifications`·`/people`·`/admin/community-reports`, 375·1440·라이트·다크) | 통합·화면 |
 
@@ -287,7 +287,7 @@
 
 - [x] 브랜치 `feature/WP-13b-social-settings`
 - [x] 필수 AC1~AC6 (FE만)
-- [ ] Flyway V42 (J7) ✅, V43 (A2, 맨 뒤)
+- [x] Flyway V42 (J7), V43 (A2)
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 구현 (green)
 - [ ] FE 구현 (green)
