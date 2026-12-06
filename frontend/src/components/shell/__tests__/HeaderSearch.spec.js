@@ -6,14 +6,14 @@ import { SEARCH_TARGETS, searchLocation } from '@/utils/searchTargets'
 
 const Blank = { template: '<div />' }
 
-async function mountSearch() {
+async function mountSearch(props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: ['/', '/concepts', '/community'].map((path) => ({ path, component: Blank })),
   })
   router.push('/')
   await router.isReady()
-  const wrapper = mount(HeaderSearch, { global: { plugins: [router] } })
+  const wrapper = mount(HeaderSearch, { props, global: { plugins: [router] } })
   return { wrapper, router }
 }
 
@@ -95,5 +95,42 @@ describe('HeaderSearch (F-29b AC8·AC9)', () => {
     const { wrapper } = await mountSearch()
 
     expect(wrapper.find('input[type="search"]').attributes('maxlength')).toBe('50')
+  })
+
+  it('WP-12b AC24 stacked(🔍로 펼친 줄)면 대상·카테고리는 윗줄, 검색어·검색 버튼은 아랫줄 전체 폭이다', async () => {
+    const { wrapper } = await mountSearch({ stacked: true })
+
+    const form = wrapper.find('form')
+    expect(form.classes()).toEqual(expect.arrayContaining(['flex-col', 'sm:flex-row']))
+    const pick = wrapper.find('[data-row="pick"]')
+    const query = wrapper.find('[data-row="query"]')
+    expect(pick.findAll('select').map((s) => s.attributes('aria-label'))).toEqual([
+      '검색 대상',
+      '카테고리',
+    ])
+    expect(query.find('input[type="search"]').exists()).toBe(true)
+    expect(query.find('button[type="submit"]').exists()).toBe(true)
+    expect(query.classes()).toContain('w-full')
+    // 넘치지 않게: 줄은 줄어들 수 있고 입력은 남는 폭을 채운다
+    expect(query.find('input').classes()).toEqual(expect.arrayContaining(['min-w-0', 'flex-1']))
+    pick.findAll('select').forEach((s) => expect(s.classes()).toContain('min-w-0'))
+  })
+
+  it('WP-12b AC24 stacked면 누를 수 있는 요소가 640 미만에서 높이 44px(h-11)이고 640 이상은 36px 한 줄이다', async () => {
+    const { wrapper } = await mountSearch({ stacked: true })
+
+    const controls = [...wrapper.findAll('select'), wrapper.find('input'), wrapper.find('button')]
+    controls.forEach((c) => {
+      expect(c.classes().some((k) => k === 'h-11' || k === 'size-11')).toBe(true)
+      expect(c.classes().some((k) => k === 'sm:h-9' || k === 'sm:size-9')).toBe(true)
+    })
+  })
+
+  it('WP-12b AC24 헤더 안 한 줄 검색(stacked 아님)은 그대로 한 줄이다', async () => {
+    const { wrapper } = await mountSearch()
+
+    expect(wrapper.find('[data-row]').exists()).toBe(false)
+    expect(wrapper.find('form').classes()).not.toContain('flex-col')
+    expect(wrapper.find('input').classes()).toContain('h-9')
   })
 })

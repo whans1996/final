@@ -64,7 +64,7 @@ const iconButton =
       id="mobile-search"
       :class="['border-t border-border px-3 py-2', compactOnly]"
     >
-      <HeaderSearch @searched="searchOpen = false" />
+      <HeaderSearch stacked @searched="searchOpen = false" />
     </div>
   </header>
 </template>
