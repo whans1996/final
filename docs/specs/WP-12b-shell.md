@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #398) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-12b (WP-12를 둘로 나눈 뒤쪽, 앞쪽 공통 부품은 WP-12a DONE) |
 | 우선순위 | T1 (트랙 B, 12-04 확장 계획) |
 | 영역 오너 | B 김준섭 |
@@ -195,10 +195,10 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 - [x] BE 구현 (green) — `OgController`·permitAll·설정
 - [x] Swagger 어노테이션(새 태그 `공유 미리보기`) + `docs/api/openapi.json` 갱신, `docs/conventions.md` 8절 태그·응답 형식 예외
 - [x] `deploy/Caddyfile`·`compose.yml`·`.env.example`, `deploy.test.mjs`(AC17 캐시·AC30 봇 판정·경로), 로컬 caddy `curl -I`·`curl -A Slackbot` 확인
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 SC-01 랜딩·2-1절 셸(메뉴 3묶음·명령창·단축키 도움말)·SC-35 도움말·SC-14 게시판 탭, 요구사항 정의서 영향 확인, `frontend/CLAUDE.md` 명령창·`usePageTitle`·메뉴 묶음 쓰는 법)
-- [ ] PR 본문 `Roadmap: WP-12b`, `Closes #368`, 공통·A 파일 @whans1996 멘션
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] contract-checker 통과 (불일치 0)
+- [x] ui-verifier 통과 (데스크톱·모바일, 라이트·다크. 회원 셸은 인증 파일 만료로 비회원만)
+- [x] reviewer 지적 사항 반영 (반드시 2·권장 8, Codex P1·P2)
+- [x] 산출물 반영 (화면 설계서 SC-01 랜딩·2-1절 셸(메뉴 3묶음·명령창·단축키 도움말)·SC-35 도움말·SC-14 게시판 탭, 요구사항 정의서 영향 확인, `frontend/CLAUDE.md` 명령창·`usePageTitle`·메뉴 묶음 쓰는 법)
+- [x] PR 본문 `Roadmap: WP-12b`, `Closes #368`, 공통·A 파일 @whans1996 멘션
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 후)
