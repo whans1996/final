@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcepts } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
+import RowList from '@/components/common/RowList.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptFilterBar from '@/components/concept/ConceptFilterBar.vue'
 import NcsUnitPicker from '@/components/concept/NcsUnitPicker.vue'
@@ -142,7 +143,8 @@ function resetFilters() {
     <ConceptFilterBar :filters="filters" :level-first="auth.isLoggedIn" @change="onFilterChange" />
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="mt-6 text-danger" role="alert">{{ loadError }}</p>
+    <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+    <RowList v-else-if="loadError" class="mt-6" :error="loadError" @retry="load" />
 
     <EmptyState
       v-else-if="items.length === 0"

@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPosts } from '@/api/posts'
 import { errorMessage } from '@/api/http'
+import RowList from '@/components/common/RowList.vue'
 import { useAuthStore } from '@/stores/auth'
 import BoardTabs from '@/components/community/BoardTabs.vue'
 import PostRow from '@/components/community/PostRow.vue'
@@ -145,7 +146,8 @@ function goWrite() {
     </form>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
+    <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+    <RowList v-else-if="loadError" :error="loadError" @retry="load" />
 
     <EmptyState v-else-if="items.length === 0" message="게시글이 없습니다">
       <template v-if="conditions.keyword" #action>
