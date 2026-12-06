@@ -37,4 +37,11 @@ describe('LandingFooter', () => {
     expect(link.exists()).toBe(true)
     expect(link.text()).toBe('참고 문서와 라이선스')
   })
+
+  it('WP-13b AC6 바닥 메뉴에 "이용 안내·개인정보 처리 방침"(/terms) 링크가 있다', async () => {
+    const wrapper = await mountFooter()
+    const link = wrapper.find('nav[aria-label="바닥 메뉴"] a[href="/terms"]')
+    expect(link.exists()).toBe(true)
+    expect(link.text()).toBe('이용 안내·개인정보 처리 방침')
+  })
 })

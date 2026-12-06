@@ -1,11 +1,17 @@
 <script setup>
 // SC-19 내 정보 수정·탈퇴 (F-03 AC10). 저장하면 헤더 닉네임·수준(store)에 바로 반영한다.
+// WP-13b AC6: 절 순서 프로필(정보 수정·희망 직무) → 비밀번호 변경 → 로그인 기기 → 알림 → 탈퇴. 탈퇴는 ConfirmDialog(danger)로 한 번 더 묻는다.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FormField from '@/components/common/FormField.vue'
+import PasswordInput from '@/components/common/PasswordInput.vue'
 import DesiredJobForm from '@/components/job/DesiredJobForm.vue'
+import NotificationSettingsSection from '@/components/settings/NotificationSettingsSection.vue'
+import PasswordChangeSection from '@/components/settings/PasswordChangeSection.vue'
+import SessionSection from '@/components/settings/SessionSection.vue'
 import { fetchMe, updateMe, withdraw } from '@/api/users'
 import { errorDetails, errorMessage } from '@/api/http'
 import { BIO_MAX, LEVELS, validateProfile } from '@/utils/authValidation'
@@ -28,7 +34,10 @@ const leave = reactive({ password: '', confirmed: false })
 const leaveErrors = ref({})
 const leaveError = ref('')
 const leaving = ref(false)
+const leaveDialogOpen = ref(false)
 const canLeave = computed(() => !!leave.password && leave.confirmed && !leaving.value)
+
+const TEAM_NOTICE = '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제됩니다.'
 
 function fillForm(me) {
   email.value = me.email
@@ -68,6 +77,11 @@ async function onSave() {
   }
 }
 
+function askWithdraw() {
+  if (!canLeave.value) return
+  leaveDialogOpen.value = true
+}
+
 async function onWithdraw() {
   if (!canLeave.value) return
   leaveErrors.value = {}
@@ -79,8 +93,12 @@ async function onWithdraw() {
     leaveErrors.value = errorDetails(error)
     if (!leaveErrors.value.password) leaveError.value = errorMessage(error)
     leaving.value = false
+    // 오류는 폼(비밀번호 칸 아래·폼 위)에 보이므로 확인창을 닫는다
+    leaveDialogOpen.value = false
     return
   }
+  leaving.value = false
+  leaveDialogOpen.value = false
   // 서버가 refresh 쿠키와 모든 기기의 토큰을 이미 폐기했으므로 이 기기의 상태만 비운다
   auth.clear()
   await router.push({ name: 'home' })
@@ -185,17 +203,21 @@ async function onWithdraw() {
 
       <DesiredJobForm :desired-job="desiredJob" @saved="desiredJob = $event?.desiredJob ?? null" />
 
+      <PasswordChangeSection class="mt-6" />
+      <SessionSection class="mt-6" />
+      <NotificationSettingsSection class="mt-6" />
+
       <form
         class="mt-6 flex flex-col gap-4 rounded-sm border bg-surface p-6 border-danger/40"
         data-form="withdraw"
         novalidate
-        @submit.prevent="onWithdraw"
+        @submit.prevent="askWithdraw"
       >
         <h2 class="m-0 text-lg text-danger">회원 탈퇴</h2>
         <p class="m-0 text-text-muted" data-role="withdraw-notice">
           탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃됩니다. 내 분석(업로드한
-          코드와 결과)은 모두 삭제됩니다. 내가 만든 팀은 공유한 분석·팀 목표와 함께 삭제됩니다.
-          작성한 글과 댓글은 "탈퇴한 사용자"로 남습니다.
+          코드와 결과)은 모두 삭제됩니다. {{ TEAM_NOTICE }} 작성한 글과 댓글은 "탈퇴한 사용자"로
+          남습니다.
         </p>
         <p v-if="leaveError" class="m-0 text-danger" role="alert">{{ leaveError }}</p>
 
@@ -205,15 +227,13 @@ async function onWithdraw() {
           :error="leaveErrors.password"
           data-field="withdraw-password"
         >
-          <input
+          <PasswordInput
             :id="id"
             v-model="leave.password"
             name="withdraw-password"
-            type="password"
             autocomplete="current-password"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:bg-bg disabled:text-text-muted"
+            :described-by="describedBy"
+            :invalid="invalid"
           />
         </FormField>
 
@@ -228,9 +248,19 @@ async function onWithdraw() {
         </label>
 
         <BaseButton variant="danger" type="submit" data-action="withdraw" :disabled="!canLeave">
-          {{ leaving ? '탈퇴 중…' : '탈퇴하기' }}
+          탈퇴하기
         </BaseButton>
       </form>
+
+      <ConfirmDialog
+        v-model:open="leaveDialogOpen"
+        title="정말 탈퇴할까요?"
+        :message="`되돌릴 수 없어요. ${TEAM_NOTICE}`"
+        confirm-label="탈퇴하기"
+        danger
+        :loading="leaving"
+        @confirm="onWithdraw"
+      />
     </template>
   </section>
 </template>

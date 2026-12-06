@@ -26,6 +26,11 @@ const sources = import.meta.glob(
     '../components/user/UserPublicAnalyses.vue',
     '../views/showcase/ShowcaseView.vue',
     '../components/concept/WishButton.vue',
+    // WP-13b: 가입·설정 화면 부품
+    '../components/common/PasswordInput.vue',
+    '../components/settings/PasswordChangeSection.vue',
+    '../components/settings/SessionSection.vue',
+    '../components/settings/NotificationSettingsSection.vue',
     // CD-1b: B 나머지 화면 24개 + 공통 셸 3개
     '../views/LoginView.vue',
     '../views/SignupView.vue',
@@ -189,8 +194,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a 대상 145개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(145)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b 대상 149개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(149)
   })
 
   for (const [path, source] of Object.entries(sources)) {

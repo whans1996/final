@@ -286,7 +286,7 @@
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-13b-social-settings`
-- [ ] 필수 AC1~AC6 (FE만)
+- [x] 필수 AC1~AC6 (FE만)
 - [ ] Flyway V42 (J7), V43 (A2, 맨 뒤)
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 구현 (green)
