@@ -166,6 +166,11 @@ const sources = import.meta.glob(
     '../components/job/JobBadge.vue',
     '../components/job/DesiredJobForm.vue',
     '../components/team/TeamJobDistribution.vue',
+    // WP-7 학습 루프
+    '../views/reviewplan/TodayReviewView.vue',
+    '../components/reviewplan/GradeButtons.vue',
+    '../components/quiz/QuizNextActions.vue',
+    '../components/dashboard/OnboardingSteps.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -200,8 +205,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b 대상 155개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(155)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7 대상 159개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(159)
   })
 
   for (const [path, source] of Object.entries(sources)) {

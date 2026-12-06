@@ -105,4 +105,35 @@ class LearningSummaryApiTest extends QuizTestSupport {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTH_401"));
     }
+
+    @Test
+    void WP7_AC26_기록이_없는_회원은_처음_시작_세_단계가_모두_거짓이다() throws Exception {
+        long u = createUser("wp7on0");
+
+        summary(u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onboarding.analyzed").value(false))
+                .andExpect(jsonPath("$.onboarding.quizzed").value(false))
+                .andExpect(jsonPath("$.onboarding.reviewed").value(false));
+    }
+
+    @Test
+    void WP7_AC26_분석_1개_퀴즈_풀이_1개_복습_계획_1개로_단계를_판정하고_지운_분석도_센다() throws Exception {
+        long u = createUser("wp7on1");
+        long c = insertConcept("f14-test-wp7on1", "PUBLISHED");
+        long analysis = insertAnalysis(u, true);
+        long quiz = insertQuiz(analysis);
+        List<Long> q = insertQuestions(quiz, new int[] {0}, c);
+        insertAttempt(quiz, u, T, q, 0);
+        jdbc.update(
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason) VALUES"
+                        + " (?, ?, '2026-11-20', 'TODO', 'MANUAL')",
+                u,
+                c);
+
+        summary(u)
+                .andExpect(jsonPath("$.onboarding.analyzed").value(true))
+                .andExpect(jsonPath("$.onboarding.quizzed").value(true))
+                .andExpect(jsonPath("$.onboarding.reviewed").value(true));
+    }
 }

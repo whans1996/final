@@ -35,6 +35,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '분석 요청', to: '/analyses/new' },
       { label: '내 분석', to: '/analyses' },
       { label: '프로젝트', to: '/projects' },
+      { label: '오늘 복습', to: '/review' },
       { label: '샘플 체험', to: '/samples' },
       { label: '복습', to: '/review-plans' },
       { label: '오답 노트', to: '/wrong-notes' },
@@ -55,6 +56,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '분석 요청', to: '/analyses/new' },
       { label: '내 분석', to: '/analyses' },
       { label: '프로젝트', to: '/projects' },
+      { label: '오늘 복습', to: '/review' },
       { label: '샘플 체험', to: '/samples' },
       { label: '복습', to: '/review-plans' },
       { label: '오답 노트', to: '/wrong-notes' },
@@ -136,7 +138,7 @@ describe('navGroups (F-29b AC1)', () => {
     expect(shape(groups)).toEqual([
       ['home', ['대시보드']],
       ['code', ['분석 요청', '내 분석', '프로젝트', '샘플 체험', '면접 준비']],
-      ['learn', ['복습', '오답 노트', '개념 카드']],
+      ['learn', ['오늘 복습', '복습', '오답 노트', '개념 카드']],
       ['together', ['커뮤니티', '공개 분석', '피드', '팀', '함께하는 사람', '챌린지']],
     ])
     expect(groups[0].items[0]).toEqual({
@@ -151,7 +153,12 @@ describe('navGroups (F-29b AC1)', () => {
       'Compass',
       'Mic',
     ])
-    expect(groups[2].items.map((i) => i.icon)).toEqual(['RotateCcw', 'NotebookPen', 'BookOpen'])
+    expect(groups[2].items.map((i) => i.icon)).toEqual([
+      'CalendarCheck',
+      'RotateCcw',
+      'NotebookPen',
+      'BookOpen',
+    ])
     expect(groups[3].items.map((i) => i.icon)).toEqual([
       'MessagesSquare',
       'LayoutGrid',

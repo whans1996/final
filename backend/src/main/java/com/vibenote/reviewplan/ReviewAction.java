@@ -11,5 +11,7 @@ public enum ReviewAction {
     /** 오답: 연결된 카드가 없거나 숨김이라 넣지 않음 */
     NO_CARD,
     /** 정답: 그 개념이 학습함이 되어 TODO를 완료함 */
-    COMPLETED
+    COMPLETED,
+    /** 오답(확신): 그 카드의 TODO를 내일·단계 0으로 당김 (WP-7 AC5, "다시") */
+    RESET
 }

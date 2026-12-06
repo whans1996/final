@@ -8,107 +8,114 @@ ncs: 2001020414_19v4, 2001020408_19v4
 
 ## summary
 
-EXPLAIN은 쿼리를 실행하기 전에 MySQL이 어떤 테이블을 어떤 인덱스로 어떻게 읽을지 보여 준다. 느린 쿼리에서 전체 스캔이나 추가 정렬이 일어나는지 확인할 때 쓴다.
+EXPLAIN은 MySQL이 쿼리를 어떤 순서로, 어떤 인덱스를 써서, 몇 행쯤 읽을 계획인지 실행 전에 보여 준다. 느린 쿼리가 전체 스캔이나 별도 정렬을 하는지 확인하는 첫 도구다.
 
 ## body
 
 ## 핵심
-- 쿼리 앞에 `EXPLAIN`을 붙이면 결과 대신 실행 계획이 나온다. 쿼리에 나오는 테이블마다 한 행이다.
-- 먼저 볼 열은 `key`(실제로 고른 인덱스), `type`(읽는 방식), `rows`(읽을 것으로 예상한 행 수)다.
-- `key`가 `NULL`이고 `type`이 `ALL`이면 인덱스 없이 테이블 전체를 읽는다.
-- `Extra`는 추가 작업을 알려 준다. `Using filesort`는 인덱스 순서를 쓰지 못해 따로 정렬한다는 신호다.
+- `SELECT`(그리고 `UPDATE`·`DELETE`·`INSERT`) 앞에 `EXPLAIN`을 붙이면 결과 행 대신 계획표가 나온다. 쿼리가 읽는 테이블마다 한 줄이다.
+- 계획표에서 가장 먼저 볼 칸은 셋이다. `key`는 실제로 고른 인덱스, `type`은 테이블에 접근하는 방식, `rows`는 읽게 될 것으로 짐작한 행 수다.
+- `type`은 대략 `const`(기본 키나 UNIQUE로 한 행) → `ref`(인덱스로 같은 값 찾기) → `range`(인덱스 구간) → `index`(인덱스 전체 훑기) → `ALL`(테이블 전체) 순으로 읽는 양이 많아진다.
+- `Extra` 칸은 덤으로 하는 일을 알려 준다. `Using filesort`는 인덱스 순서로 해결하지 못해 따로 정렬한다는 뜻이고, `Using index`는 테이블 본문을 열지 않고 인덱스만으로 답했다는 뜻이다.
 
 ## 주의
-- 행이 몇 개 없는 개발 DB에서 본 계획은 운영 데이터에서 달라질 수 있다. 옵티마이저는 데이터 양과 통계를 보고 계획을 고른다.
-- `rows`는 추정치다. 실제 결과 행 수와 차이가 날 수 있다.
-- `possible_keys`에 인덱스가 보여도 `key`가 비어 있으면 그 인덱스는 후보였을 뿐 쓰이지 않았다.
+- 계획은 데이터 양과 통계로 정해진다. 행이 몇 개뿐인 로컬 DB에서 `ALL`이 나와도 이상한 게 아니고, 운영 데이터에서는 다른 계획이 나올 수 있다.
+- `rows`는 짐작한 값이라 실제 읽은 행 수와 다를 수 있다.
+- `possible_keys`는 후보 목록일 뿐이다. `key`가 `NULL`이면 후보가 있어도 쓰지 않은 것이다.
 
 ## summary-beginner
 
-내비게이션이 출발 전에 "이 길로 갈게요"라고 경로를 보여 주듯, DB가 쿼리를 어떤 순서와 방법으로 처리할지 미리 보여 주는 명령이에요.
+지도 앱이 "출발" 버튼을 누르기 전에 어느 길로 갈지 미리 보여 주듯, DB가 쿼리를 어떤 길로 처리할지 미리 보여 주는 명령이에요. 찾아보기(인덱스)를 쓰는지가 가장 중요한 단서예요.
 
 ## summary-junior
 
-MyBatis 매퍼의 SQL에서 `#{}` 자리를 실제 값으로 바꾸고 앞에 `EXPLAIN`을 붙여 실행하면 테이블마다 `key`·`type`·`rows`·`Extra`가 나온다. `key`로 인덱스 사용 여부를, `Extra`로 따로 정렬하는지를 본다.
+매퍼 SQL의 `#{}`를 실제 값으로 바꾸고 앞에 `EXPLAIN`을 붙여 실행한다. `key`로 어떤 인덱스를 골랐는지, `type`으로 접근 방식을, `rows`로 읽을 양을, `Extra`의 `Using filesort`·`Using temporary`로 추가 작업을 확인한다.
 
 ## summary-senior
 
-`EXPLAIN`은 실행 없이 옵티마이저의 계획과 추정치를 보여 주므로 싸고 안전하지만, 그 숫자는 통계에 기댄 예측이라 실제 비용과 어긋날 수 있다는 한계를 안고 읽어야 한다.
+`EXPLAIN`은 실행하지 않고 옵티마이저의 계획과 추정치만 보여 줘 안전하고 빠르지만, 숫자가 통계에 기댄 예측이라 실제 비용과 어긋날 수 있다. 실제 시간이 필요하면 쿼리를 정말 실행하는 `EXPLAIN ANALYZE`와 구분해 쓴다.
 
 ## body-beginner
 
-내비게이션에 목적지를 넣으면 출발하기 전에 "고속도로로 가요, 20분 걸려요" 하고 경로를 보여 주지요. `EXPLAIN`도 같아요. 쿼리를 실제로 돌리기 전에 DB가 어떤 표를 어떤 방법으로 읽을지 계획을 보여 줘요.
+지도 앱에 목적지를 넣으면 "이 길로 가면 15분" 하고 경로부터 보여 주지요. `EXPLAIN`도 비슷해요. 쿼리를 정말 돌리기 전에 "이 표를 먼저 읽고, 이 찾아보기를 써서, 대략 이만큼 볼 거예요" 하는 계획을 보여 줘요.
 
-계획에서 가장 먼저 볼 것은 "찾아보기(인덱스)를 쓰는지, 표를 처음부터 끝까지 다 넘기는지"예요. 다 넘기는 방법은 표가 작을 때는 괜찮지만, 행이 많아지면 느려져요.
+계획에서 제일 먼저 볼 것은 "찾아보기를 쓰는지, 표를 처음부터 끝까지 다 넘기는지"예요. 표가 작을 때는 다 넘겨도 금방 끝나지만, 바이브노트에 분석 기록이 수십만 개 쌓이면 다 넘기는 방법은 느려져요.
 
 ## 용어
 - **실행 계획**: DB가 쿼리를 처리하려고 세운 작업 순서예요.
-- **옵티마이저**: 여러 방법 중 가장 빠를 것 같은 계획을 고르는 DB 안의 부품이에요.
-- **전체 스캔**: 인덱스 없이 표의 모든 행을 하나씩 읽는 방법이에요. `EXPLAIN`에서는 `type`이 `ALL`로 보여요.
-- **인덱스**: 값을 정렬해 둔 찾아보기 목록이에요.
+- **옵티마이저**: 여러 방법 가운데 가장 빨라 보이는 계획을 고르는 DB 안의 판단 장치예요.
+- **인덱스**: 값을 정렬해 둔 찾아보기 목록이에요. 책 뒤의 색인과 비슷해요.
+- **전체 스캔**: 인덱스 없이 표의 모든 줄을 하나씩 읽는 방법이에요. 계획표의 `type` 칸에 `ALL`로 나와요.
 
-목록 화면이 느려졌을 때, 또는 AI가 "인덱스를 추가하면 빨라진다"고 제안했을 때 정말 그 인덱스가 쓰이는지 확인하려고 `EXPLAIN`을 써요.
+"내 분석 목록" 화면이 느려졌을 때, 또는 인덱스를 새로 만들자는 제안을 받았을 때 정말 그 인덱스가 쓰이는지 `EXPLAIN`으로 확인해요.
 
 ## body-junior
 
-## 만나는 상황
-목록 API가 느리다는 이야기가 나오거나, AI가 "인덱스를 추가하면 빨라진다"며 마이그레이션을 내놓을 때 쓴다. 매퍼 XML의 SQL을 복사해 `#{authorId}` 같은 자리를 실제 값으로 바꾸고, MySQL 클라이언트에서 앞에 `EXPLAIN`을 붙여 실행한다.
+## 준비
+매퍼 XML에서 SQL을 복사하고 `#{userId}` 같은 자리를 실제 값으로 바꾼다. `<if>`가 있는 동적 SQL이면 실제로 만들어지는 조합을 하나 골라 완성된 SQL로 만든다. MySQL 클라이언트에서 앞에 `EXPLAIN`을 붙여 실행한다.
 
 ## 읽는 순서
-1. `key`: 실제로 고른 인덱스다. 의도한 인덱스인지부터 확인해야 나머지 숫자를 해석할 수 있다.
-2. `type`: 읽는 방식이다. 기본 키 등호로 한 행을 집으면 `const`, 인덱스로 같은 값을 가진 행들을 찾으면 `ref`, 인덱스로 구간을 훑으면 `range`, 테이블 전체를 읽으면 `ALL`이다.
-3. `rows`: 읽을 것으로 예상한 행 수다. 돌려줄 행보다 훨씬 크면 많이 읽고 버린다는 뜻이다.
-4. `Extra`: `Using filesort`(따로 정렬), `Using temporary`(임시 테이블), `Using index`(인덱스만 읽고 끝냄)를 찾는다.
+1. `table`과 줄 순서: 조인이면 위쪽 줄 테이블을 먼저 읽고, 그 행마다 아래쪽 테이블을 찾는다.
+2. `key`·`key_len`: 고른 인덱스와 그 인덱스를 몇 바이트까지 썼는지다. 복합 인덱스에서 `key_len`이 짧으면 앞쪽 컬럼만 쓴 것이다.
+3. `type`·`rows`: 접근 방식과 읽을 양이다. 돌려줄 행이 20개인데 `rows`가 수만이면 많이 읽고 버리는 중이다.
+4. `Extra`: `Using filesort`, `Using temporary`, `Using index`, `Using where`를 확인한다.
 
 ## 고치는 기준
-- `ALL`에 `rows`가 크다면 `WHERE` 컬럼에 맞는 인덱스를 검토한다.
-- 인덱스로 거르는데 `Using filesort`가 붙는다면 정렬 컬럼을 복합 인덱스 뒤쪽에 넣을 수 있는지 본다. 예제의 `(author_id, created_at)`가 그 모양이다.
-- 고친 뒤 같은 쿼리로 다시 `EXPLAIN`을 실행해 전후를 비교한다.
-
-## 주의
-- `<if>`가 들어간 동적 SQL은 조건 조합마다 계획이 다를 수 있다. 자주 쓰이는 조합과 조건이 가장 적은 조합을 함께 본다.
+- `type`이 `ALL`이고 `rows`가 크면 `WHERE`에 쓰는 컬럼으로 인덱스를 검토한다.
+- 인덱스로 거른 뒤에도 `Using filesort`가 붙으면, 정렬 컬럼을 같은 복합 인덱스의 뒤쪽에 둘 수 있는지 본다. 예제의 `(user_id, created_at)`가 "사용자별 최신순" 목록에 맞춘 모양이다.
+- 복합 인덱스의 첫 컬럼 없이 둘째 컬럼만 조건에 쓰면 그 인덱스로 구간을 좁히지 못한다.
+- 고친 뒤 같은 SQL로 다시 `EXPLAIN`을 실행해 전후 계획표를 나란히 비교한다.
 
 ## body-senior
 
-`EXPLAIN`은 쿼리를 실행하지 않고 옵티마이저가 고른 계획만 보여 준다. 그래서 가볍게 쓸 수 있지만 `rows`·`filtered`는 통계에 기댄 예측이고, 실제 비용과 어긋날 수 있다. "무엇을 하려는가"는 보여 줘도 "얼마나 걸렸는가"는 보여 주지 않는 도구다.
+`EXPLAIN`은 옵티마이저가 "무엇을 하려는지"를 보여 주지 "얼마나 걸렸는지"는 보여 주지 않는다. `rows`와 `filtered`는 인덱스 통계로 짐작한 값이라, 값 분포가 한쪽으로 쏠린 컬럼에서는 실제와 크게 어긋날 수 있다.
 
 ## 다른 선택지
-- `EXPLAIN ANALYZE`는 쿼리를 실제로 실행해 단계별 실제 행 수와 시간을 함께 보여 준다. 추정과 실제의 차이를 볼 수 있지만, 무거운 쿼리라면 그만큼 시간이 들고 DB에 부담을 준다.
-- `FORMAT=JSON`·`FORMAT=TREE`는 기본 표 형식에 없는 세부와 단계 구조를 보여 준다.
-- 어떤 쿼리를 볼지는 느린 쿼리 로그(slow query log)로 먼저 골라내는 편이 효율적이다.
+- `EXPLAIN ANALYZE`: 쿼리를 실제로 실행하고 단계마다 실제 행 수와 걸린 시간을 짐작치 옆에 보여 준다. 차이를 직접 볼 수 있지만 무거운 쿼리는 그만큼 DB를 쓰고, 데이터를 바꾸는 문장에는 쓰지 않는다.
+- `FORMAT=TREE`·`FORMAT=JSON`: 기본 표에 없는 단계 구조와 비용 추정을 보여 준다. 조인과 서브쿼리가 섞인 쿼리는 트리 형식이 읽기 쉽다.
+- 무엇을 분석할지는 느린 쿼리 로그로 먼저 골라내는 편이 효율적이다. 계획표는 원인을 좁히는 도구이지 대상을 찾는 도구가 아니다.
 
 ## 실제로 생길 위험
-- 개발 DB에서 확인한 계획을 믿고 넘어갔다가, 데이터가 쌓인 운영에서 다른 계획이 나올 수 있다.
-- 계획이 마음에 들지 않는다고 `FORCE INDEX`나 `STRAIGHT_JOIN`으로 고정하면 당장은 빨라져도, 데이터 분포가 바뀌었을 때 옵티마이저가 더 나은 계획으로 옮겨 가지 못한다.
-- `Using filesort`·`Using temporary`가 보인다고 곧 문제는 아니다. 결과가 작으면 비용도 작고, 결과가 커질수록 비용이 늘어나는 지점을 알려 주는 신호로 읽는다.
+- 로컬 DB의 계획만 보고 배포하면, 데이터가 쌓인 운영에서 옵티마이저가 다른 계획을 고를 수 있다. 운영과 비슷한 양의 데이터로 확인하기를 권한다.
+- `FORCE INDEX`로 계획을 고정하면 당장은 빨라도, 데이터 분포가 바뀐 뒤 옵티마이저가 더 나은 계획으로 옮겨 가지 못한다.
+- `Using filesort`나 `Using temporary`가 곧 문제는 아니다. 정렬할 행이 적으면 비용도 작으므로, 결과 건수가 늘 때 비용이 같이 커지는 지점인지로 판단한다.
 
 ## example
 
 ```sql
-CREATE TABLE post (
-  id         INT AUTO_INCREMENT PRIMARY KEY,
-  author_id  INT NOT NULL,
-  title      VARCHAR(100) NOT NULL,
-  view_count INT NOT NULL,
+CREATE TABLE analyses (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  title      VARCHAR(100) NULL,
+  status     VARCHAR(20) NOT NULL,
+  is_public  BOOLEAN NOT NULL DEFAULT FALSE,
   created_at DATETIME NOT NULL,
-  INDEX idx_author_created (author_id, created_at)
+  KEY idx_analyses_user_created (user_id, created_at)
 );
 
-INSERT INTO post (author_id, title, view_count, created_at) VALUES
-  (1, '첫 글', 10, '2026-11-01 09:00:00'),
-  (1, '둘째 글', 3, '2026-11-02 09:00:00'),
-  (2, '질문', 7, '2026-11-03 09:00:00'),
-  (3, '후기', 25, '2026-11-04 09:00:00');
+INSERT INTO analyses (user_id, title, status, is_public, created_at) VALUES
+  (1, '할 일 앱', 'DONE', TRUE, '2026-12-01 10:00:00'),
+  (1, '게시판', 'DONE', FALSE, '2026-12-03 14:00:00'),
+  (2, '쇼핑몰', 'FAILED', FALSE, '2026-12-04 09:00:00'),
+  (3, '채팅', 'EXPLAINING', TRUE, '2026-12-05 21:00:00');
 
--- 기본 키로 한 행: type = const
-EXPLAIN SELECT * FROM post WHERE id = 2;
+-- 행이 몇 개뿐이라 운영과 계획이 다를 수 있다 (주의 참고)
 
--- 복합 인덱스의 왼쪽 컬럼으로 검색: possible_keys·key에 idx_author_created가 나온다
-EXPLAIN SELECT id, title FROM post WHERE author_id = 1 ORDER BY created_at DESC;
+-- 기본 키 등호: type = const
+EXPLAIN SELECT * FROM analyses WHERE id = 3;
 
--- 인덱스 없는 컬럼 조건 + 정렬: key = NULL, Extra에 Using filesort가 보일 수 있다
-EXPLAIN SELECT id, title FROM post WHERE view_count > 5 ORDER BY view_count DESC;
+-- "내 분석 목록 최신순": 복합 인덱스로 거르고 그 순서대로 읽으면 filesort가 필요 없다
+EXPLAIN SELECT id, title FROM analyses
+WHERE user_id = 1 ORDER BY created_at DESC LIMIT 20;
 
--- 세부 정보는 JSON 형식으로
-EXPLAIN FORMAT=JSON SELECT id, title FROM post WHERE author_id = 1;
+-- 필요한 컬럼이 인덱스에 다 있으면 Extra에 Using index (id는 기본 키라 함께 들어 있다)
+EXPLAIN SELECT id, created_at FROM analyses WHERE user_id = 1;
+
+-- 인덱스 없는 컬럼 조건 + 정렬: key = NULL, type = ALL, Extra에 Using filesort
+EXPLAIN SELECT id, title FROM analyses
+WHERE status = 'DONE' ORDER BY created_at DESC;
+
+-- 단계 구조는 트리 형식으로, 실제 행 수와 시간은 ANALYZE로
+EXPLAIN FORMAT=TREE SELECT id, title FROM analyses WHERE user_id = 1;
+EXPLAIN ANALYZE SELECT id, title FROM analyses WHERE user_id = 1 ORDER BY created_at DESC;
 ```

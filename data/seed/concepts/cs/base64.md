@@ -8,76 +8,80 @@ ncs: 2001020232_23v5
 
 ## summary
 
-Base64는 바이너리 데이터를 영문자·숫자·`+`·`/` 64개 문자로 바꿔, US-ASCII 데이터만 다루는 환경에도 저장·전송할 수 있게(`store or transfer data`) 하는 인코딩이다. 누구나 되돌릴 수 있으므로 암호화가 아니다.
+Base64는 바이트 3개를 글자 4개로 옮겨 적어, JSON 문자열·HTTP 헤더·URL처럼 글자만 안전하게 오가는 자리에 이미지나 난수 같은 바이너리를 싣는 표기법이다. 열쇠 없이 누구나 원래 바이트로 되돌릴 수 있어서 보안 수단은 아니다.
 
 ## body
 
 ## 핵심
-- RFC 4648의 Base64는 입력을 24비트 묶음(`24-bit groups`, 8비트 3개)으로 만들고, 6비트 묶음(`6-bit groups`) 4개로 나눠 각각을 `A-Z a-z 0-9 + /` 알파벳(`base 64 alphabet`)의 한 문자로 바꾼다. 그래서 3바이트마다 문자 4개가 나오고 마지막까지 항상 4문자 단위를 채우므로(`full encoding quantum is always completed`) 결과가 원본보다 길어진다.
-- 마지막 묶음이 3바이트가 안 되면 `=`로 채운다. 예: `"f"` → `Zg==`, `"foobar"` → `Zm9vYmFy`.
-- URL·파일 이름에 쓰는 base64url은 `+` 대신 `-`, `/` 대신 `_`를 쓴다. 길이를 가정할 수 없는 일반적인 경우에는 올바른 디코딩에 패딩이 필요하지만(`padding is required to yield correct decoded data`), 데이터 길이를 따로 알 수 있으면 생략할 수 있다(`skipping the padding`).
+- 비트를 6개씩 끊으면 값이 0~63이라 글자 64개짜리 표 하나로 모두 적을 수 있다. 바이트 3개(24비트)가 글자 4개로 딱 떨어지므로, 결과는 원본보다 약 3분의 1 길어진다.
+- 입력 길이가 3의 배수가 아니면 끝을 `=`로 채워 4글자 단위를 맞춘다. 바이트가 1개 남으면 `==`, 2개 남으면 `=` 하나가 붙는다. `"VN"`은 `Vk4=`가 된다.
+- 표준 표의 `+`·`/`는 URL에서 따로 뜻이 있는 글자다. 그래서 주소·파일 이름에 넣는 변형(base64url)은 그 두 자리에 `-`·`_`를 쓰고, 길이를 따로 알 수 있으면 `=`도 뺀다. JWT의 점으로 나뉜 세 조각이 이 형식이다.
 
 ## 주의
-- Base64는 비밀번호 같은 정보를 눈으로 알아보기 어렵게 할 뿐 계산적 기밀성(`computational confidentiality`)은 전혀 주지 않는다. 평문에 엔트로피를 더하지도 않으므로(`adds no entropy`), 비밀은 HTTPS 같은 다른 수단으로 보호하기를 권한다.
-- 일반 Base64와 base64url은 서로 다른 형식이다. base64url 데이터는 그에 맞는 URL용 디코더(자바는 `getUrlDecoder()`)로 읽기를 권한다.
-- 알파벳 밖 문자는 기본적으로 거부해야 한다. 공백이나 줄바꿈이 섞인 입력을 그냥 받아 주면 검증을 우회하는 통로가 될 수 있다.
+- 되돌리는 데 비밀이 필요 없다. 바이브노트의 Access JWT 가운데 조각도 base64url로 풀기만 하면 회원 번호(`sub`)와 역할이 그대로 보인다. 비밀은 HTTPS와 서명·암호화로 지키고, 토큰에는 보여도 되는 값만 넣는다.
+- 표준형으로 만든 문자열을 URL용 디코더로 읽거나 그 반대로 읽으면, 문자열에 `+`·`/` 또는 `-`·`_`가 섞여 있는 순간 실패한다. 그런 글자가 없는 값으로 시험하면 통과해서 늦게 발견된다. 주고받는 두 쪽이 같은 변형을 쓰는지 먼저 정한다.
+- 엄격한 디코더는 표에 없는 글자(공백·줄바꿈 포함)를 만나면 거부한다. 그런 글자를 건너뛰는 너그러운 디코더를 쓰면 서로 다른 문자열이 같은 바이트로 풀릴 수 있다.
 
 ## summary-beginner
 
-Base64는 그림·파일 같은 데이터를 글자 64종류만으로 다시 적어서, 글자만 받는 곳에도 보낼 수 있게 해 줘요. 자물쇠가 아니라 번역이라 누구나 원래대로 되돌릴 수 있어요.
+Base64는 사진 같은 데이터를 정해진 글자 64가지만으로 다시 받아 적는 방법이에요. 덕분에 글자만 받는 곳에도 실어 보낼 수 있지만, 규칙만 알면 누구나 원래대로 읽을 수 있어서 비밀을 지켜 주지는 않아요.
 
 ## summary-junior
 
-Base64는 3바이트를 4문자로 바꾸고 모자란 부분은 `=`로 채운다. 자바에서는 `Base64.getEncoder().encodeToString()`을, URL용은 `Base64.getUrlEncoder().withoutPadding()`을 쓰기를 권한다.
+바이트 3개를 6비트 4조각으로 나눠 글자 4개로 적고, 모자란 끝은 `=`로 채운다. 자바에서는 용도에 따라 `Base64.getEncoder()`(표준형), `getUrlEncoder()`(URL용), `getMimeEncoder()`(76자마다 줄바꿈)를 골라 쓴다.
 
 ## summary-senior
 
-Base64는 3바이트를 문자 4개로 늘리는 대가로 바이너리를 US-ASCII만 다루는 환경(`restricted to US-ASCII`)에도 싣는다. 알파벳·패딩·줄바꿈 규칙이 변형마다 달라서, 어느 형식인지를 양쪽이 명시적으로 맞춰야 한다.
+Base64는 크기를 약 33% 늘리는 대가로 텍스트 전용 통로에 바이너리를 통과시킨다. 글자 표·패딩·줄바꿈·잘못된 글자 처리가 변형마다 달라서, 경계마다 어떤 변형인지 정해 두지 않으면 디코딩 실패나 같은 값의 여러 표현이 생긴다.
 
 ## body-beginner
 
-친구에게 사진을 문자 메시지로만 보내야 한다고 생각해 보세요. 사진은 글자가 아니라서 그대로는 못 보내요. 그래서 사진의 데이터를 정해진 64개 글자(대문자, 소문자, 숫자, `+`, `/`)만 써서 길게 받아 적고, 받는 쪽이 같은 규칙으로 다시 사진으로 되돌려요. 이게 Base64예요.
+택배 회사가 "글자가 적힌 종이"만 받아 준다고 생각해 보세요. 사진을 보내고 싶으면 사진의 점 하나하나를 약속된 글자로 옮겨 적은 종이를 보내고, 받는 사람은 같은 약속표를 보고 사진을 다시 그려요. 이 약속표가 대문자 26개, 소문자 26개, 숫자 10개, `+`, `/`로 된 64칸짜리 표라서 Base64라고 불러요.
 
-중요한 점은 Base64가 비밀번호 같은 정보를 눈으로 알아보기 어렵게만 할 뿐(`visually hides`), 누구나 되돌릴 수 있어 기밀성(`confidentiality`)은 주지 않는다는 거예요. 그래서 비밀번호(`password`)를 Base64로 바꿔 남에게 보여 주면 비밀번호가 드러난 것과 같아요.
+이 약속표는 누구나 알고 있어요. 그래서 Base64로 바꾼 글은 잠긴 상자가 아니라 다른 글씨체로 쓴 편지에 가까워요. 비밀번호를 Base64로 바꿔 보여 주면 비밀번호를 그대로 보여 준 것과 같아요.
+
+바이브노트에 로그인하면 `eyJ`로 시작하는 긴 토큰을 받는데, 이것도 Base64 계열이에요. `{"`로 시작하는 JSON을 바꾸면 거의 언제나 `eyJ`로 시작하거든요.
 
 ## 용어
-- **인코딩**: 정해진 규칙에 따라 데이터를 다른 모양으로 바꾸는 일이에요. 암호화와 달리 열쇠가 없어요.
-- **바이너리**: 이미지·파일처럼 글자가 아닌 바이트의 나열이에요.
-- **패딩**: 길이를 맞추려고 끝에 붙이는 `=` 문자예요.
+- **인코딩**: 정해진 규칙으로 데이터의 모양을 바꾸는 일이에요. 열쇠가 없어서 누구나 되돌릴 수 있어요.
+- **바이너리**: 사진·파일처럼 사람이 읽는 글자가 아닌 바이트 묶음이에요.
+- **패딩**: 글자 수를 4의 배수로 맞추려고 끝에 붙이는 `=`예요.
 
-`Authorization: Basic` 헤더처럼 뜻을 알 수 없는 글자열이 `=`로 끝나면 Base64인지 먼저 의심해 보기를 권해요.
+설정 파일이나 요청 헤더에서 영문·숫자가 뒤섞이고 `=`로 끝나는 긴 글자를 보면, 먼저 Base64로 풀어 보세요. 생각보다 많은 정보가 그대로 들어 있을 수 있어요.
 
 ## body-junior
 
 ## 순서
-1. 입력을 왼쪽부터(`proceeding from left to right`) 8비트 묶음 3개씩 이어 24비트 입력 묶음(`24-bit input group`)을 만든다.
-2. 24비트를 6비트 묶음(`6-bit groups`) 4개로 나누고, 각 값(0~63)에 해당하는 알파벳 표의 문자로 바꾼다.
-3. 마지막에 1바이트가 남으면 문자 2개 + `==`, 2바이트가 남으면 문자 3개 + `=`를 붙인다.
+`"VN"`(바이트 `0x56 0x4E`)을 직접 바꿔 보면 규칙이 보인다.
+1. 바이트를 비트로 펼친다: `01010110 01001110` (16비트).
+2. 앞에서부터 6비트씩 자른다: `010101`, `100100`, `1110`. 마지막 조각이 6비트가 안 되면 뒤에 0을 채워 `111000`으로 만든다.
+3. 값 21·36·56을 표에서 찾는다. 0~25는 `A-Z`, 26~51은 `a-z`, 52~61은 `0-9`, 62는 `+`, 63은 `/`라서 `V`·`k`·`4`가 된다.
+4. 글자가 3개뿐이므로 `=`를 하나 붙여 `Vk4=`로 끝낸다.
 
-## 왜 이 순서인가
-인쇄 가능한 문자 하나에 6비트를 담으므로, 8비트 3개인 24비트가 6비트 묶음 4개로 정확히 나뉜다(`integral number of 6-bit groups`).
-
-## 핵심
-- `+`·`/`와 `=` 패딩을 쓰는 기본 형식에는 `Base64.getEncoder()`를 쓰기를 권한다.
-- `Base64.getUrlEncoder().withoutPadding()`: `-`·`_`를 쓰고 패딩을 뺀다. JWT·URL 쿼리에 쓴다. 길이를 따로 알 수 있으면 패딩을 생략해도 된다는 것이 RFC 4648의 입장이다.
-- 구현은 참조하는 명세가 명시적으로 지시하지 않는 한 인코딩 결과에 줄바꿈(`line feeds`)을 넣으면 안 된다(`MUST NOT`). MIME(`Content-Transfer-Encoding`)은 줄 길이(`line length`)를 76자, PEM은 64자로 제한하므로, 그런 명세를 따를 때만 줄바꿈이 들어간다.
+## 자바에서 고르기
+- `Base64.getEncoder()`·`getDecoder()`: 표준 표, 패딩 있음, 줄바꿈 없음. 디코더는 표 밖 글자가 있으면 `IllegalArgumentException`을 던진다.
+- `Base64.getUrlEncoder().withoutPadding()`: `-`·`_`를 쓰고 `=`를 뺀다. JWT 조각이나 쿼리 파라미터에 넣는 값에 쓴다.
+- `Base64.getMimeEncoder()`: 76자마다 `\r\n`을 넣는다. 짝인 `getMimeDecoder()`는 표 밖 글자를 무시한다.
 
 ## 주의
-- 디코딩한 결과를 문자열로 만들 때도 `StandardCharsets.UTF_8`을 명시하는 편이 안전하다.
-- "인코딩했으니 안전하다"는 착각은 Base64가 비밀번호를 보호하지 못한다는 사실을 몰라 비밀번호가 드러나는 보안 사고(`security incidents`)로 이어진 적이 있다. 비밀번호를 저장할 때는 Base64 대신 해시 함수를 쓰기를 권한다.
+- 줄바꿈은 이메일 첨부(MIME, 76자)나 PEM 인증서 파일(64자)처럼 그 형식이 요구할 때만 넣는다. MIME 인코더 결과를 JSON 응답에 담으면 상대가 기본 디코더로 읽다가 실패한다.
+- 문자열과 바이트를 오갈 때는 `StandardCharsets.UTF_8`을 명시한다. 한글 닉네임은 글자당 3바이트라 기본 문자셋이 다르면 깨진다.
+- 비밀번호를 Base64로 바꿔 저장하지 않는다. 비밀번호는 BCrypt 같은 단방향 해시로 저장한다.
 
 ## body-senior
 
-Base 인코딩은 오래된 이유로 US-ASCII 데이터만 허용하는 환경(`restricted to US-ASCII`)에서 데이터를 저장·전송하려고 쓴다. 그래서 US-ASCII 중 65자만 쓰고, 문자 하나에 6비트만 담는 크기 증가를 받아들였다. RFC 4648은 Base 인코딩이 계산적 기밀성(`computational confidentiality`)을 전혀 주지 않는다고 적는다.
+## 설계 관점
+64라는 숫자는 6비트에서 나왔고, 표의 글자는 오래된 메일 서버나 터미널처럼 7비트 ASCII만 믿을 수 있는 시스템이 건드리지 않는 글자로 골랐다. 그 대가가 4/3배 크기다. 지금도 쓰이는 이유는 같다. JSON·헤더·URL은 여전히 글자만 안전하게 통과시킨다.
 
 ## 다른 선택지
-- **base64url**: URL·파일 이름에 안전한 문자로 바꾼 변형이다. RFC는 일반 Base64와 같은 것으로 취급하지 말라고 한다.
-- **Base32**: 대문자와 숫자 2~7만 써서 대소문자를 구분하지 않는 환경에 맞지만 더 길어진다.
-- **Base16(hex)**: 가장 단순하고 패딩이 필요 없지만 크기가 두 배가 된다.
+- **Base16(hex)**: 바이트당 2글자라 2배로 커지지만 사람이 눈으로 비교하기 쉽다. 해시값을 로그에 남길 때 어울린다.
+- **Base32**: 대소문자를 구분하지 않는 곳에 맞고, 5바이트가 8글자가 되어 1.6배로 커진다. OTP 앱에 입력하는 비밀 키가 이 형식이다.
+- **Base64를 쓰지 않기**: 파일 업로드처럼 큰 바이너리는 JSON 안에 Base64로 넣기보다 `multipart/form-data`로 그대로 보내는 편이 크기와 메모리 면에서 낫다.
 
 ## 위험
-- 알파벳 밖 문자를 무시하는 디코더는 같은 데이터에 여러 표현을 허용하게 되고, RFC는 이것이 은닉 채널로 악용될 수 있다고 경고한다. 기본은 거부다.
-- 패딩을 쓸 때 남는 의미 없는 비트(`non-significant bits`)는 정보를 흘리거나 문자열 동등 비교(`string equality comparisons`)를 우회하는 데 악용될 수 있다. 인코딩된 문자열을 비교·검증하는 곳에서는 양쪽이 같은 알파벳·패딩 규칙을 쓰는지, 알파벳 밖 문자(`non-alphabet characters`)를 은닉 채널(`covert channel`)이나 버퍼 오버플로 공격(`buffer overflow attacks`)에 쓰이지 않게 거부하는지 먼저 맞추기를 권한다.
+- **같은 값의 여러 표현**: 마지막 글자의 남는 비트는 0이어야 정규형인데, 이것을 확인하지 않는 디코더에서는 `Vg==`와 `Vh==`가 같은 바이트로 풀린다. 자바의 `Base64.getDecoder()`도 둘 다 `V` 한 글자로 푼다. 표 밖 글자를 건너뛰는 디코더도 마찬가지다. 인코딩된 문자열끼리 비교하지 말고 디코딩한 바이트를 비교하거나, 처음부터 정규형만 받는다.
+- **숨은 데이터**: 무시되는 글자나 비트에 정보를 끼워 넣으면 검사를 통과한 값에 다른 내용이 실릴 수 있다. 기본은 거부로 둔다.
+- **크기**: 디코딩 결과는 입력의 약 4분의 3이다. 요청에서 받은 Base64는 디코딩 전에 길이 상한부터 확인한다.
 
 ## example
 
@@ -85,35 +89,38 @@ Base 인코딩은 오래된 이유로 US-ASCII 데이터만 허용하는 환경(
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-public class Base64Demo {
+public class Base64Tour {
 
     public static void main(String[] args) {
-        Base64.Encoder std = Base64.getEncoder();
-        System.out.println(std.encodeToString("f".getBytes(StandardCharsets.UTF_8)));      // Zg==
-        System.out.println(std.encodeToString("foobar".getBytes(StandardCharsets.UTF_8))); // Zm9vYmFy
+        // 1. 패딩: 2바이트가 남으면 '=' 하나
+        String vn = Base64.getEncoder().encodeToString("VN".getBytes(StandardCharsets.UTF_8));
+        System.out.println(vn); // Vk4=
 
-        // 같은 바이트라도 기본형과 base64url은 결과가 다르다
-        byte[] raw = {(byte) 0xFB, (byte) 0xFF};
-        System.out.println(std.encodeToString(raw));                                     // +/8=
-        System.out.println(Base64.getUrlEncoder().withoutPadding().encodeToString(raw)); // -_8
+        // 2. 같은 바이트, 다른 변형
+        byte[] raw = {(byte) 0xFB, (byte) 0xEF, (byte) 0xBE};
+        System.out.println(Base64.getEncoder().encodeToString(raw));    // ++++
+        System.out.println(Base64.getUrlEncoder().encodeToString(raw)); // ----
 
-        // Basic 인증 헤더: 누구나 되돌릴 수 있다 (암호화가 아님)
-        String header = "Basic " + std.encodeToString("admin:secret".getBytes(StandardCharsets.UTF_8));
-        System.out.println(header); // Basic YWRtaW46c2VjcmV0
-        byte[] decoded = Base64.getDecoder().decode(header.substring("Basic ".length()));
-        System.out.println(new String(decoded, StandardCharsets.UTF_8)); // admin:secret
+        // 3. JWT 가운데 조각처럼: 열쇠 없이 그대로 읽힌다
+        String payload = "{\"sub\":\"42\",\"role\":\"USER\"}";
+        String part = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+        System.out.println(part); // eyJzdWIiOiI0MiIsInJvbGUiOiJVU0VSIn0
+        byte[] back = Base64.getUrlDecoder().decode(part);
+        System.out.println(new String(back, StandardCharsets.UTF_8)); // {"sub":"42","role":"USER"}
 
-        // JWT의 헤더 부분은 base64url(패딩 없음)이라 URL 디코더로 읽는다
-        String jwtHeader = "eyJhbGciOiJIUzI1NiJ9";
-        byte[] json = Base64.getUrlDecoder().decode(jwtHeader);
-        System.out.println(new String(json, StandardCharsets.UTF_8)); // {"alg":"HS256"}
+        // 4. 한글은 UTF-8로 명시한다 ("퀴즈" = 6바이트 → 8글자)
+        System.out.println(Base64.getEncoder().encodeToString("퀴즈".getBytes(StandardCharsets.UTF_8))); // 7YC07KaI
 
-        // 알파벳 밖 문자는 거부된다
+        // 5. 줄바꿈이 섞이면 기본 디코더는 거부, MIME 디코더는 무시
+        String wrapped = "7YC0\r\n7KaI";
         try {
-            Base64.getDecoder().decode("Zm9v*mFy");
+            Base64.getDecoder().decode(wrapped);
         } catch (IllegalArgumentException e) {
-            System.out.println("거부됨: " + e.getMessage());
+            System.out.println("기본 디코더: 거부");
         }
+        byte[] lenient = Base64.getMimeDecoder().decode(wrapped);
+        System.out.println(new String(lenient, StandardCharsets.UTF_8)); // 퀴즈
     }
 }
 ```

@@ -1,5 +1,6 @@
 package com.vibenote.reviewplan.domain;
 
+import com.vibenote.reviewplan.ReviewGrade;
 import com.vibenote.reviewplan.ReviewPlanDoneVia;
 import com.vibenote.reviewplan.ReviewPlanReason;
 import com.vibenote.reviewplan.ReviewPlanStatus;
@@ -18,6 +19,36 @@ public class ReviewPlan {
     private LocalDateTime doneAt;
     private ReviewPlanDoneVia doneVia;
     private LocalDateTime createdAt;
+    private int step;
+    private ReviewGrade grade;
+    private Long sourcePlanId;
+
+    /** 간격 단계 0~4 (WP-7). */
+    public int getStep() {
+        return step;
+    }
+
+    public void setStep(int step) {
+        this.step = step;
+    }
+
+    /** 복습 평가 (DONE이고 평가로 끝냈을 때만, WP-7). */
+    public ReviewGrade getGrade() {
+        return grade;
+    }
+
+    public void setGrade(ReviewGrade grade) {
+        this.grade = grade;
+    }
+
+    /** 이 TODO를 만든 평가의 계획 id (WP-7 AC4). */
+    public Long getSourcePlanId() {
+        return sourcePlanId;
+    }
+
+    public void setSourcePlanId(Long sourcePlanId) {
+        this.sourcePlanId = sourcePlanId;
+    }
 
     public Long getId() {
         return id;

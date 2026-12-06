@@ -36,7 +36,7 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
     /** 모든 문항에 {@code selected}로 답한다 (insertQuestions의 정답은 0). */
     private QuizAttemptRequest answer(List<Long> questionIds, int selected) {
         return new QuizAttemptRequest(
-                questionIds.stream().map(id -> new QuizAnswerRequest(id, selected)).toList());
+                questionIds.stream().map(id -> new QuizAnswerRequest(id, selected, null)).toList());
     }
 
     private QuizAttemptRequest correct(List<Long> questionIds) {
@@ -99,17 +99,29 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
         assertThat(second.results().get(0).review().action()).isEqualTo(ReviewAction.COMPLETED);
         assertThat(second.results().get(0).review().planDate())
                 .isEqualTo(LocalDate.of(2026, 11, 25));
+        // WP-7 AC5: 퀴즈 완료는 평가(확신 없으면 HARD)로 다음 회차 TODO를 하나 만든다
         Map<String, Object> row =
-                jdbc.queryForMap("SELECT status, done_via FROM review_plans WHERE user_id = ?", u);
+                jdbc.queryForMap(
+                        "SELECT status, done_via FROM review_plans WHERE user_id = ? AND"
+                                + " source_plan_id IS NULL",
+                        u);
         assertThat(row).containsEntry("status", "DONE").containsEntry("done_via", "QUIZ");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND status ="
+                                        + " 'TODO'",
+                                Integer.class,
+                                u))
+                .isEqualTo(1);
     }
 
     /**
      * L-1c AC4·AC5 (PR #275 Codex 재리뷰): 정답 제출이 TODO를 완료하고 커밋하기 전에 같은 개념을 틀린 제출이 오면, 틀린 쪽은 바뀌기 전
-     * TODO를 "이미 있음"으로 읽지 않고 그 행 잠금을 기다린다. 완료가 커밋된 뒤에는 TODO가 없으므로 내일 새 TODO를 넣는다.
+     * TODO를 "이미 있음"으로 읽지 않고 그 행 잠금을 기다린다. WP-7 AC5부터 완료가 커밋되면 평가(HARD, 단계 0)로 생긴 다음 회차 TODO(내일)가
+     * 있으므로 틀린 쪽은 그 TODO를 "이미 있음"으로 본다 (TODO는 여전히 하나).
      */
     @Test
-    void AC4_정답_제출이_TODO를_완료하는_동안_같은_개념을_틀리면_새_TODO를_넣는다() throws Exception {
+    void AC4_WP7_정답_제출이_TODO를_완료하는_동안_같은_개념을_틀리면_다음_회차를_이미_있음으로_본다() throws Exception {
         long u = createUser("l1cqsw");
         long c = insertConcept("f14-test-l1c-qsw", "PUBLISHED");
         long quiz1 = insertQuiz(insertAnalysis(u, false));
@@ -125,7 +137,8 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
         List<QuizAttemptResponse> r = race(u, quiz1, correct(q1), quiz2, answer(q2, 1));
 
         assertThat(r.get(0).results().get(0).review().action()).isEqualTo(ReviewAction.COMPLETED);
-        assertThat(r.get(1).results().get(0).review().action()).isEqualTo(ReviewAction.ADDED);
+        assertThat(r.get(1).results().get(0).review().action())
+                .isEqualTo(ReviewAction.ALREADY_PLANNED);
         assertThat(r.get(1).results().get(0).review().planDate())
                 .isEqualTo(LocalDate.of(2026, 11, 20));
         assertThat(
@@ -178,8 +191,9 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
                                         quiz,
                                         new QuizAttemptRequest(
                                                 List.of(
-                                                        new QuizAnswerRequest(q.get(0), 0),
-                                                        new QuizAnswerRequest(q.get(1), 1)))));
+                                                        new QuizAnswerRequest(q.get(0), 0, null),
+                                                        new QuizAnswerRequest(
+                                                                q.get(1), 1, null)))));
         try {
             awaitLockWait();
             Boolean highFree =

@@ -7,120 +7,141 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 
 ## summary
 
-구조 분해 할당은 배열의 요소나 객체의 속성을 한 줄로 꺼내 여러 변수에 담는 문법이다. API 응답이나 함수 옵션 객체에서 필요한 값만 골라 쓸 때 쓴다.
+구조 분해 할당은 객체나 배열을 패턴 모양대로 뜯어 여러 변수에 한 번에 담는 문법이고, 전개 구문은 반대로 값을 펼쳐 새 배열·객체 안에 넣는 문법이다. 응답에서 필요한 값만 꺼내거나 원본을 건드리지 않고 고친 복사본을 만들 때 쓴다.
 
 ## body
 
 ## 핵심
-- 배열은 순서대로 꺼낸다: `const [first, second] = arr`. 빈 자리(`[a, , b]`)로 요소를 건너뛸 수 있다.
-- 객체는 속성 이름으로 꺼낸다: `const { id, name } = user`. `{ name: userName }`처럼 다른 변수 이름으로 받을 수 있다.
-- 꺼낸 값이 `undefined`일 때만 기본값이 쓰인다: `const { size = 20 } = options`.
-- `...rest`는 꺼내고 남은 요소(배열)나 속성(객체)을 새 배열·객체로 모은다.
-- 함수 매개변수 자리에서도 쓸 수 있다: `function load({ page = 1 } = {})`.
+- 객체 패턴은 속성 이름을 기준으로 꺼낸다. `{ nickname: who }`처럼 쓰면 `nickname` 속성을 `who`라는 변수에 담는다.
+- 배열 패턴은 위치를 기준으로 꺼낸다. 쉼표만 두고 비운 자리는 그 요소를 건너뛴다.
+- 패턴 안에 패턴을 넣어 중첩된 값을 한 번에 꺼낼 수 있다.
+- `= 기본값`은 꺼낸 값이 `undefined`일 때만 쓰인다. `null`이 오면 기본값 대신 `null`이 들어간다.
+- 패턴 끝의 `...이름`은 남은 요소나 속성을 새 배열·객체로 모은다.
+- 전개 구문 `...`은 배열 요소나 객체 속성을 펼쳐 넣는다. 객체에서 같은 키가 겹치면 뒤에 적은 값이 이긴다.
 
 ## 주의
-- 나머지 요소 `...rest` 뒤에 쉼표를 붙이면 SyntaxError가 난다.
-- 선언 없이 객체를 구조 분해해 기존 변수에 넣을 때는 문장 전체를 괄호로 감싼다: `({ a, b } = obj)`. 괄호가 없으면 왼쪽 중괄호가 블록으로 해석된다.
-- 매개변수 구조 분해에 `= {}`를 붙이지 않으면 인자 없이 호출할 수 없다.
+- 전개 구문으로 만든 복사본은 한 단계만 새로 만든다. 안쪽 객체는 원본과 같은 객체를 함께 가리킨다.
+- 매개변수에서 구조 분해할 때 `= {}`를 붙이지 않으면 인자 없이 부르는 순간 TypeError가 난다.
 
 ## summary-beginner
 
-구조 분해 할당은 택배 상자를 열어 안에 든 물건을 이름표 붙은 칸에 한 번에 옮겨 담는 문법이에요. `const { name } = user`처럼 필요한 것만 꺼내요.
+구조 분해 할당은 도시락 통에서 반찬을 칸 이름대로 한 번에 덜어 내는 문법이에요. `const { status } = response`처럼 쓰면 필요한 값만 꺼내 변수로 만들 수 있어요. 전개 구문 `...`은 반대로 통 안의 것을 펼쳐 새 통에 옮겨 담아요.
 
 ## summary-junior
 
-`const [a, b] = arr`, `const { id, name: userName = "익명" } = obj`처럼 배열·객체에서 값을 꺼내 변수에 담고, 이름 바꾸기·기본값·`...rest`·중첩 패턴을 함께 쓸 수 있다.
+`const { data: { cards }, status } = response`, `const [today, ...later] = cards`처럼 객체는 이름, 배열은 위치로 꺼낸다. 이름 바꾸기·기본값(`undefined`일 때만)·나머지 모으기·중첩을 함께 쓸 수 있고, 전개 구문 `{ ...settings, level }`은 얕은 복사본을 만든다.
 
 ## summary-senior
 
-여러 줄의 속성 접근을 패턴 하나로 줄여 함수가 어떤 입력을 쓰는지 서명에 드러낸다. 대신 기본값은 `undefined`일 때만 적용되는 규칙과 괄호·쉼표 같은 문법 함정을 알고 써야 한다.
+구조 분해는 함수가 쓰는 입력 모양을 서명에 드러내고, 전개 구문은 원본을 고치지 않는 갱신을 짧게 쓰게 한다. 다만 기본값이 `null`을 막지 못하고 복사가 한 단계뿐이라, 서버 응답 형태와 중첩 깊이를 함께 보고 써야 한다.
 
 ## body-beginner
 
-택배 상자에 물건이 여러 개 들어 있다고 해 볼게요. 하나씩 꺼내 "이건 책, 이건 펜" 하고 따로 놓는 대신, 상자를 열자마자 이름표가 붙은 칸에 한 번에 옮겨 담는 것이 구조 분해 할당이에요.
+도시락 통에 밥, 국, 반찬 칸이 있다고 해 볼게요. 하나씩 "이건 밥" 하고 꺼내는 대신, 칸 이름이 적힌 그릇을 대고 한 번에 쏟으면 각 그릇에 맞는 음식이 담겨요. 이게 구조 분해 할당이에요.
 
-`const { name, email } = user`라고 쓰면 `user` 객체에서 `name`과 `email`을 꺼내 같은 이름의 변수 두 개를 만들어요. 배열은 이름 대신 순서로 꺼내서 `const [first, second] = list`처럼 써요.
+예제에서 `const { data: { member: { nickname: who }, cards }, status } = response`는 응답 통에서 별명, 카드 목록, 상태 코드를 한꺼번에 꺼내요. `nickname: who`는 "nickname 칸 음식을 who라는 그릇에 담아"라는 뜻이에요. 배열은 칸 이름 대신 순서로 꺼내서 `const [today, ...later] = cards`라고 쓰면 첫 카드는 `today`, 나머지는 `later`에 모여요.
+
+전개 구문 `...`은 반대 방향이에요. `{ ...settings, level: 'junior' }`는 원래 설정을 새 통에 펼쳐 옮긴 다음 `level` 칸만 바꿔요. 원래 `settings`는 그대로라서, 바꾸기 전 값과 비교할 수도 있어요.
 
 ## 용어
-- 구조 분해 할당: 배열이나 객체를 뜯어 여러 변수에 나눠 담는 문법
+- 객체: `{ 이름: 값 }` 모양으로 여러 값을 이름 붙여 묶은 것
+- 배열: `[값, 값]` 모양으로 여러 값을 순서대로 묶은 것
+- 변수: 값을 담아 두는 이름
+- 패턴: 꺼낼 모양을 적은 왼쪽 부분 (`{ status }`, `[today, ...later]`)
 - 기본값: 꺼낸 값이 없을 때(`undefined`) 대신 넣을 값
-- 나머지 요소 (`...rest`): 꺼내고 남은 것을 한데 모은 것
-- 전개 구문 (`...`): 배열이나 객체를 펼쳐 다른 배열·객체 안에 넣는 문법. 구조 분해의 `...rest`와 모양은 같지만 방향이 반대예요
+- 매개변수: 함수가 받는 입력에 붙인 이름
 
-## 언제 보게 되나
-AI가 쓴 Vue 코드에서 `const { data } = await api.get(url)`처럼 응답에서 `data`만 꺼내는 줄을 볼 수 있어요. 함수 매개변수에 `({ page, size })`처럼 중괄호가 있다면 그것도 구조 분해예요.
+## 이게 왜 필요해요?
+`response.data.member.nickname`처럼 긴 경로를 여러 번 쓰면 읽기도 고치기도 힘들어요. 처음에 한 번 꺼내 두면 아래 코드가 짧아지고, 어떤 값을 쓰는지 맨 위에서 바로 보여요.
 
 ## body-junior
 
 ## 핵심
-- 배열 패턴은 위치로 꺼낸다. `[a, b] = [b, a]`는 두 변수의 값을 한 문장으로 바꾼다.
-- 객체 패턴은 속성 이름으로 꺼낸다. `{ p: foo }`는 `p` 속성을 `foo` 변수에 담는다.
-- 속성 이름이 식별자로 쓸 수 없는 문자열이면 `{ "fizz-buzz": fizzBuzz }`처럼 따옴표로 적고 새 이름을 붙인다. 계산된 키 `{ [key]: value }`도 된다.
-- 이름 바꾸기와 기본값을 같이 쓸 수 있다: `{ a: aa = 10 }`.
-- 중첩 패턴으로 깊은 값을 한 번에 꺼낼 수 있고, `for (const { id } of list)`처럼 반복문에서도 쓴다.
+- 객체 패턴의 키는 문자열이나 계산된 키 `{ [field]: value }`로도 쓸 수 있다. 식별자로 못 쓰는 키는 `{ 'daily-goal': dailyGoal }`처럼 따옴표로 적고 새 이름을 준다.
+- 이름 바꾸기와 기본값은 함께 쓸 수 있다. `{ goal: target = 3 }`은 `goal`을 꺼내 `target`에 담고, `undefined`면 3을 쓴다.
+- 기본값 식은 필요할 때만 평가된다. 값이 있으면 기본값 쪽 함수 호출은 일어나지 않는다.
+- 매개변수 자리에서도 같은 패턴을 쓴다. 예제의 `buildReviewQuery({ page = 1, size = 10, level = 'all' } = {})`는 인자를 빼도, 일부만 줘도 동작한다.
+- 객체 rest(`const { password, ...publicInfo } = account`)는 꺼낸 키를 뺀 나머지 자기 소유·열거 가능 속성만 새 객체로 모은다.
 
 ## 순서
-1. 오른쪽 값(배열·객체)을 먼저 평가한다.
-2. 패턴의 각 자리에 맞는 요소나 속성을 꺼낸다.
-3. 꺼낸 값이 `undefined`이면 그 자리의 기본값을 쓴다.
-4. 남은 요소나 속성은 `...rest`가 모은다. 그래서 `...rest`는 패턴의 맨 끝에만 올 수 있다.
+1. 오른쪽 값을 먼저 평가한다.
+2. 왼쪽 패턴의 자리마다 속성(이름) 또는 요소(위치)를 꺼낸다.
+3. 꺼낸 값이 `undefined`이면 그 자리의 기본값 식을 평가해 쓴다.
+4. 남은 것을 `...` 자리에 모은다. 남은 것을 알려면 앞 자리가 다 정해져야 하므로 `...`는 패턴 맨 끝에만 오고 뒤에 쉼표를 둘 수 없다.
 
 ## 주의
-- `...rest` 뒤에 쉼표를 두면 SyntaxError다.
-- 선언 없이 객체 패턴으로 할당하면 `({ a, b } = obj)`처럼 괄호가 필요하다.
-- 옵션 객체를 매개변수에서 구조 분해할 때 `= {}`를 빼면 인자 없이 부를 수 없다.
+- 이미 선언한 변수에 객체 패턴으로 넣을 때는 `({ status } = response);`처럼 문장 전체를 괄호로 감싼다. 줄 첫머리의 `{`는 블록으로 해석되기 때문이다.
+- `undefined`나 `null`을 구조 분해하면 TypeError가 난다. 응답이 비어 올 수 있으면 `= {}` 기본값이나 옵셔널 체이닝으로 먼저 막는다.
 
 ## body-senior
 
-## 설계 의도
-매개변수 자리의 객체 구조 분해는 옵션 객체를 받는 함수에서 `options.a`, `options.b`를 반복하던 코드를 서명 하나로 바꾼다. 함수가 실제로 어떤 키를 쓰는지 서명만 보고 알 수 있고, 기본값도 같은 자리에 적힌다.
+## 설계 판단
+옵션 객체를 매개변수에서 구조 분해하면 받는 키, 이름, 기본값이 서명 한 곳에 모인다. 호출하는 쪽은 순서를 외울 필요가 없고 필요한 키만 넘긴다. 전개 구문과 객체 rest는 원본을 바꾸지 않고 새 값을 만드는 갱신을 짧게 적게 해, 이전 상태와 비교해야 하는 상태 관리 코드와 잘 맞는다.
 
 ## 대가
-기본값은 꺼낸 값이 `undefined`일 때만 쓰인다. 그래서 다른 값이 들어오면 기본값이 쓰이지 않는다는 점을 서버 응답 형태와 맞춰 확인해야 한다. 또 `...rest` 뒤 쉼표나 선언 없는 객체 할당의 괄호처럼 문법 함정이 있다.
+- 기본값은 `undefined`만 대신한다. 서버가 빈 값을 `null`로 보내는 API라면 기본값이 끼어들지 않으므로 응답 계약을 확인하고 `??`를 따로 쓸지 정한다.
+- 전개 복사는 얕다. 중첩 객체를 바꾸면 원본도 바뀌므로, 깊게 고칠 때는 바뀌는 단계마다 다시 펼치거나 깊은 복사(`structuredClone`)를 검토한다.
+- 패턴이 깊어지면 값의 출처가 한눈에 안 보인다. 두 단계를 넘으면 중간 변수로 나누는 편이 읽기 좋다.
 
 ## 다른 선택지
-- 속성 접근을 그대로 쓰기: 값 하나만 한 번 쓸 때는 `user.name`이 더 짧고 출처가 바로 보인다.
-- 객체 rest(`const { password, ...safe } = user`): 특정 속성을 뺀 새 객체를 만들 때 쓴다. 남은 열거 가능한 속성만 모인다는 점을 알고 쓴다.
-
-## 위험
-AI 코드는 깊은 중첩 패턴을 한 줄에 몰아 쓰는 경우가 있다. 읽는 사람이 어떤 경로의 값인지 놓치기 쉬우므로, 두 단계가 넘으면 중간 변수로 나눠 쓰는 편이 낫다.
+- 점 표기 그대로 쓰기: 값 하나를 한 번만 쓸 때는 `response.status`가 더 짧고 경로가 바로 보인다.
+- `Object.assign({}, a, b)`: 전개 구문과 결과는 비슷하지만, 첫 인자 객체를 직접 바꾸는 방식이라 대상 객체를 실수로 넘기면 원본이 바뀐다.
 
 ## example
 
 ```js
-// API 응답에서 필요한 값만 꺼내기
-function toProfileView(response) {
-  const {
-    data: { id, nickname: name = "익명", tags = [] },
-    meta,
-  } = response;
-  const [mainTag, ...otherTags] = tags;
-  return { id, name, mainTag, otherCount: otherTags.length, total: meta?.total };
+// 오늘의 복습 화면이 받는 응답이라고 가정한 객체
+const response = {
+  data: {
+    member: { id: 12, nickname: '해나' },
+    cards: [
+      { name: '클로저', level: 'junior' },
+      { name: 'Promise', level: 'beginner' },
+      { name: '이벤트 루프', level: 'senior' },
+    ],
+  },
+  status: 200,
+};
+
+// 객체 패턴: 이름으로 꺼내고, 이름을 바꾸고, 중첩도 꺼낸다
+const {
+  data: { member: { nickname: who }, cards },
+  status,
+} = response;
+console.log(who, status); // 해나 200
+
+// 배열 패턴: 위치로 꺼내고, 건너뛰고, 나머지를 모은다
+const [first, , third, fourth = { name: '없음' }] = cards;
+console.log(first.name, third.name, fourth.name); // 클로저 이벤트 루프 없음
+const [today, ...later] = cards;
+console.log(today.name, later.length); // 클로저 2
+
+// 기본값은 undefined일 때만 쓰인다
+const { goal = 3 } = { goal: undefined };
+const { limit = 3 } = { limit: null };
+console.log(goal, limit); // 3 null
+
+// 매개변수 구조 분해 + = {} 덕분에 인자 없이도 부를 수 있다
+function buildReviewQuery({ page = 1, size = 10, level = 'all' } = {}) {
+  return `/api/review-plans?page=${page}&size=${size}&level=${level}`;
 }
+console.log(buildReviewQuery()); // /api/review-plans?page=1&size=10&level=all
+console.log(buildReviewQuery({ level: 'junior' })); // /api/review-plans?page=1&size=10&level=junior
 
-// 옵션 객체를 매개변수에서 구조 분해 (= {} 덕분에 인자 없이 호출 가능)
-function buildQuery({ page = 1, size = 20, sort = "createdAt" } = {}) {
-  return `?page=${page}&size=${size}&sort=${sort}`;
-}
+// 전개 구문: 펼쳐서 새 객체·배열을 만든다 (원본은 그대로)
+const settings = { level: 'beginner', dailyGoal: 5 };
+const updated = { ...settings, level: 'junior' };
+const withNew = [...cards, { name: 'JSON', level: 'beginner' }];
+console.log(settings.level, updated.level, withNew.length); // beginner junior 4
 
-// 특정 속성을 뺀 새 객체 만들기 (객체 rest)
-function withoutPassword(user) {
-  const { password, ...safe } = user;
-  return safe;
-}
+// 객체 rest: 특정 속성을 뺀 새 객체
+const account = { id: 12, email: 'haena@example.com', password: 'secret' };
+const { password, ...publicInfo } = account;
+console.log(publicInfo); // { id: 12, email: 'haena@example.com' }
 
-// 전개 구문으로 펼쳐서 새 배열·객체 만들기
-const base = { theme: "light", lang: "ko" };
-const settings = { ...base, theme: "dark" };
-const ids = [1, 2];
-const moreIds = [...ids, 3];
-
-let a = 1;
-let b = 2;
-[a, b] = [b, a]; // 값 교환
-
-console.log(buildQuery(), buildQuery({ page: 3 }));
-console.log(settings, moreIds, a, b);
-console.log(withoutPassword({ id: 1, password: "x", email: "a@b.c" }));
-console.log(toProfileView({ data: { id: 7, tags: ["vue", "pinia"] }, meta: { total: 1 } }));
+// 두 변수 값 맞바꾸기
+let left = '퀴즈';
+let right = '복습';
+[left, right] = [right, left];
+console.log(left, right); // 복습 퀴즈
 ```

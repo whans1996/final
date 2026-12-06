@@ -7,117 +7,134 @@ reference: https://dev.mysql.com/doc/refman/8.4/en/join.html
 
 ## summary
 
-JOIN은 여러 테이블의 행을 조건으로 이어 붙여 한 결과로 만든다. INNER JOIN은 양쪽에 짝이 있는 행만, LEFT JOIN은 왼쪽 행을 모두 남기고 짝이 없으면 오른쪽을 NULL로 채운다.
+JOIN은 두 테이블의 행을 조건에 맞춰 짝지어 한 결과로 합친다. INNER JOIN은 짝이 있는 행만 남기고, LEFT JOIN은 왼쪽 테이블 행을 모두 남긴 채 짝이 없으면 오른쪽 값을 NULL로 채운다.
 
 ## body
 
 ## 핵심
-- 화면 하나에 여러 테이블의 정보가 필요할 때 쓴다. 게시글 목록에 작성자 이름을 붙이거나, 글마다 댓글을 붙이는 경우다.
-- `JOIN`(`INNER JOIN`)은 `ON` 조건에 맞는 짝이 있는 행만 남긴다.
-- `LEFT JOIN`은 왼쪽 테이블 행을 모두 남기고, 짝이 없으면 오른쪽 컬럼을 `NULL`로 채운다.
-- 짝을 짓는 조건은 `ON`, 결과에서 걸러 낼 조건은 `WHERE`에 둔다.
+- 정규화로 나눠 둔 데이터를 화면 하나에 모을 때 쓴다. 후기 목록에 작성자 닉네임을 붙이거나, 카드 목록에 "내가 찜했는지"를 표시하는 경우다.
+- `JOIN`(= `INNER JOIN`)은 `ON` 조건을 만족하는 행 쌍만 결과에 넣는다. 짝이 없는 행은 어느 쪽이든 빠진다.
+- `LEFT JOIN`은 `FROM` 쪽(왼쪽) 행을 하나도 빠뜨리지 않는다. 짝이 없으면 오른쪽 컬럼을 모두 `NULL`로 채운 한 줄을 만든다.
+- 왼쪽 행 하나에 짝이 여럿이면(카드 하나에 찜 여러 개) 왼쪽 행이 짝 수만큼 반복된다.
+- MySQL에는 `FULL OUTER JOIN`이 없다. 양쪽을 모두 남겨야 하면 `LEFT JOIN`과 `RIGHT JOIN` 결과를 `UNION`으로 합친다.
 
 ## 주의
-- `LEFT JOIN` 뒤 `WHERE`에 오른쪽 테이블 컬럼 조건을 두면 `NULL`로 채운 행이 빠져 INNER JOIN과 같은 결과가 된다.
-- 1:N 관계(글 하나에 댓글 여러 개)를 조인하면 왼쪽 행이 짝의 수만큼 반복된다. 개수를 세거나 `LIMIT`으로 자를 때 기준이 조인된 행 수가 된다.
-- 반복된 행은 `DISTINCT`로 가릴 수 있지만, 그러면 조인 조건이 틀린 원인이 숨는다. `DISTINCT`가 보이면 조인 조건부터 다시 본다.
+- `LEFT JOIN`을 쓰고 오른쪽 테이블 조건을 `WHERE`에 두면 `NULL`로 채운 줄이 걸러져 결과가 INNER JOIN과 같아진다. 짝을 고르는 조건은 `ON`에 둔다.
+- 1:N 조인 결과에 `LIMIT`을 걸면 왼쪽 행 수가 아니라 반복된 줄 수로 잘린다.
+- 반복된 줄을 `DISTINCT`로 지우면 당장 화면은 맞아 보여도 조인 조건이 틀린 원인이 가려진다.
 
 ## summary-beginner
 
-두 표를 공통 번호로 나란히 붙여 보는 방법이에요. 짝이 있는 줄만 보려면 INNER, 왼쪽 표는 빠짐없이 보고 짝이 없으면 빈칸으로 두려면 LEFT를 써요.
+두 표를 공통 번호로 나란히 붙여 한 표처럼 보는 방법이에요. INNER는 양쪽에 모두 있는 줄만, LEFT는 왼쪽 표의 줄을 빠짐없이 보여 주고 짝이 없으면 오른쪽 칸을 비워 둬요.
 
 ## summary-junior
 
-`INNER JOIN ... ON`은 조건이 맞는 행 쌍만 돌려주고, `LEFT JOIN ... ON`은 왼쪽 행을 모두 돌려주며 짝이 없을 때 오른쪽 컬럼을 `NULL`로 채운다. 이어 붙이는 조건은 `ON`, 결과를 거르는 조건은 `WHERE`에 둔다.
+`JOIN ... ON`은 조건이 맞는 행 쌍만, `LEFT JOIN ... ON`은 왼쪽 행 전부와 짝(없으면 `NULL`)을 돌려준다. `ON`은 짝을 고르는 조건, `WHERE`는 합친 뒤 결과를 거르는 조건이라 오른쪽 조건을 어디에 두느냐로 결과가 갈린다.
 
 ## summary-senior
 
-`LEFT JOIN`은 "왼쪽 행은 빠지지 않는다"는 보장을 주는 대신 `NULL`이 섞인 행을 다뤄야 하는 부담을 준다. 조건을 `ON`과 `WHERE` 중 어디에 두느냐가 그 보장을 지킬지 깨뜨릴지를 정한다.
+조인은 왕복 한 번에 여러 테이블을 모으는 대신 1:N 관계에서 행이 불어나 페이지 자르기와 집계를 어렵게 한다. 목록 화면에서는 조인과 "먼저 자르고 따로 가져오기" 중 어느 쪽이 데이터 양에 맞는지 고른다.
 
 ## body-beginner
 
-학생 명단과 동아리 가입 명단을 떠올려 보세요. 두 명단에 같은 학번이 있으면 한 줄로 붙여 볼 수 있어요. 이게 JOIN이에요.
+반 명단과 도서관 대출 명단이 따로 있다고 해 볼게요. 두 명단에 같은 학번이 있으면 한 줄로 이어 붙여 "누가 무슨 책을 빌렸나"를 볼 수 있어요. 이게 JOIN이에요.
 
-INNER JOIN은 양쪽 명단에 모두 있는 학생만 보여 줘요. 동아리에 가입하지 않은 학생은 결과에서 빠져요. LEFT JOIN은 왼쪽(학생 명단)을 빠짐없이 보여 주고, 동아리 정보가 없는 학생은 그 칸을 비워 둬요. DB에서는 이 빈칸이 `NULL`이에요.
+INNER JOIN은 두 명단에 모두 나오는 학생만 보여 줘요. 책을 한 권도 안 빌린 학생은 결과에 없어요. LEFT JOIN은 왼쪽 명단(반 명단)의 학생을 모두 보여 주고, 빌린 책이 없으면 책 칸을 비워 둬요. 그래서 "책을 안 빌린 학생"을 찾을 때는 LEFT JOIN을 써요.
+
+한 학생이 책을 세 권 빌렸다면 그 학생 이름은 세 줄에 걸쳐 나와요. 짝 하나마다 한 줄씩 생기기 때문이에요.
 
 ## 용어
-- **ON**: 두 표를 어떤 기준으로 붙일지 적는 곳이에요. 예: `ON s.id = m.student_id`.
-- **NULL**: "값이 없음"을 뜻하는 특별한 표시예요.
-- **왼쪽·오른쪽 테이블**: `FROM` 바로 뒤가 왼쪽, `JOIN` 뒤가 오른쪽이에요.
+- **ON**: 두 표를 무엇으로 이어 붙일지 적는 곳이에요. 예: `ON w.concept_id = c.id`.
+- **왼쪽·오른쪽 테이블**: `FROM` 바로 뒤에 쓴 표가 왼쪽, `JOIN` 뒤에 쓴 표가 오른쪽이에요.
+- **NULL**: "값이 없음"을 뜻하는 표시예요. LEFT JOIN에서 짝이 없을 때 빈 칸에 들어가요.
+- **별칭**: `concepts c`처럼 표 이름을 짧게 부르는 이름이에요.
 
-게시글 목록에 작성자 이름을 같이 보여 주거나, 댓글이 하나도 없는 글까지 목록에 띄울 때 JOIN을 쓰게 돼요. "빠지면 안 되는 쪽"을 왼쪽에 두고 LEFT JOIN을 고르면 돼요.
+바이브노트 카드 목록에서 내가 찜한 카드에만 하트를 칠할 때, 카드는 모두 보여야 하니까 LEFT JOIN을 써요.
 
 ## body-junior
 
 ## 만나는 상황
-MyBatis 매퍼에서 게시글 상세를 작성자·댓글과 함께 가져올 때 자주 본다. MyBatis에서는 조인한 SQL을 쓰고 `<resultMap>`의 `<collection>`으로 댓글 행들을 글 하나의 목록으로 묶는 방식이 있다.
+MyBatis 매퍼에서 후기 목록에 작성자 닉네임을 붙이거나, 카드 목록에 로그인한 사용자의 찜 여부를 붙일 때 만난다. 조인 결과를 객체로 옮길 때는 `<resultMap>`의 `<association>`(1:1)·`<collection>`(1:N)을 쓴다.
 
-## 고르는 기준
-- 결과에서 빠지면 안 되는 쪽을 `FROM` 뒤(왼쪽)에 둔다.
-- 오른쪽 짝이 반드시 있으면(글마다 작성자가 있다) `JOIN`, 없을 수 있으면(댓글 없는 글) `LEFT JOIN`을 고른다.
-- 오른쪽 행 중 일부만 붙이려면(승인된 댓글만) 그 조건을 `ON`에 둔다. 왼쪽 행 자체를 거르는 조건(특정 작성자의 글만)은 `WHERE`에 둔다.
+## 고르는 순서
+1. 결과에서 빠지면 안 되는 쪽을 `FROM` 뒤(왼쪽)에 둔다. "카드 목록"이면 `concepts`다.
+2. 오른쪽 짝이 언제나 있으면(후기마다 작성자가 있다) `JOIN`, 없을 수도 있으면(찜하지 않은 카드) `LEFT JOIN`을 고른다.
+3. 오른쪽 행 가운데 일부와만 짝지으려면(로그인한 사용자의 찜만) 그 조건을 `ON`에 넣는다. 왼쪽 행 자체를 거르는 조건(특정 카테고리 카드만)은 `WHERE`에 넣는다.
 
-## 순서
-1. `ON` 조건으로 짝을 짓는다. `LEFT JOIN`이면 짝 없는 왼쪽 행에 `NULL`로 채운 오른쪽을 붙인다.
-2. 그 결과에 `WHERE`를 적용한다.
-
-그래서 `WHERE c.approved = 1`처럼 오른쪽 컬럼 조건을 `WHERE`에 두면 1단계에서 붙인 `NULL` 행이 2단계에서 사라지고, 댓글 없는 글이 목록에서 빠진다.
+## 왜 ON과 WHERE가 다른가
+DB는 먼저 `ON`으로 짝을 짓고, `LEFT JOIN`이면 짝 없는 왼쪽 행에 `NULL` 줄을 붙인다. 그다음 그 결과에 `WHERE`를 적용한다. 그래서 `WHERE w.user_id = 1`은 앞 단계에서 붙인 `NULL` 줄을 모두 지워, 찜하지 않은 카드가 목록에서 사라진다.
 
 ## 주의
-- 두 테이블 모두 `id` 같은 이름의 컬럼이 있으면 `c.id AS comment_id`처럼 별칭을 붙여야 resultMap이 값을 엉뚱한 속성에 넣지 않는다.
-- 글 목록에 댓글을 조인한 채 `LIMIT 10`을 걸면 글 10개가 아니라 조인된 행 10개로 잘린다.
+- 양쪽에 `id`처럼 같은 이름의 컬럼이 있으면 `r.id AS review_id`처럼 별칭을 붙인다. 별칭이 없으면 resultMap이 엉뚱한 속성에 값을 넣을 수 있다.
+- 양쪽 컬럼 이름이 같으면 `USING (user_id, concept_id)`로 짧게 쓸 수 있다.
 
 ## body-senior
 
-조인은 "한 번의 쿼리로 여러 테이블을 가져온다"는 선택이다. 왕복이 한 번으로 줄고 짝짓기를 DB가 처리하지만, 1:N 관계에서는 왼쪽 행이 반복된 넓은 결과를 받아 애플리케이션에서 다시 묶어야 한다.
+조인은 "한 번에 다 가져온다"는 선택이다. 왕복이 한 번으로 줄고 짝짓기를 DB가 하지만, 1:N 관계를 여러 개 붙이면 행이 곱으로 불어나 전송량이 커지고, 페이지 자르기와 개수 세기의 기준이 흐려진다.
 
 ## 다른 선택지와 고르는 기준
-- 쿼리 나누기: 글 목록을 먼저 페이지로 자른 뒤, 그 글들의 댓글을 `IN (...)`으로 한 번 더 가져온다(MyBatis `<foreach>`). 페이지 기준이 정확하고 행이 반복되지 않는다.
-- MyBatis 중첩 select(`<collection select="...">`)는 쓰기 쉽지만 글마다 쿼리가 하나씩 더 나가는 N+1 문제가 생긴다. 목록 화면에서는 피한다.
-- 짝이 있는지 없는지만 알면 될 때는 조인 대신 `EXISTS`·`NOT EXISTS` 서브쿼리를 쓰면 행이 불어나지 않는다.
+- 나눠 가져오기: 카드 목록을 먼저 `LIMIT`으로 자른 뒤, 그 카드들의 찜·후기를 `IN (...)`으로 한 번 더 가져온다(MyBatis `<foreach>`). 쿼리는 둘이지만 페이지 기준이 정확하고 행이 불어나지 않는다.
+- 중첩 select(`<collection select="...">`): 매퍼는 단순해지지만 왼쪽 행마다 쿼리가 하나씩 더 나가는 N+1 문제가 생긴다. 목록 화면에는 맞지 않는다.
+- 존재 여부만 필요할 때: 조인 대신 `EXISTS`·`NOT EXISTS`를 쓰면 짝이 여럿이어도 행이 반복되지 않는다.
 
 ## 실제로 생길 위험
-- `LEFT JOIN`을 써 놓고 `WHERE`에 오른쪽 조건을 두어 조용히 INNER JOIN이 되는 경우다. 테스트 데이터에 "짝 없는 행"이 없으면 놓친다.
-- 1:N 조인 위에서 `COUNT(*)`나 `SUM()`을 하면 반복된 행까지 세어 숫자가 부풀려진다.
-- `LEFT JOIN` 결과의 `NULL`은 자바 객체의 필드에 그대로 들어올 수 있으므로, 서비스·화면 코드가 그 경우를 처리하는지 확인한다.
+- `LEFT JOIN`을 써 놓고 오른쪽 조건을 `WHERE`에 둬서 조용히 INNER JOIN이 되는 경우다. 테스트 데이터가 모두 짝을 갖고 있으면 결과가 같아 보여 통과한다. "짝 없는 행"을 테스트 데이터에 일부러 넣어 두기를 권한다.
+- 1:N 조인 위에서 `COUNT(*)`·`SUM()`을 하면 반복된 줄까지 세어 숫자가 부푼다.
+- `LEFT JOIN`의 `NULL`은 자바 객체 필드에 그대로 들어온다. 기본형 필드에 매핑하거나 서비스 코드가 `null`을 처리하지 않으면 실행 중에 실패한다.
 
 ## example
 
 ```sql
-CREATE TABLE post (
-  id    INT PRIMARY KEY,
-  title VARCHAR(50) NOT NULL
+CREATE TABLE users (id BIGINT PRIMARY KEY, nickname VARCHAR(30) NOT NULL);
+CREATE TABLE concepts (id BIGINT PRIMARY KEY, name VARCHAR(100) NOT NULL);
+CREATE TABLE concept_wishes (
+  user_id BIGINT NOT NULL, concept_id BIGINT NOT NULL,
+  PRIMARY KEY (user_id, concept_id)
+);
+CREATE TABLE concept_reviews (
+  id BIGINT PRIMARY KEY, concept_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL, rating TINYINT NOT NULL
 );
 
-CREATE TABLE comment (
-  id       INT PRIMARY KEY,
-  post_id  INT NOT NULL,
-  approved TINYINT NOT NULL,
-  body     VARCHAR(100) NOT NULL
-);
+INSERT INTO users VALUES (1, 'mina'), (2, 'jun');
+INSERT INTO concepts VALUES (10, 'JOIN'), (11, '인덱스'), (12, '트랜잭션');
+INSERT INTO concept_wishes VALUES (1, 10), (2, 10), (2, 11);
+INSERT INTO concept_reviews VALUES (100, 10, 1, 5), (101, 10, 2, 4), (102, 11, 2, 3);
 
-INSERT INTO post VALUES (1, '공지'), (2, '질문'), (3, '잡담');
-INSERT INTO comment VALUES (10, 1, 1, '확인'), (11, 1, 0, '스팸'), (12, 2, 0, '대기 중');
+-- INNER: 후기마다 카드 이름과 작성자를 붙인다 (후기 없는 12번 카드는 나오지 않는다)
+SELECT c.name, u.nickname, r.rating
+FROM concept_reviews r
+JOIN concepts c ON c.id = r.concept_id
+JOIN users u ON u.id = r.user_id
+ORDER BY r.id;
 
--- INNER: 댓글이 있는 글만 (3번 글은 빠짐)
-SELECT p.title, c.body
-FROM post p
-JOIN comment c ON c.post_id = p.id;
+-- LEFT + ON에 사용자 조건: 카드 세 장이 모두 남고 mina가 찜한 카드만 wished = 1
+SELECT c.id, c.name, (w.user_id IS NOT NULL) AS wished
+FROM concepts c
+LEFT JOIN concept_wishes w ON w.concept_id = c.id AND w.user_id = 1
+ORDER BY c.id;
 
--- LEFT + ON에 조건: 모든 글이 남고, 승인 댓글이 없으면 body가 NULL
-SELECT p.title, c.body
-FROM post p
-LEFT JOIN comment c ON c.post_id = p.id AND c.approved = 1;
+-- 같은 조건을 WHERE로 옮기면 NULL 줄이 지워져 10번 카드만 남는다 (사실상 INNER)
+SELECT c.id, c.name
+FROM concepts c
+LEFT JOIN concept_wishes w ON w.concept_id = c.id
+WHERE w.user_id = 1;
 
--- LEFT + WHERE에 조건: NULL 행이 걸러져 1번 글만 남는다 (사실상 INNER)
-SELECT p.title, c.body
-FROM post p
-LEFT JOIN comment c ON c.post_id = p.id
-WHERE c.approved = 1;
+-- 1:N이면 왼쪽 행이 반복된다: JOIN 카드는 찜이 둘이라 두 줄
+SELECT c.name, w.user_id
+FROM concepts c
+JOIN concept_wishes w ON w.concept_id = c.id
+ORDER BY c.id, w.user_id;
 
--- 댓글이 하나도 없는 글 찾기
-SELECT p.title
-FROM post p
-LEFT JOIN comment c ON c.post_id = p.id
-WHERE c.id IS NULL;
+-- 아직 아무도 후기를 쓰지 않은 카드
+SELECT c.name
+FROM concepts c
+LEFT JOIN concept_reviews r ON r.concept_id = c.id
+WHERE r.id IS NULL;
+
+-- 컬럼 이름이 같으면 USING: jun이 찜도 하고 후기도 쓴 카드
+SELECT concept_id, rating
+FROM concept_wishes
+JOIN concept_reviews USING (user_id, concept_id)
+WHERE user_id = 2;
 ```

@@ -1,0 +1,315 @@
+# WP-7 학습 루프
+
+| 항목 | 값 |
+|---|---|
+| 상태 | DONE (PR #411) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | WP-7 (로드맵 트랙 `5 확장`, 12/06~12/07. 처음 계획 12/07~12/08) |
+| 우선순위 | **필수**: R22, G2·P4, G3·U2, G5, B7, U20 (시연 4·6장면, 동결 전 필수) / **나중**: G1·P7, G7, G8·P9, G9, G10, G11, I4, I5, I9, U3, U9, U11, U14, U15, U18 (12-06 사용자 선택, 기획서 7.8절 1). PR 하나 |
+| 영역 오너 | A 김동환. 공통 파일 `ErrorCode`(블록 안 추가), `UpdateProfileRequest`·`MySettingsView`(목표량·면접일), `utils/conceptCategories.js`(카테고리 3종), `LicensesView.vue`(문구)를 고치므로 PR에서 @JoonseobKim 멘션 |
+| 관련 필수 요구사항 | ⑦ 콘텐츠 데이터 관리(시드 카드), ⑪ 학습 기록, ⑬ AI 활용(내 말로 설명하기 피드백·문항 유형) |
+| 의존 spec | F-14(퀴즈), F-15(복습 계획), L-1a(퀴즈 다시 만들기), L-1b(오답 노트), L-1c(학습함 정의), F-28a·F-28b(하루 한도·비동기 LLM 패턴), K-1·K-3a(시드 형식·검사기), UV-1·WP-12a·WP-12b(v2 토큰·공통 부품·탭 제목) |
+| 관련 이슈 | #361 (`Closes #361`). T2 F-23 망각곡선 자동 복습은 G2로 흡수(로드맵 105행). U4는 NT-2(12/12~14)로 넘긴다 |
+| 승인 | 김동환 2026-12-06 |
+
+## 1. 목적
+
+지금 학습 루프는 "분석 → 퀴즈 → 틀리면 내일 복습 → 체크"에서 끝난다. 복습은 항상 다음 날 한 번이고(간격 반복 없음), 끝내도 다음 회차가 없어 기억을 붙잡지 못한다. 오늘 복습을 차례로 하는 화면이 없고, 퀴즈 뒤 무엇을 할지, 빈 대시보드에서 무엇부터 할지 안내가 없다. 시드 카드 약 60장은 "링크만" 라이선스 문서를 옮긴 흔적이 있어 동결 전에 다시 써야 한다(R22).
+
+WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로 루프를 매일 돌게 하고, 퀴즈 결과·빈 화면마다 다음 행동(G5·B7·U15)을 잇는다. 하루 목표량·연속 학습·달력(G8·P9)과 면접일(P7)이 "왜 오늘 하는가"를 준다. 카드 쪽은 시드 다시 쓰기(R22)·새 카드 20장(G7)·선수 개념(G9), 문항 쪽은 O/X·코드 빈칸(G11)·문항 숨김·내 문항·문항 더 만들기(I5), 그리고 내 말로 설명하고 AI 피드백을 받는 G10을 더한다.
+
+정본 근거: 기획서 7.8절 결정 1·21·29·31·33·37, `docs/점검/2026-12-04-확장계획.md` 2부 항목 표(B7·G1~G11·I4·I5·I9·U2~U20·P4·P7·P9)·1.4절 시연 4·6장면·1.11절 R22, 이슈 #361.
+
+### 1.1 12-06 사용자 결정 (AskUserQuestion)
+
+| # | 결정 | 버린 안 |
+|---|---|---|
+| 1 | **PR 하나** | 7a 복습 루프 + 7b 카드·문항, 셋으로 |
+| 2 | **필수 = 시연 장면 기준** (R22, G2·P4, G3·U2, G5, B7, U20). 나머지는 나중 | 전부 필수, 필수 + G8·P9 |
+| 3 | G11 = **O/X + 코드 빈칸** (둘 다 선지 고르기라 채점·오답·복습 흐름 그대로) | + 실행 결과 예측, 주관식 단답 |
+| 4 | G10 = **LLM 피드백** (비동기, 하루 한도 새 종류) | 자기 채점(LLM 없음), 빼기 |
+| 5 | G7 = **주제마다 5장, 총 20장** (html·css·jpa 카테고리 신설, axios는 javascript) | 12장, 32장 |
+| 6 | G1·P7 = **목표일(면접일) 하나** | 복습 항목마다 기한, 둘 다 |
+| 7 | I5 = **숨김 + 내 문항 + 문항 수·난이도** | 숨김 + 내 문항, 숨김만 |
+| 8 | #395(팀 상세 확인창)는 **WP-10에 흡수** (같은 팀 화면) | WP-7 흡수, 따로 |
+
+### 1.2 용어
+
+- **간격 단계** `step` (0~4): 다음 간격 `S = [1, 3, 7, 14, 30]`일의 위치. 새로 생긴 복습(오답·찜·직접 추가·NCS·면접)은 0이다.
+- **복습 평가** `grade`: `AGAIN`(다시)·`HARD`(어려움)·`GOOD`(알았음)·`EASY`(쉬움). 평가하면 그 TODO가 DONE이 되고 다음 회차 TODO가 생긴다 (2절 AC1).
+- **오늘 복습**: 밀린 TODO + 오늘 날짜 TODO (대시보드 "오늘 복습할 카드"와 같은 집합, 날짜순·같은 날은 id순).
+- **목표량** `dailyGoal`: 하루에 채울 확인 행동 수 (기본 3, 1~20). 퀴즈 1문항 답 = 1, 복습 평가 1개 = 1 (결정 29).
+- **학습한 날**: KST 하루의 확인 행동 수 ≥ 목표량. **읽은 날**: 확인 행동이 목표량 미만이지만 카드 상세를 하나 이상 연 날 (달력에 연하게).
+- **쉬는 날(프리즈)**: 학습한 날 사이 빈 날을 달마다 2개까지 자동으로 메운다. 오늘은 메우지 않는다.
+- **연속 학습** `streak`: 오늘(오늘을 아직 못 채웠으면 어제)부터 거꾸로 학습한 날·쉬는 날이 이어진 날 수 (쉬는 날은 세지 않고 잇기만 한다).
+- **목표일** `targetDate`: 면접일. 다음 복습 날짜가 그날 이후면 목표일 전날로 당긴다.
+- **확신** `confident`: 퀴즈 문항마다 "확신해요" 체크 (기본 꺼짐).
+- **위험군 카드 (R22)**: `reference` 호스트가 `docs.oracle.com`(24)·`dev.mysql.com`(14)·`developer.mozilla.org`(22)인 시드 카드 60장.
+
+## 2. 수용 기준 (Acceptance Criteria)
+
+> 테스트 이름에 AC 번호를 넣는다: `WP7_AC1_알았음이면_다음_단계_날짜로_TODO를_만든다()`. [필수]/[나중]은 1절 우선순위.
+
+### 2.1 간격 복습 (G2·P4·G1·P7·I9·U9) 
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC1 [필수] | 오늘이 12/07이고 내 TODO 복습(개념 A, step 2, plan_date 12/07)이 있을 때 | `POST /api/review-plans/{id}/grade` `{"grade":"GOOD"}` | 200. 그 행은 `status=DONE`, `grade=GOOD`, `doneVia=CHECK`(퀴즈 필요이고 이미 학습함이면 QUIZ, L-1c AC8 규칙), `done_at`=지금. 새 TODO(개념 A, `step=3`, `plan_date=12/21`, `reason` 그대로, `source_plan_id`=원래 id)가 같은 트랜잭션에서 생긴다. 응답은 `{ plan, nextPlan }`. 단계 계산: AGAIN → 0(1일), HARD → `max(step,0)` 유지, GOOD → `min(step+1,4)`, EASY → `min(step+2,4)`, 날짜 = 오늘 + `S[새 step]`. step 4에서 GOOD·EASY면 4(30일) |
+| AC2 [필수] | 같은 TODO에 평가 두 요청이 동시에 올 때 / DONE이거나 남의 계획일 때 / grade가 목록 밖일 때 / 다음 날짜에 그 개념의 다른 행(DONE)이 이미 있을 때 | 같은 POST | 하나만 200이고 다른 하나는 409 `REVIEW_PLAN_002` "이미 평가한 복습입니다."(계획 행 잠금) / 409 `REVIEW_PLAN_002`, 404 `REVIEW_PLAN_404` / 400 `COMMON_400` / 다음 날부터 비어 있는 가장 이른 날로 넣는다(기존 `insertAtFreeDate`) **12-06 PR 리뷰로 더함**: 날짜가 아직 오지 않은 TODO(`planDate` > 오늘)는 409 `REVIEW_PLAN_003`으로 평가하지 않는다 (미래 회차를 연달아 평가해 간격을 끝까지 올리는 것을 막음. 화면은 오늘·밀린 복습만 평가 버튼을 보인다). |
+| AC3 [필수] | 평가 화면에서 각 버튼을 볼 때 | `GET /api/review-plans/{id}/grade-preview` 또는 오늘 복습 목록 항목의 `gradePreview` | 네 버튼마다 다음 날짜가 `{"AGAIN":"2026-12-08","HARD":"2026-12-14","GOOD":"2026-12-21","EASY":"2027-01-06"}`처럼 온다 (AC1과 같은 계산 함수, 목표일 당김 포함). 계산만 하고 아무것도 저장하지 않는다 |
+| AC4 [필수] | 방금 평가한 계획 | `DELETE /api/review-plans/{id}/grade` (되돌리기) | 200. 그 행은 TODO·`grade=null`·`doneVia=null`로 돌아가고, `source_plan_id`가 그 행인 TODO를 지운다. 다음 회차가 이미 평가됐으면(DONE) 409 `REVIEW_PLAN_002`. 챌린지 REVIEW_COUNT를 다시 센다(L-1c와 같은 refresh) |
+| AC5 [필수] | 퀴즈 제출에서 개념 A의 문항을 **확신하고** 틀렸을 때 / 확신 없이 틀렸을 때 / 확신하고 맞혀 A가 학습함이 됐을 때 / 확신 없이 맞혀 학습함이 됐을 때 | `POST /api/quizzes/{quizId}/attempts` (답마다 `confident` 선택, 없으면 false) | A의 TODO가 있으면 `step=0`·`plan_date=내일`로 당기고(AGAIN, 응답 `review.action=RESET`), 없으면 지금처럼 내일 TODO(step 0) / 지금과 같음(TODO가 있으면 그대로 ALREADY_PLANNED) / A의 TODO를 QUIZ로 완료하며 `grade=GOOD`과 다음 회차 TODO를 만든다(AC1 계산) / 같은데 `grade=HARD`. `quiz_answers.confident`에 저장한다 **12-06 PR 리뷰로 더함**: 평가로 생긴 다음 회차(`source_plan_id` 있음)는 그 날짜가 되기 전에는 퀴즈 정답으로 끝내지 않는다 ("다시 풀기"로 같은 퀴즈를 연달아 맞혀 1분 만에 30일 간격·복습 챌린지가 오르던 것을 막음). 오답·찜·직접 추가로 생긴 원래 계획은 L-1c처럼 날짜와 상관없이 끝낸다. 확신하고 틀린 카드의 복습이 이미 밀려 있으면 날짜는 두고 결과 문구는 "오늘 복습에 넣어 두었어요". **12-07 Codex 리뷰로 더함**: 원래 계획을 지워 `source_plan_id`가 NULL이 돼도 단계 1 이상이면 다음 회차로 본다(단계 0 다음 회차는 내일이라 원래 계획과 같게 다룸). 확신 오답으로 당길 때 옮길 계획 자신이 있는 날은 빈 날로 본다. |
+| AC6 [나중] | 내 목표일이 12/15이고 오늘이 12/07일 때 | AC1·AC3·AC5에서 다음 날짜가 12/15 이상으로 계산되면 | 12/14로 당긴다 (오늘보다 늦을 때만). 목표일이 오늘이거나 지났으면 당기지 않는다. `PATCH /api/users/me` `{"targetDate":"2026-12-15"}`로 정하고 `null`로 지운다. 오늘 이전 날짜는 400 `COMMON_400` |
+| AC7 [나중] | 내 TODO 계획 | `PATCH /api/review-plans/{id}` `{"planDate":"2026-12-10"}` | 200, 날짜만 바뀐다 (오늘~오늘+365일, 밖이면 400). DONE이면 409 `REVIEW_PLAN_002`. 같은 개념·같은 날 행이 있으면 409 `REVIEW_PLAN_409`. 기존 `{"status":…}` 요청은 그대로 동작하고, status와 planDate를 함께 보내면 400 |
+| AC8 [나중] | 학습함인 개념 (L-1c 정의) | `GET /api/concepts/{id}`의 `myLearning` · 복습 목록 항목 | `learnedAt`(학습함이 된 마지막 확인 시각: 퀴즈 필요면 마지막 답들 중 가장 늦은 풀이 시각, 아니면 가장 늦은 DONE의 `done_at`)과 `nextPlanDate`(TODO가 있으면 그 날짜)가 온다. 학습함이 아니면 `learnedAt: null` |
+
+### 2.2 오늘 복습 모드 (G3·U2·G9·I5 내 문항)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC9 [필수] | 밀린 TODO 2개 + 오늘 TODO 3개가 있을 때 | `GET /api/review-plans/today` | 200 `{ today, total: 5, items:[{ plan, concept(수준별 요약·본문은 viewer level), gradePreview, prerequisites, myQuestions }] }`, 순서는 날짜·id 오름차순. PUBLISHED가 아닌 카드의 계획은 빠진다(지금 목록과 같음). 없으면 `items: []` |
+| AC10 [필수] | (FE `/review` 오늘 복습 화면) 항목이 5개 | 화면을 열면 | 한 장씩 "1 / 5", 개념 이름·요약이 보이고 본문은 접혀 있다. **스페이스**(또는 "답 보기")로 본문·예제·내 문항이 펼쳐진다. 네 버튼에 각자 다음 날짜("알았음 · 12월 21일")가 있고 **1~4** 키로 누른다 (`useHotkeys`, label "복습 평가"). 평가하면 다음 카드로 가고 "되돌리기"(AC4)가 3초 보인다. 마지막 카드 뒤에는 기존 `ReviewDayComplete`와 목표량 진행(AC20)이 보인다. 탭 제목은 "오늘 복습". 로딩·오류·빈 상태(AsyncState, 빈 상태는 "오늘 복습할 카드가 없어요" + 퀴즈 이어서 풀기 링크). 키를 누르고 있어 생기는 자동 반복은 평가로 받지 않는다 (12-07 Codex 리뷰) |
+| AC11 [필수] | 카드 상세를 열었는데 그 카드에 오늘 또는 밀린 TODO가 있을 때 (U2) | 화면을 보면 | "복습에 추가" 자리에 "오늘 복습할 카드예요" + 네 평가 버튼(다음 날짜 포함)과 "오늘 복습 이어서"(`/review`) 링크가 보인다. 평가하면 "12월 21일에 다시 볼게요"로 바뀐다. TODO가 미래 날짜면 "12월 10일 복습 예정 · 날짜 바꾸기"(AC7, 나중) |
+| AC12 [나중] | 시드 카드에 `prereq` frontmatter가 있을 때 (G9) | `node scripts/seed-build.mjs` → Flyway 반복 마이그레이션 | `concept_prerequisites(concept_id, prereq_id)`가 채워진다. 검사기는 없는 이름·자기 자신·순환을 오류로 낸다. 카드 상세·오늘 복습 항목의 `prerequisites:[{id,name,learned}]`가 오고, 학습함이 아닌 선수 개념이 있으면 "먼저 보면 좋은 카드" 줄이 보인다. 새 카드 20장과 위험군 60장 중 40장 이상에 `prereq`를 단다 |
+| AC13 [나중] | 로그인한 회원, PUBLISHED 카드 (I5 내 문항) | `POST /api/concepts/{id}/my-questions` `{"type":"OX","question":"…","choices":["맞다","아니다"],"answerIndex":0,"explanation":"…"}` / `GET`·`PUT /{qid}`·`DELETE /{qid}` | 201 / 200 목록(내 것만) / 200 / 204. 유형은 `OX`(선지 2)·`MCQ`(선지 4), 질문 5~300자, 카드마다 20개. 남의 문항 id는 404 `QUIZ_404`. 오늘 복습 모드에서 그 카드의 내 문항을 풀어 보고(저장하지 않음, 맞힘·틀림만 표시) 평가한다. 탈퇴하면 지운다(FK CASCADE) |
+
+### 2.3 퀴즈 (G5·G11·I5·U3·U14·U15·U20)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC14 [필수] | (FE SC-08) 퀴즈를 제출했을 때 (G5) | 결과를 보면 | 점수 아래 "다음에 할 일" 줄: 틀린 문항이 있으면 "틀린 n문항만 다시 풀기"(AC16, 나중이면 오답 노트 링크), 오늘 복습이 있으면 "오늘 복습 n개 시작"(`/review`), 이어서 풀 퀴즈가 있으면 "다음 퀴즈: {분석 제목}" (learning-summary `continueQuizzes[0]`). 개념마다 다음 복습 날짜 문구는 L-1c AC12 그대로이고 RESET이면 "확신했는데 틀려서 내일 다시 볼게요" |
+| AC15 [필수] | 점수가 나올 때 (U20) | 스크린리더로 들으면 | 점수 문장 "5문항 중 4문항 맞혔어요"가 `role="status"`(`aria-live="polite"`) 안에 한 번에 들어간다. 올라가는 숫자 `ScoreCountUp`은 쓰지 않는다(WP-12a 금지 목록). 다시 풀어 점수가 바뀌어도 새 문장으로 알린다 |
+| AC16 [나중] | 지난 풀이에서 3문항을 틀렸을 때 (U3) | "틀린 3문항만 다시 풀기" 또는 오답 노트 문항의 "이 문항 다시 풀기" → `/analyses/{id}/quiz?only=12,15,18` | 그 문항만 보이고, 제출은 `{"answers":[…3개],"partial":true}`로 받아 `total=3`인 풀이로 저장한다. `partial`이 아니면 지금처럼 모든 문항이 필요하다(400 `QUIZ_400`). 맞힌 문항은 오답 노트에서 빠지고 학습함 계산(마지막 답)에 그대로 들어간다 |
+| AC17 [나중] | 퀴즈를 풀다가 (U14) | 새로고침하거나 다른 화면으로 가려고 하면 | 고른 답·확신 체크가 `sessionStorage`(`vibenote.quiz.{quizId}`)에서 돌아온다. 하나라도 답했고 제출 전이면 `useLeaveGuard`가 "푼 답이 사라져요" 확인창을 띄운다. 제출하면 지운다 |
+| AC18 [나중] | 퀴즈 생성·다시 만들기 (G11) | LLM 응답에 `type`이 `OX`·`CODE_BLANK`인 문항이 있을 때 | `OX`는 선지 2개(["맞다","아니다"], 섞지 않음), `CODE_BLANK`는 `code`(빈칸 `____` 정확히 1개, 30줄 이하)와 선지 4개다. 문항이 5개 이상이면 프롬프트가 O/X 1개 이상, 예제 코드가 있는 개념이 있으면 코드 빈칸 1개 이상을 요구한다. 형식이 틀린 문항은 지금처럼 버린다(남은 문항이 최소 수보다 적으면 1회 재시도). `type` 없는 옛 문항·응답은 `MCQ`. 화면은 `CODE_BLANK`의 코드를 Shiki 블록으로, O/X는 버튼 두 개로 보인다. `selectedIndex`는 선지 수 안이어야 한다(밖이면 400) |
+| AC19 [나중] | 내 분석(주인)의 READY 퀴즈 (I5) | `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{"hidden":true}` / `false` | 200. 숨긴 문항은 모든 사람의 `GET …/quiz`·채점·오답 노트·학습함 Q(U,C)에서 빠진다. 보이는 문항이 1개뿐이면 숨길 수 없다(409 `QUIZ_409`). 주인이 아니면 404 `ANALYSIS_404`. 숨긴 문항에 답을 보내면 400 |
+| AC20 [나중] | 내 분석의 퀴즈가 READY이고 다시 만들기가 남았을 때 / FAILED일 때 (I5 수·난이도) | `POST /api/analyses/{id}/quiz` `{"count":5,"difficulty":"HARD"}` | **문항 더 만들기**: 202 GENERATING, 지금 문항을 프롬프트에 넣어 겹치지 않는 문항 `count`개를 **덧붙인다**(지금 풀이·오답 기록은 그대로) / 지금처럼 새로 만든다. `count` 3~10(기본 5), `difficulty` `EASY`·`NORMAL`·`HARD`(기본 NORMAL, 프롬프트 변수). 둘 다 다시 만들기 횟수(3회)를 쓴다. 문항은 분석당 최대 30개(넘으면 409 `QUIZ_409`) |
+| AC21 [나중] | 퀴즈·오답이 없을 때 (U15) | 퀴즈 탭·오답 노트를 열면 | 빈 상태마다 다음 행동이 있다: 퀴즈 없음(주인) → "퀴즈 다시 만들기"(L-1a), 오답 없음 → "오늘 복습" 또는 "다른 분석 퀴즈". 오답 노트는 개념 묶음 20개씩 "더 보기"(`useMoreList`)로 모두 보이고, 서버 상한 200을 넘으면 지금 안내를 그대로 둔다 |
+
+### 2.4 목표량·연속 학습·달력·면접일 (G8·P9·P7·B7)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC22 [나중] | 회원이 퀴즈 4문항에 답하고(한 풀이) 복습 평가 1개를 하고 카드 상세를 2번 열었을 때 | 같은 KST 날짜의 학습 기록 | `learning_days(user_id, day, quiz_count=4, review_count=1, read_count=2)` 한 행이 upsert된다. 퀴즈는 제출한 답 수(partial 포함), 복습은 AC1·AC5 평가 수(되돌리면 빼고), 읽기는 로그인한 회원의 `GET /api/concepts/{id}` 200 (같은 카드 같은 날은 1번). 날짜는 서버 Clock의 KST |
+| AC23 [나중] | 12/01 가입, 목표량 3, 12/01~12/09 확인 수 [3,0,4,1(읽기 있음),3,3,0,2(읽기 있음),0], 오늘 12/09(0) | `GET /api/users/me/learning-calendar?month=2026-12` | 200 `{ month, dailyGoal:3, streak, todayCount:0, freezesLeft, milestone, days:[{date, count, status}] }`. 쉬는 날은 첫 MET 뒤의 지난 미달 날(NONE·READ)을 **날짜순으로** 그달 2개까지 메운다: 12/01 `MET`, 12/02 `FREEZE`, 12/03 `MET`, 12/04 `FREEZE`(읽기가 있어도 메워짐), 12/05 `MET`, 12/06 `MET`, 12/07 `NONE`(쉬는 날 소진), 12/08 `READ`(목표 미달 + 읽기, 연하게), 12/09 `NONE`(오늘은 메우지 않음). streak = 0 (오늘 미달 → 어제 12/08부터 세는데 MET·FREEZE가 아님). 같은 데이터에서 12/07·12/08이 3이었다면 streak = 6 (12/08·07·06·05·03·01, 쉬는 날 12/04·12/02는 잇기만 하고 세지 않음). `freezesLeft: 0`. 범위는 가입일~오늘이고 다른 달도 같은 규칙(달이 바뀌면 다시 2개) |
+| AC24 [나중] | 연속 학습이 오늘 3·7·14·30·50·100일이 됐을 때 (P9) | 대시보드·오늘 복습 완료 화면 | "7일 연속 학습했어요" 글자 배지(`BaseBadge`) 한 줄이 그날만 보인다 (`milestone: 7`). 폭죽·숫자 카운터·흔들림은 없다(금지 목록) |
+| AC25 [나중] | 설정 화면 (G8·P7) | 목표량 1~20, 면접일(날짜)을 바꾸면 | `PATCH /api/users/me` `{"dailyGoal":5,"targetDate":"2026-12-15"}` → 200, `GET /api/users/me`에 두 값. 범위 밖은 400. 대시보드에 "면접까지 D-8 · 그날까지 복습 n개"(목표일 전 TODO 수)가 보이고 목표일이 지나면 숨는다 |
+| AC26 [필수] | 분석·복습·퀴즈 기록이 하나도 없는 회원 (B7) | 대시보드를 열면 | 맨 위에 "처음 오셨네요" 절이 세 단계(① 샘플 분석 둘러보기 ② 내 코드 분석 요청 `/analyses/new` ③ 퀴즈 풀고 복습 시작)를 보이고, 끝낸 단계는 ■, 남은 단계는 □로 표시한다(분석 1개·퀴즈 풀이 1개로 판정, `learning-summary`의 `onboarding` 필드). 셋 다 끝나면 절이 사라진다. 다른 절의 빈 상태도 다음 행동 버튼이 하나씩 있다. *(구현 중 바뀜: 회원은 랜딩의 샘플 분석을 볼 수 없어 ①은 "개념 카드 둘러보기"(`/concepts`)로 두고, 기록이 하나라도 있으면 끝난 것으로 본다. ②는 `analyzed`(지운 분석 포함), ③은 `quizzed`)* |
+| AC27 [나중] | (FE 대시보드) 로그인했을 때 | 대시보드를 열면 | "오늘 할 일" 절에 오늘 복습 n개 + "시작"(`/review`), 목표량 진행("오늘 2 / 3"), 연속 n일, 이번 달 달력(7열, ■ 학습한 날·연한 □ 읽은 날·"쉼" 쉬는 날·빈칸; 색이 아니라 모양·글자로)과 이전·다음 달이 보인다 |
+
+### 2.5 개념 연결·복습 담기 (I4·U11·U18)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC28 [나중] | 내 분석(주인)에 개념 연결이 있을 때 (I4) | `PATCH /api/analyses/{id}/concepts/{conceptId}` `{"hidden":true}` / `POST /api/analyses/{id}/concepts` `{"conceptId":31,"fileId":7}` | 200, 그 연결은 개념 탭(남·주인 기본 목록)·카드 상세 등장 위치·직무 강조(H3)·NCS 만남에서 빠진다. 주인은 "숨긴 연결 n개"에서 되살린다 / 201, `source=MANUAL` 연결이 생긴다(PUBLISHED 카드만, 이미 연결돼 있으면 409 `ANALYSIS_012` "이미 연결된 카드입니다."). 주인이 아니면 404 `ANALYSIS_404` |
+| AC29 [나중] | 분석 개념 탭에서 카드 5개를 골랐을 때 (U11) | "선택한 5개 복습에 담기" → `POST /api/review-plans/bulk` `{"conceptIds":[…]}` | 200 `{ results:[{conceptId, action: ADDED|ALREADY_PLANNED|NOT_PUBLISHED, planDate}] }`, ADDED는 내일 날짜(빈 날 규칙), reason MANUAL, step 0. 한 번에 최대 50개(넘으면 400). 화면은 "3개 담았어요 · 2개는 이미 복습에 있어요" |
+| AC30 [나중] | 비회원이 카드 상세를 볼 때 (U18) | "복습에 추가"를 누르면 | 로그인 화면으로 가고(`redirect`=그 카드), 로그인 뒤 돌아와 다시 누르게 한다. 버튼 아래 "로그인하면 복습 날짜를 잡아 드려요" |
+| AC31 [나중] | 복습 계획 목록에서 항목을 지울 때 (U9) | "삭제"를 누르면 | 항목 자리에 "삭제했어요 · 되돌리기"가 5초 보이고, 되돌리기를 누르면 그대로 남는다. 5초가 지나거나 화면을 떠나면 그때 `DELETE`를 보낸다. 목록의 체크박스는 "알았음"(GOOD) 평가로 바꾸고 옆에 "평가하기"(→ `/review?plan={id}`) |
+
+### 2.6 내 말로 설명하기 (G10, LLM)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC32 [나중] | 로그인한 회원, PUBLISHED 카드, 오늘 사용 0회 | `POST /api/concepts/{id}/self-explanations` `{"text":"인터페이스는 … (30~1000자)"}` | 202 `{id, status:"PENDING"}`. 커밋 뒤 실행기에서 `SelfExplanationReviewer`가 카드 본문(내 수준)과 내 글로 1회 LLM 호출(stage `SELF_EXPLAIN`), 성공하면 결과를 저장하고 `DONE`. `GET /api/self-explanations/{id}`(본인만)가 `{status, result:{covered[], missing[], incorrect[], suggestedGrade, feedback}}`를 준다. 화면(카드 상세·오늘 복습의 "내 말로 설명하기")은 2초 폴링, 결과의 `suggestedGrade` 버튼을 강조한다(평가는 사람이 누른다). 내 글은 본인만 보고 `DELETE`로 지운다 |
+| AC33 [나중] | 오늘 FAILED가 아닌 요청 20개 / LLM 형식 오류 2회·LLM_503 / 서버 재시작 | 같은 POST / 작업이 끝나면 / 기동 때 | 429 `CONCEPT_004` "오늘 설명 피드백 횟수(20회)를 모두 썼습니다." (`AiLimitKind.SELF_EXPLANATION`, `ai-limits.self-explanation: 20`, 시연 계정 100, 사용량 API 네 번째) / `FAILED`, 사용량에 세지 않음, 다시 요청 가능 / PENDING을 FAILED로 (F-28b와 같은 복구). 글이 30자 미만·1000자 초과면 400. 내 글은 프롬프트에서 데이터 구획으로 넣고 그 안의 지시를 따르지 않는다(#115 인젝션 규칙) |
+
+### 2.7 시드 카드 (R22·G7)
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| AC34 [필수] | 위험군 카드 60장 (R22) | 다시 쓴 뒤 | 모든 절(요약·본문·수준별 6절)과 예제가 원문 문장·문단 순서·예제를 옮기지 않은 새 글이다: 예제는 바이브노트 맥락(회원·분석·카드 등)으로 새로 쓰고, `reference` 링크는 "더 읽을 곳"으로 남긴다. 다시 쓴 카드는 `data/seed/rewrite-r22.json`에 목록(파일·이전 해시·검수자)으로 남기고 PR에서 사람이 10장 이상 표본 검수한다. **12-06 바뀜**: 사용자가 "기술 내용을 판단할 지식이 없어 AI가 검수"하기로 정함 → 쓴 에이전트와 다른 새 에이전트가 **65장 전부**를 reference 원문(MySQL은 저장본)과 대조해 번역체 문장·문단 순서·예제 옮김과 사실 오류를 찾아 고치고, 결과를 `rewrite-r22.json` `review`에 남긴다 (결정로그 12-06). 위험군 밖 5장도 처음부터 다시 쓴다 (reviewer 지적) |
+| AC35 [필수] | 시드 검사기 (R22) | `node scripts/seed-check.mjs` | 새 규칙 ④ **원문 인용** (모든 카드, 오류): 코드 블록·인라인 코드 밖에서 라틴 문자 단어 8개 이상이 이어지거나, 인라인 코드 안이 영어 문장 구절(소문자 기능어가 든 3단어 이상, 예 `store or transfer data`)이면 "④ 원문 인용 의심". TS·JS 문법(`pet is Fish`, `x as T`, `item in items`)·SQL 키워드·코드 블록 속 오류 메시지는 걸리지 않는다. 구현 때 위험군 밖 5장(base64·list-key·oauth2-login·password-encoder·security-headers, 19곳)도 걸려 같이 고친다. (`source-check.json`에는 원문 예제가 없어 "원문 예제 식별자 대조"는 하지 않고 표본 검수로 본다, 12-06 구현 중 수정.) 검사기 단위 테스트 `scripts/test/seed-format.test.mjs` `WP7_AC35_*` |
+| AC36 [필수] | `/licenses` 화면 (R22) | 문구를 보면 | 실제와 맞는다: "기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글입니다. 원문 문장을 그대로 옮기지 않도록 검사기로 막고, 저작권 위험이 큰 출처(Oracle Java·MDN·MySQL 문서)의 카드는 원문 문장·예제를 옮기지 않고 다시 쓴 뒤 원문과 대조해 검수했습니다. 출처 링크는 더 읽을 곳입니다." (12-06 PR 리뷰로 바뀜: 처음 문구 "기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글이며, 원문 문장·예제를 옮기거나 번역하지 않습니다. 출처 링크는 더 읽을 곳입니다."는 위험군 밖 135장까지 번역하지 않았다고 말해 실제보다 넓었다) AI 초안 카드·직접 인용 문장은 지금 문구 유지. `LicensesView.spec.js` 갱신 |
+| AC37 [나중] | 새 카드 20장 (G7) | seed-build·seed-check | `html`·`css`·`jpa` 카테고리가 BE `ConceptCategories.ORDERED`·FE `conceptCategories.js` 끝에 같은 순서로 붙고(`conceptCategories.spec.js` 통과), 카드는 html 5·css 5·jpa 5·javascript(axios) 5장이다. 형식·수준별 6절·예제 실행·NCS 연결(해당 능력단위가 있으면)이 검사기를 통과한다. reference는 DS-01 출처만(새 출처는 `data/datasets.json`에 라이선스와 함께 먼저 등록). 개념 추출 프롬프트가 카테고리 목록을 쓰면 3종을 더한다 |
+
+## 3. API 계약
+
+> Swagger Tag: 복습 계획 `복습 계획`, 퀴즈 `퀴즈`, 카드 `개념 카드`, 회원 `회원`, 학습 `학습`. 에러 코드는 `ErrorCode` 해당 블록 끝에 추가.
+
+### `POST /api/review-plans/{id}/grade` (AC1·AC2)
+
+- 권한: 로그인 필요 (본인 계획)
+- 요청 `{ "grade": "GOOD" }`
+- 응답 `200` (예시는 일부 필드 생략. `plan`·`nextPlan`은 복습 계획 항목 전체 필드 `reason`·`doneAt`·`concept` 요약 등을 가진다, 정본은 `openapi.json`)
+
+```json
+{
+  "plan": { "id": 88, "planDate": "2026-12-07", "status": "DONE", "grade": "GOOD", "step": 2, "doneVia": "CHECK", "quizRequired": false, "concept": { "id": 57, "name": "JWT" } },
+  "nextPlan": { "id": 131, "planDate": "2026-12-21", "status": "TODO", "grade": null, "step": 3, "reason": "WRONG", "concept": { "id": 57, "name": "JWT" } }
+}
+```
+
+- 에러: 400 `COMMON_400`, 404 `REVIEW_PLAN_404`, 409 `REVIEW_PLAN_002`
+
+### `DELETE /api/review-plans/{id}/grade` (AC4) → 200 `{ plan, nextPlan: null }` / 404 `REVIEW_PLAN_404` / 409 `REVIEW_PLAN_002`(평가로 끝낸 계획이 아니거나 다음 회차가 DONE)·`REVIEW_PLAN_409`(그 카드의 다른 TODO가 있음, 구현 중 추가)
+
+### `GET /api/review-plans/{id}/grade-preview` (AC3)
+
+```json
+{ "planId": 88, "step": 2, "targetDate": null, "dates": { "AGAIN": "2026-12-08", "HARD": "2026-12-14", "GOOD": "2026-12-21", "EASY": "2027-01-06" } }
+```
+
+### `GET /api/review-plans/today` (AC9) — 예시는 일부 필드 생략 (`concept.difficulty`, `plan`의 복습 계획 항목 전체 필드)
+
+```json
+{
+  "today": "2026-12-07",
+  "total": 5,
+  "items": [
+    {
+      "plan": { "id": 88, "planDate": "2026-12-05", "status": "TODO", "step": 2, "reason": "WRONG" },
+      "overdue": true,
+      "concept": { "id": 57, "name": "JWT", "category": "security", "summary": "…(내 수준)", "body": "…", "exampleCode": "…" },
+      "gradePreview": { "AGAIN": "2026-12-08", "HARD": "2026-12-14", "GOOD": "2026-12-21", "EASY": "2027-01-06" },
+      "prerequisites": [{ "id": 12, "name": "HTTP 헤더", "learned": true }],
+      "myQuestions": [{ "id": 4, "type": "OX", "question": "…", "choices": ["맞다", "아니다"], "answerIndex": 0, "explanation": "…" }]
+    }
+  ]
+}
+```
+
+### `PATCH /api/review-plans/{id}` (AC7, 기존 확장) — 요청 `{ "planDate": "2026-12-10" }` 또는 기존 `{ "status": "DONE" }` (둘 다면 400)
+
+### `POST /api/review-plans/bulk` (AC29)
+
+```json
+{ "conceptIds": [31, 32, 33] }
+```
+
+```json
+{ "results": [ { "conceptId": 31, "action": "ADDED", "planDate": "2026-12-08" }, { "conceptId": 32, "action": "ALREADY_PLANNED", "planDate": "2026-12-09" }, { "conceptId": 33, "action": "NOT_PUBLISHED", "planDate": null } ] }
+```
+
+### 퀴즈 (AC5·AC16·AC18~AC20)
+
+- `POST /api/quizzes/{quizId}/attempts` 요청: `{ "answers": [{ "questionId": 12, "selectedIndex": 1, "confident": true }], "partial": false }`. 응답 문항별 `review.action`에 `RESET` 추가, 항목에 `grade`(GOOD·HARD·null)와 `nextPlanDate`(COMPLETED일 때 평가로 생긴 다음 복습 날짜, 아니면 null, 구현 중 추가)
+- `GET /api/analyses/{id}/quiz` 문항: `{ "id": 12, "type": "CODE_BLANK", "question": "빈칸에 들어갈 어노테이션은?", "code": "@____\npublic class MemberController {", "choices": ["RestController", "Entity", "Mapper", "Value"], "conceptId": 8 }` (정답 없음, 숨긴 문항 없음). 주인에게는 `hidden: true` 문항도 따로 `hiddenQuestions`로 온다
+- `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{ "hidden": true }` → 200 `{ id, hidden }`
+- `POST /api/analyses/{id}/quiz` 요청(선택) `{ "count": 5, "difficulty": "HARD" }` → 202 `{ analysisId, quizStatus: "GENERATING", quizRegenerationsLeft, mode: "APPEND" | "CREATE" }`
+
+### 내 문항 (AC13) `GET|POST /api/concepts/{id}/my-questions`, `PUT|DELETE /api/concepts/{id}/my-questions/{qid}`
+
+### 학습 달력 (AC22~AC24)
+
+`GET /api/users/me/learning-calendar?month=2026-12` (month 생략 = 이번 달, 가입 달 이전·다음 달 이후는 400)
+
+```json
+{ "month": "2026-12", "dailyGoal": 3, "todayCount": 0, "streak": 1, "freezesLeft": 0, "milestone": null,
+  "days": [ { "date": "2026-12-01", "count": 3, "status": "MET" }, { "date": "2026-12-02", "count": 0, "status": "FREEZE" } ] }
+```
+
+`GET /api/users/me/learning-summary`(기존)에 `onboarding: { analyzed, quizzed, reviewed }`, `todayReviewCount`, `dailyGoal`, `todayCount`, `streak`, `targetDate`, `plansBeforeTarget` 추가.
+
+### 회원 (AC6·AC25) `PATCH /api/users/me`에 `dailyGoal`(1~20)·`targetDate`(오늘 이후 또는 null) 추가, `GET /api/users/me`에 같은 두 값
+
+### 개념 연결 (AC28) `PATCH /api/analyses/{id}/concepts/{conceptId}` `{ "hidden": true }`, `POST /api/analyses/{id}/concepts` `{ "conceptId": 31, "fileId": 7 }` → 201. 개념 탭 응답 항목에 `source`(AI·MANUAL), 주인에게 `hiddenConcepts`
+
+### 내 말로 설명하기 (AC32·AC33)
+
+`POST /api/concepts/{id}/self-explanations` `{ "text": "…" }` → 202 `{ "id": 9, "status": "PENDING" }`, `GET /api/self-explanations/{id}` →
+
+```json
+{ "id": 9, "conceptId": 57, "status": "DONE", "text": "…", "result": { "covered": ["서버가 상태를 저장하지 않는다"], "missing": ["서명 검증"], "incorrect": [], "suggestedGrade": "HARD", "feedback": "…" }, "requestedAt": "2026-12-07T10:01:00" }
+```
+
+`DELETE /api/self-explanations/{id}` → 204. `GET /api/users/me/ai-usage` items에 `SELF_EXPLANATION` 추가.
+
+### 새 에러 코드
+
+| 상태 | 코드 | 메시지 |
+|---|---|---|
+| 409 | `REVIEW_PLAN_002` | 이미 평가한 복습입니다. 화면을 새로 고쳐 주세요. |
+| 409 | `ANALYSIS_012` | 이미 연결된 카드입니다. |
+| 429 | `CONCEPT_004` | 오늘 설명 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요. |
+
+## 4. DB 변경
+
+번호는 구현 시작 때 `node scripts/next-migration.mjs`로 다시 본다 (지금 V39까지, WP-4 레인과 겹치면 나중 PR이 `git mv`).
+
+- `V44__review_grade_and_learning.sql` (처음 V40으로 만들었으나 WP-13a `V40__concept_notes.sql`이 먼저 머지되어 번호만 바꿈, 그사이 WP-4 V41·WP-13b V42·V43)
+  - `review_plans`: `step TINYINT NOT NULL DEFAULT 0`, `grade ENUM('AGAIN','HARD','GOOD','EASY') NULL`, `source_plan_id BIGINT NULL`(FK SET NULL)
+  - `quiz_answers.confident BOOLEAN NOT NULL DEFAULT FALSE`
+  - `quiz_questions`: `type ENUM('MCQ','OX','CODE_BLANK') NOT NULL DEFAULT 'MCQ'`, `code TEXT NULL`, `hidden_at DATETIME NULL`
+  - `users`: `daily_goal TINYINT NOT NULL DEFAULT 3`, `target_date DATE NULL`
+  - `learning_days(user_id, day DATE, quiz_count, review_count, read_count, PK(user_id, day))`, `learning_reads(user_id, concept_id, day, PK(...))` (같은 날 같은 카드 1번)
+  - `concept_prerequisites(concept_id, prereq_id, PK, FK CASCADE)`
+  - `user_questions(id, user_id, concept_id, type, question, choices JSON, answer_index, explanation, created_at, updated_at)`
+  - `analysis_concepts`: `hidden_at DATETIME NULL`, `source ENUM('AI','MANUAL') NOT NULL DEFAULT 'AI'`
+  - `self_explanations(id, user_id, concept_id, text TEXT, status ENUM('PENDING','DONE','FAILED'), result JSON, requested_at, completed_at)`
+- `R__seed_concepts.sql`: seed-build가 새 카드·다시 쓴 카드·`concept_prerequisites`(이름으로 찾아 넣기)를 생성
+- 산출물: ERD(03), 테이블 정의 갱신
+
+## 5. 프론트엔드
+
+| 항목 | 내용 |
+|---|---|
+| 화면/라우트 | 새 `/review` → `views/reviewplan/TodayReviewView.vue` (`meta.title` "오늘 복습", `requiresAuth`, `meta.nav` 학습 묶음). 기존 SC-04 대시보드, SC-08 퀴즈, SC-10 카드 상세, SC-11 복습 계획, 오답 노트, 분석 개념 탭, 설정 |
+| 컴포넌트 | `components/reviewplan/GradeButtons.vue`(4버튼·날짜·1~4 키), `ReviewCard.vue`(접힘·스페이스), `components/dashboard/OnboardingSteps.vue`·`TodayPanel.vue`·`LearningCalendar.vue`, `components/quiz/QuizNextActions.vue`·`ConfidenceToggle.vue`·`OxChoices.vue`, `components/concept/SelfExplainPanel.vue`·`MyQuestionsPanel.vue`·`PrerequisiteLine.vue` |
+| store | 없음 (화면별 조회, `useLatestRequest`) |
+| API 함수 | `api/reviewPlans.js` `gradeReviewPlan`·`undoGrade`·`fetchGradePreview`·`fetchTodayReview`·`changePlanDate`·`bulkAddReviewPlans`, `api/quizzes.js` `hideQuestion`·`regenerateQuiz(id, {count, difficulty})`, `api/learning.js` `fetchLearningCalendar`, `api/concepts.js` `my-questions`·`self-explanations` 함수 |
+| 상태별 UI | `AsyncState` 로딩("불러오는 중" 글자)·오류+다시 시도·빈 상태+다음 행동. 스피너·카운터·폭죽 없음 (WP-12a 금지 목록), 상태는 ■□·글자로 |
+| 접근성 | 점수·평가 결과 `role="status"`, 4버튼은 `aria-keyshortcuts`, 달력은 `<table>` + 각 칸 `aria-label`("12월 2일 쉬는 날") |
+
+## 6. LLM (AI 기능만)
+
+| 항목 | 내용 |
+|---|---|
+| 파이프라인 단계 | 퀴즈(기존 `QUIZ`, 유형·난이도·덧붙이기), 새 `SELF_EXPLAIN` |
+| 프롬프트 파일 | `prompts/quiz/{beginner,junior,senior}.md`에 유형·`{{difficulty}}`·`{{existingQuestions}}` 절, 새 `prompts/self_explain/{beginner,junior,senior}.md` |
+| 입력 | 퀴즈: 지금 입력 + 난이도 + (덧붙이기면) 지금 문항 질문 목록. 설명: 카드 이름·내 수준 요약·본문, 내 글(데이터 구획) |
+| 출력 JSON 스키마 | `llm-schemas/quiz.json`에 `type`·`code`, 새 `llm-schemas/self_explain.json` (아래) |
+| Mock fixture | `llm-fixtures/quiz.json`(MCQ·OX·CODE_BLANK 섞음), 새 `llm-fixtures/self_explain.json` |
+| 캐시·재사용 | 없음 (요청마다 1회, 결과는 행에 저장) |
+| 실호출 평가 | 사람이 요청할 때만 `prompt-evaluator` (절대 규칙 6). EV-3 전에 퀴즈 유형 비율·코드 빈칸 정답 단일성 확인 권장 |
+
+```json
+{ "covered": ["string"], "missing": ["string"], "incorrect": ["string"], "suggestedGrade": "AGAIN|HARD|GOOD|EASY", "feedback": "string (200자 이하, 칭찬만 하지 않는다)" }
+```
+
+## 7. 테스트 계획
+
+| AC | 테스트 위치 | 종류 |
+|---|---|---|
+| AC1~AC4, AC7 | `reviewplan/ReviewGradeTest#WP7_AC1_*`~`AC4`, `ReviewPlanControllerTest#WP7_AC7_*`, 단계 계산 `ReviewScheduleTest`(단위) | 통합·단위 |
+| AC5, AC16, AC18~AC20 | `quiz/QuizServiceTest#WP7_AC5_*`, `QuizControllerTest#WP7_AC16_*`, `QuizResponseParserTest#WP7_AC18_*`, `QuizQuestionHideTest#WP7_AC19_*`, `QuizRegenerationTest#WP7_AC20_*` | 통합·단위 |
+| AC6, AC25 | `user/UserProfileTest#WP7_AC6_*`, `ReviewScheduleTest#WP7_AC6_목표일_전날로_당긴다` | 통합 |
+| AC8, AC9, AC12 | `concept/ConceptDetailTest#WP7_AC8_*`, `reviewplan/TodayReviewTest#WP7_AC9_*`, `ConceptPrerequisiteTest#WP7_AC12_*` + `scripts/test/seed-prereq.test.mjs` | 통합·하네스 |
+| AC13 | `concept/MyQuestionControllerTest#WP7_AC13_*` | 통합 |
+| AC22~AC24 | `learning/LearningCalendarTest#WP7_AC22_*`~`AC24`(Clock 고정, 표의 예 그대로) | 통합 |
+| AC28, AC29 | `analysis/AnalysisConceptLinkTest#WP7_AC28_*`, `reviewplan/ReviewPlanBulkTest#WP7_AC29_*` | 통합 |
+| AC32, AC33 | `concept/SelfExplanationTest#WP7_AC32_*`·`AC33`(mock LLM, 실행기 동기화), `AiUsageControllerTest` 네 번째 항목 | 통합 |
+| AC34~AC37 | `scripts/test/seed-quote.test.mjs`, `node scripts/seed-check.mjs --be`, `LicensesView.spec.js`, `conceptCategories.spec.js` | 하네스·Vitest |
+| AC10, AC11, AC14, AC15, AC17, AC21, AC26, AC27, AC30, AC31 | `TodayReviewView.spec.js`, `GradeButtons.spec.js`, `ConceptDetailView.spec.js`, `QuizView.spec.js`, `WrongNoteView.spec.js`, `DashboardView.spec.js`, `LearningCalendar.spec.js`, `ReviewPlanView.spec.js` | Vitest |
+| 화면 | ui-verifier: `/review`(데스크톱·375px, 1~4·스페이스), 대시보드 빈 회원·기록 있는 회원, 퀴즈 결과 | Playwright |
+
+## 8. 범위 밖
+
+- U4 복습 알림(헤더 알림 "오늘 복습할 카드")은 **NT-2**(12/12~14). 메일은 7.8절 35로 뺐다
+- 카드 화면의 상태 배지·필터(G4)·확인 문항(G6)은 B WP-13
+- 관리자 화면에서 선수 개념·카테고리 편집 (시드 파일로만)
+- 내 문항을 남과 공유, 내 문항의 풀이 기록 저장·통계
+- 퀴즈 주관식·실행 결과 예측 유형 (1.1 결정 3)
+- 목표일을 여러 개 두기, 항목별 기한 (1.1 결정 6)
+- 연속 학습 순위·친구 비교 (순위표 없음)
+- #395 팀 상세 확인창 (WP-10)
+
+## 9. 결정 필요
+
+- (반대 의견) **일정**: 필수 6개만으로 하루, 나중 18개 + 카드 80장(다시 쓰기 60 + 새 20)까지는 3~4일이 든다. 로드맵은 12/07~12/08(이틀)이다. 구현은 필수부터 하고, 12/08 중간 점검에서 남은 나중 항목을 이 PR에 계속 넣을지(WP-10·WP-9를 하루씩 미룸) 필수만 머지하고 나머지를 이 spec의 2부 PR(같은 spec, `Roadmap: WP-7`)로 이어 갈지 정한다. 12/14에 남은 나중 항목만 T2로 간다 (7.8절 1)
+
+## 10. 구현 체크리스트
+
+`/implement`가 진행하며 체크한다. 순서는 필수(AC1~AC5·AC9~AC11·AC14·AC15·AC26·AC34~AC36) 먼저.
+
+- [x] 브랜치 `feature/WP-7-learning-loop`
+- [x] Flyway 마이그레이션 (`next-migration.mjs`로 번호 확인) — V44
+- [x] AC별 실패 테스트 작성 (red 확인) — 필수 BE·FE
+- [x] BE 구현 (green) — 필수 AC1~AC5·AC9·AC26
+- [x] FE 구현 (green) — 필수 AC10·AC11·AC14·AC15·AC26
+- [x] 시드 다시 쓰기 60장 + 위험군 밖 5장(`data/seed/rewrite-r22.json`), AI 전수 검수 65장 중 41장 고침(결정로그 12-06)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 [나중]
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] contract-checker 통과 (불일치 0, 문서 낡음 5건 수정)
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — /review 빈 상태·카드 2장(Space·3 키·되돌리기·완료), /concepts 평가 버튼, 대시보드, 퀴즈 확신해요, 375px 가로 넘침 없음
+- [x] reviewer 지적 사항 반영 (reviewer 높음1·중간2·낮음11, Codex P2 3건)
+- [x] 산출물 반영 (화면 설계서 SC-04·08·10·11·새 오늘 복습, ERD, 요구사항 정의서, 데이터셋 09)
+- [ ] PR CI 초록
+- [x] 상태 DONE (PR #411, 머지 전 완료 표시)

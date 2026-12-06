@@ -2,6 +2,7 @@
 // 새 아이콘은 이 맵에 한 줄 더한다. 맵에 없는 이름은 Circle로 그린다.
 import {
   BookOpen,
+  CalendarCheck,
   Circle,
   Compass,
   FilePlus2,
@@ -25,6 +26,7 @@ export const NAV_ICONS = {
   FileSearch,
   FolderGit2,
   RotateCcw,
+  CalendarCheck,
   NotebookPen,
   BookOpen,
   Users,

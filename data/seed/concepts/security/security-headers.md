@@ -8,80 +8,87 @@ ncs: 2001020611_25v6, 2001020613_25v6
 
 ## summary
 
-Spring Security는 보안 응답 헤더의 기본 묶음(`default set of Security HTTP Response Headers`)을 제공해(`provides`) 안전한 기본값(`secure defaults`)을 준다. CSP처럼 기본으로 붙지 않는 헤더는 `headers()` 설정으로 직접 선언한다.
+보안 응답 헤더는 서버가 브라우저에게 "이 응답은 이렇게만 다뤄라"라고 지시하는 줄이다. Spring Security는 캐시 금지·형식 추측 금지·HTTPS 고정·프레임 금지 헤더를 기본으로 붙이고, CSP처럼 사이트마다 답이 다른 헤더는 `headers()` 설정에서 직접 켜게 한다.
 
 ## body
 
 ## 핵심
-- 기본으로 포함되는(`includes ... by default`) 헤더에는 캐시 제어(`Cache Control`), `Content-Type` 옵션, HSTS(`Strict Transport Security`), `X-Frame-Options`, `X-XSS-Protection`이 있다.
-- 헤더는 `http.headers(headers -> ...)` 안에서 `cacheControl`·`frameOptions`·`httpStrictTransportSecurity`·`contentSecurityPolicy` 같은 헤더별 메서드로 바꾼다.
-- CSP(`Content Security Policy`)는 애플리케이션 맥락(`context of the application`)을 모르면 적절한 기본값(`reasonable default`)을 알 수 없어서 기본으로 추가되지 않는다(`does not add`). `policyDirectives(...)`로 정책을 선언한다.
-- Referrer Policy, Permissions Policy, Clear-Site-Data 헤더도 기본으로 붙지 않으며 설정으로 켠다.
+아무것도 설정하지 않아도 붙는 헤더와, 각각이 막는 일은 다음과 같다.
+- `Cache-Control`·`Pragma`·`Expires`: 로그인한 회원의 응답이 공용 PC 브라우저나 중간 캐시에 남지 않게 한다.
+- `X-Content-Type-Options: nosniff`: 브라우저가 내용을 보고 형식을 짐작하지 못하게 한다. 텍스트로 올린 파일이 스크립트로 실행되는 일을 막는다.
+- `Strict-Transport-Security`(HSTS): 정해진 기간 동안 이 사이트에는 HTTPS로만 접속하게 한다. HTTPS 요청의 응답에만 붙는다.
+- `X-Frame-Options: DENY`: 다른 사이트가 우리 화면을 `iframe`에 넣고 투명하게 덮어 클릭을 훔치는 공격(클릭재킹)을 막는다.
+- `X-XSS-Protection: 0`: 오래된 브라우저의 XSS 필터를 끄라고 알린다. 그 필터 자체가 악용된 사례가 있어서다.
+
+CSP, `Referrer-Policy`, `Permissions-Policy`, `Clear-Site-Data`는 기본으로 붙지 않는다. 필요하면 `http.headers(headers -> ...)` 안에서 헤더별 메서드로 켠다.
 
 ## 주의
-- 각 헤더는 모범 사례지만 모든 클라이언트가 이 헤더를 쓰지는 않는다. 문서는 추가 테스트를 권한다.
-- CSS·JavaScript·이미지를 캐시하고 싶다면 캐시 제어 전체를 끄기보다 그 응답에서 `HttpServletResponse.setHeader`로 Spring Security가 넣은 헤더를 덮어쓰는 편이 범위가 좁다.
-- `headers.disable()`을 부르면 HTTP 보안 응답 헤더 전체(`all of the HTTP Security response headers`)가 꺼진다. 한 헤더만 바꾸려면 그 헤더의 메서드만 설정하기를 권한다.
+- `headers.disable()`은 위의 기본 헤더를 모두 없앤다. 헤더 하나만 바꾸려면 그 헤더의 메서드만 설정한다.
+- `defaultsDisabled()` 뒤에는 직접 적은 헤더만 남는다.
+- 헤더는 브라우저가 읽고 따를 때만 효과가 있다. `curl`이나 서버끼리의 호출에는 아무 보호도 주지 않는다.
 
 ## summary-beginner
 
-서버가 응답에 "이 페이지는 이렇게 다뤄 주세요"라는 안내문을 붙여 브라우저에게 보내는 거예요. Spring Security는 이런 안내문 몇 가지를 처음부터 붙여 줘요.
+서버가 응답과 함께 "이 화면은 다른 사이트 안에 넣지 마", "앞으로는 안전한 주소로만 와" 같은 안내를 붙여 보내는 거예요. Spring Security를 쓰면 이런 안내 몇 가지가 처음부터 붙어 있어요.
 
 ## summary-junior
 
-Spring Security는 기본 보안 헤더 묶음을 응답에 넣고, `http.headers()`의 `frameOptions`·`httpStrictTransportSecurity`·`contentSecurityPolicy` 등으로 헤더마다 값을 바꾸거나 `defaultsDisabled()`로 기본 묶음을 끈다.
+기본 묶음(캐시 금지, `nosniff`, HTTPS에서만 붙는 HSTS, `X-Frame-Options: DENY`, `X-XSS-Protection: 0`)은 그대로 두고, `http.headers()`의 헤더별 메서드로 필요한 것만 바꾸거나 CSP·`Referrer-Policy` 같은 헤더를 더한다.
 
 ## summary-senior
 
-안전한 기본 헤더를 먼저 켜 두고 헤더별로 조정하게 해, 설정하지 않아도 기본 보호를 얻게 했다. 대신 CSP처럼 애플리케이션마다 정답이 다른 헤더는 개발자가 직접 정책을 정해야 하고, 헤더를 따르지 않는 클라이언트에는 효과가 없다.
+보안 헤더를 켜진 상태로 시작하고 헤더 단위로 조정하게 해서, 설정을 잊어도 기본 보호가 남는다. 대신 CSP처럼 사이트 구조에 따라 정답이 다른 헤더는 개발자가 정책을 설계해야 하고, 헤더를 따르지 않는 클라이언트에는 효과가 없다.
 
 ## body-beginner
 
-택배 상자에 "취급 주의", "위로 쌓지 마세요" 스티커가 붙어 있으면 배송 기사가 그대로 지켜 주죠. 보안 응답 헤더는 서버가 응답에 붙이는 이런 스티커예요. 브라우저가 스티커를 읽고 "이 페이지는 다른 사이트 안에 끼워 넣지 말자", "이 사이트는 HTTPS로만 접속하자"처럼 행동해요. Spring Security를 쓰면 이런 스티커 몇 장이 처음부터 붙어요.
+약국에서 받은 약 봉투에는 "식후 30분", "냉장 보관" 같은 안내가 적혀 있죠. 약사가 적어 주고, 환자는 그 안내를 보고 약을 다뤄요. 보안 응답 헤더는 서버(약사)가 응답에 적어 보내는 이런 안내이고, 브라우저(환자)가 그대로 따라요.
+
+예를 들어 "이 화면을 다른 사이트 안에 넣어 보여 주지 마"라는 안내가 있으면, 나쁜 사이트가 바이브노트 화면을 몰래 자기 페이지에 끼워 넣어 클릭을 유도할 수 없어요. "앞으로 1년간 이 사이트는 HTTPS로만 접속해"라는 안내가 있으면, 사용자가 주소를 `http://`로 쳐도 브라우저가 알아서 안전한 주소로 바꿔요.
 
 ## 용어
-- **응답 헤더**: 서버가 응답 본문과 함께 보내는 `이름: 값` 형태의 추가 정보예요.
-- **캐시**: 브라우저가 받은 응답을 저장해 두었다가 다시 쓰는 것이에요.
+- **응답 헤더**: 서버가 응답 내용과 함께 보내는 `이름: 값` 모양의 추가 정보예요.
 - **HSTS**: 이 사이트에는 HTTPS로만 접속하라고 브라우저에 알리는 헤더예요.
-- **X-Frame-Options**: 우리 페이지를 다른 페이지의 프레임 안에 넣어 보여 줘도 되는지 알리는 헤더예요.
-- **CSP**: 어느 출처의 스크립트를 실행해도 되는지 같은 규칙을 적어 보내는 헤더예요.
+- **클릭재킹**: 진짜 사이트를 투명하게 겹쳐 놓고 사용자가 모르게 버튼을 누르게 하는 속임수예요.
+- **CSP**: 어느 곳에서 온 스크립트·이미지만 써도 되는지 정해 주는 헤더예요.
+- **캐시**: 브라우저가 받은 응답을 저장해 두었다가 다시 쓰는 것이에요.
 
-## 언제 보게 되나
-AI가 만든 `SecurityConfig`에서 `.headers(...)`로 시작하는 설정을 보면 이 헤더들을 바꾸는 코드예요. `.headers(headers -> headers.disable())`가 있다면 기본 스티커가 모두 떨어진 상태라 이유를 확인해 보세요.
+## 직접 확인하기
+브라우저 개발자 도구의 Network 탭에서 바이브노트 API 요청 하나를 눌러 응답 헤더를 보세요. `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` 같은 줄이 보이면 Spring Security의 기본 안내가 붙어 있는 거예요.
 
 ## body-junior
 
-## 핵심
-- `frameOptions(frame -> frame.sameOrigin())`는 기본 X-Frame-Options 대신 `SAMEORIGIN` 값을 보낸다.
-- `httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000))`로 HSTS 값을 명시할 수 있다.
-- `contentSecurityPolicy(csp -> csp.policyDirectives("...").reportOnly())`처럼 `reportOnly()`를 붙이면 CSP를 report-only 헤더로 보낸다.
-- 지원하지 않는 헤더는 `addHeaderWriter(new StaticHeadersWriter("X-Custom-Security-Header", "header-value"))`로 더한다.
-
 ## 순서
-1. 아무것도 설정하지 않으면 기본 묶음(`default set`)의 보안 헤더가 붙는다.
-2. 기본값을 유지하면서(`you want the defaults`) 특정 헤더만 바꿀 수 있다(`customize specific headers`).
-3. `defaultsDisabled()`를 부르면 기본 묶음이 빠지고, 뒤에 명시한 헤더(예: `cacheControl`)만 붙는다.
-4. `headers.disable()`을 부르면 HTTP 보안 응답 헤더를 모두 끈다(`disable all`).
+기본 헤더가 어떻게 붙는지 직접 보는 방법이다.
+1. 백엔드를 로컬에서 띄우고 `curl -I http://localhost:8080/api/concepts`로 응답 헤더만 본다.
+2. `Cache-Control`, `X-Content-Type-Options`, `X-Frame-Options`, `X-XSS-Protection`이 보인다. `Strict-Transport-Security`는 보이지 않는다. HTTP 요청이기 때문이다.
+3. HTTPS로 배포한 서버에 같은 요청을 보내면 HSTS 줄이 함께 보인다.
 
-문서의 첫 설정 예도 기본값은 두고 `X-Frame-Options`만 `SAMEORIGIN`으로 지정한다(`specify SAMEORIGIN for X-Frame-Options`). 기본 보호를 잃지 않고 필요한 헤더만 고치게 하려는 구성이다.
+## 바꾸는 방법
+상황별로 `http.headers(headers -> ...)` 안에서 고칠 곳이 다르다.
+- **처음 CSP를 붙일 때**: 바로 막으면 화면이 깨질 수 있으므로 `contentSecurityPolicy(csp -> csp.policyDirectives("...").reportOnly())`로 `Content-Security-Policy-Report-Only`부터 보내고, 콘솔에 뜨는 위반을 정리한 뒤 `reportOnly()`를 뺀다.
+- **운영 도메인을 HTTPS로 옮긴 뒤**: `httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(...).includeSubDomains(true))`로 기간과 하위 도메인 범위를 정한다. 기간은 짧게 시작해 늘린다.
+- **같은 사이트의 다른 화면이 API 응답을 `iframe`에 띄워야 할 때**: `frameOptions(frame -> frame.sameOrigin())`로 `DENY`를 `SAMEORIGIN`으로 낮춘다.
+- **전용 메서드가 없는 헤더**: `addHeaderWriter(new StaticHeadersWriter("헤더이름", "값"))`로 고정 값을 더한다.
 
 ## 주의
-- 로그아웃 때 캐시·쿠키를 지우게 하려면 `logout`에 `new HeaderWriterLogoutHandler(new ClearSiteDataHeaderWriter(CACHE, COOKIES))`를 더한다. `headers()`가 아니라 `logout()` 쪽 설정이다.
-- Referrer Policy는 `referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))`로 켠다.
+- 로그아웃 때 브라우저 캐시·쿠키를 비우는 `Clear-Site-Data`는 Spring Security의 `logout()`에 `HeaderWriterLogoutHandler`를 더하는 방식으로 붙는다. 바이브노트처럼 `logout()`을 끄고 로그아웃 API를 직접 만든 구조에서는 이 핸들러가 돌지 않으므로, 필요하면 로그아웃 응답에 헤더를 직접 넣는다.
+- 기본 `Cache-Control: no-cache, no-store, ...` 때문에 이미지·스크립트까지 매번 새로 받는다고 `cacheControl`을 통째로 끄면, 로그인한 회원의 API 응답도 캐시에 남는다. 캐시해도 되는 응답에만 컨트롤러나 리소스 설정에서 `Cache-Control`을 직접 적는다. 응답에 이미 적힌 `Cache-Control`이 있으면 Spring Security는 기본값으로 덮지 않는다.
 
 ## body-senior
 
 ## 설계 의도
-Spring Security는 보안 헤더를 "켜진 상태"로 시작하고, 흔한 헤더는 전용 메서드로, 나머지는 헤더 작성기(`HeaderWriter`)를 꽂는 훅으로 열어 두었다. 설정하지 않아도 기본 보호가 생기는 대신, 기본 묶음에 무엇이 들어 있는지 알고 있어야 바꿀 때 실수를 줄인다.
+Spring Security는 보안 헤더를 켠 채로 시작하고, 자주 쓰는 헤더는 전용 메서드로, 나머지는 `HeaderWriter`를 끼우는 확장점으로 열어 두었다. 설정을 하나도 하지 않은 앱도 기본 보호를 얻는다. CSP가 기본 묶음에 없는 이유는 반대다. 어떤 스크립트·이미지 출처를 허용할지는 앱마다 달라서 라이브러리가 안전한 기본값을 고를 수 없다.
 
 ## 다른 선택지
-- CSP는 바로 강제하는 대신 `reportOnly()`로 위반만 보고받다가 정책이 안정되면 강제로 바꿀 수 있다. 정책 선언은 애플리케이션 작성자의 몫이다.
-- Spring Web MVC를 쓰면 특정 응답 캐시는 보통(`typically`) MVC 설정 안에서 다루며, 방법은 Spring 레퍼런스의 정적 리소스(`Static Resources`) 부분에 있다. 필요하면(`If necessary`) `cacheControl(cache -> cache.disable())`로 캐시 제어 헤더 자체를 끌 수도 있지만, 응답 단위로 덮어쓰는 방법을 먼저 검토하기를 권한다.
-- 특정 경로에만 헤더를 다르게 쓰려면 `DelegatingRequestMatcherHeaderWriter`로 요청 매처와 헤더 작성기를 묶는다. 문서는 `/login`에만 X-Frame-Options를 쓰는 예를 든다.
+- **HTML을 주는 곳에 둔다**: CSP와 프레임 제한은 브라우저가 문서(HTML)를 열 때 적용된다. 화면은 프론트 서버가, 데이터는 API가 주는 구조라면 실제로 효과가 나는 곳은 HTML을 내려주는 쪽(웹 서버 설정)이다. API의 JSON 응답에는 기본 헤더로 충분한 경우가 많다.
+- **`<meta>` 태그로 CSP 넣기**: SPA의 `index.html`에 `<meta http-equiv="Content-Security-Policy">`로 넣을 수 있지만, 이 방식에서는 `frame-ancestors`·`report-uri`·`sandbox` 지시어가 무시되고 보고 전용 모드도 쓸 수 없다. 프레임 제한과 위반 보고가 필요하면 응답 헤더로 보낸다.
+- **`frame-ancestors`**: CSP의 `frame-ancestors`는 허용할 출처를 여러 개 적을 수 있어 `X-Frame-Options`보다 세밀하다. 강제 모드 CSP에 이 지시어가 있으면 브라우저는 `X-Frame-Options`를 보지 않는다. 보고 전용 CSP에만 있으면 `X-Frame-Options`가 그대로 적용된다.
+- **경로별 헤더**: Swagger UI(`/swagger-ui/**`)처럼 HTML을 내려주는 일부 경로에만 다른 정책을 주고 싶다면, `DelegatingRequestMatcherHeaderWriter`로 "이 경로면 이 헤더"를 묶어 `addHeaderWriter`에 넣는다.
 
 ## 위험
-- HTTP Public Key Pinning은 서블릿 지원이 남아 있지만 더는 권장되지 않는다.
-- 헤더는 브라우저가 따를 때만 효과가 있으므로, 헤더만으로 보호가 끝났다고 보기보다 실제 클라이언트로 확인하기를 권한다.
+- HSTS에 `preload`를 켜고 브라우저 목록에 등록하면 되돌리기가 어렵고, `includeSubDomains`는 아직 HTTPS가 아닌 하위 도메인을 접속 불가로 만든다.
+- 공개 키 고정(HPKP)은 키를 잘못 고정하면 사이트가 오래 열리지 않는 위험 때문에 주요 브라우저가 지원을 없앴다. Spring Security 7에도 `httpPublicKeyPinning`이 남아 있지만 폐기 예정 표시가 붙어 있고, 보내도 효과가 없다.
+- 리버스 프록시(nginx 등)와 애플리케이션이 같은 헤더를 각각 붙이면 응답에 두 줄이 나간다. CSP가 두 개면 브라우저는 둘 다 적용해 양쪽이 모두 허용하는 것만 통과시키고, `X-Frame-Options`가 `DENY`와 `SAMEORIGIN`처럼 서로 다르면 프레임을 아예 막는다. 한쪽에서 완화한 설정이 효과가 없어지므로 헤더를 붙이는 곳을 한 군데로 정한다.
 
 ## example
 
@@ -89,29 +96,26 @@ Spring Security는 보안 헤더를 "켜진 상태"로 시작하고, 흔한 헤�
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
-import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 @Configuration
-@EnableWebSecurity
-class HeaderConfig {
+class ApiHeaderConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
         http.headers(headers -> headers
-                // 기본 헤더는 그대로 두고, 아래 헤더만 바꾸거나 더한다
-                .frameOptions(frame -> frame.sameOrigin())
-                .httpStrictTransportSecurity(hsts -> hsts
-                        .includeSubDomains(true)
-                        .maxAgeInSeconds(31536000))
-                // CSP는 기본으로 붙지 않는다. 먼저 report-only로 보내 위반만 확인한다
+                // 기본 묶음(캐시 금지·nosniff·HSTS·X-Frame-Options DENY)은 건드리지 않는다
+                // CSP: 보고 전용이라 막지 않고 위반을 브라우저 콘솔에 알리기만 한다 (보고 주소를 적으면 서버로도 받는다)
                 .contentSecurityPolicy(csp -> csp
-                        .policyDirectives("script-src 'self'; object-src 'none'")
+                        .policyDirectives("default-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
                         .reportOnly())
-                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
-                .addHeaderWriter(new StaticHeadersWriter("X-Custom-Security-Header", "header-value")));
+                // 다른 사이트로 나가는 요청에는 출처(도메인)만 알린다
+                .referrerPolicy(referrer -> referrer
+                        .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                // 쓰지 않는 브라우저 기능은 끈다
+                .permissionsPolicyHeader(permissions -> permissions
+                        .policy("camera=(), microphone=(), geolocation=()")));
         return http.build();
     }
 }

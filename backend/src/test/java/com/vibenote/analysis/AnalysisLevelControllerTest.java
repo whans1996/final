@@ -2,7 +2,6 @@ package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -75,6 +74,19 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                         : null);
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_flows WHERE analysis_id = ?", Long.class, analysisId);
+    }
+
+    /**
+     * 이 분석의 수준 전환 작업이 시작되지 않았는지 본다. 앞 테스트가 접수한 비동기 작업이 늦게 같은 목에 닿을 수 있어 anyLong()이 아니라 이 분석의 run
+     * id로만 본다 (#404).
+     */
+    private void verifyNoRunFor(long analysisId) {
+        java.util.List<Long> runIds =
+                jdbc.queryForList(
+                        "SELECT id FROM analysis_level_runs WHERE analysis_id = ?",
+                        Long.class,
+                        analysisId);
+        verify(job, never()).run(org.mockito.ArgumentMatchers.longThat(runIds::contains));
     }
 
     private void insertRun(long analysisId, long userId, String level, String status, int done) {
@@ -502,7 +514,7 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.doneUnits").value(2));
 
         assertThat(analysisUsed(userId)).isEqualTo(before);
-        verify(job, never()).run(anyLong());
+        verifyNoRunFor(id);
     }
 
     // ───────────── AC10 ─────────────
@@ -546,7 +558,7 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
         requestLevel(id, "BEGINNER", userId, null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_015"));
-        verify(job, never()).run(anyLong());
+        verifyNoRunFor(id);
     }
 
     @Test

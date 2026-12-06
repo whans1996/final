@@ -189,6 +189,12 @@ public enum ErrorCode {
     /** 그 카드의 TODO 계획이 이미 있음, 같은 날짜의 계획이 있음, DONE→TODO인데 다른 TODO가 있음 (F-15 AC5·AC6). */
     REVIEW_PLAN_409(HttpStatus.CONFLICT, "이미 복습 계획에 있는 카드입니다."),
 
+    /** 이미 평가한 복습을 다시 평가, 평가로 끝내지 않은 계획을 되돌림, 다음 회차가 이미 평가됨 (WP-7 AC2·AC4). */
+    REVIEW_PLAN_002(HttpStatus.CONFLICT, "이미 평가한 복습입니다. 화면을 새로 고쳐 주세요."),
+
+    /** 날짜가 아직 오지 않은 복습을 평가 (WP-7 PR 리뷰: 미래 회차를 연달아 평가해 간격을 올리는 것을 막는다). */
+    REVIEW_PLAN_003(HttpStatus.CONFLICT, "아직 복습할 날이 아닙니다. 그날 오늘 복습에서 평가해 주세요."),
+
     // ── POST (B F-17·F-18) ──
     /** 없는 글의 상세·수정·삭제 (F-17 AC4·AC11). */
     POST_404(HttpStatus.NOT_FOUND, "게시글을 찾을 수 없습니다."),

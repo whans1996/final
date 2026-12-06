@@ -77,3 +77,76 @@ describe('ReviewPlanAddButton (F-15 AC11)', () => {
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('ReviewPlanAddButton (WP-7 AC11)', () => {
+  const preview = {
+    AGAIN: '2026-12-08',
+    HARD: '2026-12-14',
+    GOOD: '2026-12-21',
+    EASY: '2027-01-06',
+  }
+  const dueItem = {
+    plan: { id: 88, planDate: '2026-12-07', step: 2 },
+    overdue: false,
+    concept: { id: 12, name: 'JWT' },
+    gradePreview: preview,
+    prerequisites: [],
+    myQuestions: [],
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('WP-7 AC11 오늘·밀린 TODO가 있으면 "오늘 복습할 카드예요"와 날짜가 붙은 네 평가 버튼, 오늘 복습 링크를 보인다', async () => {
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [dueItem],
+    })
+    const wrapper = await mountButton()
+    await flushPromises()
+
+    const due = wrapper.find('[data-review-due]')
+    expect(due.text()).toContain('오늘 복습할 카드예요')
+    expect(due.find('[data-grade="GOOD"]').text()).toContain('12월 21일')
+    expect(due.find('[data-action="today-review"]').attributes('href')).toBe('/review')
+    expect(button(wrapper).exists()).toBe(false)
+  })
+
+  it('WP-7 AC11 평가하면 "12월 21일에 다시 볼게요"로 바뀐다', async () => {
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [dueItem],
+    })
+    reviewPlansApi.gradeReviewPlan.mockResolvedValue({
+      plan: { id: 88, status: 'DONE', grade: 'GOOD' },
+      nextPlan: { id: 99, planDate: '2026-12-21' },
+    })
+    const wrapper = await mountButton()
+    await flushPromises()
+
+    await wrapper.find('[data-grade="GOOD"]').trigger('click')
+    await flushPromises()
+
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenCalledWith(88, 'GOOD')
+    expect(wrapper.find('[data-message="review-graded"]').text()).toContain(
+      '12월 21일에 다시 볼게요',
+    )
+    expect(wrapper.find('[data-review-due]').exists()).toBe(false)
+  })
+
+  it('WP-7 AC11 그 카드의 오늘 복습이 없으면 지금처럼 "복습에 추가"다', async () => {
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [{ ...dueItem, concept: { id: 99, name: '다른 카드' } }],
+    })
+    const wrapper = await mountButton()
+    await flushPromises()
+
+    expect(wrapper.find('[data-review-due]').exists()).toBe(false)
+    expect(button(wrapper).text()).toBe('복습에 추가')
+  })
+})

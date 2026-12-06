@@ -50,6 +50,11 @@ public interface ConceptMapper {
     /** 회원이 찜한 PUBLISHED 카드 (id·category만 채운다). concept_wishes는 B(F-12) 테이블이다. */
     List<Concept> findWishedByUser(long userId);
 
+    // ── WP-7 오늘 복습 (A) ──
+
+    /** ids 중 PUBLISHED 카드 전체 컬럼(수준별 요약·본문·예제 포함). ids가 비면 호출하지 않는다. */
+    List<Concept> findPublishedFullByIds(@Param("ids") List<Long> ids);
+
     // ── F-09~13 카드 (B) ──
 
     /**

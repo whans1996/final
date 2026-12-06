@@ -7,85 +7,138 @@ reference: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/uti
 
 ## summary
 
-스트림은 컬렉션 데이터를 filter·map·collect 같은 연산의 연결로 처리하는 방법이다. 반복문 대신 "무엇을 할지"를 선언적으로 쓴다.
+스트림은 컬렉션 같은 소스의 원소를 거르기·바꾸기·정렬·모으기 연산의 사슬로 흘려 보내 결과를 만드는 API다. 반복문 대신 원하는 처리 단계를 순서대로 적고, 실제 계산은 마지막 연산을 부를 때 한 번에 일어난다.
 
 ## body
 
 ## 핵심
-- 생성(`list.stream()`) → 중간 연산(`filter`, `map`, `sorted`) → 최종 연산(`toList`, `collect`, `count`) 순서로 쓴다.
-- 중간 연산은 최종 연산이 호출될 때 실행된다(지연 실행).
-- 스트림은 한 번만 소비할 수 있다.
-
-## 최신 문법
-- Java 16부터 `.toList()`로 바로 리스트를 만든다. 결과는 **수정할 수 없는 리스트**다.
-- 예전 코드의 `.collect(Collectors.toList())`는 수정 가능한 `ArrayList`를 돌려준다. 결과에 `add`하는 코드가 있으면 둘을 바꿔 쓸 때 `UnsupportedOperationException`이 난다.
+- 한 파이프라인은 소스(`list.stream()`), 중간 연산 0개 이상(`filter`·`map`·`sorted`·`limit`), 최종 연산 하나(`toList`·`collect`·`count`·`anyMatch`)로 이루어진다.
+- 중간 연산은 새 스트림을 돌려줄 뿐 바로 실행되지 않는다. 최종 연산이 불릴 때 소스를 한 번 훑으며 모든 단계를 함께 처리한다.
+- 결과는 언제나 새로 만들어진다. 예제에서 60점 미만을 걸러 낸 뒤에도 `results`에는 다섯 건이 그대로 있고, 거른 결과는 새 리스트 `passed`에만 담긴다.
+- 스트림 객체는 일회용이다. 예제의 `lazy`처럼 `findFirst()`까지 부른 스트림에 다른 최종 연산을 또 걸면 예외가 나므로, 다시 셀 일이 있으면 `results.stream()`을 새로 부른다.
 
 ## 주의
-- 스트림 안에서 외부 리스트에 `add`하는 식의 부수 효과는 피한다. 결과는 `toList`·`collect`로 만든다.
-- 단순한 반복은 for문이 더 읽기 쉬울 때도 있다.
+- 결과 목록은 스트림이 직접 만들게 한다. 바깥에 빈 `ArrayList`를 두고 `forEach`로 채우는 코드는 나중에 병렬 스트림으로 바꾸면 쉽게 깨진다. `toList()`나 `collect(...)`로 받는 편이 좋다.
+- `stream.toList()`(Java 16+)는 수정할 수 없는 리스트를 돌려준다. 결과에 원소를 더해야 하는 코드라면 `Collectors.toCollection(ArrayList::new)`로 모은다.
 
 ## summary-beginner
 
-스트림은 데이터를 컨베이어 벨트에 올려 "거르기, 바꾸기, 모으기" 작업대를 차례로 지나가게 하는 방법이에요. 반복문을 직접 쓰지 않고 무엇을 할지만 이어 적어요.
+스트림은 컨베이어 벨트 위에 물건을 올려 "고르기", "포장하기", "상자에 모으기" 작업대를 차례로 지나가게 하는 방법이에요. 반복문을 직접 짜지 않고 어떤 작업을 할지만 순서대로 적어요.
 
 ## summary-junior
 
-스트림 파이프라인은 소스, 0개 이상의 중간 연산(`filter`·`map`·`sorted`), 하나의 최종 연산(`forEach`·`reduce`·`collect`·`toList`)으로 이뤄진다. 중간 연산은 항상 지연되어 최종 연산이 실행될 때 소스를 순회한다.
+`results.stream().filter(...).sorted(...).map(...).toList()`처럼 소스 → 중간 연산 → 최종 연산 순으로 잇는다. 그룹별 집계는 `Collectors.groupingBy`와 하위 컬렉터, 합계는 `mapToInt(...).sum()`, 존재 확인은 `anyMatch`를 쓴다. 중간 연산은 최종 연산 전까지 실행되지 않는다.
 
 ## summary-senior
 
-스트림은 연산을 지연시키고 한 번의 순회로 합쳐 최적화와 병렬화를 쉽게 한다. 대신 실행 중 소스를 건드리지 않아야 하고, 동작 매개변수의 부수 효과는 실행 순서나 실행 여부가 보장되지 않는다.
+스트림은 연산을 지연시켜 한 번의 순회로 합치고 필요한 만큼만 계산하게 한다. 그 대신 람다가 언제, 몇 번, 어느 스레드에서 실행될지는 보장되지 않으므로, 부수 효과 없는 함수와 리덕션으로 결과를 만드는 규율을 지켜야 한다.
 
 ## body-beginner
 
-공장의 컨베이어 벨트를 떠올려 보세요. 상자가 벨트를 타고 "빨간 상자만 남기기", "무게 재기", "합계 내기" 작업대를 차례로 지나가요. 스트림도 리스트 같은 데이터를 벨트에 올리고 `filter`(거르기), `map`(바꾸기), `sum`이나 `toList`(모으기)를 이어 붙여 결과를 만들어요. 원래 리스트는 그대로 두고 새 결과만 만들어요. 그래서 "무엇을 할지"가 코드에 순서대로 드러나 읽기 쉬워요.
+과일 포장 공장의 컨베이어 벨트를 떠올려 보세요. 사과가 벨트를 타고 "흠집 난 것 골라내기" → "크기순으로 줄 세우기" → "이름표 붙이기" → "상자에 담기" 작업대를 차례로 지나가요. 스트림도 목록을 벨트에 올리고 작업대를 이어 붙여 결과를 만들어요.
+
+예제는 퀴즈 결과 목록으로 이런 작업을 해요.
+- `filter`: 60점 이상만 남겨요.
+- `sorted`: 점수가 높은 순으로 줄 세워요.
+- `map`: "민지:90" 같은 글자로 바꿔요.
+- `toList`: 결과를 목록 상자에 담아요.
+
+재미있는 점은 마지막 "상자에 담기"를 하기 전까지 벨트가 움직이지 않는다는 거예요. 예제의 `lazy` 부분을 보면 "아직 아무것도 검사하지 않음"이 먼저 나와요. `findFirst`를 부르는 순간에야 검사가 시작되고, 80점 넘는 첫 결과를 찾자마자 멈춰요.
 
 ## 용어
-- 소스: 벨트에 올릴 데이터가 나오는 곳이에요. 컬렉션, 배열 등이 있어요.
-- 중간 연산: `filter`, `map`처럼 새 스트림을 돌려주는 작업대예요.
-- 최종 연산: `sum`, `toList`, `forEach`처럼 결과를 내고 벨트를 멈추는 마지막 작업대예요.
-- 지연(lazy): 최종 연산을 부르기 전까지는 실제로 아무 일도 하지 않는다는 뜻이에요.
+- **소스**: 벨트에 올릴 원소가 나오는 곳이에요. 리스트, 배열 등이 있어요.
+- **중간 연산**: `filter`, `map`처럼 다음 작업대로 넘겨주는 작업이에요.
+- **최종 연산**: `toList`, `count`처럼 결과를 내고 벨트를 끝내는 작업이에요.
+- **지연 실행**: 최종 연산을 부르기 전까지 실제로 아무 일도 하지 않는 성질이에요.
+- **람다**: `r -> r.score() >= 60`처럼 화살표로 쓰는 짧은 함수예요.
+- **record**: 값을 담는 클래스를 짧게 만드는 문법이에요. 예제의 `QuizResult`예요.
 
 ## 언제 보게 되나
-- AI가 만든 코드에서 DB 조회 결과 목록을 응답 DTO 목록으로 바꿀 때 `list.stream().map(...).toList()` 모양을 거의 항상 보게 돼요.
-- 그룹별 합계를 낼 때 `Collectors.groupingBy`도 자주 나와요.
+- DB에서 읽은 목록을 화면용 응답 목록으로 바꿀 때 `list.stream().map(...).toList()` 모양으로 만나요.
+- 카테고리별 개수나 평균을 구하는 통계 코드에서 `Collectors.groupingBy`를 볼 수 있어요.
 
 ## body-junior
 
-## 핵심
-- 스트림 연산은 소스를 바꾸지 않는다. 컬렉션에서 얻은 스트림을 `filter`하면 원본에서 원소를 지우는 게 아니라 걸러진 새 스트림이 생긴다.
-- 중간 연산은 상태 없는 연산(`filter`, `map`)과 상태 있는 연산(`distinct`, `sorted`)으로 나뉜다. 상태 있는 연산은 결과를 내기 전에 입력 전체를 봐야 할 수 있다.
-- 리덕션은 `reduce`·`collect`의 일반형과 `sum`·`max`·`count` 같은 특화형이 있다. `Collectors.toList()`, `Collectors.groupingBy(...)`처럼 미리 정의된 Collector를 `collect`에 넘긴다.
+## 예제로 보는 연산
+1. `passed`: `filter` → `sorted` → `map` → `toList`. `sorted`는 비교 함수를 받아 점수 내림차순으로 정렬한다.
+2. `avgByCategory`: `groupingBy(분류 함수, 맵 만들기, 하위 컬렉터)`. 분류 기준은 `category`, 맵은 키 순서를 위해 `TreeMap::new`, 각 그룹 값은 `averagingInt`로 계산한 평균이다.
+3. `total`: `mapToInt`로 `IntStream`을 만들어 `sum()`한다. 박싱 없이 기본형으로 더한다.
+4. `anyFail`: 조건에 맞는 원소를 하나 찾으면 나머지를 보지 않고 끝난다. `findFirst`·`limit`·`allMatch`도 이렇게 일찍 멈출 수 있다.
+5. `lazy`: 중간 연산만 붙인 스트림이라 출력이 없다. `findFirst()`가 불리자 첫 원소부터 검사해 "민지"(90점)에서 멈춘다.
+6. 같은 `lazy`로 `count()`를 부르면 이미 쓴 스트림이라 `IllegalStateException`이 난다.
 
-## 순서
-1. `filter`를 호출하면 실제로 거르지 않고, 순회될 때 조건에 맞는 원소만 내보낼 새 스트림만 만든다.
-2. 최종 연산이 실행되어야 비로소 소스 순회가 시작된다.
-3. 이때 `filter`·`map`·`sum`이 한 번의 순회로 합쳐져 중간 상태를 최소로 둔다.
-- 이 순서 덕분에 "1000자 넘는 첫 문자열 찾기"처럼 필요한 만큼만 보고 멈출 수 있다.
+## 중간 연산의 두 종류
+- 상태 없는 연산(`filter`, `map`)은 원소 하나만 보고 처리한다.
+- 상태 있는 연산(`sorted`, `distinct`)은 다른 원소를 알아야 하므로, 결과를 내기 전에 입력 전체를 모을 수 있다. 무한 스트림에 `sorted`를 걸면 끝나지 않는다.
 
 ## 주의
-- 파이프라인 실행 중에는 소스를 수정하지 않는다. 동시 컬렉션처럼 동시 수정을 위해 설계된 소스만 예외다.
-- `forEach(s -> results.add(s))`처럼 바깥 리스트에 담는 부수 효과 대신 `.toList()`로 결과를 만든다.
-- 동작 매개변수의 부수 효과는 결과에 영향이 없으면 최적화로 생략될 수 있다. `forEach`·`forEachOrdered`만 예외다.
+- 람다 안에서 `results.add(...)`처럼 지금 흘려 보내는 원본 목록을 건드리지 않는다. `ArrayList` 같은 일반 컬렉션이라면 `ConcurrentModificationException`이 나거나 결과가 틀어질 수 있다.
+- 람다 안에서 checked 예외를 던지는 메서드를 부르기 어렵다. 이런 처리가 많다면 for문이 더 단순할 수 있다.
 
 ## body-senior
 
-스트림 API의 설계는 "지연을 추구한다"는 데서 출발한다. 중간 연산을 미루면 여러 연산을 한 번의 순회로 합치고, 필요한 원소만 보고 멈출 수 있다. 입력이 무한한 스트림에서는 이 성질이 필수다. 대가는 실행 시점이 코드 위치와 다르다는 점이다. 스트림을 만든 뒤 최종 연산 전에 소스 리스트에 원소를 추가하면, JDK 컬렉션의 스트림은 그 원소까지 포함해 처리한다.
+## 지연과 융합
+스트림 설계의 출발점은 "할 일을 미리 적어 두고 마지막에 한꺼번에 실행한다"는 것이다. 중간 연산을 미루면 `filter`·`map`을 원소마다 한 번의 순회로 합칠 수 있고, `findFirst`처럼 답이 나오면 바로 멈출 수 있다. 무한 스트림이나 아주 큰 소스를 다룰 수 있는 것도 이 덕분이다. 대가는 실행 시점이 코드 위치와 다르다는 점이다. 예외가 나면 스택 트레이스에 람다 줄과 최종 연산을 부른 줄 사이로 스트림 내부 프레임이 여러 겹 끼어, 반복문보다 따라가기 어렵다.
 
-병렬 실행도 같은 설계에서 나온다. `ArrayList`처럼 스레드 안전하지 않은 소스도 실행 중 간섭만 없으면 병렬 집계를 할 수 있다. 다만 상태 있는 연산이 섞인 파이프라인은 병렬에서 여러 번 순회하거나 많은 데이터를 버퍼링해야 할 수 있고, `limit()`처럼 만남 순서에 묶인 연산은 병렬의 이점을 깎는다. 순서가 중요하지 않다면 `unordered()`로 제약을 풀거나, 순서와 무관한 `groupingByConcurrent` 같은 동시 리덕션을 고를 수 있다. 동시 리덕션은 결과가 쌓이는 순서가 비결정적이라는 단점이 있다.
+## 부수 효과와 실행 보장
+스트림은 람다가 각 원소에 정확히 몇 번, 어떤 순서로 실행될지 약속하지 않는다. 결과에 영향이 없다고 판단되면 일부 단계를 건너뛸 수도 있다. 예를 들어 크기를 소스에서 바로 알 수 있으면 `count()`가 앞의 `map`을 실행하지 않을 수 있다. 그래서 `peek`이나 `map` 안에 로그 쓰기, 카운터 증가 같은 부수 효과를 두고 그것에 기대면 안 된다. 결과는 `collect`·`reduce`·`toList` 같은 리덕션으로 만들기를 권한다.
 
-가장 흔한 위험은 부수 효과다. 병렬 스트림에서 매퍼가 어느 순서로, 어느 스레드에서 실행될지는 보장되지 않는다. 결과가 소스의 순서를 지키더라도 마찬가지다. 공유 `Set`에 기록하며 판단하는 람다처럼 상태를 가진 동작 매개변수는 실행마다 결과가 달라질 수 있으니 피한다. 결과는 부수 효과가 아니라 `collect`나 `toList` 같은 리덕션으로 만든다.
+## 병렬 스트림
+`parallelStream()`은 소스를 나눠 여러 스레드에서 처리한다. 원소 수가 많고 원소당 계산이 무거우며 연산이 상태 없고 결합 법칙을 지킬 때 이득이 있다. `sorted`·`limit`처럼 만남 순서에 묶인 연산이 끼면 이득이 줄어든다. 병렬 스트림은 기본적으로 JVM 공용 `ForkJoinPool`을 쓰므로, 블로킹 I/O를 병렬 스트림에 넣으면 다른 병렬 작업까지 느려질 수 있다.
+
+## 반복문을 고를 때
+인덱스가 필요한 처리, 여러 변수를 함께 갱신하는 누적 계산, checked 예외가 섞인 I/O는 for문이 더 읽기 쉽다. 스트림은 "변환과 집계"가 중심일 때 가장 잘 읽힌다.
 
 ## example
 
 ```java
-List<String> names = concepts.stream()
-        .filter(c -> c.status() == Status.PUBLISHED)
-        .map(Concept::name)
-        .toList();                                   // Java 16+, 불변 리스트
-```
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
-```java
-Map<String, Long> countByCategory = concepts.stream()
-        .collect(Collectors.groupingBy(Concept::category, Collectors.counting()));
+record QuizResult(String member, String category, int score) { }
+
+class StreamDemo {
+    public static void main(String[] args) {
+        List<QuizResult> results = List.of(
+                new QuizResult("민지", "java", 90),
+                new QuizResult("준호", "spring", 55),
+                new QuizResult("민지", "spring", 70),
+                new QuizResult("서연", "java", 40),
+                new QuizResult("준호", "java", 85));
+
+        // 소스 → 중간 연산 → 최종 연산
+        List<String> passed = results.stream()
+                .filter(r -> r.score() >= 60)
+                .sorted((a, b) -> Integer.compare(b.score(), a.score()))
+                .map(r -> r.member() + ":" + r.score())
+                .toList();                                        // 수정 불가 리스트
+        System.out.println(passed);                               // [민지:90, 준호:85, 민지:70]
+
+        Map<String, Double> avgByCategory = results.stream()
+                .collect(Collectors.groupingBy(QuizResult::category, TreeMap::new,
+                        Collectors.averagingInt(QuizResult::score)));
+        System.out.println(avgByCategory);                        // {java=71.66..., spring=62.5}
+
+        int total = results.stream().mapToInt(QuizResult::score).sum();   // 기본형 스트림
+        boolean anyFail = results.stream().anyMatch(r -> r.score() < 50); // 찾으면 바로 멈춘다
+        System.out.println(total + " " + anyFail);                // 340 true
+
+        // 지연 실행: 최종 연산 전에는 filter가 한 번도 돌지 않는다
+        Stream<QuizResult> lazy = results.stream().filter(r -> {
+            System.out.println("검사 " + r.member());
+            return r.score() >= 80;
+        });
+        System.out.println("아직 아무것도 검사하지 않음");
+        System.out.println(lazy.findFirst().orElseThrow().member()); // 검사 민지 → 민지
+
+        try {
+            lazy.count();                                         // 이미 쓴 스트림
+        } catch (IllegalStateException e) {
+            System.out.println("스트림은 한 번만 쓸 수 있다");
+        }
+    }
+}
 ```

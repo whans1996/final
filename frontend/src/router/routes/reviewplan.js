@@ -1,5 +1,16 @@
-// 복습 계획 (A F-15)
+// 복습 계획 (A F-15), 오늘 복습 (A WP-7)
 export default [
+  {
+    // WP-7 AC10 오늘 복습: 한 장씩 보고 4버튼으로 평가
+    path: '/review',
+    name: 'today-review',
+    component: () => import('@/views/reviewplan/TodayReviewView.vue'),
+    meta: {
+      title: '오늘 복습',
+      requiresAuth: true,
+      nav: { label: '오늘 복습', order: 29, show: 'user', group: 'learn', icon: 'CalendarCheck' },
+    },
+  },
   {
     // SC-11 복습 계획
     path: '/review-plans',
