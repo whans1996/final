@@ -5,6 +5,7 @@ import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { hotkeyHelpOpen } from '@/composables/useShellDialogs'
 import { MAX_ZIP_MB, REPO_HOSTS, STRUCTURE_STACKS } from '@/utils/supportedStacks'
+import { TERMS_SECTIONS } from '@/content/terms'
 import { mountAt } from '@/views/__tests__/viewTestUtils'
 
 const login = () =>
@@ -63,11 +64,24 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
     expect(text).toContain(`${MAX_ZIP_MB}MB`)
   })
 
-  it('AC19 "내 코드는 어디로 가나요?"는 이용 안내(/terms)로 잇는다', async () => {
+  it('AC19 "내 코드는 어디로 가나요?"는 이용 안내(WP-3 고지)의 외부 전송 문장을 그대로 쓰고 /terms로 잇는다', async () => {
     const { wrapper } = await mountHelp()
     await wrapper.find('[data-faq="code"] button').trigger('click')
 
+    const text = wrapper.find('[data-faq="code"]').text()
+    TERMS_SECTIONS.find((sec) => sec.id === 'transfer').items.forEach((item) =>
+      expect(text).toContain(item),
+    )
     expect(wrapper.find('[data-faq="code"] a[href="/terms"]').exists()).toBe(true)
+  })
+
+  it('AC19 "공개 분석은 누가 보나요?"는 비공개로 바꿔도 팀 공유·비밀 링크는 따로 풀어야 한다고 알린다 (PR 리뷰)', async () => {
+    const { wrapper } = await mountHelp()
+    await wrapper.find('[data-faq="public"] button').trigger('click')
+
+    const text = wrapper.find('[data-faq="public"]').text()
+    expect(text).not.toContain('남에게서 사라져요')
+    expect(text).toContain('팀 공유와 비밀 링크는 각각 해제해야')
   })
 
   it('AC19 "단축키 보기"를 누르면 단축키 도움말이 열린다', async () => {

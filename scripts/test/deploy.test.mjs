@@ -377,3 +377,26 @@ test('WP12b AC30 봇 경로: 공개 분석·프로필은 각 OG, 그 밖 화면�
   // SPA 블록보다 앞에 있다 (일반 브라우저는 아래 SPA로 간다)
   assert.ok(caddy.indexOf('handle @ogSite') < caddy.lastIndexOf('\thandle {'));
 });
+
+test('WP12b AC30 봇이 받아 가는 대표 이미지·파비콘 같은 정적 파일(확장자 있음)은 OG HTML로 바꾸지 않는다 (PR 리뷰)', () => {
+  const caddy = read('deploy/Caddyfile');
+  const site = caddyBlock(caddy, '@ogSite');
+  const m = site.match(/not path_regexp (?:\w+ )?(\S+)\s*$/m);
+  const exts = [...site.matchAll(/not path_regexp (?:\w+ )?(\S+)/g)].map((x) => new RegExp(x[1]));
+  assert.ok(m, '@ogSite에 not path_regexp가 있어야 한다');
+  for (const path of ['/og-image.png', '/favicon.ico', '/robots.txt', '/fonts/a.woff2']) {
+    assert.ok(exts.some((re) => re.test(path)), `${path}는 봇이어도 그대로 파일이어야 한다`);
+  }
+  for (const path of ['/', '/concepts', '/concepts/12', '/community/3', '/help']) {
+    assert.ok(!exts.some((re) => re.test(path)), `${path}는 봇이면 사이트 기본 OG`);
+  }
+});
+
+test('WP12b AC30 같은 주소가 User-Agent에 따라 OG·SPA로 갈리므로 Vary: User-Agent를 단다 (PR 리뷰)', () => {
+  const caddy = read('deploy/Caddyfile');
+  for (const head of ['handle @ogAnalysis', 'handle @ogUser', 'handle @ogSite']) {
+    assert.match(caddyBlock(caddy, head), /header Vary User-Agent/, `${head}에 Vary`);
+  }
+  const spa = caddy.slice(caddy.lastIndexOf('\thandle {'));
+  assert.match(spa, /header Vary User-Agent/, 'SPA handle에 Vary');
+});

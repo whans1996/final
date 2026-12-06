@@ -61,6 +61,8 @@ http://:2080 {
 		path_regexp analysis ^/analyses/(\d+)$
 	}
 	handle @ogAnalysis {
+		# 같은 주소가 User-Agent에 따라 OG·SPA로 갈린다 (공유 캐시가 섞지 않게)
+		header Vary User-Agent
 		rewrite * /api/og/analyses/{re.analysis.1}
 		reverse_proxy backend:8080
 	}
@@ -70,6 +72,8 @@ http://:2080 {
 		path_regexp user ^/users/(\d+)$
 	}
 	handle @ogUser {
+		# 같은 주소가 User-Agent에 따라 OG·SPA로 갈린다 (공유 캐시가 섞지 않게)
+		header Vary User-Agent
 		rewrite * /api/og/users/{re.user.1}
 		reverse_proxy backend:8080
 	}
@@ -78,8 +82,12 @@ http://:2080 {
 		header_regexp bot User-Agent (?i)(facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|kakaotalk-scrap|LinkedInBot|TelegramBot|WhatsApp|Mattermost|Yeti|Googlebot|bingbot)
 		not path /api/* /assets/* /uploads/* /actuator*
 		not path_regexp ^/(analyses|users)/\d+$
+		# 확장자가 있는 정적 파일(og-image.png·favicon.ico 등)은 봇이 og:image로 같은 UA로 받아 가므로 그대로 둔다 (PR 리뷰)
+		not path_regexp static \.[A-Za-z0-9]+$
 	}
 	handle @ogSite {
+		# 같은 주소가 User-Agent에 따라 OG·SPA로 갈린다 (공유 캐시가 섞지 않게)
+		header Vary User-Agent
 		rewrite * /api/og/site
 		reverse_proxy backend:8080
 	}
@@ -99,6 +107,7 @@ http://:2080 {
 	handle {
 		root * /srv
 		header Cache-Control "no-cache"
+		header Vary User-Agent
 		try_files {path} /index.html
 		file_server
 	}
