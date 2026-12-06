@@ -16,10 +16,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmBudget;
+import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
+import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
 import java.time.LocalDateTime;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpHeaders;
@@ -187,5 +190,57 @@ class RecommendationLimitApiTest extends RecommendationTestSupport {
                                 Integer.class,
                                 me))
                 .isZero();
+    }
+
+    private int callRows(long userId, boolean succeeded) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM recommendation_llm_calls WHERE user_id = ? AND succeeded = ?",
+                Integer.class,
+                userId,
+                succeeded);
+    }
+
+    @Test
+    void AC4_상한_직전_마지막_호출이_실제로_실패하면_그_뒤_상한이_차도_실패_1회로_센다_Codex() throws Exception {
+        long me = createUser("wp4ac4last", "JUNIOR");
+        insertConcept("P", "java", "JUNIOR");
+        failRecommend();
+        // 접수·실행 전 확인까지는 열려 있고, 실패한 호출이 기록된 뒤에는 상한이 찼다
+        Thread requestThread = Thread.currentThread();
+        AtomicInteger background = new AtomicInteger();
+        doAnswer(
+                        inv ->
+                                Thread.currentThread() == requestThread
+                                        || background.getAndIncrement() == 0)
+                .when(llmBudget)
+                .available();
+
+        recommend(me).andExpect(status().isOk());
+
+        assertThat(recommendCalls()).isEqualTo(1);
+        assertThat(callRows(me, false)).isEqualTo(1);
+    }
+
+    @Test
+    void AC4_첫_응답이_형식_오류이고_재시도가_비용_가드에_막혀도_이미_한_호출은_1회로_센다_Codex() throws Exception {
+        long me = createUser("wp4ac4retry", "JUNIOR");
+        insertConcept("P", "java", "JUNIOR");
+        doReturn(new LlmResponse("형식이 아닌 답", "mock", 1, 1))
+                .doThrow(new LlmBudgetExceededException())
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.RECOMMEND));
+        // 첫 호출 뒤 다른 요청이 전체 상한을 채워 재시도는 비용 가드가 막았다
+        Thread requestThread = Thread.currentThread();
+        AtomicInteger background = new AtomicInteger();
+        doAnswer(
+                        inv ->
+                                Thread.currentThread() == requestThread
+                                        || background.getAndIncrement() == 0)
+                .when(llmBudget)
+                .available();
+
+        recommend(me).andExpect(status().isOk());
+
+        assertThat(callRows(me, false)).isEqualTo(1);
     }
 }

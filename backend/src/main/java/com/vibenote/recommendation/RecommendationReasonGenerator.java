@@ -4,14 +4,16 @@ import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.PromptTemplates;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
-import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmBudget;
+import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
+import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,9 +70,24 @@ class RecommendationReasonGenerator {
                         level,
                         Map.of("cards", RecommendationPrompts.cards(asked, level)));
         LlmRequest request = new LlmRequest(LlmStage.RECOMMEND, level, prompt, userId, null);
+        // 공급자까지 간 호출 수 (형식 오류 재시도 포함). 비용 가드가 막은 시도는 세지 않는다 (AC3·AC4, Codex 리뷰)
+        AtomicInteger reached = new AtomicInteger();
+        LlmClient counted =
+                r -> {
+                    try {
+                        LlmResponse response = llm.complete(r);
+                        reached.incrementAndGet();
+                        return response;
+                    } catch (LlmBudgetExceededException e) {
+                        throw e;
+                    } catch (RuntimeException e) {
+                        reached.incrementAndGet();
+                        throw e;
+                    }
+                };
         try {
             return LlmJsonCall.call(
-                            llm, request, root -> RecommendationResponseParser.parse(root, ids))
+                            counted, request, root -> RecommendationResponseParser.parse(root, ids))
                     .map(reasons -> new Generated(reasons, true, true))
                     .orElseGet(
                             () -> {
@@ -78,8 +95,8 @@ class RecommendationReasonGenerator {
                                 return new Generated(Map.of(), false, true);
                             });
         } catch (BusinessException e) {
-            // 비용 가드(GuardedLlmClient)도 공급자를 부르지 않고 LLM_503을 던진다: 그 사이 상한이 찼으면 호출로 세지 않는다
-            if (e.getErrorCode() == ErrorCode.LLM_503 && !budget.available()) {
+            if (reached.get() == 0) {
+                // 한 번도 공급자까지 가지 않았다 (비용 가드가 첫 시도부터 막음): 호출로 세지 않는다
                 log.info("회원 {} 추천 이유: 비용 가드로 막혀 규칙 문장 사용", userId);
                 return Generated.blocked();
             }
