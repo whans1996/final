@@ -1,25 +1,28 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 22:47 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 22:51 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-408-social-ui-races
 
 ## 현재 기능
 
-**WP-13b 소셜·설정** · spec `docs/specs/WP-13b-social-settings.md` **DONE (PR #407)** · 브랜치 `feature/WP-13b-social-settings`
+**#408 WP-13b 화면 응답 경쟁·목록 갱신 4건** · 브랜치 `feature/issue-408-social-ui-races` (develop 3965c2c 이후, PR #407 머지 12/06 22:49 KST) · spec 없음 (follow-up 이슈, `docs/conventions.md` 7절) · FE만, API 변경 없음
 
 ## 진행
-- ✅ AC1~AC26 구현 · verifier·contract-checker 통과 · reviewer 반드시 1건 반영 · 화면 점검·스크린샷
-- ✅ **PR #407** CI 초록 · **Codex ✅ e257f02** (재리뷰 2회, P2 1건 이 PR에서 수정, 4건 → #408)
-- ✅ 완료 표시: spec DONE, 로드맵·04 WBS·05 간트 WP-13b 12/06~12/06, 기획서 7.8절 38, 결정로그 12-06 행
+- ✅ WP-13b PR #407 머지 (12/06, 로드맵 날짜와 같아 재조정 없음) · #394·#369·#401·#402 닫힘 확인
+- ⬜ #408 아직 시작 안 함
 
 ## 바로 다음 할 일
-1. 사람이 GitHub에서 PR #407 머지. **WP-4 #406(V41)을 먼저 머지 권장**. #406이 뒤에 머지되면 상관없고, #407 머지 전에 #406이 들어왔으면 `git merge origin/develop` → push → CI 초록 확인
-2. 머지 뒤 `/pickup`: #394·#369·#401·#402가 close-issues 워크플로로 닫혔는지 확인, 다음 B 항목 EV-3(12/15~)·#408·#382
+지적마다 실패하는 테스트 먼저 → 고치기 (Opus/high 세션)
+1. `frontend/src/components/settings/NotificationSettingsSection.vue`: 종류별 요청 중 상태를 두고, 응답(전체 목록) 반영 때 요청 중인 다른 종류는 화면 값 유지. 테스트 `__tests__/NotificationSettingsSection.spec.js`에 "A·B 연달아 바꾸고 A 응답이 먼저 오면 B 스위치 유지"
+2. `frontend/src/views/admin/AdminCommunityReportsView.vue`: 처리 성공 뒤 행 빼기 대신 `load()`로 현재 쪽 다시 받기 (빈 쪽이면 마지막 쪽)
+3. `frontend/src/components/community/PostComments.vue`: 답글 요청마다 대상 id 기억, 응답 때 지금 대상과 같을 때만 창·초안 닫기
+4. `frontend/src/views/community/PostDetailView.vue`: `route.hash` 변경을 watch해 `PostComments`에 다시 받기·스크롤 알림 (해시 처리 1회 제한 풀기)
+5. `node scripts/verify.mjs fe` → PR (`Closes #408`), 다음 #382 (U-1b 구조 탭 그래프)
 
 ## 막힌 점 / 결정 필요
-- 없음 (8080 옛 BE 재시작은 사람 몫, kill이 권한에 막힘)
+- 없음
 
 ## 주의
 - push: `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())") git push`
 - 레인 `final-v1` 작업 트리 detached로 남음 (사람 확인 대기)
-- EV-3: NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다
+- 다음 로드맵 항목 EV-3은 12/15~ (원격 `feature/EV-3-v3-eval` 이어 감, 새 GMS 키 필요). NOW·작업로그·PR·커밋에 eval 라벨 내용을 적지 않는다
