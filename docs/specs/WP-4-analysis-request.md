@@ -335,12 +335,12 @@ app:
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-4-analysis-request` (레인 `wp4`, BE :8081·FE :5174)
-- [ ] PR① Flyway V41 (번호 재확인)
-- [ ] PR① AC1~AC15 실패 테스트(red) → BE 구현(green)
-- [ ] PR① AC5·AC8·AC10~AC13·AC16·AC17 FE
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 8절 Tag `샘플 체험`
+- [x] PR① Flyway V41 (번호 재확인)
+- [x] PR① AC1~AC15 실패 테스트(red) → BE 구현(green)
+- [x] PR① AC5·AC8·AC10~AC13·AC16·AC17 FE
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 8절 Tag `샘플 체험`
 - [ ] contract-checker, ui-verifier(데스크톱·모바일), reviewer
-- [ ] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
+- [x] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
 - [ ] PR① CI 초록·머지 (`Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
 - [ ] PR② Flyway (PR① 다음 번호), AC18~AC26 (D3는 12/14 전에 못 하면 빼고 결정로그에 남김)
 - [ ] PR② CI 초록·머지 (`Closes #357`), 상태 DONE
