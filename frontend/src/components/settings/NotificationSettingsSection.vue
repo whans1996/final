@@ -1,0 +1,100 @@
+<script setup>
+// 설정 화면 "알림" 절 (WP-13b AC5, API는 WP-3 AC27·AC28). 스위치는 바로 반영하고 요청하며, 응답의 전체 목록으로 다시 그린다.
+// 실패하면 그 스위치만 되돌린다. 종류 라벨은 B가 정한다. A 종류(NT-2)는 A가 종류를 더하는 PR에서 여기 한 줄 (그전에는 "기타 알림").
+// 알림 종 드롭다운의 "알림 설정" 링크가 #notifications로 온다 (AC16).
+import { onMounted, ref } from 'vue'
+import RowList from '@/components/common/RowList.vue'
+import { fetchNotificationSettings, updateNotificationSetting } from '@/api/users'
+import { errorMessage } from '@/api/http'
+
+const LABELS = {
+  COMMENT: '내 글에 댓글',
+  REPLY: '내 댓글에 답글',
+  FOLLOW: '새 팔로워',
+  CHALLENGE_COMPLETE: '챌린지 달성',
+}
+const labelOf = (type) => LABELS[type] ?? '기타 알림'
+
+const settings = ref([])
+const loading = ref(true)
+const loadError = ref('')
+const saveError = ref('')
+const pendingTypes = ref(new Set())
+
+async function load() {
+  loading.value = true
+  loadError.value = ''
+  try {
+    settings.value = (await fetchNotificationSettings()).settings
+  } catch (e) {
+    loadError.value = errorMessage(e)
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(load)
+
+function setEnabled(type, enabled) {
+  settings.value = settings.value.map((s) => (s.type === type ? { ...s, enabled } : s))
+}
+
+function setPending(type, on) {
+  const next = new Set(pendingTypes.value)
+  if (on) next.add(type)
+  else next.delete(type)
+  pendingTypes.value = next
+}
+
+async function onToggle(type, enabled) {
+  if (pendingTypes.value.has(type)) return
+  saveError.value = ''
+  setEnabled(type, enabled)
+  setPending(type, true)
+  try {
+    settings.value = (await updateNotificationSetting(type, enabled)).settings
+  } catch (e) {
+    setEnabled(type, !enabled)
+    saveError.value = `${labelOf(type)} 설정을 바꾸지 못했어요. ${errorMessage(e)}`
+  } finally {
+    setPending(type, false)
+  }
+}
+</script>
+
+<template>
+  <section
+    id="notifications"
+    class="flex scroll-mt-20 flex-col gap-4 rounded-sm border border-border bg-surface p-6"
+    data-section="notifications"
+    aria-labelledby="settings-notifications-title"
+  >
+    <h2 id="settings-notifications-title" class="m-0 text-lg">알림</h2>
+    <p class="m-0 text-text-muted">
+      끈 종류의 알림은 그 뒤로 오지 않아요. 다시 켜면 그때부터 와요.
+    </p>
+    <p v-if="saveError" class="m-0 text-danger" role="alert" data-error="notification-setting">
+      {{ saveError }}
+    </p>
+    <RowList :loading="loading" :error="loadError" @retry="load">
+      <li
+        v-for="setting in settings"
+        :key="setting.type"
+        class="flex items-center justify-between gap-3 border-t border-border py-3 first:border-t-0"
+        :data-setting="setting.type"
+      >
+        <label :for="`notification-setting-${setting.type}`">{{ labelOf(setting.type) }}</label>
+        <input
+          :id="`notification-setting-${setting.type}`"
+          type="checkbox"
+          role="switch"
+          class="size-5 accent-primary"
+          :checked="setting.enabled"
+          :aria-checked="setting.enabled ? 'true' : 'false'"
+          :disabled="pendingTypes.has(setting.type)"
+          @change="onToggle(setting.type, $event.target.checked)"
+        />
+      </li>
+    </RowList>
+  </section>
+</template>
