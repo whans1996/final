@@ -96,6 +96,12 @@ describe('AdminCommunityReportsView (WP-13b AC26)', () => {
   it('AC26 "무시"는 확인 뒤 신고를 지우고 행을 뺀다', async () => {
     reportsApi.dismissCommunityReport.mockResolvedValue()
     const { wrapper } = await mountView()
+    reportsApi.fetchCommunityReports.mockResolvedValue({
+      items: [ROWS[0]],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
 
     await rows(wrapper)[1].find('[data-action="dismiss-report"]').trigger('click')
     await flushPromises()
@@ -106,9 +112,40 @@ describe('AdminCommunityReportsView (WP-13b AC26)', () => {
     expect(rows(wrapper)).toHaveLength(1)
   })
 
+  it('AC26 #408 처리하면 현재 쪽을 서버에서 다시 받아 다음 쪽 행이 당겨 온다', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ ...ROWS[1], targetId: 200 + i }))
+    const pulled = { ...ROWS[1], targetId: 300 }
+    reportsApi.fetchCommunityReports
+      .mockResolvedValueOnce({ items: many, page: 1, size: 20, total: 21 })
+      .mockResolvedValueOnce({
+        items: [...many.slice(1), pulled],
+        page: 1,
+        size: 20,
+        total: 20,
+      })
+    reportsApi.dismissCommunityReport.mockResolvedValue()
+    const { wrapper } = await mountView()
+
+    await rows(wrapper)[0].find('[data-action="dismiss-report"]').trigger('click')
+    await flushPromises()
+    dialogButton('무시').click()
+    await flushPromises()
+
+    expect(reportsApi.fetchCommunityReports).toHaveBeenLastCalledWith({ page: 1, size: 20 })
+    expect(rows(wrapper)).toHaveLength(20)
+    expect(wrapper.find('[data-report-target="POST-300"]').exists()).toBe(true)
+    expect(wrapper.find('[data-report-target="POST-200"]').exists()).toBe(false)
+  })
+
   it('AC26 "삭제"는 확인 뒤 대상(댓글이면 댓글 삭제 API)을 지우고 행을 뺀다', async () => {
     postsApi.deleteComment.mockResolvedValue()
     const { wrapper } = await mountView()
+    reportsApi.fetchCommunityReports.mockResolvedValue({
+      items: [ROWS[1]],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
 
     await rows(wrapper)[0].find('[data-action="delete-report-target"]').trigger('click')
     await flushPromises()
@@ -131,6 +168,7 @@ describe('AdminCommunityReportsView (WP-13b AC26)', () => {
     reportsApi.fetchCommunityReports
       .mockResolvedValueOnce({ items: many, page: 1, size: 20, total: 21 })
       .mockResolvedValueOnce({ items: [ROWS[0]], page: 2, size: 20, total: 21 })
+      .mockResolvedValueOnce({ items: [], page: 2, size: 20, total: 20 })
       .mockResolvedValueOnce({ items: many, page: 1, size: 20, total: 20 })
     reportsApi.dismissCommunityReport.mockResolvedValue()
     const { wrapper } = await mountView()

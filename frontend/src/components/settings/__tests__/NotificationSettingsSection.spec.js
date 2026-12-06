@@ -74,6 +74,43 @@ describe('NotificationSettingsSection (WP-13b AC5)', () => {
     expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('true')
   })
 
+  it('AC5 #408 다른 종류를 연달아 바꾸면 먼저 온 응답이 아직 요청 중인 종류의 스위치를 덮지 않는다', async () => {
+    usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
+    const first = deferred()
+    const second = deferred()
+    usersApi.updateNotificationSetting
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+    const wrapper = await mountSection()
+
+    await toggle(wrapper, 'COMMENT').setValue(false)
+    await toggle(wrapper, 'FOLLOW').setValue(true)
+
+    // 첫 응답은 FOLLOW 요청이 반영되기 전의 서버 상태
+    first.resolve({
+      settings: SETTINGS.settings.map((s) => (s.type === 'COMMENT' ? { ...s, enabled: false } : s)),
+    })
+    await flushPromises()
+
+    expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('false')
+    expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('true')
+    expect(toggle(wrapper, 'FOLLOW').element.checked).toBe(true)
+
+    second.resolve({
+      settings: SETTINGS.settings.map((s) =>
+        s.type === 'COMMENT'
+          ? { ...s, enabled: false }
+          : s.type === 'FOLLOW'
+            ? { ...s, enabled: true }
+            : s,
+      ),
+    })
+    await flushPromises()
+
+    expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('false')
+    expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('true')
+  })
+
   it('AC5 바꾸기에 실패하면 스위치를 되돌리고 절 안에 오류를 보인다', async () => {
     usersApi.fetchNotificationSettings.mockResolvedValue(SETTINGS)
     usersApi.updateNotificationSetting.mockRejectedValue(

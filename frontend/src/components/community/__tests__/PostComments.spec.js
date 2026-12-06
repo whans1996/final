@@ -358,14 +358,13 @@ describe('PostComments 답글 (WP-13b AC12)', () => {
   })
 
   it('AC12 #comment-{id}로 들어오면 그 댓글로 스크롤하고 잠깐 강조한다', async () => {
-    window.location.hash = '#comment-2'
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
     postsApi.fetchComments.mockResolvedValue(THREAD)
 
     setActivePinia(createPinia())
     const wrapper = mount(PostComments, {
-      props: { postId: 42 },
+      props: { postId: 42, hash: '#comment-2' },
       global: { stubs: { RouterLink: RouterLinkStub } },
       attachTo: document.body,
     })
@@ -375,5 +374,90 @@ describe('PostComments 답글 (WP-13b AC12)', () => {
     expect(wrapper.find('[data-comment-id="2"]').attributes('data-highlighted')).toBe('true')
     wrapper.unmount()
     delete Element.prototype.scrollIntoView
+  })
+
+  it('AC12 #408 같은 글에서 #comment-{id}로 바뀌면 댓글을 다시 받아 새 답글로 스크롤하고 강조한다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const withNewReply = {
+      items: [...THREAD.items.slice(0, 2), comment(4, { parentId: 1 }), THREAD.items[2]],
+      total: 4,
+    }
+    postsApi.fetchComments.mockResolvedValueOnce(THREAD).mockResolvedValueOnce(withNewReply)
+
+    setActivePinia(createPinia())
+    const wrapper = mount(PostComments, {
+      props: { postId: 42, hash: '' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ hash: '#comment-4' })
+    await flushPromises()
+
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(2)
+    expect(ids(wrapper)).toEqual([1, 2, 4, 3])
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-comment-id="4"]').attributes('data-highlighted')).toBe('true')
+    wrapper.unmount()
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('AC12 #408 다른 글의 #comment-{id}로 옮기면 그 글의 목록에서 스크롤하고 강조한다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    postsApi.fetchComments.mockImplementation(async (postId) =>
+      postId === 42 ? THREAD : { items: [comment(9, { parentId: null })], total: 1 },
+    )
+
+    setActivePinia(createPinia())
+    const wrapper = mount(PostComments, {
+      props: { postId: 42, hash: '#comment-2' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+    // 상세 화면은 새 글을 받기 전에 해시가 먼저 바뀐다
+    await wrapper.setProps({ hash: '#comment-9' })
+    await flushPromises()
+    await wrapper.setProps({ postId: 43 })
+    await flushPromises()
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-comment-id="9"]').attributes('data-highlighted')).toBe('true')
+    wrapper.unmount()
+    delete Element.prototype.scrollIntoView
+  })
+
+  it('AC12 #408 답글 저장 중 다른 댓글의 답글 창을 열면 이전 저장 응답이 새 창과 초안을 닫지 않는다', async () => {
+    postsApi.fetchComments.mockResolvedValue(THREAD)
+    const saving = deferred()
+    postsApi.createComment.mockReturnValueOnce(saving.promise)
+    const wrapper = await mountComments({ userId: 5 })
+
+    await wrapper.find('[data-comment-id="1"] [data-action="reply-comment"]').trigger('click')
+    await wrapper.find('[data-role="reply-form"] textarea').setValue('첫 답글')
+    await wrapper.find('[data-role="reply-form"] form').trigger('submit')
+
+    await wrapper.find('[data-comment-id="3"] [data-action="reply-comment"]').trigger('click')
+    await wrapper.find('[data-role="reply-form"] textarea').setValue('두 번째 초안')
+
+    saving.resolve(comment(4))
+    await flushPromises()
+
+    const form = wrapper.find('[data-role="reply-form"]')
+    expect(form.exists()).toBe(true)
+    expect(form.find('textarea').attributes('placeholder')).toBe('@스프링러버에게 답글')
+    expect(form.find('textarea').element.value).toBe('두 번째 초안')
+    // 새 창은 저장 중으로 묶이지 않는다
+    expect(form.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+    const order = wrapper
+      .findAll('[data-comment-id], [data-role="reply-form"]')
+      .map((el) => el.attributes('data-comment-id') ?? 'form')
+    expect(order).toEqual(['1', '2', '3', 'form'])
   })
 })
