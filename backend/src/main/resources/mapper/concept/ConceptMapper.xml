@@ -62,6 +62,16 @@
         ORDER BY c.id
     </select>
 
+    <!-- ── WP-7 오늘 복습 (A) ── -->
+
+    <select id="findPublishedFullByIds" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="columns"/>
+        FROM concepts
+        WHERE status = 'PUBLISHED'
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <!-- ── F-09~13 카드 (B) ── -->
 
     <!-- F-09 목록 조건. keyword는 Service가 ! 로 이스케이프한 값. 대소문자 무시는 collation(utf8mb4_0900_ai_ci)에 맡긴다 -->

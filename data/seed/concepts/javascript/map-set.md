@@ -7,134 +7,133 @@ reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_c
 
 ## summary
 
-`Map`은 어떤 값이든 키로 쓸 수 있는 키-값 모음이고, `Set`은 같은 값이 한 번만 들어가는 값 모음이다. 둘 다 넣은 순서대로 순회되며, 실행 중에 정해지는 키로 값을 찾거나 중복을 없앨 때 쓴다.
+`Set`은 겹치지 않는 값들의 모음이고, `Map`은 키마다 값 하나를 짝지어 두는 모음이다. 키와 값에 어떤 타입이든 쓸 수 있고 넣은 순서를 기억하므로, 중복 제거·소속 확인·실행 중에 생기는 키로 묶기에 알맞다.
 
 ## body
 
 ## 핵심
-- `Map`: `set(key, value)`로 넣고 `get(key)`로 꺼내며, `has`·`delete`·`clear`와 개수 `size`가 있다. `for...of`로 돌면 `[key, value]` 쌍이 넣은 순서대로 나온다.
-- `Set`: `add(value)`로 넣고 `has`·`delete`·`size`를 쓴다. 이미 있는 값은 다시 들어가지 않는다.
-- 배열 ↔ Set: `new Set(배열)`로 만들면 중복이 지워지고, `Array.from(set)`이나 전개 구문 `[...set]`으로 다시 배열로 바꾼다(전개 구문은 구조 분해 할당과 전개 구문 카드 참고).
-- 키와 값이 같은지는 SameValueZero로 판단한다. `===`처럼 비교하되 `NaN`은 자기 자신과 같다고 보고, `+0`과 `-0`도 같다고 본다.
+- `Set`은 `add`로 넣고 `has`로 들어 있는지 확인하고 `delete`로 값을 바로 지운다. 같은 값을 다시 넣어도 하나로 남는다.
+- `Map`은 `set(키, 값)`으로 넣고 `get(키)`로 꺼낸다. 없는 키는 `undefined`를 돌려준다. `has`·`delete`·`clear`도 있다.
+- 두 모음 모두 항목 수를 `size` 속성으로 바로 알 수 있고, `for...of`로 돌면 넣은 순서대로 나온다. `Map`은 `[키, 값]` 쌍으로 나온다.
+- 같은 값인지는 `===`와 거의 같게 판단하되, `NaN`은 `NaN`과 같다고 보고 `+0`과 `-0`도 같다고 본다.
+- 객체를 키나 값으로 넣으면 내용이 아니라 그 객체 자체로 구별한다.
 
 ## 주의
-- 객체의 키는 문자열이나 심볼뿐이고 개수는 직접 세야 한다. 객체에는 프로토타입이 있어 기본 키가 섞여 있다는 점도 다르다(`Object.create(null)`로 피할 수 있다).
-- 키가 실행 중에야 정해지고 특히 외부 입력에서 온다면 객체 대신 Map을 쓰기를 권한다. 모양이 미리 정해져 있고 키가 모두 문자열이면 객체가 낫다.
-- 배열에서 값으로 지우려면 `arr.splice(arr.indexOf(val), 1)`처럼 인덱스를 찾아야 해서 느리고, `indexOf`로는 `NaN`을 찾지 못한다. 값으로 지울 일이 많으면 Set의 `delete(value)`를 쓴다.
+- 일반 객체를 사전처럼 쓰면 키가 문자열(또는 심볼)로 바뀐다. 숫자 `12`를 넣어도 `"12"`가 된다. 키 타입을 지켜야 하면 `Map`을 쓴다.
+- `JSON.stringify(map)`은 내용 없이 `{}`를 만든다. 서버로 보낼 때는 `Object.fromEntries(map)`이나 `[...map]`으로 바꾼 뒤 직렬화한다.
 
 ## summary-beginner
 
-`Map`은 이름표를 붙여 물건을 넣는 사물함이고, `Set`은 같은 물건은 하나만 넣을 수 있는 상자예요. 넣은 순서도 기억해서 그 순서대로 꺼내 볼 수 있어요.
+`Set`은 이름이 한 번씩만 적히는 출석부예요. 같은 이름을 또 적어도 한 줄로 남아요. `Map`은 번호표마다 물건 하나를 맡겨 두는 보관소예요. 번호표만 보여 주면 맡긴 물건을 바로 찾아 줘요.
 
 ## summary-junior
 
-`Map`은 `set`·`get`·`has`·`delete`와 `size`로 키-값을 다루고 키 타입에 제한이 없다. `Set`은 `add`·`has`·`delete`로 고유한 값을 모으며, `[...new Set(arr)]`로 배열 중복을 지운다.
+`Set`은 `add`·`has`·`delete`·`size`로 고유한 값을, `Map`은 `set`·`get`·`has`·`delete`·`size`로 타입을 바꾸지 않는 키-값 쌍을 다룬다. 둘 다 삽입 순서로 순회되며, 배열과는 `[...set]`·`new Set(arr)`, 객체와는 `Object.fromEntries`·`Object.entries`로 오간다.
 
 ## summary-senior
 
-Map·Set은 객체와 배열을 사전·집합으로 빌려 쓰던 방식의 한계(문자열 키, 프로토타입 기본 키, 값 삭제 비용)를 덜어 준다. 대신 모양이 미리 정해져 있고 키가 모두 문자열인 데이터라면 여전히 객체가 더 알맞다.
+`Map`·`Set`은 객체와 배열로 흉내 내던 사전·집합을 전용 자료구조로 분리해 키 타입 변환, 상속된 키 충돌, 값 삭제 비용을 없앴다. 다만 JSON처럼 평범한 객체·배열만 다루는 형식과 만나는 경계에서는 변환 비용이 생긴다.
 
 ## body-beginner
 
-학교 사물함을 떠올려 보세요. `Map`은 사물함마다 이름표(키)를 붙이고 그 안에 물건(값)을 넣어 두는 거예요. 이름표만 알면 바로 꺼낼 수 있고, 이름표로는 글자뿐 아니라 숫자나 객체도 쓸 수 있어요.
+복습 기능을 만든다고 해 볼게요. 회원이 퀴즈에서 틀린 개념을 모아 "다시 볼 목록"을 만들려고 해요.
 
-`Set`은 "같은 물건은 하나만" 규칙이 있는 상자예요. 이미 들어 있는 물건을 또 넣으려 하면 그냥 무시돼요. 그래서 `["vue", "spring", "vue"]` 같은 목록을 Set에 넣으면 중복이 사라져요.
+같은 개념을 두 번 틀려도 목록에는 한 번만 있어야 하죠. 이럴 때 `Set`이 딱 맞아요. `Set`에 개념 번호를 넣으면 이미 있는 번호는 다시 들어가지 않아요. 다 본 개념은 번호로 바로 지울 수 있어요.
 
-둘 다 넣은 순서를 기억해서, 꺼내 볼 때도 그 순서대로 나와요.
+이번에는 "개념마다 몇 번 틀렸는지"를 세고 싶어요. 개념 번호(키)마다 틀린 횟수(값)를 붙여 두면 되는데, 이게 `Map`이에요. `get(번호)`로 지금까지 센 수를 꺼내고 1을 더해 `set`으로 다시 넣으면 돼요.
+
+일반 객체로도 비슷하게 할 수 있지만, 객체는 숫자 번호를 몰래 글자로 바꿔 버려요. `Map`은 넣은 그대로 숫자로 기억해요.
 
 ## 용어
-- 키: 값을 찾을 때 쓰는 이름표
-- 값: 키에 연결해 저장한 데이터
-- 중복: 같은 값이 두 번 이상 들어 있는 것
-- 순회: 모음 안의 항목을 처음부터 하나씩 꺼내 보는 것
-- `size`: 모음에 들어 있는 항목 수
-- 배열: `[1, 2, 3]`처럼 값을 순서대로 담는 모음
-- 객체: `{ id: 1 }`처럼 이름과 값 쌍을 담는 것
-- 전개 구문(`...`): 모음 안의 값을 하나씩 풀어 새 배열에 넣는 표기. `[...new Set(tags)]`는 Set을 다시 배열로 바꾼다
+- 모음(컬렉션): 값 여러 개를 담는 자료 묶음이에요.
+- 키: 값을 찾을 때 쓰는 번호표예요.
+- 값: 키에 붙여 둔 데이터예요.
+- 중복: 같은 값이 두 번 이상 있는 것이에요.
+- 순회: 모음의 항목을 처음부터 하나씩 꺼내 보는 것이에요.
+- 직렬화: 데이터를 서버로 보내거나 저장하려고 글자(JSON)로 바꾸는 일이에요.
 
 ## 언제 보게 되나
-카테고리별 개수를 세는 코드, 선택한 항목 id를 모아 두는 코드, 태그 목록에서 중복을 없애는 `[...new Set(tags)]` 같은 코드에서 보게 돼요.
+체크박스로 고른 항목 번호를 모아 두는 코드, 태그 목록의 중복을 지우는 `[...new Set(tags)]`, 서버 응답을 id별로 찾아 쓰려고 미리 `Map`에 담아 두는 코드에서 보게 돼요.
 
 ## body-junior
 
 ## 핵심
-- Map의 키는 어떤 타입이든 되고, 키를 문자열로 바꿀 필요가 없다. 객체를 키로 쓰면 `===`처럼 같은 객체여야 찾는다. 내용이 같은 다른 객체로는 `get`이 `undefined`를 돌려준다.
-- `size`가 항상 개수를 알려 주므로 객체처럼 따로 셀 필요가 없다.
-- Set은 값으로 바로 지울 수 있고(`delete(value)`), 중복을 직접 관리할 필요가 없다.
+- `new Set(배열)`·`new Map([[키, 값], ...])`처럼 순회 가능한 값으로 바로 만들 수 있다. `Object.entries(obj)`의 결과도 `Map` 생성자에 넣을 수 있다.
+- `map.keys()`·`map.values()`·`map.entries()`는 반복자를 돌려준다. 배열 메서드를 쓰려면 `[...map.values()]`로 펼친다.
+- 최근 표준에는 `Set`끼리 비교하는 `union`·`intersection`·`difference` 메서드가 추가되었다. 지원하지 않는 실행 환경이 있을 수 있으니 대상 브라우저를 확인한다.
+- 객체 키는 같은 참조여야 찾는다. 서버에서 다시 받은 같은 내용의 객체로는 `get`이 실패하므로, 이런 경우 키로 객체 대신 id를 쓴다.
 
 ## 순서
-예제의 `countByCategory`가 카테고리별 개수를 세는 순서다.
-1. 빈 `new Map()`을 만든다.
-2. 카드마다 `counts.get(category)`로 지금 개수를 읽는다. 처음 보는 키면 `undefined`라서 `?? 0`으로 0을 쓴다.
-3. 1을 더해 `counts.set(category, 새 개수)`로 다시 넣는다.
-4. 다 돌면 `for (const [category, n] of counts)`로 처음 나온 카테고리부터 순서대로 출력한다.
+예제에서 오답 수를 세는 흐름이다.
+1. 빈 `Map`을 만든다.
+2. 결과를 돌며 맞은 문제는 건너뛴다.
+3. `get(conceptId)`로 지금 수를 읽고, 처음 보는 키면 `undefined`이므로 `?? 0`으로 바꾼다.
+4. 1을 더해 `set`으로 덮어쓴다. 같은 키에 `set`하면 순서는 처음 넣은 자리 그대로다.
+5. 다 모은 뒤 `Object.fromEntries`로 객체로 바꿔 API에 보낸다.
 
-카테고리 이름이 실행 중에 데이터에서 정해지기 때문에, 미리 모양을 정하는 객체보다 Map이 맞는다.
+`?? 0`을 쓰는 이유는 `get`이 "키 없음"을 `undefined`로 알려 주기 때문이다. `||`를 써도 결과는 같지만 값으로 0을 저장하는 맵에서는 `??`가 의도를 정확히 드러낸다.
 
 ## 주의
-- `NaN`은 `===`로는 자기 자신과 다르지만 Set·Map에서는 같은 값으로 본다.
-- Set으로 바꾸면 중복이 지워지므로, 개수를 세야 하는 데이터라면 Set이 아니라 Map에 개수를 담는다.
+- `map[키] = 값`처럼 대괄호로 넣으면 `Map` 항목이 아니라 객체 속성이 생긴다. `get`으로 꺼낼 수 없으니 항상 `set`을 쓴다.
+- `size`는 메서드가 아니라 속성이다. `map.size()`처럼 부르면 `TypeError`가 난다.
 
 ## body-senior
 
 ## 설계 의도
-Map·Set은 객체·배열로 흉내 내던 사전·집합을 전용 타입으로 만든 것이다. 키 비교는 SameValueZero 하나로 정해져 있어 `NaN` 키도 찾을 수 있다.
+예전 코드는 "id로 찾기"를 `{}`로, "중복 없는 목록"을 배열로 흉내 냈다. 그러면 개념 번호가 몰래 문자열이 되고, `"constructor"` 같은 이름이 물려받은 속성과 부딪히고, 목록에서 하나를 지울 때마다 위치부터 찾아야 했다. `Map`·`Set`은 "찾기용 모음"이라는 역할만 맡는 타입이라, 키를 넣은 그대로 비교하고, 개수를 바로 알려 주고, 넣은 순서대로 돌려준다.
+
+## 대가
+- 경계 변환: JSON·`localStorage`·API 본문은 객체·배열만 다루므로 저장·전송할 때마다 변환 코드가 붙는다.
+- 키가 미리 정해진 레코드(회원 정보처럼 필드 이름이 고정된 데이터)는 객체가 더 읽기 쉽고 구조 분해와도 잘 맞는다. 항목을 자주 넣고 빼는 사전, 실행 중에 생기는 키에 `Map`을 쓰는 편이 좋다.
 
 ## 다른 선택지
-- `WeakMap`: 키는 객체나 등록되지 않은 심볼이어야 하고, 키를 강하게 참조하지 않아 키 객체의 가비지 컬렉션을 막지 않는다. 대신 키 목록을 얻을 수 없다. 목록이 가비지 컬렉션 상태에 따라 달라져 결과가 비결정적이 되기 때문이다.
-- `WeakSet`: 객체·심볼만 담고 열거할 수 없다. 메모리 누수 없이 DOM 요소에 표시를 해 두는 정도로 쓰임이 좁다.
-
-## 참고
-WeakMap으로 객체의 비공개 데이터를 숨기던 방식은 이제 클래스의 비공개 필드로 대신할 수 있다. 새 코드라면 어느 쪽이 의도를 더 잘 드러내는지 보고 고르기를 권한다.
+- `WeakMap`·`WeakSet`: 화면 요소나 응답 객체처럼 언젠가 버려질 객체에 계산 결과를 붙여 둘 때 쓴다. 키로는 객체(또는 `Symbol.for`로 등록하지 않은 심볼)만 받으며, 그 객체를 아무도 쓰지 않게 되면 붙여 둔 값도 함께 치워질 수 있다. 언제 치워질지 모르므로 순회도 `size`도 없다.
+- 클래스 `#` 필드: 인스턴스마다 숨긴 값을 두는 것이 목적이라면 `WeakMap`보다 `#` 필드가 읽기 쉽다.
 
 ## example
 
 ```js
-// Map: 실행 중에 정해지는 키로 개수 세기
-function countByCategory(cards) {
-  const counts = new Map();
-  for (const card of cards) {
-    counts.set(card.category, (counts.get(card.category) ?? 0) + 1);
-  }
-  return counts;
-}
-
-const cards = [
-  { title: "클로저", category: "javascript" },
-  { title: "트랜잭션", category: "database" },
-  { title: "Map과 Set", category: "javascript" },
-  { title: "DI", category: "spring" },
+// 퀴즈 결과에서 개념별 오답 수 세기
+const results = [
+  { conceptId: 12, correct: false },
+  { conceptId: 7, correct: true },
+  { conceptId: 12, correct: false },
+  { conceptId: 30, correct: false },
 ];
-const counts = countByCategory(cards);
-console.log(counts.size); // 3
-console.log(counts.get("javascript")); // 2
-console.log(counts.has("python")); // false
-for (const [category, n] of counts) {
-  console.log(`${category}: ${n}`); // javascript, database, spring 순서 (넣은 순서)
+const wrongByConcept = new Map();
+for (const r of results) {
+  if (r.correct) continue;
+  wrongByConcept.set(r.conceptId, (wrongByConcept.get(r.conceptId) ?? 0) + 1);
 }
+console.log(wrongByConcept.get(12), wrongByConcept.get(7)); // 2 undefined
+console.log([...wrongByConcept.keys()]); // [ 12, 30 ] : 숫자 키 그대로
 
-// 객체도 키가 된다: 같은 객체여야 찾는다
-const owner = { id: 1 };
-const lastSeen = new Map();
-lastSeen.set(owner, "2026-12-03");
-console.log(lastSeen.get(owner)); // 2026-12-03
-console.log(lastSeen.get({ id: 1 })); // undefined : 내용이 같아도 다른 객체
+// 객체는 키를 문자열로 바꾼다
+const asObject = {};
+asObject[12] = 2;
+console.log(Object.keys(asObject)); // [ '12' ]
 
-// Set: 중복 제거와 값으로 지우기
-const tags = ["vue", "spring", "vue", "mysql", "spring"];
-const unique = [...new Set(tags)];
-console.log(unique); // ["vue", "spring", "mysql"]
-console.log(Array.from(new Set(tags)).length); // 3
+// API로 보낼 때는 객체로 바꾼다
+console.log(JSON.stringify(wrongByConcept)); // {}
+console.log(JSON.stringify(Object.fromEntries(wrongByConcept))); // {"12":2,"30":1}
 
-const selected = new Set();
-selected.add(10);
-selected.add(20);
-selected.add(10); // 이미 있어서 무시된다
-selected.delete(20); // 인덱스 없이 값으로 지운다
-console.log(selected.size, selected.has(10)); // 1 true
+// Set: 다시 볼 개념 목록
+const reviewQueue = new Set([12, 30]);
+reviewQueue.add(12); // 이미 있어서 그대로
+reviewQueue.add(7);
+reviewQueue.delete(30); // 값으로 바로 지운다
+console.log([...reviewQueue], reviewQueue.size); // [ 12, 7 ] 2
 
-// SameValueZero: NaN도 같은 값으로 본다
-const nums = new Set([NaN, NaN]);
-console.log(nums.size); // 1
-console.log([NaN].indexOf(NaN)); // -1 : 배열 indexOf로는 못 찾는다
+// 집합 비교 (최근 표준 메서드)
+const bookmarked = new Set([7, 44]);
+console.log([...reviewQueue.intersection(bookmarked)]); // [ 7 ]
+console.log([...reviewQueue.union(bookmarked)]); // [ 12, 7, 44 ]
+
+// 객체 키는 같은 객체여야 찾는다
+const card = { id: 12 };
+const openedAt = new Map([[card, "12-06"]]);
+console.log(openedAt.get(card), openedAt.get({ id: 12 })); // 12-06 undefined
+
+// NaN도 하나로 본다
+console.log(new Set([NaN, NaN, 0, -0]).size); // 2
 ```

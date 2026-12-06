@@ -201,3 +201,19 @@ test('K1_AC13_빈_수준별_절과_모르는_절은_오류', () => {
 test('K1_AC5_새_카테고리_폴더의_카드도_통과한다', () => {
   assert.deepEqual(issues(card('hooks', { category: 'react' }), 'error'), []);
 });
+
+test('WP7_AC35_코드_밖_영어_8단어_연속이나_인라인_코드_속_영어_구절은_원문_인용_오류', () => {
+  const run = card('quote-run', { body: `${BODY}\n원문: The padding is required to yield correct decoded data here.` });
+  assert.deepEqual(items(issues(run, 'error')), ['quote']);
+  const phrase = card('quote-phrase', { summary_junior: '저장·전송할 수 있게(`store or transfer data`) 한다.' });
+  const errs = issues(phrase, 'error');
+  assert.equal(errs.length, 1);
+  assert.match(errs[0].message, /④ 원문 인용 의심 \(summary-junior\): "store or transfer data"/);
+});
+
+test('WP7_AC35_코드_문법·SQL·코드_블록_속_메시지는_원문_인용이_아니다', () => {
+  const ok = card('quote-ok', {
+    body: `${BODY}\n- \`pet is Fish\`, \`expr as unknown as T\`, \`item in items\`, \`ORDER BY created_at DESC\`, \`@RestController\`\n\n\`\`\`text\nThere is no PasswordEncoder mapped for the id "null"\n\`\`\``,
+  });
+  assert.deepEqual(issues(ok, 'error'), []);
+});

@@ -17,10 +17,12 @@ import RecommendationList from '@/components/recommendation/RecommendationList.v
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
+import OnboardingSteps from '@/components/dashboard/OnboardingSteps.vue'
 import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { STATUS_LABELS } from '@/utils/analysisStatus'
+import { onboardingDone } from '@/utils/onboarding'
 import { todayInSeoul } from '@/utils/seoulDate'
 
 const TODAY_LIMIT = 5
@@ -74,6 +76,10 @@ const todayTitle = computed(() =>
   today.data.value ? `오늘 복습할 카드 ${todayPlans.value.length}개` : '오늘 복습할 카드',
 )
 
+/** 처음 시작 절 (WP-7 AC26): 학습 현황의 onboarding이 다 끝나지 않았을 때만 */
+const onboarding = computed(() => learning.data.value?.onboarding ?? null)
+const showOnboarding = computed(() => !onboardingDone(onboarding.value))
+
 const analyses = computed(() => recent.data.value?.items ?? [])
 const myChallenges = computed(() => challenges.data.value?.items ?? [])
 // D-n은 서버가 쓰는 서울 날짜 기준이다 (F-25 AC16)
@@ -97,6 +103,8 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
   <section class="mx-auto flex max-w-[960px] flex-col gap-4">
     <h1>대시보드</h1>
 
+    <OnboardingSteps v-if="showOnboarding" :onboarding="onboarding" />
+
     <!-- 이전 전 배치를 지키려고 720px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
     <div class="grid grid-cols-1 gap-4 min-[721px]:grid-cols-2">
       <BaseCard as="section" :class="PANEL" data-section="today">
@@ -116,9 +124,12 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
             다시 시도
           </BaseButton>
         </div>
-        <p v-else-if="todayPlans.length === 0" class="text-text-muted">
-          오늘 복습할 카드가 없습니다.
-        </p>
+        <div v-else-if="todayPlans.length === 0" class="flex flex-col items-start gap-2">
+          <p class="text-text-muted">오늘 복습할 카드가 없습니다.</p>
+          <BaseButton variant="secondary" size="sm" to="/concepts" data-action="browse-concepts">
+            개념 카드 둘러보기
+          </BaseButton>
+        </div>
         <template v-else>
           <ul class="m-0 flex list-none flex-col gap-3 p-0">
             <li v-for="item in todayShown" :key="item.id">
@@ -128,6 +139,9 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           <p v-if="todayMore > 0" class="text-text-muted" data-message="more">
             외 {{ todayMore }}개
           </p>
+          <BaseButton size="sm" class="self-start" to="/review" data-action="start-review">
+            오늘 복습 시작
+          </BaseButton>
         </template>
       </BaseCard>
 

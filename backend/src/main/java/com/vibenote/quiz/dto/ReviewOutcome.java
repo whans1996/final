@@ -2,6 +2,7 @@ package com.vibenote.quiz.dto;
 
 import com.vibenote.reviewplan.AutoPlanOutcome;
 import com.vibenote.reviewplan.ReviewAction;
+import com.vibenote.reviewplan.ReviewGrade;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 
@@ -13,7 +14,8 @@ public record ReviewOutcome(
                         description =
                                 "ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중"
                                     + " 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로"
-                                    + " 학습함이 되어 TODO를 완료함",
+                                    + " 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로"
+                                    + " 당김(WP-7)",
                         example = "ADDED")
                 ReviewAction action,
         @Schema(
@@ -21,10 +23,23 @@ public record ReviewOutcome(
                         nullable = true,
                         description = "관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null",
                         example = "2026-11-20")
-                LocalDate planDate) {
+                LocalDate planDate,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description =
+                                "COMPLETED일 때 복습 평가 (확신하고 맞히면 GOOD, 아니면 HARD, WP-7 AC5). 아니면 null",
+                        example = "GOOD")
+                ReviewGrade grade,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "COMPLETED일 때 평가로 생긴 다음 복습 날짜 (WP-7 AC5). 아니면 null",
+                        example = "2026-11-23")
+                LocalDate nextPlanDate) {
 
     /** 자동 복습 판정({@link AutoPlanOutcome})을 응답으로 감싼다 (#321). */
     public static ReviewOutcome from(AutoPlanOutcome outcome) {
-        return new ReviewOutcome(outcome.action(), outcome.planDate());
+        return new ReviewOutcome(outcome.action(), outcome.planDate(), null, null);
     }
 }

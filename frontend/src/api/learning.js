@@ -4,7 +4,7 @@ import http from '@/api/http'
 
 /**
  * 내 학습 현황과 아직 풀지 않은 내 분석 퀴즈 (최신순 3개 + 전체 수).
- * @returns {Promise<{ learnedCount: number, readCount: number, wrongNoteCount: number, quizAccuracy: number|null, continueQuizzes: { analysisId: number, analysisTitle: string, quizId: number, questionCount: number, analysisCreatedAt: string }[], continueTotal: number }>}
+ * @returns {Promise<{ learnedCount: number, readCount: number, wrongNoteCount: number, quizAccuracy: number|null, continueQuizzes: { analysisId: number, analysisTitle: string, quizId: number, questionCount: number, analysisCreatedAt: string }[], continueTotal: number, onboarding: { analyzed: boolean, quizzed: boolean, reviewed: boolean } }>}
  */
 export function fetchLearningSummary() {
   return http.get('/users/me/learning-summary').then((res) => res.data)

@@ -163,6 +163,54 @@ describe('DashboardView (F-16 SC-04)', () => {
     expect(today.find('a[href="/review-plans"]').text()).toBe('복습 계획 보기')
   })
 
+  it('WP-7 AC26 처음 시작 단계가 남았으면 맨 위에 "처음 오셨네요"를 ■□로 보인다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ onboarding: { analyzed: true, quizzed: false, reviewed: false } }),
+    )
+    const { wrapper } = await mountView()
+
+    const onboarding = section(wrapper, 'onboarding')
+    expect(onboarding.find('h2').text()).toBe('처음 오셨네요')
+    expect(onboarding.find('[data-step="browse"]').text()).toBe('■1.개념 카드 둘러보기 (했어요)')
+    expect(onboarding.find('[data-step="analyze"]').text()).toBe('■2.내 코드 분석 요청 (했어요)')
+    const quiz = onboarding.find('[data-step="quiz"]')
+    expect(quiz.text()).toBe('□3.퀴즈 풀고 복습 시작')
+    expect(quiz.find('a').attributes('href')).toBe('/analyses')
+  })
+
+  it('WP-7 AC26 기록이 없으면 세 단계가 모두 □이고 분석 요청 링크가 있다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ onboarding: { analyzed: false, quizzed: false, reviewed: false } }),
+    )
+    const { wrapper } = await mountView()
+
+    const onboarding = section(wrapper, 'onboarding')
+    expect(onboarding.findAll('[data-done]')).toHaveLength(0)
+    expect(onboarding.find('[data-step="analyze"] a').attributes('href')).toBe('/analyses/new')
+  })
+
+  it('WP-7 AC26 분석과 퀴즈를 끝냈으면 처음 시작 절이 없다', async () => {
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({ onboarding: { analyzed: true, quizzed: true, reviewed: false } }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(section(wrapper, 'onboarding').exists()).toBe(false)
+  })
+
+  it('WP-7 AC26 오늘 복습 절은 다음 행동 버튼이 있다: 복습이 있으면 /review, 없으면 카드 둘러보기', async () => {
+    const { wrapper } = await mountView()
+    expect(section(wrapper, 'today').find('[data-action="start-review"]').attributes('href')).toBe(
+      '/review',
+    )
+
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue({ ...plans(), overdue: [], items: [] })
+    const empty = await mountView()
+    expect(
+      section(empty.wrapper, 'today').find('[data-action="browse-concepts"]').attributes('href'),
+    ).toBe('/concepts')
+  })
+
   it('AC13(L-1b) 오늘 복습 절에 오답 노트 링크가 있다', async () => {
     const { wrapper } = await mountView()
 

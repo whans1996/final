@@ -8,107 +8,124 @@ ncs: 2001020405_19v4, 2001020408_19v4
 
 ## summary
 
-인덱스는 컬럼 값을 정렬해 두고 조건에 맞는 행으로 바로 찾아가게 해 주는 구조다. 여러 컬럼을 묶은 복합 인덱스는 앞쪽 컬럼부터 조건이 있어야 쓰이므로, 자주 보내는 쿼리의 WHERE·ORDER BY 모양에 맞춰 컬럼 순서를 정한다.
+인덱스는 컬럼 값을 미리 정렬해 두고 조건에 맞는 행으로 곧장 찾아가게 하는 자료 구조다. 컬럼 여러 개를 묶은 복합 인덱스는 첫 컬럼부터 이어진 조건에만 쓰이므로, 자주 보내는 쿼리 모양에 맞춰 컬럼 순서를 정한다.
 
 ## body
 
 ## 핵심
-- 웹 서비스에서 인덱스가 필요한 곳은 주로 목록·검색 쿼리다. `WHERE user_id = ? ORDER BY created_at DESC`처럼 같은 모양으로 자주 불리는 쿼리에 맞춰 만든다.
-- 복합 인덱스 `(a, b, c)`는 `a`, `a·b`, `a·b·c`처럼 첫 컬럼부터 빠짐없이 이어진 조건에 쓰인다. 이것을 왼쪽 접두사 규칙이라고 한다.
-- 앞 컬럼을 등호로 고정하면 다음 컬럼에 범위 조건을 주거나 그 컬럼으로 정렬할 때도 인덱스를 활용할 수 있다.
-- 인덱스는 읽기를 빠르게 하는 대신, 행을 넣고 고치고 지울 때마다 함께 갱신해야 한다.
+- 인덱스는 지정한 컬럼 순서대로 값을 정렬해 두고, 값마다 그 행의 위치(InnoDB에서는 기본 키)를 함께 적어 둔 목록이다.
+- 복합 인덱스 `(user_id, status, plan_date)`는 먼저 `user_id`로, 같은 `user_id` 안에서는 `status`로, 그 안에서는 `plan_date`로 정렬된다. 그래서 `user_id` → `user_id + status` → 세 컬럼 모두처럼 앞에서부터 이어진 조건에 쓰인다.
+- 앞쪽 컬럼을 모두 등호로 고정하면, 다음 컬럼의 범위 조건과 그 컬럼 기준 정렬까지 인덱스 순서로 처리된다.
+- 대가도 있다. 행을 넣고 고치고 지울 때마다 인덱스도 같이 고쳐야 하고, 인덱스마다 저장 공간을 차지한다.
 
 ## 주의
-- 첫 컬럼 조건 없이 뒤 컬럼만 거르면 그 복합 인덱스로 원하는 구간을 바로 찾아가지 못한다.
-- 컬럼에 함수를 씌운 조건(`DATE(created_at) = ?`)은 인덱스를 쓰지 못할 수 있으니 `EXPLAIN`으로 확인한다. `%`로 시작하는 `LIKE`는 인덱스로 범위를 좁히지 못한다.
-- 조건 컬럼마다 단일 인덱스를 따로 만들었다면, 늘 함께 거르는 컬럼은 복합 인덱스 하나로 묶을 수 있는지 먼저 본다.
+- 첫 컬럼 조건이 빠지면 그 복합 인덱스로 구간을 바로 찾아가지 못한다. 중간 컬럼이 빠지면 그 앞까지만 쓰인다.
+- 컬럼을 함수로 감싼 조건(`DATE(created_at) = ...`)과 `%`로 시작하는 `LIKE`는 인덱스로 범위를 좁히지 못한다.
+- 이미 `(user_id, plan_date)`가 있으면 `(user_id)` 단일 인덱스는 같은 일을 하므로 따로 만들 필요가 없다.
 
 ## summary-beginner
 
-책 맨 뒤의 찾아보기처럼, 값을 미리 정렬해 둬서 원하는 줄을 빨리 찾게 해 주는 목록이에요. 여러 칸을 묶은 찾아보기는 첫 칸부터 순서대로 찾을 때만 도움이 돼요.
+책 맨 뒤의 찾아보기처럼 값을 미리 가나다순으로 정리해 두고, 원하는 줄을 빨리 찾게 해 주는 목록이에요. 여러 칸을 묶은 찾아보기는 첫 칸부터 차례로 찾을 때만 도움이 돼요.
 
 ## summary-junior
 
-`CREATE INDEX idx_orders_user_created ON orders (user_id, created_at)`는 `user_id` 조건, `user_id`와 `created_at` 범위 조건, `user_id`로 거른 뒤 `created_at`으로 정렬하는 쿼리에 쓰인다. `created_at`만 거르는 쿼리에는 도움이 안 된다.
+`(user_id, status, plan_date)` 인덱스는 `user_id = ?`, `user_id = ? AND status = ?`, 거기에 `plan_date` 범위나 `ORDER BY plan_date`를 더한 쿼리에 쓰인다. `status`나 `plan_date`만 거르는 쿼리에는 이 인덱스로 구간을 좁히지 못한다.
 
 ## summary-senior
 
-복합 인덱스는 정렬 순서 하나로 등호 조건·범위 조건·정렬을 함께 받아 내는 대신, 그 순서에 맞지 않는 쿼리는 돕지 못하고 쓰기마다 유지 비용을 낸다. 컬럼 순서는 서비스가 어떤 쿼리를 자주 보낼지에 대한 판단이다.
+복합 인덱스는 정렬 순서 하나를 사서 자주 오는 쿼리의 등호·범위·정렬을 한꺼번에 처리하는 결정이다. 그 순서에 맞지 않는 쿼리는 돕지 못하고 쓰기마다 갱신 비용을 내므로, 컬럼 순서는 어떤 쿼리가 자주 오는지에 대한 판단이다.
 
 ## body-beginner
 
-전화번호부를 떠올려 보세요. 성으로 먼저 정렬하고, 성이 같으면 이름으로 정렬돼 있어요. "김" 씨를 찾거나 "김민수"를 찾기는 쉬워요. 하지만 이름이 "민수"인 사람을 성과 상관없이 찾으려면 처음부터 끝까지 넘겨 봐야 해요.
+도서관 책장을 떠올려 보세요. 책이 먼저 "분야"별로, 같은 분야 안에서는 "저자 이름"순으로 꽂혀 있어요. "소설 분야의 김 작가 책"은 금방 찾을 수 있어요. 소설 칸으로 가서 ㄱ 자리를 보면 되니까요. 그런데 분야와 상관없이 "김 작가 책 전부"를 찾으려면 분야 칸마다 다 들러야 해요.
 
-복합 인덱스가 바로 이 전화번호부예요. `(성, 이름)` 순서로 만든 인덱스는 성으로 찾거나 성과 이름으로 찾을 때 빨라요. 이름만으로 찾을 때는 도움이 안 돼요. 그래서 인덱스를 만들 때 어떤 컬럼을 앞에 둘지가 중요해요.
+복합 인덱스가 이 책장 배치와 같아요. `(사용자, 상태, 날짜)` 순서로 만든 인덱스는 "이 사용자의, 아직 안 한, 오늘까지의 복습"을 찾을 때 빨라요. 하지만 사용자를 빼고 "날짜가 오늘인 복습 전부"를 찾을 때는 이 순서가 도움이 안 돼요.
 
 ## 용어
-- **인덱스**: 컬럼 값을 정렬해 두고 그 값이 있는 행을 바로 찾아가게 해 주는 구조예요.
-- **복합 인덱스**: 컬럼 여러 개를 순서대로 묶어 만든 인덱스예요.
-- **왼쪽 접두사**: 인덱스 컬럼을 첫 번째부터 빠짐없이 이어서 쓴 부분이에요. `(A, B, C)`라면 `A`, `A B`, `A B C`예요.
+- **인덱스**: 컬럼 값을 정렬해 두고 그 값이 있는 행을 바로 찾아가게 해 주는 목록이에요.
+- **복합 인덱스**: 컬럼 여러 개를 정해진 순서로 묶어 만든 인덱스예요.
+- **왼쪽부터 이어진 조건**: 인덱스의 첫 컬럼부터 빠짐없이 이어서 쓴 조건이에요. `(A, B, C)`라면 `A`, `A와 B`, `A와 B와 C`예요.
+- **범위 조건**: `>=`, `<`, `BETWEEN`처럼 값 하나가 아니라 구간을 고르는 조건이에요.
 
-목록 화면이 느려졌을 때, 또는 AI가 마이그레이션 파일에 `CREATE INDEX`를 넣었을 때 이 개념을 보게 돼요.
+바이브노트의 "오늘의 복습" 화면이나 "내 퀴즈 기록" 목록처럼 사용자별로 걸러 보여 주는 화면이 이런 인덱스 덕분에 빨라져요.
 
 ## body-junior
 
 ## 만나는 상황
-MyBatis 매퍼의 목록 쿼리가 대표적이다. "내 주문 목록"이라면 `WHERE user_id = #{userId} AND status = #{status} ORDER BY created_at DESC LIMIT 20` 같은 모양이 된다. 화면이 느리다는 말에 AI가 Flyway 마이그레이션 파일에 `CREATE INDEX`를 넣어 줄 때, 그 인덱스가 정말 이 쿼리에 맞는지 판단해야 한다.
+매퍼의 목록 쿼리가 대표적이다. "오늘의 복습"이라면 `WHERE user_id = #{userId} AND status = 'TODO' AND plan_date <= #{today} ORDER BY plan_date`가 된다. 마이그레이션에 `CREATE INDEX`가 새로 들어오면 그 인덱스가 실제로 이런 쿼리 모양과 맞는지 확인한다.
 
-## 컬럼 순서를 고르는 기준
-1. 늘 등호(`=`)로 들어오는 컬럼을 앞에 둔다. 위 쿼리라면 `user_id`, `status`다.
-2. 범위 조건(`>=`, `BETWEEN`)이나 `ORDER BY`에 쓰는 컬럼을 그 뒤에 둔다. `(user_id, status, created_at)`이면 거르기와 정렬을 인덱스 하나로 처리할 수 있다.
-3. 만든 뒤 같은 쿼리에 `EXPLAIN`을 붙여 `key`에 그 인덱스가 나오는지 본다.
+## 컬럼 순서 정하기
+1. 언제나 등호로 들어오는 컬럼을 앞에 둔다. 위 쿼리에서는 `user_id`, `status`다.
+2. 범위로 거르거나 정렬하는 컬럼을 그 뒤에 둔다. 위 쿼리에서는 `plan_date`다.
+3. 같은 쿼리에 `EXPLAIN`을 붙여 `key`에 새 인덱스가 나오고 `Extra`에 `Using filesort`가 없는지 본다.
 
-이 순서인 이유는 인덱스가 첫 컬럼 값으로 먼저 정렬되고, 그 값이 같은 행끼리 다음 컬럼으로 정렬되기 때문이다. 앞 컬럼이 하나의 값으로 정해져야 뒤 컬럼 값이 한 구간에 모여 있다.
+등호 컬럼이 먼저 와야 하는 이유는, 앞 컬럼이 값 하나로 정해져야 뒤 컬럼 값이 정렬된 채로 한 구간에 모이기 때문이다. 범위 컬럼을 앞에 두면 그 뒤 컬럼은 구간 안에서 흩어져 있어 더 좁히지 못한다.
 
-## 주의
-- `<if>`로 조건이 붙었다 빠졌다 하는 동적 SQL은 실제로 만들어지는 WHERE 모양이 여러 가지다. 첫 컬럼 조건이 빠지는 경우에는 이 인덱스가 돕지 못한다.
-- 서로 다른 컬럼을 `OR`로 묶은 조건(`user_id = ? OR status = ?`)도 이 복합 인덱스를 그대로 쓰지 못한다.
-- `(user_id, created_at)`가 이미 있는데 `(user_id)` 단일 인덱스를 또 만들면 쓰기 비용만 늘어난다.
+## 인덱스가 쓰이지 않는 모양
+- `<if>`로 첫 컬럼 조건이 빠지는 동적 SQL 조합.
+- 서로 다른 컬럼을 `OR`로 묶은 조건(`user_id = ? OR status = ?`).
+- 컬럼 쪽에 함수나 계산을 씌운 조건. `DATE(done_at) = ?` 대신 `done_at >= ? AND done_at < ?`로 풀어 쓴다.
+- 문자열 컬럼을 숫자와 비교하는 것처럼 타입이 어긋나 컬럼 값을 변환해야 하는 조건.
 
 ## body-senior
 
-복합 인덱스는 "자주 오는 쿼리 몇 개를 위해 정렬 순서 하나를 산다"는 결정이다. 얻는 것은 거르기와 정렬을 인덱스 안에서 끝내는 속도이고, 내는 것은 쓰기마다 드는 갱신 비용과 저장 공간, 그리고 그 순서에 맞지 않는 쿼리는 돕지 못한다는 제약이다.
+인덱스 설계는 쓰기 비용을 내고 특정 읽기 경로를 사는 거래다. 테이블 하나에 인덱스가 늘수록 `INSERT` 한 번이 고쳐야 할 정렬 목록도 늘고, 버퍼 풀 메모리를 나눠 쓴다. 그래서 "어떤 쿼리가 얼마나 자주 오는가"가 먼저 정해져야 순서를 고를 수 있다.
 
 ## 다른 선택지와 고르는 기준
-- 컬럼마다 단일 인덱스: 조건 조합이 자주 바뀌는 검색 화면에서는 유연하다. 다만 늘 함께 거르는 조건이라면 복합 인덱스 쪽이 읽는 행이 적다.
-- 커버링 인덱스: `SELECT`하는 컬럼까지 인덱스에 넣으면 테이블을 다시 읽지 않는다(`EXPLAIN`의 `Extra`에 `Using index`). 인덱스가 넓어져 쓰기 비용이 커지므로 호출이 아주 잦은 쿼리에만 고려한다.
-- 인덱스를 늘리기 전에 쿼리를 바꾸는 길도 있다. 함수를 씌운 조건을 범위 조건으로 풀어 쓰는 식이다.
+- 컬럼마다 단일 인덱스: 조건 조합이 자주 바뀌는 검색 화면에서는 유연하다. 늘 함께 오는 조건이라면 복합 인덱스 하나가 읽는 행이 적다.
+- 커버링 인덱스: `SELECT`하는 컬럼까지 인덱스에 넣으면 테이블 본문을 다시 읽지 않는다. 인덱스가 넓어지는 만큼 쓰기 비용이 커지므로 호출이 아주 잦은 쿼리에만 고려한다.
+- 건너뛰기 스캔(skip scan): MySQL 8은 첫 컬럼의 값 종류가 적으면 첫 컬럼 조건 없이도 복합 인덱스를 쓰는 경우가 있다. 다만 쓸 수 있는 쿼리 조건이 좁아 설계 근거로 삼지 않는 편이 좋다.
+- 보이지 않는 인덱스(`ALTER TABLE ... ALTER INDEX ... INVISIBLE`): 인덱스를 지우기 전에 옵티마이저에게서만 숨겨 보고, 문제가 생기면 바로 되돌릴 수 있다.
 
 ## 실제로 생길 위험
-- 쿼리는 바뀌었는데 인덱스는 예전 마이그레이션 그대로인 경우다. 결과는 맞으니 테스트는 통과하고, 데이터가 쌓인 뒤 느려져서야 알게 된다.
-- 행이 몇 개 없는 개발 DB에서는 인덱스 유무의 차이가 드러나지 않고, 옵티마이저가 인덱스를 고르지 않기도 한다. 실행 계획은 데이터 양을 갖춘 환경에서 확인한다.
-- 쓰이지 않는 인덱스가 쌓이면 읽기 이득 없이 쓰기만 느려진다.
+- 쿼리는 바뀌었는데 인덱스는 예전 마이그레이션 그대로인 경우, 결과는 맞아서 테스트가 통과하고 데이터가 쌓인 뒤에야 느려진다.
+- 행이 몇 개뿐인 개발 DB에서는 옵티마이저가 인덱스 대신 전체 스캔을 고르기도 해, 인덱스가 맞는지 판단할 수 없다.
+- 쓰이지 않는 인덱스가 쌓이면 읽기 이득 없이 쓰기만 느려진다. 지우기 전 확인에 보이지 않는 인덱스를 쓸 수 있다.
 
 ## example
 
 ```sql
-CREATE TABLE member (
-  id         INT NOT NULL,
-  last_name  CHAR(30) NOT NULL,
-  first_name CHAR(30) NOT NULL,
-  joined_on  DATE NOT NULL,
-  PRIMARY KEY (id),
-  INDEX idx_name (last_name, first_name)
+CREATE TABLE review_plans (
+  id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id    BIGINT NOT NULL,
+  concept_id BIGINT NOT NULL,
+  status     VARCHAR(10) NOT NULL,
+  plan_date  DATE NOT NULL,
+  done_at    DATETIME NULL,
+  KEY idx_review_plans_user_status_date (user_id, status, plan_date)
 );
 
-INSERT INTO member VALUES
-  (1, 'Kim', 'Minsu', '2026-11-01'),
-  (2, 'Kim', 'Jiwoo', '2026-11-05'),
-  (3, 'Lee', 'Minsu', '2026-11-10'),
-  (4, 'Park', 'Hana', '2026-11-20');
+INSERT INTO review_plans (user_id, concept_id, status, plan_date, done_at) VALUES
+  (1, 10, 'TODO', '2026-12-05', NULL),
+  (1, 11, 'TODO', '2026-12-08', NULL),
+  (1, 12, 'DONE', '2026-12-04', '2026-12-04 22:10:00'),
+  (2, 10, 'TODO', '2026-12-06', NULL),
+  (3, 13, 'DONE', '2026-12-06', '2026-12-06 08:00:00');
 
--- 왼쪽 접두사: idx_name을 쓸 수 있다
-SELECT id, joined_on FROM member WHERE last_name = 'Kim';
-SELECT id, joined_on FROM member WHERE last_name = 'Kim' AND first_name = 'Minsu';
-SELECT id, joined_on FROM member WHERE last_name = 'Kim' AND first_name >= 'J' AND first_name < 'K';
+-- 왼쪽부터 이어진 조건: 인덱스로 구간을 찾고 plan_date 순서도 그대로 쓴다
+SELECT concept_id, plan_date FROM review_plans
+WHERE user_id = 1 AND status = 'TODO' AND plan_date <= '2026-12-07'
+ORDER BY plan_date;
 
--- 왼쪽 컬럼을 건너뜀: idx_name을 검색에 쓰지 못한다
-SELECT id, joined_on FROM member WHERE first_name = 'Minsu';
+-- 첫 컬럼만 써도 인덱스를 쓸 수 있다
+SELECT concept_id, status FROM review_plans WHERE user_id = 1;
 
--- OR로 두 컬럼을 묶음: 역시 idx_name 검색에 쓰이지 않는다
-SELECT id, joined_on FROM member WHERE last_name = 'Kim' OR first_name = 'Minsu';
+-- 중간 컬럼(status)이 빠지면 user_id까지만 인덱스로 좁힌다
+SELECT concept_id FROM review_plans WHERE user_id = 1 AND plan_date = '2026-12-08';
 
--- possible_keys·key 컬럼에 idx_name이 나오는지 비교한다
-EXPLAIN SELECT id, joined_on FROM member WHERE last_name = 'Kim' AND first_name = 'Minsu';
-EXPLAIN SELECT id, joined_on FROM member WHERE first_name = 'Minsu';
+-- 첫 컬럼이 빠지면 이 인덱스로 구간을 찾지 못한다
+SELECT user_id, concept_id FROM review_plans WHERE plan_date = '2026-12-06';
+
+-- 함수를 씌운 조건 대신 범위로 풀어 쓴다
+SELECT id FROM review_plans WHERE user_id = 1 AND status = 'DONE'
+  AND plan_date >= '2026-12-01' AND plan_date < '2027-01-01';
+
+-- 실행 계획의 key·key_len·Extra로 비교한다 (행이 적으면 전체 스캔을 고르기도 한다)
+EXPLAIN SELECT concept_id FROM review_plans
+WHERE user_id = 1 AND status = 'TODO' AND plan_date <= '2026-12-07' ORDER BY plan_date;
+EXPLAIN SELECT user_id, concept_id FROM review_plans WHERE plan_date = '2026-12-06';
+
+-- 지우기 전에 옵티마이저에게서만 숨겨 보고 되돌린다
+ALTER TABLE review_plans ALTER INDEX idx_review_plans_user_status_date INVISIBLE;
+ALTER TABLE review_plans ALTER INDEX idx_review_plans_user_status_date VISIBLE;
 ```

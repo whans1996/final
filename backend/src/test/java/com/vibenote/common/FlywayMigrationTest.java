@@ -92,7 +92,13 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         // WP-13a I8 카드 메모 (V40)
                         "concept_notes",
                         // WP-13b A2 커뮤니티 신고 (V43)
-                        "community_reports");
+                        "community_reports",
+                        // WP-7 학습 루프 (V44)
+                        "learning_days",
+                        "learning_reads",
+                        "concept_prerequisites",
+                        "user_questions",
+                        "self_explanations");
     }
 
     @Test

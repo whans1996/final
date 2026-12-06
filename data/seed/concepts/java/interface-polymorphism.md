@@ -7,107 +7,142 @@ reference: https://docs.oracle.com/javase/tutorial/java/IandI/createinterface.ht
 
 ## summary
 
-인터페이스는 "무엇을 할 수 있는가"만 약속하고, 실제 동작은 구현 클래스가 정한다. 구현이 서로 크게 달라도 같은 인터페이스를 지키면, 호출하는 쪽은 인터페이스의 메서드만으로 어느 구현이든 부를 수 있다.
+인터페이스는 "이 이름의 메서드를 이런 입력과 결과로 제공한다"는 약속만 담은 타입이고, 클래스가 `implements`로 그 약속을 채운다. 인터페이스 타입 변수 하나로 여러 구현을 같은 방식으로 부르고, 실제 동작은 들어 있는 객체가 정하는 것이 다형성이다.
 
 ## body
 
 ## 핵심
-- 인터페이스는 메서드 시그니처(약속)만 정의하고, 클래스가 `implements`로 그 약속을 지킨다.
-- 호출하는 쪽은 인터페이스 타입만 알면 되므로 구현을 바꿔도 코드를 고치지 않는다.
-- 인터페이스에는 상수, 메서드 시그니처, default 메서드, static 메서드, 중첩 타입만 둘 수 있고, 본문은 default·static 메서드에만 있다.
-- 회사가 구현 클래스는 숨긴 채 인터페이스만 고객에게 공개하는 API 형태로도 쓴다.
+- 인터페이스에는 본문 없는 추상 메서드, 본문이 있는 `default`·`static`·`private` 메서드, 상수를 둘 수 있다. 인스턴스 필드는 둘 수 없다.
+- 클래스는 `implements`로 인터페이스를 구현하고 추상 메서드마다 본문을 채운다. 한 클래스가 인터페이스 여러 개를 구현할 수 있다.
+- 인터페이스는 `new`로 만들 수 없다. 대신 `Grader grader = new KeywordGrader(...)`처럼 구현 객체를 인터페이스 타입 변수에 담는다.
+- `grader.isCorrect(...)`를 부르면 변수 타입이 아니라 실제 객체의 메서드가 실행된다. 같은 호출이 객체에 따라 다르게 동작한다.
 
 ## 주의
-- 호출하는 쪽에서는 구현 클래스 타입을 직접 쓰기보다 인터페이스 타입으로 받는 편이 낫다.
-- 구현은 원래 인터페이스를 계속 지키는 동안에만 자유롭게 고칠 수 있다.
+- 쓰는 쪽은 구현 클래스 대신 인터페이스 타입으로 받는 편이 좋다. 구현을 바꾸거나 테스트용 가짜 구현을 넣을 때 쓰는 쪽을 고치지 않아도 된다.
+- 이미 여러 곳에서 구현하는 인터페이스에 추상 메서드를 새로 넣으면 모든 구현 클래스가 컴파일되지 않는다.
 
 ## summary-beginner
 
-인터페이스는 "이런 기능을 이런 모양으로 제공하겠다"는 약속서예요. 약속만 지키면 누가 어떻게 만들었든 같은 방법으로 쓸 수 있어요.
+인터페이스는 "채점기라면 답을 받아 맞았는지 알려 줘야 한다"처럼 할 일만 정한 약속서예요. 약속을 지키는 채점기라면 어떤 방식으로 만들었든 똑같이 꽂아 쓸 수 있어요.
 
 ## summary-junior
 
-`interface`는 메서드 시그니처·상수·default·static 메서드를 담는 참조 타입이다. 클래스가 `implements`로 구현하며 선언된 메서드마다 본문을 채워야 하고, 인터페이스 자체는 `new`로 만들 수 없다.
+`interface Grader { boolean isCorrect(String answer); }`처럼 추상 메서드를 선언하고, 클래스가 `implements Grader`로 본문을 채운다. 공통 동작은 `default` 메서드, 구현을 감춘 생성은 `static` 메서드로 두며, 쓰는 쪽은 `Grader` 타입에만 의존한다.
 
 ## summary-senior
 
-인터페이스는 호출하는 쪽과 구현하는 쪽이 서로의 코드를 몰라도 되게 하는 계약이다. 그 대가로 구현은 언제든 고칠 수 있어도, 공개한 인터페이스 자체는 계속 지켜야 한다.
+인터페이스는 쓰는 쪽과 만드는 쪽이 서로의 구현을 몰라도 되게 하는 계약이다. 구현은 언제든 바꿀 수 있지만 계약 자체는 공개한 순간부터 바꾸기 어려우므로, 작게 시작하고 늘릴 때는 default 메서드로 호환성을 지킨다.
 
 ## body-beginner
 
-전기 콘센트를 떠올려 보세요. 콘센트 모양이라는 약속만 지키면 어느 회사가 만든 드라이기든 꽂아 쓸 수 있어요. 인터페이스도 같은 역할을 해요. "이 이름의 메서드를 이런 입력으로 부르면 이런 결과를 준다"고 약속만 정해 두고, 실제 동작은 클래스가 각자 만들어요. 쓰는 쪽은 약속만 보고 코드를 짜면 되니까, 만드는 쪽이 속을 바꿔도 영향을 덜 받아요.
+게임기 컨트롤러 단자를 떠올려 보세요. 단자 모양이라는 약속만 지키면, 어느 회사가 만든 컨트롤러든 꽂아서 쓸 수 있어요. 게임기는 컨트롤러 속이 어떻게 생겼는지 몰라도 "A 버튼 눌림" 신호만 받으면 돼요.
+
+예제의 `Grader`(채점기)가 그 단자 모양이에요. "답을 받아서 맞았는지 알려 준다"(`isCorrect`)는 약속만 정해 두었어요. 실제 채점기는 두 가지예요.
+- `Grader.exact("record")`: 답이 정확히 "record"일 때만 정답이에요.
+- `KeywordGrader`: 답에 "불변", "접근자" 같은 핵심 단어가 모두 들어 있으면 정답이에요.
+
+`QuizSession`은 어떤 채점기가 들어왔는지 몰라요. 그냥 `grader.isCorrect(answer)`를 부를 뿐이에요. 그런데 들어 있는 채점기에 따라 결과가 달라져요. 같은 "record"라는 답이 첫 번째 퀴즈에서는 정답, 두 번째에서는 오답이 되는 이유예요. 이렇게 같은 부름에 객체마다 다르게 반응하는 성질을 다형성이라고 해요.
 
 ## 용어
-- 시그니처: `int signalTurn(Direction direction, boolean signalOn);`처럼 본문 없이 적은 메서드 머리예요. 인터페이스에서는 중괄호 없이 세미콜론으로 끝나요.
-- 구현(`implements`): 클래스가 인터페이스의 약속을 실제 코드로 채우는 것이에요.
-- 인터페이스 사용자(클라이언트): 인터페이스에 적힌 메서드를 불러 쓰는 쪽이에요. 로봇 자동차 예에서는 주행 시스템 회사가 여기에 해당해요.
+- **인터페이스**: 메서드 이름과 입력·결과만 정한 약속이에요.
+- **구현(`implements`)**: 클래스가 인터페이스의 약속을 실제 코드로 채우는 것이에요.
+- **추상 메서드**: 본문 없이 이름과 모양만 적은 메서드예요. 중괄호 대신 세미콜론으로 끝나요.
+- **`default` 메서드**: 인터페이스 안에 미리 본문을 적어 둔 메서드예요. 구현 클래스가 그대로 쓰거나 바꿔 쓸 수 있어요.
+- **다형성**: 같은 메서드 호출이 실제 객체에 따라 다르게 동작하는 성질이에요.
+- **재정의(`@Override`)**: 물려받은 메서드를 구현 클래스에서 다시 쓰는 것이에요.
 
 ## 언제 보게 되나
-- 구현 클래스가 여러 개 있고, 쓰는 쪽이 그중 무엇이든 같은 메서드로 부르는 코드에서 보게 돼요.
-- 다른 팀이나 외부 라이브러리와 기능을 주고받는 경계에서도 자주 쓰여요.
+- 서비스 코드가 저장소나 외부 API를 인터페이스 타입으로 받아 쓰는 구조에서 만나요.
+- 테스트에서 진짜 구현 대신 가짜(Mock) 구현을 끼워 넣는 코드에서도 볼 수 있어요.
 
 ## body-junior
 
-## 핵심
-- 인터페이스에는 상수, 메서드 시그니처, default 메서드, static 메서드, 중첩 타입만 둘 수 있다. 메서드 본문은 default·static 메서드에만 있다.
-- 인터페이스는 인스턴스로 만들 수 없다. 클래스가 구현하거나 다른 인터페이스가 확장할 수만 있다.
-- 인스턴스를 만들 수 있는 클래스가 인터페이스를 구현하면, 선언된 메서드마다 본문을 제공해야 한다.
+## 예제로 보는 구성
+- `isCorrect(String)`: 추상 메서드라 구현마다 본문을 채운다. 추상 메서드가 하나뿐이라 `Grader`는 함수형 인터페이스이기도 하다. 그래서 `Grader.exact`가 람다로 구현을 만들어 돌려줄 수 있다.
+- `score(String)`: `default` 메서드라 구현 클래스가 아무것도 안 해도 "정답 10점, 오답 0점"을 얻는다. `KeywordGrader`는 핵심 단어 비율로 부분 점수를 주도록 재정의했다.
+- `exact(String)`: `static` 메서드다. 인터페이스 이름으로 부르며(`Grader.exact(...)`), 구현 클래스를 바깥에 드러내지 않고 객체를 만들어 준다.
+- `QuizSession`: 필드 타입이 `Grader`다. 어떤 구현을 받을지는 생성자에 넘기는 쪽이 정한다.
 
 ## 순서
-1. 인터페이스 정의는 새 클래스를 만드는 것과 비슷하며, 메서드 시그니처를 나열한다. `int signalTurn(Direction direction, boolean signalOn);`처럼 본문 없이 세미콜론으로 끝낸다.
-2. 구현 클래스가 `implements OperateCar`를 선언하고 각 메서드의 본문을 채운다. 인터페이스 사용자에게 보이지 않는 보조 클래스 같은 다른 멤버도 둘 수 있다.
-3. 호출하는 쪽은 인터페이스에 정의된 시그니처와 반환 타입만 보고 메서드를 부른다.
-- 이 순서인 이유는 각 그룹이 상대 코드가 어떻게 쓰였는지 모른 채 자기 코드를 쓰려면, 함께 따를 계약이 먼저 공개되어 있어야 하기 때문이다.
+1. 쓰는 쪽에 필요한 동작만 골라 인터페이스로 선언한다.
+2. 구현 클래스가 `implements`로 메서드를 채운다. 인터페이스 메서드는 `public`이므로 구현도 `public`이어야 한다.
+3. 쓰는 쪽은 인터페이스 타입으로 받아 메서드를 부른다. 실행 중에 실제 객체의 메서드가 골라진다.
 
 ## 주의
-- 인터페이스의 메서드 시그니처에는 중괄호를 붙이지 않는다. 본문은 default·static 메서드에만 쓸 수 있다.
-- 구현 클래스에서 메서드 하나라도 빠뜨리면 그 클래스는 인스턴스를 만들 수 없다.
+- 구현 클래스가 추상 메서드를 하나라도 채우지 않으면 그 클래스는 `abstract`로 선언해야 하고, 객체를 만들 수 없다.
+- 인터페이스 필드는 자동으로 `public static final` 상수다. 인스턴스마다 다른 상태를 둘 곳이 아니다.
+- 두 인터페이스가 같은 이름의 `default` 메서드를 주면, 구현 클래스는 그 메서드를 직접 재정의해 충돌을 풀어야 한다.
 
 ## body-senior
 
-인터페이스의 목적은 서로 다른 그룹이 상대의 구현을 모른 채 각자 코드를 쓰게 하는 것이다. 자동차 제조사와 주행 시스템 회사가 공개된 인터페이스 하나에만 의존하면, 제조사는 그 인터페이스를 지키는 한 구현을 언제든 고칠 수 있다. 그래서 인터페이스는 내부 구현을 숨긴 채 공개하는 API 역할도 한다.
+## 계약으로서의 인터페이스
+인터페이스의 가치는 의존 방향을 바꾸는 데 있다. `QuizSession`은 `Grader`라는 약속에만 기대므로, 채점 방식이 늘어나도 `QuizSession`은 다시 컴파일하지 않는다. 서로 다른 팀이나 모듈이 상대 구현을 기다리지 않고 동시에 작업할 수 있는 것도 이 덕분이다. 반대로 약속을 공개한 뒤에는 메서드 이름, 매개변수, 의미를 바꾸기 어렵다. 쓰는 쪽에 꼭 필요한 메서드만 담아 작게 시작하기를 권한다.
 
-대가는 고객이 의존해 온 원래 인터페이스를 계속 구현해야 한다는 점이다. 따라서 공개 범위가 넓은 인터페이스일수록 처음에 작고 신중하게 정하는 편이 낫다.
+## 계약을 늘리는 방법
+이미 구현이 많은 인터페이스에 기능을 더할 때는 추상 메서드 대신 `default` 메서드를 넣으면 기존 구현이 그대로 컴파일된다. 다만 default 구현은 모든 구현 클래스의 사정을 모른 채 쓰이므로, 기존 구현의 불변식을 깨지 않는 동작만 넣는 편이 안전하다.
 
-서로 다른 그룹이 상대 구현을 모른 채 함께 써야 하는 기능이라면 인터페이스로 분리하는 편이 낫다. 반대로 구현이 하나뿐이고 바깥에 공개하지 않는 코드라면 굳이 나누지 않아도 된다. 공통 구현까지 물려줘야 한다면 같은 단원의 Abstract Methods and Classes 절과 비교해 보고 고르는 편이 좋다.
+## 추상 클래스와 고르기
+구현끼리 공유할 상태(필드)나 생성자 로직이 있으면 추상 클래스가 맞고, 서로 관계없는 클래스들이 같은 역할을 하게 하려면 인터페이스가 맞다. 클래스는 하나만 상속할 수 있지만 인터페이스는 여러 개 구현할 수 있다는 점도 기준이 된다.
+
+## 나누지 않아도 될 때
+구현이 하나뿐이고 바깥에 공개하지 않으며 테스트에서 바꿔 끼울 필요도 없다면, 인터페이스를 미리 만들어 두는 것은 이득 없이 파일만 늘린다. 두 번째 구현이나 경계가 생길 때 추출해도 늦지 않다.
 
 ## example
 
 ```java
-public interface Notifier {
-    void send(String to, String message);
+import java.util.List;
 
-    default boolean supports(String channel) {   // Java 8+ 기본 구현
-        return false;
+interface Grader {
+    boolean isCorrect(String answer);                    // 약속: 본문 없이 모양만
+
+    default int score(String answer) {                   // 공통 동작은 default로
+        return isCorrect(answer) ? 10 : 0;
+    }
+
+    static Grader exact(String expected) {               // 구현을 감추는 static 팩토리
+        return answer -> expected.equals(answer.trim());
     }
 }
-```
 
-```java
-@Component
-public class EmailNotifier implements Notifier {
-    public void send(String to, String message) { /* 메일 발송 */ }
+class KeywordGrader implements Grader {
+    private final List<String> keywords;
+
+    KeywordGrader(List<String> keywords) { this.keywords = keywords; }
 
     @Override
-    public boolean supports(String channel) { return "EMAIL".equals(channel); }
-}
-```
-
-```java
-@Service
-public class NotificationService {
-    private final List<Notifier> notifiers;      // 구현 빈이 모두 주입된다
-
-    public NotificationService(List<Notifier> notifiers) {
-        this.notifiers = notifiers;
+    public boolean isCorrect(String answer) {
+        return keywords.stream().allMatch(answer::contains);
     }
 
-    public void notify(String channel, String to, String message) {
-        notifiers.stream()
-                .filter(n -> n.supports(channel))
-                .findFirst()
-                .orElseThrow()
-                .send(to, message);
+    @Override
+    public int score(String answer) {                    // default도 필요하면 재정의
+        long hit = keywords.stream().filter(answer::contains).count();
+        return (int) (10 * hit / keywords.size());
+    }
+}
+
+class QuizSession {
+    private final Grader grader;                         // 인터페이스 타입에만 의존
+
+    QuizSession(Grader grader) { this.grader = grader; }
+
+    String submit(String answer) {
+        String result = grader.isCorrect(answer) ? "정답" : "오답";
+        return result + " (" + grader.score(answer) + "점)";
+    }
+}
+
+class GraderDemo {
+    public static void main(String[] args) {
+        List<QuizSession> sessions = List.of(
+                new QuizSession(Grader.exact("record")),
+                new QuizSession(new KeywordGrader(List.of("불변", "접근자"))));
+        for (QuizSession s : sessions) {
+            System.out.println(s.submit("record"));      // 같은 호출, 구현마다 다른 결과
+        }
+        // 정답 (10점) → 오답 (0점)
+        System.out.println(sessions.get(1).submit("불변이고 접근자가 생긴다")); // 정답 (10점)
+        System.out.println(sessions.get(1).submit("불변이다"));              // 오답 (5점)
     }
 }
 ```

@@ -7,114 +7,129 @@ reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed
 
 ## summary
 
-`map`은 요소마다 콜백을 실행한 반환값으로 새 배열을, `filter`는 콜백이 true를 돌려준 요소만 담은 새 배열을 만들고, `reduce`는 콜백으로 요소들을 하나의 값으로 줄인다. 반복문 없이 목록을 가공할 때 쓴다.
+배열 메서드는 반복문을 직접 쓰지 않고 요소마다 할 일을 함수로 넘겨 목록을 다루는 방법이다. `map`은 바꾼 값들로, `filter`는 조건을 통과한 요소로 새 배열을 만들고, `reduce`는 요소들을 값 하나로 합친다.
 
 ## body
 
 ## 핵심
-- `map(callback)`은 모든 요소에 `callback`을 실행한 반환값으로 새 배열을 만들고, `filter(callback)`은 `callback`이 true를 돌려준 요소만 담은 새 배열을 만든다.
-- `forEach(fn)`도 모든 요소에 콜백을 실행하지만 결과로 `undefined`를 돌려준다.
-- `reduce(callback, initialValue)`의 콜백은 `accumulator`, `currentValue`, `currentIndex`, `array`를 받고, 앞 호출의 반환값이 다음 호출의 `accumulator`가 된다.
-- `initialValue`를 주면 첫 호출이 `(initialValue, 첫 요소)`로, 주지 않으면 `(첫 요소, 둘째 요소)`로 시작한다.
+- 세 메서드 모두 넘겨받은 함수(콜백)를 요소 순서대로 부른다. 콜백은 요소, 인덱스, 배열 자신을 인자로 받는다.
+- `map`의 결과 배열은 원래 배열과 길이가 같다. `filter`의 결과는 같거나 짧다. 둘 다 원래 배열을 바꾸지 않는다.
+- `reduce`는 앞 콜백이 돌려준 값을 다음 콜백의 첫 인자(누산기)로 넘긴다. 두 번째 인자로 시작값을 줄 수 있다.
+- 시작값을 생략하면 첫 요소가 누산기가 되고 둘째 요소부터 콜백이 불린다. 이때 빈 배열이면 `TypeError`가 난다.
+- `forEach`는 콜백을 부르기만 하고 결과로 `undefined`를 돌려준다. 결과 배열이 필요하면 `map`을 쓴다.
 
 ## 주의
-- `sort()`와 `reverse()`는 새 배열을 만들지 않고 원래 배열을 제자리에서 바꾼 뒤 그 배열의 참조를 돌려준다.
-- `push`·`pop`·`shift`·`unshift`·`splice`도 원래 배열에 요소를 넣거나 빼는 메서드다.
-- 희소 배열의 빈 자리는 `forEach`와 `filter`가 건너뛰고, `map`은 결과 배열에도 빈 자리로 남긴다.
+- 같은 배열 메서드라도 `sort`·`reverse`·`splice`·`push`는 원래 배열을 직접 바꾼다. 원본을 지키려면 `toSorted`·`toReversed`·`toSpliced`처럼 사본을 돌려주는 메서드를 쓴다.
+- 비어 있는 칸이 있는 배열(희소 배열)에서는 `map`·`filter`·`forEach`가 빈 칸에 콜백을 부르지 않는다. `map`의 결과에는 그 칸이 빈 채로 남는다.
 
 ## summary-beginner
 
-배열 메서드는 줄지어 지나가는 물건에 같은 일을 차례로 해 주는 컨베이어 벨트 작업자예요. `map`은 모양을 바꾸고, `filter`는 골라내고, `reduce`는 하나로 모아요.
+배열 메서드는 줄 선 학생들에게 같은 지시를 한 번에 내리는 선생님 같아요. `map`은 "각자 이름표를 바꿔 달아", `filter`는 "통과한 사람만 남아", `reduce`는 "점수를 다 더해서 하나로 알려 줘"예요.
 
 ## summary-junior
 
-`arr.map(fn)`·`arr.filter(fn)`은 새 배열을 반환하고, `arr.reduce((accumulator, currentValue) => ..., initialValue)`는 콜백이 마지막에 돌려준 값을 결과로 반환한다. `arr.forEach(fn)`은 콜백만 실행하고 `undefined`를 반환한다.
+`map(fn)`과 `filter(fn)`은 새 배열을 반환해 이어 쓸 수 있고, `reduce(fn, 시작값)`은 콜백이 마지막에 돌려준 누산기를 반환한다. 원본을 바꾸는 `sort`·`reverse`와 사본을 돌려주는 `toSorted`·`toReversed`를 구분해서 쓴다.
 
 ## summary-senior
 
-반복 메서드는 배열 순회를 메서드 안에 감추고 요소마다 할 일만 콜백으로 받는다. 대신 새 배열을 돌려주는 메서드와 원본을 제자리에서 바꾸는 메서드를 구분해야 하고, `reduce`는 반복 메서드 가운데 가장 덜 직관적이다.
+반복 메서드는 "어떻게 도는가"를 숨기고 "요소마다 무엇을 하나"만 드러내 의도를 이름으로 읽히게 한다. 대신 한 객체 안에 원본을 바꾸는 메서드가 섞여 있고, `reduce`는 무엇이든 만들 수 있는 만큼 읽기 어려워지기 쉽다.
 
 ## body-beginner
 
-공장의 컨베이어 벨트를 떠올려 보세요. 배열의 요소들이 벨트 위에 한 줄로 지나가고, 각 메서드는 벨트 옆에 선 작업자예요.
+퀴즈를 푼 기록이 배열에 들어 있다고 해 볼게요. 기록 하나하나에는 개념 이름과 맞았는지 여부가 있어요.
 
-- `map` 작업자는 지나가는 물건마다 모양을 바꿔 새 줄에 올려요.
-- `filter` 작업자는 조건에 맞는 물건만 새 줄로 통과시켜요.
-- `reduce` 작업자는 지나가는 물건을 상자 하나에 계속 모아서, 마지막에 값 하나를 남겨요.
+- 틀린 문제만 다시 보고 싶다면 `filter`로 "틀린 것만 남아"라고 지시해요. 결과는 새 배열이라 원래 기록은 그대로예요.
+- 남은 기록에서 개념 이름만 뽑아 목록으로 보여 주려면 `map`으로 "이름만 꺼내"라고 지시해요.
+- 맞은 개수를 세고 싶다면 `reduce`로 "하나씩 보면서 맞았으면 1씩 더해"라고 지시해요. 처음 숫자로 `0`을 꼭 알려 줘요.
+
+이렇게 쓰면 `for` 반복문과 빈 배열을 직접 만들지 않아도 돼서 "무엇을 하려는지"가 코드에 바로 보여요.
 
 ## 용어
-- 콜백: 메서드에 넘겨서 요소마다 대신 불리는 함수예요.
-- 누산기 (`accumulator`): `reduce`가 지금까지 모은 값이에요. 콜백이 돌려준 값이 다음 누산기가 돼요.
-- 초기값 (`initialValue`): `reduce`가 모으기 시작할 때 누산기에 넣는 값이에요. 합계를 구할 때는 보통 `0`을 줘요.
-- 새 배열: `map`·`filter`가 결과로 따로 만들어 돌려주는 배열이에요.
+- 배열: 값 여러 개를 순서대로 담은 목록이에요. 각 칸의 번호를 인덱스라고 하고 0부터 세요.
+- 콜백: 메서드에 넘겨 두면 메서드가 요소마다 대신 불러 주는 함수예요.
+- 누산기: `reduce`가 지금까지 모은 중간 결과예요.
+- 원본을 바꾼다: 새 배열을 만들지 않고 원래 배열의 내용을 직접 고친다는 뜻이에요.
 
 ## 언제 보게 되나
-서버가 준 목록을 화면에 보여 줄 모양으로 바꾸는 코드에서 만나게 돼요. `items.filter((i) => i.done).map((i) => i.title)`처럼 이어 쓰거나, 장바구니 합계를 `reduce`로 구하는 식이에요. 처음에는 `map`과 `filter`부터 익히고 `reduce`는 그다음에 보는 편이 쉬워요.
+서버에서 받은 목록을 화면에 그리기 직전에 거의 늘 보여요. Vue 화면에서 `v-for`로 돌릴 목록을 `computed` 안에서 `filter`·`map`으로 만들어 두는 식이에요.
 
 ## body-junior
 
 ## 핵심
-- `map`·`filter`는 새 배열을 돌려주므로 `.filter(...).map(...)`처럼 이어 쓸 수 있다. `forEach`는 `undefined`를 돌려주므로 결과를 이어 받을 수 없다.
-- `filter`는 콜백이 true를 돌려준 요소를 모두, `find`는 그런 요소 가운데 첫 번째 하나를 돌려준다.
-- `every`는 모든 요소에서 콜백이 true를 돌려줄 때, `some`은 하나라도 true를 돌려줄 때 true를 반환한다.
-- `forEach`·`map` 같은 반복 메서드는 선택 인자 `thisArg`를 두 번째로 받을 수 있고, 주면 콜백 안의 `this`가 그 값이 된다.
+- `find`는 조건에 맞는 첫 요소 하나(없으면 `undefined`), `findIndex`는 그 인덱스(없으면 -1)를 돌려준다. 하나만 필요하면 `filter(...)[0]`보다 의도가 분명하다.
+- `some`은 콜백이 한 번이라도 참을 돌려주면, `every`는 모든 요소에서 참이면 `true`다. 둘 다 답이 정해지는 순간 순회를 멈춘다.
+- `includes(값)`는 콜백 없이 값이 있는지만 본다. `NaN`도 찾을 수 있다.
+- `flatMap(fn)`은 콜백이 돌려준 배열을 한 단계 펼쳐서 이어 붙인다.
 
 ## 순서
-1. `initialValue`가 있으면 첫 호출은 `accumulator = initialValue`, `currentValue = 첫 요소`다.
-2. `initialValue`가 없으면 첫 호출은 `accumulator = 첫 요소`, `currentValue = 둘째 요소`다.
-3. 이후 호출마다 `accumulator`는 앞 호출의 반환값, `currentValue`는 다음 요소가 된다.
-4. 마지막 호출이 돌려준 값이 `reduce`의 결과다.
+`reduce((acc, cur) => ..., 0)`이 `[3, 5]`를 돌 때:
+1. 첫 호출: `acc`는 시작값 `0`, `cur`는 `3`이다.
+2. 콜백이 돌려준 값이 두 번째 호출의 `acc`가 되고 `cur`는 `5`다.
+3. 더 볼 요소가 없으면 마지막 반환값이 `reduce`의 결과가 된다.
 
-초기값이 없으면 첫 요소가 누산기 자리를 차지하므로, 객체 배열의 속성을 더할 때는 `reduce((sum, o) => sum + o.price, 0)`처럼 초기값을 주어야 첫 누산기가 객체가 되지 않는다.
+시작값이 누산기의 모양을 정하므로, 객체 배열에서 숫자 하나를 모을 때는 `0`을, 묶음을 만들 때는 `{}`를 준다. 생략하면 첫 요소인 객체가 누산기가 되어 숫자 덧셈이 문자열 이어 붙이기로 바뀔 수 있다.
 
 ## 주의
-- 블록 본문 화살표 함수(`{ ... }`)에서 `return`을 빠뜨리면 다음 호출의 `accumulator`가 `undefined`가 된다.
-- `sort()`는 원본을 제자리에서 정렬한다. 비교 콜백 `(a, b)`가 음수를 돌려주면 `a`가 앞에, 양수면 `b`가 앞에 오고, 0이면 둘의 원래 순서를 유지한다.
+- 콜백을 `{ }` 블록으로 쓰면 `return`을 적어야 한다. 빠뜨리면 `map`의 결과가 `undefined`로 채워지고, `reduce`의 다음 누산기가 `undefined`가 된다.
+- `sort()`는 비교 함수가 없으면 요소를 문자열로 바꿔 비교한다. 숫자는 `(a, b) => a - b`처럼 비교 함수를 준다.
 
 ## body-senior
 
 ## 설계 의도
-`forEach`·`map`·`filter`·`reduce` 같은 반복 메서드는 배열 전체를 순회하는 일을 메서드가 맡고, 요소마다 할 일만 콜백으로 받는다. 새 배열을 돌려주는 메서드(`map`·`filter`·`concat`·`slice`·`flat`)와 원본을 제자리에서 바꾸는 메서드(`sort`·`reverse`)가 한 객체에 섞여 있으니, 이름만 보고 원본이 바뀌는지 짐작하지 않는 편이 안전하다.
+반복을 메서드 안에 넣으면 호출하는 쪽에는 변환·선별·집계라는 의도만 남는다. `map → filter → reduce` 사슬은 단계마다 결과가 새 배열이고 원본을 건드리지 않으므로, 중간값을 따로 떼어 테스트하기 쉽고 원본을 다른 곳에서 함께 쓰고 있어도 안전하다.
 
 ## 대가
-MDN은 `reduce`와 `reduceRight`를 반복 메서드 중 가장 덜 직관적인 것으로 꼽고, 두 값을 되풀이해 합쳐 하나의 값으로 줄이는 알고리즘에 쓰라고 한다. 그래서 변환·선별이면 `map`·`filter`로 의도를 이름에 드러내고, `reduce`는 정말 하나로 모을 때 쓰는 편이 읽기 쉽다.
+- 사슬의 단계마다 중간 배열이 하나씩 생긴다. 요소가 아주 많고 단계가 길면 반복문 하나로 합치는 편이 메모리를 덜 쓴다.
+- `reduce`는 누산기에 무엇이든 담을 수 있어서, 분기와 변경이 섞이면 한눈에 읽히지 않는다. 합계·최댓값처럼 "하나로 모으기"가 분명할 때 쓰기를 권한다.
 
 ## 다른 선택지
-- 그룹으로 묶기: `reduce`로 객체를 쌓는 대신 `Object.groupBy(arr, fn)`을 쓰면 콜백이 돌려준 문자열마다 해당 요소 배열을 가진 객체가 나온다. 키를 문자열로 쓸 수 없다면 `Map.groupBy()`가 아무 값이나 키로 쓰는 `Map`으로 묶는다.
-- 변환 후 펼치기: `flatMap()`은 `map()` 뒤에 깊이 1의 `flat()`을 한 번에 한다.
+- 묶기: `reduce`로 객체를 쌓는 대신 `Object.groupBy(배열, 키함수)`를 쓸 수 있다. 키가 문자열이 아니어도 되면 `Map.groupBy`가 `Map`으로 묶는다.
+- 원본 보존: `[...arr].sort()`처럼 복사한 뒤 정렬하던 코드는 `toSorted()`로 바꿀 수 있다.
+- 중간에 멈춰야 하는 순회: `forEach`는 `break`가 없으므로 `for...of`나 `some`·`find`를 쓴다.
 
 ## 위험
-`sort()`의 비교 콜백은 비교에만 쓰이고 요소 순서대로 불린다는 보장이 없어서 반복 메서드로 치지 않으며 `thisArg`도 받지 않는다. 그러니 비교 콜백 안에서 순서에 기대는 부수 효과를 넣지 말자. AI 코드의 `reduce`를 리뷰할 때는 초기값이 있는지, 콜백이 모든 분기에서 누산기를 돌려주는지부터 확인하자.
+`sort`의 비교 함수는 어떤 순서로 몇 번 불릴지 정해져 있지 않다. 비교 함수 안에서 카운터를 올리거나 외부 상태를 바꾸면 실행 환경마다 결과가 달라질 수 있으니 순수한 비교만 넣는다.
 
 ## example
 
 ```js
-const orders = [
-  { id: 1, status: "PAID", price: 12000, category: "book" },
-  { id: 2, status: "CANCELED", price: 8000, category: "food" },
-  { id: 3, status: "PAID", price: 3000, category: "food" },
+const attempts = [
+  { concept: "클로저", correct: false, score: 0 },
+  { concept: "이벤트 루프", correct: true, score: 10 },
+  { concept: "클로저", correct: true, score: 10 },
+  { concept: "JSON", correct: false, score: 0 },
 ];
 
-// filter: 결제된 주문만, map: 화면에 보일 문자열로
-const paidLabels = orders
-  .filter((o) => o.status === "PAID")
-  .map((o) => `#${o.id} ${o.price.toLocaleString()}원`);
+// filter + map: 틀린 문제의 개념 이름만
+const wrongConcepts = attempts.filter((a) => !a.correct).map((a) => a.concept);
+console.log(wrongConcepts); // [ '클로저', 'JSON' ]
 
-// reduce: 합계 (초기값 0을 꼭 준다)
-const total = orders
-  .filter((o) => o.status === "PAID")
-  .reduce((sum, o) => sum + o.price, 0);
+// reduce: 맞은 개수 (시작값 0)
+const correctCount = attempts.reduce((acc, a) => acc + (a.correct ? 1 : 0), 0);
+console.log(correctCount); // 2
 
-// reduce: 카테고리별 묶기 (초기값은 빈 객체)
-const byCategory = orders.reduce((acc, o) => {
-  if (!acc[o.category]) acc[o.category] = [];
-  acc[o.category].push(o.id);
-  return acc; // return을 빼면 다음 acc가 undefined가 된다
+// reduce: 개념별 점수 합계 (시작값 {})
+const scoreByConcept = attempts.reduce((acc, a) => {
+  acc[a.concept] = (acc[a.concept] ?? 0) + a.score;
+  return acc; // 빠뜨리면 다음 acc가 undefined
 }, {});
+console.log(scoreByConcept); // { '클로저': 10, '이벤트 루프': 10, JSON: 0 }
 
-console.log(paidLabels); // ["#1 12,000원", "#3 3,000원"]
-console.log(total); // 15000
-console.log(byCategory); // { book: [1], food: [2, 3] }
-console.log([].reduce((a, b) => a + b, 0)); // 0 (초기값이 그대로 나온다)
-// [].reduce((a, b) => a + b); // 이렇게 쓰면 오류: TypeError (빈 배열 + 초기값 없음)
+// find·some·every
+console.log(attempts.find((a) => a.concept === "JSON").score); // 0
+console.log(attempts.some((a) => a.correct)); // true
+console.log(attempts.every((a) => a.correct)); // false
+
+// sort는 원본을 바꾸고, toSorted는 사본을 돌려준다
+const scores = [10, 9, 100];
+console.log(scores.toSorted()); // [ 10, 100, 9 ] (문자열 비교)
+console.log(scores.toSorted((x, y) => x - y)); // [ 9, 10, 100 ]
+console.log(scores); // [ 10, 9, 100 ] (그대로)
+
+// 빈 배열 + 시작값 없음은 오류
+try {
+  [].reduce((x, y) => x + y);
+} catch (e) {
+  console.log(e.name); // TypeError
+}
 ```

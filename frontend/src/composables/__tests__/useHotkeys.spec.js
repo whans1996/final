@@ -180,6 +180,23 @@ describe('useHotkeys 다른 처리기와 겹치지 않음 (WP-12a AC13, PR 리�
 })
 
 // WP-12a AC14: 등록 목록 (WP-12b `?` 도움말이 그린다)
+describe('useHotkeys 버튼·링크 포커스 (WP-7 AC10, PR 리뷰)', () => {
+  it('WP-7 AC10 버튼·링크에 포커스가 있으면 조합 없는 스페이스·Enter는 받지 않아 그 요소가 눌린다', () => {
+    const reveal = vi.fn()
+    register({ ' ': reveal, Enter: reveal })
+    document.body.innerHTML =
+      '<button type="button">알았음</button><a href="/x">링크</a><p>본문</p>'
+    const [button, link, text] = ['button', 'a', 'p'].map((s) => document.body.querySelector(s))
+
+    expect(press(' ', {}, button).defaultPrevented).toBe(false)
+    expect(press('Enter', {}, link).defaultPrevented).toBe(false)
+    expect(reveal).not.toHaveBeenCalled()
+
+    expect(press(' ', {}, text).defaultPrevented).toBe(true)
+    expect(reveal).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('registeredHotkeys (WP-12a AC14)', () => {
   it('AC14 label을 준 살아 있는 등록의 키·설명 목록을 주고, 떠난 화면은 빠진다', () => {
     const steps = register({ '[': vi.fn(), ']': vi.fn() }, { label: '이전·다음 단계' })

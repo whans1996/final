@@ -306,8 +306,8 @@ class InterviewControllerTest extends InterviewTestSupport {
         assertThat(row.get("status")).isEqualTo("FAILED");
         assertThat(((Number) row.get("retry_count")).intValue()).isEqualTo(1);
         assertThat(((Number) row.get("regenerations")).intValue()).isEqualTo(1);
-        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
-                .generate(org.mockito.ArgumentMatchers.anyLong());
+        // 앞 테스트가 접수한 비동기 생성이 늦게 같은 목에 닿을 수 있어 이 행 id로만 본다 (#404)
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never()).generate(id);
     }
 
     @Test

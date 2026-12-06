@@ -47,6 +47,10 @@ public interface ReviewPlanMapper {
      */
     Optional<ReviewPlan> findOwned(@Param("userId") long userId, @Param("planId") long planId);
 
+    /** 내 계획 하나를 잠그지 않고 읽는다 (WP-7 평가 미리보기). */
+    Optional<ReviewPlan> findOwnedNoLock(
+            @Param("userId") long userId, @Param("planId") long planId);
+
     /** (회원, 개념, 날짜)로 계획 하나 (UNIQUE V2). 방금 넣은 행을 다시 읽을 때 쓴다. */
     Optional<ReviewPlan> findByDate(
             @Param("userId") long userId,
@@ -104,5 +108,40 @@ public interface ReviewPlanMapper {
             @Param("userId") long userId,
             @Param("code") String code,
             @Param("level") String level,
+            @Param("planDate") LocalDate planDate);
+
+    // ── WP-7 간격 복습 ──
+
+    /** 평가로 생긴 다음 회차 TODO를 넣는다. 같은 (회원, 개념, 날짜) 행이 있으면 넣지 않는다. @return 넣었으면 1 */
+    int insertNext(
+            @Param("userId") long userId,
+            @Param("conceptId") long conceptId,
+            @Param("planDate") LocalDate planDate,
+            @Param("reason") String reason,
+            @Param("step") int step,
+            @Param("sourcePlanId") long sourcePlanId,
+            @Param("createdAt") LocalDateTime createdAt);
+
+    /** TODO 계획을 평가로 완료한다. @return 바꿨으면 1 (이미 DONE이면 0) */
+    int markGraded(
+            @Param("userId") long userId,
+            @Param("planId") long planId,
+            @Param("grade") ReviewGrade grade,
+            @Param("doneAt") LocalDateTime doneAt,
+            @Param("doneVia") ReviewPlanDoneVia doneVia);
+
+    /** 평가를 되돌려 TODO로 (AC4). */
+    int revertGrade(@Param("userId") long userId, @Param("planId") long planId);
+
+    /** 그 계획의 평가로 생긴 다음 회차 (AC4). 잠금 읽기. */
+    Optional<ReviewPlan> findNextOf(@Param("userId") long userId, @Param("planId") long planId);
+
+    /** 오늘 이전·오늘의 TODO, 날짜·id 오름차순 (AC9). */
+    List<ReviewPlan> findDue(@Param("userId") long userId, @Param("today") LocalDate today);
+
+    /** 확신하고 틀린 개념의 TODO를 단계 0·그 날짜로 당긴다 (AC5). 호출자가 그 날짜에 행이 없는지 먼저 본다. */
+    int resetTodo(
+            @Param("userId") long userId,
+            @Param("planId") long planId,
             @Param("planDate") LocalDate planDate);
 }

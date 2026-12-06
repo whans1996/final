@@ -7,94 +7,131 @@ reference: https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html
 
 ## summary
 
-가상 스레드는 Java 21에 정식 도입된 가벼운 스레드다. 운영체제 스레드 하나 위에서 수많은 가상 스레드가 번갈아 실행되어, I/O 대기가 많은 서버에서 요청마다 스레드를 써도 자원이 부족해지지 않는다.
+가상 스레드는 Java 21에서 정식 기능이 된 가벼운 스레드로, JVM이 적은 수의 운영체제 스레드 위에 아주 많은 가상 스레드를 번갈아 올려 실행한다. 기다리는 동안 운영체제 스레드를 내려놓으므로, 요청마다 스레드 하나를 쓰는 블로킹 코드를 그대로 두고도 동시 처리량을 늘릴 수 있다.
 
 ## body
 
 ## 핵심
-- **Java 21부터** 쓸 수 있다. 바이브노트 백엔드는 Java 17이라 쓰지 않는다.
-- DB·HTTP 응답을 기다리는 동안 가상 스레드가 운영체제 스레드를 내려놓으므로, 블로킹 코드를 그대로 두고도 동시 처리량이 늘어난다.
-- 만들기: `Thread.ofVirtual().start(...)`, `Executors.newVirtualThreadPerTaskExecutor()`.
-- Spring Boot 3.2 이상 + Java 21이면 `spring.threads.virtual.enabled=true` 한 줄로 웹 요청 처리와 `@Async`에 가상 스레드를 쓴다.
+- 만들기: `Thread.ofVirtual().start(작업)`, `Thread.startVirtualThread(작업)`, 그리고 작업마다 새 가상 스레드를 만드는 `Executors.newVirtualThreadPerTaskExecutor()`.
+- 가상 스레드가 `sleep`이나 블로킹 I/O로 기다리면 JVM이 그 스레드를 운영체제 스레드(캐리어)에서 내리고, 빈 캐리어에 다른 가상 스레드를 올린다.
+- 효과는 처리량이다. 기다리는 시간이 긴 작업을 동시에 많이 처리할 수 있게 되지만, 작업 하나가 빨라지지는 않는다.
+- 가상 스레드도 `java.lang.Thread`라서 기존 동기화, `ThreadLocal`, 디버거를 그대로 쓴다. 다만 예전 방식의 스레드 덤프에는 가상 스레드가 빠지므로 `jcmd <pid> Thread.dump_to_file`로 받는다.
 
 ## 주의
-- CPU 계산이 많은 작업은 빨라지지 않는다. 효과는 I/O 대기가 많을 때 난다.
-- 가상 스레드는 싸게 만드는 것이 전제라 풀링하지 않는다.
-- 동시 요청이 늘어나는 만큼 DB 커넥션 풀이나 외부 API 한도가 먼저 병목이 된다. 동시성 제한은 세마포어 등으로 따로 건다.
-- 가상 스레드에서 ThreadLocal에 큰 객체를 담으면 수가 많아 메모리를 크게 쓴다.
+- 계산만 오래 하는 CPU 작업은 이득이 없다. 기다림이 많은 I/O 작업에 쓰는 편이 맞다.
+- 가상 스레드는 싸게 만드는 것이 전제라 풀에 모아 재사용하지 않는다. 동시 실행 수를 줄여야 하면 `Semaphore`로 제한한다.
 
 ## summary-beginner
 
-가상 스레드는 아주 가볍게 많이 만들 수 있는 일꾼이에요. 기다리는 동안에는 자리를 비켜 주기 때문에, 적은 수의 진짜 일꾼(운영체제 스레드)으로 아주 많은 일을 동시에 맡을 수 있어요.
+가상 스레드는 기다리는 동안 자리를 비켜 주는 아주 가벼운 일꾼이에요. 진짜 책상(운영체제 스레드)은 몇 개 없어도, 기다리는 일꾼이 자리를 비켜 주니 아주 많은 일꾼이 번갈아 일할 수 있어요.
 
 ## summary-junior
 
-가상 스레드는 `java.lang.Thread`의 한 종류로, `Thread.ofVirtual().start(...)`나 `Executors.newVirtualThreadPerTaskExecutor()`로 만든다. 블로킹 I/O를 만나면 캐리어 스레드에서 내려와 다른 가상 스레드가 그 스레드를 쓰게 한다.
+`Executors.newVirtualThreadPerTaskExecutor()`를 try-with-resources로 열고 작업마다 `submit`하면 작업마다 새 가상 스레드가 생긴다. 블로킹 호출 중에는 캐리어에서 내려가 다른 가상 스레드가 그 자리를 쓴다. 외부 API 동시 호출 수는 풀 크기 대신 `Semaphore`로 제한한다.
 
 ## summary-senior
 
-가상 스레드는 스레드를 희소 자원에서 값싼 자원으로 바꿔 요청당 스레드 방식의 처리량을 높인다. 지연 시간은 줄지 않으며, 풀링처럼 비싼 스레드를 아끼던 관행은 버려야 한다.
+가상 스레드는 스레드를 비싼 공유 자원에서 작업마다 쓰고 버리는 값싼 객체로 바꿔, 요청당 스레드 모델을 다시 쓸 만하게 만든다. 대신 풀로 하던 동시성 제한을 명시적으로 옮겨야 하고, 캐리어를 놓지 못하는 고정 구간을 찾아 줄여야 한다.
 
 ## body-beginner
 
-식당 테이블을 떠올려 보세요. 손님이 음식을 기다리는 동안에도 테이블을 차지하고 있으면, 테이블 수만큼만 손님을 받을 수 있어요. 그런데 기다리는 동안 잠시 자리를 비켜 주고 음식이 나오면 다시 앉을 수 있다면, 같은 테이블로 훨씬 많은 손님을 받을 수 있겠죠. 가상 스레드가 그런 방식이에요. DB 응답이나 네트워크 응답을 기다리는 동안 운영체제 스레드를 다른 가상 스레드에게 넘겨줘요. 그래서 한 프로그램 안에서 수백만 개까지도 만들 수 있어요.
+은행 창구를 떠올려 보세요. 창구는 3개뿐인데, 손님이 서류를 작성하는 동안에도 창구를 붙잡고 있으면 3명밖에 상대할 수 없어요. 그런데 서류를 쓰는 동안 잠깐 옆 테이블로 비켜 있다가 다 쓰면 다시 창구로 오면, 같은 3개 창구로 훨씬 많은 손님을 처리할 수 있어요.
+
+창구가 운영체제 스레드(캐리어)이고, 손님이 가상 스레드예요. 예제는 Java 파일 50개의 설명을 AI에게 요청해요. 요청 하나는 응답을 기다리는 시간이 대부분이에요(`Thread.sleep(100)`으로 흉내 냈어요). 가상 스레드 50개를 만들면, 기다리는 동안 창구를 비켜 주니까 적은 수의 창구로도 50개 요청을 거의 동시에 보낼 수 있어요.
+
+그런데 AI 서비스가 "한 번에 10개까지만 받아요"라고 한다면요? 예제의 `Semaphore(10)`이 번호표 기계 역할을 해요. 번호표 10장이 다 나가면 다음 손님은 번호표가 돌아올 때까지 기다려요. 그래서 50개를 처리하는 데 약 0.5초가 걸려요.
 
 ## 용어
-- 스레드: 프로그램 안에서 동시에 일을 처리하는 가장 작은 실행 단위예요.
-- 플랫폼 스레드: 운영체제 스레드를 얇게 감싼 기존 방식의 스레드예요. 수가 운영체제 스레드 수에 묶여요.
-- 블로킹 I/O: 파일·네트워크·DB 응답이 올 때까지 멈춰서 기다리는 작업이에요.
-- 캐리어: 가상 스레드를 실제로 태워 실행해 주는 플랫폼 스레드예요.
+- **스레드**: 프로그램 안에서 코드를 실행하는 흐름이에요.
+- **플랫폼 스레드**: 운영체제 스레드 하나를 계속 붙잡고 쓰는 예전 방식의 스레드예요.
+- **캐리어**: 가상 스레드를 태워 실제로 실행해 주는 플랫폼 스레드예요.
+- **블로킹**: 응답이 올 때까지 멈춰서 기다리는 것이에요.
+- **세마포어(`Semaphore`)**: 동시에 들어갈 수 있는 수를 번호표로 제한하는 도구예요.
+- **처리량**: 같은 시간에 끝내는 일의 양이에요.
 
 ## 언제 보게 되나
-- AI가 만든 최신 자바 서버 코드에서 요청마다 스레드를 하나씩 쓰는 구조를 가볍게 만들 때 보게 돼요.
-- `Executors.newVirtualThreadPerTaskExecutor()`를 `try` 괄호 안에서 여는 코드가 흔해요.
+- 외부 API나 DB 호출을 많이 동시에 보내는 서버 코드에서 만나요.
+- 스레드 풀 크기를 정하던 코드를 `newVirtualThreadPerTaskExecutor()`로 바꾸는 변경에서 볼 수 있어요.
 
 ## body-junior
 
-## 핵심
-- 플랫폼 스레드는 평생 하나의 운영체제 스레드를 붙잡으므로 개수가 운영체제 스레드 수로 제한된다. 가상 스레드는 특정 운영체제 스레드에 묶이지 않는다.
-- `Thread.ofVirtual()`은 `Thread.Builder`를 돌려준다. `.name("worker-", 0)`처럼 이름 규칙을 정하고 `start(task)`로 시작한다.
-- `newVirtualThreadPerTaskExecutor()`가 만든 `ExecutorService`는 스레드 풀을 쓰지 않고, `submit`할 때마다 새 가상 스레드를 만든다. `Future.get()`은 그 작업이 끝날 때까지 기다린다.
+## 예제 흐름
+1. `newVirtualThreadPerTaskExecutor()`를 try-with-resources로 연다. 이 executor는 풀을 두지 않고 `submit`마다 새 가상 스레드를 만든다.
+2. 파일 50개를 `submit`하면 가상 스레드 50개가 생긴다.
+3. 각 작업은 `LLM_SLOTS.acquire()`로 번호표를 받는다. 10장이 다 나갔으면 그 가상 스레드만 멈춰 기다리고, 캐리어는 다른 가상 스레드를 실행한다.
+4. `Thread.sleep(100)` 동안 가상 스레드는 캐리어에서 내려간다. 끝나면 다시 올라가 이어서 실행된다.
+5. `finally`에서 `release()`로 번호표를 돌려준다. 예외가 나도 돌려주도록 `finally`에 둔다.
+6. `r.get()`으로 결과를 기다린다. 블록을 빠져나가면 `close()`가 남은 작업이 끝나기를 기다린다.
+7. `Thread.ofVirtual().name("explain-", 0)`은 이름에 0부터 번호를 붙이는 빌더다. `isVirtual()`로 가상 스레드인지 확인한다.
 
-## 순서
-1. 자바 런타임이 가상 스레드를 플랫폼 스레드(캐리어)에 올린다(mount). 그 플랫폼 스레드의 실행 시점은 운영체제가 정한다.
-2. 가상 스레드가 블로킹 I/O를 호출하면 런타임이 가상 스레드를 멈추고 캐리어에서 내린다(unmount).
-3. 비게 된 캐리어에 런타임 스케줄러가 다른 가상 스레드를 올린다.
-- 이 순서 덕분에 동기 스타일로 블로킹 API를 그대로 써도 운영체제 스레드가 놀지 않는다.
+## 쓰는 방법
+- 블로킹 API를 피해 비동기 콜백으로 바꿀 필요가 없다. 동기 코드를 그대로 쓰는 것이 가상 스레드의 장점이다.
+- 가상 스레드는 항상 데몬 스레드다. 가상 스레드가 남아 있어도 다른 스레드가 모두 끝나면 JVM이 종료될 수 있으므로, 예제처럼 결과를 기다리거나 executor를 닫아 끝을 확인한다.
 
 ## 주의
-- 대부분의 시간을 I/O 대기로 보내는 작업에 맞다. 오래 걸리는 CPU 집약 작업용이 아니다.
-- 가상 스레드는 풀링하지 않는다. 작업 하나마다 가상 스레드 하나를 만든다.
-- 스레드 로컬 변수를 지원하지만, JVM 하나에 가상 스레드가 수백만 개일 수 있으니 신중히 쓴다.
+- 가상 스레드 수만큼 `ThreadLocal` 값이 생긴다. 큰 객체를 캐시처럼 담으면 메모리가 빠르게 늘어난다.
+- 동시에 도는 작업이 늘면 DB 커넥션 수나 외부 API 한도가 먼저 바닥난다. 자원마다 상한을 따로 둔다.
 
 ## body-senior
 
-가상 스레드는 가상 메모리와 비슷한 발상이다. 운영체제가 큰 가상 주소 공간을 적은 RAM에 대응시키듯, 런타임이 수많은 가상 스레드를 적은 운영체제 스레드에 대응시킨다. 그 결과 요청 하나에 스레드 하나를 쓰는 방식에서 동시에 처리하는 요청 수를 늘려 처리량을 높인다. 지연 시간을 줄이는 기술은 아니다.
+## 왜 다시 요청당 스레드인가
+요청 하나를 스레드 하나로 처리하는 동기 코드는 읽기 쉽고 디버깅하기 쉽지만, 플랫폼 스레드가 비싸 동시 요청 수가 스레드 수에 묶였다. 그래서 처리량을 위해 비동기 콜백이나 리액티브 스타일로 옮겨 가는 대가를 치렀다. 가상 스레드는 스레드 생성과 블로킹 비용을 낮춰, 동기 스타일을 유지하면서 동시 처리량을 얻는 길을 다시 열었다. 코드는 여전히 요청 하나에 스레드 하나를 쓰지만, 기다리는 동안 운영체제 스레드를 돌려받아 다른 요청에 빌려주는 일은 JVM이 맡는다.
 
-얻는 효과는 코드 스타일에 달려 있다. 블로킹이 싸지므로 단순한 동기 스타일과 블로킹 I/O API를 쓰라고 권하고, 그렇게 쓴 코드가 디버거·프로파일러·스레드 덤프로 관찰하기도 쉽다. 반대로 작업마다 스레드를 두지 않는 비동기 프레임워크에서는 큰 이점을 기대하기 어렵고, 동기 블로킹 코드와 비동기 프레임워크를 섞는 것은 피해야 한다.
+## 풀이 하던 일을 옮기기
+플랫폼 스레드 시절의 `newFixedThreadPool(n)`에서 n은 "스레드가 비싸니 n개만 만든다"와 "DB나 외부 API에 n개까지만 보낸다"라는 두 뜻을 한 숫자에 묶어 두었다. 가상 스레드로 바꾸면 앞의 이유는 사라지고 뒤의 제한만 남는다. 그 제한은 지키려는 자원 곁으로 옮긴다. 예제는 AI 호출 바로 앞에 `Semaphore`를 두었다. 이렇게 나눠 두면 "AI 호출은 10개, DB는 커넥션 풀 크기만큼"처럼 자원마다 다른 상한이 코드에 그대로 드러난다.
 
-버려야 할 관행은 스레드 풀이다. 풀은 희소 자원을 나누려고 만든 것이고 동시성 제한은 부수 효과일 뿐이다. 외부 자원 때문에 동시 실행 수를 제한해야 하면 세마포어로 일부 가상 스레드를 막는다. 세마포어에 쌓이는 대기 스레드는 풀의 작업 대기열과 구조상 같다.
+## 고정(pinning)
+Java 21에서는 가상 스레드가 `synchronized` 블록이나 메서드 안에서 블로킹하거나 네이티브 메서드를 실행하는 동안 캐리어에서 내려가지 못한다. 이렇게 고정된 동안에는 캐리어 하나가 통째로 묶이므로, 자주 오래 고정되면 처리량 이득이 사라진다. JFR의 `jdk.VirtualThreadPinned` 이벤트로 고정 구간을 찾을 수 있다. JDK 24부터는 `synchronized` 때문에 고정되는 일이 없어졌지만, Java 21을 쓰는 동안은 이 점을 염두에 둔다. 블로킹 호출을 감싸는 잠금이 자주 오래 걸린다면 `ReentrantLock`으로 바꾸는 방법을 검토하기를 권한다.
 
-운영 위험도 있다. 가상 스레드가 캐리어를 놓지 못하는 고정(pinning)이 생길 수 있고, 네이티브 메서드나 외부 함수를 실행할 때가 그 예다. `jdk.VirtualThreadPinned` 이벤트가 기본 20ms 기준으로 이를 알린다. 스레드 로컬로 트랜잭션·사용자 ID 같은 문맥을 담는 것은 괜찮지만, 문서는 더 안전하고 효율적인 scoped values도 검토하라고 한다.
+## 맞지 않는 곳
+- CPU 계산이 대부분인 작업은 캐리어 수만큼만 동시에 돈다. 병렬 계산에는 기존 풀이나 병렬 스트림이 맞다.
+- 이미 비동기 프레임워크로 작성한 코드는 스레드를 오래 붙잡지 않으므로 이득이 작다. 비동기 코드와 블로킹 코드를 한 요청 안에 섞으면 두 모델의 단점을 함께 떠안기 쉽다.
 
 ## example
 
-```yaml
-# application.yml (Spring Boot 3.2+, Java 21)
-spring:
-  threads:
-    virtual:
-      enabled: true
-```
-
 ```java
-// 직접 사용
-try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-    List<Future<String>> futures = urls.stream()
-            .map(url -> executor.submit(() -> httpGet(url)))   // 요청마다 가상 스레드
-            .toList();
-    for (Future<String> f : futures) {
-        System.out.println(f.get().length());
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.Semaphore;
+
+public class FileExplainBatch {
+
+    static final Semaphore LLM_SLOTS = new Semaphore(10);     // 외부 API 동시 호출 상한
+
+    static String explain(String file) throws InterruptedException {
+        LLM_SLOTS.acquire();                                   // 자리가 없으면 이 가상 스레드만 기다린다
+        try {
+            Thread.sleep(100);                                 // 블로킹 호출 흉내: 이동안 캐리어를 내려놓는다
+            return file + " 설명 완료";
+        } finally {
+            LLM_SLOTS.release();                               // 예외가 나도 번호표를 돌려준다
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        List<String> files = new ArrayList<>();
+        for (int i = 1; i <= 50; i++) files.add("File" + i + ".java");
+
+        Instant start = Instant.now();
+        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) { // 작업마다 새 가상 스레드
+            List<Future<String>> results = new ArrayList<>();
+            for (String f : files) {
+                results.add(executor.submit(() -> explain(f)));
+            }
+            for (Future<String> r : results) r.get();          // 동기 코드처럼 기다린다
+        }                                                       // close()가 남은 작업을 기다린다
+        long ms = Duration.between(start, Instant.now()).toMillis();
+        System.out.println("50개 처리: " + ms + "ms");          // 상한 10이라 약 500ms 이상
+
+        Thread t = Thread.ofVirtual().name("explain-", 0).start(() ->
+                System.out.println(Thread.currentThread().getName()
+                        + " virtual=" + Thread.currentThread().isVirtual())); // explain-0 virtual=true
+        t.join();
     }
 }
 ```
