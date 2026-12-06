@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 10:12 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12b-shell
+갱신: 2026-12-06 10:29 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-12b-shell
 
 ## 현재 기능
 
@@ -11,11 +11,12 @@
 ## 진행
 - ✅ AC1~AC30 전부 green (12-06 AC18 돌아가기·AC19~21 `/help`·AC22 다시 시도·AC23 BaseTabs 게시판 탭·AC24 `HeaderSearch stacked`)
 - ✅ 산출물 06(2-1 셸·SC-01·10·14·16·35)·01(F-29b 행, WP-12b 행), spec 체크리스트 red·FE 구현 체크
-- 🔨 ui-verifier(비회원 `/help`·`/community` 탭 ←→·375px 🔍 검색 줄·개념 상세 돌아가기·푸터) 실행 중
+- ✅ ui-verifier 문제 0, verify all 통과, contract-checker 불일치 0
+- ✅ reviewer 반드시 2(Caddy 봇이 og-image.png를 OG HTML로 바꿈·FAQ 공개 범위)·권장 8 반영 (bb98c1e·e7d90fa)
 
 ## 바로 다음 할 일
-1. ui-verifier 결과 반영 (지적 있으면 해당 컴포넌트 고치고 테스트)
-2. `/pr-review` (사용자 요청: 끝나면 바로 진행): verifier·reviewer·contract-checker → PR 본문 `Roadmap: WP-12b`, `Closes #368`, 공통·A 파일 @whans1996
+1. push → `node scripts/pr-screens.mjs SC-01 SC-14 SC-35` 출력으로 `.harness/pr-WP-12b.md`의 SCREENS_PLACEHOLDER 바꾸기 → `gh pr create --base develop --title "feat(WP-12b): 셸·화면 개편 …" --body-file .harness/pr-WP-12b.md`
+2. CI 확인, Codex 루프 `node scripts/codex-review.mjs <PR> --request --wait --status` (background)
 
 ## 막힌 점 / 결정 필요
 - 없음
