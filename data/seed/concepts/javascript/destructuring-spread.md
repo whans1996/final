@@ -90,7 +90,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 ## example
 
 ```js
-// /api/reviews/today 응답이라고 가정한 객체
+// 오늘의 복습 화면이 받는 응답이라고 가정한 객체
 const response = {
   data: {
     member: { id: 12, nickname: '해나' },
@@ -123,10 +123,10 @@ console.log(goal, limit); // 3 null
 
 // 매개변수 구조 분해 + = {} 덕분에 인자 없이도 부를 수 있다
 function buildReviewQuery({ page = 1, size = 10, level = 'all' } = {}) {
-  return `/api/reviews?page=${page}&size=${size}&level=${level}`;
+  return `/api/review-plans?page=${page}&size=${size}&level=${level}`;
 }
-console.log(buildReviewQuery()); // /api/reviews?page=1&size=10&level=all
-console.log(buildReviewQuery({ level: 'junior' })); // /api/reviews?page=1&size=10&level=junior
+console.log(buildReviewQuery()); // /api/review-plans?page=1&size=10&level=all
+console.log(buildReviewQuery({ level: 'junior' })); // /api/review-plans?page=1&size=10&level=junior
 
 // 전개 구문: 펼쳐서 새 객체·배열을 만든다 (원본은 그대로)
 const settings = { level: 'beginner', dailyGoal: 5 };

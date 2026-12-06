@@ -12,7 +12,7 @@ Promise는 아직 끝나지 않은 작업의 결과를 나중에 받기로 한 �
 ## body
 
 ## 핵심
-- Promise는 대기(pending)에서 시작해 이행(fulfilled)이나 거부(rejected) 중 한 번만 결정되고, 결정된 뒤에는 바뀌지 않는다.
+- Promise는 대기 상태에서 시작해 이행이나 거부 중 한 번만 결정되고, 결정된 뒤에는 바뀌지 않는다.
 - `then`은 호출할 때마다 새 Promise를 돌려준다. 콜백이 값을 반환하면 그 값으로, Promise를 반환하면 그 Promise가 끝난 결과로 다음 단계가 이어진다.
 - `catch(f)`는 `then(undefined, f)`와 같다. 체인 끝에 하나만 두면 앞 단계 어디서 난 거부든 받는다.
 - async 함수는 항상 Promise를 돌려준다. 함수 안에서 `return`한 값은 이행 값이, 던진 예외는 거부 이유가 된다.
@@ -58,8 +58,8 @@ Vue 컴포넌트나 Pinia 스토어에서 서버 API를 부르는 함수를 열�
 ## 핵심
 - 예제 1번 `loadConceptsUrl`은 `then`을 두 번 이었다. 첫 `then` 콜백이 두 번째 `api.get`의 Promise를 `return`하므로, 다음 `then`은 그 요청이 끝난 결과를 받는다.
 - 2번 `loadConceptsUrlAsync`는 같은 흐름을 `await`로 썼다. 체인 끝 `catch`가 하던 일을 `try/catch`가 맡는다.
-- 3번 `loadDashboard`는 프로필과 복습 계획을 `Promise.all`로 동시에 요청한다. 결과 배열의 순서는 끝난 순서가 아니라 넘긴 순서다.
-- 배지처럼 실패해도 화면을 띄울 수 있는 부가 정보는 `Promise.allSettled`로 받는다. 각 결과는 `{ status: "fulfilled", value }`나 `{ status: "rejected", reason }` 모양이다.
+- 3번 `loadDashboard`는 내 정보와 오늘 복습 계획을 `Promise.all`로 동시에 요청한다. 결과 배열의 순서는 끝난 순서가 아니라 넘긴 순서다.
+- 안 읽은 알림 수처럼 실패해도 화면을 띄울 수 있는 부가 정보는 `Promise.allSettled`로 받는다. 각 결과는 `{ status: "fulfilled", value }`나 `{ status: "rejected", reason }` 모양이다.
 
 ## 순서
 1. `then` 콜백은 Promise가 이미 이행된 상태여도 그 자리에서 바로 불리지 않고, 지금 실행 중인 코드가 끝난 뒤 불린다.
@@ -75,32 +75,34 @@ Vue 컴포넌트나 Pinia 스토어에서 서버 API를 부르는 함수를 열�
 ## body-senior
 
 ## 설계 의도
-콜백을 다른 함수에 넘기는 방식에서는 그 콜백이 한 번만, 제때 불릴지를 넘긴 쪽이 통제할 수 없었다. Promise는 결과를 값으로 돌려받게 해서 이 통제를 호출한 쪽으로 되돌린다. 한 번만 결정되고, 콜백은 항상 비동기로 불리며, 결과를 다른 함수에 넘기거나 `Promise.all`로 합칠 수 있다. async/await는 이 모델을 바꾸지 않고 문법만 얹었으므로 기존 Promise 함수를 그대로 `await`할 수 있다.
+콜백 방식에서는 결과를 받을 함수를 상대 코드에 넘겨 두므로, 그 함수가 몇 번, 언제 불릴지가 상대 구현에 달려 있었다. Promise는 방향을 뒤집는다. 상대는 결과 상자만 돌려주고, 할 일은 받은 쪽이 상자에 붙인다. 상자의 결과는 한 번만 정해지고 붙인 일은 늘 지금 코드가 끝난 뒤에 돈다는 규칙을 언어가 지켜 주며, 상자 여러 개를 `Promise.all` 같은 함수로 묶을 수도 있다. async/await는 이 규칙 위에 얹은 문법이라, axios처럼 Promise를 돌려주는 함수는 고치지 않고 바로 `await`할 수 있다.
 
 ## 대가
-- `await`가 줄마다 있으면 독립된 요청도 하나씩 기다리는 순차 실행이 되기 쉽다. 코드는 짧아 보여도 응답 시간은 요청 시간의 합이 된다.
-- Promise 자체에는 취소가 없다. `Promise.all`이 먼저 거부해도 나머지 요청은 계속 진행되고, 결과만 버려진다. 실제로 멈추려면 요청 쪽에 취소 수단(fetch의 `AbortController` 등)을 따로 넘겨야 한다.
+- 줄마다 `await`를 붙이면 서로 상관없는 요청도 앞 요청이 끝나야 출발한다. 화면 하나가 API 세 개를 부르면 대기 시간이 셋의 합이 된다.
+- Promise에는 멈춤 버튼이 없다. `Promise.all`이 첫 실패로 끝나도 이미 보낸 다른 요청은 서버까지 가서 처리되고, 우리 코드가 그 결과를 보지 않을 뿐이다. 요청을 실제로 끊으려면 axios나 fetch에 `AbortController`의 `signal`을 넘긴다.
 
 ## 다른 선택지
-- 하나라도 실패하면 화면 전체가 의미 없을 때는 `Promise.all`, 부분 결과라도 보여 줄 수 있으면 `Promise.allSettled`가 맞다.
-- 앞 결과가 다음 요청의 입력이면(예제 1·2번) 순차 실행이 필요하다. 이 경우 `for...of` 안에서 `await`하는 편이 `reduce`로 체인을 엮는 것보다 읽기 쉽다.
-- `setTimeout` 같은 콜백 API는 예제의 `wait`처럼 가장 아래 층에서 한 번만 Promise로 감싸고, 위에서는 감싼 함수만 쓰기를 권한다.
+- 화면이 결과 전부를 있어야만 그릴 수 있으면 `Promise.all`, 일부가 빠져도 그릴 수 있으면 `Promise.allSettled`를 쓴다.
+- 앞 결과가 다음 요청 주소를 정하는 경우(예제 1·2번)는 기다리는 순서가 맞다. 목록을 하나씩 차례로 처리해야 하면 `for...of` 안에서 `await`한다.
+- `setTimeout` 같은 콜백 API를 Promise로 바꾸는 `new Promise(...)` 코드는 예제의 `fakeGet`처럼 한 곳에 모아 둔다. 그러면 컴포넌트와 Pinia 스토어는 `await`만 쓰게 된다.
 
 ## 위험
-거부를 어디서도 받지 않으면 브라우저는 `unhandledrejection` 이벤트로만 알린다. 이 처리기는 전역이라 어느 화면에서 난 거부인지 구분하기 어렵다. 체인은 `return`하거나 `await`해서 끝까지 호출자에게 이어 주는 편이 좋다.
+아무도 받지 않은 거부는 콘솔 경고와 전역 `unhandledrejection` 이벤트로만 드러난다. 전역 처리기에서는 어느 화면의 어느 요청이었는지 알기 어렵다. 비동기 함수를 부르면 결과를 `return`하거나 `await`해서, 실패가 그 화면의 `catch`까지 올라오게 한다.
 
 ## example
 
 ```js
-// 서버 대신 쓰는 가짜 API: 10ms 뒤 응답한다
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const api = {
-  async get(url) {
-    await wait(10);
-    if (url.endsWith("/badges")) throw new Error("배지 서버 점검 중");
-    return { data: { url } };
-  },
-};
+// 서버 대신 쓰는 가짜 API: 10ms 뒤에 요청 주소를 그대로 돌려준다
+// 콜백 API(setTimeout)를 Promise로 바꾸는 코드는 여기 한 곳에만 둔다
+function fakeGet(url) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (url.endsWith("/unread-count")) reject(new Error("알림 서버 점검 중"));
+      else resolve({ data: { url } });
+    }, 10);
+  });
+}
+const api = { get: fakeGet };
 
 // 1) then 체인: 다음 요청의 Promise를 return해야 다음 then이 기다린다
 function loadConceptsUrl(analysisId) {
@@ -123,28 +125,29 @@ async function loadConceptsUrlAsync(analysisId) {
 }
 
 // 3) 서로 기다릴 필요 없는 요청은 동시에 시작한다
-async function loadDashboard(userId) {
-  const [profile, plan] = await Promise.all([
-    api.get(`/api/users/${userId}`),
-    api.get(`/api/users/${userId}/review-plan`),
+async function loadDashboard() {
+  const [me, today] = await Promise.all([
+    api.get("/api/users/me"),
+    api.get("/api/review-plans/today"),
   ]);
-  const [badges] = await Promise.allSettled([api.get(`/api/users/${userId}/badges`)]);
+  const [unread] = await Promise.allSettled([api.get("/api/notifications/unread-count")]);
   return {
-    profile: profile.data.url,
-    plan: plan.data.url,
-    badges: badges.status === "fulfilled" ? badges.value.data : badges.reason.message,
+    me: me.data.url,
+    today: today.data.url,
+    unread: unread.status === "fulfilled" ? unread.value.data : unread.reason.message,
   };
 }
 
 // 4) await를 빠뜨리면 Promise 객체의 속성을 읽는다
 async function forgotAwait() {
-  const res = api.get("/api/quizzes/today");
+  const res = api.get("/api/users/me/wrong-notes");
   return res.data;
 }
 
 loadConceptsUrl(5).then(console.log); // /api/analyses/5/concepts
 loadConceptsUrlAsync(5).then(console.log); // /api/analyses/5/concepts
-loadDashboard(1).then(console.log);
-// { profile: '/api/users/1', plan: '/api/users/1/review-plan', badges: '배지 서버 점검 중' }
+loadDashboard().then(console.log);
+// { me: '/api/users/me', today: '/api/review-plans/today', unread: '알림 서버 점검 중' }
 forgotAwait().then(console.log); // undefined
+// 실제로는 undefined가 가장 먼저 찍힌다. forgotAwait는 아무 요청도 기다리지 않기 때문이다
 ```

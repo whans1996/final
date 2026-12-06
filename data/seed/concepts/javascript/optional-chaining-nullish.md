@@ -58,7 +58,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 - `a?.b`는 의미상 "`a`가 `null`이나 `undefined`면 `undefined`, 아니면 `a.b`"와 같다. 왼쪽 식은 한 번만 평가된다.
 - 건너뛰기는 이어진 체인 끝까지 적용된다. `analysis?.project.owner`에서 `analysis`가 `null`이면 뒤의 `.owner`도 읽지 않는다. 반대로 `analysis`는 있는데 `project`가 비면 `.owner`에서 TypeError가 나므로 비어 있을 수 있는 칸마다 `?.`를 붙인다.
 - 선택 콜백은 `if (onGraded) onGraded(isRight)` 대신 `onGraded?.(isRight)`로 쓸 수 있다. 예제의 `submitAnswer`는 콜백 없이 불러도 오류가 없다.
-- 선언하지 않은 변수 이름 앞에는 쓸 수 없다. 선언되어 있고 값이 `undefined`인 변수에만 쓴다.
+- `?.`가 지켜 주는 것은 값이 비어 있는 경우뿐이다. `let`·`const` 등으로 선언조차 하지 않은 이름에 `notDeclared?.x`를 쓰면 이름을 찾는 단계에서 ReferenceError가 난다.
 
 ## 순서
 `analysis?.concepts?.[0]?.name ?? '추출된 개념 없음'`은 이렇게 계산된다.
@@ -67,7 +67,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operat
 3. `[0]`, `.name`을 차례로 같은 방식으로 읽는다. 빈 배열이면 `[0]`이 `undefined`라 `.name`에서 멈춘다.
 4. `??`가 결과를 받아 `null`·`undefined`면 오른쪽 기본값을 쓴다.
 
-왼쪽 검사 직후에 멈추므로 예제의 `none?.[lookups++]`는 `lookups`를 늘리지 않는다.
+왼쪽 검사 직후에 멈추므로 예제의 `noQuiz?.goTo(nextQuizId())`는 인자인 `nextQuizId()`를 아예 부르지 않는다.
 
 ## 주의
 - `count || 10`은 `0`도 10으로 바꾼다. 개수·점수처럼 0이 의미 있는 값이면 `count ?? 10`을 쓰기를 권한다.
@@ -119,11 +119,12 @@ function submitAnswer(answer, { onGraded } = {}) {
 submitAnswer(' 렉시컬 스코프', { onGraded: (ok) => console.log('채점:', ok) }); // 채점: true
 console.log(submitAnswer(undefined)); // false : 콜백이 없어도 오류가 없다
 
-// 왼쪽이 비면 대괄호 안 식도 실행하지 않는다
-let lookups = 0;
-const none = undefined;
-none?.[lookups++];
-console.log(lookups); // 0
+// 왼쪽이 비면 뒤에 이어진 호출의 인자도 계산하지 않는다
+let issued = 0;
+const nextQuizId = () => ++issued;
+const noQuiz = undefined;
+noQuiz?.goTo(nextQuizId());
+console.log(issued); // 0
 
 // 값은 있는데 함수가 아니면 ?.()도 막아 주지 않는다
 const plugin = { init: '준비됨' };

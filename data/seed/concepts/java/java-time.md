@@ -69,11 +69,11 @@ java.time은 "언제인가"를 시점(`Instant`)과 지역 시각(`Local*`), 그
 7. `now.atZone(...)`으로 한 시점을 지역 시각으로 바꾸고, `DateTimeFormatter`로 글자로 만든다.
 
 ## 메서드 이름 규칙
-`of`·`parse`는 만들기, `get`은 읽기, `is`는 검사, `with`는 일부를 바꾼 새 객체, `plus`·`minus`는 더하고 빼기, `at`은 다른 정보와 합치기, `to`는 다른 타입으로 바꾸기다. 처음 보는 메서드도 이름만으로 역할을 짐작할 수 있다.
+예제에 나온 메서드만 모아 봐도 앞말이 역할을 알려 준다. `LocalDate.of`·`Instant.parse`처럼 객체를 새로 만드는 쪽은 정적 메서드이고, `plusDays`·`minusMillis`는 값을 옮긴 새 객체를, `with(...)`는 한 부분만 갈아 끼운 새 객체를 돌려준다. `atZone`은 시점에 시간대를 붙여 다른 타입을 만들고, `toMillis`는 값을 다른 표현으로 꺼낸다. 이 앞말은 패키지 전체에서 같은 뜻으로 쓰이므로 처음 보는 메서드도 짐작하기 쉽다.
 
 ## 주의
 - `DateTimeFormatter`는 불변이라 상수로 만들어 여러 스레드가 함께 써도 된다.
-- 이 패키지의 메서드에 `null`을 넘기면 `NullPointerException`이 난다.
+- 문서에 따로 적힌 경우가 아니면 이 패키지의 메서드는 `null` 인자를 받지 않고 `NullPointerException`을 던진다. 값이 없을 수 있는 날짜는 호출 전에 걸러 낸다.
 - 옛 `java.util.Date`와 만나는 지점에서는 `date.toInstant()`·`Date.from(instant)`로 바꾸고, 안쪽 코드는 java.time 타입만 쓰는 편이 좋다.
 
 ## body-senior

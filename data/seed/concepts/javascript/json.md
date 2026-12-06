@@ -70,7 +70,7 @@ JSON은 표현할 수 있는 타입을 일부러 적게 둔 교환 형식이라 
 2. 대체자 함수가 있으면 그 결과를 넘긴다. 맨 처음 호출은 키가 빈 문자열이고 값이 전체 객체다.
 3. 결과가 직렬화할 수 없는 값이면 객체 속성은 빼고 배열 칸은 `null`로 쓴다.
 
-`JSON.parse(text, 복원자)`는 반대로 텍스트 전체를 먼저 값으로 만든 다음, 가장 안쪽 속성부터 바깥쪽으로 복원자를 부르고 마지막에 빈 키와 최상위 값으로 한 번 더 부른다. 복원자가 받는 숫자는 이미 JavaScript 숫자로 바뀐 값이라 그 단계에서는 잃은 정밀도를 되찾을 수 없다.
+`JSON.parse(text, 복원자)`는 반대로 텍스트 전체를 먼저 값으로 만든 다음, 가장 안쪽 속성부터 바깥쪽으로 복원자를 부르고 마지막에 빈 키와 최상위 값으로 한 번 더 부른다. 그래서 `9007199254740993` 같은 큰 정수는 복원자에 닿기 전에 이미 가까운 다른 숫자로 바뀌어 있다. 큰 정수를 지키는 가장 확실한 방법은 서버가 그 필드를 문자열로 보내게 하는 것이다.
 
 ## 주의
 - 서버가 오류 페이지(HTML)를 돌려주면 그 텍스트를 파싱하다 `SyntaxError`가 난다. 외부에서 온 텍스트를 파싱할 때는 `try...catch`로 감싸고 실패했을 때의 기본값을 정해 두기를 권한다.
@@ -94,8 +94,8 @@ JSON은 JavaScript 리터럴 문법에서 출발했지만 타입과 문법을 �
 
 ```js
 // 1) 회원가입 요청: 배열 대체자로 보낼 필드만 남긴다
-const form = { email: "a@vibe.dev", password: "pw1234!", nickname: "러너" };
-console.log(JSON.stringify(form, ["email", "nickname"])); // {"email":"a@vibe.dev","nickname":"러너"}
+const form = { email: "a@example.com", password: "pw1234!", nickname: "러너" };
+console.log(JSON.stringify(form, ["email", "nickname"])); // {"email":"a@example.com","nickname":"러너"}
 
 // 2) 빠지거나 바뀌는 값
 const draft = { title: "클로저", memo: undefined, onSave() {}, score: NaN, tags: ["js", undefined] };

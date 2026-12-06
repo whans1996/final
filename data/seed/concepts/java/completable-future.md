@@ -64,7 +64,7 @@ CompletableFuture는 콜백 중첩 없이 비동기 단계를 그래프로 엮�
 6. 끝난 future에서 `join()`으로 값을 꺼내 `Dashboard`를 만든다.
 
 ## 예외가 전달되는 방식
-- 앞 단계가 예외로 끝나면 뒤의 `thenApply`·`thenCompose`는 실행되지 않고 같은 예외로 완료된다. 그래서 `exceptionally`는 대체 값을 넣고 싶은 지점 바로 뒤에 둔다.
+- 앞 단계가 예외로 끝나면 뒤의 `thenApply`·`thenCompose`는 실행되지 않고, 그 예외를 원인으로 담은 `CompletionException`으로 완료된다. 그래서 `exceptionally`는 대체 값을 넣고 싶은 지점 바로 뒤에 둔다.
 - `join()`은 실패를 `CompletionException`으로, `get()`은 `ExecutionException`으로 감싸 던진다. 실제 원인은 `getCause()`로 본다.
 
 ## 주의
@@ -74,7 +74,7 @@ CompletableFuture는 콜백 중첩 없이 비동기 단계를 그래프로 엮�
 ## body-senior
 
 ## 실행 스레드는 호출 방식이 정한다
-`thenApply`처럼 Async가 붙지 않은 단계는 정해진 스레드가 없다. 앞 단계가 이미 끝났다면 단계를 등록한 스레드에서 바로 실행되고, 아직이라면 앞 단계를 완료시킨 스레드에서 실행된다. 그래서 무거운 변환을 Async 없이 걸면 의도치 않게 요청 스레드나 I/O 풀 스레드를 붙잡을 수 있다. 오래 걸리는 단계는 `thenApplyAsync(fn, executor)`처럼 실행 위치를 명시하기를 권한다.
+`thenApply`처럼 Async가 붙지 않은 단계는 정해진 스레드가 없다. 어느 스레드가 실행할지는 API 문서도 열어 두었다. 실제로는 앞 단계가 이미 끝났다면 단계를 등록한 스레드에서, 아직이라면 앞 단계를 완료시킨 스레드에서 실행되는 경우가 많다. 그래서 무거운 변환을 Async 없이 걸면 의도치 않게 요청 스레드나 I/O 풀 스레드를 붙잡을 수 있다. 오래 걸리는 단계는 `thenApplyAsync(fn, executor)`처럼 실행 위치를 명시하기를 권한다.
 
 공용 `ForkJoinPool`은 JVM 전체가 함께 쓰는 풀이다. 블로킹 호출이 그 스레드를 오래 잡으면 병렬 스트림 같은 다른 사용처까지 느려진다. 공용 풀의 병렬도가 1 이하로 잡힌 환경이라면 작업마다 새 스레드를 만들어 실행한다는 점도 운영 환경 설정을 볼 때 염두에 둘 만하다.
 

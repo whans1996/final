@@ -70,7 +70,7 @@ Optional은 "결과 없음"을 반환 타입의 일부로 만들어 호출자가
 
 ## 주의
 - `orElse(계산())`의 인자는 값이 있어도 먼저 계산된다. 기본값을 만드는 데 조회나 객체 생성이 필요하면 `orElseGet(() -> 계산())`으로 미룬다.
-- 빈 Optional인지 `== Optional.empty()`로 비교하지 않는다. `isEmpty()`나 `isPresent()`를 쓴다.
+- 비어 있는지는 메서드로 묻는다. `Optional.empty()`가 늘 같은 객체를 돌려준다는 약속이 없어서, `==`로 비교한 코드는 맞는 듯 보여도 언제든 틀릴 수 있다. 검사는 `isEmpty()`로 한다.
 - Optional 타입 변수에 null을 대입하지 않는다. 값이 없으면 `Optional.empty()`를 쓴다.
 
 ## body-senior

@@ -305,7 +305,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 - [x] AC별 실패 테스트 작성 (red 확인) — 필수 BE·FE
 - [x] BE 구현 (green) — 필수 AC1~AC5·AC9·AC26
 - [x] FE 구현 (green) — 필수 AC10·AC11·AC14·AC15·AC26
-- [x] 시드 다시 쓰기 60장(+원문 구절 5장, `data/seed/rewrite-r22.json`)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 [나중]
+- [x] 시드 다시 쓰기 60장 + 위험군 밖 5장(`data/seed/rewrite-r22.json`), AI 전수 검수 65장 중 41장 고침(결정로그 12-06)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 [나중]
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (불일치 0, 문서 낡음 5건 수정)
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — /review 빈 상태·카드 2장(Space·3 키·되돌리기·완료), /concepts 평가 버튼, 대시보드, 퀴즈 확신해요, 375px 가로 넘침 없음

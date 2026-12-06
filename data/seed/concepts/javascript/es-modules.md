@@ -20,8 +20,8 @@ ES 모듈은 JavaScript 파일 하나를 독립된 범위로 보고, 파일이 `
 
 ## 주의
 - `import`·`export` 선언은 파일 최상위에만 쓸 수 있다. 조건에 따라 불러와야 하면 `import()`를 쓴다.
-- 브라우저에서 모듈을 직접 쓰려면 `<script type="module">`로 넣고, HTML 파일을 `file://`로 열지 말고 로컬 웹 서버로 띄워야 한다(그렇지 않으면 CORS 오류로 막힌다).
-- 브라우저 네이티브 모듈은 경로에 확장자까지 정확히 적어야 한다.
+- 빌드 도구 없이 브라우저에서 모듈을 직접 쓰려면 `<script type="module">`로 넣는다. 이때 HTML을 더블클릭해 `file://` 주소로 열면 크롬 같은 브라우저는 모듈 요청을 출처가 다른 요청으로 보고 CORS 오류로 막으므로, 간단한 로컬 웹 서버로 띄워서 연다.
+- 브라우저는 `from` 뒤의 경로를 URL로 그대로 요청한다. 그래서 `./concepts`처럼 확장자를 빼거나 `vue`처럼 패키지 이름만 쓰면 파일을 찾지 못한다. 바이브노트 FE에서 확장자 없이 써도 되는 것은 Vite가 빌드하면서 경로를 풀어 주기 때문이다.
 
 ## summary-beginner
 
@@ -92,6 +92,7 @@ Vue 컴포넌트나 Pinia 스토어 파일을 열면 맨 위에 `import` 줄이 
 
 ```js
 // src/api/concepts.js : 개념 카드 API를 모은 모듈
+// (설명용으로 fetch로 줄인 모습. 실제 바이브노트 파일은 axios 공통 클라이언트를 쓴다)
 const BASE = "/api/concepts";
 let requestCount = 0; // export하지 않아 이 파일 밖에서 보이지 않는다
 

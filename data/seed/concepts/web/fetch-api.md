@@ -51,7 +51,7 @@ fetch는 요청과 응답을 `Request`·`Response`·`Headers` 객체로 드러�
 - `res.ok`: 상태 코드가 200~299이면 참이 되는 표시예요
 
 ## 언제 보게 되나
-프론트엔드에서 개념 카드 목록을 불러오거나 퀴즈 답안을 저장하는 함수를 열면 `fetch(` 호출이나 그것을 감싼 요청 함수가 들어 있어요.
+AI가 만들어 준 화면 코드에서 서버 데이터를 불러오는 부분을 열면 `fetch(` 호출을 만날 수 있어요. 바이브노트 프론트엔드는 같은 일을 axios라는 라이브러리를 감싼 공통 요청 함수로 해요.
 
 ## body-junior
 
@@ -75,17 +75,17 @@ fetch는 요청과 응답을 `Request`·`Response`·`Headers` 객체로 드러�
 ## body-senior
 
 ## 설계 의도
-fetch는 콜백과 이벤트로 다루던 XMLHttpRequest를 Promise 기반으로 바꾸고, 요청·응답을 독립 객체로 만들어 페이지 코드와 서비스 워커가 같은 모델을 쓰게 했다. 상태 코드를 오류로 바꾸지 않는 것도 이 저수준 성격의 일부다. 404가 정상 흐름인 API(존재 여부 확인 등)도 있으므로 해석을 호출자에게 남겼다.
+fetch는 HTTP를 거의 그대로 보여 주는 부품에 가깝다. 요청과 응답이 각각 객체라서 만들어 두고 넘기거나 복사할 수 있고, 결과는 Promise라 `await`로 받는다. 상태 코드도 숫자로 건네줄 뿐 성공·실패를 대신 판정하지 않는다. 덕분에 404를 "아직 없음"이라는 정상 결과로 쓰는 API도 그대로 다룰 수 있지만, 판정 규칙은 앱이 정해야 한다.
 
 ## 대가
 호출마다 `ok` 확인, 오류 본문 해석, JSON 파싱, 시간 제한을 되풀이해야 한다. 이 코드가 화면마다 흩어지면 어떤 곳은 확인을 빠뜨리고 어떤 곳은 다른 형식으로 오류를 띄운다. 예제처럼 공통 함수(`apiFetch`) 하나에 정책을 모으고, 화면 코드(`submitQuiz`)는 경로와 데이터만 넘기는 구조를 권한다.
 
 ## 다른 선택지
-- 공통 함수 대신 요청 라이브러리를 쓸 수도 있다. 이때는 그 라이브러리가 상태 코드를 어떻게 다루는지 문서로 확인하고, fetch와 섞어 쓰는 곳의 오류 처리를 맞춘다.
-- 시간 제한은 직접 만든 `AbortController` 대신 `AbortSignal.timeout(ms)`로 만든 신호를 넘기는 방법도 있다. 사용자가 누르는 취소 버튼까지 다뤄야 하면 컨트롤러를 직접 두는 편이 낫다.
+- 요청 라이브러리를 쓸 수도 있다. 바이브노트 FE는 axios 인스턴스 하나에 기본 경로(`/api`), 시간 제한, `Authorization` 헤더 붙이기를 모아 두었다. axios는 기본 설정에서 2xx 밖 상태를 거부로 바꾸므로, fetch와 섞어 쓰는 곳이 있으면 오류 처리 방식을 맞춘다.
+- 시간 제한은 직접 만든 `AbortController` 대신 `AbortSignal.timeout(ms)`로 만든 신호를 넘길 수도 있다. 이때 시간 초과 거부의 이름은 `AbortError`가 아니라 `TimeoutError`다. 사용자가 누르는 취소 버튼까지 다뤄야 하면 컨트롤러를 직접 두는 편이 낫다.
 
 ## 위험
-`credentials: "include"`는 다른 출처 요청에도 쿠키를 싣는다. 이때 서버는 `Access-Control-Allow-Origin`에 `*` 대신 정확한 출처를 적고 자격 증명 허용 헤더도 보내야 하며, 그렇지 않으면 브라우저가 응답을 막는다. 꼭 필요한 요청에만 켜는 편이 안전하다.
+다른 출처의 API에 쿠키를 실어 보내려고 `credentials: "include"`를 켜면, 응답을 받으려면 서버도 맞춰 줘야 한다. 서버는 허용 출처를 `*`가 아닌 `https://app.example` 같은 정확한 값으로 돌려주고 `Access-Control-Allow-Credentials: true`도 보내야 하며, 하나라도 빠지면 브라우저가 응답을 스크립트에 넘기지 않는다. 쿠키가 실리는 요청이 늘수록 CSRF를 신경 쓸 곳도 늘어나므로 꼭 필요한 요청에만 켠다.
 
 ## example
 
@@ -115,7 +115,7 @@ async function apiFetch(path, { method = "GET", body, timeoutMs = 10_000 } = {})
 
 // 화면 코드는 경로와 데이터만 넘긴다
 function submitQuiz(quizId, choice) {
-  return apiFetch(`/api/quizzes/${quizId}/answers`, { method: "POST", body: { choice } });
+  return apiFetch(`/api/quizzes/${quizId}/attempts`, { method: "POST", body: { choice } });
 }
 
 // 브라우저 없이 확인하려고 fetch를 가짜 서버로 바꾼다 (실제 앱에서는 하지 않는다)

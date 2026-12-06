@@ -91,8 +91,8 @@ reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Tem
 const API = '/api';
 
 // 경로 조립: 완성될 모양이 그대로 보인다
-const conceptUrl = (memberId, conceptId) => `${API}/members/${memberId}/concepts/${conceptId}`;
-console.log(conceptUrl(12, 7)); // /api/members/12/concepts/7
+const fileUrl = (analysisId, fileId) => `${API}/analyses/${analysisId}/files/${fileId}`;
+console.log(fileUrl(12, 7)); // /api/analyses/12/files/7
 
 // ${} 안에는 식이 들어간다: 계산, 함수 호출, 삼항 연산자
 const solved = 7;

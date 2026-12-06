@@ -69,7 +69,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Closures
 4. `closureQuiz.answer(true)`를 부르면 1번 환경의 `correct`·`total`이 바뀌고, 다른 세션의 환경은 그대로다.
 
 ## 주의
-- `for (var n ...)` 안에서 만든 함수들은 함수 스코프의 `n` 하나를 공유해 예제처럼 모두 `카드 4`를 돌려준다. `let`으로 바꾸거나 `forEach` 콜백 매개변수를 쓴다.
+- `for (var n ...)` 안에서 만든 함수들은 그 반복문을 감싼 함수(최상위라면 모듈) 전체에 하나뿐인 `n`을 공유해 예제처럼 모두 `카드 4`를 돌려준다. `let`으로 바꾸거나 `forEach` 콜백 매개변수를 쓴다.
 - 이벤트 리스너나 타이머 콜백이 큰 응답 객체를 잡고 있으면 리스너를 지우거나 타이머를 멈출 때까지 그 객체가 남는다.
 
 ## body-senior

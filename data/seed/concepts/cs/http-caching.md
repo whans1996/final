@@ -97,9 +97,11 @@ Content-Type: text/html; charset=UTF-8
 Cache-Control: no-cache
 ETag: "build-1206"
 
-### 3) 내 복습 계획 API: 이 사용자 브라우저에만 30초
-GET /api/review-plans/me HTTP/1.1
+### 3) 오늘 복습 계획 API(정책 예시): 이 사용자 브라우저에만 30초
+###    스프링 시큐리티는 따로 정하지 않으면 API 응답에 no-store 계열 헤더를 붙이므로, 이렇게 하려면 직접 설정한다
+GET /api/review-plans/today HTTP/1.1
 Host: vibenote.example
+Authorization: Bearer <Access JWT>
 
 HTTP/1.1 200 OK
 Content-Type: application/json
@@ -107,8 +109,9 @@ Cache-Control: private, max-age=30
 ETag: "rv-7"
 
 ### 4) 30초 뒤: 검증 값만 보내 확인, 변화 없으면 본문 없이 304
-GET /api/review-plans/me HTTP/1.1
+GET /api/review-plans/today HTTP/1.1
 Host: vibenote.example
+Authorization: Bearer <Access JWT>
 If-None-Match: "rv-7"
 
 HTTP/1.1 304 Not Modified

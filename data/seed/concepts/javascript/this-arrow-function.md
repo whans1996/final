@@ -38,7 +38,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functi
 
 함수를 부를 때 앞에 붙는 이름을 이름표라고 생각해 보세요. `progress.advance(30)`이라고 부르면 이름표가 `progress`라서, 일반 함수 안의 `this`는 `progress`가 돼요. 이름표 없이 `advance(30)`처럼 함수만 떼어 부르면 `this`가 비어 버려요.
 
-화살표 함수는 이름표를 아예 보지 않아요. 자기를 감싼 바깥 함수가 받은 `this`를 그대로 가져다 써요. 그래서 예제의 `finishLater`처럼 메서드 안에서 타이머에 화살표 함수를 넘기면, 나중에 타이머가 부를 때도 `this`가 여전히 `progress`예요. 같은 자리에 일반 함수를 넘기면 타이머가 이름표 없이 부르니 `progress`를 잃어요.
+화살표 함수는 이름표를 아예 보지 않아요. 자기를 감싼 바깥 함수가 받은 `this`를 그대로 가져다 써요. 그래서 예제의 `labelSteps`처럼 메서드 안에서 `map`에 화살표 함수를 넘기면, `map`이 그 함수를 부를 때도 `this`가 여전히 `progress`예요. 같은 자리에 일반 함수를 넘기면 `map`이 이름표 없이 부르니 `progress`를 잃어요.
 
 ## 용어
 - `this`: 함수 안에서 "지금 이 함수를 부른 대상"을 가리키는 특별한 이름
@@ -59,12 +59,12 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functi
 - 화살표 함수에는 `prototype` 속성이 없다. `async (id) => { ... }`처럼 비동기 함수로는 만들 수 있다.
 
 ## 순서
-예제의 `progress.finishLater()`에서 `this`는 이렇게 이어진다.
-1. 점 앞 객체와 함께 불렀으므로 `finishLater` 안의 `this`는 `progress`다.
-2. `setTimeout`에 넘기는 화살표 함수가 이 자리에서 만들어지며 1번의 `this`를 바깥 값으로 잡는다.
-3. 지금 실행 중인 코드가 모두 끝난 뒤 타이머가 콜백을 부른다. 화살표 함수는 부르는 방식을 보지 않으므로 `this.percent = 100`이 `progress`를 바꾼다.
+예제의 `progress.labelSteps(['파일 읽기', '개념 추출'])`에서 `this`는 이렇게 이어진다.
+1. 점 앞 객체와 함께 불렀으므로 `labelSteps` 안의 `this`는 `progress`다.
+2. `map`에 넘기는 화살표 함수가 이 자리에서 만들어지며 1번의 `this`를 바깥 값으로 잡는다.
+3. `map`이 요소마다 콜백을 부른다. 화살표 함수는 부르는 방식을 보지 않으므로 `this.label`이 `'분석'`이다.
 
-`finishLaterBroken`은 2번에서 일반 함수를 넘겨, 3번에서 타이머가 정한 `this`를 받는다. 그래서 `progress`가 아니다.
+`labelStepsBroken`은 2번에서 일반 함수를 넘겨, 3번에서 `map`이 정한 `this`를 받는다. `map`에 둘째 인자를 주지 않았고 모듈은 엄격 모드라 그 값은 `undefined`다. 타이머(`setTimeout`)나 이벤트 처리기에 넘기는 콜백도 같은 이유로 화살표 함수를 쓴다.
 
 ## 주의
 - 클래스 메서드를 `const { reset } = timer`처럼 떼어 부르면 클래스 본문이 엄격 모드라 `this`가 `undefined`가 되어 TypeError가 난다. `reset.call(timer)`나 `bind`로 대상을 정해 준다.
@@ -76,7 +76,7 @@ reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functi
 `this`를 호출 방식으로 정하면 같은 함수를 여러 객체가 메서드로 나눠 쓸 수 있다. 대신 함수를 값으로 떼어 넘기는 순간 대상이 사라진다. 화살표 함수는 이 둘 중 콜백 쪽에 맞춰, 바인딩을 만들지 않고 바깥 스코프를 읽는 함수로 설계되었다. 그래서 두 함수 모양은 대체재가 아니라 역할이 나뉜 도구로 보는 편이 맞다.
 
 ## 대가
-- 클래스 필드 화살표 함수(`tick = () => {}`)는 떼어 넘겨도 `this`가 인스턴스에 묶이지만, 프로토타입이 아니라 인스턴스마다 새 함수가 생긴다. 인스턴스가 많으면 메모리를, 하위 클래스에서 `super.tick()`으로 부를 수 없다는 점을 함께 따진다.
+- 클래스 필드 화살표 함수(`tick = () => {}`)는 떼어 넘겨도 `this`가 인스턴스에 묶이지만, 프로토타입이 아니라 인스턴스마다 새 함수가 생긴다. 인스턴스가 많으면 메모리가 늘고, 상속에도 어긋난다. 프로토타입에 없으니 하위 클래스에서 `super.tick()`을 부르면 TypeError가 나고, 하위 클래스가 같은 이름의 메서드를 정의해도 인스턴스에 붙은 필드에 가려진다.
 - 화살표 함수에는 `prototype`이 없고 생성자로 쓸 수 없으므로, 나중에 `new`로 쓸 가능성이 있는 함수에는 맞지 않는다.
 
 ## 다른 선택지
@@ -94,24 +94,21 @@ const progress = {
     this.percent += step;
     return `${this.label} ${this.percent}%`;
   },
-  // 화살표 콜백은 finishLater의 this를 그대로 쓴다
-  finishLater() {
-    setTimeout(() => {
-      this.percent = 100;
-      console.log('화살표 콜백:', this.advance(0)); // 분석 100%
-    }, 0);
+  // 화살표 콜백은 labelSteps의 this를 그대로 쓴다
+  labelSteps(steps) {
+    return steps.map((step) => `${this.label}: ${step}`);
   },
-  // 일반 함수 콜백은 타이머가 정한 this를 받는다
-  finishLaterBroken() {
-    setTimeout(function () {
-      console.log('일반 함수 콜백:', this === progress); // false
-    }, 0);
+  // 일반 함수 콜백은 map이 정한 this를 받는다 (모듈은 엄격 모드라 undefined)
+  labelStepsBroken(steps) {
+    return steps.map(function (step) {
+      return this === undefined ? `this 없음: ${step}` : step;
+    });
   },
 };
 
 console.log(progress.advance(30)); // 분석 30%
-progress.finishLater();
-progress.finishLaterBroken();
+console.log(progress.labelSteps(['파일 읽기', '개념 추출'])); // [ '분석: 파일 읽기', '분석: 개념 추출' ]
+console.log(progress.labelStepsBroken(['파일 읽기'])); // [ 'this 없음: 파일 읽기' ]
 
 // 화살표 함수의 this는 call로 바뀌지 않는다
 function makeLabeler() {
@@ -145,5 +142,4 @@ console.log(timer.remaining); // 3
 
 const Arrow = () => {};
 try { new Arrow(); } catch (e) { console.log(e.constructor.name); } // TypeError : 생성자가 아니다
-// 타이머 콜백 두 줄은 위의 출력이 모두 끝난 뒤에 나온다
 ```

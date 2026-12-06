@@ -29,7 +29,7 @@ INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, sum
  '## 핵심
 - `private`: 그 멤버를 선언한 최상위 클래스의 중괄호 안에서만 쓸 수 있다. 같은 파일 안의 중첩 클래스도 여기에 들어간다.
 - package 접근(제어자 생략): 같은 패키지에 있는 코드라면 어느 클래스든 쓸 수 있다.
-- `protected`: package 접근 범위에 더해, 다른 패키지에 있는 하위 클래스도 쓸 수 있다. 단, 하위 클래스 자기 타입의 객체를 통해서만이다.
+- `protected`: package 접근 범위에 더해, 다른 패키지에 있는 하위 클래스도 쓸 수 있다. 단, 인스턴스 필드·메서드는 하위 클래스 자기 타입의 객체를 통해서만이다.
 - `public`: 어느 패키지에서든 쓸 수 있다.
 - 최상위 클래스에는 `public`을 붙이거나 생략하는 것만 허용된다. `private`·`protected`는 클래스 안의 멤버에만 붙는다.
 
@@ -272,13 +272,13 @@ class StudyLog {
 6. 끝난 future에서 `join()`으로 값을 꺼내 `Dashboard`를 만든다.
 
 ## 예외가 전달되는 방식
-- 앞 단계가 예외로 끝나면 뒤의 `thenApply`·`thenCompose`는 실행되지 않고 같은 예외로 완료된다. 그래서 `exceptionally`는 대체 값을 넣고 싶은 지점 바로 뒤에 둔다.
+- 앞 단계가 예외로 끝나면 뒤의 `thenApply`·`thenCompose`는 실행되지 않고, 그 예외를 원인으로 담은 `CompletionException`으로 완료된다. 그래서 `exceptionally`는 대체 값을 넣고 싶은 지점 바로 뒤에 둔다.
 - `join()`은 실패를 `CompletionException`으로, `get()`은 `ExecutionException`으로 감싸 던진다. 실제 원인은 `getCause()`로 본다.
 
 ## 주의
 - `allOf`에 넘긴 작업 중 하나라도 실패하면 `allOf` 결과도 실패한다. 실패를 허용할 작업은 `exceptionally`로 먼저 감싸 두는 편이 좋다.
 - 직접 만든 스레드 풀은 다 쓰면 `shutdown()`으로 닫는다.', '## 실행 스레드는 호출 방식이 정한다
-`thenApply`처럼 Async가 붙지 않은 단계는 정해진 스레드가 없다. 앞 단계가 이미 끝났다면 단계를 등록한 스레드에서 바로 실행되고, 아직이라면 앞 단계를 완료시킨 스레드에서 실행된다. 그래서 무거운 변환을 Async 없이 걸면 의도치 않게 요청 스레드나 I/O 풀 스레드를 붙잡을 수 있다. 오래 걸리는 단계는 `thenApplyAsync(fn, executor)`처럼 실행 위치를 명시하기를 권한다.
+`thenApply`처럼 Async가 붙지 않은 단계는 정해진 스레드가 없다. 어느 스레드가 실행할지는 API 문서도 열어 두었다. 실제로는 앞 단계가 이미 끝났다면 단계를 등록한 스레드에서, 아직이라면 앞 단계를 완료시킨 스레드에서 실행되는 경우가 많다. 그래서 무거운 변환을 Async 없이 걸면 의도치 않게 요청 스레드나 I/O 풀 스레드를 붙잡을 수 있다. 오래 걸리는 단계는 `thenApplyAsync(fn, executor)`처럼 실행 위치를 명시하기를 권한다.
 
 공용 `ForkJoinPool`은 JVM 전체가 함께 쓰는 풀이다. 블로킹 호출이 그 스레드를 오래 잡으면 병렬 스트림 같은 다른 사용처까지 느려진다. 공용 풀의 병렬도가 1 이하로 잡힌 환경이라면 작업마다 새 스레드를 만들어 실행한다는 점도 운영 환경 설정을 볼 때 염두에 둘 만하다.
 
@@ -594,7 +594,7 @@ class ReviewDemo {
 - `catch`는 하위 타입부터 쓴다. `catch (Exception e)` 뒤에 `catch (IOException e)`를 두면 뒤쪽은 절대 실행될 수 없어 컴파일 오류다.
 - 처리 방법이 같은 여러 예외는 `catch (IOException | TimeoutException e)`처럼 묶을 수 있다. 서로 상속 관계인 타입을 함께 묶으면 컴파일 오류다.
 - `try` 블록이 던질 수 없는 checked 예외를 `catch`하면 컴파일 오류다. `Exception`과 `Throwable`은 예외다.', '## checked 예외라는 선택
-checked 예외는 "이 메서드는 이렇게 실패할 수 있다"를 타입 시스템에 올린 장치다. 호출자가 처리를 잊으면 컴파일이 실패하므로 놓치기 쉬운 실패를 강제로 마주하게 한다. 대가는 전파다. 재정의 메서드는 원래 메서드가 선언하지 않은 checked 예외를 던질 수 없고, 람다 본문은 대상 함수형 인터페이스가 허용하는 예외만 던질 수 있다. 그래서 스트림 안에서 `IOException`을 던지는 메서드를 부르기 불편하다.
+checked 예외는 "이 메서드는 이렇게 실패할 수 있다"를 타입 시스템에 올린 장치다. 호출자가 처리를 잊으면 컴파일이 실패하므로 놓치기 쉬운 실패를 강제로 마주하게 한다. 대가는 전파다. 재정의 메서드는 원래 메서드가 선언한 checked 예외와 그 하위 타입만 던질 수 있고, 람다 본문은 대상 함수형 인터페이스가 허용하는 예외만 던질 수 있다. 그래서 스트림 안에서 `IOException`을 던지는 메서드를 부르기 불편하다.
 
 ## 계층 경계에서 바꿔 던지기
 저수준 예외(`IOException`, SQL 예외)를 그대로 위로 올리면 상위 계층이 하위 구현에 묶인다. 예제의 `RepoFetchException`처럼 경계에서 도메인 의미를 가진 예외로 바꾸고 원래 예외를 원인으로 남기면, 상위 코드는 "저장소를 못 가져왔다"만 알면 되고 진단 정보는 잃지 않는다. 웹 애플리케이션이라면 이런 예외를 한곳에서 응답 코드로 바꾸는 구조와 잘 맞는다.
@@ -1038,11 +1038,11 @@ class GraderDemo {
 7. `now.atZone(...)`으로 한 시점을 지역 시각으로 바꾸고, `DateTimeFormatter`로 글자로 만든다.
 
 ## 메서드 이름 규칙
-`of`·`parse`는 만들기, `get`은 읽기, `is`는 검사, `with`는 일부를 바꾼 새 객체, `plus`·`minus`는 더하고 빼기, `at`은 다른 정보와 합치기, `to`는 다른 타입으로 바꾸기다. 처음 보는 메서드도 이름만으로 역할을 짐작할 수 있다.
+예제에 나온 메서드만 모아 봐도 앞말이 역할을 알려 준다. `LocalDate.of`·`Instant.parse`처럼 객체를 새로 만드는 쪽은 정적 메서드이고, `plusDays`·`minusMillis`는 값을 옮긴 새 객체를, `with(...)`는 한 부분만 갈아 끼운 새 객체를 돌려준다. `atZone`은 시점에 시간대를 붙여 다른 타입을 만들고, `toMillis`는 값을 다른 표현으로 꺼낸다. 이 앞말은 패키지 전체에서 같은 뜻으로 쓰이므로 처음 보는 메서드도 짐작하기 쉽다.
 
 ## 주의
 - `DateTimeFormatter`는 불변이라 상수로 만들어 여러 스레드가 함께 써도 된다.
-- 이 패키지의 메서드에 `null`을 넘기면 `NullPointerException`이 난다.
+- 문서에 따로 적힌 경우가 아니면 이 패키지의 메서드는 `null` 인자를 받지 않고 `NullPointerException`을 던진다. 값이 없을 수 있는 날짜는 호출 전에 걸러 낸다.
 - 옛 `java.util.Date`와 만나는 지점에서는 `date.toInstant()`·`Date.from(instant)`로 바꾸고, 안쪽 코드는 java.time 타입만 쓰는 편이 좋다.', '## 의미별로 나눈 타입
 옛 `Date`는 이름과 달리 시점 하나를 담으면서 출력할 때는 기본 시간대를 섞어 썼다. java.time은 이것을 갈라, 시점(`Instant`)과 지역 시각(`LocalDateTime`), 그리고 둘을 잇는 규칙(`ZoneId`, `ZoneOffset`)을 별도 타입으로 만들었다. 시간대 없이 시점을 계산하려 하면 컴파일러가 막으므로, "서버 시간대가 바뀌자 날짜가 하루 밀렸다" 같은 버그를 타입 수준에서 줄인다.
 
@@ -1217,19 +1217,18 @@ class CartTest {                          // public 없이 package-private
 - 모양은 `(매개변수) -> 식` 또는 `(매개변수) -> { 문장들 }`이다. 매개변수가 하나면 괄호를, 타입이 추론되면 타입을 생략할 수 있다.
 - 람다의 타입은 람다가 놓인 자리가 기대하는 함수형 인터페이스로 정해진다. 같은 람다라도 `Predicate` 자리에 놓이면 `Predicate`가 된다.
 - 자주 쓰는 모양은 `java.util.function`에 준비되어 있다. 참·거짓 판단은 `Predicate<T>`, 변환은 `Function<T, R>`, 소비는 `Consumer<T>`, 공급은 `Supplier<T>`다.
-- 이미 있는 메서드를 그대로 넘길 때는 `Concept::name`, `review::add`, `ArrayList::new` 같은 메서드 참조로 더 줄일 수 있다.
+- 이미 있는 메서드를 그대로 넘길 때는 `Concept::wrongCount`, `log::add`, `ArrayList::new` 같은 메서드 참조로 더 줄일 수 있다.
 
 ## 주의
 - 람다 안에서 쓰는 바깥 지역 변수는 final이거나, 선언 뒤 다시 대입하지 않는 "사실상 final"이어야 한다.
 - 본문이 여러 줄로 길어지면 이름 있는 메서드로 빼고 메서드 참조로 넘기는 편이 읽기 쉽다.',
  '도서관 사서에게 쪽지를 건넨다고 생각해 보세요. 사서는 책장을 처음부터 끝까지 훑는 일을 늘 같은 방식으로 해요. 우리는 쪽지에 "자바 책만", "제목만 적어 줘" 같은 조건만 적어 건네요. 조건이 바뀌어도 사서의 훑는 방식은 그대로고, 쪽지만 바꾸면 돼요.
 
-예제의 `each` 메서드가 사서예요. 개념 목록을 하나씩 훑는 일은 늘 같아요. 대신 세 장의 쪽지를 받아요.
-- `pick`: 어떤 개념을 고를지 (`weak.and(notJava)` → 3번 이상 틀렸고 자바가 아닌 것)
-- `convert`: 고른 개념을 무엇으로 바꿀지 (`Concept::name` → 이름만)
-- `action`: 바꾼 값으로 무엇을 할지 (`review::add` → 복습 목록에 넣기)
+예제의 `pickForReview` 메서드가 사서예요. 개념 목록을 처음부터 끝까지 훑어 이름을 모으는 일은 늘 같아요. 대신 "어떤 개념을 고를지"는 쪽지(`Predicate`)로 받아요.
+- `weak.and(notJava)` 쪽지를 주면 2번 이상 틀렸고 자바가 아닌 개념만 골라요.
+- `weak.negate()` 쪽지를 주면 틀린 횟수가 2번보다 적은 개념만 골라요.
 
-`c -> c.wrongCount() >= threshold`가 쪽지 하나예요. 화살표 왼쪽 `c`는 받은 개념, 오른쪽은 할 일이에요.
+`c -> c.wrongCount() >= threshold`가 쪽지 하나예요. 화살표 왼쪽 `c`는 받은 개념, 오른쪽은 고를지 말지 판단하는 식이에요.
 
 ## 용어
 - **람다식**: 화살표(`->`)로 쓰는 짧은 함수예요. 왼쪽은 받는 값, 오른쪽은 할 일이에요.
@@ -1241,23 +1240,23 @@ class CartTest {                          // public 없이 package-private
 ## 언제 보게 되나
 - 스트림의 `filter`, `map`, `forEach` 괄호 안에서 만나요.
 - 정렬 기준(`Comparator`)을 만들거나, 나중에 실행할 동작(콜백)을 넘기는 코드에서도 볼 수 있어요.', '## 예제로 보는 쓰임
-1. `weak`, `notJava`는 `Predicate<Concept>` 변수다. `weak.and(notJava)`는 두 조건을 모두 만족해야 참인 새 `Predicate`를 만든다.
-2. `each(List<T>, Predicate<T>, Function<T, R>, Consumer<R>)`는 순회를 한 번만 구현한 제네릭 메서드다. 부를 때 넘긴 `Concept::name` 덕분에 `R`이 `String`으로 추론된다.
-3. `review::add`는 `boolean`을 돌려주지만, 반환값이 없는 `Consumer` 자리에도 놓일 수 있다. 반환값은 버려진다.
-4. `ScoreRule`은 직접 만든 함수형 인터페이스다. 매개변수가 둘이라 `(correct, total) -> ...`처럼 괄호로 감싼다.
+1. `weak`, `notJava`는 `Predicate<Concept>` 변수다. `weak.and(notJava)`는 두 조건을 모두 만족해야 참인 새 `Predicate`를, `weak.negate()`는 결과를 뒤집은 새 `Predicate`를 만든다.
+2. `pickForReview(List<Concept>, Predicate<Concept>)`는 훑기와 이름 모으기만 구현하고 고르는 규칙은 인자로 받는다. 규칙을 바꿔 두 번 불러도 메서드는 하나다.
+3. `ScoreRule`은 직접 만든 함수형 인터페이스다. 매개변수가 둘이라 `(correct, total) -> ...`처럼 괄호로 감싼다.
+4. `label`은 개념을 "이름(틀린 횟수)" 글자로 바꾸는 `Function<Concept, String>`이고, `remember`는 `log::add`로 만든 `Consumer<String>`이다. `log.add`는 `boolean`을 돌려주지만 반환값이 없는 `Consumer` 자리에도 놓일 수 있고, 반환값은 버려진다.
 5. `ArrayList::new`는 생성자 참조로, `Supplier<List<String>>`의 `get()`을 부를 때마다 새 리스트를 만든다.
 
 ## 메서드 참조 네 가지
 - 정적 메서드: `Integer::parseInt`
-- 특정 객체의 메서드: `review::add`
-- 임의 객체의 메서드(첫 인자가 그 객체): `Concept::name`
+- 특정 객체의 메서드: `log::add`
+- 임의 객체의 메서드(첫 인자가 그 객체): `Concept::wrongCount`
 - 생성자: `ArrayList::new`
 
 ## 주의
 - 예제의 `threshold = 3;` 주석을 풀면, 람다가 쓰는 변수가 더는 사실상 final이 아니어서 컴파일 오류가 난다. 값을 바꿔 가며 모으고 싶다면 반환값으로 결과를 받는 구조로 바꾼다.
 - `@FunctionalInterface`를 붙이면 추상 메서드가 둘 이상일 때 컴파일 오류로 알려 준다. `default`·`static` 메서드는 개수에 들어가지 않는다.
 - 람다 안의 `this`는 람다를 둘러싼 객체를 가리킨다. 익명 클래스 안의 `this`가 익명 클래스 자신을 가리키는 것과 다르다.', '## 동작의 매개변수화
-람다의 설계 목적은 "어떻게 순회하는가"와 "무엇을 하는가"를 떼어 내는 것이다. 예제의 `each`처럼 순회 코드를 한 번만 쓰고 정책은 인자로 받으면, 조건이 늘어도 메서드를 복제하지 않는다. 스트림 API 전체가 이 아이디어 위에 서 있다.
+람다의 설계 목적은 "어떻게 순회하는가"와 "무엇을 하는가"를 떼어 내는 것이다. 예제의 `pickForReview`처럼 순회 코드를 한 번만 쓰고 고르는 규칙은 인자로 받으면, 조건이 늘어도 메서드를 복제하지 않는다. 스트림 API 전체가 이 아이디어 위에 서 있다.
 
 ## 대상 타입 추론의 대가
 람다는 놓인 자리에서 타입을 얻으므로, 대상 타입을 알 수 없는 곳(예: `Object` 변수, `var`)에는 그대로 쓸 수 없다. 같은 이름의 메서드가 `Function`과 `Consumer`를 각각 받도록 오버로딩되어 있으면 람다 모양에 따라 모호성 오류가 날 수 있다. 공개 API를 설계할 때는 함수형 인터페이스를 받는 오버로드를 겹치게 만들지 않는 편이 좋다.
@@ -1284,13 +1283,15 @@ interface ScoreRule {
 }
 
 class LambdaDemo {
-    // 순회는 한 번만 쓰고, 고르기·바꾸기·하기는 인자로 받는다
-    static <T, R> void each(List<T> items, Predicate<T> pick, Function<T, R> convert, Consumer<R> action) {
-        for (T item : items) {
-            if (pick.test(item)) {
-                action.accept(convert.apply(item));
+    // 훑으며 이름을 모으는 일은 한 번만 쓰고, 고르는 규칙만 인자로 받는다
+    static List<String> pickForReview(List<Concept> concepts, Predicate<Concept> rule) {
+        List<String> names = new ArrayList<>();
+        for (Concept c : concepts) {
+            if (rule.test(c)) {
+                names.add(c.name());
             }
         }
+        return names;
     }
 
     public static void main(String[] args) {
@@ -1303,21 +1304,22 @@ class LambdaDemo {
         Predicate<Concept> weak = c -> c.wrongCount() >= threshold;
         Predicate<Concept> notJava = c -> !c.category().equals("java");
 
-        List<String> review = new ArrayList<>();
-        each(concepts, weak.and(notJava), Concept::name, review::add);
-        System.out.println(review);                      // [트랜잭션]
+        System.out.println(pickForReview(concepts, weak.and(notJava))); // [트랜잭션]
+        System.out.println(pickForReview(concepts, weak.negate()));     // [인덱스]
         // threshold = 3;                                // 이 줄을 넣으면 위 람다가 컴파일 오류
 
         ScoreRule percent = (correct, total) -> correct * 100 / total;
         System.out.println(percent.score(7, 10) + "점"); // 70점
 
         Supplier<List<String>> fresh = ArrayList::new;   // 생성자 참조
-        List<String> byWrong = fresh.get();
+        List<String> log = fresh.get();
+        Function<Concept, String> label = c -> c.name() + "(" + c.wrongCount() + ")";
+        Consumer<String> remember = log::add;            // 특정 객체의 메서드 참조
         concepts.stream()
                 .sorted(Comparator.comparingInt(Concept::wrongCount).reversed())
-                .map(Concept::name)
-                .forEach(byWrong::add);
-        System.out.println(byWrong);                     // [트랜잭션, record, 인덱스]
+                .map(label)
+                .forEach(remember);
+        System.out.println(log);                         // [트랜잭션(4), record(3), 인덱스(1)]
     }
 }',
  'PUBLISHED', 'SEED', 'https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html'),
@@ -1463,7 +1465,7 @@ record MemberView(String email, String nickname) { }',
 
 ## 주의
 - `orElse(계산())`의 인자는 값이 있어도 먼저 계산된다. 기본값을 만드는 데 조회나 객체 생성이 필요하면 `orElseGet(() -> 계산())`으로 미룬다.
-- 빈 Optional인지 `== Optional.empty()`로 비교하지 않는다. `isEmpty()`나 `isPresent()`를 쓴다.
+- 비어 있는지는 메서드로 묻는다. `Optional.empty()`가 늘 같은 객체를 돌려준다는 약속이 없어서, `==`로 비교한 코드는 맞는 듯 보여도 언제든 틀릴 수 있다. 검사는 `isEmpty()`로 한다.
 - Optional 타입 변수에 null을 대입하지 않는다. 값이 없으면 `Optional.empty()`를 쓴다.', '## 반환 타입에 머무는 이유
 Optional의 목적은 "결과가 없을 수 있음"을 API 경계에서 강제로 드러내는 것이다. 반환 타입에서는 이 목적이 잘 맞는다. 필드나 매개변수로 넓히면 이야기가 달라진다. 매개변수가 `Optional<String>`이면 호출자는 값, 빈 Optional, null Optional 세 가지를 넘길 수 있어 오히려 경우가 늘어난다. 필드라면 직렬화나 프레임워크 매핑과 어울리지 않을 수 있다. 선택 인자는 오버로딩으로 나누고, null을 허용하는 필드는 getter에서만 `Optional.ofNullable(field)`로 감싸 돌려주는 방식이 경계를 지키기 쉽다.
 
@@ -1871,11 +1873,11 @@ class SealedDemo {
  '## 핵심
 - 한 파이프라인은 소스(`list.stream()`), 중간 연산 0개 이상(`filter`·`map`·`sorted`·`limit`), 최종 연산 하나(`toList`·`collect`·`count`·`anyMatch`)로 이루어진다.
 - 중간 연산은 새 스트림을 돌려줄 뿐 바로 실행되지 않는다. 최종 연산이 불릴 때 소스를 한 번 훑으며 모든 단계를 함께 처리한다.
-- 스트림은 소스를 바꾸지 않는다. `filter`는 원본 리스트에서 원소를 지우는 것이 아니라 조건에 맞는 원소만 다음 단계로 넘긴다.
-- 한 번 최종 연산을 실행한 스트림은 다시 쓸 수 없다. 같은 처리가 또 필요하면 소스에서 새 스트림을 만든다.
+- 결과는 언제나 새로 만들어진다. 예제에서 60점 미만을 걸러 낸 뒤에도 `results`에는 다섯 건이 그대로 있고, 거른 결과는 새 리스트 `passed`에만 담긴다.
+- 스트림 객체는 일회용이다. 예제의 `lazy`처럼 `findFirst()`까지 부른 스트림에 다른 최종 연산을 또 걸면 예외가 나므로, 다시 셀 일이 있으면 `results.stream()`을 새로 부른다.
 
 ## 주의
-- `forEach` 안에서 바깥 리스트에 `add`하며 결과를 모으기보다 `toList()`나 `collect(...)`로 결과를 만드는 편이 좋다.
+- 결과 목록은 스트림이 직접 만들게 한다. 바깥에 빈 `ArrayList`를 두고 `forEach`로 채우는 코드는 나중에 병렬 스트림으로 바꾸면 쉽게 깨진다. `toList()`나 `collect(...)`로 받는 편이 좋다.
 - `stream.toList()`(Java 16+)는 수정할 수 없는 리스트를 돌려준다. 결과에 원소를 더해야 하는 코드라면 `Collectors.toCollection(ArrayList::new)`로 모은다.',
  '과일 포장 공장의 컨베이어 벨트를 떠올려 보세요. 사과가 벨트를 타고 "흠집 난 것 골라내기" → "크기순으로 줄 세우기" → "이름표 붙이기" → "상자에 담기" 작업대를 차례로 지나가요. 스트림도 목록을 벨트에 올리고 작업대를 이어 붙여 결과를 만들어요.
 
@@ -1910,9 +1912,9 @@ class SealedDemo {
 - 상태 있는 연산(`sorted`, `distinct`)은 다른 원소를 알아야 하므로, 결과를 내기 전에 입력 전체를 모을 수 있다. 무한 스트림에 `sorted`를 걸면 끝나지 않는다.
 
 ## 주의
-- 파이프라인이 도는 동안 소스 컬렉션을 고치지 않는다. 동시 수정을 허용하도록 만든 컬렉션이 아니면 예외나 잘못된 결과가 날 수 있다.
+- 람다 안에서 `results.add(...)`처럼 지금 흘려 보내는 원본 목록을 건드리지 않는다. `ArrayList` 같은 일반 컬렉션이라면 `ConcurrentModificationException`이 나거나 결과가 틀어질 수 있다.
 - 람다 안에서 checked 예외를 던지는 메서드를 부르기 어렵다. 이런 처리가 많다면 for문이 더 단순할 수 있다.', '## 지연과 융합
-스트림 설계의 출발점은 "할 일을 미리 적어 두고 마지막에 한꺼번에 실행한다"는 것이다. 중간 연산을 미루면 `filter`·`map`을 원소마다 한 번의 순회로 합칠 수 있고, `findFirst`처럼 답이 나오면 바로 멈출 수 있다. 무한 스트림이나 아주 큰 소스를 다룰 수 있는 것도 이 덕분이다. 대가는 실행 시점이 코드 위치와 다르다는 점이다. 예외 스택 트레이스가 람다를 적은 줄이 아니라 최종 연산을 부른 줄 주변을 가리켜, 디버깅이 반복문보다 어렵다.
+스트림 설계의 출발점은 "할 일을 미리 적어 두고 마지막에 한꺼번에 실행한다"는 것이다. 중간 연산을 미루면 `filter`·`map`을 원소마다 한 번의 순회로 합칠 수 있고, `findFirst`처럼 답이 나오면 바로 멈출 수 있다. 무한 스트림이나 아주 큰 소스를 다룰 수 있는 것도 이 덕분이다. 대가는 실행 시점이 코드 위치와 다르다는 점이다. 예외가 나면 스택 트레이스에 람다 줄과 최종 연산을 부른 줄 사이로 스트림 내부 프레임이 여러 겹 끼어, 반복문보다 따라가기 어렵다.
 
 ## 부수 효과와 실행 보장
 스트림은 람다가 각 원소에 정확히 몇 번, 어떤 순서로 실행될지 약속하지 않는다. 결과에 영향이 없다고 판단되면 일부 단계를 건너뛸 수도 있다. 예를 들어 크기를 소스에서 바로 알 수 있으면 `count()`가 앞의 `map`을 실행하지 않을 수 있다. 그래서 `peek`이나 `map` 안에 로그 쓰기, 카운터 증가 같은 부수 효과를 두고 그것에 기대면 안 된다. 결과는 `collect`·`reduce`·`toList` 같은 리덕션으로 만들기를 권한다.
@@ -2024,7 +2026,7 @@ String을 불변으로 만든 덕분에 같은 문자열을 여러 곳이 복사
 StringBuilder는 StringBuffer와 같은 API를 가지되 동기화를 뺀 클래스다. 문자열 조립은 대부분 메서드 하나 안에서 끝나 다른 스레드와 공유할 일이 없으므로, 잠금 비용이 없는 StringBuilder를 기본으로 고르기를 권한다. 여러 스레드가 한 버퍼를 함께 써야 하는 드문 구조라면 StringBuffer를 쓰기보다, 각 스레드가 자기 조각을 만든 뒤 마지막에 합치는 구조를 먼저 검토하는 편이 낫다.
 
 ## 비교와 키로 쓰기
-StringBuilder는 `Comparable`을 구현하지만 `equals`·`hashCode`는 객체 동일성 그대로다. 그래서 정렬 순서와 같음 판단이 일치하지 않는다. StringBuilder를 `HashMap`의 키나 `TreeSet`의 원소로 넣으면, 내용이 같은 버퍼가 다른 키로 취급되거나 넣은 뒤 내용이 바뀌어 다시 찾을 수 없게 된다. 키가 필요하면 `toString()`으로 만든 String을 쓴다.
+예제의 `a`와 `b`는 글자가 같은데 `equals`는 `false`, `compareTo`는 0이었다. "같은 객체인가"와 "정렬하면 같은 자리인가"의 답이 갈린 것이다. 이 차이는 컬렉션에 넣을 때 드러난다. `HashSet`에 두 버퍼를 넣으면 둘로 세고, `TreeSet`에 넣으면 하나만 남는다. 넣은 뒤 `append`로 내용을 바꾸면 어느 쪽에서도 다시 찾기 어렵다. 키나 원소가 필요하면 `toString()`으로 만든 String을 쓴다.
 
 ## 용량 조정
 결과 길이를 대략 알면 처음 용량을 주어 버퍼 재할당과 복사를 줄일 수 있다. 다만 효과는 아주 긴 문자열을 반복해서 만들 때나 측정으로 보일 정도이므로, 근거 없이 큰 값을 넣어 메모리를 낭비하지 않는 편이 좋다.',
@@ -2119,7 +2121,7 @@ class ReportBuilder {
 예전 switch는 문이라, 결과를 얻으려면 변수를 미리 선언하고 갈래마다 대입해야 했다. 갈래 하나에서 대입이나 `break`를 빠뜨려도 컴파일러가 잡지 못하는 경우가 많았다. switch 식은 분기 결과를 값으로 만들어 "모든 갈래가 값을 낸다"는 것을 컴파일러가 확인하게 했다. 대신 식은 값 하나로 끝나거나 예외를 던져야 하므로, 식 안에서 바깥 반복문을 `continue`하는 식의 흐름 제어를 포기했다. 반복문 안에서 특정 값일 때 건너뛰어야 한다면 그 조건을 switch 밖에서 먼저 처리하기를 권한다.
 
 ## 완전성과 default의 선택
-enum을 다루는 switch 식에서 상수를 모두 적고 `default`를 빼면, 상수 추가가 곧 컴파일 오류가 되어 수정 지점을 놓치지 않는다. 반대로 외부 라이브러리의 enum처럼 상수가 늘어날 수 있는데 다시 컴파일할 수 없는 상황이라면, 컴파일 뒤에 추가된 상수가 실행 중 예외로 이어질 수 있다. 내가 관리하는 enum은 `default` 없이, 바깥 enum은 의미 있는 `default`를 두는 식으로 소유권에 따라 고르는 편이 낫다.
+enum을 다루는 switch 식에서 상수를 모두 적고 `default`를 빼면, 상수 추가가 곧 컴파일 오류가 되어 수정 지점을 놓치지 않는다. 반대로 외부 라이브러리의 enum처럼 상수가 늘어날 수 있는데 다시 컴파일할 수 없는 상황이라면, 컴파일 뒤에 추가된 상수가 실행 중 오류(Java 21부터는 `MatchException`, 그 전에는 `IncompatibleClassChangeError`)로 이어질 수 있다. 내가 관리하는 enum은 `default` 없이, 바깥 enum은 의미 있는 `default`를 두는 식으로 소유권에 따라 고르는 편이 낫다.
 
 ## 흐름에 따른 변수 범위
 instanceof 패턴 변수는 선언된 블록이 아니라 "조건이 참으로 확정되는 곳"에서만 보인다. 이 규칙 덕분에 부정형 검사 후 조기 반환하는 가드 스타일과 잘 맞는다. 다만 같은 이름의 필드가 있으면 패턴 변수가 범위 안에서 필드를 가리므로, 패턴 변수 이름은 필드와 겹치지 않게 짓는 편이 읽기 쉽다.
@@ -2188,7 +2190,7 @@ class SwitchDemo {
 - 텍스트 블록은 여는 `"""` 다음 줄부터 내용을 쓴다. 줄바꿈과 큰따옴표를 이스케이프하지 않아도 되어 프롬프트, JSON, SQL 같은 문자열이 읽기 쉬워진다.
 - 코드 모양을 맞추려고 넣은 공통 들여쓰기와 각 줄 끝 공백은 컴파일러가 지운다. 결과는 평범한 `String`이다.
 - 값은 `"""...""".formatted(a, b)`로 `%s` 자리에 채운다.
-- `var`는 `var counts = Map.of(...)`처럼 초기값이 있는 지역 변수와 for 문 변수에만 쓴다. 타입은 컴파일할 때 정해지고 바뀌지 않는다.
+- `var`는 `var counts = Map.of(...)`처럼 초기값이 있는 지역 변수와 for 문 변수에 쓴다(Java 11부터는 람다 매개변수에도 쓸 수 있다). 타입은 컴파일할 때 정해지고 바뀌지 않는다.
 
 ## 주의
 - 오른쪽만 봐서 타입을 알기 어려운 곳(`var result = service.run();`)에 `var`를 쓰면 읽는 사람이 메서드 선언을 찾아가야 한다. 타입이 드러나는 곳에만 쓰는 편이 좋다.
@@ -2393,7 +2395,7 @@ class UploadAnalyzer {
 - 만들기: `Thread.ofVirtual().start(작업)`, `Thread.startVirtualThread(작업)`, 그리고 작업마다 새 가상 스레드를 만드는 `Executors.newVirtualThreadPerTaskExecutor()`.
 - 가상 스레드가 `sleep`이나 블로킹 I/O로 기다리면 JVM이 그 스레드를 운영체제 스레드(캐리어)에서 내리고, 빈 캐리어에 다른 가상 스레드를 올린다.
 - 효과는 처리량이다. 기다리는 시간이 긴 작업을 동시에 많이 처리할 수 있게 되지만, 작업 하나가 빨라지지는 않는다.
-- 가상 스레드도 `java.lang.Thread`라서 기존 동기화, `ThreadLocal`, 디버거, 스레드 덤프를 그대로 쓴다.
+- 가상 스레드도 `java.lang.Thread`라서 기존 동기화, `ThreadLocal`, 디버거를 그대로 쓴다. 다만 예전 방식의 스레드 덤프에는 가상 스레드가 빠지므로 `jcmd <pid> Thread.dump_to_file`로 받는다.
 
 ## 주의
 - 계산만 오래 하는 CPU 작업은 이득이 없다. 기다림이 많은 I/O 작업에 쓰는 편이 맞다.
@@ -2430,13 +2432,13 @@ class UploadAnalyzer {
 ## 주의
 - 가상 스레드 수만큼 `ThreadLocal` 값이 생긴다. 큰 객체를 캐시처럼 담으면 메모리가 빠르게 늘어난다.
 - 동시에 도는 작업이 늘면 DB 커넥션 수나 외부 API 한도가 먼저 바닥난다. 자원마다 상한을 따로 둔다.', '## 왜 다시 요청당 스레드인가
-요청 하나를 스레드 하나로 처리하는 동기 코드는 읽기 쉽고 디버깅하기 쉽지만, 플랫폼 스레드가 비싸 동시 요청 수가 스레드 수에 묶였다. 그래서 처리량을 위해 비동기 콜백이나 리액티브 스타일로 옮겨 가는 대가를 치렀다. 가상 스레드는 스레드 생성과 블로킹 비용을 낮춰, 동기 스타일을 유지하면서 동시 처리량을 얻는 길을 다시 열었다. 운영체제가 적은 메모리로 큰 가상 주소 공간을 흉내 내듯, JVM이 적은 운영체제 스레드로 많은 스레드를 흉내 낸다.
+요청 하나를 스레드 하나로 처리하는 동기 코드는 읽기 쉽고 디버깅하기 쉽지만, 플랫폼 스레드가 비싸 동시 요청 수가 스레드 수에 묶였다. 그래서 처리량을 위해 비동기 콜백이나 리액티브 스타일로 옮겨 가는 대가를 치렀다. 가상 스레드는 스레드 생성과 블로킹 비용을 낮춰, 동기 스타일을 유지하면서 동시 처리량을 얻는 길을 다시 열었다. 코드는 여전히 요청 하나에 스레드 하나를 쓰지만, 기다리는 동안 운영체제 스레드를 돌려받아 다른 요청에 빌려주는 일은 JVM이 맡는다.
 
 ## 풀이 하던 일을 옮기기
-스레드 풀은 비싼 스레드를 아끼려는 장치였고, 동시 실행 수 제한은 그 부수 효과였다. 가상 스레드를 풀에 넣으면 아끼는 이득은 없고 제한만 남는데, 그 제한이 어느 자원 때문인지 코드에 드러나지 않는다. 예제처럼 "외부 API 동시 호출 10개"라는 제한을 그 자원 바로 앞의 `Semaphore`로 옮기면 의도가 분명해지고, 자원마다 다른 상한을 둘 수도 있다.
+플랫폼 스레드 시절의 `newFixedThreadPool(n)`에서 n은 "스레드가 비싸니 n개만 만든다"와 "DB나 외부 API에 n개까지만 보낸다"라는 두 뜻을 한 숫자에 묶어 두었다. 가상 스레드로 바꾸면 앞의 이유는 사라지고 뒤의 제한만 남는다. 그 제한은 지키려는 자원 곁으로 옮긴다. 예제는 AI 호출 바로 앞에 `Semaphore`를 두었다. 이렇게 나눠 두면 "AI 호출은 10개, DB는 커넥션 풀 크기만큼"처럼 자원마다 다른 상한이 코드에 그대로 드러난다.
 
 ## 고정(pinning)
-Java 21에서는 가상 스레드가 `synchronized` 블록이나 메서드 안에서 블로킹하거나 네이티브 메서드를 실행하는 동안 캐리어에서 내려가지 못한다. 이렇게 고정된 동안에는 캐리어 하나가 통째로 묶이므로, 자주 오래 고정되면 처리량 이득이 사라진다. JFR의 `jdk.VirtualThreadPinned` 이벤트로 고정 구간을 찾을 수 있다. 블로킹 호출을 감싸는 잠금이 자주 오래 걸린다면 `ReentrantLock`으로 바꾸는 방법을 검토하기를 권한다.
+Java 21에서는 가상 스레드가 `synchronized` 블록이나 메서드 안에서 블로킹하거나 네이티브 메서드를 실행하는 동안 캐리어에서 내려가지 못한다. 이렇게 고정된 동안에는 캐리어 하나가 통째로 묶이므로, 자주 오래 고정되면 처리량 이득이 사라진다. JFR의 `jdk.VirtualThreadPinned` 이벤트로 고정 구간을 찾을 수 있다. JDK 24부터는 `synchronized` 때문에 고정되는 일이 없어졌지만, Java 21을 쓰는 동안은 이 점을 염두에 둔다. 블로킹 호출을 감싸는 잠금이 자주 오래 걸린다면 `ReentrantLock`으로 바꾸는 방법을 검토하기를 권한다.
 
 ## 맞지 않는 곳
 - CPU 계산이 대부분인 작업은 캐리어 수만큼만 동시에 돈다. 병렬 계산에는 기존 풀이나 병렬 스트림이 맞다.
@@ -4393,7 +4395,7 @@ app.cors.origins=http://localhost:5173,https://vibenote.example
  'Promise는 아직 끝나지 않은 작업의 결과를 나중에 받기로 한 약속을 값으로 만든 객체다. 결과를 쓸 코드는 `then`·`catch`로 붙이고, async/await는 같은 일을 위에서 아래로 읽히는 모양으로 쓰게 해 주는 문법이다.',
  'Promise는 "결과가 나오면 알려 줄게" 하고 먼저 받아 두는 교환권이에요. async/await를 쓰면 교환권을 받은 뒤 결과가 올 때까지 기다리는 코드를 평소처럼 한 줄씩 쓸 수 있어요.', '`then`은 새 Promise를 돌려주어 단계를 잇게 하고, 거부는 체인 끝 `catch`가 받는다. async 함수에서는 같은 흐름을 `await`와 `try/catch`로 쓰고, 독립된 요청은 `Promise.all`로 동시에 시작한다.', 'Promise는 비동기 결과를 넘기고 조합할 수 있는 값으로 만들어, 콜백을 남의 함수에 맡기던 방식의 불확실성을 줄였다. async/await는 그 위의 문법일 뿐이라 의미는 같고, 대신 순차 대기와 빠뜨린 await가 코드 모양만으로는 잘 보이지 않는다.',
  '## 핵심
-- Promise는 대기(pending)에서 시작해 이행(fulfilled)이나 거부(rejected) 중 한 번만 결정되고, 결정된 뒤에는 바뀌지 않는다.
+- Promise는 대기 상태에서 시작해 이행이나 거부 중 한 번만 결정되고, 결정된 뒤에는 바뀌지 않는다.
 - `then`은 호출할 때마다 새 Promise를 돌려준다. 콜백이 값을 반환하면 그 값으로, Promise를 반환하면 그 Promise가 끝난 결과로 다음 단계가 이어진다.
 - `catch(f)`는 `then(undefined, f)`와 같다. 체인 끝에 하나만 두면 앞 단계 어디서 난 거부든 받는다.
 - async 함수는 항상 Promise를 돌려준다. 함수 안에서 `return`한 값은 이행 값이, 던진 예외는 거부 이유가 된다.
@@ -4420,8 +4422,8 @@ app.cors.origins=http://localhost:5173,https://vibenote.example
 Vue 컴포넌트나 Pinia 스토어에서 서버 API를 부르는 함수를 열면 `await`가 붙은 줄이 있어요. 그 줄을 차례로 따라가면 화면이 무엇을 기다리는지 보여요.', '## 핵심
 - 예제 1번 `loadConceptsUrl`은 `then`을 두 번 이었다. 첫 `then` 콜백이 두 번째 `api.get`의 Promise를 `return`하므로, 다음 `then`은 그 요청이 끝난 결과를 받는다.
 - 2번 `loadConceptsUrlAsync`는 같은 흐름을 `await`로 썼다. 체인 끝 `catch`가 하던 일을 `try/catch`가 맡는다.
-- 3번 `loadDashboard`는 프로필과 복습 계획을 `Promise.all`로 동시에 요청한다. 결과 배열의 순서는 끝난 순서가 아니라 넘긴 순서다.
-- 배지처럼 실패해도 화면을 띄울 수 있는 부가 정보는 `Promise.allSettled`로 받는다. 각 결과는 `{ status: "fulfilled", value }`나 `{ status: "rejected", reason }` 모양이다.
+- 3번 `loadDashboard`는 내 정보와 오늘 복습 계획을 `Promise.all`로 동시에 요청한다. 결과 배열의 순서는 끝난 순서가 아니라 넘긴 순서다.
+- 안 읽은 알림 수처럼 실패해도 화면을 띄울 수 있는 부가 정보는 `Promise.allSettled`로 받는다. 각 결과는 `{ status: "fulfilled", value }`나 `{ status: "rejected", reason }` 모양이다.
 
 ## 순서
 1. `then` 콜백은 Promise가 이미 이행된 상태여도 그 자리에서 바로 불리지 않고, 지금 실행 중인 코드가 끝난 뒤 불린다.
@@ -4433,28 +4435,30 @@ Vue 컴포넌트나 Pinia 스토어에서 서버 API를 부르는 함수를 열�
 ## 그 밖의 조합
 - `Promise.any`: 처음으로 이행한 결과를 쓴다. 모두 거부되면 거부된다.
 - `Promise.race`: 이행이든 거부든 가장 먼저 결정된 결과를 따른다.', '## 설계 의도
-콜백을 다른 함수에 넘기는 방식에서는 그 콜백이 한 번만, 제때 불릴지를 넘긴 쪽이 통제할 수 없었다. Promise는 결과를 값으로 돌려받게 해서 이 통제를 호출한 쪽으로 되돌린다. 한 번만 결정되고, 콜백은 항상 비동기로 불리며, 결과를 다른 함수에 넘기거나 `Promise.all`로 합칠 수 있다. async/await는 이 모델을 바꾸지 않고 문법만 얹었으므로 기존 Promise 함수를 그대로 `await`할 수 있다.
+콜백 방식에서는 결과를 받을 함수를 상대 코드에 넘겨 두므로, 그 함수가 몇 번, 언제 불릴지가 상대 구현에 달려 있었다. Promise는 방향을 뒤집는다. 상대는 결과 상자만 돌려주고, 할 일은 받은 쪽이 상자에 붙인다. 상자의 결과는 한 번만 정해지고 붙인 일은 늘 지금 코드가 끝난 뒤에 돈다는 규칙을 언어가 지켜 주며, 상자 여러 개를 `Promise.all` 같은 함수로 묶을 수도 있다. async/await는 이 규칙 위에 얹은 문법이라, axios처럼 Promise를 돌려주는 함수는 고치지 않고 바로 `await`할 수 있다.
 
 ## 대가
-- `await`가 줄마다 있으면 독립된 요청도 하나씩 기다리는 순차 실행이 되기 쉽다. 코드는 짧아 보여도 응답 시간은 요청 시간의 합이 된다.
-- Promise 자체에는 취소가 없다. `Promise.all`이 먼저 거부해도 나머지 요청은 계속 진행되고, 결과만 버려진다. 실제로 멈추려면 요청 쪽에 취소 수단(fetch의 `AbortController` 등)을 따로 넘겨야 한다.
+- 줄마다 `await`를 붙이면 서로 상관없는 요청도 앞 요청이 끝나야 출발한다. 화면 하나가 API 세 개를 부르면 대기 시간이 셋의 합이 된다.
+- Promise에는 멈춤 버튼이 없다. `Promise.all`이 첫 실패로 끝나도 이미 보낸 다른 요청은 서버까지 가서 처리되고, 우리 코드가 그 결과를 보지 않을 뿐이다. 요청을 실제로 끊으려면 axios나 fetch에 `AbortController`의 `signal`을 넘긴다.
 
 ## 다른 선택지
-- 하나라도 실패하면 화면 전체가 의미 없을 때는 `Promise.all`, 부분 결과라도 보여 줄 수 있으면 `Promise.allSettled`가 맞다.
-- 앞 결과가 다음 요청의 입력이면(예제 1·2번) 순차 실행이 필요하다. 이 경우 `for...of` 안에서 `await`하는 편이 `reduce`로 체인을 엮는 것보다 읽기 쉽다.
-- `setTimeout` 같은 콜백 API는 예제의 `wait`처럼 가장 아래 층에서 한 번만 Promise로 감싸고, 위에서는 감싼 함수만 쓰기를 권한다.
+- 화면이 결과 전부를 있어야만 그릴 수 있으면 `Promise.all`, 일부가 빠져도 그릴 수 있으면 `Promise.allSettled`를 쓴다.
+- 앞 결과가 다음 요청 주소를 정하는 경우(예제 1·2번)는 기다리는 순서가 맞다. 목록을 하나씩 차례로 처리해야 하면 `for...of` 안에서 `await`한다.
+- `setTimeout` 같은 콜백 API를 Promise로 바꾸는 `new Promise(...)` 코드는 예제의 `fakeGet`처럼 한 곳에 모아 둔다. 그러면 컴포넌트와 Pinia 스토어는 `await`만 쓰게 된다.
 
 ## 위험
-거부를 어디서도 받지 않으면 브라우저는 `unhandledrejection` 이벤트로만 알린다. 이 처리기는 전역이라 어느 화면에서 난 거부인지 구분하기 어렵다. 체인은 `return`하거나 `await`해서 끝까지 호출자에게 이어 주는 편이 좋다.',
- '// 서버 대신 쓰는 가짜 API: 10ms 뒤 응답한다
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const api = {
-  async get(url) {
-    await wait(10);
-    if (url.endsWith("/badges")) throw new Error("배지 서버 점검 중");
-    return { data: { url } };
-  },
-};
+아무도 받지 않은 거부는 콘솔 경고와 전역 `unhandledrejection` 이벤트로만 드러난다. 전역 처리기에서는 어느 화면의 어느 요청이었는지 알기 어렵다. 비동기 함수를 부르면 결과를 `return`하거나 `await`해서, 실패가 그 화면의 `catch`까지 올라오게 한다.',
+ '// 서버 대신 쓰는 가짜 API: 10ms 뒤에 요청 주소를 그대로 돌려준다
+// 콜백 API(setTimeout)를 Promise로 바꾸는 코드는 여기 한 곳에만 둔다
+function fakeGet(url) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (url.endsWith("/unread-count")) reject(new Error("알림 서버 점검 중"));
+      else resolve({ data: { url } });
+    }, 10);
+  });
+}
+const api = { get: fakeGet };
 
 // 1) then 체인: 다음 요청의 Promise를 return해야 다음 then이 기다린다
 function loadConceptsUrl(analysisId) {
@@ -4477,30 +4481,31 @@ async function loadConceptsUrlAsync(analysisId) {
 }
 
 // 3) 서로 기다릴 필요 없는 요청은 동시에 시작한다
-async function loadDashboard(userId) {
-  const [profile, plan] = await Promise.all([
-    api.get(`/api/users/${userId}`),
-    api.get(`/api/users/${userId}/review-plan`),
+async function loadDashboard() {
+  const [me, today] = await Promise.all([
+    api.get("/api/users/me"),
+    api.get("/api/review-plans/today"),
   ]);
-  const [badges] = await Promise.allSettled([api.get(`/api/users/${userId}/badges`)]);
+  const [unread] = await Promise.allSettled([api.get("/api/notifications/unread-count")]);
   return {
-    profile: profile.data.url,
-    plan: plan.data.url,
-    badges: badges.status === "fulfilled" ? badges.value.data : badges.reason.message,
+    me: me.data.url,
+    today: today.data.url,
+    unread: unread.status === "fulfilled" ? unread.value.data : unread.reason.message,
   };
 }
 
 // 4) await를 빠뜨리면 Promise 객체의 속성을 읽는다
 async function forgotAwait() {
-  const res = api.get("/api/quizzes/today");
+  const res = api.get("/api/users/me/wrong-notes");
   return res.data;
 }
 
 loadConceptsUrl(5).then(console.log); // /api/analyses/5/concepts
 loadConceptsUrlAsync(5).then(console.log); // /api/analyses/5/concepts
-loadDashboard(1).then(console.log);
-// { profile: ''/api/users/1'', plan: ''/api/users/1/review-plan'', badges: ''배지 서버 점검 중'' }
-forgotAwait().then(console.log); // undefined',
+loadDashboard().then(console.log);
+// { me: ''/api/users/me'', today: ''/api/review-plans/today'', unread: ''알림 서버 점검 중'' }
+forgotAwait().then(console.log); // undefined
+// 실제로는 undefined가 가장 먼저 찍힌다. forgotAwait는 아무 요청도 기다리지 않기 때문이다',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises'),
 
 -- data/seed/concepts/web/bean-validation.md
@@ -4584,7 +4589,9 @@ public ResponseEntity<Void> signup(@Valid @RequestBody SignupRequest req) { ... 
 - 쿠키로 로그인을 유지하면 브라우저가 다른 사이트에서 시작된 요청에도 쿠키를 붙일 수 있어 CSRF 대책이 함께 필요하다.',
  '목욕탕에 들어가면 신발장 열쇠를 받죠. 신발은 신발장(서버)에 있고, 손목에는 열쇠 번호(쿠키)만 차고 다녀요. 나갈 때 번호만 보여 주면 내 신발을 찾아 줘요.
 
-웹도 비슷해요. HTTP는 요청 하나하나를 따로 처리해서, 방금 로그인한 사람이 다음 요청을 보내도 누군지 몰라요. 그래서 바이브노트 서버는 로그인에 성공하면 "이 번호를 갖고 다니세요"라며 쿠키를 건네요. 그 뒤로 브라우저는 복습 계획이나 퀴즈를 불러올 때마다 번호를 함께 보내고, 서버는 번호로 회원 정보를 찾아요.
+웹도 비슷해요. HTTP는 요청 하나하나를 따로 처리해서, 방금 로그인한 사람이 다음 요청을 보내도 누군지 몰라요. 그래서 세션 방식을 쓰는 쇼핑몰 서버는 로그인에 성공하면 "이 번호를 갖고 다니세요"라며 쿠키를 건네요. 그 뒤로 브라우저는 장바구니나 주문 내역을 불러올 때마다 번호를 함께 보내고, 서버는 번호로 보관해 둔 회원 정보를 찾아요.
+
+바이브노트는 조금 달라요. 서버에 세션을 두지 않고, 로그인 증명(토큰)은 화면 메모리에 들고 다니며, 그 증명을 다시 받는 데 쓰는 열쇠 하나만 쿠키로 둬요.
 
 ## 용어
 - **쿠키**: 서버가 브라우저에 저장해 달라고 보내는 작은 이름=값 쌍이에요.
@@ -4594,17 +4601,17 @@ public ResponseEntity<Void> signup(@Valid @RequestBody SignupRequest req) { ... 
 - **Secure**: HTTPS로 암호화된 연결에서만 보내라는 표시예요.', '## 순서
 1. 로그인 성공 응답에 `Set-Cookie`가 하나 이상 온다. 한 헤더에 쿠키 하나씩이다.
 2. 브라우저는 이름·값과 속성을 함께 저장한다.
-3. 이후 요청의 주소가 `Domain`·`Path`에 맞고 만료되지 않았으면, 해당 쿠키들을 세미콜론으로 이어 `Cookie` 헤더 하나로 보낸다.
+3. 이후 요청의 주소가 `Domain`·`Path`에 맞고, 만료되지 않았고, `Secure`·`SameSite` 조건도 통과하면, 해당 쿠키들을 세미콜론으로 이어 `Cookie` 헤더 하나로 보낸다.
 4. 서버는 쿠키의 세션 ID로 저장소에서 사용자를 찾는다.
 
 ## 속성
 - 수명: `Max-Age`(초)나 `Expires`(날짜)가 없으면 세션 쿠키가 되어 브라우저 세션이 끝날 때 지워진다. 둘 다 있으면 `Max-Age`가 우선한다.
 - `Domain`: 빼면 쿠키를 만든 호스트에만 보낸다. 적으면 그 도메인의 서브도메인에도 보낸다.
 - `Path`: 그 경로와 하위 경로 요청에 보낸다. `Path=/api`면 `/api/quizzes`에도 간다.
-- `SameSite`: 다른 사이트에서 시작된 요청에 보낼지 정한다. `Strict`는 보내지 않고, `Lax`는 링크를 따라오는 이동 정도만 허용하며, `None`은 항상 보내되 `Secure`가 있어야 한다.
+- `SameSite`: 다른 사이트에서 시작된 요청에 보낼지 정한다. `Strict`는 보내지 않고, `Lax`는 다른 사이트의 링크를 눌러 페이지 자체가 바뀌는 GET 이동에만 보내며, `None`은 항상 보내되 `Secure`가 있어야 한다.
 
 ## 주의
-- 쿠키를 지우려면 같은 이름·`Path`·`Domain`으로 `Max-Age=0`을 내려준다. 속성이 다르면 다른 쿠키로 취급된다.
+- 쿠키를 지우려면 같은 이름·`Path`·`Domain`으로 `Max-Age=0`을 내려준다. 이름이 같아도 `Path`나 `Domain`이 다르면 다른 쿠키로 취급되어 지워지지 않는다.
 - FE와 API의 출처가 다르면 요청에 자격 증명을 포함하는 옵션(`credentials`)과 서버의 CORS 허용 설정이 모두 있어야 쿠키가 오간다.', '## 설계 의도
 쿠키는 클라이언트 코드 없이 상태를 이어 주려고 만든 장치라, "누가 시작한 요청이든 조건만 맞으면 보낸다"가 기본값이다. 이 성질이 세션 유지를 쉽게 만들지만 공격 표면도 만든다.
 
@@ -4614,40 +4621,43 @@ public ResponseEntity<Void> signup(@Valid @RequestBody SignupRequest req) { ... 
 - 하위 도메인 덮어쓰기: 같은 상위 도메인을 쓰는 다른 서브도메인이 같은 이름의 쿠키를 심을 수 있다. 이름 앞에 `__Host-`를 붙이면 `Secure`, `Path=/`, `Domain` 없음 조건을 만족해야만 저장되어 이런 덮어쓰기를 막는다.
 
 ## 다른 선택지
-세션 대신 서명된 토큰에 사용자 정보를 담으면 서버 저장소 조회가 사라지지만, 발급한 토큰을 중간에 무효화하기 어려워진다. 즉시 로그아웃·강제 만료가 중요하면 서버 세션 쪽이 다루기 쉽다. 추적 목적의 쿠키는 지역에 따라 저장 전 사용자 동의를 받아야 할 수 있다.',
- '### 1) 로그인 성공: 세션 ID와 화면 설정 쿠키를 내려준다
-POST /api/auth/login HTTP/1.1
-Host: vibenote.example
+세션 대신 서명된 토큰에 사용자 정보를 담으면 서버 저장소 조회가 사라지지만, 발급한 토큰을 중간에 무효화하기 어려워진다. 즉시 로그아웃·강제 만료가 중요하면 서버 세션 쪽이 다루기 쉽다. 바이브노트는 그 중간을 택했다. 수명이 짧은 Access JWT는 FE 메모리에만 두고 `Authorization` 헤더로 보내며, 재발급용 Refresh 토큰만 `HttpOnly`·`SameSite=Strict`·`Path=/api/auth` 쿠키로 두어 다른 API 요청에는 실리지 않게 했다. 추적 목적의 쿠키는 지역에 따라 저장 전 사용자 동의를 받아야 할 수 있다.',
+ '### 세션 방식 쇼핑몰 예시 (바이브노트는 세션 대신 JWT를 쓴다)
+### 1) 로그인 성공: 세션 ID와 언어 설정 쿠키를 내려준다
+POST /api/login HTTP/1.1
+Host: shop.example
 Content-Type: application/json
 
 HTTP/1.1 200 OK
 Set-Cookie: __Host-SID=7f3a9c0e; Path=/; Secure; HttpOnly; SameSite=Lax
-Set-Cookie: level=junior; Path=/; Max-Age=2592000; Secure; SameSite=Lax
+Set-Cookie: lang=ko; Path=/; Max-Age=2592000; Secure; SameSite=Lax
 
 ### 2) 다음 요청: 브라우저가 두 쿠키를 한 헤더로 모아 보낸다
-GET /api/review-plans/me HTTP/1.1
-Host: vibenote.example
-Cookie: __Host-SID=7f3a9c0e; level=junior
+GET /api/cart HTTP/1.1
+Host: shop.example
+Cookie: __Host-SID=7f3a9c0e; lang=ko
 
 ### 3) 로그아웃: 서버 세션을 지우고, 같은 이름·Path로 Max-Age=0을 보내 쿠키도 지운다
-POST /api/auth/logout HTTP/1.1
-Host: vibenote.example
-Cookie: __Host-SID=7f3a9c0e; level=junior
+POST /api/logout HTTP/1.1
+Host: shop.example
+Cookie: __Host-SID=7f3a9c0e; lang=ko
 
 HTTP/1.1 204 No Content
 Set-Cookie: __Host-SID=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0
 
-// FE와 API 출처가 다를 때: 쿠키를 싣도록 credentials 옵션을 준다
-async function loadMyReviewPlan() {
-  const res = await fetch("https://api.vibenote.example/api/review-plans/me", {
-    credentials: "include",
-  });
-  if (!res.ok) throw new Error(`복습 계획 조회 실패: ${res.status}`);
+// shop.example 페이지에서 같은 호스트의 API를 부른다.
+// fetch 기본값(credentials: "same-origin")만으로 브라우저가 두 쿠키를 붙인다
+async function loadMyCart() {
+  const res = await fetch("/api/cart");
+  if (!res.ok) throw new Error(`장바구니 조회 실패: ${res.status}`);
   return res.json();
 }
 
+// 다른 출처(예: api.shop.example)를 부를 때는 credentials: "include"와 서버의 CORS 허용이 모두 필요하다.
+// 그래도 __Host- 쿠키는 만든 호스트(shop.example) 전용이라 api.shop.example 요청에는 실리지 않는다.
+
 // HttpOnly 쿠키는 스크립트에 보이지 않는다
-// 브라우저에서 document.cookie를 읽으면 "level=junior"만 나온다',
+// shop.example 페이지에서 document.cookie를 읽으면 "lang=ko"만 나온다',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Cookies'),
 
 -- data/seed/concepts/web/cors.md
@@ -4946,7 +4956,7 @@ class HelloController {
 - `res.ok`: 상태 코드가 200~299이면 참이 되는 표시예요
 
 ## 언제 보게 되나
-프론트엔드에서 개념 카드 목록을 불러오거나 퀴즈 답안을 저장하는 함수를 열면 `fetch(` 호출이나 그것을 감싼 요청 함수가 들어 있어요.', '## 순서 (예제 `apiFetch`)
+AI가 만들어 준 화면 코드에서 서버 데이터를 불러오는 부분을 열면 `fetch(` 호출을 만날 수 있어요. 바이브노트 프론트엔드는 같은 일을 axios라는 라이브러리를 감싼 공통 요청 함수로 해요.', '## 순서 (예제 `apiFetch`)
 1. `AbortController`를 만들고 `setTimeout`으로 10초 뒤 `abort()`를 예약한다. 이 `signal`을 옵션에 넘긴다.
 2. `fetch`에 `method`, `headers`, `body`, `credentials`, `signal`을 넘긴다. 보낼 데이터가 있을 때만 `JSON.stringify`와 Content-Type을 붙인다.
 3. `Response`를 받으면 `res.ok`부터 본다. 실패면 오류 본문을 읽어 `Error`로 던진다. 오류 본문이 JSON이 아닐 수도 있으므로 `json()` 실패는 `statusText`로 대신한다.
@@ -4962,17 +4972,17 @@ class HelloController {
 
 ## 주의
 - 본문을 읽는 메서드를 두 번 부르면 이미 사용된 본문이라 `TypeError`가 난다.', '## 설계 의도
-fetch는 콜백과 이벤트로 다루던 XMLHttpRequest를 Promise 기반으로 바꾸고, 요청·응답을 독립 객체로 만들어 페이지 코드와 서비스 워커가 같은 모델을 쓰게 했다. 상태 코드를 오류로 바꾸지 않는 것도 이 저수준 성격의 일부다. 404가 정상 흐름인 API(존재 여부 확인 등)도 있으므로 해석을 호출자에게 남겼다.
+fetch는 HTTP를 거의 그대로 보여 주는 부품에 가깝다. 요청과 응답이 각각 객체라서 만들어 두고 넘기거나 복사할 수 있고, 결과는 Promise라 `await`로 받는다. 상태 코드도 숫자로 건네줄 뿐 성공·실패를 대신 판정하지 않는다. 덕분에 404를 "아직 없음"이라는 정상 결과로 쓰는 API도 그대로 다룰 수 있지만, 판정 규칙은 앱이 정해야 한다.
 
 ## 대가
 호출마다 `ok` 확인, 오류 본문 해석, JSON 파싱, 시간 제한을 되풀이해야 한다. 이 코드가 화면마다 흩어지면 어떤 곳은 확인을 빠뜨리고 어떤 곳은 다른 형식으로 오류를 띄운다. 예제처럼 공통 함수(`apiFetch`) 하나에 정책을 모으고, 화면 코드(`submitQuiz`)는 경로와 데이터만 넘기는 구조를 권한다.
 
 ## 다른 선택지
-- 공통 함수 대신 요청 라이브러리를 쓸 수도 있다. 이때는 그 라이브러리가 상태 코드를 어떻게 다루는지 문서로 확인하고, fetch와 섞어 쓰는 곳의 오류 처리를 맞춘다.
-- 시간 제한은 직접 만든 `AbortController` 대신 `AbortSignal.timeout(ms)`로 만든 신호를 넘기는 방법도 있다. 사용자가 누르는 취소 버튼까지 다뤄야 하면 컨트롤러를 직접 두는 편이 낫다.
+- 요청 라이브러리를 쓸 수도 있다. 바이브노트 FE는 axios 인스턴스 하나에 기본 경로(`/api`), 시간 제한, `Authorization` 헤더 붙이기를 모아 두었다. axios는 기본 설정에서 2xx 밖 상태를 거부로 바꾸므로, fetch와 섞어 쓰는 곳이 있으면 오류 처리 방식을 맞춘다.
+- 시간 제한은 직접 만든 `AbortController` 대신 `AbortSignal.timeout(ms)`로 만든 신호를 넘길 수도 있다. 이때 시간 초과 거부의 이름은 `AbortError`가 아니라 `TimeoutError`다. 사용자가 누르는 취소 버튼까지 다뤄야 하면 컨트롤러를 직접 두는 편이 낫다.
 
 ## 위험
-`credentials: "include"`는 다른 출처 요청에도 쿠키를 싣는다. 이때 서버는 `Access-Control-Allow-Origin`에 `*` 대신 정확한 출처를 적고 자격 증명 허용 헤더도 보내야 하며, 그렇지 않으면 브라우저가 응답을 막는다. 꼭 필요한 요청에만 켜는 편이 안전하다.',
+다른 출처의 API에 쿠키를 실어 보내려고 `credentials: "include"`를 켜면, 응답을 받으려면 서버도 맞춰 줘야 한다. 서버는 허용 출처를 `*`가 아닌 `https://app.example` 같은 정확한 값으로 돌려주고 `Access-Control-Allow-Credentials: true`도 보내야 하며, 하나라도 빠지면 브라우저가 응답을 스크립트에 넘기지 않는다. 쿠키가 실리는 요청이 늘수록 CSRF를 신경 쓸 곳도 늘어나므로 꼭 필요한 요청에만 켠다.',
  '// 공통 요청 함수: 상태 확인, 오류 변환, JSON 파싱, 시간 제한을 한곳에 모은다
 async function apiFetch(path, { method = "GET", body, timeoutMs = 10_000 } = {}) {
   const controller = new AbortController();
@@ -4998,7 +5008,7 @@ async function apiFetch(path, { method = "GET", body, timeoutMs = 10_000 } = {})
 
 // 화면 코드는 경로와 데이터만 넘긴다
 function submitQuiz(quizId, choice) {
-  return apiFetch(`/api/quizzes/${quizId}/answers`, { method: "POST", body: { choice } });
+  return apiFetch(`/api/quizzes/${quizId}/attempts`, { method: "POST", body: { choice } });
 }
 
 // 브라우저 없이 확인하려고 fetch를 가짜 서버로 바꾼다 (실제 앱에서는 하지 않는다)
@@ -6450,56 +6460,62 @@ public ProfileResponse getMyProfile(long userId) { ... }',
 
 -- data/seed/concepts/security/oauth2-login.md
 ('OAuth2 소셜 로그인', 'security', 'SENIOR',
- 'OAuth 2.0 로그인은 사용자가 구글 같은 제공자에서 인증·동의하면, 우리 앱이 `UserInfo Endpoint`에서 사용자 정보를 받아 인증된 세션을 만드는 방식이다. 그래서 우리 서버가 사용자 비밀번호를 직접 받을 필요가 없다.',
- '우리 서비스가 직접 회원증을 만들지 않고, 구글 같은 큰 회사가 "이 사람 우리 회원 맞아요"라고 확인해 준 결과를 믿고 들여보내는 방식이에요. 사용자는 이미 있는 계정으로 바로 로그인할 수 있어요.', '`spring.security.oauth2.client.registration.[registrationId]`에 client-id·client-secret을 적으면 스프링 부트가 `ClientRegistration`을 만들고, `oauth2Login()`이 `/login/oauth2/code/{registrationId}`로 돌아오는 흐름을 처리한다.', 'OAuth 2.0 로그인은 사용자 인증을 제공자에 맡기는 대신, 앱이 redirect URI와 `authorization-uri`·`token-uri`·`user-info-uri` 같은 제공자 설정을 맞춰야 한다. 스프링은 흔한 제공자의 기본값으로 그 부담을 줄인다.',
+ 'OAuth 2.0 로그인은 "이 사람이 누구인가"를 구글·깃허브 같은 제공자가 확인하게 하고, 우리 서버는 제공자가 돌려준 인가 코드로 토큰과 사용자 정보를 받아 우리 회원과 연결하는 방식이다. 우리 DB에 그 사용자의 비밀번호를 둘 필요가 없다.',
+ '우리 서비스가 회원을 직접 확인하지 않고, 구글 같은 큰 서비스가 "이 사람 맞아요"라고 확인해 준 결과를 믿고 들여보내는 방식이에요. 사용자는 새 비밀번호를 만들지 않고 쓰던 계정으로 바로 들어올 수 있어요.', '`spring.security.oauth2.client.registration.<id>`에 client-id·client-secret을 적으면 부트가 `ClientRegistration`을 만든다. `oauth2Login()`을 켜면 `/oauth2/authorization/<id>`로 로그인을 시작하고, 제공자가 `/login/oauth2/code/<id>`로 돌려보낸 요청을 처리한다.', '사용자 인증을 제공자에게 넘기는 대신, 우리는 redirect URI·제공자 주소·식별자 속성을 정확히 맞추고, 제공자 계정을 우리 회원과 우리 토큰 체계에 잇는 부분을 책임진다. 스프링은 흔한 제공자의 기본값과 자동 구성으로 앞부분의 부담을 줄여 준다.',
  '## 핵심
-- 흐름: 로그인 페이지의 제공자 링크 → 제공자에서 인증 → 동의 화면에서 허락 → redirect URI로 돌아옴 → `UserInfo Endpoint`에서 이메일·기본 프로필 조회 → 인증된 세션 생성.
-- 스프링 부트는 OAuth 2.0 로그인 자동 구성 기능을 제공해, `spring.security.oauth2.client.registration` 아래 속성만 적으면 `oauth2Login()`으로 로그인을 켠 `SecurityFilterChain`을 등록한다.
-- 구글·깃허브·페이스북·X·Okta는 `CommonOAuth2Provider`에 기본 클라이언트 속성이 미리 정의되어 있다. 이 목록에 없는 제공자(예: 카카오·네이버)는 `spring.security.oauth2.client.provider.[providerId]`에 프로토콜 엔드포인트를 직접 적는다.
-- `OAuth2UserService`는 제공자에게서 사용자 정보를 받아 오는 단계다. 처음 로그인한 사용자를 우리 DB에 저장하거나 기존 계정과 연결하는 코드는 보통 이 단계나 로그인 성공 처리에 직접 둔다.
+- 한 번의 로그인은 다섯 걸음이다. ① 서버가 브라우저를 제공자의 인가 주소로 보낸다 ② 사용자가 제공자에서 로그인하고 동의한다 ③ 제공자가 인가 코드를 붙여 우리 redirect URI로 돌려보낸다 ④ 서버가 코드를 토큰으로 바꾸고 그 토큰으로 사용자 정보를 받는다 ⑤ 받은 정보를 우리 회원과 연결한다.
+- 스프링 시큐리티에서는 `oauth2Login()`이 ①·③·④를 맡는 필터를 건다. 제공자 하나의 설정은 `ClientRegistration` 하나에 담기고, 스프링 부트에서는 `spring.security.oauth2.client.registration.<id>` 속성으로 만든다.
+- 구글·깃허브·페이스북·X는 인가·토큰·사용자 정보 주소가 `CommonOAuth2Provider`에 이미 들어 있어 client-id와 client-secret만 적으면 된다. Okta도 이 목록에 있지만 회사마다 주소가 달라 주소는 직접 적는다. 카카오·네이버처럼 목록에 없는 곳도 `provider.<id>` 아래에 주소들을 직접 적는다.
+- 바이브노트는 지금 이메일·비밀번호로 로그인하고, Access JWT는 메모리에, Refresh 토큰은 `HttpOnly` 쿠키에 둔다. 소셜 로그인을 붙인다면 ⑤ 뒤에 이 두 토큰을 똑같이 발급하는 연결 고리를 직접 만들어야 한다.
 
 ## 주의
-- client secret은 환경변수로 받고, 저장소에는 커밋하지 않기를 권한다.
-- 제공자 콘솔에 등록한 Redirect URI와 서버 설정이 정확히 같아야 한다.
-- SPA + JWT 구조라면 로그인 성공 뒤 우리 토큰을 발급해 프론트로 넘기는 단계를 직접 구현해야 한다. 토큰을 URL 쿼리로 넘기면 기록에 남으므로 쿠키 등 다른 방법을 고려한다.
-- 이메일이 같다는 이유만으로 기존 계정과 자동 연결하는 것은 피하고, 제공자가 이메일을 검증했는지 확인한 뒤 연결하기를 권한다.',
- '호텔 체크인을 떠올려 보세요. 호텔이 손님 신분을 직접 조사하지 않고, 손님이 내민 여권(구글 계정)을 보고 "정부가 확인한 사람이니 믿자" 하고 방 열쇠를 줘요. 우리 서버는 호텔, 구글은 여권을 발급한 정부 역할이에요.
+- client-secret은 우리 서버만 아는 값이다. 환경변수로 넣고 저장소·프론트 코드에는 두지 않는다.
+- 서버가 인가 요청에 담아 보내는 redirect URI가 제공자 콘솔에 등록한 주소와 맞지 않으면 제공자가 돌려보내기를 거부한다. 구글처럼 완전히 같아야 받아 주는 곳이 많으니 스킴·포트·경로까지 맞춘다.
+- 로그인 뒤 우리 토큰을 `?token=...` 같은 URL 쿼리로 프론트에 넘기면 브라우저 기록·서버 로그에 남는다. 쿠키로 넘기고 프론트가 API로 받아 가게 한다.
+- 이메일이 같다는 이유만으로 기존 바이브노트 계정에 자동으로 붙이지 않는다. 제공자가 그 이메일을 확인했는지 보고, 가능하면 사용자가 직접 연결하게 한다.',
+ '공연장 입장을 떠올려 보세요. 공연장 직원이 관객의 신분증을 하나하나 검사하지 않고, 예매 사이트에서 본인 확인을 마친 관객에게 입장 팔찌를 채워 줘요. 공연장이 우리 서비스, 예매 사이트가 구글이나 깃허브, 팔찌가 우리 서비스의 로그인 토큰이에요.
+
+바이브노트는 지금 이메일과 비밀번호로 가입하고 로그인해요. 여기에 "깃허브로 계속하기" 버튼을 붙인다면 이 방식을 쓰게 돼요. 사용자는 비밀번호를 하나 더 외우지 않아도 되고, 우리 서버는 그 사람의 깃허브 비밀번호를 볼 일이 없어요.
 
 ## 용어
-- **OAuth 2.0 로그인**: 구글 같은 외부 서비스 계정으로 인증하고 우리 서비스에 로그인하는 방식이에요.
-- **Client ID·Client Secret**: 제공자 콘솔(예: `Google API Console`)에서 OAuth 2.0 자격 증명을 만들면 받는 아이디와 비밀 값이에요. 비밀 값은 남에게 보이면 안 돼요.
-- **Redirect URI**: 사용자가 외부 서비스에서 로그인하고 동의한 뒤 다시 돌아올 우리 서비스 주소예요.
-- **동의 화면**: "이 앱이 내 이메일을 보도록 허락할까요?"라고 묻는 외부 서비스의 화면이에요.
+- **제공자**: 사용자를 대신 확인해 주는 외부 서비스예요. 구글, 깃허브, 카카오 같은 곳이에요.
+- **Client ID·Client Secret**: 제공자 개발자 콘솔에 우리 앱을 등록하면 받는 아이디와 비밀 값이에요. 비밀 값은 서버만 알고 있어야 해요.
+- **Redirect URI**: 사용자가 제공자에서 로그인을 마친 뒤 돌아올 우리 서비스 주소예요.
+- **동의 화면**: "이 앱이 내 이메일을 봐도 될까요?"라고 제공자가 사용자에게 묻는 화면이에요.
+- **인가 코드**: 제공자가 돌려보낼 때 붙여 주는 한 번 쓰는 쪽지예요. 서버가 이것을 토큰으로 바꿔요.
 
-"구글로 로그인" 버튼이 있는 서비스를 만들 때 이 개념을 만나요. AI가 만든 설정 파일에 `oauth2.client.registration`이 보이면, 외부 서비스 콘솔에 등록한 주소와 값이 서로 맞는지부터 확인해 보세요.', '## 핵심
-- 기본 redirect URI 템플릿은 `{baseUrl}/login/oauth2/code/{registrationId}`다. 로컬 구글 예시라면 제공자 콘솔의 허용 redirect URI에 `localhost:8080/login/oauth2/code/google`을 넣는다.
-- `registrationId`는 `ClientRegistration`의 고유 식별자다. 구글처럼 기본값이 있는 제공자는 client-id·client-secret만 있으면 된다.
-- 등록 이름을 `google-login`처럼 바꾸고 싶으면 `provider: google`을 적어 기본값을 그대로 쓴다.
-- 기본값이 없는 제공자는 `spring.security.oauth2.client.provider.[providerId]`에 `authorization-uri`·`token-uri`·`user-info-uri`·`user-name-attribute`·`jwk-set-uri`를 직접 적는다.
+설정 파일에 `oauth2.client.registration`이 보이면, 제공자 콘솔에 적은 주소·값과 서버 설정이 같은지부터 확인해 보세요.', '## 설정 읽는 법
+- `registration.<id>` 아래는 "우리 앱이 그 제공자에게 누구인가"다. client-id, client-secret, scope, redirect-uri가 여기 온다.
+- `provider.<id>` 아래는 "그 제공자의 주소는 어디인가"다. `authorization-uri`, `token-uri`, `user-info-uri`, `user-name-attribute`, `jwk-set-uri`가 여기 온다.
+- `<id>`가 `github`처럼 `CommonOAuth2Provider` 이름과 같으면(대소문자 무관) provider 절이 없어도 된다. 깃허브 OAuth 앱을 개발용·운영용으로 따로 만들어 등록 이름을 `github-dev`·`github-prod`로 나눴다면 이름으로는 기본값을 찾지 못하므로, 각 등록에 `provider: github`를 적는다.
 
 ## 순서
-1. 앱을 실행해 보호된 페이지에 가면 자동 생성된 로그인 페이지로 이동하고, 제공자 링크가 보인다.
-2. 링크를 누르면 제공자에서 인증하고 동의 화면에서 접근을 허락한다.
-3. 브라우저가 redirect URI로 돌아온다.
-4. OAuth 클라이언트가 `UserInfo Endpoint`에서 이메일 주소와 기본 프로필을 가져와 인증된 세션을 만든다.
+로컬에서 깃허브 로그인을 확인하는 흐름이다.
+1. 깃허브 개발자 설정에서 OAuth 앱을 만들고, 돌아올 주소로 `http://localhost:8080/login/oauth2/code/github`을 적는다. 기본 템플릿 `{baseUrl}/login/oauth2/code/{registrationId}`를 채운 값이다.
+2. 받은 값을 환경변수로 넣고 `application.yml`에서 `${...}`로 읽는다.
+3. 브라우저에서 `/oauth2/authorization/github`로 가면 깃허브 로그인 화면으로 넘어간다.
+4. 동의 후 1번 주소로 돌아오면 필터가 코드를 토큰으로 바꾸고 사용자 정보를 받아 로그인 성공 처리로 넘긴다.
 
-3단계가 동작하려면 제공자 콘솔의 허용 redirect URI가 기본 템플릿으로 만든 주소와 같은지 확인한다.
+1번에 등록한 주소와 서버가 3번에서 깃허브에 알려 주는 주소가 다르면, 깃허브는 로그인 대신 redirect URI 오류를 보여 준다.
 
 ## 주의
-- 애플리케이션이 프록시 서버 뒤에서 돌면 `redirect-uri`의 URI 템플릿 변수가 바깥에서 보이는 주소로 풀리는지, 문서의 프록시 서버 설정 절을 보고 확인하기를 권한다.', '## 설계 의도
-제공자마다 `authorization-uri`·`token-uri`·`user-info-uri`는 자주 바뀌지 않는다. 그래서 스프링은 `CommonOAuth2Provider` 같은 기본값을 제공해 필요한 설정을 최소화했다. 표준 제공자라면 `issuer-uri`만 주고 OpenID Connect 설정 엔드포인트나 인가 서버 메타데이터 엔드포인트로 나머지를 발견하게 할 수도 있다.
+- 서버가 프록시나 로드 밸런서 뒤에 있으면 `{baseUrl}`이 내부 주소로 채워질 수 있다. 바깥 주소가 들어가는지 확인하고, 스프링 부트라면 `server.forward-headers-strategy` 설정을 살펴본다.
+- 깃허브에서 이메일을 비공개로 둔 사용자는 사용자 정보 응답의 `email`이 비어 있을 수 있다. 회원 연결 키를 이메일로 잡지 말고 제공자 이름과 제공자 쪽 사용자 id 조합으로 잡는다.', '## 설계 의도
+설정을 "제공자마다 같은 값"과 "앱마다 다른 값"으로 나눈 구조다. 큰 제공자의 엔드포인트 주소는 어느 앱에서나 같으므로 스프링이 `CommonOAuth2Provider`에 상수로 들고 있고, 개발자는 앱마다 다른 client-id·secret만 넣는다. 제공자가 표준 메타데이터를 공개한다면 `issuer-uri` 하나만 적어도 된다. 앱이 시작할 때 그 주소의 공개 설정 문서를 읽어 나머지 주소를 채우므로, 그 순간 제공자에 접속할 수 있어야 한다.
 
-## 다른 선택지
-- 스프링 부트에서 OAuth 클라이언트를 지원하는 자동 구성 `OAuth2ClientAutoConfiguration`은 설정 속성에 적은 클라이언트들로 `ClientRegistrationRepository` `@Bean`을 만들고 `oauth2Login()`을 켠 `SecurityFilterChain` `@Bean`을 등록하므로, 자동 구성 대신 직접 정하려면 둘 중 하나나 둘 다 직접 등록한다.
-- 스프링 부트 없이 구성한다면 문서 예처럼 `ClientRegistrationRepository`·`OAuth2AuthorizedClientService`·`OAuth2AuthorizedClientRepository` `@Bean`을 직접 등록한다.
+## 자동 구성과 내 설정
+- 스프링 부트 4는 이 일을 두 자동 구성으로 나눈다. `OAuth2ClientAutoConfiguration`은 속성을 읽어 `ClientRegistrationRepository`와 `OAuth2AuthorizedClientService` 빈을 만든다. 서블릿 앱에서는 `OAuth2ClientWebSecurityAutoConfiguration`이 `oauth2Login()`을 켠 `SecurityFilterChain`을 더하는데, 앱에 `SecurityFilterChain` 빈이 하나도 없을 때만 그렇게 한다.
+- 바이브노트는 `SecurityConfig`에 체인을 직접 정의했으므로 부트가 로그인 체인을 만들지 않는다. 등록 정보 빈은 속성만 있으면 그대로 생기니, 기존 체인에 `oauth2Login()`을 더하는 것으로 충분하다.
+- 등록 정보를 속성 대신 코드로 관리하려면 `ClientRegistrationRepository` 빈을 직접 등록한다. 같은 타입의 빈이 있으면 부트는 속성으로 만드는 쪽을 건너뛴다.
 
-## 고르는 기준
-설정 속성 방식은 간결하고 환경별로 값을 바꾸기 쉬운 편이다. 자바 설정 방식은 `ClientRegistration.withRegistrationId(...)`로 인증 방식(`CLIENT_SECRET_BASIC`)·grant type(`AUTHORIZATION_CODE`)·scope까지 코드에서 명시적으로 드러낸다.
+## 무상태 JWT와 잇기
+- 로그인 성공 처리기(`successHandler`)에서 `OAuth2AuthenticationToken`의 등록 id와 사용자 속성으로 회원을 찾거나 만들고, 이메일 로그인과 같은 방식으로 우리 토큰을 발급한다.
+- `oauth2Login()`은 ①에서 만든 인가 요청(`state` 포함)을 기본 저장소 `HttpSessionOAuth2AuthorizationRequestRepository`로 HTTP 세션에 보관했다가 ③에서 대조한다. 바이브노트 체인처럼 세션 정책이 `STATELESS`여도 이 저장소는 세션을 만든다. 세션을 아예 없애려면 `AuthorizationRequestRepository`를 쿠키 기반으로 직접 구현해 `authorizationEndpoint`에 끼운다. 스프링이 기본으로 주는 쿠키 구현은 없다.
 
 ## 위험
-- client-secret은 코드나 설정 파일에 그대로 두지 않기를 권한다. 문서 예시 값은 자리표시일 뿐이므로 실제 값은 환경변수로 넣는다.
-- `user-name-attribute`는 사용자 정보에서 사용자 이름(식별자)으로 쓸 속성을 정한다. 제공자의 식별자 속성(예: `sub`)을 확인하고 정한다.',
- '# application.yml
+- `user-name-attribute`는 사용자 정보에서 식별자로 쓸 속성이다. 구글 OpenID Connect는 `sub`, 깃허브는 `id`처럼 제공자마다 다르므로 바꿀 수 없는 값을 고른다. 표시 이름처럼 바뀌는 값을 고르면 같은 사람이 다른 회원이 된다.
+- 계정 연결을 이메일로 자동 처리하면, 이메일을 확인하지 않는 제공자에서 남의 이메일로 가입한 공격자가 기존 계정을 가져갈 수 있다.',
+ '# application.yml: 값은 환경변수로만 넣는다
 spring:
   security:
     oauth2:
@@ -6510,81 +6526,129 @@ spring:
             client-secret: ${GITHUB_CLIENT_SECRET}
             scope: read:user, user:email
 
-@Bean
-SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-    http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login/**").permitAll()
-                .anyRequest().authenticated())
-        .oauth2Login(oauth -> oauth
-                .userInfoEndpoint(info -> info.userService(customOAuth2UserService))
-                .successHandler(oauth2SuccessHandler));     // 여기서 우리 JWT 발급
-    return http.build();
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+
+@Configuration
+class SocialLoginConfig {
+
+    // 바이브노트처럼 체인이 이미 있다면 새 체인을 만들지 말고, 기존 체인에 .oauth2Login(...) 줄만 더한다
+    @Bean
+    SecurityFilterChain socialLoginChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
+                        .anyRequest().authenticated())
+                .oauth2Login(oauth -> oauth.successHandler(linkMemberAndIssueTokens()));
+        return http.build();
+    }
+
+    // 제공자 확인이 끝난 뒤: 우리 회원과 연결하고 우리 토큰을 발급한다
+    AuthenticationSuccessHandler linkMemberAndIssueTokens() {
+        return (request, response, authentication) -> {
+            OAuth2AuthenticationToken token = (OAuth2AuthenticationToken) authentication;
+            String provider = token.getAuthorizedClientRegistrationId(); // "github"
+            OAuth2User user = token.getPrincipal();
+            Object providerUserId = user.getAttribute("id"); // 깃허브의 바뀌지 않는 사용자 번호
+            // 1) (provider, providerUserId)로 회원을 찾거나 새로 만든다
+            // 2) Refresh 토큰은 HttpOnly 쿠키로 내려주고, Access JWT는 프론트가 /api/auth/refresh로 받아 간다
+            response.sendRedirect("/login/complete?provider=" + provider);
+        };
+    }
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html'),
 
 -- data/seed/concepts/security/password-encoder.md
 ('비밀번호 해싱 (PasswordEncoder)', 'security', 'BEGINNER',
- '비밀번호는 원문이나 되돌릴 수 있는 암호문으로 저장하지 않고, BCrypt 같은 느린 단방향 해시로 저장한다. 로그인 시에는 입력값을 같은 방식으로 비교한다.',
- '비밀번호를 그대로 적어 두지 않고, 다시는 원래대로 되돌릴 수 없게 갈아서 저장하는 방법이에요. 로그인할 때는 입력한 비밀번호도 똑같이 갈아 본 뒤 결과가 맞는지 비교해요.', '`PasswordEncoder`는 비밀번호를 단방향으로 변환한다. 가입 때 `encode(raw)`로 저장하고, 로그인 때 `matches(raw, encoded)`로 비교한다. 기본 구성은 `PasswordEncoderFactories.createDelegatingPasswordEncoder()`다.', '스프링 시큐리티는 일부러 느린 적응형 단방향 함수를 쓰고, `{id}` 접두어로 알고리즘을 기록해 나중에 알고리즘을 바꿀 수 있게 했다. 대신 인증마다 CPU 비용을 치르고, 그 비용 차이가 정보 누출로 이어지지 않게 설계해야 한다.',
+ '비밀번호는 되돌릴 수 없고 일부러 느린 해시(BCrypt 등)로 바꿔 저장하고, 로그인할 때는 입력값을 같은 방식으로 다시 계산해 맞춰 본다. 스프링 시큐리티에서는 `PasswordEncoder`의 `encode`와 `matches`가 이 두 일을 맡는다.',
+ '비밀번호를 그대로 적어 두지 않고, 다시는 원래대로 되돌릴 수 없는 모양으로 바꿔 저장하는 방법이에요. 로그인할 때는 입력한 비밀번호도 똑같이 바꿔 본 뒤 결과가 맞는지 확인해요.', '가입 때 `passwordEncoder.encode(raw)`를 저장하고, 로그인 때 `matches(raw, stored)`로 확인한다. BCrypt는 솔트를 결과에 함께 담으므로 문자열 비교로는 확인할 수 없고, 여러 알고리즘을 섞어 쓰려면 `{bcrypt}` 같은 접두어를 붙이는 `DelegatingPasswordEncoder`를 쓴다.', '일부러 느린 적응형 해시로 유출 뒤의 대입 공격 비용을 높이는 대신, 로그인마다 CPU 비용을 치른다. 알고리즘 교체를 위해 저장값에 알고리즘 표시를 남기고, 느린 비교가 만드는 응답 시간 차이로 회원 존재가 드러나지 않게 설계해야 한다.',
  '## 핵심
-- `PasswordEncoder.encode()`로 저장하고 `matches(원문, 해시)`로 비교한다. 해시를 다시 원문으로 바꾸지 않는다.
-- BCrypt는 매번 다른 salt를 섞으므로 같은 비밀번호도 해시값이 다르다. 그래서 문자열 `equals`로 비교하면 안 된다.
-- 일부러 느리게 만들어 무차별 대입 공격 비용을 높인다.
+- 가입할 때 `encode(원문)`의 결과만 DB에 넣고, 로그인할 때 `matches(입력값, 저장값)`으로 확인한다. 해시를 원문으로 되돌리는 메서드는 없다.
+- BCrypt 결과는 `$2a$10$`로 시작하는 60자 문자열이다. 알고리즘 버전, 비용(10), 무작위 솔트, 해시가 한 문자열에 같이 들어 있어서, 같은 비밀번호도 저장할 때마다 다른 값이 나온다.
+- 그래서 `equals`로 비교하거나 `WHERE password_hash = ?`로 회원을 찾을 수 없다. 이메일로 회원을 먼저 찾고 `matches`로 확인한다.
+- 느린 것이 목적이다. BCrypt는 비용 값이 1 오를 때마다 계산 시간이 두 배가 되어, 해시가 유출돼도 하나씩 대입해 보는 공격이 비싸진다.
+- 바이브노트는 `BCryptPasswordEncoder`를 빈으로 등록해 가입·로그인·비밀번호 변경에 쓴다.
 
 ## 주의
-- MD5·SHA-256 한 번 적용은 너무 빨라서 비밀번호 저장에 부적합하다.
-- 로그·응답·예외 메시지에 비밀번호가 찍히지 않게 한다.',
- '믹서기에 과일을 갈면 다시 원래 사과로 되돌릴 수 없죠. 그래도 같은 사과를 같은 방법으로 갈면 비슷한 주스가 나오는지 비교해 볼 수는 있어요. 비밀번호 해싱이 그런 거예요. 서버는 갈아 둔 결과만 보관하고, 원래 비밀번호는 저장하지 않아요.
+- MD5·SHA-256을 한 번 거친 값은 그래픽 카드로 초당 수십억 개를 계산할 수 있어 비밀번호 저장에 쓰지 않는다.
+- 비밀번호가 로그에 남지 않게 한다. 자바 record의 자동 `toString()`은 모든 필드를 출력하므로, 로그인 요청 객체를 통째로 로그에 찍으면 비밀번호도 찍힌다.',
+ '달걀 프라이를 떠올려 보세요. 날달걀을 프라이로 만들기는 쉽지만, 프라이를 날달걀로 되돌릴 수는 없어요. 그래도 "이 달걀로 부친 게 맞나?"는 같은 방법으로 하나 더 부쳐 보면 알 수 있죠. 비밀번호 해싱이 이래요. 서버는 부쳐 놓은 결과만 보관하고, 로그인할 때 입력한 비밀번호를 같은 방법으로 부쳐 맞춰 봐요.
+
+바이브노트 회원 정보에도 비밀번호 칸에는 `$2a$10$`로 시작하는 알 수 없는 글자 60개만 들어 있어요. 관리자도 원래 비밀번호를 알 수 없어서, 비밀번호를 잊으면 "찾기"가 아니라 "새로 정하기"를 해야 해요.
 
 ## 용어
-- **해시**: 값을 일정한 규칙으로 바꾼 결과예요. 원래 값으로 되돌리기 어렵게 만들어요.
-- **단방향**: 바꾸기는 쉽지만 되돌리기는 사실상 불가능하다는 뜻이에요.
-- **솔트(salt)**: 해시할 때 섞는 무작위 값이에요. 같은 비밀번호라도 결과가 달라지게 해요.
-- **레인보우 테이블**: 공격자가 미리 많은 비밀번호의 해시를 계산해 둔 거대한 표예요.
+- **해시**: 값을 정해진 규칙으로 바꾼 결과예요. 원래 값으로 되돌리기 어렵게 만들어요.
+- **단방향**: 바꾸기는 쉽고 되돌리기는 사실상 불가능하다는 뜻이에요.
+- **솔트**: 해시할 때 섞는 무작위 값이에요. 같은 비밀번호라도 결과가 매번 달라지게 해요.
+- **BCrypt**: 일부러 느리게 만든 비밀번호 전용 해시 방식이에요.
 
-회원가입과 로그인 기능을 만들면 반드시 쓰게 돼요. AI가 만든 코드에서 비밀번호를 그대로 DB에 넣거나 `equals`로 비교하고 있다면 꼭 고쳐야 할 부분이에요.', '## 핵심
-- `PasswordEncoder`는 단방향 변환이라, DB 접속 정보처럼 원래 값으로 되돌려야 하는 자격 증명 저장에는 맞지 않는다. 사용자가 입력한 비밀번호와 비교할 값을 저장하는 용도다.
-- `DelegatingPasswordEncoder`는 저장값 앞에 `{bcrypt}` 같은 `{id}`를 붙인다. 생성자에 넘긴 `idForEncode`가 새로 저장할 때 쓸 인코더를 정한다.
-- BCrypt는 솔트 생성이 내장되어 있어 레인보우 테이블 공격에 강하다. `new BCryptPasswordEncoder(16)`처럼 강도를 정할 수 있다.
-- Argon2·PBKDF2·SCrypt 인코더도 `defaultsForSpringSecurity_v5_8()` 같은 기본값 메서드로 만들 수 있다.
+회원가입이나 로그인 코드를 볼 때 비밀번호를 그대로 DB에 넣거나 `equals`로 비교하는 부분이 있다면, 반드시 고쳐야 할 곳이에요.', '## 순서
+1. **가입**: `encode(request.password())`의 결과를 회원 행의 해시 칸에 저장한다.
+2. **로그인**: 이메일로 회원을 찾고 `matches(입력값, 저장된 해시)`로 확인한다. 저장값 안의 솔트와 비용을 꺼내 입력값을 같은 조건으로 다시 계산한다.
+3. **비밀번호 변경**: 현재 비밀번호를 `matches`로 확인하고, 새 비밀번호를 `encode`해서 바꿔 넣는다.
 
-## 순서
-1. 가입 요청이 오면 `encode`가 `idForEncode` 인코더로 해시를 만들고 `{bcrypt}...` 형태로 돌려준다.
-2. 이 문자열 전체를 DB에 저장한다.
-3. 로그인 때 `matches(입력값, 저장값)`을 부르면 저장값의 `{id}`를 읽어 맞는 인코더에 비교를 맡긴다.
-
-접두어를 저장값에 함께 두기 때문에 비교 단계에서 어떤 알고리즘으로 만든 해시인지 따로 기억할 필요가 없다.
+## 핵심
+- 등록 방법은 두 가지다. `new BCryptPasswordEncoder()`는 `$2a$...`만 만들고 읽는다. `PasswordEncoderFactories.createDelegatingPasswordEncoder()`는 `{bcrypt}$2a$...`처럼 알고리즘 이름을 앞에 붙여 저장하고, 읽을 때 그 이름을 보고 맞는 인코더에 넘긴다.
+- 비용 값은 `new BCryptPasswordEncoder(12)`처럼 생성자로 정한다. 인자를 주지 않으면 10이다. 운영 서버에서 `encode` 한 번에 걸리는 시간을 재 보고 정한다.
+- BCrypt는 입력의 앞 72바이트까지만 쓴다. 스프링 시큐리티 7의 `BCryptPasswordEncoder`는 72바이트를 넘는 비밀번호를 `encode`하면 `IllegalArgumentException`을 던진다. 한글은 UTF-8에서 글자당 3바이트라 25자면 넘으므로, 가입 요청 검증에서 바이트 길이 상한을 먼저 확인해 입력 오류로 돌려준다.
 
 ## 주의
-- 접두어가 없거나 등록되지 않은 id(null 포함)면 `matches`가 `IllegalArgumentException`을 던진다. 메시지는 아래처럼 나온다. 기존 해시를 옮길 때 자주 만난다.
+- 지금처럼 접두어 없는 `$2a$...` 해시가 쌓인 상태에서 빈을 `DelegatingPasswordEncoder`로 바꾸면, 기존 회원 로그인이 `matches`에서 `IllegalArgumentException`으로 실패한다. 접두어가 없는 해시를 어느 인코더에 넘길지 정해 두지 않았기 때문이다. 스프링 시큐리티 7에서는 아래 문장으로 시작하는 메시지가 나온다. 6.3 이하 버전을 다룬 글에서 보이는 `There is no PasswordEncoder mapped for the id "null"`도 같은 원인이다.
 
 ```text
-There is no PasswordEncoder mapped for the id "null"
-```', '## 설계 의도
-과거에는 SHA-256 같은 단방향 해시로 저장했지만 공격자는 레인보우 테이블로 대응했다. 그래서 일부러 CPU를 많이 쓰는 적응형 함수를 쓴다. `DelegatingPasswordEncoder`는 알고리즘 기록을 저장값에 넣어, 새 비밀번호는 새 알고리즘으로 저장하면서 기존 해시도 계속 검증하게 해 준다.
+Given that there is no default password encoder configured, each password must have a password encoding prefix.
+```
+
+- 해결은 `setDefaultPasswordEncoderForMatches(new BCryptPasswordEncoder())`로 "접두어가 없으면 BCrypt로 읽어라"를 지정하는 것이다. 새로 저장하는 값에는 `{bcrypt}`가 붙고, 옛 값도 계속 확인된다. 오류 메시지가 함께 권하는 `{noop}` 접두어는 평문 비교라서 운영 데이터에 쓰지 않는다.', '## 설계 의도
+하드웨어는 계속 빨라지므로 고정된 해시는 시간이 지나면 약해진다. 그래서 비용을 올릴 수 있는 적응형 함수를 쓰고, 저장값에 알고리즘 표시를 함께 두어 새 비밀번호는 새 방식으로, 옛 비밀번호는 옛 방식으로 확인할 수 있게 했다. 느린 비교를 요청마다 돌릴 수는 없으므로, 로그인 한 번에 비밀번호를 확인하고 이후 요청은 세션이나 토큰 같은 짧은 자격 증명으로 처리한다. 바이브노트가 로그인 때만 BCrypt를 돌리고 이후 요청은 Access JWT로 확인하는 것도 같은 구조다.
 
 ## 다른 선택지
-- 접두어 없는 기존 해시를 받아야 하면 `setDefaultPasswordEncoderForMatches(...)`로 id가 없을 때 쓸 인코더를 정한다.
-- Password4j 기반 인코더(`BcryptPassword4jPasswordEncoder`, `Argon2Password4jPasswordEncoder` 등)는 `BcryptFunction.getInstance(12)`처럼 함수 객체로 파라미터를 직접 준다.
-- 인코더 맵에는 `noop`·`sha256` 같은 항목도 있지만, 기존 데이터 호환용으로 보고 새 저장에는 쓰지 않는 편이 안전하다.
+고르는 기준은 "공격자의 장비에서 무엇을 비싸게 만들 것인가"다.
+- **Argon2**: 계산 한 번에 큰 메모리를 요구한다. 코어는 많지만 코어당 메모리가 적은 그래픽 카드로 대량 대입하기가 BCrypt보다 어렵다. 스프링의 `Argon2PasswordEncoder`는 BouncyCastle 의존성을 따로 추가해야 쓸 수 있다.
+- **SCrypt**: Argon2보다 먼저 나온 메모리 요구형 함수다. 스프링 구현은 이것도 BouncyCastle을 쓴다.
+- **PBKDF2**: 메모리 요구는 없지만, 미국 정부 암호 모듈 인증(FIPS 140)을 받아야 하는 공공·금융 시스템에서 허용되는 방식이라 그런 곳에서 고른다.
+- 스프링 시큐리티 7에는 Password4j 라이브러리를 감싼 인코더(`BcryptPassword4jPasswordEncoder` 등)가 새로 생겼다. 쓰려면 Password4j 의존성을 추가한다.
 
 ## 위험
-`matches` 한 번은 일정한 시간이 걸리도록 만들어졌다. 그런데 호출하는 코드가 "사용자가 없으면 `matches`를 건너뛰는" 식이면, 느린 해시 때문에 응답 시간 차이가 생겨 공격자가 존재하는 사용자 이름을 가려낼 수 있다(사용자 이름 열거 공격). `DaoAuthenticationProvider`는 사용자가 없어도 더미 해시로 `matches`를 불러 이 차이를 없앤다. 로그인 로직을 직접 짤 때도 같은 원칙을 지킨다.',
- '@Service
-public class AuthService {
-    private final PasswordEncoder passwordEncoder;
+- **응답 시간으로 회원 찾기**: 이메일로 회원을 못 찾으면 곧바로 실패를 돌려주고 찾았을 때만 `matches`를 부르면, 없는 이메일의 응답이 BCrypt 한 번만큼 빠르다. 오류 메시지를 똑같이 맞춰도 이 시간 차이로 가입 여부가 드러난다. 회원이 없을 때도 미리 만들어 둔 가짜 해시로 `matches`를 한 번 돌리면 차이가 사라진다. 스프링의 `DaoAuthenticationProvider`를 거치면 이 처리가 들어 있지만, 바이브노트처럼 로그인 서비스를 직접 짠 구조에서는 직접 넣어야 한다.
+- **유출된 비밀번호**: BCrypt는 `password123`도 똑같이 성실하게 해시할 뿐, 그 값이 약한지는 따지지 않는다. 스프링 시큐리티의 `CompromisedPasswordChecker`(구현체 `HaveIBeenPwnedRestApiPasswordChecker`)는 비밀번호가 공개된 유출 목록에 있는지 확인해 준다. 빈으로 두면 `DaoAuthenticationProvider`는 로그인 때 알아서 쓰지만, 가입·비밀번호 변경 API에서는 직접 호출해야 한다.',
+ 'import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
-    public void signup(SignupRequest req) {
-        String hash = passwordEncoder.encode(req.password());
-        userMapper.insert(req.email(), hash, req.nickname());
+public class PasswordHashTour {
+
+    static final PasswordEncoder BCRYPT = new BCryptPasswordEncoder(); // 비용 10
+    // 회원이 없을 때 시간을 맞추려고 쓰는 가짜 해시
+    static final String DUMMY_HASH = BCRYPT.encode("no-such-member");
+
+    static boolean checkLogin(String storedHashOrNull, String rawPassword) {
+        String hash = storedHashOrNull != null ? storedHashOrNull : DUMMY_HASH;
+        boolean matched = BCRYPT.matches(rawPassword, hash); // 회원이 없어도 한 번은 계산한다
+        return storedHashOrNull != null && matched;
     }
 
-    public User login(String email, String rawPassword) {
-        User user = userMapper.findByEmail(email);
-        if (user == null || !passwordEncoder.matches(rawPassword, user.passwordHash())) {
-            throw new BusinessException(ErrorCode.LOGIN_FAILED);
-        }
-        return user;
+    public static void main(String[] args) {
+        String first = BCRYPT.encode("quiz-master-77");
+        String second = BCRYPT.encode("quiz-master-77");
+        System.out.println(first.length());                // 60
+        System.out.println(first.startsWith("$2a$10$"));   // true
+        System.out.println(first.equals(second));          // false: 솔트가 매번 다르다
+        System.out.println(checkLogin(second, "quiz-master-77")); // true
+        System.out.println(checkLogin(second, "quiz-master-78")); // false
+        System.out.println(checkLogin(null, "quiz-master-77"));   // false
+
+        // 접두어 방식으로 옮겨 갈 때: 접두어 없는 옛 해시도 BCrypt로 읽게 한다
+        DelegatingPasswordEncoder delegating =
+                (DelegatingPasswordEncoder) PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        delegating.setDefaultPasswordEncoderForMatches(BCRYPT);
+        System.out.println(delegating.encode("quiz-master-77").startsWith("{bcrypt}")); // true
+        System.out.println(delegating.matches("quiz-master-77", first));                // true
     }
 }',
  'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html'),
@@ -6821,81 +6885,85 @@ public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilte
 
 -- data/seed/concepts/security/security-headers.md
 ('보안 응답 헤더 (HSTS·X-Frame-Options·CSP)', 'security', 'JUNIOR',
- 'Spring Security는 보안 응답 헤더의 기본 묶음을 제공해 안전한 기본값을 준다. CSP처럼 기본으로 붙지 않는 헤더는 `headers()` 설정으로 직접 선언한다.',
- '서버가 응답에 "이 페이지는 이렇게 다뤄 주세요"라는 안내문을 붙여 브라우저에게 보내는 거예요. Spring Security는 이런 안내문 몇 가지를 처음부터 붙여 줘요.', 'Spring Security는 기본 보안 헤더 묶음을 응답에 넣고, `http.headers()`의 `frameOptions`·`httpStrictTransportSecurity`·`contentSecurityPolicy` 등으로 헤더마다 값을 바꾸거나 `defaultsDisabled()`로 기본 묶음을 끈다.', '안전한 기본 헤더를 먼저 켜 두고 헤더별로 조정하게 해, 설정하지 않아도 기본 보호를 얻게 했다. 대신 CSP처럼 애플리케이션마다 정답이 다른 헤더는 개발자가 직접 정책을 정해야 하고, 헤더를 따르지 않는 클라이언트에는 효과가 없다.',
+ '보안 응답 헤더는 서버가 브라우저에게 "이 응답은 이렇게만 다뤄라"라고 지시하는 줄이다. Spring Security는 캐시 금지·형식 추측 금지·HTTPS 고정·프레임 금지 헤더를 기본으로 붙이고, CSP처럼 사이트마다 답이 다른 헤더는 `headers()` 설정에서 직접 켜게 한다.',
+ '서버가 응답과 함께 "이 화면은 다른 사이트 안에 넣지 마", "앞으로는 안전한 주소로만 와" 같은 안내를 붙여 보내는 거예요. Spring Security를 쓰면 이런 안내 몇 가지가 처음부터 붙어 있어요.', '기본 묶음(캐시 금지, `nosniff`, HTTPS에서만 붙는 HSTS, `X-Frame-Options: DENY`, `X-XSS-Protection: 0`)은 그대로 두고, `http.headers()`의 헤더별 메서드로 필요한 것만 바꾸거나 CSP·`Referrer-Policy` 같은 헤더를 더한다.', '보안 헤더를 켜진 상태로 시작하고 헤더 단위로 조정하게 해서, 설정을 잊어도 기본 보호가 남는다. 대신 CSP처럼 사이트 구조에 따라 정답이 다른 헤더는 개발자가 정책을 설계해야 하고, 헤더를 따르지 않는 클라이언트에는 효과가 없다.',
  '## 핵심
-- 기본으로 포함되는 헤더에는 캐시 제어, `Content-Type` 옵션, HSTS, `X-Frame-Options`, `X-XSS-Protection`이 있다.
-- 헤더는 `http.headers(headers -> ...)` 안에서 `cacheControl`·`frameOptions`·`httpStrictTransportSecurity`·`contentSecurityPolicy` 같은 헤더별 메서드로 바꾼다.
-- CSP(Content Security Policy)는 애플리케이션마다 허용할 출처가 달라 스프링 시큐리티가 알맞은 기본값을 정할 수 없으므로, 기본 묶음에 들어 있지 않다. `policyDirectives(...)`로 정책을 선언한다.
-- Referrer Policy, Permissions Policy, Clear-Site-Data 헤더도 기본으로 붙지 않으며 설정으로 켠다.
+아무것도 설정하지 않아도 붙는 헤더와, 각각이 막는 일은 다음과 같다.
+- `Cache-Control`·`Pragma`·`Expires`: 로그인한 회원의 응답이 공용 PC 브라우저나 중간 캐시에 남지 않게 한다.
+- `X-Content-Type-Options: nosniff`: 브라우저가 내용을 보고 형식을 짐작하지 못하게 한다. 텍스트로 올린 파일이 스크립트로 실행되는 일을 막는다.
+- `Strict-Transport-Security`(HSTS): 정해진 기간 동안 이 사이트에는 HTTPS로만 접속하게 한다. HTTPS 요청의 응답에만 붙는다.
+- `X-Frame-Options: DENY`: 다른 사이트가 우리 화면을 `iframe`에 넣고 투명하게 덮어 클릭을 훔치는 공격(클릭재킹)을 막는다.
+- `X-XSS-Protection: 0`: 오래된 브라우저의 XSS 필터를 끄라고 알린다. 그 필터 자체가 악용된 사례가 있어서다.
+
+CSP, `Referrer-Policy`, `Permissions-Policy`, `Clear-Site-Data`는 기본으로 붙지 않는다. 필요하면 `http.headers(headers -> ...)` 안에서 헤더별 메서드로 켠다.
 
 ## 주의
-- 각 헤더는 모범 사례지만 모든 클라이언트가 이 헤더를 쓰지는 않는다. 문서는 추가 테스트를 권한다.
-- CSS·JavaScript·이미지를 캐시하고 싶다면 캐시 제어 전체를 끄기보다 그 응답에서 `HttpServletResponse.setHeader`로 Spring Security가 넣은 헤더를 덮어쓰는 편이 범위가 좁다.
-- `headers.disable()`을 부르면 보안 응답 헤더가 하나도 남지 않고 모두 꺼진다. 한 헤더만 바꾸려면 그 헤더의 메서드만 설정하기를 권한다.',
- '택배 상자에 "취급 주의", "위로 쌓지 마세요" 스티커가 붙어 있으면 배송 기사가 그대로 지켜 주죠. 보안 응답 헤더는 서버가 응답에 붙이는 이런 스티커예요. 브라우저가 스티커를 읽고 "이 페이지는 다른 사이트 안에 끼워 넣지 말자", "이 사이트는 HTTPS로만 접속하자"처럼 행동해요. Spring Security를 쓰면 이런 스티커 몇 장이 처음부터 붙어요.
+- `headers.disable()`은 위의 기본 헤더를 모두 없앤다. 헤더 하나만 바꾸려면 그 헤더의 메서드만 설정한다.
+- `defaultsDisabled()` 뒤에는 직접 적은 헤더만 남는다.
+- 헤더는 브라우저가 읽고 따를 때만 효과가 있다. `curl`이나 서버끼리의 호출에는 아무 보호도 주지 않는다.',
+ '약국에서 받은 약 봉투에는 "식후 30분", "냉장 보관" 같은 안내가 적혀 있죠. 약사가 적어 주고, 환자는 그 안내를 보고 약을 다뤄요. 보안 응답 헤더는 서버(약사)가 응답에 적어 보내는 이런 안내이고, 브라우저(환자)가 그대로 따라요.
+
+예를 들어 "이 화면을 다른 사이트 안에 넣어 보여 주지 마"라는 안내가 있으면, 나쁜 사이트가 바이브노트 화면을 몰래 자기 페이지에 끼워 넣어 클릭을 유도할 수 없어요. "앞으로 1년간 이 사이트는 HTTPS로만 접속해"라는 안내가 있으면, 사용자가 주소를 `http://`로 쳐도 브라우저가 알아서 안전한 주소로 바꿔요.
 
 ## 용어
-- **응답 헤더**: 서버가 응답 본문과 함께 보내는 `이름: 값` 형태의 추가 정보예요.
-- **캐시**: 브라우저가 받은 응답을 저장해 두었다가 다시 쓰는 것이에요.
+- **응답 헤더**: 서버가 응답 내용과 함께 보내는 `이름: 값` 모양의 추가 정보예요.
 - **HSTS**: 이 사이트에는 HTTPS로만 접속하라고 브라우저에 알리는 헤더예요.
-- **X-Frame-Options**: 우리 페이지를 다른 페이지의 프레임 안에 넣어 보여 줘도 되는지 알리는 헤더예요.
-- **CSP**: 어느 출처의 스크립트를 실행해도 되는지 같은 규칙을 적어 보내는 헤더예요.
+- **클릭재킹**: 진짜 사이트를 투명하게 겹쳐 놓고 사용자가 모르게 버튼을 누르게 하는 속임수예요.
+- **CSP**: 어느 곳에서 온 스크립트·이미지만 써도 되는지 정해 주는 헤더예요.
+- **캐시**: 브라우저가 받은 응답을 저장해 두었다가 다시 쓰는 것이에요.
 
-## 언제 보게 되나
-AI가 만든 `SecurityConfig`에서 `.headers(...)`로 시작하는 설정을 보면 이 헤더들을 바꾸는 코드예요. `.headers(headers -> headers.disable())`가 있다면 기본 스티커가 모두 떨어진 상태라 이유를 확인해 보세요.', '## 핵심
-- `frameOptions(frame -> frame.sameOrigin())`는 기본 X-Frame-Options 대신 `SAMEORIGIN` 값을 보낸다.
-- `httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000))`로 HSTS 값을 명시할 수 있다.
-- `contentSecurityPolicy(csp -> csp.policyDirectives("...").reportOnly())`처럼 `reportOnly()`를 붙이면 CSP를 report-only 헤더로 보낸다.
-- 지원하지 않는 헤더는 `addHeaderWriter(new StaticHeadersWriter("X-Custom-Security-Header", "header-value"))`로 더한다.
+## 직접 확인하기
+브라우저 개발자 도구의 Network 탭에서 바이브노트 API 요청 하나를 눌러 응답 헤더를 보세요. `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` 같은 줄이 보이면 Spring Security의 기본 안내가 붙어 있는 거예요.', '## 순서
+기본 헤더가 어떻게 붙는지 직접 보는 방법이다.
+1. 백엔드를 로컬에서 띄우고 `curl -I http://localhost:8080/api/concepts`로 응답 헤더만 본다.
+2. `Cache-Control`, `X-Content-Type-Options`, `X-Frame-Options`, `X-XSS-Protection`이 보인다. `Strict-Transport-Security`는 보이지 않는다. HTTP 요청이기 때문이다.
+3. HTTPS로 배포한 서버에 같은 요청을 보내면 HSTS 줄이 함께 보인다.
 
-## 순서
-1. 아무것도 설정하지 않으면 기본 묶음의 보안 헤더가 붙는다.
-2. 기본 묶음은 그대로 두고 원하는 헤더 하나만 골라 바꿀 수 있다.
-3. `defaultsDisabled()`를 부르면 기본 묶음이 빠지고, 뒤에 명시한 헤더(예: `cacheControl`)만 붙는다.
-4. `headers.disable()`을 부르면 HTTP 보안 응답 헤더를 모두 끈다.
-
-문서의 첫 설정 예도 기본값은 두고 `X-Frame-Options`만 `SAMEORIGIN`으로 지정한다. 기본 보호를 잃지 않고 필요한 헤더만 고치게 하려는 구성이다.
+## 바꾸는 방법
+상황별로 `http.headers(headers -> ...)` 안에서 고칠 곳이 다르다.
+- **처음 CSP를 붙일 때**: 바로 막으면 화면이 깨질 수 있으므로 `contentSecurityPolicy(csp -> csp.policyDirectives("...").reportOnly())`로 `Content-Security-Policy-Report-Only`부터 보내고, 콘솔에 뜨는 위반을 정리한 뒤 `reportOnly()`를 뺀다.
+- **운영 도메인을 HTTPS로 옮긴 뒤**: `httpStrictTransportSecurity(hsts -> hsts.maxAgeInSeconds(...).includeSubDomains(true))`로 기간과 하위 도메인 범위를 정한다. 기간은 짧게 시작해 늘린다.
+- **같은 사이트의 다른 화면이 API 응답을 `iframe`에 띄워야 할 때**: `frameOptions(frame -> frame.sameOrigin())`로 `DENY`를 `SAMEORIGIN`으로 낮춘다.
+- **전용 메서드가 없는 헤더**: `addHeaderWriter(new StaticHeadersWriter("헤더이름", "값"))`로 고정 값을 더한다.
 
 ## 주의
-- 로그아웃 때 캐시·쿠키를 지우게 하려면 `logout`에 `new HeaderWriterLogoutHandler(new ClearSiteDataHeaderWriter(CACHE, COOKIES))`를 더한다. `headers()`가 아니라 `logout()` 쪽 설정이다.
-- Referrer Policy는 `referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))`로 켠다.', '## 설계 의도
-Spring Security는 보안 헤더를 "켜진 상태"로 시작하고, 흔한 헤더는 전용 메서드로, 나머지는 헤더 작성기(`HeaderWriter`)를 꽂는 훅으로 열어 두었다. 설정하지 않아도 기본 보호가 생기는 대신, 기본 묶음에 무엇이 들어 있는지 알고 있어야 바꿀 때 실수를 줄인다.
+- 로그아웃 때 브라우저 캐시·쿠키를 비우는 `Clear-Site-Data`는 Spring Security의 `logout()`에 `HeaderWriterLogoutHandler`를 더하는 방식으로 붙는다. 바이브노트처럼 `logout()`을 끄고 로그아웃 API를 직접 만든 구조에서는 이 핸들러가 돌지 않으므로, 필요하면 로그아웃 응답에 헤더를 직접 넣는다.
+- 기본 `Cache-Control: no-cache, no-store, ...` 때문에 이미지·스크립트까지 매번 새로 받는다고 `cacheControl`을 통째로 끄면, 로그인한 회원의 API 응답도 캐시에 남는다. 캐시해도 되는 응답에만 컨트롤러나 리소스 설정에서 `Cache-Control`을 직접 적는다. 응답에 이미 적힌 `Cache-Control`이 있으면 Spring Security는 기본값으로 덮지 않는다.', '## 설계 의도
+Spring Security는 보안 헤더를 켠 채로 시작하고, 자주 쓰는 헤더는 전용 메서드로, 나머지는 `HeaderWriter`를 끼우는 확장점으로 열어 두었다. 설정을 하나도 하지 않은 앱도 기본 보호를 얻는다. CSP가 기본 묶음에 없는 이유는 반대다. 어떤 스크립트·이미지 출처를 허용할지는 앱마다 달라서 라이브러리가 안전한 기본값을 고를 수 없다.
 
 ## 다른 선택지
-- CSP는 바로 강제하는 대신 `reportOnly()`로 위반만 보고받다가 정책이 안정되면 강제로 바꿀 수 있다. 정책 선언은 애플리케이션 작성자의 몫이다.
-- Spring Web MVC를 쓰면 특정 응답 캐시는 보통 MVC 설정 안에서 다루며, 방법은 Spring 레퍼런스의 정적 리소스 부분에 있다. 필요하면 `cacheControl(cache -> cache.disable())`로 캐시 제어 헤더 자체를 끌 수도 있지만, 응답 단위로 덮어쓰는 방법을 먼저 검토하기를 권한다.
-- 특정 경로에만 헤더를 다르게 쓰려면 `DelegatingRequestMatcherHeaderWriter`로 요청 매처와 헤더 작성기를 묶는다. 문서는 `/login`에만 X-Frame-Options를 쓰는 예를 든다.
+- **HTML을 주는 곳에 둔다**: CSP와 프레임 제한은 브라우저가 문서(HTML)를 열 때 적용된다. 화면은 프론트 서버가, 데이터는 API가 주는 구조라면 실제로 효과가 나는 곳은 HTML을 내려주는 쪽(웹 서버 설정)이다. API의 JSON 응답에는 기본 헤더로 충분한 경우가 많다.
+- **`<meta>` 태그로 CSP 넣기**: SPA의 `index.html`에 `<meta http-equiv="Content-Security-Policy">`로 넣을 수 있지만, 이 방식에서는 `frame-ancestors`·`report-uri`·`sandbox` 지시어가 무시되고 보고 전용 모드도 쓸 수 없다. 프레임 제한과 위반 보고가 필요하면 응답 헤더로 보낸다.
+- **`frame-ancestors`**: CSP의 `frame-ancestors`는 허용할 출처를 여러 개 적을 수 있어 `X-Frame-Options`보다 세밀하다. 강제 모드 CSP에 이 지시어가 있으면 브라우저는 `X-Frame-Options`를 보지 않는다. 보고 전용 CSP에만 있으면 `X-Frame-Options`가 그대로 적용된다.
+- **경로별 헤더**: Swagger UI(`/swagger-ui/**`)처럼 HTML을 내려주는 일부 경로에만 다른 정책을 주고 싶다면, `DelegatingRequestMatcherHeaderWriter`로 "이 경로면 이 헤더"를 묶어 `addHeaderWriter`에 넣는다.
 
 ## 위험
-- HTTP Public Key Pinning은 서블릿 지원이 남아 있지만 더는 권장되지 않는다.
-- 헤더는 브라우저가 따를 때만 효과가 있으므로, 헤더만으로 보호가 끝났다고 보기보다 실제 클라이언트로 확인하기를 권한다.',
+- HSTS에 `preload`를 켜고 브라우저 목록에 등록하면 되돌리기가 어렵고, `includeSubDomains`는 아직 HTTPS가 아닌 하위 도메인을 접속 불가로 만든다.
+- 공개 키 고정(HPKP)은 키를 잘못 고정하면 사이트가 오래 열리지 않는 위험 때문에 주요 브라우저가 지원을 없앴다. Spring Security 7에도 `httpPublicKeyPinning`이 남아 있지만 폐기 예정 표시가 붙어 있고, 보내도 효과가 없다.
+- 리버스 프록시(nginx 등)와 애플리케이션이 같은 헤더를 각각 붙이면 응답에 두 줄이 나간다. CSP가 두 개면 브라우저는 둘 다 적용해 양쪽이 모두 허용하는 것만 통과시키고, `X-Frame-Options`가 `DENY`와 `SAMEORIGIN`처럼 서로 다르면 프레임을 아예 막는다. 한쪽에서 완화한 설정이 효과가 없어지므로 헤더를 붙이는 곳을 한 군데로 정한다.',
  'import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
-import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 @Configuration
-@EnableWebSecurity
-class HeaderConfig {
+class ApiHeaderConfig {
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain apiChain(HttpSecurity http) throws Exception {
         http.headers(headers -> headers
-                // 기본 헤더는 그대로 두고, 아래 헤더만 바꾸거나 더한다
-                .frameOptions(frame -> frame.sameOrigin())
-                .httpStrictTransportSecurity(hsts -> hsts
-                        .includeSubDomains(true)
-                        .maxAgeInSeconds(31536000))
-                // CSP는 기본으로 붙지 않는다. 먼저 report-only로 보내 위반만 확인한다
+                // 기본 묶음(캐시 금지·nosniff·HSTS·X-Frame-Options DENY)은 건드리지 않는다
+                // CSP: 보고 전용이라 막지 않고 위반을 브라우저 콘솔에 알리기만 한다 (보고 주소를 적으면 서버로도 받는다)
                 .contentSecurityPolicy(csp -> csp
-                        .policyDirectives("script-src ''self''; object-src ''none''")
+                        .policyDirectives("default-src ''self''; img-src ''self'' data:; frame-ancestors ''none''")
                         .reportOnly())
-                .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.SAME_ORIGIN))
-                .addHeaderWriter(new StaticHeadersWriter("X-Custom-Security-Header", "header-value")));
+                // 다른 사이트로 나가는 요청에는 출처(도메인)만 알린다
+                .referrerPolicy(referrer -> referrer
+                        .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                // 쓰지 않는 브라우저 기능은 끈다
+                .permissionsPolicyHeader(permissions -> permissions
+                        .policy("camera=(), microphone=(), geolocation=()")));
         return http.build();
     }
 }',
@@ -7099,15 +7167,15 @@ class SessionConfig {
  '## 핵심
 - 값이 들어오는 길에 따라 나눈다. 저장해 둔 글이 모든 방문자에게 보이는 저장형, 요청 값(검색어·URL 파라미터)이 응답에 그대로 비치는 반사형, 프론트 코드가 값을 직접 HTML로 넣는 DOM 기반이 있다.
 - 첫 방어선은 넣는 순간의 처리다. 글자로만 보이게 바꾸는 인코딩(이스케이프)이 기본이고, HTML을 살려야 할 때만 위험한 부분을 걸러내는 정화를 쓴다.
-- Vue 템플릿의 `{{ }}` 출력은 자동으로 인코딩된다. 반대로 `v-html`, `innerHTML`은 문자열을 HTML로 해석하므로 넣기 전에 정화가 필요하다.
+- Vue 템플릿의 `{{ }}` 출력은 글자 노드로 들어가 HTML로 해석되지 않는다. 반대로 `v-html`, `innerHTML`은 문자열을 HTML로 해석하므로 넣기 전에 정화가 필요하다.
 - 두 번째 방어선은 콘텐츠 보안 정책(CSP)이다. 허용하지 않은 스크립트가 실행되지 않게 브라우저에 규칙을 준다.
 
 ## 주의
 - 링크 주소(`href`)에 사용자 값을 넣으면 `javascript:`로 시작하는 주소가 클릭 시 실행될 수 있다. 템플릿의 자동 인코딩은 이것을 막지 않으므로 허용할 스킴을 직접 확인한다.
-- LLM이 만든 설명도 외부 입력이다. 분석 결과를 HTML로 보여 줄 때도 사용자 글과 똑같이 정화를 거친다.',
+- LLM이 만든 설명도 외부 입력이다. 바이브노트는 AI 설명과 카드 본문을 HTML로 넣지 않고, 굵게·코드 같은 몇 가지 표기만 직접 해석해 글자로 그린다. 다른 화면에서 HTML을 그려야 한다면 사용자 글과 똑같이 정화를 거친다.',
  '반 친구들이 쪽지를 써서 게시판에 붙인다고 해 볼게요. 쪽지는 읽기만 하면 되는데, 이 게시판은 쪽지에 "이걸 본 사람은 사물함 비밀번호를 크게 말하기"라고 적혀 있으면 정말로 그대로 따라 하는 이상한 게시판이에요. 브라우저가 바로 그래요. 페이지 안에 코드처럼 생긴 글이 섞이면 실행해 버려요.
 
-그래서 바이브노트도 회원이 쓴 메모나 AI가 만든 설명을 화면에 넣기 전에 `<` 같은 기호를 화면에 보이는 글자로 바꿔요. 그러면 명령처럼 생긴 글도 그냥 글자로 보여요.
+그래서 바이브노트는 회원이 쓴 글이나 AI가 만든 설명을 화면에 넣을 때 "이건 그냥 글자야"라고 표시해서 넣어요. 그러면 `<` 같은 기호가 섞인 명령처럼 생긴 글도 화면에 글자 그대로 보일 뿐 실행되지 않아요.
 
 ## 용어
 - **XSS(교차 사이트 스크립팅)**: 남의 코드를 우리 사이트 코드처럼 실행시키는 공격이에요.
@@ -7115,25 +7183,25 @@ class SessionConfig {
 - **인코딩(이스케이프)**: `<`, `>` 같은 기호를 화면용 글자로 바꿔 HTML로 해석되지 않게 하는 처리예요.
 - **정화(새니타이즈)**: HTML은 살리되 위험한 태그·속성만 골라 지우는 처리예요.
 - **CSP**: "이 페이지에서는 이런 스크립트만 실행해도 된다"고 브라우저에 알려 주는 규칙이에요.', '## 순서
-1. 회원이 개념 카드 메모에 `<img src=x onerror="...">`를 저장한다.
-2. 다른 회원이 그 메모를 여는 화면이 `v-html`로 메모를 넣는다.
+1. 공격자가 커뮤니티 댓글에 `<img src=x onerror="...">`를 저장한다.
+2. 그 댓글을 보여 주는 화면이 `v-html`로 내용을 넣는다고 하자. (바이브노트 댓글 화면은 `v-html`을 쓰지 않는다.)
 3. 브라우저가 `<img>` 요소를 만들고, 이미지 로드가 실패하면서 `onerror` 속성의 코드가 실행된다.
 
 `innerHTML`로 넣은 `<script>` 태그는 실행되지 않지만, 위처럼 이벤트 속성을 쓰면 실행된다. 그래서 "script 태그만 지우면 된다"는 처리로는 부족하다.
 
 ## 방어 고르기
 - 글자로만 보이면 되는 값: `{{ memo }}`로 출력한다. 가장 단순하고 안전하다.
-- HTML 서식이 필요한 값(분석 설명의 굵은 글씨 등): 정화 라이브러리(예: DOMPurify)로 걸러낸 결과만 `v-html`에 넣는다.
+- HTML 서식이 꼭 필요한 값: 널리 쓰이는 정화 라이브러리(DOMPurify 등)로 걸러낸 결과만 `v-html`에 넣는다. 굵게·코드 정도만 필요하면 그 표기만 직접 해석해 컴포넌트로 그리는 편이 더 안전하다.
 - 링크 주소: `new URL()`로 해석해 `http:`·`https:`인지 확인한 뒤 바인딩한다.
 
 ## 주의
 - 정화 규칙을 정규식으로 직접 만드는 것은 피하는 편이 좋다. HTML 해석 규칙이 복잡해서 빠져나갈 틈이 생기기 쉽다.
 - 토큰을 `HttpOnly` 쿠키에 두면 스크립트가 토큰을 읽지는 못하지만, 그 페이지에서 사용자 대신 요청을 보내는 것까지 막지는 못한다.', '## 설계 관점
-같은 값이라도 태그 사이 본문, 따옴표 친 속성, 따옴표 없는 속성, URL, `<script>` 안에서 해석 규칙이 다르다. 템플릿 엔진의 자동 인코딩은 주로 본문과 속성 값을 겨냥하므로, 이벤트 핸들러 속성·`<script>` 블록·URL 자리에 외부 값을 넣는 설계 자체를 피하는 것이 근본 해법이다.
+외부 값이 어디에 꽂히느냐에 따라 위험이 다르다. Vue의 `{{ }}`와 일반 속성 바인딩은 값을 글자로만 다루지만, `:href`에 들어간 `javascript:` 주소나 `:onclick` 같은 이벤트 속성, 동적으로 만든 `<script>`·`<style>` 안은 그 보호 밖이다. 그래서 출력마다 인코딩을 맞추는 것보다, 외부 값이 이런 자리에 닿지 않게 컴포넌트 구조를 정하는 편이 근본 해법이다.
 
 ## 다른 선택지
 - 렌더링 형식 바꾸기: LLM 설명을 HTML 대신 마크다운 일부 문법만 해석하는 컴포넌트로 그리면 정화할 범위가 좁아진다.
-- Trusted Types: `innerHTML` 같은 위험한 대입에 정책 함수를 거친 값만 받도록 강제한다. 정책 안의 정화는 여전히 직접 골라 넣어야 한다.
+- Trusted Types: CSP로 켜면 `innerHTML` 같은 위험한 대입에 일반 문자열을 넘길 때 오류가 나고, 미리 등록한 정책 함수가 만든 값만 통과한다. 정화를 대신해 주지는 않으므로 정책 함수 안에 쓸 정화 도구는 따로 고른다.
 - 엄격한 CSP: nonce나 hash가 맞는 스크립트만 실행시키면, 주입된 인라인 스크립트와 인라인 이벤트 핸들러가 막힌다.
 
 ## 대가
@@ -7148,9 +7216,9 @@ function escapeHtml(text) {
     .replaceAll("''", "&#39;");
 }
 
-const memo = ''<img src=x onerror="fetch(`/api/members/me`)">'';
-console.log(escapeHtml(memo));
-// &lt;img src=x onerror=&quot;fetch(`/api/members/me`)&quot;&gt;
+const comment = ''<img src=x onerror="fetch(`/api/notifications`)">'';
+console.log(escapeHtml(comment));
+// &lt;img src=x onerror=&quot;fetch(`/api/notifications`)&quot;&gt;
 
 // 링크 주소는 스킴을 확인한다
 function safeLink(input) {
@@ -7164,14 +7232,14 @@ function safeLink(input) {
 console.log(safeLink("javascript:alert(1)")); // #
 console.log(safeLink("/concepts/12")); // https://vibenote.example/concepts/12
 
-<!-- 개념 카드 메모와 AI 설명 보여 주기 -->
+<!-- HTML 서식을 꼭 살려야 하는 화면의 예 (바이브노트는 v-html 대신 직접 해석한 블록을 텍스트로 그린다) -->
 <script setup>
 import { computed } from "vue";
 import DOMPurify from "dompurify";
 
 const props = defineProps({ memo: String, explanationHtml: String, link: String });
 
-// 서식이 필요한 AI 설명만 정화해서 v-html에 넣는다
+// 서식이 필요한 HTML만 정화해서 v-html에 넣는다
 const safeExplanation = computed(() => DOMPurify.sanitize(props.explanationHtml ?? ""));
 const safeHref = computed(() => {
   try {
@@ -9583,7 +9651,7 @@ const keyword = ref("");
  '문자 집합은 "쓸 수 있는 글자 목록", 콜레이션은 "두 글자를 같다고 볼지 정하는 눈"이에요. 콜레이션에 따라 ''A''와 ''a''를 같은 글자로 볼 수도, 다른 글자로 볼 수도 있어요.', '컬럼 정의에 `CHARACTER SET utf8mb4 COLLATE ...`를 적어 저장 방식과 비교 규칙을 정한다. 기본값 `utf8mb4_0900_ai_ci`는 대소문자·악센트를 무시하므로, 정확히 구분해야 하는 컬럼만 `_as_cs`나 `_bin` 콜레이션으로 바꿔 둔다.', '콜레이션 선택은 "어떤 두 문자열을 같은 값으로 볼 것인가"를 스키마에 못 박는 일이다. 느슨한 규칙은 검색을 편하게 하지만 UNIQUE가 서로 다른 값을 막고, 나중에 바꾸면 쌓인 데이터를 새 규칙으로 다시 판정해야 한다.',
  '## 핵심
 - MySQL 8의 기본 문자 집합은 `utf8mb4`, 기본 콜레이션은 `utf8mb4_0900_ai_ci`다. `utf8mb4`는 한 글자를 1~4바이트로 담아 한글(3바이트)과 이모지(4바이트)를 모두 저장한다.
-- 예전 이름 `utf8`은 3바이트까지만 담는 `utf8mb3`를 가리키고 앞으로 없어질 예정이다. 새 테이블은 `utf8mb4`라고 분명히 적는다.
+- 예전 이름 `utf8`은 지금 3바이트까지만 담는 `utf8mb3`를 가리킨다. `utf8mb3`는 사용 중단 예정이고 `utf8`이 가리키는 대상도 나중에 바뀔 수 있으니, 새 테이블은 `utf8mb4`라고 분명히 적는다.
 - 콜레이션 이름 끝의 표시가 비교 방식을 알려 준다. `_ci`·`_cs`는 대소문자를 무시·구분, `_ai`·`_as`는 악센트를 무시·구분, `_bin`은 글자의 코드값을 그대로 비교한다는 뜻이다. 가운데 `0900`은 유니코드 정렬 알고리즘(UCA) 9.0.0을 따른다는 표시다.
 - 콜레이션은 등호와 `LIKE` 비교, `ORDER BY` 정렬, `GROUP BY`·`DISTINCT`의 묶음, `UNIQUE` 인덱스의 중복 판정에 모두 쓰인다.
 
@@ -9946,7 +10014,7 @@ EXPLAIN ANALYZE SELECT id, title FROM analyses WHERE user_id = 1 ORDER BY create
 -- data/seed/concepts/database/group-by-aggregate.md
 ('GROUP BY와 집계 함수', 'database', 'BEGINNER',
  '집계 함수(COUNT·SUM·AVG·MAX·MIN)는 여러 행을 값 하나로 줄인다. GROUP BY로 행을 묶어 두면 "사용자마다 퀴즈 응시 수"처럼 묶음별 숫자를 쿼리 한 번에 구한다.',
- '학생 명단을 반마다 묶어서 "반별 인원수", "반별 평균 점수"처럼 한 줄씩으로 줄이는 계산이에요. 무엇으로 묶을지는 GROUP BY에, 묶음마다 할 계산은 COUNT·SUM 같은 함수로 적어요.', '`GROUP BY` 컬럼으로 행을 묶고, 묶음마다 `COUNT()`·`SUM()`·`AVG()`·`MAX()`·`MIN()`을 계산한다. `COUNT(*)`와 `COUNT(컬럼)`은 `NULL`을 세는지가 다르고, 빈 묶음에서 `COUNT`만 0이고 나머지는 `NULL`이다.', '목록에 붙는 숫자를 어디서 만들지가 설계 질문이다. `GROUP BY` 한 번은 N+1 호출을 없애지만 조인 모양에 따라 숫자가 조용히 틀어지고, 미리 저장한 개수 컬럼은 읽기는 빠른 대신 쓰기마다 갱신과 잠금 경합을 부른다.',
+ '가계부 내역을 식비·교통비 같은 항목마다 묶어서 "항목별 사용 횟수", "항목별 합계"처럼 한 줄씩으로 줄이는 계산이에요. 무엇으로 묶을지는 GROUP BY에, 묶음마다 할 계산은 COUNT·SUM 같은 함수로 적어요.', '`GROUP BY` 컬럼으로 행을 묶고, 묶음마다 `COUNT()`·`SUM()`·`AVG()`·`MAX()`·`MIN()`을 계산한다. `COUNT(*)`와 `COUNT(컬럼)`은 `NULL`을 세는지가 다르고, 빈 묶음에서 `COUNT`만 0이고 나머지는 `NULL`이다.', '목록에 붙는 숫자를 어디서 만들지가 설계 질문이다. `GROUP BY` 한 번은 N+1 호출을 없애지만 조인 모양에 따라 숫자가 조용히 틀어지고, 미리 저장한 개수 컬럼은 읽기는 빠른 대신 쓰기마다 갱신과 잠금 경합을 부른다.',
  '## 핵심
 - `GROUP BY`에 적은 컬럼 값이 같은 행끼리 한 묶음이 되고, 집계 함수는 묶음마다 값 하나를 낸다. `GROUP BY`가 없으면 거른 행 전체가 한 묶음이다.
 - `COUNT(*)`는 행 수, `COUNT(컬럼)`은 그 컬럼이 `NULL`이 아닌 행 수, `COUNT(DISTINCT 컬럼)`은 서로 다른 값의 수를 센다. `SUM`·`AVG`·`MAX`·`MIN`도 `NULL`은 빼고 계산한다.
@@ -9959,7 +10027,7 @@ EXPLAIN ANALYZE SELECT id, title FROM analyses WHERE user_id = 1 ORDER BY create
 - 자식 테이블 두 개를 한 번에 조인하면 행이 곱해져 개수와 합계가 부푼다.
 - 기본 설정(`ONLY_FULL_GROUP_BY`)에서는 묶음마다 값이 하나로 정해지지 않는 컬럼을 `SELECT`에 두면 오류다.
 - `GROUP_CONCAT()` 결과는 `group_concat_max_len`(기본 1024바이트)에서 잘린다.',
- '학급 명단이 한 사람씩 한 줄로 적혀 있다고 해 볼게요. "1반은 몇 명이지?", "2반 평균 점수는?"을 알고 싶으면 같은 반끼리 모은 다음, 모은 묶음마다 세거나 평균을 내면 돼요. 모으는 일이 `GROUP BY`, 묶음마다 하는 계산이 집계 함수예요.
+ '가계부에 쓴 돈이 한 건씩 한 줄로 적혀 있다고 해 볼게요. "이번 달 식비로 몇 번 썼지?", "교통비는 모두 얼마지?"를 알고 싶으면 같은 항목끼리 모은 다음, 모은 묶음마다 세거나 더하면 돼요. 모으는 일이 `GROUP BY`, 묶음마다 하는 계산이 집계 함수예요.
 
 바이브노트로 바꿔 보면 "사용자마다 퀴즈를 몇 번 풀었나", "사용자마다 남은 복습이 몇 개인가"를 구할 때 써요. 사용자 수만큼 쿼리를 따로 보내지 않고 쿼리 한 번으로 전부 구할 수 있어요.
 
@@ -10639,8 +10707,8 @@ WHERE t.wishes >= 2;
  '트랜잭션은 SQL 여러 개를 "전부 반영하거나 전부 취소하는" 한 단위로 묶는 방법이다. START TRANSACTION으로 열고, 모두 성공하면 COMMIT으로 확정하고, 중간에 문제가 생기면 ROLLBACK으로 처음 상태로 되돌린다.',
  '여러 작업을 "전부 하거나, 하나도 안 하거나"로 묶는 상자예요. 상자 안에서 작업하다가 다 잘 되면 COMMIT으로 확정하고, 하나라도 틀어지면 ROLLBACK으로 상자 안의 작업을 모두 없던 일로 만들어요.', '`START TRANSACTION`으로 자동 확정을 멈추고, 이어지는 `INSERT`·`UPDATE`를 `COMMIT`으로 한꺼번에 확정하거나 `ROLLBACK`으로 모두 취소한다. 일부만 되돌리려면 `SAVEPOINT`를 쓰고, 스키마 변경 문장은 묵시적으로 커밋하므로 묶음 밖에서 실행한다.', '트랜잭션 경계를 넓게 잡으면 원자성의 범위는 커지지만 잠금을 쥐는 시간도 길어진다. 경계는 "함께 성공하거나 함께 실패해야 하는 최소 범위"로 잡고, 묵시적 커밋 문장과 외부 호출이 그 안에 섞이지 않게 하는 것이 설계의 핵심이다.',
  '## 핵심
-- MySQL 연결은 처음에 autocommit이 켜져 있어, 문장 하나가 성공하는 즉시 확정된다. 확정된 변경은 `ROLLBACK`으로 되돌릴 수 없다.
-- `START TRANSACTION`(또는 `BEGIN`)을 실행하면 그 트랜잭션이 끝날 때까지 자동 확정이 멈춘다. 끝나면 autocommit은 원래 상태로 돌아간다.
+- 아무 설정 없이 연결하면 autocommit이 켜진 상태라, 퀴즈 응시 행을 넣는 `INSERT` 하나도 성공하자마자 확정된다. 이미 확정된 것은 뒤에서 `ROLLBACK`을 불러도 돌아오지 않는다.
+- 여러 문장을 한 묶음으로 다루려면 먼저 `START TRANSACTION`(같은 뜻의 `BEGIN`)으로 묶음을 연다. 열린 동안에는 문장마다 확정하지 않고, `COMMIT`이나 `ROLLBACK`으로 묶음을 닫으면 그 연결은 다시 이전의 autocommit 설정대로 움직인다.
 - `COMMIT`은 묶음 안의 변경을 영구히 남기고 다른 연결에도 보이게 한다. `ROLLBACK`은 묶음 안의 변경을 모두 버린다.
 - `SAVEPOINT 이름`으로 묶음 중간에 표시를 남기면, `ROLLBACK TO SAVEPOINT 이름`으로 그 뒤의 변경만 되돌릴 수 있다.
 - 스프링에서는 `@Transactional` 메서드가 이 경계가 된다. 메서드가 정상으로 끝나면 커밋, 런타임 예외로 끝나면 롤백한다.
@@ -10688,7 +10756,7 @@ WHERE t.wishes >= 2;
 - `SET autocommit = 0`: 세션 전체를 묶음 모드로 바꾼다. 커밋을 잊으면 잠금과 언두 기록이 계속 쌓이므로, 애플리케이션에서는 명시적 경계가 더 안전하다.
 
 ## 실제로 생길 위험
-- 실패한 문장의 잠금은 그 문장이 취소된 뒤에도 트랜잭션이 끝날 때까지 남는다. 예외를 잡고 롤백 없이 연결을 오래 붙잡으면 다른 요청이 그 잠금에 막힌다.
+- 답안 `INSERT`가 중복 키 오류로 취소돼도, 그 문장이 실행 중에 건 행 잠금은 묶음을 닫을 때까지 풀리지 않는다. 서비스가 예외를 삼키고 롤백 없이 연결을 오래 쥐고 있으면 같은 행을 노리는 다른 요청이 그 잠금 앞에서 기다린다.
 - 오래 열린 트랜잭션은 InnoDB가 옛 버전 행을 지우지 못하게 만들어 언두 기록이 불어나고, 다른 조회도 느려질 수 있다.',
  'CREATE TABLE quiz_attempts (
   id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL,
@@ -10882,7 +10950,7 @@ DB 계정도 같아요. 바이브노트 서버가 평소 하는 일은 데이터
 - 마이그레이션을 배포 파이프라인에서만 실행: 앱 계정은 스키마 권한이 아예 없어지므로, 앱이 뚫려도 테이블을 지울 수 없다. 대신 배포 단계가 하나 늘어난다.
 
 ## 실제로 생길 위험
-- DB 단위 부여에서 DB 이름의 `_`·`%`는 와일드카드로 해석된다. `vibenote_dev.*`에 준 권한이 `vibenoteXdev` 같은 이름에도 맞을 수 있으므로 `vibenote\\_dev`처럼 이스케이프한다. 바이브노트의 시드 예제 검사도 `seed\\_check\\_%` 패턴으로 검사용 스키마에만 권한을 준다.
+- DB 단위 부여에서 DB 이름의 `_`·`%`는 와일드카드로 해석된다. `vibenote_dev.*`에 준 권한이 `vibenoteXdev` 같은 이름에도 맞을 수 있으므로 `vibenote\\_dev`처럼 이스케이프한다. 바이브노트의 시드 예제 검사도 `seed\\_check\\_%` 패턴으로 검사용 스키마에만 권한을 준다. 다만 MySQL 8.4는 DB 단위 부여의 와일드카드 해석 자체를 사용 중단 예정으로 두었으므로, 새로 짜는 권한은 정확한 DB 이름으로 주는 편이 오래간다.
 - 테이블을 지우고 같은 이름으로 다시 만들면 남아 있던 옛 권한이 그대로 적용된다. 정리할 때 권한도 `REVOKE`로 함께 정리한다.',
  '-- 관리 계정으로 한 번 실행한다 (비밀번호 자리는 배포 비밀값으로 채운다)
 CREATE ROLE ''vibenote_rw'', ''vibenote_ddl'', ''vibenote_stats'';
@@ -11074,7 +11142,7 @@ try {
 - 평범한 객체 + 모듈 함수: 상태가 단순한 데이터라면 클래스 없이 객체와 그것을 받는 함수로도 충분하고, JSON으로 주고받을 때 변환이 필요 없다.
 
 ## 위험
-`constructor`에서 객체를 `return`하면 그 객체가 `new`의 결과가 되어 `this`에 채운 필드가 버려진다. `constructor`에는 반환문을 두지 않기를 권한다.',
+AI가 만든 코드에서 `constructor` 끝에 `return { ... }`가 보이면 의심한다. 객체를 돌려주는 순간 `new`는 그 객체를 내놓으므로, 그때까지 `this`에 채운 필드와 프로토타입 메서드가 모두 사라진 엉뚱한 결과가 나온다. 다른 모양의 객체가 필요하면 `static` 팩토리 메서드(예제의 `fromApi`)로 만든다.',
  'class QuizSession {
   static MAX_QUESTIONS = 3; // 클래스 자신에 붙는 값
   #answers = []; // 비공개 필드: 클래스 밖에서 접근 불가
@@ -11179,7 +11247,7 @@ try {
 4. `closureQuiz.answer(true)`를 부르면 1번 환경의 `correct`·`total`이 바뀌고, 다른 세션의 환경은 그대로다.
 
 ## 주의
-- `for (var n ...)` 안에서 만든 함수들은 함수 스코프의 `n` 하나를 공유해 예제처럼 모두 `카드 4`를 돌려준다. `let`으로 바꾸거나 `forEach` 콜백 매개변수를 쓴다.
+- `for (var n ...)` 안에서 만든 함수들은 그 반복문을 감싼 함수(최상위라면 모듈) 전체에 하나뿐인 `n`을 공유해 예제처럼 모두 `카드 4`를 돌려준다. `let`으로 바꾸거나 `forEach` 콜백 매개변수를 쓴다.
 - 이벤트 리스너나 타이머 콜백이 큰 응답 객체를 잡고 있으면 리스너를 지우거나 타이머를 멈출 때까지 그 객체가 남는다.', '## 설계 판단
 JavaScript는 스코프를 코드 위치로 정적으로 정하고, 함수 값이 그 환경 참조를 함께 갖게 했다. 접근 제어 문법이 없던 시기에는 이 성질 하나로 즉시 실행 함수 기반 모듈 패턴이 만들어졌고, 지금도 상태와 그 상태를 다루는 함수를 돌려주는 공장 함수 구조의 바탕이 된다.
 
@@ -11295,7 +11363,7 @@ console.log(viaLet.map((f) => f())); // [ ''카드 1'', ''카드 2'', ''카드 3
 ## 다른 선택지
 - 점 표기 그대로 쓰기: 값 하나를 한 번만 쓸 때는 `response.status`가 더 짧고 경로가 바로 보인다.
 - `Object.assign({}, a, b)`: 전개 구문과 결과는 비슷하지만, 첫 인자 객체를 직접 바꾸는 방식이라 대상 객체를 실수로 넘기면 원본이 바뀐다.',
- '// /api/reviews/today 응답이라고 가정한 객체
+ '// 오늘의 복습 화면이 받는 응답이라고 가정한 객체
 const response = {
   data: {
     member: { id: 12, nickname: ''해나'' },
@@ -11328,10 +11396,10 @@ console.log(goal, limit); // 3 null
 
 // 매개변수 구조 분해 + = {} 덕분에 인자 없이도 부를 수 있다
 function buildReviewQuery({ page = 1, size = 10, level = ''all'' } = {}) {
-  return `/api/reviews?page=${page}&size=${size}&level=${level}`;
+  return `/api/review-plans?page=${page}&size=${size}&level=${level}`;
 }
-console.log(buildReviewQuery()); // /api/reviews?page=1&size=10&level=all
-console.log(buildReviewQuery({ level: ''junior'' })); // /api/reviews?page=1&size=10&level=junior
+console.log(buildReviewQuery()); // /api/review-plans?page=1&size=10&level=all
+console.log(buildReviewQuery({ level: ''junior'' })); // /api/review-plans?page=1&size=10&level=junior
 
 // 전개 구문: 펼쳐서 새 객체·배열을 만든다 (원본은 그대로)
 const settings = { level: ''beginner'', dailyGoal: 5 };
@@ -11575,8 +11643,8 @@ loadReviewCount(async () => ({ items: ["클로저", "이벤트 루프"] })).then
 
 ## 주의
 - `import`·`export` 선언은 파일 최상위에만 쓸 수 있다. 조건에 따라 불러와야 하면 `import()`를 쓴다.
-- 브라우저에서 모듈을 직접 쓰려면 `<script type="module">`로 넣고, HTML 파일을 `file://`로 열지 말고 로컬 웹 서버로 띄워야 한다(그렇지 않으면 CORS 오류로 막힌다).
-- 브라우저 네이티브 모듈은 경로에 확장자까지 정확히 적어야 한다.',
+- 빌드 도구 없이 브라우저에서 모듈을 직접 쓰려면 `<script type="module">`로 넣는다. 이때 HTML을 더블클릭해 `file://` 주소로 열면 크롬 같은 브라우저는 모듈 요청을 출처가 다른 요청으로 보고 CORS 오류로 막으므로, 간단한 로컬 웹 서버로 띄워서 연다.
+- 브라우저는 `from` 뒤의 경로를 URL로 그대로 요청한다. 그래서 `./concepts`처럼 확장자를 빼거나 `vue`처럼 패키지 이름만 쓰면 파일을 찾지 못한다. 바이브노트 FE에서 확장자 없이 써도 되는 것은 Vite가 빌드하면서 경로를 풀어 주기 때문이다.',
  '바이브노트 프론트엔드에 개념 카드를 불러오는 코드가 있다고 해 볼게요. 서버 주소를 만드는 함수, 카드를 받아 오는 함수, 몇 번 요청했는지 세는 변수가 한 파일에 모여 있어요. 이 파일에서 다른 파일이 써도 되는 것에만 `export`를 붙여요. 나머지는 파일 안에서만 쓰는 살림살이예요.
 
 예제의 `requestCount` 변수는 `export`가 없어서 다른 파일이 직접 읽거나 바꿀 수 없어요. 대신 이 파일이 공개한 `getRequestCount()` 함수를 통해서만 값을 볼 수 있어요. 그래서 다른 파일에 같은 이름의 변수가 있어도 서로 부딪히지 않아요.
@@ -11620,6 +11688,7 @@ Vue 컴포넌트나 Pinia 스토어 파일을 열면 맨 위에 `import` 줄이 
 - 모듈 최상위 변수는 앱 전체가 공유한다. 예제의 `requestCount`는 어떤 화면에서 불러도 같은 카운터를 올린다. 사용자별·요청별로 달라야 할 상태를 모듈 최상위에 두면 섞일 수 있다.
 - 두 모듈이 서로를 가져오는 순환 의존에서는 한쪽 모듈이 아직 실행되지 않은 상태에서 그 이름을 읽어 ReferenceError가 날 수 있다. 공통 부분을 세 번째 모듈로 빼면 순환을 끊을 수 있다.',
  '// src/api/concepts.js : 개념 카드 API를 모은 모듈
+// (설명용으로 fetch로 줄인 모습. 실제 바이브노트 파일은 axios 공통 클라이언트를 쓴다)
 const BASE = "/api/concepts";
 let requestCount = 0; // export하지 않아 이 파일 밖에서 보이지 않는다
 
@@ -11704,7 +11773,7 @@ export async function openQuiz(cardId) {
 마이크로태스크 큐는 "이 작업의 후속 처리"와 "다른 이벤트"를 구분하려고 태스크 큐와 따로 둔다. Promise 콜백이 항상 현재 태스크 직후에 실행되므로, 비동기 결과를 받아 상태를 고치는 동안 클릭이나 타이머가 끼어들어 중간 상태를 보는 일이 없다.
 
 ## 대가
-브라우저는 태스크 사이에서 화면을 다시 그린다. 마이크로태스크 큐를 비우는 동안에는 그릴 기회가 없으므로, 예제에서 마이크로태스크 체인이 길어질수록 "다음 문제" 화면은 늦게 나타난다. 같은 이유로 무거운 계산을 `await`나 `then`으로 잘게 나눠도 화면이 멈추는 문제는 풀리지 않는다.
+브라우저가 화면을 다시 그릴 수 있는 때는 태스크 하나와 그 뒤의 마이크로태스크가 모두 끝난 사이뿐이다. 마이크로태스크 큐를 비우는 동안에는 그릴 기회가 없으므로, 예제에서 마이크로태스크 체인이 길어질수록 "다음 문제" 화면은 늦게 나타난다. 같은 이유로 무거운 계산을 `await`나 `then`으로 잘게 나눠도 화면이 멈추는 문제는 풀리지 않는다.
 
 ## 다른 선택지
 - `setTimeout`으로 다음 태스크에 넘기기: 사이에 입력 처리와 화면 갱신이 들어갈 수 있다. 긴 작업을 여러 조각으로 나눌 때 쓴다.
@@ -11788,7 +11857,7 @@ log("3 제출 처리 끝");
 2. 대체자 함수가 있으면 그 결과를 넘긴다. 맨 처음 호출은 키가 빈 문자열이고 값이 전체 객체다.
 3. 결과가 직렬화할 수 없는 값이면 객체 속성은 빼고 배열 칸은 `null`로 쓴다.
 
-`JSON.parse(text, 복원자)`는 반대로 텍스트 전체를 먼저 값으로 만든 다음, 가장 안쪽 속성부터 바깥쪽으로 복원자를 부르고 마지막에 빈 키와 최상위 값으로 한 번 더 부른다. 복원자가 받는 숫자는 이미 JavaScript 숫자로 바뀐 값이라 그 단계에서는 잃은 정밀도를 되찾을 수 없다.
+`JSON.parse(text, 복원자)`는 반대로 텍스트 전체를 먼저 값으로 만든 다음, 가장 안쪽 속성부터 바깥쪽으로 복원자를 부르고 마지막에 빈 키와 최상위 값으로 한 번 더 부른다. 그래서 `9007199254740993` 같은 큰 정수는 복원자에 닿기 전에 이미 가까운 다른 숫자로 바뀌어 있다. 큰 정수를 지키는 가장 확실한 방법은 서버가 그 필드를 문자열로 보내게 하는 것이다.
 
 ## 주의
 - 서버가 오류 페이지(HTML)를 돌려주면 그 텍스트를 파싱하다 `SyntaxError`가 난다. 외부에서 온 텍스트를 파싱할 때는 `try...catch`로 감싸고 실패했을 때의 기본값을 정해 두기를 권한다.
@@ -11804,8 +11873,8 @@ JSON은 JavaScript 리터럴 문법에서 출발했지만 타입과 문법을 �
 - 깊은 복사가 목적이면 `JSON.parse(JSON.stringify(x))` 대신 `structuredClone(x)`를 쓰면 `Date`·`Map`·`Set`을 유지한다.
 - 사람이 손으로 고치는 설정 파일처럼 주석이 필요한 곳은 JSON이 아닌 다른 형식을 고르는 편이 낫다.',
  '// 1) 회원가입 요청: 배열 대체자로 보낼 필드만 남긴다
-const form = { email: "a@vibe.dev", password: "pw1234!", nickname: "러너" };
-console.log(JSON.stringify(form, ["email", "nickname"])); // {"email":"a@vibe.dev","nickname":"러너"}
+const form = { email: "a@example.com", password: "pw1234!", nickname: "러너" };
+console.log(JSON.stringify(form, ["email", "nickname"])); // {"email":"a@example.com","nickname":"러너"}
 
 // 2) 빠지거나 바뀌는 값
 const draft = { title: "클로저", memo: undefined, onSave() {}, score: NaN, tags: ["js", undefined] };
@@ -11900,15 +11969,15 @@ try {
 ## 주의
 - `map[키] = 값`처럼 대괄호로 넣으면 `Map` 항목이 아니라 객체 속성이 생긴다. `get`으로 꺼낼 수 없으니 항상 `set`을 쓴다.
 - `size`는 메서드가 아니라 속성이다. `map.size()`처럼 부르면 `TypeError`가 난다.', '## 설계 의도
-객체를 사전으로 쓰면 키가 문자열로 강제되고, 프로토타입에서 물려받은 이름과 충돌할 수 있으며, 개수를 세려면 키 목록을 다시 만들어야 했다. 배열을 집합으로 쓰면 값으로 지울 때 위치를 찾아야 했다. `Map`·`Set`은 이 역할을 전용 타입으로 떼어 내 키 비교 규칙을 하나로 정하고 삽입 순서를 보장했다.
+예전 코드는 "id로 찾기"를 `{}`로, "중복 없는 목록"을 배열로 흉내 냈다. 그러면 개념 번호가 몰래 문자열이 되고, `"constructor"` 같은 이름이 물려받은 속성과 부딪히고, 목록에서 하나를 지울 때마다 위치부터 찾아야 했다. `Map`·`Set`은 "찾기용 모음"이라는 역할만 맡는 타입이라, 키를 넣은 그대로 비교하고, 개수를 바로 알려 주고, 넣은 순서대로 돌려준다.
 
 ## 대가
 - 경계 변환: JSON·`localStorage`·API 본문은 객체·배열만 다루므로 저장·전송할 때마다 변환 코드가 붙는다.
 - 키가 미리 정해진 레코드(회원 정보처럼 필드 이름이 고정된 데이터)는 객체가 더 읽기 쉽고 구조 분해와도 잘 맞는다. 항목을 자주 넣고 빼는 사전, 실행 중에 생기는 키에 `Map`을 쓰는 편이 좋다.
 
 ## 다른 선택지
-- `WeakMap`·`WeakSet`: 키(또는 값)로 객체나 등록되지 않은 심볼만 받고, 그 객체가 다른 곳에서 쓰이지 않으면 가비지 컬렉션을 막지 않는다. 그 대신 순회와 `size`가 없다. 객체에 덧붙이는 캐시처럼 원래 객체의 수명을 따라가야 하는 데이터에 쓴다.
-- 클래스 비공개 필드: 객체마다 숨긴 값을 두려고 `WeakMap`을 쓰던 패턴은 `#` 필드로 바꿀 수 있다.',
+- `WeakMap`·`WeakSet`: 화면 요소나 응답 객체처럼 언젠가 버려질 객체에 계산 결과를 붙여 둘 때 쓴다. 키로는 객체(또는 `Symbol.for`로 등록하지 않은 심볼)만 받으며, 그 객체를 아무도 쓰지 않게 되면 붙여 둔 값도 함께 치워질 수 있다. 언제 치워질지 모르므로 순회도 `size`도 없다.
+- 클래스 `#` 필드: 인스턴스마다 숨긴 값을 두는 것이 목적이라면 `WeakMap`보다 `#` 필드가 읽기 쉽다.',
  '// 퀴즈 결과에서 개념별 오답 수 세기
 const results = [
   { conceptId: 12, correct: false },
@@ -11986,7 +12055,7 @@ console.log(new Set([NaN, NaN, 0, -0]).size); // 2',
 - `a?.b`는 의미상 "`a`가 `null`이나 `undefined`면 `undefined`, 아니면 `a.b`"와 같다. 왼쪽 식은 한 번만 평가된다.
 - 건너뛰기는 이어진 체인 끝까지 적용된다. `analysis?.project.owner`에서 `analysis`가 `null`이면 뒤의 `.owner`도 읽지 않는다. 반대로 `analysis`는 있는데 `project`가 비면 `.owner`에서 TypeError가 나므로 비어 있을 수 있는 칸마다 `?.`를 붙인다.
 - 선택 콜백은 `if (onGraded) onGraded(isRight)` 대신 `onGraded?.(isRight)`로 쓸 수 있다. 예제의 `submitAnswer`는 콜백 없이 불러도 오류가 없다.
-- 선언하지 않은 변수 이름 앞에는 쓸 수 없다. 선언되어 있고 값이 `undefined`인 변수에만 쓴다.
+- `?.`가 지켜 주는 것은 값이 비어 있는 경우뿐이다. `let`·`const` 등으로 선언조차 하지 않은 이름에 `notDeclared?.x`를 쓰면 이름을 찾는 단계에서 ReferenceError가 난다.
 
 ## 순서
 `analysis?.concepts?.[0]?.name ?? ''추출된 개념 없음''`은 이렇게 계산된다.
@@ -11995,7 +12064,7 @@ console.log(new Set([NaN, NaN, 0, -0]).size); // 2',
 3. `[0]`, `.name`을 차례로 같은 방식으로 읽는다. 빈 배열이면 `[0]`이 `undefined`라 `.name`에서 멈춘다.
 4. `??`가 결과를 받아 `null`·`undefined`면 오른쪽 기본값을 쓴다.
 
-왼쪽 검사 직후에 멈추므로 예제의 `none?.[lookups++]`는 `lookups`를 늘리지 않는다.
+왼쪽 검사 직후에 멈추므로 예제의 `noQuiz?.goTo(nextQuizId())`는 인자인 `nextQuizId()`를 아예 부르지 않는다.
 
 ## 주의
 - `count || 10`은 `0`도 10으로 바꾼다. 개수·점수처럼 0이 의미 있는 값이면 `count ?? 10`을 쓰기를 권한다.
@@ -12039,11 +12108,12 @@ function submitAnswer(answer, { onGraded } = {}) {
 submitAnswer('' 렉시컬 스코프'', { onGraded: (ok) => console.log(''채점:'', ok) }); // 채점: true
 console.log(submitAnswer(undefined)); // false : 콜백이 없어도 오류가 없다
 
-// 왼쪽이 비면 대괄호 안 식도 실행하지 않는다
-let lookups = 0;
-const none = undefined;
-none?.[lookups++];
-console.log(lookups); // 0
+// 왼쪽이 비면 뒤에 이어진 호출의 인자도 계산하지 않는다
+let issued = 0;
+const nextQuizId = () => ++issued;
+const noQuiz = undefined;
+noQuiz?.goTo(nextQuizId());
+console.log(issued); // 0
 
 // 값은 있는데 함수가 아니면 ?.()도 막아 주지 않는다
 const plugin = { init: ''준비됨'' };
@@ -12071,7 +12141,7 @@ console.log(label); // 제목 없음',
 
 ## 주의
 - `new RegExp`에 문자열로 패턴을 주면 문자열 안에서 `\\`가 한 번 소비된다. `\\d`를 쓰려면 `"\\\\d"`처럼 두 번 적는다.
-- 고정된 글자가 들어 있는지만 보면 될 때는 `includes`·`startsWith`·`endsWith`가 더 읽기 쉽고 이스케이프를 신경 쓸 필요도 없다.',
+- `"feat("`로 시작하는지, `"TODO"`가 들어 있는지처럼 정해진 글자만 확인할 때는 정규식을 꺼내지 않는다. `startsWith`·`includes`는 괄호나 점을 그냥 글자로 받으므로 실수할 곳이 없다.',
  '회원가입 화면에서 닉네임은 "한글·영문·숫자로 2~12자"만 허용한다고 해 볼게요. 이 조건을 글로 쓰면 길지만, 정규 표현식으로는 `/^[가-힣A-Za-z0-9]{2,12}$/` 한 줄이에요.
 
 기호를 하나씩 읽어 볼게요.
@@ -12108,7 +12178,7 @@ console.log(label); // 제목 없음',
 ## 주의
 - 리터럴 안에서 `/`를 찾을 때는 `\\/`로 쓴다. 이스케이프하지 않으면 패턴이 거기서 끝난 것으로 읽힌다.
 - `replaceAll`에 정규식을 넘길 때는 `g` 플래그가 있어야 한다. 없으면 `TypeError`가 난다.', '## 설계 의도
-정규식은 언어 안의 작은 언어다. 리터럴은 스크립트를 읽을 때 문법 오류가 드러나고 도구가 패턴을 분석할 수 있다. 생성자는 검색어처럼 실행 중에 정해지는 패턴을 위해 남겨 두었다. 패턴 객체 하나를 여러 문자열 메서드가 공유하는 구조라서, 플래그 하나가 메서드 결과의 모양과 객체 상태를 함께 바꾼다.
+정규식은 언어 안의 작은 언어다. `/.../` 리터럴로 적은 패턴은 코드의 일부라 ESLint 같은 도구가 미리 살펴볼 수 있고 잘못 쓰면 파일을 불러오는 순간 오류가 난다. 반면 `new RegExp`는 문자열을 받아 실행 중에 패턴을 만들므로, 사용자가 입력한 검색어처럼 미리 알 수 없는 패턴에만 쓴다. 패턴 객체 하나를 여러 문자열 메서드가 공유하는 구조라서, 플래그 하나가 메서드 결과의 모양과 객체 상태를 함께 바꾼다.
 
 ## 대가
 - 패턴이 길어질수록 검토와 수정이 어렵다. 그룹에 이름을 붙이고, 한 줄에 모든 규칙을 넣기보다 검사를 여러 단계로 나누면 오류 메시지도 구체적으로 줄 수 있다.
@@ -12220,8 +12290,8 @@ try {
  'const API = ''/api'';
 
 // 경로 조립: 완성될 모양이 그대로 보인다
-const conceptUrl = (memberId, conceptId) => `${API}/members/${memberId}/concepts/${conceptId}`;
-console.log(conceptUrl(12, 7)); // /api/members/12/concepts/7
+const fileUrl = (analysisId, fileId) => `${API}/analyses/${analysisId}/files/${fileId}`;
+console.log(fileUrl(12, 7)); // /api/analyses/12/files/7
 
 // ${} 안에는 식이 들어간다: 계산, 함수 호출, 삼항 연산자
 const solved = 7;
@@ -12286,7 +12356,7 @@ console.log(new RegExp(pattern).exec(''10문제 중 7문제'').slice(1)); // [ '
 - `onDone || () => {}`는 문법 오류다. `onDone || (() => {})`처럼 화살표 함수 전체를 괄호로 묶는다.',
  '함수를 부를 때 앞에 붙는 이름을 이름표라고 생각해 보세요. `progress.advance(30)`이라고 부르면 이름표가 `progress`라서, 일반 함수 안의 `this`는 `progress`가 돼요. 이름표 없이 `advance(30)`처럼 함수만 떼어 부르면 `this`가 비어 버려요.
 
-화살표 함수는 이름표를 아예 보지 않아요. 자기를 감싼 바깥 함수가 받은 `this`를 그대로 가져다 써요. 그래서 예제의 `finishLater`처럼 메서드 안에서 타이머에 화살표 함수를 넘기면, 나중에 타이머가 부를 때도 `this`가 여전히 `progress`예요. 같은 자리에 일반 함수를 넘기면 타이머가 이름표 없이 부르니 `progress`를 잃어요.
+화살표 함수는 이름표를 아예 보지 않아요. 자기를 감싼 바깥 함수가 받은 `this`를 그대로 가져다 써요. 그래서 예제의 `labelSteps`처럼 메서드 안에서 `map`에 화살표 함수를 넘기면, `map`이 그 함수를 부를 때도 `this`가 여전히 `progress`예요. 같은 자리에 일반 함수를 넘기면 `map`이 이름표 없이 부르니 `progress`를 잃어요.
 
 ## 용어
 - `this`: 함수 안에서 "지금 이 함수를 부른 대상"을 가리키는 특별한 이름
@@ -12303,12 +12373,12 @@ console.log(new RegExp(pattern).exec(''10문제 중 7문제'').slice(1)); // [ '
 - 화살표 함수에는 `prototype` 속성이 없다. `async (id) => { ... }`처럼 비동기 함수로는 만들 수 있다.
 
 ## 순서
-예제의 `progress.finishLater()`에서 `this`는 이렇게 이어진다.
-1. 점 앞 객체와 함께 불렀으므로 `finishLater` 안의 `this`는 `progress`다.
-2. `setTimeout`에 넘기는 화살표 함수가 이 자리에서 만들어지며 1번의 `this`를 바깥 값으로 잡는다.
-3. 지금 실행 중인 코드가 모두 끝난 뒤 타이머가 콜백을 부른다. 화살표 함수는 부르는 방식을 보지 않으므로 `this.percent = 100`이 `progress`를 바꾼다.
+예제의 `progress.labelSteps([''파일 읽기'', ''개념 추출''])`에서 `this`는 이렇게 이어진다.
+1. 점 앞 객체와 함께 불렀으므로 `labelSteps` 안의 `this`는 `progress`다.
+2. `map`에 넘기는 화살표 함수가 이 자리에서 만들어지며 1번의 `this`를 바깥 값으로 잡는다.
+3. `map`이 요소마다 콜백을 부른다. 화살표 함수는 부르는 방식을 보지 않으므로 `this.label`이 `''분석''`이다.
 
-`finishLaterBroken`은 2번에서 일반 함수를 넘겨, 3번에서 타이머가 정한 `this`를 받는다. 그래서 `progress`가 아니다.
+`labelStepsBroken`은 2번에서 일반 함수를 넘겨, 3번에서 `map`이 정한 `this`를 받는다. `map`에 둘째 인자를 주지 않았고 모듈은 엄격 모드라 그 값은 `undefined`다. 타이머(`setTimeout`)나 이벤트 처리기에 넘기는 콜백도 같은 이유로 화살표 함수를 쓴다.
 
 ## 주의
 - 클래스 메서드를 `const { reset } = timer`처럼 떼어 부르면 클래스 본문이 엄격 모드라 `this`가 `undefined`가 되어 TypeError가 난다. `reset.call(timer)`나 `bind`로 대상을 정해 준다.
@@ -12316,7 +12386,7 @@ console.log(new RegExp(pattern).exec(''10문제 중 7문제'').slice(1)); // [ '
 `this`를 호출 방식으로 정하면 같은 함수를 여러 객체가 메서드로 나눠 쓸 수 있다. 대신 함수를 값으로 떼어 넘기는 순간 대상이 사라진다. 화살표 함수는 이 둘 중 콜백 쪽에 맞춰, 바인딩을 만들지 않고 바깥 스코프를 읽는 함수로 설계되었다. 그래서 두 함수 모양은 대체재가 아니라 역할이 나뉜 도구로 보는 편이 맞다.
 
 ## 대가
-- 클래스 필드 화살표 함수(`tick = () => {}`)는 떼어 넘겨도 `this`가 인스턴스에 묶이지만, 프로토타입이 아니라 인스턴스마다 새 함수가 생긴다. 인스턴스가 많으면 메모리를, 하위 클래스에서 `super.tick()`으로 부를 수 없다는 점을 함께 따진다.
+- 클래스 필드 화살표 함수(`tick = () => {}`)는 떼어 넘겨도 `this`가 인스턴스에 묶이지만, 프로토타입이 아니라 인스턴스마다 새 함수가 생긴다. 인스턴스가 많으면 메모리가 늘고, 상속에도 어긋난다. 프로토타입에 없으니 하위 클래스에서 `super.tick()`을 부르면 TypeError가 나고, 하위 클래스가 같은 이름의 메서드를 정의해도 인스턴스에 붙은 필드에 가려진다.
 - 화살표 함수에는 `prototype`이 없고 생성자로 쓸 수 없으므로, 나중에 `new`로 쓸 가능성이 있는 함수에는 맞지 않는다.
 
 ## 다른 선택지
@@ -12330,24 +12400,21 @@ console.log(new RegExp(pattern).exec(''10문제 중 7문제'').slice(1)); // [ '
     this.percent += step;
     return `${this.label} ${this.percent}%`;
   },
-  // 화살표 콜백은 finishLater의 this를 그대로 쓴다
-  finishLater() {
-    setTimeout(() => {
-      this.percent = 100;
-      console.log(''화살표 콜백:'', this.advance(0)); // 분석 100%
-    }, 0);
+  // 화살표 콜백은 labelSteps의 this를 그대로 쓴다
+  labelSteps(steps) {
+    return steps.map((step) => `${this.label}: ${step}`);
   },
-  // 일반 함수 콜백은 타이머가 정한 this를 받는다
-  finishLaterBroken() {
-    setTimeout(function () {
-      console.log(''일반 함수 콜백:'', this === progress); // false
-    }, 0);
+  // 일반 함수 콜백은 map이 정한 this를 받는다 (모듈은 엄격 모드라 undefined)
+  labelStepsBroken(steps) {
+    return steps.map(function (step) {
+      return this === undefined ? `this 없음: ${step}` : step;
+    });
   },
 };
 
 console.log(progress.advance(30)); // 분석 30%
-progress.finishLater();
-progress.finishLaterBroken();
+console.log(progress.labelSteps([''파일 읽기'', ''개념 추출''])); // [ ''분석: 파일 읽기'', ''분석: 개념 추출'' ]
+console.log(progress.labelStepsBroken([''파일 읽기''])); // [ ''this 없음: 파일 읽기'' ]
 
 // 화살표 함수의 this는 call로 바뀌지 않는다
 function makeLabeler() {
@@ -12380,8 +12447,7 @@ reset.call(timer);
 console.log(timer.remaining); // 3
 
 const Arrow = () => {};
-try { new Arrow(); } catch (e) { console.log(e.constructor.name); } // TypeError : 생성자가 아니다
-// 타이머 콜백 두 줄은 위의 출력이 모두 끝난 뒤에 나온다',
+try { new Arrow(); } catch (e) { console.log(e.constructor.name); } // TypeError : 생성자가 아니다',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Functions/Arrow_functions'),
 
 -- data/seed/concepts/javascript/web-storage.md
@@ -12396,13 +12462,13 @@ try { new Arrow(); } catch (e) { console.log(e.constructor.name); } // TypeError
 
 ## 주의
 - 저장소 객체가 있어도 쓰기가 막혔거나 용량이 찼을 수 있다. `setItem`은 예외를 던질 수 있으므로 `try`로 감싸 두기를 권한다.
-- 같은 출처에서 실행되는 스크립트라면 누구든 읽을 수 있다. 로그인 토큰처럼 새면 곤란한 값은 두지 않는 편이 안전하다.',
+- 같은 출처에서 실행되는 스크립트라면 누구든 읽을 수 있다. 로그인 토큰처럼 새면 곤란한 값은 두지 않는 편이 안전하다. 바이브노트도 Access 토큰은 메모리에만, Refresh 토큰은 `HttpOnly` 쿠키에 두고, `localStorage`에는 옆 메뉴 접힘 상태 같은 화면 상태를 둔다.',
  '바이브노트에서 설명 수준을 "주니어"로 바꿔 놓았는데, 다음 날 다시 들어오니 "입문"으로 돌아가 있으면 불편하겠죠? 이럴 때 브라우저 서랍에 "level: junior"라고 적어 두면, 다음에 들어왔을 때 서랍을 열어 보고 바로 주니어 설명을 보여 줄 수 있어요.
 
 서랍은 두 종류예요. 오래 기억해야 하는 설정은 `localStorage`에, 퀴즈를 풀다가 잠깐 적어 둔 답처럼 탭을 닫으면 버려도 되는 것은 `sessionStorage`에 넣어요. 다만 서랍에는 글자만 들어가서, 여러 값을 묶은 객체는 글자로 바꿔서 넣어야 해요.
 
 ## 용어
-- **출처(origin)**: 사이트를 구분하는 주소 단위예요. `https`인지, 어떤 도메인인지, 몇 번 포트인지가 모두 같아야 같은 출처예요.
+- **출처**: 사이트를 구분하는 주소 단위예요. `https`인지, 어떤 도메인인지, 몇 번 포트인지가 모두 같아야 같은 출처예요.
 - **키·값**: 이름표(키)와 내용(값)의 쌍이에요. 둘 다 글자로 저장돼요.
 - **JSON**: 객체를 글자로 적는 형식이에요. 저장할 때 글자로 바꾸고, 꺼낼 때 다시 객체로 바꿔요.
 - **토큰**: 로그인했다는 증표로 쓰는 값이에요. 남에게 보이면 안 돼요.', '## 순서
@@ -15245,81 +15311,91 @@ function Panel({ title, children, isActive, onShow }) {
 
 -- data/seed/concepts/react/list-key.md
 ('React 리스트 렌더링과 key', 'react', 'BEGINNER',
- 'React는 배열을 `map()`으로 JSX 요소 배열로 바꿔 목록을 그린다. 각 요소에는 형제 사이에서 고유하고 바뀌지 않는 `key`를 붙여야 React가 추가·삭제·정렬을 정확히 반영한다.',
- '목록을 그릴 때 항목마다 붙이는 이름표가 key예요. 이름표가 있어야 React가 항목이 추가되거나 순서가 바뀌어도 누가 누구인지 헷갈리지 않아요.', '배열을 `filter()`로 거르고 `map()`으로 JSX 배열을 만든다. `map()` 안의 요소에 데이터에서 온 안정적인 `key`를 주며, `key`는 컴포넌트 props로 전달되지 않는다.', 'key는 렌더링 사이에 배열 항목과 컴포넌트를 짝짓는 힌트다. 데이터에 포함된 안정적 id를 요구하는 대신, 재정렬·삽입·삭제에서도 상태와 DOM이 올바른 항목에 남는다.',
+ 'React에서 배열을 `map()`으로 요소 목록으로 바꿀 때 각 요소에 붙이는 `key`는 "이 항목이 지난번 화면의 어느 항목인가"를 알려 주는 신분증이다. 같은 목록 안에서 겹치지 않고, 다시 그려도 바뀌지 않는 값이어야 한다.',
+ '목록을 화면에 그릴 때 항목마다 붙이는 이름표가 key예요. 이름표가 있어야 항목이 새로 들어오거나 순서가 바뀌어도 React가 누가 누구인지 헷갈리지 않아요.', '배열을 `filter()`로 거르고 `map()`으로 요소를 만든 뒤, `map()` 바로 안의 요소에 DB id처럼 데이터에서 온 key를 준다. key는 React만 읽는 값이라 자식 컴포넌트가 id를 쓰려면 다른 prop으로 따로 넘긴다.', 'key는 렌더링 사이에 항목의 정체성을 정하는 값이다. 위치 대신 데이터의 id로 짝을 지으면 삽입·삭제·재정렬을 "이동"으로 처리할 수 있고, key를 일부러 바꿔 컴포넌트 상태를 초기화하는 데도 쓸 수 있다.',
  '## 핵심
-- `items.map(item => <li key={item.id}>{item.name}</li>)`처럼 `map()` 바로 안의 JSX 요소에 `key`를 준다.
-- 일부만 보여 주려면 `filter()`로 먼저 걸러 새 배열을 만들고 그 결과를 `map()`한다.
-- key는 문자열이나 숫자이고, 형제 사이에서만 고유하면 된다. 다른 배열에서는 같은 key를 다시 써도 된다.
-- DB에서 온 데이터는 DB id를, 앱에서 만든 데이터는 증가 카운터·`crypto.randomUUID()`로 만들 때 정한 값을 key로 쓴다.
+- React는 화면을 다시 그릴 때 이전 목록과 새 목록을 key로 짝짓는다. key가 같으면 같은 항목으로 보고, 그 항목의 상태(입력 중인 답, 펼침 여부)와 DOM을 그대로 이어 쓴다.
+- 구별은 한 목록 안에서만 되면 된다. 퀴즈 목록과 개념 목록이 둘 다 7을 key로 써도 부딪히지 않는다. 대신 한 항목의 key는 몇 번을 다시 그려도 같은 값이어야 짝짓기가 성립한다.
+- 그런 값은 대개 데이터에 이미 있다. 서버에서 받은 개념 카드·퀴즈 문항은 DB id가 그 역할을 한다. 저장 전 메모처럼 화면에서 새로 생기는 항목은 id가 없으므로, 그 항목을 배열에 넣는 시점에 `crypto.randomUUID()` 같은 값을 한 번 붙여 함께 보관한다.
+- 일부만 보여 줄 때는 `filter()`로 거른 배열을 `map()`한다. 걸러도 key는 원래 id라서 짝이 흐트러지지 않는다.
 
 ## 주의
-- 배열 인덱스를 key로 쓰지 않는다. key를 안 주면 React가 인덱스를 쓰는데, 항목을 끼워 넣거나 지우거나 순서를 바꾸면 항목과 인덱스의 대응이 어긋나 미묘한 버그가 생긴다.
-- `key={Math.random()}`처럼 렌더링 중에 key를 만들지 않는다. 매번 key가 달라져 모든 컴포넌트와 DOM이 새로 만들어지고 목록 안의 입력값도 사라진다.
-- 화살표 함수에 `{`를 쓰면 `return`을 꼭 적는다. `item => { <li>..</li> }`는 아무것도 돌려주지 않는다.',
- '교실 사물함을 떠올려 보세요. 사물함에 "세 번째 칸"이라고만 써 두면, 학생 한 명이 전학 가서 칸을 당기는 순간 남의 물건이 내 칸에 들어와요. 학생 이름표를 붙여 두면 칸이 옮겨져도 물건 주인이 바뀌지 않죠. React 목록의 key가 바로 이 이름표예요.
+- 배열 위치(index)를 key로 쓰면 맨 앞에 항목 하나가 끼는 순간 모든 key가 한 칸씩 밀려, 상태가 엉뚱한 항목에 붙는다. key를 빼먹어도 React는 위치를 쓰므로 결과가 같다.
+- `key={Math.random()}`처럼 그리는 도중에 key를 만들면 매번 새 key라 모든 항목을 버리고 새로 만든다. 느려지고 입력하던 값도 사라진다.
+- `quiz => { <li>...</li> }`처럼 화살표 뒤에 중괄호를 쓰면 함수 본문이 되어 아무것도 돌려주지 않는다. 소괄호로 감싸거나 `return`을 적는다.',
+ '반 단체 사진에 이름을 붙인다고 해 볼게요. "왼쪽에서 세 번째"라고 적어 두면, 다음 날 한 명이 결석하고 다시 찍었을 때 그 자리에 선 다른 친구가 엉뚱한 이름으로 불려요. 사람마다 이름표를 달아 두면 줄이 바뀌어도 누가 누구인지 정확히 알 수 있어요. React 목록의 key가 이 이름표예요.
 
-목록은 데이터 배열을 `map()`으로 돌면서 항목마다 `<li>` 같은 요소를 하나씩 만들어 그려요. 이때 각 요소에 `key`를 붙여요. key를 빠뜨리면 브라우저 콘솔에 아래처럼 시작하는 경고가 떠요. 목록의 항목마다 서로 다른 key를 붙이라는 뜻이에요.
+바이브노트에서 퀴즈 문항 목록을 보여 준다면, 문항 배열을 `map()`으로 하나씩 돌면서 `<li>`를 만들고 각 `<li>`에 문항 번호(id)를 key로 붙여요. key를 빠뜨리면 브라우저 콘솔에 아래처럼 시작하는 경고가 떠요.
 
 ```text
 Each child in a list should have a unique "key" prop.
 ```
 
-Vue의 `v-for`에 `:key`를 붙이던 것과 같은 이유예요.
+Vue에서 `v-for`에 `:key`를 붙이는 것도 같은 이유예요.
 
 ## 용어
-- `map()`: 배열의 각 항목을 다른 값으로 바꾼 새 배열을 만드는 함수예요.
+- **key**: 같은 목록 안에서 항목 하나하나를 구별하는 문자열이나 숫자예요.
+- `map()`: 배열의 항목을 하나씩 다른 값으로 바꿔 새 배열을 만드는 함수예요.
 - `filter()`: 조건에 맞는 항목만 남긴 새 배열을 만드는 함수예요.
-- key: 같은 목록 안에서 항목을 구별하는 고유한 문자열이나 숫자예요.
+- **id**: DB가 행마다 붙여 주는, 겹치지 않는 번호예요.
 
-AI가 만든 코드에서 `key={index}`나 `key={i}`가 보이면 목록이 바뀌는 화면인지 꼭 확인해 보세요.', '## 핵심
-- `map()` 호출 바로 안에 있는 JSX 요소가 key를 받는다. 컴포넌트로 뽑아냈다면 `<Recipe key={r.id} {...r} />`처럼 호출하는 쪽에 key를 두고, 컴포넌트가 돌려주는 루트 요소에 두지 않는다.
-- key는 React가 쓰는 힌트일 뿐 props로 전달되지 않는다. 자식이 id가 필요하면 `<Profile key={id} userId={id} />`처럼 따로 넘긴다.
-- 항목 하나가 여러 DOM 노드를 그려야 하면 `<div>`로 감싸거나 `<Fragment key={...}>`를 쓴다. 짧은 `<>` 문법은 key를 받지 못한다.
+코드에서 `key={index}`나 `key={i}`를 보면, 그 목록에 항목이 추가되거나 순서가 바뀌는 일이 있는지 먼저 확인해 보세요.', '## 순서
+오답 노트에 문항 B·C가 있고, C 입력칸에 답을 쓰다가 새 문항 A가 맨 위에 추가되는 상황을 보자.
+1. key가 index면: 전에는 B=0, C=1이었는데 이제 A=0, B=1, C=2다. React는 key 1번 컴포넌트를 그대로 두므로, C에 쓰던 답이 B 자리에 남는다.
+2. key가 id면: B·C의 key가 그대로라 React는 둘을 한 칸씩 옮기고 A만 새로 만든다. 입력한 답이 C에 그대로 남는다.
 
-## 순서
-- 렌더링마다 React는 이전 key와 새 key를 비교해 같은 key의 항목을 같은 컴포넌트로 본다. 그래서 key는 렌더링 사이에 바뀌면 안 되고, 렌더링 중이 아니라 데이터에 미리 들어 있어야 한다.
-- 데이터를 만들 때 key를 정해 두는 이유가 여기 있다. 렌더링할 때 만들면 매번 다른 key가 되어 짝을 찾지 못한다.
+## 핵심
+- key는 `map()` 바로 안에서 돌려주는 요소에 둔다. 항목을 컴포넌트로 뽑았다면 `<QuizItem key={q.id} quiz={q} />`처럼 부르는 쪽에 두고, `QuizItem` 안의 최상위 `<li>`에 두지 않는다.
+- key는 props로 전달되지 않는다. 자식이 id가 필요하면 `quizId={q.id}`처럼 이름을 따로 붙여 넘긴다.
+- 항목 하나가 `<dt>`와 `<dd>`처럼 요소 여러 개를 그리면 `<Fragment key={term.id}>`로 묶는다. 짧은 `<>` 문법에는 key를 줄 수 없다.
+- 한 화면에서 여러 분석의 개념을 합쳐 보여 주면 같은 개념 id가 두 번 나올 수 있다. 이때는 `analysisId + ''-'' + conceptId`처럼 겹치지 않는 조합을 key로 쓴다.
 
 ## 주의
-- 인덱스 key는 순서가 절대 바뀌지 않는 정적 목록에서만 괜찮다.
-- `Math.random()` key는 느리고 입력값을 잃게 만든다.
-- 같은 배열을 `filter()` 두 번으로 나누면 항목마다 조건을 두 번 확인한다. 조건이 가벼우면 괜찮지만 무거우면 반복문 하나로 합친다.', 'key 설계의 핵심은 "항목의 정체성은 데이터가 가진다"는 것이다. React는 key로 배열 항목과 컴포넌트를 짝지어, 순서가 바뀌거나 중간에 항목이 들어가도 해당 항목의 상태와 DOM을 그대로 옮긴다. 그래서 key는 형제 사이에서 고유하고, 렌더링 사이에 바뀌지 않아야 한다.
+- index key가 괜찮은 경우는 중간 삽입·삭제·재정렬이 일어나지 않는 목록이다. 예: 입문·주니어·시니어 수준 탭 3개.
+- 형제끼리 key가 겹치면 콘솔 경고가 뜨고, 다시 그릴 때 항목이 두 번 나오거나 빠질 수 있다.', '## 설계 관점
+위치로만 비교하는 방식은 단순하지만, 맨 앞 삽입을 "모든 항목의 내용이 바뀜"으로 오해한다. key를 주면 React는 같은 key끼리 짝을 지어 삽입·삭제·재정렬을 노드 이동으로 처리하고, 각 항목의 상태도 함께 옮긴다. 정체성을 데이터가 갖게 하는 설계다.
 
-선택지는 출처에 따라 갈린다. 서버 데이터면 DB id가 가장 자연스럽다. 클라이언트에서 만드는 항목이면 생성 시점에 증가 카운터, `crypto.randomUUID()`, `uuid` 같은 패키지로 id를 붙인다. id가 없고 중복이 없다고 확신할 수 있으면 재료 이름 같은 값도 쓸 수 있다.
+## 다른 선택지
+- **key로 상태 초기화**: 목록이 아니어도 `<QuizForm key={quizId} />`처럼 key를 바꾸면 React는 이전 컴포넌트를 버리고 새로 만든다. 문항이 바뀔 때 입력 상태를 비우고 싶을 때 쓴다.
+- **임시 id와 서버 id**: 저장 전 항목에 임시 id를 주고 저장 후 서버 id로 바꾸면 key가 바뀌어 그 항목이 다시 만들어진다. 입력 포커스를 지켜야 하면 클라이언트 id를 계속 key로 쓰고 서버 id는 다른 필드에 둔다.
 
-위험은 두 방향이다. 인덱스 key는 삽입·삭제·정렬 때 상태가 다른 항목에 붙는 조용한 버그를 만든다. 반대로 매번 새로 만드는 무작위 key는 모든 항목을 다시 만들어 성능을 떨어뜨리고 입력값을 잃게 한다. 인덱스가 허용되는 경우는 순서가 변하지 않는 정적 목록뿐이다.',
- '// Adapted from react.dev (CC BY 4.0, https://react.dev/learn/rendering-lists)
-import { Fragment } from ''react'';
+## 대가
+- index key의 버그는 오류 없이 조용히 나타난다. 상태를 가진 항목(입력칸·펼침·애니메이션)이 있는 목록에서만 드러나서 테스트에서 놓치기 쉽다.
+- 그릴 때마다 만드는 무작위 key는 반대 방향의 실패다. 정확성은 지키지만 모든 항목이 매번 새로 만들어져 성능과 입력 상태를 잃는다.',
+ 'import { Fragment, useState } from ''react'';
 
-const people = [
-  { id: 1, name: ''퀴리'', profession: ''chemist'' },
-  { id: 2, name: ''라마르'', profession: ''inventor'' },
-  { id: 3, name: ''호지킨'', profession: ''chemist'' },
+const quizzes = [
+  { id: 101, concept: ''JWT'', question: ''Access 토큰을 어디에 두나요?'' },
+  { id: 102, concept: ''BCrypt'', question: ''같은 비밀번호의 해시가 왜 매번 다른가요?'' },
+  { id: 103, concept: ''JWT'', question: ''Refresh 토큰은 어떤 쿠키에 담나요?'' },
 ];
 
-function Person({ personId, name }) {
-  return <span data-id={personId}>{name}</span>;
+// key는 부르는 쪽에서 준다. 컴포넌트가 id를 쓰려면 따로 받는다
+function QuizItem({ quizId, question }) {
+  const [answer, setAnswer] = useState('''');
+  return (
+    <li data-quiz-id={quizId}>
+      <p>{question}</p>
+      <input value={answer} onChange={(e) => setAnswer(e.target.value)} />
+    </li>
+  );
 }
 
-export default function ChemistList() {
-  const chemists = people.filter((p) => p.profession === ''chemist'');
+export default function WrongAnswerNote({ concept }) {
+  const visible = quizzes.filter((q) => q.concept === concept);
 
   return (
     <>
       <ul>
-        {chemists.map((p) => (
-          // key는 map 바로 안의 요소에, 자식에게 필요한 id는 따로 넘긴다
-          <li key={p.id}>
-            <Person personId={p.id} name={p.name} />
-          </li>
+        {visible.map((q) => (
+          <QuizItem key={q.id} quizId={q.id} question={q.question} />
         ))}
       </ul>
       <dl>
-        {people.map((p) => (
-          <Fragment key={p.id}>
-            <dt>{p.name}</dt>
-            <dd>{p.profession}</dd>
+        {quizzes.map((q) => (
+          <Fragment key={q.id}>
+            <dt>{q.concept}</dt>
+            <dd>{q.question}</dd>
           </Fragment>
         ))}
       </dl>
@@ -15951,83 +16027,90 @@ export default function TodoApp() {
 
 -- data/seed/concepts/cs/base64.md
 ('Base64 인코딩', 'cs', 'BEGINNER',
- 'Base64는 바이너리 데이터를 영문자·숫자·`+`·`/` 64개 문자로 바꿔, US-ASCII 데이터만 다루는 환경에도 저장·전송할 수 있게 하는 인코딩이다. 누구나 되돌릴 수 있으므로 암호화가 아니다.',
- 'Base64는 그림·파일 같은 데이터를 글자 64종류만으로 다시 적어서, 글자만 받는 곳에도 보낼 수 있게 해 줘요. 자물쇠가 아니라 번역이라 누구나 원래대로 되돌릴 수 있어요.', 'Base64는 3바이트를 4문자로 바꾸고 모자란 부분은 `=`로 채운다. 자바에서는 `Base64.getEncoder().encodeToString()`을, URL용은 `Base64.getUrlEncoder().withoutPadding()`을 쓰기를 권한다.', 'Base64는 3바이트를 문자 4개로 늘리는 대가로 바이너리를 US-ASCII만 다루는 환경에도 싣는다. 알파벳·패딩·줄바꿈 규칙이 변형마다 달라서, 어느 형식인지를 양쪽이 명시적으로 맞춰야 한다.',
+ 'Base64는 바이트 3개를 글자 4개로 옮겨 적어, JSON 문자열·HTTP 헤더·URL처럼 글자만 안전하게 오가는 자리에 이미지나 난수 같은 바이너리를 싣는 표기법이다. 열쇠 없이 누구나 원래 바이트로 되돌릴 수 있어서 보안 수단은 아니다.',
+ 'Base64는 사진 같은 데이터를 정해진 글자 64가지만으로 다시 받아 적는 방법이에요. 덕분에 글자만 받는 곳에도 실어 보낼 수 있지만, 규칙만 알면 누구나 원래대로 읽을 수 있어서 비밀을 지켜 주지는 않아요.', '바이트 3개를 6비트 4조각으로 나눠 글자 4개로 적고, 모자란 끝은 `=`로 채운다. 자바에서는 용도에 따라 `Base64.getEncoder()`(표준형), `getUrlEncoder()`(URL용), `getMimeEncoder()`(76자마다 줄바꿈)를 골라 쓴다.', 'Base64는 크기를 약 33% 늘리는 대가로 텍스트 전용 통로에 바이너리를 통과시킨다. 글자 표·패딩·줄바꿈·잘못된 글자 처리가 변형마다 달라서, 경계마다 어떤 변형인지 정해 두지 않으면 디코딩 실패나 같은 값의 여러 표현이 생긴다.',
  '## 핵심
-- RFC 4648의 Base64는 입력을 24비트 묶음(8비트 3개)으로 만들고, 6비트 묶음 4개로 나눠 각각을 `A-Z a-z 0-9 + /` 알파벳의 한 문자로 바꾼다. 그래서 3바이트마다 문자 4개가 나오고 마지막까지 항상 4문자 단위를 채우므로 결과가 원본보다 길어진다.
-- 마지막 묶음이 3바이트가 안 되면 `=`로 채운다. 예: `"f"` → `Zg==`, `"foobar"` → `Zm9vYmFy`.
-- URL·파일 이름에 쓰는 base64url은 `+` 대신 `-`, `/` 대신 `_`를 쓴다. 데이터 길이를 미리 알 수 없는 보통의 경우에는 패딩이 있어야 디코딩 결과가 정확하지만, 길이를 다른 방법으로 알 수 있으면 패딩을 빼도 된다.
+- 비트를 6개씩 끊으면 값이 0~63이라 글자 64개짜리 표 하나로 모두 적을 수 있다. 바이트 3개(24비트)가 글자 4개로 딱 떨어지므로, 결과는 원본보다 약 3분의 1 길어진다.
+- 입력 길이가 3의 배수가 아니면 끝을 `=`로 채워 4글자 단위를 맞춘다. 바이트가 1개 남으면 `==`, 2개 남으면 `=` 하나가 붙는다. `"VN"`은 `Vk4=`가 된다.
+- 표준 표의 `+`·`/`는 URL에서 따로 뜻이 있는 글자다. 그래서 주소·파일 이름에 넣는 변형(base64url)은 그 두 자리에 `-`·`_`를 쓰고, 길이를 따로 알 수 있으면 `=`도 뺀다. JWT의 점으로 나뉜 세 조각이 이 형식이다.
 
 ## 주의
-- Base64는 비밀번호 같은 정보를 눈으로 알아보기 어렵게 할 뿐 계산적 기밀성은 전혀 주지 않는다. 평문에 엔트로피를 더하지도 않으므로, 비밀은 HTTPS 같은 다른 수단으로 보호하기를 권한다.
-- 일반 Base64와 base64url은 서로 다른 형식이다. base64url 데이터는 그에 맞는 URL용 디코더(자바는 `getUrlDecoder()`)로 읽기를 권한다.
-- 알파벳 밖 문자는 기본적으로 거부해야 한다. 공백이나 줄바꿈이 섞인 입력을 그냥 받아 주면 검증을 우회하는 통로가 될 수 있다.',
- '친구에게 사진을 문자 메시지로만 보내야 한다고 생각해 보세요. 사진은 글자가 아니라서 그대로는 못 보내요. 그래서 사진의 데이터를 정해진 64개 글자(대문자, 소문자, 숫자, `+`, `/`)만 써서 길게 받아 적고, 받는 쪽이 같은 규칙으로 다시 사진으로 되돌려요. 이게 Base64예요.
+- 되돌리는 데 비밀이 필요 없다. 바이브노트의 Access JWT 가운데 조각도 base64url로 풀기만 하면 회원 번호(`sub`)와 역할이 그대로 보인다. 비밀은 HTTPS와 서명·암호화로 지키고, 토큰에는 보여도 되는 값만 넣는다.
+- 표준형으로 만든 문자열을 URL용 디코더로 읽거나 그 반대로 읽으면, 문자열에 `+`·`/` 또는 `-`·`_`가 섞여 있는 순간 실패한다. 그런 글자가 없는 값으로 시험하면 통과해서 늦게 발견된다. 주고받는 두 쪽이 같은 변형을 쓰는지 먼저 정한다.
+- 엄격한 디코더는 표에 없는 글자(공백·줄바꿈 포함)를 만나면 거부한다. 그런 글자를 건너뛰는 너그러운 디코더를 쓰면 서로 다른 문자열이 같은 바이트로 풀릴 수 있다.',
+ '택배 회사가 "글자가 적힌 종이"만 받아 준다고 생각해 보세요. 사진을 보내고 싶으면 사진의 점 하나하나를 약속된 글자로 옮겨 적은 종이를 보내고, 받는 사람은 같은 약속표를 보고 사진을 다시 그려요. 이 약속표가 대문자 26개, 소문자 26개, 숫자 10개, `+`, `/`로 된 64칸짜리 표라서 Base64라고 불러요.
 
-중요한 점은 Base64가 비밀번호 같은 정보를 눈으로 알아보기 어렵게만 할 뿐, 누구나 되돌릴 수 있어 기밀성은 주지 않는다는 거예요. 그래서 비밀번호를 Base64로 바꿔 남에게 보여 주면 비밀번호가 드러난 것과 같아요.
+이 약속표는 누구나 알고 있어요. 그래서 Base64로 바꾼 글은 잠긴 상자가 아니라 다른 글씨체로 쓴 편지에 가까워요. 비밀번호를 Base64로 바꿔 보여 주면 비밀번호를 그대로 보여 준 것과 같아요.
+
+바이브노트에 로그인하면 `eyJ`로 시작하는 긴 토큰을 받는데, 이것도 Base64 계열이에요. `{"`로 시작하는 JSON을 바꾸면 거의 언제나 `eyJ`로 시작하거든요.
 
 ## 용어
-- **인코딩**: 정해진 규칙에 따라 데이터를 다른 모양으로 바꾸는 일이에요. 암호화와 달리 열쇠가 없어요.
-- **바이너리**: 이미지·파일처럼 글자가 아닌 바이트의 나열이에요.
-- **패딩**: 길이를 맞추려고 끝에 붙이는 `=` 문자예요.
+- **인코딩**: 정해진 규칙으로 데이터의 모양을 바꾸는 일이에요. 열쇠가 없어서 누구나 되돌릴 수 있어요.
+- **바이너리**: 사진·파일처럼 사람이 읽는 글자가 아닌 바이트 묶음이에요.
+- **패딩**: 글자 수를 4의 배수로 맞추려고 끝에 붙이는 `=`예요.
 
-`Authorization: Basic` 헤더처럼 뜻을 알 수 없는 글자열이 `=`로 끝나면 Base64인지 먼저 의심해 보기를 권해요.', '## 순서
-1. 입력 바이트를 앞에서부터 3개(8비트 × 3)씩 이어 붙여 24비트 묶음 하나를 만든다.
-2. 24비트를 6비트 묶음 4개로 나누고, 각 값(0~63)에 해당하는 알파벳 표의 문자로 바꾼다.
-3. 마지막에 1바이트가 남으면 문자 2개 + `==`, 2바이트가 남으면 문자 3개 + `=`를 붙인다.
+설정 파일이나 요청 헤더에서 영문·숫자가 뒤섞이고 `=`로 끝나는 긴 글자를 보면, 먼저 Base64로 풀어 보세요. 생각보다 많은 정보가 그대로 들어 있을 수 있어요.', '## 순서
+`"VN"`(바이트 `0x56 0x4E`)을 직접 바꿔 보면 규칙이 보인다.
+1. 바이트를 비트로 펼친다: `01010110 01001110` (16비트).
+2. 앞에서부터 6비트씩 자른다: `010101`, `100100`, `1110`. 마지막 조각이 6비트가 안 되면 뒤에 0을 채워 `111000`으로 만든다.
+3. 값 21·36·56을 표에서 찾는다. 0~25는 `A-Z`, 26~51은 `a-z`, 52~61은 `0-9`, 62는 `+`, 63은 `/`라서 `V`·`k`·`4`가 된다.
+4. 글자가 3개뿐이므로 `=`를 하나 붙여 `Vk4=`로 끝낸다.
 
-## 왜 이 순서인가
-인쇄 가능한 문자 하나에 6비트를 담으므로, 8비트 3개인 24비트가 6비트 묶음 4개로 정확히 나뉜다.
-
-## 핵심
-- `+`·`/`와 `=` 패딩을 쓰는 기본 형식에는 `Base64.getEncoder()`를 쓰기를 권한다.
-- `Base64.getUrlEncoder().withoutPadding()`: `-`·`_`를 쓰고 패딩을 뺀다. JWT·URL 쿼리에 쓴다. 길이를 따로 알 수 있으면 패딩을 생략해도 된다는 것이 RFC 4648의 입장이다.
-- 구현은 참조하는 명세가 명시적으로 지시하지 않는 한 인코딩 결과에 줄바꿈을 넣으면 안 된다(`MUST NOT`). MIME(`Content-Transfer-Encoding`)은 줄 길이를 76자, PEM은 64자로 제한하므로, 그런 명세를 따를 때만 줄바꿈이 들어간다.
+## 자바에서 고르기
+- `Base64.getEncoder()`·`getDecoder()`: 표준 표, 패딩 있음, 줄바꿈 없음. 디코더는 표 밖 글자가 있으면 `IllegalArgumentException`을 던진다.
+- `Base64.getUrlEncoder().withoutPadding()`: `-`·`_`를 쓰고 `=`를 뺀다. JWT 조각이나 쿼리 파라미터에 넣는 값에 쓴다.
+- `Base64.getMimeEncoder()`: 76자마다 `\\r\\n`을 넣는다. 짝인 `getMimeDecoder()`는 표 밖 글자를 무시한다.
 
 ## 주의
-- 디코딩한 결과를 문자열로 만들 때도 `StandardCharsets.UTF_8`을 명시하는 편이 안전하다.
-- "인코딩했으니 안전하다"는 착각은 Base64가 비밀번호를 보호하지 못한다는 사실을 몰라 비밀번호가 드러나는 보안 사고로 이어진 적이 있다. 비밀번호를 저장할 때는 Base64 대신 해시 함수를 쓰기를 권한다.', 'Base 인코딩은 오래된 이유로 US-ASCII 데이터만 허용하는 환경에서 데이터를 저장·전송하려고 쓴다. 그래서 US-ASCII 중 65자만 쓰고, 문자 하나에 6비트만 담는 크기 증가를 받아들였다. RFC 4648은 Base 인코딩이 계산적 기밀성을 전혀 주지 않는다고 적는다.
+- 줄바꿈은 이메일 첨부(MIME, 76자)나 PEM 인증서 파일(64자)처럼 그 형식이 요구할 때만 넣는다. MIME 인코더 결과를 JSON 응답에 담으면 상대가 기본 디코더로 읽다가 실패한다.
+- 문자열과 바이트를 오갈 때는 `StandardCharsets.UTF_8`을 명시한다. 한글 닉네임은 글자당 3바이트라 기본 문자셋이 다르면 깨진다.
+- 비밀번호를 Base64로 바꿔 저장하지 않는다. 비밀번호는 BCrypt 같은 단방향 해시로 저장한다.', '## 설계 관점
+64라는 숫자는 6비트에서 나왔고, 표의 글자는 오래된 메일 서버나 터미널처럼 7비트 ASCII만 믿을 수 있는 시스템이 건드리지 않는 글자로 골랐다. 그 대가가 4/3배 크기다. 지금도 쓰이는 이유는 같다. JSON·헤더·URL은 여전히 글자만 안전하게 통과시킨다.
 
 ## 다른 선택지
-- **base64url**: URL·파일 이름에 안전한 문자로 바꾼 변형이다. RFC는 일반 Base64와 같은 것으로 취급하지 말라고 한다.
-- **Base32**: 대문자와 숫자 2~7만 써서 대소문자를 구분하지 않는 환경에 맞지만 더 길어진다.
-- **Base16(hex)**: 가장 단순하고 패딩이 필요 없지만 크기가 두 배가 된다.
+- **Base16(hex)**: 바이트당 2글자라 2배로 커지지만 사람이 눈으로 비교하기 쉽다. 해시값을 로그에 남길 때 어울린다.
+- **Base32**: 대소문자를 구분하지 않는 곳에 맞고, 5바이트가 8글자가 되어 1.6배로 커진다. OTP 앱에 입력하는 비밀 키가 이 형식이다.
+- **Base64를 쓰지 않기**: 파일 업로드처럼 큰 바이너리는 JSON 안에 Base64로 넣기보다 `multipart/form-data`로 그대로 보내는 편이 크기와 메모리 면에서 낫다.
 
 ## 위험
-- 알파벳 밖 문자를 무시하는 디코더는 같은 데이터에 여러 표현을 허용하게 되고, RFC는 이것이 은닉 채널로 악용될 수 있다고 경고한다. 기본은 거부다.
-- 패딩을 쓸 때 남는 의미 없는 비트는 정보를 흘리거나 문자열 동등 비교를 우회하는 데 악용될 수 있다. 인코딩된 문자열을 비교·검증하는 곳에서는 양쪽이 같은 알파벳·패딩 규칙을 쓰는지, 알파벳 밖 문자를 은닉 채널이나 버퍼 오버플로 공격에 쓰이지 않게 거부하는지 먼저 맞추기를 권한다.',
+- **같은 값의 여러 표현**: 마지막 글자의 남는 비트는 0이어야 정규형인데, 이것을 확인하지 않는 디코더에서는 `Vg==`와 `Vh==`가 같은 바이트로 풀린다. 자바의 `Base64.getDecoder()`도 둘 다 `V` 한 글자로 푼다. 표 밖 글자를 건너뛰는 디코더도 마찬가지다. 인코딩된 문자열끼리 비교하지 말고 디코딩한 바이트를 비교하거나, 처음부터 정규형만 받는다.
+- **숨은 데이터**: 무시되는 글자나 비트에 정보를 끼워 넣으면 검사를 통과한 값에 다른 내용이 실릴 수 있다. 기본은 거부로 둔다.
+- **크기**: 디코딩 결과는 입력의 약 4분의 3이다. 요청에서 받은 Base64는 디코딩 전에 길이 상한부터 확인한다.',
  'import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
-public class Base64Demo {
+public class Base64Tour {
 
     public static void main(String[] args) {
-        Base64.Encoder std = Base64.getEncoder();
-        System.out.println(std.encodeToString("f".getBytes(StandardCharsets.UTF_8)));      // Zg==
-        System.out.println(std.encodeToString("foobar".getBytes(StandardCharsets.UTF_8))); // Zm9vYmFy
+        // 1. 패딩: 2바이트가 남으면 ''='' 하나
+        String vn = Base64.getEncoder().encodeToString("VN".getBytes(StandardCharsets.UTF_8));
+        System.out.println(vn); // Vk4=
 
-        // 같은 바이트라도 기본형과 base64url은 결과가 다르다
-        byte[] raw = {(byte) 0xFB, (byte) 0xFF};
-        System.out.println(std.encodeToString(raw));                                     // +/8=
-        System.out.println(Base64.getUrlEncoder().withoutPadding().encodeToString(raw)); // -_8
+        // 2. 같은 바이트, 다른 변형
+        byte[] raw = {(byte) 0xFB, (byte) 0xEF, (byte) 0xBE};
+        System.out.println(Base64.getEncoder().encodeToString(raw));    // ++++
+        System.out.println(Base64.getUrlEncoder().encodeToString(raw)); // ----
 
-        // Basic 인증 헤더: 누구나 되돌릴 수 있다 (암호화가 아님)
-        String header = "Basic " + std.encodeToString("admin:secret".getBytes(StandardCharsets.UTF_8));
-        System.out.println(header); // Basic YWRtaW46c2VjcmV0
-        byte[] decoded = Base64.getDecoder().decode(header.substring("Basic ".length()));
-        System.out.println(new String(decoded, StandardCharsets.UTF_8)); // admin:secret
+        // 3. JWT 가운데 조각처럼: 열쇠 없이 그대로 읽힌다
+        String payload = "{\\"sub\\":\\"42\\",\\"role\\":\\"USER\\"}";
+        String part = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+        System.out.println(part); // eyJzdWIiOiI0MiIsInJvbGUiOiJVU0VSIn0
+        byte[] back = Base64.getUrlDecoder().decode(part);
+        System.out.println(new String(back, StandardCharsets.UTF_8)); // {"sub":"42","role":"USER"}
 
-        // JWT의 헤더 부분은 base64url(패딩 없음)이라 URL 디코더로 읽는다
-        String jwtHeader = "eyJhbGciOiJIUzI1NiJ9";
-        byte[] json = Base64.getUrlDecoder().decode(jwtHeader);
-        System.out.println(new String(json, StandardCharsets.UTF_8)); // {"alg":"HS256"}
+        // 4. 한글은 UTF-8로 명시한다 ("퀴즈" = 6바이트 → 8글자)
+        System.out.println(Base64.getEncoder().encodeToString("퀴즈".getBytes(StandardCharsets.UTF_8))); // 7YC07KaI
 
-        // 알파벳 밖 문자는 거부된다
+        // 5. 줄바꿈이 섞이면 기본 디코더는 거부, MIME 디코더는 무시
+        String wrapped = "7YC0\\r\\n7KaI";
         try {
-            Base64.getDecoder().decode("Zm9v*mFy");
+            Base64.getDecoder().decode(wrapped);
         } catch (IllegalArgumentException e) {
-            System.out.println("거부됨: " + e.getMessage());
+            System.out.println("기본 디코더: 거부");
         }
+        byte[] lenient = Base64.getMimeDecoder().decode(wrapped);
+        System.out.println(new String(lenient, StandardCharsets.UTF_8)); // 퀴즈
     }
 }',
  'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc4648'),
@@ -16048,7 +16131,7 @@ public class Base64Demo {
 - 첫 화면이 그려진 뒤에도 무거운 스크립트가 돌고 있으면 클릭·입력이 늦게 반응한다.',
  '교실 게시판에 공지를 붙이는 과정을 떠올려 보세요. 먼저 붙일 종이 목록(HTML)을 정리하고, 글씨 색과 크기 같은 꾸미기 규칙(CSS)을 확인해요. 그다음 게시판에서 종이마다 자리를 정하고(레이아웃), 실제로 붙이고 칠해요(페인트).
 
-그런데 사진 한 장이 늦게 도착했는데 크기를 몰라 자리를 안 비워 뒀다면 어떻게 될까요? 사진을 넣느라 이미 붙인 종이를 아래로 밀고 자리를 다시 정해야 해요. 바이브노트 분석 화면에서 결과가 뜨는 순간 글이 아래로 툭 밀리는 것도 같은 일이에요.
+그런데 사진 한 장이 늦게 도착했는데 크기를 몰라 자리를 안 비워 뒀다면 어떻게 될까요? 사진을 넣느라 이미 붙인 종이를 아래로 밀고 자리를 다시 정해야 해요. 바이브노트 분석 화면에서 결과가 뜨는 순간 아래 글이 툭 밀린다면, 그것도 같은 일이 일어난 거예요.
 
 ## 용어
 - **파싱**: 글자로 된 코드를 읽어 브라우저가 다룰 수 있는 구조로 바꾸는 일이에요.
@@ -16101,13 +16184,13 @@ public class Base64Demo {
  'DNS는 가게 이름을 말하면 주소를 알려 주는 안내 데스크예요. 사람은 `vibenote.example`이라는 이름만 기억하고, 컴퓨터는 DNS에게 물어 접속할 숫자 주소(IP 주소)를 받아요.', '조회는 로컬 캐시 → DNS 서버 순서로 간다. `A` 레코드는 이름에 IPv4 주소를, `CNAME`은 이름에 다른 정식 이름을 연결한다. 모든 답에는 TTL이 붙어 그 초 동안만 캐시된다.', 'DNS는 권한 네임 서버를 원본으로 두고 나머지 서버가 답을 TTL 동안 캐시하는 분산 구조다. 질의 부하를 나누는 대가로 변경이 즉시 퍼지지 않으므로, TTL을 운영 도구로 다뤄야 한다.',
  '## 핵심
 - 도메인 이름은 점으로 구분한 라벨의 묶음이고, 계층은 오른쪽이 위다. `api.vibenote.example`에서 `example`이 최상위 도메인(TLD), `vibenote`가 그 아래 2단계 도메인, `api`가 서브도메인이다.
-- 라벨에는 영문자·숫자·하이픈만 쓰고, 하이픈으로 시작하거나 끝낼 수 없으며, 길이는 1~63자다. 대소문자는 구분하지 않는다.
+- 웹 주소로 쓰는 이름은 `Vibenote.Example`처럼 대문자를 섞어 적어도 같은 이름으로 본다. 라벨 하나는 63자를 넘을 수 없고, 보통 영문자·숫자·하이픈으로 짓되 하이픈을 맨 앞이나 맨 뒤에 두지 않는다.
 - 도메인을 등록한 쪽은 그 아래에 `api`·`docs` 같은 서브도메인을 원하는 만큼 만들어 서로 다른 서버로 보낼 수 있다.
 - 이름을 찾을 때는 가까운 캐시부터 본다. 내 컴퓨터에 남은 답이 없을 때에만 DNS 서버에 질의가 나간다.
 
 ## 주의
 - 답은 정해진 시간 동안 여러 곳에 캐시되므로, 레코드를 바꿔도 모든 사용자에게 새 주소가 보이기까지 시간이 걸린다.
-- 도메인은 사는 물건이 아니라 등록 기관에 비용을 내고 일정 기간 쓰는 권리다. 기간이 끝나기 전에 갱신해야 하고, 기존 등록자의 갱신이 다른 신청보다 먼저다.',
+- 도메인 비용은 영구 소유가 아니라 1년 같은 기간 단위의 사용료다. 서비스 주소로 쓰는 동안에는 만료일을 일정표에 올려 두고 그 전에 연장한다.',
  '친구에게 "바이브노트 들어가 봐"라고 말하면 친구는 이름만 입력해요. 하지만 컴퓨터끼리는 `203.0.113.10` 같은 숫자 주소로만 서로를 찾아요. 그래서 브라우저는 접속하기 전에 "이 이름의 주소가 뭐예요?"라고 DNS에게 물어봐요.
 
 매번 멀리 물어보면 느리니까, 한 번 받은 답은 잠깐 메모해 둬요. 다음에 같은 이름을 찾으면 메모(캐시)를 먼저 보고, 메모가 없거나 오래되었을 때만 다시 물어요. 그래서 서버 주소를 바꾼 직후에는 예전 메모를 가진 사람이 잠시 옛 주소로 갈 수 있어요.
@@ -16138,7 +16221,7 @@ public class Base64Demo {
 모든 이름을 한 서버가 답하면 그 서버가 병목이자 단일 장애점이 된다. DNS는 도메인마다 권한 서버를 나눠 두고 나머지는 캐시로 답하게 해 부하를 흩는다. 대신 "지금 이 순간의 정답"을 모두가 같이 보지는 못한다.
 
 ## 고르는 기준
-- TTL: 길게 두면 질의 비용과 지연이 줄고, 짧게 두면 전환이 빠르다. 서버 이전을 앞두고 있다면 며칠 전에 TTL을 낮추고, 이전이 끝난 뒤 다시 늘리는 순서를 권한다.
+- TTL: 길게 두면 질의 비용과 지연이 줄고, 짧게 두면 전환이 빠르다. 서버 이전을 앞두고 있다면 적어도 지금 TTL만큼 먼저(하루짜리 TTL이면 하루 이상 앞서) TTL을 낮춰 옛 캐시가 짧은 값으로 바뀌게 하고, 이전이 끝난 뒤 다시 늘리는 순서를 권한다.
 - `CNAME`과 `A`: 여러 서브도메인을 한 정식 이름에 묶으면 주소를 한 곳에서만 고치면 되지만, 조회가 한 단계 늘어난다. `CNAME`을 둔 이름에는 다른 레코드를 함께 둘 수 없어서, `NS`·`SOA`가 있어야 하는 도메인 꼭대기(`vibenote.example`)에는 보통 `A`를 쓴다.
 
 ## 위험
@@ -16204,7 +16287,7 @@ whois vibenote.example',
 
 ## 용량과 재해싱
 - 항목 수가 용량 × load factor를 넘을 때마다 버킷 배열을 대략 두 배로 늘리고 모든 항목을 다시 나눈다. 넣을 개수를 미리 안다면 `new HashMap<>(64)`처럼 처음 용량을 넉넉히 주어 이 작업을 줄일 수 있다.
-- 반대로 순회 비용은 항목 수와 버킷 수에 함께 비례한다. 순회가 잦은 맵의 처음 용량을 지나치게 크게 잡지 않는 편이 좋다.
+- 다만 용량을 키우는 것이 공짜는 아니다. `keySet()`이나 `entrySet()`으로 맵을 돌 때는 비어 있는 버킷까지 훑으므로, 항목은 몇 개인데 용량만 수천인 맵은 순회가 쓸데없이 길어진다. 넣을 개수에 맞춰 용량을 정한다.
 
 ## 주의
 - `equals()`를 재정의할 때는 같은 필드로 `hashCode()`도 만든다. `Objects.hash(...)`나 record를 쓰면 실수가 줄어든다.
@@ -16336,9 +16419,11 @@ Content-Type: text/html; charset=UTF-8
 Cache-Control: no-cache
 ETag: "build-1206"
 
-### 3) 내 복습 계획 API: 이 사용자 브라우저에만 30초
-GET /api/review-plans/me HTTP/1.1
+### 3) 오늘 복습 계획 API(정책 예시): 이 사용자 브라우저에만 30초
+###    스프링 시큐리티는 따로 정하지 않으면 API 응답에 no-store 계열 헤더를 붙이므로, 이렇게 하려면 직접 설정한다
+GET /api/review-plans/today HTTP/1.1
 Host: vibenote.example
+Authorization: Bearer <Access JWT>
 
 HTTP/1.1 200 OK
 Content-Type: application/json
@@ -16346,8 +16431,9 @@ Cache-Control: private, max-age=30
 ETag: "rv-7"
 
 ### 4) 30초 뒤: 검증 값만 보내 확인, 변화 없으면 본문 없이 304
-GET /api/review-plans/me HTTP/1.1
+GET /api/review-plans/today HTTP/1.1
 Host: vibenote.example
+Authorization: Bearer <Access JWT>
 If-None-Match: "rv-7"
 
 HTTP/1.1 304 Not Modified
@@ -16589,7 +16675,7 @@ HTTP/1.1 500 Internal Server Error',
 
 ## 주의
 - 싱글턴 객체의 필드에 요청마다 다른 값을 담으면 여러 스레드의 값이 섞인다. 요청별 값은 지역 변수나 매개변수로 넘기기를 권한다.
-- 자식 프로세스의 출력을 읽지 않고 `waitFor()`만 기다리면, 출력 버퍼가 차서 자식이 멈출 수 있다. 출력을 먼저 읽거나 `redirectErrorStream(true)`로 한 스트림에 모으는 편이 좋다.
+- 자식 프로세스의 출력을 읽지 않고 `waitFor()`만 기다리면, 출력 버퍼가 차서 자식이 멈출 수 있다. 출력을 끝까지 읽은 뒤 `waitFor()`를 부르고, 표준 에러는 `redirectErrorStream(true)`로 같은 스트림에 모아 함께 읽는 편이 좋다. 모으기만 하고 읽지 않으면 여전히 멈출 수 있다.
 - 데몬이 아닌 스레드가 하나라도 남아 있으면 `main`이 끝나도 JVM은 종료되지 않는다.', '## 공유냐 격리냐
 스레드와 프로세스의 차이는 결국 메모리를 공유하느냐다. 스레드는 만들고 전환하는 비용이 프로세스보다 작고 객체를 그대로 넘길 수 있어, 한 요청 안에서 일을 나누거나 같은 캐시를 함께 보는 작업에 맞다. 대가는 공유 상태다. 어느 객체를 누가 언제 고치는지를 코드로 지켜야 하고, 한 스레드의 잘못된 쓰기가 같은 프로세스의 모든 스레드에 퍼진다.
 

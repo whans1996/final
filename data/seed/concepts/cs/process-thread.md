@@ -67,7 +67,7 @@ reference: https://docs.oracle.com/javase/tutorial/essential/concurrency/procthr
 
 ## 주의
 - 싱글턴 객체의 필드에 요청마다 다른 값을 담으면 여러 스레드의 값이 섞인다. 요청별 값은 지역 변수나 매개변수로 넘기기를 권한다.
-- 자식 프로세스의 출력을 읽지 않고 `waitFor()`만 기다리면, 출력 버퍼가 차서 자식이 멈출 수 있다. 출력을 먼저 읽거나 `redirectErrorStream(true)`로 한 스트림에 모으는 편이 좋다.
+- 자식 프로세스의 출력을 읽지 않고 `waitFor()`만 기다리면, 출력 버퍼가 차서 자식이 멈출 수 있다. 출력을 끝까지 읽은 뒤 `waitFor()`를 부르고, 표준 에러는 `redirectErrorStream(true)`로 같은 스트림에 모아 함께 읽는 편이 좋다. 모으기만 하고 읽지 않으면 여전히 멈출 수 있다.
 - 데몬이 아닌 스레드가 하나라도 남아 있으면 `main`이 끝나도 JVM은 종료되지 않는다.
 
 ## body-senior

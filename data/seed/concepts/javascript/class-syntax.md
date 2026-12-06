@@ -92,7 +92,7 @@ reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_c
 - 평범한 객체 + 모듈 함수: 상태가 단순한 데이터라면 클래스 없이 객체와 그것을 받는 함수로도 충분하고, JSON으로 주고받을 때 변환이 필요 없다.
 
 ## 위험
-`constructor`에서 객체를 `return`하면 그 객체가 `new`의 결과가 되어 `this`에 채운 필드가 버려진다. `constructor`에는 반환문을 두지 않기를 권한다.
+AI가 만든 코드에서 `constructor` 끝에 `return { ... }`가 보이면 의심한다. 객체를 돌려주는 순간 `new`는 그 객체를 내놓으므로, 그때까지 `this`에 채운 필드와 프로토타입 메서드가 모두 사라진 엉뚱한 결과가 나온다. 다른 모양의 객체가 필요하면 `static` 팩토리 메서드(예제의 `fromApi`)로 만든다.
 
 ## example
 
