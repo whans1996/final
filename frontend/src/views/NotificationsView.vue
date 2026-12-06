@@ -64,7 +64,8 @@ async function markAll() {
     list.items.value.forEach((item) => {
       item.read = true
     })
-    if (list.loading.value) list.reset()
+    // 안 읽음 탭은 읽은 알림이 남지 않게 다시 받는다 (Codex 리뷰). 진행 중인 응답도 읽음 처리 전 상태라 버리고 다시 부른다
+    if (filter.value === 'unread' || list.loading.value) list.reset()
   } catch (e) {
     markAllError.value = errorMessage(e)
   } finally {

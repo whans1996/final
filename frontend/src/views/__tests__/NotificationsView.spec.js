@@ -124,6 +124,21 @@ describe('NotificationsView (WP-13b AC16)', () => {
     expect(rows(wrapper).map((r) => r.attributes('data-read'))).toEqual(['true', 'true'])
   })
 
+  it('AC16 안 읽음 탭에서 "모두 읽음" 뒤에는 목록을 다시 받아 읽은 알림이 남지 않는다 (Codex 리뷰)', async () => {
+    api.fetchNotifications
+      .mockResolvedValueOnce(page([notification(1), notification(2)]))
+      .mockResolvedValueOnce(page([]))
+    api.markAllNotificationsRead.mockResolvedValue()
+    const { wrapper } = await mountView('/notifications?filter=unread')
+
+    await wrapper.find('[data-action="mark-all-read"]').trigger('click')
+    await flushPromises()
+
+    expect(api.fetchNotifications).toHaveBeenLastCalledWith({ page: 1, size: 20, unread: true })
+    expect(rows(wrapper)).toHaveLength(0)
+    expect(wrapper.find('[data-empty]').text()).toBe('안 읽은 알림이 없어요')
+  })
+
   it('AC16 비었으면 탭에 맞는 빈 문구를 보인다', async () => {
     api.fetchNotifications.mockResolvedValue(page([]))
     const all = await mountView()

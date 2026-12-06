@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 22:35 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 22:37 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
 
 ## 현재 기능
 
@@ -9,6 +9,7 @@
 
 ## 진행
 - ✅ **AC1~AC26 모두 green**, `/pr-review` 진행 중: verifier all 통과 · contract-checker 불일치 0 · reviewer 반드시 수정 1건(댓글 쓰기 경쟁 → `lockPost` FOR UPDATE + `hasReplies` FOR SHARE) + 권장 반영 `5ae8842` · 산출물 06·03·01 `dc74e15`
+- Codex 재리뷰 1회: P2 5건 → AC16 안 읽음 탭 수정(이 PR), 4건 #408 이관
 - **PR #407 열림** (head `dc74e15`, CI 진행 중, Codex 대기 `codex-review.mjs 407 --wait --status`). 본문 `.harness/pr-WP-13b.md`
 
 ## 바로 다음 할 일
