@@ -445,6 +445,14 @@ describe('StructureGraph', () => {
     expect(mountGraph(STRUCTURE_5).findComponent({ name: 'MiniMap' }).exists()).toBe(true)
   })
 
+  it('#382 미니맵 기준은 그려진 전체 노드 수라 필터로 노드를 숨겨도 미니맵이 사라지지 않는다', async () => {
+    const w = mountGraph(STRUCTURE_5)
+    await w.find('[data-layer-chip="service"]').trigger('click')
+    expect(flow(w).props('nodes').length).toBeLessThan(5)
+    expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+    w.unmount()
+  })
+
   it('#382 처음 전체 보기·전체 보기 버튼은 1배보다 크게 확대하지 않는다', async () => {
     const w = mountGraph(STRUCTURE_2)
     flow(w).vm.$emit('nodesInitialized')
