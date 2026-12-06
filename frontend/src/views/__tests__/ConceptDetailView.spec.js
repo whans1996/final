@@ -712,3 +712,58 @@ describe('ConceptDetailView NCS 능력단위 절 (K-2a AC15)', () => {
     expect(document.title).toBe('JWT 기반 인증 · 바이브노트')
   })
 })
+
+describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항 절)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    window.scrollTo = vi.fn()
+    conceptsApi.fetchReviews.mockResolvedValue({ items: [], page: 1, size: 10, total: 0 })
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: null, updatedAt: null })
+    conceptsApi.fetchConceptCheck.mockResolvedValue({
+      conceptId: 57,
+      question: "다음 중 'JWT 기반 인증'을 설명한 것은?",
+      choices: [
+        { conceptId: 57, name: 'JWT 기반 인증', text: '○○는 서명한 토큰이다.' },
+        { conceptId: 58, name: '세션', text: '○○은 서버에 상태를 둔다.' },
+      ],
+    })
+  })
+
+  function login() {
+    useAuthStore().setSession({
+      accessToken: 'access-1',
+      user: { id: 1, nickname: '코딩초보', level: 'JUNIOR', role: 'USER' },
+    })
+  }
+
+  it('WP-13a AC4 제목 옆에 학습 상태 배지가 있고 null이면 없다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ learningStatus: 'PLANNED' }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('header [data-field="learning-status"]').text()).toBe('복습 예정')
+
+    conceptsApi.fetchConcept.mockResolvedValue(detail({ learningStatus: null }))
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-field="learning-status"]').exists()).toBe(false)
+  })
+
+  it('WP-13a AC14 확인 문항 절이 본문 뒤에 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper } = await mountDetail()
+
+    const order = wrapper.findAll('[data-section]').map((s) => s.attributes('data-section'))
+    expect(order.indexOf('check')).toBeGreaterThan(order.indexOf('body'))
+    expect(conceptsApi.fetchConceptCheck).toHaveBeenCalledWith(57)
+  })
+
+  it('WP-13a AC9 회원에게만 내 메모 절이 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const guest = await mountDetail()
+    expect(section(guest.wrapper, 'note').exists()).toBe(false)
+    expect(conceptsApi.fetchConceptNote).not.toHaveBeenCalled()
+
+    const member = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
+    await flushPromises()
+    expect(section(member.wrapper, 'note').exists()).toBe(true)
+    expect(conceptsApi.fetchConceptNote).toHaveBeenCalledWith(57)
+  })
+})

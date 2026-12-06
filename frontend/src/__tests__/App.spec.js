@@ -75,7 +75,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
 
     expect(wrapper.find('aside').exists()).toBe(false)
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(false)
-    expect(topLinks(wrapper)).toEqual(['개념 카드', '커뮤니티', '챌린지'])
+    expect(topLinks(wrapper)).toEqual(['개념 카드', '커뮤니티', '공개 분석', '챌린지']) // WP-13a 쇼케이스
     expect(wrapper.find('header nav a[aria-current="page"]').text()).toBe('개념 카드')
     expect(wrapper.find('header a[href="/login"]').text()).toBe('로그인')
     expect(wrapper.find('header a[href="/signup"]').text()).toBe('회원가입')
@@ -97,6 +97,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
       '오답 노트',
       '개념 카드',
       '커뮤니티',
+      '공개 분석', // WP-13a 쇼케이스
       '피드',
       '팀',
       '챌린지',

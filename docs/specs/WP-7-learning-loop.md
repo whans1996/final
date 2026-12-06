@@ -225,7 +225,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 번호는 구현 시작 때 `node scripts/next-migration.mjs`로 다시 본다 (지금 V39까지, WP-4 레인과 겹치면 나중 PR이 `git mv`).
 
-- `V40__review_grade_and_learning.sql`
+- `V44__review_grade_and_learning.sql` (처음 V40으로 만들었으나 WP-13a `V40__concept_notes.sql`이 먼저 머지되어 번호만 바꿈, 그사이 WP-4 V41·WP-13b V42·V43)
   - `review_plans`: `step TINYINT NOT NULL DEFAULT 0`, `grade ENUM('AGAIN','HARD','GOOD','EASY') NULL`, `source_plan_id BIGINT NULL`(FK SET NULL)
   - `quiz_answers.confident BOOLEAN NOT NULL DEFAULT FALSE`
   - `quiz_questions`: `type ENUM('MCQ','OX','CODE_BLANK') NOT NULL DEFAULT 'MCQ'`, `code TEXT NULL`, `hidden_at DATETIME NULL`
@@ -301,7 +301,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 `/implement`가 진행하며 체크한다. 순서는 필수(AC1~AC5·AC9~AC11·AC14·AC15·AC26·AC34~AC36) 먼저.
 
 - [x] 브랜치 `feature/WP-7-learning-loop`
-- [x] Flyway 마이그레이션 (`next-migration.mjs`로 번호 확인) — V40
+- [x] Flyway 마이그레이션 (`next-migration.mjs`로 번호 확인) — V44
 - [x] AC별 실패 테스트 작성 (red 확인) — 필수 BE·FE
 - [x] BE 구현 (green) — 필수 AC1~AC5·AC9·AC26
 - [x] FE 구현 (green) — 필수 AC10·AC11·AC14·AC15·AC26

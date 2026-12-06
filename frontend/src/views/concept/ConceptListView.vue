@@ -1,6 +1,7 @@
 <script setup>
 // SC-09 개념 카드 목록·검색 (F-09 AC9~AC11). 공개 화면. 조건의 정본은 라우트 쿼리이고 쿼리가 바뀔 때마다 다시 조회한다.
 // K-2a AC13·AC14: "능력단위로 찾기"(?ncsUnit=)와 로그인 기본 정렬 "내 수준 먼저"(LEVEL_FIRST).
+// WP-13a AC4·AC10: 회원은 학습 상태 칩(?status=)과 "전체 / 내 카드" 탭(?scope=MINE)으로 거른다. 비회원에게는 둘 다 없다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcepts } from '@/api/concepts'
@@ -9,6 +10,9 @@ import RowList from '@/components/common/RowList.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptFilterBar from '@/components/concept/ConceptFilterBar.vue'
 import NcsUnitPicker from '@/components/concept/NcsUnitPicker.vue'
+import ConceptStatusChips from '@/components/concept/ConceptStatusChips.vue'
+import ConceptScopeTabs from '@/components/concept/ConceptScopeTabs.vue'
+import { STATUS_FILTERS } from '@/utils/learningStatus'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
@@ -30,6 +34,7 @@ const loading = ref(true)
 const loadError = ref('')
 
 const text = (value) => (typeof value === 'string' ? value : '')
+const STATUS_VALUES = new Set(STATUS_FILTERS.map((f) => f.value).filter(Boolean))
 
 /** 라우트 쿼리 → 검색 조건. 없는 값은 기본값(빈 값, 기본 정렬, 1페이지). */
 const conditions = computed(() => {
@@ -44,6 +49,9 @@ const conditions = computed(() => {
     difficulty: text(q.difficulty),
     sort: (!guestLevelFirst && sort) || defaultSort.value,
     ncsUnit: text(q.ncsUnit),
+    // 회원만 쓰는 조건. 비회원이면 BE도 무시하므로 쿼리에 있어도 보내지 않는다 (WP-13a AC2·AC8)
+    status: auth.isLoggedIn && STATUS_VALUES.has(text(q.status)) ? text(q.status) : '',
+    scope: auth.isLoggedIn && text(q.scope) === 'MINE' ? 'MINE' : '',
     page: page >= 1 ? page : 1,
   }
 })
@@ -54,13 +62,15 @@ const filters = computed(() => {
 })
 
 /** 검색 조건 → 쿼리. 기본값은 넣지 않는다 (AC10). */
-function toQuery({ keyword, category, difficulty, sort, ncsUnit, page }) {
+function toQuery({ keyword, category, difficulty, sort, ncsUnit, status, scope, page }) {
   const query = {}
   if (keyword) query.keyword = keyword
   if (category) query.category = category
   if (difficulty) query.difficulty = difficulty
   if (sort && sort !== defaultSort.value) query.sort = sort
   if (ncsUnit) query.ncsUnit = ncsUnit
+  if (status) query.status = status
+  if (scope) query.scope = scope
   if (page > 1) query.page = String(page)
   return query
 }
@@ -122,12 +132,44 @@ function onNcsUnitChange(ncsUnit) {
   router.push({ query: toQuery({ ...conditions.value, ncsUnit, page: 1 }) })
 }
 
+function onStatusChange(status) {
+  router.push({ query: toQuery({ ...conditions.value, status, page: 1 }) })
+}
+
+function onScopeChange(scope) {
+  router.push({ query: toQuery({ ...conditions.value, scope, page: 1 }) })
+}
+
+function showAll() {
+  router.push({ query: toQuery({ ...conditions.value, scope: '', status: '', page: 1 }) })
+}
+
+const hasSearch = computed(() => {
+  const { keyword, category, difficulty, ncsUnit } = conditions.value
+  return Boolean(keyword || category || difficulty || ncsUnit)
+})
+
+const mineEmpty = computed(
+  () => conditions.value.scope === 'MINE' && !conditions.value.status && !hasSearch.value,
+)
+
+const emptyMessage = computed(() => {
+  if (mineEmpty.value) {
+    return '아직 내 카드가 없어요. 카드를 찜하거나 메모를 남기면 여기에 모여요'
+  }
+  if (conditions.value.status) return '이 상태의 카드가 없어요'
+  if (conditions.value.ncsUnit) return '이 능력단위에 연결된 카드가 아직 없어요'
+  return '조건에 맞는 개념 카드가 없습니다'
+})
+
 function onPageChange(page) {
   router.push({ query: toQuery({ ...conditions.value, page }) })
 }
 
+// 필터를 지워도 지금 탭(전체·내 카드)은 남긴다
 function resetFilters() {
-  router.push({ path: '/concepts' })
+  const scope = conditions.value.scope
+  router.push({ path: '/concepts', query: scope ? { scope } : {} })
 }
 </script>
 
@@ -141,36 +183,44 @@ function resetFilters() {
     </div>
     <NcsUnitPicker :model-value="conditions.ncsUnit" @update:model-value="onNcsUnitChange" />
     <ConceptFilterBar :filters="filters" :level-first="auth.isLoggedIn" @change="onFilterChange" />
+    <ConceptStatusChips
+      v-if="auth.isLoggedIn"
+      :model-value="conditions.status"
+      @update:model-value="onStatusChange"
+    />
 
-    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
-    <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
-    <RowList v-else-if="loadError" class="mt-6" :error="loadError" @retry="load" />
-
-    <EmptyState
-      v-else-if="items.length === 0"
-      :message="
-        conditions.ncsUnit
-          ? '이 능력단위에 연결된 카드가 아직 없어요'
-          : '조건에 맞는 개념 카드가 없습니다'
-      "
+    <!-- 회원은 목록이 지금 탭(전체·내 카드)의 패널이다 (WP-13a AC10) -->
+    <ConceptScopeTabs
+      :model-value="conditions.scope"
+      :enabled="auth.isLoggedIn"
+      @change="onScopeChange"
     >
-      <template #action>
-        <BaseButton variant="secondary" data-action="reset-filters" @click="resetFilters">
-          필터 초기화
-        </BaseButton>
-      </template>
-    </EmptyState>
+      <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+      <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+      <RowList v-else-if="loadError" class="mt-6" :error="loadError" @retry="load" />
 
-    <template v-else>
-      <ul
-        class="mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4 p-0"
-        data-role="cards"
-      >
-        <li v-for="concept in items" :key="concept.id">
-          <ConceptCard :concept="concept" />
-        </li>
-      </ul>
-      <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="onPageChange" />
-    </template>
+      <EmptyState v-else-if="items.length === 0" :message="emptyMessage">
+        <template #action>
+          <BaseButton v-if="mineEmpty" variant="secondary" data-action="show-all" @click="showAll">
+            전체 카드 보기
+          </BaseButton>
+          <BaseButton v-else variant="secondary" data-action="reset-filters" @click="resetFilters">
+            필터 초기화
+          </BaseButton>
+        </template>
+      </EmptyState>
+
+      <template v-else>
+        <ul
+          class="mt-6 grid list-none grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4 p-0"
+          data-role="cards"
+        >
+          <li v-for="concept in items" :key="concept.id">
+            <ConceptCard :concept="concept" :marks="conditions.scope === 'MINE'" />
+          </li>
+        </ul>
+        <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="onPageChange" />
+      </template>
+    </ConceptScopeTabs>
   </section>
 </template>

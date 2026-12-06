@@ -13,6 +13,7 @@ import {
   NotebookPen,
   RotateCcw,
   Rss,
+  LayoutGrid,
   Trophy,
   Users,
 } from 'lucide-vue-next'
@@ -31,6 +32,7 @@ export const NAV_ICONS = {
   MessagesSquare,
   Rss,
   Mic,
+  LayoutGrid,
 }
 
 /** 아이콘 이름을 Lucide 컴포넌트로 바꾼다. 모르는 이름·빈 값은 Circle */

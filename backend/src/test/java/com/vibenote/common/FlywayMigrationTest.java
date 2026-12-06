@@ -89,7 +89,9 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         // K-2a NCS 능력단위·카드 연결 (V25)
                         "ncs_units",
                         "concept_ncs_units",
-                        // WP-7 학습 루프 (V40)
+                        // WP-13a I8 카드 메모 (V40)
+                        "concept_notes",
+                        // WP-7 학습 루프 (V44)
                         "learning_days",
                         "learning_reads",
                         "concept_prerequisites",
