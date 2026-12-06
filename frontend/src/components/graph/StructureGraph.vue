@@ -25,6 +25,10 @@ const props = defineProps({
 const emit = defineEmits(['open-file'])
 
 const FIT_PADDING = 0.2
+// 전체 보기는 1배까지만 키운다. 노드가 2~3개면 최대 확대(2배)까지 커져 상자를 채웠다 (#382)
+const FIT_MAX_ZOOM = 1
+// 노드가 이보다 적으면 그래프가 한눈에 보여 미니맵이 필요 없고, 오른쪽 아래 노드를 가린다 (#382)
+const MINIMAP_MIN_NODES = 5
 const MOTION_MS = 300
 // StructureNode 버튼 크기 (w-[200px], 두 줄 글자 + py-1.5). 화면 밖 판정과 가운데 맞추기에 쓴다
 const NODE_WIDTH = 200
@@ -36,7 +40,7 @@ const { fitView, zoomIn, zoomOut, setCenter, getViewport, dimensions } = useVueF
 const reducedMotion = useReducedMotion()
 const duration = computed(() => (reducedMotion.value ? 0 : MOTION_MS))
 
-// 640px 이상에서만 미니맵 (AC9)
+// 640px 이상이고 노드가 MINIMAP_MIN_NODES개 이상일 때만 미니맵 (AC9, #382)
 const wideQuery = typeof window !== 'undefined' ? window.matchMedia?.('(min-width: 640px)') : null
 const wide = ref(Boolean(wideQuery?.matches))
 const onWideChange = (event) => {
@@ -64,6 +68,7 @@ const layerChips = computed(() => {
   }
   return [...seen.values()].sort((a, b) => topOf.get(a.layer) - topOf.get(b.layer))
 })
+const showMinimap = computed(() => wide.value && base.value.nodes.length >= MINIMAP_MIN_NODES)
 const hasApi = computed(() => base.value.edges.some((e) => e.kind === 'api'))
 
 const hiddenLayers = ref(new Set())
@@ -159,7 +164,7 @@ async function resetLayout() {
 }
 
 function fitAll() {
-  fitView({ padding: FIT_PADDING, duration: duration.value })
+  fitView({ padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: duration.value })
 }
 
 function onNodesInitialized() {
@@ -372,7 +377,7 @@ const controlClass =
           </template>
           <Background variant="dots" :gap="20" :size="1" />
           <MiniMap
-            v-if="wide"
+            v-if="showMinimap"
             position="bottom-right"
             pannable
             zoomable

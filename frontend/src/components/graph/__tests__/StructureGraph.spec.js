@@ -116,6 +116,28 @@ const STRUCTURE = {
   unresolvedTruncated: false,
 }
 
+// 간선에 닿은 노드 5개: 미니맵을 그리는 최소 수 (#382)
+const STRUCTURE_5 = {
+  ...STRUCTURE,
+  nodes: [
+    ...STRUCTURE.nodes,
+    {
+      fileId: 5,
+      name: 'UserService.java',
+      path: 'src/UserService.java',
+      layer: 'service',
+      role: null,
+    },
+  ],
+  edges: [...STRUCTURE.edges, { from: 1, to: 5, type: 'IMPORT', line: 4 }],
+}
+// 노드 2개: 작은 분석 (#382)
+const STRUCTURE_2 = {
+  ...STRUCTURE,
+  nodes: STRUCTURE.nodes.slice(0, 2),
+  edges: [{ from: 1, to: 2, type: 'IMPORT', line: 3 }],
+}
+
 let media
 function setMedia({ reduce = false, wide = true } = {}) {
   media = { '(prefers-reduced-motion: reduce)': reduce, '(min-width: 640px)': wide }
@@ -400,8 +422,8 @@ describe('StructureGraph', () => {
     expect(fitView).toHaveBeenCalledWith(expect.objectContaining({ duration: 300 }))
   })
 
-  it('AC9 640px 이상이면 미니맵(끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
-    const w = mountGraph()
+  it('AC9 640px 이상이고 노드가 5개 이상이면 미니맵(끌기 가능, 레이어 색 클래스)과 점 배경을 그린다', () => {
+    const w = mountGraph(STRUCTURE_5)
     const minimap = w.findComponent({ name: 'MiniMap' })
     expect(minimap.exists()).toBe(true)
     expect(minimap.props('pannable')).toBe(true)
@@ -413,8 +435,32 @@ describe('StructureGraph', () => {
 
   it('AC9 640px 미만이면 미니맵을 그리지 않는다', () => {
     setMedia({ wide: false })
-    const w = mountGraph()
+    const w = mountGraph(STRUCTURE_5)
     expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+  })
+
+  it('#382 노드가 4개 이하면 640px 이상이어도 미니맵을 그리지 않는다 (작은 그래프를 가리지 않게)', () => {
+    expect(mountGraph(STRUCTURE).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_2).findComponent({ name: 'MiniMap' }).exists()).toBe(false)
+    expect(mountGraph(STRUCTURE_5).findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+  })
+
+  it('#382 미니맵 기준은 그려진 전체 노드 수라 필터로 노드를 숨겨도 미니맵이 사라지지 않는다', async () => {
+    const w = mountGraph(STRUCTURE_5)
+    await w.find('[data-layer-chip="service"]').trigger('click')
+    expect(flow(w).props('nodes').length).toBeLessThan(5)
+    expect(w.findComponent({ name: 'MiniMap' }).exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('#382 처음 전체 보기·전체 보기 버튼은 1배보다 크게 확대하지 않는다', async () => {
+    const w = mountGraph(STRUCTURE_2)
+    flow(w).vm.$emit('nodesInitialized')
+    expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ maxZoom: 1 }))
+    await w.find('[data-action="fit-view"]').trigger('click')
+    expect(fitView).toHaveBeenLastCalledWith(expect.objectContaining({ maxZoom: 1 }))
+    expect(fitView).toHaveBeenCalledTimes(2)
+    w.unmount()
   })
 
   it('AC10 휠은 페이지에 두고 Ctrl·⌘ + 휠·핀치로만 확대하며 0.2~2배, 상자 높이는 고정이다', () => {
