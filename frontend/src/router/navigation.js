@@ -48,7 +48,14 @@ export const RETRY_WINDOW_MS = 10_000
 /** 같은 주소에서 다시 실패해 새로고침을 멈췄는지 (ChunkReloadNotice가 본다) */
 export const chunkReloadFailed = ref(false)
 
-const defaultStorage = () => (typeof window !== 'undefined' ? window.sessionStorage : null)
+// 저장소가 차단되면 window.sessionStorage 접근 자체가 SecurityError를 던진다 → 저장소 없이 (Codex 리뷰)
+function defaultStorage() {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage : null
+  } catch {
+    return null
+  }
+}
 const defaultAssign = (url) => window.location.assign(url)
 
 function readLast(storage) {

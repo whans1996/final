@@ -155,6 +155,27 @@ describe('조각 로드 실패 (WP-12b AC16)', () => {
     ).not.toThrow()
     expect(assign).toHaveBeenCalledWith('/x')
   })
+
+  it('AC16 window.sessionStorage 접근 자체가 던져도(저장소 차단) 새로고침한다 (Codex 리뷰)', () => {
+    const original = Object.getOwnPropertyDescriptor(window, 'sessionStorage')
+    Object.defineProperty(window, 'sessionStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('denied', 'SecurityError')
+      },
+    })
+    try {
+      expect(() =>
+        handleChunkError(new TypeError('Importing a module script failed.'), '/y', {
+          assign,
+          now: 1,
+        }),
+      ).not.toThrow()
+      expect(assign).toHaveBeenCalledWith('/y')
+    } finally {
+      Object.defineProperty(window, 'sessionStorage', original)
+    }
+  })
 })
 
 describe('installNavigation (WP-12b AC16)', () => {

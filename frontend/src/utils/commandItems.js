@@ -2,7 +2,7 @@
 // 검색 = SEARCH_TARGETS마다 "…에서 '검색어' 검색"(searchLocation), 동작 = 단축키 보기.
 // 새 메뉴·검색 대상은 route meta.nav·SEARCH_TARGETS에 한 줄 더하면 여기에도 저절로 나온다 (WP-11 U6 "내 분석" 등)
 import { navGroups } from './navItems'
-import { SEARCH_TARGETS, searchLocation } from './searchTargets'
+import { KEYWORD_MAX, SEARCH_TARGETS, searchLocation } from './searchTargets'
 
 const includes = (label, query) => label.toLowerCase().includes(query.toLowerCase())
 
@@ -29,12 +29,14 @@ const ACTIONS = [{ id: 'action:hotkeys', kind: 'action', label: '단축키 보�
 export function commandSections(routes, auth, rawQuery) {
   const query = String(rawQuery ?? '').trim()
   const screens = screenItems(routes, auth).filter((i) => !query || includes(i.label, query))
+  // 검색어는 목록 API 한도까지만 넘기고 보이는 글자도 같게 (Codex 리뷰)
+  const keyword = query.slice(0, KEYWORD_MAX).trim()
   const search = query
     ? SEARCH_TARGETS.map((t) => ({
         id: `search:${t.key}`,
         kind: 'search',
-        label: `${t.label}에서 '${query}' 검색`,
-        to: searchLocation(t.key, query),
+        label: `${t.label}에서 '${keyword}' 검색`,
+        to: searchLocation(t.key, keyword),
       }))
     : []
   const actions = ACTIONS.filter((a) => !query || includes(a.label, query))

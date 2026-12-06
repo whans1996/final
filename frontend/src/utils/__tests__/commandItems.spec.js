@@ -76,6 +76,14 @@ describe('commandItems (WP-12b AC10)', () => {
     expect(search.items[1].to).toEqual({ path: '/community', query: { keyword: 'api' } })
   })
 
+  it('AC10 검색 묶음의 검색어는 목록 API 한도(50자)까지만 넘긴다 (Codex 리뷰)', () => {
+    const long = 'a'.repeat(60)
+    const search = byKey(commandSections(routes, member, long), 'search')
+
+    search.items.forEach((item) => expect(item.to.query.keyword).toBe('a'.repeat(50)))
+    expect(search.items[0].label).toBe(`개념 카드에서 '${'a'.repeat(50)}' 검색`)
+  })
+
   it('AC10 동작도 이름으로 걸러지고, 아무것도 안 맞는 화면 묶음은 빠진다', () => {
     const sections = commandSections(routes, member, '단축')
 

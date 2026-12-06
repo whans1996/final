@@ -5,10 +5,16 @@ export const SEARCH_TARGETS = [
   { key: 'posts', label: '커뮤니티', to: '/community' }, // GET /api/posts
 ]
 
-/** 검색 대상·검색어·필터로 이동할 위치를 만든다. 검색어가 비면(공백만이면) null */
+/** 목록 검색 API(GET /api/concepts·/api/posts keyword)가 받는 검색어 최대 길이 */
+export const KEYWORD_MAX = 50
+
+/** 검색 대상·검색어·필터로 이동할 위치를 만든다. 검색어가 비면(공백만이면) null. 검색어는 KEYWORD_MAX자까지 */
 export function searchLocation(targetKey, keyword, filters = {}) {
   const target = SEARCH_TARGETS.find((t) => t.key === targetKey) ?? SEARCH_TARGETS[0]
-  const text = String(keyword ?? '').trim()
+  const text = String(keyword ?? '')
+    .trim()
+    .slice(0, KEYWORD_MAX)
+    .trim()
   if (!text) return null
   const query = { keyword: text }
   for (const name of target.filters ?? []) {
