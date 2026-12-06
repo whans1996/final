@@ -297,7 +297,7 @@ app:
 | AC5 | `components/recommendation/__tests__/RecommendationList.spec.js#AC5` (fake timer), `api/__tests__/recommendations.spec.js` 시간 제한 | Vitest |
 | AC6 | `analysis/AnalysisQueueApiTest#AC6_*` (실행기 스레드를 latch로 묶어 3번째 요청 확인, 재실행·복구) | MockMvc 통합 |
 | AC7 | `analysis/AnalysisStatusRecentFilesTest#AC7_*` | MockMvc 통합 |
-| AC8·AC10·AC11 | `views/__tests__/AnalysisDetailView.progress.spec.js`, `components/analysis/__tests__/AnalysisProgressLog.spec.js`, `views/__tests__/AnalysisRequestView.spec.js#AC10`, `composables/__tests__/useCompletionNotice.spec.js`·`useDocumentTitle.spec.js` | Vitest |
+| AC8·AC10·AC11 | `views/__tests__/AnalysisDetailView.progress.spec.js`, `components/analysis/__tests__/AnalysisProgressLog.spec.js`, `views/__tests__/AnalysisRequestView.spec.js#AC10`, `composables/__tests__/useCompletionNotice.spec.js` (탭 제목은 진행 화면 spec에서 `document.title` 확인) | Vitest |
 | AC9 | `analysis/AnalysisCancelApiTest#AC9_*` (단계별 취소, 한도 계산 40 경계, 취소 뒤 저장 없음) | MockMvc 통합 |
 | AC12 | `composables/__tests__/usePolling.spec.js#AC12_*` (`document.visibilityState` 바꾸기) | Vitest |
 | AC13 | `views/__tests__/AnalysisRequestView.spec.js#AC13_*`, `utils/__tests__/repositoryUrl.spec.js` (BE `RepositoryUrlTest`와 같은 예시) | Vitest |
