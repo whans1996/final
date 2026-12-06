@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #400) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-13a (WP-13을 둘로 나눈 앞쪽. 뒤쪽 WP-13b 소셜·설정은 따로 `/spec WP-13b`) |
 | 우선순위 | T1 (트랙 B, 12-04 확장 계획) |
 | 영역 오너 | B 김준섭 |
@@ -269,7 +269,7 @@ CREATE TABLE concept_notes (
 - [x] `SecurityConfig` 공개 경로·CODEOWNERS (공통, PR에 @whans1996 멘션)
 - [x] contract-checker 통과
 - [x] ui-verifier 통과 (데스크톱·모바일·다크)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (반드시 0, 권장 3 반영. Codex P2 2건 → #401·#402)
 - [x] 산출물 반영 (06 SC-09·SC-10·SC-18·SC-36, 01, 03 ERD)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #400)

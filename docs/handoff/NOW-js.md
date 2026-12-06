@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 16:37 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13a-cards-showcase
+갱신: 2026-12-06 16:44 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13a-cards-showcase
 
 ## 현재 기능
 
@@ -16,8 +16,8 @@
 - ✅ AC20 ui-verifier 문제 0건 (375·1440·라이트·다크, 새 코드 BE를 8090·FE 5180에 따로 띄워 점검). 스크린샷 `screens/SC-09-wp13a.png`·`SC-10-wp13a.png`·`SC-36.png`를 06에 넣음
 
 ## 바로 다음 할 일
-1. PR #400 Codex 루프: `node scripts/codex-review.mjs 400 --request --wait --status`(백그라운드) 결과 → FINDINGS면 타당한 것만 실패 테스트부터 `fix(WP-13a): … (Codex 리뷰)`, P2 범위 밖은 follow-up 이슈로 이관 후 `--resolve`
-2. `gh pr checks 400` 초록 + Codex COMPLETE → 완료 표시 커밋 `docs(WP-13a): 완료 표시 (spec DONE)`: spec 헤더 `DONE (PR #400)`, `docs/로드맵.md` WP-13a 행 끝 날짜, 04-WBS·05-간트 같은 행 → 사람이 GitHub에서 머지
+1. 사람이 GitHub에서 PR #400 머지 (상대 PR이 먼저 머지되면 `git merge origin/develop` → push → CI 초록 재확인)
+2. 머지 뒤 `/clear` → `/pickup` → WP-13b(12/07~12/09로 당김) `/spec WP-13b`. #394(WP-3 가입·설정 화면)·#401(메모 저장 중 입력 보존)·#402(/showcase 범위 밖 page 보정)를 흡수할지 spec "관련 이슈"에서 정함
 ## 막힌 점 / 결정 필요
 - 없음
 
