@@ -57,9 +57,9 @@ describe('LicensesView (#291 참고 문서와 라이선스)', () => {
     const intro = wrapper.find('[data-role="intro"]').text()
     expect(intro).toContain('새로 쓴')
     expect(intro).toContain('관리자가 검토')
-    // WP-7 AC36 (R22): 기본 카드는 AI와 함께 새로 쓴 글, 원문 문장·예제를 옮기거나 번역하지 않음
+    // WP-7 AC36 (R22): 기본 카드는 AI와 함께 새로 쓴 글, 검사기로 원문 인용을 막고 위험군은 다시 써서 원문과 대조
     expect(intro).toContain(
-      '기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글이며, 원문 문장·예제를 옮기거나 번역하지 않습니다. 출처 링크는 더 읽을 곳입니다.',
+      '기본 카드는 팀이 AI(Claude Code)와 함께 공식 문서를 읽고 새로 쓴 글입니다. 원문 문장을 그대로 옮기지 않도록 검사기로 막고, 저작권 위험이 큰 출처(Oracle Java·MDN·MySQL 문서)의 카드는 원문 문장·예제를 옮기지 않고 다시 쓴 뒤 원문과 대조해 검수했습니다. 출처 링크는 더 읽을 곳입니다.',
     )
     expect(intro).toContain('Adapted from')
     expect(intro).toContain('출처')

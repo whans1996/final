@@ -144,6 +144,34 @@ class QuizConfidenceTest extends QuizTestSupport {
     }
 
     @Test
+    void WP7_AC5_같은_퀴즈를_다시_맞혀도_날짜가_오지_않은_다음_회차는_끝내지_않는다() throws Exception {
+        long u = createUser("wp7c7");
+        long a = insertConcept("f14-test-wp7c7-a", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        todo(u, a, "2026-11-19", 1);
+
+        submit(u, quiz, q.get(0), 0, 1)
+                .andExpect(jsonPath("$.results[0].review.action").value("COMPLETED"))
+                .andExpect(jsonPath("$.results[0].review.nextPlanDate").value("2026-11-26"));
+        // "다시 풀기"로 또 맞혀도 11-26 회차는 그날이 오기 전에는 그대로 (간격·복습 챌린지가 연달아 오르지 않는다, PR 리뷰)
+        submit(u, quiz, q.get(0), 0, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review").value(nullValue()));
+        List<Map<String, Object>> next = todos(u, a);
+        assertThat(next).hasSize(1);
+        assertThat(next.get(0)).containsEntry("plan_date", "2026-11-26");
+        assertThat(((Number) next.get(0).get("step")).intValue()).isEqualTo(2);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND status ="
+                                        + " 'DONE'",
+                                Integer.class,
+                                u))
+                .isEqualTo(1);
+    }
+
+    @Test
     void WP7_AC5_확신_없는_정답이_섞이면_어려움으로_평가한다() throws Exception {
         long u = createUser("wp7c5");
         long a = insertConcept("f14-test-wp7c5-a", "PUBLISHED");

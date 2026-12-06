@@ -25,8 +25,15 @@ const due = ref(null)
 const grading = ref(false)
 const nextDate = ref('')
 const latest = useLatestRequest()
+/** 평가·추가 요청. 다른 카드로 넘어가면 늦은 응답을 버린다 (PR 리뷰) */
+const action = useLatestRequest()
 
 async function loadDue() {
+  action.invalidate()
+  adding.value = false
+  grading.value = false
+  addedDate.value = ''
+  error.value = ''
   due.value = null
   nextDate.value = ''
   if (!auth.isLoggedIn) return
@@ -43,41 +50,46 @@ async function loadDue() {
 watch(() => props.conceptId, loadDue, { immediate: true })
 
 async function add() {
+  const req = action.begin()
   adding.value = true
   error.value = ''
   addedDate.value = ''
   try {
     const plan = await addReviewPlan({ conceptId: props.conceptId })
-    addedDate.value = plan.planDate
+    if (req.isCurrent()) addedDate.value = plan.planDate
   } catch (e) {
-    error.value = errorMessage(e)
+    if (req.isCurrent()) error.value = errorMessage(e)
   } finally {
-    adding.value = false
+    if (req.isCurrent()) adding.value = false
   }
 }
 
 async function grade(value) {
+  const req = action.begin()
   grading.value = true
   error.value = ''
   try {
     const result = await gradeReviewPlan(due.value.plan.id, value)
+    if (!req.isCurrent()) return
     nextDate.value = result.nextPlan?.planDate ?? ''
     due.value = null
   } catch (e) {
-    error.value = errorMessage(e)
+    if (req.isCurrent()) error.value = errorMessage(e)
   } finally {
-    grading.value = false
+    if (req.isCurrent()) grading.value = false
   }
 }
 </script>
 
 <template>
   <div v-if="auth.isLoggedIn" class="mt-3 flex flex-col gap-2">
-    <p v-if="nextDate" class="m-0 text-sm" role="status" data-message="review-graded">
-      {{ planDateLabel(nextDate) }}에 다시 볼게요.
-      <RouterLink to="/review" data-action="today-review">오늘 복습 이어서</RouterLink>
-    </p>
-    <div v-else-if="due" class="flex flex-col gap-2" data-review-due>
+    <div role="status">
+      <p v-if="nextDate" class="m-0 text-sm" data-message="review-graded">
+        {{ planDateLabel(nextDate) }}에 다시 볼게요.
+        <RouterLink to="/review" data-action="today-review">오늘 복습 이어서</RouterLink>
+      </p>
+    </div>
+    <div v-if="!nextDate && due" class="flex flex-col gap-2" data-review-due>
       <p class="m-0 flex flex-wrap items-baseline gap-x-3 text-sm font-semibold text-text">
         오늘 복습할 카드예요
         <RouterLink to="/review" class="font-normal" data-action="today-review"
@@ -86,7 +98,7 @@ async function grade(value) {
       </p>
       <GradeButtons :dates="due.gradePreview" :disabled="grading" @grade="grade" />
     </div>
-    <div v-else class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div v-else-if="!nextDate" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <BaseButton variant="secondary" :disabled="adding" data-action="add-review-plan" @click="add">
         복습에 추가
       </BaseButton>

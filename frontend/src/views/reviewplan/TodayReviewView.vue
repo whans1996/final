@@ -2,11 +2,11 @@
 // 오늘 복습 (WP-7 AC10). 밀린·오늘 복습을 한 장씩 본다: 이름·요약 → 스페이스(답 보기)로 본문·예제 → 1~4 키(4버튼)로 평가.
 // 평가하면 다음 카드로 가고 "되돌리기"가 3초 보인다(AC4). 마지막 카드 뒤에는 오늘 복습 완료 배너.
 // 빈 상태에는 이어서 풀 퀴즈(learning-summary continueQuizzes[0])를 다음 행동으로 잇는다 (G5).
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
 import { fetchLearningSummary } from '@/api/learning'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseKbd from '@/components/common/BaseKbd.vue'
@@ -88,7 +88,14 @@ async function grade(value) {
     index.value += 1
     revealed.value = false
   } catch (e) {
-    actionError.value = errorMessage(e)
+    if (errorCode(e) === 'REVIEW_PLAN_002') {
+      // 다른 탭·화면에서 이미 평가한 카드면 그 카드에 갇히지 않고 다음 카드로 (PR 리뷰)
+      actionError.value = '다른 화면에서 이미 평가한 카드라 다음 카드로 넘어갔어요.'
+      index.value += 1
+      revealed.value = false
+    } else {
+      actionError.value = errorMessage(e)
+    }
   } finally {
     busy.value = false
   }
@@ -112,7 +119,17 @@ async function undo() {
   }
 }
 
-useHotkeys({ ' ': reveal }, { label: '답 보기' })
+// 스페이스는 펼칠 카드가 있을 때만 받는다. 빈·완료 화면에서는 페이지 스크롤로 둔다 (버튼·링크 포커스는 useHotkeys가 비킨다)
+let disposeReveal = null
+watch(
+  () => Boolean(current.value) && !revealed.value && !finished.value,
+  (on) => {
+    disposeReveal?.()
+    disposeReveal = on ? useHotkeys({ ' ': reveal }, { label: '답 보기' }) : null
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => disposeReveal?.())
 
 load()
 </script>
@@ -147,26 +164,28 @@ load()
         </BaseButton>
       </template>
 
-      <p
-        v-if="lastGraded"
-        class="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm text-text"
-        role="status"
-        data-undo
-      >
-        <span
-          >{{ lastGraded.label }}으로 평가했어요<template v-if="lastGraded.nextDate">
-            · {{ monthDayLabel(lastGraded.nextDate) }}에 다시 볼게요</template
-          ></span
+      <!-- 늘 있는 status 영역 안의 내용만 바꿔 스크린리더가 읽게 한다 (PR 리뷰) -->
+      <div role="status">
+        <p
+          v-if="lastGraded"
+          class="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm text-text"
+          data-undo
         >
-        <button
-          type="button"
-          class="font-semibold text-primary underline"
-          :disabled="busy"
-          @click="undo"
-        >
-          되돌리기
-        </button>
-      </p>
+          <span
+            >{{ lastGraded.label }}으로 평가했어요<template v-if="lastGraded.nextDate">
+              · {{ monthDayLabel(lastGraded.nextDate) }}에 다시 볼게요</template
+            ></span
+          >
+          <button
+            type="button"
+            class="font-semibold text-primary underline"
+            :disabled="busy"
+            @click="undo"
+          >
+            되돌리기
+          </button>
+        </p>
+      </div>
 
       <p v-if="actionError" role="alert" class="mb-3 text-sm text-danger">{{ actionError }}</p>
 

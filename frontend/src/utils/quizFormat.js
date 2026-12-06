@@ -1,5 +1,7 @@
 // 퀴즈 화면의 시각·날짜 표시 (F-14 AC9·AC10). 서버는 Asia/Seoul(+09:00) 시각을 보내므로 문자열에서 바로 꺼낸다.
 
+import { todayInSeoul } from '@/utils/seoulDate'
+
 /** '2026-11-19T17:30:12+09:00' → '11/19 17:30' */
 export function attemptTime(value) {
   if (!value) return ''
@@ -34,7 +36,10 @@ export function reviewLabel(review) {
         ? `복습을 마쳤어요 (학습함) · ${planDateLabel(review.nextPlanDate)}에 다시 볼게요`
         : '복습을 마쳤어요 (학습함)'
     case 'RESET':
-      return `확신했는데 틀려서 ${date}에 다시 볼게요`
+      // 그 카드의 복습이 이미 밀려 있으면(오늘 이전) 날짜는 그대로라 지난 날짜 대신 오늘 복습으로 안내한다 (PR 리뷰)
+      return review.planDate && review.planDate <= todayInSeoul()
+        ? '확신했는데 틀려서 오늘 복습에 넣어 두었어요'
+        : `확신했는데 틀려서 ${date}에 다시 볼게요`
     default:
       return ''
   }

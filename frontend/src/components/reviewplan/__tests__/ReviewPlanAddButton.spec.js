@@ -98,7 +98,7 @@ describe('ReviewPlanAddButton (WP-7 AC11)', () => {
     vi.clearAllMocks()
   })
 
-  it('AC11 오늘·밀린 TODO가 있으면 "오늘 복습할 카드예요"와 날짜가 붙은 네 평가 버튼, 오늘 복습 링크를 보인다', async () => {
+  it('WP-7 AC11 오늘·밀린 TODO가 있으면 "오늘 복습할 카드예요"와 날짜가 붙은 네 평가 버튼, 오늘 복습 링크를 보인다', async () => {
     reviewPlansApi.fetchTodayReview.mockResolvedValue({
       today: '2026-12-07',
       total: 1,
@@ -114,7 +114,7 @@ describe('ReviewPlanAddButton (WP-7 AC11)', () => {
     expect(button(wrapper).exists()).toBe(false)
   })
 
-  it('AC11 평가하면 "12월 21일에 다시 볼게요"로 바뀐다', async () => {
+  it('WP-7 AC11 평가하면 "12월 21일에 다시 볼게요"로 바뀐다', async () => {
     reviewPlansApi.fetchTodayReview.mockResolvedValue({
       today: '2026-12-07',
       total: 1,
@@ -137,7 +137,7 @@ describe('ReviewPlanAddButton (WP-7 AC11)', () => {
     expect(wrapper.find('[data-review-due]').exists()).toBe(false)
   })
 
-  it('AC11 그 카드의 오늘 복습이 없으면 지금처럼 "복습에 추가"다', async () => {
+  it('WP-7 AC11 그 카드의 오늘 복습이 없으면 지금처럼 "복습에 추가"다', async () => {
     reviewPlansApi.fetchTodayReview.mockResolvedValue({
       today: '2026-12-07',
       total: 1,

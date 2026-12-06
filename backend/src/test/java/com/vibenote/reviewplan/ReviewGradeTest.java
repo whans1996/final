@@ -153,6 +153,21 @@ class ReviewGradeTest extends ReviewPlanTestSupport {
     }
 
     @Test
+    void WP7_AC2_날짜가_오지_않은_계획은_평가하지_않는다() throws Exception {
+        long me = createUser("wp7v3");
+        long a = insertConcept("f15-test-wp7-A", "PUBLISHED");
+        long plan = insertTodo(me, a, "2026-11-20");
+        grade(me, plan, "GOOD").andExpect(status().isOk());
+        long next = nextOf(plan);
+
+        // 미래 회차를 연달아 평가해 간격을 끝까지 올리지 못한다 (PR 리뷰)
+        grade(me, next, "EASY")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REVIEW_PLAN_003"));
+        assertThat(row(next)).containsEntry("status", "TODO");
+    }
+
+    @Test
     void WP7_AC2_다음_날짜에_DONE_행이_있으면_그_다음_빈_날로_넣는다() throws Exception {
         long me = createUser("wp7v3");
         long a = insertConcept("f15-test-wp7-A", "PUBLISHED");
@@ -239,6 +254,8 @@ class ReviewGradeTest extends ReviewPlanTestSupport {
 
         grade(me, plan, "AGAIN").andExpect(status().isOk());
         long next = nextOf(plan);
+        // 다음 회차(11-21)는 아직 평가할 수 없으므로 밀린 날짜로 옮겨 평가한다
+        jdbc.update("UPDATE review_plans SET plan_date = '2026-11-19' WHERE id = ?", next);
         grade(me, next, "GOOD").andExpect(status().isOk());
         undo(me, plan)
                 .andExpect(status().isConflict())

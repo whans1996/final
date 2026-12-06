@@ -12,7 +12,7 @@ function press(key, code) {
 }
 
 describe('GradeButtons (WP-7 AC10·AC11)', () => {
-  it('AC10 네 버튼이 다음 복습 날짜를 함께 보이고 누르면 grade를 내보낸다', async () => {
+  it('WP-7 AC10 네 버튼이 다음 복습 날짜를 함께 보이고 누르면 grade를 내보낸다', async () => {
     wrapper = mount(GradeButtons, { props: { dates } })
 
     const buttons = wrapper.findAll('button')
@@ -26,7 +26,7 @@ describe('GradeButtons (WP-7 AC10·AC11)', () => {
     expect(wrapper.emitted('grade')).toEqual([['GOOD']])
   })
 
-  it('AC10 hotkeys면 1~4 키로 누른다', async () => {
+  it('WP-7 AC10 hotkeys면 1~4 키로 누른다', async () => {
     wrapper = mount(GradeButtons, { props: { dates, hotkeys: true }, attachTo: document.body })
 
     press('1', 'Digit1')
@@ -34,7 +34,7 @@ describe('GradeButtons (WP-7 AC10·AC11)', () => {
     expect(wrapper.emitted('grade')).toEqual([['AGAIN'], ['EASY']])
   })
 
-  it('AC10 hotkeys가 아니면 숫자 키를 받지 않고, disabled면 누르지 않는다', async () => {
+  it('WP-7 AC10 hotkeys가 아니면 숫자 키를 받지 않고, disabled면 누르지 않는다', async () => {
     wrapper = mount(GradeButtons, { props: { dates, disabled: true } })
 
     press('3', 'Digit3')

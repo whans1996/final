@@ -33,6 +33,7 @@ if (props.hotkeys) {
       class="flex min-h-11 flex-col items-center justify-center rounded-sm border border-border bg-surface px-2 py-1 text-sm hover:bg-bg disabled:opacity-50"
       :disabled="disabled"
       :data-grade="g.value"
+      :aria-keyshortcuts="hotkeys ? g.key : undefined"
       @click="press(g.value)"
     >
       <span class="font-semibold text-text">

@@ -209,7 +209,7 @@ public class ReviewPlanController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "이미 평가(완료)한 계획 (REVIEW_PLAN_002)",
+            description = "이미 평가(완료)한 계획 (REVIEW_PLAN_002), 날짜가 아직 오지 않은 계획 (REVIEW_PLAN_003)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/{id:\\d+}/grade")
     public ReviewGradeResponse gradeReviewPlan(

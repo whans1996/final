@@ -62,7 +62,7 @@ afterEach(() => {
 })
 
 describe('TodayReviewView (WP-7 AC10)', () => {
-  it('AC10 한 장씩 "1 / 2", 이름·요약이 보이고 본문은 접혀 있다가 스페이스로 펼친다', async () => {
+  it('WP-7 AC10 한 장씩 "1 / 2", 이름·요약이 보이고 본문은 접혀 있다가 스페이스로 펼친다', async () => {
     await open()
 
     expect(wrapper.find('[data-position]').text()).toBe('1 / 2')
@@ -76,14 +76,14 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(wrapper.find('[data-answer]').text()).toContain('카드1 본문')
   })
 
-  it('AC10 "답 보기" 버튼으로도 펼친다', async () => {
+  it('WP-7 AC10 "답 보기" 버튼으로도 펼친다', async () => {
     await open()
 
     await wrapper.find('[data-action="reveal"]').trigger('click')
     expect(wrapper.find('[data-answer]').exists()).toBe(true)
   })
 
-  it('AC10 3 키로 알았음 평가하면 다음 카드로 가고 다음 날짜와 되돌리기가 3초 보인다', async () => {
+  it('WP-7 AC10 3 키로 알았음 평가하면 다음 카드로 가고 다음 날짜와 되돌리기가 3초 보인다', async () => {
     await open()
     vi.useFakeTimers()
 
@@ -102,7 +102,7 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(wrapper.find('[data-undo]').exists()).toBe(false)
   })
 
-  it('AC10 되돌리기를 누르면 평가를 취소하고 그 카드로 돌아간다', async () => {
+  it('WP-7 AC10 되돌리기를 누르면 평가를 취소하고 그 카드로 돌아간다', async () => {
     await open()
 
     await wrapper.find('[data-grade="AGAIN"]').trigger('click')
@@ -115,7 +115,7 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(wrapper.find('[data-undo]').exists()).toBe(false)
   })
 
-  it('AC10 마지막 카드 뒤에는 오늘 복습 완료 배너가 보인다', async () => {
+  it('WP-7 AC10 마지막 카드 뒤에는 오늘 복습 완료 배너가 보인다', async () => {
     await open()
 
     await wrapper.find('[data-grade="GOOD"]').trigger('click')
@@ -128,7 +128,20 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(wrapper.find('[data-card]').exists()).toBe(false)
   })
 
-  it('AC10 평가가 실패하면 그 카드에 남아 메시지를 보인다', async () => {
+  it('WP-7 AC10 평가가 실패하면 그 카드에 남아 메시지를 보인다', async () => {
+    vi.mocked(reviewPlansApi.gradeReviewPlan).mockRejectedValue(
+      apiError(500, { message: '서버 오류' }),
+    )
+    await open()
+
+    await wrapper.find('[data-grade="GOOD"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류')
+    expect(wrapper.find('h2').text()).toBe('카드1')
+  })
+
+  it('WP-7 AC10 다른 화면에서 이미 평가한 카드(409 REVIEW_PLAN_002)면 다음 카드로 넘어간다', async () => {
     vi.mocked(reviewPlansApi.gradeReviewPlan).mockRejectedValue(
       apiError(409, { code: 'REVIEW_PLAN_002', message: '이미 평가한 복습입니다.' }),
     )
@@ -137,11 +150,35 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     await wrapper.find('[data-grade="GOOD"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('이미 평가한 복습입니다.')
-    expect(wrapper.find('h2').text()).toBe('카드1')
+    expect(wrapper.find('h2').text()).toBe('카드2')
+    expect(wrapper.find('[role="alert"]').text()).toContain('이미 평가한 카드라 다음 카드로')
   })
 
-  it('AC10 빈 상태는 안내와 이어서 풀 퀴즈 링크를 보인다', async () => {
+  it('WP-7 AC10 버튼에 포커스가 있으면 스페이스로 펼치지 않고, 펼친 뒤에는 스페이스를 받지 않는다', async () => {
+    await open()
+
+    wrapper
+      .find('[data-grade="GOOD"]')
+      .element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }),
+      )
+    await flushPromises()
+    expect(wrapper.find('[data-answer]').exists()).toBe(false)
+
+    key(' ', 'Space')
+    await flushPromises()
+    expect(wrapper.find('[data-answer]').exists()).toBe(true)
+    const event = new KeyboardEvent('keydown', {
+      key: ' ',
+      code: 'Space',
+      bubbles: true,
+      cancelable: true,
+    })
+    document.body.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('WP-7 AC10 빈 상태는 안내와 이어서 풀 퀴즈 링크를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
       today: '2026-12-07',
       total: 0,
@@ -158,7 +195,7 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(link.attributes('href')).toBe('/analyses/7/quiz')
   })
 
-  it('AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
+  it('WP-7 AC10 불러오기에 실패하면 오류와 다시 시도를 보인다', async () => {
     vi.mocked(reviewPlansApi.fetchTodayReview).mockRejectedValue(
       apiError(500, { message: '서버 오류' }),
     )

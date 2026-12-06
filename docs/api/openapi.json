@@ -15666,7 +15666,7 @@
                 }
               }
             },
-            "description" : "이미 평가(완료)한 계획 (REVIEW_PLAN_002)"
+            "description" : "이미 평가(완료)한 계획 (REVIEW_PLAN_002), 날짜가 아직 오지 않은 계획 (REVIEW_PLAN_003)"
           }
         },
         "summary" : "복습 평가",

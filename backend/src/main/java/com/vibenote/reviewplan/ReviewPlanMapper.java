@@ -47,6 +47,10 @@ public interface ReviewPlanMapper {
      */
     Optional<ReviewPlan> findOwned(@Param("userId") long userId, @Param("planId") long planId);
 
+    /** 내 계획 하나를 잠그지 않고 읽는다 (WP-7 평가 미리보기). */
+    Optional<ReviewPlan> findOwnedNoLock(
+            @Param("userId") long userId, @Param("planId") long planId);
+
     /** (회원, 개념, 날짜)로 계획 하나 (UNIQUE V2). 방금 넣은 행을 다시 읽을 때 쓴다. */
     Optional<ReviewPlan> findByDate(
             @Param("userId") long userId,

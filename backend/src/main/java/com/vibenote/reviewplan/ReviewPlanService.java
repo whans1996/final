@@ -353,8 +353,12 @@ public class ReviewPlanService {
 
     /** 내 계획이고 카드가 PUBLISHED일 때만. 아니면 존재 여부를 드러내지 않고 REVIEW_PLAN_404. */
     private Visible findVisible(long userId, long planId) {
+        return findVisible(userId, planId, true);
+    }
+
+    private Visible findVisible(long userId, long planId, boolean lock) {
         ReviewPlan plan =
-                mapper.findOwned(userId, planId)
+                (lock ? mapper.findOwned(userId, planId) : mapper.findOwnedNoLock(userId, planId))
                         .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_PLAN_404));
         ConceptSummaryResponse concept = publishedSummaries(List.of(plan)).get(plan.getConceptId());
         if (concept == null) {
@@ -449,6 +453,9 @@ public class ReviewPlanService {
         throw new IllegalStateException("빈 복습 날짜가 없습니다: concept " + conceptId);
     }
 
+    /** 퀴즈로 완료한 TODO 하나 (WP-7 AC5): 완료한 계획 날짜, 평가, 평가로 생긴 다음 회차 날짜. */
+    public record QuizCompletion(LocalDate planDate, ReviewGrade grade, LocalDate nextPlanDate) {}
+
     /**
      * 이번 풀이에서 맞힌 개념 중 학습함이 된 개념마다 TODO를 완료(doneVia QUIZ, doneAt = 제출 시각)하고 (L-1c AC3), 체크로 "읽음"이던
      * 완료 계획을 퀴즈 완료로 바꾼다 (완료 시각은 그대로, PR 리뷰). 바뀐 완료 날짜마다 복습 챌린지를 한 번씩 다시 센다. 호출자의 트랜잭션(READ
@@ -460,11 +467,11 @@ public class ReviewPlanService {
      * @param conceptIds 이번 풀이에서 맞히고 틀린 문항은 없는 개념 id (틀린 문항이 있으면 학습함이 될 수 없다). 제출은 {@link
      *     #lockForQuiz}로 먼저 잠근다
      * @param doneAt 제출 시각
-     * @return TODO를 완료한 개념 id → 그 계획 날짜
+     *     <p>WP-7: 완료한 TODO는 확신 여부로 평가하고 다음 회차를 만든다. 단 평가로 생긴 다음 회차({@code source_plan_id} 있음)는 그
+     *     날짜가 되기 전에는 퀴즈로 끝내지 않는다. 그러지 않으면 "다시 풀기"로 같은 퀴즈를 연달아 맞힐 때마다 회차가 하나씩 끝나 간격이 1분 만에 30일까지 오르고
+     *     복습 챌린지도 그만큼 오른다 (PR 리뷰). 원래 계획(오답·찜·직접 추가)은 L-1c처럼 날짜와 상관없이 끝낸다.
+     * @return TODO를 완료한 개념 id → 완료 내용
      */
-    /** 퀴즈로 완료한 TODO 하나 (WP-7 AC5): 완료한 계획 날짜, 평가, 평가로 생긴 다음 회차 날짜. */
-    public record QuizCompletion(LocalDate planDate, ReviewGrade grade, LocalDate nextPlanDate) {}
-
     @Transactional
     public Map<Long, QuizCompletion> completeByQuiz(
             long userId,
@@ -486,7 +493,13 @@ public class ReviewPlanService {
         Map<Long, QuizCompletion> completed = new HashMap<>();
         Set<LocalDate> doneDates = new TreeSet<>();
         for (long conceptId : learned) {
-            Optional<ReviewPlan> todo = mapper.findTodo(userId, conceptId);
+            Optional<ReviewPlan> todo =
+                    mapper.findTodo(userId, conceptId)
+                            .filter(
+                                    plan ->
+                                            plan.getSourcePlanId() == null
+                                                    || !plan.getPlanDate()
+                                                            .isAfter(doneAt.toLocalDate()));
             if (todo.isPresent()) {
                 // WP-7 AC5: 확신하고 맞히면 알았음, 아니면 어려움으로 평가하고 다음 회차를 만든다
                 ReviewGrade grade = grades.getOrDefault(conceptId, ReviewGrade.HARD);
@@ -593,6 +606,10 @@ public class ReviewPlanService {
         if (plan.getStatus() != ReviewPlanStatus.TODO) {
             throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
         }
+        // 오늘·밀린 복습만 평가한다. 미래 회차를 연달아 평가해 간격을 끝까지 올리는 것을 막는다 (WP-7 PR 리뷰)
+        if (plan.getPlanDate().isAfter(today())) {
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_003);
+        }
         LocalDateTime now = now();
         ReviewPlanDoneVia doneVia = doneVia(userId, plan.getConceptId());
         if (mapper.markGraded(userId, planId, grade, now, doneVia) != 1) {
@@ -670,10 +687,10 @@ public class ReviewPlanService {
         return new ReviewGradeResponse(item(userId, plan, visible.concept()), null);
     }
 
-    /** 네 버튼의 다음 날짜 (AC3). 저장하지 않는다. @throws BusinessException REVIEW_PLAN_404 */
-    @Transactional
+    /** 네 버튼의 다음 날짜 (AC3). 저장하지 않고 잠그지도 않는다. @throws BusinessException REVIEW_PLAN_404 */
+    @Transactional(readOnly = true)
     public GradePreviewResponse gradePreview(long userId, long planId) {
-        ReviewPlan plan = findVisible(userId, planId).plan();
+        ReviewPlan plan = findVisible(userId, planId, false).plan();
         LocalDate target = targetDate(userId);
         return new GradePreviewResponse(
                 planId,

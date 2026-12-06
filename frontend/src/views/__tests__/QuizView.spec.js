@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reviewLabel } from '@/utils/quizFormat'
 import { flushPromises } from '@vue/test-utils'
 import QuizView from '@/views/QuizView.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
@@ -607,7 +608,7 @@ describe('QuizView WP-7 학습 루프', () => {
     return wrapper
   }
 
-  it('AC5 확신해요를 체크한 문항은 confident true로 보낸다', async () => {
+  it('WP-7 AC5 확신해요를 체크한 문항은 confident true로 보낸다', async () => {
     await submitWith(attempt(), { confidentOn: [22] })
 
     expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
@@ -616,7 +617,10 @@ describe('QuizView WP-7 학습 루프', () => {
     ])
   })
 
-  it('AC14 RESET이면 "확신했는데 틀려서 … 다시 볼게요", COMPLETED면 다음 복습 날짜를 붙인다', async () => {
+  it('WP-7 AC14 RESET이면 "확신했는데 틀려서 … 다시 볼게요"(이미 밀린 복습이면 오늘 복습), COMPLETED면 다음 복습 날짜를 붙인다', async () => {
+    // 오늘 = 서울 2026-11-19 (Date만 고정)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-19T10:00:00+09:00'))
     const wrapper = await submitWith(
       attempt({
         results: [
@@ -648,9 +652,14 @@ describe('QuizView WP-7 학습 루프', () => {
     expect(wrapper.find('[data-review="RESET"]').text()).toBe(
       '확신했는데 틀려서 11월 20일에 다시 볼게요',
     )
+    // 이미 밀린 복습(11-17)이면 날짜는 그대로라 지난 날짜 대신 오늘 복습으로 안내한다
+    expect(reviewLabel({ action: 'RESET', planDate: '2026-11-17' })).toBe(
+      '확신했는데 틀려서 오늘 복습에 넣어 두었어요',
+    )
+    vi.useRealTimers()
   })
 
-  it('AC14 점수 아래 "다음에 할 일": 틀린 문항·오늘 복습·다른 분석의 이어서 풀 퀴즈', async () => {
+  it('WP-7 AC14 점수 아래 "다음에 할 일": 틀린 문항·오늘 복습·다른 분석의 이어서 풀 퀴즈', async () => {
     reviewPlansApi.fetchTodayReview.mockResolvedValue({ today: '2026-11-19', total: 4, items: [] })
     learningApi.fetchLearningSummary.mockResolvedValue({
       continueQuizzes: [
@@ -668,7 +677,7 @@ describe('QuizView WP-7 학습 루프', () => {
     expect(next.find('[data-next="quiz"]').attributes('href')).toBe('/analyses/8/quiz')
   })
 
-  it('AC15 점수는 올라가는 숫자 없이 role=status 안의 문장이다', async () => {
+  it('WP-7 AC15 점수는 올라가는 숫자 없이 role=status 안의 문장이다', async () => {
     const wrapper = await submitWith(attempt())
 
     const score = wrapper.get('[data-message="score"]')
