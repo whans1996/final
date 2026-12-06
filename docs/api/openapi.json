@@ -5652,49 +5652,6 @@
         "required" : [ "createdAt", "id", "number" ],
         "type" : "object"
       },
-      "Question" : {
-        "description" : "샘플 퀴즈 문항",
-        "properties" : {
-          "answerIndex" : {
-            "description" : "정답 선택지 번호 (0부터)",
-            "example" : 0,
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "choices" : {
-            "description" : "선택지 (4개)",
-            "items" : {
-              "example" : "CityMapper.findByState",
-              "type" : "string"
-            },
-            "type" : "array"
-          },
-          "conceptId" : {
-            "description" : "연결된 개념 카드 ID. 카드가 지워졌으면 null",
-            "example" : 31,
-            "format" : "int64",
-            "type" : [ "integer", "null" ]
-          },
-          "explanation" : {
-            "description" : "해설",
-            "example" : "MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.",
-            "type" : [ "string", "null" ]
-          },
-          "id" : {
-            "description" : "문항 ID",
-            "example" : 301,
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "question" : {
-            "description" : "질문",
-            "example" : "CityMapper.xml의 <select id=\"findByState\">는 어느 메서드와 연결되나요?",
-            "type" : "string"
-          }
-        },
-        "required" : [ "answerIndex", "choices", "id", "question" ],
-        "type" : "object"
-      },
       "QuizAnswerRequest" : {
         "description" : "문항 하나의 답",
         "properties" : {
@@ -6297,6 +6254,49 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "SampleQuizQuestion" : {
+        "description" : "샘플 퀴즈 문항",
+        "properties" : {
+          "answerIndex" : {
+            "description" : "정답 선택지 번호 (0부터)",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "choices" : {
+            "description" : "선택지 (4개)",
+            "items" : {
+              "example" : "CityMapper.findByState",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "conceptId" : {
+            "description" : "연결된 개념 카드 ID. 카드가 지워졌으면 null",
+            "example" : 31,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "explanation" : {
+            "description" : "해설",
+            "example" : "MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "문항 ID",
+            "example" : 301,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "CityMapper.xml의 <select id=\"findByState\">는 어느 메서드와 연결되나요?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answerIndex", "choices", "id", "question" ],
+        "type" : "object"
+      },
       "SampleQuizResponse" : {
         "description" : "샘플 퀴즈 (정답 포함, 화면에서 채점)",
         "properties" : {
@@ -6309,7 +6309,7 @@
           "questions" : {
             "description" : "문항 (id 순)",
             "items" : {
-              "$ref" : "#/components/schemas/Question"
+              "$ref" : "#/components/schemas/SampleQuizQuestion"
             },
             "type" : "array"
           }

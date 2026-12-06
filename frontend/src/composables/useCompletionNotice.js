@@ -32,7 +32,16 @@ export function useCompletionNotice() {
   function notify(title, body) {
     if (!enabled.value || permission.value !== 'granted') return false
     if (document.visibilityState !== 'hidden') return false
-    const notification = new window.Notification(title, { body })
+    let notification
+    try {
+      notification = new window.Notification(title, { body })
+    } catch {
+      // Android Chrome은 권한이 granted여도 생성자가 TypeError를 던진다 (서비스 워커 알림만 됨).
+      // 폴링을 깨지 않게 삼키고, "브라우저 알림이 꺼져 있어요"로 바꾼다 (리뷰 반영)
+      permission.value = 'unsupported'
+      enabled.value = false
+      return false
+    }
     notification.onclick = () => {
       window.focus()
       notification.close()

@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchSampleQuiz } from '@/api/samples'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
 
@@ -16,6 +16,8 @@ const props = defineProps({
 const questions = ref([])
 const loading = ref(true)
 const loadError = ref('')
+// 설정한 샘플이 아닌 분석에 ?sample=1을 붙여 들어왔다 (404, 리뷰 반영)
+const notSample = ref(false)
 const answers = ref({})
 const graded = ref(false)
 const latest = useLatestRequest()
@@ -31,6 +33,7 @@ async function load() {
   const request = latest.begin()
   loading.value = true
   loadError.value = ''
+  notSample.value = false
   answers.value = {}
   graded.value = false
   try {
@@ -40,7 +43,8 @@ async function load() {
   } catch (error) {
     if (!request.isCurrent()) return
     questions.value = []
-    loadError.value = errorMessage(error)
+    if (errorCode(error) === 'ANALYSIS_404') notSample.value = true
+    else loadError.value = errorMessage(error)
   } finally {
     if (request.isCurrent()) loading.value = false
   }
@@ -62,6 +66,10 @@ watch(() => props.analysisId, load, { immediate: true })
 <template>
   <div class="flex flex-col gap-4" data-section="sample-quiz">
     <p v-if="loading" role="status" class="m-0 text-text-muted">불러오는 중</p>
+    <p v-else-if="notSample" class="m-0 text-text-muted" data-message="not-sample">
+      이 분석은 샘플이 아니에요.
+      <RouterLink :to="{ name: 'samples' }" class="ms-1">샘플 목록 보기</RouterLink>
+    </p>
     <div v-else-if="loadError" role="alert" class="flex flex-wrap items-center gap-3">
       <p class="m-0 text-danger">{{ loadError }}</p>
       <BaseButton variant="secondary" size="sm" data-action="retry-sample-quiz" @click="load">

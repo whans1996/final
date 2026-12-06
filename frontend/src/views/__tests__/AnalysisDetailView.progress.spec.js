@@ -190,11 +190,12 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     expect(wrapper.find('[data-message="notify-on"]').exists()).toBe(true)
 
     setVisibility('hidden')
-    await advance(2000)
-    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
     await advance(9999)
-    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
     await advance(1)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
+    expect(notifications).toHaveLength(0)
+    await advance(10000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(3)
     expect(notifications).toHaveLength(1)
     expect(notifications[0].title).toBe('분석이 끝났어요')
@@ -207,12 +208,12 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
 
     setVisibility('hidden')
     await advance(2000)
-    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
     await advance(60000)
-    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(1)
     setVisibility('visible')
     await flushPromises()
-    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(3)
+    expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
   })
 
   it('AC11 알림 권한이 denied면 버튼 대신 "브라우저 알림이 꺼져 있어요"를 보인다', async () => {

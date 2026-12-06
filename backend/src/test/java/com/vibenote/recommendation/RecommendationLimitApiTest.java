@@ -1,6 +1,8 @@
 package com.vibenote.recommendation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.doReturn;
@@ -31,6 +33,7 @@ class RecommendationLimitApiTest extends RecommendationTestSupport {
 
     @MockitoSpyBean LlmClient llmClient;
     @MockitoSpyBean LlmBudget llmBudget;
+    @MockitoSpyBean RecommendationMapper recommendationMapper;
 
     private ResultActions recommend(long userId) throws Exception {
         return mockMvc.perform(
@@ -144,5 +147,24 @@ class RecommendationLimitApiTest extends RecommendationTestSupport {
                 me);
         recommend(me).andExpect(status().isOk());
         assertThat(recommendCalls()).isEqualTo(3);
+    }
+
+    @Test
+    void AC3_이유_저장이_실패해도_LLM_호출은_1회로_센다_리뷰_반영() throws Exception {
+        long me = createUser("wp4ac3s", "JUNIOR");
+        insertConcept("P", "java", "JUNIOR");
+        doThrow(new IllegalStateException("저장 실패"))
+                .when(recommendationMapper)
+                .upsertReasons(anyLong(), any(), any());
+
+        recommend(me).andExpect(status().isOk());
+
+        assertThat(recommendCalls()).isEqualTo(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM recommendation_llm_calls WHERE user_id = ?",
+                                Integer.class,
+                                me))
+                .isEqualTo(1);
     }
 }

@@ -65,4 +65,23 @@ describe('useCompletionNotice', () => {
     vi.stubGlobal('Notification', undefined)
     expect(useCompletionNotice().permission.value).toBe('unsupported')
   })
+
+  it('AC11 생성자를 막은 브라우저(Android Chrome)는 던지지 않고 false, 이후 unsupported로 끈다 (리뷰 반영)', async () => {
+    const N = stubNotification('default', 'granted')
+    const notice = useCompletionNotice()
+    await notice.enable()
+    vi.stubGlobal(
+      'Notification',
+      Object.assign(
+        function () {
+          throw new TypeError('Illegal constructor')
+        },
+        { permission: 'granted', requestPermission: N.requestPermission },
+      ),
+    )
+    expect(() => notice.notify('분석이 끝났어요', 'todo-app')).not.toThrow()
+    expect(notice.notify('분석이 끝났어요', 'todo-app')).toBe(false)
+    expect(notice.permission.value).toBe('unsupported')
+    expect(notice.enabled.value).toBe(false)
+  })
 })

@@ -137,18 +137,34 @@ class RecommendationReasonJobs {
             List<ScoredConcept> misses,
             CompletableFuture<Map<Long, String>> future) {
         Map<Long, String> reasons = Map.of();
+        boolean recorded = false;
         try {
             RecommendationReasonGenerator.Generated generated =
                     generator.generate(userId, level, misses);
+            // 저장보다 먼저 센다: 저장이 실패해도 LLM은 이미 불렀으므로 한도·실패 유예에 잡혀야 한다 (AC3·R18, 리뷰 반영)
+            recorded = recordCall(userId, generated.succeeded());
             reasons = generated.reasons();
             save(userId, misses, reasons);
-            mapper.insertLlmCall(userId, generated.succeeded(), now());
         } catch (RuntimeException e) {
             // 회원이 그사이 탈퇴(행 삭제)했거나 저장이 실패해도 요청 쪽은 규칙 이유로 답한다
-            log.warn("회원 {} 추천 이유 백그라운드 저장 실패", userId, e);
+            log.warn("회원 {} 추천 이유 백그라운드 생성·저장 실패", userId, e);
+            if (!recorded) {
+                recordCall(userId, false);
+            }
         } finally {
             running.remove(userId, future);
             future.complete(reasons);
+        }
+    }
+
+    /** 호출 1회를 남긴다. 회원이 그사이 탈퇴해 FK가 깨지면 남기지 못해도 된다. */
+    private boolean recordCall(long userId, boolean succeeded) {
+        try {
+            mapper.insertLlmCall(userId, succeeded, now());
+            return true;
+        } catch (RuntimeException e) {
+            log.warn("회원 {} 추천 이유 호출 기록 실패", userId, e);
+            return false;
         }
     }
 

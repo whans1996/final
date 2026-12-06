@@ -43,7 +43,17 @@ export function usePolling(task, { interval = 2000, hiddenInterval = null } = {}
   }
 
   function onVisibilityChange() {
-    if (isHidden() || disposed) return
+    if (disposed) return
+    if (isHidden()) {
+      // 보일 때 걸어 둔 간격 타이머가 숨긴 뒤 1회 더 돌지 않게 숨김 규칙으로 다시 건다 (리뷰 반영).
+      // 실행 중(timer 없음)이면 끝날 때 schedule이 숨김 규칙을 따른다
+      if (timer !== null) {
+        clearTimeout(timer)
+        timer = null
+        schedule(generation)
+      }
+      return
+    }
     const gen = generation
     // 호출한 화면이 같은 이벤트에서 start()로 직접 다시 시작했으면(예: NotificationBell) 세대가 바뀌어 두 번 부르지 않는다
     queueMicrotask(() => {

@@ -100,7 +100,12 @@ const missing = computed(() => {
   if (aiUsage.isBlocked('ANALYSIS')) {
     items.push('오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)')
   }
-  if (hasProjectQuery.value && projectLoading.value) items.push('프로젝트를 불러오는 중이에요')
+  if (hasProjectQuery.value && !locked.value) {
+    // 버튼이 프로젝트 때문에 꺼진 이유도 목록에 남긴다 (리뷰 반영)
+    if (projectLoading.value) items.push('프로젝트를 불러오는 중이에요')
+    else if (projectNotFound.value) items.push('프로젝트를 찾을 수 없어요')
+    else if (projectError.value) items.push('프로젝트를 불러오지 못했어요 (위에서 다시 시도)')
+  }
   return items
 })
 const submitDescribedBy = computed(() =>

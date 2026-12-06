@@ -61,17 +61,17 @@ describe('usePolling', () => {
     expect(task).toHaveBeenCalledTimes(1)
 
     setVisibility('hidden')
+    // 보일 때 걸어 둔 타이머도 숨기는 순간 거둔다 (리뷰 반영)
     await vi.advanceTimersByTimeAsync(2000)
-    // 숨기기 전에 잡힌 실행 1회 뒤로는 멈춘다
-    expect(task).toHaveBeenCalledTimes(2)
+    expect(task).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(60000)
-    expect(task).toHaveBeenCalledTimes(2)
+    expect(task).toHaveBeenCalledTimes(1)
 
     setVisibility('visible')
     await vi.advanceTimersByTimeAsync(0)
-    expect(task).toHaveBeenCalledTimes(3)
+    expect(task).toHaveBeenCalledTimes(2)
     await vi.advanceTimersByTimeAsync(2000)
-    expect(task).toHaveBeenCalledTimes(4)
+    expect(task).toHaveBeenCalledTimes(3)
   })
 
   it('AC12 hiddenInterval을 주면 숨겨진 동안 그 간격으로 돌고, 보이면 바로 원래 간격으로 돌아간다', async () => {
@@ -100,9 +100,9 @@ describe('usePolling', () => {
     notify = false
     setVisibility('hidden')
     await vi.advanceTimersByTimeAsync(2000)
-    expect(task).toHaveBeenCalledTimes(5)
+    expect(task).toHaveBeenCalledTimes(4)
     await vi.advanceTimersByTimeAsync(30000)
-    expect(task).toHaveBeenCalledTimes(5)
+    expect(task).toHaveBeenCalledTimes(4)
   })
 
   it('AC12 화면을 떠나면 다시 보여도 실행하지 않는다', async () => {
@@ -115,7 +115,7 @@ describe('usePolling', () => {
     wrapper.unmount()
     setVisibility('visible')
     await vi.advanceTimersByTimeAsync(10000)
-    expect(task).toHaveBeenCalledTimes(2)
+    expect(task).toHaveBeenCalledTimes(1)
   })
 
   it('AC12 보일 때 화면이 직접 start()로 다시 시작하면 한 번만 실행한다 (NotificationBell)', async () => {
@@ -128,9 +128,9 @@ describe('usePolling', () => {
     await vi.advanceTimersByTimeAsync(0)
     setVisibility('hidden')
     await vi.advanceTimersByTimeAsync(60000)
-    expect(task).toHaveBeenCalledTimes(2)
+    expect(task).toHaveBeenCalledTimes(1)
     setVisibility('visible')
     await vi.advanceTimersByTimeAsync(0)
-    expect(task).toHaveBeenCalledTimes(3)
+    expect(task).toHaveBeenCalledTimes(2)
   })
 })

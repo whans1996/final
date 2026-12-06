@@ -17,7 +17,7 @@ public record SampleQuizResponse(
                                         description = "문항 (id 순)"))
                 List<Question> questions) {
 
-    @Schema(description = "샘플 퀴즈 문항")
+    @Schema(name = "SampleQuizQuestion", description = "샘플 퀴즈 문항")
     public record Question(
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,

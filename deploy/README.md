@@ -84,6 +84,8 @@ deploy/admin.sh promote 3    # 확인(y) 뒤 ACTIVE 회원 3을 ADMIN으로
 
 시연 계정 한도 면제는 회원 ID로 준다: `deploy/.env`의 `AI_LIMITS_EXEMPT_USER_IDS=3,7` → `up -d`. 숫자가 아닌 값이 있으면 기동하지 않는다.
 
+비회원 샘플 체험(`/samples`, WP-4)은 시연 계정으로 샘플 저장소를 분석해 **공개**로 바꾼 뒤 그 분석 ID를 넣는다: `deploy/.env`의 `SAMPLE_ANALYSIS_IDS=12,15` → `up -d`. 적은 순서대로 보이고, 공개·완료가 아니거나 지운 분석은 빠진다. 숫자가 아닌 값이 있으면 기동하지 않는다.
+
 ## 6. 백업·복구 (A12·R8)
 
 ```bash

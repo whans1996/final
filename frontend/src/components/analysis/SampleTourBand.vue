@@ -30,7 +30,8 @@ const step = computed({
     class="flex flex-col gap-3 border-y border-border py-3 sm:flex-row sm:items-center sm:justify-between"
     data-section="sample-tour"
   >
-    <StepRail v-model="step" :steps="SAMPLE_STEPS" label="샘플 둘러보기 단계" />
+    <!-- 옆에 버튼이 오는 넓은 화면에서 선로가 글자 폭으로 줄어 "2 개념…"으로 잘리지 않게 남는 폭을 다 쓴다 (화면 점검) -->
+    <StepRail v-model="step" :steps="SAMPLE_STEPS" label="샘플 둘러보기 단계" class="sm:flex-1" />
     <div class="flex flex-wrap items-center gap-3">
       <RouterLink :to="{ name: 'samples' }" class="text-sm" data-action="other-samples">
         다른 샘플 보기

@@ -118,6 +118,25 @@ describe('SampleQuiz', () => {
     samplesApi.fetchSampleQuiz.mockRejectedValueOnce(
       Object.assign(new Error('x'), {
         response: {
+          status: 500,
+          data: { code: 'COMMON_500', message: '서버 오류가 발생했습니다.' },
+        },
+      }),
+    )
+    const wrapper = mountQuiz()
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류가 발생했습니다.')
+
+    samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
+    await wrapper.find('[data-action="retry-sample-quiz"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[data-question-id]')).toHaveLength(2)
+  })
+
+  it('AC16 샘플이 아닌 분석(404)이면 다시 시도 대신 "샘플이 아니에요"와 샘플 목록 링크를 보인다 (리뷰 반영)', async () => {
+    samplesApi.fetchSampleQuiz.mockRejectedValueOnce(
+      Object.assign(new Error('x'), {
+        response: {
           status: 404,
           data: { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' },
         },
@@ -125,11 +144,8 @@ describe('SampleQuiz', () => {
     )
     const wrapper = mountQuiz()
     await flushPromises()
-    expect(wrapper.find('[role="alert"]').text()).toContain('분석을 찾을 수 없습니다.')
-
-    samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
-    await wrapper.find('[data-action="retry-sample-quiz"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.findAll('[data-question-id]')).toHaveLength(2)
+    expect(wrapper.find('[data-message="not-sample"]').text()).toContain('샘플이 아니에요')
+    expect(wrapper.find('[data-action="retry-sample-quiz"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="not-sample"] a').attributes('href')).toBe('/samples')
   })
 })

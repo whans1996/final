@@ -421,6 +421,25 @@ describe('AnalysisRequestView 프로젝트 새 버전 (P-1a AC15)', () => {
     expect(submitButton(wrapper).attributes()).toHaveProperty('disabled')
   })
 
+  it('AC13 프로젝트를 못 찾거나 못 불러오면 소스·동의를 채워도 빠진 것 목록에 이유를 쓴다 (리뷰 반영)', async () => {
+    projectsApi.fetchProject.mockRejectedValue(
+      apiError(404, { code: 'PROJECT_404', message: '프로젝트를 찾을 수 없습니다.' }),
+    )
+    const { wrapper } = await mountWithProject(99)
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setChecked(true)
+    expect(submitButton(wrapper).attributes()).toHaveProperty('disabled')
+    expect(wrapper.find('[data-section="missing"]').text()).toContain('프로젝트를 찾을 수 없어요')
+
+    projectsApi.fetchProject.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '오류' }),
+    )
+    const second = (await mountWithProject(98)).wrapper
+    await chooseFile(second, zipFile())
+    await second.find('input[name="consent"]').setChecked(true)
+    expect(second.find('[data-section="missing"]').text()).toContain('프로젝트를 불러오지 못했어요')
+  })
+
   it('AC15 projectId 없이 다시 들어오면 고정을 풀고 처음 상태로 돌아간다', async () => {
     projectsApi.fetchProject.mockResolvedValue(urlProject)
 
