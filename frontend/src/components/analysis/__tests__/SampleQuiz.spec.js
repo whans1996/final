@@ -1,0 +1,135 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
+import * as samplesApi from '@/api/samples'
+import http from '@/api/http'
+
+// WP-4 AC16·AC17 샘플 퀴즈: 화면에서만 채점하고 서버에 아무것도 보내지 않는다
+
+vi.mock('@/api/samples')
+
+const quiz = {
+  analysisId: 9,
+  questions: [
+    {
+      id: 1,
+      question: '질문1',
+      choices: ['가', '나', '다', '라'],
+      answerIndex: 1,
+      explanation: '해설1',
+      conceptId: 3,
+    },
+    {
+      id: 2,
+      question: '질문2',
+      choices: ['A', 'B', 'C', 'D'],
+      answerIndex: 0,
+      explanation: null,
+      conceptId: null,
+    },
+  ],
+}
+
+function mountQuiz(props) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/samples', name: 'samples', component: { template: '<div />' } },
+      { path: '/signup', name: 'signup', component: { template: '<div />' } },
+      { path: '/analyses/new', name: 'analysis-new', component: { template: '<div />' } },
+      { path: '/:p(.*)*', component: { template: '<div />' } },
+    ],
+  })
+  return mount(SampleQuiz, { props: { analysisId: 9, ...props }, global: { plugins: [router] } })
+}
+
+async function pick(wrapper, questionId, index) {
+  await wrapper
+    .find(`[data-question-id="${questionId}"] [data-choice="${index}"] input`)
+    .trigger('change')
+}
+
+describe('SampleQuiz', () => {
+  let post
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    post = vi.spyOn(http, 'post')
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('AC16 모두 고른 뒤 채점하면 정답·해설·점수를 보이고, 서버에 아무것도 보내지 않는다', async () => {
+    samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
+    const wrapper = mountQuiz({ guest: true })
+    await flushPromises()
+
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(9)
+    const grade = wrapper.find('[data-action="grade"]')
+    expect(grade.attributes('disabled')).toBeDefined()
+    await pick(wrapper, 1, 1)
+    await pick(wrapper, 2, 3)
+    expect(wrapper.find('[data-action="grade"]').attributes('disabled')).toBeUndefined()
+    await wrapper.find('[data-action="grade"]').trigger('click')
+
+    expect(wrapper.find('[data-message="score"]').text()).toBe('2문제 중 1개 맞았어요')
+    const q1 = wrapper.find('[data-question-id="1"] [data-verdict]')
+    expect(q1.attributes('data-verdict')).toBe('correct')
+    expect(q1.text()).toContain('해설1')
+    expect(wrapper.find('[data-question-id="2"] [data-verdict]').attributes('data-verdict')).toBe(
+      'wrong',
+    )
+    expect(wrapper.find('[data-question-id="2"] [data-choice="0"]').attributes('data-result')).toBe(
+      'answer',
+    )
+    expect(wrapper.find('[data-question-id="2"] [data-choice="3"]').attributes('data-result')).toBe(
+      'wrong',
+    )
+    expect(wrapper.find('[data-action="sample-quiz-cta"]').text()).toBe(
+      '가입하고 내 코드로 분석하기',
+    )
+    expect(wrapper.find('[data-action="sample-quiz-cta"]').attributes('href')).toBe('/signup')
+    expect(wrapper.find('[data-action="other-samples"]').attributes('href')).toBe('/samples')
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('AC17 회원이면 끝 버튼이 "내 코드로 분석하기"(분석 요청)이고 역시 저장하지 않는다', async () => {
+    samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
+    const wrapper = mountQuiz({ guest: false })
+    await flushPromises()
+    await pick(wrapper, 1, 1)
+    await pick(wrapper, 2, 0)
+    await wrapper.find('[data-action="grade"]').trigger('click')
+
+    expect(wrapper.find('[data-message="score"]').text()).toBe('2문제 중 2개 맞았어요')
+    const cta = wrapper.find('[data-action="sample-quiz-cta"]')
+    expect(cta.text()).toBe('내 코드로 분석하기')
+    expect(cta.attributes('href')).toBe('/analyses/new')
+    expect(post).not.toHaveBeenCalled()
+
+    await wrapper.find('[data-action="retry-quiz"]').trigger('click')
+    expect(wrapper.find('[data-message="score"]').exists()).toBe(false)
+  })
+
+  it('AC16 불러오기 실패면 메시지와 다시 시도를 보인다', async () => {
+    samplesApi.fetchSampleQuiz.mockRejectedValueOnce(
+      Object.assign(new Error('x'), {
+        response: {
+          status: 404,
+          data: { code: 'ANALYSIS_404', message: '분석을 찾을 수 없습니다.' },
+        },
+      }),
+    )
+    const wrapper = mountQuiz()
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain('분석을 찾을 수 없습니다.')
+
+    samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
+    await wrapper.find('[data-action="retry-sample-quiz"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[data-question-id]')).toHaveLength(2)
+  })
+})

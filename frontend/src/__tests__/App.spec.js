@@ -75,7 +75,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
 
     expect(wrapper.find('aside').exists()).toBe(false)
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(false)
-    expect(topLinks(wrapper)).toEqual(['개념 카드', '커뮤니티', '챌린지'])
+    expect(topLinks(wrapper)).toEqual(['샘플 체험', '개념 카드', '커뮤니티', '챌린지'])
     expect(wrapper.find('header nav a[aria-current="page"]').text()).toBe('개념 카드')
     expect(wrapper.find('header a[href="/login"]').text()).toBe('로그인')
     expect(wrapper.find('header a[href="/signup"]').text()).toBe('회원가입')
@@ -91,6 +91,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
       '분석 요청',
       '내 분석',
       '프로젝트',
+      '샘플 체험',
       '면접 준비',
       '복습',
       '오답 노트',

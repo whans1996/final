@@ -1,0 +1,160 @@
+<script setup>
+// 샘플 퀴즈 (WP-4 AC16·AC17). 정답·해설이 든 샘플 퀴즈를 받아 화면에서만 채점한다. 서버에 아무것도 보내지 않으므로
+// 회원의 퀴즈 기록·복습 계획에 들어가지 않는다. 끝에 가입(비회원)·분석 요청(회원)과 다른 샘플 보기를 둔다.
+import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { fetchSampleQuiz } from '@/api/samples'
+import { errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import BaseButton from '@/components/common/BaseButton.vue'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+  guest: { type: Boolean, default: true },
+})
+
+const questions = ref([])
+const loading = ref(true)
+const loadError = ref('')
+const answers = ref({})
+const graded = ref(false)
+const latest = useLatestRequest()
+
+const allAnswered = computed(
+  () => questions.value.length > 0 && questions.value.every((q) => answers.value[q.id] != null),
+)
+const score = computed(
+  () => questions.value.filter((q) => answers.value[q.id] === q.answerIndex).length,
+)
+
+async function load() {
+  const request = latest.begin()
+  loading.value = true
+  loadError.value = ''
+  answers.value = {}
+  graded.value = false
+  try {
+    const result = await fetchSampleQuiz(props.analysisId)
+    if (!request.isCurrent()) return
+    questions.value = result.questions ?? []
+  } catch (error) {
+    if (!request.isCurrent()) return
+    questions.value = []
+    loadError.value = errorMessage(error)
+  } finally {
+    if (request.isCurrent()) loading.value = false
+  }
+}
+
+function choose(questionId, index) {
+  if (graded.value) return
+  answers.value = { ...answers.value, [questionId]: index }
+}
+
+function retry() {
+  answers.value = {}
+  graded.value = false
+}
+
+watch(() => props.analysisId, load, { immediate: true })
+</script>
+
+<template>
+  <div class="flex flex-col gap-4" data-section="sample-quiz">
+    <p v-if="loading" role="status" class="m-0 text-text-muted">불러오는 중</p>
+    <div v-else-if="loadError" role="alert" class="flex flex-wrap items-center gap-3">
+      <p class="m-0 text-danger">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-sample-quiz" @click="load">
+        다시 시도
+      </BaseButton>
+    </div>
+    <p v-else-if="questions.length === 0" class="m-0 text-text-muted">이 샘플에는 퀴즈가 없어요</p>
+    <template v-else>
+      <p class="m-0 text-sm text-text-muted">결과는 이 화면에서만 채점하고 저장하지 않아요.</p>
+      <ol class="m-0 flex list-none flex-col gap-6 p-0">
+        <li
+          v-for="(q, qi) in questions"
+          :key="q.id"
+          class="flex flex-col gap-2"
+          :data-question-id="q.id"
+        >
+          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend class="mb-1 font-semibold wrap-anywhere">{{ qi + 1 }}. {{ q.question }}</legend>
+            <label
+              v-for="(choice, ci) in q.choices"
+              :key="ci"
+              class="flex cursor-pointer items-start gap-2 rounded-sm border border-border px-3 py-2 has-[:checked]:border-text has-[:checked]:font-semibold"
+              :data-choice="ci"
+              :data-result="
+                graded
+                  ? ci === q.answerIndex
+                    ? 'answer'
+                    : answers[q.id] === ci
+                      ? 'wrong'
+                      : undefined
+                  : undefined
+              "
+            >
+              <input
+                type="radio"
+                class="mt-1"
+                :name="`sample-q-${q.id}`"
+                :value="ci"
+                :checked="answers[q.id] === ci"
+                :disabled="graded"
+                @change="choose(q.id, ci)"
+              />
+              <span class="wrap-anywhere">
+                {{ choice }}
+                <template v-if="graded && ci === q.answerIndex"> · 정답</template>
+                <template v-else-if="graded && answers[q.id] === ci"> · 내 답</template>
+              </span>
+            </label>
+          </fieldset>
+          <p
+            v-if="graded"
+            class="m-0 text-sm wrap-anywhere"
+            :data-verdict="answers[q.id] === q.answerIndex ? 'correct' : 'wrong'"
+          >
+            <strong>{{ answers[q.id] === q.answerIndex ? '맞았어요' : '틀렸어요' }}</strong>
+            <template v-if="q.explanation"> · {{ q.explanation }}</template>
+          </p>
+        </li>
+      </ol>
+      <div v-if="!graded" class="flex flex-col items-start gap-1">
+        <BaseButton :disabled="!allAnswered" data-action="grade" @click="graded = true">
+          채점하기
+        </BaseButton>
+        <p v-if="!allAnswered" class="m-0 text-sm text-text-muted">모든 문제에 답을 골라 주세요</p>
+      </div>
+      <div
+        v-else
+        class="flex flex-col gap-3 border-t border-border pt-4"
+        data-section="sample-result"
+      >
+        <p class="m-0 font-semibold" role="status" data-message="score">
+          {{ questions.length }}문제 중 {{ score }}개 맞았어요
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <BaseButton
+            :to="guest ? { name: 'signup' } : { name: 'analysis-new' }"
+            data-action="sample-quiz-cta"
+          >
+            {{ guest ? '가입하고 내 코드로 분석하기' : '내 코드로 분석하기' }}
+          </BaseButton>
+          <RouterLink :to="{ name: 'samples' }" data-action="other-samples"
+            >다른 샘플 보기</RouterLink
+          >
+          <button
+            type="button"
+            class="cursor-pointer text-sm underline"
+            data-action="retry-quiz"
+            @click="retry"
+          >
+            다시 풀기
+          </button>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

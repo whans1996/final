@@ -11,11 +11,13 @@ const labels = (items) => items.map((i) => i.label)
 describe('navItems (F-00b AC8)', () => {
   it('AC8 비로그인은 개념 카드·커뮤니티·챌린지·로그인·회원가입을 본다 (F-09 AC9, F-17 AC13, F-25 AC12)', () => {
     // 순서는 order 값 그대로다 (개념 카드는 WP-12b AC8에서 오늘 할 학습 끝으로 옮겨 36). 셸은 묶음(navGroups)으로 그린다
+    // WP-4 AC16: 샘플 체험(30)도 모두에게 보인다
     expect(labels(navItems(routes, loggedOut))).toEqual([
       '커뮤니티',
       '챌린지',
       '로그인',
       '회원가입',
+      '샘플 체험',
       '개념 카드',
     ])
   })
@@ -30,6 +32,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '분석 요청', to: '/analyses/new' },
       { label: '내 분석', to: '/analyses' },
       { label: '프로젝트', to: '/projects' },
+      { label: '샘플 체험', to: '/samples' },
       { label: '복습', to: '/review-plans' },
       { label: '오답 노트', to: '/wrong-notes' },
       { label: '개념 카드', to: '/concepts' },
@@ -47,6 +50,7 @@ describe('navItems (F-00b AC8)', () => {
       { label: '분석 요청', to: '/analyses/new' },
       { label: '내 분석', to: '/analyses' },
       { label: '프로젝트', to: '/projects' },
+      { label: '샘플 체험', to: '/samples' },
       { label: '복습', to: '/review-plans' },
       { label: '오답 노트', to: '/wrong-notes' },
       { label: '개념 카드', to: '/concepts' },
@@ -126,7 +130,7 @@ describe('navGroups (F-29b AC1)', () => {
 
     expect(shape(groups)).toEqual([
       ['home', ['대시보드']],
-      ['code', ['분석 요청', '내 분석', '프로젝트', '면접 준비']],
+      ['code', ['분석 요청', '내 분석', '프로젝트', '샘플 체험', '면접 준비']],
       ['learn', ['복습', '오답 노트', '개념 카드']],
       ['together', ['커뮤니티', '피드', '팀', '챌린지']],
     ])
@@ -139,6 +143,7 @@ describe('navGroups (F-29b AC1)', () => {
       'FilePlus2',
       'FileSearch',
       'FolderGit2',
+      'Compass',
       'Mic',
     ])
     expect(groups[2].items.map((i) => i.icon)).toEqual(['RotateCcw', 'NotebookPen', 'BookOpen'])
@@ -151,6 +156,7 @@ describe('navGroups (F-29b AC1)', () => {
     expect(all(admin)).not.toContain('관리자')
     expect(all(loggedOut)).not.toContain('로그인')
     expect(shape(navGroups(routes, loggedOut))).toEqual([
+      ['code', ['샘플 체험']],
       ['learn', ['개념 카드']],
       ['together', ['커뮤니티', '챌린지']],
     ])

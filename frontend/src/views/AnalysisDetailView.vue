@@ -19,6 +19,7 @@
 // 볼 수 없는 수준(작업 없음·만든 것 없이 끝남)이면 원래 수준으로 보인다. 화면을 떠나면 수준 폴링을 멈춘다 (WP-6 AC13·AC14).
 // 진행 중에는 대기 순번(QUEUED), 읽은 파일 기록, 알림 받기·분석 취소를 보이고, 탭 제목에 진행률을 넣는다. 알림을 켰으면 숨긴 탭에서도
 // 10초마다 확인해 끝나면 알린다 (WP-4 AC8·AC10·AC11·AC12).
+// ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
@@ -38,6 +39,8 @@ import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
 import AnalysisProgressSteps from '@/components/analysis/AnalysisProgressSteps.vue'
 import AnalysisProgressLog from '@/components/analysis/AnalysisProgressLog.vue'
 import AnalysisProgressControls from '@/components/analysis/AnalysisProgressControls.vue'
+import SampleTourBand from '@/components/analysis/SampleTourBand.vue'
+import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
@@ -145,11 +148,13 @@ const unselectedCount = computed(() => {
   if (!a || a.indexedFileCount == null) return null
   return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
 })
+// 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
+const sampleMode = computed(() => route.query.sample === '1')
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
 const tabs = computed(() =>
-  TABS.filter((t) => mine.value || !OWNER_TABS.includes(t.name)).filter(
-    (t) => t.name !== 'changes' || analysis.value?.baseVersionNumber != null,
-  ),
+  TABS.filter(
+    (t) => mine.value || !OWNER_TABS.includes(t.name) || (sampleMode.value && t.name === 'quiz'),
+  ).filter((t) => t.name !== 'changes' || analysis.value?.baseVersionNumber != null),
 )
 const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
@@ -578,6 +583,7 @@ watch(
           >
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
+          <SampleTourBand v-if="sampleMode" :tab="activeTab" :guest="guest" @select="selectTab" />
           <LevelSwitcher
             v-if="levelsReady && LEVEL_TABS.includes(activeTab)"
             :model-value="displayLevel"
@@ -665,6 +671,11 @@ watch(
             <InterviewTab
               v-else-if="activeTab === 'interview' && mine"
               :analysis-id="analysis.id"
+            />
+            <SampleQuiz
+              v-else-if="activeTab === 'quiz' && sampleMode"
+              :analysis-id="analysis.id"
+              :guest="guest"
             />
             <AnalysisQuizTab
               v-else-if="mine"

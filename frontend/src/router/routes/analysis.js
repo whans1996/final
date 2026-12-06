@@ -28,6 +28,16 @@ export default [
     meta: { title: '분석 결과', wide: true },
   },
   {
+    // 비회원 샘플 체험 (WP-4 AC16·AC17). 샘플을 고르면 /analyses/{id}?sample=1 (설명 → 개념 카드 → 퀴즈 띠)
+    path: '/samples',
+    name: 'samples',
+    component: () => import('@/views/SampleListView.vue'),
+    meta: {
+      title: '샘플 체험',
+      nav: { label: '샘플 체험', order: 30, show: 'all', group: 'code', icon: 'Compass' },
+    },
+  },
+  {
     // 비밀 링크 열기 (WP-1 AC19). 비회원·회원 모두. 링크 {origin}/shared#{토큰}의 조각에서 토큰을 읽는다
     path: '/shared',
     name: 'shared-link',
