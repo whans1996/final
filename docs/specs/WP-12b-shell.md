@@ -194,7 +194,7 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 - [ ] FE 구현 (green)
 - [x] BE 구현 (green) — `OgController`·permitAll·설정
 - [x] Swagger 어노테이션(새 태그 `공유 미리보기`) + `docs/api/openapi.json` 갱신, `docs/conventions.md` 8절 태그·응답 형식 예외
-- [~] `deploy/Caddyfile`·`compose.yml`·`.env.example`, 로컬 caddy `curl -I`·`curl -A Slackbot` 확인 ✅ / `deploy.test.mjs`(하네스, A 영역) 검사 추가는 보류
+- [x] `deploy/Caddyfile`·`compose.yml`·`.env.example`, `deploy.test.mjs`(AC17 캐시·AC30 봇 판정·경로), 로컬 caddy `curl -I`·`curl -A Slackbot` 확인
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일, 라이트·다크)
 - [ ] reviewer 지적 사항 반영
