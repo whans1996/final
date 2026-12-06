@@ -20,6 +20,7 @@ import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { availableLevels } from '@/utils/conceptLevels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useHotkeys } from '@/composables/useHotkeys'
 import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
@@ -101,18 +102,37 @@ function writePost() {
   else router.push({ path: '/login', query: { redirect: target } })
 }
 
-/** 직전 화면이 목록(/concepts, 쿼리 포함)이면 뒤로 가서 검색 조건을 살리고, 아니면 목록 첫 화면으로 (AC12) */
-function backToList() {
-  const back = router.options.history.state?.back
-  if (typeof back === 'string' && /^\/concepts(\?|$)/.test(back)) router.back()
+// 앱 안 다른 화면에서 왔는지 (WP-12b AC18 U5). 웹 히스토리의 state.back은 앱 안 이동에만 채워진다.
+// history.state는 반응형이 아니라 route가 바뀔 때 다시 읽는다 (관련 카드로 이동하면 직전 카드가 back)
+const cameFromApp = computed(() => {
+  void route.fullPath
+  return typeof router.options.history.state?.back === 'string'
+})
+
+/** 앱 안에서 왔으면 직전 화면으로(검색 조건·스크롤 복원, F-10 AC12 목록 쿼리 포함), 직접 열었으면 목록 첫 화면으로 */
+function goBack() {
+  if (cameFromApp.value) router.back()
   else router.push('/concepts')
 }
+
+// Esc는 앱 안에서 왔을 때만 돌아간다. 대화상자·팝오버 안의 Esc는 useHotkeys가 그쪽에 넘기고,
+// 리뷰 입력창 안의 Esc는 쓰던 글을 잃지 않게 무시한다
+const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
+useHotkeys(
+  {
+    Escape: (event) => {
+      if (event.target instanceof Element && event.target.closest(TYPING)) return
+      if (cameFromApp.value) router.back()
+    },
+  },
+  { label: '직전 화면으로 돌아가기' },
+)
 </script>
 
 <template>
   <article class="mx-auto min-w-0 max-w-[760px] py-8">
-    <BaseButton variant="ghost" size="sm" data-action="back-to-list" @click="backToList">
-      ← 목록으로
+    <BaseButton variant="ghost" size="sm" data-action="back-to-list" @click="goBack">
+      {{ cameFromApp ? '← 돌아가기' : '← 개념 카드 목록' }}
     </BaseButton>
 
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>

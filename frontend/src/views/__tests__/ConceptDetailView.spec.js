@@ -266,19 +266,90 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/concepts?keyword=jwt&page=2')
   })
 
-  it.each([
-    ['직접 진입', null],
-    ['다른 카드 상세에서 진입', '/concepts/58'],
-    ['다른 화면에서 진입', '/analyses/3'],
-  ])('AC12 %s이면 /concepts로 간다', async (_, back) => {
+  it('AC12 직접 진입이면 /concepts로 간다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     conceptsApi.fetchConcepts.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
-    const { wrapper, router } = await mountWithBack(back)
+    const { wrapper, router } = await mountWithBack(null)
 
     await wrapper.find('[data-action="back-to-list"]').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/concepts')
+  })
+
+  // ── WP-12b AC18 (U5): 앱 안에서 왔으면 "← 돌아가기"(+Esc), 직접 열었으면 "← 개념 카드 목록" ──
+
+  it.each([
+    ['다른 카드 상세', '/concepts/58'],
+    ['분석 화면', '/analyses/3'],
+    ['복습 화면', '/review'],
+  ])(
+    'WP-12b AC18 %s에서 왔으면 "← 돌아가기"이고 누르면 직전 화면으로 돌아간다',
+    async (_, back) => {
+      conceptsApi.fetchConcept.mockResolvedValue(detail())
+      const { wrapper, router } = await mountWithBack(back)
+      const backSpy = vi.spyOn(router, 'back')
+
+      const button = wrapper.find('[data-action="back-to-list"]')
+      expect(button.text()).toBe('← 돌아가기')
+      await button.trigger('click')
+
+      expect(backSpy).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    },
+  )
+
+  it('WP-12b AC18 직접 열었으면 "← 개념 카드 목록"이다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper } = await mountWithBack(null)
+
+    expect(wrapper.find('[data-action="back-to-list"]').text()).toBe('← 개념 카드 목록')
+    wrapper.unmount()
+  })
+
+  it('WP-12b AC18 앱 안에서 왔으면 Esc로 직전 화면으로 돌아간다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper, router } = await mountWithBack('/analyses/3')
+    const backSpy = vi.spyOn(router, 'back')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+
+    expect(backSpy).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('WP-12b AC18 대화상자·입력창 안에서 누른 Esc와 직접 연 화면의 Esc는 돌아가지 않는다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    const { wrapper, router } = await mountWithBack('/analyses/3')
+    const backSpy = vi.spyOn(router, 'back')
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    const inner = document.createElement('button')
+    dialog.appendChild(inner)
+    document.body.appendChild(dialog)
+
+    inner.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true }),
+    )
+    expect(backSpy).not.toHaveBeenCalled()
+    dialog.remove()
+
+    const textarea = document.createElement('textarea')
+    document.body.appendChild(textarea)
+    textarea.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true }),
+    )
+    expect(backSpy).not.toHaveBeenCalled() // 리뷰를 쓰다 Esc를 눌러도 떠나지 않는다
+    textarea.remove()
+    wrapper.unmount()
+
+    const direct = await mountWithBack(null)
+    const directSpy = vi.spyOn(direct.router, 'back')
+    const pushSpy = vi.spyOn(direct.router, 'push')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    expect(directSpy).not.toHaveBeenCalled()
+    expect(pushSpy).not.toHaveBeenCalled()
+    direct.wrapper.unmount()
   })
 
   // ── AC13 ──
