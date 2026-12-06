@@ -125,4 +125,27 @@ describe('AdminCommunityReportsView (WP-13b AC26)', () => {
 
     expect(wrapper.find('[data-empty]').text()).toBe('처리할 신고가 없어요')
   })
+
+  it('AC26 2쪽의 마지막 행을 처리하면 남은 마지막 쪽으로 옮겨 다시 부른다 (PR 리뷰)', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ ...ROWS[1], targetId: 200 + i }))
+    reportsApi.fetchCommunityReports
+      .mockResolvedValueOnce({ items: many, page: 1, size: 20, total: 21 })
+      .mockResolvedValueOnce({ items: [ROWS[0]], page: 2, size: 20, total: 21 })
+      .mockResolvedValueOnce({ items: many, page: 1, size: 20, total: 20 })
+    reportsApi.dismissCommunityReport.mockResolvedValue()
+    const { wrapper } = await mountView()
+
+    await wrapper.find('nav[aria-label="페이지 이동"] [data-action="next"]').trigger('click')
+    await flushPromises()
+    expect(rows(wrapper)).toHaveLength(1)
+
+    await rows(wrapper)[0].find('[data-action="dismiss-report"]').trigger('click')
+    await flushPromises()
+    dialogButton('무시').click()
+    await flushPromises()
+
+    expect(reportsApi.fetchCommunityReports).toHaveBeenLastCalledWith({ page: 1, size: 20 })
+    expect(rows(wrapper)).toHaveLength(20)
+    expect(wrapper.find('[data-empty]').exists()).toBe(false)
+  })
 })

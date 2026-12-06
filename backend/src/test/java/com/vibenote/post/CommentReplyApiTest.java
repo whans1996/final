@@ -212,7 +212,9 @@ class CommentReplyApiTest extends PostApiTestBase {
                 .andExpect(jsonPath("$.items[0].authorNickname").value(nullValue()))
                 .andExpect(jsonPath("$.items[0].edited").value(false))
                 .andExpect(jsonPath("$.items[1].deleted").value(false))
-                .andExpect(jsonPath("$.items[1].content").value("답글"));
+                .andExpect(jsonPath("$.items[1].content").value("답글"))
+                // 자리표시 작성자에게 단 답글은 "@닉네임"을 숨긴다 (spec 3절 예시, PR 리뷰)
+                .andExpect(jsonPath("$.items[1].replyToNickname").value(nullValue()));
         perform(get(POST, post), null).andExpect(jsonPath("$.commentCount").value(1));
         perform(get(POSTS).param("boardType", "QNA"), null)
                 .andExpect(

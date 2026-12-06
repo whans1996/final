@@ -127,7 +127,7 @@ public class CommentController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "403",
-            description = "남의 댓글 (POST_004, 글 작성자여도)",
+            description = "남의 댓글이고 ADMIN도 아님 (POST_004, 글 작성자여도)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",

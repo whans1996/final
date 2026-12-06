@@ -68,7 +68,7 @@ public class CommentService {
         return new CommentListResponse(items, commentMapper.countByPost(postId));
     }
 
-    /** 글쓴이에게 댓글 알림 (NT-1 AC10). 자기 글이면 notify가 거른다. 글은 lockPost가 공유 잠금으로 잡고 있다. */
+    /** 글쓴이에게 댓글 알림 (NT-1 AC10). 자기 글이면 notify가 거른다. 글은 lockPost가 잠그고 있다. */
     private void notifyAuthor(long postId, long commenterId) {
         Post post = commentMapper.findPostHeader(postId);
         notificationService.notify(
@@ -141,6 +141,11 @@ public class CommentService {
     @Transactional
     public void delete(long postId, long commentId, long userId, boolean admin) {
         userService.getActiveMember(userId);
+        // 글을 먼저 잠가 같은 글의 답글 작성과 한 줄로 세운다. 그래야 아래 hasReplies(잠금 읽기)가 방금 커밋된 답글을 보고,
+        // 답글이 달린 댓글을 행째 지워 새 답글이 CASCADE로 사라지는 일이 없다 (PR 리뷰)
+        if (commentMapper.lockPost(postId) == 0) {
+            throw new BusinessException(ErrorCode.POST_404);
+        }
         Comment comment = getOwnComment(postId, commentId, userId, admin);
         // 자리표시가 되든 행이 지워지든 그 댓글의 신고는 대기열에서 뺀다 (WP-13b AC25)
         reportMapper.deleteByTarget(CommunityReportService.COMMENT, commentId);

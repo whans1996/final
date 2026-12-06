@@ -47,10 +47,11 @@ public class CommunityReportService {
     @Transactional
     public void reportPost(long postId, long userId, String reason) {
         userService.getActiveMember(userId);
-        Post post = commentMapper.findPostHeader(postId);
-        if (post == null) {
+        // 글을 잠가 글 삭제와 겹쳐 FK 오류(500)가 나지 않게 한다 (PR 리뷰)
+        if (commentMapper.lockPost(postId) == 0) {
             throw new BusinessException(ErrorCode.POST_404);
         }
+        Post post = commentMapper.findPostHeader(postId);
         if (post.getUserId() == userId) {
             throw new BusinessException(ErrorCode.POST_005);
         }
@@ -60,13 +61,13 @@ public class CommunityReportService {
     @Transactional
     public void reportComment(long postId, long commentId, long userId, String reason) {
         userService.getActiveMember(userId);
-        if (!commentMapper.existsPost(postId)) {
+        // 댓글 삭제·자리표시 전환과 한 줄로 세운다. 그 뒤 신고가 다시 생겨 대기열에 지워진 대상이 남지 않게 (PR 리뷰)
+        if (commentMapper.lockPost(postId) == 0) {
             throw new BusinessException(ErrorCode.POST_404);
         }
         Comment comment =
                 commentMapper
-                        .findById(commentId)
-                        .filter(c -> c.getPostId() == postId && !c.isDeleted())
+                        .findInPostForUpdate(postId, commentId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.POST_003));
         if (comment.getUserId() == userId) {
             throw new BusinessException(ErrorCode.POST_005);

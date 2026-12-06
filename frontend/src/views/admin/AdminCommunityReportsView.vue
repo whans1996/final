@@ -96,6 +96,11 @@ async function confirmAction() {
     else await deleteComment(row.postId, row.targetId)
     items.value = items.value.filter((item) => keyOf(item) !== keyOf(row))
     total.value = Math.max(0, total.value - 1)
+    // 이 쪽이 비었는데 다른 쪽이 남았으면 남은 마지막 쪽으로 옮겨 다시 부른다 (PR 리뷰, 쇼케이스 AC21과 같은 처리)
+    if (items.value.length === 0 && total.value > 0) {
+      page.value = Math.max(1, Math.ceil(total.value / COMMUNITY_REPORT_PAGE_SIZE))
+      load()
+    }
   } catch (e) {
     actionError.value = errorMessage(e)
   } finally {

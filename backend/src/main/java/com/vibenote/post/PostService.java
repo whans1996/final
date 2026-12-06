@@ -118,9 +118,11 @@ public class PostService {
         return PostDetailResponse.from(getRow(postId), userId);
     }
 
-    /** 댓글은 FK CASCADE로 함께 지워진다. POST 활동 행은 남긴다 (F-04 피드가 posts와 JOIN해 거른다). */
+    /**
+     * 댓글은 FK CASCADE로 함께 지워진다. POST 활동 행은 남긴다 (F-04 피드가 posts와 JOIN해 거른다). ADMIN은 남의 글도 지운다 (WP-13b
+     * AC22). 신고는 community_reports.post_id CASCADE로 함께 지워진다 (AC25).
+     */
     @Transactional
-    /** ADMIN은 남의 글도 지운다 (WP-13b AC22). 신고는 community_reports.post_id CASCADE로 함께 지워진다 (AC25). */
     public void delete(long postId, long userId, boolean admin) {
         userService.getActiveMember(userId);
         checkAuthor(postId, userId, admin);

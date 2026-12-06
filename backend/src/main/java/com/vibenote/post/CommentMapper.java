@@ -14,7 +14,7 @@ public interface CommentMapper {
 
     boolean existsPost(@Param("postId") long postId);
 
-    /** 글 행을 공유 잠금으로 읽는다 (작성 중 글이 지워져 FK 오류가 나지 않게). 없으면 0. */
+    /** 글 행을 배타 잠금으로 잡는다 (같은 글의 댓글 작성·삭제·신고를 한 줄로 세움, 작성 중 글이 지워져 FK 오류가 나지 않게). 없으면 0. */
     int lockPost(@Param("postId") long postId);
 
     /** 알림(NT-1 AC10)에 쓸 글쓴이 id와 제목. id·userId·title만 채운다. */
@@ -46,6 +46,7 @@ public interface CommentMapper {
     /** 행을 배타 잠금으로 잡는다 (자리표시 포함). 없으면 0. */
     int lockComment(@Param("id") long id);
 
+    /** 잠금 읽기(FOR SHARE)라 지금 커밋된 답글을 본다. */
     boolean hasReplies(@Param("id") long id);
 
     /** 답글이 남은 최상위 댓글을 자리표시로 바꾼다 (WP-13b AC10). */
