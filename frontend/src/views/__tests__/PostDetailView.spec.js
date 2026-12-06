@@ -219,6 +219,19 @@ describe('PostDetailView (F-17 AC15·AC16·AC18)', () => {
     expect(section.text()).toContain('프록시 때문이에요')
   })
 
+  it('WP-13b AC12 #408 같은 글에서 #comment-{id}로 이동하면 글은 다시 부르지 않고 댓글만 다시 받는다', async () => {
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const { router } = await mountDetail()
+    expect(postsApi.fetchPost).toHaveBeenCalledTimes(1)
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(1)
+
+    await router.push('/community/42#comment-101')
+    await flushPromises()
+
+    expect(postsApi.fetchPost).toHaveBeenCalledTimes(1)
+    expect(postsApi.fetchComments).toHaveBeenCalledTimes(2)
+  })
+
   it('F-18 AC11 글이 404면 댓글 절을 보여 주지 않고 댓글도 부르지 않는다', async () => {
     postsApi.fetchPost.mockRejectedValue(
       apiError(404, { code: 'POST_404', message: '게시글을 찾을 수 없습니다.' }),

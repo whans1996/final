@@ -2,7 +2,8 @@
 // SC-15 "댓글" 절 (F-18 AC11~AC13). 최근 200개를 오래된순으로 + 작성 폼/로그인 링크 (#208).
 // 작성·수정·삭제가 끝나면 댓글 목록만 다시 받는다 (글을 다시 부르면 조회수가 오른다).
 // WP-13b AC12: 서버가 최상위 + 그 답글 순으로 평평하게 준다. "답글"을 누르면 그 묶음 끝에 답글 입력창을 연다 (한 번에 하나).
-// 알림 링크 #comment-{id}로 들어오면 처음 받은 목록에서 그 댓글로 스크롤하고 잠깐 강조한다.
+// 알림 링크 #comment-{id}로 들어오면 받은 목록에서 그 댓글로 스크롤하고 잠깐 강조한다.
+// 같은 글을 보는 중 해시만 바뀌면(종 드롭다운의 같은 글 알림) 댓글을 다시 받아 그 댓글로 간다 (#408).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { createComment, fetchComments } from '@/api/posts'
@@ -14,6 +15,8 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const props = defineProps({
   postId: { type: Number, required: true },
+  // 상세 화면의 route.hash. #comment-{id}면 그 댓글로 스크롤·강조한다
+  hash: { type: String, default: '' },
 })
 // 목록을 받을 때마다 댓글 수를 알린다 (글 삭제 확인 문구, #210)
 const emit = defineEmits(['count'])
@@ -54,6 +57,7 @@ const replyAfterId = computed(() => {
 
 const highlightedId = ref(null)
 let highlightTimer = null
+// 이 해시를 이미 처리했으면 목록을 다시 받아도(댓글 작성 등) 다시 스크롤하지 않는다
 let hashHandled = false
 const loginLink = computed(() => ({
   path: '/login',
@@ -74,6 +78,8 @@ async function load() {
     total.value = result.total
     loadError.value = ''
     emit('count', result.total)
+    // 목록이 그려진 뒤 찾도록 로딩을 먼저 끈다 (글을 바꿀 때는 로딩 중 문구만 있다, #408)
+    loading.value = false
     focusHashTarget()
   } catch (error) {
     if (!request.isCurrent()) return
@@ -92,22 +98,34 @@ watch(
     loadError.value = ''
     editingId.value = null
     replying.value = null
+    hashHandled = false
     load()
   },
   { immediate: true },
 )
 
-/** 처음 받은 목록에서 한 번만: #comment-{id}가 있으면 스크롤하고 2초 강조 (AC12). */
+// 같은 글에서 해시가 바뀌면 새 답글이 있을 수 있으니 다시 받고 그 댓글로 간다 (#408)
+watch(
+  () => props.hash,
+  (hash) => {
+    if (!/^#comment-\d+$/.test(hash)) return
+    hashHandled = false
+    load()
+  },
+)
+
+/** 해시마다 한 번만: #comment-{id}가 받은 목록에 있으면 스크롤하고 2초 강조 (AC12). */
 async function focusHashTarget() {
   if (hashHandled) return
   hashHandled = true
-  const match = /^#comment-(\d+)$/.exec(window.location.hash)
+  const match = /^#comment-(\d+)$/.exec(props.hash)
   if (!match) return
   const id = Number(match[1])
   if (!items.value.some((c) => c.id === id)) return
   await nextTick()
   document.getElementById(`comment-${id}`)?.scrollIntoView?.({ block: 'center' })
   highlightedId.value = id
+  clearTimeout(highlightTimer)
   highlightTimer = setTimeout(() => (highlightedId.value = null), 2000)
 }
 
@@ -118,31 +136,42 @@ function onReply(comment) {
   replyDraft.value = ''
   replyFieldError.value = ''
   replyError.value = ''
+  replySaving.value = false
   replying.value = { comment, rootId: comment.parentId ?? comment.id }
 }
 
 async function onCreateReply() {
+  // 저장 중에 다른 댓글의 답글 창을 열거나 닫으면 응답은 그 창·초안을 건드리지 않는다 (#408)
+  const target = replying.value
+  const isCurrent = () => replying.value === target
   replySaving.value = true
   replyFieldError.value = ''
   replyError.value = ''
   try {
     await createComment(props.postId, {
       content: replyDraft.value,
-      parentId: replying.value.comment.id,
+      parentId: target.comment.id,
     })
-    replying.value = null
-    replyDraft.value = ''
+    if (isCurrent()) {
+      replying.value = null
+      replyDraft.value = ''
+    }
     await load()
   } catch (error) {
+    // 답할 댓글이 그사이 지워졌으면(POST_003) 목록을 다시 받는다
+    if (errorCode(error) === 'POST_003') load()
+    if (!isCurrent()) {
+      // 그사이 다른 답글 창을 열거나 닫아 초안이 사라졌으니 댓글 절 공통 오류로 알린다 (#408 reviewer)
+      formError.value = `이전 답글을 등록하지 못했어요. ${errorMessage(error)}`
+      return
+    }
     if (errorCode(error) === 'COMMON_400') {
       replyFieldError.value = errorDetails(error).content ?? errorMessage(error)
     } else {
       replyError.value = errorMessage(error)
-      // 답할 댓글이 그사이 지워졌으면(POST_003) 목록을 다시 받는다
-      if (errorCode(error) === 'POST_003') load()
     }
   } finally {
-    replySaving.value = false
+    if (isCurrent()) replySaving.value = false
   }
 }
 

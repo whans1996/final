@@ -219,7 +219,7 @@ async function onDelete() {
         @confirm="onAdminDelete"
       />
 
-      <PostComments :post-id="post.id" @count="liveCommentCount = $event" />
+      <PostComments :post-id="post.id" :hash="route.hash" @count="liveCommentCount = $event" />
     </template>
   </article>
 </template>

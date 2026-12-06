@@ -1,6 +1,6 @@
 <script setup>
 // SC-39 관리자 커뮤니티 신고 대기열 (WP-13b A2 AC26). 대상(글·댓글)마다 한 행: 종류·발췌·작성자·신고 수·사유 칩·최근 시각.
-// 행의 발췌를 누르면 그 글(댓글이면 #comment-{id})을 새 탭으로 연다. "삭제"는 대상 삭제 API, "무시"는 신고만 지운다. 처리하면 행이 빠진다.
+// 행의 발췌를 누르면 그 글(댓글이면 #comment-{id})을 새 탭으로 연다. "삭제"는 대상 삭제 API, "무시"는 신고만 지운다. 처리하면 지금 쪽을 다시 받는다 (#408).
 import { computed, onMounted, ref } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -26,9 +26,10 @@ const loadError = ref('')
 const actionError = ref('')
 const latest = useLatestRequest()
 
-async function load() {
+// quiet: 처리 뒤 다시 받기는 목록을 "불러오는 중"으로 바꾸지 않는다 (#408)
+async function load({ quiet = false } = {}) {
   const req = latest.begin()
-  loading.value = true
+  if (!quiet) loading.value = true
   loadError.value = ''
   try {
     const result = await fetchCommunityReports({
@@ -94,10 +95,10 @@ async function confirmAction() {
     if (kind === 'dismiss') await dismissCommunityReport(row.targetType, row.targetId)
     else if (row.targetType === 'POST') await deletePost(row.postId)
     else await deleteComment(row.postId, row.targetId)
-    items.value = items.value.filter((item) => keyOf(item) !== keyOf(row))
-    total.value = Math.max(0, total.value - 1)
+    // 행만 빼면 다음 쪽 행이 당겨 오지 않으니 지금 쪽을 서버에서 다시 받는다 (#408)
+    await load({ quiet: true })
     // 이 쪽이 비었는데 다른 쪽이 남았으면 남은 마지막 쪽으로 옮겨 다시 부른다 (PR 리뷰, 쇼케이스 AC21과 같은 처리)
-    if (items.value.length === 0 && total.value > 0) {
+    if (items.value.length === 0 && total.value > 0 && page.value > 1) {
       page.value = Math.max(1, Math.ceil(total.value / COMMUNITY_REPORT_PAGE_SIZE))
       load()
     }
