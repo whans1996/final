@@ -104,7 +104,7 @@
       "learningStatus": "PLANNED", "wished": true, "hasNote": false
     }
   ],
-  "page": 0, "size": 20, "total": 1
+  "page": 1, "size": 20, "total": 1
 }
 ```
 
@@ -177,7 +177,7 @@
       "owner": { "id": 7, "nickname": "vibecoder" }
     }
   ],
-  "page": 0, "size": 20, "total": 1
+  "page": 1, "size": 20, "total": 1
 }
 ```
 
@@ -267,9 +267,9 @@ CREATE TABLE concept_notes (
 - [x] FE 구현 (green): 배지·칩 → 내 카드 탭·메모 절 → 확인 문항 절 → 프로필 절·쇼케이스
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] `SecurityConfig` 공개 경로·CODEOWNERS (공통, PR에 @whans1996 멘션)
-- [ ] contract-checker 통과
+- [x] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (06 SC-09·SC-10·SC-18·SC-36, 01, 03 ERD)
+- [x] 산출물 반영 (06 SC-09·SC-10·SC-18·SC-36, 01, 03 ERD)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
