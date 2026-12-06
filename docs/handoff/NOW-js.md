@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-06 22:30 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
+갱신: 2026-12-06 22:35 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-13b-social-settings
 
 ## 현재 기능
 
@@ -13,11 +13,11 @@
 
 ## 바로 다음 할 일
 1. Codex 루프: `node scripts/codex-review.mjs 407 --request --wait --status`(run_in_background). FINDINGS면 실패 테스트 먼저 → fix → push → 재요청. `gh pr checks 407`
-2. 화면 점검: 8080 BE가 08:56에 띄운 옛 코드라 사람이 다시 띄워야 함(kill이 권한에 막힘) → `node scripts/ui-check.mjs /signup /me/settings /community/1 /community/write /notifications /people /admin/community-reports` 또는 ui-verifier → `docs/산출물/screens/SC-37…39`·06 `<img>` 커밋 → `node scripts/pr-screens.mjs SC-03 SC-15 SC-19 SC-37 SC-38 SC-39` → `gh pr edit 407 --body-file .harness/pr-WP-13b.md`
+2. ✅ 화면 점검 끝(8090·5190 우회, 임시 설정 삭제·서버 내림): 콘솔 에러·실패 요청 없음, 스크린샷 `docs/산출물/screens/WP-13b-SC-*` 커밋 `528050e`. 관리자 화면은 로컬 관리자 계정이 없어 미촬영(ST-1 때). PR 본문 스크린샷은 `node scripts/pr-screens.mjs WP-13b` → `gh pr edit 407 --body-file .harness/pr-WP-13b.md`
 3. COMPLETE + CI 초록 → 완료 표시 커밋(spec DONE·로드맵 WP-13b 끝 날짜·04 WBS·05 간트) → 사람이 머지 (WP-4 #406 먼저 머지 권장)
 
 ## 막힌 점 / 결정 필요
-- 8080 옛 BE 재시작 필요 (사람)
+- 8080 옛 BE(08:56) 재시작은 사람 몫 (kill이 권한에 막힘)
 - 머지 순서: WP-4(V41) 먼저 머지 권장 (PR 본문에 적음)
 
 ## 주의
