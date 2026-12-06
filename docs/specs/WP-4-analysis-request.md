@@ -68,7 +68,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC13 | 분석 요청 화면에서 요청 버튼이 비활성일 때 | 화면을 보면 | 버튼 아래에 빠진 것만 목록으로 보인다: "ZIP 파일을 고르거나 저장소 주소를 입력하세요" / "저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)" / "외부 AI 전송에 동의해 주세요" / "오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)" / "프로젝트를 불러오는 중이에요". 버튼은 `aria-describedby`로 목록을 가리킨다. 모두 채우면 목록이 사라진다. 주소 형식 검사는 BE `RepositoryUrl`과 같은 규칙의 FE 함수이고, 최종 판정은 서버다. 요청 화면에는 `utils/supportedStacks.js`(WP-12b 공통, 랜딩·도움말과 같은 값)로 "분석할 수 있는 코드"(구조까지 보는 스택·요약만 하는 파일·`UNREAD_NOTE`·ZIP `MAX_ZIP_MB`MB·`REPO_HOSTS`·`PRIVATE_REPO_NOTE`)를 `BaseDisclosure` 한 줄로 보인다 (#399) |
+| AC13 | 분석 요청 화면에서 요청 버튼이 비활성일 때 | 화면을 보면 | 버튼 아래에 빠진 것만 목록으로 보인다: "ZIP 파일을 고르거나 저장소 주소를 입력하세요" / "저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)" / "외부 AI 전송에 동의해 주세요" / "오늘 분석 횟수를 모두 썼어요 (KST 자정에 다시 열려요)" / "프로젝트를 불러오는 중이에요" / "프로젝트를 찾을 수 없어요" / "프로젝트를 불러오지 못했어요 (위에서 다시 시도)"(12-06 리뷰 반영: `?projectId=`가 404·오류라 버튼이 꺼진 이유). 버튼은 `aria-describedby`로 목록을 가리킨다. 모두 채우면 목록이 사라진다. 주소 형식 검사는 BE `RepositoryUrl`과 같은 규칙의 FE 함수이고, 최종 판정은 서버다. 요청 화면에는 `utils/supportedStacks.js`(WP-12b 공통, 랜딩·도움말과 같은 값)로 "분석할 수 있는 코드"(구조까지 보는 스택·요약만 하는 파일·`UNREAD_NOTE`·ZIP `MAX_ZIP_MB`MB·`REPO_HOSTS`·`PRIVATE_REPO_NOTE`)를 `BaseDisclosure` 한 줄로 보인다 (#399) |
 
 **비회원 샘플 체험 (B3·P1, 결정 20)**
 

@@ -13,6 +13,7 @@ import {
   NotebookPen,
   RotateCcw,
   Rss,
+  LayoutGrid,
   Trophy,
   Users,
 } from 'lucide-vue-next'
@@ -30,6 +31,7 @@ export const NAV_ICONS = {
   MessagesSquare,
   Rss,
   Mic,
+  LayoutGrid,
   Compass,
 }
 

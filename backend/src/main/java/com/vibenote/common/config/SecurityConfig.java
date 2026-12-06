@@ -75,11 +75,15 @@ public class SecurityConfig {
         "/api/samples", // WP-4 B3·P1 샘플 체험 목록 (설정 ID 중 공개·DONE만)
         "/api/samples/{analysisId:\\d+}/quiz", // WP-4 샘플 퀴즈 (샘플 목록에 있는 분석만, 저장 없음)
 
+        // ── SHOWCASE (B WP-13a U8·P14 공개 분석 목록. 공개·DONE·주인 활성 분석만) ──
+        "/api/public-analyses",
+
         // ── CONCEPT (B F-09~12) ──
         "/api/concepts",
         "/api/concepts/{id:\\d+}",
         "/api/concepts/{id:\\d+}/reviews", // F-11 목록만. /reviews/me는 인증 필요
         "/api/users/{id:\\d+}/wishes", // F-12 회원의 찜 목록. 숫자 id만이라 /users/me는 열리지 않는다
+        "/api/concepts/{id:\\d+}/check", // WP-13a G6 확인 문항. /note는 인증 필요
 
         // ── NCS (A K-2a 능력단위 목록·상세) ──
         "/api/ncs-units",

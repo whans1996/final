@@ -14,6 +14,7 @@ describe('navItems (F-00b AC8)', () => {
     // WP-4 AC16: 샘플 체험(30)도 모두에게 보인다
     expect(labels(navItems(routes, loggedOut))).toEqual([
       '커뮤니티',
+      '공개 분석', // WP-13a 쇼케이스
       '챌린지',
       '로그인',
       '회원가입',
@@ -26,6 +27,7 @@ describe('navItems (F-00b AC8)', () => {
     expect(navItems(routes, user)).toEqual([
       { label: '대시보드', to: '/dashboard' },
       { label: '커뮤니티', to: '/community' },
+      { label: '공개 분석', to: '/showcase' }, // WP-13a 쇼케이스
       { label: '피드', to: '/feed' },
       { label: '팀', to: '/teams' },
       { label: '챌린지', to: '/challenges' },
@@ -44,6 +46,7 @@ describe('navItems (F-00b AC8)', () => {
     expect(navItems(routes, admin)).toEqual([
       { label: '대시보드', to: '/dashboard' },
       { label: '커뮤니티', to: '/community' },
+      { label: '공개 분석', to: '/showcase' }, // WP-13a 쇼케이스
       { label: '피드', to: '/feed' },
       { label: '팀', to: '/teams' },
       { label: '챌린지', to: '/challenges' },
@@ -132,7 +135,7 @@ describe('navGroups (F-29b AC1)', () => {
       ['home', ['대시보드']],
       ['code', ['분석 요청', '내 분석', '프로젝트', '샘플 체험', '면접 준비']],
       ['learn', ['복습', '오답 노트', '개념 카드']],
-      ['together', ['커뮤니티', '피드', '팀', '챌린지']],
+      ['together', ['커뮤니티', '공개 분석', '피드', '팀', '챌린지']],
     ])
     expect(groups[0].items[0]).toEqual({
       label: '대시보드',
@@ -147,7 +150,13 @@ describe('navGroups (F-29b AC1)', () => {
       'Mic',
     ])
     expect(groups[2].items.map((i) => i.icon)).toEqual(['RotateCcw', 'NotebookPen', 'BookOpen'])
-    expect(groups[3].items.map((i) => i.icon)).toEqual(['MessagesSquare', 'Rss', 'Users', 'Trophy'])
+    expect(groups[3].items.map((i) => i.icon)).toEqual([
+      'MessagesSquare',
+      'LayoutGrid',
+      'Rss',
+      'Users',
+      'Trophy',
+    ])
   })
 
   it('AC1 group이 없는 항목(로그인·회원가입·관리자)은 그룹에 들어가지 않는다', () => {
@@ -158,7 +167,7 @@ describe('navGroups (F-29b AC1)', () => {
     expect(shape(navGroups(routes, loggedOut))).toEqual([
       ['code', ['샘플 체험']],
       ['learn', ['개념 카드']],
-      ['together', ['커뮤니티', '챌린지']],
+      ['together', ['커뮤니티', '공개 분석', '챌린지']],
     ])
   })
 

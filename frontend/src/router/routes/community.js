@@ -1,4 +1,4 @@
-// 커뮤니티 게시판·댓글 (B F-17·F-18), 활동 피드 (B F-04)
+// 커뮤니티 게시판·댓글 (B F-17·F-18), 활동 피드 (B F-04), 공개 분석 쇼케이스 (B WP-13a P14)
 export default [
   {
     path: '/community',
@@ -27,6 +27,15 @@ export default [
     name: 'post-edit',
     component: () => import('@/views/community/PostWriteView.vue'),
     meta: { title: '글 수정', requiresAuth: true },
+  },
+  {
+    path: '/showcase',
+    name: 'showcase',
+    component: () => import('@/views/showcase/ShowcaseView.vue'),
+    meta: {
+      title: '공개 분석',
+      nav: { label: '공개 분석', order: 6.5, show: 'all', group: 'together', icon: 'LayoutGrid' },
+    },
   },
   {
     path: '/feed',

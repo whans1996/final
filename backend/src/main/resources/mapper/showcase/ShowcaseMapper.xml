@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-13a U8·P14 공개 분석 목록 (B). 분석 테이블은 읽기만 한다 -->
+<mapper namespace="com.vibenote.showcase.ShowcaseMapper">
+
+    <!--
+      공개 목록 조건 = 미삭제 AND is_public AND DONE AND 주인 ACTIVE.
+      WP-1 AnalysisMapper.xml viewable의 공개 갈래와 같은 조건이다 (비밀 링크 갈래는 넣지 않는다). viewable을 바꾸면 여기도 맞춘다.
+      keyword는 Service가 ! 로 이스케이프한 값. 대소문자 무시는 collation에 맡긴다.
+    -->
+    <sql id="publicWhere">
+        FROM analyses a
+        JOIN users u ON u.id = a.user_id AND u.status = 'ACTIVE'
+        WHERE a.deleted_at IS NULL
+          AND a.is_public = TRUE
+          AND a.status = 'DONE'
+          <if test="userId != null">AND a.user_id = #{userId}</if>
+          <if test="keyword != null">
+              AND (a.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                   OR a.project_name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+          </if>
+    </sql>
+
+    <resultMap id="row" type="com.vibenote.showcase.domain.PublicAnalysisRow" autoMapping="true">
+        <result column="overview" property="overview"
+                javaType="com.vibenote.analysis.explain.AnalysisOverview"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <select id="findPublic" resultMap="row">
+        SELECT a.id, COALESCE(NULLIF(TRIM(a.title), ''), a.project_name) AS title, a.project_name,
+               a.level, a.overview, a.created_at,
+               (SELECT COUNT(*) FROM analysis_concepts ac WHERE ac.analysis_id = a.id) AS concept_count,
+               u.id AS owner_id, u.nickname AS owner_nickname
+        <include refid="publicWhere"/>
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPublic" resultType="long">
+        SELECT COUNT(*)
+        <include refid="publicWhere"/>
+    </select>
+
+</mapper>

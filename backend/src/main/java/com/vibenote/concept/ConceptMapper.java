@@ -3,6 +3,7 @@ package com.vibenote.concept;
 import com.vibenote.common.Level;
 import com.vibenote.concept.domain.Concept;
 import com.vibenote.concept.domain.ConceptAppearance;
+import com.vibenote.concept.domain.ConceptListRow;
 import com.vibenote.concept.domain.ConceptStatusCount;
 import java.util.List;
 import java.util.Optional;
@@ -54,15 +55,19 @@ public interface ConceptMapper {
     /**
      * PUBLISHED 카드 검색 (F-09). keyword는 {@code !}로 이스케이프된 값이고, null인 조건은 걸지 않는다. 요약 컬럼만 채운다.
      * ncsUnit은 그 능력단위에 연결된 카드만 (K-2a AC7). sort가 LEVEL_FIRST면 viewerLevel 난이도 카드가 먼저다 (K-2a AC8, 이때
-     * viewerLevel은 null이 아니다).
+     * viewerLevel은 null이 아니다). userId가 있으면 학습 상태·찜·메모 여부를 채우고 status(학습 상태 이름 또는 NONE)·mine(내
+     * 카드만)으로 거른다 (WP-13a AC1·AC2·AC8). userId가 null이면 status·mine은 보지 않는다.
      */
-    List<Concept> findPublished(
+    List<ConceptListRow> findPublished(
             @Param("keyword") String keyword,
             @Param("category") String category,
             @Param("difficulty") Level difficulty,
             @Param("ncsUnit") String ncsUnit,
             @Param("sort") ConceptSort sort,
             @Param("viewerLevel") Level viewerLevel,
+            @Param("userId") Long userId,
+            @Param("status") String status,
+            @Param("mine") boolean mine,
             @Param("size") int size,
             @Param("offset") long offset);
 
@@ -71,7 +76,14 @@ public interface ConceptMapper {
             @Param("keyword") String keyword,
             @Param("category") String category,
             @Param("difficulty") Level difficulty,
-            @Param("ncsUnit") String ncsUnit);
+            @Param("ncsUnit") String ncsUnit,
+            @Param("userId") Long userId,
+            @Param("status") String status,
+            @Param("mine") boolean mine);
+
+    /** 회원의 카드 학습 상태 (WP-13a AC3). 처음이거나 카드가 없으면 null. */
+    LearningStatus findLearningStatus(
+            @Param("conceptId") long conceptId, @Param("userId") long userId);
 
     /**
      * 회원의 삭제되지 않은 DONE 분석에서 카드가 등장한 위치, 분석 최신순 최대 10개 (F-10 AC3·AC4). 제목은 {@code COALESCE(title,

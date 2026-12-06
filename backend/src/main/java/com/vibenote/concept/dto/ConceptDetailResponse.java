@@ -1,6 +1,7 @@
 package com.vibenote.concept.dto;
 
 import com.vibenote.common.Level;
+import com.vibenote.concept.LearningStatus;
 import com.vibenote.concept.domain.Concept;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -102,7 +103,14 @@ public record ConceptDetailResponse(
                                         description =
                                                 "이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는"
                                                         + " 한국산업인력공단 NCS, 공공데이터포털"))
-                List<ConceptNcsUnitResponse> ncsUnits) {
+                List<ConceptNcsUnitResponse> ncsUnits,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null",
+                        allowableValues = {"WRONG", "PLANNED", "LEARNED", "READ"},
+                        example = "PLANNED")
+                LearningStatus learningStatus) {
 
     public static ConceptDetailResponse of(
             Concept concept,
@@ -110,7 +118,8 @@ public record ConceptDetailResponse(
             List<ConceptAppearanceResponse> appearances,
             List<ConceptSummaryResponse> related,
             Level viewerLevel,
-            List<ConceptNcsUnitResponse> ncsUnits) {
+            List<ConceptNcsUnitResponse> ncsUnits,
+            LearningStatus learningStatus) {
         return new ConceptDetailResponse(
                 concept.getId(),
                 concept.getName(),
@@ -127,6 +136,7 @@ public record ConceptDetailResponse(
                 related,
                 viewerLevel,
                 ConceptLevelResponse.listOf(concept),
-                ncsUnits);
+                ncsUnits,
+                learningStatus);
     }
 }
