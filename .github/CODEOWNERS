@@ -209,6 +209,15 @@
 /frontend/src/views/landing/sample.json      @whans1996
 # 도움말 SC-35 (WP-12b U7, B). FAQ 문구는 supportedStacks·content/terms(공통)를 가져다 쓴다
 /frontend/src/views/help/                    @JoonseobKim
+# 카드 메모·확인 문항·공개 분석 쇼케이스 (WP-13a, B). 학습 상태 SQL은 공통 ConceptMapper.xml 안에 있다
+**/vibenote/concept/note/                    @JoonseobKim
+**/vibenote/concept/check/                   @JoonseobKim
+**/vibenote/showcase/                        @JoonseobKim
+/backend/src/main/resources/mapper/concept/ConceptNoteMapper.xml @JoonseobKim
+/backend/src/main/resources/mapper/showcase/ @JoonseobKim
+/frontend/src/api/**/showcase.*              @JoonseobKim
+/frontend/src/views/showcase/                @JoonseobKim
+/frontend/src/components/showcase/           @JoonseobKim
 # 실행 흐름 재생 (U-1a, B). 진입 버튼이 있는 AnalysisFlowCard는 A 파일 그대로
 /frontend/src/components/replay/             @JoonseobKim
 /frontend/src/utils/**/symbolRange.*         @JoonseobKim
