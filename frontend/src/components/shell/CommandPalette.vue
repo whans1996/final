@@ -34,6 +34,10 @@ const sections = computed(() =>
   ),
 )
 const items = computed(() => flatItems(sections.value))
+// 입력했는데 맞는 화면이 없으면 "찾는 화면이 없어요" (검색 묶음은 입력하면 늘 생기므로 화면 묶음으로 본다, AC10)
+const noScreens = computed(
+  () => query.value.trim() !== '' && !sections.value.some((s) => s.key === 'screens'),
+)
 const indexOf = computed(() => new Map(items.value.map((item, i) => [item.id, i])))
 const optionId = (i) => `command-option-${i}`
 const activeId = computed(() => (items.value.length ? optionId(active.value) : undefined))
@@ -129,6 +133,9 @@ function run(item) {
           aria-label="명령"
           class="max-h-[60vh] overflow-y-auto py-2"
         >
+          <p v-if="!items.length || noScreens" class="m-0 px-4 py-3 text-sm text-text-muted">
+            찾는 화면이 없어요
+          </p>
           <div
             v-for="section in sections"
             :key="section.key"
@@ -156,9 +163,6 @@ function run(item) {
               {{ item.label }}
             </div>
           </div>
-          <p v-if="!items.length" class="m-0 px-4 py-3 text-sm text-text-muted">
-            찾는 화면이 없어요
-          </p>
         </div>
       </DialogContent>
     </DialogPortal>

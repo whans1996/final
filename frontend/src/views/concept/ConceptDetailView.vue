@@ -1,6 +1,6 @@
 <script setup>
 // SC-10 개념 카드 상세 (F-10 AC9~AC13, F-11 리뷰 절 AC13~AC18, F-12 찜 버튼 AC12~AC14, F-17 AC18 글쓰기 버튼). 공개 화면. 로그인하면 응답의 appearances(내 코드 등장 위치)가 채워진다.
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchConcept } from '@/api/concepts'
 import { errorCode, errorMessage } from '@/api/http'
@@ -115,18 +115,29 @@ function goBack() {
   else router.push('/concepts')
 }
 
-// Esc는 앱 안에서 왔을 때만 돌아간다. 대화상자·팝오버 안의 Esc는 useHotkeys가 그쪽에 넘기고,
-// 리뷰 입력창 안의 Esc는 쓰던 글을 잃지 않게 무시한다
+// Esc는 앱 안에서 왔을 때만 등록한다 (직접 연 화면의 단축키 도움말에 하는 일 없는 Esc가 보이지 않게, PR 리뷰).
+// 대화상자·팝오버 안의 Esc는 useHotkeys가 그쪽에 넘기고, 리뷰 입력창 안의 Esc는 쓰던 글을 잃지 않게 무시한다
 const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
-useHotkeys(
-  {
-    Escape: (event) => {
-      if (event.target instanceof Element && event.target.closest(TYPING)) return
-      if (cameFromApp.value) router.back()
-    },
+let disposeEsc = null
+watch(
+  cameFromApp,
+  (on) => {
+    disposeEsc?.()
+    disposeEsc = on
+      ? useHotkeys(
+          {
+            Escape: (event) => {
+              if (event.target instanceof Element && event.target.closest(TYPING)) return
+              router.back()
+            },
+          },
+          { label: '직전 화면으로 돌아가기' },
+        )
+      : null
   },
-  { label: '직전 화면으로 돌아가기' },
+  { immediate: true },
 )
+onScopeDispose(() => disposeEsc?.())
 </script>
 
 <template>

@@ -206,9 +206,8 @@ describe('LicensesView 사용한 소프트웨어·글꼴 (WP-3 AC11)', () => {
     ]) {
       expect(shown.some((item) => item.name.includes(be))).toBe(true)
     }
-    expect(shown.find((item) => item.name === 'gsap').license).toBe(
-      "GreenSock Standard 'No Charge' License",
-    )
+    // 지운 의존성이 목록에 남지 않는다 (WP-12b AC6에서 gsap 제거, PR 리뷰)
+    expect(shown.some((item) => item.name === 'gsap')).toBe(false)
     shown.forEach((item) => {
       expect(item.license).not.toBe('')
       expect(item.href).toMatch(/^https:\/\//)

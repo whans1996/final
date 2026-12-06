@@ -5,10 +5,6 @@
 - IBM Plex Sans KR (npm `@fontsource/ibm-plex-sans-kr`) — Copyright 2018 IBM Corp. SIL Open Font License 1.1 (OFL-1.1). https://github.com/IBM/plex
 - IBM Plex Mono (npm `@fontsource/ibm-plex-mono`) — Copyright 2017 IBM Corp. SIL Open Font License 1.1 (OFL-1.1). https://github.com/IBM/plex
 
-이 저장소의 빌드 결과물에는 아래 애니메이션 라이브러리가 포함된다 (WP-3 AC11).
-
-- GSAP (npm `gsap`) — Copyright GreenSock, Inc. GreenSock Standard 'No Charge' License. https://gsap.com/standard-license
-
 그 밖의 오픈소스 의존성(MIT·ISC·Apache-2.0 등)의 이름·라이선스·주소는 앱의 `/licenses` "사용한 소프트웨어·글꼴" 절(`frontend/src/content/ossLicenses.js`)에 있다.
 
 이 저장소의 프런트엔드(`frontend/src/views/landing/sample.json`, 랜딩 화면의 샘플 분석, SD-1)에는 아래 소스 코드 3개 파일이 원문 그대로 들어 있다.

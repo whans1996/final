@@ -220,6 +220,24 @@ class OgControllerTest extends IntegrationTestBase {
     }
 
     @Test
+    void AC28_프로필의_닉네임과_소개도_이스케이프된다() throws Exception {
+        long u = createUser("og28u");
+        jdbc.update(
+                "UPDATE users SET nickname = ?, bio = ? WHERE id = ?",
+                "<b>\"n&\"</b>",
+                "\"><script>bad()</script> & 'q'",
+                u);
+
+        String body = html(get("/api/og/users/{id}", u));
+
+        assertThat(body)
+                .doesNotContain("<script")
+                .doesNotContain("<b>")
+                .contains(meta("og:title", "&lt;b&gt;&quot;n&amp;&quot;&lt;/b&gt; · 바이브노트"))
+                .contains("&quot;&gt;&lt;script&gt;bad()&lt;/script&gt; &amp; &#39;q&#39;");
+    }
+
+    @Test
     void AC29_사이트_기본_OG는_이미지와_설명을_담고_공개로_열린다() throws Exception {
         String body = siteHtml();
 

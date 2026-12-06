@@ -126,6 +126,11 @@ describe('CommandPalette 목록 (WP-12b AC10·AC11)', () => {
       "개념 카드에서 'spring' 검색",
       "커뮤니티에서 'spring' 검색",
     ])
+    // 맞는 화면이 없으면 검색 묶음이 있어도 "찾는 화면이 없어요" 한 줄을 보인다 (PR 리뷰)
+    expect(dialog().textContent).toContain('찾는 화면이 없어요')
+
+    await type('커뮤')
+    expect(dialog().textContent).not.toContain('찾는 화면이 없어요')
   })
 
   it('AC11 ↑↓·Home·End는 포커스를 입력에 둔 채 활성 항목을 옮기고 선택 표시(왼쪽 3px 줄)가 따라간다', async () => {

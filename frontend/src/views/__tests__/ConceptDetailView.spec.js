@@ -6,6 +6,7 @@ import { routes } from '@/router'
 import ConceptDetailView from '@/views/concept/ConceptDetailView.vue'
 import * as conceptsApi from '@/api/concepts'
 import { useAuthStore } from '@/stores/auth'
+import { registeredHotkeys } from '@/composables/useHotkeys'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 
 vi.mock('@/api/concepts')
@@ -304,6 +305,8 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     const { wrapper } = await mountWithBack(null)
 
     expect(wrapper.find('[data-action="back-to-list"]').text()).toBe('← 개념 카드 목록')
+    // 하는 일이 없는 Esc는 단축키 도움말(?)에 보이지 않는다 (PR 리뷰)
+    expect(registeredHotkeys().map((h) => h.label)).not.toContain('직전 화면으로 돌아가기')
     wrapper.unmount()
   })
 
@@ -311,6 +314,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     const { wrapper, router } = await mountWithBack('/analyses/3')
     const backSpy = vi.spyOn(router, 'back')
+    expect(registeredHotkeys().map((h) => h.label)).toContain('직전 화면으로 돌아가기')
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
 

@@ -58,7 +58,7 @@ useHotkeys({ '?': openHotkeyHelp })
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.label" class="border-b border-border">
+            <tr v-for="(row, i) in rows" :key="`${i}-${row.label}`" class="border-b border-border">
               <td class="py-2 pr-4 whitespace-nowrap">
                 <span class="inline-flex flex-wrap gap-1">
                   <BaseKbd v-for="(combo, i) in row.combos" :key="i" :keys="combo" />
