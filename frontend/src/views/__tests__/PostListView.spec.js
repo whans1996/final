@@ -64,7 +64,8 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     const { wrapper, router } = await mountList('/community?keyword=jwt&page=3')
 
     expect(lastCall()).toEqual({ boardType: '', keyword: 'jwt', page: 3, size: 20 })
-    await wrapper.find('[data-board="REVIEW"]').trigger('click')
+    // Reka 탭은 mousedown으로 바뀐다 (WP-12b AC23 BaseTabs)
+    await wrapper.find('[data-board="REVIEW"]').trigger('mousedown', { button: 0 })
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ boardType: 'REVIEW', keyword: 'jwt' })
@@ -221,5 +222,25 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     })
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('다시 불러온 글')
+  })
+
+  it('WP-12b AC23 →로 다음 게시판으로 옮기면 ?boardType=이 바뀌어 목록을 다시 부르고, 글 목록이 탭 패널 안에 있다', async () => {
+    postsApi.fetchPosts.mockResolvedValue(page([post()]))
+    const { wrapper, router } = await mountList('/community?keyword=jwt', {
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const all = wrapper.find('[data-board="ALL"]')
+    const panel = wrapper.find(`#${CSS.escape(all.attributes('aria-controls'))}`)
+    expect(panel.find('[data-post-id]').exists()).toBe(true)
+
+    all.element.focus()
+    await all.trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ boardType: 'QNA', keyword: 'jwt' })
+    expect(lastCall()).toEqual({ boardType: 'QNA', keyword: 'jwt', page: 1, size: 20 })
+    wrapper.unmount()
   })
 })

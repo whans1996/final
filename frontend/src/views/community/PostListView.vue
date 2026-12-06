@@ -130,40 +130,48 @@ function goWrite() {
       <BaseButton data-action="write" @click="goWrite">글쓰기</BaseButton>
     </div>
 
-    <BoardTabs :model-value="conditions.boardType" @change="onBoardChange" />
+    <!-- 검색 줄과 글 목록이 지금 게시판 탭의 패널이다 (WP-12b AC23) -->
+    <BoardTabs :model-value="conditions.boardType" @change="onBoardChange">
+      <div class="flex flex-col gap-4">
+        <form class="flex gap-2" role="search" @submit.prevent="onSearch">
+          <input
+            v-model="keywordInput"
+            name="keyword"
+            type="search"
+            maxlength="50"
+            placeholder="제목·본문 검색"
+            aria-label="게시글 검색어"
+            class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
+          />
+          <BaseButton type="submit" variant="secondary">검색</BaseButton>
+        </form>
 
-    <form class="flex gap-2" role="search" @submit.prevent="onSearch">
-      <input
-        v-model="keywordInput"
-        name="keyword"
-        type="search"
-        maxlength="50"
-        placeholder="제목·본문 검색"
-        aria-label="게시글 검색어"
-        class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
-      />
-      <BaseButton type="submit" variant="secondary">검색</BaseButton>
-    </form>
+        <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+        <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+        <RowList v-else-if="loadError" :error="loadError" @retry="load" />
 
-    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
-    <RowList v-else-if="loadError" :error="loadError" @retry="load" />
+        <EmptyState v-else-if="items.length === 0" message="게시글이 없습니다">
+          <template v-if="conditions.keyword" #action>
+            <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
+              검색 초기화
+            </BaseButton>
+          </template>
+        </EmptyState>
 
-    <EmptyState v-else-if="items.length === 0" message="게시글이 없습니다">
-      <template v-if="conditions.keyword" #action>
-        <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
-          검색 초기화
-        </BaseButton>
-      </template>
-    </EmptyState>
-
-    <template v-else>
-      <ul class="m-0 list-none border-t border-border p-0">
-        <li v-for="post in items" :key="post.id">
-          <PostRow :post="post" />
-        </li>
-      </ul>
-      <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="onPageChange" />
-    </template>
+        <template v-else>
+          <ul class="m-0 list-none border-t border-border p-0">
+            <li v-for="post in items" :key="post.id">
+              <PostRow :post="post" />
+            </li>
+          </ul>
+          <PageNav
+            :page="conditions.page"
+            :size="PAGE_SIZE"
+            :total="total"
+            @change="onPageChange"
+          />
+        </template>
+      </div>
+    </BoardTabs>
   </section>
 </template>
