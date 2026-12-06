@@ -26,8 +26,16 @@ import tools.jackson.databind.ObjectMapper;
             // 고정 시각 테스트와 겹치지 않게 일괄 작업은 끄고 테스트가 직접 부른다 (#146)
             "challenge.recount-cron=-",
             "notification.purge-cron=-",
-            // F-28a AC2: 시연 계정 한도 예외. 대소문자·앞뒤 공백을 무시하는지도 함께 본다
-            "ai-limits.exempt-emails= F28AExempt@F05A.test ,f28aexempt@i1a.test"
+            "jobs.stuck.cron=-",
+            // WP-2 AC17: 테스트는 같은 IP(127.0.0.1)로 로그인을 많이 하므로 끄고 AuthRateLimitFilterTest만 켠다
+            "rate-limit.auth.enabled=false",
+            // WP-3 AC5: 기존 가입 테스트는 초대 코드 없이 가입한다. 초대 코드 테스트(SignupInviteTest)만 켠다
+            "app.signup.invite-required=false",
+            // F-28a AC2·WP-2 AC16: 시연 계정 한도 예외(회원 ID). 자동 증가 id가 닿지 않게 멀리 떨어진 큰 값을 쓰고,
+            // 테스트는 가입한 회원의 id를 이 값으로 바꾼다 (IntegrationTestBase.EXEMPT_USER_IDS)
+            "ai-limits.exempt-user-ids=2000000001,2010000001,2020000001",
+            // WP-8 H5: 개발 PC의 ~/.vibenote/.env에 고용24 키가 있어도 테스트는 고용24를 부르지 않는다
+            "app.work24.recruit-auth-key="
         })
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {
@@ -56,6 +64,13 @@ public abstract class IntegrationTestBase {
         registry.add("spring.datasource.username", MYSQL::getUsername);
         registry.add("spring.datasource.password", MYSQL::getPassword);
     }
+
+    /**
+     * {@code ai-limits.exempt-user-ids}에 넣은 시연 계정 ID. 테스트 클래스마다 하나씩 쓴다 (AnalysisControllerTest 0,
+     * FileExplainRequestApiTest 1, AiUsageLimitTest 2). 한 id를 넣으면 자동 증가 값이 그 뒤로 뛰므로 서로 1천만씩 떨어뜨리고
+     * int 범위 안에 둬(id를 int로 비교하는 테스트가 있다) 다른 회원 id가 닿지 않게 한다.
+     */
+    protected static final long[] EXEMPT_USER_IDS = {2000000001L, 2010000001L, 2020000001L};
 
     @Autowired protected MockMvc mockMvc;
 

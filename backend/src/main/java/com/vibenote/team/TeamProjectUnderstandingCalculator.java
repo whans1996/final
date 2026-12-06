@@ -29,8 +29,14 @@ final class TeamProjectUnderstandingCalculator {
 
     private static final String OTHER = "other";
 
-    /** 계산에 필요한 멤버 정보. 순서가 곧 응답 순서다. */
-    record Member(long userId, String nickname, TeamRole role) {}
+    /** 계산에 필요한 멤버 정보. 순서가 곧 응답 순서다. shareLevel은 팀 공개 수준 (WP-1 T1). */
+    record Member(long userId, String nickname, TeamRole role, ShareLevel shareLevel) {
+
+        /** 공개 수준을 따지지 않는 계산 (T-1a 단위 테스트). */
+        Member(long userId, String nickname, TeamRole role) {
+            this(userId, nickname, role, ShareLevel.DETAIL);
+        }
+    }
 
     record Result(
             int analyzedMemberCount,
@@ -58,6 +64,22 @@ final class TeamProjectUnderstandingCalculator {
             List<MemberAnswer> answers,
             Map<Long, List<String>> ownedByUser,
             List<QuestionNcsUnit> questionNcsUnits) {
+        return calculate(
+                members, baseByUser, questions, answers, ownedByUser, questionNcsUnits, null);
+    }
+
+    /**
+     * WP-1 T1 (AC13): {@code viewerId}가 아닌 멤버는 DETAIL일 때만 개인 값(기준 분석·풀이·레이어·내 담당)을 주고, 아니면 닉네임·역할·
+     * 공개 수준·담당 폴더만 준다. 팀 합계(분석·푼 멤버 수, 레이어, 능력단위)는 보는 사람과 관계없이 HIDDEN만 뺀다.
+     */
+    static Result calculate(
+            List<Member> members,
+            Map<Long, BaseAnalysis> baseByUser,
+            List<QuestionFile> questions,
+            List<MemberAnswer> answers,
+            Map<Long, List<String>> ownedByUser,
+            List<QuestionNcsUnit> questionNcsUnits,
+            Long viewerId) {
         Map<Long, List<QuestionNcsUnit>> ncsByQuestion = new HashMap<>();
         for (QuestionNcsUnit n : questionNcsUnits) {
             ncsByQuestion.computeIfAbsent(n.questionId(), k -> new ArrayList<>()).add(n);
@@ -81,25 +103,50 @@ final class TeamProjectUnderstandingCalculator {
             BaseAnalysis base = baseByUser.get(member.userId());
             List<String> owned = ownedByUser.getOrDefault(member.userId(), List.of());
             List<MemberAnswer> rows = base == null ? null : answersByUser.get(member.userId());
-            if (base != null) {
+            boolean counts = member.shareLevel().countsInTeam();
+            boolean visible =
+                    member.shareLevel() == ShareLevel.DETAIL
+                            || (viewerId != null && viewerId == member.userId());
+            if (base != null && counts) {
                 analyzed++;
             }
-            if (base == null || base.getQuizId() == null || rows == null) {
+            if (!visible) {
                 results.add(
                         new TeamProjectMemberResponse(
                                 member.userId(),
                                 member.nickname(),
                                 member.role(),
+                                member.shareLevel(),
+                                null,
+                                false,
+                                owned,
+                                null,
+                                List.of(),
+                                null,
+                                null,
+                                null));
+            }
+            if (base == null || base.getQuizId() == null || rows == null) {
+                if (!visible) continue;
+                results.add(
+                        new TeamProjectMemberResponse(
+                                member.userId(),
+                                member.nickname(),
+                                member.role(),
+                                member.shareLevel(),
                                 analysisRef(base),
                                 base != null && base.getQuizId() != null,
                                 owned,
                                 null,
                                 List.of(),
                                 null,
+                                null,
                                 null));
                 continue;
             }
-            solved++;
+            if (counts) {
+                solved++;
+            }
             Map<Long, Boolean> correctByQuestion = new HashMap<>();
             for (MemberAnswer a : rows) {
                 if (a.questionId() != null) {
@@ -112,7 +159,10 @@ final class TeamProjectUnderstandingCalculator {
             for (QuestionFile q : questionsByQuiz.getOrDefault(base.getQuizId(), List.of())) {
                 int layer = layerIndex(q.getLayer());
                 boolean ok = correctByQuestion.getOrDefault(q.getQuestionId(), false);
-                for (QuestionNcsUnit n : ncsByQuestion.getOrDefault(q.getQuestionId(), List.of())) {
+                for (QuestionNcsUnit n :
+                        counts
+                                ? ncsByQuestion.getOrDefault(q.getQuestionId(), List.of())
+                                : List.<QuestionNcsUnit>of()) {
                     NcsTally tally = ncsTallies.computeIfAbsent(n.code(), k -> new NcsTally(n));
                     tally.total++;
                     if (ok) tally.correct++;
@@ -136,9 +186,12 @@ final class TeamProjectUnderstandingCalculator {
                                 TeamUnderstandingCalculator.LAYER_ORDER.get(i),
                                 correct[i],
                                 total[i]));
-                teamCorrect[i] += correct[i];
-                teamTotal[i] += total[i];
+                if (counts) {
+                    teamCorrect[i] += correct[i];
+                    teamTotal[i] += total[i];
+                }
             }
+            if (!visible) continue;
             boolean split = !owned.isEmpty();
             MemberAnswer first = rows.get(0);
             results.add(
@@ -146,6 +199,7 @@ final class TeamProjectUnderstandingCalculator {
                             member.userId(),
                             member.nickname(),
                             member.role(),
+                            member.shareLevel(),
                             analysisRef(base),
                             true,
                             owned,
@@ -156,7 +210,8 @@ final class TeamProjectUnderstandingCalculator {
                                     first.createdAt().atZone(ClockConfig.ZONE).toOffsetDateTime()),
                             modules,
                             split ? new CorrectCountResponse(mineCorrect, mineTotal) : null,
-                            split ? new CorrectCountResponse(notMineCorrect, notMineTotal) : null));
+                            split ? new CorrectCountResponse(notMineCorrect, notMineTotal) : null,
+                            null));
         }
 
         List<TeamProjectModuleResponse> modules = new ArrayList<>();

@@ -43,7 +43,9 @@ public interface TeamProjectMapper {
 
     /** 지금 멤버마다 기준 분석 (AC7·AC8). 기준 분석이 없는 멤버는 행이 없다. */
     List<BaseAnalysis> findBaseAnalyses(
-            @Param("teamId") long teamId, @Param("sourceUrl") String sourceUrl);
+            @Param("teamId") long teamId,
+            @Param("teamProjectId") long teamProjectId,
+            @Param("sourceUrl") String sourceUrl);
 
     /** 퀴즈들의 문항과 파일 레이어·경로. */
     List<QuestionFile> findQuestionFiles(@Param("quizIds") List<Long> quizIds);
@@ -70,6 +72,25 @@ public interface TeamProjectMapper {
 
     /** 회원 탈퇴 (AC9). */
     void deleteAllOwnershipsOf(long userId);
+
+    /** 내 분석 연결을 켠다 (WP-1 AC10). 이미 켜져 있으면 그대로다. */
+    void insertParticipation(
+            @Param("teamProjectId") long teamProjectId,
+            @Param("userId") long userId,
+            @Param("joinedAt") LocalDateTime joinedAt);
+
+    /** 내 분석 연결을 끈다 (WP-1 AC10). 꺼져 있으면 그대로다. */
+    void deleteParticipation(
+            @Param("teamProjectId") long teamProjectId, @Param("userId") long userId);
+
+    boolean isParticipating(
+            @Param("teamProjectId") long teamProjectId, @Param("userId") long userId);
+
+    /** 그 팀의 모든 팀 프로젝트에서 그 회원의 참여를 지운다 (떠나기·내보내기, WP-1 AC11). */
+    void deleteTeamParticipationsOf(@Param("teamId") long teamId, @Param("userId") long userId);
+
+    /** 회원 탈퇴 (WP-1 AC11). users 행은 soft delete라 FK CASCADE가 돌지 않는다. */
+    void deleteAllParticipationsOf(long userId);
 
     /**
      * 분석 주인이 지금 멤버인 팀 가운데 분석의 프로젝트 주소와 같은 팀 프로젝트에서 주인 자신의 담당 폴더 (T-1b AC1). 팀 프로젝트 id 오름차순 → 고른 순서.

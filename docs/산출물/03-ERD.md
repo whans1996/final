@@ -1,19 +1,22 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
 
 ## 다이어그램
 
-테이블 36개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 38개를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
-### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1)
+### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1, WP-3)
 
 ```mermaid
 erDiagram
     users ||--o{ refresh_tokens : "로그인 유지"
+    signup_invites |o--o{ users : "가입 때 쓴 초대 코드 (SET NULL, WP-3)"
+    users |o--o{ signup_invites : "만든 관리자 (SET NULL)"
+    users ||--o{ notification_mutes : "끈 알림 종류 (CASCADE, WP-3)"
     users ||--o{ follows : "팔로우함 (follower)"
     users ||--o{ follows : "팔로우받음 (following)"
     users ||--o{ activities : "공개 활동"
@@ -33,15 +36,35 @@ erDiagram
         varchar nickname UK "30자"
         varchar bio "300자"
         enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar desired_job "희망 직무 JobRole 코드 (WP-8, V39, NULL 가능)"
         enum role "USER|ADMIN"
         enum status "ACTIVE|WITHDRAWN"
         datetime withdrawn_at
+        bigint signup_invite_id FK "NULL 가능 (WP-3)"
+        varchar terms_version "동의한 고지 버전"
+        datetime terms_agreed_at
     }
     refresh_tokens {
         bigint id PK
         bigint user_id FK
         char token_hash UK "SHA-256"
         datetime expires_at
+        char family_id "로그인 묶음 UUID (WP-3)"
+        datetime rotated_at "NULL = 아직 쓸 수 있음"
+    }
+    signup_invites {
+        bigint id PK
+        char code_hash UK "정규화 원문의 SHA-256"
+        varchar label "50자"
+        int max_uses
+        int used_count
+        datetime expires_at
+        datetime revoked_at
+        bigint created_by FK "NULL = CLI"
+    }
+    notification_mutes {
+        bigint user_id PK, FK
+        varchar type PK "NotificationType"
     }
     follows {
         bigint follower_id PK, FK
@@ -115,12 +138,20 @@ erDiagram
     analyses ||--o{ analysis_flows : "실행 흐름 (CASCADE)"
     analyses ||--o| analysis_interviews : "면접 질문 (CASCADE, I-1a)"
     analyses ||--o| analysis_pitches : "소개 자료 (CASCADE, I-2)"
+    analyses ||--o{ analysis_share_links : "비밀 링크 (CASCADE, V32)"
+    analyses ||--o{ analysis_level_runs : "수준 전환 작업 (CASCADE, V33)"
+    analyses ||--o{ analysis_level_explanations : "수준별 설명 (CASCADE, V33)"
+    analyses ||--o{ explanation_notes : "설명 고친 글·메모 (CASCADE, V35)"
+    analyses ||--o{ explanation_reports : "틀렸어요 신고 (CASCADE, V35)"
+    users ||--o{ explanation_reports : "신고한 회원 (CASCADE)"
+    users ||--o{ analysis_level_runs : "요청한 회원 (CASCADE)"
     analysis_interviews ||--o{ interview_questions : "질문 (CASCADE)"
     interview_questions ||--o{ interview_answers : "내 답·AI 피드백 (CASCADE, I-1b)"
     users ||--o{ interview_answers : "답한 회원 (CASCADE)"
     analyses ||--o{ analysis_concepts : "개념 연결"
     concepts ||--o{ analysis_concepts : "개념 연결"
     analysis_files |o--o{ analysis_concepts : "코드 위치 (SET NULL)"
+    file_blobs ||--o{ analysis_files : "원문 공유 (RESTRICT, V37)"
     concepts ||--o{ concept_reviews : "리뷰"
     users ||--o{ concept_reviews : "작성 (RESTRICT)"
     concepts ||--o{ concept_wishes : "찜"
@@ -196,8 +227,7 @@ erDiagram
         boolean selected "설명 대상 (V12)"
         int importance "선별 점수 (V12)"
         varchar role "한 줄 역할 (V4)"
-        mediumtext content "키 마스킹"
-        char content_hash "SHA2(content) 생성 열 (V20)"
+        char content_hash FK "원문 file_blobs.hash (V20 생성 열 → V37 일반 열·FK)"
         varchar change_type "ADDED|MODIFIED|UNCHANGED (V20)"
         boolean explanation_reused "기준 설명 복사 (V20)"
         text summary
@@ -206,11 +236,17 @@ erDiagram
         varchar explain_status "요청 시 설명 PENDING|DONE|FAILED (V30)"
         datetime explain_requested_at "요청 시 설명 요청 시각 (V30)"
     }
+    file_blobs {
+        char hash PK "원문(키 가림)의 SHA-256 hex (V37)"
+        mediumtext content "키 마스킹 원문, 같은 원문은 한 행"
+        datetime created_at
+    }
     analysis_flows {
         bigint id PK
         bigint analysis_id FK
         varchar endpoint "METHOD path, (analysis_id, endpoint) UK, 대소문자 구분 (V11)"
         varchar status "PENDING|DONE|FAILED (V5)"
+        int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
         text summary
         json steps
         varchar error_code
@@ -221,6 +257,7 @@ erDiagram
         varchar status "PENDING|DONE|FAILED (행 없음 = NONE)"
         varchar error_code
         int regenerations "DONE 다시 만들기 사용 수"
+        int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
         datetime generated_at
         json owned_paths "만들 때 쓴 담당 폴더 (T-1b, 없으면 NULL)"
     }
@@ -230,8 +267,65 @@ erDiagram
         varchar status "PENDING|DONE|FAILED (행 없음 = NONE)"
         varchar error_code
         int regenerations "DONE 다시 만들기 사용 수"
+        int retry_count "FAILED 다시 시도 수, 최대 3 (V36)"
         json content "30초·2분 소개, 기술 선택 이유 (DONE만)"
         datetime generated_at
+    }
+    analysis_share_links {
+        bigint id PK
+        bigint analysis_id FK
+        char token_hash "UK, SHA-256 hex (원문 저장 안 함)"
+        datetime expires_at
+        datetime revoked_at "취소 시각 (NULL = 취소 안 함)"
+        datetime created_at "V32"
+    }
+    analysis_level_runs {
+        bigint id PK
+        bigint analysis_id FK "(analysis_id, level) UK"
+        enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar status "PENDING|RUNNING|DONE|FAILED|CANCELED"
+        int attempt "다시 요청마다 +1 (V34)"
+        bigint focus_file_id "먼저 만들 파일"
+        int total_units
+        int done_units "이 수준에서 만든 단위"
+        int made_units "이번 요청에서 만든 단위 (0이면 한도 제외)"
+        int failed_units
+        varchar error_code
+        bigint requested_by FK
+        datetime requested_at "하루 분석 한도 세기"
+        datetime finished_at "V33"
+    }
+    analysis_level_explanations {
+        bigint id PK
+        bigint analysis_id FK
+        enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar target_type "OVERVIEW|FILE|FLOW"
+        bigint target_id "분석·파일·흐름 id"
+        json content "그 수준 설명 글"
+        datetime created_at "(analysis_id, level, target_type, target_id) UK, V33"
+    }
+    explanation_notes {
+        bigint id PK
+        bigint analysis_id FK
+        enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar target_type "OVERVIEW|FILE|FLOW"
+        bigint target_id
+        varchar field "summary·whyThisWay·commonMisconception·steps.i"
+        text edited_text "주인이 고친 글 (null이면 AI 원문)"
+        varchar memo "주인만 보는 메모"
+        datetime updated_at "(analysis_id, level, target_type, target_id, field) UK, V35"
+    }
+    explanation_reports {
+        bigint id PK
+        bigint user_id FK
+        bigint analysis_id FK
+        enum level "BEGINNER|JUNIOR|SENIOR"
+        varchar target_type "OVERVIEW|FILE|FLOW"
+        bigint target_id
+        varchar field
+        varchar reason "CODE_MISMATCH|HARD_TO_UNDERSTAND|LEVEL_MISMATCH"
+        datetime created_at
+        datetime updated_at "(user_id, analysis_id, level, target_type, target_id, field) UK, V35"
     }
     interview_questions {
         bigint id PK
@@ -372,6 +466,8 @@ erDiagram
     users ||--o{ team_challenges : "만든 팀장"
     teams ||--o{ team_projects : "팀 저장소 (CASCADE, T-1a)"
     team_projects ||--o{ team_project_ownerships : "담당 폴더 (CASCADE)"
+    team_projects ||--o{ team_project_participants : "내 분석 연결 (CASCADE, V31)"
+    users ||--o{ team_project_participants : "연결한 멤버"
     users ||--o{ team_project_ownerships : "내 담당 폴더"
 
     users {
@@ -404,12 +500,14 @@ erDiagram
         varchar description "200자"
         bigint owner_id FK
         char invite_code UK "8자 (V8)"
+        datetime invite_code_expires_at "7일 (V38)"
     }
     team_members {
         bigint team_id PK, FK
         bigint user_id PK, FK
         enum role "OWNER|MEMBER"
         datetime joined_at
+        enum share_level "DETAIL|SUMMARY|HIDDEN 기본 SUMMARY (V31)"
     }
     team_analyses {
         bigint team_id PK, FK
@@ -438,24 +536,37 @@ erDiagram
         int position PK "고른 순서"
         varchar path "V22"
     }
+    team_project_participants {
+        bigint team_project_id PK, FK
+        bigint user_id PK, FK
+        datetime joined_at "V31"
+    }
 ```
 
 ## 테이블 목록
 
 | 테이블 | 설명 | 주요 관계 | 기능 |
 |---|---|---|---|
-| users | 회원 (이메일·닉네임 UNIQUE, 수준 `level`, 역할 `USER`·`ADMIN`, 상태 `ACTIVE`·`WITHDRAWN`, 탈퇴 시각). 탈퇴는 행을 지우지 않고 `status=WITHDRAWN`으로 바꾸며 이메일·닉네임·소개를 즉시 마스킹한다(F-03). 같은 트랜잭션에서 그 회원의 Refresh 토큰 전부와 팔로우(양방향)를 지우고, 팀은 팀장이면 팀 삭제·멤버면 탈퇴 처리한다(F-20a). 그 회원의 분석은 진행 중이면 중단하고 F-19 삭제처럼 soft delete하며 파일·흐름·개념 연결을 지운다(#91). 게시글·댓글·리뷰·풀이·찜은 남기고, 화면은 `status`를 보고 작성자를 "탈퇴한 사용자"로 보여 준다 | - | F-01~03 |
-| refresh_tokens | Refresh 토큰. 원문 대신 SHA-256 해시(`token_hash` UNIQUE)와 만료 시각을 저장한다 | users 1:N | F-02 |
+| users | 회원 (이메일·닉네임 UNIQUE, 수준 `level`, 희망 직무 `desired_job`(WP-8, NULL 가능), 역할 `USER`·`ADMIN`, 상태 `ACTIVE`·`WITHDRAWN`, 탈퇴 시각). 탈퇴는 행을 지우지 않고 `status=WITHDRAWN`으로 바꾸며 이메일·닉네임·소개를 즉시 마스킹한다(F-03). 같은 트랜잭션에서 그 회원의 Refresh 토큰 전부와 팔로우(양방향)를 지우고, 팀은 팀장이면 팀 삭제·멤버면 탈퇴 처리한다(F-20a). 그 회원의 분석은 진행 중이면 중단하고 F-19 삭제처럼 soft delete하며 파일·흐름·개념 연결을 지운다(#91). 게시글·댓글·리뷰·풀이·찜은 남기고, 화면은 `status`를 보고 작성자를 "탈퇴한 사용자"로 보여 준다  가입 때 쓴 초대 코드 `signup_invite_id`와 동의한 고지 버전·시각 `terms_version`·`terms_agreed_at`(기존·데모 회원은 NULL, V38) | - | F-01~03, WP-3 |
+| refresh_tokens | Refresh 토큰. 원문 대신 SHA-256 해시(`token_hash` UNIQUE)와 만료 시각을 저장한다. 로그인 한 번에서 이어진 토큰은 같은 `family_id`(UUID)를 갖고, 재발급하면 이전 행은 지우지 않고 `rotated_at`을 채운다. 회전된 토큰이 30초 안에 다시 오면 401만, 30초 뒤에 오면 탈취로 보고 그 family를 모두 지운다. 비밀번호 변경·모든 기기 로그아웃은 회원의 모든 행을 지운다 (V38, WP-3) | users 1:N | F-02, WP-3 |
+| signup_invites | 가입 초대 코드 (V38). 원문(12자, 화면은 XXXX-XXXX-XXXX)은 만들 때 한 번만 보이고 정규화(대문자, `-`·공백 제거)한 원문의 SHA-256 hex(`code_hash` UNIQUE)만 저장한다. 이름표, 최대 사용 수(1~500), 사용 수, 만료(유효 일수 마지막 날 23:59:59 KST), 취소 시각, 만든 관리자(CLI면 NULL). 가입은 행을 잠그고 유효(취소 안 됨·만료 전·사용 수 < 최대)한지 본 뒤 회원 행을 넣고 사용 수를 올린다 | users(가입자) 1:N, users(관리자) 1:N | WP-3 |
+| notification_mutes | 끈 알림 종류 PK `(user_id, type)` (V38). 행이 있으면 그 종류를 끈 것이고, 알림을 넣을 때 `NOT EXISTS`로 거른다. 탈퇴 정리와 회원 FK CASCADE로 지워진다 | users 1:N | WP-3 |
 | follows | 팔로우 PK `(follower_id, following_id)`, 역방향 조회용 `idx_follows_following`. 팔로우 수는 반정규화 없이 `COUNT(*)`로 센다. 팔로우 자체는 활동을 남기지 않는다 | users N:M users | F-04 |
 | activities | 공개 활동 기록(팔로우 피드의 원천). `type`은 `ANALYSIS`·`REVIEW`·`WISH`·`POST`·`CHALLENGE_JOIN`·`CHALLENGE_COMPLETE`(V2에서 챌린지를 참여·달성으로 나눔). `target_id`는 type에 따라 분석·리뷰·카드·게시글·챌린지 id를 가리키는 **다형 참조라 FK가 없다**. 대상이 지워지거나 비공개가 돼도 행은 남기고, 피드 쿼리가 대상 테이블과 `LEFT JOIN`해 보일 것만 고른다. 예외로 챌린지 참여를 취소하면 그 `CHALLENGE_JOIN` 행은 지운다(F-25) | users 1:N | F-04, F-05a, F-11, F-12, F-17, F-25 |
 | notifications | 헤더 알림(V18). 받는 회원·종류(`VARCHAR(40)`, 새 종류에 마이그레이션 불필요)·일으킨 회원(없으면 NULL)·문장(서버가 만든 주어 없는 문장, 120자)·이동 경로·읽은 시각. 받는 사람이 활성 회원일 때만 넣고(`INSERT … SELECT`), 자기가 한 일은 넣지 않는다. 탈퇴하면 받은 알림은 서비스가 지우고, 일으킨 알림은 남아 마스킹 닉네임으로 보인다. 90일보다 오래된 행은 매일 03:30 정리 작업이 지운다 | users 1:N (받는 사람·일으킨 사람) | NT-1 |
 | analyses | 분석 요청과 결과 개요(JSON: summary·techStack·layers·readingOrder·apis, F-06 5.3절), 상태·진행률·실패 사유(error_code·error_message, V3), 인덱스 수치(`indexed_files`·`dropped_files`, V12), 퀴즈 상태·재생성 수(`quiz_status`·`quiz_regenerations`, V14), 프로젝트·버전(`project_id` NOT NULL·`project_version_id` 수집 전·수집 실패면 NULL, V15), 증분 재분석 기준(`base_analysis_id`·`base_version_id`, 지워진 파일 `removed_files`·`removed_paths`, V20. 같은 프로젝트·수준·DONE·간이 모드 아닌 이전 분석), 공개 여부, 제목·메모, 삭제 시각(soft delete, V2). 삭제하면 서비스가 파일·흐름·개념 연결을 지우고 `deleted_at`을 채운다. 퀴즈·풀이는 남는다(통계·챌린지·일일 한도가 읽음) | users·projects 1:N, project_versions 0..1:N | F-05a, F-06, F-19, L-1a, P-1a |
 | projects | 분석 묶음 단위(저장소·ZIP 프로젝트, V15). 저장소 프로젝트는 (회원, 정규화한 주소)마다 하나(UNIQUE `(user_id, source_url)`), ZIP은 `source_url` NULL이라 요청마다 새로 생기고 `projectId`를 보내면 그 프로젝트에 붙는다. 이름 100자(바꿀 수 있음, 분석 `title`과 별개). 새 커밋 배지 조회 결과(`latest_commit_*`·`latest_checked_at`)를 5분 캐시로 둔다(조회 실패도 저장). 목록·상세는 삭제하지 않은 분석이 있는 프로젝트만 보인다 | users 1:N | P-1a |
 | project_versions | 프로젝트 버전. 번호는 프로젝트 안에서 최대 + 1(UNIQUE `(project_id, number)`), 저장소 분석은 FETCHING에서 기본 브랜치 최신 커밋으로 찾거나 만들고(UNIQUE `(project_id, commit_sha)`, 같은 커밋을 다른 수준으로 분석하면 같은 버전), 커밋 정보가 없는 버전(ZIP·커밋 조회 실패·V15 백필)은 `commit_sha` NULL로 여럿 있을 수 있다 | projects 1:N | P-1a |
-| analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 content). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조와 기본 파일 목록은 이 행만 본다 (선별 밖 목록 `selected=false`·파일 상세는 F-28b부터 인덱스 전체). 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256 STORED 생성 열)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사). 분석 주인이 설명 없는 파일(선별 밖·설명 실패)을 요청해 설명받으면 `explain_status`(PENDING·DONE·FAILED, 파이프라인 설명은 NULL)·`explain_requested_at`(하루 한도 세기, V30) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b, F-28b |
-| analysis_flows | API 실행 흐름(endpoint `"{METHOD} {path}"`, 분석 안에서 UNIQUE, 상태 PENDING·DONE·FAILED, 요약·단계 JSON 캐시·실패 코드, V5) | analyses 1:N | F-07 |
+| analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 원문은 V37부터 `file_blobs`에 두고 `content_hash`로 참조). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조와 기본 파일 목록은 이 행만 본다 (선별 밖 목록 `selected=false`·파일 상세는 F-28b부터 인덱스 전체). 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256, V20 STORED 생성 열 → V37 앱이 계산하는 일반 열·`file_blobs` FK)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사). 분석 주인이 설명 없는 파일(선별 밖·설명 실패)을 요청해 설명받으면 `explain_status`(PENDING·DONE·FAILED, 파이프라인 설명은 NULL)·`explain_requested_at`(하루 한도 세기, V30) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b, F-28b |
+| file_blobs | 파일 원문 공유 저장 (N8, V37). PK는 키를 가린 원문의 SHA-256 hex라 같은 원문은 여러 분석·버전이 한 행을 참조한다. 파일을 지울 때(분석 삭제·재실행·탈퇴) 어떤 `analysis_files`도 참조하지 않게 된 행을 같은 트랜잭션에서 지운다(결정 26 "원문은 분석이 있는 동안 유지") | analysis_files 1:N | WP-2 |
+| analysis_flows | API 실행 흐름(endpoint `"{METHOD} {path}"`, 분석 안에서 UNIQUE, 상태 PENDING·DONE·FAILED, 요약·단계 JSON 캐시·실패 코드, V5). FAILED 다시 시도 수 `retry_count`(최대 3, V36) | analyses 1:N | F-07, WP-2 |
 | analysis_interviews, interview_questions | 분석 하나의 면접 예상 질문(V17). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각을 분석당 1행에 두고, 질문(5~12개, 번호·범주·질문·핵심 포인트·근거 `{fileId, path, startLine, endLine}`·관련 카드 id, 모두 JSON 열)은 별도 테이블이다(I-1b가 질문 id에 답을 붙인다). FAILED는 질문이 없고, 다시 만들기가 성공하면 질문을 통째로 바꾼다. 분석 삭제·재실행 때 서비스가 지우고(`AnalysisDeletedEvent`), 관련 카드는 조회 때 지금 숨김이 아닌 카드만 보인다. T-1b(V23): 범주에 "내가 안 만든 부분"(`NOT_MINE`, 담당 밖 파일만 근거, 최대 3개)을 더하고, 질문을 만들 때 쓴 담당 폴더(같은 주소 팀 프로젝트들의 내 담당 합집합)를 `owned_paths` JSON에 남긴다(담당 없이 만들었거나 DONE이 아니면 NULL) | analyses 1:0..1, analysis_interviews 1:N | I-1a, T-1b |
 | analysis_pitches | 분석 하나의 프로젝트 소개 자료(V28, I-2). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각과 내용 JSON(`shortScript` 30초 소개, `longScript` 2분 소개, `techChoices[]` 기술 이름·이 코드에서의 역할·대안·포기한 것·근거 `{fileId, path, startLine, endLine}`·관련 카드 id)을 분석당 1행에 둔다. 다시 만드는 동안(PENDING)은 이전 내용을 남기고 성공하면 바꾸며, FAILED는 내용이 없다. 분석 삭제·재실행 때 서비스가 지운다(`AnalysisDeletedEvent`). 포트폴리오 Markdown 내보내기는 이 내용과 개요·버전·면접 질문으로 만든다 | analyses 1:0..1 | I-2 |
+| analysis_share_links | 분석의 비밀 링크 (P11·R3). 토큰 원문은 만들 때 응답에만 주고 SHA-256 hex만 저장한다. 활성(취소 안 됐고 만료 전) 링크의 토큰을 `X-Share-Token` 헤더로 보내면 비공개 분석도 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 분석당 활성 5개, 기간 1·7·30일. 취소해도 행은 남기고(`revoked_at`), 분석 물리 삭제 시 CASCADE (V32) | analyses 1:N | WP-1 |
+| analysis_level_runs | 분석의 원래 수준이 아닌 수준(입문·주니어·숙련) 설명을 만드는 백그라운드 작업 (F3, V33). 분석·수준마다 1행(UNIQUE `(analysis_id, level)`)이고 다시 요청하면 같은 행을 다시 쓴다. 지금 보는 파일(`focus_file_id`)을 먼저, 개요 → 파일 묶음 → 흐름 순서로 만들며 단위 수(`total_units`·`done_units`·`failed_units`)로 진행을 보인다. 주인만 요청·취소하고, 분석 하루 한도에 `requested_at`으로 세되 이번 요청에서 만든 것이 없으면(`made_units` 0, 실패·만들기 전 취소) 세지 않는다. 다시 요청할 때마다 `attempt`를 늘리고 작업은 자기 `attempt`일 때만 행을 써, 취소 직후 다시 요청해도 옛 작업이 끼어들지 않는다(V34). 서버가 재시작되면 진행 중 행을 FAILED로 | analyses 1:N, users 1:N | WP-6 |
+| analysis_level_explanations | 수준별 설명 글 (V33). 대상(`target_type` OVERVIEW·FILE·FLOW, `target_id`)마다 한 행이고 `content` JSON에 그 수준 글(개요 요약·레이어 역할·읽는 순서 / 파일 역할·요약·왜·흔한 오해 / 흐름 요약·단계 제목·설명)을 둔다. 원래 수준 글은 기존 열(`analyses.overview`·`analysis_files`·`analysis_flows`)에 그대로 두고 여기에 복사하지 않는다. 흐름 단계의 개수·순서·파일은 원래 흐름을 따른다 | analyses 1:N | WP-6 |
+| explanation_notes | 설명 문단 하나를 주인이 고친 글과 메모 (I3, V35). 문단 키는 `(level, target_type, target_id, field)`이고 흐름 단계는 `steps.{i}`(0부터). `edited_text`는 누구에게나 보이고("작성자 수정", AI 원문은 "원본 보기"), `memo`는 주인에게만 보인다. 고친 글·메모가 모두 비면 행을 지운다. 원래 수준 글도 같은 키로 고칠 수 있다 | analyses 1:N | WP-6 |
+| explanation_reports | 설명 문단 "틀렸어요" 신고 (C5, V35). 회원·문단마다 1행이라 다시 신고하면 이유만 바뀐다(코드와 달라요·이해가 안 돼요·수준이 안 맞아요). 본 회원 자신의 신고만 응답에 `myReport`로 실린다. 관리자 수준 지표(F4)가 기간 안 신고를 수준·이유별로 센다 | analyses 1:N, users 1:N | WP-6 |
 | interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 | interview_questions 1:N, users 1:N | I-1b |
 | concepts | 개념 카드 (상태 DRAFT/PUBLISHED/HIDDEN, 출처 SEED/AI/ADMIN — ADMIN은 관리자가 직접 만든 카드, V7). AI 초안은 분석의 EXTRACTING 단계가 `DRAFT·AI`로 만들고 예제 코드·출처는 비워 둔다(관리자 검수 F-13에서 채움). `name` UNIQUE라 같은 이름이면 기존 카드를 쓴다. 관리자는 DRAFT만 삭제할 수 있고(연결은 FK CASCADE), 시드 재적용(`R__seed_concepts.sql`)은 내용만 덮어쓰고 상태·`wish_count`·`avg_rating`은 유지한다. 카테고리는 12종(`java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, K-1. 컬럼은 VARCHAR(50) 그대로이고 애플리케이션이 검사). 수준별 한 줄 요약 `summary_beginner/junior/senior`(VARCHAR(300))와 수준별 본문 `body_beginner/junior/senior`(TEXT)는 모두 NULL 가능(V16): AI 초안은 요약 3개만, 시드·관리자는 둘 다 채울 수 있다. 상세 API는 언제나 3개 `levels`로 준다 | - | F-08~13, K-1 |
 | analysis_concepts | 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
@@ -471,11 +582,12 @@ erDiagram
 | comments | 댓글(500자는 애플리케이션 검증). 목록은 `idx_comments_post_created`로 작성순. 내용이 바뀔 때만 서비스가 `updated_at`을 앱 시각으로 넣어 "수정됨"을 판정한다. 작성자 FK는 RESTRICT(V2), 활동은 남기지 않는다 | posts 1:N, users 1:N | F-18 |
 | challenges | 학습 챌린지 (제목 100자, 설명, 대표 이미지 경로 `/uploads/challenges/{UUID}.{ext}`, 기간 `start_date`~`end_date` CHECK, 목표 유형 `REVIEW_COUNT`·`QUIZ_COUNT`·`ANALYSIS_COUNT`와 목표값 CHECK > 0, 등록 관리자 `created_by`). 시작한 챌린지는 목표 유형·값·시작일을 바꿀 수 없다. 삭제는 실제 삭제이고 참여 기록은 CASCADE로 함께 지워진다 | users(등록 관리자) 1:N | F-24 |
 | challenge_participants | 챌린지 참여 PK `(challenge_id, user_id)`와 달성도. `progress`는 복습 완료·퀴즈 풀이·분석 완료가 생길 때 기간 안 활동을 다시 세어 `min(센 수, goal_value)`로 저장하고, 목표에 닿는 순간 `completed_at`을 채우고 `CHALLENGE_COMPLETE` 활동을 남긴다. **달성한 뒤에는 다시 세지 않는다**(되돌려도 고정). 조회 API는 저장값만 읽는다. 참여 취소는 달성 전·종료 전에만 되고 행을 지운다 | challenges N:M users | F-25 |
-| teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 팀장이 탈퇴하면 팀을 지운다 | users(팀장) 1:N | F-20a |
-| team_members | 팀 멤버 PK `(team_id, user_id)`, 역할 `OWNER`·`MEMBER`(역할의 정본, 팀당 OWNER 1명·위임 없음), 가입 시각. 팀당 10명·1인 5팀은 서비스가 `teams` 행 잠금 후 센다. 팀 삭제·회원 탈퇴 시 지워진다(FK CASCADE·탈퇴 정리, V8) | teams N:M users | F-20a |
+| teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 초대 코드 만료 `invite_code_expires_at`(만들거나 다시 만든 뒤 7일, 지나면 가입 400 `TEAM_017`, V38). 팀장이 떠나거나 탈퇴하면 가장 먼저 가입한 팀원(같으면 회원 id 작은 쪽)에게 넘기고 혼자면 팀을 지운다 (WP-3) | users(팀장) 1:N | F-20a, WP-3 |
+| team_members | 팀 멤버 PK `(team_id, user_id)`, 역할 `OWNER`·`MEMBER`(역할의 정본, 팀당 OWNER 1명. 팀장 넘기기·떠날 때 위임은 WP-3), 가입 시각. 팀당 10명·1인 5팀은 서비스가 `teams` 행 잠금 후 센다. 팀 삭제·회원 탈퇴 시 지워진다(FK CASCADE·탈퇴 정리, V8). 팀원에게 보이는 내 퀴즈 결과 수준 `share_level`(자세히·합계만·숨김, 기본 합계만. 합계만이면 팀 합계에만 들어가고 개인 값은 본인에게만, 숨김이면 합계에서도 빠진다, V31) | teams N:M users | F-20a, WP-1 |
 | team_analyses | 팀 공유 분석 PK `(team_id, analysis_id)`, 공유 시각. 공유한 사람 = 분석 주인(`analyses.user_id`). 팀당 미삭제 10개(서비스가 `teams` 행 잠금 후 셈), 같은 분석을 여러 팀에 공유 가능. 공유받은 팀 멤버는 그 퀴즈만 풀 수 있다. soft delete된 분석은 지우지 않고 조회·권한에서 거른다. 팀 삭제·분석 삭제 시 CASCADE, 공유자가 팀을 떠나거나 탈퇴하면 서비스가 지운다 (V9) | teams N:M analyses | F-20b |
 | team_projects | 팀 프로젝트(T-1a): 팀장이 등록한 저장소. 정규화 주소(`projects.source_url`과 같은 규칙, UNIQUE `(team_id, source_url)`), 이름(주소 마지막 조각), 등록한 팀장. 팀당 3개(서비스가 `teams` 행 잠금 후 셈). 팀원은 이 주소로 각자 분석하고, 화면은 멤버마다 `projects.source_url`이 같은 내 프로젝트의 가장 최근 DONE 분석(기준 분석)과 자기 최근 풀이로 레이어별 이해도를 계산한다(저장하지 않음). 팀 삭제 시 CASCADE (V22) | teams 1:N | T-1a |
 | team_project_ownerships | 팀 프로젝트에서 멤버마다 담당 폴더 0~10개 PK `(team_project_id, user_id, position)`. 저장소 루트 기준 폴더 경로(앞뒤 공백·끝 `/` 정리, `..`·`\` 금지). 파일 경로가 같거나 `폴더/`로 시작하면 "내 담당", 아니면 "안 만든 부분". 팀을 떠나거나 회원 탈퇴하면 서비스가 지우고, 팀 프로젝트 삭제 시 CASCADE (V22) | team_projects·users N:M | T-1a |
+| team_project_participants | 팀 프로젝트에 내 분석을 연결한 멤버 (opt-in) PK `(team_project_id, user_id)`. 연결한 멤버만 이 저장소의 최신 DONE 분석(비공개 포함)이 기준 분석이 되어 팀 이해도에 들어간다. 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 팀의 행을 지우고(다시 가입해도 꺼짐), 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V31) | team_projects·users N:M | WP-1 |
 | team_challenges | 팀 기간 목표: 공유 분석 하나 + 기간(`start_date`~`end_date`, Asia/Seoul 날짜·양끝 포함·최대 30일) + 목표 정답률 `target_rate`(1~100), 만든 팀장 `created_by`. 달성은 저장하지 않고 조회 때 지금 멤버의 기간 안 최근 풀이로 계산한다. 분석마다 끝나지 않은 목표 1개·팀당 20개(서비스가 `teams` 행 잠금 후 셈). `(team_id, analysis_id)` → `team_analyses` 복합 FK CASCADE라 공유 해제·공유자 탈퇴·팀 삭제 때 함께 지워진다. soft delete된 분석의 목표는 조회·상한에서 거른다 (V10) | team_analyses 1:N | F-20c |
 | llm_usage_logs | LLM 호출 사용량(단계 `stage`: overview·file·flow·concept·quiz·recommend·interview(I-1a), 공급자 `provider`(V13, 분석 상세의 간이 모드 판단), 모델, 입력·출력 토큰, 지연 시간, 성공 여부·오류). 분석이 지워져도 기록을 남기려고 `analysis_id`에는 FK를 걸지 않았고, 회원 FK는 `SET NULL`이다 | users 0..1:N | NF-07 |
 
@@ -513,6 +625,15 @@ erDiagram
 | V28 | `analysis_pitches`(UNIQUE `analysis_id`, 인덱스 `status`, 분석 FK CASCADE) | I-2 |
 | V29 | `interview_answers.requested_at`(피드백 요청 시각, 기존 행은 `created_at`) + 인덱스 `(user_id, requested_at)` | F-28a |
 | V30 | `analysis_files.explain_status`·`explain_requested_at`(요청 시 파일 설명) + 인덱스 `explain_requested_at` | F-28b |
+| V31 | `team_members.share_level` ENUM(`DETAIL`·`SUMMARY`·`HIDDEN`, 기본·기존 행 `SUMMARY`), `team_project_participants`(PK `(team_project_id, user_id)`, 인덱스 `user_id`, 팀 프로젝트·회원 FK CASCADE, 기존 팀 프로젝트는 모두 꺼진 상태) | WP-1 |
+| V32 | `analysis_share_links`(토큰 SHA-256 `token_hash` UK, 만료·취소 시각, 인덱스 `(analysis_id, created_at)`, 분석 FK CASCADE) | WP-1 |
+| V33 | `analysis_level_runs`(UK `(analysis_id, level)`, 인덱스 `(requested_by, requested_at)`·`status`, 분석·회원 FK CASCADE), `analysis_level_explanations`(UK `(analysis_id, level, target_type, target_id)`, 분석 FK CASCADE) | WP-6 |
+| V34 | `analysis_level_runs.attempt` INT(기본 0, 다시 요청마다 +1. 수준 전환 작업은 자기 attempt일 때만 행을 쓴다) | WP-6 |
+| V35 | `explanation_notes`(UK `(analysis_id, level, target_type, target_id, field)`, 분석 FK CASCADE), `explanation_reports`(UK `(user_id, analysis_id, level, target_type, target_id, field)`, 인덱스 `created_at`, 회원·분석 FK CASCADE) | WP-6 |
+| V36 | `analysis_flows`·`analysis_interviews`·`analysis_pitches`.`retry_count` INT(기본 0). FAILED 다시 시도마다 +1, 3회면 429 (A4·R24) | WP-2 |
+| V37 | `file_blobs`(PK `hash` CHAR(64), `content` MEDIUMTEXT) 새로 만들고 기존 원문을 옮김(같은 해시는 한 행), `analysis_files.content_hash`를 생성 열에서 일반 열로 바꾸고 `content`를 지운 뒤 `file_blobs` FK(RESTRICT) | WP-2 |
+| V38 | `signup_invites`(UK `code_hash`, 관리자 FK SET NULL)·`notification_mutes`(PK `(user_id, type)`, 회원 FK CASCADE) 새로 만듦, `users.signup_invite_id`(FK SET NULL)·`terms_version`·`terms_agreed_at`, `refresh_tokens.family_id`(기존 행 UUID, NOT NULL, 인덱스)·`rotated_at`, `teams.invite_code_expires_at`(기존 팀 적용 시각+7일, 기본값 `CURRENT_TIMESTAMP + 7일`) | WP-3 |
+| V39 | `users.desired_job` VARCHAR(20) NULL (희망 직무 JobRole 코드 6종, 탈퇴 때 NULL. 직무 ↔ NCS 세분류·환승역 매핑은 테이블이 아니라 `ncs/job-roles.json`) | WP-8 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

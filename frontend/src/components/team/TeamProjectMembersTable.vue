@@ -1,13 +1,19 @@
 <script setup>
 // SC-29 멤버별 이해도 (T-1a AC13). 행 = 멤버(닉네임 → SC-18, 분석 수준 또는 "분석 전", 담당 폴더 수),
 // 열 = 레이어 + 내 담당 + 안 만든 부분, 칸 = 맞힌 수/문항 수 또는 "–". 좁은 화면에서는 표 영역 안에서만 가로 스크롤 (NF-02).
+// 다른 멤버가 공개 수준을 '합계만'·'숨김'으로 두면 분석·점수 칸 대신 "합계만 공개"·"비공개"를 보인다. 담당 폴더는 늘 보인다 (WP-1 AC14).
+// 멤버 이름 옆에 희망 직무 배지 (WP-8 AC25, 값이 있을 때만. 서버가 본인·DETAIL 행에만 준다)
 import { RouterLink } from 'vue-router'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import { layerLabel } from '@/utils/layers'
-import { levelLabel } from '@/components/team/teamLabels'
+import { levelLabel, restrictedLabel } from '@/components/team/teamLabels'
 
 defineProps({
   layers: { type: Array, required: true },
   members: { type: Array, required: true },
+  meId: { type: Number, default: null },
+  /** 직무 코드 → 이름 (응답 jobs) */
+  jobNames: { type: Object, default: () => ({}) },
 })
 
 function cell(member, layer) {
@@ -42,20 +48,36 @@ const count = (c) => (c && c.total > 0 ? `${c.correct}/${c.total}` : '–')
         >
           <th scope="row" class="px-2 py-2 text-left font-normal">
             <RouterLink :to="`/users/${member.userId}`">{{ member.nickname }}</RouterLink>
+            <BaseBadge v-if="member.desiredJob" class="ms-2" data-role="desired-job">{{
+              jobNames[member.desiredJob] ?? member.desiredJob
+            }}</BaseBadge>
           </th>
-          <td class="px-2 py-2" data-cell="analysis">
-            <template v-if="member.analysis">
-              {{ levelLabel(member.analysis.level) }}
-              <span v-if="!member.lastAttempt" class="text-text-muted"> · 아직 풀지 않음</span>
-            </template>
-            <span v-else class="text-text-muted">분석 전</span>
-          </td>
-          <td class="px-2 py-2" data-cell="owned">{{ member.ownedPaths.length }}개</td>
-          <td v-for="layer in layers" :key="layer" class="px-2 py-2" data-cell="layer">
-            {{ cell(member, layer) }}
-          </td>
-          <td class="px-2 py-2" data-cell="mine">{{ count(member.mine) }}</td>
-          <td class="px-2 py-2" data-cell="not-mine">{{ count(member.notMine) }}</td>
+          <template v-if="restrictedLabel(member, meId)">
+            <td class="px-2 py-2 text-text-muted" data-cell="analysis">–</td>
+            <td class="px-2 py-2" data-cell="owned">{{ member.ownedPaths.length }}개</td>
+            <td
+              :colspan="layers.length + 2"
+              class="px-2 py-2 text-text-muted"
+              data-cell="restricted"
+            >
+              {{ restrictedLabel(member, meId) }}
+            </td>
+          </template>
+          <template v-else>
+            <td class="px-2 py-2" data-cell="analysis">
+              <template v-if="member.analysis">
+                {{ levelLabel(member.analysis.level) }}
+                <span v-if="!member.lastAttempt" class="text-text-muted"> · 아직 풀지 않음</span>
+              </template>
+              <span v-else class="text-text-muted">분석 전</span>
+            </td>
+            <td class="px-2 py-2" data-cell="owned">{{ member.ownedPaths.length }}개</td>
+            <td v-for="layer in layers" :key="layer" class="px-2 py-2" data-cell="layer">
+              {{ cell(member, layer) }}
+            </td>
+            <td class="px-2 py-2" data-cell="mine">{{ count(member.mine) }}</td>
+            <td class="px-2 py-2" data-cell="not-mine">{{ count(member.notMine) }}</td>
+          </template>
         </tr>
       </tbody>
     </table>

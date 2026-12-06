@@ -117,14 +117,20 @@ public class TeamAnalysisService {
         TeamAnalysis row = requireShared(teamId, analysisId, userId);
         List<Member> members =
                 teamMapper.findMembers(teamId).stream()
-                        .map(m -> new Member(m.getUserId(), m.getNickname(), m.getRole()))
+                        .map(
+                                m ->
+                                        new Member(
+                                                m.getUserId(),
+                                                m.getNickname(),
+                                                m.getRole(),
+                                                m.getShareLevel()))
                         .toList();
         Long quizId = row.getQuizId();
         List<QuestionLayer> questions =
                 quizId == null ? List.of() : teamMapper.findQuestionLayers(quizId);
         List<MemberAnswer> answers =
                 quizId == null ? List.of() : teamMapper.findLatestAnswers(teamId, quizId);
-        Result result = TeamUnderstandingCalculator.calculate(questions, members, answers);
+        Result result = TeamUnderstandingCalculator.calculate(questions, members, answers, userId);
         return new TeamUnderstandingResponse(
                 row.getAnalysisId(),
                 row.getTitle(),

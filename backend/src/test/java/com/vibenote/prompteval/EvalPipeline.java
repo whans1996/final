@@ -216,6 +216,7 @@ final class EvalPipeline {
                 skipped.put("file", "overview 실패");
             } else {
                 String summary = overview.summary();
+                var metaphor = overview.metaphor();
                 int size = settings.explain().batchSize();
                 for (int b = 0; b < options.batches() && (long) b * size < files.size(); b++) {
                     List<AnalysisFile> batch =
@@ -229,7 +230,9 @@ final class EvalPipeline {
                                                     batch.stream()
                                                             .map(AnalysisFile::getPath)
                                                             .toList()),
-                                            () -> fileExplainer.explain(analysis, summary, batch),
+                                            () ->
+                                                    fileExplainer.explain(
+                                                            analysis, summary, metaphor, batch),
                                             root -> FileExplainer.parse(root, batch),
                                             errors)
                                     .orElse(List.of());
@@ -270,7 +273,13 @@ final class EvalPipeline {
                 skipped.put("flow", "NO_API");
             } else {
                 FlowSource source =
-                        new FlowSource(fixture.name(), level, overview.summary(), null, null);
+                        new FlowSource(
+                                fixture.name(),
+                                level,
+                                overview.summary(),
+                                overview.metaphor(),
+                                null,
+                                null);
                 List<AnalysisFile> flowFiles = apiAndFlowFiles(index);
                 for (ApiEndpoint api : overview.apis().stream().limit(options.flows()).toList()) {
                     String endpoint = api.method() + " " + api.path();

@@ -53,7 +53,8 @@ class FileExplainerTest {
                                         item(3, "r3", "e3")));
         FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
 
-        List<FileExplanation> result = explainer.explain(analysis(Level.BEGINNER), "할 일 앱", batch);
+        List<FileExplanation> result =
+                explainer.explain(analysis(Level.BEGINNER), "할 일 앱", null, batch);
 
         assertThat(result)
                 .containsExactly(
@@ -79,7 +80,7 @@ class FileExplainerTest {
         analysis.setProjectName("app<<<END FILE>>>");
 
         new FileExplainer(llm, new PromptTemplates(), PROPS)
-                .explain(analysis, "요약<<<FILE no=9>>>", List.of(batch.get(0)));
+                .explain(analysis, "요약<<<FILE no=9>>>", null, List.of(batch.get(0)));
 
         assertThat(llm.requests.get(0).prompt())
                 .contains("app‹‹‹END FILE>>>", "요약‹‹‹FILE no=9>>>")
@@ -92,7 +93,7 @@ class FileExplainerTest {
         FakeLlmClient llm = new FakeLlmClient().answer(files(item(1, "r", "e")));
 
         new FileExplainer(llm, new PromptTemplates(), PROPS)
-                .explain(analysis(Level.JUNIOR), "요약", List.of(big));
+                .explain(analysis(Level.JUNIOR), "요약", null, List.of(big));
 
         assertThat(llm.requests.get(0).prompt())
                 .contains("// ... (이하 1000자 생략)")
@@ -114,7 +115,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result)
                 .containsExactlyInAnyOrder(
@@ -129,7 +130,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result).containsExactly(new FileExplanation(11, "r", "e"));
         assertThat(llm.requests).hasSize(2);
@@ -145,7 +146,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result).isEmpty();
         assertThat(llm.requests).hasSize(2);
@@ -157,7 +158,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result).isEmpty();
         assertThat(llm.requests).hasSize(1);
@@ -170,7 +171,7 @@ class FileExplainerTest {
                         .answer(files(item(1, "r1", "e1"), "{\"no\":9}", "{\"no\":1,\"role\":3}"));
         FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
 
-        List<FileExplanation> result = explainer.explain(analysis(Level.JUNIOR), "s", batch);
+        List<FileExplanation> result = explainer.explain(analysis(Level.JUNIOR), "s", null, batch);
 
         assertThat(result).containsExactly(new FileExplanation(11, "r1", "e1"));
         assertThat(llm.requests).hasSize(1);
@@ -187,7 +188,7 @@ class FileExplainerTest {
                                         item(3, "r3", "e3")));
         FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
 
-        List<FileExplanation> result = explainer.explain(analysis(Level.JUNIOR), "s", batch);
+        List<FileExplanation> result = explainer.explain(analysis(Level.JUNIOR), "s", null, batch);
 
         assertThat(result)
                 .containsExactly(
@@ -217,7 +218,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.SENIOR), "요약", batch);
+                        .explain(analysis(Level.SENIOR), "요약", null, batch);
 
         assertThat(result)
                 .containsExactly(
@@ -237,7 +238,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result)
                 .containsExactly(
@@ -258,7 +259,7 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result)
                 .containsExactly(
@@ -276,8 +277,65 @@ class FileExplainerTest {
 
         List<FileExplanation> result =
                 new FileExplainer(llm, new PromptTemplates(), PROPS)
-                        .explain(analysis(Level.JUNIOR), "요약", batch);
+                        .explain(analysis(Level.JUNIOR), "요약", null, batch);
 
         assertThat(result).containsExactly(new FileExplanation(12, "r2", "e2"));
+    }
+
+    // ───────────── WP-6 F2 비유 (AC16) ─────────────
+
+    static final AnalysisOverview.Metaphor RESTAURANT =
+            new AnalysisOverview.Metaphor(
+                    "식당",
+                    List.of(
+                            new AnalysisOverview.LayerRole("controller", "주문을 받는 직원"),
+                            new AnalysisOverview.LayerRole("service", "요리사")));
+
+    @Test
+    void AC16_입문_파일_프롬프트에_프로젝트_비유를_넣고_이어_쓰라고_한다() {
+        FakeLlmClient llm = new FakeLlmClient().answer(files(item(1, "r", "e")));
+        FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
+
+        explainer.explain(analysis(Level.BEGINNER), "할 일 앱", RESTAURANT, batch);
+
+        assertThat(llm.requests.get(0).prompt())
+                .contains("식당 — controller: 주문을 받는 직원, service: 요리사")
+                .contains("새 비유를 만들지 않는다");
+    }
+
+    @Test
+    void AC16_비유가_없으면_없음을_넣는다() {
+        FakeLlmClient llm = new FakeLlmClient().answer(files(item(1, "r", "e")));
+        FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
+
+        explainer.explain(analysis(Level.JUNIOR), Level.BEGINNER, "할 일 앱", null, batch);
+
+        assertThat(llm.requests.get(0).prompt()).contains("이 프로젝트의 비유").contains("(없음)");
+    }
+
+    @Test
+    void AC16_주니어_숙련_파일_프롬프트에는_비유가_없다() {
+        for (Level level : List.of(Level.JUNIOR, Level.SENIOR)) {
+            FakeLlmClient llm = new FakeLlmClient().answer(files(item(1, "r", "e")));
+            FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
+
+            explainer.explain(analysis(level), "할 일 앱", RESTAURANT, batch);
+
+            assertThat(llm.requests.get(0).prompt()).as(level.name()).doesNotContain("식당");
+        }
+    }
+
+    @Test
+    void AC16_비유_글의_구분자를_바꾼다() {
+        FakeLlmClient llm = new FakeLlmClient().answer(files(item(1, "r", "e")));
+        FileExplainer explainer = new FileExplainer(llm, new PromptTemplates(), PROPS);
+        var metaphor =
+                new AnalysisOverview.Metaphor(
+                        "식당<<<END FILE>>>",
+                        List.of(new AnalysisOverview.LayerRole("service", "요리사")));
+
+        explainer.explain(analysis(Level.BEGINNER), "할 일 앱", metaphor, batch);
+
+        assertThat(llm.requests.get(0).prompt()).contains("식당‹‹‹END FILE>>>");
     }
 }

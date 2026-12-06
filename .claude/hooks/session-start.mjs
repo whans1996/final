@@ -5,6 +5,7 @@
 // 세션 도중의 상대 변화는 peer-watch hook(UserPromptSubmit)이 여기서 남긴 스냅샷(.harness/peer-watch.json)과 비교해 알린다.
 // PC 4대의 환경이 서로 달라서 어느 PC인지, 빠른 환경 점검 결과, 그 PC의 함정, 직전 작업 PC와 다른지도 알린다.
 // hook 제한(15초)을 넘기면 출력이 통째로 버려지므로 시간 예산(scripts/lib/budget.mjs, H-5) 안에서 덜 중요한 단계부터 건너뛴다.
+import { join } from 'node:path';
 import { createBudget, sessionStartBudgetMs } from '../../scripts/lib/budget.mjs';
 import {
   NON_INTERACTIVE_GIT_ENV,
@@ -16,6 +17,7 @@ import {
   isGitRepo,
   lastWorklogEntryOf,
   localPcId,
+  MY_LANE,
   nowFileOf,
   nowRelPath,
   otherOwnerKey,
@@ -29,13 +31,14 @@ import {
   worklogEntries,
 } from '../../scripts/lib/common.mjs';
 import { followUpIssues, issueBannerLine, issueContext, issueFailureLine, summarizeIssues } from '../../scripts/lib/issues.mjs';
-import { MY_BRANCH_BUDGET_MS, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, readPeerState, writePeerState } from '../../scripts/lib/peer.mjs';
+import { MY_BRANCH_BUDGET_MS, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, peerNowSource, readPeerState, writePeerState } from '../../scripts/lib/peer.mjs';
 import {
   ROADMAP_FILE,
   ROADMAP_REL,
   mentionsSinceAt,
   nextMentionsSeenAt,
   bannerLines,
+  branchMatches,
   fetchRoadmapPrs,
   loadView,
   mentionedMergedPrs,
@@ -44,6 +47,7 @@ import {
   roadmapBlock,
   unmergedRemoteBranches,
 } from '../../scripts/lib/roadmap.mjs';
+import { laneCandidates, listTrees, sessionsBlock } from '../../scripts/lib/lanes.mjs';
 import { roadmapSnapshot, writeStatus } from '../../scripts/lib/status.mjs';
 import { autoSync, mergeNotes } from '../../scripts/lib/sync.mjs';
 
@@ -160,7 +164,16 @@ if (rows.some((r) => r.status === 'fail')) warnings.push('환경 점검에 ❌ �
 // 사람별 NOW 파일: 내 것은 전문, 상대 것은 원격 브랜치·작업 트리 중 가장 최근 것의 요약만
 // env-check를 못 불러와도(pc.id null) 로컬 등록(.harness/pc.json)으로 NOW 주입은 살린다
 const me = ownerKey(pc.id ?? localPcId());
-const now = me ? readText(nowFileOf(me)) : null;
+// 이 PC의 작업 트리(메인·레인, #372). .git/worktrees를 읽을 뿐 git을 띄우지 않는다
+let trees = [];
+try {
+  trees = listTrees();
+} catch {
+  trees = [];
+}
+/** 이 PC의 다른 작업 트리(동시 세션)에 체크아웃된 브랜치: 그 세션이 진행 중인 것이라 "다른 브랜치에 진행" 경고에서 뺀다 */
+const openElsewhere = new Set(trees.filter((t) => t.lane !== MY_LANE).map((t) => t.branch).filter(Boolean));
+const now = me ? readText(nowFileOf(me, MY_LANE)) : null;
 const other = me ? otherOwnerKey(me) : null;
 // 여기부터의 로컬 git도 남은 예산에서 제한 시간을 받는다 (H-5, reviewer). 고정 상한(호출당 1.5초·3초)을 합치면
 // gh를 다 기다린 뒤(LOCAL_RESERVE_MS만 남음) 7~8초가 더 걸려 hook 제한을 넘을 수 있다.
@@ -175,9 +188,10 @@ const myBranches =
   me && inRepo && myBranchMs >= 300
     ? myBranchLines(myBranchNows(me, { budgetMs: myBranchMs }), branchName)
     : { lines: [], others: [], truncated: Boolean(me && inRepo) };
-if (myBranches.others.length) {
+const elsewhere = myBranches.others.map((b) => b.replace(/^origin\//, '')).filter((b) => !openElsewhere.has(b));
+if (elsewhere.length) {
   warnings.push(
-    `develop에 머지 안 된 내 다른 브랜치에 진행이 있습니다: ${myBranches.others.map((b) => b.replace(/^origin\//, '')).join(', ')}. ` +
+    `develop에 머지 안 된 내 다른 브랜치에 진행이 있습니다: ${elsewhere.join(', ')}. ` +
       '내 NOW와 다른 일이면 /pickup에서 그 브랜치로 switch할지 확인합니다 (같은 기능을 새로 시작하지 않는다).',
   );
 }
@@ -187,10 +201,10 @@ let mentionsSince = null;
 const myEntry = me ? lastWorklogEntryOf(worklogEntries(readWorklog()), me, loadPcs()) : null;
 
 // 이전 세션이 체크포인트 없이 남긴 변경 (Stop hook은 이 세션이 건드린 파일만 보므로 여기서 알린다)
-const unrecorded = inRepo && me ? workFilesNewerThanNow(ROOT, nowFileOf(me), { timeout: Math.max(1, budget.timeout(1500)) }) : [];
+const unrecorded = inRepo && me ? workFilesNewerThanNow(ROOT, nowFileOf(me, MY_LANE), { timeout: Math.max(1, budget.timeout(1500)) }) : [];
 if (unrecorded.length) {
   warnings.push(
-    `${nowRelPath(me)}보다 나중에 바뀐 미커밋 작업 파일 ${unrecorded.length}개 (${unrecorded.slice(0, 3).join(', ')}${unrecorded.length > 3 ? ' …' : ''}). ` +
+    `${nowRelPath(me, MY_LANE)}보다 나중에 바뀐 미커밋 작업 파일 ${unrecorded.length}개 (${unrecorded.slice(0, 3).join(', ')}${unrecorded.length > 3 ? ' …' : ''}). ` +
       '이전 세션이 체크포인트 없이 끝났거나 같은 작업 트리에서 다른 세션이 작업 중일 수 있습니다. /pickup에서 git diff로 실제 진행을 확인하고, 다른 세션의 파일은 건드리지 않습니다.',
   );
 }
@@ -205,7 +219,9 @@ if (prevPc === 'unknown-pc' && pc.id) {
   );
 }
 if (me) {
-  parts.push(`## ${nowRelPath(me)} (내 작업)\n${now ? now.trim() : '(없음)'}`);
+  // 레인 세션(#372)은 그 레인의 NOW (없으면 lane.mjs init이 만든다)
+  const missing = MY_LANE ? `(없음 → node scripts/lane.mjs init 으로 레인 NOW를 만든다)` : '(없음)';
+  parts.push(`## ${nowRelPath(me, MY_LANE)} (내 작업${MY_LANE ? ` · 레인 ${MY_LANE}` : ''})\n${now ? now.trim() : missing}`);
   // 시간 제한으로 일부를 못 봤으면 다른 브랜치가 0개여도 생략 사실을 보인다
   if (myBranches.others.length || myBranches.truncated) {
     parts.push(
@@ -216,7 +232,7 @@ if (me) {
   if (otherNow) {
     const h = nowHeadline(otherNow.text);
     parts.push(
-      `## 상대 작업 (${nowRelPath(other)} · 출처 ${otherNow.source}, 수정하지 않는다)\n- ${h.stamp}\n- 현재 기능: ${h.feature}\n- 다음: ${h.next}`,
+      `## 상대 작업 (${otherNow.rel ?? nowRelPath(other)} · 출처 ${otherNow.source}, 수정하지 않는다)\n- ${h.stamp}\n- 현재 기능: ${h.feature}\n- 다음: ${h.next}`,
     );
   }
   // peer-watch hook의 비교 기준 (PR 목록은 직전 것을 유지해 자리를 비운 사이의 변화를 알린다)
@@ -226,7 +242,7 @@ if (me) {
     writePeerState({
       checkedAt: Date.now(),
       developSha: git(['rev-parse', '-q', '--verify', 'origin/develop']).out || null,
-      peerNow: otherNow ? { source: otherNow.source, ...nowHeadline(otherNow.text) } : null,
+      peerNow: otherNow ? { source: peerNowSource(otherNow), ...nowHeadline(otherNow.text) } : null,
       prs: prevState?.prs ?? null,
       // PR 목록을 받았을 때만 "보여 줬다"로 친다 (조회 실패·예산 초과면 다음 세션이 같은 범위를 다시 본다)
       mentionsSeenAt: nextMentionsSeenAt(prevState?.mentionsSeenAt, Boolean(roadmapPrsRes?.ok)),
@@ -267,7 +283,9 @@ try {
     const branchesMs = budget.timeout(3000);
     if (branchesMs < 300) budget.skip('진행 중 브랜치 조회(로드맵)');
     const remote = branchesMs >= 300 ? unmergedRemoteBranches({ timeout: budget.timeout(3000) }) : [];
-    const { roadmap, view } = loadView(md, roadmapPrsRes, { branches: [...remote, branchName].filter(Boolean) });
+    // 다른 레인에서 아직 push 안 한 브랜치도 진행 중으로 센다
+    const local = trees.map((t) => t.branch);
+    const { roadmap, view } = loadView(md, roadmapPrsRes, { branches: [...new Set([...remote, ...local, branchName].filter(Boolean))] });
     roadmapView = view;
     const peerName = other ? Object.entries(loadPcs()).find(([id]) => ownerKey(id) === other)?.[1].owner : undefined;
     const errors = roadmap.errors.length ? `\n- ⚠️ ${ROADMAP_REL} 형식 오류 ${roadmap.errors.length}건 → \`node scripts/roadmap.mjs --check\`` : '';
@@ -278,6 +296,23 @@ try {
   }
 } catch (e) {
   parts.push(`## 로드맵\n- ⚠️ 표시 오류: ${e?.message ?? e} → \`node scripts/roadmap.mjs\``);
+}
+
+// 동시 세션 (#372): 이 PC의 작업 트리 목록과, 상한 안이면 동시에 띄울 만한 내 항목 (띄우기는 사람 승인 뒤)
+let laneBanner = [];
+try {
+  const features = new Map(
+    trees.map((t) => {
+      const text = me ? readText(join(t.root, nowRelPath(me, t.lane))) : null;
+      return [t.root, text ? nowHeadline(text).feature : null];
+    }),
+  );
+  const candidates = roadmapView ? laneCandidates(roadmapView, me, { trees, branchMatches }) : [];
+  const block = sessionsBlock({ trees, here: MY_LANE, features, candidates });
+  if (block.context) parts.push(block.context);
+  laneBanner = block.banner;
+} catch (e) {
+  parts.push(`## 🧵 동시 세션\n- ⚠️ 표시 오류: ${e?.message ?? e} → \`node scripts/lane.mjs list\``);
 }
 
 // 나에게 넘어온 것 (#314): 끝난 넘겨주기·나에게 할당된 handoff 이슈·나를 멘션한 상대 머지 PR. 받는 쪽이 메시지 없이도 알게 맨 위에 둔다
@@ -316,7 +351,7 @@ if (warnings.length) parts.splice(1, 0, `## ⚠️ 주의\n${warnings.map((w) =>
 parts.push(
   input.source === 'compact'
     ? '컨텍스트가 압축되었다. 위 내 NOW 파일과 현재 spec을 기준으로 이어서 작업한다.'
-    : `이어서 작업하려면 /pickup 을 사용한다. 작업 단위가 끝날 때마다 ${me ? nowRelPath(me) : '내 NOW 파일'}을 갱신한다.`,
+    : `이어서 작업하려면 /pickup 을 사용한다. 작업 단위가 끝날 때마다 ${me ? nowRelPath(me, MY_LANE) : '내 NOW 파일'}을 갱신한다.`,
 );
 
 // additionalContext는 모델에만 간다. 사람에게는 systemMessage로 누구·어느 PC인지 바로 보여 준다
@@ -334,6 +369,7 @@ try {
     syncLines: synced.filter((l) => /^- (✅|⚠️|⏸️)/.test(l)),
     issueLine: issueFailure ?? (issueSummary ? issueBannerLine(issueSummary) : null),
     roadmapLines,
+    laneLines: laneBanner,
     myFeature: me && now ? nowHeadline(now).feature : null,
     peerName: other ? Object.entries(loadPcs()).find(([id]) => ownerKey(id) === other)?.[1].owner : null,
     peerFeature: otherNow ? nowHeadline(otherNow.text).feature : null,

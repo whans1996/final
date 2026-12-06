@@ -6,13 +6,14 @@
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
+import { MY_LANE, ROOT, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
 
 let out = '[바이브노트]';
 try {
   const { loadPcs } = await import('../../scripts/lib/env-check.mjs');
   const { seoulToday } = await import('../../scripts/lib/roadmap.mjs');
   const status = await import('../../scripts/lib/status.mjs');
+  const { MAX_SESSIONS, lanePorts, listTrees } = await import('../../scripts/lib/lanes.mjs');
 
   const input = readStdinJson();
   const id = localPcId();
@@ -27,7 +28,9 @@ try {
   } catch {
     codex = null;
   }
-  out = status.statusLines({ input, pc, branch, cache, codex, today: seoulToday() }).join('\n');
+  // 동시 세션 (#372): 레인 이름·dev 서버 포트·이 PC의 작업 트리 수 (.git/worktrees를 읽는다. git을 띄우지 않는다)
+  const lanes = { name: MY_LANE, ports: lanePorts(ROOT), count: listTrees().length, max: MAX_SESSIONS };
+  out = status.statusLines({ input, pc, branch, cache, codex, today: seoulToday(), lanes }).join('\n');
 
   if (pc.id && branch && status.needsRefresh(cache, branch)) {
     status.writeStatus({ refreshingAt: Date.now() });

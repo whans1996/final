@@ -1,6 +1,9 @@
 <script setup>
 // 실행 흐름 하나 (F-07 AC15·AC16). PENDING은 안내, DONE은 요약과 단계 목록, FAILED는 사유와 "다시 만들기".
 // DONE이고 단계가 있으면 "흐름 재생"으로 단계 목록 자리에 재생 패널을 연다 (U-1a AC7, 패널은 B의 components/replay).
+// levelState(WP-6 AC13·AC14): pending이면 원래 글을 흐리게, missing이면 "이 수준 설명이 없어요"를 보인다.
+// 흐름 요약·단계 설명은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙인다 (WP-6 AC20·AC24, 단계 field는 steps.{i}).
+// paused(WP-2b #383)면 AI를 잠시 멈춘 것이라 FAILED의 "다시 만들기"를 끄고 안내를 보인다 (서버도 503 LLM_001로 거절).
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
@@ -10,14 +13,22 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import FlowReplay from '@/components/replay/FlowReplay.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import { stepField } from '@/utils/explanationParagraphs'
+import { PAUSED_NOTE } from '@/utils/aiUsageText'
 
 const props = defineProps({
   flow: { type: Object, required: true },
   // 흐름 재생이 파일을 부를 때 쓴다 (U-1a). 없으면 재생 버튼을 숨긴다
   analysisId: { type: Number, default: null },
   busy: { type: Boolean, default: false },
+  // 비상 스위치·서비스 전체 하루 상한 (WP-2b): 다시 만들기를 끈다
+  paused: { type: Boolean, default: false },
   // 남의 공개 분석 (F-19 AC14): "다시 만들기"를 숨긴다
   readonly: { type: Boolean, default: false },
+  /** 지금 수준으로 이 흐름 글의 상태: original·level·pending·missing (WP-6) */
+  levelState: { type: String, default: 'original' },
 })
 
 defineEmits(['retry', 'select-file'])
@@ -34,6 +45,9 @@ async function closeReplay() {
   await nextTick()
   openButton.value?.$el?.focus?.()
 }
+const paragraphActive = computed(
+  () => props.flow.status === 'DONE' && ['original', 'level'].includes(props.levelState),
+)
 const canReplay = computed(
   () => props.analysisId != null && props.flow.status === 'DONE' && props.flow.steps?.length > 0,
 )
@@ -75,23 +89,42 @@ const canReplay = computed(
         variant="secondary"
         size="sm"
         data-action="retry-flow"
-        :disabled="busy"
+        :disabled="busy || paused"
         @click="$emit('retry', flow)"
       >
         다시 만들기
       </BaseButton>
+      <p v-if="paused && !readonly" class="text-text-muted" data-message="paused">
+        {{ PAUSED_NOTE }}
+      </p>
     </div>
 
     <template v-else>
-      <p>{{ flow.summary }}</p>
+      <LevelMissingNote v-if="levelState === 'missing'" />
+      <p v-if="levelState === 'pending'" class="sr-only" data-state="level-pending">
+        이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+      </p>
+      <ExplanationParagraph
+        :analysis-id="analysisId"
+        target-type="FLOW"
+        :target-id="flow.id"
+        field="summary"
+        :fallback="flow.summary ?? ''"
+        :active="paragraphActive"
+        :text-class="{ 'opacity-60': levelState === 'pending' }"
+      />
       <FlowReplay
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
         :flow="flow"
         @close="closeReplay"
       />
-      <ol v-else class="flex list-none flex-col gap-3 ps-0">
-        <li v-for="step in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
+      <ol
+        v-else
+        class="flex list-none flex-col gap-3 ps-0"
+        :class="{ 'opacity-60': levelState === 'pending' }"
+      >
+        <li v-for="(step, i) in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
           <span
             class="size-[1.8em] flex-none rounded-full bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"
           >
@@ -118,7 +151,15 @@ const canReplay = computed(
               </button>
               <FilePath v-else :path="step.path" />
             </p>
-            <p class="wrap-anywhere">{{ step.description }}</p>
+            <ExplanationParagraph
+              :analysis-id="analysisId"
+              target-type="FLOW"
+              :target-id="flow.id"
+              :field="stepField(i)"
+              :fallback="step.description ?? ''"
+              :active="paragraphActive"
+              text-class="wrap-anywhere"
+            />
           </div>
         </li>
       </ol>

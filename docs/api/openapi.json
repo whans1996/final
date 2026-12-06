@@ -531,6 +531,11 @@
       "AiUsageResponse" : {
         "description" : "오늘(Asia/Seoul) AI 기능별 사용량과 남은 횟수",
         "properties" : {
+          "aiAvailable" : {
+            "description" : "지금 AI 요청을 받는지. 비상 스위치·서비스 전체 하루 상한이면 false이고 요청 버튼을 끈다 (WP-2 AC22)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "date" : {
             "description" : "기준 날짜 (Asia/Seoul)",
             "example" : "2026-12-04",
@@ -551,7 +556,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "date", "items", "resetsAt" ],
+        "required" : [ "aiAvailable", "date", "items", "resetsAt" ],
         "type" : "object"
       },
       "AnalysisChangesResponse" : {
@@ -922,6 +927,14 @@
               "$ref" : "#/components/schemas/LayerRole"
             },
             "type" : "array"
+          },
+          "metaphor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Metaphor"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 주니어·숙련·옛 분석·검증 실패면 null"
           },
           "readingOrder" : {
             "description" : "처음 읽을 파일 순서 (최대 5개)",
@@ -1440,6 +1453,25 @@
           }
         },
         "required" : [ "endDate", "goalType", "goalValue", "id", "imageUrl", "joined", "participantCount", "startDate", "status", "title" ],
+        "type" : "object"
+      },
+      "ChangePasswordRequest" : {
+        "description" : "비밀번호 변경 요청",
+        "properties" : {
+          "currentPassword" : {
+            "description" : "현재 비밀번호",
+            "example" : "vibe1234",
+            "minLength" : 1,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "description" : "새 비밀번호. 8~64자의 ASCII 영문·숫자·특수문자(공백 포함), 영문과 숫자를 각각 1자 이상. 현재와 달라야 한다",
+            "example" : "newVibe5678",
+            "pattern" : "^(?=.*[A-Za-z])(?=.*\\d)[\\x20-\\x7E]{8,64}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
         "type" : "object"
       },
       "ChangedFile" : {
@@ -2024,6 +2056,19 @@
         "required" : [ "endpoints" ],
         "type" : "object"
       },
+      "CreateShareLinkRequest" : {
+        "properties" : {
+          "expiresInDays" : {
+            "description" : "링크가 열려 있는 기간(일). 1·7·30 중 하나",
+            "enum" : [ 1, 7, 30 ],
+            "example" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "expiresInDays" ],
+        "type" : "object"
+      },
       "CreateTeamChallengeRequest" : {
         "description" : "팀 목표 만들기 요청",
         "properties" : {
@@ -2094,6 +2139,192 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "ExplanationNoteRequest" : {
+        "description" : "설명 문단 고치기·메모. text·memo가 null이면 그것을 지우고 둘 다 null이면 행을 지운다",
+        "properties" : {
+          "field" : {
+            "description" : "문단 이름: summary, whyThisWay, commonMisconception(FILE), steps.{i}(FLOW, 0부터)",
+            "example" : "summary",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "memo" : {
+            "description" : "주인만 보는 메모 (1~500자). null이면 메모를 지운다",
+            "type" : [ "string", "null" ]
+          },
+          "targetId" : {
+            "description" : "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetType" : {
+            "description" : "문단 단위 종류",
+            "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
+            "example" : "FILE",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "고친 글 (1~2,000자). null이면 고친 글을 지운다",
+            "example" : "고친 글",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "field", "level", "targetId", "targetType" ],
+        "type" : "object"
+      },
+      "ExplanationParagraph" : {
+        "description" : "설명 문단",
+        "properties" : {
+          "aiText" : {
+            "description" : "고쳤을 때만 AI 원문 (\"원본 보기\"). 고치지 않았으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "edited" : {
+            "description" : "주인이 고친 글이면 true (\"작성자 수정\", AC21)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "memo" : {
+            "description" : "주인만 보는 메모. 주인이 아니거나 없으면 null (AC22)",
+            "type" : [ "string", "null" ]
+          },
+          "myReport" : {
+            "description" : "내가 이 문단에 남긴 신고 이유. 비회원이거나 신고하지 않았으면 null (AC18)",
+            "enum" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+            "type" : [ "string", "null" ]
+          },
+          "text" : {
+            "description" : "보여 줄 글. 주인이 고쳤으면 고친 글",
+            "example" : "읽기·쓰기 서비스를 나눠 조회를 화면에 맞췄습니다.",
+            "type" : "string"
+          }
+        },
+        "required" : [ "edited", "text" ],
+        "type" : "object"
+      },
+      "ExplanationReportRequest" : {
+        "description" : "설명 문단 신고",
+        "properties" : {
+          "field" : {
+            "description" : "문단 이름: summary, whyThisWay, commonMisconception(FILE), steps.{i}(FLOW, 0부터)",
+            "example" : "steps.1",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "reason" : {
+            "description" : "이유: 코드와 달라요 · 이해가 안 돼요 · 수준이 안 맞아요",
+            "enum" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+            "example" : "LEVEL_MISMATCH",
+            "type" : "string"
+          },
+          "targetId" : {
+            "description" : "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetType" : {
+            "description" : "문단 단위 종류",
+            "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
+            "example" : "FLOW",
+            "type" : "string"
+          }
+        },
+        "required" : [ "field", "level", "reason", "targetId", "targetType" ],
+        "type" : "object"
+      },
+      "ExplanationReportResponse" : {
+        "description" : "저장한 신고",
+        "properties" : {
+          "reason" : {
+            "description" : "신고 이유",
+            "enum" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
+            "example" : "LEVEL_MISMATCH",
+            "type" : "string"
+          }
+        },
+        "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "ExplanationReportStatsResponse" : {
+        "description" : "설명 신고·수준 지표",
+        "properties" : {
+          "days" : {
+            "description" : "기간 (일)",
+            "example" : 30,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "levels" : {
+            "description" : "수준별 지표 (BEGINNER → JUNIOR → SENIOR)",
+            "items" : {
+              "$ref" : "#/components/schemas/LevelStats"
+            },
+            "type" : "array"
+          },
+          "switches" : {
+            "description" : "수준 전환 방향별 DONE 작업 수 (많은 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/SwitchStats"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "days", "levels", "switches" ],
+        "type" : "object"
+      },
+      "ExplanationsResponse" : {
+        "description" : "한 수준의 개요·파일·흐름 설명",
+        "properties" : {
+          "files" : {
+            "description" : "만든 파일 설명 (id 순). 남·비회원·링크 열람자에게는 선별 파일만",
+            "items" : {
+              "$ref" : "#/components/schemas/FileExplanationItem"
+            },
+            "type" : "array"
+          },
+          "flows" : {
+            "description" : "만든 흐름 설명 (id 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowExplanationItem"
+            },
+            "type" : "array"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "overview" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OverviewExplanation"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "개요. 이 수준에서 아직 만들지 않았으면 null"
+          },
+          "status" : {
+            "description" : "ORIGINAL(원래 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태",
+            "enum" : [ "ORIGINAL", "NONE", "PENDING", "RUNNING", "DONE", "FAILED", "CANCELED" ],
+            "example" : "RUNNING",
+            "type" : "string"
+          }
+        },
+        "required" : [ "files", "flows", "level", "status" ],
         "type" : "object"
       },
       "FeedActorResponse" : {
@@ -2169,6 +2400,54 @@
         "required" : [ "id", "rating", "title" ],
         "type" : "object"
       },
+      "FileExplanationItem" : {
+        "description" : "수준별 파일 설명",
+        "properties" : {
+          "commonMisconception" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExplanationParagraph"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "흔한 오해 문단"
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "layer" : {
+            "description" : "파일 layer",
+            "example" : "service",
+            "type" : [ "string", "null" ]
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/java/com/example/todo/TodoService.java",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "파일 역할 한 줄",
+            "example" : "할 일 저장 규칙을 맡는 서비스",
+            "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "설명 문단"
+          },
+          "whyThisWay" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ExplanationParagraph"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "왜 이렇게 짰나 문단"
+          }
+        },
+        "required" : [ "fileId", "path", "summary" ],
+        "type" : "object"
+      },
       "FlowEndpoint" : {
         "description" : "API 하나 (개요 apis의 method·path 그대로)",
         "properties" : {
@@ -2186,6 +2465,35 @@
           }
         },
         "required" : [ "method", "path" ],
+        "type" : "object"
+      },
+      "FlowExplanationItem" : {
+        "description" : "수준별 실행 흐름 설명",
+        "properties" : {
+          "endpoint" : {
+            "description" : "API",
+            "example" : "POST /api/todos",
+            "type" : "string"
+          },
+          "flowId" : {
+            "description" : "흐름 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "steps" : {
+            "description" : "단계. 개수·순서·layer·path·symbol은 원래 흐름과 같다 (AC4)",
+            "items" : {
+              "$ref" : "#/components/schemas/FlowStepExplanation"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "흐름 요약 문단"
+          }
+        },
+        "required" : [ "endpoint", "flowId", "steps", "summary" ],
         "type" : "object"
       },
       "FlowResponse" : {
@@ -2284,6 +2592,49 @@
           },
           "title" : {
             "description" : "단계 이름 (60자 이내)",
+            "example" : "요청 받기",
+            "type" : "string"
+          }
+        },
+        "required" : [ "description", "no", "path", "title" ],
+        "type" : "object"
+      },
+      "FlowStepExplanation" : {
+        "description" : "수준별 흐름 단계",
+        "properties" : {
+          "description" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "단계 설명 문단"
+          },
+          "fileId" : {
+            "description" : "파일 ID. 분석에 없는 경로면 null",
+            "example" : 101,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "layer" : {
+            "description" : "파일 layer",
+            "example" : "controller",
+            "type" : [ "string", "null" ]
+          },
+          "no" : {
+            "description" : "단계 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/java/com/example/todo/TodoController.java",
+            "type" : "string"
+          },
+          "symbol" : {
+            "description" : "클래스.메서드",
+            "example" : "TodoController.create",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "description" : "단계 이름",
             "example" : "요청 받기",
             "type" : "string"
           }
@@ -2700,9 +3051,15 @@
             "description" : "새 초대 코드 8자",
             "example" : "P4ZR8NWE",
             "type" : "string"
+          },
+          "inviteCodeExpiresAt" : {
+            "description" : "새 코드 만료 시각 (다시 만든 뒤 7일, WP-3)",
+            "example" : "2026-12-14T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
           }
         },
-        "required" : [ "inviteCode" ],
+        "required" : [ "inviteCode", "inviteCodeExpiresAt" ],
         "type" : "object"
       },
       "Item" : {
@@ -2735,6 +3092,494 @@
           }
         },
         "required" : [ "kind", "limit", "remaining", "used" ],
+        "type" : "object"
+      },
+      "JobFocusConceptResponse" : {
+        "description" : "내 직무와 이어지는 개념",
+        "properties" : {
+          "conceptId" : {
+            "description" : "카드 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "쓰인 파일 ID. 없으면 null",
+            "example" : 41,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "filePath" : {
+            "description" : "쓰인 파일 경로. 없으면 null",
+            "example" : "src/main/resources/mapper/UserMapper.xml",
+            "type" : [ "string", "null" ]
+          },
+          "lineHint" : {
+            "description" : "줄 위치. 없으면 null",
+            "example" : "L12-L30",
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "MyBatis 동적 SQL",
+            "type" : "string"
+          },
+          "units" : {
+            "description" : "이 카드가 연결된 내 직무 능력단위 (코드 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobUnitRefResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "conceptId", "name", "units" ],
+        "type" : "object"
+      },
+      "JobFocusFileResponse" : {
+        "description" : "내 직무와 이어지는 파일",
+        "properties" : {
+          "conceptCount" : {
+            "description" : "이 파일에서 내 직무에 걸린 개념 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "분석 파일 ID",
+            "example" : 41,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "src/main/resources/mapper/UserMapper.xml",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conceptCount", "fileId", "path" ],
+        "type" : "object"
+      },
+      "JobFocusResponse" : {
+        "description" : "분석의 직무별 강조",
+        "properties" : {
+          "concepts" : {
+            "description" : "개념 (파일 경로 → 개념 이름 순, 파일 없는 개념은 뒤)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusConceptResponse"
+            },
+            "type" : "array"
+          },
+          "files" : {
+            "description" : "파일 (개념 수 내림차순 → 경로 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusFileResponse"
+            },
+            "type" : "array"
+          },
+          "job" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobRefResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "본 직무. job 파라미터도 희망 직무도 없으면 null"
+          },
+          "units" : {
+            "description" : "능력단위 (개념 수 내림차순 → 코드 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobFocusUnitResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "concepts", "files", "units" ],
+        "type" : "object"
+      },
+      "JobFocusUnitResponse" : {
+        "description" : "내 직무와 이어지는 능력단위",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020413_19v4",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "이 능력단위에 걸린 이 분석의 개념 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "SQL활용",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "name" ],
+        "type" : "object"
+      },
+      "JobMapResponse" : {
+        "description" : "직무 역량 지도",
+        "properties" : {
+          "job" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobRefResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "본 직무. 희망 직무도 job 파라미터도 없으면 null"
+          },
+          "next" : {
+            "description" : "다음 역: 순서대로 첫 IN_PROGRESS 역, 없으면 첫 NOT_STARTED 역의 코드. 둘 다 없으면 null",
+            "example" : "2001020413_19v4",
+            "type" : [ "string", "null" ]
+          },
+          "stations" : {
+            "description" : "역 (NCS 수준 오름차순 → 본선 먼저 → 코드 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/JobStationResponse"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobMapSummaryResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "요약. job이 null이면 null"
+          }
+        },
+        "required" : [ "stations" ],
+        "type" : "object"
+      },
+      "JobMapSummaryResponse" : {
+        "description" : "직무 역량 지도 요약",
+        "properties" : {
+          "done" : {
+            "description" : "DONE 역 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "inProgress" : {
+            "description" : "IN_PROGRESS 역 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "noCards" : {
+            "description" : "NO_CARDS 역 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "notStarted" : {
+            "description" : "NOT_STARTED 역 수",
+            "example" : 9,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "stationCount" : {
+            "description" : "역 수 (본선 + 환승역)",
+            "example" : 16,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "withCards" : {
+            "description" : "연결 카드가 있는 역 수",
+            "example" : 11,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "done", "inProgress", "noCards", "notStarted", "stationCount", "withCards" ],
+        "type" : "object"
+      },
+      "JobPostingResponse" : {
+        "description" : "공채속보 한 건",
+        "properties" : {
+          "company" : {
+            "description" : "회사명. 없으면 null",
+            "example" : "○○공사",
+            "type" : [ "string", "null" ]
+          },
+          "endDate" : {
+            "description" : "마감일. 없거나 형식이 다르면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "description" : "접수 시작일. 없거나 형식이 다르면 null",
+            "example" : "2026-12-01",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "description" : "공고 제목",
+            "example" : "2026년 하반기 신입사원 공개채용 (IT)",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "채용사이트 주소. http(s)://가 아니면 null",
+            "example" : "https://recruit.example.or.kr/notice/123",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "title" ],
+        "type" : "object"
+      },
+      "JobPostingsResponse" : {
+        "description" : "직무별 공채속보",
+        "properties" : {
+          "available" : {
+            "description" : "공채를 받아 왔는지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "fetchedAt" : {
+            "description" : "조회 시각 (캐시면 처음 받은 시각)",
+            "example" : "2026-12-06T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "items" : {
+            "description" : "마감 전 공고, 마감일 빠른 순 최대 5건",
+            "items" : {
+              "$ref" : "#/components/schemas/JobPostingResponse"
+            },
+            "type" : "array"
+          },
+          "searchUrl" : {
+            "description" : "그 직무의 고용24 채용정보 검색 주소",
+            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%B0%B1%EC%97%94%EB%93%9C%20%EA%B0%9C%EB%B0%9C%EC%9E%90",
+            "type" : "string"
+          },
+          "source" : {
+            "description" : "출처",
+            "example" : "고용24 공채속보",
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "fetchedAt", "items", "searchUrl", "source" ],
+        "type" : "object"
+      },
+      "JobRecommendationResponse" : {
+        "description" : "직무 추천 (학습 기록·내 코드)",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "codeConceptCount" : {
+            "description" : "삭제하지 않은 내 완료 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "learnedCount" : {
+            "description" : "이 직무 능력단위에 연결된 공개 카드 중 학습함인 서로 다른 카드 수",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          },
+          "readCount" : {
+            "description" : "그중 읽음인 서로 다른 카드 수",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "recommended" : {
+            "description" : "추천 (점수가 가장 높고 0보다 큰 직무 하나만 true)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "score" : {
+            "description" : "점수 = 학습함×2 + 읽음 + 내 코드 개념",
+            "example" : 8,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "codeConceptCount", "learnedCount", "name", "readCount", "recommended", "score" ],
+        "type" : "object"
+      },
+      "JobRefResponse" : {
+        "description" : "직무 요약",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "NCS 세분류",
+            "example" : "DB엔지니어링",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name", "subClass" ],
+        "type" : "object"
+      },
+      "JobResponse" : {
+        "description" : "직무 (NCS 세분류)",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "description" : {
+            "description" : "한 줄 설명",
+            "example" : "데이터 모델을 설계하고 SQL로 데이터를 다루며 성능과 품질을 관리해요.",
+            "type" : "string"
+          },
+          "jobSearch" : {
+            "$ref" : "#/components/schemas/JobSearchResponse",
+            "description" : "채용 검색 링크 (H5)"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          },
+          "relatedCount" : {
+            "description" : "환승역(다른 세분류에서 함께 쓰는 능력단위) 수, 0~3",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "subClass" : {
+            "description" : "NCS 세분류",
+            "example" : "DB엔지니어링",
+            "type" : "string"
+          },
+          "unitCount" : {
+            "description" : "본선 능력단위 수 (그 세분류의 능력단위 수)",
+            "example" : 13,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "description", "jobSearch", "name", "relatedCount", "subClass", "unitCount" ],
+        "type" : "object"
+      },
+      "JobSearchResponse" : {
+        "description" : "채용 검색 링크",
+        "properties" : {
+          "provider" : {
+            "description" : "제공처",
+            "example" : "고용24",
+            "type" : "string"
+          },
+          "url" : {
+            "description" : "그 직무 검색어를 넣은 고용24 채용정보 검색 주소",
+            "example" : "https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4",
+            "type" : "string"
+          }
+        },
+        "required" : [ "provider", "url" ],
+        "type" : "object"
+      },
+      "JobStationResponse" : {
+        "description" : "직무 역량 지도의 역 (능력단위)",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020413_19v4",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "연결된 공개 카드 수",
+            "example" : 4,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "learnedCount" : {
+            "description" : "그중 학습함인 카드 수",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "NCS 수준 1~8",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "SQL활용",
+            "type" : "string"
+          },
+          "progress" : {
+            "description" : "진척(%, 정수) = 학습함 ÷ 연결 카드",
+            "example" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "readCount" : {
+            "description" : "그중 읽음인 카드 수",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "related" : {
+            "description" : "환승역(다른 세분류에서 함께 쓰는 능력단위)인지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "status" : {
+            "description" : "NO_CARDS 연결 카드 없음, DONE 모두 학습함, IN_PROGRESS 만났고 남음, NOT_STARTED 카드는 있지만 만나지 않음",
+            "enum" : [ "NO_CARDS", "DONE", "IN_PROGRESS", "NOT_STARTED" ],
+            "example" : "IN_PROGRESS",
+            "type" : "string"
+          },
+          "subClass" : {
+            "description" : "세분류",
+            "example" : "DB엔지니어링",
+            "type" : "string"
+          },
+          "wrongNoteCount" : {
+            "description" : "오답 노트에 있는 이 능력단위 카드의 문항 수",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "code", "conceptCount", "learnedCount", "level", "name", "progress", "readCount", "related", "status", "subClass", "wrongNoteCount" ],
+        "type" : "object"
+      },
+      "JobUnitRefResponse" : {
+        "description" : "능력단위",
+        "properties" : {
+          "code" : {
+            "description" : "NCS 능력단위 코드",
+            "example" : "2001020413_19v4",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "능력단위 이름",
+            "example" : "SQL활용",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ],
         "type" : "object"
       },
       "JoinTeamRequest" : {
@@ -2911,6 +3756,123 @@
         "required" : [ "continueQuizzes", "continueTotal", "learnedCount", "readCount", "wrongNoteCount" ],
         "type" : "object"
       },
+      "LevelRequest" : {
+        "description" : "수준 전환 요청",
+        "properties" : {
+          "focusFileId" : {
+            "description" : "먼저 만들 파일 ID (지금 보는 파일). 이 분석에서 원래 수준 설명이 있는 파일이어야 한다",
+            "example" : 12,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "LevelRunResponse" : {
+        "description" : "수준 하나의 설명 상태",
+        "properties" : {
+          "doneUnits" : {
+            "description" : "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "errorCode" : {
+            "description" : "FAILED일 때 오류 코드",
+            "example" : "LLM_502",
+            "type" : [ "string", "null" ]
+          },
+          "failedUnits" : {
+            "description" : "이번 작업에서 실패한 단위 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "finishedAt" : {
+            "description" : "끝난 시각",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "SENIOR",
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "description" : "요청 시각",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "description" : "ORIGINAL(분석을 요청할 때 고른 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태",
+            "enum" : [ "ORIGINAL", "NONE", "PENDING", "RUNNING", "DONE", "FAILED", "CANCELED" ],
+            "example" : "RUNNING",
+            "type" : "string"
+          },
+          "totalUnits" : {
+            "description" : "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수",
+            "example" : 12,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "doneUnits", "failedUnits", "level", "status", "totalUnits" ],
+        "type" : "object"
+      },
+      "LevelStats" : {
+        "description" : "한 수준의 지표",
+        "properties" : {
+          "explanationSets" : {
+            "description" : "기간 안에 DONE이 된 원래 수준 분석 + DONE 수준 전환 작업 수",
+            "example" : 14,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "level" : {
+            "description" : "수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "BEGINNER",
+            "type" : "string"
+          },
+          "levelMismatchRate" : {
+            "description" : "LEVEL_MISMATCH 신고가 하나라도 있는 묶음 / explanationSets (소수 셋째 자리, 묶음이 0이면 0, 1을 넘지 않음)",
+            "example" : 0.143,
+            "format" : "double",
+            "type" : "number"
+          },
+          "reports" : {
+            "$ref" : "#/components/schemas/ReportCounts",
+            "description" : "이유별 신고 수"
+          }
+        },
+        "required" : [ "explanationSets", "level", "levelMismatchRate", "reports" ],
+        "type" : "object"
+      },
+      "LevelsResponse" : {
+        "description" : "분석의 수준별 설명 상태",
+        "properties" : {
+          "canRequest" : {
+            "description" : "다른 수준을 요청할 수 있는지: 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true",
+            "type" : "boolean"
+          },
+          "levels" : {
+            "description" : "BEGINNER → JUNIOR → SENIOR 순 3개",
+            "items" : {
+              "$ref" : "#/components/schemas/LevelRunResponse"
+            },
+            "type" : "array"
+          },
+          "originalLevel" : {
+            "description" : "분석을 요청할 때 고른 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "JUNIOR",
+            "type" : "string"
+          }
+        },
+        "required" : [ "canRequest", "levels", "originalLevel" ],
+        "type" : "object"
+      },
       "LoginRequest" : {
         "description" : "로그인 요청",
         "properties" : {
@@ -3035,6 +3997,12 @@
             "example" : "OWNER",
             "type" : "string"
           },
+          "shareLevel" : {
+            "description" : "이 멤버의 팀 공개 수준 (WP-1 T1). 본인이 아니고 DETAIL이 아니면 개인 값(분석·풀이·레이어)이 비어 있다",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "DETAIL",
+            "type" : "string"
+          },
           "userId" : {
             "description" : "회원 ID",
             "example" : 3,
@@ -3042,7 +4010,26 @@
             "type" : "integer"
           }
         },
-        "required" : [ "modules", "nickname", "role", "userId" ],
+        "required" : [ "modules", "nickname", "role", "shareLevel", "userId" ],
+        "type" : "object"
+      },
+      "Metaphor" : {
+        "description" : "프로젝트를 관통하는 비유 하나 (WP-6 F2)",
+        "properties" : {
+          "mappings" : {
+            "description" : "레이어 → 비유 속 역할 (1~8개, 역할 60자 이내)",
+            "items" : {
+              "$ref" : "#/components/schemas/LayerRole"
+            },
+            "type" : "array"
+          },
+          "theme" : {
+            "description" : "비유 주제 (30자 이내)",
+            "example" : "식당",
+            "type" : "string"
+          }
+        },
+        "required" : [ "mappings", "theme" ],
         "type" : "object"
       },
       "ModuleUnderstandingResponse" : {
@@ -3154,6 +4141,12 @@
             "example" : "2026-11-18T10:30:00+09:00",
             "format" : "date-time",
             "type" : "string"
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 정하지 않았으면 null",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : [ "string", "null" ]
           },
           "email" : {
             "description" : "이메일",
@@ -3594,6 +4587,71 @@
           }
         },
         "required" : [ "actor", "createdAt", "id", "link", "message", "read", "type" ],
+        "type" : "object"
+      },
+      "NotificationSettingResponse" : {
+        "description" : "알림 종류별 설정",
+        "properties" : {
+          "enabled" : {
+            "description" : "받는지. 기본 true",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "type" : {
+            "description" : "알림 종류",
+            "enum" : [ "COMMENT", "FOLLOW", "CHALLENGE_COMPLETE" ],
+            "example" : "FOLLOW",
+            "type" : "string"
+          }
+        },
+        "required" : [ "enabled", "type" ],
+        "type" : "object"
+      },
+      "NotificationSettingsResponse" : {
+        "description" : "알림 종류별 설정 전체",
+        "properties" : {
+          "settings" : {
+            "description" : "모든 알림 종류",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationSettingResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "settings" ],
+        "type" : "object"
+      },
+      "OverviewExplanation" : {
+        "description" : "수준별 개요",
+        "properties" : {
+          "layers" : {
+            "description" : "레이어별 역할",
+            "items" : {
+              "$ref" : "#/components/schemas/LayerRole"
+            },
+            "type" : "array"
+          },
+          "metaphor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Metaphor"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 없으면 null"
+          },
+          "readingOrder" : {
+            "description" : "처음 읽을 파일 순서",
+            "items" : {
+              "$ref" : "#/components/schemas/ReadingStep"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ExplanationParagraph",
+            "description" : "요약 문단"
+          }
+        },
+        "required" : [ "layers", "readingOrder", "summary" ],
         "type" : "object"
       },
       "OwnershipResponse" : {
@@ -4130,10 +5188,10 @@
         "description" : "분석 첨부",
         "properties" : {
           "id" : {
-            "description" : "분석 ID",
+            "description" : "분석 ID (볼 수 없으면 null, WP-1 AC22)",
             "example" : 15,
             "format" : "int64",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "projectName" : {
             "description" : "프로젝트명 (볼 수 없으면 null)",
@@ -4970,7 +6028,7 @@
           },
           "levelFit" : {
             "description" : "회원 수준과 카드 난이도의 적합도 (같음 1, 한 단계 차이 0, 두 단계 차이 -1)",
-            "enum" : [ "-1", "0", "1" ],
+            "enum" : [ -1, 0, 1 ],
             "example" : 1,
             "format" : "int32",
             "type" : "integer"
@@ -4988,6 +6046,31 @@
           }
         },
         "required" : [ "inMyCode", "levelFit", "wishedCategory", "wrongCount" ],
+        "type" : "object"
+      },
+      "ReportCounts" : {
+        "description" : "이유별 신고 수",
+        "properties" : {
+          "CODE_MISMATCH" : {
+            "description" : "코드와 달라요",
+            "example" : 2,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "HARD_TO_UNDERSTAND" : {
+            "description" : "이해가 안 돼요",
+            "example" : 1,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "LEVEL_MISMATCH" : {
+            "description" : "수준이 안 맞아요",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "CODE_MISMATCH", "HARD_TO_UNDERSTAND", "LEVEL_MISMATCH" ],
         "type" : "object"
       },
       "ReviewAddedItem" : {
@@ -5152,6 +6235,103 @@
         "required" : [ "status" ],
         "type" : "object"
       },
+      "ShareLevelRequest" : {
+        "description" : "팀 공개 수준 변경 요청",
+        "properties" : {
+          "shareLevel" : {
+            "description" : "DETAIL(자세히: 내 점수가 팀원에게 보임) · SUMMARY(합계만: 팀 합계에만 들어감) · HIDDEN(숨김: 합계에서도 빠짐)",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "SUMMARY",
+            "type" : "string"
+          }
+        },
+        "required" : [ "shareLevel" ],
+        "type" : "object"
+      },
+      "ShareLevelResponse" : {
+        "description" : "내 팀 공개 수준",
+        "properties" : {
+          "shareLevel" : {
+            "description" : "DETAIL · SUMMARY · HIDDEN",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "SUMMARY",
+            "type" : "string"
+          }
+        },
+        "required" : [ "shareLevel" ],
+        "type" : "object"
+      },
+      "ShareLinkCreatedResponse" : {
+        "properties" : {
+          "expiresAt" : {
+            "description" : "만료 시각",
+            "example" : "2026-12-12T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "링크 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "token" : {
+            "description" : "토큰 원문 (43자 base64url). 이 응답에서만 주고 서버는 해시만 저장한다. 링크는 {origin}/shared#{token}",
+            "example" : "q3Zx0hW9mY4c1tP8aLk2sV7nB5dR6fJ0uE3iO9wQxYz",
+            "type" : "string"
+          }
+        },
+        "required" : [ "expiresAt", "id", "token" ],
+        "type" : "object"
+      },
+      "ShareLinkCurrentResponse" : {
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 id",
+            "example" : 42,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expiresAt" : {
+            "description" : "링크 만료 시각",
+            "example" : "2026-12-12T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "analysisId", "expiresAt" ],
+        "type" : "object"
+      },
+      "ShareLinkResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "description" : "만든 시각",
+            "example" : "2026-12-05T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "만료 시각",
+            "example" : "2026-12-12T14:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "링크 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "ACTIVE(열림)·EXPIRED(만료)·REVOKED(취소)",
+            "enum" : [ "ACTIVE", "EXPIRED", "REVOKED" ],
+            "example" : "ACTIVE",
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id", "status" ],
+        "type" : "object"
+      },
       "ShareTeamAnalysisRequest" : {
         "description" : "팀에 분석 공유 요청",
         "properties" : {
@@ -5184,9 +6364,118 @@
         "required" : [ "nickname", "userId" ],
         "type" : "object"
       },
+      "SignupInviteRequest" : {
+        "description" : "가입 초대 코드 만들기 요청",
+        "properties" : {
+          "label" : {
+            "description" : "이름표 1~50자 (어디에 나눠 준 코드인지)",
+            "example" : "12/24 발표 청중",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "maxUses" : {
+            "description" : "최대 사용 수 1~500",
+            "example" : 50,
+            "format" : "int32",
+            "maximum" : 500,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "validDays" : {
+            "description" : "유효 일수 1~30. 오늘 + 이 일수 날짜의 23:59:59(서울)까지 쓸 수 있다",
+            "example" : 14,
+            "format" : "int32",
+            "maximum" : 30,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "label", "maxUses", "validDays" ],
+        "type" : "object"
+      },
+      "SignupInviteResponse" : {
+        "description" : "가입 초대 코드",
+        "properties" : {
+          "code" : {
+            "description" : "원문 코드. 만들 때 한 번만 주고 서버에는 해시만 남는다. 목록에서는 null",
+            "example" : "K7QM-X4RT-9PWA",
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "description" : "만든 시각",
+            "example" : "2026-12-12T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "description" : "이 시각까지 쓸 수 있다",
+            "example" : "2026-12-26T23:59:59+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "description" : "초대 코드 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "label" : {
+            "description" : "이름표",
+            "example" : "12/24 발표 청중",
+            "type" : "string"
+          },
+          "maxUses" : {
+            "description" : "최대 사용 수",
+            "example" : 50,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "revoked" : {
+            "description" : "취소했는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "usedCount" : {
+            "description" : "가입에 쓴 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "createdAt", "expiresAt", "id", "label", "maxUses", "revoked", "usedCount" ],
+        "type" : "object"
+      },
+      "SignupOptionsResponse" : {
+        "description" : "가입 화면 설정",
+        "properties" : {
+          "inviteRequired" : {
+            "description" : "가입에 초대 코드가 필요한지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "termsVersion" : {
+            "description" : "지금 고지 버전. 가입 요청의 termsVersion으로 그대로 보낸다",
+            "example" : "2026-12-07",
+            "type" : "string"
+          }
+        },
+        "required" : [ "inviteRequired", "termsVersion" ],
+        "type" : "object"
+      },
       "SignupRequest" : {
         "description" : "회원가입 요청",
         "properties" : {
+          "ageOver14" : {
+            "description" : "만 14세 이상 확인. true여야 한다",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "agreeTerms" : {
+            "description" : "이용 안내·개인정보 처리 방침(/terms) 동의. true여야 한다",
+            "example" : true,
+            "type" : "boolean"
+          },
           "email" : {
             "description" : "이메일 (앞뒤 공백 제거, 소문자로 저장)",
             "example" : "user@example.com",
@@ -5194,6 +6483,11 @@
             "maxLength" : 255,
             "minLength" : 0,
             "type" : "string"
+          },
+          "inviteCode" : {
+            "description" : "가입 초대 코드 (WP-3). 대소문자·-·공백은 무시한다. signup-options.inviteRequired가 false면 보내지 않아도 되고 보내도 무시한다",
+            "example" : "K7QM-X4RT-9PWA",
+            "type" : [ "string", "null" ]
           },
           "level" : {
             "description" : "학습 수준",
@@ -5213,9 +6507,16 @@
             "example" : "vibe1234",
             "pattern" : "^(?=.*[A-Za-z])(?=.*\\d)[\\x20-\\x7E]{8,64}$",
             "type" : "string"
+          },
+          "termsVersion" : {
+            "description" : "동의한 고지 버전 (signup-options.termsVersion). 서버 버전과 다르면 400",
+            "example" : "2026-12-07",
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
           }
         },
-        "required" : [ "email", "level", "nickname", "password" ],
+        "required" : [ "ageOver14", "agreeTerms", "email", "level", "nickname", "password", "termsVersion" ],
         "type" : "object"
       },
       "SignupResponse" : {
@@ -5337,6 +6638,31 @@
           }
         },
         "required" : [ "added", "modified", "newExplanations", "removed", "reusedExplanations", "unchanged" ],
+        "type" : "object"
+      },
+      "SwitchStats" : {
+        "description" : "수준 전환 방향",
+        "properties" : {
+          "count" : {
+            "description" : "DONE 작업 수",
+            "example" : 4,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "from" : {
+            "description" : "원래 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "JUNIOR",
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "만든 수준",
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "example" : "BEGINNER",
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "from", "to" ],
         "type" : "object"
       },
       "TeamAnalysisResponse" : {
@@ -5561,9 +6887,15 @@
             "description" : "초대 코드 8자",
             "example" : "K7M2QX9P",
             "type" : "string"
+          },
+          "inviteCodeExpiresAt" : {
+            "description" : "초대 코드 만료 시각 (만든 뒤 7일, WP-3)",
+            "example" : "2026-12-14T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
           }
         },
-        "required" : [ "id", "inviteCode" ],
+        "required" : [ "id", "inviteCode", "inviteCodeExpiresAt" ],
         "type" : "object"
       },
       "TeamDetailResponse" : {
@@ -5591,6 +6923,12 @@
             "example" : "K7M2QX9P",
             "type" : [ "string", "null" ]
           },
+          "inviteCodeExpiresAt" : {
+            "description" : "초대 코드 만료 시각 (WP-3 AC25). 지났으면 이 코드로 가입할 수 없다. 팀원에게는 null",
+            "example" : "2026-12-14T10:00:00+09:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
           "maxMembers" : {
             "description" : "팀 최대 인원",
             "example" : 10,
@@ -5616,13 +6954,55 @@
             "example" : "OWNER",
             "type" : "string"
           },
+          "myShareLevel" : {
+            "description" : "내 팀 공개 수준 (WP-1 T1). 기본 SUMMARY",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "SUMMARY",
+            "type" : "string"
+          },
           "name" : {
             "description" : "팀 이름",
             "example" : "스프링 스터디",
             "type" : "string"
+          },
+          "nextOwnerId" : {
+            "description" : "내가 떠나면 팀장이 될 회원 ID (WP-3 AC15). 혼자이거나 팀원에게는 null",
+            "example" : 7,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "createdAt", "id", "maxMembers", "memberCount", "members", "myRole", "name" ],
+        "required" : [ "createdAt", "id", "maxMembers", "memberCount", "members", "myRole", "myShareLevel", "name" ],
+        "type" : "object"
+      },
+      "TeamJobResponse" : {
+        "description" : "팀 프로젝트 직무 분포",
+        "properties" : {
+          "code" : {
+            "description" : "직무 코드",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : "string"
+          },
+          "conceptCount" : {
+            "description" : "팀 합계 범위의 기준 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memberCount" : {
+            "description" : "희망 직무가 이 직무인 멤버 수 (숨김 멤버 제외, 합계만 공개 멤버 포함)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "직무 이름",
+            "example" : "DB 엔지니어",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "conceptCount", "memberCount", "name" ],
         "type" : "object"
       },
       "TeamMemberResponse" : {
@@ -5760,6 +7140,13 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "jobs" : {
+            "description" : "직무별 희망 멤버 수·코드 개념 수 (6개, 코드 개념 많은 순, 같으면 고정 순서. 숨김 멤버 제외, WP-8)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamJobResponse"
+            },
+            "type" : "array"
+          },
           "me" : {
             "$ref" : "#/components/schemas/TeamProjectMeResponse",
             "description" : "요청한 멤버"
@@ -5808,7 +7195,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analyzedMemberCount", "createdAt", "id", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
+        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
         "type" : "object"
       },
       "TeamProjectMeResponse" : {
@@ -5820,6 +7207,11 @@
             "format" : "int64",
             "type" : [ "integer", "null" ]
           },
+          "participating" : {
+            "description" : "내 분석을 이 팀 프로젝트에 연결했는지 (WP-1 V1). 꺼져 있으면 기준 분석이 없다",
+            "example" : true,
+            "type" : "boolean"
+          },
           "userId" : {
             "description" : "회원 ID",
             "example" : 3,
@@ -5827,7 +7219,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "userId" ],
+        "required" : [ "participating", "userId" ],
         "type" : "object"
       },
       "TeamProjectMemberResponse" : {
@@ -5840,6 +7232,12 @@
               "type" : "null"
             } ],
             "description" : "기준 분석 (이 저장소의 가장 최근 DONE 분석). 없으면 null"
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 본인 행과 DETAIL 행만 값이 있고 남의 SUMMARY·HIDDEN 행과 정하지 않은 멤버는 null",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
+            "example" : "DB",
+            "type" : [ "string", "null" ]
           },
           "hasQuiz" : {
             "description" : "기준 분석에 퀴즈가 있는지",
@@ -5895,6 +7293,12 @@
             "example" : "OWNER",
             "type" : "string"
           },
+          "shareLevel" : {
+            "description" : "이 멤버의 팀 공개 수준 (WP-1 T1). 본인이 아니고 DETAIL이 아니면 개인 값(분석·풀이·레이어)이 비어 있다",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "DETAIL",
+            "type" : "string"
+          },
           "userId" : {
             "description" : "회원 ID",
             "example" : 3,
@@ -5902,7 +7306,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "hasQuiz", "modules", "nickname", "ownedPaths", "role", "userId" ],
+        "required" : [ "hasQuiz", "modules", "nickname", "ownedPaths", "role", "shareLevel", "userId" ],
         "type" : "object"
       },
       "TeamProjectModuleResponse" : {
@@ -5974,6 +7378,18 @@
           }
         },
         "required" : [ "code", "correct", "correctRate", "name", "subClass", "total" ],
+        "type" : "object"
+      },
+      "TeamProjectParticipationResponse" : {
+        "description" : "팀 프로젝트 참여 상태",
+        "properties" : {
+          "participating" : {
+            "description" : "내 분석을 이 팀 프로젝트에 연결했는지",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "participating" ],
         "type" : "object"
       },
       "TeamProjectSummaryResponse" : {
@@ -6101,6 +7517,19 @@
         "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount" ],
         "type" : "object"
       },
+      "TransferOwnerRequest" : {
+        "description" : "팀장 넘기기 요청",
+        "properties" : {
+          "userId" : {
+            "description" : "새 팀장이 될 팀원의 회원 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "userId" ],
+        "type" : "object"
+      },
       "UnreadCountResponse" : {
         "description" : "안 읽은 알림 수",
         "properties" : {
@@ -6170,6 +7599,24 @@
         },
         "type" : "object"
       },
+      "UpdateNotificationSettingRequest" : {
+        "description" : "알림 종류 켜기·끄기 요청",
+        "properties" : {
+          "enabled" : {
+            "description" : "받을지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "type" : {
+            "description" : "알림 종류 (NotificationType)",
+            "example" : "FOLLOW",
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "enabled", "type" ],
+        "type" : "object"
+      },
       "UpdateOwnershipRequest" : {
         "description" : "내 담당 폴더",
         "properties" : {
@@ -6193,6 +7640,13 @@
             "example" : "AI로 만든 Spring 프로젝트를 공부하고 있어요.",
             "maxLength" : 300,
             "minLength" : 0,
+            "type" : [ "string", "null" ]
+          },
+          "desiredJob" : {
+            "description" : "희망 직무 (WP-8). 빈 문자열이면 지운다",
+            "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST", "" ],
+            "example" : "DB",
+            "pattern" : "(APP_SW|DB|SECURITY|UI_UX|ARCHITECTURE|TEST)?",
             "type" : [ "string", "null" ]
           },
           "level" : {
@@ -6294,7 +7748,7 @@
         "description" : "학습 통계",
         "properties" : {
           "analysisCount" : {
-            "description" : "완료된 분석 수 (삭제한 분석 제외)",
+            "description" : "완료된 분석 수 (삭제한 분석 제외. 본인이 아니면 공개 분석만, WP-1 AC21)",
             "example" : 3,
             "format" : "int64",
             "type" : "integer"
@@ -6313,6 +7767,61 @@
           }
         },
         "required" : [ "analysisCount", "learnedConceptCount" ],
+        "type" : "object"
+      },
+      "VisibilityPreviewFileResponse" : {
+        "description" : "공개 전 미리보기의 파일 한 줄",
+        "properties" : {
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 101,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "layer" : {
+            "description" : "레이어",
+            "example" : "config",
+            "type" : [ "string", "null" ]
+          },
+          "path" : {
+            "description" : "저장소 안 경로",
+            "example" : "src/main/resources/application.yml",
+            "type" : "string"
+          },
+          "redactedCount" : {
+            "description" : "내용에서 가린 값([REDACTED]) 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "fileId", "path", "redactedCount" ],
+        "type" : "object"
+      },
+      "VisibilityPreviewResponse" : {
+        "description" : "공개 전 미리보기",
+        "properties" : {
+          "files" : {
+            "description" : "남에게 보일 선별 파일 (선별 순서)",
+            "items" : {
+              "$ref" : "#/components/schemas/VisibilityPreviewFileResponse"
+            },
+            "type" : "array"
+          },
+          "hiddenFileCount" : {
+            "description" : "남에게 보이지 않는 선별 밖 파일 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "redactedCount" : {
+            "description" : "보일 파일들에서 가린 값([REDACTED])의 합",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "files", "hiddenFileCount", "redactedCount" ],
         "type" : "object"
       },
       "VisibilityResponse" : {
@@ -6479,7 +7988,7 @@
     "/api/admin/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준으로 계산)로 거르고 시작일 최신순(같으면 id 역순)으로 페이지 조회한다. 항목마다 참여자 수가 있다.",
-        "operationId" : "list_6",
+        "operationId" : "list_8",
         "parameters" : [ {
           "description" : "상태 (없으면 전체). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -6570,7 +8079,7 @@
       },
       "post" : {
         "description" : "기간·목표·대표 이미지(선택)로 챌린지를 만든다. 종료일은 오늘 이후, 기간은 90일 이하이고 시작일은 과거여도 된다. 이미지는 /uploads/challenges/{UUID}.{ext}로 공개된다.",
-        "operationId" : "create_5",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -6850,7 +8359,7 @@
     "/api/admin/concepts" : {
       "get" : {
         "description" : "상태와 상관없이 모든 카드를 상태·출처·키워드(이름·요약 부분 일치)로 거르고 수정일 최신순으로 페이지 조회한다.",
-        "operationId" : "list_5",
+        "operationId" : "list_7",
         "parameters" : [ {
           "description" : "상태 (없으면 전체)",
           "example" : "DRAFT",
@@ -6967,7 +8476,7 @@
       },
       "post" : {
         "description" : "관리자가 카드를 직접 만든다 (출처 ADMIN). 상태는 DRAFT(초안)·PUBLISHED(바로 공개)만 받는다.",
-        "operationId" : "create_4",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7286,6 +8795,67 @@
         "tags" : [ "관리자" ]
       }
     },
+    "/api/admin/explanation-reports/stats" : {
+      "get" : {
+        "description" : "수준별 설명 묶음 수(기간 안에 DONE이 된 원래 수준 분석 + DONE 수준 전환 작업), 이유별 \"틀렸어요\" 신고 수, 수준 안 맞음 비율, 수준 전환 방향(원래 수준 → 만든 수준)별 DONE 작업 수.",
+        "operationId" : "stats",
+        "parameters" : [ {
+          "description" : "기간 (1~90일, 기본 30)",
+          "example" : 30,
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationReportStatsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "days가 1~90이 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "관리자가 아님"
+          }
+        },
+        "summary" : "설명 신고·수준 지표",
+        "tags" : [ "관리자" ]
+      }
+    },
     "/api/admin/ncs-units/sync" : {
       "post" : {
         "description" : "서버가 공공데이터포털 NCS 상세 API(한국산업인력공단)를 쪽마다 불러 개발 6종 세분류·구버전 제외로 거른 뒤 upsert한다. 스냅샷에 없던 능력단위도 들어가고 기존 능력단위는 지우지 않는다(카드 연결 보존). 받다가 실패하면 DB는 바뀌지 않는다.",
@@ -7343,6 +8913,161 @@
           }
         },
         "summary" : "NCS 능력단위 동기화",
+        "tags" : [ "관리자" ]
+      }
+    },
+    "/api/admin/signup-invites" : {
+      "get" : {
+        "description" : "최근 만든 순. 원문 코드(code)는 null이다.",
+        "operationId" : "list_6",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SignupInviteResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "ADMIN이 아님 (AUTH_403)"
+          }
+        },
+        "summary" : "가입 초대 코드 목록",
+        "tags" : [ "관리자" ]
+      },
+      "post" : {
+        "description" : "원문 코드(XXXX-XXXX-XXXX)는 이 응답에서 한 번만 준다. 서버에는 해시만 남는다.",
+        "operationId" : "create_5",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupInviteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignupInviteResponse"
+                }
+              }
+            },
+            "description" : "만듦"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "검증 실패 (COMMON_400, details에 필드별 사유)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "ADMIN이 아님 (AUTH_403)"
+          }
+        },
+        "summary" : "가입 초대 코드 만들기",
+        "tags" : [ "관리자" ]
+      }
+    },
+    "/api/admin/signup-invites/{id}" : {
+      "delete" : {
+        "description" : "그 뒤로 이 코드로 가입할 수 없다. 이미 취소했어도 204.",
+        "operationId" : "revoke_1",
+        "parameters" : [ {
+          "description" : "초대 코드 ID",
+          "example" : 3,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "취소함"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "ADMIN이 아님 (AUTH_403)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 초대 코드 (INVITE_404)"
+          }
+        },
+        "summary" : "가입 초대 코드 취소",
         "tags" : [ "관리자" ]
       }
     },
@@ -7515,6 +9240,16 @@
               }
             },
             "description" : "오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
           }
         },
         "summary" : "분석 요청 (ZIP·저장소 URL)",
@@ -7573,9 +9308,17 @@
         "tags" : [ "분석" ]
       },
       "get" : {
-        "description" : "내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면 overview가 null이다. 남의 분석이면 mine = false, memo = null. LLM을 부르지 않는다.",
+        "description" : "내 분석 또는 공개·완료된 남의 분석의 정보와 개요(요약·기술 스택·레이어·읽는 순서·API 목록). 진행 중이거나 개요 생성에 실패했으면 overview가 null이다. 남의 분석이면 mine = false, memo = null. 비회원(토큰 없음)도 공개 분석을 본다 (WP-1 AC4). LLM을 부르지 않는다.",
         "operationId" : "getDetail_1",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7595,16 +9338,6 @@
             },
             "description" : "조회 성공"
           },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "토큰 없음·만료 (AUTH_401)"
-          },
           "404" : {
             "content" : {
               "application/json" : {
@@ -7616,6 +9349,7 @@
             "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)"
           }
         },
+        "security" : [ ],
         "summary" : "분석 상세",
         "tags" : [ "분석" ]
       },
@@ -7751,6 +9485,14 @@
         "description" : "내 분석 또는 공개·완료된 남의 분석의 코드에 쓰인 공개 개념 카드와 위치(파일·줄·맥락). 검수 전 AI 초안은 수(pendingCount)만 준다. 추출 전이거나 연결이 없으면 빈 목록이다. LLM을 부르지 않는다.",
         "operationId" : "listConcepts",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7770,16 +9512,6 @@
             },
             "description" : "조회 성공"
           },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "토큰 없음·만료 (AUTH_401)"
-          },
           "404" : {
             "content" : {
               "application/json" : {
@@ -7791,15 +9523,327 @@
             "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)"
           }
         },
+        "security" : [ ],
         "summary" : "분석의 개념 카드",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/explanation-notes" : {
+      "delete" : {
+        "description" : "고친 글과 메모를 모두 지워 AI 원문으로 되돌린다.",
+        "operationId" : "deleteNote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "수준",
+          "example" : "SENIOR",
+          "in" : "query",
+          "name" : "level",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "문단 단위 종류",
+          "example" : "FILE",
+          "in" : "query",
+          "name" : "targetType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "OVERVIEW", "FILE", "FLOW" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "OVERVIEW면 분석 ID, FILE이면 파일 ID, FLOW면 흐름 ID",
+          "example" : 12,
+          "in" : "query",
+          "name" : "targetId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "문단 이름",
+          "example" : "summary",
+          "in" : "query",
+          "name" : "field",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "지움"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level·targetType·field 형식이 틀림 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018)"
+          }
+        },
+        "summary" : "설명 문단 고친 글·메모 지우기",
+        "tags" : [ "분석" ]
+      },
+      "put" : {
+        "description" : "주인이 한 수준의 문단 하나를 고치거나 메모를 단다. 고친 글은 누구에게나 \"작성자 수정\"으로 보이고 AI 원문은 aiText로 남는다. 메모는 주인에게만 보인다. text·memo가 null이면 그것을 지우고, 둘 다 null이면 행을 지운다. 원본 설명 행은 바뀌지 않는다.",
+        "operationId" : "saveNote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplanationNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationParagraph"
+                }
+              }
+            },
+            "description" : "저장한 문단"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level·targetType·field 형식, text 1~2,000자·memo 1~500자가 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "주인이 아니거나 없는·삭제된 분석 (ANALYSIS_404), 그 수준에 없는 문단 (ANALYSIS_018)"
+          }
+        },
+        "summary" : "설명 문단 고치기·메모",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/explanation-reports" : {
+      "post" : {
+        "description" : "분석을 볼 수 있는 로그인 회원이 문단 하나를 신고한다. 같은 문단을 다시 신고하면 행은 하나이고 이유만 바뀐다. 관리자 수준 지표(F4)에 쓰인다.",
+        "operationId" : "report",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 로그인 회원이 링크로 본 비공개 분석도 신고할 수 있다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExplanationReportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationReportResponse"
+                }
+              }
+            },
+            "description" : "저장한 신고"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level·targetType·field·reason 형식이 틀림 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요 (비밀 링크만으로는 신고할 수 없음)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석 (ANALYSIS_404), 그 수준에 없거나 볼 수 없는 문단 (ANALYSIS_018)"
+          }
+        },
+        "summary" : "설명 문단 \"틀렸어요\" 신고",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/explanations" : {
+      "get" : {
+        "description" : "그 수준에서 만든 개요·파일·흐름 설명만 준다. level을 빼거나 원래 수준이면 분석 때 만든 설명을 같은 모양으로 준다. 작업이 없는 수준이면 status NONE과 빈 목록이다. 남·비회원·링크 열람자에게는 선별 파일만 준다. 개요의 techStack·apis는 수준과 무관하므로 분석 상세 응답 값을 쓴다.",
+        "operationId" : "explanations",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "수준. 빼면 원래 수준",
+          "example" : "SENIOR",
+          "in" : "query",
+          "name" : "level",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExplanationsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level 값이 틀림 (COMMON_400)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "한 수준의 설명",
         "tags" : [ "분석" ]
       }
     },
     "/api/analyses/{id}/files" : {
       "get" : {
-        "description" : "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 코드 내용은 단건 조회에서 받는다.",
+        "description" : "내 분석 또는 공개·완료된 남의 분석에서 선별한 파일(최대 30개)을 선별 우선순위(id 오름차순)로 준다. selected=false면 분석 때 선별하지 않은(인덱스에만 있는) 파일을 경로 오름차순으로 준다 (F-28b). 선별 밖 목록은 주인에게만 주고 남·비회원은 빈 배열이다 (WP-1 AC3). 코드 내용은 단건 조회에서 받는다.",
         "operationId" : "listFiles",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7831,16 +9875,6 @@
             },
             "description" : "조회 성공 (파일 저장 전이면 빈 배열)"
           },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "토큰 없음·만료 (AUTH_401)"
-          },
           "404" : {
             "content" : {
               "application/json" : {
@@ -7852,15 +9886,24 @@
             "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)"
           }
         },
+        "security" : [ ],
         "summary" : "분석 파일 목록",
         "tags" : [ "분석" ]
       }
     },
     "/api/analyses/{id}/files/{fileId}" : {
       "get" : {
-        "description" : "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일도 열 수 있다 (F-28b). 키·비밀 설정값은 [REDACTED]로 가려져 있다.",
+        "description" : "내 분석 또는 공개·완료된 남의 분석의 파일 역할·설명과 코드 내용. 선별 밖 파일은 주인만 열 수 있고 남·비회원은 ANALYSIS_001이다 (F-28b, WP-1 AC3). 키·비밀 설정값은 [REDACTED]로 가려져 있다.",
         "operationId" : "getFile",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -7888,16 +9931,6 @@
             },
             "description" : "조회 성공"
           },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "토큰 없음·만료 (AUTH_401)"
-          },
           "404" : {
             "content" : {
               "application/json" : {
@@ -7906,9 +9939,10 @@
                 }
               }
             },
-            "description" : "없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님 (ANALYSIS_001)"
+            "description" : "없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님·남에게 선별 밖 파일 (ANALYSIS_001)"
           }
         },
+        "security" : [ ],
         "summary" : "분석 파일 하나",
         "tags" : [ "분석" ]
       }
@@ -7984,6 +10018,16 @@
               }
             },
             "description" : "오늘 파일 설명 횟수 소진 (ANALYSIS_011)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
           }
         },
         "summary" : "파일 설명 요청 (요청 시 설명)",
@@ -7993,8 +10037,16 @@
     "/api/analyses/{id}/flows" : {
       "get" : {
         "description" : "내 분석 또는 공개·완료된 남의 분석의 흐름 전체(id 오름차순). DONE이 아니면 summary·steps는 null. 화면은 PENDING이 있으면 3초마다 다시 부른다.",
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -8017,16 +10069,6 @@
             },
             "description" : "조회 성공 (흐름이 없으면 빈 배열)"
           },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "토큰 없음·만료 (AUTH_401)"
-          },
           "404" : {
             "content" : {
               "application/json" : {
@@ -8038,6 +10080,7 @@
             "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404)"
           }
         },
+        "security" : [ ],
         "summary" : "실행 흐름 목록",
         "tags" : [ "분석" ]
       },
@@ -8116,6 +10159,26 @@
               }
             },
             "description" : "분석이 아직 DONE이 아님 (ANALYSIS_409)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "FAILED 흐름의 다시 시도 3회를 모두 씀 (ANALYSIS_019, WP-2)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한이라 FAILED 흐름 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b). 요청 전체를 거절한다"
           }
         },
         "summary" : "실행 흐름 요청",
@@ -8231,10 +10294,313 @@
                 }
               }
             },
-            "description" : "DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429)"
+            "description" : "DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429), FAILED 다시 시도 3회를 모두 씀 (INTERVIEW_003, WP-2)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b)"
           }
         },
         "summary" : "면접 예상 질문 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/job-focus" : {
+      "get" : {
+        "description" : "분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8).",
+        "operationId" : "getFocus",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "볼 직무. 없으면 희망 직무",
+          "example" : "DB",
+          "in" : "query",
+          "name" : "job",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobFocusResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "job이 6종 밖 (COMMON_400, details.job)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "분석의 직무별 강조",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/levels" : {
+      "get" : {
+        "description" : "수준 3개(BEGINNER → JUNIOR → SENIOR)의 상태. 원래 수준은 ORIGINAL, 작업이 없으면 NONE. canRequest는 주인이고 분석이 DONE이며 오늘 분석 한도가 남았을 때만 true다. 분석 상세를 볼 수 있는 누구나(비회원·비밀 링크 포함) 본다.",
+        "operationId" : "levels",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LevelsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "분석의 수준별 설명 상태",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/levels/{level}" : {
+      "delete" : {
+        "description" : "PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고, 만든 단위가 0이면 한도에서 빠진다.",
+        "operationId" : "cancelLevel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "취소할 수준",
+          "example" : "SENIOR",
+          "in" : "path",
+          "name" : "level",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "취소됨"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level 값이 틀림 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "취소할 작업이 없음 (ANALYSIS_017)"
+          }
+        },
+        "summary" : "수준 설명 작업 취소",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준을 다시 요청하면 빠진 단위만 만든다.",
+        "operationId" : "requestLevel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "만들 수준",
+          "example" : "SENIOR",
+          "in" : "path",
+          "name" : "level",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BEGINNER", "JUNIOR", "SENIOR" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LevelRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LevelRunResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (status PENDING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "level 값이 틀림, focusFileId가 이 분석의 설명 있는 파일이 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 이미 있거나 만드는 중 (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 분석 한도를 다 씀 (ANALYSIS_429)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
+          }
+        },
+        "summary" : "다른 수준 설명 요청 (수준 전환)",
         "tags" : [ "분석" ]
       }
     },
@@ -8347,7 +10713,17 @@
                 }
               }
             },
-            "description" : "DONE 다시 만들기 횟수를 모두 씀 (PITCH_429)"
+            "description" : "DONE 다시 만들기 횟수를 모두 씀 (PITCH_429), FAILED 다시 시도 3회를 모두 씀 (PITCH_002, WP-2)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b)"
           }
         },
         "summary" : "프로젝트 소개 자료 요청",
@@ -8592,9 +10968,198 @@
               }
             },
             "description" : "오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
           }
         },
         "summary" : "실패한 저장소 분석 재실행",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/share-links" : {
+      "get" : {
+        "description" : "내 분석의 비밀 링크를 만든 최신순으로 준다. 활성 링크는 모두, 만료·취소 링크는 최근 50개만 준다. 토큰·해시는 주지 않는다.",
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ShareLinkResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공 (없으면 빈 배열)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 남의 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "비밀 링크 목록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "내 DONE 분석(공개·비공개 무관)을 링크를 가진 사람만 보게 하는 비밀 링크를 만든다. 토큰 원문은 이 응답에서만 주고 서버는 SHA-256 해시만 저장한다. 링크를 가진 사람은 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 활성 링크는 분석당 5개까지.",
+        "operationId" : "create_4",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateShareLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareLinkCreatedResponse"
+                }
+              }
+            },
+            "description" : "만듦"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "expiresInDays가 1·7·30이 아님 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 삭제된 분석, 남의 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님 (ANALYSIS_006), 활성 링크가 이미 5개 (ANALYSIS_012)"
+          }
+        },
+        "summary" : "비밀 링크 만들기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/share-links/{linkId}" : {
+      "delete" : {
+        "description" : "링크를 취소한다(REVOKED). 기록은 남는다. 이미 취소한 링크도 204다.",
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "취소함"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404), 이 분석의 링크가 아님 (ANALYSIS_013)"
+          }
+        },
+        "summary" : "비밀 링크 취소",
         "tags" : [ "분석" ]
       }
     },
@@ -8652,6 +11217,14 @@
         "description" : "선별 파일 사이의 의존 관계(Java 타입 참조·MyBatis XML·JS import·FE→API 호출)를 코드에서 확정한 것만 간선으로 준다. 확정하지 못한 연결은 사유와 함께 unresolved에 담는다. 요청 때 계산하며 DB에 저장하지 않는다(DONE 분석은 서버 메모리에 캐시). 파일이 없으면 세 배열이 비고, 개요가 없으면 FE→API 판정을 건너뛴다.",
         "operationId" : "getStructure",
         "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "in" : "path",
           "name" : "id",
           "required" : true,
@@ -8670,16 +11243,6 @@
               }
             },
             "description" : "조회 성공"
-          },
-          "401" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "토큰 없음·만료 (AUTH_401)"
           },
           "404" : {
             "content" : {
@@ -8702,6 +11265,7 @@
             "description" : "동시 계산 상한이 차서 기다려도 자리가 나지 않음 (ANALYSIS_007)"
           }
         },
+        "security" : [ ],
         "summary" : "구조 그래프",
         "tags" : [ "분석" ]
       }
@@ -8785,6 +11349,65 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/visibility/preview" : {
+      "get" : {
+        "description" : "내 DONE 분석을 공개하면 남·비회원에게 보일 선별 파일(경로·레이어·가린 값 수)과, 보이지 않는 선별 밖 파일 수를 준다 (WP-1 AC7). 공개 확인 창이 쓴다. LLM을 부르지 않는다.",
+        "operationId" : "previewVisibility",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisibilityPreviewResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "DONE이 아닌 분석 (ANALYSIS_006)"
+          }
+        },
+        "summary" : "공개 전 미리보기",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/auth/login" : {
       "post" : {
         "description" : "Access 토큰과 회원 정보를 본문으로, Refresh 토큰을 HttpOnly 쿠키 refresh_token(Path=/api/auth, 14일)으로 준다.",
@@ -8835,6 +11458,22 @@
               }
             },
             "description" : "이메일 없음·비밀번호 불일치·탈퇴 회원 (AUTH_001)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "다시 시도할 수 있을 때까지 남은 초",
+                "style" : "simple"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -8863,10 +11502,143 @@
                 "style" : "simple"
               }
             }
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "다시 시도할 수 있을 때까지 남은 초",
+                "style" : "simple"
+              }
+            }
           }
         },
         "security" : [ ],
         "summary" : "로그아웃",
+        "tags" : [ "인증" ]
+      }
+    },
+    "/api/auth/logout-all" : {
+      "post" : {
+        "description" : "이 회원의 모든 Refresh 토큰을 폐기하고 이 브라우저의 쿠키를 지운다. 다른 기기는 Access 토큰이 끝나면 로그아웃된다 (WP-3 AC18).",
+        "operationId" : "logoutAll",
+        "responses" : {
+          "204" : {
+            "description" : "로그아웃 완료",
+            "headers" : {
+              "Set-Cookie" : {
+                "description" : "refresh_token=; Path=/api/auth; Max-Age=0 (쿠키 삭제)",
+                "style" : "simple"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "모든 기기에서 로그아웃",
+        "tags" : [ "인증" ]
+      }
+    },
+    "/api/auth/password" : {
+      "post" : {
+        "description" : "현재 비밀번호를 확인하고 바꾼다. 이 회원의 모든 Refresh 토큰을 폐기하고 새로 로그인한 것처럼 Access 토큰과 refresh_token 쿠키를 다시 준다. 다른 기기는 Access 토큰이 끝나면(최대 30분) 로그아웃된다 (WP-3 AC17).",
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoginResponse"
+                }
+              }
+            },
+            "description" : "변경 성공",
+            "headers" : {
+              "Set-Cookie" : {
+                "description" : "refresh_token=<토큰>; Path=/api/auth; Max-Age=1209600; HttpOnly; SameSite=Strict (운영은 Secure)",
+                "style" : "simple"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "현재 비밀번호 틀림 (USER_001, details.currentPassword), 새 비밀번호가 규칙에 안 맞거나 현재와 같음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "시연 계정 (USER_005)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, 10분에 5회)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "다시 시도할 수 있을 때까지 남은 초",
+                "style" : "simple"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "비밀번호 변경",
         "tags" : [ "인증" ]
       }
     },
@@ -8908,6 +11680,22 @@
               }
             },
             "description" : "쿠키 없음·무효·만료·이미 사용·탈퇴 회원 (AUTH_002). 만료·탈퇴면 쿠키를 지우고, 없거나 이미 회전된 토큰이면 다른 탭이 받은 새 쿠키를 지키려고 그대로 둔다"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "다시 시도할 수 있을 때까지 남은 초",
+                "style" : "simple"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -8917,7 +11705,7 @@
     },
     "/api/auth/signup" : {
       "post" : {
-        "description" : "이메일·비밀번호·닉네임·학습 수준으로 가입한다. 로그인은 따로 호출한다.",
+        "description" : "이메일·비밀번호·닉네임·학습 수준과 고지 동의·만 14세 확인·고지 버전, 필요하면 초대 코드로 가입한다. 로그인은 따로 호출한다. 초대 코드는 이메일·닉네임 중복보다 먼저 본다 (WP-3).",
         "operationId" : "signup",
         "requestBody" : {
           "content" : {
@@ -8948,7 +11736,7 @@
                 }
               }
             },
-            "description" : "검증 실패 (COMMON_400, details에 필드별 사유)"
+            "description" : "검증 실패·동의 안 함·고지 버전 다름 (COMMON_400, details에 필드별 사유), 초대 코드 없음·틀림·만료·취소·소진 (USER_004, details.inviteCode)"
           },
           "409" : {
             "content" : {
@@ -8959,6 +11747,22 @@
               }
             },
             "description" : "이메일 또는 닉네임 중복 (USER_409, details에 해당 필드)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "같은 IP의 요청이 너무 많음 (COMMON_429, Retry-After 헤더, WP-2)",
+            "headers" : {
+              "Retry-After" : {
+                "description" : "다시 시도할 수 있을 때까지 남은 초",
+                "style" : "simple"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -8966,10 +11770,31 @@
         "tags" : [ "인증" ]
       }
     },
+    "/api/auth/signup-options" : {
+      "get" : {
+        "description" : "초대 코드가 필요한지와 지금 고지 버전을 준다 (WP-3 AC5). 가입 요청의 termsVersion으로 이 값을 보낸다.",
+        "operationId" : "signupOptions",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SignupOptionsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          }
+        },
+        "security" : [ ],
+        "summary" : "가입 화면 설정",
+        "tags" : [ "인증" ]
+      }
+    },
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_11",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -9206,7 +12031,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_10",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -9985,6 +12810,16 @@
               }
             },
             "description" : "오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
           }
         },
         "summary" : "면접 답 피드백 다시 시도",
@@ -10074,16 +12909,100 @@
               }
             },
             "description" : "오늘 면접 답 피드백 하루 한도를 모두 씀 (INTERVIEW_002, F-28a). 409보다 뒤에 판정"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
           }
         },
         "summary" : "면접 답 보내기",
         "tags" : [ "분석" ]
       }
     },
+    "/api/jobs" : {
+      "get" : {
+        "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
+        "operationId" : "list_12",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JobResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          }
+        },
+        "security" : [ ],
+        "summary" : "직무 목록",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/jobs/{code}/postings" : {
+      "get" : {
+        "description" : "고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).",
+        "operationId" : "postings",
+        "parameters" : [ {
+          "description" : "직무 코드",
+          "example" : "DB",
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobPostingsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공 (실패해도 200, available=false)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "code가 6종 밖 (COMMON_400, details.code)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "직무별 공채속보",
+        "tags" : [ "회원" ]
+      }
+    },
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_9",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -10158,7 +13077,7 @@
     "/api/notifications" : {
       "get" : {
         "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.",
-        "operationId" : "list_8",
+        "operationId" : "list_10",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -10320,6 +13239,88 @@
         },
         "summary" : "알림 읽음",
         "tags" : [ "알림" ]
+      }
+    },
+    "/api/og/analyses/{id}" : {
+      "get" : {
+        "description" : "비회원이 볼 수 있는 공개 분석만 채운다. 그 밖(비공개·삭제·없음·진행 중)은 사이트 기본 메타",
+        "operationId" : "analysis",
+        "parameters" : [ {
+          "description" : "분석 ID (숫자가 아니면 사이트 기본)",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "분석 제목·개요 요약 메타, 또는 사이트 기본 메타"
+          }
+        },
+        "security" : [ ],
+        "summary" : "공개 분석 OG HTML",
+        "tags" : [ "공유 미리보기" ]
+      }
+    },
+    "/api/og/site" : {
+      "get" : {
+        "operationId" : "site",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "사이트 기본 메타"
+          }
+        },
+        "security" : [ ],
+        "summary" : "사이트 기본 OG HTML",
+        "tags" : [ "공유 미리보기" ]
+      }
+    },
+    "/api/og/users/{id}" : {
+      "get" : {
+        "description" : "닉네임·소개만 쓴다. 탈퇴·없는 회원은 사이트 기본 메타",
+        "operationId" : "user",
+        "parameters" : [ {
+          "description" : "회원 ID (숫자가 아니면 사이트 기본)",
+          "example" : 3,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "text/html" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "닉네임·소개 메타, 또는 사이트 기본 메타"
+          }
+        },
+        "security" : [ ],
+        "summary" : "프로필 OG HTML",
+        "tags" : [ "공유 미리보기" ]
       }
     },
     "/api/posts" : {
@@ -10907,7 +13908,7 @@
     "/api/projects" : {
       "get" : {
         "description" : "삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.",
-        "operationId" : "list_7",
+        "operationId" : "list_9",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -11683,6 +14684,46 @@
         "tags" : [ "복습 계획" ]
       }
     },
+    "/api/share-links/current" : {
+      "get" : {
+        "description" : "X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비회원도 부른다. FE /shared 화면이 분석 화면으로 옮길 때 쓴다.",
+        "operationId" : "current",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 원문",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareLinkCurrentResponse"
+                }
+              }
+            },
+            "description" : "열린 링크"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음, 만료·취소된 링크, 볼 수 없는 분석(삭제·주인 탈퇴) (ANALYSIS_404)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "비밀 링크 확인",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/teams" : {
       "post" : {
         "description" : "팀을 만들고 팀장이 된다. 초대 코드 8자를 함께 돌려준다.",
@@ -11745,7 +14786,7 @@
     },
     "/api/teams/join" : {
       "post" : {
-        "description" : "코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 팀당 10명, 1인당 5개 팀까지다.",
+        "description" : "코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 팀당 10명, 1인당 5개 팀까지다. 코드는 만들거나 다시 만든 뒤 7일 동안 쓴다.",
         "operationId" : "joinTeam",
         "requestBody" : {
           "content" : {
@@ -11776,7 +14817,7 @@
                 }
               }
             },
-            "description" : "코드 없음·공백뿐 (COMMON_400, details.inviteCode)"
+            "description" : "코드 없음·공백뿐 (COMMON_400, details.inviteCode), 만료된 코드 (TEAM_017)"
           },
           "401" : {
             "content" : {
@@ -12543,7 +15584,7 @@
     },
     "/api/teams/{id}/members/me" : {
       "delete" : {
-        "description" : "내 멤버 행을 지운다. 팀장은 탈퇴할 수 없고 팀을 삭제해야 한다.",
+        "description" : "내 멤버 행을 지운다. 팀장이면 가장 먼저 가입한 팀원(같으면 회원 ID 작은 쪽, 팀 상세 nextOwnerId)이 팀장이 되고, 혼자면 팀을 지운다 (WP-3 AC13).",
         "operationId" : "leaveTeam",
         "parameters" : [ {
           "description" : "팀 ID",
@@ -12558,17 +15599,7 @@
         } ],
         "responses" : {
           "204" : {
-            "description" : "탈퇴 성공"
-          },
-          "400" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description" : "팀장 (TEAM_004)"
+            "description" : "떠남"
           },
           "401" : {
             "content" : {
@@ -12591,7 +15622,78 @@
             "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404)"
           }
         },
-        "summary" : "팀 탈퇴 (팀원)",
+        "summary" : "팀 떠나기",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/members/me/share-level" : {
+      "put" : {
+        "description" : "팀원에게 보이는 내 퀴즈 결과 수준을 고른다 (WP-1 T1). DETAIL은 내 점수가 보이고, SUMMARY(기본)는 팀 합계에만 들어가고, HIDDEN은 합계에서도 빠진다. 닉네임·학습 수준·담당 폴더는 늘 보인다.",
+        "operationId" : "updateMyShareLevel",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShareLevelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShareLevelResponse"
+                }
+              }
+            },
+            "description" : "바뀜"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "shareLevel 없음·목록 밖 값 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404)"
+          }
+        },
+        "summary" : "내 팀 공개 수준 바꾸기",
         "tags" : [ "팀" ]
       }
     },
@@ -12632,7 +15734,7 @@
                 }
               }
             },
-            "description" : "자기 자신 (TEAM_004)"
+            "description" : "자기 자신 (COMMON_400)"
           },
           "401" : {
             "content" : {
@@ -12666,6 +15768,80 @@
           }
         },
         "summary" : "멤버 내보내기 (팀장)",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/owner" : {
+      "put" : {
+        "description" : "고른 팀원이 팀장이 되고 나는 팀원이 된다 (WP-3 AC12).",
+        "operationId" : "transferOwner",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TransferOwnerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "넘김"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "자기 자신·userId 없음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "팀장이 아님 (TEAM_403)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 그 팀 멤버가 아님 (TEAM_005)"
+          }
+        },
+        "summary" : "팀장 넘기기 (팀장)",
         "tags" : [ "팀" ]
       }
     },
@@ -13016,6 +16192,119 @@
         "tags" : [ "팀" ]
       }
     },
+    "/api/teams/{id}/projects/{projectId}/participation" : {
+      "delete" : {
+        "description" : "이 팀 프로젝트에서 내 기준 분석을 뗀다 (WP-1 V1). 이미 꺼져 있어도 204다. 담당 폴더는 그대로다.",
+        "operationId" : "leaveTeamProject",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "꺼짐"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "내 분석 연결 끄기",
+        "tags" : [ "팀" ]
+      },
+      "put" : {
+        "description" : "이 팀 프로젝트에 내 분석을 연결한다 (WP-1 V1, opt-in). 그때부터 이 저장소의 내 가장 최근 DONE 분석(비공개 포함)이 기준 분석이 되고, 그 수준·버전·퀴즈 결과가 내 팀 공개 수준대로 팀원에게 보인다. 이미 켜져 있어도 200이다.",
+        "operationId" : "joinTeamProject",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "팀 프로젝트 ID",
+          "example" : 7,
+          "in" : "path",
+          "name" : "projectId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamProjectParticipationResponse"
+                }
+              }
+            },
+            "description" : "켜짐"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "내 분석 연결 켜기",
+        "tags" : [ "팀" ]
+      }
+    },
     "/api/users/me" : {
       "delete" : {
         "description" : "현재 비밀번호를 확인한 뒤 비활성화(WITHDRAWN)하고 이메일·닉네임·소개를 마스킹한다. 모든 기기의 Refresh 토큰과 팔로우 관계, 팀 멤버 정보(팀장인 팀은 삭제)를 지우고, 작성한 글·댓글·리뷰와 퀴즈 기록은 남긴다. 같은 이메일로 다시 가입할 수 있다.",
@@ -13059,6 +16348,16 @@
               }
             },
             "description" : "토큰 없음·만료·이미 탈퇴 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "demo 프로필의 시연 계정 (USER_003)"
           }
         },
         "summary" : "회원 탈퇴",
@@ -13093,7 +16392,7 @@
         "tags" : [ "회원" ]
       },
       "patch" : {
-        "description" : "닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.",
+        "description" : "닉네임·소개·학습 수준·희망 직무(WP-8) 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개·희망 직무를 빈 문자열로 보내면 지운다.",
         "operationId" : "updateMe",
         "requestBody" : {
           "content" : {
@@ -13124,7 +16423,7 @@
                 }
               }
             },
-            "description" : "검증 실패 (COMMON_400, details에 필드별 사유)"
+            "description" : "검증 실패 (COMMON_400, details에 필드별 사유. 희망 직무가 6종 밖이면 details.desiredJob)"
           },
           "401" : {
             "content" : {
@@ -13153,7 +16452,7 @@
     },
     "/api/users/me/ai-usage" : {
       "get" : {
-        "description" : "오늘(Asia/Seoul) 기능별 하루 한도·쓴 횟수·남은 횟수를 준다. 실패한 요청은 세지 않고 삭제한 분석은 센다. 시연 계정(설정 ai-limits.exempt-emails)은 한도가 ai-limits.exempt-limit이다. 횟수는 다음 날 0시에 다시 채워진다.",
+        "description" : "오늘(Asia/Seoul) 기능별 하루 한도·쓴 횟수·남은 횟수를 준다. 실패한 요청은 세지 않고 삭제한 분석은 센다. 시연 계정(설정 ai-limits.exempt-user-ids)은 한도가 ai-limits.exempt-limit이다. 횟수는 다음 날 0시에 다시 채워진다.",
         "operationId" : "today",
         "responses" : {
           "200" : {
@@ -13264,6 +16563,89 @@
         "tags" : [ "챌린지" ]
       }
     },
+    "/api/users/me/job-map" : {
+      "get" : {
+        "description" : "직무의 능력단위 전부(본선 = 그 NCS 세분류)와 환승역(다른 세분류에서 함께 쓰는 능력단위)마다 연결 공개 카드 수, 학습함·읽음 수, 오답 노트 문항 수, 진척, 상태를 준다. 만나지 않은 능력단위도 있다. job이 없으면 희망 직무로 보고, 둘 다 없으면 빈 지도다 (WP-8).",
+        "operationId" : "getMap",
+        "parameters" : [ {
+          "description" : "볼 직무 (APP_SW·DB·SECURITY·UI_UX·ARCHITECTURE·TEST). 없으면 희망 직무",
+          "example" : "DB",
+          "in" : "query",
+          "name" : "job",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/JobMapResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "job이 6종 밖 (COMMON_400, details.job)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "내 직무 역량 지도",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/job-recommendations" : {
+      "get" : {
+        "description" : "6개 직무마다 학습함·읽음 카드 수와 내 완료 분석의 개념 수로 점수(학습함×2 + 읽음 + 내 코드 개념)를 내 높은 순으로 준다. 점수가 가장 높고 0보다 큰 직무 하나만 recommended다 (WP-8).",
+        "operationId" : "recommend",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/JobRecommendationResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "직무 추천",
+        "tags" : [ "회원" ]
+      }
+    },
     "/api/users/me/learning-summary" : {
       "get" : {
         "description" : "학습함·읽음 공개 카드 수, 오답 노트 문항 수, 퀴즈 정답률과 아직 풀지 않은 내 분석 퀴즈(최신순 3개, 전체 수)를 준다. 학습함: 그 카드 문항이 지금 열 수 있는 퀴즈에 있으면 푼 문항의 마지막 답이 모두 정답, 없으면 복습 완료나 정답 기록. 읽음: 문항이 있는데 복습 체크만 함 (L-1c).",
@@ -13324,6 +16706,84 @@
           }
         },
         "summary" : "내 능력단위별 학습 진척",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/notification-settings" : {
+      "get" : {
+        "description" : "모든 알림 종류와 받는지(기본 true)를 준다.",
+        "operationId" : "getSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSettingsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "내 알림 설정",
+        "tags" : [ "회원" ]
+      },
+      "put" : {
+        "description" : "끄면 그 뒤로 그 종류 알림이 만들어지지 않는다. 이미 받은 알림은 그대로다. 바뀐 전체 목록을 준다.",
+        "operationId" : "updateSetting",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateNotificationSettingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationSettingsResponse"
+                }
+              }
+            },
+            "description" : "바뀜"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "모르는 종류·enabled 없음 (COMMON_400, details에 필드)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료·탈퇴 회원 (AUTH_401)"
+          }
+        },
+        "summary" : "알림 종류 켜기·끄기",
         "tags" : [ "회원" ]
       }
     },
@@ -13754,7 +17214,7 @@
     },
     "/api/users/{id}/stats" : {
       "get" : {
-        "description" : "완료한 분석 수(삭제 제외), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.",
+        "description" : "완료한 분석 수(삭제 제외. 본인이 아니면 공개 분석만, WP-1 AC21), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.",
         "operationId" : "getStats",
         "parameters" : [ {
           "in" : "path",
@@ -13985,11 +17445,11 @@
     "description" : "헤더 알림 목록·안 읽은 수·읽음 처리 (NT-1)",
     "name" : "알림"
   }, {
-    "description" : "회원가입, 로그인, 토큰 재발급, 로그아웃",
-    "name" : "인증"
-  }, {
     "description" : "프로젝트 분석 요청, 내 분석 목록, 진행 상태, 분석 결과(개요·파일·개념·구조 그래프) 조회, 실행 흐름 요청·조회, 수정·공개·삭제",
     "name" : "분석"
+  }, {
+    "description" : "카카오톡·슬랙 등 미리보기 봇에게 주는 OG 메타 HTML (Caddy가 봇 요청만 보낸다)",
+    "name" : "공유 미리보기"
   }, {
     "description" : "날짜별 복습 계획 조회, 직접 추가, 완료 체크, 삭제",
     "name" : "복습 계획"
@@ -14002,6 +17462,9 @@
   }, {
     "description" : "공개 개념 카드 목록·검색·상세·리뷰·찜",
     "name" : "개념 카드"
+  }, {
+    "description" : "회원가입, 로그인, 토큰 재발급, 로그아웃, 비밀번호 변경",
+    "name" : "인증"
   }, {
     "description" : "팀 생성, 초대 코드 가입, 멤버 관리 (F-20a), 분석 공유·팀 이해도 (F-20b), 팀 목표 (F-20c), 팀 프로젝트·담당 폴더·레이어별 이해도 (T-1a)",
     "name" : "팀"

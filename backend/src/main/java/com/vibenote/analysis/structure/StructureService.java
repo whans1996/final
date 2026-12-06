@@ -2,6 +2,7 @@ package com.vibenote.analysis.structure;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
@@ -44,7 +45,12 @@ public class StructureService {
      * 없는 것과 같다.
      */
     public AnalysisStructureResponse get(long userId, long analysisId) {
-        AnalysisDetail analysis = analysisService.checkViewableDetail(userId, analysisId);
+        return get(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET (WP-1 AC4). 비회원은 공개·DONE 분석만 본다. */
+    public AnalysisStructureResponse get(AnalysisViewer viewer, long analysisId) {
+        AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
         AnalysisOverview overview = analysis.getOverview();
         if (analysis.getStatus() == AnalysisStatus.DONE) {
             return cache.get(analysisId, () -> compute(analysisId, overview));

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { nowStamp } from '../lib/common.mjs';
-import { developChanges, featureOnRemotes, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, peerDigest, peerWatchBanner, pickLatestNow } from '../lib/peer.mjs';
+import { developChanges, featureOnRemotes, latestPeerNow, myBranchLines, myBranchNows, nowHeadline, peerDigest, peerNowSource, peerWatchBanner, pickLatestNow } from '../lib/peer.mjs';
 
 // git hook(커밋 테스트 게이트) 안에서 돌면 GIT_DIR 등이 실제 저장소를 가리킨다 → 임시 저장소용 git이 실제 저장소를 건드리지 않게 지운다 (sync.test.mjs와 같음)
 for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
@@ -197,6 +197,34 @@ test('develop에 머지 안 된 브랜치 중 내 NOW를 바꾼 것만 고른다
   assert.deepEqual(myBranchNows('dh', { cwd: me, ...SLOW, base: 'origin/nope' }).branches, []);
   // 시간 상한을 넘기면 남은 브랜치는 보지 않고 생략을 알린다 (세션 시작 hook 제한, reviewer R2)
   assert.deepEqual(myBranchNows('dh', { cwd: me, ...SLOW, budgetMs: -1 }), { branches: [], truncated: true });
+});
+
+test('동시 세션 레인 NOW (#373): 내 브랜치 목록과 상대 NOW 요약이 NOW-<key>.<레인>.md도 본다', () => {
+  const { origin, work } = setup();
+  // 레인 브랜치는 레인 NOW만 바꾼다 (메인 NOW는 develop 것 그대로)
+  branchWith(work, 'feature/WP-4-request', 'docs/handoff/NOW-dh.wp-4.md', MY('2026-12-04 18:00', 'dh-home', 'WP-4 분석 요청'));
+  branchWith(work, 'feature/WP-1-visibility', DH, MY('2026-12-04 17:00', 'dh-home', 'WP-1 공개 범위'));
+  // 상대: 메인 NOW 브랜치(옛)와 레인 NOW 브랜치(새)
+  branchWith(work, 'feature/F-09-cards', JS, NOW('2026-12-03 10:00', 'F-09 옛 작업'), 'JoonseobKim');
+  branchWith(work, 'feature/WP-12-feed', 'docs/handoff/NOW-js.wp-12.md', NOW('2026-12-04 19:00', 'WP-12 피드'), 'JoonseobKim');
+  // 상대의 레인 NOW가 내 key 패턴(NOW-dh*)에 걸리지 않는다
+  const me = myClone(origin);
+
+  const mine = myBranchNows('dh', { cwd: me, ...SLOW });
+  assert.deepEqual(mine.branches.map((b) => [b.branch, b.lane]).sort(), [
+    ['origin/feature/WP-1-visibility', null],
+    ['origin/feature/WP-4-request', 'wp-4'],
+  ]);
+  assert.match(mine.branches.find((b) => b.lane).text, /WP-4 분석 요청/);
+  // 목록 줄에 레인을 보인다
+  assert.match(myBranchLines(mine, 'develop').lines.join('\n'), /origin\/feature\/WP-4-request \(레인 wp-4\)/);
+
+  const peer = latestPeerNow('js', { cwd: me });
+  assert.equal(peer.source, 'origin/feature/WP-12-feed');
+  assert.equal(peer.rel, 'docs/handoff/NOW-js.wp-12.md');
+  assert.match(peer.text, /WP-12 피드/);
+  assert.equal(peerNowSource(peer), 'origin/feature/WP-12-feed · 레인 wp-12');
+  assert.equal(peerNowSource({ source: 'origin/develop', lane: null }), 'origin/develop');
 });
 
 test('/spec 가드: develop 밖에서 같은 기능을 진행 중인 원격 브랜치 (#54 제안 2)', () => {

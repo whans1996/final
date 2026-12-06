@@ -6,6 +6,7 @@ import static com.vibenote.analysis.explain.LlmJsonCall.text;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
+import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
@@ -49,23 +50,37 @@ public class FileExplainer {
      * @return 응답에 있던 파일의 역할·설명 (응답에 없는 파일은 빠진다). 두 번 다 형식이 틀리거나 LLM이 응답하지 못하면 빈 목록
      */
     public List<FileExplanation> explain(
-            Analysis analysis, String overviewSummary, List<AnalysisFile> batch) {
+            Analysis analysis,
+            String overviewSummary,
+            AnalysisOverview.Metaphor metaphor,
+            List<AnalysisFile> batch) {
+        return explain(analysis, analysis.getLevel(), overviewSummary, metaphor, batch);
+    }
+
+    /**
+     * 분석의 원래 수준이 아닌 {@code level}로 설명한다 (WP-6 AC3 수준 전환).
+     *
+     * @param metaphor 입문 개요의 비유 (WP-6 AC16). 입문 템플릿만 쓴다. 없으면 null
+     */
+    public List<FileExplanation> explain(
+            Analysis analysis,
+            Level level,
+            String overviewSummary,
+            AnalysisOverview.Metaphor metaphor,
+            List<AnalysisFile> batch) {
         String prompt =
                 templates.render(
                         LlmStage.FILE,
-                        analysis.getLevel(),
+                        level,
                         Map.of(
                                 "projectName",
                                         ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
                                 "overviewSummary", ExplainPrompts.escapeDelimiters(overviewSummary),
+                                "projectMetaphor", ExplainPrompts.metaphor(metaphor),
                                 "files", ExplainPrompts.files(batch, properties.maxFileChars())));
         LlmRequest request =
                 new LlmRequest(
-                        LlmStage.FILE,
-                        analysis.getLevel(),
-                        prompt,
-                        analysis.getUserId(),
-                        analysis.getId());
+                        LlmStage.FILE, level, prompt, analysis.getUserId(), analysis.getId());
         try {
             return LlmJsonCall.call(llm, request, root -> parse(root, batch))
                     .orElseGet(

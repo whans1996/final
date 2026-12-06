@@ -37,6 +37,16 @@ spring:
       max-file-size: 10MB
       max-request-size: 12MB
 
+# compose healthcheck (WP-2 AC11). health만 노출하고 상세(DB 상태 등)는 보이지 않는다
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
@@ -60,6 +70,36 @@ app:
     refresh-token-validity: 14d
     refresh-cookie-secure: true
   upload-dir: ./uploads
+  # 공유 미리보기 OG의 og:url·og:image 앞부분 (docs/specs/WP-12b-shell.md 3절). 끝 /는 떼어 쓴다
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}
+  # 가입 초대 코드 (docs/specs/WP-3-account-notice.md AC5). prod에서 false면 ProdProfileGuard가 기동을 거부한다
+  signup:
+    invite-required: ${SIGNUP_INVITE_REQUIRED:true}
+  # 고지(/terms) 버전. FE src/content/terms.js 본문을 바꾸면 같이 올린다 (AC4)
+  terms:
+    version: "2026-12-07"
+  # 고용24 공채속보 (docs/specs/WP-8-job.md H5, DS-11). 키가 비면 부르지 않고 검색 링크만 준다. 공고는 저장하지 않고
+  # 직무별로 메모리에만 캐시한다 (성공 1시간·실패 5분)
+  work24:
+    recruit-auth-key: ${WORK24_RECRUIT_AUTH_KEY:}
+    timeout: 3s
+    success-ttl: 1h
+    failure-ttl: 5m
+
+# /api/auth/* 같은 IP 요청 한도 (docs/specs/WP-2-deploy-base.md AC17·AC18, A4, common.web.AuthRateLimitFilter).
+# 메모리 고정 창이다. 그 밖의 경로는 제한하지 않는다. 통합 테스트는 끈다 (IntegrationTestBase)
+rate-limit:
+  auth:
+    enabled: true
+    max-keys: 10000
+    rules:
+      # 발표장처럼 여러 사람이 공인 IP 하나를 같이 쓰는 곳에서는 AUTH_LOGIN_LIMIT·AUTH_SIGNUP_LIMIT로 올린다 (deploy/README.md)
+      login: { requests: "${AUTH_LOGIN_LIMIT:10}", window: 1m }
+      signup: { requests: "${AUTH_SIGNUP_LIMIT:5}", window: 10m }
+      refresh: { requests: 60, window: 1m }
+      logout: { requests: 60, window: 1m }
+      # 비밀번호 변경 (WP-3 AC19)
+      password: { requests: "${AUTH_PASSWORD_LIMIT:5}", window: 10m }
 
 # 분석 요청·파이프라인 (docs/specs/F-05a-analysis-request-zip.md 5절). 업로드 ZIP은 {app.upload-dir}/analysis-tmp/에 잠시 둔다.
 # F-28a AI 기능별 하루 한도 (docs/specs/F-28a-ai-usage-progress.md 3.1절). 분석 한도는 analysis.daily-limit
@@ -69,8 +109,9 @@ ai-limits:
   file-explanation: 20
   # 오답 해설 (F-31이 쓴다)
   wrong-explanation: 20
-  # 시연 계정 이메일(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절)
-  exempt-emails: ${AI_LIMITS_EXEMPT_EMAILS:}
+  # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
+  # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
+  exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
   exempt-limit: 100
 
 analysis:
@@ -113,6 +154,8 @@ analysis:
     max-files: 8
     max-per-analysis: 3
     max-steps: 12
+    # 흐름 하나의 FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 ANALYSIS_019
+    max-retries: 3
   # EXTRACTING 단계 (docs/specs/F-08-concept-extraction.md 5절): 프롬프트 입력 상한, 분석당 연결·새 초안 수 상한
   concept:
     catalog-max-chars: 6000
@@ -148,6 +191,14 @@ challenge:
 notification:
   purge-cron: "0 30 3 * * *"
 
+# 멈춘 작업 감시 (WP-2 AC25, analysis.StuckJobWatchdog). Asia/Seoul 기준 5분마다, "-"면 끈다.
+# 분석·수준 전환은 analysis, 실행 흐름·면접 질문·소개 자료·면접 답 피드백·파일 설명은 task보다 오래 진행 중이면 FAILED
+jobs:
+  stuck:
+    cron: "0 */5 * * * *"
+    analysis: 30m
+    task: 15m
+
 # QUIZ 단계 (docs/specs/F-14-code-quiz.md 5절): 저장할 문항 수 범위, 프롬프트 입력 상한
 quiz:
   min-questions: 5
@@ -169,6 +220,8 @@ interview:
   max-questions: 12
   max-regenerations: 2
   max-not-mine: 3
+  # FAILED 다시 시도 상한 (WP-2 AC23, R24). DONE 다시 만들기와 따로 센다. 넘으면 429 INTERVIEW_003
+  max-retries: 3
   # I-1b 면접 답변 피드백 (docs/specs/I-1b-interview-feedback.md 5절)
   feedback:
     answer-min-chars: 10
@@ -181,6 +234,8 @@ interview:
 # 코드 예산은 interview.* 값을 그대로 쓴다
 pitch:
   max-regenerations: 2
+  # FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 PITCH_002
+  max-retries: 3
   min-tech-choices: 2
   max-tech-choices: 6
 
@@ -189,6 +244,11 @@ pitch:
 # gemini는 평가 비교용으로 폴백하지 않는다. GMS·Ollama에는 llm-schemas/<stage>.json으로 출력 형식을 강제한다.
 llm:
   provider: ${LLM_PROVIDER:mock}
+  # 비상 스위치 (WP-2 AC19, A7): true면 공급자를 부르지 않고 AI 요청 접수는 503 LLM_001이다. 바꾸면 재시작(docker compose up -d)
+  disabled: ${LLM_DISABLED:false}
+  budget:
+    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini) 호출 상한 (WP-2 AC20). 분석 1회 약 10~15호출 → 약 100회분. O-1a 실측 뒤 조정
+    daily-calls: ${LLM_DAILY_CALL_LIMIT:1500}
   gms:
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}

@@ -8,9 +8,12 @@ import ConceptCard from '@/components/concept/ConceptCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import JobBadge from '@/components/job/JobBadge.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
+  /** 내 직무와 이어지는 개념 id (WP-8 AC24 job-focus). 해당 행에 "내 직무" 배지 */
+  jobConceptIds: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['select-file'])
@@ -69,6 +72,7 @@ onMounted(load)
           data-concept-item
         >
           <ConceptCard :concept="item.concept" />
+          <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="self-start" />
           <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
           <button
             v-if="item.fileId"

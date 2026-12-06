@@ -6,6 +6,7 @@ import com.vibenote.team.dto.CreateTeamProjectRequest;
 import com.vibenote.team.dto.OwnershipResponse;
 import com.vibenote.team.dto.TeamProjectCreatedResponse;
 import com.vibenote.team.dto.TeamProjectDetailResponse;
+import com.vibenote.team.dto.TeamProjectParticipationResponse;
 import com.vibenote.team.dto.TeamProjectSummaryResponse;
 import com.vibenote.team.dto.UpdateOwnershipRequest;
 import io.swagger.v3.oas.annotations.Operation;
@@ -170,5 +171,48 @@ public class TeamProjectController {
             @AuthenticationPrincipal AuthUser user,
             @RequestBody UpdateOwnershipRequest request) {
         return teamProjectService.updateOwnership(id, user.id(), projectId, request);
+    }
+
+    @Operation(
+            summary = "내 분석 연결 켜기",
+            description =
+                    "이 팀 프로젝트에 내 분석을 연결한다 (WP-1 V1, opt-in). 그때부터 이 저장소의 내 가장 최근 DONE 분석(비공개 포함)이"
+                            + " 기준 분석이 되고, 그 수준·버전·퀴즈 결과가 내 팀 공개 수준대로 팀원에게 보인다. 이미 켜져 있어도 200이다.")
+    @ApiResponse(responseCode = "200", description = "켜짐")
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = TEAM_NOT_FOUND + PROJECT_NOT_FOUND,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PutMapping("/api/teams/{id}/projects/{projectId:\\d+}/participation")
+    public TeamProjectParticipationResponse joinTeamProject(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @Parameter(description = "팀 프로젝트 ID", example = "7") @PathVariable long projectId,
+            @AuthenticationPrincipal AuthUser user) {
+        return teamProjectService.participate(id, user.id(), projectId);
+    }
+
+    @Operation(
+            summary = "내 분석 연결 끄기",
+            description = "이 팀 프로젝트에서 내 기준 분석을 뗀다 (WP-1 V1). 이미 꺼져 있어도 204다. 담당 폴더는 그대로다.")
+    @ApiResponse(responseCode = "204", description = "꺼짐", content = @Content)
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = TEAM_NOT_FOUND + PROJECT_NOT_FOUND,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @DeleteMapping("/api/teams/{id}/projects/{projectId:\\d+}/participation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leaveTeamProject(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @Parameter(description = "팀 프로젝트 ID", example = "7") @PathVariable long projectId,
+            @AuthenticationPrincipal AuthUser user) {
+        teamProjectService.leaveProject(id, user.id(), projectId);
     }
 }

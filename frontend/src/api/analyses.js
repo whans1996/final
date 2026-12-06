@@ -1,4 +1,5 @@
 import http from '@/api/http'
+import { SHARE_TOKEN_HEADER } from '@/api/shareToken'
 
 // 분석 요청(ZIP F-05a·저장소 URL F-05b)·목록·진행 상태 (docs/specs/F-05a-analysis-request-zip.md·F-05b 3절)
 
@@ -137,6 +138,50 @@ export function updateAnalysis(id, { title, memo }) {
  */
 export function updateVisibility(id, isPublic) {
   return http.patch(`/analyses/${id}/visibility`, { isPublic }).then((res) => res.data)
+}
+
+/**
+ * 공개 전 미리보기 (WP-1 AC7, 주인만). 남에게 보일 선별 파일과 가린 값(`[REDACTED]`) 수, 선별 밖(남에게 안 보이는) 파일 수.
+ * DONE이 아니면 409 ANALYSIS_006, 남의 것·없으면 404 ANALYSIS_404.
+ * @returns {Promise<{ files: { fileId: number, path: string, layer: string|null, redactedCount: number }[], hiddenFileCount: number, redactedCount: number }>}
+ */
+export function fetchVisibilityPreview(id) {
+  return http.get(`/analyses/${id}/visibility/preview`).then((res) => res.data)
+}
+
+// 비밀 링크 (WP-1 P11·R3, docs/specs/WP-1-visibility-security.md 3절). 만들기·목록·취소는 주인만, 없거나 남의 것이면 404 ANALYSIS_404.
+
+/**
+ * 비밀 링크 만들기 (201). 토큰 원문은 이 응답에서만 온다. expiresInDays는 1·7·30 (밖이면 400 COMMON_400).
+ * 활성 링크가 5개면 409 ANALYSIS_012, DONE이 아니면 409 ANALYSIS_006.
+ * @returns {Promise<{ id: number, token: string, expiresAt: string }>}
+ */
+export function createShareLink(id, expiresInDays) {
+  return http.post(`/analyses/${id}/share-links`, { expiresInDays }).then((res) => res.data)
+}
+
+/**
+ * 비밀 링크 목록, 만든 최신순. 토큰은 오지 않는다.
+ * @returns {Promise<{ id: number, createdAt: string, expiresAt: string, status: 'ACTIVE'|'EXPIRED'|'REVOKED' }[]>}
+ */
+export function fetchShareLinks(id) {
+  return http.get(`/analyses/${id}/share-links`).then((res) => res.data)
+}
+
+/** 비밀 링크 취소 (204, 이미 취소돼도 204). 이 분석의 링크가 아니면 404 ANALYSIS_013. */
+export function revokeShareLink(id, linkId) {
+  return http.delete(`/analyses/${id}/share-links/${linkId}`).then(() => undefined)
+}
+
+/**
+ * 토큰이 가리키는 분석 (비회원도). 토큰은 주소에 넣지 않고 X-Share-Token 헤더로만 보낸다 (AC19).
+ * 만료·취소·볼 수 없는 분석이면 404 ANALYSIS_404.
+ * @returns {Promise<{ analysisId: number, expiresAt: string }>}
+ */
+export function resolveShareLink(token) {
+  return http
+    .get('/share-links/current', { headers: { [SHARE_TOKEN_HEADER]: token } })
+    .then((res) => res.data)
 }
 
 /** 삭제 (204). 진행 중이면 409 ANALYSIS_005. 퀴즈 풀이 기록은 남는다. */

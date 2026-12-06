@@ -11,15 +11,20 @@ import com.vibenote.analysis.dto.AnalysisSummaryResponse;
 import com.vibenote.analysis.dto.CreateAnalysisRequest;
 import com.vibenote.analysis.dto.CreateAnalysisResponse;
 import com.vibenote.analysis.dto.UpdateAnalysisRequest;
+import com.vibenote.analysis.dto.VisibilityPreviewFileResponse;
+import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
+import com.vibenote.analysis.level.LevelMapper;
+import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.project.ProjectService;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.analysis.version.BaseLinks;
+import com.vibenote.analysis.version.ContentHash;
 import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
@@ -36,6 +41,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -79,6 +85,7 @@ public class AnalysisService {
     private final ProjectService projectService;
     private final VersionCompareService versionCompareService;
     private final AiUsageService aiUsageService;
+    private final LevelMapper levelMapper;
     private final Clock clock;
 
     public AnalysisService(
@@ -91,6 +98,7 @@ public class AnalysisService {
             ProjectService projectService,
             VersionCompareService versionCompareService,
             AiUsageService aiUsageService,
+            LevelMapper levelMapper,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -101,6 +109,7 @@ public class AnalysisService {
         this.projectService = projectService;
         this.versionCompareService = versionCompareService;
         this.aiUsageService = aiUsageService;
+        this.levelMapper = levelMapper;
         this.clock = clock;
     }
 
@@ -186,8 +195,13 @@ public class AnalysisService {
      * ANALYSIS_404.
      */
     public Analysis checkViewable(long userId, long analysisId) {
+        return checkViewable(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET용 (WP-1 AC4). 비회원은 공개·DONE·주인 ACTIVE 분석만 본다. */
+    public Analysis checkViewable(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewable(analysisId, userId)
+                .findViewable(analysisId, viewer.userId(), viewer.shareTokenHash(), now())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
@@ -236,12 +250,28 @@ public class AnalysisService {
         if (!lockInProgress(analysisId)) {
             return;
         }
+        // 원문은 file_blobs에 한 번만 (WP-2 AC28, N8). 같은 원문을 공유하는 다른 트랜잭션(다른 분석 저장·삭제)과
+        // 잠금 순서가 엇갈려 교착되지 않게 해시 순으로 넣는다. 삭제의 IN 범위도 PK(해시) 순으로 잠근다 (리뷰 반영)
+        for (List<SelectedFile> chunk : chunks(byContentHash(files))) {
+            analysisMapper.insertBlobs(
+                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
+        }
         for (List<SelectedFile> chunk : chunks(files)) {
             analysisMapper.insertFiles(
                     chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
+    }
+
+    /** 원문 해시 순으로 정렬한 사본 (해시는 파일마다 한 번만 계산한다). */
+    static List<SelectedFile> byContentHash(List<SelectedFile> files) {
+        record Keyed(String hash, SelectedFile file) {}
+        return files.stream()
+                .map(f -> new Keyed(ContentHash.sha256Hex(f.content()), f))
+                .sorted(Comparator.comparing(Keyed::hash))
+                .map(Keyed::file)
+                .toList();
     }
 
     /**
@@ -363,25 +393,46 @@ public class AnalysisService {
     /** 볼 수 있는 분석의 상세 (F-06 AC9, F-19 AC9). 진행 중이면 overview가 null일 수 있다. */
     @Transactional(readOnly = true)
     public AnalysisDetailResponse getDetail(long userId, long analysisId) {
+        return getDetail(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET (WP-1 AC4). 주인이 아니면 메모가 null이다. */
+    @Transactional(readOnly = true)
+    public AnalysisDetailResponse getDetail(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewableDetail(analysisId, userId)
-                .map(d -> AnalysisDetailResponse.from(d, userId, quizProperties.maxRegenerations()))
+                .findViewableDetail(analysisId, viewer.userId(), viewer.shareTokenHash(), now())
+                .map(
+                        d ->
+                                AnalysisDetailResponse.from(
+                                        d, viewer.userId(), quizProperties.maxRegenerations()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
     /** 볼 수 있는 분석의 상태·개요 (F-21a 구조 그래프). 진행 중이면 개요가 null일 수 있다. 볼 수 없으면 ANALYSIS_404. */
     @Transactional(readOnly = true)
     public AnalysisDetail checkViewableDetail(long userId, long analysisId) {
+        return checkViewableDetail(AnalysisViewer.member(userId), analysisId);
+    }
+
+    /** 비회원도 받는 공개 GET용 (WP-1 AC4, 구조 그래프). */
+    @Transactional(readOnly = true)
+    public AnalysisDetail checkViewableDetail(AnalysisViewer viewer, long analysisId) {
         return analysisMapper
-                .findViewableDetail(analysisId, userId)
+                .findViewableDetail(analysisId, viewer.userId(), viewer.shareTokenHash(), now())
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 
-    /** 볼 수 있는 분석의 파일 목록 (content 제외, F-06 AC10). selected가 false면 선별 밖 파일만 경로순 (F-28b AC1). */
+    /**
+     * 볼 수 있는 분석의 파일 목록 (content 제외, F-06 AC10). selected가 false면 선별 밖 파일만 경로순 (F-28b AC1). 선별 밖 목록은
+     * 주인에게만 주고 남·비회원은 빈 목록이다 (WP-1 AC3, V2).
+     */
     @Transactional(readOnly = true)
     public List<AnalysisFileSummaryResponse> listFiles(
-            long userId, long analysisId, boolean selected) {
-        checkViewable(userId, analysisId);
+            AnalysisViewer viewer, long analysisId, boolean selected) {
+        Analysis analysis = checkViewable(viewer, analysisId);
+        if (!selected && !viewer.isOwnerOf(analysis.getUserId())) {
+            return List.of();
+        }
         return analysisMapper.findFileSummaries(analysisId, selected).stream()
                 .map(AnalysisFileSummaryResponse::from)
                 .toList();
@@ -389,13 +440,15 @@ public class AnalysisService {
 
     /**
      * 볼 수 있는 분석의 파일 하나 (F-06 AC11, 선별 밖 포함 F-28b AC2). 분석을 볼 수 없으면 ANALYSIS_404, 파일이 그 분석 것이 아니면
-     * ANALYSIS_001.
+     * ANALYSIS_001. 선별 밖 파일은 주인만 받고 남·비회원에게는 그 분석의 파일이 아닌 것과 같게 ANALYSIS_001이다 (WP-1 AC3, V2).
      */
     @Transactional(readOnly = true)
-    public AnalysisFileResponse getFile(long userId, long analysisId, long fileId) {
-        checkViewable(userId, analysisId);
+    public AnalysisFileResponse getFile(AnalysisViewer viewer, long analysisId, long fileId) {
+        Analysis analysis = checkViewable(viewer, analysisId);
+        boolean owner = viewer.isOwnerOf(analysis.getUserId());
         return analysisMapper
                 .findFile(analysisId, fileId)
+                .filter(f -> owner || f.isSelected())
                 .map(AnalysisFileResponse::from)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
@@ -424,6 +477,28 @@ public class AnalysisService {
             throw new BusinessException(ErrorCode.ANALYSIS_006);
         }
         return new VisibilityResponse(analysisId, isPublic);
+    }
+
+    /**
+     * 공개 전 미리보기 (WP-1 AC7, 결정 9): 공개하면 남·비회원에게 보일 선별 파일과 가린 값 수, 보이지 않는 선별 밖 파일 수. 내 미삭제 분석이 아니면
+     * ANALYSIS_404, DONE이 아니면 공개할 수 없으므로 ANALYSIS_006.
+     */
+    @Transactional(readOnly = true)
+    public VisibilityPreviewResponse previewVisibility(long userId, long analysisId) {
+        Analysis analysis =
+                analysisMapper
+                        .findOwned(analysisId, userId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        if (analysis.getStatus() != AnalysisStatus.DONE) {
+            throw new BusinessException(ErrorCode.ANALYSIS_006);
+        }
+        List<VisibilityPreviewFileResponse> files =
+                analysisMapper.findPreviewFiles(analysisId, SecretRedactor.REDACTED).stream()
+                        .map(VisibilityPreviewFileResponse::from)
+                        .toList();
+        int redacted = files.stream().mapToInt(VisibilityPreviewFileResponse::redactedCount).sum();
+        return new VisibilityPreviewResponse(
+                files, analysisMapper.countUnselectedFiles(analysisId), redacted);
     }
 
     /**
@@ -456,10 +531,17 @@ public class AnalysisService {
     }
 
     private void deleteChildren(long analysisId) {
+        // 진행 중인 수준 전환 작업은 취소해 다음 단위부터 LLM을 부르지 않게 한다 (WP-6 AC8)
+        levelMapper.cancelRunsOf(analysisId, now());
         // analysis_concepts.file_id가 analysis_files를 참조하므로 개념 연결을 먼저 지운다
         analysisMapper.deleteConceptLinks(analysisId);
         analysisMapper.deleteFlows(analysisId);
+        // 파일을 지운 뒤 아무도 참조하지 않게 된 원문을 지운다 (WP-2 AC29). 다른 분석이 쓰는 원문은 남는다
+        List<String> hashes = analysisMapper.findContentHashes(analysisId);
         analysisMapper.deleteFiles(analysisId);
+        if (!hashes.isEmpty()) {
+            analysisMapper.deleteOrphanBlobs(hashes);
+        }
         events.publishEvent(new AnalysisDeletedEvent(analysisId));
     }
 
@@ -538,7 +620,17 @@ public class AnalysisService {
     /** 진행 중이던 미삭제 분석을 모두 FAILED·ANALYSIS_500으로 바꾼다 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
     @Transactional
     public int failInterrupted(String message) {
-        return analysisMapper.failInterrupted(ErrorCode.ANALYSIS_500.name(), message, now());
+        return failInterrupted(message, null);
+    }
+
+    /**
+     * {@code before}보다 오래 멈춘(updated_at) 미삭제 분석만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code
+     * null}이면 모두.
+     */
+    @Transactional
+    public int failInterrupted(String message, LocalDateTime before) {
+        return analysisMapper.failInterrupted(
+                ErrorCode.ANALYSIS_500.name(), message, now(), before);
     }
 
     /**

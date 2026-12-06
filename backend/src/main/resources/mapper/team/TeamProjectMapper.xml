@@ -24,14 +24,16 @@
         tp.id, tp.team_id, tp.source_url, tp.name, tp.created_by, u.nickname AS created_by_nickname, tp.created_at
     </sql>
 
-    <!-- 이 주소의 삭제하지 않은 DONE 분석이 있는 지금 멤버 수 (AC3) -->
+    <!-- 이 주소의 삭제하지 않은 DONE 분석이 있는 지금 멤버 수 (AC3).
+         WP-1: 참여를 켠 멤버만(V1), 공개 수준 HIDDEN은 합계에서 뺀다(T1) -->
     <select id="findByTeam" resultType="com.vibenote.team.domain.TeamProject">
         SELECT <include refid="columns"/>,
                (SELECT COUNT(DISTINCT tm.user_id)
                 FROM team_members tm
+                JOIN team_project_participants pp ON pp.team_project_id = tp.id AND pp.user_id = tm.user_id
                 JOIN projects p ON p.user_id = tm.user_id AND p.source_url = tp.source_url
                 JOIN analyses a ON a.project_id = p.id AND a.status = 'DONE' AND a.deleted_at IS NULL
-                WHERE tm.team_id = tp.team_id) AS analyzed_member_count
+                WHERE tm.team_id = tp.team_id AND tm.share_level &lt;&gt; 'HIDDEN') AS analyzed_member_count
         FROM team_projects tp
         JOIN users u ON u.id = tp.created_by
         WHERE tp.team_id = #{teamId}
@@ -49,7 +51,8 @@
         DELETE FROM team_projects WHERE id = #{id}
     </delete>
 
-    <!-- 멤버마다 가장 최근(created_at DESC, id DESC) DONE·미삭제 분석. 프로젝트 주소로 찾는다 (AC7·AC8) -->
+    <!-- 멤버마다 가장 최근(created_at DESC, id DESC) DONE·미삭제 분석. 프로젝트 주소로 찾는다 (AC7·AC8).
+         WP-1 V1: 이 팀 프로젝트에 참여를 켠 멤버만 (공개 여부와 관계없이 본인이 연결을 켰다) -->
     <select id="findBaseAnalyses" resultType="com.vibenote.team.domain.BaseAnalysis">
         SELECT x.user_id, x.analysis_id, x.level, x.version_number, x.created_at, x.quiz_id
         FROM (
@@ -57,6 +60,7 @@
                    (SELECT z.id FROM quizzes z WHERE z.analysis_id = a.id) AS quiz_id,
                    ROW_NUMBER() OVER (PARTITION BY a.user_id ORDER BY a.created_at DESC, a.id DESC) AS rn
             FROM team_members tm
+            JOIN team_project_participants pp ON pp.team_project_id = #{teamProjectId} AND pp.user_id = tm.user_id
             JOIN projects p ON p.user_id = tm.user_id AND p.source_url = #{sourceUrl}
             JOIN analyses a ON a.project_id = p.id AND a.status = 'DONE' AND a.deleted_at IS NULL
             LEFT JOIN project_versions v ON v.id = a.project_version_id
@@ -153,6 +157,31 @@
 
     <delete id="deleteAllOwnershipsOf">
         DELETE FROM team_project_ownerships WHERE user_id = #{userId}
+    </delete>
+
+    <!-- WP-1 V1 참여 opt-in (AC10·AC11). 켜기는 멱등이다 -->
+    <insert id="insertParticipation">
+        INSERT IGNORE INTO team_project_participants (team_project_id, user_id, joined_at)
+        VALUES (#{teamProjectId}, #{userId}, #{joinedAt})
+    </insert>
+
+    <delete id="deleteParticipation">
+        DELETE FROM team_project_participants WHERE team_project_id = #{teamProjectId} AND user_id = #{userId}
+    </delete>
+
+    <select id="isParticipating" resultType="boolean">
+        SELECT EXISTS(SELECT 1 FROM team_project_participants
+                      WHERE team_project_id = #{teamProjectId} AND user_id = #{userId})
+    </select>
+
+    <delete id="deleteTeamParticipationsOf">
+        DELETE pp FROM team_project_participants pp
+        JOIN team_projects tp ON tp.id = pp.team_project_id
+        WHERE tp.team_id = #{teamId} AND pp.user_id = #{userId}
+    </delete>
+
+    <delete id="deleteAllParticipationsOf">
+        DELETE FROM team_project_participants WHERE user_id = #{userId}
     </delete>
     <!-- T-1b AC1: 분석 → 프로젝트 주소 → 같은 주소의 팀 프로젝트(주인이 멤버인 팀) → 주인의 담당 폴더 -->
     <select id="findOwnedPathsForAnalysis" resultType="string">

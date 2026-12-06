@@ -6,9 +6,15 @@ import { apiError, deferred } from '@/views/__tests__/viewTestUtils'
 import { createPinia, setActivePinia } from 'pinia'
 import * as aiUsageApi from '@/api/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { routes } from '@/router'
+import * as levelApi from '@/api/analysisExplanations'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { explanationsResponse, fileExplanation, levelsResponse, showLevel } from './levelFixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/aiUsage')
+vi.mock('@/api/analysisExplanations')
 
 const files = [
   {
@@ -46,6 +52,7 @@ async function mountTab(props = {}) {
 describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('AC14 파일 목록을 레이어별로 묶어(선별 우선순위 순) 경로·역할을 보여 준다', async () => {
@@ -149,13 +156,28 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
       apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
     )
 
-    const wrapper = await mountTab({ selectedFileId: 999 })
+    // 주인 기준 (WP-1 AC6부터 남·비회원은 "공개 범위 밖 파일이에요")
+    const wrapper = await mountTab({ selectedFileId: 999, mine: true })
 
     expect(wrapper.find('[data-section="file-detail"]').text()).toContain(
       '파일을 찾을 수 없습니다.',
     )
     expect(wrapper.find('[data-action="retry-file"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-file-id]')).toHaveLength(4)
+  })
+
+  it('WP-1 AC6 남·비회원이 ANALYSIS_001을 받으면 "공개 범위 밖 파일이에요"를 보여 준다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockRejectedValue(
+      apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+    )
+
+    const wrapper = await mountTab({ selectedFileId: 999, mine: false })
+
+    expect(wrapper.find('[data-message="file-outside"]').text()).toBe('공개 범위 밖 파일이에요')
+    expect(wrapper.find('[data-section="file-detail"]').text()).not.toContain(
+      '파일을 찾을 수 없습니다.',
+    )
   })
 
   it('AC15 파일 단건이 그 밖의 이유로 실패하면 message와 "다시 시도" 버튼을 보여 준다', async () => {
@@ -208,6 +230,7 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
 describe('AnalysisFilesTab 학습 필드 (F-27b AC6)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
     analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
   })
 
@@ -267,6 +290,7 @@ describe('AnalysisFilesTab 학습 필드 (F-27b AC6)', () => {
 describe('AnalysisFilesTab focusLayer (T-1a AC15)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('AC15 그 레이어 묶음으로 스크롤하고 묶음 제목을 강조한다', async () => {
@@ -456,7 +480,7 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
     )
     expect(wrapper.find('[data-action="request-explanation"]').text()).toBe('AI 설명 받기')
     expect(wrapper.find('[data-remaining="FILE_EXPLANATION"]').text()).toBe(
-      '오늘 남은 파일 설명 13/20회',
+      '오늘 남은 파일 설명 13/20회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
   })
 
@@ -496,6 +520,9 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
       })
       analysesApi.fetchAnalysisFile.mockResolvedValueOnce(pending)
       analysesApi.requestFileExplanation.mockResolvedValue({ ...pending, explainStatus: 'PENDING' })
+      const refreshOriginal = vi
+        .spyOn(useAnalysisExplanationsStore(), 'refreshOriginal')
+        .mockResolvedValue()
       const wrapper = await mountTab({ selectedFileId: 301, mine: true, unselectedCount: 5 })
       await toggle(wrapper).trigger('click')
       await flushPromises()
@@ -519,6 +546,8 @@ describe('AnalysisFilesTab 선별 밖 파일·요청 시 설명 (F-28b AC11~AC13
       expect(item.find('[data-badge="explained"]').exists()).toBe(true)
       expect(wrapper.find('[data-notice="explained"]').text()).toBe('AI 설명을 받았어요.')
       expect(wrapper.emitted('explained')[0][0]).toMatchObject({ id: 301, explainStatus: 'DONE' })
+      // 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+      expect(refreshOriginal).toHaveBeenCalledWith(42)
     } finally {
       vi.useRealTimers()
     }
@@ -567,5 +596,94 @@ describe('AnalysisFilesTab 목록에서 고른 파일 상세로 스크롤 (F-28b
   it('주소로 바로 연 파일은 스크롤하지 않는다', async () => {
     await mountTab({ selectedFileId: 102 })
     expect(scrolled).not.toContain('file-detail')
+  })
+})
+
+describe('AnalysisFilesTab 수준 전환 (WP-6 AC13·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(
+      file({ whyThisWay: '원래 왜', commonMisconception: '원래 오해' }),
+    )
+  })
+
+  afterEach(() => {
+    useAnalysisExplanationsStore().leave()
+  })
+
+  async function mountLeveled({ levels, explanations }) {
+    await showLevel(levelApi, useAnalysisExplanationsStore(), { levels, explanations })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/analyses/42?tab=files&file=101&level=SENIOR')
+    await router.isReady()
+    const wrapper = mount(AnalysisFilesTab, {
+      props: { analysisId: 42, selectedFileId: 101 },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC13 만든 수준이면 선택 파일의 역할·요약·왜·오해를 그 수준 글로 바꾸고 코드는 그대로다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } }),
+      explanations: explanationsResponse('SENIOR', {
+        files: [
+          fileExplanation(101, 'SENIOR', {
+            whyThisWay: { text: '숙련 왜' },
+            commonMisconception: null,
+          }),
+        ],
+      }),
+    })
+    const detail = wrapper.find('[data-section="file-detail"]')
+    expect(detail.text()).toContain('SENIOR 역할')
+    expect(detail.text()).toContain('SENIOR 파일 101 요약')
+    expect(detail.find('[data-section="why-this-way"]').text()).toContain('숙련 왜')
+    expect(detail.find('[data-section="common-misconception"]').exists()).toBe(false)
+    expect(detail.text()).toContain('class TodoController')
+    expect(detail.find('[data-message="level-missing"]').exists()).toBe(false)
+  })
+
+  it('AC13 만드는 중이고 아직 없는 파일은 원래 글을 흐리게 둔다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['RUNNING', { totalUnits: 4 }] } }),
+      explanations: explanationsResponse('SENIOR', { status: 'RUNNING', overview: null }),
+    })
+    const detail = wrapper.find('[data-section="file-detail"]')
+    expect(detail.text()).toContain('@RestController가 붙어 있어')
+    expect(detail.find('[data-state="level-pending"]').exists()).toBe(true)
+    expect(detail.find('[data-section="why-this-way"]').classes()).toContain('opacity-60')
+  })
+
+  it('AC14 끝난 수준에 빠진 파일이면 안내와 "원래 수준으로 보기"(level만 지움)를 보인다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2, failedUnits: 1 }] } }),
+      explanations: explanationsResponse('SENIOR', { files: [fileExplanation(102, 'SENIOR')] }),
+    })
+    const note = wrapper.find('[data-message="level-missing"]')
+    expect(note.text()).toContain('이 수준 설명이 없어요')
+    expect(note.find('[data-action="level-original"]').attributes('href')).toBe(
+      '/analyses/42?tab=files&file=101',
+    )
+  })
+})
+
+describe('AnalysisFilesTab 직무 배지 (WP-8 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC24 내 직무와 이어지는 파일 행에만 "내 직무" 배지를 붙인다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+
+    const wrapper = await mountTab({ jobFileIds: [102] })
+
+    expect(wrapper.find('[data-file-id="102"] [data-job-badge]').text()).toContain('내 직무')
+    expect(wrapper.find('[data-file-id="101"] [data-job-badge]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-job-badge]')).toHaveLength(1)
   })
 })

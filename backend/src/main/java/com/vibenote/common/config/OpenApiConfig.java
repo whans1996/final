@@ -21,6 +21,9 @@ import org.springframework.context.annotation.Configuration;
  * <p>null일 수 있는 객체 필드는 DTO에 {@code @Schema(nullable = true)}를 붙인다. springdoc(OAS 3.1)은 이를 {@code
  * $ref} 옆 {@code "type": "null"}로만 써서 객체를 거부하므로 {@link #nullableRefs()}가 {@code anyOf: [{$ref},
  * {type: null}]}로 바꾼다 (#259).
+ *
+ * <p>정수 필드의 {@code @Schema(allowableValues)}는 springdoc 그대로면 문자열 enum이 되어 {@code type: integer}와 맞지
+ * 않으므로 {@link #integerEnums()}가 숫자 enum으로 바꾼다 (WP-1 PR② Codex 리뷰).
  */
 @Configuration
 public class OpenApiConfig {
@@ -57,6 +60,40 @@ public class OpenApiConfig {
             }
             openApi.getComponents().getSchemas().values().forEach(OpenApiConfig::wrapNullableRefs);
         };
+    }
+
+    @Bean
+    public OpenApiCustomizer integerEnums() {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            openApi.getComponents().getSchemas().values().forEach(OpenApiConfig::numericEnums);
+        };
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static void numericEnums(Schema<?> schema) {
+        Map<String, Schema> properties = schema.getProperties();
+        if (properties == null) {
+            return;
+        }
+        for (Schema property : properties.values()) {
+            List<?> values = property.getEnum();
+            if (values == null || !isInteger(property)) {
+                continue;
+            }
+            property.setEnum(
+                    values.stream()
+                            .map(v -> v instanceof String text ? Long.valueOf(text) : v)
+                            .map(v -> v instanceof Long n && n == n.intValue() ? n.intValue() : v)
+                            .toList());
+        }
+    }
+
+    private static boolean isInteger(Schema<?> property) {
+        Set<String> types = property.getTypes();
+        return "integer".equals(property.getType()) || (types != null && types.contains("integer"));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

@@ -7,6 +7,7 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, X } from 'lucide-vue-next'
+import CommandPaletteButton from './CommandPaletteButton.vue'
 import HeaderSearch from './HeaderSearch.vue'
 import ThemeToggle from './ThemeToggle.vue'
 
@@ -51,6 +52,8 @@ const iconButton =
           <X v-if="searchOpen" class="size-5" aria-hidden="true" />
           <Search v-else class="size-5" aria-hidden="true" />
         </button>
+        <!-- 명령창 (WP-12b AC9, 640 이상) -->
+        <CommandPaletteButton />
         <slot name="notifications" />
         <ThemeToggle />
         <slot name="account" />
@@ -61,7 +64,7 @@ const iconButton =
       id="mobile-search"
       :class="['border-t border-border px-3 py-2', compactOnly]"
     >
-      <HeaderSearch @searched="searchOpen = false" />
+      <HeaderSearch stacked @searched="searchOpen = false" />
     </div>
   </header>
 </template>

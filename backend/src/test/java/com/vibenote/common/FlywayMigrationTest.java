@@ -71,6 +71,19 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         // T-1a 팀 프로젝트·담당 폴더 (V22)
                         "team_projects",
                         "team_project_ownerships",
+                        "team_project_participants",
+                        // WP-1 P11 비밀 링크 (V32)
+                        "analysis_share_links",
+                        // WP-6 F3 수준 전환 (V33)
+                        "analysis_level_runs",
+                        "analysis_level_explanations",
+                        // WP-3 가입 초대 코드·알림 끄기 (V38)
+                        "signup_invites",
+                        "notification_mutes",
+                        // WP-6 I3·C5 설명 고치기·신고 (V35)
+                        "explanation_notes",
+                        "explanation_reports",
+                        "file_blobs",
                         // I-1b 면접 답변 피드백 (V24)
                         "interview_answers",
                         // K-2a NCS 능력단위·카드 연결 (V25)

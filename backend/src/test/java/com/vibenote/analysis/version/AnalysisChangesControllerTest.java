@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.security.JwtTokenProvider;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -58,12 +59,13 @@ class AnalysisChangesControllerTest extends VersionTestSupport {
             boolean reused) {
         jdbc.update(
                 "INSERT INTO analysis_files (analysis_id, path, layer, selected, importance,"
-                        + " content, role, summary, change_type, explanation_reused) VALUES (?, ?,"
-                        + " 'service', ?, ?, 'x', ?, ?, ?, ?)",
+                    + " content_hash, role, summary, change_type, explanation_reused) VALUES (?, ?,"
+                    + " 'service', ?, ?, SHA2(?, 256), ?, ?, ?, ?)",
                 analysisId,
                 path,
                 selected,
                 importance,
+                TestBlobs.put(jdbc, "x"),
                 selected ? "역할 " + path : null,
                 selected ? "설명" : null,
                 changeType,

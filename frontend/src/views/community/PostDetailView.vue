@@ -11,12 +11,14 @@ import PostComments from '@/components/community/PostComments.vue'
 import { authorName, boardChip, formatDateTime } from '@/components/community/boardTypes'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { usePageTitle } from '@/composables/usePageTitle'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
 const post = ref(null)
+usePageTitle(() => post.value?.title) // WP-12b AC14 탭 제목
 const loading = ref(true)
 const notFound = ref(false)
 const loadError = ref('')

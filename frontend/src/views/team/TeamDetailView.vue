@@ -2,7 +2,9 @@
 // SC-23 팀 상세 (F-20a AC14·AC15). 멤버만 볼 수 있다 (남의 팀·없는 팀은 404).
 // 멤버 아래에 팀 프로젝트 영역(T-1a AC12, TeamProjectList), 팀 목표 영역(F-20c AC11, TeamChallengeList),
 // 공유 분석 영역(F-20b AC10·AC11, TeamAnalysisList) 순서로 있다.
-// 팀장: 초대 코드 상자, 수정, 팀 삭제, 팀원 내보내기. 팀원: 팀 탈퇴. 파괴적 동작은 window.confirm으로 확인한다.
+// 팀장: 초대 코드 상자(만료 표시, WP-3 AC26), 수정, 팀 삭제, 팀원 내보내기·팀장 넘기기, 팀 떠나기(WP-3 AC16).
+// 팀원: 팀 떠나기. 파괴적 동작은 window.confirm으로 확인한다.
+// 멤버 아래에 "내 공개 범위"(퀴즈 결과 자세히·합계만·숨김)를 고른다 (WP-1 AC14, TeamShareLevelPicker).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -11,6 +13,7 @@ import {
   leaveTeam,
   regenerateInviteCode,
   removeTeamMember,
+  transferOwner,
   updateTeam,
 } from '@/api/teams'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
@@ -22,6 +25,7 @@ import TeamMemberList from '@/components/team/TeamMemberList.vue'
 import TeamAnalysisList from '@/components/team/TeamAnalysisList.vue'
 import TeamChallengeList from '@/components/team/TeamChallengeList.vue'
 import TeamProjectList from '@/components/team/TeamProjectList.vue'
+import TeamShareLevelPicker from '@/components/team/TeamShareLevelPicker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -111,8 +115,8 @@ async function confirmed(message, action) {
 
 function onRegenerate() {
   return confirmed('이전 코드로는 더 가입할 수 없습니다.', async (teamId, isCurrent) => {
-    const { inviteCode } = await regenerateInviteCode(teamId)
-    if (isCurrent()) team.value = { ...team.value, inviteCode }
+    const { inviteCode, inviteCodeExpiresAt } = await regenerateInviteCode(teamId)
+    if (isCurrent()) team.value = { ...team.value, inviteCode, inviteCodeExpiresAt }
   })
 }
 
@@ -139,8 +143,25 @@ function onDelete() {
   })
 }
 
+function onTransfer(member) {
+  const message = `${member.nickname}님이 팀장이 됩니다. 나는 팀원으로 남습니다.`
+  return confirmed(message, async (teamId, isCurrent) => {
+    await transferOwner(teamId, member.userId)
+    if (isCurrent()) await load(teamId, { quiet: true })
+  })
+}
+
+/** 팀장이 떠날 때 확인 문구. 다음 팀장은 서버가 정한 nextOwnerId(가장 먼저 가입한 팀원, WP-3 AC13) */
+const ownerLeaveMessage = computed(() => {
+  const next = team.value?.members?.find((m) => m.userId === team.value.nextOwnerId)
+  return next
+    ? `팀을 떠나면 ${next.nickname}님이 팀장이 됩니다.`
+    : '팀원이 없어 팀을 떠나면 팀이 삭제됩니다.'
+})
+
 function onLeave() {
-  return confirmed('팀에서 탈퇴할까요?', async (teamId, isCurrent) => {
+  const message = isOwner.value ? ownerLeaveMessage.value : '팀에서 탈퇴할까요?'
+  return confirmed(message, async (teamId, isCurrent) => {
     await leaveTeam(teamId)
     if (isCurrent()) await router.push('/teams')
   })
@@ -221,6 +242,7 @@ async function onSave(body) {
       <InviteCodeBox
         v-if="isOwner && team.inviteCode"
         :code="team.inviteCode"
+        :expires-at="team.inviteCodeExpiresAt ?? null"
         :busy="busy"
         @regenerate="onRegenerate"
       />
@@ -234,8 +256,16 @@ async function onSave(body) {
           :can-manage="isOwner"
           :busy="busy"
           @remove="onRemove"
+          @transfer="onTransfer"
         />
       </section>
+
+      <TeamShareLevelPicker
+        :key="team.id"
+        :team-id="team.id"
+        :level="team.myShareLevel ?? 'SUMMARY'"
+        @saved="team = { ...team, myShareLevel: $event }"
+      />
 
       <TeamProjectList :team-id="team.id" :is-owner="isOwner" />
 
@@ -263,8 +293,8 @@ async function onSave(body) {
             팀 삭제
           </BaseButton>
         </template>
-        <BaseButton v-else variant="danger" data-action="leave" :disabled="busy" @click="onLeave">
-          팀 탈퇴
+        <BaseButton variant="danger" data-action="leave" :disabled="busy" @click="onLeave">
+          팀 떠나기
         </BaseButton>
       </div>
       <p v-if="actionError" class="m-0 text-danger" role="alert" data-error="action">

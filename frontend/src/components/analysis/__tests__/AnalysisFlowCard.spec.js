@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 
 vi.mock('@/api/analyses', () => ({
@@ -49,6 +50,9 @@ function flow(partial) {
 }
 
 describe('AnalysisFlowCard (F-07)', () => {
+  // 요약·단계 설명은 문단 컴포넌트가 수준 전환 store에서 고친 글을 찾는다 (WP-6 PR②)
+  beforeEach(() => setActivePinia(createPinia()))
+
   it('AC15 DONE이면 요약과 단계(번호, 레이어, title, symbol, 설명)를 보여 준다', () => {
     const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })
 
@@ -155,5 +159,43 @@ describe('AnalysisFlowCard (F-07)', () => {
     await wrapper.get('[data-action="open-replay"]').trigger('click')
     await flushPromises()
     expect(tokenize).toHaveBeenCalledWith('class A {}', 'java')
+  })
+})
+
+describe('AnalysisFlowCard AI 잠시 멈춤 (WP-2b #383)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('WP-2b paused면 FAILED 카드의 다시 만들기를 끄고 잠시 멈춤 안내를 보인다', async () => {
+    const failed = flow({
+      status: 'FAILED',
+      errorCode: 'LLM_503',
+      errorMessage: '실패',
+      summary: null,
+      steps: null,
+    })
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: failed, paused: true } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="paused"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
+  it('WP-2b paused가 아니면 안내 없이 다시 만들기를 켠다', async () => {
+    const failed = flow({
+      status: 'FAILED',
+      errorCode: 'LLM_503',
+      errorMessage: '실패',
+      summary: null,
+      steps: null,
+    })
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: failed } })
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-message="paused"]').exists()).toBe(false)
   })
 })

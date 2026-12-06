@@ -18,7 +18,7 @@ public interface InterviewMapper {
     void insert(AnalysisInterview interview);
 
     /** FAILED를 PENDING으로 되돌리고 실패 코드를 비운다. 횟수는 바꾸지 않는다 (AC5). */
-    int resetFailed(@Param("id") long id, @Param("now") LocalDateTime now);
+    int resetFailed(@Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
 
     /** DONE이고 횟수가 남았으면 PENDING으로 바꾸고 횟수를 1 늘린다 (AC6). 0이면 바꾸지 않았다. */
     int startRegeneration(
@@ -39,10 +39,13 @@ public interface InterviewMapper {
             @Param("now") LocalDateTime now);
 
     /** PENDING인 면접의 질문을 모두 지운다 (서버 재시작, AC10). {@link #failAllPending}보다 먼저 부른다. */
-    int deleteQuestionsOfPending();
+    int deleteQuestionsOfPending(@Param("before") LocalDateTime before);
 
-    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). */
-    int failAllPending(@Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+    /** PENDING을 모두 FAILED로 (서버 재시작, AC10). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시). */
+    int failAllPending(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 
     int deleteQuestions(long interviewId);
 
@@ -110,5 +113,7 @@ public interface InterviewMapper {
 
     /** PENDING 답을 모두 FAILED로 (서버 재시작, AC11). */
     int failAllPendingAnswers(
-            @Param("errorCode") String errorCode, @Param("now") LocalDateTime now);
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
 }

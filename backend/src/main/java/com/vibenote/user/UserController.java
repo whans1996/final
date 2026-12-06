@@ -64,11 +64,13 @@ public class UserController {
 
     @Operation(
             summary = "내 프로필 수정",
-            description = "닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.")
+            description =
+                    "닉네임·소개·학습 수준·희망 직무(WP-8) 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개·희망 직무를 빈 문자열로"
+                            + " 보내면 지운다.")
     @ApiResponse(responseCode = "200", description = "수정 성공. 수정된 내 프로필")
     @ApiResponse(
             responseCode = "400",
-            description = "검증 실패 (COMMON_400, details에 필드별 사유)",
+            description = "검증 실패 (COMMON_400, details에 필드별 사유. 희망 직무가 6종 밖이면 details.desiredJob)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -105,6 +107,10 @@ public class UserController {
             responseCode = "401",
             description = "토큰 없음·만료·이미 탈퇴 (AUTH_401)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = "demo 프로필의 시연 계정 (USER_003)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdraw(
@@ -130,8 +136,8 @@ public class UserController {
     @Operation(
             summary = "학습 통계",
             description =
-                    "완료한 분석 수(삭제 제외), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드), 퀴즈 정답률(%, 풀이가 없으면 null). 로그인"
-                            + " 없이 볼 수 있다.")
+                    "완료한 분석 수(삭제 제외. 본인이 아니면 공개 분석만, WP-1 AC21), 학습한 카드 수(퀴즈 정답 카드 ∪ 복습 완료 카드),"
+                            + " 퀴즈 정답률(%, 풀이가 없으면 null). 로그인 없이 볼 수 있다.")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "404",
@@ -139,7 +145,8 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @SecurityRequirements
     @GetMapping("/{id:\\d+}/stats")
-    public UserStatsResponse getStats(@PathVariable long id) {
-        return userStatsService.getStats(id);
+    public UserStatsResponse getStats(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return userStatsService.getStats(id, user == null ? null : user.id());
     }
 }

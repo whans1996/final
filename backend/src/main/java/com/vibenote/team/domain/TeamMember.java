@@ -1,6 +1,7 @@
 package com.vibenote.team.domain;
 
 import com.vibenote.common.Level;
+import com.vibenote.team.ShareLevel;
 import com.vibenote.team.TeamRole;
 import java.time.LocalDateTime;
 
@@ -12,6 +13,9 @@ public class TeamMember {
     private Level level;
     private TeamRole role;
     private LocalDateTime joinedAt;
+    private ShareLevel shareLevel;
+    // 희망 직무 (WP-8 AC14·AC15). 없으면 null
+    private String desiredJob;
 
     public Long getUserId() {
         return userId;
@@ -31,5 +35,15 @@ public class TeamMember {
 
     public LocalDateTime getJoinedAt() {
         return joinedAt;
+    }
+
+    /** 팀 공개 수준 (WP-1 T1). */
+    public ShareLevel getShareLevel() {
+        return shareLevel;
+    }
+
+    /** 희망 직무 JobRole 코드 (WP-8). 없으면 null. */
+    public String getDesiredJob() {
+        return desiredJob;
     }
 }

@@ -13,7 +13,9 @@ export const INVITE_CODE_LENGTH = 8
  * @typedef {{ userId: number, nickname: string, level: string, role: TeamRole, joinedAt: string }} TeamMember
  * @typedef {{ id: number, name: string, description: string | null, myRole: TeamRole,
  *   inviteCode: string | null, memberCount: number, maxMembers: number, createdAt: string,
- *   members: TeamMember[] }} TeamDetail
+ *   members: TeamMember[], myShareLevel: ShareLevel, inviteCodeExpiresAt: string | null,
+ *   nextOwnerId: number | null }} TeamDetail (myShareLevel: WP-1 내 공개 수준, ShareLevel은 아래.
+ *   inviteCodeExpiresAt·nextOwnerId: WP-3, 팀장에게만 값이 있다. nextOwnerId는 팀장이 떠나면 팀장이 될 회원, 혼자면 null)
  */
 
 /** 내가 가입한 시각 최신순, 최대 5개. @returns {Promise<MyTeam[]>} */
@@ -21,7 +23,7 @@ export function fetchMyTeams() {
   return http.get('/users/me/teams').then((res) => res.data)
 }
 
-/** 400 COMMON_400(name·description), 409 TEAM_003. @returns {Promise<{ id: number, inviteCode: string }>} */
+/** 400 COMMON_400(name·description), 409 TEAM_003. @returns {Promise<{ id: number, inviteCode: string, inviteCodeExpiresAt: string }>} */
 export function createTeam(body) {
   return http.post('/teams', body).then((res) => res.data)
 }
@@ -41,7 +43,7 @@ export function deleteTeam(id) {
   return http.delete(`/teams/${id}`).then(() => undefined)
 }
 
-/** 팀장. 이전 코드는 바로 무효다. @returns {Promise<{ inviteCode: string }>} */
+/** 팀장. 이전 코드는 바로 무효이고 새 코드는 7일 뒤 만료된다 (WP-3 AC25). @returns {Promise<{ inviteCode: string, inviteCodeExpiresAt: string }>} */
 export function regenerateInviteCode(id) {
   return http.post(`/teams/${id}/invite-code`).then((res) => res.data)
 }
@@ -51,12 +53,17 @@ export function joinTeam(inviteCode) {
   return http.post('/teams/join', { inviteCode }).then((res) => res.data)
 }
 
-/** 팀원 탈퇴. 팀장이면 400 TEAM_004. 204. */
+/** 팀 떠나기. 팀장이면 가장 먼저 가입한 팀원(상세 nextOwnerId)이 팀장이 되고, 혼자면 팀이 지워진다 (WP-3 AC13). 204. */
 export function leaveTeam(id) {
   return http.delete(`/teams/${id}/members/me`).then(() => undefined)
 }
 
-/** 팀장이 팀원을 내보낸다. 204. 404 TEAM_005, 400 TEAM_004(자기 자신). */
+/** 팀장 넘기기 (WP-3 AC12). 204. 404 TEAM_005, 400 COMMON_400(자기 자신), 403 TEAM_403. */
+export function transferOwner(id, userId) {
+  return http.put(`/teams/${id}/owner`, { userId }).then(() => undefined)
+}
+
+/** 팀장이 팀원을 내보낸다. 204. 404 TEAM_005, 400 COMMON_400(자기 자신). */
 export function removeTeamMember(id, userId) {
   return http.delete(`/teams/${id}/members/${userId}`).then(() => undefined)
 }
@@ -72,7 +79,7 @@ export const MAX_TEAM_ANALYSES = 10
  *   sharedBy: SharedBy, sharedAt: string, questionCount: number, solvedMemberCount: number,
  *   myLastAttempt: LastAttempt | null, canUnshare: boolean }} TeamAnalysis
  * @typedef {{ layer: string, questionCount: number, correctRate: number | null }} ModuleUnderstanding
- * @typedef {{ userId: number, nickname: string, role: TeamRole, lastAttempt: LastAttempt | null,
+ * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[] }} MemberUnderstanding
  * @typedef {{ analysisId: number, title: string | null, projectName: string, sharedBy: SharedBy,
  *   questionCount: number,
@@ -147,7 +154,7 @@ export const MAX_OWNED_PATHS = 10
  *   createdBy: { userId: number, nickname: string }, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number }} TeamProjectSummary
  * @typedef {{ correct: number, total: number }} CorrectCount
- * @typedef {{ userId: number, nickname: string, role: TeamRole,
+ * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel,
  *   analysis: { analysisId: number, level: string, versionNumber: number | null, createdAt: string } | null,
  *   hasQuiz: boolean, ownedPaths: string[], lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[],
@@ -155,7 +162,7 @@ export const MAX_OWNED_PATHS = 10
  * @typedef {{ id: number, name: string, sourceUrl: string, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
  *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
- *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null },
+ *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null, participating: boolean },
  *   ncsUnits: { code: string, name: string, subClass: string, correct: number, total: number, correctRate: number }[] }} TeamProjectDetail
  *   (ncsUnits: K-2b 능력단위별 이해도, 정답률 낮은 순)
  */
@@ -186,4 +193,33 @@ export function deleteTeamProject(id, projectId) {
 /** 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
 export function updateMyOwnership(id, projectId, paths) {
   return http.put(`/teams/${id}/projects/${projectId}/ownership`, { paths }).then((res) => res.data)
+}
+
+// ── 팀 프로젝트 참여·내 공개 수준 (WP-1 V1·T1, docs/specs/WP-1-visibility-security.md 3절) ──
+
+/**
+ * @typedef {'DETAIL' | 'SUMMARY' | 'HIDDEN'} ShareLevel
+ * 멤버 행·이해도 행의 `shareLevel`. 본인이 아니고 DETAIL이 아니면 개인 값(analysis·lastAttempt·mine·notMine)이 null, modules가 [] (AC13).
+ */
+
+/**
+ * 멤버. 이 저장소의 내 최신 DONE 분석(비공개 포함)을 이 팀 프로젝트의 기준 분석으로 연결한다 (멱등).
+ * 404 TEAM_404(멤버 아님)·TEAM_016(없는 팀 프로젝트). @returns {Promise<{ participating: boolean }>}
+ */
+export function joinTeamProject(id, projectId) {
+  return http.put(`/teams/${id}/projects/${projectId}/participation`).then((res) => res.data)
+}
+
+/** 멤버. 연결을 끊는다 (204, 멱등). 404 TEAM_404·TEAM_016. */
+export function leaveTeamProject(id, projectId) {
+  return http.delete(`/teams/${id}/projects/${projectId}/participation`).then(() => undefined)
+}
+
+/**
+ * 멤버. 팀에서 내 퀴즈 결과 공개 수준을 바꾼다. 400 COMMON_400(목록 밖), 404 TEAM_404.
+ * @param {ShareLevel} shareLevel
+ * @returns {Promise<{ shareLevel: ShareLevel }>}
+ */
+export function updateShareLevel(id, shareLevel) {
+  return http.put(`/teams/${id}/members/me/share-level`, { shareLevel }).then((res) => res.data)
 }

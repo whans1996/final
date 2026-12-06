@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.common.IntegrationTestBase;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.common.security.JwtTokenProvider;
 import com.vibenote.user.UserService;
@@ -69,13 +70,13 @@ class StructureControllerTest extends IntegrationTestBase {
     private long insertFile(
             long analysisId, String path, String layer, String role, String content) {
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, role, content) VALUES (?, ?,"
-                        + " ?, ?, ?)",
+                "INSERT INTO analysis_files (analysis_id, path, layer, role, content_hash) VALUES"
+                        + " (?, ?, ?, ?, SHA2(?, 256))",
                 analysisId,
                 path,
                 layer,
                 role,
-                content);
+                TestBlobs.put(jdbc, content));
         return jdbc.queryForObject(
                 "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, analysisId);
     }
@@ -190,7 +191,7 @@ class StructureControllerTest extends IntegrationTestBase {
     }
 
     @Test
-    void AC13_비공개_미완료_삭제_탈퇴_주인_없는_분석은_404_토큰_없으면_401() throws Exception {
+    void AC13_비공개_미완료_삭제_탈퇴_주인_없는_분석은_404_토큰_없어도_404() throws Exception {
         long owner = createUser("owner");
         long viewer = createUser("viewer");
         long hidden = fullAnalysis(owner, false)[0];
@@ -207,9 +208,10 @@ class StructureControllerTest extends IntegrationTestBase {
                     .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
         }
         getStructure(owner, deleted).andExpect(status().isNotFound());
+        // WP-1 AC4: 공개 GET이라 토큰이 없어도 볼 수 없는 분석은 401이 아니라 404다
         getStructure(null, hidden)
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_401"));
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 
     @Test

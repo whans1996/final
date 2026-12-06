@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.vibenote.common.TestProjects;
 import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -22,6 +23,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 class PitchControllerTest extends PitchTestSupport {
 
     @MockitoBean PitchGenerator generator;
+
+    /** WP-2b: 비상 스위치·하루 상한을 테스트마다 바꾼다. 기본은 쓸 수 있음. */
+    @MockitoBean com.vibenote.llm.LlmBudget llmBudget;
+
+    @BeforeEach
+    void llmAvailable() {
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
+    }
 
     private String url(long analysisId) {
         return "/api/analyses/" + analysisId + "/pitch";
@@ -301,5 +310,66 @@ class PitchControllerTest extends PitchTestSupport {
         mockMvc.perform(get(portfolioUrl(shared)).header("Authorization", bearer(owner)))
                 .andExpect(status().isOk());
         assertThat(pitchRow(shared).get("regenerations")).isEqualTo(0);
+    }
+
+    // ── WP-2 AC23 (R24): FAILED 다시 시도 상한 ──
+
+    @Test
+    void WP2_AC23_FAILED_소개_자료는_3번까지_다시_시도하고_4번째는_429_PITCH_002() throws Exception {
+        long userId = createUser("wp2ac23p");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long pitchId = insertPitch(analysisId, "FAILED", 0, "LLM_503");
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 3 WHERE id = ?", pitchId);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("PITCH_002"))
+                .andExpect(jsonPath("$.message").value("이 분석의 소개 자료 다시 시도 횟수(3회)를 모두 썼습니다."));
+
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 2 WHERE id = ?", pitchId);
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+    }
+
+    // ── WP-2b (#383): 비상 스위치·하루 상한이면 FAILED 다시 시도도 접수에서 거절 ──
+
+    @Test
+    void WP2b_비상_스위치면_FAILED_소개_자료_다시_시도는_503_LLM_001이고_retry_count가_그대로() throws Exception {
+        long userId = createUser("wp2bp");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        long id = insertPitch(analysisId, "FAILED", 1, "LLM_503");
+        jdbc.update("UPDATE analysis_pitches SET retry_count = 1 WHERE id = ?", id);
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        mockMvc.perform(post(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"))
+                .andExpect(jsonPath("$.message").value("AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요."));
+
+        java.util.Map<String, Object> row =
+                jdbc.queryForMap(
+                        "SELECT status, retry_count, regenerations FROM analysis_pitches WHERE id ="
+                                + " ?",
+                        id);
+        assertThat(row.get("status")).isEqualTo("FAILED");
+        assertThat(((Number) row.get("retry_count")).intValue()).isEqualTo(1);
+        assertThat(((Number) row.get("regenerations")).intValue()).isEqualTo(1);
+        org.mockito.Mockito.verify(generator, org.mockito.Mockito.never())
+                .generate(org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    void WP2b_범위_밖_비상_스위치여도_처음_만들기와_DONE_다시_만들기는_202로_접수한다() throws Exception {
+        long userId = createUser("wp2bp2");
+        long none = analysis(userId, "DONE", "JUNIOR");
+        long done = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(done, "DONE", 0, null, contentJson(fileIds(done).get(0), null));
+        org.mockito.BDDMockito.given(llmBudget.available()).willReturn(false);
+
+        // #383 결정: 처음 만들기·DONE 다시 만들기는 막지 않는다 (FAILED 다시 시도만)
+        mockMvc.perform(post(url(none)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post(url(done)).header("Authorization", bearer(userId)))
+                .andExpect(status().isAccepted());
     }
 }

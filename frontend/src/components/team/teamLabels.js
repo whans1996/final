@@ -9,9 +9,46 @@ export function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? ''
 }
 
+// ── 내 공개 수준 (WP-1 T1) ──
+
+/** 팀 상세 "내 공개 범위" 라디오 순서와 뜻 (AC14) */
+export const SHARE_LEVELS = [
+  { value: 'DETAIL', label: '자세히', desc: '내 분석 수준·버전과 퀴즈 점수까지 팀원에게 보여요.' },
+  {
+    value: 'SUMMARY',
+    label: '합계만',
+    desc: '팀 합계에만 들어가고 내 점수는 안 보여요.',
+  },
+  { value: 'HIDDEN', label: '숨김', desc: '내 퀴즈 결과는 팀 합계에서도 빠져요.' },
+]
+
+export function shareLevelLabel(level) {
+  return SHARE_LEVELS.find((l) => l.value === level)?.label ?? ''
+}
+
+/**
+ * 멤버 표에서 개인 점수 대신 보일 문구. 본인 행이거나 DETAIL(또는 값 없음)이면 null (AC13·AC14).
+ */
+export function restrictedLabel(member, meId) {
+  if (member.userId === meId) return null
+  if (member.shareLevel === 'SUMMARY') return '합계만 공개'
+  if (member.shareLevel === 'HIDDEN') return '비공개'
+  return null
+}
+
 /** ISO-8601 시각에서 날짜 YYYY-MM-DD만 */
 export function formatDate(iso) {
   return iso.slice(0, 10)
+}
+
+/** 서버 시각(+09:00 ISO)의 "YYYY-MM-DD HH:mm" (WP-3 AC26 초대 코드 만료) */
+export function formatDateTime(iso) {
+  return iso.slice(0, 16).replace('T', ' ')
+}
+
+/** 만료 시각이 지났는가 (WP-3 AC26). 값이 없으면 false */
+export function isExpired(iso, now = new Date()) {
+  return !!iso && new Date(iso).getTime() <= now.getTime()
 }
 
 // ── 팀 목표 (F-20c) ──

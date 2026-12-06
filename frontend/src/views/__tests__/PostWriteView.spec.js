@@ -42,8 +42,15 @@ function detail(partial) {
   }
 }
 
+// 테스트가 끝나면 화면을 내린다 (남은 화면의 beforeunload·라우터 가드가 다음 테스트에 섞이지 않게)
+const mountedWrappers = []
+afterEach(() => {
+  mountedWrappers.splice(0).forEach((w) => w.unmount())
+})
+
 async function mountWrite(path = '/community/write') {
   const mounted = await mountAt(PostWriteView, path, { beforeNavigate: login })
+  mountedWrappers.push(mounted.wrapper)
   await flushPromises()
   return mounted
 }
@@ -53,6 +60,11 @@ async function fillForm(wrapper, { title = '제목', content = '본문' } = {}) 
   await wrapper.find('textarea[name="content"]').setValue(content)
 }
 
+// 떠나기 확인 (WP-12a AC16·AC17: window.confirm 대신 useLeaveGuard + ConfirmDialog)
+const leaveDialog = () => document.querySelector('[role="dialog"]')
+const dialogButton = (label) =>
+  [...leaveDialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+
 const submitButton = (wrapper) => wrapper.find('button[type="submit"]')
 const submitForm = async (wrapper) => {
   await wrapper.find('form').trigger('submit')
@@ -60,11 +72,8 @@ const submitForm = async (wrapper) => {
 }
 
 describe('PostWriteView (F-17 AC17·AC18)', () => {
-  let confirm
-
   beforeEach(() => {
     vi.resetAllMocks()
-    confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   afterEach(() => {
@@ -90,7 +99,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/community/42'), {
       timeout: 5000,
     })
-    expect(confirm).not.toHaveBeenCalled()
+    expect(leaveDialog()).toBeNull()
   })
 
   it('AC17 제목·본문이 공백뿐이면 등록이 비활성이고 길이 제한과 본문 글자 수를 보여 준다', async () => {
@@ -169,22 +178,63 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류입니다.')
   })
 
-  it('AC17 입력이 있는 채로 떠나려 하면 확인을 띄우고, 입력이 없으면 띄우지 않는다', async () => {
+  it('AC17 WP-12a AC16 입력이 있는 채로 떠나려 하면 확인창을 띄우고 머물기면 그대로, 떠나기면 이동한다', async () => {
     const empty = await mountWrite()
     await empty.router.push('/community')
-    expect(confirm).not.toHaveBeenCalled()
+    expect(leaveDialog()).toBeNull()
+    expect(empty.router.currentRoute.value.path).toBe('/community')
 
     const { wrapper, router } = await mountWrite()
     await fillForm(wrapper, { title: '쓰던 글', content: '' })
-    confirm.mockReturnValue(false)
-    await router.push('/community')
-    expect(confirm).toHaveBeenCalledWith('작성 중인 내용이 사라집니다. 이 화면을 나갈까요?')
+    let nav = router.push('/community')
+    await flushPromises()
+    expect(leaveDialog().textContent).toContain('작성 중인 내용이 사라져요')
+    dialogButton('머물기').click()
+    await nav
     expect(router.currentRoute.value.path).toBe('/community/write')
+    expect(wrapper.find('input[name="title"]').element.value).toBe('쓰던 글')
 
-    confirm.mockReturnValue(true)
-    await router.push('/community')
+    nav = router.push('/community')
+    await flushPromises()
+    dialogButton('떠나기').click()
+    await nav
     expect(router.currentRoute.value.path).toBe('/community')
   })
+
+  it('WP-12a AC17 입력이 있으면 새로고침·탭 닫기에 브라우저 기본 경고를 띄우고, 등록 성공 뒤에는 묻지 않는다', async () => {
+    postsApi.createPost.mockResolvedValue({ id: 99 })
+    postsApi.fetchPost.mockResolvedValue(detail({ id: 99 }))
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event
+    }
+    const { wrapper, router } = await mountWrite()
+    expect(unload().defaultPrevented).toBe(false)
+    await fillForm(wrapper)
+    expect(unload().defaultPrevented).toBe(true)
+    await submitForm(wrapper)
+    expect(router.currentRoute.value.path).toBe('/community/99')
+    expect(leaveDialog()).toBeNull()
+    expect(unload().defaultPrevented).toBe(false)
+  })
+
+  it('WP-12b AC20 ?board=FREE로 들어오면 게시판이 "자유"로 골라져 있고, 손대지 않았으면 떠날 때 묻지 않는다', async () => {
+    const { wrapper, router } = await mountWrite('/community/write?board=FREE')
+
+    expect(wrapper.find('input[name="boardType"][value="FREE"]').element.checked).toBe(true)
+    await router.push('/community')
+    expect(leaveDialog()).toBeNull()
+    expect(router.currentRoute.value.path).toBe('/community')
+  })
+
+  it.each(['NOTICE', 'free', ''])(
+    'WP-12b AC20 ?board=%s처럼 허용 값이 아니면 기본 게시판(Q&A)이다',
+    async (board) => {
+      const { wrapper } = await mountWrite(`/community/write?board=${board}`)
+      expect(wrapper.find('input[name="boardType"][value="QNA"]').element.checked).toBe(true)
+    },
+  )
 
   it('AC18 ?conceptId=·?analysisId=로 들어오면 첨부를 미리 채운다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue({ id: 12, name: 'JWT', category: 'security' })
@@ -274,7 +324,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
 
     // 미리 채우기만 한 상태는 입력으로 보지 않는다
     await router.push('/community')
-    expect(confirm).not.toHaveBeenCalled()
+    expect(leaveDialog()).toBeNull()
   })
 
   it('AC18 자기 글의 edit은 글 값으로 폼을 채우고 "저장"하면 updatePost 후 그 글로 간다', async () => {
@@ -303,7 +353,7 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/community/42'), {
       timeout: 5000,
     })
-    expect(confirm).not.toHaveBeenCalled()
+    expect(leaveDialog()).toBeNull()
   })
 
   it('AC18 자기 글의 edit에서 볼 수 없게 된 첨부(숨긴 카드·삭제한 분석)는 빼고 열고 안내한다', async () => {
@@ -359,7 +409,6 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
 describe('PostWriteView 떠난 뒤 온 글 응답 (V-4 AC8)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   afterEach(() => {

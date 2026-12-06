@@ -129,3 +129,28 @@ describe('aiUsage store (F-28a AC11~AC13)', () => {
     expect(store.usage).toBeNull()
   })
 })
+
+describe('aiUsage store AI 잠시 멈춤 (WP-2 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC24 aiAvailable=false면 남은 횟수가 있어도 isBlocked이고, 모르면 막지 않는다', async () => {
+    const store = useAiUsageStore()
+    expect(store.isPaused()).toBe(false)
+    expect(store.isBlocked('ANALYSIS')).toBe(false)
+
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    await store.refresh()
+    expect(store.isExhausted('ANALYSIS')).toBe(false)
+    expect(store.isPaused()).toBe(true)
+    expect(store.isBlocked('ANALYSIS')).toBe(true)
+
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ analysis: 0 }))
+    await store.refresh()
+    expect(store.isPaused()).toBe(false)
+    expect(store.isBlocked('ANALYSIS')).toBe(true)
+    expect(store.isBlocked('FILE_EXPLANATION')).toBe(false)
+  })
+})

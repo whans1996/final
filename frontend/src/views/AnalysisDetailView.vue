@@ -13,20 +13,28 @@
 // 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
 // "개요 미리 보기"를 보인다. DONE이면 커버리지(인덱스 m개 중 선별·설명 수, 제외 수)를 보인다 (F-28a AC9·AC10, #113).
 // FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
-import { computed, nextTick, ref, watch } from 'vue'
+// 비회원도 공개·DONE 분석을 본다 (WP-1 AC6): 주인 전용 상태 API 대신 상세를 1회 불러오고, 위에 가입 안내를 보인다.
+// 404면 "볼 수 없는 분석이에요"와 로그인 버튼을 보인다. 남·비회원에게는 선별 밖 파일 목록을 숨긴다 (서버가 빈 목록을 준다, AC3).
+// DONE이면 개요·파일·흐름 탭 위에 설명 수준 전환(LevelSwitcher)을 둔다. 지금 수준은 ?level=에 두고(원래 수준이면 뺀다),
+// 볼 수 없는 수준(작업 없음·만든 것 없이 끝남)이면 원래 수준으로 보인다. 화면을 떠나면 수준 폴링을 멈춘다 (WP-6 AC13·AC14).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
+import { shareTokenOf } from '@/api/shareToken'
 import { usePolling } from '@/composables/usePolling'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isInProgress } from '@/utils/analysisStatus'
 import { layerLabel, sortByLayer } from '@/utils/layers'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { useAuthStore } from '@/stores/auth'
+import { isViewableLevel, useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { parseLines } from '@/utils/interviewFormat'
 import AnalysisStatusBadge from '@/components/analysis/AnalysisStatusBadge.vue'
 import AnalysisProgressSteps from '@/components/analysis/AnalysisProgressSteps.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
+import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
@@ -35,6 +43,8 @@ import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
+import JobFocusNote from '@/components/job/JobFocusNote.vue'
+import { useJobFocus } from '@/components/job/useJobFocus'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { LEVELS } from '@/utils/authValidation'
@@ -50,11 +60,19 @@ const TABS = [
   { name: 'quiz', label: '퀴즈' },
   { name: 'interview', label: '면접 준비' },
 ]
+// 설명 수준이 바꾸는 탭 (WP-6 AC13)
+const LEVEL_TABS = ['overview', 'files', 'flows']
 // 주인만 보는 탭: 퀴즈는 주인만 풀고(F-14, F-19 AC14), 면접 준비도 주인만 (I-1a AC12). 바뀐 부분도 주인만 (P-1b AC12)
 const OWNER_TABS = ['changes', 'quiz', 'interview']
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
+const guest = computed(() => !auth.isLoggedIn)
+// 이 탭에 이 분석의 비밀 링크 토큰이 있다 (WP-1 AC18·AC19). /status는 토큰을 보지 않으므로 로그인했어도 공개 상세로 읽는다
+const viaShareLink = ref(false)
+// 상세를 1회만 읽는 화면: 비회원이거나 비밀 링크로 열었을 때. 링크는 DONE 분석만 만들 수 있어 폴링할 것이 없다
+const readOnce = computed(() => guest.value || viaShareLink.value)
 
 const status = ref(null)
 const loading = ref(true)
@@ -68,7 +86,7 @@ const detailError = ref('')
 const rerunning = ref(false)
 const rerunError = ref('')
 const aiUsage = useAiUsageStore()
-const analysisExhausted = computed(() => aiUsage.isExhausted('ANALYSIS'))
+const analysisExhausted = computed(() => aiUsage.isBlocked('ANALYSIS'))
 
 const isDone = computed(() => status.value?.status === 'DONE')
 const isFailed = computed(() => status.value?.status === 'FAILED')
@@ -110,6 +128,18 @@ const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
 )
 const tabsEl = ref(null)
+// WP-8 AC24 직무 강조: 완료된 분석에서만 job-focus를 부른다. 개요 위 한 줄과 개념·파일 탭 "내 직무" 배지가 같은 응답을 쓰고,
+// 실패해도 다른 탭은 그대로다
+const {
+  focus: jobFocus,
+  error: jobFocusError,
+  selectedJob: jobFocusSelected,
+  jobs: jobFocusJobs,
+  load: loadJobFocus,
+  selectJob: selectFocusJob,
+  conceptIds: jobConceptIds,
+  fileIds: jobFileIds,
+} = useJobFocus(() => (isDone.value && analysis.value ? analysis.value.id : null))
 // 프로젝트·버전 (P-1a AC16). 버전이 아직 없으면(FETCHING·버전 전 실패) 이름만
 const projectLabel = computed(() => {
   const project = analysis.value?.project
@@ -140,6 +170,46 @@ const focusLayer = computed(() =>
 )
 // 형식이 틀리면 null(강조 없음). 파일 줄 수를 넘는지는 CodeViewer가 본다 (I-1a AC15)
 const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
+
+// 설명 수준 (WP-6 AC13). 이 분석의 수준 목록을 받은 뒤에만 정한다
+const levelStore = useAnalysisExplanationsStore()
+const levelsReady = computed(
+  () => levelStore.levels !== null && levelStore.analysisId === analysis.value?.id,
+)
+const displayLevel = computed(() => {
+  if (!levelsReady.value) return null
+  const wanted = route.query.level
+  if (typeof wanted === 'string' && isViewableLevel(levelStore.entry(wanted))) return wanted
+  return levelStore.originalLevel
+})
+watch(displayLevel, (level) => levelStore.setCurrent(level), { immediate: true })
+// 볼 수 없는 수준이 주소에 있으면 원래 수준을 보이고 주소에서도 지운다 (공유한 링크와 화면이 같게)
+watch(
+  () => (levelsReady.value ? route.query.level : undefined),
+  (wanted) => {
+    if (typeof wanted !== 'string' || wanted === displayLevel.value) return
+    const query = { ...route.query }
+    delete query.level
+    router.replace({ query })
+  },
+  { immediate: true },
+)
+watch(
+  () => (isDone.value && analysis.value ? analysis.value.id : null),
+  (id) => {
+    if (id) levelStore.open(id, { mine: mine.value, loggedIn: !guest.value })
+    else levelStore.leave()
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => levelStore.leave())
+
+function selectLevel(level) {
+  const query = { ...route.query }
+  if (level === levelStore.originalLevel) delete query.level
+  else query.level = level
+  router.push({ query })
+}
 
 // 상세는 첫 상태를 받으면 1회(진행 중이면 관리 영역용, F-19 AC13), 진행 중에 불러왔으면 개요가 저장된 뒤 미리 보기를 위해
 // 1회(F-28a AC9), DONE·FAILED가 된 뒤 결과를 위해 1회 더 불러온다 (결과는 다시 바뀌지 않는다). 단계는 요청할 때 정해 실패해도 같은 단계에서 다시 부르지 않는다
@@ -200,7 +270,7 @@ async function rerun() {
     await router.replace({ name: 'analysis-detail', params: { id: String(result.analysisId) } })
   } catch (error) {
     rerunError.value = errorMessage(error)
-    if (errorCode(error) === 'ANALYSIS_429') aiUsage.refresh()
+    if (['ANALYSIS_429', 'LLM_001'].includes(errorCode(error))) aiUsage.refresh()
   } finally {
     rerunning.value = false
   }
@@ -225,7 +295,34 @@ function selectFile(fileId) {
   router.push({ query })
 }
 
+// 비회원은 /status(주인 전용, 401)를 부르지 않고 공개 상세를 1회만 불러온다 (WP-1 AC6). 공개 분석은 늘 DONE이라 폴링할 것이 없다.
+// 비밀 링크로 연 회원도 같다: /status는 토큰을 보지 않아 비공개 분석이면 404가 된다 (AC18)
+async function loadGuest(id, isCurrent) {
+  try {
+    const result = await fetchAnalysis(id)
+    if (!isCurrent()) return false
+    analysis.value = result
+    status.value = { analysisId: result.id, status: result.status, progress: result.progress }
+    detailStage = 'finished'
+    loadError.value = ''
+  } catch (error) {
+    if (!isCurrent()) return false
+    if (errorCode(error) === 'ANALYSIS_404') notFound.value = true
+    else loadError.value = errorMessage(error)
+  } finally {
+    if (isCurrent()) loading.value = false
+  }
+  return false
+}
+
+function retryGuest() {
+  loadError.value = ''
+  loading.value = true
+  polling.start()
+}
+
 async function poll(id, isCurrent) {
+  if (readOnce.value) return loadGuest(id, isCurrent)
   try {
     const result = await fetchAnalysisStatus(id)
     if (!isCurrent()) return false
@@ -258,6 +355,7 @@ watch(
     // 상세가 아닌 주소로 나가는 중이면 params.id가 없어 NaN이 된다
     if (!Number.isInteger(id)) return
     currentId = id
+    viaShareLink.value = shareTokenOf(id) !== null
     status.value = null
     analysis.value = null
     detailLatest.invalidate()
@@ -277,14 +375,36 @@ watch(
 <template>
   <section class="mx-auto flex flex-col py-8" :class="isDone ? 'max-w-6xl' : 'max-w-3xl'">
     <!-- 진행 중·실패 화면은 주인만 본다. 남의 것으로 확인된 공개 분석만 숨기고, 아래 소유자 줄로 돌아간다 (#200) -->
+    <!-- 비회원 가입 안내 (WP-1 AC6) -->
+    <div
+      v-if="guest && !notFound"
+      class="mb-4 flex flex-col gap-2 rounded-md bg-primary-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      data-section="guest-banner"
+    >
+      <p class="m-0 text-sm text-text">
+        AI가 쓴 코드를 내 수준에 맞게 설명받고 퀴즈로 복습해요.
+        <!-- 비밀 링크로 연 비공개 분석은 "공개된" 분석이 아니다 (WP-1 AC19) -->
+        {{
+          analysis?.isPublic === false
+            ? '링크를 받은 사람만 보는 분석이에요.'
+            : '지금 보는 것은 공개된 분석이에요.'
+        }}
+      </p>
+      <BaseButton :to="{ name: 'signup' }" size="sm" class="shrink-0" data-action="guest-signup">
+        가입하고 내 코드로 분석하기
+      </BaseButton>
+    </div>
     <RouterLink
-      v-if="!isDone || analysis?.mine !== false"
+      v-if="!guest && (!isDone || analysis?.mine !== false)"
       :to="{ name: 'analyses' }"
       class="self-start text-sm"
       data-action="back-to-mine"
       >← 내 분석</RouterLink
     >
-    <h1 class="mt-2 wrap-anywhere">{{ isDone ? title : '분석 진행 상태' }}</h1>
+    <!-- 비회원은 진행 중 화면을 보지 않는다 (공개 분석은 늘 DONE). 불러오는 중·404에는 "공개 분석" -->
+    <h1 class="mt-2 wrap-anywhere">
+      {{ isDone ? title : guest ? '공개 분석' : '분석 진행 상태' }}
+    </h1>
     <template v-if="projectLabel">
       <RouterLink
         v-if="mine"
@@ -338,13 +458,40 @@ watch(
     </div>
     <ChallengeProgressNotice v-if="mine && isDone" goal-type="ANALYSIS_COUNT" class="mt-2" />
 
-    <p v-if="notFound" class="mt-6 text-danger" data-message="not-found">
+    <div
+      v-if="notFound && guest"
+      class="mt-6 flex flex-col items-start gap-3"
+      data-message="not-found"
+    >
+      <p class="m-0 text-danger">볼 수 없는 분석이에요</p>
+      <p class="m-0 text-sm text-text-muted">
+        비공개이거나 지워진 분석일 수 있어요. 내 분석이라면 로그인해 주세요.
+      </p>
+      <BaseButton
+        :to="{ name: 'login', query: { redirect: route.fullPath } }"
+        size="sm"
+        data-action="guest-login"
+      >
+        로그인
+      </BaseButton>
+    </div>
+    <p v-else-if="notFound" class="mt-6 text-danger" data-message="not-found">
       분석을 찾을 수 없습니다.
     </p>
     <p v-else-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
 
     <template v-else>
       <p v-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        v-if="loadError && readOnce"
+        variant="secondary"
+        size="sm"
+        class="mt-2 self-start"
+        data-action="retry-guest"
+        @click="retryGuest"
+      >
+        다시 시도
+      </BaseButton>
 
       <div v-if="status && isDone" class="result mt-4 flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
@@ -386,6 +533,13 @@ watch(
           >
             일부 결과는 간이 모드(서버의 로컬 AI)로 만들어 설명이 짧거나 덜 정확할 수 있어요.
           </p>
+          <LevelSwitcher
+            v-if="levelsReady && LEVEL_TABS.includes(activeTab)"
+            :model-value="displayLevel"
+            :mine="mine"
+            :focus-file-id="activeTab === 'files' ? selectedFileId : null"
+            @update:model-value="selectLevel"
+          />
           <div
             ref="tabsEl"
             class="flex gap-1 overflow-x-auto border-b border-border"
@@ -413,7 +567,22 @@ watch(
             role="tabpanel"
             :aria-labelledby="`tab-${activeTab}`"
           >
-            <AnalysisOverviewTab v-if="activeTab === 'overview'" :overview="analysis.overview" />
+            <JobFocusNote
+              v-if="activeTab === 'overview'"
+              class="mb-4"
+              :focus="jobFocus"
+              :jobs="jobFocusJobs"
+              :selected-job="jobFocusSelected"
+              :error="jobFocusError"
+              @select-file="selectFile"
+              @select-job="selectFocusJob"
+              @retry="loadJobFocus"
+            />
+            <AnalysisOverviewTab
+              v-if="activeTab === 'overview'"
+              :overview="analysis.overview"
+              :analysis-id="analysis.id"
+            />
             <AnalysisStructureTab
               v-else-if="activeTab === 'structure'"
               :analysis-id="analysis.id"
@@ -425,7 +594,8 @@ watch(
               :highlight="highlightLines"
               :focus-layer="focusLayer"
               :mine="mine"
-              :unselected-count="unselectedCount"
+              :unselected-count="mine ? unselectedCount : null"
+              :job-file-ids="jobFileIds"
               @select="selectFile"
               @explained="refreshCounts"
             />
@@ -439,6 +609,7 @@ watch(
             <AnalysisConceptsTab
               v-else-if="activeTab === 'concepts'"
               :analysis-id="analysis.id"
+              :job-concept-ids="jobConceptIds"
               @select-file="selectFile"
             />
             <AnalysisChangesTab

@@ -12,11 +12,18 @@ import { apiError, mountAt } from './viewTestUtils'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
+import * as levelApi from '@/api/analysisExplanations'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { explanationsResponse, levelsResponse } from '@/components/analysis/__tests__/levelFixtures'
+import * as jobsApi from '@/api/jobs'
+import { EMPTY_FOCUS, jobFocus, jobs } from '@/components/job/__tests__/fixtures'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
 vi.mock('@/api/interviews')
+vi.mock('@/api/analysisExplanations')
+vi.mock('@/api/jobs')
 // 구조 탭 그래프는 U-1b Vue Flow(동적 import)다. 화면 테스트에서는 받은 구조만 표시하는 stub으로 둔다
 vi.mock('@/components/graph/StructureGraph.vue', async () => {
   const { defineComponent, h } = await import('vue')
@@ -82,14 +89,11 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
     vi.useRealTimers()
   })
 
-  it('AC15 로그인하지 않았으면 인증 가드가 로그인 화면으로 보낸다', () => {
+  it('AC15 로그인하지 않았어도 인증 가드가 로그인 화면으로 보내지 않는다 (WP-1 AC6이 바꿈, 비회원 화면은 guest spec)', () => {
     const route = routes.find((r) => r.path.startsWith('/analyses/:id'))
     const to = { meta: route.meta, fullPath: '/analyses/42' }
 
-    expect(authGuard(to, { isLoggedIn: false })).toEqual({
-      name: 'login',
-      query: { redirect: '/analyses/42' },
-    })
+    expect(authGuard(to, { isLoggedIn: false })).toBe(true)
   })
 
   it('AC15 상태를 바로 1회, 이후 2초마다 조회하며 단계 라벨과 진행률 막대를 보여 준다', async () => {
@@ -1472,7 +1476,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
 
       const first = await mountDetail()
       expect(first.wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-        '오늘 남은 분석 2/5회 · 자정에 다시 채워져요',
+        '오늘 남은 분석 2/5회 · 실패하거나 서버 오류면 차감하지 않아요',
       )
       expect(first.wrapper.find('[data-action="rerun"]').attributes('disabled')).toBeUndefined()
       first.wrapper.unmount()
@@ -1502,7 +1506,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       await flushPromises()
 
       expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-        '오늘 남은 분석 1/5회 · 자정에 다시 채워져요',
+        '오늘 남은 분석 1/5회 · 실패하거나 서버 오류면 차감하지 않아요',
       )
       const button = wrapper.find('[data-action="rerun"]')
       expect(button.attributes('disabled')).toBeUndefined()
@@ -1527,5 +1531,199 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       expect(vi.mocked(aiUsageApi.fetchAiUsage).mock.calls.length).toBe(before + 1)
       wrapper.unmount()
     })
+  })
+})
+
+describe('AnalysisDetailView 설명 수준 (WP-6 AC13·AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => ({
+      ...files.find((f) => f.id === fileId),
+      content: 'class A {}',
+    }))
+    levelApi.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3, totalUnits: 3 }] } }),
+    )
+    // PR②부터 원래 수준 설명(고친 글·메모·신고가 붙은 문단)도 읽는다. 원래 수준 개요 문단이 없으면 상세의 글을 그대로 보인다
+    levelApi.fetchExplanations.mockImplementation(async (_, level) =>
+      level === 'SENIOR'
+        ? explanationsResponse('SENIOR', {
+            overview: { summary: { text: '숙련 개요 요약' }, layers: [], readingOrder: [] },
+          })
+        : explanationsResponse(level, { status: 'ORIGINAL', overview: null }),
+    )
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const summaryText = (wrapper) => wrapper.find('[data-section="summary"]').text()
+
+  it('AC13 개요 탭 위에 수준 전환이 있고 만든 수준을 누르면 ?level=로 바꿔 개요 글이 그 수준이 된다', async () => {
+    const { wrapper, router } = await mountDetail()
+    expect(levelApi.fetchLevels).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-section="level-switcher"]').exists()).toBe(true)
+    expect(summaryText(wrapper)).toContain('Todo 서비스')
+
+    await wrapper.find('[data-level="SENIOR"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.level).toBe('SENIOR')
+    expect(summaryText(wrapper)).toContain('숙련 개요 요약')
+
+    // 원래 수준으로 돌아가면 level을 뺀다
+    await wrapper.find('[data-level="JUNIOR"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.level).toBeUndefined()
+    expect(summaryText(wrapper)).toContain('Todo 서비스')
+  })
+
+  it('AC13 ?level=로 들어오면 그 수준을 보이고, 탭·파일을 옮겨도 level이 남는다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42?level=SENIOR')
+    expect(summaryText(wrapper)).toContain('숙련 개요 요약')
+    expect(wrapper.find('[data-level="SENIOR"]').attributes('aria-pressed')).toBe('true')
+
+    await wrapper.find('#tab-files').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-file-id="102"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({
+      tab: 'files',
+      file: '102',
+      level: 'SENIOR',
+    })
+  })
+
+  it('AC13 볼 수 없는 수준(작업 없음)이 주소에 있으면 원래 수준으로 보이고 주소에서 level을 지운다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&level=BEGINNER')
+    await flushPromises()
+    expect(wrapper.find('[data-level="JUNIOR"]').attributes('aria-pressed')).toBe('true')
+    expect(levelApi.fetchExplanations).not.toHaveBeenCalledWith(42, 'BEGINNER')
+    expect(router.currentRoute.value.query.level).toBeUndefined()
+    expect(router.currentRoute.value.query.tab).toBe('files')
+  })
+
+  it('AC13 파일 탭에서 없는 수준을 요청하면 지금 파일을 focusFileId로 보낸다', async () => {
+    levelApi.requestLevel.mockResolvedValue({
+      level: 'BEGINNER',
+      status: 'PENDING',
+      doneUnits: 0,
+      failedUnits: 0,
+      totalUnits: 4,
+      errorCode: null,
+      requestedAt: null,
+      finishedAt: null,
+    })
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&file=101')
+    await wrapper.find('[data-level="BEGINNER"]').trigger('click')
+    await flushPromises()
+    expect(levelApi.requestLevel).toHaveBeenCalledWith(42, 'BEGINNER', { focusFileId: 101 })
+    expect(router.currentRoute.value.query.level).toBe('BEGINNER')
+    expect(wrapper.find('[data-section="level-progress"]').text()).toContain(
+      '입문 설명을 만드는 중…',
+    )
+  })
+
+  it('AC13 수준이 바꾸지 않는 탭(개념)에서는 수준 전환을 숨기고, 화면을 떠나면 수준 폴링을 멈춘다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [] })
+    const { wrapper } = await mountDetail('/analyses/42?tab=concepts')
+    expect(wrapper.find('[data-section="level-switcher"]').exists()).toBe(false)
+    expect(useAnalysisExplanationsStore().analysisId).toBe(42)
+    wrapper.unmount()
+    expect(useAnalysisExplanationsStore().analysisId).toBeNull()
+  })
+})
+
+describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+  })
+
+  it('AC24 job이 있으면 개요 탭 위에 직무 한 줄과 상위 파일을 보이고, 파일을 누르면 파일 탭 그 파일로 간다', async () => {
+    jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
+
+    const { wrapper, router } = await mountDetail()
+
+    expect(jobsApi.fetchJobFocus).toHaveBeenCalledWith(42, undefined, {
+      signal: expect.any(AbortSignal),
+    })
+    expect(wrapper.find('[data-role="job-focus-line"]').text()).toBe(
+      '내 직무(DB엔지니어링)와 이어지는 곳: 파일 4개 · 개념 2개',
+    )
+    expect(wrapper.find('[data-section="summary"]').exists()).toBe(true)
+
+    await wrapper.find('[data-action="open-job-file"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'files', file: '41' })
+  })
+
+  it('AC24 개념 탭의 해당 행에 "내 직무" 배지를 붙인다', async () => {
+    jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [
+        {
+          concept: { id: 7, name: 'MyBatis 동적 SQL', category: 'mybatis', difficulty: 'JUNIOR' },
+          fileId: 41,
+          filePath: 'src/main/resources/mapper/UserMapper.xml',
+          lineHint: 'L12-L30',
+          contextNote: null,
+        },
+        {
+          concept: { id: 9, name: '화면 상태', category: 'vue', difficulty: 'JUNIOR' },
+          fileId: 50,
+          filePath: 'src/App.vue',
+          lineHint: null,
+          contextNote: null,
+        },
+      ],
+      pendingCount: 0,
+    })
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=concepts')
+
+    const rows = wrapper.findAll('[data-concept-item]')
+    expect(rows[0].find('[data-job-badge]').exists()).toBe(true)
+    expect(rows[1].find('[data-job-badge]').exists()).toBe(false)
+  })
+
+  it('AC24 희망 직무가 없으면(job null) "직무로 보기" 선택만 있고 고르면 ?job=으로 다시 부른다', async () => {
+    jobsApi.fetchJobFocus.mockResolvedValueOnce(EMPTY_FOCUS).mockResolvedValue(jobFocus())
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(false)
+    await wrapper.find('select[data-role="job-select"]').setValue('DB')
+    await flushPromises()
+
+    expect(jobsApi.fetchJobFocus).toHaveBeenLastCalledWith(42, 'DB', {
+      signal: expect.any(AbortSignal),
+    })
+    expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
+  })
+
+  it('AC24 job-focus 요청이 실패해도 개요와 다른 탭은 그대로 쓴다', async () => {
+    jobsApi.fetchJobFocus.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-section="job-focus"] [role="alert"]').text()).toContain('서버 오류')
+    expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 서비스')
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(7)
+
+    jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
+    await wrapper.find('[data-action="retry-job-focus"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
   })
 })

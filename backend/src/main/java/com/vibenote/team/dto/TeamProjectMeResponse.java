@@ -8,4 +8,9 @@ public record TeamProjectMeResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "회원 ID", example = "3")
                 long userId,
         @Schema(description = "내 기준 분석 ID. 없으면 null", example = "42", nullable = true)
-                Long analysisId) {}
+                Long analysisId,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "내 분석을 이 팀 프로젝트에 연결했는지 (WP-1 V1). 꺼져 있으면 기준 분석이 없다",
+                        example = "true")
+                boolean participating) {}

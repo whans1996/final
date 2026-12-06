@@ -48,16 +48,24 @@ describe('UserMenu (F-29b AC11)', () => {
     expect(wrapper.find('button').text()).toContain('코딩초보')
     // 보이는 닉네임이 접근 가능한 이름에 들어간다 (Label in Name)
     expect(wrapper.find('button').attributes('aria-label')).toBe('코딩초보 메뉴')
-    expect(menuItems()).toEqual(['프로필', '설정', '로그아웃'])
+    expect(menuItems()).toEqual(['프로필', '설정', '도움말·문의', '로그아웃']) // WP-12b AC21
     expect(document.querySelector('a[href="/users/7"]').textContent.trim()).toBe('프로필')
     expect(document.querySelector('a[href="/me/settings"]').textContent.trim()).toBe('설정')
+    wrapper.unmount()
+  })
+
+  it('WP-12a AC23 메뉴 상자는 1px 잉크 선(shadow-2) 하나이고 border와 겹친 이중선이 없다', async () => {
+    const { wrapper } = await mountOpen({ beforeNavigate: loginAs('USER') })
+    const classes = document.querySelector('[role="menu"]').className.split(/\s+/)
+    expect(classes).toContain('shadow-2')
+    expect(classes.filter((c) => /^border(?:-|$)/.test(c))).toEqual([])
     wrapper.unmount()
   })
 
   it('AC11 ADMIN은 관리자(/admin)가 더해진다', async () => {
     const { wrapper } = await mountOpen({ beforeNavigate: loginAs('ADMIN') })
 
-    expect(menuItems()).toEqual(['프로필', '설정', '관리자', '로그아웃'])
+    expect(menuItems()).toEqual(['프로필', '설정', '관리자', '도움말·문의', '로그아웃'])
     expect(document.querySelector('a[href="/admin"]')).not.toBeNull()
     wrapper.unmount()
   })
@@ -81,6 +89,12 @@ describe('UserMenu (F-29b AC11)', () => {
 
     expect(wrapper.find('[data-testid="user-menu-placeholder"]').exists()).toBe(true)
     expect(wrapper.find('button').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('WP-12b AC21 닉네임 메뉴의 "도움말·문의"는 /help로 간다', async () => {
+    const { wrapper } = await mountOpen({ beforeNavigate: loginAs('USER') })
+    expect(document.querySelector('a[href="/help"]').textContent.trim()).toBe('도움말·문의')
     wrapper.unmount()
   })
 })

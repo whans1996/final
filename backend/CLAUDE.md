@@ -97,11 +97,12 @@ com.vibenote
 - 모든 호출은 `llm.LlmClient` 인터페이스로 한다. 구현체는 `MockLlmClient`, `GmsLlmClient`(SSAFY GMS, OpenAI 호환), `OllamaLlmClient`, `GeminiLlmClient`이다.
 - `llm.provider=mock|gms|ollama|gemini`. **기본값과 테스트는 `mock`**이다. 서비스는 `gms`: GMS가 실패(4xx·5xx·타임아웃·거부·잘림)하면 재시도 없이 Ollama(간이 모드)로 폴백하고, 분석 상세의 `liteMode`가 이를 알린다 (F-27). `gemini`는 평가 비교용으로 폴백하지 않는다.
 - 출력 형식: `src/main/resources/llm-schemas/<stage>.json`(OpenAI strict 규칙)을 GMS `response_format.json_schema`·Ollama `format`으로 보낸다. 선택 필드는 null로 오므로 파서는 null과 생략을 같게 다룬다. 프롬프트의 "출력 형식"을 바꾸면 스키마도 함께 바꾼다 (`LlmSchemasTest`). 단계별 GMS 모델은 `llm.gms.stage-models`. `format`에 스키마 객체를 넘기므로 **Ollama 0.5 이상**(구조화 출력)이 필요하다 (그 전 버전은 400으로 거절해 폴백까지 `LLM_503`이 된다).
-- 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = overview, file, flow, concept, quiz, recommend / level = beginner, junior, senior). overview·file·flow·quiz는 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
-- Mock 응답: `src/main/resources/llm-fixtures/<stage>/<level>.json`이 있으면 그것을, 없으면 `<stage>.json`을 쓴다 (F-27b: overview·file·flow·quiz는 수준별 3개, 나머지는 공통). 결정적이어야 하므로 랜덤을 쓰지 않는다. 테스트 classpath의 `src/test/resources/llm-fixtures/`가 같은 경로의 main fixture를 가린다 (테스트 전용 overview는 `overview/<level>.json` 3개)
+- 프롬프트: `src/main/resources/prompts/<stage>/<level>.md` (stage = overview, file, flow, concept, quiz, recommend / level = beginner, junior, senior). 수준별 템플릿(overview·file·flow·quiz·pitch, WP-6부터 concept·interview·interview_feedback·recommend·flow_level도)은 "독자" 절을 `{{levelGuide}}`로 두고 `PromptTemplates`가 수준 기준표 `prompts/_levels/<level>.md`(단일 출처, F-27b)로 채운다. 수준별 독자 기준은 기준표에서 고치고, 템플릿에는 그 단계에만 해당하는 지시만 둔다. 퀴즈 정답 유일 2차 점검(`quiz_check`)은 수준 없는 `prompts/quiz_check/common.md`(`PromptTemplates.render(stage, values)`)를 쓰고, Mock은 프롬프트의 문항 번호마다 fixture 판정(UNIQUE)을 채운다
+- Mock 응답: `src/main/resources/llm-fixtures/<stage>/<level>.json`이 있으면 그것을, 없으면 `<stage>.json`을 쓴다 (F-27b: overview·file·flow·quiz와 WP-6 flow_level은 수준별 3개, 나머지는 공통. flow_level은 Mock이 프롬프트의 단계 번호마다 단계를 채운다). 결정적이어야 하므로 랜덤을 쓰지 않는다. 테스트 classpath의 `src/test/resources/llm-fixtures/`가 같은 경로의 main fixture를 가린다 (테스트 전용 overview는 `overview/<level>.json` 3개)
 - LLM 출력은 **JSON으로 받고 파싱 실패를 항상 처리**한다 (재시도 1회 → 실패 시 단계 FAILED).
 - 모든 호출은 `llm_usage_logs`에 기록한다.
 - **`LlmClient`는 트랜잭션 밖에서 부른다.** 사용량 기록이 호출자의 `@Transactional`에 참여하므로 롤백되면 기록이 사라지고, LLM 응답을 기다리는 동안(최대 180초) DB 커넥션을 잡는다. LLM 호출 → 결과 저장만 짧은 트랜잭션으로 나눈다.
+- 비용 가드 (WP-2): `LlmConfig`가 만든 클라이언트는 가장 바깥에서 `GuardedLlmClient`가 감싼다. `llm.disabled=true`(비상 스위치 `LLM_DISABLED`)이거나 오늘 유료 공급자(gms·gemini) 호출 수가 `llm.budget.daily-calls`(기본 1500) 이상이면 공급자를 부르지 않고 `LLM_503`이다. AI 요청 접수는 같은 `LlmBudget`을 보고 503 `LLM_001`로 막는다 (`AiUsageService.checkAvailable`. 실행 흐름·면접 질문·소개 자료의 FAILED 다시 시도는 각 Service가 `resetFailed` 앞에서 직접 본다, WP-2b).
 - API 키는 환경변수 `GMS_API_KEY`(·평가용 `GEMINI_API_KEY`)로만 받는다. GMS는 팀 키의 크레딧 총량제다 (잔여: `GET https://gms.ssafy.io/gmsapi/key-info`).
 
 ## 분석 파이프라인
@@ -109,6 +110,9 @@ com.vibenote
 - `POST /api/analyses`는 202와 `analysisId`를 즉시 반환하고, `@Async` 작업이 `FETCHING → FILTERING → SELECTING → EXPLAINING → EXTRACTING → QUIZ → DONE/FAILED` 순으로 상태를 DB에 기록한다.
 - 업로드 ZIP 처리 시 **Zip Slip 방어**(엔트리 경로 정규화 후 대상 폴더 밖이면 거부), 인덱스 상한(파일 2,000개·합계 30MB, 넘는 파일은 버리고 `dropped_files`에 센다, F-26a), `.env`와 키 패턴 제거를 반드시 한다.
 - 원본 ZIP과 압축 해제 폴더는 `finally`에서 삭제한다.
+- 파일 원문은 `file_blobs`(PK = 키를 가린 원문의 SHA-256 hex)에 한 번만 두고 `analysis_files.content_hash`가 참조한다 (V37, WP-2 AC28). 원문을 읽는 SELECT는 `JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash`로 `content`를 얻고, 저장은 `insertBlobs` → `insertFiles`를 같은 트랜잭션에서 한다. 테스트가 `analysis_files`를 직접 넣을 때는 `content_hash`에 `SHA2(?, 256)`과 `TestBlobs.put(jdbc, 원문)`을 쓴다.
+- 멈춘 작업 감시 `StuckJobWatchdog`(WP-2 AC25)이 `jobs.stuck.cron`(5분마다)으로 오래 진행 중인 분석·요청 시 작업을 FAILED로 바꾼다. 결과 저장 SQL은 진행 중일 때만 쓰는 조건부 갱신을 유지한다 (AC26). 테스트는 `IntegrationTestBase`가 감시를 끈다(`jobs.stuck.cron=-`).
+- 실행기: 분석 `analysisExecutor`, 실행 흐름·면접 질문 `flowExecutor`, 파일 설명 `fileExplainExecutor`, 수준 전환 `levelRunExecutor`, 면접 답 피드백·퀴즈 재생성 `quickExecutor`(core 2·queue 20, WP-2 AC27).
 
 ## 테스트
 

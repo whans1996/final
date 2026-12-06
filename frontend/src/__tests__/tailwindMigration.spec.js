@@ -45,6 +45,7 @@ const sources = import.meta.glob(
     '../layouts/AdminLayout.vue',
     '../views/admin/AdminHomeView.vue',
     '../views/NotFoundView.vue',
+    '../views/SharedLinkView.vue',
     '../views/admin/challenge/AdminChallengeListView.vue',
     '../views/admin/challenge/AdminChallengeEditView.vue',
     '../components/challenge/admin/AdminChallengeForm.vue',
@@ -55,6 +56,7 @@ const sources = import.meta.glob(
     '../components/analysis/AnalysisFlowCard.vue',
     '../components/analysis/AnalysisFlowsTab.vue',
     '../components/analysis/AnalysisManagePanel.vue',
+    '../components/analysis/AnalysisShareLinks.vue',
     '../components/analysis/AnalysisOverviewTab.vue',
     '../components/analysis/AnalysisStatusBadge.vue',
     '../components/analysis/AnalysisStructureTab.vue',
@@ -105,6 +107,10 @@ const sources = import.meta.glob(
     '../components/analysis/CodeViewer.vue',
     '../components/analysis/FileExplainRequest.vue',
     '../components/analysis/UnselectedFileList.vue',
+    '../components/analysis/LevelSwitcher.vue',
+    '../components/analysis/LevelMissingNote.vue',
+    '../components/analysis/ExplanationParagraph.vue',
+    '../views/admin/AdminExplanationReportsView.vue',
     '../components/dashboard/LearningSummaryPanel.vue',
     '../components/dashboard/NcsProgressPanel.vue',
     '../components/interview/EvidenceLinks.vue',
@@ -130,8 +136,16 @@ const sources = import.meta.glob(
     '../components/team/TeamAnalysisPicker.vue',
     '../components/team/TeamProjectList.vue',
     '../components/team/TeamProjectMembersTable.vue',
+    '../components/team/TeamShareLevelPicker.vue',
     '../components/usage/AiRemainingNote.vue',
     '../components/usage/AiUsagePanel.vue',
+    // WP-8 직무 (새 화면 조각)
+    '../components/job/JobPicker.vue',
+    '../components/job/JobMapPanel.vue',
+    '../components/job/JobFocusNote.vue',
+    '../components/job/JobBadge.vue',
+    '../components/job/DesiredJobForm.vue',
+    '../components/team/TeamJobDistribution.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -166,8 +180,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2 대상 124개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(124)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8 대상 137개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(137)
   })
 
   for (const [path, source] of Object.entries(sources)) {

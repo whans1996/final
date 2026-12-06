@@ -29,6 +29,7 @@ public class UserWithdrawalService {
     private final TeamService teamService;
     private final AnalysisService analysisService;
     private final NotificationService notificationService;
+    private final DemoProperties demoProperties;
 
     public UserWithdrawalService(
             UserService userService,
@@ -37,7 +38,8 @@ public class UserWithdrawalService {
             FollowService followService,
             TeamService teamService,
             AnalysisService analysisService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            DemoProperties demoProperties) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
@@ -45,15 +47,22 @@ public class UserWithdrawalService {
         this.teamService = teamService;
         this.analysisService = analysisService;
         this.notificationService = notificationService;
+        this.demoProperties = demoProperties;
     }
 
     /**
-     * 비밀번호가 맞으면 한 트랜잭션에서 마스킹, 모든 기기의 Refresh 토큰 폐기, 팔로우 양방향 삭제, 팀 정리(팀장인 팀 삭제·멤버 행 삭제, F-20a AC10),
-     * 분석 삭제(#91), 받은 알림 삭제(NT-1 AC9)를 한다. 틀리면 USER_001.
+     * 비밀번호가 맞으면 한 트랜잭션에서 마스킹, 모든 기기의 Refresh 토큰 폐기, 팔로우 양방향 삭제, 팀 정리(팀장인 팀은 다음 팀원에게 넘기고 혼자면 삭제, 멤버
+     * 행 삭제, F-20a AC10·WP-3 AC14), 분석 삭제(#91), 받은 알림·알림 끄기 설정 삭제(NT-1 AC9, WP-3 AC28)를 한다. 틀리면
+     * USER_001. demo 프로필의 데모 회원이면 비밀번호를 보기 전에 USER_003이다 (WP-2 AC14: 배포 서버의 시연 계정을 남이 지우지 못하게).
      */
     @Transactional
     public void withdraw(long userId, String password) {
-        User user = userService.getActiveMember(userId);
+        // 잠금 읽기로 시작해 REPEATABLE READ 스냅샷이 회원 잠금 뒤에 잡히게 한다. 일반 SELECT로 시작하면 회원을 잠근 채 만든 팀(팀 만들기·가입)을
+        // 뒤의 팀 목록 조회가 못 보고 멤버 행만 지워 팀장 없는 팀이 남는다 (WP-3 Codex 리뷰, TeamService.join Javadoc)
+        User user = userService.lockActiveMember(userId);
+        if (demoProperties.isDemoAccount(user.getEmail())) {
+            throw new BusinessException(ErrorCode.USER_003);
+        }
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new BusinessException(
                     ErrorCode.USER_001, Map.of("password", ErrorCode.USER_001.message()));

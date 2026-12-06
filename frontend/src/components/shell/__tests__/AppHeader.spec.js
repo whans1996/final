@@ -63,4 +63,12 @@ describe('AppHeader (F-29b AC2·AC9·AC12)', () => {
     expect(member.find('form[role="search"]').element.parentElement.className).toContain('sm:flex')
     expect(member.find('button[aria-controls="mobile-search"]').classes()).toContain('sm:hidden')
   })
+
+  it('WP-12b AC24 🔍로 펼친 검색 줄은 두 줄(stacked) 검색을 쓰고, 헤더 안 검색은 한 줄이다', async () => {
+    const wrapper = await mountHeader()
+    await wrapper.find('button[aria-controls="mobile-search"]').trigger('click')
+
+    expect(wrapper.find('#mobile-search [data-row="query"]').exists()).toBe(true)
+    expect(wrapper.findAll('form[role="search"]')[0].find('[data-row]').exists()).toBe(false)
+  })
 })

@@ -1,0 +1,99 @@
+# 배포 (WP-2)
+
+GCP VM 한 대(e2-medium, 4GB)에 이미지 두 개(`vibenote-backend`·`vibenote-web`)와 MySQL을 compose로 띄운다. 시연 PC도 같은 compose로 같은 화면을 띄운다. 정본 요구사항은 `docs/specs/WP-2-deploy-base.md`, 배포 계획은 `docs/점검/2026-12-04-확장계획.md` 1.5절이다.
+
+```
+인터넷 ──80·443──▶ web (Caddy: TLS, 보안 헤더, FE 정적 파일, /api·/uploads → backend)
+                    └──▶ backend:8080 (Spring Boot, prod 프로필) ──▶ mysql:3306
+```
+
+- 밖으로 열리는 포트는 web의 80·443뿐이다 (R2). backend·mysql은 compose 내부 네트워크에서만 닿는다.
+- 비밀값은 `deploy/.env`(gitignore)에만 둔다. 이미지에는 들어가지 않는다 (R26). 값이 빠지거나 안전하지 않으면 backend가 기동하지 않고 키 이름만 로그에 남긴다 (`ProdProfileGuard`).
+- 4GB VM에서는 빌드하지 않는다 (R15). 이미지는 GitHub Actions(`.github/workflows/images.yml`)가 만들어 GHCR에 올리고 VM은 pull만 한다.
+
+## 1. 사람이 준비할 것 (한 번)
+
+- [ ] GCP VM e2-medium(Ubuntu 24.04), 고정 외부 IP, 방화벽 **TCP 80·443만** 공개 (SSH 22는 키 인증·내 IP만, R2)
+- [ ] VM에 Docker Engine + compose 플러그인 설치, 저장소 clone
+- [ ] DuckDNS 이름을 고정 IP로 지정 (`SITE_ADDRESS`)
+- [ ] GitHub 봇 계정 fine-grained 토큰 (공개 저장소 읽기만, 만료일, R20) → `GITHUB_TOKEN`
+- [ ] GHCR 패키지 `vibenote-backend`·`vibenote-web`를 public으로 바꾸거나, VM에서 `docker login ghcr.io` (read:packages 토큰)
+- [ ] `deploy/.env.example`을 `deploy/.env`로 복사하고 값을 채운다 (`chmod 600 deploy/.env`)
+
+## 2. 개발 PC에서 연습 (AC2·AC6·AC30)
+
+`deploy/.env`에 `SITE_ADDRESS=localhost`, `LLM_PROVIDER=mock`, `ALLOW_MOCK_LLM=true`와 나머지 값(아무 무작위 값, `GITHUB_TOKEN`도 빈칸이 아니면 된다)을 넣고:
+
+```bash
+docker compose -f deploy/compose.yml up -d --build   # 이미지를 직접 만든다 (처음 5~10분)
+docker compose -f deploy/compose.yml ps               # 세 컨테이너가 healthy인지
+```
+
+- `https://localhost`를 연다. Caddy 내부 인증서라 브라우저가 경고하면 그대로 진행한다.
+- 헤더 확인: `curl -skI https://localhost/`, `curl -skI https://localhost/api/concepts` → CSP·X-Frame-Options 등이 한 번씩만 있다. `curl -sk -o /dev/null -w '%{http_code}' https://localhost/actuator/health` → 404
+- 끝나면 `docker compose -f deploy/compose.yml down` (데이터까지 지우려면 `down -v`)
+- 주의: Caddy가 `localhost`에도 HSTS(1년)를 보낸다. 브라우저가 기억하면 `http://localhost:5173`(Vite 개발 서버)도 https로 바뀌어 열리지 않을 수 있다. 연습은 시크릿 창에서 하고, 이미 걸렸으면 Chrome `chrome://net-internals/#hsts`의 "Delete domain security policies"에서 `localhost`를 지운다
+
+## 3. 배포·업데이트 (VM)
+
+```bash
+# 개발 PC: 배포할 커밋에 태그를 달면 Actions가 이미지를 만든다 (또는 Actions 탭에서 "배포 이미지" 수동 실행)
+git tag deploy-1212 && git push origin deploy-1212
+
+# VM: deploy/.env의 IMAGE_TAG를 그 태그(또는 latest)로 두고
+cd ~/final && git pull
+docker compose -f deploy/compose.yml pull
+docker compose -f deploy/compose.yml up -d
+docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplication" 확인
+```
+
+- 프로필은 `prod,demo`다 (시연 장면 6의 데모 회원·팀). `prod`는 compose가 항상 더하므로(`SPRING_PROFILES_INCLUDE`) `.env`에서 빼도 prod 가드가 꺼지지 않는다.
+- backend 컨테이너는 `deploy/.env`의 키 중 `compose.yml` backend `environment:`에 적은 것만 받는다 (`MYSQL_ROOT_PASSWORD`는 받지 않는다). 새 환경변수를 쓰려면 그 목록에도 더한다. 데모 회원 비밀번호는 기동할 때마다 `DEMO_PASSWORD`로 다시 설정되고, 데모 회원은 탈퇴할 수 없다 (R16).
+- 기동 거부 메시지(`prod 프로필 설정이 안전하지 않아 기동하지 않습니다: …`)가 나오면 그 키를 `deploy/.env`에서 고치고 `up -d`.
+
+## 4. 비상 스위치·비용 (A7)
+
+- LLM을 멈추려면 `deploy/.env`의 `LLM_DISABLED=true` → `docker compose -f deploy/compose.yml up -d` (backend만 다시 뜬다). AI 요청은 503 "AI 기능을 잠시 멈췄어요"가 되고 화면의 요청 버튼이 꺼진다.
+- 서비스 전체 하루 유료 호출 상한 `LLM_DAILY_CALL_LIMIT`(기본 1500, 분석 약 100회분). 자정(KST)에 다시 열린다. 실행기 스레드 수만큼 동시에 들어온 호출은 상한을 몇 건 넘을 수 있다.
+- 오늘(KST) 호출 수: `docker compose -f deploy/compose.yml exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot vibenote -e "SET time_zone = \"+09:00\"; SELECT provider, COUNT(*) FROM llm_usage_logs WHERE created_at >= CURDATE() GROUP BY provider"'` (MySQL 서버 시간대가 UTC라 `time_zone`을 앱과 같은 +09:00으로 맞춘다. 빼면 KST 0~9시에 어제 호출까지 센다)
+
+## 4-1. 로그인·가입 요청 한도 (A4)
+
+같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`·`AUTH_PASSWORD_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`).
+
+## 4-2. 가입 초대 코드 (WP-3, 7.8절 34)
+
+배포 서버는 초대 코드로만 가입받는다 (`SIGNUP_INVITE_REQUIRED=false`면 기동 거부). 코드는 원문을 만들 때 한 번만 보이고 DB에는 해시만 남는다. 첫 운영자도 회원이 없을 때 가입해야 하므로 VM에서 CLI로 만든다:
+
+```bash
+deploy/admin.sh invite create "운영자" 1 1          # 이름표, 최대 사용 수(1~500), 유효 일수(1~30). 원문 코드를 한 번 출력한다
+deploy/admin.sh invite list                         # 이름표·사용 수·만료·취소 여부 (원문 없음)
+deploy/admin.sh invite revoke 3                     # 초대 코드 3 취소
+```
+
+관리자가 된 뒤에는 API(`POST·GET /api/admin/signup-invites`, `DELETE /api/admin/signup-invites/{id}`, Swagger 관리자 태그)로도 만든다. 시험 배포(O-1a) 참가자·발표 청중처럼 나눠 줄 대상마다 이름표를 달리 붙인다. 코드는 오늘 + 유효 일수 날짜의 23:59:59(KST)까지 쓴다.
+
+## 5. 관리자 승격·한도 면제 (R17·A10)
+
+배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 4-2의 초대 코드로 그 계정을 가입한 뒤:
+
+```bash
+deploy/admin.sh show 3       # 회원 3의 id·닉네임·이메일·역할을 본다
+deploy/admin.sh promote 3    # 확인(y) 뒤 ACTIVE 회원 3을 ADMIN으로
+```
+
+시연 계정 한도 면제는 회원 ID로 준다: `deploy/.env`의 `AI_LIMITS_EXEMPT_USER_IDS=3,7` → `up -d`. 숫자가 아닌 값이 있으면 기동하지 않는다.
+
+## 6. 백업·복구 (A12·R8)
+
+```bash
+deploy/backup.sh                      # ~/vibenote-backups/db-날짜.sql.gz, uploads-날짜.tar.gz (최근 7개만 둔다)
+deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backups/uploads-20261213-043000.tar.gz
+```
+
+- 하루 1회 crontab (`crontab -e`): `30 4 * * * /home/<사용자>/final/deploy/backup.sh >> /home/<사용자>/vibenote-backups/backup.log 2>&1`
+- **VM 밖으로 복사한다** (VM 디스크가 사라지면 VM 안 백업도 사라진다). 둘 중 하나:
+  - 사람 PC에서: `gcloud compute scp --recurse <VM이름>:~/vibenote-backups ./vibenote-backups --zone <영역>` (시연 전날·발표 전날은 반드시)
+  - GCS 버킷: VM 서비스 계정에 버킷 쓰기 권한을 주고 crontab에 `gsutil -m rsync ~/vibenote-backups gs://<버킷>/vibenote-backups`를 더한다
+- `restore.sh`는 `vibenote` DB를 **통째로 지우고** 백업으로 바꾼다 (백업 뒤 새 마이그레이션이 만든 테이블이 남으면 Flyway 기동이 실패하기 때문). 확인(`y`) 전에 지금 상태를 한 번 더 백업해 두면 안전하다. 같은 이미지(또는 더 새 이미지)로 띄운다: 새 이미지는 백업 뒤 마이그레이션을 다시 적용한다
+- 복구 연습(AC30): 로컬 compose에서 `backup.sh` → `down -v` → `up -d` → `restore.sh` → 데이터가 돌아오는지 본다. 결과는 PR 본문 "배포 연습"에 적는다.

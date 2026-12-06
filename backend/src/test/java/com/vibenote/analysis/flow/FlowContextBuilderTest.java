@@ -149,6 +149,7 @@ class FlowContextBuilderTest {
                                     "projectName", "todo",
                                     "endpoint", "POST /api/todos",
                                     "overviewSummary", "요약",
+                                    "projectMetaphor", "(없음)",
                                     "files", "<<<FILE no=1>>>"));
 
             assertThat(prompt)

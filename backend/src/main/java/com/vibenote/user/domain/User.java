@@ -16,9 +16,15 @@ public class User {
     private String nickname;
     private String bio;
     private Level level;
+    // WP-8 H1 희망 직무 JobRole 코드. 없으면 null
+    private String desiredJob;
     private String role;
     private String status;
     private LocalDateTime createdAt;
+    // 가입 때만 쓴다 (WP-3 AC1). 조회 컬럼에는 없다
+    private Long signupInviteId;
+    private String termsVersion;
+    private LocalDateTime termsAgreedAt;
 
     /** 가입 직후의 새 회원 (role USER, status ACTIVE). */
     public static User newMember(String email, String passwordHash, String nickname, Level level) {
@@ -84,6 +90,14 @@ public class User {
         this.level = level;
     }
 
+    public String getDesiredJob() {
+        return desiredJob;
+    }
+
+    public void setDesiredJob(String desiredJob) {
+        this.desiredJob = desiredJob;
+    }
+
     public String getRole() {
         return role;
     }
@@ -106,5 +120,29 @@ public class User {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Long getSignupInviteId() {
+        return signupInviteId;
+    }
+
+    public void setSignupInviteId(Long signupInviteId) {
+        this.signupInviteId = signupInviteId;
+    }
+
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public void setTermsVersion(String termsVersion) {
+        this.termsVersion = termsVersion;
+    }
+
+    public LocalDateTime getTermsAgreedAt() {
+        return termsAgreedAt;
+    }
+
+    public void setTermsAgreedAt(LocalDateTime termsAgreedAt) {
+        this.termsAgreedAt = termsAgreedAt;
     }
 }

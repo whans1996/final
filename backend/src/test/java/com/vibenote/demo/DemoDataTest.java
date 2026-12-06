@@ -197,6 +197,118 @@ class DemoDataTest extends IntegrationTestBase {
         }
     }
 
+    // ── WP-2 AC13·AC14 (R16): 배포 서버 데모 비밀번호, 데모 회원 탈퇴 막기 ──
+
+    @Autowired com.vibenote.user.DemoProperties demoProperties;
+    @Autowired com.vibenote.user.UserMapper userMapper;
+    @Autowired org.springframework.context.ApplicationContext context;
+
+    @Test
+    void WP2_AC13_demo만_켠_로컬은_비밀번호를_다시_설정하지_않는다() throws Exception {
+        assertThat(
+                        context.getBeanProvider(com.vibenote.user.DemoPasswordReset.class)
+                                .getIfAvailable())
+                .isNull();
+        assertThat(demoProperties.emails()).containsExactlyInAnyOrderElementsOf(EMAILS);
+        assertThat(login(HERO)).isNotBlank();
+    }
+
+    @Test
+    void WP2_AC13_DEMO_PASSWORD로_다시_설정하면_공개_비밀번호로는_로그인되지_않는다() throws Exception {
+        String demoPassword = "server-only-demo-password";
+        var original =
+                jdbc.queryForList(
+                        "SELECT email, password_hash FROM users WHERE email LIKE '%@example.com'");
+        try {
+            int updated =
+                    new com.vibenote.user.DemoPasswordReset(
+                                    new com.vibenote.user.DemoProperties(EMAILS, demoPassword),
+                                    userMapper,
+                                    passwordEncoder)
+                            .reset();
+
+            assertThat(updated).isEqualTo(EMAILS.size());
+            loginStatus(HERO, PASSWORD)
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_001"));
+            loginStatus(HERO, demoPassword).andExpect(status().isOk());
+        } finally {
+            original.forEach(
+                    row ->
+                            jdbc.update(
+                                    "UPDATE users SET password_hash = ? WHERE email = ?",
+                                    row.get("password_hash"),
+                                    row.get("email")));
+        }
+    }
+
+    @Test
+    void WP2_AC14_데모_회원은_탈퇴할_수_없고_상태가_바뀌지_않는다() throws Exception {
+        String token = login("bear@example.com");
+
+        mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                                        "/api/users/me")
+                                .header("Authorization", bearer(token))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of("password", PASSWORD))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("USER_003"));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT status FROM users WHERE email = 'bear@example.com'",
+                                String.class))
+                .isEqualTo("ACTIVE");
+    }
+
+    @Test
+    void WP2_AC14_데모가_아닌_회원은_demo_프로필에서도_탈퇴된다() throws Exception {
+        mockMvc.perform(
+                        post("/api/auth/signup")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of(
+                                                        "email", "wp2-leaver@vibe.dev",
+                                                        "password", "vibe1234",
+                                                        "nickname", "wp2leaver",
+                                                        "level", "BEGINNER",
+                                                        "agreeTerms", true,
+                                                        "ageOver14", true,
+                                                        "termsVersion", "2026-12-07"))))
+                .andExpect(status().isCreated());
+        String body =
+                loginStatus("wp2-leaver@vibe.dev", "vibe1234")
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8);
+        String token = objectMapper.readTree(body).get("accessToken").asString();
+
+        mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                                        "/api/users/me")
+                                .header("Authorization", bearer(token))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of("password", "vibe1234"))))
+                .andExpect(status().isNoContent());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions loginStatus(
+            String email, String password) throws Exception {
+        return mockMvc.perform(
+                post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                objectMapper.writeValueAsString(
+                                        Map.of("email", email, "password", password))));
+    }
+
     // ── AC10 ──
 
     @Test
@@ -339,6 +451,24 @@ class DemoDataTest extends IntegrationTestBase {
                         "seoyeon@example.com MEMBER",
                         "jiho@example.com MEMBER",
                         HERO + " MEMBER");
+    }
+
+    // ── WP-8 AC20 ──
+
+    @Test
+    void WP8_AC20_시연_팀원은_희망_직무가_있고_주인공은_비어_있다() {
+        assertThat(
+                        jdbc.queryForList(
+                                "SELECT CONCAT(u.email, ' ', COALESCE(u.desired_job, '-'))"
+                                        + " FROM team_members m JOIN teams t ON t.id = m.team_id"
+                                        + " JOIN users u ON u.id = m.user_id"
+                                        + " WHERE t.name = '스터디메이트'",
+                                String.class))
+                .containsExactlyInAnyOrder(
+                        "minjun@example.com SECURITY",
+                        "seoyeon@example.com DB",
+                        "jiho@example.com UI_UX",
+                        HERO + " -");
     }
 
     // ── AC12 ──

@@ -3,7 +3,7 @@
 // 메뉴는 route meta.nav의 group으로 만든다 (navGroups). 셸은 데이터를 부르지 않는다.
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { LogOut, Settings, Shield, User } from 'lucide-vue-next'
+import { CircleHelp, LogOut, Settings, Shield, User } from 'lucide-vue-next'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import AppBottomTabs from '@/components/shell/AppBottomTabs.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
@@ -65,6 +65,9 @@ const drawerOpen = ref(false)
           <Shield class="size-5" aria-hidden="true" />관리자
         </RouterLink>
       </template>
+      <RouterLink :to="{ name: 'help' }" :class="rowClass">
+        <CircleHelp class="size-5" aria-hidden="true" />도움말·문의
+      </RouterLink>
       <button type="button" data-drawer-close :class="rowClass" @click="logout">
         <LogOut class="size-5" aria-hidden="true" />로그아웃
       </button>

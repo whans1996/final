@@ -123,7 +123,7 @@ const iconButton =
         v-if="badge"
         data-testid="notification-badge"
         aria-hidden="true"
-        class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-white"
+        class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-on-solid"
       >
         {{ badge }}
       </span>
@@ -163,14 +163,8 @@ const iconButton =
             @retry="list.reset()"
           >
             <template #skeleton>
-              <div role="status" aria-label="알림 불러오는 중" class="space-y-2 p-2">
-                <div
-                  v-for="n in 3"
-                  :key="n"
-                  data-testid="notification-skeleton"
-                  class="h-12 animate-pulse rounded-sm bg-surface-raised"
-                />
-              </div>
+              <!-- 깜빡이 뼈대 대신 한 줄 (WP-12a AC21) -->
+              <p role="status" class="px-3 py-4 text-sm text-text-muted">알림 불러오는 중…</p>
             </template>
             <ul class="list-none space-y-0.5 p-0">
               <li v-for="item in list.items.value" :key="item.id">

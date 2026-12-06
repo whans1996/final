@@ -4,6 +4,7 @@ import com.vibenote.analysis.AnalysisProperties;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
 import com.vibenote.user.UserService;
 import com.vibenote.user.domain.User;
 import java.time.Clock;
@@ -11,10 +12,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +28,8 @@ public class AiUsageService {
     private final AiLimitProperties limits;
     private final AnalysisProperties analysisProperties;
     private final UserService userService;
-    private final Set<String> exemptEmails;
+    private final Set<Long> exemptUserIds;
+    private final LlmBudget llmBudget;
     private final Clock clock;
 
     public AiUsageService(
@@ -37,23 +37,21 @@ public class AiUsageService {
             AiLimitProperties limits,
             AnalysisProperties analysisProperties,
             UserService userService,
+            LlmBudget llmBudget,
             Clock clock) {
         this.counters = new EnumMap<>(AiLimitKind.class);
         counters.forEach(c -> this.counters.put(c.kind(), c));
         this.limits = limits;
         this.analysisProperties = analysisProperties;
         this.userService = userService;
-        this.exemptEmails =
-                limits.exemptEmails().stream()
-                        .map(AiUsageService::normalize)
-                        .filter(e -> !e.isEmpty())
-                        .collect(Collectors.toUnmodifiableSet());
+        this.exemptUserIds = Set.copyOf(limits.exemptUserIds());
+        this.llmBudget = llmBudget;
         this.clock = clock;
     }
 
-    /** 그 회원의 하루 한도. 시연 계정(설정 이메일)은 종류와 관계없이 {@code exempt-limit}. */
+    /** 그 회원의 하루 한도. 시연 계정(설정 회원 ID, WP-2 AC16)은 종류와 관계없이 {@code exempt-limit}. */
     public int limitFor(User user, AiLimitKind kind) {
-        if (user.getEmail() != null && exemptEmails.contains(normalize(user.getEmail()))) {
+        if (user.getId() != null && exemptUserIds.contains(user.getId())) {
             return limits.exemptLimit();
         }
         return switch (kind) {
@@ -67,14 +65,26 @@ public class AiUsageService {
     /**
      * 오늘 그 종류를 한도만큼 썼으면 종류별 429를 던진다 (분석 {@code ANALYSIS_429}, 면접 피드백 {@code INTERVIEW_002}, 파일 설명
      * {@code ANALYSIS_011}). 메시지의 횟수는 그 회원의 한도다. 호출자가 회원 행을 잠근 뒤 부른다.
+     *
+     * <p>그보다 먼저 비상 스위치·서비스 전체 하루 상한이면 503 {@code LLM_001}로 거절해 행을 만들지 않는다 (WP-2 AC21).
      */
     public void checkAvailable(User user, AiLimitKind kind) {
+        if (!llmBudget.available()) {
+            throw new BusinessException(ErrorCode.LLM_001);
+        }
         int limit = limitFor(user, kind);
         if (counter(kind).countSince(user.getId(), startOfToday()) >= limit) {
             ErrorCode code = errorCode(kind);
             throw new BusinessException(
                     code, code.message().replace("{limit}", String.valueOf(limit)), null);
         }
+    }
+
+    /** 오늘 그 종류를 더 쓸 수 있는지 (WP-6 AC5 {@code canRequest}). 잠그지 않으므로 표시용이다. */
+    @Transactional(readOnly = true)
+    public boolean hasRemaining(long userId, AiLimitKind kind) {
+        User user = userService.getActiveMember(userId);
+        return counter(kind).countSince(userId, startOfToday()) < limitFor(user, kind);
     }
 
     /** 오늘 사용량 (AC1). 세는 쪽이 있는 종류만 {@link AiLimitKind} 순서로 준다. */
@@ -95,6 +105,7 @@ public class AiUsageService {
         return new AiUsageResponse(
                 today,
                 today.plusDays(1).atStartOfDay().atZone(ClockConfig.ZONE).toOffsetDateTime(),
+                llmBudget.available(),
                 items);
     }
 
@@ -117,9 +128,5 @@ public class AiUsageService {
 
     private LocalDateTime startOfToday() {
         return LocalDate.now(clock).atStartOfDay();
-    }
-
-    private static String normalize(String email) {
-        return email.strip().toLowerCase(Locale.ROOT);
     }
 }

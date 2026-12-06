@@ -20,6 +20,13 @@ public record AiUsageResponse(
                 OffsetDateTime resetsAt,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "지금 AI 요청을 받는지. 비상 스위치·서비스 전체 하루 상한이면 false이고 요청 버튼을 끈다 (WP-2"
+                                        + " AC22)",
+                        example = "true")
+                boolean aiAvailable,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "종류별 사용량 (분석 → 면접 피드백 → 파일 설명 순)")
                 List<Item> items) {
 

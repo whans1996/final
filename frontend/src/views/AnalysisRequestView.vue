@@ -60,7 +60,7 @@ const canSubmit = computed(
     hasSource.value &&
     consent.value &&
     !submitting.value &&
-    !aiUsage.isExhausted('ANALYSIS') &&
+    !aiUsage.isBlocked('ANALYSIS') &&
     (!hasProjectQuery.value || locked.value),
 )
 
@@ -167,7 +167,7 @@ async function onSubmit() {
   } catch (error) {
     formError.value = errorMessage(error)
     fieldErrors.value = errorDetails(error)
-    if (errorCode(error) === 'ANALYSIS_429') aiUsage.refresh()
+    if (['ANALYSIS_429', 'LLM_001'].includes(errorCode(error))) aiUsage.refresh()
   } finally {
     submitting.value = false
   }
@@ -322,10 +322,15 @@ const choiceClass =
       </fieldset>
 
       <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm">
-        <p>
-          분석을 위해 주요 파일이 SSAFY GMS(교육용 AI 게이트웨이)를 거쳐 외부 AI 모델로 전송됩니다.
-          GMS를 쓸 수 없을 때는 서버의 로컬 AI로 간이 분석하며, 이때는 외부로 전송되지 않습니다.
-          비공개·민감한 코드는 올리지 마세요. <code>.env</code>와 키 패턴은 전송 전에 지웁니다.
+        <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다 -->
+        <p data-role="transfer-notice">
+          분석을 위해 선정한 주요 파일이 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로
+          전송됩니다. 게이트웨이를 쓸 수 없을 때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며,
+          이때는 외부로 전송되지 않습니다. 비공개·민감한 코드는 올리지 마세요. <code>.env</code>와
+          키 패턴은 전송 전에 지웁니다.
+          <RouterLink :to="{ name: 'terms' }" target="_blank" data-role="terms-link"
+            >이용 안내·개인정보 처리 방침</RouterLink
+          >
         </p>
         <label class="flex items-start gap-2 font-semibold">
           <input v-model="consent" type="checkbox" name="consent" class="mt-1" />

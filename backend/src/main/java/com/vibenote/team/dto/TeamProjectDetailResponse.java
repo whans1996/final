@@ -1,5 +1,6 @@
 package com.vibenote.team.dto;
 
+import com.vibenote.job.dto.TeamJobResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -52,4 +53,9 @@ public record TeamProjectDetailResponse(
                         description =
                                 "NCS 능력단위별 이해도 (문항 → 개념 → 연결 능력단위, 정답률 낮은 순, 같으면 문항 많은 순·코드 순,"
                                         + " K-2b)")
-                List<TeamProjectNcsUnitResponse> ncsUnits) {}
+                List<TeamProjectNcsUnitResponse> ncsUnits,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "직무별 희망 멤버 수·코드 개념 수 (6개, 코드 개념 많은 순, 같으면 고정 순서. 숨김 멤버 제외, WP-8)")
+                List<TeamJobResponse> jobs) {}

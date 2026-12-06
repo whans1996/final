@@ -61,6 +61,8 @@
 
 ### 5.2 토큰 (`src/assets/main.css` `@theme`. 이 표와 main.css가 정본)
 
+> 12-05 UV-1로 값을 교체했다. 정본은 `docs/specs/UV-1-ui-v2-tokens.md` 5.2·5.3절이고 아래 표는 이력으로 둔다.
+
 | 토큰 | 라이트 | 다크 |
 |---|---|---|
 | `--color-primary` (딥 그린·틸) | `#0f766e` | `#2dd4bf` |

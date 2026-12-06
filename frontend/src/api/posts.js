@@ -7,7 +7,7 @@ const isEmpty = (value) => value === undefined || value === null || value === ''
 /**
  * @typedef {'QNA'|'REVIEW'|'FREE'} BoardType
  * @typedef {{ id: number, boardType: BoardType, title: string, attachmentType: 'ANALYSIS'|'CONCEPT'|null, commentCount: number, viewCount: number, authorId: number|null, authorNickname: string, createdAt: string }} PostSummary
- * @typedef {{ id: number, viewable: boolean, title: string|null, projectName: string|null }} PostAnalysisAttachment
+ * @typedef {{ id: number|null, viewable: boolean, title: string|null, projectName: string|null }} PostAnalysisAttachment 볼 수 없으면 id도 null (WP-1 AC22)
  * @typedef {{ id: number, viewable: boolean, name: string|null, category: string|null, difficulty: string|null, summary: string|null }} PostConceptAttachment
  * @typedef {{ id: number, boardType: BoardType, title: string, content: string, authorId: number|null, authorNickname: string, viewCount: number, commentCount: number, analysis: PostAnalysisAttachment|null, concept: PostConceptAttachment|null, createdAt: string, updatedAt: string }} PostDetail
  * @typedef {{ boardType: BoardType, title: string, content: string, analysisId: number|null, conceptId: number|null }} PostBody

@@ -1,5 +1,6 @@
 <script setup>
-// 팀 멤버 목록 (F-20a AC14). 닉네임(SC-18 링크), 수준 배지, 팀장 칩, 가입일. 팀장 화면이면 팀원 행에 "내보내기".
+// 팀 멤버 목록 (F-20a AC14). 닉네임(SC-18 링크), 수준 배지, 팀장 칩, 가입일.
+// 팀장 화면이면 팀원 행에 "팀장 넘기기"(WP-3 AC16)와 "내보내기". 확인은 부모가 한다.
 import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -11,7 +12,7 @@ defineProps({
   busy: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['remove'])
+const emit = defineEmits(['remove', 'transfer'])
 </script>
 
 <template>
@@ -35,6 +36,16 @@ const emit = defineEmits(['remove'])
         <span class="text-sm text-text-muted" data-role="joined">{{
           formatDate(member.joinedAt)
         }}</span>
+        <BaseButton
+          v-if="canManage && member.role !== 'OWNER'"
+          variant="secondary"
+          size="sm"
+          data-action="transfer-owner"
+          :disabled="busy"
+          @click="emit('transfer', member)"
+        >
+          팀장 넘기기
+        </BaseButton>
         <BaseButton
           v-if="canManage && member.role !== 'OWNER'"
           variant="danger"

@@ -3,7 +3,7 @@
 AI로 개인·팀 프로젝트를 만드는 개발자 지망생과 주니어가 **AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습**으로 내 지식으로 만들고, 내 프로젝트를 근거를 들어 설명할 수 있게 돕는 학습 플랫폼이다 (한 줄 정의는 `docs/기획서.md` 1절, 11-26 개정).
 SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBatis + MySQL 8 / Vue 3 + Pinia.
 
-2인이 **영역별로 병렬 개발**한다 (11-19부터. A 김동환 = AI·분석·학습 루프·팀·시드 카드·하네스·일정(로드맵), B 김준섭 = 카드·소셜·디자인 공통(F-29)·평가 실행, `docs/기획서.md` 4절. 11-26 합의로 팀·시드는 B→A). 각자 PC 2대(SSAFY 교육장·집, id `dh-ssafy`·`dh-home`·`js-ssafy`·`js-home`)를 오가며 Claude Code로 작업하고, 같은 사람의 PC 사이에서는 사람별 NOW 파일로 교대한다. PC는 `setup.mjs --pc`로 등록하고, 세션 시작 hook이 PC·환경 점검·PC 전환·상대 작업 요약(원격 브랜치의 상대 NOW)·📥 나에게 넘어온 것(끝난 넘겨주기·`handoff` 이슈·나를 멘션한 머지 PR, #314)을 알리고, 세션 중에는 `peer-watch` hook(10분 간격)과 Mattermost가 상대 변화를 알리고, 상태 표시줄이 PC·브랜치·컨텍스트 크기·내 PR CI/Codex·다음 로드맵 항목·넘겨주는 시점을 보인다 (`docs/환경설정.md` 0·7절, `docs/conventions.md` 9절). 세션은 토큰 소진으로 언제든 끊길 수 있다.
+2인이 **영역별로 병렬 개발**한다 (11-19부터. A 김동환 = AI·분석·학습 루프·팀·시드 카드·하네스·일정(로드맵), B 김준섭 = 카드·소셜·디자인 공통(F-29)·평가 실행, `docs/기획서.md` 4절. 11-26 합의로 팀·시드는 B→A). 각자 PC 2대(SSAFY 교육장·집, id `dh-ssafy`·`dh-home`·`js-ssafy`·`js-home`)를 오가며 Claude Code로 작업하고, 같은 사람의 PC 사이에서는 사람별 NOW 파일로 교대한다. PC는 `setup.mjs --pc`로 등록하고, 세션 시작 hook이 PC·환경 점검·PC 전환·상대 작업 요약(원격 브랜치의 상대 NOW)·📥 나에게 넘어온 것(끝난 넘겨주기·`handoff` 이슈·나를 멘션한 머지 PR, #314)을 알리고, 세션 중에는 `peer-watch` hook(10분 간격)과 Mattermost가 상대 변화를 알리고, 상태 표시줄이 PC·브랜치·동시 세션 레인(🧵 이름·포트·세션 수)·컨텍스트 크기·내 PR CI/Codex·다음 로드맵 항목·넘겨주는 시점을 보인다 (`docs/환경설정.md` 0·7절, `docs/conventions.md` 9절). 세션은 토큰 소진으로 언제든 끊길 수 있다.
 그래서 **상태를 파일에 남기는 일을 코드 작성만큼 중요하게** 다룬다.
 
 - 개발 저장소: **GitHub public** (`origin`, PR + Actions CI). Actions 한도 때문에 개발이 끝날 때까지 public으로 둔다 (11-26). 그래서 비밀값·eval 데이터 내용이 커밋·PR·이슈에 들어가지 않게 더 엄격히 본다. develop·main은 브랜치 보호(PR 필수, CI 5개 필수, 관리자 포함, force push·삭제 금지)
@@ -14,7 +14,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 
 | 알고 싶은 것 | 읽을 곳 |
 |---|---|
-| 지금 무엇을 하던 중인가 | 내 NOW 파일 `docs/handoff/NOW-dh.md`(김동환)·`NOW-js.md`(김준섭) (세션 시작 시 hook이 내 것 전문과 상대 요약을 주입) |
+| 지금 무엇을 하던 중인가 | 내 NOW 파일 `docs/handoff/NOW-dh.md`(김동환)·`NOW-js.md`(김준섭), 동시 세션 레인이면 `NOW-<dh\|js>.<레인>.md` (세션 시작 시 hook이 이 세션 것 전문과 상대 요약, 이 PC의 다른 세션 목록을 주입) |
 | 일정 (기간 × 사람 × 트랙 할 일, 넘겨주는 시점, 공통 일정) | `docs/로드맵.md` (정본. 상태는 PR 본문 `Roadmap: <ID>` 줄로 계산, `node scripts/roadmap.mjs`. 세션 시작 배너 🗺️ 줄) |
 | 작업 이력 | `docs/작업로그.md` (두 사람 공용, 맨 아래 추가). 지난 주 항목은 `docs/기록/작업로그-W?.md` (주간 `/progress`가 옮긴다) |
 | 기획·운영 결정 기록 | `docs/결정로그.md` (맨 아래 추가) |
@@ -39,6 +39,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 ```
 
 - 새 세션은 `/pickup`으로 상태를 확인하고 시작한다. 기능은 **내 영역**에서 고른다. 상대 브랜치·상대 NOW 파일은 건드리지 않는다.
+- **같은 사람이 세션을 동시에 여럿 돌릴 때는 worktree 레인**을 쓴다 (12-04, #372): `/lane` 스킬, `node scripts/lane.mjs`. 레인마다 브랜치·NOW(`NOW-<dh|js>.<레인>.md`)·dev 서버 포트를 따로 쓰고, 상한은 메인 포함 2개(12/08 중간 점검에서 3으로 늘릴지 정함). 세션 시작·`/pickup`이 동시에 띄울 만한 항목을 제안하고, **사람이 승인한 뒤에만** `lane.mjs new <ID> --open`으로 레인과 새 세션을 띄운다. 다른 세션의 작업 트리·NOW는 고치지 않고(가드가 막는다) 다른 작업 트리 폴더로 `cd`하지 않는다. 레인에서는 `npm install`을 하지 않는다 (node_modules가 메인 것, `docs/conventions.md` 9절).
 - 상대가 develop에 머지한 것은 `git merge origin/develop`으로 받는다 (rebase·force push 금지). 세션 시작·`peer-watch` hook이 fetch 때 **자동으로 합친다** (다른 PC가 push한 내 브랜치 커밋 포함, 체크아웃 안 된 로컬 develop·main은 fast-forward). 추적 파일에 커밋 안 된 변경이 있으면 미루고, 충돌하면 되돌린 뒤 알린다. push는 하지 않는다 (`scripts/lib/sync.mjs`, 끄기: `git config vibenote.autoSync false`). 마이그레이션은 `node scripts/next-migration.mjs`로 번호를 확인하고, openapi.json 충돌은 BE 테스트로 다시 생성한다.
 - **바뀌면 그 즉시 관련 문서를 모두 고친다** (11-27): 작업 중 담당·넘겨주기·일정·범위·규칙·이슈 흡수처가 바뀌면 같은 PR에서 그 사실이 적힌 곳을 grep으로 모두 찾아 고친다 (`docs/로드맵.md`, `docs/기획서.md` 4·6·7절, `docs/결정로그.md` 새 행, spec, `CLAUDE.md`·`backend/`·`frontend/CLAUDE.md`, `docs/conventions.md`, `.github/CODEOWNERS`, 산출물, 관련 이슈 본문·라벨·담당자). "후속 작업"으로 미루지 않는다. 상대 NOW 파일만 예외다.
 - **일정은 바로 반영·재조정한다** (11-27): 작업 중 **새 할 일·일정**(합의된 새 기능, 미뤄 둔 작업의 일정, 새 넘겨주기)이 생기면 그 즉시 `docs/로드맵.md`에 행(ID·담당·기간·의존)과 넘겨주는 시점을 추가하고 기획서 7.4b·결정로그·관련 이슈를 같이 고친다. 항목이 일찍 끝나거나 늦어지면 `docs/로드맵.md`의 시작·끝을 실제 날짜(끝 = 머지일 KST)로 고치고, 비게 된 기간으로 뒤 항목을 당기거나 민다(넘겨주는 시점 포함). 기능 PR은 완료 표시 커밋(`/pr-review` 10단계)에서 **자기 항목 행과 재조정한 뒤 항목**의 로드맵·WBS(04)·간트(05) 행을 고치고, 머지일이 그날과 다르면 다음 `/pickup`이 다음 브랜치 첫 커밋으로 바로잡는다. `docs/진행현황.md` 집계와 빠진 것 맞추기는 주간 `/progress`가 한다.
@@ -82,7 +83,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 
 ## 체크포인트 규칙
 
-작업 단위가 끝날 때마다 **내 NOW 파일**(`node scripts/stamp.mjs --file` → `docs/handoff/NOW-<dh|js>.md`)을 **덮어써서** 갱신한다. 상대 NOW 파일은 수정하지 않는다.
+작업 단위가 끝날 때마다 **내 NOW 파일**(`node scripts/stamp.mjs --file` → `docs/handoff/NOW-<dh|js>.md`, 동시 세션 레인이면 `NOW-<dh|js>.<레인>.md`)을 **덮어써서** 갱신한다. 상대 NOW 파일과 내 다른 세션의 NOW 파일은 수정하지 않는다.
 작업 단위란 AC 하나 통과, 파일 묶음 완성, 방향 결정, 막힘 발생을 말한다.
 
 - 본문(`## 현재 기능`부터, 갱신 줄 없이)을 `.harness/now-body.md`에 쓰고 `node scripts/stamp.mjs --write-now .harness/now-body.md`로 바꾼다. 머리말은 그대로 두고 `갱신:` 줄은 지금 값으로 쓴다 (시각·PC를 짐작해 쓰지 않는다. 머리말을 깨뜨리지 않는다 #166). 형식은 NOW 파일에 있는 섹션 구조를 그대로 유지하고 30줄 이내로 쓴다. 갱신 줄만 바꿀 때는 `--touch-now`.
@@ -103,6 +104,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 | AI 없이 교대 | `node scripts/handoff.mjs [-m "메모"] [--no-push]` |
 | 기록 머리 줄·내 NOW 파일·내 이슈 영역 라벨 | `node scripts/stamp.mjs [--now\|--log\|--file\|--area]` |
 | 기록 초안·NOW 본문 교체·NOW 갱신 줄·작업로그 추가 | `node scripts/stamp.mjs --draft`, `--write-now <본문 파일>`, `--touch-now`, `--append-log --did … --next …` |
+| 동시 세션 레인 (목록·후보·포트 / 승인 뒤 만들기·세션 띄우기·정리) | `node scripts/lane.mjs [list\|suggest\|ports]` / `node scripts/lane.mjs new <ID> [--slug s] [--open]`, `open <레인>`, `init`, `done <레인> [--abandon]`, `prune` (`/lane`) |
 | 로드맵 (지금 할 항목·내 남은 항목·넘겨주는 시점, 다음 항목, 형식 검사) | `node scripts/roadmap.mjs [--next [--after <ID>]] [--check]` |
 | 다음 마이그레이션 번호 | `node scripts/next-migration.mjs` (develop·원격 feature 브랜치 포함) |
 | develop 밖에서 진행 중인 브랜치 | `node scripts/branches.mjs` (내 NOW를 바꾼 원격 브랜치), `node scripts/branches.mjs F-xx` (`/spec` 전 중복 확인) |

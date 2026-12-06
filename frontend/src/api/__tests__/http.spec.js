@@ -169,6 +169,24 @@ describe('http 401 처리 (F-02 AC9)', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['/auth/password', '/auth/logout-all'])(
+    'WP-3 로그인이 필요한 %s도 AUTH_401이면 refresh 후 재시도한다 (Codex 리뷰)',
+    async (url) => {
+      useAuthStore().setSession(session('expired'))
+      authApi.refresh.mockResolvedValue(session('fresh'))
+      const calls = respondWith((config) =>
+        config.headers.Authorization === 'Bearer fresh'
+          ? { status: 200, data: { ok: true } }
+          : { status: 401, data: AUTH_401 },
+      )
+
+      await http.post(url, {})
+
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      expect(calls).toHaveLength(2)
+    },
+  )
+
   it('AC9 AUTH_401이 아닌 401과 /auth 요청의 401은 재시도하지 않는다', async () => {
     useAuthStore().setSession(session('token'))
     respondWith(() => ({

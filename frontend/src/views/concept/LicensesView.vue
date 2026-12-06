@@ -2,7 +2,15 @@
 // 참고 문서와 라이선스 (#291, 09 DS-01 카드 작성 규칙 ⑥). 공개 화면.
 // 목록 정본은 data/datasets.json DS-01이고 빌드 때 Vite 가상 모듈로 들어온다 (scripts/referenceSources.mjs).
 // 바탕 오픈데이터(DS-10 NCS 능력단위, K-2a AC16)도 같은 모듈의 openData로 받는다.
+// 사용한 소프트웨어·글꼴 절(WP-3 AC11)은 src/content/ossLicenses.js에서 온다.
 import sources, { openData } from 'virtual:reference-sources'
+import { OSS_GROUP_LABELS, OSS_LICENSES } from '@/content/ossLicenses'
+
+const ossGroups = Object.entries(OSS_GROUP_LABELS).map(([group, label]) => ({
+  group,
+  label,
+  items: OSS_LICENSES.filter((item) => item.group === group),
+}))
 
 const LINK = '[overflow-wrap:anywhere]'
 </script>
@@ -86,5 +94,37 @@ const LINK = '[overflow-wrap:anywhere]'
         </dl>
       </li>
     </ul>
+
+    <h2 class="mt-4 mb-0 text-lg" data-role="oss-heading">사용한 소프트웨어·글꼴</h2>
+    <p class="m-0 text-text-muted">
+      바이브노트는 아래 오픈소스 소프트웨어와 글꼴로 만들었습니다. 이 저장소의 코드에는 따로
+      라이선스를 부여하지 않았습니다 (학습 프로젝트, 모든 권리 보유).
+    </p>
+    <section
+      v-for="group in ossGroups"
+      :key="group.group"
+      class="flex flex-col gap-2"
+      :data-oss-group="group.group"
+    >
+      <h3 class="m-0 text-base">{{ group.label }}</h3>
+      <ul class="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+        <li
+          v-for="item in group.items"
+          :key="item.name"
+          data-role="oss"
+          class="flex flex-wrap gap-x-3 border-b border-border py-1"
+        >
+          <a
+            data-role="oss-name"
+            :href="item.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            :class="['font-semibold', LINK]"
+            >{{ item.name }}</a
+          >
+          <span data-role="oss-license" class="text-text-muted">{{ item.license }}</span>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>

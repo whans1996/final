@@ -64,7 +64,8 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     const { wrapper, router } = await mountList('/community?keyword=jwt&page=3')
 
     expect(lastCall()).toEqual({ boardType: '', keyword: 'jwt', page: 3, size: 20 })
-    await wrapper.find('[data-board="REVIEW"]').trigger('click')
+    // Reka 탭은 mousedown으로 바뀐다 (WP-12b AC23 BaseTabs)
+    await wrapper.find('[data-board="REVIEW"]').trigger('mousedown', { button: 0 })
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({ boardType: 'REVIEW', keyword: 'jwt' })
@@ -97,7 +98,7 @@ describe('PostListView (F-17 AC13·AC14)', () => {
 
     postsApi.fetchPosts.mockRejectedValue(apiError(500, { message: '서버 오류입니다.' }))
     const failed = await mountList('/community')
-    expect(failed.wrapper.find('[role="alert"]').text()).toBe('서버 오류입니다.')
+    expect(failed.wrapper.find('[role="alert"] p').text()).toBe('서버 오류입니다.')
   })
 
   it('AC14 검색어는 Enter나 검색 버튼을 눌러야 1페이지부터 조회하고 50자까지만 입력된다', async () => {
@@ -198,5 +199,48 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     expect(postsApi.fetchPosts.mock.calls[1][1].signal.aborted).toBe(false)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('자유 글')
+  })
+
+  it('WP-12b AC22 목록이 실패하면 빨간 글자 한 줄과 "다시 시도"가 나오고, 누르면 같은 조건으로 다시 불러 목록을 보인다', async () => {
+    postsApi.fetchPosts
+      .mockRejectedValueOnce(apiError(500, { message: '서버 오류입니다.' }))
+      .mockResolvedValueOnce(page([post({ id: 5, title: '다시 불러온 글' })]))
+    const { wrapper } = await mountList('/community?boardType=FREE&keyword=jwt&page=2')
+
+    const alert = wrapper.find('[role="alert"]')
+    expect(alert.find('p').classes()).toContain('text-danger')
+    const retry = alert.findAll('button').find((b) => b.text() === '다시 시도')
+    await retry.trigger('click')
+    await flushPromises()
+
+    expect(postsApi.fetchPosts).toHaveBeenCalledTimes(2)
+    expect(postsApi.fetchPosts.mock.calls[1][0]).toEqual(postsApi.fetchPosts.mock.calls[0][0])
+    expect(postsApi.fetchPosts.mock.calls[1][0]).toMatchObject({
+      boardType: 'FREE',
+      keyword: 'jwt',
+      page: 2,
+    })
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('다시 불러온 글')
+  })
+
+  it('WP-12b AC23 →로 다음 게시판으로 옮기면 ?boardType=이 바뀌어 목록을 다시 부르고, 글 목록이 탭 패널 안에 있다', async () => {
+    postsApi.fetchPosts.mockResolvedValue(page([post()]))
+    const { wrapper, router } = await mountList('/community?keyword=jwt', {
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const all = wrapper.find('[data-board="ALL"]')
+    const panel = wrapper.find(`#${CSS.escape(all.attributes('aria-controls'))}`)
+    expect(panel.find('[data-post-id]').exists()).toBe(true)
+
+    all.element.focus()
+    await all.trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ boardType: 'QNA', keyword: 'jwt' })
+    expect(lastCall()).toEqual({ boardType: 'QNA', keyword: 'jwt', page: 1, size: 20 })
+    wrapper.unmount()
   })
 })

@@ -15,6 +15,7 @@ vi.mock('@/api/teams', async (importOriginal) => {
     regenerateInviteCode: vi.fn(),
     leaveTeam: vi.fn(),
     removeTeamMember: vi.fn(),
+    transferOwner: vi.fn(),
     fetchTeamAnalyses: vi.fn(),
     shareTeamAnalysis: vi.fn(),
     unshareTeamAnalysis: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('@/api/teams', async (importOriginal) => {
     fetchTeamProjects: vi.fn(),
     createTeamProject: vi.fn(),
     deleteTeamProject: vi.fn(),
+    updateShareLevel: vi.fn(),
   }
 })
 
@@ -110,7 +112,7 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
     expect(rows[1].find('[data-role="joined"]').text()).toBe('2026-11-25')
   })
 
-  it('AC14 팀장에게만 초대 코드 상자, 수정, 팀 삭제, 팀원 행의 내보내기가 보인다', async () => {
+  it('AC14 팀장에게만 초대 코드 상자, 수정, 팀 삭제, 팀원 행의 내보내기·팀장 넘기기가 보인다 (WP-3 AC16 팀장도 떠나기)', async () => {
     teamsApi.fetchTeam.mockResolvedValue(team())
 
     const { wrapper } = await mountDetail()
@@ -122,16 +124,18 @@ describe('TeamDetailView SC-23 (F-20a AC14)', () => {
     const rows = wrapper.findAll('[data-team-member]')
     expect(rows[0].find('[data-action="remove-member"]').exists()).toBe(false)
     expect(rows[1].find('[data-action="remove-member"]').exists()).toBe(true)
-    expect(button(wrapper, 'leave').exists()).toBe(false)
+    expect(rows[0].find('[data-action="transfer-owner"]').exists()).toBe(false)
+    expect(rows[1].find('[data-action="transfer-owner"]').text()).toBe('팀장 넘기기')
+    expect(button(wrapper, 'leave').text()).toBe('팀 떠나기')
   })
 
-  it('AC14 팀원에게는 팀 탈퇴만 보인다', async () => {
+  it('AC14 팀원에게는 팀 떠나기만 보인다', async () => {
     teamsApi.fetchTeam.mockResolvedValue(team(asMember))
 
     const { wrapper } = await mountDetail()
 
     expect(wrapper.find('[data-role="invite-code"]').exists()).toBe(false)
-    for (const action of ['regenerate', 'edit', 'delete-team', 'remove-member']) {
+    for (const action of ['regenerate', 'edit', 'delete-team', 'remove-member', 'transfer-owner']) {
       expect(button(wrapper, action).exists()).toBe(false)
     }
     expect(button(wrapper, 'leave').exists()).toBe(true)
@@ -696,5 +700,182 @@ describe('TeamDetailView SC-23 팀 목표 (F-20c AC11)', () => {
     teamsApi.fetchTeam.mockResolvedValue(team(asMember))
     const member = await mountDetail()
     expect(member.wrapper.find('[data-action="delete-challenge"]').exists()).toBe(false)
+  })
+})
+
+describe('TeamDetailView 내 공개 범위 (WP-1 AC14)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamAnalyses.mockResolvedValue([])
+    teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
+  })
+
+  const radios = (wrapper) => wrapper.findAll('[data-section="share-level"] input[type="radio"]')
+
+  it('AC14 라디오 3개(자세히·합계만·숨김)가 각 뜻을 한 줄로 보이고 지금 값이 골라져 있다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
+    const { wrapper } = await mountDetail()
+
+    const options = wrapper.findAll('[data-share-level]')
+    expect(options.map((o) => o.attributes('data-share-level'))).toEqual([
+      'DETAIL',
+      'SUMMARY',
+      'HIDDEN',
+    ])
+    expect(options[0].text()).toContain('자세히')
+    expect(options[0].find('[data-role="desc"]').text()).not.toBe('')
+    expect(options[1].text()).toContain('합계만')
+    expect(options[1].find('[data-role="desc"]').text()).toContain('내 점수는 안 보여요')
+    expect(options[2].text()).toContain('숨김')
+    expect(options[2].find('[data-role="desc"]').text()).toContain('합계에서도 빠져요')
+    expect(radios(wrapper).map((r) => r.element.checked)).toEqual([false, true, false])
+  })
+
+  it('AC14 다른 값을 고르면 PUT하고 저장 결과를 알린다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
+    teamsApi.updateShareLevel.mockResolvedValue({ shareLevel: 'DETAIL' })
+    const { wrapper } = await mountDetail()
+
+    await radios(wrapper)[0].setValue(true)
+    await flushPromises()
+
+    expect(teamsApi.updateShareLevel).toHaveBeenCalledWith(12, 'DETAIL')
+    expect(wrapper.find('[data-role="share-level-status"]').text()).toBe(
+      "내 공개 범위를 '자세히'로 저장했어요.",
+    )
+    expect(radios(wrapper)[0].element.checked).toBe(true)
+  })
+
+  it('AC14 저장이 실패하면 이전 값으로 되돌리고 서버 메시지를 보여 준다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ ...asMember, myShareLevel: 'SUMMARY' }))
+    teamsApi.updateShareLevel.mockRejectedValue(
+      apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없습니다.' }),
+    )
+    const { wrapper } = await mountDetail()
+
+    await radios(wrapper)[2].setValue(true)
+    await flushPromises()
+
+    expect(radios(wrapper).map((r) => r.element.checked)).toEqual([false, true, false])
+    expect(wrapper.find('[data-error="share-level"]').text()).toBe('팀을 찾을 수 없습니다.')
+  })
+})
+
+describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3 AC16·AC26)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamAnalyses.mockResolvedValue([])
+    teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('AC16 팀장 넘기기는 "○○님이 팀장이 됩니다" 확인 뒤 API를 부르고 화면을 다시 읽는다', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    teamsApi.fetchTeam.mockResolvedValueOnce(team({ nextOwnerId: 7 }))
+    teamsApi.fetchTeam.mockResolvedValueOnce(
+      team({
+        myRole: 'MEMBER',
+        inviteCode: null,
+        members: [
+          { ...OWNER, role: 'MEMBER' },
+          { ...MEMBER, role: 'OWNER' },
+        ],
+      }),
+    )
+    teamsApi.transferOwner.mockResolvedValue(undefined)
+    const { wrapper } = await mountDetail()
+
+    await wrapper
+      .findAll('[data-team-member]')[1]
+      .find('[data-action="transfer-owner"]')
+      .trigger('click')
+    await flushPromises()
+
+    expect(window.confirm).toHaveBeenCalledWith(
+      'learner님이 팀장이 됩니다. 나는 팀원으로 남습니다.',
+    )
+    expect(teamsApi.transferOwner).toHaveBeenCalledWith(12, 7)
+    expect(teamsApi.fetchTeam).toHaveBeenCalledTimes(2)
+    expect(button(wrapper, 'delete-team').exists()).toBe(false)
+    expect(wrapper.findAll('[data-team-member]')[1].find('[data-role="owner"]').exists()).toBe(true)
+  })
+
+  it('AC16 확인을 취소하면 넘기지 않는다', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    teamsApi.fetchTeam.mockResolvedValue(team({ nextOwnerId: 7 }))
+    const { wrapper } = await mountDetail()
+
+    await button(wrapper, 'transfer-owner').trigger('click')
+    await flushPromises()
+    expect(teamsApi.transferOwner).not.toHaveBeenCalled()
+  })
+
+  it('AC16 팀원이 있는 팀장이 떠나면 다음 팀장 이름을 확인하고 내 팀 목록으로 간다', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    teamsApi.fetchTeam.mockResolvedValue(team({ nextOwnerId: 7 }))
+    teamsApi.leaveTeam.mockResolvedValue(undefined)
+    const { wrapper, router } = await mountDetail()
+
+    await button(wrapper, 'leave').trigger('click')
+    await flushPromises()
+
+    expect(window.confirm).toHaveBeenCalledWith('팀을 떠나면 learner님이 팀장이 됩니다.')
+    expect(teamsApi.leaveTeam).toHaveBeenCalledWith(12)
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/teams'), {
+      timeout: 2000,
+    })
+  })
+
+  it('AC16 혼자인 팀장이 떠나면 "팀이 삭제됩니다"를 확인한다', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    teamsApi.fetchTeam.mockResolvedValue(
+      team({ memberCount: 1, members: [OWNER], nextOwnerId: null }),
+    )
+    const { wrapper } = await mountDetail()
+
+    await button(wrapper, 'leave').trigger('click')
+    await flushPromises()
+
+    expect(window.confirm).toHaveBeenCalledWith('팀원이 없어 팀을 떠나면 팀이 삭제됩니다.')
+    expect(teamsApi.leaveTeam).not.toHaveBeenCalled()
+  })
+
+  it('AC26 초대 코드 상자에 만료 날짜를 보이고, 지났으면 "만료됨"을 보인다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team({ inviteCodeExpiresAt: '2999-12-31T23:59:00+09:00' }))
+    const valid = await mountDetail()
+    expect(valid.wrapper.find('[data-role="invite-expires"]').text()).toBe(
+      '2999-12-31 23:59까지 쓸 수 있습니다.',
+    )
+    expect(valid.wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
+
+    teamsApi.fetchTeam.mockResolvedValue(team({ inviteCodeExpiresAt: '2026-11-01T10:00:00+09:00' }))
+    const expired = await mountDetail()
+    expect(expired.wrapper.find('[data-role="invite-expired"]').text()).toBe('만료됨')
+    expect(expired.wrapper.find('[data-role="invite-expires"]').text()).toContain(
+      '재발급하면 새 코드가 7일 동안 유효합니다',
+    )
+  })
+
+  it('AC26 재발급하면 새 만료 날짜로 바뀌고 "만료됨"이 사라진다', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    teamsApi.fetchTeam.mockResolvedValue(team({ inviteCodeExpiresAt: '2026-11-01T10:00:00+09:00' }))
+    teamsApi.regenerateInviteCode.mockResolvedValue({
+      inviteCode: 'P4ZR8NWE',
+      inviteCodeExpiresAt: '2999-01-08T10:00:00+09:00',
+    })
+    const { wrapper } = await mountDetail()
+
+    await button(wrapper, 'regenerate').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="invite-expires"]').text()).toBe(
+      '2999-01-08 10:00까지 쓸 수 있습니다.',
+    )
   })
 })

@@ -1,5 +1,6 @@
 <script setup>
 // SC-22 내 팀 (F-20a AC12·AC13). 내 팀 카드 목록, 팀 만들기, 초대 코드로 가입.
+// 가입 입력란 아래에 팀에 보이는 것과 기본 공개 수준을 알린다 (WP-1 AC14).
 // `/teams?code=XXXX`로 들어오면 코드 입력란만 미리 채운다 (자동 가입하지 않는다).
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -11,6 +12,9 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import FormField from '@/components/common/FormField.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamForm from '@/components/team/TeamForm.vue'
+
+const JOIN_SHARE_HINT =
+  "팀에 보이는 것: 닉네임·학습 수준·담당 폴더. 퀴즈 결과는 기본 '합계만'(팀 합계에만 들어가고 내 점수는 안 보여요). 팀 상세에서 바꿀 수 있어요"
 
 const route = useRoute()
 const router = useRouter()
@@ -153,12 +157,16 @@ async function onJoin() {
               autocomplete="off"
               autocapitalize="characters"
               placeholder="예: K7M2QX9P"
-              :aria-describedby="describedBy"
+              :aria-describedby="[describedBy, 'join-share-hint'].filter(Boolean).join(' ')"
               :aria-invalid="invalid"
               class="w-full rounded-sm border border-border bg-surface px-3 py-2 tracking-widest text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary"
               @input="onCodeInput"
             />
           </FormField>
+          <!-- 가입 전에 팀에 무엇이 보이는지 알린다 (WP-1 AC14). 오류가 나도 남도록 FormField hint가 아니라 따로 둔다 -->
+          <p id="join-share-hint" class="m-0 text-sm text-text-muted" data-role="share-hint">
+            {{ JOIN_SHARE_HINT }}
+          </p>
           <p v-if="joinError" class="text-danger" role="alert" data-error="form">
             {{ joinError }}
           </p>

@@ -6,9 +6,12 @@ import com.vibenote.team.dto.InviteCodeResponse;
 import com.vibenote.team.dto.JoinTeamRequest;
 import com.vibenote.team.dto.JoinTeamResponse;
 import com.vibenote.team.dto.MyTeamResponse;
+import com.vibenote.team.dto.ShareLevelRequest;
+import com.vibenote.team.dto.ShareLevelResponse;
 import com.vibenote.team.dto.TeamCreatedResponse;
 import com.vibenote.team.dto.TeamDetailResponse;
 import com.vibenote.team.dto.TeamRequest;
+import com.vibenote.team.dto.TransferOwnerRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -170,11 +173,12 @@ public class TeamController {
 
     @Operation(
             summary = "초대 코드로 가입",
-            description = "코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 팀당 10명, 1인당 5개 팀까지다.")
+            description =
+                    "코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 팀당 10명, 1인당 5개 팀까지다. 코드는 만들거나 다시 만든 뒤 7일 동안 쓴다.")
     @ApiResponse(responseCode = "200", description = "가입 성공")
     @ApiResponse(
             responseCode = "400",
-            description = "코드 없음·공백뿐 (COMMON_400, details.inviteCode)",
+            description = "코드 없음·공백뿐 (COMMON_400, details.inviteCode), 만료된 코드 (TEAM_017)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -194,12 +198,38 @@ public class TeamController {
         return teamService.join(user.id(), request.inviteCode());
     }
 
-    @Operation(summary = "팀 탈퇴 (팀원)", description = "내 멤버 행을 지운다. 팀장은 탈퇴할 수 없고 팀을 삭제해야 한다.")
-    @ApiResponse(responseCode = "204", description = "탈퇴 성공", content = @Content)
+    @Operation(
+            summary = "내 팀 공개 수준 바꾸기",
+            description =
+                    "팀원에게 보이는 내 퀴즈 결과 수준을 고른다 (WP-1 T1). DETAIL은 내 점수가 보이고, SUMMARY(기본)는 팀 합계에만"
+                            + " 들어가고, HIDDEN은 합계에서도 빠진다. 닉네임·학습 수준·담당 폴더는 늘 보인다.")
+    @ApiResponse(responseCode = "200", description = "바뀜")
     @ApiResponse(
             responseCode = "400",
-            description = "팀장 (TEAM_004)",
+            description = "shareLevel 없음·목록 밖 값 (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = NOT_FOUND,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PutMapping("/api/teams/{id}/members/me/share-level")
+    public ShareLevelResponse updateMyShareLevel(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody ShareLevelRequest request) {
+        return teamService.updateShareLevel(id, user.id(), request.shareLevel());
+    }
+
+    @Operation(
+            summary = "팀 떠나기",
+            description =
+                    "내 멤버 행을 지운다. 팀장이면 가장 먼저 가입한 팀원(같으면 회원 ID 작은 쪽, 팀 상세 nextOwnerId)이 팀장이 되고, 혼자면"
+                            + " 팀을 지운다 (WP-3 AC13).")
+    @ApiResponse(responseCode = "204", description = "떠남", content = @Content)
     @ApiResponse(
             responseCode = "401",
             description = UNAUTHORIZED,
@@ -220,7 +250,7 @@ public class TeamController {
     @ApiResponse(responseCode = "204", description = "내보내기 성공", content = @Content)
     @ApiResponse(
             responseCode = "400",
-            description = "자기 자신 (TEAM_004)",
+            description = "자기 자신 (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -241,5 +271,32 @@ public class TeamController {
             @Parameter(description = "내보낼 회원 ID", example = "7") @PathVariable long userId,
             @AuthenticationPrincipal AuthUser user) {
         teamService.removeMember(id, user.id(), userId);
+    }
+
+    @Operation(summary = "팀장 넘기기 (팀장)", description = "고른 팀원이 팀장이 되고 나는 팀원이 된다 (WP-3 AC12).")
+    @ApiResponse(responseCode = "204", description = "넘김", content = @Content)
+    @ApiResponse(
+            responseCode = "400",
+            description = "자기 자신·userId 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = FORBIDDEN,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = NOT_FOUND + ", 대상이 그 팀 멤버가 아님 (TEAM_005)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PutMapping("/api/teams/{id}/owner")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void transferOwner(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody TransferOwnerRequest request) {
+        teamService.transferOwner(id, user.id(), request.userId());
     }
 }

@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.analysis.explain.FileExplainExecutorConfig;
+import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpHeaders;
@@ -29,9 +30,10 @@ class FileExplainQueueFullTest extends AnalysisTestSupport {
         long userId = createUser("f28bqfull", "JUNIOR");
         long id = insertAnalysis(userId, "DONE", null, false, "todo-app");
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content) VALUES"
-                        + " (?, 'src/A.java', 'other', FALSE, 'class A {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, selected, content_hash)"
+                        + " VALUES (?, 'src/A.java', 'other', FALSE, SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         long fileId =
                 jdbc.queryForObject(
                         "SELECT MAX(id) FROM analysis_files WHERE analysis_id = ?", Long.class, id);

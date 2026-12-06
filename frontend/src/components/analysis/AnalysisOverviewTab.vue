@@ -1,26 +1,57 @@
 <script setup>
 // SC-07 "개요" 탭 (F-06 AC13): 요약, 기술 스택, 레이어별 역할, 읽는 순서, API 목록.
-// 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다.
+// 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다 (보던 수준 ?level=은 남긴다).
+// 다른 수준을 보고 있으면 요약·레이어 역할·읽는 순서를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게, 빠졌으면 안내를 보인다 (WP-6 AC13·AC14).
+// 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
+// 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
+  /** 수준 전환 store에서 이 분석의 글을 찾을 때 쓴다 (없으면 늘 원래 글) */
+  analysisId: { type: Number, default: null },
 })
 
-const layers = computed(() => sortByLayer(props.overview?.layers ?? []))
-const readingOrder = computed(() => props.overview?.readingOrder ?? [])
+const route = useRoute()
+const levelStore = useAnalysisExplanationsStore()
+const levelView = computed(() => levelStore.overviewView(props.analysisId))
+const leveled = computed(() => (levelView.value.state === 'level' ? levelView.value.item : null))
+const dimmed = computed(() => levelView.value.state === 'pending')
+
+const summary = computed(() => leveled.value?.summary?.text ?? props.overview?.summary)
+const layers = computed(() =>
+  sortByLayer(
+    leveled.value?.layers?.length ? leveled.value.layers : (props.overview?.layers ?? []),
+  ),
+)
+const readingOrder = computed(() =>
+  leveled.value?.readingOrder?.length
+    ? leveled.value.readingOrder
+    : (props.overview?.readingOrder ?? []),
+)
 const apis = computed(() => props.overview?.apis ?? [])
+// 그 수준 개요가 있으면 그 비유(입문만 있음), 원래 수준이면 원래 개요의 비유. 만드는 중·빠짐이면 보이지 않는다
+const metaphor = computed(() => {
+  if (levelView.value.state === 'level') return leveled.value?.metaphor ?? null
+  if (levelView.value.state === 'original') return props.overview?.metaphor ?? null
+  return null
+})
+const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 // 표 칸 공통 모양 (예전 th·td 규칙)
 const CELL = 'border-b border-border p-2 text-left align-top'
 
 function fileLink(fileId) {
-  return { query: { tab: 'files', file: String(fileId) } }
+  const level = typeof route.query.level === 'string' ? { level: route.query.level } : {}
+  return { query: { ...level, tab: 'files', file: String(fileId) } }
 }
 </script>
 
@@ -30,9 +61,32 @@ function fileLink(fileId) {
   </div>
 
   <div v-else class="flex flex-col gap-6">
-    <section data-section="summary">
+    <LevelMissingNote v-if="levelView.state === 'missing'" />
+    <p v-if="dimmed" class="sr-only" data-state="level-pending">
+      이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+    </p>
+    <section data-section="summary" :class="{ 'opacity-60': dimmed }">
       <h2 class="mb-2 text-base">프로젝트 요약</h2>
-      <p class="whitespace-pre-line">{{ overview.summary }}</p>
+      <ExplanationParagraph
+        :analysis-id="analysisId"
+        target-type="OVERVIEW"
+        :target-id="analysisId"
+        field="summary"
+        :fallback="summary ?? ''"
+        :active="paragraphActive"
+      />
+      <blockquote
+        v-if="metaphor"
+        class="mt-3 border-l-4 border-primary bg-bg py-2 ps-4 pe-3"
+        data-section="metaphor"
+      >
+        <p class="font-semibold">이 프로젝트의 비유: {{ metaphor.theme }}</p>
+        <ul class="mt-1 flex list-none flex-col gap-1 ps-0 text-sm">
+          <li v-for="(m, i) in metaphor.mappings" :key="`${i}-${m.layer}`">
+            <span class="font-semibold">{{ layerLabel(m.layer) }}</span> → {{ m.role }}
+          </li>
+        </ul>
+      </blockquote>
     </section>
 
     <section v-if="overview.techStack?.length" data-section="tech-stack">
@@ -44,7 +98,7 @@ function fileLink(fileId) {
       </ul>
     </section>
 
-    <section v-if="layers.length" data-section="layers">
+    <section v-if="layers.length" data-section="layers" :class="{ 'opacity-60': dimmed }">
       <h2 class="mb-2 text-base">레이어별 역할</h2>
       <ul class="flex list-none flex-col gap-2 ps-0">
         <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
@@ -59,13 +113,21 @@ function fileLink(fileId) {
       </ul>
     </section>
 
-    <section v-if="readingOrder.length" data-section="reading-order">
+    <section
+      v-if="readingOrder.length"
+      data-section="reading-order"
+      :class="{ 'opacity-60': dimmed }"
+    >
       <h2 class="mb-2 text-base">이 순서로 읽어 보세요</h2>
       <ol class="flex flex-col gap-2 ps-[1.4em]">
-        <li v-for="item in readingOrder" :key="item.fileId">
-          <RouterLink :to="fileLink(item.fileId)" class="font-mono text-sm wrap-anywhere"
+        <li v-for="item in readingOrder" :key="item.fileId ?? item.path">
+          <RouterLink
+            v-if="item.fileId != null"
+            :to="fileLink(item.fileId)"
+            class="font-mono text-sm wrap-anywhere"
             ><FilePath :path="item.path"
           /></RouterLink>
+          <FilePath v-else class="font-mono text-sm wrap-anywhere" :path="item.path" />
           <p class="text-sm text-text-muted">{{ item.reason }}</p>
         </li>
       </ol>

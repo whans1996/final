@@ -5,6 +5,8 @@
 // 분석·파일을 바꾸면 이전 요청을 취소하고 늦은 응답은 버린다 (V-4, #250).
 // 팀 프로젝트의 "내 분석에서 보기"(T-1a AC15)로 들어오면 focusLayer 묶음으로 스크롤하고 묶음 제목을 강조한다.
 // 선별 파일 아래에 접힌 "분석에서 고르지 않은 파일" 목록(F-28b AC11)을 두고, 설명이 없는 파일은 주인에게 "AI 설명 받기"를 보인다(AC12·AC13).
+// 다른 수준을 보고 있으면 선택 파일의 역할·요약·왜·흔한 오해를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게,
+// 그 수준에 빠졌으면 "이 수준 설명이 없어요"를 보인다 (WP-6 AC13·AC14). 코드는 수준과 무관하다.
 import { computed, nextTick, ref, watch } from 'vue'
 import { fetchAnalysisFile, fetchAnalysisFiles } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -15,6 +17,10 @@ import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import FileExplainRequest from '@/components/analysis/FileExplainRequest.vue'
 import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
+import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import JobBadge from '@/components/job/JobBadge.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -26,6 +32,8 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
   /** 선별 밖 파일 수. null(F-26a 이전 분석)이거나 0이면 목록 영역을 숨긴다 (F-28b AC11) */
   unselectedCount: { type: Number, default: null },
+  /** 내 직무와 이어지는 파일 id (WP-8 AC24 job-focus). 해당 행에 "내 직무" 배지 */
+  jobFileIds: { type: Array, default: () => [] },
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
@@ -41,6 +49,29 @@ const fileError = ref('')
 const fileNotFound = ref(false)
 
 const groups = computed(() => groupByLayer(files.value))
+
+const levelStore = useAnalysisExplanationsStore()
+// 설명이 없는 파일(원래 수준에도 없음)은 수준과 무관하게 원래 안내·설명 요청을 보인다
+const levelView = computed(() =>
+  file.value?.summary
+    ? levelStore.fileView(props.analysisId, file.value.id)
+    : { state: 'original', item: null },
+)
+const shown = computed(() => {
+  const f = file.value
+  const v = levelView.value
+  if (!f || v.state !== 'level') return f
+  return {
+    ...f,
+    role: v.item.role ?? f.role,
+    summary: v.item.summary?.text ?? f.summary,
+    whyThisWay: v.item.whyThisWay?.text ?? null,
+    commonMisconception: v.item.commonMisconception?.text ?? null,
+  }
+})
+const dimmed = computed(() => levelView.value.state === 'pending')
+// 고치기·틀렸어요는 원래 글이나 그 수준 글이 보일 때만 (WP-6 AC20·AC24)
+const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
 const unselectedList = ref(null)
 
@@ -61,6 +92,8 @@ function onExplained(updated) {
     }
   }
   unselectedList.value?.updateItem(updated)
+  // 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+  if (updated.explainStatus === 'DONE') levelStore.refreshOriginal(props.analysisId)
   emit('explained', updated)
 }
 
@@ -177,7 +210,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             class="mb-1 text-sm"
             :class="
               group.layer === focusLayer
-                ? 'rounded-sm bg-highlight px-1 font-semibold text-text'
+                ? 'rounded-sm bg-highlight px-1 font-semibold text-on-highlight'
                 : 'text-text-muted'
             "
           >
@@ -199,6 +232,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
               >
                 <FilePath class="text-sm wrap-anywhere" :path="item.path" />
                 <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
+                <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
               </button>
             </li>
           </ul>
@@ -224,6 +258,10 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         목록에서 파일을 고르면 설명과 코드를 보여 줍니다.
       </p>
       <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
+      <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
+      <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">
+        공개 범위 밖 파일이에요
+      </p>
       <p v-else-if="fileNotFound" class="text-danger">파일을 찾을 수 없습니다.</p>
       <div v-else-if="fileError" class="flex flex-col items-start gap-2">
         <p class="text-danger" role="alert">{{ fileError }}</p>
@@ -239,9 +277,24 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             {{ layerLabel(file.layer) }}
           </span>
           <h3 class="text-base"><FilePath class="wrap-anywhere" :path="file.path" /></h3>
-          <p v-if="file.role" class="text-sm text-text-muted">{{ file.role }}</p>
+          <p v-if="shown.role" class="text-sm text-text-muted" :class="{ 'opacity-60': dimmed }">
+            {{ shown.role }}
+          </p>
         </header>
-        <p v-if="file.summary" class="whitespace-pre-line">{{ file.summary }}</p>
+        <LevelMissingNote v-if="levelView.state === 'missing'" />
+        <p v-if="dimmed" class="sr-only" data-state="level-pending">
+          이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
+        </p>
+        <ExplanationParagraph
+          v-if="shown.summary"
+          :analysis-id="analysisId"
+          target-type="FILE"
+          :target-id="file.id"
+          field="summary"
+          :fallback="shown.summary"
+          :active="paragraphActive"
+          :text-class="{ 'opacity-60': dimmed }"
+        />
         <template v-else>
           <p class="text-text-muted" data-state="no-summary">
             {{
@@ -258,17 +311,37 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             @explained="onExplained"
           />
         </template>
-        <section v-if="file.whyThisWay" class="flex flex-col gap-1" data-section="why-this-way">
+        <section
+          v-if="shown.whyThisWay"
+          class="flex flex-col gap-1"
+          :class="{ 'opacity-60': dimmed }"
+          data-section="why-this-way"
+        >
           <h4 class="text-sm font-semibold text-text-muted">왜 이렇게 썼나요</h4>
-          <p class="whitespace-pre-line">{{ file.whyThisWay }}</p>
+          <ExplanationParagraph
+            :analysis-id="analysisId"
+            target-type="FILE"
+            :target-id="file.id"
+            field="whyThisWay"
+            :fallback="shown.whyThisWay"
+            :active="paragraphActive"
+          />
         </section>
         <section
-          v-if="file.commonMisconception"
+          v-if="shown.commonMisconception"
           class="flex flex-col gap-1"
+          :class="{ 'opacity-60': dimmed }"
           data-section="common-misconception"
         >
           <h4 class="text-sm font-semibold text-text-muted">흔한 오해</h4>
-          <p class="whitespace-pre-line">{{ file.commonMisconception }}</p>
+          <ExplanationParagraph
+            :analysis-id="analysisId"
+            target-type="FILE"
+            :target-id="file.id"
+            field="commonMisconception"
+            :fallback="shown.commonMisconception"
+            :active="paragraphActive"
+          />
         </section>
         <CodeViewer
           :content="file.content ?? ''"

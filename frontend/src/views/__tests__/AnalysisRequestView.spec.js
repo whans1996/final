@@ -79,8 +79,13 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     const { wrapper } = await mountRequest('SENIOR')
 
     expect(wrapper.find('input[name="level"][value="SENIOR"]').element.checked).toBe(true)
-    expect(wrapper.text()).toContain('SSAFY GMS(교육용 AI 게이트웨이)를 거쳐 외부 AI 모델로 전송')
-    expect(wrapper.text()).toContain('서버의 로컬 AI로 간이 분석')
+    // WP-3 AC10: 내부 이름 없이 "교육용 AI 게이트웨이 → 외부 AI 모델(OpenAI)"로 알리고 /terms로 잇는다
+    expect(wrapper.text()).toContain(
+      '선정한 주요 파일이 교육용 AI 게이트웨이를 거쳐 외부 AI 모델(OpenAI)로',
+    )
+    expect(wrapper.text()).not.toContain('SSAFY GMS')
+    expect(wrapper.find('[data-role="terms-link"]').attributes('href')).toBe('/terms')
+    expect(wrapper.text()).toContain('서버에 로컬 AI가 있으면 그것으로 간이 분석')
     expect(wrapper.text()).not.toContain('Gemini')
     expect(wrapper.text()).toContain('하루 5회')
     // F-26a부터 코드 파일 수로 실패하지 않는다 (#155)
@@ -565,7 +570,7 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
   it('AC11 남은 분석 횟수를 제출 버튼 근처에 보인다', async () => {
     const { wrapper } = await mountRequest()
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-      '오늘 남은 분석 2/5회 · 자정에 다시 채워져요',
+      '오늘 남은 분석 2/5회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
   })
 
@@ -618,7 +623,7 @@ describe('AnalysisRequestView 남은 분석 횟수 (F-28a AC11)', () => {
     await wrapper.find('input[name="consent"]').setValue(true)
 
     expect(wrapper.find('[data-remaining="ANALYSIS"]').text()).toBe(
-      '오늘 남은 분석 1/5회 · 자정에 다시 채워져요',
+      '오늘 남은 분석 1/5회 · 실패하거나 서버 오류면 차감하지 않아요',
     )
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
   })

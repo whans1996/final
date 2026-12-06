@@ -2,15 +2,19 @@
 // SC-07 "실행 흐름" 탭 (F-07 AC14~AC16). 개요 apis에서 남은 개수(3 − FAILED가 아닌 흐름)까지 골라 요청하고,
 // PENDING이 있으면 3초마다 목록을 다시 불러 모두 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // readonly(남의 공개 분석, F-19 AC14)면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다.
+// 내 분석이면 AI 사용량을 불러와 AI를 잠시 멈췄을 때 FAILED 다시 만들기를 끄고, 접수가 503 LLM_001이면 다시 불러온다 (WP-2b #383).
+// 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import { useAiUsageStore } from '@/stores/aiUsage'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_FLOWS = 3
@@ -24,6 +28,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select-file'])
+const aiUsage = useAiUsageStore()
 
 const flows = ref(null)
 const loadError = ref('')
@@ -40,18 +45,50 @@ const remaining = computed(
 )
 const hasPending = (list) => list.some((f) => f.status === 'PENDING')
 
+const levelStore = useAnalysisExplanationsStore()
+// 흐름 id → { flow: 보일 흐름, levelState } (원래·그 수준·만드는 중·빠짐)
+const shownFlows = computed(
+  () =>
+    new Map(
+      (flows.value ?? []).map((flow) => {
+        if (flow.status !== 'DONE') return [flow.id, { flow, levelState: 'original' }]
+        const view = levelStore.flowView(props.analysisId, flow.id)
+        if (view.state !== 'level') return [flow.id, { flow, levelState: view.state }]
+        const steps = (flow.steps ?? []).map((step, i) => {
+          const leveled = view.item.steps?.[i]
+          if (!leveled) return step
+          return {
+            ...step,
+            title: leveled.title ?? step.title,
+            description: leveled.description?.text ?? step.description,
+          }
+        })
+        const summary = view.item.summary?.text ?? flow.summary
+        return [flow.id, { flow: { ...flow, summary, steps }, levelState: 'level' }]
+      }),
+    ),
+)
+
 function isDisabled(api) {
   const k = key(api)
   if (flowByKey.value.has(k) || submitting.value) return true
   return !selected.value.includes(k) && selected.value.length >= remaining.value
 }
 
+function hasNewDone(before, after) {
+  const done = new Set(before.filter((f) => f.status === 'DONE').map((f) => f.id))
+  return after.some((f) => f.status === 'DONE' && !done.has(f.id))
+}
+
 async function poll(isCurrent) {
   try {
     const result = await fetchAnalysisFlows(props.analysisId)
     if (!isCurrent()) return false
+    const before = flows.value
     flows.value = result
     loadError.value = ''
+    // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+    if (before && hasNewDone(before, result)) levelStore.refreshOriginal(props.analysisId)
     return hasPending(result)
   } catch (error) {
     if (isCurrent()) loadError.value = errorMessage(error)
@@ -61,7 +98,11 @@ async function poll(isCurrent) {
 
 const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
 
-onMounted(() => polling.start())
+onMounted(() => {
+  polling.start()
+  // 남의 공개 분석(readonly)은 다시 만들기가 없으므로 내 사용량을 부르지 않는다
+  if (!props.readonly) aiUsage.load()
+})
 
 async function submit(endpoints) {
   lastRequest = endpoints
@@ -77,12 +118,25 @@ async function submit(endpoints) {
     if (hasPending(result)) polling.start({ delay: POLL_INTERVAL_MS })
   } catch (error) {
     requestError.value = errorMessage(error)
+    // 비상 스위치·하루 상한(WP-2b #383): 사용량을 다시 불러 다시 만들기를 끈다. 멈춤이 확인되면 다시 만들기 자리에
+    // 같은 안내가 보이므로 서버 문구를 비운다 (사용량을 못 불러오면 서버 문구를 그대로 둔다)
+    if (errorCode(error) === 'LLM_001') {
+      await aiUsage.refresh()
+      if (aiUsage.isPaused()) requestError.value = ''
+    }
     // 400(한도·apis에 없음)·409는 목록이 바뀌었을 수 있으므로 다시 불러 남은 개수를 맞춘다
     const status = error.response?.status
     if (status >= 400 && status < 500) polling.start()
   } finally {
     submitting.value = false
   }
+}
+
+// 멈춘 동안 FAILED 흐름을 다시 보내는 "다시 시도"는 끈다 (WP-2b, 카드의 다시 만들기와 같은 규칙)
+function retryBlocked() {
+  return (
+    aiUsage.isPaused() && lastRequest.some((e) => flowByKey.value.get(key(e))?.status === 'FAILED')
+  )
 }
 
 function requestSelected() {
@@ -169,7 +223,7 @@ function retryFlow(flow) {
             variant="secondary"
             size="sm"
             data-action="retry-request"
-            :disabled="submitting"
+            :disabled="submitting || retryBlocked()"
             @click="submit(lastRequest)"
           >
             다시 시도
@@ -182,9 +236,11 @@ function retryFlow(flow) {
         <AnalysisFlowCard
           v-for="flow in flows"
           :key="flow.id"
-          :flow="flow"
+          :flow="shownFlows.get(flow.id)?.flow ?? flow"
+          :level-state="shownFlows.get(flow.id)?.levelState ?? 'original'"
           :analysis-id="analysisId"
           :busy="submitting || remaining <= 0"
+          :paused="aiUsage.isPaused()"
           :readonly="readonly"
           @retry="retryFlow"
           @select-file="emit('select-file', $event)"

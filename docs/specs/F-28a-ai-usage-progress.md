@@ -57,6 +57,8 @@ ai-limits:
 
 `.env.example`에 `AI_LIMITS_EXEMPT_EMAILS=`(빈 값)를 더한다. 실제 시연 계정 이메일은 O-1 배포 때 `~/.vibenote/.env`에 넣는다.
 
+> 12-05 WP-2(`docs/specs/WP-2-deploy-base.md` AC16, R17)에서 바뀜: 이메일 면제(`ai-limits.exempt-emails`)를 지우고 회원 ID 면제 `ai-limits.exempt-user-ids`(`AI_LIMITS_EXEMPT_USER_IDS`)로 바꿨다. 옛 키는 prod 가드가 거부한다.
+
 ### 3.2 `GET /api/users/me/ai-usage`
 
 - 권한: 로그인 필요

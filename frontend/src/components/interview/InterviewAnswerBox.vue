@@ -34,7 +34,7 @@ const timedOut = ref(false)
 let pendingPolls = 0
 
 const aiUsage = useAiUsageStore()
-const exhausted = computed(() => aiUsage.isExhausted('INTERVIEW_FEEDBACK'))
+const exhausted = computed(() => aiUsage.isBlocked('INTERVIEW_FEEDBACK'))
 
 const inputId = `interview-answer-${props.question.id}`
 const remainingId = `ai-remaining-feedback-${props.question.id}`
@@ -55,7 +55,8 @@ const latest = useLatestRequest()
 
 // 요청이 받아들여졌거나(202) 한도에 걸렸으면(429) 남은 횟수를 다시 부른다
 function refreshUsage(error) {
-  if (!error || errorCode(error) === 'INTERVIEW_002') aiUsage.refresh()
+  if (!error || errorCode(error) === 'INTERVIEW_002' || errorCode(error) === 'LLM_001')
+    aiUsage.refresh()
 }
 
 // 같은 id의 답만 바꾼다. 조회 중에 부모가 목록을 바꿨으면(#323) 늦게 온 응답이 다른 답을 덮지 않는다

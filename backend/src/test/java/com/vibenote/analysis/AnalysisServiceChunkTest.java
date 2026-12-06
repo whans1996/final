@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.pipeline.SelectedFile;
+import com.vibenote.analysis.version.ContentHash;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -43,5 +44,20 @@ class AnalysisServiceChunkTest {
 
         assertThat(sizes(AnalysisService.chunks(files))).containsExactly(1, 1, 1);
         assertThat(AnalysisService.chunks(List.of())).isEmpty();
+    }
+
+    @Test
+    void WP2_AC28_원문은_해시_순으로_넣어_공유_원문의_잠금_순서를_맞춘다() {
+        List<SelectedFile> files =
+                IntStream.range(0, 20)
+                        .mapToObj(i -> new SelectedFile("F" + i + ".java", Layer.OTHER, "c" + i))
+                        .toList();
+
+        List<String> hashes =
+                AnalysisService.byContentHash(files).stream()
+                        .map(f -> ContentHash.sha256Hex(f.content()))
+                        .toList();
+
+        assertThat(hashes).hasSize(20).isSorted();
     }
 }

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.vibenote.user.UserMapper">
 
-    <sql id="columns">id, email, password_hash, nickname, bio, level, role, status, created_at</sql>
+    <sql id="columns">id, email, password_hash, nickname, bio, level, desired_job, role, status, created_at</sql>
 
     <!-- collation utf8mb4_0900_ai_ci라 대소문자를 구분하지 않는다 (UNIQUE 키와 같은 기준) -->
     <select id="existsByEmail" resultType="boolean">
@@ -18,8 +18,10 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (email, password_hash, nickname, level, role, status)
-        VALUES (#{email}, #{passwordHash}, #{nickname}, #{level}, #{role}, #{status})
+        INSERT INTO users (email, password_hash, nickname, level, role, status,
+                           signup_invite_id, terms_version, terms_agreed_at)
+        VALUES (#{email}, #{passwordHash}, #{nickname}, #{level}, #{role}, #{status},
+                #{signupInviteId}, #{termsVersion}, #{termsAgreedAt})
     </insert>
 
     <select id="findByEmail" resultType="com.vibenote.user.domain.User">
@@ -45,6 +47,7 @@
             <if test="nickname != null">nickname = #{nickname},</if>
             <if test="bio != null">bio = NULLIF(#{bio}, ''),</if>
             <if test="level != null">level = #{level},</if>
+            <if test="desiredJob != null">desired_job = NULLIF(#{desiredJob}, ''),</if>
         </set>
         WHERE id = #{id} AND status = 'ACTIVE'
     </update>
@@ -60,6 +63,7 @@
             email = CONCAT('withdrawn:', id),
             nickname = CONCAT('#탈퇴', id),
             bio = NULL,
+            desired_job = NULL,
             password_hash = '!WITHDRAWN'
         WHERE id = #{id} AND status = 'ACTIVE'
     </update>
@@ -67,5 +71,17 @@
     <!-- 로컬 관리자 계정 승격 (F-00b AC6). 탈퇴 회원은 email이 마스킹되어 맞지 않지만 status로도 거른다 -->
     <update id="promoteToAdmin">
         UPDATE users SET role = 'ADMIN' WHERE email = #{email} AND status = 'ACTIVE'
+    </update>
+
+    <!-- 비밀번호 변경 (WP-3 AC17) -->
+    <update id="updatePasswordHash">
+        UPDATE users SET password_hash = #{passwordHash} WHERE id = #{id} AND status = 'ACTIVE'
+    </update>
+
+    <!-- 배포 서버 데모 회원 비밀번호 재설정 (WP-2 AC13). 탈퇴 회원은 바꾸지 않는다 -->
+    <update id="resetPasswordHash">
+        UPDATE users SET password_hash = #{passwordHash}
+        WHERE status = 'ACTIVE' AND email IN
+        <foreach collection="emails" item="email" open="(" separator="," close=")">#{email}</foreach>
     </update>
 </mapper>

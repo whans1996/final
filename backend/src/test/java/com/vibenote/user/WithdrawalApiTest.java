@@ -16,6 +16,7 @@ import com.vibenote.analysis.concept.ExtractedConcept;
 import com.vibenote.analysis.pipeline.Layer;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.auth.RefreshTokenMapper;
+import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import jakarta.servlet.http.Cookie;
 import java.util.List;
@@ -126,9 +127,10 @@ class WithdrawalApiTest extends UserTestSupport {
                 status);
         long id = count("SELECT MAX(id) FROM analyses WHERE user_id = ?", userId);
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content) VALUES (?,"
-                        + " 'A.java', 'controller', 'class A {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash) VALUES (?,"
+                        + " 'A.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
         jdbc.update(
                 "INSERT INTO analysis_concepts (analysis_id, concept_id, file_id) VALUES (?,"
                         + " (SELECT MIN(id) FROM concepts), (SELECT MAX(id) FROM analysis_files))",
@@ -309,7 +311,10 @@ class WithdrawalApiTest extends UserTestSupport {
                                                         "email", "user@example.com",
                                                         "password", PASSWORD,
                                                         "nickname", "코딩초보",
-                                                        "level", "BEGINNER"))))
+                                                        "level", "BEGINNER",
+                                                        "agreeTerms", true,
+                                                        "ageOver14", true,
+                                                        "termsVersion", "2026-12-07"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(not((int) me)));
     }
@@ -321,8 +326,8 @@ class WithdrawalApiTest extends UserTestSupport {
         long other = createUser("other@example.com", "다른사람");
         userService.markWithdrawn(me);
 
-        assertThat(refreshTokenMapper.insert(me, "a".repeat(64), 60)).isZero();
-        assertThat(refreshTokenMapper.insert(other, "b".repeat(64), 60)).isEqualTo(1);
+        assertThat(refreshTokenMapper.insert(me, "a".repeat(64), 60, "fam-a")).isZero();
+        assertThat(refreshTokenMapper.insert(other, "b".repeat(64), 60, "fam-b")).isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM refresh_tokens WHERE user_id = ?", me)).isZero();
     }
 
@@ -347,7 +352,7 @@ class WithdrawalApiTest extends UserTestSupport {
     }
 
     @Test
-    void AC10_F20a_탈퇴하면_팀장인_팀은_삭제되고_멤버_행이_지워진다() throws Exception {
+    void AC10_WP3_AC14_탈퇴하면_팀장인_팀은_다음_팀원에게_넘어가고_혼자인_팀만_지워진다() throws Exception {
         long me = createUser("user@example.com", "코딩초보");
         long v = createUser("v@example.com", "회원브이");
         long w = createUser("w@example.com", "회원더블유");
@@ -356,17 +361,25 @@ class WithdrawalApiTest extends UserTestSupport {
         long t2 = team(w, "WDRW0002");
         teamMember(t2, me, "MEMBER");
         teamMember(t2, v, "MEMBER");
+        long solo = team(me, "WDRW0003");
 
         withdraw(me, "{\"password\":\"" + PASSWORD + "\"}").andExpect(status().isNoContent());
 
-        assertThat(count("SELECT COUNT(*) FROM teams WHERE id = ?", t1)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM teams WHERE id = ?", solo)).isZero();
+        assertThat(count("SELECT COUNT(*) FROM teams WHERE id = ? AND owner_id = ?", t1, v))
+                .isEqualTo(1);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM team_members WHERE team_id = ? AND user_id ="
+                                        + " ? AND role = 'OWNER'",
+                                t1,
+                                v))
+                .isEqualTo(1);
         assertThat(count("SELECT COUNT(*) FROM team_members WHERE user_id = ?", me)).isZero();
         assertThat(count("SELECT COUNT(*) FROM team_members WHERE team_id = ?", t2)).isEqualTo(2);
         mockMvc.perform(get("/api/users/me/teams").header("Authorization", bearer(v)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(t2))
-                .andExpect(jsonPath("$[0].memberCount").value(2));
+                .andExpect(jsonPath("$.length()").value(2));
     }
 
     @Test

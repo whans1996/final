@@ -2,6 +2,7 @@ package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.vibenote.common.TestBlobs;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -15,9 +16,10 @@ class AnalysisMigrationTest extends AnalysisTestSupport {
     void AC10_V12_전_방식으로_넣은_파일은_selected이고_인덱스_수치는_NULL이다() {
         long id = insertAnalysis(createUser("f26ac10", "JUNIOR"), "DONE", null, false, "old");
         jdbc.update(
-                "INSERT INTO analysis_files (analysis_id, path, layer, content)"
-                        + " VALUES (?, 'A.java', 'controller', 'class A {}')",
-                id);
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash)"
+                        + " VALUES (?, 'A.java', 'controller', SHA2(?, 256))",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
 
         Map<String, Object> file =
                 jdbc.queryForMap(

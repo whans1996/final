@@ -5,6 +5,7 @@
 ## 이 단계에서 수준에 맞게 쓰는 법
 
 - `summary` 첫 문장은 비유로 프로젝트 전체를 보여 준다.
+- 그 비유를 `metaphor`에 따로 적는다. 뒤의 파일·실행 흐름 설명이 이 비유를 그대로 이어 쓴다. `layers`의 역할도 같은 비유로 쓴다.
 
 ## 규칙
 
@@ -17,6 +18,7 @@
 - `techStack`: 아래 코드의 import·어노테이션이나 빌드 파일(build.gradle, pom.xml, package.json)에서 **직접 확인한 것만**, 10개 이내. 빌드·설정 파일이 목록에 없으면 DB 종류와 프런트 프레임워크는 쓰지 않는다.
 - `layers[].layer`: controller, service, mapper, vue, js, config, domain, other 중 **파일 목록에 있는 레이어만**. `role`은 300자 이내. 목록에 없는 레이어(예: controller가 없는데 "컨트롤러가 부른다")는 설명하거나 암시하지 않는다.
 - `layers`와 `readingOrder`는 객체의 배열이다. 배열 안에서 객체 앞에 키(`"mapper": {...}`)를 붙이지 않는다.
+- `metaphor`: `theme`은 비유 주제 30자 이내(예: 식당), `mappings`는 파일 목록에 있는 레이어 1~8개를 비유 속 역할(60자 이내)과 짝지은 배열이다. `layer`는 `layers[].layer`와 같은 값만 쓴다.
 - `readingOrder`: 처음 읽을 파일 순서 최대 5개. 아래 "파일 목록"에서 끝에 `*` 표시가 붙은 파일(설명 대상)만 고른다. `path`는 그 경로를 `[레이어]`·`*` 없이 그대로 쓰고, `reason`은 200자 이내.
 
 ## 출력 형식
@@ -28,7 +30,14 @@
     { "layer": "controller", "role": "이 레이어가 하는 일" },
     { "layer": "service", "role": "이 레이어가 하는 일" }
   ],
-  "readingOrder": [{ "path": "src/main/java/.../XxxController.java", "reason": "먼저 읽는 이유" }]
+  "readingOrder": [{ "path": "src/main/java/.../XxxController.java", "reason": "먼저 읽는 이유" }],
+  "metaphor": {
+    "theme": "식당",
+    "mappings": [
+      { "layer": "controller", "role": "주문을 받는 직원" },
+      { "layer": "service", "role": "요리사" }
+    ]
+  }
 }
 
 ## 프로젝트 README (작성자 설명, 코드와 다를 수 있음)

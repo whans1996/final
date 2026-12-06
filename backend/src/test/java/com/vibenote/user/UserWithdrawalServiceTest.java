@@ -26,7 +26,8 @@ class UserWithdrawalServiceTest {
         UserService userService = mock(UserService.class);
         User user = User.newMember("user@example.com", "hashed", "코딩초보", Level.BEGINNER);
         user.setId(1L);
-        given(userService.getActiveMember(1L)).willReturn(user);
+        // WP-3 Codex 리뷰: 첫 회원 조회부터 잠금 읽기라 스냅샷이 잠금 뒤에 잡힌다
+        given(userService.lockActiveMember(1L)).willReturn(user);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         given(encoder.matches("vibe1234", "hashed")).willReturn(true);
         AuthService authService = mock(AuthService.class);
@@ -42,7 +43,8 @@ class UserWithdrawalServiceTest {
                         followService,
                         teamService,
                         analysisService,
-                        notificationService)
+                        notificationService,
+                        new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
         InOrder order =
@@ -53,6 +55,7 @@ class UserWithdrawalServiceTest {
                         teamService,
                         analysisService,
                         notificationService);
+        order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
         order.verify(followService).removeAllOf(1L);

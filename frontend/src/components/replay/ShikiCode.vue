@@ -5,7 +5,7 @@ let warned = false
 
 <script setup>
 // 문법 색이 칠해진 코드 상자 (U-1a AC5·AC6). 줄 구조는 analysis/CodeViewer와 같다 (data-line, 줄 번호 aria-hidden,
-// 범위 줄 data-highlighted + bg-highlight). 토큰은 span으로 그리고 v-html을 쓰지 않는다.
+// 범위 줄 data-highlighted + bg-highlight-line). 토큰은 span으로 그리고 v-html을 쓰지 않는다.
 // 색은 Shiki 토큰의 --shiki-light·--shiki-dark 변수를 .dark에서 바꿔 쓴다 (아래 scoped 스타일).
 // Shiki를 아직 못 불러왔거나 실패하면 같은 구조의 평문으로 그리고, 형광펜·스크롤은 그대로 한다.
 // CodeViewer와 달리 상자 안에서 세로로도 스크롤하고(max-h), 범위 첫 줄을 상자 가운데로 옮긴다.
@@ -149,7 +149,7 @@ watch(
       :key="line.no"
       class="block pr-4"
       :class="{
-        'bg-highlight': highlighted(line.no),
+        'bg-highlight-line': highlighted(line.no),
         'replay-sweep': animate && highlighted(line.no),
       }"
       :data-line="line.no"
@@ -179,7 +179,7 @@ watch(
 
 .replay-sweep {
   background-color: transparent;
-  background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
+  background-image: linear-gradient(var(--color-highlight-line), var(--color-highlight-line));
   background-repeat: no-repeat;
   background-size: 100% 100%;
   animation: replay-sweep 0.3s ease-out both;

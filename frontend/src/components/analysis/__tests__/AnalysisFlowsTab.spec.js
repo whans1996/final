@@ -1,10 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { routes } from '@/router'
+import * as levelApi from '@/api/analysisExplanations'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
+import * as aiUsageApi from '@/api/aiUsage'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import { usage } from '@/components/usage/__tests__/fixtures'
+import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
 
 vi.mock('@/api/analyses')
+vi.mock('@/api/analysisExplanations')
+// WP-2b: 탭이 AI 사용량(잠시 멈춤)을 불러온다. resetAllMocks 뒤에도 기본값을 주게 구현을 vi.fn에 둔다
+vi.mock('@/api/aiUsage', async () => {
+  const { usage } = await import('@/components/usage/__tests__/fixtures')
+  return { fetchAiUsage: vi.fn(() => Promise.resolve(usage())) }
+})
 
 const apis = [
   { method: 'GET', path: '/api/todos', fileId: 101 },
@@ -50,6 +65,7 @@ async function advance(ms) {
 describe('AnalysisFlowsTab (F-07)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   })
 
@@ -154,11 +170,18 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(wrapper.text()).toContain('실행 흐름을 만드는 중입니다…')
     const callsAfterRequest = analysesApi.fetchAnalysisFlows.mock.calls.length
 
+    const refreshOriginal = vi
+      .spyOn(useAnalysisExplanationsStore(), 'refreshOriginal')
+      .mockResolvedValue()
     await advance(3000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 1)
+    expect(refreshOriginal).not.toHaveBeenCalled()
     await advance(3000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 2)
     expect(wrapper.text()).toContain('요약')
+    // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+    expect(refreshOriginal).toHaveBeenCalledTimes(1)
+    expect(refreshOriginal).toHaveBeenCalledWith(42)
 
     await advance(9000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 2)
@@ -334,6 +357,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
 describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    setActivePinia(createPinia())
   })
 
   it('AC14 readonly면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다', async () => {
@@ -358,5 +382,204 @@ describe('AnalysisFlowsTab 읽기 전용 (F-19 AC14)', () => {
 
     expect(wrapper.text()).toContain('아직 만든 실행 흐름이 없습니다.')
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(0)
+  })
+})
+
+describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
+  const done = flow({
+    status: 'DONE',
+    summary: '원래 흐름 요약',
+    steps: [
+      {
+        no: 1,
+        layer: 'controller',
+        fileId: 101,
+        path: 'src/TodoController.java',
+        symbol: 'create',
+        title: '요청 받기',
+        description: '원래 단계 설명',
+      },
+      {
+        no: 2,
+        layer: 'service',
+        fileId: 102,
+        path: 'src/TodoService.java',
+        symbol: 'save',
+        title: '저장',
+        description: '원래 저장 설명',
+      },
+    ],
+  })
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([done])
+  })
+
+  afterEach(() => {
+    useAnalysisExplanationsStore().leave()
+  })
+
+  async function mountLeveled({ levels, explanations }) {
+    await showLevel(levelApi, useAnalysisExplanationsStore(), { levels, explanations })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/analyses/42?tab=flows&level=SENIOR')
+    await router.isReady()
+    const wrapper = mount(AnalysisFlowsTab, {
+      props: { analysisId: 42, apis },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC13 만든 수준이면 흐름 요약·단계 제목·설명을 그 수준 글로 바꾸고 단계 파일은 그대로다', async () => {
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2 }] } }),
+      explanations: explanationsResponse('SENIOR', {
+        flows: [
+          {
+            flowId: 7,
+            endpoint: 'POST /api/todos',
+            summary: { text: '숙련 흐름 요약' },
+            steps: [
+              {
+                no: 1,
+                layer: 'controller',
+                fileId: 101,
+                path: 'src/TodoController.java',
+                symbol: 'create',
+                title: '진입점',
+                description: { text: '숙련 단계 1' },
+              },
+              {
+                no: 2,
+                layer: 'service',
+                fileId: 102,
+                path: 'src/TodoService.java',
+                symbol: 'save',
+                title: '트랜잭션',
+                description: { text: '숙련 단계 2' },
+              },
+            ],
+          },
+        ],
+      }),
+    })
+    const card = wrapper.find('[data-flow="7"]')
+    expect(card.text()).toContain('숙련 흐름 요약')
+    const steps = card.findAll('[data-step]').map((li) => li.text())
+    expect(steps[0]).toContain('진입점')
+    expect(steps[0]).toContain('숙련 단계 1')
+    expect(steps[0]).toContain('src/TodoController.java')
+    expect(steps[1]).toContain('숙련 단계 2')
+    expect(card.text()).not.toContain('원래 흐름 요약')
+  })
+
+  it('AC13 만드는 중이면 원래 흐름 글을 흐리게, AC14 끝난 수준에 빠졌으면 안내를 보인다', async () => {
+    const pending = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['RUNNING', { totalUnits: 4 }] } }),
+      explanations: explanationsResponse('SENIOR', { status: 'RUNNING' }),
+    })
+    expect(pending.find('[data-flow="7"]').text()).toContain('원래 흐름 요약')
+    expect(pending.find('[data-flow="7"] [data-state="level-pending"]').exists()).toBe(true)
+    pending.unmount()
+    useAnalysisExplanationsStore().leave()
+
+    const missing = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } }),
+      explanations: explanationsResponse('SENIOR'),
+    })
+    expect(missing.find('[data-flow="7"] [data-message="level-missing"]').exists()).toBe(true)
+  })
+})
+
+describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  const failed = () =>
+    flow({ status: 'FAILED', errorCode: 'LLM_503', errorMessage: '실패했습니다.' })
+
+  it('WP-2b aiAvailable=false면 FAILED 흐름의 다시 만들기를 끄고 안내를 보인다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValue(usage({ aiAvailable: false }))
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('[data-message="paused"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+  })
+
+  it('WP-2b 다시 만들기가 503 LLM_001이면 사용량을 다시 불러와 버튼을 끈다', async () => {
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeUndefined()
+
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage({ aiAvailable: false }))
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(aiUsageApi.fetchAiUsage).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
+    // 카드의 안내만 남기고 서버 문구·"다시 시도"는 보이지 않는다 (리뷰 권장 1)
+    expect(wrapper.find('[data-action="retry-request"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
+  })
+
+  it('WP-2b 503 LLM_001인데 사용량을 다시 불러도 멈춤이 아니면 서버 문구를 그대로 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(503, {
+        code: 'LLM_001',
+        message: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+      }),
+    )
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
+    )
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('WP-2b 오류 뒤 멈춤이 알려지면 FAILED 흐름을 다시 보내는 "다시 시도"도 끈다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+    analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버에서 오류가 발생했습니다.' }),
+    )
+    const wrapper = await mountTab()
+    await wrapper.find('[data-action="retry-flow"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeUndefined()
+
+    aiUsageApi.fetchAiUsage.mockResolvedValueOnce(usage({ aiAvailable: false }))
+    await useAiUsageStore().refresh()
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="retry-request"]').attributes('disabled')).toBeDefined()
+  })
+
+  it('WP-2b readonly(남의 공개 분석)면 AI 사용량을 부르지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([failed()])
+
+    await mountTab({ readonly: true })
+
+    expect(aiUsageApi.fetchAiUsage).not.toHaveBeenCalled()
   })
 })

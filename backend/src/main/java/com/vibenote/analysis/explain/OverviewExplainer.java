@@ -10,6 +10,7 @@ import com.vibenote.analysis.explain.AnalysisOverview.ReadingStep;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
@@ -44,6 +45,9 @@ public class OverviewExplainer {
     static final int MAX_LAYER_ROLE = 300;
     static final int MAX_READING = 5;
     static final int MAX_REASON = 200;
+    static final int MAX_METAPHOR_THEME = 30;
+    static final int MAX_METAPHOR_MAPPINGS = 8;
+    static final int MAX_METAPHOR_ROLE = 60;
 
     /** LLM 응답에서 받는 layer. 인덱스에만 있는 test·migration·doc은 뺀다 (F-26a 5.3절). */
     private static final Set<String> LAYERS =
@@ -74,6 +78,16 @@ public class OverviewExplainer {
             List<AnalysisFile> files,
             List<AnalysisFile> index,
             List<ApiEndpoint> apis) {
+        return explain(analysis, analysis.getLevel(), files, index, apis);
+    }
+
+    /** 분석의 원래 수준이 아닌 {@code level}로 만든다 (WP-6 AC3 수준 전환). */
+    public AnalysisOverview explain(
+            Analysis analysis,
+            Level level,
+            List<AnalysisFile> files,
+            List<AnalysisFile> index,
+            List<ApiEndpoint> apis) {
         ExplainPrompts.OverviewInput input =
                 ExplainPrompts.overviewInput(
                         files,
@@ -84,7 +98,7 @@ public class OverviewExplainer {
         String prompt =
                 templates.render(
                         LlmStage.OVERVIEW,
-                        analysis.getLevel(),
+                        level,
                         Map.of(
                                 "projectName",
                                         ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
@@ -94,15 +108,14 @@ public class OverviewExplainer {
                                 "sources", input.sources()));
         LlmRequest request =
                 new LlmRequest(
-                        LlmStage.OVERVIEW,
-                        analysis.getLevel(),
-                        prompt,
-                        analysis.getUserId(),
-                        analysis.getId());
+                        LlmStage.OVERVIEW, level, prompt, analysis.getUserId(), analysis.getId());
         Map<String, Long> fileIds = new HashMap<>();
         files.forEach(f -> fileIds.putIfAbsent(f.getPath(), f.getId()));
         try {
-            return LlmJsonCall.call(llm, request, root -> parse(root, fileIds, apis))
+            return LlmJsonCall.call(
+                            llm,
+                            request,
+                            root -> parse(root, fileIds, apis, level == Level.BEGINNER))
                     .orElseThrow(() -> new AnalysisFailedException(ErrorCode.LLM_502));
         } catch (BusinessException e) {
             if (e.getErrorCode() == ErrorCode.LLM_503) {
@@ -113,7 +126,7 @@ public class OverviewExplainer {
     }
 
     private static AnalysisOverview parse(
-            JsonNode root, Map<String, Long> fileIds, List<ApiEndpoint> apis) {
+            JsonNode root, Map<String, Long> fileIds, List<ApiEndpoint> apis, boolean beginner) {
         if (!root.isObject()) {
             throw new InvalidResponseException("객체가 아님");
         }
@@ -180,7 +193,56 @@ public class OverviewExplainer {
             log.info("개요 readingOrder에서 선별 밖 경로 {}개를 버림", outside);
         }
         return new AnalysisOverview(
-                cut(summary, MAX_SUMMARY), tech, layerRoles, steps, List.copyOf(apis));
+                cut(summary, MAX_SUMMARY),
+                tech,
+                layerRoles,
+                steps,
+                List.copyOf(apis),
+                beginner ? metaphor(root.get("metaphor")) : null);
+    }
+
+    /** 입문 개요의 비유 (WP-6 AC15). 하나라도 규칙에 맞지 않으면 비유만 버리고(null) 개요는 그대로 쓴다. */
+    static AnalysisOverview.Metaphor metaphor(JsonNode node) {
+        if (node == null || !node.isObject()) {
+            return null;
+        }
+        JsonNode theme = node.get("theme");
+        JsonNode mappings = node.get("mappings");
+        if (theme == null
+                || !theme.isString()
+                || !fits(theme.asString(), MAX_METAPHOR_THEME)
+                || mappings == null
+                || !mappings.isArray()
+                || mappings.isEmpty()
+                || mappings.size() > MAX_METAPHOR_MAPPINGS) {
+            log.info("개요 비유가 규칙에 맞지 않아 버림");
+            return null;
+        }
+        List<LayerRole> result = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (JsonNode m : mappings) {
+            JsonNode layer = m.get("layer");
+            JsonNode role = m.get("role");
+            if (layer == null
+                    || !layer.isString()
+                    || !LAYERS.contains(layer.asString())
+                    || role == null
+                    || !role.isString()
+                    || !fits(role.asString(), MAX_METAPHOR_ROLE)) {
+                log.info("개요 비유가 규칙에 맞지 않아 버림");
+                return null;
+            }
+            // 같은 레이어가 다시 오면 처음 역할만 남긴다 (FE 목록 키가 겹치지 않게, PR② 리뷰)
+            if (seen.add(layer.asString())) {
+                result.add(new LayerRole(layer.asString(), role.asString().strip()));
+            }
+        }
+        return new AnalysisOverview.Metaphor(theme.asString().strip(), List.copyOf(result));
+    }
+
+    private static boolean fits(String value, int max) {
+        String v = value.strip();
+        return !v.isEmpty() && v.length() <= max;
     }
 
     /** 배열 필드. 필수가 아니면 없거나 null일 때 null을 돌려준다. */

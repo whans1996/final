@@ -28,9 +28,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * F-28a AC1~AC5: 오늘 AI 사용량 API와 면접 답 피드백 하루 한도. 시연 계정(exempt) 이메일은 {@code IntegrationTestBase}
- * 설정({@code ai-limits.exempt-emails})에 있다. 생성기는 가짜로 둔다 ({@link InterviewAnswerControllerTest}와 같은
- * 컨텍스트).
+ * F-28a AC1~AC5: 오늘 AI 사용량 API와 면접 답 피드백 하루 한도. 시연 계정(exempt) 회원 ID는 {@code IntegrationTestBase}
+ * 설정({@code ai-limits.exempt-user-ids})에 있다 (WP-2 AC16). 생성기는 가짜로 둔다 ({@link
+ * InterviewAnswerControllerTest}와 같은 컨텍스트).
  */
 class AiUsageLimitTest extends InterviewAnswerTestSupport {
 
@@ -150,11 +150,8 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
     // ───────────── AC2 ─────────────
 
     @Test
-    void AC2_시연_계정은_대소문자와_공백을_무시하고_종류별_한도가_100이다() throws Exception {
-        long demo =
-                userService.signup(
-                        new SignupRequest(
-                                "f28aexempt@i1a.test", "vibe1234", "f28aexempt", "JUNIOR"));
+    void AC2_시연_계정은_종류별_한도가_100이다() throws Exception {
+        long demo = exemptUser();
         usage(demo)
                 .andExpect(jsonPath("$.items[0].limit").value(100))
                 .andExpect(jsonPath("$.items[1].limit").value(100))
@@ -163,10 +160,7 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
 
     @Test
     void AC2_시연_계정은_면접_피드백_11번째도_202다() throws Exception {
-        long demo =
-                userService.signup(
-                        new SignupRequest(
-                                "f28aexempt@i1a.test", "vibe1234", "f28aexempt", "JUNIOR"));
+        long demo = exemptUser();
         long analysisId = analysis(demo, "DONE", "JUNIOR");
         long interviewId = insertInterview(analysisId, "DONE", 0, null);
         insertQuestion(interviewId, 1, fileIds(analysisId).get(0), "[]");
@@ -316,5 +310,63 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                 return e.getErrorCode().name();
             }
         };
+    }
+
+    // ───────────── WP-2 AC16 (R17): 면제는 회원 ID로만 ─────────────
+
+    @Test
+    void WP2_AC16_설정한_회원_ID만_면제되고_옛_시연_이메일로_가입한_다른_회원은_면제되지_않는다() throws Exception {
+        long other =
+                userService.signup(
+                        new SignupRequest(
+                                "f28aexempt@f05a.test", "vibe1234", "f28aother", "JUNIOR"));
+        usage(other)
+                .andExpect(jsonPath("$.items[0].limit").value(5))
+                .andExpect(jsonPath("$.items[1].limit").value(10));
+        jdbc.update("DELETE FROM users WHERE id = ?", other);
+    }
+
+    @Test
+    void WP2_AC16_숫자가_아닌_회원_ID가_섞이면_기동하지_않는다() {
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withUserConfiguration(ExemptIdsConfig.class)
+                .withPropertyValues("ai-limits.exempt-user-ids=3,seven")
+                .run(ctx -> org.assertj.core.api.Assertions.assertThat(ctx).hasFailed());
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withUserConfiguration(ExemptIdsConfig.class)
+                .withPropertyValues("ai-limits.exempt-user-ids=3,7")
+                .run(
+                        ctx ->
+                                org.assertj.core.api.Assertions.assertThat(
+                                                ctx.getBean(
+                                                                com.vibenote.analysis.usage
+                                                                        .AiLimitProperties.class)
+                                                        .exemptUserIds())
+                                        .containsExactly(3L, 7L));
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withUserConfiguration(ExemptIdsConfig.class)
+                .withPropertyValues("ai-limits.exempt-user-ids=")
+                .run(
+                        ctx ->
+                                org.assertj.core.api.Assertions.assertThat(
+                                                ctx.getBean(
+                                                                com.vibenote.analysis.usage
+                                                                        .AiLimitProperties.class)
+                                                        .exemptUserIds())
+                                        .isEmpty());
+    }
+
+    @org.springframework.boot.context.properties.EnableConfigurationProperties(
+            com.vibenote.analysis.usage.AiLimitProperties.class)
+    static class ExemptIdsConfig {}
+
+    /** 가입한 회원의 id를 시연 계정 ID({@code EXEMPT_USER_IDS[2]})로 바꾼다. */
+    private long exemptUser() {
+        long id =
+                userService.signup(
+                        new SignupRequest(
+                                "f28aexempt@i1a.test", "vibe1234", "f28aexempt", "JUNIOR"));
+        jdbc.update("UPDATE users SET id = ? WHERE id = ?", EXEMPT_USER_IDS[2], id);
+        return EXEMPT_USER_IDS[2];
     }
 }

@@ -19,7 +19,7 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 | 구분 | 기술 |
 |---|---|
 | Back-End | Java 21, Spring Boot 4, Spring Security + JWT, MyBatis, MySQL 8, Flyway, Swagger(springdoc-openapi), JavaParser(구조 분석) |
-| Front-End | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS v4, Reka UI, Lucide, Vue Flow(구조 그래프), mermaid(흐름 다이어그램, F-21b 재사용), GSAP(랜딩 스크롤 연출) |
+| Front-End | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS v4, Reka UI, Lucide, Vue Flow(구조 그래프), mermaid(흐름 다이어그램, F-21b 재사용) |
 | AI | SSAFY GMS (기본, OpenAI 호환) → Ollama (간이 모드 폴백), Gemini (평가 비교용), Mock (개발·테스트) |
 | 테스트·품질 | JUnit 5, MockMvc, Testcontainers(MySQL), Vitest, Playwright, GitHub Actions |
 | 협업·개발 도구 | GitHub(개발), lab.ssafy.com GitLab(제출), Claude Code 하네스 |
@@ -82,3 +82,7 @@ npm run dev   # http://localhost:5173 (/api는 8080으로 프록시)
 | 서브에이전트 | verifier, reviewer, contract-checker, ui-verifier, prompt-evaluator |
 
 자세한 내용과 사례: [외부 API 및 생성형 AI 활용 3절](docs/산출물/08-외부API-생성형AI-활용.md)
+
+## 라이선스
+
+학습 프로젝트이며 이 저장소의 코드에는 라이선스를 부여하지 않았습니다 (모든 권리 보유). 사용한 오픈소스와 글꼴은 앱의 `/licenses` 화면과 [NOTICE](NOTICE)에 있습니다.

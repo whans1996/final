@@ -8,6 +8,7 @@ import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudget;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -38,6 +39,7 @@ public class InterviewService {
     private final InterviewProperties properties;
     private final InterviewAnswerService answerService;
     private final ApplicationEventPublisher events;
+    private final LlmBudget llmBudget;
     private final Clock clock;
 
     public InterviewService(
@@ -47,6 +49,7 @@ public class InterviewService {
             InterviewProperties properties,
             InterviewAnswerService answerService,
             ApplicationEventPublisher events,
+            LlmBudget llmBudget,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -54,6 +57,7 @@ public class InterviewService {
         this.properties = properties;
         this.answerService = answerService;
         this.events = events;
+        this.llmBudget = llmBudget;
         this.clock = clock;
     }
 
@@ -85,7 +89,22 @@ public class InterviewService {
                 throw new BusinessException(ErrorCode.INTERVIEW_409);
             }
             switch (interview.getStatus()) {
-                case FAILED -> mapper.resetFailed(interviewId, now);
+                case FAILED -> {
+                    // WP-2b (#383): 비상 스위치·하루 상한이면 다시 시도를 접수하지 않는다 (행·횟수 그대로)
+                    if (!llmBudget.available()) {
+                        throw new BusinessException(ErrorCode.LLM_001);
+                    }
+                    // WP-2 AC23: FAILED 다시 시도 상한
+                    if (mapper.resetFailed(interviewId, properties.maxRetries(), now) != 1) {
+                        throw new BusinessException(
+                                ErrorCode.INTERVIEW_003,
+                                ErrorCode.INTERVIEW_003
+                                        .message()
+                                        .replace(
+                                                "{limit}", String.valueOf(properties.maxRetries())),
+                                null);
+                    }
+                }
                 case DONE -> {
                     if (mapper.startRegeneration(interviewId, properties.maxRegenerations(), now)
                             != 1) {

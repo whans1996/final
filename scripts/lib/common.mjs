@@ -1,7 +1,7 @@
 // 하네스 스크립트와 Claude Code hooks가 함께 쓰는 유틸리티
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, fstatSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** 이 파일이 있는 저장소 (scripts/lib 기준 두 단계 위) */
@@ -18,6 +18,101 @@ export function rootFor(env = process.env, script = process.argv[1] ?? '') {
   return env.VIBENOTE_ROOT && CLAUDE_HOOK_SCRIPT.test(script) ? resolve(env.VIBENOTE_ROOT) : REPO_ROOT;
 }
 export const ROOT = rootFor();
+
+// ── 동시 세션 레인 (#372) ──
+// 같은 사람이 worktree 여러 개에서 세션을 동시에 돌린다 (기획서 7.8절 18). 메인 작업 트리가 아닌 worktree 하나가 레인 하나다.
+// 레인 이름은 .harness/lane.json의 name(없으면 폴더 이름)이고 NOW 파일·포트를 레인마다 나눈다. 여기는 git을 띄우지 않고 파일만 읽는다
+// (상태 표시줄·hook은 매번 돈다).
+
+/** dir에서 위로 올라가며 .git이 있는 작업 트리 루트. 없으면 null */
+export function treeRootOf(dir) {
+  if (!dir) return null;
+  let d = resolve(dir);
+  for (;;) {
+    if (existsSync(join(d, '.git'))) return d;
+    const up = dirname(d);
+    if (up === d) return null;
+    d = up;
+  }
+}
+
+/**
+ * 작업 트리 root의 git 위치 { root, gitDir, commonDir, main, linked } (git을 띄우지 않는다). 읽지 못하면 null.
+ * linked: git worktree add로 만든 작업 트리 (.git이 파일). main: 공용 .git을 가진 메인 작업 트리
+ */
+export function treeGitInfo(root) {
+  try {
+    const dotGit = join(root, '.git');
+    if (statSync(dotGit).isDirectory()) return { root, gitDir: dotGit, commonDir: dotGit, main: root, linked: false };
+    const pointer = /^gitdir:\s*(.+)$/m.exec(readFileSync(dotGit, 'utf8'))?.[1]?.trim();
+    if (!pointer) return null;
+    const gitDir = resolve(root, pointer);
+    const commonDir = resolve(gitDir, readFileSync(join(gitDir, 'commondir'), 'utf8').trim());
+    // git worktree add로 등록된 트리만 인정한다 (#372 reviewer): git 디렉터리가 공용 .git/worktrees 바로 아래이고, 그 gitdir 파일이
+    // 이 트리의 .git을 되가리켜야 한다. 아무 폴더에 .git 파일만 위조해 레인을 가리키면 run.mjs가 그 폴더의 hook을 실행하게 된다
+    if (!samePath(dirname(gitDir), join(commonDir, 'worktrees'))) return null;
+    const back = readFileSync(join(gitDir, 'gitdir'), 'utf8').trim();
+    if (!samePath(resolve(gitDir, back), dotGit)) return null;
+    return { root, gitDir, commonDir, main: dirname(commonDir), linked: true };
+  } catch {
+    return null;
+  }
+}
+
+/** 경로 비교 (Windows는 대소문자 무시, 끝 구분자 무시) */
+export function samePath(a, b) {
+  const norm = (p) => resolve(p).replace(/[\\/]+$/, '');
+  return process.platform === 'win32' ? norm(a).toLowerCase() === norm(b).toLowerCase() : norm(a) === norm(b);
+}
+
+/** 이 작업 트리가 속한 메인 작업 트리 (worktree가 아니면 ROOT) */
+export const MAIN_ROOT = treeGitInfo(ROOT)?.main ?? ROOT;
+/** PC 등록(pc.json)·전체 점검·가드 지표처럼 PC에 하나인 로컬 상태는 메인 작업 트리의 .harness에 둔다 */
+export const SHARED_HARNESS_DIR = join(MAIN_ROOT, '.harness');
+
+/** 레인 이름 형식: 소문자·숫자·하이픈 24자 (NOW 파일 이름·폴더 이름에 쓴다) */
+export const LANE_RE = /^[a-z0-9][a-z0-9-]{0,23}$/;
+/** 아무 문자열 → 레인 이름 (WP-4 → wp-4). 만들 수 없으면 null */
+export function laneSlug(text) {
+  const s = String(text ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+    .replace(/-+$/, '');
+  return LANE_RE.test(s) ? s : null;
+}
+
+/** 레인 정보 파일 (.harness/lane.json: { name, slot, ports: { be, fe }, branch, roadmapId, createdAt }) */
+export const laneFileOf = (root) => join(root, '.harness', 'lane.json');
+export function readLane(root = ROOT) {
+  try {
+    return JSON.parse(readFileSync(laneFileOf(root), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/** 작업 트리 root의 레인 이름. 메인 작업 트리면 null (worktree인데 lane.json이 없으면 폴더 이름) */
+export function laneOf(root = ROOT) {
+  if (!treeGitInfo(root)?.linked) return null;
+  const name = readLane(root)?.name;
+  return LANE_RE.test(name ?? '') ? name : laneSlug(basename(root));
+}
+/** 이 세션 작업 트리의 레인 (메인이면 null) */
+export const MY_LANE = laneOf(ROOT);
+
+/**
+ * hook 입력의 cwd가 here와 **같은 저장소의 다른 작업 트리** 안이면 그 트리 루트, 아니면 null (hook 진입점 run.mjs, #372).
+ * 다른 클론·저장소 밖 폴더로는 넘기지 않는다 (공용 .git이 같아야 한다)
+ */
+export function sessionTreeFor(cwd, here = ROOT) {
+  const root = treeRootOf(cwd);
+  if (!root || samePath(root, here)) return null;
+  const a = treeGitInfo(root);
+  const b = treeGitInfo(here);
+  return a && b && samePath(a.commonDir, b.commonDir) ? root : null;
+}
 export const WORKLOG_FILE = join(ROOT, 'docs', '작업로그.md');
 /** 지난 주 작업로그 보관 폴더 (HP-5, scripts/archive-worklog.mjs). 파일은 작업로그-<주 id>.md */
 export const WORKLOG_ARCHIVE_DIR = join(ROOT, 'docs', '기록');
@@ -52,23 +147,40 @@ export function ownerKey(pcId) {
   return OWNER_KEYS.includes(k) ? k : null;
 }
 
-export const nowRelPath = (key) => `docs/handoff/NOW-${key}.md`;
-export const nowFileOf = (key) => join(ROOT, nowRelPath(key));
+/** 사람 key의 NOW 파일 경로. lane이 있으면 그 레인 세션 것 (NOW-dh.wp-4.md, #372) */
+// lane은 문자열일 때만 쓴다: OWNER_KEYS.map(nowRelPath)처럼 배열 번호가 들어와도 메인 NOW를 가리키게
+export const nowRelPath = (key, lane = null) => `docs/handoff/NOW-${key}${typeof lane === 'string' && lane ? `.${lane}` : ''}.md`;
+export const nowFileOf = (key, lane = null) => join(ROOT, nowRelPath(key, lane));
+/** NOW 파일 경로 → { key, lane } (메인 NOW면 lane null). NOW 파일이 아니면 null */
+export function parseNowPath(rel) {
+  const m = /^docs\/handoff\/NOW-([a-z]+)(?:\.([a-z0-9][a-z0-9-]{0,23}))?\.md$/.exec(String(rel ?? '').replace(/\\/g, '/'));
+  return m && OWNER_KEYS.includes(m[1]) ? { key: m[1], lane: m[2] ?? null } : null;
+}
 export const otherOwnerKey = (key) => OWNER_KEYS.find((k) => k !== key) ?? null;
 
 /** 이 PC에 등록된 PC id (.harness/pc.json). 등록부 검증은 env-check.currentPc가 한다 */
 export function localPcId() {
-  try {
-    return JSON.parse(readFileSync(join(ROOT, '.harness', 'pc.json'), 'utf8')).id || null;
-  } catch {
-    return null;
+  // worktree(레인)에는 보통 pc.json이 없으므로 메인 작업 트리의 등록을 쓴다 (#372)
+  for (const dir of [SHARED_HARNESS_DIR, join(ROOT, '.harness')]) {
+    try {
+      const id = JSON.parse(readFileSync(join(dir, 'pc.json'), 'utf8')).id;
+      if (id) return id;
+    } catch {
+      // 다음 위치
+    }
   }
+  return null;
 }
 
-/** 이 PC 사용자의 NOW 파일 경로. PC 미등록이면 null */
-export function myNowFile() {
+/** 이 세션의 NOW 파일 (저장소 기준 경로). 레인 세션이면 그 레인 것. PC 미등록이면 null */
+export function myNowRel() {
   const key = ownerKey(localPcId());
-  return key ? nowFileOf(key) : null;
+  return key ? nowRelPath(key, MY_LANE) : null;
+}
+/** 이 세션의 NOW 파일 절대 경로. PC 미등록이면 null */
+export function myNowFile() {
+  const rel = myNowRel();
+  return rel ? join(ROOT, rel) : null;
 }
 export const PROTECTED_BRANCHES = ['main', 'develop'];
 export const isWin = process.platform === 'win32';
@@ -113,10 +225,23 @@ export function featureIdFrom(text) {
   return m ? m[0] : null;
 }
 
+let stdinRaw;
+/** stdin 원문. 한 번만 읽고 기억한다 (hook 진입점 run.mjs가 먼저 읽고 같은 프로세스의 hook이 다시 읽는다, #372) */
+export function readStdinRaw() {
+  if (stdinRaw === undefined) {
+    try {
+      stdinRaw = readFileSync(0, 'utf8');
+    } catch {
+      stdinRaw = '';
+    }
+  }
+  return stdinRaw;
+}
+
 /** stdin 전체를 JSON으로 읽는다 (Claude Code hook 입력) */
 export function readStdinJson() {
   try {
-    const raw = readFileSync(0, 'utf8');
+    const raw = readStdinRaw();
     return raw.trim() ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -332,7 +457,7 @@ export function lastContextTokens(path, tailBytes = 512 * 1024) {
  * SessionStart 화면 배너 (systemMessage). additionalContext는 모델에만 가므로 사람에게는 이것만 보인다.
  * 누구·어느 PC·브랜치·환경·주의·follow-up 이슈·내/상대 현재 기능을 몇 줄로 요약한다.
  */
-export function sessionBanner({ pc, branch, envBad = [], receivedLines = [], warnings = [], syncLines = [], issueLine, roadmapLines = [], myFeature, peerName, peerFeature }) {
+export function sessionBanner({ pc, branch, envBad = [], receivedLines = [], warnings = [], syncLines = [], issueLine, roadmapLines = [], laneLines = [], myFeature, peerName, peerFeature }) {
   const cut = (t, n = 90) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
   let who = `👤 ? · 🖥️ 미등록 PC (hostname ${pc?.hostname ?? '?'}) → node scripts/setup.mjs --pc <id>`;
   if (pc?.id) {
@@ -352,6 +477,8 @@ export function sessionBanner({ pc, branch, envBad = [], receivedLines = [], war
   if (issueLine) lines.push(issueLine);
   // 로드맵 (scripts/lib/roadmap.mjs bannerLines): 🗺️ 트랙별 다음 항목, 🤝·⚠️·📅 넘겨주는 시점
   for (const r of roadmapLines) lines.push(cut(r, 150));
+  // 동시 세션 (#372, scripts/lib/lanes.mjs sessionsBlock): 🧵 이 세션 레인·작업 트리 수, 띄울 만한 레인 후보
+  for (const l of laneLines) lines.push(cut(l, 150));
   if (myFeature) lines.push(`내 작업: ${cut(myFeature)}`);
   if (peerFeature) lines.push(`${peerName ?? '상대'}: ${cut(peerFeature)}`);
   return lines.join('\n');
