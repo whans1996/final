@@ -72,6 +72,8 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}/levels", // WP-6 수준 상태. POST·DELETE /levels/{level}은 인증 필요
         "/api/analyses/{id:\\d+}/explanations", // WP-6 수준별 설명
         "/api/share-links/current", // WP-1 P11 비밀 링크 확인. 토큰은 X-Share-Token 헤더로만 받는다
+        "/api/samples", // WP-4 B3·P1 샘플 체험 목록 (설정 ID 중 공개·DONE만)
+        "/api/samples/{analysisId:\\d+}/quiz", // WP-4 샘플 퀴즈 (샘플 목록에 있는 분석만, 저장 없음)
 
         // ── CONCEPT (B F-09~12) ──
         "/api/concepts",

@@ -70,6 +70,9 @@ app:
     refresh-token-validity: 14d
     refresh-cookie-secure: true
   upload-dir: ./uploads
+  # 비회원 샘플 체험 분석 ID (WP-4 AC14, 쉼표 구분, 보여 줄 순서). 배포 때 사전 분석 뒤 넣고 재기동
+  samples:
+    analysis-ids: ${SAMPLE_ANALYSIS_IDS:}
   # 공유 미리보기 OG의 og:url·og:image 앞부분 (docs/specs/WP-12b-shell.md 3절). 끝 /는 떼어 쓴다
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}
   # 가입 초대 코드 (docs/specs/WP-3-account-notice.md AC5). prod에서 false면 ProdProfileGuard가 기동을 거부한다
