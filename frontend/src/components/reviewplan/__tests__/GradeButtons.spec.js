@@ -1,0 +1,44 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
+
+const dates = { AGAIN: '2026-12-08', HARD: '2026-12-14', GOOD: '2026-12-21', EASY: '2027-01-06' }
+
+let wrapper
+afterEach(() => wrapper?.unmount())
+
+function press(key, code) {
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }))
+}
+
+describe('GradeButtons (WP-7 AC10·AC11)', () => {
+  it('AC10 네 버튼이 다음 복습 날짜를 함께 보이고 누르면 grade를 내보낸다', async () => {
+    wrapper = mount(GradeButtons, { props: { dates } })
+
+    const buttons = wrapper.findAll('button')
+    expect(buttons.map((b) => b.text())).toEqual([
+      '다시12월 8일',
+      '어려움12월 14일',
+      '알았음12월 21일',
+      '쉬움1월 6일',
+    ])
+    await wrapper.find('[data-grade="GOOD"]').trigger('click')
+    expect(wrapper.emitted('grade')).toEqual([['GOOD']])
+  })
+
+  it('AC10 hotkeys면 1~4 키로 누른다', async () => {
+    wrapper = mount(GradeButtons, { props: { dates, hotkeys: true }, attachTo: document.body })
+
+    press('1', 'Digit1')
+    press('4', 'Digit4')
+    expect(wrapper.emitted('grade')).toEqual([['AGAIN'], ['EASY']])
+  })
+
+  it('AC10 hotkeys가 아니면 숫자 키를 받지 않고, disabled면 누르지 않는다', async () => {
+    wrapper = mount(GradeButtons, { props: { dates, disabled: true } })
+
+    press('3', 'Digit3')
+    await wrapper.find('[data-grade="GOOD"]').trigger('click')
+    expect(wrapper.emitted('grade')).toBeUndefined()
+  })
+})

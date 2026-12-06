@@ -31,4 +31,8 @@ public record LearningSummaryResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "아직 풀지 않은 내 분석 퀴즈 전체 수",
                         example = "1")
-                int continueTotal) {}
+                int continueTotal,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "처음 시작 단계 진행 (WP-7 AC26)")
+                OnboardingResponse onboarding) {}

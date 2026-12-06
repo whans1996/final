@@ -5,11 +5,15 @@ import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import * as quizzesApi from '@/api/quizzes'
 import * as challengesApi from '@/api/challenges'
+import * as reviewPlansApi from '@/api/reviewPlans'
+import * as learningApi from '@/api/learning'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
+vi.mock('@/api/reviewPlans')
+vi.mock('@/api/learning')
 
 const QUESTIONS = [
   { id: 21, no: 1, question: '첫 질문\n둘째 줄', choices: ['a1', 'b1', 'c1', 'd1'] },
@@ -119,14 +123,14 @@ describe('QuizView (F-14 SC-08)', () => {
     await submitButton(wrapper).trigger('click')
 
     expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
-      { questionId: 21, selectedIndex: 0 },
-      { questionId: 22, selectedIndex: 3 },
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 3, confident: false },
     ])
     expect(submitButton(wrapper).attributes('disabled')).toBeDefined()
     resolve(attempt())
     await flushPromises()
 
-    expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+    expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
     const results = wrapper.findAll('[data-question]')
     expect(results[0].find('[data-result]').text()).toBe('정답')
     expect(results[1].find('[data-result]').text()).toBe('오답')
@@ -371,8 +375,8 @@ describe('QuizView (F-14 SC-08)', () => {
       await flushPromises()
 
       expect(quizzesApi.submitQuizAttempt).toHaveBeenLastCalledWith(3, [
-        { questionId: 21, selectedIndex: 0 },
-        { questionId: 22, selectedIndex: 3 },
+        { questionId: 21, selectedIndex: 0, confident: false },
+        { questionId: 22, selectedIndex: 3, confident: false },
       ])
       const result = wrapper.find('[data-question="22"]')
       const shown = result.findAll('[data-choice]')
@@ -483,9 +487,9 @@ describe('QuizView (F-14 SC-08)', () => {
       return wrapper
     }
 
-    it('AC4 점수 요소는 처음부터 최종 점수를 글자로 갖는다', async () => {
+    it('WP-7 AC15 점수 문장은 늘 있는 role=status 안에 한 번에 들어간다', async () => {
       const wrapper = await submittedWith(attempt())
-      expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+      expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
     })
 
     it('AC5 정답 문항에만 문항 순서대로 80ms 간격 튀기 지연을 준다', async () => {
@@ -544,7 +548,7 @@ describe('QuizView (F-14 SC-08)', () => {
       await choose(wrapper, 22, 3)
       await submitButton(wrapper).trigger('click')
       await flushPromises()
-      expect(wrapper.find('[data-message="score"]').text()).toBe('1/2')
+      expect(wrapper.find('[data-message="score"]').text()).toBe('2문항 중 1문항 맞혔어요')
       expect(wrapper.find('[data-message="celebration"]').exists()).toBe(false)
     })
 
@@ -573,5 +577,103 @@ describe('QuizView (F-14 SC-08)', () => {
       expect(wrapper.find('[data-badge="just-completed"]').exists()).toBe(true)
       expect(wrapper.find('[data-burst]').exists()).toBe(true)
     })
+  })
+})
+
+describe('QuizView WP-7 학습 루프', () => {
+  function result(questionId, correct, review = null, concept = null) {
+    const base = attempt().results.find((r) => r.questionId === questionId)
+    return { ...base, correct, review, concept }
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({ today: '2026-11-19', total: 0, items: [] })
+    learningApi.fetchLearningSummary.mockResolvedValue({ continueQuizzes: [] })
+  })
+
+  async function submitWith(value, { confidentOn = [] } = {}) {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(value)
+    const { wrapper } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 3)
+    for (const id of confidentOn) {
+      await wrapper.find(`[data-question="${id}"] [data-confident]`).setValue(true)
+    }
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  it('AC5 확신해요를 체크한 문항은 confident true로 보낸다', async () => {
+    await submitWith(attempt(), { confidentOn: [22] })
+
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(3, [
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 3, confident: true },
+    ])
+  })
+
+  it('AC14 RESET이면 "확신했는데 틀려서 … 다시 볼게요", COMPLETED면 다음 복습 날짜를 붙인다', async () => {
+    const wrapper = await submitWith(
+      attempt({
+        results: [
+          result(
+            21,
+            true,
+            {
+              action: 'COMPLETED',
+              planDate: '2026-11-19',
+              grade: 'GOOD',
+              nextPlanDate: '2026-11-22',
+            },
+            CONCEPT,
+          ),
+          result(
+            22,
+            false,
+            { action: 'RESET', planDate: '2026-11-20', grade: null, nextPlanDate: null },
+            CONCEPT,
+          ),
+        ],
+        reviewAdded: [],
+      }),
+    )
+
+    expect(wrapper.find('[data-review="COMPLETED"]').text()).toBe(
+      '복습을 마쳤어요 (학습함) · 11월 22일에 다시 볼게요',
+    )
+    expect(wrapper.find('[data-review="RESET"]').text()).toBe(
+      '확신했는데 틀려서 11월 20일에 다시 볼게요',
+    )
+  })
+
+  it('AC14 점수 아래 "다음에 할 일": 틀린 문항·오늘 복습·다른 분석의 이어서 풀 퀴즈', async () => {
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({ today: '2026-11-19', total: 4, items: [] })
+    learningApi.fetchLearningSummary.mockResolvedValue({
+      continueQuizzes: [
+        { analysisId: 42, analysisTitle: '지금 분석', quizId: 3 },
+        { analysisId: 8, analysisTitle: 'todo-app', quizId: 5 },
+      ],
+    })
+    const wrapper = await submitWith(attempt())
+
+    const next = wrapper.find('[data-next-actions]')
+    expect(next.find('[data-next="wrong"]').text()).toBe('틀린 1문항 오답 노트에서 다시 보기')
+    expect(next.find('[data-next="review"]').text()).toBe('오늘 복습 4개 시작')
+    expect(next.find('[data-next="review"]').attributes('href')).toBe('/review')
+    expect(next.find('[data-next="quiz"]').text()).toBe('다음 퀴즈: todo-app')
+    expect(next.find('[data-next="quiz"]').attributes('href')).toBe('/analyses/8/quiz')
+  })
+
+  it('AC15 점수는 올라가는 숫자 없이 role=status 안의 문장이다', async () => {
+    const wrapper = await submitWith(attempt())
+
+    const score = wrapper.get('[data-message="score"]')
+    expect(score.text()).toBe('2문항 중 1문항 맞혔어요')
+    expect(score.element.parentElement.getAttribute('role')).toBe('status')
+    expect(score.element.parentElement.getAttribute('aria-live')).toBe('polite')
   })
 })

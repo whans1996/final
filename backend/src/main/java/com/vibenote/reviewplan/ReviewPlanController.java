@@ -2,12 +2,16 @@ package com.vibenote.reviewplan;
 
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
+import com.vibenote.reviewplan.dto.GradePreviewResponse;
 import com.vibenote.reviewplan.dto.NcsPlanAddRequest;
 import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
+import com.vibenote.reviewplan.dto.ReviewGradeRequest;
+import com.vibenote.reviewplan.dto.ReviewGradeResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanCreateRequest;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanStatusRequest;
+import com.vibenote.reviewplan.dto.TodayReviewResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -29,7 +33,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 복습 계획 (docs/specs/F-15-review-plan.md 3절). 로그인 필요 · 본인 계획만. */
-@Tag(name = "복습 계획", description = "날짜별 복습 계획 조회, 직접 추가, 완료 체크, 삭제")
+@Tag(name = "복습 계획", description = "날짜별 복습 계획 조회, 직접 추가, 완료 체크, 삭제, 간격 복습 평가(WP-7)")
 @RestController
 @RequestMapping("/api/review-plans")
 public class ReviewPlanController {
@@ -167,5 +171,93 @@ public class ReviewPlanController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteReviewPlan(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         reviewPlanService.delete(user.id(), id);
+    }
+
+    // ── WP-7 간격 복습 ──
+
+    @Operation(
+            summary = "오늘 복습",
+            description =
+                    "밀린 TODO와 오늘 TODO를 날짜·id 순으로. 카드는 내 수준 요약·본문, 평가별 다음 날짜를 함께 준다 (WP-7 AC9).")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/today")
+    public TodayReviewResponse todayReview(@AuthenticationPrincipal AuthUser user) {
+        return reviewPlanService.today(user.id());
+    }
+
+    @Operation(
+            summary = "복습 평가",
+            description =
+                    "TODO 계획을 4버튼 평가로 완료하고 다음 회차 TODO를 만든다. 간격 1·3·7·14·30일, 다시=1일·어려움=유지·알았음=다음"
+                            + " 단계·쉬움=두 단계, 목표일 이후면 그 전날로 (WP-7 AC1·AC2).")
+    @ApiResponse(responseCode = "200", description = "평가 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "grade 누락·목록 밖 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "이미 평가(완료)한 계획 (REVIEW_PLAN_002)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/grade")
+    public ReviewGradeResponse gradeReviewPlan(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Valid @RequestBody ReviewGradeRequest request) {
+        return reviewPlanService.grade(user.id(), id, request.grade());
+    }
+
+    @Operation(
+            summary = "복습 평가 되돌리기",
+            description = "평가로 완료한 계획을 TODO로 돌리고 평가로 생긴 다음 회차 TODO를 지운다 (WP-7 AC4).")
+    @ApiResponse(responseCode = "200", description = "되돌림 성공 (nextPlan은 null)")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description =
+                    "평가로 끝낸 계획이 아니거나 다음 회차를 이미 평가함 (REVIEW_PLAN_002), 그 카드의 다른 TODO가 있음"
+                            + " (REVIEW_PLAN_409)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @DeleteMapping("/{id:\\d+}/grade")
+    public ReviewGradeResponse undoReviewGrade(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return reviewPlanService.undoGrade(user.id(), id);
+    }
+
+    @Operation(
+            summary = "복습 평가 미리보기",
+            description = "네 버튼(AGAIN·HARD·GOOD·EASY)의 다음 복습 날짜. 저장하지 않는다 (WP-7 AC3).")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/{id:\\d+}/grade-preview")
+    public GradePreviewResponse previewReviewGrade(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return reviewPlanService.gradePreview(user.id(), id);
     }
 }

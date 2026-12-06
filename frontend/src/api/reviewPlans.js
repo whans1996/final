@@ -54,3 +54,43 @@ export function addNcsUnitPlans(code, { planDate } = {}) {
     .post(`/review-plans/ncs-units/${encodeURIComponent(code)}`, body)
     .then((res) => res.data)
 }
+
+// ── WP-7 간격 복습 (docs/specs/WP-7-learning-loop.md 3절) ──
+
+/** @typedef {'AGAIN' | 'HARD' | 'GOOD' | 'EASY'} ReviewGrade */
+
+/**
+ * 오늘 복습 (AC9): 밀린 TODO + 오늘 TODO, 날짜·id 순. 카드는 내 수준 요약·본문, 평가별 다음 날짜(gradePreview)를 함께 준다.
+ * @returns {Promise<{ today: string, total: number, items: { plan: ReviewPlanItem & { step: number }, overdue: boolean, concept: { id: number, name: string, category: string, difficulty: string, summary: string, body: string | null, exampleCode: string | null }, gradePreview: Record<ReviewGrade, string>, prerequisites: { id: number, name: string, learned: boolean }[], myQuestions: object[] }[] }>}
+ */
+export function fetchTodayReview() {
+  return http.get('/review-plans/today').then((res) => res.data)
+}
+
+/**
+ * 4버튼 평가 (AC1). 다음 회차 TODO가 생긴다. 이미 평가했으면 409 REVIEW_PLAN_002.
+ * @param {number} id
+ * @param {ReviewGrade} grade
+ * @returns {Promise<{ plan: ReviewPlanItem, nextPlan: ReviewPlanItem }>}
+ */
+export function gradeReviewPlan(id, grade) {
+  return http.post(`/review-plans/${id}/grade`, { grade }).then((res) => res.data)
+}
+
+/**
+ * 평가 되돌리기 (AC4). 다음 회차를 이미 평가했으면 409 REVIEW_PLAN_002.
+ * @param {number} id
+ * @returns {Promise<{ plan: ReviewPlanItem, nextPlan: null }>}
+ */
+export function undoGrade(id) {
+  return http.delete(`/review-plans/${id}/grade`).then((res) => res.data)
+}
+
+/**
+ * 네 버튼의 다음 날짜 (AC3). 저장하지 않는다.
+ * @param {number} id
+ * @returns {Promise<{ planId: number, step: number, targetDate: string | null, dates: Record<ReviewGrade, string> }>}
+ */
+export function fetchGradePreview(id) {
+  return http.get(`/review-plans/${id}/grade-preview`).then((res) => res.data)
+}

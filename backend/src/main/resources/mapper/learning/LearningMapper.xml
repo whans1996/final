@@ -196,4 +196,17 @@
     <select id="findQuizAccuracy" resultType="java.lang.Integer">
         SELECT ROUND(100 * SUM(score) / NULLIF(SUM(total), 0)) FROM quiz_attempts WHERE user_id = #{userId}
     </select>
+
+    <!-- WP-7 AC26 처음 시작 단계 -->
+    <select id="hasAnalysis" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM analyses WHERE user_id = #{userId})
+    </select>
+
+    <select id="hasQuizAttempt" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_attempts WHERE user_id = #{userId})
+    </select>
+
+    <select id="hasReviewPlan" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM review_plans WHERE user_id = #{userId})
+    </select>
 </mapper>

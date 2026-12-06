@@ -5,6 +5,7 @@ import com.vibenote.learning.domain.LearningCounts;
 import com.vibenote.learning.dto.ContinueQuizResponse;
 import com.vibenote.learning.dto.LearningSummaryResponse;
 import com.vibenote.learning.dto.NcsProgressResponse;
+import com.vibenote.learning.dto.OnboardingResponse;
 import com.vibenote.quiz.WrongNoteService;
 import java.util.Comparator;
 import java.util.List;
@@ -52,7 +53,11 @@ public class LearningSummaryService {
                 wrongNoteService.countWrongNotes(userId),
                 mapper.findQuizAccuracy(userId),
                 continueQuizzes,
-                mapper.countUnsolvedQuizzes(userId));
+                mapper.countUnsolvedQuizzes(userId),
+                new OnboardingResponse(
+                        mapper.hasAnalysis(userId),
+                        mapper.hasQuizAttempt(userId),
+                        mapper.hasReviewPlan(userId)));
     }
 
     /** 내가 만난 능력단위마다 학습 진척 (K-2b AC1·AC2). 진척 낮은 순, 같으면 오답 노트 문항 많은 순, 같으면 코드 순이다. */

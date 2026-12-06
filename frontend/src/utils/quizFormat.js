@@ -29,7 +29,12 @@ export function reviewLabel(review) {
     case 'NO_CARD':
       return '연결된 카드가 없어 복습에 넣지 않았어요'
     case 'COMPLETED':
-      return '복습을 마쳤어요 (학습함)'
+      // WP-7 AC5: 퀴즈 완료도 평가라 다음 회차 날짜가 온다
+      return review.nextPlanDate
+        ? `복습을 마쳤어요 (학습함) · ${planDateLabel(review.nextPlanDate)}에 다시 볼게요`
+        : '복습을 마쳤어요 (학습함)'
+    case 'RESET':
+      return `확신했는데 틀려서 ${date}에 다시 볼게요`
     default:
       return ''
   }

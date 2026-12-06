@@ -6,16 +6,23 @@ import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
+import com.vibenote.concept.domain.Concept;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.concept.ncs.NcsUnitService;
 import com.vibenote.learning.LearningQueryService;
 import com.vibenote.learning.domain.ConceptLearningState;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
+import com.vibenote.reviewplan.dto.GradePreviewResponse;
 import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
+import com.vibenote.reviewplan.dto.ReviewCardResponse;
+import com.vibenote.reviewplan.dto.ReviewGradeResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
+import com.vibenote.reviewplan.dto.TodayReviewItem;
+import com.vibenote.reviewplan.dto.TodayReviewResponse;
 import com.vibenote.user.UserService;
+import com.vibenote.user.domain.User;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -455,9 +462,15 @@ public class ReviewPlanService {
      * @param doneAt 제출 시각
      * @return TODO를 완료한 개념 id → 그 계획 날짜
      */
+    /** 퀴즈로 완료한 TODO 하나 (WP-7 AC5): 완료한 계획 날짜, 평가, 평가로 생긴 다음 회차 날짜. */
+    public record QuizCompletion(LocalDate planDate, ReviewGrade grade, LocalDate nextPlanDate) {}
+
     @Transactional
-    public Map<Long, LocalDate> completeByQuiz(
-            long userId, Collection<Long> conceptIds, LocalDateTime doneAt) {
+    public Map<Long, QuizCompletion> completeByQuiz(
+            long userId,
+            Collection<Long> conceptIds,
+            LocalDateTime doneAt,
+            Map<Long, ReviewGrade> grades) {
         if (conceptIds.isEmpty()) {
             return Map.of();
         }
@@ -470,18 +483,20 @@ public class ReviewPlanService {
                         .filter(ConceptLearningState::learned)
                         .map(ConceptLearningState::conceptId)
                         .collect(Collectors.toCollection(TreeSet::new));
-        Map<Long, LocalDate> completed = new HashMap<>();
+        Map<Long, QuizCompletion> completed = new HashMap<>();
         Set<LocalDate> doneDates = new TreeSet<>();
         for (long conceptId : learned) {
             Optional<ReviewPlan> todo = mapper.findTodo(userId, conceptId);
             if (todo.isPresent()) {
-                mapper.updateStatus(
-                        userId,
-                        todo.get().getId(),
-                        ReviewPlanStatus.DONE,
-                        doneAt,
-                        ReviewPlanDoneVia.QUIZ);
-                completed.put(conceptId, todo.get().getPlanDate());
+                // WP-7 AC5: 확신하고 맞히면 알았음, 아니면 어려움으로 평가하고 다음 회차를 만든다
+                ReviewGrade grade = grades.getOrDefault(conceptId, ReviewGrade.HARD);
+                ReviewPlan plan = todo.get();
+                mapper.markGraded(userId, plan.getId(), grade, doneAt, ReviewPlanDoneVia.QUIZ);
+                plan.setStatus(ReviewPlanStatus.DONE);
+                ReviewPlan next = scheduleNext(userId, plan, grade, doneAt);
+                completed.put(
+                        conceptId,
+                        new QuizCompletion(plan.getPlanDate(), grade, next.getPlanDate()));
                 doneDates.add(doneAt.toLocalDate());
             }
             List<LocalDate> checked = mapper.findCheckedDoneDates(userId, conceptId);
@@ -495,6 +510,40 @@ public class ReviewPlanService {
                         challengeProgressService.refresh(
                                 userId, ChallengeGoalType.REVIEW_COUNT, date));
         return completed;
+    }
+
+    /**
+     * 확신하고 틀린 개념의 TODO를 단계 0·{@code firstDate}부터 빈 날로 당긴다 (WP-7 AC5, "다시"). TODO가 없는 개념은 건드리지 않는다
+     * (호출자가 {@link #addWrongAnswers}로 넣는다). {@link #lockForQuiz} 뒤에 부른다. 호출자의 트랜잭션에 참여한다.
+     *
+     * @return 당긴 개념 id → 새 날짜
+     */
+    @Transactional
+    public Map<Long, LocalDate> resetForConfidentWrong(
+            long userId, Collection<Long> conceptIds, LocalDate firstDate) {
+        Map<Long, LocalDate> reset = new HashMap<>();
+        for (long conceptId : new TreeSet<>(conceptIds)) {
+            Optional<ReviewPlan> todo = mapper.findTodoLocking(userId, conceptId);
+            if (todo.isEmpty()) {
+                continue;
+            }
+            ReviewPlan plan = todo.get();
+            // 이미 그 날짜 이전(밀린·오늘·내일)이면 날짜는 두고 단계만 0으로
+            if (!plan.getPlanDate().isAfter(firstDate)) {
+                mapper.resetTodo(userId, plan.getId(), plan.getPlanDate());
+                reset.put(conceptId, plan.getPlanDate());
+                continue;
+            }
+            for (int i = 0; i <= MAX_PLAN_AHEAD_DAYS; i++) {
+                LocalDate date = firstDate.plusDays(i);
+                if (mapper.findByDate(userId, conceptId, date).isEmpty()) {
+                    mapper.resetTodo(userId, plan.getId(), date);
+                    reset.put(conceptId, date);
+                    break;
+                }
+            }
+        }
+        return reset;
     }
 
     /**
@@ -527,6 +576,149 @@ public class ReviewPlanService {
             return false;
         }
         return mapper.insertIgnoringDuplicate(userId, conceptId, planDate, reason.name(), now) == 1;
+    }
+
+    // ── WP-7 간격 복습 (AC1~AC4·AC9) ──
+
+    /**
+     * TODO 계획을 평가로 완료하고 다음 회차 TODO를 만든다 (AC1). 다음 단계·날짜는 {@link ReviewSchedule}(목표일 당김 포함)이고, 그 날짜에
+     * 그 개념의 계획이 있으면 다음 빈 날로 넣는다 (AC2). 계획 행을 잠그므로 같은 계획의 두 평가 중 하나만 성공한다.
+     *
+     * @throws BusinessException REVIEW_PLAN_404 없는·남의·비공개 카드의 계획, REVIEW_PLAN_002 이미 DONE
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReviewGradeResponse grade(long userId, long planId, ReviewGrade grade) {
+        Visible visible = findVisible(userId, planId);
+        ReviewPlan plan = visible.plan();
+        if (plan.getStatus() != ReviewPlanStatus.TODO) {
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
+        }
+        LocalDateTime now = now();
+        ReviewPlanDoneVia doneVia = doneVia(userId, plan.getConceptId());
+        if (mapper.markGraded(userId, planId, grade, now, doneVia) != 1) {
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
+        }
+        plan.setStatus(ReviewPlanStatus.DONE);
+        plan.setDoneAt(now);
+        plan.setDoneVia(doneVia);
+        plan.setGrade(grade);
+        ReviewPlan next = scheduleNext(userId, plan, grade, now);
+        refreshChallenges(userId, now);
+        return new ReviewGradeResponse(
+                item(userId, plan, visible.concept()), item(userId, next, visible.concept()));
+    }
+
+    /**
+     * 평가한 계획 다음 회차를 넣는다 (AC1·AC5). 호출자가 {@code plan}을 DONE으로 바꾼 뒤 부른다 (회원·카드당 TODO 하나). 그 사이 다른 요청이
+     * 같은 카드의 TODO를 넣었으면 그것을 돌려준다.
+     */
+    private ReviewPlan scheduleNext(
+            long userId, ReviewPlan plan, ReviewGrade grade, LocalDateTime now) {
+        int step = ReviewSchedule.nextStep(plan.getStep(), grade);
+        LocalDate first = ReviewSchedule.nextDate(today(), step, targetDate(userId));
+        for (int i = 0; i <= MAX_PLAN_AHEAD_DAYS; i++) {
+            LocalDate date = first.plusDays(i);
+            if (mapper.insertNext(
+                            userId,
+                            plan.getConceptId(),
+                            date,
+                            plan.getReason().name(),
+                            step,
+                            plan.getId(),
+                            now)
+                    == 1) {
+                return mapper.findByDate(userId, plan.getConceptId(), date).orElseThrow();
+            }
+            Optional<ReviewPlan> todo = mapper.findTodoLocking(userId, plan.getConceptId());
+            if (todo.isPresent()) {
+                return todo.get();
+            }
+        }
+        throw new IllegalStateException("빈 복습 날짜가 없습니다: concept " + plan.getConceptId());
+    }
+
+    /**
+     * 평가를 되돌린다 (AC4): 평가로 생긴 다음 회차 TODO를 지우고 계획을 TODO로 돌린다. 다음 회차를 이미 평가했으면 REVIEW_PLAN_002.
+     *
+     * @throws BusinessException REVIEW_PLAN_404, REVIEW_PLAN_002 평가로 끝낸 계획이 아니거나 다음 회차가 DONE,
+     *     REVIEW_PLAN_409 그 카드의 다른 TODO가 있음 (퀴즈 오답으로 새로 생김)
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReviewGradeResponse undoGrade(long userId, long planId) {
+        Visible visible = findVisible(userId, planId);
+        ReviewPlan plan = visible.plan();
+        if (plan.getStatus() != ReviewPlanStatus.DONE || plan.getGrade() == null) {
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
+        }
+        Optional<ReviewPlan> next = mapper.findNextOf(userId, planId);
+        if (next.isPresent()) {
+            if (next.get().getStatus() == ReviewPlanStatus.DONE) {
+                throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
+            }
+            mapper.deleteOwned(userId, next.get().getId());
+        }
+        if (mapper.existsOtherTodo(userId, plan.getConceptId(), planId)) {
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_409);
+        }
+        LocalDateTime doneAt = plan.getDoneAt();
+        mapper.revertGrade(userId, planId);
+        refreshChallenges(userId, doneAt);
+        plan.setStatus(ReviewPlanStatus.TODO);
+        plan.setDoneAt(null);
+        plan.setDoneVia(null);
+        plan.setGrade(null);
+        return new ReviewGradeResponse(item(userId, plan, visible.concept()), null);
+    }
+
+    /** 네 버튼의 다음 날짜 (AC3). 저장하지 않는다. @throws BusinessException REVIEW_PLAN_404 */
+    @Transactional
+    public GradePreviewResponse gradePreview(long userId, long planId) {
+        ReviewPlan plan = findVisible(userId, planId).plan();
+        LocalDate target = targetDate(userId);
+        return new GradePreviewResponse(
+                planId,
+                plan.getStep(),
+                target,
+                ReviewSchedule.preview(today(), plan.getStep(), target));
+    }
+
+    /** 밀린 TODO와 오늘 TODO를 날짜·id 순으로, 카드는 내 수준 요약·본문으로 (AC9). 공개되지 않은 카드의 계획은 뺀다. */
+    @Transactional(readOnly = true)
+    public TodayReviewResponse today(long userId) {
+        LocalDate today = today();
+        User user = userService.getActiveMember(userId);
+        List<ReviewPlan> due = mapper.findDue(userId, today);
+        Map<Long, Concept> cards =
+                conceptQueryService.findPublishedFull(
+                        due.stream().map(ReviewPlan::getConceptId).distinct().toList());
+        Set<Long> quizRequired =
+                cards.isEmpty()
+                        ? Set.of()
+                        : learningQueryService.quizRequired(userId, List.copyOf(cards.keySet()));
+        List<TodayReviewItem> items =
+                due.stream()
+                        .filter(plan -> cards.containsKey(plan.getConceptId()))
+                        .map(
+                                plan -> {
+                                    Concept card = cards.get(plan.getConceptId());
+                                    return new TodayReviewItem(
+                                            ReviewPlanItemResponse.of(
+                                                    plan,
+                                                    ConceptSummaryResponse.from(card),
+                                                    quizRequired.contains(card.getId())),
+                                            plan.getPlanDate().isBefore(today),
+                                            ReviewCardResponse.of(card, user.getLevel()),
+                                            ReviewSchedule.preview(
+                                                    today, plan.getStep(), user.getTargetDate()),
+                                            List.of(),
+                                            List.of());
+                                })
+                        .toList();
+        return new TodayReviewResponse(today, items.size(), items);
+    }
+
+    private LocalDate targetDate(long userId) {
+        return userService.getActiveMember(userId).getTargetDate();
     }
 
     private LocalDate today() {

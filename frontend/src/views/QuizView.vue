@@ -3,7 +3,9 @@
 // 같은 퀴즈는 여러 번 풀 수 있다. "다시 풀기"는 답을 비우고 문항마다 선지 순서를 직전과 다르게 섞는다 (L-1b AC11).
 // 처음 연 화면은 저장된 순서이고, 답은 늘 저장된 위치로 들고 있어 그대로 제출한다.
 // 채점 결과에는 진행 중인 퀴즈 챌린지 달성도를 함께 보인다 (#211).
-// 방금 제출한 결과에는 점수 카운트업·정답 배지 튀기·만점/학습함 축하 배너·색종이를 붙인다 (U-1c AC4~AC6·AC9).
+// 방금 제출한 결과에는 정답 배지 튀기·만점/학습함 축하 배너·색종이를 붙인다 (U-1c AC5·AC6·AC9).
+// 점수는 올라가는 숫자 없이 문장 하나를 늘 있는 role="status"에 넣어 스크린리더가 다시 풀 때마다 읽는다 (WP-7 AC15).
+// 문항마다 "확신해요"를 함께 보내고(AC5), 점수 아래 "다음에 할 일"을 잇는다 (AC14).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, submitQuizAttempt } from '@/api/quizzes'
@@ -13,10 +15,10 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import QuizNextActions from '@/components/quiz/QuizNextActions.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import QuizCelebration from '@/components/reward/QuizCelebration.vue'
 import RewardBurst from '@/components/reward/RewardBurst.vue'
-import ScoreCountUp from '@/components/reward/ScoreCountUp.vue'
 import { planDateLabel } from '@/utils/quizFormat'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 import { POP_STAGGER_MS, learnedConceptCount, quizCelebration } from '@/utils/reward'
@@ -47,6 +49,8 @@ const submitRequest = useLatestRequest()
 
 /** questionId → 고른 선택지의 저장된 위치 */
 const answers = ref({})
+/** questionId → 확신해요 체크 (WP-7 AC5) */
+const confident = ref({})
 /** questionId → 표시 순서 (order[화면 위치] = 저장된 위치) */
 const orders = ref({})
 const submitting = ref(false)
@@ -76,6 +80,11 @@ const reviewAddedMessage = computed(() => {
     .join(', ')
   return `틀린 개념 ${added.length}개를 복습 계획에 추가했습니다 (${byDate}).`
 })
+/** 점수 문장 (AC15) */
+const scoreSentence = computed(() =>
+  attempt.value ? `${attempt.value.total}문항 중 ${attempt.value.score}문항 맞혔어요` : '',
+)
+const wrongCount = computed(() => (attempt.value ? attempt.value.total - attempt.value.score : 0))
 /** 정답으로 복습을 마친 개념 수 (L-1c AC12). 카드가 비공개면 문항마다 하나로 센다 */
 const completedCount = computed(() => learnedConceptCount(attempt.value?.results))
 
@@ -127,6 +136,10 @@ function choose(questionId, index) {
   answers.value = { ...answers.value, [questionId]: index }
 }
 
+function setConfident(questionId, value) {
+  confident.value = { ...confident.value, [questionId]: value }
+}
+
 async function submit() {
   if (!canSubmit.value) return
   const req = submitRequest.begin()
@@ -135,7 +148,11 @@ async function submit() {
   try {
     const result = await submitQuizAttempt(
       quiz.value.quizId,
-      quiz.value.questions.map((q) => ({ questionId: q.id, selectedIndex: answers.value[q.id] })),
+      quiz.value.questions.map((q) => ({
+        questionId: q.id,
+        selectedIndex: answers.value[q.id],
+        confident: confident.value[q.id] === true,
+      })),
     )
     if (!req.isCurrent()) return
     attempt.value = result
@@ -151,6 +168,7 @@ async function submit() {
 function clearAnswers() {
   attempt.value = null
   answers.value = {}
+  confident.value = {}
   submitError.value = ''
 }
 
@@ -188,11 +206,12 @@ watch(
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
       <template v-if="quiz">
-        <div v-if="attempt" class="flex flex-col gap-2">
-          <p>
-            점수
-            <ScoreCountUp class="text-xl" :score="attempt.score" :total="attempt.total" />
+        <div role="status" aria-live="polite">
+          <p v-if="attempt" class="text-xl font-bold text-text" data-message="score">
+            {{ scoreSentence }}
           </p>
+        </div>
+        <div v-if="attempt" class="flex flex-col gap-2">
           <QuizCelebration v-if="celebration" :celebration="celebration" />
           <p
             v-if="attempt.reviewAdded.length > 0"
@@ -215,6 +234,11 @@ watch(
             data-action="review-plans"
             >복습 계획 보기</RouterLink
           >
+          <QuizNextActions
+            :analysis-id="analysisId"
+            :wrong-count="wrongCount"
+            :refresh-key="attempt.attemptId"
+          />
           <ChallengeProgressNotice
             goal-type="QUIZ_COUNT"
             :refresh-key="attempt.attemptId"
@@ -235,7 +259,9 @@ watch(
             :model-value="answers[q.id] ?? null"
             :result="attempt ? resultsById[q.id] : null"
             :pop-delay="attempt ? (popDelays[q.id] ?? null) : null"
+            :confident="confident[q.id] === true"
             @update:model-value="(index) => choose(q.id, index)"
+            @update:confident="(value) => setConfident(q.id, value)"
           />
         </ol>
 

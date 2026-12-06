@@ -25,7 +25,9 @@ import com.vibenote.quiz.dto.ReviewAddedItem;
 import com.vibenote.quiz.dto.ReviewOutcome;
 import com.vibenote.reviewplan.AutoPlanOutcome;
 import com.vibenote.reviewplan.ReviewAction;
+import com.vibenote.reviewplan.ReviewGrade;
 import com.vibenote.reviewplan.ReviewPlanService;
+import com.vibenote.reviewplan.ReviewPlanService.QuizCompletion;
 import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
 import com.vibenote.team.TeamAnalysisAccess;
 import java.time.Clock;
@@ -121,6 +123,11 @@ public class QuizService {
         Quiz quiz = openQuiz(userId, quizId);
         List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
         Map<Long, Integer> selected = selections(request.answers(), questions);
+        Set<Long> confidentIds =
+                request.answers().stream()
+                        .filter(QuizAnswerRequest::isConfident)
+                        .map(QuizAnswerRequest::questionId)
+                        .collect(Collectors.toSet());
 
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         List<AnswerRow> answers =
@@ -130,7 +137,8 @@ public class QuizService {
                                         new AnswerRow(
                                                 q.id(),
                                                 selected.get(q.id()),
-                                                selected.get(q.id()) == q.answerIndex()))
+                                                selected.get(q.id()) == q.answerIndex(),
+                                                confidentIds.contains(q.id())))
                         .toList();
         int score = (int) answers.stream().filter(AnswerRow::correct).count();
         QuizAttempt attempt = QuizAttempt.of(quiz.getId(), userId, score, questions.size(), now);
@@ -143,6 +151,8 @@ public class QuizService {
         Set<Long> wrongConcepts = new TreeSet<>();
         Set<Long> correctConcepts = new HashSet<>();
         Set<Long> missedConcepts = new HashSet<>();
+        Set<Long> confidentWrong = new TreeSet<>();
+        Set<Long> unsureCorrect = new HashSet<>();
         for (int i = 0; i < questions.size(); i++) {
             Long conceptId = questions.get(i).conceptId();
             if (conceptId == null) {
@@ -150,8 +160,14 @@ public class QuizService {
             }
             if (answers.get(i).correct()) {
                 correctConcepts.add(conceptId);
+                if (!answers.get(i).confident()) {
+                    unsureCorrect.add(conceptId);
+                }
             } else {
                 missedConcepts.add(conceptId);
+                if (answers.get(i).confident()) {
+                    confidentWrong.add(conceptId);
+                }
                 if (published.containsKey(conceptId) || drafts.contains(conceptId)) {
                     wrongConcepts.add(conceptId);
                 }
@@ -163,13 +179,27 @@ public class QuizService {
         Set<Long> touched = new TreeSet<>(correctConcepts);
         touched.addAll(wrongConcepts);
         reviewPlanService.lockForQuiz(userId, touched); // 개념 id 순서로 먼저 잠근다 (교착 방지)
+        // WP-7 AC5: 확신하고 틀린 개념의 TODO는 "다시"(내일·단계 0)로 당기고, TODO가 없으면 지금처럼 넣는다
+        confidentWrong.retainAll(wrongConcepts);
+        Map<Long, LocalDate> reset =
+                reviewPlanService.resetForConfidentWrong(
+                        userId, confidentWrong, now.toLocalDate().plusDays(1));
+        Set<Long> toAdd = new TreeSet<>(wrongConcepts);
+        toAdd.removeAll(reset.keySet());
         Map<Long, WrongResult> wrongResults =
                 reviewPlanService
-                        .addWrongAnswers(userId, wrongConcepts, now.toLocalDate().plusDays(1))
+                        .addWrongAnswers(userId, toAdd, now.toLocalDate().plusDays(1))
                         .stream()
                         .collect(Collectors.toMap(WrongResult::conceptId, Function.identity()));
-        Map<Long, LocalDate> completed =
-                reviewPlanService.completeByQuiz(userId, correctConcepts, now);
+        // 확신하고 맞히면 알았음(GOOD), 확신 없는 정답이 하나라도 있으면 어려움(HARD)
+        Map<Long, ReviewGrade> grades = new HashMap<>();
+        correctConcepts.forEach(
+                id ->
+                        grades.put(
+                                id,
+                                unsureCorrect.contains(id) ? ReviewGrade.HARD : ReviewGrade.GOOD));
+        Map<Long, QuizCompletion> completed =
+                reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades);
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
@@ -193,6 +223,7 @@ public class QuizService {
                                     answer.correct(),
                                     concept != null,
                                     wrongResults,
+                                    reset,
                                     completed)));
         }
         List<ReviewAddedItem> reviewAdded =
@@ -216,10 +247,20 @@ public class QuizService {
             boolean correct,
             boolean published,
             Map<Long, WrongResult> wrongResults,
-            Map<Long, LocalDate> completed) {
+            Map<Long, LocalDate> reset,
+            Map<Long, QuizCompletion> completed) {
         if (correct) {
-            LocalDate date = conceptId == null ? null : completed.get(conceptId);
-            return date == null ? null : new ReviewOutcome(ReviewAction.COMPLETED, date);
+            QuizCompletion done = conceptId == null ? null : completed.get(conceptId);
+            return done == null
+                    ? null
+                    : new ReviewOutcome(
+                            ReviewAction.COMPLETED,
+                            done.planDate(),
+                            done.grade(),
+                            done.nextPlanDate());
+        }
+        if (conceptId != null && reset.containsKey(conceptId)) {
+            return new ReviewOutcome(ReviewAction.RESET, reset.get(conceptId), null, null);
         }
         return ReviewOutcome.from(
                 AutoPlanOutcome.forWrong(

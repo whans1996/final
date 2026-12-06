@@ -1,6 +1,7 @@
 package com.vibenote.user.domain;
 
 import com.vibenote.common.Level;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** users 행. Controller 응답으로 직접 내보내지 않는다 (DTO로 변환). */
@@ -18,6 +19,9 @@ public class User {
     private Level level;
     // WP-8 H1 희망 직무 JobRole 코드. 없으면 null
     private String desiredJob;
+    // WP-7 G8 하루 목표량(1~20, 기본 3)·P7 목표일(면접일, 없으면 null)
+    private int dailyGoal = 3;
+    private LocalDate targetDate;
     private String role;
     private String status;
     private LocalDateTime createdAt;
@@ -144,5 +148,21 @@ public class User {
 
     public void setTermsAgreedAt(LocalDateTime termsAgreedAt) {
         this.termsAgreedAt = termsAgreedAt;
+    }
+
+    public int getDailyGoal() {
+        return dailyGoal;
+    }
+
+    public void setDailyGoal(int dailyGoal) {
+        this.dailyGoal = dailyGoal;
+    }
+
+    public LocalDate getTargetDate() {
+        return targetDate;
+    }
+
+    public void setTargetDate(LocalDate targetDate) {
+        this.targetDate = targetDate;
     }
 }

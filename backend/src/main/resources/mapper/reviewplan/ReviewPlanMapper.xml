@@ -3,7 +3,8 @@
 <mapper namespace="com.vibenote.reviewplan.ReviewPlanMapper">
 
     <sql id="columns">
-        id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at
+        id, user_id, concept_id, plan_date, status, reason, done_at, done_via, created_at, step, grade,
+        source_plan_id
     </sql>
 
     <select id="existsTodo" resultType="boolean">
@@ -129,4 +130,45 @@
         WHERE l.ncs_code = #{code}
         ORDER BY (c.difficulty = #{level}) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
     </select>
+
+    <!-- ── WP-7 간격 복습 ── -->
+
+    <!-- insertIgnoringDuplicate와 같은 이유로 INSERT IGNORE (UNIQUE 날짜·회원당 TODO 하나) -->
+    <insert id="insertNext">
+        INSERT IGNORE INTO review_plans (user_id, concept_id, plan_date, status, reason, step, source_plan_id, created_at)
+        VALUES (#{userId}, #{conceptId}, #{planDate}, 'TODO', #{reason}, #{step}, #{sourcePlanId}, #{createdAt})
+    </insert>
+
+    <update id="markGraded">
+        UPDATE review_plans
+        SET status = 'DONE', grade = #{grade}, done_at = #{doneAt}, done_via = #{doneVia}
+        WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
+    </update>
+
+    <update id="revertGrade">
+        UPDATE review_plans
+        SET status = 'TODO', grade = NULL, done_at = NULL, done_via = NULL
+        WHERE id = #{planId} AND user_id = #{userId}
+    </update>
+
+    <select id="findNextOf" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND source_plan_id = #{planId}
+        ORDER BY id
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="findDue" resultType="com.vibenote.reviewplan.domain.ReviewPlan">
+        SELECT <include refid="columns"/>
+        FROM review_plans
+        WHERE user_id = #{userId} AND plan_date &lt;= #{today} AND status = 'TODO'
+        ORDER BY plan_date, id
+    </select>
+
+    <update id="resetTodo">
+        UPDATE review_plans SET step = 0, plan_date = #{planDate}
+        WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
+    </update>
 </mapper>

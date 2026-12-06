@@ -40,6 +40,17 @@ describe('routes (F-00b AC7)', () => {
     })
   })
 
+  it('WP-7 AC10 /review는 로그인이 필요하고 탭 제목이 "오늘 복습"이며 학습 그룹의 복습 앞(order 29)이다', () => {
+    const today = routes.find((r) => r.name === 'today-review')
+
+    expect(today.path).toBe('/review')
+    expect(today.meta).toMatchObject({
+      title: '오늘 복습',
+      requiresAuth: true,
+      nav: { label: '오늘 복습', order: 29, show: 'user', group: 'learn', icon: 'CalendarCheck' },
+    })
+  })
+
   it('F-15 AC12 /review-plans는 로그인이 필요하다', () => {
     const reviewPlans = routes.find((r) => r.name === 'review-plans')
 

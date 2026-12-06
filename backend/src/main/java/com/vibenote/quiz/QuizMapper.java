@@ -63,5 +63,5 @@ public interface QuizMapper {
             @Param("attemptId") long attemptId, @Param("answers") List<AnswerRow> answers);
 
     /** quiz_answers 행. */
-    record AnswerRow(long questionId, int selectedIndex, boolean correct) {}
+    record AnswerRow(long questionId, int selectedIndex, boolean correct, boolean confident) {}
 }

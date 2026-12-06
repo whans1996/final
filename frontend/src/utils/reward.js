@@ -1,8 +1,6 @@
 // 퀴즈·복습·챌린지 성공 순간의 마이크로 보상 판정 (U-1c AC1~AC3). 화면 연출은 components/reward/가 한다.
 // 서버 시각은 +09:00이 붙은 ISO 문자열이라 Date.parse로 비교한다.
 
-/** 점수 카운트업 시간 (AC4) */
-export const COUNT_UP_MS = 600
 /** 정답 배지를 차례로 튀기는 간격 (AC5) */
 export const POP_STAGGER_MS = 80
 /** 한 번 튀는 시간 (AC5·AC7) */

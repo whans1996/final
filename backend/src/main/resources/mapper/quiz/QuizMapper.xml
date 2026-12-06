@@ -80,11 +80,12 @@
             <arg column="question_id" javaType="_long"/>
             <arg column="selected_index" javaType="_int"/>
             <arg column="is_correct" javaType="_boolean"/>
+            <arg column="confident" javaType="_boolean"/>
         </constructor>
     </resultMap>
 
     <select id="findAnswers" resultMap="answer">
-        SELECT question_id, selected_index, is_correct
+        SELECT question_id, selected_index, is_correct, confident
         FROM quiz_answers WHERE attempt_id = #{attemptId}
         ORDER BY question_id
     </select>
@@ -154,9 +155,9 @@
     </insert>
 
     <insert id="insertAnswers">
-        INSERT INTO quiz_answers (attempt_id, question_id, selected_index, is_correct) VALUES
+        INSERT INTO quiz_answers (attempt_id, question_id, selected_index, is_correct, confident) VALUES
         <foreach collection="answers" item="a" separator=",">
-            (#{attemptId}, #{a.questionId}, #{a.selectedIndex}, #{a.correct})
+            (#{attemptId}, #{a.questionId}, #{a.selectedIndex}, #{a.correct}, #{a.confident})
         </foreach>
     </insert>
 </mapper>
