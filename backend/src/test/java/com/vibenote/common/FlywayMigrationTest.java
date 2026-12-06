@@ -94,6 +94,18 @@ class FlywayMigrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void WP13b_댓글에_대댓글_컬럼이_있다() {
+        List<String> columns =
+                jdbc.queryForList(
+                        "SELECT column_name FROM information_schema.columns WHERE table_schema ="
+                                + " DATABASE() AND table_name = 'comments' AND column_name IN"
+                                + " ('parent_id', 'reply_to_user_id', 'deleted_at')",
+                        String.class);
+        assertThat(columns)
+                .containsExactlyInAnyOrder("parent_id", "reply_to_user_id", "deleted_at");
+    }
+
+    @Test
     void 개념_카드에_공식_문서_출처_컬럼이_있다() {
         Integer count =
                 jdbc.queryForObject(

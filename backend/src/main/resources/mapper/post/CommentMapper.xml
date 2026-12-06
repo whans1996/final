@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- F-18 댓글 (B) -->
+<!-- F-18 댓글 (B). WP-13b J7: 답글(parent_id = 최상위 댓글, 1단계)·자리표시(deleted_at) -->
 <mapper namespace="com.vibenote.post.CommentMapper">
 
     <sql id="columns">
         c.id, c.post_id, c.user_id, c.content, c.created_at, c.updated_at,
-        u.nickname AS author_nickname, u.status AS author_status
+        c.parent_id, c.reply_to_user_id, c.deleted_at,
+        u.nickname AS author_nickname, u.status AS author_status,
+        r.nickname AS reply_to_nickname, r.status AS reply_to_status
+    </sql>
+
+    <sql id="authorJoins">
+        JOIN users u ON u.id = c.user_id
+        LEFT JOIN users r ON r.id = c.reply_to_user_id
     </sql>
 
     <select id="existsPost" resultType="boolean">
@@ -20,7 +27,8 @@
         SELECT id, user_id, title FROM posts WHERE id = #{postId}
     </select>
 
-    <!-- 가장 최근 limit개를 골라 오래된순으로 돌려준다 (#208). 안쪽은 idx_comments_post_created (post_id, created_at)를 거꾸로 탄다 -->
+    <!-- 가장 최근 limit개를 골라 (#208) 최상위 작성순, 각 최상위 바로 뒤에 그 답글 작성순으로 돌려준다 (WP-13b AC11).
+         안쪽은 idx_comments_post_created (post_id, created_at)를 거꾸로 탄다. 묶음 순서는 최상위(root)의 작성 시각·id다 -->
     <select id="findByPost" resultType="com.vibenote.post.domain.Comment">
         SELECT <include refid="columns"/>
         FROM (
@@ -30,31 +38,44 @@
             LIMIT #{limit}
         ) recent
         JOIN comments c ON c.id = recent.id
-        JOIN users u ON u.id = c.user_id
-        ORDER BY c.created_at, c.id
+        LEFT JOIN comments root ON root.id = c.parent_id
+        <include refid="authorJoins"/>
+        ORDER BY COALESCE(root.created_at, c.created_at), COALESCE(c.parent_id, c.id),
+                 c.parent_id IS NOT NULL, c.created_at, c.id
     </select>
 
+    <!-- 자리표시는 세지 않는다 (WP-13b AC10, 글의 comment_count와 같은 기준) -->
     <select id="countByPost" resultType="long">
-        SELECT COUNT(*) FROM comments WHERE post_id = #{postId}
+        SELECT COUNT(*) FROM comments WHERE post_id = #{postId} AND deleted_at IS NULL
     </select>
 
     <select id="findById" resultType="com.vibenote.post.domain.Comment">
         SELECT <include refid="columns"/>
         FROM comments c
-        JOIN users u ON u.id = c.user_id
+        <include refid="authorJoins"/>
         WHERE c.id = #{id}
     </select>
 
+    <!-- 자리표시는 없는 댓글로 본다 (수정·삭제·답글 모두 POST_003, WP-13b AC8·AC10) -->
     <select id="findInPostForUpdate" resultType="com.vibenote.post.domain.Comment">
-        SELECT id, post_id, user_id, content, created_at, updated_at
+        SELECT id, post_id, user_id, parent_id, content, created_at, updated_at
         FROM comments
-        WHERE id = #{commentId} AND post_id = #{postId}
+        WHERE id = #{commentId} AND post_id = #{postId} AND deleted_at IS NULL
         FOR UPDATE
     </select>
 
+    <!-- 답글 삭제 전 최상위 행을 잠근다 (자리표시 정리와 새 답글이 겹치지 않게) -->
+    <select id="lockComment" resultType="int">
+        SELECT COUNT(*) FROM comments WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="hasReplies" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM comments WHERE parent_id = #{id})
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO comments (post_id, user_id, content, created_at, updated_at)
-        VALUES (#{postId}, #{userId}, #{content}, #{createdAt}, #{updatedAt})
+        INSERT INTO comments (post_id, user_id, parent_id, reply_to_user_id, content, created_at, updated_at)
+        VALUES (#{postId}, #{userId}, #{parentId}, #{replyToUserId}, #{content}, #{createdAt}, #{updatedAt})
     </insert>
 
     <!-- updated_at은 서비스 시각(Clock)으로 채운다. 내용이 같으면 CommentService가 이 문장을 부르지 않는다 -->
@@ -64,5 +85,17 @@
 
     <delete id="delete">
         DELETE FROM comments WHERE id = #{id}
+    </delete>
+
+    <!-- 답글이 남은 최상위 댓글: 행은 남기고 내용을 비운다 (WP-13b AC10). updated_at은 서비스 시각 -->
+    <update id="softDelete">
+        UPDATE comments SET content = '', deleted_at = #{at}, updated_at = #{at} WHERE id = #{id}
+    </update>
+
+    <!-- 마지막 답글이 지워진 자리표시를 지운다 (WP-13b AC10). 자리표시가 아니거나 답글이 남았으면 아무것도 하지 않는다 -->
+    <delete id="deleteEmptyPlaceholder">
+        DELETE FROM comments
+        WHERE id = #{id} AND deleted_at IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM (SELECT id FROM comments WHERE parent_id = #{id}) replies)
     </delete>
 </mapper>

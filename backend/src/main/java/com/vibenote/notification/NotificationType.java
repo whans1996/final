@@ -11,6 +11,7 @@ public enum NotificationType {
     COMMENT,
     FOLLOW,
     CHALLENGE_COMPLETE,
+    REPLY, // WP-13b J7 내 댓글에 답글
 
 // ── ANALYSIS·REVIEW·TEAM (A NT-2) ──
 ;

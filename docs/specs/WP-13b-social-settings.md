@@ -249,9 +249,9 @@
 | AC4 | `components/settings/__tests__/SessionSection.spec.js` | Vitest |
 | AC5 | `components/settings/__tests__/NotificationSettingsSection.spec.js` | Vitest |
 | AC6 | `views/__tests__/MySettingsView.spec.js`, `views/landing/__tests__/LandingFooter.spec.js` | Vitest |
-| AC7·AC8·AC10·AC11 | `post/CommentControllerTest#AC7_…`~`#AC11_…` | MockMvc 통합 (Testcontainers) |
-| AC9 | `post/CommentControllerTest#AC9_…` (notifications 행 확인) | MockMvc 통합 |
-| AC10 | + `post/PostControllerTest#AC10_commentCount는_자리표시를_세지_않는다` | MockMvc 통합 |
+| AC7·AC8·AC10·AC11 | `post/CommentReplyApiTest#AC7_…`~`#AC11_…` (기존 댓글 테스트처럼 주제별 파일) | MockMvc 통합 (Testcontainers) |
+| AC9 | `post/CommentReplyApiTest#AC9_…` (notifications 행 확인) | MockMvc 통합 |
+| AC10 | `CommentReplyApiTest#AC10_답글이_있는_댓글을_지우면_…`가 글 상세·목록 `commentCount`도 확인 | MockMvc 통합 |
 | AC12 | `components/community/__tests__/PostComments.spec.js`, `CommentItem.spec.js` | Vitest |
 | AC13 | `components/community/__tests__/postBlocks.spec.js`(나누기·닫히지 않은 울타리), `PostBody.spec.js`(script 글자 그대로, Shiki 실패 시 평문) | Vitest |
 | AC14 | `views/__tests__/PostWriteView.spec.js` | Vitest |
@@ -287,7 +287,7 @@
 
 - [x] 브랜치 `feature/WP-13b-social-settings`
 - [x] 필수 AC1~AC6 (FE만)
-- [ ] Flyway V42 (J7), V43 (A2, 맨 뒤)
+- [ ] Flyway V42 (J7) ✅, V43 (A2, 맨 뒤)
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 구현 (green)
 - [ ] FE 구현 (green)
