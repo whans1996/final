@@ -10,9 +10,17 @@ export const NOTIFICATION_PAGE_SIZE = 20
  *   actor: NotificationActor | null, read: boolean, createdAt: string }} Notification
  */
 
-/** 최신순. @returns {Promise<{ items: Notification[], page: number, size: number, total: number }>} */
-export function fetchNotifications({ page = 1, size = NOTIFICATION_PAGE_SIZE } = {}) {
-  return http.get('/notifications', { params: { page, size } }).then((res) => res.data)
+/**
+ * 최신순. unread가 참이면 안 읽은 것만, total도 안 읽은 수 (WP-13b AC15).
+ * @returns {Promise<{ items: Notification[], page: number, size: number, total: number }>}
+ */
+export function fetchNotifications({
+  page = 1,
+  size = NOTIFICATION_PAGE_SIZE,
+  unread = false,
+} = {}) {
+  const params = unread ? { page, size, unread: true } : { page, size }
+  return http.get('/notifications', { params }).then((res) => res.data)
 }
 
 /** @returns {Promise<{ count: number }>} */
