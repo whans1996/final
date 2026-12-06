@@ -13,7 +13,6 @@ import com.vibenote.recommendation.dto.RecommendationListResponse;
 import com.vibenote.user.UserService;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +34,7 @@ public class RecommendationService {
     private final RecommendationMapper mapper;
     private final ConceptQueryService conceptQueryService;
     private final UserService userService;
-    private final RecommendationReasonGenerator generator;
+    private final RecommendationReasonJobs reasonJobs;
     private final LearningQueryService learningQueryService;
     private final Clock clock;
 
@@ -43,13 +42,13 @@ public class RecommendationService {
             RecommendationMapper mapper,
             ConceptQueryService conceptQueryService,
             UserService userService,
-            RecommendationReasonGenerator generator,
+            RecommendationReasonJobs reasonJobs,
             LearningQueryService learningQueryService,
             Clock clock) {
         this.mapper = mapper;
         this.conceptQueryService = conceptQueryService;
         this.userService = userService;
-        this.generator = generator;
+        this.reasonJobs = reasonJobs;
         this.learningQueryService = learningQueryService;
         this.clock = clock;
     }
@@ -58,7 +57,7 @@ public class RecommendationService {
         Level level = userService.getActiveMember(userId).getLevel();
         List<ScoredConcept> ranked = rank(userId, level, size);
         if (ranked.isEmpty()) {
-            return new RecommendationListResponse(List.of());
+            return new RecommendationListResponse(List.of(), false);
         }
 
         Map<Long, RecommendationReason> cached =
@@ -76,25 +75,16 @@ public class RecommendationService {
                                     return hit == null || !hit.signalKey().equals(s.signalKey());
                                 })
                         .toList();
-        Map<Long, String> generated =
-                misses.isEmpty() ? Map.of() : generator.generate(userId, level, misses);
-        List<RecommendationReason> fresh =
-                misses.stream()
-                        .filter(s -> generated.containsKey(s.concept().id()))
-                        .map(
-                                s ->
-                                        new RecommendationReason(
-                                                s.concept().id(),
-                                                generated.get(s.concept().id()),
-                                                s.signalKey()))
-                        .toList();
-        if (!fresh.isEmpty()) {
-            mapper.upsertReasons(userId, fresh, LocalDateTime.now(clock));
-        }
+        // WP-4 AC1~AC4: 생성·저장은 백그라운드 작업이 하고, 여기서는 마감까지만 기다린다
+        RecommendationReasonJobs.Outcome outcome =
+                misses.isEmpty()
+                        ? RecommendationReasonJobs.Outcome.none()
+                        : reasonJobs.fetch(userId, level, misses);
+        Map<Long, String> generated = outcome.reasons();
 
         List<RecommendationItemResponse> items =
                 ranked.stream().map(s -> item(s, level, cached, generated, misses)).toList();
-        return new RecommendationListResponse(items);
+        return new RecommendationListResponse(items, outcome.pending());
     }
 
     /** 후보(제외 규칙 적용)에 점수를 매겨 상위 {@code size}개. 공개 카드가 없으면 빈 목록. */

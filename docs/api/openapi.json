@@ -3067,7 +3067,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -6007,6 +6007,11 @@
       "RecommendationListResponse" : {
         "description" : "맞춤 추천 목록",
         "properties" : {
+          "aiPending" : {
+            "description" : "AI 이유를 아직 만드는 중인지 (WP-4 AC1·AC2). true면 RULE 이유로 먼저 답한 것이고, 화면은 20초 뒤 한 번만 다시 불러 이유를 바꾼다. 하루 한도·실패 유예·비상 스위치로 부르지 않았으면 false",
+            "example" : false,
+            "type" : "boolean"
+          },
           "items" : {
             "description" : "추천 카드 (점수 → 찜 수 → 평점 → id 순, 최대 size개)",
             "items" : {
@@ -6015,7 +6020,7 @@
             "type" : "array"
           }
         },
-        "required" : [ "items" ],
+        "required" : [ "aiPending", "items" ],
         "type" : "object"
       },
       "RecommendationSignals" : {

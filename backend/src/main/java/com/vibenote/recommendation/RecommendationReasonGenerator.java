@@ -24,6 +24,14 @@ import org.springframework.stereotype.Component;
 @Component
 class RecommendationReasonGenerator {
 
+    /**
+     * 생성 결과 (WP-4 AC3·AC4).
+     *
+     * @param reasons 카드 id → 정리한 이유. 못 받은 카드는 없다
+     * @param succeeded LLM이 형식에 맞게 답했는지. 형식 오류·실패면 false (실패 유예 판단)
+     */
+    record Generated(Map<Long, String> reasons, boolean succeeded) {}
+
     private static final Logger log = LoggerFactory.getLogger(RecommendationReasonGenerator.class);
 
     private final LlmClient llm;
@@ -36,9 +44,9 @@ class RecommendationReasonGenerator {
 
     /**
      * @param cards 이유가 필요한 카드 (최대 10장, 추천 순서)
-     * @return 카드 id → 정리한 이유. 못 받은 카드는 없다
+     * @return 카드 id → 정리한 이유(못 받은 카드는 없다)와 성공 여부
      */
-    Map<Long, String> generate(long userId, Level level, List<ScoredConcept> cards) {
+    Generated generate(long userId, Level level, List<ScoredConcept> cards) {
         List<ScoredConcept> asked = cards.stream().limit(RecommendationPrompts.MAX_CARDS).toList();
         Set<Long> ids = asked.stream().map(c -> c.concept().id()).collect(Collectors.toSet());
         String prompt =
@@ -50,14 +58,15 @@ class RecommendationReasonGenerator {
         try {
             return LlmJsonCall.call(
                             llm, request, root -> RecommendationResponseParser.parse(root, ids))
+                    .map(reasons -> new Generated(reasons, true))
                     .orElseGet(
                             () -> {
                                 log.warn("회원 {} 추천 이유: 형식 오류로 규칙 문장 사용", userId);
-                                return Map.of();
+                                return new Generated(Map.of(), false);
                             });
         } catch (BusinessException e) {
             log.warn("회원 {} 추천 이유: LLM 실패로 규칙 문장 사용 ({})", userId, e.getErrorCode());
-            return Map.of();
+            return new Generated(Map.of(), false);
         }
     }
 }

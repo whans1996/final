@@ -109,10 +109,19 @@ ai-limits:
   file-explanation: 20
   # 오답 해설 (F-31이 쓴다)
   wrong-explanation: 20
+  # 추천 이유 LLM 호출 (WP-4 AC3, 성공·형식 오류·실패 모두 센다. 넘으면 규칙 이유)
+  recommendation: 20
   # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
   # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
   exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
   exempt-limit: 100
+
+# 추천 이유 LLM 호출 방식 (WP-4 AC1·AC4)
+recommendation:
+  # 요청이 LLM을 기다리는 최대 시간. 넘으면 규칙 이유 + aiPending으로 먼저 답하고 결과는 늦게라도 저장한다
+  reason-deadline: 25s
+  # 실패·형식 오류 뒤 그 회원의 다음 호출까지
+  failure-backoff: 10m
 
 analysis:
   daily-limit: 5

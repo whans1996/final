@@ -88,7 +88,8 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "interview_answers",
                         // K-2a NCS 능력단위·카드 연결 (V25)
                         "ncs_units",
-                        "concept_ncs_units");
+                        "concept_ncs_units",
+                        "recommendation_llm_calls");
     }
 
     @Test

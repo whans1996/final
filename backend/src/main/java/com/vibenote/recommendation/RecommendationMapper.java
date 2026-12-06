@@ -29,6 +29,18 @@ public interface RecommendationMapper {
     List<RecommendationReason> findReasons(
             @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
 
+    /** 추천 이유 LLM 호출 1회를 남긴다 (WP-4 AC3·AC4). */
+    void insertLlmCall(
+            @Param("userId") long userId,
+            @Param("succeeded") boolean succeeded,
+            @Param("createdAt") LocalDateTime createdAt);
+
+    /** since 이후 추천 이유 LLM 호출 수 (WP-4 AC3, 성공·실패 모두). */
+    long countLlmCallsSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
+
+    /** 마지막으로 실패한 추천 이유 LLM 호출 시각 (WP-4 AC4). 없으면 null. */
+    LocalDateTime findLastFailedLlmCallAt(long userId);
+
     /** (회원, 카드)마다 이유·신호 키·생성 시각을 덮어쓴다. reasons가 비면 호출하지 않는다. */
     void upsertReasons(
             @Param("userId") long userId,
