@@ -190,3 +190,35 @@ describe('ConceptNoteSection (WP-13a AC9)', () => {
     expect(router.currentRoute.value.path).toBe('/concepts/57')
   })
 })
+
+describe('ConceptNoteSection 저장 중 입력 잠금 (WP-13b AC20, #401)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    document.body.innerHTML = ''
+  })
+
+  it('AC20 저장 요청 중에는 입력창이 readonly이고 더 입력해도 반영되지 않으며 버튼은 "저장 중"이다', async () => {
+    conceptsApi.fetchConceptNote.mockResolvedValue({ content: null, updatedAt: null })
+    let resolve
+    conceptsApi.saveConceptNote.mockReturnValue(new Promise((r) => (resolve = r)))
+    const { wrapper } = await mountSection()
+
+    await wrapper.find('[data-action="write-note"]').trigger('click')
+    await wrapper.find('textarea').setValue('새 메모')
+    await wrapper.find('form').trigger('submit')
+
+    const textarea = wrapper.find('textarea')
+    expect(textarea.attributes('readonly')).toBeDefined()
+    const save = wrapper.find('[data-action="save-note"]')
+    expect(save.text()).toContain('저장 중')
+    expect(save.attributes('disabled')).toBeDefined()
+
+    await textarea.setValue('새 메모 그리고 더')
+    expect(textarea.element.value).toBe('새 메모')
+    expect(wrapper.find('[data-field="note-count"]').text()).toBe('4 / 2000')
+
+    resolve({ content: '새 메모', updatedAt: '2026-12-07T14:03:00' })
+    await flushPromises()
+    expect(wrapper.find('[data-field="note-content"]').text()).toBe('새 메모')
+  })
+})
