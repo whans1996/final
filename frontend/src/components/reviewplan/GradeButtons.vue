@@ -18,7 +18,11 @@ function press(value) {
 }
 
 if (props.hotkeys) {
-  useHotkeys(Object.fromEntries(GRADES.map((g) => [g.key, () => press(g.value)])), {
+  // 키를 누르고 있으면 오는 자동 반복은 무시한다. 다음 카드들이 보지도 않고 같은 평가로 저장되지 않게 (Codex 리뷰)
+  const onKey = (value) => (event) => {
+    if (!event?.repeat) press(value)
+  }
+  useHotkeys(Object.fromEntries(GRADES.map((g) => [g.key, onKey(g.value)])), {
     label: '복습 평가',
   })
 }

@@ -2,6 +2,7 @@ package com.vibenote.quiz;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -169,6 +170,51 @@ class QuizConfidenceTest extends QuizTestSupport {
                                 Integer.class,
                                 u))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void WP7_AC5_평가한_원래_계획을_지워도_날짜가_오지_않은_다음_회차는_퀴즈로_끝내지_않는다() throws Exception {
+        long u = createUser("wp7c8");
+        long a = insertConcept("f14-test-wp7c8-a", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        long plan = todo(u, a, "2026-11-19", 1);
+        submit(u, quiz, q.get(0), 0, 1)
+                .andExpect(jsonPath("$.results[0].review.nextPlanDate").value("2026-11-26"));
+
+        // 완료 기록을 지우면 다음 회차의 source_plan_id가 NULL이 된다 (Codex 리뷰)
+        mockMvc.perform(
+                        delete("/api/review-plans/{id}", plan)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u)))
+                .andExpect(status().isNoContent());
+        submit(u, quiz, q.get(0), 0, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review").value(nullValue()));
+        List<Map<String, Object>> next = todos(u, a);
+        assertThat(next).hasSize(1);
+        assertThat(next.get(0)).containsEntry("plan_date", "2026-11-26");
+        assertThat(((Number) next.get(0).get("step")).intValue()).isEqualTo(2);
+    }
+
+    @Test
+    void WP7_AC5_확신_오답으로_당길_때_옮길_계획_자신의_날짜는_빈_날로_본다() throws Exception {
+        long u = createUser("wp7c9");
+        long a = insertConcept("f14-test-wp7c9-a", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        todo(u, a, "2026-11-20", 0);
+        // 확신 없이 맞혀 내일 계획이 DONE, 어려움의 다음 회차는 내일이 차 있어 모레(11-21)
+        submit(u, quiz, q.get(0), 0, 0)
+                .andExpect(jsonPath("$.results[0].review.nextPlanDate").value("2026-11-21"));
+
+        // 확신하고 틀리면 내일(DONE이 있음) 다음 빈 날 = 자기 날짜 11-21에 둔다. 11-22로 미루지 않는다 (Codex 리뷰)
+        submit(u, quiz, q.get(0), 1, 1)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review.planDate").value("2026-11-21"));
+        List<Map<String, Object>> next = todos(u, a);
+        assertThat(next).hasSize(1);
+        assertThat(next.get(0)).containsEntry("plan_date", "2026-11-21");
+        assertThat(((Number) next.get(0).get("step")).intValue()).isZero();
     }
 
     @Test

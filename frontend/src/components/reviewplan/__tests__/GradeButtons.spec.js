@@ -34,6 +34,15 @@ describe('GradeButtons (WP-7 AC10·AC11)', () => {
     expect(wrapper.emitted('grade')).toEqual([['AGAIN'], ['EASY']])
   })
 
+  it('WP-7 AC10 키를 누르고 있어 생기는 자동 반복은 평가로 받지 않는다 (Codex 리뷰)', async () => {
+    wrapper = mount(GradeButtons, { props: { dates, hotkeys: true }, attachTo: document.body })
+
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: '3', code: 'Digit3', repeat: true, bubbles: true }),
+    )
+    expect(wrapper.emitted('grade')).toBeUndefined()
+  })
+
   it('WP-7 AC10 hotkeys가 아니면 숫자 키를 받지 않고, disabled면 누르지 않는다', async () => {
     wrapper = mount(GradeButtons, { props: { dates, disabled: true } })
 

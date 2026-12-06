@@ -495,11 +495,7 @@ public class ReviewPlanService {
         for (long conceptId : learned) {
             Optional<ReviewPlan> todo =
                     mapper.findTodo(userId, conceptId)
-                            .filter(
-                                    plan ->
-                                            plan.getSourcePlanId() == null
-                                                    || !plan.getPlanDate()
-                                                            .isAfter(doneAt.toLocalDate()));
+                            .filter(plan -> quizMayComplete(plan, doneAt.toLocalDate()));
             if (todo.isPresent()) {
                 // WP-7 AC5: 확신하고 맞히면 알았음, 아니면 어려움으로 평가하고 다음 회차를 만든다
                 ReviewGrade grade = grades.getOrDefault(conceptId, ReviewGrade.HARD);
@@ -526,6 +522,16 @@ public class ReviewPlanService {
     }
 
     /**
+     * 퀴즈 정답으로 이 TODO를 끝내도 되는지. 오답·찜·직접 추가로 생긴 원래 계획(단계 0, 원본 없음)은 L-1c처럼 날짜와 상관없이 끝낸다. 평가로 생긴 다음
+     * 회차는 그날이 오기 전에는 끝내지 않는다 (AC5, PR 리뷰). 원본 계획을 지우면 {@code source_plan_id}가 NULL이 되므로 단계가 1 이상이면
+     * 원본이 없어도 다음 회차로 본다 (Codex 리뷰). 단계 0 다음 회차는 내일 날짜라 원래 계획과 같게 다뤄도 된다.
+     */
+    private static boolean quizMayComplete(ReviewPlan plan, LocalDate doneDate) {
+        boolean original = plan.getSourcePlanId() == null && plan.getStep() == 0;
+        return original || !plan.getPlanDate().isAfter(doneDate);
+    }
+
+    /**
      * 확신하고 틀린 개념의 TODO를 단계 0·{@code firstDate}부터 빈 날로 당긴다 (WP-7 AC5, "다시"). TODO가 없는 개념은 건드리지 않는다
      * (호출자가 {@link #addWrongAnswers}로 넣는다). {@link #lockForQuiz} 뒤에 부른다. 호출자의 트랜잭션에 참여한다.
      *
@@ -549,7 +555,10 @@ public class ReviewPlanService {
             }
             for (int i = 0; i <= MAX_PLAN_AHEAD_DAYS; i++) {
                 LocalDate date = firstDate.plusDays(i);
-                if (mapper.findByDate(userId, conceptId, date).isEmpty()) {
+                // 옮길 계획 자신이 있는 날은 빈 날로 본다 (새 행이 아니라 옮기기, Codex 리뷰)
+                if (mapper.findByDate(userId, conceptId, date)
+                        .filter(other -> !other.getId().equals(plan.getId()))
+                        .isEmpty()) {
                     mapper.resetTodo(userId, plan.getId(), date);
                     reset.put(conceptId, date);
                     break;
