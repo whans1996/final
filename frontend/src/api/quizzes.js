@@ -14,11 +14,13 @@ export function fetchAnalysisQuiz(analysisId) {
  * 풀이 제출·채점 (201). 틀린 문항의 공개 개념은 내일부터 빈 날짜의 복습 계획에 들어간다 (reviewAdded).
  * 문항마다 복습 처리 review(L-1c): { action: ADDED|ALREADY_PLANNED|CARD_PENDING|NO_CARD|COMPLETED|RESET, planDate, grade, nextPlanDate } 또는 null.
  * WP-7 AC5: 확신하고 틀리면 RESET(그 카드 TODO를 내일·단계 0으로), COMPLETED면 grade(GOOD·HARD)와 다음 복습 날짜 nextPlanDate.
- * @param {{ questionId: number, selectedIndex: number, confident?: boolean }[]} answers 문항마다 정확히 한 번 (confident 생략은 false)
+ * @param {{ questionId: number, selectedIndex: number, confident?: boolean }[]} answers 문항마다 정확히 한 번 (confident 생략은 false). partial이면 일부 문항만
  * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null, review: { action: string, planDate: string | null, grade: 'GOOD' | 'HARD' | null, nextPlanDate: string | null } | null }[], reviewAdded: { conceptId: number, planDate: string }[] }>}
  */
-export function submitQuizAttempt(quizId, answers) {
-  return http.post(`/quizzes/${quizId}/attempts`, { answers }).then((res) => res.data)
+export function submitQuizAttempt(quizId, answers, { partial = false } = {}) {
+  // WP-7 AC16: partial이면 보낸 문항만 채점한다 (틀린 문항만 다시 풀기). 아니면 필드를 보내지 않는다
+  const body = partial ? { answers, partial: true } : { answers }
+  return http.post(`/quizzes/${quizId}/attempts`, body).then((res) => res.data)
 }
 
 /**

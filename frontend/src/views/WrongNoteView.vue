@@ -1,9 +1,12 @@
 <script setup>
 // SC-27 오답 노트 (L-1b AC12). 지금 열 수 있는 분석에서 마지막 답이 틀린 문항을 개념별로 묶어 보여 준다.
-// 개념 묶음은 서버 순서 그대로(문항 수가 많은 개념부터, 개념 없는 묶음은 맨 뒤). 항목마다 그 분석의 퀴즈를 다시 풀 수 있다.
+// 개념 묶음은 서버 순서 그대로(문항 수가 많은 개념부터, 개념 없는 묶음은 맨 뒤). 항목마다 그 문항만 다시 풀 수 있다 (WP-7 AC16).
+// 묶음은 GROUP_PAGE개씩 보이고 "더 보기"로 늘린다. 서버가 한 번에 주므로 화면에서 자른다 (WP-7 AC21).
+// 틀린 문항이 없으면 learning-summary로 다음 행동을 고른다: 오늘 복습이 있으면 /review, 없으면 이어서 풀 퀴즈, 둘 다 없으면 내 분석 (AC21).
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchWrongNotes } from '@/api/quizzes'
+import { fetchLearningSummary } from '@/api/learning'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
@@ -15,9 +18,38 @@ const loading = ref(true)
 const loadError = ref('')
 const latest = useLatestRequest()
 
+const GROUP_PAGE = 20
+
 const shownCount = computed(
   () => note.value?.groups.reduce((sum, group) => sum + group.items.length, 0) ?? 0,
 )
+const groupLimit = ref(GROUP_PAGE)
+const visibleGroups = computed(() => note.value?.groups.slice(0, groupLimit.value) ?? [])
+const hiddenGroups = computed(() => (note.value?.groups.length ?? 0) - visibleGroups.value.length)
+
+/** 빈 상태 다음 행동 { to, label, action } (AC21) */
+const emptyNext = ref({ to: '/analyses', label: '내 분석 보기', action: 'analyses' })
+async function loadEmptyNext() {
+  try {
+    const summary = await fetchLearningSummary()
+    const quiz = summary?.continueQuizzes?.[0]
+    if (summary?.todayReviewCount > 0) {
+      emptyNext.value = {
+        to: '/review',
+        label: `오늘 복습 ${summary.todayReviewCount}개 시작`,
+        action: 'review',
+      }
+    } else if (quiz) {
+      emptyNext.value = {
+        to: `/analyses/${quiz.analysisId}/quiz`,
+        label: `다른 분석 퀴즈: ${quiz.analysisTitle}`,
+        action: 'next-quiz',
+      }
+    }
+  } catch {
+    // 내 분석 보기 그대로
+  }
+}
 
 async function load() {
   const req = latest.begin()
@@ -27,6 +59,8 @@ async function load() {
     const result = await fetchWrongNotes()
     if (!req.isCurrent()) return
     note.value = result
+    groupLimit.value = GROUP_PAGE
+    if (result.totalCount === 0) loadEmptyNext()
   } catch (error) {
     if (!req.isCurrent()) return
     loadError.value = errorMessage(error)
@@ -50,8 +84,12 @@ onMounted(load)
       @retry="load"
     >
       <template #empty-action>
-        <BaseButton to="/analyses" variant="secondary" size="sm" data-action="analyses"
-          >내 분석 보기</BaseButton
+        <BaseButton
+          :to="emptyNext.to"
+          variant="secondary"
+          size="sm"
+          :data-action="emptyNext.action"
+          >{{ emptyNext.label }}</BaseButton
         >
       </template>
 
@@ -70,7 +108,7 @@ onMounted(load)
         </div>
 
         <section
-          v-for="group in note.groups"
+          v-for="group in visibleGroups"
           :key="group.concept?.id ?? 'none'"
           class="flex min-w-0 flex-col gap-3"
           :data-group="group.concept?.id ?? 'none'"
@@ -91,6 +129,14 @@ onMounted(load)
             <WrongNoteItem v-for="item in group.items" :key="item.questionId" :item="item" />
           </ol>
         </section>
+        <BaseButton
+          v-if="hiddenGroups > 0"
+          variant="secondary"
+          class="self-start"
+          data-action="more-groups"
+          @click="groupLimit += GROUP_PAGE"
+          >개념 더 보기 ({{ hiddenGroups }}개 남음)</BaseButton
+        >
       </template>
     </AsyncState>
   </section>

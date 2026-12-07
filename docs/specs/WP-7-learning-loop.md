@@ -304,6 +304,10 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - 카드 읽기(AC22)는 활성 회원만 센다. 그래서 `ConceptService.getDetail`만 쓰기 트랜잭션이다
   - 퀴즈 정답으로 복습을 끝낸 것(AC5)도 복습 평가 수로 센다(퀴즈 답 수와 함께 두 번 셈). 되돌리기는 그 평가의 완료 날짜에서 뺀다
   - AC24 완료 화면 배지는 `TodayReviewView`가 다 마친 뒤 learning-summary `milestone`을 다시 받아 보인다
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.3 묶음) A에게 확인 요청:
+  - AC16 `partial` 풀이도 퀴즈 챌린지(QUIZ_COUNT) 1회로 센다 (기존 집계 그대로). `?only=`의 id 중 퀴즈에 없는 것은 버리고, 남는 게 없으면 전체 문항
+  - AC21 오답 노트 "더 보기"는 서버가 한 번에 주므로 화면에서 개념 묶음 20개씩 자른다 (`useMoreList` 아님). 퀴즈 탭 주인 FAILED "다시 만들기"는 L-1a 그대로
+  - #403 일부: `QuizNextActions`의 오늘 복습 수는 learning-summary `todayReviewCount`로 읽는다 (`ReviewPlanAddButton`은 그대로)
 
 ## 10. 구현 체크리스트
 

@@ -6412,6 +6412,11 @@
             },
             "minItems" : 1,
             "type" : "array"
+          },
+          "partial" : {
+            "description" : "일부 문항만 다시 풀기 (WP-7 AC16). true면 보낸 문항만 채점하고 total은 그 수다. 생략하면 false",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
           }
         },
         "required" : [ "answers" ],

@@ -125,8 +125,11 @@ public class QuizService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public QuizAttemptResponse submit(long userId, long quizId, QuizAttemptRequest request) {
         Quiz quiz = openQuiz(userId, quizId);
-        List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
-        Map<Long, Integer> selected = selections(request.answers(), questions);
+        List<QuizQuestion> all = mapper.findQuestions(quiz.getId());
+        Map<Long, Integer> selected = selections(request.answers(), all, request.isPartial());
+        // WP-7 AC16: partial이면 답한 문항만 채점한다 (문항 순서는 퀴즈 순서 그대로)
+        List<QuizQuestion> questions =
+                all.stream().filter(q -> selected.containsKey(q.id())).toList();
         Set<Long> confidentIds =
                 request.answers().stream()
                         .filter(QuizAnswerRequest::isConfident)
@@ -351,16 +354,21 @@ public class QuizService {
     }
 
     /** 문항 id → 고른 위치. 누락·중복·다른 퀴즈의 문항이 있으면 QUIZ_400. */
+    /**
+     * 문항 id → 고른 선택지. 같은 문항 두 번, 그 퀴즈에 없는 문항은 QUIZ_400이고, {@code partial}이 아니면 모든 문항에 답해야 한다 (WP-7
+     * AC16).
+     */
     private static Map<Long, Integer> selections(
-            List<QuizAnswerRequest> answers, List<QuizQuestion> questions) {
+            List<QuizAnswerRequest> answers, List<QuizQuestion> questions, boolean partial) {
         Map<Long, Integer> selected = new HashMap<>();
         for (QuizAnswerRequest a : answers) {
             if (selected.put(a.questionId(), a.selectedIndex()) != null) {
                 throw new BusinessException(ErrorCode.QUIZ_400);
             }
         }
-        if (selected.size() != questions.size()
-                || !questions.stream().allMatch(q -> selected.containsKey(q.id()))) {
+        Set<Long> ids = questions.stream().map(QuizQuestion::id).collect(Collectors.toSet());
+        if (!ids.containsAll(selected.keySet())
+                || (!partial && selected.size() != questions.size())) {
             throw new BusinessException(ErrorCode.QUIZ_400);
         }
         return selected;

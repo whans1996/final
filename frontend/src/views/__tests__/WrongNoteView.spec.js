@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import WrongNoteView from '@/views/WrongNoteView.vue'
 import * as quizzesApi from '@/api/quizzes'
+import * as learningApi from '@/api/learning'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 
 vi.mock('@/api/quizzes')
+vi.mock('@/api/learning')
 
 const CONCEPT = {
   id: 57,
@@ -83,13 +85,14 @@ describe('WrongNoteView (L-1b SC-27)', () => {
     expect(groups[1].find('[data-part="analysis"]').text()).toBe('제목 없는 분석')
   })
 
-  it('AC12 "다시 풀기"는 그 분석의 퀴즈로 ?from=wrong-notes를 붙여 보낸다', async () => {
+  it('AC12·WP-7 AC16 "이 문항 다시 풀기"는 그 분석의 퀴즈로 ?from=wrong-notes&only=문항을 붙여 보낸다', async () => {
     quizzesApi.fetchWrongNotes.mockResolvedValue(note())
 
     const { wrapper, router } = await mountView()
 
     const retry = wrapper.find('[data-wrong-note="40"] [data-action="retry-quiz"]')
-    expect(retry.attributes('href')).toBe('/analyses/12/quiz?from=wrong-notes')
+    expect(retry.text()).toBe('이 문항 다시 풀기')
+    expect(retry.attributes('href')).toBe('/analyses/12/quiz?from=wrong-notes&only=40')
     expect(router.resolve(retry.attributes('href')).name).toBe('analysis-quiz')
   })
 
@@ -144,5 +147,50 @@ describe('WrongNoteView (L-1b SC-27)', () => {
 
     expect(setup.note).toBeNull()
     expect(setup.loading).toBe(true)
+  })
+
+  describe('WP-7 AC21 빈 상태 다음 행동·개념 더 보기', () => {
+    it('AC21 틀린 문항이 없고 오늘 복습이 있으면 오늘 복습 시작', async () => {
+      quizzesApi.fetchWrongNotes.mockResolvedValue({ totalCount: 0, groups: [] })
+      learningApi.fetchLearningSummary.mockResolvedValue({
+        todayReviewCount: 2,
+        continueQuizzes: [{ analysisId: 8, analysisTitle: 'todo-app', quizId: 5 }],
+      })
+      const { wrapper } = await mountView()
+
+      const next = wrapper.find('[data-action="review"]')
+      expect(next.text()).toBe('오늘 복습 2개 시작')
+      expect(next.attributes('href')).toBe('/review')
+    })
+
+    it('AC21 오늘 복습이 없으면 이어서 풀 다른 분석 퀴즈', async () => {
+      quizzesApi.fetchWrongNotes.mockResolvedValue({ totalCount: 0, groups: [] })
+      learningApi.fetchLearningSummary.mockResolvedValue({
+        todayReviewCount: 0,
+        continueQuizzes: [{ analysisId: 8, analysisTitle: 'todo-app', quizId: 5 }],
+      })
+      const { wrapper } = await mountView()
+
+      const next = wrapper.find('[data-action="next-quiz"]')
+      expect(next.text()).toBe('다른 분석 퀴즈: todo-app')
+      expect(next.attributes('href')).toBe('/analyses/8/quiz')
+    })
+
+    it('AC21 개념 묶음은 20개씩 보이고 "개념 더 보기"로 나머지를 붙인다', async () => {
+      const groups = Array.from({ length: 25 }, (_, i) => ({
+        concept: { ...CONCEPT, id: 100 + i, name: `개념 ${i}` },
+        items: [item(1000 + i)],
+      }))
+      quizzesApi.fetchWrongNotes.mockResolvedValue({ totalCount: 25, groups })
+      const { wrapper } = await mountView()
+
+      expect(wrapper.findAll('[data-group]')).toHaveLength(20)
+      const more = wrapper.find('[data-action="more-groups"]')
+      expect(more.text()).toBe('개념 더 보기 (5개 남음)')
+      await more.trigger('click')
+      expect(wrapper.findAll('[data-group]')).toHaveLength(25)
+      expect(wrapper.find('[data-action="more-groups"]').exists()).toBe(false)
+      expect(learningApi.fetchLearningSummary).not.toHaveBeenCalled()
+    })
   })
 })

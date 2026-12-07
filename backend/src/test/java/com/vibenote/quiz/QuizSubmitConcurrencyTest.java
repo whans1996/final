@@ -36,7 +36,8 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
     /** 모든 문항에 {@code selected}로 답한다 (insertQuestions의 정답은 0). */
     private QuizAttemptRequest answer(List<Long> questionIds, int selected) {
         return new QuizAttemptRequest(
-                questionIds.stream().map(id -> new QuizAnswerRequest(id, selected, null)).toList());
+                questionIds.stream().map(id -> new QuizAnswerRequest(id, selected, null)).toList(),
+                null);
     }
 
     private QuizAttemptRequest correct(List<Long> questionIds) {
@@ -192,8 +193,8 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
                                         new QuizAttemptRequest(
                                                 List.of(
                                                         new QuizAnswerRequest(q.get(0), 0, null),
-                                                        new QuizAnswerRequest(
-                                                                q.get(1), 1, null)))));
+                                                        new QuizAnswerRequest(q.get(1), 1, null)),
+                                                null)));
         try {
             awaitLockWait();
             Boolean highFree =
