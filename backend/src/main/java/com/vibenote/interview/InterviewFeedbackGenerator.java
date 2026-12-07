@@ -111,6 +111,7 @@ public class InterviewFeedbackGenerator {
                         analysisService.findFiles(analysisId),
                         conceptService.findForQuiz(analysisId),
                         answer.getAnswer(),
+                        answer.getFollowUpQuestion(),
                         properties);
         String prompt =
                 templates.render(

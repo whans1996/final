@@ -36,6 +36,9 @@ public class InterviewAnswerService {
     static final String INTERRUPTED_MESSAGE = "피드백 생성이 중단되었습니다. 다시 시도해 주세요.";
 
     /** 공통 LLM_502 문구 대신 면접 답에 보이는 문구 (AC4). */
+    /** 걸린 시간 상한 (AC35, 1시간). */
+    static final int MAX_ELAPSED_SECONDS = 3600;
+
     static final String INVALID_RESPONSE_MESSAGE = "AI 응답 형식이 올바르지 않아 피드백을 만들지 못했습니다. 다시 시도해 주세요.";
 
     private final InterviewMapper mapper;
@@ -74,20 +77,65 @@ public class InterviewAnswerService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InterviewAnswerResponse submit(long userId, long questionId, String rawAnswer) {
-        String answer = validate(rawAnswer);
+        return submit(userId, questionId, new InterviewAnswerRequest(rawAnswer, null, null));
+    }
+
+    /**
+     * 꼬리 질문 답·걸린 시간까지 받는다 (WP-9 AC35). 판단 순서: 400(답·걸린 시간) → 404(질문) → 400(원래 답) → 409 → 503·429.
+     * 꼬리 답도 같은 질문의 답이라 PENDING 판정·하루 피드백 한도에 함께 센다.
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public InterviewAnswerResponse submit(
+            long userId, long questionId, InterviewAnswerRequest request) {
+        String answer = validate(request.answer());
+        Integer elapsed = request.elapsedSeconds();
+        if (elapsed != null && (elapsed < 0 || elapsed > MAX_ELAPSED_SECONDS)) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of("elapsedSeconds", "걸린 시간은 0~" + MAX_ELAPSED_SECONDS + "초여야 해요."));
+        }
         AnswerTarget target =
                 mapper.findQuestionTarget(questionId, userId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
         User user = userService.lockActiveMember(userId);
         lockAndCheck(userId, target);
+        String followUpQuestion =
+                request.followUpOf() == null
+                        ? null
+                        : followUpQuestion(userId, questionId, request.followUpOf());
         if (mapper.countPendingAnswersOfQuestion(questionId) > 0) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
         aiUsageService.checkAvailable(user, AiLimitKind.INTERVIEW_FEEDBACK);
         InterviewAnswer created = InterviewAnswer.pending(questionId, userId, answer, now());
+        if (followUpQuestion != null) {
+            created.setFollowUpOf(request.followUpOf());
+            created.setFollowUpQuestion(followUpQuestion);
+        }
+        created.setElapsedSeconds(elapsed);
         mapper.insertAnswer(created);
         events.publishEvent(new InterviewFeedbackRequestedEvent(created.getId()));
         return response(mapper.findAnswer(created.getId()).orElseThrow(), Map.of());
+    }
+
+    /**
+     * 꼬리 질문을 낳은 원래 답의 꼬리 질문 글 (AC35). 같은 질문의 내 원래 답(꼬리 답이 아님, 깊이 1)이고 피드백이 DONE이며 {@code followUp}이
+     * 있어야 한다. 아니면 400 {@code details.followUpOf} (남의 답·없는 답도 같다).
+     */
+    private String followUpQuestion(long userId, long questionId, long parentId) {
+        return mapper.findAnswer(parentId)
+                .filter(p -> p.getUserId() == userId && p.getQuestionId() == questionId)
+                .filter(p -> p.getFollowUpOf() == null)
+                .filter(p -> p.getStatus() == InterviewAnswerStatus.DONE && p.getFeedback() != null)
+                .map(p -> p.getFeedback().followUp())
+                .filter(q -> q != null && !q.isBlank())
+                .orElseThrow(
+                        () ->
+                                new BusinessException(
+                                        ErrorCode.COMMON_400,
+                                        Map.of(
+                                                "followUpOf",
+                                                "꼬리 질문이 있는 이 질문의 내 답에만 이어서 답할 수 있어요.")));
     }
 
     /** FAILED 답을 같은 답으로 다시 만든다 (AC10). 잠금 뒤 판정이 최신 커밋을 보게 READ COMMITTED ({@link #submit}). */
@@ -197,7 +245,11 @@ public class InterviewAnswerService {
                 failed ? errorMessage(errorCode) : null,
                 offset(a.getCreatedAt()),
                 done ? offset(a.getFeedbackAt()) : null,
-                done ? feedback(a.getGrade(), a.getFeedback(), visible) : null);
+                done ? feedback(a.getGrade(), a.getFeedback(), visible) : null,
+                a.getVersion(),
+                a.getFollowUpOf(),
+                a.getFollowUpQuestion(),
+                a.getElapsedSeconds());
     }
 
     private static InterviewAnswerResponse.Feedback feedback(
@@ -229,7 +281,9 @@ public class InterviewAnswerService {
                                                 visible.get(r.conceptId()),
                                                 r.action(),
                                                 r.planDate()))
-                        .toList());
+                        .toList(),
+                f.hint(),
+                f.followUp());
     }
 
     static String errorMessage(String errorCode) {

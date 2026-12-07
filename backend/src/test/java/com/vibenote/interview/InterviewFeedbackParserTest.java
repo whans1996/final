@@ -109,4 +109,47 @@ class InterviewFeedbackParserTest {
         assertThatThrownBy(() -> InterviewFeedbackParser.parse(json("[]"), INPUT))
                 .isInstanceOf(InvalidResponseException.class);
     }
+
+    @Test
+    void WP9_AC34_hint와_followUp은_있으면_담고_없거나_너무_길면_그_칸만_null이다() {
+        InterviewFeedbackParser.Parsed parsed =
+                InterviewFeedbackParser.parse(
+                        json(
+                                "{\"advice\":\"보완\",\"hint\":\"  저장 순서를 떠올려 보세요  \","
+                                        + "\"followUp\":\"중간에 실패하면 어떻게 되나요?\"}"),
+                        INPUT);
+        assertThat(parsed.hint()).isEqualTo("저장 순서를 떠올려 보세요");
+        assertThat(parsed.followUp()).isEqualTo("중간에 실패하면 어떻게 되나요?");
+
+        InterviewFeedbackParser.Parsed missing =
+                InterviewFeedbackParser.parse(
+                        json("{\"advice\":\"보완\",\"hint\":null,\"followUp\":\" \"}"), INPUT);
+        assertThat(missing.hint()).isNull();
+        assertThat(missing.followUp()).isNull();
+
+        InterviewFeedbackParser.Parsed tooLong =
+                InterviewFeedbackParser.parse(
+                        json(
+                                "{\"advice\":\"보완\",\"hint\":\""
+                                        + "가".repeat(151)
+                                        + "\",\"followUp\":\""
+                                        + "나".repeat(201)
+                                        + "\"}"),
+                        INPUT);
+        assertThat(tooLong.hint()).isNull();
+        assertThat(tooLong.followUp()).isNull();
+        assertThat(tooLong.advice()).isEqualTo("보완");
+
+        InterviewFeedbackParser.Parsed edge =
+                InterviewFeedbackParser.parse(
+                        json(
+                                "{\"advice\":\"보완\",\"hint\":\""
+                                        + "가".repeat(150)
+                                        + "\",\"followUp\":\""
+                                        + "나".repeat(200)
+                                        + "\"}"),
+                        INPUT);
+        assertThat(edge.hint()).hasSize(150);
+        assertThat(edge.followUp()).hasSize(200);
+    }
 }

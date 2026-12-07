@@ -16,6 +16,10 @@ public class InterviewAnswer {
     private LocalDateTime feedbackAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private int version;
+    private Long followUpOf;
+    private String followUpQuestion;
+    private Integer elapsedSeconds;
 
     static InterviewAnswer pending(long questionId, long userId, String answer, LocalDateTime now) {
         InterviewAnswer a = new InterviewAnswer();
@@ -114,5 +118,37 @@ public class InterviewAnswer {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
+    }
+
+    public Long getFollowUpOf() {
+        return followUpOf;
+    }
+
+    public void setFollowUpOf(Long followUpOf) {
+        this.followUpOf = followUpOf;
+    }
+
+    public String getFollowUpQuestion() {
+        return followUpQuestion;
+    }
+
+    public void setFollowUpQuestion(String followUpQuestion) {
+        this.followUpQuestion = followUpQuestion;
+    }
+
+    public Integer getElapsedSeconds() {
+        return elapsedSeconds;
+    }
+
+    public void setElapsedSeconds(Integer elapsedSeconds) {
+        this.elapsedSeconds = elapsedSeconds;
     }
 }

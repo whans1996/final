@@ -247,4 +247,45 @@ class InterviewFeedbackPromptsTest {
                     .contains("모범 답 전체를 쓰지 않는다");
         }
     }
+
+    @Test
+    void WP9_AC34_피드백_프롬프트에_hint와_followUp_규칙과_출력_칸이_있다() {
+        PromptTemplates templates = new PromptTemplates();
+        Map<String, String> values =
+                Map.of(
+                        "projectName", "p",
+                        "stack", "Java",
+                        "question", "q",
+                        "keyPoints", "1. k",
+                        "concepts", "(없음)",
+                        "evidence", "e",
+                        "answer", "a");
+        for (Level level : Level.values()) {
+            String prompt = templates.render(LlmStage.INTERVIEW_FEEDBACK, level, values);
+            assertThat(prompt)
+                    .contains("hint는 핵심 포인트를 직접 말하지 않고 생각할 방향만")
+                    .contains("followUp은 답에서 이어지는 질문 하나")
+                    .contains("\"hint\":")
+                    .contains("\"followUp\":");
+        }
+    }
+
+    @Test
+    void WP9_AC35_꼬리_답이면_질문_칸이_꼬리_질문_글이고_포인트는_원래_질문_것이다() {
+        InterviewQuestionRow question = new InterviewQuestionRow();
+        question.setId(1L);
+        question.setCategory(InterviewCategory.FLOW);
+        question.setQuestion("원래 질문");
+        question.setKeyPoints(new String[] {"포인트"});
+        question.setEvidence(new InterviewEvidence[0]);
+        question.setConceptIds(new Long[0]);
+
+        InterviewFeedbackPrompts.Input input =
+                InterviewFeedbackPrompts.input(
+                        question, List.of(), List.of(), "답", "중간에 실패하면?", PROPS);
+
+        assertThat(input.question()).contains("꼬리 질문").contains("중간에 실패하면?");
+        assertThat(input.question()).doesNotContain("원래 질문");
+        assertThat(input.keyPoints()).isEqualTo("1. 포인트");
+    }
 }

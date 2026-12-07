@@ -69,6 +69,20 @@ public final class InterviewFeedbackPrompts {
             List<LinkedConcept> linked,
             String answer,
             InterviewFeedbackProperties props) {
+        return input(question, files, linked, answer, null, props);
+    }
+
+    /**
+     * @param followUpQuestion 꼬리 질문 답이면 그 꼬리 질문 글 (WP-9 AC35). 질문 칸만 이 글로 바꾸고 핵심 포인트·개념·근거는 원래 질문
+     *     것을 쓴다. 아니면 null
+     */
+    public static Input input(
+            InterviewQuestionRow question,
+            List<AnalysisFile> files,
+            List<LinkedConcept> linked,
+            String answer,
+            String followUpQuestion,
+            InterviewFeedbackProperties props) {
         List<String> points = List.of(question.getKeyPoints());
         StringBuilder keyPoints = new StringBuilder();
         for (int i = 0; i < points.size(); i++) {
@@ -117,8 +131,12 @@ public final class InterviewFeedbackPrompts {
                 Objects.requireNonNullElse(
                         CATEGORY_LABELS.get(question.getCategory()),
                         String.valueOf(question.getCategory()));
+        String questionText =
+                followUpQuestion == null
+                        ? "[" + label + "] " + oneLine(question.getQuestion())
+                        : "[" + label + " · 꼬리 질문] " + oneLine(followUpQuestion);
         return new Input(
-                escapeDelimiters("[" + label + "] " + oneLine(question.getQuestion())),
+                escapeDelimiters(questionText),
                 escapeDelimiters(keyPoints.toString()),
                 escapeDelimiters(concepts),
                 evidence(question.getEvidence(), files, props),

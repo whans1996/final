@@ -76,7 +76,9 @@ public class InterviewFeedbackSaveService {
                         parsed.missedPoints(),
                         parsed.conceptErrors(),
                         parsed.advice(),
-                        review);
+                        review,
+                        parsed.hint(),
+                        parsed.followUp());
         return mapper.completeAnswer(answerId, parsed.grade(), feedback, now) == 1;
     }
 
