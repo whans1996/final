@@ -3,21 +3,21 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-07 12:08 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-10-team-status
+갱신: 2026-12-07 12:19 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-10-team-status
 
 ## 현재 기능
 
 **WP-10 팀 현황** (12/08 계획, 12/07 앞당김) · 브랜치 `feature/WP-10-team-status` · spec `docs/specs/WP-10-team-status.md` **APPROVED** · #363·#395 흡수
 
 ## 진행
-- ✅ 필수 AC1~AC16 (e0e02c9d BE, b943d599 FE, push 완료)
-- ✅ K5 AC17~AC20: `PUT /api/teams/{id}/analyses/{analysisId}`(TEAM_018), `AnalysisMapper.xml` viewable에 content_open 팀 멤버 OR, FE 공유 체크·"분석 보기"·스위치
-- ✅ P13 AC21~AC26: BE `TeamPeerQuestionController`·`Service`·`Mapper`(TEAM_019~022, 알림 `PEER_*`, 떠나기·탈퇴 정리), FE `PeerQuestionPanel`·`Form`, SC-41 탭 `?tab=questions`, 지도 "질문하기"
+- ✅ 필수 AC1~AC16 (e0e02c9d BE, b943d599 FE)
+- ✅ 나중 AC17~AC28: K5 내용 공개(7169bda4), P13 피어 질문(7169bda4 BE·ea7c62ce FE), 서랍 `GET /api/teams/{id}/members/{userId}/status`(TEAM_023)·`MemberStatusDrawer.vue`
+- ✅ conventions.md TEAM 표 018~023, openapi.json 재생성
 
 ## 바로 다음 할 일
-1. 서랍 AC27 BE: `GET /api/teams/{id}/members/{userId}/status` (TEAM_023, 비공개면 403·팀원 아니면 TEAM_005), 최근 4주 주별(KST 월요일 시작) 정답·문항 수, 약한 개념 3개. `TeamStatusMapper`에 쿼리, 테스트 `TeamStatusControllerTest#WP10_AC27_…`
-2. AC28 FE `MemberStatusDrawer.vue`(오른쪽 서랍·모바일 아래 시트, 막대 4개, 개념 링크 `/concepts/{id}`), `TeamMemberStatusList` 행 누르기(null 행 막음), `fetchMemberStatus(id, userId)`
-3. 마무리: conventions.md TEAM 표(018~023), contract-checker, ui-verifier, 산출물 01·03·06·07, /pr-review
+1. contract-checker (spec 3절 ↔ openapi.json ↔ `src/api/teams.js`)
+2. ui-verifier: BE(local)·FE 띄워 SC-41(7·30일, 프로젝트, 질문 탭, 서랍)·SC-23·SC-29 데스크톱·모바일. 로컬 DB에 옛 V40·V41 기록이 있으면 `flyway_schema_history` 정리
+3. 산출물: 01 요구사항, 03 ERD·Schema.sql(`export-schema.mjs`), 06 SC-41·SC-23·SC-29, 07(`export-api-doc.mjs`) → `/pr-review` (Roadmap: WP-10, Closes #363 #395, @JoonseobKim)
 
 ## 막힌 점 / 결정 필요
 - 일정: 12/08 저녁에 나중이 남으면 WP-10 끝 12/09로 미루고 WP-9 하루 밀지, T2로 넘길지 정한다 (spec 9절)

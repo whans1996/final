@@ -260,6 +260,8 @@ public enum ErrorCode {
     TEAM_021(HttpStatus.NOT_FOUND, "질문을 찾을 수 없습니다."),
     /** 보낸 사람이 아닌 멤버가 지움 (WP-10 AC24). */
     TEAM_022(HttpStatus.FORBIDDEN, "보낸 사람만 지울 수 있습니다."),
+    /** 공개 수준이 DETAIL이 아닌 남의 상세 현황 (WP-10 AC27). */
+    TEAM_023(HttpStatus.FORBIDDEN, "이 팀원은 자세한 현황을 공개하지 않았어요."),
 
     // ── NOTIFICATION (B NT-1) ──
     /** 없는 알림이거나 남의 알림. 둘을 구분하지 않는다 (NT-1 AC5). */

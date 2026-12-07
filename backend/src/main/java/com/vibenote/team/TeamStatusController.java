@@ -2,6 +2,7 @@ package com.vibenote.team;
 
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
+import com.vibenote.team.dto.MemberStatusResponse;
 import com.vibenote.team.dto.TeamStatusResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -73,5 +74,31 @@ public class TeamStatusController {
                     String projectId,
             @AuthenticationPrincipal AuthUser user) {
         return teamStatusService.status(id, user.id(), days, projectId);
+    }
+
+    @Operation(
+            summary = "팀원 상세 현황 (서랍)",
+            description =
+                    "이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 주별 퀴즈 정답·문항 수와 그 기간 오답이 많은 개념 3개(같으면"
+                            + " conceptId 순). 남의 것은 공개 수준 DETAIL일 때만 준다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = UNAUTHORIZED,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = "남의 공개 수준이 DETAIL이 아님 (TEAM_023)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = TEAM_NOT_FOUND + ", 대상이 팀원이 아님 (TEAM_005)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/api/teams/{id}/members/{userId:\\d+}/status")
+    public MemberStatusResponse fetchMemberStatus(
+            @Parameter(description = "팀 ID", example = "12") @PathVariable long id,
+            @Parameter(description = "볼 팀원 ID", example = "5") @PathVariable long userId,
+            @AuthenticationPrincipal AuthUser user) {
+        return teamStatusService.memberStatus(id, user.id(), userId);
     }
 }

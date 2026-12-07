@@ -12,6 +12,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import OwnershipMap from '@/components/team/OwnershipMap.vue'
+import MemberStatusDrawer from '@/components/team/MemberStatusDrawer.vue'
 import PeerQuestionPanel from '@/components/team/PeerQuestionPanel.vue'
 import TeamMemberStatusList from '@/components/team/TeamMemberStatusList.vue'
 import TeamStatusSummary from '@/components/team/TeamStatusSummary.vue'
@@ -35,6 +36,7 @@ const tab = computed({
   set: (value) => replaceQuery({ tab: value === 'questions' ? 'questions' : null }),
 })
 const questionDraft = ref(null)
+const drawerMember = ref(null)
 
 const data = ref(null)
 const loading = ref(true)
@@ -104,6 +106,7 @@ watch(
     if (id !== oldId) {
       data.value = null
       questionDraft.value = null
+      drawerMember.value = null
     }
     load()
   },
@@ -159,7 +162,7 @@ function onProjectChange(event) {
 
             <section class="flex min-w-0 flex-col gap-3">
               <h2 class="m-0 text-lg">멤버</h2>
-              <TeamMemberStatusList :members="data.members" />
+              <TeamMemberStatusList :members="data.members" @open="drawerMember = $event" />
             </section>
 
             <section class="flex min-w-0 flex-col gap-3" data-section="ownership-map">
@@ -206,5 +209,6 @@ function onProjectChange(event) {
         </template>
       </BaseTabs>
     </AsyncState>
+    <MemberStatusDrawer :team-id="teamId" :member="drawerMember" @close="drawerMember = null" />
   </article>
 </template>

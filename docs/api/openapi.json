@@ -4277,6 +4277,27 @@
         "required" : [ "correct", "layer", "total" ],
         "type" : "object"
       },
+      "MemberStatusResponse" : {
+        "description" : "팀원 상세 현황",
+        "properties" : {
+          "weakConcepts" : {
+            "description" : "오답 많은 개념 최대 3개 (같으면 conceptId 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/WeakConceptResponse"
+            },
+            "type" : "array"
+          },
+          "weeks" : {
+            "description" : "최근 4주 (오래된 순, 이번 주 포함)",
+            "items" : {
+              "$ref" : "#/components/schemas/MemberWeekResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "weakConcepts", "weeks" ],
+        "type" : "object"
+      },
       "MemberUnderstandingResponse" : {
         "description" : "멤버별 이해도",
         "properties" : {
@@ -4320,6 +4341,37 @@
           }
         },
         "required" : [ "modules", "nickname", "role", "shareLevel", "userId" ],
+        "type" : "object"
+      },
+      "MemberWeekResponse" : {
+        "description" : "주별 퀴즈 정답",
+        "properties" : {
+          "correct" : {
+            "description" : "맞힌 문항 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "from" : {
+            "description" : "주 시작(월요일)",
+            "example" : "2026-11-16",
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "description" : "주 끝(일요일)",
+            "example" : "2026-11-22",
+            "format" : "date",
+            "type" : "string"
+          },
+          "total" : {
+            "description" : "푼 문항 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "correct", "from", "to", "total" ],
         "type" : "object"
       },
       "Metaphor" : {
@@ -9230,6 +9282,30 @@
           }
         },
         "required" : [ "id", "isPublic" ],
+        "type" : "object"
+      },
+      "WeakConceptResponse" : {
+        "description" : "약한 개념",
+        "properties" : {
+          "conceptId" : {
+            "description" : "개념 카드 ID",
+            "example" : 101,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "개념 이름",
+            "example" : "트랜잭션 격리 수준",
+            "type" : "string"
+          },
+          "wrong" : {
+            "description" : "최근 4주 오답 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "conceptId", "name", "wrong" ],
         "type" : "object"
       },
       "WithdrawRequest" : {
@@ -18190,6 +18266,77 @@
           }
         },
         "summary" : "멤버 내보내기 (팀장)",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/members/{userId}/status" : {
+      "get" : {
+        "description" : "이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 주별 퀴즈 정답·문항 수와 그 기간 오답이 많은 개념 3개(같으면 conceptId 순). 남의 것은 공개 수준 DETAIL일 때만 준다.",
+        "operationId" : "fetchMemberStatus",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "볼 팀원 ID",
+          "example" : 5,
+          "in" : "path",
+          "name" : "userId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MemberStatusResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "남의 공개 수준이 DETAIL이 아님 (TEAM_023)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 팀원이 아님 (TEAM_005)"
+          }
+        },
+        "summary" : "팀원 상세 현황 (서랍)",
         "tags" : [ "팀" ]
       }
     },

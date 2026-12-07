@@ -41,4 +41,42 @@
         FROM team_members tm
         WHERE tm.team_id = #{teamId}
     </select>
+    <!-- WP-10 AC27 서랍: 날짜별 풀이 합계. idx_quiz_attempts_user_created -->
+    <resultMap id="dayScore" type="com.vibenote.team.domain.DayScore">
+        <constructor>
+            <arg column="day" javaType="java.time.LocalDate"/>
+            <arg column="correct" javaType="_int"/>
+            <arg column="total" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findDayScores" resultMap="dayScore">
+        SELECT DATE(qa.created_at) AS day, SUM(qa.score) AS correct, SUM(qa.total) AS total
+        FROM quiz_attempts qa
+        WHERE qa.user_id = #{userId}
+          AND qa.created_at &gt;= #{from} AND qa.created_at &lt; #{to} + INTERVAL 1 DAY
+        GROUP BY DATE(qa.created_at)
+        ORDER BY day
+    </select>
+
+    <resultMap id="weakConcept" type="com.vibenote.team.dto.WeakConceptResponse">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="wrong" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findWeakConcepts" resultMap="weakConcept">
+        SELECT c.id AS concept_id, c.name, COUNT(*) AS wrong
+        FROM quiz_attempts qa
+        JOIN quiz_answers ans ON ans.attempt_id = qa.id AND ans.is_correct = FALSE
+        JOIN quiz_questions q ON q.id = ans.question_id
+        JOIN concepts c ON c.id = q.concept_id
+        WHERE qa.user_id = #{userId}
+          AND qa.created_at &gt;= #{from} AND qa.created_at &lt; #{to} + INTERVAL 1 DAY
+        GROUP BY c.id, c.name
+        ORDER BY wrong DESC, c.id
+        LIMIT #{limit}
+    </select>
 </mapper>

@@ -264,7 +264,7 @@ CREATE TABLE team_peer_questions (
 | AC20 | `TeamAnalysisPicker.spec.js`·`TeamAnalysisList.spec.js` | Vitest |
 | AC21~AC25 | `TeamPeerQuestionControllerTest#WP10_AC21_…`~`WP10_AC25_…` (AC25는 `TeamService` 호출) | MockMvc 통합 |
 | AC26 | `PeerQuestionPanel.spec.js` | Vitest |
-| AC27·AC28 | `TeamStatusControllerTest#AC27_…`, `MemberStatusDrawer.spec.js` | MockMvc·Vitest |
+| AC27·AC28 | `TeamStatusControllerTest#WP10_AC27_…`, `MemberStatusDrawer.spec.js`·`TeamStatusView.spec.js` AC28 | MockMvc·Vitest |
 | 화면 | ui-verifier: SC-41(7·30일, 프로젝트 고름, 1인 팀), SC-23, SC-29 데스크톱·모바일 | Playwright |
 
 ## 8. 범위 밖
@@ -287,8 +287,8 @@ CREATE TABLE team_peer_questions (
 - [x] 브랜치 `feature/WP-10-team-status`
 - [x] Flyway `V46__team_status_peer_questions.sql` (12-07 `next-migration.mjs`로 V46 확인)
 - [x] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9·FE AC10~AC16 ✅ 12-07)
-- [ ] 나중 AC17~AC28 실패 테스트 → 구현 (K5 AC17~AC20·P13 AC21~AC26 ✅ 12-07, 서랍 AC27·AC28 남음)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
+- [x] 나중 AC17~AC28 실패 테스트 → 구현 (12-07)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (SC-41·SC-23·SC-29, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영

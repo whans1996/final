@@ -1,6 +1,8 @@
 package com.vibenote.team;
 
+import com.vibenote.team.domain.DayScore;
 import com.vibenote.team.domain.MemberActivity;
+import com.vibenote.team.dto.WeakConceptResponse;
 import java.time.LocalDate;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -19,4 +21,15 @@ public interface TeamStatusMapper {
      */
     List<MemberActivity> findActivities(
             @Param("teamId") long teamId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** userId의 퀴즈 풀이를 날짜(KST)별로 합친다 (from~to 양끝 포함, AC27 서랍). 풀이가 없는 날은 없다. */
+    List<DayScore> findDayScores(
+            @Param("userId") long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+    /** from~to 오답이 많은 개념을 limit개 (오답 수 DESC, conceptId ASC, AC27). 개념 없는 문항은 뺀다. */
+    List<WeakConceptResponse> findWeakConcepts(
+            @Param("userId") long userId,
+            @Param("from") LocalDate from,
+            @Param("to") LocalDate to,
+            @Param("limit") int limit);
 }

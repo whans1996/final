@@ -9,6 +9,7 @@ vi.mock('@/api/teams', async (importOriginal) => ({
   fetchTeamStatus: vi.fn(),
   fetchPeerQuestions: vi.fn(),
   sendPeerQuestion: vi.fn(),
+  fetchMemberStatus: vi.fn(),
 }))
 
 const ME = {
@@ -296,5 +297,24 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
         path: 'frontend/src',
       })
     })
+  })
+
+  it('AC28 보이는 멤버 행에만 "자세히"가 있고, 누르면 그 멤버 서랍이 열린다', async () => {
+    teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
+    teamsApi.fetchMemberStatus.mockResolvedValue({ weeks: [], weakConcepts: [] })
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-member-row="3"] [data-action="open-member"]').exists()).toBe(true)
+    expect(wrapper.find('[data-member-row="5"] [data-action="open-member"]').exists()).toBe(true)
+    expect(wrapper.find('[data-member-row="7"] [data-action="open-member"]').exists()).toBe(false)
+    expect(wrapper.find('[data-member-row="9"] [data-action="open-member"]').exists()).toBe(false)
+
+    await wrapper.find('[data-member-row="5"] [data-action="open-member"]').trigger('click')
+    await flushPromises()
+
+    expect(teamsApi.fetchMemberStatus).toHaveBeenCalledWith(12, 5, expect.anything())
+    expect(document.body.querySelector('[data-role="member-drawer"] h2').textContent).toContain(
+      '새내기',
+    )
   })
 })

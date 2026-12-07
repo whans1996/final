@@ -306,3 +306,13 @@ export function answerPeerQuestion(id, questionId, answer) {
 export function deletePeerQuestion(id, questionId) {
   return http.delete(`/teams/${id}/peer-questions/${questionId}`).then(() => undefined)
 }
+
+/**
+ * @typedef {{ weeks: { from: string, to: string, correct: number, total: number }[],
+ *   weakConcepts: { conceptId: number, name: string, wrong: number }[] }} MemberStatus
+ */
+
+/** 팀원 상세 서랍 (WP-10 AC27). 남의 것은 DETAIL만. 403 TEAM_023, 404 TEAM_404·TEAM_005. @returns {Promise<MemberStatus>} */
+export function fetchMemberStatus(id, userId, { signal } = {}) {
+  return http.get(`/teams/${id}/members/${userId}/status`, { signal }).then((res) => res.data)
+}

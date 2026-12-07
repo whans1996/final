@@ -460,4 +460,113 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.map.folders", hasSize(1)))
                 .andExpect(jsonPath("$.map.folders[0].understoodCount").value(1));
     }
+
+    // ── 나중: 멤버 상세 서랍 (AC27) ──
+
+    private static final String MEMBER_STATUS = "/api/teams/{id}/members/{userId}/status";
+
+    /** 개념 c에 연결된 문항 (같은 개념을 여러 문항이 쓴다). */
+    private long conceptQuestion(long quizId, Long conceptId) {
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index,"
+                        + " explanation) VALUES (?, ?, '질문', '[\"a\", \"b\", \"c\", \"d\"]', 0,"
+                        + " '해설')",
+                quizId,
+                conceptId);
+        return lastId();
+    }
+
+    @Test
+    void WP10_AC27_DETAIL_멤버의_최근_4주_주별_정답과_약한_개념_3개를_준다() throws Exception {
+        long u = insertUser("wp10du27");
+        long x = insertUser("wp10dx27");
+        long team = insertTeam(u, "팀", "TEAM0D27", BASE);
+        addMember(team, x, BASE.plusHours(1));
+        shareLevel(team, x, "DETAIL");
+        long quiz = insertQuiz(zipAnalysis(x, "DONE", at(11, 10), false));
+        long c1 = insertConcept("d27-c1");
+        long c2 = insertConcept("d27-c2");
+        long c3 = insertConcept("d27-c3");
+        long c4 = insertConcept("d27-c4");
+        long c5 = insertConcept("d27-c5");
+        long q1 = conceptQuestion(quiz, c1);
+        long q2 = conceptQuestion(quiz, c2);
+        long q3 = conceptQuestion(quiz, c3);
+        long q4 = conceptQuestion(quiz, c4);
+        long q5 = conceptQuestion(quiz, c5);
+        long qNone = conceptQuestion(quiz, null);
+
+        // 창 밖 (11-15 일요일 23:59): 세지 않는다
+        insertAttempt(
+                quiz, x, LocalDateTime.of(2026, 11, 15, 23, 59), answers(q1, false, q5, false));
+        // 1주(11-16 월 00:00): 1/2
+        insertAttempt(quiz, x, LocalDateTime.of(2026, 11, 16, 0, 0), answers(q1, false, q2, true));
+        // 2주(11-23~11-29): 없음
+        // 3주(11-30~12-06): 2/5 (개념 없는 문항도 정답 수에는 센다)
+        insertAttempt(
+                quiz,
+                x,
+                LocalDateTime.of(2026, 12, 6, 23, 0),
+                answers(q1, false, q3, false, q4, false, q2, true, qNone, true));
+        // 4주(12-07~, 오늘 12-08): 0/3
+        insertAttempt(
+                quiz,
+                x,
+                LocalDateTime.of(2026, 12, 8, 8, 0),
+                answers(q3, false, q4, false, q5, false));
+
+        perform(get(MEMBER_STATUS, team, x), u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeks", hasSize(4)))
+                .andExpect(jsonPath("$.weeks[0].from").value("2026-11-16"))
+                .andExpect(jsonPath("$.weeks[0].to").value("2026-11-22"))
+                .andExpect(jsonPath("$.weeks[0].correct").value(1))
+                .andExpect(jsonPath("$.weeks[0].total").value(2))
+                .andExpect(jsonPath("$.weeks[1].from").value("2026-11-23"))
+                .andExpect(jsonPath("$.weeks[1].correct").value(0))
+                .andExpect(jsonPath("$.weeks[1].total").value(0))
+                .andExpect(jsonPath("$.weeks[2].correct").value(2))
+                .andExpect(jsonPath("$.weeks[2].total").value(5))
+                .andExpect(jsonPath("$.weeks[3].from").value("2026-12-07"))
+                .andExpect(jsonPath("$.weeks[3].to").value("2026-12-13"))
+                .andExpect(jsonPath("$.weeks[3].correct").value(0))
+                .andExpect(jsonPath("$.weeks[3].total").value(3))
+                // 오답 c1 2·c3 2·c4 2·c5 1(창 밖 1은 빼고) → 많은 순, 같으면 conceptId 순으로 3개
+                .andExpect(jsonPath("$.weakConcepts", hasSize(3)))
+                .andExpect(jsonPath("$.weakConcepts[0].conceptId").value(c1))
+                .andExpect(jsonPath("$.weakConcepts[0].name").value("t1a-test-d27-c1"))
+                .andExpect(jsonPath("$.weakConcepts[0].wrong").value(2))
+                .andExpect(jsonPath("$.weakConcepts[1].conceptId").value(c3))
+                .andExpect(jsonPath("$.weakConcepts[2].conceptId").value(c4));
+    }
+
+    @Test
+    void WP10_AC27_비공개_멤버는_본인만_보고_남은_403_팀원이_아니면_404() throws Exception {
+        long u = insertUser("wp10du27b");
+        long s = insertUser("wp10ds27b");
+        long h = insertUser("wp10dh27b");
+        long outsider = insertUser("wp10do27b");
+        long team = insertTeam(u, "팀", "TEAM0D28", BASE);
+        addMember(team, s, BASE.plusHours(1));
+        addMember(team, h, BASE.plusHours(2));
+        shareLevel(team, s, "SUMMARY");
+        shareLevel(team, h, "HIDDEN");
+
+        for (long target : new long[] {s, h}) {
+            perform(get(MEMBER_STATUS, team, target), u)
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("TEAM_023"))
+                    .andExpect(jsonPath("$.message").value("이 팀원은 자세한 현황을 공개하지 않았어요."));
+        }
+        perform(get(MEMBER_STATUS, team, s), s)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeks", hasSize(4)))
+                .andExpect(jsonPath("$.weakConcepts", hasSize(0)));
+        perform(get(MEMBER_STATUS, team, outsider), u)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TEAM_005"));
+        perform(get(MEMBER_STATUS, team, u), outsider)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TEAM_404"));
+    }
 }
