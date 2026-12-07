@@ -86,7 +86,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC18 | 선별 파일 f의 원문이 `explain.max-file-chars`(6,000자)보다 길 때 | `GET /files`·`GET /files/{f}`를 요청하면 | `truncated: true`, `aiReadChars: 6000`이다. 짧으면 `false`·`null`이다. 파일 목록·코드 보기에 "앞부분만 읽음" 배지가 있고 설명은 "AI는 앞 6,000자만 읽고 설명했어요"다. 선별 밖 파일은 항상 `false`다 |
-| AC19 | ZIP·저장소에 지원 확장자 13종·이름 3종 밖의 파일(`.py` 12개, `.go` 3개, 이미지 등)이 있을 때 | 분석이 FILTERING을 지나면 | `GET /api/analyses/{id}`의 `unsupportedFiles`가 `{ "count": 15, "extensions": [{"ext":"py","count":12},{"ext":"go","count":3}] }`이다 (무시 폴더·숨은 폴더·생성물·비밀 파일·이미지·글꼴·바이너리·점 파일·확장자 없는 파일은 세지 않고 — 12-07 `/implement`: `.gitignore`·`Dockerfile`·`gradle-wrapper.jar`가 늘 섞여 다른 언어 코드 안내가 흐려지지 않게 넓힘 —, 확장자는 개수 순 최대 5개). 개요 탭에 "지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)"가 보인다 (요청 화면의 지원 코드 안내는 PR① AC13). 0개면 안내가 없다 |
+| AC19 | ZIP·저장소에 지원 확장자 13종·이름 3종 밖의 파일(`.py` 12개, `.go` 3개, 이미지 등)이 있을 때 | 분석이 FILTERING을 지나면 | `GET /api/analyses/{id}`의 `unsupportedFiles`가 `{ "count": 15, "extensions": [{"ext":"py","count":12},{"ext":"go","count":3}] }`이다 (무시 폴더·숨은 폴더·생성물·비밀 파일·이미지·글꼴·바이너리·점 파일·확장자 없는 파일은 세지 않고 — 12-07 `/implement`: `.gitignore`·`Dockerfile`·`gradle-wrapper.jar`가 늘 섞여 다른 언어 코드 안내가 흐려지지 않게 넓힘 —, 확장자는 개수 순 최대 5개, 목록에는 소문자·숫자 16자까지의 확장자만 보이고 그 밖은 전체 개수에만 넣는다 — PR #423 Codex). 개요 탭에 "지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)"가 보인다 (요청 화면의 지원 코드 안내는 PR① AC13). 0개면 안내가 없다 |
 
 **같은 커밋·예상 시간 (C6·C7)**
 
