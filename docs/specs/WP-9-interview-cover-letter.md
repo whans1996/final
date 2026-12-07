@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #425) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-9 (로드맵 트랙 `5 확장`, 12/08~12/09) |
 | 우선순위 | **PR 하나에 전부** (12-07 사용자 선택). 구현 순서는 필수(자소서 검증 L1~L4·R5, 면접 프롬프트 P5·T4·T5) → 나중(I6·I7·K4·P10·L5·L6·L7·T3)이다. 12/14에 남은 나중 항목만 T2로 간다 (기획서 7.8절 1) |
 | 영역 오너 | A 김동환. 공통 `ErrorCode`(새 `COVER_LETTER` 블록), `AiLimitKind`(값 1개), `.github/CODEOWNERS`(새 패키지·FE 폴더 줄)를 고치므로 PR에서 @JoonseobKim 멘션 |
@@ -389,6 +389,6 @@ EV-3(12/15~16)에서 함께 재려면 두 프롬프트와 fixture가 12/14까지
 - [x] ui-verifier 통과 (데스크톱·모바일, 12-07: 세 탭 콘솔 에러·실패 요청·가로 넘침 0)
 - [x] reviewer 지적 사항 반영 (특히 원문이 남는 경로) — 12-07: claim이 원문을 옮기면 형식 오류, PENDING 조회에 미저장 원문 숨김, 팀 프로젝트 판정에 브랜치·하위 폴더 규칙, 쓸 거리 찾기 버튼 한도 확인, 실제 실패 경로·감시 테스트
 - [x] 산출물 반영: 01 요구사항(L1~L7·I6·I7·K4), 03 ERD·Schema.sql, 06 화면 설계서 SC-31(자소서 탭·면접·소개 변경), 07 API, 08 생성형 AI 활용(새 단계 2개), `/terms`·처리방침의 수집 항목에 자소서(원문 선택 저장·외부 LLM 전송)
-- [ ] PR 본문 `Roadmap: WP-9`, `Closes #365`, `Closes #404`, @JoonseobKim 멘션(공통 파일)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR 본문 `Roadmap: WP-9`, `Closes #365`, `Closes #404`, @JoonseobKim 멘션(공통 파일)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR #425, 12-07 Codex COMPLETE 36a17d2 재리뷰 7회)
