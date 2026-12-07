@@ -71,6 +71,7 @@ jobs:
     outputs:
       be: ${{ steps.decide.outputs.be }}
       fe: ${{ steps.decide.outputs.fe }}
+      e2e: ${{ steps.decide.outputs.e2e }}
     steps:
       - uses: actions/checkout@v7
       # scripts 항목은 BE·FE job이 실제로 실행하는 파일(verify.mjs·seed-check.mjs와 import 닫힘)만 나열한다 (H-12).
@@ -111,6 +112,20 @@ jobs:
               - 'scripts/lib/seed/sample.mjs'
               - 'scripts/lib/seed/source.mjs'
               - 'scripts/test/seed-examples.test.mjs'
+            # V-3 E2E 스모크: 앱 코드·시드·시연 데이터 + scripts/demo.mjs import 닫힘 + 시연 자소서 (scripts/test/ci-filter.test.mjs)
+            e2e:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'data/seed/**'
+              - 'data/demo/**'
+              - '.github/workflows/ci.yml'
+              - 'scripts/demo.mjs'
+              - 'scripts/lib/common.mjs'
+              - 'scripts/lib/lanes.mjs'
+              - 'scripts/lib/demo/args.mjs'
+              - 'scripts/lib/demo/runner.mjs'
+              - 'scripts/lib/demo/scenes.mjs'
+              - 'scripts/lib/demo/cover-letter.txt'
 
       # PR에 push(synchronize)했을 때 직전에 성공한 실행 이후 문서만 바뀌었으면 Backend·Frontend를 건너뛴다 (#224).
       # 건너뛴 job은 필수 체크 통과로 친다. 판정: scripts/lib/ci-changes.mjs, 조회 실패 시 위 필터 결과 그대로
@@ -125,6 +140,7 @@ jobs:
           ACTION: ${{ github.event.action }}
           BE: ${{ steps.filter.outputs.be }}
           FE: ${{ steps.filter.outputs.fe }}
+          E2E: ${{ steps.filter.outputs.e2e }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.head_ref }}
           GH_TOKEN: ${{ github.token }}
@@ -214,7 +230,7 @@ jobs:
   e2e:
     name: E2E 스모크 (시연 6장면, 필수 아님)
     needs: changes
-    if: needs.changes.outputs.be == 'true' || needs.changes.outputs.fe == 'true'
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:

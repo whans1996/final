@@ -27,7 +27,7 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC1 | BE 전체 테스트(`./gradlew test`)가 | 끝나면 | `backend/build/reports/jacoco/test/`에 XML·HTML 보고서가 생긴다. `VibeNoteApplication`, `*Config`·`config` 패키지, DTO record(`dto` 패키지)는 집계에서 뺀다 |
+| AC1 | BE 전체 테스트(`./gradlew test`)가 | 끝나면 | `backend/build/reports/jacoco/test/`에 XML·HTML 보고서가 생긴다. `VibeNoteApplication`, Spring 설정 클래스 `*Config`, DTO record(`dto` 패키지)는 집계에서 뺀다 (config 패키지의 `ProdProfileGuard`처럼 설정이 아닌 검사 로직은 넣는다, 12-07 리뷰) |
 | AC2 | 줄 커버리지가 `build.gradle` 한 곳에 둔 하한보다 낮으면 | `node scripts/verify.mjs be`(전체, `--staged` 아님)를 돌리면 | `jacocoTestCoverageVerification`이 실패해 검증이 실패하고, 요약에 "줄 커버리지 N% < 하한 M%"가 나온다. 하한은 구현 때 실측값에서 **2%p 내려 정수로 내림**한 값이고 실측값과 함께 이 spec 9절에 적는다 |
 | AC3 | CI Backend job이 | 돌면 | job 요약(`GITHUB_STEP_SUMMARY`)에 줄·분기 커버리지 표(전체 + 하위 패키지 상위 10개 낮은 순)가 나오고, HTML 보고서가 artifact(`backend-coverage`, 7일)로 올라간다. 요약은 `scripts/coverage-summary.mjs`가 XML을 읽어 만든다 |
 
@@ -35,8 +35,8 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC4 | BE(`local,demo`, mock LLM)와 FE dev 서버가 떠 있을 때 | `node scripts/demo.mjs --ci`를 실행하면 | headless Chromium으로 장면 1~6을 순서대로 돌고, 장면마다 `✅ 2 분석 시작 (38.2s)` 같은 한 줄을 출력한다. 하나라도 실패하면 exit 1, 실패한 장면의 스크린샷·콘솔 에러·실패 요청을 `.harness/e2e/<시각>/`에 남기고 그 경로를 출력한다. `--scene 3`이면 그 장면만(앞 장면이 만드는 상태는 장면 2부터 준비) 돈다 |
-| AC5 | 장면 정의(`scripts/lib/demo/scenes.mjs`)는 | | 기다림을 고정 시간이 아니라 화면 조건(요소 표시·텍스트·분석 상태 `DONE`)으로만 하고, 장면마다 상한 시간(기본 60초, 장면 2 분석 180초)을 둔다. `waitForTimeout`이 장면 파일에 있으면 하네스 테스트가 실패한다 |
+| AC4 | BE(`local,demo`, mock LLM)와 FE dev 서버가 떠 있을 때 | `node scripts/demo.mjs --ci`를 실행하면 | headless Chromium으로 장면 1~6을 순서대로 돌고, 장면마다 `✅ 2 분석 시작 (38.2s)` 같은 한 줄을 출력한다. 하나라도 실패하면 exit 1, 실패한 장면의 스크린샷·콘솔 에러·실패 요청을 `.harness/e2e/<시각>/`에 남기고 그 경로를 출력한다. `--scene 3`이면 그 장면만(앞 장면이 만드는 상태는 장면 2부터 준비) 돈다. 장면이 실패하면 그 장면에 기대는 장면(3~5는 장면 2)을 `⏭`로 건너뛰고, 상한을 넘으면 남은 장면을 모두 건너뛴다(같은 화면에서 계속 돌 수 있어서). 준비 단계가 실패하면 그 스크린샷·오류를 `prepare/`에 남긴다 |
+| AC5 | 장면 정의(`scripts/lib/demo/scenes.mjs`)는 | | 기다림을 고정 시간이 아니라 화면 조건(요소 표시·텍스트·분석 상태 `DONE`)으로만 하고, 장면마다 상한 시간(장면 1·6 60초, 장면 2 분석 180초, 장면 3~5 120초: 흐름·수준 전환·자소서 확인이 mock 작업을 기다린다)을 둔다. `waitForTimeout`이 장면 파일에 있으면 하네스 테스트가 실패한다 |
 | AC6 | BE나 FE가 응답하지 않거나 frontend에 playwright가 없으면 | 실행하면 | 장면을 시작하지 않고 무엇을 띄워야 하는지(`--base`, `--api` 주소 포함) 안내하고 exit 2 |
 | AC7 | 장면 1 문제 | 비회원으로 `/`를 열면 | 랜딩 히어로의 샘플 코드 지도 투어(WP-12b)가 스스로 다음 단계로 넘어간다 (투어 단계 표시가 1 → 2로 바뀜). 서버 API 호출 실패가 없다 |
 | AC8 | 장면 2 분석 시작 | 실행마다 API로 새 회원을 가입해(하루 분석·자소서 한도가 실행끼리 쌓이지 않게) 로그인 화면으로 로그인하고, DS-09 팀 저장소 v1 ZIP(빌더 `data/demo/team-repo/build.mjs`로 만든 저장소를 `git archive --format=zip`)으로 분석을 요청하면 | 진행 화면(단계 표시) 또는 끝난 화면이 보이고, 분석이 `DONE`이 되어 "분석 완료" 배지가 보인다. mock은 첫 폴링 전에 끝날 수 있어 진행 기록(읽은 파일) 줄은 요구하지 않는다. ZIP은 실행마다 `.harness/e2e/` 아래에 새로 만든다 (저장소에 바이너리를 커밋하지 않는다) |
@@ -104,6 +104,7 @@
 
 - 없음 (12-07 사용자 결정: E2E 6장면 전부, PR마다·필수 아님, JaCoCo 보고서 + 실측 하한, #115는 인젝션 회귀만)
 - JaCoCo 실측·하한 (12-07, 제외 규칙 적용 뒤 BE 전체 테스트): 줄 **96.3%** (17,545/18,227), 분기 84.8% → 하한 `ext.minLineCoverage = 0.94` (94%). 99%로 올리면 `Rule violated … lines covered ratio is 0.96, but expected minimum is 0.99`로 실패하는 것을 확인
+- 12-07 리뷰 반영 뒤 재측정: config 패키지 제외를 `*Config`로 좁혀 `ProdProfileGuard`를 넣어도 줄 96.3%·분기 84.9% (하한 94% 그대로). `--tests` 부분 실행은 보고서를 만들지 않는다(`build.gradle` `onlyIf`)
 
 ## 10. 구현 체크리스트
 

@@ -5,7 +5,7 @@
 // 사용법: node scripts/demo.mjs --ci [--scene <1~6>] [--base <FE 주소>] [--api <BE 주소>]
 //   사전 조건: BE를 local,demo 프로필(mock LLM, demo 전용 DB)로, FE dev 서버를 띄운다 (docs/환경설정.md "E2E 스모크")
 //   종료 코드: 0 통과 · 1 장면 실패 (기록 .harness/e2e/<시각>/) · 2 실행 전 문제 (서버·playwright 없음, 인자 오류, --demo)
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { ROOT } from './lib/common.mjs';
@@ -67,7 +67,18 @@ try {
   const ctx = { base: opts.base, api: opts.api, outDir };
   const scenes = opts.scene ? SCENES.filter((s) => s.no === opts.scene) : SCENES;
   console.log(`🎬 E2E 스모크 ${scenes.length === SCENES.length ? '장면 1~6' : `장면 ${opts.scene}`} · FE ${opts.base} · BE ${opts.api}`);
-  if (opts.scene) await prepare(page, ctx, opts.scene);
+  if (opts.scene) {
+    try {
+      await prepare(page, ctx, opts.scene);
+    } catch (e) {
+      // 준비 단계(가입·장면 2 분석)도 장면처럼 스크린샷·오류를 남긴다
+      const dir = join(outDir, 'prepare');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'problems.txt'), `오류: ${String(e?.stack || e)}\n`);
+      await page.screenshot({ path: join(dir, 'screen.png'), fullPage: true }).catch(() => {});
+      throw e;
+    }
+  }
   ok = await runScenes({ page, scenes, ctx, allow: ALLOWED_PROBLEMS, outDir });
 } catch (e) {
   console.log(`❌ 준비 단계 실패: ${String(e?.message || e).split('\n')[0]}`);

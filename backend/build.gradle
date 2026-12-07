@@ -90,7 +90,7 @@ jacoco {
 // 집계에서 뺀다: 기동 클래스, 설정(config 패키지·*Config), DTO record(dto 패키지)
 def coverageExcludes = [
     'com/vibenote/VibeNoteApplication*',
-    'com/vibenote/**/config/**',
+    // config 패키지 전체가 아니라 Spring 설정 클래스(*Config)만 뺀다: ProdProfileGuard(운영 기동 보안 검사)는 셈에 넣는다
     'com/vibenote/**/*Config.class',
     'com/vibenote/**/*Config$*.class',
     'com/vibenote/**/dto/**',
@@ -106,8 +106,15 @@ tasks.named('test') {
     finalizedBy 'jacocoTestReport'
 }
 
+// 일부만 도는 실행(--tests: verify.mjs be --tests, 커밋 hook의 관련 테스트)은 보고서를 만들지 않는다.
+// 부분 결과가 전체 보고서를 덮어써 coverage-summary가 부분 숫자를 전체처럼 보이지 않게 한다 (V-3 리뷰)
+def partialTestRun = gradle.startParameter.taskRequests.any { req ->
+    req.args.any { it == '--tests' || it.startsWith('--tests=') }
+}
+
 tasks.named('jacocoTestReport') {
     dependsOn 'test'
+    onlyIf { !partialTestRun }
     classDirectories.setFrom(coverageClasses)
     reports {
         xml.required = true

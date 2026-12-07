@@ -1,12 +1,13 @@
 // V-3 AC4·AC5·AC13·AC15: 시연 6장면 E2E 스모크 스크립트 (scripts/demo.mjs, scripts/lib/demo/*)
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseDemoArgs } from '../lib/demo/args.mjs';
-import { isServerError, unexpectedProblems } from '../lib/demo/runner.mjs';
+import { isServerError, runScenes, unexpectedProblems } from '../lib/demo/runner.mjs';
 import { ALLOWED_PROBLEMS, SCENES } from '../lib/demo/scenes.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -69,4 +70,40 @@ test('AC13 콘솔 error·우리 API 5xx만 문제로 보고, 허용 목록은 �
     assert.ok(a.pattern instanceof RegExp, '허용 항목 pattern');
     assert.ok(typeof a.reason === 'string' && a.reason.length >= 10, `허용 항목 이유: ${a.pattern}`);
   }
+});
+
+/** runScenes용 가짜 page: 이벤트 등록과 스크린샷만 흉내 낸다 */
+const fakePage = () => ({ on() {}, screenshot: async () => {} });
+const runFake = async (scenes) => {
+  const lines = [];
+  const ok = await runScenes({ page: fakePage(), scenes, ctx: { base: 'http://fe', api: 'http://be' }, allow: [], outDir: mkdtempSync(join(tmpdir(), 'v3-demo-')), log: (l) => lines.push(l) });
+  return { ok, heads: lines.filter((l) => /^(✅|❌|⏭)/.test(l)).map((l) => l.split(' (')[0]) };
+};
+
+test('AC4 앞 장면이 실패하면 그 장면에 기대는 장면(needs)만 건너뛰고 나머지는 돈다', async () => {
+  const pass = async () => {};
+  const fail = async () => {
+    throw new Error('분석 실패');
+  };
+  const r = await runFake([
+    { no: 2, name: '분석', timeoutMs: 1000, run: fail },
+    { no: 3, name: '워크스페이스', timeoutMs: 1000, needs: [2], run: pass },
+    { no: 6, name: '팀', timeoutMs: 1000, run: pass },
+  ]);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.heads, ['❌ 2 분석', '⏭ 3 워크스페이스', '✅ 6 팀']);
+});
+
+test('AC4 상한을 넘으면 그 장면이 같은 화면에서 계속 돌 수 있어 남은 장면을 모두 건너뛴다', async () => {
+  const r = await runFake([
+    { no: 1, name: '느림', timeoutMs: 30, run: () => new Promise(() => {}) },
+    { no: 6, name: '팀', timeoutMs: 1000, run: async () => {} },
+  ]);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.heads, ['❌ 1 느림', '⏭ 6 팀']);
+});
+
+test('AC4 장면 3~5는 장면 2(분석)에 기댄다', () => {
+  for (const no of [3, 4, 5]) assert.deepEqual(SCENES.find((s) => s.no === no).needs, [2], `장면 ${no}`);
+  for (const no of [1, 2, 6]) assert.equal(SCENES.find((s) => s.no === no).needs, undefined, `장면 ${no}`);
 });

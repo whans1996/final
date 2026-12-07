@@ -19,7 +19,7 @@ const fmtSecs = (ms) => `${(ms / 1000).toFixed(1)}s`;
 /**
  * @param {object} o
  * @param {import('playwright').Page} o.page
- * @param {Array<{no, name, timeoutMs, run}>} o.scenes 돌릴 장면
+ * @param {Array<{no, name, timeoutMs, run, needs?}>} o.scenes 돌릴 장면. needs: 기대는 장면 번호 (그 장면이 이번 실행에서 실패하면 건너뜀)
  * @param {object} o.ctx 장면이 함께 쓰는 상태 ({ base, api, … })
  * @param {Array<{pattern, reason}>} o.allow 콘솔·응답 허용 목록
  * @param {string} o.outDir 실패 기록 폴더
@@ -37,17 +37,29 @@ export async function runScenes({ page, scenes, ctx, allow, outDir, log = consol
   });
 
   let allOk = true;
+  const failed = new Set();
+  let stopped = null; // 상한 초과: 그 장면이 같은 page에서 계속 돌 수 있어 남은 장면을 모두 건너뛴다
   for (const scene of scenes) {
+    const blocker = stopped ?? (scene.needs || []).find((n) => failed.has(n));
+    if (blocker != null) {
+      failed.add(scene.no);
+      log(`⏭ ${scene.no} ${scene.name} (장면 ${blocker} 실패로 건너뜀)`);
+      continue;
+    }
     if (between) await between(scene);
     problems = [];
     const started = Date.now();
     let error = null;
+    let timedOut = false;
     let timer;
     try {
       await Promise.race([
         scene.run(page, ctx),
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error(`상한 ${fmtSecs(scene.timeoutMs)} 초과`)), scene.timeoutMs);
+          timer = setTimeout(() => {
+            timedOut = true;
+            reject(new Error(`상한 ${fmtSecs(scene.timeoutMs)} 초과`));
+          }, scene.timeoutMs);
         }),
       ]);
     } catch (e) {
@@ -61,6 +73,8 @@ export async function runScenes({ page, scenes, ctx, allow, outDir, log = consol
     log(`${ok ? '✅' : '❌'} ${scene.no} ${scene.name} (${secs})`);
     if (!ok) {
       allOk = false;
+      failed.add(scene.no);
+      if (timedOut) stopped = scene.no;
       const dir = join(outDir, `scene-${scene.no}`);
       mkdirSync(dir, { recursive: true });
       const lines = [];

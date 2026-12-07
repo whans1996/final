@@ -46,3 +46,9 @@ test('AC2 하한은 build.gradle ext.minLineCoverage 한 곳에서 읽는다', (
   // 실제 build.gradle에 값이 있다
   assert.equal(typeof minLineCoverage(), 'number');
 });
+
+test('AC2 하한 판정은 반올림 전 값으로 한다 (93.96%는 표시 94.0%여도 하한 94% 미만)', () => {
+  const r = { total: { line: { missed: 604, covered: 9396 }, branch: null }, packages: [] };
+  assert.match(oneLine(r, 94), /줄 94\.0% .*❌ 줄 커버리지 94\.0% < 하한 94%$/);
+  assert.equal(minLineCoverage('ext.minLineCoverage = 0.945\n'), 94.5);
+});

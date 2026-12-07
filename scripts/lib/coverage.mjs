@@ -38,10 +38,10 @@ export function parseJacoco(xml) {
   return { total: trailingCounters(xml.slice(last)), packages };
 }
 
-/** build.gradle의 줄 커버리지 하한 (ext.minLineCoverage, 0~1) → 백분율 정수. 없으면 null. */
+/** build.gradle의 줄 커버리지 하한 (ext.minLineCoverage, 0~1) → 백분율 (소수 둘째 자리까지). 없으면 null. */
 export function minLineCoverage(gradle = existsSync(BUILD_GRADLE) ? readFileSync(BUILD_GRADLE, 'utf8') : '') {
   const m = gradle.match(/ext\.minLineCoverage\s*=\s*([0-9.]+)/);
-  return m ? Math.round(Number(m[1]) * 100) : null;
+  return m ? Number((Number(m[1]) * 100).toFixed(2)) : null;
 }
 
 /** 한 줄 요약: 📊 BE 커버리지 줄 71.2% · 분기 55.0% (하한 69%) */
@@ -49,7 +49,9 @@ export function oneLine(report, min) {
   const line = percent(report.total.line);
   const branch = percent(report.total.branch);
   const fmt = (v) => (v == null ? '-' : `${v.toFixed(1)}%`);
-  const below = min != null && line != null && line < min ? ` ❌ 줄 커버리지 ${fmt(line)} < 하한 ${min}%` : '';
+  // 판정은 반올림 전 비율로 한다 (93.96%는 표시가 94.0%여도 JaCoCo 하한 94%에 걸린다)
+  const c = report.total.line;
+  const below = min != null && line != null && c.covered * 100 < min * (c.missed + c.covered) ? ` ❌ 줄 커버리지 ${fmt(line)} < 하한 ${min}%` : '';
   return `📊 BE 커버리지 줄 ${fmt(line)} · 분기 ${fmt(branch)}${min != null ? ` (하한 ${min}%)` : ''}${below}`;
 }
 

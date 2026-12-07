@@ -19,7 +19,7 @@
 // .harness/verified.json에 HEAD를 남긴다 (pre-push가 같은 커밋, 또는 그 뒤로 어느 영역도 읽지 않는 문서만 바뀐 커밋을 다시 돌리지 않게, #133·#302).
 // 종료 코드: 0 = 모두 통과 또는 건너뜀, 1 = 실패, 2 = 사용법 오류
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { ROOT, git, isWin } from './lib/common.mjs';
 import { REPORT_XML, minLineCoverage, oneLine, parseJacoco } from './lib/coverage.mjs';
@@ -142,10 +142,10 @@ function verifyBackend() {
       }
     }
     if (!staged) {
-      // 전체 검사: 테스트 뒤 JaCoCo 줄 커버리지 하한 (V-3 AC2). 이번 실행이 만든 보고서면 한 줄 요약을 붙인다 (AC3)
-      const started = Date.now();
+      // 전체 검사: 테스트 뒤 JaCoCo 줄 커버리지 하한 (V-3 AC2)과 한 줄 요약 (AC3).
+      // 보고서(jacocoTestReport)는 test의 finalizer라 test가 UP-TO-DATE여도 지금 테스트 결과(exec)와 같다
       run('be', 'test + 커버리지 하한', `${base} test jacocoTestCoverageVerification`, dir);
-      const line = coverageLine(started);
+      const line = coverageLine();
       if (line) results.at(-1).summary = [line, ...results.at(-1).summary];
       return;
     }
@@ -157,10 +157,10 @@ function verifyBackend() {
   }
 }
 
-/** 이번 실행(started 뒤)에 만든 JaCoCo 보고서의 한 줄 요약. 없거나 오래됐으면 null */
-function coverageLine(started) {
+/** JaCoCo 보고서의 한 줄 요약. 보고서가 없으면 null */
+function coverageLine() {
   try {
-    if (!existsSync(REPORT_XML) || statSync(REPORT_XML).mtimeMs < started) return null;
+    if (!existsSync(REPORT_XML)) return null;
     return oneLine(parseJacoco(readFileSync(REPORT_XML, 'utf8')), minLineCoverage());
   } catch {
     return null;

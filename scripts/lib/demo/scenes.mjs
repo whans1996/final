@@ -48,6 +48,10 @@ async function signupFreshUser(page, ctx) {
   const res = await page.request.post(`${ctx.base}/api/auth/signup`, {
     data: { ...user, level: 'BEGINNER', agreeTerms: true, ageOver14: true, termsVersion: options.termsVersion },
   });
+  if (res.status() === 429) {
+    // 가입 제한은 IP당 10분 5회 (FE 프록시를 거치면 모두 127.0.0.1). 실행·--scene 3~5마다 한 번씩 가입한다
+    throw new Error('가입 제한(429): 10분 기다리거나 BE를 AUTH_SIGNUP_LIMIT=100으로 다시 띄운다 (docs/환경설정.md "E2E 스모크")');
+  }
   if (!res.ok()) throw new Error(`가입 실패 ${res.status()}: ${await res.text()}`);
   ctx.user = user;
   return user;
@@ -82,7 +86,7 @@ async function analyzeTeamRepo(page, ctx) {
   await page.locator('[data-message=done]').waitFor({ timeout: 170_000 });
 }
 
-/** @type {Array<{ no: number, name: string, timeoutMs: number, run: (page, ctx) => Promise<void> }>} */
+/** @type {Array<{ no: number, name: string, timeoutMs: number, needs?: number[], run: (page, ctx) => Promise<void> }>} */
 export const SCENES = [
   {
     no: 1,
@@ -108,6 +112,7 @@ export const SCENES = [
   },
   {
     no: 3,
+    needs: [2],
     name: '분석 워크스페이스',
     timeoutMs: 120_000,
     run: async (page, ctx) => {
@@ -154,6 +159,7 @@ export const SCENES = [
   },
   {
     no: 4,
+    needs: [2],
     name: '개념 카드·퀴즈',
     timeoutMs: 120_000,
     run: async (page, ctx) => {
@@ -172,13 +178,18 @@ export const SCENES = [
       const name = (await card.locator('[data-field=name]').textContent()).trim();
       await card.click();
       await page.getByRole('heading', { level: 1, name }).waitFor();
-      const add = page.locator('[data-action=add-review-plan]');
-      if (await add.isVisible()) {
-        await add.click();
-        await page.locator('[data-action=add-review-plan]').waitFor({ state: 'detached' });
+      // 복습 상태는 따로 불러오므로 세 상태(오늘 복습·계획 있음·계획 없음) 중 하나가 보일 때까지 기다린 뒤 고른다
+      const due = page.locator('[data-review-due]');
+      const reviewState = '[data-review-due], [data-review-planned], [data-action=add-review-plan]';
+      await page.locator(reviewState).first().waitFor();
+      if (await page.locator('[data-action=add-review-plan]').isVisible()) {
+        // 추가해도 버튼은 남고 안내 문구만 더해진다 → 안내를 기다린 뒤 다시 불러와 계획 있음 상태로 본다
+        await page.locator('[data-action=add-review-plan]').click();
+        await page.locator('[data-message=review-plan-added]').waitFor();
         await page.reload();
+        await page.locator('[data-review-due], [data-review-planned]').first().waitFor();
       }
-      if (!(await page.locator('[data-review-due]').isVisible())) {
+      if (!(await due.isVisible())) {
         await page.locator('[data-action=change-plan-date]').click();
         await page.locator('input[data-role=plan-date]').fill(kstToday());
         await page.locator('[data-action=save-plan-date]').click();
@@ -193,6 +204,7 @@ export const SCENES = [
   },
   {
     no: 5,
+    needs: [2],
     name: '자소서 검증',
     timeoutMs: 120_000,
     // 팀이 쓴 시연용 자소서 (scripts/lib/demo/cover-letter.txt. 실제 자소서·eval 데이터가 아니다, 절대 규칙 11)
