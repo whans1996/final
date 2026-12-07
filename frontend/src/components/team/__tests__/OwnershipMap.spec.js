@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import OwnershipMap from '@/components/team/OwnershipMap.vue'
+
+const U = { userId: 3, nickname: '동환' }
+const V = { userId: 5, nickname: '준섭' }
+
+function folder(partial) {
+  return {
+    path: 'backend/team',
+    owners: [U, V],
+    understoodCount: 2,
+    understoodBy: [U],
+    missing: false,
+    ...partial,
+  }
+}
+
+const mountMap = (folders, memberCount = 3) =>
+  mount(OwnershipMap, { props: { folders, memberCount } })
+
+describe('OwnershipMap 담당 지도 (WP-10 AC12)', () => {
+  it('AC12 폴더마다 담당자 칩과 "이해한 팀원 N명", 보이는 이름만 적는다', () => {
+    const wrapper = mountMap([folder()])
+    const row = wrapper.find('[data-folder="backend/team"]')
+
+    expect(row.find('[data-role="folder-path"]').text()).toBe('backend/team/')
+    expect(row.findAll('[data-role="owner"]').map((o) => o.text())).toEqual(['동환', '준섭'])
+    expect(row.find('[data-role="understood"]').text()).toContain('이해한 팀원 2명')
+    expect(row.find('[data-role="understood"]').text()).toContain('동환')
+    expect(row.find('[data-role="understood"]').text()).not.toContain('준섭')
+    expect(row.find('[data-role="bus-warning"]').exists()).toBe(false)
+  })
+
+  it('AC12 1명이면 "이 폴더는 1명만 설명할 수 있어요", 0명이면 경고', () => {
+    const wrapper = mountMap([
+      folder({ path: 'a', understoodCount: 1, understoodBy: [] }),
+      folder({ path: 'b', understoodCount: 0, understoodBy: [] }),
+    ])
+
+    expect(wrapper.find('[data-folder="a"] [data-role="bus-warning"]').text()).toBe(
+      '이 폴더는 1명만 설명할 수 있어요',
+    )
+    expect(wrapper.find('[data-folder="b"] [data-role="bus-warning"]').text()).toBe(
+      '아직 설명할 수 있는 팀원이 없어요',
+    )
+  })
+
+  it('AC12 missing이면 "지금 분석에 없는 폴더예요" 배지, 담당자가 없으면 "담당 없음"', () => {
+    const wrapper = mountMap([folder({ missing: true, owners: [] })])
+
+    expect(wrapper.find('[data-role="missing-folder"]').text()).toBe('지금 분석에 없는 폴더예요')
+    expect(wrapper.find('[data-role="no-owner"]').exists()).toBe(true)
+  })
+
+  it('AC12 멤버가 1명이면 지도 대신 초대 안내, 폴더가 없으면 담당 폴더 안내', () => {
+    expect(mountMap([folder()], 1).find('[data-role="map-solo"]').text()).toBe(
+      '팀원을 초대하면 담당 지도가 생겨요',
+    )
+    expect(mountMap([folder()], 1).find('[data-folder]').exists()).toBe(false)
+    expect(mountMap([], 3).find('[data-role="map-empty"]').exists()).toBe(true)
+  })
+})

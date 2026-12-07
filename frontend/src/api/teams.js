@@ -158,7 +158,8 @@ export const MAX_OWNED_PATHS = 10
  *   analysis: { analysisId: number, level: string, versionNumber: number | null, createdAt: string } | null,
  *   hasQuiz: boolean, ownedPaths: string[], lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[],
- *   mine: CorrectCount | null, notMine: CorrectCount | null }} TeamProjectMember
+ *   mine: CorrectCount | null, notMine: CorrectCount | null, missingPaths: string[] }} TeamProjectMember
+ *   (missingPaths: WP-10 T7, 담당 폴더 가운데 그 멤버의 기준 분석에 없는 폴더)
  * @typedef {{ id: number, name: string, sourceUrl: string, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
  *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
@@ -190,7 +191,9 @@ export function deleteTeamProject(id, projectId) {
   return http.delete(`/teams/${id}/projects/${projectId}`).then(() => undefined)
 }
 
-/** 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
+/**
+ * 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths: 형식, 또는 내 기준 분석에 없는 폴더 "기준 분석에 없는 폴더예요: a, b"
+ * WP-10 T7), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
 export function updateMyOwnership(id, projectId, paths) {
   return http.put(`/teams/${id}/projects/${projectId}/ownership`, { paths }).then((res) => res.data)
 }
@@ -222,4 +225,36 @@ export function leaveTeamProject(id, projectId) {
  */
 export function updateShareLevel(id, shareLevel) {
   return http.put(`/teams/${id}/members/me/share-level`, { shareLevel }).then((res) => res.data)
+}
+
+// ── 팀 현황 (WP-10, docs/specs/WP-10-team-status.md 3절) ──
+
+export const TEAM_STATUS_DAYS = [7, 30]
+
+/**
+ * @typedef {{ userId: number, nickname: string }} TeamMemberRef
+ * @typedef {{ memberCount: number, countedMemberCount: number, analysisCount: number,
+ *   quizCount: number, reviewCount: number, reviewDue: number, reviewDone: number,
+ *   reviewDoneRate: number | null, ongoingChallengeCount: number, achievedChallengeCount: number }} TeamStatusSummary
+ * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, me: boolean,
+ *   ownedPaths: string[], lastStudyDate: string | null, quizCount: number | null,
+ *   reviewCount: number | null, interviewAnswerCount: number | null,
+ *   mine: CorrectCount | null, notMine: CorrectCount | null }} TeamMemberStatus
+ *   (본인이 아니고 DETAIL이 아니면 개인 값이 null)
+ * @typedef {{ path: string, owners: TeamMemberRef[], understoodCount: number,
+ *   understoodBy: TeamMemberRef[], missing: boolean }} OwnershipFolder
+ * @typedef {{ days: number, from: string, to: string, summary: TeamStatusSummary,
+ *   projects: { id: number, name: string }[], projectId: number | null,
+ *   members: TeamMemberStatus[], map: { folders: OwnershipFolder[] } | null }} TeamStatus
+ */
+
+/**
+ * 멤버. 기간(7·30일) 팀 요약·멤버 행, projectId를 주면 담당 지도.
+ * 400 COMMON_400(days·projectId), 404 TEAM_404·TEAM_016. @returns {Promise<TeamStatus>}
+ */
+export function fetchTeamStatus(id, { days, projectId, signal } = {}) {
+  const params = {}
+  if (days != null) params.days = days
+  if (projectId != null) params.projectId = projectId
+  return http.get(`/teams/${id}/status`, { params, signal }).then((res) => res.data)
 }

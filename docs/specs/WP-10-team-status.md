@@ -286,7 +286,7 @@ CREATE TABLE team_peer_questions (
 
 - [x] 브랜치 `feature/WP-10-team-status`
 - [x] Flyway `V46__team_status_peer_questions.sql` (12-07 `next-migration.mjs`로 V46 확인)
-- [ ] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9 ✅ 12-07, FE AC10~AC16 진행 중)
+- [x] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9·FE AC10~AC16 ✅ 12-07)
 - [ ] 나중 AC17~AC28 실패 테스트 → 구현
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
 - [ ] contract-checker 통과

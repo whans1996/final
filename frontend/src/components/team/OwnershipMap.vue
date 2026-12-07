@@ -1,0 +1,73 @@
+<script setup>
+// SC-41 담당 지도 (WP-10 AC12). 폴더마다 담당자와 "이 폴더를 설명할 수 있는 팀원"(퀴즈 정답률 60% 이상) 수를 보인다.
+// 이름은 서버가 준 understoodBy(본인·자세히 공개)만 적는다. 1명이면 "버스 지수" 경고, 0명이면 더 강한 경고.
+// 멤버가 1명이면 지도 대신 초대 안내 (함께 이해하는 지도라 혼자서는 뜻이 없다).
+import BaseBadge from '@/components/common/BaseBadge.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import RowItem from '@/components/common/RowItem.vue'
+import RowList from '@/components/common/RowList.vue'
+
+defineProps({
+  /** @type {import('@/api/teams').OwnershipFolder[]} */
+  folders: { type: Array, required: true },
+  memberCount: { type: Number, required: true },
+})
+
+function warning(folder) {
+  if (folder.understoodCount === 0) return '아직 설명할 수 있는 팀원이 없어요'
+  if (folder.understoodCount === 1) return '이 폴더는 1명만 설명할 수 있어요'
+  return ''
+}
+</script>
+
+<template>
+  <p v-if="memberCount <= 1" class="m-0 text-text-muted" data-role="map-solo">
+    팀원을 초대하면 담당 지도가 생겨요
+  </p>
+  <EmptyState
+    v-else-if="folders.length === 0"
+    data-role="map-empty"
+    message="아직 담당 폴더를 고른 팀원이 없어요. 팀 프로젝트 화면에서 담당 폴더를 고르면 지도가 생겨요."
+  />
+  <RowList v-else class="border-t border-border">
+    <RowItem v-for="folder in folders" :key="folder.path" :data-folder="folder.path">
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-sm font-semibold wrap-anywhere" data-role="folder-path"
+            >{{ folder.path }}/</span
+          >
+          <BaseBadge v-if="folder.missing" tone="warning" data-role="missing-folder"
+            >지금 분석에 없는 폴더예요</BaseBadge
+          >
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="text-text-muted">담당</span>
+          <template v-if="folder.owners.length > 0">
+            <span
+              v-for="owner in folder.owners"
+              :key="owner.userId"
+              class="rounded-sm border border-border px-2 py-0.5"
+              data-role="owner"
+              >{{ owner.nickname }}</span
+            >
+          </template>
+          <span v-else class="text-text-muted" data-role="no-owner">담당 없음</span>
+        </div>
+        <p class="m-0 text-sm" data-role="understood">
+          이해한 팀원 {{ folder.understoodCount }}명
+          <span v-if="folder.understoodBy.length > 0" class="text-text-muted">
+            ({{ folder.understoodBy.map((m) => m.nickname).join(', ') }})
+          </span>
+        </p>
+        <p
+          v-if="warning(folder)"
+          class="m-0 text-sm font-semibold"
+          :class="folder.understoodCount === 0 ? 'text-danger' : 'text-text'"
+          data-role="bus-warning"
+        >
+          {{ warning(folder) }}
+        </p>
+      </div>
+    </RowItem>
+  </RowList>
+</template>

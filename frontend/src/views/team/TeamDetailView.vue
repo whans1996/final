@@ -3,13 +3,15 @@
 // 멤버 아래에 팀 프로젝트 영역(T-1a AC12, TeamProjectList), 팀 목표 영역(F-20c AC11, TeamChallengeList),
 // 공유 분석 영역(F-20b AC10·AC11, TeamAnalysisList) 순서로 있다.
 // 팀장: 초대 코드 상자(만료 표시, WP-3 AC26), 수정, 팀 삭제, 팀원 내보내기·팀장 넘기기, 팀 떠나기(WP-3 AC16).
-// 팀원: 팀 떠나기. 파괴적 동작은 window.confirm으로 확인한다.
+// 팀원: 팀 떠나기. 파괴적 동작은 공통 확인 창(ConfirmDialog)으로 확인한다 (WP-10 AC16, #395).
 // 멤버 아래에 "내 공개 범위"(퀴즈 결과 자세히·합계만·숨김)를 고른다 (WP-1 AC14, TeamShareLevelPicker).
+// 제목 아래에 이번 주 팀 요약 한 줄과 팀 현황(SC-41) 링크 (WP-10 AC13). 요약 요청이 실패해도 상세는 그대로 보인다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   deleteTeam,
   fetchTeam,
+  fetchTeamStatus,
   leaveTeam,
   regenerateInviteCode,
   removeTeamMember,
@@ -19,6 +21,7 @@ import {
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import InviteCodeBox from '@/components/team/InviteCodeBox.vue'
 import TeamForm from '@/components/team/TeamForm.vue'
 import TeamMemberList from '@/components/team/TeamMemberList.vue'
@@ -40,6 +43,12 @@ const busy = ref(false)
 const editing = ref(false)
 const editFieldErrors = ref({})
 const editError = ref('')
+
+// 열린 확인 창 { title, message, confirmLabel, danger, action }. 없으면 null (WP-10 AC16)
+const dialog = ref(null)
+// 이번 주 팀 요약 (WP-10 AC13). 실패하면 null로 두고 줄을 숨긴다
+const weekSummary = ref(null)
+const summaryRequest = useLatestRequest()
 
 const analysisList = ref(null)
 const challengeList = ref(null)
@@ -67,6 +76,7 @@ async function load(id = Number(route.params.id), { quiet = false } = {}) {
     const result = await fetchTeam(id)
     if (!request.isCurrent()) return
     team.value = result
+    loadSummary(id)
   } catch (error) {
     if (!request.isCurrent()) return
     team.value = null
@@ -77,6 +87,23 @@ async function load(id = Number(route.params.id), { quiet = false } = {}) {
   }
 }
 
+async function loadSummary(id) {
+  const request = summaryRequest.begin()
+  try {
+    const status = await fetchTeamStatus(id, { signal: request.signal })
+    if (request.isCurrent()) weekSummary.value = status.summary
+  } catch {
+    if (request.isCurrent()) weekSummary.value = null
+  }
+}
+
+const summaryLine = computed(() => {
+  const s = weekSummary.value
+  if (!s) return ''
+  const rate = s.reviewDoneRate == null ? '-' : `${s.reviewDoneRate}%`
+  return `이번 주 팀 퀴즈 ${s.quizCount}개 · 복습 완료율 ${rate}`
+})
+
 watch(
   () => route.params.id,
   (id) => {
@@ -84,6 +111,8 @@ watch(
     generation++
     busy.value = false
     editing.value = false
+    dialog.value = null
+    weekSummary.value = null
     actionError.value = ''
     load(Number(id))
   },
@@ -96,59 +125,89 @@ onBeforeUnmount(() => {
 })
 
 /**
- * 확인을 받은 뒤 동작을 실행하고, 실패하면 서버 메시지를 보여 준다.
+ * 확인 창을 연다. 확인하면 동작을 실행하고, 실패하면 서버 메시지를 보여 준다. 취소하면 아무 요청도 보내지 않는다.
  * `action(teamId, isCurrent)`은 응답 뒤 화면을 바꾸기 전에 `isCurrent()`를 확인한다.
  */
-async function confirmed(message, action) {
-  if (!window.confirm(message)) return
+function confirmed(title, message, action, { confirmLabel = '확인', danger = true } = {}) {
+  dialog.value = { title, message, confirmLabel, danger, action }
+}
+
+async function onDialogConfirm() {
+  const current = dialog.value
+  if (!current || busy.value) return
   const isCurrent = currentTeamGuard()
   busy.value = true
   actionError.value = ''
   try {
-    await action(team.value.id, isCurrent)
+    await current.action(team.value.id, isCurrent)
   } catch (error) {
     if (isCurrent()) actionError.value = errorMessage(error)
   } finally {
-    if (isCurrent()) busy.value = false
+    if (isCurrent()) {
+      busy.value = false
+      dialog.value = null
+    }
   }
 }
 
 function onRegenerate() {
-  return confirmed('이전 코드로는 더 가입할 수 없습니다.', async (teamId, isCurrent) => {
-    const { inviteCode, inviteCodeExpiresAt } = await regenerateInviteCode(teamId)
-    if (isCurrent()) team.value = { ...team.value, inviteCode, inviteCodeExpiresAt }
-  })
+  const message = '이전 코드로는 더 가입할 수 없습니다.'
+  return confirmed(
+    '초대 코드 다시 만들기',
+    message,
+    async (teamId, isCurrent) => {
+      const { inviteCode, inviteCodeExpiresAt } = await regenerateInviteCode(teamId)
+      if (isCurrent()) team.value = { ...team.value, inviteCode, inviteCodeExpiresAt }
+    },
+    { confirmLabel: '다시 만들기', danger: false },
+  )
 }
 
 function onRemove(member) {
-  return confirmed(`${member.nickname} 님을 팀에서 내보낼까요?`, async (teamId, isCurrent) => {
-    await removeTeamMember(teamId, member.userId)
-    if (!isCurrent()) return
-    // 내보낸 사람의 공유와 그 분석의 팀 목표는 서버가 지운다 (F-20b AC8, F-20c AC8)
-    await Promise.all([
-      load(teamId, { quiet: true }),
-      analysisList.value?.load(),
-      challengeList.value?.load(),
-    ])
-  })
+  const message = `${member.nickname} 님을 팀에서 내보낼까요?`
+  return confirmed(
+    '팀원 내보내기',
+    message,
+    async (teamId, isCurrent) => {
+      await removeTeamMember(teamId, member.userId)
+      if (!isCurrent()) return
+      // 내보낸 사람의 공유와 그 분석의 팀 목표는 서버가 지운다 (F-20b AC8, F-20c AC8)
+      await Promise.all([
+        load(teamId, { quiet: true }),
+        analysisList.value?.load(),
+        challengeList.value?.load(),
+      ])
+    },
+    { confirmLabel: '내보내기' },
+  )
 }
 
 function onDelete() {
   const message =
     '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다.' +
     ' 각자의 분석과 풀이 기록은 남습니다.'
-  return confirmed(message, async (teamId, isCurrent) => {
-    await deleteTeam(teamId)
-    if (isCurrent()) await router.push('/teams')
-  })
+  return confirmed(
+    '팀 삭제',
+    message,
+    async (teamId, isCurrent) => {
+      await deleteTeam(teamId)
+      if (isCurrent()) await router.push('/teams')
+    },
+    { confirmLabel: '삭제' },
+  )
 }
 
 function onTransfer(member) {
   const message = `${member.nickname}님이 팀장이 됩니다. 나는 팀원으로 남습니다.`
-  return confirmed(message, async (teamId, isCurrent) => {
-    await transferOwner(teamId, member.userId)
-    if (isCurrent()) await load(teamId, { quiet: true })
-  })
+  return confirmed(
+    '팀장 넘기기',
+    message,
+    async (teamId, isCurrent) => {
+      await transferOwner(teamId, member.userId)
+      if (isCurrent()) await load(teamId, { quiet: true })
+    },
+    { confirmLabel: '넘기기' },
+  )
 }
 
 /** 팀장이 떠날 때 확인 문구. 다음 팀장은 서버가 정한 nextOwnerId(가장 먼저 가입한 팀원, WP-3 AC13) */
@@ -161,10 +220,15 @@ const ownerLeaveMessage = computed(() => {
 
 function onLeave() {
   const message = isOwner.value ? ownerLeaveMessage.value : '팀에서 탈퇴할까요?'
-  return confirmed(message, async (teamId, isCurrent) => {
-    await leaveTeam(teamId)
-    if (isCurrent()) await router.push('/teams')
-  })
+  return confirmed(
+    '팀 떠나기',
+    message,
+    async (teamId, isCurrent) => {
+      await leaveTeam(teamId)
+      if (isCurrent()) await router.push('/teams')
+    },
+    { confirmLabel: '떠나기' },
+  )
 }
 
 function startEdit() {
@@ -237,6 +301,16 @@ async function onSave(body) {
         >
           {{ team.description }}
         </p>
+        <p
+          v-if="summaryLine"
+          class="mt-2 mb-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-muted"
+          data-role="week-summary"
+        >
+          <span>{{ summaryLine }}</span>
+          <RouterLink :to="`/teams/${team.id}/status`" data-action="open-status">
+            팀 현황 보기
+          </RouterLink>
+        </p>
       </header>
 
       <InviteCodeBox
@@ -300,6 +374,18 @@ async function onSave(body) {
       <p v-if="actionError" class="m-0 text-danger" role="alert" data-error="action">
         {{ actionError }}
       </p>
+
+      <ConfirmDialog
+        :open="dialog != null"
+        :title="dialog?.title ?? ''"
+        :message="dialog?.message ?? ''"
+        :confirm-label="dialog?.confirmLabel ?? '확인'"
+        :danger="dialog?.danger ?? false"
+        :loading="busy"
+        data-dialog="team-confirm"
+        @confirm="onDialogConfirm"
+        @cancel="dialog = null"
+      />
     </template>
   </article>
 </template>
