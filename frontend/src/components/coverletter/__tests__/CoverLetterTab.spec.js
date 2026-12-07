@@ -7,7 +7,7 @@ import * as coverLettersApi from '@/api/coverLetters'
 import * as aiUsageApi from '@/api/aiUsage'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 import { usage } from '@/components/usage/__tests__/fixtures'
-import { SAMPLE_TEXT, check, doneCheck, summary } from './fixtures'
+import { SAMPLE_TEXT, check, doneCheck, materialCheck, summary } from './fixtures'
 
 vi.mock('@/api/coverLetters', async (importOriginal) => {
   const actual = await importOriginal()
@@ -40,6 +40,7 @@ async function mountTab() {
       { path: '/analyses/:id', name: 'analysis-detail', component: { template: '<div />' } },
       { path: '/concepts/:id', name: 'concept-detail', component: { template: '<div />' } },
       { path: '/dashboard', name: 'dashboard', component: { template: '<div />' } },
+      { path: '/me/settings', name: 'my-settings', component: { template: '<div />' } },
     ],
   })
   await router.push('/projects/5/interview?tab=cover-letter')
@@ -383,5 +384,52 @@ describe('CoverLetterTab 확인 기록 (WP-9 AC26)', () => {
     expect(wrapper.find('[data-history-item="33"] [data-action="delete-original"]').exists()).toBe(
       false,
     )
+  })
+})
+
+describe('CoverLetterTab 쓸 거리 찾기 (WP-9 AC38)', () => {
+  it('AC38 "쓸 거리 찾기"를 열고 동의해야 보낼 수 있고, mode MATERIAL·동의만 보낸다', async () => {
+    coverLettersApi.requestCoverLetter.mockResolvedValue({ id: 32, status: 'PENDING' })
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(check({ id: 32, mode: 'MATERIAL' }))
+    const { wrapper } = await mountTab()
+
+    await wrapper.find('[data-action="open-material"]').trigger('click')
+    const submit = wrapper.find('[data-action="submit-material"]')
+    expect(submit.attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-input="material-consent"]').setValue(true)
+    expect(wrapper.find('[data-action="submit-material"]').attributes('disabled')).toBeUndefined()
+    await wrapper.find('[data-action="submit-material"]').trigger('click')
+    await flushPromises()
+
+    expect(coverLettersApi.requestCoverLetter).toHaveBeenCalledWith(42, {
+      mode: 'MATERIAL',
+      consent: true,
+    })
+    expect(wrapper.find('[data-state="pending"]').text()).toContain('코드에서 쓸 거리를 찾는 중…')
+  })
+
+  it('AC38 결과는 소재 카드(근거 칩)·빈칸 질문 입력 칸(저장 안 함 안내)·STAR 표(행동·결과는 직접)다', async () => {
+    coverLettersApi.fetchCoverLetters.mockResolvedValue([
+      summary({ id: 32, mode: 'MATERIAL', status: 'DONE' }),
+    ])
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(materialCheck({ id: 32 }))
+    const { wrapper } = await mountTab()
+    await wrapper.find('[data-history-item="32"] [data-action="open"]').trigger('click')
+    await flushPromises()
+
+    const materials = wrapper.findAll('[data-material]')
+    expect(materials).toHaveLength(2)
+    expect(materials[0].text()).toContain('댓글 작성자 확인')
+    expect(materials[0].find('[data-evidence]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-blank] textarea')).toHaveLength(3)
+    expect(wrapper.find('[data-message="not-saved"]').text()).toContain(
+      '여기 쓴 글은 저장되지 않아요',
+    )
+    const row = wrapper.find('[data-star]')
+    expect(row.text()).toContain('게시판 댓글을 누구나 지울 수 있는 상태')
+    expect(row.text()).toContain('작성자만 지우게 막기')
+    expect(row.find('[data-cell="action"]').text()).toBe('직접 써 보세요')
+    expect(row.find('[data-cell="result"]').text()).toBe('직접 써 보세요')
+    expect(wrapper.find('[data-section="label-summary"]').exists()).toBe(false)
   })
 })

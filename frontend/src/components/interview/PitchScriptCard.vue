@@ -1,16 +1,31 @@
 <script setup>
 // 소개 스크립트 하나 (I-2 AC15): 본문, 글자 수·읽는 시간(초당 5자), 복사. 본문은 텍스트로만 넣는다.
-import { computed, onBeforeUnmount, ref } from 'vue'
+// WP-9 AC40(I7): "고치기"로 글을 고쳐 저장하면 "내가 고친 글" 배지와 "AI 원본 보기"·"AI 원본으로 되돌리기"(확인창)가 생긴다.
+// 저장·되돌리기는 부모(PitchTab)가 API로 한다 (30초·2분 소개를 함께 보내므로).
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { readingSeconds } from '@/utils/pitchFormat'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 
 const COPIED = '복사했어요'
 const COPY_FAILED = '복사하지 못했어요. 직접 선택해 복사해 주세요.'
 
 const props = defineProps({
   title: { type: String, required: true },
+  /** 지금 보이는 글 (고친 글이 있으면 고친 글) */
   text: { type: String, required: true },
+  /** AI 원본. 고친 글이 있을 때 "AI 원본 보기"에 쓴다 */
+  original: { type: String, default: null },
+  edited: { type: Boolean, default: false },
+  /** 고칠 수 있는 최대 글자 수. 0이면 고치기 버튼이 없다 */
+  max: { type: Number, default: 0 },
+  saving: { type: Boolean, default: false },
+  saveError: { type: String, default: '' },
 })
+
+const emit = defineEmits(['save', 'reset'])
 
 const copyMessage = ref('')
 const copyFailed = ref(false)
@@ -35,22 +50,91 @@ async function copy() {
 }
 
 onBeforeUnmount(() => clearTimeout(timer))
+
+// 고치기
+const editing = ref(false)
+const draft = ref('')
+const draftLength = computed(() => [...draft.value.trim()].length)
+const draftValid = computed(() => draftLength.value >= 1 && draftLength.value <= props.max)
+
+function startEdit() {
+  draft.value = props.text
+  editing.value = true
+}
+
+function save() {
+  if (!draftValid.value) return
+  emit('save', draft.value.trim())
+}
+
+// 저장에 성공하면(부모가 text를 바꿈) 편집을 닫는다
+watch(
+  () => props.text,
+  () => {
+    editing.value = false
+  },
+)
+
+const originalOpen = ref(false)
+const resetOpen = ref(false)
+
+function confirmReset() {
+  resetOpen.value = false
+  emit('reset')
+}
 </script>
 
 <template>
   <article class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-4">
     <header class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-base font-semibold">{{ title }}</h3>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2">
+        <h3 class="text-base font-semibold">{{ title }}</h3>
+        <BaseBadge v-if="edited" data-badge="edited">내가 고친 글</BaseBadge>
+      </div>
+      <div v-if="!editing" class="flex items-center gap-3">
         <span class="text-sm text-text-muted" data-meta
           >{{ text.length }}자 · 약 {{ seconds }}초</span
         >
         <BaseButton variant="secondary" size="sm" data-action="copy" @click="copy">
           복사
         </BaseButton>
+        <BaseButton v-if="max > 0" variant="ghost" size="sm" data-action="edit" @click="startEdit">
+          고치기
+        </BaseButton>
       </div>
     </header>
-    <p class="whitespace-pre-line wrap-anywhere" data-script>{{ text }}</p>
+
+    <template v-if="editing">
+      <textarea
+        v-model="draft"
+        rows="6"
+        class="w-full rounded-sm border border-border bg-surface p-2 text-base"
+        :aria-label="`${title} 고치기`"
+        data-input="script"
+      />
+      <p class="m-0 text-sm text-text-muted" data-meta="draft">
+        {{ draftLength }} / {{ max }}자 · 약 {{ readingSeconds(draft) }}초
+      </p>
+      <p v-if="saveError" class="m-0 text-sm text-danger" role="alert" data-error="save">
+        {{ saveError }}
+      </p>
+      <div class="flex items-center gap-3">
+        <BaseButton
+          size="sm"
+          :disabled="!draftValid"
+          :loading="saving"
+          data-action="save"
+          @click="save"
+        >
+          저장
+        </BaseButton>
+        <BaseButton variant="ghost" size="sm" data-action="cancel" @click="editing = false">
+          취소
+        </BaseButton>
+      </div>
+    </template>
+    <p v-else class="whitespace-pre-line wrap-anywhere" data-script>{{ text }}</p>
+
     <p
       v-if="copyMessage"
       :class="copyFailed ? 'text-sm text-danger' : 'text-sm text-success'"
@@ -59,5 +143,30 @@ onBeforeUnmount(() => clearTimeout(timer))
     >
       {{ copyMessage }}
     </p>
+
+    <template v-if="edited && !editing">
+      <BaseDisclosure v-model:open="originalOpen" label="AI 원본 보기" data-disclosure="original">
+        <p class="whitespace-pre-line text-text-muted wrap-anywhere" data-original>
+          {{ original }}
+        </p>
+      </BaseDisclosure>
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        class="self-start"
+        data-action="reset"
+        @click="resetOpen = true"
+      >
+        AI 원본으로 되돌리기
+      </BaseButton>
+      <ConfirmDialog
+        v-model:open="resetOpen"
+        title="AI 원본으로 되돌릴까요?"
+        message="고친 30초·2분 소개가 모두 지워지고 AI가 만든 글로 돌아가요."
+        confirm-label="되돌리기"
+        danger
+        @confirm="confirmReset"
+      />
+    </template>
   </article>
 </template>

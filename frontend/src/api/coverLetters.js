@@ -50,3 +50,12 @@ export function deleteCoverLetter(id) {
 export function deleteCoverLetterOriginal(id) {
   return http.delete(`/cover-letters/${id}/original`).then(() => undefined)
 }
+
+/**
+ * DONE CHECK의 확인된·일부 문장 카드와 빠진 강점 카드를 내일부터 면접 복습에 넣는다 (WP-9 AC28).
+ * 이미 복습 중인 카드는 건너뛴다. 409 COVER_LETTER_409(DONE CHECK가 아님), 404 COVER_LETTER_404.
+ * @returns {Promise<{ added: number, skipped: number }>}
+ */
+export function addCoverLetterReview(id) {
+  return http.post(`/cover-letters/${id}/review`).then((res) => res.data)
+}

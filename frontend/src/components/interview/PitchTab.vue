@@ -2,8 +2,9 @@
 // SC-31 "소개·기술 선택" 탭 (I-2 AC14·AC15). NONE이면 안내 + 만들기, PENDING이면 3초마다 다시 조회해 끝나면 멈춘다
 // (탭을 떠나면 unmount로 멈춤, 120회(6분) 넘으면 "상태 다시 확인"). 조회는 useLatestRequest로 늦은 응답을 버린다.
 // 상태가 바뀔 때마다 부모에 알려 내보내기 버튼(AC16)이 따라가게 한다.
-import { onMounted, ref } from 'vue'
-import { fetchPitch, requestPitch } from '@/api/pitches'
+// WP-9 AC40(I7): 30초·2분 소개를 고쳐 저장하면(둘을 함께 보낸다) 고친 글이 보이고 AI 원본은 따로 남는다.
+import { computed, onMounted, ref } from 'vue'
+import { fetchPitch, requestPitch, resetScript, saveScript } from '@/api/pitches'
 import { errorCode, errorMessage } from '@/api/http'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -39,6 +40,45 @@ function apply(result) {
 }
 
 const latest = useLatestRequest()
+
+// 고친 글 (AC40)
+const SHORT_MAX = 600
+const LONG_MAX = 3000
+const shortText = computed(
+  () => pitch.value?.editedScript?.shortScript ?? pitch.value?.content?.shortScript ?? '',
+)
+const longText = computed(
+  () => pitch.value?.editedScript?.longScript ?? pitch.value?.content?.longScript ?? '',
+)
+const savingKind = ref(null)
+const saveErrors = ref({ short: '', long: '' })
+const resetError = ref('')
+
+async function saveEdited(kind, text) {
+  savingKind.value = kind
+  saveErrors.value = { short: '', long: '' }
+  try {
+    const result = await saveScript(props.analysisId, {
+      shortScript: kind === 'short' ? text : shortText.value,
+      longScript: kind === 'long' ? text : longText.value,
+    })
+    apply(result)
+  } catch (error) {
+    saveErrors.value = { ...saveErrors.value, [kind]: errorMessage(error) }
+  } finally {
+    savingKind.value = null
+  }
+}
+
+async function resetEdited() {
+  resetError.value = ''
+  try {
+    await resetScript(props.analysisId)
+    pitch.value = { ...pitch.value, editedScript: null, editedBeforeRegeneration: false }
+  } catch (error) {
+    resetError.value = errorMessage(error)
+  }
+}
 
 async function poll(isCurrent) {
   const request = latest.begin()
@@ -196,15 +236,40 @@ onMounted(() => {
               다시 만들기 횟수를 모두 썼습니다.
             </p>
           </div>
+          <p
+            v-if="pitch.editedBeforeRegeneration"
+            class="m-0 text-sm text-text-muted"
+            role="status"
+            data-message="regenerated-after-edit"
+          >
+            AI 원본이 새로 만들어졌어요. 고친 글은 그대로예요.
+          </p>
+          <p v-if="resetError" class="m-0 text-sm text-danger" role="alert" data-error="reset">
+            {{ resetError }}
+          </p>
           <PitchScriptCard
             title="30초 소개"
-            :text="pitch.content.shortScript"
+            :text="shortText"
+            :original="pitch.content.shortScript"
+            :edited="pitch.editedScript != null"
+            :max="SHORT_MAX"
+            :saving="savingKind === 'short'"
+            :save-error="saveErrors.short"
             data-script-card="short"
+            @save="saveEdited('short', $event)"
+            @reset="resetEdited"
           />
           <PitchScriptCard
             title="2분 소개"
-            :text="pitch.content.longScript"
+            :text="longText"
+            :original="pitch.content.longScript"
+            :edited="pitch.editedScript != null"
+            :max="LONG_MAX"
+            :saving="savingKind === 'long'"
+            :save-error="saveErrors.long"
             data-script-card="long"
+            @save="saveEdited('long', $event)"
+            @reset="resetEdited"
           />
           <section class="flex flex-col gap-3">
             <h3 class="text-lg font-semibold">기술 선택 이유</h3>

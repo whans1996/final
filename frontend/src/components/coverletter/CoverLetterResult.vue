@@ -1,7 +1,12 @@
 <script setup>
 // 자소서 검증 결과 (WP-9 AC25·AC26). 위에 라벨별 개수 요약, 문장 목록(왼쪽)과 고른 문장의 근거 패널(1024 이상은 오른쪽, 그 미만은 아래),
-// 아래에 예상 면접 질문(L2)·자소서에 없는 강점(L4). 문장은 누르거나 ↑↓(useHotkeys)로 고른다. 처음에는 1번 문장.
+// 아래에 예상 면접 질문(L2)·자소서에 없는 강점(L4)·희망 직무와 맞춰 보기(L6), 맨 위에 "면접 전 복습에 추가"(L5, AC37).
+// 문장은 누르거나 ↑↓(useHotkeys)로 고른다. 처음에는 1번 문장.
 import { computed, ref, watch } from 'vue'
+import { addCoverLetterReview } from '@/api/coverLetters'
+import { errorMessage } from '@/api/http'
+import BaseButton from '@/components/common/BaseButton.vue'
+import CoverLetterJobMatch from '@/components/coverletter/CoverLetterJobMatch.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { LABEL_ORDER, countLabels, labelDef } from '@/utils/coverLetterLabels'
 import CoverLetterEvidencePanel from '@/components/coverletter/CoverLetterEvidencePanel.vue'
@@ -22,8 +27,36 @@ watch(
   () => props.check.id,
   () => {
     selectedNo.value = sentences.value[0]?.no ?? null
+    reviewMessage.value = ''
+    reviewError.value = ''
   },
 )
+
+// 면접 전 복습에 추가 (AC37). 다시 눌러도 이미 넣은 카드는 skipped로 온다
+const reviewing = ref(false)
+const reviewMessage = ref('')
+const reviewError = ref('')
+
+async function addReview() {
+  reviewing.value = true
+  reviewError.value = ''
+  try {
+    const { added, skipped } = await addCoverLetterReview(props.check.id)
+    if (added === 0 && skipped === 0) {
+      reviewMessage.value = '복습에 넣을 카드가 없어요.'
+    } else {
+      const parts = []
+      if (added > 0) parts.push(`카드 ${added}개를 내일부터 복습해요.`)
+      if (skipped > 0) parts.push(`${skipped}개는 이미 복습 중이에요.`)
+      reviewMessage.value = parts.join(' ')
+    }
+  } catch (error) {
+    reviewMessage.value = ''
+    reviewError.value = errorMessage(error)
+  } finally {
+    reviewing.value = false
+  }
+}
 
 const selected = computed(() => sentences.value.find((s) => s.no === selectedNo.value) ?? null)
 const selectedQuestions = computed(() =>
@@ -45,6 +78,24 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
 
 <template>
   <div class="flex flex-col gap-6" data-state="done">
+    <div class="flex flex-wrap items-center gap-3" data-section="review">
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        :loading="reviewing"
+        data-action="add-review"
+        @click="addReview"
+      >
+        면접 전 복습에 추가
+      </BaseButton>
+      <p v-if="reviewMessage" class="m-0 text-sm text-success" role="status" data-message="review">
+        {{ reviewMessage }}
+      </p>
+      <p v-if="reviewError" class="m-0 text-sm text-danger" role="alert" data-error="review">
+        {{ reviewError }}
+      </p>
+    </div>
+
     <p
       class="m-0 flex flex-wrap items-baseline gap-x-4 gap-y-1"
       aria-label="라벨별 문장 수"
@@ -83,5 +134,6 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
       :strengths="check.missingStrengths ?? []"
       :analysis-id="check.analysisId"
     />
+    <CoverLetterJobMatch :job-match="check.jobMatch" />
   </div>
 </template>

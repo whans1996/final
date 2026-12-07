@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 import * as interviewsApi from '@/api/interviews'
 import { apiError } from '@/views/__tests__/viewTestUtils'
-import { answer, pendingAnswer, question } from './fixtures'
+import { answer, feedback, pendingAnswer, question } from './fixtures'
 import { createPinia, setActivePinia } from 'pinia'
 import * as aiUsageApi from '@/api/aiUsage'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -93,9 +93,11 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     await wrapper.find('[data-action="send"]').trigger('click')
     await flushPromises()
 
+    // WP-9 AC42: 꼬리 답·타이머 값을 함께 보낸다 (안 쓰면 null)
     expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(
       301,
       '컨트롤러가 받고 서비스가 처리합니다.',
+      { followUpOf: null, elapsedSeconds: null },
     )
     expect(wrapper.find('[data-input="answer"]').element.value).toBe('')
     expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('PENDING')
@@ -403,5 +405,168 @@ describe('InterviewAnswerBox 남은 피드백 횟수 (F-28a AC12)', () => {
     expect(calls()).toBe(3)
     first.unmount()
     second.unmount()
+  })
+})
+
+describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39·AC41·AC42)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    localStorage.clear()
+  })
+
+  it('AC41 피드백 DONE이면 먼저 등급·힌트와 "다시 답해 보기"·"피드백 전체 보기"만 보이고, 전체 보기를 누르면 펼친다', async () => {
+    const wrapper = await mountBox(
+      question({
+        answers: [
+          answer({ feedback: feedback({ hint: '서비스가 왜 따로 있는지 떠올려 보세요.' }) }),
+        ],
+      }),
+    )
+    const box = wrapper.find('[data-latest]')
+    expect(box.find('[data-grade]').exists()).toBe(true)
+    expect(box.find('[data-section="hint"]').text()).toContain(
+      '서비스가 왜 따로 있는지 떠올려 보세요.',
+    )
+    expect(box.find('[data-action="answer-again"]').exists()).toBe(true)
+    expect(box.find('[data-section="points"]').exists()).toBe(false)
+    expect(box.find('[data-section="advice"]').exists()).toBe(false)
+    expect(box.find('[data-message="ai-may-be-wrong"]').text()).toBe(
+      'AI 피드백은 틀릴 수 있어요. 근거 코드로 확인하세요.',
+    )
+
+    await box.find('[data-action="toggle-feedback"]').trigger('click')
+    expect(wrapper.find('[data-latest] [data-section="points"]').exists()).toBe(true)
+    expect(wrapper.find('[data-latest] [data-section="advice"]').exists()).toBe(true)
+  })
+
+  it('AC41 꼬리 질문이 있으면 "꼬리 질문에 답하기"로 같은 답 칸을 꼬리 질문과 함께 열고, 보내면 followUpOf를 보낸다', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(
+      pendingAnswer({
+        id: 902,
+        followUpOf: 901,
+        followUpQuestion: '트랜잭션은 어디서 시작하나요?',
+      }),
+    )
+    const wrapper = await mountBox(
+      question({
+        answers: [
+          answer({ id: 901, feedback: feedback({ followUp: '트랜잭션은 어디서 시작하나요?' }) }),
+        ],
+      }),
+    )
+    await wrapper.find('[data-action="follow-up"]').trigger('click')
+    expect(wrapper.find('[data-section="follow-up-question"]').text()).toContain(
+      '트랜잭션은 어디서 시작하나요?',
+    )
+    expect(wrapper.find('label[for="interview-answer-301"]').text()).toBe('꼬리 질문에 답하기')
+
+    await wrapper.find('[data-input="answer"]').setValue('서비스 메서드에서 시작합니다.')
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(301, '서비스 메서드에서 시작합니다.', {
+      followUpOf: 901,
+      elapsedSeconds: null,
+    })
+    expect(wrapper.find('[data-section="follow-up-question"]').exists()).toBe(false)
+    expect(wrapper.find('[data-follow-up-of]').text()).toContain('트랜잭션은 어디서 시작하나요?')
+    expect(wrapper.find('[data-latest] [data-version]').text()).toBe('꼬리 답 버전 1')
+  })
+
+  it('AC41 꼬리 답의 피드백에는 "꼬리 질문에 답하기"가 없고, "다시 답해 보기"는 꼬리 질문 모드를 끈다', async () => {
+    const wrapper = await mountBox(
+      question({
+        answers: [
+          answer({
+            id: 902,
+            followUpOf: 901,
+            followUpQuestion: '꼬리',
+            feedback: feedback({ followUp: '또 꼬리' }),
+          }),
+          answer({ id: 901, feedback: feedback({ followUp: '꼬리' }) }),
+        ],
+      }),
+    )
+    expect(wrapper.find('[data-latest] [data-action="follow-up"]').exists()).toBe(false)
+    await wrapper.find('[data-latest] [data-action="answer-again"]').trigger('click')
+    expect(wrapper.find('label[for="interview-answer-301"]').text()).toBe('내 답 쓰기')
+  })
+
+  it('AC39 답마다 "버전 n"과 걸린 시간을 보이고, "버전 비교"에서 두 버전을 나란히 보며 짚은 포인트 변화를 보인다', async () => {
+    const wrapper = await mountBox(
+      question({
+        keyPoints: ['하나', '둘', '셋'],
+        answers: [
+          answer({
+            id: 903,
+            version: 2,
+            answer: '두 번째 답입니다.',
+            elapsedSeconds: 95,
+            feedback: feedback({ grade: 'GOOD', coveredPoints: [1, 2], missedPoints: [3] }),
+          }),
+          answer({
+            id: 901,
+            version: 1,
+            answer: '첫 번째 답입니다.',
+            feedback: feedback({ grade: 'WEAK', coveredPoints: [1, 3], missedPoints: [2] }),
+          }),
+        ],
+      }),
+    )
+    expect(wrapper.find('[data-latest] [data-version]').text()).toBe('버전 2')
+    expect(wrapper.find('[data-latest] [data-elapsed]').text()).toBe('1분 35초')
+
+    await wrapper.find('[data-action="toggle-compare"]').trigger('click')
+    const compare = wrapper.find('[data-section="compare"]')
+    expect(compare.find('[data-compare-change]').text()).toBe('새로 짚음 2번 · 놓침 3번')
+    const v1 = compare.find('[data-compare-version="1"]')
+    const v2 = compare.find('[data-compare-version="2"]')
+    expect(v1.text()).toContain('첫 번째 답입니다.')
+    expect(v1.text()).toContain('핵심이 빠졌어요')
+    expect(v2.text()).toContain('잘 답했어요')
+    expect(v2.text()).toContain('1분 35초')
+
+    await compare.find('[data-input="compare-left"]').setValue(903)
+    expect(wrapper.find('[data-compare-same]').exists()).toBe(true)
+  })
+
+  it('AC42 타이머는 기본 끔이고, 고르면 localStorage에 남고 쓰기 시작하면 줄며 0이면 알리되 보내기를 막지 않고 걸린 초를 보낸다', async () => {
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+    })
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 905, elapsedSeconds: 65 }))
+    const wrapper = await mountBox()
+    const select = wrapper.find('[data-input="timer"]')
+    expect(select.element.value).toBe('0')
+    await select.setValue('60')
+    expect(localStorage.getItem('vibenote.interviewTimer')).toBe('60')
+    expect(wrapper.find('[data-timer]').exists()).toBe(false)
+
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 받고 서비스가 처리합니다.')
+    expect(wrapper.find('[data-timer]').text()).toBe('1:00')
+    await advance(15000)
+    expect(wrapper.find('[data-timer]').text()).toBe('0:45')
+    await advance(50000)
+    expect(wrapper.find('[data-message="time-up"]').text()).toBe('시간이 다 됐어요')
+    expect(wrapper.find('[data-action="send"]').attributes('disabled')).toBeUndefined()
+
+    await wrapper.find('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.submitAnswer).toHaveBeenCalledWith(
+      301,
+      '컨트롤러가 받고 서비스가 처리합니다.',
+      { followUpOf: null, elapsedSeconds: 65 },
+    )
+    expect(wrapper.find('[data-latest] [data-elapsed]').text()).toBe('1분 5초')
+  })
+
+  it('AC42 저장된 타이머 값으로 시작한다', async () => {
+    localStorage.setItem('vibenote.interviewTimer', '120')
+    const wrapper = await mountBox()
+    expect(wrapper.find('[data-input="timer"]').element.value).toBe('120')
   })
 })

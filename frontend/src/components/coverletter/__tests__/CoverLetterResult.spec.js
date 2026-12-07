@@ -1,8 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import CoverLetterResult from '@/components/coverletter/CoverLetterResult.vue'
+import * as coverLettersApi from '@/api/coverLetters'
 import { SAMPLE_TEXT, doneCheck, sentence } from './fixtures'
+
+vi.mock('@/api/coverLetters', () => ({ addCoverLetterReview: vi.fn() }))
 
 const mounted = []
 afterEach(() => {
@@ -16,6 +19,7 @@ async function mountResult(check = doneCheck()) {
       { path: '/', component: { template: '<div />' } },
       { path: '/analyses/:id', name: 'analysis-detail', component: { template: '<div />' } },
       { path: '/concepts/:id', name: 'concept-detail', component: { template: '<div />' } },
+      { path: '/me/settings', name: 'my-settings', component: { template: '<div />' } },
     ],
   })
   await router.push('/')
@@ -140,5 +144,67 @@ describe('CoverLetterResult 아래 (WP-9 AC26)', () => {
     expect(wrapper.find('[data-section="strengths"]').text()).toContain(
       '코드에서 자소서에 없는 강점을 찾지 못했어요',
     )
+  })
+})
+
+describe('CoverLetterResult (WP-9 AC37)', () => {
+  it('AC37 면접 전 복습에 추가를 누르면 넣은 수와 이미 복습 중인 수를 알린다', async () => {
+    coverLettersApi.addCoverLetterReview.mockResolvedValue({ added: 2, skipped: 1 })
+    const wrapper = await mountResult()
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(coverLettersApi.addCoverLetterReview).toHaveBeenCalledWith(31)
+    expect(wrapper.find('[data-message="review"]').text()).toBe(
+      '카드 2개를 내일부터 복습해요. 1개는 이미 복습 중이에요.',
+    )
+  })
+
+  it('AC37 넣을 카드가 없으면 그렇게 알리고, 실패하면 서버 문구를 보인다', async () => {
+    coverLettersApi.addCoverLetterReview.mockResolvedValueOnce({ added: 0, skipped: 0 })
+    const wrapper = await mountResult()
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-message="review"]').text()).toBe('복습에 넣을 카드가 없어요.')
+
+    coverLettersApi.addCoverLetterReview.mockRejectedValueOnce({
+      response: {
+        data: { code: 'COVER_LETTER_409', message: '지금은 자소서를 확인할 수 없습니다.' },
+      },
+    })
+    await wrapper.find('[data-action="add-review"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-error="review"]').text()).toBe('지금은 자소서를 확인할 수 없습니다.')
+  })
+
+  it('AC37 jobMatch가 있으면 나온 파일(문장 번호)과 안 나온 파일(관련 카드)을 보인다', async () => {
+    const wrapper = await mountResult(
+      doneCheck({
+        jobMatch: {
+          job: { code: 'APP_SW', name: '응용SW 개발자' },
+          mentioned: [{ path: 'backend/board/BoardMapper.xml', sentenceNos: [2, 3] }],
+          notMentioned: [
+            {
+              path: 'backend/comment/CommentController.java',
+              concepts: [{ id: 3, name: 'REST 컨트롤러' }],
+            },
+          ],
+        },
+      }),
+    )
+    const section = wrapper.find('[data-section="job-match"]')
+    expect(section.text()).toContain('희망 직무 응용SW 개발자와 맞춰 보기')
+    expect(section.find('[data-list="mentioned"]').text()).toContain('BoardMapper.xml')
+    expect(section.find('[data-list="mentioned"]').text()).toContain('문장 2, 3번')
+    const concept = section.find('[data-list="not-mentioned"] [data-link="concept"]')
+    expect(concept.text()).toBe('REST 컨트롤러')
+    expect(concept.attributes('href')).toBe('/concepts/3')
+  })
+
+  it('AC37 jobMatch가 null이면 희망 직무를 정하라는 안내와 설정 링크를 보인다', async () => {
+    const wrapper = await mountResult(doneCheck({ jobMatch: null }))
+    expect(wrapper.find('[data-empty="no-job"]').text()).toContain(
+      '희망 직무를 정하면 직무와 맞춰 볼 수 있어요',
+    )
+    expect(wrapper.find('[data-link="settings"]').attributes('href')).toBe('/me/settings')
   })
 })

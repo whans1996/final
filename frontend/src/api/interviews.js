@@ -32,18 +32,30 @@ export const ANSWER_MAX = 2000
 /**
  * @typedef {{ quote: string, correction: string, concept: { id: number, name: string }|null }} ConceptError
  * @typedef {{ conceptId: number, conceptName: string|null, action: 'ADDED'|'ALREADY_PLANNED'|'CARD_PENDING'|'NO_CARD', planDate: string|null }} FeedbackReview
- * @typedef {{ grade: 'GOOD'|'PARTIAL'|'WEAK', coveredPoints: number[], missedPoints: number[], conceptErrors: ConceptError[], advice: string, review: FeedbackReview[] }} InterviewFeedback
- * @typedef {{ id: number, questionId: number, status: 'PENDING'|'DONE'|'FAILED', answer: string, errorCode: string|null, errorMessage: string|null, createdAt: string, feedbackAt: string|null, feedback: InterviewFeedback|null }} InterviewAnswer
+ * @typedef {{ grade: 'GOOD'|'PARTIAL'|'WEAK', coveredPoints: number[], missedPoints: number[], conceptErrors: ConceptError[], advice: string, review: FeedbackReview[], hint: string|null, followUp: string|null }} InterviewFeedback
+ * @typedef {{ id: number, questionId: number, status: 'PENDING'|'DONE'|'FAILED', answer: string, errorCode: string|null, errorMessage: string|null, createdAt: string, feedbackAt: string|null, feedback: InterviewFeedback|null, version: number, followUpOf: number|null, followUpQuestion: string|null, elapsedSeconds: number|null }} InterviewAnswer
  */
 
 /**
  * 질문에 답을 보낸다. 202로 PENDING 답을 준다.
  * 400 COMMON_400(details.answer 길이), 409 INTERVIEW_001(질문을 다시 만드는 중·그 질문에 PENDING 답이 있음),
  * 429 INTERVIEW_002(오늘 면접 답 피드백 하루 한도 소진, F-28a).
+ * 꼬리 질문에 답하면 `followUpOf`(원래 답 id), 타이머를 켰으면 `elapsedSeconds`(0~3600)를 함께 보낸다 (WP-9 AC35).
+ * 원래 답이 맞지 않으면 400 details.followUpOf.
+ * @param {number} questionId
+ * @param {string} answer
+ * @param {{ followUpOf?: number|null, elapsedSeconds?: number|null }} [options]
  * @returns {Promise<InterviewAnswer>}
  */
-export function submitAnswer(questionId, answer) {
-  return http.post(`/interview-questions/${questionId}/answers`, { answer }).then((res) => res.data)
+export function submitAnswer(
+  questionId,
+  answer,
+  { followUpOf = null, elapsedSeconds = null } = {},
+) {
+  const body = { answer }
+  if (followUpOf != null) body.followUpOf = followUpOf
+  if (elapsedSeconds != null) body.elapsedSeconds = elapsedSeconds
+  return http.post(`/interview-questions/${questionId}/answers`, body).then((res) => res.data)
 }
 
 /** 답 하나와 피드백. @returns {Promise<InterviewAnswer>} */

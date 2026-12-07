@@ -95,3 +95,47 @@ export function summary(partial = {}) {
     ...partial,
   }
 }
+
+/** 쓸 거리 찾기 DONE (AC38). 팀이 쓴 시연용 글. */
+export function materialCheck(partial = {}) {
+  return check({
+    mode: 'MATERIAL',
+    status: 'DONE',
+    completedAt: '2026-12-08T10:12:40',
+    materials: [
+      {
+        no: 1,
+        title: '댓글 작성자 확인',
+        detail: 'CommentService.delete가 작성자와 요청자를 비교합니다.',
+        evidence: [
+          { fileId: 11, path: 'backend/comment/CommentService.java', startLine: 50, endLine: 58 },
+        ],
+        concepts: [{ id: 7, name: '트랜잭션' }],
+      },
+      {
+        no: 2,
+        title: '검색 조건 조합',
+        detail: 'BoardMapper.xml이 조건을 골라 붙입니다.',
+        evidence: [
+          { fileId: 12, path: 'backend/board/BoardMapper.xml', startLine: 12, endLine: 30 },
+        ],
+        concepts: [],
+      },
+    ],
+    blanks: [
+      { materialNo: 1, question: '작성자 확인을 서비스에 둔 이유는 무엇이었나요?' },
+      { materialNo: 2, question: '조건이 모두 비면 어떻게 되나요?' },
+      { materialNo: 1, question: '이 검사가 없으면 어떤 일이 생기나요?' },
+    ],
+    star: [
+      {
+        materialNo: 1,
+        situation: '게시판 댓글을 누구나 지울 수 있는 상태',
+        task: '작성자만 지우게 막기',
+        action: null,
+        result: null,
+      },
+    ],
+    ...partial,
+  })
+}

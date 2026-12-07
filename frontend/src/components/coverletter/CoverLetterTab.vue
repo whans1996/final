@@ -4,6 +4,7 @@
 // 면접 탭과 같다) DONE·FAILED면 멈춘 뒤 기록과 남은 횟수를 다시 부른다. 처음 열 때 이 분석에 처리 중 검증이 있으면 그것을 이어 본다.
 // 입력 칸에 글이 있고 보내지 않았으면 떠나기 경고(useLeaveGuard)를 걸고, 탭·분석을 바꾸는 쿼리 이동은 부모가 dirty로 묻는다.
 // 원문은 서버만 정책대로 지운다. 화면은 보낸 뒤 입력 칸을 비운다 (FAILED에서 다시 보내기는 원문을 저장했을 때만 채운다).
+// 자소서가 없으면 "쓸 거리 찾기"(MATERIAL, AC38): 동의 체크 뒤 보내고 결과는 소재·빈칸 질문·STAR 뼈대다.
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchCoverLetter, fetchCoverLetters, requestCoverLetter } from '@/api/coverLetters'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
@@ -15,6 +16,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import CoverLetterHistory from '@/components/coverletter/CoverLetterHistory.vue'
 import CoverLetterInput from '@/components/coverletter/CoverLetterInput.vue'
+import CoverLetterMaterial from '@/components/coverletter/CoverLetterMaterial.vue'
 import CoverLetterResult from '@/components/coverletter/CoverLetterResult.vue'
 
 const POLL_INTERVAL_MS = 3000
@@ -141,6 +143,37 @@ async function submit() {
   }
 }
 
+// 쓸 거리 찾기 (MATERIAL, AC38)
+const materialOpen = ref(false)
+const materialConsent = ref(false)
+const materialSubmitting = ref(false)
+const materialError = ref('')
+
+async function submitMaterial() {
+  materialSubmitting.value = true
+  materialError.value = ''
+  requestError.value = ''
+  try {
+    const result = await requestCoverLetter(props.analysisId, {
+      mode: 'MATERIAL',
+      consent: materialConsent.value,
+    })
+    materialOpen.value = false
+    materialConsent.value = false
+    openCheck(result.id, { id: result.id, mode: 'MATERIAL', status: result.status })
+    loadHistory()
+    aiUsage.refresh()
+  } catch (error) {
+    const details = errorDetails(error)
+    materialError.value = details?.consent ?? errorMessage(error)
+    if (errorCode(error) === 'LLM_001' || errorCode(error) === 'COVER_LETTER_429') {
+      await aiUsage.refresh()
+    }
+  } finally {
+    materialSubmitting.value = false
+  }
+}
+
 // 확인 기록
 const history = ref([])
 const historyLoading = ref(true)
@@ -201,6 +234,51 @@ onMounted(() => loadHistory({ resume: true }))
         :field-errors="fieldErrors"
         @submit="submit"
       />
+
+      <section
+        class="flex flex-col items-start gap-3 border-t border-border pt-4"
+        data-section="material"
+      >
+        <BaseButton
+          v-if="!materialOpen"
+          variant="ghost"
+          size="sm"
+          data-action="open-material"
+          @click="materialOpen = true"
+        >
+          자소서가 아직 없어요 → 쓸 거리 찾기
+        </BaseButton>
+        <template v-else>
+          <p class="m-0 text-text-muted">
+            이 분석의 코드에서 자소서에 쓸 만한 소재를 찾아 드려요. 자소서를 대신 쓰지는 않아요.
+          </p>
+          <label class="flex items-start gap-2">
+            <input
+              v-model="materialConsent"
+              type="checkbox"
+              class="mt-1"
+              data-input="material-consent"
+            />
+            <span>코드 요약이 AI(외부 LLM)로 보내져요. 결과는 나만 봐요</span>
+          </label>
+          <p
+            v-if="materialError"
+            class="m-0 text-sm text-danger"
+            role="alert"
+            data-error="material"
+          >
+            {{ materialError }}
+          </p>
+          <BaseButton
+            :disabled="!materialConsent"
+            :loading="materialSubmitting"
+            data-action="submit-material"
+            @click="submitMaterial"
+          >
+            쓸 거리 찾기
+          </BaseButton>
+        </template>
+      </section>
     </template>
 
     <template v-else>
@@ -234,7 +312,9 @@ onMounted(() => loadHistory({ resume: true }))
         class="flex flex-col items-start gap-3"
         data-state="pending"
       >
-        <p role="status" class="m-0 text-text-muted">코드와 대조하는 중…</p>
+        <p role="status" class="m-0 text-text-muted">
+          {{ current.mode === 'MATERIAL' ? '코드에서 쓸 거리를 찾는 중…' : '코드와 대조하는 중…' }}
+        </p>
         <template v-if="timedOut">
           <p class="m-0 text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
           <BaseButton variant="secondary" size="sm" data-action="recheck" @click="recheck">
@@ -250,6 +330,10 @@ onMounted(() => loadHistory({ resume: true }))
         <p class="m-0 text-danger">{{ current.errorMessage }}</p>
         <BaseButton data-action="resend" @click="resend">다시 보내기</BaseButton>
       </div>
+      <CoverLetterMaterial
+        v-else-if="current?.status === 'DONE' && current.mode === 'MATERIAL'"
+        :check="current"
+      />
       <CoverLetterResult v-else-if="current?.status === 'DONE'" :check="current" />
     </template>
 
