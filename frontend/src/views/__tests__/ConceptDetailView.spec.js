@@ -704,12 +704,12 @@ describe('ConceptDetailView NCS 능력단위 절 (K-2a AC15)', () => {
     expect(section(wrapper, 'ncs').exists()).toBe(false)
   })
 
-  it('WP-12b AC14 카드를 불러오면 탭 제목이 "{카드 이름} · 바이브노트"다', async () => {
+  it('WP-12b AC14 카드를 불러오면 탭 제목이 "{카드 이름} · 왜이코드"다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
 
     await mountDetail()
 
-    expect(document.title).toBe('JWT 기반 인증 · 바이브노트')
+    expect(document.title).toBe('JWT 기반 인증 · 왜이코드')
   })
 })
 

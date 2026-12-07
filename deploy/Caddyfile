@@ -1,4 +1,4 @@
-# 바이브노트 웹 서버 (docs/specs/WP-2-deploy-base.md AC4·AC5, R23, 결정 ⑤ Caddy 하나).
+# 왜이코드 웹 서버 (docs/specs/WP-2-deploy-base.md AC4·AC5, R23, 결정 ⑤ Caddy 하나).
 # FE 빌드 결과(/srv)를 서빙하고 /api·/uploads를 backend로 보내고 TLS를 받는다.
 # SITE_ADDRESS: 배포 VM은 DuckDNS 이름(자동 인증서), 로컬 연습은 localhost(Caddy 내부 CA, tls internal과 같다).
 #

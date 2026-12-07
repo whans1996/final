@@ -1,4 +1,4 @@
--- 바이브노트 DB 스키마 (MySQL 8.4)
+-- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
 -- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V49
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md

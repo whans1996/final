@@ -135,7 +135,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     expect(wrapper.find('[data-message="queued"]').text()).toMatch(/대기 중\s*· 앞에 2개/)
     expect(wrapper.text()).toContain('대기 중')
     expect(wrapper.find('[data-section="progress-log"]').exists()).toBe(false)
-    expect(document.title).toBe('대기 중 · todo-app · 바이브노트')
+    expect(document.title).toBe('대기 중 · todo-app · 왜이코드')
   })
 
   it('AC8 처음 보는 recentFiles만 한 줄씩 아래에 더하고, 비었으면 "파일을 고르고 있어요"', async () => {
@@ -162,10 +162,10 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     analysesApi.fetchAnalysisFiles.mockResolvedValue([])
     ;({ wrapper } = await mountDetail())
 
-    expect(document.title).toBe('[45%] 분석 중 · todo-app · 바이브노트')
+    expect(document.title).toBe('[45%] 분석 중 · todo-app · 왜이코드')
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ status: 'DONE', progress: 100 }))
     await advance(2000)
-    expect(document.title).toBe('✓ 분석 완료 · todo-app · 바이브노트')
+    expect(document.title).toBe('✓ 분석 완료 · todo-app · 왜이코드')
   })
 
   it('AC11 FAILED면 ✕ 분석 실패를 탭 제목에 쓴다', async () => {
@@ -173,7 +173,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
       status({ status: 'FAILED', progress: 15, errorCode: 'ANALYSIS_413', errorMessage: '큼' }),
     )
     ;({ wrapper } = await mountDetail())
-    expect(document.title).toBe('✕ 분석 실패 · todo-app · 바이브노트')
+    expect(document.title).toBe('✕ 분석 실패 · todo-app · 왜이코드')
   })
 
   it('AC11·AC12 알림을 켜면 숨긴 탭에서도 10초마다 확인해 끝날 때 알림을 한 번 띄운다', async () => {

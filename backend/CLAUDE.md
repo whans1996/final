@@ -80,7 +80,7 @@ com.vibenote
 
 - 의존성: `org.springdoc:springdoc-openapi-starter-webmvc-ui` 3.x (Spring Boot 4 호환 버전)
 - 주소: `/swagger-ui/index.html`, `/v3/api-docs`. Security에서 permitAll로 연다.
-- `common.config.OpenApiConfig`: 제목 "VibeNote API", 버전, **JWT Bearer `securityScheme`**(이름 `bearerAuth`)와 전역 보안 요구. 공개 API는 `@SecurityRequirements()`로 해제한다.
+- `common.config.OpenApiConfig`: 제목 "WayCode API", 버전, **JWT Bearer `securityScheme`**(이름 `bearerAuth`)와 전역 보안 요구. 공개 API는 `@SecurityRequirements()`로 해제한다.
 - Controller: 클래스에 `@Tag(name = "개념 카드", description = ...)`, 메서드에 `@Operation(summary = ...)`, 에러마다 `@ApiResponse(responseCode = "404", content = @Content(schema = @Schema(implementation = ErrorResponse.class)))`
 - DTO record 컴포넌트: `@Schema(description = "닉네임", example = "vibecoder")`. Enum은 허용값이 드러나게 한다.
 - null일 수 있는 필드는 `@Schema(nullable = true, ...)`를 붙인다. 객체(`$ref`) 필드도 같다: `OpenApiConfig.nullableRefs()`가 springdoc이 쓰는 `$ref` + `"type": "null"`(객체를 거부하는 스키마)을 `anyOf: [{$ref}, {type: null}]`로 바꾼다 (#259, `OpenApiNullableRefTest`).

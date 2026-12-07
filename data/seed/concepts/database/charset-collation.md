@@ -40,7 +40,7 @@ prereq: 문자 인코딩 (유니코드·UTF-8)
 
 출석부를 만든다고 해 볼게요. 먼저 "이름을 어떤 글자로 적을 수 있나"를 정해야 해요. 한글만 되는지, 영어와 이모지도 되는지요. 이것이 문자 집합이에요. 그다음 "이름을 어떤 순서로 줄 세우고, 어떤 두 이름을 같은 사람으로 볼까"를 정해야 해요. 영어 이름 'Mina'와 'mina'를 같은 사람으로 볼지 같은 문제요. 이것이 콜레이션이에요.
 
-바이브노트 가입 화면에서 이미 'Vibe'라는 닉네임이 있는데 누가 'vibe'로 가입하려 한다고 해 봐요. 대소문자를 무시하는 콜레이션이면 "이미 쓰는 닉네임"이 되고, 구분하는 콜레이션이면 가입이 돼요. 같은 SQL인데 결과가 달라지는 이유가 여기에 있어요.
+왜이코드 가입 화면에서 이미 'Vibe'라는 닉네임이 있는데 누가 'vibe'로 가입하려 한다고 해 봐요. 대소문자를 무시하는 콜레이션이면 "이미 쓰는 닉네임"이 되고, 구분하는 콜레이션이면 가입이 돼요. 같은 SQL인데 결과가 달라지는 이유가 여기에 있어요.
 
 ## 용어
 - **문자 집합**: 저장할 수 있는 글자의 범위와, 글자를 바이트로 바꾸는 방법이에요. 예: `utf8mb4`.
@@ -101,7 +101,7 @@ CREATE TABLE share_links (
   UNIQUE KEY uk_share_links_token (token)
 );
 
-INSERT INTO users (nickname, bio) VALUES ('Vibe', '바이브노트 학습 중'), ('noël', NULL);
+INSERT INTO users (nickname, bio) VALUES ('Vibe', '왜이코드 학습 중'), ('noël', NULL);
 -- INSERT INTO users (nickname) VALUES ('vibe');  -- 중복 키 오류: 대소문자만 다르다
 -- INSERT INTO users (nickname) VALUES ('noel');  -- 중복 키 오류: 악센트만 다르다
 

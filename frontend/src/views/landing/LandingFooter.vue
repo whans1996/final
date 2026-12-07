@@ -9,7 +9,7 @@ import { RouterLink } from 'vue-router'
       class="mx-auto flex max-w-[1080px] flex-col gap-2 px-4 py-8 text-sm text-text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
     >
       <p class="m-0">
-        <span class="font-semibold text-text">바이브노트</span> · AI가 쓴 코드를 내 지식으로
+        <span class="font-semibold text-text">왜이코드</span> · AI가 쓴 코드를 내 지식으로
       </p>
       <nav aria-label="바닥 메뉴" class="flex flex-wrap gap-x-4 gap-y-2">
         <RouterLink to="/concepts" class="text-text-muted">개념 카드</RouterLink>

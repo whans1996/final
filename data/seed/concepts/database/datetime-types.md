@@ -12,7 +12,7 @@ MySQL에서 날짜와 시각을 함께 저장하는 타입은 DATETIME과 TIMEST
 ## body
 
 ## 핵심
-- 바이브노트 스키마는 `created_at`·`done_at` 같은 시각에 `DATETIME`, 복습 날짜 `review_plans.plan_date`에 `DATE`를 쓴다. Java에서는 각각 `LocalDateTime`·`LocalDate`로 주고받는다.
+- 왜이코드 스키마는 `created_at`·`done_at` 같은 시각에 `DATETIME`, 복습 날짜 `review_plans.plan_date`에 `DATE`를 쓴다. Java에서는 각각 `LocalDateTime`·`LocalDate`로 주고받는다.
 - 담는 기간이 다르다. `DATETIME`은 1000년부터 9999년까지, `TIMESTAMP`는 1970-01-01 00:00:01 UTC부터 2038-01-19 03:14:07 UTC까지다.
 - 시간대 처리가 다르다. `TIMESTAMP`는 넣을 때 연결(세션)의 `time_zone` 기준 시각을 UTC로 바꿔 두고, 꺼낼 때 그 순간 세션의 시간대로 되돌린다. `DATETIME`은 받은 값을 바꾸지 않고 그대로 둔다.
 - 1초보다 작은 단위는 괄호 안 자릿수(0~6)로 정한다. 적지 않으면 0자리라 초 단위까지만 남고, 자릿수를 넘는 값은 반올림된다.
@@ -45,7 +45,7 @@ DATETIME은 수첩에 "20시"라고 적어 두는 것과 같아요. 서울에서
 ## 용어
 - **UTC**: 세계 표준시예요. 나라마다 다른 시각을 하나의 기준으로 맞출 때 써요. 한국 시각은 UTC보다 9시간 빨라요.
 - **시간대(time zone)**: 지역마다 다른 시각 기준이에요. MySQL은 연결마다 `time_zone` 값으로 정해요.
-- **DATE**: 시각 없이 날짜만 담는 타입이에요. 바이브노트의 복습 날짜가 이 타입이에요.
+- **DATE**: 시각 없이 날짜만 담는 타입이에요. 왜이코드의 복습 날짜가 이 타입이에요.
 - **소수 초**: 1초보다 작은 단위예요. `DATETIME(3)`이면 1000분의 1초까지 담아요.
 
 학습 기록 시각, 복습 날짜, 퀴즈를 푼 시각처럼 "언제"를 저장하는 컬럼을 만들 때 이 타입들 중 하나를 고르게 돼요.
@@ -53,7 +53,7 @@ DATETIME은 수첩에 "20시"라고 적어 두는 것과 같아요. 서울에서
 ## body-junior
 
 ## 값이 오가는 순서
-1. 커넥션이 열리면 그 세션의 `time_zone`이 정해진다. 따로 바꾸지 않으면 서버 전역 값을 따른다. 바이브노트는 `application.yml`의 `connection-init-sql`로 연결마다 `SET time_zone = '+09:00'`을 실행한다.
+1. 커넥션이 열리면 그 세션의 `time_zone`이 정해진다. 따로 바꾸지 않으면 서버 전역 값을 따른다. 왜이코드는 `application.yml`의 `connection-init-sql`로 연결마다 `SET time_zone = '+09:00'`을 실행한다.
 2. 매퍼가 `#{startedAt}`으로 `LocalDateTime`을 넘기면 `DATETIME` 컬럼은 그 숫자를 그대로 저장하고, `TIMESTAMP` 컬럼은 세션 시간대의 시각으로 해석해 UTC로 바꿔 저장한다.
 3. 조회하면 `TIMESTAMP`는 조회하는 세션의 시간대로 다시 바꿔 돌려준다. 넣은 세션과 읽는 세션의 시간대가 같으면 두 타입 결과가 같고, 다르면 `TIMESTAMP`만 시차만큼 움직인다.
 
@@ -73,12 +73,12 @@ DATETIME은 수첩에 "20시"라고 적어 두는 것과 같아요. 서울에서
 
 ## 다른 선택지
 - 모든 시각을 UTC `DATETIME`으로 저장하고 화면에서만 사용자 시간대로 바꾸는 방식: 해외 사용자가 생길 서비스라면 경계가 가장 단순하다.
-- 한국 시각 `DATETIME`으로 저장하는 방식: 한 나라만 대상이면 SQL로 바로 읽기 편하다. 바이브노트가 이쪽이고, 그래서 세션 시간대를 연결 초기화에서 고정한다.
+- 한국 시각 `DATETIME`으로 저장하는 방식: 한 나라만 대상이면 SQL로 바로 읽기 편하다. 왜이코드가 이쪽이고, 그래서 세션 시간대를 연결 초기화에서 고정한다.
 - 시각을 만드는 주체를 하나로 정하는 것도 선택이다. DB의 `DEFAULT CURRENT_TIMESTAMP`로 통일하면 애플리케이션 서버 시계 차이를 피하고, 애플리케이션의 `Clock`으로 통일하면 테스트에서 시각을 고정하기 쉽다.
 
 ## 실제로 생길 위험
 - 시간대 설정은 JVM 기본 시간대, JDBC 드라이버 설정, MySQL 세션 `time_zone` 세 곳에 있다. 하나라도 환경마다 다르면 DB가 만든 시각과 애플리케이션이 만든 시각이 한 테이블에서 9시간 어긋난 채 섞이고, 오류 없이 저장되다가 배포 환경을 바꾼 뒤에야 드러난다.
-- JDBC URL의 서버 시간대 옵션은 드라이버의 해석만 바꾸고 세션 `time_zone`은 바꾸지 않는다. 바이브노트 설정 파일에 이 차이가 주석으로 남아 있다.
+- JDBC URL의 서버 시간대 옵션은 드라이버의 해석만 바꾸고 세션 `time_zone`은 바꾸지 않는다. 왜이코드 설정 파일에 이 차이가 주석으로 남아 있다.
 
 ## example
 
@@ -95,7 +95,7 @@ CREATE TABLE study_logs (
   KEY idx_study_logs_started (started_at)
 );
 
--- 바이브노트처럼 연결을 한국 시각으로 맞췄다고 가정한다
+-- 왜이코드처럼 연결을 한국 시각으로 맞췄다고 가정한다
 SET time_zone = '+09:00';
 
 INSERT INTO study_logs (user_id, plan_date, started_at, synced_at, badge_until) VALUES

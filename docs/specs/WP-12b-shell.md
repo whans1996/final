@@ -50,7 +50,7 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 | ID | Given | When | Then | 구분 |
 |---|---|---|---|---|
 | AC13 | 라우터 `scrollBehavior` | 다른 경로로 가면 / 뒤로·앞으로 가면 / 같은 경로에서 쿼리·해시만 바뀌면 / 해시가 있는 주소로 가면 | 새 경로: 맨 위. 뒤로·앞으로: 저장된 위치(`savedPosition`). 쿼리만 바뀜(`?tab=`·`?page=`·워크스페이스 `?scenario=&step=`): 움직이지 않는다. 해시: 그 요소(헤더 높이만큼 띄움) | 필수 |
-| AC14 | 화면을 옮기면 | 이동이 끝나면 | 탭 제목이 `{화면 제목} · 바이브노트`로 바뀐다. 제목은 각 route 파일의 `meta.title`이고(없으면 `meta.nav.label`, 그것도 없으면 `바이브노트`), 상세 화면은 `usePageTitle(() => 이름)`으로 데이터 제목을 쓴다(B 화면 적용: 개념 카드 상세·글 상세·프로필. A 화면은 각 WP가 같은 composable을 쓴다). 모든 route에 `meta.title`이 있다(라우트 목록을 도는 테스트) | 나중 |
+| AC14 | 화면을 옮기면 | 이동이 끝나면 | 탭 제목이 `{화면 제목} · 왜이코드`로 바뀐다. 제목은 각 route 파일의 `meta.title`이고(없으면 `meta.nav.label`, 그것도 없으면 `왜이코드`), 상세 화면은 `usePageTitle(() => 이름)`으로 데이터 제목을 쓴다(B 화면 적용: 개념 카드 상세·글 상세·프로필. A 화면은 각 WP가 같은 composable을 쓴다). 모든 route에 `meta.title`이 있다(라우트 목록을 도는 테스트) | 나중 |
 | AC15 | 앱 안에서 다른 경로로 옮기면 | 이동이 끝나면 | 포커스가 `#main`으로 간다(`preventScroll`). 첫 진입·쿼리만 바뀐 이동·새 화면이 이미 `#main` 안으로 포커스를 옮긴 경우(자동 포커스 입력)에는 옮기지 않는다 (N15) | 나중 |
 | AC16 | 재배포 뒤 열려 있던 탭에서 | 화면 조각(동적 import) 로드가 실패하면 (`router.onError`·`vite:preloadError`, 메시지 `Failed to fetch dynamically imported module`·`Importing a module script failed`·`error loading dynamically imported module`) | 가려던 주소로 전체 새로고침(`location.assign(to.fullPath)`)한다. 같은 주소에서 10초 안에 다시 실패하면 새로고침하지 않고(무한 반복 방지, `sessionStorage`) 지금 화면에 "새 버전을 불러오지 못했어요. 새로고침해 주세요" 한 줄과 새로고침 버튼을 보인다. 조각 로드가 아닌 오류는 지금처럼 둔다 (N6) | 필수 |
 | AC17 | Caddy (`deploy/Caddyfile`) | SPA 주소(`/`·`/concepts/1`)와 `/assets/*`를 받으면 | SPA 주소(실제로는 `index.html`)는 `Cache-Control: no-cache`, 해시가 붙은 `/assets/*`는 `public, max-age=31536000, immutable`이다 (N6 "index.html no-cache"). `scripts/test/deploy.test.mjs`가 Caddyfile을 읽어 확인하고, 로컬 compose에서 `curl -I`로 한 번 본다 | 필수 |
@@ -71,9 +71,9 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 
 | ID | Given | When | Then | 구분 |
 |---|---|---|---|---|
-| AC25 | 미리보기 봇(아래 목록)이 | 공개 분석 `/analyses/{id}`를 요청하면 | Caddy가 `GET /api/og/analyses/{id}`로 보내고 BE는 OG 메타만 담은 HTML을 준다: `og:title` "{분석 제목(없으면 프로젝트 이름)} 분석 · 바이브노트", `og:description` 그 분석 개요 요약 앞 120자, `og:url` `{PUBLIC_BASE_URL}/analyses/{id}`, `og:image` 대표 이미지, `og:type` `website`, `twitter:card` `summary_large_image`. 공개 여부는 WP-1의 공개 분석 읽기 규칙(`AnalysisService.checkViewable`에 비회원 viewer)을 그대로 쓴다 — 비밀 링크 토큰·주인 로그인은 보지 않는다 | 나중 |
+| AC25 | 미리보기 봇(아래 목록)이 | 공개 분석 `/analyses/{id}`를 요청하면 | Caddy가 `GET /api/og/analyses/{id}`로 보내고 BE는 OG 메타만 담은 HTML을 준다: `og:title` "{분석 제목(없으면 프로젝트 이름)} 분석 · 왜이코드", `og:description` 그 분석 개요 요약 앞 120자, `og:url` `{PUBLIC_BASE_URL}/analyses/{id}`, `og:image` 대표 이미지, `og:type` `website`, `twitter:card` `summary_large_image`. 공개 여부는 WP-1의 공개 분석 읽기 규칙(`AnalysisService.checkViewable`에 비회원 viewer)을 그대로 쓴다 — 비밀 링크 토큰·주인 로그인은 보지 않는다 | 나중 |
 | AC26 | 같은 봇이 | 비공개·삭제·없는·DONE이 아닌 분석, 탈퇴·없는 회원 주소를 요청하면 | 모두 같은 **사이트 기본 OG** HTML(200)을 준다. 응답에 프로젝트 이름·닉네임·요약이 없고 상태 코드·본문으로 존재 여부를 구분할 수 없다 | 나중 |
-| AC27 | 같은 봇이 | 프로필 `/users/{id}`를 요청하면 | `GET /api/og/users/{id}`: `og:title` "{닉네임} · 바이브노트", `og:description` 소개(bio) 앞 120자(없으면 기본 문구). 이메일·역할은 넣지 않는다 | 나중 |
+| AC27 | 같은 봇이 | 프로필 `/users/{id}`를 요청하면 | `GET /api/og/users/{id}`: `og:title` "{닉네임} · 왜이코드", `og:description` 소개(bio) 앞 120자(없으면 기본 문구). 이메일·역할은 넣지 않는다 | 나중 |
 | AC28 | 닉네임·프로젝트 이름·요약에 `<script>`·`"`·`&`가 있으면 | OG HTML을 만들면 | 모든 값이 HTML 이스케이프되어 속성 밖으로 나가지 않는다. 응답은 `text/html; charset=UTF-8`, 스크립트가 없다 | 나중 |
 | AC29 | 그 밖 주소를 봇이 요청하거나 일반 브라우저가 어느 주소든 요청하면 | | 봇: `GET /api/og/site`(사이트 기본 OG). 일반 브라우저(봇 목록에 없는 User-Agent): 지금처럼 SPA `index.html`이다. `index.html`에도 `description`·`og:title`·`og:description`·`og:type`(이미지 없음, 주소를 모르므로)이 있다. 인라인 스크립트는 바꾸지 않는다(CSP 해시 그대로) | 나중 |
 | AC30 | Caddy 봇 판정 | Caddyfile을 읽으면 | User-Agent 대소문자 무시 정규식이 `facebookexternalhit`·`Facebot`·`Twitterbot`·`Slackbot`·`Discordbot`·`kakaotalk-scrap`·`LinkedInBot`·`TelegramBot`·`WhatsApp`·`Mattermost`·`Yeti`·`Googlebot`·`bingbot`을 잡고, `/api/*`·`/assets/*`·`/uploads/*`는 봇이어도 그대로다. `deploy.test.mjs`가 확인하고, 로컬 compose에서 `curl -A Slackbot`으로 세 주소(공개 분석·비공개 분석·`/`)를 본다 | 나중 |
@@ -92,11 +92,11 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 <!doctype html>
 <html lang="ko"><head>
 <meta charset="utf-8">
-<title>todo-api 분석 · 바이브노트</title>
+<title>todo-api 분석 · 왜이코드</title>
 <meta name="description" content="Spring Boot와 MyBatis로 할 일 목록을 저장·조회하는 REST API입니다. 컨트롤러가 요청을 받아 서비스에 넘기고…">
-<meta property="og:site_name" content="바이브노트">
+<meta property="og:site_name" content="왜이코드">
 <meta property="og:type" content="website">
-<meta property="og:title" content="todo-api 분석 · 바이브노트">
+<meta property="og:title" content="todo-api 분석 · 왜이코드">
 <meta property="og:description" content="Spring Boot와 MyBatis로 할 일 목록을 저장·조회하는 REST API입니다. 컨트롤러가 요청을 받아 서비스에 넘기고…">
 <meta property="og:url" content="https://vibenote.duckdns.org/analyses/12">
 <meta property="og:image" content="https://vibenote.duckdns.org/og-image.png">
@@ -107,12 +107,12 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 </head><body></body></html>
 ```
 
-- 비공개·삭제·없음·DONE 아님: 같은 `200`에 사이트 기본 값(`og:title` "바이브노트 — AI가 쓴 코드를 내 지식으로", `og:url` `{PUBLIC_BASE_URL}/`). 에러 응답 없음 (AC26)
+- 비공개·삭제·없음·DONE 아님: 같은 `200`에 사이트 기본 값(`og:title` "왜이코드 — AI가 쓴 코드를 내 지식으로", `og:url` `{PUBLIC_BASE_URL}/`). 에러 응답 없음 (AC26)
 - `{id}`가 숫자가 아니면: Caddy가 보내지 않는다(정규식 `^/analyses/\d+$`). BE에 직접 오면 사이트 기본 값
 
 ### `GET /api/og/users/{id}`
 
-- 권한·응답 형식: 위와 같다. `og:title` "{닉네임} · 바이브노트", `og:description` bio 앞 120자 또는 "바이브노트에서 내 프로젝트를 설명할 수 있게 공부하고 있어요.", `og:url` `{PUBLIC_BASE_URL}/users/{id}`. 탈퇴·없음은 사이트 기본 값
+- 권한·응답 형식: 위와 같다. `og:title` "{닉네임} · 왜이코드", `og:description` bio 앞 120자 또는 "왜이코드에서 내 프로젝트를 설명할 수 있게 공부하고 있어요.", `og:url` `{PUBLIC_BASE_URL}/users/{id}`. 탈퇴·없음은 사이트 기본 값
 
 ### `GET /api/og/site`
 
@@ -121,7 +121,7 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 ### 설정
 
 - `app.public-base-url` (`PUBLIC_BASE_URL`, 기본 `http://localhost:5173`). `deploy/compose.yml` backend에 `PUBLIC_BASE_URL: https://${SITE_ADDRESS}`를 넘기고 `.env.example`에 이름만 적는다. 끝의 `/`는 떼어 쓴다
-- 대표 이미지 `frontend/public/og-image.png` (1200×630, v2 토큰: 흰 종이·잉크 글자 "바이브노트"·형광펜 한 구절, 장식 없음). 저장소의 HTML 틀(`frontend/scripts/og-image.html`)을 Playwright로 찍어 만든다
+- 대표 이미지 `frontend/public/og-image.png` (1200×630, v2 토큰: 흰 종이·잉크 글자 "왜이코드"·형광펜 한 구절, 장식 없음). 저장소의 HTML 틀(`frontend/scripts/og-image.html`)을 Playwright로 찍어 만든다
 
 ## 4. DB 변경
 

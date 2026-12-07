@@ -99,7 +99,7 @@ const LINK = '[overflow-wrap:anywhere]'
 
     <h2 class="mt-4 mb-0 text-lg" data-role="oss-heading">사용한 소프트웨어·글꼴</h2>
     <p class="m-0 text-text-muted">
-      바이브노트는 아래 오픈소스 소프트웨어와 글꼴로 만들었습니다. 이 저장소의 코드에는 따로
+      왜이코드는 아래 오픈소스 소프트웨어와 글꼴로 만들었습니다. 이 저장소의 코드에는 따로
       라이선스를 부여하지 않았습니다 (학습 프로젝트, 모든 권리 보유).
     </p>
     <section

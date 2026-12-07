@@ -355,7 +355,7 @@ test('peer-watch 사람용 알림: 상대 변화와 자동 동기화 결과를 �
   const long = `- 김준섭 PR #230 ${'가'.repeat(200)}`;
   const text = peerWatchBanner([long, '- 김준섭 NOW 갱신 (origin/x): F-20 / 다음: y'], ['- ✅ origin/develop의 새 커밋 2개를 자동으로 합쳤습니다.']);
   const lines = text.split('\n');
-  assert.match(lines[0], /^\[바이브노트\] 📣 상대 작업 변화/);
+  assert.match(lines[0], /^\[왜이코드\] 📣 상대 작업 변화/);
   assert.match(lines[1], /^📣 김준섭 PR #230 가+…$/);
   assert.ok(lines[1].length <= 113);
   assert.match(lines[2], /^📣 김준섭 NOW 갱신/);

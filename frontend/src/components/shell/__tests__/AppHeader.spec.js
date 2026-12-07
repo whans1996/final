@@ -19,7 +19,7 @@ describe('AppHeader (F-29b AC2·AC9·AC12)', () => {
   it('AC2 로고·검색·다크 토글을 그리고 계정 자리는 슬롯으로 받는다', async () => {
     const wrapper = await mountHeader({ account: '<span id="acc">계정</span>' })
 
-    expect(wrapper.find('a[href="/"]').text()).toBe('바이브노트')
+    expect(wrapper.find('a[href="/"]').text()).toBe('왜이코드')
     expect(wrapper.findAll('form[role="search"]')).toHaveLength(1)
     expect(wrapper.find('button[aria-label^="테마:"]').exists()).toBe(true)
     expect(wrapper.find('#acc').exists()).toBe(true)

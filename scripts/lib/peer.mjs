@@ -396,5 +396,5 @@ export function peerWatchBanner(lines, synced) {
   if (!items.length) return null;
   const shown = items.slice(0, BANNER_MAX_LINES);
   const rest = items.length - shown.length;
-  return ['[바이브노트] 📣 상대 작업 변화 (10분마다 확인)', ...shown, ...(rest > 0 ? [`… 외 ${rest}건 (Claude에게 전달됨)`] : [])].join('\n');
+  return ['[왜이코드] 📣 상대 작업 변화 (10분마다 확인)', ...shown, ...(rest > 0 ? [`… 외 ${rest}건 (Claude에게 전달됨)`] : [])].join('\n');
 }
