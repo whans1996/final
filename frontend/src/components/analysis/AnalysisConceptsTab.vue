@@ -27,7 +27,8 @@ const props = defineProps({
   canAddReview: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select-file'])
+// links-changed: 숨기기·되살리기·직접 연결 뒤. 직무 강조(H3)가 개념 탭과 같은 연결을 쓰므로 부모가 다시 부른다
+const emit = defineEmits(['select-file', 'links-changed'])
 
 const result = ref(null)
 const loading = ref(true)
@@ -100,6 +101,7 @@ async function setHidden(conceptId, hidden) {
   linkedName.value = ''
   try {
     result.value = await hideConceptLink(props.analysisId, conceptId, hidden)
+    emit('links-changed')
   } catch (error) {
     actionError.value = errorMessage(error)
   } finally {
@@ -129,6 +131,7 @@ async function link(concept) {
   linkedName.value = ''
   try {
     result.value = await linkConcept(props.analysisId, { conceptId: concept.id })
+    emit('links-changed')
     linkedName.value = concept.name
   } catch (error) {
     actionError.value = errorMessage(error)

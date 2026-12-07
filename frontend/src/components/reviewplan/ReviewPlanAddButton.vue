@@ -102,6 +102,14 @@ async function saveDate() {
     planned.value = { id: plan.id, date: plan.planDate }
     movedDate.value = plan.planDate
     editing.value = false
+    // 오늘로 옮겼으면 오늘 복습 항목(평가 미리보기 포함)을 다시 읽어 평가 버튼으로 바꾼다 (Codex 리뷰)
+    if (plan.planDate <= today) {
+      // 날짜는 이미 바뀌었으니 다시 읽기가 실패하면 "복습 예정"으로 둔다
+      const fresh = await fetchTodayReview().catch(() => null)
+      if (!req.isCurrent() || !fresh) return
+      due.value = fresh.items.find((item) => item.concept.id === props.conceptId) ?? null
+      if (due.value) movedDate.value = ''
+    }
   } catch (e) {
     if (req.isCurrent()) error.value = errorMessage(e)
   } finally {

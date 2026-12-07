@@ -7,6 +7,7 @@ import * as reviewPlansApi from '@/api/reviewPlans'
 import { routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { apiError } from '@/views/__tests__/viewTestUtils'
+import { todayInSeoul } from '@/utils/seoulDate'
 
 vi.mock('@/api/reviewPlans')
 
@@ -219,6 +220,34 @@ describe('ReviewPlanAddButton (WP-7b AC7 날짜 바꾸기)', () => {
       '이미 복습 계획에 있는 카드입니다.',
     )
     expect(wrapper.find('[data-message="review-planned"]').text()).toContain('12월 10일 복습 예정')
+  })
+
+  it('WP-7b AC7 날짜를 오늘로 옮기면 오늘 복습을 다시 읽어 평가 버튼으로 바뀐다 (Codex 리뷰)', async () => {
+    const today = todayInSeoul()
+    reviewPlansApi.changePlanDate.mockResolvedValue({ id: 40, planDate: today, status: 'TODO' })
+    const wrapper = await mountButton({ myLearning: planned })
+    await flushPromises()
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({
+      today,
+      total: 1,
+      items: [
+        {
+          plan: { id: 40, planDate: today, status: 'TODO', step: 0 },
+          overdue: false,
+          concept: { id: 12, name: 'JWT' },
+          gradePreview: { AGAIN: today, HARD: today, GOOD: today, EASY: today },
+        },
+      ],
+    })
+
+    await wrapper.find('[data-action="change-plan-date"]').trigger('click')
+    await wrapper.find('input[type="date"]').setValue(today)
+    await wrapper.find('[data-action="save-plan-date"]').trigger('click')
+    await flushPromises()
+
+    expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-review-due]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="review-planned"]').exists()).toBe(false)
   })
 
   it('WP-7b AC7 오늘 복습할 카드면 평가 버튼이 먼저다', async () => {

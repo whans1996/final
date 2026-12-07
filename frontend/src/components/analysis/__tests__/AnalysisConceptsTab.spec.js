@@ -215,6 +215,8 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
     await flushPromises()
 
     expect(analysesApi.hideConceptLink).toHaveBeenCalledWith(42, 12, true)
+    // 직무 강조(H3)도 연결을 따르므로 부모가 다시 부르게 알린다 (Codex 리뷰)
+    expect(wrapper.emitted('links-changed')).toHaveLength(1)
     expect(wrapper.findAll('[data-concept-item]')).toHaveLength(0)
     const hidden = wrapper.find('[data-section="hidden-concepts"]')
     expect(hidden.text()).toContain('숨긴 연결 1개')
@@ -286,6 +288,7 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
     await flushPromises()
 
     expect(analysesApi.linkConcept).toHaveBeenCalledWith(42, { conceptId: 31 })
+    expect(wrapper.emitted('links-changed')).toHaveLength(1)
     expect(wrapper.findAll('[data-concept-item]')).toHaveLength(1)
     expect(wrapper.find('[data-message="concept-linked"]').text()).toBe('JWT 카드를 연결했어요.')
 

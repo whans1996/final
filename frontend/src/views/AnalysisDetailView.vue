@@ -686,6 +686,7 @@ watch(
               :job-concept-ids="jobConceptIds"
               :owner="mine"
               :can-add-review="auth.isLoggedIn"
+              @links-changed="loadJobFocus"
               @select-file="selectFile"
             />
             <AnalysisChangesTab
