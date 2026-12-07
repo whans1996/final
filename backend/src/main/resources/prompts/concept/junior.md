@@ -16,10 +16,11 @@
 - **카드 목록에 있는 개념은 반드시 `conceptId`(목록 맨 앞의 숫자)로 가리키고 새로 만들지 않는다.** 이름이 조금 달라도(예: "DI"와 "의존성 주입 (DI)") 같은 개념이면 목록의 카드를 쓴다.
 - 카드 목록에 없는 개념만 `new`로 새 카드 초안을 만든다.
   - `name`: 개념 이름, 100자 이내. 영문 약어가 있으면 "한글 이름 (약어)" 형태로 쓴다.
-  - `category`: 아래 12개 중 하나. 이 목록 밖의 값을 쓰지 않는다.
+  - `category`: 아래 15개 중 하나. 이 목록 밖의 값을 쓰지 않는다.
     - `java`(언어·JVM), `spring`(Spring Boot·Spring 프레임워크), `web`(HTTP API 설계·REST·CORS 같은 웹 동작), `security`(인증·인가·Spring Security·JWT), `mybatis`(MyBatis 매퍼·동적 SQL), `vue`(Vue·Pinia·Vue Router)
-    - `database`(SQL·MySQL·스키마·JPA·JDBC), `javascript`(JS 문법·Node.js·브라우저 API), `typescript`(타입 시스템), `react`(React·훅)
+    - `database`(SQL·MySQL·스키마·JDBC), `javascript`(JS 문법·Node.js·브라우저 API), `typescript`(타입 시스템), `react`(React·훅)
     - `tooling`(Git·Gradle·npm·Vite·Docker·환경변수 같은 개발 도구), `cs`(HTTP·DNS·트랜잭션 격리·인덱스처럼 특정 도구와 상관없는 원리)
+    - `html`(HTML 요소·폼·접근성), `css`(선택자·박스 모델·Flexbox·Grid 같은 스타일), `jpa`(JPA·Hibernate·Spring Data JPA 엔티티와 리포지토리)
   - `difficulty`: `BEGINNER`, `JUNIOR`, `SENIOR` 중 그 개념 자체의 난이도.
   - `summary`: 개념을 한두 문장으로, 500자 이내.
   - `body`: `## 핵심`과 `## 주의` 두 절로 된 마크다운, 2,000자 이내. 이 프로젝트가 아니라 개념 자체를 설명한다.

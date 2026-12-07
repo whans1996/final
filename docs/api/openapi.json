@@ -375,10 +375,10 @@
           },
           "category" : {
             "description" : "카테고리",
-            "enum" : [ "java", "spring", "web", "security", "mybatis", "vue", "database", "javascript", "tooling", "typescript", "react", "cs" ],
+            "enum" : [ "java", "spring", "web", "security", "mybatis", "vue", "database", "javascript", "tooling", "typescript", "react", "cs", "html", "css", "jpa" ],
             "example" : "spring",
             "minLength" : 1,
-            "pattern" : "java|spring|web|security|mybatis|vue|database|javascript|tooling|typescript|react|cs",
+            "pattern" : "java|spring|web|security|mybatis|vue|database|javascript|tooling|typescript|react|cs|html|css|jpa",
             "type" : "string"
           },
           "difficulty" : {

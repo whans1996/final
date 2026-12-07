@@ -33,7 +33,9 @@
         { "name": "Project Lombok (projectlombok.org)", "url": "https://projectlombok.org/", "license": "MIT (사이트 푸터 \"licensed under the MIT license\", 12-03 확인)", "licenseUrl": "https://github.com/projectlombok/lombok/blob/master/LICENSE", "use": "요약·링크·짧은 인용" },
         { "name": "JUnit 5 User Guide (docs.junit.org)", "url": "https://docs.junit.org/", "license": "EPL-2.0 (페이지 푸터 \"made available under the terms of the Eclipse Public License v2.0\", 12-03 확인)", "licenseUrl": "https://github.com/junit-team/junit-framework/blob/main/LICENSE.md", "use": "요약·링크·짧은 인용" },
         { "name": "ESLint 문서 (eslint.org)", "url": "https://eslint.org/", "license": "MIT (페이지 푸터 \"Content licensed under MIT License\", 12-03 확인)", "licenseUrl": "https://github.com/eslint/eslint/blob/main/LICENSE", "use": "요약·링크·인용·예제" },
-        { "name": "GitHub Docs (docs.github.com)", "url": "https://docs.github.com/", "license": "CC-BY-4.0 (github/docs 저장소 LICENSE, 코드 예제는 LICENSE-CODE MIT, 12-03 확인)", "licenseUrl": "https://github.com/github/docs/blob/main/LICENSE", "use": "출처 표기 후 요약·링크·짧은 인용" }
+        { "name": "GitHub Docs (docs.github.com)", "url": "https://docs.github.com/", "license": "CC-BY-4.0 (github/docs 저장소 LICENSE, 코드 예제는 LICENSE-CODE MIT, 12-03 확인)", "licenseUrl": "https://github.com/github/docs/blob/main/LICENSE", "use": "출처 표기 후 요약·링크·짧은 인용" },
+        { "name": "Spring Data JPA Reference (docs.spring.io/spring-data/jpa)", "url": "https://docs.spring.io/spring-data/jpa/reference/", "license": "Apache-2.0 (spring-data-jpa 저장소 LICENSE.txt, 12-07 확인) + 문서 고지: 무료 배포·저작권 고지 조건 (페이지 푸터)", "licenseUrl": "https://github.com/spring-projects/spring-data-jpa/blob/main/LICENSE.txt", "use": "요약·링크·짧은 인용 (WP-7b AC37 jpa 카드)" },
+        { "name": "Axios 문서 (axios.rest, 옛 axios-http.com)", "url": "https://axios.rest/", "license": "MIT (사이트 푸터 \"axios is provided under MIT license\", 본 저장소 axios/axios LICENSE. 옛 문서 저장소 axios/axios-docs도 MIT, 2026-04 보관. 12-07 확인)", "licenseUrl": "https://github.com/axios/axios/blob/v1.x/LICENSE", "use": "요약·링크·인용·예제 (WP-7b AC37 axios 카드)" }
       ]
     },
     {
