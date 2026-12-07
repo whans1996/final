@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-10 팀 현황 (docs/specs/WP-10-team-status.md). 다른 도메인 테이블은 읽기만 한다 -->
+<mapper namespace="com.vibenote.team.TeamStatusMapper">
+
+    <resultMap id="memberActivity" type="com.vibenote.team.domain.MemberActivity">
+        <constructor>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="quiz_count" javaType="_int"/>
+            <arg column="review_count" javaType="_int"/>
+            <arg column="last_study_date" javaType="java.time.LocalDate"/>
+            <arg column="interview_answer_count" javaType="_int"/>
+            <arg column="analysis_count" javaType="_int"/>
+            <arg column="review_due" javaType="_int"/>
+            <arg column="review_done" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 날짜는 KST(세션 시간대 +09:00). DATETIME 기간은 from 00:00 이상, to 다음 날 00:00 미만.
+         분석은 삭제하지 않은 DONE, 면접 답변은 DONE, 복습 계획은 plan_date가 기간 안(to = 오늘)인 것 -->
+    <select id="findActivities" resultMap="memberActivity">
+        SELECT tm.user_id,
+               (SELECT COALESCE(SUM(d.quiz_count), 0) FROM learning_days d
+                WHERE d.user_id = tm.user_id AND d.day BETWEEN #{from} AND #{to}) AS quiz_count,
+               (SELECT COALESCE(SUM(d.review_count), 0) FROM learning_days d
+                WHERE d.user_id = tm.user_id AND d.day BETWEEN #{from} AND #{to}) AS review_count,
+               (SELECT MAX(d.day) FROM learning_days d
+                WHERE d.user_id = tm.user_id
+                  AND d.quiz_count + d.review_count + d.read_count &gt; 0) AS last_study_date,
+               (SELECT COUNT(*) FROM interview_answers ia
+                WHERE ia.user_id = tm.user_id AND ia.status = 'DONE'
+                  AND ia.created_at &gt;= #{from} AND ia.created_at &lt; #{to} + INTERVAL 1 DAY) AS interview_answer_count,
+               (SELECT COUNT(*) FROM analyses a
+                WHERE a.user_id = tm.user_id AND a.status = 'DONE' AND a.deleted_at IS NULL
+                  AND a.created_at &gt;= #{from} AND a.created_at &lt; #{to} + INTERVAL 1 DAY) AS analysis_count,
+               (SELECT COUNT(*) FROM review_plans r
+                WHERE r.user_id = tm.user_id AND r.plan_date BETWEEN #{from} AND #{to}) AS review_due,
+               (SELECT COUNT(*) FROM review_plans r
+                WHERE r.user_id = tm.user_id AND r.plan_date BETWEEN #{from} AND #{to}
+                  AND r.status = 'DONE') AS review_done
+        FROM team_members tm
+        WHERE tm.team_id = #{teamId}
+    </select>
+</mapper>

@@ -10,9 +10,6 @@ import com.vibenote.job.dto.TeamJobResponse;
 import com.vibenote.team.TeamProjectUnderstandingCalculator.Member;
 import com.vibenote.team.TeamProjectUnderstandingCalculator.Result;
 import com.vibenote.team.domain.BaseAnalysis;
-import com.vibenote.team.domain.MemberAnswer;
-import com.vibenote.team.domain.Ownership;
-import com.vibenote.team.domain.QuestionFile;
 import com.vibenote.team.domain.QuestionNcsUnit;
 import com.vibenote.team.domain.Team;
 import com.vibenote.team.domain.TeamMember;
@@ -32,7 +29,6 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -140,37 +136,22 @@ public class TeamProjectService {
                                                 m.getRole(),
                                                 m.getShareLevel()))
                         .toList();
-        Map<Long, BaseAnalysis> baseByUser = new HashMap<>();
-        for (BaseAnalysis base :
-                teamProjectMapper.findBaseAnalyses(teamId, teamProjectId, project.getSourceUrl())) {
-            baseByUser.put(base.getUserId(), base);
-        }
-        List<BaseAnalysis> withQuiz =
-                baseByUser.values().stream().filter(b -> b.getQuizId() != null).toList();
-        List<QuestionFile> questions =
-                withQuiz.isEmpty()
-                        ? List.of()
-                        : teamProjectMapper.findQuestionFiles(
-                                withQuiz.stream().map(BaseAnalysis::getQuizId).toList());
-        List<MemberAnswer> answers =
-                withQuiz.isEmpty() ? List.of() : teamProjectMapper.findLatestOwnAnswers(withQuiz);
+        TeamProjectSnapshot snapshot = TeamProjectSnapshot.load(teamProjectMapper, teamId, project);
+        Map<Long, BaseAnalysis> baseByUser = snapshot.baseByUser();
+        List<BaseAnalysis> withQuiz = snapshot.withQuiz();
         List<QuestionNcsUnit> questionNcsUnits =
                 withQuiz.isEmpty()
                         ? List.of()
                         : teamProjectMapper.findQuestionNcsUnits(
                                 withQuiz.stream().map(BaseAnalysis::getQuizId).toList());
-        Map<Long, List<String>> ownedByUser = new HashMap<>();
-        for (Ownership o : teamProjectMapper.findOwnerships(teamProjectId)) {
-            ownedByUser.computeIfAbsent(o.getUserId(), k -> new ArrayList<>()).add(o.getPath());
-        }
 
         Result result =
                 TeamProjectUnderstandingCalculator.calculate(
                         members,
                         baseByUser,
-                        questions,
-                        answers,
-                        ownedByUser,
+                        snapshot.questions(),
+                        snapshot.answers(),
+                        snapshot.ownedByUser(),
                         questionNcsUnits,
                         userId);
         BaseAnalysis mine = baseByUser.get(userId);
@@ -196,7 +177,8 @@ public class TeamProjectService {
                                     boolean visible =
                                             row.userId() == userId
                                                     || m.getShareLevel() == ShareLevel.DETAIL;
-                                    return row.withDesiredJob(visible ? m.getDesiredJob() : null);
+                                    return row.withDesiredJob(visible ? m.getDesiredJob() : null)
+                                            .withMissingPaths(snapshot.missingPaths(row.userId()));
                                 })
                         .toList();
         return new TeamProjectDetailResponse(
@@ -253,7 +235,7 @@ public class TeamProjectService {
 
     /**
      * 내 담당 폴더를 보낸 목록으로 통째로 바꾼다 (AC5·AC6). 회원 행과 팀 행을 users → teams 순서로 잠가 같은 회원의 동시 요청, 팀장의 내보내기·팀
-     * 프로젝트 삭제와 순서대로 처리한다.
+     * 프로젝트 삭제와 순서대로 처리한다. 내 기준 분석이 있으면 각 폴더 아래 파일이 그 분석에 있어야 한다 (WP-10 T7 AC8, 없으면 형식만 본다).
      */
     @Transactional
     public OwnershipResponse updateOwnership(
@@ -262,12 +244,34 @@ public class TeamProjectService {
         // 팀 행도 잠가 내보내기·팀 프로젝트 삭제와 겹치지 않게 한다 (떠난 회원의 행이 남거나 FK 위반 500이 나지 않게)
         requireRole(teamMapper.findByIdForUpdate(teamId), teamId, userId);
         List<String> paths = OwnershipPaths.normalize(request == null ? null : request.paths());
-        requireProject(teamId, teamProjectId);
+        TeamProject project = requireProject(teamId, teamProjectId);
+        requireInBaseAnalysis(teamId, userId, project, paths);
         teamProjectMapper.deleteOwnershipsOf(teamProjectId, userId);
         if (!paths.isEmpty()) {
             teamProjectMapper.insertOwnerships(teamProjectId, userId, paths);
         }
         return new OwnershipResponse(paths);
+    }
+
+    private void requireInBaseAnalysis(
+            long teamId, long userId, TeamProject project, List<String> paths) {
+        if (paths.isEmpty()) return;
+        BaseAnalysis mine =
+                teamProjectMapper
+                        .findBaseAnalyses(teamId, project.getId(), project.getSourceUrl())
+                        .stream()
+                        .filter(b -> b.getUserId() == userId)
+                        .findFirst()
+                        .orElse(null);
+        if (mine == null) return;
+        List<String> missing = teamProjectMapper.findPathsWithoutFiles(mine.getAnalysisId(), paths);
+        if (!missing.isEmpty()) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400,
+                    Map.of(
+                            OwnershipPaths.FIELD,
+                            OwnershipPaths.NOT_IN_ANALYSIS + String.join(", ", missing)));
+        }
     }
 
     private static RepositoryUrl parse(String sourceUrl) {

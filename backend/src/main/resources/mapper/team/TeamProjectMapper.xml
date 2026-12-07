@@ -149,6 +149,36 @@
         </foreach>
     </insert>
 
+    <!-- WP-10 T7: 파일이 그 폴더와 같거나 "폴더/"로 시작하는가 (OwnershipPaths.covers와 같은 규칙).
+         열 콜레이션이 대소문자를 가리지 않으므로 바이트로 비교한다 -->
+    <select id="findMissingOwnerships" resultType="com.vibenote.team.domain.Ownership">
+        SELECT o.user_id, o.path
+        FROM team_project_ownerships o
+        WHERE o.team_project_id = #{teamProjectId}
+          AND
+        <foreach collection="bases" item="b" open="(" separator=" OR " close=")">
+            (o.user_id = #{b.userId} AND NOT EXISTS (
+                SELECT 1 FROM analysis_files f
+                WHERE f.analysis_id = #{b.analysisId} AND (CAST(f.path AS BINARY) = CAST(o.path AS BINARY)
+                       OR CAST(LEFT(f.path, CHAR_LENGTH(o.path) + 1) AS BINARY) = CAST(CONCAT(o.path, '/') AS BINARY))))
+        </foreach>
+        ORDER BY o.user_id, o.position
+    </select>
+
+    <select id="findPathsWithoutFiles" resultType="string">
+        SELECT p.path
+        FROM (
+            <foreach collection="paths" item="path" index="i" separator=" UNION ALL ">
+                SELECT #{path} AS path, #{i} AS pos
+            </foreach>
+        ) p
+        WHERE NOT EXISTS (
+            SELECT 1 FROM analysis_files f
+            WHERE f.analysis_id = #{analysisId} AND (CAST(f.path AS BINARY) = CAST(p.path AS BINARY)
+                       OR CAST(LEFT(f.path, CHAR_LENGTH(p.path) + 1) AS BINARY) = CAST(CONCAT(p.path, '/') AS BINARY)))
+        ORDER BY p.pos
+    </select>
+
     <delete id="deleteTeamOwnershipsOf">
         DELETE o FROM team_project_ownerships o
         JOIN team_projects tp ON tp.id = o.team_project_id

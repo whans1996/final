@@ -1,0 +1,22 @@
+package com.vibenote.team;
+
+import com.vibenote.team.domain.MemberActivity;
+import java.time.LocalDate;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 팀 현황 SQL (WP-10): resources/mapper/team/TeamStatusMapper.xml. {@code learning_days}·{@code
+ * analyses}·{@code review_plans}·{@code interview_answers}는 읽기만 한다.
+ */
+@Mapper
+public interface TeamStatusMapper {
+
+    /**
+     * 지금 멤버마다 기간(from~to, 양끝 포함, KST 날짜) 학습 활동 (AC1·AC2). 공개 수준은 거르지 않는다 (Service가 가린다). 순서는 정하지
+     * 않는다.
+     */
+    List<MemberActivity> findActivities(
+            @Param("teamId") long teamId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+}

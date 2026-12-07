@@ -4977,6 +4977,57 @@
         "required" : [ "layers", "readingOrder", "summary" ],
         "type" : "object"
       },
+      "OwnershipFolderResponse" : {
+        "description" : "담당 지도 폴더",
+        "properties" : {
+          "missing" : {
+            "description" : "기준 분석이 있는 담당자 모두의 기준 분석에 이 폴더 아래 파일이 없음 (기준 분석이 있는 담당자가 없으면 false)",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "owners" : {
+            "description" : "이 폴더를 담당으로 고른 멤버 (팀장 → 가입 순)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamMemberRefResponse"
+            },
+            "type" : "array"
+          },
+          "path" : {
+            "description" : "폴더 경로",
+            "example" : "backend/team",
+            "type" : "string"
+          },
+          "understoodBy" : {
+            "description" : "이해한 멤버 가운데 이름이 보이는 멤버 (본인·DETAIL)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamMemberRefResponse"
+            },
+            "type" : "array"
+          },
+          "understoodCount" : {
+            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "missing", "owners", "path", "understoodBy", "understoodCount" ],
+        "type" : "object"
+      },
+      "OwnershipMapResponse" : {
+        "description" : "담당 지도",
+        "properties" : {
+          "folders" : {
+            "description" : "모든 멤버 담당 폴더의 합집합, 경로 순",
+            "items" : {
+              "$ref" : "#/components/schemas/OwnershipFolderResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "folders" ],
+        "type" : "object"
+      },
       "OwnershipResponse" : {
         "description" : "저장한 담당 폴더",
         "properties" : {
@@ -7868,6 +7919,24 @@
         "required" : [ "code", "conceptCount", "memberCount", "name" ],
         "type" : "object"
       },
+      "TeamMemberRefResponse" : {
+        "description" : "팀원 (회원 ID·닉네임)",
+        "properties" : {
+          "nickname" : {
+            "description" : "닉네임",
+            "example" : "동환",
+            "type" : "string"
+          },
+          "userId" : {
+            "description" : "회원 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "nickname", "userId" ],
+        "type" : "object"
+      },
       "TeamMemberResponse" : {
         "description" : "팀 멤버",
         "properties" : {
@@ -7902,6 +7971,88 @@
           }
         },
         "required" : [ "joinedAt", "level", "nickname", "role", "userId" ],
+        "type" : "object"
+      },
+      "TeamMemberStatusResponse" : {
+        "description" : "팀 현황 멤버 행",
+        "properties" : {
+          "interviewAnswerCount" : {
+            "description" : "기간 안 피드백을 받은 면접 답변 수. 비공개면 null",
+            "example" : 2,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "lastStudyDate" : {
+            "description" : "마지막 학습일 (퀴즈·복습·읽기, 기간과 무관). 없거나 비공개면 null",
+            "example" : "2026-12-07",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "me" : {
+            "description" : "요청한 본인 행인지",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "mine" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CorrectCountResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "고른 팀 프로젝트에서 담당 폴더 안 문항 결과 (T-1a). 프로젝트·담당·풀이가 없거나 비공개면 null"
+          },
+          "nickname" : {
+            "description" : "닉네임",
+            "example" : "동환",
+            "type" : "string"
+          },
+          "notMine" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CorrectCountResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "담당 폴더 밖 문항 결과 (T-1a). 프로젝트·담당·풀이가 없거나 비공개면 null"
+          },
+          "ownedPaths" : {
+            "description" : "고른 팀 프로젝트의 담당 폴더 (늘 보임). 프로젝트를 고르지 않았거나 없으면 빈 배열",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "quizCount" : {
+            "description" : "기간 안 퀴즈 풀이 수. 비공개면 null",
+            "example" : 3,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "reviewCount" : {
+            "description" : "기간 안 복습 수. 비공개면 null",
+            "example" : 1,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "role" : {
+            "description" : "팀 역할",
+            "enum" : [ "OWNER", "MEMBER" ],
+            "example" : "OWNER",
+            "type" : "string"
+          },
+          "shareLevel" : {
+            "description" : "이 멤버의 팀 공개 수준",
+            "enum" : [ "DETAIL", "SUMMARY", "HIDDEN" ],
+            "example" : "DETAIL",
+            "type" : "string"
+          },
+          "userId" : {
+            "description" : "회원 ID",
+            "example" : 3,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "me", "nickname", "ownedPaths", "role", "shareLevel", "userId" ],
         "type" : "object"
       },
       "TeamProjectAnalysisRefResponse" : {
@@ -8123,6 +8274,13 @@
             } ],
             "description" : "담당 폴더 안 파일 문항의 결과. 담당 폴더나 풀이가 없으면 null"
           },
+          "missingPaths" : {
+            "description" : "담당 폴더 가운데 이 멤버의 기준 분석에 아래 파일이 하나도 없는 폴더 (WP-10 T7, 고른 순서). 기준 분석이 없으면 빈 배열 (모름). 담당 폴더처럼 늘 보인다",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "modules" : {
             "description" : "레이어별 맞힌 수 (레이어 순서). 풀이가 없으면 빈 배열",
             "items" : {
@@ -8169,7 +8327,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "hasQuiz", "modules", "nickname", "ownedPaths", "role", "shareLevel", "userId" ],
+        "required" : [ "hasQuiz", "missingPaths", "modules", "nickname", "ownedPaths", "role", "shareLevel", "userId" ],
         "type" : "object"
       },
       "TeamProjectModuleResponse" : {
@@ -8255,6 +8413,24 @@
         "required" : [ "participating" ],
         "type" : "object"
       },
+      "TeamProjectRefResponse" : {
+        "description" : "팀 프로젝트 (ID·이름)",
+        "properties" : {
+          "id" : {
+            "description" : "팀 프로젝트 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "저장소 이름",
+            "example" : "vibenote",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
       "TeamProjectSummaryResponse" : {
         "description" : "팀 프로젝트 목록 항목",
         "properties" : {
@@ -8319,6 +8495,129 @@
           }
         },
         "required" : [ "name" ],
+        "type" : "object"
+      },
+      "TeamStatusResponse" : {
+        "description" : "팀 현황",
+        "properties" : {
+          "days" : {
+            "description" : "기간 일수 (7·30)",
+            "example" : 7,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "from" : {
+            "description" : "기간 시작일 (KST)",
+            "example" : "2026-12-02",
+            "format" : "date",
+            "type" : "string"
+          },
+          "map" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/OwnershipMapResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "담당 지도. 프로젝트를 고르지 않았으면 null"
+          },
+          "members" : {
+            "description" : "멤버 행 (팀장 → 가입 순, 점수 순 정렬 없음)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamMemberStatusResponse"
+            },
+            "type" : "array"
+          },
+          "projectId" : {
+            "description" : "고른 팀 프로젝트 ID. 고르지 않았으면 null",
+            "example" : 12,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "projects" : {
+            "description" : "팀 프로젝트 목록 (등록 최신순)",
+            "items" : {
+              "$ref" : "#/components/schemas/TeamProjectRefResponse"
+            },
+            "type" : "array"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/TeamStatusSummaryResponse"
+          },
+          "to" : {
+            "description" : "기간 끝일 = 오늘 (KST)",
+            "example" : "2026-12-08",
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "days", "from", "members", "projects", "summary", "to" ],
+        "type" : "object"
+      },
+      "TeamStatusSummaryResponse" : {
+        "description" : "팀 현황 요약 (기간 안 합계, 숨김 멤버 제외)",
+        "properties" : {
+          "achievedChallengeCount" : {
+            "description" : "진행 중 팀 목표 가운데 지금 달성한 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "analysisCount" : {
+            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "countedMemberCount" : {
+            "description" : "합계에 들어간 멤버 수 (공개 수준 HIDDEN 제외)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "memberCount" : {
+            "description" : "지금 멤버 수",
+            "example" : 4,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ongoingChallengeCount" : {
+            "description" : "진행 중 팀 목표 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "quizCount" : {
+            "description" : "기간 안 퀴즈 풀이 수 (learning_days)",
+            "example" : 9,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewCount" : {
+            "description" : "기간 안 복습 수 (learning_days)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewDone" : {
+            "description" : "그 가운데 완료한 수",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reviewDoneRate" : {
+            "description" : "복습 완료율 % (반올림). 복습 계획이 없으면 null",
+            "example" : 60,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "reviewDue" : {
+            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수",
+            "example" : 5,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "achievedChallengeCount", "analysisCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "quizCount", "reviewCount", "reviewDone", "reviewDue" ],
         "type" : "object"
       },
       "TeamUnderstandingResponse" : {
@@ -18176,6 +18475,88 @@
           }
         },
         "summary" : "내 분석 연결 켜기",
+        "tags" : [ "팀" ]
+      }
+    },
+    "/api/teams/{id}/status" : {
+      "get" : {
+        "description" : "기간(오늘을 포함한 7·30일, KST) 팀 요약, 멤버 행(팀장 → 가입 순, 점수 순 정렬 없음), 팀 프로젝트를 고르면 담당 지도를 준다. 개인 값은 본인과 공개 수준 DETAIL만 보이고, 팀 합계는 HIDDEN 멤버를 뺀다. 폴더를 이해한 멤버는 기준 분석 퀴즈 최근 풀이에서 그 폴더 아래 문항 정답률이 60% 이상인 멤버다.",
+        "operationId" : "fetchTeamStatus",
+        "parameters" : [ {
+          "description" : "팀 ID",
+          "example" : 12,
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "기간 일수 7·30 (기본 7)",
+          "in" : "query",
+          "name" : "days",
+          "required" : false,
+          "schema" : {
+            "default" : 7,
+            "enum" : [ "7", "30" ],
+            "type" : "integer"
+          }
+        }, {
+          "description" : "담당 지도를 볼 팀 프로젝트 ID (없으면 지도 없음)",
+          "example" : 7,
+          "in" : "query",
+          "name" : "projectId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TeamStatusResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "days가 7·30이 아님 (details.days), projectId가 1 미만·숫자 아님 (details.projectId) (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016)"
+          }
+        },
+        "summary" : "팀 현황",
         "tags" : [ "팀" ]
       }
     },
