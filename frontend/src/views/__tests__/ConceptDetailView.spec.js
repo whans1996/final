@@ -746,6 +746,27 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
     expect(second.wrapper.find('[data-field="learning-status"]').exists()).toBe(false)
   })
 
+  it('WP-7b AC8 학습함이면 제목 옆에 학습한 날을 보이고 null이면 없다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({
+        learningStatus: 'LEARNED',
+        myLearning: {
+          learnedAt: '2026-12-03T21:15:00+09:00',
+          nextPlanId: null,
+          nextPlanDate: null,
+        },
+      }),
+    )
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('header [data-field="learned-at"]').text()).toBe('12월 3일 학습함')
+
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ myLearning: { learnedAt: null, nextPlanId: null, nextPlanDate: null } }),
+    )
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-field="learned-at"]').exists()).toBe(false)
+  })
+
   it('WP-13a AC14 확인 문항 절이 본문 뒤에 있다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     const { wrapper } = await mountDetail()

@@ -10,7 +10,7 @@ import { apiError } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/reviewPlans')
 
-async function mountButton({ loggedIn = true } = {}) {
+async function mountButton({ loggedIn = true, myLearning = null } = {}) {
   const pinia = createPinia()
   setActivePinia(pinia)
   if (loggedIn) {
@@ -23,7 +23,7 @@ async function mountButton({ loggedIn = true } = {}) {
   await router.push('/concepts/12')
   await router.isReady()
   return mount(ReviewPlanAddButton, {
-    props: { conceptId: 12 },
+    props: { conceptId: 12, myLearning },
     global: { plugins: [pinia, router] },
   })
 }
@@ -148,5 +148,96 @@ describe('ReviewPlanAddButton (WP-7 AC11)', () => {
 
     expect(wrapper.find('[data-review-due]').exists()).toBe(false)
     expect(button(wrapper).text()).toBe('복습에 추가')
+  })
+})
+
+describe('ReviewPlanAddButton (WP-7b AC7 날짜 바꾸기)', () => {
+  const planned = { learnedAt: null, nextPlanId: 40, nextPlanDate: '2026-12-10' }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({ today: '2026-12-07', total: 0, items: [] })
+  })
+
+  it('WP-7b AC7 미래 TODO가 있으면 "복습에 추가" 대신 "12월 10일 복습 예정 · 날짜 바꾸기"를 보인다', async () => {
+    const wrapper = await mountButton({ myLearning: planned })
+    await flushPromises()
+
+    expect(button(wrapper).exists()).toBe(false)
+    expect(wrapper.find('[data-message="review-planned"]').text()).toContain('12월 10일 복습 예정')
+    expect(wrapper.find('[data-action="change-plan-date"]').text()).toBe('날짜 바꾸기')
+    expect(wrapper.find('input[type="date"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC7 날짜를 골라 저장하면 PATCH하고 새 날짜와 알림 문구를 보인다', async () => {
+    reviewPlansApi.changePlanDate.mockResolvedValue({
+      id: 40,
+      planDate: '2026-12-12',
+      status: 'TODO',
+    })
+    const wrapper = await mountButton({ myLearning: planned })
+    await flushPromises()
+
+    await wrapper.find('[data-action="change-plan-date"]').trigger('click')
+    const input = wrapper.find('input[type="date"]')
+    expect(input.element.value).toBe('2026-12-10')
+    expect(input.attributes('aria-label')).toBe('새 복습 날짜')
+    await input.setValue('2026-12-12')
+    await wrapper.find('[data-action="save-plan-date"]').trigger('click')
+    await flushPromises()
+
+    expect(reviewPlansApi.changePlanDate).toHaveBeenCalledWith(40, '2026-12-12')
+    expect(wrapper.find('input[type="date"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="review-planned"]').text()).toContain('12월 12일 복습 예정')
+    expect(wrapper.find('[data-message="plan-date-changed"]').text()).toBe('12월 12일로 옮겼어요.')
+  })
+
+  it('WP-7b AC7 취소하면 편집을 닫고, 실패하면 서버 message를 보인다', async () => {
+    reviewPlansApi.changePlanDate.mockRejectedValue(
+      apiError(409, { code: 'REVIEW_PLAN_409', message: '이미 복습 계획에 있는 카드입니다.' }),
+    )
+    const wrapper = await mountButton({ myLearning: planned })
+    await flushPromises()
+
+    await wrapper.find('[data-action="change-plan-date"]').trigger('click')
+    await wrapper.find('[data-action="cancel-plan-date"]').trigger('click')
+    expect(wrapper.find('input[type="date"]').exists()).toBe(false)
+
+    await wrapper.find('[data-action="change-plan-date"]').trigger('click')
+    await wrapper.find('input[type="date"]').setValue('2026-12-15')
+    await wrapper.find('[data-action="save-plan-date"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="review-plan-error"]').text()).toBe(
+      '이미 복습 계획에 있는 카드입니다.',
+    )
+    expect(wrapper.find('[data-message="review-planned"]').text()).toContain('12월 10일 복습 예정')
+  })
+
+  it('WP-7b AC7 오늘 복습할 카드면 평가 버튼이 먼저다', async () => {
+    reviewPlansApi.fetchTodayReview.mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [
+        {
+          plan: { id: 40, planDate: '2026-12-07', status: 'TODO', step: 0 },
+          overdue: false,
+          concept: { id: 12, name: 'JWT' },
+          gradePreview: {
+            AGAIN: '2026-12-08',
+            HARD: '2026-12-08',
+            GOOD: '2026-12-10',
+            EASY: '2026-12-14',
+          },
+        },
+      ],
+    })
+    const wrapper = await mountButton({
+      myLearning: { learnedAt: null, nextPlanId: 40, nextPlanDate: '2026-12-07' },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-review-due]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="review-planned"]').exists()).toBe(false)
   })
 })

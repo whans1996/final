@@ -312,6 +312,10 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - AC20 수·난이도는 READY 퀴즈에 **덧붙일 때만** 쓴다. FAILED 다시 만들기는 L-1a 그대로(같은 입력, 본문 무시). 덧붙이기 지시는 기본 퀴즈 프롬프트 파일을 바꾸지 않고 `QuizPrompts.moreSection`이 프롬프트 뒤에 붙인다 (분석 파이프라인·EV-3 입력이 그대로이게, spec 6절 `{{difficulty}}`·`{{existingQuestions}}` 절 대신). 지금 문항(숨긴 것 포함)의 질문을 `<existing_questions>`에 넣는다. 30개 상한은 숨긴 문항 포함, 넘으면 `QUIZ_409` + `details.count`이고 횟수를 쓰지 않는다. 덧붙이기가 실패하거나 빈 결과면 READY로 돌아가고(문항 그대로) 횟수는 돌아오지 않는다. 화면은 퀴즈 탭 펼침 "문항 더 만들기 (남은 n회)"
   - AC18 G11: 퀴즈 프롬프트 3개(수준별)의 규칙·출력 형식에 `type`·`code`를 더하고 `llm-schemas/quiz.json`에 두 필드를 required(nullable)로 넣었다 (**EV-3 측정 전 12/14까지 머지, 못 하면 이 커밋을 되돌려 뺀다**). OX는 LLM이 쓴 선지 문구를 버리고 늘 `["맞다","아니다"]`·섞지 않음, CODE_BLANK는 빈칸 `____` 정확히 1번·30줄·3,000자 이하. 모르는 `type`은 그 문항만 버린다. `selectedIndex`가 그 문항 선지 수 밖이면 `QUIZ_400`. 코드 상자는 언어를 모르므로 색 없이(`CodeBlock` lang null). 오답 노트 항목은 유형·코드를 아직 보이지 않는다(질문·선지만)
   - (reviewer 반드시 4, 사용자 결정) AC16 partial 풀이가 "마지막 풀이"가 되어 팀 이해도·지난 풀이 요약이 일부 문항 점수만 보던 문제: `V48__quiz_attempt_partial.sql`로 `quiz_attempts.partial`을 두고(보낸 문항 수 < 보이는 문항 수면 true) `QuizMapper.findLastAttempt`·`TeamMapper` 팀 분석 목록 my_*·`findLatestAnswers`가 partial을 뺀다. 풀이 기록 목록에는 남는다. 학습함·오답 노트는 문항별 마지막 답이라 partial 답도 그대로 반영한다
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.1 묶음 AC6~AC8) A에게 확인 요청:
+  - AC6은 계산(`ReviewSchedule.nextDate`)과 면접일 설정(AC25)이 이미 있어 평가·미리보기 통합 테스트(`ReviewPlanScheduleApiTest#WP7_AC6_*`)만 더했다. 당김 기준은 "목표일 전날이 오늘보다 뒤일 때"라 목표일이 내일이면 당기지 않는다
+  - AC7 `PATCH /api/review-plans/{id}`는 status·planDate 중 하나만 받는다(둘 다·둘 다 없음 400 `details.status`). 범위·메시지는 직접 추가(F-15 AC5)와 같다. 평가로 생긴 다음 회차도 오늘로 옮길 수 있다(직접 추가로도 오늘 계획을 만들 수 있어 막지 않음). 화면은 카드 상세에서 오늘 복습이 아닌 TODO가 있으면 "복습에 추가" 자리에 "12월 10일 복습 예정 · 날짜 바꾸기"(날짜 입력·저장·취소). 복습 계획 목록의 날짜 바꾸기는 넣지 않았다
+  - AC8 `myLearning`은 `{ learnedAt, nextPlanId, nextPlanDate }`다. 카드 상세에서 날짜를 바꾸려고 `nextPlanId`를 더했다. 퀴즈 필요 아님이면 `learnedAt` = 가장 늦은 복습 완료·정답 시각(삭제한 분석의 정답 포함, 학습함 정의와 같은 근거)이다. 정의는 `LearningMapper.conceptStates`의 `learned_at` 열 하나라 통계·추천·직무가 같은 SQL을 쓴다. 복습 계획 항목(목록·평가·추가·오늘 복습)에도 같은 객체가 오고, 카드 상세 제목 옆에 "12월 3일 학습함"을 보인다
 
 ## 10. 구현 체크리스트
 
