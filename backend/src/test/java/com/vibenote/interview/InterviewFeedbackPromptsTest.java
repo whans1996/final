@@ -233,6 +233,7 @@ class InterviewFeedbackPromptsTest {
         Map<String, String> values =
                 Map.of(
                         "projectName", "p",
+                        "stack", "Java",
                         "question", "q",
                         "keyPoints", "1. k",
                         "concepts", "(없음)",
