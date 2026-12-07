@@ -1,0 +1,75 @@
+<script setup>
+// 실행 흐름의 웹 바깥 층 단계 한 줄 (W-1 AC11). 글은 고정 템플릿(utils/webLayerTemplates)에서 지금 수준으로 고르고,
+// 서버가 준 코드 근거(경로:줄)와 개념 카드 칩을 붙인다. 근거 fileId가 있으면 눌러 파일 탭으로 간다(select-file).
+// 번호 대신 아이콘·흐린 바탕으로 내 코드 단계와 구별한다. 모르는 key면 그리지 않는다.
+// 근거는 flex 줄의 항목이라 min-w-0 없이는 `/` 없는 긴 파일 이름이 375px에서 넘친다 (reviewer, AC13).
+import { computed } from 'vue'
+import { Globe } from 'lucide-vue-next'
+import FilePath from '@/components/analysis/FilePath.vue'
+import { webStepText } from '@/utils/webLayerTemplates'
+
+const props = defineProps({
+  step: { type: Object, required: true },
+  level: { type: String, default: 'JUNIOR' },
+})
+
+defineEmits(['select-file'])
+
+const text = computed(() => webStepText(props.step.key, props.level))
+</script>
+
+<template>
+  <li
+    v-if="text"
+    class="flex gap-3 rounded-sm bg-surface-raised px-2 py-2"
+    :data-web-step="step.key"
+  >
+    <span
+      class="flex size-[1.8em] flex-none items-center justify-center rounded-full border border-border text-text-muted"
+      aria-hidden="true"
+    >
+      <Globe class="size-4" />
+    </span>
+    <div class="flex min-w-0 flex-col gap-1">
+      <p class="flex flex-wrap items-baseline gap-2">
+        <span class="text-sm text-text-muted">웹 바깥 층</span>
+        <strong>{{ text.title }}</strong>
+      </p>
+      <p class="text-sm wrap-anywhere" data-web-text>{{ text.description }}</p>
+      <p class="flex flex-wrap items-baseline gap-x-2 text-sm text-text-muted">
+        <span>근거</span>
+        <template v-for="(e, i) in step.evidence" :key="`${e.path}:${e.line}:${i}`">
+          <!-- 근거 경로 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
+          <button
+            v-if="e.fileId != null"
+            type="button"
+            class="min-w-0 cursor-pointer text-left text-primary underline wrap-anywhere"
+            data-action="open-evidence"
+            @click="$emit('select-file', e.fileId)"
+          >
+            <FilePath :path="e.path" />:{{ e.line }}
+          </button>
+          <span v-else class="min-w-0 wrap-anywhere" data-evidence-outside
+            ><FilePath :path="e.path" />:{{ e.line }}</span
+          >
+        </template>
+        <span v-if="step.moreEvidence > 0" data-more-evidence>외 {{ step.moreEvidence }}곳</span>
+      </p>
+      <ul
+        v-if="step.concepts?.length"
+        class="flex list-none flex-wrap gap-2 ps-0"
+        aria-label="개념 카드"
+      >
+        <li v-for="c in step.concepts" :key="c.id">
+          <RouterLink
+            :to="`/concepts/${c.id}`"
+            class="inline-block rounded-sm border border-border px-2 py-0.5 text-sm text-primary hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :data-concept="c.id"
+          >
+            {{ c.name }}
+          </RouterLink>
+        </li>
+      </ul>
+    </div>
+  </li>
+</template>

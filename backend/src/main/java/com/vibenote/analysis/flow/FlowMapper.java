@@ -1,6 +1,7 @@
 package com.vibenote.analysis.flow;
 
 import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.flow.web.WebConcept;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,9 @@ public interface FlowMapper {
 
     /** 분석 + overview (삭제 여부와 상관없음). 생성기 내부용. */
     Optional<AnalysisDetail> findAnalysis(long id);
+
+    /** 이름이 같은 공개(PUBLISHED) 개념 카드 (W-1 AC8, 웹 단계 카드 연결). */
+    List<WebConcept> findPublishedConcepts(@Param("names") List<String> names);
 
     /** 분석의 흐름 전체, id 오름차순. */
     List<AnalysisFlow> findByAnalysis(long analysisId);

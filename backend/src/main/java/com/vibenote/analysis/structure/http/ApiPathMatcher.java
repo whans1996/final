@@ -109,10 +109,26 @@ public final class ApiPathMatcher {
         return new ApiPathMatcher(apis, contextPath).match(request, budget);
     }
 
+    /**
+     * 파일 판정과 함께, 그 요청을 받는 API가 하나로 정해지면 그 API (W-1 AC3, 5.1절).
+     *
+     * @param endpoint 파일이 MATCHED이고 요청 method가 정해졌으며 모든 후보가 확실하고 가장 구체적인 후보가 API 하나일 때만. 아니면 null
+     */
+    public record Resolved(ApiMatch match, ApiEndpoint endpoint) {
+
+        static Resolved of(ApiMatch match) {
+            return new Resolved(match, null);
+        }
+    }
+
     public ApiMatch match(FeRequest request, WorkBudget budget) {
+        return resolve(request, budget).match();
+    }
+
+    public Resolved resolve(FeRequest request, WorkBudget budget) {
         // 고정 세그먼트만으로 요청보다 길면 비교하지 않는다
         if (prefixFixed > request.path().size()) {
-            return ApiMatch.NONE;
+            return Resolved.of(ApiMatch.NONE);
         }
         boolean wildcards = request.path().stream().anyMatch(PathSegment::wildcard);
         List<Candidate> candidates = new ArrayList<>();
@@ -133,15 +149,15 @@ public final class ApiPathMatcher {
                                         true,
                                         budget,
                                         undecided);
-                candidates.add(Candidate.of(c.api().fileId(), c.pattern(), certain, undecided[0]));
+                candidates.add(Candidate.of(c.api(), c.pattern(), certain, undecided[0]));
             }
         }
         if (candidates.isEmpty()) {
-            return ApiMatch.NONE;
+            return Resolved.of(ApiMatch.NONE);
         }
         // 정규식을 끝까지 보지 못한 후보는 맞는지도, 더 구체적인 후보를 이기는지도 모른다
         if (candidates.stream().anyMatch(Candidate::undecided)) {
-            return ApiMatch.AMBIGUOUS;
+            return Resolved.of(ApiMatch.AMBIGUOUS);
         }
         if (literalOnly) {
             candidates =
@@ -151,21 +167,24 @@ public final class ApiPathMatcher {
                                     .filter(c -> c.variables() == 0 && !c.multi())
                                     .toList();
             if (candidates.isEmpty()) {
-                return ApiMatch.AMBIGUOUS;
+                return Resolved.of(ApiMatch.AMBIGUOUS);
             }
         }
         if (request.method() == null || candidates.stream().anyMatch(c -> !c.certain())) {
             List<Long> files = candidates.stream().map(Candidate::fileId).distinct().toList();
-            return files.size() == 1 ? ApiMatch.matched(files.get(0)) : ApiMatch.AMBIGUOUS;
+            return Resolved.of(
+                    files.size() == 1 ? ApiMatch.matched(files.get(0)) : ApiMatch.AMBIGUOUS);
         }
         Candidate best = candidates.stream().min(MOST_SPECIFIC).orElseThrow();
-        List<Long> files =
-                candidates.stream()
-                        .filter(c -> MOST_SPECIFIC.compare(c, best) == 0)
-                        .map(Candidate::fileId)
-                        .distinct()
-                        .toList();
-        return files.size() == 1 ? ApiMatch.matched(files.get(0)) : ApiMatch.AMBIGUOUS;
+        List<Candidate> top =
+                candidates.stream().filter(c -> MOST_SPECIFIC.compare(c, best) == 0).toList();
+        List<Long> files = top.stream().map(Candidate::fileId).distinct().toList();
+        if (files.size() != 1) {
+            return Resolved.of(ApiMatch.AMBIGUOUS);
+        }
+        // 가장 구체적인 후보가 API 하나일 때만 그 API가 받는다고 확정한다 (W-1 AC3)
+        return new Resolved(
+                ApiMatch.matched(files.get(0)), top.size() == 1 ? top.get(0).api() : null);
     }
 
     private static boolean methodMatches(String apiMethod, String requestMethod) {
@@ -418,15 +437,19 @@ public final class ApiPathMatcher {
      * @param undecided 정규식을 끝까지 보지 못해 맞는지 모른다
      */
     private record Candidate(
-            long fileId,
+            ApiEndpoint api,
             int literals,
             int variables,
             boolean multi,
             boolean certain,
             boolean undecided) {
 
+        long fileId() {
+            return api.fileId();
+        }
+
         static Candidate of(
-                long fileId, List<ApiSegment> pattern, boolean certain, boolean undecided) {
+                ApiEndpoint api, List<ApiSegment> pattern, boolean certain, boolean undecided) {
             int literals = 0;
             int variables = 0;
             boolean multi = false;
@@ -437,7 +460,7 @@ public final class ApiPathMatcher {
                     case MULTI -> multi = true;
                 }
             }
-            return new Candidate(fileId, literals, variables, multi, certain, undecided);
+            return new Candidate(api, literals, variables, multi, certain, undecided);
         }
     }
 }

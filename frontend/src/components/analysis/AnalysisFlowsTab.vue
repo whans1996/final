@@ -4,6 +4,7 @@
 // readonly(남의 공개 분석, F-19 AC14)면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다.
 // 내 분석이면 AI 사용량을 불러와 AI를 잠시 멈췄을 때 FAILED 다시 만들기를 끄고, 접수가 503 LLM_001이면 다시 불러온다 (WP-2b #383).
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
+// 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -238,6 +239,7 @@ function retryFlow(flow) {
           :key="flow.id"
           :flow="shownFlows.get(flow.id)?.flow ?? flow"
           :level-state="shownFlows.get(flow.id)?.levelState ?? 'original'"
+          :level="levelStore.shownLevel ?? 'JUNIOR'"
           :analysis-id="analysisId"
           :busy="submitting || remaining <= 0"
           :paused="aiUsage.isPaused()"

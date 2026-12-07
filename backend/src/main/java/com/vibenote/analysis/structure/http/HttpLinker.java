@@ -1063,7 +1063,13 @@ public final class HttpLinker {
     // ---- 결과 (AC11) ----
 
     private void emit(JsModule from, int line, FeRequest request) {
-        ApiMatch match = matcher.match(request, budget);
+        ApiPathMatcher.Resolved resolved = matcher.resolve(request, budget);
+        ApiMatch match = resolved.match();
+        if (resolved.endpoint() != null) {
+            // W-1 AC3: 선별 밖 controller여도 실행 흐름은 있을 수 있어 남긴다 (구조 간선과 별개)
+            out.httpCall(
+                    from.fileId(), line, resolved.endpoint().method(), resolved.endpoint().path());
+        }
         switch (match.status()) {
             case MATCHED -> {
                 if (outsideSelection.contains(match.fileId())) {
