@@ -71,6 +71,7 @@ jobs:
     outputs:
       be: ${{ steps.decide.outputs.be }}
       fe: ${{ steps.decide.outputs.fe }}
+      e2e: ${{ steps.decide.outputs.e2e }}
     steps:
       - uses: actions/checkout@v7
       # scripts 항목은 BE·FE job이 실제로 실행하는 파일(verify.mjs·seed-check.mjs와 import 닫힘)만 나열한다 (H-12).
@@ -86,6 +87,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - 'scripts/verify.mjs'
               - 'scripts/lib/common.mjs'
+              - 'scripts/lib/coverage.mjs'
               - 'scripts/lib/lock.mjs'
               - 'scripts/lib/related.mjs'
               - 'scripts/lib/verify.mjs'
@@ -98,6 +100,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - 'scripts/verify.mjs'
               - 'scripts/lib/common.mjs'
+              - 'scripts/lib/coverage.mjs'
               - 'scripts/lib/lock.mjs'
               - 'scripts/lib/related.mjs'
               - 'scripts/lib/verify.mjs'
@@ -109,6 +112,20 @@ jobs:
               - 'scripts/lib/seed/sample.mjs'
               - 'scripts/lib/seed/source.mjs'
               - 'scripts/test/seed-examples.test.mjs'
+            # V-3 E2E 스모크: 앱 코드·시드·시연 데이터 + scripts/demo.mjs import 닫힘 + 시연 자소서 (scripts/test/ci-filter.test.mjs)
+            e2e:
+              - 'backend/**'
+              - 'frontend/**'
+              - 'data/seed/**'
+              - 'data/demo/**'
+              - '.github/workflows/ci.yml'
+              - 'scripts/demo.mjs'
+              - 'scripts/lib/common.mjs'
+              - 'scripts/lib/lanes.mjs'
+              - 'scripts/lib/demo/args.mjs'
+              - 'scripts/lib/demo/runner.mjs'
+              - 'scripts/lib/demo/scenes.mjs'
+              - 'scripts/lib/demo/cover-letter.txt'
 
       # PR에 push(synchronize)했을 때 직전에 성공한 실행 이후 문서만 바뀌었으면 Backend·Frontend를 건너뛴다 (#224).
       # 건너뛴 job은 필수 체크 통과로 친다. 판정: scripts/lib/ci-changes.mjs, 조회 실패 시 위 필터 결과 그대로
@@ -123,6 +140,7 @@ jobs:
           ACTION: ${{ github.event.action }}
           BE: ${{ steps.filter.outputs.be }}
           FE: ${{ steps.filter.outputs.fe }}
+          E2E: ${{ steps.filter.outputs.e2e }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.head_ref }}
           GH_TOKEN: ${{ github.token }}
@@ -147,6 +165,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: verify be seed (Spotless + 테스트, Testcontainers MySQL, 시드 예제 seedExampleTest는 CI에서 항상)
         run: node scripts/verify.mjs be seed
+      # V-3 AC3: 줄·분기 커버리지 표를 job 요약에, HTML 보고서를 artifact로 (하한 검사는 위 verify be가 한다)
+      - name: 커버리지 요약 (JaCoCo)
+        if: always()
+        run: node scripts/coverage-summary.mjs --markdown >> "$GITHUB_STEP_SUMMARY" || true
+      - name: 커버리지 보고서 업로드
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/build/reports/jacoco/test/html
+          if-no-files-found: ignore
+          retention-days: 7
       - name: openapi.json이 코드와 일치하는지 확인
         run: |
           if [ -d backend/src ]; then
@@ -191,5 +221,74 @@ jobs:
         with:
           name: frontend-verify-logs
           path: .harness/logs
+          include-hidden-files: true
+          retention-days: 7
+
+  # V-3 AC14: 시연 6장면 E2E 스모크 (scripts/demo.mjs --ci, docs/specs/V-3-e2e-coverage-injection.md).
+  # 브랜치 보호 필수 체크가 아니다 (12-07 사용자 결정: 며칠 안정적이면 사람이 필수로 올릴지 정한다). 이름을 바꿔도 보호 설정은 그대로다.
+  # BE는 local,demo 프로필(mock LLM, 초대 코드 없음, demo 시드 회원·팀)로 빈 MySQL 서비스 컨테이너에 띄운다. 비밀값은 쓰지 않는다
+  e2e:
+    name: E2E 스모크 (시연 6장면, 필수 아님)
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: vibenote_e2e
+          MYSQL_USER: vibenote
+          MYSQL_PASSWORD: e2e-ci-only
+          MYSQL_ROOT_PASSWORD: e2e-ci-root-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pe2e-ci-root-only"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/vibenote_e2e?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USERNAME: vibenote
+      DB_PASSWORD: e2e-ci-only
+      LLM_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: ${{ hashFiles('frontend/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: frontend/package-lock.json
+          package-manager-cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: FE 의존성·Chromium
+        run: cd frontend && npm ci && npx playwright install --with-deps chromium
+      - name: BE 빌드
+        run: cd backend && ./gradlew --console=plain bootJar -x test
+      - name: BE(local,demo)·FE dev 서버 띄우기
+        run: |
+          mkdir -p .harness
+          JAR=$(find backend/build/libs -name '*.jar' ! -name '*-plain.jar' | head -1)
+          nohup java -jar "$JAR" --spring.profiles.active=local,demo > .harness/e2e-be.log 2>&1 &
+          (cd frontend && nohup npm run dev > ../.harness/e2e-fe.log 2>&1 &)
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8080/actuator/health > /dev/null && curl -sf http://localhost:5173 > /dev/null; then echo "서버 준비 (${i})"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::BE·FE가 180초 안에 뜨지 않았습니다"; tail -50 .harness/e2e-be.log; exit 1
+      - name: E2E 스모크 (scripts/demo.mjs --ci)
+        run: node scripts/demo.mjs --ci
+      - name: 실패 기록 업로드
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-artifacts
+          path: |
+            .harness/e2e
+            .harness/e2e-be.log
+            .harness/e2e-fe.log
           include-hidden-files: true
           retention-days: 7

@@ -101,6 +101,8 @@
 /backend/src/main/resources/prompts/         @whans1996
 /backend/src/main/resources/llm-fixtures/    @whans1996
 /backend/src/test/resources/llm-fixtures/    @whans1996
+# V-3 프롬프트 인젝션 회귀 fixture (PromptInjectionRegressionTest, DS-06)
+/backend/src/test/resources/fixtures/injection/ @whans1996
 /backend/src/test/resources/prompt-eval/     @whans1996
 # 시드 카드 원본·검수 (K-3 기간 A, 11-26 합의. 생성본 R__seed_concepts.sql은 db/ 공통 규칙 그대로)
 /data/seed/                                  @whans1996
