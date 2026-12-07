@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 /** F-21a AC7~AC12 구조 계산 (docs/specs/F-21a-structure-graph.md). 입력은 테스트 안의 가짜 프로젝트다. */
 class StructureAnalyzerTest {
@@ -2025,5 +2026,47 @@ class StructureAnalyzerTest {
         assertThat(httpUnresolved(response))
                 .containsExactly(
                         unknown(1, 3, UnresolvedReason.NOT_SELECTED, "POST /api/admin/notices"));
+    }
+
+    // ---- W-1 AC3: 받는 API가 하나로 정해진 FE 호출 (docs/specs/W-1-web-outer-layer.md 5.1절) ----
+
+    @Test
+    void W1_AC3_API가_하나로_정해진_호출만_httpCalls에_남고_구조_JSON에는_없다() {
+        AnalysisFile client =
+                js(
+                        80,
+                        "frontend/src/views/TodoList.vue",
+                        """
+                        <script setup>
+                        import axios from 'axios'
+                        axios.post('/api/todos', body)
+                        axios.get('/api/todos/stats')
+                        fetch('/api/todos', { method: pick() })
+                        axios.post('/api/todos', other)
+                        axios.get('/api/admin/notices')
+                        </script>
+                        """);
+        List<ApiEndpoint> apis =
+                List.of(
+                        api("GET", "/api/todos", 100),
+                        api("POST", "/api/todos", 100),
+                        api("GET", "/api/todos/{id}", 100),
+                        api("GET", "/api/todos/stats", 100),
+                        new ApiEndpoint("GET", "/api/admin/notices", 101L, false));
+
+        AnalysisStructureResponse response = run(apis, client);
+
+        // method를 모르는 fetch는 GET·POST 둘 다 후보라 남기지 않고, 같은 (파일, API)는 가장 작은 줄 하나. 선별 밖 controller도
+        // 남긴다
+        assertThat(response.httpCalls())
+                .containsExactly(
+                        new HttpCallSite(80, 3, "POST", "/api/todos"),
+                        new HttpCallSite(80, 4, "GET", "/api/todos/stats"),
+                        new HttpCallSite(80, 7, "GET", "/api/admin/notices"));
+        String json = JsonMapper.builder().build().writeValueAsString(response);
+        assertThat(json)
+                .doesNotContain("httpCalls")
+                .doesNotContain("fromFileId")
+                .doesNotContain("budgetExhausted");
     }
 }

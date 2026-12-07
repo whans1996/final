@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 
@@ -197,5 +197,102 @@ describe('AnalysisFlowCard AI 잠시 멈춤 (WP-2b #383)', () => {
 
     expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-message="paused"]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisFlowCard 웹 바깥 층 (W-1 AC11·AC12)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  const ev = { fileId: 101, path: 'src/main/java/todo/TodoController.java', line: 3 }
+  const webLayer = {
+    before: [
+      {
+        key: 'FE_CALL',
+        evidence: [{ fileId: 131, path: 'frontend/src/views/TodoList.vue', line: 42 }],
+        moreEvidence: 0,
+        concepts: [],
+      },
+      {
+        key: 'DISPATCHER',
+        evidence: [ev],
+        moreEvidence: 0,
+        concepts: [{ id: 158, name: 'DispatcherServlet 요청 처리 흐름' }],
+      },
+    ],
+    after: [{ key: 'HTTP_RESPONSE', evidence: [ev], moreEvidence: 0, concepts: [] }],
+  }
+
+  function render(partial, props = {}) {
+    return mount(AnalysisFlowCard, {
+      props: { flow: flow(partial), analysisId: 42, ...props },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+  }
+
+  // 목록 순서: 웹 앞 단계 → 내 코드 단계 → 웹 뒤 단계
+  function order(wrapper) {
+    return wrapper
+      .findAll('ol > li')
+      .map((li) => li.attributes('data-web-step') ?? `code-${li.find('strong').text()}`)
+  }
+
+  it('AC11 내 코드 단계 앞에 before, 뒤에 after 웹 단계를 끼운다', () => {
+    const wrapper = render({ webLayer })
+
+    expect(order(wrapper)).toEqual([
+      'FE_CALL',
+      'DISPATCHER',
+      'code-요청 받기',
+      'code-알 수 없는 단계',
+      'HTTP_RESPONSE',
+    ])
+    // 웹 단계는 번호 대신 아이콘이라 내 코드 단계 번호는 그대로다
+    expect(wrapper.findAll('[data-step]')).toHaveLength(2)
+  })
+
+  it('AC11 웹 단계 근거를 누르면 select-file을 올린다', async () => {
+    const wrapper = render({ webLayer })
+
+    await wrapper.find('[data-web-step="FE_CALL"] [data-action="open-evidence"]').trigger('click')
+
+    expect(wrapper.emitted('select-file')).toEqual([[131]])
+  })
+
+  it('AC12 "웹 흐름 접기"를 누르면 웹 단계가 숨고 다시 펼칠 수 있다', async () => {
+    const wrapper = render({ webLayer })
+    const toggle = wrapper.find('[data-action="toggle-web"]')
+    expect(toggle.text()).toBe('웹 흐름 접기')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    const list = wrapper.find('ol')
+    expect(list.attributes('id')).toBeTruthy()
+    expect(toggle.attributes('aria-controls')).toBe(list.attributes('id'))
+
+    await toggle.trigger('click')
+
+    expect(wrapper.findAll('[data-web-step]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-step]')).toHaveLength(2)
+    expect(wrapper.find('[data-action="toggle-web"]').text()).toBe('웹 흐름 펼치기')
+    await wrapper.find('[data-action="toggle-web"]').trigger('click')
+    expect(wrapper.findAll('[data-web-step]')).toHaveLength(3)
+  })
+
+  it('AC12 webLayer가 null이거나 비었으면 웹 단계와 접기 버튼이 없다', () => {
+    for (const layer of [null, { before: [], after: [] }]) {
+      const wrapper = render({ webLayer: layer })
+      expect(wrapper.find('[data-web-step]').exists()).toBe(false)
+      expect(wrapper.find('[data-action="toggle-web"]').exists()).toBe(false)
+    }
+  })
+
+  it('AC12 흐름 재생을 열면 웹 단계와 접기 버튼을 감추고 재생은 내 코드 단계만 받는다', async () => {
+    const wrapper = render({ webLayer })
+
+    await wrapper.find('[data-action="open-replay"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-web-step]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="toggle-web"]').exists()).toBe(false)
+    const replay = wrapper.findComponent({ name: 'FlowReplay' })
+    expect(replay.props('flow').steps).toHaveLength(2)
   })
 })

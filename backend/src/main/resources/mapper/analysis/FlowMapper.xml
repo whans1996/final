@@ -29,6 +29,20 @@
         WHERE id = #{id}
     </select>
 
+    <!-- W-1 AC8: 웹 단계 카드 연결. 시드 카드 이름(UNIQUE)으로 공개 카드만 -->
+    <resultMap id="webConcept" type="com.vibenote.analysis.flow.web.WebConcept">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findPublishedConcepts" resultMap="webConcept">
+        SELECT id, name FROM concepts
+        WHERE status = 'PUBLISHED' AND name IN
+        <foreach collection="names" item="name" open="(" separator="," close=")">#{name}</foreach>
+    </select>
+
     <select id="findByAnalysis" resultMap="flow">
         SELECT <include refid="flowColumns"/> FROM analysis_flows
         WHERE analysis_id = #{analysisId}

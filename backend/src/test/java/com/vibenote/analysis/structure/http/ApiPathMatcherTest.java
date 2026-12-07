@@ -321,4 +321,51 @@ class ApiPathMatcherTest {
         assertThat(match(req("GET", "/x/k/m/y"), "/x/**", api("GET", "/**/y", 100)))
                 .isEqualTo(ApiMatch.matched(100));
     }
+
+    // ---- W-1 AC3: 엔드포인트 단위 판정 (docs/specs/W-1-web-outer-layer.md 5.1절) ----
+
+    private static ApiEndpoint endpoint(FeRequest request, ApiEndpoint... apis) {
+        return new ApiPathMatcher(List.of(apis), "")
+                .resolve(request, WorkBudget.unlimited())
+                .endpoint();
+    }
+
+    @Test
+    void W1_AC3_가장_구체적인_후보가_API_하나면_그_API를_싣는다() {
+        ApiEndpoint byId = api("GET", "/api/todos/{id}", 100);
+        ApiEndpoint stats = api("GET", "/api/todos/stats", 100);
+
+        assertThat(endpoint(req("GET", "/api/todos/stats"), byId, stats)).isEqualTo(stats);
+        assertThat(endpoint(req("GET", "/api/todos/*"), byId)).isEqualTo(byId);
+        ApiPathMatcher.Resolved resolved =
+                new ApiPathMatcher(List.of(byId, stats), "")
+                        .resolve(req("GET", "/api/todos/stats"), WorkBudget.unlimited());
+        assertThat(resolved.match()).isEqualTo(ApiMatch.matched(100));
+    }
+
+    @Test
+    void W1_AC3_메서드를_모르거나_같은_구체성의_API가_둘이면_싣지_않는다() {
+        // 파일은 하나로 정해져도(간선은 그대로) API는 하나로 정해지지 않는다
+        assertThat(
+                        endpoint(
+                                req(null, "/api/todos"),
+                                api("GET", "/api/todos", 100),
+                                api("POST", "/api/todos", 100)))
+                .isNull();
+        assertThat(endpoint(req(null, "/api/todos"), api("POST", "/api/todos", 100))).isNull();
+        assertThat(
+                        endpoint(
+                                req("GET", "/api/items/*"),
+                                api("GET", "/api/items/{id}", 100),
+                                api("GET", "/api/items/{code}", 100)))
+                .isNull();
+        // 와일드카드가 리터럴 API와 맞서 확실하지 않으면 싣지 않는다
+        assertThat(
+                        endpoint(
+                                req("GET", "/api/todos/*"),
+                                api("GET", "/api/todos/{id}", 100),
+                                api("GET", "/api/todos/stats", 100)))
+                .isNull();
+        assertThat(endpoint(req("GET", "/api/none"), api("GET", "/api/todos", 100))).isNull();
+    }
 }

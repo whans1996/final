@@ -4,6 +4,8 @@
 // levelState(WP-6 AC13·AC14): pending이면 원래 글을 흐리게, missing이면 "이 수준 설명이 없어요"를 보인다.
 // 흐름 요약·단계 설명은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙인다 (WP-6 AC20·AC24, 단계 field는 steps.{i}).
 // paused(WP-2b #383)면 AI를 잠시 멈춘 것이라 FAILED의 "다시 만들기"를 끄고 안내를 보인다 (서버도 503 LLM_001로 거절).
+// webLayer(W-1 AC11·AC12)가 있으면 내 코드 단계 앞뒤에 웹 바깥 층 단계를 끼우고 "웹 흐름 접기"로 숨길 수 있다 (기본 펼침).
+// 흐름 재생·고치기·틀렸어요는 내 코드 단계만 다룬다 (결정 2).
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
@@ -11,6 +13,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import FlowReplay from '@/components/replay/FlowReplay.vue'
+import FlowWebStep from '@/components/analysis/FlowWebStep.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
@@ -29,6 +32,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   /** 지금 수준으로 이 흐름 글의 상태: original·level·pending·missing (WP-6) */
   levelState: { type: String, default: 'original' },
+  /** 웹 바깥 층 고정 글의 수준 (W-1 AC11). 지금 보이는 수준 */
+  level: { type: String, default: 'JUNIOR' },
 })
 
 defineEmits(['retry', 'select-file'])
@@ -37,6 +42,13 @@ const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' 
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
 const replaying = ref(false)
+// 웹 바깥 층 펼침 (W-1 AC12, 카드마다 화면 상태)
+const webOpen = ref(true)
+const webBefore = computed(() => props.flow.webLayer?.before ?? [])
+const webAfter = computed(() => props.flow.webLayer?.after ?? [])
+const hasWeb = computed(() => webBefore.value.length + webAfter.value.length > 0)
+// 접기 버튼이 가리키는 단계 목록 (aria-controls). 한 화면에 카드가 여럿이라 흐름 id로 가른다
+const stepsId = computed(() => `flow-steps-${props.flow.id}`)
 const openButton = ref(null)
 
 // 닫으면 "흐름 재생" 버튼으로 포커스를 돌려준다 (U-1a AC13)
@@ -119,11 +131,33 @@ const canReplay = computed(
         :flow="flow"
         @close="closeReplay"
       />
+      <div v-if="!replaying && hasWeb" class="flex">
+        <BaseButton
+          variant="ghost"
+          size="sm"
+          data-action="toggle-web"
+          :aria-expanded="webOpen ? 'true' : 'false'"
+          :aria-controls="stepsId"
+          @click="webOpen = !webOpen"
+        >
+          {{ webOpen ? '웹 흐름 접기' : '웹 흐름 펼치기' }}
+        </BaseButton>
+      </div>
       <ol
-        v-else
+        v-if="!(canReplay && replaying)"
+        :id="stepsId"
         class="flex list-none flex-col gap-3 ps-0"
         :class="{ 'opacity-60': levelState === 'pending' }"
       >
+        <template v-if="webOpen">
+          <FlowWebStep
+            v-for="web in webBefore"
+            :key="`before-${web.key}`"
+            :step="web"
+            :level="level"
+            @select-file="$emit('select-file', $event)"
+          />
+        </template>
         <li v-for="(step, i) in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
           <span
             class="size-[1.8em] flex-none rounded-full bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"
@@ -162,6 +196,15 @@ const canReplay = computed(
             />
           </div>
         </li>
+        <template v-if="webOpen">
+          <FlowWebStep
+            v-for="web in webAfter"
+            :key="`after-${web.key}`"
+            :step="web"
+            :level="level"
+            @select-file="$emit('select-file', $event)"
+          />
+        </template>
       </ol>
     </template>
   </BaseCard>

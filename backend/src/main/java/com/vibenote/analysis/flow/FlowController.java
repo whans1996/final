@@ -2,6 +2,7 @@ package com.vibenote.analysis.flow;
 
 import com.vibenote.analysis.AnalysisApiDocs;
 import com.vibenote.analysis.AnalysisViewer;
+import com.vibenote.analysis.flow.web.FlowWebLayerService;
 import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
@@ -33,9 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class FlowController {
 
     private final FlowService flowService;
+    private final FlowWebLayerService webLayerService;
 
-    public FlowController(FlowService flowService) {
+    public FlowController(FlowService flowService, FlowWebLayerService webLayerService) {
         this.flowService = flowService;
+        this.webLayerService = webLayerService;
     }
 
     @Operation(
@@ -78,7 +81,8 @@ public class FlowController {
             @AuthenticationPrincipal AuthUser user,
             @PathVariable long id,
             @Valid @RequestBody CreateFlowsRequest request) {
-        return flowService.request(user.id(), id, request.endpoints());
+        // 웹 바깥 층(W-1)은 접수 트랜잭션이 끝난 뒤 붙인다 (CPU 계산 동안 DB 커넥션을 잡지 않게)
+        return webLayerService.attach(id, flowService.request(user.id(), id, request.endpoints()));
     }
 
     @Operation(
@@ -101,6 +105,7 @@ public class FlowController {
                     @RequestHeader(value = ShareTokens.HEADER, required = false)
                     String shareToken,
             @PathVariable long id) {
-        return flowService.list(AnalysisViewer.of(user, shareToken), id);
+        return webLayerService.attach(
+                id, flowService.list(AnalysisViewer.of(user, shareToken), id));
     }
 }
