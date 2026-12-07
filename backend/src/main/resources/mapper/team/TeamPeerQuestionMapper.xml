@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-10 P13 피어 질문 (docs/specs/WP-10-team-status.md AC21~AC24) -->
+<mapper namespace="com.vibenote.team.TeamPeerQuestionMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="row.id">
+        INSERT INTO team_peer_questions (team_id, from_user_id, to_user_id, project_id, path, question, created_at)
+        VALUES (#{row.teamId}, #{row.fromUserId}, #{row.toUserId}, #{row.projectId}, #{row.path}, #{row.question}, #{row.createdAt})
+    </insert>
+
+    <!-- idx_tpq_team_from -->
+    <select id="countPending" resultType="int">
+        SELECT COUNT(*) FROM team_peer_questions
+        WHERE team_id = #{teamId} AND from_user_id = #{fromUserId} AND answered_at IS NULL
+    </select>
+
+    <sql id="select">
+        SELECT q.id, q.team_id, q.from_user_id, f.nickname AS from_nickname, q.to_user_id, t.nickname AS to_nickname,
+               q.project_id, q.path, q.question, q.answer, q.answered_at, q.created_at
+        FROM team_peer_questions q
+        JOIN users f ON f.id = q.from_user_id
+        JOIN users t ON t.id = q.to_user_id
+    </sql>
+
+    <select id="findInTeam" resultType="com.vibenote.team.domain.PeerQuestion">
+        <include refid="select"/>
+        WHERE q.id = #{id} AND q.team_id = #{teamId}
+    </select>
+
+    <!-- idx_tpq_team_to·idx_tpq_team_from -->
+    <select id="findBox" resultType="com.vibenote.team.domain.PeerQuestion">
+        <include refid="select"/>
+        WHERE q.team_id = #{teamId}
+        <choose>
+            <when test="received">AND q.to_user_id = #{userId}</when>
+            <otherwise>AND q.from_user_id = #{userId}</otherwise>
+        </choose>
+        ORDER BY q.created_at DESC, q.id DESC
+    </select>
+
+    <!-- 다시 답하면 글만 고친다. answered_at은 처음 답한 시각 그대로 -->
+    <update id="markAnswered">
+        UPDATE team_peer_questions SET answered_at = #{answeredAt}
+        WHERE id = #{id} AND answered_at IS NULL
+    </update>
+
+    <update id="updateAnswer">
+        UPDATE team_peer_questions SET answer = #{answer} WHERE id = #{id}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM team_peer_questions WHERE id = #{id}
+    </delete>
+</mapper>

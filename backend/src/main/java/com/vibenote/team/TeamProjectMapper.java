@@ -67,6 +67,17 @@ public interface TeamProjectMapper {
             @Param("userId") long userId,
             @Param("paths") List<String> paths);
 
+    /**
+     * 담당자 기준 분석에 그 폴더 아래 파일(같거나 {@code 폴더/}로 시작, 대소문자 구분)이 하나도 없는 담당 폴더 (WP-10 T7 AC9). 기준 분석이 없는
+     * 담당자의 폴더는 넣지 않는다 (모름). 회원·고른 순서.
+     */
+    List<Ownership> findMissingOwnerships(
+            @Param("teamProjectId") long teamProjectId, @Param("bases") List<BaseAnalysis> bases);
+
+    /** 보낸 폴더 가운데 그 분석의 파일 목록(선별 여부 무관)에 아래 파일이 하나도 없는 것, 보낸 순서 (WP-10 T7 AC8). */
+    List<String> findPathsWithoutFiles(
+            @Param("analysisId") long analysisId, @Param("paths") List<String> paths);
+
     /** 그 팀의 모든 팀 프로젝트에서 그 회원의 담당 폴더를 지운다 (탈퇴·내보내기, AC9). */
     void deleteTeamOwnershipsOf(@Param("teamId") long teamId, @Param("userId") long userId);
 

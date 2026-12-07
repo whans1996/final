@@ -1,5 +1,6 @@
 // 팀 화면 공용 표시 문구 (F-20a)
 import { LEVELS } from '@/utils/authValidation'
+import { todayInSeoul } from '@/utils/seoulDate'
 
 export function roleLabel(role) {
   return role === 'OWNER' ? '팀장' : '팀원'
@@ -53,16 +54,15 @@ export function isExpired(iso, now = new Date()) {
 
 // ── 팀 목표 (F-20c) ──
 
-/** 브라우저 날짜(Asia/Seoul 사용자 전제)의 YYYY-MM-DD */
+/** 서울 오늘 YYYY-MM-DD. 서버가 팀 목표 상태를 Asia/Seoul 날짜로 정하므로 브라우저 시간대와 관계없이 맞춘다 (WP-10 N13) */
 export function todayString(now = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return todayInSeoul(now)
 }
 
-/** YYYY-MM-DD에 n일을 더한 YYYY-MM-DD */
+/** YYYY-MM-DD에 n일을 더한 YYYY-MM-DD (UTC 날짜 계산이라 시간대·일광 절약과 무관) */
 export function addDays(date, n) {
   const [y, m, d] = date.split('-').map(Number)
-  return todayString(new Date(y, m - 1, d + n))
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
 /** 두 YYYY-MM-DD 사이 일수 (to - from) */
