@@ -1,4 +1,4 @@
--- 왜이코드 초기 스키마 (docs/기획서.md 3절 "ERD 초안"의 P0 테이블)
+-- 바이브노트 초기 스키마 (docs/기획서.md 3절 "ERD 초안"의 P0 테이블)
 -- 이 파일은 커밋 후 수정하지 않는다. 컬럼·제약 변경은 V2__설명.sql 등 새 버전으로 추가한다.
 -- 규칙: snake_case, 테이블 복수형, 시간은 DATETIME(Asia/Seoul), 회원은 탈퇴해도 행을 남긴다(status=WITHDRAWN).
 -- 관계만 정의되어 있던 테이블(refresh_tokens, quizzes 등)은 최소 컬럼으로 만들고, 기능 spec에서 필요한 컬럼을 V2+로 보강한다.
