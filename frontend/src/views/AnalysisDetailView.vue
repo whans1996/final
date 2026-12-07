@@ -661,6 +661,7 @@ watch(
               v-else-if="activeTab === 'concepts'"
               :analysis-id="analysis.id"
               :job-concept-ids="jobConceptIds"
+              :owner="mine"
               @select-file="selectFile"
             />
             <AnalysisChangesTab

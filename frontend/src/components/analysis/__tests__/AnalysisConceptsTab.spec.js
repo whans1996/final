@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
 import * as analysesApi from '@/api/analyses'
+import * as conceptsApi from '@/api/concepts'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/analyses')
+vi.mock('@/api/concepts')
 
 function item(partial) {
   return {
@@ -159,5 +161,134 @@ describe('AnalysisConceptsTab 직무 배지 (WP-8 AC24)', () => {
     const wrapper = await mountTab()
 
     expect(wrapper.find('[data-job-badge]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () => {
+  async function mountOwnerTab(owner = true) {
+    const wrapper = mount(AnalysisConceptsTab, {
+      props: { analysisId: 42, owner },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('WP-7b AC28 주인이 아니면 숨기기·숨긴 연결·카드 연결이 없다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item({ source: 'AI' })],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    const wrapper = await mountOwnerTab(false)
+
+    expect(wrapper.find('[data-action="hide-concept"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="hidden-concepts"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="link-concept"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC28 주인이 숨기기를 누르면 PATCH하고 받은 탭으로 바꾸며, 숨긴 연결에서 되살린다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item({ source: 'AI' })],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    analysesApi.hideConceptLink.mockResolvedValueOnce({
+      items: [],
+      pendingCount: 0,
+      hiddenConcepts: [{ conceptId: 12, name: '의존성 주입 (DI)' }],
+    })
+    analysesApi.hideConceptLink.mockResolvedValueOnce({
+      items: [item({ source: 'AI' })],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    const wrapper = await mountOwnerTab()
+
+    await wrapper.find('[data-action="hide-concept"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.hideConceptLink).toHaveBeenCalledWith(42, 12, true)
+    expect(wrapper.findAll('[data-concept-item]')).toHaveLength(0)
+    const hidden = wrapper.find('[data-section="hidden-concepts"]')
+    expect(hidden.text()).toContain('숨긴 연결 1개')
+
+    await hidden.find('button[aria-expanded]').trigger('click')
+    expect(hidden.text()).toContain('의존성 주입 (DI)')
+    await wrapper.find('[data-action="restore-concept"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.hideConceptLink).toHaveBeenLastCalledWith(42, 12, false)
+    expect(wrapper.findAll('[data-concept-item]')).toHaveLength(1)
+    expect(wrapper.find('[data-section="hidden-concepts"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC28 직접 연결한 카드는 "직접 연결" 표시가 붙는다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [
+        item({ source: 'MANUAL' }),
+        item({ concept: { ...item().concept, id: 40 }, source: 'AI' }),
+      ],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    const wrapper = await mountOwnerTab(false)
+
+    const rows = wrapper.findAll('[data-concept-item]')
+    expect(rows[0].find('[data-role="manual-link"]').text()).toBe('직접 연결')
+    expect(rows[1].find('[data-role="manual-link"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC28 카드를 검색해 연결하면 POST하고 받은 탭으로 바꾸며, 실패하면 서버 message를 보인다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    conceptsApi.fetchConcepts.mockResolvedValue({
+      items: [
+        { id: 31, name: 'JWT', category: 'security' },
+        { id: 32, name: 'CORS', category: 'security' },
+      ],
+      page: 0,
+      size: 5,
+      total: 2,
+    })
+    analysesApi.linkConcept.mockResolvedValueOnce({
+      items: [item({ concept: { ...item().concept, id: 31, name: 'JWT' }, source: 'MANUAL' })],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
+    analysesApi.linkConcept.mockRejectedValueOnce(
+      apiError(409, { code: 'ANALYSIS_022', message: '이미 연결된 카드입니다.' }),
+    )
+    const wrapper = await mountOwnerTab()
+
+    const section = wrapper.find('[data-section="link-concept"]')
+    await section.find('button[aria-expanded]').trigger('click')
+    await wrapper.find('[data-role="link-search"]').setValue('JWT')
+    await wrapper.find('[data-role="link-search-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(conceptsApi.fetchConcepts).toHaveBeenCalledWith(
+      { keyword: 'JWT', size: 5 },
+      expect.objectContaining({ signal: expect.anything() }),
+    )
+    const candidates = wrapper.findAll('[data-action="link-concept"]')
+    expect(candidates).toHaveLength(2)
+    await candidates[0].trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.linkConcept).toHaveBeenCalledWith(42, { conceptId: 31 })
+    expect(wrapper.findAll('[data-concept-item]')).toHaveLength(1)
+    expect(wrapper.find('[data-message="concept-linked"]').text()).toBe('JWT 카드를 연결했어요.')
+
+    await wrapper.findAll('[data-action="link-concept"]')[1].trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-message="link-error"]').text()).toBe('이미 연결된 카드입니다.')
   })
 })
