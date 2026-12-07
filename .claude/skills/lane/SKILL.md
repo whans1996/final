@@ -6,7 +6,7 @@ description: 같은 사람이 worktree 레인 여러 개에서 Claude 세션을 
 # /lane — 동시 세션 레인
 
 레인은 `.claude/worktrees/<레인>`에 있는 worktree 하나다. 레인마다 브랜치, NOW 파일(`docs/handoff/NOW-<key>.<레인>.md`), dev 서버 포트(`.harness/lane.json`: BE 8080+n · FE 5173+n)를 따로 쓴다. 메인 작업 트리 세션은 지금처럼 `NOW-<key>.md`를 쓴다.
-상한은 메인을 포함해 `MAX_SESSIONS`(지금 2, `scripts/lib/lanes.mjs`)다. 이 값은 기획서 7.8절 18에 따라 12/08 중간 점검에서 3으로 늘릴 수 있다. 늘리려면 이 값을 바꾸는 하네스 PR과 결정로그 행이 필요하다.
+상한은 메인을 포함해 `MAX_SESSIONS`(지금 2, `scripts/lib/lanes.mjs`)다. 이 값은 기획서 7.8절 18에 따라 3으로 늘릴 수 있다 (12-07 중간 점검에서는 2개 유지로 정했고 12/11에 다시 본다, 7.8절 39). 늘리려면 이 값을 바꾸는 하네스 PR과 결정로그 행이 필요하다.
 
 hook은 세션 cwd의 작업 트리로 넘겨 돈다(`.claude/hooks/run.mjs`). 그래서 레인 세션의 가드·체크포인트·상태 표시줄(`🧵 wp-4 :8081/:5174 2/2`)은 그 레인 기준이다.
 
