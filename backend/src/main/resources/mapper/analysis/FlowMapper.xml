@@ -21,9 +21,10 @@
         FOR UPDATE
     </select>
 
+    <!-- 흐름 생성기가 프롬프트를 만든다. 감지한 스택(stack_summary)을 첫 줄에 넣는다 (WP-4 AC25, PR #423 Codex) -->
     <select id="findAnalysis" resultMap="com.vibenote.analysis.AnalysisMapper.analysisDetail">
         SELECT id, user_id, source_type, source_url, project_name, title, level, status, progress, is_public,
-               error_code, error_message, created_at, updated_at, overview
+               error_code, error_message, created_at, updated_at, overview, stack_summary
         FROM analyses
         WHERE id = #{id}
     </select>
