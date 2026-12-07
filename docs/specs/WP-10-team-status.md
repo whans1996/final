@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | WP-10 (로드맵 트랙 `5 확장`, 12/08~12/08) |
+| 상태 | DONE (PR #421) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | WP-10 (로드맵 트랙 `5 확장`, 12/07~12/07) |
 | 우선순위 | **PR 하나에 전부** (12-07 사용자 선택). 구현 순서는 필수(팀 현황 화면·T7·N13·#395) → 나중(K5·P13·멤버 상세 서랍). 12/14에 남은 나중 항목만 T2로 간다 (기획서 7.8절 1) |
 | 영역 오너 | A 김동환. 공통·B 파일 `ErrorCode`(블록 안 추가), `NotificationType`(값 2개 추가, B `notification`), `AnalysisMapper.xml` `findViewable`(A)을 고치므로 PR에서 @JoonseobKim 멘션 |
 | 관련 필수 요구사항 | ⑫ 확장 (팀 챌린지·팀 학습), ⑪ 학습 기록 |
@@ -291,7 +291,7 @@ CREATE TABLE team_peer_questions (
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
 - [x] contract-checker 통과 (12-07)
 - [x] ui-verifier 통과 (SC-41·SC-23·SC-29, 데스크톱·모바일) (12-07)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영 (반드시 0건, 권장 반영 b502bc45. Codex P2 3건 → #422)
 - [x] 산출물 반영 (01 요구사항, 03 ERD·Schema.sql, 06 SC-41·SC-23·SC-29, 07 재생성) (12-07)
-- [ ] PR CI 초록, PR 본문 `Roadmap: WP-10`, `Closes #363`, `Closes #395`, @JoonseobKim 멘션(ErrorCode·NotificationType)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록, PR 본문 `Roadmap: WP-10`, `Closes #363`, `Closes #395`, @JoonseobKim 멘션(ErrorCode·NotificationType)
+- [x] 상태 DONE (PR #421, 머지 직전 완료 표시)
