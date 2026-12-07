@@ -22,8 +22,17 @@ public interface MyQuestionMapper {
     Optional<MyQuestionItem> findOwned(
             @Param("userId") long userId, @Param("conceptId") long conceptId, @Param("id") long id);
 
-    /** 회원의 그 카드 문항 수를 잠금 읽기로 센다 (동시에 만들어 상한을 넘지 않게). */
-    int countByConceptLocking(@Param("userId") long userId, @Param("conceptId") long conceptId);
+    /**
+     * 회원 행을 잠근다. 행이 0개인 카드에 첫 문항을 동시에 넣으면 gap lock끼리 교착하므로(reviewer 권장 2) 같은 회원의 추가를 회원 행으로 줄 세운다.
+     * 탈퇴도 회원 행을 먼저 잠가 순서가 같다.
+     */
+    void lockUser(@Param("userId") long userId);
+
+    /** 회원의 그 카드 문항 수 ({@link #lockUser} 뒤에 부른다). */
+    int countByConcept(@Param("userId") long userId, @Param("conceptId") long conceptId);
+
+    /** 탈퇴: 회원의 내 문항을 모두 지운다 (soft delete라 FK CASCADE가 돌지 않는다). */
+    int deleteAllOf(@Param("userId") long userId);
 
     List<MyQuestionItem> findByConcept(
             @Param("userId") long userId, @Param("conceptId") long conceptId);

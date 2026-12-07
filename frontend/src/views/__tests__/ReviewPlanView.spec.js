@@ -845,16 +845,22 @@ describe('ReviewPlanView 삭제 되돌리기·체크는 알았음 평가 (WP-7b 
     expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(5)
   })
 
-  it('WP-7b AC31 기간을 옮기면 기다리던 삭제를 먼저 보낸다', async () => {
+  it('WP-7b AC31 기간을 옮기면 기다리던 삭제를 먼저 보내고 끝난 뒤 다시 부른다 (reviewer 권장)', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
-    reviewPlansApi.deleteReviewPlan.mockResolvedValue(undefined)
+    const removal = deferred()
+    reviewPlansApi.deleteReviewPlan.mockReturnValue(removal.promise)
     const { wrapper } = await mountView()
 
-    await item(wrapper, 5).find('[data-action="remove"]').trigger('click')
+    await item(wrapper, 1).find('[data-action="remove"]').trigger('click')
     await wrapper.find('[data-action="next"]').trigger('click')
     await flushPromises()
 
-    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(5)
+    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(1)
+    // 지운 밀린 항목이 옛 GET 응답으로 다시 나타나지 않게 DELETE가 끝난 뒤에 부른다
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(1)
+    removal.resolve(undefined)
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(2)
     vi.advanceTimersByTime(5000)
     expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledTimes(1)
   })

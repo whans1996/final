@@ -145,12 +145,15 @@ function onNcsAddToggle(event) {
 const latest = useLatestRequest()
 
 async function load(period) {
-  flushDeletes()
+  const deletes = flushDeletes()
   const request = latest.begin()
   lastPeriod = period
   loading.value = true
   loadError.value = ''
   try {
+    // 지운 항목이 DELETE보다 먼저 처리된 GET 응답으로 다시 나타나지 않게 삭제가 끝난 뒤 부른다 (reviewer 권장)
+    if (deletes.length) await Promise.allSettled(deletes)
+    if (!request.isCurrent()) return
     const result = await fetchReviewPlans(period)
     if (!request.isCurrent()) return
     data.value = result
@@ -308,18 +311,19 @@ function undoRemove(item) {
   pendingDeletes.value = rest
 }
 
-/** 기간을 옮기거나 다시 부르기 전에 기다리던 삭제를 바로 보낸다 */
+/** 기간을 옮기거나 다시 부르기 전에 기다리던 삭제를 바로 보낸다. 보낸 요청들의 Promise를 돌려준다 */
 function flushDeletes() {
+  const sent = []
   for (const id of deleteTimers.keys()) {
     const item = [...(data.value?.items ?? []), ...(data.value?.overdue ?? [])].find(
       (candidate) => candidate.id === id,
     )
     clearTimeout(deleteTimers.get(id))
     deleteTimers.delete(id)
-    if (item) commitDelete(item)
-    else deleteReviewPlan(id).catch(() => {})
+    sent.push(item ? commitDelete(item) : deleteReviewPlan(id).catch(() => {}))
   }
   pendingDeletes.value = {}
+  return sent
 }
 
 function commitDelete(item) {

@@ -46,7 +46,8 @@ public class MyQuestionService {
     public MyQuestionItem create(long userId, long conceptId, MyQuestionRequest request) {
         conceptQueryService.getPublished(conceptId);
         MyQuestionRequest q = normalized(request);
-        if (mapper.countByConceptLocking(userId, conceptId) >= LIMIT_PER_CONCEPT) {
+        mapper.lockUser(userId);
+        if (mapper.countByConcept(userId, conceptId) >= LIMIT_PER_CONCEPT) {
             throw new BusinessException(ErrorCode.CONCEPT_005);
         }
         mapper.insert(userId, conceptId, q);
@@ -73,6 +74,12 @@ public class MyQuestionService {
         if (mapper.delete(userId, conceptId, questionId) == 0) {
             throw new BusinessException(ErrorCode.QUIZ_404);
         }
+    }
+
+    /** 탈퇴 (AC13 "탈퇴하면 지운다"): 회원 행은 soft delete라 FK CASCADE 대신 직접 지운다. 호출자의 트랜잭션에 참여한다. */
+    @Transactional
+    public void removeAllOf(long userId) {
+        mapper.deleteAllOf(userId);
     }
 
     /** 오늘 복습: 카드 id마다 내 문항 (없으면 빈 목록). */

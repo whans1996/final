@@ -45,14 +45,18 @@
         WHERE id = #{id} AND user_id = #{userId} AND concept_id = #{conceptId}
     </select>
 
-    <!-- 그 회원·카드의 행을 잠근다. 행이 없어도 (user_id, concept_id) 인덱스 구간을 잠가 동시 추가가 기다린다 -->
-    <select id="countByConceptLocking" resultType="int">
-        SELECT COUNT(*) FROM (
-            SELECT id FROM user_questions
-            WHERE user_id = #{userId} AND concept_id = #{conceptId}
-            FOR UPDATE
-        ) locked
+    <!-- 같은 회원의 문항 추가를 줄 세운다 (행이 0개인 카드의 FOR UPDATE는 gap lock이라 동시 INSERT가 교착한다) -->
+    <select id="lockUser" resultType="long">
+        SELECT id FROM users WHERE id = #{userId} FOR UPDATE
     </select>
+
+    <select id="countByConcept" resultType="int">
+        SELECT COUNT(*) FROM user_questions WHERE user_id = #{userId} AND concept_id = #{conceptId}
+    </select>
+
+    <delete id="deleteAllOf">
+        DELETE FROM user_questions WHERE user_id = #{userId}
+    </delete>
 
     <select id="findByConcept" resultMap="item">
         SELECT <include refid="columns"/>

@@ -91,7 +91,11 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
       errorCode: null,
       errorMessage: null,
     })
-    analysesApi.fetchAnalysisConcepts.mockResolvedValue([])
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [],
+      pendingCount: 0,
+      hiddenConcepts: [],
+    })
     samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
     post = vi.spyOn(http, 'post')
   })

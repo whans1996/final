@@ -197,7 +197,7 @@ class AnalysisConceptLinkApiTest extends AnalysisTestSupport {
     }
 
     @Test
-    void WP7_AC28_이미_연결됐으면_409_비공개_카드면_404_다른_분석_파일이면_400() throws Exception {
+    void WP7_AC28_이미_연결됐으면_409_비공개_카드면_404_다른_분석_파일이면_404() throws Exception {
         long owner = createUser("wp7b28g", "JUNIOR");
         long id = insertAnalysis(owner, "DONE", null, false, "todo-app");
         long otherAnalysis = insertAnalysis(owner, "DONE", null, false, "other");

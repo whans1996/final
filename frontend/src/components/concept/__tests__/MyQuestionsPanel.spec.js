@@ -122,4 +122,30 @@ describe('MyQuestionsPanel (WP-7b AC13 I5)', () => {
     expect(conceptsApi.deleteMyQuestion).toHaveBeenCalledWith(57, 4)
     expect(wrapper.find('[data-my-question="4"]').exists()).toBe(false)
   })
+
+  it('WP-7b AC13 서버가 400 details를 주면 그 칸 아래에 사유를 보인다 (reviewer 권장)', async () => {
+    conceptsApi.fetchMyQuestions.mockResolvedValue({ items: [] })
+    conceptsApi.createMyQuestion.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않습니다.',
+        details: {
+          question: '질문은 5자 이상 써 주세요.',
+          answerIndex: '정답은 선지 중에서 골라 주세요.',
+        },
+      }),
+    )
+    const wrapper = await mountPanel()
+
+    await wrapper.find('[data-action="add-my-question"]').trigger('click')
+    await wrapper.find('textarea[data-role="question"]').setValue('짧음')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="question"]').text()).toBe('질문은 5자 이상 써 주세요.')
+    expect(wrapper.find('[data-error="answerIndex"]').text()).toBe(
+      '정답은 선지 중에서 골라 주세요.',
+    )
+    expect(wrapper.find('textarea[data-role="question"]').attributes('aria-invalid')).toBe('true')
+  })
 })

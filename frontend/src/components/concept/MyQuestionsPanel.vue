@@ -8,7 +8,7 @@ import {
   fetchMyQuestions,
   updateMyQuestion,
 } from '@/api/concepts'
-import { errorMessage } from '@/api/http'
+import { errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 
 const LIMIT = 20
@@ -26,6 +26,8 @@ const editingId = ref(null)
 const form = ref(null)
 const saving = ref(false)
 const formError = ref('')
+/** 서버 400 details (question·choices·answerIndex·explanation → 사유) */
+const fieldErrors = ref({})
 const busyId = ref(null)
 const rowError = ref('')
 
@@ -52,12 +54,14 @@ function blank() {
 function startNew() {
   form.value = blank()
   formError.value = ''
+  fieldErrors.value = {}
   editingId.value = 'new'
 }
 
 function startEdit(item) {
   form.value = { ...item, choices: [...item.choices], explanation: item.explanation ?? '' }
   formError.value = ''
+  fieldErrors.value = {}
   editingId.value = item.id
 }
 
@@ -83,6 +87,7 @@ async function save() {
   }
   saving.value = true
   formError.value = ''
+  fieldErrors.value = {}
   try {
     if (editingId.value === 'new') {
       items.value = [...items.value, await createMyQuestion(props.conceptId, body)]
@@ -93,6 +98,7 @@ async function save() {
     editingId.value = null
   } catch (error) {
     formError.value = errorMessage(error)
+    fieldErrors.value = errorDetails(error)
   } finally {
     saving.value = false
   }
@@ -208,8 +214,12 @@ async function remove(item) {
             rows="2"
             maxlength="300"
             class="rounded-sm border border-border bg-surface p-2 text-text"
+            :aria-invalid="fieldErrors.question ? 'true' : undefined"
             data-role="question"
           />
+          <span v-if="fieldErrors.question" class="text-danger" data-error="question">{{
+            fieldErrors.question
+          }}</span>
         </label>
         <fieldset class="m-0 grid gap-2 border-0 p-0">
           <legend class="mb-1 text-sm text-text-muted">선지 (정답을 고르세요)</legend>
@@ -230,6 +240,15 @@ async function remove(item) {
               data-role="choice"
             />
           </div>
+          <span v-if="fieldErrors.choices" class="text-sm text-danger" data-error="choices">{{
+            fieldErrors.choices
+          }}</span>
+          <span
+            v-if="fieldErrors.answerIndex"
+            class="text-sm text-danger"
+            data-error="answerIndex"
+            >{{ fieldErrors.answerIndex }}</span
+          >
         </fieldset>
         <label class="flex flex-col gap-1 text-sm">
           <span class="text-text-muted">해설 (선택)</span>
@@ -239,6 +258,9 @@ async function remove(item) {
             maxlength="500"
             class="rounded-sm border border-border bg-surface p-2 text-text"
           />
+          <span v-if="fieldErrors.explanation" class="text-danger" data-error="explanation">{{
+            fieldErrors.explanation
+          }}</span>
         </label>
         <p
           v-if="formError"

@@ -7497,7 +7497,7 @@
               "type" : "integer"
             },
             "maxItems" : 50,
-            "minItems" : 0,
+            "minItems" : 1,
             "type" : "array"
           }
         },

@@ -200,4 +200,29 @@ class MyQuestionApiTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.items[0].myQuestions[0].id").value(q))
                 .andExpect(jsonPath("$.items[0].myQuestions[0].answerIndex").value(1));
     }
+
+    @Test
+    void WP7_AC13_탈퇴하면_그_회원의_내_문항을_지운다() throws Exception {
+        long me = createUser("wp7b13h");
+        long other = createUser("wp7b13i");
+        long card = insertConcept("zmq JWT", "PUBLISHED");
+        createdId(me, card, OX);
+        createdId(me, card, MCQ);
+        createdId(other, card, OX);
+
+        mockMvc.perform(
+                        delete("/api/users/me")
+                                .header("Authorization", bearer(me))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"password\":\"vibe1234\"}"))
+                .andExpect(status().isNoContent());
+
+        assertThat(count(me)).isZero();
+        assertThat(count(other)).isEqualTo(1);
+    }
+
+    private int count(long userId) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM user_questions WHERE user_id = ?", Integer.class, userId);
+    }
 }

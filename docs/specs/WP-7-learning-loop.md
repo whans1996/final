@@ -60,7 +60,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 | AC5 [필수] | 퀴즈 제출에서 개념 A의 문항을 **확신하고** 틀렸을 때 / 확신 없이 틀렸을 때 / 확신하고 맞혀 A가 학습함이 됐을 때 / 확신 없이 맞혀 학습함이 됐을 때 | `POST /api/quizzes/{quizId}/attempts` (답마다 `confident` 선택, 없으면 false) | A의 TODO가 있으면 `step=0`·`plan_date=내일`로 당기고(AGAIN, 응답 `review.action=RESET`), 없으면 지금처럼 내일 TODO(step 0) / 지금과 같음(TODO가 있으면 그대로 ALREADY_PLANNED) / A의 TODO를 QUIZ로 완료하며 `grade=GOOD`과 다음 회차 TODO를 만든다(AC1 계산) / 같은데 `grade=HARD`. `quiz_answers.confident`에 저장한다 **12-06 PR 리뷰로 더함**: 평가로 생긴 다음 회차(`source_plan_id` 있음)는 그 날짜가 되기 전에는 퀴즈 정답으로 끝내지 않는다 ("다시 풀기"로 같은 퀴즈를 연달아 맞혀 1분 만에 30일 간격·복습 챌린지가 오르던 것을 막음). 오답·찜·직접 추가로 생긴 원래 계획은 L-1c처럼 날짜와 상관없이 끝낸다. 확신하고 틀린 카드의 복습이 이미 밀려 있으면 날짜는 두고 결과 문구는 "오늘 복습에 넣어 두었어요". **12-07 Codex 리뷰로 더함**: 원래 계획을 지워 `source_plan_id`가 NULL이 돼도 단계 1 이상이면 다음 회차로 본다(단계 0 다음 회차는 내일이라 원래 계획과 같게 다룸). 확신 오답으로 당길 때 옮길 계획 자신이 있는 날은 빈 날로 본다. |
 | AC6 [나중] | 내 목표일이 12/15이고 오늘이 12/07일 때 | AC1·AC3·AC5에서 다음 날짜가 12/15 이상으로 계산되면 | 12/14로 당긴다 (오늘보다 늦을 때만). 목표일이 오늘이거나 지났으면 당기지 않는다. `PATCH /api/users/me` `{"targetDate":"2026-12-15"}`로 정하고 `null`로 지운다. 오늘 이전 날짜는 400 `COMMON_400` |
 | AC7 [나중] | 내 TODO 계획 | `PATCH /api/review-plans/{id}` `{"planDate":"2026-12-10"}` | 200, 날짜만 바뀐다 (오늘~오늘+365일, 밖이면 400). DONE이면 409 `REVIEW_PLAN_002`. 같은 개념·같은 날 행이 있으면 409 `REVIEW_PLAN_409`. 기존 `{"status":…}` 요청은 그대로 동작하고, status와 planDate를 함께 보내면 400 |
-| AC8 [나중] | 학습함인 개념 (L-1c 정의) | `GET /api/concepts/{id}`의 `myLearning` · 복습 목록 항목 | `learnedAt`(학습함이 된 마지막 확인 시각: 퀴즈 필요면 마지막 답들 중 가장 늦은 풀이 시각, 아니면 가장 늦은 DONE의 `done_at`)과 `nextPlanDate`(TODO가 있으면 그 날짜)가 온다. 학습함이 아니면 `learnedAt: null` |
+| AC8 [나중] | 학습함인 개념 (L-1c 정의) | `GET /api/concepts/{id}`의 `myLearning` · 복습 목록 항목 | `learnedAt`(학습함이 된 마지막 확인 시각: 퀴즈 필요면 마지막 답들 중 가장 늦은 풀이 시각, 아니면 가장 늦은 DONE의 `done_at`·정답 시각 중 늦은 것, WP-7b 구현 중 정함)과 `nextPlanId`·`nextPlanDate`(TODO가 있으면 그 계획, 날짜 바꾸기용 id는 WP-7b 구현 중 추가)가 온다. 학습함이 아니면 `learnedAt: null` |
 
 ### 2.2 오늘 복습 모드 (G3·U2·G9·I5 내 문항)
 
@@ -167,7 +167,9 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 }
 ```
 
-### `PATCH /api/review-plans/{id}` (AC7, 기존 확장) — 요청 `{ "planDate": "2026-12-10" }` 또는 기존 `{ "status": "DONE" }` (둘 다면 400)
+### `PATCH /api/review-plans/{id}` (AC7, 기존 확장) — 요청 `{ "planDate": "2026-12-10" }` 또는 기존 `{ "status": "DONE" }` (둘 다·둘 다 없음 400 `details.status`). 응답은 복습 계획 항목, 409 `REVIEW_PLAN_002`(완료한 계획)·`REVIEW_PLAN_409`(그 카드의 그날 계획)
+
+### `GET /api/concepts/{id}`·복습 계획 항목 (AC8·AC12, WP-7b) — 상세에 `myLearning: { learnedAt, nextPlanId, nextPlanDate }`(비로그인 null)·`prerequisites: [{ id, name, learned }]`, 복습 계획 항목(목록·평가·추가·오늘 복습)에 `myLearning`. 필드·코드 정본은 `docs/api/openapi.json`
 
 ### `POST /api/review-plans/bulk` (AC29)
 
@@ -188,6 +190,8 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 ### 내 문항 (AC13) `GET|POST /api/concepts/{id}/my-questions`, `PUT|DELETE /api/concepts/{id}/my-questions/{qid}`
 
+요청 `{ "type": "OX"|"MCQ", "question", "choices", "answerIndex", "explanation" }` → GET 200 `{ items: [MyQuestionItem] }`, POST 201·PUT 200 `MyQuestionItem { id, type, question, choices, answerIndex, explanation }`, DELETE 204. 400 `COMMON_400`(details), 404 `CONCEPT_404`(공개 카드 아님)·`QUIZ_404`(내 문항 아님), 409 `CONCEPT_005`(카드마다 20개, WP-7b 구현 중 추가)
+
 ### 학습 달력 (AC22~AC24)
 
 `GET /api/users/me/learning-calendar?month=2026-12` (month 생략 = 이번 달, 가입 달 이전·다음 달 이후는 400)
@@ -201,7 +205,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 ### 회원 (AC6·AC25) `PATCH /api/users/me`에 `dailyGoal`(1~20)·`targetDate`(오늘 이후 또는 null) 추가, `GET /api/users/me`에 같은 두 값
 
-### 개념 연결 (AC28) `PATCH /api/analyses/{id}/concepts/{conceptId}` `{ "hidden": true }`, `POST /api/analyses/{id}/concepts` `{ "conceptId": 31, "fileId": 7 }` → 201. 개념 탭 응답 항목에 `source`(AI·MANUAL), 주인에게 `hiddenConcepts: [{ conceptId, name }]`(아니면 빈 배열). PATCH·POST 응답은 바뀐 개념 탭(`GET …/concepts`와 같은 형식, WP-7b 구현 중 정함)
+### 개념 연결 (AC28) `PATCH /api/analyses/{id}/concepts/{conceptId}` `{ "hidden": true }`, `POST /api/analyses/{id}/concepts` `{ "conceptId": 31, "fileId": 7 }` → 201. 개념 탭 응답 항목에 `source`(AI·MANUAL), 주인에게 `hiddenConcepts: [{ conceptId, name }]`(아니면 빈 배열). PATCH·POST 응답은 바뀐 개념 탭(`GET …/concepts`와 같은 형식, WP-7b 구현 중 정함). 404 `ANALYSIS_404`(내 분석 아님)·`CONCEPT_404`(없는 연결·공개 카드 아님)·`ANALYSIS_001`(이 분석 파일 아님), 409 `ANALYSIS_022`(이미 연결)·`ANALYSIS_023`(끝나지 않은 분석)
 
 ### 내 말로 설명하기 (AC32·AC33)
 
@@ -270,13 +274,13 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1~AC4, AC7 | `reviewplan/ReviewGradeTest#WP7_AC1_*`~`AC4`, `ReviewPlanControllerTest#WP7_AC7_*`, 단계 계산 `ReviewScheduleTest`(단위) | 통합·단위 |
+| AC1~AC4, AC7 | `reviewplan/ReviewGradeTest#WP7_AC1_*`~`AC4`, `reviewplan/ReviewPlanScheduleApiTest#WP7_AC7_*`, 단계 계산 `ReviewScheduleTest`(단위) | 통합·단위 |
 | AC5, AC16, AC18~AC20 | `quiz/QuizServiceTest#WP7_AC5_*`, `QuizControllerTest#WP7_AC16_*`, `QuizResponseParserTest#WP7_AC18_*`, `QuizQuestionHideTest#WP7_AC19_*`, `QuizRegenerationTest#WP7_AC20_*` | 통합·단위 |
-| AC6, AC25 | `user/UserProfileTest#WP7_AC6_*`, `ReviewScheduleTest#WP7_AC6_목표일_전날로_당긴다` | 통합 |
-| AC8, AC9, AC12 | `concept/ConceptDetailTest#WP7_AC8_*`, `reviewplan/TodayReviewTest#WP7_AC9_*`, `ConceptPrerequisiteTest#WP7_AC12_*` + `scripts/test/seed-prereq.test.mjs` | 통합·하네스 |
-| AC13 | `concept/MyQuestionControllerTest#WP7_AC13_*` | 통합 |
+| AC6, AC25 | `reviewplan/ReviewPlanScheduleApiTest#WP7_AC6_*`, `user/UserProfileApiTest#WP7_AC25_*`, `ReviewScheduleTest#WP7_AC6_*` | 통합 |
+| AC8, AC9, AC12 | `concept/ConceptMyLearningTest#WP7_AC8_*`, `ReviewPlanScheduleApiTest#WP7_AC8_*`, `reviewplan/TodayReviewTest#WP7_AC9_*`, `concept/ConceptPrerequisiteTest#WP7_AC12_*` + `scripts/test/seed-prereq.test.mjs`·`seed-build.test.mjs#WP7_AC12_*` | 통합·하네스 |
+| AC13 | `concept/MyQuestionApiTest#WP7_AC13_*`, `user/UserWithdrawalServiceTest` | 통합 |
 | AC22~AC24 | `learning/LearningCalendarTest#WP7_AC22_*`~`AC24`(Clock 고정, 표의 예 그대로) | 통합 |
-| AC28, AC29 | `analysis/AnalysisConceptLinkTest#WP7_AC28_*`, `reviewplan/ReviewPlanBulkTest#WP7_AC29_*` | 통합 |
+| AC28, AC29 | `analysis/AnalysisConceptLinkApiTest#WP7_AC28_*`, `reviewplan/ReviewPlanBulkApiTest#WP7_AC29_*`, FE `AnalysisConceptsTab.spec.js` | 통합 |
 | AC32, AC33 | `concept/SelfExplanationTest#WP7_AC32_*`·`AC33`(mock LLM, 실행기 동기화), `AiUsageControllerTest` 네 번째 항목 | 통합 |
 | AC34~AC37 | `scripts/test/seed-quote.test.mjs`, `node scripts/seed-check.mjs --be`, `LicensesView.spec.js`, `conceptCategories.spec.js` | 하네스·Vitest |
 | AC10, AC11, AC14, AC15, AC17, AC21, AC26, AC27, AC30, AC31 | `TodayReviewView.spec.js`, `GradeButtons.spec.js`, `ConceptDetailView.spec.js`, `QuizView.spec.js`, `WrongNoteView.spec.js`, `DashboardView.spec.js`, `LearningCalendar.spec.js`, `ReviewPlanView.spec.js` | Vitest |
