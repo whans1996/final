@@ -7,8 +7,10 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainPrompts;
 import com.vibenote.analysis.explain.LlmJsonCall;
+import com.vibenote.team.OwnershipPaths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 소개 자료 프롬프트의 입력 조각 (I-2 AC2, 5.2절). 개요·개념 목록·줄 번호를 붙인 코드는 면접 입력({@link InterviewPrompts}, I-1a
@@ -21,6 +23,18 @@ public final class PitchPrompts {
     static final int WHY_MAX_CHARS = 200;
 
     private PitchPrompts() {}
+
+    /** "지원자의 담당 (팀 프로젝트)" 절 (WP-9 AC36). 담당이 유효하지 않으면 빈 문자열. */
+    public static String ownershipSection(Input input) {
+        if (input.base().ownedPaths().isEmpty()) {
+            return "";
+        }
+        return "## 지원자의 담당 (팀 프로젝트)\n\n"
+                + input.base().ownership()
+                + "\n\n(규칙) 이 프로젝트는 팀 프로젝트다. 파일 목록의 \"(내 담당)\"은 지원자가 만든 파일, \"(팀원)\"은 다른 팀원이 만든"
+                + " 파일이다. 소개 스크립트에서 담당 밖 기능은 '팀이 만든'으로 쓰고 '제가 만들었다'로 쓰지 않는다. 지원자가 맡은 부분은"
+                + " \"제가 맡은\"으로 분명히 나눈다.\n\n";
+    }
 
     /**
      * @param overview 개요 요약·기술 스택·레이어 역할·API (면접과 같음)
@@ -46,7 +60,22 @@ public final class PitchPrompts {
             List<AnalysisFile> files,
             List<LinkedConcept> concepts,
             InterviewProperties props) {
-        InterviewPrompts.Input base = InterviewPrompts.input(overview, files, concepts, props);
+        return input(overview, files, concepts, props, List.of());
+    }
+
+    /**
+     * @param ownedPaths 분석 주인의 팀 프로젝트 담당 폴더 (WP-9 AC36, T3). 면접과 같은 규칙으로 유효할 때만 파일 목록에 "(내
+     *     담당)"·"(팀원)"을 붙이고 {@link #ownershipSection} 절을 채운다
+     */
+    public static Input input(
+            AnalysisOverview overview,
+            List<AnalysisFile> files,
+            List<LinkedConcept> concepts,
+            InterviewProperties props,
+            List<String> ownedPaths) {
+        InterviewPrompts.Input base =
+                InterviewPrompts.input(overview, files, concepts, props, Set.of(), ownedPaths);
+        List<String> validOwned = base.ownedPaths();
         List<String> lines = new ArrayList<>();
         List<AnalysisFile> ordered = base.orderedFiles();
         for (int i = 0; i < ordered.size(); i++) {
@@ -61,6 +90,9 @@ public final class PitchPrompts {
                             .append(']');
             if (f.getRole() != null) {
                 line.append(' ').append(InterviewPrompts.oneLine(f.getRole()));
+            }
+            if (!validOwned.isEmpty()) {
+                line.append(OwnershipPaths.covers(validOwned, f.getPath()) ? " (내 담당)" : " (팀원)");
             }
             String why = InterviewPrompts.oneLine(f.getWhyThisWay()).strip();
             if (!why.isEmpty()) {

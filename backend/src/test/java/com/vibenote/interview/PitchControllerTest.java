@@ -6,8 +6,10 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -373,5 +375,103 @@ class PitchControllerTest extends PitchTestSupport {
                 .andExpect(status().isAccepted());
         mockMvc.perform(post(url(done)).header("Authorization", bearer(userId)))
                 .andExpect(status().isAccepted());
+    }
+
+    // ── WP-9 나중 I7: 소개 글 고치기 (AC32·AC33) ──
+
+    private org.springframework.test.web.servlet.ResultActions putScript(
+            long userId, long analysisId, String shortScript, String longScript) throws Exception {
+        return mockMvc.perform(
+                put(url(analysisId) + "/script")
+                        .header("Authorization", bearer(userId))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content(
+                                "{\"shortScript\":"
+                                        + (shortScript == null ? "null" : "\"" + shortScript + "\"")
+                                        + ",\"longScript\":"
+                                        + (longScript == null ? "null" : "\"" + longScript + "\"")
+                                        + "}"));
+    }
+
+    @Test
+    void WP9_AC32_고친_글을_저장하면_editedScript가_있고_AI_원본은_그대로고_지우면_null이다() throws Exception {
+        long userId = createUser("pc32");
+        long other = createUser("pc32o");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(analysisId, "DONE", 0, null, contentJson(fileIds(analysisId).get(0), null));
+
+        putScript(userId, analysisId, "내가 고친 30초", "내가 고친 2분")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.editedScript.shortScript").value("내가 고친 30초"))
+                .andExpect(jsonPath("$.editedScript.longScript").value("내가 고친 2분"))
+                .andExpect(jsonPath("$.editedScript.editedAt").isNotEmpty())
+                .andExpect(jsonPath("$.content.shortScript").value("30초 소개"))
+                .andExpect(jsonPath("$.editedBeforeRegeneration").value(false));
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.editedScript.shortScript").value("내가 고친 30초"))
+                .andExpect(jsonPath("$.content.longScript").value("2분 소개"));
+
+        // 길이·빈 값 400, 남의 분석 404
+        putScript(userId, analysisId, "가".repeat(601), "b")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.shortScript").isNotEmpty());
+        putScript(userId, analysisId, "a", "  ")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.longScript").isNotEmpty());
+        putScript(userId, analysisId, "a", "가".repeat(3001))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.longScript").isNotEmpty());
+        putScript(other, analysisId, "a", "b")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(delete(url(analysisId) + "/script").header("Authorization", bearer(other)))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(delete(url(analysisId) + "/script").header("Authorization", bearer(userId)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.editedScript").value(nullValue()))
+                .andExpect(jsonPath("$.content.shortScript").value("30초 소개"));
+        assertThat(pitchRow(analysisId).get("edited_short_script")).isNull();
+
+        // 소개 자료가 DONE이 아니면 409
+        long pending = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(pending, "PENDING", 0, null);
+        putScript(userId, pending, "a", "b")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PITCH_001"));
+        mockMvc.perform(delete(url(pending) + "/script").header("Authorization", bearer(userId)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void WP9_AC33_포트폴리오는_고친_글을_쓰고_다시_만들어도_고친_글이_남아_editedBeforeRegeneration이다() throws Exception {
+        long userId = createUser("pc33");
+        long analysisId = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(analysisId, "DONE", 0, null, contentJson(fileIds(analysisId).get(0), null));
+        putScript(userId, analysisId, "내가 고친 30초", "내가 고친 2분").andExpect(status().isOk());
+
+        String body =
+                mockMvc.perform(
+                                get(portfolioUrl(analysisId))
+                                        .header("Authorization", bearer(userId)))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body)
+                .contains("## 30초 소개\n\n내가 고친 30초")
+                .contains("## 2분 소개\n\n내가 고친 2분")
+                .doesNotContain("## 30초 소개\n\n30초 소개");
+
+        // 다시 만들어 DONE이 되면(generated_at이 고친 뒤) 고친 글은 남고 editedBeforeRegeneration
+        jdbc.update(
+                "UPDATE analysis_pitches SET edited_at = ?, generated_at = ? WHERE analysis_id = ?",
+                java.time.LocalDateTime.now(KST).minusHours(1).withNano(0),
+                java.time.LocalDateTime.now(KST).withNano(0),
+                analysisId);
+        mockMvc.perform(get(url(analysisId)).header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.editedScript.shortScript").value("내가 고친 30초"))
+                .andExpect(jsonPath("$.editedBeforeRegeneration").value(true));
     }
 }

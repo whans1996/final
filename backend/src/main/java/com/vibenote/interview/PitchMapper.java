@@ -43,4 +43,14 @@ public interface PitchMapper {
 
     /** 분석의 소개 자료 행을 지운다 (AC11). */
     int deleteByAnalysis(long analysisId);
+
+    /** 내가 고친 소개 글을 저장한다 (WP-9 AC32). DONE일 때만 바꾸고, 아니면 0행. AI 원본({@code content})은 그대로 둔다. */
+    int saveScript(
+            @Param("analysisId") long analysisId,
+            @Param("shortScript") String shortScript,
+            @Param("longScript") String longScript,
+            @Param("now") LocalDateTime now);
+
+    /** 고친 글을 지운다 (AC32). DONE일 때만, 아니면 0행. */
+    int clearScript(@Param("analysisId") long analysisId);
 }

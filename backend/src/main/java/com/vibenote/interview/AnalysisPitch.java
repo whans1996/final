@@ -16,6 +16,9 @@ public class AnalysisPitch {
     private LocalDateTime generatedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private String editedShortScript;
+    private String editedLongScript;
+    private LocalDateTime editedAt;
 
     public static AnalysisPitch pending(long analysisId, LocalDateTime now) {
         AnalysisPitch row = new AnalysisPitch();
@@ -96,5 +99,29 @@ public class AnalysisPitch {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getEditedShortScript() {
+        return editedShortScript;
+    }
+
+    public void setEditedShortScript(String editedShortScript) {
+        this.editedShortScript = editedShortScript;
+    }
+
+    public String getEditedLongScript() {
+        return editedLongScript;
+    }
+
+    public void setEditedLongScript(String editedLongScript) {
+        this.editedLongScript = editedLongScript;
+    }
+
+    public LocalDateTime getEditedAt() {
+        return editedAt;
+    }
+
+    public void setEditedAt(LocalDateTime editedAt) {
+        this.editedAt = editedAt;
     }
 }
