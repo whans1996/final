@@ -2513,6 +2513,24 @@
         },
         "type" : "object"
       },
+      "CoverLetterReviewResponse" : {
+        "description" : "면접 전 복습에 추가한 결과",
+        "properties" : {
+          "added" : {
+            "description" : "새로 복습에 넣은 카드 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "skipped" : {
+            "description" : "이미 복습 중이라 건너뛴 카드 수",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "CoverLetterSummaryResponse" : {
         "description" : "자소서 확인 기록 항목",
         "properties" : {
@@ -15812,6 +15830,65 @@
           }
         },
         "summary" : "자소서 원문 지우기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/cover-letters/{id}/review" : {
+      "post" : {
+        "description" : "DONE CHECK 검증에서 코드로 확인된(CONFIRMED·PARTIAL) 문장의 카드와 자소서에 없는 강점의 카드를 내일부터 복습 계획(사유 INTERVIEW)에 넣는다. 숨긴 카드는 빼고, 이미 복습 중(TODO)인 카드는 건너뛴다. 요청 본문은 없다.",
+        "operationId" : "addCoverLetterReview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoverLetterReviewResponse"
+                }
+              }
+            },
+            "description" : "추가함 (카드가 없으면 added·skipped 0)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 검증, 다른 회원의 검증 (COVER_LETTER_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "DONE인 자소서 확인(CHECK)이 아님 (COVER_LETTER_409)"
+          }
+        },
+        "summary" : "자소서 카드를 면접 전 복습에 추가",
         "tags" : [ "분석" ]
       }
     },

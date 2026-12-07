@@ -3,6 +3,7 @@ package com.vibenote.coverletter;
 import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
+import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisDetail;
@@ -11,20 +12,36 @@ import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.coverletter.CoverLetterResponse.ConceptRef;
+import com.vibenote.coverletter.CoverLetterResponse.JobMatch;
 import com.vibenote.coverletter.CoverLetterResponse.MaterialView;
 import com.vibenote.coverletter.CoverLetterResponse.SentenceView;
 import com.vibenote.coverletter.CoverLetterResponse.StarView;
 import com.vibenote.coverletter.CoverLetterResponse.StrengthView;
+import com.vibenote.interview.InterviewEvidence;
+import com.vibenote.job.AnalysisJobFocusService;
+import com.vibenote.job.dto.JobFocusConceptResponse;
+import com.vibenote.job.dto.JobFocusFileResponse;
+import com.vibenote.job.dto.JobFocusResponse;
+import com.vibenote.reviewplan.ReviewPlanReason;
+import com.vibenote.reviewplan.ReviewPlanService;
+import com.vibenote.reviewplan.ReviewPlanService.WrongResult;
 import com.vibenote.user.UserService;
 import com.vibenote.user.domain.User;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
@@ -42,6 +59,7 @@ public class CoverLetterService {
     public static final int TEXT_MAX = 3000;
     public static final int MAX_SENTENCES = 40;
     static final int LIST_LIMIT = 20;
+    static final int NOT_MENTIONED_LIMIT = 5;
 
     static final String INTERRUPTED_MESSAGE = "자소서 확인이 중단되었어요. 다시 보내 주세요.";
     static final String INVALID_RESPONSE_MESSAGE = "AI 응답 형식이 올바르지 않아 자소서를 확인하지 못했어요. 다시 보내 주세요.";
@@ -51,6 +69,8 @@ public class CoverLetterService {
     private final AnalysisConceptService conceptService;
     private final UserService userService;
     private final AiUsageService aiUsageService;
+    private final ReviewPlanService reviewPlanService;
+    private final AnalysisJobFocusService jobFocusService;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -60,6 +80,8 @@ public class CoverLetterService {
             AnalysisConceptService conceptService,
             UserService userService,
             AiUsageService aiUsageService,
+            ReviewPlanService reviewPlanService,
+            AnalysisJobFocusService jobFocusService,
             ApplicationEventPublisher events,
             Clock clock) {
         this.mapper = mapper;
@@ -67,6 +89,8 @@ public class CoverLetterService {
         this.conceptService = conceptService;
         this.userService = userService;
         this.aiUsageService = aiUsageService;
+        this.reviewPlanService = reviewPlanService;
+        this.jobFocusService = jobFocusService;
         this.events = events;
         this.clock = clock;
     }
@@ -195,6 +219,50 @@ public class CoverLetterService {
         }
     }
 
+    /**
+     * DONE CHECK 검증의 {@code CONFIRMED}·{@code PARTIAL} 문장 카드와 빠진 강점 카드를 내일(KST)부터 면접 복습(INTERVIEW)에
+     * 넣는다 (L5, AC28). 숨긴 카드는 빼고, 이미 TODO가 있는 카드는 건너뛴다. 면접 피드백의 자동 복습처럼 개념 id 순서로 먼저 잠근다 (교착 방지).
+     */
+    @Transactional
+    public CoverLetterReviewResponse addReview(long userId, long checkId) {
+        CoverLetterCheck c = owned(userId, checkId);
+        if (c.getMode() != CoverLetterMode.CHECK
+                || c.getStatus() != CoverLetterStatus.DONE
+                || c.getResult() == null) {
+            throw new BusinessException(ErrorCode.COVER_LETTER_409);
+        }
+        Set<Long> ids = new LinkedHashSet<>();
+        for (CoverLetterResult.Sentence s : c.getResult().sentences()) {
+            if (backed(s) && s.conceptIds() != null) {
+                s.conceptIds().stream().filter(Objects::nonNull).forEach(ids::add);
+            }
+        }
+        for (CoverLetterResult.Strength s : c.getResult().missingStrengths()) {
+            if (s.conceptIds() != null) {
+                s.conceptIds().stream().filter(Objects::nonNull).forEach(ids::add);
+            }
+        }
+        Map<Long, String> visible = visibleConcepts(c.getAnalysisId());
+        List<Long> plannable = ids.stream().filter(visible::containsKey).toList();
+        if (plannable.isEmpty()) {
+            return new CoverLetterReviewResponse(0, 0);
+        }
+        reviewPlanService.lockForQuiz(userId, plannable);
+        List<WrongResult> results =
+                reviewPlanService.addAutoPlans(
+                        userId,
+                        plannable,
+                        LocalDate.now(clock).plusDays(1),
+                        ReviewPlanReason.INTERVIEW);
+        int added = (int) results.stream().filter(WrongResult::added).count();
+        return new CoverLetterReviewResponse(added, results.size() - added);
+    }
+
+    /** 코드 근거가 있는 문장 (L5·L6에서 "자소서에 나온" 것으로 센다). */
+    private static boolean backed(CoverLetterResult.Sentence s) {
+        return s.label() == CoverLetterLabel.CONFIRMED || s.label() == CoverLetterLabel.PARTIAL;
+    }
+
     /** 분석 삭제·회원 탈퇴(분석을 모두 지움) 때 그 분석의 검증을 hard delete한다 (AC18). 삭제 트랜잭션 안에서 함께 처리된다. */
     @EventListener
     public void onAnalysisDeleted(AnalysisDeletedEvent event) {
@@ -267,12 +335,84 @@ public class CoverLetterService {
                 sentences,
                 result.questions(),
                 strengths,
-                null,
+                done && c.getMode() == CoverLetterMode.CHECK ? jobMatch(c, result) : null,
                 materials,
                 result.blanks(),
                 star,
                 c.getRequestedAt(),
                 c.getCompletedAt());
+    }
+
+    /**
+     * 희망 직무의 강조 파일({@link AnalysisJobFocusService#getFocus} 순서)을 자소서에 나온 것과 안 나온 것으로 나눈다 (L6,
+     * AC29). 나온 파일은 {@code CONFIRMED}·{@code PARTIAL} 문장의 근거 파일이거나 그 문장 카드가 쓰인 직무 파일이다. 안 나온 파일은 최대
+     * 5개, 그 파일의 직무 카드와 함께 준다. 희망 직무가 없으면(탈퇴 포함) {@code null}.
+     */
+    private JobMatch jobMatch(CoverLetterCheck c, CoverLetterResult result) {
+        JobFocusResponse focus =
+                jobFocusService.getFocus(
+                        new AnalysisViewer(c.getUserId(), null), c.getAnalysisId(), null);
+        if (focus.job() == null) {
+            return null;
+        }
+        Set<Long> focusFiles = new HashSet<>();
+        Map<String, Long> fileByPath = new HashMap<>();
+        for (JobFocusFileResponse f : focus.files()) {
+            focusFiles.add(f.fileId());
+            fileByPath.put(f.path(), f.fileId());
+        }
+        Map<Long, Set<Long>> filesByConcept = new HashMap<>();
+        Map<Long, List<ConceptRef>> conceptsByFile = new HashMap<>();
+        for (JobFocusConceptResponse fc : focus.concepts()) {
+            if (fc.fileId() == null) {
+                continue;
+            }
+            filesByConcept.computeIfAbsent(fc.conceptId(), k -> new HashSet<>()).add(fc.fileId());
+            List<ConceptRef> refs =
+                    conceptsByFile.computeIfAbsent(fc.fileId(), k -> new ArrayList<>());
+            if (refs.stream().noneMatch(r -> r.id() == fc.conceptId())) {
+                refs.add(new ConceptRef(fc.conceptId(), fc.name()));
+            }
+        }
+        Map<Long, Set<Integer>> sentencesByFile = new HashMap<>();
+        for (CoverLetterResult.Sentence s : result.sentences()) {
+            if (!backed(s)) {
+                continue;
+            }
+            Set<Long> files = new HashSet<>();
+            if (s.evidence() != null) {
+                for (InterviewEvidence e : s.evidence()) {
+                    Long fileId =
+                            focusFiles.contains(e.fileId()) ? e.fileId() : fileByPath.get(e.path());
+                    if (fileId != null) {
+                        files.add(fileId);
+                    }
+                }
+            }
+            if (s.conceptIds() != null) {
+                s.conceptIds().stream()
+                        .filter(Objects::nonNull)
+                        .forEach(id -> files.addAll(filesByConcept.getOrDefault(id, Set.of())));
+            }
+            files.forEach(
+                    f -> sentencesByFile.computeIfAbsent(f, k -> new TreeSet<>()).add(s.no()));
+        }
+        List<JobMatch.Mentioned> mentioned = new ArrayList<>();
+        List<JobMatch.NotMentioned> notMentioned = new ArrayList<>();
+        for (JobFocusFileResponse f : focus.files()) {
+            Set<Integer> nos = sentencesByFile.get(f.fileId());
+            if (nos != null) {
+                mentioned.add(new JobMatch.Mentioned(f.path(), List.copyOf(nos)));
+            } else if (notMentioned.size() < NOT_MENTIONED_LIMIT) {
+                notMentioned.add(
+                        new JobMatch.NotMentioned(
+                                f.path(), conceptsByFile.getOrDefault(f.fileId(), List.of())));
+            }
+        }
+        return new JobMatch(
+                new JobMatch.Job(focus.job().code().name(), focus.job().name()),
+                mentioned,
+                notMentioned);
     }
 
     private Map<Long, String> visibleConcepts(long analysisId) {

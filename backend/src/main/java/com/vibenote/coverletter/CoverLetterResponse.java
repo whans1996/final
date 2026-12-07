@@ -80,7 +80,7 @@ public record CoverLetterResponse(
         @Schema(description = "직무")
         public record Job(
                 @Schema(description = "코드", example = "APP_SW") String code,
-                @Schema(description = "이름", example = "응용SW엔지니어링") String name) {}
+                @Schema(description = "이름", example = "응용SW 개발자") String name) {}
 
         @Schema(description = "자소서에 나온 파일")
         public record Mentioned(

@@ -146,4 +146,28 @@ public class CoverLetterController {
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         service.deleteOriginal(user.id(), id);
     }
+
+    @Operation(
+            summary = "자소서 카드를 면접 전 복습에 추가",
+            description =
+                    "DONE CHECK 검증에서 코드로 확인된(CONFIRMED·PARTIAL) 문장의 카드와 자소서에 없는 강점의 카드를 내일부터 복습"
+                        + " 계획(사유 INTERVIEW)에 넣는다. 숨긴 카드는 빼고, 이미 복습 중(TODO)인 카드는 건너뛴다. 요청 본문은 없다.")
+    @ApiResponse(responseCode = "200", description = "추가함 (카드가 없으면 added·skipped 0)")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "없는 검증, 다른 회원의 검증 (COVER_LETTER_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "DONE인 자소서 확인(CHECK)이 아님 (COVER_LETTER_409)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/api/cover-letters/{id:\\d+}/review")
+    public CoverLetterReviewResponse addCoverLetterReview(
+            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        return service.addReview(user.id(), id);
+    }
 }

@@ -198,7 +198,7 @@
   ],
   "questions": [{ "sentenceNo": 2, "question": "BoardMapper.xml에서 검색 조건이 모두 비었을 때 WHERE 절은 어떻게 되나요?", "intent": "동적 SQL의 where 태그 동작" }],
   "missingStrengths": [{ "title": "댓글 삭제 권한 검사", "detail": "작성자만 지울 수 있게 서비스에서 확인합니다.", "evidence": [{ "path": "backend/comment/CommentService.java", "startLine": 50, "endLine": 58 }], "concepts": [] }],
-  "jobMatch": { "job": { "code": "APP_SW", "name": "응용SW엔지니어링" }, "mentioned": [{ "path": "backend/board/BoardMapper.xml", "sentenceNos": [2] }], "notMentioned": [{ "path": "backend/comment/CommentController.java", "concepts": [{ "id": 3, "name": "REST 컨트롤러" }] }] },
+  "jobMatch": { "job": { "code": "APP_SW", "name": "응용SW 개발자" }, "mentioned": [{ "path": "backend/board/BoardMapper.xml", "sentenceNos": [2] }], "notMentioned": [{ "path": "backend/comment/CommentController.java", "concepts": [{ "id": 3, "name": "REST 컨트롤러" }] }] },
   "materials": [], "blanks": [], "star": [],
   "requestedAt": "2026-12-08T10:12:00", "completedAt": "2026-12-08T10:12:40"
 }

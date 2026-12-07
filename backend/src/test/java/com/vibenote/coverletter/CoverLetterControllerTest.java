@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -460,5 +461,197 @@ class CoverLetterControllerTest extends CoverLetterTestSupport {
                 .andExpect(jsonPath("$.star[0].situation").isNotEmpty())
                 .andExpect(jsonPath("$.star[0].action").value(nullValue()))
                 .andExpect(jsonPath("$.star[0].result").value(nullValue()));
+    }
+
+    // ── 나중 L5·L6 (AC28·AC29) ──
+
+    private long insertConcept(String name) {
+        jdbc.update(
+                "INSERT INTO concepts (name, category, difficulty, summary, status, source)"
+                        + " VALUES (?, 'backend', 'JUNIOR', '요약', 'PUBLISHED', 'SEED')",
+                name);
+        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+    }
+
+    private void linkAnalysis(long analysisId, long conceptId, Long fileId) {
+        jdbc.update(
+                "INSERT INTO analysis_concepts (analysis_id, concept_id, file_id, line_hint)"
+                        + " VALUES (?, ?, ?, 'L1-L3')",
+                analysisId,
+                conceptId,
+                fileId);
+    }
+
+    private static String sentenceJson(int no, String label, String evidence, long... conceptIds) {
+        StringBuilder ids = new StringBuilder();
+        for (long id : conceptIds) {
+            ids.append(ids.isEmpty() ? "" : ",").append(id);
+        }
+        return "{\"no\":%d,\"claim\":\"c%d\",\"label\":\"%s\",\"evidence\":[%s],\"conceptIds\":[%s],\"warning\":null}"
+                .formatted(no, no, label, evidence, ids);
+    }
+
+    private static String evidenceJson(long fileId, String path) {
+        return "{\"fileId\":%d,\"path\":\"%s\",\"startLine\":1,\"endLine\":3}"
+                .formatted(fileId, path);
+    }
+
+    private static String resultJson(String sentences, String strengths) {
+        return "{\"sentences\":["
+                + sentences
+                + "],\"questions\":[],\"missingStrengths\":["
+                + strengths
+                + "]}";
+    }
+
+    private ResultActions review(long userId, long checkId) throws Exception {
+        return mockMvc.perform(
+                post("/api/cover-letters/" + checkId + "/review")
+                        .header("Authorization", bearer(userId)));
+    }
+
+    @Test
+    @Transactional
+    void AC28_확인된_문장과_빠진_강점의_카드를_내일부터_복습에_넣고_이미_있는_카드는_건너뛴다() throws Exception {
+        long userId = createUser("ac28");
+        long other = createUser("ac28o");
+        long analysisId = analysis(userId, "DONE");
+        long k1 = insertConcept("WP9-ac28-k1");
+        long k2 = insertConcept("WP9-ac28-k2");
+        long k3 = insertConcept("WP9-ac28-k3");
+        long k4 = insertConcept("WP9-ac28-k4");
+        for (long k : new long[] {k1, k2, k3, k4}) {
+            linkAnalysis(analysisId, k, null);
+        }
+        jdbc.update(
+                "INSERT INTO review_plans (user_id, concept_id, plan_date, status, reason)"
+                        + " VALUES (?, ?, ?, 'TODO', 'MANUAL')",
+                userId,
+                k2,
+                LocalDate.now(KST).plusDays(5));
+        String result =
+                resultJson(
+                        sentenceJson(1, "CONFIRMED", "", k1)
+                                + ","
+                                + sentenceJson(2, "PARTIAL", "", k2)
+                                + ","
+                                + sentenceJson(3, "NOT_FOUND", "", k4),
+                        "{\"title\":\"t\",\"detail\":\"d\",\"evidence\":[],\"conceptIds\":["
+                                + k3
+                                + "]}");
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        long id = insertCheck(userId, analysisId, "DONE", null, false, null, result, now);
+
+        review(userId, id)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(2))
+                .andExpect(jsonPath("$.skipped").value(1));
+        LocalDate tomorrow = LocalDate.now(KST).plusDays(1);
+        for (long k : new long[] {k1, k3}) {
+            Map<String, Object> plan =
+                    jdbc.queryForMap(
+                            "SELECT plan_date, status, reason FROM review_plans WHERE user_id = ?"
+                                    + " AND concept_id = ?",
+                            userId,
+                            k);
+            assertThat(plan.get("plan_date").toString()).isEqualTo(tomorrow.toString());
+            assertThat(plan.get("status")).isEqualTo("TODO");
+            assertThat(plan.get("reason")).isEqualTo("INTERVIEW");
+        }
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND concept_id"
+                                        + " IN (?, ?)",
+                                Integer.class,
+                                userId,
+                                k2,
+                                k4))
+                .isEqualTo(1);
+
+        // 남의 것 404, DONE CHECK가 아니면 409, 카드가 없으면 0·0
+        review(other, id)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COVER_LETTER_404"));
+        long pending = insertCheck(userId, analysisId, "PENDING", null, false, null, null, now);
+        review(userId, pending)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COVER_LETTER_409"));
+        long material = insertCheck(userId, analysisId, "DONE", null, false, null, result, now);
+        jdbc.update("UPDATE cover_letter_checks SET mode = 'MATERIAL' WHERE id = ?", material);
+        review(userId, material).andExpect(status().isConflict());
+        long empty =
+                insertCheck(
+                        userId,
+                        analysisId,
+                        "DONE",
+                        null,
+                        false,
+                        null,
+                        resultJson(sentenceJson(1, "NOT_CODE", ""), ""),
+                        now);
+        review(userId, empty)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.added").value(0))
+                .andExpect(jsonPath("$.skipped").value(0));
+    }
+
+    @Test
+    @Transactional
+    void AC29_희망_직무가_있으면_직무_파일을_자소서에_나온_것과_안_나온_것으로_나눈다() throws Exception {
+        long userId = createUser("ac29");
+        jdbc.update("UPDATE users SET desired_job = 'APP_SW' WHERE id = ?", userId);
+        long analysisId = analysis(userId, "DONE");
+        long f1 = insertFile(analysisId, "a/F1.java", "service", 70, "class F1 {}");
+        long f2 = insertFile(analysisId, "b/F2.java", "service", 70, "class F2 {}");
+        long f3 = insertFile(analysisId, "c/F3.java", "service", 70, "class F3 {}");
+        long c1 = insertConcept("WP9-ac29-c1");
+        long c2 = insertConcept("WP9-ac29-c2");
+        long c3 = insertConcept("WP9-ac29-c3");
+        String[] codes = {"2001020211_23v6", "2001020205_23v6", "2001020225_23v6"};
+        long[] concepts = {c1, c2, c3};
+        long[] files = {f1, f2, f3};
+        for (int i = 0; i < 3; i++) {
+            jdbc.update(
+                    "INSERT INTO concept_ncs_units (concept_id, ncs_code) VALUES (?, ?)",
+                    concepts[i],
+                    codes[i]);
+            linkAnalysis(analysisId, concepts[i], files[i]);
+        }
+        // 1번 문장 근거 f1, 2번 문장 개념 c3(f3), NOT_FOUND 3번 문장 근거 f2는 세지 않는다
+        String result =
+                resultJson(
+                        sentenceJson(1, "CONFIRMED", evidenceJson(f1, "a/F1.java"))
+                                + ","
+                                + sentenceJson(2, "PARTIAL", "", c3)
+                                + ","
+                                + sentenceJson(3, "NOT_FOUND", evidenceJson(f2, "b/F2.java")),
+                        "");
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        long id = insertCheck(userId, analysisId, "DONE", null, false, null, result, now);
+
+        mockMvc.perform(get("/api/cover-letters/" + id).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobMatch.job.code").value("APP_SW"))
+                .andExpect(jsonPath("$.jobMatch.job.name").isNotEmpty())
+                .andExpect(jsonPath("$.jobMatch.mentioned.length()").value(2))
+                .andExpect(jsonPath("$.jobMatch.mentioned[0].path").value("a/F1.java"))
+                .andExpect(jsonPath("$.jobMatch.mentioned[0].sentenceNos[0]").value(1))
+                .andExpect(jsonPath("$.jobMatch.mentioned[0].sentenceNos.length()").value(1))
+                .andExpect(jsonPath("$.jobMatch.mentioned[1].path").value("c/F3.java"))
+                .andExpect(jsonPath("$.jobMatch.mentioned[1].sentenceNos[0]").value(2))
+                .andExpect(jsonPath("$.jobMatch.notMentioned.length()").value(1))
+                .andExpect(jsonPath("$.jobMatch.notMentioned[0].path").value("b/F2.java"))
+                .andExpect(jsonPath("$.jobMatch.notMentioned[0].concepts[0].id").value(c2))
+                .andExpect(
+                        jsonPath("$.jobMatch.notMentioned[0].concepts[0].name")
+                                .value("WP9-ac29-c2"));
+
+        // 희망 직무가 없으면 null (같은 트랜잭션에서 desired_job을 지우면 MyBatis 세션 캐시가 옛 회원 행을 주므로 다른 회원으로 본다)
+        long noJob = createUser("ac29n");
+        long otherAnalysis = analysis(noJob, "DONE");
+        long otherId = insertCheck(noJob, otherAnalysis, "DONE", null, false, null, result, now);
+        mockMvc.perform(get("/api/cover-letters/" + otherId).header("Authorization", bearer(noJob)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobMatch").value(nullValue()));
     }
 }
