@@ -1,7 +1,7 @@
 package com.vibenote.coverletter;
 
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Map;
 
 /** 확인 기록 목록 항목 (AC9). 원문·주장 요약은 없다. */
@@ -16,5 +16,5 @@ public record CoverLetterSummaryResponse(
                         example = "{\"CONFIRMED\":1,\"PARTIAL\":1,\"NOT_FOUND\":0,\"NOT_CODE\":1}")
                 Map<CoverLetterLabel, Integer> labelCounts,
         @Schema(description = "원문을 저장했는지", example = "false") boolean originalSaved,
-        @Schema(description = "요청 시각 (Asia/Seoul)", example = "2026-12-08T10:12:00")
-                LocalDateTime requestedAt) {}
+        @Schema(description = "요청 시각 (Asia/Seoul)", example = "2026-12-08T10:12:00+09:00")
+                OffsetDateTime requestedAt) {}

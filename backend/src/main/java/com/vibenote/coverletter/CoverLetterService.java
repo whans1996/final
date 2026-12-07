@@ -9,6 +9,7 @@ import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
+import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.coverletter.CoverLetterResponse.ConceptRef;
@@ -30,6 +31,7 @@ import com.vibenote.user.domain.User;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -196,7 +198,7 @@ public class CoverLetterService {
                 c.getSentenceCount(),
                 counts,
                 c.isSaveOriginal(),
-                c.getRequestedAt());
+                offset(c.getRequestedAt()));
     }
 
     @Transactional(readOnly = true)
@@ -340,8 +342,8 @@ public class CoverLetterService {
                 materials,
                 result.blanks(),
                 star,
-                c.getRequestedAt(),
-                c.getCompletedAt());
+                offset(c.getRequestedAt()),
+                offset(c.getCompletedAt()));
     }
 
     /**
@@ -450,5 +452,10 @@ public class CoverLetterService {
 
     private LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    /** 서울 기준으로 저장한 시각에 +09:00을 붙인다 (conventions 1절, 면접 응답과 같은 방식. Codex 리뷰) */
+    private static OffsetDateTime offset(LocalDateTime time) {
+        return time == null ? null : time.atZone(ClockConfig.ZONE).toOffsetDateTime();
     }
 }

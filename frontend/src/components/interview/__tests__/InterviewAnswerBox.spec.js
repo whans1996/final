@@ -534,6 +534,27 @@ describe('InterviewAnswerBox 버전·힌트·꼬리 질문·타이머 (WP-9 AC39
     expect(wrapper.find('[data-compare-same]').exists()).toBe(true)
   })
 
+  it('AC39 피드백이 끝나지 않은 버전과 비교하면 포인트 변화 대신 기다림·실패를 알린다 (Codex 리뷰)', async () => {
+    const wrapper = await mountBox(
+      question({
+        keyPoints: ['하나', '둘', '셋'],
+        answers: [
+          pendingAnswer({ id: 903, version: 2, answer: '두 번째 답입니다.' }),
+          answer({
+            id: 901,
+            version: 1,
+            answer: '첫 번째 답입니다.',
+            feedback: feedback({ grade: 'WEAK', coveredPoints: [1, 3], missedPoints: [2] }),
+          }),
+        ],
+      }),
+    )
+    await wrapper.find('[data-action="toggle-compare"]').trigger('click')
+    const change = wrapper.find('[data-section="compare"] [data-compare-change]').text()
+    expect(change).toBe('버전 2 피드백을 기다리는 중이라 포인트 변화를 아직 볼 수 없어요')
+    expect(change).not.toContain('놓침')
+  })
+
   it('AC42 타이머는 기본 끔이고, 고르면 localStorage에 남고 쓰기 시작하면 줄며 0이면 알리되 보내기를 막지 않고 걸린 초를 보낸다', async () => {
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],

@@ -45,6 +45,13 @@ const compared = computed(() => {
 const changeLabel = computed(() => {
   if (compared.value.length < 2) return ''
   const [before, after] = compared.value
+  // 두 버전 모두 피드백이 끝났을 때만 센다. 없는 피드백을 빈 포인트로 보면 전부 놓침·새로 짚음이 된다 (Codex 리뷰)
+  const notDone = compared.value.find((a) => a.status !== 'DONE' || !a.feedback)
+  if (notDone) {
+    return notDone.status === 'FAILED'
+      ? `${versionLabel(notDone)} 피드백을 받지 못해 포인트 변화를 볼 수 없어요`
+      : `${versionLabel(notDone)} 피드백을 기다리는 중이라 포인트 변화를 아직 볼 수 없어요`
+  }
   const { gained, lost } = pointChange(before.feedback, after.feedback)
   const parts = []
   if (gained.length) parts.push(`새로 짚음 ${gained.join(', ')}번`)

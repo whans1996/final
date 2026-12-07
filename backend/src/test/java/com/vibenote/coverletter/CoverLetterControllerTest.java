@@ -381,7 +381,9 @@ class CoverLetterControllerTest extends CoverLetterTestSupport {
                 .andExpect(jsonPath("$[1].labelCounts.NOT_FOUND").value(0))
                 .andExpect(jsonPath("$[1].labelCounts.NOT_CODE").value(2))
                 .andExpect(jsonPath("$[1].originalSaved").value(true))
-                .andExpect(jsonPath("$[1].requestedAt").isNotEmpty())
+                .andExpect(
+                        jsonPath("$[1].requestedAt")
+                                .value(org.hamcrest.Matchers.endsWith("+09:00")))
                 .andExpect(jsonPath("$[1].originalText").doesNotExist())
                 .andExpect(jsonPath("$[1].claim").doesNotExist());
     }

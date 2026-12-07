@@ -174,7 +174,7 @@
 - 응답 `200` (최근 요청 순, 최대 20개)
 
 ```json
-[{ "id": 31, "mode": "CHECK", "status": "DONE", "sentenceCount": 3, "labelCounts": { "CONFIRMED": 1, "PARTIAL": 1, "NOT_FOUND": 0, "NOT_CODE": 1 }, "originalSaved": false, "requestedAt": "2026-12-08T10:12:00" }]
+[{ "id": 31, "mode": "CHECK", "status": "DONE", "sentenceCount": 3, "labelCounts": { "CONFIRMED": 1, "PARTIAL": 1, "NOT_FOUND": 0, "NOT_CODE": 1 }, "originalSaved": false, "requestedAt": "2026-12-08T10:12:00+09:00" }]
 ```
 
 ### `GET /api/cover-letters/{id}` (AC2~AC4·AC11~AC15·AC29·AC30)
@@ -200,7 +200,7 @@
   "missingStrengths": [{ "title": "댓글 삭제 권한 검사", "detail": "작성자만 지울 수 있게 서비스에서 확인합니다.", "evidence": [{ "fileId": 11, "path": "backend/comment/CommentService.java", "startLine": 50, "endLine": 58 }], "concepts": [] }],
   "jobMatch": { "job": { "code": "APP_SW", "name": "응용SW 개발자" }, "mentioned": [{ "path": "backend/board/BoardMapper.xml", "sentenceNos": [2] }], "notMentioned": [{ "path": "backend/comment/CommentController.java", "concepts": [{ "id": 3, "name": "REST 컨트롤러" }] }] },
   "materials": [], "blanks": [], "star": [],
-  "requestedAt": "2026-12-08T10:12:00", "completedAt": "2026-12-08T10:12:40"
+  "requestedAt": "2026-12-08T10:12:00+09:00", "completedAt": "2026-12-08T10:12:40+09:00"
 }
 ```
 

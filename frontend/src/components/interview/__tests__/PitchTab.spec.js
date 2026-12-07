@@ -248,6 +248,51 @@ describe('PitchTab 소개 글 고치기 (WP-9 AC40)', () => {
     expect(card(wrapper, 'long').find('[data-badge="edited"]').exists()).toBe(false)
   })
 
+  it('AC40 한 카드를 저장하는 동안 다른 카드 저장을 막고, 다음 저장은 앞 저장 결과를 함께 보낸다 (Codex 리뷰)', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    let resolveFirst
+    const shortSaved = donePitch({
+      editedScript: {
+        shortScript: '고친 30초',
+        longScript: donePitch().content.longScript,
+        editedAt: '2026-12-08T10:00:00+09:00',
+      },
+    })
+    pitchesApi.saveScript
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce(
+        donePitch({
+          editedScript: {
+            shortScript: '고친 30초',
+            longScript: '고친 2분',
+            editedAt: '2026-12-08T10:01:00+09:00',
+          },
+        }),
+      )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'long').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('고친 30초')
+    await card(wrapper, 'long').find('textarea').setValue('고친 2분')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+
+    expect(card(wrapper, 'long').find('[data-action="save"]').attributes('disabled')).toBeDefined()
+    await card(wrapper, 'long').find('[data-action="save"]').trigger('click')
+    expect(pitchesApi.saveScript).toHaveBeenCalledTimes(1)
+
+    resolveFirst(shortSaved)
+    await flushPromises()
+    expect(card(wrapper, 'long').find('textarea').element.value).toBe('고친 2분')
+    await card(wrapper, 'long').find('[data-action="save"]').trigger('click')
+    await flushPromises()
+
+    expect(pitchesApi.saveScript).toHaveBeenLastCalledWith(42, {
+      shortScript: '고친 30초',
+      longScript: '고친 2분',
+    })
+  })
+
   it('AC40 이미 고친 글을 그대로 다시 저장해도 성공하면 편집을 닫는다', async () => {
     const edited = {
       shortScript: '내가 고친 30초',

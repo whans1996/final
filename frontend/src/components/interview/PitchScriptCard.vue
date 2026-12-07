@@ -23,6 +23,8 @@ const props = defineProps({
   max: { type: Number, default: 0 },
   saving: { type: Boolean, default: false },
   saveError: { type: String, default: '' },
+  /** 다른 카드를 저장하는 중이면 참. 저장은 두 글을 함께 보내므로 앞 저장이 끝난 뒤에만 받는다 (Codex 리뷰) */
+  locked: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['save', 'reset'])
@@ -63,7 +65,7 @@ function startEdit() {
 }
 
 function save() {
-  if (!draftValid.value) return
+  if (!draftValid.value || props.locked) return
   emit('save', draft.value.trim())
 }
 
@@ -121,7 +123,7 @@ function confirmReset() {
       <div class="flex items-center gap-3">
         <BaseButton
           size="sm"
-          :disabled="!draftValid"
+          :disabled="!draftValid || locked"
           :loading="saving"
           data-action="save"
           @click="save"

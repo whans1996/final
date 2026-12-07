@@ -2,7 +2,7 @@ package com.vibenote.coverletter;
 
 import com.vibenote.interview.InterviewEvidence;
 import io.swagger.v3.oas.annotations.media.Schema;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
@@ -28,9 +28,10 @@ public record CoverLetterResponse(
         @Schema(description = "쓸 거리 (L7 MATERIAL만)") List<MaterialView> materials,
         @Schema(description = "소재별 빈칸 질문 (L7)") List<CoverLetterResult.Blank> blanks,
         @Schema(description = "STAR 뼈대 (L7). action·result는 늘 null") List<StarView> star,
-        @Schema(description = "요청 시각", example = "2026-12-08T10:12:00") LocalDateTime requestedAt,
-        @Schema(nullable = true, description = "끝난 시각", example = "2026-12-08T10:12:40")
-                LocalDateTime completedAt) {
+        @Schema(description = "요청 시각", example = "2026-12-08T10:12:00+09:00")
+                OffsetDateTime requestedAt,
+        @Schema(nullable = true, description = "끝난 시각", example = "2026-12-08T10:12:40+09:00")
+                OffsetDateTime completedAt) {
 
     @Schema(description = "관련 개념 카드 (지금 숨김이 아닌 카드만)")
     public record ConceptRef(

@@ -62,6 +62,8 @@ const saveErrors = ref({ short: '', long: '' })
 const resetError = ref('')
 
 async function saveEdited(kind, text) {
+  // 30초·2분을 한 쌍으로 덮어쓰므로 저장은 하나씩만 한다. 다음 저장은 앞 저장 결과(shortText·longText)를 함께 보낸다
+  if (savingKind.value) return
   savingKind.value = kind
   saveErrors.value = { short: '', long: '' }
   try {
@@ -261,6 +263,7 @@ onMounted(() => {
             :edited="shortEdited"
             :max="SHORT_MAX"
             :saving="savingKind === 'short'"
+            :locked="savingKind === 'long'"
             :save-error="saveErrors.short"
             data-script-card="short"
             @save="saveEdited('short', $event)"
@@ -273,6 +276,7 @@ onMounted(() => {
             :edited="longEdited"
             :max="LONG_MAX"
             :saving="savingKind === 'long'"
+            :locked="savingKind === 'short'"
             :save-error="saveErrors.long"
             data-script-card="long"
             @save="saveEdited('long', $event)"

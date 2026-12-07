@@ -4984,7 +4984,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 선택 | 분석 ID | `12` |
 | `blanks` | [Blank](#blank)[] | 선택 | 소재별 빈칸 질문 (L7) | - |
-| `completedAt` | string(date-time) · null 가능 | 선택 | 끝난 시각 | `2026-12-08T10:12:40` |
+| `completedAt` | string(date-time) · null 가능 | 선택 | 끝난 시각 | `2026-12-08T10:12:40+09:00` |
 | `errorMessage` | string · null 가능 | 선택 | FAILED일 때 화면에 보일 문구 | `null` |
 | `id` | integer(int64) | 선택 | 검증 ID | `31` |
 | `jobMatch` | (복합 스키마) | 선택 | 희망 직무와 맞춰 보기 (L6). 희망 직무가 없거나 MATERIAL이면 null | - |
@@ -4995,7 +4995,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `originalText` | string · null 가능 | 선택 | 저장한 원문 (저장 안 했거나 지웠으면 null) | - |
 | `ownedPaths` | string[] | 선택 | 판정에 쓴 담당 폴더 (개인 프로젝트·담당이 유효하지 않으면 빈 배열) | - |
 | `questions` | [Question](#question)[] | 선택 | 예상 면접 질문 3~5개 (L2) | - |
-| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-08T10:12:00` |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-08T10:12:00+09:00` |
 | `sentences` | [SentenceView](#sentenceview)[] | 선택 | 문장별 판정 (CHECK DONE만, 그 밖에는 빈 배열) | - |
 | `star` | [StarView](#starview)[] | 선택 | STAR 뼈대 (L7). action·result는 늘 null | - |
 | `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
@@ -5019,7 +5019,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `labelCounts` | map<string, integer(int32)> | 선택 | 라벨별 문장 수 (CONFIRMED·PARTIAL·NOT_FOUND·NOT_CODE 키가 늘 있다) | `{"CONFIRMED":1,"NOT_CODE":1,"NOT_FOUND":0,"PARTIAL":1}` |
 | `mode` | string: CHECK · MATERIAL | 선택 | 종류 | `CHECK` |
 | `originalSaved` | boolean | 선택 | 원문을 저장했는지 | `false` |
-| `requestedAt` | string(date-time) | 선택 | 요청 시각 (Asia/Seoul) | `2026-12-08T10:12:00` |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 (Asia/Seoul) | `2026-12-08T10:12:00+09:00` |
 | `sentenceCount` | integer(int32) | 선택 | 나눈 문장 수 (MATERIAL은 0) | `3` |
 | `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
 

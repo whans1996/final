@@ -2418,7 +2418,7 @@
           },
           "completedAt" : {
             "description" : "끝난 시각",
-            "example" : "2026-12-08T10:12:40",
+            "example" : "2026-12-08T10:12:40+09:00",
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
@@ -2486,7 +2486,7 @@
           },
           "requestedAt" : {
             "description" : "요청 시각",
-            "example" : "2026-12-08T10:12:00",
+            "example" : "2026-12-08T10:12:00+09:00",
             "format" : "date-time",
             "type" : "string"
           },
@@ -2567,7 +2567,7 @@
           },
           "requestedAt" : {
             "description" : "요청 시각 (Asia/Seoul)",
-            "example" : "2026-12-08T10:12:00",
+            "example" : "2026-12-08T10:12:00+09:00",
             "format" : "date-time",
             "type" : "string"
           },
