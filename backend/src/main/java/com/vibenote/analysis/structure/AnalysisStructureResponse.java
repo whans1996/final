@@ -1,5 +1,6 @@
 package com.vibenote.analysis.structure;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -25,4 +26,11 @@ public record AnalysisStructureResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "확인하지 못한 연결이 상한을 넘어 잘렸는가",
                         example = "false")
-                boolean unresolvedTruncated) {}
+                boolean unresolvedTruncated,
+        @JsonIgnore @Schema(hidden = true) List<HttpCallSite> httpCalls) {
+
+    /** 구조 응답 JSON(F-21a 3절)은 그대로 두고, 받는 API가 하나로 정해진 FE 호출을 실행 흐름 웹 바깥 층에 넘긴다 (W-1 5.1절). */
+    public AnalysisStructureResponse {
+        httpCalls = httpCalls == null ? List.of() : List.copyOf(httpCalls);
+    }
+}

@@ -131,7 +131,12 @@ public final class StructureAnalyzer {
                 edges.subList(0, Math.min(edges.size(), maxEdges)),
                 unresolved.subList(0, Math.min(unresolved.size(), maxUnresolved)),
                 edges.size() > maxEdges || budget.exhausted(),
-                unresolved.size() > maxUnresolved);
+                unresolved.size() > maxUnresolved,
+                links.httpCalls().stream()
+                        .sorted(
+                                Comparator.comparingLong(HttpCallSite::fromFileId)
+                                        .thenComparingInt(HttpCallSite::line))
+                        .toList());
     }
 
     private static StructureNode node(AnalysisFile file) {
