@@ -746,6 +746,55 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
     expect(second.wrapper.find('[data-field="learning-status"]').exists()).toBe(false)
   })
 
+  it('WP-7b AC8 학습함이면 제목 옆에 학습한 날을 보이고 null이면 없다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({
+        learningStatus: 'LEARNED',
+        myLearning: {
+          learnedAt: '2026-12-03T21:15:00+09:00',
+          nextPlanId: null,
+          nextPlanDate: null,
+        },
+      }),
+    )
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('header [data-field="learned-at"]').text()).toBe('12월 3일 학습함')
+
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ myLearning: { learnedAt: null, nextPlanId: null, nextPlanDate: null } }),
+    )
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-field="learned-at"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC12 학습하지 않은 선수 개념이 있으면 요약 아래 "먼저 보면 좋은 카드"가 보인다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: false }] }),
+    )
+    const { wrapper } = await mountDetail()
+    const line = wrapper.find('header [data-role="prerequisites"]')
+    expect(line.text()).toContain('먼저 보면 좋은 카드')
+    expect(line.find('a').attributes('href')).toBe('/concepts/12')
+
+    conceptsApi.fetchConcept.mockResolvedValue(
+      detail({ prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: true }] }),
+    )
+    const second = await mountDetail()
+    expect(second.wrapper.find('[data-role="prerequisites"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC13 회원에게만 내 문항 절이 있다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(detail())
+    conceptsApi.fetchMyQuestions.mockResolvedValue({ items: [] })
+    const guest = await mountDetail()
+    expect(guest.wrapper.find('[data-section="my-questions"]').exists()).toBe(false)
+
+    const member = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
+    await flushPromises()
+    expect(member.wrapper.find('[data-section="my-questions"]').exists()).toBe(true)
+    expect(conceptsApi.fetchMyQuestions).toHaveBeenCalledWith(57)
+  })
+
   it('WP-13a AC14 확인 문항 절이 본문 뒤에 있다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(detail())
     const { wrapper } = await mountDetail()

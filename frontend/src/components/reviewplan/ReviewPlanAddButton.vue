@@ -1,22 +1,28 @@
 <script setup>
-// SC-10 카드 상세의 "복습에 추가" (F-15 AC11). 내일 날짜로 직접 추가(MANUAL)하고 결과를 버튼 옆에 보여 준다. 비로그인은 숨긴다.
+// SC-10 카드 상세의 "복습에 추가" (F-15 AC11). 내일 날짜로 직접 추가(MANUAL)하고 결과를 버튼 옆에 보여 준다.
+// 비로그인이면 같은 버튼이 로그인 화면(돌아올 주소 = 이 카드)으로 가고 "로그인하면 복습 날짜를 잡아 드려요"를 보인다 (WP-7 AC30, U18).
 // 그 카드에 오늘·밀린 TODO가 있으면 그 자리에 "오늘 복습할 카드예요" + 4버튼 평가와 "오늘 복습 이어서"를 보인다 (WP-7 AC11, U2).
 // 평가하면 "12월 21일에 다시 볼게요"로 바뀐다. 오늘 복습 목록을 못 읽으면 지금처럼 "복습에 추가"만 보인다.
-import { ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
-import { addReviewPlan, fetchTodayReview, gradeReviewPlan } from '@/api/reviewPlans'
+// 오늘 복습이 아닌 TODO가 있으면(카드 상세 myLearning) "12월 10일 복습 예정 · 날짜 바꾸기"를 보이고 그 자리에서 날짜를 바꾼다 (WP-7 AC7).
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
+import { addReviewPlan, changePlanDate, fetchTodayReview, gradeReviewPlan } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAuthStore } from '@/stores/auth'
 import { planDateLabel } from '@/utils/quizFormat'
+import { addDays, todayInSeoul } from '@/utils/seoulDate'
 
 const props = defineProps({
   conceptId: { type: Number, required: true },
+  /** 카드 상세 myLearning ({ learnedAt, nextPlanId, nextPlanDate }, WP-7 AC8). 없으면 null */
+  myLearning: { type: Object, default: null },
 })
 
 const auth = useAuthStore()
+const route = useRoute()
 const adding = ref(false)
 const addedDate = ref('')
 const error = ref('')
@@ -27,6 +33,14 @@ const nextDate = ref('')
 const latest = useLatestRequest()
 /** 평가·추가 요청. 다른 카드로 넘어가면 늦은 응답을 버린다 (PR 리뷰) */
 const action = useLatestRequest()
+/** 오늘 복습이 아닌 이 카드의 TODO ({ id, date }, WP-7 AC7). 없으면 null */
+const planned = ref(null)
+const editing = ref(false)
+const newDate = ref('')
+const savingDate = ref(false)
+const movedDate = ref('')
+const today = todayInSeoul()
+const maxDate = computed(() => addDays(today, 365))
 
 async function loadDue() {
   action.invalidate()
@@ -36,6 +50,13 @@ async function loadDue() {
   error.value = ''
   due.value = null
   nextDate.value = ''
+  editing.value = false
+  savingDate.value = false
+  movedDate.value = ''
+  const learning = props.myLearning
+  planned.value = learning?.nextPlanId
+    ? { id: learning.nextPlanId, date: learning.nextPlanDate }
+    : null
   if (!auth.isLoggedIn) return
   const req = latest.begin()
   try {
@@ -64,6 +85,38 @@ async function add() {
   }
 }
 
+function startEdit() {
+  newDate.value = planned.value.date
+  movedDate.value = ''
+  error.value = ''
+  editing.value = true
+}
+
+async function saveDate() {
+  const req = action.begin()
+  savingDate.value = true
+  error.value = ''
+  try {
+    const plan = await changePlanDate(planned.value.id, newDate.value)
+    if (!req.isCurrent()) return
+    planned.value = { id: plan.id, date: plan.planDate }
+    movedDate.value = plan.planDate
+    editing.value = false
+    // 오늘로 옮겼으면 오늘 복습 항목(평가 미리보기 포함)을 다시 읽어 평가 버튼으로 바꾼다 (Codex 리뷰)
+    if (plan.planDate <= today) {
+      // 날짜는 이미 바뀌었으니 다시 읽기가 실패하면 "복습 예정"으로 둔다
+      const fresh = await fetchTodayReview().catch(() => null)
+      if (!req.isCurrent() || !fresh) return
+      due.value = fresh.items.find((item) => item.concept.id === props.conceptId) ?? null
+      if (due.value) movedDate.value = ''
+    }
+  } catch (e) {
+    if (req.isCurrent()) error.value = errorMessage(e)
+  } finally {
+    if (req.isCurrent()) savingDate.value = false
+  }
+}
+
 async function grade(value) {
   const req = action.begin()
   grading.value = true
@@ -82,11 +135,26 @@ async function grade(value) {
 </script>
 
 <template>
-  <div v-if="auth.isLoggedIn" class="mt-3 flex flex-col gap-2">
+  <div v-if="!auth.isLoggedIn" class="mt-3 flex flex-col items-start gap-2">
+    <BaseButton
+      variant="secondary"
+      :to="{ path: '/login', query: { redirect: route.fullPath } }"
+      data-action="login-to-review"
+    >
+      복습에 추가
+    </BaseButton>
+    <p class="m-0 text-sm text-text-muted" data-message="login-to-review">
+      로그인하면 복습 날짜를 잡아 드려요.
+    </p>
+  </div>
+  <div v-else class="mt-3 flex flex-col gap-2">
     <div role="status">
       <p v-if="nextDate" class="m-0 text-sm" data-message="review-graded">
         {{ planDateLabel(nextDate) }}에 다시 볼게요.
         <RouterLink to="/review" data-action="today-review">오늘 복습 이어서</RouterLink>
+      </p>
+      <p v-if="movedDate" class="m-0 text-sm" data-message="plan-date-changed">
+        {{ planDateLabel(movedDate) }}로 옮겼어요.
       </p>
     </div>
     <div v-if="!nextDate && due" class="flex flex-col gap-2" data-review-due>
@@ -97,6 +165,50 @@ async function grade(value) {
         >
       </p>
       <GradeButtons :dates="due.gradePreview" :disabled="grading" @grade="grade" />
+    </div>
+    <div
+      v-else-if="!nextDate && planned"
+      class="flex flex-wrap items-center gap-x-3 gap-y-2"
+      data-review-planned
+    >
+      <p class="m-0 text-sm" data-message="review-planned">
+        {{ planDateLabel(planned.date) }} 복습 예정
+      </p>
+      <template v-if="!editing">
+        <span aria-hidden="true" class="text-text-muted">·</span>
+        <BaseButton variant="ghost" size="sm" data-action="change-plan-date" @click="startEdit">
+          날짜 바꾸기
+        </BaseButton>
+      </template>
+      <template v-else>
+        <input
+          v-model="newDate"
+          type="date"
+          :min="today"
+          :max="maxDate"
+          aria-label="새 복습 날짜"
+          class="h-9 rounded-sm border border-border bg-surface px-2 text-text"
+          data-role="plan-date"
+        />
+        <BaseButton
+          size="sm"
+          :disabled="!newDate"
+          :loading="savingDate"
+          data-action="save-plan-date"
+          @click="saveDate"
+        >
+          저장
+        </BaseButton>
+        <BaseButton
+          variant="ghost"
+          size="sm"
+          :disabled="savingDate"
+          data-action="cancel-plan-date"
+          @click="editing = false"
+        >
+          취소
+        </BaseButton>
+      </template>
     </div>
     <div v-else-if="!nextDate" class="flex flex-wrap items-center gap-x-3 gap-y-2">
       <BaseButton variant="secondary" :disabled="adding" data-action="add-review-plan" @click="add">

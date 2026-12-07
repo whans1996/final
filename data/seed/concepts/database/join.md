@@ -3,6 +3,7 @@ name: JOIN (INNER·LEFT)
 category: database
 difficulty: BEGINNER
 reference: https://dev.mysql.com/doc/refman/8.4/en/join.html
+prereq: 기본 키와 외래 키
 ---
 
 ## summary

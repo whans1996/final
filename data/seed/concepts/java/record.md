@@ -3,6 +3,7 @@ name: record
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/en/java/javase/17/language/records.html
+prereq: 접근 제어자 (public·protected·private)
 ---
 
 ## summary

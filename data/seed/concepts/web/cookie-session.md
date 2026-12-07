@@ -3,6 +3,7 @@ name: 쿠키와 세션
 category: web
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Cookies
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문)
 ---
 
 ## summary

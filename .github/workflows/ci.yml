@@ -105,6 +105,7 @@ jobs:
               - 'scripts/lib/seed/card.mjs'
               - 'scripts/lib/seed/examples.mjs'
               - 'scripts/lib/seed/format.mjs'
+              - 'scripts/lib/seed/prereq.mjs'
               - 'scripts/lib/seed/sample.mjs'
               - 'scripts/lib/seed/source.mjs'
               - 'scripts/test/seed-examples.test.mjs'

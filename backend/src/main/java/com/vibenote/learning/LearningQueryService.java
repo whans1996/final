@@ -1,7 +1,9 @@
 package com.vibenote.learning;
 
 import com.vibenote.learning.domain.ConceptLearningState;
+import com.vibenote.learning.domain.ConceptLearningTime;
 import com.vibenote.learning.domain.LearningCounts;
+import com.vibenote.learning.dto.MyLearningResponse;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Map;
@@ -45,6 +47,25 @@ public class LearningQueryService {
                                                 id,
                                                 new ConceptLearningState(
                                                         id, false, false, false))));
+    }
+
+    /** 요청한 개념 id마다 학습함 시각·TODO 날짜 (WP-7 AC8). 기록이 없으면 {@link MyLearningResponse#NONE}. */
+    @Transactional(readOnly = true)
+    public Map<Long, MyLearningResponse> myLearning(long userId, Collection<Long> conceptIds) {
+        if (conceptIds.isEmpty()) {
+            return Map.of();
+        }
+        Set<Long> ids = Set.copyOf(conceptIds);
+        Map<Long, MyLearningResponse> found =
+                mapper.findLearningTimes(userId, ids).stream()
+                        .collect(
+                                Collectors.toMap(
+                                        ConceptLearningTime::conceptId, MyLearningResponse::from));
+        return ids.stream()
+                .collect(
+                        Collectors.toMap(
+                                Function.identity(),
+                                id -> found.getOrDefault(id, MyLearningResponse.NONE)));
     }
 
     /** 학습함인 개념 id (카드 상태 무관). */

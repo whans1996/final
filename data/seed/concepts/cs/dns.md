@@ -4,6 +4,7 @@ category: cs
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_domain_name
 ncs: 2001020232_23v5
+prereq: URI 구조 (스킴·호스트·경로·쿼리)
 ---
 
 ## summary

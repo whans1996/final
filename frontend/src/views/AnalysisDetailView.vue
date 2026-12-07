@@ -684,6 +684,9 @@ watch(
               v-else-if="activeTab === 'concepts'"
               :analysis-id="analysis.id"
               :job-concept-ids="jobConceptIds"
+              :owner="mine"
+              :can-add-review="auth.isLoggedIn"
+              @links-changed="loadJobFocus"
               @select-file="selectFile"
             />
             <AnalysisChangesTab

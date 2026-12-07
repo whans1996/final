@@ -3,6 +3,7 @@ name: Web Storage (localStorage·sessionStorage)
 category: javascript
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API/Using_the_Web_Storage_API
+prereq: JSON.parse와 JSON.stringify
 ---
 
 ## summary

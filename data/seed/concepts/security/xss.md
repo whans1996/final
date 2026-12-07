@@ -3,6 +3,7 @@ name: XSS (교차 사이트 스크립팅) 방어
 category: security
 difficulty: JUNIOR
 reference: https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS
+prereq: 쿠키와 세션
 ---
 
 ## summary

@@ -4,6 +4,7 @@ category: database
 difficulty: JUNIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html
 ncs: 2001020413_19v4, 2001020405_19v4, 2001020409_16v3
+prereq: 문자 인코딩 (유니코드·UTF-8)
 ---
 
 ## summary

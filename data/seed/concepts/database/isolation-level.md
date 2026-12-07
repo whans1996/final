@@ -3,6 +3,7 @@ name: 트랜잭션 격리 수준 (InnoDB)
 category: database
 difficulty: SENIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html
+prereq: 트랜잭션 기본 (START TRANSACTION·COMMIT·ROLLBACK)
 ---
 
 ## summary

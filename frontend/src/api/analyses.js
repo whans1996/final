@@ -136,10 +136,32 @@ export function requestAnalysisFlows(id, endpoints) {
 
 /**
  * 분석 코드에 쓰인 공개 카드와 위치. 검수 전 AI 초안은 수만 준다. 추출 전이면 빈 목록.
- * @returns {Promise<{ items: { concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null }[], pendingCount: number }>}
+ * WP-7 AC28: 항목마다 source(AI·MANUAL), 주인에게만 hiddenConcepts(숨긴 연결, 아니면 빈 배열).
+ * @returns {Promise<{ items: { concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null, source: 'AI'|'MANUAL' }[], pendingCount: number, hiddenConcepts: { conceptId: number, name: string }[] }>}
  */
 export function fetchAnalysisConcepts(id) {
   return http.get(`/analyses/${id}/concepts`).then((res) => res.data)
+}
+
+/**
+ * 내 분석의 개념 연결 숨기기(true)·되살리기(false) (WP-7 AC28). 응답은 바뀐 개념 탭이다.
+ * 주인이 아니면 404 ANALYSIS_404, 그 분석에 없는 연결이면 404 CONCEPT_404.
+ * @param {number} id 분석 id
+ * @param {number} conceptId
+ * @param {boolean} hidden
+ */
+export function hideConceptLink(id, conceptId, hidden) {
+  return http.patch(`/analyses/${id}/concepts/${conceptId}`, { hidden }).then((res) => res.data)
+}
+
+/**
+ * 끝난 내 분석에 공개 카드를 직접 연결한다 (201, WP-7 AC28). 응답은 바뀐 개념 탭이다.
+ * 이미 연결됐으면 409 ANALYSIS_023, 끝나지 않은 분석이면 409 ANALYSIS_024, 공개 카드가 아니면 404 CONCEPT_404.
+ * @param {number} id 분석 id
+ * @param {{ conceptId: number, fileId?: number }} body
+ */
+export function linkConcept(id, { conceptId, fileId }) {
+  return http.post(`/analyses/${id}/concepts`, { conceptId, fileId }).then((res) => res.data)
 }
 
 /**

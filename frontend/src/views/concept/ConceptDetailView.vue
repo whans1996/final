@@ -9,7 +9,9 @@ import CodeBlock from '@/components/concept/CodeBlock.vue'
 import ConceptAppearances from '@/components/concept/ConceptAppearances.vue'
 import ConceptCheckQuiz from '@/components/concept/ConceptCheckQuiz.vue'
 import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
+import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
+import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
@@ -23,6 +25,7 @@ import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
 import { categoryLabel } from '@/utils/conceptCategories'
 import { availableLevels } from '@/utils/conceptLevels'
+import { planDateLabel } from '@/utils/quizFormat'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -170,6 +173,12 @@ onScopeDispose(() => disposeEsc?.())
         <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 class="m-0 [overflow-wrap:anywhere]">{{ concept.name }}</h1>
           <LearningStatusBadge :status="concept.learningStatus ?? null" />
+          <span
+            v-if="concept.myLearning?.learnedAt"
+            class="text-sm text-text-muted"
+            data-field="learned-at"
+            >{{ planDateLabel(concept.myLearning.learnedAt) }} 학습함</span
+          >
           <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
             <WishButton
               :concept-id="concept.id"
@@ -190,7 +199,8 @@ onScopeDispose(() => disposeEsc?.())
           <BaseBadge>{{ difficultyLabel }}</BaseBadge>
         </span>
         <p class="m-0 text-text-muted [overflow-wrap:anywhere]">{{ concept.summary }}</p>
-        <ReviewPlanAddButton :concept-id="concept.id" />
+        <PrerequisiteLine :prerequisites="concept.prerequisites ?? []" />
+        <ReviewPlanAddButton :concept-id="concept.id" :my-learning="concept.myLearning ?? null" />
         <BaseButton variant="secondary" class="mt-3" data-action="write-post" @click="writePost">
           이 카드로 글쓰기
         </BaseButton>
@@ -241,6 +251,11 @@ onScopeDispose(() => disposeEsc?.())
       <ConceptNoteSection
         v-if="auth.isLoggedIn"
         :key="`note-${concept.id}`"
+        :concept-id="concept.id"
+      />
+      <MyQuestionsPanel
+        v-if="auth.isLoggedIn"
+        :key="`my-questions-${concept.id}`"
         :concept-id="concept.id"
       />
 

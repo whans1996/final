@@ -24,10 +24,10 @@
                           WHERE oq_ta.analysis_id = oq_a.id))
     </sql>
 
-    <!-- 문항마다 내 마지막 답 (풀이 시각 → 풀이 id 내림차순 첫 행, L-1b 오답 노트와 같은 순서) -->
+    <!-- 문항마다 내 마지막 답 (풀이 시각 → 풀이 id 내림차순 첫 행, L-1b 오답 노트와 같은 순서). answered_at = 그 풀이 시각 (WP-7 AC8) -->
     <sql id="lastAnswers">
-        SELECT la_r.question_id, la_r.is_correct
-        FROM (SELECT la_ans.question_id, la_ans.is_correct,
+        SELECT la_r.question_id, la_r.is_correct, la_r.answered_at
+        FROM (SELECT la_ans.question_id, la_ans.is_correct, la_t.created_at AS answered_at,
                      ROW_NUMBER() OVER (PARTITION BY la_ans.question_id
                                         ORDER BY la_t.created_at DESC, la_t.id DESC) AS rn
               FROM quiz_attempts la_t
@@ -43,27 +43,32 @@
       - 퀴즈 필요 아님: 복습 완료나 맞힌 기록(삭제한 분석 포함)이 있으면 학습함
       - 읽음: 퀴즈 필요이고 복습을 완료했지만 학습함이 아님
       wrong_count는 열 수 있는 문항 중 마지막 답이 오답인 수 (= 오답 노트에 있는 그 개념의 문항 수, K-2b).
+      learned_at은 학습함이 된 마지막 확인 시각 (WP-7 AC8): 퀴즈 필요면 열 수 있는 문항의 마지막 답들 중 가장 늦은 풀이 시각,
+      아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 NULL.
     -->
     <sql id="conceptStates">
         WITH ls_quiz AS (
             SELECT oq.concept_id,
                    SUM(la.question_id IS NOT NULL) AS answered,
-                   SUM(la.question_id IS NOT NULL AND NOT la.is_correct) AS wrong
+                   SUM(la.question_id IS NOT NULL AND NOT la.is_correct) AS wrong,
+                   MAX(la.answered_at) AS last_answered_at
             FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
             LEFT JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) la
                    ON la.question_id = oq.question_id
             GROUP BY oq.concept_id
         ),
         ls_checked AS (
-            SELECT DISTINCT concept_id FROM review_plans
+            SELECT concept_id, MAX(done_at) AS last_done_at FROM review_plans
             WHERE user_id = #{userId} AND status = 'DONE'
+            GROUP BY concept_id
         ),
         ls_correct AS (
-            SELECT DISTINCT ec_q.concept_id
+            SELECT ec_q.concept_id, MAX(ec_t.created_at) AS last_correct_at
             FROM quiz_attempts ec_t
             JOIN quiz_answers ec_ans ON ec_ans.attempt_id = ec_t.id AND ec_ans.is_correct
             JOIN quiz_questions ec_q ON ec_q.id = ec_ans.question_id AND ec_q.concept_id IS NOT NULL
             WHERE ec_t.user_id = #{userId}
+            GROUP BY ec_q.concept_id
         ),
         ls_touched AS (
             SELECT concept_id FROM ls_quiz
@@ -76,7 +81,11 @@
                     ELSE ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL END AS learned,
                qc.concept_id IS NOT NULL AND ch.concept_id IS NOT NULL
                    AND NOT (qc.answered &gt; 0 AND qc.wrong = 0) AS read_only,
-               COALESCE(qc.wrong, 0) AS wrong_count
+               COALESCE(qc.wrong, 0) AS wrong_count,
+               CASE WHEN qc.concept_id IS NOT NULL
+                         THEN CASE WHEN qc.answered &gt; 0 AND qc.wrong = 0 THEN qc.last_answered_at END
+                    ELSE GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                                  COALESCE(ec.last_correct_at, ch.last_done_at)) END AS learned_at
         FROM ls_touched tc
         LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
         LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
@@ -96,6 +105,25 @@
         SELECT s.concept_id, s.quiz_required, s.learned, s.read_only
         FROM (<include refid="conceptStates"/>) s
         WHERE s.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <resultMap id="learningTime" type="com.vibenote.learning.domain.ConceptLearningTime">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="learned_at" javaType="java.time.LocalDateTime"/>
+            <arg column="next_plan_id" javaType="java.lang.Long"/>
+            <arg column="next_plan_date" javaType="java.time.LocalDate"/>
+        </constructor>
+    </resultMap>
+
+    <!-- WP-7 AC8: 개념마다 학습함이 된 마지막 확인 시각과 TODO 복습 날짜 (TODO는 회원·카드에 하나, V27) -->
+    <select id="findLearningTimes" resultMap="learningTime">
+        SELECT c.id AS concept_id, s.learned_at, p.id AS next_plan_id, p.plan_date AS next_plan_date
+        FROM concepts c
+        LEFT JOIN (<include refid="conceptStates"/>) s ON s.concept_id = c.id
+        LEFT JOIN review_plans p ON p.user_id = #{userId} AND p.concept_id = c.id AND p.status = 'TODO'
+        WHERE c.id IN
         <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 

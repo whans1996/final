@@ -64,6 +64,9 @@ function response(partial = {}) {
   }
 }
 
+/** 평가 응답 (WP-7 AC31: 오늘·밀린 TODO의 체크는 알았음 평가) */
+const graded = (updated, nextPlan = null) => ({ plan: updated, nextPlan })
+
 async function mountView() {
   const mounted = await mountAt(ReviewPlanView, '/review-plans')
   await flushPromises()
@@ -214,17 +217,19 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
     let resolve
-    reviewPlansApi.updateReviewPlanStatus.mockReturnValue(new Promise((r) => (resolve = r)))
+    reviewPlansApi.gradeReviewPlan.mockReturnValue(new Promise((r) => (resolve = r)))
 
     await item(wrapper, 1).find('input[type="checkbox"]').setValue(true)
 
-    expect(reviewPlansApi.updateReviewPlanStatus).toHaveBeenCalledWith(1, 'DONE')
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenCalledWith(1, 'GOOD')
     expect(item(wrapper, 1).find('input[type="checkbox"]').attributes('disabled')).toBeDefined()
     expect(item(wrapper, 1).find('[data-action="remove"]').attributes('disabled')).toBeDefined()
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
-      resolve(plan(1, '2026-11-18', { status: 'DONE', doneAt: '2026-11-20T10:00:00+09:00' }))
+      resolve(
+        graded(plan(1, '2026-11-18', { status: 'DONE', doneAt: '2026-11-20T10:00:00+09:00' })),
+      )
       await flushPromises()
       expect(wrapper.find('[data-section="overdue"] h2').text()).toBe('밀린 복습 1개')
 
@@ -246,12 +251,14 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     const { wrapper } = await mountView()
     expect(challengesApi.fetchMyChallenges).not.toHaveBeenCalled()
 
-    reviewPlansApi.updateReviewPlanStatus.mockResolvedValue(
-      plan(4, '2026-11-20', {
-        reason: 'WISH',
-        status: 'DONE',
-        doneAt: '2026-11-20T10:00:00+09:00',
-      }),
+    reviewPlansApi.gradeReviewPlan.mockResolvedValue(
+      graded(
+        plan(4, '2026-11-20', {
+          reason: 'WISH',
+          status: 'DONE',
+          doneAt: '2026-11-20T10:00:00+09:00',
+        }),
+      ),
     )
     await item(wrapper, 4).find('input[type="checkbox"]').setValue(true)
     await flushPromises()
@@ -277,12 +284,19 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       page([myChallenge(2, { goalType: 'REVIEW_COUNT', goalValue: 5, progress: 1 })]),
     )
     const { wrapper } = await mountView()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      await item(wrapper, 4).find('[data-action="remove"]').trigger('click')
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+      expect(challengesApi.fetchMyChallenges).not.toHaveBeenCalled()
 
-    await item(wrapper, 4).find('[data-action="remove"]').trigger('click')
-    await flushPromises()
-    expect(challengesApi.fetchMyChallenges).not.toHaveBeenCalled()
-
-    await item(wrapper, 3).find('[data-action="remove"]').trigger('click')
+      await item(wrapper, 3).find('[data-action="remove"]').trigger('click')
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+    } finally {
+      vi.useRealTimers()
+    }
     await flushPromises()
     expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(1)
     const notice = wrapper.find('[data-section="challenge-progress"]')
@@ -294,7 +308,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
 
   it('#211 체크가 실패하면 챌린지 달성도를 부르지 않는다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
-    reviewPlansApi.updateReviewPlanStatus.mockRejectedValue(apiError(500, { message: '오류' }))
+    reviewPlansApi.gradeReviewPlan.mockRejectedValue(apiError(500, { message: '오류' }))
     const { wrapper } = await mountView()
 
     await item(wrapper, 4).find('input[type="checkbox"]').setValue(true)
@@ -321,8 +335,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
   it('AC10 체크가 실패하면 체크를 되돌리고 서버 message를 항목 아래에 보여 준다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
-    reviewPlansApi.updateReviewPlanStatus.mockRejectedValue(
-      apiError(409, { code: 'REVIEW_PLAN_409', message: '이미 복습 계획에 있는 카드입니다.' }),
+    reviewPlansApi.gradeReviewPlan.mockRejectedValue(
+      apiError(409, { code: 'REVIEW_PLAN_002', message: '이미 평가한 복습입니다.' }),
     )
 
     await item(wrapper, 4).find('input[type="checkbox"]').setValue(true)
@@ -331,18 +345,24 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     expect(item(wrapper, 4).find('input[type="checkbox"]').element.checked).toBe(false)
     expect(item(wrapper, 4).find('input[type="checkbox"]').attributes('disabled')).toBeUndefined()
     expect(item(wrapper, 4).find('[data-message="item-error"]').text()).toBe(
-      '이미 복습 계획에 있는 카드입니다.',
+      '이미 평가한 복습입니다.',
     )
   })
 
-  it('AC10 삭제하면 대화상자 없이 지우고 목록에서 뺀다', async () => {
+  it('AC10 삭제하면 대화상자 없이 (WP-7b AC31 되돌리기 5초 뒤) 지우고 목록에서 뺀다', async () => {
     reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
     const { wrapper } = await mountView()
     const confirm = vi.spyOn(window, 'confirm')
     reviewPlansApi.deleteReviewPlan.mockResolvedValue(undefined)
 
-    await item(wrapper, 2).find('[data-action="remove"]').trigger('click')
-    await flushPromises()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      await item(wrapper, 2).find('[data-action="remove"]').trigger('click')
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+    } finally {
+      vi.useRealTimers()
+    }
 
     expect(confirm).not.toHaveBeenCalled()
     expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(2)
@@ -357,8 +377,14 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       apiError(404, { code: 'REVIEW_PLAN_404', message: '복습 계획을 찾을 수 없습니다.' }),
     )
 
-    await item(wrapper, 5).find('[data-action="remove"]').trigger('click')
-    await flushPromises()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      await item(wrapper, 5).find('[data-action="remove"]').trigger('click')
+      vi.advanceTimersByTime(5000)
+      await flushPromises()
+    } finally {
+      vi.useRealTimers()
+    }
 
     expect(item(wrapper, 5).find('[data-message="item-error"]').text()).toBe(
       '복습 계획을 찾을 수 없습니다.',
@@ -468,8 +494,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
         response({ overdue: [], items: [plan(4, '2026-11-20', { quizRequired: true })] }),
       )
       challengesApi.fetchMyChallenges.mockResolvedValue(page([]))
-      reviewPlansApi.updateReviewPlanStatus.mockResolvedValue(
-        plan(4, '2026-11-20', { ...DONE, doneVia: 'CHECK', quizRequired: true }),
+      reviewPlansApi.gradeReviewPlan.mockResolvedValue(
+        graded(plan(4, '2026-11-20', { ...DONE, doneVia: 'CHECK', quizRequired: true })),
       )
       const { wrapper } = await mountView()
       expect(item(wrapper, 4).find('[data-learn-state]').exists()).toBe(false)
@@ -484,6 +510,8 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     beforeEach(() => {
       // 실패한 테스트가 남긴 응답 큐가 다음 테스트로 새지 않게 한다
       reviewPlansApi.updateReviewPlanStatus.mockReset()
+      reviewPlansApi.gradeReviewPlan.mockReset()
+      reviewPlansApi.undoGrade.mockReset()
       // 튀는 동안 남는 밀린 항목(POP_MS 300ms)·색종이(BURST_MS)가 실제 시간에 사라지면, 부하에서 체크 뒤
       // 확인 전에 빠져 "남아 있는 동안" 검사가 흔들린다 (#288). 시간은 테스트가 advanceTimersByTime으로만 움직인다
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -500,8 +528,19 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
       return response({ overdue: [], ...partial })
     }
 
+    /** 화면과 같은 규칙으로 부를 API를 고른다 (WP-7 AC31: 오늘·밀린 TODO 체크는 평가, 평가한 항목 풀기는 평가 되돌리기) */
     async function check(wrapper, id, checked, updated) {
-      reviewPlansApi.updateReviewPlanStatus.mockResolvedValueOnce(updated)
+      const current = wrapper
+        .findAllComponents(ReviewPlanItem)
+        .find((c) => c.props('item').id === id)
+        .props('item')
+      if (checked && current.status === 'TODO' && current.planDate <= TODAY) {
+        reviewPlansApi.gradeReviewPlan.mockResolvedValueOnce(graded(updated))
+      } else if (!checked && current.status === 'DONE' && current.grade) {
+        reviewPlansApi.undoGrade.mockResolvedValueOnce(graded(updated))
+      } else {
+        reviewPlansApi.updateReviewPlanStatus.mockResolvedValueOnce(updated)
+      }
       await item(wrapper, id).find('input[type="checkbox"]').setValue(checked)
       await flushPromises()
     }
@@ -762,5 +801,145 @@ describe('ReviewPlanView 능력단위로 담기 (K-2b AC12)', () => {
     adder.vm.$emit('added')
     await flushPromises()
     expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ReviewPlanView 삭제 되돌리기·체크는 알았음 평가 (WP-7b AC31)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    recommendationsApi.fetchRecommendations.mockResolvedValue({ items: [] })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('WP-7b AC31 삭제하면 그 자리에 "삭제했어요 · 되돌리기"가 5초 보이고, 되돌리면 그대로 남고 지우지 않는다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const { wrapper } = await mountView()
+
+    await item(wrapper, 5).find('[data-action="remove"]').trigger('click')
+    expect(item(wrapper, 5).attributes('data-deleted')).toBeDefined()
+    expect(item(wrapper, 5).text()).toContain('카드5 삭제했어요 ·')
+    expect(item(wrapper, 5).find('[role="status"]').exists()).toBe(true)
+    vi.advanceTimersByTime(4999)
+    expect(reviewPlansApi.deleteReviewPlan).not.toHaveBeenCalled()
+
+    await item(wrapper, 5).find('[data-action="undo-remove"]').trigger('click')
+    vi.advanceTimersByTime(5000)
+    await flushPromises()
+
+    expect(reviewPlansApi.deleteReviewPlan).not.toHaveBeenCalled()
+    expect(item(wrapper, 5).attributes('data-deleted')).toBeUndefined()
+    expect(item(wrapper, 5).find('[data-action="remove"]').exists()).toBe(true)
+  })
+
+  it('WP-7b AC31 5초 전에 화면을 떠나면 그때 지운다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    reviewPlansApi.deleteReviewPlan.mockResolvedValue(undefined)
+    const { wrapper } = await mountView()
+
+    await item(wrapper, 5).find('[data-action="remove"]').trigger('click')
+    wrapper.unmount()
+
+    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(5)
+  })
+
+  it('WP-7b AC31 기간을 옮기면 기다리던 삭제를 먼저 보내고 끝난 뒤 다시 부른다 (reviewer 권장)', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    const removal = deferred()
+    reviewPlansApi.deleteReviewPlan.mockReturnValue(removal.promise)
+    const { wrapper } = await mountView()
+
+    await item(wrapper, 1).find('[data-action="remove"]').trigger('click')
+    await wrapper.find('[data-action="next"]').trigger('click')
+    await flushPromises()
+
+    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledWith(1)
+    // 지운 밀린 항목이 옛 GET 응답으로 다시 나타나지 않게 DELETE가 끝난 뒤에 부른다
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(1)
+    removal.resolve(undefined)
+    await flushPromises()
+    expect(reviewPlansApi.fetchReviewPlans).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(5000)
+    expect(reviewPlansApi.deleteReviewPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('WP-7b AC31 오늘 항목을 체크하면 알았음 평가이고, 기간 안의 다음 회차를 그날 묶음에 넣는다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    reviewPlansApi.gradeReviewPlan.mockResolvedValue(
+      graded(
+        plan(4, '2026-11-20', {
+          reason: 'WISH',
+          status: 'DONE',
+          grade: 'GOOD',
+          doneAt: '2026-11-20T10:00:00+09:00',
+        }),
+        plan(9, '2026-11-23', { reason: 'WISH', step: 1, concept: concept(104, '카드4') }),
+      ),
+    )
+    const { wrapper } = await mountView()
+
+    const box = item(wrapper, 4).find('input[type="checkbox"]')
+    expect(box.attributes('aria-label')).toBe('카드4 알았음으로 평가')
+    await box.setValue(true)
+    await flushPromises()
+
+    expect(reviewPlansApi.gradeReviewPlan).toHaveBeenCalledWith(4, 'GOOD')
+    expect(reviewPlansApi.updateReviewPlanStatus).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-date="2026-11-23"]').find('[data-plan-id="9"]').exists()).toBe(true)
+  })
+
+  it('WP-7b AC31 평가로 끝낸 항목을 풀면 평가를 되돌리고 다음 회차를 뺀다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(
+      response({
+        overdue: [],
+        items: [
+          plan(4, '2026-11-20', {
+            status: 'DONE',
+            grade: 'GOOD',
+            doneAt: '2026-11-20T09:00:00+09:00',
+            doneVia: 'CHECK',
+          }),
+          plan(9, '2026-11-23', { step: 1, concept: concept(104, '카드4') }),
+        ],
+      }),
+    )
+    reviewPlansApi.undoGrade.mockResolvedValue(graded(plan(4, '2026-11-20')))
+    const { wrapper } = await mountView()
+
+    await item(wrapper, 4).find('input[type="checkbox"]').setValue(false)
+    await flushPromises()
+
+    expect(reviewPlansApi.undoGrade).toHaveBeenCalledWith(4)
+    expect(reviewPlansApi.updateReviewPlanStatus).not.toHaveBeenCalled()
+    expect(item(wrapper, 4).attributes('data-status')).toBe('TODO')
+    expect(item(wrapper, 9).exists()).toBe(false)
+  })
+
+  it('WP-7b AC31 미래 TODO 체크는 지금처럼 완료이고, 평가하기 링크는 오늘·밀린 TODO에만 있다', async () => {
+    reviewPlansApi.fetchReviewPlans.mockResolvedValue(response())
+    reviewPlansApi.updateReviewPlanStatus.mockResolvedValue(
+      plan(5, '2026-11-22', { status: 'DONE', doneAt: '2026-11-20T10:00:00+09:00' }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(item(wrapper, 1).find('[data-action="grade-plan"]').attributes('href')).toBe(
+      '/review?plan=1',
+    )
+    expect(item(wrapper, 4).find('[data-action="grade-plan"]').attributes('href')).toBe(
+      '/review?plan=4',
+    )
+    expect(item(wrapper, 3).find('[data-action="grade-plan"]').exists()).toBe(false)
+    expect(item(wrapper, 5).find('[data-action="grade-plan"]').exists()).toBe(false)
+    expect(item(wrapper, 5).find('input[type="checkbox"]').attributes('aria-label')).toBe(
+      '카드5 복습 완료',
+    )
+
+    await item(wrapper, 5).find('input[type="checkbox"]').setValue(true)
+    await flushPromises()
+
+    expect(reviewPlansApi.updateReviewPlanStatus).toHaveBeenCalledWith(5, 'DONE')
+    expect(reviewPlansApi.gradeReviewPlan).not.toHaveBeenCalled()
   })
 })

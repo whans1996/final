@@ -3,6 +3,7 @@ name: async/await와 Promise
 category: web
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises
+prereq: 예외 처리 (try·catch·throw)
 ---
 
 ## summary
