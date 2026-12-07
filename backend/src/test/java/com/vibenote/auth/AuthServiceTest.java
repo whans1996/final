@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -200,16 +199,15 @@ class AuthServiceTest {
 
     @Test
     void issue405_탈퇴_회원이어도_비밀번호를_한_번_비교하고_AUTH_001() {
-        PasswordEncoder encoder = spy(new BCryptPasswordEncoder(4));
-        User user =
-                User.newMember(
-                        "gone@example.com", encoder.encode("vibe1234"), "탈퇴", Level.BEGINNER);
+        // 탈퇴하면 password_hash가 BCrypt 형식이 아닌 '!WITHDRAWN'이 되어 matches가 해시 계산 없이 바로 끝난다
+        // (UserMapper.xml)
+        User user = User.newMember("gone@example.com", "!WITHDRAWN", "탈퇴", Level.BEGINNER);
         user.setId(9L);
         user.setStatus(User.STATUS_WITHDRAWN);
         UserService userService = mock(UserService.class);
         given(userService.findByEmail("gone@example.com")).willReturn(Optional.of(user));
+        PasswordEncoder encoder = spy(new BCryptPasswordEncoder(4));
         AuthService service = loginService(userService, encoder);
-        clearInvocations(encoder);
 
         BusinessException e =
                 catchThrowableOfType(
@@ -217,7 +215,7 @@ class AuthServiceTest {
                         () -> service.login(new LoginRequest("gone@example.com", "vibe1234")));
 
         assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AUTH_001);
-        verify(encoder, times(1)).matches(eq("vibe1234"), anyString());
+        verify(encoder, times(1)).matches(eq("vibe1234"), argThat(h -> h.startsWith("$2a$04$")));
         verify(userService, never()).findByIdForShare(anyLong());
     }
 
