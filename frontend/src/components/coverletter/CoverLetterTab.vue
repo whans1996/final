@@ -121,14 +121,16 @@ async function submit() {
   submitting.value = true
   requestError.value = ''
   fieldErrors.value = {}
+  // 보낸 글을 따로 둔다. 응답을 기다리는 동안 고친 글은 지우지 않는다 (InterviewAnswerBox send()와 같게, Codex 리뷰)
+  const sent = text.value
   try {
     const result = await requestCoverLetter(props.analysisId, {
       mode: 'CHECK',
-      text: text.value,
+      text: sent,
       saveOriginal: saveOriginal.value,
       consent: consent.value,
     })
-    text.value = ''
+    if (text.value === sent) text.value = ''
     openCheck(result.id, { id: result.id, status: result.status })
     loadHistory()
     aiUsage.refresh()

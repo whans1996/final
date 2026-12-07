@@ -125,6 +125,39 @@ describe('CoverLetterTab 입력 (WP-9 AC22)', () => {
     })
   })
 
+  it('AC22 요청이 가는 동안 고친 글은 응답 뒤에도 지우지 않는다 (Codex 리뷰)', async () => {
+    let resolveRequest
+    coverLettersApi.requestCoverLetter.mockImplementation(
+      () => new Promise((resolve) => (resolveRequest = resolve)),
+    )
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(check())
+    const { wrapper } = await mountTab()
+    await fill(wrapper)
+    await wrapper.find('input[data-input="consent"]').setValue(true)
+    await wrapper.find('[data-action="submit"]').trigger('click')
+
+    const edited = SAMPLE_TEXT + ' 보내는 동안 덧붙인 문장입니다.'
+    await fill(wrapper, edited)
+    resolveRequest({ id: 31, status: 'PENDING' })
+    await flushPromises()
+
+    await wrapper.find('[data-action="new-check"]').trigger('click')
+    expect(wrapper.find('textarea[data-input="text"]').element.value).toBe(edited)
+  })
+
+  it('AC22 보낸 글 그대로면 응답 뒤 입력 칸을 비운다', async () => {
+    coverLettersApi.requestCoverLetter.mockResolvedValue({ id: 31, status: 'PENDING' })
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(check())
+    const { wrapper } = await mountTab()
+    await fill(wrapper)
+    await wrapper.find('input[data-input="consent"]').setValue(true)
+    await wrapper.find('[data-action="submit"]').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('[data-action="new-check"]').trigger('click')
+    expect(wrapper.find('textarea[data-input="text"]').element.value).toBe('')
+  })
+
   it('AC22 글이 50자 미만이거나 3000자를 넘으면 버튼을 끄고 이유를 보인다', async () => {
     const { wrapper } = await mountTab()
     await wrapper.find('input[data-input="consent"]').setValue(true)
