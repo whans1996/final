@@ -4,6 +4,7 @@ import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.dto.AnalysisDetailResponse;
+import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
@@ -15,6 +16,7 @@ import com.vibenote.analysis.dto.VisibilityPreviewFileResponse;
 import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.explain.ExplainProperties;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.level.LevelMapper;
@@ -87,6 +89,7 @@ public class AnalysisService {
     private final VersionCompareService versionCompareService;
     private final AiUsageService aiUsageService;
     private final LevelMapper levelMapper;
+    private final ExplainProperties explainProperties;
     private final Clock clock;
 
     public AnalysisService(
@@ -100,6 +103,7 @@ public class AnalysisService {
             VersionCompareService versionCompareService,
             AiUsageService aiUsageService,
             LevelMapper levelMapper,
+            ExplainProperties explainProperties,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -111,6 +115,7 @@ public class AnalysisService {
         this.versionCompareService = versionCompareService;
         this.aiUsageService = aiUsageService;
         this.levelMapper = levelMapper;
+        this.explainProperties = explainProperties;
         this.clock = clock;
     }
 
@@ -185,6 +190,46 @@ public class AnalysisService {
         return PageResponse.of(items, query, analysisMapper.countByUser(userId));
     }
 
+    /** 예상 시간 표본 수 (WP-4 AC21). */
+    static final int ESTIMATE_SAMPLE = 20;
+
+    /** 예상 시간을 내는 최소 표본 수 (WP-4 AC21). */
+    static final int ESTIMATE_MIN_SAMPLE = 3;
+
+    /** 최근 DONE 분석 20개의 소요 시간 중앙값 (WP-4 AC21). 요청 화면이 "보통 약 n분 걸려요"로 보인다. */
+    @Transactional(readOnly = true)
+    public AnalysisEstimateResponse estimate() {
+        List<Long> durations = analysisMapper.findRecentDurations(ESTIMATE_SAMPLE);
+        return new AnalysisEstimateResponse(typicalSeconds(durations), durations.size());
+    }
+
+    /** 중앙값(짝수면 가운데 둘의 평균을 반올림). 표본이 {@value #ESTIMATE_MIN_SAMPLE}개 미만이면 null. */
+    static Integer typicalSeconds(List<Long> durations) {
+        if (durations.size() < ESTIMATE_MIN_SAMPLE) {
+            return null;
+        }
+        List<Long> sorted = durations.stream().sorted().toList();
+        int mid = sorted.size() / 2;
+        if (sorted.size() % 2 == 1) {
+            return Math.toIntExact(sorted.get(mid));
+        }
+        return Math.toIntExact(Math.round((sorted.get(mid - 1) + sorted.get(mid)) / 2.0));
+    }
+
+    /** 진행 중(QUEUED·끝난 분석 제외) 분석의 남은 시간 = round(중앙값 × (100 − 진행률) / 100). 중앙값이 없으면 null. */
+    private Integer estimatedSecondsLeft(Analysis analysis) {
+        AnalysisStatus status = analysis.getStatus();
+        if (status == AnalysisStatus.QUEUED
+                || status == AnalysisStatus.DONE
+                || status == AnalysisStatus.FAILED) {
+            return null;
+        }
+        Integer typical = typicalSeconds(analysisMapper.findRecentDurations(ESTIMATE_SAMPLE));
+        return typical == null
+                ? null
+                : Math.toIntExact(Math.round(typical * (100 - analysis.getProgress()) / 100.0));
+    }
+
     /** 볼 수 있는 분석의 상태 (F-19)와 단계 표시용 개수 (F-28a AC7). 볼 수 없으면 ANALYSIS_404. */
     public AnalysisStatusResponse getStatus(long userId, long analysisId) {
         return statusOf(checkViewable(userId, analysisId));
@@ -204,7 +249,15 @@ public class AnalysisService {
                         ? analysisMapper.findRecentExplainedPaths(id)
                         : List.of();
         return AnalysisStatusResponse.from(
-                analysis, analysisMapper.findStatusCounts(id), queuePosition, recentFiles);
+                analysis,
+                analysisMapper.findStatusCounts(id),
+                queuePosition,
+                recentFiles,
+                estimatedSecondsLeft(analysis),
+                // 버전은 FETCHING에서 정해지므로 그 전에는 찾지 않는다 (2초 폴링 비용)
+                analysis.getProjectVersionId() == null
+                        ? null
+                        : analysisMapper.findSameCommitAnalysisId(id));
     }
 
     /**
@@ -503,7 +556,7 @@ public class AnalysisService {
             return List.of();
         }
         return analysisMapper.findFileSummaries(analysisId, selected).stream()
-                .map(AnalysisFileSummaryResponse::from)
+                .map(f -> AnalysisFileSummaryResponse.from(f, explainProperties.maxFileChars()))
                 .toList();
     }
 
@@ -518,7 +571,7 @@ public class AnalysisService {
         return analysisMapper
                 .findFile(analysisId, fileId)
                 .filter(f -> owner || f.isSelected())
-                .map(AnalysisFileResponse::from)
+                .map(f -> AnalysisFileResponse.from(f, explainProperties.maxFileChars()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
 

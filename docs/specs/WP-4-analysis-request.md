@@ -213,7 +213,7 @@ CREATE TABLE recommendation_llm_calls (
 ) COMMENT 'WP-4 R18 추천 이유 LLM 호출 (하루 한도·실패 유예)';
 ```
 
-- **PR②** `V4x__analysis_source_scope_stack_unsupported.sql` (PR① 다음 번호)
+- **PR②** `V46__analysis_source_scope_stack_unsupported.sql`·`V47__analysis_completed_at.sql` (12-07 `/implement`: V46은 아래 그대로이되 브랜치·폴더 열을 `CHARACTER SET ascii`로 두고, AC21 완료 시각용 V47을 더함)
 
 ```sql
 ALTER TABLE analyses
@@ -230,9 +230,10 @@ ALTER TABLE projects
     ADD UNIQUE KEY uk_projects_user_scope (user_id, source_url, source_ref, source_subdir);
 ```
 
-  `source_url`이 NULL인 ZIP 프로젝트는 지금처럼 유니크 판정에서 빠진다. 키 길이(utf8mb4 500+100+200자)가 3072바이트를 넘으면 `/implement` 때 `source_url` 접두 길이나 해시 열로 바꾸고 이 절을 고친다.
+  `source_url`이 NULL인 ZIP 프로젝트는 지금처럼 유니크 판정에서 빠진다. 키 길이: 브랜치·폴더는 허용 문자가 ASCII뿐이라(AC22) 두 열을 `ascii`로 두어 8 + 2000 + 100 + 200 = 2,308바이트로 3072 안에 넣었다 (12-07, 접두 길이·해시 열 불필요).
+- **PR② V47** `analyses.completed_at DATETIME NULL` + `idx_analyses_completed`: AC21의 "완료 시각". `updated_at`은 제목·메모 수정·공개 전환·삭제에도 바뀌어 쓸 수 없다. DONE이 될 때(`updateStage`)만 쓰고, 이미 DONE인 행은 `updated_at`으로 채운다 (중앙값이라 일부 어긋남은 버틴다).
 - 사용 테이블: `analyses`·`analysis_files`·`projects`·`project_versions`(읽기·쓰기), `recommendation_reasons`(쓰기), `recommendation_llm_calls`(새), `quizzes`·`quiz_questions`(읽기)
-- 산출물: ERD(03)에 테이블 1개·열(PR① 2개, PR② 7개), 요구사항 정의서(01) 분석 요청·진행·추천 행, API 명세는 `export-api-doc`가 만든다.
+- 산출물: ERD(03)에 테이블 1개·열(PR① 2개, PR② 8개 — V47 `completed_at` 더함), 요구사항 정의서(01) 분석 요청·진행·추천 행, API 명세는 `export-api-doc`가 만든다.
 
 ### 설정 (`application.yml`)
 

@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.AnalysisConceptsResponse;
 import com.vibenote.analysis.dto.AnalysisDetailResponse;
+import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
@@ -196,6 +197,21 @@ public class AnalysisController {
     public PageResponse<AnalysisSummaryResponse> list(
             @AuthenticationPrincipal AuthUser user, @Valid @ParameterObject PageQuery query) {
         return analysisService.listMine(user.id(), query);
+    }
+
+    @Operation(
+            summary = "분석 예상 소요 시간",
+            description =
+                    "최근 DONE 분석 20개(전체 회원, 재실행 포함)의 소요 시간(완료 시각 − 접수 시각) 중앙값 (WP-4 AC21). 요청 화면이"
+                            + " \"보통 약 n분 걸려요\"로 보인다. 표본이 3개 미만이면 typicalSeconds가 null이다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/estimate")
+    public AnalysisEstimateResponse estimate() {
+        return analysisService.estimate();
     }
 
     @Operation(

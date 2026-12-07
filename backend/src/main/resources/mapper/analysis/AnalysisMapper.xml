@@ -23,6 +23,20 @@
                  AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE')))
     </sql>
 
+    <!-- WP-4 AC20: 분석 a와 같은 프로젝트·버전(같은 커밋이면 같은 버전 행, P-1a versionFor)·수준의 이전 DONE 분석(미삭제) 중 가장 최근.
+         커밋 정보 없는 버전과 ZIP(커밋 없음)은 제외한다 -->
+    <sql id="sameCommitAnalysisId">
+        (SELECT MAX(p.id) FROM analyses p
+         JOIN project_versions v ON v.id = p.project_version_id AND v.commit_sha IS NOT NULL
+         WHERE a.source_type = 'URL' AND p.project_version_id = a.project_version_id
+           AND p.project_id = a.project_id AND p.level = a.level AND p.id &lt; a.id
+           AND p.status = 'DONE' AND p.deleted_at IS NULL)
+    </sql>
+
+    <select id="findSameCommitAnalysisId" resultType="long">
+        SELECT <include refid="sameCommitAnalysisId"/> FROM analyses a WHERE a.id = #{id}
+    </select>
+
     <!-- updated_at은 DB 세션 시간대의 기본값·ON UPDATE 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO analyses (user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir,
@@ -71,6 +85,8 @@
 
     <update id="updateStage">
         UPDATE analyses SET status = #{status}, progress = #{progress}, updated_at = #{now}
+        <!-- WP-4 AC21: DONE이 될 때만 완료 시각을 남긴다 (updated_at은 수정·공개 전환에도 바뀐다) -->
+        <if test="status.name() == 'DONE'">, completed_at = #{now}</if>
         WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED')
     </update>
 
@@ -94,6 +110,14 @@
         UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles}
         WHERE id = #{id}
     </update>
+
+    <!-- WP-4 AC21: 최근 DONE 분석의 소요 시간(초). 전체 회원·재실행·삭제 포함, idx_analyses_completed 역순 -->
+    <select id="findRecentDurations" resultType="long">
+        SELECT GREATEST(TIMESTAMPDIFF(SECOND, created_at, completed_at), 0) FROM analyses
+        WHERE status = 'DONE' AND completed_at IS NOT NULL
+        ORDER BY completed_at DESC
+        LIMIT #{limit}
+    </select>
 
     <!-- WP-4 AC19·AC25 -->
     <update id="updateIndexSummary">
@@ -146,6 +170,10 @@
     <!-- F-28b AC1: selected=false는 선별 밖 파일을 경로순으로 (열 콜레이션 utf8mb4_0900_ai_ci라 대소문자 무시) -->
     <select id="findFileSummaries" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, summary, selected, explain_status
+        <!-- WP-4 AC18: 선별 파일만 원문 길이를 UTF-16 단위로 센다 (Java String.length()와 같게). 선별 밖 목록은 최대 2,000개라 세지 않는다 -->
+        <if test="selected">
+            , (SELECT LENGTH(CONVERT(b.content USING utf16)) DIV 2 FROM file_blobs b WHERE b.hash = analysis_files.content_hash) AS content_length
+        </if>
         FROM analysis_files WHERE analysis_id = #{analysisId} AND selected = #{selected}
         <choose>
             <when test="selected">ORDER BY id</when>
@@ -270,7 +298,8 @@
                (SELECT v.commit_sha FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_sha,
                (SELECT v.commit_message FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_message,
                (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at,
-               (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number
+               (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number,
+               <include refid="sameCommitAnalysisId"/> AS same_commit_analysis_id
         FROM analyses a
         WHERE <include refid="viewable"/>
     </select>

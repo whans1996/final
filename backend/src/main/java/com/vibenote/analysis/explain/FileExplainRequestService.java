@@ -31,6 +31,7 @@ public class FileExplainRequestService {
     private final UserService userService;
     private final AiUsageService aiUsageService;
     private final ApplicationEventPublisher events;
+    private final ExplainProperties explainProperties;
     private final Clock clock;
 
     FileExplainRequestService(
@@ -38,11 +39,13 @@ public class FileExplainRequestService {
             UserService userService,
             AiUsageService aiUsageService,
             ApplicationEventPublisher events,
+            ExplainProperties explainProperties,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
         this.aiUsageService = aiUsageService;
         this.events = events;
+        this.explainProperties = explainProperties;
         this.clock = clock;
     }
 
@@ -68,13 +71,13 @@ public class FileExplainRequestService {
             throw new BusinessException(ErrorCode.ANALYSIS_010);
         }
         if (PENDING.equals(file.getExplainStatus())) {
-            return AnalysisFileResponse.from(file);
+            return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
         }
         aiUsageService.checkAvailable(user, AiLimitKind.FILE_EXPLANATION);
         analysisMapper.startFileExplain(fileId, LocalDateTime.now(clock));
         file.setExplainStatus(PENDING);
         events.publishEvent(new FileExplainRequestedEvent(fileId));
-        return AnalysisFileResponse.from(file);
+        return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
     }
 
     /** PENDING이면 설명을 저장하고 DONE (AC3). */

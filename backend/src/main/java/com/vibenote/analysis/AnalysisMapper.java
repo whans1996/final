@@ -66,6 +66,12 @@ public interface AnalysisMapper {
             @Param("indexedFiles") int indexedFiles,
             @Param("droppedFiles") int droppedFiles);
 
+    /** 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 없으면 null. */
+    Long findSameCommitAnalysisId(@Param("id") long id);
+
+    /** 최근 DONE 분석 {@code limit}개의 소요 시간(초), 완료 시각 역순 (WP-4 AC21). */
+    List<Long> findRecentDurations(@Param("limit") int limit);
+
     /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19). 호출자가 lockInProgress로 행을 잠근 뒤 부른다. */
     void updateIndexSummary(
             @Param("id") long id,
