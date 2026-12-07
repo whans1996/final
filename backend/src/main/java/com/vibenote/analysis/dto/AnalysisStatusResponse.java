@@ -27,7 +27,8 @@ public record AnalysisStatusResponse(
                 int progress,
         @Schema(
                         description =
-                                "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9)."
+                                "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9),"
+                                    + " ANALYSIS_022는 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22)."
                                     + " ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는"
                                     + " 실패하지 않는다",
                         example = "ANALYSIS_413",
@@ -38,6 +39,7 @@ public record AnalysisStatusResponse(
                             "ANALYSIS_413",
                             "ANALYSIS_415",
                             "ANALYSIS_021",
+                            "ANALYSIS_022",
                             "ANALYSIS_500",
                             "ANALYSIS_502",
                             "ANALYSIS_503",
@@ -105,13 +107,29 @@ public record AnalysisStatusResponse(
                                 @Schema(
                                         example =
                                                 "src/main/java/sample/mybatis/xml/SampleXmlApplication.java"))
-                List<String> recentFiles) {
+                List<String> recentFiles,
+        @Schema(
+                        description =
+                                "남은 예상 시간(초) = round(최근 DONE 20개 소요 시간 중앙값 × (100 − 진행률) / 100)"
+                                        + " (WP-4 AC21). 표본이 3개 미만이거나 대기 중·끝난 분석이면 null",
+                        example = "126",
+                        nullable = true)
+                Integer estimatedSecondsLeft,
+        @Schema(
+                        description =
+                                "같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 바뀐 파일이 없어 설명을 재사용했다는"
+                                        + " 안내용. 간이 모드로 끝난 분석은 세지 않고, 주인이 아니거나 없으면 null",
+                        example = "41",
+                        nullable = true)
+                Long sameCommitAnalysisId) {
 
     public static AnalysisStatusResponse from(
             Analysis analysis,
             AnalysisStatusCounts counts,
             Integer queuePosition,
-            List<String> recentFiles) {
+            List<String> recentFiles,
+            Integer estimatedSecondsLeft,
+            Long sameCommitAnalysisId) {
         return new AnalysisStatusResponse(
                 analysis.getId(),
                 analysis.getStatus(),
@@ -125,6 +143,8 @@ public record AnalysisStatusResponse(
                 counts.selectedFileCount(),
                 counts.explainedFileCount(),
                 queuePosition,
-                recentFiles);
+                recentFiles,
+                estimatedSecondsLeft,
+                sameCommitAnalysisId);
     }
 }

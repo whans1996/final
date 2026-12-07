@@ -117,10 +117,15 @@ public enum ErrorCode {
     ANALYSIS_020(HttpStatus.CONFLICT, "진행 중인 분석만 취소할 수 있습니다."),
     /** 주인이 취소한 분석의 FAILED 사유 (WP-4 AC9). 상태 응답 errorCode로만 나온다 (잘못 던져도 200이 되지 않게 409). */
     ANALYSIS_021(HttpStatus.CONFLICT, "분석을 취소했습니다."),
-    /** 그 분석에 이미 연결된 카드(숨긴 연결 포함)를 직접 연결함 (WP-7 AC28. spec의 ANALYSIS_012는 비밀 링크가 먼저 써서 번호만 바꿈). */
-    ANALYSIS_022(HttpStatus.CONFLICT, "이미 연결된 카드입니다."),
+    /** 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22). 분석이 FAILED가 될 때 errorCode로 남는다. */
+    ANALYSIS_022(HttpStatus.NOT_FOUND, "브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."),
+    /**
+     * 그 분석에 이미 연결된 카드(숨긴 연결 포함)를 직접 연결함 (WP-7 AC28. spec의 ANALYSIS_012는 비밀 링크가, 022는 WP-4 브랜치 없음이
+     * 먼저 써서 번호만 바꿈).
+     */
+    ANALYSIS_023(HttpStatus.CONFLICT, "이미 연결된 카드입니다."),
     /** 끝나지 않은 분석에 카드를 직접 연결함 (WP-7 AC28. 파이프라인의 개념 저장과 겹치지 않게). */
-    ANALYSIS_023(HttpStatus.CONFLICT, "분석이 끝난 뒤에 카드를 연결할 수 있습니다."),
+    ANALYSIS_024(HttpStatus.CONFLICT, "분석이 끝난 뒤에 카드를 연결할 수 있습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

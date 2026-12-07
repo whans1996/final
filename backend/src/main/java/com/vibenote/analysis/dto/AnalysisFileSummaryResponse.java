@@ -50,9 +50,25 @@ public record AnalysisFileSummaryResponse(
                         description = "요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null",
                         nullable = true,
                         allowableValues = {"PENDING", "DONE", "FAILED"})
-                String explainStatus) {
+                String explainStatus,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "AI가 앞부분만 읽고 설명했는지 (WP-4 C3). 선별 파일의 원문이 파일당 프롬프트 상한(6,000자)보다 길면"
+                                        + " true. 선별 밖 파일은 항상 false",
+                        example = "false")
+                boolean truncated,
+        @Schema(
+                        description = "AI가 읽은 앞부분 글자 수 (WP-4 C3). truncated가 아니면 null",
+                        example = "6000",
+                        nullable = true)
+                Integer aiReadChars) {
 
-    public static AnalysisFileSummaryResponse from(AnalysisFile f) {
+    /**
+     * @param maxFileChars 파일당 프롬프트 상한 ({@code explain.max-file-chars}, WP-4 AC18)
+     */
+    public static AnalysisFileSummaryResponse from(AnalysisFile f, int maxFileChars) {
+        boolean truncated = isTruncated(f, maxFileChars);
         return new AnalysisFileSummaryResponse(
                 f.getId(),
                 f.getPath(),
@@ -60,6 +76,14 @@ public record AnalysisFileSummaryResponse(
                 f.getRole(),
                 f.getSummary(),
                 f.isSelected(),
-                f.getExplainStatus());
+                f.getExplainStatus(),
+                truncated,
+                truncated ? maxFileChars : null);
+    }
+
+    /** 선별 파일이고 원문이 상한보다 길면 AI가 앞부분만 읽었다 (WP-4 AC18, {@code ExplainPrompts.truncate}와 같은 기준). */
+    static boolean isTruncated(AnalysisFile f, int maxFileChars) {
+        Integer length = f.getContentLength();
+        return f.isSelected() && length != null && length > maxFileChars;
     }
 }

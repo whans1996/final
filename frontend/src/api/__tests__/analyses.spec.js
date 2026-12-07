@@ -12,6 +12,7 @@ import {
   requestAnalysisFlows,
   fetchAnalysisConcepts,
   fetchAnalysisChanges,
+  fetchAnalysisEstimate,
 } from '@/api/analyses'
 
 // API 계약(docs/specs/F-05a-analysis-request-zip.md 3절)과 URL·메서드·파트 이름이 같은지 확인한다
@@ -215,5 +216,37 @@ describe('api/analyses signal (#250)', () => {
     expect(calls[1].url).toBe('/analyses/42')
     expect(calls[2].signal).toBeUndefined()
     expect(calls[3].signal).toBeUndefined()
+  })
+})
+
+describe('api/analyses (WP-4 PR②)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('AC22 branch·subdir가 있으면 그 파트를 보내고, 비었으면 보내지 않는다', async () => {
+    const calls = capture({ analysisId: 1, status: 'QUEUED' })
+
+    await createAnalysis({
+      sourceUrl: 'https://github.com/octo/todo-app',
+      consent: true,
+      branch: 'dev',
+      subdir: 'backend',
+    })
+    await createAnalysis({ sourceUrl: 'https://github.com/octo/todo-app', consent: true })
+
+    expect(calls[0].data.get('branch')).toBe('dev')
+    expect(calls[0].data.get('subdir')).toBe('backend')
+    expect(calls[1].data.has('branch')).toBe(false)
+    expect(calls[1].data.has('subdir')).toBe(false)
+  })
+
+  it('AC21 fetchAnalysisEstimate는 GET /api/analyses/estimate', async () => {
+    const calls = capture({ typicalSeconds: 210, sampleSize: 20 })
+
+    await expect(fetchAnalysisEstimate()).resolves.toEqual({ typicalSeconds: 210, sampleSize: 20 })
+
+    expect(calls[0].method).toBe('get')
+    expect(calls[0].url).toBe('/analyses/estimate')
   })
 })

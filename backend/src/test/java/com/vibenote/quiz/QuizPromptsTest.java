@@ -201,6 +201,7 @@ class QuizPromptsTest {
                                 level,
                                 java.util.Map.of(
                                         "projectName", "p",
+                                        "stack", "웹 프로젝트",
                                         "concepts", "(없음)",
                                         "misconceptions", "- A.java: 오해표시",
                                         "files", "code"));

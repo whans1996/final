@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR① #406, PR② #423) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-4 (로드맵 트랙 `5 확장`, 12/06~12/07) |
 | 우선순위 | 필수: N1·R18·N4·B5·B1·N17·U1·B3·P1 (PR①) / 나중: C3·C4·C6·C7·D2·D3·T6 (PR②). D3는 12/14까지 못 하면 T2로 넘기지 않고 뺀다 (2.3절) |
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`·`application*.yml`·`frontend/src/composables/usePolling.js`·`frontend/src/router/`, B 파일 `frontend/src/views/landing/LandingSample.vue` 링크 1개를 고치므로 PR에서 @JoonseobKim 멘션) |
@@ -86,7 +86,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC18 | 선별 파일 f의 원문이 `explain.max-file-chars`(6,000자)보다 길 때 | `GET /files`·`GET /files/{f}`를 요청하면 | `truncated: true`, `aiReadChars: 6000`이다. 짧으면 `false`·`null`이다. 파일 목록·코드 보기에 "앞부분만 읽음" 배지가 있고 설명은 "AI는 앞 6,000자만 읽고 설명했어요"다. 선별 밖 파일은 항상 `false`다 |
-| AC19 | ZIP·저장소에 지원 확장자 13종·이름 3종 밖의 파일(`.py` 12개, `.go` 3개, 이미지 등)이 있을 때 | 분석이 FILTERING을 지나면 | `GET /api/analyses/{id}`의 `unsupportedFiles`가 `{ "count": 15, "extensions": [{"ext":"py","count":12},{"ext":"go","count":3}] }`이다 (무시 폴더·생성물·비밀 파일·바이너리 이미지는 세지 않고, 확장자는 개수 순 최대 5개). 개요 탭에 "지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)"가 보인다 (요청 화면의 지원 코드 안내는 PR① AC13). 0개면 안내가 없다 |
+| AC19 | ZIP·저장소에 지원 확장자 13종·이름 3종 밖의 파일(`.py` 12개, `.go` 3개, 이미지 등)이 있을 때 | 분석이 FILTERING을 지나면 | `GET /api/analyses/{id}`의 `unsupportedFiles`가 `{ "count": 15, "extensions": [{"ext":"py","count":12},{"ext":"go","count":3}] }`이다 (무시 폴더·숨은 폴더·생성물·비밀 파일·이미지·글꼴·바이너리·점 파일·확장자 없는 파일은 세지 않고 — 12-07 `/implement`: `.gitignore`·`Dockerfile`·`gradle-wrapper.jar`가 늘 섞여 다른 언어 코드 안내가 흐려지지 않게 넓힘 —, 확장자는 개수 순 최대 5개, 목록에는 소문자·숫자 16자까지의 확장자만 보이고 그 밖은 전체 개수에만 넣는다 — PR #423 Codex). 개요 탭에 "지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)"가 보인다 (요청 화면의 지원 코드 안내는 PR① AC13). 0개면 안내가 없다 |
 
 **같은 커밋·예상 시간 (C6·C7)**
 
@@ -99,7 +99,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC22 | 로그인한 회원이 | 저장소 주소와 선택 필드 `branch`(`[A-Za-z0-9._/-]{1,100}`, `..`·앞 `/`·앞 `-`·끝 `.lock` 금지)·`subdir`(상대 경로, 조각 `[A-Za-z0-9._-]`, `..` 금지, 200자 이하, 앞뒤 `/` 제거)를 보내면 | 201이고 FETCHING이 그 브랜치의 최신 커밋 아카이브를 받으며, `subdir` 아래 파일만 인덱스에 담는다 (경로는 `subdir` 기준 상대 경로). 형식이 틀리면 400 `COMMON_400`(`details.branch`·`details.subdir`), ZIP에 `branch`를 보내면 400이다 (`subdir`는 ZIP에도 쓴다). 브랜치가 없으면 FAILED `ANALYSIS_022`("브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."), 그 폴더에 코드 파일이 없으면 지금 코드 파일이 하나도 없을 때의 실패 처리와 같다 |
+| AC22 | 로그인한 회원이 | 저장소 주소와 선택 필드 `branch`(`[A-Za-z0-9._/-]{1,100}`, `..`·앞 `/`·앞 `-`·끝 `.lock` 금지)·`subdir`(상대 경로, 조각 `[A-Za-z0-9._-]`, `..` 금지, 200자 이하, 앞뒤 `/` 제거)를 보내면 | 202이고 FETCHING이 그 브랜치의 최신 커밋 아카이브를 받으며, `subdir` 아래 파일만 인덱스에 담는다 (경로는 `subdir` 기준 상대 경로). 형식이 틀리면 400 `COMMON_400`(`details.branch`·`details.subdir`), ZIP에 `branch`를 보내면 400이다 (`subdir`는 ZIP에도 쓴다). 브랜치가 없으면 FAILED `ANALYSIS_022`("브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."), 그 폴더에 코드 파일이 없으면 지금 코드 파일이 하나도 없을 때의 실패 처리와 같다. 무시 폴더·숨은 폴더(`node_modules`, `.github` 등)는 하위 폴더로 골라도 읽지 않고, 브랜치·폴더는 대소문자를 구분하며(V52), 브랜치 조각은 `.`으로 시작하거나 끝나지 않는다 (PR② 리뷰) |
 | AC23 | 같은 저장소 주소를 | 기본 브랜치·전체로 한 번, `branch=dev`로 한 번, `subdir=backend`로 한 번 분석하면 | 프로젝트가 3개 생긴다 (주소 + 브랜치 + 폴더가 프로젝트를 구분, 빈 값 = 기본 브랜치·전체). 같은 조합으로 다시 분석하면 같은 프로젝트의 새 버전이고 버전 비교(P-1b)는 같은 조합끼리만 된다. 재실행은 같은 조합을 쓰고, 새 커밋 배지(`latest-commit`)는 그 브랜치 기준이다. 프로젝트 이름은 `repo (dev)`·`repo / backend`처럼 조합을 보여 준다. 팀 프로젝트 연결은 빈 조합(기본 브랜치·전체) 분석만 대상이다 (지금 규칙 유지) |
 | AC24 | 분석 요청 화면 | 저장소 주소 방식에서 "고급: 브랜치·하위 폴더"를 펼치면 | 두 칸이 보이고 AC22 형식을 화면에서 먼저 검사한다. `?projectId=`로 들어왔으면 그 프로젝트의 조합을 고정해 보여 준다 |
 
@@ -107,7 +107,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC25 | 인덱스에 `build.gradle`(spring-boot·mybatis 의존성)과 `package.json`(react, typescript)이 있을 때 | SELECTING이 끝나면 | `analyses.stack_summary`가 "Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트"이고 상세 응답 `stackSummary`로 나온다. 규칙은 `StackDetector` 표(5.2절)를 따르고, 아무것도 못 찾으면 "웹 프로젝트"다. 프롬프트 첫 줄의 "주로 Spring Boot·MyBatis 백엔드, 일부는 Vue 프런트" 고정 문구 23곳을 `{{stack}}` 자리로 바꾸고, 렌더링 결과 첫 줄에 감지한 스택이 들어간다 (프롬프트 렌더링 테스트). 개요 탭에 "감지한 스택" 칩이 있다. mock fixture는 바꾸지 않는다 |
+| AC25 | 인덱스에 `build.gradle`(spring-boot·mybatis 의존성)과 `package.json`(react, typescript)이 있을 때 | SELECTING이 끝나면 | `analyses.stack_summary`가 "Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트"이고 상세 응답 `stackSummary`로 나온다. 규칙은 `StackDetector` 표(5.2절)를 따르고, 아무것도 못 찾으면 "웹 프로젝트"다. 프롬프트 첫 줄의 "주로 Spring Boot·MyBatis 백엔드, 일부는 Vue 프런트" 고정 문구 25곳(12-07 `/implement`에서 다시 셈: 수준별 8단계 × 3 + `quiz_check/common.md`. `recommend/junior.md`는 분석이 아니라 카드 목록이 입력이라 그대로 둔다)을 `{{stack}}` 자리로 바꾸고(값은 `웹 프로젝트(감지한 스택)`, 못 찾았거나 이전 분석이면 `웹 프로젝트`, `ExplainPrompts.stack`), 렌더링 결과 첫 줄에 감지한 스택이 들어간다 (프롬프트 렌더링 테스트). 개요 탭에 "감지한 스택" 칩이 있다. mock fixture는 바꾸지 않는다 |
 
 **ZIP과 팀 (T6)**
 
@@ -180,7 +180,8 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 ### PR② 추가
 
-- `POST /api/analyses` multipart 선택 파트 `branch`·`subdir` (AC22). 400 `details.branch`·`details.subdir`
+- `POST /api/analyses` multipart 선택 파트 `branch`·`subdir` (AC22). 400 `details.branch`·`details.subdir`. `projectId`의 조합과 다르면 400 `details.projectId` (AC23). 화면은 저장소 주소 방식에서만 고급 칸을 보이고(AC24), ZIP의 `subdir`는 API로만 받는다
+- `GET /api/projects/{id}`: `sourceRef`·`sourceSubdir` (AC23, 빈 값이면 `null`). `latest-commit`은 프로젝트 브랜치 기준
 - `GET /api/analyses/{id}`: `unsupportedFiles`(AC19)·`sameCommitAnalysisId`(AC20)·`stackSummary`(AC25, 없으면 `null`)·`sourceRef`·`sourceSubdir`(AC22, 빈 값이면 `null`)
 - `GET /files`·`GET /files/{fileId}`: `truncated`·`aiReadChars` (AC18)
 - `GET /api/analyses/estimate` — 로그인 → `{ "typicalSeconds": 210, "sampleSize": 20 }` (표본 3개 미만이면 `typicalSeconds: null`) (AC21)
@@ -213,7 +214,7 @@ CREATE TABLE recommendation_llm_calls (
 ) COMMENT 'WP-4 R18 추천 이유 LLM 호출 (하루 한도·실패 유예)';
 ```
 
-- **PR②** `V4x__analysis_source_scope_stack_unsupported.sql` (PR① 다음 번호)
+- **PR②** `V50__analysis_source_scope_stack_unsupported.sql`·`V51__analysis_completed_at.sql` (12-07 `/implement`: V50은 아래 그대로이되 브랜치·폴더 열을 `CHARACTER SET ascii`로 두고, AC21 완료 시각용 V51을 더함)
 
 ```sql
 ALTER TABLE analyses
@@ -230,9 +231,10 @@ ALTER TABLE projects
     ADD UNIQUE KEY uk_projects_user_scope (user_id, source_url, source_ref, source_subdir);
 ```
 
-  `source_url`이 NULL인 ZIP 프로젝트는 지금처럼 유니크 판정에서 빠진다. 키 길이(utf8mb4 500+100+200자)가 3072바이트를 넘으면 `/implement` 때 `source_url` 접두 길이나 해시 열로 바꾸고 이 절을 고친다.
+  `source_url`이 NULL인 ZIP 프로젝트는 지금처럼 유니크 판정에서 빠진다. 키 길이: 브랜치·폴더는 허용 문자가 ASCII뿐이라(AC22) 두 열을 `ascii`로 두어 8 + 2000 + 100 + 200 = 2,308바이트로 3072 안에 넣었다 (12-07, 접두 길이·해시 열 불필요).
+- **PR② V51** `analyses.completed_at DATETIME NULL` + `idx_analyses_completed`: AC21의 "완료 시각". `updated_at`은 제목·메모 수정·공개 전환·삭제에도 바뀌어 쓸 수 없다. DONE이 될 때(`updateStage`)만 쓰고, 이미 DONE인 행은 `updated_at`으로 채운다 (중앙값이라 일부 어긋남은 버틴다).
 - 사용 테이블: `analyses`·`analysis_files`·`projects`·`project_versions`(읽기·쓰기), `recommendation_reasons`(쓰기), `recommendation_llm_calls`(새), `quizzes`·`quiz_questions`(읽기)
-- 산출물: ERD(03)에 테이블 1개·열(PR① 2개, PR② 7개), 요구사항 정의서(01) 분석 요청·진행·추천 행, API 명세는 `export-api-doc`가 만든다.
+- 산출물: ERD(03)에 테이블 1개·열(PR① 2개, PR② 8개 — V51 `completed_at` 더함), 요구사항 정의서(01) 분석 요청·진행·추천 행, API 명세는 `export-api-doc`가 만든다.
 
 ### 설정 (`application.yml`)
 
@@ -279,7 +281,7 @@ app:
 | 항목 | 내용 |
 |---|---|
 | 파이프라인 단계 | RECOMMEND(호출 방식만 바뀜: 마감·백그라운드·회원당 1개·한도·실패 유예). PR② D3가 분석 단계 프롬프트 첫 줄을 바꾼다 |
-| 프롬프트 파일 | PR①: 바꾸지 않는다. PR②: "주로 Spring Boot·MyBatis …" 문구가 있는 23개 파일(`prompts/{concept,file,flow,interview,interview_feedback,overview,quiz,…}/{level}.md`)의 첫 줄을 `{{stack}}`로 |
+| 프롬프트 파일 | PR①: 바꾸지 않는다. PR②: "주로 Spring Boot·MyBatis …" 문구가 있는 25개 파일(`prompts/{concept,file,flow,flow_level,interview,interview_feedback,overview,quiz}/{level}.md`와 `quiz_check/common.md`, 추천 제외)의 첫 줄을 `{{stack}}`로. 평가 러너(`EvalPipeline`)도 같은 감지 결과를 넣는다 |
 | 입력 | PR②: 기존 입력 + `stack`(감지 결과, 없으면 "웹 프로젝트") |
 | 출력 JSON 스키마 | 바뀌지 않는다 |
 | Mock fixture | 바꾸지 않는다. 샘플 체험은 LLM을 부르지 않는다 (사전 분석 결과만 읽음, 결정 20) |
@@ -309,7 +311,7 @@ app:
 | AC21 | `analysis/AnalysisEstimateApiTest#AC21_*` | MockMvc 통합 |
 | AC22·AC23 | `analysis/dto/CreateAnalysisRequestTest#AC22_*`, `analysis/fetch/RepositoryArchiveFetcherTest`(브랜치 URI), `analysis/AnalysisScopeApiTest#AC23_*` | 단위 + 통합 |
 | AC24·AC26 | `views/__tests__/AnalysisRequestView.spec.js#AC24·AC26`, 팀 프로젝트 화면 spec | Vitest |
-| AC25 | `analysis/stack/StackDetectorTest#AC25_*`, `analysis/explain/PromptTemplatesTest#AC25_*`(23개 렌더링 첫 줄) | 단위 |
+| AC25 | `analysis/stack/StackDetectorTest#AC25_*`, `analysis/explain/PromptTemplatesTest#AC25_*`(25개 렌더링 첫 줄) | 단위 |
 
 화면 점검: PR①은 ui-verifier로 분석 요청(빠진 것 목록·업로드)·진행 화면(대기·기록·취소)·대시보드 추천·`/samples`→샘플 분석(비회원·회원), 데스크톱·모바일. PR②는 요청 고급 칸·개요 안내·파일 배지.
 
@@ -342,5 +344,5 @@ app:
 - [x] contract-checker, ui-verifier(데스크톱·모바일), reviewer (PR #406)
 - [x] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
 - [x] PR① CI 초록·머지 (PR #406, 12/07 KST 00:59 머지, Codex 4회 반영. `Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
-- [ ] PR② Flyway (PR① 다음 번호), AC18~AC26 (D3는 12/14 전에 못 하면 빼고 결정로그에 남김)
-- [ ] PR② CI 초록·머지 (`Closes #357`), 상태 DONE
+- [x] PR② Flyway V50(범위·스택·지원 밖 열, ascii 키)·V51(`completed_at`), AC18~AC26 BE·FE (D3 AC25 포함, 12/07)
+- [x] PR② CI 초록·머지 (#423, `Closes #357`), 상태 DONE

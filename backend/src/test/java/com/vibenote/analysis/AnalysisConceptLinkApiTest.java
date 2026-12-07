@@ -209,12 +209,12 @@ class AnalysisConceptLinkApiTest extends AnalysisTestSupport {
 
         add(owner, id, "{\"conceptId\":" + linked + "}")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("ANALYSIS_022"));
+                .andExpect(jsonPath("$.code").value("ANALYSIS_023"));
         // 숨긴 연결도 이미 연결된 것이다 (되살리기는 PATCH)
         hide(owner, id, linked, true).andExpect(status().isOk());
         add(owner, id, "{\"conceptId\":" + linked + "}")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("ANALYSIS_022"));
+                .andExpect(jsonPath("$.code").value("ANALYSIS_023"));
         add(owner, id, "{\"conceptId\":" + draft + "}")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CONCEPT_404"));
@@ -234,6 +234,6 @@ class AnalysisConceptLinkApiTest extends AnalysisTestSupport {
 
         add(owner, id, "{\"conceptId\":" + a + "}")
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("ANALYSIS_023"));
+                .andExpect(jsonPath("$.code").value("ANALYSIS_024"));
     }
 }

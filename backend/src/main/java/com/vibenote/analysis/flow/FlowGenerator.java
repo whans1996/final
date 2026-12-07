@@ -104,6 +104,7 @@ public class FlowGenerator {
         return create(
                 new FlowSource(
                         analysis.getProjectName(),
+                        analysis.getStackSummary(),
                         analysis.getLevel(),
                         analysis.getOverview().summary(),
                         analysis.getOverview().metaphor(),
@@ -133,19 +134,22 @@ public class FlowGenerator {
                         LlmStage.FLOW,
                         source.level(),
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(source.stackSummary()),
                                 "projectName",
-                                        ExplainPrompts.escapeDelimiters(source.projectName()),
-                                "endpoint", ExplainPrompts.escapeDelimiters(FlowService.key(api)),
+                                ExplainPrompts.escapeDelimiters(source.projectName()),
+                                "endpoint",
+                                ExplainPrompts.escapeDelimiters(FlowService.key(api)),
                                 "overviewSummary",
-                                        ExplainPrompts.escapeDelimiters(
-                                                Objects.requireNonNullElse(
-                                                        source.overviewSummary(), "")),
-                                "projectMetaphor", ExplainPrompts.metaphor(source.metaphor()),
+                                ExplainPrompts.escapeDelimiters(
+                                        Objects.requireNonNullElse(source.overviewSummary(), "")),
+                                "projectMetaphor",
+                                ExplainPrompts.metaphor(source.metaphor()),
                                 "files",
-                                        FlowContextBuilder.render(
-                                                input,
-                                                explainProperties.maxFileChars(),
-                                                properties.maxChars())));
+                                FlowContextBuilder.render(
+                                        input,
+                                        explainProperties.maxFileChars(),
+                                        properties.maxChars())));
         List<AnalysisFile> selected = files.stream().filter(AnalysisFile::isSelected).toList();
         LlmRequest request =
                 new LlmRequest(
@@ -161,11 +165,13 @@ public class FlowGenerator {
     }
 
     /**
-     * 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. {@code metaphor}는 입문
-     * 개요의 비유(WP-6 AC16, 없으면 null)로 입문 템플릿만 쓴다.
+     * 흐름 프롬프트에 들어가는 분석 정보. 평가 러너는 {@code userId}·{@code analysisId}를 null로 둔다. {@code
+     * stackSummary}는 감지한 스택(WP-4 AC25, 없으면 null). {@code metaphor}는 입문 개요의 비유(WP-6 AC16, 없으면 null)로
+     * 입문 템플릿만 쓴다.
      */
     public record FlowSource(
             String projectName,
+            String stackSummary,
             Level level,
             String overviewSummary,
             AnalysisOverview.Metaphor metaphor,

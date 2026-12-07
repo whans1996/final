@@ -5,6 +5,7 @@ import com.vibenote.analysis.concept.AnalysisConceptsResponse;
 import com.vibenote.analysis.concept.ConceptLinkCreateRequest;
 import com.vibenote.analysis.concept.ConceptLinkHideRequest;
 import com.vibenote.analysis.dto.AnalysisDetailResponse;
+import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
@@ -81,7 +82,9 @@ public class AnalysisController {
     @ApiResponse(responseCode = "202", description = "접수됨")
     @ApiResponse(
             responseCode = "400",
-            description = "검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId)",
+            description =
+                    "검증 실패 (COMMON_400,"
+                            + " details.file·sourceUrl·consent·level·projectId·branch·subdir)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -145,9 +148,25 @@ public class AnalysisController {
                                             + " ZIP만 보낼 수 있다",
                             schema = @Schema(type = "string", example = "12"))
                     @RequestPart(value = "projectId", required = false)
-                    String projectId) {
+                    String projectId,
+            @Parameter(
+                            description =
+                                    "분석할 브랜치 (WP-4 AC22, 저장소 주소만). 영문·숫자·. _ / -, 100자 이하. 생략하면 기본"
+                                            + " 브랜치. 없는 브랜치면 분석이 FAILED ANALYSIS_022",
+                            schema = @Schema(type = "string", maxLength = 100, example = "dev"))
+                    @RequestPart(value = "branch", required = false)
+                    String branch,
+            @Parameter(
+                            description =
+                                    "이 폴더 아래만 분석 (WP-4 AC22). 저장소 안 상대 경로, 조각은 영문·숫자·. _ -, 200자"
+                                            + " 이하. 앞뒤 /는 뗀다. 생략하면 전체",
+                            schema = @Schema(type = "string", maxLength = 200, example = "backend"))
+                    @RequestPart(value = "subdir", required = false)
+                    String subdir) {
         return analysisService.request(
-                user.id(), CreateAnalysisRequest.of(file, sourceUrl, level, consent, projectId));
+                user.id(),
+                CreateAnalysisRequest.of(
+                        file, sourceUrl, level, consent, projectId, branch, subdir));
     }
 
     @Operation(
@@ -198,6 +217,21 @@ public class AnalysisController {
     public PageResponse<AnalysisSummaryResponse> list(
             @AuthenticationPrincipal AuthUser user, @Valid @ParameterObject PageQuery query) {
         return analysisService.listMine(user.id(), query);
+    }
+
+    @Operation(
+            summary = "분석 예상 소요 시간",
+            description =
+                    "최근 DONE 분석 20개(전체 회원, 재실행 포함)의 소요 시간(완료 시각 − 접수 시각) 중앙값 (WP-4 AC21). 요청 화면이"
+                            + " \"보통 약 n분 걸려요\"로 보인다. 표본이 3개 미만이면 typicalSeconds가 null이다.")
+    @ApiResponse(responseCode = "200", description = "조회 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @GetMapping("/estimate")
+    public AnalysisEstimateResponse estimate() {
+        return analysisService.estimate();
     }
 
     @Operation(
@@ -426,7 +460,7 @@ public class AnalysisController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_022), 끝나지 않은 분석 (ANALYSIS_023)",
+            description = "이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_023), 끝나지 않은 분석 (ANALYSIS_024)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/{id:\\d+}/concepts")
     @ResponseStatus(HttpStatus.CREATED)

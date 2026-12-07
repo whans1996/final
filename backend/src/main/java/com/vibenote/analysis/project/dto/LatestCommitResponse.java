@@ -16,7 +16,10 @@ public record LatestCommitResponse(
                                         + " 실패·비공개로 바뀜·분석한 커밋 없음 · NOT_SUPPORTED: ZIP 프로젝트",
                         example = "NEW_COMMIT")
                 LatestCommitStatus status,
-        @Schema(nullable = true, description = "기본 브랜치 최신 커밋. 조회하지 못했거나 ZIP이면 null") Commit latest,
+        @Schema(
+                        nullable = true,
+                        description = "프로젝트 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋. 조회하지 못했거나 ZIP이면 null")
+                Commit latest,
         @Schema(
                         description = "분석한 최신 커밋 SHA. 없거나 ZIP이면 null",
                         example = "9f2c4e1a7b3d5f60812c9e4a1b2c3d4e5f607182",
@@ -28,8 +31,8 @@ public record LatestCommitResponse(
                         nullable = true)
                 OffsetDateTime checkedAt) {
 
-    /** 기본 브랜치 최신 커밋. */
-    @Schema(name = "LatestCommit", description = "기본 브랜치 최신 커밋")
+    /** 프로젝트 브랜치(없으면 기본 브랜치) 최신 커밋. */
+    @Schema(name = "LatestCommit", description = "프로젝트 브랜치(없으면 기본 브랜치) 최신 커밋")
     public record Commit(
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,

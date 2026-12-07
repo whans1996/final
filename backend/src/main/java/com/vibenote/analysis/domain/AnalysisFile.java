@@ -23,6 +23,17 @@ public class AnalysisFile {
     private boolean explanationReused;
     private String explainStatus;
 
+    /** 원문 길이(UTF-16 단위, {@code String.length()}와 같음). 선별 파일 목록에서만 채운다 (WP-4 AC18). */
+    private Integer contentLength;
+
+    public Integer getContentLength() {
+        return contentLength != null ? contentLength : content != null ? content.length() : null;
+    }
+
+    public void setContentLength(Integer contentLength) {
+        this.contentLength = contentLength;
+    }
+
     public static AnalysisFile of(long analysisId, SelectedFile file) {
         AnalysisFile row = new AnalysisFile();
         row.analysisId = analysisId;

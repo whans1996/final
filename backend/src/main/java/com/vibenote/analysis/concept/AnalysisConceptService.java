@@ -113,8 +113,8 @@ public class AnalysisConceptService {
     /**
      * 내 분석에 공개 카드를 직접 연결(source MANUAL)하고 바뀐 개념 탭을 준다 (WP-7 AC28).
      *
-     * @throws BusinessException ANALYSIS_404 내 미삭제 분석이 아님, ANALYSIS_023 끝나지 않은 분석, CONCEPT_404 공개
-     *     카드가 아님, ANALYSIS_001 이 분석의 파일이 아님, ANALYSIS_022 이미 연결됨(숨긴 연결 포함)
+     * @throws BusinessException ANALYSIS_404 내 미삭제 분석이 아님, ANALYSIS_024 끝나지 않은 분석, CONCEPT_404 공개
+     *     카드가 아님, ANALYSIS_001 이 분석의 파일이 아님, ANALYSIS_023 이미 연결됨(숨긴 연결 포함)
      */
     @Transactional
     public AnalysisConceptsResponse link(
@@ -124,7 +124,7 @@ public class AnalysisConceptService {
                         .findOwned(userId, analysisId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
         if (analysis.getStatus() != AnalysisStatus.DONE) {
-            throw new BusinessException(ErrorCode.ANALYSIS_023);
+            throw new BusinessException(ErrorCode.ANALYSIS_024);
         }
         conceptQueryService.getPublished(conceptId);
         if (fileId != null) {
@@ -133,7 +133,7 @@ public class AnalysisConceptService {
         try {
             mapper.insertManual(analysisId, conceptId, fileId);
         } catch (DuplicateKeyException e) {
-            throw new BusinessException(ErrorCode.ANALYSIS_022);
+            throw new BusinessException(ErrorCode.ANALYSIS_023);
         }
         return getConcepts(AnalysisViewer.member(userId), analysisId);
     }

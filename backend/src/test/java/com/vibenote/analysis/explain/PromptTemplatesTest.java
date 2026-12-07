@@ -32,6 +32,7 @@ class PromptTemplatesTest {
     private static Map<String, String> overviewValues() {
         return Map.of(
                 "projectName", "todo-app",
+                "stack", "웹 프로젝트",
                 "readme", "(README 없음)",
                 "fileTree", "src/A.java [controller]",
                 "apis", "GET /api/todos",
@@ -44,6 +45,7 @@ class PromptTemplatesTest {
     private static Map<String, String> fileValues() {
         return Map.of(
                 "projectName", "todo-app",
+                "stack", "웹 프로젝트",
                 "overviewSummary", "할 일 앱입니다.",
                 "projectMetaphor", "(없음)",
                 "files",
@@ -103,7 +105,9 @@ class PromptTemplatesTest {
         assertThatThrownBy(
                         () ->
                                 templates.render(
-                                        LlmStage.FILE, Level.JUNIOR, Map.of("projectName", "x")))
+                                        LlmStage.FILE,
+                                        Level.JUNIOR,
+                                        Map.of("projectName", "x", "stack", "x")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("overviewSummary");
     }
@@ -210,7 +214,15 @@ class PromptTemplatesTest {
         assertThat(
                         missing.render(
                                 LlmStage.QUIZ_CHECK,
-                                Map.of("projectName", "값", "files", "값", "questions", "값")))
+                                Map.of(
+                                        "projectName",
+                                        "값",
+                                        "stack",
+                                        "값",
+                                        "files",
+                                        "값",
+                                        "questions",
+                                        "값")))
                 .isNotBlank();
         assertThatThrownBy(
                         () ->
@@ -243,6 +255,75 @@ class PromptTemplatesTest {
                 .contains("설계 의도", "무엇을 포기했나", "다른 선택지 하나 이상")
                 .contains("근거(클래스·메서드)가 보이는 위험만")
                 .contains("코드로 확인되지 않는 것은 단정하지 않는다");
+    }
+
+    // ── WP-4 AC25 스택 감지: 프롬프트 첫 줄의 고정 문구 → {{stack}} ──
+
+    /** 분석 하나를 입력으로 받는 수준별 단계. 추천(RECOMMEND)은 카드 목록이 입력이라 스택이 없다. */
+    private static final Set<LlmStage> STACKED =
+            EnumSet.of(
+                    LlmStage.CONCEPT,
+                    LlmStage.FILE,
+                    LlmStage.FLOW,
+                    LlmStage.FLOW_LEVEL,
+                    LlmStage.INTERVIEW,
+                    LlmStage.INTERVIEW_FEEDBACK,
+                    LlmStage.OVERVIEW,
+                    LlmStage.QUIZ);
+
+    static Stream<String> stackedTemplatePaths() {
+        return Stream.concat(
+                STACKED.stream()
+                        .flatMap(
+                                s ->
+                                        Stream.of(Level.values())
+                                                .map(l -> PromptTemplates.path(s, l))),
+                Stream.of(PromptTemplates.commonPath(LlmStage.QUIZ_CHECK)));
+    }
+
+    @Test
+    void AC25_스택_자리를_가진_템플릿은_25개다() {
+        assertThat(stackedTemplatePaths()).hasSize(25);
+    }
+
+    @ParameterizedTest
+    @MethodSource("stackedTemplatePaths")
+    void AC25_첫_줄의_고정_스택_문구를_stack_자리로_바꾸고_렌더링하면_감지한_스택이_들어간다(String path) {
+        String raw = resource(path);
+        assertThat(raw.lines().findFirst().orElseThrow()).contains("{{stack}}");
+        assertThat(raw).doesNotContain("주로 Spring Boot");
+
+        Map<String, String> values = new HashMap<>();
+        Matcher m = PLACEHOLDER.matcher(raw);
+        while (m.find()) {
+            if (!m.group(1).equals("levelGuide")) {
+                values.put(m.group(1), "값");
+            }
+        }
+        values.put("stack", ExplainPrompts.stack("Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트"));
+        String[] parts = path.split("/");
+        LlmStage stage =
+                Stream.of(LlmStage.values())
+                        .filter(s -> s.key().equals(parts[1]))
+                        .findFirst()
+                        .orElseThrow();
+        String rendered =
+                parts[2].equals("common.md")
+                        ? templates.render(stage, values)
+                        : templates.render(
+                                stage,
+                                Level.valueOf(parts[2].replace(".md", "").toUpperCase()),
+                                values);
+
+        assertThat(rendered.lines().findFirst().orElseThrow())
+                .contains("웹 프로젝트(Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트)");
+    }
+
+    @Test
+    void AC25_스택을_못_찾았거나_이전_분석이면_웹_프로젝트만_쓴다() {
+        assertThat(ExplainPrompts.stack(null)).isEqualTo("웹 프로젝트");
+        assertThat(ExplainPrompts.stack("웹 프로젝트")).isEqualTo("웹 프로젝트");
+        assertThat(ExplainPrompts.stack("Vue 프런트")).isEqualTo("웹 프로젝트(Vue 프런트)");
     }
 
     @ParameterizedTest

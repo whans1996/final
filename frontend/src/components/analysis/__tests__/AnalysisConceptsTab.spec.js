@@ -266,7 +266,7 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
       hiddenConcepts: [],
     })
     analysesApi.linkConcept.mockRejectedValueOnce(
-      apiError(409, { code: 'ANALYSIS_022', message: '이미 연결된 카드입니다.' }),
+      apiError(409, { code: 'ANALYSIS_023', message: '이미 연결된 카드입니다.' }),
     )
     const wrapper = await mountOwnerTab()
 
