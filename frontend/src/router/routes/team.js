@@ -1,4 +1,4 @@
-// 팀 (F-20a·F-20b·T-1a, 11-26부터 A): SC-22 내 팀 목록, SC-23 팀 상세, SC-24 팀 이해도, SC-29 팀 프로젝트
+// 팀 (F-20a·F-20b·T-1a, 11-26부터 A): SC-22 내 팀 목록, SC-23 팀 상세, SC-24 팀 이해도, SC-29 팀 프로젝트, SC-41 팀 현황(WP-10)
 export default [
   {
     path: '/teams',
@@ -16,6 +16,13 @@ export default [
     name: 'team-detail',
     component: () => import('@/views/team/TeamDetailView.vue'),
     meta: { title: '팀', requiresAuth: true },
+  },
+  {
+    // WP-10 SC-41 팀 현황. ?days=7|30, ?project=팀 프로젝트 id
+    path: '/teams/:id(\\d+)/status',
+    name: 'team-status',
+    component: () => import('@/views/team/TeamStatusView.vue'),
+    meta: { title: '팀 현황', requiresAuth: true, wide: true },
   },
   {
     path: '/teams/:id(\\d+)/analyses/:analysisId(\\d+)',

@@ -12,4 +12,9 @@ public record TeamAnalysisSharedResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "공유 시각",
                         example = "2026-11-25T14:20:00+09:00")
-                OffsetDateTime sharedAt) {}
+                OffsetDateTime sharedAt,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "팀원이 설명·개념·선별 파일도 읽는지 (WP-10 K5)",
+                        example = "false")
+                boolean openContent) {}

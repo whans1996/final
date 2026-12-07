@@ -145,13 +145,19 @@
     </select>
 
     <insert id="insertTeamAnalysis">
-        INSERT INTO team_analyses (team_id, analysis_id, shared_at) VALUES (#{teamId}, #{analysisId}, #{sharedAt})
+        INSERT INTO team_analyses (team_id, analysis_id, shared_at, content_open)
+        VALUES (#{teamId}, #{analysisId}, #{sharedAt}, #{contentOpen})
     </insert>
+
+    <update id="updateContentOpen">
+        UPDATE team_analyses SET content_open = #{contentOpen}
+        WHERE team_id = #{teamId} AND analysis_id = #{analysisId}
+    </update>
 
     <!-- solved_member_count는 지금 멤버만, 공개 수준 HIDDEN은 빼고 센다 (WP-1 AC13, 이해도 화면 합계와 같은 규칙). my_*는 요청자의 최근 전체 풀이(일부 문항 풀이 제외, WP-7 AC16) -->
     <sql id="teamAnalysisSelect">
         SELECT a.id AS analysis_id, a.title, a.project_name, a.level,
-               a.user_id AS shared_by_user_id, u.nickname AS shared_by_nickname, ta.shared_at,
+               a.user_id AS shared_by_user_id, u.nickname AS shared_by_nickname, ta.shared_at, ta.content_open,
                z.id AS quiz_id,
                (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id) AS question_count,
                (SELECT COUNT(DISTINCT qa.user_id)
@@ -185,6 +191,16 @@
 
     <delete id="deleteTeamAnalysis">
         DELETE FROM team_analyses WHERE team_id = #{teamId} AND analysis_id = #{analysisId}
+    </delete>
+
+    <!-- WP-10 AC25. idx_tpq_team_from·idx_tpq_team_to -->
+    <delete id="deletePeerQuestionsOf">
+        DELETE FROM team_peer_questions
+        WHERE team_id = #{teamId} AND (from_user_id = #{userId} OR to_user_id = #{userId})
+    </delete>
+
+    <delete id="deleteAllPeerQuestionsOf">
+        DELETE FROM team_peer_questions WHERE from_user_id = #{userId} OR to_user_id = #{userId}
     </delete>
 
     <delete id="deleteTeamAnalysesSharedBy">

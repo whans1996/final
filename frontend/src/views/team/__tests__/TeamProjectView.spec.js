@@ -232,6 +232,56 @@ describe('TeamProjectView 담당 폴더 (T-1a AC14)', () => {
     expect(find(wrapper, '[data-role="ownership-picker"]').exists()).toBe(false)
   })
 
+  it('WP-10 AC14 기준 분석에 없는 내 담당 폴더 칩에 배지를 보인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(
+      detail({
+        members: [
+          {
+            ...ME,
+            ownedPaths: ['frontend/src/views', 'backend/old'],
+            missingPaths: ['backend/old'],
+          },
+          OTHER,
+        ],
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    const chips = wrapper.findAll('[data-role="owned-paths"] [data-owned-path]')
+    expect(chips.map((c) => c.attributes('data-owned-path'))).toEqual([
+      'frontend/src/views',
+      'backend/old',
+    ])
+    expect(chips[0].find('[data-role="missing-path"]').exists()).toBe(false)
+    expect(chips[1].find('[data-role="missing-path"]').text()).toBe('지금 분석에 없는 폴더예요')
+  })
+
+  it('WP-10 AC14 저장이 400이면 details.paths 문구를 고르기 아래에 보인다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([
+      { id: 1, path: 'frontend/src/views/Login.vue', layer: 'vue' },
+    ])
+    teamsApi.updateMyOwnership.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않습니다.',
+        details: { paths: '기준 분석에 없는 폴더예요: backend/old' },
+      }),
+    )
+    const { wrapper } = await mountView()
+    await flushPromises()
+
+    await find(wrapper, '[data-action="pick-ownership"]').trigger('click')
+    await flushPromises()
+    await find(wrapper, '[data-action="save-ownership"]').trigger('click')
+    await flushPromises()
+
+    expect(find(wrapper, '[data-error="save-ownership"]').text()).toBe(
+      '기준 분석에 없는 폴더예요: backend/old',
+    )
+  })
+
   it('K-2b AC11 능력단위별 이해도 막대, 첫 항목에 가장 약한 능력단위 칩, 카드 보기 링크', async () => {
     teamsApi.fetchTeamProject.mockResolvedValue(
       detail({

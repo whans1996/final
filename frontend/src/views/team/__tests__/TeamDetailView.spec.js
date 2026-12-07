@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import TeamDetailView from '@/views/team/TeamDetailView.vue'
 import * as teamsApi from '@/api/teams'
 import { useAuthStore } from '@/stores/auth'
@@ -25,8 +25,12 @@ vi.mock('@/api/teams', async (importOriginal) => {
     createTeamProject: vi.fn(),
     deleteTeamProject: vi.fn(),
     updateShareLevel: vi.fn(),
+    fetchTeamStatus: vi.fn(),
   }
 })
+
+// 열린 확인 창이 다음 테스트에 남지 않게 한다 (ConfirmDialog는 document.body로 teleport)
+enableAutoUnmount(afterEach)
 
 const OWNER = {
   userId: 3,
@@ -73,6 +77,26 @@ async function mountDetail(path = '/teams/12') {
 }
 
 const button = (wrapper, action) => wrapper.find(`[data-action="${action}"]`)
+
+// WP-10 AC16 (#395): 팀 상세의 확인은 window.confirm 대신 ConfirmDialog다
+const confirmDialog = () => document.querySelector('[role="dialog"]')
+
+/** 열린 확인 창의 글을 돌려주고 확인(ok) 또는 취소를 누른다. */
+async function answer(ok) {
+  await flushPromises()
+  const dialog = confirmDialog()
+  if (!dialog) throw new Error('확인 창이 열리지 않았습니다')
+  const text = dialog.textContent
+  dialog.querySelector(`[data-action="${ok ? 'confirm' : 'cancel'}"]`).click()
+  await flushPromises()
+  return text
+}
+
+/** 버튼을 누르고 확인 창에 답한다. 확인 창의 글을 돌려준다. */
+async function clickAndAnswer(element, ok = true) {
+  await element.trigger('click')
+  return answer(ok)
+}
 
 describe('TeamDetailView SC-23 (F-20a AC14)', () => {
   let writeText
@@ -228,50 +252,61 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
     expect(wrapper.find('[data-role="description"]').exists()).toBe(false)
   })
 
-  it('AC15 확인을 취소하면 재발급·내보내기·삭제·탈퇴 요청을 보내지 않는다 (T-1a AC18 팀 삭제 안내 문구)', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
+  it('AC15 확인을 취소하면 재발급·내보내기·삭제·탈퇴 요청을 보내지 않는다 (T-1a AC18 팀 삭제 안내 문구, WP-10 AC16 확인 창)', async () => {
+    const confirm = vi.spyOn(window, 'confirm')
     teamsApi.fetchTeam.mockResolvedValue(team())
     const { wrapper } = await mountDetail()
 
-    await button(wrapper, 'regenerate').trigger('click')
-    await button(wrapper, 'remove-member').trigger('click')
-    await button(wrapper, 'delete-team').trigger('click')
-    await flushPromises()
-
-    expect(window.confirm).toHaveBeenNthCalledWith(1, '이전 코드로는 더 가입할 수 없습니다.')
-    expect(window.confirm).toHaveBeenNthCalledWith(2, 'learner 님을 팀에서 내보낼까요?')
+    expect(await clickAndAnswer(button(wrapper, 'regenerate'), false)).toContain(
+      '이전 코드로는 더 가입할 수 없습니다.',
+    )
+    expect(await clickAndAnswer(button(wrapper, 'remove-member'), false)).toContain(
+      'learner 님을 팀에서 내보낼까요?',
+    )
     // T-1a AC18 (#203): 공유 분석 연결·팀 목표·팀 프로젝트도 지워진다는 것을 알린다
-    expect(window.confirm).toHaveBeenNthCalledWith(
-      3,
+    expect(await clickAndAnswer(button(wrapper, 'delete-team'), false)).toContain(
       '팀을 삭제하면 멤버, 팀에 공유한 분석 연결, 팀 목표, 팀 프로젝트와 담당 폴더가 모두 삭제됩니다. 각자의 분석과 풀이 기록은 남습니다.',
     )
+    expect(confirmDialog()).toBeNull()
+    expect(confirm).not.toHaveBeenCalled()
     expect(teamsApi.regenerateInviteCode).not.toHaveBeenCalled()
     expect(teamsApi.removeTeamMember).not.toHaveBeenCalled()
     expect(teamsApi.deleteTeam).not.toHaveBeenCalled()
 
     teamsApi.fetchTeam.mockResolvedValue(team(asMember))
     const member = await mountDetail()
-    await button(member.wrapper, 'leave').trigger('click')
-    await flushPromises()
-    expect(window.confirm).toHaveBeenLastCalledWith('팀에서 탈퇴할까요?')
+    expect(await clickAndAnswer(button(member.wrapper, 'leave'), false)).toContain(
+      '팀에서 탈퇴할까요?',
+    )
     expect(teamsApi.leaveTeam).not.toHaveBeenCalled()
   })
 
+  it('AC16 (WP-10) 파괴적 확인 창은 제목과 위험 버튼을 쓴다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team())
+    const { wrapper } = await mountDetail()
+
+    await button(wrapper, 'delete-team').trigger('click')
+    await flushPromises()
+    const dialog = confirmDialog()
+    expect(dialog.textContent).toContain('팀 삭제')
+    expect(dialog.querySelector('[data-action="confirm"]').textContent.trim()).toBe('삭제')
+    expect(dialog.querySelector('[data-action="confirm"]').className).toMatch(/danger/)
+    await answer(false)
+  })
+
   it('AC15 재발급은 새 코드를 보여 주고 내보내기는 멤버 목록을 다시 불러온다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam.mockResolvedValueOnce(team())
     teamsApi.fetchTeam.mockResolvedValueOnce(team({ memberCount: 1, members: [OWNER] }))
     teamsApi.regenerateInviteCode.mockResolvedValue({ inviteCode: 'P4ZR8NWE' })
     teamsApi.removeTeamMember.mockResolvedValue(undefined)
     const { wrapper } = await mountDetail()
 
-    await button(wrapper, 'regenerate').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'regenerate'))
     expect(teamsApi.regenerateInviteCode).toHaveBeenCalledWith(12)
     expect(wrapper.find('[data-role="invite-code"]').text()).toBe('P4ZR8NWE')
+    expect(confirmDialog()).toBeNull()
 
-    await button(wrapper, 'remove-member').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'remove-member'))
     expect(teamsApi.removeTeamMember).toHaveBeenCalledWith(12, 7)
     expect(teamsApi.fetchTeam).toHaveBeenCalledTimes(2)
     expect(wrapper.findAll('[data-team-member]')).toHaveLength(1)
@@ -279,14 +314,12 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
   })
 
   it('AC15 삭제·탈퇴는 SC-22로 간다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam.mockResolvedValue(team())
     teamsApi.deleteTeam.mockResolvedValue(undefined)
     teamsApi.leaveTeam.mockResolvedValue(undefined)
     const owner = await mountDetail()
 
-    await button(owner.wrapper, 'delete-team').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(owner.wrapper, 'delete-team'))
     expect(teamsApi.deleteTeam).toHaveBeenCalledWith(12)
     await vi.waitFor(() => expect(owner.router.currentRoute.value.fullPath).toBe('/teams'), {
       timeout: 2000,
@@ -294,8 +327,7 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
 
     teamsApi.fetchTeam.mockResolvedValue(team(asMember))
     const member = await mountDetail()
-    await button(member.wrapper, 'leave').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(member.wrapper, 'leave'))
     expect(teamsApi.leaveTeam).toHaveBeenCalledWith(12)
     await vi.waitFor(() => expect(member.router.currentRoute.value.fullPath).toBe('/teams'), {
       timeout: 2000,
@@ -303,16 +335,15 @@ describe('TeamDetailView 관리 동작 (F-20a AC15)', () => {
   })
 
   it('AC15 실패하면 서버 메시지를 보여 준다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam.mockResolvedValue(team())
     teamsApi.deleteTeam.mockRejectedValue(
       apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있습니다.' }),
     )
     const { wrapper, router } = await mountDetail()
 
-    await button(wrapper, 'delete-team').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'delete-team'))
 
+    expect(confirmDialog()).toBeNull()
     expect(wrapper.find('[data-error="action"]').text()).toBe('팀장만 할 수 있습니다.')
     expect(router.currentRoute.value.fullPath).toBe('/teams/12')
   })
@@ -344,6 +375,8 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
     const mounted = await mountDetail()
     await start(mounted.wrapper)
     await flushPromises()
+    // 파괴적 동작이면 확인 창이 열려 있다 (WP-10 AC16). 확인하고 요청이 걸린 채 이동한다
+    if (confirmDialog()) await answer(true)
     await mounted.router.push('/teams/13')
     await flushPromises()
     return mounted
@@ -361,7 +394,6 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
     teamsApi.fetchTeamAnalyses.mockResolvedValue([])
     teamsApi.fetchTeamChallenges.mockResolvedValue([])
     teamsApi.fetchTeamProjects.mockResolvedValue([])
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
   })
 
   afterEach(() => {
@@ -447,7 +479,7 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
     teamsApi.leaveTeam.mockReturnValue(leave.promise)
     teamsApi.fetchTeam.mockImplementation(async (id) => (id === 13 ? OTHER : team(asMember)))
     const member = await mountDetail()
-    await button(member.wrapper, 'leave').trigger('click')
+    await clickAndAnswer(button(member.wrapper, 'leave'))
     await member.router.push('/teams/13')
     await flushPromises()
     leave.resolve(undefined)
@@ -463,7 +495,7 @@ describe('TeamDetailView 다른 팀으로 이동한 뒤 늦게 온 응답 (#84)'
     // 새 팀에서 재발급을 시작해 busy인 동안 이전 팀의 실패가 온다
     const current = deferred()
     teamsApi.regenerateInviteCode.mockReturnValueOnce(current.promise)
-    await button(wrapper, 'regenerate').trigger('click')
+    await clickAndAnswer(button(wrapper, 'regenerate'))
     regenerate.reject(apiError(403, { code: 'TEAM_403', message: '팀장만 할 수 있습니다.' }))
     await flushPromises()
 
@@ -591,7 +623,6 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
   })
 
   it('AC10 팀원을 내보내면 그 사람이 공유한 분석이 빠지도록 공유 목록도 다시 불러온다 (F-20b AC8)', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam
       .mockResolvedValueOnce(team())
       .mockResolvedValueOnce(team({ memberCount: 1, members: [OWNER] }))
@@ -600,8 +631,7 @@ describe('TeamDetailView SC-23 공유 분석 (F-20b AC10)', () => {
     const { wrapper } = await mountDetail()
     expect(items(wrapper)).toHaveLength(1)
 
-    await button(wrapper, 'remove-member').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'remove-member'))
 
     expect(teamsApi.fetchTeamAnalyses).toHaveBeenCalledTimes(2)
     expect(items(wrapper)).toHaveLength(0)
@@ -679,15 +709,13 @@ describe('TeamDetailView SC-23 팀 목표 (F-20c AC11)', () => {
   })
 
   it('AC11 팀원을 내보내면 팀 목표 목록도 다시 불러온다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam
       .mockResolvedValueOnce(team())
       .mockResolvedValueOnce(team({ memberCount: 1, members: [OWNER] }))
     teamsApi.removeTeamMember.mockResolvedValue(undefined)
     const { wrapper } = await mountDetail()
 
-    await button(wrapper, 'remove-member').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'remove-member'))
 
     expect(teamsApi.fetchTeamChallenges).toHaveBeenCalledTimes(2)
   })
@@ -775,7 +803,6 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
   })
 
   it('AC16 팀장 넘기기는 "○○님이 팀장이 됩니다" 확인 뒤 API를 부르고 화면을 다시 읽는다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam.mockResolvedValueOnce(team({ nextOwnerId: 7 }))
     teamsApi.fetchTeam.mockResolvedValueOnce(
       team({
@@ -790,15 +817,11 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
     teamsApi.transferOwner.mockResolvedValue(undefined)
     const { wrapper } = await mountDetail()
 
-    await wrapper
-      .findAll('[data-team-member]')[1]
-      .find('[data-action="transfer-owner"]')
-      .trigger('click')
-    await flushPromises()
-
-    expect(window.confirm).toHaveBeenCalledWith(
-      'learner님이 팀장이 됩니다. 나는 팀원으로 남습니다.',
+    const text = await clickAndAnswer(
+      wrapper.findAll('[data-team-member]')[1].find('[data-action="transfer-owner"]'),
     )
+
+    expect(text).toContain('learner님이 팀장이 됩니다. 나는 팀원으로 남습니다.')
     expect(teamsApi.transferOwner).toHaveBeenCalledWith(12, 7)
     expect(teamsApi.fetchTeam).toHaveBeenCalledTimes(2)
     expect(button(wrapper, 'delete-team').exists()).toBe(false)
@@ -806,25 +829,22 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
   })
 
   it('AC16 확인을 취소하면 넘기지 않는다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
     teamsApi.fetchTeam.mockResolvedValue(team({ nextOwnerId: 7 }))
     const { wrapper } = await mountDetail()
 
-    await button(wrapper, 'transfer-owner').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'transfer-owner'), false)
+    expect(confirmDialog()).toBeNull()
     expect(teamsApi.transferOwner).not.toHaveBeenCalled()
   })
 
   it('AC16 팀원이 있는 팀장이 떠나면 다음 팀장 이름을 확인하고 내 팀 목록으로 간다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam.mockResolvedValue(team({ nextOwnerId: 7 }))
     teamsApi.leaveTeam.mockResolvedValue(undefined)
     const { wrapper, router } = await mountDetail()
 
-    await button(wrapper, 'leave').trigger('click')
-    await flushPromises()
+    const text = await clickAndAnswer(button(wrapper, 'leave'))
 
-    expect(window.confirm).toHaveBeenCalledWith('팀을 떠나면 learner님이 팀장이 됩니다.')
+    expect(text).toContain('팀을 떠나면 learner님이 팀장이 됩니다.')
     expect(teamsApi.leaveTeam).toHaveBeenCalledWith(12)
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/teams'), {
       timeout: 2000,
@@ -832,16 +852,14 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
   })
 
   it('AC16 혼자인 팀장이 떠나면 "팀이 삭제됩니다"를 확인한다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
     teamsApi.fetchTeam.mockResolvedValue(
       team({ memberCount: 1, members: [OWNER], nextOwnerId: null }),
     )
     const { wrapper } = await mountDetail()
 
-    await button(wrapper, 'leave').trigger('click')
-    await flushPromises()
+    const text = await clickAndAnswer(button(wrapper, 'leave'), false)
 
-    expect(window.confirm).toHaveBeenCalledWith('팀원이 없어 팀을 떠나면 팀이 삭제됩니다.')
+    expect(text).toContain('팀원이 없어 팀을 떠나면 팀이 삭제됩니다.')
     expect(teamsApi.leaveTeam).not.toHaveBeenCalled()
   })
 
@@ -862,7 +880,6 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
   })
 
   it('AC26 재발급하면 새 만료 날짜로 바뀌고 "만료됨"이 사라진다', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
     teamsApi.fetchTeam.mockResolvedValue(team({ inviteCodeExpiresAt: '2026-11-01T10:00:00+09:00' }))
     teamsApi.regenerateInviteCode.mockResolvedValue({
       inviteCode: 'P4ZR8NWE',
@@ -870,12 +887,61 @@ describe('TeamDetailView 팀장 넘기기·떠나기·초대 코드 만료 (WP-3
     })
     const { wrapper } = await mountDetail()
 
-    await button(wrapper, 'regenerate').trigger('click')
-    await flushPromises()
+    await clickAndAnswer(button(wrapper, 'regenerate'))
 
     expect(wrapper.find('[data-role="invite-expired"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="invite-expires"]').text()).toBe(
       '2999-01-08 10:00까지 쓸 수 있습니다.',
     )
+  })
+})
+
+describe('TeamDetailView 이번 주 팀 요약 (WP-10 AC13)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    teamsApi.fetchTeamAnalyses.mockResolvedValue([])
+    teamsApi.fetchTeamChallenges.mockResolvedValue([])
+    teamsApi.fetchTeamProjects.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('AC13 위쪽에 이번 주 팀 퀴즈 수·복습 완료율 한 줄과 팀 현황 링크를 보인다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team())
+    teamsApi.fetchTeamStatus.mockResolvedValue({
+      summary: { quizCount: 9, reviewDoneRate: 60 },
+    })
+    const { wrapper } = await mountDetail()
+
+    expect(teamsApi.fetchTeamStatus).toHaveBeenCalledWith(12, expect.any(Object))
+    const line = wrapper.find('[data-role="week-summary"]')
+    expect(line.text()).toContain('이번 주 팀 퀴즈 9개 · 복습 완료율 60%')
+    expect(line.find('[data-action="open-status"]').attributes('href')).toBe('/teams/12/status')
+  })
+
+  it('AC13 복습 계획이 없으면 완료율을 "-"로 보인다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team())
+    teamsApi.fetchTeamStatus.mockResolvedValue({
+      summary: { quizCount: 0, reviewDoneRate: null },
+    })
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('[data-role="week-summary"]').text()).toContain(
+      '이번 주 팀 퀴즈 0개 · 복습 완료율 -',
+    )
+  })
+
+  it('AC13 요약 요청이 실패해도 팀 상세는 그대로 보인다', async () => {
+    teamsApi.fetchTeam.mockResolvedValue(team())
+    teamsApi.fetchTeamStatus.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('h1').text()).toBe('스프링 스터디')
+    expect(wrapper.find('[data-role="week-summary"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

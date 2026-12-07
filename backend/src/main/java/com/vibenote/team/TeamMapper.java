@@ -111,7 +111,14 @@ public interface TeamMapper {
     void insertTeamAnalysis(
             @Param("teamId") long teamId,
             @Param("analysisId") long analysisId,
-            @Param("sharedAt") LocalDateTime sharedAt);
+            @Param("sharedAt") LocalDateTime sharedAt,
+            @Param("contentOpen") boolean contentOpen);
+
+    /** 내용 공개 켜기·끄기 (WP-10 AC18). */
+    int updateContentOpen(
+            @Param("teamId") long teamId,
+            @Param("analysisId") long analysisId,
+            @Param("contentOpen") boolean contentOpen);
 
     /** 미삭제 공유 분석을 공유 최신순(shared_at DESC, analysis id DESC)으로. {@code my*}는 userId의 최근 풀이. */
     List<TeamAnalysis> findTeamAnalyses(@Param("teamId") long teamId, @Param("userId") long userId);
@@ -123,6 +130,12 @@ public interface TeamMapper {
             @Param("userId") long userId);
 
     int deleteTeamAnalysis(@Param("teamId") long teamId, @Param("analysisId") long analysisId);
+
+    /** 그 팀에서 userId가 보내거나 받은 피어 질문 (WP-10 AC25, 떠나기·내보내기). */
+    int deletePeerQuestionsOf(@Param("teamId") long teamId, @Param("userId") long userId);
+
+    /** 모든 팀에서 userId가 보내거나 받은 피어 질문 (WP-10 AC25, 회원 탈퇴. users는 soft delete라 FK CASCADE가 돌지 않는다). */
+    int deleteAllPeerQuestionsOf(long userId);
 
     /** 그 회원이 그 팀에 공유한 행을 지운다 (탈퇴·내보내기). */
     void deleteTeamAnalysesSharedBy(@Param("teamId") long teamId, @Param("userId") long userId);

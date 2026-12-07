@@ -11,6 +11,7 @@ import { fetchTeamProject, joinTeamProject, leaveTeamProject } from '@/api/teams
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -277,9 +278,20 @@ async function onOwnershipSaved() {
                   <li
                     v-for="path in me.ownedPaths"
                     :key="path"
-                    class="rounded-sm bg-code-bg px-2 py-0.5 font-mono text-sm text-code-text wrap-anywhere"
+                    class="flex flex-wrap items-center gap-2"
+                    :data-owned-path="path"
                   >
-                    {{ path }}/
+                    <span
+                      class="rounded-sm bg-code-bg px-2 py-0.5 font-mono text-sm text-code-text wrap-anywhere"
+                      >{{ path }}/</span
+                    >
+                    <!-- WP-10 T7 AC14: 담당으로 고른 뒤 다시 분석해 기준 분석에 없어진 폴더 -->
+                    <BaseBadge
+                      v-if="(me.missingPaths ?? []).includes(path)"
+                      tone="warning"
+                      data-role="missing-path"
+                      >지금 분석에 없는 폴더예요</BaseBadge
+                    >
                   </li>
                 </ul>
                 <p

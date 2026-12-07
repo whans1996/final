@@ -10,7 +10,8 @@
 
     <!-- F-19 "볼 수 있는 분석": 미삭제 AND (내 분석 OR 공개·DONE이고 주인이 ACTIVE).
          WP-1 B9: 비회원이면 userId가 NULL이라 공개 분석만 (AC4).
-         WP-1 P11: 활성 비밀 링크 해시(shareTokenHash)가 맞으면 비공개여도 공개 분석과 같은 조건(DONE·주인 ACTIVE)으로 (AC18) -->
+         WP-1 P11: 활성 비밀 링크 해시(shareTokenHash)가 맞으면 비공개여도 공개 분석과 같은 조건(DONE·주인 ACTIVE)으로 (AC18).
+         WP-10 K5: 내용 공개(content_open)로 공유된 팀의 지금 멤버도 같은 조건으로 (AC19). 범위(선별 파일만)는 주인 여부로 Service가 정한다 -->
     <sql id="viewable">
         a.id = #{id} AND a.deleted_at IS NULL
         AND ((#{userId} IS NOT NULL AND a.user_id = #{userId})
@@ -18,7 +19,11 @@
                   OR (#{shareTokenHash} IS NOT NULL
                       AND EXISTS (SELECT 1 FROM analysis_share_links l
                                   WHERE l.analysis_id = a.id AND l.token_hash = #{shareTokenHash}
-                                    AND l.revoked_at IS NULL AND l.expires_at &gt; #{now})))
+                                    AND l.revoked_at IS NULL AND l.expires_at &gt; #{now}))
+                  OR (#{userId} IS NOT NULL
+                      AND EXISTS (SELECT 1 FROM team_analyses ta
+                                  JOIN team_members tm ON tm.team_id = ta.team_id AND tm.user_id = #{userId}
+                                  WHERE ta.analysis_id = a.id AND ta.content_open = TRUE)))
                  AND a.status = 'DONE'
                  AND EXISTS (SELECT 1 FROM users u WHERE u.id = a.user_id AND u.status = 'ACTIVE')))
     </sql>

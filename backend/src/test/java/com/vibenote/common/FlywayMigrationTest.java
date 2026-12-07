@@ -72,6 +72,8 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "team_projects",
                         "team_project_ownerships",
                         "team_project_participants",
+                        // WP-10 P13 피어 질문 (V49)
+                        "team_peer_questions",
                         // WP-1 P11 비밀 링크 (V32)
                         "analysis_share_links",
                         // WP-6 F3 수준 전환 (V33)

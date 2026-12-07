@@ -77,7 +77,7 @@ export const MAX_TEAM_ANALYSES = 10
  * @typedef {{ userId: number, nickname: string }} SharedBy
  * @typedef {{ analysisId: number, title: string | null, projectName: string, level: string,
  *   sharedBy: SharedBy, sharedAt: string, questionCount: number, solvedMemberCount: number,
- *   myLastAttempt: LastAttempt | null, canUnshare: boolean }} TeamAnalysis
+ *   myLastAttempt: LastAttempt | null, canUnshare: boolean, contentOpen: boolean }} TeamAnalysis
  * @typedef {{ layer: string, questionCount: number, correctRate: number | null }} ModuleUnderstanding
  * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[] }} MemberUnderstanding
@@ -93,11 +93,20 @@ export function fetchTeamAnalyses(id) {
 }
 
 /**
- * 내 DONE·퀴즈 있는 분석을 공유한다. 400 COMMON_400, 404 TEAM_404·ANALYSIS_404,
- * 409 TEAM_009·TEAM_007·TEAM_008. @returns {Promise<{ analysisId: number, sharedAt: string }>}
+ * 내 DONE·퀴즈 있는 분석을 공유한다. `openContent`(WP-10 K5)면 팀원이 설명·개념·선별 파일도 읽는다.
+ * 400 COMMON_400, 404 TEAM_404·ANALYSIS_404, 409 TEAM_009·TEAM_007·TEAM_008.
+ * @returns {Promise<{ analysisId: number, sharedAt: string, openContent: boolean }>}
  */
-export function shareTeamAnalysis(id, analysisId) {
-  return http.post(`/teams/${id}/analyses`, { analysisId }).then((res) => res.data)
+export function shareTeamAnalysis(id, analysisId, { openContent = false } = {}) {
+  return http.post(`/teams/${id}/analyses`, { analysisId, openContent }).then((res) => res.data)
+}
+
+/**
+ * 공유한 사람만 내용 공개를 켜고 끈다 (WP-10 AC18). 400 COMMON_400, 403 TEAM_018, 404 TEAM_404·TEAM_006.
+ * @returns {Promise<{ analysisId: number, openContent: boolean }>}
+ */
+export function updateTeamAnalysisOpen(id, analysisId, openContent) {
+  return http.put(`/teams/${id}/analyses/${analysisId}`, { openContent }).then((res) => res.data)
 }
 
 /** 공유한 사람·팀장. 204. 403 TEAM_010, 404 TEAM_006. */
@@ -158,7 +167,8 @@ export const MAX_OWNED_PATHS = 10
  *   analysis: { analysisId: number, level: string, versionNumber: number | null, createdAt: string } | null,
  *   hasQuiz: boolean, ownedPaths: string[], lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[],
- *   mine: CorrectCount | null, notMine: CorrectCount | null }} TeamProjectMember
+ *   mine: CorrectCount | null, notMine: CorrectCount | null, missingPaths: string[] }} TeamProjectMember
+ *   (missingPaths: WP-10 T7, 담당 폴더 가운데 그 멤버의 기준 분석에 없는 폴더)
  * @typedef {{ id: number, name: string, sourceUrl: string, createdAt: string,
  *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
  *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
@@ -190,7 +200,9 @@ export function deleteTeamProject(id, projectId) {
   return http.delete(`/teams/${id}/projects/${projectId}`).then(() => undefined)
 }
 
-/** 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
+/**
+ * 멤버. 내 담당 폴더를 통째로 바꾼다. 400 COMMON_400(paths: 형식, 또는 내 기준 분석에 없는 폴더 "기준 분석에 없는 폴더예요: a, b"
+ * WP-10 T7), 404 TEAM_016. @returns {Promise<{ paths: string[] }>} */
 export function updateMyOwnership(id, projectId, paths) {
   return http.put(`/teams/${id}/projects/${projectId}/ownership`, { paths }).then((res) => res.data)
 }
@@ -222,4 +234,85 @@ export function leaveTeamProject(id, projectId) {
  */
 export function updateShareLevel(id, shareLevel) {
   return http.put(`/teams/${id}/members/me/share-level`, { shareLevel }).then((res) => res.data)
+}
+
+// ── 팀 현황 (WP-10, docs/specs/WP-10-team-status.md 3절) ──
+
+export const TEAM_STATUS_DAYS = [7, 30]
+
+/**
+ * @typedef {{ userId: number, nickname: string }} TeamMemberRef
+ * @typedef {{ memberCount: number, countedMemberCount: number, analysisCount: number,
+ *   quizCount: number, reviewCount: number, reviewDue: number, reviewDone: number,
+ *   reviewDoneRate: number | null, ongoingChallengeCount: number, achievedChallengeCount: number }} TeamStatusSummary
+ * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, me: boolean,
+ *   ownedPaths: string[], lastStudyDate: string | null, quizCount: number | null,
+ *   reviewCount: number | null, interviewAnswerCount: number | null,
+ *   mine: CorrectCount | null, notMine: CorrectCount | null }} TeamMemberStatus
+ *   (본인이 아니고 DETAIL이 아니면 개인 값이 null)
+ * @typedef {{ path: string, owners: TeamMemberRef[], understoodCount: number,
+ *   understoodBy: TeamMemberRef[], missing: boolean }} OwnershipFolder
+ * @typedef {{ days: number, from: string, to: string, summary: TeamStatusSummary,
+ *   projects: { id: number, name: string }[], projectId: number | null,
+ *   members: TeamMemberStatus[], map: { folders: OwnershipFolder[] } | null }} TeamStatus
+ */
+
+/**
+ * 멤버. 기간(7·30일) 팀 요약·멤버 행, projectId를 주면 담당 지도.
+ * 400 COMMON_400(days·projectId), 404 TEAM_404·TEAM_016. @returns {Promise<TeamStatus>}
+ */
+export function fetchTeamStatus(id, { days, projectId, signal } = {}) {
+  const params = {}
+  if (days != null) params.days = days
+  if (projectId != null) params.projectId = projectId
+  return http.get(`/teams/${id}/status`, { params, signal }).then((res) => res.data)
+}
+
+// ── WP-10 P13 피어 질문 ──
+
+export const PEER_QUESTION_MAX = 500
+export const PEER_ANSWER_MAX = 2000
+
+/**
+ * @typedef {{ id: number, from: { userId: number, nickname: string }, to: { userId: number, nickname: string },
+ *   question: string, projectId: number | null, path: string | null, answer: string | null,
+ *   answeredAt: string | null, createdAt: string }} PeerQuestion
+ */
+
+/** 멤버. box = 'received'|'sent', 보낸 시각 최신순. 400 COMMON_400(box), 404 TEAM_404. @returns {Promise<PeerQuestion[]>} */
+export function fetchPeerQuestions(id, box, { signal } = {}) {
+  return http
+    .get(`/teams/${id}/peer-questions`, { params: { box }, signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 팀원에게 질문을 보낸다. 400 COMMON_400(question·path·toUserId), 404 TEAM_404·TEAM_005·TEAM_016, 409 TEAM_019.
+ * @param {{ toUserId: number, question: string, projectId?: number | null, path?: string | null }} body
+ * @returns {Promise<{ id: number, createdAt: string }>}
+ */
+export function sendPeerQuestion(id, body) {
+  return http.post(`/teams/${id}/peer-questions`, body).then((res) => res.data)
+}
+
+/** 받은 사람만. 다시 보내면 고쳐 쓴다. 400 COMMON_400(answer), 403 TEAM_020, 404 TEAM_404·TEAM_021. @returns {Promise<PeerQuestion>} */
+export function answerPeerQuestion(id, questionId, answer) {
+  return http
+    .put(`/teams/${id}/peer-questions/${questionId}/answer`, { answer })
+    .then((res) => res.data)
+}
+
+/** 보낸 사람만. 204. 403 TEAM_022, 404 TEAM_404·TEAM_021. */
+export function deletePeerQuestion(id, questionId) {
+  return http.delete(`/teams/${id}/peer-questions/${questionId}`).then(() => undefined)
+}
+
+/**
+ * @typedef {{ weeks: { from: string, to: string, correct: number, total: number }[],
+ *   weakConcepts: { conceptId: number, name: string, wrong: number }[] }} MemberStatus
+ */
+
+/** 팀원 상세 서랍 (WP-10 AC27). 남의 것은 DETAIL만. 403 TEAM_023, 404 TEAM_404·TEAM_005. @returns {Promise<MemberStatus>} */
+export function fetchMemberStatus(id, userId, { signal } = {}) {
+  return http.get(`/teams/${id}/members/${userId}/status`, { signal }).then((res) => res.data)
 }
