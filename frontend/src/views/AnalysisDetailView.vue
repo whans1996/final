@@ -19,6 +19,7 @@
 // 볼 수 없는 수준(작업 없음·만든 것 없이 끝남)이면 원래 수준으로 보인다. 화면을 떠나면 수준 폴링을 멈춘다 (WP-6 AC13·AC14).
 // 진행 중에는 대기 순번(QUEUED), 읽은 파일 기록, 알림 받기·분석 취소를 보이고, 탭 제목에 진행률을 넣는다. 알림을 켰으면 숨긴 탭에서도
 // 10초마다 확인해 끝나면 알린다 (WP-4 AC8·AC10·AC11·AC12).
+// 진행 중에는 "약 n분 남음"(estimatedSecondsLeft), 같은 커밋·같은 수준의 이전 분석이 있으면 진행·결과 화면 모두에 안내와 링크를 둔다 (WP-4 AC20·AC21).
 // ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -137,6 +138,16 @@ const sourceLink = computed(() => {
 // 진행 중 "개요 미리 보기" (F-28a AC9): 요약과 레이어 구조만
 const previewLayers = computed(() => sortByLayer(analysis.value?.overview?.layers ?? []))
 // 완료 화면의 커버리지 (F-28a AC10). F-26a 이전 분석(indexedFileCount null)은 예전 문구
+// WP-4 AC21: 60초 미만이면 "1분 안에", 그 밖은 분으로 반올림
+const etaLabel = computed(() => {
+  const seconds = status.value?.estimatedSecondsLeft
+  if (seconds == null) return ''
+  return seconds < 60 ? '1분 안에 끝나요' : `약 ${Math.round(seconds / 60)}분 남음`
+})
+// WP-4 AC20: 진행 중에는 상태, 결과 화면에서는 상세의 값을 쓴다
+const sameCommitAnalysisId = computed(
+  () => status.value?.sameCommitAnalysisId ?? analysis.value?.sameCommitAnalysisId ?? null,
+)
 const coverage = computed(() => {
   const a = analysis.value
   if (!a || a.indexedFileCount == null) return null
@@ -565,6 +576,16 @@ watch(
         >
           상한을 넘어 {{ coverage.dropped }}개 파일은 제외했어요
         </p>
+        <p
+          v-if="sameCommitAnalysisId != null"
+          class="m-0 text-sm text-text-muted"
+          data-message="same-commit"
+        >
+          이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요.
+          <RouterLink :to="{ name: 'analysis-detail', params: { id: sameCommitAnalysisId } }"
+            >이전 분석 보기</RouterLink
+          >
+        </p>
 
         <p v-if="detailLoading" class="text-text-muted">결과를 불러오는 중…</p>
         <div v-else-if="detailError" class="flex flex-col items-start gap-3">
@@ -633,6 +654,8 @@ watch(
               v-if="activeTab === 'overview'"
               :overview="analysis.overview"
               :analysis-id="analysis.id"
+              :stack-summary="analysis.stackSummary ?? null"
+              :unsupported-files="analysis.unsupportedFiles ?? null"
             />
             <AnalysisStructureTab
               v-else-if="activeTab === 'structure'"
@@ -741,6 +764,17 @@ watch(
           <p v-if="status.status === 'QUEUED'" class="m-0 font-semibold" data-message="queued">
             대기 중<template v-if="queueAhead != null">
               · {{ queueAhead > 0 ? `앞에 ${queueAhead}개` : '곧 시작해요' }}</template
+            >
+          </p>
+          <p v-if="etaLabel" class="m-0 font-semibold" data-message="eta">{{ etaLabel }}</p>
+          <p
+            v-if="sameCommitAnalysisId != null"
+            class="m-0 text-sm text-text-muted"
+            data-message="same-commit"
+          >
+            이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요.
+            <RouterLink :to="{ name: 'analysis-detail', params: { id: sameCommitAnalysisId } }"
+              >이전 분석 보기</RouterLink
             >
           </p>
           <p class="m-0 text-text-muted">

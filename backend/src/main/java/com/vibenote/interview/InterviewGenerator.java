@@ -122,6 +122,8 @@ public class InterviewGenerator {
                         LlmStage.INTERVIEW,
                         analysis.getLevel(),
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
                                 "projectName",
                                 ExplainPrompts.escapeDelimiters(
                                         Objects.requireNonNullElse(analysis.getProjectName(), "")),

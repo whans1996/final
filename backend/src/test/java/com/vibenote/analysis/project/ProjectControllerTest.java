@@ -458,6 +458,24 @@ class ProjectControllerTest extends IntegrationTestBase {
     }
 
     @Test
+    void WP4_AC23_브랜치_프로젝트는_그_브랜치의_최신_커밋을_묻는다() throws Exception {
+        long p = urlProject(me, "branch-app");
+        jdbc.update("UPDATE projects SET source_ref = 'feature/login' WHERE id = ?", p);
+        analysis(p, version(p, 1, SHA_A, "feat: 처음"), "JUNIOR", START.minusDays(1));
+        latestCommitIs("branch-app", SHA_B, "feat: 로그인");
+
+        latestCommit(p)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NEW_COMMIT"))
+                .andExpect(jsonPath("$.latest.sha").value(SHA_B));
+        assertThat(
+                        REPOSITORY.requests().stream()
+                                .filter(r -> r.rawPath().equals("/repos/octo/branch-app/commits"))
+                                .map(FakeRepositoryServer.Recorded::rawQuery))
+                .containsExactly("per_page=1&sha=feature%2Flogin");
+    }
+
+    @Test
     void AC9_조회에_실패하면_UNKNOWN이고_latest는_null이다() throws Exception {
         long p = urlProject(me, "down-app");
         analysis(p, version(p, 1, SHA_A, "feat: 처음"), "JUNIOR", START.minusDays(1));

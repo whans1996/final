@@ -3,6 +3,7 @@
 // 읽는 순서·API의 파일 링크는 같은 화면의 쿼리(?tab=files&file=id)로 이동해 파일 탭에서 그 파일을 고른다 (보던 수준 ?level=은 남긴다).
 // 다른 수준을 보고 있으면 요약·레이어 역할·읽는 순서를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게, 빠졌으면 안내를 보인다 (WP-6 AC13·AC14).
 // 기술 스택·API 목록은 수준과 무관해 늘 원래 값이다.
+// 서버가 빌드 파일로 감지한 스택 칩(WP-4 AC25)과 읽지 않은 지원 밖 파일 안내(AC19)를 기술 스택 옆에 둔다.
 // 요약은 문단 컴포넌트로 그려 고치기·틀렸어요를 붙이고, 입문 개요의 비유가 있으면 요약 아래 인용 상자로 보인다 (WP-6 AC17·AC20·AC24).
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -18,6 +19,10 @@ const props = defineProps({
   overview: { type: Object, default: null },
   /** 수준 전환 store에서 이 분석의 글을 찾을 때 쓴다 (없으면 늘 원래 글) */
   analysisId: { type: Number, default: null },
+  /** 서버가 감지한 스택 (WP-4 AC25). 이전 분석이면 null */
+  stackSummary: { type: String, default: null },
+  /** 읽지 않은 지원 밖 파일 { count, extensions: [{ ext, count }] } (WP-4 AC19) */
+  unsupportedFiles: { type: Object, default: null },
 })
 
 const route = useRoute()
@@ -43,6 +48,12 @@ const metaphor = computed(() => {
   if (levelView.value.state === 'level') return leveled.value?.metaphor ?? null
   if (levelView.value.state === 'original') return props.overview?.metaphor ?? null
   return null
+})
+const unsupportedNotice = computed(() => {
+  const u = props.unsupportedFiles
+  if (!u || !u.count) return ''
+  const exts = (u.extensions ?? []).map((e) => `.${e.ext} ${e.count}`).join(', ')
+  return `지원하지 않는 파일 ${u.count}개는 읽지 않았어요${exts ? ` (${exts})` : ''}`
 })
 const paragraphActive = computed(() => ['original', 'level'].includes(levelView.value.state))
 
@@ -97,6 +108,15 @@ function fileLink(fileId) {
         </li>
       </ul>
     </section>
+
+    <section v-if="stackSummary" data-section="detected-stack">
+      <h2 class="mb-2 text-base">감지한 스택</h2>
+      <BaseBadge data-chip="stack">{{ stackSummary }}</BaseBadge>
+    </section>
+
+    <p v-if="unsupportedNotice" class="text-sm text-text-muted" data-notice="unsupported">
+      {{ unsupportedNotice }}
+    </p>
 
     <section v-if="layers.length" data-section="layers" :class="{ 'opacity-60': dimmed }">
       <h2 class="mb-2 text-base">레이어별 역할</h2>

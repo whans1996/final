@@ -44,6 +44,21 @@ class FlowGeneratorTest extends FlowTestSupport {
     }
 
     @Test
+    void WP4_AC25_흐름_프롬프트_첫_줄에_분석의_감지한_스택이_들어간다() {
+        long userId = createUser("gen25");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        jdbc.update(
+                "UPDATE analyses SET stack_summary = 'Spring Boot·MyBatis 백엔드' WHERE id = ?",
+                analysisId);
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt().lines().findFirst().orElseThrow())
+                .contains("웹 프로젝트(Spring Boot·MyBatis 백엔드)");
+    }
+
+    @Test
     void AC1_PENDING_흐름을_수준별_프롬프트로_1회_불러_DONE으로_저장한다() {
         long userId = createUser("gen1");
         long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));

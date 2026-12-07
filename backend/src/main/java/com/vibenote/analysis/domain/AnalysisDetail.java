@@ -1,6 +1,7 @@
 package com.vibenote.analysis.domain;
 
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import java.time.LocalDateTime;
 
 /**
@@ -127,6 +128,39 @@ public class AnalysisDetail extends Analysis {
 
     public void setVersionCommittedAt(LocalDateTime versionCommittedAt) {
         this.versionCommittedAt = versionCommittedAt;
+    }
+
+    // ── WP-4 AC19: 지원 밖 파일 (unsupported_extensions JSON) ──
+
+    private int unsupportedFileCount;
+    private UnsupportedFiles.Extension[] unsupportedExtensions;
+
+    public int getUnsupportedFileCount() {
+        return unsupportedFileCount;
+    }
+
+    public void setUnsupportedFileCount(int unsupportedFileCount) {
+        this.unsupportedFileCount = unsupportedFileCount;
+    }
+
+    public UnsupportedFiles.Extension[] getUnsupportedExtensions() {
+        return unsupportedExtensions;
+    }
+
+    public void setUnsupportedExtensions(UnsupportedFiles.Extension[] unsupportedExtensions) {
+        this.unsupportedExtensions = unsupportedExtensions;
+    }
+
+    // ── WP-4 AC20: 같은 프로젝트·커밋·수준의 이전 DONE 분석 (없으면 null) ──
+
+    private Long sameCommitAnalysisId;
+
+    public Long getSameCommitAnalysisId() {
+        return sameCommitAnalysisId;
+    }
+
+    public void setSameCommitAnalysisId(Long sameCommitAnalysisId) {
+        this.sameCommitAnalysisId = sameCommitAnalysisId;
     }
 
     /** 증분 재분석의 기준 버전 번호 (P-1b AC11). 없으면 null. */

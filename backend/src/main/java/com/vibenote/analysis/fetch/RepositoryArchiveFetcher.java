@@ -101,8 +101,24 @@ public class RepositoryArchiveFetcher {
      * @throws AnalysisFailedException {@link #download(RepositoryUrl, Path)}와 같다
      */
     public void download(RepositoryUrl repository, String sha, Path target) {
+        download(repository, sha, "", target);
+    }
+
+    /**
+     * {@code sha} 커밋, 커밋을 모르면 {@code ref} 브랜치, 둘 다 없으면 기본 브랜치 아카이브를 받는다 (WP-4 AC22). 브랜치로 받다가 4xx가
+     * 나면 저장소를 다시 물어 저장소가 있으면 없는 브랜치(ANALYSIS_022), 없으면 지금처럼 ANALYSIS_004다.
+     *
+     * @param ref {@link SourceScope#validBranch} 형식의 브랜치. 빈 값이면 기본 브랜치
+     * @throws AnalysisFailedException {@link #download(RepositoryUrl, Path)}와 같고, 없는 브랜치는
+     *     ANALYSIS_022
+     */
+    public void download(RepositoryUrl repository, String sha, String ref, Path target) {
         if (sha != null && !RepositoryCommit.isSha(sha)) {
             throw new IllegalArgumentException("커밋 SHA 형식이 아님");
+        }
+        String branch = ref == null ? "" : ref;
+        if (!SourceScope.validBranch(branch)) {
+            throw new IllegalArgumentException("브랜치 형식이 아님");
         }
         boolean done = false;
         try {
@@ -111,7 +127,7 @@ public class RepositoryArchiveFetcher {
                     properties.timeout(),
                     repository,
                     () -> {
-                        transfer(repository, sha, target);
+                        transfer(repository, sha, branch, target);
                         return null;
                     });
             done = true;
@@ -130,8 +146,21 @@ public class RepositoryArchiveFetcher {
      * @throws AnalysisFailedException ANALYSIS_004 (토큰을 쓸 때 공개 저장소가 아님)
      */
     public Optional<RepositoryCommit> latestCommit(RepositoryUrl repository) {
+        return latestCommit(repository, "");
+    }
+
+    /**
+     * {@code ref} 브랜치의 최신 커밋 (WP-4 AC22·AC23). 빈 값이면 기본 브랜치다. 실패 처리는 {@link
+     * #latestCommit(RepositoryUrl)}와 같다 (없는 브랜치도 empty이고, 받기에서 ANALYSIS_022가 된다).
+     */
+    public Optional<RepositoryCommit> latestCommit(RepositoryUrl repository, String ref) {
+        String branch = ref == null ? "" : ref;
+        if (!SourceScope.validBranch(branch)) {
+            throw new IllegalArgumentException("브랜치 형식이 아님");
+        }
         try {
-            return run(properties.commitTimeout(), repository, () -> lookUpCommit(repository));
+            return run(
+                    properties.commitTimeout(), repository, () -> lookUpCommit(repository, branch));
         } catch (AnalysisFailedException e) {
             // 커밋 목록 요청의 실패는 lookUpCommit이 empty로 바꾸므로 여기 오는 ANALYSIS_004는 공개 확인 결과다
             if (e.code() == ErrorCode.ANALYSIS_004) {
@@ -142,13 +171,13 @@ public class RepositoryArchiveFetcher {
         }
     }
 
-    private Optional<RepositoryCommit> lookUpCommit(RepositoryUrl repository)
+    private Optional<RepositoryCommit> lookUpCommit(RepositoryUrl repository, String ref)
             throws IOException, InterruptedException {
         if (repository.host() == RepositoryUrl.Host.GITHUB && properties.hasGithubToken()) {
             ensurePublic(repository);
         }
         try {
-            HttpResponse<InputStream> response = follow(repository, commitsUri(repository));
+            HttpResponse<InputStream> response = follow(repository, commitsUri(repository, ref));
             try (InputStream body = response.body()) {
                 return parseCommit(repository.host(), body.readNBytes(MAX_METADATA_BYTES));
             }
@@ -238,14 +267,26 @@ public class RepositoryArchiveFetcher {
         }
     }
 
-    private void transfer(RepositoryUrl repository, String sha, Path target)
+    private void transfer(RepositoryUrl repository, String sha, String ref, Path target)
             throws IOException, InterruptedException {
         boolean saved = false;
         try {
             if (repository.host() == RepositoryUrl.Host.GITHUB && properties.hasGithubToken()) {
                 ensurePublic(repository);
             }
-            HttpResponse<InputStream> response = follow(repository, archiveUri(repository, sha));
+            HttpResponse<InputStream> response;
+            try {
+                response = follow(repository, archiveUri(repository, sha, ref));
+            } catch (AnalysisFailedException e) {
+                if (e.code() == ErrorCode.ANALYSIS_004
+                        && sha == null
+                        && !ref.isEmpty()
+                        && repositoryExists(repository)) {
+                    log.info("없는 브랜치: {} {}", repository.normalized(), ref);
+                    throw new AnalysisFailedException(ErrorCode.ANALYSIS_022);
+                }
+                throw e;
+            }
             try (InputStream body = response.body()) {
                 save(body, response.headers().firstValueAsLong("Content-Length"), target);
                 saved = true;
@@ -269,6 +310,22 @@ public class RepositoryArchiveFetcher {
                 log.info("공개 저장소가 아니라 받지 않음: {}", repository.normalized());
                 throw new AnalysisFailedException(ErrorCode.ANALYSIS_004);
             }
+        }
+    }
+
+    /** 저장소 정보가 200이면 true. 브랜치로 받다가 4xx가 났을 때 없는 브랜치인지 가린다 (WP-4 AC22). */
+    private boolean repositoryExists(RepositoryUrl repository)
+            throws IOException, InterruptedException {
+        URI uri =
+                URI.create(
+                        repository.host() == RepositoryUrl.Host.GITHUB
+                                ? githubRepo(repository)
+                                : gitlabProject(repository));
+        try {
+            follow(repository, uri).body().close();
+            return true;
+        } catch (AnalysisFailedException e) {
+            return false;
         }
     }
 
@@ -322,24 +379,53 @@ public class RepositoryArchiveFetcher {
 
     /** {@code sha}는 형식을 확인한 값만 온다. null이면 기본 브랜치. */
     URI archiveUri(RepositoryUrl repository, String sha) {
+        return archiveUri(repository, sha, "");
+    }
+
+    /**
+     * {@code sha}가 있으면 그 커밋, 없고 {@code ref}가 있으면 그 브랜치 (WP-4 AC22). 둘 다 형식을 확인한 값만 온다. GitHub 경로에는
+     * 브랜치를 그대로({@code /}도) 두고, GitLab 쿼리에는 인코딩해 넣는다.
+     */
+    URI archiveUri(RepositoryUrl repository, String sha, String ref) {
+        String target = sha != null ? sha : (ref == null || ref.isEmpty() ? null : ref);
         return switch (repository.host()) {
             case GITHUB ->
                     URI.create(
-                            githubRepo(repository) + "/zipball" + (sha == null ? "" : "/" + sha));
+                            githubRepo(repository)
+                                    + "/zipball"
+                                    + (target == null ? "" : "/" + target));
             case GITLAB ->
                     URI.create(
                             gitlabProject(repository)
                                     + "/repository/archive.zip"
-                                    + (sha == null ? "" : "?sha=" + sha));
+                                    + (target == null ? "" : "?sha=" + encode(target)));
         };
     }
 
     /** 기본 브랜치 커밋 목록 첫 항목. */
     URI commitsUri(RepositoryUrl repository) {
+        return commitsUri(repository, "");
+    }
+
+    /** {@code ref} 브랜치(빈 값이면 기본 브랜치) 커밋 목록 첫 항목 (WP-4 AC22). */
+    URI commitsUri(RepositoryUrl repository, String ref) {
+        boolean branch = ref != null && !ref.isEmpty();
         return switch (repository.host()) {
-            case GITHUB -> URI.create(githubRepo(repository) + "/commits?per_page=1");
-            case GITLAB -> URI.create(gitlabProject(repository) + "/repository/commits?per_page=1");
+            case GITHUB ->
+                    URI.create(
+                            githubRepo(repository)
+                                    + "/commits?per_page=1"
+                                    + (branch ? "&sha=" + encode(ref) : ""));
+            case GITLAB ->
+                    URI.create(
+                            gitlabProject(repository)
+                                    + "/repository/commits?per_page=1"
+                                    + (branch ? "&ref_name=" + encode(ref) : ""));
         };
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private String githubRepo(RepositoryUrl repository) {

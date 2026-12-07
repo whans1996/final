@@ -104,9 +104,9 @@ public class ProjectController {
     @Operation(
             summary = "새 커밋 배지",
             description =
-                    "저장소 프로젝트의 기본 브랜치 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지"
-                            + " 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두"
-                            + " 200이다.")
+                    "저장소 프로젝트의 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분"
+                            + " 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는"
+                            + " NOT_SUPPORTED이며 모두 200이다.")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "401",

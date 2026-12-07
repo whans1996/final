@@ -15,7 +15,9 @@ import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
@@ -97,6 +99,13 @@ public class ZipArchiveReader {
     private static final Set<String> CODE_EXTENSIONS =
             Set.of("java", "js", "mjs", "vue", "ts", "tsx", "jsx");
 
+    /** 지원 밖 파일 수(WP-4 AC19)에서 빼는 이미지·글꼴·압축·실행 파일. 사람이 쓴 코드가 아니다. */
+    private static final Set<String> BINARY_EXTENSIONS =
+            Set.of(
+                    "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif", "woff",
+                    "woff2", "ttf", "otf", "eot", "jar", "war", "class", "zip", "gz", "tar", "7z",
+                    "exe", "dll", "so", "dylib", "pdf", "mp3", "mp4", "mov", "wav");
+
     private final AnalysisProperties properties;
 
     public ZipArchiveReader(AnalysisProperties properties) {
@@ -111,11 +120,20 @@ public class ZipArchiveReader {
      * @throws AnalysisFailedException 깨진 ZIP·루트 밖 경로(ANALYSIS_400), 지원 스택 코드 없음(ANALYSIS_415)
      */
     public IndexResult read(Path zip) {
+        return read(zip, "");
+    }
+
+    /**
+     * {@code subdir}(공통 최상위 폴더를 뗀 경로 기준, 빈 값 = 전체) 아래 파일만 그 폴더 기준 상대 경로로 읽는다 (WP-4 AC22). 그 폴더에 코드
+     * 파일이 없으면 코드가 하나도 없을 때와 같이 ANALYSIS_415다.
+     */
+    public IndexResult read(Path zip, String subdir) {
+        String scope = subdir == null || subdir.isEmpty() ? "" : subdir + "/";
         try {
-            return read(zip, StandardCharsets.UTF_8);
+            return read(zip, StandardCharsets.UTF_8, scope);
         } catch (ZipException | IllegalArgumentException utf8Failed) {
             try {
-                return read(zip, FALLBACK_CHARSET);
+                return read(zip, FALLBACK_CHARSET, scope);
             } catch (IOException | IllegalArgumentException e) {
                 throw new AnalysisFailedException(ErrorCode.ANALYSIS_400);
             }
@@ -125,9 +143,10 @@ public class ZipArchiveReader {
     }
 
     /** ZipException(손상·형식 오류·읽을 수 없는 이름)은 그대로 던진다. */
-    private IndexResult read(Path zip, Charset charset) throws IOException {
+    private IndexResult read(Path zip, Charset charset, String scope) throws IOException {
         try (ZipFile zipFile = new ZipFile(zip.toFile(), charset)) {
-            List<Candidate> candidates = supportedEntries(zipFile);
+            Map<String, Integer> unsupported = new TreeMap<>();
+            List<Candidate> candidates = supportedEntries(zipFile, scope, unsupported);
             candidates.sort(
                     Comparator.comparingInt(Candidate::bundle).thenComparing(Candidate::path));
 
@@ -168,7 +187,7 @@ public class ZipArchiveReader {
             if (files.stream().noneMatch(f -> CODE_EXTENSIONS.contains(extension(f.path())))) {
                 throw new AnalysisFailedException(ErrorCode.ANALYSIS_415);
             }
-            return new IndexResult(List.copyOf(files), dropped);
+            return new IndexResult(List.copyOf(files), dropped, UnsupportedFiles.of(unsupported));
         }
     }
 
@@ -187,8 +206,12 @@ public class ZipArchiveReader {
         };
     }
 
-    /** 모든 엔트리 경로를 검사하고, 공통 최상위 폴더를 뗀 뒤 필터를 통과한 지원 파일만 고른다. */
-    private static List<Candidate> supportedEntries(ZipFile zipFile) {
+    /**
+     * 모든 엔트리 경로를 검사하고, 공통 최상위 폴더와 {@code scope}(하위 폴더, "" = 전체)를 뗀 뒤 필터를 통과한 지원 파일만 고른다. 필터에서 빠진 지원
+     * 밖 파일은 확장자별로 {@code unsupported}에 센다 (WP-4 AC19).
+     */
+    private static List<Candidate> supportedEntries(
+            ZipFile zipFile, String scope, Map<String, Integer> unsupported) {
         List<Candidate> all = new ArrayList<>();
         Enumeration<? extends ZipEntry> entries = zipFile.entries();
         while (entries.hasMoreElements()) {
@@ -211,8 +234,21 @@ public class ZipArchiveReader {
         Set<String> seen = new HashSet<>();
         for (Candidate candidate : all) {
             String path = candidate.path().substring(prefix.length());
-            if (path.length() <= MAX_PATH_LENGTH && isSupported(path) && seen.add(path)) {
+            // 무시 폴더·숨은 폴더는 폴더를 떼기 전 경로로 본다. 하위 폴더로 node_modules·.github를 골라도 읽지 않는다 (PR② 리뷰)
+            if (!path.startsWith(scope) || isIgnored(path)) {
+                continue;
+            }
+            path = path.substring(scope.length());
+            if (path.isEmpty() || path.length() > MAX_PATH_LENGTH || !seen.add(path)) {
+                continue;
+            }
+            if (isSupported(path)) {
                 supported.add(new Candidate(candidate.entry(), path, bundle(path)));
+            } else {
+                String ext = unsupportedExtension(path);
+                if (ext != null) {
+                    unsupported.merge(ext, 1, Integer::sum);
+                }
             }
         }
         return supported;
@@ -259,13 +295,25 @@ public class ZipArchiveReader {
     }
 
     private static boolean isSupported(String path) {
+        if (isIgnored(path)) {
+            return false;
+        }
+        String name = fileName(path);
+        String extension = extension(name);
+        return SUPPORTED_EXTENSIONS.contains(extension)
+                || SUPPORTED_NAMES.contains(name)
+                || CJS_CONFIG_NAME.matcher(name).matches();
+    }
+
+    /** 무시 폴더·숨은 폴더 아래이거나 비밀 파일·생성물이면 true. 지원 여부와 상관없이 읽지도 세지도 않는다. */
+    private static boolean isIgnored(String path) {
         String[] segments = path.split("/");
         for (int i = 0; i < segments.length - 1; i++) {
             if (EXCLUDED_DIRS.contains(segments[i]) || segments[i].startsWith(".")) {
-                return false;
+                return true;
             }
         }
-        String name = segments[segments.length - 1].toLowerCase(Locale.ROOT);
+        String name = fileName(path);
         String extension = extension(name);
         boolean secret =
                 name.equals(".env")
@@ -273,12 +321,24 @@ public class ZipArchiveReader {
                         || SECRET_EXTENSIONS.contains(extension)
                         || name.startsWith("id_rsa")
                         || name.startsWith("id_ed25519");
-        if (secret || GENERATED_NAME.matcher(name).matches()) {
-            return false;
+        return secret || GENERATED_NAME.matcher(name).matches();
+    }
+
+    /** 지원 밖 파일로 셀 확장자 (WP-4 AC19). 무시하는 파일·점 파일·확장자 없는 파일·이미지·글꼴·바이너리는 null이다. */
+    private static String unsupportedExtension(String path) {
+        String name = fileName(path);
+        String extension = extension(name);
+        if (isIgnored(path)
+                || name.startsWith(".")
+                || extension.isEmpty()
+                || BINARY_EXTENSIONS.contains(extension)) {
+            return null;
         }
-        return SUPPORTED_EXTENSIONS.contains(extension)
-                || SUPPORTED_NAMES.contains(name)
-                || CJS_CONFIG_NAME.matcher(name).matches();
+        return extension;
+    }
+
+    private static String fileName(String path) {
+        return path.substring(path.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT);
     }
 
     private static String extension(String path) {

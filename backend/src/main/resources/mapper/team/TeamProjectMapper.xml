@@ -32,6 +32,7 @@
                 FROM team_members tm
                 JOIN team_project_participants pp ON pp.team_project_id = tp.id AND pp.user_id = tm.user_id
                 JOIN projects p ON p.user_id = tm.user_id AND p.source_url = tp.source_url
+                    AND p.source_ref = '' AND p.source_subdir = ''
                 JOIN analyses a ON a.project_id = p.id AND a.status = 'DONE' AND a.deleted_at IS NULL
                 WHERE tm.team_id = tp.team_id AND tm.share_level &lt;&gt; 'HIDDEN') AS analyzed_member_count
         FROM team_projects tp
@@ -62,6 +63,7 @@
             FROM team_members tm
             JOIN team_project_participants pp ON pp.team_project_id = #{teamProjectId} AND pp.user_id = tm.user_id
             JOIN projects p ON p.user_id = tm.user_id AND p.source_url = #{sourceUrl}
+                AND p.source_ref = '' AND p.source_subdir = ''
             JOIN analyses a ON a.project_id = p.id AND a.status = 'DONE' AND a.deleted_at IS NULL
             LEFT JOIN project_versions v ON v.id = a.project_version_id
             WHERE tm.team_id = #{teamId}
@@ -213,12 +215,14 @@
     <delete id="deleteAllParticipationsOf">
         DELETE FROM team_project_participants WHERE user_id = #{userId}
     </delete>
-    <!-- T-1b AC1: 분석 → 프로젝트 주소 → 같은 주소의 팀 프로젝트(주인이 멤버인 팀) → 주인의 담당 폴더 -->
+    <!-- WP-4 AC23: 팀 프로젝트 연결은 기본 브랜치·전체 조합의 프로젝트만 본다 (세 곳 같음).
+         T-1b AC1: 분석 → 프로젝트 주소 → 같은 주소의 팀 프로젝트(주인이 멤버인 팀) → 주인의 담당 폴더 -->
     <select id="findOwnedPathsForAnalysis" resultType="string">
         SELECT o.path
         FROM analyses a
         JOIN projects p ON p.id = a.project_id
         JOIN team_projects tp ON tp.source_url = p.source_url
+            AND p.source_ref = '' AND p.source_subdir = ''
         JOIN team_members tm ON tm.team_id = tp.team_id AND tm.user_id = a.user_id
         JOIN team_project_ownerships o ON o.team_project_id = tp.id AND o.user_id = a.user_id
         WHERE a.id = #{analysisId}

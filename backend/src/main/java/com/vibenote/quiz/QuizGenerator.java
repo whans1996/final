@@ -109,6 +109,7 @@ public class QuizGenerator {
                                 LlmStage.QUIZ,
                                 analysis.getLevel(),
                                 Map.of(
+                                        "stack", ExplainPrompts.stack(analysis.getStackSummary()),
                                         "projectName", projectName,
                                         "concepts", input.concepts(),
                                         "misconceptions", input.misconceptions(),
@@ -151,9 +152,14 @@ public class QuizGenerator {
                 templates.render(
                         LlmStage.QUIZ_CHECK,
                         Map.of(
-                                "projectName", projectName,
-                                "questions", QuizCheck.questions(questions),
-                                "files", input.files()));
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
+                                "projectName",
+                                projectName,
+                                "questions",
+                                QuizCheck.questions(questions),
+                                "files",
+                                input.files()));
         Optional<Map<Integer, String>> rejected;
         try {
             rejected =

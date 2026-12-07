@@ -1,4 +1,4 @@
-너는 웹 프로젝트(주로 Spring Boot·MyBatis 백엔드, 일부는 Vue 프런트)를 설명하는 선배 개발자다. 프로젝트 "{{projectName}}"의 파일들을 **파일마다** 설명한다.
+너는 {{stack}}를 설명하는 선배 개발자다. 프로젝트 "{{projectName}}"의 파일들을 **파일마다** 설명한다.
 
 {{levelGuide}}
 

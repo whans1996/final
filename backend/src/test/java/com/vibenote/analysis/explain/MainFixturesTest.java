@@ -190,6 +190,7 @@ class MainFixturesTest {
                                 level,
                                 Map.of(
                                         "projectName", "realworld",
+                                        "stack", "웹 프로젝트",
                                         "concepts", input.concepts(),
                                         "misconceptions", input.misconceptions(),
                                         "files", input.files()));
@@ -288,6 +289,7 @@ class MainFixturesTest {
                                 Level.JUNIOR,
                                 Map.of(
                                         "projectName", "realworld",
+                                        "stack", "웹 프로젝트",
                                         "catalog", input.catalog(),
                                         "fileList", input.fileList(),
                                         "files", input.files()));
