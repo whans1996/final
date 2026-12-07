@@ -320,6 +320,9 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 - (WP-7b 구현 중 정함, 12-07 김준섭 · 2.5 묶음 AC28) A에게 확인 요청:
   - 직접 연결은 DONE 분석만(아니면 409 `ANALYSIS_023`, 파이프라인의 개념 저장과 겹치지 않게). `fileId`가 이 분석 파일이 아니면 404 `ANALYSIS_001`. 숨긴 연결을 다시 POST하면 409 `ANALYSIS_022`(되살리기는 PATCH). 없는 연결을 PATCH하면 404 `CONCEPT_404`
   - 숨김을 거르는 곳은 spec 그대로 개념 탭(`AnalysisConceptService.getConcepts`, 직무 강조 H3는 이 결과를 씀)·카드 상세 등장 위치(`ConceptMapper.findAppearances`)·NCS 만남(`JobMapper.findMyAnalysisConceptLinks`·`findAnalysisConceptLinks`)이다. 퀴즈 프롬프트(`findForQuiz`)·추천·팀 모듈 매핑·함께 등장 카드·버전 비교·개념 수는 거르지 않는다
+  - AC28 화면: 개념 탭 주인에게 행마다 "숨기기", "숨긴 연결 n개"(펼침)에서 되살리기, "카드 직접 연결"(카드 이름 검색 5개 → 연결, 파일 지정은 화면에 없음). 직접 연결 행은 "직접 연결" 글자
+  - AC29 여러 장 담기는 퀴즈 오답 자동 추가(`addAutoPlans`)와 같은 규칙(TODO 있으면 그 날짜, 없으면 내일부터 빈 날)이고 사유만 MANUAL이다. 중복 id는 한 번만, 결과는 요청 순서. 화면은 개념 탭의 회원(주인이 아니어도)에게 고르기 상자, 결과 "2개 담았어요 · 1개는 이미 복습에 있어요 · 1개는 공개 카드가 아니라 담지 못했어요"(0인 부분은 뺌)
+  - AC30은 F-15 AC11의 "비로그인이면 버튼을 숨긴다"를 바꾼다 (`ReviewPlanAddButton.spec`의 그 테스트를 AC30 테스트로 바꿈)
 
 ## 10. 구현 체크리스트
 
