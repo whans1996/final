@@ -207,3 +207,72 @@ jobs:
           path: .harness/logs
           include-hidden-files: true
           retention-days: 7
+
+  # V-3 AC14: 시연 6장면 E2E 스모크 (scripts/demo.mjs --ci, docs/specs/V-3-e2e-coverage-injection.md).
+  # 브랜치 보호 필수 체크가 아니다 (12-07 사용자 결정: 며칠 안정적이면 사람이 필수로 올릴지 정한다). 이름을 바꿔도 보호 설정은 그대로다.
+  # BE는 local,demo 프로필(mock LLM, 초대 코드 없음, demo 시드 회원·팀)로 빈 MySQL 서비스 컨테이너에 띄운다. 비밀값은 쓰지 않는다
+  e2e:
+    name: E2E 스모크 (시연 6장면, 필수 아님)
+    needs: changes
+    if: needs.changes.outputs.be == 'true' || needs.changes.outputs.fe == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: vibenote_e2e
+          MYSQL_USER: vibenote
+          MYSQL_PASSWORD: e2e-ci-only
+          MYSQL_ROOT_PASSWORD: e2e-ci-root-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pe2e-ci-root-only"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      DB_URL: jdbc:mysql://127.0.0.1:3306/vibenote_e2e?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USERNAME: vibenote
+      DB_PASSWORD: e2e-ci-only
+      LLM_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: ${{ hashFiles('frontend/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: frontend/package-lock.json
+          package-manager-cache: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: FE 의존성·Chromium
+        run: cd frontend && npm ci && npx playwright install --with-deps chromium
+      - name: BE 빌드
+        run: cd backend && ./gradlew --console=plain bootJar -x test
+      - name: BE(local,demo)·FE dev 서버 띄우기
+        run: |
+          mkdir -p .harness
+          JAR=$(find backend/build/libs -name '*.jar' ! -name '*-plain.jar' | head -1)
+          nohup java -jar "$JAR" --spring.profiles.active=local,demo > .harness/e2e-be.log 2>&1 &
+          (cd frontend && nohup npm run dev > ../.harness/e2e-fe.log 2>&1 &)
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:8080/actuator/health > /dev/null && curl -sf http://localhost:5173 > /dev/null; then echo "서버 준비 (${i})"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::BE·FE가 180초 안에 뜨지 않았습니다"; tail -50 .harness/e2e-be.log; exit 1
+      - name: E2E 스모크 (scripts/demo.mjs --ci)
+        run: node scripts/demo.mjs --ci
+      - name: 실패 기록 업로드
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-artifacts
+          path: |
+            .harness/e2e
+            .harness/e2e-be.log
+            .harness/e2e-fe.log
+          include-hidden-files: true
+          retention-days: 7

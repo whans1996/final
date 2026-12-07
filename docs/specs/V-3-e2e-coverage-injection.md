@@ -110,13 +110,13 @@
 `/implement`가 진행하며 체크한다. PR 하나로 하고, 커지면 E2E(AC4~AC15)를 PR②로 나눈다.
 
 - [x] 브랜치 `feature/V-3-e2e-coverage-injection`
-- [ ] Flyway 마이그레이션 (없음)
+- [x] Flyway 마이그레이션 (없음)
 - [x] AC별 실패 테스트 작성 (AC16~AC20은 지금 방어가 이미 맞아 green. `escapeDelimiters`를 잠시 끄면 AC17·AC19가 실패하는 것으로 회귀 검출 확인)
 - [x] JaCoCo 설정·하한·요약 스크립트 (AC1~AC3)
 - [x] 인젝션 fixture·회귀 테스트 (AC16~AC20)
 - [x] `scripts/demo.mjs`·`scripts/lib/demo/scenes.mjs`·시연용 자소서 (AC4~AC13, AC15). 로컬(BE `local,demo` + DB `vibenote_e2e`, FE dev) 6장면 통과, `--scene 4` 준비 단계 통과
-- [ ] CI `E2E 스모크` job (AC14)
-- [ ] 문서: CLAUDE.md 명령어 표, `docs/conventions.md`(E2E 선택자 규칙), `docs/환경설정.md`(로컬 E2E), 산출물 09 데이터셋
+- [x] CI `E2E 스모크` job (AC14)
+- [x] 문서: CLAUDE.md 명령어 표, `backend/CLAUDE.md`(커버리지·인젝션 회귀), `docs/conventions.md`(E2E 선택자 규칙), `docs/환경설정.md`(로컬 E2E), 산출물 09 데이터셋
 - [ ] reviewer 지적 사항 반영
 - [ ] PR CI 초록 (E2E 스모크 job 포함 확인)
 - [ ] 상태 DONE (PR 머지 후)
