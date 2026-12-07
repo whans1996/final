@@ -2,11 +2,11 @@
 
 > 레인 `wp-4`(worktree `.claude/worktrees/wp-4`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-07 14:43 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request-pr2
+갱신: 2026-12-07 15:02 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request-pr2
 
 ## 현재 기능
 
-**WP-4 PR②** (나중 AC18~AC26) · 브랜치 `feature/WP-4-analysis-request-pr2` · 레인 `wp-4` (BE :8081 · FE :5174) · spec `docs/specs/WP-4-analysis-request.md` 2절 PR②·3~5절 · `/pr-review` 진행 중
+**WP-4 PR②** (나중 AC18~AC26) · 브랜치 `feature/WP-4-analysis-request-pr2` · 레인 `wp-4` (BE :8081 · FE :5174) · spec `docs/specs/WP-4-analysis-request.md` 2절 PR②·3~5절 · **PR #423** (`Closes #357`, `Roadmap: WP-4`) · Codex 1차 FINDINGS P2 1건(지원 밖 확장자 목록 길이) → 20a768d1 고침, CI 하네스 실패(CODEOWNERS에 sourceScope 없음) → 같은 커밋 고침 · 재리뷰 대기
 
 ## 진행
 - ✅ BE·FE AC18~AC26, contract-checker 반영, 산출물 01·03·06, ui-verifier 통과(스크린샷 `docs/산출물/screens/SC-05-request-scope-*`·`SC-07-stack-unsupported-*`·`SC-07-files-truncated-*`)
@@ -15,9 +15,9 @@
 - PR 설명 `.harness/pr-WP-4b.md` (SCREENS_PLACEHOLDER 남음)
 
 ## 바로 다음 할 일
-1. push(pre-push 전체 검증) 결과 확인 → `node scripts/pr-screens.mjs SC-05 SC-07` 출력에서 이번 6장(request-scope·stack-unsupported·files-truncated) 줄로 `.harness/pr-WP-4b.md`의 `SCREENS_PLACEHOLDER` 바꾸기
-2. 사용자 확인 후 `gh pr create --base develop --title "feat(WP-4): 분석 요청·진행 PR② — 읽은 범위·지원 밖 파일·같은 커밋·예상 시간·브랜치·하위 폴더·감지한 스택" --body-file .harness/pr-WP-4b.md`
-3. `gh pr checks` → `node scripts/codex-review.mjs <PR> --request --wait --status` (run_in_background) 루프
+1. `node scripts/codex-review.mjs 423 --request --wait --status` (run_in_background) 결과 → FINDINGS면 spec·보안 깨는 것만 실패 테스트부터 고쳐 push 후 재요청, 나머지 P2는 follow-up 이슈 + 스레드 답글 → `--resolve` (/pr-review 8단계)
+2. `gh pr checks 423` 초록 확인 (실패면 `gh run view --log-failed` 핵심만)
+3. COMPLETE + CI 초록 → 완료 표시 커밋 `docs(WP-4): 완료 표시 (spec DONE)`: spec 헤더 DONE (PR #423)·체크리스트, `docs/로드맵.md` WP-4 끝 날짜(머지 예정일), `docs/산출물/04-WBS.md`·`05-간트차트.md` 같은 행 → 사람이 GitHub에서 머지
 
 ## 막힌 점 / 결정 필요
 - 없음
