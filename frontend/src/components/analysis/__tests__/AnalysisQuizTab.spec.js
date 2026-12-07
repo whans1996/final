@@ -209,6 +209,50 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
   })
 
+  it('WP-7 AC20 주인이 "문항 더 만들기"로 수·난이도를 보내면 READY 뒤 늘어난 문항 수를 알린다', async () => {
+    const more = quiz({
+      owner: true,
+      hiddenQuestions: [],
+      questions: [...quiz().questions, { id: 31, no: 7, question: '새 질문', choices: ['a', 'b'] }],
+    })
+    quizzesApi.fetchAnalysisQuiz
+      .mockResolvedValueOnce(quiz({ owner: true, hiddenQuestions: [] }))
+      .mockResolvedValue(more)
+    quizzesApi.regenerateQuiz.mockResolvedValue({
+      analysisId: 42,
+      quizStatus: 'GENERATING',
+      quizRegenerationsLeft: 2,
+    })
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(quizStatus('READY'))
+
+    const wrapper = await mountWith({ quizStatus: 'READY', regenerationsLeft: 3 })
+    expect(wrapper.find('[data-disclosure="more-questions"]').text()).toContain(
+      '문항 더 만들기 (남은 3회)',
+    )
+    await wrapper.find('[data-disclosure="more-questions"] button').trigger('click')
+    await flushPromises()
+    await wrapper.find('select[name="count"]').setValue(3)
+    await wrapper.find('input[name="difficulty"][value="HARD"]').setValue(true)
+    await wrapper.find('form[data-form="more-questions"]').trigger('submit')
+    await flushPromises()
+
+    expect(quizzesApi.regenerateQuiz).toHaveBeenCalledWith(42, { count: 3, difficulty: 'HARD' })
+    expect(wrapper.find('[data-message="generating"]').exists()).toBe(true)
+    await advance(2000)
+    expect(wrapper.find('[data-message="count"]').text()).toBe('객관식 7문항')
+    expect(wrapper.find('[data-message="more-result"]').text()).toBe('1문항을 더 만들었어요.')
+  })
+
+  it('WP-7 AC20 남은 횟수가 없거나 주인이 아니면 "문항 더 만들기"가 없다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz({ owner: true, hiddenQuestions: [] }))
+    const used = await mountWith({ quizStatus: 'READY', regenerationsLeft: 0 })
+    expect(used.find('[data-disclosure="more-questions"]').exists()).toBe(false)
+
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz({ owner: false, hiddenQuestions: [] }))
+    const shared = await mountWith({ quizStatus: 'READY', regenerationsLeft: 3 })
+    expect(shared.find('[data-disclosure="more-questions"]').exists()).toBe(false)
+  })
+
   it('AC10 처음부터 GENERATING이면 만드는 중을 보이고, FAILED가 되면 실패 문구와 갱신된 남은 횟수로 돌아간다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockRejectedValue(missing())
     analysesApi.fetchAnalysisStatus.mockResolvedValue(quizStatus('FAILED'))

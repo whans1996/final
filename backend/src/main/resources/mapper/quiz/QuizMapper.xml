@@ -67,6 +67,10 @@
         WHERE id = #{questionId} AND quiz_id = #{quizId}
     </update>
 
+    <select id="countAllQuestions" resultType="int">
+        SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = #{quizId}
+    </select>
+
     <select id="existsQuestion" resultType="boolean">
         SELECT EXISTS (SELECT 1 FROM quiz_questions WHERE id = #{questionId} AND quiz_id = #{quizId})
     </select>

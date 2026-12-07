@@ -28,8 +28,9 @@ export function submitQuizAttempt(quizId, answers, { partial = false } = {}) {
  * 404 ANALYSIS_404, 409 QUIZ_409(DONE 아님·이미 있음·만드는 중), 429 QUIZ_429(횟수 소진).
  * @returns {Promise<{ analysisId: number, quizStatus: 'GENERATING', quizRegenerationsLeft: number }>}
  */
-export function regenerateQuiz(analysisId) {
-  return http.post(`/analyses/${analysisId}/quiz`).then((res) => res.data)
+export function regenerateQuiz(analysisId, options) {
+  // WP-7 AC20: READY 퀴즈면 { count: 3~10, difficulty: EASY|NORMAL|HARD }로 문항을 덧붙인다 (같은 횟수를 쓴다)
+  return http.post(`/analyses/${analysisId}/quiz`, options).then((res) => res.data)
 }
 
 // 풀이 기록·오답 노트 (L-1b, docs/specs/L-1b-wrong-notes.md 3절). 선택지·위치는 저장된 순서 기준이다.

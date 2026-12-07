@@ -46,6 +46,9 @@ public interface QuizMapper {
             @Param("questionId") long questionId,
             @Param("hiddenAt") LocalDateTime hiddenAt);
 
+    /** 그 퀴즈 문항 수 (숨김 포함, WP-7 AC20 분석당 상한). */
+    int countAllQuestions(@Param("quizId") long quizId);
+
     /** 그 문항이 그 퀴즈에 있는지(숨김 포함). */
     boolean existsQuestion(@Param("quizId") long quizId, @Param("questionId") long questionId);
 

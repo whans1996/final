@@ -4,6 +4,8 @@
 // READY면 퀴즈를 불러오고 FAILED면 실패 안내로 돌아간다. 탭을 떠나면 폴링을 멈춘다 (L-1a AC10).
 // 지난 풀이가 있으면 아래에 "풀이 기록"(회차별 문항 결과)을 보인다 (L-1b AC10).
 // 분석 주인에게는 펼침 "문항 관리"로 문항 숨기기·다시 보이기를 둔다 (WP-7 AC19).
+// 남은 다시 만들기 횟수가 있으면 펼침 "문항 더 만들기"로 수(3~10)·난이도를 골라 덧붙인다. 같은 폴링으로 READY를 기다리고
+// 문항 수가 늘었는지로 결과를 알린다 (WP-7 AC20).
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
@@ -44,6 +46,18 @@ const regenerateError = ref('')
 const slow = ref(false)
 let polls = 0
 
+// ── WP-7 AC20 문항 더 만들기 ──
+const MORE_COUNTS = [3, 4, 5, 6, 7, 8, 9, 10]
+const DIFFICULTIES = [
+  { value: 'EASY', label: '쉽게' },
+  { value: 'NORMAL', label: '보통' },
+  { value: 'HARD', label: '어렵게' },
+]
+const more = ref({ count: 5, difficulty: 'NORMAL' })
+/** 덧붙이기 전 문항 수. null이 아니면 다음 READY에서 결과를 알린다 */
+let countBeforeMore = null
+const moreResult = ref('')
+
 async function load() {
   const req = loadRequest.begin()
   loading.value = true
@@ -53,6 +67,14 @@ async function load() {
     const result = await fetchAnalysisQuiz(props.analysisId)
     if (!req.isCurrent()) return
     quiz.value = result
+    if (countBeforeMore !== null) {
+      const added = result.questions.length - countBeforeMore
+      moreResult.value =
+        added > 0
+          ? `${added}문항을 더 만들었어요.`
+          : '새 문항을 만들지 못했어요. 횟수는 돌아오지 않아요.'
+      countBeforeMore = null
+    }
   } catch (error) {
     if (!req.isCurrent()) return
     if (errorCode(error) === 'QUIZ_404') missing.value = true
@@ -103,11 +125,21 @@ function startGenerating() {
   startPolling({ delay: POLL_INTERVAL_MS })
 }
 
-async function regenerate() {
+async function requestMore() {
+  countBeforeMore = quiz.value?.questions.length ?? 0
+  moreResult.value = ''
+  await regenerate({ ...more.value })
+  if (regenerateError.value) countBeforeMore = null
+}
+
+async function regenerate(options) {
   requesting.value = true
   regenerateError.value = ''
   try {
-    const result = await regenerateQuiz(props.analysisId)
+    // FAILED 다시 만들기는 본문 없이(L-1a 그대로), 문항 더 만들기만 옵션을 보낸다
+    const result = options
+      ? await regenerateQuiz(props.analysisId, options)
+      : await regenerateQuiz(props.analysisId)
     left.value = result.quizRegenerationsLeft
     emit('updated', {
       quizStatus: result.quizStatus,
@@ -157,7 +189,7 @@ onMounted(() => {
         size="sm"
         data-action="regenerate"
         :disabled="requesting"
-        @click="regenerate"
+        @click="regenerate()"
       >
         퀴즈 다시 만들기 (남은 {{ left }}회)
       </BaseButton>
@@ -193,8 +225,55 @@ onMounted(() => {
           {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
         </RouterLink>
       </div>
+      <p v-if="moreResult" class="m-0 text-sm" role="status" data-message="more-result">
+        {{ moreResult }}
+      </p>
       <BaseDisclosure v-if="quiz.owner" label="문항 관리" data-disclosure="question-manager">
         <QuizQuestionManager :analysis-id="analysisId" :quiz="quiz" @updated="quiz = $event" />
+      </BaseDisclosure>
+      <BaseDisclosure
+        v-if="quiz.owner && left > 0"
+        :label="`문항 더 만들기 (남은 ${left}회)`"
+        data-disclosure="more-questions"
+      >
+        <form class="flex flex-col gap-3" data-form="more-questions" @submit.prevent="requestMore">
+          <label class="flex items-center gap-2 text-sm">
+            <span class="font-semibold">문항 수</span>
+            <select
+              v-model.number="more.count"
+              name="count"
+              class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
+            >
+              <option v-for="n in MORE_COUNTS" :key="n" :value="n">{{ n }}개</option>
+            </select>
+          </label>
+          <fieldset class="m-0 flex flex-wrap items-center gap-3 border-0 p-0 text-sm">
+            <legend class="float-left me-2 font-semibold">난이도</legend>
+            <label v-for="d in DIFFICULTIES" :key="d.value" class="flex items-center gap-1">
+              <input
+                v-model="more.difficulty"
+                type="radio"
+                name="difficulty"
+                :value="d.value"
+                class="accent-primary"
+              />
+              {{ d.label }}
+            </label>
+          </fieldset>
+          <p class="m-0 text-xs text-text-muted">
+            지금 문항과 겹치지 않게 덧붙여요. 지난 풀이·오답 기록은 그대로이고, 다시 만들기 횟수를
+            1회 써요.
+          </p>
+          <BaseButton
+            type="submit"
+            size="sm"
+            class="self-start"
+            :loading="requesting"
+            loading-label="요청 중…"
+            data-action="request-more"
+            >문항 더 만들기</BaseButton
+          >
+        </form>
       </BaseDisclosure>
       <QuizAttemptHistory v-if="quiz.lastAttempt" :quiz-id="quiz.quizId" />
     </template>
