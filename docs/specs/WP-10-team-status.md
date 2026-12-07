@@ -289,9 +289,9 @@ CREATE TABLE team_peer_questions (
 - [x] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9·FE AC10~AC16 ✅ 12-07)
 - [x] 나중 AC17~AC28 실패 테스트 → 구현 (12-07)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (SC-41·SC-23·SC-29, 데스크톱·모바일)
+- [x] contract-checker 통과 (12-07)
+- [x] ui-verifier 통과 (SC-41·SC-23·SC-29, 데스크톱·모바일) (12-07)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (01 요구사항, 03 ERD·Schema.sql, 06 SC-41·SC-23·SC-29, 07 재생성)
+- [x] 산출물 반영 (01 요구사항, 03 ERD·Schema.sql, 06 SC-41·SC-23·SC-29, 07 재생성) (12-07)
 - [ ] PR CI 초록, PR 본문 `Roadmap: WP-10`, `Closes #363`, `Closes #395`, @JoonseobKim 멘션(ErrorCode·NotificationType)
 - [ ] 상태 DONE (PR 머지 후)
