@@ -3347,9 +3347,6 @@
               "$ref" : "#/components/schemas/WebStep"
             },
             "type" : "array"
-          },
-          "empty" : {
-            "type" : "boolean"
           }
         },
         "required" : [ "after", "before" ],

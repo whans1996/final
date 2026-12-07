@@ -12,9 +12,4 @@ public record FlowWebLayer(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "내 코드 단계 앞 단계")
                 List<WebStep> before,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "내 코드 단계 뒤 단계")
-                List<WebStep> after) {
-
-    public boolean isEmpty() {
-        return before.isEmpty() && after.isEmpty();
-    }
-}
+                List<WebStep> after) {}

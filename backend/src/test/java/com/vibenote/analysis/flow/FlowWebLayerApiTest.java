@@ -128,6 +128,8 @@ class FlowWebLayerApiTest extends FlowTestSupport {
                 .andExpect(jsonPath("$[0].webLayer.after[3].key").value("SCREEN_UPDATE"))
                 .andExpect(jsonPath("$[0].webLayer.after[3].moreEvidence").value(0))
                 .andExpect(jsonPath("$[0].webLayer.after.length()").value(4))
+                // 응답은 before·after 두 필드만 (contract-checker: 편의 getter가 새지 않게)
+                .andExpect(jsonPath("$[0].webLayer.empty").doesNotExist())
                 .andExpect(jsonPath("$[1].status").value("PENDING"))
                 .andExpect(jsonPath("$[1].webLayer").isEmpty());
     }
