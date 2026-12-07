@@ -27,7 +27,8 @@ public record AnalysisStatusResponse(
                 int progress,
         @Schema(
                         description =
-                                "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9)."
+                                "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9),"
+                                    + " ANALYSIS_022는 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22)."
                                     + " ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는"
                                     + " 실패하지 않는다",
                         example = "ANALYSIS_413",
@@ -38,6 +39,7 @@ public record AnalysisStatusResponse(
                             "ANALYSIS_413",
                             "ANALYSIS_415",
                             "ANALYSIS_021",
+                            "ANALYSIS_022",
                             "ANALYSIS_500",
                             "ANALYSIS_502",
                             "ANALYSIS_503",

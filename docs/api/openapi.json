@@ -1072,8 +1072,8 @@
             "type" : "integer"
           },
           "errorCode" : {
-            "description" : "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
-            "enum" : [ "ANALYSIS_004", "ANALYSIS_400", "ANALYSIS_413", "ANALYSIS_415", "ANALYSIS_021", "ANALYSIS_500", "ANALYSIS_502", "ANALYSIS_503", "LLM_502", "LLM_503" ],
+            "description" : "실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9), ANALYSIS_022는 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다",
+            "enum" : [ "ANALYSIS_004", "ANALYSIS_400", "ANALYSIS_413", "ANALYSIS_415", "ANALYSIS_021", "ANALYSIS_022", "ANALYSIS_500", "ANALYSIS_502", "ANALYSIS_503", "LLM_502", "LLM_503" ],
             "example" : "ANALYSIS_413",
             "type" : [ "string", "null" ]
           },
@@ -3994,7 +3994,7 @@
         "type" : "object"
       },
       "LatestCommit" : {
-        "description" : "기본 브랜치 최신 커밋",
+        "description" : "프로젝트 브랜치(없으면 기본 브랜치) 최신 커밋",
         "properties" : {
           "committedAt" : {
             "description" : "커밋 시각",
@@ -4036,7 +4036,7 @@
             }, {
               "type" : "null"
             } ],
-            "description" : "기본 브랜치 최신 커밋. 조회하지 못했거나 ZIP이면 null"
+            "description" : "프로젝트 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋. 조회하지 못했거나 ZIP이면 null"
           },
           "status" : {
             "description" : "NEW_COMMIT: 최신 커밋 ≠ 분석한 최신 커밋 · UP_TO_DATE: 같음 · UNKNOWN: 조회 실패·비공개로 바뀜·분석한 커밋 없음 · NOT_SUPPORTED: ZIP 프로젝트",
@@ -10409,7 +10409,7 @@
                 }
               }
             },
-            "description" : "검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId)"
+            "description" : "검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId·branch·subdir)"
           },
           "401" : {
             "content" : {
@@ -15770,7 +15770,7 @@
     },
     "/api/projects/{id}/latest-commit" : {
       "get" : {
-        "description" : "저장소 프로젝트의 기본 브랜치 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두 200이다.",
+        "description" : "저장소 프로젝트의 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두 200이다.",
         "operationId" : "latestCommit",
         "parameters" : [ {
           "in" : "path",

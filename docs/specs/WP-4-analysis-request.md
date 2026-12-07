@@ -99,7 +99,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC22 | 로그인한 회원이 | 저장소 주소와 선택 필드 `branch`(`[A-Za-z0-9._/-]{1,100}`, `..`·앞 `/`·앞 `-`·끝 `.lock` 금지)·`subdir`(상대 경로, 조각 `[A-Za-z0-9._-]`, `..` 금지, 200자 이하, 앞뒤 `/` 제거)를 보내면 | 201이고 FETCHING이 그 브랜치의 최신 커밋 아카이브를 받으며, `subdir` 아래 파일만 인덱스에 담는다 (경로는 `subdir` 기준 상대 경로). 형식이 틀리면 400 `COMMON_400`(`details.branch`·`details.subdir`), ZIP에 `branch`를 보내면 400이다 (`subdir`는 ZIP에도 쓴다). 브랜치가 없으면 FAILED `ANALYSIS_022`("브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."), 그 폴더에 코드 파일이 없으면 지금 코드 파일이 하나도 없을 때의 실패 처리와 같다 |
+| AC22 | 로그인한 회원이 | 저장소 주소와 선택 필드 `branch`(`[A-Za-z0-9._/-]{1,100}`, `..`·앞 `/`·앞 `-`·끝 `.lock` 금지)·`subdir`(상대 경로, 조각 `[A-Za-z0-9._-]`, `..` 금지, 200자 이하, 앞뒤 `/` 제거)를 보내면 | 202이고 FETCHING이 그 브랜치의 최신 커밋 아카이브를 받으며, `subdir` 아래 파일만 인덱스에 담는다 (경로는 `subdir` 기준 상대 경로). 형식이 틀리면 400 `COMMON_400`(`details.branch`·`details.subdir`), ZIP에 `branch`를 보내면 400이다 (`subdir`는 ZIP에도 쓴다). 브랜치가 없으면 FAILED `ANALYSIS_022`("브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."), 그 폴더에 코드 파일이 없으면 지금 코드 파일이 하나도 없을 때의 실패 처리와 같다 |
 | AC23 | 같은 저장소 주소를 | 기본 브랜치·전체로 한 번, `branch=dev`로 한 번, `subdir=backend`로 한 번 분석하면 | 프로젝트가 3개 생긴다 (주소 + 브랜치 + 폴더가 프로젝트를 구분, 빈 값 = 기본 브랜치·전체). 같은 조합으로 다시 분석하면 같은 프로젝트의 새 버전이고 버전 비교(P-1b)는 같은 조합끼리만 된다. 재실행은 같은 조합을 쓰고, 새 커밋 배지(`latest-commit`)는 그 브랜치 기준이다. 프로젝트 이름은 `repo (dev)`·`repo / backend`처럼 조합을 보여 준다. 팀 프로젝트 연결은 빈 조합(기본 브랜치·전체) 분석만 대상이다 (지금 규칙 유지) |
 | AC24 | 분석 요청 화면 | 저장소 주소 방식에서 "고급: 브랜치·하위 폴더"를 펼치면 | 두 칸이 보이고 AC22 형식을 화면에서 먼저 검사한다. `?projectId=`로 들어왔으면 그 프로젝트의 조합을 고정해 보여 준다 |
 
@@ -180,7 +180,8 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 ### PR② 추가
 
-- `POST /api/analyses` multipart 선택 파트 `branch`·`subdir` (AC22). 400 `details.branch`·`details.subdir`
+- `POST /api/analyses` multipart 선택 파트 `branch`·`subdir` (AC22). 400 `details.branch`·`details.subdir`. `projectId`의 조합과 다르면 400 `details.projectId` (AC23). 화면은 저장소 주소 방식에서만 고급 칸을 보이고(AC24), ZIP의 `subdir`는 API로만 받는다
+- `GET /api/projects/{id}`: `sourceRef`·`sourceSubdir` (AC23, 빈 값이면 `null`). `latest-commit`은 프로젝트 브랜치 기준
 - `GET /api/analyses/{id}`: `unsupportedFiles`(AC19)·`sameCommitAnalysisId`(AC20)·`stackSummary`(AC25, 없으면 `null`)·`sourceRef`·`sourceSubdir`(AC22, 빈 값이면 `null`)
 - `GET /files`·`GET /files/{fileId}`: `truncated`·`aiReadChars` (AC18)
 - `GET /api/analyses/estimate` — 로그인 → `{ "typicalSeconds": 210, "sampleSize": 20 }` (표본 3개 미만이면 `typicalSeconds: null`) (AC21)
@@ -343,5 +344,5 @@ app:
 - [x] contract-checker, ui-verifier(데스크톱·모바일), reviewer (PR #406)
 - [x] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
 - [x] PR① CI 초록·머지 (PR #406, 12/07 KST 00:59 머지, Codex 4회 반영. `Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
-- [ ] PR② Flyway (PR① 다음 번호), AC18~AC26 (D3는 12/14 전에 못 하면 빼고 결정로그에 남김)
+- [x] PR② Flyway V46(범위·스택·지원 밖 열, ascii 키)·V47(`completed_at`), AC18~AC26 BE·FE (D3 AC25 포함, 12/07)
 - [ ] PR② CI 초록·머지 (`Closes #357`), 상태 DONE

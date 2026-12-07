@@ -80,7 +80,9 @@ public class AnalysisController {
     @ApiResponse(responseCode = "202", description = "접수됨")
     @ApiResponse(
             responseCode = "400",
-            description = "검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId)",
+            description =
+                    "검증 실패 (COMMON_400,"
+                            + " details.file·sourceUrl·consent·level·projectId·branch·subdir)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
