@@ -6,6 +6,7 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.domain.AnalysisListItem;
 import com.vibenote.analysis.domain.AnalysisStatusCounts;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -64,6 +65,13 @@ public interface AnalysisMapper {
             @Param("id") long id,
             @Param("indexedFiles") int indexedFiles,
             @Param("droppedFiles") int droppedFiles);
+
+    /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19). 호출자가 lockInProgress로 행을 잠근 뒤 부른다. */
+    void updateIndexSummary(
+            @Param("id") long id,
+            @Param("stackSummary") String stackSummary,
+            @Param("unsupportedFileCount") int unsupportedFileCount,
+            @Param("unsupportedExtensions") UnsupportedFiles.Extension[] unsupportedExtensions);
 
     /** 분석의 선별 파일 전체(content 포함), id 오름차순 = 선별 우선순위. 파이프라인 내부용. */
     List<AnalysisFile> findFiles(long analysisId);

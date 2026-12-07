@@ -2,6 +2,7 @@ package com.vibenote.analysis.explain;
 
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.pipeline.Layer;
+import com.vibenote.analysis.stack.StackDetector;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -72,6 +73,19 @@ public final class ExplainPrompts {
      */
     public static String escapeDelimiters(String value) {
         return value.replace("<<<", "‹‹‹");
+    }
+
+    /**
+     * 프롬프트 첫 줄의 {@code {{stack}}} 값 (WP-4 AC25): 감지한 스택이 있으면 {@code 웹 프로젝트(Spring Boot·MyBatis 백엔드와
+     * Vue 프런트)}, 없거나 못 찾았으면(이전 분석 포함) {@code 웹 프로젝트}. 뒤에 붙는 조사(를·로·의)는 템플릿에 있다.
+     */
+    public static String stack(String stackSummary) {
+        if (stackSummary == null
+                || stackSummary.isBlank()
+                || stackSummary.equals(StackDetector.UNKNOWN)) {
+            return StackDetector.UNKNOWN;
+        }
+        return StackDetector.UNKNOWN + "(" + escapeDelimiters(stackSummary) + ")";
     }
 
     /** 입문 프롬프트에 넣는 프로젝트 비유 (WP-6 AC16): {@code 식당 — controller: 주문을 받는 직원, …}. 없으면 {@code (없음)}. */

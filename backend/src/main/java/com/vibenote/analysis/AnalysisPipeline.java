@@ -20,7 +20,9 @@ import com.vibenote.analysis.pipeline.IndexResult;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.SourceFile;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.analysis.pipeline.ZipArchiveReader;
+import com.vibenote.analysis.stack.StackDetector;
 import com.vibenote.analysis.version.BaseLinks;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptDraftService;
@@ -161,9 +163,11 @@ public class AnalysisPipeline {
     }
 
     private void filter(Context context) {
-        IndexResult index = zipReader.read(context.archive);
+        Analysis analysis = analysisService.findForPipeline(context.analysisId);
+        IndexResult index = zipReader.read(context.archive, analysis.getSourceSubdir());
         context.files = index.files();
         context.dropped = index.dropped();
+        context.unsupported = index.unsupported();
     }
 
     /** 인덱스 전체를 키를 가려 선별 여부·점수와 함께 저장한다 (F-26a 5.5절). 이후 단계는 저장된 analysis_files 중 선별 파일을 입력으로 쓴다. */
@@ -180,6 +184,9 @@ public class AnalysisPipeline {
                                                 f.importance()))
                         .toList();
         analysisService.saveFiles(context.analysisId, index, context.dropped);
+        // WP-4 AC25·AC19: 스택은 인덱스 전체의 빌드 파일로 정하고, 뒤 단계 프롬프트 첫 줄에 쓴다
+        analysisService.saveIndexSummary(
+                context.analysisId, StackDetector.detect(context.files), context.unsupported);
     }
 
     /**
@@ -275,6 +282,7 @@ public class AnalysisPipeline {
         private Path archive;
         private List<SourceFile> files;
         private int dropped;
+        private UnsupportedFiles unsupported = UnsupportedFiles.NONE;
 
         private Context(long analysisId) {
             this.analysisId = analysisId;

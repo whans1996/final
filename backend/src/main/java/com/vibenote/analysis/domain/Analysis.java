@@ -21,6 +21,16 @@ public class Analysis {
 
     private SourceType sourceType;
     private String sourceUrl;
+
+    /** 브랜치 (WP-4 AC22). 빈 값 = 기본 브랜치. */
+    private String sourceRef = "";
+
+    /** 하위 폴더 (WP-4 AC22). 빈 값 = 전체. */
+    private String sourceSubdir = "";
+
+    /** 감지한 스택 (WP-4 AC25). SELECTING 전·이전 분석은 null. */
+    private String stackSummary;
+
     private String projectName;
     private String title;
     private String memo;
@@ -70,6 +80,9 @@ public class Analysis {
         Analysis analysis = newZip(failed.userId, failed.projectName, failed.level, createdAt);
         analysis.sourceType = SourceType.URL;
         analysis.sourceUrl = failed.sourceUrl;
+        // WP-4 AC23: 재실행은 같은 브랜치·폴더 조합을 쓴다
+        analysis.sourceRef = failed.sourceRef;
+        analysis.sourceSubdir = failed.sourceSubdir;
         analysis.title = failed.title;
         analysis.memo = failed.memo;
         // 같은 프로젝트에 붙고 버전은 FETCHING에서 다시 정한다 (P-1a AC12)
@@ -115,6 +128,30 @@ public class Analysis {
 
     public void setSourceType(SourceType sourceType) {
         this.sourceType = sourceType;
+    }
+
+    public String getSourceRef() {
+        return sourceRef;
+    }
+
+    public void setSourceRef(String sourceRef) {
+        this.sourceRef = sourceRef == null ? "" : sourceRef;
+    }
+
+    public String getSourceSubdir() {
+        return sourceSubdir;
+    }
+
+    public void setSourceSubdir(String sourceSubdir) {
+        this.sourceSubdir = sourceSubdir == null ? "" : sourceSubdir;
+    }
+
+    public String getStackSummary() {
+        return stackSummary;
+    }
+
+    public void setStackSummary(String stackSummary) {
+        this.stackSummary = stackSummary;
     }
 
     public String getSourceUrl() {

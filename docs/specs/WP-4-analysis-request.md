@@ -86,7 +86,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC18 | 선별 파일 f의 원문이 `explain.max-file-chars`(6,000자)보다 길 때 | `GET /files`·`GET /files/{f}`를 요청하면 | `truncated: true`, `aiReadChars: 6000`이다. 짧으면 `false`·`null`이다. 파일 목록·코드 보기에 "앞부분만 읽음" 배지가 있고 설명은 "AI는 앞 6,000자만 읽고 설명했어요"다. 선별 밖 파일은 항상 `false`다 |
-| AC19 | ZIP·저장소에 지원 확장자 13종·이름 3종 밖의 파일(`.py` 12개, `.go` 3개, 이미지 등)이 있을 때 | 분석이 FILTERING을 지나면 | `GET /api/analyses/{id}`의 `unsupportedFiles`가 `{ "count": 15, "extensions": [{"ext":"py","count":12},{"ext":"go","count":3}] }`이다 (무시 폴더·생성물·비밀 파일·바이너리 이미지는 세지 않고, 확장자는 개수 순 최대 5개). 개요 탭에 "지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)"가 보인다 (요청 화면의 지원 코드 안내는 PR① AC13). 0개면 안내가 없다 |
+| AC19 | ZIP·저장소에 지원 확장자 13종·이름 3종 밖의 파일(`.py` 12개, `.go` 3개, 이미지 등)이 있을 때 | 분석이 FILTERING을 지나면 | `GET /api/analyses/{id}`의 `unsupportedFiles`가 `{ "count": 15, "extensions": [{"ext":"py","count":12},{"ext":"go","count":3}] }`이다 (무시 폴더·숨은 폴더·생성물·비밀 파일·이미지·글꼴·바이너리·점 파일·확장자 없는 파일은 세지 않고 — 12-07 `/implement`: `.gitignore`·`Dockerfile`·`gradle-wrapper.jar`가 늘 섞여 다른 언어 코드 안내가 흐려지지 않게 넓힘 —, 확장자는 개수 순 최대 5개). 개요 탭에 "지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)"가 보인다 (요청 화면의 지원 코드 안내는 PR① AC13). 0개면 안내가 없다 |
 
 **같은 커밋·예상 시간 (C6·C7)**
 
@@ -107,7 +107,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC25 | 인덱스에 `build.gradle`(spring-boot·mybatis 의존성)과 `package.json`(react, typescript)이 있을 때 | SELECTING이 끝나면 | `analyses.stack_summary`가 "Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트"이고 상세 응답 `stackSummary`로 나온다. 규칙은 `StackDetector` 표(5.2절)를 따르고, 아무것도 못 찾으면 "웹 프로젝트"다. 프롬프트 첫 줄의 "주로 Spring Boot·MyBatis 백엔드, 일부는 Vue 프런트" 고정 문구 23곳을 `{{stack}}` 자리로 바꾸고, 렌더링 결과 첫 줄에 감지한 스택이 들어간다 (프롬프트 렌더링 테스트). 개요 탭에 "감지한 스택" 칩이 있다. mock fixture는 바꾸지 않는다 |
+| AC25 | 인덱스에 `build.gradle`(spring-boot·mybatis 의존성)과 `package.json`(react, typescript)이 있을 때 | SELECTING이 끝나면 | `analyses.stack_summary`가 "Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트"이고 상세 응답 `stackSummary`로 나온다. 규칙은 `StackDetector` 표(5.2절)를 따르고, 아무것도 못 찾으면 "웹 프로젝트"다. 프롬프트 첫 줄의 "주로 Spring Boot·MyBatis 백엔드, 일부는 Vue 프런트" 고정 문구 25곳(12-07 `/implement`에서 다시 셈: 수준별 8단계 × 3 + `quiz_check/common.md`. `recommend/junior.md`는 분석이 아니라 카드 목록이 입력이라 그대로 둔다)을 `{{stack}}` 자리로 바꾸고(값은 `웹 프로젝트(감지한 스택)`, 못 찾았거나 이전 분석이면 `웹 프로젝트`, `ExplainPrompts.stack`), 렌더링 결과 첫 줄에 감지한 스택이 들어간다 (프롬프트 렌더링 테스트). 개요 탭에 "감지한 스택" 칩이 있다. mock fixture는 바꾸지 않는다 |
 
 **ZIP과 팀 (T6)**
 
@@ -279,7 +279,7 @@ app:
 | 항목 | 내용 |
 |---|---|
 | 파이프라인 단계 | RECOMMEND(호출 방식만 바뀜: 마감·백그라운드·회원당 1개·한도·실패 유예). PR② D3가 분석 단계 프롬프트 첫 줄을 바꾼다 |
-| 프롬프트 파일 | PR①: 바꾸지 않는다. PR②: "주로 Spring Boot·MyBatis …" 문구가 있는 23개 파일(`prompts/{concept,file,flow,interview,interview_feedback,overview,quiz,…}/{level}.md`)의 첫 줄을 `{{stack}}`로 |
+| 프롬프트 파일 | PR①: 바꾸지 않는다. PR②: "주로 Spring Boot·MyBatis …" 문구가 있는 25개 파일(`prompts/{concept,file,flow,flow_level,interview,interview_feedback,overview,quiz}/{level}.md`와 `quiz_check/common.md`, 추천 제외)의 첫 줄을 `{{stack}}`로. 평가 러너(`EvalPipeline`)도 같은 감지 결과를 넣는다 |
 | 입력 | PR②: 기존 입력 + `stack`(감지 결과, 없으면 "웹 프로젝트") |
 | 출력 JSON 스키마 | 바뀌지 않는다 |
 | Mock fixture | 바꾸지 않는다. 샘플 체험은 LLM을 부르지 않는다 (사전 분석 결과만 읽음, 결정 20) |
@@ -309,7 +309,7 @@ app:
 | AC21 | `analysis/AnalysisEstimateApiTest#AC21_*` | MockMvc 통합 |
 | AC22·AC23 | `analysis/dto/CreateAnalysisRequestTest#AC22_*`, `analysis/fetch/RepositoryArchiveFetcherTest`(브랜치 URI), `analysis/AnalysisScopeApiTest#AC23_*` | 단위 + 통합 |
 | AC24·AC26 | `views/__tests__/AnalysisRequestView.spec.js#AC24·AC26`, 팀 프로젝트 화면 spec | Vitest |
-| AC25 | `analysis/stack/StackDetectorTest#AC25_*`, `analysis/explain/PromptTemplatesTest#AC25_*`(23개 렌더링 첫 줄) | 단위 |
+| AC25 | `analysis/stack/StackDetectorTest#AC25_*`, `analysis/explain/PromptTemplatesTest#AC25_*`(25개 렌더링 첫 줄) | 단위 |
 
 화면 점검: PR①은 ui-verifier로 분석 요청(빠진 것 목록·업로드)·진행 화면(대기·기록·취소)·대시보드 추천·`/samples`→샘플 분석(비회원·회원), 데스크톱·모바일. PR②는 요청 고급 칸·개요 안내·파일 배지.
 

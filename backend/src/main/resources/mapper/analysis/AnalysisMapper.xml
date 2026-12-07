@@ -3,7 +3,8 @@
 <mapper namespace="com.vibenote.analysis.AnalysisMapper">
 
     <sql id="columns">
-        id, user_id, project_id, project_version_id, source_type, source_url, project_name, title, memo, level, status, progress, is_public,
+        id, user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir, stack_summary,
+        project_name, title, memo, level, status, progress, is_public,
         error_code, error_message, created_at, updated_at, quiz_status, quiz_regenerations
     </sql>
 
@@ -24,9 +25,10 @@
 
     <!-- updated_at은 DB 세션 시간대의 기본값·ON UPDATE 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO analyses (user_id, project_id, project_version_id, source_type, source_url, project_name, title, memo,
-                              level, status, created_at, updated_at)
-        VALUES (#{userId}, #{projectId}, #{projectVersionId}, #{sourceType}, #{sourceUrl}, #{projectName}, #{title}, #{memo}, #{level}, #{status}, #{createdAt}, #{createdAt})
+        INSERT INTO analyses (user_id, project_id, project_version_id, source_type, source_url, source_ref, source_subdir,
+                              project_name, title, memo, level, status, created_at, updated_at)
+        VALUES (#{userId}, #{projectId}, #{projectVersionId}, #{sourceType}, #{sourceUrl}, #{sourceRef}, #{sourceSubdir},
+                #{projectName}, #{title}, #{memo}, #{level}, #{status}, #{createdAt}, #{createdAt})
     </insert>
 
     <!-- idx_analyses_user_created. deleted_at 조건 없음: 삭제해도 한도는 돌아오지 않는다 (V2 주석).
@@ -90,6 +92,17 @@
 
     <update id="updateIndexCounts">
         UPDATE analyses SET indexed_files = #{indexedFiles}, dropped_files = #{droppedFiles}
+        WHERE id = #{id}
+    </update>
+
+    <!-- WP-4 AC19·AC25 -->
+    <update id="updateIndexSummary">
+        UPDATE analyses
+        SET stack_summary = #{stackSummary},
+            unsupported_file_count = #{unsupportedFileCount},
+            unsupported_extensions = #{unsupportedExtensions,
+                                       javaType=[Lcom.vibenote.analysis.pipeline.UnsupportedFiles$Extension;,
+                                       typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
         WHERE id = #{id}
     </update>
 
@@ -214,6 +227,9 @@
         <result column="overview" property="overview"
                 javaType="com.vibenote.analysis.explain.AnalysisOverview"
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="unsupported_extensions" property="unsupportedExtensions"
+                javaType="[Lcom.vibenote.analysis.pipeline.UnsupportedFiles$Extension;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
     <select id="findViewable" resultType="com.vibenote.analysis.domain.Analysis">
@@ -242,6 +258,7 @@
          lite_mode는 성공한 Ollama(간이 모드) 호출이 있는지 (F-27 AC10, idx_llm_usage_logs_analysis) -->
     <select id="findViewableDetail" resultMap="analysisDetail">
         SELECT <include refid="columns"/>, overview, indexed_files, dropped_files,
+               unsupported_file_count, unsupported_extensions,
                (SELECT COUNT(*) FROM analysis_files f WHERE f.analysis_id = a.id AND f.selected = TRUE) AS file_count,
                (SELECT COUNT(*) FROM analysis_files f
                 WHERE f.analysis_id = a.id AND f.selected = TRUE AND f.summary IS NOT NULL) AS explained_file_count,
