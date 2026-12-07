@@ -1,0 +1,56 @@
+package com.vibenote.coverletter;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** {@code cover_letter_checks}를 읽고 쓰는 유일한 Mapper (R5, AC17). 관리자·팀·피드·알림·통계 쿼리에서 이 테이블을 쓰지 않는다. */
+@Mapper
+public interface CoverLetterMapper {
+
+    void insert(CoverLetterCheck check);
+
+    Optional<CoverLetterCheck> findById(@Param("id") long id);
+
+    /** 본인 것만 (남의 것은 empty, AC10). */
+    Optional<CoverLetterCheck> findOwned(@Param("id") long id, @Param("userId") long userId);
+
+    /** 그 분석의 내 검증, 최근 요청 순 (AC9). */
+    List<CoverLetterCheck> findByAnalysis(
+            @Param("analysisId") long analysisId,
+            @Param("userId") long userId,
+            @Param("limit") int limit);
+
+    int countPending(@Param("analysisId") long analysisId, @Param("userId") long userId);
+
+    /** 하루 한도: {@code since} 이후 요청 중 FAILED가 아닌 것 (AC8). */
+    long countSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
+
+    /** PENDING일 때만 DONE으로. {@code save_original}이 거짓이면 원문을 같은 문장에서 지운다. */
+    int complete(
+            @Param("id") long id,
+            @Param("result") CoverLetterResult result,
+            @Param("ownedPaths") List<String> ownedPaths,
+            @Param("now") LocalDateTime now);
+
+    /** PENDING일 때만 FAILED로. 원문 처리는 {@link #complete}와 같다. */
+    int markFailed(
+            @Param("id") long id,
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now);
+
+    /** PENDING을 모두(또는 {@code before}보다 오래된 것만) FAILED로 (AC5, WP-2 AC25 감시). */
+    int failAllPending(
+            @Param("errorCode") String errorCode,
+            @Param("now") LocalDateTime now,
+            @Param("before") LocalDateTime before);
+
+    int deleteOwned(@Param("id") long id, @Param("userId") long userId);
+
+    /** 원문을 지우고 저장 표시를 끈다 (AC3). 처리 중(PENDING)이면 원문이 필요하므로 표시만 끈다. */
+    int deleteOriginal(@Param("id") long id, @Param("userId") long userId);
+
+    int deleteByAnalysis(@Param("analysisId") long analysisId);
+}

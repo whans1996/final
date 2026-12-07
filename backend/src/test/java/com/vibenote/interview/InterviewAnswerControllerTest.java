@@ -124,7 +124,10 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INTERVIEW_001"));
         assertThat(answerCount(g.questionId())).isZero();
-        verify(feedbackGenerator, never()).generate(anyLong());
+        // #404: 앞 테스트의 늦은 비동기 호출이 섞이지 않게 이 테스트의 답 id로만 본다
+        for (long user : new long[] {f.userId(), g.userId()}) {
+            answerIdsOf(user).forEach(id -> verify(feedbackGenerator, never()).generate(id));
+        }
     }
 
     @Test
@@ -183,7 +186,7 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
         assertThat(interviewRow(f.analysisId()).get("status")).isEqualTo("DONE");
         assertThat(((Number) interviewRow(f.analysisId()).get("regenerations")).intValue())
                 .isZero();
-        verify(interviewGenerator, never()).generate(anyLong());
+        verify(interviewGenerator, never()).generate(f.interviewId());
     }
 
     @Test

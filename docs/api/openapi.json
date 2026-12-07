@@ -1316,6 +1316,18 @@
         "required" : [ "versionId", "versionNumber" ],
         "type" : "object"
       },
+      "Blank" : {
+        "properties" : {
+          "materialNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "question" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChallengeDetailResponse" : {
         "description" : "챌린지 상세",
         "properties" : {
@@ -2021,6 +2033,23 @@
         "required" : [ "avgRating", "reviewCount" ],
         "type" : "object"
       },
+      "ConceptRef" : {
+        "description" : "관련 개념 카드 (지금 숨김이 아닌 카드만)",
+        "properties" : {
+          "id" : {
+            "description" : "카드 ID",
+            "example" : 7,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "트랜잭션",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ConceptReviewRequest" : {
         "description" : "리뷰 작성·수정 요청",
         "properties" : {
@@ -2246,6 +2275,219 @@
           }
         },
         "required" : [ "correct", "total" ],
+        "type" : "object"
+      },
+      "CoverLetterAcceptedResponse" : {
+        "description" : "자소서 검증 접수",
+        "properties" : {
+          "id" : {
+            "description" : "검증 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "처리 상태 (접수 직후 PENDING)",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "PENDING",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CoverLetterRequest" : {
+        "description" : "자소서 검증 요청",
+        "properties" : {
+          "consent" : {
+            "description" : "외부 LLM 전송 동의. true여야 보낼 수 있다",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "mode" : {
+            "description" : "CHECK(자소서를 넣음) 또는 MATERIAL(자소서 없이 쓸 거리 찾기)",
+            "enum" : [ "CHECK", "MATERIAL" ],
+            "example" : "CHECK",
+            "type" : "string"
+          },
+          "saveOriginal" : {
+            "description" : "원문 저장 (기본 false. 끄면 확인이 끝난 뒤 원문을 지운다)",
+            "example" : false,
+            "type" : [ "boolean", "null" ]
+          },
+          "text" : {
+            "description" : "자소서 (CHECK만, 공백을 지운 뒤 50~3000자, 문장 40개 이하). MATERIAL이면 보내지 않는다",
+            "example" : "저는 게시판 프로젝트에서 댓글 기능을 맡았습니다. MyBatis 동적 SQL로 검색 조건을 조합했습니다.",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CoverLetterResponse" : {
+        "description" : "자소서 검증 결과",
+        "properties" : {
+          "analysisId" : {
+            "description" : "분석 ID",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "blanks" : {
+            "description" : "소재별 빈칸 질문 (L7)",
+            "items" : {
+              "$ref" : "#/components/schemas/Blank"
+            },
+            "type" : "array"
+          },
+          "completedAt" : {
+            "description" : "끝난 시각",
+            "example" : "2026-12-08T10:12:40",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "errorMessage" : {
+            "description" : "FAILED일 때 화면에 보일 문구",
+            "example" : null,
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "검증 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "jobMatch" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/JobMatch"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "희망 직무와 맞춰 보기 (L6). 희망 직무가 없거나 MATERIAL이면 null"
+          },
+          "materials" : {
+            "description" : "쓸 거리 (L7 MATERIAL만)",
+            "items" : {
+              "$ref" : "#/components/schemas/MaterialView"
+            },
+            "type" : "array"
+          },
+          "missingStrengths" : {
+            "description" : "자소서에 없는 강점 0~3개 (L4)",
+            "items" : {
+              "$ref" : "#/components/schemas/StrengthView"
+            },
+            "type" : "array"
+          },
+          "mode" : {
+            "description" : "종류",
+            "enum" : [ "CHECK", "MATERIAL" ],
+            "example" : "CHECK",
+            "type" : "string"
+          },
+          "originalSaved" : {
+            "description" : "원문을 저장했는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "originalText" : {
+            "description" : "저장한 원문 (저장 안 했거나 지웠으면 null)",
+            "type" : [ "string", "null" ]
+          },
+          "ownedPaths" : {
+            "description" : "판정에 쓴 담당 폴더 (개인 프로젝트·담당이 유효하지 않으면 빈 배열)",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "questions" : {
+            "description" : "예상 면접 질문 3~5개 (L2)",
+            "items" : {
+              "$ref" : "#/components/schemas/Question"
+            },
+            "type" : "array"
+          },
+          "requestedAt" : {
+            "description" : "요청 시각",
+            "example" : "2026-12-08T10:12:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sentences" : {
+            "description" : "문장별 판정 (CHECK DONE만, 그 밖에는 빈 배열)",
+            "items" : {
+              "$ref" : "#/components/schemas/SentenceView"
+            },
+            "type" : "array"
+          },
+          "star" : {
+            "description" : "STAR 뼈대 (L7). action·result는 늘 null",
+            "items" : {
+              "$ref" : "#/components/schemas/StarView"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CoverLetterSummaryResponse" : {
+        "description" : "자소서 확인 기록 항목",
+        "properties" : {
+          "id" : {
+            "description" : "검증 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "labelCounts" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "description" : "라벨별 문장 수 (CONFIRMED·PARTIAL·NOT_FOUND·NOT_CODE 키가 늘 있다)",
+            "example" : {
+              "CONFIRMED" : 1,
+              "NOT_CODE" : 1,
+              "NOT_FOUND" : 0,
+              "PARTIAL" : 1
+            },
+            "type" : "object"
+          },
+          "mode" : {
+            "description" : "종류",
+            "enum" : [ "CHECK", "MATERIAL" ],
+            "example" : "CHECK",
+            "type" : "string"
+          },
+          "originalSaved" : {
+            "description" : "원문을 저장했는지",
+            "example" : false,
+            "type" : "boolean"
+          },
+          "requestedAt" : {
+            "description" : "요청 시각 (Asia/Seoul)",
+            "example" : "2026-12-08T10:12:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "sentenceCount" : {
+            "description" : "나눈 문장 수 (MATERIAL은 0)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "CreateAnalysisResponse" : {
@@ -3332,9 +3574,14 @@
             "enum" : [ "NONE", "PENDING", "DONE", "FAILED" ],
             "example" : "DONE",
             "type" : "string"
+          },
+          "teamProject" : {
+            "description" : "팀 프로젝트 분석인지 (WP-9 T4: 내가 멤버인 팀이 같은 저장소 주소를 팀 프로젝트로 등록함). false면 화면이 담당 폴더 안내를 보이지 않는다",
+            "example" : true,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analysisId", "answeredQuestionCount", "regenerationsLeft", "status" ],
+        "required" : [ "analysisId", "answeredQuestionCount", "regenerationsLeft", "status", "teamProject" ],
         "type" : "object"
       },
       "InterviewReviewOutcome" : {
@@ -3390,7 +3637,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -3415,6 +3662,22 @@
           }
         },
         "required" : [ "kind", "limit", "remaining", "used" ],
+        "type" : "object"
+      },
+      "Job" : {
+        "description" : "직무",
+        "properties" : {
+          "code" : {
+            "description" : "코드",
+            "example" : "APP_SW",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "이름",
+            "example" : "응용SW엔지니어링",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "JobFocusConceptResponse" : {
@@ -3617,6 +3880,30 @@
           }
         },
         "required" : [ "done", "inProgress", "noCards", "notStarted", "stationCount", "withCards" ],
+        "type" : "object"
+      },
+      "JobMatch" : {
+        "description" : "희망 직무와 맞춰 보기 (L6)",
+        "properties" : {
+          "job" : {
+            "$ref" : "#/components/schemas/Job",
+            "description" : "희망 직무"
+          },
+          "mentioned" : {
+            "description" : "자소서에 나온 파일",
+            "items" : {
+              "$ref" : "#/components/schemas/Mentioned"
+            },
+            "type" : "array"
+          },
+          "notMentioned" : {
+            "description" : "자소서에 안 나온 직무 관련 파일 (최대 5개)",
+            "items" : {
+              "$ref" : "#/components/schemas/NotMentioned"
+            },
+            "type" : "array"
+          }
+        },
         "type" : "object"
       },
       "JobPostingResponse" : {
@@ -4390,6 +4677,41 @@
         "required" : [ "id", "level", "nickname", "role" ],
         "type" : "object"
       },
+      "MaterialView" : {
+        "description" : "쓸 거리 (L7)",
+        "properties" : {
+          "concepts" : {
+            "description" : "관련 카드",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptRef"
+            },
+            "type" : "array"
+          },
+          "detail" : {
+            "description" : "설명",
+            "type" : "string"
+          },
+          "evidence" : {
+            "description" : "근거 코드",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewEvidence"
+            },
+            "type" : "array"
+          },
+          "no" : {
+            "description" : "소재 번호",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "description" : "제목",
+            "example" : "댓글 작성자 확인",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "MemberModuleResponse" : {
         "description" : "멤버의 모듈별 결과",
         "properties" : {
@@ -4509,6 +4831,24 @@
           }
         },
         "required" : [ "correct", "from", "to", "total" ],
+        "type" : "object"
+      },
+      "Mentioned" : {
+        "description" : "자소서에 나온 파일",
+        "properties" : {
+          "path" : {
+            "description" : "파일 경로",
+            "type" : "string"
+          },
+          "sentenceNos" : {
+            "description" : "그 파일이 근거인 문장 번호",
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
         "type" : "object"
       },
       "Metaphor" : {
@@ -5070,6 +5410,23 @@
           }
         },
         "required" : [ "category", "conceptId", "name" ],
+        "type" : "object"
+      },
+      "NotMentioned" : {
+        "description" : "자소서에 안 나온 파일",
+        "properties" : {
+          "concepts" : {
+            "description" : "관련 카드",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptRef"
+            },
+            "type" : "array"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "NotificationActorResponse" : {
@@ -6579,6 +6936,21 @@
         "required" : [ "id", "nickname" ],
         "type" : "object"
       },
+      "Question" : {
+        "properties" : {
+          "intent" : {
+            "type" : "string"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "sentenceNo" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "QuestionHiddenRequest" : {
         "description" : "문항 숨김",
         "properties" : {
@@ -7546,6 +7918,55 @@
         "required" : [ "analysisId", "conceptCount", "fileCount", "level", "projectName", "quizQuestionCount", "title" ],
         "type" : "object"
       },
+      "SentenceView" : {
+        "description" : "문장 하나의 판정",
+        "properties" : {
+          "claim" : {
+            "description" : "AI가 줄인 주장 요약 (40자 이내)",
+            "example" : "게시판 댓글 기능 담당",
+            "type" : "string"
+          },
+          "concepts" : {
+            "description" : "관련 카드 0~3개",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptRef"
+            },
+            "type" : "array"
+          },
+          "evidence" : {
+            "description" : "근거 코드 0~3곳",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewEvidence"
+            },
+            "type" : "array"
+          },
+          "label" : {
+            "description" : "라벨",
+            "enum" : [ "CONFIRMED", "PARTIAL", "NOT_FOUND", "NOT_CODE" ],
+            "example" : "PARTIAL",
+            "type" : "string"
+          },
+          "no" : {
+            "description" : "문장 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "text" : {
+            "description" : "나눈 문장 원문 (원문을 저장했을 때만)",
+            "type" : [ "string", "null" ]
+          },
+          "warning" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Warning"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "과장 경고 (L3)"
+          }
+        },
+        "type" : "object"
+      },
       "ShareLevelRequest" : {
         "description" : "팀 공개 수준 변경 요청",
         "properties" : {
@@ -7846,6 +8267,64 @@
           }
         },
         "required" : [ "id" ],
+        "type" : "object"
+      },
+      "StarView" : {
+        "description" : "STAR 뼈대. 행동·결과는 직접 쓴다",
+        "properties" : {
+          "action" : {
+            "description" : "행동 (A). 늘 null",
+            "type" : [ "string", "null" ]
+          },
+          "materialNo" : {
+            "description" : "소재 번호",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "result" : {
+            "description" : "결과 (R). 늘 null",
+            "type" : [ "string", "null" ]
+          },
+          "situation" : {
+            "description" : "상황 (S)",
+            "type" : "string"
+          },
+          "task" : {
+            "description" : "과제 (T)",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "StrengthView" : {
+        "description" : "자소서에 없는 강점",
+        "properties" : {
+          "concepts" : {
+            "description" : "관련 카드",
+            "items" : {
+              "$ref" : "#/components/schemas/ConceptRef"
+            },
+            "type" : "array"
+          },
+          "detail" : {
+            "description" : "설명",
+            "example" : "작성자만 지울 수 있게 서비스에서 확인합니다.",
+            "type" : "string"
+          },
+          "evidence" : {
+            "description" : "근거 코드",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewEvidence"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "description" : "제목",
+            "example" : "댓글 삭제 권한 검사",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "StructureEdge" : {
@@ -9526,6 +10005,20 @@
           }
         },
         "required" : [ "id", "isPublic" ],
+        "type" : "object"
+      },
+      "Warning" : {
+        "properties" : {
+          "paths" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "WeakConceptResponse" : {
@@ -11435,6 +11928,155 @@
         },
         "security" : [ ],
         "summary" : "분석의 개념 카드",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/cover-letters" : {
+      "get" : {
+        "description" : "그 분석의 내 자소서 확인 기록을 최근 요청 순으로 최대 20개 준다. 원문·주장 요약은 없다.",
+        "operationId" : "listCoverLetters",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CoverLetterSummaryResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "자소서 확인 기록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "내 DONE 분석의 코드로 자소서 문장마다 근거를 찾는다(CHECK) 또는 자소서 없이 쓸 거리를 찾는다(MATERIAL). 바로 202를 주고 백그라운드에서 처리하며 GET /api/cover-letters/{id}로 확인한다. 자소서를 고쳐 쓰거나 대신 쓰지 않는다. 원문은 saveOriginal이 true일 때만 남고, 아니면 처리가 끝날 때 지운다. 하루 5회(CHECK·MATERIAL 합, FAILED 제외).",
+        "operationId" : "requestCoverLetter",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoverLetterRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoverLetterAcceptedResponse"
+                }
+              }
+            },
+            "description" : "접수됨 (status PENDING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "text 50~3000자 밖·문장 40개 초과·MATERIAL에 text, consent가 true 아님, mode 값 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 DONE이 아님, 이 분석에 처리 중인 내 검증이 있음 (COVER_LETTER_409)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 자소서 확인 횟수 소진 (COVER_LETTER_429)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 상한 (LLM_001)"
+          }
+        },
+        "summary" : "자소서 검증 요청",
         "tags" : [ "분석" ]
       }
     },
@@ -14872,6 +15514,137 @@
         "security" : [ ],
         "summary" : "개념 카드 상세",
         "tags" : [ "개념 카드" ]
+      }
+    },
+    "/api/cover-letters/{id}" : {
+      "delete" : {
+        "description" : "검증 기록을 완전히 지운다.",
+        "operationId" : "deleteCoverLetter",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "지움"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 검증, 다른 회원의 검증 (COVER_LETTER_404)"
+          }
+        },
+        "summary" : "자소서 검증 지우기",
+        "tags" : [ "분석" ]
+      },
+      "get" : {
+        "description" : "문장별 라벨(CONFIRMED·PARTIAL·NOT_FOUND·NOT_CODE)·근거·관련 카드·과장 경고, 예상 면접 질문, 자소서에 없는 강점. MATERIAL이면 쓸 거리·빈칸 질문·STAR 뼈대. 원문을 저장하지 않았으면 문장 text는 null이고 claim만 있다. 화면은 PENDING이면 3초마다 다시 부른다.",
+        "operationId" : "getCoverLetter",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CoverLetterResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 검증, 다른 회원의 검증 (관리자도 같다) (COVER_LETTER_404)"
+          }
+        },
+        "summary" : "자소서 검증 결과",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/cover-letters/{id}/original" : {
+      "delete" : {
+        "description" : "저장한 원문만 지운다. 라벨·근거·주장 요약은 남는다. 원문이 이미 없어도 204.",
+        "operationId" : "deleteCoverLetterOriginal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "지움"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 검증, 다른 회원의 검증 (COVER_LETTER_404)"
+          }
+        },
+        "summary" : "자소서 원문 지우기",
+        "tags" : [ "분석" ]
       }
     },
     "/api/feed" : {

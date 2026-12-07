@@ -21,6 +21,8 @@ class InterviewControllerTest extends InterviewTestSupport {
 
     @BeforeEach
     void llmAvailable() {
+        // #404 (WP-9 AC43): 앞 테스트가 접수한 비동기 생성 호출 기록을 지우고 시작한다. never() 검증은 그래도 이 테스트의 id로 좁힌다
+        org.mockito.Mockito.reset(generator);
         org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
     }
 
@@ -323,5 +325,25 @@ class InterviewControllerTest extends InterviewTestSupport {
                 .andExpect(status().isAccepted());
         mockMvc.perform(post(url(done)).header("Authorization", bearer(userId)))
                 .andExpect(status().isAccepted());
+    }
+
+    // ── WP-9 AC21 (T4): 팀 프로젝트 분석인지 ──
+
+    @Test
+    void WP9_AC21_팀_프로젝트_분석이면_담당_없이도_teamProject는_true_개인_프로젝트는_false() throws Exception {
+        long userId = createUser("wp9t4");
+        long team = analysis(userId, "DONE", "JUNIOR");
+        own(userId, team);
+        long personal = analysis(userId, "DONE", "JUNIOR");
+        insertInterview(team, "DONE", 0, null);
+
+        mockMvc.perform(get(url(team)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teamProject").value(true))
+                .andExpect(jsonPath("$.ownedPaths").value(nullValue()));
+        mockMvc.perform(get(url(personal)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NONE"))
+                .andExpect(jsonPath("$.teamProject").value(false));
     }
 }

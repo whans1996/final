@@ -179,6 +179,15 @@ public enum ErrorCode {
     /** 소개 자료 FAILED 다시 시도 횟수(pitch.max-retries) 소진 (WP-2 AC23, R24). {limit}은 서비스가 채운다. */
     PITCH_002(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 소개 자료 다시 시도 횟수({limit}회)를 모두 썼습니다."),
 
+    // ── 자소서 (WP-9) ──
+    /** 없는 검증, 다른 회원의 검증 (관리자도 같다, R5) (WP-9 AC10). */
+    COVER_LETTER_404(HttpStatus.NOT_FOUND, "자소서 확인 기록을 찾을 수 없습니다."),
+    /** 분석이 DONE이 아니거나 이 분석에 처리 중인 내 검증이 있음, 복습 추가 대상이 DONE CHECK가 아님 (WP-9 AC7·AC28). */
+    COVER_LETTER_409(HttpStatus.CONFLICT, "지금은 자소서를 확인할 수 없습니다. 분석이 끝났는지, 이미 확인하는 중인지 봐 주세요."),
+    /** 오늘(Asia/Seoul) 자소서 확인 하루 한도 소진 (WP-9 AC8). {limit}은 AiUsageService가 채운다. */
+    COVER_LETTER_429(
+            HttpStatus.TOO_MANY_REQUESTS, "오늘 자소서 확인 횟수({limit}회)를 모두 사용했습니다. 내일 다시 시도해 주세요."),
+
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
     CHANGES_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다."),

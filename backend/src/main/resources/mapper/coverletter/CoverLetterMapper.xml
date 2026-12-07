@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 자소서 검증 (WP-9). cover_letter_checks는 이 파일에서만 쓴다 (R5, AC17) -->
+<mapper namespace="com.vibenote.coverletter.CoverLetterMapper">
+
+    <resultMap id="check" type="com.vibenote.coverletter.CoverLetterCheck" autoMapping="true">
+        <result column="owned_paths" property="ownedPaths"
+                javaType="[Ljava.lang.String;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="result" property="result"
+                javaType="com.vibenote.coverletter.CoverLetterResult"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, analysis_id, mode, status, error_code, save_original, original_text, sentence_count,
+        owned_paths, result, requested_at, completed_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cover_letter_checks
+            (user_id, analysis_id, mode, status, save_original, original_text, sentence_count, requested_at, created_at)
+        VALUES (#{userId}, #{analysisId}, #{mode}, #{status}, #{saveOriginal}, #{originalText}, #{sentenceCount},
+                #{requestedAt}, #{requestedAt})
+    </insert>
+
+    <select id="findById" resultMap="check">
+        SELECT <include refid="columns"/> FROM cover_letter_checks WHERE id = #{id}
+    </select>
+
+    <select id="findOwned" resultMap="check">
+        SELECT <include refid="columns"/> FROM cover_letter_checks WHERE id = #{id} AND user_id = #{userId}
+    </select>
+
+    <!-- 목록에는 원문이 필요 없으므로 읽지 않는다 -->
+    <select id="findByAnalysis" resultMap="check">
+        SELECT id, user_id, analysis_id, mode, status, error_code, save_original, sentence_count,
+               owned_paths, result, requested_at, completed_at
+        FROM cover_letter_checks
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId}
+        ORDER BY requested_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countPending" resultType="int">
+        SELECT COUNT(*) FROM cover_letter_checks
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'PENDING'
+    </select>
+
+    <select id="countSince" resultType="long">
+        SELECT COUNT(*) FROM cover_letter_checks
+        WHERE user_id = #{userId} AND requested_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
+    </select>
+
+    <update id="complete">
+        UPDATE cover_letter_checks
+        SET status = 'DONE', error_code = NULL, completed_at = #{now},
+            result = #{result, javaType=com.vibenote.coverletter.CoverLetterResult, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+            owned_paths = #{ownedPaths, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+            original_text = IF(save_original, original_text, NULL)
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markFailed">
+        UPDATE cover_letter_checks
+        SET status = 'FAILED', error_code = #{errorCode}, completed_at = #{now}, result = NULL, owned_paths = NULL,
+            original_text = IF(save_original, original_text, NULL)
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="failAllPending">
+        UPDATE cover_letter_checks
+        SET status = 'FAILED', error_code = #{errorCode}, completed_at = #{now}, result = NULL, owned_paths = NULL,
+            original_text = IF(save_original, original_text, NULL)
+        WHERE status = 'PENDING'
+          <if test="before != null">AND requested_at &lt; #{before}</if>
+    </update>
+
+    <delete id="deleteOwned">
+        DELETE FROM cover_letter_checks WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+    <update id="deleteOriginal">
+        UPDATE cover_letter_checks
+        SET save_original = FALSE,
+            original_text = IF(status = 'PENDING', original_text, NULL)
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <delete id="deleteByAnalysis">
+        DELETE FROM cover_letter_checks WHERE analysis_id = #{analysisId}
+    </delete>
+</mapper>

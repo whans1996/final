@@ -224,4 +224,13 @@
         WHERE a.id = #{analysisId}
         ORDER BY tp.id, o.position
     </select>
+
+    <select id="countTeamProjectsForAnalysis" resultType="int">
+        SELECT COUNT(*)
+        FROM analyses a
+        JOIN projects p ON p.id = a.project_id
+        JOIN team_projects tp ON tp.source_url = p.source_url
+        JOIN team_members tm ON tm.team_id = tp.team_id AND tm.user_id = a.user_id
+        WHERE a.id = #{analysisId}
+    </select>
 </mapper>

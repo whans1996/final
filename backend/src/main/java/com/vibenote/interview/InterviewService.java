@@ -9,6 +9,7 @@ import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmBudget;
+import com.vibenote.team.TeamOwnershipReader;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -40,6 +41,7 @@ public class InterviewService {
     private final InterviewAnswerService answerService;
     private final ApplicationEventPublisher events;
     private final LlmBudget llmBudget;
+    private final TeamOwnershipReader ownershipReader;
     private final Clock clock;
 
     public InterviewService(
@@ -50,6 +52,7 @@ public class InterviewService {
             InterviewAnswerService answerService,
             ApplicationEventPublisher events,
             LlmBudget llmBudget,
+            TeamOwnershipReader ownershipReader,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -58,6 +61,7 @@ public class InterviewService {
         this.answerService = answerService;
         this.events = events;
         this.llmBudget = llmBudget;
+        this.ownershipReader = ownershipReader;
         this.clock = clock;
     }
 
@@ -142,6 +146,7 @@ public class InterviewService {
                     properties.maxRegenerations(),
                     null,
                     null,
+                    ownershipReader.isTeamProject(analysisId),
                     0,
                     null);
         }
@@ -164,6 +169,7 @@ public class InterviewService {
                 done && interview.getOwnedPaths() != null
                         ? List.of(interview.getOwnedPaths())
                         : null,
+                ownershipReader.isTeamProject(analysisId),
                 answers.size(),
                 done ? questions(interview, visible, answers) : null);
     }

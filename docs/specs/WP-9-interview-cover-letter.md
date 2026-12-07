@@ -367,20 +367,21 @@ EV-3(12/15~16)에서 함께 재려면 두 프롬프트와 fixture가 12/14까지
 ## 9. 결정 필요
 
 - (없음. 12-07 결정 4개는 1.1절)
+- 구현 중 결정 (12-07 사용자): L7 `blanks`는 유효한 것이 3개 미만이면 형식 오류로 한 번 더 부른다 (spec 3~5개를 엄격하게, `CoverLetterResponseParser.MIN_BLANKS`)
 
 ## 10. 구현 체크리스트
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/WP-9-interview-cover-letter`
-- [ ] Flyway 마이그레이션 2개 (`next-migration.mjs`로 번호 확인)
+- [x] 브랜치 `feature/WP-9-interview-cover-letter`
+- [x] Flyway 마이그레이션 2개 (`next-migration.mjs`로 번호 확인) — V52 `cover_letter_checks`(+ `llm_usage_logs.stage` VARCHAR(40): 단계 이름 `cover_letter_material` 21자), V53
 - [ ] AC별 실패 테스트 작성 (red 확인)
 - [ ] BE 필수: 자소서 검증 AC1~AC18, 면접 AC19~AC21·AC43(#404) (green)
 - [ ] FE 필수: AC22~AC27 (green)
 - [ ] BE·FE 나중: AC28~AC42 (green, 12/14에 남으면 T2)
 - [ ] fixture·프롬프트 예시가 팀이 쓴 글인지, eval 데이터가 아닌지 확인 (R14, 절대 규칙 11)
-- [ ] `ErrorCode` 자소서 블록, `AiLimitKind.COVER_LETTER`, `application.yml` `ai-limits.cover-letter`, conventions 4절 `COVER_LETTER` 행
-- [ ] `.github/CODEOWNERS`에 `backend/.../coverletter/`·`frontend/src/components/coverletter/` A 줄
+- [x] `ErrorCode` 자소서 블록, `AiLimitKind.COVER_LETTER`, `application.yml` `ai-limits.cover-letter`, conventions 4절 `COVER_LETTER` 행
+- [x] `.github/CODEOWNERS`에 `backend/.../coverletter/`·`frontend/src/components/coverletter/` A 줄
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)

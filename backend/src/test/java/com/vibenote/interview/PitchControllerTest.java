@@ -29,6 +29,8 @@ class PitchControllerTest extends PitchTestSupport {
 
     @BeforeEach
     void llmAvailable() {
+        // #404 (WP-9 AC43): 앞 테스트가 접수한 비동기 생성 호출 기록을 지우고 시작한다. never() 검증은 그래도 이 테스트의 id로 좁힌다
+        org.mockito.Mockito.reset(generator);
         org.mockito.BDDMockito.given(llmBudget.available()).willReturn(true);
     }
 

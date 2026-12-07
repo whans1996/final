@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vibenote.analysis.concept.LinkedConcept;
 import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.PromptTemplates;
+import com.vibenote.common.Level;
+import com.vibenote.llm.LlmStage;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -221,5 +225,25 @@ class InterviewFeedbackPromptsTest {
                 .startsWith("<<<EVIDENCE path=dist/app.min.js lines=1-60>>>\n1: y")
                 .contains("(이하 ")
                 .endsWith("<<<END EVIDENCE>>>");
+    }
+
+    @Test
+    void WP9_AC20_피드백_프롬프트에_칭찬_우선_지시가_없고_관대하지_않은_규칙이_있다() {
+        PromptTemplates templates = new PromptTemplates();
+        Map<String, String> values =
+                Map.of(
+                        "projectName", "p",
+                        "question", "q",
+                        "keyPoints", "1. k",
+                        "concepts", "(없음)",
+                        "evidence", "e",
+                        "answer", "a");
+        for (Level level : Level.values()) {
+            String prompt = templates.render(LlmStage.INTERVIEW_FEEDBACK, level, values);
+            assertThat(prompt)
+                    .doesNotContain("잘한 점을 먼저")
+                    .contains("답에 내용이 없거나 질문과 상관없으면 칭찬·격려를 쓰지 않는다")
+                    .contains("모범 답 전체를 쓰지 않는다");
+        }
     }
 }
