@@ -188,16 +188,16 @@
   "originalSaved": false, "originalText": null, "ownedPaths": ["backend/comment"],
   "sentences": [
     { "no": 1, "text": null, "claim": "게시판 댓글 기능 담당", "label": "PARTIAL",
-      "evidence": [{ "path": "backend/comment/CommentService.java", "startLine": 20, "endLine": 41 }],
+      "evidence": [{ "fileId": 11, "path": "backend/comment/CommentService.java", "startLine": 20, "endLine": 41 }],
       "concepts": [{ "id": 7, "name": "트랜잭션" }], "warning": null },
     { "no": 2, "text": null, "claim": "MyBatis 동적 SQL로 검색 조건 조합", "label": "CONFIRMED",
-      "evidence": [{ "path": "backend/board/BoardMapper.xml", "startLine": 12, "endLine": 30 }],
+      "evidence": [{ "fileId": 12, "path": "backend/board/BoardMapper.xml", "startLine": 12, "endLine": 30 }],
       "concepts": [{ "id": 9, "name": "MyBatis 동적 SQL" }],
       "warning": { "type": "OUTSIDE_OWNERSHIP", "paths": ["backend/board/BoardMapper.xml"] } },
     { "no": 3, "text": null, "claim": "매일 코드 리뷰", "label": "NOT_CODE", "evidence": [], "concepts": [], "warning": null }
   ],
   "questions": [{ "sentenceNo": 2, "question": "BoardMapper.xml에서 검색 조건이 모두 비었을 때 WHERE 절은 어떻게 되나요?", "intent": "동적 SQL의 where 태그 동작" }],
-  "missingStrengths": [{ "title": "댓글 삭제 권한 검사", "detail": "작성자만 지울 수 있게 서비스에서 확인합니다.", "evidence": [{ "path": "backend/comment/CommentService.java", "startLine": 50, "endLine": 58 }], "concepts": [] }],
+  "missingStrengths": [{ "title": "댓글 삭제 권한 검사", "detail": "작성자만 지울 수 있게 서비스에서 확인합니다.", "evidence": [{ "fileId": 11, "path": "backend/comment/CommentService.java", "startLine": 50, "endLine": 58 }], "concepts": [] }],
   "jobMatch": { "job": { "code": "APP_SW", "name": "응용SW 개발자" }, "mentioned": [{ "path": "backend/board/BoardMapper.xml", "sentenceNos": [2] }], "notMentioned": [{ "path": "backend/comment/CommentController.java", "concepts": [{ "id": 3, "name": "REST 컨트롤러" }] }] },
   "materials": [], "blanks": [], "star": [],
   "requestedAt": "2026-12-08T10:12:00", "completedAt": "2026-12-08T10:12:40"
@@ -207,7 +207,7 @@
 MATERIAL이면 `sentences`·`questions`·`missingStrengths`는 빈 배열, `jobMatch`는 `null`이고 아래가 찬다.
 
 ```json
-{ "materials": [{ "no": 1, "title": "댓글 작성자 확인", "detail": "CommentService.delete가 작성자와 요청자를 비교합니다.", "evidence": [{ "path": "backend/comment/CommentService.java", "startLine": 50, "endLine": 58 }], "concepts": [] }],
+{ "materials": [{ "no": 1, "title": "댓글 작성자 확인", "detail": "CommentService.delete가 작성자와 요청자를 비교합니다.", "evidence": [{ "fileId": 11, "path": "backend/comment/CommentService.java", "startLine": 50, "endLine": 58 }], "concepts": [] }],
   "blanks": [{ "materialNo": 1, "question": "작성자 확인을 서비스에 둔 이유는 무엇이었나요?" }],
   "star": [{ "materialNo": 1, "situation": "게시판 댓글을 누구나 지울 수 있는 상태", "task": "작성자만 지우게 막기", "action": null, "result": null }] }
 ```
@@ -224,7 +224,7 @@ MATERIAL이면 `sentences`·`questions`·`missingStrengths`는 빈 배열, `jobM
 
 | API | 바뀜 |
 |---|---|
-| `GET /api/analyses/{id}/interview` | 응답에 `teamProject`(boolean, AC21). 답마다 `version`·`followUpOf`·`followUpQuestion`·`elapsedSeconds`, `feedback.hint`·`feedback.followUp` (AC31·AC34·AC35) |
+| `GET /api/analyses/{id}/interview` | 응답에 `teamProject`(boolean, AC21)·`answeredQuestionCount`(답한 질문 수, 기존 필드). 답마다 `version`·`followUpOf`·`followUpQuestion`·`elapsedSeconds`, `feedback.hint`·`feedback.followUp` (AC31·AC34·AC35) |
 | `POST /api/interview-questions/{id}/answers` | 요청에 선택 `followUpOf`(답 id)·`elapsedSeconds`(0~3600) (AC35) |
 | `GET /api/interview-answers/{id}` | 위 답 필드와 같다 |
 | `GET /api/analyses/{id}/pitch` | `editedScript`(nullable)·`editedBeforeRegeneration` (AC32·AC33) |
@@ -383,10 +383,10 @@ EV-3(12/15~16)에서 함께 재려면 두 프롬프트와 fixture가 12/14까지
 - [x] `ErrorCode` 자소서 블록, `AiLimitKind.COVER_LETTER`, `application.yml` `ai-limits.cover-letter`, conventions 4절 `COVER_LETTER` 행
 - [x] `.github/CODEOWNERS`에 `backend/.../coverletter/`·`frontend/src/components/coverletter/` A 줄
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과 (12-07, 코드 불일치 0건. spec 예시 `fileId`·`answeredQuestionCount` 보완)
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영 (특히 원문이 남는 경로)
-- [ ] 산출물 반영: 01 요구사항(L1~L7·I6·I7·K4), 03 ERD·Schema.sql, 06 화면 설계서 SC-31(자소서 탭·면접·소개 변경), 07 API, 08 생성형 AI 활용(새 단계 2개), `/terms`·처리방침의 수집 항목에 자소서(원문 선택 저장·외부 LLM 전송)
+- [x] 산출물 반영: 01 요구사항(L1~L7·I6·I7·K4), 03 ERD·Schema.sql, 06 화면 설계서 SC-31(자소서 탭·면접·소개 변경), 07 API, 08 생성형 AI 활용(새 단계 2개), `/terms`·처리방침의 수집 항목에 자소서(원문 선택 저장·외부 LLM 전송)
 - [ ] PR 본문 `Roadmap: WP-9`, `Closes #365`, `Closes #404`, @JoonseobKim 멘션(공통 파일)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 후)
