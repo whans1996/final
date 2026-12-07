@@ -238,13 +238,13 @@ public class AnalysisService {
 
     /** 볼 수 있는 분석의 상태 (F-19)와 단계 표시용 개수 (F-28a AC7). 볼 수 없으면 ANALYSIS_404. */
     public AnalysisStatusResponse getStatus(long userId, long analysisId) {
-        return statusOf(checkViewable(userId, analysisId));
+        return statusOf(checkViewable(userId, analysisId), userId);
     }
 
     /**
      * 상태 응답. 대기 중이면 순번(WP-4 AC6), 진행 중이면 설명이 저장된 파일 경로(AC7)를 붙인다. 끝난 분석은 진행 기록을 읽지 않는다 (2초 폴링 비용).
      */
-    private AnalysisStatusResponse statusOf(Analysis analysis) {
+    private AnalysisStatusResponse statusOf(Analysis analysis, long viewerId) {
         long id = analysis.getId();
         AnalysisStatus status = analysis.getStatus();
         Integer queuePosition =
@@ -260,8 +260,8 @@ public class AnalysisService {
                 queuePosition,
                 recentFiles,
                 estimatedSecondsLeft(analysis),
-                // 버전은 FETCHING에서 정해지므로 그 전에는 찾지 않는다 (2초 폴링 비용)
-                analysis.getProjectVersionId() == null
+                // 버전은 FETCHING에서 정해지므로 그 전에는 찾지 않는다 (2초 폴링 비용). 이전 분석은 주인의 것이라 주인에게만 준다
+                analysis.getProjectVersionId() == null || analysis.getUserId() != viewerId
                         ? null
                         : analysisMapper.findSameCommitAnalysisId(id));
     }
@@ -291,7 +291,8 @@ public class AnalysisService {
         return statusOf(
                 analysisMapper
                         .findOwned(analysis.getId(), userId)
-                        .orElseThrow(() -> new IllegalStateException("취소한 분석 없음")));
+                        .orElseThrow(() -> new IllegalStateException("취소한 분석 없음")),
+                userId);
     }
 
     /**

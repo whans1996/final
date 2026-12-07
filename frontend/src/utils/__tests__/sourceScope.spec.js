@@ -9,7 +9,7 @@ describe('sourceScope', () => {
     }
   })
 
-  it('AC24 브랜치: 허용 밖 문자·..·앞 /·앞 -·끝 .lock·// ·끝 /·100자 초과는 오류다', () => {
+  it('AC24 브랜치: 허용 밖 문자·..·앞 /·앞 -·끝 .lock·// ·끝 /·. 으로 시작·끝나는 조각·100자 초과는 오류다', () => {
     for (const bad of [
       'dev branch',
       '한글',
@@ -19,6 +19,12 @@ describe('sourceScope', () => {
       'dev.lock',
       'a//b',
       'dev/',
+      '.',
+      './x',
+      'a/./b',
+      'a/.',
+      '.hidden',
+      'dev.',
       'a'.repeat(101),
     ]) {
       expect(branchError(bad)).not.toBe('')

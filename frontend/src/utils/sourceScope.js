@@ -18,7 +18,11 @@ export function branchError(value) {
     !v.startsWith('/') &&
     !v.startsWith('-') &&
     !v.endsWith('/') &&
-    !v.endsWith('.lock')
+    !v.endsWith('.lock') &&
+    // git check-ref-format: 조각은 .으로 시작하지 않고 이름은 .으로 끝나지 않는다
+    !v.startsWith('.') &&
+    !v.includes('/.') &&
+    !v.endsWith('.')
   return ok ? '' : BRANCH_FORMAT
 }
 

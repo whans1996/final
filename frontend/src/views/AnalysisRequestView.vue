@@ -425,8 +425,8 @@ const choiceClass =
           {{ fieldErrors.sourceUrl }}
         </small>
         <small class="text-sm font-normal text-text-muted">
-          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석합니다. 저장소 주소만
-          입력하세요.
+          공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석합니다 (다른 브랜치·폴더는 아래
+          고급 칸). 저장소 주소만 입력하세요.
         </small>
         <small class="text-sm font-normal text-text-muted">
           하루 5회 · 저장소 아카이브 30MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명합니다
@@ -483,7 +483,7 @@ const choiceClass =
         </div>
       </BaseDisclosure>
 
-      <label v-else class="flex flex-col gap-1 font-semibold">
+      <label v-if="!isUrl" class="flex flex-col gap-1 font-semibold">
         <span>프로젝트 ZIP 파일</span>
         <input
           name="file"

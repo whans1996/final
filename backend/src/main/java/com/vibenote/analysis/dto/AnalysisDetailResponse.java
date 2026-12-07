@@ -132,7 +132,7 @@ public record AnalysisDetailResponse(
         @Schema(
                         description =
                                 "같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 C6). 바뀐 파일이 없어 설명을 재사용했다는 안내용."
-                                        + " 수준이 다르거나 ZIP이거나 없으면 null",
+                                    + " 간이 모드로 끝난 분석은 세지 않는다. 수준이 다르거나 ZIP이거나 주인이 아니거나 없으면 null",
                         example = "41",
                         nullable = true)
                 Long sameCommitAnalysisId,
@@ -222,7 +222,8 @@ public record AnalysisDetailResponse(
                                 : Arrays.stream(a.getUnsupportedExtensions())
                                         .map(e -> new ExtensionCount(e.ext(), e.count()))
                                         .toList()),
-                a.getSameCommitAnalysisId(),
+                // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 준다
+                mine ? a.getSameCommitAnalysisId() : null,
                 a.getStackSummary(),
                 emptyToNull(a.getSourceRef()),
                 emptyToNull(a.getSourceSubdir()));

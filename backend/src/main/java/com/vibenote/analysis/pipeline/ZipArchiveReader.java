@@ -234,7 +234,8 @@ public class ZipArchiveReader {
         Set<String> seen = new HashSet<>();
         for (Candidate candidate : all) {
             String path = candidate.path().substring(prefix.length());
-            if (!path.startsWith(scope)) {
+            // 무시 폴더·숨은 폴더는 폴더를 떼기 전 경로로 본다. 하위 폴더로 node_modules·.github를 골라도 읽지 않는다 (PR② 리뷰)
+            if (!path.startsWith(scope) || isIgnored(path)) {
                 continue;
             }
             path = path.substring(scope.length());

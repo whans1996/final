@@ -118,7 +118,7 @@ public record AnalysisStatusResponse(
         @Schema(
                         description =
                                 "같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 바뀐 파일이 없어 설명을 재사용했다는"
-                                        + " 안내용. 없으면 null",
+                                        + " 안내용. 간이 모드로 끝난 분석은 세지 않고, 주인이 아니거나 없으면 null",
                         example = "41",
                         nullable = true)
                 Long sameCommitAnalysisId) {

@@ -686,6 +686,7 @@ erDiagram
 | V45 | `analyses.status` 기본값 `QUEUED`(ENUM 맨 앞에 추가, 대기 순번), `analysis_files.explained_at` DATETIME NULL(설명 저장 시각, 진행 기록 순서), `recommendation_llm_calls`(회원 FK CASCADE, `succeeded`, `created_at`, 추천 이유 LLM 하루 한도·실패 유예) | WP-4 |
 | V46 | `analyses`·`projects`에 `source_ref`·`source_subdir`(ascii, 빈 값 기본), `analyses.stack_summary`·`unsupported_file_count`·`unsupported_extensions`(JSON), `projects` 유니크 키를 `(user_id, source_url, source_ref, source_subdir)`로 (ascii라 2,308바이트) | WP-4 |
 | V47 | `analyses.completed_at` DATETIME NULL + 인덱스 (DONE이 될 때만 쓴다. 기존 DONE은 `updated_at`으로 채움, 예상 시간 AC21) | WP-4 |
+| V49 | `analyses`·`projects`의 `source_ref`·`source_subdir` 정렬을 `ascii_bin`으로 (git처럼 브랜치·폴더 대소문자 구분, AC23. 유니크 키 `uk_projects_user_scope` 유지) | WP-4 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

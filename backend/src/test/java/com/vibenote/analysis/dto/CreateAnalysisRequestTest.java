@@ -57,6 +57,12 @@ class CreateAnalysisRequestTest {
                     "dev.lock",
                     "a//b",
                     "dev/",
+                    ".",
+                    "./x",
+                    "a/./b",
+                    "a/.",
+                    ".hidden",
+                    "dev.",
                     "한글",
                     "a".repeat(101)
                 }) {

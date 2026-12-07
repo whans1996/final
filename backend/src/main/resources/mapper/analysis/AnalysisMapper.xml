@@ -24,13 +24,16 @@
     </sql>
 
     <!-- WP-4 AC20: 분석 a와 같은 프로젝트·버전(같은 커밋이면 같은 버전 행, P-1a versionFor)·수준의 이전 DONE 분석(미삭제) 중 가장 최근.
-         커밋 정보 없는 버전과 ZIP(커밋 없음)은 제외한다 -->
+         커밋 정보 없는 버전과 ZIP(커밋 없음)은 제외한다. 간이 모드로 끝난 분석은 증분 기준(VersionCompareMapper findBase)이 아니라
+         설명을 재사용하지 않으므로 뺀다 -->
     <sql id="sameCommitAnalysisId">
         (SELECT MAX(p.id) FROM analyses p
          JOIN project_versions v ON v.id = p.project_version_id AND v.commit_sha IS NOT NULL
          WHERE a.source_type = 'URL' AND p.project_version_id = a.project_version_id
            AND p.project_id = a.project_id AND p.level = a.level AND p.id &lt; a.id
-           AND p.status = 'DONE' AND p.deleted_at IS NULL)
+           AND p.status = 'DONE' AND p.deleted_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM llm_usage_logs l
+                           WHERE l.analysis_id = p.id AND l.provider = 'ollama' AND l.success = TRUE))
     </sql>
 
     <select id="findSameCommitAnalysisId" resultType="long">

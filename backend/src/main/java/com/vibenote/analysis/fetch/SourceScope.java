@@ -50,7 +50,11 @@ public record SourceScope(String ref, String subdir) {
                 && !v.startsWith("/")
                 && !v.startsWith("-")
                 && !v.endsWith("/")
-                && !v.endsWith(".lock");
+                && !v.endsWith(".lock")
+                // git check-ref-format: 조각은 .으로 시작하지 않고 이름은 .으로 끝나지 않는다 (zipball/. 같은 경로 정규화 방지)
+                && !v.startsWith(".")
+                && !v.contains("/.")
+                && !v.endsWith(".");
     }
 
     /** 앞뒤 공백과 {@code /}를 뗀 폴더 경로. */

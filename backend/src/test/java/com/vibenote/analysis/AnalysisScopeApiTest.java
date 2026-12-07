@@ -108,6 +108,21 @@ class AnalysisScopeApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AC23_브랜치와_폴더는_대소문자를_구분한다() throws Exception {
+        long userId = createUser("wp4ac23c", "JUNIOR");
+
+        long lower = accepted(url(userId, "branch", "feature")).get("projectId").asLong();
+        long upper = accepted(url(userId, "branch", "Feature")).get("projectId").asLong();
+        long api = accepted(url(userId, "subdir", "api")).get("projectId").asLong();
+        long apiUpper = accepted(url(userId, "subdir", "API")).get("projectId").asLong();
+
+        assertThat(java.util.Set.of(lower, upper, api, apiUpper)).hasSize(4);
+        assertThat(project(upper)).containsEntry("source_ref", "Feature");
+        // projectId로 들어온 요청도 같은 기준이다 (Java equals와 DB 비교가 어긋나지 않는다)
+        accepted(url(userId, "projectId", String.valueOf(upper), "branch", "Feature"));
+    }
+
+    @Test
     void AC23_projectId의_조합과_다르면_400_details_projectId다() throws Exception {
         long userId = createUser("wp4ac23p", "JUNIOR");
         long devProject = accepted(url(userId, "branch", "dev")).get("projectId").asLong();

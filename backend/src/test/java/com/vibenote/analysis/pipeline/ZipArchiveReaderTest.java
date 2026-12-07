@@ -589,4 +589,22 @@ class ZipArchiveReaderTest {
                         AnalysisFailedException.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_415));
     }
+
+    @Test
+    void AC22_무시_폴더나_숨은_폴더를_하위_폴더로_골라도_읽지_않는다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                "repo/node_modules/react/index.js", "1",
+                                "repo/.github/scripts/release.js", "1",
+                                "repo/src/A.java", "class A {}"));
+
+        for (String subdir : List.of("node_modules/react", ".github", ".github/scripts")) {
+            assertThatThrownBy(() -> reader.read(zip, subdir))
+                    .as(subdir)
+                    .isInstanceOfSatisfying(
+                            AnalysisFailedException.class,
+                            e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_415));
+        }
+    }
 }

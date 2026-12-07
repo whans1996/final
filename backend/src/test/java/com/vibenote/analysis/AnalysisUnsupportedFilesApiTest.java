@@ -133,4 +133,26 @@ class AnalysisUnsupportedFilesApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.unsupportedFiles.extensions.length()").value(0))
                 .andExpect(jsonPath("$.stackSummary").value("웹 프로젝트"));
     }
+
+    @Test
+    void AC22_ZIP_하위_폴더_분석은_파이프라인이_그_폴더만_폴더_기준_경로로_읽는다() throws Exception {
+        long userId = createUser("wp4ac22p", "JUNIOR");
+        long id = prepare(userId, project());
+        jdbc.update("UPDATE analyses SET source_subdir = 'backend' WHERE id = ?", id);
+
+        pipeline.run(id);
+
+        assertThat(analysisRow(id).get("status")).isEqualTo("DONE");
+        List<String> paths =
+                jdbc.queryForList(
+                        "SELECT path FROM analysis_files WHERE analysis_id = ?", String.class, id);
+        assertThat(paths)
+                .contains("build.gradle", "src/main/java/com/example/TodoController.java")
+                .noneMatch(path -> path.startsWith("backend/") || path.startsWith("frontend"));
+        // 지원 밖 파일도 그 폴더 안만 센다 (scripts·cmd는 폴더 밖)
+        mockMvc.perform(get("/api/analyses/{id}", id).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unsupportedFiles.count").value(0))
+                .andExpect(jsonPath("$.sourceSubdir").value("backend"));
+    }
 }
