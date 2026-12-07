@@ -42,7 +42,7 @@ B는 이 JSON 하나로 수준 탭(입문·주니어·숙련) 설명 차이, 코
 | AC6 | JUNIOR 결과의 퀴즈로 | `build`를 돌리면 | 문항을 모두 `quizCandidates`에 옮긴다 (`question`·`choices` 4개·`answerIndex`·`explanation`·관련 개념). 최종 파일에는 사람이 고른 1문항만 `quiz`로 남긴다 |
 | AC7 | 고정한 `sample.json`을 | `check`로 검사하면 | 통과한다: `source.dataset`이 `DS-02-04`이고 `datasets.json`의 split이 `demo`, `files` 2~3개, 세 수준 모두 모든 보여 줄 파일 설명이 있음, `concepts.items` 2~3개이고 각 `fileId`가 `files`에 있고 `lineHint`가 `headerLines` 뒤 줄 범위 안, 개념 이름이 시드 카드(`data/seed/concepts`, `R__seed_concepts.sql`의 원본)에 있음, `quiz` 1문항(보기 4개, `answerIndex` 0~3, 해설 있음), `structure.nodes`에 보여 줄 파일이 모두 있고 `edges`의 `from`·`to`가 노드 ID, `readingOrder[].fileId`가 노드 ID, `quizCandidates`가 없음 |
 | AC8 | 위 조건 중 하나를 어긴 JSON을 | `check`로 검사하면 | exit 1과 어긴 위치(`levels.SENIOR.files[1].summary 없음` 꼴)를 모두 출력한다 |
-| AC9 | 루트 `NOTICE`에 | | DS-02-04 항목이 있다: 저장소·경로·커밋, Apache-2.0, 원본 NOTICE 문구("MyBatis Spring Boot / Copyright 2015-2023 / This product includes software developed by The MyBatis Team"), 바꾼 점(원문 3개 발췌 + 바이브노트 분석 결과 추가). `check`가 `NOTICE`에 `DS-02-04`가 있는지도 본다 |
+| AC9 | 루트 `NOTICE`에 | | DS-02-04 항목이 있다: 저장소·경로·커밋, Apache-2.0, 원본 NOTICE 문구("MyBatis Spring Boot / Copyright 2015-2023 / This product includes software developed by The MyBatis Team"), 바꾼 점(원문 3개 발췌 + 왜이코드 분석 결과 추가). `check`가 `NOTICE`에 `DS-02-04`가 있는지도 본다 |
 
 ## 3. API 계약 (FE 고정 JSON, 서버 API 없음)
 

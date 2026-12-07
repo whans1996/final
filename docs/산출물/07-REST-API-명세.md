@@ -1,8 +1,8 @@
-# REST API 명세 — 바이브노트
+# REST API 명세 — 왜이코드
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> VibeNote API v1 · 엔드포인트 182개 · 스키마 278개
+> WayCode API v1 · 엔드포인트 182개 · 스키마 278개
 
 ## 공통 규칙
 
@@ -6403,7 +6403,7 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `bio` | string · null 가능 | 필수 | 소개 | `바이브노트 운영` |
+| `bio` | string · null 가능 | 필수 | 소개 | `왜이코드 운영` |
 | `followerCount` | integer(int64) | 필수 | 팔로워 수 | `7` |
 | `following` | boolean | 필수 | 내가 팔로우 중인지 (추천은 늘 false) | `false` |
 | `id` | integer(int64) | 필수 | 회원 ID | `31` |

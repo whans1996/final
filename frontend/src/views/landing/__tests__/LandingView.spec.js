@@ -71,7 +71,7 @@ describe('LandingView 구조 (LP-1 AC1)', () => {
     const w = await mountView()
 
     const header = w.get('header')
-    expect(header.get('a[href="/"]').text()).toBe('바이브노트')
+    expect(header.get('a[href="/"]').text()).toBe('왜이코드')
     expect(header.get('a[href="/concepts"]').text()).toBe('개념 카드')
     expect(header.get('a[href="/login"]').text()).toBe('로그인')
     expect(header.get('a[href="/signup"]').text()).toBe('회원가입')

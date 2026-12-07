@@ -1,4 +1,4 @@
-바이브노트 (VibeNote) — 제3자 자산 표기
+왜이코드 (WayCode) — 제3자 자산 표기
 
 이 저장소의 빌드 결과물에는 아래 글꼴이 포함된다 (npm 패키지에서 가져와 Vite가 dist/assets로 복사, F-29a·UV-1).
 
@@ -11,4 +11,4 @@
 
 - DS-02-04 mybatis/spring-boot-starter — `mybatis-spring-boot-samples/mybatis-spring-boot-sample-xml` (커밋 d50a965cfbcd2a284039b896c7c492fa331f9708). Apache License 2.0 (전문: https://www.apache.org/licenses/LICENSE-2.0). https://github.com/mybatis/spring-boot-starter
   - 원본 NOTICE: "MyBatis Spring Boot / Copyright 2015-2023 / This product includes software developed by The MyBatis Team (https://www.mybatis.org/)."
-  - 바꾼 점: 샘플 폴더의 파일 3개를 발췌했다 (파일 안의 라이선스 주석은 지우지 않았다). 바이브노트 분석 결과(수준별 설명·개념 연결·퀴즈·구조 그래프)를 함께 담았다. 원본 코드는 고치지 않았다.
+  - 바꾼 점: 샘플 폴더의 파일 3개를 발췌했다 (파일 안의 라이선스 주석은 지우지 않았다). 왜이코드 분석 결과(수준별 설명·개념 연결·퀴즈·구조 그래프)를 함께 담았다. 원본 코드는 고치지 않았다.

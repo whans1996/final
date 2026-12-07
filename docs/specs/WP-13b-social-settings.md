@@ -178,7 +178,7 @@
   "items": [
     { "id": 31, "nickname": "자바고수", "level": "SENIOR", "bio": null, "followerCount": 7, "following": false,
       "reason": "FOLLOWED_BY_FOLLOWING", "mutualCount": 2, "via": { "id": 12, "nickname": "스프링러버" } },
-    { "id": 5, "nickname": "운영자", "level": "SENIOR", "bio": "바이브노트 운영", "followerCount": 20, "following": false,
+    { "id": 5, "nickname": "운영자", "level": "SENIOR", "bio": "왜이코드 운영", "followerCount": 20, "following": false,
       "reason": "POPULAR", "mutualCount": 0, "via": null }
   ]
 }

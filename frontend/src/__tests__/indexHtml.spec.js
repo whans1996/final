@@ -11,7 +11,7 @@ const meta = (attr, key) =>
 describe('index.html 기본 메타 (WP-12b AC29)', () => {
   it('AC29 description·og:title·og:description·og:type이 있고 og:image·og:url은 없다', () => {
     expect(meta('name', 'description')).toContain('AI가 쓴 코드')
-    expect(meta('property', 'og:title')).toBe('바이브노트 — AI가 쓴 코드를 내 지식으로')
+    expect(meta('property', 'og:title')).toBe('왜이코드 — AI가 쓴 코드를 내 지식으로')
     expect(meta('property', 'og:description')).toBe(meta('name', 'description'))
     expect(meta('property', 'og:type')).toBe('website')
     expect(html).not.toMatch(/og:image|og:url/)

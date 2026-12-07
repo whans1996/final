@@ -4,7 +4,7 @@
 
 | 페이지 | URL | 누가 갱신 |
 |---|---|---|
-| 바이브노트 팀 대시보드 (팀 홈·링크·진행 현황) | https://app.notion.com/p/41cce1244b8381649430c6950dead289 | `/progress` (진행 현황 섹션) |
+| 왜이코드 팀 대시보드 (팀 홈·링크·진행 현황) | https://app.notion.com/p/41cce1244b8381649430c6950dead289 | `/progress` (진행 현황 섹션) |
 | AI 활용·트러블슈팅 사례 (DB) | https://app.notion.com/p/41cce1244b838115aaf8e14f955137aa | `/handoff` (작업로그 `AI 활용` 줄), 사람이 "발표 후보" 체크 |
 | 회의·결정 노트 (DB) | https://app.notion.com/p/41cce1244b83813784edfa457602e951 | 사람 |
 

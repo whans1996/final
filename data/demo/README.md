@@ -33,7 +33,7 @@ node --test "data/demo/team-repo/*.test.mjs"                     # 빌더 검사
    git push -u origin main
    ```
 
-3. 기본 브랜치가 `main`인지 확인한다. 바이브노트는 공개 저장소 주소만 분석한다 (F-05b).
+3. 기본 브랜치가 `main`인지 확인한다. 왜이코드는 공개 저장소 주소만 분석한다 (F-05b).
 
 ## 3. `demo` 프로필로 서버 띄우기
 
@@ -83,7 +83,7 @@ DB_URL='jdbc:mysql://localhost:3306/vibenote_demo?serverTimezone=Asia/Seoul&char
 
 ## 5. 시연 때 v2 적용·push (사람)
 
-1. 발표 전: 2절 저장소가 v1(`main`)이고, 바이브노트 프로젝트 화면에 "최신 커밋을 분석했어요"가 보이는지 확인한다.
+1. 발표 전: 2절 저장소가 v1(`main`)이고, 왜이코드 프로젝트 화면에 "최신 커밋을 분석했어요"가 보이는지 확인한다.
 2. 시연 중 (백엔드 담당 역할):
 
    ```bash
@@ -94,7 +94,7 @@ DB_URL='jdbc:mysql://localhost:3306/vibenote_demo?serverTimezone=Asia/Seoul&char
 
 3. 프로젝트 화면을 새로 고치면 "새 커밋이 있어요 · feat: 리프레시 토큰으로 로그인 유지" 배지가 뜬다. 최신 커밋 조회 결과는 5분 동안 다시 쓰므로(`analysis.project.latest-commit-ttl`) 배지가 늦으면 잠시 뒤 다시 연다.
 4. "최신 커밋 분석"으로 v2를 분석한다.
-5. 리허설 뒤 되돌리기: `git reset --hard 360a76b && git push --force origin main` (데모 저장소에서만). 바이브노트의 v2 분석은 프로젝트 화면에서 지운다.
+5. 리허설 뒤 되돌리기: `git reset --hard 360a76b && git push --force origin main` (데모 저장소에서만). 왜이코드의 v2 분석은 프로젝트 화면에서 지운다.
 
 ## 6. 실패하면 ZIP v2로 전환
 
