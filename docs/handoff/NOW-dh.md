@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-07 09:30 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/common-progress-1207
+갱신: 2026-12-07 10:07 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/common-progress-1207
 
 ## 현재 기능
 
@@ -18,7 +18,7 @@
 
 ## 바로 다음 할 일
 1. 이 브랜치 push → PR `docs: 진행현황 갱신 (W3)` (본문에 `Roadmap: WP-7` — 필수만 머지됐고 [나중]은 WP-7b라 WP-7 완료 처리) → CI 초록이면 사람이 머지
-2. 사람: Mattermost로 B에게 #412 알림, **GMS 키 12/09 18:00 만료 재발급 확인**, #405 담당 정하기
+2. 사람: Mattermost로 B에게 #412 알림, **GMS 키 12/09 18:00 만료 재발급 확인** (#405는 B가 PR #413으로 해결)
 3. 12/08 새 세션: 메인 `/spec WP-10`(feature/WP-10-team-status, #395 흡수) + 레인 `node scripts/lane.mjs new WP-4 --open`(PR② AC18~AC26, `/implement WP-4`, 기존 원격 `feature/WP-4-analysis-request-pr2`는 이 PR 머지 뒤 지워도 됨 — 새 레인 브랜치는 develop에서)
 
 ## 막힌 점 / 결정 필요
