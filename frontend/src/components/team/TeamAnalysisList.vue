@@ -2,8 +2,14 @@
 // SC-23 공유 분석 영역 (F-20b AC10·AC11). 목록을 직접 불러오고, 공유(TeamAnalysisPicker)·해제 후 다시 불러온다.
 // 목록 조회가 실패해도 팀 정보·멤버(부모)는 그대로 보이게 이 영역 안에서만 에러를 보여 준다.
 // 해제에 성공하면 `unshared`를 보낸다 (그 분석의 팀 목표가 함께 지워지므로 부모가 목표 목록을 다시 불러온다, F-20c AC11).
+// 내용 공개(WP-10 AC20 K5): contentOpen이면 "분석 보기"(SC-07), 공유한 사람에게는 켜기·끄기 스위치.
 import { computed, ref, watch } from 'vue'
-import { MAX_TEAM_ANALYSES, fetchTeamAnalyses, unshareTeamAnalysis } from '@/api/teams'
+import {
+  MAX_TEAM_ANALYSES,
+  fetchTeamAnalyses,
+  unshareTeamAnalysis,
+  updateTeamAnalysisOpen,
+} from '@/api/teams'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
@@ -11,6 +17,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import TeamAnalysisPicker from './TeamAnalysisPicker.vue'
 import { formatDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
   teamId: { type: Number, required: true },
@@ -23,6 +30,10 @@ const items = ref(null)
 const loadError = ref('')
 const busy = ref(false)
 const actionError = ref('')
+const contentError = ref('')
+
+const auth = useAuthStore()
+const isSharer = (item) => item.sharedBy.userId === auth.user?.id
 
 const sharedIds = computed(() => (items.value ?? []).map((a) => a.analysisId))
 // 불러오는 중·실패에는 개수를 모르므로 "0/10"으로 오해하지 않게 숫자를 빼고 보여 준다
@@ -51,6 +62,7 @@ watch(
   () => {
     items.value = null
     actionError.value = ''
+    contentError.value = ''
     busy.value = false
     load()
   },
@@ -59,6 +71,21 @@ watch(
 
 // 팀원을 내보낸 뒤처럼 부모가 목록을 다시 불러와야 할 때 쓴다 (내보낸 사람의 공유는 서버가 지운다, F-20b AC8)
 defineExpose({ load })
+
+async function onToggleContent(item) {
+  const teamId = props.teamId
+  busy.value = true
+  contentError.value = ''
+  try {
+    await updateTeamAnalysisOpen(teamId, item.analysisId, !item.contentOpen)
+    if (teamId !== props.teamId) return
+    await load()
+  } catch (error) {
+    if (teamId === props.teamId) contentError.value = errorMessage(error)
+  } finally {
+    if (teamId === props.teamId) busy.value = false
+  }
+}
 
 async function onUnshare(item) {
   if (
@@ -149,6 +176,28 @@ async function onUnshare(item) {
                 이해도 보기
               </BaseButton>
               <BaseButton
+                v-if="item.contentOpen"
+                variant="secondary"
+                size="sm"
+                :to="`/analyses/${item.analysisId}`"
+                data-action="view-analysis"
+              >
+                분석 보기
+              </BaseButton>
+              <button
+                v-if="isSharer(item)"
+                type="button"
+                role="switch"
+                :aria-checked="item.contentOpen ? 'true' : 'false'"
+                class="inline-flex h-8 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm text-text hover:bg-primary-soft disabled:opacity-40"
+                data-action="toggle-content-open"
+                :disabled="busy"
+                @click="onToggleContent(item)"
+              >
+                <span aria-hidden="true">{{ item.contentOpen ? '■' : '□' }}</span>
+                내용 공개 {{ item.contentOpen ? '켜짐' : '꺼짐' }}
+              </button>
+              <BaseButton
                 v-if="item.canUnshare"
                 variant="danger"
                 size="sm"
@@ -163,6 +212,9 @@ async function onUnshare(item) {
         </BaseCard>
       </li>
     </ul>
+    <p v-if="contentError" class="text-danger" role="alert" data-error="content-open">
+      {{ contentError }}
+    </p>
     <p v-if="actionError" class="text-danger" role="alert" data-error="unshare">
       {{ actionError }}
     </p>

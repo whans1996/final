@@ -60,7 +60,61 @@ public record TeamProjectMemberResponse(
                             "ARCHITECTURE",
                             "TEST"
                         })
-                String desiredJob) {
+                String desiredJob,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "담당 폴더 가운데 이 멤버의 기준 분석에 아래 파일이 하나도 없는 폴더 (WP-10 T7, 고른 순서). 기준 분석이"
+                                        + " 없으면 빈 배열 (모름). 담당 폴더처럼 늘 보인다")
+                List<String> missingPaths) {
+
+    /** 계산기가 만드는 행. 빠진 폴더는 {@link #withMissingPaths}로 채운다. */
+    public TeamProjectMemberResponse(
+            long userId,
+            String nickname,
+            TeamRole role,
+            ShareLevel shareLevel,
+            TeamProjectAnalysisRefResponse analysis,
+            boolean hasQuiz,
+            List<String> ownedPaths,
+            LastAttemptResponse lastAttempt,
+            List<MemberModuleResponse> modules,
+            CorrectCountResponse mine,
+            CorrectCountResponse notMine,
+            String desiredJob) {
+        this(
+                userId,
+                nickname,
+                role,
+                shareLevel,
+                analysis,
+                hasQuiz,
+                ownedPaths,
+                lastAttempt,
+                modules,
+                mine,
+                notMine,
+                desiredJob,
+                List.of());
+    }
+
+    /** 빠진 담당 폴더를 채운 사본 (WP-10 AC9). */
+    public TeamProjectMemberResponse withMissingPaths(List<String> paths) {
+        return new TeamProjectMemberResponse(
+                userId,
+                nickname,
+                role,
+                shareLevel,
+                analysis,
+                hasQuiz,
+                ownedPaths,
+                lastAttempt,
+                modules,
+                mine,
+                notMine,
+                desiredJob,
+                paths);
+    }
 
     /** 희망 직무를 채운 사본 (WP-8 AC15). */
     public TeamProjectMemberResponse withDesiredJob(String job) {
@@ -76,6 +130,7 @@ public record TeamProjectMemberResponse(
                 modules,
                 mine,
                 notMine,
-                job);
+                job,
+                missingPaths);
     }
 }

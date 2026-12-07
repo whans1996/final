@@ -71,7 +71,7 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     await share().trigger('click')
     await flushPromises()
 
-    expect(teamsApi.shareTeamAnalysis).toHaveBeenCalledWith(12, 5)
+    expect(teamsApi.shareTeamAnalysis).toHaveBeenCalledWith(12, 5, { openContent: false })
     expect(wrapper.emitted('shared')).toHaveLength(1)
     expect(wrapper.find('[data-field="analysis"]').exists()).toBe(false)
   })
@@ -191,5 +191,43 @@ describe('TeamAnalysisPicker (F-20b AC11)', () => {
     expect(wrapper.find('[data-message="share-notice"]').text()).toBe(
       '이 분석의 퀴즈 문항(코드 조각 포함)이 팀원에게 보여요. 비공개 분석이어도 공유돼요.',
     )
+  })
+
+  describe('WP-10 AC20 내용 공개 체크', () => {
+    it('AC20 분석을 고르면 기본 꺼진 체크와 안내가 나오고 켜서 공유하면 openContent를 보낸다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue({ items: [analysis(5)], total: 1 })
+      teamsApi.shareTeamAnalysis.mockResolvedValue({ analysisId: 5, sharedAt: 'x' })
+      const wrapper = mountPicker()
+      await open(wrapper)
+
+      expect(wrapper.find('[data-field="open-content"]').exists()).toBe(false)
+      await wrapper.find('[data-field="analysis"]').setValue('5')
+      const box = wrapper.find('[data-field="open-content"]')
+      expect(box.element.checked).toBe(false)
+      expect(wrapper.text()).toContain('설명·개념·선별 파일도 팀원이 읽게 하기')
+      expect(wrapper.find('[data-message="open-content"]').text()).toBe(
+        '켜면 비공개 분석이어도 팀원이 읽을 수 있어요',
+      )
+
+      await box.setValue(true)
+      await wrapper.find('[data-action="share"]').trigger('click')
+      await flushPromises()
+
+      expect(teamsApi.shareTeamAnalysis).toHaveBeenCalledWith(12, 5, { openContent: true })
+    })
+
+    it('AC20 다시 열면 체크는 꺼진 상태로 돌아온다', async () => {
+      analysesApi.fetchAnalyses.mockResolvedValue({ items: [analysis(5)], total: 1 })
+      const wrapper = mountPicker()
+      await open(wrapper)
+      await wrapper.find('[data-field="analysis"]').setValue('5')
+      await wrapper.find('[data-field="open-content"]').setValue(true)
+
+      await wrapper.find('[data-action="open-share"]').trigger('click')
+      await open(wrapper)
+      await wrapper.find('[data-field="analysis"]').setValue('5')
+
+      expect(wrapper.find('[data-field="open-content"]').element.checked).toBe(false)
+    })
   })
 })

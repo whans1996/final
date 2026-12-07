@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V38
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V49
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -30,7 +30,7 @@ CREATE TABLE `analyses` (
   `title` varchar(100) DEFAULT NULL,
   `memo` varchar(1000) DEFAULT NULL,
   `level` enum('BEGINNER','JUNIOR','SENIOR') NOT NULL,
-  `status` enum('FETCHING','FILTERING','SELECTING','EXPLAINING','EXTRACTING','QUIZ','DONE','FAILED') NOT NULL DEFAULT 'FETCHING',
+  `status` enum('QUEUED','FETCHING','FILTERING','SELECTING','EXPLAINING','EXTRACTING','QUIZ','DONE','FAILED') NOT NULL DEFAULT 'QUEUED' COMMENT 'WP-4 N4 QUEUED = 실행기 대기',
   `progress` tinyint unsigned NOT NULL DEFAULT '0',
   `error_code` varchar(30) DEFAULT NULL,
   `is_public` tinyint(1) NOT NULL DEFAULT '0',
@@ -67,6 +67,8 @@ CREATE TABLE `analysis_concepts` (
   `line_hint` varchar(50) DEFAULT NULL COMMENT '예: L12-L30',
   `context_note` varchar(500) DEFAULT NULL,
   `new_in_version` tinyint(1) DEFAULT NULL COMMENT '기준 분석에 없던 개념. 기준이 없으면 NULL (P-1b)',
+  `hidden_at` datetime DEFAULT NULL COMMENT '분석 주인이 숨긴 시각 (WP-7 I4)',
+  `source` enum('AI','MANUAL') NOT NULL DEFAULT 'AI' COMMENT '연결 출처 (WP-7 I4)',
   PRIMARY KEY (`analysis_id`,`concept_id`),
   KEY `idx_analysis_concepts_concept` (`concept_id`),
   KEY `fk_analysis_concepts_file` (`file_id`),
@@ -91,6 +93,7 @@ CREATE TABLE `analysis_files` (
   `explanation_reused` tinyint(1) NOT NULL DEFAULT '0' COMMENT '기준 분석의 설명을 복사함',
   `explain_status` varchar(10) DEFAULT NULL COMMENT '요청 시 설명 상태 PENDING·DONE·FAILED. 파이프라인 설명은 NULL (F-28b)',
   `explain_requested_at` datetime DEFAULT NULL COMMENT '요청 시 설명을 마지막으로 요청한 시각 (하루 한도 세기)',
+  `explained_at` datetime DEFAULT NULL COMMENT 'WP-4 B5 설명 저장 시각 (진행 기록 순서). 재사용 복사도 기록',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
   KEY `idx_analysis_files_selected` (`analysis_id`,`selected`),
@@ -235,14 +238,39 @@ CREATE TABLE `comments` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `post_id` bigint NOT NULL,
   `user_id` bigint NOT NULL,
+  `parent_id` bigint DEFAULT NULL,
+  `reply_to_user_id` bigint DEFAULT NULL,
   `content` varchar(1000) NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_comments_post_created` (`post_id`,`created_at`),
   KEY `fk_comments_user` (`user_id`),
+  KEY `idx_comments_parent` (`parent_id`),
+  KEY `fk_comments_reply_to` (`reply_to_user_id`),
+  CONSTRAINT `fk_comments_parent` FOREIGN KEY (`parent_id`) REFERENCES `comments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_comments_post` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_comments_reply_to` FOREIGN KEY (`reply_to_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_comments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `community_reports` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `target_type` enum('POST','COMMENT') NOT NULL,
+  `target_id` bigint NOT NULL,
+  `post_id` bigint NOT NULL,
+  `reason` varchar(20) NOT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_community_reports_user_target` (`user_id`,`target_type`,`target_id`),
+  KEY `idx_community_reports_target` (`target_type`,`target_id`),
+  KEY `idx_community_reports_created` (`created_at`),
+  KEY `fk_community_reports_post` (`post_id`),
+  CONSTRAINT `fk_community_reports_post` FOREIGN KEY (`post_id`) REFERENCES `posts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_community_reports_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `concept_ncs_units` (
@@ -252,6 +280,27 @@ CREATE TABLE `concept_ncs_units` (
   KEY `idx_concept_ncs_units_code` (`ncs_code`),
   CONSTRAINT `fk_concept_ncs_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_concept_ncs_unit` FOREIGN KEY (`ncs_code`) REFERENCES `ncs_units` (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `concept_notes` (
+  `user_id` bigint NOT NULL,
+  `concept_id` bigint NOT NULL,
+  `content` varchar(2000) NOT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`user_id`,`concept_id`),
+  KEY `idx_concept_notes_concept` (`concept_id`),
+  CONSTRAINT `fk_concept_notes_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_concept_notes_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='카드별 내 메모 (WP-13a I8, 본인만 봄)';
+
+CREATE TABLE `concept_prerequisites` (
+  `concept_id` bigint NOT NULL,
+  `prereq_id` bigint NOT NULL,
+  PRIMARY KEY (`concept_id`,`prereq_id`),
+  KEY `fk_concept_prereq_prereq` (`prereq_id`),
+  CONSTRAINT `fk_concept_prereq_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_concept_prereq_prereq` FOREIGN KEY (`prereq_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `concept_reviews` (
@@ -394,6 +443,26 @@ CREATE TABLE `interview_questions` (
   CONSTRAINT `fk_interview_questions_interview` FOREIGN KEY (`interview_id`) REFERENCES `analysis_interviews` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `learning_days` (
+  `user_id` bigint NOT NULL,
+  `day` date NOT NULL,
+  `quiz_count` int NOT NULL DEFAULT '0',
+  `review_count` int NOT NULL DEFAULT '0',
+  `read_count` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`user_id`,`day`),
+  CONSTRAINT `fk_learning_days_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `learning_reads` (
+  `user_id` bigint NOT NULL,
+  `concept_id` bigint NOT NULL,
+  `day` date NOT NULL,
+  PRIMARY KEY (`user_id`,`concept_id`,`day`),
+  KEY `fk_learning_reads_concept` (`concept_id`),
+  CONSTRAINT `fk_learning_reads_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_learning_reads_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `llm_usage_logs` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` bigint DEFAULT NULL,
@@ -513,6 +582,7 @@ CREATE TABLE `quiz_answers` (
   `question_id` bigint NOT NULL,
   `selected_index` tinyint NOT NULL,
   `is_correct` tinyint(1) NOT NULL,
+  `confident` tinyint(1) NOT NULL DEFAULT '0' COMMENT '답할 때 확신 체크 (WP-7 AC5)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_quiz_answers_attempt_question` (`attempt_id`,`question_id`),
   KEY `idx_quiz_answers_question` (`question_id`),
@@ -527,6 +597,7 @@ CREATE TABLE `quiz_attempts` (
   `score` int NOT NULL DEFAULT '0' COMMENT '맞힌 문항 수',
   `total` int NOT NULL DEFAULT '0' COMMENT '전체 문항 수',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `partial` tinyint(1) NOT NULL DEFAULT '0' COMMENT '일부 문항만 푼 풀이 (WP-7 AC16)',
   PRIMARY KEY (`id`),
   KEY `idx_quiz_attempts_user_created` (`user_id`,`created_at`),
   KEY `idx_quiz_attempts_quiz` (`quiz_id`),
@@ -542,6 +613,9 @@ CREATE TABLE `quiz_questions` (
   `choices` json NOT NULL COMMENT '선택지 문자열 배열',
   `answer_index` tinyint NOT NULL COMMENT '0부터',
   `explanation` text,
+  `type` enum('MCQ','OX','CODE_BLANK') NOT NULL DEFAULT 'MCQ' COMMENT '문항 유형 (WP-7 G11)',
+  `code` text COMMENT 'CODE_BLANK의 코드 (빈칸 ____ 1개)',
+  `hidden_at` datetime DEFAULT NULL COMMENT '분석 주인이 숨긴 시각 (WP-7 I5)',
   PRIMARY KEY (`id`),
   KEY `idx_quiz_questions_quiz` (`quiz_id`),
   KEY `idx_quiz_questions_concept` (`concept_id`),
@@ -557,6 +631,16 @@ CREATE TABLE `quizzes` (
   UNIQUE KEY `uk_quizzes_analysis` (`analysis_id`),
   CONSTRAINT `fk_quizzes_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `recommendation_llm_calls` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `succeeded` tinyint(1) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_recommendation_llm_calls_user` (`user_id`,`created_at`),
+  CONSTRAINT `fk_recommendation_llm_calls_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='WP-4 R18 추천 이유 LLM 호출 (하루 한도·실패 유예)';
 
 CREATE TABLE `recommendation_reasons` (
   `user_id` bigint NOT NULL,
@@ -596,13 +680,34 @@ CREATE TABLE `review_plans` (
   `done_via` enum('CHECK','QUIZ') DEFAULT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `todo_concept_id` bigint GENERATED ALWAYS AS (if((`status` = _utf8mb4'TODO'),`concept_id`,NULL)) VIRTUAL COMMENT 'TODO일 때만 concept_id (회원·카드당 TODO 하나, #329)',
+  `step` tinyint NOT NULL DEFAULT '0' COMMENT '간격 단계 0~4 (1·3·7·14·30일, WP-7 G2)',
+  `grade` enum('AGAIN','HARD','GOOD','EASY') DEFAULT NULL COMMENT '복습 평가 (DONE일 때만, WP-7 P4)',
+  `source_plan_id` bigint DEFAULT NULL COMMENT '이 TODO를 만든 평가의 계획 (WP-7 AC4 되돌리기)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_review_plans_user_concept_date` (`user_id`,`concept_id`,`plan_date`),
   UNIQUE KEY `uk_review_plans_one_todo` (`user_id`,`todo_concept_id`),
   KEY `idx_review_plans_user_date` (`user_id`,`plan_date`),
   KEY `idx_review_plans_concept` (`concept_id`),
+  KEY `fk_review_plans_source` (`source_plan_id`),
   CONSTRAINT `fk_review_plans_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_review_plans_source` FOREIGN KEY (`source_plan_id`) REFERENCES `review_plans` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_review_plans_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `self_explanations` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `concept_id` bigint NOT NULL,
+  `text` text NOT NULL,
+  `status` enum('PENDING','DONE','FAILED') NOT NULL DEFAULT 'PENDING',
+  `result` json DEFAULT NULL,
+  `requested_at` datetime NOT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_self_explanations_user_requested` (`user_id`,`requested_at`),
+  KEY `fk_self_explanations_concept` (`concept_id`),
+  CONSTRAINT `fk_self_explanations_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `signup_invites` (
@@ -625,6 +730,7 @@ CREATE TABLE `team_analyses` (
   `team_id` bigint NOT NULL,
   `analysis_id` bigint NOT NULL,
   `shared_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `content_open` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'WP-10 K5 팀원이 설명·개념·선별 파일을 읽을 수 있음. 기존 공유는 꺼짐',
   PRIMARY KEY (`team_id`,`analysis_id`),
   KEY `idx_team_analyses_analysis` (`analysis_id`),
   CONSTRAINT `fk_team_analyses_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
@@ -657,6 +763,29 @@ CREATE TABLE `team_members` (
   KEY `idx_team_members_user` (`user_id`),
   CONSTRAINT `fk_team_members_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_team_members_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `team_peer_questions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `team_id` bigint NOT NULL,
+  `from_user_id` bigint NOT NULL,
+  `to_user_id` bigint NOT NULL,
+  `project_id` bigint DEFAULT NULL COMMENT '팀 프로젝트 (선택)',
+  `path` varchar(300) DEFAULT NULL COMMENT '폴더 (선택)',
+  `question` varchar(500) NOT NULL,
+  `answer` varchar(2000) DEFAULT NULL,
+  `answered_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_tpq_team_to` (`team_id`,`to_user_id`,`created_at`),
+  KEY `idx_tpq_team_from` (`team_id`,`from_user_id`,`created_at`),
+  KEY `fk_tpq_from` (`from_user_id`),
+  KEY `fk_tpq_to` (`to_user_id`),
+  KEY `fk_tpq_project` (`project_id`),
+  CONSTRAINT `fk_tpq_from` FOREIGN KEY (`from_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tpq_project` FOREIGN KEY (`project_id`) REFERENCES `team_projects` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_tpq_team` FOREIGN KEY (`team_id`) REFERENCES `teams` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tpq_to` FOREIGN KEY (`to_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `team_project_ownerships` (
@@ -709,6 +838,24 @@ CREATE TABLE `teams` (
   CONSTRAINT `fk_teams_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `user_questions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `concept_id` bigint NOT NULL,
+  `type` enum('MCQ','OX') NOT NULL,
+  `question` varchar(300) NOT NULL,
+  `choices` json NOT NULL,
+  `answer_index` tinyint NOT NULL,
+  `explanation` varchar(500) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_questions_user_concept` (`user_id`,`concept_id`),
+  KEY `fk_user_questions_concept` (`concept_id`),
+  CONSTRAINT `fk_user_questions_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_user_questions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `users` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `email` varchar(255) NOT NULL,
@@ -724,6 +871,9 @@ CREATE TABLE `users` (
   `signup_invite_id` bigint DEFAULT NULL COMMENT '가입 때 쓴 초대 코드 (WP-3 AC1)',
   `terms_version` varchar(20) DEFAULT NULL COMMENT '동의한 고지 버전 (app.terms.version)',
   `terms_agreed_at` datetime DEFAULT NULL COMMENT '고지·만 14세 이상 동의 시각',
+  `desired_job` varchar(20) DEFAULT NULL COMMENT '희망 직무 JobRole 코드 (WP-8 H1, NCS 세분류)',
+  `daily_goal` tinyint NOT NULL DEFAULT '3' COMMENT '하루 목표 확인 행동 수 1~20 (WP-7 G8)',
+  `target_date` date DEFAULT NULL COMMENT '면접일(목표일), 다음 복습을 그 전날로 당김 (WP-7 P7)',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_users_email` (`email`),
   UNIQUE KEY `uk_users_nickname` (`nickname`),

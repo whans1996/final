@@ -3,6 +3,7 @@
 // 내 분석을 50개씩 불러오고 더 있으면 "더 보기"로 붙인다. 퀴즈가 없는 분석(hasQuiz false)은 이유와 함께 고를 수 없다.
 // 서버도 TEAM_009로 막는다 (고르기 목록 아래 message, 선택 유지).
 // 고르기 상자가 공유 확인 단계라 "공유" 버튼 위에 팀원에게 보이는 것(퀴즈 문항·코드 조각, 비공개여도)을 알린다 (WP-1 AC23, V5).
+// 분석을 고르면 "내용도 공개" 체크(기본 꺼짐, WP-10 AC20 K5)가 나온다. 켜면 팀원이 설명·개념·선별 파일도 읽는다.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalyses } from '@/api/analyses'
@@ -33,6 +34,7 @@ const page = ref(0)
 const loadingMore = ref(false)
 const loadError = ref('')
 const selected = ref('')
+const openContent = ref(false)
 const sharing = ref(false)
 const error = ref('')
 
@@ -55,6 +57,7 @@ async function toggle() {
   }
   open.value = true
   selected.value = ''
+  openContent.value = false
   error.value = ''
   await loadAnalyses()
 }
@@ -93,9 +96,12 @@ async function share() {
   sharing.value = true
   error.value = ''
   try {
-    await shareTeamAnalysis(props.teamId, Number(selected.value))
+    await shareTeamAnalysis(props.teamId, Number(selected.value), {
+      openContent: openContent.value,
+    })
     open.value = false
     selected.value = ''
+    openContent.value = false
     emit('shared')
   } catch (e) {
     error.value = errorMessage(e)
@@ -167,6 +173,15 @@ async function share() {
           >
             {{ sharing ? '공유 중…' : '공유' }}
           </BaseButton>
+        </div>
+        <div v-if="selected" class="flex flex-col gap-1">
+          <label class="flex items-center gap-2 text-sm">
+            <input v-model="openContent" type="checkbox" data-field="open-content" />
+            설명·개념·선별 파일도 팀원이 읽게 하기
+          </label>
+          <p class="m-0 text-xs text-text-muted" data-message="open-content">
+            켜면 비공개 분석이어도 팀원이 읽을 수 있어요
+          </p>
         </div>
         <div v-if="loadError" class="flex flex-wrap items-center gap-2">
           <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
