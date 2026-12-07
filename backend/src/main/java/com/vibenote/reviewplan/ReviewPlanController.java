@@ -9,6 +9,8 @@ import com.vibenote.reviewplan.dto.NcsPlanAddRequest;
 import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
 import com.vibenote.reviewplan.dto.ReviewGradeRequest;
 import com.vibenote.reviewplan.dto.ReviewGradeResponse;
+import com.vibenote.reviewplan.dto.ReviewPlanBulkRequest;
+import com.vibenote.reviewplan.dto.ReviewPlanBulkResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanCreateRequest;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
@@ -130,6 +132,27 @@ public class ReviewPlanController {
             @RequestBody(required = false) NcsPlanAddRequest request) {
         return reviewPlanService.addNcsUnit(
                 user.id(), code, request == null ? null : request.planDate());
+    }
+
+    @Operation(
+            summary = "복습 여러 장 담기",
+            description =
+                    "고른 카드들을 내일부터 빈 날의 TODO(MANUAL)로 담는다. 이미 TODO가 있으면 그 날짜, 공개 카드가 아니면"
+                            + " NOT_PUBLISHED (WP-7 AC29).")
+    @ApiResponse(responseCode = "200", description = "담기 결과")
+    @ApiResponse(
+            responseCode = "400",
+            description = "conceptIds 없음·빈 배열·50개 초과 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/bulk")
+    public ReviewPlanBulkResponse addReviewPlansBulk(
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody ReviewPlanBulkRequest request) {
+        return reviewPlanService.addBulk(user.id(), request.conceptIds());
     }
 
     @Operation(

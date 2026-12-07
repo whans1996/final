@@ -19,6 +19,7 @@ import com.vibenote.reviewplan.dto.GradePreviewResponse;
 import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
 import com.vibenote.reviewplan.dto.ReviewCardResponse;
 import com.vibenote.reviewplan.dto.ReviewGradeResponse;
+import com.vibenote.reviewplan.dto.ReviewPlanBulkResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
 import com.vibenote.reviewplan.dto.TodayReviewItem;
@@ -221,6 +222,49 @@ public class ReviewPlanService {
                     ErrorCode.COMMON_400, Map.of("planDate", "오늘부터 1년 안의 날짜를 골라 주세요."));
         }
         return date;
+    }
+
+    // ── 여러 장 담기 (WP-7 AC29) ──
+
+    /**
+     * 고른 카드들을 내일부터 빈 날의 TODO(reason MANUAL, step 0)로 넣는다. 그 카드의 TODO가 이미 있으면 그 날짜를 알리고, 공개 카드가 아니면
+     * 넣지 않는다. 넣는 규칙·잠금 순서는 퀴즈 오답 자동 추가와 같다 ({@link #addAutoPlans}, 개념 id 순).
+     *
+     * @param conceptIds 1~50개 (컨트롤러가 검증). 중복은 처음 것만
+     * @return 요청 순서(중복 뺌)의 카드별 결과
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReviewPlanBulkResponse addBulk(long userId, List<Long> conceptIds) {
+        List<Long> ids = conceptIds.stream().distinct().toList();
+        Set<Long> published =
+                conceptQueryService.findPublishedSummaries(ids).stream()
+                        .map(ConceptSummaryResponse::id)
+                        .collect(Collectors.toSet());
+        Map<Long, WrongResult> added =
+                addAutoPlans(
+                                userId,
+                                ids.stream().filter(published::contains).toList(),
+                                today().plusDays(1),
+                                ReviewPlanReason.MANUAL)
+                        .stream()
+                        .collect(Collectors.toMap(WrongResult::conceptId, Function.identity()));
+        return new ReviewPlanBulkResponse(
+                ids.stream()
+                        .map(
+                                id -> {
+                                    WrongResult r = added.get(id);
+                                    if (r == null) {
+                                        return new ReviewPlanBulkResponse.Result(
+                                                id, ReviewPlanBulkAction.NOT_PUBLISHED, null);
+                                    }
+                                    return new ReviewPlanBulkResponse.Result(
+                                            id,
+                                            r.added()
+                                                    ? ReviewPlanBulkAction.ADDED
+                                                    : ReviewPlanBulkAction.ALREADY_PLANNED,
+                                            r.planDate());
+                                })
+                        .toList());
     }
 
     // ── 능력단위로 담기 (K-2b AC5~AC8) ──
