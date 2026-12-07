@@ -6107,6 +6107,16 @@
             "example" : "todo-app",
             "type" : "string"
           },
+          "sourceRef" : {
+            "description" : "분석할 브랜치 (WP-4 AC23). 기본 브랜치·ZIP이면 null",
+            "example" : "dev",
+            "type" : [ "string", "null" ]
+          },
+          "sourceSubdir" : {
+            "description" : "분석할 하위 폴더 (WP-4 AC23). 전체·ZIP이면 null",
+            "example" : "backend",
+            "type" : [ "string", "null" ]
+          },
           "sourceType" : {
             "description" : "입력 종류",
             "enum" : [ "URL", "ZIP" ],
@@ -10336,6 +10346,12 @@
             "multipart/form-data" : {
               "schema" : {
                 "properties" : {
+                  "branch" : {
+                    "description" : "분석할 브랜치 (WP-4 AC22, 저장소 주소만). 영문·숫자·. _ / -, 100자 이하. 생략하면 기본 브랜치. 없는 브랜치면 분석이 FAILED ANALYSIS_022",
+                    "example" : "dev",
+                    "maxLength" : 100,
+                    "type" : "string"
+                  },
                   "consent" : {
                     "description" : "SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다",
                     "enum" : [ "true" ],
@@ -10360,6 +10376,12 @@
                     "description" : "공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이). file과 둘 중 하나만 보낸다",
                     "example" : "https://github.com/octo/todo-app",
                     "maxLength" : 500,
+                    "type" : "string"
+                  },
+                  "subdir" : {
+                    "description" : "이 폴더 아래만 분석 (WP-4 AC22). 저장소 안 상대 경로, 조각은 영문·숫자·. _ -, 200자 이하. 앞뒤 /는 뗀다. 생략하면 전체",
+                    "example" : "backend",
+                    "maxLength" : 200,
                     "type" : "string"
                   }
                 },

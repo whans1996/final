@@ -144,9 +144,25 @@ public class AnalysisController {
                                             + " ZIP만 보낼 수 있다",
                             schema = @Schema(type = "string", example = "12"))
                     @RequestPart(value = "projectId", required = false)
-                    String projectId) {
+                    String projectId,
+            @Parameter(
+                            description =
+                                    "분석할 브랜치 (WP-4 AC22, 저장소 주소만). 영문·숫자·. _ / -, 100자 이하. 생략하면 기본"
+                                            + " 브랜치. 없는 브랜치면 분석이 FAILED ANALYSIS_022",
+                            schema = @Schema(type = "string", maxLength = 100, example = "dev"))
+                    @RequestPart(value = "branch", required = false)
+                    String branch,
+            @Parameter(
+                            description =
+                                    "이 폴더 아래만 분석 (WP-4 AC22). 저장소 안 상대 경로, 조각은 영문·숫자·. _ -, 200자"
+                                            + " 이하. 앞뒤 /는 뗀다. 생략하면 전체",
+                            schema = @Schema(type = "string", maxLength = 200, example = "backend"))
+                    @RequestPart(value = "subdir", required = false)
+                    String subdir) {
         return analysisService.request(
-                user.id(), CreateAnalysisRequest.of(file, sourceUrl, level, consent, projectId));
+                user.id(),
+                CreateAnalysisRequest.of(
+                        file, sourceUrl, level, consent, projectId, branch, subdir));
     }
 
     @Operation(

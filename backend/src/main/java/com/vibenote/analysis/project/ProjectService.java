@@ -5,6 +5,7 @@ import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.fetch.RepositoryArchiveFetcher;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.fetch.RepositoryUrl;
+import com.vibenote.analysis.fetch.SourceScope;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
 import com.vibenote.analysis.project.dto.LatestCommitResponse;
 import com.vibenote.analysis.project.dto.ProjectAnalysisResponse;
@@ -36,6 +37,7 @@ public class ProjectService {
 
     public static final String ZIP_TO_URL_PROJECT = "저장소 주소 프로젝트에는 ZIP을 올릴 수 없습니다.";
     public static final String URL_MISMATCH = "이 프로젝트의 저장소 주소와 다릅니다.";
+    public static final String SCOPE_MISMATCH = "이 프로젝트의 브랜치·하위 폴더와 다릅니다.";
     public static final String URL_TO_ZIP_PROJECT = "ZIP 프로젝트는 ZIP 파일로만 새 버전을 만들 수 있습니다.";
 
     private final ProjectMapper projectMapper;
@@ -115,6 +117,8 @@ public class ProjectService {
                 project.getName(),
                 project.getSourceType(),
                 project.getSourceUrl(),
+                emptyToNull(project.getSourceRef()),
+                emptyToNull(project.getSourceSubdir()),
                 project.getCreatedAt().atZone(ClockConfig.ZONE).toOffsetDateTime(),
                 projectMapper.findLiveVersions(List.of(projectId)).stream()
                         .map(ProjectVersionResponse::from)
@@ -122,6 +126,10 @@ public class ProjectService {
                 projectMapper.findLiveAnalyses(projectId).stream()
                         .map(ProjectAnalysisResponse::from)
                         .toList());
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.isEmpty() ? null : value;
     }
 
     /** 이름 바꾸기 (AC8). 분석의 {@code title}은 그대로다. */
@@ -168,7 +176,8 @@ public class ProjectService {
     private RepositoryCommit lookUpLatest(Project project) {
         try {
             return archiveFetcher
-                    .latestCommit(RepositoryUrl.parse(project.getSourceUrl()))
+                    .latestCommit(
+                            RepositoryUrl.parse(project.getSourceUrl()), project.getSourceRef())
                     .orElse(null);
         } catch (AnalysisFailedException e) {
             return null;
@@ -188,6 +197,20 @@ public class ProjectService {
     @Transactional
     public long assignUrl(
             long userId, Long projectId, RepositoryUrl repository, LocalDateTime now) {
+        return assignUrl(userId, projectId, repository, SourceScope.EMPTY, now);
+    }
+
+    /**
+     * 브랜치·폴더 범위가 있는 저장소 분석이 붙을 프로젝트 (WP-4 AC23). 주소 + 브랜치 + 폴더 조합이 프로젝트를 구분한다. {@code projectId}가
+     * 있으면 그 프로젝트의 조합과 같아야 한다.
+     */
+    @Transactional
+    public long assignUrl(
+            long userId,
+            Long projectId,
+            RepositoryUrl repository,
+            SourceScope scope,
+            LocalDateTime now) {
         if (projectId != null) {
             Project project = lockOwned(projectId, userId);
             if (project.getSourceType() != SourceType.URL) {
@@ -199,14 +222,17 @@ public class ProjectService {
                     .equals(repository.normalized().toLowerCase(Locale.ROOT))) {
                 throw invalidProjectId(URL_MISMATCH);
             }
+            if (!project.scope().equals(scope)) {
+                throw invalidProjectId(SCOPE_MISMATCH);
+            }
             return project.getId();
         }
         return projectMapper
-                .findByUrl(userId, repository.normalized())
+                .findByUrl(userId, repository.normalized(), scope.ref(), scope.subdir())
                 .map(Project::getId)
                 .orElseGet(
                         () -> {
-                            Project project = Project.newUrl(userId, repository, now);
+                            Project project = Project.newUrl(userId, repository, scope, now);
                             projectMapper.insert(project);
                             return project.getId();
                         });

@@ -134,13 +134,19 @@ public class AnalysisService {
         Level level = request.level() != null ? request.level() : user.getLevel();
         Analysis analysis;
         if (request.repository() != null) {
-            analysis = Analysis.newUrl(userId, request.repository(), level, now);
+            analysis = Analysis.newUrl(userId, request.repository(), request.scope(), level, now);
             analysis.setProjectId(
                     projectService.assignUrl(
-                            userId, request.projectId(), request.repository(), now));
+                            userId,
+                            request.projectId(),
+                            request.repository(),
+                            request.scope(),
+                            now));
         } else {
             String name = projectName(request.file().getOriginalFilename());
             analysis = Analysis.newZip(userId, name, level, now);
+            // WP-4 AC22: ZIP도 하위 폴더만 분석할 수 있다 (프로젝트 구분에는 쓰지 않는다)
+            analysis.setSourceSubdir(request.scope().subdir());
             ProjectService.Assignment assignment =
                     projectService.assignZip(userId, request.projectId(), name, now);
             analysis.setProjectId(assignment.projectId());

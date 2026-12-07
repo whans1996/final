@@ -3,14 +3,14 @@
 <mapper namespace="com.vibenote.analysis.project.ProjectMapper">
 
     <sql id="columns">
-        id, user_id, source_type, source_url, name, latest_commit_sha, latest_commit_message,
+        id, user_id, source_type, source_url, source_ref, source_subdir, name, latest_commit_sha, latest_commit_message,
         latest_committed_at, latest_checked_at, created_at
     </sql>
 
     <!-- created_at·updated_at은 DB 세션 시간대의 기본값 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO projects (user_id, source_type, source_url, name, created_at, updated_at)
-        VALUES (#{userId}, #{sourceType}, #{sourceUrl}, #{name}, #{createdAt}, #{createdAt})
+        INSERT INTO projects (user_id, source_type, source_url, source_ref, source_subdir, name, created_at, updated_at)
+        VALUES (#{userId}, #{sourceType}, #{sourceUrl}, #{sourceRef}, #{sourceSubdir}, #{name}, #{createdAt}, #{createdAt})
     </insert>
 
     <select id="lockOwned" resultType="com.vibenote.analysis.project.Project">
@@ -27,6 +27,7 @@
     <select id="findByUrl" resultType="com.vibenote.analysis.project.Project">
         SELECT <include refid="columns"/> FROM projects
         WHERE user_id = #{userId} AND source_url = #{sourceUrl}
+          AND source_ref = #{sourceRef} AND source_subdir = #{sourceSubdir}
     </select>
 
     <!-- 버전 조회·번호 계산은 프로젝트 행 잠금 뒤에 부르고, 잠금 읽기(FOR UPDATE)로 최신 커밋을 본다. REPEATABLE READ에서 일반 SELECT는

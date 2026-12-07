@@ -547,4 +547,46 @@ class ZipArchiveReaderTest {
 
         assertThat(result.unsupported()).isEqualTo(UnsupportedFiles.NONE);
     }
+
+    @Test
+    void AC22_하위_폴더를_주면_그_아래만_폴더_기준_상대_경로로_담는다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                "repo/backend/src/A.java", "class A {}",
+                                "repo/backend/pom.xml", "<project/>",
+                                "repo/frontend/src/main.js", "1",
+                                "repo/backend-old/B.java", "class B {}",
+                                "repo/backend/tool.py", "x",
+                                "repo/frontend/tool.py", "x"));
+
+        IndexResult result = reader.read(zip, "backend");
+
+        assertThat(paths(result)).containsExactlyInAnyOrder("src/A.java", "pom.xml");
+        // 지원 밖 파일도 그 폴더 안만 센다
+        assertThat(result.unsupported().count()).isEqualTo(1);
+    }
+
+    @Test
+    void AC22_여러_조각_폴더와_빈_값을_다룬다() throws IOException {
+        Path zip =
+                zip(
+                        entries(
+                                "repo/apps/api/A.java", "class A {}",
+                                "repo/apps/web/main.js", "1"));
+
+        assertThat(paths(reader.read(zip, "apps/api"))).containsExactly("A.java");
+        assertThat(paths(reader.read(zip, "")))
+                .containsExactlyInAnyOrder("apps/api/A.java", "apps/web/main.js");
+    }
+
+    @Test
+    void AC22_폴더에_코드_파일이_없으면_코드_파일이_없을_때와_같다() throws IOException {
+        Path zip = zip(entries("repo/src/A.java", "class A {}"));
+
+        assertThatThrownBy(() -> reader.read(zip, "docs"))
+                .isInstanceOfSatisfying(
+                        AnalysisFailedException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.ANALYSIS_415));
+    }
 }

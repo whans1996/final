@@ -153,8 +153,10 @@ public class AnalysisPipeline {
         Analysis analysis = analysisService.findForPipeline(context.analysisId);
         if (analysis.getSourceType() == SourceType.URL) {
             RepositoryUrl repository = RepositoryUrl.parse(analysis.getSourceUrl());
-            RepositoryCommit commit = archiveFetcher.latestCommit(repository).orElse(null);
-            archiveFetcher.download(repository, commit == null ? null : commit.sha(), archive);
+            // WP-4 AC22: 고른 브랜치(없으면 기본 브랜치)의 최신 커밋을 받는다
+            String ref = analysis.getSourceRef();
+            RepositoryCommit commit = archiveFetcher.latestCommit(repository, ref).orElse(null);
+            archiveFetcher.download(repository, commit == null ? null : commit.sha(), ref, archive);
             analysisService.attachVersion(context.analysisId, commit);
         } else if (!Files.isRegularFile(archive)) {
             throw new IllegalStateException("분석 임시 파일 없음: " + archive);

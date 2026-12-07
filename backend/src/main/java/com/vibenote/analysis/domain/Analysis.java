@@ -3,6 +3,7 @@ package com.vibenote.analysis.domain;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.SourceType;
 import com.vibenote.analysis.fetch.RepositoryUrl;
+import com.vibenote.analysis.fetch.SourceScope;
 import com.vibenote.common.Level;
 import com.vibenote.quiz.QuizStatus;
 import java.time.LocalDateTime;
@@ -66,9 +67,21 @@ public class Analysis {
     /** 막 접수된 저장소 URL 분석 (F-05b AC1). 주소는 정규화한 값, 이름은 마지막 조각이다. */
     public static Analysis newUrl(
             long userId, RepositoryUrl repository, Level level, LocalDateTime createdAt) {
-        Analysis analysis = newZip(userId, repository.name(), level, createdAt);
+        return newUrl(userId, repository, SourceScope.EMPTY, level, createdAt);
+    }
+
+    /** 브랜치·폴더 범위가 있는 저장소 분석 (WP-4 AC22·AC23). 이름은 {@code repo (dev) / backend}처럼 조합을 보인다. */
+    public static Analysis newUrl(
+            long userId,
+            RepositoryUrl repository,
+            SourceScope scope,
+            Level level,
+            LocalDateTime createdAt) {
+        Analysis analysis = newZip(userId, scope.label(repository.name()), level, createdAt);
         analysis.sourceType = SourceType.URL;
         analysis.sourceUrl = repository.normalized();
+        analysis.sourceRef = scope.ref();
+        analysis.sourceSubdir = scope.subdir();
         return analysis;
     }
 
