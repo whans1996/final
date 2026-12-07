@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #428) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | V-3 (로드맵 트랙 1, 12/08~12/14) |
 | 우선순위 | T1 (기획서 6절 백로그, 11-26 2차 점검으로 JaCoCo + E2E로 줄임) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프·하네스) |
@@ -118,6 +118,6 @@
 - [x] `scripts/demo.mjs`·`scripts/lib/demo/scenes.mjs`·시연용 자소서 (AC4~AC13, AC15). 로컬(BE `local,demo` + DB `vibenote_e2e`, FE dev) 6장면 통과, `--scene 4` 준비 단계 통과
 - [x] CI `E2E 스모크` job (AC14)
 - [x] 문서: CLAUDE.md 명령어 표, `backend/CLAUDE.md`(커버리지·인젝션 회귀), `docs/conventions.md`(E2E 선택자 규칙), `docs/환경설정.md`(로컬 E2E), 산출물 09 데이터셋
-- [ ] reviewer 지적 사항 반영
-- [ ] PR CI 초록 (E2E 스모크 job 포함 확인)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] reviewer 지적 사항 반영 (반드시 1 + 권장 10, bb92306e). Codex COMPLETE b89565c (지적 없음)
+- [x] PR CI 초록 (E2E 스모크 job 첫 실행 3분 2초 통과, Backend 7분 37초)
+- [x] 상태 DONE (PR #428, 머지는 사람)
