@@ -35,10 +35,17 @@ describe('ReviewPlanAddButton (F-15 AC11)', () => {
     vi.clearAllMocks()
   })
 
-  it('AC11 비로그인이면 버튼을 보이지 않는다', async () => {
+  it('WP-7b AC30 비로그인이면 "복습에 추가"가 로그인 화면(돌아올 주소 = 이 카드)으로 가고 안내 문구가 있다', async () => {
     const wrapper = await mountButton({ loggedIn: false })
 
+    const login = wrapper.find('[data-action="login-to-review"]')
+    expect(login.text()).toBe('복습에 추가')
+    expect(login.attributes('href')).toBe('/login?redirect=/concepts/12')
+    expect(wrapper.find('[data-message="login-to-review"]').text()).toBe(
+      '로그인하면 복습 날짜를 잡아 드려요.',
+    )
     expect(button(wrapper).exists()).toBe(false)
+    expect(reviewPlansApi.fetchTodayReview).not.toHaveBeenCalled()
   })
 
   it('AC11 누르면 planDate 없이 추가하고, 요청 중 버튼을 끄며, 성공 문구와 링크를 보여 준다', async () => {

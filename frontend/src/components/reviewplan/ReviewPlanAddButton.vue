@@ -1,10 +1,11 @@
 <script setup>
-// SC-10 카드 상세의 "복습에 추가" (F-15 AC11). 내일 날짜로 직접 추가(MANUAL)하고 결과를 버튼 옆에 보여 준다. 비로그인은 숨긴다.
+// SC-10 카드 상세의 "복습에 추가" (F-15 AC11). 내일 날짜로 직접 추가(MANUAL)하고 결과를 버튼 옆에 보여 준다.
+// 비로그인이면 같은 버튼이 로그인 화면(돌아올 주소 = 이 카드)으로 가고 "로그인하면 복습 날짜를 잡아 드려요"를 보인다 (WP-7 AC30, U18).
 // 그 카드에 오늘·밀린 TODO가 있으면 그 자리에 "오늘 복습할 카드예요" + 4버튼 평가와 "오늘 복습 이어서"를 보인다 (WP-7 AC11, U2).
 // 평가하면 "12월 21일에 다시 볼게요"로 바뀐다. 오늘 복습 목록을 못 읽으면 지금처럼 "복습에 추가"만 보인다.
 // 오늘 복습이 아닌 TODO가 있으면(카드 상세 myLearning) "12월 10일 복습 예정 · 날짜 바꾸기"를 보이고 그 자리에서 날짜를 바꾼다 (WP-7 AC7).
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { addReviewPlan, changePlanDate, fetchTodayReview, gradeReviewPlan } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -21,6 +22,7 @@ const props = defineProps({
 })
 
 const auth = useAuthStore()
+const route = useRoute()
 const adding = ref(false)
 const addedDate = ref('')
 const error = ref('')
@@ -125,7 +127,19 @@ async function grade(value) {
 </script>
 
 <template>
-  <div v-if="auth.isLoggedIn" class="mt-3 flex flex-col gap-2">
+  <div v-if="!auth.isLoggedIn" class="mt-3 flex flex-col items-start gap-2">
+    <BaseButton
+      variant="secondary"
+      :to="{ path: '/login', query: { redirect: route.fullPath } }"
+      data-action="login-to-review"
+    >
+      복습에 추가
+    </BaseButton>
+    <p class="m-0 text-sm text-text-muted" data-message="login-to-review">
+      로그인하면 복습 날짜를 잡아 드려요.
+    </p>
+  </div>
+  <div v-else class="mt-3 flex flex-col gap-2">
     <div role="status">
       <p v-if="nextDate" class="m-0 text-sm" data-message="review-graded">
         {{ planDateLabel(nextDate) }}에 다시 볼게요.

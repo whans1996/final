@@ -1,10 +1,13 @@
 <script setup>
 // SC-07 "개념" 탭 (F-08 AC8·AC9). 분석 코드에 쓰인 공개 카드를 1회 불러와 카드와 위치·맥락을 보여 준다.
 // 카드를 누르면 상세(/concepts/{id}, F-10)로, 위치를 누르면 파일 탭으로 간다.
+// 회원은 카드를 골라 한 번에 복습에 담는다 (WP-7 AC29, U11).
 // 주인은 연결을 숨기고(숨긴 연결 n개에서 되살림) 공개 카드를 검색해 직접 연결한다 (WP-7 AC28, I4). 직접 연결은 "직접 연결" 표시.
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { fetchAnalysisConcepts, hideConceptLink, linkConcept } from '@/api/analyses'
 import { fetchConcepts } from '@/api/concepts'
+import { bulkAddReviewPlans } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -20,6 +23,8 @@ const props = defineProps({
   jobConceptIds: { type: Array, default: () => [] },
   /** 분석 주인이면 숨기기·되살리기·직접 연결 (WP-7 AC28) */
   owner: { type: Boolean, default: false },
+  /** 로그인 회원이면 카드를 골라 복습에 담는다 (WP-7 AC29) */
+  canAddReview: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select-file'])
@@ -41,6 +46,43 @@ async function load() {
 }
 
 onMounted(load)
+
+/** 고른 카드 id (WP-7 AC29) */
+const selected = ref([])
+const bulkSaving = ref(false)
+const bulkMessage = ref('')
+const bulkError = ref('')
+const selectedInList = computed(() =>
+  (result.value?.items ?? [])
+    .map((item) => item.concept.id)
+    .filter((id) => selected.value.includes(id)),
+)
+
+/** "2개 담았어요 · 1개는 이미 복습에 있어요" (0인 부분은 뺀다) */
+function bulkText(results) {
+  const count = (action) => results.filter((r) => r.action === action).length
+  const parts = []
+  if (count('ADDED')) parts.push(`${count('ADDED')}개 담았어요`)
+  if (count('ALREADY_PLANNED')) parts.push(`${count('ALREADY_PLANNED')}개는 이미 복습에 있어요`)
+  if (count('NOT_PUBLISHED'))
+    parts.push(`${count('NOT_PUBLISHED')}개는 공개 카드가 아니라 담지 못했어요`)
+  return parts.join(' · ')
+}
+
+async function addSelected() {
+  bulkSaving.value = true
+  bulkMessage.value = ''
+  bulkError.value = ''
+  try {
+    const { results } = await bulkAddReviewPlans(selectedInList.value)
+    bulkMessage.value = bulkText(results)
+    selected.value = []
+  } catch (error) {
+    bulkError.value = errorMessage(error)
+  } finally {
+    bulkSaving.value = false
+  }
+}
 
 /** 숨기기·되살리기·연결 요청 중인 카드 id (WP-7 AC28) */
 const busyId = ref(null)
@@ -130,6 +172,18 @@ async function link(concept) {
           class="flex min-w-0 flex-col gap-2"
           data-concept-item
         >
+          <label
+            v-if="canAddReview"
+            class="flex cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
+          >
+            <input
+              v-model="selected"
+              type="checkbox"
+              :value="item.concept.id"
+              :aria-label="`${item.concept.name} 고르기`"
+            />
+            복습에 담을 카드
+          </label>
           <ConceptCard :concept="item.concept" />
           <div
             v-if="item.source === 'MANUAL' || owner"
@@ -166,7 +220,30 @@ async function link(concept) {
         </li>
       </ul>
 
+      <div v-if="canAddReview" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <BaseButton
+          v-if="selectedInList.length"
+          :loading="bulkSaving"
+          data-action="bulk-review"
+          @click="addSelected"
+        >
+          선택한 {{ selectedInList.length }}개 복습에 담기
+        </BaseButton>
+        <p
+          v-if="bulkError"
+          class="m-0 text-sm text-danger"
+          role="alert"
+          data-message="bulk-review-error"
+        >
+          {{ bulkError }}
+        </p>
+      </div>
+
       <div role="status">
+        <p v-if="bulkMessage" class="m-0 flex flex-wrap gap-x-2 text-sm">
+          <span data-message="bulk-review">{{ bulkMessage }}</span>
+          <RouterLink to="/review-plans">복습 계획 보기</RouterLink>
+        </p>
         <p v-if="linkedName" class="m-0 text-sm" data-message="concept-linked">
           {{ linkedName }} 카드를 연결했어요.
         </p>

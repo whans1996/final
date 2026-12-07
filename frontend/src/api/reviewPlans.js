@@ -68,6 +68,15 @@ export function addNcsUnitPlans(code, { planDate } = {}) {
 
 // ── WP-7 간격 복습 (docs/specs/WP-7-learning-loop.md 3절) ──
 
+/**
+ * 고른 카드들을 한 번에 복습에 담는다 (WP-7 AC29). 1~50개, 넘거나 비면 400.
+ * @param {number[]} conceptIds
+ * @returns {Promise<{ results: { conceptId: number, action: 'ADDED'|'ALREADY_PLANNED'|'NOT_PUBLISHED', planDate: string|null }[] }>}
+ */
+export function bulkAddReviewPlans(conceptIds) {
+  return http.post('/review-plans/bulk', { conceptIds }).then((res) => res.data)
+}
+
 /** @typedef {'AGAIN' | 'HARD' | 'GOOD' | 'EASY'} ReviewGrade */
 
 /**

@@ -3,10 +3,12 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
 import * as analysesApi from '@/api/analyses'
 import * as conceptsApi from '@/api/concepts'
+import * as reviewPlansApi from '@/api/reviewPlans'
 import { apiError } from '@/views/__tests__/viewTestUtils'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/concepts')
+vi.mock('@/api/reviewPlans')
 
 function item(partial) {
   return {
@@ -290,5 +292,85 @@ describe('AnalysisConceptsTab 연결 숨기기·직접 연결 (WP-7b AC28)', () 
     await wrapper.findAll('[data-action="link-concept"]')[1].trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-message="link-error"]').text()).toBe('이미 연결된 카드입니다.')
+  })
+})
+
+describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
+  async function mountPlanTab(canAddReview = true) {
+    const wrapper = mount(AnalysisConceptsTab, {
+      props: { analysisId: 42, canAddReview },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  const three = {
+    items: [
+      item(),
+      item({ concept: { ...item().concept, id: 40, name: 'JWT' } }),
+      item({ concept: { ...item().concept, id: 41, name: 'CORS' } }),
+    ],
+    pendingCount: 0,
+    hiddenConcepts: [],
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('WP-7b AC29 비로그인이면 고르기 상자가 없다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue(three)
+    const wrapper = await mountPlanTab(false)
+
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="bulk-review"]').exists()).toBe(false)
+  })
+
+  it('WP-7b AC29 고른 카드를 한 번에 담고 결과를 한 줄로 알린다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue(three)
+    reviewPlansApi.bulkAddReviewPlans.mockResolvedValue({
+      results: [
+        { conceptId: 12, action: 'ADDED', planDate: '2026-12-08' },
+        { conceptId: 40, action: 'ALREADY_PLANNED', planDate: '2026-12-10' },
+        { conceptId: 41, action: 'ADDED', planDate: '2026-12-08' },
+      ],
+    })
+    const wrapper = await mountPlanTab()
+
+    expect(wrapper.find('[data-action="bulk-review"]').exists()).toBe(false)
+    const boxes = wrapper.findAll('input[type="checkbox"]')
+    expect(boxes).toHaveLength(3)
+    expect(boxes[1].attributes('aria-label')).toBe('JWT 고르기')
+    for (const box of boxes) await box.setValue(true)
+
+    const button = wrapper.find('[data-action="bulk-review"]')
+    expect(button.text()).toBe('선택한 3개 복습에 담기')
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(reviewPlansApi.bulkAddReviewPlans).toHaveBeenCalledWith([12, 40, 41])
+    expect(wrapper.find('[data-message="bulk-review"]').text()).toBe(
+      '2개 담았어요 · 1개는 이미 복습에 있어요',
+    )
+    expect(wrapper.find('[data-action="bulk-review"]').exists()).toBe(false)
+    expect(wrapper.findAll('input[type="checkbox"]:checked')).toHaveLength(0)
+  })
+
+  it('WP-7b AC29 실패하면 서버 message를 보이고 고른 것을 남긴다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue(three)
+    reviewPlansApi.bulkAddReviewPlans.mockRejectedValue(
+      apiError(400, { code: 'COMMON_400', message: '입력값이 올바르지 않습니다.' }),
+    )
+    const wrapper = await mountPlanTab()
+
+    await wrapper.findAll('input[type="checkbox"]')[0].setValue(true)
+    await wrapper.find('[data-action="bulk-review"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="bulk-review-error"]').text()).toBe(
+      '입력값이 올바르지 않습니다.',
+    )
+    expect(wrapper.find('[data-action="bulk-review"]').text()).toBe('선택한 1개 복습에 담기')
   })
 })

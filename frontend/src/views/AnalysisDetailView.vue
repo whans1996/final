@@ -662,6 +662,7 @@ watch(
               :analysis-id="analysis.id"
               :job-concept-ids="jobConceptIds"
               :owner="mine"
+              :can-add-review="auth.isLoggedIn"
               @select-file="selectFile"
             />
             <AnalysisChangesTab
