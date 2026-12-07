@@ -27,7 +27,8 @@ public final class TestProjects {
                 sourceUrl,
                 sourceUrl);
         return jdbc.queryForObject(
-                "SELECT id FROM projects WHERE user_id = ? AND source_url = ?",
+                "SELECT id FROM projects WHERE user_id = ? AND source_url = ?"
+                        + " AND source_ref = '' AND source_subdir = ''",
                 Long.class,
                 userId,
                 sourceUrl);

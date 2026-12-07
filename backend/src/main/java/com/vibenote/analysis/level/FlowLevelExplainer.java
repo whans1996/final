@@ -84,19 +84,24 @@ public class FlowLevelExplainer {
                         LlmStage.FLOW_LEVEL,
                         level,
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
                                 "projectName",
-                                        ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
-                                "endpoint", ExplainPrompts.escapeDelimiters(flow.getEndpoint()),
+                                ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
+                                "endpoint",
+                                ExplainPrompts.escapeDelimiters(flow.getEndpoint()),
                                 "overviewSummary",
-                                        ExplainPrompts.escapeDelimiters(
-                                                Objects.requireNonNullElse(overviewSummary, "")),
-                                "projectMetaphor", ExplainPrompts.metaphor(metaphor),
-                                "steps", steps(steps),
+                                ExplainPrompts.escapeDelimiters(
+                                        Objects.requireNonNullElse(overviewSummary, "")),
+                                "projectMetaphor",
+                                ExplainPrompts.metaphor(metaphor),
+                                "steps",
+                                steps(steps),
                                 "files",
-                                        FlowContextBuilder.render(
-                                                inputFiles(files, api, steps),
-                                                explainProperties.maxFileChars(),
-                                                properties.maxChars())));
+                                FlowContextBuilder.render(
+                                        inputFiles(files, api, steps),
+                                        explainProperties.maxFileChars(),
+                                        properties.maxChars())));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.FLOW_LEVEL, level, prompt, analysis.getUserId(), analysis.getId());

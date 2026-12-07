@@ -3,14 +3,14 @@
 <mapper namespace="com.vibenote.analysis.project.ProjectMapper">
 
     <sql id="columns">
-        id, user_id, source_type, source_url, name, latest_commit_sha, latest_commit_message,
+        id, user_id, source_type, source_url, source_ref, source_subdir, name, latest_commit_sha, latest_commit_message,
         latest_committed_at, latest_checked_at, created_at
     </sql>
 
     <!-- created_at·updated_at은 DB 세션 시간대의 기본값 대신 서비스 Clock 값(Asia/Seoul)으로 쓴다 -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO projects (user_id, source_type, source_url, name, created_at, updated_at)
-        VALUES (#{userId}, #{sourceType}, #{sourceUrl}, #{name}, #{createdAt}, #{createdAt})
+        INSERT INTO projects (user_id, source_type, source_url, source_ref, source_subdir, name, created_at, updated_at)
+        VALUES (#{userId}, #{sourceType}, #{sourceUrl}, #{sourceRef}, #{sourceSubdir}, #{name}, #{createdAt}, #{createdAt})
     </insert>
 
     <select id="lockOwned" resultType="com.vibenote.analysis.project.Project">
@@ -23,10 +23,12 @@
         SELECT id FROM projects WHERE id = #{id} FOR UPDATE
     </select>
 
-    <!-- uk_projects_user_url. 열 정렬(utf8mb4_0900_ai_ci)이 대소문자를 구분하지 않아 경로 대소문자만 다른 주소는 같은 프로젝트다 -->
+    <!-- uk_projects_user_scope (V50·V52, WP-4 AC23). 주소 열 정렬(utf8mb4_0900_ai_ci)은 대소문자를 구분하지 않아 경로 대소문자만 다른 주소는
+         같은 프로젝트다. 브랜치·폴더(ascii_bin)는 git처럼 대소문자를 구분한다 -->
     <select id="findByUrl" resultType="com.vibenote.analysis.project.Project">
         SELECT <include refid="columns"/> FROM projects
         WHERE user_id = #{userId} AND source_url = #{sourceUrl}
+          AND source_ref = #{sourceRef} AND source_subdir = #{sourceSubdir}
     </select>
 
     <!-- 버전 조회·번호 계산은 프로젝트 행 잠금 뒤에 부르고, 잠금 읽기(FOR UPDATE)로 최신 커밋을 본다. REPEATABLE READ에서 일반 SELECT는

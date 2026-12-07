@@ -147,6 +147,7 @@ class FlowContextBuilderTest {
                             level,
                             Map.of(
                                     "projectName", "todo",
+                                    "stack", "웹 프로젝트",
                                     "endpoint", "POST /api/todos",
                                     "overviewSummary", "요약",
                                     "projectMetaphor", "(없음)",

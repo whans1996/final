@@ -210,6 +210,10 @@ async function onOwnershipSaved() {
                     : '켜면 이 저장소의 내 최신 분석으로 팀 이해도에 참여해요.'
                 }}
               </p>
+              <!-- WP-4 AC26: ZIP·다른 브랜치·폴더 분석은 팀 프로젝트에 연결되지 않는다 -->
+              <p class="m-0 text-sm text-text-muted" data-role="url-only">
+                저장소 주소로 분석한 것만 연결돼요
+              </p>
               <p
                 v-if="participationError"
                 class="m-0 text-sm text-danger"

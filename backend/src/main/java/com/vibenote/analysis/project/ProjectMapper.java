@@ -19,7 +19,12 @@ public interface ProjectMapper {
     /** 프로젝트를 잠근다 (FETCHING 버전 정하기, 회원 확인 없음). */
     Optional<Long> lock(@Param("id") long id);
 
-    Optional<Project> findByUrl(@Param("userId") long userId, @Param("sourceUrl") String sourceUrl);
+    /** 주소·브랜치·폴더 조합이 같은 내 프로젝트 (WP-4 AC23). */
+    Optional<Project> findByUrl(
+            @Param("userId") long userId,
+            @Param("sourceUrl") String sourceUrl,
+            @Param("sourceRef") String sourceRef,
+            @Param("sourceSubdir") String sourceSubdir);
 
     /** 그 프로젝트의 다음 버전 번호 (최대 + 1, 처음이면 1). 호출자가 프로젝트 행을 잠근 뒤 부른다. */
     int nextVersionNumber(@Param("projectId") long projectId);

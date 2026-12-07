@@ -221,3 +221,48 @@ describe('AnalysisOverviewTab 프로젝트 비유 (WP-6 F2 AC17)', () => {
     expect(wrapper.find('[data-section="metaphor"]').text()).toContain('식당')
   })
 })
+
+describe('AnalysisOverviewTab 감지한 스택·지원 밖 파일 (WP-4 AC19·AC25)', () => {
+  it('AC25 감지한 스택 칩을 보여 준다', async () => {
+    const { wrapper } = await mountTab({
+      overview,
+      stackSummary: 'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
+    })
+
+    const section = wrapper.find('[data-section="detected-stack"]')
+    expect(section.find('h2').text()).toBe('감지한 스택')
+    expect(section.find('[data-chip="stack"]').text()).toBe(
+      'Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트',
+    )
+  })
+
+  it('AC25 스택이 없는 이전 분석이면 칩이 없다', async () => {
+    const { wrapper } = await mountTab({ overview, stackSummary: null })
+
+    expect(wrapper.find('[data-section="detected-stack"]').exists()).toBe(false)
+  })
+
+  it('AC19 지원하지 않는 파일이 있으면 개수와 확장자별 개수를 알린다', async () => {
+    const { wrapper } = await mountTab({
+      overview,
+      unsupportedFiles: {
+        count: 15,
+        extensions: [
+          { ext: 'py', count: 12 },
+          { ext: 'go', count: 3 },
+        ],
+      },
+    })
+
+    expect(wrapper.find('[data-notice="unsupported"]').text()).toBe(
+      '지원하지 않는 파일 15개는 읽지 않았어요 (.py 12, .go 3)',
+    )
+  })
+
+  it('AC19 0개거나 값이 없으면 안내가 없다', async () => {
+    const zero = await mountTab({ overview, unsupportedFiles: { count: 0, extensions: [] } })
+    expect(zero.wrapper.find('[data-notice="unsupported"]').exists()).toBe(false)
+    const none = await mountTab({ overview })
+    expect(none.wrapper.find('[data-notice="unsupported"]').exists()).toBe(false)
+  })
+})

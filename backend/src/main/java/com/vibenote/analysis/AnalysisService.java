@@ -4,6 +4,7 @@ import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.dto.AnalysisDetailResponse;
+import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
@@ -15,11 +16,13 @@ import com.vibenote.analysis.dto.VisibilityPreviewFileResponse;
 import com.vibenote.analysis.dto.VisibilityPreviewResponse;
 import com.vibenote.analysis.dto.VisibilityResponse;
 import com.vibenote.analysis.explain.AnalysisOverview;
+import com.vibenote.analysis.explain.ExplainProperties;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.level.LevelMapper;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
+import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.analysis.project.ProjectService;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
@@ -86,6 +89,7 @@ public class AnalysisService {
     private final VersionCompareService versionCompareService;
     private final AiUsageService aiUsageService;
     private final LevelMapper levelMapper;
+    private final ExplainProperties explainProperties;
     private final Clock clock;
 
     public AnalysisService(
@@ -99,6 +103,7 @@ public class AnalysisService {
             VersionCompareService versionCompareService,
             AiUsageService aiUsageService,
             LevelMapper levelMapper,
+            ExplainProperties explainProperties,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -110,6 +115,7 @@ public class AnalysisService {
         this.versionCompareService = versionCompareService;
         this.aiUsageService = aiUsageService;
         this.levelMapper = levelMapper;
+        this.explainProperties = explainProperties;
         this.clock = clock;
     }
 
@@ -128,13 +134,19 @@ public class AnalysisService {
         Level level = request.level() != null ? request.level() : user.getLevel();
         Analysis analysis;
         if (request.repository() != null) {
-            analysis = Analysis.newUrl(userId, request.repository(), level, now);
+            analysis = Analysis.newUrl(userId, request.repository(), request.scope(), level, now);
             analysis.setProjectId(
                     projectService.assignUrl(
-                            userId, request.projectId(), request.repository(), now));
+                            userId,
+                            request.projectId(),
+                            request.repository(),
+                            request.scope(),
+                            now));
         } else {
             String name = projectName(request.file().getOriginalFilename());
             analysis = Analysis.newZip(userId, name, level, now);
+            // WP-4 AC22: ZIP도 하위 폴더만 분석할 수 있다 (프로젝트 구분에는 쓰지 않는다)
+            analysis.setSourceSubdir(request.scope().subdir());
             ProjectService.Assignment assignment =
                     projectService.assignZip(userId, request.projectId(), name, now);
             analysis.setProjectId(assignment.projectId());
@@ -184,15 +196,55 @@ public class AnalysisService {
         return PageResponse.of(items, query, analysisMapper.countByUser(userId));
     }
 
+    /** 예상 시간 표본 수 (WP-4 AC21). */
+    static final int ESTIMATE_SAMPLE = 20;
+
+    /** 예상 시간을 내는 최소 표본 수 (WP-4 AC21). */
+    static final int ESTIMATE_MIN_SAMPLE = 3;
+
+    /** 최근 DONE 분석 20개의 소요 시간 중앙값 (WP-4 AC21). 요청 화면이 "보통 약 n분 걸려요"로 보인다. */
+    @Transactional(readOnly = true)
+    public AnalysisEstimateResponse estimate() {
+        List<Long> durations = analysisMapper.findRecentDurations(ESTIMATE_SAMPLE);
+        return new AnalysisEstimateResponse(typicalSeconds(durations), durations.size());
+    }
+
+    /** 중앙값(짝수면 가운데 둘의 평균을 반올림). 표본이 {@value #ESTIMATE_MIN_SAMPLE}개 미만이면 null. */
+    static Integer typicalSeconds(List<Long> durations) {
+        if (durations.size() < ESTIMATE_MIN_SAMPLE) {
+            return null;
+        }
+        List<Long> sorted = durations.stream().sorted().toList();
+        int mid = sorted.size() / 2;
+        if (sorted.size() % 2 == 1) {
+            return Math.toIntExact(sorted.get(mid));
+        }
+        return Math.toIntExact(Math.round((sorted.get(mid - 1) + sorted.get(mid)) / 2.0));
+    }
+
+    /** 진행 중(QUEUED·끝난 분석 제외) 분석의 남은 시간 = round(중앙값 × (100 − 진행률) / 100). 중앙값이 없으면 null. */
+    private Integer estimatedSecondsLeft(Analysis analysis) {
+        AnalysisStatus status = analysis.getStatus();
+        if (status == AnalysisStatus.QUEUED
+                || status == AnalysisStatus.DONE
+                || status == AnalysisStatus.FAILED) {
+            return null;
+        }
+        Integer typical = typicalSeconds(analysisMapper.findRecentDurations(ESTIMATE_SAMPLE));
+        return typical == null
+                ? null
+                : Math.toIntExact(Math.round(typical * (100 - analysis.getProgress()) / 100.0));
+    }
+
     /** 볼 수 있는 분석의 상태 (F-19)와 단계 표시용 개수 (F-28a AC7). 볼 수 없으면 ANALYSIS_404. */
     public AnalysisStatusResponse getStatus(long userId, long analysisId) {
-        return statusOf(checkViewable(userId, analysisId));
+        return statusOf(checkViewable(userId, analysisId), userId);
     }
 
     /**
      * 상태 응답. 대기 중이면 순번(WP-4 AC6), 진행 중이면 설명이 저장된 파일 경로(AC7)를 붙인다. 끝난 분석은 진행 기록을 읽지 않는다 (2초 폴링 비용).
      */
-    private AnalysisStatusResponse statusOf(Analysis analysis) {
+    private AnalysisStatusResponse statusOf(Analysis analysis, long viewerId) {
         long id = analysis.getId();
         AnalysisStatus status = analysis.getStatus();
         Integer queuePosition =
@@ -203,7 +255,15 @@ public class AnalysisService {
                         ? analysisMapper.findRecentExplainedPaths(id)
                         : List.of();
         return AnalysisStatusResponse.from(
-                analysis, analysisMapper.findStatusCounts(id), queuePosition, recentFiles);
+                analysis,
+                analysisMapper.findStatusCounts(id),
+                queuePosition,
+                recentFiles,
+                estimatedSecondsLeft(analysis),
+                // 버전은 FETCHING에서 정해지므로 그 전에는 찾지 않는다 (2초 폴링 비용). 이전 분석은 주인의 것이라 주인에게만 준다
+                analysis.getProjectVersionId() == null || analysis.getUserId() != viewerId
+                        ? null
+                        : analysisMapper.findSameCommitAnalysisId(id));
     }
 
     /**
@@ -231,7 +291,8 @@ public class AnalysisService {
         return statusOf(
                 analysisMapper
                         .findOwned(analysis.getId(), userId)
-                        .orElseThrow(() -> new IllegalStateException("취소한 분석 없음")));
+                        .orElseThrow(() -> new IllegalStateException("취소한 분석 없음")),
+                userId);
     }
 
     /**
@@ -312,6 +373,20 @@ public class AnalysisService {
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
+    }
+
+    /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19)을 저장한다 (SELECTING). 그사이 중단·삭제됐으면 저장하지 않는다. */
+    @Transactional
+    public void saveIndexSummary(
+            long analysisId, String stackSummary, UnsupportedFiles unsupported) {
+        if (!lockInProgress(analysisId)) {
+            return;
+        }
+        analysisMapper.updateIndexSummary(
+                analysisId,
+                stackSummary,
+                unsupported.count(),
+                unsupported.extensions().toArray(UnsupportedFiles.Extension[]::new));
     }
 
     /** 원문 해시 순으로 정렬한 사본 (해시는 파일마다 한 번만 계산한다). */
@@ -494,7 +569,7 @@ public class AnalysisService {
             return List.of();
         }
         return analysisMapper.findFileSummaries(analysisId, selected).stream()
-                .map(AnalysisFileSummaryResponse::from)
+                .map(f -> AnalysisFileSummaryResponse.from(f, explainProperties.maxFileChars()))
                 .toList();
     }
 
@@ -509,7 +584,7 @@ public class AnalysisService {
         return analysisMapper
                 .findFile(analysisId, fileId)
                 .filter(f -> owner || f.isSelected())
-                .map(AnalysisFileResponse::from)
+                .map(f -> AnalysisFileResponse.from(f, explainProperties.maxFileChars()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
 

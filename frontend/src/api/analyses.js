@@ -10,11 +10,13 @@ const UPLOAD_TIMEOUT_MS = 60000
  * multipart로 `file` 또는 `sourceUrl` 파트 하나와 `level`·`consent` 파트를 보낸다. file이 있으면 file을,
  * 없으면 sourceUrl을 보낸다. level을 생략하면 서버가 내 프로필 수준을 쓴다.
  * projectId가 있으면 그 프로젝트의 새 버전으로 분석한다 (P-1a AC1·AC4·AC5, 잘못되면 400 COMMON_400·404 PROJECT_404).
+ * branch·subdir가 비어 있지 않으면 그 파트를 보낸다: 그 브랜치의 최신 커밋, 그 폴더 아래만 분석한다 (WP-4 AC22,
+ * 형식이 틀리면 400 COMMON_400 details.branch·details.subdir).
  * onUploadProgress(percent 0~100)를 주면 올리는 동안 부른다 (WP-4 AC10). 접수 직후 status는 QUEUED (WP-4 AC6).
  * @returns {Promise<{ analysisId: number, status: string, projectId: number }>} 202
  */
 export function createAnalysis(
-  { file, sourceUrl, level, consent, projectId },
+  { file, sourceUrl, level, consent, projectId, branch, subdir },
   { onUploadProgress } = {},
 ) {
   const form = new FormData()
@@ -23,6 +25,8 @@ export function createAnalysis(
   if (level) form.append('level', level)
   form.append('consent', String(consent))
   if (projectId != null) form.append('projectId', String(projectId))
+  if (branch) form.append('branch', branch)
+  if (subdir) form.append('subdir', subdir)
   const config = { timeout: UPLOAD_TIMEOUT_MS }
   if (onUploadProgress) {
     config.onUploadProgress = (event) => {
@@ -31,6 +35,14 @@ export function createAnalysis(
     }
   }
   return http.post('/analyses', form, config).then((res) => res.data)
+}
+
+/**
+ * 최근 끝난 분석 20개의 소요 시간 중앙값 (WP-4 AC21). 표본이 3개 미만이면 typicalSeconds가 null이다.
+ * @returns {Promise<{ typicalSeconds: number|null, sampleSize: number }>}
+ */
+export function fetchAnalysisEstimate() {
+  return http.get('/analyses/estimate').then((res) => res.data)
 }
 
 /** 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */

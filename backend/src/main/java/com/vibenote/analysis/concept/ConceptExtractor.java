@@ -52,11 +52,16 @@ public class ConceptExtractor {
                         LlmStage.CONCEPT,
                         analysis.getLevel(),
                         Map.of(
+                                "stack",
+                                ExplainPrompts.stack(analysis.getStackSummary()),
                                 "projectName",
-                                        ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
-                                "catalog", input.catalog(),
-                                "fileList", input.fileList(),
-                                "files", input.files()));
+                                ExplainPrompts.escapeDelimiters(analysis.getProjectName()),
+                                "catalog",
+                                input.catalog(),
+                                "fileList",
+                                input.fileList(),
+                                "files",
+                                input.files()));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.CONCEPT,
