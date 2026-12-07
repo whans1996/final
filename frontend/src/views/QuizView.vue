@@ -257,8 +257,12 @@ function clearAnswers() {
 
 function retry() {
   clearAnswers()
+  // O/X는 "맞다·아니다" 순서를 그대로 둔다 (WP-7 AC18)
+  const ox = new Set(
+    (quiz.value?.questions ?? []).filter((q) => q.type === 'OX').map((q) => String(q.id)),
+  )
   orders.value = Object.fromEntries(
-    Object.entries(orders.value).map(([id, order]) => [id, reshuffle(order)]),
+    Object.entries(orders.value).map(([id, order]) => [id, ox.has(id) ? order : reshuffle(order)]),
   )
   window.scrollTo?.({ top: 0 })
 }

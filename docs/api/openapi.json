@@ -6553,12 +6553,16 @@
         "description" : "퀴즈 문항 (정답·해설 없음)",
         "properties" : {
           "choices" : {
-            "description" : "선택지 4개",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "example" : [ "작성자인지 확인한다", "slug를 바꾼다", "토큰을 새로 발급한다", "글을 지우고 다시 만든다" ],
             "items" : {
               "type" : "string"
             },
             "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "description" : "문항 ID",
@@ -6576,9 +6580,15 @@
             "description" : "질문 (줄바꿈 포함 가능)",
             "example" : "ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?",
             "type" : "string"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "choices", "id", "no", "question" ],
+        "required" : [ "choices", "id", "no", "question", "type" ],
         "type" : "object"
       },
       "QuizRegenerationResponse" : {
@@ -6669,6 +6679,10 @@
             },
             "type" : "array"
           },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
+          },
           "concept" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/ConceptSummaryResponse"
@@ -6717,9 +6731,15 @@
             "example" : 3,
             "format" : "int32",
             "type" : "integer"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "answerIndex", "choices", "correct", "explanation", "no", "question", "questionId", "selectedIndex" ],
+        "required" : [ "answerIndex", "choices", "correct", "explanation", "no", "question", "questionId", "selectedIndex", "type" ],
         "type" : "object"
       },
       "ReadingStep" : {

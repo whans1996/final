@@ -7,11 +7,11 @@
     </insert>
 
     <insert id="insertQuestions">
-        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation) VALUES
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code) VALUES
         <foreach collection="questions" item="q" separator=",">
             (#{quizId}, #{q.conceptId}, #{q.question},
              #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
-             #{q.answerIndex}, #{q.explanation})
+             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code})
         </foreach>
     </insert>
 
@@ -36,24 +36,26 @@
                  typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
             <arg column="answer_index" javaType="_int"/>
             <arg column="explanation" javaType="java.lang.String"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="code" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
     <!-- WP-7 AC19: 숨긴 문항(hidden_at)은 지금 퀴즈에서 빠진다 -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code
         FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NULL
         ORDER BY id
     </select>
 
     <select id="findAllQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code
         FROM quiz_questions WHERE quiz_id = #{quizId}
         ORDER BY id
     </select>
 
     <select id="findHiddenQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code
         FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NOT NULL
         ORDER BY id
     </select>

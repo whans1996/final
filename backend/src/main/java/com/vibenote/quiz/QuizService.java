@@ -10,6 +10,7 @@ import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.learning.LearningDayService;
 import com.vibenote.quiz.QuizMapper.AnswerRow;
+import com.vibenote.quiz.domain.QuestionType;
 import com.vibenote.quiz.domain.Quiz;
 import com.vibenote.quiz.domain.QuizAttempt;
 import com.vibenote.quiz.domain.QuizQuestion;
@@ -112,7 +113,9 @@ public class QuizService {
         List<QuizQuestionResponse> items = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
-            items.add(new QuizQuestionResponse(q.id(), i + 1, q.question(), List.of(q.choices())));
+            items.add(
+                    new QuizQuestionResponse(
+                            q.id(), i + 1, q.question(), List.of(q.choices()), type(q), q.code()));
         }
         return new QuizResponse(
                 quiz.getId(),
@@ -276,7 +279,9 @@ public class QuizService {
                                     concept != null,
                                     wrongResults,
                                     reset,
-                                    completed)));
+                                    completed),
+                            type(q),
+                            q.code()));
         }
         List<ReviewAddedItem> reviewAdded =
                 wrongResults.values().stream()
@@ -364,7 +369,9 @@ public class QuizService {
                             answer.correct(),
                             q.explanation(),
                             q.conceptId() == null ? null : published.get(q.conceptId()),
-                            null));
+                            null,
+                            type(q),
+                            q.code()));
         }
         return new QuizAttemptDetailResponse(
                 attempt.getId(),
@@ -410,11 +417,21 @@ public class QuizService {
                 throw new BusinessException(ErrorCode.QUIZ_400);
             }
         }
-        Set<Long> ids = questions.stream().map(QuizQuestion::id).collect(Collectors.toSet());
-        if (!ids.containsAll(selected.keySet())
-                || (!partial && selected.size() != questions.size())) {
+        Map<Long, Integer> sizes =
+                questions.stream()
+                        .collect(Collectors.toMap(QuizQuestion::id, q -> q.choices().length));
+        if (!sizes.keySet().containsAll(selected.keySet())
+                || (!partial && selected.size() != questions.size())
+                // WP-7 AC18: 고른 위치는 그 문항 선지 수 안이어야 한다 (OX는 0·1)
+                || selected.entrySet().stream()
+                        .anyMatch(e -> e.getValue() >= sizes.get(e.getKey()))) {
             throw new BusinessException(ErrorCode.QUIZ_400);
         }
         return selected;
+    }
+
+    /** 옛 행(type NULL은 없지만 방어)은 MCQ. */
+    private static QuestionType type(QuizQuestion q) {
+        return q.type() == null ? QuestionType.MCQ : q.type();
     }
 }

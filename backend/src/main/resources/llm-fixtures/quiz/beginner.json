@@ -10,7 +10,9 @@
         "글을 쓸 수 있는 최대 글자 수"
       ],
       "answerIndex": 0,
-      "explanation": "@RequestMapping은 주소를 정합니다. 이 클래스의 메서드들은 /articles로 시작하는 요청을 받습니다. 표 만들기는 Flyway 마이그레이션, 화면 모양은 프론트엔드, 글자 수 제한은 이 코드에 없습니다."
+      "explanation": "@RequestMapping은 주소를 정합니다. 이 클래스의 메서드들은 /articles로 시작하는 요청을 받습니다. 표 만들기는 Flyway 마이그레이션, 화면 모양은 프론트엔드, 글자 수 제한은 이 코드에 없습니다.",
+      "type": "MCQ",
+      "code": null
     },
     {
       "conceptName": "의존성 주입 (DI)",
@@ -22,7 +24,9 @@
         "데이터베이스에서 서비스를 꺼내 온다"
       ],
       "answerIndex": 2,
-      "explanation": "ArticlesApi의 생성자 매개변수에 ArticleCommandService가 있고, 스프링이 만들어 둔 객체(빈)를 넣어 줍니다. 코드 어디에도 new로 직접 만드는 부분은 없습니다."
+      "explanation": "ArticlesApi의 생성자 매개변수에 ArticleCommandService가 있고, 스프링이 만들어 둔 객체(빈)를 넣어 줍니다. 코드 어디에도 new로 직접 만드는 부분은 없습니다.",
+      "type": "MCQ",
+      "code": null
     },
     {
       "conceptName": "Bean Validation (@Valid)",
@@ -34,7 +38,9 @@
         "서버가 꺼진다"
       ],
       "answerIndex": 1,
-      "explanation": "NewArticleParam 앞의 @Valid가 메서드를 실행하기 전에 빈 값을 검사합니다. 규칙을 어기면 메서드 본문이 실행되지 않고 오류 응답이 나갑니다. 기본 제목을 넣는 코드는 없습니다."
+      "explanation": "NewArticleParam 앞의 @Valid가 메서드를 실행하기 전에 빈 값을 검사합니다. 규칙을 어기면 메서드 본문이 실행되지 않고 오류 응답이 나갑니다. 기본 제목을 넣는 코드는 없습니다.",
+      "type": "MCQ",
+      "code": null
     },
     {
       "conceptName": "Mapper 인터페이스와 XML 매퍼",
@@ -46,7 +52,9 @@
         "resources/mapper/ArticleMapper.xml의 같은 이름(insert) 항목"
       ],
       "answerIndex": 3,
-      "explanation": "매퍼 인터페이스에는 메서드 이름만 있고, SQL은 ArticleMapper.xml에 같은 id로 적혀 있습니다. MyBatis가 둘을 이어 줍니다."
+      "explanation": "매퍼 인터페이스에는 메서드 이름만 있고, SQL은 ArticleMapper.xml에 같은 id로 적혀 있습니다. MyBatis가 둘을 이어 줍니다.",
+      "type": "MCQ",
+      "code": null
     },
     {
       "conceptName": "JWT 기반 인증",
@@ -58,19 +66,21 @@
         "글 제목의 첫 글자"
       ],
       "answerIndex": 1,
-      "explanation": "로그인하면 받은 토큰을 요청마다 Authorization 헤더에 담아 보냅니다. JwtTokenFilter가 이 토큰에서 사용자 id를 꺼내 누구인지 확인합니다. 닉네임이나 IP는 쓰지 않습니다."
+      "explanation": "로그인하면 받은 토큰을 요청마다 Authorization 헤더에 담아 보냅니다. JwtTokenFilter가 이 토큰에서 사용자 id를 꺼내 누구인지 확인합니다. 닉네임이나 IP는 쓰지 않습니다.",
+      "type": "MCQ",
+      "code": null
     },
     {
       "conceptId": null,
-      "question": "Article 객체의 슬러그(slug)는 무엇으로 만들어지나요?",
+      "question": "다음 설명은 이 코드와 맞을까요?\n글 제목",
       "choices": [
-        "글 제목",
-        "글쓴이의 비밀번호",
-        "글을 쓴 날짜의 요일",
-        "태그 개수"
+        "맞다",
+        "아니다"
       ],
       "answerIndex": 0,
-      "explanation": "Article 생성자가 제목을 소문자와 하이픈으로 바꿔 슬러그를 만듭니다. 그래서 글 주소에 제목이 드러납니다."
+      "explanation": "Article 생성자가 제목을 소문자와 하이픈으로 바꿔 슬러그를 만듭니다. 그래서 글 주소에 제목이 드러납니다.",
+      "type": "OX",
+      "code": null
     }
   ]
 }

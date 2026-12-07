@@ -310,6 +310,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - #403 일부: `QuizNextActions`의 오늘 복습 수는 learning-summary `todayReviewCount`로 읽는다 (`ReviewPlanAddButton`은 그대로)
   - AC19 숨긴 문항을 주인이 다시 보이게 하려고 `GET /api/analyses/{id}/quiz`에 `owner`·`hiddenQuestions[{id, question}]`(주인에게만, 아니면 빈 배열)를 더했고 PATCH 응답도 같은 퀴즈다. 지난 풀이 기록(`GET …/attempts/{id}`)은 숨긴 문항도 그대로 보인다. 마지막 문항 409는 `QUIZ_409` + `details.hidden`. 팀 이해도 집계(TeamMapper)는 숨김을 따로 거르지 않는다. 화면은 퀴즈 탭 펼침 "문항 관리"
   - AC20 수·난이도는 READY 퀴즈에 **덧붙일 때만** 쓴다. FAILED 다시 만들기는 L-1a 그대로(같은 입력, 본문 무시). 덧붙이기 지시는 기본 퀴즈 프롬프트 파일을 바꾸지 않고 `QuizPrompts.moreSection`이 프롬프트 뒤에 붙인다 (분석 파이프라인·EV-3 입력이 그대로이게, spec 6절 `{{difficulty}}`·`{{existingQuestions}}` 절 대신). 지금 문항(숨긴 것 포함)의 질문을 `<existing_questions>`에 넣는다. 30개 상한은 숨긴 문항 포함, 넘으면 `QUIZ_409` + `details.count`이고 횟수를 쓰지 않는다. 덧붙이기가 실패하거나 빈 결과면 READY로 돌아가고(문항 그대로) 횟수는 돌아오지 않는다. 화면은 퀴즈 탭 펼침 "문항 더 만들기 (남은 n회)"
+  - AC18 G11: 퀴즈 프롬프트 3개(수준별)의 규칙·출력 형식에 `type`·`code`를 더하고 `llm-schemas/quiz.json`에 두 필드를 required(nullable)로 넣었다 (**EV-3 측정 전 12/14까지 머지, 못 하면 이 커밋을 되돌려 뺀다**). OX는 LLM이 쓴 선지 문구를 버리고 늘 `["맞다","아니다"]`·섞지 않음, CODE_BLANK는 빈칸 `____` 정확히 1번·30줄·3,000자 이하. 모르는 `type`은 그 문항만 버린다. `selectedIndex`가 그 문항 선지 수 밖이면 `QUIZ_400`. 코드 상자는 언어를 모르므로 색 없이(`CodeBlock` lang null). 오답 노트 항목은 유형·코드를 아직 보이지 않는다(질문·선지만)
 
 ## 10. 구현 체크리스트
 
