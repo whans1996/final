@@ -772,3 +772,206 @@ describe('AnalysisRequestView 빠진 것·업로드 진행률·지원 스택 (WP
     expect(text).toContain('비공개 저장소는 주소로 받을 수 없어요')
   })
 })
+
+describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () => {
+  const REPO = 'https://github.com/octo/todo-app'
+  const project = {
+    id: 12,
+    name: 'todo-app',
+    sourceType: 'URL',
+    sourceUrl: REPO,
+    sourceRef: null,
+    sourceSubdir: null,
+    createdAt: '2026-12-01T10:00:00+09:00',
+    versions: [
+      { id: 5, number: 2, commitSha: 'abc1234', createdAt: '2026-12-02T10:00:00+09:00' },
+      { id: 4, number: 1, commitSha: 'old0000', createdAt: '2026-12-01T10:00:00+09:00' },
+    ],
+    analyses: [
+      {
+        id: 41,
+        versionId: 5,
+        level: 'JUNIOR',
+        status: 'DONE',
+        createdAt: '2026-12-02T10:00:00+09:00',
+      },
+      {
+        id: 30,
+        versionId: 4,
+        level: 'JUNIOR',
+        status: 'DONE',
+        createdAt: '2026-12-01T10:00:00+09:00',
+      },
+    ],
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  async function chooseUrl(wrapper) {
+    await wrapper.find('input[name="source"][value="URL"]').setValue(true)
+  }
+
+  async function openAdvanced(wrapper) {
+    await wrapper.find('[data-section="advanced-scope"] button').trigger('click')
+    await flushPromises()
+  }
+
+  async function mountWithProject(p, level = 'JUNIOR') {
+    projectsApi.fetchProject.mockResolvedValue(p)
+    const mounted = await mountAt(AnalysisRequestView, `/analyses/new?projectId=${p.id}`, {
+      beforeNavigate: () => login(level),
+    })
+    await flushPromises()
+    return mounted
+  }
+
+  it('AC21 예상 시간이 있으면 "보통 약 n분 걸려요"를 보이고 null이면 보이지 않는다', async () => {
+    analysesApi.fetchAnalysisEstimate.mockResolvedValue({ typicalSeconds: 210, sampleSize: 20 })
+    const { wrapper } = await mountRequest()
+    expect(wrapper.find('[data-message="estimate"]').text()).toBe('보통 약 4분 걸려요')
+
+    analysesApi.fetchAnalysisEstimate.mockResolvedValue({ typicalSeconds: null, sampleSize: 2 })
+    const second = await mountRequest()
+    expect(second.wrapper.find('[data-message="estimate"]').exists()).toBe(false)
+  })
+
+  it('AC21 예상 조회가 실패해도 화면은 그대로다', async () => {
+    analysesApi.fetchAnalysisEstimate.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '오류' }),
+    )
+    const { wrapper } = await mountRequest()
+
+    expect(wrapper.find('[data-message="estimate"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('AC26 ZIP 방식이면 팀 프로젝트에 연결되지 않는다고 알리고, 저장소 주소면 알리지 않는다', async () => {
+    const { wrapper } = await mountRequest()
+    expect(wrapper.find('[data-message="zip-team"]').text()).toBe(
+      'ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로 분석하세요.',
+    )
+
+    await chooseUrl(wrapper)
+    expect(wrapper.find('[data-message="zip-team"]').exists()).toBe(false)
+  })
+
+  it('AC24 저장소 주소 방식에서 "고급: 브랜치·하위 폴더"를 펼치면 두 칸이 보이고 ZIP이면 없다', async () => {
+    const { wrapper } = await mountRequest()
+    expect(wrapper.find('[data-section="advanced-scope"]').exists()).toBe(false)
+
+    await chooseUrl(wrapper)
+    const section = wrapper.find('[data-section="advanced-scope"]')
+    expect(section.text()).toContain('고급: 브랜치·하위 폴더')
+    await openAdvanced(wrapper)
+
+    expect(wrapper.find('input[name="branch"]').exists()).toBe(true)
+    expect(wrapper.find('input[name="subdir"]').exists()).toBe(true)
+  })
+
+  it('AC24 형식이 틀리면 칸 아래에 알리고 버튼을 막으며, 맞으면 정리한 값을 보낸다', async () => {
+    analysesApi.createAnalysis.mockResolvedValue({ analysisId: 9, status: 'QUEUED', projectId: 1 })
+    const { wrapper } = await mountRequest()
+    await chooseUrl(wrapper)
+    await wrapper.find('input[name="sourceUrl"]').setValue(REPO)
+    await wrapper.find('input[name="consent"]').setChecked(true)
+    await openAdvanced(wrapper)
+
+    await wrapper.find('input[name="branch"]').setValue('dev..x')
+    await wrapper.find('input[name="subdir"]').setValue('../etc')
+    expect(wrapper.find('[data-error="branch"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="subdir"]').exists()).toBe(true)
+    expect(submitButton(wrapper).attributes()).toHaveProperty('disabled')
+    expect(wrapper.find('[data-section="missing"]').text()).toContain('브랜치·폴더 형식')
+
+    await wrapper.find('input[name="branch"]').setValue(' dev ')
+    await wrapper.find('input[name="subdir"]').setValue('/backend/')
+    expect(wrapper.find('[data-error="branch"]').exists()).toBe(false)
+    await submitForm(wrapper)
+
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      { sourceUrl: REPO, level: 'JUNIOR', consent: true, branch: 'dev', subdir: 'backend' },
+      expect.any(Object),
+    )
+  })
+
+  it('AC24 서버가 details.branch를 주면 그 칸 아래에 보인다', async () => {
+    analysesApi.createAnalysis.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않습니다.',
+        details: { branch: '브랜치 이름 형식이 올바르지 않습니다.' },
+      }),
+    )
+    const { wrapper } = await mountRequest()
+    await chooseUrl(wrapper)
+    await wrapper.find('input[name="sourceUrl"]').setValue(REPO)
+    await wrapper.find('input[name="consent"]').setChecked(true)
+    await openAdvanced(wrapper)
+    await wrapper.find('input[name="branch"]').setValue('dev')
+    await submitForm(wrapper)
+
+    expect(wrapper.find('[data-error="branch"]').text()).toBe(
+      '브랜치 이름 형식이 올바르지 않습니다.',
+    )
+  })
+
+  it('AC24 ?projectId= 프로젝트의 조합을 읽기 전용으로 보이고 그대로 보낸다', async () => {
+    analysesApi.createAnalysis.mockResolvedValue({ analysisId: 9, status: 'QUEUED', projectId: 12 })
+    const scoped = { ...project, name: 'todo-app (dev)', sourceRef: 'dev', sourceSubdir: 'backend' }
+    const { wrapper } = await mountWithProject(scoped)
+
+    expect(wrapper.find('[data-section="project"]').text()).toContain(
+      'dev 브랜치의 최신 커밋을 받아요.',
+    )
+    await openAdvanced(wrapper)
+    const branch = wrapper.find('input[name="branch"]')
+    expect(branch.element.value).toBe('dev')
+    expect(branch.attributes()).toHaveProperty('readonly')
+    expect(wrapper.find('input[name="subdir"]').element.value).toBe('backend')
+
+    await wrapper.find('input[name="consent"]').setChecked(true)
+    await submitForm(wrapper)
+    expect(analysesApi.createAnalysis.mock.calls[0][0]).toEqual({
+      sourceUrl: REPO,
+      level: 'JUNIOR',
+      consent: true,
+      projectId: 12,
+      branch: 'dev',
+      subdir: 'backend',
+    })
+  })
+
+  it('AC20 프로젝트가 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 안내와 그 분석 링크를 보인다', async () => {
+    projectsApi.fetchLatestCommit.mockResolvedValue({
+      status: 'UP_TO_DATE',
+      latest: { sha: 'abc1234', message: null, committedAt: null },
+      analyzedSha: 'abc1234',
+      checkedAt: null,
+    })
+    const { wrapper } = await mountWithProject(project, 'JUNIOR')
+
+    const note = wrapper.find('[data-message="same-commit"]')
+    expect(note.text()).toContain(
+      '이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요',
+    )
+    expect(note.find('a').attributes('href')).toBe('/analyses/41')
+
+    // 수준을 바꾸면 안내가 사라진다 (분석은 막지 않는다)
+    await wrapper.find('input[name="level"][value="SENIOR"]').setValue(true)
+    expect(wrapper.find('[data-message="same-commit"]').exists()).toBe(false)
+  })
+
+  it('AC20 새 커밋이 있으면 안내가 없다', async () => {
+    projectsApi.fetchLatestCommit.mockResolvedValue({
+      status: 'NEW_COMMIT',
+      latest: { sha: 'new9999', message: null, committedAt: null },
+      analyzedSha: 'abc1234',
+      checkedAt: null,
+    })
+    const { wrapper } = await mountWithProject(project, 'JUNIOR')
+
+    expect(wrapper.find('[data-message="same-commit"]').exists()).toBe(false)
+  })
+})

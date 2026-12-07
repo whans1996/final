@@ -271,4 +271,50 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-message="done"]').exists()).toBe(true)
   })
+
+  it('AC21 진행 중이면 남은 시간을 "약 n분 남음"으로, 60초 미만이면 "1분 안에 끝나요"로 보인다', async () => {
+    analysesApi.fetchAnalysisStatus
+      .mockResolvedValueOnce(status({ estimatedSecondsLeft: 126 }))
+      .mockResolvedValue(status({ estimatedSecondsLeft: 40 }))
+    ;({ wrapper } = await mountDetail())
+
+    expect(wrapper.find('[data-message="eta"]').text()).toBe('약 2분 남음')
+    await advance(2000)
+    expect(wrapper.find('[data-message="eta"]').text()).toBe('1분 안에 끝나요')
+  })
+
+  it('AC21 남은 시간이 null이면(표본 부족·대기 중) 표시가 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ estimatedSecondsLeft: null }))
+    ;({ wrapper } = await mountDetail())
+
+    expect(wrapper.find('[data-message="eta"]').exists()).toBe(false)
+  })
+
+  it('AC20 같은 커밋·같은 수준의 이전 분석이 있으면 진행 화면에 안내와 그 분석 링크를 보인다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ sameCommitAnalysisId: 41 }))
+    ;({ wrapper } = await mountDetail())
+
+    const note = wrapper.find('[data-message="same-commit"]')
+    expect(note.text()).toContain(
+      '이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요',
+    )
+    expect(note.find('a').attributes('href')).toBe('/analyses/41')
+  })
+
+  it('AC20 같은 커밋 분석이 없으면 안내가 없다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ sameCommitAnalysisId: null }))
+    ;({ wrapper } = await mountDetail())
+
+    expect(wrapper.find('[data-message="same-commit"]').exists()).toBe(false)
+  })
+
+  it('AC20 결과 화면(DONE)에도 같은 안내를 보인다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ status: 'DONE', progress: 100, overview: null, sameCommitAnalysisId: 41 }),
+    )
+    ;({ wrapper } = await mountDetail())
+
+    expect(wrapper.find('[data-message="same-commit"] a').attributes('href')).toBe('/analyses/41')
+  })
 })

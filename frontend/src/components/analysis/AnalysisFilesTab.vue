@@ -12,6 +12,7 @@ import { fetchAnalysisFile, fetchAnalysisFiles } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { groupByLayer, layerLabel } from '@/utils/layers'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
@@ -232,6 +233,10 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
               >
                 <FilePath class="text-sm wrap-anywhere" :path="item.path" />
                 <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
+                <!-- WP-4 AC18: AI가 앞부분만 읽고 설명한 파일 -->
+                <BaseBadge v-if="item.truncated" class="mt-1 self-start" data-badge="truncated"
+                  >앞부분만 읽음</BaseBadge
+                >
                 <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
               </button>
             </li>
@@ -279,6 +284,16 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
           <h3 class="text-base"><FilePath class="wrap-anywhere" :path="file.path" /></h3>
           <p v-if="shown.role" class="text-sm text-text-muted" :class="{ 'opacity-60': dimmed }">
             {{ shown.role }}
+          </p>
+          <p
+            v-if="file.truncated"
+            class="flex flex-wrap items-center gap-2 text-sm text-text-muted"
+          >
+            <BaseBadge data-badge="truncated">앞부분만 읽음</BaseBadge>
+            <span data-notice="truncated"
+              >AI는 앞 {{ (file.aiReadChars ?? 0).toLocaleString('ko-KR') }}자만 읽고
+              설명했어요</span
+            >
           </p>
         </header>
         <LevelMissingNote v-if="levelView.state === 'missing'" />

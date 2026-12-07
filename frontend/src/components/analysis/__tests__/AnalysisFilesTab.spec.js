@@ -687,3 +687,49 @@ describe('AnalysisFilesTab 직무 배지 (WP-8 AC24)', () => {
     expect(wrapper.findAll('[data-job-badge]')).toHaveLength(1)
   })
 })
+
+describe('AnalysisFilesTab 앞부분만 읽음 (WP-4 AC18)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  it('AC18 truncated인 파일은 목록에 "앞부분만 읽음" 배지가 있고 아닌 파일은 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue([
+      { ...files[0], truncated: true, aiReadChars: 6000 },
+      { ...files[1], truncated: false, aiReadChars: null },
+    ])
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-file-id="101"] [data-badge="truncated"]').text()).toBe(
+      '앞부분만 읽음',
+    )
+    expect(wrapper.find('[data-file-id="102"] [data-badge="truncated"]').exists()).toBe(false)
+  })
+
+  it('AC18 truncated인 파일 상세는 배지와 "AI는 앞 6,000자만 읽고 설명했어요"를 보여 준다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: true, aiReadChars: 6000 }))
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    const detail = wrapper.find('[data-section="file-detail"]')
+    expect(detail.find('[data-badge="truncated"]').text()).toBe('앞부분만 읽음')
+    expect(detail.find('[data-notice="truncated"]').text()).toBe(
+      'AI는 앞 6,000자만 읽고 설명했어요',
+    )
+  })
+
+  it('AC18 잘리지 않은 파일 상세에는 안내가 없다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockResolvedValue(file({ truncated: false, aiReadChars: null }))
+
+    const wrapper = await mountTab({ selectedFileId: 101 })
+
+    expect(wrapper.find('[data-notice="truncated"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="file-detail"] [data-badge="truncated"]').exists()).toBe(
+      false,
+    )
+  })
+})

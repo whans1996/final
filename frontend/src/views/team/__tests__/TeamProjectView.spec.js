@@ -329,6 +329,15 @@ describe('TeamProjectView 내 분석 연결·공개 수준 (WP-1 AC14)', () => {
     expect(find(wrapper, '[data-action="analyze"]').exists()).toBe(true)
   })
 
+  it('WP-4 AC26 "내 분석 연결" 근처에 저장소 주소로 분석한 것만 연결된다고 알린다', async () => {
+    teamsApi.fetchTeamProject.mockResolvedValue(notConnected())
+    await mountAttached()
+
+    expect(find(wrapper, '[data-section="participation"] [data-role="url-only"]').text()).toBe(
+      '저장소 주소로 분석한 것만 연결돼요',
+    )
+  })
+
   it('AC14 켜면 바로 연결하지 않고 확인 문구를 보인 뒤 "연결하기"를 눌러야 PUT하고 다시 불러온다', async () => {
     teamsApi.fetchTeamProject.mockResolvedValueOnce(notConnected()).mockResolvedValue(detail())
     teamsApi.joinTeamProject.mockResolvedValue({ participating: true })
