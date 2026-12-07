@@ -7,7 +7,7 @@ import http from './http'
  * 분석 하나의 면접 질문. 요청한 적이 없으면 status NONE, DONE이 아니면 questions가 null.
  * @param {number} analysisId
  * @param {{ signal?: AbortSignal }} [options]
- * @returns {Promise<{ analysisId: number, status: 'NONE'|'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, regenerationsLeft: number, generatedAt: string|null, ownedPaths: string[]|null, answeredQuestionCount: number, questions: object[]|null }>}
+ * @returns {Promise<{ analysisId: number, status: 'NONE'|'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, regenerationsLeft: number, generatedAt: string|null, ownedPaths: string[]|null, teamProject: boolean, answeredQuestionCount: number, questions: object[]|null }>}
  */
 export function fetchInterview(analysisId, { signal } = {}) {
   return http.get(`/analyses/${analysisId}/interview`, { signal }).then((res) => res.data)

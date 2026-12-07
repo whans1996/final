@@ -1,5 +1,5 @@
 <script setup>
-// 남은 AI 횟수 한 줄 (F-28a AC11·AC12, F-28b AC12). 분석 요청·다시 분석·면접 답 입력·파일 설명 요청이 함께 쓴다.
+// 남은 AI 횟수 한 줄 (F-28a AC11·AC12, F-28b AC12, WP-9 AC22). 분석 요청·다시 분석·면접 답 입력·파일 설명 요청·자소서 확인이 함께 쓴다.
 // 줄은 늘 라이브 영역(role="status")으로 두고 글만 바꾼다: 사용량을 모르면(불러오기 전·실패) 비워 두고, 다 썼으면 안내 문구.
 // 남은 횟수 줄에는 차감 규칙을 같은 문구로 붙이고, 서비스가 AI를 잠시 멈췄으면(aiAvailable=false) 그 안내를 보인다 (WP-2 AC24, P3).
 // 버튼 비활성은 부모가 store로 정하고 aria-describedby로 이 줄의 id를 가리킨다.
@@ -9,7 +9,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { NO_CHARGE_NOTE, PAUSED_NOTE } from '@/utils/aiUsageText'
 
 const props = defineProps({
-  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' */
+  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'COVER_LETTER' */
   kind: { type: String, required: true },
   /** 버튼의 aria-describedby가 가리킬 id */
   id: { type: String, required: true },
@@ -29,6 +29,11 @@ const TEXT = {
   FILE_EXPLANATION: {
     remaining: (i) => `오늘 남은 파일 설명 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 파일 설명 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
+  },
+  // WP-9 AC22: 자소서 확인·쓸 거리 찾기를 합쳐 센다
+  COVER_LETTER: {
+    remaining: (i) => `오늘 남은 자소서 확인 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    exhausted: '오늘 자소서 확인 횟수를 모두 썼어요. 내일 다시 확인할 수 있어요.',
   },
 }
 

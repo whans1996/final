@@ -50,6 +50,7 @@ describe('AiUsagePanel (F-28a AC13)', () => {
       'ANALYSIS',
       'INTERVIEW_FEEDBACK',
       'FILE_EXPLANATION',
+      'COVER_LETTER', // WP-9 AC8
     ])
     expect(rows[2].text()).toContain('파일 설명')
     expect(rows[2].text()).toContain('7/20회')

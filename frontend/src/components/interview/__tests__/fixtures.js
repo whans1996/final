@@ -26,6 +26,7 @@ export function interview(partial = {}) {
     regenerationsLeft: 2,
     generatedAt: null,
     ownedPaths: null,
+    teamProject: false, // WP-9 AC21
     answeredQuestionCount: 0,
     questions: null,
     ...partial,

@@ -141,6 +141,14 @@ const sources = import.meta.glob(
     '../views/admin/AdminExplanationReportsView.vue',
     '../components/dashboard/LearningSummaryPanel.vue',
     '../components/dashboard/NcsProgressPanel.vue',
+    '../components/coverletter/CoverLetterEvidencePanel.vue',
+    '../components/coverletter/CoverLetterHistory.vue',
+    '../components/coverletter/CoverLetterInput.vue',
+    '../components/coverletter/CoverLetterQuestions.vue',
+    '../components/coverletter/CoverLetterResult.vue',
+    '../components/coverletter/CoverLetterSentence.vue',
+    '../components/coverletter/CoverLetterStrengths.vue',
+    '../components/coverletter/CoverLetterTab.vue',
     '../components/interview/EvidenceLinks.vue',
     '../components/interview/InterviewAnswerBox.vue',
     '../components/interview/InterviewAnswerHistory.vue',
@@ -217,8 +225,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10 대상 170개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(170)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9 대상 178개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(178)
   })
 
   for (const [path, source] of Object.entries(sources)) {

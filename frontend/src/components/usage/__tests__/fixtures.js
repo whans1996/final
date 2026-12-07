@@ -6,6 +6,7 @@ export function usage({
   analysis = 2,
   feedback = 7,
   file = 13,
+  coverLetter = 4,
   resetsAt,
   aiAvailable = true,
 } = {}) {
@@ -18,6 +19,8 @@ export function usage({
       { kind: 'INTERVIEW_FEEDBACK', limit: 10, used: 10 - feedback, remaining: feedback },
       // F-28b AC9
       { kind: 'FILE_EXPLANATION', limit: 20, used: 20 - file, remaining: file },
+      // WP-9 AC8
+      { kind: 'COVER_LETTER', limit: 5, used: 5 - coverLetter, remaining: coverLetter },
     ],
   }
 }

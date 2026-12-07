@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import ProjectInterviewView from '@/views/interview/ProjectInterviewView.vue'
 import * as projectsApi from '@/api/projects'
 import * as interviewsApi from '@/api/interviews'
 import * as pitchesApi from '@/api/pitches'
+import * as coverLettersApi from '@/api/coverLetters'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import PitchTab from '@/components/interview/PitchTab.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -15,6 +16,12 @@ import { donePitch, pitch } from '@/components/interview/__tests__/pitchFixtures
 vi.mock('@/api/projects')
 vi.mock('@/api/interviews')
 vi.mock('@/api/pitches')
+vi.mock('@/api/coverLetters', async (importOriginal) => ({
+  ...(await importOriginal()),
+  fetchCoverLetters: vi.fn(),
+  fetchCoverLetter: vi.fn(),
+  requestCoverLetter: vi.fn(),
+}))
 
 function login() {
   useAuthStore().setSession({
@@ -274,5 +281,101 @@ describe('ProjectInterviewView 소개·내보내기·갱신 안내 (I-2 AC14·AC
     interviewsBy({ 202: 'NONE', 201: 'DONE', 190: 'DONE' })
     ;({ wrapper } = await mountView())
     expect(wrapper.find('[data-notice="interview-update"]').exists()).toBe(false)
+  })
+})
+
+describe('ProjectInterviewView 자소서 탭 (WP-9 AC22·AC23)', () => {
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const dialogButton = (label) =>
+    [...dialog().querySelectorAll('button')].find((b) => b.textContent.trim() === label)
+  const mountedWrappers = []
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    pitchesApi.fetchPitch.mockResolvedValue(pitch())
+    coverLettersApi.fetchCoverLetters.mockResolvedValue([])
+    projectsApi.fetchProject.mockResolvedValue(threeVersions())
+  })
+
+  afterEach(() => {
+    mountedWrappers.splice(0).forEach((w) => w.unmount())
+  })
+
+  async function mountCoverLetter() {
+    const mounted = await mountView('/projects/12/interview?tab=cover-letter')
+    mountedWrappers.push(mounted.wrapper)
+    return mounted
+  }
+
+  it('AC22 ?tab=cover-letter면 자소서 탭을 열고 선택한 분석의 확인 기록을 부른다', async () => {
+    const { wrapper } = await mountCoverLetter()
+
+    expect(wrapper.find('[data-section="cover-letter"]').exists()).toBe(true)
+    expect(wrapper.find('[data-section="interview"]').exists()).toBe(false)
+    expect(coverLettersApi.fetchCoverLetters).toHaveBeenCalledWith(202, {
+      signal: expect.any(AbortSignal),
+    })
+  })
+
+  it('AC22 자소서 탭을 고르면 ?tab=cover-letter가 남는다', async () => {
+    const { wrapper, router } = await mountView()
+    mountedWrappers.push(wrapper)
+    wrapper.findComponent(BaseTabs).vm.$emit('update:modelValue', 'cover-letter')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query.tab).toBe('cover-letter')
+    expect(wrapper.find('[data-section="cover-letter"]').exists()).toBe(true)
+  })
+
+  it('AC23 자소서를 쓰던 중 다른 탭을 고르면 묻고, 머물기면 그대로·떠나기면 바꾼다', async () => {
+    const { wrapper, router } = await mountCoverLetter()
+    await wrapper.find('textarea[data-input="text"]').setValue('쓰던 자소서')
+
+    wrapper.findComponent(BaseTabs).vm.$emit('update:modelValue', 'interview')
+    await flushPromises()
+    expect(dialog().textContent).toContain('저장하지 않은 자소서가 사라져요')
+    dialogButton('머물기').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('cover-letter')
+    expect(wrapper.find('textarea[data-input="text"]').element.value).toBe('쓰던 자소서')
+
+    wrapper.findComponent(BaseTabs).vm.$emit('update:modelValue', 'interview')
+    await flushPromises()
+    dialogButton('떠나기').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBeUndefined()
+    expect(wrapper.find('[data-section="interview"]').exists()).toBe(true)
+  })
+
+  it('AC23 자소서를 쓰던 중 분석을 바꾸면 묻고, 머물기면 고르기 값도 그대로다', async () => {
+    const { wrapper, router } = await mountCoverLetter()
+    await wrapper.find('textarea[data-input="text"]').setValue('쓰던 자소서')
+
+    await wrapper.find('[data-select="analysis"]').setValue('190')
+    await flushPromises()
+    expect(dialog().textContent).toContain('저장하지 않은 자소서가 사라져요')
+    dialogButton('머물기').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.analysisId).toBeUndefined()
+    expect(wrapper.find('[data-select="analysis"]').element.value).toBe('202')
+
+    await wrapper.find('[data-select="analysis"]').setValue('190')
+    await flushPromises()
+    dialogButton('떠나기').click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.analysisId).toBe('190')
+    expect(coverLettersApi.fetchCoverLetters).toHaveBeenLastCalledWith(190, {
+      signal: expect.any(AbortSignal),
+    })
+  })
+
+  it('AC23 빈 칸이면 묻지 않고 탭을 바꾼다', async () => {
+    const { wrapper, router } = await mountCoverLetter()
+    wrapper.findComponent(BaseTabs).vm.$emit('update:modelValue', 'pitch')
+    await flushPromises()
+
+    expect(dialog()).toBeNull()
+    expect(router.currentRoute.value.query.tab).toBe('pitch')
   })
 })

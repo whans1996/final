@@ -1,0 +1,273 @@
+<script setup>
+// SC-31 "자소서" 탭 (WP-9 AC22~AC26). 자소서를 고쳐 주지 않고 검증한다: 문장마다 내 코드 근거 라벨·면접 질문·과장 경고·빠진 강점.
+// 화면은 입력(처음) 또는 결과 하나와, 그 아래 확인 기록이다. 보낸 뒤나 기록에서 PENDING을 열면 3초마다 다시 조회하고(최대 120회,
+// 면접 탭과 같다) DONE·FAILED면 멈춘 뒤 기록과 남은 횟수를 다시 부른다. 처음 열 때 이 분석에 처리 중 검증이 있으면 그것을 이어 본다.
+// 입력 칸에 글이 있고 보내지 않았으면 떠나기 경고(useLeaveGuard)를 걸고, 탭·분석을 바꾸는 쿼리 이동은 부모가 dirty로 묻는다.
+// 원문은 서버만 정책대로 지운다. 화면은 보낸 뒤 입력 칸을 비운다 (FAILED에서 다시 보내기는 원문을 저장했을 때만 채운다).
+import { computed, onMounted, ref, watch } from 'vue'
+import { fetchCoverLetter, fetchCoverLetters, requestCoverLetter } from '@/api/coverLetters'
+import { errorCode, errorDetails, errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import { usePolling } from '@/composables/usePolling'
+import { useAiUsageStore } from '@/stores/aiUsage'
+import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import CoverLetterHistory from '@/components/coverletter/CoverLetterHistory.vue'
+import CoverLetterInput from '@/components/coverletter/CoverLetterInput.vue'
+import CoverLetterResult from '@/components/coverletter/CoverLetterResult.vue'
+
+const POLL_INTERVAL_MS = 3000
+const MAX_PENDING_POLLS = 120
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+})
+
+const emit = defineEmits(['dirty'])
+const aiUsage = useAiUsageStore()
+
+// 입력
+const text = ref('')
+const saveOriginal = ref(false)
+const consent = ref(false)
+const submitting = ref(false)
+const requestError = ref('')
+const fieldErrors = ref({})
+
+// 지금 보는 검증 (null이면 입력 화면)
+const current = ref(null)
+const currentId = ref(null)
+const loadError = ref('')
+const timedOut = ref(false)
+let pendingPolls = 0
+
+const dirty = computed(() => currentId.value === null && text.value.trim().length > 0)
+watch(dirty, (value) => emit('dirty', value))
+
+const { open: leaveOpen, stay, leave, dialog: leaveDialog } = useLeaveGuard(dirty)
+const leaveDialogProps = { ...leaveDialog, title: '저장하지 않은 자소서가 사라져요' }
+
+const latest = useLatestRequest()
+
+async function poll(isCurrent) {
+  const id = currentId.value
+  if (id == null) return false
+  const request = latest.begin()
+  try {
+    const result = await fetchCoverLetter(id, { signal: request.signal })
+    if (!request.isCurrent() || !isCurrent()) return false
+    const previous = current.value?.status
+    current.value = result
+    loadError.value = ''
+    if (result.status !== 'PENDING') {
+      if (previous === 'PENDING') finished()
+      return false
+    }
+    pendingPolls += 1
+    if (pendingPolls >= MAX_PENDING_POLLS) {
+      timedOut.value = true
+      return false
+    }
+    return true
+  } catch (error) {
+    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
+    return false
+  }
+}
+
+const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+
+function openCheck(id, placeholder = null) {
+  latest.invalidate()
+  currentId.value = id
+  current.value = placeholder
+  loadError.value = ''
+  pendingPolls = 0
+  timedOut.value = false
+  polling.start()
+}
+
+function recheck() {
+  pendingPolls = 0
+  timedOut.value = false
+  polling.start()
+}
+
+// 끝나면(DONE·FAILED) 기록의 상태·라벨 수와 남은 횟수(실패는 세지 않는다)를 다시 부른다
+function finished() {
+  loadHistory()
+  aiUsage.refresh()
+}
+
+function newCheck() {
+  polling.stop()
+  latest.invalidate()
+  currentId.value = null
+  current.value = null
+  loadError.value = ''
+}
+
+function resend() {
+  const original = current.value?.originalSaved ? (current.value.originalText ?? '') : ''
+  newCheck()
+  text.value = original
+}
+
+async function submit() {
+  submitting.value = true
+  requestError.value = ''
+  fieldErrors.value = {}
+  try {
+    const result = await requestCoverLetter(props.analysisId, {
+      mode: 'CHECK',
+      text: text.value,
+      saveOriginal: saveOriginal.value,
+      consent: consent.value,
+    })
+    text.value = ''
+    openCheck(result.id, { id: result.id, status: result.status })
+    loadHistory()
+    aiUsage.refresh()
+  } catch (error) {
+    const details = errorDetails(error)
+    if (details && Object.keys(details).length) fieldErrors.value = details
+    else requestError.value = errorMessage(error)
+    if (errorCode(error) === 'LLM_001' || errorCode(error) === 'COVER_LETTER_429') {
+      await aiUsage.refresh()
+    }
+  } finally {
+    submitting.value = false
+  }
+}
+
+// 확인 기록
+const history = ref([])
+const historyLoading = ref(true)
+const historyError = ref('')
+const historyLatest = useLatestRequest()
+
+async function loadHistory({ resume = false } = {}) {
+  const request = historyLatest.begin()
+  historyError.value = ''
+  try {
+    const items = await fetchCoverLetters(props.analysisId, { signal: request.signal })
+    if (!request.isCurrent()) return
+    history.value = items
+    // 처음 열 때 처리 중인 검증이 있으면 그것을 이어 본다 (요청 중에 화면을 떠났다 돌아온 경우)
+    const pendingItem = items.find((i) => i.status === 'PENDING')
+    if (resume && pendingItem && currentId.value === null) {
+      openCheck(pendingItem.id, { id: pendingItem.id, status: 'PENDING' })
+    }
+  } catch (error) {
+    if (request.isCurrent()) historyError.value = errorMessage(error)
+  } finally {
+    if (request.isCurrent()) historyLoading.value = false
+  }
+}
+
+function onHistoryChanged({ type, id }) {
+  if (id === currentId.value) {
+    if (type === 'delete') newCheck()
+    else openCheck(id)
+  }
+  loadHistory()
+}
+
+onMounted(() => loadHistory({ resume: true }))
+</script>
+
+<template>
+  <div class="flex flex-col gap-6" data-section="cover-letter">
+    <div
+      v-if="requestError"
+      class="rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+      role="alert"
+      data-error="request"
+    >
+      <p class="m-0 text-danger">{{ requestError }}</p>
+    </div>
+
+    <template v-if="currentId === null">
+      <p class="m-0 text-text-muted">
+        자소서 문장마다 이 분석의 코드에서 근거를 찾아 확인됨·일부·못 찾음을 붙이고, 그 문장에서
+        나올 면접 질문을 보여 드려요.
+      </p>
+      <CoverLetterInput
+        v-model:text="text"
+        v-model:save-original="saveOriginal"
+        v-model:consent="consent"
+        :submitting="submitting"
+        :field-errors="fieldErrors"
+        @submit="submit"
+      />
+    </template>
+
+    <template v-else>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        class="self-start"
+        data-action="new-check"
+        @click="newCheck"
+      >
+        새 자소서 확인하기
+      </BaseButton>
+
+      <div
+        v-if="loadError"
+        class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+        role="alert"
+        data-error="load"
+      >
+        <p class="m-0 text-danger">{{ loadError }}</p>
+        <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="recheck">
+          다시 시도
+        </BaseButton>
+      </div>
+
+      <p v-if="current === null && !loadError" role="status" class="m-0 text-text-muted">
+        불러오는 중
+      </p>
+      <div
+        v-else-if="current?.status === 'PENDING'"
+        class="flex flex-col items-start gap-3"
+        data-state="pending"
+      >
+        <p role="status" class="m-0 text-text-muted">코드와 대조하는 중…</p>
+        <template v-if="timedOut">
+          <p class="m-0 text-warning" data-message="timeout">예상보다 오래 걸리고 있습니다.</p>
+          <BaseButton variant="secondary" size="sm" data-action="recheck" @click="recheck">
+            상태 다시 확인
+          </BaseButton>
+        </template>
+      </div>
+      <div
+        v-else-if="current?.status === 'FAILED'"
+        class="flex flex-col items-start gap-3"
+        data-state="failed"
+      >
+        <p class="m-0 text-danger">{{ current.errorMessage }}</p>
+        <BaseButton data-action="resend" @click="resend">다시 보내기</BaseButton>
+      </div>
+      <CoverLetterResult v-else-if="current?.status === 'DONE'" :check="current" />
+    </template>
+
+    <CoverLetterHistory
+      :items="history"
+      :current-id="currentId"
+      :loading="historyLoading"
+      :error="historyError"
+      @open="openCheck"
+      @changed="onHistoryChanged"
+      @retry="loadHistory"
+    />
+
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialogProps"
+      @confirm="leave"
+      @cancel="stay"
+    />
+  </div>
+</template>
