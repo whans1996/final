@@ -168,7 +168,7 @@
 
 - controller 파일은 개요 `apis[]`에서 흐름의 (method, path)와 같은 항목의 `fileId`다. 그 파일 내용을 읽지 못하면(없으면) controller 근거 단계(`HTTP_REQUEST`·`DISPATCHER`·`JSON_SERIALIZE`·`HTTP_RESPONSE`)를 뺀다
 - FE 호출 카드 갈래는 첫 근거 파일의 확장자로 정한다. 근거는 `fileId` 오름차순·줄 오름차순
-- 근거 탐지는 Java 파일만, `pipeline/JavaComments.strip`(줄 수 유지)으로 주석을 지운 뒤 줄 단위 정규식으로 한다
+- 근거 탐지는 Java 파일만, `flow/web/WebFactsReader.blank`로 주석과 문자열·문자 리터럴 내용을 줄바꿈은 남기고 공백으로 바꾼 뒤 정규식으로 한다 (구현 중 확인: `pipeline/JavaComments.strip`은 블록 주석을 한 칸으로 줄여 줄 번호가 밀린다)
 
 ### 5.3 조립·캐시 (`flow/web`)
 
@@ -224,15 +224,15 @@
 
 `/implement`가 진행하며 체크한다.
 
-- [ ] 브랜치 `feature/W-1-web-outer-layer`
-- [ ] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green) — 5.1 httpCalls, 5.2 builder, 5.3 reader·캐시·attach
-- [ ] FE 구현 (green) — 템플릿, `FlowWebStep`, 카드·탭
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일 × 라이트·다크)
+- [x] 브랜치 `feature/W-1-web-outer-layer`
+- [x] Flyway 마이그레이션 (없음)
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] BE 구현 (green) — 5.1 httpCalls, 5.2 builder, 5.3 reader·캐시·attach
+- [x] FE 구현 (green) — 템플릿, `FlowWebStep`, 카드·탭
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] contract-checker 통과
+- [x] ui-verifier 통과 (데스크톱·모바일 × 라이트·다크)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영: `06-화면설계서.md` SC-07 실행 흐름 탭, `07` API 명세(생성), `01` 요구사항 정의서 W-1 행(있으면), 로드맵·WBS·간트 실적
+- [x] 산출물 반영: `06-화면설계서.md` SC-07 실행 흐름 탭, `07` API 명세(생성), `01` 요구사항 정의서 W-1 행(있으면), 로드맵·WBS·간트 실적
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 마지막 커밋)

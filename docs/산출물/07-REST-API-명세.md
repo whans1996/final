@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 198개 · 스키마 309개
+> WayCode API v1 · 엔드포인트 198개 · 스키마 313개
 
 ## 공통 규칙
 
@@ -5420,6 +5420,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `status` | string: PENDING · DONE · FAILED | 필수 | 생성 상태 | `DONE` |
 | `steps` | [FlowStep](#flowstep)[] · null 가능 | 선택 | 단계 (최대 12개). DONE이 아니면 null | - |
 | `summary` | string · null 가능 | 선택 | 전체 흐름 요약 (500자 이내). DONE이 아니면 null | `새 할 일을 등록하면 컨트롤러가 입력을 검사하고, 서비스가 저장을 맡깁니다.` |
+| `webLayer` | (복합 스키마) | 선택 | 웹 바깥 층 (W-1). 내 코드 단계 앞뒤의 브라우저·HTTP·프레임워크 단계 중 코드 근거가 있는 것만. DONE이 아니거나 계산하지 못하면 null | - |
 
 ### FlowStep
 
@@ -5448,6 +5449,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `path` | string | 필수 | 파일 경로 | `src/main/java/com/example/todo/TodoController.java` |
 | `symbol` | string · null 가능 | 선택 | 클래스.메서드 | `TodoController.create` |
 | `title` | string | 필수 | 단계 이름 | `요청 받기` |
+
+### FlowWebLayer
+
+실행 흐름의 웹 바깥 층 (고정 템플릿, 코드 근거가 있는 단계만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `after` | [WebStep](#webstep)[] | 필수 | 내 코드 단계 뒤 단계 | - |
+| `before` | [WebStep](#webstep)[] | 필수 | 내 코드 단계 앞 단계 | - |
 
 ### FollowStatusResponse
 
@@ -7937,6 +7947,36 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | `conceptId` | integer(int64) | 필수 | 개념 카드 ID | `101` |
 | `name` | string | 필수 | 개념 이름 | `트랜잭션 격리 수준` |
 | `wrong` | integer(int32) | 필수 | 최근 4주 오답 수 | `3` |
+
+### WebConcept
+
+웹 단계에 연결한 개념 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 카드 ID | `158` |
+| `name` | string | 필수 | 카드 이름 | `DispatcherServlet 요청 처리 흐름` |
+
+### WebEvidence
+
+웹 단계의 코드 근거 위치
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `fileId` | integer(int64) · null 가능 | 선택 | 파일 ID. 선별 밖 파일이면 null (파일 탭 링크 없음) | `131` |
+| `line` | integer(int32) | 필수 | 근거가 처음 나온 줄 (1부터) | `42` |
+| `path` | string | 필수 | 파일 경로 | `frontend/src/views/TodoList.vue` |
+
+### WebStep
+
+웹 바깥 층 단계 (코드 근거가 있을 때만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concepts` | [WebConcept](#webconcept)[] | 필수 | 연결한 개념 카드 (0~2개) | - |
+| `evidence` | [WebEvidence](#webevidence)[] | 필수 | 코드 근거 (1~3개) | - |
+| `key` | string: BROWSER_EVENT · FE_CALL · HTTP_REQUEST · FILTER · DISPATCHER · TX_COMMIT · JSON_SERIALIZE · HTTP_RESPONSE · SCREEN_UPDATE | 필수 | 단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다 | `DISPATCHER` |
+| `moreEvidence` | integer(int32) | 필수 | evidence에 싣지 못한 근거 수 | `0` |
 
 ### WithdrawRequest
 
