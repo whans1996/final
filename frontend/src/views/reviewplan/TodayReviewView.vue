@@ -17,6 +17,7 @@ import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
 
 /** 되돌리기를 보이는 시간 (AC10) */
@@ -66,12 +67,19 @@ async function loadContinueQuiz() {
 }
 
 // 마지막 평가까지 반영된 연속을 본다. 실패하면 배지만 빼고 완료 화면은 그대로다
+const milestoneRequest = useLatestRequest()
 watch(finished, async (done) => {
-  if (!done) return
-  try {
-    milestone.value = (await fetchLearningSummary()).milestone ?? null
-  } catch {
+  // 되돌리기로 완료가 풀리면 늦게 온 응답을 버린다
+  const req = milestoneRequest.begin()
+  if (!done) {
     milestone.value = null
+    return
+  }
+  try {
+    const summary = await fetchLearningSummary()
+    if (req.isCurrent()) milestone.value = summary.milestone ?? null
+  } catch {
+    if (req.isCurrent()) milestone.value = null
   }
 })
 

@@ -21,8 +21,11 @@ const loading = ref(true)
 const error = ref('')
 const latest = useLatestRequest()
 const thisMonth = todayInSeoul().slice(0, 7)
+/** 마지막으로 요청한 달 (다시 시도는 실패한 그 달을 다시 부른다). undefined면 이번 달 */
+const requested = ref(undefined)
 
 async function load(month) {
+  requested.value = month
   const request = latest.begin()
   loading.value = true
   error.value = ''
@@ -113,7 +116,7 @@ function cellLabel(cell) {
         type="button"
         class="cursor-pointer border-0 bg-transparent p-0 underline"
         data-action="retry-calendar"
-        @click="load(data?.month)"
+        @click="load(requested)"
       >
         다시 시도
       </button>

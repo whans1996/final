@@ -138,7 +138,7 @@ public class QuizService {
      *
      * @throws BusinessException ANALYSIS_404 주인이 아님, QUIZ_404 퀴즈·문항 없음, QUIZ_409 보이는 마지막 문항
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED) // 퀴즈 행 잠금 뒤 읽기가 먼저 커밋된 숨김을 보게
     public QuizResponse setQuestionHidden(
             long userId, long analysisId, long questionId, boolean hidden) {
         analysisService.checkOwned(userId, analysisId);
@@ -198,8 +198,6 @@ public class QuizService {
         mapper.insertAttempt(attempt);
         mapper.insertAnswers(attempt.getId(), answers);
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());
-        learningDayService.recordQuizAnswers(
-                userId, now.toLocalDate(), answers.size()); // WP-7 AC22
 
         Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
         Set<Long> drafts = new HashSet<>(mapper.findDraftConceptIds(quiz.getId()));
@@ -255,6 +253,8 @@ public class QuizService {
                                 unsureCorrect.contains(id) ? ReviewGrade.HARD : ReviewGrade.GOOD));
         Map<Long, QuizCompletion> completed =
                 reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades);
+        // WP-7 AC22: learning_days 행은 복습 계획 행 잠금 뒤에 잠근다 (평가·되돌리기와 같은 순서, 교착 방지)
+        learningDayService.recordQuizAnswers(userId, now.toLocalDate(), answers.size());
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
@@ -404,10 +404,9 @@ public class QuizService {
                 .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));
     }
 
-    /** 문항 id → 고른 위치. 누락·중복·다른 퀴즈의 문항이 있으면 QUIZ_400. */
     /**
-     * 문항 id → 고른 선택지. 같은 문항 두 번, 그 퀴즈에 없는 문항은 QUIZ_400이고, {@code partial}이 아니면 모든 문항에 답해야 한다 (WP-7
-     * AC16).
+     * 문항 id → 고른 선택지. 같은 문항 두 번, 그 퀴즈에 없는(숨긴) 문항, 선지 수 밖의 위치는 QUIZ_400이고, {@code partial}이 아니면 모든
+     * 문항에 답해야 한다 (WP-7 AC16·AC18·AC19).
      */
     private static Map<Long, Integer> selections(
             List<QuizAnswerRequest> answers, List<QuizQuestion> questions, boolean partial) {

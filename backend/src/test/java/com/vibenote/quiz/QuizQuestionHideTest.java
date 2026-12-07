@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.vibenote.learning.LearningQueryService;
+import com.vibenote.learning.domain.ConceptLearningState;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -17,6 +19,9 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /** WP-7 AC19: 분석 주인의 퀴즈 문항 숨김 (docs/specs/WP-7-learning-loop.md 2.3, I5). */
 class QuizQuestionHideTest extends QuizTestSupport {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    LearningQueryService learningQueryService;
 
     private ResultActions hide(long userId, long analysisId, long qid, boolean hidden)
             throws Exception {
@@ -101,6 +106,30 @@ class QuizQuestionHideTest extends QuizTestSupport {
                         get("/api/users/me/wrong-notes")
                                 .header(HttpHeaders.AUTHORIZATION, bearer(u)))
                 .andExpect(jsonPath("$.totalCount").value(1));
+    }
+
+    @Test
+    void WP7_AC19_숨긴_문항만_틀린_개념은_학습함이_된다() throws Exception {
+        long u = createUser("hidelearned");
+        long c = insertConcept("f14-test-hide-learned", "PUBLISHED");
+        long analysis = insertAnalysis(u, false);
+        long quiz = insertQuiz(analysis);
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0}, c, c);
+        // 1번 맞힘, 2번 틀림 → 학습함 아님
+        submit(u, quiz, answer(q.get(0), 0) + "," + answer(q.get(1), 1))
+                .andExpect(status().isCreated());
+        assertThat(learned(u, c)).isFalse();
+
+        hide(u, analysis, q.get(1), true).andExpect(status().isOk());
+
+        // 학습함 Q(U,C)에서 숨긴 문항이 빠져 보이는 문항(맞힘)만 남는다 (L-1c 정의)
+        assertThat(learned(u, c)).isTrue();
+    }
+
+    private boolean learned(long userId, long conceptId) {
+        ConceptLearningState state =
+                learningQueryService.states(userId, List.of(conceptId)).get(conceptId);
+        return state != null && state.learned();
     }
 
     @Test

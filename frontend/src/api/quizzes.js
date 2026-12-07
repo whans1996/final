@@ -4,7 +4,7 @@ import http from '@/api/http'
 
 /**
  * 분석의 퀴즈 (정답·해설·개념은 담지 않는다). 남의·없는 분석이면 404 ANALYSIS_404, 퀴즈가 없으면 404 QUIZ_404.
- * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[] }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null }>}
+ * @returns {Promise<{ quizId: number, analysisId: number, questions: { id: number, no: number, question: string, choices: string[], type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], lastAttempt: { attemptId: number, score: number, total: number, createdAt: string } | null, owner: boolean, hiddenQuestions: { id: number, question: string }[] }>}
  */
 export function fetchAnalysisQuiz(analysisId) {
   return http.get(`/analyses/${analysisId}/quiz`).then((res) => res.data)
@@ -15,7 +15,7 @@ export function fetchAnalysisQuiz(analysisId) {
  * 문항마다 복습 처리 review(L-1c): { action: ADDED|ALREADY_PLANNED|CARD_PENDING|NO_CARD|COMPLETED|RESET, planDate, grade, nextPlanDate } 또는 null.
  * WP-7 AC5: 확신하고 틀리면 RESET(그 카드 TODO를 내일·단계 0으로), COMPLETED면 grade(GOOD·HARD)와 다음 복습 날짜 nextPlanDate.
  * @param {{ questionId: number, selectedIndex: number, confident?: boolean }[]} answers 문항마다 정확히 한 번 (confident 생략은 false). partial이면 일부 문항만
- * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null, review: { action: string, planDate: string | null, grade: 'GOOD' | 'HARD' | null, nextPlanDate: string | null } | null }[], reviewAdded: { conceptId: number, planDate: string }[] }>}
+ * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null, review: { action: string, planDate: string | null, grade: 'GOOD' | 'HARD' | null, nextPlanDate: string | null } | null, type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[], reviewAdded: { conceptId: number, planDate: string }[] }>}
  */
 export function submitQuizAttempt(quizId, answers, { partial = false } = {}) {
   // WP-7 AC16: partial이면 보낸 문항만 채점한다 (틀린 문항만 다시 풀기). 아니면 필드를 보내지 않는다
@@ -26,7 +26,7 @@ export function submitQuizAttempt(quizId, answers, { partial = false } = {}) {
 /**
  * 생성에 실패한(quizStatus FAILED) 내 분석의 퀴즈를 다시 만든다 (202, L-1a). 결과는 fetchAnalysisStatus의 quizStatus로 본다.
  * 404 ANALYSIS_404, 409 QUIZ_409(DONE 아님·이미 있음·만드는 중), 429 QUIZ_429(횟수 소진).
- * @returns {Promise<{ analysisId: number, quizStatus: 'GENERATING', quizRegenerationsLeft: number }>}
+ * @returns {Promise<{ analysisId: number, quizStatus: 'GENERATING', quizRegenerationsLeft: number, mode: 'APPEND' | 'CREATE' }>}
  */
 export function regenerateQuiz(analysisId, options) {
   // WP-7 AC20: READY 퀴즈면 { count: 3~10, difficulty: EASY|NORMAL|HARD }로 문항을 덧붙인다 (같은 횟수를 쓴다)
@@ -46,7 +46,7 @@ export function fetchQuizAttempts(quizId) {
 /**
  * 내 지난 풀이 하나의 문항별 결과 (results는 submitQuizAttempt의 results와 같은 모양, reviewAdded 없음).
  * 404 QUIZ_404(퀴즈를 열 수 없음), QUIZ_001(남의·다른 퀴즈의·없는 풀이).
- * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null }[] }>}
+ * @returns {Promise<{ attemptId: number, score: number, total: number, createdAt: string, results: { questionId: number, no: number, question: string, choices: string[], selectedIndex: number, answerIndex: number, correct: boolean, explanation: string, concept: object | null, review: null, type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[] }>}
  */
 export function fetchQuizAttempt(quizId, attemptId) {
   return http.get(`/quizzes/${quizId}/attempts/${attemptId}`).then((res) => res.data)

@@ -91,6 +91,9 @@ public class QuizRegenerationService {
                 new QuizRegenerationRequestedEvent(
                         analysisId, more.countValue(), more.difficultyValue()));
         return new QuizRegenerationResponse(
-                analysisId, QuizStatus.GENERATING, Math.max(0, max - used));
+                analysisId,
+                QuizStatus.GENERATING,
+                Math.max(0, max - used),
+                quiz.isPresent() ? QuizRegenerationMode.APPEND : QuizRegenerationMode.CREATE);
     }
 }

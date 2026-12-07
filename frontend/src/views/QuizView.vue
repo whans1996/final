@@ -242,6 +242,13 @@ async function submit() {
     window.scrollTo?.({ top: 0 })
   } catch (error) {
     if (!req.isCurrent()) return
+    if (errorCode(error) === 'QUIZ_400') {
+      // 푸는 사이 주인이 문항을 숨기거나 덧붙였다: 다시 불러오면 남은 문항의 답은 보존본에서 돌아온다 (WP-7 AC17·AC19)
+      submitting.value = false
+      await load()
+      submitError.value = '문항이 바뀌었어요. 퀴즈를 다시 불러왔으니 확인하고 제출해 주세요.'
+      return
+    }
     submitError.value = errorMessage(error)
   } finally {
     if (req.isCurrent()) submitting.value = false

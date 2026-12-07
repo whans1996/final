@@ -29,9 +29,12 @@ const hiddenGroups = computed(() => (note.value?.groups.length ?? 0) - visibleGr
 
 /** 빈 상태 다음 행동 { to, label, action } (AC21) */
 const emptyNext = ref({ to: '/analyses', label: '내 분석 보기', action: 'analyses' })
+const emptyNextRequest = useLatestRequest()
 async function loadEmptyNext() {
+  const req = emptyNextRequest.begin()
   try {
     const summary = await fetchLearningSummary()
+    if (!req.isCurrent()) return
     const quiz = summary?.continueQuizzes?.[0]
     if (summary?.todayReviewCount > 0) {
       emptyNext.value = {

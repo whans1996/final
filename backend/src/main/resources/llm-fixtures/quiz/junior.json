@@ -72,7 +72,7 @@
     },
     {
       "conceptId": null,
-      "question": "다음 설명은 이 코드와 맞을까요?\n요청한 사용자가 글 작성자인지 확인하고, 아니면 NoAuthorizationException을 던진다",
+      "question": "updateArticle()은 요청한 사용자가 글 작성자가 아니면 NoAuthorizationException을 던져 수정을 막는다.",
       "choices": [
         "맞다",
         "아니다"

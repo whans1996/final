@@ -90,7 +90,8 @@ class QuizMoreQuestionsTest extends QuizTestSupport {
         more(u, analysis, "{\"count\":3,\"difficulty\":\"HARD\"}")
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.quizStatus").value("GENERATING"))
-                .andExpect(jsonPath("$.quizRegenerationsLeft").value(2));
+                .andExpect(jsonPath("$.quizRegenerationsLeft").value(2))
+                .andExpect(jsonPath("$.mode").value("APPEND"));
 
         assertThat(awaitQuizStatus(analysis)).isEqualTo("READY");
         assertThat(count("quizzes", "analysis_id = ?", analysis)).isEqualTo(1);
@@ -145,6 +146,17 @@ class QuizMoreQuestionsTest extends QuizTestSupport {
                                 "id = ? AND quiz_regenerations = 0 AND quiz_status = 'READY'",
                                 analysis))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void WP7_AC20_덧붙여_정확히_30개면_받는다() throws Exception {
+        long u = createUser("wp7more30");
+        long analysis = insertAnalysis(u, false);
+        readyQuiz(analysis, 25);
+
+        more(u, analysis, "{\"count\":5}").andExpect(status().isAccepted());
+
+        assertThat(awaitQuizStatus(analysis)).isEqualTo("READY");
     }
 
     @Test

@@ -53,6 +53,16 @@ describe('LearningGoalSection (WP-7 AC25)', () => {
     expect(usersApi.updateMe).toHaveBeenCalledWith({ dailyGoal: 3, targetDate: '' })
   })
 
+  it('AC25 면접일을 바꾸지 않았으면 targetDate를 보내지 않는다 (지난 면접일이어도 목표량 저장이 된다)', async () => {
+    usersApi.updateMe.mockResolvedValue({ dailyGoal: 7, targetDate: '2026-12-01' })
+    const wrapper = mountSection({ dailyGoal: 3, targetDate: '2026-12-01' })
+
+    await input(wrapper, 'dailyGoal').setValue('7')
+    await submit(wrapper)
+
+    expect(usersApi.updateMe).toHaveBeenCalledWith({ dailyGoal: 7 })
+  })
+
   it('AC25 목표량이 1~20 밖이면 보내지 않고 칸 아래에 알린다', async () => {
     const wrapper = mountSection()
 

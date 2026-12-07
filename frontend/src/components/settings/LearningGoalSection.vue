@@ -47,7 +47,9 @@ async function onSave() {
   if (dailyGoal === null) return
   saving.value = true
   try {
-    const me = await updateMe({ dailyGoal, targetDate: form.targetDate })
+    // 면접일은 바꿨을 때만 보낸다: 지난 면접일이 그대로 가면 "오늘 이후" 검사로 목표량 저장까지 막힌다 (reviewer)
+    const changed = form.targetDate !== (props.targetDate ?? '')
+    const me = await updateMe(changed ? { dailyGoal, targetDate: form.targetDate } : { dailyGoal })
     saved.value = true
     emit('saved', me)
   } catch (e) {

@@ -17,7 +17,9 @@ public record QuizResultItem(
                         description = "질문",
                         example = "JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?")
                 String question,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "선택지 4개")
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선택지 (MCQ·CODE_BLANK 4개, OX 2개)")
                 List<String> choices,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,

@@ -240,8 +240,9 @@ describe('QuizView (F-14 SC-08)', () => {
 
   it('AC10 제출이 실패하면 서버 message를 보여 주고 고른 답을 유지한다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
+    // QUIZ_400(문항이 바뀜)은 다시 불러오기로 따로 다룬다 (WP-7b) → 일반 실패는 서버 오류로 본다
     quizzesApi.submitQuizAttempt.mockRejectedValue(
-      apiError(400, { code: 'QUIZ_400', message: '모든 문항에 한 번씩 답해 주세요.' }),
+      apiError(500, { code: 'COMMON_500', message: '서버 오류가 발생했습니다.' }),
     )
     const { wrapper } = await mountQuiz()
     await choose(wrapper, 21, 2)
@@ -250,7 +251,7 @@ describe('QuizView (F-14 SC-08)', () => {
     await submitButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('모든 문항에 한 번씩 답해 주세요.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
     expect(wrapper.find('input[name="q-21"][value="2"]').element.checked).toBe(true)
     expect(wrapper.find('input[name="q-22"][value="1"]').element.checked).toBe(true)
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
@@ -784,5 +785,20 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/analyses/42/quiz')
     wrapper.unmount()
+  })
+
+  it('AC17·AC19 제출이 QUIZ_400(문항이 바뀜)이면 퀴즈를 다시 불러오고 안내한다', async () => {
+    quizzesApi.submitQuizAttempt.mockRejectedValue(
+      apiError(400, { code: 'QUIZ_400', message: '모든 문항에 한 번씩 답해 주세요.' }),
+    )
+    const { wrapper } = await mountQuiz()
+    await choose(wrapper, 21, 0)
+    await choose(wrapper, 22, 1)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(quizzesApi.fetchAnalysisQuiz).toHaveBeenCalledTimes(2)
+    expect(wrapper.text()).toContain('문항이 바뀌었어요')
+    expect(wrapper.find('input[name="q-21"][value="0"]').element.checked).toBe(true)
   })
 })

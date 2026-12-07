@@ -6600,6 +6600,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "mode" : {
+            "description" : "APPEND: READY 퀴즈에 문항 덧붙이기, CREATE: 실패한 퀴즈 새로 만들기 (WP-7 AC20)",
+            "enum" : [ "APPEND", "CREATE" ],
+            "example" : "APPEND",
+            "type" : "string"
+          },
           "quizRegenerationsLeft" : {
             "description" : "이번 요청을 뺀 남은 재생성 횟수",
             "example" : 2,
@@ -6614,7 +6620,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "quizRegenerationsLeft", "quizStatus" ],
+        "required" : [ "analysisId", "mode", "quizRegenerationsLeft", "quizStatus" ],
         "type" : "object"
       },
       "QuizResponse" : {
@@ -6673,7 +6679,7 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 4개",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "items" : {
               "type" : "string"
             },

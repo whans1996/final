@@ -182,8 +182,8 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 ### 퀴즈 (AC5·AC16·AC18~AC20)
 
 - `POST /api/quizzes/{quizId}/attempts` 요청: `{ "answers": [{ "questionId": 12, "selectedIndex": 1, "confident": true }], "partial": false }`. 응답 문항별 `review.action`에 `RESET` 추가, 항목에 `grade`(GOOD·HARD·null)와 `nextPlanDate`(COMPLETED일 때 평가로 생긴 다음 복습 날짜, 아니면 null, 구현 중 추가)
-- `GET /api/analyses/{id}/quiz` 문항: `{ "id": 12, "type": "CODE_BLANK", "question": "빈칸에 들어갈 어노테이션은?", "code": "@____\npublic class MemberController {", "choices": ["RestController", "Entity", "Mapper", "Value"], "conceptId": 8 }` (정답 없음, 숨긴 문항 없음). 주인에게는 `hidden: true` 문항도 따로 `hiddenQuestions`로 온다
-- `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{ "hidden": true }` → 200 `{ id, hidden }`
+- `GET /api/analyses/{id}/quiz` 문항: `{ "id": 12, "type": "CODE_BLANK", "question": "빈칸에 들어갈 어노테이션은?", "code": "@____\npublic class MemberController {", "choices": ["RestController", "Entity", "Mapper", "Value"] }` (정답·개념 없음, 숨긴 문항 없음). 응답에 `owner`(요청자가 분석 주인인지)와 주인에게만 `hiddenQuestions: [{ id, question }]`(아니면 빈 배열)가 온다 (WP-7b 구현 중 정함). 채점·풀이 기록의 `results[]`에도 `type`·`code`
+- `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{ "hidden": true }` → 200 바뀐 퀴즈 (`GET …/quiz`와 같은 형식, WP-7b 구현 중 정함)
 - `POST /api/analyses/{id}/quiz` 요청(선택) `{ "count": 5, "difficulty": "HARD" }` → 202 `{ analysisId, quizStatus: "GENERATING", quizRegenerationsLeft, mode: "APPEND" | "CREATE" }`
 
 ### 내 문항 (AC13) `GET|POST /api/concepts/{id}/my-questions`, `PUT|DELETE /api/concepts/{id}/my-questions/{qid}`
@@ -197,7 +197,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   "days": [ { "date": "2026-12-01", "count": 3, "status": "MET" }, { "date": "2026-12-02", "count": 0, "status": "FREEZE" } ] }
 ```
 
-`GET /api/users/me/learning-summary`(기존)에 `onboarding: { analyzed, quizzed, reviewed }`, `todayReviewCount`, `dailyGoal`, `todayCount`, `streak`, `targetDate`, `plansBeforeTarget` 추가.
+`GET /api/users/me/learning-summary`(기존)에 `onboarding: { analyzed, quizzed, reviewed }`, `todayReviewCount`, `dailyGoal`, `todayCount`, `streak`, `targetDate`, `plansBeforeTarget`, `milestone`(AC24) 추가.
 
 ### 회원 (AC6·AC25) `PATCH /api/users/me`에 `dailyGoal`(1~20)·`targetDate`(오늘 이후 또는 null) 추가, `GET /api/users/me`에 같은 두 값
 
