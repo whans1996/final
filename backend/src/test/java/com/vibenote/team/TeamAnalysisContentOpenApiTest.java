@@ -104,9 +104,11 @@ class TeamAnalysisContentOpenApiTest extends TeamTestSupport {
                         post(ANALYSES, s.team()),
                         s.u(),
                         "{\"analysisId\":" + open + ",\"openContent\":true}")
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.openContent").value(true));
         perform(post(ANALYSES, s.team()), s.u(), "{\"analysisId\":" + closed + "}")
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.openContent").value(false));
 
         assertThat(contentOpen(s.team(), open)).isTrue();
         assertThat(contentOpen(s.team(), closed)).isFalse();

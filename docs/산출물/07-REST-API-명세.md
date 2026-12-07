@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> VibeNote API v1 · 엔드포인트 173개 · 스키마 257개
+> VibeNote API v1 · 엔드포인트 180개 · 스키마 273개
 
 ## 공통 규칙
 
@@ -188,6 +188,7 @@
 | `DELETE` | /api/teams/{id} | 팀 삭제 (팀장) | 로그인 |
 | `GET` | /api/teams/{id}/analyses | 팀 공유 분석 목록 | 로그인 |
 | `POST` | /api/teams/{id}/analyses | 팀에 분석 공유 | 로그인 |
+| `PUT` | /api/teams/{id}/analyses/{analysisId} | 팀 공유 분석 내용 공개 바꾸기 | 로그인 |
 | `DELETE` | /api/teams/{id}/analyses/{analysisId} | 팀 분석 공유 해제 (공유한 사람·팀장) | 로그인 |
 | `GET` | /api/teams/{id}/analyses/{analysisId}/understanding | 팀 이해도 (모듈별·멤버별) | 로그인 |
 | `GET` | /api/teams/{id}/challenges | 팀 목표 목록 | 로그인 |
@@ -197,7 +198,12 @@
 | `DELETE` | /api/teams/{id}/members/me | 팀 떠나기 | 로그인 |
 | `PUT` | /api/teams/{id}/members/me/share-level | 내 팀 공개 수준 바꾸기 | 로그인 |
 | `DELETE` | /api/teams/{id}/members/{userId} | 멤버 내보내기 (팀장) | 로그인 |
+| `GET` | /api/teams/{id}/members/{userId}/status | 팀원 상세 현황 (서랍) | 로그인 |
 | `PUT` | /api/teams/{id}/owner | 팀장 넘기기 (팀장) | 로그인 |
+| `GET` | /api/teams/{id}/peer-questions | 받은·보낸 질문 | 로그인 |
+| `POST` | /api/teams/{id}/peer-questions | 팀원에게 질문 보내기 | 로그인 |
+| `DELETE` | /api/teams/{id}/peer-questions/{questionId} | 보낸 질문 지우기 | 로그인 |
+| `PUT` | /api/teams/{id}/peer-questions/{questionId}/answer | 받은 질문에 답하기 | 로그인 |
 | `GET` | /api/teams/{id}/projects | 팀 프로젝트 목록 | 로그인 |
 | `POST` | /api/teams/{id}/projects | 팀 프로젝트 등록 (팀장) | 로그인 |
 | `GET` | /api/teams/{id}/projects/{projectId} | 팀 프로젝트 상세·레이어별 이해도 | 로그인 |
@@ -205,6 +211,7 @@
 | `PUT` | /api/teams/{id}/projects/{projectId}/ownership | 내 담당 폴더 바꾸기 | 로그인 |
 | `PUT` | /api/teams/{id}/projects/{projectId}/participation | 내 분석 연결 켜기 | 로그인 |
 | `DELETE` | /api/teams/{id}/projects/{projectId}/participation | 내 분석 연결 끄기 | 로그인 |
+| `GET` | /api/teams/{id}/status | 팀 현황 | 로그인 |
 | `GET` | /api/users/me/teams | 내 팀 목록 | 로그인 |
 
 ### 관리자
@@ -2728,7 +2735,7 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 
 **팀에 분석 공유** · 권한: 로그인
 
-내 완료(DONE)·퀴즈 있는 분석을 팀에 공유한다. 팀원은 그 퀴즈만 풀 수 있다. 팀당 최대 10개.
+내 완료(DONE)·퀴즈 있는 분석을 팀에 공유한다. 팀원은 그 퀴즈만 풀 수 있다. 팀당 최대 10개. openContent를 켜면(WP-10 K5) 팀원이 설명·개념·선별 파일도 읽는다.
 
 **파라미터**
 
@@ -2747,6 +2754,31 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는·남의·삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | DONE 아님·퀴즈 없음 (TEAM_009), 이미 공유 (TEAM_007), 공유 10개 (TEAM_008) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/analyses/{analysisId}
+
+**팀 공유 분석 내용 공개 바꾸기** · 권한: 로그인
+
+공유한 사람만 openContent를 켜고 끈다 (WP-10 K5). 켜면 비공개 분석이어도 지금 팀원이 공개 분석을 남이 볼 때와 같은 범위(선별 파일만)로 읽는다. 쓰기는 여전히 주인만.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `analysisId` | path | 필수 | integer(int64) | 분석 ID | `42` |
+
+**요청 본문** (`application/json`, 필수): [UpdateTeamAnalysisRequest](#updateteamanalysisrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 변경 성공 | [TeamAnalysisContentResponse](#teamanalysiscontentresponse) |
+| 400 | openContent 없음 (COMMON_400, details.openContent) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 공유한 사람이 아님, 팀장 포함 (TEAM_018) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 팀에 공유되지 않았거나 삭제된 분석 (TEAM_006) | [ErrorResponse](#errorresponse) |
 
 #### `DELETE` /api/teams/{id}/analyses/{analysisId}
 
@@ -2947,6 +2979,28 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 그 팀 멤버가 아님 (TEAM_005) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/teams/{id}/members/{userId}/status
+
+**팀원 상세 현황 (서랍)** · 권한: 로그인
+
+이번 주를 포함한 최근 4주(KST 월요일 시작, 오래된 순) 주별 퀴즈 정답·문항 수와 그 기간 오답이 많은 개념 3개(같으면 conceptId 순). 남의 것은 공개 수준 DETAIL일 때만 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `userId` | path | 필수 | integer(int64) | 볼 팀원 ID | `5` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [MemberStatusResponse](#memberstatusresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 공개 수준이 DETAIL이 아님 (TEAM_023) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 팀원이 아님 (TEAM_005) | [ErrorResponse](#errorresponse) |
+
 #### `PUT` /api/teams/{id}/owner
 
 **팀장 넘기기 (팀장)** · 권한: 로그인
@@ -2970,6 +3024,99 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 403 | 팀장이 아님 (TEAM_403) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 대상이 그 팀 멤버가 아님 (TEAM_005) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/peer-questions
+
+**받은·보낸 질문** · 권한: 로그인
+
+box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순으로 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `box` | query | 선택 | string: received · sent | received(받은 질문)·sent(보낸 질문) | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PeerQuestionResponse](#peerquestionresponse)[] |
+| 400 | box가 received·sent가 아님 (COMMON_400, details.box) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/teams/{id}/peer-questions
+
+**팀원에게 질문 보내기** · 권한: 로그인
+
+팀원에게 내 코드에 대한 질문을 보낸다 (LLM 없음). 받은 사람에게 PEER_QUESTION 알림. 답을 기다리는 내 질문은 팀마다 최대 10개.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [CreatePeerQuestionRequest](#createpeerquestionrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 보냄 | [PeerQuestionCreatedResponse](#peerquestioncreatedresponse) |
+| 400 | 질문 공백·500자 초과 (details.question), path 300자 초과 (details.path), 받는 사람 없음·나 (details.toUserId) (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 받는 사람이 팀원이 아님 (TEAM_005), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+| 409 | 답을 기다리는 질문 10개 (TEAM_019) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/teams/{id}/peer-questions/{questionId}
+
+**보낸 질문 지우기** · 권한: 로그인
+
+보낸 사람만 지운다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `questionId` | path | 필수 | integer(int64) | 질문 ID | `31` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 보낸 사람이 아님 (TEAM_022) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는 질문이거나 다른 팀의 질문 (TEAM_021) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/teams/{id}/peer-questions/{questionId}/answer
+
+**받은 질문에 답하기** · 권한: 로그인
+
+받은 사람만 답한다. 다시 보내면 고쳐 쓰고, 처음 답할 때만 보낸 사람에게 PEER_ANSWER 알림.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `questionId` | path | 필수 | integer(int64) | 질문 ID | `31` |
+
+**요청 본문** (`application/json`, 필수): [AnswerPeerQuestionRequest](#answerpeerquestionrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장 성공 | [PeerQuestionResponse](#peerquestionresponse) |
+| 400 | 답 공백·2000자 초과 (COMMON_400, details.answer) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 받은 사람이 아님 (TEAM_020) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 없는 질문이거나 다른 팀의 질문 (TEAM_021) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/teams/{id}/projects
 
@@ -3122,6 +3269,29 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 204 | 꺼짐 | - |
+| 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/teams/{id}/status
+
+**팀 현황** · 권한: 로그인
+
+기간(오늘을 포함한 7·30일, KST) 팀 요약, 멤버 행(팀장 → 가입 순, 점수 순 정렬 없음), 팀 프로젝트를 고르면 담당 지도를 준다. 개인 값은 본인과 공개 수준 DETAIL만 보이고, 팀 합계는 HIDDEN 멤버를 뺀다. 폴더를 이해한 멤버는 기준 분석 퀴즈 최근 풀이에서 그 폴더 아래 문항 정답률이 60% 이상인 멤버다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | 팀 ID | `12` |
+| `days` | query | 선택 | integer: 7 · 30 | 기간 일수 7·30 (기본 7) (기본 `7`) | - |
+| `projectId` | query | 선택 | integer(int64) | 담당 지도를 볼 팀 프로젝트 ID (없으면 지도 없음) (범위 1~) | `7` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TeamStatusResponse](#teamstatusresponse) |
+| 400 | days가 7·30이 아님 (details.days), projectId가 1 미만·숫자 아님 (details.projectId) (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴한 회원의 남은 토큰 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 팀이거나 내가 멤버가 아닌 팀 (TEAM_404), 이 팀에 없는 팀 프로젝트 (TEAM_016) | [ErrorResponse](#errorresponse) |
 
@@ -4161,6 +4331,14 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `id` | integer(int64) | 필수 | 버전 ID | `31` |
 | `number` | integer(int32) | 필수 | 버전 번호 | `2` |
 
+### AnswerPeerQuestionRequest
+
+피어 질문 답 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answer` | string | 필수 | 답 (1~2000자) (길이 0~2000자) | `동시에 가입하면 10명을 넘을 수 있어서 팀 행을 잠갔어요.` |
+
 ### ApiEndpoint
 
 탐지한 API
@@ -4513,6 +4691,17 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `endpoints` | [FlowEndpoint](#flowendpoint)[] | 필수 | 흐름을 만들 API (개요 apis에서 1~3개, 중복 불가) (항목 1~3개) | - |
+
+### CreatePeerQuestionRequest
+
+피어 질문 보내기 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `path` | string · null 가능 | 선택 | 관련 폴더 (선택, 300자 이하) (길이 0~300자) | `backend/team` |
+| `projectId` | integer(int64) · null 가능 | 선택 | 관련 팀 프로젝트 ID (선택) | `12` |
+| `question` | string | 필수 | 질문 (1~500자) (길이 0~500자) | `TeamService.leave에서 왜 FOR UPDATE를 썼나요?` |
+| `toUserId` | integer(int64) | 필수 | 받을 팀원 ID | `5` |
 
 ### CreateShareLinkRequest
 
@@ -5207,6 +5396,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `layer` | string | 필수 | 레이어 | `controller` |
 | `total` | integer(int32) | 필수 | 문항 수 | `2` |
 
+### MemberStatusResponse
+
+팀원 상세 현황
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `weakConcepts` | [WeakConceptResponse](#weakconceptresponse)[] | 필수 | 오답 많은 개념 최대 3개 (같으면 conceptId 순) | - |
+| `weeks` | [MemberWeekResponse](#memberweekresponse)[] | 필수 | 최근 4주 (오래된 순, 이번 주 포함) | - |
+
 ### MemberUnderstandingResponse
 
 멤버별 이해도
@@ -5219,6 +5417,17 @@ API 하나 (개요 apis의 method·path 그대로)
 | `role` | string: OWNER · MEMBER | 필수 | 역할 | `OWNER` |
 | `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 이 멤버의 팀 공개 수준 (WP-1 T1). 본인이 아니고 DETAIL이 아니면 개인 값(분석·풀이·레이어)이 비어 있다 | `DETAIL` |
 | `userId` | integer(int64) | 필수 | 회원 ID | `3` |
+
+### MemberWeekResponse
+
+주별 퀴즈 정답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `correct` | integer(int32) | 필수 | 맞힌 문항 수 | `3` |
+| `from` | string(date) | 필수 | 주 시작(월요일) | `2026-11-16` |
+| `to` | string(date) | 필수 | 주 끝(일요일) | `2026-11-22` |
+| `total` | integer(int32) | 필수 | 푼 문항 수 | `5` |
 
 ### Metaphor
 
@@ -5420,7 +5629,7 @@ NCS 능력단위 요약
 | `link` | string | 필수 | 누르면 이동할 FE 경로 | `/community/12` |
 | `message` | string | 필수 | 문장 (주어 없음. actor가 있으면 FE가 "{닉네임}님이 "를 앞에 붙인다) | `회원님의 글에 댓글을 남겼어요 · Spring 질문` |
 | `read` | boolean | 필수 | 읽음 여부 | `false` |
-| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE · REPLY | 필수 | 알림 종류 (FE는 모르는 종류도 기본 아이콘으로 그린다) | `COMMENT` |
+| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE · REPLY · PEER_QUESTION · PEER_ANSWER | 필수 | 알림 종류 (FE는 모르는 종류도 기본 아이콘으로 그린다) | `COMMENT` |
 
 ### NotificationSettingResponse
 
@@ -5429,7 +5638,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `enabled` | boolean | 필수 | 받는지. 기본 true | `true` |
-| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE · REPLY | 필수 | 알림 종류 | `FOLLOW` |
+| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE · REPLY · PEER_QUESTION · PEER_ANSWER | 필수 | 알림 종류 | `FOLLOW` |
 
 ### NotificationSettingsResponse
 
@@ -5459,6 +5668,26 @@ NCS 능력단위 요약
 | `metaphor` | (복합 스키마) | 선택 | 프로젝트를 관통하는 비유 (WP-6 F2). 입문 개요에만 있고 없으면 null | - |
 | `readingOrder` | [ReadingStep](#readingstep)[] | 필수 | 처음 읽을 파일 순서 | - |
 | `summary` | [ExplanationParagraph](#explanationparagraph) | 필수 | 요약 문단 | - |
+
+### OwnershipFolderResponse
+
+담당 지도 폴더
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `missing` | boolean | 필수 | 기준 분석이 있는 담당자 모두의 기준 분석에 이 폴더 아래 파일이 없음 (기준 분석이 있는 담당자가 없으면 false) | `false` |
+| `owners` | [TeamMemberRefResponse](#teammemberrefresponse)[] | 필수 | 이 폴더를 담당으로 고른 멤버 (팀장 → 가입 순) | - |
+| `path` | string | 필수 | 폴더 경로 | `backend/team` |
+| `understoodBy` | [TeamMemberRefResponse](#teammemberrefresponse)[] | 필수 | 이해한 멤버 가운데 이름이 보이는 멤버 (본인·DETAIL) | - |
+| `understoodCount` | integer(int32) | 필수 | 이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외) | `2` |
+
+### OwnershipMapResponse
+
+담당 지도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `folders` | [OwnershipFolderResponse](#ownershipfolderresponse)[] | 필수 | 모든 멤버 담당 폴더의 합집합, 경로 순 | - |
 
 ### OwnershipResponse
 
@@ -5642,6 +5871,31 @@ NCS 능력단위 요약
 | `joined` | boolean | 필수 | 참여 여부 | `true` |
 | `participantCount` | integer(int64) | 필수 | 참여자 수 | `3` |
 | `participation` | (복합 스키마) | 필수 | 내 참여·달성도 (참여하지 않았으면 null) | - |
+
+### PeerQuestionCreatedResponse
+
+피어 질문 보내기 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `createdAt` | string(date-time) | 필수 | 보낸 시각 | `2026-12-08T10:00:00+09:00` |
+| `id` | integer(int64) | 필수 | 질문 ID | `31` |
+
+### PeerQuestionResponse
+
+피어 질문
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answer` | string · null 가능 | 선택 | 답 (아직 없으면 null) | `동시에 가입하면 10명을 넘을 수 있어서 팀 행을 잠갔어요.` |
+| `answeredAt` | string(date-time) · null 가능 | 선택 | 처음 답한 시각 (아직 없으면 null) | `2026-12-08T11:00:00+09:00` |
+| `createdAt` | string(date-time) | 필수 | 보낸 시각 | `2026-12-08T10:00:00+09:00` |
+| `from` | [TeamMemberRefResponse](#teammemberrefresponse) | 필수 | 보낸 사람 | - |
+| `id` | integer(int64) | 필수 | 질문 ID | `31` |
+| `path` | string · null 가능 | 선택 | 관련 폴더 | `backend/team` |
+| `projectId` | integer(int64) · null 가능 | 선택 | 관련 팀 프로젝트 ID | `12` |
+| `question` | string | 필수 | 질문 | `TeamService.leave에서 왜 FOR UPDATE를 썼나요?` |
+| `to` | [TeamMemberRefResponse](#teammemberrefresponse) | 필수 | 받은 사람 | - |
 
 ### PeopleRecommendationResponse
 
@@ -6231,6 +6485,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 공유할 내 분석 ID (DONE, 퀴즈 있음) (범위 1~) | `42` |
+| `openContent` | boolean · null 가능 | 선택 | 설명·개념·선별 파일도 팀원이 읽게 하기 (기본 false). 켜면 비공개 분석이어도 지금 팀원이 공개 분석과 같은 범위로 읽는다 | `false` |
 
 ### SharedByResponse
 
@@ -6344,6 +6599,15 @@ NCS 능력단위 요약
 | `from` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 원래 수준 | `JUNIOR` |
 | `to` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 만든 수준 | `BEGINNER` |
 
+### TeamAnalysisContentResponse
+
+팀 공유 분석 내용 공개 변경 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
+| `openContent` | boolean | 필수 | 바뀐 내용 공개 여부 | `false` |
+
 ### TeamAnalysisResponse
 
 팀 공유 분석
@@ -6352,6 +6616,7 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
 | `canUnshare` | boolean | 필수 | 내가 공유한 사람이거나 팀장이면 true | `true` |
+| `contentOpen` | boolean | 필수 | 팀원에게 내용(설명·개념·선별 파일)도 공개하는지 (WP-10 K5) | `false` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 설명 수준 | `JUNIOR` |
 | `myLastAttempt` | (복합 스키마) | 선택 | 내 가장 최근 풀이 (안 풀었으면 null) | - |
 | `projectName` | string | 필수 | 프로젝트 이름 | `spring-realworld` |
@@ -6368,6 +6633,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
+| `openContent` | boolean | 필수 | 팀원이 설명·개념·선별 파일도 읽는지 (WP-10 K5) | `false` |
 | `sharedAt` | string(date-time) | 필수 | 공유 시각 | `2026-11-25T14:20:00+09:00` |
 
 ### TeamChallengeMemberResponse
@@ -6443,6 +6709,15 @@ NCS 능력단위 요약
 | `memberCount` | integer(int32) | 필수 | 희망 직무가 이 직무인 멤버 수 (숨김 멤버 제외, 합계만 공개 멤버 포함) | `2` |
 | `name` | string | 필수 | 직무 이름 | `DB 엔지니어` |
 
+### TeamMemberRefResponse
+
+팀원 (회원 ID·닉네임)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `nickname` | string | 필수 | 닉네임 | `동환` |
+| `userId` | integer(int64) | 필수 | 회원 ID | `3` |
+
 ### TeamMemberResponse
 
 팀 멤버
@@ -6454,6 +6729,25 @@ NCS 능력단위 요약
 | `nickname` | string | 필수 | 닉네임 | `learner` |
 | `role` | string: OWNER · MEMBER | 필수 | 역할 | `MEMBER` |
 | `userId` | integer(int64) | 필수 | 회원 ID | `7` |
+
+### TeamMemberStatusResponse
+
+팀 현황 멤버 행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `interviewAnswerCount` | integer(int32) · null 가능 | 선택 | 기간 안 피드백을 받은 면접 답변 수. 비공개면 null | `2` |
+| `lastStudyDate` | string(date) · null 가능 | 선택 | 마지막 학습일 (퀴즈·복습·읽기, 기간과 무관). 없거나 비공개면 null | `2026-12-07` |
+| `me` | boolean | 필수 | 요청한 본인 행인지 | `true` |
+| `mine` | (복합 스키마) | 선택 | 고른 팀 프로젝트에서 담당 폴더 안 문항 결과 (T-1a). 프로젝트·담당·풀이가 없거나 비공개면 null | - |
+| `nickname` | string | 필수 | 닉네임 | `동환` |
+| `notMine` | (복합 스키마) | 선택 | 담당 폴더 밖 문항 결과 (T-1a). 프로젝트·담당·풀이가 없거나 비공개면 null | - |
+| `ownedPaths` | string[] | 필수 | 고른 팀 프로젝트의 담당 폴더 (늘 보임). 프로젝트를 고르지 않았거나 없으면 빈 배열 | - |
+| `quizCount` | integer(int32) · null 가능 | 선택 | 기간 안 퀴즈 풀이 수. 비공개면 null | `3` |
+| `reviewCount` | integer(int32) · null 가능 | 선택 | 기간 안 복습 수. 비공개면 null | `1` |
+| `role` | string: OWNER · MEMBER | 필수 | 팀 역할 | `OWNER` |
+| `shareLevel` | string: DETAIL · SUMMARY · HIDDEN | 필수 | 이 멤버의 팀 공개 수준 | `DETAIL` |
+| `userId` | integer(int64) | 필수 | 회원 ID | `3` |
 
 ### TeamProjectAnalysisRefResponse
 
@@ -6526,6 +6820,7 @@ NCS 능력단위 요약
 | `hasQuiz` | boolean | 필수 | 기준 분석에 퀴즈가 있는지 | `true` |
 | `lastAttempt` | (복합 스키마) | 선택 | 기준 분석 퀴즈에서 이 멤버의 가장 최근 풀이. 없으면 null | - |
 | `mine` | (복합 스키마) | 선택 | 담당 폴더 안 파일 문항의 결과. 담당 폴더나 풀이가 없으면 null | - |
+| `missingPaths` | string[] | 필수 | 담당 폴더 가운데 이 멤버의 기준 분석에 아래 파일이 하나도 없는 폴더 (WP-10 T7, 고른 순서). 기준 분석이 없으면 빈 배열 (모름). 담당 폴더처럼 늘 보인다 | - |
 | `modules` | [MemberModuleResponse](#membermoduleresponse)[] | 필수 | 레이어별 맞힌 수 (레이어 순서). 풀이가 없으면 빈 배열 | - |
 | `nickname` | string | 필수 | 닉네임 | `새싹개발자` |
 | `notMine` | (복합 스키마) | 선택 | 담당 폴더 밖 파일 문항(내가 안 만든 부분)의 결과. 담당 폴더나 풀이가 없으면 null | - |
@@ -6566,6 +6861,15 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `participating` | boolean | 필수 | 내 분석을 이 팀 프로젝트에 연결했는지 | `true` |
 
+### TeamProjectRefResponse
+
+팀 프로젝트 (ID·이름)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 팀 프로젝트 ID | `12` |
+| `name` | string | 필수 | 저장소 이름 | `vibenote` |
+
 ### TeamProjectSummaryResponse
 
 팀 프로젝트 목록 항목
@@ -6588,6 +6892,38 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `description` | string · null 가능 | 선택 | 소개 (앞뒤 공백 제외 200자 이하, 없거나 공백뿐이면 null) (길이 0~200자) | `F-05 분석 결과를 같이 공부합니다` |
 | `name` | string | 필수 | 팀 이름 (앞뒤 공백 제외 1~30자, 중복 허용) (길이 0~30자) | `스프링 스터디` |
+
+### TeamStatusResponse
+
+팀 현황
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `days` | integer(int32) | 필수 | 기간 일수 (7·30) | `7` |
+| `from` | string(date) | 필수 | 기간 시작일 (KST) | `2026-12-02` |
+| `map` | (복합 스키마) | 선택 | 담당 지도. 프로젝트를 고르지 않았으면 null | - |
+| `members` | [TeamMemberStatusResponse](#teammemberstatusresponse)[] | 필수 | 멤버 행 (팀장 → 가입 순, 점수 순 정렬 없음) | - |
+| `projectId` | integer(int64) · null 가능 | 선택 | 고른 팀 프로젝트 ID. 고르지 않았으면 null | `12` |
+| `projects` | [TeamProjectRefResponse](#teamprojectrefresponse)[] | 필수 | 팀 프로젝트 목록 (등록 최신순) | - |
+| `summary` | [TeamStatusSummaryResponse](#teamstatussummaryresponse) | 필수 | - | - |
+| `to` | string(date) | 필수 | 기간 끝일 = 오늘 (KST) | `2026-12-08` |
+
+### TeamStatusSummaryResponse
+
+팀 현황 요약 (기간 안 합계, 숨김 멤버 제외)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `achievedChallengeCount` | integer(int32) | 필수 | 진행 중 팀 목표 가운데 지금 달성한 수 | `1` |
+| `analysisCount` | integer(int32) | 필수 | 기간 안에 만든 삭제하지 않은 완료 분석 수 | `1` |
+| `countedMemberCount` | integer(int32) | 필수 | 합계에 들어간 멤버 수 (공개 수준 HIDDEN 제외) | `3` |
+| `memberCount` | integer(int32) | 필수 | 지금 멤버 수 | `4` |
+| `ongoingChallengeCount` | integer(int32) | 필수 | 진행 중 팀 목표 수 | `2` |
+| `quizCount` | integer(int32) | 필수 | 기간 안 퀴즈 풀이 수 (learning_days) | `9` |
+| `reviewCount` | integer(int32) | 필수 | 기간 안 복습 수 (learning_days) | `3` |
+| `reviewDone` | integer(int32) | 필수 | 그 가운데 완료한 수 | `3` |
+| `reviewDoneRate` | integer(int32) · null 가능 | 선택 | 복습 완료율 % (반올림). 복습 계획이 없으면 null | `60` |
+| `reviewDue` | integer(int32) | 필수 | 기간 안(오늘까지) 날짜의 복습 계획 수 | `5` |
 
 ### TeamUnderstandingResponse
 
@@ -6710,6 +7046,14 @@ NCS 능력단위 요약
 | `id` | integer(int64) | 필수 | 프로젝트 ID | `12` |
 | `name` | string | 필수 | 바뀐 이름 | `할 일 앱` |
 
+### UpdateTeamAnalysisRequest
+
+팀 공유 분석 내용 공개 변경 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `openContent` | boolean | 필수 | 설명·개념·선별 파일도 팀원이 읽게 하기 | `true` |
+
 ### UpdateVisibilityRequest
 
 분석 공개 설정 요청
@@ -6769,6 +7113,16 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 분석 ID | `42` |
 | `isPublic` | boolean | 필수 | 공개 여부 | `true` |
+
+### WeakConceptResponse
+
+약한 개념
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 개념 카드 ID | `101` |
+| `name` | string | 필수 | 개념 이름 | `트랜잭션 격리 수준` |
+| `wrong` | integer(int32) | 필수 | 최근 4주 오답 수 | `3` |
 
 ### WithdrawRequest
 

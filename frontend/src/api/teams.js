@@ -95,7 +95,7 @@ export function fetchTeamAnalyses(id) {
 /**
  * 내 DONE·퀴즈 있는 분석을 공유한다. `openContent`(WP-10 K5)면 팀원이 설명·개념·선별 파일도 읽는다.
  * 400 COMMON_400, 404 TEAM_404·ANALYSIS_404, 409 TEAM_009·TEAM_007·TEAM_008.
- * @returns {Promise<{ analysisId: number, sharedAt: string }>}
+ * @returns {Promise<{ analysisId: number, sharedAt: string, openContent: boolean }>}
  */
 export function shareTeamAnalysis(id, analysisId, { openContent = false } = {}) {
   return http.post(`/teams/${id}/analyses`, { analysisId, openContent }).then((res) => res.data)

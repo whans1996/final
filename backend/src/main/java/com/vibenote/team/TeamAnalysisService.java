@@ -86,7 +86,7 @@ public class TeamAnalysisService {
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         teamMapper.insertTeamAnalysis(teamId, analysisId, now, request.contentOpen());
         return new TeamAnalysisSharedResponse(
-                analysisId, now.atZone(ClockConfig.ZONE).toOffsetDateTime());
+                analysisId, now.atZone(ClockConfig.ZONE).toOffsetDateTime(), request.contentOpen());
     }
 
     /** 미삭제 공유 분석을 공유 최신순으로 (AC3). 공유한 사람이나 팀장이면 canUnshare. */
