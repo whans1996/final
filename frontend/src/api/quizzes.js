@@ -59,3 +59,13 @@ export function fetchQuizAttempt(quizId, attemptId) {
 export function fetchWrongNotes() {
   return http.get('/users/me/wrong-notes').then((res) => res.data)
 }
+
+/**
+ * 내 분석 퀴즈 문항을 숨기거나 다시 보인다 (WP-7 AC19). 응답은 fetchAnalysisQuiz와 같은 형식(owner·hiddenQuestions 포함)이다.
+ * 404 ANALYSIS_404(주인 아님)·QUIZ_404, 409 QUIZ_409(보이는 마지막 문항).
+ */
+export function setQuestionHidden(analysisId, questionId, hidden) {
+  return http
+    .patch(`/analyses/${analysisId}/quiz/questions/${questionId}`, { hidden })
+    .then((res) => res.data)
+}

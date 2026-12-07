@@ -39,10 +39,36 @@
         </constructor>
     </resultMap>
 
+    <!-- WP-7 AC19: 숨긴 문항(hidden_at)은 지금 퀴즈에서 빠진다 -->
     <select id="findQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
+        FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NULL
+        ORDER BY id
+    </select>
+
+    <select id="findAllQuestions" resultMap="question">
         SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
         FROM quiz_questions WHERE quiz_id = #{quizId}
         ORDER BY id
+    </select>
+
+    <select id="findHiddenQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
+        FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NOT NULL
+        ORDER BY id
+    </select>
+
+    <select id="lockQuiz" resultType="long">
+        SELECT id FROM quizzes WHERE id = #{quizId} FOR UPDATE
+    </select>
+
+    <update id="updateHidden">
+        UPDATE quiz_questions SET hidden_at = #{hiddenAt}
+        WHERE id = #{questionId} AND quiz_id = #{quizId}
+    </update>
+
+    <select id="existsQuestion" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions WHERE id = #{questionId} AND quiz_id = #{quizId})
     </select>
 
     <!-- L-1c AC6: 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 -->
@@ -50,7 +76,7 @@
         SELECT DISTINCT q.concept_id
         FROM quiz_questions q
         JOIN concepts c ON c.id = q.concept_id AND c.status = 'DRAFT'
-        WHERE q.quiz_id = #{quizId}
+        WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL
     </select>
 
     <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
@@ -109,7 +135,7 @@
                q.concept_id, q.question, q.choices, q.answer_index, q.explanation,
                m.selected_index, m.wrong_count, m.created_at AS last_answered_at
         FROM my_answers m
-        JOIN quiz_questions q ON q.id = m.question_id
+        JOIN quiz_questions q ON q.id = m.question_id AND q.hidden_at IS NULL
         JOIN quizzes z ON z.id = q.quiz_id
         JOIN analyses a ON a.id = z.analysis_id AND a.deleted_at IS NULL
         LEFT JOIN projects p ON p.id = a.project_id

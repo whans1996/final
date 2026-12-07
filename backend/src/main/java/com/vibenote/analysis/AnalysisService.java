@@ -255,6 +255,12 @@ public class AnalysisService {
     }
 
     /** 내 미삭제 분석인지 확인한다. 없거나 남의 것이거나 삭제됐으면 ANALYSIS_404 (F-14 퀴즈 조회). */
+    /** 삭제하지 않은 내 분석인지 (WP-7 AC19 퀴즈 주인 여부). */
+    @Transactional(readOnly = true)
+    public boolean isOwned(long userId, long analysisId) {
+        return analysisMapper.findOwned(analysisId, userId).isPresent();
+    }
+
     public void checkOwned(long userId, long analysisId) {
         if (analysisMapper.findOwned(analysisId, userId).isEmpty()) {
             throw new BusinessException(ErrorCode.ANALYSIS_404);

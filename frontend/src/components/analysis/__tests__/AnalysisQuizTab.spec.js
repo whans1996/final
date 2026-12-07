@@ -291,4 +291,14 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     expect(wrapper.find('[data-message="generating"]').exists()).toBe(false)
     expect(analysesApi.fetchAnalysisStatus).not.toHaveBeenCalled()
   })
+
+  it('WP-7 AC19 주인에게만 "문항 관리" 펼침이 있다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValueOnce(quiz({ owner: true, hiddenQuestions: [] }))
+    const mine = await mountTab()
+    expect(mine.find('[data-disclosure="question-manager"]').exists()).toBe(true)
+
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValueOnce(quiz({ owner: false, hiddenQuestions: [] }))
+    const shared = await mountTab()
+    expect(shared.find('[data-disclosure="question-manager"]').exists()).toBe(false)
+  })
 })

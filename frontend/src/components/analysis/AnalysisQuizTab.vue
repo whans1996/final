@@ -3,6 +3,7 @@
 // 생성에 실패했으면(quizStatus FAILED) 남은 횟수만큼 다시 만들 수 있고, 만드는 중(GENERATING)이면 상태를 2초마다 조회해
 // READY면 퀴즈를 불러오고 FAILED면 실패 안내로 돌아간다. 탭을 떠나면 폴링을 멈춘다 (L-1a AC10).
 // 지난 풀이가 있으면 아래에 "풀이 기록"(회차별 문항 결과)을 보인다 (L-1b AC10).
+// 분석 주인에게는 펼침 "문항 관리"로 문항 숨기기·다시 보이기를 둔다 (WP-7 AC19).
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
@@ -11,8 +12,10 @@ import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QuizAttemptHistory from '@/components/quiz/QuizAttemptHistory.vue'
+import QuizQuestionManager from '@/components/quiz/QuizQuestionManager.vue'
 import { attemptTime } from '@/utils/quizFormat'
 
 const POLL_INTERVAL_MS = 2000
@@ -190,6 +193,9 @@ onMounted(() => {
           {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
         </RouterLink>
       </div>
+      <BaseDisclosure v-if="quiz.owner" label="문항 관리" data-disclosure="question-manager">
+        <QuizQuestionManager :analysis-id="analysisId" :quiz="quiz" @updated="quiz = $event" />
+      </BaseDisclosure>
       <QuizAttemptHistory v-if="quiz.lastAttempt" :quiz-id="quiz.quizId" />
     </template>
 

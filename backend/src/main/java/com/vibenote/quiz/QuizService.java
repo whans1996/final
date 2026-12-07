@@ -13,6 +13,7 @@ import com.vibenote.quiz.QuizMapper.AnswerRow;
 import com.vibenote.quiz.domain.Quiz;
 import com.vibenote.quiz.domain.QuizAttempt;
 import com.vibenote.quiz.domain.QuizQuestion;
+import com.vibenote.quiz.dto.HiddenQuestionResponse;
 import com.vibenote.quiz.dto.LastAttemptResponse;
 import com.vibenote.quiz.dto.QuizAnswerRequest;
 import com.vibenote.quiz.dto.QuizAttemptDetailResponse;
@@ -60,6 +61,8 @@ public class QuizService {
     /** 풀이 기록은 최근 이만큼만 준다 (L-1b AC1, 페이지 넘기기는 범위 밖). */
     static final int ATTEMPT_HISTORY_LIMIT = 20;
 
+    static final String LAST_VISIBLE_MESSAGE = "보이는 문항이 하나뿐이라 숨길 수 없어요.";
+
     private final QuizMapper mapper;
     private final AnalysisService analysisService;
     private final ConceptQueryService conceptQueryService;
@@ -94,12 +97,17 @@ public class QuizService {
      */
     @Transactional(readOnly = true)
     public QuizResponse getQuiz(long userId, long analysisId) {
-        if (!teamAnalysisAccess.isSharedWith(userId, analysisId)) {
-            analysisService.checkOwned(userId, analysisId);
+        boolean owner = analysisService.isOwned(userId, analysisId);
+        if (!owner && !teamAnalysisAccess.isSharedWith(userId, analysisId)) {
+            throw new BusinessException(ErrorCode.ANALYSIS_404);
         }
         Quiz quiz =
                 mapper.findByAnalysis(analysisId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_404));
+        return quizResponse(userId, analysisId, quiz, owner);
+    }
+
+    private QuizResponse quizResponse(long userId, long analysisId, Quiz quiz, boolean owner) {
         List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
         List<QuizQuestionResponse> items = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
@@ -112,7 +120,42 @@ public class QuizService {
                 items,
                 mapper.findLastAttempt(quiz.getId(), userId)
                         .map(LastAttemptResponse::from)
-                        .orElse(null));
+                        .orElse(null),
+                owner,
+                owner
+                        ? mapper.findHiddenQuestions(quiz.getId()).stream()
+                                .map(q -> new HiddenQuestionResponse(q.id(), q.question()))
+                                .toList()
+                        : List.of());
+    }
+
+    /**
+     * 내 분석 퀴즈 문항을 숨기거나 다시 보인다 (WP-7 AC19). 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고, 지난 풀이 기록에는
+     * 남는다. 퀴즈 행을 잠가 보이는 문항이 0개가 되지 않게 한다.
+     *
+     * @throws BusinessException ANALYSIS_404 주인이 아님, QUIZ_404 퀴즈·문항 없음, QUIZ_409 보이는 마지막 문항
+     */
+    @Transactional
+    public QuizResponse setQuestionHidden(
+            long userId, long analysisId, long questionId, boolean hidden) {
+        analysisService.checkOwned(userId, analysisId);
+        Quiz quiz =
+                mapper.findByAnalysis(analysisId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_404));
+        mapper.lockQuiz(quiz.getId());
+        if (!mapper.existsQuestion(quiz.getId(), questionId)) {
+            throw new BusinessException(ErrorCode.QUIZ_404);
+        }
+        if (hidden) {
+            List<QuizQuestion> visible = mapper.findQuestions(quiz.getId());
+            if (visible.size() <= 1 && visible.stream().anyMatch(q -> q.id() == questionId)) {
+                throw new BusinessException(
+                        ErrorCode.QUIZ_409, Map.of("hidden", LAST_VISIBLE_MESSAGE));
+            }
+        }
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        mapper.updateHidden(quiz.getId(), questionId, hidden ? now : null);
+        return quizResponse(userId, analysisId, quiz, true);
     }
 
     /**
@@ -300,7 +343,8 @@ public class QuizService {
         Map<Long, AnswerRow> answers =
                 mapper.findAnswers(attemptId).stream()
                         .collect(Collectors.toMap(AnswerRow::questionId, Function.identity()));
-        List<QuizQuestion> questions = mapper.findQuestions(quizId);
+        // 지난 풀이는 그때 문항 그대로 보인다 (뒤에 숨긴 문항 포함, WP-7 AC19)
+        List<QuizQuestion> questions = mapper.findAllQuestions(quizId);
         Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {

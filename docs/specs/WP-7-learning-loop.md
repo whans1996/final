@@ -308,6 +308,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - AC16 `partial` 풀이도 퀴즈 챌린지(QUIZ_COUNT) 1회로 센다 (기존 집계 그대로). `?only=`의 id 중 퀴즈에 없는 것은 버리고, 남는 게 없으면 전체 문항
   - AC21 오답 노트 "더 보기"는 서버가 한 번에 주므로 화면에서 개념 묶음 20개씩 자른다 (`useMoreList` 아님). 퀴즈 탭 주인 FAILED "다시 만들기"는 L-1a 그대로
   - #403 일부: `QuizNextActions`의 오늘 복습 수는 learning-summary `todayReviewCount`로 읽는다 (`ReviewPlanAddButton`은 그대로)
+  - AC19 숨긴 문항을 주인이 다시 보이게 하려고 `GET /api/analyses/{id}/quiz`에 `owner`·`hiddenQuestions[{id, question}]`(주인에게만, 아니면 빈 배열)를 더했고 PATCH 응답도 같은 퀴즈다. 지난 풀이 기록(`GET …/attempts/{id}`)은 숨긴 문항도 그대로 보인다. 마지막 문항 409는 `QUIZ_409` + `details.hidden`. 팀 이해도 집계(TeamMapper)는 숨김을 따로 거르지 않는다. 화면은 퀴즈 탭 펼침 "문항 관리"
 
 ## 10. 구현 체크리스트
 

@@ -2954,6 +2954,24 @@
         "required" : [ "dates", "planId", "step", "targetDate" ],
         "type" : "object"
       },
+      "HiddenQuestionResponse" : {
+        "description" : "숨긴 문항",
+        "properties" : {
+          "id" : {
+            "description" : "문항 ID",
+            "example" : 22,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "JWT 서명은 무엇을 막나요?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "question" ],
+        "type" : "object"
+      },
       "InterviewAnswerRequest" : {
         "description" : "면접 답",
         "properties" : {
@@ -6338,6 +6356,18 @@
         "required" : [ "id", "nickname" ],
         "type" : "object"
       },
+      "QuestionHiddenRequest" : {
+        "description" : "문항 숨김",
+        "properties" : {
+          "hidden" : {
+            "description" : "true면 숨기고 false면 다시 보인다",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ],
+        "type" : "object"
+      },
       "QuizAnswerRequest" : {
         "description" : "문항 하나의 답",
         "properties" : {
@@ -6565,6 +6595,13 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "hiddenQuestions" : {
+            "description" : "주인이 숨긴 문항 (주인에게만, 아니면 빈 배열, WP-7 AC19)",
+            "items" : {
+              "$ref" : "#/components/schemas/HiddenQuestionResponse"
+            },
+            "type" : "array"
+          },
           "lastAttempt" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/LastAttemptResponse"
@@ -6572,6 +6609,11 @@
               "type" : "null"
             } ],
             "description" : "내 가장 최근 풀이. 풀이가 없으면 null"
+          },
+          "owner" : {
+            "description" : "요청자가 분석 주인인지 (문항 숨김·다시 보이기를 할 수 있다, WP-7 AC19)",
+            "example" : true,
+            "type" : "boolean"
           },
           "questions" : {
             "description" : "문항 5~10개 (no 순서)",
@@ -6587,7 +6629,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "analysisId", "questions", "quizId" ],
+        "required" : [ "analysisId", "hiddenQuestions", "owner", "questions", "quizId" ],
         "type" : "object"
       },
       "QuizResultItem" : {
@@ -12183,6 +12225,93 @@
           }
         },
         "summary" : "퀴즈 다시 만들기",
+        "tags" : [ "퀴즈" ]
+      }
+    },
+    "/api/analyses/{id}/quiz/questions/{questionId}" : {
+      "patch" : {
+        "description" : "내 분석 퀴즈의 문항을 숨기거나 다시 보인다. 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고 지난 풀이 기록에는 남는다. 응답은 바뀐 퀴즈다 (WP-7 AC19).",
+        "operationId" : "setQuestionHidden",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionHiddenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizResponse"
+                }
+              }
+            },
+            "description" : "바뀐 퀴즈"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "hidden 없음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내 분석이 아님 (ANALYSIS_404), 퀴즈나 그 퀴즈의 문항이 없음 (QUIZ_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden)"
+          }
+        },
+        "summary" : "퀴즈 문항 숨기기·다시 보이기",
         "tags" : [ "퀴즈" ]
       }
     },
