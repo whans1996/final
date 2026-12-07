@@ -631,14 +631,27 @@
             "description" : "줄 위치 L12 또는 L12-L30 (없으면 null)",
             "example" : "L8-L15",
             "type" : [ "string", "null" ]
+          },
+          "source" : {
+            "description" : "연결 출처 (AI 분석이 찾음, MANUAL 주인이 직접 연결, WP-7 AC28)",
+            "enum" : [ "AI", "MANUAL" ],
+            "example" : "AI",
+            "type" : "string"
           }
         },
-        "required" : [ "concept" ],
+        "required" : [ "concept", "source" ],
         "type" : "object"
       },
       "AnalysisConceptsResponse" : {
         "description" : "분석에 연결된 개념 카드",
         "properties" : {
+          "hiddenConcepts" : {
+            "description" : "주인이 숨긴 공개 카드 연결 (되살리기용, WP-7 AC28). 주인이 아니면 빈 배열",
+            "items" : {
+              "$ref" : "#/components/schemas/HiddenConceptItem"
+            },
+            "type" : "array"
+          },
           "items" : {
             "description" : "공개(PUBLISHED) 카드. 파일이 있는 것 먼저 파일 ID 순, 그다음 카드 ID 순",
             "items" : {
@@ -653,7 +666,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "items", "pendingCount" ],
+        "required" : [ "hiddenConcepts", "items", "pendingCount" ],
         "type" : "object"
       },
       "AnalysisDetailResponse" : {
@@ -1936,6 +1949,37 @@
         "required" : [ "body", "level", "summary" ],
         "type" : "object"
       },
+      "ConceptLinkCreateRequest" : {
+        "description" : "분석에 카드 직접 연결",
+        "properties" : {
+          "conceptId" : {
+            "description" : "공개 카드 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "그 개념이 쓰인 이 분석의 파일 ID (없으면 null)",
+            "example" : 7,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "conceptId" ],
+        "type" : "object"
+      },
+      "ConceptLinkHideRequest" : {
+        "description" : "개념 연결 숨기기",
+        "properties" : {
+          "hidden" : {
+            "description" : "true면 숨기고 false면 되살린다",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ],
+        "type" : "object"
+      },
       "ConceptNcsUnitResponse" : {
         "description" : "카드에 연결된 NCS 능력단위",
         "properties" : {
@@ -2960,6 +3004,24 @@
           }
         },
         "required" : [ "dates", "planId", "step", "targetDate" ],
+        "type" : "object"
+      },
+      "HiddenConceptItem" : {
+        "description" : "숨긴 개념 연결",
+        "properties" : {
+          "conceptId" : {
+            "description" : "카드 ID",
+            "example" : 31,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "JWT",
+            "type" : "string"
+          }
+        },
+        "required" : [ "conceptId", "name" ],
         "type" : "object"
       },
       "HiddenQuestionResponse" : {
@@ -10937,6 +10999,160 @@
         },
         "security" : [ ],
         "summary" : "분석의 개념 카드",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "끝난 내 분석에 공개 카드를 직접 연결한다(source MANUAL, WP-7 AC28). 응답은 바뀐 개념 탭이다.",
+        "operationId" : "linkConcept",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConceptLinkCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisConceptsResponse"
+                }
+              }
+            },
+            "description" : "연결 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "conceptId 없음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내 미삭제 분석이 아님 (ANALYSIS_404), 공개 카드가 아님 (CONCEPT_404), 이 분석의 파일이 아님 (ANALYSIS_001)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_022), 끝나지 않은 분석 (ANALYSIS_023)"
+          }
+        },
+        "summary" : "카드 직접 연결",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/concepts/{conceptId}" : {
+      "patch" : {
+        "description" : "내 분석의 개념 연결을 숨기거나(hidden true) 되살린다. 숨긴 연결은 개념 탭·카드 상세 등장 위치·직무 강조·NCS 만남에서 빠지고 주인만 hiddenConcepts로 본다 (WP-7 AC28). 응답은 바뀐 개념 탭이다.",
+        "operationId" : "hideConceptLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "conceptId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConceptLinkHideRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AnalysisConceptsResponse"
+                }
+              }
+            },
+            "description" : "변경 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "hidden 없음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내 미삭제 분석이 아님 (ANALYSIS_404), 그 분석에 없는 연결 (CONCEPT_404)"
+          }
+        },
+        "summary" : "개념 연결 숨기기·되살리기",
         "tags" : [ "분석" ]
       }
     },

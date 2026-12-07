@@ -174,6 +174,7 @@
         JOIN analyses a ON a.id = ac.analysis_id
         LEFT JOIN analysis_files f ON f.id = ac.file_id
         WHERE ac.concept_id = #{conceptId}
+          AND ac.hidden_at IS NULL
           AND a.user_id = #{userId}
           AND a.status = 'DONE'
           AND a.deleted_at IS NULL

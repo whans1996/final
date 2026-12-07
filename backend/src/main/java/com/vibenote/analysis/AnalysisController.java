@@ -2,6 +2,8 @@ package com.vibenote.analysis;
 
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.concept.AnalysisConceptsResponse;
+import com.vibenote.analysis.concept.ConceptLinkCreateRequest;
+import com.vibenote.analysis.concept.ConceptLinkHideRequest;
 import com.vibenote.analysis.dto.AnalysisDetailResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
@@ -375,6 +377,64 @@ public class AnalysisController {
                     String shareToken,
             @PathVariable long id) {
         return analysisConceptService.getConcepts(AnalysisViewer.of(user, shareToken), id);
+    }
+
+    @Operation(
+            summary = "개념 연결 숨기기·되살리기",
+            description =
+                    "내 분석의 개념 연결을 숨기거나(hidden true) 되살린다. 숨긴 연결은 개념 탭·카드 상세 등장 위치·직무 강조·NCS"
+                            + " 만남에서 빠지고 주인만 hiddenConcepts로 본다 (WP-7 AC28). 응답은 바뀐 개념 탭이다.")
+    @ApiResponse(responseCode = "200", description = "변경 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "hidden 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "내 미삭제 분석이 아님 (ANALYSIS_404), 그 분석에 없는 연결 (CONCEPT_404)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PatchMapping("/{id:\\d+}/concepts/{conceptId:\\d+}")
+    public AnalysisConceptsResponse hideConceptLink(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @PathVariable long conceptId,
+            @Valid @RequestBody ConceptLinkHideRequest request) {
+        return analysisConceptService.setHidden(user.id(), id, conceptId, request.hidden());
+    }
+
+    @Operation(
+            summary = "카드 직접 연결",
+            description = "끝난 내 분석에 공개 카드를 직접 연결한다(source MANUAL, WP-7 AC28). 응답은 바뀐 개념 탭이다.")
+    @ApiResponse(responseCode = "201", description = "연결 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "conceptId 없음 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description =
+                    "내 미삭제 분석이 아님 (ANALYSIS_404), 공개 카드가 아님 (CONCEPT_404), 이 분석의 파일이 아님"
+                            + " (ANALYSIS_001)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_022), 끝나지 않은 분석 (ANALYSIS_023)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/concepts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AnalysisConceptsResponse linkConcept(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Valid @RequestBody ConceptLinkCreateRequest request) {
+        return analysisConceptService.link(user.id(), id, request.conceptId(), request.fileId());
     }
 
     @Operation(

@@ -100,7 +100,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC28 [나중] | 내 분석(주인)에 개념 연결이 있을 때 (I4) | `PATCH /api/analyses/{id}/concepts/{conceptId}` `{"hidden":true}` / `POST /api/analyses/{id}/concepts` `{"conceptId":31,"fileId":7}` | 200, 그 연결은 개념 탭(남·주인 기본 목록)·카드 상세 등장 위치·직무 강조(H3)·NCS 만남에서 빠진다. 주인은 "숨긴 연결 n개"에서 되살린다 / 201, `source=MANUAL` 연결이 생긴다(PUBLISHED 카드만, 이미 연결돼 있으면 409 `ANALYSIS_012` "이미 연결된 카드입니다."). 주인이 아니면 404 `ANALYSIS_404` |
+| AC28 [나중] | 내 분석(주인)에 개념 연결이 있을 때 (I4) | `PATCH /api/analyses/{id}/concepts/{conceptId}` `{"hidden":true}` / `POST /api/analyses/{id}/concepts` `{"conceptId":31,"fileId":7}` | 200, 그 연결은 개념 탭(남·주인 기본 목록)·카드 상세 등장 위치·직무 강조(H3)·NCS 만남에서 빠진다. 주인은 "숨긴 연결 n개"에서 되살린다 / 201, `source=MANUAL` 연결이 생긴다(PUBLISHED 카드만, 이미 연결돼 있으면 409 `ANALYSIS_022` "이미 연결된 카드입니다."(구현 중 번호 바꿈)). 주인이 아니면 404 `ANALYSIS_404` |
 | AC29 [나중] | 분석 개념 탭에서 카드 5개를 골랐을 때 (U11) | "선택한 5개 복습에 담기" → `POST /api/review-plans/bulk` `{"conceptIds":[…]}` | 200 `{ results:[{conceptId, action: ADDED|ALREADY_PLANNED|NOT_PUBLISHED, planDate}] }`, ADDED는 내일 날짜(빈 날 규칙), reason MANUAL, step 0. 한 번에 최대 50개(넘으면 400). 화면은 "3개 담았어요 · 2개는 이미 복습에 있어요" |
 | AC30 [나중] | 비회원이 카드 상세를 볼 때 (U18) | "복습에 추가"를 누르면 | 로그인 화면으로 가고(`redirect`=그 카드), 로그인 뒤 돌아와 다시 누르게 한다. 버튼 아래 "로그인하면 복습 날짜를 잡아 드려요" |
 | AC31 [나중] | 복습 계획 목록에서 항목을 지울 때 (U9) | "삭제"를 누르면 | 항목 자리에 "삭제했어요 · 되돌리기"가 5초 보이고, 되돌리기를 누르면 그대로 남는다. 5초가 지나거나 화면을 떠나면 그때 `DELETE`를 보낸다. 목록의 체크박스는 "알았음"(GOOD) 평가로 바꾸고 옆에 "평가하기"(→ `/review?plan={id}`) |
@@ -201,7 +201,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 ### 회원 (AC6·AC25) `PATCH /api/users/me`에 `dailyGoal`(1~20)·`targetDate`(오늘 이후 또는 null) 추가, `GET /api/users/me`에 같은 두 값
 
-### 개념 연결 (AC28) `PATCH /api/analyses/{id}/concepts/{conceptId}` `{ "hidden": true }`, `POST /api/analyses/{id}/concepts` `{ "conceptId": 31, "fileId": 7 }` → 201. 개념 탭 응답 항목에 `source`(AI·MANUAL), 주인에게 `hiddenConcepts`
+### 개념 연결 (AC28) `PATCH /api/analyses/{id}/concepts/{conceptId}` `{ "hidden": true }`, `POST /api/analyses/{id}/concepts` `{ "conceptId": 31, "fileId": 7 }` → 201. 개념 탭 응답 항목에 `source`(AI·MANUAL), 주인에게 `hiddenConcepts: [{ conceptId, name }]`(아니면 빈 배열). PATCH·POST 응답은 바뀐 개념 탭(`GET …/concepts`와 같은 형식, WP-7b 구현 중 정함)
 
 ### 내 말로 설명하기 (AC32·AC33)
 
@@ -218,7 +218,8 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 | 상태 | 코드 | 메시지 |
 |---|---|---|
 | 409 | `REVIEW_PLAN_002` | 이미 평가한 복습입니다. 화면을 새로 고쳐 주세요. |
-| 409 | `ANALYSIS_012` | 이미 연결된 카드입니다. |
+| 409 | `ANALYSIS_022` | 이미 연결된 카드입니다. (WP-7b 구현 중 번호 바꿈: `ANALYSIS_012`는 WP-1 비밀 링크 상한이 먼저 씀) |
+| 409 | `ANALYSIS_023` | 분석이 끝난 뒤에 카드를 연결할 수 있습니다. (WP-7b 구현 중 추가) |
 | 429 | `CONCEPT_004` | 오늘 설명 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요. |
 
 ## 4. DB 변경
@@ -316,6 +317,9 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - AC6은 계산(`ReviewSchedule.nextDate`)과 면접일 설정(AC25)이 이미 있어 평가·미리보기 통합 테스트(`ReviewPlanScheduleApiTest#WP7_AC6_*`)만 더했다. 당김 기준은 "목표일 전날이 오늘보다 뒤일 때"라 목표일이 내일이면 당기지 않는다
   - AC7 `PATCH /api/review-plans/{id}`는 status·planDate 중 하나만 받는다(둘 다·둘 다 없음 400 `details.status`). 범위·메시지는 직접 추가(F-15 AC5)와 같다. 평가로 생긴 다음 회차도 오늘로 옮길 수 있다(직접 추가로도 오늘 계획을 만들 수 있어 막지 않음). 화면은 카드 상세에서 오늘 복습이 아닌 TODO가 있으면 "복습에 추가" 자리에 "12월 10일 복습 예정 · 날짜 바꾸기"(날짜 입력·저장·취소). 복습 계획 목록의 날짜 바꾸기는 넣지 않았다
   - AC8 `myLearning`은 `{ learnedAt, nextPlanId, nextPlanDate }`다. 카드 상세에서 날짜를 바꾸려고 `nextPlanId`를 더했다. 퀴즈 필요 아님이면 `learnedAt` = 가장 늦은 복습 완료·정답 시각(삭제한 분석의 정답 포함, 학습함 정의와 같은 근거)이다. 정의는 `LearningMapper.conceptStates`의 `learned_at` 열 하나라 통계·추천·직무가 같은 SQL을 쓴다. 복습 계획 항목(목록·평가·추가·오늘 복습)에도 같은 객체가 오고, 카드 상세 제목 옆에 "12월 3일 학습함"을 보인다
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.5 묶음 AC28) A에게 확인 요청:
+  - 직접 연결은 DONE 분석만(아니면 409 `ANALYSIS_023`, 파이프라인의 개념 저장과 겹치지 않게). `fileId`가 이 분석 파일이 아니면 404 `ANALYSIS_001`. 숨긴 연결을 다시 POST하면 409 `ANALYSIS_022`(되살리기는 PATCH). 없는 연결을 PATCH하면 404 `CONCEPT_404`
+  - 숨김을 거르는 곳은 spec 그대로 개념 탭(`AnalysisConceptService.getConcepts`, 직무 강조 H3는 이 결과를 씀)·카드 상세 등장 위치(`ConceptMapper.findAppearances`)·NCS 만남(`JobMapper.findMyAnalysisConceptLinks`·`findAnalysisConceptLinks`)이다. 퀴즈 프롬프트(`findForQuiz`)·추천·팀 모듈 매핑·함께 등장 카드·버전 비교·개념 수는 거르지 않는다
 
 ## 10. 구현 체크리스트
 

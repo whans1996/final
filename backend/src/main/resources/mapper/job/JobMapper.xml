@@ -88,7 +88,7 @@
     <select id="findMyAnalysisConceptLinks" resultMap="conceptUnitLink">
         SELECT DISTINCT ac.concept_id, u.code, u.name, u.sub_class
         FROM analyses a
-        JOIN analysis_concepts ac ON ac.analysis_id = a.id
+        JOIN analysis_concepts ac ON ac.analysis_id = a.id AND ac.hidden_at IS NULL
         JOIN concepts c ON c.id = ac.concept_id AND c.status = 'PUBLISHED'
         JOIN concept_ncs_units l ON l.concept_id = ac.concept_id
         JOIN ncs_units u ON u.code = l.ncs_code
@@ -101,7 +101,7 @@
         JOIN concepts c ON c.id = ac.concept_id AND c.status = 'PUBLISHED'
         JOIN concept_ncs_units l ON l.concept_id = ac.concept_id
         JOIN ncs_units u ON u.code = l.ncs_code
-        WHERE ac.analysis_id IN
+        WHERE ac.hidden_at IS NULL AND ac.analysis_id IN
         <foreach collection="analysisIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
