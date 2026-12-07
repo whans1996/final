@@ -340,6 +340,13 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - 새 출처(DS-01): Spring Data JPA Reference(Apache-2.0 + 문서 고지)·Axios 문서(`axios.rest`, MIT. 옛 `axios-http.com`은 이리로 옮겨 감). html·css는 MDN(R22 위험군과 같은 조건: 글 각색 금지라 직접 쓰고 원문과 대조 검수)
   - 카드 20장은 작성 에이전트 4개가 쓰고, 쓴 에이전트와 다른 에이전트가 reference 원문과 대조해 번역체·문단 순서·예제 옮김·사실 오류를 고쳤다. `SeedConceptsTest.K3d_AC1`은 220장(처음 12종은 그대로, 새 3종 5장씩, javascript 15 → 20)
   - 검수 결과 (12-07, 카테고리마다 다른 검수 에이전트, 20장 모두 고침): 원문 문장·구조를 거의 그대로 옮긴 곳 html 2·css 4·jpa 2·axios 1곳과 문서 예제와 같은 줄 axios 3곳을 새로 씀. 사실 오류 고침: html(header 랜드마크 조건, section 이름, charset 위치, X의 Open Graph 대체 범위, maxlength, `</body>` 앞 스크립트), css(`fr`과 box-sizing, `flex: 1` 같은 폭 조건, 예제 영역 순서, 대체값 조건), jpa(isNew와 `@Version`, Spring Data 3 인터페이스 계층, OSIV 단서, orphanRemoval은 플러시 때, fetch join은 `left join fetch`, 컬렉션 fetch join 페이지 경고), axios(왜이코드 `http.js`·`errorMessage` 설명, 대괄호 인코딩, 예제 도착 순서). 예제는 javac(누락 import 1곳 고침)·FE 검사·axios 1.21.1 실행으로 확인
+- (WP-7b 구현 중 정함, 12-08 김준섭 · 2.6 묶음 AC32·AC33) A에게 확인 요청:
+  - 표 `self_explanations`는 V44가 이미 만들어 V56은 ALTER다: `level`(요청 때 회원 수준, 프롬프트·본문 수준)·`error_code`·`deleted_at`, `text` NULL 허용, 인덱스 `(concept_id, user_id, requested_at)`·`status`
+  - `DELETE`는 soft delete: 글·결과를 비우고 `deleted_at`만 남겨 하루 한도에는 센다 (행을 지우면 요청·삭제를 되풀이해 한도를 넘긴다. WP-9 `cover_letter_usages`와 같은 이유를 표 하나로). 처리 중에 지우면 끝나도 결과를 남기지 않는다
+  - 새 API `GET /api/concepts/{id}/self-explanations`(그 카드의 내 설명, 지운 것 빼고 최근 5개): 화면을 다시 열어도 지난 결과를 볼 수 있게. 남의 것·지운 것·없는 것은 404 `CONCEPT_006`(새 코드)
+  - 실행기는 `quickExecutor`(면접 답 피드백과 같음), 재시작(`AnalysisRecovery`)·멈춤 감시(`StuckJobWatchdog`)가 PENDING을 FAILED·`ANALYSIS_500`으로. 처리 전에 카드가 비공개가 되면 FAILED·`CONCEPT_404`
+  - 응답 검증: 세 목록은 배열이어야 하고 빈 항목은 버리며 5개·200자까지, 등급은 네 가지 중 하나(대소문자 무시), 피드백은 비지 않고 200자까지. 아니면 형식 오류로 1회 더 부르고 또 틀리면 FAILED·`LLM_502`
+  - 화면: 카드 상세는 "내 메모" 다음, 오늘 복습은 답 보기 전(먼저 떠올려 쓰게). 오늘 복습의 제안은 `GradeButtons` `suggested`로 그 버튼만 굵은 선·"제안" 글자(형광펜은 상태에 쓰지 않는다)
 
 ## 10. 구현 체크리스트
 
