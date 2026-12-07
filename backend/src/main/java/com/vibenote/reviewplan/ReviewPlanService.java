@@ -12,6 +12,7 @@ import com.vibenote.concept.ncs.NcsUnitService;
 import com.vibenote.learning.LearningDayService;
 import com.vibenote.learning.LearningQueryService;
 import com.vibenote.learning.domain.ConceptLearningState;
+import com.vibenote.learning.dto.MyLearningResponse;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import com.vibenote.reviewplan.dto.GradePreviewResponse;
@@ -134,12 +135,14 @@ public class ReviewPlanService {
                 publishedSummaries(Stream.concat(overdue.stream(), items.stream()).toList());
         Set<Long> quizRequired =
                 learningQueryService.quizRequired(userId, List.copyOf(concepts.keySet()));
+        Map<Long, MyLearningResponse> learning =
+                learningQueryService.myLearning(userId, concepts.keySet());
         return new ReviewPlanListResponse(
                 today,
                 from,
                 to,
-                toItems(overdue, concepts, quizRequired),
-                toItems(items, concepts, quizRequired));
+                toItems(overdue, concepts, quizRequired, learning),
+                toItems(items, concepts, quizRequired, learning));
     }
 
     private static LocalDate parseDate(String field, String text, Map<String, String> details) {
@@ -165,7 +168,8 @@ public class ReviewPlanService {
     private static List<ReviewPlanItemResponse> toItems(
             List<ReviewPlan> plans,
             Map<Long, ConceptSummaryResponse> concepts,
-            Set<Long> quizRequired) {
+            Set<Long> quizRequired,
+            Map<Long, MyLearningResponse> learning) {
         return plans.stream()
                 .filter(plan -> concepts.containsKey(plan.getConceptId()))
                 .map(
@@ -173,16 +177,19 @@ public class ReviewPlanService {
                                 ReviewPlanItemResponse.of(
                                         plan,
                                         concepts.get(plan.getConceptId()),
-                                        quizRequired.contains(plan.getConceptId())))
+                                        quizRequired.contains(plan.getConceptId()),
+                                        learning.get(plan.getConceptId())))
                 .toList();
     }
 
     private ReviewPlanItemResponse item(
             long userId, ReviewPlan plan, ConceptSummaryResponse concept) {
+        List<Long> ids = List.of(plan.getConceptId());
         return ReviewPlanItemResponse.of(
                 plan,
                 concept,
-                !learningQueryService.quizRequired(userId, List.of(plan.getConceptId())).isEmpty());
+                !learningQueryService.quizRequired(userId, ids).isEmpty(),
+                learningQueryService.myLearning(userId, ids).get(plan.getConceptId()));
     }
 
     // ── 직접 추가·완료·삭제 (AC4~AC7) ──
@@ -274,6 +281,7 @@ public class ReviewPlanService {
                         .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));
         Set<Long> quizRequired =
                 addedIds.isEmpty() ? Set.of() : learningQueryService.quizRequired(userId, addedIds);
+        Map<Long, MyLearningResponse> learning = learningQueryService.myLearning(userId, addedIds);
         List<ReviewPlanItemResponse> added =
                 addedIds.stream()
                         .map(
@@ -281,10 +289,36 @@ public class ReviewPlanService {
                                         ReviewPlanItemResponse.of(
                                                 mapper.findByDate(userId, id, date).orElseThrow(),
                                                 concepts.get(id),
-                                                quizRequired.contains(id)))
+                                                quizRequired.contains(id),
+                                                learning.get(id)))
                         .toList();
         return new NcsPlanAddResponse(
                 added, skippedLearned, skippedPlanned, open.size() - picked.size());
+    }
+
+    /**
+     * TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 단계·사유·다음 회차 연결은 그대로다. 같은 날짜면 바꾸지 않는다.
+     *
+     * @throws BusinessException COMMON_400 오늘 이전·오늘+365일 뒤, REVIEW_PLAN_404 없는·남의·비공개 카드의 계획,
+     *     REVIEW_PLAN_002 완료한 계획, REVIEW_PLAN_409 그 카드의 그날 계획(DONE 포함)이 이미 있음
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReviewPlanItemResponse changeDate(long userId, long planId, LocalDate planDate) {
+        LocalDate date = planDateOrTomorrow(planDate);
+        Visible visible = findVisible(userId, planId);
+        ReviewPlan plan = visible.plan();
+        if (plan.getStatus() != ReviewPlanStatus.TODO) {
+            throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
+        }
+        if (!date.equals(plan.getPlanDate())) {
+            try {
+                mapper.updatePlanDate(userId, planId, date);
+            } catch (DuplicateKeyException e) {
+                throw new BusinessException(ErrorCode.REVIEW_PLAN_409);
+            }
+            plan.setPlanDate(date);
+        }
+        return item(userId, plan, visible.concept());
     }
 
     /**
@@ -728,6 +762,8 @@ public class ReviewPlanService {
                 cards.isEmpty()
                         ? Set.of()
                         : learningQueryService.quizRequired(userId, List.copyOf(cards.keySet()));
+        Map<Long, MyLearningResponse> learning =
+                learningQueryService.myLearning(userId, cards.keySet());
         List<TodayReviewItem> items =
                 due.stream()
                         .filter(plan -> cards.containsKey(plan.getConceptId()))
@@ -738,7 +774,8 @@ public class ReviewPlanService {
                                             ReviewPlanItemResponse.of(
                                                     plan,
                                                     ConceptSummaryResponse.from(card),
-                                                    quizRequired.contains(card.getId())),
+                                                    quizRequired.contains(card.getId()),
+                                                    learning.get(card.getId())),
                                             plan.getPlanDate().isBefore(today),
                                             ReviewCardResponse.of(card, user.getLevel()),
                                             ReviewSchedule.preview(

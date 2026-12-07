@@ -1855,6 +1855,14 @@
             "minItems" : 3,
             "type" : "array"
           },
+          "myLearning" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MyLearningResponse"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null"
+          },
           "name" : {
             "description" : "개념 이름",
             "example" : "JWT 기반 인증",
@@ -1902,7 +1910,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
+        "required" : [ "appearances", "avgRating", "body", "category", "difficulty", "exampleCode", "id", "learningStatus", "levels", "myLearning", "name", "ncsUnits", "referenceUrl", "related", "summary", "viewerLevel", "wishCount", "wished" ],
         "type" : "object"
       },
       "ConceptLevelResponse" : {
@@ -4527,6 +4535,31 @@
         "required" : [ "completedAt", "endDate", "goalType", "goalValue", "id", "imageUrl", "joinedAt", "progress", "startDate", "status", "title" ],
         "type" : "object"
       },
+      "MyLearningResponse" : {
+        "description" : "내 학습 시각 (학습함이 된 때, 다음 복습)",
+        "properties" : {
+          "learnedAt" : {
+            "description" : "학습함이 된 마지막 확인 시각. 퀴즈 필요 카드면 문항 마지막 답들 중 가장 늦은 풀이 시각, 아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 null (L-1c)",
+            "example" : "2026-12-03T21:15:00+09:00",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "nextPlanDate" : {
+            "description" : "그 카드의 TODO 복습 날짜 (없으면 null)",
+            "example" : "2026-12-21",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "nextPlanId" : {
+            "description" : "그 카드의 TODO 복습 계획 ID (날짜 바꾸기용, 없으면 null)",
+            "example" : 88,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "learnedAt", "nextPlanDate", "nextPlanId" ],
+        "type" : "object"
+      },
       "MyProfileResponse" : {
         "description" : "내 프로필",
         "properties" : {
@@ -7128,6 +7161,10 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "myLearning" : {
+            "$ref" : "#/components/schemas/MyLearningResponse",
+            "description" : "그 카드의 내 학습 시각 (학습함이 된 때, TODO 복습 날짜, WP-7 AC8)"
+          },
           "planDate" : {
             "description" : "복습할 날짜",
             "example" : "2026-11-21",
@@ -7158,7 +7195,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "concept", "doneAt", "doneVia", "grade", "id", "planDate", "quizRequired", "reason", "status", "step" ],
+        "required" : [ "concept", "doneAt", "doneVia", "grade", "id", "myLearning", "planDate", "quizRequired", "reason", "status", "step" ],
         "type" : "object"
       },
       "ReviewPlanListResponse" : {
@@ -7201,16 +7238,21 @@
         "type" : "object"
       },
       "ReviewPlanStatusRequest" : {
-        "description" : "복습 계획 상태 변경",
+        "description" : "복습 계획 상태 변경 또는 날짜 바꾸기 (status·planDate 중 하나만)",
         "properties" : {
+          "planDate" : {
+            "description" : "TODO 계획의 새 날짜 (오늘 ~ 오늘+365일, WP-7 AC7). status와 함께 보내지 않는다",
+            "example" : "2026-12-10",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
           "status" : {
-            "description" : "바꿀 상태 (TODO 되돌림, DONE 완료)",
+            "description" : "바꿀 상태 (TODO 되돌림, DONE 완료). planDate와 함께 보내지 않는다",
             "enum" : [ "TODO", "DONE" ],
             "example" : "DONE",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "status" ],
         "type" : "object"
       },
       "SampleQuizQuestion" : {
@@ -16577,7 +16619,7 @@
         "tags" : [ "복습 계획" ]
       },
       "patch" : {
-        "description" : "DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.",
+        "description" : "status: DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다. planDate: TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 둘 중 하나만 보낸다.",
         "operationId" : "changeReviewPlanStatus",
         "parameters" : [ {
           "in" : "path",
@@ -16617,7 +16659,7 @@
                 }
               }
             },
-            "description" : "status 없음, TODO·DONE이 아님 (COMMON_400)"
+            "description" : "status·planDate 둘 다 없음·둘 다 보냄, TODO·DONE이 아님, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400)"
           },
           "401" : {
             "content" : {
@@ -16647,10 +16689,10 @@
                 }
               }
             },
-            "description" : "DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409)"
+            "description" : "DONE→TODO인데 그 카드의 다른 TODO가 있음, 그 카드의 그날 계획이 이미 있음 (REVIEW_PLAN_409) / 완료한 계획의 날짜를 바꿈 (REVIEW_PLAN_002)"
           }
         },
-        "summary" : "복습 완료·되돌림",
+        "summary" : "복습 완료·되돌림·날짜 바꾸기",
         "tags" : [ "복습 계획" ]
       }
     },
