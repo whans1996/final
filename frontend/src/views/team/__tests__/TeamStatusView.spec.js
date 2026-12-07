@@ -7,6 +7,8 @@ import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
 vi.mock('@/api/teams', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchTeamStatus: vi.fn(),
+  fetchPeerQuestions: vi.fn(),
+  sendPeerQuestion: vi.fn(),
 }))
 
 const ME = {
@@ -236,5 +238,63 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     await wrapper.find('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-role="team-summary"]').exists()).toBe(true)
+  })
+
+  describe('AC26 질문 탭', () => {
+    it('AC26 ?tab=questions면 질문 탭을 열어 받은 질문을 불러오고, 현황 탭을 누르면 ?tab을 지운다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
+      teamsApi.fetchPeerQuestions.mockResolvedValue([])
+      const { wrapper, router } = await mountView('/teams/12/status?tab=questions')
+
+      expect(wrapper.find('[data-tab="questions"]').attributes('data-state')).toBe('active')
+      expect(teamsApi.fetchPeerQuestions).toHaveBeenCalledWith(12, 'received', expect.anything())
+
+      await wrapper.find('[data-tab="status"]').trigger('mousedown', { button: 0 })
+      await flushPromises()
+      expect(router.currentRoute.value.query.tab).toBeUndefined()
+      expect(wrapper.find('[data-role="team-summary"]').exists()).toBe(true)
+    })
+
+    it('AC26 담당 지도에서 질문하기를 누르면 질문 탭에 받는 사람·프로젝트·폴더가 채워진 쓰기 창이 열린다', async () => {
+      teamsApi.fetchTeamStatus.mockResolvedValue(
+        status({
+          projectId: 12,
+          map: {
+            folders: [
+              {
+                path: 'frontend/src',
+                owners: [{ userId: 5, nickname: '새내기' }],
+                understoodCount: 0,
+                understoodBy: [],
+                missing: false,
+              },
+            ],
+          },
+        }),
+      )
+      teamsApi.fetchPeerQuestions.mockResolvedValue([])
+      teamsApi.sendPeerQuestion.mockResolvedValue({ id: 1, createdAt: 'x' })
+      const { wrapper, router } = await mountView('/teams/12/status?project=12')
+
+      await wrapper.find('[data-folder="frontend/src"] [data-action="ask-owner"]').trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query.tab).toBe('questions')
+      const form = wrapper.find('[data-role="question-form"]')
+      expect(form.find('select[name="toUserId"]').element.value).toBe('5')
+      // 받는 사람 후보는 나를 뺀 팀원
+      expect(
+        form.findAll('select[name="toUserId"] option[value]:not([value=""])').map((o) => o.text()),
+      ).toEqual(['새내기', '합계만님', '숨김님'])
+      await form.find('textarea[name="question"]').setValue('왜?')
+      await form.find('form').trigger('submit')
+      await flushPromises()
+      expect(teamsApi.sendPeerQuestion).toHaveBeenCalledWith(12, {
+        toUserId: 5,
+        question: '왜?',
+        projectId: 12,
+        path: 'frontend/src',
+      })
+    })
   })
 })

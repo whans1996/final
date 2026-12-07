@@ -10,7 +10,7 @@ vi.mock('@/api/teams', async (importOriginal) => ({
   ...(await importOriginal()),
   fetchTeamAnalyses: vi.fn(),
   unshareTeamAnalysis: vi.fn(),
-  updateTeamAnalysis: vi.fn(),
+  updateTeamAnalysisOpen: vi.fn(),
 }))
 vi.mock('@/api/analyses', () => ({ fetchAnalyses: vi.fn() }))
 
@@ -76,15 +76,15 @@ describe('TeamAnalysisList 내용 공개 (WP-10 AC20)', () => {
     expect(row(wrapper, 2).find('[data-action="toggle-content-open"]').exists()).toBe(false)
   })
 
-  it('AC20 스위치를 누르면 updateTeamAnalysis 후 목록을 다시 불러온다', async () => {
+  it('AC20 스위치를 누르면 updateTeamAnalysisOpen 후 목록을 다시 불러온다', async () => {
     const wrapper = await mountList([item(2)])
-    teamsApi.updateTeamAnalysis.mockResolvedValue({ analysisId: 2, openContent: true })
+    teamsApi.updateTeamAnalysisOpen.mockResolvedValue({ analysisId: 2, openContent: true })
     teamsApi.fetchTeamAnalyses.mockResolvedValue([item(2, { contentOpen: true })])
 
     await row(wrapper, 2).find('[data-action="toggle-content-open"]').trigger('click')
     await flushPromises()
 
-    expect(teamsApi.updateTeamAnalysis).toHaveBeenCalledWith(12, 2, { openContent: true })
+    expect(teamsApi.updateTeamAnalysisOpen).toHaveBeenCalledWith(12, 2, true)
     expect(teamsApi.fetchTeamAnalyses).toHaveBeenCalledTimes(2)
     expect(
       row(wrapper, 2).find('[data-action="toggle-content-open"]').attributes('aria-checked'),
@@ -94,7 +94,7 @@ describe('TeamAnalysisList 내용 공개 (WP-10 AC20)', () => {
 
   it('AC20 바꾸기에 실패하면 서버 메시지를 보이고 상태는 그대로다', async () => {
     const wrapper = await mountList([item(2)])
-    teamsApi.updateTeamAnalysis.mockRejectedValue(
+    teamsApi.updateTeamAnalysisOpen.mockRejectedValue(
       apiError(403, { code: 'TEAM_018', message: '공유한 사람만 내용 공개를 바꿀 수 있습니다.' }),
     )
 

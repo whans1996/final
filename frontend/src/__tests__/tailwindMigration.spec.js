@@ -113,6 +113,8 @@ const sources = import.meta.glob(
     '../components/team/TeamStatusSummary.vue',
     '../components/team/TeamMemberStatusList.vue',
     '../components/team/OwnershipMap.vue',
+    '../components/team/PeerQuestionPanel.vue',
+    '../components/team/PeerQuestionForm.vue',
     // AM-1: 기능 PR에서 이미 옮긴 A 파일 45개 (AC2, 회귀 방지)
     '../views/AnalysisDetailView.vue',
     '../views/AnalysisListView.vue',
@@ -210,8 +212,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-10 대상 163개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(163)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-10 대상 165개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(165)
   })
 
   for (const [path, source] of Object.entries(sources)) {

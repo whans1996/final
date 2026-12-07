@@ -241,7 +241,7 @@ CREATE TABLE team_peer_questions (
 | 화면/라우트 | `/teams/:id(\\d+)/status` → `views/team/TeamStatusView.vue` (SC-41, `meta.title` "팀 현황", 탭 "현황"·"질문" `?tab=`, `?days=`·`?project=` 동기) |
 | 컴포넌트 | `components/team/TeamStatusSummary.vue`(요약 카드), `TeamMemberStatusList.vue`(멤버 행), `OwnershipMap.vue`(담당 지도), `PeerQuestionPanel.vue`·`PeerQuestionForm.vue`(P13), `MemberStatusDrawer.vue`(서랍). SC-23 `TeamDetailView.vue` 요약 한 줄·`ConfirmDialog` 3곳, `TeamAnalysisList.vue`·`TeamAnalysisPicker.vue` 내용 공개, SC-29 `TeamProjectView.vue` `missingPaths` 배지 |
 | 공통 부품 | `ConfirmDialog`·`BaseButton`·`EmptyState` 등 WP-12a 부품. 새 공통 부품 없음 |
-| API 함수 | `src/api/teams.js`: `fetchTeamStatus(id, {days, projectId})`, `updateTeamAnalysisOpen(id, analysisId, openContent)`, `fetchPeerQuestions(id, box)`, `sendPeerQuestion(id, body)`, `answerPeerQuestion(id, qid, answer)`, `deletePeerQuestion(id, qid)`, `fetchMemberStatus(id, userId)`. 기간·프로젝트를 빨리 바꿀 때 늦은 응답은 `useLatestRequest`로 버린다 |
+| API 함수 | `src/api/teams.js`: `fetchTeamStatus(id, {days, projectId})`, `updateTeamAnalysisOpen(id, analysisId, openContent)`, `fetchPeerQuestions(id, box, {signal})`, `sendPeerQuestion(id, body)`, `answerPeerQuestion(id, qid, answer)`, `deletePeerQuestion(id, qid)`, `fetchMemberStatus(id, userId)`. 기간·프로젝트를 빨리 바꿀 때 늦은 응답은 `useLatestRequest`로 버린다 |
 | 상태별 UI | 로딩 스켈레톤 / 학습 기록 0이면 "이번 기간에 학습 기록이 없어요" / 에러 메시지와 다시 시도 / 404면 팀 목록으로 |
 | 날짜 | 모든 "오늘"·기간 표시는 `todayInSeoul()` (N13) |
 
@@ -287,7 +287,7 @@ CREATE TABLE team_peer_questions (
 - [x] 브랜치 `feature/WP-10-team-status`
 - [x] Flyway `V46__team_status_peer_questions.sql` (12-07 `next-migration.mjs`로 V46 확인)
 - [x] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9·FE AC10~AC16 ✅ 12-07)
-- [ ] 나중 AC17~AC28 실패 테스트 → 구현 (K5 AC17~AC20·P13 BE AC21~AC25 ✅ 12-07, P13 FE AC26·서랍 AC27·AC28 남음)
+- [ ] 나중 AC17~AC28 실패 테스트 → 구현 (K5 AC17~AC20·P13 AC21~AC26 ✅ 12-07, 서랍 AC27·AC28 남음)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (SC-41·SC-23·SC-29, 데스크톱·모바일)

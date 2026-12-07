@@ -2,16 +2,25 @@
 // SC-41 담당 지도 (WP-10 AC12). 폴더마다 담당자와 "이 폴더를 설명할 수 있는 팀원"(퀴즈 정답률 60% 이상) 수를 보인다.
 // 이름은 서버가 준 understoodBy(본인·자세히 공개)만 적는다. 1명이면 "버스 지수" 경고, 0명이면 더 강한 경고.
 // 멤버가 1명이면 지도 대신 초대 안내 (함께 이해하는 지도라 혼자서는 뜻이 없다).
+// 나 말고 담당자가 있는 폴더에는 "이 폴더 담당자에게 질문하기" (P13 AC26, `ask` { toUserId: 첫 담당자, path }).
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
 
-defineProps({
+const props = defineProps({
   /** @type {import('@/api/teams').OwnershipFolder[]} */
   folders: { type: Array, required: true },
   memberCount: { type: Number, required: true },
+  meId: { type: Number, default: null },
 })
+
+const emit = defineEmits(['ask'])
+
+/** 나를 뺀 첫 담당자. 없으면 null */
+function askTarget(folder) {
+  return folder.owners.find((o) => o.userId !== props.meId) ?? null
+}
 
 function warning(folder) {
   if (folder.understoodCount === 0) return '아직 설명할 수 있는 팀원이 없어요'
@@ -67,6 +76,15 @@ function warning(folder) {
         >
           {{ warning(folder) }}
         </p>
+        <button
+          v-if="askTarget(folder)"
+          type="button"
+          class="self-start text-sm text-text underline"
+          data-action="ask-owner"
+          @click="emit('ask', { toUserId: askTarget(folder).userId, path: folder.path })"
+        >
+          이 폴더 담당자에게 질문하기
+        </button>
       </div>
     </RowItem>
   </RowList>

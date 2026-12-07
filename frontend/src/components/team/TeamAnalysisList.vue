@@ -8,7 +8,7 @@ import {
   MAX_TEAM_ANALYSES,
   fetchTeamAnalyses,
   unshareTeamAnalysis,
-  updateTeamAnalysis,
+  updateTeamAnalysisOpen,
 } from '@/api/teams'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -77,7 +77,7 @@ async function onToggleContent(item) {
   busy.value = true
   contentError.value = ''
   try {
-    await updateTeamAnalysis(teamId, item.analysisId, { openContent: !item.contentOpen })
+    await updateTeamAnalysisOpen(teamId, item.analysisId, !item.contentOpen)
     if (teamId !== props.teamId) return
     await load()
   } catch (error) {

@@ -60,4 +60,26 @@ describe('OwnershipMap 담당 지도 (WP-10 AC12)', () => {
     expect(mountMap([folder()], 1).find('[data-folder]').exists()).toBe(false)
     expect(mountMap([], 3).find('[data-role="map-empty"]').exists()).toBe(true)
   })
+
+  it('AC26 나 말고 담당자가 있는 폴더에 "이 폴더 담당자에게 질문하기"가 있고 누르면 ask를 보낸다', async () => {
+    const wrapper = mount(OwnershipMap, {
+      props: {
+        folders: [
+          folder(),
+          folder({ path: 'mine', owners: [U] }),
+          folder({ path: 'none', owners: [] }),
+        ],
+        memberCount: 3,
+        meId: 3,
+      },
+    })
+
+    expect(wrapper.find('[data-folder="mine"] [data-action="ask-owner"]').exists()).toBe(false)
+    expect(wrapper.find('[data-folder="none"] [data-action="ask-owner"]').exists()).toBe(false)
+    const ask = wrapper.find('[data-folder="backend/team"] [data-action="ask-owner"]')
+    expect(ask.text()).toBe('이 폴더 담당자에게 질문하기')
+    await ask.trigger('click')
+
+    expect(wrapper.emitted('ask')).toEqual([[{ toUserId: 5, path: 'backend/team' }]])
+  })
 })

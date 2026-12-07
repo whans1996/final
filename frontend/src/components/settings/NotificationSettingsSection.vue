@@ -13,6 +13,8 @@ const LABELS = {
   REPLY: '내 댓글에 답글',
   FOLLOW: '새 팔로워',
   CHALLENGE_COMPLETE: '챌린지 달성',
+  PEER_QUESTION: '팀원이 보낸 질문', // A WP-10 P13
+  PEER_ANSWER: '내 질문에 온 답', // A WP-10 P13
 }
 const labelOf = (type) => LABELS[type] ?? '기타 알림'
 

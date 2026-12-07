@@ -105,7 +105,7 @@ export function shareTeamAnalysis(id, analysisId, { openContent = false } = {}) 
  * 공유한 사람만 내용 공개를 켜고 끈다 (WP-10 AC18). 400 COMMON_400, 403 TEAM_018, 404 TEAM_404·TEAM_006.
  * @returns {Promise<{ analysisId: number, openContent: boolean }>}
  */
-export function updateTeamAnalysis(id, analysisId, { openContent }) {
+export function updateTeamAnalysisOpen(id, analysisId, openContent) {
   return http.put(`/teams/${id}/analyses/${analysisId}`, { openContent }).then((res) => res.data)
 }
 
@@ -266,4 +266,43 @@ export function fetchTeamStatus(id, { days, projectId, signal } = {}) {
   if (days != null) params.days = days
   if (projectId != null) params.projectId = projectId
   return http.get(`/teams/${id}/status`, { params, signal }).then((res) => res.data)
+}
+
+// ── WP-10 P13 피어 질문 ──
+
+export const PEER_QUESTION_MAX = 500
+export const PEER_ANSWER_MAX = 2000
+
+/**
+ * @typedef {{ id: number, from: { userId: number, nickname: string }, to: { userId: number, nickname: string },
+ *   question: string, projectId: number | null, path: string | null, answer: string | null,
+ *   answeredAt: string | null, createdAt: string }} PeerQuestion
+ */
+
+/** 멤버. box = 'received'|'sent', 보낸 시각 최신순. 400 COMMON_400(box), 404 TEAM_404. @returns {Promise<PeerQuestion[]>} */
+export function fetchPeerQuestions(id, box, { signal } = {}) {
+  return http
+    .get(`/teams/${id}/peer-questions`, { params: { box }, signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 팀원에게 질문을 보낸다. 400 COMMON_400(question·path·toUserId), 404 TEAM_404·TEAM_005·TEAM_016, 409 TEAM_019.
+ * @param {{ toUserId: number, question: string, projectId?: number | null, path?: string | null }} body
+ * @returns {Promise<{ id: number, createdAt: string }>}
+ */
+export function sendPeerQuestion(id, body) {
+  return http.post(`/teams/${id}/peer-questions`, body).then((res) => res.data)
+}
+
+/** 받은 사람만. 다시 보내면 고쳐 쓴다. 400 COMMON_400(answer), 403 TEAM_020, 404 TEAM_404·TEAM_021. @returns {Promise<PeerQuestion>} */
+export function answerPeerQuestion(id, questionId, answer) {
+  return http
+    .put(`/teams/${id}/peer-questions/${questionId}/answer`, { answer })
+    .then((res) => res.data)
+}
+
+/** 보낸 사람만. 204. 403 TEAM_022, 404 TEAM_404·TEAM_021. */
+export function deletePeerQuestion(id, questionId) {
+  return http.delete(`/teams/${id}/peer-questions/${questionId}`).then(() => undefined)
 }
