@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR① #406, PR② #423) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-4 (로드맵 트랙 `5 확장`, 12/06~12/07) |
 | 우선순위 | 필수: N1·R18·N4·B5·B1·N17·U1·B3·P1 (PR①) / 나중: C3·C4·C6·C7·D2·D3·T6 (PR②). D3는 12/14까지 못 하면 T2로 넘기지 않고 뺀다 (2.3절) |
 | 영역 오너 | A 김동환 (공통 파일 `SecurityConfig`·`application*.yml`·`frontend/src/composables/usePolling.js`·`frontend/src/router/`, B 파일 `frontend/src/views/landing/LandingSample.vue` 링크 1개를 고치므로 PR에서 @JoonseobKim 멘션) |
@@ -345,4 +345,4 @@ app:
 - [x] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
 - [x] PR① CI 초록·머지 (PR #406, 12/07 KST 00:59 머지, Codex 4회 반영. `Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
 - [x] PR② Flyway V50(범위·스택·지원 밖 열, ascii 키)·V51(`completed_at`), AC18~AC26 BE·FE (D3 AC25 포함, 12/07)
-- [ ] PR② CI 초록·머지 (`Closes #357`), 상태 DONE
+- [x] PR② CI 초록·머지 (#423, `Closes #357`), 상태 DONE
