@@ -4,10 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import com.vibenote.auth.dto.LoginRequest;
@@ -24,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /**
@@ -169,5 +174,58 @@ class AuthServiceTest {
         order.verify(userService).findByIdForShare(7L);
         order.verify(mapper).markRotated(anyString());
         order.verify(mapper).insert(anyLong(), anyString(), anyLong(), anyString());
+    }
+
+    /**
+     * #405: 없는 이메일·탈퇴 회원도 BCrypt 비교를 한 번 해서 응답 시간으로 가입 여부를 가려낼 수 없게 한다. 시간 대신 encoder.matches가 같은
+     * 인코더로 만든 해시와 한 번 불리는지를 본다.
+     */
+    @Test
+    void issue405_없는_이메일이어도_같은_인코더의_해시로_비밀번호를_한_번_비교하고_AUTH_001() {
+        UserService userService = mock(UserService.class);
+        given(userService.findByEmail("nobody@example.com")).willReturn(Optional.empty());
+        PasswordEncoder encoder = spy(new BCryptPasswordEncoder(4));
+        AuthService service = loginService(userService, encoder);
+
+        BusinessException e =
+                catchThrowableOfType(
+                        BusinessException.class,
+                        () -> service.login(new LoginRequest("nobody@example.com", "vibe1234")));
+
+        assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AUTH_001);
+        verify(encoder, times(1)).matches(eq("vibe1234"), argThat(h -> h.startsWith("$2a$04$")));
+        verify(userService, never()).findByIdForShare(anyLong());
+    }
+
+    @Test
+    void issue405_탈퇴_회원이어도_비밀번호를_한_번_비교하고_AUTH_001() {
+        // 탈퇴하면 password_hash가 BCrypt 형식이 아닌 '!WITHDRAWN'이 되어 matches가 해시 계산 없이 바로 끝난다
+        // (UserMapper.xml)
+        User user = User.newMember("gone@example.com", "!WITHDRAWN", "탈퇴", Level.BEGINNER);
+        user.setId(9L);
+        user.setStatus(User.STATUS_WITHDRAWN);
+        UserService userService = mock(UserService.class);
+        given(userService.findByEmail("gone@example.com")).willReturn(Optional.of(user));
+        PasswordEncoder encoder = spy(new BCryptPasswordEncoder(4));
+        AuthService service = loginService(userService, encoder);
+
+        BusinessException e =
+                catchThrowableOfType(
+                        BusinessException.class,
+                        () -> service.login(new LoginRequest("gone@example.com", "vibe1234")));
+
+        assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AUTH_001);
+        verify(encoder, times(1)).matches(eq("vibe1234"), argThat(h -> h.startsWith("$2a$04$")));
+        verify(userService, never()).findByIdForShare(anyLong());
+    }
+
+    private static AuthService loginService(UserService userService, PasswordEncoder encoder) {
+        return new AuthService(
+                userService,
+                mock(RefreshTokenMapper.class),
+                mock(JwtTokenProvider.class),
+                PROPERTIES,
+                encoder,
+                new DemoProperties(List.of(), null));
     }
 }
