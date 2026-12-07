@@ -58,6 +58,14 @@ public class StructureService {
         return cache.compute(() -> compute(analysisId, overview));
     }
 
+    /**
+     * 실행 흐름 웹 바깥 층(W-1 5.3절)이 쓰는 DONE 분석의 구조. 열람 권한은 호출자가 이미 확인했다. 구조 탭과 같은 캐시·동시 계산 상한을 쓴다(자리가 나지
+     * 않으면 ANALYSIS_007).
+     */
+    public AnalysisStructureResponse forDoneAnalysis(long analysisId, AnalysisOverview overview) {
+        return cache.get(analysisId, () -> compute(analysisId, overview));
+    }
+
     /** 자리를 얻은 뒤에 파일을 읽고 예산을 만든다. 예산을 다 쓴 결과(시간에 따라 달라질 수 있음)는 캐시하지 않는다. */
     private Computed compute(long analysisId, AnalysisOverview overview) {
         var files = analysisService.findFiles(analysisId);

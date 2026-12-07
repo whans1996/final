@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxPerAnalysis 분석당 FAILED가 아닌 흐름 수 상한
  * @param maxSteps 저장하는 단계 수 상한
  * @param maxRetries 흐름 하나의 FAILED 다시 시도 상한 (WP-2 AC23, R24)
+ * @param webCacheSize 웹 바깥 층 근거를 메모리에 두는 분석 수 (W-1 AC10, LRU)
  */
 @ConfigurationProperties("analysis.flow")
 public record FlowProperties(
@@ -18,4 +19,5 @@ public record FlowProperties(
         @DefaultValue("8") int maxFiles,
         @DefaultValue("3") int maxPerAnalysis,
         @DefaultValue("12") int maxSteps,
-        @DefaultValue("3") int maxRetries) {}
+        @DefaultValue("3") int maxRetries,
+        @DefaultValue("50") int webCacheSize) {}

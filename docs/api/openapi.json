@@ -3230,6 +3230,14 @@
             "description" : "전체 흐름 요약 (500자 이내). DONE이 아니면 null",
             "example" : "새 할 일을 등록하면 컨트롤러가 입력을 검사하고, 서비스가 저장을 맡깁니다.",
             "type" : [ "string", "null" ]
+          },
+          "webLayer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/FlowWebLayer"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "웹 바깥 층 (W-1). 내 코드 단계 앞뒤의 브라우저·HTTP·프레임워크 단계 중 코드 근거가 있는 것만. DONE이 아니거나 계산하지 못하면 null"
           }
         },
         "required" : [ "createdAt", "id", "method", "path", "status" ],
@@ -3321,6 +3329,30 @@
           }
         },
         "required" : [ "description", "no", "path", "title" ],
+        "type" : "object"
+      },
+      "FlowWebLayer" : {
+        "description" : "실행 흐름의 웹 바깥 층 (고정 템플릿, 코드 근거가 있는 단계만)",
+        "properties" : {
+          "after" : {
+            "description" : "내 코드 단계 뒤 단계",
+            "items" : {
+              "$ref" : "#/components/schemas/WebStep"
+            },
+            "type" : "array"
+          },
+          "before" : {
+            "description" : "내 코드 단계 앞 단계",
+            "items" : {
+              "$ref" : "#/components/schemas/WebStep"
+            },
+            "type" : "array"
+          },
+          "empty" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "after", "before" ],
         "type" : "object"
       },
       "FollowStatusResponse" : {
@@ -10510,6 +10542,81 @@
           }
         },
         "required" : [ "conceptId", "name", "wrong" ],
+        "type" : "object"
+      },
+      "WebConcept" : {
+        "description" : "웹 단계에 연결한 개념 카드",
+        "properties" : {
+          "id" : {
+            "description" : "카드 ID",
+            "example" : 158,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "description" : "카드 이름",
+            "example" : "DispatcherServlet 요청 처리 흐름",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "WebEvidence" : {
+        "description" : "웹 단계의 코드 근거 위치",
+        "properties" : {
+          "fileId" : {
+            "description" : "파일 ID. 선별 밖 파일이면 null (파일 탭 링크 없음)",
+            "example" : 131,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "line" : {
+            "description" : "근거가 처음 나온 줄 (1부터)",
+            "example" : 42,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "파일 경로",
+            "example" : "frontend/src/views/TodoList.vue",
+            "type" : "string"
+          }
+        },
+        "required" : [ "line", "path" ],
+        "type" : "object"
+      },
+      "WebStep" : {
+        "description" : "웹 바깥 층 단계 (코드 근거가 있을 때만)",
+        "properties" : {
+          "concepts" : {
+            "description" : "연결한 개념 카드 (0~2개)",
+            "items" : {
+              "$ref" : "#/components/schemas/WebConcept"
+            },
+            "type" : "array"
+          },
+          "evidence" : {
+            "description" : "코드 근거 (1~3개)",
+            "items" : {
+              "$ref" : "#/components/schemas/WebEvidence"
+            },
+            "type" : "array"
+          },
+          "key" : {
+            "description" : "단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다",
+            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "JSON_SERIALIZE", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
+            "example" : "DISPATCHER",
+            "type" : "string"
+          },
+          "moreEvidence" : {
+            "description" : "evidence에 싣지 못한 근거 수",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "concepts", "evidence", "key", "moreEvidence" ],
         "type" : "object"
       },
       "WithdrawRequest" : {
