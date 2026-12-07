@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-07 17:13 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-9-interview-cover-letter
+갱신: 2026-12-07 17:33 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-9-interview-cover-letter
 
 ## 현재 기능
 
@@ -12,7 +12,7 @@
 ## 진행
 - ✅ BE 필수 (AC1~AC21·AC30·AC43, V53·V54, openapi.json) · ✅ develop 합치기 0cef403b
 - ✅ FE 필수 AC22~AC27 커밋 6faba960 (자소서 탭·결과·기록, 탭/분석 바꾸기 확인, AC27 teamProject, AiRemainingNote·AiUsagePanel COVER_LETTER, 산출물 06 SC-31, spec 체크리스트 BE·FE 필수 [x])
-- ⏳ `git push` 중 (pre-push 전체 검증). 실패하면 `.harness/logs/verify-*.log` 마지막 것 확인 후 고쳐 다시 push
+- 1차 push 거부: BE 전체 2824개 중 `InterviewFeedbackPromptsTest.WP9_AC20_…` 1개 (develop이 interview_feedback 프롬프트에 `{{stack}}` 추가) → 테스트에 `stack` 값 넣어 커밋 `fix(WP-9): AC20 …` 후 다시 `git push` 중 (pre-push 약 15분). 또 실패하면 `.harness/logs/verify-*.log` 마지막 것
 
 ## 바로 다음 할 일
 1. push 통과 확인 (`git status -sb`가 origin과 같음)
