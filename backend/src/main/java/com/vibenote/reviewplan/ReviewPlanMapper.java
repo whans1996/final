@@ -139,6 +139,12 @@ public interface ReviewPlanMapper {
     /** 오늘 이전·오늘의 TODO, 날짜·id 오름차순 (AC9). */
     List<ReviewPlan> findDue(@Param("userId") long userId, @Param("today") LocalDate today);
 
+    /** 공개 카드의 밀린·오늘 TODO 수 (WP-7 AC27, 오늘 복습 목록과 같은 범위). */
+    int countDue(@Param("userId") long userId, @Param("today") LocalDate today);
+
+    /** 공개 카드의 TODO 중 {@code before} 전날까지의 수 (WP-7 AC25 "그날까지 복습 n개"). */
+    int countTodoBefore(@Param("userId") long userId, @Param("before") LocalDate before);
+
     /** 확신하고 틀린 개념의 TODO를 단계 0·그 날짜로 당긴다 (AC5). 호출자가 그 날짜에 행이 없는지 먼저 본다. */
     int resetTodo(
             @Param("userId") long userId,

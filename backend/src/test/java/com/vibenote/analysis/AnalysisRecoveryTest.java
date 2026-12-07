@@ -120,6 +120,19 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         assertThat(analysisRow(ready).get("quiz_status")).isEqualTo("READY");
     }
 
+    /** WP-7 AC20: 문항 더 만들기(퀴즈 행 있음) 중 재시작되면 FAILED가 아니라 READY로 돌려 다시 요청할 수 있게 한다 (Codex P2). */
+    @Test
+    void WP7_AC20_덧붙이던_퀴즈는_재시작_뒤_READY로_돌아간다() {
+        long userId = createUser("wp7ac20r", "JUNIOR");
+        long appending = insertAnalysis(userId, "DONE", null, false, "appending");
+        jdbc.update("UPDATE analyses SET quiz_status = 'GENERATING' WHERE id = ?", appending);
+        jdbc.update("INSERT INTO quizzes (analysis_id, created_at) VALUES (?, NOW())", appending);
+
+        recovery.recover();
+
+        assertThat(analysisRow(appending).get("quiz_status")).isEqualTo("READY");
+    }
+
     /** I-1a AC10: 생성 중(PENDING)이던 면접 질문을 FAILED·ANALYSIS_500으로 바꾸고 이전 질문을 지운다. DONE은 그대로다. */
     @Test
     void I1a_AC10_PENDING_면접_질문을_FAILED_ANALYSIS_500으로_바꾼다() {

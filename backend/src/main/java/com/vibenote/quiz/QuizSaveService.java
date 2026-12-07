@@ -50,6 +50,18 @@ public class QuizSaveService {
         }
     }
 
+    /**
+     * 문항 더 만들기 결과 (WP-7 AC20). 아직 GENERATING이고 삭제되지 않았을 때만 READY로 돌리고, 문항이 있으면 지금 퀴즈에 덧붙인다 (빈 결과여도
+     * 지금 문항이 있으니 READY).
+     */
+    @Transactional
+    public void saveMore(long analysisId, long quizId, List<GeneratedQuestion> questions) {
+        if (analysisService.finishQuizRegeneration(analysisId, QuizStatus.READY)
+                && !questions.isEmpty()) {
+            mapper.insertQuestions(quizId, questions);
+        }
+    }
+
     /** questions가 비면 아무것도 하지 않는다. */
     private void insert(long analysisId, List<GeneratedQuestion> questions) {
         if (questions.isEmpty()) {

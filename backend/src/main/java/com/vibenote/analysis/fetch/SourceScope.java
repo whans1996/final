@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 /**
  * 저장소 분석 범위: 브랜치와 하위 폴더 (WP-4 AC22·AC23). 빈 값은 기본 브랜치·저장소 전체다. 주소 + 브랜치 + 폴더가 프로젝트를 구분한다. 형식은 FE
- * {@code utils/sourceScope.js}와 같다. 허용 문자가 ASCII뿐이라 DB 열을 {@code ascii}로 둔다 (V46).
+ * {@code utils/sourceScope.js}와 같다. 허용 문자가 ASCII뿐이라 DB 열을 {@code ascii}로 둔다 (V49).
  *
  * @param ref 브랜치. 빈 값이면 기본 브랜치
  * @param subdir 앞뒤 {@code /}를 뗀 상대 경로. 빈 값이면 전체

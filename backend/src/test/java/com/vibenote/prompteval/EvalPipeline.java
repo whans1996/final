@@ -373,6 +373,9 @@ final class EvalPipeline {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("conceptName", q.conceptId() == null ? null : names.get(q.conceptId()));
                     row.put("question", q.question());
+                    // WP-7 AC18: 유형·코드 빈칸 (MCQ면 code null)
+                    row.put("type", q.type().name());
+                    row.put("code", q.code());
                     row.put("choices", q.choices());
                     row.put("answerIndex", q.answerIndex());
                     row.put("explanation", q.explanation());

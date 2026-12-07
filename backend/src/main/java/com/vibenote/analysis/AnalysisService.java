@@ -315,6 +315,12 @@ public class AnalysisService {
         return analysisMapper.findOwned(analysisId, userId);
     }
 
+    /** 삭제하지 않은 내 분석인지 (WP-7 AC19 퀴즈 주인 여부). */
+    @Transactional(readOnly = true)
+    public boolean isOwned(long userId, long analysisId) {
+        return analysisMapper.findOwned(analysisId, userId).isPresent();
+    }
+
     /** 내 미삭제 분석인지 확인한다. 없거나 남의 것이거나 삭제됐으면 ANALYSIS_404 (F-14 퀴즈 조회). */
     public void checkOwned(long userId, long analysisId) {
         if (analysisMapper.findOwned(analysisId, userId).isEmpty()) {
@@ -717,6 +723,12 @@ public class AnalysisService {
         return analysisMapper.startQuizRegeneration(analysisId, userId, max) == 1;
     }
 
+    /** READY 퀴즈에 문항 더 만들기를 시작한다 (WP-7 AC20). 조건은 {@link #startQuizRegeneration}과 같고 퀴즈가 READY다. */
+    @Transactional
+    public boolean startQuizAppend(long userId, long analysisId, int max) {
+        return analysisMapper.startQuizAppend(analysisId, userId, max) == 1;
+    }
+
     /**
      * 재생성 결과를 기록한다 (L-1a AC5·AC6). 아직 GENERATING이고 삭제되지 않았을 때만 바꾸고 true. 그사이 삭제·탈퇴했으면 false (AC8).
      * 퀴즈 저장 트랜잭션에 참여한다.
@@ -732,7 +744,8 @@ public class AnalysisService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void failQuizRegeneration(long analysisId) {
-        analysisMapper.finishQuizRegeneration(analysisId, QuizStatus.FAILED);
+        // 덧붙이기(WP-7 AC20)였으면 이미 있는 문항이 그대로라 READY로 돌린다
+        analysisMapper.failQuizRegeneration(analysisId);
     }
 
     /** 퀴즈 재생성 중이고 삭제되지 않은 분석인지. 재생성 실행기가 LLM을 부르기 전에 확인한다 (L-1a AC8). */

@@ -7,11 +7,11 @@
     </insert>
 
     <insert id="insertQuestions">
-        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation) VALUES
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code) VALUES
         <foreach collection="questions" item="q" separator=",">
             (#{quizId}, #{q.conceptId}, #{q.question},
              #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
-             #{q.answerIndex}, #{q.explanation})
+             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code})
         </foreach>
     </insert>
 
@@ -36,13 +36,45 @@
                  typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
             <arg column="answer_index" javaType="_int"/>
             <arg column="explanation" javaType="java.lang.String"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="code" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 
+    <!-- WP-7 AC19: 숨긴 문항(hidden_at)은 지금 퀴즈에서 빠진다 -->
     <select id="findQuestions" resultMap="question">
-        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code
+        FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NULL
+        ORDER BY id
+    </select>
+
+    <select id="findAllQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code
         FROM quiz_questions WHERE quiz_id = #{quizId}
         ORDER BY id
+    </select>
+
+    <select id="findHiddenQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code
+        FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NOT NULL
+        ORDER BY id
+    </select>
+
+    <select id="lockQuiz" resultType="long">
+        SELECT id FROM quizzes WHERE id = #{quizId} FOR UPDATE
+    </select>
+
+    <update id="updateHidden">
+        UPDATE quiz_questions SET hidden_at = #{hiddenAt}
+        WHERE id = #{questionId} AND quiz_id = #{quizId}
+    </update>
+
+    <select id="countAllQuestions" resultType="int">
+        SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = #{quizId}
+    </select>
+
+    <select id="existsQuestion" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions WHERE id = #{questionId} AND quiz_id = #{quizId})
     </select>
 
     <!-- L-1c AC6: 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 -->
@@ -50,13 +82,14 @@
         SELECT DISTINCT q.concept_id
         FROM quiz_questions q
         JOIN concepts c ON c.id = q.concept_id AND c.status = 'DRAFT'
-        WHERE q.quiz_id = #{quizId}
+        WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL
     </select>
 
+    <!-- WP-7 AC16: 일부 문항 풀이(partial)는 빼고 마지막 전체 풀이 -->
     <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
-        SELECT id, quiz_id, user_id, score, total, created_at
+        SELECT id, quiz_id, user_id, score, total, created_at, partial
         FROM quiz_attempts
-        WHERE quiz_id = #{quizId} AND user_id = #{userId}
+        WHERE quiz_id = #{quizId} AND user_id = #{userId} AND NOT partial
         ORDER BY created_at DESC, id DESC
         LIMIT 1
     </select>
@@ -109,7 +142,7 @@
                q.concept_id, q.question, q.choices, q.answer_index, q.explanation,
                m.selected_index, m.wrong_count, m.created_at AS last_answered_at
         FROM my_answers m
-        JOIN quiz_questions q ON q.id = m.question_id
+        JOIN quiz_questions q ON q.id = m.question_id AND q.hidden_at IS NULL
         JOIN quizzes z ON z.id = q.quiz_id
         JOIN analyses a ON a.id = z.analysis_id AND a.deleted_at IS NULL
         LEFT JOIN projects p ON p.id = a.project_id
@@ -150,8 +183,8 @@
     </select>
 
     <insert id="insertAttempt" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO quiz_attempts (quiz_id, user_id, score, total, created_at)
-        VALUES (#{quizId}, #{userId}, #{score}, #{total}, #{createdAt})
+        INSERT INTO quiz_attempts (quiz_id, user_id, score, total, created_at, partial)
+        VALUES (#{quizId}, #{userId}, #{score}, #{total}, #{createdAt}, #{partial})
     </insert>
 
     <insert id="insertAnswers">

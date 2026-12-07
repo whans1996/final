@@ -10,7 +10,9 @@ import com.vibenote.user.dto.UpdateProfileRequest;
 import com.vibenote.user.dto.UserProfileResponse;
 import com.vibenote.user.invite.SignupInviteService;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -199,9 +201,12 @@ public class UserService {
         if (nickname == null
                 && request.bio() == null
                 && request.levelValue() == null
-                && request.desiredJob() == null) {
+                && request.desiredJob() == null
+                && request.dailyGoal() == null
+                && request.targetDate() == null) {
             return getMe(userId);
         }
+        String targetDate = validTargetDate(request.targetDate());
         if (nickname != null && userMapper.existsByNicknameExceptId(nickname, userId)) {
             throw new BusinessException(ErrorCode.USER_409, Map.of("nickname", NICKNAME_TAKEN));
         }
@@ -213,7 +218,9 @@ public class UserService {
                             nickname,
                             request.bio(),
                             request.levelValue(),
-                            request.desiredJob());
+                            request.desiredJob(),
+                            request.dailyGoal(),
+                            targetDate);
         } catch (DuplicateKeyException e) {
             // 중복 확인과 저장 사이에 다른 회원이 같은 닉네임을 가져간 경우 (바꾸는 UNIQUE 컬럼은 닉네임뿐이다)
             throw new BusinessException(ErrorCode.USER_409, Map.of("nickname", NICKNAME_TAKEN));
@@ -223,6 +230,24 @@ public class UserService {
             throw new BusinessException(ErrorCode.AUTH_401);
         }
         return getMe(userId);
+    }
+
+    /** 면접일 (WP-7 AC25): null·''은 그대로, 날짜면 오늘(KST) 이후인지 본다. 형식은 DTO가 먼저 거른다 (없는 날짜는 여기서). */
+    private String validTargetDate(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return raw;
+        }
+        try {
+            LocalDate date = LocalDate.parse(raw);
+            if (!date.isBefore(LocalDate.now(clock))) {
+                return date.toString();
+            }
+        } catch (DateTimeParseException e) {
+            // 아래에서 400
+        }
+        throw new BusinessException(
+                ErrorCode.COMMON_400,
+                Map.of("targetDate", UpdateProfileRequest.TARGET_DATE_MESSAGE));
     }
 
     /** 비밀번호 해시를 바꾼다 (WP-3 AC17). 호출자가 {@link #lockActiveMember}로 행을 잠근 뒤 부른다. */

@@ -182,8 +182,8 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 ### 퀴즈 (AC5·AC16·AC18~AC20)
 
 - `POST /api/quizzes/{quizId}/attempts` 요청: `{ "answers": [{ "questionId": 12, "selectedIndex": 1, "confident": true }], "partial": false }`. 응답 문항별 `review.action`에 `RESET` 추가, 항목에 `grade`(GOOD·HARD·null)와 `nextPlanDate`(COMPLETED일 때 평가로 생긴 다음 복습 날짜, 아니면 null, 구현 중 추가)
-- `GET /api/analyses/{id}/quiz` 문항: `{ "id": 12, "type": "CODE_BLANK", "question": "빈칸에 들어갈 어노테이션은?", "code": "@____\npublic class MemberController {", "choices": ["RestController", "Entity", "Mapper", "Value"], "conceptId": 8 }` (정답 없음, 숨긴 문항 없음). 주인에게는 `hidden: true` 문항도 따로 `hiddenQuestions`로 온다
-- `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{ "hidden": true }` → 200 `{ id, hidden }`
+- `GET /api/analyses/{id}/quiz` 문항: `{ "id": 12, "type": "CODE_BLANK", "question": "빈칸에 들어갈 어노테이션은?", "code": "@____\npublic class MemberController {", "choices": ["RestController", "Entity", "Mapper", "Value"] }` (정답·개념 없음, 숨긴 문항 없음). 응답에 `owner`(요청자가 분석 주인인지)와 주인에게만 `hiddenQuestions: [{ id, question }]`(아니면 빈 배열)가 온다 (WP-7b 구현 중 정함). 채점·풀이 기록의 `results[]`에도 `type`·`code`
+- `PATCH /api/analyses/{id}/quiz/questions/{qid}` `{ "hidden": true }` → 200 바뀐 퀴즈 (`GET …/quiz`와 같은 형식, WP-7b 구현 중 정함)
 - `POST /api/analyses/{id}/quiz` 요청(선택) `{ "count": 5, "difficulty": "HARD" }` → 202 `{ analysisId, quizStatus: "GENERATING", quizRegenerationsLeft, mode: "APPEND" | "CREATE" }`
 
 ### 내 문항 (AC13) `GET|POST /api/concepts/{id}/my-questions`, `PUT|DELETE /api/concepts/{id}/my-questions/{qid}`
@@ -197,7 +197,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   "days": [ { "date": "2026-12-01", "count": 3, "status": "MET" }, { "date": "2026-12-02", "count": 0, "status": "FREEZE" } ] }
 ```
 
-`GET /api/users/me/learning-summary`(기존)에 `onboarding: { analyzed, quizzed, reviewed }`, `todayReviewCount`, `dailyGoal`, `todayCount`, `streak`, `targetDate`, `plansBeforeTarget` 추가.
+`GET /api/users/me/learning-summary`(기존)에 `onboarding: { analyzed, quizzed, reviewed }`, `todayReviewCount`, `dailyGoal`, `todayCount`, `streak`, `targetDate`, `plansBeforeTarget`, `milestone`(AC24) 추가.
 
 ### 회원 (AC6·AC25) `PATCH /api/users/me`에 `dailyGoal`(1~20)·`targetDate`(오늘 이후 또는 null) 추가, `GET /api/users/me`에 같은 두 값
 
@@ -296,6 +296,22 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 
 - (반대 의견) **일정**: 필수 6개만으로 하루, 나중 18개 + 카드 80장(다시 쓰기 60 + 새 20)까지는 3~4일이 든다. 로드맵은 12/07~12/08(이틀)이다. 구현은 필수부터 하고, 12/08 중간 점검에서 남은 나중 항목을 이 PR에 계속 넣을지(WP-10·WP-9를 하루씩 미룸) 필수만 머지하고 나머지를 이 spec의 2부 PR(같은 spec, `Roadmap: WP-7`)로 이어 갈지 정한다. 12/14에 남은 나중 항목만 T2로 간다 (7.8절 1)
   - **12-07 중간 점검 결정** (기획서 7.8절 39): 필수만 PR #411로 머지했고, [나중] AC 23개(AC6~8·12·13·16~25·27~33·37)는 **전부** 2부 PR로 동결 전에 넣는다. 로드맵 ID는 **WP-7b**(`Roadmap: WP-7b`, 이 spec 그대로), B에게 넘기자고 제안했다(`handoff` #412, B 합의 대기). AC18 G11은 퀴즈 프롬프트를 바꾸므로 12/14까지 못 하면 T2로 넘기지 않고 뺀다
+
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.4 묶음) A에게 확인 요청:
+  - 면접일 지우기는 `PATCH /api/users/me` `{"targetDate":""}`다 (`null`은 다른 필드처럼 "안 바꿈"). 오늘은 허용(D-day), 없는 날짜·형식 오류·어제 이전은 400 `details.targetDate`
+  - 목표량은 **지금 값**을 지난 날에도 적용해 달력을 다시 계산한다 (날짜별 목표 기록 없음). `freezesLeft`는 이번 달 기준
+  - 달력 응답 `days`는 그달의 가입일~오늘만 담고, 이전 달 버튼을 위해 `hasPrevious`(가입한 달보다 뒤)를 더했다
+  - 카드 읽기(AC22)는 활성 회원만 센다. 그래서 `ConceptService.getDetail`만 쓰기 트랜잭션이다
+  - 퀴즈 정답으로 복습을 끝낸 것(AC5)도 복습 평가 수로 센다(퀴즈 답 수와 함께 두 번 셈). 되돌리기는 그 평가의 완료 날짜에서 뺀다
+  - AC24 완료 화면 배지는 `TodayReviewView`가 다 마친 뒤 learning-summary `milestone`을 다시 받아 보인다
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.3 묶음) A에게 확인 요청:
+  - AC16 `partial` 풀이도 퀴즈 챌린지(QUIZ_COUNT) 1회로 센다 (기존 집계 그대로). `?only=`의 id 중 퀴즈에 없는 것은 버리고, 남는 게 없으면 전체 문항
+  - AC21 오답 노트 "더 보기"는 서버가 한 번에 주므로 화면에서 개념 묶음 20개씩 자른다 (`useMoreList` 아님). 퀴즈 탭 주인 FAILED "다시 만들기"는 L-1a 그대로
+  - #403 일부: `QuizNextActions`의 오늘 복습 수는 learning-summary `todayReviewCount`로 읽는다 (`ReviewPlanAddButton`은 그대로)
+  - AC19 숨긴 문항을 주인이 다시 보이게 하려고 `GET /api/analyses/{id}/quiz`에 `owner`·`hiddenQuestions[{id, question}]`(주인에게만, 아니면 빈 배열)를 더했고 PATCH 응답도 같은 퀴즈다. 지난 풀이 기록(`GET …/attempts/{id}`)은 숨긴 문항도 그대로 보인다. 마지막 문항 409는 `QUIZ_409` + `details.hidden`. 팀 이해도 집계(TeamMapper)는 숨김을 따로 거르지 않는다. 화면은 퀴즈 탭 펼침 "문항 관리"
+  - AC20 수·난이도는 READY 퀴즈에 **덧붙일 때만** 쓴다. FAILED 다시 만들기는 L-1a 그대로(같은 입력, 본문 무시). 덧붙이기 지시는 기본 퀴즈 프롬프트 파일을 바꾸지 않고 `QuizPrompts.moreSection`이 프롬프트 뒤에 붙인다 (분석 파이프라인·EV-3 입력이 그대로이게, spec 6절 `{{difficulty}}`·`{{existingQuestions}}` 절 대신). 지금 문항(숨긴 것 포함)의 질문을 `<existing_questions>`에 넣는다. 30개 상한은 숨긴 문항 포함, 넘으면 `QUIZ_409` + `details.count`이고 횟수를 쓰지 않는다. 덧붙이기가 실패하거나 빈 결과면 READY로 돌아가고(문항 그대로) 횟수는 돌아오지 않는다. 화면은 퀴즈 탭 펼침 "문항 더 만들기 (남은 n회)"
+  - AC18 G11: 퀴즈 프롬프트 3개(수준별)의 규칙·출력 형식에 `type`·`code`를 더하고 `llm-schemas/quiz.json`에 두 필드를 required(nullable)로 넣었다 (**EV-3 측정 전 12/14까지 머지, 못 하면 이 커밋을 되돌려 뺀다**). OX는 LLM이 쓴 선지 문구를 버리고 늘 `["맞다","아니다"]`·섞지 않음, CODE_BLANK는 빈칸 `____` 정확히 1번·30줄·3,000자 이하. 모르는 `type`은 그 문항만 버린다. `selectedIndex`가 그 문항 선지 수 밖이면 `QUIZ_400`. 코드 상자는 언어를 모르므로 색 없이(`CodeBlock` lang null). 오답 노트 항목은 유형·코드를 아직 보이지 않는다(질문·선지만)
+  - (reviewer 반드시 4, 사용자 결정) AC16 partial 풀이가 "마지막 풀이"가 되어 팀 이해도·지난 풀이 요약이 일부 문항 점수만 보던 문제: `V48__quiz_attempt_partial.sql`로 `quiz_attempts.partial`을 두고(보낸 문항 수 < 보이는 문항 수면 true) `QuizMapper.findLastAttempt`·`TeamMapper` 팀 분석 목록 my_*·`findLatestAnswers`가 partial을 뺀다. 풀이 기록 목록에는 남는다. 학습함·오답 노트는 문항별 마지막 답이라 partial 답도 그대로 반영한다
 
 ## 10. 구현 체크리스트
 

@@ -9,6 +9,7 @@ import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.domain.Concept;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.concept.ncs.NcsUnitService;
+import com.vibenote.learning.LearningDayService;
 import com.vibenote.learning.LearningQueryService;
 import com.vibenote.learning.domain.ConceptLearningState;
 import com.vibenote.reviewplan.domain.NcsCandidate;
@@ -74,6 +75,7 @@ public class ReviewPlanService {
     private final LearningQueryService learningQueryService;
     private final NcsUnitService ncsUnitService;
     private final UserService userService;
+    private final LearningDayService learningDayService;
     private final Clock clock;
 
     public ReviewPlanService(
@@ -83,9 +85,11 @@ public class ReviewPlanService {
             LearningQueryService learningQueryService,
             NcsUnitService ncsUnitService,
             UserService userService,
+            LearningDayService learningDayService,
             Clock clock) {
         this.ncsUnitService = ncsUnitService;
         this.userService = userService;
+        this.learningDayService = learningDayService;
         this.mapper = mapper;
         this.conceptQueryService = conceptQueryService;
         this.challengeProgressService = challengeProgressService;
@@ -518,6 +522,7 @@ public class ReviewPlanService {
                 date ->
                         challengeProgressService.refresh(
                                 userId, ChallengeGoalType.REVIEW_COUNT, date));
+        learningDayService.recordReviews(userId, doneAt.toLocalDate(), completed.size()); // AC22
         return completed;
     }
 
@@ -630,6 +635,7 @@ public class ReviewPlanService {
         plan.setGrade(grade);
         ReviewPlan next = scheduleNext(userId, plan, grade, now);
         refreshChallenges(userId, now);
+        learningDayService.recordReviews(userId, now.toLocalDate(), 1); // WP-7 AC22
         return new ReviewGradeResponse(
                 item(userId, plan, visible.concept()), item(userId, next, visible.concept()));
     }
@@ -689,6 +695,7 @@ public class ReviewPlanService {
         LocalDateTime doneAt = plan.getDoneAt();
         mapper.revertGrade(userId, planId);
         refreshChallenges(userId, doneAt);
+        learningDayService.undoReview(userId, doneAt.toLocalDate()); // WP-7 AC22
         plan.setStatus(ReviewPlanStatus.TODO);
         plan.setDoneAt(null);
         plan.setDoneVia(null);
@@ -741,6 +748,18 @@ public class ReviewPlanService {
                                 })
                         .toList();
         return new TodayReviewResponse(today, items.size(), items);
+    }
+
+    /** 공개 카드의 밀린·오늘 복습 수 (WP-7 AC27). {@link #today}의 {@code totalCount}와 같다. */
+    @Transactional(readOnly = true)
+    public int countDue(long userId) {
+        return mapper.countDue(userId, today());
+    }
+
+    /** 공개 카드의 TODO 중 {@code before} 전날까지 잡힌 수 (WP-7 AC25). */
+    @Transactional(readOnly = true)
+    public int countTodoBefore(long userId, LocalDate before) {
+        return mapper.countTodoBefore(userId, before);
     }
 
     private LocalDate targetDate(long userId) {

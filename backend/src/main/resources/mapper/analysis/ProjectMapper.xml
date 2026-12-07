@@ -23,7 +23,7 @@
         SELECT id FROM projects WHERE id = #{id} FOR UPDATE
     </select>
 
-    <!-- uk_projects_user_scope (V46·V49, WP-4 AC23). 주소 열 정렬(utf8mb4_0900_ai_ci)은 대소문자를 구분하지 않아 경로 대소문자만 다른 주소는
+    <!-- uk_projects_user_scope (V49·V51, WP-4 AC23). 주소 열 정렬(utf8mb4_0900_ai_ci)은 대소문자를 구분하지 않아 경로 대소문자만 다른 주소는
          같은 프로젝트다. 브랜치·폴더(ascii_bin)는 git처럼 대소문자를 구분한다 -->
     <select id="findByUrl" resultType="com.vibenote.analysis.project.Project">
         SELECT <include refid="columns"/> FROM projects

@@ -195,8 +195,8 @@ erDiagram
         bigint user_id FK
         enum source_type "URL|ZIP"
         varchar source_url "정규화 주소, ZIP NULL"
-        varchar source_ref "브랜치, 빈 값=기본 (V46 ascii)"
-        varchar source_subdir "하위 폴더, 빈 값=전체 (V46 ascii)"
+        varchar source_ref "브랜치, 빈 값=기본 (V49 ascii)"
+        varchar source_subdir "하위 폴더, 빈 값=전체 (V49 ascii)"
         varchar name "100자"
         char latest_commit_sha "배지 캐시"
         varchar latest_commit_message "첫 줄 200자"
@@ -218,12 +218,12 @@ erDiagram
         bigint project_version_id FK "V15 FETCHING에서"
         enum source_type "URL|ZIP"
         varchar source_url
-        varchar source_ref "브랜치 (V46)"
-        varchar source_subdir "하위 폴더 (V46)"
-        varchar stack_summary "감지한 스택 (V46)"
-        int unsupported_file_count "지원 밖 파일 수 (V46)"
-        json unsupported_extensions "확장자별 5개 (V46)"
-        datetime completed_at "DONE 시각 (V47)"
+        varchar source_ref "브랜치 (V49)"
+        varchar source_subdir "하위 폴더 (V49)"
+        varchar stack_summary "감지한 스택 (V49)"
+        int unsupported_file_count "지원 밖 파일 수 (V49)"
+        json unsupported_extensions "확장자별 5개 (V49)"
+        datetime completed_at "DONE 시각 (V50)"
         varchar project_name
         varchar title "100자"
         varchar memo "1000자"
@@ -455,6 +455,7 @@ erDiagram
         bigint user_id FK
         int score "맞힌 수"
         int total "문항 수"
+        boolean partial "일부 문항 풀이 (V48, WP-7b)"
     }
     quiz_answers {
         bigint id PK
@@ -596,8 +597,8 @@ erDiagram
 | follows | 팔로우 PK `(follower_id, following_id)`, 역방향 조회용 `idx_follows_following`. 팔로우 수는 반정규화 없이 `COUNT(*)`로 센다. 팔로우 자체는 활동을 남기지 않는다 | users N:M users | F-04 |
 | activities | 공개 활동 기록(팔로우 피드의 원천). `type`은 `ANALYSIS`·`REVIEW`·`WISH`·`POST`·`CHALLENGE_JOIN`·`CHALLENGE_COMPLETE`(V2에서 챌린지를 참여·달성으로 나눔). `target_id`는 type에 따라 분석·리뷰·카드·게시글·챌린지 id를 가리키는 **다형 참조라 FK가 없다**. 대상이 지워지거나 비공개가 돼도 행은 남기고, 피드 쿼리가 대상 테이블과 `LEFT JOIN`해 보일 것만 고른다. 예외로 챌린지 참여를 취소하면 그 `CHALLENGE_JOIN` 행은 지운다(F-25) | users 1:N | F-04, F-05a, F-11, F-12, F-17, F-25 |
 | notifications | 헤더 알림(V18). 받는 회원·종류(`VARCHAR(40)`, 새 종류에 마이그레이션 불필요)·일으킨 회원(없으면 NULL)·문장(서버가 만든 주어 없는 문장, 120자)·이동 경로·읽은 시각. 받는 사람이 활성 회원일 때만 넣고(`INSERT … SELECT`), 자기가 한 일은 넣지 않는다. 탈퇴하면 받은 알림은 서비스가 지우고, 일으킨 알림은 남아 마스킹 닉네임으로 보인다. 90일보다 오래된 행은 매일 03:30 정리 작업이 지운다 | users 1:N (받는 사람·일으킨 사람) | NT-1 |
-| analyses | 분석 요청과 결과 개요(JSON: summary·techStack·layers·readingOrder·apis, F-06 5.3절), 상태·진행률·실패 사유(error_code·error_message, V3), 인덱스 수치(`indexed_files`·`dropped_files`, V12), 퀴즈 상태·재생성 수(`quiz_status`·`quiz_regenerations`, V14), 프로젝트·버전(`project_id` NOT NULL·`project_version_id` 수집 전·수집 실패면 NULL, V15), 증분 재분석 기준(`base_analysis_id`·`base_version_id`, 지워진 파일 `removed_files`·`removed_paths`, V20. 같은 프로젝트·수준·DONE·간이 모드 아닌 이전 분석), 접수 직후 상태 `QUEUED`(대기 순번, V45)·취소는 FAILED + `ANALYSIS_021`(WP-4), 분석 범위 `source_ref`·`source_subdir`·감지한 스택 `stack_summary`·지원 밖 파일 `unsupported_file_count`·`unsupported_extensions`(V46)·완료 시각 `completed_at`(V47, 예상 시간 중앙값), 공개 여부, 제목·메모, 삭제 시각(soft delete, V2). 삭제하면 서비스가 파일·흐름·개념 연결을 지우고 `deleted_at`을 채운다. 퀴즈·풀이는 남는다(통계·챌린지·일일 한도가 읽음) | users·projects 1:N, project_versions 0..1:N | F-05a, F-06, F-19, L-1a, P-1a |
-| projects | 분석 묶음 단위(저장소·ZIP 프로젝트, V15). 저장소 프로젝트는 (회원, 정규화한 주소, 브랜치, 하위 폴더)마다 하나(V46부터 UNIQUE `(user_id, source_url, source_ref, source_subdir)`, 빈 값 = 기본 브랜치·전체, 이름은 `repo (dev) / backend`. 팀 프로젝트 연결은 빈 조합만, WP-4 AC23), ZIP은 `source_url` NULL이라 요청마다 새로 생기고 `projectId`를 보내면 그 프로젝트에 붙는다. 이름 100자(바꿀 수 있음, 분석 `title`과 별개). 새 커밋 배지 조회 결과(`latest_commit_*`·`latest_checked_at`)를 5분 캐시로 둔다(조회 실패도 저장). 목록·상세는 삭제하지 않은 분석이 있는 프로젝트만 보인다 | users 1:N | P-1a |
+| analyses | 분석 요청과 결과 개요(JSON: summary·techStack·layers·readingOrder·apis, F-06 5.3절), 상태·진행률·실패 사유(error_code·error_message, V3), 인덱스 수치(`indexed_files`·`dropped_files`, V12), 퀴즈 상태·재생성 수(`quiz_status`·`quiz_regenerations`, V14), 프로젝트·버전(`project_id` NOT NULL·`project_version_id` 수집 전·수집 실패면 NULL, V15), 증분 재분석 기준(`base_analysis_id`·`base_version_id`, 지워진 파일 `removed_files`·`removed_paths`, V20. 같은 프로젝트·수준·DONE·간이 모드 아닌 이전 분석), 접수 직후 상태 `QUEUED`(대기 순번, V45)·취소는 FAILED + `ANALYSIS_021`(WP-4), 분석 범위 `source_ref`·`source_subdir`·감지한 스택 `stack_summary`·지원 밖 파일 `unsupported_file_count`·`unsupported_extensions`(V49)·완료 시각 `completed_at`(V50, 예상 시간 중앙값), 공개 여부, 제목·메모, 삭제 시각(soft delete, V2). 삭제하면 서비스가 파일·흐름·개념 연결을 지우고 `deleted_at`을 채운다. 퀴즈·풀이는 남는다(통계·챌린지·일일 한도가 읽음) | users·projects 1:N, project_versions 0..1:N | F-05a, F-06, F-19, L-1a, P-1a |
+| projects | 분석 묶음 단위(저장소·ZIP 프로젝트, V15). 저장소 프로젝트는 (회원, 정규화한 주소, 브랜치, 하위 폴더)마다 하나(V49부터 UNIQUE `(user_id, source_url, source_ref, source_subdir)`, 빈 값 = 기본 브랜치·전체, 이름은 `repo (dev) / backend`. 팀 프로젝트 연결은 빈 조합만, WP-4 AC23), ZIP은 `source_url` NULL이라 요청마다 새로 생기고 `projectId`를 보내면 그 프로젝트에 붙는다. 이름 100자(바꿀 수 있음, 분석 `title`과 별개). 새 커밋 배지 조회 결과(`latest_commit_*`·`latest_checked_at`)를 5분 캐시로 둔다(조회 실패도 저장). 목록·상세는 삭제하지 않은 분석이 있는 프로젝트만 보인다 | users 1:N | P-1a |
 | project_versions | 프로젝트 버전. 번호는 프로젝트 안에서 최대 + 1(UNIQUE `(project_id, number)`), 저장소 분석은 FETCHING에서 기본 브랜치 최신 커밋으로 찾거나 만들고(UNIQUE `(project_id, commit_sha)`, 같은 커밋을 다른 수준으로 분석하면 같은 버전), 커밋 정보가 없는 버전(ZIP·커밋 조회 실패·V15 백필)은 `commit_sha` NULL로 여럿 있을 수 있다 | projects 1:N | P-1a |
 | analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 원문은 V37부터 `file_blobs`에 두고 `content_hash`로 참조). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조와 기본 파일 목록은 이 행만 본다 (선별 밖 목록 `selected=false`·파일 상세는 F-28b부터 인덱스 전체). 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256, V20 STORED 생성 열 → V37 앱이 계산하는 일반 열·`file_blobs` FK)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사). 분석 주인이 설명 없는 파일(선별 밖·설명 실패)을 요청해 설명받으면 `explain_status`(PENDING·DONE·FAILED, 파이프라인 설명은 NULL)·`explain_requested_at`(하루 한도 세기, V30). 설명을 저장한 시각 `explained_at`(진행 화면 "읽은 파일" 순서, V45) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b, F-28b |
 | file_blobs | 파일 원문 공유 저장 (N8, V37). PK는 키를 가린 원문의 SHA-256 hex라 같은 원문은 여러 분석·버전이 한 행을 참조한다. 파일을 지울 때(분석 삭제·재실행·탈퇴) 어떤 `analysis_files`도 참조하지 않게 된 행을 같은 트랜잭션에서 지운다(결정 26 "원문은 분석이 있는 동안 유지") | analysis_files 1:N | WP-2 |
@@ -618,7 +619,7 @@ erDiagram
 | concept_wishes | 카드 찜 PK `(user_id, concept_id)`. 찜·해제 때 카드 행을 잠그고 `concepts.wish_count`를 행 수로 다시 센다(탈퇴 회원의 찜도 센다). 찜하면 내일 복습 계획(`WISH`)과 `WISH` 활동이 한 번 생긴다 | concepts N:M users | F-12 |
 | concept_notes | 카드별 내 메모 PK `(user_id, concept_id)`(V40, WP-13a I8). 본인만 보고(공개 프로필·카드 상세·목록에 남의 메모가 나오지 않음), 앞뒤 공백을 뺀 1~2,000자. PUT이 없으면 만들고 있으면 바꾼다(`created_at`·`updated_at`은 서비스 Clock). 탈퇴하면 같은 트랜잭션에서 지운다(리뷰·찜과 달리 남기지 않음). 카드 목록 `scope=MINE`·`hasNote`가 읽는다 | concepts N:M users | WP-13a |
 | quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
-| quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음) | users·quizzes 1:N | F-14 |
+| quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음). `partial`(V48)은 틀린 문항만 다시 푼 풀이로, 지난 풀이 요약·팀 이해도의 최근 풀이에서 뺀다 | users·quizzes 1:N | F-14, WP-7b |
 | review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) WP-7(V44)부터 4버튼 평가(`grade`)로 완료하면 그 단계(`step` 0~4, 간격 1·3·7·14·30일)로 다음 회차 TODO를 만들고 `source_plan_id`에 원래 계획을 둔다(되돌리기 때 지움). 퀴즈 정답 완료도 확신하면 `GOOD`, 아니면 `HARD`로 평가한다 | users·concepts 1:N | F-14, F-15, WP-7 |
 | recommendation_llm_calls | 추천 이유 LLM 호출 기록(V45, WP-4 AC3·AC4). 성공·실패·형식 오류를 모두 1행으로 남겨 회원별 하루 한도(`ai-limits.recommendation`, 사용량 종류 `RECOMMENDATION`)를 세고, 마지막 실패 시각으로 실패 유예(기본 10분)를 판단한다. `(user_id, created_at)` 인덱스 | users 1:N (CASCADE) | WP-4 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |
@@ -684,9 +685,9 @@ erDiagram
 | V43 | `community_reports` 글·댓글 신고, `UNIQUE(user_id, target_type, target_id)`, 회원·글 FK CASCADE | WP-13b |
 | V44 | `review_plans.step` TINYINT(기본 0)·`grade` ENUM(`AGAIN`·`HARD`·`GOOD`·`EASY`) NULL·`source_plan_id`(자기 FK SET NULL), `quiz_answers.confident`, `quiz_questions.type` ENUM(`MCQ`·`OX`·`CODE_BLANK`)·`code`·`hidden_at`, `users.daily_goal`(기본 3)·`target_date`, `analysis_concepts.hidden_at`·`source` ENUM(`AI`·`MANUAL`), 새 테이블 `learning_days`(PK `(user_id, day)`)·`learning_reads`(PK `(user_id, concept_id, day)`)·`concept_prerequisites`(PK `(concept_id, prereq_id)`)·`user_questions`·`self_explanations`(모두 FK CASCADE). 간격 복습(1·3·7·14·30일)과 오늘 복습은 이번 PR, 나머지 열·테이블은 WP-7 나중 항목이 쓴다 | WP-7 |
 | V45 | `analyses.status` 기본값 `QUEUED`(ENUM 맨 앞에 추가, 대기 순번), `analysis_files.explained_at` DATETIME NULL(설명 저장 시각, 진행 기록 순서), `recommendation_llm_calls`(회원 FK CASCADE, `succeeded`, `created_at`, 추천 이유 LLM 하루 한도·실패 유예) | WP-4 |
-| V46 | `analyses`·`projects`에 `source_ref`·`source_subdir`(ascii, 빈 값 기본), `analyses.stack_summary`·`unsupported_file_count`·`unsupported_extensions`(JSON), `projects` 유니크 키를 `(user_id, source_url, source_ref, source_subdir)`로 (ascii라 2,308바이트) | WP-4 |
-| V47 | `analyses.completed_at` DATETIME NULL + 인덱스 (DONE이 될 때만 쓴다. 기존 DONE은 `updated_at`으로 채움, 예상 시간 AC21) | WP-4 |
-| V49 | `analyses`·`projects`의 `source_ref`·`source_subdir` 정렬을 `ascii_bin`으로 (git처럼 브랜치·폴더 대소문자 구분, AC23. 유니크 키 `uk_projects_user_scope` 유지) | WP-4 |
+| V49 | `analyses`·`projects`에 `source_ref`·`source_subdir`(ascii, 빈 값 기본), `analyses.stack_summary`·`unsupported_file_count`·`unsupported_extensions`(JSON), `projects` 유니크 키를 `(user_id, source_url, source_ref, source_subdir)`로 (ascii라 2,308바이트) | WP-4 |
+| V50 | `analyses.completed_at` DATETIME NULL + 인덱스 (DONE이 될 때만 쓴다. 기존 DONE은 `updated_at`으로 채움, 예상 시간 AC21) | WP-4 |
+| V51 | `analyses`·`projects`의 `source_ref`·`source_subdir` 정렬을 `ascii_bin`으로 (git처럼 브랜치·폴더 대소문자 구분, AC23. 유니크 키 `uk_projects_user_scope` 유지) | WP-4 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

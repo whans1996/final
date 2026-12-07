@@ -99,7 +99,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC22 | 로그인한 회원이 | 저장소 주소와 선택 필드 `branch`(`[A-Za-z0-9._/-]{1,100}`, `..`·앞 `/`·앞 `-`·끝 `.lock` 금지)·`subdir`(상대 경로, 조각 `[A-Za-z0-9._-]`, `..` 금지, 200자 이하, 앞뒤 `/` 제거)를 보내면 | 202이고 FETCHING이 그 브랜치의 최신 커밋 아카이브를 받으며, `subdir` 아래 파일만 인덱스에 담는다 (경로는 `subdir` 기준 상대 경로). 형식이 틀리면 400 `COMMON_400`(`details.branch`·`details.subdir`), ZIP에 `branch`를 보내면 400이다 (`subdir`는 ZIP에도 쓴다). 브랜치가 없으면 FAILED `ANALYSIS_022`("브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."), 그 폴더에 코드 파일이 없으면 지금 코드 파일이 하나도 없을 때의 실패 처리와 같다. 무시 폴더·숨은 폴더(`node_modules`, `.github` 등)는 하위 폴더로 골라도 읽지 않고, 브랜치·폴더는 대소문자를 구분하며(V49), 브랜치 조각은 `.`으로 시작하거나 끝나지 않는다 (PR② 리뷰) |
+| AC22 | 로그인한 회원이 | 저장소 주소와 선택 필드 `branch`(`[A-Za-z0-9._/-]{1,100}`, `..`·앞 `/`·앞 `-`·끝 `.lock` 금지)·`subdir`(상대 경로, 조각 `[A-Za-z0-9._-]`, `..` 금지, 200자 이하, 앞뒤 `/` 제거)를 보내면 | 202이고 FETCHING이 그 브랜치의 최신 커밋 아카이브를 받으며, `subdir` 아래 파일만 인덱스에 담는다 (경로는 `subdir` 기준 상대 경로). 형식이 틀리면 400 `COMMON_400`(`details.branch`·`details.subdir`), ZIP에 `branch`를 보내면 400이다 (`subdir`는 ZIP에도 쓴다). 브랜치가 없으면 FAILED `ANALYSIS_022`("브랜치를 찾을 수 없습니다. 이름을 확인해 주세요."), 그 폴더에 코드 파일이 없으면 지금 코드 파일이 하나도 없을 때의 실패 처리와 같다. 무시 폴더·숨은 폴더(`node_modules`, `.github` 등)는 하위 폴더로 골라도 읽지 않고, 브랜치·폴더는 대소문자를 구분하며(V51), 브랜치 조각은 `.`으로 시작하거나 끝나지 않는다 (PR② 리뷰) |
 | AC23 | 같은 저장소 주소를 | 기본 브랜치·전체로 한 번, `branch=dev`로 한 번, `subdir=backend`로 한 번 분석하면 | 프로젝트가 3개 생긴다 (주소 + 브랜치 + 폴더가 프로젝트를 구분, 빈 값 = 기본 브랜치·전체). 같은 조합으로 다시 분석하면 같은 프로젝트의 새 버전이고 버전 비교(P-1b)는 같은 조합끼리만 된다. 재실행은 같은 조합을 쓰고, 새 커밋 배지(`latest-commit`)는 그 브랜치 기준이다. 프로젝트 이름은 `repo (dev)`·`repo / backend`처럼 조합을 보여 준다. 팀 프로젝트 연결은 빈 조합(기본 브랜치·전체) 분석만 대상이다 (지금 규칙 유지) |
 | AC24 | 분석 요청 화면 | 저장소 주소 방식에서 "고급: 브랜치·하위 폴더"를 펼치면 | 두 칸이 보이고 AC22 형식을 화면에서 먼저 검사한다. `?projectId=`로 들어왔으면 그 프로젝트의 조합을 고정해 보여 준다 |
 
@@ -214,7 +214,7 @@ CREATE TABLE recommendation_llm_calls (
 ) COMMENT 'WP-4 R18 추천 이유 LLM 호출 (하루 한도·실패 유예)';
 ```
 
-- **PR②** `V46__analysis_source_scope_stack_unsupported.sql`·`V47__analysis_completed_at.sql` (12-07 `/implement`: V46은 아래 그대로이되 브랜치·폴더 열을 `CHARACTER SET ascii`로 두고, AC21 완료 시각용 V47을 더함)
+- **PR②** `V49__analysis_source_scope_stack_unsupported.sql`·`V50__analysis_completed_at.sql` (12-07 `/implement`: V49은 아래 그대로이되 브랜치·폴더 열을 `CHARACTER SET ascii`로 두고, AC21 완료 시각용 V50을 더함)
 
 ```sql
 ALTER TABLE analyses
@@ -232,9 +232,9 @@ ALTER TABLE projects
 ```
 
   `source_url`이 NULL인 ZIP 프로젝트는 지금처럼 유니크 판정에서 빠진다. 키 길이: 브랜치·폴더는 허용 문자가 ASCII뿐이라(AC22) 두 열을 `ascii`로 두어 8 + 2000 + 100 + 200 = 2,308바이트로 3072 안에 넣었다 (12-07, 접두 길이·해시 열 불필요).
-- **PR② V47** `analyses.completed_at DATETIME NULL` + `idx_analyses_completed`: AC21의 "완료 시각". `updated_at`은 제목·메모 수정·공개 전환·삭제에도 바뀌어 쓸 수 없다. DONE이 될 때(`updateStage`)만 쓰고, 이미 DONE인 행은 `updated_at`으로 채운다 (중앙값이라 일부 어긋남은 버틴다).
+- **PR② V50** `analyses.completed_at DATETIME NULL` + `idx_analyses_completed`: AC21의 "완료 시각". `updated_at`은 제목·메모 수정·공개 전환·삭제에도 바뀌어 쓸 수 없다. DONE이 될 때(`updateStage`)만 쓰고, 이미 DONE인 행은 `updated_at`으로 채운다 (중앙값이라 일부 어긋남은 버틴다).
 - 사용 테이블: `analyses`·`analysis_files`·`projects`·`project_versions`(읽기·쓰기), `recommendation_reasons`(쓰기), `recommendation_llm_calls`(새), `quizzes`·`quiz_questions`(읽기)
-- 산출물: ERD(03)에 테이블 1개·열(PR① 2개, PR② 8개 — V47 `completed_at` 더함), 요구사항 정의서(01) 분석 요청·진행·추천 행, API 명세는 `export-api-doc`가 만든다.
+- 산출물: ERD(03)에 테이블 1개·열(PR① 2개, PR② 8개 — V50 `completed_at` 더함), 요구사항 정의서(01) 분석 요청·진행·추천 행, API 명세는 `export-api-doc`가 만든다.
 
 ### 설정 (`application.yml`)
 
@@ -344,5 +344,5 @@ app:
 - [x] contract-checker, ui-verifier(데스크톱·모바일), reviewer (PR #406)
 - [x] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
 - [x] PR① CI 초록·머지 (PR #406, 12/07 KST 00:59 머지, Codex 4회 반영. `Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
-- [x] PR② Flyway V46(범위·스택·지원 밖 열, ascii 키)·V47(`completed_at`), AC18~AC26 BE·FE (D3 AC25 포함, 12/07)
+- [x] PR② Flyway V49(범위·스택·지원 밖 열, ascii 키)·V50(`completed_at`), AC18~AC26 BE·FE (D3 AC25 포함, 12/07)
 - [ ] PR② CI 초록·머지 (`Closes #357`), 상태 DONE
