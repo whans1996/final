@@ -112,10 +112,11 @@ function newCheck() {
   loadError.value = ''
 }
 
+// 쓰던 새 글(보내지 않음)이 있으면 그대로 두고 입력 화면만 연다. 없을 때만 저장한 원문으로 채운다 (Codex 리뷰)
 function resend() {
   const original = current.value?.originalSaved ? (current.value.originalText ?? '') : ''
   newCheck()
-  text.value = original
+  if (!text.value.trim()) text.value = original
 }
 
 async function submit() {

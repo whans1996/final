@@ -341,6 +341,27 @@ describe('CoverLetterTab 처리 상태 (WP-9 AC24)', () => {
     expect(wrapper.find('textarea[data-input="text"]').element.value).toBe(SAMPLE_TEXT)
   })
 
+  it('AC24 쓰던 새 자소서가 있으면 "다시 보내기"가 그 글을 덮어쓰지 않는다 (Codex 리뷰)', async () => {
+    let resolveRequest
+    coverLettersApi.requestCoverLetter.mockImplementation(
+      () => new Promise((resolve) => (resolveRequest = resolve)),
+    )
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(
+      check({ status: 'FAILED', errorMessage: '실패', originalSaved: false }),
+    )
+    const { wrapper } = await mountTab()
+    await fill(wrapper)
+    await wrapper.find('input[data-input="consent"]').setValue(true)
+    await wrapper.find('[data-action="submit"]').trigger('click')
+    const draft = SAMPLE_TEXT + ' 보내는 동안 새로 쓴 문장입니다.'
+    await fill(wrapper, draft)
+    resolveRequest({ id: 31, status: 'PENDING' })
+    await flushPromises()
+
+    await wrapper.find('[data-action="resend"]').trigger('click')
+    expect(wrapper.find('textarea[data-input="text"]').element.value).toBe(draft)
+  })
+
   it('AC24 처음 열 때 이 분석에 처리 중 검증이 있으면 그 결과를 이어서 조회한다', async () => {
     coverLettersApi.fetchCoverLetters.mockResolvedValue([summary({ status: 'PENDING' })])
     coverLettersApi.fetchCoverLetter.mockResolvedValueOnce(check()).mockResolvedValue(doneCheck())

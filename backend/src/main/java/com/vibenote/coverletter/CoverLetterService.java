@@ -48,6 +48,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -226,8 +227,10 @@ public class CoverLetterService {
     /**
      * DONE CHECK 검증의 {@code CONFIRMED}·{@code PARTIAL} 문장 카드와 빠진 강점 카드를 내일(KST)부터 면접 복습(INTERVIEW)에
      * 넣는다 (L5, AC28). 숨긴 카드는 빼고, 이미 TODO가 있는 카드는 건너뛴다. 면접 피드백의 자동 복습처럼 개념 id 순서로 먼저 잠근다 (교착 방지).
+     * REPEATABLE READ면 빈 계획 범위의 gap 잠금끼리 교착이 나므로 {@code InterviewFeedbackSaveService.complete}처럼
+     * READ COMMITTED로 연다 (Codex 리뷰).
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CoverLetterReviewResponse addReview(long userId, long checkId) {
         CoverLetterCheck c = owned(userId, checkId);
         if (c.getMode() != CoverLetterMode.CHECK

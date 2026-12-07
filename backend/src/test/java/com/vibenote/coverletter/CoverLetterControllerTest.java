@@ -29,6 +29,8 @@ class CoverLetterControllerTest extends CoverLetterTestSupport {
 
     @Autowired CoverLetterSaveService saveService;
 
+    @Autowired CoverLetterService coverLetterService;
+
     private ResultActions request(long userId, long analysisId, String body) throws Exception {
         return mockMvc.perform(
                 post("/api/analyses/" + analysisId + "/cover-letters")
@@ -506,6 +508,51 @@ class CoverLetterControllerTest extends CoverLetterTestSupport {
     }
 
     // ── 나중 L5·L6 (AC28·AC29) ──
+
+    @Test
+    void AC28_같은_회원이_같은_카드를_두_검증에서_동시에_복습에_넣어도_둘_다_성공하고_TODO는_하나다() throws Exception {
+        // Codex 리뷰: 면접 피드백 저장처럼 READ COMMITTED가 아니면 REPEATABLE READ의 gap 잠금으로 교착이 나 한쪽이 500이 된다
+        for (int round = 0; round < 5; round++) {
+            long userId = createUser("ac28c" + round);
+            long analysisId = analysis(userId, "DONE");
+            long card = insertConcept("WP9-ac28-con" + round);
+            linkAnalysis(analysisId, card, null);
+            String result = resultJson(sentenceJson(1, "CONFIRMED", "", card), "");
+            LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+            long c1 = insertCheck(userId, analysisId, "DONE", null, false, null, result, now);
+            long c2 = insertCheck(userId, analysisId, "DONE", null, false, null, result, now);
+            java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.ExecutorService pool =
+                    java.util.concurrent.Executors.newFixedThreadPool(2);
+            try {
+                java.util.List<java.util.concurrent.Future<CoverLetterReviewResponse>> futures =
+                        new java.util.ArrayList<>();
+                for (long checkId : new long[] {c1, c2}) {
+                    futures.add(
+                            pool.submit(
+                                    () -> {
+                                        start.await();
+                                        return coverLetterService.addReview(userId, checkId);
+                                    }));
+                }
+                start.countDown();
+                for (var f : futures) {
+                    assertThat(f.get(10, java.util.concurrent.TimeUnit.SECONDS)).isNotNull();
+                }
+            } finally {
+                pool.shutdown();
+                pool.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            assertThat(
+                            jdbc.queryForObject(
+                                    "SELECT COUNT(*) FROM review_plans WHERE user_id = ? AND"
+                                            + " concept_id = ? AND status = 'TODO'",
+                                    Integer.class,
+                                    userId,
+                                    card))
+                    .isEqualTo(1);
+        }
+    }
 
     private long insertConcept(String name) {
         jdbc.update(
