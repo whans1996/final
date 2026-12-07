@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #427) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | W-1 (로드맵 트랙 1 분석·프로젝트, T1) |
 | 우선순위 | T1 (기획서 7.4b, 12/14 기능 동결 대상) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프) |
@@ -232,7 +232,7 @@
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과
 - [x] ui-verifier 통과 (데스크톱·모바일 × 라이트·다크)
-- [ ] reviewer 지적 사항 반영
+- [x] reviewer 지적 사항 반영
 - [x] 산출물 반영: `06-화면설계서.md` SC-07 실행 흐름 탭, `07` API 명세(생성), `01` 요구사항 정의서 W-1 행(있으면), 로드맵·WBS·간트 실적
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 전 마지막 커밋)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 전 마지막 커밋)

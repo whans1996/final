@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-07 22:48 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/W-1-web-outer-layer
+갱신: 2026-12-07 23:02 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/W-1-web-outer-layer
 
 ## 현재 기능
 
@@ -14,12 +14,11 @@
 - ✅ ui-verifier AC13: 데스크톱·375px 문제 0건, 다크 계산 색 확인 (브랜치 BE 8091·DB `vibenote_w1`·FE 5175 임시 설정으로 띄워 점검, 둘 다 끔)
 - ✅ 산출물 01 W-1 행·06 SC-07 웹 바깥 층·07 생성, spec 체크리스트 (ae96998d, push됨)
 - ✅ reviewer 반영 (1afdac72): 캐시 조건 `edgesTruncated` → 숨은 `budgetExhausted`, 동시 조회 1회·삭제 시 비움, 375px 긴 근거 `min-w-0 wrap-anywhere`(긴 이름 실측 OK), `aria-controls`, 테스트·spec 문구
-- 🟡 **PR #427** 열림 (12-07 22:5x) · CI 진행 · Codex 요청·대기 중 (`codex-review.mjs 427 --request --wait --status`)
+- ✅ **PR #427** CI 초록 · Codex ✅ fe24f34 (재리뷰 2회, 지적 0, CODEOWNERS 줄은 CI codeowners 검사로 추가) · 완료 표시 커밋(spec DONE, 로드맵·WBS·간트 12/07)
 
 ## 바로 다음 할 일
-1. Codex 루프: `node scripts/codex-review.mjs 427 --request --wait --status` → FINDINGS면 실패 테스트부터 고치고 push 반복, COMPLETE까지
-2. CI 초록 + COMPLETE 뒤 완료 표시 커밋 `docs(W-1): 완료 표시 (spec DONE)`: spec 헤더 `DONE (PR #427)`·체크리스트 나머지, 로드맵 33행 W-1 시작 12/07·끝 그날, WBS(04) 128행 `12/07~끝 | | PR #427 | ✅`, 간트(05) 117행 `:done, rw1, 2026-12-07, nd`
-3. 그 뒤 사람이 GitHub에서 머지 (PR 본문에 @JoonseobKim 멘션: application.yml 1줄·openapi)
+1. **사람이 GitHub에서 PR #427 머지** (Squash 불필요, wip 없음). 그 전에 develop에 새 머지가 있으면 `git merge origin/develop` → push → CI 초록 확인
+2. 머지 뒤 `/clear` → `/pickup`: 머지일이 12/07이 아니면 다음 브랜치 첫 커밋으로 로드맵 33행·WBS 128행·간트 117행 끝 날짜를 고친다 → 다음 V-3 (`node scripts/roadmap.mjs --next --after W-1`)
 - 작업 트리의 `docs/점검/2026-12-07-학습설계-최종정리.md`는 이 세션 것이 아님 → 커밋하지 않는다
 
 ## 막힌 점 / 결정 필요
