@@ -201,7 +201,7 @@
 
 ## 4. DB 변경
 
-- Flyway: `V46__team_status_peer_questions.sql` (번호는 구현 시작 때 `node scripts/next-migration.mjs`로 다시 본다. 레인 WP-4 PR②와 겹치면 나중 머지 쪽이 `git mv`로 번호만 바꾼다)
+- Flyway: `V49__team_status_peer_questions.sql` (번호는 구현 시작 때 `node scripts/next-migration.mjs`로 다시 본다. 레인 WP-4 PR②와 겹치면 나중 머지 쪽이 `git mv`로 번호만 바꾼다)
 
 ```sql
 ALTER TABLE team_analyses
@@ -231,7 +231,7 @@ CREATE TABLE team_peer_questions (
 
 - 사용 테이블: `teams`·`team_members`(`share_level`)·`team_projects`·`team_project_ownerships`·`team_project_participants`·`team_analyses`·`team_challenges`, `learning_days`, `review_plans`(`plan_date`·`status`), `analyses`·`analysis_files`·`analysis_concepts`·`quiz_attempts`·`quiz_answers`·`quiz_questions`, `interview_answers`, `notifications`
 - `AnalysisMapper.xml` `findViewable`: "내 것 / 공개 / 비밀 링크" 조건에 "`content_open` 공유가 있는 팀의 멤버"를 OR로 더한다 (DONE·미삭제·주인 ACTIVE 조건은 공개와 같다).
-- 팀 떠나기·내보내기는 `TeamService.leave`·`removeMember`, 회원 탈퇴는 `TeamService.removeAllOf`에서 질문을 지운다 (AC25). 회원은 soft delete(`users.status`)라 FK CASCADE가 돌지 않는다 (12-07 구현 때 바로잡음. V46 주석의 "회원 탈퇴는 FK CASCADE"는 커밋된 V 파일이라 그대로 둔다). 팀 삭제는 FK CASCADE.
+- 팀 떠나기·내보내기는 `TeamService.leave`·`removeMember`, 회원 탈퇴는 `TeamService.removeAllOf`에서 질문을 지운다 (AC25). 회원은 soft delete(`users.status`)라 FK CASCADE가 돌지 않는다 (12-07 구현 때 바로잡음. V49 주석의 "회원 탈퇴는 FK CASCADE"는 커밋된 V 파일이라 그대로 둔다). 팀 삭제는 FK CASCADE.
 - 산출물: ERD(03)·Schema.sql 새 테이블·열, 요구사항 정의서(01)·화면 설계서(06) SC-41·SC-23·SC-29, API 명세(07) 재생성.
 
 ## 5. 프론트엔드
@@ -285,7 +285,7 @@ CREATE TABLE team_peer_questions (
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/WP-10-team-status`
-- [x] Flyway `V46__team_status_peer_questions.sql` (12-07 `next-migration.mjs`로 V46 확인)
+- [x] Flyway `V49__team_status_peer_questions.sql` (12-07 `next-migration.mjs`로 V46 확인, 같은 날 WP-7b V48이 먼저 머지돼 `git mv`로 V49)
 - [x] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9·FE AC10~AC16 ✅ 12-07)
 - [x] 나중 AC17~AC28 실패 테스트 → 구현 (12-07)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표

@@ -256,6 +256,7 @@ describe('MySettingsView 절 구성·탈퇴 확인창 (WP-13b AC6)', () => {
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
       '정보 수정',
       '희망 직무',
+      '학습 목표', // WP-7 AC25
       '비밀번호 변경',
       '로그인 기기',
       '알림',

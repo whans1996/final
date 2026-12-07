@@ -185,6 +185,15 @@ public interface AnalysisMapper {
     int startQuizRegeneration(
             @Param("id") long id, @Param("userId") long userId, @Param("max") int max);
 
+    /**
+     * 내 미삭제 DONE 분석의 퀴즈가 READY이고 재생성 횟수가 max 미만이면 GENERATING으로 바꾸고 횟수를 1 늘린다 (WP-7 AC20 문항 더 만들기).
+     * 바꾼 행 수.
+     */
+    int startQuizAppend(@Param("id") long id, @Param("userId") long userId, @Param("max") int max);
+
+    /** 재생성 실패로 끝낸다: 퀴즈 행이 있으면(덧붙이기) READY, 없으면 FAILED (L-1a AC6, WP-7 AC20). 바꾼 행 수. */
+    int failQuizRegeneration(@Param("id") long id);
+
     /** 재생성 중(GENERATING)이고 삭제되지 않은 분석의 퀴즈 상태를 바꾼다 (L-1a AC5·AC6·AC8). 바꾼 행 수. */
     int finishQuizRegeneration(@Param("id") long id, @Param("quizStatus") QuizStatus quizStatus);
 

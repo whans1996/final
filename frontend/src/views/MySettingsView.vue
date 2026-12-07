@@ -1,6 +1,6 @@
 <script setup>
 // SC-19 내 정보 수정·탈퇴 (F-03 AC10). 저장하면 헤더 닉네임·수준(store)에 바로 반영한다.
-// WP-13b AC6: 절 순서 프로필(정보 수정·희망 직무) → 비밀번호 변경 → 로그인 기기 → 알림 → 탈퇴. 탈퇴는 ConfirmDialog(danger)로 한 번 더 묻는다.
+// WP-13b AC6: 절 순서 프로필(정보 수정·희망 직무·학습 목표 WP-7 AC25) → 비밀번호 변경 → 로그인 기기 → 알림 → 탈퇴. 탈퇴는 ConfirmDialog(danger)로 한 번 더 묻는다.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FormField from '@/components/common/FormField.vue'
 import PasswordInput from '@/components/common/PasswordInput.vue'
 import DesiredJobForm from '@/components/job/DesiredJobForm.vue'
+import LearningGoalSection from '@/components/settings/LearningGoalSection.vue'
 import NotificationSettingsSection from '@/components/settings/NotificationSettingsSection.vue'
 import PasswordChangeSection from '@/components/settings/PasswordChangeSection.vue'
 import SessionSection from '@/components/settings/SessionSection.vue'
@@ -23,6 +24,7 @@ const loading = ref(true)
 const loadError = ref('')
 const email = ref('')
 const desiredJob = ref(null) // WP-8 AC21 희망 직무 (따로 저장)
+const learningGoal = reactive({ dailyGoal: 3, targetDate: null }) // WP-7 AC25 (따로 저장)
 
 const form = reactive({ nickname: '', bio: '', level: '' })
 const fieldErrors = ref({})
@@ -45,6 +47,8 @@ function fillForm(me) {
   form.bio = me.bio ?? ''
   form.level = me.level
   desiredJob.value = me.desiredJob ?? null
+  learningGoal.dailyGoal = me.dailyGoal ?? 3
+  learningGoal.targetDate = me.targetDate ?? null
 }
 
 onMounted(async () => {
@@ -202,6 +206,16 @@ async function onWithdraw() {
       </form>
 
       <DesiredJobForm :desired-job="desiredJob" @saved="desiredJob = $event?.desiredJob ?? null" />
+      <LearningGoalSection
+        :daily-goal="learningGoal.dailyGoal"
+        :target-date="learningGoal.targetDate"
+        @saved="
+          Object.assign(learningGoal, {
+            dailyGoal: $event.dailyGoal,
+            targetDate: $event.targetDate,
+          })
+        "
+      />
 
       <PasswordChangeSection class="mt-6" />
       <SessionSection class="mt-6" />

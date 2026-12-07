@@ -447,6 +447,7 @@ erDiagram
         bigint user_id FK
         int score "맞힌 수"
         int total "문항 수"
+        boolean partial "일부 문항 풀이 (V48, WP-7b)"
     }
     quiz_answers {
         bigint id PK
@@ -503,7 +504,7 @@ erDiagram
     team_projects ||--o{ team_project_participants : "내 분석 연결 (CASCADE, V31)"
     users ||--o{ team_project_participants : "연결한 멤버"
     users ||--o{ team_project_ownerships : "내 담당 폴더"
-    teams ||--o{ team_peer_questions : "피어 질문 (CASCADE, V46)"
+    teams ||--o{ team_peer_questions : "피어 질문 (CASCADE, V49)"
     users ||--o{ team_peer_questions : "보낸·받은 사람"
     team_projects |o--o{ team_peer_questions : "관련 프로젝트 (SET NULL)"
 
@@ -550,7 +551,7 @@ erDiagram
         bigint team_id PK, FK
         bigint analysis_id PK, FK
         datetime shared_at "V9"
-        boolean content_open "WP-10 K5 내용 공개 (V46)"
+        boolean content_open "WP-10 K5 내용 공개 (V49)"
     }
     team_challenges {
         bigint id PK
@@ -583,7 +584,7 @@ erDiagram
         varchar path "NULL 가능, 300자"
         varchar question "500자"
         varchar answer "2000자, NULL 가능"
-        datetime answered_at "처음 답한 시각 (V46)"
+        datetime answered_at "처음 답한 시각 (V49)"
     }
     team_project_participants {
         bigint team_project_id PK, FK
@@ -625,7 +626,7 @@ erDiagram
 | concept_wishes | 카드 찜 PK `(user_id, concept_id)`. 찜·해제 때 카드 행을 잠그고 `concepts.wish_count`를 행 수로 다시 센다(탈퇴 회원의 찜도 센다). 찜하면 내일 복습 계획(`WISH`)과 `WISH` 활동이 한 번 생긴다 | concepts N:M users | F-12 |
 | concept_notes | 카드별 내 메모 PK `(user_id, concept_id)`(V40, WP-13a I8). 본인만 보고(공개 프로필·카드 상세·목록에 남의 메모가 나오지 않음), 앞뒤 공백을 뺀 1~2,000자. PUT이 없으면 만들고 있으면 바꾼다(`created_at`·`updated_at`은 서비스 Clock). 탈퇴하면 같은 트랜잭션에서 지운다(리뷰·찜과 달리 남기지 않음). 카드 목록 `scope=MINE`·`hasNote`가 읽는다 | concepts N:M users | WP-13a |
 | quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
-| quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음) | users·quizzes 1:N | F-14 |
+| quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음). `partial`(V48)은 틀린 문항만 다시 푼 풀이로, 지난 풀이 요약·팀 이해도의 최근 풀이에서 뺀다 | users·quizzes 1:N | F-14, WP-7b |
 | review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) WP-7(V44)부터 4버튼 평가(`grade`)로 완료하면 그 단계(`step` 0~4, 간격 1·3·7·14·30일)로 다음 회차 TODO를 만들고 `source_plan_id`에 원래 계획을 둔다(되돌리기 때 지움). 퀴즈 정답 완료도 확신하면 `GOOD`, 아니면 `HARD`로 평가한다 | users·concepts 1:N | F-14, F-15, WP-7 |
 | recommendation_llm_calls | 추천 이유 LLM 호출 기록(V45, WP-4 AC3·AC4). 성공·실패·형식 오류를 모두 1행으로 남겨 회원별 하루 한도(`ai-limits.recommendation`, 사용량 종류 `RECOMMENDATION`)를 세고, 마지막 실패 시각으로 실패 유예(기본 10분)를 판단한다. `(user_id, created_at)` 인덱스 | users 1:N (CASCADE) | WP-4 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |
@@ -636,11 +637,11 @@ erDiagram
 | challenge_participants | 챌린지 참여 PK `(challenge_id, user_id)`와 달성도. `progress`는 복습 완료·퀴즈 풀이·분석 완료가 생길 때 기간 안 활동을 다시 세어 `min(센 수, goal_value)`로 저장하고, 목표에 닿는 순간 `completed_at`을 채우고 `CHALLENGE_COMPLETE` 활동을 남긴다. **달성한 뒤에는 다시 세지 않는다**(되돌려도 고정). 조회 API는 저장값만 읽는다. 참여 취소는 달성 전·종료 전에만 되고 행을 지운다 | challenges N:M users | F-25 |
 | teams | 팀 (이름 30자, 소개 200자, 팀장 `owner_id`, 초대 코드 `invite_code` CHAR(8) UNIQUE — I·O·0·1을 뺀 32자에서 생성, 재발급하면 이전 코드는 무효, V8). 초대 코드 만료 `invite_code_expires_at`(만들거나 다시 만든 뒤 7일, 지나면 가입 400 `TEAM_017`, V38). 팀장이 떠나거나 탈퇴하면 가장 먼저 가입한 팀원(같으면 회원 id 작은 쪽)에게 넘기고 혼자면 팀을 지운다 (WP-3) | users(팀장) 1:N | F-20a, WP-3 |
 | team_members | 팀 멤버 PK `(team_id, user_id)`, 역할 `OWNER`·`MEMBER`(역할의 정본, 팀당 OWNER 1명. 팀장 넘기기·떠날 때 위임은 WP-3), 가입 시각. 팀당 10명·1인 5팀은 서비스가 `teams` 행 잠금 후 센다. 팀 삭제·회원 탈퇴 시 지워진다(FK CASCADE·탈퇴 정리, V8). 팀원에게 보이는 내 퀴즈 결과 수준 `share_level`(자세히·합계만·숨김, 기본 합계만. 합계만이면 팀 합계에만 들어가고 개인 값은 본인에게만, 숨김이면 합계에서도 빠진다, V31) | teams N:M users | F-20a, WP-1 |
-| team_analyses | 팀 공유 분석 PK `(team_id, analysis_id)`, 공유 시각. 공유한 사람 = 분석 주인(`analyses.user_id`). 팀당 미삭제 10개(서비스가 `teams` 행 잠금 후 셈), 같은 분석을 여러 팀에 공유 가능. 공유받은 팀 멤버는 그 퀴즈만 풀 수 있고, `content_open`(WP-10 K5, V46, 기본 FALSE)을 켜면 지금 멤버가 공개 분석과 같은 범위(선별 파일만)로 분석을 읽는다(공유한 사람만 바꿈). soft delete된 분석은 지우지 않고 조회·권한에서 거른다. 팀 삭제·분석 삭제 시 CASCADE, 공유자가 팀을 떠나거나 탈퇴하면 서비스가 지운다 (V9) | teams N:M analyses | F-20b |
+| team_analyses | 팀 공유 분석 PK `(team_id, analysis_id)`, 공유 시각. 공유한 사람 = 분석 주인(`analyses.user_id`). 팀당 미삭제 10개(서비스가 `teams` 행 잠금 후 셈), 같은 분석을 여러 팀에 공유 가능. 공유받은 팀 멤버는 그 퀴즈만 풀 수 있고, `content_open`(WP-10 K5, V49, 기본 FALSE)을 켜면 지금 멤버가 공개 분석과 같은 범위(선별 파일만)로 분석을 읽는다(공유한 사람만 바꿈). soft delete된 분석은 지우지 않고 조회·권한에서 거른다. 팀 삭제·분석 삭제 시 CASCADE, 공유자가 팀을 떠나거나 탈퇴하면 서비스가 지운다 (V9) | teams N:M analyses | F-20b |
 | team_projects | 팀 프로젝트(T-1a): 팀장이 등록한 저장소. 정규화 주소(`projects.source_url`과 같은 규칙, UNIQUE `(team_id, source_url)`), 이름(주소 마지막 조각), 등록한 팀장. 팀당 3개(서비스가 `teams` 행 잠금 후 셈). 팀원은 이 주소로 각자 분석하고, 화면은 멤버마다 `projects.source_url`이 같은 내 프로젝트의 가장 최근 DONE 분석(기준 분석)과 자기 최근 풀이로 레이어별 이해도를 계산한다(저장하지 않음). 팀 삭제 시 CASCADE (V22) | teams 1:N | T-1a |
 | team_project_ownerships | 팀 프로젝트에서 멤버마다 담당 폴더 0~10개 PK `(team_project_id, user_id, position)`. 저장소 루트 기준 폴더 경로(앞뒤 공백·끝 `/` 정리, `..`·`\` 금지). 파일 경로가 같거나 `폴더/`로 시작하면 "내 담당", 아니면 "안 만든 부분". 팀을 떠나거나 회원 탈퇴하면 서비스가 지우고, 팀 프로젝트 삭제 시 CASCADE (V22) | team_projects·users N:M | T-1a |
 | team_project_participants | 팀 프로젝트에 내 분석을 연결한 멤버 (opt-in) PK `(team_project_id, user_id)`. 연결한 멤버만 이 저장소의 최신 DONE 분석(비공개 포함)이 기준 분석이 되어 팀 이해도에 들어간다. 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 팀의 행을 지우고(다시 가입해도 꺼짐), 팀 프로젝트 삭제·회원 삭제 시 CASCADE (V31) | team_projects·users N:M | WP-1 |
-| team_peer_questions | 팀원끼리 주고받는 코드 질문 (V46, WP-10 P13, LLM 없음). 보낸·받은 사람, 관련 팀 프로젝트·폴더(선택), 질문 500자, 답 2000자와 처음 답한 시각. 팀마다 답을 기다리는 내 질문은 10개(보낸 사람 행을 잠그고 셈). 팀 삭제는 CASCADE, 팀 프로젝트 삭제는 `project_id` NULL, 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 사람이 보내거나 받은 행을 지운다(회원은 soft delete라 FK CASCADE가 돌지 않음) | teams 1:N, users 1:N(보낸·받은), team_projects 1:N | WP-10 |
+| team_peer_questions | 팀원끼리 주고받는 코드 질문 (V49, WP-10 P13, LLM 없음). 보낸·받은 사람, 관련 팀 프로젝트·폴더(선택), 질문 500자, 답 2000자와 처음 답한 시각. 팀마다 답을 기다리는 내 질문은 10개(보낸 사람 행을 잠그고 셈). 팀 삭제는 CASCADE, 팀 프로젝트 삭제는 `project_id` NULL, 팀을 떠나거나 내보내지거나 탈퇴하면 서비스가 그 사람이 보내거나 받은 행을 지운다(회원은 soft delete라 FK CASCADE가 돌지 않음) | teams 1:N, users 1:N(보낸·받은), team_projects 1:N | WP-10 |
 | team_challenges | 팀 기간 목표: 공유 분석 하나 + 기간(`start_date`~`end_date`, Asia/Seoul 날짜·양끝 포함·최대 30일) + 목표 정답률 `target_rate`(1~100), 만든 팀장 `created_by`. 달성은 저장하지 않고 조회 때 지금 멤버의 기간 안 최근 풀이로 계산한다. 분석마다 끝나지 않은 목표 1개·팀당 20개(서비스가 `teams` 행 잠금 후 셈). `(team_id, analysis_id)` → `team_analyses` 복합 FK CASCADE라 공유 해제·공유자 탈퇴·팀 삭제 때 함께 지워진다. soft delete된 분석의 목표는 조회·상한에서 거른다 (V10) | team_analyses 1:N | F-20c |
 | llm_usage_logs | LLM 호출 사용량(단계 `stage`: overview·file·flow·concept·quiz·recommend·interview(I-1a), 공급자 `provider`(V13, 분석 상세의 간이 모드 판단), 모델, 입력·출력 토큰, 지연 시간, 성공 여부·오류). 분석이 지워져도 기록을 남기려고 `analysis_id`에는 FK를 걸지 않았고, 회원 FK는 `SET NULL`이다 | users 0..1:N | NF-07 |
 

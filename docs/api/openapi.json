@@ -3001,6 +3001,24 @@
         "required" : [ "dates", "planId", "step", "targetDate" ],
         "type" : "object"
       },
+      "HiddenQuestionResponse" : {
+        "description" : "숨긴 문항",
+        "properties" : {
+          "id" : {
+            "description" : "문항 ID",
+            "example" : 22,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "JWT 서명은 무엇을 막나요?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "question" ],
+        "type" : "object"
+      },
       "InterviewAnswerRequest" : {
         "description" : "면접 답",
         "properties" : {
@@ -4017,6 +4035,83 @@
         "required" : [ "layer", "role" ],
         "type" : "object"
       },
+      "LearningCalendarDay" : {
+        "description" : "달력 하루",
+        "properties" : {
+          "count" : {
+            "description" : "확인 수 (퀴즈 답 + 복습 평가)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "date" : {
+            "example" : "2026-12-01",
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "MET 목표 채움, FREEZE 쉬는 날, READ 미달이지만 카드를 읽음, NONE 기록 없음·미달",
+            "enum" : [ "MET", "FREEZE", "READ", "NONE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "date", "status" ],
+        "type" : "object"
+      },
+      "LearningCalendarResponse" : {
+        "description" : "학습 달력 한 달과 연속 학습",
+        "properties" : {
+          "dailyGoal" : {
+            "description" : "하루 목표량",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "days" : {
+            "description" : "그달의 가입일~오늘 날짜순 (다른 날은 없다)",
+            "items" : {
+              "$ref" : "#/components/schemas/LearningCalendarDay"
+            },
+            "type" : "array"
+          },
+          "freezesLeft" : {
+            "description" : "이번 달 남은 쉬는 날 (달마다 2개)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "hasPrevious" : {
+            "description" : "이전 달을 볼 수 있는지 (가입한 달보다 뒤인 달)",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "milestone" : {
+            "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null",
+            "example" : 7,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "month" : {
+            "description" : "달 (yyyy-MM)",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "streak" : {
+            "description" : "연속 학습 일수. 오늘 미달이면 어제부터 센다. 쉬는 날은 잇기만 하고 세지 않는다",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "todayCount" : {
+            "description" : "오늘 확인 수 (퀴즈 답 + 복습 평가)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "dailyGoal", "days", "freezesLeft", "hasPrevious", "month", "streak", "todayCount" ],
+        "type" : "object"
+      },
       "LearningSummaryResponse" : {
         "description" : "내 학습 현황과 아직 풀지 않은 퀴즈",
         "properties" : {
@@ -4033,15 +4128,33 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "dailyGoal" : {
+            "description" : "하루 목표량 (WP-7 G8)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "learnedCount" : {
             "description" : "학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값)",
             "example" : 12,
             "format" : "int64",
             "type" : "integer"
           },
+          "milestone" : {
+            "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24)",
+            "example" : 7,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "onboarding" : {
             "$ref" : "#/components/schemas/OnboardingResponse",
             "description" : "처음 시작 단계 진행 (WP-7 AC26)"
+          },
+          "plansBeforeTarget" : {
+            "description" : "면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null",
+            "example" : 5,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "quizAccuracy" : {
             "description" : "퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null",
@@ -4055,6 +4168,30 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "streak" : {
+            "description" : "연속 학습 일수 (WP-7 AC23)",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "targetDate" : {
+            "description" : "면접일 (WP-7 AC25). 없거나 지났으면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "todayCount" : {
+            "description" : "오늘 확인 수 (퀴즈 답 + 복습 평가, WP-7 AC22)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "todayReviewCount" : {
+            "description" : "오늘·밀린 복습 수 (GET /api/review-plans/today의 totalCount, WP-7 AC27)",
+            "example" : 4,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "wrongNoteCount" : {
             "description" : "오답 노트 문항 수 (GET /api/users/me/wrong-notes의 totalCount)",
             "example" : 4,
@@ -4062,7 +4199,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "continueQuizzes", "continueTotal", "learnedCount", "onboarding", "readCount", "wrongNoteCount" ],
+        "required" : [ "continueQuizzes", "continueTotal", "dailyGoal", "learnedCount", "onboarding", "readCount", "streak", "todayCount", "todayReviewCount", "wrongNoteCount" ],
         "type" : "object"
       },
       "LevelRequest" : {
@@ -4503,6 +4640,12 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "dailyGoal" : {
+            "description" : "하루 목표량 (WP-7 G8, 기본 3)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "desiredJob" : {
             "description" : "희망 직무 (WP-8). 정하지 않았으면 null",
             "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
@@ -4536,9 +4679,15 @@
             "enum" : [ "USER", "ADMIN" ],
             "example" : "USER",
             "type" : "string"
+          },
+          "targetDate" : {
+            "description" : "면접일·목표일 (WP-7 P7). 없으면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "createdAt", "email", "id", "level", "nickname", "role" ],
+        "required" : [ "createdAt", "dailyGoal", "email", "id", "level", "nickname", "role" ],
         "type" : "object"
       },
       "MyQuestionItem" : {
@@ -6430,6 +6579,18 @@
         "required" : [ "id", "nickname" ],
         "type" : "object"
       },
+      "QuestionHiddenRequest" : {
+        "description" : "문항 숨김",
+        "properties" : {
+          "hidden" : {
+            "description" : "true면 숨기고 false면 다시 보인다",
+            "example" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ],
+        "type" : "object"
+      },
       "QuizAnswerRequest" : {
         "description" : "문항 하나의 답",
         "properties" : {
@@ -6504,6 +6665,11 @@
             },
             "minItems" : 1,
             "type" : "array"
+          },
+          "partial" : {
+            "description" : "일부 문항만 다시 풀기 (WP-7 AC16). true면 보낸 문항만 채점하고 total은 그 수다. 생략하면 false",
+            "example" : true,
+            "type" : [ "boolean", "null" ]
           }
         },
         "required" : [ "answers" ],
@@ -6585,16 +6751,41 @@
         "required" : [ "attemptId", "createdAt", "score", "total" ],
         "type" : "object"
       },
+      "QuizMoreRequest" : {
+        "description" : "문항 더 만들기 옵션",
+        "properties" : {
+          "count" : {
+            "description" : "더 만들 문항 수 3~10 (기본 5)",
+            "example" : 5,
+            "format" : "int32",
+            "maximum" : 10,
+            "minimum" : 3,
+            "type" : [ "integer", "null" ]
+          },
+          "difficulty" : {
+            "description" : "난이도 (기본 NORMAL)",
+            "enum" : [ "EASY", "NORMAL", "HARD" ],
+            "example" : "HARD",
+            "pattern" : "EASY|NORMAL|HARD",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
       "QuizQuestionResponse" : {
         "description" : "퀴즈 문항 (정답·해설 없음)",
         "properties" : {
           "choices" : {
-            "description" : "선택지 4개",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "example" : [ "작성자인지 확인한다", "slug를 바꾼다", "토큰을 새로 발급한다", "글을 지우고 다시 만든다" ],
             "items" : {
               "type" : "string"
             },
             "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "description" : "문항 ID",
@@ -6612,9 +6803,15 @@
             "description" : "질문 (줄바꿈 포함 가능)",
             "example" : "ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?",
             "type" : "string"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "choices", "id", "no", "question" ],
+        "required" : [ "choices", "id", "no", "question", "type" ],
         "type" : "object"
       },
       "QuizRegenerationResponse" : {
@@ -6625,6 +6822,12 @@
             "example" : 42,
             "format" : "int64",
             "type" : "integer"
+          },
+          "mode" : {
+            "description" : "APPEND: READY 퀴즈에 문항 덧붙이기, CREATE: 실패한 퀴즈 새로 만들기 (WP-7 AC20)",
+            "enum" : [ "APPEND", "CREATE" ],
+            "example" : "APPEND",
+            "type" : "string"
           },
           "quizRegenerationsLeft" : {
             "description" : "이번 요청을 뺀 남은 재생성 횟수",
@@ -6640,7 +6843,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "analysisId", "quizRegenerationsLeft", "quizStatus" ],
+        "required" : [ "analysisId", "mode", "quizRegenerationsLeft", "quizStatus" ],
         "type" : "object"
       },
       "QuizResponse" : {
@@ -6652,6 +6855,13 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "hiddenQuestions" : {
+            "description" : "주인이 숨긴 문항 (주인에게만, 아니면 빈 배열, WP-7 AC19)",
+            "items" : {
+              "$ref" : "#/components/schemas/HiddenQuestionResponse"
+            },
+            "type" : "array"
+          },
           "lastAttempt" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/LastAttemptResponse"
@@ -6659,6 +6869,11 @@
               "type" : "null"
             } ],
             "description" : "내 가장 최근 풀이. 풀이가 없으면 null"
+          },
+          "owner" : {
+            "description" : "요청자가 분석 주인인지 (문항 숨김·다시 보이기를 할 수 있다, WP-7 AC19)",
+            "example" : true,
+            "type" : "boolean"
           },
           "questions" : {
             "description" : "문항 5~10개 (no 순서)",
@@ -6674,7 +6889,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "analysisId", "questions", "quizId" ],
+        "required" : [ "analysisId", "hiddenQuestions", "owner", "questions", "quizId" ],
         "type" : "object"
       },
       "QuizResultItem" : {
@@ -6687,11 +6902,15 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 4개",
+            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
             "items" : {
               "type" : "string"
             },
             "type" : "array"
+          },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
           },
           "concept" : {
             "anyOf" : [ {
@@ -6741,9 +6960,15 @@
             "example" : 3,
             "format" : "int32",
             "type" : "integer"
+          },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
           }
         },
-        "required" : [ "answerIndex", "choices", "correct", "explanation", "no", "question", "questionId", "selectedIndex" ],
+        "required" : [ "answerIndex", "choices", "correct", "explanation", "no", "question", "questionId", "selectedIndex", "type" ],
         "type" : "object"
       },
       "ReadingStep" : {
@@ -9077,6 +9302,14 @@
             "minLength" : 0,
             "type" : [ "string", "null" ]
           },
+          "dailyGoal" : {
+            "description" : "하루 목표량 (WP-7 G8). 확인 행동 1~20개",
+            "example" : 5,
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
           "desiredJob" : {
             "description" : "희망 직무 (WP-8). 빈 문자열이면 지운다",
             "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST", "" ],
@@ -9095,6 +9328,12 @@
             "description" : "닉네임. 2~20자의 한글·영문·숫자·_",
             "example" : "주니어개발자",
             "pattern" : "^[가-힣A-Za-z0-9_]{2,20}$",
+            "type" : [ "string", "null" ]
+          },
+          "targetDate" : {
+            "description" : "면접일·목표일 (WP-7 P7). yyyy-MM-dd, 오늘 이후. 빈 문자열이면 지운다",
+            "example" : "2026-12-15",
+            "pattern" : "(\\d{4}-\\d{2}-\\d{2})?",
             "type" : [ "string", "null" ]
           }
         },
@@ -12509,7 +12748,7 @@
         "tags" : [ "퀴즈" ]
       },
       "post" : {
-        "description" : "생성에 실패한(quizStatus = FAILED) 내 완료 분석의 퀴즈를 같은 입력으로 다시 만든다. 바로 202를 주고 생성은 백그라운드에서 하며, 결과는 /api/analyses/{id}/status의 quizStatus(READY·FAILED)로 확인한다. 분석당 3회까지이고 실패해도 횟수는 돌아오지 않는다.",
+        "description" : "생성에 실패한(quizStatus = FAILED) 내 완료 분석의 퀴즈를 같은 입력으로 다시 만든다. 퀴즈가 READY면 지금 문항과 겹치지 않는 문항 count개(3~10, 기본 5)를 difficulty(EASY·NORMAL·HARD, 기본 NORMAL)로 덧붙인다 (지금 풀이·오답 기록은 그대로, 실패해도 READY, WP-7 AC20). 바로 202를 주고 생성은 백그라운드에서 하며, 결과는 /api/analyses/{id}/status의 quizStatus로 확인한다. 둘 다 분석당 3회까지이고 실패해도 횟수는 돌아오지 않는다.",
         "operationId" : "regenerate",
         "parameters" : [ {
           "in" : "path",
@@ -12520,6 +12759,15 @@
             "type" : "integer"
           }
         } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuizMoreRequest"
+              }
+            }
+          }
+        },
         "responses" : {
           "202" : {
             "content" : {
@@ -12530,6 +12778,16 @@
               }
             },
             "description" : "접수됨 (quizStatus = GENERATING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "count가 3~10 밖이거나 difficulty가 목록 밖 (COMMON_400)"
           },
           "401" : {
             "content" : {
@@ -12559,7 +12817,7 @@
                 }
               }
             },
-            "description" : "분석이 DONE이 아니거나 퀴즈가 이미 있거나 만드는 중 (QUIZ_409)"
+            "description" : "분석이 DONE이 아니거나 만드는 중이거나 퀴즈 상태가 맞지 않음, 덧붙이면 문항이 30개를 넘음 (QUIZ_409, details.count)"
           },
           "429" : {
             "content" : {
@@ -12572,7 +12830,94 @@
             "description" : "재생성 횟수를 다 씀 (QUIZ_429)"
           }
         },
-        "summary" : "퀴즈 다시 만들기",
+        "summary" : "퀴즈 다시 만들기·문항 더 만들기",
+        "tags" : [ "퀴즈" ]
+      }
+    },
+    "/api/analyses/{id}/quiz/questions/{questionId}" : {
+      "patch" : {
+        "description" : "내 분석 퀴즈의 문항을 숨기거나 다시 보인다. 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고 지난 풀이 기록에는 남는다. 응답은 바뀐 퀴즈다 (WP-7 AC19).",
+        "operationId" : "setQuestionHidden",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "questionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/QuestionHiddenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/QuizResponse"
+                }
+              }
+            },
+            "description" : "바뀐 퀴즈"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "hidden 없음 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "내 분석이 아님 (ANALYSIS_404), 퀴즈나 그 퀴즈의 문항이 없음 (QUIZ_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden)"
+          }
+        },
+        "summary" : "퀴즈 문항 숨기기·다시 보이기",
         "tags" : [ "퀴즈" ]
       }
     },
@@ -19606,6 +19951,56 @@
           }
         },
         "summary" : "직무 추천",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/learning-calendar" : {
+      "get" : {
+        "description" : "그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(3·7·14·30·50·100일)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).",
+        "operationId" : "getCalendar",
+        "parameters" : [ {
+          "description" : "달 yyyy-MM. 없으면 이번 달",
+          "example" : "2026-12",
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LearningCalendarResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "month 형식이 틀리거나 가입한 달 전·이번 달 뒤 (COMMON_400, details.month)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "내 학습 달력·연속 학습",
         "tags" : [ "회원" ]
       }
     },

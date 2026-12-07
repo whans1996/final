@@ -1,5 +1,5 @@
 <script setup>
-// SC-04 대시보드 (F-16 AC8, F-25 AC14, L-1c AC14, WP-8 AC22 직무 역량 지도). 오늘 복습할 카드·최근 분석·참여 중 챌린지·학습 현황과 이어서 학습·맞춤 추천을
+// SC-04 대시보드 (F-16 AC8, F-25 AC14, L-1c AC14, WP-8 AC22 직무 역량 지도, WP-7 AC27 오늘 할 일·학습 달력). 오늘 복습할 카드·최근 분석·참여 중 챌린지·학습 현황과 이어서 학습·맞춤 추천을
 // 절마다 따로 불러온다 (한 절이 실패해도 나머지는 보인다).
 // "오늘"은 복습 계획 응답의 today로 판단한다 (브라우저 시계를 쓰지 않는다).
 // "오늘 AI 사용량"은 AiUsagePanel이 직접 불러온다 (F-28a AC13).
@@ -18,6 +18,7 @@ import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
 import LearningSummaryPanel from '@/components/dashboard/LearningSummaryPanel.vue'
 import NcsProgressPanel from '@/components/dashboard/NcsProgressPanel.vue'
 import OnboardingSteps from '@/components/dashboard/OnboardingSteps.vue'
+import TodayPanel from '@/components/dashboard/TodayPanel.vue'
 import JobMapPanel from '@/components/job/JobMapPanel.vue'
 import AiUsagePanel from '@/components/usage/AiUsagePanel.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -104,6 +105,16 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     <h1>대시보드</h1>
 
     <OnboardingSteps v-if="showOnboarding" :onboarding="onboarding" />
+
+    <!-- WP-7 AC27 오늘 할 일: 학습 현황과 같은 응답을 쓰고, 달력은 스스로 불러온다 -->
+    <BaseCard as="section" :class="PANEL" data-section="today-panel">
+      <TodayPanel
+        :summary="learning.data.value"
+        :loading="learning.loading.value"
+        :error="learning.error.value"
+        @retry="learning.load"
+      />
+    </BaseCard>
 
     <!-- 이전 전 배치를 지키려고 720px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
     <div class="grid grid-cols-1 gap-4 min-[721px]:grid-cols-2">

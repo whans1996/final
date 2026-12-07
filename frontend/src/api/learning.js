@@ -4,7 +4,7 @@ import http from '@/api/http'
 
 /**
  * 내 학습 현황과 아직 풀지 않은 내 분석 퀴즈 (최신순 3개 + 전체 수).
- * @returns {Promise<{ learnedCount: number, readCount: number, wrongNoteCount: number, quizAccuracy: number|null, continueQuizzes: { analysisId: number, analysisTitle: string, quizId: number, questionCount: number, analysisCreatedAt: string }[], continueTotal: number, onboarding: { analyzed: boolean, quizzed: boolean, reviewed: boolean } }>}
+ * @returns {Promise<{ learnedCount: number, readCount: number, wrongNoteCount: number, quizAccuracy: number|null, continueQuizzes: { analysisId: number, analysisTitle: string, quizId: number, questionCount: number, analysisCreatedAt: string }[], continueTotal: number, onboarding: { analyzed: boolean, quizzed: boolean, reviewed: boolean }, todayReviewCount: number, dailyGoal: number, todayCount: number, streak: number, milestone: number|null, targetDate: string|null, plansBeforeTarget: number|null }>}
  */
 export function fetchLearningSummary() {
   return http.get('/users/me/learning-summary').then((res) => res.data)
@@ -16,4 +16,15 @@ export function fetchLearningSummary() {
  */
 export function fetchNcsProgress() {
   return http.get('/users/me/ncs-progress').then((res) => res.data)
+}
+
+/**
+ * 학습 달력 한 달과 연속 학습 (WP-7 AC23·AC24). month 'yyyy-MM'을 빼면 이번 달. 가입한 달 전·이번 달 뒤는 400 COMMON_400.
+ * days는 그달의 가입일~오늘만 온다 (status: MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 읽음·NONE).
+ * @returns {Promise<{ month: string, dailyGoal: number, todayCount: number, streak: number, freezesLeft: number, milestone: number|null, hasPrevious: boolean, days: { date: string, count: number, status: 'MET'|'FREEZE'|'READ'|'NONE' }[] }>}
+ */
+export function fetchLearningCalendar(month) {
+  return http
+    .get('/users/me/learning-calendar', { params: month ? { month } : {} })
+    .then((res) => res.data)
 }

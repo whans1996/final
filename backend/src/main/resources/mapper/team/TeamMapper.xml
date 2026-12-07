@@ -154,7 +154,7 @@
         WHERE team_id = #{teamId} AND analysis_id = #{analysisId}
     </update>
 
-    <!-- solved_member_count는 지금 멤버만, 공개 수준 HIDDEN은 빼고 센다 (WP-1 AC13, 이해도 화면 합계와 같은 규칙). my_*는 요청자의 최근 풀이 -->
+    <!-- solved_member_count는 지금 멤버만, 공개 수준 HIDDEN은 빼고 센다 (WP-1 AC13, 이해도 화면 합계와 같은 규칙). my_*는 요청자의 최근 전체 풀이(일부 문항 풀이 제외, WP-7 AC16) -->
     <sql id="teamAnalysisSelect">
         SELECT a.id AS analysis_id, a.title, a.project_name, a.level,
                a.user_id AS shared_by_user_id, u.nickname AS shared_by_nickname, ta.shared_at, ta.content_open,
@@ -174,7 +174,7 @@
             SELECT id, quiz_id, score, total, created_at,
                    ROW_NUMBER() OVER (PARTITION BY quiz_id ORDER BY created_at DESC, id DESC) AS rn
             FROM quiz_attempts
-            WHERE user_id = #{userId}
+            WHERE user_id = #{userId} AND NOT partial
         ) my ON my.quiz_id = z.id AND my.rn = 1
     </sql>
 
@@ -263,7 +263,7 @@
                    ROW_NUMBER() OVER (PARTITION BY qa.user_id ORDER BY qa.created_at DESC, qa.id DESC) AS rn
             FROM quiz_attempts qa
             JOIN team_members tm ON tm.user_id = qa.user_id AND tm.team_id = #{teamId}
-            WHERE qa.quiz_id = #{quizId}
+            WHERE qa.quiz_id = #{quizId} AND NOT qa.partial
         ) la
         LEFT JOIN quiz_answers ans ON ans.attempt_id = la.id
         WHERE la.rn = 1

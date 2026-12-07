@@ -3,6 +3,8 @@ package com.vibenote.user.dto;
 import com.vibenote.common.Level;
 import com.vibenote.job.JobRole;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -48,9 +50,21 @@ public record UpdateProfileRequest(
                 @Pattern(
                         regexp = "(" + JobRole.PATTERN + ")?",
                         message = JobRole.DESIRED_JOB_MESSAGE)
-                String desiredJob) {
+                String desiredJob,
+        @Schema(description = "하루 목표량 (WP-7 G8). 확인 행동 1~20개", example = "5", nullable = true)
+                @Min(value = 1, message = DAILY_GOAL_MESSAGE)
+                @Max(value = 20, message = DAILY_GOAL_MESSAGE)
+                Integer dailyGoal,
+        @Schema(
+                        description = "면접일·목표일 (WP-7 P7). yyyy-MM-dd, 오늘 이후. 빈 문자열이면 지운다",
+                        example = "2026-12-15",
+                        nullable = true)
+                @Pattern(regexp = "(\\d{4}-\\d{2}-\\d{2})?", message = TARGET_DATE_MESSAGE)
+                String targetDate) {
 
     public static final String BIO_MESSAGE = "소개는 300자 이하로 입력하세요.";
+    public static final String DAILY_GOAL_MESSAGE = "하루 목표량은 1~20 사이로 입력하세요.";
+    public static final String TARGET_DATE_MESSAGE = "면접일은 오늘이나 그 뒤 날짜로 입력하세요.";
 
     public UpdateProfileRequest {
         nickname = nickname == null ? null : nickname.trim();

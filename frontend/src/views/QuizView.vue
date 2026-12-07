@@ -6,13 +6,18 @@
 // 방금 제출한 결과에는 정답 배지 튀기·만점/학습함 축하 배너·색종이를 붙인다 (U-1c AC5·AC6·AC9).
 // 점수는 올라가는 숫자 없이 문장 하나를 늘 있는 role="status"에 넣어 스크린리더가 다시 풀 때마다 읽는다 (WP-7 AC15).
 // 문항마다 "확신해요"를 함께 보내고(AC5), 점수 아래 "다음에 할 일"을 잇는다 (AC14).
+// ?only=12,15면 그 문항만 보이고 partial로 제출한다 (AC16, 틀린 문항만 다시 풀기). 같은 주소로 다시 누르면 새 풀이로 되돌린다. 퀴즈에 없는 id는 버리고, 남는 문항이 없으면 전체다.
+// 풀던 답·확신 체크는 sessionStorage vibenote.quiz.{quizId}에 두어 새로고침 뒤 돌아오고, 제출 전에 떠나면 확인창을 띄운다 (AC17).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, submitQuizAttempt } from '@/api/quizzes'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import { useAuthStore } from '@/stores/auth'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QuizNextActions from '@/components/quiz/QuizNextActions.vue'
@@ -24,6 +29,7 @@ import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 import { POP_STAGGER_MS, learnedConceptCount, quizCelebration } from '@/utils/reward'
 
 const route = useRoute()
+const auth = useAuthStore()
 const analysisId = computed(() => Number(route.params.id))
 // 팀 공유 분석에서 들어오면(?team=T, F-20b AC13) 팀으로, 오답 노트에서 들어오면(?from=wrong-notes, L-1b AC12)
 // 오답 노트로 돌아간다. 그 밖에는 분석 상세의 퀴즈 탭이다. team이 숫자가 아니면 무시한다.
@@ -57,12 +63,86 @@ const submitting = ref(false)
 const submitError = ref('')
 const attempt = ref(null)
 
+/** ?only=로 고른 문항 id (AC16). 없거나 숫자가 아니면 빈 집합 */
+const onlyIds = computed(() => {
+  const only = route.query.only
+  if (typeof only !== 'string') return new Set()
+  return new Set(
+    only
+      .split(',')
+      .filter((id) => /^\d+$/.test(id))
+      .map(Number),
+  )
+})
+/** 화면에 보일 문항: only 중 퀴즈에 있는 것, 하나도 없으면 전체 */
+const shownQuestions = computed(() => {
+  const all = quiz.value?.questions ?? []
+  const picked = all.filter((q) => onlyIds.value.has(q.id))
+  return picked.length > 0 ? picked : all
+})
+const partial = computed(
+  () => !!quiz.value && shownQuestions.value.length < quiz.value.questions.length,
+)
+
 const answeredCount = computed(
-  () => quiz.value?.questions.filter((q) => answers.value[q.id] !== undefined).length ?? 0,
+  () => shownQuestions.value.filter((q) => answers.value[q.id] !== undefined).length,
 )
 const canSubmit = computed(
-  () => !!quiz.value && answeredCount.value === quiz.value.questions.length && !submitting.value,
+  () => !!quiz.value && answeredCount.value === shownQuestions.value.length && !submitting.value,
 )
+
+// ── AC17 풀던 답 보존 ──
+// 같은 브라우저를 다른 계정이 쓰면 섞이지 않게 회원 id로 나눈다 (Codex P2)
+const storageKey = computed(() =>
+  quiz.value ? `vibenote.quiz.${auth.user?.id ?? 0}.${quiz.value.quizId}` : null,
+)
+function saveDraft() {
+  if (!storageKey.value || attempt.value) return
+  try {
+    if (Object.keys(answers.value).length === 0) sessionStorage.removeItem(storageKey.value)
+    else
+      sessionStorage.setItem(
+        storageKey.value,
+        JSON.stringify({ answers: answers.value, confident: confident.value }),
+      )
+  } catch {
+    // 저장소를 못 쓰면 보존만 빠진다
+  }
+}
+function restoreDraft() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey.value) ?? 'null')
+    if (!saved) return
+    const ids = new Set(quiz.value.questions.map((q) => q.id))
+    const keep = (map) =>
+      Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => ids.has(Number(id))))
+    answers.value = keep(saved.answers)
+    confident.value = keep(saved.confident)
+  } catch {
+    // 깨진 값은 무시한다
+  }
+}
+function clearDraft() {
+  try {
+    if (storageKey.value) sessionStorage.removeItem(storageKey.value)
+  } catch {
+    // 무시
+  }
+}
+watch([answers, confident], saveDraft)
+
+/** 하나라도 답했고 제출 전이면 떠날 때 묻는다 */
+const dirty = computed(
+  () => !attempt.value && shownQuestions.value.some((q) => answers.value[q.id] !== undefined),
+)
+const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty)
+const LEAVE_QUIZ = {
+  title: '푼 답이 사라져요',
+  message: '제출하지 않고 떠나면 이 화면에서 고른 답이 없어집니다.',
+  confirmLabel: '떠나기',
+  cancelLabel: '머물기',
+  initialFocus: 'cancel',
+}
 /**
  * 오답 복습 추가 요약. L-1c부터 카드마다 계획이 없는 가장 이른 날에 넣으므로 날짜가 다를 수 있다:
  * 하나면 그 날짜, 여럿이면 날짜순 개수를 붙인다 (PR #275 Codex 리뷰)
@@ -85,6 +165,12 @@ const scoreSentence = computed(() =>
   attempt.value ? `${attempt.value.total}문항 중 ${attempt.value.score}문항 맞혔어요` : '',
 )
 const wrongCount = computed(() => (attempt.value ? attempt.value.total - attempt.value.score : 0))
+/** "틀린 n문항만 다시 풀기" 주소 (AC16): 지금 쿼리(team·from)를 지키고 only만 바꾼다 */
+const retryWrongTo = computed(() => {
+  const ids = (attempt.value?.results ?? []).filter((r) => !r.correct).map((r) => r.questionId)
+  if (ids.length === 0) return null
+  return { path: route.path, query: { ...route.query, only: ids.join(',') } }
+})
 /** 정답으로 복습을 마친 개념 수 (L-1c AC12). 카드가 비공개면 문항마다 하나로 센다 */
 const completedCount = computed(() => learnedConceptCount(attempt.value?.results))
 
@@ -101,7 +187,7 @@ watch(celebration, async (value) => {
 const popDelays = computed(() => {
   const delays = {}
   let rank = 0
-  for (const q of quiz.value?.questions ?? []) {
+  for (const q of shownQuestions.value) {
     if (resultsById.value[q.id]?.correct) delays[q.id] = POP_STAGGER_MS * rank++
   }
   return delays
@@ -123,6 +209,7 @@ async function load() {
     orders.value = Object.fromEntries(
       result.questions.map((q) => [q.id, identityOrder(q.choices.length)]),
     )
+    restoreDraft()
   } catch (error) {
     if (!req.isCurrent()) return
     if (errorCode(error) === 'QUIZ_404') missing.value = true
@@ -146,19 +233,27 @@ async function submit() {
   submitting.value = true
   submitError.value = ''
   try {
-    const result = await submitQuizAttempt(
-      quiz.value.quizId,
-      quiz.value.questions.map((q) => ({
-        questionId: q.id,
-        selectedIndex: answers.value[q.id],
-        confident: confident.value[q.id] === true,
-      })),
-    )
+    const payload = shownQuestions.value.map((q) => ({
+      questionId: q.id,
+      selectedIndex: answers.value[q.id],
+      confident: confident.value[q.id] === true,
+    }))
+    const result = partial.value
+      ? await submitQuizAttempt(quiz.value.quizId, payload, { partial: true })
+      : await submitQuizAttempt(quiz.value.quizId, payload)
     if (!req.isCurrent()) return
     attempt.value = result
+    clearDraft()
     window.scrollTo?.({ top: 0 })
   } catch (error) {
     if (!req.isCurrent()) return
+    if (errorCode(error) === 'QUIZ_400') {
+      // 푸는 사이 주인이 문항을 숨기거나 덧붙였다: 다시 불러오면 남은 문항의 답은 보존본에서 돌아온다 (WP-7 AC17·AC19)
+      submitting.value = false
+      await load()
+      submitError.value = '문항이 바뀌었어요. 퀴즈를 다시 불러왔으니 확인하고 제출해 주세요.'
+      return
+    }
     submitError.value = errorMessage(error)
   } finally {
     if (req.isCurrent()) submitting.value = false
@@ -174,11 +269,31 @@ function clearAnswers() {
 
 function retry() {
   clearAnswers()
+  // O/X는 "맞다·아니다" 순서를 그대로 둔다 (WP-7 AC18)
+  const ox = new Set(
+    (quiz.value?.questions ?? []).filter((q) => q.type === 'OX').map((q) => String(q.id)),
+  )
   orders.value = Object.fromEntries(
-    Object.entries(orders.value).map(([id, order]) => [id, reshuffle(order)]),
+    Object.entries(orders.value).map(([id, order]) => [id, ox.has(id) ? order : reshuffle(order)]),
   )
   window.scrollTo?.({ top: 0 })
 }
+
+/** "틀린 문항만 다시 풀기"가 지금 주소와 같으면(같은 문항을 또 틀림) 라우터가 움직이지 않으니 여기서 새 풀이로 되돌린다 (Codex P1) */
+function onRetryWrong() {
+  if (retryWrongTo.value?.query.only === route.query.only) retry()
+}
+
+// 다음에 할 일의 "틀린 문항만 다시 풀기"로 같은 화면의 ?only=가 바뀌면 새 풀이로 시작한다
+watch(
+  () => route.query.only,
+  () => {
+    if (!quiz.value) return
+    submitRequest.invalidate()
+    submitting.value = false
+    clearAnswers()
+  },
+)
 
 watch(
   analysisId,
@@ -237,6 +352,8 @@ watch(
           <QuizNextActions
             :analysis-id="analysisId"
             :wrong-count="wrongCount"
+            :retry-to="retryWrongTo"
+            @retry-wrong="onRetryWrong"
             :refresh-key="attempt.attemptId"
           />
           <ChallengeProgressNotice
@@ -247,12 +364,13 @@ watch(
           />
         </div>
         <p v-else class="text-text-muted" data-message="progress">
-          {{ answeredCount }}/{{ quiz.questions.length }} 답함
+          {{ answeredCount }}/{{ shownQuestions.length }} 답함
+          <template v-if="partial"> · 고른 문항만 다시 풀기</template>
         </p>
 
         <ol class="m-0 flex list-none flex-col gap-4 p-0">
           <QuizQuestion
-            v-for="q in quiz.questions"
+            v-for="q in shownQuestions"
             :key="q.id"
             :question="q"
             :order="orders[q.id]"
@@ -282,5 +400,6 @@ watch(
       </template>
     </AsyncState>
     <RewardBurst ref="burst" />
+    <ConfirmDialog v-model:open="leaveOpen" v-bind="LEAVE_QUIZ" @confirm="leave" @cancel="stay" />
   </section>
 </template>

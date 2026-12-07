@@ -1,6 +1,6 @@
 <script setup>
 // SC-27 오답 노트의 문항 하나 (L-1b AC12). 질문, 선택지(내 마지막 답은 오답 표시, 정답 표시), 해설, 틀린 횟수,
-// 분석 제목과 "다시 풀기"(그 분석의 퀴즈 전체, ?from=wrong-notes)를 보여 준다. 선택지는 저장된 순서다.
+// 분석 제목과 "이 문항 다시 풀기"(그 문항만, ?from=wrong-notes&only=, WP-7 AC16)를 보여 준다. 선택지는 저장된 순서다.
 import BaseButton from '@/components/common/BaseButton.vue'
 import { attemptTime } from '@/utils/quizFormat'
 
@@ -54,9 +54,12 @@ defineProps({
         class="ms-auto"
         variant="secondary"
         size="sm"
-        :to="{ path: `/analyses/${item.analysisId}/quiz`, query: { from: 'wrong-notes' } }"
+        :to="{
+          path: `/analyses/${item.analysisId}/quiz`,
+          query: { from: 'wrong-notes', only: String(item.questionId) },
+        }"
         data-action="retry-quiz"
-        >다시 풀기</BaseButton
+        >이 문항 다시 풀기</BaseButton
       >
     </div>
   </li>

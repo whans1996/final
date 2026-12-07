@@ -179,6 +179,10 @@ const sources = import.meta.glob(
     '../components/reviewplan/GradeButtons.vue',
     '../components/quiz/QuizNextActions.vue',
     '../components/dashboard/OnboardingSteps.vue',
+    '../components/dashboard/TodayPanel.vue', // WP-7b AC27
+    '../components/dashboard/LearningCalendar.vue',
+    '../components/settings/LearningGoalSection.vue', // WP-7b AC25
+    '../components/quiz/QuizQuestionManager.vue', // WP-7b AC19
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -213,8 +217,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-10 대상 166개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(166)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10 대상 170개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(170)
   })
 
   for (const [path, source] of Object.entries(sources)) {

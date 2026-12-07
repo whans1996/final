@@ -8,10 +8,13 @@ import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.learning.LearningDayService;
 import com.vibenote.quiz.QuizMapper.AnswerRow;
+import com.vibenote.quiz.domain.QuestionType;
 import com.vibenote.quiz.domain.Quiz;
 import com.vibenote.quiz.domain.QuizAttempt;
 import com.vibenote.quiz.domain.QuizQuestion;
+import com.vibenote.quiz.dto.HiddenQuestionResponse;
 import com.vibenote.quiz.dto.LastAttemptResponse;
 import com.vibenote.quiz.dto.QuizAnswerRequest;
 import com.vibenote.quiz.dto.QuizAttemptDetailResponse;
@@ -59,12 +62,15 @@ public class QuizService {
     /** 풀이 기록은 최근 이만큼만 준다 (L-1b AC1, 페이지 넘기기는 범위 밖). */
     static final int ATTEMPT_HISTORY_LIMIT = 20;
 
+    static final String LAST_VISIBLE_MESSAGE = "보이는 문항이 하나뿐이라 숨길 수 없어요.";
+
     private final QuizMapper mapper;
     private final AnalysisService analysisService;
     private final ConceptQueryService conceptQueryService;
     private final ReviewPlanService reviewPlanService;
     private final TeamAnalysisAccess teamAnalysisAccess;
     private final ChallengeProgressService challengeProgressService;
+    private final LearningDayService learningDayService;
     private final Clock clock;
 
     public QuizService(
@@ -74,6 +80,7 @@ public class QuizService {
             ReviewPlanService reviewPlanService,
             TeamAnalysisAccess teamAnalysisAccess,
             ChallengeProgressService challengeProgressService,
+            LearningDayService learningDayService,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -81,6 +88,7 @@ public class QuizService {
         this.reviewPlanService = reviewPlanService;
         this.teamAnalysisAccess = teamAnalysisAccess;
         this.challengeProgressService = challengeProgressService;
+        this.learningDayService = learningDayService;
         this.clock = clock;
     }
 
@@ -90,17 +98,24 @@ public class QuizService {
      */
     @Transactional(readOnly = true)
     public QuizResponse getQuiz(long userId, long analysisId) {
-        if (!teamAnalysisAccess.isSharedWith(userId, analysisId)) {
-            analysisService.checkOwned(userId, analysisId);
+        boolean owner = analysisService.isOwned(userId, analysisId);
+        if (!owner && !teamAnalysisAccess.isSharedWith(userId, analysisId)) {
+            throw new BusinessException(ErrorCode.ANALYSIS_404);
         }
         Quiz quiz =
                 mapper.findByAnalysis(analysisId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_404));
+        return quizResponse(userId, analysisId, quiz, owner);
+    }
+
+    private QuizResponse quizResponse(long userId, long analysisId, Quiz quiz, boolean owner) {
         List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
         List<QuizQuestionResponse> items = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
             QuizQuestion q = questions.get(i);
-            items.add(new QuizQuestionResponse(q.id(), i + 1, q.question(), List.of(q.choices())));
+            items.add(
+                    new QuizQuestionResponse(
+                            q.id(), i + 1, q.question(), List.of(q.choices()), type(q), q.code()));
         }
         return new QuizResponse(
                 quiz.getId(),
@@ -108,7 +123,42 @@ public class QuizService {
                 items,
                 mapper.findLastAttempt(quiz.getId(), userId)
                         .map(LastAttemptResponse::from)
-                        .orElse(null));
+                        .orElse(null),
+                owner,
+                owner
+                        ? mapper.findHiddenQuestions(quiz.getId()).stream()
+                                .map(q -> new HiddenQuestionResponse(q.id(), q.question()))
+                                .toList()
+                        : List.of());
+    }
+
+    /**
+     * 내 분석 퀴즈 문항을 숨기거나 다시 보인다 (WP-7 AC19). 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고, 지난 풀이 기록에는
+     * 남는다. 퀴즈 행을 잠가 보이는 문항이 0개가 되지 않게 한다.
+     *
+     * @throws BusinessException ANALYSIS_404 주인이 아님, QUIZ_404 퀴즈·문항 없음, QUIZ_409 보이는 마지막 문항
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED) // 퀴즈 행 잠금 뒤 읽기가 먼저 커밋된 숨김을 보게
+    public QuizResponse setQuestionHidden(
+            long userId, long analysisId, long questionId, boolean hidden) {
+        analysisService.checkOwned(userId, analysisId);
+        Quiz quiz =
+                mapper.findByAnalysis(analysisId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_404));
+        mapper.lockQuiz(quiz.getId());
+        if (!mapper.existsQuestion(quiz.getId(), questionId)) {
+            throw new BusinessException(ErrorCode.QUIZ_404);
+        }
+        if (hidden) {
+            List<QuizQuestion> visible = mapper.findQuestions(quiz.getId());
+            if (visible.size() <= 1 && visible.stream().anyMatch(q -> q.id() == questionId)) {
+                throw new BusinessException(
+                        ErrorCode.QUIZ_409, Map.of("hidden", LAST_VISIBLE_MESSAGE));
+            }
+        }
+        LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        mapper.updateHidden(quiz.getId(), questionId, hidden ? now : null);
+        return quizResponse(userId, analysisId, quiz, true);
     }
 
     /**
@@ -121,8 +171,11 @@ public class QuizService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public QuizAttemptResponse submit(long userId, long quizId, QuizAttemptRequest request) {
         Quiz quiz = openQuiz(userId, quizId);
-        List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
-        Map<Long, Integer> selected = selections(request.answers(), questions);
+        List<QuizQuestion> all = mapper.findQuestions(quiz.getId());
+        Map<Long, Integer> selected = selections(request.answers(), all, request.isPartial());
+        // WP-7 AC16: partial이면 답한 문항만 채점한다 (문항 순서는 퀴즈 순서 그대로)
+        List<QuizQuestion> questions =
+                all.stream().filter(q -> selected.containsKey(q.id())).toList();
         Set<Long> confidentIds =
                 request.answers().stream()
                         .filter(QuizAnswerRequest::isConfident)
@@ -142,6 +195,7 @@ public class QuizService {
                         .toList();
         int score = (int) answers.stream().filter(AnswerRow::correct).count();
         QuizAttempt attempt = QuizAttempt.of(quiz.getId(), userId, score, questions.size(), now);
+        attempt.setPartial(questions.size() < all.size()); // WP-7 AC16: 지난 풀이·팀 이해도에서 뺀다
         mapper.insertAttempt(attempt);
         mapper.insertAnswers(attempt.getId(), answers);
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());
@@ -200,6 +254,8 @@ public class QuizService {
                                 unsureCorrect.contains(id) ? ReviewGrade.HARD : ReviewGrade.GOOD));
         Map<Long, QuizCompletion> completed =
                 reviewPlanService.completeByQuiz(userId, correctConcepts, now, grades);
+        // WP-7 AC22: learning_days 행은 복습 계획 행 잠금 뒤에 잠근다 (평가·되돌리기와 같은 순서, 교착 방지)
+        learningDayService.recordQuizAnswers(userId, now.toLocalDate(), answers.size());
 
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
@@ -224,7 +280,9 @@ public class QuizService {
                                     concept != null,
                                     wrongResults,
                                     reset,
-                                    completed)));
+                                    completed),
+                            type(q),
+                            q.code()));
         }
         List<ReviewAddedItem> reviewAdded =
                 wrongResults.values().stream()
@@ -291,7 +349,8 @@ public class QuizService {
         Map<Long, AnswerRow> answers =
                 mapper.findAnswers(attemptId).stream()
                         .collect(Collectors.toMap(AnswerRow::questionId, Function.identity()));
-        List<QuizQuestion> questions = mapper.findQuestions(quizId);
+        // 지난 풀이는 그때 문항 그대로 보인다 (뒤에 숨긴 문항 포함, WP-7 AC19)
+        List<QuizQuestion> questions = mapper.findAllQuestions(quizId);
         Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
         List<QuizResultItem> results = new ArrayList<>(questions.size());
         for (int i = 0; i < questions.size(); i++) {
@@ -311,7 +370,9 @@ public class QuizService {
                             answer.correct(),
                             q.explanation(),
                             q.conceptId() == null ? null : published.get(q.conceptId()),
-                            null));
+                            null,
+                            type(q),
+                            q.code()));
         }
         return new QuizAttemptDetailResponse(
                 attempt.getId(),
@@ -344,19 +405,33 @@ public class QuizService {
                 .collect(Collectors.toMap(ConceptSummaryResponse::id, Function.identity()));
     }
 
-    /** 문항 id → 고른 위치. 누락·중복·다른 퀴즈의 문항이 있으면 QUIZ_400. */
+    /**
+     * 문항 id → 고른 선택지. 같은 문항 두 번, 그 퀴즈에 없는(숨긴) 문항, 선지 수 밖의 위치는 QUIZ_400이고, {@code partial}이 아니면 모든
+     * 문항에 답해야 한다 (WP-7 AC16·AC18·AC19).
+     */
     private static Map<Long, Integer> selections(
-            List<QuizAnswerRequest> answers, List<QuizQuestion> questions) {
+            List<QuizAnswerRequest> answers, List<QuizQuestion> questions, boolean partial) {
         Map<Long, Integer> selected = new HashMap<>();
         for (QuizAnswerRequest a : answers) {
             if (selected.put(a.questionId(), a.selectedIndex()) != null) {
                 throw new BusinessException(ErrorCode.QUIZ_400);
             }
         }
-        if (selected.size() != questions.size()
-                || !questions.stream().allMatch(q -> selected.containsKey(q.id()))) {
+        Map<Long, Integer> sizes =
+                questions.stream()
+                        .collect(Collectors.toMap(QuizQuestion::id, q -> q.choices().length));
+        if (!sizes.keySet().containsAll(selected.keySet())
+                || (!partial && selected.size() != questions.size())
+                // WP-7 AC18: 고른 위치는 그 문항 선지 수 안이어야 한다 (OX는 0·1)
+                || selected.entrySet().stream()
+                        .anyMatch(e -> e.getValue() >= sizes.get(e.getKey()))) {
             throw new BusinessException(ErrorCode.QUIZ_400);
         }
         return selected;
+    }
+
+    /** 옛 행(type NULL은 없지만 방어)은 MCQ. */
+    private static QuestionType type(QuizQuestion q) {
+        return q.type() == null ? QuestionType.MCQ : q.type();
     }
 }

@@ -175,6 +175,20 @@
         ORDER BY plan_date, id
     </select>
 
+    <select id="countDue" resultType="int">
+        SELECT COUNT(*)
+        FROM review_plans rp
+        JOIN concepts c ON c.id = rp.concept_id AND c.status = 'PUBLISHED'
+        WHERE rp.user_id = #{userId} AND rp.plan_date &lt;= #{today} AND rp.status = 'TODO'
+    </select>
+
+    <select id="countTodoBefore" resultType="int">
+        SELECT COUNT(*)
+        FROM review_plans rp
+        JOIN concepts c ON c.id = rp.concept_id AND c.status = 'PUBLISHED'
+        WHERE rp.user_id = #{userId} AND rp.plan_date &lt; #{before} AND rp.status = 'TODO'
+    </select>
+
     <update id="resetTodo">
         UPDATE review_plans SET step = 0, plan_date = #{planDate}
         WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'

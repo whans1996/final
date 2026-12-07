@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> VibeNote API v1 · 엔드포인트 180개 · 스키마 273개
+> VibeNote API v1 · 엔드포인트 182개 · 스키마 278개
 
 ## 공통 규칙
 
@@ -37,6 +37,7 @@
 | `DELETE` | /api/users/me | 회원 탈퇴 | 로그인 |
 | `GET` | /api/users/me/job-map | 내 직무 역량 지도 | 로그인 |
 | `GET` | /api/users/me/job-recommendations | 직무 추천 | 로그인 |
+| `GET` | /api/users/me/learning-calendar | 내 학습 달력·연속 학습 | 로그인 |
 | `GET` | /api/users/me/learning-summary | 내 학습 현황·이어서 학습 | 로그인 |
 | `GET` | /api/users/me/ncs-progress | 내 능력단위별 학습 진척 | 로그인 |
 | `GET` | /api/users/me/notification-settings | 내 알림 설정 | 로그인 |
@@ -253,7 +254,8 @@
 | 메서드 | URL | 요약 | 권한 |
 |---|---|---|---|
 | `GET` | /api/analyses/{id}/quiz | 분석의 퀴즈 조회 | 로그인 |
-| `POST` | /api/analyses/{id}/quiz | 퀴즈 다시 만들기 | 로그인 |
+| `POST` | /api/analyses/{id}/quiz | 퀴즈 다시 만들기·문항 더 만들기 | 로그인 |
+| `PATCH` | /api/analyses/{id}/quiz/questions/{questionId} | 퀴즈 문항 숨기기·다시 보이기 | 로그인 |
 | `GET` | /api/quizzes/{quizId}/attempts | 내 풀이 기록 목록 | 로그인 |
 | `POST` | /api/quizzes/{quizId}/attempts | 퀴즈 풀이 제출·채점 | 로그인 |
 | `GET` | /api/quizzes/{quizId}/attempts/{attemptId} | 내 풀이 상세 | 로그인 |
@@ -570,6 +572,26 @@ email·role을 포함한 내 정보를 준다.
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 200 | 조회 성공 | [JobRecommendationResponse](#jobrecommendationresponse)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/learning-calendar
+
+**내 학습 달력·연속 학습** · 권한: 로그인
+
+그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(3·7·14·30·50·100일)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `month` | query | 선택 | string | 달 yyyy-MM. 없으면 이번 달 | `2026-12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [LearningCalendarResponse](#learningcalendarresponse) |
+| 400 | month 형식이 틀리거나 가입한 달 전·이번 달 뒤 (COMMON_400, details.month) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/me/learning-summary
@@ -3830,9 +3852,9 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 #### `POST` /api/analyses/{id}/quiz
 
-**퀴즈 다시 만들기** · 권한: 로그인
+**퀴즈 다시 만들기·문항 더 만들기** · 권한: 로그인
 
-생성에 실패한(quizStatus = FAILED) 내 완료 분석의 퀴즈를 같은 입력으로 다시 만든다. 바로 202를 주고 생성은 백그라운드에서 하며, 결과는 /api/analyses/{id}/status의 quizStatus(READY·FAILED)로 확인한다. 분석당 3회까지이고 실패해도 횟수는 돌아오지 않는다.
+생성에 실패한(quizStatus = FAILED) 내 완료 분석의 퀴즈를 같은 입력으로 다시 만든다. 퀴즈가 READY면 지금 문항과 겹치지 않는 문항 count개(3~10, 기본 5)를 difficulty(EASY·NORMAL·HARD, 기본 NORMAL)로 덧붙인다 (지금 풀이·오답 기록은 그대로, 실패해도 READY, WP-7 AC20). 바로 202를 주고 생성은 백그라운드에서 하며, 결과는 /api/analyses/{id}/status의 quizStatus로 확인한다. 둘 다 분석당 3회까지이고 실패해도 횟수는 돌아오지 않는다.
 
 **파라미터**
 
@@ -3840,15 +3862,43 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|---|
 | `id` | path | 필수 | integer(int64) | - | - |
 
+**요청 본문** (`application/json`, 선택): [QuizMoreRequest](#quizmorerequest)
+
 **응답**
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 202 | 접수됨 (quizStatus = GENERATING) | [QuizRegenerationResponse](#quizregenerationresponse) |
+| 400 | count가 3~10 밖이거나 difficulty가 목록 밖 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는·삭제된 분석, 남의 분석(팀 공유 멤버 포함) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | 분석이 DONE이 아니거나 퀴즈가 이미 있거나 만드는 중 (QUIZ_409) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아니거나 만드는 중이거나 퀴즈 상태가 맞지 않음, 덧붙이면 문항이 30개를 넘음 (QUIZ_409, details.count) | [ErrorResponse](#errorresponse) |
 | 429 | 재생성 횟수를 다 씀 (QUIZ_429) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/analyses/{id}/quiz/questions/{questionId}
+
+**퀴즈 문항 숨기기·다시 보이기** · 권한: 로그인
+
+내 분석 퀴즈의 문항을 숨기거나 다시 보인다. 숨긴 문항은 모든 사람의 퀴즈 조회·채점·오답 노트·학습함 판정에서 빠지고 지난 풀이 기록에는 남는다. 응답은 바뀐 퀴즈다 (WP-7 AC19).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `questionId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [QuestionHiddenRequest](#questionhiddenrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 바뀐 퀴즈 | [QuizResponse](#quizresponse) |
+| 400 | hidden 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 분석이 아님 (ANALYSIS_404), 퀴즈나 그 퀴즈의 문항이 없음 (QUIZ_404) | [ErrorResponse](#errorresponse) |
+| 409 | 보이는 문항이 하나뿐인데 숨기려 함 (QUIZ_409, details.hidden) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/quizzes/{quizId}/attempts
 
@@ -4946,6 +4996,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `step` | integer(int32) | 필수 | 지금 간격 단계 0~4 | `2` |
 | `targetDate` | string(date) · null 가능 | 필수 | 목표일(면접일). 다음 날짜가 넘으면 그 전날로 당긴다 | `2026-12-15` |
 
+### HiddenQuestionResponse
+
+숨긴 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 문항 ID | `22` |
+| `question` | string | 필수 | 질문 | `JWT 서명은 무엇을 막나요?` |
+
 ### InterviewAnswerRequest
 
 면접 답
@@ -5298,6 +5357,31 @@ API 하나 (개요 apis의 method·path 그대로)
 | `layer` | string: controller · service · mapper · vue · js · config · domain · other | 필수 | 레이어 | `controller` |
 | `role` | string | 필수 | 역할 (300자 이내) | `HTTP 요청을 받아 입력을 검사하고 Service를 부릅니다.` |
 
+### LearningCalendarDay
+
+달력 하루
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int32) | 필수 | 확인 수 (퀴즈 답 + 복습 평가) | `3` |
+| `date` | string(date) | 필수 | - | `2026-12-01` |
+| `status` | string: MET · FREEZE · READ · NONE | 필수 | MET 목표 채움, FREEZE 쉬는 날, READ 미달이지만 카드를 읽음, NONE 기록 없음·미달 | - |
+
+### LearningCalendarResponse
+
+학습 달력 한 달과 연속 학습
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `dailyGoal` | integer(int32) | 필수 | 하루 목표량 | `3` |
+| `days` | [LearningCalendarDay](#learningcalendarday)[] | 필수 | 그달의 가입일~오늘 날짜순 (다른 날은 없다) | - |
+| `freezesLeft` | integer(int32) | 필수 | 이번 달 남은 쉬는 날 (달마다 2개) | `1` |
+| `hasPrevious` | boolean | 필수 | 이전 달을 볼 수 있는지 (가입한 달보다 뒤인 달) | `true` |
+| `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null | `7` |
+| `month` | string | 필수 | 달 (yyyy-MM) | `2026-12` |
+| `streak` | integer(int32) | 필수 | 연속 학습 일수. 오늘 미달이면 어제부터 센다. 쉬는 날은 잇기만 하고 세지 않는다 | `6` |
+| `todayCount` | integer(int32) | 필수 | 오늘 확인 수 (퀴즈 답 + 복습 평가) | `2` |
+
 ### LearningSummaryResponse
 
 내 학습 현황과 아직 풀지 않은 퀴즈
@@ -5306,10 +5390,17 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `continueQuizzes` | [ContinueQuizResponse](#continuequizresponse)[] | 필수 | 아직 풀지 않은 내 분석 퀴즈, 분석 최신순 최대 3개 | - |
 | `continueTotal` | integer(int32) | 필수 | 아직 풀지 않은 내 분석 퀴즈 전체 수 | `1` |
+| `dailyGoal` | integer(int32) | 필수 | 하루 목표량 (WP-7 G8) | `3` |
 | `learnedCount` | integer(int64) | 필수 | 학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값) | `12` |
+| `milestone` | integer(int32) · null 가능 | 선택 | 오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24) | `7` |
 | `onboarding` | [OnboardingResponse](#onboardingresponse) | 필수 | 처음 시작 단계 진행 (WP-7 AC26) | - |
+| `plansBeforeTarget` | integer(int32) · null 가능 | 선택 | 면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null | `5` |
 | `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
 | `readCount` | integer(int64) | 필수 | 읽음인 공개 카드 수: 퀴즈 문항이 있는데 복습 체크만 한 카드 | `3` |
+| `streak` | integer(int32) | 필수 | 연속 학습 일수 (WP-7 AC23) | `6` |
+| `targetDate` | string(date) · null 가능 | 선택 | 면접일 (WP-7 AC25). 없거나 지났으면 null | `2026-12-15` |
+| `todayCount` | integer(int32) | 필수 | 오늘 확인 수 (퀴즈 답 + 복습 평가, WP-7 AC22) | `2` |
+| `todayReviewCount` | integer(int32) | 필수 | 오늘·밀린 복습 수 (GET /api/review-plans/today의 totalCount, WP-7 AC27) | `4` |
 | `wrongNoteCount` | integer(int32) | 필수 | 오답 노트 문항 수 (GET /api/users/me/wrong-notes의 totalCount) | `4` |
 
 ### LevelRequest
@@ -5474,12 +5565,14 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `bio` | string · null 가능 | 선택 | 소개. 없으면 null | `AI로 만든 Spring 프로젝트를 공부하고 있어요.` |
 | `createdAt` | string(date-time) | 필수 | 가입 시각 | `2026-11-18T10:30:00+09:00` |
+| `dailyGoal` | integer(int32) | 필수 | 하루 목표량 (WP-7 G8, 기본 3) | `3` |
 | `desiredJob` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST · null 가능 | 선택 | 희망 직무 (WP-8). 정하지 않았으면 null | `DB` |
 | `email` | string | 필수 | 이메일 | `user@example.com` |
 | `id` | integer(int64) | 필수 | 회원 ID | `1` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `BEGINNER` |
 | `nickname` | string | 필수 | 닉네임 | `코딩초보` |
 | `role` | string: USER · ADMIN | 필수 | 권한 | `USER` |
+| `targetDate` | string(date) · null 가능 | 선택 | 면접일·목표일 (WP-7 P7). 없으면 null | `2026-12-15` |
 
 ### MyQuestionItem
 
@@ -6125,6 +6218,14 @@ NCS 능력단위 요약
 | `id` | integer(int64) | 필수 | 회원 ID | `7` |
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
 
+### QuestionHiddenRequest
+
+문항 숨김
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `hidden` | boolean | 필수 | true면 숨기고 false면 다시 보인다 | `true` |
+
 ### QuizAnswerRequest
 
 문항 하나의 답
@@ -6154,6 +6255,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answers` | [QuizAnswerRequest](#quizanswerrequest)[] | 필수 | 문항별 답 (문항마다 한 번씩) (항목 1~개) | - |
+| `partial` | boolean · null 가능 | 선택 | 일부 문항만 다시 풀기 (WP-7 AC16). true면 보낸 문항만 채점하고 total은 그 수다. 생략하면 false | `true` |
 
 ### QuizAttemptResponse
 
@@ -6179,16 +6281,27 @@ NCS 능력단위 요약
 | `score` | integer(int32) | 필수 | 맞힌 문항 수 | `5` |
 | `total` | integer(int32) | 필수 | 문항 수 | `6` |
 
+### QuizMoreRequest
+
+문항 더 만들기 옵션
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int32) · null 가능 | 선택 | 더 만들 문항 수 3~10 (기본 5) (범위 3~10) | `5` |
+| `difficulty` | string: EASY · NORMAL · HARD · null 가능 | 선택 | 난이도 (기본 NORMAL) | `HARD` |
+
 ### QuizQuestionResponse
 
 퀴즈 문항 (정답·해설 없음)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `choices` | string[] | 필수 | 선택지 4개 | `["작성자인지 확인한다","slug를 바꾼다","토큰을 새로 발급한다","글을 지우고 다시 만든다"]` |
+| `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | `["작성자인지 확인한다","slug를 바꾼다","토큰을 새로 발급한다","글을 지우고 다시 만든다"]` |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `id` | integer(int64) | 필수 | 문항 ID | `21` |
 | `no` | integer(int32) | 필수 | 문항 번호 (1부터) | `1` |
 | `question` | string | 필수 | 질문 (줄바꿈 포함 가능) | `ArticleApi의 updateArticle()이 수정 전에 하는 일은 무엇인가요?` |
+| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
 ### QuizRegenerationResponse
 
@@ -6197,6 +6310,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
+| `mode` | string: APPEND · CREATE | 필수 | APPEND: READY 퀴즈에 문항 덧붙이기, CREATE: 실패한 퀴즈 새로 만들기 (WP-7 AC20) | `APPEND` |
 | `quizRegenerationsLeft` | integer(int32) | 필수 | 이번 요청을 뺀 남은 재생성 횟수 (범위 0~) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED | 필수 | 퀴즈 상태 (접수 직후 항상 GENERATING) | `GENERATING` |
 
@@ -6207,7 +6321,9 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `7` |
+| `hiddenQuestions` | [HiddenQuestionResponse](#hiddenquestionresponse)[] | 필수 | 주인이 숨긴 문항 (주인에게만, 아니면 빈 배열, WP-7 AC19) | - |
 | `lastAttempt` | (복합 스키마) | 선택 | 내 가장 최근 풀이. 풀이가 없으면 null | - |
+| `owner` | boolean | 필수 | 요청자가 분석 주인인지 (문항 숨김·다시 보이기를 할 수 있다, WP-7 AC19) | `true` |
 | `questions` | [QuizQuestionResponse](#quizquestionresponse)[] | 필수 | 문항 5~10개 (no 순서) | - |
 | `quizId` | integer(int64) | 필수 | 퀴즈 ID | `3` |
 
@@ -6218,7 +6334,8 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answerIndex` | integer(int32) | 필수 | 정답 위치 | `1` |
-| `choices` | string[] | 필수 | 선택지 4개 | - |
+| `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | - |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
 | `concept` | (복합 스키마) | 선택 | 관련 개념 카드. 없거나 공개되지 않은 카드면 null | - |
 | `correct` | boolean | 필수 | 맞혔는지 | `false` |
 | `explanation` | string | 필수 | 해설 | `jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.` |
@@ -6227,6 +6344,7 @@ NCS 능력단위 요약
 | `questionId` | integer(int64) | 필수 | 문항 ID | `22` |
 | `review` | (복합 스키마) | 선택 | 이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null | - |
 | `selectedIndex` | integer(int32) | 필수 | 내가 고른 위치 | `3` |
+| `type` | string: MCQ · OX · CODE_BLANK | 필수 | 문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것 | `MCQ` |
 
 ### ReadingStep
 
@@ -7025,9 +7143,11 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `bio` | string · null 가능 | 선택 | 소개 (300자 이하). 빈 문자열이면 지운다 (길이 0~300자) | `AI로 만든 Spring 프로젝트를 공부하고 있어요.` |
+| `dailyGoal` | integer(int32) · null 가능 | 선택 | 하루 목표량 (WP-7 G8). 확인 행동 1~20개 (범위 1~20) | `5` |
 | `desiredJob` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST ·  · null 가능 | 선택 | 희망 직무 (WP-8). 빈 문자열이면 지운다 | `DB` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR · null 가능 | 선택 | 학습 수준 | `JUNIOR` |
 | `nickname` | string · null 가능 | 선택 | 닉네임. 2~20자의 한글·영문·숫자·_ | `주니어개발자` |
+| `targetDate` | string · null 가능 | 선택 | 면접일·목표일 (WP-7 P7). yyyy-MM-dd, 오늘 이후. 빈 문자열이면 지운다 | `2026-12-15` |
 
 ### UpdateProjectRequest
 

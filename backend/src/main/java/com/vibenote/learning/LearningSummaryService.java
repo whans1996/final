@@ -1,12 +1,18 @@
 package com.vibenote.learning;
 
 import com.vibenote.common.config.ClockConfig;
+import com.vibenote.learning.calendar.LearningCalendar;
 import com.vibenote.learning.domain.LearningCounts;
 import com.vibenote.learning.dto.ContinueQuizResponse;
 import com.vibenote.learning.dto.LearningSummaryResponse;
 import com.vibenote.learning.dto.NcsProgressResponse;
 import com.vibenote.learning.dto.OnboardingResponse;
 import com.vibenote.quiz.WrongNoteService;
+import com.vibenote.reviewplan.ReviewPlanService;
+import com.vibenote.user.UserService;
+import com.vibenote.user.domain.User;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -23,10 +29,24 @@ public class LearningSummaryService {
 
     private final LearningMapper mapper;
     private final WrongNoteService wrongNoteService;
+    private final ReviewPlanService reviewPlanService;
+    private final LearningCalendarService learningCalendarService;
+    private final UserService userService;
+    private final Clock clock;
 
-    public LearningSummaryService(LearningMapper mapper, WrongNoteService wrongNoteService) {
+    public LearningSummaryService(
+            LearningMapper mapper,
+            WrongNoteService wrongNoteService,
+            ReviewPlanService reviewPlanService,
+            LearningCalendarService learningCalendarService,
+            UserService userService,
+            Clock clock) {
         this.mapper = mapper;
         this.wrongNoteService = wrongNoteService;
+        this.reviewPlanService = reviewPlanService;
+        this.learningCalendarService = learningCalendarService;
+        this.userService = userService;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -47,6 +67,13 @@ public class LearningSummaryService {
                                                         .atZone(ClockConfig.ZONE)
                                                         .toOffsetDateTime()))
                         .toList();
+        User user = userService.getActiveMember(userId);
+        LearningCalendar.Result calendar = learningCalendarService.compute(userId);
+        // 면접일이 지나면 숨긴다 (WP-7 AC25). 오늘이면 D-day로 보인다
+        LocalDate target = user.getTargetDate();
+        if (target != null && target.isBefore(LocalDate.now(clock))) {
+            target = null;
+        }
         return new LearningSummaryResponse(
                 counts.learned(),
                 counts.read(),
@@ -57,7 +84,14 @@ public class LearningSummaryService {
                 new OnboardingResponse(
                         mapper.hasAnalysis(userId),
                         mapper.hasQuizAttempt(userId),
-                        mapper.hasReviewPlan(userId)));
+                        mapper.hasReviewPlan(userId)),
+                reviewPlanService.countDue(userId),
+                user.getDailyGoal(),
+                calendar.todayCount(),
+                calendar.streak(),
+                calendar.milestone(),
+                target,
+                target == null ? null : reviewPlanService.countTodoBefore(userId, target));
     }
 
     /** 내가 만난 능력단위마다 학습 진척 (K-2b AC1·AC2). 진척 낮은 순, 같으면 오답 노트 문항 많은 순, 같으면 코드 순이다. */
