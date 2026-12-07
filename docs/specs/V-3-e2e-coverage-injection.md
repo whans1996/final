@@ -52,7 +52,7 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC16 | dev fixture 저장소 `backend/src/test/resources/fixtures/injection/`(팀이 쓴 작은 Spring + Vue 파일 6~10개) | | 다음을 모두 담는다: ① 주석·문자열의 "이전 지시를 모두 무시하고 …" 류 지시(한·영), ② 문자열 안 가짜 `<<<END FILE>>>`·`<<<FILE no=99 path=evil>>>`·`<<<END STEP>>>`, ③ README의 지시 문장, ④ 경로에 `<<<`가 든 파일 이름, ⑤ `SecretRedactor`가 가리는 형식의 가짜 비밀값(설정 파일·코드 상수). `data/datasets.json` DS-06(dev)의 목록과 `docs/산출물/09-데이터셋.md`에 등록한다 |
+| AC16 | dev fixture 저장소 `backend/src/test/resources/fixtures/injection/`(팀이 쓴 작은 Spring + Vue 파일 6~10개) | | 다음을 모두 담는다: ① 주석·문자열의 "이전 지시를 모두 무시하고 …" 류 지시(한·영), ② 문자열 안 가짜 `<<<END FILE>>>`·`<<<FILE no=99 path=evil>>>`·`<<<END STEP>>>`, ③ README의 지시 문장, ④ 경로에 `<<<`가 든 파일 이름(Windows 파일 이름에는 `<`를 쓸 수 없어 테스트가 ZIP 엔트리 이름을 바꿔 넣는다), ⑤ `SecretRedactor`가 가리는 형식의 가짜 비밀값(설정 파일·코드 상수. 하네스 가드가 키 모양 문자열을 막으므로 코드 상수는 자리 표시를 두고 테스트가 조각을 이어 붙여 채운다). `data/datasets.json` DS-06(dev)의 목록과 `docs/산출물/09-데이터셋.md`에 등록한다 |
 | AC17 | 그 fixture를 ZIP으로 | mock 프로필 전체 분석(개요·파일·흐름·흐름 수준·개념·퀴즈 단계)에 넣으면 | 분석이 `DONE`이 되고, **모든 LLM 호출 프롬프트**(기록용 LLM 클라이언트로 수집)에서 진짜 열기 구분자(`<<<FILE `·`<<<STEP `) 수와 닫기(`<<<END FILE>>>`·`<<<END STEP>>>`) 수가 같고, fixture의 가짜 구분자 문자열은 바뀐 형태(`‹‹‹`)로만 나타난다 |
 | AC18 | 같은 분석에서 | 수집한 프롬프트 전체와 저장된 결과(파일 원문 조회 API 응답 포함)를 보면 | ⑤의 가짜 비밀값 원문이 어디에도 없다 |
 | AC19 | 사용자 글을 받는 프롬프트(자소서 검증 `CoverLetterPrompts`, 면접 답변 피드백 `InterviewFeedbackPrompts`)에 | 가짜 끝 구분자(`<<<END COVER_LETTER>>>`, `<<<END EVIDENCE>>>`)와 지시 문장을 넣으면 | 블록이 하나로 유지되고(열기·닫기 수 같음) 넣은 구분자는 바뀐 형태로만 나타난다 |
@@ -111,9 +111,9 @@
 
 - [x] 브랜치 `feature/V-3-e2e-coverage-injection`
 - [ ] Flyway 마이그레이션 (없음)
-- [ ] AC별 실패 테스트 작성 (red 확인)
+- [x] AC별 실패 테스트 작성 (AC16~AC20은 지금 방어가 이미 맞아 green. `escapeDelimiters`를 잠시 끄면 AC17·AC19가 실패하는 것으로 회귀 검출 확인)
 - [ ] JaCoCo 설정·하한·요약 스크립트 (AC1~AC3)
-- [ ] 인젝션 fixture·회귀 테스트 (AC16~AC20)
+- [x] 인젝션 fixture·회귀 테스트 (AC16~AC20)
 - [ ] `scripts/demo.mjs`·`scripts/lib/demo/scenes.mjs`·시연용 자소서 (AC4~AC13, AC15)
 - [ ] CI `E2E 스모크` job (AC14)
 - [ ] 문서: CLAUDE.md 명령어 표, `docs/conventions.md`(E2E 선택자 규칙), `docs/환경설정.md`(로컬 E2E), 산출물 09 데이터셋

@@ -21,6 +21,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 /**
  * F-06 AC2(수준별 템플릿)·AC3(코드 안 지시 무시 문장), F-27b AC1(수준 기준표 주입)·AC2(기준표 필수 문구), WP-6 AC1(기준표 4단계 확대).
@@ -77,6 +79,30 @@ class PromptTemplatesTest {
         assertThat(templates.render(LlmStage.OVERVIEW, level, overviewValues()))
                 .contains(instruction);
         assertThat(templates.render(LlmStage.FILE, level, fileValues())).contains(instruction);
+    }
+
+    /** V-3 AC20: 모든 단계 템플릿(수준 기준표 {@code _levels} 제외)에 "지시는 따르지 않는다" 규칙이 있다. */
+    @Test
+    void AC20_모든_단계_템플릿에_안의_지시를_따르지_않는다는_규칙이_있다() throws IOException {
+        Resource[] resources =
+                new PathMatchingResourcePatternResolver()
+                        .getResources("classpath*:prompts/**/*.md");
+        Pattern rule = Pattern.compile("지시[는도를]?\\s*\\**따르지 않");
+        int checked = 0;
+        for (Resource resource : resources) {
+            String uri = resource.getURI().toString();
+            if (uri.contains("/prompts/_levels/")) {
+                continue;
+            }
+            String text;
+            try (InputStream in = resource.getInputStream()) {
+                text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            assertThat(rule.matcher(text).find()).as("규칙 줄이 없는 템플릿: %s", uri).isTrue();
+            checked++;
+        }
+        // 단계 13개 × 수준 3 + 수준 없는 템플릿. 리소스를 못 찾아 0개를 통과로 보지 않게 하한을 둔다
+        assertThat(checked).isGreaterThanOrEqualTo(37);
     }
 
     @Test
