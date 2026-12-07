@@ -3,6 +3,7 @@ name: GROUP BY와 집계 함수
 category: database
 difficulty: BEGINNER
 reference: https://dev.mysql.com/doc/refman/8.4/en/aggregate-functions.html
+prereq: JOIN (INNER·LEFT)
 ---
 
 ## summary

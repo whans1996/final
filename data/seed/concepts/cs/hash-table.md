@@ -3,6 +3,7 @@ name: 해시 테이블과 equals·hashCode
 category: cs
 difficulty: JUNIOR
 reference: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashMap.html
+prereq: 컬렉션 프레임워크 (List·Set·Map)
 ---
 
 ## summary

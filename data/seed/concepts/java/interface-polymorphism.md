@@ -3,6 +3,7 @@ name: 인터페이스와 다형성
 category: java
 difficulty: BEGINNER
 reference: https://docs.oracle.com/javase/tutorial/java/IandI/createinterface.html
+prereq: 접근 제어자 (public·protected·private)
 ---
 
 ## summary

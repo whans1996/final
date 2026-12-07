@@ -16,6 +16,8 @@ import BaseKbd from '@/components/common/BaseKbd.vue'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
+import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
+import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -244,6 +246,7 @@ load()
         </p>
         <h2 class="mt-1 text-xl font-bold break-words text-text">{{ current.concept.name }}</h2>
         <p class="mt-2 break-words text-text">{{ current.concept.summary }}</p>
+        <PrerequisiteLine class="mt-2" :prerequisites="current.prerequisites ?? []" />
 
         <div v-if="revealed" class="mt-4 border-t border-border pt-4" data-answer>
           <MarkdownBody v-if="current.concept.body" :source="current.concept.body" />
@@ -252,6 +255,18 @@ load()
             class="mt-3"
             :code="current.concept.exampleCode"
           />
+          <section
+            v-if="current.myQuestions?.length"
+            class="mt-4 flex flex-col gap-4"
+            data-section="my-questions"
+          >
+            <h3 class="m-0 text-base">내 문항 풀어 보기</h3>
+            <MyQuestionTry
+              v-for="question in current.myQuestions"
+              :key="`${current.plan.id}-${question.id}`"
+              :question="question"
+            />
+          </section>
           <RouterLink
             :to="`/concepts/${current.concept.id}`"
             class="mt-3 inline-block text-sm text-primary underline"

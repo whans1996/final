@@ -3,6 +3,7 @@ name: Fetch API
 category: web
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/ko/docs/Web/API/Fetch_API/Using_Fetch
+prereq: async/await와 Promise, JSON.parse와 JSON.stringify
 ---
 
 ## summary

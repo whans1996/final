@@ -3,6 +3,7 @@ name: JavaScript 클래스 문법
 category: javascript
 difficulty: JUNIOR
 reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_classes
+prereq: this와 화살표 함수
 ---
 
 ## summary

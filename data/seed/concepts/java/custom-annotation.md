@@ -3,6 +3,7 @@ name: 애너테이션 만들기 (@Retention·@Target)
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html
+prereq: enum 활용
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: sealed 클래스와 인터페이스
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/en/java/javase/17/language/sealed-classes-and-interfaces.html
+prereq: 인터페이스와 다형성
 ---
 
 ## summary

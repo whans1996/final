@@ -5,9 +5,13 @@ import com.vibenote.challenge.ChallengeProgressService;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.concept.ConceptPrerequisiteService;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.domain.Concept;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.concept.dto.MyQuestionItem;
+import com.vibenote.concept.dto.PrerequisiteItem;
+import com.vibenote.concept.myquestion.MyQuestionService;
 import com.vibenote.concept.ncs.NcsUnitService;
 import com.vibenote.learning.LearningDayService;
 import com.vibenote.learning.LearningQueryService;
@@ -78,6 +82,8 @@ public class ReviewPlanService {
     private final NcsUnitService ncsUnitService;
     private final UserService userService;
     private final LearningDayService learningDayService;
+    private final ConceptPrerequisiteService conceptPrerequisiteService;
+    private final MyQuestionService myQuestionService;
     private final Clock clock;
 
     public ReviewPlanService(
@@ -88,6 +94,8 @@ public class ReviewPlanService {
             NcsUnitService ncsUnitService,
             UserService userService,
             LearningDayService learningDayService,
+            ConceptPrerequisiteService conceptPrerequisiteService,
+            MyQuestionService myQuestionService,
             Clock clock) {
         this.ncsUnitService = ncsUnitService;
         this.userService = userService;
@@ -96,6 +104,8 @@ public class ReviewPlanService {
         this.conceptQueryService = conceptQueryService;
         this.challengeProgressService = challengeProgressService;
         this.learningQueryService = learningQueryService;
+        this.conceptPrerequisiteService = conceptPrerequisiteService;
+        this.myQuestionService = myQuestionService;
         this.clock = clock;
     }
 
@@ -808,6 +818,10 @@ public class ReviewPlanService {
                         : learningQueryService.quizRequired(userId, List.copyOf(cards.keySet()));
         Map<Long, MyLearningResponse> learning =
                 learningQueryService.myLearning(userId, cards.keySet());
+        Map<Long, List<PrerequisiteItem>> prerequisites =
+                conceptPrerequisiteService.find(userId, cards.keySet());
+        Map<Long, List<MyQuestionItem>> myQuestions =
+                myQuestionService.findByConcepts(userId, cards.keySet());
         List<TodayReviewItem> items =
                 due.stream()
                         .filter(plan -> cards.containsKey(plan.getConceptId()))
@@ -824,8 +838,8 @@ public class ReviewPlanService {
                                             ReviewCardResponse.of(card, user.getLevel()),
                                             ReviewSchedule.preview(
                                                     today, plan.getStep(), user.getTargetDate()),
-                                            List.of(),
-                                            List.of());
+                                            prerequisites.getOrDefault(card.getId(), List.of()),
+                                            myQuestions.getOrDefault(card.getId(), List.of()));
                                 })
                         .toList();
         return new TodayReviewResponse(today, items.size(), items);

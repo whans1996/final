@@ -3,6 +3,7 @@ name: 컬렉션과 불변 컬렉션 (List·Set·Map)
 category: java
 difficulty: BEGINNER
 reference: https://docs.oracle.com/en/java/javase/17/core/creating-immutable-lists-sets-and-maps.html
+prereq: 컬렉션 프레임워크 (List·Set·Map)
 ---
 
 ## summary

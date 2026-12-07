@@ -3,6 +3,7 @@ name: switch 식과 instanceof 패턴 매칭
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/en/java/javase/17/language/switch-expressions-and-statements.html
+prereq: enum 활용
 ---
 
 ## summary

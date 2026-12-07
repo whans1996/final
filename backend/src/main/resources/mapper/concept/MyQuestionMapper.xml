@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-7 AC13 내 문항 (user_questions). 모든 문장이 user_id로 거른다. -->
+<mapper namespace="com.vibenote.concept.myquestion.MyQuestionMapper">
+
+    <resultMap id="item" type="com.vibenote.concept.dto.MyQuestionItem">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="type" javaType="java.lang.String"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="choices" javaType="java.util.List"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="answer_index" javaType="_int"/>
+            <arg column="explanation" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="row" type="com.vibenote.concept.myquestion.MyQuestionMapper$Row">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="id" javaType="_long"/>
+            <arg column="type" javaType="java.lang.String"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="choices" javaType="java.util.List"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="answer_index" javaType="_int"/>
+            <arg column="explanation" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">id, type, question, choices, answer_index, explanation</sql>
+
+    <insert id="insert">
+        INSERT INTO user_questions (user_id, concept_id, type, question, choices, answer_index, explanation)
+        VALUES (#{userId}, #{conceptId}, #{q.type}, #{q.question},
+                #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                #{q.answerIndex}, #{q.explanation})
+    </insert>
+
+    <select id="lastInsertId" resultType="long">SELECT LAST_INSERT_ID()</select>
+
+    <select id="findOwned" resultMap="item">
+        SELECT <include refid="columns"/>
+        FROM user_questions
+        WHERE id = #{id} AND user_id = #{userId} AND concept_id = #{conceptId}
+    </select>
+
+    <!-- 그 회원·카드의 행을 잠근다. 행이 없어도 (user_id, concept_id) 인덱스 구간을 잠가 동시 추가가 기다린다 -->
+    <select id="countByConceptLocking" resultType="int">
+        SELECT COUNT(*) FROM (
+            SELECT id FROM user_questions
+            WHERE user_id = #{userId} AND concept_id = #{conceptId}
+            FOR UPDATE
+        ) locked
+    </select>
+
+    <select id="findByConcept" resultMap="item">
+        SELECT <include refid="columns"/>
+        FROM user_questions
+        WHERE user_id = #{userId} AND concept_id = #{conceptId}
+        ORDER BY id
+    </select>
+
+    <select id="findByConcepts" resultMap="row">
+        SELECT concept_id, <include refid="columns"/>
+        FROM user_questions
+        WHERE user_id = #{userId} AND concept_id IN
+        <foreach collection="conceptIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+        ORDER BY concept_id, id
+    </select>
+
+    <update id="update">
+        UPDATE user_questions
+        SET type = #{q.type}, question = #{q.question},
+            choices = #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+            answer_index = #{q.answerIndex}, explanation = #{q.explanation}
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM user_questions WHERE id = #{id} AND user_id = #{userId} AND concept_id = #{conceptId}
+    </delete>
+</mapper>

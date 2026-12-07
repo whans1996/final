@@ -3,6 +3,7 @@ name: 텍스트 블록과 var
 category: java
 difficulty: BEGINNER
 reference: https://docs.oracle.com/en/java/javase/17/text-blocks/index.html
+prereq: String과 StringBuilder
 ---
 
 ## summary

@@ -247,3 +247,49 @@ describe('TodayReviewView ?plan= (WP-7b AC31 복습 계획의 "평가하기")', 
     expect(wrapper.text()).toContain('카드1')
   })
 })
+
+describe('TodayReviewView 선수 개념 (WP-7b AC12)', () => {
+  it('WP-7b AC12 카드에 학습하지 않은 선수 개념이 있으면 요약 아래 "먼저 보면 좋은 카드"가 보인다', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [item(1, { prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: false }] })],
+    })
+    await open()
+
+    expect(wrapper.find('[data-role="prerequisites"]').text()).toContain('HTTP 헤더')
+  })
+})
+
+describe('TodayReviewView 내 문항 (WP-7b AC13)', () => {
+  it('WP-7b AC13 펼치면 그 카드의 내 문항을 풀어 볼 수 있고 맞힘·틀림만 보인다 (저장 없음)', async () => {
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [
+        item(1, {
+          myQuestions: [
+            {
+              id: 4,
+              type: 'OX',
+              question: 'JWT는 서버에 세션을 저장한다.',
+              choices: ['맞다', '아니다'],
+              answerIndex: 1,
+              explanation: '서명으로 검증한다.',
+            },
+          ],
+        }),
+      ],
+    })
+    await open()
+    expect(wrapper.find('[data-section="my-questions"]').exists()).toBe(false)
+
+    await wrapper.find('[data-action="reveal"]').trigger('click')
+    const choices = wrapper.findAll('[data-action="try-choice"]')
+    expect(choices.map((c) => c.text())).toEqual(['맞다', '아니다'])
+    await choices[0].trigger('click')
+
+    expect(wrapper.find('[data-message="try-result"]').text()).toContain('틀렸어요 · 정답: 아니다')
+    expect(wrapper.findAll('[data-action="try-choice"]')[1].attributes('disabled')).toBeDefined()
+  })
+})

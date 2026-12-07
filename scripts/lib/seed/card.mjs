@@ -4,8 +4,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 export const FRONT_KEYS = ['name', 'category', 'difficulty', 'reference'];
-/** 선택 키 (K-2a AC2): ncs = 쉼표로 나눈 NCS 능력단위 코드. 없으면 카테고리 기본 연결 */
-export const OPTIONAL_FRONT_KEYS = ['ncs'];
+/**
+ * 선택 키 (K-2a AC2): ncs = 쉼표로 나눈 NCS 능력단위 코드. 없으면 카테고리 기본 연결.
+ * prereq (WP-7 AC12) = 쉼표로 나눈 선수 개념 카드 이름 (prereq.mjs)
+ */
+export const OPTIONAL_FRONT_KEYS = ['ncs', 'prereq'];
 export const SECTIONS = ['summary', 'body', 'example'];
 /** 선택 절 (K-1 AC13): 수준별 한 줄 요약·본문. 없으면 DB 값이 NULL이다. 절 이름 → DB 컬럼 */
 export const LEVEL_SECTIONS = {

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // 시드 카드 원본(data/seed/concepts/**.md)으로 R__seed_concepts.sql을 만든다 (K-3a AC1·AC3).
 // NCS 스냅샷(data/ncs/ncs-units.json)과 카드 frontmatter `ncs:`로 R__seed_ncs_units.sql도 만든다 (K-2a AC1·AC2).
+// 카드 frontmatter `prereq:`(선수 개념 카드 이름)로 R__seed_prereqs.sql도 만든다 (WP-7 AC12).
 //
 // 사용법: node scripts/seed-build.mjs [--check] [--src <카드 폴더>] [--out <SQL 파일>] [--ncs-out <SQL 파일>] [--ncs-snapshot <JSON 파일>]
 //   (기본)   카드 파일을 읽어 SQL을 다시 쓴다
@@ -11,6 +12,7 @@ import { dirname, relative, resolve } from 'node:path';
 import { ROOT } from './lib/common.mjs';
 import { buildSql, readCards } from './lib/seed/card.mjs';
 import { NCS_DEFAULTS, NCS_OUT, NCS_SNAPSHOT, buildNcsSql, ncsProblems } from './lib/seed/ncs.mjs';
+import { PREREQ_OUT, buildPrereqSql, prereqProblems } from './lib/seed/prereq.mjs';
 
 const DEFAULT_SRC = 'data/seed/concepts';
 const DEFAULT_OUT = 'backend/src/main/resources/db/migration/R__seed_concepts.sql';
@@ -55,10 +57,17 @@ if (problems.length) {
   console.error('NCS 연결 문제로 생성하지 않음');
   process.exit(1);
 }
+const prereqs = prereqProblems(cards);
+if (prereqs.length) {
+  for (const p of prereqs) console.error(`❌ ${p.file} · prereq: ${p.message}`);
+  console.error('선수 개념 문제로 생성하지 않음');
+  process.exit(1);
+}
 
 const outputs = [
   { path: out, sql: buildSql(cards), what: `카드 ${cards.length}장` },
   { path: ncsOut, sql: buildNcsSql(snapshot, cards, defaults), what: `NCS 능력단위 ${snapshot.units.length}건·카드 연결` },
+  { path: resolve(ROOT, PREREQ_OUT), sql: buildPrereqSql(cards), what: '선수 개념 연결' },
 ];
 if (check) {
   let ok = true;

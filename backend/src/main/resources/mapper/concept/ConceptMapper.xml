@@ -284,4 +284,21 @@
         SELECT COUNT(*) FROM analysis_concepts WHERE concept_id = #{conceptId}
     </select>
 
+    <!-- WP-7 AC12 선수 개념 (공개 카드만, 카드마다 이름순) -->
+    <resultMap id="prerequisiteRow" type="com.vibenote.concept.ConceptMapper$PrerequisiteRow">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="prereq_id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findPrerequisites" resultMap="prerequisiteRow">
+        SELECT cp.concept_id, cp.prereq_id, p.name
+        FROM concept_prerequisites cp
+        JOIN concepts p ON p.id = cp.prereq_id AND p.status = 'PUBLISHED'
+        WHERE cp.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY cp.concept_id, p.name, p.id
+    </select>
 </mapper>

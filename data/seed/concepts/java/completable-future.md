@@ -3,6 +3,7 @@ name: CompletableFuture (비동기 조합)
 category: java
 difficulty: SENIOR
 reference: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/concurrent/CompletableFuture.html
+prereq: 람다와 함수형 인터페이스, 프로세스와 스레드
 ---
 
 ## summary

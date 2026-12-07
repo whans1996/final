@@ -3,6 +3,7 @@ name: Map과 Set
 category: javascript
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Keyed_collections
+prereq: 동등 비교 (==·===)와 truthy·falsy
 ---
 
 ## summary

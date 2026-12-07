@@ -116,7 +116,11 @@ public record ConceptDetailResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         nullable = true,
                         description = "내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null")
-                MyLearningResponse myLearning) {
+                MyLearningResponse myLearning,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false")
+                List<PrerequisiteItem> prerequisites) {
 
     public static ConceptDetailResponse of(
             Concept concept,
@@ -126,7 +130,8 @@ public record ConceptDetailResponse(
             Level viewerLevel,
             List<ConceptNcsUnitResponse> ncsUnits,
             LearningStatus learningStatus,
-            MyLearningResponse myLearning) {
+            MyLearningResponse myLearning,
+            List<PrerequisiteItem> prerequisites) {
         return new ConceptDetailResponse(
                 concept.getId(),
                 concept.getName(),
@@ -145,6 +150,7 @@ public record ConceptDetailResponse(
                 ConceptLevelResponse.listOf(concept),
                 ncsUnits,
                 learningStatus,
-                myLearning);
+                myLearning,
+                prerequisites);
     }
 }

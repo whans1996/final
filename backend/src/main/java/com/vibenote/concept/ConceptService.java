@@ -33,6 +33,7 @@ public class ConceptService {
     private final NcsUnitService ncsUnitService;
     private final LearningDayService learningDayService;
     private final LearningQueryService learningQueryService;
+    private final ConceptPrerequisiteService conceptPrerequisiteService;
 
     public ConceptService(
             ConceptMapper conceptMapper,
@@ -41,7 +42,8 @@ public class ConceptService {
             UserService userService,
             NcsUnitService ncsUnitService,
             LearningDayService learningDayService,
-            LearningQueryService learningQueryService) {
+            LearningQueryService learningQueryService,
+            ConceptPrerequisiteService conceptPrerequisiteService) {
         this.conceptMapper = conceptMapper;
         this.conceptQueryService = conceptQueryService;
         this.conceptWishService = conceptWishService;
@@ -49,6 +51,7 @@ public class ConceptService {
         this.ncsUnitService = ncsUnitService;
         this.learningDayService = learningDayService;
         this.learningQueryService = learningQueryService;
+        this.conceptPrerequisiteService = conceptPrerequisiteService;
     }
 
     /**
@@ -121,7 +124,8 @@ public class ConceptService {
                 userId == null ? null : conceptMapper.findLearningStatus(id, userId),
                 userId == null
                         ? null
-                        : learningQueryService.myLearning(userId, List.of(id)).get(id));
+                        : learningQueryService.myLearning(userId, List.of(id)).get(id),
+                conceptPrerequisiteService.find(userId, id));
     }
 
     /** 함께 등장한 카드를 먼저 담고, 모자란 자리를 같은 카테고리 인기순으로 채운다 (AC6·AC7). */

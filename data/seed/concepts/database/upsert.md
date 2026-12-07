@@ -3,6 +3,7 @@ name: 중복 키 처리 (UNIQUE·ON DUPLICATE KEY UPDATE)
 category: database
 difficulty: JUNIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/insert-on-duplicate.html
+prereq: 기본 키와 외래 키
 ---
 
 ## summary

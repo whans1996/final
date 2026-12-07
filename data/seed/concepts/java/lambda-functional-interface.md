@@ -3,6 +3,7 @@ name: 람다와 함수형 인터페이스
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html
+prereq: 인터페이스와 다형성
 ---
 
 ## summary
