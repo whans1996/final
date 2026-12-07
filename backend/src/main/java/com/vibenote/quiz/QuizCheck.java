@@ -40,6 +40,10 @@ public final class QuizCheck {
             }
             out.append("<<<QUESTION no=").append(i + 1).append(">>>\n");
             StringBuilder body = new StringBuilder("질문: ").append(q.question()).append('\n');
+            // WP-7 AC18: 코드 빈칸은 코드 없이는 정답 유일을 판정할 수 없다 (Codex P2)
+            if (q.code() != null) {
+                body.append("코드:\n").append(q.code()).append('\n');
+            }
             for (int c = 0; c < q.choices().size(); c++) {
                 body.append(c + 1).append(") ").append(q.choices().get(c)).append('\n');
             }

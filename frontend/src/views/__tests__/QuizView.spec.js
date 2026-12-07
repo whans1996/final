@@ -10,6 +10,7 @@ import * as reviewPlansApi from '@/api/reviewPlans'
 import * as learningApi from '@/api/learning'
 import { myChallenge, page } from '@/components/challenge/__tests__/fixtures'
 import { apiError, deferred, mountAt } from './viewTestUtils'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/api/quizzes')
 vi.mock('@/api/challenges')
@@ -751,7 +752,7 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     const first = await mountQuiz()
     await choose(first.wrapper, 21, 2)
     await first.wrapper.find('[data-question="21"] [data-confident]').setValue(true)
-    expect(JSON.parse(sessionStorage.getItem('vibenote.quiz.3'))).toEqual({
+    expect(JSON.parse(sessionStorage.getItem('vibenote.quiz.0.3'))).toEqual({
       answers: { 21: 2 },
       confident: { 21: true },
     })
@@ -766,7 +767,7 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     await choose(wrapper, 22, 3)
     await submitButton(wrapper).trigger('click')
     await flushPromises()
-    expect(sessionStorage.getItem('vibenote.quiz.3')).toBeNull()
+    expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
   })
 
   it('AC17 하나라도 답했고 제출 전에 다른 화면으로 가면 "푼 답이 사라져요"로 묻고, 머물기면 남는다', async () => {
@@ -800,5 +801,39 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     expect(quizzesApi.fetchAnalysisQuiz).toHaveBeenCalledTimes(2)
     expect(wrapper.text()).toContain('문항이 바뀌었어요')
     expect(wrapper.find('input[name="q-21"][value="0"]').element.checked).toBe(true)
+  })
+
+  it('AC16 ?only=로 푼 문항을 또 틀려 같은 주소의 "틀린 문항만 다시 풀기"를 눌러도 새 풀이가 된다 (Codex P1)', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      attempt({ score: 0, total: 1, results: [attempt().results[1]] }),
+    )
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?only=22')
+    await flushPromises()
+    await choose(wrapper, 22, 3)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    const link = wrapper.find('[data-next="wrong"]')
+    expect(link.attributes('href')).toBe('/analyses/42/quiz?only=22')
+
+    await link.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-message="score"]').exists()).toBe(false)
+    expect(wrapper.find('[data-message="progress"]').text()).toContain('0/1 답함')
+  })
+
+  it('AC17 보존본은 로그인 사용자별로 나뉜다 (Codex P2)', async () => {
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz', {
+      beforeNavigate: () =>
+        useAuthStore().setSession({
+          accessToken: 'a',
+          user: { id: 7, nickname: 'n', level: 'JUNIOR', role: 'USER' },
+        }),
+    })
+    await flushPromises()
+    await choose(wrapper, 21, 2)
+
+    expect(sessionStorage.getItem('vibenote.quiz.7.3')).not.toBeNull()
+    expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
   })
 })

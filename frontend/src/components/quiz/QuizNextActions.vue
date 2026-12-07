@@ -16,6 +16,8 @@ const props = defineProps({
   refreshKey: { type: [Number, String], default: null },
 })
 
+const emit = defineEmits(['retry-wrong'])
+
 const todayTotal = ref(0)
 const nextQuiz = ref(null)
 const latest = useLatestRequest()
@@ -45,7 +47,7 @@ const hasAny = computed(() => props.wrongCount > 0 || todayTotal.value > 0 || ne
     <p class="text-sm font-semibold text-text">다음에 할 일</p>
     <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
       <li v-if="wrongCount > 0">
-        <RouterLink v-if="retryTo" :to="retryTo" data-next="wrong"
+        <RouterLink v-if="retryTo" :to="retryTo" data-next="wrong" @click="emit('retry-wrong')"
           >틀린 {{ wrongCount }}문항만 다시 풀기</RouterLink
         >
         <RouterLink v-else to="/wrong-notes" data-next="wrong"

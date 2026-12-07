@@ -323,9 +323,12 @@
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
     </select>
 
-    <!-- L-1a AC8. 재시작 때 재생성 중이던 퀴즈를 모두 실패로 (삭제된 분석 포함) -->
+    <!-- L-1a AC8. 재시작 때 재생성 중이던 퀴즈를 모두 실패로 (삭제된 분석 포함).
+         WP-7 AC20: 덧붙이던 것(퀴즈 행 있음)은 문항이 그대로라 READY로 돌린다 (FAILED면 startQuizAppend가 영영 409) -->
     <update id="failInterruptedQuizRegenerations">
-        UPDATE analyses SET quiz_status = 'FAILED' WHERE quiz_status = 'GENERATING'
+        UPDATE analyses a
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        WHERE a.quiz_status = 'GENERATING'
     </update>
 
     <!-- P-1a AC2·AC3. 호출자가 lockInProgress로 행을 잠근 뒤 부른다 -->

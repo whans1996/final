@@ -1,11 +1,11 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-07 13:09 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-learning-loop-later
+갱신: 2026-12-07 14:05 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-learning-loop-later
 
 ## 현재 기능
 
-**WP-7b 학습 루프 [나중] AC 23개** (A→B 넘겨받음, `handoff` #412) · 브랜치 `feature/WP-7b-learning-loop-later` · spec `docs/specs/WP-7-learning-loop.md` 2절 [나중] · **`/pr-review` 6단계: PR① (2.4 + 2.3) 설명 `.harness/pr-WP-7b.md` 작성 완료, 사용자 확인 뒤 `gh pr create`**
+**WP-7b 학습 루프 [나중] AC 23개** (A→B 넘겨받음, `handoff` #412) · 브랜치 `feature/WP-7b-learning-loop-later` · spec `docs/specs/WP-7-learning-loop.md` 2절 [나중] · **PR #418 열림 (PR① = 2.4 + 2.3, `Roadmap: WP-7b (일부)`)** · CI 하네스 ✅(레인 테스트 실패는 로컬 탓 확인), BE·FE 진행 중 · Codex 1차 FINDINGS(P1 1·P2 5) → P1 같은 주소 재풀이, P2 코드 빈칸 점검 입력·보존 키 회원별·재시작 복구 READY 고침, 샘플 P2는 #415로 이관 답글 → push 후 재리뷰
 
 ## 진행
 - ✅ 2.4·2.3 구현·산출물 + 리뷰 반영 커밋: 75cc764(잠금 순서·숨김 READ_COMMITTED·지난 면접일·mode·권장 6건), 335b70e(V48 `quiz_attempts.partial`, 지난 풀이·팀 최근 풀이 제외), d415d71(화면 설계서 스크린샷 15장)
@@ -14,9 +14,9 @@
 - push(d415d71까지) pre-push 검증 진행 중이었음
 
 ## 바로 다음 할 일
-1. push 결과 확인 → `node scripts/pr-screens.mjs SC-04 SC-07 SC-08 SC-19 SC-27`(또는 WP-7b 파일명) 출력으로 `.harness/pr-WP-7b.md`의 `SCREENS_PLACEHOLDER` 바꾸기
-2. 사용자 확인 → `gh pr create --base develop --title "feat(WP-7b): 학습 루프 2부 PR① — 목표량·연속·학습 달력, 퀴즈 틀린 문항만·보존·숨김·더 만들기·O/X·코드 빈칸" --body-file .harness/pr-WP-7b.md`
-3. `gh pr checks` 확인 → `node scripts/codex-review.mjs <PR> --request --wait --status` (background) → FINDINGS 처리
+1. `node scripts/codex-review.mjs 418 --request --wait --status` 결과 → FINDINGS면 spec·보안 깨는 것만 고치고 나머지 P2는 follow-up 이슈로 (`/pr-review` 8단계), COMPLETE면 NOW에 `Codex ✅ <sha>`
+2. `gh pr checks 418` BE·FE 초록 확인 → 완료 표시 커밋은 PR 마지막(WP-7b 전체)에서만 (이 PR은 일부라 spec DONE·로드맵 날짜는 건드리지 않음)
+3. 머지는 사람이 GitHub에서. 상대 WP-10·WP-4 PR②가 먼저 머지되면 `git merge origin/develop`(V46·V47 뒤 V48 OK, build.gradle heap 같은 줄)
 4. 다음 PR: 2.1 AC6~AC8 (`ReviewScheduleTest#WP7_AC6_*`, `PATCH /api/review-plans/{id}` planDate, `myLearning.learnedAt`) → 2.5(12/10까지) → 2.2 → 2.7 → 2.6 · #416
 
 ## 막힌 점 / 결정 필요
