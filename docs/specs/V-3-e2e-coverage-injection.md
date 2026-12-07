@@ -103,7 +103,7 @@
 ## 9. 결정 필요
 
 - 없음 (12-07 사용자 결정: E2E 6장면 전부, PR마다·필수 아님, JaCoCo 보고서 + 실측 하한, #115는 인젝션 회귀만)
-- JaCoCo 실측·하한: (구현 때 적는다)
+- JaCoCo 실측·하한 (12-07, 제외 규칙 적용 뒤 BE 전체 테스트): 줄 **96.3%** (17,545/18,227), 분기 84.8% → 하한 `ext.minLineCoverage = 0.94` (94%). 99%로 올리면 `Rule violated … lines covered ratio is 0.96, but expected minimum is 0.99`로 실패하는 것을 확인
 
 ## 10. 구현 체크리스트
 
@@ -112,7 +112,7 @@
 - [x] 브랜치 `feature/V-3-e2e-coverage-injection`
 - [ ] Flyway 마이그레이션 (없음)
 - [x] AC별 실패 테스트 작성 (AC16~AC20은 지금 방어가 이미 맞아 green. `escapeDelimiters`를 잠시 끄면 AC17·AC19가 실패하는 것으로 회귀 검출 확인)
-- [ ] JaCoCo 설정·하한·요약 스크립트 (AC1~AC3)
+- [x] JaCoCo 설정·하한·요약 스크립트 (AC1~AC3)
 - [x] 인젝션 fixture·회귀 테스트 (AC16~AC20)
 - [ ] `scripts/demo.mjs`·`scripts/lib/demo/scenes.mjs`·시연용 자소서 (AC4~AC13, AC15)
 - [ ] CI `E2E 스모크` job (AC14)

@@ -4,6 +4,7 @@ plugins {
     id 'org.springframework.boot' version '4.1.2'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.diffplug.spotless' version '8.11.0'
+    id 'jacoco'
 }
 
 group = 'com.vibenote'
@@ -78,6 +79,55 @@ tasks.named('test') {
     }
     // SeedConceptsTest가 읽는 시드 카드. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
     inputs.dir(rootProject.file('../data/seed')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('seedCards')
+}
+
+// BE 커버리지 (V-3 AC1~AC3, docs/specs/V-3-e2e-coverage-injection.md). test가 끝나면 보고서를 만들고, verify be(전체)·CI가
+// jacocoTestCoverageVerification으로 줄 커버리지 하한을 본다. 요약은 node scripts/coverage-summary.mjs
+jacoco {
+    toolVersion = '0.8.13'
+}
+
+// 집계에서 뺀다: 기동 클래스, 설정(config 패키지·*Config), DTO record(dto 패키지)
+def coverageExcludes = [
+    'com/vibenote/VibeNoteApplication*',
+    'com/vibenote/**/config/**',
+    'com/vibenote/**/*Config.class',
+    'com/vibenote/**/*Config$*.class',
+    'com/vibenote/**/dto/**',
+]
+def coverageClasses = files(sourceSets.main.output.classesDirs.files.collect { dir ->
+    fileTree(dir: dir, excludes: coverageExcludes)
+})
+
+// 줄 커버리지 하한 (AC2): 12-07 실측 96.3%(분기 84.8%)에서 2%p 내려 정수로 내림. 올리거나 내리면 spec 9절에 실측과 함께 적는다
+ext.minLineCoverage = 0.94
+
+tasks.named('test') {
+    finalizedBy 'jacocoTestReport'
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    classDirectories.setFrom(coverageClasses)
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    classDirectories.setFrom(coverageClasses)
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = minLineCoverage
+            }
+        }
+    }
 }
 
 // 시드 카드 예제 검사 (K-3a AC7·AC8: SeedExampleTest·SeedExampleCheckerTest). node scripts/verify.mjs seed, seed-check.mjs --be, CI가 부른다
