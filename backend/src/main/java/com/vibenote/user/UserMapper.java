@@ -32,15 +32,17 @@ public interface UserMapper {
     Optional<User> findByIdForUpdate(long id);
 
     /**
-     * null이 아닌 필드만 바꾼다 (bio ''는 NULL로 지움). 모두 null이면 호출하지 않는다(SET 절이 빈다). 활성 회원만 바꾸며 바뀐 행 수를 돌려준다
-     * (탈퇴 직후의 수정이 마스킹을 덮어쓰지 않게).
+     * null이 아닌 필드만 바꾼다 (bio·desiredJob·targetDate ''는 NULL로 지움. targetDate는 검증한 ISO 날짜 문자열). 모두
+     * null이면 호출하지 않는다(SET 절이 빈다). 활성 회원만 바꾸며 바뀐 행 수를 돌려준다 (탈퇴 직후의 수정이 마스킹을 덮어쓰지 않게).
      */
     int updateProfile(
             @Param("id") long id,
             @Param("nickname") String nickname,
             @Param("bio") String bio,
             @Param("level") Level level,
-            @Param("desiredJob") String desiredJob);
+            @Param("desiredJob") String desiredJob,
+            @Param("dailyGoal") Integer dailyGoal,
+            @Param("targetDate") String targetDate);
 
     /** 탈퇴 처리: status·withdrawn_at을 채우고 개인정보를 마스킹한다 (F-03 AC6). 활성 회원만 바꾸며 바뀐 행 수를 돌려준다. */
     int withdraw(long id);

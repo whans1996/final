@@ -8,6 +8,7 @@ import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ConceptQueryService;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.learning.LearningDayService;
 import com.vibenote.quiz.QuizMapper.AnswerRow;
 import com.vibenote.quiz.domain.Quiz;
 import com.vibenote.quiz.domain.QuizAttempt;
@@ -65,6 +66,7 @@ public class QuizService {
     private final ReviewPlanService reviewPlanService;
     private final TeamAnalysisAccess teamAnalysisAccess;
     private final ChallengeProgressService challengeProgressService;
+    private final LearningDayService learningDayService;
     private final Clock clock;
 
     public QuizService(
@@ -74,6 +76,7 @@ public class QuizService {
             ReviewPlanService reviewPlanService,
             TeamAnalysisAccess teamAnalysisAccess,
             ChallengeProgressService challengeProgressService,
+            LearningDayService learningDayService,
             Clock clock) {
         this.mapper = mapper;
         this.analysisService = analysisService;
@@ -81,6 +84,7 @@ public class QuizService {
         this.reviewPlanService = reviewPlanService;
         this.teamAnalysisAccess = teamAnalysisAccess;
         this.challengeProgressService = challengeProgressService;
+        this.learningDayService = learningDayService;
         this.clock = clock;
     }
 
@@ -145,6 +149,8 @@ public class QuizService {
         mapper.insertAttempt(attempt);
         mapper.insertAnswers(attempt.getId(), answers);
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());
+        learningDayService.recordQuizAnswers(
+                userId, now.toLocalDate(), answers.size()); // WP-7 AC22
 
         Map<Long, ConceptSummaryResponse> published = publishedConcepts(questions);
         Set<Long> drafts = new HashSet<>(mapper.findDraftConceptIds(quiz.getId()));

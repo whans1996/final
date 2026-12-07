@@ -1,6 +1,7 @@
 package com.vibenote.learning.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
 import java.util.List;
 
 /** 대시보드 학습 현황·이어서 학습 (L-1c AC11). */
@@ -35,4 +36,40 @@ public record LearningSummaryResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "처음 시작 단계 진행 (WP-7 AC26)")
-                OnboardingResponse onboarding) {}
+                OnboardingResponse onboarding,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "오늘·밀린 복습 수 (GET /api/review-plans/today의 totalCount, WP-7 AC27)",
+                        example = "4")
+                int todayReviewCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "하루 목표량 (WP-7 G8)",
+                        example = "3")
+                int dailyGoal,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "오늘 확인 수 (퀴즈 답 + 복습 평가, WP-7 AC22)",
+                        example = "2")
+                int todayCount,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "연속 학습 일수 (WP-7 AC23)",
+                        example = "6")
+                int streak,
+        @Schema(
+                        description = "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24)",
+                        example = "7",
+                        nullable = true)
+                Integer milestone,
+        @Schema(
+                        description = "면접일 (WP-7 AC25). 없거나 지났으면 null",
+                        example = "2026-12-15",
+                        nullable = true)
+                LocalDate targetDate,
+        @Schema(
+                        description = "면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null",
+                        example = "5",
+                        nullable = true)
+                Integer plansBeforeTarget) {}

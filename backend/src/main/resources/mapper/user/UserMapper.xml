@@ -48,6 +48,8 @@
             <if test="bio != null">bio = NULLIF(#{bio}, ''),</if>
             <if test="level != null">level = #{level},</if>
             <if test="desiredJob != null">desired_job = NULLIF(#{desiredJob}, ''),</if>
+            <if test="dailyGoal != null">daily_goal = #{dailyGoal},</if>
+            <if test="targetDate != null">target_date = NULLIF(#{targetDate}, ''),</if>
         </set>
         WHERE id = #{id} AND status = 'ACTIVE'
     </update>

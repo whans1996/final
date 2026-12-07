@@ -3970,6 +3970,78 @@
         "required" : [ "layer", "role" ],
         "type" : "object"
       },
+      "LearningCalendarDay" : {
+        "description" : "달력 하루",
+        "properties" : {
+          "count" : {
+            "description" : "확인 수 (퀴즈 답 + 복습 평가)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "date" : {
+            "example" : "2026-12-01",
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "MET 목표 채움, FREEZE 쉬는 날, READ 미달이지만 카드를 읽음, NONE 기록 없음·미달",
+            "enum" : [ "MET", "FREEZE", "READ", "NONE" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "count", "date", "status" ],
+        "type" : "object"
+      },
+      "LearningCalendarResponse" : {
+        "description" : "학습 달력 한 달과 연속 학습",
+        "properties" : {
+          "dailyGoal" : {
+            "description" : "하루 목표량",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "days" : {
+            "description" : "그달의 가입일~오늘 날짜순 (다른 날은 없다)",
+            "items" : {
+              "$ref" : "#/components/schemas/LearningCalendarDay"
+            },
+            "type" : "array"
+          },
+          "freezesLeft" : {
+            "description" : "이번 달 남은 쉬는 날 (달마다 2개)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "milestone" : {
+            "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null",
+            "example" : 7,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "month" : {
+            "description" : "달 (yyyy-MM)",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "streak" : {
+            "description" : "연속 학습 일수. 오늘 미달이면 어제부터 센다. 쉬는 날은 잇기만 하고 세지 않는다",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "todayCount" : {
+            "description" : "오늘 확인 수 (퀴즈 답 + 복습 평가)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "dailyGoal", "days", "freezesLeft", "month", "streak", "todayCount" ],
+        "type" : "object"
+      },
       "LearningSummaryResponse" : {
         "description" : "내 학습 현황과 아직 풀지 않은 퀴즈",
         "properties" : {
@@ -3986,15 +4058,33 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "dailyGoal" : {
+            "description" : "하루 목표량 (WP-7 G8)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "learnedCount" : {
             "description" : "학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값)",
             "example" : 12,
             "format" : "int64",
             "type" : "integer"
           },
+          "milestone" : {
+            "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수 (WP-7 AC24)",
+            "example" : 7,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "onboarding" : {
             "$ref" : "#/components/schemas/OnboardingResponse",
             "description" : "처음 시작 단계 진행 (WP-7 AC26)"
+          },
+          "plansBeforeTarget" : {
+            "description" : "면접일 전날까지 잡힌 복습 수 (WP-7 AC25). targetDate가 null이면 null",
+            "example" : 5,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "quizAccuracy" : {
             "description" : "퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null",
@@ -4008,6 +4098,30 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "streak" : {
+            "description" : "연속 학습 일수 (WP-7 AC23)",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "targetDate" : {
+            "description" : "면접일 (WP-7 AC25). 없거나 지났으면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "todayCount" : {
+            "description" : "오늘 확인 수 (퀴즈 답 + 복습 평가, WP-7 AC22)",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "todayReviewCount" : {
+            "description" : "오늘·밀린 복습 수 (GET /api/review-plans/today의 totalCount, WP-7 AC27)",
+            "example" : 4,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "wrongNoteCount" : {
             "description" : "오답 노트 문항 수 (GET /api/users/me/wrong-notes의 totalCount)",
             "example" : 4,
@@ -4015,7 +4129,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "continueQuizzes", "continueTotal", "learnedCount", "onboarding", "readCount", "wrongNoteCount" ],
+        "required" : [ "continueQuizzes", "continueTotal", "dailyGoal", "learnedCount", "onboarding", "readCount", "streak", "todayCount", "todayReviewCount", "wrongNoteCount" ],
         "type" : "object"
       },
       "LevelRequest" : {
@@ -4404,6 +4518,12 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "dailyGoal" : {
+            "description" : "하루 목표량 (WP-7 G8, 기본 3)",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "desiredJob" : {
             "description" : "희망 직무 (WP-8). 정하지 않았으면 null",
             "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST" ],
@@ -4437,9 +4557,15 @@
             "enum" : [ "USER", "ADMIN" ],
             "example" : "USER",
             "type" : "string"
+          },
+          "targetDate" : {
+            "description" : "면접일·목표일 (WP-7 P7). 없으면 null",
+            "example" : "2026-12-15",
+            "format" : "date",
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "createdAt", "email", "id", "level", "nickname", "role" ],
+        "required" : [ "createdAt", "dailyGoal", "email", "id", "level", "nickname", "role" ],
         "type" : "object"
       },
       "MyQuestionItem" : {
@@ -8573,6 +8699,14 @@
             "minLength" : 0,
             "type" : [ "string", "null" ]
           },
+          "dailyGoal" : {
+            "description" : "하루 목표량 (WP-7 G8). 확인 행동 1~20개",
+            "example" : 5,
+            "format" : "int32",
+            "maximum" : 20,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
           "desiredJob" : {
             "description" : "희망 직무 (WP-8). 빈 문자열이면 지운다",
             "enum" : [ "APP_SW", "DB", "SECURITY", "UI_UX", "ARCHITECTURE", "TEST", "" ],
@@ -8591,6 +8725,12 @@
             "description" : "닉네임. 2~20자의 한글·영문·숫자·_",
             "example" : "주니어개발자",
             "pattern" : "^[가-힣A-Za-z0-9_]{2,20}$",
+            "type" : [ "string", "null" ]
+          },
+          "targetDate" : {
+            "description" : "면접일·목표일 (WP-7 P7). yyyy-MM-dd, 오늘 이후. 빈 문자열이면 지운다",
+            "example" : "2026-12-15",
+            "pattern" : "(\\d{4}-\\d{2}-\\d{2})?",
             "type" : [ "string", "null" ]
           }
         },
@@ -18517,6 +18657,56 @@
           }
         },
         "summary" : "직무 추천",
+        "tags" : [ "회원" ]
+      }
+    },
+    "/api/users/me/learning-calendar" : {
+      "get" : {
+        "description" : "그달의 가입일~오늘 하루마다 확인 수(퀴즈 답 + 복습 평가)와 상태(MET 목표 채움·FREEZE 쉬는 날·READ 미달이지만 카드를 읽음·NONE), 오늘 확인 수, 연속 학습, 이번 달 남은 쉬는 날, 기념(3·7·14·30·50·100일)을 준다. 쉬는 날은 처음 목표를 채운 날 뒤의 지난 미달 날을 날짜순으로 달마다 2개까지 메운다 (WP-7 AC23·AC24).",
+        "operationId" : "getCalendar",
+        "parameters" : [ {
+          "description" : "달 yyyy-MM. 없으면 이번 달",
+          "example" : "2026-12",
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LearningCalendarResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "month 형식이 틀리거나 가입한 달 전·이번 달 뒤 (COMMON_400, details.month)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          }
+        },
+        "summary" : "내 학습 달력·연속 학습",
         "tags" : [ "회원" ]
       }
     },
