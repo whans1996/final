@@ -29,7 +29,7 @@ spec은 하나, PR은 둘이다. 두 PR 본문 모두 `Roadmap: WP-4`를 쓰고,
 | PR | 항목 | AC | 이유 |
 |---|---|---|---|
 | ① 필수 | N1·R18, N4·B5·B1·N17, U1, B3·P1 | AC1~AC17 | 높음 항목, 시연 장면 2(진행 기록), O-1a 비회원 접근(샘플). WP-1 PR①이 12/04 머지되어 AC16도 바로 한다 |
-| ② 나중 | C3·C4·C6·C7·D2·D3·T6 | AC18~AC26 | 12/14에 남으면 이 PR의 남은 항목만 T2로 간다 (7.8절 1). **D3는 예외**: 프롬프트 첫 줄을 바꾸므로 EV-3(12/15~16) 측정과 어긋나지 않게 12/14까지 못 하면 뺀다 |
+| ② 나중 | C3·C4·C6·C7·D2·D3·T6 | AC18~AC26 | 12-07 중간 점검: 12/08에 레인으로 WP-10과 함께 한다(기획서 7.8절 39). 12/14에 남으면 이 PR의 남은 항목만 T2로 간다 (7.8절 1). **D3는 예외**: 프롬프트 첫 줄을 바꾸므로 EV-3(12/15~16) 측정과 어긋나지 않게 12/14까지 못 하면 뺀다 |
 
 ## 2. 수용 기준 (Acceptance Criteria)
 
@@ -339,8 +339,8 @@ app:
 - [x] PR① AC1~AC15 실패 테스트(red) → BE 구현(green)
 - [x] PR① AC5·AC8·AC10~AC13·AC16·AC17 FE
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` 8절 Tag `샘플 체험`
-- [ ] contract-checker, ui-verifier(데스크톱·모바일), reviewer
+- [x] contract-checker, ui-verifier(데스크톱·모바일), reviewer (PR #406)
 - [x] 산출물: ERD(03)·요구사항 정의서(01) 행, 화면 설계서(06) 진행 화면·샘플 화면 행
-- [ ] PR① CI 초록·머지 (`Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
+- [x] PR① CI 초록·머지 (PR #406, 12/07 KST 00:59 머지, Codex 4회 반영. `Refs #357`, `Closes #389 #392 #399`, @JoonseobKim 멘션)
 - [ ] PR② Flyway (PR① 다음 번호), AC18~AC26 (D3는 12/14 전에 못 하면 빼고 결정로그에 남김)
 - [ ] PR② CI 초록·머지 (`Closes #357`), 상태 DONE

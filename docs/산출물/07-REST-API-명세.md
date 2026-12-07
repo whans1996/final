@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> VibeNote API v1 · 엔드포인트 147개 · 스키마 215개
+> VibeNote API v1 · 엔드포인트 173개 · 스키마 257개
 
 ## 공통 규칙
 
@@ -12,17 +12,37 @@
 
 ## 엔드포인트 목록
 
+### 복습 계획
+
+| 메서드 | URL | 요약 | 권한 |
+|---|---|---|---|
+| `GET` | /api/review-plans | 복습 계획 조회 | 로그인 |
+| `POST` | /api/review-plans | 복습 계획 직접 추가 | 로그인 |
+| `POST` | /api/review-plans/ncs-units/{code} | 능력단위로 복습 담기 | 로그인 |
+| `GET` | /api/review-plans/today | 오늘 복습 | 로그인 |
+| `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림 | 로그인 |
+| `DELETE` | /api/review-plans/{id} | 복습 계획 삭제 | 로그인 |
+| `POST` | /api/review-plans/{id}/grade | 복습 평가 | 로그인 |
+| `DELETE` | /api/review-plans/{id}/grade | 복습 평가 되돌리기 | 로그인 |
+| `GET` | /api/review-plans/{id}/grade-preview | 복습 평가 미리보기 | 로그인 |
+
 ### 회원
 
 | 메서드 | URL | 요약 | 권한 |
 |---|---|---|---|
+| `GET` | /api/jobs | 직무 목록 | 공개 |
+| `GET` | /api/jobs/{code}/postings | 직무별 공채속보 | 로그인 |
 | `GET` | /api/users/me | 내 프로필 조회 | 로그인 |
 | `PATCH` | /api/users/me | 내 프로필 수정 | 로그인 |
 | `DELETE` | /api/users/me | 회원 탈퇴 | 로그인 |
+| `GET` | /api/users/me/job-map | 내 직무 역량 지도 | 로그인 |
+| `GET` | /api/users/me/job-recommendations | 직무 추천 | 로그인 |
 | `GET` | /api/users/me/learning-summary | 내 학습 현황·이어서 학습 | 로그인 |
 | `GET` | /api/users/me/ncs-progress | 내 능력단위별 학습 진척 | 로그인 |
 | `GET` | /api/users/me/notification-settings | 내 알림 설정 | 로그인 |
 | `PUT` | /api/users/me/notification-settings | 알림 종류 켜기·끄기 | 로그인 |
+| `GET` | /api/users/recommendations | 추천 회원 | 로그인 |
+| `GET` | /api/users/search | 회원 검색 | 로그인 |
 | `GET` | /api/users/{id} | 공개 프로필 조회 | 공개 |
 | `GET` | /api/users/{id}/stats | 학습 통계 | 공개 |
 
@@ -34,11 +54,13 @@
 | `POST` | /api/posts | 게시글 작성 | 로그인 |
 | `GET` | /api/posts/{postId} | 게시글 상세 | 공개 |
 | `PUT` | /api/posts/{postId} | 게시글 수정 | 로그인 |
-| `DELETE` | /api/posts/{postId} | 게시글 삭제 | 로그인 |
+| `DELETE` | /api/posts/{postId} | 게시글 삭제 | ADMIN |
 | `GET` | /api/posts/{postId}/comments | 댓글 목록 | 공개 |
 | `POST` | /api/posts/{postId}/comments | 댓글 작성 | 로그인 |
 | `PUT` | /api/posts/{postId}/comments/{commentId} | 댓글 수정 | 로그인 |
-| `DELETE` | /api/posts/{postId}/comments/{commentId} | 댓글 삭제 | 로그인 |
+| `DELETE` | /api/posts/{postId}/comments/{commentId} | 댓글 삭제 | ADMIN |
+| `POST` | /api/posts/{postId}/comments/{commentId}/reports | 댓글 신고 | 로그인 |
+| `POST` | /api/posts/{postId}/reports | 글 신고 | 로그인 |
 
 ### 알림
 
@@ -58,6 +80,7 @@
 | `GET` | /api/analyses/{id} | 분석 상세 | 공개 |
 | `PATCH` | /api/analyses/{id} | 분석 제목·메모 수정 | 로그인 |
 | `DELETE` | /api/analyses/{id} | 분석 삭제 | 로그인 |
+| `POST` | /api/analyses/{id}/cancel | 분석 취소 | 로그인 |
 | `GET` | /api/analyses/{id}/changes | 이번 버전에서 바뀐 부분 | 로그인 |
 | `GET` | /api/analyses/{id}/concepts | 분석의 개념 카드 | 공개 |
 | `PUT` | /api/analyses/{id}/explanation-notes | 설명 문단 고치기·메모 | 로그인 |
@@ -71,6 +94,7 @@
 | `POST` | /api/analyses/{id}/flows | 실행 흐름 요청 | 로그인 |
 | `GET` | /api/analyses/{id}/interview | 면접 예상 질문 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/interview | 면접 예상 질문 요청 | 로그인 |
+| `GET` | /api/analyses/{id}/job-focus | 분석의 직무별 강조 | 공개 |
 | `GET` | /api/analyses/{id}/levels | 분석의 수준별 설명 상태 | 공개 |
 | `POST` | /api/analyses/{id}/levels/{level} | 다른 수준 설명 요청 (수준 전환) | 로그인 |
 | `DELETE` | /api/analyses/{id}/levels/{level} | 수준 설명 작업 취소 | 로그인 |
@@ -92,18 +116,17 @@
 | `GET` | /api/projects/{id} | 프로젝트 상세 | 로그인 |
 | `PATCH` | /api/projects/{id} | 프로젝트 이름 바꾸기 | 로그인 |
 | `GET` | /api/projects/{id}/latest-commit | 새 커밋 배지 | 로그인 |
+| `GET` | /api/public-analyses | 공개 분석 목록 | 공개 |
 | `GET` | /api/share-links/current | 비밀 링크 확인 | 공개 |
 | `GET` | /api/users/me/ai-usage | 오늘 AI 사용량 | 로그인 |
 
-### 복습 계획
+### 공유 미리보기
 
 | 메서드 | URL | 요약 | 권한 |
 |---|---|---|---|
-| `GET` | /api/review-plans | 복습 계획 조회 | 로그인 |
-| `POST` | /api/review-plans | 복습 계획 직접 추가 | 로그인 |
-| `POST` | /api/review-plans/ncs-units/{code} | 능력단위로 복습 담기 | 로그인 |
-| `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림 | 로그인 |
-| `DELETE` | /api/review-plans/{id} | 복습 계획 삭제 | 로그인 |
+| `GET` | /api/og/analyses/{id} | 공개 분석 OG HTML | 공개 |
+| `GET` | /api/og/site | 사이트 기본 OG HTML | 공개 |
+| `GET` | /api/og/users/{id} | 프로필 OG HTML | 공개 |
 
 ### 피드
 
@@ -126,6 +149,10 @@
 | 메서드 | URL | 요약 | 권한 |
 |---|---|---|---|
 | `GET` | /api/concepts | 개념 카드 목록·검색 | 공개 |
+| `GET` | /api/concepts/{conceptId}/check | 카드 확인 문항 | 공개 |
+| `GET` | /api/concepts/{conceptId}/note | 내 카드 메모 | 로그인 |
+| `PUT` | /api/concepts/{conceptId}/note | 내 카드 메모 저장 | 로그인 |
+| `DELETE` | /api/concepts/{conceptId}/note | 내 카드 메모 삭제 | 로그인 |
 | `GET` | /api/concepts/{conceptId}/reviews | 카드 리뷰 목록 | 공개 |
 | `POST` | /api/concepts/{conceptId}/reviews | 리뷰 작성 | 로그인 |
 | `GET` | /api/concepts/{conceptId}/reviews/me | 내 리뷰 조회 | 로그인 |
@@ -189,6 +216,8 @@
 | `GET` | /api/admin/challenges/{id} | 관리자 챌린지 상세 | ADMIN |
 | `PUT` | /api/admin/challenges/{id} | 챌린지 수정 | ADMIN |
 | `DELETE` | /api/admin/challenges/{id} | 챌린지 삭제 | ADMIN |
+| `GET` | /api/admin/community-reports | 커뮤니티 신고 대기열 | 로그인 |
+| `DELETE` | /api/admin/community-reports | 커뮤니티 신고 무시 | 로그인 |
 | `GET` | /api/admin/concepts | 관리자 카드 목록 | ADMIN |
 | `POST` | /api/admin/concepts | 카드 생성 | ADMIN |
 | `GET` | /api/admin/concepts/status-counts | 상태별 카드 수 | ADMIN |
@@ -223,6 +252,13 @@
 | `GET` | /api/quizzes/{quizId}/attempts/{attemptId} | 내 풀이 상세 | 로그인 |
 | `GET` | /api/users/me/wrong-notes | 내 오답 노트 | 로그인 |
 
+### 샘플 체험
+
+| 메서드 | URL | 요약 | 권한 |
+|---|---|---|---|
+| `GET` | /api/samples | 샘플 목록 | 공개 |
+| `GET` | /api/samples/{analysisId}/quiz | 샘플 퀴즈 | 공개 |
+
 ### 추천
 
 | 메서드 | URL | 요약 | 권한 |
@@ -231,7 +267,223 @@
 
 ## 엔드포인트 상세
 
+### 복습 계획
+
+#### `GET` /api/review-plans
+
+**복습 계획 조회** · 권한: 로그인
+
+기간(from~to, 생략하면 오늘부터 7일) 안의 내 계획과, 기간과 상관없이 오늘 이전 날짜의 TODO(밀린 복습). 공개되지 않은 카드의 계획은 뺀다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `from` | query | 선택 | string | 기간 시작 (YYYY-MM-DD, to와 함께) | `2026-11-20` |
+| `to` | query | 선택 | string | 기간 끝 (YYYY-MM-DD, from과 함께, from부터 30일 뒤까지) | `2026-11-26` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ReviewPlanListResponse](#reviewplanlistresponse) |
+| 400 | 날짜 형식 오류, 한쪽만 줌, from > to, 31일 초과 (COMMON_400, details에 from·to) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/review-plans
+
+**복습 계획 직접 추가** · 권한: 로그인
+
+공개 카드를 planDate(생략하면 내일)의 TODO로 넣는다 (reason MANUAL). 한 카드의 TODO는 하나만 둔다.
+
+**요청 본문** (`application/json`, 필수): [ReviewPlanCreateRequest](#reviewplancreaterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 추가 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
+| 400 | conceptId 없음·0 이하, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드, 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+| 409 | 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/review-plans/ncs-units/{code}
+
+**능력단위로 복습 담기** · 권한: 로그인
+
+NCS 능력단위에 연결된 공개 카드 중 학습함이 아니고 계획(그 카드의 TODO, 그 날짜의 계획)이 없는 카드를 내 수준 난이도 먼저, 그 안은 인기순으로 최대 5장 골라 그 날짜(생략하면 내일)의 TODO(reason NCS)로 넣는다. 건너뛴 수와 남은 수를 함께 준다. 다시 보내면 남은 카드를 이어서 담는다 (K-2b).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `code` | path | 필수 | string | - | - |
+
+**요청 본문** (`application/json`, 선택): [NcsPlanAddRequest](#ncsplanaddrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 담기 완료 (담을 카드가 없으면 added가 빈 목록) | [NcsPlanAddResponse](#ncsplanaddresponse) |
+| 400 | planDate가 오늘 이전이거나 오늘+365일 뒤 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료, 탈퇴한 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 능력단위 코드 (NCS_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/review-plans/today
+
+**오늘 복습** · 권한: 로그인
+
+밀린 TODO와 오늘 TODO를 날짜·id 순으로. 카드는 내 수준 요약·본문, 평가별 다음 날짜를 함께 준다 (WP-7 AC9).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [TodayReviewResponse](#todayreviewresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/review-plans/{id}
+
+**복습 완료·되돌림** · 권한: 로그인
+
+DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ReviewPlanStatusRequest](#reviewplanstatusrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 변경 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
+| 400 | status 없음, TODO·DONE이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/review-plans/{id}
+
+**복습 계획 삭제** · 권한: 로그인
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제 성공 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/review-plans/{id}/grade
+
+**복습 평가** · 권한: 로그인
+
+TODO 계획을 4버튼 평가로 완료하고 다음 회차 TODO를 만든다. 간격 1·3·7·14·30일, 다시=1일·어려움=유지·알았음=다음 단계·쉬움=두 단계, 목표일 이후면 그 전날로 (WP-7 AC1·AC2).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ReviewGradeRequest](#reviewgraderequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 평가 성공 | [ReviewGradeResponse](#reviewgraderesponse) |
+| 400 | grade 누락·목록 밖 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 평가(완료)한 계획 (REVIEW_PLAN_002), 날짜가 아직 오지 않은 계획 (REVIEW_PLAN_003) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/review-plans/{id}/grade
+
+**복습 평가 되돌리기** · 권한: 로그인
+
+평가로 완료한 계획을 TODO로 돌리고 평가로 생긴 다음 회차 TODO를 지운다 (WP-7 AC4).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 되돌림 성공 (nextPlan은 null) | [ReviewGradeResponse](#reviewgraderesponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+| 409 | 평가로 끝낸 계획이 아니거나 다음 회차를 이미 평가함 (REVIEW_PLAN_002), 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/review-plans/{id}/grade-preview
+
+**복습 평가 미리보기** · 권한: 로그인
+
+네 버튼(AGAIN·HARD·GOOD·EASY)의 다음 복습 날짜. 저장하지 않는다 (WP-7 AC3).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [GradePreviewResponse](#gradepreviewresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+
 ### 회원
+
+#### `GET` /api/jobs
+
+**직무 목록** · 권한: 공개
+
+희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [JobResponse](#jobresponse)[] |
+
+#### `GET` /api/jobs/{code}/postings
+
+**직무별 공채속보** · 권한: 로그인
+
+고용24 공채속보(한국고용정보원, 공공누리 제4유형)에서 그 직무 직종의 마감 전 공고를 마감일 빠른 순으로 최대 5건 준다. 받은 값을 고치지 않고 DB에 저장하지 않는다(직무별 메모리 캐시: 성공 1시간·실패 5분). 키가 없거나 조회가 실패하면 available=false와 검색 주소만 준다 (WP-8 H5).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `code` | path | 필수 | string | 직무 코드 | `DB` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 (실패해도 200, available=false) | [JobPostingsResponse](#jobpostingsresponse) |
+| 400 | code가 6종 밖 (COMMON_400, details.code) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/me
 
@@ -250,7 +502,7 @@ email·role을 포함한 내 정보를 준다.
 
 **내 프로필 수정** · 권한: 로그인
 
-닉네임·소개·학습 수준 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개를 빈 문자열로 보내면 지운다.
+닉네임·소개·학습 수준·희망 직무(WP-8) 중 보낸 필드만 바꾼다. null·생략은 그대로, 소개·희망 직무를 빈 문자열로 보내면 지운다.
 
 **요청 본문** (`application/json`, 필수): [UpdateProfileRequest](#updateprofilerequest)
 
@@ -259,7 +511,7 @@ email·role을 포함한 내 정보를 준다.
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 200 | 수정 성공. 수정된 내 프로필 | [MyProfileResponse](#myprofileresponse) |
-| 400 | 검증 실패 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+| 400 | 검증 실패 (COMMON_400, details에 필드별 사유. 희망 직무가 6종 밖이면 details.desiredJob) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 409 | 다른 회원이 쓰는 닉네임 (USER_409, details.nickname) | [ErrorResponse](#errorresponse) |
 
@@ -279,6 +531,39 @@ email·role을 포함한 내 정보를 준다.
 | 400 | 비밀번호 누락 (COMMON_400) 또는 불일치 (USER_001), details.password | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료·이미 탈퇴 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 403 | demo 프로필의 시연 계정 (USER_003) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/job-map
+
+**내 직무 역량 지도** · 권한: 로그인
+
+직무의 능력단위 전부(본선 = 그 NCS 세분류)와 환승역(다른 세분류에서 함께 쓰는 능력단위)마다 연결 공개 카드 수, 학습함·읽음 수, 오답 노트 문항 수, 진척, 상태를 준다. 만나지 않은 능력단위도 있다. job이 없으면 희망 직무로 보고, 둘 다 없으면 빈 지도다 (WP-8).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `job` | query | 선택 | string | 볼 직무 (APP_SW·DB·SECURITY·UI_UX·ARCHITECTURE·TEST). 없으면 희망 직무 | `DB` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [JobMapResponse](#jobmapresponse) |
+| 400 | job이 6종 밖 (COMMON_400, details.job) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/me/job-recommendations
+
+**직무 추천** · 권한: 로그인
+
+6개 직무마다 학습함·읽음 카드 수와 내 완료 분석의 개념 수로 점수(학습함×2 + 읽음 + 내 코드 개념)를 내 높은 순으로 준다. 점수가 가장 높고 0보다 큰 직무 하나만 recommended다 (WP-8).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [JobRecommendationResponse](#jobrecommendationresponse)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/me/learning-summary
 
@@ -334,6 +619,41 @@ email·role을 포함한 내 정보를 준다.
 | 200 | 바뀜 | [NotificationSettingsResponse](#notificationsettingsresponse) |
 | 400 | 모르는 종류·enabled 없음 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료·탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/recommendations
+
+**추천 회원** · 권한: 로그인
+
+내 팔로잉이 팔로우한 사람(겹치는 수 많은 순)을 먼저, 모자라면 팔로워 많은 순(같으면 id 순) 회원으로 채워 최대 10명. 나·이미 팔로우한 사람·탈퇴 회원은 없다 (WP-13b AC18).
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PeopleRecommendationResponse](#peoplerecommendationresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/users/search
+
+**회원 검색** · 권한: 로그인
+
+닉네임에 q(앞뒤 공백 제거, 대소문자 무시, %·_는 글자 그대로)가 든 활동 회원을 닉네임 같음 → 앞 일치 → 포함 다음 id 순으로 준다. 나 자신·탈퇴 회원은 빠진다 (WP-13b AC17).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `q` | query | 선택 | string | 닉네임 검색어 (1~30자) | `스프링` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponsePersonResponse](#pageresponsepersonresponse) |
+| 400 | q가 비었거나 30자 초과, 페이지 값 오류 (COMMON_400, details.q) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/users/{id}
 
@@ -459,9 +779,9 @@ email·role을 포함한 내 정보를 준다.
 
 #### `DELETE` /api/posts/{postId}
 
-**게시글 삭제** · 권한: 로그인
+**게시글 삭제** · 권한: ADMIN
 
-내 글과 그 댓글을 지운다.
+내 글과 그 댓글을 지운다. ADMIN은 남의 글도 지울 수 있다(수정은 못 한다). 글과 그 댓글의 신고도 함께 지워진다.
 
 **파라미터**
 
@@ -475,14 +795,14 @@ email·role을 포함한 내 정보를 준다.
 |---|---|---|
 | 204 | 삭제 성공 | - |
 | 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 남의 글 (POST_403) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 글이고 ADMIN도 아님 (POST_403) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/posts/{postId}/comments
 
 **댓글 목록** · 권한: 공개
 
-한 글의 댓글 중 가장 최근 200개를 오래된순(작성 시각, id 오름차순)으로 돌려준다. total은 전체 댓글 수. 비로그인도 쓸 수 있다.
+한 글의 댓글 중 가장 최근 200개를 최상위 댓글 작성순으로, 각 최상위 바로 뒤에 그 답글을 작성순으로 늘어놓아 돌려준다(WP-13b AC11). 답글이 남은 지운 댓글은 deleted=true 자리표시로 온다. total은 자리표시를 뺀 댓글 수. 비로그인도 쓸 수 있다.
 
 **파라미터**
 
@@ -501,7 +821,7 @@ email·role을 포함한 내 정보를 준다.
 
 **댓글 작성** · 권한: 로그인
 
-글에 댓글(앞뒤 공백 제외 1~500자)을 쓴다. 남의 글·자기 글 모두 쓸 수 있고, 피드 활동은 남기지 않는다.
+글에 댓글(앞뒤 공백 제외 1~500자)을 쓴다. 남의 글·자기 글 모두 쓸 수 있고, 피드 활동은 남기지 않는다. parentId를 주면 답글이다(1단계: 답글에 답하면 그 최상위 아래에 붙고 replyToNickname이 그 답글 작성자). 최상위 댓글은 글쓴이에게 COMMENT, 답글은 받은 댓글 작성자에게 REPLY 알림을 보낸다.
 
 **파라미터**
 
@@ -518,7 +838,7 @@ email·role을 포함한 내 정보를 준다.
 | 201 | 작성 성공 | [CommentResponse](#commentresponse) |
 | 400 | 검증 실패 (COMMON_400, details.content) | [ErrorResponse](#errorresponse) |
 | 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) 또는 parentId가 없는 댓글·다른 글의 댓글·자리표시 (POST_003) | [ErrorResponse](#errorresponse) |
 
 #### `PUT` /api/posts/{postId}/comments/{commentId}
 
@@ -547,9 +867,9 @@ email·role을 포함한 내 정보를 준다.
 
 #### `DELETE` /api/posts/{postId}/comments/{commentId}
 
-**댓글 삭제** · 권한: 로그인
+**댓글 삭제** · 권한: ADMIN
 
-내 댓글을 지운다.
+내 댓글을 지운다. ADMIN은 남의 댓글도 지울 수 있다(수정은 못 한다). 답글이 남은 최상위 댓글은 자리표시(deleted=true)로 남고, 자리표시의 마지막 답글이 지워지면 자리표시도 지운다. 자리표시는 수정·삭제·답글이 POST_003이다. 그 댓글의 신고도 지워진다.
 
 **파라미터**
 
@@ -564,8 +884,55 @@ email·role을 포함한 내 정보를 준다.
 |---|---|---|
 | 204 | 삭제 성공 | - |
 | 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 403 | 남의 댓글 (POST_004, 글 작성자여도) | [ErrorResponse](#errorresponse) |
+| 403 | 남의 댓글이고 ADMIN도 아님 (POST_004, 글 작성자여도) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 글 (POST_404) 또는 없는 댓글·그 글의 댓글이 아님 (POST_003) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/posts/{postId}/comments/{commentId}/reports
+
+**댓글 신고** · 권한: 로그인
+
+남의 댓글을 신고한다. 같은 회원이 다시 신고하면 사유만 바뀐다(멱등).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `12` |
+| `commentId` | path | 필수 | integer(int64) | 댓글 ID | `140` |
+
+**요청 본문** (`application/json`, 필수): [CommunityReportRequest](#communityreportrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 신고됨 | - |
+| 400 | 사유 허용값 밖 (COMMON_400, details.reason) 또는 내 댓글 (POST_005) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) 또는 없는 댓글·자리표시 (POST_003) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/posts/{postId}/reports
+
+**글 신고** · 권한: 로그인
+
+남의 글을 신고한다. 같은 회원이 다시 신고하면 사유만 바뀐다(멱등).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `postId` | path | 필수 | integer(int64) | 글 ID | `12` |
+
+**요청 본문** (`application/json`, 필수): [CommunityReportRequest](#communityreportrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 신고됨 | - |
+| 400 | 사유 허용값 밖 (COMMON_400, details.reason) 또는 내 글 (POST_005) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 글 (POST_404) | [ErrorResponse](#errorresponse) |
 
 ### 알림
 
@@ -573,7 +940,7 @@ email·role을 포함한 내 정보를 준다.
 
 **내 알림 목록** · 권한: 로그인
 
-내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다.
+내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다. unread=true면 안 읽은 알림만, total도 안 읽은 수다 (WP-13b AC15).
 
 **파라미터**
 
@@ -581,6 +948,7 @@ email·role을 포함한 내 정보를 준다.
 |---|---|---|---|---|---|
 | `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
 | `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+| `unread` | query | 선택 | boolean | true면 안 읽은 알림만 (기본 `false`) | `false` |
 
 **응답**
 
@@ -750,6 +1118,27 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석, 다른 회원의 분석(공개여도), 이미 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | 진행 중(FETCHING~QUIZ)인 분석 (ANALYSIS_005) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/cancel
+
+**분석 취소** · 권한: 로그인
+
+진행 중(QUEUED~QUIZ)인 내 분석을 취소한다 (WP-4 AC9). FAILED·ANALYSIS_021이 되고 파이프라인은 다음 단계 경계나 저장 시점에서 멈춘다. EXPLAINING 전(진행률 40 미만)에 취소하면 하루 한도에 세지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 취소함. 상태 응답과 같은 모양 | [AnalysisStatusResponse](#analysisstatusresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 다른 회원의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 끝난(DONE·FAILED) 분석 (ANALYSIS_020) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/changes
 
@@ -1040,6 +1429,28 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 | 409 | 분석이 DONE이 아님, 이미 만드는 중(PENDING), 피드백을 만드는 중인 답이 있음(I-1b) (INTERVIEW_409) | [ErrorResponse](#errorresponse) |
 | 429 | DONE 다시 만들기 횟수를 모두 씀 (INTERVIEW_429), FAILED 다시 시도 3회를 모두 씀 (INTERVIEW_003, WP-2) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/job-focus
+
+**분석의 직무별 강조** · 권한: 공개
+
+분석 개념 카드(GET /concepts와 같은 범위) 중 카드의 NCS 능력단위가 직무 능력단위(세분류 + 환승역) 안인 개념, 그 파일, 능력단위를 준다. job이 없으면 보는 회원의 희망 직무로 보고, 비회원이거나 희망 직무가 없으면 빈 목록이다. 규칙 기반이며 LLM을 부르지 않는다 (WP-8).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `X-Share-Token` | header | 선택 | string | 비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다 | - |
+| `id` | path | 필수 | integer(int64) | - | - |
+| `job` | query | 선택 | string | 볼 직무. 없으면 희망 직무 | `DB` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [JobFocusResponse](#jobfocusresponse) |
+| 400 | job이 6종 밖 (COMMON_400, details.job) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/levels
 
@@ -1502,6 +1913,28 @@ FAILED 답의 피드백을 같은 답으로 다시 만든다. 202를 바로 주�
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/public-analyses
+
+**공개 분석 목록** · 권한: 공개
+
+공개로 바꾼 완료(DONE) 분석을 최신순으로 페이지 조회한다. 삭제한 분석과 탈퇴한 회원의 분석, 비밀 링크로만 볼 수 있는 비공개 분석은 나오지 않는다. 비로그인도 쓸 수 있다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `userId` | query | 선택 | integer(int64) | 이 회원의 공개 분석만. 탈퇴했거나 없는 회원이면 빈 목록 | `7` |
+| `keyword` | query | 선택 | string | 제목·프로젝트 이름 부분 일치 (trim 후 50자 이하, 대소문자 무시) (길이 0~50자) | `블로그` |
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponsePublicAnalysisItemResponse](#pageresponsepublicanalysisitemresponse) |
+| 400 | 검색어 50자 초과, 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/share-links/current
 
 **비밀 링크 확인** · 권한: 공개
@@ -1534,111 +1967,53 @@ X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비�
 | 200 | 조회 성공 | [AiUsageResponse](#aiusageresponse) |
 | 401 | 로그인 필요, 만료·깨진 토큰, 탈퇴 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
-### 복습 계획
+### 공유 미리보기
 
-#### `GET` /api/review-plans
+#### `GET` /api/og/analyses/{id}
 
-**복습 계획 조회** · 권한: 로그인
+**공개 분석 OG HTML** · 권한: 공개
 
-기간(from~to, 생략하면 오늘부터 7일) 안의 내 계획과, 기간과 상관없이 오늘 이전 날짜의 TODO(밀린 복습). 공개되지 않은 카드의 계획은 뺀다.
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `from` | query | 선택 | string | 기간 시작 (YYYY-MM-DD, to와 함께) | `2026-11-20` |
-| `to` | query | 선택 | string | 기간 끝 (YYYY-MM-DD, from과 함께, from부터 30일 뒤까지) | `2026-11-26` |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 200 | 조회 성공 | [ReviewPlanListResponse](#reviewplanlistresponse) |
-| 400 | 날짜 형식 오류, 한쪽만 줌, from > to, 31일 초과 (COMMON_400, details에 from·to) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/review-plans
-
-**복습 계획 직접 추가** · 권한: 로그인
-
-공개 카드를 planDate(생략하면 내일)의 TODO로 넣는다 (reason MANUAL). 한 카드의 TODO는 하나만 둔다.
-
-**요청 본문** (`application/json`, 필수): [ReviewPlanCreateRequest](#reviewplancreaterequest)
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 201 | 추가 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
-| 400 | conceptId 없음·0 이하, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400, details에 필드) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 카드, 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
-| 409 | 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
-
-#### `POST` /api/review-plans/ncs-units/{code}
-
-**능력단위로 복습 담기** · 권한: 로그인
-
-NCS 능력단위에 연결된 공개 카드 중 학습함이 아니고 계획(그 카드의 TODO, 그 날짜의 계획)이 없는 카드를 내 수준 난이도 먼저, 그 안은 인기순으로 최대 5장 골라 그 날짜(생략하면 내일)의 TODO(reason NCS)로 넣는다. 건너뛴 수와 남은 수를 함께 준다. 다시 보내면 남은 카드를 이어서 담는다 (K-2b).
+비회원이 볼 수 있는 공개 분석만 채운다. 그 밖(비공개·삭제·없음·진행 중)은 사이트 기본 메타
 
 **파라미터**
 
 | 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
 |---|---|---|---|---|---|
-| `code` | path | 필수 | string | - | - |
-
-**요청 본문** (`application/json`, 선택): [NcsPlanAddRequest](#ncsplanaddrequest)
+| `id` | path | 필수 | string | 분석 ID (숫자가 아니면 사이트 기본) | `12` |
 
 **응답**
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
-| 200 | 담기 완료 (담을 카드가 없으면 added가 빈 목록) | [NcsPlanAddResponse](#ncsplanaddresponse) |
-| 400 | planDate가 오늘 이전이거나 오늘+365일 뒤 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료, 탈퇴한 회원 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 능력단위 코드 (NCS_404) | [ErrorResponse](#errorresponse) |
+| 200 | 분석 제목·개요 요약 메타, 또는 사이트 기본 메타 | string (`text/html`) |
 
-#### `PATCH` /api/review-plans/{id}
+#### `GET` /api/og/site
 
-**복습 완료·되돌림** · 권한: 로그인
+**사이트 기본 OG HTML** · 권한: 공개
 
-DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 사이트 기본 메타 | string (`text/html`) |
+
+#### `GET` /api/og/users/{id}
+
+**프로필 OG HTML** · 권한: 공개
+
+닉네임·소개만 쓴다. 탈퇴·없는 회원은 사이트 기본 메타
 
 **파라미터**
 
 | 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
 |---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**요청 본문** (`application/json`, 필수): [ReviewPlanStatusRequest](#reviewplanstatusrequest)
+| `id` | path | 필수 | string | 회원 ID (숫자가 아니면 사이트 기본) | `3` |
 
 **응답**
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
-| 200 | 변경 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
-| 400 | status 없음, TODO·DONE이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
-| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
-
-#### `DELETE` /api/review-plans/{id}
-
-**복습 계획 삭제** · 권한: 로그인
-
-**파라미터**
-
-| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
-|---|---|---|---|---|---|
-| `id` | path | 필수 | integer(int64) | - | - |
-
-**응답**
-
-| 상태 | 설명 | 스키마 |
-|---|---|---|
-| 204 | 삭제 성공 | - |
-| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
-| 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
+| 200 | 닉네임·소개 메타, 또는 사이트 기본 메타 | string (`text/html`) |
 
 ### 피드
 
@@ -1787,6 +2162,8 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | `difficulty` | query | 선택 | string: BEGINNER · JUNIOR · SENIOR | 난이도 | `JUNIOR` |
 | `sort` | query | 선택 | string: POPULAR · LATEST · LEVEL_FIRST | 정렬 (POPULAR: 찜 수→평점, LATEST: 최신 등록, LEVEL_FIRST: 내 수준 난이도 카드 먼저 그 안은 인기순). 생략하면 로그인 회원은 LEVEL_FIRST, 비로그인은 POPULAR. 수준을 모르면 LEVEL_FIRST도 POPULAR로 정렬한다 | `LEVEL_FIRST` |
 | `ncsUnit` | query | 선택 | string | NCS 능력단위 코드로 거르기 (K-2a). 없는 코드면 빈 목록 (길이 0~20자) | `2001020211_23v6` |
+| `status` | query | 선택 | string: WRONG · PLANNED · LEARNED · READ · NONE | 내 학습 상태로 거르기 (WP-13a G4). NONE은 상태가 없는(처음) 카드. 비로그인이면 무시한다 | `WRONG` |
+| `scope` | query | 선택 | string: ALL · MINE | 범위 (WP-13a I8). MINE은 찜했거나 메모가 있거나 학습 상태가 있는 내 카드만. 기본 ALL, 비로그인이면 무시한다 | `MINE` |
 | `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
 | `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
 
@@ -1796,6 +2173,88 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 |---|---|---|
 | 200 | 조회 성공 | [PageResponseConceptSummaryResponse](#pageresponseconceptsummaryresponse) |
 | 400 | 검색 조건·페이지 값 오류 (COMMON_400, details에 필드별 사유) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{conceptId}/check
+
+**카드 확인 문항** · 권한: 공개
+
+카드 요약으로 만든 4지선다. 보기는 같은 분류 공개 카드 요약(모자라면 다른 분류)이고 각 보기 글의 카드 이름은 ○○로 가린다. 같은 날 같은 카드는 같은 문항이다. LLM을 부르지 않고 아무것도 저장하지 않는다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ConceptCheckResponse](#conceptcheckresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{conceptId}/note
+
+**내 카드 메모** · 권한: 로그인
+
+이 카드에 남긴 내 메모. 없으면 content·updatedAt이 null이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [ConceptNoteResponse](#conceptnoteresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/concepts/{conceptId}/note
+
+**내 카드 메모 저장** · 권한: 로그인
+
+없으면 만들고 있으면 바꾼다. 앞뒤 공백을 뺀 1~2,000자. 메모는 나만 본다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**요청 본문** (`application/json`, 필수): [ConceptNoteRequest](#conceptnoterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장한 메모 | [ConceptNoteResponse](#conceptnoteresponse) |
+| 400 | 내용이 비었거나 2,000자 초과 (COMMON_400, details.content) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/concepts/{conceptId}/note
+
+**내 카드 메모 삭제** · 권한: 로그인
+
+메모가 없어도 204다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `conceptId` | path | 필수 | integer(int64) | 카드 ID | `57` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 삭제함 | - |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/concepts/{conceptId}/reviews
 
@@ -2790,6 +3249,50 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 403 | ADMIN이 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 챌린지 (CHALLENGE_404) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/admin/community-reports
+
+**커뮤니티 신고 대기열** · 권한: 로그인
+
+신고된 글·댓글을 대상마다 한 행으로 묶어 최근 신고 시각 순으로 준다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `page` | query | 선택 | integer(int32) | 페이지 번호 (1부터) (기본 `1`, 범위 1~) | `1` |
+| `size` | query | 선택 | integer(int32) | 페이지 크기 (최대 100) (기본 `20`, 범위 1~100) | `20` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [PageResponseCommunityReportResponse](#pageresponsecommunityreportresponse) |
+| 400 | 페이지 값 오류 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 관리자 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/admin/community-reports
+
+**커뮤니티 신고 무시** · 권한: 로그인
+
+그 대상의 신고를 모두 지워 대기열에서 뺀다. 없어도 204.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `targetType` | query | 필수 | string | 대상 종류 (POST \| COMMENT) | `POST` |
+| `targetId` | query | 필수 | integer(int64) | 대상 ID | `12` |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 처리됨 | - |
+| 400 | 대상 종류 허용값 밖 (COMMON_400, details.targetType) | [ErrorResponse](#errorresponse) |
+| 401 | 로그인 필요 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 403 | 관리자 아님 (AUTH_403) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/admin/concepts
 
 **관리자 카드 목록** · 권한: ADMIN
@@ -3254,6 +3757,39 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 200 | 조회 성공 | [WrongNoteResponse](#wrongnoteresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
+### 샘플 체험
+
+#### `GET` /api/samples
+
+**샘플 목록** · 권한: 공개
+
+설정 app.samples.analysis-ids(SAMPLE_ANALYSIS_IDS)의 분석 중 공개·완료·미삭제·주인 활동 중인 것을 설정 순서로 준다. 설정이 비었으면 빈 배열. 비회원·회원 모두 같다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [SampleResponse](#sampleresponse)[] |
+
+#### `GET` /api/samples/{analysisId}/quiz
+
+**샘플 퀴즈** · 권한: 공개
+
+샘플 분석의 퀴즈를 정답·해설과 함께 준다 (화면에서 채점, 서버에 아무것도 저장하지 않음). 일반 공개 분석의 퀴즈는 이 API로 받을 수 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `analysisId` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [SampleQuizResponse](#samplequizresponse) |
+| 404 | 샘플 목록에 없음, 비공개·미완료·삭제·주인 탈퇴, 퀴즈 READY 아님 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
 ### 추천
 
 #### `GET` /api/recommendations
@@ -3495,7 +4031,7 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
 | `sourceType` | string: URL · ZIP | 필수 | 입력 종류 | `ZIP` |
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null (F-05b AC12) | `https://github.com/octo/todo-app` |
-| `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
+| `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
 | `title` | string · null 가능 | 선택 | 제목 | `todo-app` |
 | `version` | (복합 스키마) | 선택 | 붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null | - |
 
@@ -3568,15 +4104,17 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
-| `errorCode` | string: ANALYSIS_004 · ANALYSIS_400 · ANALYSIS_413 · ANALYSIS_415 · ANALYSIS_500 · ANALYSIS_502 · ANALYSIS_503 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null. ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다 | `ANALYSIS_413` |
+| `errorCode` | string: ANALYSIS_004 · ANALYSIS_400 · ANALYSIS_413 · ANALYSIS_415 · ANALYSIS_021 · ANALYSIS_500 · ANALYSIS_502 · ANALYSIS_503 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다 | `ANALYSIS_413` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.` |
 | `explainedFileCount` | integer(int32) | 필수 | 설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 "파일 설명 n/m" | `6` |
 | `overviewReady` | boolean | 필수 | 개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113) | `true` |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100). FAILED면 실패 직전 값 | `15` |
+| `queuePosition` | integer(int32) · null 가능 | 선택 | QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4 AC6) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
+| `recentFiles` | string[] | 필수 | 설명이 저장된 선별 파일 경로, 저장 순서로 최대 30개 (WP-4 AC7 진행 기록). 기준 분석에서 재사용한 설명 포함. EXPLAINING 전·대기 중·끝난 분석은 빈 배열 | - |
 | `selectedFileCount` | integer(int32) | 필수 | 선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0 | `30` |
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null. FAILED 화면의 "저장소 보기" 링크 (F-19 AC12) | `https://github.com/octo/todo-app` |
-| `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `FILTERING` |
+| `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `FILTERING` |
 | `updatedAt` | string(date-time) | 필수 | 마지막 상태 변경 시각 | `2026-11-24T14:20:01+09:00` |
 
 ### AnalysisStructureResponse
@@ -3607,7 +4145,7 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `projectId` | integer(int64) | 필수 | 붙은 프로젝트 ID (P-1a) | `12` |
 | `projectName` | string · null 가능 | 선택 | 프로젝트 이름 (ZIP 파일명에서 .zip을 뺀 이름) | `todo-app` |
 | `sourceType` | string: URL · ZIP | 필수 | 입력 종류 | `ZIP` |
-| `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `SELECTING` |
+| `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `SELECTING` |
 | `title` | string · null 가능 | 선택 | 제목 (처음에는 프로젝트 이름) | `todo-app` |
 | `versionNumber` | integer(int32) · null 가능 | 선택 | 붙은 버전 번호 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null | `2` |
 
@@ -3721,8 +4259,8 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `items` | [CommentResponse](#commentresponse)[] | 필수 | 가장 최근 200개를 오래된순(작성 시각, id 오름차순)으로 | - |
-| `total` | integer(int64) | 필수 | 그 글의 전체 댓글 수 (items 수보다 크면 오래된 댓글은 빠진 것) | `2` |
+| `items` | [CommentResponse](#commentresponse)[] | 필수 | 가장 최근 200개를 최상위 작성순, 각 최상위 바로 뒤에 그 답글 작성순으로 늘어놓은 평평한 목록 (자리표시 포함) | - |
+| `total` | integer(int64) | 필수 | 그 글의 댓글 수 (자리표시 제외). items 중 자리표시가 아닌 수보다 크면 오래된 댓글은 빠진 것 | `2` |
 
 ### CommentRequest
 
@@ -3731,6 +4269,7 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `content` | string | 필수 | 내용 (앞뒤 공백 제외 1~500자, 글자 그대로 저장) (길이 0~500자) | `같은 클래스 안에서 호출하면 프록시를 거치지 않아서 트랜잭션이 안 걸려요.` |
+| `parentId` | integer(int64) · null 가능 | 선택 | 답할 댓글 ID (WP-13b J7, 작성에서만). 답글을 가리키면 그 답글의 부모 아래에 붙는다(1단계). 없으면 최상위 댓글 | `101` |
 
 ### CommentResponse
 
@@ -3738,13 +4277,40 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `authorId` | integer(int64) · null 가능 | 필수 | 작성자 ID (탈퇴한 회원이면 null) | `9` |
-| `authorNickname` | string | 필수 | 작성자 현재 닉네임 (탈퇴한 회원이면 "탈퇴한 사용자") | `스프링러버` |
-| `content` | string | 필수 | 내용 (글자 그대로. 화면은 HTML로 해석하지 않는다) | `같은 클래스 안에서 호출하면 프록시를 거치지 않아서 트랜잭션이 안 걸려요.<br>별도 빈으로 빼 보세요.` |
+| `authorId` | integer(int64) · null 가능 | 필수 | 작성자 ID (탈퇴한 회원·자리표시면 null) | `9` |
+| `authorNickname` | string · null 가능 | 필수 | 작성자 현재 닉네임 (탈퇴한 회원이면 "탈퇴한 사용자", 자리표시면 null) | `스프링러버` |
+| `content` | string | 필수 | 내용 (글자 그대로. 화면은 HTML로 해석하지 않는다. 자리표시면 빈 문자열) | `같은 클래스 안에서 호출하면 프록시를 거치지 않아서 트랜잭션이 안 걸려요.<br>별도 빈으로 빼 보세요.` |
 | `createdAt` | string(date-time) | 필수 | 작성 시각 | `2026-11-20T14:10:05+09:00` |
+| `deleted` | boolean | 필수 | 답글이 남아 "삭제된 댓글입니다"로 보일 자리표시인지 | `false` |
 | `edited` | boolean | 필수 | 수정한 적이 있는지 (updatedAt이 createdAt보다 뒤) | `false` |
 | `id` | integer(int64) | 필수 | 댓글 ID | `101` |
+| `parentId` | integer(int64) · null 가능 | 필수 | 최상위 댓글 ID (최상위 댓글이면 null). 답글은 한 단계만 있다 | `101` |
+| `replyToNickname` | string · null 가능 | 필수 | 답을 받은 회원 닉네임 (최상위 댓글·탈퇴한 상대면 null) | `코딩새싹` |
 | `updatedAt` | string(date-time) | 필수 | 마지막 수정 시각 (수정한 적 없으면 작성 시각) | `2026-11-20T14:10:05+09:00` |
+
+### CommunityReportRequest
+
+글·댓글 신고 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `reason` | string: SPAM · ABUSE · PRIVACY · OTHER | 필수 | 신고 사유 | `SPAM` |
+
+### CommunityReportResponse
+
+신고 대기열 항목 (대상별로 묶음)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `authorId` | integer(int64) · null 가능 | 필수 | 작성자 ID (탈퇴한 회원이면 null) | `44` |
+| `authorNickname` | string · null 가능 | 필수 | 작성자 닉네임 (탈퇴한 회원이면 "탈퇴한 사용자") | `홍보봇` |
+| `excerpt` | string · null 가능 | 필수 | 글이면 제목, 댓글이면 본문 앞 80자 | `광고 링크 ...` |
+| `lastReportedAt` | string(date-time) | 필수 | 최근 신고 시각 | `2026-12-08T10:00:00+09:00` |
+| `postId` | integer(int64) | 필수 | 대상이 속한 글 ID (글이면 targetId와 같다) | `12` |
+| `reasons` | map<string, integer(int64)> | 필수 | 사유별 신고 수 (0인 사유는 빠진다) | `{"ABUSE":1,"SPAM":2}` |
+| `reportCount` | integer(int64) | 필수 | 신고 수 | `3` |
+| `targetId` | integer(int64) | 필수 | 대상 ID | `140` |
+| `targetType` | string: POST · COMMENT | 필수 | 대상 종류 | `COMMENT` |
 
 ### ConceptAppearanceResponse
 
@@ -3759,6 +4325,26 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `filePath` | string · null 가능 | 필수 | 등장한 파일 경로 (fileId가 null이면 null) | `src/main/java/com/shop/security/JwtProvider.java` |
 | `lineHint` | string · null 가능 | 필수 | 줄 위치 힌트 | `L24-L40` |
 
+### ConceptCheckChoiceResponse
+
+확인 문항 보기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 이 보기 카드 ID. 묻는 카드의 ID와 같으면 정답 | `12` |
+| `name` | string | 필수 | 이 보기 카드 이름 (가리지 않음. 화면은 답하기 전에 숨긴다) | `Base64 인코딩` |
+| `text` | string | 필수 | 이 보기 카드의 요약. 이 카드와 묻는 카드의 이름을 ○○로 가린다 | `○○는 바이너리 데이터를 64개 문자로 바꾸는 방식이다.` |
+
+### ConceptCheckResponse
+
+카드 확인 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `choices` | [ConceptCheckChoiceResponse](#conceptcheckchoiceresponse)[] | 필수 | 보기 1~4개 (정답 1개 포함). 같은 분류 공개 카드에서 고르고 모자라면 다른 분류로 채운다. 고르기·순서는 (카드, 오늘 날짜 KST)마다 같다 (항목 1~4개) | - |
+| `conceptId` | integer(int64) | 필수 | 묻는 카드 ID | `12` |
+| `question` | string | 필수 | 질문 | `다음 중 'Base64 인코딩'을 설명한 것은?` |
+
 ### ConceptDetailResponse
 
 개념 카드 상세
@@ -3772,6 +4358,7 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `difficulty` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 난이도 | `SENIOR` |
 | `exampleCode` | string · null 가능 | 필수 | 예제 코드 (언어 정보 없음) | `String token = Jwts.builder().subject(email).compact();` |
 | `id` | integer(int64) | 필수 | 카드 ID | `57` |
+| `learningStatus` | string: WRONG · PLANNED · LEARNED · READ · null 가능 | 필수 | 내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null | `PLANNED` |
 | `levels` | [ConceptLevelResponse](#conceptlevelresponse)[] | 필수 | 수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1) (항목 3~3개) | - |
 | `name` | string | 필수 | 개념 이름 | `JWT 기반 인증` |
 | `ncsUnits` | [ConceptNcsUnitResponse](#conceptncsunitresponse)[] | 필수 | 이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털 | - |
@@ -3802,6 +4389,23 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `level` | integer(int32) | 필수 | NCS 수준 1~8 | `5` |
 | `name` | string | 필수 | 능력단위 이름 | `서버프로그램 구현` |
 | `subClass` | string | 필수 | 세분류 | `응용SW엔지니어링` |
+
+### ConceptNoteRequest
+
+카드 메모 저장 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `content` | string | 필수 | 메모 (앞뒤 공백을 뺀 뒤 1~2,000자, 나만 봄) (길이 0~2000자) | `Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.` |
+
+### ConceptNoteResponse
+
+카드 메모
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `content` | string · null 가능 | 필수 | 메모 내용. 없으면 null | `Base64는 암호화가 아니다. JWT 가운데 부분도 디코딩하면 다 보인다.` |
+| `updatedAt` | string(date-time) · null 가능 | 필수 | 마지막으로 고친 시각 (Asia/Seoul). 없으면 null | `2026-12-07T14:03:00` |
 
 ### ConceptRatingResponse
 
@@ -3853,10 +4457,13 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 | `avgRating` | number(double) | 필수 | 평균 별점 (0.0~5.0, 소수 1자리. 리뷰가 없으면 0.0) | `4.5` |
 | `category` | string | 필수 | 카테고리 (java, spring, web, security, mybatis, vue, database, javascript, tooling, typescript, react, cs) | `security` |
 | `difficulty` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 난이도 | `JUNIOR` |
+| `hasNote` | boolean · null 가능 | 필수 | 내 메모가 있는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null | `false` |
 | `id` | integer(int64) | 필수 | 카드 ID | `12` |
+| `learningStatus` | string: WRONG · PLANNED · LEARNED · READ · null 가능 | 필수 | 내 학습 상태 (WP-13a G4. WRONG 오답 있음 → PLANNED 복습 예정 → LEARNED 학습함 → READ 읽음 순으로 먼저 맞는 것). 처음이거나 비회원이면 null. 카드 목록 밖 API는 null | `PLANNED` |
 | `name` | string | 필수 | 개념 이름 | `JWT 인증` |
 | `summary` | string | 필수 | 한 줄 요약 | `서버가 서명한 토큰으로 요청한 사람을 확인하는 방식이다.` |
 | `wishCount` | integer(int32) | 필수 | 찜 수 | `12` |
+| `wished` | boolean · null 가능 | 필수 | 내가 찜했는지 (WP-13a I8). 비회원이거나 카드 목록 밖 API면 null | `true` |
 
 ### ConceptWishResponse
 
@@ -3897,7 +4504,7 @@ refresh_token 쿠키로 새 Access 토큰을 받고, Refresh 토큰도 새로 �
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
 | `projectId` | integer(int64) | 필수 | 분석이 붙은 프로젝트 ID (P-1a) | `12` |
-| `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 현재 상태 (접수 직후 FETCHING) | `FETCHING` |
+| `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 현재 상태 (접수 직후 QUEUED, WP-4 AC6) | `QUEUED` |
 
 ### CreateFlowsRequest
 
@@ -4139,6 +4746,17 @@ API 하나 (개요 apis의 method·path 그대로)
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `JUNIOR` |
 | `nickname` | string | 필수 | 닉네임 | `java러버` |
 
+### GradePreviewResponse
+
+복습 평가 미리보기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `dates` | map<string, string(date)> | 필수 | 평가별 다음 복습 날짜 (AGAIN·HARD·GOOD·EASY) | `{"AGAIN":"2026-12-08","EASY":"2027-01-06","GOOD":"2026-12-21","HARD":"2026-12-14"}` |
+| `planId` | integer(int64) | 필수 | 계획 ID | `88` |
+| `step` | integer(int32) | 필수 | 지금 간격 단계 0~4 | `2` |
+| `targetDate` | string(date) · null 가능 | 필수 | 목표일(면접일). 다음 날짜가 넘으면 그 전날로 당긴다 | `2026-12-15` |
+
 ### InterviewAnswerRequest
 
 면접 답
@@ -4263,10 +4881,176 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · WRONG_EXPLANATION | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
+| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · WRONG_EXPLANATION · RECOMMENDATION | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
 | `limit` | integer(int32) | 필수 | 하루 한도 (시연 계정은 늘어난 값) | `5` |
 | `remaining` | integer(int64) | 필수 | 남은 횟수. max(0, limit − used) (범위 0~) | `2` |
 | `used` | integer(int64) | 필수 | 오늘 쓴 횟수 (실패한 요청 제외) | `3` |
+
+### JobFocusConceptResponse
+
+내 직무와 이어지는 개념
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `7` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 쓰인 파일 ID. 없으면 null | `41` |
+| `filePath` | string · null 가능 | 선택 | 쓰인 파일 경로. 없으면 null | `src/main/resources/mapper/UserMapper.xml` |
+| `lineHint` | string · null 가능 | 선택 | 줄 위치. 없으면 null | `L12-L30` |
+| `name` | string | 필수 | 카드 이름 | `MyBatis 동적 SQL` |
+| `units` | [JobUnitRefResponse](#jobunitrefresponse)[] | 필수 | 이 카드가 연결된 내 직무 능력단위 (코드 순) | - |
+
+### JobFocusFileResponse
+
+내 직무와 이어지는 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptCount` | integer(int32) | 필수 | 이 파일에서 내 직무에 걸린 개념 수 | `1` |
+| `fileId` | integer(int64) | 필수 | 분석 파일 ID | `41` |
+| `path` | string | 필수 | 파일 경로 | `src/main/resources/mapper/UserMapper.xml` |
+
+### JobFocusResponse
+
+분석의 직무별 강조
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concepts` | [JobFocusConceptResponse](#jobfocusconceptresponse)[] | 필수 | 개념 (파일 경로 → 개념 이름 순, 파일 없는 개념은 뒤) | - |
+| `files` | [JobFocusFileResponse](#jobfocusfileresponse)[] | 필수 | 파일 (개념 수 내림차순 → 경로 순) | - |
+| `job` | (복합 스키마) | 선택 | 본 직무. job 파라미터도 희망 직무도 없으면 null | - |
+| `units` | [JobFocusUnitResponse](#jobfocusunitresponse)[] | 필수 | 능력단위 (개념 수 내림차순 → 코드 순) | - |
+
+### JobFocusUnitResponse
+
+내 직무와 이어지는 능력단위
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020413_19v4` |
+| `conceptCount` | integer(int32) | 필수 | 이 능력단위에 걸린 이 분석의 개념 수 | `1` |
+| `name` | string | 필수 | 능력단위 이름 | `SQL활용` |
+
+### JobMapResponse
+
+직무 역량 지도
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `job` | (복합 스키마) | 선택 | 본 직무. 희망 직무도 job 파라미터도 없으면 null | - |
+| `next` | string · null 가능 | 선택 | 다음 역: 순서대로 첫 IN_PROGRESS 역, 없으면 첫 NOT_STARTED 역의 코드. 둘 다 없으면 null | `2001020413_19v4` |
+| `stations` | [JobStationResponse](#jobstationresponse)[] | 필수 | 역 (NCS 수준 오름차순 → 본선 먼저 → 코드 순) | - |
+| `summary` | (복합 스키마) | 선택 | 요약. job이 null이면 null | - |
+
+### JobMapSummaryResponse
+
+직무 역량 지도 요약
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `done` | integer(int32) | 필수 | DONE 역 수 | `1` |
+| `inProgress` | integer(int32) | 필수 | IN_PROGRESS 역 수 | `1` |
+| `noCards` | integer(int32) | 필수 | NO_CARDS 역 수 | `5` |
+| `notStarted` | integer(int32) | 필수 | NOT_STARTED 역 수 | `9` |
+| `stationCount` | integer(int32) | 필수 | 역 수 (본선 + 환승역) | `16` |
+| `withCards` | integer(int32) | 필수 | 연결 카드가 있는 역 수 | `11` |
+
+### JobPostingResponse
+
+공채속보 한 건
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `company` | string · null 가능 | 선택 | 회사명. 없으면 null | `○○공사` |
+| `endDate` | string(date) · null 가능 | 선택 | 마감일. 없거나 형식이 다르면 null | `2026-12-15` |
+| `startDate` | string(date) · null 가능 | 선택 | 접수 시작일. 없거나 형식이 다르면 null | `2026-12-01` |
+| `title` | string | 필수 | 공고 제목 | `2026년 하반기 신입사원 공개채용 (IT)` |
+| `url` | string · null 가능 | 선택 | 채용사이트 주소. http(s)://가 아니면 null | `https://recruit.example.or.kr/notice/123` |
+
+### JobPostingsResponse
+
+직무별 공채속보
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `available` | boolean | 필수 | 공채를 받아 왔는지 | `true` |
+| `fetchedAt` | string(date-time) | 필수 | 조회 시각 (캐시면 처음 받은 시각) | `2026-12-06T10:00:00+09:00` |
+| `items` | [JobPostingResponse](#jobpostingresponse)[] | 필수 | 마감 전 공고, 마감일 빠른 순 최대 5건 | - |
+| `searchUrl` | string | 필수 | 그 직무의 고용24 채용정보 검색 주소 | `https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%B0%B1%EC%97%94%EB%93%9C%20%EA%B0%9C%EB%B0%9C%EC%9E%90` |
+| `source` | string | 필수 | 출처 | `고용24 공채속보` |
+
+### JobRecommendationResponse
+
+직무 추천 (학습 기록·내 코드)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST | 필수 | 직무 코드 | `DB` |
+| `codeConceptCount` | integer(int64) | 필수 | 삭제하지 않은 내 완료 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수 | `1` |
+| `learnedCount` | integer(int64) | 필수 | 이 직무 능력단위에 연결된 공개 카드 중 학습함인 서로 다른 카드 수 | `3` |
+| `name` | string | 필수 | 직무 이름 | `DB 엔지니어` |
+| `readCount` | integer(int64) | 필수 | 그중 읽음인 서로 다른 카드 수 | `1` |
+| `recommended` | boolean | 필수 | 추천 (점수가 가장 높고 0보다 큰 직무 하나만 true) | `true` |
+| `score` | integer(int64) | 필수 | 점수 = 학습함×2 + 읽음 + 내 코드 개념 | `8` |
+
+### JobRefResponse
+
+직무 요약
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST | 필수 | 직무 코드 | `DB` |
+| `name` | string | 필수 | 직무 이름 | `DB 엔지니어` |
+| `subClass` | string | 필수 | NCS 세분류 | `DB엔지니어링` |
+
+### JobResponse
+
+직무 (NCS 세분류)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST | 필수 | 직무 코드 | `DB` |
+| `description` | string | 필수 | 한 줄 설명 | `데이터 모델을 설계하고 SQL로 데이터를 다루며 성능과 품질을 관리해요.` |
+| `jobSearch` | [JobSearchResponse](#jobsearchresponse) | 필수 | 채용 검색 링크 (H5) | - |
+| `name` | string | 필수 | 직무 이름 | `DB 엔지니어` |
+| `relatedCount` | integer(int32) | 필수 | 환승역(다른 세분류에서 함께 쓰는 능력단위) 수, 0~3 | `3` |
+| `subClass` | string | 필수 | NCS 세분류 | `DB엔지니어링` |
+| `unitCount` | integer(int32) | 필수 | 본선 능력단위 수 (그 세분류의 능력단위 수) | `13` |
+
+### JobSearchResponse
+
+채용 검색 링크
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `provider` | string | 필수 | 제공처 | `고용24` |
+| `url` | string | 필수 | 그 직무 검색어를 넣은 고용24 채용정보 검색 주소 | `https://www.work24.go.kr/wk/a/b/1200/retriveDtlEmpSrchList.do?srcKeyword=%EB%8D%B0%EC%9D%B4%ED%84%B0%EB%B2%A0%EC%9D%B4%EC%8A%A4%20%EC%97%94%EC%A7%80%EB%8B%88%EC%96%B4` |
+
+### JobStationResponse
+
+직무 역량 지도의 역 (능력단위)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020413_19v4` |
+| `conceptCount` | integer(int64) | 필수 | 연결된 공개 카드 수 | `4` |
+| `learnedCount` | integer(int64) | 필수 | 그중 학습함인 카드 수 | `2` |
+| `level` | integer(int32) | 필수 | NCS 수준 1~8 | `3` |
+| `name` | string | 필수 | 능력단위 이름 | `SQL활용` |
+| `progress` | integer(int32) | 필수 | 진척(%, 정수) = 학습함 ÷ 연결 카드 | `50` |
+| `readCount` | integer(int64) | 필수 | 그중 읽음인 카드 수 | `1` |
+| `related` | boolean | 필수 | 환승역(다른 세분류에서 함께 쓰는 능력단위)인지 | `false` |
+| `status` | string: NO_CARDS · DONE · IN_PROGRESS · NOT_STARTED | 필수 | NO_CARDS 연결 카드 없음, DONE 모두 학습함, IN_PROGRESS 만났고 남음, NOT_STARTED 카드는 있지만 만나지 않음 | `IN_PROGRESS` |
+| `subClass` | string | 필수 | 세분류 | `DB엔지니어링` |
+| `wrongNoteCount` | integer(int64) | 필수 | 오답 노트에 있는 이 능력단위 카드의 문항 수 | `2` |
+
+### JobUnitRefResponse
+
+능력단위
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 필수 | NCS 능력단위 코드 | `2001020413_19v4` |
+| `name` | string | 필수 | 능력단위 이름 | `SQL활용` |
 
 ### JoinTeamRequest
 
@@ -4334,6 +5118,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `continueQuizzes` | [ContinueQuizResponse](#continuequizresponse)[] | 필수 | 아직 풀지 않은 내 분석 퀴즈, 분석 최신순 최대 3개 | - |
 | `continueTotal` | integer(int32) | 필수 | 아직 풀지 않은 내 분석 퀴즈 전체 수 | `1` |
 | `learnedCount` | integer(int64) | 필수 | 학습함인 공개 카드 수 (프로필 learnedConceptCount와 같은 값) | `12` |
+| `onboarding` | [OnboardingResponse](#onboardingresponse) | 필수 | 처음 시작 단계 진행 (WP-7 AC26) | - |
 | `quizAccuracy` | integer(int32) · null 가능 | 선택 | 퀴즈 정답률(%, 정수). 푼 퀴즈가 없으면 null | `75` |
 | `readCount` | integer(int64) | 필수 | 읽음인 공개 카드 수: 퀴즈 문항이 있는데 복습 체크만 한 카드 | `3` |
 | `wrongNoteCount` | integer(int32) | 필수 | 오답 노트 문항 수 (GET /api/users/me/wrong-notes의 totalCount) | `4` |
@@ -4480,11 +5265,25 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `bio` | string · null 가능 | 선택 | 소개. 없으면 null | `AI로 만든 Spring 프로젝트를 공부하고 있어요.` |
 | `createdAt` | string(date-time) | 필수 | 가입 시각 | `2026-11-18T10:30:00+09:00` |
+| `desiredJob` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST · null 가능 | 선택 | 희망 직무 (WP-8). 정하지 않았으면 null | `DB` |
 | `email` | string | 필수 | 이메일 | `user@example.com` |
 | `id` | integer(int64) | 필수 | 회원 ID | `1` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `BEGINNER` |
 | `nickname` | string | 필수 | 닉네임 | `코딩초보` |
 | `role` | string: USER · ADMIN | 필수 | 권한 | `USER` |
+
+### MyQuestionItem
+
+내 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answerIndex` | integer(int32) | 필수 | 정답 위치 (0부터) | `0` |
+| `choices` | string[] | 필수 | 선지 (OX 2개, MCQ 4개) | - |
+| `explanation` | string · null 가능 | 필수 | 해설 | - |
+| `id` | integer(int64) | 필수 | 문항 ID | `4` |
+| `question` | string | 필수 | 질문 | - |
+| `type` | string | 필수 | 유형 (OX·MCQ) | `OX` |
 
 ### MyTeamResponse
 
@@ -4621,7 +5420,7 @@ NCS 능력단위 요약
 | `link` | string | 필수 | 누르면 이동할 FE 경로 | `/community/12` |
 | `message` | string | 필수 | 문장 (주어 없음. actor가 있으면 FE가 "{닉네임}님이 "를 앞에 붙인다) | `회원님의 글에 댓글을 남겼어요 · Spring 질문` |
 | `read` | boolean | 필수 | 읽음 여부 | `false` |
-| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE | 필수 | 알림 종류 (FE는 모르는 종류도 기본 아이콘으로 그린다) | `COMMENT` |
+| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE · REPLY | 필수 | 알림 종류 (FE는 모르는 종류도 기본 아이콘으로 그린다) | `COMMENT` |
 
 ### NotificationSettingResponse
 
@@ -4630,7 +5429,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `enabled` | boolean | 필수 | 받는지. 기본 true | `true` |
-| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE | 필수 | 알림 종류 | `FOLLOW` |
+| `type` | string: COMMENT · FOLLOW · CHALLENGE_COMPLETE · REPLY | 필수 | 알림 종류 | `FOLLOW` |
 
 ### NotificationSettingsResponse
 
@@ -4639,6 +5438,16 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `settings` | [NotificationSettingResponse](#notificationsettingresponse)[] | 필수 | 모든 알림 종류 | - |
+
+### OnboardingResponse
+
+처음 시작 단계 진행
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analyzed` | boolean | 필수 | 분석을 한 번이라도 요청했는지 | `true` |
+| `quizzed` | boolean | 필수 | 퀴즈를 한 번이라도 풀었는지 | `false` |
+| `reviewed` | boolean | 필수 | 복습 계획이 한 번이라도 생겼는지 | `false` |
 
 ### OverviewExplanation
 
@@ -4699,6 +5508,17 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `items` | [ChallengeSummaryResponse](#challengesummaryresponse)[] | 선택 | 현재 페이지 항목 | - |
+| `page` | integer(int32) | 선택 | 페이지 번호 (1부터) | `1` |
+| `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
+| `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
+
+### PageResponseCommunityReportResponse
+
+페이지 응답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [CommunityReportResponse](#communityreportresponse)[] | 선택 | 현재 페이지 항목 | - |
 | `page` | integer(int32) | 선택 | 페이지 번호 (1부터) | `1` |
 | `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
 | `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
@@ -4769,6 +5589,17 @@ NCS 능력단위 요약
 | `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
 | `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
 
+### PageResponsePersonResponse
+
+페이지 응답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [PersonResponse](#personresponse)[] | 선택 | 현재 페이지 항목 | - |
+| `page` | integer(int32) | 선택 | 페이지 번호 (1부터) | `1` |
+| `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
+| `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
+
 ### PageResponsePostSummaryResponse
 
 페이지 응답
@@ -4791,6 +5622,17 @@ NCS 능력단위 요약
 | `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
 | `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
 
+### PageResponsePublicAnalysisItemResponse
+
+페이지 응답
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [PublicAnalysisItemResponse](#publicanalysisitemresponse)[] | 선택 | 현재 페이지 항목 | - |
+| `page` | integer(int32) | 선택 | 페이지 번호 (1부터) | `1` |
+| `size` | integer(int32) | 선택 | 페이지 크기 | `20` |
+| `total` | integer(int64) | 선택 | 전체 항목 수 | `134` |
+
 ### ParticipationResponse
 
 챌린지 참여 상태
@@ -4800,6 +5642,27 @@ NCS 능력단위 요약
 | `joined` | boolean | 필수 | 참여 여부 | `true` |
 | `participantCount` | integer(int64) | 필수 | 참여자 수 | `3` |
 | `participation` | (복합 스키마) | 필수 | 내 참여·달성도 (참여하지 않았으면 null) | - |
+
+### PeopleRecommendationResponse
+
+추천 회원 목록
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [RecommendedPersonResponse](#recommendedpersonresponse)[] | 필수 | 최대 10명 | - |
+
+### PersonResponse
+
+회원 검색 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `bio` | string · null 가능 | 필수 | 소개 | `백엔드 공부 중` |
+| `followerCount` | integer(int64) | 필수 | 팔로워 수 | `4` |
+| `following` | boolean | 필수 | 내가 팔로우 중인지 | `false` |
+| `id` | integer(int64) | 필수 | 회원 ID | `12` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `JUNIOR` |
+| `nickname` | string | 필수 | 닉네임 | `스프링러버` |
 
 ### PitchContent
 
@@ -4917,6 +5780,16 @@ NCS 능력단위 요약
 | `title` | string | 필수 | 제목 | `@Transactional이 안 먹는 이유가 뭔가요?` |
 | `viewCount` | integer(int32) | 필수 | 조회수 | `42` |
 
+### PrerequisiteItem
+
+선수 개념
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 카드 ID | `12` |
+| `learned` | boolean | 필수 | 내가 학습함인지 | `true` |
+| `name` | string | 필수 | 이름 | `HTTP 헤더` |
+
 ### ProjectAnalysisResponse
 
 프로젝트에 붙은 분석
@@ -4927,7 +5800,7 @@ NCS 능력단위 요약
 | `id` | integer(int64) | 필수 | 분석 ID | `128` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 분석 수준 | `BEGINNER` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. QUIZ 단계 전이면 null | `READY` |
-| `status` | string: FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
+| `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
 | `title` | string · null 가능 | 선택 | 분석 제목 | `todo-app` |
 | `versionId` | integer(int64) · null 가능 | 선택 | 붙은 버전 ID. 아직 버전이 없는 FETCHING·FAILED 분석은 null | `31` |
 
@@ -4973,12 +5846,38 @@ NCS 능력단위 요약
 | `id` | integer(int64) | 필수 | 버전 ID | `31` |
 | `number` | integer(int32) | 필수 | 버전 번호 (프로젝트 안에서 1부터) | `2` |
 
+### PublicAnalysisItemResponse
+
+공개 분석 목록 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptCount` | integer(int32) | 필수 | 개념 카드 수 | `9` |
+| `createdAt` | string(date-time) | 필수 | 분석 요청 시각 (Asia/Seoul) | `2026-12-05T21:10:00` |
+| `id` | integer(int64) | 필수 | 분석 ID | `41` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 설명 수준 | `JUNIOR` |
+| `owner` | [PublicAnalysisOwnerResponse](#publicanalysisownerresponse) | 필수 | 주인 | - |
+| `projectName` | string | 필수 | 프로젝트 이름 | `spring-boot-realworld` |
+| `summary` | string · null 가능 | 필수 | 개요 요약 앞 140자 (넘으면 잘라 … 를 붙인다). 개요가 없으면 null | `RealWorld 명세를 따르는 블로그 플랫폼 백엔드로…` |
+| `techStack` | string[] | 필수 | 개요 기술 스택 앞 3개. 없으면 빈 배열 (항목 ~3개) | - |
+| `title` | string | 필수 | 제목 (비었으면 프로젝트 이름) | `RealWorld 블로그 백엔드` |
+
+### PublicAnalysisOwnerResponse
+
+공개 분석 주인
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 회원 ID | `7` |
+| `nickname` | string | 필수 | 닉네임 | `vibecoder` |
+
 ### QuizAnswerRequest
 
 문항 하나의 답
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `confident` | boolean · null 가능 | 선택 | 확신해요 체크 (생략하면 false). 확신하고 틀리면 그 카드 복습을 '다시'(내일·단계 0)로, 확신하고 맞히면 '알았음'으로 평가한다 (WP-7 AC5) | `true` |
 | `questionId` | integer(int64) | 필수 | 문항 ID | `21` |
 | `selectedIndex` | integer(int32) | 필수 | 고른 선택지 위치 (0~3) (범위 0~3) | `0` |
 
@@ -5103,6 +6002,7 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `aiPending` | boolean | 필수 | AI 이유를 아직 만드는 중인지 (WP-4 AC1·AC2). true면 RULE 이유로 먼저 답한 것이고, 화면은 20초 뒤 한 번만 다시 불러 이유를 바꾼다. 하루 한도·실패 유예·비상 스위치로 부르지 않았으면 false | `false` |
 | `items` | [RecommendationItemResponse](#recommendationitemresponse)[] | 필수 | 추천 카드 (점수 → 찜 수 → 평점 → id 순, 최대 size개) | - |
 
 ### RecommendationSignals
@@ -5115,6 +6015,31 @@ NCS 능력단위 요약
 | `levelFit` | integer(int32): -1 · 0 · 1 | 필수 | 회원 수준과 카드 난이도의 적합도 (같음 1, 한 단계 차이 0, 두 단계 차이 -1) | `1` |
 | `wishedCategory` | boolean | 필수 | 내가 찜한 카드 중 같은 카테고리가 있는지 | `false` |
 | `wrongCount` | integer(int32) | 필수 | 오답 노트에 있는(마지막 답이 틀린) 이 카드의 문항 수 (L-1c. 상한 없는 실제 개수, 점수에는 3까지만 넣는다) | `2` |
+
+### RecommendationVia
+
+추천 이유가 된 내 팔로잉
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 필수 | 회원 ID | `12` |
+| `nickname` | string | 필수 | 닉네임 | `스프링러버` |
+
+### RecommendedPersonResponse
+
+추천 회원
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `bio` | string · null 가능 | 필수 | 소개 | `바이브노트 운영` |
+| `followerCount` | integer(int64) | 필수 | 팔로워 수 | `7` |
+| `following` | boolean | 필수 | 내가 팔로우 중인지 (추천은 늘 false) | `false` |
+| `id` | integer(int64) | 필수 | 회원 ID | `31` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `SENIOR` |
+| `mutualCount` | integer(int64) | 필수 | 이 사람을 팔로우하는 내 팔로잉 수 (POPULAR면 0) | `2` |
+| `nickname` | string | 필수 | 닉네임 | `자바고수` |
+| `reason` | string: FOLLOWED_BY_FOLLOWING · POPULAR | 필수 | 추천 이유. FOLLOWED_BY_FOLLOWING = 내가 팔로우한 사람이 팔로우함, POPULAR = 팔로워가 많음 | `FOLLOWED_BY_FOLLOWING` |
+| `via` | (복합 스키마) | 필수 | 이 사람을 팔로우하는 내 팔로잉 중 닉네임 순 첫 사람 (POPULAR면 null) | - |
 
 ### ReportCounts
 
@@ -5135,13 +6060,46 @@ NCS 능력단위 요약
 | `conceptId` | integer(int64) | 필수 | 개념 카드 ID | `57` |
 | `planDate` | string(date) | 필수 | 복습 날짜 (제출 다음 날, Asia/Seoul) | `2026-11-20` |
 
+### ReviewCardResponse
+
+오늘 복습 카드
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `body` | string · null 가능 | 필수 | 본문 Markdown (내 수준, 없으면 공통) | - |
+| `category` | string | 필수 | 카테고리 | `security` |
+| `difficulty` | string | 필수 | 난이도 | `JUNIOR` |
+| `exampleCode` | string · null 가능 | 필수 | 예제 코드 | - |
+| `id` | integer(int64) | 필수 | 카드 ID | `57` |
+| `name` | string | 필수 | 이름 | `JWT` |
+| `summary` | string | 필수 | 요약 (내 수준, 없으면 공통) | - |
+
+### ReviewGradeRequest
+
+복습 평가 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `grade` | string: AGAIN · HARD · GOOD · EASY | 필수 | 평가 (AGAIN 다시 1일 · HARD 어려움 간격 유지 · GOOD 알았음 다음 단계 · EASY 쉬움 두 단계) | `GOOD` |
+
+### ReviewGradeResponse
+
+복습 평가 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `nextPlan` | (복합 스키마) | 필수 | 평가로 생긴 다음 회차 TODO. 되돌리기 응답이면 null | - |
+| `plan` | [ReviewPlanItemResponse](#reviewplanitemresponse) | 필수 | 평가한(되돌린) 계획 | - |
+
 ### ReviewOutcome
 
 이 문항의 복습 처리. 처리가 없으면(맞혔는데 완료할 TODO가 없음, 지난 풀이 상세) 필드 자체가 null
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `action` | string: ADDED · ALREADY_PLANNED · CARD_PENDING · NO_CARD · COMPLETED | 필수 | ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함 | `ADDED` |
+| `action` | string: ADDED · ALREADY_PLANNED · CARD_PENDING · NO_CARD · COMPLETED · RESET | 필수 | ADDED 복습에 새로 넣음, ALREADY_PLANNED 이미 TODO가 있음, CARD_PENDING 검수 중 카드라 넣었고 공개되면 보임, NO_CARD 카드가 없거나 숨김이라 넣지 않음, COMPLETED 정답으로 학습함이 되어 TODO를 완료함, RESET 확신하고 틀려 그 카드 TODO를 내일·단계 0으로 당김(WP-7) | `ADDED` |
+| `grade` | string: AGAIN · HARD · GOOD · EASY · null 가능 | 필수 | COMPLETED일 때 복습 평가 (확신하고 맞히면 GOOD, 아니면 HARD, WP-7 AC5). 아니면 null | `GOOD` |
+| `nextPlanDate` | string(date) · null 가능 | 필수 | COMPLETED일 때 평가로 생긴 다음 복습 날짜 (WP-7 AC5). 아니면 null | `2026-11-23` |
 | `planDate` | string(date) · null 가능 | 필수 | 관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null | `2026-11-20` |
 
 ### ReviewPlanCreateRequest
@@ -5162,11 +6120,13 @@ NCS 능력단위 요약
 | `concept` | [ConceptSummaryResponse](#conceptsummaryresponse) | 필수 | 카드 요약 | - |
 | `doneAt` | string(date-time) · null 가능 | 필수 | 완료 시각 (DONE일 때만, 아니면 null) | `2026-11-20T10:00:00+09:00` |
 | `doneVia` | string: CHECK · QUIZ · null 가능 | 필수 | 어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이 됨). TODO면 null (L-1c) | `CHECK` |
+| `grade` | string: AGAIN · HARD · GOOD · EASY · null 가능 | 필수 | 복습 평가 (평가로 완료했을 때만, WP-7). 체크·퀴즈 완료 전 계획이면 null | `GOOD` |
 | `id` | integer(int64) | 필수 | 계획 ID | `31` |
 | `planDate` | string(date) | 필수 | 복습할 날짜 | `2026-11-21` |
 | `quizRequired` | boolean | 필수 | 그 카드의 문항이 지금 열 수 있는 퀴즈에 있는지. true면 체크만으로는 "읽음"이고 퀴즈를 맞혀야 학습함이다 (L-1c) | `true` |
 | `reason` | string: WRONG · WISH · MANUAL · INTERVIEW · NCS | 필수 | 추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가, INTERVIEW 면접 피드백, NCS 능력단위로 담기) | `WRONG` |
 | `status` | string: TODO · DONE | 필수 | 상태 (TODO 할 일, DONE 완료) | `TODO` |
+| `step` | integer(int32) | 필수 | 간격 단계 0~4 (1·3·7·14·30일, WP-7) | `2` |
 
 ### ReviewPlanListResponse
 
@@ -5187,6 +6147,42 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `status` | string: TODO · DONE | 필수 | 바꿀 상태 (TODO 되돌림, DONE 완료) | `DONE` |
+
+### SampleQuizQuestion
+
+샘플 퀴즈 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answerIndex` | integer(int32) | 필수 | 정답 선택지 번호 (0부터) | `0` |
+| `choices` | string[] | 필수 | 선택지 (4개) | - |
+| `conceptId` | integer(int64) · null 가능 | 선택 | 연결된 개념 카드 ID. 카드가 지워졌으면 null | `31` |
+| `explanation` | string · null 가능 | 선택 | 해설 | `MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.` |
+| `id` | integer(int64) | 필수 | 문항 ID | `301` |
+| `question` | string | 필수 | 질문 | `CityMapper.xml의 <select id="findByState">는 어느 메서드와 연결되나요?` |
+
+### SampleQuizResponse
+
+샘플 퀴즈 (정답 포함, 화면에서 채점)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `7` |
+| `questions` | [SampleQuizQuestion](#samplequizquestion)[] | 필수 | 문항 (id 순) | - |
+
+### SampleResponse
+
+샘플 체험 분석
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 필수 | 분석 ID | `7` |
+| `conceptCount` | integer(int32) | 필수 | 연결된 개념 카드 수 | `9` |
+| `fileCount` | integer(int32) | 필수 | 선별 파일 수 | `24` |
+| `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 설명 수준 | `BEGINNER` |
+| `projectName` | string | 필수 | 프로젝트 이름 | `spring-boot-starter` |
+| `quizQuestionCount` | integer(int32) | 필수 | 퀴즈 문항 수 (퀴즈가 없으면 0) | `5` |
+| `title` | string | 필수 | 분석 제목 | `spring-boot-starter (MyBatis 샘플)` |
 
 ### ShareLevelRequest
 
@@ -5288,7 +6284,7 @@ NCS 능력단위 요약
 | `ageOver14` | boolean | 필수 | 만 14세 이상 확인. true여야 한다 | `true` |
 | `agreeTerms` | boolean | 필수 | 이용 안내·개인정보 처리 방침(/terms) 동의. true여야 한다 | `true` |
 | `email` | string(email) | 필수 | 이메일 (앞뒤 공백 제거, 소문자로 저장) (길이 0~255자) | `user@example.com` |
-| `inviteCode` | string · null 가능 | 선택 | 가입 초대 코드 (WP-3). 대소문자·-·공백은 무시한다. signup-options.inviteRequired가 false면 보내지 않아도 되고 보내도 무시한다 (길이 0~40자) | `K7QM-X4RT-9PWA` |
+| `inviteCode` | string · null 가능 | 선택 | 가입 초대 코드 (WP-3). 대소문자·-·공백은 무시한다. signup-options.inviteRequired가 false면 보내지 않아도 되고 보내도 무시한다 | `K7QM-X4RT-9PWA` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `BEGINNER` |
 | `nickname` | string | 필수 | 닉네임. 2~20자의 한글·영문·숫자·_ | `코딩초보` |
 | `password` | string | 필수 | 비밀번호. 8~64자의 ASCII 영문·숫자·특수문자(공백 포함), 영문과 숫자를 각각 1자 이상 | `vibe1234` |
@@ -5436,6 +6432,17 @@ NCS 능력단위 요약
 | `name` | string | 필수 | 팀 이름 | `스프링 스터디` |
 | `nextOwnerId` | integer(int64) · null 가능 | 선택 | 내가 떠나면 팀장이 될 회원 ID (WP-3 AC15). 혼자이거나 팀원에게는 null | `7` |
 
+### TeamJobResponse
+
+팀 프로젝트 직무 분포
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST | 필수 | 직무 코드 | `DB` |
+| `conceptCount` | integer(int32) | 필수 | 팀 합계 범위의 기준 분석들에서 이 직무 능력단위에 걸린 서로 다른 공개 카드 수 | `5` |
+| `memberCount` | integer(int32) | 필수 | 희망 직무가 이 직무인 멤버 수 (숨김 멤버 제외, 합계만 공개 멤버 포함) | `2` |
+| `name` | string | 필수 | 직무 이름 | `DB 엔지니어` |
+
 ### TeamMemberResponse
 
 팀 멤버
@@ -5488,6 +6495,7 @@ NCS 능력단위 요약
 | `analyzedMemberCount` | integer(int32) | 필수 | 기준 분석이 있는 멤버 수 | `2` |
 | `createdAt` | string(date-time) | 필수 | 등록 시각 | `2026-12-03T10:00:00+09:00` |
 | `id` | integer(int64) | 필수 | 팀 프로젝트 ID | `7` |
+| `jobs` | [TeamJobResponse](#teamjobresponse)[] | 필수 | 직무별 희망 멤버 수·코드 개념 수 (6개, 코드 개념 많은 순, 같으면 고정 순서. 숨김 멤버 제외, WP-8) | - |
 | `me` | [TeamProjectMeResponse](#teamprojectmeresponse) | 필수 | 요청한 멤버 | - |
 | `memberCount` | integer(int32) | 필수 | 지금 멤버 수 | `3` |
 | `members` | [TeamProjectMemberResponse](#teamprojectmemberresponse)[] | 필수 | 멤버별 (팀장 먼저, 가입 순) | - |
@@ -5514,6 +6522,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysis` | (복합 스키마) | 선택 | 기준 분석 (이 저장소의 가장 최근 DONE 분석). 없으면 null | - |
+| `desiredJob` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST · null 가능 | 선택 | 희망 직무 (WP-8). 본인 행과 DETAIL 행만 값이 있고 남의 SUMMARY·HIDDEN 행과 정하지 않은 멤버는 null | `DB` |
 | `hasQuiz` | boolean | 필수 | 기준 분석에 퀴즈가 있는지 | `true` |
 | `lastAttempt` | (복합 스키마) | 선택 | 기준 분석 퀴즈에서 이 멤버의 가장 최근 풀이. 없으면 null | - |
 | `mine` | (복합 스키마) | 선택 | 담당 폴더 안 파일 문항의 결과. 담당 폴더나 풀이가 없으면 null | - |
@@ -5596,6 +6605,29 @@ NCS 능력단위 요약
 | `solvedMemberCount` | integer(int32) | 필수 | 푼 멤버 수 | `2` |
 | `title` | string | 선택 | 분석 제목 (없으면 null) | `spring-realworld` |
 
+### TodayReviewItem
+
+오늘 복습 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concept` | [ReviewCardResponse](#reviewcardresponse) | 필수 | 카드 (내 수준의 요약·본문) | - |
+| `gradePreview` | map<string, string(date)> | 필수 | 평가별 다음 복습 날짜 (AC3과 같음) | - |
+| `myQuestions` | [MyQuestionItem](#myquestionitem)[] | 필수 | 그 카드의 내 문항 (I5) | - |
+| `overdue` | boolean | 필수 | 오늘 이전 날짜(밀린 복습)인지 | `true` |
+| `plan` | [ReviewPlanItemResponse](#reviewplanitemresponse) | 필수 | 복습 계획 | - |
+| `prerequisites` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 선수 개념 (G9) | - |
+
+### TodayReviewResponse
+
+오늘 복습
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [TodayReviewItem](#todayreviewitem)[] | 필수 | 항목 | - |
+| `today` | string(date) | 필수 | 오늘 (KST) | `2026-12-07` |
+| `total` | integer(int32) | 필수 | 항목 수 | `5` |
+
 ### TransferOwnerRequest
 
 팀장 넘기기 요청
@@ -5657,6 +6689,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `bio` | string · null 가능 | 선택 | 소개 (300자 이하). 빈 문자열이면 지운다 (길이 0~300자) | `AI로 만든 Spring 프로젝트를 공부하고 있어요.` |
+| `desiredJob` | string: APP_SW · DB · SECURITY · UI_UX · ARCHITECTURE · TEST ·  · null 가능 | 선택 | 희망 직무 (WP-8). 빈 문자열이면 지운다 | `DB` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR · null 가능 | 선택 | 학습 수준 | `JUNIOR` |
 | `nickname` | string · null 가능 | 선택 | 닉네임. 2~20자의 한글·영문·숫자·_ | `주니어개발자` |
 
