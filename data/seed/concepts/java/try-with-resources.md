@@ -3,6 +3,7 @@ name: try-with-resources
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html
+prereq: 예외 처리와 커스텀 예외
 ---
 
 ## summary

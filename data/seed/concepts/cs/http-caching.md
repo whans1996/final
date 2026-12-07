@@ -4,6 +4,7 @@ category: cs
 difficulty: JUNIOR
 reference: https://developer.mozilla.org/ko/docs/Web/HTTP/Guides/Caching
 ncs: 2001020232_23v5
+prereq: HTTP 메시지 구조 (요청 줄·헤더·본문), HTTP 상태 코드 (2xx·4xx·5xx)
 ---
 
 ## summary

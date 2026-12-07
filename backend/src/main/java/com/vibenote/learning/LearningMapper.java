@@ -1,6 +1,7 @@
 package com.vibenote.learning;
 
 import com.vibenote.learning.domain.ConceptLearningState;
+import com.vibenote.learning.domain.ConceptLearningTime;
 import com.vibenote.learning.domain.LearningCounts;
 import com.vibenote.learning.domain.NcsProgressRow;
 import com.vibenote.learning.domain.UnsolvedQuizRow;
@@ -15,6 +16,10 @@ public interface LearningMapper {
 
     /** 그 개념들 중 내가 손댄 개념의 상태. 손대지 않은 개념은 행이 없다. {@code conceptIds}는 비어 있으면 안 된다. */
     List<ConceptLearningState> findStates(
+            @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
+
+    /** 그 개념들의 학습함 시각·TODO 날짜 (WP-7 AC8). 없는 개념은 행이 없다. {@code conceptIds}는 비어 있으면 안 된다. */
+    List<ConceptLearningTime> findLearningTimes(
             @Param("userId") long userId, @Param("conceptIds") Collection<Long> conceptIds);
 
     /** 학습함인 개념 id (카드 상태 무관). */

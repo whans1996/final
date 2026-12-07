@@ -3,6 +3,7 @@ name: 예외 처리와 커스텀 예외
 category: java
 difficulty: BEGINNER
 reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html
+prereq: 인터페이스와 다형성
 ---
 
 ## summary

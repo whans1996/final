@@ -3,6 +3,7 @@ name: Optional
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/Optional.html
+prereq: 람다와 함수형 인터페이스
 ---
 
 ## summary

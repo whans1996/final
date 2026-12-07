@@ -21,4 +21,10 @@ public record AnalysisConceptItem(
                         description = "이 코드에서 개념이 쓰인 방식 (없으면 null)",
                         example = "생성자로 TodoMapper를 받아 필드에 저장합니다.",
                         nullable = true)
-                String contextNote) {}
+                String contextNote,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "연결 출처 (AI 분석이 찾음, MANUAL 주인이 직접 연결, WP-7 AC28)",
+                        allowableValues = {"AI", "MANUAL"},
+                        example = "AI")
+                String source) {}

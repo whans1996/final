@@ -1,4 +1,4 @@
-package com.vibenote.reviewplan.dto;
+package com.vibenote.concept.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

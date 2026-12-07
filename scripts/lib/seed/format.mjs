@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../common.mjs';
 import { CHECKED_LANGS, DIFFICULTIES, FRONT_KEYS, LEVEL_SECTIONS, OPTIONAL_FRONT_KEYS, SECTIONS, UNCHECKED_LANGS, toRow } from './card.mjs';
+import { prereqProblems } from './prereq.mjs';
 
 export const SEED_SRC = 'data/seed/concepts';
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
@@ -209,6 +210,9 @@ export function checkFormat(cards, rules) {
   const out = [];
   const adder = (file) => (severity, item, message) => out.push({ file, stage: '①', severity, item, message });
   for (const card of cards) checkCard(card, rules, adder(card.file));
+
+  // 선수 개념 (WP-7 AC12): 없는 이름·자기 자신·순환
+  for (const p of prereqProblems(cards)) adder(p.file)('error', 'prereq', p.message);
 
   // 이름 충돌: 콜레이션상 같으면 한 INSERT 안에서 앞 행이 조용히 덮어써진다 (AC5)
   const named = cards.map((c) => ({ c, name: toRow(c).name })).filter((x) => x.name.trim());

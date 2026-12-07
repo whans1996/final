@@ -3,6 +3,7 @@ package com.vibenote.concept.dto;
 import com.vibenote.common.Level;
 import com.vibenote.concept.LearningStatus;
 import com.vibenote.concept.domain.Concept;
+import com.vibenote.learning.dto.MyLearningResponse;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -110,7 +111,16 @@ public record ConceptDetailResponse(
                         description = "내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null",
                         allowableValues = {"WRONG", "PLANNED", "LEARNED", "READ"},
                         example = "PLANNED")
-                LearningStatus learningStatus) {
+                LearningStatus learningStatus,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        nullable = true,
+                        description = "내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null")
+                MyLearningResponse myLearning,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false")
+                List<PrerequisiteItem> prerequisites) {
 
     public static ConceptDetailResponse of(
             Concept concept,
@@ -119,7 +129,9 @@ public record ConceptDetailResponse(
             List<ConceptSummaryResponse> related,
             Level viewerLevel,
             List<ConceptNcsUnitResponse> ncsUnits,
-            LearningStatus learningStatus) {
+            LearningStatus learningStatus,
+            MyLearningResponse myLearning,
+            List<PrerequisiteItem> prerequisites) {
         return new ConceptDetailResponse(
                 concept.getId(),
                 concept.getName(),
@@ -137,6 +149,8 @@ public record ConceptDetailResponse(
                 viewerLevel,
                 ConceptLevelResponse.listOf(concept),
                 ncsUnits,
-                learningStatus);
+                learningStatus,
+                myLearning,
+                prerequisites);
     }
 }

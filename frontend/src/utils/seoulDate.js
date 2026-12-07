@@ -17,6 +17,11 @@ export function todayInSeoul(now = new Date()) {
 const toDay = (iso) =>
   Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000
 
+/** 'yyyy-MM-dd'에 days일을 더한 'yyyy-MM-dd'. */
+export function addDays(iso, days) {
+  return new Date((toDay(iso) + days) * 86400000).toISOString().slice(0, 10)
+}
+
 /** 두 'yyyy-MM-dd' 사이 일수 (b - a). */
 export function daysBetween(a, b) {
   return toDay(b) - toDay(a)

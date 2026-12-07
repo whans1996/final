@@ -3,6 +3,7 @@ name: 이벤트 루프와 마이크로태스크
 category: javascript
 difficulty: SENIOR
 reference: https://developer.mozilla.org/ko/docs/Web/API/HTML_DOM_API/Microtask_guide
+prereq: async/await와 Promise
 ---
 
 ## summary

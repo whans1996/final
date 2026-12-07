@@ -3,6 +3,7 @@ name: 스트림 API
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/stream/package-summary.html
+prereq: 람다와 함수형 인터페이스, 컬렉션 프레임워크 (List·Set·Map)
 ---
 
 ## summary
