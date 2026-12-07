@@ -33,7 +33,8 @@ watch(
   { immediate: true },
 )
 
-const length = computed(() => [...question.value].length)
+// BE @Size와 같은 UTF-16 길이로 센다 (이모지는 2자)
+const length = computed(() => question.value.length)
 const canSend = computed(
   () =>
     !sending.value &&

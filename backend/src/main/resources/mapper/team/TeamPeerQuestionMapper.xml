@@ -39,10 +39,13 @@
     </select>
 
     <!-- 다시 답하면 글만 고친다. answered_at은 처음 답한 시각 그대로 -->
+    <update id="markAnswered">
+        UPDATE team_peer_questions SET answered_at = #{answeredAt}
+        WHERE id = #{id} AND answered_at IS NULL
+    </update>
+
     <update id="updateAnswer">
-        UPDATE team_peer_questions
-        SET answer = #{answer}, answered_at = COALESCE(answered_at, #{answeredAt})
-        WHERE id = #{id}
+        UPDATE team_peer_questions SET answer = #{answer} WHERE id = #{id}
     </update>
 
     <delete id="delete">

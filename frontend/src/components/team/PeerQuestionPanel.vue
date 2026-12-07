@@ -110,7 +110,8 @@ function closeAnswer() {
   answerError.value = ''
 }
 
-const answerLength = () => [...answerText.value].length
+// BE @Size와 같은 UTF-16 길이로 센다 (이모지는 2자)
+const answerLength = () => answerText.value.length
 const canSave = () =>
   !saving.value && answerText.value.trim() !== '' && answerLength() <= PEER_ANSWER_MAX
 

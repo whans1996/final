@@ -26,7 +26,10 @@ public interface TeamStatusMapper {
     List<DayScore> findDayScores(
             @Param("userId") long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
-    /** from~to 오답이 많은 개념을 limit개 (오답 수 DESC, conceptId ASC, AC27). 개념 없는 문항은 뺀다. */
+    /**
+     * from~to 오답이 많은 공개(PUBLISHED) 개념을 limit개 (오답 수 DESC, conceptId ASC, AC27). 개념 없는 문항과 초안·숨김
+     * 카드(SC-10이 404)는 뺀다.
+     */
     List<WeakConceptResponse> findWeakConcepts(
             @Param("userId") long userId,
             @Param("from") LocalDate from,

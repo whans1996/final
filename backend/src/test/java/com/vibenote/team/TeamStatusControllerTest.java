@@ -541,6 +541,37 @@ class TeamStatusControllerTest extends TeamProjectTestSupport {
     }
 
     @Test
+    void WP10_AC27_공개되지_않은_개념은_약한_개념에서_뺀다() throws Exception {
+        long u = insertUser("wp10du27c");
+        long x = insertUser("wp10dx27c");
+        long team = insertTeam(u, "팀", "TEAM0D29", BASE);
+        addMember(team, x, BASE.plusHours(1));
+        shareLevel(team, x, "DETAIL");
+        long quiz = insertQuiz(zipAnalysis(x, "DONE", at(11, 10), false));
+        long draft = insertConcept("d27c-draft");
+        long hidden = insertConcept("d27c-hidden");
+        long open = insertConcept("d27c-open");
+        jdbc.update("UPDATE concepts SET status = 'DRAFT' WHERE id = ?", draft);
+        jdbc.update("UPDATE concepts SET status = 'HIDDEN' WHERE id = ?", hidden);
+        long qd = conceptQuestion(quiz, draft);
+        long qh = conceptQuestion(quiz, hidden);
+        long qo = conceptQuestion(quiz, open);
+        insertAttempt(
+                quiz,
+                x,
+                LocalDateTime.of(2026, 12, 7, 9, 0),
+                answers(qd, false, qh, false, qo, false));
+        insertAttempt(quiz, x, LocalDateTime.of(2026, 12, 7, 10, 0), answers(qd, false, qh, false));
+
+        // 초안·숨김 카드는 SC-10이 404라 링크를 걸 수 없다 (통계와 같이 PUBLISHED만)
+        perform(get(MEMBER_STATUS, team, x), u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeks[3].total").value(5))
+                .andExpect(jsonPath("$.weakConcepts", hasSize(1)))
+                .andExpect(jsonPath("$.weakConcepts[0].conceptId").value(open));
+    }
+
+    @Test
     void WP10_AC27_비공개_멤버는_본인만_보고_남은_403_팀원이_아니면_404() throws Exception {
         long u = insertUser("wp10du27b");
         long s = insertUser("wp10ds27b");

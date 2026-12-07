@@ -72,7 +72,7 @@
         FROM quiz_attempts qa
         JOIN quiz_answers ans ON ans.attempt_id = qa.id AND ans.is_correct = FALSE
         JOIN quiz_questions q ON q.id = ans.question_id
-        JOIN concepts c ON c.id = q.concept_id
+        JOIN concepts c ON c.id = q.concept_id AND c.status = 'PUBLISHED'
         WHERE qa.user_id = #{userId}
           AND qa.created_at &gt;= #{from} AND qa.created_at &lt; #{to} + INTERVAL 1 DAY
         GROUP BY c.id, c.name

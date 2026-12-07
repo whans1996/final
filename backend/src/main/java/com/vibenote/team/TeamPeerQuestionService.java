@@ -71,7 +71,11 @@ public class TeamPeerQuestionService {
     public PeerQuestionCreatedResponse create(
             long teamId, long userId, CreatePeerQuestionRequest request) {
         userService.lockActiveMember(userId);
-        requireMember(teamId, userId);
+        // 팀 행을 잠가 받는 사람의 떠나기·내보내기(팀 행 잠금 후 질문 정리)와 줄 세운다. 순서는 leave와 같이 회원 → 팀
+        if (teamMapper.findByIdForUpdate(teamId) == null
+                || teamMapper.findRole(teamId, userId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_404);
+        }
         validate(request);
         long toUserId = request.toUserId();
         if (toUserId == userId) {
@@ -129,8 +133,10 @@ public class TeamPeerQuestionService {
         if (row.getToUserId() != userId) {
             throw new BusinessException(ErrorCode.TEAM_020);
         }
-        questionMapper.updateAnswer(questionId, request.answer().strip(), now());
-        if (row.getAnsweredAt() == null) {
+        // 처음 답한 시각은 조건부 UPDATE 한 번으로 채운다: 동시에 두 번 보내도 1행만 바뀌어 알림은 한 번
+        boolean first = questionMapper.markAnswered(questionId, now()) == 1;
+        questionMapper.updateAnswer(questionId, request.answer().strip());
+        if (first) {
             notificationService.notify(
                     row.getFromUserId(),
                     NotificationType.PEER_ANSWER,

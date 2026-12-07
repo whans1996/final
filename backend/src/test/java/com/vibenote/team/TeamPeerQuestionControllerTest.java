@@ -119,6 +119,10 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMON_400"))
                 .andExpect(jsonPath("$.details.question").exists());
+        // 전각 공백만: @NotBlank(trim)는 통과하지만 strip하면 비므로 같은 400
+        perform(post(QUESTIONS, s.team()), s.u(), body("toUserId", s.v(), "question", "　　"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.question").value("질문을 입력해 주세요."));
         perform(
                         post(QUESTIONS, s.team()),
                         s.u(),
@@ -199,6 +203,9 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
         perform(put(ANSWER, s.team(), q), s.v(), body("answer", " "))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.answer").exists());
+        perform(put(ANSWER, s.team(), q), s.v(), body("answer", "　"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.details.answer").value("답을 입력해 주세요."));
         perform(put(ANSWER, s.team(), q), s.v(), body("answer", "가".repeat(2001)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.details.answer").exists());
@@ -289,5 +296,11 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
 
         teamService.removeAllOf(s.u());
         assertThat(questionCount(t.team())).isZero();
+
+        // 팀 삭제는 FK CASCADE
+        Setup d = setup("5C");
+        ask(d.team(), d.u(), d.v(), "삭제 전");
+        teamService.delete(d.team(), d.w());
+        assertThat(questionCount(d.team())).isZero();
     }
 }

@@ -25,10 +25,10 @@ public interface TeamPeerQuestionMapper {
             @Param("userId") long userId,
             @Param("received") boolean received);
 
-    int updateAnswer(
-            @Param("id") long id,
-            @Param("answer") String answer,
-            @Param("answeredAt") LocalDateTime answeredAt);
+    /** 처음 답한 시각을 채운다. 이미 답했으면 0 (첫 답 알림은 1일 때만). */
+    int markAnswered(@Param("id") long id, @Param("answeredAt") LocalDateTime answeredAt);
+
+    int updateAnswer(@Param("id") long id, @Param("answer") String answer);
 
     int delete(@Param("id") long id);
 
