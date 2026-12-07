@@ -3,6 +3,7 @@ name: 옵셔널 체이닝과 널 병합 (?.·??)
 category: javascript
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/ko/docs/Web/JavaScript/Reference/Operators/Optional_chaining
+prereq: 동등 비교 (==·===)와 truthy·falsy
 ---
 
 ## summary

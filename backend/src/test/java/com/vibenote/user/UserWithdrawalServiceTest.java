@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.auth.AuthService;
 import com.vibenote.common.Level;
+import com.vibenote.concept.myquestion.MyQuestionService;
 import com.vibenote.concept.note.ConceptNoteService;
 import com.vibenote.follow.FollowService;
 import com.vibenote.notification.NotificationService;
@@ -37,6 +38,7 @@ class UserWithdrawalServiceTest {
         AnalysisService analysisService = mock(AnalysisService.class);
         NotificationService notificationService = mock(NotificationService.class);
         ConceptNoteService conceptNoteService = mock(ConceptNoteService.class);
+        MyQuestionService myQuestionService = mock(MyQuestionService.class);
 
         new UserWithdrawalService(
                         userService,
@@ -47,6 +49,7 @@ class UserWithdrawalServiceTest {
                         analysisService,
                         notificationService,
                         conceptNoteService,
+                        myQuestionService,
                         new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
@@ -58,7 +61,8 @@ class UserWithdrawalServiceTest {
                         teamService,
                         analysisService,
                         notificationService,
-                        conceptNoteService);
+                        conceptNoteService,
+                        myQuestionService);
         order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
@@ -71,5 +75,6 @@ class UserWithdrawalServiceTest {
         order.verify(notificationService).removeAllOf(1L);
         // WP-13a AC7: 카드 메모 삭제도 users 행을 잠근 뒤에 한다
         order.verify(conceptNoteService).removeAllOf(1L);
+        order.verify(myQuestionService).removeAllOf(1L);
     }
 }

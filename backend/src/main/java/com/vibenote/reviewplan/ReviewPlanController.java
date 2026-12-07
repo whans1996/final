@@ -1,5 +1,7 @@
 package com.vibenote.reviewplan;
 
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import com.vibenote.reviewplan.dto.GradePreviewResponse;
@@ -7,6 +9,8 @@ import com.vibenote.reviewplan.dto.NcsPlanAddRequest;
 import com.vibenote.reviewplan.dto.NcsPlanAddResponse;
 import com.vibenote.reviewplan.dto.ReviewGradeRequest;
 import com.vibenote.reviewplan.dto.ReviewGradeResponse;
+import com.vibenote.reviewplan.dto.ReviewPlanBulkRequest;
+import com.vibenote.reviewplan.dto.ReviewPlanBulkResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanCreateRequest;
 import com.vibenote.reviewplan.dto.ReviewPlanItemResponse;
 import com.vibenote.reviewplan.dto.ReviewPlanListResponse;
@@ -19,6 +23,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -130,12 +135,37 @@ public class ReviewPlanController {
     }
 
     @Operation(
-            summary = "복습 완료·되돌림",
-            description = "DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.")
+            summary = "복습 여러 장 담기",
+            description =
+                    "고른 카드들을 내일부터 빈 날의 TODO(MANUAL)로 담는다. 이미 TODO가 있으면 그 날짜, 공개 카드가 아니면"
+                            + " NOT_PUBLISHED (WP-7 AC29).")
+    @ApiResponse(responseCode = "200", description = "담기 결과")
+    @ApiResponse(
+            responseCode = "400",
+            description = "conceptIds 없음·빈 배열·50개 초과 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/bulk")
+    public ReviewPlanBulkResponse addReviewPlansBulk(
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody ReviewPlanBulkRequest request) {
+        return reviewPlanService.addBulk(user.id(), request.conceptIds());
+    }
+
+    @Operation(
+            summary = "복습 완료·되돌림·날짜 바꾸기",
+            description =
+                    "status: DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다."
+                            + " planDate: TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 둘 중 하나만 보낸다.")
     @ApiResponse(responseCode = "200", description = "변경 성공")
     @ApiResponse(
             responseCode = "400",
-            description = "status 없음, TODO·DONE이 아님 (COMMON_400)",
+            description =
+                    "status·planDate 둘 다 없음·둘 다 보냄, TODO·DONE이 아님, planDate가 오늘 이전·오늘+365일 뒤"
+                            + " (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -147,14 +177,22 @@ public class ReviewPlanController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409)",
+            description =
+                    "DONE→TODO인데 그 카드의 다른 TODO가 있음, 그 카드의 그날 계획이 이미 있음 (REVIEW_PLAN_409) /"
+                            + " 완료한 계획의 날짜를 바꿈 (REVIEW_PLAN_002)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{id:\\d+}")
     public ReviewPlanItemResponse changeReviewPlanStatus(
             @AuthenticationPrincipal AuthUser user,
             @PathVariable long id,
             @Valid @RequestBody ReviewPlanStatusRequest request) {
-        return reviewPlanService.changeStatus(user.id(), id, request.status());
+        if ((request.status() == null) == (request.planDate() == null)) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("status", "status와 planDate 중 하나만 보내 주세요."));
+        }
+        return request.status() != null
+                ? reviewPlanService.changeStatus(user.id(), id, request.status())
+                : reviewPlanService.changeDate(user.id(), id, request.planDate());
     }
 
     @Operation(summary = "복습 계획 삭제")

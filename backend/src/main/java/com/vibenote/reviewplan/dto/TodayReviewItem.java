@@ -1,5 +1,7 @@
 package com.vibenote.reviewplan.dto;
 
+import com.vibenote.concept.dto.MyQuestionItem;
+import com.vibenote.concept.dto.PrerequisiteItem;
 import com.vibenote.reviewplan.ReviewGrade;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;

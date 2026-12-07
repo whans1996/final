@@ -4,6 +4,7 @@ category: cs
 difficulty: SENIOR
 reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html
 ncs: 2001020232_23v5
+prereq: 프로세스와 스레드
 ---
 
 ## summary

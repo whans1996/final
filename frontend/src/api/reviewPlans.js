@@ -3,7 +3,7 @@ import http from '@/api/http'
 // 복습 계획 (F-15, docs/specs/F-15-review-plan.md 3절). 로그인 필요 · 본인 계획만.
 
 /**
- * @typedef {{ id: number, planDate: string, status: 'TODO' | 'DONE', reason: 'WRONG' | 'WISH' | 'MANUAL' | 'INTERVIEW' | 'NCS', doneAt: string | null, doneVia: 'CHECK' | 'QUIZ' | null, quizRequired: boolean, concept: object }} ReviewPlanItem
+ * @typedef {{ id: number, planDate: string, status: 'TODO' | 'DONE', reason: 'WRONG' | 'WISH' | 'MANUAL' | 'INTERVIEW' | 'NCS', doneAt: string | null, doneVia: 'CHECK' | 'QUIZ' | null, quizRequired: boolean, concept: object, myLearning: { learnedAt: string | null, nextPlanId: number | null, nextPlanDate: string | null } }} ReviewPlanItem
  */
 
 /**
@@ -36,6 +36,17 @@ export function updateReviewPlanStatus(id, status) {
   return http.patch(`/review-plans/${id}`, { status }).then((res) => res.data)
 }
 
+/**
+ * TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 오늘~오늘+365일 밖은 400, 완료한 계획은 409 REVIEW_PLAN_002,
+ * 그 카드의 그날 계획이 있으면 409 REVIEW_PLAN_409.
+ * @param {number} id
+ * @param {string} planDate 'yyyy-MM-dd'
+ * @returns {Promise<ReviewPlanItem>}
+ */
+export function changePlanDate(id, planDate) {
+  return http.patch(`/review-plans/${id}`, { planDate }).then((res) => res.data)
+}
+
 /** 삭제 (204). 남의·없는 계획은 404 REVIEW_PLAN_404. */
 export function deleteReviewPlan(id) {
   return http.delete(`/review-plans/${id}`).then(() => undefined)
@@ -56,6 +67,15 @@ export function addNcsUnitPlans(code, { planDate } = {}) {
 }
 
 // ── WP-7 간격 복습 (docs/specs/WP-7-learning-loop.md 3절) ──
+
+/**
+ * 고른 카드들을 한 번에 복습에 담는다 (WP-7 AC29). 1~50개, 넘거나 비면 400.
+ * @param {number[]} conceptIds
+ * @returns {Promise<{ results: { conceptId: number, action: 'ADDED'|'ALREADY_PLANNED'|'NOT_PUBLISHED', planDate: string|null }[] }>}
+ */
+export function bulkAddReviewPlans(conceptIds) {
+  return http.post('/review-plans/bulk', { conceptIds }).then((res) => res.data)
+}
 
 /** @typedef {'AGAIN' | 'HARD' | 'GOOD' | 'EASY'} ReviewGrade */
 

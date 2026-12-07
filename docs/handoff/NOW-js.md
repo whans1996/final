@@ -1,28 +1,27 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-07 14:16 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-learning-loop-later
+갱신: 2026-12-07 19:11 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-review-schedule
 
 ## 현재 기능
 
-**WP-7b 학습 루프 [나중] AC 23개** (A→B 넘겨받음, `handoff` #412) · 브랜치 `feature/WP-7b-learning-loop-later` · spec `docs/specs/WP-7-learning-loop.md` 2절 [나중] · **PR #418 열림 (PR① = 2.4 + 2.3, `Roadmap: WP-7b (일부)`)** · CI 하네스 ✅(레인 테스트 실패는 로컬 탓 확인), BE·FE 진행 중 · **Codex ✅ 2a44f64** (1차 P1 1·P2 5 → 4건 고침, 샘플 P2는 #415 이관, 재리뷰 1회) · CI FE·하네스 ✅, BE 진행 중이었음
+**WP-7b PR② #424** (`feature/WP-7b-review-schedule`, `Roadmap: WP-7b (일부)`) Codex ✅ 881d86e (재리뷰 3회) + **서비스 이름 왜이코드(WayCode)** (`feature/rename-waycode`, 커밋 1945e3c, 아직 push·PR 안 함)
 
 ## 진행
-- ✅ 2.4·2.3 구현·산출물 + 리뷰 반영 커밋: 75cc764(잠금 순서·숨김 READ_COMMITTED·지난 면접일·mode·권장 6건), 335b70e(V48 `quiz_attempts.partial`, 지난 풀이·팀 최근 풀이 제외), d415d71(화면 설계서 스크린샷 15장)
-- 후속 이슈 #415(샘플 숨김·유형, A) #416(오답 노트 코드 빈칸, B) #417(팀 숨긴 문항, A)
-- contract-checker 6건·reviewer 반드시 4건 반영 · ui-verifier 5화면 × 2폭 문제 0 · verifier be·fe·seed ✅ (harness 레인 테스트 4개는 이 PC 레인 탓 추정)
-- push(d415d71까지) pre-push 검증 진행 중이었음
+- #424 Codex: 1차 P2(내 문항 상한 스냅샷) → e6e2349, 2차 P2 2건(날짜를 오늘로 옮기면 평가 버튼·개념 연결 변경 시 직무 강조 다시 부름) → 881d86e (`ReviewPlanAddButton.saveDate` 오늘이면 `fetchTodayReview` 다시, `AnalysisConceptsTab` `links-changed` → `AnalysisDetailView` `loadJobFocus`). push + `codex-review.mjs 424 --request --wait` 백그라운드 (재리뷰 3회째)
+- develop 병합(WP-4 #423): 내 에러 코드 `ANALYSIS_023`(이미 연결)·`024`(끝나지 않은 분석)
+- BE 개발 서버 8080 새 코드로 띄움(옛 서버 종료), ui-verifier 스크린샷 진행 중(한도로 멈췄다가 재개)
 
 ## 바로 다음 할 일
-1. `gh pr checks 418` BE 초록 확인 → 사람이 GitHub에서 머지
-2. 완료 표시 커밋 없음 → 완료 표시 커밋은 PR 마지막(WP-7b 전체)에서만 (이 PR은 일부라 spec DONE·로드맵 날짜는 건드리지 않음)
-3. 머지는 사람이 GitHub에서. 상대 WP-10·WP-4 PR②가 먼저 머지되면 `git merge origin/develop`(V46·V47 뒤 V48 OK, build.gradle heap 같은 줄)
-4. 다음 PR: 2.1 AC6~AC8 (`ReviewScheduleTest#WP7_AC6_*`, `PATCH /api/review-plans/{id}` planDate, `myLearning.learnedAt`) → 2.5(12/10까지) → 2.2 → 2.7 → 2.6 · #416
+1. Codex 결과: COMPLETE면 NOW에 `Codex ✅ <sha>`, FINDINGS면 /pr-review 8-3 (같은 주제 2회 재지적이면 멈추고 보고)
+2. ui-verifier 결과 → `docs/산출물/screens/SC-10-wp7b-*`·`SC-11-wp7b-*`·`SC-40-wp7b-*`·`SC-07-wp7b-*`를 `06-화면설계서.md` SC-07·10·11·40 절에 `<img>` → 커밋·push → `node scripts/pr-screens.mjs SC-10 SC-11 SC-40 SC-07` → `.harness/pr-WP-7b-2.md` "스크린샷" → `gh pr edit 424 --body-file`
+3. `git switch feature/rename-waycode` → `git merge origin/develop` → push → 사용자 확인 후 PR (@whans1996 멘션)
+4. 그다음 2.7 AC37 → 2.6 (새 PR)
 
 ## 막힌 점 / 결정 필요
-- 없음. spec 9절 WP-7b 결정은 A 확인 대기 (PR 본문에 적음)
+- 없음
 
 ## 주의
-- push: `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())") git push` · push 검증 중엔 gradle 돌리지 않기
-- V48은 A의 V46(WP-10)·V46·V47(WP-4 PR②)보다 뒤. 먼저 머지된 쪽에 맞춰 필요하면 `git mv`
-- G11(849961c) 12/14까지 머지 못 하면 revert · BE dev 서버(8080)는 이 세션이 띄운 새 코드 · 레인 `final-v1` detached
+- 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다 (레인 하네스 테스트 /var vs /private/var). push 검증 중 gradle 금지
+- 브랜치를 바꾸면 FE dev 서버(5173)가 그 코드를 보여 준다 → 스크린샷 끝난 뒤 바꾸기
+- 레인 `final-v1` detached

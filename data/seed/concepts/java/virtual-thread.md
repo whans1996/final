@@ -3,6 +3,7 @@ name: 가상 스레드 (Java 21)
 category: java
 difficulty: SENIOR
 reference: https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html
+prereq: 프로세스와 스레드
 ---
 
 ## summary

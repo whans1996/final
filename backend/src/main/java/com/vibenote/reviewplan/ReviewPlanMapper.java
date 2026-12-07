@@ -150,4 +150,12 @@ public interface ReviewPlanMapper {
             @Param("userId") long userId,
             @Param("planId") long planId,
             @Param("planDate") LocalDate planDate);
+
+    /**
+     * TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 같은 카드·같은 날 행이 있으면 {@code uk_review_plans_user_concept_date} 위반.
+     */
+    int updatePlanDate(
+            @Param("userId") long userId,
+            @Param("planId") long planId,
+            @Param("planDate") LocalDate planDate);
 }

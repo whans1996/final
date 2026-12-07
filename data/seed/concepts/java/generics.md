@@ -3,6 +3,7 @@ name: 제네릭
 category: java
 difficulty: JUNIOR
 reference: https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html
+prereq: 인터페이스와 다형성
 ---
 
 ## summary

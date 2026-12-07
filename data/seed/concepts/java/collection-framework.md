@@ -3,6 +3,7 @@ name: 컬렉션 프레임워크 (List·Set·Map)
 category: java
 difficulty: BEGINNER
 reference: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/doc-files/coll-overview.html
+prereq: 제네릭
 ---
 
 ## summary

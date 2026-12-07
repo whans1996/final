@@ -185,3 +185,50 @@ export function saveConceptNote(id, content) {
 export function deleteConceptNote(id) {
   return http.delete(`/concepts/${id}/note`).then(() => undefined)
 }
+
+// ── 내 문항 (WP-7 AC13, I5). 본인만 보고 고친다. 공개 카드가 아니면 404 CONCEPT_404, 남의 문항은 404 QUIZ_404 ──
+
+/**
+ * @typedef {{ id: number, type: 'OX'|'MCQ', question: string, choices: string[], answerIndex: number, explanation: string|null }} MyQuestion
+ * @typedef {{ type: 'OX'|'MCQ', question: string, choices: string[], answerIndex: number, explanation: string|null }} MyQuestionBody
+ */
+
+/**
+ * 그 카드의 내 문항 (만든 순).
+ * @param {number} id 카드 id
+ * @returns {Promise<{ items: MyQuestion[] }>}
+ */
+export function fetchMyQuestions(id) {
+  return http.get(`/concepts/${id}/my-questions`).then((res) => res.data)
+}
+
+/**
+ * 만들기 (201). OX 선지 2·MCQ 선지 4, 질문 5~300자는 400 COMMON_400(details), 카드마다 20개 넘으면 409 CONCEPT_005.
+ * @param {number} id 카드 id
+ * @param {MyQuestionBody} body
+ * @returns {Promise<MyQuestion>}
+ */
+export function createMyQuestion(id, body) {
+  return http.post(`/concepts/${id}/my-questions`, body).then((res) => res.data)
+}
+
+/**
+ * 고치기.
+ * @param {number} id 카드 id
+ * @param {number} questionId
+ * @param {MyQuestionBody} body
+ * @returns {Promise<MyQuestion>}
+ */
+export function updateMyQuestion(id, questionId, body) {
+  return http.put(`/concepts/${id}/my-questions/${questionId}`, body).then((res) => res.data)
+}
+
+/**
+ * 지우기 (204).
+ * @param {number} id 카드 id
+ * @param {number} questionId
+ * @returns {Promise<void>}
+ */
+export function deleteMyQuestion(id, questionId) {
+  return http.delete(`/concepts/${id}/my-questions/${questionId}`).then(() => undefined)
+}

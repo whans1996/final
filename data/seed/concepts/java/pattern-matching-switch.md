@@ -3,6 +3,7 @@ name: 패턴 매칭 switch와 record 패턴 (Java 21)
 category: java
 difficulty: SENIOR
 reference: https://docs.oracle.com/en/java/javase/21/language/pattern-matching-switch.html
+prereq: switch 식과 instanceof 패턴 매칭, record, sealed 클래스와 인터페이스
 ---
 
 ## summary

@@ -3,6 +3,7 @@ name: 배열 메서드 (map·filter·reduce)
 category: javascript
 difficulty: BEGINNER
 reference: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections
+prereq: this와 화살표 함수
 ---
 
 ## summary

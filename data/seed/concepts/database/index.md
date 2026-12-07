@@ -4,6 +4,7 @@ category: database
 difficulty: JUNIOR
 reference: https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html
 ncs: 2001020405_19v4, 2001020408_19v4
+prereq: 기본 키와 외래 키
 ---
 
 ## summary

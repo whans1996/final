@@ -1,9 +1,16 @@
 <script setup>
 // SC-07 "개념" 탭 (F-08 AC8·AC9). 분석 코드에 쓰인 공개 카드를 1회 불러와 카드와 위치·맥락을 보여 준다.
 // 카드를 누르면 상세(/concepts/{id}, F-10)로, 위치를 누르면 파일 탭으로 간다.
-import { onMounted, ref } from 'vue'
-import { fetchAnalysisConcepts } from '@/api/analyses'
+// 회원은 카드를 골라 한 번에 복습에 담는다 (WP-7 AC29, U11).
+// 주인은 연결을 숨기고(숨긴 연결 n개에서 되살림) 공개 카드를 검색해 직접 연결한다 (WP-7 AC28, I4). 직접 연결은 "직접 연결" 표시.
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { fetchAnalysisConcepts, hideConceptLink, linkConcept } from '@/api/analyses'
+import { fetchConcepts } from '@/api/concepts'
+import { bulkAddReviewPlans } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -14,9 +21,14 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   /** 내 직무와 이어지는 개념 id (WP-8 AC24 job-focus). 해당 행에 "내 직무" 배지 */
   jobConceptIds: { type: Array, default: () => [] },
+  /** 분석 주인이면 숨기기·되살리기·직접 연결 (WP-7 AC28) */
+  owner: { type: Boolean, default: false },
+  /** 로그인 회원이면 카드를 골라 복습에 담는다 (WP-7 AC29) */
+  canAddReview: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select-file'])
+// links-changed: 숨기기·되살리기·직접 연결 뒤. 직무 강조(H3)가 개념 탭과 같은 연결을 쓰므로 부모가 다시 부른다
+const emit = defineEmits(['select-file', 'links-changed'])
 
 const result = ref(null)
 const loading = ref(true)
@@ -35,6 +47,98 @@ async function load() {
 }
 
 onMounted(load)
+
+/** 고른 카드 id (WP-7 AC29) */
+const selected = ref([])
+const bulkSaving = ref(false)
+const bulkMessage = ref('')
+const bulkError = ref('')
+const selectedInList = computed(() =>
+  (result.value?.items ?? [])
+    .map((item) => item.concept.id)
+    .filter((id) => selected.value.includes(id)),
+)
+
+/** "2개 담았어요 · 1개는 이미 복습에 있어요" (0인 부분은 뺀다) */
+function bulkText(results) {
+  const count = (action) => results.filter((r) => r.action === action).length
+  const parts = []
+  if (count('ADDED')) parts.push(`${count('ADDED')}개 담았어요`)
+  if (count('ALREADY_PLANNED')) parts.push(`${count('ALREADY_PLANNED')}개는 이미 복습에 있어요`)
+  if (count('NOT_PUBLISHED'))
+    parts.push(`${count('NOT_PUBLISHED')}개는 공개 카드가 아니라 담지 못했어요`)
+  return parts.join(' · ')
+}
+
+async function addSelected() {
+  bulkSaving.value = true
+  bulkMessage.value = ''
+  bulkError.value = ''
+  try {
+    const { results } = await bulkAddReviewPlans(selectedInList.value)
+    bulkMessage.value = bulkText(results)
+    selected.value = []
+  } catch (error) {
+    bulkError.value = errorMessage(error)
+  } finally {
+    bulkSaving.value = false
+  }
+}
+
+/** 숨기기·되살리기·연결 요청 중인 카드 id (WP-7 AC28) */
+const busyId = ref(null)
+const actionError = ref('')
+const linkedName = ref('')
+const keyword = ref('')
+const candidates = ref(null)
+const searching = ref(false)
+const searchError = ref('')
+const search = useLatestRequest()
+
+async function setHidden(conceptId, hidden) {
+  busyId.value = conceptId
+  actionError.value = ''
+  linkedName.value = ''
+  try {
+    result.value = await hideConceptLink(props.analysisId, conceptId, hidden)
+    emit('links-changed')
+  } catch (error) {
+    actionError.value = errorMessage(error)
+  } finally {
+    busyId.value = null
+  }
+}
+
+async function searchCandidates() {
+  const text = keyword.value.trim()
+  if (!text) return
+  const req = search.begin()
+  searching.value = true
+  searchError.value = ''
+  try {
+    const page = await fetchConcepts({ keyword: text, size: 5 }, { signal: req.signal })
+    if (req.isCurrent()) candidates.value = page.items
+  } catch (error) {
+    if (req.isCurrent()) searchError.value = errorMessage(error)
+  } finally {
+    if (req.isCurrent()) searching.value = false
+  }
+}
+
+async function link(concept) {
+  busyId.value = concept.id
+  actionError.value = ''
+  linkedName.value = ''
+  try {
+    result.value = await linkConcept(props.analysisId, { conceptId: concept.id })
+    emit('links-changed')
+    linkedName.value = concept.name
+  } catch (error) {
+    actionError.value = errorMessage(error)
+  } finally {
+    busyId.value = null
+  }
+}
 </script>
 
 <template>
@@ -71,7 +175,35 @@ onMounted(load)
           class="flex min-w-0 flex-col gap-2"
           data-concept-item
         >
+          <label
+            v-if="canAddReview"
+            class="flex cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
+          >
+            <input
+              v-model="selected"
+              type="checkbox"
+              :value="item.concept.id"
+              :aria-label="`${item.concept.name} 고르기`"
+            />
+            복습에 담을 카드
+          </label>
           <ConceptCard :concept="item.concept" />
+          <div
+            v-if="item.source === 'MANUAL' || owner"
+            class="flex flex-wrap items-center gap-x-3 text-sm text-text-muted"
+          >
+            <span v-if="item.source === 'MANUAL'" data-role="manual-link">직접 연결</span>
+            <BaseButton
+              v-if="owner"
+              variant="ghost"
+              size="sm"
+              :disabled="busyId !== null"
+              data-action="hide-concept"
+              @click="setHidden(item.concept.id, true)"
+            >
+              숨기기
+            </BaseButton>
+          </div>
           <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="self-start" />
           <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
           <button
@@ -90,6 +222,110 @@ onMounted(load)
           </p>
         </li>
       </ul>
+
+      <div v-if="canAddReview" class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <BaseButton
+          v-if="selectedInList.length"
+          :loading="bulkSaving"
+          data-action="bulk-review"
+          @click="addSelected"
+        >
+          선택한 {{ selectedInList.length }}개 복습에 담기
+        </BaseButton>
+        <p
+          v-if="bulkError"
+          class="m-0 text-sm text-danger"
+          role="alert"
+          data-message="bulk-review-error"
+        >
+          {{ bulkError }}
+        </p>
+      </div>
+
+      <div role="status">
+        <p v-if="bulkMessage" class="m-0 flex flex-wrap gap-x-2 text-sm">
+          <span data-message="bulk-review">{{ bulkMessage }}</span>
+          <RouterLink to="/review-plans">복습 계획 보기</RouterLink>
+        </p>
+        <p v-if="linkedName" class="m-0 text-sm" data-message="concept-linked">
+          {{ linkedName }} 카드를 연결했어요.
+        </p>
+      </div>
+      <p v-if="actionError" class="m-0 text-sm text-danger" role="alert" data-message="link-error">
+        {{ actionError }}
+      </p>
+
+      <BaseDisclosure
+        v-if="owner && result.hiddenConcepts?.length"
+        :label="`숨긴 연결 ${result.hiddenConcepts.length}개`"
+        data-section="hidden-concepts"
+      >
+        <ul class="m-0 flex list-none flex-col gap-1 ps-0">
+          <li
+            v-for="hidden in result.hiddenConcepts"
+            :key="hidden.conceptId"
+            class="flex flex-wrap items-center gap-x-3 text-sm"
+          >
+            <span class="wrap-anywhere">{{ hidden.name }}</span>
+            <BaseButton
+              variant="ghost"
+              size="sm"
+              :disabled="busyId !== null"
+              data-action="restore-concept"
+              @click="setHidden(hidden.conceptId, false)"
+            >
+              되살리기
+            </BaseButton>
+          </li>
+        </ul>
+      </BaseDisclosure>
+
+      <BaseDisclosure v-if="owner" label="카드 직접 연결" data-section="link-concept">
+        <form
+          class="flex flex-wrap items-center gap-2"
+          data-role="link-search-form"
+          @submit.prevent="searchCandidates"
+        >
+          <input
+            v-model="keyword"
+            type="search"
+            aria-label="연결할 카드 검색"
+            placeholder="카드 이름"
+            class="h-9 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-text"
+            data-role="link-search"
+          />
+          <BaseButton type="submit" variant="secondary" size="sm" :loading="searching">
+            찾기
+          </BaseButton>
+        </form>
+        <p v-if="searchError" class="m-0 mt-2 text-sm text-danger" role="alert">
+          {{ searchError }}
+        </p>
+        <p
+          v-else-if="candidates && candidates.length === 0"
+          class="m-0 mt-2 text-sm text-text-muted"
+        >
+          찾은 카드가 없어요.
+        </p>
+        <ul v-else-if="candidates" class="m-0 mt-2 flex list-none flex-col gap-1 ps-0">
+          <li
+            v-for="candidate in candidates"
+            :key="candidate.id"
+            class="flex flex-wrap items-center gap-x-3 text-sm"
+          >
+            <span class="wrap-anywhere">{{ candidate.name }}</span>
+            <BaseButton
+              variant="ghost"
+              size="sm"
+              :disabled="busyId !== null"
+              data-action="link-concept"
+              @click="link(candidate)"
+            >
+              연결
+            </BaseButton>
+          </li>
+        </ul>
+      </BaseDisclosure>
     </template>
   </div>
 </template>

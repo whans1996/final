@@ -3,6 +3,8 @@
 // 체크 상태는 부모가 정한다 (요청 중에는 누른 값, 끝나면 서버 상태라 실패하면 되돌아간다).
 // 완료한 항목은 학습 상태를 보인다 (L-1c AC13): 퀴즈로 학습함 / 읽음(문항이 있는데 체크만 함) / 학습함.
 // 방금 체크해 DONE이 되면 부모가 pop 키를 주고, 체크 표시와 학습 상태 줄이 한 번 튄다 (U-1c AC7).
+// WP-7 AC31: 오늘·밀린 TODO는 체크가 "알았음" 평가라 체크 이름이 바뀌고 옆에 "평가하기" 링크(gradeLink)가 있다.
+// 지우기 직전(deleted)이면 그 자리에 "삭제했어요 · 되돌리기"만 보인다.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -36,9 +38,13 @@ const props = defineProps({
   error: { type: String, default: '' },
   /** 방금 DONE이 된 체크의 튀기 키 (U-1c AC7). null이면 튀지 않는다 */
   pop: { type: [Number, String], default: null },
+  /** 삭제를 되돌릴 수 있는 동안 (WP-7 AC31) */
+  deleted: { type: Boolean, default: false },
+  /** 오늘·밀린 TODO의 평가 화면 주소 (WP-7 AC31). null이면 링크 없음 */
+  gradeLink: { type: String, default: null },
 })
 
-const emit = defineEmits(['toggle', 'remove'])
+const emit = defineEmits(['toggle', 'remove', 'undo-remove'])
 
 /** 'QUIZ' | 'READ' | 'LEARNED' | null (TODO) */
 const learnState = computed(() => {
@@ -49,7 +55,15 @@ const learnState = computed(() => {
 </script>
 
 <template>
-  <li class="list-none" :data-plan-id="item.id" :data-status="item.status">
+  <li v-if="deleted" class="list-none" :data-plan-id="item.id" data-deleted>
+    <p class="m-0 flex flex-wrap items-center gap-x-2 text-sm" role="status">
+      {{ item.concept.name }} 삭제했어요 ·
+      <BaseButton variant="ghost" size="sm" data-action="undo-remove" @click="emit('undo-remove')">
+        되돌리기
+      </BaseButton>
+    </p>
+  </li>
+  <li v-else class="list-none" :data-plan-id="item.id" :data-status="item.status">
     <!-- 640 미만에서는 카드가 체크박스 옆 한 줄을 다 쓰고 사유·삭제가 아랫줄로 간다 -->
     <!-- 이전 전 배치를 지키려고 480px 기준을 그대로 둔다 (sm·lg와 다름, CD-1b와 같은 예외) -->
     <div class="flex flex-wrap items-center gap-3 min-[481px]:flex-nowrap">
@@ -59,7 +73,9 @@ const learnState = computed(() => {
           class="size-5 flex-none"
           :checked="checked"
           :disabled="busy"
-          :aria-label="`${item.concept.name} 복습 완료`"
+          :aria-label="
+            gradeLink ? `${item.concept.name} 알았음으로 평가` : `${item.concept.name} 복습 완료`
+          "
           @change="emit('toggle', $event.target.checked)"
         />
       </RewardPop>
@@ -76,6 +92,9 @@ const learnState = computed(() => {
         <BaseBadge :tone="REASON_TONES[item.reason] ?? 'neutral'" :data-reason="item.reason">
           {{ REASON_LABELS[item.reason] ?? item.reason }}
         </BaseBadge>
+        <RouterLink v-if="gradeLink" :to="gradeLink" class="text-sm" data-action="grade-plan"
+          >평가하기</RouterLink
+        >
         <BaseButton
           variant="secondary"
           size="sm"

@@ -1,5 +1,6 @@
 package com.vibenote.analysis.concept;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -20,6 +21,18 @@ public interface AnalysisConceptMapper {
      */
     List<LinkRow> findByAnalysis(@Param("analysisId") long analysisId);
 
+    /** 연결 숨기기·되살리기 (WP-7 AC28). {@code hiddenAt}이 null이면 되살린다. 연결이 없으면 0. */
+    int updateHidden(
+            @Param("analysisId") long analysisId,
+            @Param("conceptId") long conceptId,
+            @Param("hiddenAt") LocalDateTime hiddenAt);
+
+    /** 주인이 직접 연결 (source MANUAL, WP-7 AC28). 이미 있으면 {@code DuplicateKeyException}. */
+    int insertManual(
+            @Param("analysisId") long analysisId,
+            @Param("conceptId") long conceptId,
+            @Param("fileId") Long fileId);
+
     /** 퀴즈 프롬프트의 개념 목록 (F-14 AC2). HIDDEN 카드는 빼고 {@code concept_id} 오름차순. */
     List<LinkedConcept> findForQuiz(@Param("analysisId") long analysisId);
 
@@ -28,6 +41,8 @@ public interface AnalysisConceptMapper {
      *
      * @param status 조회 때만 채운다 ({@code concepts.status})
      * @param filePath 조회 때만 채운다
+     * @param source 연결 출처 AI·MANUAL (조회 때만 채운다, WP-7 AC28)
+     * @param hidden 주인이 숨긴 연결 (조회 때만 채운다, WP-7 AC28)
      */
     record LinkRow(
             long conceptId,
@@ -35,10 +50,12 @@ public interface AnalysisConceptMapper {
             String lineHint,
             String contextNote,
             String status,
-            String filePath) {
+            String filePath,
+            String source,
+            boolean hidden) {
 
         static LinkRow of(long conceptId, Long fileId, String lineHint, String contextNote) {
-            return new LinkRow(conceptId, fileId, lineHint, contextNote, null, null);
+            return new LinkRow(conceptId, fileId, lineHint, contextNote, null, null, null, false);
         }
     }
 }

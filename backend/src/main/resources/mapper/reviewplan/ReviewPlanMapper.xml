@@ -193,4 +193,9 @@
         UPDATE review_plans SET step = 0, plan_date = #{planDate}
         WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
     </update>
+
+    <update id="updatePlanDate">
+        UPDATE review_plans SET plan_date = #{planDate}
+        WHERE id = #{planId} AND user_id = #{userId} AND status = 'TODO'
+    </update>
 </mapper>
