@@ -50,8 +50,10 @@
         SELECT id FROM users WHERE id = #{userId} FOR UPDATE
     </select>
 
+    <!-- 잠금 읽기라 트랜잭션 스냅샷이 아니라 회원 잠금 뒤 커밋된 최신 행을 센다 (PR #424 Codex 리뷰) -->
     <select id="countByConcept" resultType="int">
         SELECT COUNT(*) FROM user_questions WHERE user_id = #{userId} AND concept_id = #{conceptId}
+        FOR SHARE
     </select>
 
     <delete id="deleteAllOf">

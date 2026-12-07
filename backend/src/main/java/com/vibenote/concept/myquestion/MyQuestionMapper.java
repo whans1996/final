@@ -28,7 +28,10 @@ public interface MyQuestionMapper {
      */
     void lockUser(@Param("userId") long userId);
 
-    /** 회원의 그 카드 문항 수 ({@link #lockUser} 뒤에 부른다). */
+    /**
+     * 회원의 그 카드 문항 수 ({@link #lockUser} 뒤에 부른다). 잠금 읽기라 REPEATABLE READ 스냅샷이 아니라 최신 커밋을 센다 (잠금 전에 잡힌
+     * 스냅샷이면 그사이 다른 요청이 넣은 문항을 못 봐 상한을 넘는다, PR #424 Codex 리뷰).
+     */
     int countByConcept(@Param("userId") long userId, @Param("conceptId") long conceptId);
 
     /** 탈퇴: 회원의 내 문항을 모두 지운다 (soft delete라 FK CASCADE가 돌지 않는다). */
