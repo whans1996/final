@@ -102,4 +102,30 @@ class QuizPartialSubmitTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.code").value("QUIZ_400"));
         assertThat(count("quiz_attempts", "user_id = ?", u)).isZero();
     }
+
+    @org.springframework.beans.factory.annotation.Autowired com.vibenote.team.TeamMapper teamMapper;
+
+    @Test
+    void WP7_AC16_partial_풀이는_지난_풀이와_팀_최근_풀이에서_빠진다() throws Exception {
+        long owner = createUser("partialteam");
+        long analysis = insertAnalysis(owner, false);
+        long quiz = insertQuiz(analysis);
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0, 0, 0});
+        long team = insertTeam(owner);
+        share(team, analysis);
+        submit(owner, quiz, null, q.get(0), 0, q.get(1), 0, q.get(2), 1, q.get(3), 1)
+                .andExpect(status().isCreated());
+
+        submit(owner, quiz, true, q.get(2), 0, q.get(3), 0).andExpect(status().isCreated());
+
+        assertThat(count("quiz_attempts", "quiz_id = ? AND partial", quiz)).isEqualTo(1);
+        mockMvc.perform(
+                        get("/api/analyses/{id}/quiz", analysis)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(jsonPath("$.lastAttempt.score").value(2))
+                .andExpect(jsonPath("$.lastAttempt.total").value(4));
+        assertThat(teamMapper.findLatestAnswers(team, quiz))
+                .hasSize(4)
+                .allMatch(a -> a.total() == 4);
+    }
 }

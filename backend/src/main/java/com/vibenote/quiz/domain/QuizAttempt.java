@@ -11,6 +11,7 @@ public class QuizAttempt {
     private int score;
     private int total;
     private LocalDateTime createdAt;
+    private boolean partial;
 
     public static QuizAttempt of(
             long quizId, long userId, int score, int total, LocalDateTime now) {
@@ -21,6 +22,15 @@ public class QuizAttempt {
         attempt.total = total;
         attempt.createdAt = now;
         return attempt;
+    }
+
+    /** 일부 문항만 푼 풀이인지 (WP-7 AC16). */
+    public boolean isPartial() {
+        return partial;
+    }
+
+    public void setPartial(boolean partial) {
+        this.partial = partial;
     }
 
     public Long getId() {

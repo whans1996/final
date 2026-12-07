@@ -195,6 +195,7 @@ public class QuizService {
                         .toList();
         int score = (int) answers.stream().filter(AnswerRow::correct).count();
         QuizAttempt attempt = QuizAttempt.of(quiz.getId(), userId, score, questions.size(), now);
+        attempt.setPartial(questions.size() < all.size()); // WP-7 AC16: 지난 풀이·팀 이해도에서 뺀다
         mapper.insertAttempt(attempt);
         mapper.insertAnswers(attempt.getId(), answers);
         challengeProgressService.refresh(userId, ChallengeGoalType.QUIZ_COUNT, now.toLocalDate());

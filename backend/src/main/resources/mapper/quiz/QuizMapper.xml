@@ -85,10 +85,11 @@
         WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL
     </select>
 
+    <!-- WP-7 AC16: 일부 문항 풀이(partial)는 빼고 마지막 전체 풀이 -->
     <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
-        SELECT id, quiz_id, user_id, score, total, created_at
+        SELECT id, quiz_id, user_id, score, total, created_at, partial
         FROM quiz_attempts
-        WHERE quiz_id = #{quizId} AND user_id = #{userId}
+        WHERE quiz_id = #{quizId} AND user_id = #{userId} AND NOT partial
         ORDER BY created_at DESC, id DESC
         LIMIT 1
     </select>
@@ -182,8 +183,8 @@
     </select>
 
     <insert id="insertAttempt" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO quiz_attempts (quiz_id, user_id, score, total, created_at)
-        VALUES (#{quizId}, #{userId}, #{score}, #{total}, #{createdAt})
+        INSERT INTO quiz_attempts (quiz_id, user_id, score, total, created_at, partial)
+        VALUES (#{quizId}, #{userId}, #{score}, #{total}, #{createdAt}, #{partial})
     </insert>
 
     <insert id="insertAnswers">
