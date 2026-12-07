@@ -20,7 +20,7 @@ public record RecommendedPersonResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         nullable = true,
                         description = "소개",
-                        example = "바이브노트 운영")
+                        example = "왜이코드 운영")
                 String bio,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "팔로워 수", example = "7")
                 long followerCount,

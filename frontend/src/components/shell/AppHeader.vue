@@ -34,7 +34,7 @@ const iconButton =
         to="/"
         class="shrink-0 rounded-sm text-lg font-bold whitespace-nowrap text-primary no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
-        바이브노트
+        왜이코드
       </RouterLink>
       <slot name="nav" />
       <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">

@@ -7850,7 +7850,7 @@
         "properties" : {
           "bio" : {
             "description" : "소개",
-            "example" : "바이브노트 운영",
+            "example" : "왜이코드 운영",
             "type" : [ "string", "null" ]
           },
           "followerCount" : {
@@ -10649,8 +10649,8 @@
     }
   },
   "info" : {
-    "description" : "AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습으로 이해하게 돕는 학습 플랫폼 바이브노트의 REST API",
-    "title" : "VibeNote API",
+    "description" : "AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습으로 이해하게 돕는 학습 플랫폼 왜이코드의 REST API",
+    "title" : "WayCode API",
     "version" : "v1"
   },
   "openapi" : "3.1.0",

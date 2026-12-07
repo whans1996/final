@@ -277,11 +277,11 @@ describe('ChunkReloadNotice (WP-12b AC16)', () => {
 })
 
 describe('탭 제목 (WP-12b AC14)', () => {
-  it('AC14 meta.title이 있으면 "{제목} · 바이브노트", 없으면 nav.label, 둘 다 없거나 빈 문자열이면 바이브노트', () => {
-    expect(routeTitle({ meta: { title: '복습' } })).toBe('복습 · 바이브노트')
-    expect(routeTitle({ meta: { nav: { label: '팀' } } })).toBe('팀 · 바이브노트')
-    expect(routeTitle({ meta: { title: '' } })).toBe('바이브노트')
-    expect(routeTitle({ meta: {} })).toBe('바이브노트')
+  it('AC14 meta.title이 있으면 "{제목} · 왜이코드", 없으면 nav.label, 둘 다 없거나 빈 문자열이면 왜이코드', () => {
+    expect(routeTitle({ meta: { title: '복습' } })).toBe('복습 · 왜이코드')
+    expect(routeTitle({ meta: { nav: { label: '팀' } } })).toBe('팀 · 왜이코드')
+    expect(routeTitle({ meta: { title: '' } })).toBe('왜이코드')
+    expect(routeTitle({ meta: {} })).toBe('왜이코드')
   })
 })
 
@@ -313,17 +313,17 @@ describe('이동 뒤 제목·포커스 (WP-12b AC14·AC15)', () => {
     uninstall = installNavigation(router, { storage: memoryStorage(), assign: vi.fn() })
 
     await go(loc('/review-plans', { meta: { title: '복습' } }), loc('/dashboard'))
-    expect(document.title).toBe('복습 · 바이브노트')
+    expect(document.title).toBe('복습 · 왜이코드')
 
-    document.title = 'DI · 바이브노트' // 상세 화면이 usePageTitle로 바꾼 제목
+    document.title = 'DI · 왜이코드' // 상세 화면이 usePageTitle로 바꾼 제목
     await go(
       loc('/concepts/1', { query: { tab: 'b' }, meta: { title: '개념 카드' } }),
       loc('/concepts/1'),
     )
-    expect(document.title).toBe('DI · 바이브노트')
+    expect(document.title).toBe('DI · 왜이코드')
 
     await go(loc('/x', { meta: { title: 'X' } }), loc('/concepts/1'), { type: 4 })
-    expect(document.title).toBe('DI · 바이브노트')
+    expect(document.title).toBe('DI · 왜이코드')
   })
 
   it('AC15 앱 안에서 다른 경로로 가면 포커스가 #main으로 간다 (스크롤 없이)', async () => {

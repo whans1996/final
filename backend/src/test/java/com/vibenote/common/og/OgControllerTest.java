@@ -107,8 +107,8 @@ class OgControllerTest extends IntegrationTestBase {
         String description = SUMMARY.substring(0, 120) + "…";
         assertThat(body)
                 .startsWith("<!doctype html>")
-                .contains("<title>todo-api 분석 · 바이브노트</title>")
-                .contains(meta("og:title", "todo-api 분석 · 바이브노트"))
+                .contains("<title>todo-api 분석 · 왜이코드</title>")
+                .contains(meta("og:title", "todo-api 분석 · 왜이코드"))
                 .contains(meta("og:description", description))
                 .contains(meta("description", description))
                 .contains(meta("og:url", BASE + "/analyses/" + a))
@@ -116,7 +116,7 @@ class OgControllerTest extends IntegrationTestBase {
                 .contains(meta("og:image:width", "1200"))
                 .contains(meta("og:image:height", "630"))
                 .contains(meta("og:type", "website"))
-                .contains(meta("og:site_name", "바이브노트"))
+                .contains(meta("og:site_name", "왜이코드"))
                 .contains(meta("twitter:card", "summary_large_image"))
                 .contains("<link rel=\"canonical\" href=\"" + BASE + "/analyses/" + a + "\">")
                 .doesNotContain("<script");
@@ -132,7 +132,7 @@ class OgControllerTest extends IntegrationTestBase {
                 a);
 
         assertThat(html(get("/api/og/analyses/{id}", a)))
-                .contains(meta("og:title", "my-proj 분석 · 바이브노트"))
+                .contains(meta("og:title", "my-proj 분석 · 왜이코드"))
                 .contains(meta("og:description", "짧은 요약"));
     }
 
@@ -149,7 +149,7 @@ class OgControllerTest extends IntegrationTestBase {
 
         String site = siteHtml();
         assertThat(site)
-                .contains(meta("og:title", "바이브노트 — AI가 쓴 코드를 내 지식으로"))
+                .contains(meta("og:title", "왜이코드 — AI가 쓴 코드를 내 지식으로"))
                 .contains(meta("og:url", BASE + "/"));
         for (Object id : new Object[] {privateOne, running, deleted, orphan, 999_999_999L, "abc"}) {
             String body = html(get("/api/og/analyses/{id}", id));
@@ -178,7 +178,7 @@ class OgControllerTest extends IntegrationTestBase {
         String body = html(get("/api/og/users/{id}", u));
 
         assertThat(body)
-                .contains(meta("og:title", "og27 · 바이브노트"))
+                .contains(meta("og:title", "og27 · 왜이코드"))
                 .contains(meta("og:description", SUMMARY.substring(0, 120) + "…"))
                 .contains(meta("og:url", BASE + "/users/" + u))
                 .doesNotContain("@og.test")
@@ -192,7 +192,7 @@ class OgControllerTest extends IntegrationTestBase {
         jdbc.update("UPDATE users SET status = 'WITHDRAWN' WHERE id = ?", gone);
 
         assertThat(html(get("/api/og/users/{id}", u)))
-                .contains(meta("og:description", "바이브노트에서 내 프로젝트를 설명할 수 있게 공부하고 있어요."));
+                .contains(meta("og:description", "왜이코드에서 내 프로젝트를 설명할 수 있게 공부하고 있어요."));
         String site = siteHtml();
         assertThat(html(get("/api/og/users/{id}", gone))).isEqualTo(site);
         assertThat(html(get("/api/og/users/{id}", 999_999_999L))).isEqualTo(site);
@@ -215,7 +215,7 @@ class OgControllerTest extends IntegrationTestBase {
                         meta(
                                 "og:title",
                                 "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&amp;p 분석 ·"
-                                        + " 바이브노트"))
+                                        + " 왜이코드"))
                 .contains("&quot;&gt;&lt;script&gt;bad()&lt;/script&gt; &amp; &#39;q&#39;");
     }
 
@@ -233,7 +233,7 @@ class OgControllerTest extends IntegrationTestBase {
         assertThat(body)
                 .doesNotContain("<script")
                 .doesNotContain("<b>")
-                .contains(meta("og:title", "&lt;b&gt;&quot;n&amp;&quot;&lt;/b&gt; · 바이브노트"))
+                .contains(meta("og:title", "&lt;b&gt;&quot;n&amp;&quot;&lt;/b&gt; · 왜이코드"))
                 .contains("&quot;&gt;&lt;script&gt;bad()&lt;/script&gt; &amp; &#39;q&#39;");
     }
 
@@ -242,7 +242,7 @@ class OgControllerTest extends IntegrationTestBase {
         String body = siteHtml();
 
         assertThat(body)
-                .contains("<title>바이브노트 — AI가 쓴 코드를 내 지식으로</title>")
+                .contains("<title>왜이코드 — AI가 쓴 코드를 내 지식으로</title>")
                 .contains(meta("og:image", BASE + "/og-image.png"))
                 .contains(meta("og:type", "website"))
                 .contains("<link rel=\"canonical\" href=\"" + BASE + "/\">")

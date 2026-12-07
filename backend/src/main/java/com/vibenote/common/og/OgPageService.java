@@ -25,11 +25,11 @@ import org.springframework.web.util.HtmlUtils;
 @Service
 public class OgPageService {
 
-    static final String SITE_NAME = "바이브노트";
-    static final String SITE_TITLE = "바이브노트 — AI가 쓴 코드를 내 지식으로";
+    static final String SITE_NAME = "왜이코드";
+    static final String SITE_TITLE = "왜이코드 — AI가 쓴 코드를 내 지식으로";
     static final String SITE_DESCRIPTION =
             "AI가 쓴 코드를 수준별 설명 → 개념 카드 → 퀴즈·복습으로 내 지식으로 만들고, 내 프로젝트를 근거를 들어 설명하세요.";
-    static final String DEFAULT_BIO = "바이브노트에서 내 프로젝트를 설명할 수 있게 공부하고 있어요.";
+    static final String DEFAULT_BIO = "왜이코드에서 내 프로젝트를 설명할 수 있게 공부하고 있어요.";
     static final int DESCRIPTION_LIMIT = 120;
 
     private static final AnalysisViewer GUEST = new AnalysisViewer(null, null);

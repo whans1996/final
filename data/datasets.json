@@ -1,5 +1,5 @@
 {
-  "$comment": "바이브노트 외부·내부 데이터 목록. 상세 근거는 docs/산출물/09-데이터셋.md. split: dev(프롬프트·fixture·테스트 개발) | eval(평가 전용, 프롬프트 조정에 사용 금지) | demo(시연) | content(서비스 콘텐츠 참고) | runtime(서비스 실행 중 수집) | reference(조건부·참고). repoSizeKB는 GitHub API 값(git 이력 포함)이며 실제 분석 대상 크기가 아니다. 수정 시 계획서 변경 이력도 남긴다.",
+  "$comment": "왜이코드 외부·내부 데이터 목록. 상세 근거는 docs/산출물/09-데이터셋.md. split: dev(프롬프트·fixture·테스트 개발) | eval(평가 전용, 프롬프트 조정에 사용 금지) | demo(시연) | content(서비스 콘텐츠 참고) | runtime(서비스 실행 중 수집) | reference(조건부·참고). repoSizeKB는 GitHub API 값(git 이력 포함)이며 실제 분석 대상 크기가 아니다. 수정 시 계획서 변경 이력도 남긴다.",
   "version": 1,
   "collectedAt": "2026-11-17",
   "datasets": [

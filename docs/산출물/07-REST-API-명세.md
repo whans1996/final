@@ -1,8 +1,8 @@
-# REST API 명세 — 바이브노트
+# REST API 명세 — 왜이코드
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> VibeNote API v1 · 엔드포인트 191개 · 스키마 300개
+> WayCode API v1 · 엔드포인트 198개 · 스키마 309개
 
 ## 공통 규칙
 
@@ -18,9 +18,10 @@
 |---|---|---|---|
 | `GET` | /api/review-plans | 복습 계획 조회 | 로그인 |
 | `POST` | /api/review-plans | 복습 계획 직접 추가 | 로그인 |
+| `POST` | /api/review-plans/bulk | 복습 여러 장 담기 | 로그인 |
 | `POST` | /api/review-plans/ncs-units/{code} | 능력단위로 복습 담기 | 로그인 |
 | `GET` | /api/review-plans/today | 오늘 복습 | 로그인 |
-| `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림 | 로그인 |
+| `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림·날짜 바꾸기 | 로그인 |
 | `DELETE` | /api/review-plans/{id} | 복습 계획 삭제 | 로그인 |
 | `POST` | /api/review-plans/{id}/grade | 복습 평가 | 로그인 |
 | `DELETE` | /api/review-plans/{id}/grade | 복습 평가 되돌리기 | 로그인 |
@@ -85,6 +86,8 @@
 | `POST` | /api/analyses/{id}/cancel | 분석 취소 | 로그인 |
 | `GET` | /api/analyses/{id}/changes | 이번 버전에서 바뀐 부분 | 로그인 |
 | `GET` | /api/analyses/{id}/concepts | 분석의 개념 카드 | 공개 |
+| `POST` | /api/analyses/{id}/concepts | 카드 직접 연결 | 로그인 |
+| `PATCH` | /api/analyses/{id}/concepts/{conceptId} | 개념 연결 숨기기·되살리기 | 로그인 |
 | `GET` | /api/analyses/{id}/cover-letters | 자소서 확인 기록 | 로그인 |
 | `POST` | /api/analyses/{id}/cover-letters | 자소서 검증 요청 | 로그인 |
 | `PUT` | /api/analyses/{id}/explanation-notes | 설명 문단 고치기·메모 | 로그인 |
@@ -171,6 +174,10 @@
 | `POST` | /api/concepts/{conceptId}/wish | 카드 찜 | 로그인 |
 | `DELETE` | /api/concepts/{conceptId}/wish | 카드 찜 해제 | 로그인 |
 | `GET` | /api/concepts/{id} | 개념 카드 상세 | 공개 |
+| `GET` | /api/concepts/{id}/my-questions | 내 문항 목록 | 로그인 |
+| `POST` | /api/concepts/{id}/my-questions | 내 문항 만들기 | 로그인 |
+| `PUT` | /api/concepts/{id}/my-questions/{qid} | 내 문항 고치기 | 로그인 |
+| `DELETE` | /api/concepts/{id}/my-questions/{qid} | 내 문항 지우기 | 로그인 |
 | `GET` | /api/ncs-units | NCS 능력단위 목록 | 공개 |
 | `GET` | /api/ncs-units/{code} | NCS 능력단위 상세 | 공개 |
 | `GET` | /api/users/{userId}/wishes | 회원의 찜 목록 | 공개 |
@@ -326,6 +333,22 @@
 | 404 | 없는 카드, 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
 | 409 | 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
 
+#### `POST` /api/review-plans/bulk
+
+**복습 여러 장 담기** · 권한: 로그인
+
+고른 카드들을 내일부터 빈 날의 TODO(MANUAL)로 담는다. 이미 TODO가 있으면 그 날짜, 공개 카드가 아니면 NOT_PUBLISHED (WP-7 AC29).
+
+**요청 본문** (`application/json`, 필수): [ReviewPlanBulkRequest](#reviewplanbulkrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 담기 결과 | [ReviewPlanBulkResponse](#reviewplanbulkresponse) |
+| 400 | conceptIds 없음·빈 배열·50개 초과 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
 #### `POST` /api/review-plans/ncs-units/{code}
 
 **능력단위로 복습 담기** · 권한: 로그인
@@ -364,9 +387,9 @@ NCS 능력단위에 연결된 공개 카드 중 학습함이 아니고 계획(�
 
 #### `PATCH` /api/review-plans/{id}
 
-**복습 완료·되돌림** · 권한: 로그인
+**복습 완료·되돌림·날짜 바꾸기** · 권한: 로그인
 
-DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.
+status: DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다. planDate: TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 둘 중 하나만 보낸다.
 
 **파라미터**
 
@@ -381,10 +404,10 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 200 | 변경 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
-| 400 | status 없음, TODO·DONE이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 400 | status·planDate 둘 다 없음·둘 다 보냄, TODO·DONE이 아님, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
-| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음, 그 카드의 그날 계획이 이미 있음 (REVIEW_PLAN_409) / 완료한 계획의 날짜를 바꿈 (REVIEW_PLAN_002) | [ErrorResponse](#errorresponse) |
 
 #### `DELETE` /api/review-plans/{id}
 
@@ -1233,6 +1256,54 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 |---|---|---|
 | 200 | 조회 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
 | 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/concepts
+
+**카드 직접 연결** · 권한: 로그인
+
+끝난 내 분석에 공개 카드를 직접 연결한다(source MANUAL, WP-7 AC28). 응답은 바뀐 개념 탭이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ConceptLinkCreateRequest](#conceptlinkcreaterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 연결 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
+| 400 | conceptId 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 미삭제 분석이 아님 (ANALYSIS_404), 공개 카드가 아님 (CONCEPT_404), 이 분석의 파일이 아님 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_023), 끝나지 않은 분석 (ANALYSIS_024) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/analyses/{id}/concepts/{conceptId}
+
+**개념 연결 숨기기·되살리기** · 권한: 로그인
+
+내 분석의 개념 연결을 숨기거나(hidden true) 되살린다. 숨긴 연결은 개념 탭·카드 상세 등장 위치·직무 강조·NCS 만남에서 빠지고 주인만 hiddenConcepts로 본다 (WP-7 AC28). 응답은 바뀐 개념 탭이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `conceptId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ConceptLinkHideRequest](#conceptlinkhiderequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 변경 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
+| 400 | hidden 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 미삭제 분석이 아님 (ANALYSIS_404), 그 분석에 없는 연결 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/cover-letters
 
@@ -2649,6 +2720,91 @@ X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비�
 |---|---|---|
 | 200 | 조회 성공 | [ConceptDetailResponse](#conceptdetailresponse) |
 | 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{id}/my-questions
+
+**내 문항 목록** · 권한: 로그인
+
+그 카드에 내가 만든 문항 (만든 순, 정답 포함).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [MyQuestionListResponse](#myquestionlistresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/concepts/{id}/my-questions
+
+**내 문항 만들기** · 권한: 로그인
+
+OX(선지 2)·MCQ(선지 4), 질문 5~300자, 카드마다 20개.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [MyQuestionRequest](#myquestionrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 만듦 | [MyQuestionItem](#myquestionitem) |
+| 400 | 유형·선지 수·정답 위치·질문 길이 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+| 409 | 그 카드의 내 문항이 20개 (CONCEPT_005) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/concepts/{id}/my-questions/{qid}
+
+**내 문항 고치기** · 권한: 로그인
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `qid` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [MyQuestionRequest](#myquestionrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 고침 | [MyQuestionItem](#myquestionitem) |
+| 400 | 유형·선지 수·정답 위치·질문 길이 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 문항이 아님, 남의 문항·다른 카드 (QUIZ_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/concepts/{id}/my-questions/{qid}
+
+**내 문항 지우기** · 권한: 로그인
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `qid` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 지움 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 문항이 아님 (QUIZ_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/ncs-units
 
@@ -4408,6 +4564,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `fileId` | integer(int64) · null 가능 | 선택 | 개념이 쓰인 분석 파일 ID (없으면 null) | `102` |
 | `filePath` | string · null 가능 | 선택 | 그 파일 경로 (없으면 null) | `src/main/java/com/example/todo/TodoService.java` |
 | `lineHint` | string · null 가능 | 선택 | 줄 위치 L12 또는 L12-L30 (없으면 null) | `L8-L15` |
+| `source` | string: AI · MANUAL | 필수 | 연결 출처 (AI 분석이 찾음, MANUAL 주인이 직접 연결, WP-7 AC28) | `AI` |
 
 ### AnalysisConceptsResponse
 
@@ -4415,6 +4572,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `hiddenConcepts` | [HiddenConceptItem](#hiddenconceptitem)[] | 필수 | 주인이 숨긴 공개 카드 연결 (되살리기용, WP-7 AC28). 주인이 아니면 빈 배열 | - |
 | `items` | [AnalysisConceptItem](#analysisconceptitem)[] | 필수 | 공개(PUBLISHED) 카드. 파일이 있는 것 먼저 파일 ID 순, 그다음 카드 ID 순 | - |
 | `pendingCount` | integer(int32) | 필수 | 관리자 검수를 기다리는 새 개념(AI 초안) 수 | `1` |
 
@@ -4811,8 +4969,10 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `id` | integer(int64) | 필수 | 카드 ID | `57` |
 | `learningStatus` | string: WRONG · PLANNED · LEARNED · READ · null 가능 | 필수 | 내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null | `PLANNED` |
 | `levels` | [ConceptLevelResponse](#conceptlevelresponse)[] | 필수 | 수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1) (항목 3~3개) | - |
+| `myLearning` | (복합 스키마) | 필수 | 내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null | - |
 | `name` | string | 필수 | 개념 이름 | `JWT 기반 인증` |
 | `ncsUnits` | [ConceptNcsUnitResponse](#conceptncsunitresponse)[] | 필수 | 이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털 | - |
+| `prerequisites` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false | - |
 | `referenceUrl` | string · null 가능 | 필수 | 공식 문서 출처 링크 | `https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html` |
 | `related` | [ConceptSummaryResponse](#conceptsummaryresponse)[] | 필수 | 관련 카드 최대 4개 (함께 등장한 횟수순, 모자라면 같은 카테고리 인기순) | - |
 | `summary` | string | 필수 | 한 줄 요약 | `JWT는 사용자 정보와 만료 시간을 담고 서명한 토큰이다.` |
@@ -4829,6 +4989,23 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `body` | string · null 가능 | 필수 | 그 수준의 본문 (Markdown 원문). 없으면 null이고 화면은 공통 body + 그 수준 summary를 보인다 | `## 핵심<br>- 빈은 타입으로 찾고, 같은 타입이 둘이면 @Qualifier로 고른다.` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `JUNIOR` |
 | `summary` | string · null 가능 | 필수 | 그 수준 독자에게 맞춘 한 줄 요약 (300자 이하). 없으면 null | `생성자 파라미터로 받은 빈을 컨테이너가 주입하고, @RequiredArgsConstructor가 그 생성자를 만들어 줍니다.` |
+
+### ConceptLinkCreateRequest
+
+분석에 카드 직접 연결
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 공개 카드 ID | `31` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 그 개념이 쓰인 이 분석의 파일 ID (없으면 null) | `7` |
+
+### ConceptLinkHideRequest
+
+개념 연결 숨기기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `hidden` | boolean | 필수 | true면 숨기고 false면 되살린다 | `true` |
 
 ### ConceptNcsUnitResponse
 
@@ -5303,6 +5480,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `planId` | integer(int64) | 필수 | 계획 ID | `88` |
 | `step` | integer(int32) | 필수 | 지금 간격 단계 0~4 | `2` |
 | `targetDate` | string(date) · null 가능 | 필수 | 목표일(면접일). 다음 날짜가 넘으면 그 전날로 당긴다 | `2026-12-15` |
+
+### HiddenConceptItem
+
+숨긴 개념 연결
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `31` |
+| `name` | string | 필수 | 카드 이름 | `JWT` |
 
 ### HiddenQuestionResponse
 
@@ -5914,6 +6100,16 @@ API 하나 (개요 apis의 method·path 그대로)
 | `status` | string: UPCOMING · ONGOING · ENDED | 필수 | 상태 (UPCOMING 예정, ONGOING 진행 중, ENDED 종료). 오늘(Asia/Seoul) 기준으로 계산 | `ONGOING` |
 | `title` | string | 필수 | 제목 | `12월 퀴즈 챌린지` |
 
+### MyLearningResponse
+
+내 학습 시각 (학습함이 된 때, 다음 복습)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `learnedAt` | string(date-time) · null 가능 | 필수 | 학습함이 된 마지막 확인 시각. 퀴즈 필요 카드면 문항 마지막 답들 중 가장 늦은 풀이 시각, 아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 null (L-1c) | `2026-12-03T21:15:00+09:00` |
+| `nextPlanDate` | string(date) · null 가능 | 필수 | 그 카드의 TODO 복습 날짜 (없으면 null) | `2026-12-21` |
+| `nextPlanId` | integer(int64) · null 가능 | 필수 | 그 카드의 TODO 복습 계획 ID (날짜 바꾸기용, 없으면 null) | `88` |
+
 ### MyProfileResponse
 
 내 프로필
@@ -5943,6 +6139,26 @@ API 하나 (개요 apis의 method·path 그대로)
 | `id` | integer(int64) | 필수 | 문항 ID | `4` |
 | `question` | string | 필수 | 질문 | - |
 | `type` | string | 필수 | 유형 (OX·MCQ) | `OX` |
+
+### MyQuestionListResponse
+
+내 문항 목록
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [MyQuestionItem](#myquestionitem)[] | 필수 | 내 문항 (만든 순, 카드마다 20개까지) | - |
+
+### MyQuestionRequest
+
+내 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answerIndex` | integer(int32) | 필수 | 정답 위치 (0부터) | `1` |
+| `choices` | string[] | 필수 | 선지 (OX 2개, MCQ 4개) | - |
+| `explanation` | string · null 가능 | 선택 | 해설 (500자까지) (길이 0~500자) | `서명으로 검증하므로 저장하지 않는다.` |
+| `question` | string | 필수 | 질문 (5~300자) (길이 0~300자) | `JWT는 서버에 세션을 저장한다.` |
+| `type` | string: OX · MCQ | 필수 | 유형 (OX 선지 2, MCQ 선지 4) | `OX` |
 
 ### MyTeamResponse
 
@@ -6800,7 +7016,7 @@ NCS 능력단위 요약
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `bio` | string · null 가능 | 필수 | 소개 | `바이브노트 운영` |
+| `bio` | string · null 가능 | 필수 | 소개 | `왜이코드 운영` |
 | `followerCount` | integer(int64) | 필수 | 팔로워 수 | `7` |
 | `following` | boolean | 필수 | 내가 팔로우 중인지 (추천은 늘 false) | `false` |
 | `id` | integer(int64) | 필수 | 회원 ID | `31` |
@@ -6819,6 +7035,16 @@ NCS 능력단위 요약
 | `CODE_MISMATCH` | integer(int64) | 필수 | 코드와 달라요 | `2` |
 | `HARD_TO_UNDERSTAND` | integer(int64) | 필수 | 이해가 안 돼요 | `1` |
 | `LEVEL_MISMATCH` | integer(int64) | 필수 | 수준이 안 맞아요 | `3` |
+
+### Result
+
+카드 하나의 담기 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `action` | string: ADDED · ALREADY_PLANNED · NOT_PUBLISHED | 필수 | ADDED 새로 담음, ALREADY_PLANNED 이미 복습에 있음, NOT_PUBLISHED 공개 카드가 아님 | `ADDED` |
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `31` |
+| `planDate` | string(date) · null 가능 | 필수 | 담은 날짜 또는 이미 있던 TODO 날짜. NOT_PUBLISHED면 null | `2026-12-08` |
 
 ### ReviewAddedItem
 
@@ -6871,6 +7097,22 @@ NCS 능력단위 요약
 | `nextPlanDate` | string(date) · null 가능 | 필수 | COMPLETED일 때 평가로 생긴 다음 복습 날짜 (WP-7 AC5). 아니면 null | `2026-11-23` |
 | `planDate` | string(date) · null 가능 | 필수 | 관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null | `2026-11-20` |
 
+### ReviewPlanBulkRequest
+
+복습 여러 장 담기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptIds` | integer(int64)[] | 필수 | 담을 카드 ID (1~50개, 중복은 한 번만) (항목 1~50개) | - |
+
+### ReviewPlanBulkResponse
+
+복습 여러 장 담기 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `results` | [Result](#result)[] | 필수 | 카드별 결과 (요청 순서) | - |
+
 ### ReviewPlanCreateRequest
 
 복습 계획 직접 추가
@@ -6891,6 +7133,7 @@ NCS 능력단위 요약
 | `doneVia` | string: CHECK · QUIZ · null 가능 | 필수 | 어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이 됨). TODO면 null (L-1c) | `CHECK` |
 | `grade` | string: AGAIN · HARD · GOOD · EASY · null 가능 | 필수 | 복습 평가 (평가로 완료했을 때만, WP-7). 체크·퀴즈 완료 전 계획이면 null | `GOOD` |
 | `id` | integer(int64) | 필수 | 계획 ID | `31` |
+| `myLearning` | [MyLearningResponse](#mylearningresponse) | 필수 | 그 카드의 내 학습 시각 (학습함이 된 때, TODO 복습 날짜, WP-7 AC8) | - |
 | `planDate` | string(date) | 필수 | 복습할 날짜 | `2026-11-21` |
 | `quizRequired` | boolean | 필수 | 그 카드의 문항이 지금 열 수 있는 퀴즈에 있는지. true면 체크만으로는 "읽음"이고 퀴즈를 맞혀야 학습함이다 (L-1c) | `true` |
 | `reason` | string: WRONG · WISH · MANUAL · INTERVIEW · NCS | 필수 | 추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가, INTERVIEW 면접 피드백, NCS 능력단위로 담기) | `WRONG` |
@@ -6911,11 +7154,12 @@ NCS 능력단위 요약
 
 ### ReviewPlanStatusRequest
 
-복습 계획 상태 변경
+복습 계획 상태 변경 또는 날짜 바꾸기 (status·planDate 중 하나만)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `status` | string: TODO · DONE | 필수 | 바꿀 상태 (TODO 되돌림, DONE 완료) | `DONE` |
+| `planDate` | string(date) · null 가능 | 선택 | TODO 계획의 새 날짜 (오늘 ~ 오늘+365일, WP-7 AC7). status와 함께 보내지 않는다 | `2026-12-10` |
+| `status` | string: TODO · DONE · null 가능 | 선택 | 바꿀 상태 (TODO 되돌림, DONE 완료). planDate와 함께 보내지 않는다 | `DONE` |
 
 ### SampleQuizQuestion
 

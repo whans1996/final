@@ -1,27 +1,26 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-07 19:11 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-review-schedule
+갱신: 2026-12-07 20:36 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/rename-waycode
 
 ## 현재 기능
 
-**WP-7b PR② #424** (`feature/WP-7b-review-schedule`, `Roadmap: WP-7b (일부)`) Codex ✅ 881d86e (재리뷰 3회) + **서비스 이름 왜이코드(WayCode)** (`feature/rename-waycode`, 커밋 1945e3c, 아직 push·PR 안 함)
+**PR #426 서비스 이름 왜이코드(WayCode)** (`feature/rename-waycode`) — Codex 지적 2건 반영, 재리뷰 요청 · **PR #424 WP-7b PR②** 머지됨 (12-07 20:33 KST)
 
 ## 진행
-- #424 Codex: 1차 P2(내 문항 상한 스냅샷) → e6e2349, 2차 P2 2건(날짜를 오늘로 옮기면 평가 버튼·개념 연결 변경 시 직무 강조 다시 부름) → 881d86e (`ReviewPlanAddButton.saveDate` 오늘이면 `fetchTodayReview` 다시, `AnalysisConceptsTab` `links-changed` → `AnalysisDetailView` `loadJobFocus`). push + `codex-review.mjs 424 --request --wait` 백그라운드 (재리뷰 3회째)
-- develop 병합(WP-4 #423): 내 에러 코드 `ANALYSIS_023`(이미 연결)·`024`(끝나지 않은 분석)
-- BE 개발 서버 8080 새 코드로 띄움(옛 서버 종료), ui-verifier 스크린샷 진행 중(한도로 멈췄다가 재개)
+- #426 Codex FINDINGS 2건 반영: [P1] 머지된 `V1__init.sql` 주석 되돌림(CI check-migrations 실패 원인, 078c142), [P2] `frontend/public/og-image.png` 다시 생성(f1dde77)
+- develop 병합(#424 포함, 64e54cc) 뒤 새로 들어온 파일에 "바이브노트" 없음 확인. `R__` 시드는 name upsert라 다시 적용돼도 안전, `seed-build --check` ✅
+- 상대 PR #425(WP-9) 열림 → 먼저 머지되면 #426에서 `git merge origin/develop` 후 새 "바이브노트" 문구가 있는지 grep해 바꾼다
 
 ## 바로 다음 할 일
-1. Codex 결과: COMPLETE면 NOW에 `Codex ✅ <sha>`, FINDINGS면 /pr-review 8-3 (같은 주제 2회 재지적이면 멈추고 보고)
-2. ui-verifier 결과 → `docs/산출물/screens/SC-10-wp7b-*`·`SC-11-wp7b-*`·`SC-40-wp7b-*`·`SC-07-wp7b-*`를 `06-화면설계서.md` SC-07·10·11·40 절에 `<img>` → 커밋·push → `node scripts/pr-screens.mjs SC-10 SC-11 SC-40 SC-07` → `.harness/pr-WP-7b-2.md` "스크린샷" → `gh pr edit 424 --body-file`
-3. `git switch feature/rename-waycode` → `git merge origin/develop` → push → 사용자 확인 후 PR (@whans1996 멘션)
-4. 그다음 2.7 AC37 → 2.6 (새 PR)
+1. #426 Codex 재리뷰 결과 → COMPLETE면 사람이 GitHub에서 머지, FINDINGS면 /pr-review 8-3
+2. #426 머지 뒤 `git switch develop && git pull` → `feature/WP-7b-seed-cards` 새 브랜치로 2.7 AC37 새 카드 20장(`html`·`css`·`jpa` 카테고리, `ConceptCategories.ORDERED`·FE `utils/conceptCategories.js`·NCS `category-defaults.json`, 카드마다 `prereq:`, 쓴 에이전트와 다른 에이전트의 원문 대조 검수) → 2.6 AC32·33 (마지막 PR이 `Roadmap: WP-7b`·`Closes #412`·spec DONE)
+3. `feature/EV-3-v3-eval`(원격, spec APPROVED)은 12/15~ EV-3 때 이어 간다
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다 (레인 하네스 테스트 /var vs /private/var). push 검증 중 gradle 금지
-- 브랜치를 바꾸면 FE dev 서버(5173)가 그 코드를 보여 준다 → 스크린샷 끝난 뒤 바꾸기
+- 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다 (레인 하네스 테스트 /var vs /private/var)
+- 이름 바꿀 때 머지된 `V*__*.sql`은 주석도 고치지 않는다 (Flyway 체크섬)
 - 레인 `final-v1` detached

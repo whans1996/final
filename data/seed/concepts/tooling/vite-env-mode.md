@@ -78,7 +78,7 @@ Vite 환경 변수는 옷장 서랍과 비슷해요. "개발용" 서랍에는 �
 
 ```text
 # .env  (모든 모드 공통, 커밋해도 되는 값만)
-VITE_APP_TITLE=VibeNote
+VITE_APP_TITLE=WayCode
 
 # .env.development  (npm run dev)
 VITE_API_BASE_URL=http://localhost:8080

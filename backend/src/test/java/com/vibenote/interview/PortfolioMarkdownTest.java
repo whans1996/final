@@ -101,7 +101,7 @@ class PortfolioMarkdownTest {
                         "# todo-app\n\n> 할 일을 적고 끝내는 앱의 백엔드입니다.\n\n"
                                 + "- 버전: v3 · 커밋 `a1b2c3d` (2026-12-01)\n"
                                 + "- 기술 스택: Spring Boot, MyBatis\n"
-                                + "- 설명 수준: 주니어 · 바이브노트 분석 2026-12-04\n");
+                                + "- 설명 수준: 주니어 · 왜이코드 분석 2026-12-04\n");
         assertThat(md)
                 .containsSubsequence(
                         "## 30초 소개",

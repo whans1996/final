@@ -7,22 +7,22 @@ describe('usePageTitle (WP-12b AC14)', () => {
     document.title = ''
   })
 
-  it('AC14 데이터 제목이 생기면 "{제목} · 바이브노트"로 바꾸고, 바뀌면 따라간다', async () => {
+  it('AC14 데이터 제목이 생기면 "{제목} · 왜이코드"로 바꾸고, 바뀌면 따라간다', async () => {
     const name = ref('')
-    document.title = '개념 카드 · 바이브노트'
+    document.title = '개념 카드 · 왜이코드'
     const scope = effectScope()
     scope.run(() => usePageTitle(() => name.value))
 
     await nextTick()
-    expect(document.title).toBe('개념 카드 · 바이브노트') // 아직 데이터가 없으면 route 제목 그대로
+    expect(document.title).toBe('개념 카드 · 왜이코드') // 아직 데이터가 없으면 route 제목 그대로
 
     name.value = 'DI (의존성 주입)'
     await nextTick()
-    expect(document.title).toBe('DI (의존성 주입) · 바이브노트')
+    expect(document.title).toBe('DI (의존성 주입) · 왜이코드')
 
     name.value = 'AOP'
     await nextTick()
-    expect(document.title).toBe('AOP · 바이브노트')
+    expect(document.title).toBe('AOP · 왜이코드')
     scope.stop()
   })
 
@@ -33,9 +33,9 @@ describe('usePageTitle (WP-12b AC14)', () => {
     await nextTick()
     scope.stop()
 
-    document.title = '다른 화면 · 바이브노트'
+    document.title = '다른 화면 · 왜이코드'
     name.value = 'B'
     await nextTick()
-    expect(document.title).toBe('다른 화면 · 바이브노트')
+    expect(document.title).toBe('다른 화면 · 왜이코드')
   })
 })

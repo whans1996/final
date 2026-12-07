@@ -11,7 +11,7 @@ import { accessOf, groupByTag, renderApiDoc, typeOf } from '../lib/api-doc.mjs';
 const err = (d) => ({ description: d, content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } } });
 const API = {
   openapi: '3.1.0',
-  info: { title: 'VibeNote API', version: 'v1' },
+  info: { title: 'WayCode API', version: 'v1' },
   security: [{ bearerAuth: [] }],
   tags: [{ name: '인증' }, { name: '관리자' }],
   paths: {
@@ -83,7 +83,7 @@ test('HP-5 AC6·AC7 문서 구성: 머리말 → 공통 규칙 → 목록 → �
   const order = ['# REST API 명세', '손으로 고치지 않는다', 'node scripts/export-api-doc.mjs', '## 공통 규칙', '## 엔드포인트 목록', '## 엔드포인트 상세', '## 스키마 부록'].map((s) => md.indexOf(s));
   assert.ok(order.every((i) => i >= 0), String(order));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
-  assert.match(md, /VibeNote API v1 · 엔드포인트 5개 · 스키마 3개/);
+  assert.match(md, /WayCode API v1 · 엔드포인트 5개 · 스키마 3개/);
   assert.match(md, /응답·에러 형식, 에러 코드 체계, 페이지네이션, 인증 헤더/);
   assert.match(md, /\| `POST` \| \/api\/auth\/login \| 로그인 \| 공개 \|/);
   assert.match(md, /\| `DELETE` \| \/api\/admin\/items\/\{id\} \| 항목 삭제 \| ADMIN \|/);

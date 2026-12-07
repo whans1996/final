@@ -1,4 +1,4 @@
-# 바이브노트 웹 이미지: FE 빌드 결과 + Caddy (docs/specs/WP-2-deploy-base.md AC1, 결정 ⑤ Caddy 하나).
+# 왜이코드 웹 이미지: FE 빌드 결과 + Caddy (docs/specs/WP-2-deploy-base.md AC1, 결정 ⑤ Caddy 하나).
 # Caddy가 정적 파일을 서빙하고 /api·/uploads를 backend로 보내고 TLS를 받는다. 설정은 deploy/Caddyfile.
 # 빌드 맥락은 frontend/라 frontend/.dockerignore가 적용된다. 저장소의 다른 폴더는 추가 빌드 맥락으로 받는다
 # (compose additional_contexts, images.yml build-contexts):
