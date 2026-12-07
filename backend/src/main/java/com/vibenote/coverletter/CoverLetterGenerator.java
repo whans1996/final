@@ -128,14 +128,14 @@ public class CoverLetterGenerator {
         LlmRequest request =
                 new LlmRequest(
                         stage, analysis.getLevel(), prompt, analysis.getUserId(), analysis.getId());
-        int count = sentences.size();
+        List<String> split = sentences;
         return LlmJsonCall.call(
                         llm,
                         request,
                         root ->
                                 material
                                         ? CoverLetterResponseParser.parseMaterial(root, input)
-                                        : CoverLetterResponseParser.parseCheck(root, input, count))
+                                        : CoverLetterResponseParser.parseCheck(root, input, split))
                 .map(r -> new Generated(r, input.ownedPaths()));
     }
 }

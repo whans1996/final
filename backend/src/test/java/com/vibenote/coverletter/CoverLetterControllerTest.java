@@ -69,6 +69,12 @@ class CoverLetterControllerTest extends CoverLetterTestSupport {
         assertThat(row.get("original_text")).isEqualTo(TEXT);
         assertThat((LocalDateTime) row.get("requested_at"))
                 .isAfter(LocalDateTime.now(KST).minusMinutes(1));
+
+        // 저장하지 않는 원문은 처리 중 조회(폴링)에도 싣지 않는다 (리뷰 반영)
+        mockMvc.perform(get("/api/cover-letters/" + id).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(jsonPath("$.originalText").value(nullValue()));
     }
 
     @Test

@@ -432,4 +432,12 @@ describe('CoverLetterTab 쓸 거리 찾기 (WP-9 AC38)', () => {
     expect(row.find('[data-cell="result"]').text()).toBe('직접 써 보세요')
     expect(wrapper.find('[data-section="label-summary"]').exists()).toBe(false)
   })
+
+  it('AC38 남은 횟수가 0이면 동의해도 "쓸 거리 찾기"를 막는다', async () => {
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage({ coverLetter: 0 }))
+    const { wrapper } = await mountTab()
+    await wrapper.find('[data-action="open-material"]').trigger('click')
+    await wrapper.find('[data-input="material-consent"]').setValue(true)
+    expect(wrapper.find('[data-action="submit-material"]').attributes('disabled')).toBeDefined()
+  })
 })

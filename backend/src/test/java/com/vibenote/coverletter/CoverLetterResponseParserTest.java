@@ -168,6 +168,37 @@ class CoverLetterResponseParserTest {
     }
 
     @Test
+    void AC12_claim이_원문_문장을_그대로_옮기면_형식_오류다_원문이_result에_남지_않게() {
+        List<String> sentences = List.of("팀원과 매일 코드 리뷰를 했습니다.", "저는 게시판 프로젝트에서 댓글 기능을 맡았습니다.");
+        Map<String, Object> copied = s(1, "NOT_CODE", "NONE", true, List.of());
+        copied.put("claim", "팀원과 매일 코드 리뷰를 했습니다");
+        Map<String, Object> summary = s(2, "CODE", "FULL", true, List.of(ev(1, "L1")));
+        summary.put("claim", "게시판 댓글 기능 담당");
+
+        assertThatThrownBy(
+                        () ->
+                                CoverLetterResponseParser.parseCheck(
+                                        root(List.of(copied, summary), questions(3), List.of()),
+                                        PERSONAL,
+                                        sentences))
+                .isInstanceOf(InvalidResponseException.class)
+                .hasMessage("문장 1의 claim이 원문과 같음")
+                .hasMessageNotContaining("코드 리뷰");
+
+        // 원문의 일부만 짧게 요약한 claim은 받는다
+        Map<String, Object> shortened = s(1, "NOT_CODE", "NONE", true, List.of());
+        shortened.put("claim", "매일 코드 리뷰");
+        CoverLetterResult ok =
+                CoverLetterResponseParser.parseCheck(
+                        root(List.of(shortened, summary), questions(3), List.of()),
+                        PERSONAL,
+                        sentences);
+        assertThat(ok.sentences())
+                .extracting(Sentence::claim)
+                .containsExactly("매일 코드 리뷰", "게시판 댓글 기능 담당");
+    }
+
+    @Test
     void AC12_범위_밖_질문은_버리고_유효한_질문이_3개_미만이면_형식_오류_최대_5개() {
         List<?> one = List.of(s(1, "CODE", "FULL", true, List.of(ev(1, "L1"))));
         List<Map<String, Object>> qs = new ArrayList<>(questions(2));

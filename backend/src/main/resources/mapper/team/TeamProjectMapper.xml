@@ -229,11 +229,13 @@
         ORDER BY tp.id, o.position
     </select>
 
+    <!-- WP-9 AC21: 위와 같은 연결 규칙 (기본 브랜치·전체 조합만). 담당을 못 찾는 분석을 팀 프로젝트로 보지 않는다 -->
     <select id="countTeamProjectsForAnalysis" resultType="int">
         SELECT COUNT(*)
         FROM analyses a
         JOIN projects p ON p.id = a.project_id
         JOIN team_projects tp ON tp.source_url = p.source_url
+            AND p.source_ref = '' AND p.source_subdir = ''
         JOIN team_members tm ON tm.team_id = tp.team_id AND tm.user_id = a.user_id
         WHERE a.id = #{analysisId}
     </select>

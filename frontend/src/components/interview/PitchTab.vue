@@ -50,6 +50,13 @@ const shortText = computed(
 const longText = computed(
   () => pitch.value?.editedScript?.longScript ?? pitch.value?.content?.longScript ?? '',
 )
+// 고친 글은 30초·2분을 한 쌍으로 저장하므로, 배지·원본 보기는 카드마다 AI 원본과 다를 때만 단다
+const shortEdited = computed(
+  () => pitch.value?.editedScript != null && shortText.value !== pitch.value?.content?.shortScript,
+)
+const longEdited = computed(
+  () => pitch.value?.editedScript != null && longText.value !== pitch.value?.content?.longScript,
+)
 const savingKind = ref(null)
 const saveErrors = ref({ short: '', long: '' })
 const resetError = ref('')
@@ -251,7 +258,7 @@ onMounted(() => {
             title="30초 소개"
             :text="shortText"
             :original="pitch.content.shortScript"
-            :edited="pitch.editedScript != null"
+            :edited="shortEdited"
             :max="SHORT_MAX"
             :saving="savingKind === 'short'"
             :save-error="saveErrors.short"
@@ -263,7 +270,7 @@ onMounted(() => {
             title="2분 소개"
             :text="longText"
             :original="pitch.content.longScript"
-            :edited="pitch.editedScript != null"
+            :edited="longEdited"
             :max="LONG_MAX"
             :saving="savingKind === 'long'"
             :save-error="saveErrors.long"

@@ -330,7 +330,8 @@ public class CoverLetterService {
                 c.getStatus(),
                 c.getStatus() == CoverLetterStatus.FAILED ? errorMessage(c.getErrorCode()) : null,
                 c.isSaveOriginal() && c.getOriginalText() != null,
-                c.getOriginalText(),
+                // 저장하지 않은 원문은 처리 중(PENDING)에도 응답에 싣지 않는다 (폴링마다 원문이 오가지 않게, 리뷰 반영)
+                c.isSaveOriginal() ? c.getOriginalText() : null,
                 c.getOwnedPaths() == null || !done ? List.of() : List.of(c.getOwnedPaths()),
                 sentences,
                 result.questions(),

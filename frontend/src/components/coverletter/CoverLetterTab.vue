@@ -14,6 +14,7 @@ import { usePolling } from '@/composables/usePolling'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import CoverLetterHistory from '@/components/coverletter/CoverLetterHistory.vue'
 import CoverLetterInput from '@/components/coverletter/CoverLetterInput.vue'
 import CoverLetterMaterial from '@/components/coverletter/CoverLetterMaterial.vue'
@@ -148,6 +149,8 @@ const materialOpen = ref(false)
 const materialConsent = ref(false)
 const materialSubmitting = ref(false)
 const materialError = ref('')
+// 남은 횟수 0·AI 멈춤이면 CHECK 버튼처럼 막는다 (리뷰 반영)
+const materialBlocked = computed(() => aiUsage.isBlocked('COVER_LETTER'))
 
 async function submitMaterial() {
   materialSubmitting.value = true
@@ -269,14 +272,18 @@ onMounted(() => loadHistory({ resume: true }))
           >
             {{ materialError }}
           </p>
-          <BaseButton
-            :disabled="!materialConsent"
-            :loading="materialSubmitting"
-            data-action="submit-material"
-            @click="submitMaterial"
-          >
-            쓸 거리 찾기
-          </BaseButton>
+          <div class="flex flex-wrap items-center gap-2">
+            <BaseButton
+              :disabled="!materialConsent || materialBlocked"
+              :loading="materialSubmitting"
+              aria-describedby="cover-letter-material-remaining"
+              data-action="submit-material"
+              @click="submitMaterial"
+            >
+              쓸 거리 찾기
+            </BaseButton>
+            <AiRemainingNote id="cover-letter-material-remaining" kind="COVER_LETTER" />
+          </div>
         </template>
       </section>
     </template>

@@ -244,6 +244,27 @@ describe('PitchTab 소개 글 고치기 (WP-9 AC40)', () => {
     expect(card(wrapper, 'short').find('[data-script]').text()).toBe('내가 고친 30초')
     expect(card(wrapper, 'short').find('[data-badge="edited"]').text()).toBe('내가 고친 글')
     expect(card(wrapper, 'short').find('textarea').exists()).toBe(false)
+    // 2분 소개는 AI 원본 그대로라 배지가 없다
+    expect(card(wrapper, 'long').find('[data-badge="edited"]').exists()).toBe(false)
+  })
+
+  it('AC40 이미 고친 글을 그대로 다시 저장해도 성공하면 편집을 닫는다', async () => {
+    const edited = {
+      shortScript: '내가 고친 30초',
+      longScript: '내가 고친 2분',
+      editedAt: '2026-12-08T10:00:00+09:00',
+    }
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch({ editedScript: edited }))
+    pitchesApi.saveScript.mockResolvedValue(donePitch({ editedScript: edited }))
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    await flushPromises()
+
+    expect(pitchesApi.saveScript).toHaveBeenCalledTimes(1)
+    expect(card(wrapper, 'short').find('textarea').exists()).toBe(false)
+    expect(card(wrapper, 'short').find('[data-script]').text()).toBe('내가 고친 30초')
   })
 
   it('AC40 빈 글이면 저장을 끄고, 서버가 거절하면 그 문구를 보인다', async () => {

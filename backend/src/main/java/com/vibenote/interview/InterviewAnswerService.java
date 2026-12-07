@@ -35,10 +35,10 @@ public class InterviewAnswerService {
     /** 서버 재시작·큐 거부·예기치 못한 오류 (AC11). */
     static final String INTERRUPTED_MESSAGE = "피드백 생성이 중단되었습니다. 다시 시도해 주세요.";
 
-    /** 공통 LLM_502 문구 대신 면접 답에 보이는 문구 (AC4). */
     /** 걸린 시간 상한 (AC35, 1시간). */
     static final int MAX_ELAPSED_SECONDS = 3600;
 
+    /** 공통 LLM_502 문구 대신 면접 답에 보이는 문구 (AC4). */
     static final String INVALID_RESPONSE_MESSAGE = "AI 응답 형식이 올바르지 않아 피드백을 만들지 못했습니다. 다시 시도해 주세요.";
 
     private final InterviewMapper mapper;

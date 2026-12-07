@@ -35,6 +35,7 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
     @Autowired InterviewAnswerService answerService;
     @Autowired InterviewSaveService interviewSaveService;
     @Autowired AnalysisService analysisService;
+    @Autowired InterviewMapper interviewMapper;
 
     private ResultActions submit(long questionId, Long userId, String body) throws Exception {
         var request =
@@ -441,6 +442,39 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 + ",\"elapsedSeconds\":"
                 + elapsedSeconds
                 + "}";
+    }
+
+    @Test
+    void WP9_AC35_꼬리_답이_있어도_질문을_다시_만들면_원래_답과_꼬리_답이_함께_지워진다() {
+        Fixture f = done("an35d");
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+        long child =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "GOOD",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+        markFollowUp(child, parent);
+
+        // 다시 만들기가 질문을 지우는 경로 (V54 자기 참조 FK SET NULL과 질문 FK CASCADE가 함께 돈다, 리뷰 반영)
+        interviewMapper.deleteQuestions(f.interviewId());
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM interview_answers WHERE id IN (?, ?)",
+                                Integer.class,
+                                parent,
+                                child))
+                .isZero();
     }
 
     @Test

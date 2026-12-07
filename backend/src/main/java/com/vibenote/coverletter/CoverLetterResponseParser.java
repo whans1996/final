@@ -82,6 +82,37 @@ public final class CoverLetterResponseParser {
                 strengths(root.path("missingStrengths"), input));
     }
 
+    /**
+     * CHECK 응답 + claim이 원문 문장을 그대로 옮기지 않았는지 확인한다. {@code result}에는 원문 문장을 넣지 않으므로(4절, 결정 13), 짧은
+     * 문장을 claim에 통째로 옮긴 응답은 형식 오류로 한 번 더 부른다 (리뷰 반영).
+     *
+     * @param sentences 서버가 나눈 문장 (번호 순)
+     */
+    public static CoverLetterResult parseCheck(
+            JsonNode root, InterviewPrompts.Input input, List<String> sentences) {
+        CoverLetterResult result = parseCheck(root, input, sentences.size());
+        for (Sentence s : result.sentences()) {
+            if (copiesSentence(s.claim(), sentences.get(s.no() - 1))) {
+                throw new InvalidResponseException("문장 " + s.no() + "의 claim이 원문과 같음");
+            }
+        }
+        return result;
+    }
+
+    /** 공백·문장부호를 뗀 claim이 문장을 품거나, 문장 안에 있으면서 문장 길이의 80% 이상이면 옮긴 것으로 본다. */
+    static boolean copiesSentence(String claim, String sentence) {
+        String c = normalized(claim);
+        String s = normalized(sentence);
+        if (c.isEmpty() || s.isEmpty()) {
+            return false;
+        }
+        return c.contains(s) || (s.contains(c) && c.length() * 10 >= s.length() * 8);
+    }
+
+    private static String normalized(String text) {
+        return text.replaceAll("[\\s\\p{P}\\p{S}]", "").toLowerCase(Locale.ROOT);
+    }
+
     private static Sentence sentence(
             JsonNode item, InterviewPrompts.Input input, int sentenceCount, List<String> owned) {
         if (!item.isObject()) {

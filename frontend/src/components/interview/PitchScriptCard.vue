@@ -67,11 +67,11 @@ function save() {
   emit('save', draft.value.trim())
 }
 
-// 저장에 성공하면(부모가 text를 바꿈) 편집을 닫는다
+// 저장이 끝났고(saving true → false) 오류가 없으면 편집을 닫는다. 같은 글을 다시 저장해 text가 그대로여도 닫힌다
 watch(
-  () => props.text,
-  () => {
-    editing.value = false
+  () => props.saving,
+  (now, before) => {
+    if (before && !now && !props.saveError) editing.value = false
   },
 )
 

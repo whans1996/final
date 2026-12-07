@@ -345,5 +345,21 @@ class InterviewControllerTest extends InterviewTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("NONE"))
                 .andExpect(jsonPath("$.teamProject").value(false));
+
+        // WP-4 AC23과 같은 규칙: 같은 주소라도 브랜치·하위 폴더 분석은 팀 프로젝트로 보지 않는다 (담당도 못 찾으므로, 리뷰 반영)
+        long branch = analysis(userId, "DONE", "JUNIOR");
+        jdbc.update(
+                "INSERT INTO projects (user_id, source_type, source_url, source_ref, source_subdir,"
+                        + " name) VALUES (?, 'URL', 'https://github.com/demo/todo-app', 'dev', '',"
+                        + " 'todo-app')",
+                userId);
+        jdbc.update(
+                "UPDATE analyses SET project_id = (SELECT id FROM projects WHERE user_id = ? AND"
+                        + " source_ref = 'dev') WHERE id = ?",
+                userId,
+                branch);
+        mockMvc.perform(get(url(branch)).header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.teamProject").value(false));
     }
 }

@@ -220,4 +220,40 @@ class StuckJobWatchdogTest extends AnalysisTestSupport {
         assertThat(status("analysis_level_runs", oldRun)).isEqualTo("FAILED");
         assertThat(status("analysis_level_runs", newRun)).isEqualTo("RUNNING");
     }
+
+    @Test
+    void WP9_AC5_15분보다_오래_PENDING인_자소서_검증은_FAILED가_되고_저장_안_할_원문을_지운다() {
+        long userId = createUser("wp9stuck", "JUNIOR");
+        long analysisId = analysis(userId, "DONE", minutesAgo(0), false);
+        long old = coverLetter(userId, analysisId, false, minutesAgo(16));
+        long kept = coverLetter(userId, analysisId, true, minutesAgo(16));
+        long recent = coverLetter(userId, analysisId, false, minutesAgo(5));
+
+        watchdog.sweep();
+
+        assertThat(status("cover_letter_checks", old)).isEqualTo("FAILED");
+        assertThat(originalText(old)).isNull();
+        assertThat(status("cover_letter_checks", kept)).isEqualTo("FAILED");
+        assertThat(originalText(kept)).isEqualTo("자소서 원문");
+        assertThat(status("cover_letter_checks", recent)).isEqualTo("PENDING");
+        assertThat(originalText(recent)).isEqualTo("자소서 원문");
+    }
+
+    private long coverLetter(
+            long userId, long analysisId, boolean saveOriginal, LocalDateTime requestedAt) {
+        jdbc.update(
+                "INSERT INTO cover_letter_checks (user_id, analysis_id, mode, status,"
+                        + " save_original, original_text, sentence_count, requested_at)"
+                        + " VALUES (?, ?, 'CHECK', 'PENDING', ?, '자소서 원문', 1, ?)",
+                userId,
+                analysisId,
+                saveOriginal,
+                requestedAt);
+        return jdbc.queryForObject("SELECT MAX(id) FROM cover_letter_checks", Long.class);
+    }
+
+    private String originalText(long id) {
+        return jdbc.queryForObject(
+                "SELECT original_text FROM cover_letter_checks WHERE id = ?", String.class, id);
+    }
 }

@@ -120,7 +120,7 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC31 | (I6) 질문 Q에 U의 답 3개(만든 순 a1·a2·a3) | `GET /api/analyses/A/interview`·`GET /api/interview-answers/{id}`를 보내면 | 답마다 `version`(그 질문의 내 답 중 만든 순 1·2·3)이 있다. 지운 답이 없으므로 번호가 비지 않는다 |
+| AC31 | (I6) 질문 Q에 U의 답 3개(만든 순 a1·a2·a3) | `GET /api/analyses/A/interview`·`GET /api/interview-answers/{id}`를 보내면 | 답마다 `version`(그 질문의 내 답 중 만든 순 1·2·3)이 있다. 지운 답이 없으므로 번호가 비지 않는다. 꼬리 질문 답(AC35)은 원래 답마다 따로 1부터 센다(같은 `follow_up_of` 안의 만든 순, 화면 "꼬리 답 버전 n". 12-07 구현 때 정함) |
 | AC32 | (I7) U의 DONE 소개 자료 | `PUT /api/analyses/A/pitch/script` `{"shortScript":"…","longScript":"…"}`를 보내면 / `DELETE`를 보내면 | 200, `GET …/pitch`의 `editedScript` `{shortScript, longScript, editedAt}`이 있고 AI 원본 `content`는 그대로다 / 204, `editedScript`가 `null`. 길이(짧은 1~600자, 긴 1~3000자)를 넘으면 400 `details.shortScript`·`longScript`, 소개 자료가 DONE이 아니면 409 `PITCH_001`, 남의 분석이면 404 `ANALYSIS_404` |
 | AC33 | (I7) AC32에서 고친 뒤 | `GET …/portfolio`를 보내거나 소개 자료를 다시 만들면 | Markdown의 30초·2분 소개가 고친 글이다 / 다시 만들어도 `editedScript`는 남고, `generatedAt > editedAt`이면 `editedBeforeRegeneration` true다 |
 | AC34 | (K4·P10) 면접 피드백 LLM 출력에 `hint`(150자 이내)·`followUp`(200자 이내) | 피드백을 저장하면 | `feedback.hint`·`feedback.followUp`이 응답에 있다. 둘 다 없거나 너무 길면 그 칸만 `null`(형식 오류로 보지 않음). 피드백 프롬프트에 "hint는 핵심 포인트를 직접 말하지 않고 생각할 방향만", "followUp은 답에서 이어지는 질문 하나" 규칙이 있다 |
@@ -279,7 +279,7 @@ ALTER TABLE analysis_pitches
   ADD COLUMN edited_at DATETIME(6) NULL;
 ```
 
-- 원문을 지우는 시점: ① 결과(DONE)·실패(FAILED) 저장과 같은 트랜잭션(`save_original` FALSE) ② `DELETE …/original` ③ 기동 때 남은 PENDING 정리(AC5). 분석·회원은 soft delete이므로 FK CASCADE가 아니라 `AnalysisService` 삭제·탈퇴 처리에서 `CoverLetterService.deleteAllFor…`를 부른다 (AC18).
+- 원문을 지우는 시점: ① 결과(DONE)·실패(FAILED) 저장과 같은 트랜잭션(`save_original` FALSE) ② `DELETE …/original` ③ 기동 때 남은 PENDING 정리(AC5). 분석·회원은 soft delete이므로 FK CASCADE가 아니라 `AnalysisService`가 분석을 지울 때(직접 삭제, 탈퇴의 `deleteAllOf` 모두) 내는 `AnalysisDeletedEvent`를 `CoverLetterService.onAnalysisDeleted`가 같은 트랜잭션에서 받아 지운다 (AC18).
 - 문장 원문은 `result`에 넣지 않는다. `text`는 응답 때 `original_text`를 다시 나눠 채운다 (원문이 없으면 `null`).
 - 하루 한도 `CoverLetterUsageCounter`(`AiLimitKind.COVER_LETTER`): `requested_at ≥ KST 오늘 0시`이고 `status ≠ FAILED`인 행 수. `application.yml` `ai-limits.cover-letter: 5`.
 - 사용 테이블: `cover_letter_checks`(새), `interview_answers`·`analysis_pitches`(열 추가), 읽기 `analyses`·`analysis_files`·`analysis_concepts`·`team_project_ownerships`(`TeamOwnershipReader`)·`users.desired_job`, 쓰기 `review_plans`(`ReviewPlanService.addAutoPlans`).
@@ -339,17 +339,18 @@ EV-3(12/15~16)에서 함께 재려면 두 프롬프트와 fixture가 12/14까지
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
 | AC1~AC10 | `CoverLetterControllerTest#AC1_…`~`AC10_…` | MockMvc 통합 (Testcontainers, mock LLM) |
-| AC5 | `CoverLetterStartupCleanupTest#AC5_…` | 통합 |
-| AC11~AC15 | `CoverLetterResponseParserTest`(라벨·검증·형식 오류), `CoverLetterServiceTest`(경고·저장) | 단위 + 통합 |
+| AC5 | `CoverLetterControllerTest#AC5_…`(재기동 정리), `StuckJobWatchdogTest#WP9_AC5_…`(멈춘 작업 감시) | 통합 |
+| AC4·AC12 (실제 생성 경로) | `CoverLetterGeneratorTest` (LLM 형식 오류 2회·호출 실패 → FAILED·원문 NULL·로그에 원문 없음, claim이 원문을 옮기면 형식 오류) | 통합 |
+| AC11~AC15 | `CoverLetterResponseParserTest`(라벨·검증·형식 오류·claim 원문 옮김), `CoverLetterControllerTest#AC14_…`(경고·저장) | 단위 + 통합 |
 | AC16 | `CoverLetterPromptsTest` | 단위 (렌더 결과 문자열) |
 | AC17 | `CoverLetterIsolationTest` | 단위 (저장소 파일 검색) |
 | AC18 | `CoverLetterControllerTest#AC18_…` (분석 DELETE API·탈퇴 API를 거침) | 통합 |
-| AC19·AC20·AC36 | `InterviewPromptsTest`·`InterviewFeedbackPromptsTest`·`PitchPromptsTest` | 단위 |
+| AC19·AC20·AC36 | `InterviewNotMineTest`·`InterviewGeneratorTest`·`InterviewFeedbackPromptsTest`·`PitchPromptsTest` | 단위 + 통합 |
 | AC21·AC31·AC34·AC35 | `InterviewControllerTest`·`InterviewAnswerControllerTest` | 통합 |
 | AC43 | `InterviewControllerTest` (BE 전체 실행에서 확인) | 통합 |
 | AC28~AC30 | `CoverLetterControllerTest#AC28_…`~`AC30_…` | 통합 |
 | AC32·AC33 | `PitchControllerTest` | 통합 |
-| AC22~AC27, AC37~AC42 | `CoverLetterTab.spec.js`, `CoverLetterResult.spec.js`, `CoverLetterMaterial.spec.js`, `InterviewTab.spec.js`, `InterviewAnswerBox.spec.js`, `InterviewFeedback.spec.js`, `InterviewAnswerHistory.spec.js`, `PitchScriptCard.spec.js` | Vitest |
+| AC22~AC27, AC37~AC42 | `CoverLetterTab.spec.js`(AC22~AC24·AC26·AC38), `CoverLetterResult.spec.js`(AC25·AC37), `InterviewTab.spec.js`(AC27), `InterviewAnswerBox.spec.js`(AC39·AC41·AC42, 버전 비교 `InterviewAnswerHistory` 포함), `PitchTab.spec.js`(AC40) | Vitest |
 | 화면 | ui-verifier: SC-31 자소서 탭(입력·결과·L7), 면접 탭(힌트·꼬리·버전 비교), 소개 탭(고치기), 데스크톱·모바일 | Playwright |
 
 ## 8. 범위 밖
@@ -384,8 +385,8 @@ EV-3(12/15~16)에서 함께 재려면 두 프롬프트와 fixture가 12/14까지
 - [x] `.github/CODEOWNERS`에 `backend/.../coverletter/`·`frontend/src/components/coverletter/` A 줄
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (12-07, 코드 불일치 0건. spec 예시 `fileId`·`answeredQuestionCount` 보완)
-- [ ] ui-verifier 통과 (데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영 (특히 원문이 남는 경로)
+- [x] ui-verifier 통과 (데스크톱·모바일, 12-07: 세 탭 콘솔 에러·실패 요청·가로 넘침 0)
+- [x] reviewer 지적 사항 반영 (특히 원문이 남는 경로) — 12-07: claim이 원문을 옮기면 형식 오류, PENDING 조회에 미저장 원문 숨김, 팀 프로젝트 판정에 브랜치·하위 폴더 규칙, 쓸 거리 찾기 버튼 한도 확인, 실제 실패 경로·감시 테스트
 - [x] 산출물 반영: 01 요구사항(L1~L7·I6·I7·K4), 03 ERD·Schema.sql, 06 화면 설계서 SC-31(자소서 탭·면접·소개 변경), 07 API, 08 생성형 AI 활용(새 단계 2개), `/terms`·처리방침의 수집 항목에 자소서(원문 선택 저장·외부 LLM 전송)
 - [ ] PR 본문 `Roadmap: WP-9`, `Closes #365`, `Closes #404`, @JoonseobKim 멘션(공통 파일)
 - [ ] PR CI 초록
