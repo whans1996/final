@@ -23,7 +23,7 @@ const props = defineProps({
   max: { type: Number, default: 0 },
   saving: { type: Boolean, default: false },
   saveError: { type: String, default: '' },
-  /** 다른 카드를 저장하는 중이면 참. 저장은 두 글을 함께 보내므로 앞 저장이 끝난 뒤에만 받는다 (Codex 리뷰) */
+  /** 다른 카드를 저장하거나 되돌리는 중이면 참. 저장·되돌리기는 두 글을 함께 바꾸므로 앞 요청이 끝난 뒤에만 받는다 (Codex 리뷰) */
   locked: { type: Boolean, default: false },
 })
 
@@ -88,6 +88,7 @@ const resetOpen = ref(false)
 
 function confirmReset() {
   resetOpen.value = false
+  if (props.locked) return
   emit('reset')
 }
 </script>
@@ -162,6 +163,7 @@ function confirmReset() {
         variant="ghost"
         size="sm"
         class="self-start"
+        :disabled="locked"
         data-action="reset"
         @click="resetOpen = true"
       >

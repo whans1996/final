@@ -79,13 +79,18 @@ async function saveEdited(kind, text) {
   }
 }
 
+// 되돌리기도 저장과 같은 잠금(savingKind = 'reset')을 쓴다. 늦게 온 저장 응답이 지운 글을 되살리지 않게 (Codex 리뷰)
 async function resetEdited() {
+  if (savingKind.value) return
+  savingKind.value = 'reset'
   resetError.value = ''
   try {
     await resetScript(props.analysisId)
     pitch.value = { ...pitch.value, editedScript: null, editedBeforeRegeneration: false }
   } catch (error) {
     resetError.value = errorMessage(error)
+  } finally {
+    savingKind.value = null
   }
 }
 
@@ -263,7 +268,7 @@ onMounted(() => {
             :edited="shortEdited"
             :max="SHORT_MAX"
             :saving="savingKind === 'short'"
-            :locked="savingKind === 'long'"
+            :locked="savingKind !== null && savingKind !== 'short'"
             :save-error="saveErrors.short"
             data-script-card="short"
             @save="saveEdited('short', $event)"
@@ -276,7 +281,7 @@ onMounted(() => {
             :edited="longEdited"
             :max="LONG_MAX"
             :saving="savingKind === 'long'"
-            :locked="savingKind === 'short'"
+            :locked="savingKind !== null && savingKind !== 'long'"
             :save-error="saveErrors.long"
             data-script-card="long"
             @save="saveEdited('long', $event)"

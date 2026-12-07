@@ -356,6 +356,44 @@ describe('PitchTab 소개 글 고치기 (WP-9 AC40)', () => {
     )
   })
 
+  it('AC40 저장 중에는 다른 카드의 되돌리기를, 되돌리기 중에는 저장을 막는다 (Codex 리뷰)', async () => {
+    const edited = {
+      shortScript: '내가 고친 30초',
+      longScript: '내가 고친 2분',
+      editedAt: '2026-12-08T10:00:00+09:00',
+    }
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch({ editedScript: edited }))
+    let resolveSave
+    pitchesApi.saveScript.mockImplementation(
+      () => new Promise((resolve) => (resolveSave = resolve)),
+    )
+    let resolveReset
+    pitchesApi.resetScript.mockImplementation(
+      () => new Promise((resolve) => (resolveReset = resolve)),
+    )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('또 고친 30초')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    expect(card(wrapper, 'long').find('[data-action="reset"]').attributes('disabled')).toBeDefined()
+    resolveSave(donePitch({ editedScript: { ...edited, shortScript: '또 고친 30초' } }))
+    await flushPromises()
+
+    await card(wrapper, 'long').find('[data-action="reset"]').trigger('click')
+    await flushPromises()
+    const confirm = [...document.querySelectorAll('[role="dialog"] button')].find(
+      (b) => b.textContent.trim() === '되돌리기',
+    )
+    confirm.click()
+    await flushPromises()
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    expect(card(wrapper, 'short').find('[data-action="save"]').attributes('disabled')).toBeDefined()
+    resolveReset(undefined)
+    await flushPromises()
+    expect(pitchesApi.saveScript).toHaveBeenCalledTimes(1)
+  })
+
   it('AC40 고친 글이 있으면 AI 원본 보기와 되돌리기(확인창)가 있고, 확인하면 원본으로 돌아간다', async () => {
     pitchesApi.fetchPitch.mockResolvedValue(
       donePitch({
