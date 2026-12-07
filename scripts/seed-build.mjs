@@ -3,12 +3,13 @@
 // NCS 스냅샷(data/ncs/ncs-units.json)과 카드 frontmatter `ncs:`로 R__seed_ncs_units.sql도 만든다 (K-2a AC1·AC2).
 // 카드 frontmatter `prereq:`(선수 개념 카드 이름)로 R__seed_prereqs.sql도 만든다 (WP-7 AC12).
 //
-// 사용법: node scripts/seed-build.mjs [--check] [--src <카드 폴더>] [--out <SQL 파일>] [--ncs-out <SQL 파일>] [--ncs-snapshot <JSON 파일>]
+// 사용법: node scripts/seed-build.mjs [--check] [--src <카드 폴더>] [--out <SQL 파일>] [--ncs-out <SQL 파일>] [--ncs-snapshot <JSON 파일>] [--prereq-out <SQL 파일>]
+//   --prereq-out을 빼고 --out만 주면 선수 개념 SQL은 --out 옆(R__seed_prereqs.sql)에 쓴다 (테스트가 진짜 생성본을 덮어쓰지 않게)
 //   (기본)   카드 파일을 읽어 SQL을 다시 쓴다
 //   --check  쓰지 않고 비교만 한다. 다르면 종료 코드 1 (CI 하네스 잡)
 // 형식·예제 검사는 seed-check.mjs가 한다. 여기서는 읽을 수 없는 카드(구조 문제)와 NCS 연결 문제(스냅샷에 없는 코드, 연결 없는 카드)만 막는다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { ROOT } from './lib/common.mjs';
 import { buildSql, readCards } from './lib/seed/card.mjs';
 import { NCS_DEFAULTS, NCS_OUT, NCS_SNAPSHOT, buildNcsSql, ncsProblems } from './lib/seed/ncs.mjs';
@@ -27,6 +28,10 @@ const src = resolve(ROOT, opt('--src', DEFAULT_SRC));
 const out = resolve(ROOT, opt('--out', DEFAULT_OUT));
 const ncsOut = resolve(ROOT, opt('--ncs-out', NCS_OUT));
 const ncsSnapshot = opt('--ncs-snapshot', NCS_SNAPSHOT);
+const prereqOut = resolve(
+  ROOT,
+  opt('--prereq-out', args.includes('--out') ? join(dirname(out), 'R__seed_prereqs.sql') : PREREQ_OUT),
+);
 const rel = (p) => relative(ROOT, p).replace(/\\/g, '/') || '.';
 
 const cards = readCards(src, ROOT);
@@ -67,7 +72,7 @@ if (prereqs.length) {
 const outputs = [
   { path: out, sql: buildSql(cards), what: `카드 ${cards.length}장` },
   { path: ncsOut, sql: buildNcsSql(snapshot, cards, defaults), what: `NCS 능력단위 ${snapshot.units.length}건·카드 연결` },
-  { path: resolve(ROOT, PREREQ_OUT), sql: buildPrereqSql(cards), what: '선수 개념 연결' },
+  { path: prereqOut, sql: buildPrereqSql(cards), what: '선수 개념 연결' },
 ];
 if (check) {
   let ok = true;
