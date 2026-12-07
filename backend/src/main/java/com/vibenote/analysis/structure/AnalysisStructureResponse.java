@@ -27,9 +27,14 @@ public record AnalysisStructureResponse(
                         description = "확인하지 못한 연결이 상한을 넘어 잘렸는가",
                         example = "false")
                 boolean unresolvedTruncated,
-        @JsonIgnore @Schema(hidden = true) List<HttpCallSite> httpCalls) {
+        @JsonIgnore @Schema(hidden = true) List<HttpCallSite> httpCalls,
+        @JsonIgnore @Schema(hidden = true) boolean budgetExhausted) {
 
-    /** 구조 응답 JSON(F-21a 3절)은 그대로 두고, 받는 API가 하나로 정해진 FE 호출을 실행 흐름 웹 바깥 층에 넘긴다 (W-1 5.1절). */
+    /**
+     * 구조 응답 JSON(F-21a 3절)은 그대로 두고, 받는 API가 하나로 정해진 FE 호출과 작업 예산을 다 썼는지(그러면 httpCalls도 덜 찾았을 수 있다)를
+     * 실행 흐름 웹 바깥 층에 넘긴다 (W-1 5.1·5.3절). 간선 상한을 넘은 잘림({@code edgesTruncated})은 화면 표시용이라 httpCalls와
+     * 상관없다.
+     */
     public AnalysisStructureResponse {
         httpCalls = httpCalls == null ? List.of() : List.copyOf(httpCalls);
     }

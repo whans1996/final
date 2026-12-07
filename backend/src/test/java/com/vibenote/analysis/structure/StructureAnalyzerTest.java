@@ -2064,6 +2064,9 @@ class StructureAnalyzerTest {
                         new HttpCallSite(80, 4, "GET", "/api/todos/stats"),
                         new HttpCallSite(80, 7, "GET", "/api/admin/notices"));
         String json = JsonMapper.builder().build().writeValueAsString(response);
-        assertThat(json).doesNotContain("httpCalls").doesNotContain("fromFileId");
+        assertThat(json)
+                .doesNotContain("httpCalls")
+                .doesNotContain("fromFileId")
+                .doesNotContain("budgetExhausted");
     }
 }

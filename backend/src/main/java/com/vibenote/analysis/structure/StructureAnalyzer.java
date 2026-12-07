@@ -136,7 +136,8 @@ public final class StructureAnalyzer {
                         .sorted(
                                 Comparator.comparingLong(HttpCallSite::fromFileId)
                                         .thenComparingInt(HttpCallSite::line))
-                        .toList());
+                        .toList(),
+                budget.exhausted());
     }
 
     private static StructureNode node(AnalysisFile file) {

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
@@ -25,6 +26,12 @@ import com.vibenote.common.exception.ErrorCode;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -55,9 +62,14 @@ class FlowWebLayerServiceTest {
                 null);
     }
 
-    private static AnalysisStructureResponse structure(boolean truncated) {
+    private static AnalysisStructureResponse structure(boolean budgetExhausted) {
+        return structure(budgetExhausted, budgetExhausted);
+    }
+
+    private static AnalysisStructureResponse structure(
+            boolean edgesTruncated, boolean budgetExhausted) {
         return new AnalysisStructureResponse(
-                List.of(), List.of(), List.of(), truncated, false, List.of());
+                List.of(), List.of(), List.of(), edgesTruncated, false, List.of(), budgetExhausted);
     }
 
     @BeforeEach
@@ -103,13 +115,70 @@ class FlowWebLayerServiceTest {
     }
 
     @Test
-    void AC10_잘린_구조로_만든_근거는_캐시하지_않는다() {
+    void AC10_작업_예산을_다_쓴_구조로_만든_근거는_캐시하지_않는다() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(true));
 
         service.attach(7, List.of(flow(1, FlowStatus.DONE)));
         service.attach(7, List.of(flow(1, FlowStatus.DONE)));
 
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
+    }
+
+    @Test
+    void AC10_간선만_상한을_넘은_구조는_근거를_캐시한다() {
+        // 간선 상한(150개) 초과는 화면 표시용 자르기라 httpCalls는 온전하다 (reviewer)
+        when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(true, false));
+
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+
+        verify(structureService, times(1)).forDoneAnalysis(anyLong(), any());
+        verify(analysisService, times(1)).findFiles(7);
+    }
+
+    @Test
+    void AC10_분석을_지우면_근거_캐시를_비운다() {
+        when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
+
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+        service.evict(new AnalysisDeletedEvent(7));
+        service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+
+        verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
+    }
+
+    @Test
+    void AC10_같은_분석을_동시에_조회하면_근거는_한_번만_계산한다() throws Exception {
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch secondCall = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger();
+        when(structureService.forDoneAnalysis(anyLong(), any()))
+                .thenAnswer(
+                        inv -> {
+                            if (calls.incrementAndGet() == 1) {
+                                entered.countDown();
+                                // 두 번째 요청이 따로 계산하러 들어오면 바로 풀린다. 한 번만 계산하면 시간이 다 될 때까지 기다린다
+                                secondCall.await(500, TimeUnit.MILLISECONDS);
+                            } else {
+                                secondCall.countDown();
+                            }
+                            return structure(false);
+                        });
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<List<FlowResponse>> first =
+                    pool.submit(() -> service.attach(7, List.of(flow(1, FlowStatus.DONE))));
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<List<FlowResponse>> second =
+                    pool.submit(() -> service.attach(7, List.of(flow(1, FlowStatus.DONE))));
+
+            assertThat(first.get(5, TimeUnit.SECONDS).get(0).webLayer()).isNotNull();
+            assertThat(second.get(5, TimeUnit.SECONDS).get(0).webLayer()).isNotNull();
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(calls.get()).isEqualTo(1);
+        verify(analysisService, times(1)).findFiles(7);
     }
 
     @Test
@@ -122,6 +191,18 @@ class FlowWebLayerServiceTest {
 
         assertThat(out).isSameAs(in);
         assertThat(out.get(0).webLayer()).isNull();
+    }
+
+    @Test
+    void AC9_예상하지_못한_예외여도_webLayer_없이_주고_다음_조회에서_다시_계산한다() {
+        when(structureService.forDoneAnalysis(anyLong(), any()))
+                .thenThrow(new IllegalStateException("boom"))
+                .thenReturn(structure(false));
+        List<FlowResponse> in = List.of(flow(1, FlowStatus.DONE));
+
+        assertThat(service.attach(7, in)).isSameAs(in);
+        assertThat(service.attach(7, in).get(0).webLayer()).isNotNull();
+        verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
     }
 
     @Test

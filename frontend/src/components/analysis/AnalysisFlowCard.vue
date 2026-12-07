@@ -47,6 +47,8 @@ const webOpen = ref(true)
 const webBefore = computed(() => props.flow.webLayer?.before ?? [])
 const webAfter = computed(() => props.flow.webLayer?.after ?? [])
 const hasWeb = computed(() => webBefore.value.length + webAfter.value.length > 0)
+// 접기 버튼이 가리키는 단계 목록 (aria-controls). 한 화면에 카드가 여럿이라 흐름 id로 가른다
+const stepsId = computed(() => `flow-steps-${props.flow.id}`)
 const openButton = ref(null)
 
 // 닫으면 "흐름 재생" 버튼으로 포커스를 돌려준다 (U-1a AC13)
@@ -135,6 +137,7 @@ const canReplay = computed(
           size="sm"
           data-action="toggle-web"
           :aria-expanded="webOpen ? 'true' : 'false'"
+          :aria-controls="stepsId"
           @click="webOpen = !webOpen"
         >
           {{ webOpen ? '웹 흐름 접기' : '웹 흐름 펼치기' }}
@@ -142,6 +145,7 @@ const canReplay = computed(
       </div>
       <ol
         v-if="!(canReplay && replaying)"
+        :id="stepsId"
         class="flex list-none flex-col gap-3 ps-0"
         :class="{ 'opacity-60': levelState === 'pending' }"
       >

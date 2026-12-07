@@ -263,6 +263,9 @@ describe('AnalysisFlowCard 웹 바깥 층 (W-1 AC11·AC12)', () => {
     const toggle = wrapper.find('[data-action="toggle-web"]')
     expect(toggle.text()).toBe('웹 흐름 접기')
     expect(toggle.attributes('aria-expanded')).toBe('true')
+    const list = wrapper.find('ol')
+    expect(list.attributes('id')).toBeTruthy()
+    expect(toggle.attributes('aria-controls')).toBe(list.attributes('id'))
 
     await toggle.trigger('click')
 

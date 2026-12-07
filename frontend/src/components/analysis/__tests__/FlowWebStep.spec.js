@@ -56,6 +56,24 @@ describe('FlowWebStep (W-1 AC11)', () => {
     expect(wrapper.find('[data-more-evidence]').text()).toBe('외 2곳')
   })
 
+  it('AC13 근거 경로는 flex 줄 안에서도 줄어들고 아무 데서나 줄바꿈된다 (375px, `/` 없는 긴 파일 이름)', () => {
+    const wrapper = render({
+      step: step({
+        evidence: [
+          { fileId: 101, path: 'AnalysisExplanationLevelController.java', line: 123 },
+          { fileId: null, path: 'OutsideVeryLongFileNameWithoutSlash.java', line: 7 },
+        ],
+      }),
+    })
+
+    for (const el of [
+      wrapper.find('[data-action="open-evidence"]'),
+      wrapper.find('[data-evidence-outside]'),
+    ]) {
+      expect(el.classes()).toEqual(expect.arrayContaining(['min-w-0', 'wrap-anywhere']))
+    }
+  })
+
   it('AC11 카드가 없으면 칩 목록이 없고, 모르는 key는 그리지 않는다', () => {
     expect(
       render({ step: step({ concepts: [] }) })

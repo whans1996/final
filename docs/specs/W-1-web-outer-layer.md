@@ -148,9 +148,9 @@
 
 ### 5.1 엔드포인트 단위 FE 호출 (`structure/http`, AC3)
 
-- `ApiPathMatcher.match`가 고른 가장 구체적인 후보가 **API 하나**이고 요청 method가 정해졌으며 모든 후보가 확실할 때만 `ApiMatch`에 그 `ApiEndpoint`를 싣는다 (`endpoint`, 아니면 null). 파일 판정(`MATCHED`·`AMBIGUOUS`·`NONE`)은 지금 그대로다
+- `ApiPathMatcher.resolve`가 파일 판정 `ApiMatch`와 함께, 가장 구체적인 후보가 **API 하나**이고 요청 method가 정해졌으며 모든 후보가 확실할 때만 그 `ApiEndpoint`를 `Resolved(match, endpoint)`로 돌려준다 (아니면 `endpoint` null). 기존 `match`는 `resolve(...).match()`라 파일 판정(`MATCHED`·`AMBIGUOUS`·`NONE`)과 `ApiMatch` 값은 지금 그대로다
 - `HttpLinker.emit`이 `MATCHED`이고 `endpoint`가 있으면 `StructureLinks.httpCall(fromFileId, line, method, path)`로 남긴다 (선별 밖 controller여도 남긴다. 같은 (파일, API)는 가장 작은 줄 하나)
-- `AnalysisStructureResponse`에 숨은 구성요소 `httpCalls`(`@JsonIgnore`·`@Schema(hidden = true)`)를 더해 캐시와 함께 들고 다닌다. 구조 응답 JSON과 openapi의 구조 스키마는 바뀌지 않는다
+- `AnalysisStructureResponse`에 숨은 구성요소 `httpCalls`·`budgetExhausted`(`@JsonIgnore`·`@Schema(hidden = true)`)를 더해 캐시와 함께 들고 다닌다. 구조 응답 JSON과 openapi의 구조 스키마는 바뀌지 않는다. `edgesTruncated`(간선 150개 상한 초과 포함)는 화면 표시용 자르기라 웹 근거 캐시 판단에 쓰지 않는다 (reviewer)
 
 ### 5.2 웹 단계 표 (고정, `flow/web/WebLayerBuilder`)
 
@@ -173,9 +173,9 @@
 ### 5.3 조립·캐시 (`flow/web`)
 
 - `WebFactsReader` (순수 함수): 파일 목록(선별 + controller) → 파일별 `@Transactional`·`@RestController`·`@Controller`·`@ResponseBody` 첫 줄, 필터 근거 목록
-- `WebFacts` = 위 결과 + 구조의 `httpCalls` + 선별 여부. `FlowWebLayerService`가 분석 id별 LRU(`analysis.flow.web-cache-size`)로 둔다. 미스면 `analysisService.findFiles`·`findControllerFiles`와 `StructureService`(구조 캐시를 같이 씀)로 만든다. 구조 작업 예산을 다 써 캐시하지 않은 결과면 웹 근거도 캐시하지 않는다
-- `FlowService.list`·`request`가 응답을 만들 때 `DONE` 흐름이 있으면 `FlowWebLayerService.attach`로 붙인다. 계산 중 `BusinessException`(ANALYSIS_007)·`RuntimeException`이면 경고 로그만 남기고 전부 `null` (AC9)
-- 카드 id는 `FlowMapper.findPublishedConceptIds(names)` 한 번(표의 이름 전체, 조회마다. 관리자가 숨기면 바로 빠지게 캐시하지 않는다)
+- `WebFacts` = 위 결과 + 구조의 `httpCalls` + 선별 여부. `FlowWebLayerService`가 분석 id별 LRU(`analysis.flow.web-cache-size`)로 둔다. 미스면 `analysisService.findFiles`·`findControllerFiles`와 `StructureService`(구조 캐시를 같이 씀)로 만든다. 구조 작업 예산을 다 쓴 결과(`budgetExhausted`, 구조 캐시와 같은 기준)면 웹 근거도 캐시하지 않는다. 같은 분석을 동시에 조회하면 근거는 한 번만 계산하고 나머지는 기다린다. 분석 삭제가 커밋되면(`AnalysisDeletedEvent`) 비운다
+- `FlowController`가 `FlowService.list`·`request`의 응답(열람·소유 확인 끝, 트랜잭션 끝남)에 `FlowWebLayerService.attach`를 부른다: 파일 원문 스캔 동안 DB 커넥션을 잡지 않으려고 서비스 트랜잭션 밖에 둔다 (구현 중 정함. 컨트롤러는 두 서비스를 차례로 부를 뿐 판단을 하지 않는다). `DONE` 흐름이 없으면 아무것도 계산하지 않는다. 계산 중 `BusinessException`(ANALYSIS_007)·`RuntimeException`이면 경고 로그만 남기고 전부 `null` (AC9)
+- 카드 id는 `FlowMapper.findPublishedConcepts(names)` 한 번(표의 이름 전체, 조회마다. 관리자가 숨기면 바로 빠지게 캐시하지 않는다)
 
 ## 6. 프론트엔드
 
@@ -198,13 +198,13 @@
 
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
-| AC1, AC2, AC7 | `analysis/flow/web/WebLayerBuilderTest#AC1_*`·`AC2_*`·`AC7_*` | 단위 |
+| AC1, AC2, AC7 | `analysis/flow/web/WebLayerBuilderTest#AC1_*`·`AC2_*`·`AC7_*`, `WebConceptNamesTest#AC7_*`(.vue·.jsx·.tsx·그 밖) | 단위 |
 | AC3 | `analysis/structure/http/ApiPathMatcherTest#W1_AC3_*`, `structure/StructureAnalyzerTest#W1_AC3_*`(httpCalls 기록·구조 JSON에 없음) | 단위 |
 | AC4, AC5, AC6 | `analysis/flow/web/WebFactsReaderTest#AC4_*`·`AC5_*`·`AC6_*`, `WebLayerBuilderTest#AC5_*` (흐름 밖 파일 제외) | 단위 |
-| AC8 | `analysis/flow/web/WebConceptNamesTest#AC8_*` (R__seed_concepts.sql 읽기), `FlowControllerTest#W1_AC8_*` (Testcontainers 시드, HIDDEN 제외) | 단위 + 통합 |
-| AC1, AC9, AC10 | `analysis/flow/FlowControllerTest#W1_AC1_*`·`W1_AC9_*`, `flow/web/FlowWebLayerServiceTest#AC9_*`·`AC10_*` (캐시 적중, DONE 없으면 계산 안 함, 구조 ANALYSIS_007 → null) | MockMvc 통합 + 단위 |
-| AC10 (공개) | `FlowControllerTest#W1_AC10_공개_분석_비회원도_webLayer를_받는다` | MockMvc 통합 |
-| AC11, AC12 | `src/components/analysis/__tests__/AnalysisFlowCard.spec.js` W1 케이스, `FlowWebStep.spec.js`, `src/utils/__tests__/webLayerTemplates.spec.js`(9 key × 3 수준 비어 있지 않음), `AnalysisFlowsTab.spec.js`(level 전달) | Vitest |
+| AC8 | `analysis/flow/web/WebConceptNamesTest#AC8_*` (R__seed_concepts.sql 읽기), `flow/FlowWebLayerApiTest#W1_AC8_*` (Testcontainers 시드, HIDDEN 제외) | 단위 + 통합 |
+| AC1, AC2, AC9, AC10 | `analysis/flow/FlowWebLayerApiTest#W1_AC1_*`·`W1_AC2_*`, `flow/web/FlowWebLayerServiceTest#AC9_*`·`AC10_*` (캐시 적중, 간선만 잘린 구조는 캐시, 예산 소진은 캐시 안 함, 삭제 시 비움, 동시 조회 1회 계산, DONE 없으면 계산 안 함, ANALYSIS_007·일반 예외 → null 뒤 다시 계산) | MockMvc 통합 + 단위 |
+| AC10 (공개) | `FlowWebLayerApiTest#W1_AC10_공개_분석은_비회원도_webLayer를_받는다` | MockMvc 통합 |
+| AC11, AC12 | `src/components/analysis/__tests__/AnalysisFlowCard.spec.js` W1 케이스, `FlowWebStep.spec.js`, `src/utils/__tests__/webLayerTemplates.spec.js`(9 key × 3 수준 비어 있지 않음), `AnalysisFlowsTab.spec.js`(level 전달), `FlowWebStep.spec.js#AC13`(근거 경로 `min-w-0 wrap-anywhere`) | Vitest |
 | AC13 | ui-verifier: `/analyses/:id?tab=flows` 데스크톱·375px × 라이트·다크 (mock 프로필 흐름) | 화면 점검 |
 
 ## 9. 범위 밖
