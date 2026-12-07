@@ -3,7 +3,7 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-07 18:07 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-9-interview-cover-letter
+갱신: 2026-12-07 18:14 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-9-interview-cover-letter
 
 ## 현재 기능
 
@@ -11,7 +11,7 @@
 
 ## 진행
 - ✅ BE 필수 (AC1~AC21·AC30·AC43, V53·V54, openapi.json) · ✅ FE 필수 AC22~AC27 (6faba960) · push 완료
-- ✅ BE 나중 AC28·AC29 (`POST /api/cover-letters/{id}/review` → `CoverLetterService.addReview`, GET 응답 `jobMatch` → `CoverLetterService.jobMatch`, openapi.json). coverletter·job·reviewplan·OpenApiExportTest 125개 green
+- ✅ BE 나중 AC28·AC29 (`POST /api/cover-letters/{id}/review` → `CoverLetterService.addReview`, GET 응답 `jobMatch` → `CoverLetterService.jobMatch`, openapi.json). 커밋 49b4a8b0, push 완료(pre-push BE 전체 통과)
 - spec 3절 jobMatch 예시 직무 이름을 `job-roles.json` name("응용SW 개발자")으로 고침
 
 ## 바로 다음 할 일
