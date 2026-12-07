@@ -37,6 +37,11 @@ public record LearningCalendarResponse(
                 Integer milestone,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "이전 달을 볼 수 있는지 (가입한 달보다 뒤인 달)",
+                        example = "true")
+                boolean hasPrevious,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "그달의 가입일~오늘 날짜순 (다른 날은 없다)")
                 List<Day> days) {
 

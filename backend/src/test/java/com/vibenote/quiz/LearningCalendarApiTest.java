@@ -61,6 +61,7 @@ class LearningCalendarApiTest extends QuizTestSupport {
                 .andExpect(jsonPath("$.streak").value(3))
                 .andExpect(jsonPath("$.freezesLeft").value(0))
                 .andExpect(jsonPath("$.milestone").value(3))
+                .andExpect(jsonPath("$.hasPrevious").value(false))
                 .andExpect(jsonPath("$.days", hasSize(5)))
                 .andExpect(
                         jsonPath("$.days[*].date")

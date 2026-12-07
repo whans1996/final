@@ -58,8 +58,8 @@ public class LearningCalendarService {
     public LearningCalendarResponse month(long userId, String month) {
         User user = userService.getActiveMember(userId);
         LocalDate today = LocalDate.now(clock);
-        YearMonth ym =
-                parseMonth(month, YearMonth.from(joinDate(user, today)), YearMonth.from(today));
+        YearMonth first = YearMonth.from(joinDate(user, today));
+        YearMonth ym = parseMonth(month, first, YearMonth.from(today));
         LearningCalendar.Result r = compute(userId);
         List<LearningCalendarResponse.Day> days =
                 r.statuses().entrySet().stream()
@@ -78,6 +78,7 @@ public class LearningCalendarService {
                 r.streak(),
                 r.freezesLeft(),
                 r.milestone(),
+                ym.isAfter(first),
                 days);
     }
 

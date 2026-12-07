@@ -2,14 +2,19 @@ import http from '@/api/http'
 
 // 프로필 조회·수정, 학습 통계, 회원 탈퇴 (F-03, docs/specs/F-03-profile.md 3절)
 
-/** desiredJob은 희망 직무 코드이고 없으면 null (WP-8 AC2). @returns {Promise<{ id: number, email: string, nickname: string, bio: string|null, level: string, role: string, createdAt: string, desiredJob: string|null }>} */
+/** desiredJob은 희망 직무 코드이고 없으면 null (WP-8 AC2). dailyGoal·targetDate는 WP-7 AC25. @returns {Promise<{ id: number, email: string, nickname: string, bio: string|null, level: string, role: string, createdAt: string, desiredJob: string|null, dailyGoal: number, targetDate: string|null }>} */
 export function fetchMe() {
   return http.get('/users/me').then((res) => res.data)
 }
 
-/** 보낸 필드만 바뀐다. bio·desiredJob을 ''로 보내면 지운다 (WP-8 AC2). 응답은 fetchMe와 같은 형식. */
-export function updateMe({ nickname, bio, level, desiredJob }) {
-  return http.patch('/users/me', { nickname, bio, level, desiredJob }).then((res) => res.data)
+/**
+ * 보낸 필드만 바뀐다. bio·desiredJob·targetDate를 ''로 보내면 지운다 (WP-8 AC2, WP-7 AC25).
+ * dailyGoal은 1~20, targetDate는 'yyyy-MM-dd'(오늘 이후). 응답은 fetchMe와 같은 형식.
+ */
+export function updateMe({ nickname, bio, level, desiredJob, dailyGoal, targetDate }) {
+  return http
+    .patch('/users/me', { nickname, bio, level, desiredJob, dailyGoal, targetDate })
+    .then((res) => res.data)
 }
 
 /** 비밀번호를 다시 확인하고 탈퇴한다. 서버가 refresh 쿠키와 토큰을 폐기한다 (204). */

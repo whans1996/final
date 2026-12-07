@@ -4015,6 +4015,11 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "hasPrevious" : {
+            "description" : "이전 달을 볼 수 있는지 (가입한 달보다 뒤인 달)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "milestone" : {
             "description" : "오늘 연속 학습이 3·7·14·30·50·100일이 됐으면 그 수, 아니면 null",
             "example" : 7,
@@ -4039,7 +4044,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "dailyGoal", "days", "freezesLeft", "month", "streak", "todayCount" ],
+        "required" : [ "dailyGoal", "days", "freezesLeft", "hasPrevious", "month", "streak", "todayCount" ],
         "type" : "object"
       },
       "LearningSummaryResponse" : {
