@@ -447,6 +447,7 @@ erDiagram
         bigint user_id FK
         int score "맞힌 수"
         int total "문항 수"
+        boolean partial "일부 문항 풀이 (V48, WP-7b)"
     }
     quiz_answers {
         bigint id PK
@@ -610,7 +611,7 @@ erDiagram
 | concept_wishes | 카드 찜 PK `(user_id, concept_id)`. 찜·해제 때 카드 행을 잠그고 `concepts.wish_count`를 행 수로 다시 센다(탈퇴 회원의 찜도 센다). 찜하면 내일 복습 계획(`WISH`)과 `WISH` 활동이 한 번 생긴다 | concepts N:M users | F-12 |
 | concept_notes | 카드별 내 메모 PK `(user_id, concept_id)`(V40, WP-13a I8). 본인만 보고(공개 프로필·카드 상세·목록에 남의 메모가 나오지 않음), 앞뒤 공백을 뺀 1~2,000자. PUT이 없으면 만들고 있으면 바꾼다(`created_at`·`updated_at`은 서비스 Clock). 탈퇴하면 같은 트랜잭션에서 지운다(리뷰·찜과 달리 남기지 않음). 카드 목록 `scope=MINE`·`hasNote`가 읽는다 | concepts N:M users | WP-13a |
 | quizzes, quiz_questions | 분석별 퀴즈와 문항(선택지 4개 JSON 문자열 배열, 정답 위치 0부터, 해설, 관련 카드 `concept_id` NULL 가능). 분석 파이프라인 QUIZ 단계(F-14)가 분석당 1번 만들고(`analysis_id` UNIQUE, 재생성 없음) 문항 번호는 id 순서다. 생성이 실패하면 행이 없다 | analyses 1:1, concepts 1:N | F-14 |
-| quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음) | users·quizzes 1:N | F-14 |
+| quiz_attempts, quiz_answers | 풀이 기록(`score` 맞힌 수, `total` 문항 수)과 문항별 답안(UNIQUE `(attempt_id, question_id)`). 같은 퀴즈를 다시 풀면 새 풀이로 쌓인다. 분석을 soft delete해도 남는다(통계·챌린지가 읽음). `partial`(V48)은 틀린 문항만 다시 푼 풀이로, 지난 풀이 요약·팀 이해도의 최근 풀이에서 뺀다 | users·quizzes 1:N | F-14, WP-7b |
 | review_plans | 날짜별 복습 계획. 퀴즈 제출 때 틀린 공개 개념이 `reason=WRONG`(F-14), 찜할 때 `WISH`(F-12가 `ReviewPlanService.addWish` 호출), 카드 상세 "복습에 추가"로 `MANUAL`(F-15), 면접 답 피드백이 빠졌다·틀렸다고 짚은 관련 카드가 `INTERVIEW`(V24, I-1b, 오답과 같은 날짜 규칙), 복습 계획 "능력단위로 담기"로 고른 NCS 능력단위의 아직 학습하지 않은 카드가 `NCS`(V26, K-2b, 내 수준 먼저 최대 5장, 고른 날짜)로 들어간다. 찜 자동 추가는 내일 날짜, 모두 TODO로 시작하고 한 회원·카드의 TODO는 하나만 둔다. 완료하면 `status=DONE`·`done_at`, 완료 방법 `done_via`(V19, L-1c: `CHECK` 체크, `QUIZ` 정답으로 그 개념이 학습함이 되어 자동 완료. 그때 체크로 끝낸 그 개념의 계획도 `QUIZ`로 바뀐다). L-1c부터 오답은 내일부터 그 카드의 계획이 없는 날짜에 넣고 검수 중(DRAFT) 카드도 넣는다. 챌린지 "개념 복습"은 `QUIZ`와 퀴즈가 필요 없는 카드의 완료만 센다. 공개되지 않은 카드의 계획은 목록·API에서 빠진다(행은 둔다). UNIQUE `(user_id, concept_id, plan_date)`, 한 회원·카드의 TODO 하나는 V27 생성 열 `todo_concept_id`(TODO면 `concept_id`, 아니면 NULL)의 UNIQUE `(user_id, todo_concept_id)`로 DB가 강제한다 (#329, 다른 날짜로 동시에 넣거나 되돌려도 둘이 되지 않음) WP-7(V44)부터 4버튼 평가(`grade`)로 완료하면 그 단계(`step` 0~4, 간격 1·3·7·14·30일)로 다음 회차 TODO를 만들고 `source_plan_id`에 원래 계획을 둔다(되돌리기 때 지움). 퀴즈 정답 완료도 확신하면 `GOOD`, 아니면 `HARD`로 평가한다 | users·concepts 1:N | F-14, F-15, WP-7 |
 | recommendation_llm_calls | 추천 이유 LLM 호출 기록(V45, WP-4 AC3·AC4). 성공·실패·형식 오류를 모두 1행으로 남겨 회원별 하루 한도(`ai-limits.recommendation`, 사용량 종류 `RECOMMENDATION`)를 세고, 마지막 실패 시각으로 실패 유예(기본 10분)를 판단한다. `(user_id, created_at)` 인덱스 | users 1:N (CASCADE) | WP-4 |
 | recommendation_reasons | 추천 이유 캐시. PK `(user_id, concept_id)`, 이유를 만들 때의 신호 키 `signal_key`(예: `w2c1k0l1`, V6)가 지금 신호와 다르면 다시 만든다. LLM이 실패해 규칙 문장을 준 카드는 저장하지 않는다 | users·concepts | F-16 |

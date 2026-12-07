@@ -102,8 +102,10 @@ class EvalPipelineCatalogTest extends IntegrationTestBase {
         assertThat(quiz)
                 .allSatisfy(
                         q -> {
-                            assertThat((List<?>) q.get("choices")).hasSize(4);
-                            assertThat((int) q.get("answerIndex")).isBetween(0, 3);
+                            // WP-7 AC18: O/X는 선지 2개(맞다·아니다), 그 밖에는 4개
+                            int size = "OX".equals(q.get("type")) ? 2 : 4;
+                            assertThat((List<?>) q.get("choices")).hasSize(size);
+                            assertThat((int) q.get("answerIndex")).isBetween(0, size - 1);
                         });
     }
 }

@@ -3,6 +3,11 @@ package com.vibenote.quiz;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.concept.AnalysisConceptService;
 import com.vibenote.analysis.domain.Analysis;
+import com.vibenote.quiz.domain.Quiz;
+import com.vibenote.quiz.domain.QuizQuestion;
+import com.vibenote.quiz.dto.QuizMoreRequest;
+import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -20,19 +25,27 @@ public class QuizRegenerationRunner {
     private final AnalysisConceptService analysisConceptService;
     private final QuizGenerator generator;
     private final QuizSaveService quizSaveService;
+    private final QuizMapper quizMapper;
 
     public QuizRegenerationRunner(
             AnalysisService analysisService,
             AnalysisConceptService analysisConceptService,
             QuizGenerator generator,
-            QuizSaveService quizSaveService) {
+            QuizSaveService quizSaveService,
+            QuizMapper quizMapper) {
         this.analysisService = analysisService;
         this.analysisConceptService = analysisConceptService;
         this.generator = generator;
         this.quizSaveService = quizSaveService;
+        this.quizMapper = quizMapper;
     }
 
     public void run(long analysisId) {
+        run(analysisId, QuizMoreRequest.DEFAULT_COUNT, QuizDifficulty.NORMAL);
+    }
+
+    /** 퀴즈가 없으면(FAILED) 다시 만들고, 있으면(READY) {@code count}개를 {@code difficulty}로 덧붙인다 (WP-7 AC20). */
+    public void run(long analysisId, int count, QuizDifficulty difficulty) {
         try {
             if (!analysisService.isQuizRegenerating(analysisId)) {
                 // 그사이 삭제·탈퇴했으면 결과를 버리게 되므로 LLM을 부르지 않는다 (AC8)
@@ -40,6 +53,25 @@ public class QuizRegenerationRunner {
                 return;
             }
             Analysis analysis = analysisService.findForPipeline(analysisId);
+            Optional<Quiz> existing = quizMapper.findByAnalysis(analysisId);
+            if (existing.isPresent()) {
+                long quizId = existing.get().getId();
+                List<String> asked =
+                        quizMapper.findAllQuestions(quizId).stream()
+                                .map(QuizQuestion::question)
+                                .toList();
+                quizSaveService.saveMore(
+                        analysisId,
+                        quizId,
+                        generator.generateMore(
+                                analysis,
+                                analysisConceptService.findForQuiz(analysisId),
+                                analysisService.findFiles(analysisId),
+                                count,
+                                difficulty,
+                                asked));
+                return;
+            }
             quizSaveService.saveRegenerated(
                     analysisId,
                     generator.generate(

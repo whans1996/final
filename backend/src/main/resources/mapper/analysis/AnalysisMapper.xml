@@ -296,6 +296,21 @@
           AND status = 'DONE' AND quiz_status = 'FAILED' AND quiz_regenerations &lt; #{max}
     </update>
 
+    <!-- WP-7 AC20 문항 더 만들기. 시작 조건만 READY로 다르다 -->
+    <update id="startQuizAppend">
+        UPDATE analyses
+        SET quiz_status = 'GENERATING', quiz_regenerations = quiz_regenerations + 1
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+          AND status = 'DONE' AND quiz_status = 'READY' AND quiz_regenerations &lt; #{max}
+    </update>
+
+    <!-- L-1a AC6·WP-7 AC20. 덧붙이기(퀴즈 행 있음)가 실패하면 문항은 그대로라 READY로 돌린다 -->
+    <update id="failQuizRegeneration">
+        UPDATE analyses a
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        WHERE a.id = #{id} AND a.quiz_status = 'GENERATING' AND a.deleted_at IS NULL
+    </update>
+
     <!-- L-1a AC5·AC6·AC8. 재생성 중이고 삭제되지 않았을 때만 결과를 기록한다 -->
     <update id="finishQuizRegeneration">
         UPDATE analyses SET quiz_status = #{quizStatus}
@@ -308,9 +323,12 @@
         WHERE id = #{id} AND quiz_status = 'GENERATING' AND deleted_at IS NULL
     </select>
 
-    <!-- L-1a AC8. 재시작 때 재생성 중이던 퀴즈를 모두 실패로 (삭제된 분석 포함) -->
+    <!-- L-1a AC8. 재시작 때 재생성 중이던 퀴즈를 모두 실패로 (삭제된 분석 포함).
+         WP-7 AC20: 덧붙이던 것(퀴즈 행 있음)은 문항이 그대로라 READY로 돌린다 (FAILED면 startQuizAppend가 영영 409) -->
     <update id="failInterruptedQuizRegenerations">
-        UPDATE analyses SET quiz_status = 'FAILED' WHERE quiz_status = 'GENERATING'
+        UPDATE analyses a
+        SET a.quiz_status = IF(EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id), 'READY', 'FAILED')
+        WHERE a.quiz_status = 'GENERATING'
     </update>
 
     <!-- P-1a AC2·AC3. 호출자가 lockInProgress로 행을 잠근 뒤 부른다 -->

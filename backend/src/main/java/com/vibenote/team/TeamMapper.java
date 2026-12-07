@@ -136,7 +136,7 @@ public interface TeamMapper {
     /** 그 퀴즈의 문항과 레이어 (id 오름차순). */
     List<QuestionLayer> findQuestionLayers(long quizId);
 
-    /** 그 팀의 지금 멤버마다 가장 최근 풀이(created_at DESC, id DESC)와 그 답들. */
+    /** 그 팀의 지금 멤버마다 가장 최근 전체 풀이(created_at DESC, id DESC, 일부 문항 풀이 제외 WP-7 AC16)와 그 답들. */
     List<MemberAnswer> findLatestAnswers(
             @Param("teamId") long teamId, @Param("quizId") long quizId);
 }

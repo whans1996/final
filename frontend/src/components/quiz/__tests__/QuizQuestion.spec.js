@@ -83,3 +83,52 @@ describe('QuizQuestion 결과 튀기 (U-1c AC5)', () => {
     expect(wrapper.find('[data-pop]').exists()).toBe(false)
   })
 })
+
+describe('QuizQuestion 문항 유형 (WP-7 AC18)', () => {
+  it('AC18 OX는 맞다·아니다 두 칸을 한 줄에 보이고 고르면 위치를 올린다', async () => {
+    const wrapper = mount(QuizQuestion, {
+      props: {
+        question: {
+          id: 30,
+          no: 2,
+          question: '참일까?',
+          choices: ['맞다', '아니다'],
+          type: 'OX',
+          code: null,
+        },
+      },
+    })
+
+    expect(wrapper.find('[data-ox]').exists()).toBe(true)
+    expect(wrapper.findAll('input[name="q-30"]')).toHaveLength(2)
+    await wrapper.find('input[name="q-30"][value="1"]').setValue(true)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[1]])
+    expect(wrapper.find('[data-part="code"]').exists()).toBe(false)
+  })
+
+  it('AC18 CODE_BLANK는 질문 아래 코드 상자를 보이고, 결과에도 남는다', () => {
+    const question = {
+      id: 31,
+      no: 3,
+      question: '빈칸에 들어갈 것은?',
+      choices: ['@Service', '@Mapper', '@Entity', '@Bean'],
+      type: 'CODE_BLANK',
+      code: '____\nclass TodoService {}',
+    }
+    const solving = mount(QuizQuestion, { props: { question } })
+    expect(solving.find('[data-part="code"]').text()).toContain('class TodoService {}')
+
+    const done = mount(QuizQuestion, {
+      props: {
+        question,
+        result: {
+          ...result({ questionId: 31, choices: question.choices }),
+          type: 'CODE_BLANK',
+          code: question.code,
+        },
+      },
+      global: { stubs: { ConceptCard: true } },
+    })
+    expect(done.find('[data-part="code"]').text()).toContain('____')
+  })
+})

@@ -2,12 +2,14 @@
 // 오늘 복습 (WP-7 AC10). 밀린·오늘 복습을 한 장씩 본다: 이름·요약 → 스페이스(답 보기)로 본문·예제 → 1~4 키(4버튼)로 평가.
 // 평가하면 다음 카드로 가고 "되돌리기"가 3초 보인다(AC4). 마지막 카드 뒤에는 오늘 복습 완료 배너.
 // 빈 상태에는 이어서 풀 퀴즈(learning-summary continueQuizzes[0])를 다음 행동으로 잇는다 (G5).
+// 다 마치면 learning-summary를 다시 받아 오늘 연속 학습 기념(3·7·14·30·50·100일)이면 글자 배지 한 줄을 보인다 (WP-7 AC24).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
 import { fetchLearningSummary } from '@/api/learning'
 import { errorCode, errorMessage } from '@/api/http'
 import AsyncState from '@/components/common/AsyncState.vue'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseKbd from '@/components/common/BaseKbd.vue'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
@@ -15,6 +17,7 @@ import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
 
 /** 되돌리기를 보이는 시간 (AC10) */
@@ -30,6 +33,7 @@ const actionError = ref('')
 /** 방금 평가한 항목 { index, planId, label, nextDate }. UNDO_MS 뒤 지운다 */
 const lastGraded = ref(null)
 const continueQuiz = ref(null)
+const milestone = ref(null)
 let undoTimer = null
 onBeforeUnmount(() => clearTimeout(undoTimer))
 
@@ -61,6 +65,23 @@ async function loadContinueQuiz() {
     continueQuiz.value = null
   }
 }
+
+// 마지막 평가까지 반영된 연속을 본다. 실패하면 배지만 빼고 완료 화면은 그대로다
+const milestoneRequest = useLatestRequest()
+watch(finished, async (done) => {
+  // 되돌리기로 완료가 풀리면 늦게 온 응답을 버린다
+  const req = milestoneRequest.begin()
+  if (!done) {
+    milestone.value = null
+    return
+  }
+  try {
+    const summary = await fetchLearningSummary()
+    if (req.isCurrent()) milestone.value = summary.milestone ?? null
+  } catch {
+    if (req.isCurrent()) milestone.value = null
+  }
+})
 
 function reveal() {
   if (current.value) revealed.value = true
@@ -191,6 +212,9 @@ load()
 
       <div v-if="finished" data-finished>
         <ReviewDayComplete />
+        <p v-if="milestone" class="mb-3" role="status" data-milestone>
+          <BaseBadge tone="primary">{{ milestone }}일 연속 학습했어요</BaseBadge>
+        </p>
         <div class="flex flex-wrap gap-2">
           <BaseButton variant="secondary" to="/review-plans">복습 계획 보기</BaseButton>
           <BaseButton variant="ghost" to="/dashboard">대시보드</BaseButton>

@@ -65,17 +65,55 @@ public class QuizGenerator {
     /** {@link #generate}와 같고 점검 결과를 함께 돌려준다. */
     public Result generateChecked(
             Analysis analysis, List<LinkedConcept> concepts, List<AnalysisFile> files) {
+        return generate(
+                analysis,
+                concepts,
+                files,
+                "",
+                properties.minQuestions(),
+                properties.maxQuestions());
+    }
+
+    /**
+     * 문항 더 만들기 (WP-7 AC20). 기본 프롬프트 뒤에 {@link QuizPrompts#moreSection}을 붙여 {@code count}개까지 받고 정답
+     * 유일 점검을 거친다. 실패하면 빈 목록.
+     */
+    public List<GeneratedQuestion> generateMore(
+            Analysis analysis,
+            List<LinkedConcept> concepts,
+            List<AnalysisFile> files,
+            int count,
+            QuizDifficulty difficulty,
+            List<String> existingQuestions) {
+        return generate(
+                        analysis,
+                        concepts,
+                        files,
+                        QuizPrompts.moreSection(count, difficulty, existingQuestions),
+                        1,
+                        count)
+                .questions();
+    }
+
+    private Result generate(
+            Analysis analysis,
+            List<LinkedConcept> concepts,
+            List<AnalysisFile> files,
+            String extra,
+            int min,
+            int max) {
         QuizPrompts.Input input = QuizPrompts.input(concepts, files, properties);
         String projectName = ExplainPrompts.escapeDelimiters(analysis.getProjectName());
         String prompt =
                 templates.render(
-                        LlmStage.QUIZ,
-                        analysis.getLevel(),
-                        Map.of(
-                                "projectName", projectName,
-                                "concepts", input.concepts(),
-                                "misconceptions", input.misconceptions(),
-                                "files", input.files()));
+                                LlmStage.QUIZ,
+                                analysis.getLevel(),
+                                Map.of(
+                                        "projectName", projectName,
+                                        "concepts", input.concepts(),
+                                        "misconceptions", input.misconceptions(),
+                                        "files", input.files()))
+                        + extra;
         List<GeneratedQuestion> questions;
         try {
             questions =
@@ -87,8 +125,8 @@ public class QuizGenerator {
                                                     root,
                                                     input.conceptIds(),
                                                     analysis.getId(),
-                                                    properties.minQuestions(),
-                                                    properties.maxQuestions()))
+                                                    min,
+                                                    max))
                             .orElseGet(
                                     () -> {
                                         log.warn("분석 {} 퀴즈 생성: 형식 오류로 퀴즈 없이 계속", analysis.getId());

@@ -11,6 +11,7 @@ import com.vibenote.concept.dto.ConceptSearchRequest;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import com.vibenote.concept.ncs.NcsUnitService;
 import com.vibenote.concept.wish.ConceptWishService;
+import com.vibenote.learning.LearningDayService;
 import com.vibenote.user.UserService;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,18 +30,21 @@ public class ConceptService {
     private final ConceptWishService conceptWishService;
     private final UserService userService;
     private final NcsUnitService ncsUnitService;
+    private final LearningDayService learningDayService;
 
     public ConceptService(
             ConceptMapper conceptMapper,
             ConceptQueryService conceptQueryService,
             ConceptWishService conceptWishService,
             UserService userService,
-            NcsUnitService ncsUnitService) {
+            NcsUnitService ncsUnitService,
+            LearningDayService learningDayService) {
         this.conceptMapper = conceptMapper;
         this.conceptQueryService = conceptQueryService;
         this.conceptWishService = conceptWishService;
         this.userService = userService;
         this.ncsUnitService = ncsUnitService;
+        this.learningDayService = learningDayService;
     }
 
     /**
@@ -87,10 +91,16 @@ public class ConceptService {
 
     /**
      * 공개 카드 상세 (F-10). userId가 null(비로그인·깨진 토큰)이면 등장 위치는 빈 배열이고 찜 여부는 false, 내 수준은 null이다 (F-12
-     * AC7, K-1 AC2), 학습 상태도 null이다 (WP-13a AC3). 없거나 비공개 카드면 CONCEPT_404 (AC2).
+     * AC7, K-1 AC2), 학습 상태도 null이다 (WP-13a AC3). 없거나 비공개 카드면 CONCEPT_404 (AC2). 활성 회원이 열면 그날 읽기로 센다
+     * (WP-7 AC22). 그래서 이 메서드만 쓰기 트랜잭션이다.
      */
+    @Transactional
     public ConceptDetailResponse getDetail(long id, Long userId) {
         Concept concept = conceptQueryService.getPublished(id);
+        Level viewerLevel = userService.findActiveLevel(userId);
+        if (viewerLevel != null) {
+            learningDayService.recordRead(userId, id);
+        }
         List<ConceptAppearanceResponse> appearances =
                 userId == null
                         ? List.of()
@@ -102,7 +112,7 @@ public class ConceptService {
                 conceptWishService.isWished(id, userId),
                 appearances,
                 related(concept),
-                userService.findActiveLevel(userId),
+                viewerLevel,
                 ncsUnitService.findByConcept(id),
                 userId == null ? null : conceptMapper.findLearningStatus(id, userId));
     }

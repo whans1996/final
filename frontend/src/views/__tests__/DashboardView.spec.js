@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import DashboardView from '@/views/dashboard/DashboardView.vue'
 import * as reviewPlansApi from '@/api/reviewPlans'
@@ -51,6 +51,13 @@ function learningSummary(partial = {}) {
       },
     ],
     continueTotal: 5,
+    todayReviewCount: 2,
+    dailyGoal: 3,
+    todayCount: 2,
+    streak: 4,
+    milestone: null,
+    targetDate: null,
+    plansBeforeTarget: null,
     ...partial,
   }
 }
@@ -137,6 +144,74 @@ describe('DashboardView (F-16 SC-04)', () => {
     })
     learningApi.fetchLearningSummary.mockResolvedValue(learningSummary())
     learningApi.fetchNcsProgress.mockResolvedValue([])
+    learningApi.fetchLearningCalendar.mockResolvedValue({
+      month: '2026-12',
+      dailyGoal: 3,
+      todayCount: 2,
+      streak: 4,
+      freezesLeft: 2,
+      milestone: null,
+      hasPrevious: false,
+      days: [{ date: '2026-12-01', count: 3, status: 'MET' }],
+    })
+  })
+
+  describe('WP-7 오늘 할 일', () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('AC27 처음 시작 다음에 오늘 복습 수와 시작, 목표량 진행, 연속, 이번 달 달력이 보인다', async () => {
+      const { wrapper } = await mountView()
+
+      const panel = section(wrapper, 'today-panel')
+      expect(panel.find('h2').text()).toBe('오늘 할 일')
+      expect(panel.find('[data-today-review]').text()).toContain('오늘 복습 2개')
+      expect(panel.find('[data-action="start-today"]').attributes('href')).toBe('/review')
+      expect(panel.find('[data-goal]').text()).toContain('□ 2 / 3')
+      expect(panel.find('[data-goal]').text()).toContain('4일')
+      expect(learningApi.fetchLearningCalendar).toHaveBeenCalledTimes(1)
+      expect(panel.find('table').exists()).toBe(true)
+      expect(panel.find('[data-milestone]').exists()).toBe(false)
+      expect(panel.find('[data-target]').exists()).toBe(false)
+      // 학습 현황과 같은 요청을 쓴다
+      expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(1)
+    })
+
+    it('AC27 오늘 복습이 없으면 시작 버튼이 없고 목표를 채웠으면 ■', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ todayReviewCount: 0, todayCount: 3 }),
+      )
+      const { wrapper } = await mountView()
+
+      const panel = section(wrapper, 'today-panel')
+      expect(panel.find('[data-action="start-today"]').exists()).toBe(false)
+      expect(panel.find('[data-goal]').text()).toContain('■ 3 / 3')
+    })
+
+    it('AC24 연속 7일이 된 날은 글자 배지 한 줄이 보인다', async () => {
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ streak: 7, todayCount: 3, milestone: 7 }),
+      )
+      const { wrapper } = await mountView()
+
+      const badge = section(wrapper, 'today-panel').find('[data-milestone]')
+      expect(badge.text()).toBe('7일 연속 학습했어요')
+      expect(badge.find('[data-tone]').exists()).toBe(true)
+    })
+
+    it('AC25 면접일이 있으면 D-n과 그날까지 복습 수가 보인다', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-07T03:00:00Z'))
+      learningApi.fetchLearningSummary.mockResolvedValue(
+        learningSummary({ targetDate: '2026-12-15', plansBeforeTarget: 5 }),
+      )
+      const { wrapper } = await mountView()
+
+      expect(section(wrapper, 'today-panel').find('[data-target]').text()).toBe(
+        '면접까지 D-8 · 그날까지 복습 5개',
+      )
+    })
   })
 
   it('AC8 제목과 세 절을 각각 불러온다', async () => {

@@ -91,14 +91,16 @@ class UserServiceTest {
                         new DuplicateKeyException(
                                 "Duplicate entry '주니어' for key 'users.uk_users_nickname'"))
                 .given(userMapper)
-                .updateProfile(anyLong(), anyString(), any(), any(), any());
+                .updateProfile(anyLong(), anyString(), any(), any(), any(), any(), any());
 
         BusinessException e =
                 catchThrowableOfType(
                         BusinessException.class,
                         () ->
                                 userService.updateMe(
-                                        1L, new UpdateProfileRequest("주니어", null, null, null)));
+                                        1L,
+                                        new UpdateProfileRequest(
+                                                "주니어", null, null, null, null, null)));
 
         assertThat(e.getErrorCode()).isEqualTo(ErrorCode.USER_409);
         assertThat(e.getDetails()).containsOnlyKeys("nickname");
@@ -110,14 +112,17 @@ class UserServiceTest {
         User user = User.newMember("user@example.com", "hashed", "코딩초보", Level.BEGINNER);
         user.setId(1L);
         given(userMapper.findById(1L)).willReturn(Optional.of(user));
-        given(userMapper.updateProfile(anyLong(), anyString(), any(), any(), any())).willReturn(0);
+        given(userMapper.updateProfile(anyLong(), anyString(), any(), any(), any(), any(), any()))
+                .willReturn(0);
 
         BusinessException e =
                 catchThrowableOfType(
                         BusinessException.class,
                         () ->
                                 userService.updateMe(
-                                        1L, new UpdateProfileRequest("주니어", null, null, null)));
+                                        1L,
+                                        new UpdateProfileRequest(
+                                                "주니어", null, null, null, null, null)));
 
         assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AUTH_401);
     }
@@ -129,12 +134,13 @@ class UserServiceTest {
         user.setId(1L);
         user.setCreatedAt(LocalDateTime.of(2026, 1, 1, 9, 0)); // DB는 NOT NULL (응답이 오프셋으로 바꾼다)
         given(userMapper.findById(1L)).willReturn(Optional.of(user));
-        given(userMapper.updateProfile(anyLong(), any(), any(), any(), any())).willReturn(1);
+        given(userMapper.updateProfile(anyLong(), any(), any(), any(), any(), any(), any()))
+                .willReturn(1);
 
-        userService.updateMe(1L, new UpdateProfileRequest(null, null, "JUNIOR", null));
-        userService.updateMe(1L, new UpdateProfileRequest(null, "", null, null));
+        userService.updateMe(1L, new UpdateProfileRequest(null, null, "JUNIOR", null, null, null));
+        userService.updateMe(1L, new UpdateProfileRequest(null, "", null, null, null, null));
 
-        verify(userMapper).updateProfile(1L, null, null, Level.JUNIOR, null);
-        verify(userMapper).updateProfile(1L, null, "", null, null);
+        verify(userMapper).updateProfile(1L, null, null, Level.JUNIOR, null, null, null);
+        verify(userMapper).updateProfile(1L, null, "", null, null, null, null);
     }
 }

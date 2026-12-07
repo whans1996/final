@@ -128,6 +128,33 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     expect(wrapper.find('[data-card]').exists()).toBe(false)
   })
 
+  it('WP-7 AC24 다 마친 뒤 연속 학습 기념일이면 글자 배지가 보이고, 아니면 없다', async () => {
+    await open()
+    vi.mocked(learningApi.fetchLearningSummary).mockResolvedValue({
+      continueQuizzes: [],
+      milestone: 7,
+    })
+
+    await wrapper.find('[data-grade="GOOD"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-grade="EASY"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-milestone]').text()).toBe('7일 연속 학습했어요')
+  })
+
+  it('WP-7 AC24 기념일이 아니면 완료 화면에 배지가 없다', async () => {
+    await open()
+
+    await wrapper.find('[data-grade="GOOD"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-grade="EASY"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-finished]').exists()).toBe(true)
+    expect(wrapper.find('[data-milestone]').exists()).toBe(false)
+  })
+
   it('WP-7 AC10 평가가 실패하면 그 카드에 남아 메시지를 보인다', async () => {
     vi.mocked(reviewPlansApi.gradeReviewPlan).mockRejectedValue(
       apiError(500, { message: '서버 오류' }),

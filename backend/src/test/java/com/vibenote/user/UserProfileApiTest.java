@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.common.Level;
+import com.vibenote.common.config.ClockConfig;
+import java.time.LocalDate;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -179,13 +181,80 @@ class UserProfileApiTest extends UserTestSupport {
         // 다른 요청이 먼저 닉네임·소개를 바꿔 커밋한 상태
         jdbc.update("UPDATE users SET nickname = '먼저바꿈', bio = '먼저' WHERE id = ?", id);
 
-        assertThat(userMapper.updateProfile(id, null, null, Level.JUNIOR, null)).isEqualTo(1);
+        assertThat(userMapper.updateProfile(id, null, null, Level.JUNIOR, null, null, null))
+                .isEqualTo(1);
         assertThat(column("nickname", id)).isEqualTo("먼저바꿈");
         assertThat(column("bio", id)).isEqualTo("먼저");
         assertThat(column("level", id)).isEqualTo("JUNIOR");
 
-        userMapper.updateProfile(id, null, "", null, null);
+        userMapper.updateProfile(id, null, "", null, null, null, null);
         assertThat(column("bio", id)).isNull();
         assertThat(column("nickname", id)).isEqualTo("먼저바꿈");
+    }
+
+    // ── WP-7 AC25 목표량·면접일 (G8·P7) ──
+
+    @Test
+    void WP7_AC25_목표량과_면접일을_바꾸면_GET_me에_두_값이_보인다() throws Exception {
+        long id = createUser("user@example.com", "코딩초보");
+        LocalDate target = LocalDate.now(ClockConfig.ZONE).plusDays(8);
+
+        mockMvc.perform(get("/api/users/me").header("Authorization", bearer(id)))
+                .andExpect(jsonPath("$.dailyGoal").value(3))
+                .andExpect(jsonPath("$.targetDate").isEmpty());
+
+        patchMe(id, "{\"dailyGoal\":5,\"targetDate\":\"" + target + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dailyGoal").value(5))
+                .andExpect(jsonPath("$.targetDate").value(target.toString()));
+
+        mockMvc.perform(get("/api/users/me").header("Authorization", bearer(id)))
+                .andExpect(jsonPath("$.dailyGoal").value(5))
+                .andExpect(jsonPath("$.targetDate").value(target.toString()))
+                .andExpect(jsonPath("$.nickname").value("코딩초보"));
+    }
+
+    @Test
+    void WP7_AC25_면접일은_오늘도_되고_빈_문자열이면_지운다() throws Exception {
+        long id = createUser("user@example.com", "코딩초보");
+        LocalDate today = LocalDate.now(ClockConfig.ZONE);
+
+        patchMe(id, "{\"targetDate\":\"" + today + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetDate").value(today.toString()));
+
+        patchMe(id, "{\"dailyGoal\":20}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.targetDate").value(today.toString()));
+
+        patchMe(id, "{\"targetDate\":\"\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dailyGoal").value(20))
+                .andExpect(jsonPath("$.targetDate").isEmpty());
+        assertThat(column("target_date", id)).isNull();
+    }
+
+    static Stream<Arguments> invalidGoals() {
+        LocalDate yesterday = LocalDate.now(ClockConfig.ZONE).minusDays(1);
+        return Stream.of(
+                Arguments.of("{\"dailyGoal\":0}", "dailyGoal"),
+                Arguments.of("{\"dailyGoal\":21}", "dailyGoal"),
+                Arguments.of("{\"targetDate\":\"" + yesterday + "\"}", "targetDate"),
+                Arguments.of("{\"targetDate\":\"2026-13-40\"}", "targetDate"),
+                Arguments.of("{\"targetDate\":\"12/15\"}", "targetDate"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidGoals")
+    void WP7_AC25_범위_밖은_400_COMMON_400과_필드_사유(String json, String field) throws Exception {
+        long id = createUser("user@example.com", "코딩초보");
+
+        patchMe(id, json)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"))
+                .andExpect(jsonPath("$.details." + field).isString());
+
+        assertThat(column("daily_goal", id)).isEqualTo("3");
+        assertThat(column("target_date", id)).isNull();
     }
 }

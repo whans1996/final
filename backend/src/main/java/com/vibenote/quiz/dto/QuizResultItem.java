@@ -1,6 +1,7 @@
 package com.vibenote.quiz.dto;
 
 import com.vibenote.concept.dto.ConceptSummaryResponse;
+import com.vibenote.quiz.domain.QuestionType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -16,7 +17,9 @@ public record QuizResultItem(
                         description = "질문",
                         example = "JwtTokenFilter가 Authorization 헤더에서 토큰을 꺼낸 뒤 하는 일로 알맞은 것은?")
                 String question,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "선택지 4개")
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선택지 (MCQ·CODE_BLANK 4개, OX 2개)")
                 List<String> choices,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
@@ -42,4 +45,13 @@ public record QuizResultItem(
         @Schema(
                         nullable = true,
                         description = "이 문항의 복습 처리 (L-1c). 제출 응답에서만 오고, 처리가 없거나 지난 풀이 상세면 null")
-                ReviewOutcome review) {}
+                ReviewOutcome review,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "문항 유형 (WP-7 AC18). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+                        example = "MCQ",
+                        allowableValues = {"MCQ", "OX", "CODE_BLANK"})
+                QuestionType type,
+        @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
+                String code) {}
