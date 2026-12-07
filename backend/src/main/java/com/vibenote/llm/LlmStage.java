@@ -29,7 +29,9 @@ public enum LlmStage {
     /** 분석 밖, 사용자 요청 시 자소서 문장별 코드 근거 검증 (WP-9 L1~L4). */
     COVER_LETTER,
     /** 분석 밖, 사용자 요청 시 자소서 쓸 거리 찾기 (WP-9 L7). */
-    COVER_LETTER_MATERIAL;
+    COVER_LETTER_MATERIAL,
+    /** 분석 밖, 사용자 요청 시 카드를 내 말로 쓴 설명에 대한 피드백 (WP-7 AC32, G10). */
+    SELF_EXPLAIN;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {

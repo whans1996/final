@@ -61,6 +61,7 @@ public class AiUsageService {
             case WRONG_EXPLANATION -> limits.wrongExplanation();
             case RECOMMENDATION -> limits.recommendation();
             case COVER_LETTER -> limits.coverLetter();
+            case SELF_EXPLANATION -> limits.selfExplanation();
         };
     }
 
@@ -128,6 +129,7 @@ public class AiUsageService {
             case RECOMMENDATION ->
                     throw new IllegalStateException("추천은 한도를 넘어도 거절하지 않는다 (WP-4 AC3)");
             case COVER_LETTER -> ErrorCode.COVER_LETTER_429;
+            case SELF_EXPLANATION -> ErrorCode.CONCEPT_004;
         };
     }
 

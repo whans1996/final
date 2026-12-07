@@ -741,6 +741,7 @@ erDiagram
 | V53 | `cover_letter_checks`(인덱스 `(user_id, requested_at)`·`(analysis_id, user_id, created_at)`, 회원·분석 FK CASCADE), `llm_usage_logs.stage` VARCHAR(40) | WP-9 |
 | V54 | `interview_answers`에 `follow_up_of`(자기 FK SET NULL)·`follow_up_question`·`elapsed_seconds`, `analysis_pitches`에 `edited_short_script`·`edited_long_script`·`edited_at` | WP-9 |
 | V55 | `cover_letter_usages`(UK `check_id`·인덱스 `(user_id, requested_at)`, 회원 FK CASCADE·검증 FK SET NULL), 기존 검증으로 채움 (Codex 리뷰 P1) | WP-9 |
+| V56 | `self_explanations`(V44)에 `level`(요청 때 회원 수준)·`error_code`·`deleted_at`, `text` NULL 허용(지우면 글·결과를 비우고 행은 하루 한도용으로 남김), 인덱스 `(concept_id, user_id, requested_at)`·`status` | WP-7b AC32·AC33 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

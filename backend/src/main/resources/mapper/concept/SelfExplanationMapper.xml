@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 내 말로 설명하기 (WP-7 AC32·AC33). self_explanations는 이 파일에서만 쓴다 -->
+<mapper namespace="com.vibenote.concept.selfexplain.SelfExplanationMapper">
+
+    <resultMap id="explanation" type="com.vibenote.concept.selfexplain.SelfExplanation" autoMapping="true">
+        <result column="result" property="result"
+                javaType="com.vibenote.concept.selfexplain.SelfExplanationResult"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <sql id="columns">
+        id, user_id, concept_id, level, text, status, error_code, result, requested_at, completed_at, deleted_at
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO self_explanations (user_id, concept_id, level, text, status, requested_at)
+        VALUES (#{userId}, #{conceptId}, #{level}, #{text}, #{status}, #{requestedAt})
+    </insert>
+
+    <select id="findById" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations WHERE id = #{id}
+    </select>
+
+    <select id="findOwned" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+    </select>
+
+    <select id="findByConcept" resultMap="explanation">
+        SELECT <include refid="columns"/> FROM self_explanations
+        WHERE concept_id = #{conceptId} AND user_id = #{userId} AND deleted_at IS NULL
+        ORDER BY requested_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countSince" resultType="long">
+        SELECT COUNT(*) FROM self_explanations
+        WHERE user_id = #{userId} AND requested_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
+    </select>
+
+    <update id="complete">
+        UPDATE self_explanations
+        SET status = 'DONE', error_code = NULL, completed_at = #{now},
+            result = IF(deleted_at IS NULL,
+                        #{result, javaType=com.vibenote.concept.selfexplain.SelfExplanationResult, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+                        NULL)
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markFailed">
+        UPDATE self_explanations
+        SET status = 'FAILED', error_code = #{errorCode}, completed_at = #{now}, result = NULL
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="failAllPending">
+        UPDATE self_explanations
+        SET status = 'FAILED', error_code = #{errorCode}, completed_at = #{now}, result = NULL
+        WHERE status = 'PENDING'
+          <if test="before != null">AND requested_at &lt; #{before}</if>
+    </update>
+
+    <update id="softDelete">
+        UPDATE self_explanations
+        SET text = NULL, result = NULL, deleted_at = #{now}
+        WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
+    </update>
+</mapper>

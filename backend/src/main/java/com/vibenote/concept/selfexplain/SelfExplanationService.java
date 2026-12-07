@@ -1,0 +1,115 @@
+package com.vibenote.concept.selfexplain;
+
+import com.vibenote.analysis.usage.AiLimitKind;
+import com.vibenote.analysis.usage.AiUsageService;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.concept.ConceptQueryService;
+import com.vibenote.user.UserService;
+import com.vibenote.user.domain.User;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 내 말로 설명하기 (WP-7 AC32·AC33, G10). 접수는 회원 행을 잠근 뒤 하루 한도를 보고 PENDING 행을 만들며, 처리는 커밋 뒤 {@link
+ * SelfExplanationLauncher}가 실행기에 넘긴다. 내 글은 본인만 보고, 지우면 글·결과를 비우고 하루 한도에는 남긴다.
+ */
+@Service
+public class SelfExplanationService {
+
+    static final int MIN_CHARS = 30;
+    static final int MAX_CHARS = 1000;
+    static final int LIST_LIMIT = 5;
+
+    private final SelfExplanationMapper mapper;
+    private final ConceptQueryService conceptQueryService;
+    private final UserService userService;
+    private final AiUsageService aiUsageService;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    public SelfExplanationService(
+            SelfExplanationMapper mapper,
+            ConceptQueryService conceptQueryService,
+            UserService userService,
+            AiUsageService aiUsageService,
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.mapper = mapper;
+        this.conceptQueryService = conceptQueryService;
+        this.userService = userService;
+        this.aiUsageService = aiUsageService;
+        this.events = events;
+        this.clock = clock;
+    }
+
+    /**
+     * @throws BusinessException COMMON_400 글 길이, CONCEPT_404 공개 카드가 아님, LLM_001 서비스 전체 한도,
+     *     CONCEPT_004 하루 한도
+     */
+    @Transactional
+    public SelfExplanationAcceptedResponse request(
+            long userId, long conceptId, SelfExplanationRequest request) {
+        String text = validText(request == null ? null : request.text());
+        conceptQueryService.getPublished(conceptId);
+        User user = userService.lockActiveMember(userId);
+        aiUsageService.checkAvailable(user, AiLimitKind.SELF_EXPLANATION);
+        SelfExplanation explanation =
+                SelfExplanation.pending(userId, conceptId, user.getLevel(), text, now());
+        mapper.insert(explanation);
+        events.publishEvent(new SelfExplanationRequestedEvent(explanation.getId()));
+        return new SelfExplanationAcceptedResponse(explanation.getId(), explanation.getStatus());
+    }
+
+    /** 본인 것만. 남의 것·지운 것·없는 것은 CONCEPT_006. */
+    @Transactional(readOnly = true)
+    public SelfExplanationResponse get(long userId, long id) {
+        return SelfExplanationResponse.from(owned(userId, id));
+    }
+
+    /** 그 카드의 내 설명, 지운 것 빼고 최근 순 5개. 카드가 공개가 아니면 CONCEPT_404. */
+    @Transactional(readOnly = true)
+    public SelfExplanationListResponse list(long userId, long conceptId) {
+        conceptQueryService.getPublished(conceptId);
+        return new SelfExplanationListResponse(
+                mapper.findByConcept(conceptId, userId, LIST_LIMIT).stream()
+                        .map(SelfExplanationResponse::from)
+                        .toList());
+    }
+
+    @Transactional
+    public void delete(long userId, long id) {
+        if (mapper.softDelete(id, userId, now()) == 0) {
+            throw new BusinessException(ErrorCode.CONCEPT_006);
+        }
+    }
+
+    private SelfExplanation owned(long userId, long id) {
+        return mapper.findOwned(id, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.CONCEPT_006));
+    }
+
+    /** 앞뒤 공백을 지운 뒤 30~1000자 (AC33). 어기면 COMMON_400(details.text). */
+    private static String validText(String raw) {
+        String text = raw == null ? "" : raw.strip();
+        int length = text.codePointCount(0, text.length());
+        if (length < MIN_CHARS) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("text", "설명은 " + MIN_CHARS + "자 이상 써 주세요."));
+        }
+        if (length > MAX_CHARS) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("text", "설명은 " + MAX_CHARS + "자까지 쓸 수 있어요."));
+        }
+        return text;
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+    }
+}

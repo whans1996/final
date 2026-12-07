@@ -3902,7 +3902,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -8392,6 +8392,136 @@
           }
         },
         "required" : [ "analysisId", "conceptCount", "fileCount", "level", "projectName", "quizQuestionCount", "title" ],
+        "type" : "object"
+      },
+      "SelfExplanationAcceptedResponse" : {
+        "description" : "설명 피드백 접수",
+        "properties" : {
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 9,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "description" : "처리 상태 (접수 직후 PENDING)",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "PENDING",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SelfExplanationListResponse" : {
+        "description" : "그 카드의 내 설명 목록",
+        "properties" : {
+          "items" : {
+            "description" : "최근 요청 순, 최대 5개",
+            "items" : {
+              "$ref" : "#/components/schemas/SelfExplanationResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SelfExplanationRequest" : {
+        "description" : "내 말로 설명하기 요청",
+        "properties" : {
+          "text" : {
+            "description" : "카드 개념을 내 말로 쓴 설명 (앞뒤 공백을 뺀 30~1000자)",
+            "example" : "JWT는 서버가 세션을 저장하지 않고 토큰의 서명으로 요청한 사람을 확인하는 방식이다.",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SelfExplanationResponse" : {
+        "description" : "내 말로 설명하기 결과",
+        "properties" : {
+          "conceptId" : {
+            "description" : "카드 ID",
+            "example" : 57,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "errorCode" : {
+            "description" : "실패 코드 (FAILED일 때만)",
+            "example" : "LLM_502",
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "description" : "설명 ID",
+            "example" : 9,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "requestedAt" : {
+            "description" : "요청 시각",
+            "example" : "2026-12-07T10:01:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "result" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SelfExplanationResult"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "결과 (DONE일 때만)"
+          },
+          "status" : {
+            "description" : "처리 상태",
+            "enum" : [ "PENDING", "DONE", "FAILED" ],
+            "example" : "DONE",
+            "type" : "string"
+          },
+          "text" : {
+            "description" : "내 글",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "SelfExplanationResult" : {
+        "description" : "설명 피드백 결과",
+        "properties" : {
+          "covered" : {
+            "description" : "내 글이 맞게 짚은 점 (0~5개)",
+            "example" : [ "서버가 상태를 저장하지 않는다" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "feedback" : {
+            "description" : "한두 문장 피드백 (200자 이하)",
+            "example" : "서명을 어떻게 확인하는지도 써 보세요.",
+            "type" : "string"
+          },
+          "incorrect" : {
+            "description" : "틀린 설명 (0~5개)",
+            "example" : [ ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "missing" : {
+            "description" : "빠진 핵심 (0~5개)",
+            "example" : [ "서명 검증" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "suggestedGrade" : {
+            "description" : "제안하는 복습 평가 (강조만 하고 누르지 않는다)",
+            "enum" : [ "AGAIN", "HARD", "GOOD", "EASY" ],
+            "example" : "HARD",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "SentenceView" : {
@@ -16661,6 +16791,142 @@
         "tags" : [ "개념 카드" ]
       }
     },
+    "/api/concepts/{id}/self-explanations" : {
+      "get" : {
+        "description" : "지운 것 빼고 최근 요청 순 5개.",
+        "operationId" : "listSelfExplanations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SelfExplanationListResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 공개되지 않은 카드 (CONCEPT_404)"
+          }
+        },
+        "summary" : "그 카드의 내 설명 목록",
+        "tags" : [ "개념 카드" ]
+      },
+      "post" : {
+        "description" : "카드 개념을 내 말로 쓴 글(앞뒤 공백을 뺀 30~1000자)을 받아 202로 접수하고, 실행기에서 LLM이 맞게 짚은 점·빠진 점·틀린 점과 복습 평가 제안을 만든다. 하루 20회(FAILED 제외, 지운 것 포함).",
+        "operationId" : "requestSelfExplanation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SelfExplanationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SelfExplanationAcceptedResponse"
+                }
+              }
+            },
+            "description" : "접수 (PENDING)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "글이 30자 미만·1000자 초과 (COMMON_400, details.text)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없거나 공개되지 않은 카드 (CONCEPT_404)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 설명 피드백 한도 소진 (CONCEPT_004)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "AI 기능 일시 중지·서비스 하루 상한 (LLM_001)"
+          }
+        },
+        "summary" : "내 말로 설명하기 요청",
+        "tags" : [ "개념 카드" ]
+      }
+    },
     "/api/cover-letters/{id}" : {
       "delete" : {
         "description" : "검증 기록을 완전히 지운다.",
@@ -19468,6 +19734,95 @@
         "security" : [ ],
         "summary" : "샘플 퀴즈",
         "tags" : [ "샘플 체험" ]
+      }
+    },
+    "/api/self-explanations/{id}" : {
+      "delete" : {
+        "description" : "글과 결과를 지운다. 오늘 하루 한도에는 그대로 센다.",
+        "operationId" : "deleteSelfExplanation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "지움"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없음·남의 것·이미 지움 (CONCEPT_006)"
+          }
+        },
+        "summary" : "내 설명 지우기",
+        "tags" : [ "개념 카드" ]
+      },
+      "get" : {
+        "description" : "본인 것만. 처리 중(PENDING)이면 화면이 2초마다 다시 부른다.",
+        "operationId" : "getSelfExplanation",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SelfExplanationResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없음·남의 것·지운 것 (CONCEPT_006)"
+          }
+        },
+        "summary" : "내 설명 보기",
+        "tags" : [ "개념 카드" ]
       }
     },
     "/api/share-links/current" : {
