@@ -31,8 +31,8 @@ function item(id, partial = {}) {
 }
 
 let wrapper
-async function open() {
-  ;({ wrapper } = await mountAt(TodayReviewView, '/review', { attachTo: document.body }))
+async function open(path = '/review') {
+  ;({ wrapper } = await mountAt(TodayReviewView, path, { attachTo: document.body }))
   await flushPromises()
   return wrapper
 }
@@ -229,5 +229,21 @@ describe('TodayReviewView (WP-7 AC10)', () => {
     await open()
 
     expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류')
+  })
+})
+
+describe('TodayReviewView ?plan= (WP-7b AC31 복습 계획의 "평가하기")', () => {
+  it('WP-7b AC31 ?plan=id면 그 카드부터 보이고 나머지는 원래 순서로 뒤에 둔다', async () => {
+    await open('/review?plan=2')
+
+    expect(wrapper.text()).toContain('1 / 2')
+    expect(wrapper.text()).toContain('카드2')
+    expect(wrapper.text()).not.toContain('카드1 요약')
+  })
+
+  it('WP-7b AC31 오늘 복습에 없는 plan이면 무시하고 처음부터 보인다', async () => {
+    await open('/review?plan=99')
+
+    expect(wrapper.text()).toContain('카드1')
   })
 })

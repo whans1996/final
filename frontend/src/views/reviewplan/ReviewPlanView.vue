@@ -5,9 +5,19 @@
 // 체크가 DONE으로 성공하면 그 항목을 튀기고, 오늘 복습을 그 체크로 다 끝내면 배너와 색종이를 보인다.
 // 그 체크의 doneAt을 챌린지 달성도의 since로 넘겨 방금 달성을 축하한다 (U-1c AC7~AC9).
 // 밀린 복습은 DONE이 되면 목록에서 빠지는데, 튀는 동안(POP_MS)은 체크된 채 남겼다가 뺀다 (동작 줄이기면 바로 뺀다).
+// WP-7 AC31(U9): 오늘·밀린 TODO의 체크는 "알았음"(GOOD) 평가이고 생긴 다음 회차를 기간 안이면 목록에 넣는다. 평가로 끝낸 항목을
+// 풀면 평가를 되돌린다(다음 회차를 뺀다). 미래 TODO는 아직 평가할 수 없어(REVIEW_PLAN_003) 지금처럼 완료 체크다. 오늘·밀린 TODO
+// 옆에는 "평가하기"(/review?plan=id). 삭제는 그 자리에 "삭제했어요 · 되돌리기"를 UNDO_MS 보이고, 지나거나 화면을 떠날 때·기간을
+// 옮길 때 그때 DELETE를 보낸다.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { deleteReviewPlan, fetchReviewPlans, updateReviewPlanStatus } from '@/api/reviewPlans'
+import {
+  deleteReviewPlan,
+  fetchReviewPlans,
+  gradeReviewPlan,
+  undoGrade,
+  updateReviewPlanStatus,
+} from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -22,6 +32,8 @@ import { POP_MS, todayAllDone } from '@/utils/reward'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+/** 삭제를 되돌릴 수 있는 시간 (WP-7 AC31) */
+const UNDO_MS = 5000
 const PERIOD_DAYS = 7
 
 const data = ref(null)
@@ -45,7 +57,18 @@ const burst = ref(null)
 const reduced = useReducedMotion()
 /** 튀는 동안 남긴 밀린 복습 DONE 항목을 빼는 타이머 */
 let leaveTimers = []
-onBeforeUnmount(() => leaveTimers.forEach(clearTimeout))
+/** 계획 id → 지우기 직전(되돌리기 가능)인 항목과 타이머 (WP-7 AC31) */
+const pendingDeletes = ref({})
+const deleteTimers = new Map()
+onBeforeUnmount(() => {
+  leaveTimers.forEach(clearTimeout)
+  // 화면을 떠나면 되돌리기를 기다리던 삭제를 바로 보낸다 (결과는 볼 화면이 없다)
+  for (const [id, timer] of deleteTimers) {
+    clearTimeout(timer)
+    deleteReviewPlan(id).catch(() => {})
+  }
+  deleteTimers.clear()
+})
 
 const isTodo = (item) => item.status === 'TODO'
 /** 오늘 복습을 모두 마쳤는지 (U-1c AC8). 튀는 동안 남긴 밀린 복습 DONE 항목은 끝난 것으로 본다 */
@@ -122,6 +145,7 @@ function onNcsAddToggle(event) {
 const latest = useLatestRequest()
 
 async function load(period) {
+  flushDeletes()
   const request = latest.begin()
   lastPeriod = period
   loading.value = true
@@ -198,11 +222,50 @@ async function run(item, request, onSuccess) {
   }
 }
 
+/** 오늘·밀린 TODO인지 (평가 버튼을 보이고 체크를 평가로 보낸다, WP-7 AC31) */
+const isDue = (item) => isTodo(item) && !!data.value && item.planDate <= data.value.today
+
+/** 기간 안의 날짜면 목록에 넣는다 (날짜 순, 같은 날은 뒤에) */
+function insertPlan(next) {
+  if (!next || next.planDate < data.value.from || next.planDate > data.value.to) return
+  if (data.value.items.some((item) => item.id === next.id)) return
+  const items = [...data.value.items]
+  const at = items.findIndex((item) => item.planDate > next.planDate)
+  items.splice(at === -1 ? items.length : at, 0, next)
+  data.value = { ...data.value, items }
+}
+
+/** 평가를 되돌리면 서버가 지운 다음 회차(같은 카드의 다른 TODO)를 뺀다 */
+function dropNextOf(plan) {
+  const isNext = (item) =>
+    item.id !== plan.id && item.concept.id === plan.concept.id && isTodo(item)
+  data.value = {
+    ...data.value,
+    items: data.value.items.filter((item) => !isNext(item)),
+    overdue: data.value.overdue.filter((item) => !isNext(item)),
+  }
+}
+
+/** 체크 요청: 오늘·밀린 TODO는 알았음 평가, 평가로 끝낸 항목 풀기는 평가 되돌리기, 나머지는 상태 바꾸기 */
+async function checkRequest(item, checked) {
+  if (checked && isDue(item)) {
+    const { plan, nextPlan } = await gradeReviewPlan(item.id, 'GOOD')
+    insertPlan(nextPlan)
+    return plan
+  }
+  if (!checked && item.status === 'DONE' && item.grade) {
+    const { plan } = await undoGrade(item.id)
+    dropNextOf(plan)
+    return plan
+  }
+  return updateReviewPlanStatus(item.id, checked ? 'DONE' : 'TODO')
+}
+
 async function toggle(item, checked) {
   pendingChecked.value = { ...pendingChecked.value, [item.id]: checked }
   await run(
     item,
-    () => updateReviewPlanStatus(item.id, checked ? 'DONE' : 'TODO'),
+    () => checkRequest(item, checked),
     (updated) => {
       const wasTodayDone = todayDone.value
       replace(updated)
@@ -227,7 +290,43 @@ function markJustDone(before, updated) {
   justDone.value = rest
 }
 
+/** 삭제를 누르면 그 자리에 되돌리기를 UNDO_MS 보이고, 지나면 지운다 (WP-7 AC31) */
 function remove(item) {
+  if (pendingDeletes.value[item.id]) return
+  pendingDeletes.value = { ...pendingDeletes.value, [item.id]: true }
+  deleteTimers.set(
+    item.id,
+    setTimeout(() => commitDelete(item), UNDO_MS),
+  )
+}
+
+function undoRemove(item) {
+  clearTimeout(deleteTimers.get(item.id))
+  deleteTimers.delete(item.id)
+  const rest = { ...pendingDeletes.value }
+  delete rest[item.id]
+  pendingDeletes.value = rest
+}
+
+/** 기간을 옮기거나 다시 부르기 전에 기다리던 삭제를 바로 보낸다 */
+function flushDeletes() {
+  for (const id of deleteTimers.keys()) {
+    const item = [...(data.value?.items ?? []), ...(data.value?.overdue ?? [])].find(
+      (candidate) => candidate.id === id,
+    )
+    clearTimeout(deleteTimers.get(id))
+    deleteTimers.delete(id)
+    if (item) commitDelete(item)
+    else deleteReviewPlan(id).catch(() => {})
+  }
+  pendingDeletes.value = {}
+}
+
+function commitDelete(item) {
+  deleteTimers.delete(item.id)
+  const rest = { ...pendingDeletes.value }
+  delete rest[item.id]
+  pendingDeletes.value = rest
   return run(
     item,
     () => deleteReviewPlan(item.id),
@@ -326,8 +425,11 @@ load()
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
             :pop="justDone[item.id] ?? null"
+            :deleted="!!pendingDeletes[item.id]"
+            :grade-link="isDue(item) ? `/review?plan=${item.id}` : null"
             @toggle="toggle(item, $event)"
             @remove="remove(item)"
+            @undo-remove="undoRemove(item)"
           />
         </ul>
       </section>
@@ -346,8 +448,11 @@ load()
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
             :pop="justDone[item.id] ?? null"
+            :deleted="!!pendingDeletes[item.id]"
+            :grade-link="isDue(item) ? `/review?plan=${item.id}` : null"
             @toggle="toggle(item, $event)"
             @remove="remove(item)"
+            @undo-remove="undoRemove(item)"
           />
         </ul>
       </section>

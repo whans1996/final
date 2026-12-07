@@ -2,9 +2,10 @@
 // 오늘 복습 (WP-7 AC10). 밀린·오늘 복습을 한 장씩 본다: 이름·요약 → 스페이스(답 보기)로 본문·예제 → 1~4 키(4버튼)로 평가.
 // 평가하면 다음 카드로 가고 "되돌리기"가 3초 보인다(AC4). 마지막 카드 뒤에는 오늘 복습 완료 배너.
 // 빈 상태에는 이어서 풀 퀴즈(learning-summary continueQuizzes[0])를 다음 행동으로 잇는다 (G5).
+// 복습 계획의 "평가하기"(?plan=id)로 오면 그 카드를 맨 앞에 둔다 (WP-7 AC31). 오늘 복습에 없으면 무시한다.
 // 다 마치면 learning-summary를 다시 받아 오늘 연속 학습 기념(3·7·14·30·50·100일)이면 글자 배지 한 줄을 보인다 (WP-7 AC24).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
 import { fetchLearningSummary } from '@/api/learning'
 import { errorCode, errorMessage } from '@/api/http'
@@ -35,18 +36,25 @@ const lastGraded = ref(null)
 const continueQuiz = ref(null)
 const milestone = ref(null)
 let undoTimer = null
+const route = useRoute()
 onBeforeUnmount(() => clearTimeout(undoTimer))
 
 const total = computed(() => items.value.length)
 const current = computed(() => items.value[index.value] ?? null)
 const finished = computed(() => total.value > 0 && index.value >= total.value)
 
+/** planId 카드를 맨 앞으로 옮긴다 (없으면 그대로) */
+function startingWith(list, planId) {
+  const at = list.findIndex((item) => item.plan.id === planId)
+  return at > 0 ? [list[at], ...list.slice(0, at), ...list.slice(at + 1)] : list
+}
+
 async function load() {
   loading.value = true
   loadError.value = ''
   try {
     const data = await fetchTodayReview()
-    items.value = data.items
+    items.value = startingWith(data.items, Number(route.query.plan))
     index.value = 0
     revealed.value = false
     if (data.items.length === 0) loadContinueQuiz()
