@@ -1,26 +1,26 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-07 20:36 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/rename-waycode
+갱신: 2026-12-07 21:20 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-seed-cards
 
 ## 현재 기능
 
-**PR #426 서비스 이름 왜이코드(WayCode)** (`feature/rename-waycode`) — Codex 지적 2건 반영, 재리뷰 요청 · **PR #424 WP-7b PR②** 머지됨 (12-07 20:33 KST)
+**WP-7b 마지막 PR** (`feature/WP-7b-seed-cards`) — 2.7 AC37 새 카드 20장 → 2.6 AC32·AC33 · spec `docs/specs/WP-7-learning-loop.md` 2절 [나중] · #426·#424 머지됨 (12-07)
 
 ## 진행
-- #426 Codex FINDINGS 2건 반영: [P1] 머지된 `V1__init.sql` 주석 되돌림(CI check-migrations 실패 원인, 078c142), [P2] `frontend/public/og-image.png` 다시 생성(f1dde77)
-- develop 병합(#424 포함, 64e54cc) 뒤 새로 들어온 파일에 "바이브노트" 없음 확인. `R__` 시드는 name upsert라 다시 적용돼도 안전, `seed-build --check` ✅
-- 상대 PR #425(WP-9) 열림 → 먼저 머지되면 #426에서 `git merge origin/develop` 후 새 "바이브노트" 문구가 있는지 grep해 바꾼다
+- ✅ AC37 기반 (1cd65d3): 카테고리 15종, 별칭, 관리자 정규식·스키마·프롬프트 3종·NCS 기본 연결·카탈로그 거르기·예제 언어 html·css·DS-01 새 출처 2곳·openapi.json
+- 미커밋: 카드 20장 `data/seed/concepts/{html,css,jpa}/*.md`·`javascript/axios-*.md`(작성 에이전트 4개, seed-check 오류 0) + `seed-build` 생성본 3개(220장), `SeedConceptsTest.K3d_AC1_WP7_AC37_…`(220장), spec 9절 "2.7 묶음 AC37", 기획서·02·03·06 "15종", DS-05·09-데이터셋(220행·출처 2곳·이력 행)
+- 🟡 쓴 에이전트와 다른 검수 에이전트 4개가 reference 원문 대조 검수 중(카드 파일 직접 고침), `seed-check --be` 백그라운드 실행 중
 
 ## 바로 다음 할 일
-1. #426 Codex 재리뷰 결과 → COMPLETE면 사람이 GitHub에서 머지, FINDINGS면 /pr-review 8-3
-2. #426 머지 뒤 `git switch develop && git pull` → `feature/WP-7b-seed-cards` 새 브랜치로 2.7 AC37 새 카드 20장(`html`·`css`·`jpa` 카테고리, `ConceptCategories.ORDERED`·FE `utils/conceptCategories.js`·NCS `category-defaults.json`, 카드마다 `prereq:`, 쓴 에이전트와 다른 에이전트의 원문 대조 검수) → 2.6 AC32·33 (마지막 PR이 `Roadmap: WP-7b`·`Closes #412`·spec DONE)
-3. `feature/EV-3-v3-eval`(원격, spec APPROVED)은 12/15~ EV-3 때 이어 간다
+1. 검수 결과 받으면 `node scripts/seed-build.mjs` → `node scripts/seed-check.mjs --be` 오류 0 → `cd backend && ./gradlew test --tests "*SeedConceptsTest"`
+2. 검수 결과 요약을 spec 9절 "2.7 묶음 AC37" 마지막 줄에 적고 커밋 `feat(WP-7b): AC37 새 시드 카드 20장 (html·css·jpa·axios)`
+3. 그다음 2.6 AC32·AC33 내 말로 설명하기 (`POST /api/concepts/{id}/self-explanations`, `SelfExplanationReviewer`, stage `SELF_EXPLAIN`, `CONCEPT_004`) → 마지막 PR `Roadmap: WP-7b`·`Closes #412`·spec DONE
 
 ## 막힌 점 / 결정 필요
 - 없음
 
 ## 주의
-- 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다 (레인 하네스 테스트 /var vs /private/var)
-- 이름 바꿀 때 머지된 `V*__*.sql`은 주석도 고치지 않는다 (Flyway 체크섬)
+- 커밋·push는 `TMPDIR=$(node -p "require('fs').realpathSync(require('os').tmpdir())")`를 붙인다
+- 프롬프트·시드 카드(CODEOWNERS A 영역)를 바꿨으니 PR에서 @whans1996 멘션, "공통 코드 변경"에 적는다
 - 레인 `final-v1` detached

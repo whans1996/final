@@ -11080,6 +11080,553 @@ try {
 }',
  'PUBLISHED', 'SEED', 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections'),
 
+-- data/seed/concepts/javascript/axios-cancellation.md
+('axios 요청 취소 (AbortController·signal)', 'javascript', 'SENIOR',
+ 'axios 요청은 `AbortController`의 `signal`을 설정에 넘기고 `abort()`를 불러 취소한다. 취소된 요청은 `CanceledError`(코드 `ERR_CANCELED`)로 거부되며, 검색어가 바뀌거나 화면을 떠날 때 이전 응답이 화면을 덮어쓰지 않게 하는 데 쓴다.',
+ '요청 취소는 식당에서 "아까 시킨 거 취소할게요"라고 말하는 거예요. 검색창에 글자를 빠르게 칠 때 앞에서 보낸 검색은 더 필요 없으니 취소하고, 마지막 검색 결과만 화면에 보여 줘요.', '요청마다 `AbortController`를 만들어 `signal`을 넘기고, 새 요청을 보내기 전이나 화면을 떠날 때 `abort()`를 부른다. 거부된 오류는 `axios.isCancel`로 걸러 무시한다. 이미 끊긴 `signal`이면 요청이 나가지 않는다.', '취소는 "이 응답은 더 이상 반영하지 않는다"를 표현하는 클라이언트 쪽 수단이다. 서버 처리를 되돌리지 않고 응답 도착과 경합할 수 있으므로, 취소와 함께 최신 요청 순번을 확인하고 변경 요청의 취소는 서버 멱등성과 함께 설계한다.',
+ '## 핵심
+- `const controller = new AbortController()`를 만들고 요청 설정에 `signal: controller.signal`을 넘긴다. `controller.abort()`를 부르면 진행 중인 요청이 끊기고 Promise가 거부된다.
+- 취소로 생긴 오류는 `axios.isCancel(error)`가 참이다. 사용자가 바란 결과이므로 오류 문구를 띄우지 않고 조용히 넘긴다.
+- 이미 끊긴 `signal`로 요청을 보내면 axios는 어댑터를 부르지 않고 바로 거부한다. 요청 인터셉터는 그 전에 실행된다.
+- 컨트롤러 하나의 `signal`을 여러 요청에 넘기면 `abort()` 한 번으로 모두 끊긴다. 화면 하나가 띄운 요청을 화면을 떠날 때 한꺼번에 정리할 수 있다.
+- 예전 방식인 `CancelToken`은 사용 중단(deprecated) 상태다. 새 코드는 `signal`을 쓴다.
+
+## 주의
+- 취소는 브라우저 쪽에서 응답을 버리는 일이다. 요청이 이미 서버에 닿았다면 서버는 처리를 계속하고, POST였다면 저장도 끝날 수 있다.
+- `timeout` 설정으로 끊긴 요청은 취소가 아니라 시간 초과(`ECONNABORTED`, fetch 어댑터는 `ETIMEDOUT`)로 거부된다. 두 경우를 다르게 안내한다.',
+ '검색창에 "axios"를 친다고 해 볼게요. 글자를 칠 때마다 검색을 보내면 "a", "ax", "axi", "axio", "axios" 다섯 번 요청이 나가요. 그런데 답장은 보낸 순서대로 오지 않을 수 있어요. "a" 결과가 제일 늦게 도착하면 화면에 "axios"가 아니라 "a" 결과가 남는 이상한 일이 생겨요.
+
+그래서 새 글자를 칠 때마다 앞에서 보낸 검색은 취소해요. 식당에서 메뉴를 바꿀 때 "아까 주문은 취소해 주세요"라고 말하는 것과 같아요. 이때 쓰는 리모컨이 `AbortController`예요. 리모컨의 신호(`signal`)를 요청에 연결해 두고, 취소 버튼(`abort()`)을 누르면 그 요청이 멈춰요.
+
+취소된 요청도 "실패"로 끝나긴 해요. 하지만 내가 원해서 멈춘 것이니 "오류가 났어요" 창을 띄우면 안 돼요. `axios.isCancel`로 취소인지 확인하고 조용히 넘어가요.
+
+## 용어
+- `AbortController`: 요청을 멈추는 리모컨이에요. 브라우저에 기본으로 들어 있어요
+- `signal`: 리모컨과 요청을 잇는 연결선이에요. 요청 설정에 넘겨요
+- `abort()`: 리모컨의 취소 버튼이에요
+- 취소: 응답을 더 기다리지 않고 버리는 일이에요
+- 경합: 여러 요청의 답이 순서가 뒤섞여 도착해서 엉뚱한 결과가 남는 상황이에요
+
+## 언제 보게 되나
+왜이코드 FE의 `src/api/concepts.js`에서 `fetchConcepts`가 `{ signal }`을 받아 axios에 넘겨요. 화면 쪽에서는 `src/composables/useLatestRequest.js`가 새 조회를 시작할 때 이전 요청을 `abort()`하고, 화면이 사라질 때 진행 중인 요청을 정리해요.', '## 순서 (예제 `demo`)
+1. `fakeServer`는 검색어가 짧을수록 늦게 답한다. 실제 어댑터처럼 `signal`의 `abort` 이벤트를 듣다가 끊기면 `CanceledError`로 거부한다.
+2. `createLatestSearch`가 돌려준 `search`는 부를 때마다 이전 컨트롤러를 `abort()`하고 새 컨트롤러의 `signal`로 요청한다.
+3. `a`·`ax`·`axi`를 10ms 간격으로 검색한다. 취소가 없으면 늦게 답하는 `a`가 마지막에 도착해 결과를 덮을 수 있다. 여기서는 `a`·`ax`가 끊겨 `취소됨`이 되고 `axi`만 남는다.
+4. `search` 안에서 `axios.isCancel`로 취소를 걸러 오류로 올리지 않는다. 취소가 아닌 오류는 다시 던진다.
+5. 마지막은 이미 끊긴 `signal`로 요청한 경우다. `ERR_CANCELED`로 바로 거부되고 서버 호출 수(`served`)는 늘지 않는다.
+
+## 핵심
+- `signal`은 요청 설정이므로 인터셉터의 재시도(`http(config)`)에도 그대로 실린다. 재발급을 기다리는 동안 사용자가 화면을 떠나 `abort()`했다면 재시도는 나가지 않고 취소로 끝난다.
+- 컨트롤러는 한 번 끊으면 되돌릴 수 없다. 요청마다 새로 만든다.
+
+## 주의
+- Vue 컴포넌트에서 직접 쓸 때는 `onUnmounted`에서 `abort()`한다. 왜이코드는 이 정리를 `useLatestRequest`가 effect scope가 사라질 때 대신 한다.', '## 설계 의도
+axios는 자체 취소 방식(`CancelToken`)을 두었다가, 브라우저와 Node가 공통으로 제공하는 `AbortSignal`로 옮겨 왔다. 표준 신호를 받기 때문에 fetch, 이벤트 리스너, 다른 비동기 작업과 같은 컨트롤러로 함께 끊을 수 있다. 또 신호는 요청 설정의 한 항목일 뿐이라, 취소 시점은 axios가 아니라 화면 수명이나 입력 흐름을 아는 호출자가 정한다.
+
+## 대가
+- 경합이 남는다: 응답이 이미 도착해 Promise가 이행된 뒤에 `abort()`가 불리면 결과는 그대로 쓰인다. 왜이코드 `useLatestRequest`가 `abort()`와 함께 요청 순번(`isCurrent()`)을 확인하는 이유다. 취소는 네트워크를 아끼는 수단이고, 화면 반영 여부는 순번으로 판정한다.
+- 서버 처리는 멈추지 않는다: LLM 분석처럼 서버에서 오래 걸리는 작업은 클라이언트가 끊어도 계속 돌고 비용이 든다. 정말 멈춰야 하는 작업이라면 별도의 취소 API를 두어야 한다.
+- 시간 초과와 섞인다: `AbortSignal.timeout(ms)`로 만든 신호를 넘겨도 axios 1.x는 이를 `ERR_CANCELED`로 돌려준다. `isCancel`로 취소를 무시하는 코드가 있으면 시간 초과까지 조용히 사라지므로, 시간 제한은 axios `timeout` 설정으로 거는 편이 오류 분류가 분명하다.
+
+## 다른 선택지
+- 이전 응답을 무시만 하기(순번 확인만): 구현이 간단하지만 쓸모없는 응답을 끝까지 받는다. 큰 목록이나 느린 망에서는 취소를 함께 쓴다.
+- 입력 디바운스: 글자마다 요청하지 않고 입력이 잠시 멈췄을 때만 보낸다. 요청 수 자체가 줄어 취소와 함께 쓰기 좋다.
+
+## 위험
+POST·DELETE 같은 변경 요청을 취소하면, 화면은 실패로 보이는데 서버에는 반영된 상태가 생길 수 있다. 사용자가 다시 누르면 같은 퀴즈 제출이나 결제가 두 번 처리된다. 변경 요청은 취소 대상에서 빼거나, 서버가 같은 요청을 한 번만 처리하도록 멱등 키나 중복 검사를 두고 취소 뒤 서버 상태를 다시 조회한다.',
+ 'import axios from ''axios'';
+
+// 가짜 서버: 검색어가 짧을수록 늦게 답한다. 실제 어댑터처럼 signal이 끊기면 CanceledError로 거부한다
+let served = 0;
+function fakeServer(config) {
+  served += 1;
+  const { keyword } = config.params;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new axios.CanceledError(null, config));
+    };
+    const timer = setTimeout(() => {
+      config.signal?.removeEventListener(''abort'', onAbort);
+      resolve({ data: { keyword }, status: 200, statusText: ''OK'', headers: {}, config });
+    }, 80 - keyword.length * 20);
+    config.signal?.addEventListener(''abort'', onAbort, { once: true });
+  });
+}
+const http = axios.create({ baseURL: ''/api'', adapter: fakeServer });
+
+// 최신 검색만 남긴다: 새 검색을 시작하면 이전 요청을 끊는다 (useLatestRequest와 같은 생각)
+function createLatestSearch() {
+  let controller = null;
+  return async function search(keyword) {
+    controller?.abort();
+    controller = new AbortController();
+    try {
+      const res = await http.get(''/concepts'', { params: { keyword }, signal: controller.signal });
+      return res.data.keyword;
+    } catch (error) {
+      if (axios.isCancel(error)) return `취소됨(${keyword})`;
+      throw error;
+    }
+  };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function demo() {
+  const search = createLatestSearch();
+  const pending = [];
+  for (const keyword of [''a'', ''ax'', ''axi'']) {
+    pending.push(search(keyword)); // 사용자가 빠르게 입력한다
+    await sleep(10);
+  }
+  console.log(await Promise.all(pending)); // [ ''취소됨(a)'', ''취소됨(ax)'', ''axi'' ]
+
+  // 이미 끊긴 signal로 보낸 요청은 어댑터까지 가지 않는다
+  const before = served;
+  const gone = new AbortController();
+  gone.abort();
+  const err = await http.get(''/concepts'', { params: { keyword: ''x'' }, signal: gone.signal }).catch((e) => e);
+  console.log(err.code, axios.isCancel(err), served - before); // ERR_CANCELED true 0
+}
+
+demo();',
+ 'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/cancellation'),
+
+-- data/seed/concepts/javascript/axios-error-handling.md
+('axios 오류 처리 (error.response·isAxiosError)', 'javascript', 'JUNIOR',
+ 'axios는 기본 설정에서 2xx 밖 상태 코드를 받으면 Promise를 거부한다. 거부된 오류가 `error.response`를 가졌는지(서버가 답함), `error.request`만 가졌는지(답이 없음), 취소인지를 나눠 보고 사용자에게 보일 문구를 정한다.',
+ 'axios는 서버가 "없어요(404)"라고 답해도 실패로 알려 줘요. 실패에는 세 종류가 있어요. 서버가 거절했는지, 서버에서 아무 답도 없었는지, 내가 중간에 취소했는지를 보고 화면에 보여 줄 말을 고르면 돼요.', '`catch (error)`에서 `axios.isCancel` → `axios.isAxiosError` → `error.response` 유무 순으로 나눈다. 응답이 있으면 서버의 `data.code`·`data.message`로, 없으면 `error.code`로 시간 초과와 연결 실패를 구분한다. axios 오류가 아니면 다시 던진다.', 'axios는 상태 코드 해석을 라이브러리 기본 정책(`validateStatus`)으로 정해 두었다. 오류 분류와 문구 결정은 API 계층 한 곳에서 하고, 화면은 분류된 결과만 받게 해야 재시도·로그·문구 정책이 흩어지지 않는다.',
+ '## 핵심
+- 성공·실패 판정은 `validateStatus`가 한다. 기본은 200~299만 성공이다. fetch는 404도 이행으로 돌려주지만 axios는 거부한다.
+- `error.response`가 있으면 서버가 2xx 밖으로 답한 것이다. `status`, `data`(서버가 보낸 오류 본문), `headers`를 읽을 수 있다.
+- `error.response`가 없고 `error.request`만 있으면 요청은 나갔지만 답을 받지 못했다. 서버 꺼짐, 네트워크 끊김, CORS 차단, 시간 초과가 여기에 든다.
+- 둘 다 없으면 요청을 만드는 단계에서 실패한 것이다. 설정 오류나 인터셉터 안의 버그가 여기에 든다.
+- `error.code`로 종류를 더 나눌 수 있다. `ERR_BAD_REQUEST`(대개 4xx), `ERR_BAD_RESPONSE`(대개 5xx), `ERR_NETWORK`, `ECONNABORTED`(시간 초과), `ERR_CANCELED`(취소)가 대표적이다.
+- `axios.isAxiosError(e)`는 axios가 만든 오류인지, `axios.isCancel(e)`는 취소로 생긴 오류인지 알려 준다.
+
+## 주의
+- `catch`에는 axios 오류만 오지 않는다. `.then` 안에서 `undefined`의 속성을 읽는 실수도 같은 `catch`로 들어오므로 axios 오류가 아니면 다시 던진다.
+- 오류 본문의 모양(`{ code, message }`)은 서버가 정한다. 5xx 본문은 JSON이 아닐 수 있으므로 `data?.message`처럼 없을 때를 대비한다.',
+ '음식 배달을 시켰는데 안 왔다고 해 볼게요. 이유는 크게 셋이에요.
+
+첫째, 가게가 "그 메뉴는 없어요"라고 전화를 줬어요. 가게와 연락은 됐고, 거절 이유도 들었어요. axios에서는 `error.response`가 있는 경우예요. 서버가 보낸 이유(`message`)를 그대로 보여 주면 돼요.
+
+둘째, 가게에 전화가 아예 안 돼요. 문을 닫았거나 전화선이 끊겼을 수 있어요. `error.response`가 없는 경우예요. 이때는 "잠시 후 다시 시도해 주세요"처럼 일반적인 안내를 보여 줘요.
+
+셋째, 내가 주문을 취소했어요. 이건 문제가 아니니 오류 창을 띄울 필요가 없어요. `axios.isCancel(error)`로 알아낼 수 있어요.
+
+fetch를 배웠다면 한 가지가 달라요. fetch는 "그 메뉴 없어요"도 성공으로 넘겨서 직접 확인해야 했는데, axios는 이 경우를 바로 실패로 넘겨줘요.
+
+## 용어
+- 거부(reject): Promise가 실패로 끝나는 것이에요. `catch`로 받아요
+- `error.response`: 서버가 보낸 답이에요. 상태 코드와 오류 내용이 들어 있어요
+- 상태 코드: 결과를 나타내는 세 자리 숫자예요. 400번대는 요청 쪽 문제, 500번대는 서버 쪽 문제예요
+- 시간 초과: 정해 둔 시간 안에 답이 오지 않은 것이에요
+- 오류 코드: 왜이코드 서버가 보내는 `CONCEPT_404` 같은 이름표예요. 화면이 상황별로 다르게 반응할 때 써요
+
+## 언제 보게 되나
+왜이코드 FE의 `src/api/http.js` 아래쪽에 `errorMessage`·`errorCode` 함수가 있어요. `errorMessage`는 서버가 보낸 한국어 `message`가 있으면 그것을, 없으면(응답이 아예 없거나 본문에 `message`가 없을 때) "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."를 돌려줘요. 대부분의 화면은 `catch`에서 이 함수로 문구를 정해요.', '## 순서 (예제 `demo`)
+1. `fakeServer`는 경로에 따라 네 가지 상황을 만든다. 404 JSON 본문, JSON이 아닌 500 본문, 응답 없는 연결 실패(`ERR_NETWORK`), 시간 초과(`ECONNABORTED`). 직접 만든 어댑터라 상태 판정은 `config.validateStatus`로 직접 하고, 실패면 `AxiosError`를 던진다.
+2. `toUserMessage`는 먼저 `isCancel`로 취소를 걸러 `null`을 돌려준다. 다음으로 axios 오류가 아니면 다시 던진다.
+3. `error.response`가 있으면 서버 본문의 `message`를 쓰고, 본문이 JSON이 아니면 상태 코드로 문구를 만든다.
+4. 응답이 없으면 `error.code`로 시간 초과와 연결 실패를 나눈다.
+5. `validateStatus`로 2xx와 404만 성공으로 본 요청은 404에도 이행된다. 이 요청은 `res.status`를 보고 "카드 없음"을 정상 흐름으로 처리한다.
+6. 마지막 요청은 `.then` 안에서 일부러 버그를 낸다. `TypeError`는 axios 오류가 아니므로 `toUserMessage`가 다시 던진다.
+
+## 핵심
+- 오류 객체의 `config`로 실패한 요청의 메서드·주소를 알 수 있다. 로그를 남길 때 이 값과 `status`, `code`만 골라 적는다.
+- 404를 "아직 없음"처럼 정상 결과로 쓰는 API는 요청 하나에만 `validateStatus`를 넓히는 편이 `catch`에서 상태를 거르는 것보다 읽기 쉽다.
+- fetch 어댑터를 쓰면 시간 초과 코드가 `ETIMEDOUT`이다. 어댑터를 바꿀 계획이 있으면 두 코드를 함께 본다.
+
+## 주의
+- 상태 코드만으로 분기하지 않는다. 같은 400이라도 입력 오류와 중복 이름은 다르게 안내해야 하므로 서버가 보낸 오류 코드로 나눈다.', '## 설계 의도
+axios는 "2xx만 성공"이라는 판정을 라이브러리 기본값으로 두고, 응답·요청·설정이라는 세 단계 중 어디서 실패했는지를 오류 객체 모양으로 드러낸다. 그래서 호출한 쪽은 상태를 일일이 확인하지 않아도 실패가 `catch`로 모이고, 오류 객체 하나로 원인을 거슬러 갈 수 있다. 왜이코드는 여기에 서버 쪽 약속(모든 오류 본문에 `code`·`message`가 있고, 필드별 사유가 있으면 `details`도 온다)을 더해, 문구는 서버가 정하고 FE는 코드로 분기만 하게 했다.
+
+## 대가
+- 판정이 자동이라 "4xx는 예외 상황"이라는 가정이 코드 전체에 깔린다. 404·409를 정상 흐름으로 쓰는 API가 많으면 `try/catch`가 일반 분기 역할을 하게 되어 읽기 어려워진다. 이런 API는 `validateStatus`를 넓히거나 API 함수 안에서 결과 객체로 바꿔 돌려준다.
+- 인터셉터를 쓰면 화면이 받는 오류가 이미 한 번 가공된 것일 수 있다. 재발급에 실패한 401, Blob 본문을 JSON으로 바꾼 오류처럼 원래 모양과 달라지므로, 오류 모양에 대한 약속을 `http.js` 한 곳에 문서로 남긴다.
+
+## 다른 선택지
+- 응답 인터셉터에서 모든 오류를 앱 전용 오류 클래스로 바꿔 던지는 방법: 화면은 axios를 몰라도 된다. 대신 `isCancel` 같은 axios 도구를 쓸 수 없으므로 취소 여부도 그 클래스에 담는다.
+- 성공·실패를 반환값으로 돌려주는 방법(`{ ok, data, error }`): 예외 흐름이 없어 분기가 눈에 보인다. 모든 호출부에서 결과를 확인해야 하는 부담이 있다.
+
+## 위험
+오류 객체를 통째로 로그나 오류 수집 도구에 보내면 `error.config`의 헤더, 즉 `Authorization` 토큰이 함께 남는다. `error.toJSON()` 결과에도 요청 설정이 들어 있다. 로그에는 메서드·경로·상태·오류 코드만 골라 남기고, 서버 오류 본문을 화면에 그대로 띄울 때는 내부 정보(스택, SQL)가 섞이지 않도록 서버가 사용자용 `message`만 보내게 맞춘다.',
+ 'import axios, { AxiosError } from ''axios'';
+
+// 가짜 서버: 경로별로 실패 상황을 만든다. 직접 만든 어댑터라 상태 판정은 validateStatus로 직접 한다
+async function fakeServer(config) {
+  const reply = (status, data) => {
+    const response = { data, status, statusText: '''', headers: {}, config };
+    if (config.validateStatus(status)) return response;
+    const code = status >= 500 ? AxiosError.ERR_BAD_RESPONSE : AxiosError.ERR_BAD_REQUEST;
+    throw new AxiosError(`status ${status}`, code, config, {}, response);
+  };
+  if (config.url === ''/concepts/999'') return reply(404, { code: ''CONCEPT_404'', message: ''카드를 찾을 수 없습니다.'' });
+  if (config.url === ''/analyses'') return reply(500, ''<html>Bad Gateway</html>'');
+  if (config.url === ''/quizzes/today'') throw new AxiosError(''연결 실패'', AxiosError.ERR_NETWORK, config, {});
+  if (config.url === ''/reviews/plan'') throw new AxiosError(''시간 초과'', AxiosError.ECONNABORTED, config, {});
+  return reply(200, { id: 1, name: ''클로저'' });
+}
+const http = axios.create({ baseURL: ''/api'', adapter: fakeServer });
+
+// 화면에 보일 문구를 고른다. 취소는 null, axios 오류가 아니면 다시 던진다
+const TIMEOUT_CODES = new Set([''ECONNABORTED'', ''ETIMEDOUT'']); // fetch 어댑터는 ETIMEDOUT
+function toUserMessage(error) {
+  if (axios.isCancel(error)) return null;
+  if (!axios.isAxiosError(error)) throw error;
+  if (error.response) {
+    return error.response.data?.message ?? `서버 오류가 났습니다 (${error.response.status})`;
+  }
+  if (TIMEOUT_CODES.has(error.code)) return ''응답이 늦습니다. 잠시 후 다시 시도해 주세요.'';
+  return ''서버에 연결할 수 없습니다.'';
+}
+
+async function show(promise) {
+  try {
+    console.log(''성공'', await promise);
+  } catch (error) {
+    console.log(''실패'', toUserMessage(error));
+  }
+}
+
+async function demo() {
+  await show(http.get(''/concepts/999'')); // 실패 카드를 찾을 수 없습니다.
+  await show(http.post(''/analyses'', { repoUrl: ''https://github.com/me/todo'' })); // 실패 서버 오류가 났습니다 (500)
+  await show(http.get(''/quizzes/today'')); // 실패 서버에 연결할 수 없습니다.
+  await show(http.get(''/reviews/plan'')); // 실패 응답이 늦습니다. 잠시 후 다시 시도해 주세요.
+
+  // 404를 정상 흐름으로 쓰는 요청: 이 요청만 2xx와 404를 성공으로 본다
+  const res = await http.get(''/concepts/999'', { validateStatus: (s) => (s >= 200 && s < 300) || s === 404 });
+  console.log(res.status === 404 ? ''카드 없음'' : res.data.name); // 카드 없음
+
+  // 코드 버그는 문구로 덮지 않는다
+  await show(http.get(''/concepts/1'').then((r) => r.data.author.name)).catch((e) => console.log(''버그'', e.name)); // 버그 TypeError
+}
+
+demo();',
+ 'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/error-handling'),
+
+-- data/seed/concepts/javascript/axios-instance.md
+('axios 인스턴스와 기본 설정 (axios.create)', 'javascript', 'BEGINNER',
+ '`axios.create(설정)`은 기본 주소·시간 제한·헤더 같은 공통 설정을 담은 axios 인스턴스를 만든다. 인스턴스로 보낸 요청은 그 설정을 기본값으로 쓰고, 요청마다 넘긴 설정이 있으면 그 값이 우선한다.',
+ '`axios.create`는 우리 서버로 보낼 봉투를 미리 인쇄해 두는 일이에요. 받는 주소와 답장을 기다릴 시간을 한 번 찍어 두면, 보낼 때마다 내용만 넣으면 돼요.', '`const http = axios.create({ baseURL, timeout, headers })`로 만든 인스턴스는 요청마다 라이브러리 기본값 → 인스턴스 기본값 → 요청 설정 순으로 합친 설정을 쓴다. 서비스마다 인스턴스를 나누면 주소·시간 제한·인터셉터가 서로 간섭하지 않는다.', '인스턴스는 HTTP 정책(주소, 시간 제한, 인증, 오류 변환)을 모아 두는 경계다. 화면 코드가 이 경계만 거치게 하면 정책을 한 곳에서 바꿀 수 있지만, 모듈 단위로 공유되는 상태라 기본값을 고치는 코드와 테스트 격리에 규칙이 필요하다.',
+ '## 핵심
+- 인스턴스는 `get`·`post`·`put`·`delete`처럼 기본 `axios`와 같은 메서드를 가진다. 다른 점은 만들 때 넘긴 설정이 모든 요청의 출발점이 된다는 것이다.
+- 설정은 세 겹으로 합쳐진다. 라이브러리 기본값 위에 인스턴스 기본값이, 그 위에 요청 하나에 넘긴 설정이 덮인다. 아래 겹은 위 겹이 비워 둔 항목만 채운다.
+- `baseURL`을 정해 두면 요청에는 `/concepts`처럼 경로만 적는다. 요청 주소가 `https://`로 시작하는 절대 주소이면 `baseURL`을 붙이지 않는다.
+- 라이브러리 기본 `timeout`은 0(제한 없음)이다. 응답이 오지 않으면 끝없이 기다리므로 인스턴스에서 값을 정해 두는 편이 안전하다.
+- 인스턴스마다 설정과 인터셉터가 따로 있다. 다른 서버를 부를 때는 인스턴스를 하나 더 만들면 서로 섞이지 않는다.
+
+## 주의
+- 만든 뒤 `인스턴스.defaults`를 고치면 그 뒤에 보내는 요청부터 바뀐다. 이미 보낸 요청에는 영향이 없다.
+- 기본 `axios`의 `defaults`를 고치면 그 `axios`를 쓰는 모든 코드가 영향을 받는다. 공통 설정은 전역 대신 인스턴스에 둔다.',
+ '회사에서 거래처에 서류를 자주 보낸다고 해 볼게요. 매번 봉투에 회사 주소, 담당 부서, "3일 안에 답장 주세요"를 손으로 쓰면 번거롭고 가끔 빠뜨려요. 그래서 이런 내용이 미리 인쇄된 회사 봉투를 만들어 두죠. 보낼 때는 서류만 넣으면 돼요.
+
+`axios.create`가 이 회사 봉투를 만드는 함수예요. 예제의 `http`는 "주소는 `/api`로 시작하고, 15초까지만 기다린다"가 인쇄된 봉투예요. 그래서 `http.get(''/concepts'')`라고만 써도 실제로는 `/api/concepts`로 가요.
+
+봉투에 인쇄된 내용도 바꿔 쓸 수 있어요. 분석 요청처럼 오래 걸리는 일은 그 요청에만 `timeout: 60_000`을 넘기면 그 한 번만 60초를 기다려요. 인쇄된 기본값보다 그때 적은 값이 이겨요.
+
+외부 이미지 서버처럼 다른 곳에 보낼 일이 생기면 그곳용 봉투를 하나 더 만들어요. 두 봉투는 서로의 인쇄 내용을 모르기 때문에 섞일 걱정이 없어요.
+
+## 용어
+- 인스턴스: 같은 틀로 만든 하나의 물건이에요. 여기서는 설정을 품은 axios 하나예요
+- `baseURL`: 모든 요청 앞에 붙는 기본 주소예요
+- `timeout`: 응답을 기다리는 최대 시간이에요. 밀리초(1000분의 1초) 단위예요
+- 헤더: 요청에 붙는 꼬리표예요. 누가 보냈는지, 어떤 형식인지 같은 정보가 들어가요
+- 기본값: 따로 적지 않으면 쓰이는 값이에요
+
+## 언제 보게 되나
+왜이코드 프론트엔드의 `src/api/http.js`를 열면 맨 위에 `axios.create({ baseURL: ''/api'', timeout: 15000 })`가 있어요. 화면과 스토어는 axios를 직접 부르지 않고 이 인스턴스를 쓰는 `src/api/<도메인>.js` 함수만 불러요.', '## 순서 (예제 `demo`)
+1. `echo`는 가짜 어댑터다. 네트워크 대신 axios가 최종으로 만든 주소·시간 제한·헤더를 응답 본문으로 돌려준다. `axios.getUri(config)`가 `baseURL`과 경로를 합친 주소를 계산한다.
+2. `http`는 `baseURL: ''/api''`, `timeout: 15_000`, 공통 헤더 `X-Client`를 가진 인스턴스다. `images`는 외부 이미지 서버용으로, 주소와 시간 제한이 다른 별도 인스턴스다.
+3. `http.get(''/concepts'')`는 인스턴스 기본값만 써서 `/api/concepts`, 15000ms로 나간다.
+4. 분석 요청은 세 번째 인자로 `timeout: 60_000`을 넘긴다. 요청 설정이 인스턴스 기본값을 덮으므로 이 요청만 60000ms다.
+5. `http.defaults.headers.common.Authorization`을 정한 뒤의 `http` 요청에는 그 헤더가 붙고, `images` 요청에는 붙지 않는다.
+6. 마지막 줄은 라이브러리 기본 `timeout`이 0이고, 인스턴스 값이 전역 `axios`에 번지지 않았음을 보여 준다.
+
+## 핵심
+- `create`에 넘기는 객체는 요청 설정과 같은 모양이다. `params`, `responseType`, `validateStatus`, `adapter`도 인스턴스 기본값으로 둘 수 있다.
+- `headers`는 `common`(모든 메서드)과 `get`·`post` 같은 메서드별 칸으로 나뉜다. 인스턴스를 만들 때 넘긴 평범한 헤더 객체는 모든 요청에 붙는다.
+- 인스턴스 자체도 함수다. `http(config)`처럼 설정 객체 하나로 요청을 보낼 수 있고, 재시도 코드에서 이 형태를 쓴다.
+
+## 주의
+- `baseURL`을 `/api/`처럼 슬래시로 끝내고 경로를 `/concepts`로 시작해도 axios가 겹친 슬래시를 하나로 정리한다. 하지만 경로를 `concepts`처럼 상대 경로로 적는 곳과 섞이면 읽기 어려우니 한 가지로 맞춘다.', '## 설계 의도
+fetch는 요청마다 모든 설정을 넘기는 함수 하나다. axios는 설정을 객체로 다루고 겹쳐 합치는 규칙을 정해 두었기 때문에, 공통값은 인스턴스에, 예외값은 요청에 적는 구조가 자연스럽게 나온다. 인스턴스가 인터셉터까지 따로 가지므로, 주소·시간 제한·인증·오류 변환이라는 정책 묶음을 서비스 단위로 나눌 수 있다. 왜이코드 FE가 "컴포넌트와 스토어는 axios를 직접 import하지 않는다"를 규칙(`frontend/CLAUDE.md`)으로 두고 `src/api/http.js` 하나만 거치게 한 것도 이 경계를 지키기 위해서다.
+
+## 대가
+- 인스턴스는 모듈 하나가 내보내는 공유 객체다. 어딘가에서 `defaults`를 바꾸면 그 뒤의 모든 요청이 영향을 받고, 누가 바꿨는지 추적하기 어렵다. 로그인 토큰을 `defaults.headers.common`에 써 두는 방식은 재발급·로그아웃 때 지우는 곳을 빠뜨리기 쉽다. 왜이코드는 토큰을 기본값에 쓰지 않고, 요청 인터셉터가 보낼 때마다 Pinia 스토어에서 읽는다.
+- 테스트에서도 같은 인스턴스를 공유한다. 왜이코드 `http.spec.js`처럼 `http.defaults.adapter`를 가짜로 바꿔 네트워크 없이 설정을 확인할 수 있지만, 테스트끼리 바꾼 값이 남지 않게 매번 다시 정해야 한다.
+
+## 다른 선택지
+- 공통 함수로 fetch를 감싸는 방법: 의존성이 없고 번들이 작다. 대신 설정 병합, 시간 제한, 오류 변환을 직접 만들어야 한다 (`Fetch API` 카드의 `apiFetch`).
+- 요청마다 전역 `axios`를 바로 쓰는 방법: 파일이 하나뿐인 작은 스크립트라면 충분하다. 화면이 여러 개가 되면 주소와 시간 제한이 흩어진다.
+
+## 위험
+자기 서버에 보낼 인증 헤더를 전역 `axios.defaults`에 넣으면, 같은 `axios`로 부르는 외부 서비스(이미지 서버, 다른 회사 API)에도 토큰이 실려 나간다. 토큰은 자기 서버용 인스턴스에만 붙이고, 외부 호출은 인증 설정이 없는 별도 인스턴스로 보낸다.',
+ 'import axios from ''axios'';
+
+// 가짜 어댑터: 네트워크 대신 axios가 만든 최종 요청 정보를 그대로 돌려준다 (예제 확인용)
+const echo = async (config) => ({
+  data: {
+    url: axios.getUri(config),
+    timeout: config.timeout,
+    client: config.headers[''X-Client''] ?? null,
+    auth: config.headers.Authorization ?? null,
+  },
+  status: 200,
+  statusText: ''OK'',
+  headers: {},
+  config,
+});
+
+// 왜이코드 API용 인스턴스: 공통 설정을 한 번만 적는다
+const http = axios.create({
+  baseURL: ''/api'',
+  timeout: 15_000,
+  headers: { ''X-Client'': ''waycode-web'' },
+  adapter: echo,
+});
+
+// 다른 서비스(외부 이미지 서버)용 인스턴스는 따로 만든다
+const images = axios.create({ baseURL: ''https://img.example.com'', timeout: 5_000, adapter: echo });
+
+async function demo() {
+  const list = await http.get(''/concepts'');
+  console.log(list.data); // { url: ''/api/concepts'', timeout: 15000, client: ''waycode-web'', auth: null }
+
+  // 이 요청만 시간 제한을 늘린다: 요청 설정이 인스턴스 기본값보다 우선한다
+  const analysis = await http.post(''/analyses'', { repoUrl: ''https://github.com/me/todo'' }, { timeout: 60_000 });
+  console.log(analysis.data.timeout); // 60000
+
+  // 만든 뒤 기본값을 바꾸면 그 뒤 요청부터 적용된다
+  http.defaults.headers.common.Authorization = ''Bearer token-123'';
+  console.log((await http.get(''/users/me'')).data.auth); // Bearer token-123
+  console.log((await images.get(''/avatars/7.png'')).data); // { url: ''https://img.example.com/avatars/7.png'', timeout: 5000, client: null, auth: null }
+
+  console.log(axios.defaults.timeout, http.defaults.timeout); // 0 15000
+}
+
+demo();',
+ 'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/create-an-instance'),
+
+-- data/seed/concepts/javascript/axios-interceptors.md
+('axios 인터셉터 (요청·응답 가로채기)', 'javascript', 'JUNIOR',
+ 'axios 인터셉터는 요청이 나가기 직전과 응답이 호출한 쪽에 돌아가기 직전에 끼어드는 함수다. 토큰 붙이기, 공통 오류 변환, 만료된 토큰 재발급 뒤 재시도처럼 모든 요청에 같은 규칙을 적용할 때 쓴다.',
+ '인터셉터는 회사 우편실 직원이에요. 나가는 편지마다 회사 도장(토큰)을 찍어 주고, 돌아온 답장에 "도장이 낡았어요"라고 적혀 있으면 새 도장을 받아 다시 보내 줘요. 직원 한 명이 다 하니까 편지 쓰는 사람은 신경 쓰지 않아도 돼요.', '요청 인터셉터는 config를 받아 헤더 등을 고친 뒤 돌려주고, 응답 인터셉터의 실패 함수는 오류를 보고 거부를 이어 가거나 다시 요청해 결과를 돌려준다. 요청 쪽은 나중 등록 순, 응답 쪽은 등록 순으로 돈다.', '인터셉터는 인스턴스에 붙는 요청·응답 미들웨어 사슬이다. 인증과 오류 정책을 화면 코드 밖으로 빼는 대신, 숨은 재시도와 순서 의존이 생기므로 무한 반복·동시 재발급·되돌려줄 오류의 범위를 명시해야 한다.',
+ '## 핵심
+- `인스턴스.interceptors.request.use(성공 함수, 실패 함수)`의 성공 함수는 요청 설정(config)을 받아 고친 뒤 **반드시 돌려준다**. Promise를 돌려도 되므로 토큰을 비동기로 읽을 수 있다.
+- `interceptors.response.use(성공 함수, 실패 함수)`의 성공 함수는 `validateStatus`를 통과한 응답을, 실패 함수는 거부된 오류를 받는다. 실패 함수가 값을 돌려주면 호출한 쪽에는 성공으로, `Promise.reject`를 돌려주면 실패로 전달된다.
+- 요청 인터셉터는 **나중에 등록한 것부터**, 응답 인터셉터는 **등록한 순서대로** 실행된다.
+- `use`가 돌려준 값을 `eject`에 넘기면 그 인터셉터 하나를 뗀다. `clear()`는 한 방향의 인터셉터를 모두 뗀다.
+- 인터셉터는 인스턴스마다 따로 붙는다. 자기 서버용 인스턴스에 단 토큰 인터셉터는 다른 인스턴스 요청에 끼어들지 않는다.
+
+## 주의
+- 응답 실패 함수에서 같은 요청을 다시 보낼 때는 재시도 표시를 남긴다. 표시가 없으면 재시도도 401을 받을 때 끝없이 반복한다.
+- 실패 함수는 401만 받는 것이 아니다. 네트워크 오류, 시간 초과, 취소도 들어오므로 처리하지 않을 오류는 그대로 거부해 넘긴다.',
+ '회사에서 편지를 보내는 과정을 떠올려 보세요. 직원들은 편지만 써서 우편실에 넘겨요. 우편실 직원은 나가는 편지마다 회사 도장(로그인 토큰)을 찍어서 보내요. 도장을 직원마다 직접 찍게 하면 누군가는 꼭 잊어버리겠죠.
+
+답장이 돌아올 때도 우편실을 거쳐요. 답장에 "도장 유효기간이 지났어요(401)"라고 적혀 있으면, 우편실 직원이 새 도장을 받아 와서 같은 편지를 한 번 더 보내요. 편지를 쓴 직원은 이 일이 있었는지도 모르고 최종 답장만 받아요.
+
+여기서 우편실 직원이 인터셉터예요. 나가는 길에 끼어드는 것이 요청 인터셉터, 돌아오는 길에 끼어드는 것이 응답 인터셉터예요. 다시 보낼 때는 "이미 한 번 다시 보냄" 표시를 붙여서, 새 도장으로도 안 되면 더 이상 반복하지 않고 로그인 화면으로 안내해요.
+
+## 용어
+- 인터셉터: 중간에서 가로채 확인하거나 고치는 함수예요
+- 토큰: 로그인했다는 증명서 같은 문자열이에요. 요청 헤더에 실어 보내요
+- 401: "로그인이 필요해요"라는 뜻의 상태 코드예요
+- 재발급: 유효기간이 지난 토큰 대신 새 토큰을 받는 일이에요
+- 재시도: 실패한 요청을 같은 내용으로 한 번 더 보내는 일이에요
+
+## 언제 보게 되나
+왜이코드 FE의 `src/api/http.js`에 인터셉터가 두 개 있어요. 요청 인터셉터는 로그인 스토어의 토큰을 `Authorization` 헤더에 붙이고, 응답 인터셉터는 `AUTH_401`을 받으면 토큰을 한 번 재발급한 뒤 원래 요청을 다시 보내요.', '## 순서 (예제 `demo`)
+1. `fakeServer` 어댑터는 `Bearer fresh` 토큰만 200으로 답하고 나머지는 `AUTH_401` 본문의 401로 답한다. 직접 만든 어댑터는 상태 코드를 판정하지 않으므로, 실제 어댑터처럼 `validateStatus`를 보고 `AxiosError`를 던진다.
+2. 요청 인터셉터는 보낼 때마다 `auth.accessToken`을 읽어 헤더에 붙인다. 처음에는 `expired`가 붙는다.
+3. `Promise.all`로 두 요청을 동시에 보낸다. 둘 다 401로 거부되어 응답 인터셉터의 실패 함수로 들어간다.
+4. 실패 함수는 `AUTH_401`이 아니거나 `config.retried`가 이미 참이면 그대로 거부한다. 아니면 `refreshing`에 재발급 Promise가 있는지 본다. 먼저 온 요청이 재발급을 시작하고, 뒤에 온 요청은 같은 Promise를 기다린다.
+5. 재발급이 끝나면 `retried`를 켠 `config`를 `http(config)`로 다시 보낸다. 요청 인터셉터를 다시 거치므로 새 토큰 `fresh`가 붙고 200을 받는다.
+6. 결과로 재발급은 한 번만 일어나고(`refreshCount` 1), 서버 기록에는 401 두 번 뒤 200 두 번이 남는다.
+
+## 핵심
+- `use(함수, 실패 함수, { runWhen })`의 `runWhen`이 `false`를 돌려주면 그 요청에는 인터셉터를 건너뛴다. 특정 경로만 처리할 때 쓸 수 있다.
+- 요청 인터셉터는 기본으로 비동기 사슬에서 실행된다. 안에서 기다릴 일이 없다면 `{ synchronous: true }`를 줄 수 있다.
+- 응답 실패 함수가 `http(config)`의 결과를 돌려주면, 처음 호출한 코드의 `await`는 재시도 결과로 이행된다.
+
+## 주의
+- 재발급 API 자체가 401을 받을 때 다시 재발급하지 않도록 인증 경로는 재시도 대상에서 뺀다. 왜이코드는 로그인·재발급 같은 경로를 목록으로 두고 거른다.
+- 예제의 공유는 재발급이 진행 중일 때만 통한다. 재발급이 끝난 뒤에 늦게 도착한 401은 재발급을 한 번 더 부른다. 보낸 토큰과 지금 토큰이 다르면 재발급 없이 바로 다시 보내도록 비교를 더할 수 있다.', '## 설계 의도
+axios는 요청 하나를 "요청 인터셉터들 → 어댑터 → 응답 인터셉터들"로 이어진 Promise 사슬로 처리한다. 인터셉터는 그 사슬에 끼우는 고리라서, 화면 코드를 고치지 않고 인증·로깅·오류 변환 정책을 더하거나 뺄 수 있다. 요청 쪽을 역순으로 돌리는 것도 이 사슬 구성 방식에서 나온다: 나중에 붙인 고리가 어댑터에서 더 먼 앞쪽에 놓인다.
+
+## 대가
+- 숨은 동작: 화면 코드에서는 요청이 한 번 나간 것처럼 보이지만 실제로는 재발급과 재시도가 끼어 있다. 응답이 느린 원인을 찾을 때 인터셉터부터 봐야 한다는 사실을 팀이 알아야 한다.
+- 동시 재발급: 토큰이 만료된 순간 요청 여러 개가 함께 401을 받으면 재발급도 여러 번 나간다. Refresh 토큰을 회전시키는 서버라면 두 번째 재발급이 이미 무효가 된 토큰을 써서 실패한다. 진행 중인 재발급 Promise 하나를 공유해야 한다. 왜이코드는 이 공유를 인터셉터가 아니라 auth 스토어의 `refresh()` 안에 두었다.
+- 순서 의존: 인터셉터가 여러 개면 등록 순서가 동작을 바꾼다. 한 인스턴스의 인터셉터는 한 파일에서 등록한다.
+
+## 다른 선택지
+- API 함수 안에서 직접 처리: 동작이 눈에 보이지만 함수마다 같은 코드를 반복하고 빠뜨리기 쉽다.
+- 만료 시각을 보고 요청 전에 미리 재발급: 401 왕복이 줄지만 서버와 브라우저 시계 차이를 다뤄야 한다. 401을 받은 뒤 재발급하는 방식과 함께 쓰기도 한다.
+
+## 위험
+재시도 대상을 넓게 잡으면 POST 같은 변경 요청이 두 번 처리될 수 있다. 401은 서버가 요청을 처리하기 전에 거절한 경우라 재시도가 안전하지만, 시간 초과나 5xx는 서버에서 이미 처리됐을 수 있다. 인증 오류 외의 자동 재시도는 조회 요청이나 멱등한 요청으로 한정한다.',
+ 'import axios, { AxiosError } from ''axios'';
+
+const auth = { accessToken: ''expired'', refreshCount: 0 };
+// 가짜 재발급 API (실제로는 /auth/refresh 호출)
+async function refreshToken() {
+  auth.refreshCount += 1;
+  auth.accessToken = ''fresh'';
+}
+
+// 가짜 서버: fresh 토큰만 통과. 직접 만든 어댑터는 상태 판정을 하지 않으므로 validateStatus를 직접 본다
+const log = [];
+async function fakeServer(config) {
+  const ok = config.headers.Authorization === ''Bearer fresh'';
+  log.push(`${config.url} ${ok ? 200 : 401}`);
+  const response = ok
+    ? { data: { url: config.url }, status: 200, statusText: ''OK'', headers: {}, config }
+    : { data: { code: ''AUTH_401'', message: ''로그인이 필요합니다.'' }, status: 401, statusText: ''Unauthorized'', headers: {}, config };
+  if (config.validateStatus(response.status)) return response;
+  throw new AxiosError(''인증 실패'', AxiosError.ERR_BAD_REQUEST, config, null, response);
+}
+
+const http = axios.create({ baseURL: ''/api'', adapter: fakeServer });
+
+// 요청 인터셉터: 보낼 때마다 지금 토큰을 읽어 붙인다
+http.interceptors.request.use((config) => {
+  if (auth.accessToken) config.headers.Authorization = `Bearer ${auth.accessToken}`;
+  return config;
+});
+
+// 응답 인터셉터: AUTH_401이면 재발급을 한 번만 하고 원래 요청을 다시 보낸다
+let refreshing = null;
+http.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const { config, response } = error;
+    if (response?.data?.code !== ''AUTH_401'' || config.retried) return Promise.reject(error);
+    refreshing ??= refreshToken().finally(() => {
+      refreshing = null;
+    });
+    await refreshing; // 동시에 401을 받은 요청들이 같은 재발급을 기다린다
+    config.retried = true;
+    return http(config); // 요청 인터셉터를 다시 거쳐 새 토큰이 붙는다
+  },
+);
+
+async function demo() {
+  const [cards, today] = await Promise.all([http.get(''/concepts''), http.get(''/learning/today'')]);
+  console.log(cards.data, today.data); // { url: ''/concepts'' } { url: ''/learning/today'' }
+  console.log(auth.refreshCount); // 1
+  console.log(log); // [ ''/concepts 401'', ''/learning/today 401'', ''/concepts 200'', ''/learning/today 200'' ]
+}
+
+demo();',
+ 'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/interceptors'),
+
+-- data/seed/concepts/javascript/axios-request-config.md
+('axios 요청 설정 (params·data·headers)', 'javascript', 'BEGINNER',
+ 'axios 요청 설정은 요청 하나를 설명하는 객체다. 주소 뒤 쿼리 문자열은 `params`, 요청 본문은 `data`, 꼬리표는 `headers`에 적고, axios가 이를 실제 주소와 본문 형식으로 바꿔 보낸다.',
+ '요청 설정은 택배 송장이에요. 받는 곳(주소), 찾을 조건(`params`), 상자 안 물건(`data`), 겉에 붙이는 꼬리표(`headers`)를 칸마다 적으면 axios가 알맞게 포장해서 보내 줘요.', '조회 조건은 `params` 객체로 넘기면 axios가 인코딩과 `undefined`·`null` 제거까지 해서 쿼리 문자열을 만든다. 본문은 `data`에 객체로 넘기면 JSON 변환과 Content-Type이 자동이다. 응답은 `res.data`로 바로 읽는다.', '요청 설정은 HTTP 요청을 데이터로 표현한 것이라 인스턴스 기본값과 합치고, 인터셉터가 고치고, 재시도 때 그대로 다시 보낼 수 있다. 대신 자동 변환 규칙(빈 문자열, 배열 쿼리 형식, Content-Type 추론)을 서버 기대와 맞춰 두어야 한다.',
+ '## 핵심
+- 보통은 `http.get(url, 설정)`·`http.post(url, data, 설정)`처럼 메서드 이름 함수를 쓰고, 설정 객체에는 기본값과 달리 하고 싶은 항목만 적는다. 설정 객체 하나만 넘기는 `http(config)` 형태에서도 주소 말고는 다 비워 둘 수 있고, 메서드를 비우면 GET이 된다.
+- `params`에 객체를 넘기면 axios가 `?keyword=axios&page=0` 같은 쿼리 문자열을 만들고 값을 인코딩한다. 값이 `undefined`나 `null`인 항목은 빠지고, 빈 문자열은 `keyword=`로 남는다.
+- `data`는 본문이다. POST·PUT·PATCH·DELETE에 쓰고, 조회(GET)의 조건은 `params`로 보낸다.
+- 평범한 객체를 `data`로 넘기면 JSON 문자열로 바꾸고 `Content-Type: application/json`을 붙인다. `FormData`를 넘길 때는 Content-Type을 직접 적지 않아야 경계값이 맞게 들어간다.
+- `headers`에 적은 값은 인스턴스 기본 헤더 위에 덮인다. 같은 이름이면 요청에 적은 값이 쓰인다.
+- 그 밖에 자주 손대는 항목은 `timeout`(대기 한도), `responseType`(본문을 `json`·`text`·`blob` 같은 형태 가운데 무엇으로 받을지), `signal`(취소)이다.
+
+## 주의
+- 응답 본문은 `res.data`에 이미 해석되어 들어 있다. fetch처럼 `json()`을 한 번 더 부르지 않는다.
+- 경로에 이미 `?x=1`이 있어도 `params`는 `&`로 이어 붙는다. 한 요청에서 두 방식을 섞지 않는 편이 읽기 쉽다.',
+ '온라인 쇼핑몰에서 "검색어: 노트, 색상: 파랑, 1쪽"으로 찾는 장면을 생각해 볼게요. 주소창을 보면 `?q=노트&color=blue&page=1`처럼 물음표 뒤에 조건이 줄줄이 붙어 있어요. 이 부분을 쿼리 문자열이라고 해요.
+
+axios에서는 이 문자열을 직접 만들지 않아요. `params: { keyword: ''axios'', page: 0 }`처럼 칸에 적기만 하면 axios가 물음표와 `&`를 붙이고, 한글이나 띄어쓰기도 주소에 쓸 수 있는 글자로 바꿔 줘요. 값이 비어 있는(`undefined`) 칸은 알아서 빼 줘요.
+
+퀴즈 답을 제출할 때처럼 서버에 물건을 보내는 요청에는 상자가 필요해요. 그 상자가 `data`예요. `{ choice: 2 }`를 넣으면 axios가 서버가 읽을 수 있는 JSON 글자로 포장하고 "안에 JSON이 들었어요"라는 꼬리표도 붙여요.
+
+`headers`는 송장 옆에 붙이는 꼬리표예요. "한국어로 답해 주세요" 같은 부탁을 여기에 적어요.
+
+## 용어
+- 쿼리 문자열: 주소 뒤 `?`부터 이어지는 조건 목록이에요
+- 인코딩: 한글·공백처럼 주소에 그대로 못 쓰는 글자를 `%EC...` 같은 모양으로 바꾸는 일이에요
+- 본문: 요청이나 응답에 실려 가는 실제 내용이에요
+- `Content-Type`: 본문이 어떤 형식인지 알려 주는 헤더예요
+- GET·POST: GET은 가져오기, POST는 새로 보내기에 쓰는 요청 방법이에요
+
+## 언제 보게 되나
+왜이코드 FE의 `src/api/concepts.js`에서 카드 목록을 부를 때 `http.get(''/concepts'', { params, signal })`을 볼 수 있어요. 여기서는 빈 문자열이 쿼리에 남지 않게 미리 걸러 낸 뒤 `params`로 넘겨요.', '## 순서 (예제 `demo`)
+1. `echo` 어댑터는 네트워크 대신 메서드, 최종 주소(`axios.getUri`), Content-Type, 본문을 응답으로 돌려준다.
+2. `fetchConcepts`는 조건 객체를 그대로 `params`에 넘긴다. 결과 주소에서 `category: undefined`는 빠지고 `keyword: ''''`는 `keyword=`로 남는다.
+3. `fetchConceptsClean`은 빈 문자열까지 걸러 넘긴다. 왜이코드 `fetchConcepts`가 하는 방식이다. 서버가 빈 문자열을 "조건 없음"으로 보지 않을 때 필요하다.
+4. `fetchByIds`는 배열을 넘긴다. 기본 형식은 `ids[]=3&ids[]=7`(대괄호는 `%5B%5D`로 인코딩되어 나간다)인데, `paramsSerializer: { indexes: null }`을 주면 `ids=3&ids=7`이 된다. Spring의 `@RequestParam List<Long> ids`는 뒤쪽 형식으로 받는다.
+5. `submitQuiz`는 객체를 `data`로 넘긴다. 본문은 JSON 문자열이 되고 Content-Type이 `application/json`으로 정해진다. 요청에만 적은 `Accept-Language` 헤더도 함께 나간다.
+
+## 핵심
+- 메서드 함수의 인자 순서는 `get(url, 설정)`·`delete(url, 설정)`과 `post(url, data, 설정)`·`put`·`patch`로 나뉜다. DELETE에 본문이 필요하면 설정 객체 안의 `data`로 넣는다.
+- 같은 일을 fetch로 하면 `URLSearchParams`로 쿼리를 만들고 `JSON.stringify`와 헤더를 직접 적어야 한다. axios는 이 변환을 설정 객체 규칙으로 대신한다.
+- `validateStatus`도 요청 설정이다. 기본은 200~299만 성공으로 보고 나머지는 거부한다.
+
+## 주의
+- 쿼리에 이미 인코딩한 문자열을 `params` 값으로 넣으면 `%`가 다시 인코딩된다. 원래 값을 그대로 넘긴다.', '## 설계 의도
+axios는 요청을 함수 인자 목록이 아니라 설정 객체 하나로 본다. 객체이기 때문에 인스턴스 기본값과 겹쳐 합칠 수 있고, 인터셉터가 받아서 헤더를 고친 뒤 넘길 수 있고, 401 뒤 재시도처럼 같은 요청을 다시 보낼 때 그대로 재사용할 수 있다. 왜이코드 `http.js`의 재발급 코드가 실패한 요청의 `config`에 새 토큰과 재시도 표시(`retried`)만 더해 `http(config)`로 다시 보내는 것이 이 구조 덕분이다.
+
+## 대가
+- 자동 변환은 편하지만 규칙을 알아야 한다. 빈 문자열은 남고, 배열은 대괄호 형식이 기본이고, 본문 종류에 따라 Content-Type이 달라진다. 서버(Spring)의 바인딩 규칙과 어긋나면 400이나 "조건이 무시됨" 같은 조용한 버그가 된다. 이런 규칙은 화면마다 다루지 말고 `src/api/<도메인>.js` 함수 안에서 정리한다.
+- 설정 객체가 넓어서 아무 곳에서나 아무 항목을 바꿀 수 있다. 시간 제한이나 응답 형식처럼 정책에 가까운 값은 인스턴스나 API 함수에서만 정하고, 화면 코드는 조건 값만 넘기게 한다.
+
+## 다른 선택지
+- fetch와 `URLSearchParams`: 변환이 모두 눈에 보여 규칙을 착각할 일이 적다. 대신 같은 코드를 요청마다 반복한다.
+- 쿼리 생성 라이브러리(`qs` 등)를 `paramsSerializer`에 연결하는 방법: 중첩 객체를 쿼리로 보내야 할 때 쓴다. 왜이코드처럼 평평한 조건만 보낸다면 필요 없다.
+
+## 위험
+토큰이나 비밀 링크 값을 `params`에 넣으면 주소에 남아 브라우저 기록, 서버 접근 로그, 공유된 링크로 새어 나간다. 이런 값은 헤더로 보낸다. 왜이코드가 비밀 링크 토큰을 주소 대신 요청 헤더로 붙이는 이유다.',
+ 'import axios from ''axios'';
+
+// 가짜 어댑터: 실제로 보낼 요청 모양을 그대로 돌려준다 (예제 확인용)
+const echo = async (config) => ({
+  data: {
+    method: config.method,
+    url: axios.getUri(config),
+    type: config.headers[''Content-Type''] ?? null,
+    lang: config.headers[''Accept-Language''] ?? null,
+    body: config.data ?? null,
+  },
+  status: 200,
+  statusText: ''OK'',
+  headers: {},
+  config,
+});
+const http = axios.create({ baseURL: ''/api'', adapter: echo });
+
+// 조건 객체를 그대로 넘긴다: undefined는 빠지고 빈 문자열은 남는다
+const fetchConcepts = (query) => http.get(''/concepts'', { params: query }).then((res) => res.data);
+
+// 빈 값을 미리 거른다 (왜이코드 src/api/concepts.js 방식)
+const fetchConceptsClean = (query) =>
+  fetchConcepts(Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '''' && v != null)));
+
+// 배열 쿼리: Spring이 받는 ids=3&ids=7 형식으로 보낸다
+const fetchByIds = (ids) =>
+  http.get(''/concepts'', { params: { ids }, paramsSerializer: { indexes: null } }).then((res) => res.data);
+
+// 본문은 data: 객체를 넘기면 JSON으로 바뀐다
+const submitQuiz = (quizId, choice) =>
+  http
+    .post(`/quizzes/${quizId}/attempts`, { choice }, { headers: { ''Accept-Language'': ''ko'' } })
+    .then((res) => res.data);
+
+async function demo() {
+  const query = { keyword: '''', category: undefined, difficulty: ''JUNIOR'', page: 0 };
+  console.log((await fetchConcepts(query)).url); // /api/concepts?keyword=&difficulty=JUNIOR&page=0
+  console.log((await fetchConceptsClean(query)).url); // /api/concepts?difficulty=JUNIOR&page=0
+  console.log((await fetchByIds([3, 7])).url); // /api/concepts?ids=3&ids=7
+  console.log(await submitQuiz(12, 2));
+  // { method: ''post'', url: ''/api/quizzes/12/attempts'', type: ''application/json'', lang: ''ko'', body: ''{"choice":2}'' }
+}
+
+demo();',
+ 'PUBLISHED', 'SEED', 'https://axios.rest/pages/advanced/request-config'),
+
 -- data/seed/concepts/javascript/class-syntax.md
 ('JavaScript 클래스 문법', 'javascript', 'JUNIOR',
  '클래스는 객체가 가질 데이터(필드)와 동작(메서드)을 한 블록에 적어 두고 `new`로 같은 구조의 객체를 찍어 내는 문법이다. 내부적으로는 프로토타입 상속 위에서 동작하며 `#` 비공개 필드, `static` 멤버, `extends` 상속을 함께 제공한다.',
@@ -17222,7 +17769,1553 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
   (서버가 TCP 연결을 닫는다)
 
 # 101이 아닌 응답(예: Origin이 허용되지 않음 → 403)이면 WebSocket 연결은 열리지 않는다',
- 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc6455')
+ 'PUBLISHED', 'SEED', 'https://www.rfc-editor.org/rfc/rfc6455'),
+
+-- ───────────── html ─────────────
+
+-- data/seed/concepts/html/accessibility-aria.md
+('웹 접근성 기본 (alt·aria-label·키보드 포커스)', 'html', 'JUNIOR',
+ '웹 접근성은 화면을 보지 못하거나 마우스를 쓰지 못하는 사용자도 같은 기능을 쓸 수 있게 만드는 일이다. 출발점은 세 가지다. 그림에는 `alt`로 대체 글을 주고, 글자 없는 컨트롤에는 `aria-label` 등으로 이름을 주고, 모든 동작을 키보드(Tab·Enter·Space)로 할 수 있게 한다.',
+ '웹 접근성은 누구나 쓸 수 있는 웹을 만드는 일이에요. 그림에는 설명 글을, 글자 없는 버튼에는 이름을 달고, 마우스 없이 키보드만으로도 모든 버튼을 누를 수 있게 해요.', '이미지는 `alt`(꾸밈은 빈 값), 글자 없는 컨트롤은 `aria-label`·`aria-labelledby`로 접근 가능한 이름을 주고, 동작은 `button`·`a` 같은 기본 요소로 만들어 키보드 포커스와 Enter·Space를 그대로 얻는다.', '접근성의 대부분은 올바른 HTML 요소 선택에서 공짜로 나온다. ARIA는 기본 요소로 표현할 수 없는 상태(펼침·실시간 알림 등)를 채우는 보충 수단이고, 잘못 쓰면 아무것도 안 쓴 것보다 나빠진다.',
+ '## 핵심
+- 내용을 전하는 이미지는 `alt`에 그림이 알려 주는 정보를 짧게 적는다. 꾸밈용 이미지는 `alt=""`처럼 값을 비워 "읽을 것 없음"을 밝힌다. 빈 값과 속성 생략은 다르다. 속성이 아예 없으면 낭독기가 대신 읽을 거리를 찾다가 파일 경로를 소리 내기도 한다.
+- 아이콘만 있는 버튼처럼 보이는 글자가 없는 컨트롤은 `aria-label`로 이름을 준다. 화면에 제목 글자가 있으면 `aria-labelledby`로 그 요소의 `id`를 가리킨다.
+- ARIA는 보조 기술에 알리는 정보만 바꾼다. `div`에 `role="button"`을 달아도 Tab 이동이나 Enter 동작은 생기지 않는다. 같은 일을 하는 HTML 요소가 있으면 그것을 먼저 쓴다.
+- Tab 순서는 DOM 순서를 따른다. `tabindex="0"`은 순서에 넣고, `-1`은 스크립트로만 포커스를 줄 수 있게 하며, 1 이상의 값은 화면 순서와 어긋난 이동을 만들기 쉬우니 쓰지 않는다.
+
+## 주의
+- `outline: none`으로 포커스 표시를 지우면 키보드 사용자는 지금 어디 있는지 모른다. 바꾸려면 `:focus-visible`로 다른 표시를 준다.
+- `aria-hidden="true"`를 포커스 받을 수 있는 요소나 그 조상에 달지 않는다. 포커스는 가는데 낭독기는 아무것도 읽지 않는다.',
+ '엘리베이터 버튼을 떠올려 보세요. 숫자 옆에 점자가 있고, 문이 열리면 "3층입니다"라는 안내 방송이 나와요. 눈으로 숫자를 못 보는 사람도 혼자 엘리베이터를 탈 수 있게 한 장치예요.
+
+웹 화면에도 이런 장치가 필요해요. 화면 낭독기는 화면의 글자를 소리로 읽어 주는데, 그림이나 아이콘은 읽을 수가 없어요. 그래서 그림에는 `alt`로 "무엇을 보여 주는 그림인지" 적어 두고, 돋보기 아이콘만 있는 버튼에는 `aria-label="검색"`처럼 이름을 붙여요.
+
+손이 불편해 마우스를 못 쓰는 사람은 키보드의 Tab 키로 버튼 사이를 옮겨 다니고 Enter로 눌러요. `button` 태그로 만든 버튼은 이게 저절로 되지만, `div`에 클릭만 달아 만든 가짜 버튼은 Tab으로 갈 수조차 없어요.
+
+## 용어
+- 화면 낭독기: 화면 내용을 소리로 읽어 주는 프로그램이에요
+- `alt`: 이미지를 글로 대신 설명하는 속성이에요
+- ARIA: 보조 기술에 "이건 버튼이에요, 지금 펼쳐져 있어요" 같은 정보를 더 알려 주는 속성 묶음이에요
+- 포커스: 키보드 입력을 받을 요소가 지금 선택된 상태예요. 보통 테두리로 표시돼요
+
+## 언제 보게 되나
+AI가 만들어 준 화면에서 `<img>`에 `alt`가 없거나, `<div @click="...">`로 만든 버튼이 보이면 접근성 문제부터 의심해요. 린트 도구가 "alt가 없어요" 같은 경고를 띄울 때도 이 개념이에요.', '## 순서 (예제 퀴즈 풀기 화면)
+1. `section`을 `aria-labelledby`로 퀴즈 질문(`h2`)과 이어 구역 이름을 준다.
+2. 설명 그림에는 그림이 전하는 내용을 `alt`로 적고, 구분선 그림은 `alt=""`로 비운다.
+3. 선택지는 `fieldset`·`legend`로 묶고, 각 `radio`를 `label` 안에 넣어 글자를 눌러도 고를 수 있게 한다. 같은 `name`이라 방향키로도 옮겨 다닌다.
+4. 힌트 버튼은 아이콘만 있으므로 `aria-label="힌트 보기"`로 이름을 주고, 아이콘 `svg`는 `aria-hidden="true"`로 숨긴다. 펼침 상태는 `aria-expanded`로 알린다.
+5. 제출은 `div`가 아니라 `button`이다. Tab으로 오고 Enter·Space로 눌린다.
+6. 결과 문구는 처음부터 화면에 있는 `role="status"` 요소에 넣는다. 내용이 바뀌면 낭독기가 하던 말을 마친 뒤 새 문구를 읽어 준다.
+
+## 핵심
+- `aria-label`은 요소 안의 글자보다 우선한다. 보이는 글자와 다른 이름을 주면 음성으로 조작하는 사용자가 화면 글자를 말해도 버튼이 반응하지 않는다.
+- 역할이 없는 `div`·`span`에 단 `aria-label`은 보조 기술이 무시할 수 있다.
+- 오류 문구는 `aria-describedby`로 해당 입력 칸과 이어 준다.
+
+## 주의
+- 실시간 알림 영역(`role="status"`, `aria-live`)은 내용을 바꾸기 전에 이미 DOM에 있어야 한다. 알림과 함께 새로 만들면 읽지 않는 낭독기가 있다.
+- 색만으로 정답·오답을 구분하지 않는다. 글자나 아이콘을 함께 둔다.', '## 설계 의도
+브라우저는 DOM에서 접근성 트리를 만들어 운영체제의 보조 기술에 넘긴다. 각 노드는 역할·이름·상태를 갖고, HTML 요소는 이 셋의 기본값을 이미 들고 있다. ARIA는 기본값을 덮어쓰거나 채우는 속성일 뿐 동작은 만들지 않는다. 그래서 "기본 요소를 먼저, 부족한 상태만 ARIA로"가 기본 원칙이다.
+
+## 대가
+기본 요소는 모양 제약이 있어서 디자인을 맞추려고 `div`로 다시 만드는 유혹이 생긴다. 그 순간 포커스, 키 처리, 역할, 상태 알림을 전부 직접 구현해야 하고, 콤보 상자·탭·모달처럼 복잡한 위젯은 키보드 규칙(방향키, Esc, 포커스 가두기)까지 맞춰야 한다.
+
+## 다른 선택지
+- 모달은 직접 만들기보다 `dialog` 요소의 `showModal()`을 쓴다. 바깥 내용을 비활성으로 만들고 Esc 닫기를 브라우저가 맡는다.
+- SPA에서 경로가 바뀌어도 브라우저는 포커스를 옮기지 않는다. 새 화면의 `h1`에 `tabindex="-1"`을 주고 라우터 이동 뒤 포커스를 옮기거나, 알림 영역으로 바뀐 화면 이름을 읽어 준다.
+- 정적 검사(eslint 접근성 플러그인)와 자동 점검 도구로 빠진 `alt`·이름을 먼저 걸러 내고, 키보드만으로 화면을 끝까지 써 보는 수동 점검을 더한다.
+
+## 위험
+자동 점검을 통과해도 쓸 수 없는 화면이 있다. `aria-label`이 붙어 있어도 "버튼"처럼 뜻 없는 이름이거나, 포커스가 모달 뒤로 빠져나가거나, 글자 대비가 낮은 문제는 도구가 다 잡지 못한다. 일반 글자는 배경과 4.5:1 이상의 대비를 권장 기준으로 삼는다.',
+ '<script setup>
+import { ref } from "vue";
+
+const props = defineProps({ quiz: { type: Object, required: true } });
+const choice = ref(null);
+const result = ref("");
+const hintOpen = ref(false);
+
+function submit() {
+  result.value = choice.value === props.quiz.answer ? "정답이에요" : "아쉬워요. 해설을 확인해 보세요";
+}
+</script>
+
+<template>
+  <section aria-labelledby="quiz-title">
+    <h2 id="quiz-title">{{ quiz.question }}</h2>
+
+    <!-- 내용을 전하는 그림은 alt에 정보를(그림이 퀴즈마다 바뀌니 alt도 퀴즈 데이터에서), 꾸밈 그림은 빈 alt -->
+    <img :src="quiz.diagramUrl" :alt="quiz.diagramAlt" />
+    <img src="/img/divider.svg" alt="" />
+
+    <fieldset>
+      <legend>답을 고르세요</legend>
+      <label v-for="(text, i) in quiz.choices" :key="i">
+        <input v-model="choice" type="radio" name="quiz-choice" :value="i" />
+        {{ text }}
+      </label>
+    </fieldset>
+
+    <!-- 글자 없는 아이콘 버튼: aria-label로 이름, 펼침 상태는 aria-expanded -->
+    <button
+      type="button"
+      aria-label="힌트 보기"
+      :aria-expanded="hintOpen"
+      aria-controls="quiz-hint"
+      @click="hintOpen = !hintOpen"
+    >
+      <svg aria-hidden="true" width="16" height="16"><circle cx="8" cy="8" r="7" /></svg>
+    </button>
+    <p v-show="hintOpen" id="quiz-hint">{{ quiz.hint }}</p>
+
+    <!-- div에 @click을 달지 않는다: button은 Tab·Enter·Space를 기본으로 지원한다 -->
+    <button type="button" :disabled="choice === null" @click="submit">제출</button>
+
+    <!-- 처음부터 있는 알림 영역: 내용이 바뀌면 낭독기가 읽어 준다 -->
+    <p role="status">{{ result }}</p>
+  </section>
+</template>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/Accessibility/HTML'),
+
+-- data/seed/concepts/html/form-label-input.md
+('폼과 입력 요소 (form·label·input)', 'html', 'BEGINNER',
+ '`form`은 입력 요소를 묶어 한 번에 제출하는 단위이고, `input`은 값을 받는 칸, `label`은 그 칸의 이름이다. `label`을 입력 칸과 이어 두면 이름을 눌러도 칸이 선택되고 화면 낭독기가 칸의 이름을 읽어 준다. `type`과 `required` 같은 속성으로 브라우저가 기본 검사도 해 준다.',
+ '폼은 종이 신청서와 같아요. 칸마다 "이메일", "비밀번호" 같은 이름표(`label`)가 붙어 있고, 다 채운 뒤 제출 버튼을 누르면 한꺼번에 보내져요. 빈칸이나 잘못된 형식이 있으면 브라우저가 먼저 알려 줘요.', '`label`은 `for`/`id`로 입력 칸과 이어 접근 가능한 이름을 만들고, 제출 데이터의 키는 `name`이다. `type`·`required` 등 제약 검사를 통과해야 `submit` 이벤트가 일어나므로, Vue의 `@submit.prevent` 처리기는 검사를 통과한 뒤에만 실행된다.', 'HTML 폼은 입력 수집·검증·전송을 브라우저가 기본으로 맡는 선언형 모델이다. SPA에서 전송을 스크립트로 바꿔도 연결된 이름, 키보드 제출, 제약 검사 같은 기본 동작은 그대로 쓸 수 있으니 버리지 않는 편이 낫다.',
+ '## 핵심
+- `label`은 `for` 값을 입력 칸의 `id`와 같게 하거나, 입력 칸을 `label` 안에 넣어 연결한다.
+- 서버로 보내지는 이름은 `id`가 아니라 `name`이다. `name`이 없는 칸은 기본 제출 데이터에 들어가지 않는다.
+- `type`(`email`·`password`·`number`·`checkbox`·`radio` 등)은 모바일 키보드 모양과 기본 검사를 바꾼다. 같은 `name`을 가진 `radio`끼리는 하나만 고를 수 있다.
+- `required`·`minlength`·`pattern`·`min`/`max` 조건을 어기면 브라우저가 제출을 멈추고 안내 말풍선을 띄운다. 이때는 `submit` 이벤트가 일어나지 않는다. `maxlength`는 검사보다 앞서 그 길이를 넘는 입력 자체를 막는다.
+- `form` 안의 `button`은 `type`을 안 적으면 제출 버튼이다.
+
+## 주의
+- `placeholder`는 `label`을 대신하지 못한다. 글자를 치면 사라지고, 연한 색이라 읽기 어렵다.
+- 브라우저 검사는 사용자 편의일 뿐이다. 요청은 얼마든지 조작할 수 있으니 서버에서 다시 검증한다.',
+ '은행에서 쓰는 종이 신청서를 떠올려 보세요. 칸 옆에 "이름", "연락처" 같은 제목이 적혀 있고, 다 쓰면 창구에 한 번에 내요. 직원은 빈칸이 있으면 "여기 비었어요" 하고 돌려줘요.
+
+HTML 폼도 똑같아요. `form`이 신청서 한 장, `input`이 빈칸, `label`이 칸 옆의 제목이에요. `label`을 칸과 제대로 이어 두면 좋은 점이 두 가지 있어요. 작은 체크 상자 대신 글자를 눌러도 선택되니까 손가락으로 누르기 쉬워지고, 화면을 소리로 듣는 사용자에게 "이메일, 입력 칸"처럼 칸의 이름을 읽어 줄 수 있어요.
+
+빈칸을 확인하는 직원 역할은 브라우저가 해요. `required`를 붙인 칸이 비어 있으면 제출 전에 말풍선으로 알려 줘요.
+
+## 용어
+- 폼(form): 여러 입력 칸을 묶어 한 번에 보내는 단위예요
+- `input`: 글자, 체크, 선택 같은 값을 받는 칸이에요. 닫는 태그가 없어요
+- `label`: 입력 칸의 이름표예요
+- `name`: 서버로 보낼 때 값에 붙는 이름이에요
+- 제출(submit): 폼에 적은 값을 한꺼번에 보내는 동작이에요
+
+## 언제 보게 되나
+로그인, 회원 정보 수정, 퀴즈 답안 제출처럼 사용자가 값을 적는 화면이면 어디서나 봐요. AI가 만든 Vue 화면에서 `<form @submit.prevent="...">`가 보이면 브라우저의 기본 제출(페이지 이동)을 막고 스크립트로 보내는 폼이에요.', '## 순서 (예제 회원가입 폼)
+1. `form`에 `@submit.prevent="signUp"`을 단다. 기본 제출은 페이지를 새로 불러오므로 막고, 대신 `signUp`이 `fetch`로 JSON을 보낸다.
+2. 이메일 칸은 `type="email"`과 `required`를 달고, `label`의 `for`를 칸의 `id`와 같은 `signup-email`로 맞춘다.
+3. 비밀번호 칸은 `type="password"`, `minlength="8"`, `autocomplete="new-password"`를 단다. 마지막 값은 비밀번호 관리자에게 "새 비밀번호를 만드는 칸"이라고 알려 준다.
+4. 설명 수준은 `radio` 세 개를 같은 `name="level"`로 묶는다. 묶음 제목은 `fieldset`과 `legend`로 붙이고, 각 선택지는 `label` 안에 칸을 넣는 방식으로 연결한다.
+5. "지우기" 버튼은 `type="button"`으로 적는다. 빼먹으면 폼 안 버튼이라 제출 버튼이 된다.
+6. 사용자가 "가입하기"를 누르거나 입력 칸에서 Enter를 치면 브라우저가 먼저 제약을 검사한다. 통과하면 `submit` 이벤트가 일어나 `signUp`이 실행된다.
+
+## 핵심
+- `disabled` 칸은 기본 제출 데이터에서 빠지고, `readonly` 칸은 들어간다.
+- `autocomplete`에 `email`·`current-password`·`new-password` 같은 값을 주면 자동 완성과 비밀번호 관리자가 정확히 동작한다.
+- 스크립트에서 `form.submit()`을 부르면 제약 검사와 `submit` 이벤트를 모두 건너뛴다. 검사를 거치게 하려면 `form.requestSubmit()`을 쓴다.
+
+## 주의
+- 요청이 끝날 때까지 제출 버튼을 `disabled`로 바꿔 같은 내용이 두 번 전송되지 않게 한다.
+- 오류 문구를 띄웠다면 칸과 이어 둬야(`aria-describedby`) 화면 낭독기 사용자도 무엇이 틀렸는지 듣는다.', '## 설계 의도
+HTML 폼은 스크립트 없이도 입력을 모아 서버로 보내도록 만든 선언형 장치다. `name`/값 쌍, `action`·`method`, 제약 속성만 적으면 키보드 제출, 검사, 전송을 브라우저가 처리한다. SPA는 전송 부분만 스크립트로 바꾸고 나머지 기본 동작은 그대로 빌려 쓰는 구조가 가장 적은 코드로 접근성까지 챙기는 길이다.
+
+## 대가
+브라우저 기본 검사 말풍선은 모양과 문구를 마음대로 바꾸기 어렵고 브라우저마다 다르게 보인다. 디자인을 맞추려고 `novalidate`로 끄면 같은 검사와 오류 안내, 오류 칸으로 포커스 옮기기를 직접 만들어야 한다.
+
+## 다른 선택지
+- 기본 검사를 켜 두고 `setCustomValidity()`로 문구만 바꾸는 방법이 있다.
+- 검사 규칙이 많으면 스키마 기반 검증 라이브러리로 FE·BE 규칙을 한 정의에서 관리하기도 한다. 그래도 서버의 Bean Validation 같은 최종 검증은 따로 둔다.
+- 입력 칸을 `div`와 클릭 처리기로 흉내 내지 않는다. 키보드 조작, 자동 완성, 제출 연결을 모두 잃는다.
+
+## 위험
+비밀번호 칸을 `type="text"`로 두거나 `GET` 폼으로 보내면 값이 화면이나 주소창, 서버 접근 기록에 남는다. 민감한 값은 `password` 칸과 `POST` 본문으로 보낸다.',
+ '<script setup>
+import { reactive, ref } from "vue";
+
+const form = reactive({ email: "", password: "", level: "BEGINNER" });
+const sending = ref(false);
+const levels = [
+  { value: "BEGINNER", label: "입문" },
+  { value: "JUNIOR", label: "주니어" },
+  { value: "SENIOR", label: "시니어" },
+];
+
+function clearForm() {
+  form.email = "";
+  form.password = "";
+}
+
+// 브라우저 기본 검사(required·type=email·minlength)를 통과해야 여기까지 온다
+async function signUp() {
+  sending.value = true;
+  try {
+    await fetch("/api/members", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+  } finally {
+    sending.value = false;
+  }
+}
+</script>
+
+<template>
+  <form @submit.prevent="signUp">
+    <label for="signup-email">이메일</label>
+    <input id="signup-email" v-model.trim="form.email" type="email" name="email" autocomplete="email" required />
+
+    <label for="signup-password">비밀번호 (8자 이상)</label>
+    <input
+      id="signup-password"
+      v-model="form.password"
+      type="password"
+      name="password"
+      autocomplete="new-password"
+      minlength="8"
+      required
+    />
+
+    <fieldset>
+      <legend>처음 볼 설명 수준</legend>
+      <label v-for="lv in levels" :key="lv.value">
+        <input v-model="form.level" type="radio" name="level" :value="lv.value" />
+        {{ lv.label }}
+      </label>
+    </fieldset>
+
+    <button type="button" @click="clearForm">지우기</button>
+    <button type="submit" :disabled="sending">가입하기</button>
+  </form>
+</template>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Extensions/Forms/Your_first_form'),
+
+-- data/seed/concepts/html/head-meta.md
+('head와 메타 태그 (charset·viewport·Open Graph)', 'html', 'BEGINNER',
+ '`head`는 화면에 그려지지 않는 문서 정보를 담는 곳이다. 글자 인코딩(`charset`), 모바일 화면 폭(`viewport`), 탭 제목(`title`), 검색·공유 미리보기용 설명(`description`, Open Graph)을 여기에 적고, 스타일시트와 스크립트도 이곳에서 연결한다.',
+ '`head`는 책의 표지와 판권 면 같은 곳이에요. 본문에는 안 보이지만 "이 책은 한글로 쓰였어요", "작은 화면에서는 이렇게 펼쳐 주세요", "누가 이 책을 소개하면 이 그림과 제목을 보여 주세요" 같은 정보가 적혀 있어요.', '`head`의 `meta`는 문서 해석 정보(`charset`), 화면 설정(`viewport`), 검색·공유용 정보(`description`, `og:*`)를 담는다. 공유 미리보기는 수집기가 스크립트 없이 읽은 HTML 기준으로 만들어진다.', '`head` 메타데이터는 브라우저 말고도 검색 엔진·메신저 수집기 같은 여러 소비자가 읽는 계약이다. 소비자마다 스크립트 실행 여부가 달라서, SPA는 경로별 메타데이터를 서버나 빌드 단계에서 넣어야 정확히 보인다.',
+ '## 핵심
+- `<meta charset="utf-8">`은 `head`의 맨 앞에 둔다. 브라우저는 문서 앞부분(1024바이트 안)에서 이 선언을 찾으므로 늦게 나오면 한글이 깨질 수 있다.
+- `<meta name="viewport" content="width=device-width, initial-scale=1">`이 없으면 모바일 브라우저는 데스크톱 폭으로 그린 뒤 축소해서 보여 준다. 반응형 CSS가 제대로 먹으려면 이 줄이 필요하다.
+- `title`은 브라우저 탭, 북마크, 검색 결과 제목에 쓰인다. 본문 제목 `h1`과는 별개다.
+- `name="description"`은 검색 결과 설명 후보가 된다. 검색 엔진이 다른 문장을 고를 수도 있다.
+- Open Graph는 메신저·SNS에 링크를 붙였을 때 나오는 미리보기 카드 정보다. `property="og:title"`처럼 `name`이 아니라 `property` 속성을 쓴다.
+
+## 주의
+- 미리보기를 만드는 수집기는 대개 HTML만 받아 읽고 자바스크립트를 실행하지 않는다. Vue처럼 화면을 스크립트로 채우는 앱은 `index.html`에 적힌 값만 보인다.
+- `og:image`는 `https://`로 시작하는 전체 주소로 적는다. 상대 경로는 수집기가 찾지 못할 수 있다.',
+ '책을 떠올려 보세요. 본문을 펼치기 전에 표지와 판권 면이 있죠. 거기에는 제목, 지은이, 어떤 글자로 인쇄했는지 같은 정보가 있어요. 독자가 본문을 읽을 때는 안 보이지만, 서점이나 도서관은 이 정보로 책을 분류하고 소개해요.
+
+HTML의 `head`가 바로 이 판권 면이에요. 화면에는 안 나오지만 브라우저와 검색 엔진, 카카오톡 같은 메신저가 읽어 가요. 예를 들어 친구에게 왜이코드 주소를 보내면 메신저가 `head`의 Open Graph 정보를 읽어서 제목, 설명, 그림이 든 미리보기 카드를 만들어 줘요.
+
+맨 앞에 적는 `charset`은 "이 문서는 UTF-8이라는 방식으로 글자를 적었어요"라는 안내예요. 이게 없거나 늦게 나오면 한글이 이상한 기호로 보일 수 있어요.
+
+## 용어
+- `head`: 화면에 안 보이는 문서 정보를 모아 두는 곳이에요
+- `meta`: 문서 정보 한 줄을 적는 태그예요. 닫는 태그가 없어요
+- 문자 인코딩: 글자를 컴퓨터 숫자로 바꾸는 규칙이에요. 요즘은 UTF-8을 써요
+- 뷰포트: 브라우저에서 웹 페이지가 그려지는 화면 영역이에요
+- Open Graph: 링크 미리보기에 쓸 제목·설명·그림을 적는 약속이에요
+
+## 언제 보게 되나
+Vite로 만든 Vue 프로젝트의 `frontend/index.html`을 열면 맨 위에서 볼 수 있어요. AI가 만들어 준 프로젝트에서 공유 미리보기 그림이 안 나온다면 이 파일의 `og:image`부터 확인해요.', '## 순서 (예제 왜이코드 `index.html`)
+1. `html`에 `lang="ko"`를 적어 문서 언어를 밝힌다. 화면 낭독기는 이 값을 보고 어떤 언어의 발음으로 읽을지 고른다.
+2. `head`의 첫 줄에 `charset`을 둔다. 브라우저는 문서 앞 1024바이트 안에서 이 선언을 찾으므로 긴 주석이나 다른 태그 뒤로 밀리지 않게 맨 앞이 안전하다. 서버가 `Content-Type` 응답 헤더에 문자 집합을 실어 보내면 그 값이 먼저다.
+3. `viewport`로 화면 폭을 기기 폭에 맞추고 처음 배율을 1로 둔다.
+4. `title`과 `description`을 적는다. 둘 다 검색 결과에 보일 수 있으니 서비스를 한 문장으로 소개한다.
+5. Open Graph 묶음(`og:type`·`og:title`·`og:description`·`og:image`·`og:url`)을 `property` 속성으로 적는다.
+6. 아이콘(`link rel="icon"`), 스타일시트, 진입 스크립트를 연결한다. 모듈 스크립트는 파싱을 막지 않으므로 `head`에 둬도 된다.
+
+## 핵심
+- `meta`는 두 갈래로 쓴다. `name`/`content` 쌍은 문서에 관한 정보이고, `http-equiv`/`content` 쌍은 응답 헤더 흉내다(예: 콘텐츠 보안 정책). 헤더로 보낼 수 있으면 서버 헤더가 더 확실하다.
+- `keywords` 메타는 주요 검색 엔진이 순위에 쓰지 않는다. 넣어도 효과를 기대하기 어렵다.
+- X(트위터) 전용 태그는 `name="twitter:card"`처럼 `name` 속성을 쓴다. 제목·설명·그림은 `twitter:title` 같은 전용 값이 없으면 `og:title` 등 Open Graph 값으로 채우므로, 보통은 카드 모양을 정하는 `twitter:card` 한 줄만 더 적는다.
+
+## 주의
+- `user-scalable=no`나 `maximum-scale=1`로 확대를 막으면 글자를 키워 봐야 하는 사용자가 읽지 못한다. 접근성 기준에도 어긋난다.
+- 공유 미리보기는 플랫폼이 한동안 저장해 둔다. 그림을 바꿔도 바로 안 바뀌면 각 플랫폼의 미리보기 갱신 도구를 쓴다.', '## 설계 의도
+`head`는 문서를 해석하고 소개하는 데 필요한 정보를 본문과 분리해 둔 영역이다. 브라우저는 여기서 인코딩·화면 설정·외부 자원을 읽어 렌더링을 준비하고, 검색 엔진과 링크 미리보기 수집기는 같은 영역에서 소개 문구를 가져간다. Open Graph는 HTML 표준이 아니라 페이스북이 만든 RDFa 기반 약속이라 `property` 속성을 쓰고, 지금은 여러 플랫폼이 사실상 표준으로 읽는다.
+
+## 대가
+SPA는 `index.html` 하나를 모든 경로에 돌려주므로 `head`도 하나다. 라우터가 브라우저에서 `document.title`을 바꿔도 스크립트를 실행하지 않는 수집기에는 보이지 않는다. 그래서 개념 카드 하나를 공유해도 미리보기는 서비스 대표 문구로 나온다.
+
+## 다른 선택지
+- 경로마다 다른 미리보기가 필요하면 서버 렌더링(SSR)이나 빌드 때 경로별 HTML을 미리 만드는 방식(프리렌더)을 쓴다.
+- 백엔드가 수집기 요청에만 메타 태그를 채운 HTML을 돌려주는 방식도 있다. 수집기 판별 규칙을 관리해야 하는 부담이 생긴다.
+- 브라우저 탭 제목만 경로별로 바꾸려면 라우터 `afterEach`에서 `document.title`을 고치는 것으로 충분하다.
+
+## 위험
+`og:description`이나 `title`에 사용자 입력(카드 이름, 닉네임)을 서버에서 끼워 넣을 때 HTML 이스케이프를 빠뜨리면 따옴표로 속성을 끊고 태그를 주입할 수 있다. 템플릿 엔진의 자동 이스케이프를 끄지 않는다.',
+ '<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>왜이코드 | AI가 쓴 코드를 내 지식으로</title>
+    <meta name="description" content="내 프로젝트 코드를 수준별로 설명하고 개념 카드와 퀴즈로 복습합니다." />
+
+    <!-- 링크 공유 미리보기: name이 아니라 property 속성을 쓴다 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="왜이코드" />
+    <meta property="og:description" content="AI가 쓴 코드를 설명하고, 개념 카드와 퀴즈로 복습해요." />
+    <meta property="og:image" content="https://waycode.example/og-image.png" />
+    <meta property="og:url" content="https://waycode.example/" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/assets/main.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/Structuring_content/Webpage_metadata'),
+
+-- data/seed/concepts/html/script-defer-async.md
+('스크립트 로딩 (defer·async·type=module)', 'html', 'JUNIOR',
+ '`script` 태그의 속성은 스크립트를 언제 내려받고 언제 실행할지를 정한다. 속성이 없으면 HTML 읽기를 멈추고, `defer`는 문서를 다 읽은 뒤 적힌 순서대로, `async`는 도착하는 대로 실행한다. `type="module"`은 기본으로 `defer`처럼 동작한다.',
+ '스크립트를 언제 실행할지 고르는 표시예요. 아무것도 안 붙이면 페이지 읽기를 멈추고 바로 실행하고, `defer`는 다 읽은 뒤 차례대로, `async`는 도착하는 대로 실행해요.', '일반 스크립트는 파싱을 막고, `defer`는 파싱 뒤 문서 순서로, `async`는 받는 즉시 순서 없이 실행한다. `type="module"`은 기본이 `defer`와 같고, 엄격 모드·모듈 스코프·CORS 규칙이 함께 따라온다.', '로딩 속성은 "실행 시점"과 "순서 보장"을 맞바꾸는 선택이다. 파싱 차단은 첫 화면 전에 꼭 필요한 짧은 코드에만 쓰고, 앱 본체는 모듈(지연), 서로 무관한 외부 측정 코드는 `async`로 두는 구성이 기본값이다.',
+ '## 핵심
+- 속성 없는 외부 스크립트: 파서가 그 자리에서 멈추고 파일을 받아 실행한 뒤 다음 HTML을 읽는다.
+- `defer`: HTML을 읽는 동안 함께 받고, 문서를 끝까지 읽은 뒤 `DOMContentLoaded` 직전에 문서에 적힌 순서대로 실행한다. `src`가 없는 인라인 스크립트에는 효과가 없다.
+- `async`: 함께 받다가 도착하는 즉시 실행한다. 여러 개면 실행 순서가 보장되지 않고, `DOMContentLoaded`보다 먼저일 수도 나중일 수도 있다.
+- `type="module"`: 인라인이든 외부 파일이든 처음부터 지연 실행 쪽에 속한다. 그래서 `defer`는 적으나 마나이고, 바꿀 수 있는 것은 `async`뿐이다. `async`를 달면 그 모듈과 `import`한 파일이 모두 도착한 순간 바로 실행된다.
+- 모듈은 엄격 모드로 돌고, 최상위 변수가 전역이 되지 않으며, 같은 주소의 모듈은 한 번만 실행된다.
+
+## 주의
+- 다른 출처의 모듈 스크립트는 CORS 허용이 있어야 받아진다. 파일을 더블클릭해 `file://`로 열면 모듈이 실패하는 것도 같은 이유다.
+- `async` 스크립트끼리 서로 의존하면 순서가 뒤바뀌어 가끔만 실패하는 오류가 생긴다.',
+ '식당 주방에서 요리사가 레시피를 읽으며 요리한다고 해 볼게요. 레시피 중간에 "옆 가게에서 소스를 사 와서 넣으세요"라는 줄이 있으면, 요리사는 소스가 올 때까지 손을 놓고 기다려요. 이게 아무 속성 없는 `script`예요.
+
+`defer`는 "소스는 미리 주문해 두고, 요리를 다 만든 다음 주문한 순서대로 뿌려요"예요. 기다리는 시간이 없고 순서도 지켜져요. `async`는 "주문해 두고, 도착하는 대로 아무 때나 바로 넣어요"예요. 빠르지만 어느 소스가 먼저 들어갈지는 몰라요.
+
+`type="module"`은 요즘 방식의 스크립트예요. 따로 적지 않아도 `defer`처럼 동작하고, 필요한 다른 파일을 `import`로 직접 불러와요.
+
+## 용어
+- 파싱: 브라우저가 HTML 글자를 읽어 화면 구조(DOM)로 바꾸는 일이에요
+- 파싱 차단: 스크립트를 실행하느라 HTML 읽기를 멈추는 것이에요
+- `DOMContentLoaded`: HTML을 다 읽고 지연 스크립트까지 실행한 뒤 일어나는 이벤트예요
+- 모듈: `import`·`export`로 서로 연결되는 자바스크립트 파일이에요
+
+## 언제 보게 되나
+Vite로 만든 Vue 프로젝트의 `index.html`에 `<script type="module" src="/src/main.js">`가 있어요. 빌드하면 결과 파일에도 `type="module"` 스크립트가 `head`에 들어가요. AI가 분석 도구나 차트 라이브러리를 붙이라고 제안하면 `async`·`defer`가 같이 보일 수 있어요.', '## 순서 (예제 복습 통계 페이지)
+1. 파서가 `theme-init.js`를 만나면 HTML 읽기를 멈추고 받아서 실행한다. 저장된 다크 모드 설정을 첫 페인트 전에 입히려고 일부러 막는 스크립트다.
+2. 이어서 나오는 `defer` 두 개(`chart.umd.js`, `review-chart.js`)와 `async` 하나, 모듈 하나를 만나면 받기만 시작하고 파싱을 계속한다.
+3. `collect.js`(`async`)는 도착하는 순간 실행된다. 아직 파싱 중이면 그 순간만 잠깐 멈춘다. 다른 스크립트와 순서가 정해지지 않으므로 아무것에도 의존하지 않아야 한다.
+4. 문서를 끝까지 읽으면 지연 목록을 적힌 순서대로 실행한다. 차트 라이브러리 → 차트 그리기 코드 → `main.js` 순서라 `review-chart.js`는 라이브러리 전역 객체와 `canvas` 요소를 둘 다 믿고 쓸 수 있다.
+5. 지연 목록이 다 끝나면 `DOMContentLoaded`가 일어난다.
+6. 모듈을 지원하는 브라우저는 `nomodule` 스크립트를 받지 않는다. 모듈을 모르는 옛 브라우저만 이 안내 스크립트를 실행한다.
+
+## 핵심
+- `defer`를 단 외부 클래식 스크립트와 `async`가 없는 모듈 스크립트는 같은 지연 목록에 들어가 문서 순서를 함께 따른다.
+- 인라인 클래식 스크립트는 `defer`·`async`를 무시하고 즉시 실행된다. 인라인 모듈은 지연된다.
+- 모듈의 최상위 `await`는 그 모듈과 그것을 가져오는 모듈의 실행을 기다리게 한다.
+
+## 주의
+- 모듈 안에서 `var`나 함수 선언으로 만든 이름은 `window`에 붙지 않는다. 클래식 스크립트가 전역 함수를 기대하면 `window.이름 = ...`처럼 명시적으로 내보낸다.
+- `defer` 스크립트에서 `document.write`는 무시된다.', '## 설계 의도
+HTML 파서는 스크립트가 `document.write`로 뒤에 올 문서를 바꿀 수 있다는 오래된 전제 때문에 클래식 스크립트를 만나면 멈춘다. `defer`·`async`는 "이 스크립트는 그런 일을 하지 않는다"는 약속을 받고 파서를 풀어 주는 장치이고, 모듈은 처음부터 이 약속을 기본으로 삼았다. 순서를 지켜야 하면 `defer`, 지킬 필요가 없으면 `async`라는 두 축으로 나뉜다.
+
+## 대가
+지연 실행은 첫 화면이 그려진 뒤에야 앱이 움직인다는 뜻이다. SPA라면 번들을 받고 실행할 때까지 빈 `div#app`만 보인다. 모듈은 `import`를 따라 파일을 하나씩 찾아가므로 의존 단계가 깊으면 왕복이 늘어난다. 그래서 빌드 도구가 묶고, 필요한 조각은 `modulepreload` 링크로 미리 받게 한다.
+
+## 다른 선택지
+- 예전에는 스크립트를 `</body>` 바로 앞에 두어 차단을 피했다. 본문을 거의 다 읽은 뒤라 멈춰도 손해가 적지만, 받기 시작이 문서 끝으로 밀릴 수 있어 `head`의 `defer`가 대개 낫다.
+- 지금 화면에 필요 없는 코드는 라우트 단위 동적 `import()`로 나눠 나중에 받는다.
+- 아주 작은 초기화 코드(테마, 기능 감지)는 차단 인라인 스크립트로 두는 편이 깜빡임을 막는다.
+
+## 위험
+외부 출처의 `async` 스크립트(분석·광고)는 페이지와 같은 권한으로 실행된다. 그 서버가 뚫리면 우리 페이지에서 토큰을 읽을 수 있다. 꼭 필요한 것만 넣고, 고정 버전 파일이면 `integrity`로 내용을 고정하며, CSP의 `script-src`로 출처를 좁힌다.',
+ '<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>왜이코드 | 복습 통계</title>
+
+    <!-- ① 속성 없음: 받아서 실행할 때까지 HTML 읽기가 멈춘다 (첫 페인트 전에 테마를 입히려는 의도) -->
+    <script src="/js/theme-init.js"></script>
+
+    <!-- ② defer: 읽기와 함께 받고, 문서를 다 읽은 뒤 적힌 순서대로 실행 -->
+    <script defer src="/vendor/chart.umd.js"></script>
+    <script defer src="/js/review-chart.js"></script>
+
+    <!-- ③ async: 도착하는 대로 실행. 어떤 스크립트에도 의존하지 않는 코드만 -->
+    <script async src="https://stats.example/collect.js"></script>
+
+    <!-- ④ 모듈: 기본이 지연 실행, import로 의존 파일을 직접 가져온다 -->
+    <script type="module" src="/src/main.js"></script>
+    <script nomodule src="/js/unsupported-browser.js"></script>
+  </head>
+  <body>
+    <h1>이번 주 복습</h1>
+    <canvas id="review-chart" width="600" height="300"></canvas>
+    <div id="app"></div>
+  </body>
+</html>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/HTML/Reference/Elements/script'),
+
+-- data/seed/concepts/html/semantic-elements.md
+('시맨틱 요소 (header·main·nav·section)', 'html', 'BEGINNER',
+ '시맨틱 요소는 생김새가 아니라 "이 부분이 무슨 역할인지"를 태그 이름으로 밝히는 HTML 요소다. `header`·`nav`·`main`·`section`·`article`·`aside`·`footer`로 화면의 뼈대를 나누면 화면 낭독기와 검색 엔진, 코드를 읽는 사람이 구조를 바로 알아본다.',
+ '시맨틱 요소는 상자에 붙이는 이름표예요. 그냥 "상자(div)"라고 쓰는 대신 "머리말", "메뉴", "본문"처럼 이름을 붙여 두면 사람도 프로그램도 화면 구조를 쉽게 알아봐요.', '`header`·`nav`·`main`·`section`·`article`·`aside`·`footer`는 모양 대신 역할을 표시한다. 보조 기술은 이 역할로 랜드마크 목록을 만들고, `main`은 한 페이지에 보이는 것이 하나뿐이어야 한다.', '시맨틱 마크업은 시각 표현과 문서 구조를 분리하는 약속이다. 구조를 태그에 담아 두면 접근성 트리·검색 색인·스타일이 각자 같은 뼈대를 읽고, 스타일 변경이 의미를 깨뜨리지 않는다.',
+ '## 핵심
+- 시맨틱 요소는 대부분 기본 모양이 `div`와 같다(블록 상자). 바뀌는 것은 보이는 모습이 아니라 브라우저가 보조 기술에 알려 주는 역할이다.
+- `header`는 페이지나 구역의 머리말, `nav`는 주요 이동 링크 묶음, `main`은 그 페이지에만 있는 핵심 내용, `footer`는 꼬리말이다.
+- `section`은 제목을 붙일 만한 주제 묶음이고, `article`은 따로 떼어 가져가도 뜻이 통하는 한 덩어리(카드 하나, 댓글 하나)다. `aside`는 본문과 곁가지로 이어진 보조 내용이다.
+- 화면 낭독기 사용자는 이 요소들이 만드는 랜드마크(머리말·메뉴·본문 등) 사이를 단축키로 건너다닌다.
+
+## 주의
+- 스타일만 입히려고 감싸는 상자는 `div`로 둔다. 모든 `div`를 `section`으로 바꾸면 의미 없는 구역만 늘어난다.
+- 제목 크기를 맞추려고 `h2`를 건너뛰고 `h4`를 쓰지 않는다. 크기는 CSS로 정하고 제목 단계는 내용 순서대로 매긴다.',
+ '이사할 때 짐 상자에 "부엌", "책", "옷"이라고 써 두면 새집에서 상자를 열어 보지 않아도 어디에 둘지 알 수 있죠. 아무것도 안 쓴 상자만 잔뜩 있으면 하나하나 열어 봐야 해요.
+
+HTML도 같아요. 화면을 전부 `div`로만 나누면 브라우저는 "상자가 여러 개 있구나"까지만 알아요. `header`, `nav`, `main`처럼 이름이 있는 태그로 나누면 "여기가 머리말이고, 여기가 메뉴고, 여기가 본문이구나"를 알게 돼요. 눈으로 보이는 모습은 똑같지만, 화면을 소리로 듣는 사용자는 "본문으로 바로 가기" 같은 기능을 쓸 수 있게 돼요.
+
+## 용어
+- 시맨틱(semantic): ''의미가 있는''이라는 뜻이에요. 태그 이름이 내용의 역할을 알려 준다는 말이에요
+- `div`: 의미 없이 묶기만 하는 상자 태그예요
+- 랜드마크: 머리말·메뉴·본문처럼 페이지의 큰 구역을 가리키는 표시예요
+- 화면 낭독기: 화면의 글자를 소리로 읽어 주는 프로그램이에요. 눈이 불편한 사용자가 써요
+
+## 언제 보게 되나
+AI가 만들어 준 화면의 `App.vue`나 레이아웃 컴포넌트를 열면 맨 바깥에 `header`, `main`, `footer`가 보일 수 있어요. 왜이코드의 개념 카드 목록처럼 같은 모양이 되풀이되는 부분은 `article`로 묶을 수 있어요.', '## 순서 (예제 개념 카드 목록 화면)
+1. 페이지 맨 위 `header`에 서비스 이름과 주 메뉴를 둔다. 메뉴는 `nav`로 감싸고, `nav`가 여러 개일 수 있으니 `aria-label`로 이름을 붙인다.
+2. 지금 보고 있는 메뉴 항목에는 `aria-current="page"`를 달아 화면 낭독기가 "현재 페이지"라고 알리게 한다.
+3. 페이지 고유 내용은 `main` 하나에 넣고, 그 안의 첫 제목을 `h1`으로 한다.
+4. "오늘 복습할 카드"는 주제가 있는 묶음이라 `section`으로 감싸고, `aria-labelledby`로 자기 제목(`h2`)과 이어 준다.
+5. 카드 한 장은 떼어 내도 뜻이 통하므로 `article`이다. 카드 안의 `footer`는 페이지 꼬리말이 아니라 그 카드의 꼬리말이 된다.
+6. 퀴즈 점수처럼 본문 옆에 붙는 정보는 `aside`, 페이지 맨 아래 저작권 줄은 바깥 `footer`에 둔다.
+
+## 핵심
+- `header`·`footer`는 놓인 자리에 따라 역할이 달라진다. `article`·`aside`·`main`·`nav`·`section` 어느 것에도 들어 있지 않으면 페이지 전체의 머리말·꼬리말 랜드마크가 되고, 그 안에 있으면 그 구역에 딸린 머리말·꼬리말일 뿐이다.
+- `section`은 `aria-labelledby`나 `aria-label`로 이름이 붙어야 구역 랜드마크가 된다. 안에 `h2`가 있어도 이어 주지 않으면 이름이 없는 것으로 보고, 이름 없는 `section`은 접근성 트리에서 `div`와 거의 같다.
+- `main`은 `article`·`aside`·`header`·`footer`·`nav` 안에 넣지 않는다.
+
+## 주의
+- 클릭할 수 있는 것은 `div`가 아니라 `button`이나 `a`로 만든다. 시맨틱 요소는 레이아웃 구역뿐 아니라 동작하는 요소에도 해당한다.
+- 페이지에 `h1`이 없거나 여러 개면 화면 낭독기의 제목 목록이 어수선해진다. 화면마다 주제를 나타내는 `h1`을 하나 두기를 권한다.', '## 설계 의도
+HTML은 내용이 무엇인지를 적고, 어떻게 보일지는 CSS에 맡긴다는 분업 위에 서 있다. 시맨틱 요소는 이 분업을 페이지 뼈대까지 넓힌 것이다. 브라우저는 태그 이름을 보고 접근성 트리에 역할(배너·탐색·본문·보조 정보 등)을 넣고, 보조 기술과 검색 엔진은 화면을 그리지 않고도 이 트리로 구조를 읽는다.
+
+## 대가
+태그를 고르는 판단이 필요하다. `section`과 `article`, `aside`의 경계는 내용에 따라 달라서 팀마다 기준이 흔들린다. 잘못 고른 태그는 `div`보다 나쁠 수 있다. 예를 들어 모든 카드 묶음을 `section`으로 만들고 제목까지 이어 주면 랜드마크가 수십 개로 늘어 건너다니는 기능이 쓸모없어진다.
+
+## 다른 선택지
+- `div`에 `role="navigation"`처럼 ARIA 역할을 직접 붙일 수도 있다. 같은 역할을 가진 HTML 요소가 있으면 요소를 쓰는 편이 짧고 브라우저 기본 동작도 따라온다.
+- 컴포넌트 라이브러리를 쓰면 바깥 태그가 라이브러리 기본값(`div`)으로 고정되는 일이 있다. 태그를 바꾸는 속성(`as`, `tag` 등)이 있는지 확인한다.
+
+## 위험
+섹션 중첩 깊이로 제목 단계를 자동으로 매기는 개요 알고리즘은 명세에만 있다가 브라우저가 구현하지 않은 채 명세에서 빠졌다. `section` 안에 `h1`을 다시 써도 한 단계 낮은 제목으로 읽히지 않으므로, 제목 단계는 `h1`~`h6`로 직접 맞춘다.',
+ '<body>
+  <header>
+    <a href="/">왜이코드</a>
+    <nav aria-label="주 메뉴">
+      <ul>
+        <li><a href="/analyses">분석</a></li>
+        <li><a href="/concepts" aria-current="page">개념 카드</a></li>
+        <li><a href="/reviews">복습</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <h1>개념 카드</h1>
+
+    <section aria-labelledby="today-title">
+      <h2 id="today-title">오늘 복습할 카드</h2>
+      <article>
+        <h3>Fetch API</h3>
+        <p>fetch()로 요청을 보내고 응답 객체를 받는다.</p>
+        <footer>입문 · 마지막 복습 3일 전</footer>
+      </article>
+      <article>
+        <h3>v-model과 defineModel</h3>
+        <p>입력 값과 상태를 양방향으로 묶는다.</p>
+        <footer>입문 · 마지막 복습 5일 전</footer>
+      </article>
+    </section>
+
+    <aside aria-labelledby="score-title">
+      <h2 id="score-title">이번 주 퀴즈</h2>
+      <p>정답률 80% (10문제 중 8문제)</p>
+    </aside>
+  </main>
+
+  <footer>
+    <small>© 왜이코드 팀</small>
+  </footer>
+</body>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Glossary/Semantics'),
+
+-- ───────────── css ─────────────
+
+-- data/seed/concepts/css/box-model.md
+('박스 모델과 box-sizing', 'css', 'BEGINNER',
+ '브라우저는 모든 요소를 안쪽부터 콘텐츠, 안쪽 여백(padding), 테두리(border), 바깥 여백(margin)이 겹겹이 싸인 상자로 그린다. `box-sizing`은 `width`·`height`가 이 중 어디까지를 가리키는지 정하는 속성이다.',
+ '요소 하나하나는 택배 상자예요. 물건(콘텐츠)을 뽁뽁이(padding)로 감싸고, 상자 벽(border)을 두르고, 옆 상자와 간격(margin)을 둬요. `box-sizing`은 "상자 크기 30cm"가 물건만 잰 건지, 벽까지 잰 건지를 정해요.', '`content-box`는 `width`에 콘텐츠만, `border-box`는 padding과 border까지 넣어 계산한다. margin은 항상 밖이다. 퍼센트 너비와 padding을 같이 쓰는 화면에서는 `border-box`를 전역으로 걸어 두는 편이 계산이 맞는다.', '`border-box`는 "바깥 크기를 정하고 안을 나눈다"는 디자인 쪽 사고와 맞는 모델이라 사실상 표준 초기화가 되었다. 전역 초기화는 `content-box`를 가정한 외부 위젯과 충돌할 수 있으므로 상속 방식으로 빠져나갈 길을 남겨 둔다.',
+ '## 핵심
+- 기본값 `content-box`에서 `width`는 콘텐츠 영역만 가리킨다. 화면에 보이는 너비는 `width + 좌우 padding + 좌우 border`다.
+- `border-box`로 바꾸면 `width`가 테두리 바깥선까지의 너비가 된다. padding과 border를 늘리면 그만큼 콘텐츠 영역이 줄어든다.
+- margin은 두 값 어느 쪽이든 너비에 들어가지 않는다. 상자 바깥에서 이웃과의 거리를 만든다.
+- 일반 흐름에서 위아래로 맞닿은 블록의 세로 margin은 더해지지 않고 큰 쪽 하나로 합쳐진다(마진 상쇄). flex·grid 항목에서는 합쳐지지 않는다.
+- `box-sizing`은 상속되지 않는다. 그래서 전체에 적용하려면 `*, *::before, *::after` 선택자에 직접 건다.
+
+## 주의
+- `width: 100%`에 padding을 준 입력 칸이 부모 밖으로 삐져나오면 대개 `content-box` 계산 때문이다.
+- `span` 같은 인라인 요소에는 `width`·`height`가 먹지 않고, 세로 padding은 줄 높이를 밀어내지 않는다.',
+ '택배 상자를 떠올려 볼게요. 가운데에 보낼 물건이 있고(콘텐츠), 물건이 다치지 않게 뽁뽁이를 채워요(padding). 그 바깥이 상자 벽이고(border), 다른 상자와 붙지 않게 띄워 두는 간격이 있어요(margin). 웹 화면의 버튼, 카드, 입력 칸도 전부 이렇게 네 겹으로 된 상자예요.
+
+헷갈리는 건 "이 상자 너비가 300px"이라고 할 때 어디를 잰 거냐는 거예요. CSS의 기본 규칙(`content-box`)은 물건만 잰 크기라서, 뽁뽁이와 벽을 더하면 실제 상자는 더 커져요. `border-box`로 바꾸면 벽 바깥까지 잰 크기가 되어서, 적어 둔 숫자와 눈에 보이는 크기가 같아져요. 대신 뽁뽁이를 두껍게 넣으면 물건 자리가 좁아지죠.
+
+간격(margin)은 어느 쪽 규칙이든 상자 크기에 들어가지 않아요. 상자 바깥의 빈 땅이에요.
+
+## 용어
+- 콘텐츠: 글자나 이미지처럼 실제 내용이 들어가는 가운데 영역이에요
+- padding(안쪽 여백): 콘텐츠와 테두리 사이의 빈 공간이에요. 배경색이 칠해져요
+- border(테두리): 상자를 두르는 선이에요
+- margin(바깥 여백): 이웃 요소와 띄우는 공간이에요. 배경색이 칠해지지 않아요
+- `box-sizing`: 너비·높이를 어디까지 재는지 정하는 속성이에요
+
+## 언제 보게 되나
+AI가 만든 CSS 파일 맨 위에 `* { box-sizing: border-box; }` 같은 줄이 있다면 바로 이 이야기예요. 왜이코드 프론트엔드는 Tailwind의 기본 스타일이 같은 일을 해 주어서 이 줄을 직접 쓰지 않아요.', '## 순서 (예제 `QuizAnswerBox`)
+1. `.quiz-card`는 `width: 360px`이고 기본값 `content-box`라 콘텐츠 영역이 정확히 360px이다. 여기에 padding 16px과 border 1px이 바깥으로 붙는다.
+2. 두 입력 칸 모두 `width: 100%`라 부모 콘텐츠 영역 360px을 기준으로 한다.
+3. `.answer.old`는 `content-box`라 360px에 좌우 padding 24px과 테두리 2px이 더해져 386px로 보인다. 카드 콘텐츠 영역보다 26px 넓어 오른쪽으로 삐져나온다.
+4. 아래 `.answer`는 `border-box`라 테두리까지 합쳐 360px에 맞는다. 글자가 들어갈 자리는 360 - 24 - 2 = 334px로 줄어든다.
+5. 입력 칸 사이의 `margin-top`은 어느 쪽에서도 너비 계산에 끼지 않는다.
+
+## 핵심
+- `min-width`·`max-width`도 같은 `box-sizing` 기준으로 계산된다.
+- `border-box`라도 padding과 border를 합친 값이 `width`를 넘으면, 콘텐츠 영역이 0에서 더 줄지 못해 상자가 적어 둔 `width`보다 커진다.
+- 개발자 도구의 요소 패널에 있는 박스 그림에서 네 겹의 실제 값을 바로 확인할 수 있다.
+
+## 주의
+- 마진 상쇄 때문에 위 요소의 아래 margin 24px과 아래 요소의 위 margin 16px 사이가 40px이 아니라 24px이 된다. 부모에 padding이나 border가 없으면 자식 margin이 부모 밖으로 새어 나가기도 한다.', '## 설계 의도
+`content-box`는 초기 CSS 명세가 고른 모델이라 지금도 초기값이다. 하지만 화면을 짜는 사람은 보통 "카드 하나가 화면의 절반"처럼 바깥 크기를 먼저 정하고 안쪽을 나눈다. `border-box`는 이 사고방식과 맞아서, `width: 50%` 같은 퍼센트 너비에 고정 padding을 더해도 합계가 어긋나지 않는다. Tailwind의 기본 스타일, 대부분의 초기화 CSS가 전역 `border-box`를 넣는 이유다.
+
+## 대가
+전역으로 바꾸면 콘텐츠 영역 크기가 padding에 따라 달라진다. 정해진 크기의 이미지나 캔버스를 넣는 상자에서는 콘텐츠 크기를 기준으로 생각해야 해서 오히려 계산이 늘 수 있다.
+
+## 다른 선택지
+- 초기값을 두고 `calc(100% - 26px)`처럼 매번 빼는 방법도 있지만, padding을 바꿀 때마다 숫자를 같이 고쳐야 한다.
+- `html { box-sizing: border-box; }`를 두고 나머지는 `box-sizing: inherit`로 받게 하면, 외부 위젯의 바깥 요소 하나만 `content-box`로 되돌려 그 안 전체를 옛 방식으로 둘 수 있다.
+
+## 위험
+`content-box`를 가정하고 픽셀 단위로 맞춘 외부 위젯(지도, 결제 창, 오래된 달력 라이브러리)을 들일 때, 전역 `*` 초기화가 그 안까지 바꿔 버튼이 밀리거나 줄바꿈이 생길 수 있다. 화면이 어긋나면 개발자 도구에서 해당 요소의 `box-sizing` 계산값부터 확인한다.',
+ '<!-- QuizAnswerBox.vue: 퀴즈 화면의 서술형 답 입력 칸 -->
+<template>
+  <section class="quiz-card">
+    <h2 class="question">클로저가 바깥 변수를 기억하는 이유는?</h2>
+    <textarea class="answer old" placeholder="content-box: 카드 밖으로 삐져나와요" />
+    <textarea class="answer" placeholder="border-box: 카드 안에 딱 맞아요" />
+  </section>
+</template>
+
+<style scoped>
+.quiz-card {
+  width: 360px; /* content-box(기본값): 콘텐츠 영역 = 360px */
+  padding: 16px;
+  border: 1px solid #e5e5e5;
+}
+
+.answer {
+  display: block;
+  width: 100%; /* 부모 콘텐츠 영역 360px 기준 */
+  padding: 12px;
+  border: 1px solid #111111;
+  margin-top: 12px; /* 너비 계산에 들어가지 않는다 */
+  box-sizing: border-box; /* 보이는 너비 360px */
+}
+
+.answer.old {
+  box-sizing: content-box; /* 보이는 너비 360 + 24 + 2 = 386px */
+}
+
+/*
+ * 앱 전체에 한 번 두는 초기화는 전역 CSS 파일에 쓴다 (scoped 밖)
+ * *, *::before, *::after { box-sizing: border-box; }
+ */
+</style>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Reference/Properties/box-sizing'),
+
+-- data/seed/concepts/css/cascade-specificity.md
+('캐스케이드와 선택자 명시도', 'css', 'JUNIOR',
+ '한 요소의 같은 속성에 규칙 여러 개가 걸리면 브라우저는 캐스케이드 순서로 이길 값 하나를 고른다. 출처와 `!important`, 인라인 스타일, 캐스케이드 층(`@layer`)을 먼저 보고, 그다음 선택자 명시도(ID·클래스·태그 세 칸), 마지막으로 나중에 나온 순서를 본다.',
+ '같은 버튼에 "빨강으로 칠해", "파랑으로 칠해"라는 규칙이 동시에 걸리면 누가 이길까요? 더 콕 집어 말한 규칙이 이기고, 똑같이 콕 집었으면 나중에 말한 규칙이 이겨요. 이 판정 순서를 캐스케이드, 콕 집은 정도를 명시도라고 해요.', '충돌하면 출처·중요도, 인라인 스타일, `@layer`, 명시도, 나온 순서 차례로 비교한다. 명시도는 ID·클래스·태그 세 칸을 왼쪽부터 비교하며 받아올림이 없다. 스타일이 안 먹으면 개발자 도구에서 줄이 그어진 선언과 이긴 선언을 나란히 본다.', '명시도 경쟁은 뒤 규칙이 앞 규칙을 이기려고 선택자를 계속 길게 만드는 악순환을 낳는다. `@layer`로 우선순위를 파일 구조 쪽으로 옮기고, 기본값 묶음은 `:where()`로 명시도 0에 두어 경쟁 자체를 줄이는 편이 유지보수에 낫다.',
+ '## 핵심
+- 명시도는 세 칸으로 센다. ID 칸, 클래스 칸(클래스·속성 선택자·`:hover` 같은 가상 클래스), 태그 칸(태그·`::before` 같은 가상 요소). 왼쪽 칸부터 비교하고, 같으면 다음 칸으로 간다.
+- 칸 사이에 받아올림이 없다. 클래스 20개(0-20-0)도 ID 하나(1-0-0)를 이기지 못한다.
+- `*`와 결합자(공백, `>`, `+`, `~`)는 0이다. `:is()`·`:not()`·`:has()`는 괄호 안에서 가장 센 선택자의 명시도를 쓰고, `:where()`는 늘 0이다.
+- 명시도까지 같으면 나중에 나온 규칙이 이긴다. 파일을 불러오는 순서도 여기에 들어간다.
+- 명시도보다 앞서는 기준이 있다. `!important`가 붙은 선언, `style` 속성의 인라인 스타일, 층 밖에 쓴 규칙(층 안 규칙보다 우선)이 그렇다.
+- 물려받은 값은 그 요소에 해당 속성을 정한 선언이 하나도 없을 때만 쓰인다. 명시도는 같은 요소에 걸린 선언끼리만 비교하므로, `#quiz-12`에 준 글자색은 문제 안 코드 조각에 걸린 `code { color: … }` 한 줄에 진다.
+
+## 주의
+- Vue `<style scoped>`는 선택자의 마지막 부분(`.quiz .choice`라면 `.choice`)에 `[data-v-해시]` 속성 선택자를 붙이므로 클래스 칸이 하나 늘어난다.',
+ '학교 방송을 떠올려 볼게요. "전교생은 운동장으로", "3학년은 강당으로", "3학년 2반 김철수는 교무실로"라는 방송이 연달아 나오면 김철수는 어디로 갈까요? 자기 이름을 콕 집은 방송을 따르겠죠. CSS도 같아요. 버튼 전체(`button`)보다 특정 묶음(`.choice`)이, 그보다 이름 하나(`#quiz-12`)를 집은 규칙이 더 세요. 이 "콕 집은 정도"가 명시도예요.
+
+콕 집은 정도가 똑같으면 나중에 나온 방송을 따라요. 그리고 방송보다 센 것도 있어요. 요소에 직접 붙인 `style="..."`이나 `!important`라고 외친 규칙은 웬만한 선택자를 다 이겨요. 이 전체 판정 순서를 캐스케이드(폭포처럼 위에서 아래로 걸러 내기)라고 불러요.
+
+## 용어
+- 선택자: 어떤 요소에 스타일을 줄지 고르는 부분이에요. `.choice`, `#quiz-12`, `button` 같은 것이에요
+- 명시도: 선택자가 요소를 얼마나 좁게 집었는지 세 칸 점수로 나타낸 값이에요
+- 캐스케이드: 여러 규칙이 부딪칠 때 이길 값을 고르는 순서 전체예요
+- 인라인 스타일: HTML 태그의 `style` 속성에 직접 쓴 스타일이에요
+- `!important`: 선언 끝에 붙여 우선순위를 크게 올리는 표시예요
+
+## 언제 보게 되나
+AI가 고친 CSS가 화면에 안 먹어서 다시 물어보면 `!important`를 붙이거나 선택자를 길게 늘인 답을 받을 수 있어요. 그럴 때 왜 처음 규칙이 졌는지 이 개념으로 따져 볼 수 있어요.', '## 순서 (예제 퀴즈 보기 버튼)
+1. 첫 줄 `@layer base, components;`가 층 순서를 정한다. 나중에 적은 `components`가 `base`를 이긴다.
+2. `base` 층의 `button`(0-0-1)이 흰 배경을, `components` 층의 `.quiz .choice`(0-2-0)가 회색 배경을 준다. 층 순서로 회색이 이긴다.
+3. 층 밖의 `.choice`(0-1-0)는 명시도가 더 낮지만 층 밖이라 층 안 두 규칙을 모두 이긴다. 보기 배경이 연회색이 된다.
+4. `.choice.selected`와 `.choice:hover`는 둘 다 0-2-0이라 나중에 나온 `:hover`가 이긴다. 선택한 보기에 마우스를 올리면 노란색이 사라지는 버그가 여기서 생긴다.
+5. `.choice.selected:hover`(0-3-0)를 더해 선택 색을 지킨다.
+6. `#quiz-12 .choice`(1-1-0)는 아래의 0-4-0 규칙도 이긴다. ID 선택자를 스타일에 쓰면 이런 식으로 덮기 어려워진다.
+7. `:where(.quiz) button`은 0-0-1이라 어떤 클래스 규칙으로도 쉽게 덮인다. 기본값을 깔 때 쓴다.
+
+## 핵심
+- 개발자 도구의 스타일 패널은 이긴 선언을 위에, 진 선언을 줄 그어 보여 준다. 선택자에 마우스를 올리면 명시도 숫자가 나온다.
+- `!important`끼리 부딪치면 층 순서가 거꾸로 뒤집혀 먼저 선언한 층이 이기고, 층 밖 규칙이 가장 약해진다. 같은 층 안에서는 다시 명시도로 비교한다.
+
+## 주의
+- 급할 때 `.choice.choice`처럼 같은 클래스를 겹쳐 적어 클래스 칸을 하나 올리는 요령이 있다. 읽는 사람은 오타로 보기 쉬우니 왜 그랬는지 주석을 붙인다.', '## 설계 의도
+캐스케이드는 여러 출처(브라우저 기본, 사용자 설정, 사이트)의 스타일을 한 문서에 겹치되, 더 구체적인 의도가 이기게 하려는 장치다. 명시도는 "얼마나 좁게 집었나"를 그 구체성의 대리값으로 쓴다. 문제는 이 대리값이 선택자 모양에서만 나와서, 작성자가 원하는 우선순위(초기화 < 라이브러리 < 컴포넌트 < 예외)와 어긋날 때가 많다는 점이다. `@layer`는 이 우선순위를 선택자 모양과 떼어 명시적으로 적게 해 준다.
+
+## 대가
+층을 쓰면 층 밖 규칙이 층 안의 어떤 규칙보다 세므로, 층을 모르는 옛 CSS나 외부 라이브러리를 그냥 불러오면 그 스타일이 모든 층을 이긴다. 외부 CSS는 `@import url(...) layer(vendor)`처럼 층에 넣어 불러온다. 왜이코드 `main.css`는 기존 화면용 보정 규칙을 `@layer base`에 두어, Tailwind 유틸리티 클래스와 층 밖의 Vue scoped 스타일이 그 위에 오도록 했다.
+
+## 다른 선택지
+- BEM처럼 클래스 하나로만 선택하는 명명 규칙은 모든 규칙을 0-1-0에 맞춰 명시도 경쟁을 없앤다. 대신 순서 의존이 커진다.
+- Vue scoped 스타일, CSS 모듈은 이름 충돌을 막아 덮어쓰기 자체를 줄인다.
+
+## 위험
+`!important`는 쓰는 순간 그 값을 바꾸려는 다음 사람에게도 `!important`를 강요한다. 사용자 설정이나 접근성 도구가 주는 스타일과 부딪칠 수도 있다. 외부 CSS는 층에 넣어 낮추고, 우리 쪽 선택자는 층과 `:where()`로 정리한 뒤에도 손댈 수 없는 값(라이브러리가 넣은 인라인 스타일 같은 것)이 남을 때만 꺼낸다.',
+ '/* 퀴즈 화면 보기 버튼의 배경색이 어디서 정해지나. 주석 숫자는 ID-클래스-태그 명시도 */
+@layer base, components; /* 나중에 적은 층이 이긴다 */
+
+@layer base {
+  button { background: #ffffff; } /* 0-0-1 */
+}
+
+@layer components {
+  .quiz .choice { background: #e5e5e5; } /* 0-2-0, base 층을 이긴다 */
+}
+
+/* 층 밖 규칙: 명시도가 낮아도 층 안 규칙을 모두 이긴다 */
+.choice { background: #f5f5f5; } /* 0-1-0 */
+
+/* 명시도가 같으면 나중 규칙이 이긴다 */
+.choice.selected { background: #ffe14d; } /* 0-2-0 */
+.choice:hover { background: #eeeeee; } /* 0-2-0, 선택한 보기의 노란색까지 덮는다 */
+.choice.selected:hover { background: #ffe14d; } /* 0-3-0, 선택 색을 지킨다 */
+
+/* ID는 클래스를 아무리 쌓아도 못 이긴다 */
+#quiz-12 .choice { border-color: #b4232c; } /* 1-1-0 */
+.quiz .choices .choice.selected { border-color: #111111; } /* 0-4-0, 진다 */
+
+/* :where() 안은 0점: 쉽게 덮이는 기본값 */
+:where(.quiz) button { font: inherit; } /* 0-0-1 */
+
+/* :is()는 괄호 안 가장 센 선택자를 따른다 */
+:is(#quiz-12, .quiz) .hint { color: #5c5c5c; } /* 1-1-0 */
+
+/* Vue scoped로 쓰면 .choice[data-v-해시]가 되어 0-2-0이다 */',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Cascade/Specificity'),
+
+-- data/seed/concepts/css/custom-properties.md
+('CSS 사용자 정의 속성 (CSS 변수)', 'css', 'SENIOR',
+ '사용자 정의 속성은 `--vn-text: #111111`처럼 하이픈 두 개로 시작하는 이름에 값을 담고 `var(--vn-text)`로 꺼내 쓰는 CSS 기능이다. 보통 속성처럼 캐스케이드와 상속을 따르므로, 조상 요소에서 값만 바꿔 테마·디자인 토큰을 한 번에 바꿀 수 있다.',
+ 'CSS 변수는 색이나 크기에 붙이는 별명이에요. "우리 브랜드 노랑 = #ffe14d"라고 한 번 정해 두고 여기저기서 별명으로 부르면, 나중에 별명이 가리키는 색 하나만 바꿔도 화면 전체가 같이 바뀌어요.', '`--이름`으로 선언하고 `var(--이름, 대체값)`으로 쓴다. 상속되므로 조상에서 다시 선언해 범위별로 값을 바꾼다. 값은 쓰는 자리에서 검사되어, 맞지 않으면 앞 규칙이 아니라 상속값·초기값이 된다는 점을 기억한다.', '사용자 정의 속성은 런타임에 살아 있는 캐스케이드 값이라, 원시 토큰과 의미 토큰을 나눠 테마를 클래스 하나로 바꾸는 디자인 시스템의 바탕이 된다. 타입 검사가 없고 계산 시점이 선언 요소라는 점이 주된 함정이다.',
+ '## 핵심
+- 선언은 `--이름: 값;`, 사용은 `var(--이름)`이다. 이름은 대소문자를 구분한다. `var()`는 속성 값 자리에만 들어가고, 미디어 쿼리 조건·선택자·속성 이름 자리에는 쓸 수 없다.
+- 보통 속성처럼 자손에게 물려준다. `:root`에 두면 문서 전체에서 쓰고, `.dark`나 컴포넌트 루트에서 다시 선언하면 그 아래만 다른 값이 된다.
+- 자바스크립트로 요소 하나에 값을 넣으면 그 요소와 자손만 바뀐다. 쓰기는 `el.style.setProperty(''--tile-progress'', ''40%'')`, 읽기는 `getComputedStyle(el).getPropertyValue(''--tile-progress'')`다.
+- 값 안에 다른 `var()`가 있으면 그 변수를 선언한 요소에서 풀어 쓰고, 자손은 이미 풀린 값을 받는다.
+- 브라우저는 선언할 때 값을 따지지 않고, 꺼내 쓰는 속성에서 맞는지 본다. `color: var(--gap)`처럼 맞지 않으면 그 속성은 앞 규칙으로 돌아가지 않고 `unset`처럼 동작해 상속값이나 초기값이 된다.
+- `var(--이름, 대체값)`의 두 번째 인자는 변수에 쓸 값이 없을 때(선언되지 않았거나 순환 참조로 무효일 때) 쓰인다. 첫 쉼표 뒤 전체가 대체값이다.
+
+## 주의
+- 등록하지 않은 변수는 타입이 없어 전환 효과로 부드럽게 바뀌지 않는다. `@property`로 문법과 초기값을 등록하면 색·길이로 다뤄 애니메이션할 수 있다.',
+ '친구들 사이에서 쓰는 별명을 떠올려 볼게요. "반장"이라고 부르면 그해 반장이 누구든 그 사람을 가리켜요. 반장이 바뀌어도 "반장 불러 줘"라는 말은 그대로 쓰면 되죠.
+
+CSS 변수도 별명이에요. `--vn-highlight: #ffe14d`라고 "형광펜 색"에 별명을 붙여 두고, 버튼이든 달력 칸이든 `var(--vn-highlight)`라고 부르면 돼요. 나중에 형광펜 색을 바꾸고 싶으면 별명이 가리키는 값 한 줄만 고치면 돼요.
+
+더 좋은 점은, 화면의 한 구역에서만 별명이 다른 값을 가리키게 할 수 있다는 거예요. 다크 모드가 그래요. 화면 맨 바깥에 `dark`라는 표시가 붙으면 "글자 색"이라는 별명이 검정 대신 흰색을 가리키도록 바꿔 두면, 글자를 쓰는 모든 곳이 한 번에 바뀌어요.
+
+## 용어
+- 사용자 정의 속성: `--`로 시작하는 이름에 값을 담는 CSS 속성이에요. 흔히 CSS 변수라고 불러요
+- `var()`: 변수에 담긴 값을 꺼내 쓰는 함수예요
+- `:root`: 문서의 가장 바깥 요소(`html`)를 가리키는 선택자예요
+- 디자인 토큰: 색, 간격, 글자 크기처럼 디자인 결정을 이름 붙여 모아 둔 값이에요
+- 대체값: 변수가 없을 때 대신 쓰는 값이에요
+
+## 언제 보게 되나
+왜이코드 화면 코드를 열면 `var(--vn-border)`, `var(--color-text)` 같은 이름을 볼 수 있어요. 전부 프론트엔드의 `main.css` 한 파일에 모아 둔 디자인 토큰이에요.', '## 순서 (예제 `StatTile`)
+1. 전역 토큰 `--vn-text`, `--vn-success` 등은 `main.css`의 `:root`(라이트)와 `.dark`(다크)에 이미 있다. `<html>`에 `dark` 클래스가 붙으면 값이 바뀐다.
+2. `.tile`은 전역 토큰을 `--tile-accent`, `--tile-soft`라는 컴포넌트용 이름으로 받는다. `--vn-primary-soft`가 없을 때를 대비해 대체값을 둔다.
+3. `tone-success`·`tone-danger` 클래스는 같은 두 변수만 다른 토큰으로 다시 선언한다. 아래 `.value`와 `.bar` 규칙은 고치지 않는다.
+4. 진행률은 템플릿의 `:style`이 `--tile-progress`를 요소에 직접 넣는다. Vue는 `--`로 시작하는 키를 사용자 정의 속성으로 설정한다.
+5. `.bar`의 그라데이션이 `--tile-progress` 지점까지 강조색, 그 뒤를 연한 색으로 칠한다. 값이 없으면 대체값 `0%`라 전부 연한 색이다.
+
+## 핵심
+- 컴포넌트 루트에서 별칭을 다시 선언하면, 바깥 테마가 바뀔 때 그 안의 별칭도 새 값으로 다시 계산된다.
+
+## 주의
+- 단위를 빼먹은 `--gap: 16`은 선언할 때 오류가 나지 않는다. `padding: var(--gap)`에서 무효가 되어 padding이 초기값 0이 된다. 문법 오류로 걸러지지 않아서, 화면이 왜 붙어 보이는지 한참 찾게 된다.', '## 설계 의도
+Sass 변수 같은 빌드 타임 치환과 달리, 사용자 정의 속성은 브라우저에 남아 캐스케이드·상속에 참여하는 진짜 속성이다. 그래서 값의 범위를 선택자로 정할 수 있다. 왜이코드 FE는 원시 팔레트 `--vn-*`를 `:root`와 `.dark`에 두고, 예전 화면용 의미 이름 `--color-*`와 Tailwind 색 이름은 그 원시 토큰을 가리키게 했다. 다크 모드는 `<html>`에 클래스 하나를 붙였다 떼는 일로 끝나고, 사용자가 고른 테마를 OS 설정보다 앞세울 수 있다.
+
+## 대가
+- 타입이 없다. 오타 난 이름은 조용히 대체값이나 상속값이 되고, 잘못된 단위는 쓰는 자리에서야 무효가 된다. `@property`로 `syntax`를 등록하면 등록 문법에 맞지 않는 선언은 무시되어 이 부분이 줄어든다.
+- 계산 시점이 선언 요소다. `:root { --color-primary: var(--vn-primary); }`만 두면, 테마 클래스가 루트가 아닌 자손에 붙었을 때 그 아래에서도 별칭은 루트에서 계산된 라이트 값 그대로다. 그래서 왜이코드 `main.css`는 별칭을 `:root, .dark` 두 선택자에 함께 선언한다.
+- 조상에서 값을 바꾸면 그 아래 모든 요소의 스타일을 다시 계산한다. 마우스 위치처럼 자주 바뀌는 값은 `:root`가 아니라 필요한 가장 작은 요소에 둔다.
+
+## 다른 선택지
+- Sass·Less 변수: 빌드 때 값으로 바뀐다. 미디어 쿼리 조건에도 쓸 수 있지만 실행 중에 바꿀 수 없다.
+- Vue `<style>` 안의 `v-bind()`: 컴포넌트 상태를 해시가 붙은 사용자 정의 속성으로 바꿔 루트 요소에 인라인으로 넣는다. 결국 같은 기능을 쓰는 문법이다.
+- Tailwind `@theme`: 토큰을 유틸리티 클래스 이름으로 노출한다. 왜이코드는 `@theme inline`으로 클래스가 `--vn-*`를 그대로 가리키게 해 테마 전환을 변수 쪽에 맡긴다.
+
+## 위험
+사용자 입력을 그대로 `setProperty`에 넣으면, 그 변수가 배경 이미지 같은 자리에 쓰일 때 `url(...)` 값으로 외부 주소 요청을 만들게 할 수 있다. 색·숫자처럼 형식이 정해진 값만 검사해서 넣는다. 테마를 첫 칠하기 뒤에 붙이면 잠깐 라이트 화면이 보였다가 바뀌므로, 테마 클래스는 앱 스크립트보다 먼저 실행되는 짧은 인라인 스크립트에서 붙인다.',
+ '<!-- StatTile.vue: 대시보드 지표 타일. 색은 디자인 토큰 변수로만 받는다 -->
+<template>
+  <article :class="[''tile'', `tone-${tone}`]" :style="{ ''--tile-progress'': `${percent}%` }">
+    <h3 class="label">{{ label }}</h3>
+    <p class="value">{{ value }}</p>
+    <div class="bar" role="progressbar" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100" />
+  </article>
+</template>
+
+<script setup>
+defineProps({
+  label: { type: String, required: true },
+  value: { type: String, required: true },
+  percent: { type: Number, default: 0 },
+  tone: { type: String, default: ''neutral'' }, // neutral | success | danger
+})
+</script>
+
+<style scoped>
+/* 전역 토큰(main.css의 :root·.dark)을 컴포넌트용 이름으로 받는다. 여기서 선언해야 테마 전환을 따라간다 */
+.tile {
+  --tile-accent: var(--vn-text);
+  --tile-soft: var(--vn-primary-soft, #f5f5f5);
+  padding: 16px;
+  border: 1px solid var(--vn-border);
+  background: var(--vn-surface);
+  color: var(--vn-text);
+}
+.tone-success {
+  --tile-accent: var(--vn-success);
+  --tile-soft: var(--vn-success-soft);
+}
+.tone-danger {
+  --tile-accent: var(--vn-danger);
+  --tile-soft: var(--vn-danger-soft);
+}
+
+.value {
+  color: var(--tile-accent);
+  font-size: 1.5rem;
+}
+
+.bar {
+  height: 6px;
+  background: linear-gradient(
+    to right,
+    var(--tile-accent) var(--tile-progress, 0%),
+    var(--tile-soft) 0
+  );
+}
+</style>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties'),
+
+-- data/seed/concepts/css/flexbox.md
+('Flexbox 레이아웃', 'css', 'BEGINNER',
+ 'Flexbox는 부모에 `display: flex`를 걸어 자식들을 한 방향(가로 또는 세로)으로 늘어놓고, 남거나 모자란 공간을 나누고, 정렬을 맞추는 1차원 레이아웃 방식이다. 도구 줄, 버튼 묶음, 카드 한 줄처럼 한 줄 단위 배치에 쓴다.',
+ 'Flexbox는 책꽂이 같아요. 책꽂이(부모)에 "책을 옆으로 나란히 꽂아"라고 정하면, 책(자식)이 한 줄로 서고 남는 칸을 어떻게 나눌지, 키가 다른 책을 위·가운데·아래 어디에 맞출지 정할 수 있어요.', '컨테이너에 `display: flex`를 주고 `flex-direction`으로 주축을 고른다. 주축 정렬은 `justify-content`, 교차축 정렬은 `align-items`, 간격은 `gap`, 공간 배분은 항목의 `flex`로 정한다. 긴 내용이 든 항목이 줄어들지 않으면 `min-width: 0`을 의심한다.', 'Flexbox는 내용 크기에서 출발해 남는 공간을 나누는 내용 중심 1차원 모델이다. 행과 열을 함께 맞춰야 하는 배치는 Grid가 맞고, `order`나 `row-reverse`로 보이는 순서만 바꾸면 키보드·화면 낭독기 순서와 어긋난다.',
+ '## 핵심
+- `display: flex`를 건 요소가 플렉스 컨테이너, 그 바로 아래 자식들이 플렉스 항목이다. 손자 요소는 영향을 받지 않는다.
+- 주축은 `flex-direction`이 정한다. 기본값 `row`는 가로, `column`은 세로다. 교차축은 주축과 직각인 방향이다.
+- `justify-content`는 주축 방향 정렬과 남는 공간 배분, `align-items`는 교차축 정렬이다. `align-items` 기본값 `stretch`는 항목을 교차축으로 늘린다.
+- `gap`은 항목 사이 간격만 만든다. 바깥 가장자리에는 생기지 않는다.
+- `flex`는 늘어나는 비율(grow), 줄어드는 비율(shrink), 시작 크기(basis)를 한 번에 쓴다. 기본은 `0 1 auto`, `flex: 1`은 `1 1 0%`다.
+- 기본값 `flex-wrap: nowrap`에서는 항목이 한 줄에 머물며 줄어들다가 넘친다. `wrap`이면 다음 줄로 내려간다.
+
+## 주의
+- 항목 하나에 `margin-left: auto`를 주면 남는 공간을 그 margin이 가져가 항목이 오른쪽 끝으로 밀린다.',
+ '책꽂이에 책을 꽂는다고 해 볼게요. 책꽂이(부모 요소)에 `display: flex`라고 적는 순간, 그 안의 책(자식 요소)들이 한 방향으로 나란히 서요. 기본은 옆으로(가로) 꽂고, `flex-direction: column`이라고 하면 위에서 아래로 쌓아요.
+
+책을 다 꽂고 칸이 남으면 어떻게 할지도 정할 수 있어요. 왼쪽으로 몰기, 가운데 모으기, 책 사이를 똑같이 벌리기 같은 것들이죠(`justify-content`). 키가 다른 책들을 위에 맞출지, 가운데에 맞출지도 고를 수 있어요(`align-items`). 책꽂이가 좁아서 다 안 들어가면 다음 칸으로 내려 꽂게 할 수도 있어요(`flex-wrap: wrap`).
+
+책 사이 간격은 `gap` 한 줄이면 돼요. 책마다 margin을 붙이는 것보다 깔끔해요.
+
+## 용어
+- 플렉스 컨테이너: `display: flex`를 건 부모 요소예요
+- 플렉스 항목: 컨테이너의 바로 아래 자식 요소들이에요
+- 주축: 항목이 늘어서는 방향이에요. 기본은 가로예요
+- 교차축: 주축과 직각인 방향이에요. 주축이 가로면 세로예요
+- `gap`: 항목과 항목 사이의 간격이에요
+
+## 언제 보게 되나
+AI가 만든 화면에서 제목 옆에 버튼을 나란히 놓거나, 무언가를 가운데에 놓을 때 `display: flex`와 `align-items: center`를 함께 쓴 코드를 만날 수 있어요. Tailwind를 쓰는 왜이코드 화면에서는 `flex`, `items-center`, `gap-2` 같은 클래스 이름으로 보여요.', '## 순서 (예제 `ConceptToolbar`)
+1. `.toolbar`는 `display: flex`라 제목, 개수, 버튼이 가로로 선다. `align-items: center`로 글자 크기가 다른 세 요소의 세로 가운데를 맞춘다.
+2. `.add`의 `margin-left: auto`가 남는 공간을 전부 가져가 버튼만 오른쪽 끝으로 간다. `justify-content`를 쓰지 않아도 된다.
+3. `.cards`는 `flex-wrap: wrap`이라 카드가 한 줄에 다 못 들어가면 다음 줄로 내려간다.
+4. `.card`의 `flex: 1 1 240px`은 240px에서 출발해 남는 폭을 똑같이 나눠 가지고, 모자라면 줄어든다. 240px이 안 들어갈 만큼 좁아지면 다음 줄로 내려간다.
+5. `.card`의 `min-width: 0`은 긴 코드 한 줄 때문에 카드가 줄어들지 못하는 문제를 막는다. 덕분에 `.sample`의 말줄임표가 동작한다.
+6. 카드 안은 `flex-direction: column`이라 이름과 코드가 세로로 쌓인다.
+
+## 핵심
+- 플렉스 항목의 `min-width` 기본값은 `auto`이고, 이는 "내용의 최소 폭 아래로는 줄어들지 않는다"는 뜻이다. 줄바꿈 없는 긴 글자, 코드, 표가 든 항목이 넘치면 `min-width: 0`을 준다.
+- `align-self`로 항목 하나만 교차축 정렬을 바꿀 수 있다.
+- `flex-direction: column`이면 축이 바뀌어 `justify-content`가 세로, `align-items`가 가로를 맡는다.
+
+## 주의
+- `flex: 1`(basis 0)과 `flex: auto`(basis 내용 크기)는 다르다. 앞쪽은 내용이 최소 폭을 넘지 않는 한 같은 폭으로, 뒤쪽은 내용이 긴 항목이 더 넓게 나뉜다.', '## 설계 의도
+Flexbox는 항목의 내용 크기(또는 basis)를 먼저 재고, 컨테이너에 남거나 모자란 공간을 grow·shrink 비율로 나누는 알고리즘이다. 크기를 미리 정하지 않아도 내용에 맞춰 배치가 결정되므로, 버튼 묶음이나 태그 목록처럼 개수와 길이가 매번 달라지는 한 줄에 강하다. `float`와 `inline-block`으로 흉내 내던 세로 가운데 정렬, 남는 공간 채우기를 정식 기능으로 만든 것이기도 하다.
+
+## 대가
+한 번에 한 축만 다룬다. `wrap`으로 여러 줄이 되어도 각 줄은 따로 계산되어, 줄 사이에 열이 맞지 않는다. 마지막 줄에 카드가 하나 남으면 그 카드만 한 줄 전체로 늘어나는 것도 이 때문이다. 열을 맞춰야 하면 Grid로 간다.
+
+## 다른 선택지
+- 행과 열이 함께 맞아야 하는 카드 격자, 달력, 페이지 큰 틀은 Grid가 맞다.
+- 한 방향으로 쌓기만 하면 되는 세로 목록은 플렉스 없이 일반 블록 흐름과 margin만으로도 충분하다.
+
+## 위험
+`order` 속성이나 `row-reverse`·`column-reverse`는 보이는 순서만 바꾸고 HTML 순서는 그대로 둔다. Tab 키 이동과 화면 낭독기는 HTML 순서를 따르므로, 눈으로 보는 순서와 초점 이동 순서가 엇갈린다. 순서가 의미를 가지는 곳에서는 HTML 자체를 원하는 순서로 쓴다.',
+ '<!-- ConceptToolbar.vue: 개념 카드 목록 위의 도구 줄과 카드 줄 -->
+<template>
+  <header class="toolbar">
+    <h2 class="title">내 개념 카드</h2>
+    <span class="count">{{ cards.length }}장</span>
+    <button class="add" type="button">카드 추가</button>
+  </header>
+  <ul class="cards">
+    <li v-for="card in cards" :key="card.id" class="card">
+      <strong>{{ card.name }}</strong>
+      <code class="sample">{{ card.sample }}</code>
+    </li>
+  </ul>
+</template>
+
+<script setup>
+defineProps({
+  cards: { type: Array, required: true }, // [{ id, name, sample }]
+})
+</script>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  align-items: center; /* 교차축(세로) 가운데 */
+  gap: 8px;
+}
+
+.add {
+  margin-left: auto; /* 남는 공간을 가져가 오른쪽 끝으로 */
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  flex: 1 1 240px; /* 240px에서 출발해 남는 폭을 나눈다 */
+  min-width: 0; /* 긴 코드 때문에 줄어들지 못하는 것을 막는다 */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #e5e5e5;
+}
+
+.sample {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+</style>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Learn_web_development/Core/CSS_layout/Flexbox'),
+
+-- data/seed/concepts/css/grid.md
+('CSS Grid 레이아웃', 'css', 'JUNIOR',
+ 'CSS Grid는 부모에 행과 열의 선을 먼저 그어 두고, 자식을 그 칸에 놓는 2차원 레이아웃 방식이다. 달력, 카드 격자, 페이지의 머리·본문·옆 칸처럼 가로와 세로를 함께 맞춰야 하는 배치에 쓴다.',
+ 'Grid는 바둑판이에요. 먼저 가로줄과 세로줄을 그어 칸을 만들어 두고, 각 요소에게 "너는 3번째 칸", "너는 두 칸 차지" 하고 자리를 정해 줘요. 줄이 미리 있어서 가로와 세로가 저절로 반듯하게 맞아요.', '컨테이너에 `grid-template-columns`로 열 트랙을 정하고 `gap`으로 간격을 준다. `fr`·`repeat()`·`minmax()`로 트랙 크기를, 선 번호나 `grid-template-areas`로 항목 위치를 정한다. 칸 폭이 내용 때문에 어긋나면 `minmax(0, 1fr)`을 쓴다.', 'Grid는 틀(트랙)을 먼저 정하고 내용을 넣는 2차원 모델이라, 행과 열이 함께 맞는 배치와 화면 크기별 재배치를 CSS만으로 처리한다. 대신 보이는 위치와 HTML 순서가 쉽게 갈라지므로 접근성 순서를 따로 챙겨야 한다.',
+ '## 핵심
+- `display: grid`를 건 요소가 그리드 컨테이너이고, 바로 아래 자식이 그리드 항목이다.
+- `grid-template-columns`로 열 트랙의 개수와 크기를 정한다. 행을 정하지 않으면 항목 수에 맞춰 암시적 행이 생기고, 그 크기는 `grid-auto-rows`로 정한다.
+- `fr`는 고정 크기 트랙과 `gap`을 빼고 남은 공간을 나누는 비율 단위다. `repeat(7, 1fr)`은 같은 비율 열 7개다.
+- `minmax(최소, 최대)`는 트랙이 줄고 늘 수 있는 범위다. `repeat(auto-fill, minmax(200px, 1fr))`은 미디어 쿼리 없이 화면 폭에 맞춰 열 개수를 바꾼다.
+- 항목은 선 번호(`grid-column: 1 / 3`, `span 2`)나 이름 붙인 영역(`grid-template-areas`와 `grid-area`)으로 놓는다. 따로 정하지 않은 항목은 빈칸을 차례로 채운다.
+- Grid 항목끼리는 세로 margin이 합쳐지지 않는다.
+
+## 주의
+- `1fr`의 최솟값은 0이 아니라 내용의 최소 크기다. 긴 코드 한 줄이 든 열이 다른 열보다 넓어지면 `minmax(0, 1fr)`로 바꾼다.',
+ '바둑판이나 엑셀 표를 떠올려 보세요. 줄이 먼저 그어져 있고, 돌이나 숫자는 그 칸에 들어가요. CSS Grid도 부모 요소에 "열은 7개, 간격은 4px" 하고 줄부터 그어요. 그러면 자식 요소들이 첫 칸부터 차례로 들어가고, 7칸이 차면 자동으로 다음 줄로 넘어가요.
+
+Flexbox가 책을 한 줄로 늘어놓는 책꽂이라면, Grid는 가로와 세로가 다 맞춰진 서랍장이에요. 그래서 달력처럼 요일 칸이 위아래로 반듯해야 하는 화면에 잘 맞아요. 큰 요소는 "두 칸을 차지해"라고 하면 옆 칸까지 넓게 써요.
+
+`fr`라는 단위도 자주 나와요. "남은 자리를 몇 조각으로 나눌까"라는 뜻이에요. `1fr 2fr`이면 남은 폭을 1:2로 나눠요.
+
+## 용어
+- 그리드 컨테이너: `display: grid`를 건 부모 요소예요
+- 트랙: 한 줄의 행 또는 한 줄의 열이에요
+- 그리드 선: 트랙 사이의 경계선이에요. 1번부터 번호가 붙어요
+- `fr`: 남은 공간을 나누는 비율 단위예요
+- 영역: 여러 칸을 묶어 이름을 붙인 사각형 구역이에요
+
+## 언제 보게 되나
+AI에게 대시보드나 카드 목록 화면을 만들어 달라고 하면 `grid-template-columns: repeat(...)` 같은 줄을 볼 수 있어요. 왜이코드의 복습 달력처럼 칸이 반듯하게 맞는 화면도 Grid로 그려요.', '## 순서 (예제 `ReviewCalendar`)
+1. `.page`는 열 두 개(`minmax(0, 1fr)`과 240px)로 나뉘고, `grid-template-areas`가 첫 줄 전체를 `head`, 둘째 줄을 `cal`과 `side`로 이름 붙인다. 각 요소는 `grid-area`로 자기 영역에 들어간다.
+2. `.calendar`는 같은 폭 열 7개다. 요일 머리 7개가 첫 줄을 채운다.
+3. 1일 칸에만 `gridColumnStart`를 인라인 스타일로 준다. 1일이 수요일이면 4번째 선에서 시작하고, 2일부터는 빈칸을 차례로 따라간다.
+4. `grid-auto-rows: minmax(56px, auto)`라 날짜 줄은 최소 56px이고 내용이 많으면 늘어난다.
+5. 복습할 카드가 있는 날은 `.due`로 형광펜 색을 칠한다.
+6. 40rem보다 좁은 화면에서는 `.page`를 한 열로 바꾸고 영역을 `head`, `cal`, `side` 차례로 한 줄씩 다시 적는다. HTML은 손대지 않는다.
+
+## 핵심
+- `auto-fill`은 항목이 모자라도 빈 트랙을 남기고, `auto-fit`은 빈 트랙을 0으로 접어 있는 항목을 늘린다.
+- 선 번호 `-1`은 명시적으로 정한 마지막 선이라 `grid-column: 1 / -1`은 한 줄 전체를 뜻한다.
+- `grid-template-areas`의 이름 묶음은 사각형이어야 한다. ㄱ자 모양이면 선언 전체가 무효다.
+
+## 주의
+- 암시적 트랙은 `grid-template-columns` 바깥에서 생긴다. 정해 둔 열보다 큰 `grid-column` 값을 주면 열이 새로 생겨 배치가 넓어진다.', '## 설계 의도
+Flexbox가 내용에서 출발해 공간을 나눈다면, Grid는 트랙이라는 틀을 먼저 정하고 내용을 그 틀에 맞춘다. 틀이 부모에 모여 있어 자식 컴포넌트는 자기 위치를 몰라도 되고, 화면 크기가 바뀔 때 부모의 트랙과 영역 정의만 바꾸면 전체 배치가 바뀐다. 예전에는 표나 float로 흉내 내며 HTML 구조까지 레이아웃에 맞춰야 했던 일을 CSS 쪽으로 옮긴 것이다.
+
+## 대가
+틀이 부모에 있다는 건 손자 요소가 그 틀을 모른다는 뜻이기도 하다. 카드 안의 제목·본문·버튼 줄을 이웃 카드와 높이까지 맞추려면 `grid-template-rows: subgrid`로 부모 트랙을 물려받아야 한다. subgrid는 2023년 무렵부터 주요 브라우저가 모두 지원하므로, 지원 범위가 더 넓어야 하는 서비스라면 확인한다.
+
+## 다른 선택지
+- 한 줄에 항목을 늘어놓고 남는 공간만 나누면 되는 곳은 Flexbox가 단순하다. 큰 틀은 Grid, 칸 안은 Flexbox로 섞어 쓰는 경우가 많다.
+- 카드 격자에서 열 개수만 바뀌면 되는 경우 `repeat(auto-fill, minmax(...))` 한 줄이 미디어 쿼리 여러 개보다 낫다.
+
+## 위험
+`grid-template-areas`, 선 번호, `order`로 보이는 위치를 바꿔도 Tab 이동과 화면 낭독기는 HTML 순서를 따른다. 예제는 좁은 화면에서도 HTML과 같은 `head`, `cal`, `side` 순서로 쌓아 어긋남이 없다. 예를 들어 옆 칸을 달력 위로 올리는 식으로 영역 순서를 바꾸게 되면, HTML 순서가 여전히 읽는 순서로 자연스러운지 확인한다.',
+ '<!-- ReviewCalendar.vue: 복습 달력 한 달 -->
+<template>
+  <section class="page">
+    <h2 class="head">12월 복습</h2>
+    <ol class="calendar">
+      <li v-for="w in weekdays" :key="w" class="weekday">{{ w }}</li>
+      <li
+        v-for="day in days"
+        :key="day.date"
+        :class="[''day'', { due: day.dueCount > 0 }]"
+        :style="day.date === 1 ? { gridColumnStart: firstWeekday + 1 } : null"
+      >
+        <span>{{ day.date }}</span>
+        <small v-if="day.dueCount">{{ day.dueCount }}장</small>
+      </li>
+    </ol>
+    <aside class="side">오늘 복습할 카드</aside>
+  </section>
+</template>
+
+<script setup>
+defineProps({
+  days: { type: Array, required: true }, // [{ date: 1, dueCount: 3 }, ...]
+  firstWeekday: { type: Number, required: true }, // 1일의 요일 (0 = 일요일)
+})
+const weekdays = [''일'', ''월'', ''화'', ''수'', ''목'', ''금'', ''토'']
+</script>
+
+<style scoped>
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-areas:
+    "head head"
+    "cal  side";
+  gap: 16px;
+}
+.head { grid-area: head; }
+.side { grid-area: side; }
+
+.calendar {
+  grid-area: cal;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(56px, auto);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.due { background: var(--vn-highlight); }
+
+@media (width < 40rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "cal" "side";
+  }
+}
+</style>',
+ 'PUBLISHED', 'SEED', 'https://developer.mozilla.org/ko/docs/Web/CSS/Guides/Grid_layout'),
+
+-- ───────────── jpa ─────────────
+
+-- data/seed/concepts/jpa/association-mapping.md
+('연관관계 매핑 (@ManyToOne·@OneToMany)', 'jpa', 'JUNIOR',
+ '연관관계 매핑은 외래 키로 이어진 두 테이블을 엔티티끼리 객체 참조로 잇는 JPA 설정이다. 외래 키를 가진 쪽에 `@ManyToOne`을 두어 관계의 주인으로 삼고, 반대쪽 목록은 `@OneToMany(mappedBy = ...)`로 읽기용 거울처럼 선언한다. 외래 키 값은 주인 쪽 필드만 보고 정해진다.',
+ '연관관계 매핑은 "이 분석은 저 회원 것"처럼 두 표의 연결을 자바 객체끼리의 연결로 바꿔 주는 설정이에요. `analysis.getMember()`로 바로 회원 객체를 꺼낼 수 있게 돼요.', '외래 키 쪽 엔티티에 `@ManyToOne`·`@JoinColumn`을 두어 관계의 주인으로 삼고, 필요하면 반대쪽에 `@OneToMany(mappedBy)`를 둔다. `@ManyToOne`은 지연 로딩으로 바꾸고, 양방향은 편의 메서드로 두 쪽을 함께 맞춘다.', '연관관계 매핑은 테이블의 외래 키 하나를 객체 쪽 참조 두 개로 펼친다. 이 비대칭 때문에 주인 쪽만 외래 키를 정하고, 로딩 시점·전파·고아 삭제 규칙이 쿼리 수와 데이터 생명주기를 결정한다.',
+ '## 핵심
+- `@ManyToOne` + `@JoinColumn(name = "member_id")`은 "분석 여러 개가 회원 한 명에 속한다"를 뜻하고, 그 엔티티 테이블의 외래 키 컬럼과 짝이 된다.
+- 양방향으로 만들려면 반대쪽에 `@OneToMany(mappedBy = "member")`를 둔다. `mappedBy`는 "외래 키는 상대 엔티티의 `member` 필드가 관리한다"는 표시다.
+- 관계의 주인은 외래 키가 있는 쪽(`@ManyToOne`)이다. 목록 쪽 컬렉션에만 추가하고 주인 쪽 필드를 비워 두면 외래 키가 저장되지 않는다.
+- 기본 로딩 방식은 `@ManyToOne`이 즉시(EAGER), `@OneToMany`가 지연(LAZY)이다. 필요할 때만 읽도록 `@ManyToOne(fetch = FetchType.LAZY)`로 바꿔 두는 방식을 권한다.
+- 부모가 자식의 생명주기를 맡는 관계(분석과 분석 파일)에는 `cascade = CascadeType.ALL`과 `orphanRemoval = true`를 쓴다. 부모를 저장·삭제하면 자식도 따라가고, 목록에서 뺀 자식은 플러시 때 삭제된다.
+
+## 주의
+- 양방향 관계에서 `toString`이나 JSON 변환이 서로를 계속 따라가면 무한 반복이 된다. 응답은 DTO로 옮겨서 내보낸다.
+- 여러 부모가 함께 쓰는 엔티티(회원)에는 삭제 전파(`REMOVE`)를 걸지 않는다.',
+ '반 출석부와 학생 명찰을 떠올려 볼게요. 학생 명찰에는 "3반"이라고 반 번호가 적혀 있어요. 반 출석부에는 학생 목록이 있지만, 학생이 몇 반인지 정하는 건 명찰에 적힌 번호예요.
+
+DB도 같아요. 분석 표의 `member_id` 칸(외래 키)이 이 분석이 누구 것인지 정해요. JPA에서는 분석 클래스에 `@ManyToOne`으로 회원을 연결하는데, 이게 명찰이에요. 회원 클래스에 분석 목록을 `@OneToMany`로 둘 수도 있지만, 이건 출석부처럼 보여 주기만 할 뿐 소속을 정하지는 않아요.
+
+그래서 새 분석을 만들 때는 반드시 분석 쪽에 회원을 넣어 줘야 저장이 제대로 돼요.
+
+## 용어
+- 연관관계: 두 엔티티가 서로를 가리키는 연결이에요
+- 외래 키: 다른 표의 기본 키를 가리키는 칸이에요
+- 관계의 주인: 외래 키 값을 정하는 쪽이에요. 보통 `@ManyToOne`이 있는 쪽이에요
+- 양방향: 두 엔티티가 서로를 필드로 가진 관계예요
+- 지연 로딩: 연결된 객체를 실제로 쓸 때 DB에서 읽어 오는 방식이에요
+
+## 언제 보게 되나
+AI가 만든 JPA 코드(`spring-boot-starter-data-jpa`)에서 게시글·댓글, 주문·주문 상품 같은 엔티티를 열면 `@ManyToOne`과 `@OneToMany`를 보게 돼요. 왜이코드는 MyBatis를 써서, 같은 연결을 `resultMap`의 `<association>`·`<collection>`으로 직접 매핑해요.', '## 순서 (예제 `Analysis`·`AnalysisFile`)
+1. `Analysis.member`에 `@ManyToOne(fetch = FetchType.LAZY)`와 `@JoinColumn(name = "member_id")`를 붙인다. 분석 테이블의 `member_id` 외래 키가 이 필드와 짝이 되고, 회원은 실제로 쓸 때 읽는다.
+2. `Analysis.files`는 `@OneToMany(mappedBy = "analysis")`다. 외래 키는 `AnalysisFile.analysis` 필드가 정한다.
+3. `cascade = CascadeType.ALL`이라 분석을 저장하면 목록의 파일도 함께 저장되고, `orphanRemoval = true`라 목록에서 뺀 파일은 플러시 때 삭제된다.
+4. `addFile`은 편의 메서드다. 목록에 넣는 일과 `file.assignTo(this)`로 주인 쪽 필드를 채우는 일을 한 번에 해서, 둘 중 하나를 빠뜨리는 실수를 막는다.
+5. 리포지토리의 `findByMember_Id`는 `member` 연관을 따라가 회원 키로 거른다. 밑줄은 "여기서 연관 필드로 들어간다"는 경계 표시다.
+
+## 핵심
+- 쿼리 메서드 이름은 연관 필드를 따라 들어갈 수 있다. 이름이 겹쳐 경로를 잘못 해석할 수 있을 때는 `findByMember_Nickname`처럼 밑줄로 경계를 직접 정한다.
+- 단방향 `@OneToMany`만 두고 `mappedBy`도 `@JoinColumn`도 없으면 Hibernate는 두 테이블을 잇는 별도 연결 테이블이 있다고 보고 매핑한다. 의도와 다른 스키마가 되기 쉽다.
+
+## 주의
+- 지연 로딩 필드는 처음에 대리 객체(프록시)로 채워진다. 영속성 컨텍스트가 닫힌 뒤(OSIV를 껐다면 트랜잭션이 끝난 뒤) 처음 접근하면 `LazyInitializationException`이 난다.
+- 컬렉션 필드는 선언과 동시에 빈 목록으로 초기화해 `null` 확인을 없앤다.', '## 설계 의도
+테이블은 외래 키 한 곳으로 관계를 표현하지만, 객체는 양쪽에서 서로를 가리킬 수 있다. JPA는 이 차이를 "주인 한 쪽만 외래 키를 쓴다"는 규칙으로 정리했다. 반대쪽은 탐색 편의를 위한 읽기 전용 경로라서, 같은 관계를 두 번 UPDATE하는 일을 막는다.
+
+## 대가
+- 양방향은 메모리의 두 참조를 개발자가 맞춰야 한다. 편의 메서드 없이 한쪽만 고치면 같은 트랜잭션 안에서 객체 그래프와 DB가 어긋난다.
+- 연관을 따라가는 코드는 짧지만 SQL 수가 보이지 않는다. 목록을 돌며 `getMember()`를 부르면 행마다 조회가 더 나갈 수 있으므로, 목록 조회는 fetch join 같은 방법으로 필요한 연관을 미리 읽는다.
+
+## 다른 선택지
+- 꼭 필요한 방향만 둔다. 회원 → 분석 목록 탐색이 없다면 `@ManyToOne` 단방향으로 충분하고, 목록은 `findByMember_Id` 같은 쿼리로 가져온다.
+- 다른 집합(회원과 분석처럼 생명주기가 다른 묶음)은 객체 참조 대신 키 값(`Long memberId`)만 들고 있게 해 결합을 낮추기도 한다.
+
+## 위험
+- `@ManyToOne`에 `CascadeType.REMOVE`·`ALL`을 걸면 분석 하나를 지울 때 회원까지 지우려 한다. 전파는 부모 → 자식 방향에만 둔다.
+- `orphanRemoval`은 목록에서 빠진 자식을 다음 플러시 때 DELETE한다. 다른 부모로 옮기려고 목록에서 먼저 뺀 자식도 고아로 보고 지울 수 있다.',
+ 'import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+@Entity
+class Analysis {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY) // 관계의 주인: member_id 값을 정한다
+    @JoinColumn(name = "member_id", nullable = false)
+    private Member member; // Member 엔티티는 생략
+
+    @OneToMany(mappedBy = "analysis", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<AnalysisFile> files = new ArrayList<>(); // 읽기용 거울
+
+    protected Analysis() {}
+
+    Analysis(Member member) {
+        this.member = member;
+    }
+
+    void addFile(AnalysisFile file) { // 두 쪽을 함께 맞추는 편의 메서드
+        files.add(file);
+        file.assignTo(this);
+    }
+}
+
+@Entity
+class AnalysisFile {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "analysis_id", nullable = false)
+    private Analysis analysis;
+
+    private String path;
+
+    protected AnalysisFile() {}
+    AnalysisFile(String path) { this.path = path; }
+
+    void assignTo(Analysis analysis) {
+        this.analysis = analysis;
+    }
+}
+
+interface AnalysisRepository extends JpaRepository<Analysis, Long> {
+    List<Analysis> findByMember_Id(Long memberId); // member 연관을 따라가 회원 키로 거른다
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/repositories/query-methods-details.html#repositories.query-methods.query-property-expressions'),
+
+-- data/seed/concepts/jpa/entity-mapping.md
+('엔티티 매핑 (@Entity·@Id·@GeneratedValue)', 'jpa', 'BEGINNER',
+ '엔티티 매핑은 자바 클래스 하나를 DB 테이블 하나에 대응시키는 JPA 설정이다. `@Entity`로 관리 대상임을 알리고, `@Id`로 기본 키 필드를 정하고, `@GeneratedValue`로 키 값을 누가 만들지 정한다. SQL은 JPA 구현체(보통 Hibernate)가 이 정보를 보고 만든다.',
+ '엔티티는 "이 클래스는 저 표(테이블)와 짝이에요"라고 이름표를 붙인 클래스예요. 이름표를 붙여 두면 JPA가 객체를 표의 한 줄로 저장하고, 표의 한 줄을 다시 객체로 꺼내 줘요.', '`@Entity`·`@Table`·`@Column`으로 클래스와 테이블의 대응을 선언하고, `@Id`·`@GeneratedValue`로 기본 키와 생성 전략을 정한다. MySQL에서는 보통 `IDENTITY`를 쓰고, enum은 `EnumType.STRING`으로 저장한다.', '엔티티 매핑은 객체 모델과 테이블 구조의 차이를 애너테이션 메타데이터로 메운다. SQL을 직접 쓰지 않는 대신, 키 생성 전략·새 엔티티 판단·생성자 규칙 같은 숨은 동작이 INSERT 시점과 쿼리 수를 좌우한다.',
+ '## 핵심
+- `@Entity`가 붙은 클래스는 JPA가 객체와 행을 오가며 다루는 대상이 된다. 기본 키 필드(`@Id`)가 반드시 있어야 한다.
+- 테이블 이름은 `@Table(name = "members")`로, 컬럼 세부 사항은 `@Column(nullable = false, length = 30)`처럼 정한다. 적지 않으면 필드 이름에서 컬럼 이름을 만든다.
+- `@GeneratedValue(strategy = GenerationType.IDENTITY)`는 MySQL의 `AUTO_INCREMENT`에 키 생성을 맡긴다. 이때 키는 INSERT가 실행돼야 정해지므로 저장 직후에 INSERT가 바로 나간다.
+- JPA는 조회 결과로 객체를 만들 때 인자 없는 생성자를 쓴다. 밖에서 함부로 부르지 못하게 `protected`로 두는 방식을 많이 쓴다.
+- enum 필드는 `@Enumerated(EnumType.STRING)`으로 이름을 저장한다. 기본값 `ORDINAL`은 순서 번호를 저장해서 상수 순서가 바뀌면 기존 데이터의 뜻이 바뀐다.
+
+## 주의
+- 스프링 데이터의 `save()`는 처음 보는 엔티티면 `persist`, 이미 저장된 적 있는 엔티티면 `merge`를 부른다. 그 판단은 래퍼 타입 `@Version` 필드가 있으면 그 값이, 없으면 id가 `null`인지가 기준이다. 그래서 키를 직접 채워 넣는 엔티티는 `merge` 쪽으로 가서 INSERT 전에 SELECT가 한 번 더 나갈 수 있다.
+- `@Column(nullable = false)`는 스키마를 만들 때 쓰는 정보에 가깝다. 사용자 입력 검증은 Bean Validation에 맡긴다.',
+ '학교 출석부를 떠올려 볼게요. 출석부에는 칸(번호, 이름, 반)이 정해져 있고, 학생 한 명이 한 줄을 차지해요. DB 테이블도 똑같이 생겼어요.
+
+자바에서는 학생 한 명을 객체로 다뤄요. 객체를 출석부 한 줄로 옮겨 적는 일을 매번 손으로 하면 번거롭겠죠. 그래서 클래스에 `@Entity`라는 이름표를 붙여 "이 클래스는 출석부와 짝"이라고 알려 줘요. 그러면 JPA가 필드를 칸에 맞춰 대신 적어 줘요.
+
+출석부의 번호처럼 한 줄을 콕 집어 주는 값이 필요해요. 그 필드에 `@Id`를 붙이고, 번호를 DB가 알아서 1, 2, 3 매기게 하려면 `@GeneratedValue`를 함께 붙여요.
+
+## 용어
+- 엔티티: `@Entity`가 붙어서 테이블 한 줄과 짝이 되는 클래스예요
+- JPA: 자바 객체를 DB에 저장하고 꺼내는 방법을 정한 표준이에요. 실제 일은 Hibernate 같은 구현체가 해요
+- 기본 키: 한 줄을 다른 줄과 구별하는 값이에요. 겹치면 안 돼요
+- 매핑: 클래스의 필드와 테이블의 칸을 짝지어 주는 일이에요
+- 애너테이션: `@`로 시작해서 코드에 정보를 붙이는 표시예요
+
+## 언제 보게 되나
+AI가 만든 스프링 부트 프로젝트의 의존성에 `spring-boot-starter-data-jpa`가 들어 있다면 `domain`이나 `entity` 폴더에서 `@Entity` 클래스를 보게 돼요. 왜이코드는 JPA 대신 MyBatis를 써서, 같은 일을 SQL을 직접 적은 매퍼와 결과 매핑으로 해요.', '## 순서 (예제 `Member`)
+1. `@Entity`와 `@Table(name = "members")`로 이 클래스가 `members` 테이블과 짝임을 선언한다.
+2. `id` 필드에 `@Id`와 `@GeneratedValue(strategy = GenerationType.IDENTITY)`를 붙인다. 래퍼 타입 `Long`이라서 아직 저장 전인 객체는 `null`로 구별된다.
+3. `email`·`nickname`에 `@Column`으로 NOT NULL·길이·유일 조건을 적는다. 스키마 자동 생성을 켰을 때 DDL에 반영된다.
+4. `level`은 `@Enumerated(EnumType.STRING)`으로 `"JUNIOR"` 같은 문자열로 저장한다.
+5. `createdAt`은 `@Column`이 없어도 매핑된다. 스프링 부트의 기본 이름 전략이 낙타 표기를 밑줄 표기로 바꿔 `created_at` 컬럼에 대응시킨다.
+6. `protected Member()`는 JPA용이고, 코드에서는 값을 받는 생성자로만 만든다. 세터 대신 `changeLevel` 같은 의도가 드러나는 메서드로 값을 바꾼다.
+
+## 핵심
+- `GenerationType.AUTO`(기본값)는 구현체가 전략을 고른다. Hibernate 6은 MySQL에서 시퀀스를 흉내 내는 별도 테이블을 쓸 수 있으므로, `AUTO_INCREMENT` 컬럼을 쓰려면 `IDENTITY`를 명시한다.
+- 엔티티 클래스와 그 메서드에는 `final`을 붙이지 않는다. 구현체가 지연 로딩용 대리 객체(프록시)를 하위 클래스로 만들어 메서드를 덮어쓰기 때문이다. 매핑된 필드도 JPA가 조회 후 값을 채워 넣어야 하므로 `final`로 두지 않는다.
+
+## 주의
+- `IDENTITY` 전략은 키를 받으려고 INSERT를 즉시 실행하므로 Hibernate의 INSERT 묶음 처리(batch)를 쓸 수 없다.
+- `@Data`처럼 모든 필드의 세터와 `equals`를 만드는 Lombok 애너테이션을 엔티티에 그대로 붙이지 않는다. 식별자가 바뀌는 시점과 연관 필드 때문에 비교와 출력이 엉킨다.', '## 설계 의도
+JPA는 테이블 구조를 클래스 선언 옆에 두어 객체 중심으로 코드를 쓰게 한다. 컬럼 목록·INSERT 문·결과 매핑을 손으로 맞추지 않아도 되고, 필드를 추가하면 SQL이 같이 바뀐다. 대신 SQL을 만드는 주체가 구현체로 넘어가므로, 어떤 문장이 언제 나가는지는 설정과 규칙으로 읽어 내야 한다.
+
+## 대가
+- 키 생성 전략이 쓰기 성능을 정한다. `IDENTITY`는 저장마다 왕복이 생기고 묶음 INSERT가 막힌다. 대량 적재가 잦다면 시퀀스 계열 전략이나 별도 적재 경로를 검토한다.
+- 버전 필드가 없으면 새 엔티티 판단이 id 값에 기대므로, 업무 키(예: 외부 시스템이 준 문자열 ID)를 기본 키로 직접 넣으면 `save()`가 병합 경로로 가서 SELECT 후 INSERT가 된다. 스프링 데이터는 `Persistable` 인터페이스의 `isNew()`로 판단을 넘겨받는 방법을 제공한다.
+
+## 다른 선택지
+- MyBatis처럼 SQL과 결과 매핑을 직접 쓰는 방식은 쿼리가 눈에 보이고 튜닝이 쉽지만, 컬럼이 늘 때마다 SQL과 매핑을 같이 고쳐야 한다. 왜이코드가 이 방식을 쓴다.
+- 운영 스키마는 `ddl-auto` 자동 생성 대신 Flyway 같은 마이그레이션 도구로 관리하고, 엔티티 매핑은 그 스키마에 맞추는 편이 안전하다.
+
+## 위험
+- `ORDINAL` 저장은 enum 상수 사이에 값 하나를 끼우는 순간 기존 행의 의미를 조용히 바꾼다. 오류 없이 잘못된 데이터가 남으므로 처음부터 `STRING`으로 둔다.
+- `equals`·`hashCode`를 생성 키로 구현하면 저장 전후로 값이 달라져, 해시 집합에 넣어 둔 엔티티를 다시 찾지 못할 수 있다.',
+ 'import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "members")
+class Member {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // MySQL AUTO_INCREMENT에 맡긴다
+    private Long id; // 저장 전에는 null
+
+    @Column(nullable = false, unique = true, length = 100)
+    private String email;
+
+    @Column(nullable = false, length = 30)
+    private String nickname;
+
+    @Enumerated(EnumType.STRING) // 순서 번호 대신 "JUNIOR" 같은 이름으로 저장
+    @Column(nullable = false, length = 10)
+    private Level level;
+
+    private LocalDateTime createdAt; // 기본 이름 전략이 created_at 컬럼에 대응시킨다
+
+    protected Member() {} // JPA가 조회 결과로 객체를 만들 때 쓴다
+
+    Member(String email, String nickname, Level level) {
+        this.email = email;
+        this.nickname = nickname;
+        this.level = level;
+        this.createdAt = LocalDateTime.now();
+    }
+
+    Long getId() {
+        return id;
+    }
+
+    Level getLevel() {
+        return level;
+    }
+
+    void changeLevel(Level next) { // 세터 대신 뜻이 드러나는 메서드
+        this.level = next;
+    }
+}
+
+enum Level {
+    BEGINNER,
+    JUNIOR,
+    SENIOR
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/jpa/entity-persistence.html'),
+
+-- data/seed/concepts/jpa/fetch-join.md
+('지연 로딩과 fetch join (JPA N+1 해결)', 'jpa', 'SENIOR',
+ 'JPA는 지연 로딩(LAZY)으로 둔 연관 엔티티를 처음 접근하는 순간에 따로 SELECT해서 채운다. 목록을 돌며 연관에 접근하면 이 추가 조회가 행 수만큼 쌓이므로, 그 화면에 필요한 연관만 JPQL의 `join fetch`나 `@EntityGraph`로 첫 쿼리에서 함께 읽도록 쿼리마다 정한다.',
+ '지연 로딩은 "필요할 때 꺼내 오기"예요. 편하지만 목록을 하나씩 볼 때마다 창고에 다녀오면 느려져요. fetch join은 처음 갈 때 같이 쓸 물건까지 한 번에 챙겨 오라는 부탁이에요.', '연관은 `FetchType.LAZY`로 두고, 목록 쿼리에서 쓸 연관만 `join fetch` 또는 `@EntityGraph`로 함께 읽는다. to-one 연관은 페이지 조회와 같이 써도 되지만, 컬렉션은 페이지 조회 대신 배치 로딩이나 키 목록 조회로 나눈다.', '로딩 전략을 매핑에 고정하지 않고 유스케이스(쿼리)마다 정하는 것이 핵심이다. fetch join은 SQL 수를 하나로 줄이지만 행 증가·페이지 조회·다중 컬렉션 제약이 있어, to-one은 fetch join, 컬렉션은 배치 로딩이라는 식으로 나눠 쓴다.',
+ '## 핵심
+- 지연 로딩 필드는 처음에 대리 객체(프록시)나 빈 껍데기 컬렉션으로 채워진다. 실제 값이 필요한 첫 접근 때 SELECT가 한 번 나간다.
+- 매핑을 즉시 로딩(EAGER)으로 바꿔도 해결되지 않는다. JPQL·메서드 이름 쿼리는 먼저 목록만 읽고, 그 뒤에 즉시 로딩 연관을 행마다 따로 채우기 때문이다. 연관은 LAZY로 두고 쿼리 단위로 함께 읽을 범위를 정한다.
+- `join fetch`는 조인한 연관을 결과 엔티티에 채워 넣으라는 JPQL 지시다. SQL 한 번으로 분석과 작성자를 같이 가져온다.
+- 스프링 데이터의 `@EntityGraph(attributePaths = "member")`는 메서드 이름 쿼리에도 같은 효과를 준다. JPQL을 쓰지 않고 함께 읽을 경로만 적는다.
+- 컬렉션 연관을 fetch join하면 부모 행이 자식 수만큼 늘어난다. Hibernate 6은 결과 엔티티의 중복을 알아서 없애 준다.
+
+## 주의
+- 컬렉션 fetch join과 페이지 조회를 같이 쓰면 Hibernate가 SQL에 LIMIT을 걸지 못하고 전체를 메모리로 읽은 뒤 잘라 낸다. 기본값으로는 경고 로그(`HHH90003004`)만 남으므로, `hibernate.query.fail_on_pagination_over_collection_fetch`를 켜 두면 예외로 바로 드러난다.
+- `List` 타입 컬렉션 두 개를 한 쿼리에서 fetch join하면 `MultipleBagFetchException`이 난다.',
+ '도서관에서 책 20권의 저자 소개를 읽어야 한다고 해 볼게요. 책 목록을 받은 뒤 저자 소개가 필요할 때마다 서고에 한 번씩 다녀오면 스무 번을 오가야 해요. 처음 갈 때 "저자 소개도 같이 가져다주세요"라고 하면 한 번에 끝나요.
+
+JPA의 지연 로딩이 "필요할 때마다 서고에 다녀오기"예요. 분석 목록을 불러온 뒤 화면에 작성자 닉네임을 쓰려고 `analysis.getMember().getNickname()`을 부르면, 분석마다 회원 조회가 한 번씩 더 나가요.
+
+fetch join은 "같이 가져다주세요"예요. 쿼리에 `join fetch`를 적거나 리포지토리 메서드에 `@EntityGraph`를 붙이면 분석과 작성자를 한 번에 읽어 와요.
+
+## 용어
+- 지연 로딩: 연결된 엔티티를 실제로 쓸 때 읽어 오는 방식이에요
+- 즉시 로딩: 엔티티를 읽을 때 연결된 엔티티도 바로 읽는 방식이에요
+- 프록시: 진짜 엔티티 대신 자리를 지키다가 처음 쓸 때 값을 채우는 대리 객체예요
+- fetch join: 연결된 엔티티를 같은 쿼리에서 함께 채워 오라는 JPQL 지시예요
+- N+1: 목록 1번에 행마다 추가 조회 N번이 붙는 문제예요
+
+## 언제 보게 되나
+AI가 만든 JPA 코드(`spring-boot-starter-data-jpa`)에서 목록 화면이 느리거나 SQL 로그에 같은 SELECT가 줄줄이 찍히면 이 카드를 떠올려요. 왜이코드는 MyBatis를 써서 같은 문제를 조인 SQL과 `resultMap`으로 풀어요.', '## 순서 (예제 `FeedService`)
+1. `findByStatus`는 분석 목록만 읽는다. `member`가 LAZY라 각 분석의 작성자는 프록시다.
+2. `recentSlow`가 목록을 돌며 `a.getMember().getNickname()`을 부를 때마다 회원 SELECT가 하나씩 나간다. 분석 20개면 1 + 20번이다.
+3. `findWithMemberByStatus`는 `join fetch a.member`로 분석과 회원을 SQL 한 번에 읽는다. `recentFast`에서 닉네임을 읽어도 추가 쿼리가 없다.
+4. `findTop20ByOrderByCreatedAtDesc`는 이름 쿼리에 `@EntityGraph`를 붙여 같은 효과를 낸다. to-one 연관이라 행 수가 늘지 않아 개수 제한과 함께 써도 된다.
+5. `findWithFilesById`는 컬렉션 fetch join이다. 분석 하나의 상세처럼 부모가 한 건일 때 쓰고, 목록·페이지 조회에는 쓰지 않는다. 그냥 `join fetch`면 파일이 없는 분석은 아예 조회되지 않으므로 `left join fetch`로 쓴다.
+
+## 핵심
+- `@EntityGraph`의 기본 `type`은 `FETCH`로, 그래프에 적은 경로는 즉시 읽고 나머지는 지연으로 다룬다. `LOAD`는 적지 않은 속성을 매핑에 정한 방식대로 둔다.
+- 컬렉션을 목록에서 함께 읽어야 하면 `spring.jpa.properties.hibernate.default_batch_fetch_size`(또는 `@BatchSize`)로 배치 로딩을 켠다. 첫 접근 때 여러 부모의 자식을 `IN` 조건 한 번으로 읽어 쿼리 수가 1 + N에서 1 + N/배치 크기로 준다.
+
+## 주의
+- 영속성 컨텍스트가 닫힌 뒤(OSIV를 껐다면 트랜잭션이 끝난 뒤) 프록시에 처음 접근하면 `LazyInitializationException`이 난다. 서비스 안에서 DTO로 옮겨 내보낸다.', '## 설계 의도
+JPA는 매핑에 로딩 방식을 적게 하지만, 화면마다 필요한 연관은 다르다. 매핑은 가장 보수적인 LAZY로 두고, 쿼리를 만드는 쪽이 "이번에는 여기까지 읽는다"를 fetch join이나 엔티티 그래프로 정하게 한 것이다. 스프링 데이터의 `@EntityGraph`는 이 선택을 리포지토리 메서드 선언에 붙여 JPQL 없이도 표현하게 한다.
+
+## 대가
+- fetch join은 결과 행을 연관 크기만큼 부풀린다. 컬렉션 두 개를 함께 읽으면 곱으로 늘어 전송량이 커진다(Hibernate는 `List` 두 개면 아예 거부한다). `Set`으로 바꿔 예외만 피하면 곱 문제는 그대로다.
+- 컬렉션 fetch join은 SQL 단계에서 페이지를 자를 수 없다. 페이지가 필요하면 부모 키만 페이지 조회하고 자식은 배치 로딩이나 `IN` 조회로 따로 읽는다.
+
+## 다른 선택지
+- 화면 전용 DTO 조회: JPQL 생성자 식이나 인터페이스 프로젝션으로 필요한 컬럼만 읽으면 엔티티·프록시·스냅샷이 생기지 않는다. 읽기 전용 목록에 잘 맞는다.
+- MyBatis는 조인 SQL과 중첩 `resultMap`으로 같은 결과를 만든다. 쿼리 수가 코드에 드러나는 대신 연관 매핑을 직접 관리한다.
+
+## 위험
+- 스프링 부트는 OSIV(`spring.jpa.open-in-view`)를 기본으로 켜 둔다. 이때는 뷰·컨트롤러에서도 지연 로딩이 동작해 N+1이 오류 없이 숨고, 요청이 끝날 때까지 DB 커넥션을 붙잡는다. 끄고 서비스 안에서 필요한 연관을 미리 읽는 편이 안전하다.
+- 개발 데이터가 적으면 N+1이 드러나지 않는다. 테스트에서 실행된 SQL 수를 세거나, 개발 환경에서 SQL 로그로 목록 화면의 쿼리 수를 확인한다.',
+ 'import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+// Analysis(member: @ManyToOne LAZY, files: @OneToMany)·Member 엔티티는 생략
+interface AnalysisRepository extends JpaRepository<Analysis, Long> {
+
+    List<Analysis> findByStatus(String status); // 목록만 읽는다. member는 프록시
+
+    @Query("select a from Analysis a join fetch a.member where a.status = :status")
+    List<Analysis> findWithMemberByStatus(@Param("status") String status); // SQL 1번
+
+    @EntityGraph(attributePaths = "member") // 이름 쿼리 + 함께 읽을 경로
+    List<Analysis> findTop20ByOrderByCreatedAtDesc();
+
+    // 컬렉션 fetch join: 행이 파일 수만큼 는다. 한 건 상세에만 쓴다
+    // left: 파일이 하나도 없는 분석도 결과에 남긴다
+    @Query("select a from Analysis a left join fetch a.files where a.id = :id")
+    Optional<Analysis> findWithFilesById(@Param("id") Long id);
+}
+
+record FeedItem(Long analysisId, String nickname) {}
+
+@Service
+class FeedService {
+
+    private final AnalysisRepository analyses;
+
+    FeedService(AnalysisRepository analyses) {
+        this.analyses = analyses;
+    }
+
+    @Transactional(readOnly = true)
+    public List<FeedItem> recentSlow() { // 1 + N: 분석마다 회원 SELECT
+        List<FeedItem> items = new ArrayList<>();
+        for (Analysis a : analyses.findByStatus("DONE")) {
+            items.add(new FeedItem(a.getId(), a.getMember().getNickname()));
+        }
+        return items;
+    }
+
+    @Transactional(readOnly = true)
+    public List<FeedItem> recentFast() { // 1: 회원이 이미 채워져 있다
+        List<FeedItem> items = new ArrayList<>();
+        for (Analysis a : analyses.findWithMemberByStatus("DONE")) {
+            items.add(new FeedItem(a.getId(), a.getMember().getNickname()));
+        }
+        return items;
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html#jpa.entity-graph'),
+
+-- data/seed/concepts/jpa/persistence-context.md
+('영속성 컨텍스트와 변경 감지', 'jpa', 'JUNIOR',
+ '영속성 컨텍스트는 JPA가 트랜잭션 동안 불러온 엔티티를 기억해 두는 작업 공간이다. 같은 키의 엔티티는 한 객체로 돌려주고, 커밋 직전에 처음 읽은 값과 지금 값을 비교해 바뀐 필드를 UPDATE로 반영한다. 그래서 관리 중인 엔티티는 `save()` 없이 필드만 바꿔도 저장된다.',
+ '영속성 컨텍스트는 JPA가 들고 있는 메모장이에요. DB에서 꺼낸 것을 메모장에 적어 두고, 일이 끝날 때 처음 적은 내용과 비교해서 바뀐 부분만 DB에 고쳐 써 줘요.', '트랜잭션 범위의 영속성 컨텍스트가 엔티티를 키별로 하나씩 관리한다. 같은 키 재조회는 캐시에서 돌려주고, 플러시 때 스냅샷 비교로 바뀐 필드를 UPDATE한다. 관리 중인 엔티티는 `save()`를 다시 부를 필요가 없다.', '영속성 컨텍스트는 작업 단위(Unit of Work)와 식별자 맵(Identity Map)을 구현한다. 쓰기를 플러시까지 미루고 객체 동일성을 보장하는 대신, SQL이 나가는 시점이 코드 줄과 어긋나고 컨텍스트 밖의 변경과는 쉽게 엇갈린다.',
+ '## 핵심
+- 스프링에서는 기본적으로 트랜잭션 하나에 영속성 컨텍스트 하나가 붙고, 컨텍스트가 닫히면 그 안의 엔티티는 더 이상 관리되지 않는다(준영속). 다만 스프링 부트는 OSIV(`spring.jpa.open-in-view`)를 기본으로 켜 두어, 웹 요청에서는 컨텍스트가 요청이 끝날 때까지 열려 있다.
+- 같은 트랜잭션에서 같은 키로 `findById`를 두 번 부르면 두 번째는 SQL 없이 이미 들고 있는 객체를 돌려준다. 그래서 `==` 비교도 참이다.
+- 엔티티를 처음 읽을 때 값의 사본(스냅샷)을 남긴다. 플러시 때 스냅샷과 현재 값을 비교해 달라진 엔티티마다 UPDATE를 만든다. 이것이 변경 감지(dirty checking)다.
+- 플러시는 모아 둔 변경을 SQL로 DB에 보내는 일이고, 커밋과는 다르다. 커밋 직전에 자동으로 일어나고, 아직 보내지 않은 변경이 결과에 영향을 줄 수 있는 JPQL 쿼리를 실행하기 직전에도 일어난다.
+- 읽기 전용 트랜잭션(`@Transactional(readOnly = true)`)에서는 스프링이 Hibernate가 스스로 플러시하지 않도록 설정한다. 커밋 때 스냅샷 비교를 하지 않으니, 엔티티를 많이 읽기만 하는 조회가 가벼워진다.
+
+## 주의
+- 읽기 전용 트랜잭션에서 엔티티 필드를 바꾸면 오류 없이 반영되지 않는다.
+- 트랜잭션 밖에서 바꾼 필드는 그 자리에서 저장되지 않는다. 그런데 OSIV가 켜져 있으면 컨트롤러에서 고친 엔티티도 아직 관리 중이라, 같은 요청에서 뒤이어 쓰기 트랜잭션이 돌면 그 커밋에 함께 UPDATE될 수 있다. 화면용 값은 엔티티가 아니라 DTO에서 바꾼다.',
+ '식당 주방을 떠올려 볼게요. 요리사는 냉장고(DB)에서 재료를 꺼내 조리대(영속성 컨텍스트)에 올려 둬요. 한번 꺼낸 재료는 조리대에 있으니 또 필요하면 냉장고를 다시 열지 않고 조리대에서 집어요.
+
+영업이 끝나면(트랜잭션 커밋) 주방장이 조리대를 훑어보며 처음 꺼낼 때와 달라진 재료가 있는지 확인해요. 달라진 것만 장부(DB)에 고쳐 적어요.
+
+그래서 JPA에서는 회원의 점수를 바꿀 때 `member.addPoint(10)`처럼 값만 바꾸면 돼요. "저장해 주세요"를 따로 말하지 않아도 끝날 때 알아서 반영돼요. 단, 조리대 위에 있는 재료(트랜잭션 안에서 꺼낸 엔티티)만 이렇게 챙겨 줘요.
+
+## 용어
+- 영속성 컨텍스트: JPA가 엔티티를 보관하고 지켜보는 공간이에요
+- 영속 상태: 영속성 컨텍스트가 지켜보고 있는 엔티티예요
+- 준영속 상태: 한때 지켜봤지만 작업 공간이 닫혀 더는 지켜보지 않는 엔티티예요
+- 변경 감지: 처음 값과 지금 값을 비교해 바뀐 것을 찾는 일이에요
+- 플러시: 모아 둔 변경을 SQL로 DB에 보내는 일이에요
+
+## 언제 보게 되나
+AI가 만든 JPA 서비스 코드(`spring-boot-starter-data-jpa`)에서 `@Transactional` 메서드 안에 setter만 있고 `save()`가 없는 코드를 보면, 변경 감지가 저장을 맡고 있는 거예요. 왜이코드는 MyBatis를 써서 바꾼 값마다 UPDATE 문을 직접 불러요.', '## 순서 (예제 `QuizAttemptService.grade`)
+1. 트랜잭션이 시작되며 빈 영속성 컨텍스트가 열린다.
+2. 첫 `members.findById`는 SELECT를 실행하고, 결과 엔티티와 스냅샷을 컨텍스트에 넣는다.
+3. 같은 키의 두 번째 `findById`는 SQL 없이 같은 객체를 돌려준다. `member == again`이 참이다.
+4. `attempts.save(new QuizAttempt(...))`는 새 엔티티라 저장(persist)으로 처리된다. 키 전략이 `IDENTITY`면 INSERT가 이 줄에서 바로 나가고, 아니면 플러시까지 미뤄진다.
+5. 정답이면 `member.addPoint(10)`으로 필드만 바꾼다. 이 줄에서는 SQL이 나가지 않는다.
+6. 메서드가 끝나 커밋하기 직전 플러시가 일어난다. 스냅샷과 비교해 `point`가 바뀐 `member`에 UPDATE가 실행되고 커밋된다.
+
+`member`에 `members.save(member)`를 덧붙여도 결과는 같다. 이미 관리 중인 엔티티라 아무 일도 더 하지 않기 때문이다.
+
+## 핵심
+- 엔티티 상태는 비영속(new) → 영속(managed) → 준영속(detached) 또는 삭제(removed)로 바뀐다. 변경 감지는 영속 상태에만 적용된다.
+- 준영속 엔티티를 다시 반영하려면 병합(merge)을 쓴다. 병합은 같은 키의 엔티티를 불러와 값을 덮어쓴 새 관리 객체를 돌려주며, 넘긴 객체 자체는 여전히 준영속이다.
+- Hibernate는 기본적으로 모든 컬럼을 SET에 넣은 UPDATE를 만든다. 바뀐 컬럼만 넣으려면 `@DynamicUpdate`를 쓴다.
+
+## 주의
+- JPQL·메서드 이름 쿼리는 1차 캐시를 거치지 않고 항상 SQL을 실행한다. 결과 행 중 이미 관리 중인 키가 있으면 DB 값이 아니라 기존 객체가 돌아온다.', '## 설계 의도
+영속성 컨텍스트는 두 가지를 노린다. 첫째, 같은 트랜잭션 안에서 한 행은 한 객체로만 존재하게 해 객체 그래프가 일관되게 한다. 둘째, 변경을 모았다가 한 번에 보내 도메인 코드가 저장 시점을 신경 쓰지 않게 한다. 덕분에 서비스 코드는 객체의 메서드를 부르는 것만으로 상태 변경을 표현할 수 있다.
+
+## 대가
+- SQL 실행 순서가 코드 순서와 다르다. 예외가 커밋 시점(메서드가 끝난 뒤)에 나므로 제약 조건 위반 같은 오류의 위치를 찾기 어렵다. 필요한 곳에서는 `flush()`를 직접 불러 오류를 앞당긴다.
+- 컨텍스트가 엔티티와 스냅샷을 모두 들고 있어 한 트랜잭션에서 수만 건을 읽으면 메모리가 커진다. 대량 처리는 구간마다 `flush()`·`clear()`를 하거나 조회 전용 경로를 쓴다.
+
+## 다른 선택지
+- MyBatis처럼 변경마다 UPDATE를 직접 부르는 방식은 SQL 시점이 코드에 그대로 보인다. 대신 무엇이 바뀌었는지 추적하는 일은 개발자 몫이다. 왜이코드가 이 방식을 쓴다.
+- 조회 화면은 엔티티 대신 DTO로 바로 받으면 스냅샷이 생기지 않아 변경 감지 비용이 없다.
+
+## 위험
+- `@Modifying` + `@Query`로 실행한 대량 UPDATE·DELETE는 영속성 컨텍스트를 거치지 않는다. 같은 트랜잭션에 이미 불러온 엔티티는 옛 값을 그대로 들고 있으므로, `clearAutomatically = true`로 실행 뒤 컨텍스트를 비우거나 다시 조회한다.
+- 같은 트랜잭션에서 외부 API를 기다리면 그동안 DB 커넥션과 컨텍스트를 함께 붙잡는다. 외부 호출은 트랜잭션 밖으로 뺀다.',
+ 'import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+// Member·Quiz·QuizAttempt 엔티티는 생략
+interface MemberRepository extends JpaRepository<Member, Long> {}
+
+interface QuizRepository extends JpaRepository<Quiz, Long> {}
+
+interface QuizAttemptRepository extends JpaRepository<QuizAttempt, Long> {}
+
+@Service
+class QuizAttemptService {
+
+    private final MemberRepository members;
+    private final QuizRepository quizzes;
+    private final QuizAttemptRepository attempts;
+
+    QuizAttemptService(MemberRepository members, QuizRepository quizzes, QuizAttemptRepository attempts) {
+        this.members = members;
+        this.quizzes = quizzes;
+        this.attempts = attempts;
+    }
+
+    @Transactional
+    public boolean grade(Long memberId, Long quizId, int choice) {
+        Member member = members.findById(memberId).orElseThrow(); // SELECT + 스냅샷
+        Member again = members.findById(memberId).orElseThrow(); // SQL 없음, 같은 객체
+        System.out.println(member == again); // true
+
+        Quiz quiz = quizzes.findById(quizId).orElseThrow();
+        boolean correct = quiz.getAnswer() == choice;
+        attempts.save(new QuizAttempt(member, quiz, choice, correct)); // 새 엔티티 → persist
+
+        if (correct) {
+            member.addPoint(10); // 필드만 바꾼다. save() 호출 없음
+        }
+        return correct;
+    } // 커밋 직전 플러시: 스냅샷과 달라진 member에 UPDATE
+
+    @Transactional(readOnly = true)
+    public int point(Long memberId) {
+        // 읽기 전용: 플러시 모드가 수동이라 여기서 필드를 바꿔도 DB에 반영되지 않는다
+        return members.findById(memberId).orElseThrow().getPoint();
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/jpa/transactions.html'),
+
+-- data/seed/concepts/jpa/spring-data-repository.md
+('Spring Data JPA 리포지토리와 쿼리 메서드', 'jpa', 'BEGINNER',
+ 'Spring Data JPA 리포지토리는 `JpaRepository<엔티티, 키 타입>`을 상속한 인터페이스만 선언하면 스프링이 구현 객체를 만들어 주는 데이터 접근 계층이다. 저장·조회·삭제 같은 기본 메서드가 따라오고, `findByName`처럼 규칙에 맞게 지은 메서드 이름에서 쿼리를 만들어 준다.',
+ '리포지토리는 DB 창고의 담당 직원이에요. "이름이 이거인 카드 찾아 주세요"라고 메서드 이름으로 부탁만 적어 두면, 스프링이 그 부탁을 알아듣고 SQL을 대신 만들어 실행해 줘요.', '`JpaRepository`를 상속한 인터페이스로 기본 CRUD를 얻고, `findByCategoryOrderByNameAsc`처럼 이름 규칙으로 조회 조건을 선언한다. 복잡한 조건은 `@Query`의 JPQL로, 목록은 `Pageable`·`Page`로 다룬다.', '리포지토리 추상화는 저장소 접근을 인터페이스 선언으로 줄이고 구현을 프레임워크가 만든다. 반복 코드는 사라지지만, 생성되는 쿼리와 트랜잭션 설정이 보이지 않으므로 이름 규칙이 감당하는 범위와 넘어갈 시점을 정해 두어야 한다.',
+ '## 핵심
+- `interface ConceptRepository extends JpaRepository<Concept, Long>`만 선언하면 저장(`save`), 키 조회(`findById`·`existsById`), 전체 조회(`findAll`), 삭제(`deleteById`) 같은 메서드가 바로 생긴다. 구현 클래스는 실행 시점에 스프링이 만든다.
+- 쿼리 메서드는 이름을 `find…By` 뒤에 엔티티 필드 이름과 조건 키워드(`And`·`Or`·`Between`·`LessThan`·`Containing`·`OrderBy` 등)를 이어 붙여 짓는다. `countBy`·`existsBy`·`deleteBy`로 시작하는 이름도 된다.
+- 이름에 쓴 필드가 엔티티에 없으면 애플리케이션이 시작할 때 실패한다. 오타가 실행 중이 아니라 기동 단계에서 드러난다.
+- 이름이 너무 길어지거나 조인·집계가 필요하면 `@Query`에 JPQL(엔티티 기준 쿼리 언어)을 직접 적는다.
+- 마지막 인자로 `Pageable`을 받고 `Page<T>`를 돌려주면 페이지 목록과 전체 개수 쿼리가 함께 실행된다.
+
+## 주의
+- `findById`는 `Optional`을 돌려준다. `get()`으로 바로 꺼내지 말고 `orElseThrow`로 "없음"을 업무 예외로 바꾼다.
+- 리포지토리는 엔티티를 돌려주므로 컨트롤러 응답으로 그대로 내보내지 말고 DTO로 옮긴다.',
+ '도서관을 떠올려 볼게요. 책을 직접 서고에서 찾지 않고 사서에게 "제목이 ''자바 입문''인 책 주세요"라고 쪽지를 건네면, 사서가 찾아서 가져다줘요.
+
+리포지토리가 이 사서예요. 우리는 `findByName(String name)`처럼 "이름으로 찾기"라는 쪽지(메서드 이름)만 인터페이스에 적어요. 메서드 몸통은 쓰지 않아요. 스프링이 쪽지를 읽고 알맞은 SQL을 만들어 실행한 뒤 결과를 객체로 돌려줘요.
+
+저장(`save`), 번호로 찾기(`findById`), 전부 가져오기(`findAll`) 같은 기본 부탁은 `JpaRepository`를 상속하는 것만으로 이미 준비되어 있어요.
+
+## 용어
+- 리포지토리: 엔티티를 저장하고 꺼내는 일을 맡는 인터페이스예요
+- 쿼리 메서드: 이름을 규칙대로 지으면 스프링이 쿼리를 만들어 주는 메서드예요
+- `Optional`: 값이 있을 수도, 없을 수도 있음을 나타내는 상자예요
+- JPQL: 테이블 대신 엔티티와 필드 이름으로 쓰는 JPA의 쿼리 언어예요
+- 페이지: 목록을 일정 개수씩 잘라 보여 주는 단위예요
+
+## 언제 보게 되나
+AI가 만든 스프링 부트 코드에 `spring-boot-starter-data-jpa`가 들어 있으면 `repository` 폴더에서 `extends JpaRepository`를 보게 돼요. 왜이코드는 MyBatis를 써서, 같은 자리에 SQL을 직접 적는 Mapper 인터페이스와 XML 매퍼가 있어요.', '## 순서 (예제 `ConceptRepository`)
+1. `ConceptRepository`가 `JpaRepository<Concept, Long>`을 상속한다. 첫 번째 타입 인자는 엔티티, 두 번째는 기본 키 타입이다.
+2. `findByName`은 이름 조건 하나로 0건 또는 1건을 찾으므로 `Optional<Concept>`로 받는다.
+3. `findByCategoryOrderByNameAsc`는 카테고리로 거르고 이름 오름차순으로 정렬한다. 결과가 여러 건이라 `List`다.
+4. `existsByName`은 행을 꺼내지 않고 있는지만 확인한다. 카드를 만들기 전 중복 검사에 쓴다.
+5. `findByDifficulty(…, Pageable)`은 `Page`를 돌려준다. 호출하는 쪽은 `PageRequest.of(0, 20)`처럼 페이지 번호와 크기를 넘긴다.
+6. `searchByName`은 이름 규칙 대신 `@Query`에 JPQL을 적었다. 파라미터는 `@Param`으로 이름을 붙여 넘긴다.
+7. `ConceptService`는 생성자로 리포지토리를 주입받아 `findById(...).orElseThrow(...)`와 `save(...)`를 쓴다.
+
+## 핵심
+- 스프링 부트는 메인 애플리케이션 클래스가 있는 패키지 아래에서 리포지토리 인터페이스를 찾아 빈으로 등록한다.
+- 맨 위의 `Repository`는 메서드 없이 타입만 알리는 표시용이다. 기본 CRUD는 `CrudRepository`, 정렬·페이지는 `PagingAndSortingRepository`가 따로 맡는다(스프링 데이터 3부터 둘은 상속 관계가 아니다). `JpaRepository`는 두 기능의 `List` 반환판(`ListCrudRepository`·`ListPagingAndSortingRepository`)을 모두 상속하고 `flush`·`saveAndFlush` 같은 JPA 전용 메서드를 더한다.
+
+## 주의
+- `Page`는 개수 쿼리가 추가로 나간다. 다음 페이지가 있는지만 알면 되는 무한 스크롤이라면 `Slice`를 돌려받아 개수 쿼리를 아낀다.
+- 메서드 이름 쿼리 `deleteBy…`는 대상을 먼저 조회한 뒤 한 건씩 지운다. 많은 행을 지울 때는 느리다.', '## 설계 의도
+리포지토리 추상화는 저장소마다 비슷한 CRUD 코드를 매번 쓰지 않게 하려는 것이다. 엔티티 타입과 키 타입만 알면 기본 동작을 공통 구현(`SimpleJpaRepository`)으로 처리할 수 있고, 메서드 이름 규칙은 단순 조회를 코드 없이 선언으로 끝내게 한다. 이름의 필드 경로를 기동 때 검증하므로 문자열 SQL보다 실수가 일찍 드러난다.
+
+## 대가
+- 이름 규칙은 조건이 두세 개를 넘으면 읽기 어려워진다. `findByCategoryAndDifficultyAndNameContainingOrderByNameAsc` 같은 이름은 `@Query`나 동적 조건 도구(Specification, Querydsl)로 옮길 신호다.
+- 생성된 SQL이 코드에 보이지 않는다. 개발 중에는 SQL 로그를 켜서 실제 쿼리 수와 모양을 확인한다.
+- 기본 CRUD 메서드는 읽기 메서드에 `readOnly` 트랜잭션이 걸려 있지만, 직접 선언한 쿼리 메서드에는 트랜잭션 설정이 따로 없다. 여러 리포지토리를 묶는 작업은 서비스 메서드에 `@Transactional`을 두어 경계를 정한다.
+
+## 다른 선택지
+- MyBatis 매퍼는 SQL을 XML에 직접 쓰므로 복잡한 조회·튜닝이 자유롭다. 대신 단순 CRUD도 SQL을 써야 한다. 왜이코드가 이 방식을 쓴다.
+- 한 프로젝트에서 단순 CRUD는 JPA 리포지토리로, 통계·검색 같은 무거운 조회는 별도 조회 전용 계층으로 나누는 구성도 있다.
+
+## 위험
+- `@Query`에 문자열을 이어 붙여 조건을 만들면 SQL 인젝션 위험이 생긴다. 값은 항상 `:keyword` 같은 이름 있는 파라미터로 넘긴다.
+- 기본 `findAll()`은 조건 없이 테이블 전체를 읽는다. 행이 많은 테이블에서는 페이지 버전을 쓴다.',
+ 'import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Service;
+
+// Concept 엔티티(id·name·category·difficulty)는 생략
+interface ConceptRepository extends JpaRepository<Concept, Long> {
+
+    Optional<Concept> findByName(String name); // where name = ?
+
+    List<Concept> findByCategoryOrderByNameAsc(String category); // where category = ? order by name
+
+    boolean existsByName(String name);
+
+    Page<Concept> findByDifficulty(String difficulty, Pageable pageable); // 목록 + 개수 쿼리
+
+    // 이름 규칙으로 표현하기 어려우면 JPQL을 직접 쓴다
+    @Query("select c from Concept c where c.name like concat(''%'', :keyword, ''%'')")
+    List<Concept> searchByName(@Param("keyword") String keyword);
+}
+
+@Service
+class ConceptService {
+
+    private final ConceptRepository concepts;
+
+    ConceptService(ConceptRepository concepts) {
+        this.concepts = concepts;
+    }
+
+    Concept get(Long id) {
+        return concepts.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("카드가 없습니다: " + id));
+    }
+
+    Concept create(String name, String category, String difficulty) {
+        if (concepts.existsByName(name)) {
+            throw new IllegalStateException("이미 있는 카드 이름입니다: " + name);
+        }
+        return concepts.save(new Concept(name, category, difficulty));
+    }
+}',
+ 'PUBLISHED', 'SEED', 'https://docs.spring.io/spring-data/jpa/reference/repositories/core-concepts.html')
 
 AS seed
 ON DUPLICATE KEY UPDATE

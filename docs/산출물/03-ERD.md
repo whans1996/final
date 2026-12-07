@@ -378,7 +378,7 @@ erDiagram
     concepts {
         bigint id PK
         varchar name UK
-        varchar category "12종 (K-1, 애플리케이션 검사)"
+        varchar category "15종 (K-1 12종 + WP-7b html·css·jpa, 애플리케이션 검사)"
         enum difficulty
         varchar summary
         varchar summary_beginner "수준별 요약 (V16)"

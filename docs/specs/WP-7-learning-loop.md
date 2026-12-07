@@ -332,6 +332,14 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - AC12 시드 형식: frontmatter `prereq:`는 쉼표로 나눈 **시드 카드 name**이다(`ncs:`와 같은 방식). `scripts/lib/seed/prereq.mjs`가 없는 이름·자기 자신·순환을 찾고, seed-build는 생성하지 않으며 seed-check ①이 오류로 보인다. 생성본은 `R__seed_prereqs.sql`(이름순으로 `R__seed_concepts`·`R__seed_ncs_units` 뒤에 실행, 시드 카드의 연결을 지우고 이름으로 다시 넣음). 위험군 60장 중 42장에 달았다 (새 카드 20장은 2.7에서). 카드 SQL·출처 대조 상태는 바뀌지 않는다
   - AC12 응답: 카드 상세·오늘 복습 `prerequisites`는 공개 카드만 이름순이고, 비회원은 `learned` 모두 false. 화면은 요약 아래 `PrerequisiteLine`("먼저 보면 좋은 카드" + 학습함이 아닌 카드 링크)
   - AC13 내 문항: 카드마다 20개 넘으면 409 `CONCEPT_005`(새 코드, `CONCEPT_004`는 2.6 설명 한도에 남김). 앞뒤 공백을 지운 뒤 질문 5~300자·선지 200자·해설 500자, 선지 수·정답 위치가 유형과 맞지 않으면 400 `details`. 다른 카드 경로로 남의 문항이나 내 문항을 부르면 404 `QUIZ_404`. `PrerequisiteItem`·`MyQuestionItem` DTO는 `concept.dto`로 옮겼다. 화면은 카드 상세 "내 문항" 절(회원만, `MyQuestionsPanel`)과 오늘 복습 펼침의 "내 문항 풀어 보기"(`MyQuestionTry`, 저장 없음)
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.7 묶음 AC37) A에게 확인 요청:
+  - 카테고리 15종: `html`·`css`·`jpa`를 `ConceptCategories.ORDERED` 끝에 붙였다(FE 표시명 HTML·CSS·JPA). 별칭 `jpa`는 `database`가 아니라 `jpa`이고, `hibernate`·`springdatajpa`→jpa, `html5`→html, `css3`·`scss`·`sass`·`less`→css, `axios`→javascript를 더했다. 개념 추출 프롬프트 3종의 `database` 설명에서 JPA를 빼고 세 카테고리 설명 줄을 더했다
+  - 카탈로그 거르기(K-2a AC18): `.html`·`.htm`→html, `.css`·`.scss`·`.sass`·`.less`→css, 템플릿·스타일을 담는 `.vue`·`.jsx`·`.tsx`→html·css도, entity 폴더나 이름이 `Repository.java`로 끝나는 java→jpa도 (경로만 보므로 짐작). 안 넣으면 스택이 탐지된 분석에서 새 카드가 카탈로그에 들어가지 못한다
+  - NCS 기본 연결: html→화면 구현(2001020225_23v6), css→화면 구현·UI 제작(2001020712_25v4), jpa→데이터 입출력 구현(2001020205_23v6)·서버프로그램 구현(2001020211_23v6)
+  - 예제 언어: `html`·`css`를 허용하되 실행하지 않는다("검사 안 함"으로 보고, dockerfile과 같은 처리). css 카드 예제는 가능하면 `vue` SFC(`<style scoped>`)로 써서 컴파일 검사를 받는다
+  - 새 출처(DS-01): Spring Data JPA Reference(Apache-2.0 + 문서 고지)·Axios 문서(`axios.rest`, MIT. 옛 `axios-http.com`은 이리로 옮겨 감). html·css는 MDN(R22 위험군과 같은 조건: 글 각색 금지라 직접 쓰고 원문과 대조 검수)
+  - 카드 20장은 작성 에이전트 4개가 쓰고, 쓴 에이전트와 다른 에이전트가 reference 원문과 대조해 번역체·문단 순서·예제 옮김·사실 오류를 고쳤다. `SeedConceptsTest.K3d_AC1`은 220장(처음 12종은 그대로, 새 3종 5장씩, javascript 15 → 20)
+  - 검수 결과 (12-07, 카테고리마다 다른 검수 에이전트, 20장 모두 고침): 원문 문장·구조를 거의 그대로 옮긴 곳 html 2·css 4·jpa 2·axios 1곳과 문서 예제와 같은 줄 axios 3곳을 새로 씀. 사실 오류 고침: html(header 랜드마크 조건, section 이름, charset 위치, X의 Open Graph 대체 범위, maxlength, `</body>` 앞 스크립트), css(`fr`과 box-sizing, `flex: 1` 같은 폭 조건, 예제 영역 순서, 대체값 조건), jpa(isNew와 `@Version`, Spring Data 3 인터페이스 계층, OSIV 단서, orphanRemoval은 플러시 때, fetch join은 `left join fetch`, 컬렉션 fetch join 페이지 경고), axios(왜이코드 `http.js`·`errorMessage` 설명, 대괄호 인코딩, 예제 도착 순서). 예제는 javac(누락 import 1곳 고침)·FE 검사·axios 1.21.1 실행으로 확인
 
 ## 10. 구현 체크리스트
 
@@ -342,7 +350,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 - [x] AC별 실패 테스트 작성 (red 확인) — 필수 BE·FE
 - [x] BE 구현 (green) — 필수 AC1~AC5·AC9·AC26
 - [x] FE 구현 (green) — 필수 AC10·AC11·AC14·AC15·AC26
-- [x] 시드 다시 쓰기 60장 + 위험군 밖 5장(`data/seed/rewrite-r22.json`), AI 전수 검수 65장 중 41장 고침(결정로그 12-06)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 [나중]
+- [x] 시드 다시 쓰기 60장 + 위험군 밖 5장(`data/seed/rewrite-r22.json`), AI 전수 검수 65장 중 41장 고침(결정로그 12-06)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 WP-7b에서 220장(12-07)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (불일치 0, 문서 낡음 5건 수정)
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — /review 빈 상태·카드 2장(Space·3 키·되돌리기·완료), /concepts 평가 버튼, 대시보드, 퀴즈 확신해요, 375px 가로 넘침 없음
