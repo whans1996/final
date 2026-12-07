@@ -293,6 +293,32 @@ describe('PitchTab 소개 글 고치기 (WP-9 AC40)', () => {
     })
   })
 
+  it('AC40 저장을 기다리는 동안 더 고친 초안은 저장 뒤에도 편집 칸에 남긴다 (Codex 리뷰)', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    let resolveSave
+    pitchesApi.saveScript.mockImplementation(
+      () => new Promise((resolve) => (resolveSave = resolve)),
+    )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('고친 30초')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('고친 30초에 더 덧붙임')
+    resolveSave(
+      donePitch({
+        editedScript: {
+          shortScript: '고친 30초',
+          longScript: donePitch().content.longScript,
+          editedAt: '2026-12-08T10:00:00+09:00',
+        },
+      }),
+    )
+    await flushPromises()
+
+    expect(card(wrapper, 'short').find('textarea').element.value).toBe('고친 30초에 더 덧붙임')
+  })
+
   it('AC40 이미 고친 글을 그대로 다시 저장해도 성공하면 편집을 닫는다', async () => {
     const edited = {
       shortScript: '내가 고친 30초',

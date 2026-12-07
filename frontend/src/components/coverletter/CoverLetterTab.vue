@@ -45,7 +45,8 @@ const loadError = ref('')
 const timedOut = ref(false)
 let pendingPolls = 0
 
-const dirty = computed(() => currentId.value === null && text.value.trim().length > 0)
+// 결과를 보는 중이어도 보내지 않은 글이 남아 있으면 경고를 유지한다 (보낸 글은 응답 뒤 비우므로 걸리지 않는다, Codex 리뷰)
+const dirty = computed(() => text.value.trim().length > 0)
 watch(dirty, (value) => emit('dirty', value))
 
 const { open: leaveOpen, stay, leave, dialog: leaveDialog } = useLeaveGuard(dirty)

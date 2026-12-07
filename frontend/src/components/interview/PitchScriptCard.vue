@@ -64,16 +64,22 @@ function startEdit() {
   editing.value = true
 }
 
+// 보낸 초안. 저장을 기다리는 동안 더 고쳤으면 저장 뒤에도 편집 칸을 닫지 않는다 (Codex 리뷰)
+let sentDraft = null
+
 function save() {
   if (!draftValid.value || props.locked) return
-  emit('save', draft.value.trim())
+  sentDraft = draft.value.trim()
+  emit('save', sentDraft)
 }
 
-// 저장이 끝났고(saving true → false) 오류가 없으면 편집을 닫는다. 같은 글을 다시 저장해 text가 그대로여도 닫힌다
+// 저장이 끝났고(saving true → false) 오류가 없으며 보낸 초안 그대로면 편집을 닫는다. 같은 글을 다시 저장해 text가 그대로여도 닫힌다
 watch(
   () => props.saving,
   (now, before) => {
-    if (before && !now && !props.saveError) editing.value = false
+    if (before && !now && !props.saveError && draft.value.trim() === sentDraft) {
+      editing.value = false
+    }
   },
 )
 

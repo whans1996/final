@@ -248,6 +248,20 @@ describe('CoverLetterTab 떠나기 경고 (WP-9 AC23)', () => {
     await fill(wrapper, '   ')
     expect(wrapper.emitted('dirty').at(-1)).toEqual([false])
   })
+
+  it('AC23 쓰던 글이 남은 채 다른 결과(쓸 거리 찾기)를 봐도 dirty를 유지한다 (Codex 리뷰)', async () => {
+    coverLettersApi.requestCoverLetter.mockResolvedValue({ id: 32, status: 'PENDING' })
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(check({ id: 32, mode: 'MATERIAL' }))
+    const { wrapper } = await mountTab()
+    await fill(wrapper)
+    await wrapper.find('[data-action="open-material"]').trigger('click')
+    await wrapper.find('[data-input="material-consent"]').setValue(true)
+    await wrapper.find('[data-action="submit-material"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-state="pending"]').exists()).toBe(true)
+    expect(wrapper.emitted('dirty').at(-1)).toEqual([true])
+  })
 })
 
 describe('CoverLetterTab 처리 상태 (WP-9 AC24)', () => {
