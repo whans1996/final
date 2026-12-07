@@ -13,9 +13,11 @@ import com.vibenote.team.domain.Team;
 import com.vibenote.team.domain.TeamAnalysis;
 import com.vibenote.team.dto.ShareTeamAnalysisRequest;
 import com.vibenote.team.dto.SharedByResponse;
+import com.vibenote.team.dto.TeamAnalysisContentResponse;
 import com.vibenote.team.dto.TeamAnalysisResponse;
 import com.vibenote.team.dto.TeamAnalysisSharedResponse;
 import com.vibenote.team.dto.TeamUnderstandingResponse;
+import com.vibenote.team.dto.UpdateTeamAnalysisRequest;
 import com.vibenote.user.UserService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -82,7 +84,7 @@ public class TeamAnalysisService {
             throw new BusinessException(ErrorCode.TEAM_008);
         }
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-        teamMapper.insertTeamAnalysis(teamId, analysisId, now);
+        teamMapper.insertTeamAnalysis(teamId, analysisId, now, request.contentOpen());
         return new TeamAnalysisSharedResponse(
                 analysisId, now.atZone(ClockConfig.ZONE).toOffsetDateTime());
     }
@@ -107,6 +109,25 @@ public class TeamAnalysisService {
             throw new BusinessException(ErrorCode.TEAM_010);
         }
         teamMapper.deleteTeamAnalysis(teamId, analysisId);
+    }
+
+    /**
+     * 내용 공개 켜기·끄기 (WP-10 AC18). 공유한 사람만 바꾼다 (팀장도 남의 분석 내용 공개는 못 바꾼다: 비공개 분석을 누구에게 보일지는 주인이 정한다). 판단
+     * 순서: TEAM_404 → 400 → TEAM_006 → TEAM_018.
+     */
+    @Transactional
+    public TeamAnalysisContentResponse updateContent(
+            long teamId, long userId, long analysisId, UpdateTeamAnalysisRequest request) {
+        userService.getActiveMember(userId);
+        requireRole(teamMapper.findById(teamId), teamId, userId);
+        validate(request);
+        TeamAnalysis row = requireShared(teamId, analysisId, userId);
+        if (row.getSharedByUserId() != userId) {
+            throw new BusinessException(ErrorCode.TEAM_018);
+        }
+        boolean open = request.openContent();
+        teamMapper.updateContentOpen(teamId, analysisId, open);
+        return new TeamAnalysisContentResponse(analysisId, open);
     }
 
     /** 지금 멤버마다 가장 최근 풀이로 모듈별·멤버별 이해도를 계산한다 (AC6·AC7). */
@@ -165,8 +186,8 @@ public class TeamAnalysisService {
     }
 
     /** {@code @Valid}와 같은 제약을 멤버 확인 뒤에 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
-    private void validate(ShareTeamAnalysisRequest request) {
-        Set<ConstraintViolation<ShareTeamAnalysisRequest>> violations = validator.validate(request);
+    private <T> void validate(T request) {
+        Set<ConstraintViolation<T>> violations = validator.validate(request);
         if (violations.isEmpty()) return;
         Map<String, String> details = new LinkedHashMap<>();
         violations.stream()

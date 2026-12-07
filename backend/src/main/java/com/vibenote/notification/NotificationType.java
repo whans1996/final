@@ -13,6 +13,8 @@ public enum NotificationType {
     CHALLENGE_COMPLETE,
     REPLY, // WP-13b J7 내 댓글에 답글
 
-// ── ANALYSIS·REVIEW·TEAM (A NT-2) ──
-;
+    // ── ANALYSIS·REVIEW·TEAM (A NT-2) ──
+    PEER_QUESTION, // WP-10 P13 팀원이 나에게 질문
+    PEER_ANSWER, // WP-10 P13 내 질문에 답
+    ;
 }

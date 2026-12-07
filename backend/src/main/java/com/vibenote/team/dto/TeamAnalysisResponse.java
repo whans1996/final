@@ -43,7 +43,12 @@ public record TeamAnalysisResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "내가 공유한 사람이거나 팀장이면 true",
                         example = "true")
-                boolean canUnshare) {
+                boolean canUnshare,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "팀원에게 내용(설명·개념·선별 파일)도 공개하는지 (WP-10 K5)",
+                        example = "false")
+                boolean contentOpen) {
 
     public static TeamAnalysisResponse of(TeamAnalysis row, boolean canUnshare) {
         LastAttemptResponse myLastAttempt =
@@ -64,6 +69,7 @@ public record TeamAnalysisResponse(
                 row.getQuestionCount(),
                 row.getSolvedMemberCount(),
                 myLastAttempt,
-                canUnshare);
+                canUnshare,
+                row.isContentOpen());
     }
 }

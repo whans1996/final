@@ -210,6 +210,7 @@ public class TeamService {
         }
         teamMapper.deleteMember(teamId, userId);
         teamMapper.deleteTeamAnalysesSharedBy(teamId, userId);
+        teamMapper.deletePeerQuestionsOf(teamId, userId);
         teamProjectMapper.deleteTeamOwnershipsOf(teamId, userId);
         teamProjectMapper.deleteTeamParticipationsOf(teamId, userId);
     }
@@ -247,6 +248,7 @@ public class TeamService {
             throw new BusinessException(ErrorCode.TEAM_005);
         }
         teamMapper.deleteTeamAnalysesSharedBy(teamId, targetId);
+        teamMapper.deletePeerQuestionsOf(teamId, targetId);
         teamProjectMapper.deleteTeamOwnershipsOf(teamId, targetId);
         teamProjectMapper.deleteTeamParticipationsOf(teamId, targetId);
     }
@@ -266,6 +268,7 @@ public class TeamService {
             }
         }
         teamMapper.deleteAllTeamAnalysesSharedBy(userId);
+        teamMapper.deleteAllPeerQuestionsOf(userId);
         teamProjectMapper.deleteAllOwnershipsOf(userId);
         teamProjectMapper.deleteAllParticipationsOf(userId);
         teamMapper.deleteMembershipsOf(userId);

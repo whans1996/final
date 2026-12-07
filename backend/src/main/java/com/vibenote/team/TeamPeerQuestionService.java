@@ -1,0 +1,188 @@
+package com.vibenote.team;
+
+import com.vibenote.common.config.ClockConfig;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.notification.NotificationService;
+import com.vibenote.notification.NotificationType;
+import com.vibenote.team.TeamPeerQuestionMapper.NewPeerQuestion;
+import com.vibenote.team.domain.PeerQuestion;
+import com.vibenote.team.dto.AnswerPeerQuestionRequest;
+import com.vibenote.team.dto.CreatePeerQuestionRequest;
+import com.vibenote.team.dto.PeerQuestionCreatedResponse;
+import com.vibenote.team.dto.PeerQuestionResponse;
+import com.vibenote.user.UserService;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 팀 피어 질문 (WP-10 P13). 팀원에게 내 코드에 대한 질문을 보내고 답을 받는다 (LLM 없음). 판단 순서는 401 → 404 TEAM_404 → 400 검증 →
+ * 404 대상 → 403 → 409 상한이다.
+ */
+@Service
+public class TeamPeerQuestionService {
+
+    static final int MAX_PENDING = 10;
+    static final String SELF_MESSAGE = "나에게는 질문할 수 없습니다.";
+    static final String BOX_MESSAGE = "box는 received 또는 sent여야 합니다.";
+    static final String QUESTION_SENT = "질문을 보냈어요";
+    static final String QUESTION_ANSWERED = "질문에 답했어요";
+
+    private final TeamMapper teamMapper;
+    private final TeamProjectMapper teamProjectMapper;
+    private final TeamPeerQuestionMapper questionMapper;
+    private final UserService userService;
+    private final NotificationService notificationService;
+    private final Validator validator;
+    private final Clock clock;
+
+    public TeamPeerQuestionService(
+            TeamMapper teamMapper,
+            TeamProjectMapper teamProjectMapper,
+            TeamPeerQuestionMapper questionMapper,
+            UserService userService,
+            NotificationService notificationService,
+            Validator validator,
+            Clock clock) {
+        this.teamMapper = teamMapper;
+        this.teamProjectMapper = teamProjectMapper;
+        this.questionMapper = questionMapper;
+        this.userService = userService;
+        this.notificationService = notificationService;
+        this.validator = validator;
+        this.clock = clock;
+    }
+
+    /**
+     * 질문을 보낸다 (AC21·AC22). 보낸 사람 행을 잠가 같은 사람의 동시 요청이 상한(답을 기다리는 질문 10개)을 함께 넘지 못하게 한다. 받은 사람에게
+     * PEER_QUESTION 알림.
+     */
+    @Transactional
+    public PeerQuestionCreatedResponse create(
+            long teamId, long userId, CreatePeerQuestionRequest request) {
+        userService.lockActiveMember(userId);
+        requireMember(teamId, userId);
+        validate(request);
+        long toUserId = request.toUserId();
+        if (toUserId == userId) {
+            throw new BusinessException(ErrorCode.COMMON_400, Map.of("toUserId", SELF_MESSAGE));
+        }
+        if (teamMapper.findRole(teamId, toUserId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_005);
+        }
+        Long projectId = request.projectId();
+        if (projectId != null && teamProjectMapper.findInTeam(teamId, projectId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_016);
+        }
+        if (questionMapper.countPending(teamId, userId) >= MAX_PENDING) {
+            throw new BusinessException(ErrorCode.TEAM_019);
+        }
+        LocalDateTime now = now();
+        String path =
+                request.path() == null || request.path().isBlank() ? null : request.path().strip();
+        NewPeerQuestion row =
+                new NewPeerQuestion(
+                        teamId, userId, toUserId, projectId, path, request.question().strip(), now);
+        questionMapper.insert(row);
+        notificationService.notify(
+                toUserId, NotificationType.PEER_QUESTION, userId, QUESTION_SENT, link(teamId));
+        return new PeerQuestionCreatedResponse(
+                row.getId(), now.atZone(ClockConfig.ZONE).toOffsetDateTime());
+    }
+
+    /** 받은 함·보낸 함 (AC24). box가 received·sent 밖이면 400. */
+    @Transactional(readOnly = true)
+    public List<PeerQuestionResponse> list(long teamId, long userId, String box) {
+        userService.getActiveMember(userId);
+        requireMember(teamId, userId);
+        boolean received;
+        if ("received".equals(box)) {
+            received = true;
+        } else if ("sent".equals(box)) {
+            received = false;
+        } else {
+            throw new BusinessException(ErrorCode.COMMON_400, Map.of("box", BOX_MESSAGE));
+        }
+        return questionMapper.findBox(teamId, userId, received).stream()
+                .map(PeerQuestionResponse::of)
+                .toList();
+    }
+
+    /** 받은 사람이 답한다. 다시 보내면 고쳐 쓰고, 처음 답할 때만 보낸 사람에게 PEER_ANSWER 알림 (AC23). */
+    @Transactional
+    public PeerQuestionResponse answer(
+            long teamId, long userId, long questionId, AnswerPeerQuestionRequest request) {
+        userService.getActiveMember(userId);
+        requireMember(teamId, userId);
+        validate(request);
+        PeerQuestion row = requireQuestion(teamId, questionId);
+        if (row.getToUserId() != userId) {
+            throw new BusinessException(ErrorCode.TEAM_020);
+        }
+        questionMapper.updateAnswer(questionId, request.answer().strip(), now());
+        if (row.getAnsweredAt() == null) {
+            notificationService.notify(
+                    row.getFromUserId(),
+                    NotificationType.PEER_ANSWER,
+                    userId,
+                    QUESTION_ANSWERED,
+                    link(teamId));
+        }
+        return PeerQuestionResponse.of(requireQuestion(teamId, questionId));
+    }
+
+    /** 보낸 사람만 지운다 (AC24). */
+    @Transactional
+    public void delete(long teamId, long userId, long questionId) {
+        userService.getActiveMember(userId);
+        requireMember(teamId, userId);
+        PeerQuestion row = requireQuestion(teamId, questionId);
+        if (row.getFromUserId() != userId) {
+            throw new BusinessException(ErrorCode.TEAM_022);
+        }
+        questionMapper.delete(questionId);
+    }
+
+    private static String link(long teamId) {
+        return "/teams/" + teamId + "/status?tab=questions";
+    }
+
+    private void requireMember(long teamId, long userId) {
+        if (teamMapper.findById(teamId) == null || teamMapper.findRole(teamId, userId) == null) {
+            throw new BusinessException(ErrorCode.TEAM_404);
+        }
+    }
+
+    private PeerQuestion requireQuestion(long teamId, long questionId) {
+        PeerQuestion row = questionMapper.findInTeam(teamId, questionId);
+        if (row == null) {
+            throw new BusinessException(ErrorCode.TEAM_021);
+        }
+        return row;
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    /** {@code @Valid}와 같은 제약을 멤버 확인 뒤에 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
+    private <T> void validate(T request) {
+        Set<ConstraintViolation<T>> violations = validator.validate(request);
+        if (violations.isEmpty()) return;
+        Map<String, String> details = new LinkedHashMap<>();
+        violations.stream()
+                .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
+                .forEach(v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
+        throw new BusinessException(ErrorCode.COMMON_400, details);
+    }
+}

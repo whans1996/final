@@ -77,7 +77,7 @@ export const MAX_TEAM_ANALYSES = 10
  * @typedef {{ userId: number, nickname: string }} SharedBy
  * @typedef {{ analysisId: number, title: string | null, projectName: string, level: string,
  *   sharedBy: SharedBy, sharedAt: string, questionCount: number, solvedMemberCount: number,
- *   myLastAttempt: LastAttempt | null, canUnshare: boolean }} TeamAnalysis
+ *   myLastAttempt: LastAttempt | null, canUnshare: boolean, contentOpen: boolean }} TeamAnalysis
  * @typedef {{ layer: string, questionCount: number, correctRate: number | null }} ModuleUnderstanding
  * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, lastAttempt: LastAttempt | null,
  *   modules: { layer: string, correct: number, total: number }[] }} MemberUnderstanding
@@ -93,11 +93,20 @@ export function fetchTeamAnalyses(id) {
 }
 
 /**
- * 내 DONE·퀴즈 있는 분석을 공유한다. 400 COMMON_400, 404 TEAM_404·ANALYSIS_404,
- * 409 TEAM_009·TEAM_007·TEAM_008. @returns {Promise<{ analysisId: number, sharedAt: string }>}
+ * 내 DONE·퀴즈 있는 분석을 공유한다. `openContent`(WP-10 K5)면 팀원이 설명·개념·선별 파일도 읽는다.
+ * 400 COMMON_400, 404 TEAM_404·ANALYSIS_404, 409 TEAM_009·TEAM_007·TEAM_008.
+ * @returns {Promise<{ analysisId: number, sharedAt: string }>}
  */
-export function shareTeamAnalysis(id, analysisId) {
-  return http.post(`/teams/${id}/analyses`, { analysisId }).then((res) => res.data)
+export function shareTeamAnalysis(id, analysisId, { openContent = false } = {}) {
+  return http.post(`/teams/${id}/analyses`, { analysisId, openContent }).then((res) => res.data)
+}
+
+/**
+ * 공유한 사람만 내용 공개를 켜고 끈다 (WP-10 AC18). 400 COMMON_400, 403 TEAM_018, 404 TEAM_404·TEAM_006.
+ * @returns {Promise<{ analysisId: number, openContent: boolean }>}
+ */
+export function updateTeamAnalysis(id, analysisId, { openContent }) {
+  return http.put(`/teams/${id}/analyses/${analysisId}`, { openContent }).then((res) => res.data)
 }
 
 /** 공유한 사람·팀장. 204. 403 TEAM_010, 404 TEAM_006. */

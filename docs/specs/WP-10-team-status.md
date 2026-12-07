@@ -231,7 +231,7 @@ CREATE TABLE team_peer_questions (
 
 - 사용 테이블: `teams`·`team_members`(`share_level`)·`team_projects`·`team_project_ownerships`·`team_project_participants`·`team_analyses`·`team_challenges`, `learning_days`, `review_plans`(`plan_date`·`status`), `analyses`·`analysis_files`·`analysis_concepts`·`quiz_attempts`·`quiz_answers`·`quiz_questions`, `interview_answers`, `notifications`
 - `AnalysisMapper.xml` `findViewable`: "내 것 / 공개 / 비밀 링크" 조건에 "`content_open` 공유가 있는 팀의 멤버"를 OR로 더한다 (DONE·미삭제·주인 ACTIVE 조건은 공개와 같다).
-- 회원 탈퇴는 FK CASCADE, 팀 떠나기·내보내기는 `TeamService.leave`·`removeMember`에서 그 팀 질문을 지운다 (AC25).
+- 팀 떠나기·내보내기는 `TeamService.leave`·`removeMember`, 회원 탈퇴는 `TeamService.removeAllOf`에서 질문을 지운다 (AC25). 회원은 soft delete(`users.status`)라 FK CASCADE가 돌지 않는다 (12-07 구현 때 바로잡음. V46 주석의 "회원 탈퇴는 FK CASCADE"는 커밋된 V 파일이라 그대로 둔다). 팀 삭제는 FK CASCADE.
 - 산출물: ERD(03)·Schema.sql 새 테이블·열, 요구사항 정의서(01)·화면 설계서(06) SC-41·SC-23·SC-29, API 명세(07) 재생성.
 
 ## 5. 프론트엔드
@@ -260,9 +260,9 @@ CREATE TABLE team_peer_questions (
 | AC13·AC16 | `TeamDetailView.spec.js` (기존 WP-3 AC16·AC26 테스트를 `ConfirmDialog` 기준으로 고침) | Vitest |
 | AC14 | `TeamProjectView.spec.js` | Vitest |
 | AC15 | `components/team/__tests__/teamLabels.spec.js` (`vi.setSystemTime` + `TZ=UTC`) | Vitest |
-| AC17~AC19 | `TeamAnalysisControllerTest#WP10_AC17_…`, `AnalysisViewAccessTest#WP10_AC19_…` | MockMvc 통합 |
+| AC17~AC19 | `TeamAnalysisContentOpenApiTest#WP10_AC17_…`~`WP10_AC19_…` | MockMvc 통합 |
 | AC20 | `TeamAnalysisPicker.spec.js`·`TeamAnalysisList.spec.js` | Vitest |
-| AC21~AC25 | `TeamPeerQuestionControllerTest`, `TeamServiceTest#WP10_AC25_…` | MockMvc 통합 |
+| AC21~AC25 | `TeamPeerQuestionControllerTest#WP10_AC21_…`~`WP10_AC25_…` (AC25는 `TeamService` 호출) | MockMvc 통합 |
 | AC26 | `PeerQuestionPanel.spec.js` | Vitest |
 | AC27·AC28 | `TeamStatusControllerTest#AC27_…`, `MemberStatusDrawer.spec.js` | MockMvc·Vitest |
 | 화면 | ui-verifier: SC-41(7·30일, 프로젝트 고름, 1인 팀), SC-23, SC-29 데스크톱·모바일 | Playwright |
@@ -287,7 +287,7 @@ CREATE TABLE team_peer_questions (
 - [x] 브랜치 `feature/WP-10-team-status`
 - [x] Flyway `V46__team_status_peer_questions.sql` (12-07 `next-migration.mjs`로 V46 확인)
 - [x] 필수 AC1~AC16 실패 테스트 → 구현 (BE AC1~AC9·FE AC10~AC16 ✅ 12-07)
-- [ ] 나중 AC17~AC28 실패 테스트 → 구현
+- [ ] 나중 AC17~AC28 실패 테스트 → 구현 (K5 AC17~AC20·P13 BE AC21~AC25 ✅ 12-07, P13 FE AC26·서랍 AC27·AC28 남음)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신, `docs/conventions.md` TEAM 에러 코드 표
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (SC-41·SC-23·SC-29, 데스크톱·모바일)
