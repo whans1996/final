@@ -18,7 +18,9 @@ public record StoredFeedback(
         List<Integer> missedPoints,
         List<ConceptError> conceptErrors,
         String advice,
-        List<ReviewItem> review) {
+        List<ReviewItem> review,
+        String hint,
+        String followUp) {
 
     /**
      * @param quote 내 답에서 틀린 부분

@@ -1,0 +1,73 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sentences", "questions", "missingStrengths"],
+  "properties": {
+    "sentences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["no", "claim", "kind", "support", "firstPerson", "evidence", "conceptIds"],
+        "properties": {
+          "no": { "type": "integer" },
+          "claim": { "type": "string" },
+          "kind": { "type": "string" },
+          "support": { "type": "string" },
+          "firstPerson": { "type": "boolean" },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fileNo", "lines"],
+              "properties": {
+                "fileNo": { "type": "integer" },
+                "lines": { "type": "string" }
+              }
+            }
+          },
+          "conceptIds": { "type": ["array", "null"], "items": { "type": "integer" } }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sentenceNo", "question", "intent"],
+        "properties": {
+          "sentenceNo": { "type": "integer" },
+          "question": { "type": "string" },
+          "intent": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "missingStrengths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "detail", "evidence", "conceptIds"],
+        "properties": {
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fileNo", "lines"],
+              "properties": {
+                "fileNo": { "type": "integer" },
+                "lines": { "type": "string" }
+              }
+            }
+          },
+          "conceptIds": { "type": ["array", "null"], "items": { "type": "integer" } }
+        }
+      }
+    }
+  }
+}

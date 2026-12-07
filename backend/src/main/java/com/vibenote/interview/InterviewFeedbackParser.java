@@ -19,6 +19,8 @@ public final class InterviewFeedbackParser {
     static final int MAX_QUOTE = 200;
     static final int MAX_CORRECTION = 300;
     static final int MAX_ADVICE = 600;
+    static final int MAX_HINT = 150;
+    static final int MAX_FOLLOW_UP = 200;
 
     private InterviewFeedbackParser() {}
 
@@ -29,7 +31,9 @@ public final class InterviewFeedbackParser {
             List<StoredFeedback.ConceptError> conceptErrors,
             List<Long> missedConceptIds,
             String advice,
-            FeedbackGrade grade) {
+            FeedbackGrade grade,
+            String hint,
+            String followUp) {
 
         /** 복습에 넣을 개념: 빠진 개념 ∪ 개념 오류의 카드 (id 오름차순). */
         public Set<Long> reviewConceptIds() {
@@ -102,7 +106,21 @@ public final class InterviewFeedbackParser {
                 List.copyOf(errors),
                 List.copyOf(missedConcepts),
                 LlmJsonCall.cut(advice, MAX_ADVICE),
-                grade(covered.size(), points, errors.size()));
+                grade(covered.size(), points, errors.size()),
+                optional(root, "hint", MAX_HINT),
+                optional(root, "followUp", MAX_FOLLOW_UP));
+    }
+
+    /**
+     * 힌트·꼬리 질문 (WP-9 AC34). 없거나 비었거나 {@code max}자를 넘으면 그 칸만 {@code null}이고 형식 오류로 보지 않는다 (자르면 질문이
+     * 중간에 끊긴다).
+     */
+    private static String optional(JsonNode root, String field, int max) {
+        String value = string(root, field);
+        if (value.isEmpty() || value.codePointCount(0, value.length()) > max) {
+            return null;
+        }
+        return value;
     }
 
     /** 모든 포인트를 짚고 개념 오류가 없으면 GOOD, 짚은 포인트가 있으면 PARTIAL, 없으면 WEAK (AC3). */

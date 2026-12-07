@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param fileExplanation 요청 시 파일 설명 하루 한도 (FAILED 제외, F-28b)
  * @param wrongExplanation 오답 해설 하루 한도 (F-31이 쓴다)
  * @param recommendation 추천 이유 LLM 호출 하루 한도 (WP-4 AC3, 성공·실패 모두 센다)
+ * @param coverLetter 자소서 확인 하루 한도 (WP-9 AC8, CHECK·MATERIAL 합, FAILED 제외)
  * @param exemptUserIds 한도를 {@code exemptLimit}으로 늘리는 시연 계정 회원 ID (WP-2 AC16, R17). 이메일 문자열은 가입만으로
  *     같은 값을 가질 수 있어 쓰지 않는다. 숫자가 아닌 값이 있으면 기동하지 않는다
  * @param exemptLimit 시연 계정의 종류별 하루 한도
@@ -21,5 +22,6 @@ public record AiLimitProperties(
         @DefaultValue("20") int fileExplanation,
         @DefaultValue("20") int wrongExplanation,
         @DefaultValue("20") int recommendation,
+        @DefaultValue("5") int coverLetter,
         @DefaultValue List<Long> exemptUserIds,
         @DefaultValue("100") int exemptLimit) {}

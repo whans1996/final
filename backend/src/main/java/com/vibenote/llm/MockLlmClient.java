@@ -44,6 +44,13 @@ public class MockLlmClient implements LlmClient {
     /** RECOMMEND 프롬프트 카드 줄의 맨 앞 {@code id |} ({@code RecommendationPrompts.cards}). */
     private static final Pattern RECOMMEND_CARD_LINE = Pattern.compile("(?m)^(\\d+) \\|");
 
+    /** 자소서 블록 (WP-9). 그 안의 {@code [n] } 줄이 나눈 문장이다. */
+    private static final Pattern COVER_LETTER_BLOCK =
+            Pattern.compile("<<<COVER_LETTER>>>\n(.*?)\n<<<END COVER_LETTER>>>", Pattern.DOTALL);
+
+    private static final Pattern COVER_LETTER_SENTENCE =
+            Pattern.compile("^\\[(\\d+)] ", Pattern.MULTILINE);
+
     /** FLOW_LEVEL 프롬프트 단계 머리 줄 ({@code FlowLevelExplainer.steps}, WP-6). */
     private static final Pattern FLOW_LEVEL_STEP = Pattern.compile("<<<STEP no=(\\d+)");
 
@@ -83,6 +90,8 @@ public class MockLlmClient implements LlmClient {
             content = fillMissedConcept(content, request.prompt());
         } else if (request.stage() == LlmStage.FLOW_LEVEL) {
             content = fillFlowLevelSteps(content, request.prompt());
+        } else if (request.stage() == LlmStage.COVER_LETTER) {
+            content = fillCoverLetterSentences(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -151,6 +160,45 @@ public class MockLlmClient implements LlmClient {
             steps.add(step);
         }
         obj.set("steps", steps);
+        return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * cover_letter fixture의 문장을 본보기로 프롬프트 자소서 블록의 문장 번호마다 하나씩 만든다 (WP-9). n번 문장은 본보기 {@code
+     * sentences[(n-1) % 개수]}를 쓰므로 라벨이 섞여 보인다. 질문의 문장 번호는 1..n 안으로 돌린다.
+     *
+     * @param fixture cover_letter 단계 fixture JSON
+     * @param prompt COVER_LETTER 프롬프트
+     */
+    public static String fillCoverLetterSentences(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        JsonNode samples = root.path("sentences");
+        if (!(root instanceof ObjectNode obj) || !samples.isArray() || samples.isEmpty()) {
+            return fixture;
+        }
+        Matcher block = COVER_LETTER_BLOCK.matcher(prompt == null ? "" : prompt);
+        int count = 0;
+        ArrayNode sentences = JSON.createArrayNode();
+        if (block.find()) {
+            Matcher m = COVER_LETTER_SENTENCE.matcher(block.group(1));
+            while (m.find()) {
+                int no = Integer.parseInt(m.group(1));
+                ObjectNode sentence =
+                        ((ObjectNode) samples.get((no - 1) % samples.size())).deepCopy();
+                sentence.put("no", no);
+                sentences.add(sentence);
+                count = Math.max(count, no);
+            }
+        }
+        obj.set("sentences", sentences);
+        if (count > 0 && root.path("questions") instanceof ArrayNode questions) {
+            int i = 0;
+            for (JsonNode q : questions) {
+                if (q instanceof ObjectNode question) {
+                    question.put("sentenceNo", (i++ % count) + 1);
+                }
+            }
+        }
         return JSON.writeValueAsString(obj);
     }
 

@@ -11,6 +11,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import com.vibenote.team.TeamOwnershipReader;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -37,6 +38,7 @@ public class PitchGenerator {
     private final PromptTemplates templates;
     private final InterviewProperties interviewProperties;
     private final PitchProperties properties;
+    private final TeamOwnershipReader ownershipReader;
 
     public PitchGenerator(
             PitchSaveService saveService,
@@ -45,7 +47,8 @@ public class PitchGenerator {
             LlmClient llm,
             PromptTemplates templates,
             InterviewProperties interviewProperties,
-            PitchProperties properties) {
+            PitchProperties properties,
+            TeamOwnershipReader ownershipReader) {
         this.saveService = saveService;
         this.analysisService = analysisService;
         this.conceptService = conceptService;
@@ -53,6 +56,7 @@ public class PitchGenerator {
         this.templates = templates;
         this.interviewProperties = interviewProperties;
         this.properties = properties;
+        this.ownershipReader = ownershipReader;
     }
 
     public void generate(long pitchId) {
@@ -98,7 +102,8 @@ public class PitchGenerator {
                         analysis.getOverview(),
                         analysisService.findFiles(analysis.getId()),
                         conceptService.findForQuiz(analysis.getId()),
-                        interviewProperties);
+                        interviewProperties,
+                        ownershipReader.findOwnedPaths(analysis.getId()));
         String prompt =
                 templates.render(
                         LlmStage.PITCH,
@@ -114,7 +119,9 @@ public class PitchGenerator {
                                 "concepts",
                                 input.concepts(),
                                 "code",
-                                input.code()));
+                                input.code(),
+                                "ownershipSection",
+                                PitchPrompts.ownershipSection(input)));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.PITCH,

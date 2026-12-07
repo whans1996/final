@@ -4,16 +4,21 @@
 // 면접 질문·답·피드백은 SC-07의 면접 준비 탭(InterviewTab)을 그대로 쓴다.
 // I-2: 탭 "면접 질문"(기본)·"소개·기술 선택"(?tab=pitch, 분석을 바꿔도 유지), Markdown 내보내기(소개 자료 DONE일 때),
 // 새 버전 분석의 면접 질문 갱신 안내(AC14~AC17).
+// WP-9: 세 번째 탭 "자소서"(?tab=cover-letter, AC22). 자소서를 쓰던 중(보내지 않은 글)에 탭이나 분석을 바꾸면 탭이 사라져 글이
+// 없어지므로 먼저 묻는다 (AC23. 경로가 바뀌는 이동은 탭 안 useLeaveGuard가 묻는다).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchProject } from '@/api/projects'
 import { fetchPitch } from '@/api/pitches'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { LEAVE_DIALOG } from '@/composables/useLeaveGuard'
 import { doneAnalyses } from '@/utils/interviewFormat'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import CoverLetterTab from '@/components/coverletter/CoverLetterTab.vue'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
 import InterviewUpdateNotice from '@/components/interview/InterviewUpdateNotice.vue'
 import PitchTab from '@/components/interview/PitchTab.vue'
@@ -41,22 +46,53 @@ function optionLabel(analysis) {
   return `${version} · ${levelLabel(analysis.level)}`
 }
 
+// 자소서 탭에 보내지 않은 글이 있는지 (탭이 알린다). 있으면 탭·분석 바꾸기를 먼저 묻는다 (WP-9 AC23)
+const coverLetterDirty = ref(false)
+const pendingSwitch = ref(null)
+const switchOpen = computed({
+  get: () => pendingSwitch.value !== null,
+  set: (value) => {
+    if (!value) pendingSwitch.value = null
+  },
+})
+const SWITCH_DIALOG = { ...LEAVE_DIALOG, title: '저장하지 않은 자소서가 사라져요' }
+
+function guarded(action) {
+  if (coverLetterDirty.value) pendingSwitch.value = action
+  else action()
+}
+
+function confirmSwitch() {
+  const action = pendingSwitch.value
+  pendingSwitch.value = null
+  coverLetterDirty.value = false
+  action?.()
+}
+
 function select(event) {
-  router.replace({ query: { ...route.query, analysisId: event.target.value } })
+  const value = event.target.value
+  // 머물기면 고르기 값을 지금 분석으로 되돌린다 (:value가 바뀌지 않아 DOM이 다시 그려지지 않는다)
+  if (coverLetterDirty.value) event.target.value = String(selectedId.value)
+  guarded(() => router.replace({ query: { ...route.query, analysisId: value } }))
 }
 
 const TABS = [
   { value: 'interview', label: '면접 질문' },
   { value: 'pitch', label: '소개·기술 선택' },
+  { value: 'cover-letter', label: '자소서' },
 ]
+const QUERY_TABS = ['pitch', 'cover-letter']
 
 const tab = computed({
-  get: () => (route.query.tab === 'pitch' ? 'pitch' : 'interview'),
+  get: () => (QUERY_TABS.includes(route.query.tab) ? route.query.tab : 'interview'),
   set: (value) => {
-    const query = { ...route.query }
-    if (value === 'pitch') query.tab = 'pitch'
-    else delete query.tab
-    router.replace({ query })
+    if (value === tab.value) return
+    guarded(() => {
+      const query = { ...route.query }
+      if (QUERY_TABS.includes(value)) query.tab = value
+      else delete query.tab
+      router.replace({ query })
+    })
   },
 })
 
@@ -210,7 +246,19 @@ watch(
             <template #pitch>
               <PitchTab :key="selectedId" :analysis-id="selectedId" @status="onPitchStatus" />
             </template>
+            <template #cover-letter>
+              <CoverLetterTab
+                :key="selectedId"
+                :analysis-id="selectedId"
+                @dirty="coverLetterDirty = $event"
+              />
+            </template>
           </BaseTabs>
+          <ConfirmDialog
+            v-model:open="switchOpen"
+            v-bind="SWITCH_DIALOG"
+            @confirm="confirmSwitch"
+          />
         </template>
       </template>
     </AsyncState>

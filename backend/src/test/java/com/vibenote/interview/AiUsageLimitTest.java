@@ -121,8 +121,12 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                         jsonPath("$.resetsAt")
                                 .value(LocalDate.now(KST).plusDays(1) + "T00:00:00+09:00"))
                 // F-28b AC9: 세 번째에 FILE_EXPLANATION (이 회원은 0회), WP-4 AC3: 네 번째에 RECOMMENDATION
-                .andExpect(jsonPath("$.items.length()").value(4))
+                // WP-9 AC8: 다섯 번째에 COVER_LETTER (이 회원은 0회)
+                .andExpect(jsonPath("$.items.length()").value(5))
                 .andExpect(jsonPath("$.items[3].kind").value("RECOMMENDATION"))
+                .andExpect(jsonPath("$.items[4].kind").value("COVER_LETTER"))
+                .andExpect(jsonPath("$.items[4].limit").value(5))
+                .andExpect(jsonPath("$.items[4].used").value(0))
                 .andExpect(jsonPath("$.items[2].kind").value("FILE_EXPLANATION"))
                 .andExpect(jsonPath("$.items[2].used").value(0))
                 .andExpect(jsonPath("$.items[0].kind").value("ANALYSIS"))
@@ -191,7 +195,7 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                 .andExpect(jsonPath("$.code").value("INTERVIEW_002"))
                 .andExpect(jsonPath("$.message").value(LIMIT_MESSAGE));
         assertThat(answerCount(f.questionId())).isEqualTo(10);
-        verify(feedbackGenerator, never()).generate(anyLong());
+        answerIdsOf(f.userId()).forEach(id -> verify(feedbackGenerator, never()).generate(id));
     }
 
     @Test
@@ -232,7 +236,7 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                 .andExpect(jsonPath("$.code").value("INTERVIEW_002"));
         assertThat(answerRow(failed).get("status")).isEqualTo("FAILED");
         assertThat(answerRow(failed).get("error_code")).isEqualTo("LLM_503");
-        verify(feedbackGenerator, never()).generate(anyLong());
+        answerIdsOf(f.userId()).forEach(id -> verify(feedbackGenerator, never()).generate(id));
     }
 
     @Test

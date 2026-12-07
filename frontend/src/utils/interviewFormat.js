@@ -83,3 +83,25 @@ export function doneAnalyses(project) {
         (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.id - a.id),
     )
 }
+
+/** 걸린 시간 (WP-9 AC39·AC42): 95 → '1분 35초', 60 → '1분', 42 → '42초'. 없으면 ''. */
+export function elapsedLabel(seconds) {
+  if (seconds == null) return ''
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  if (minutes === 0) return `${rest}초`
+  return rest === 0 ? `${minutes}분` : `${minutes}분 ${rest}초`
+}
+
+/**
+ * 두 버전의 짚은 포인트 변화 (WP-9 AC39). 새로 짚음 = 나중 버전만 짚은 번호, 놓침 = 앞 버전은 짚었는데 나중 버전이 놓친 번호.
+ * @returns {{ gained: number[], lost: number[] }}
+ */
+export function pointChange(before, after) {
+  const was = new Set(before?.coveredPoints ?? [])
+  const now = new Set(after?.coveredPoints ?? [])
+  return {
+    gained: [...now].filter((n) => !was.has(n)).sort((a, b) => a - b),
+    lost: [...was].filter((n) => !now.has(n)).sort((a, b) => a - b),
+  }
+}

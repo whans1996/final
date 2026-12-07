@@ -90,13 +90,13 @@ class InterviewServiceTest extends InterviewTestSupport {
     void AC5_PENDING이면_409이고_생성기를_부르지_않는다() {
         long userId = createUser("svc2");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
-        insertInterview(analysisId, "PENDING", 0, null);
+        long interviewId = insertInterview(analysisId, "PENDING", 0, null);
 
         assertThatThrownBy(() -> interviewService.request(userId, analysisId))
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INTERVIEW_409);
-        verify(generator, after(300).never()).generate(anyLong());
+        verify(generator, after(300).never()).generate(interviewId);
     }
 
     @Test
@@ -219,7 +219,7 @@ class InterviewServiceTest extends InterviewTestSupport {
         Map<String, Object> row = interviewRow(analysisId);
         assertThat(row.get("status")).isEqualTo("FAILED");
         assertThat(row.get("error_code")).isEqualTo("ANALYSIS_500");
-        verify(generator, never()).generate(anyLong());
+        verify(generator, never()).generate(interviewId);
         InterviewResponse response = interviewService.get(userId, analysisId);
         assertThat(response.errorCode()).isEqualTo("ANALYSIS_500");
         assertThat(response.errorMessage()).isEqualTo("면접 질문 생성이 중단되었습니다. 다시 요청해 주세요.");

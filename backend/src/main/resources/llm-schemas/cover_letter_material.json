@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["materials", "blanks", "star"],
+  "properties": {
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["no", "title", "detail", "evidence", "conceptIds"],
+        "properties": {
+          "no": { "type": "integer" },
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fileNo", "lines"],
+              "properties": {
+                "fileNo": { "type": "integer" },
+                "lines": { "type": "string" }
+              }
+            }
+          },
+          "conceptIds": { "type": ["array", "null"], "items": { "type": "integer" } }
+        }
+      }
+    },
+    "blanks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["materialNo", "question"],
+        "properties": {
+          "materialNo": { "type": "integer" },
+          "question": { "type": "string" }
+        }
+      }
+    },
+    "star": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["materialNo", "situation", "task"],
+        "properties": {
+          "materialNo": { "type": "integer" },
+          "situation": { "type": "string" },
+          "task": { "type": "string" }
+        }
+      }
+    }
+  }
+}

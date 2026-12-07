@@ -60,6 +60,7 @@ public class AiUsageService {
             case FILE_EXPLANATION -> limits.fileExplanation();
             case WRONG_EXPLANATION -> limits.wrongExplanation();
             case RECOMMENDATION -> limits.recommendation();
+            case COVER_LETTER -> limits.coverLetter();
         };
     }
 
@@ -126,6 +127,7 @@ public class AiUsageService {
             case WRONG_EXPLANATION -> throw new IllegalStateException("F-31이 에러 코드를 정한다");
             case RECOMMENDATION ->
                     throw new IllegalStateException("추천은 한도를 넘어도 거절하지 않는다 (WP-4 AC3)");
+            case COVER_LETTER -> ErrorCode.COVER_LETTER_429;
         };
     }
 

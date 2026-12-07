@@ -1,0 +1,71 @@
+<script setup>
+// 고른 문장의 근거 패널 (WP-9 AC25). 근거 칩(분석 파일 탭으로)·관련 카드·이 문장에서 나올 면접 질문, 과장 경고(L3).
+// 원문이 없어도 주장 요약(claim)으로 어떤 문장인지 보인다.
+import { RouterLink } from 'vue-router'
+import { labelDef, warningText } from '@/utils/coverLetterLabels'
+import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
+import EvidenceMark from '@/components/common/EvidenceMark.vue'
+
+defineProps({
+  sentence: { type: Object, required: true },
+  questions: { type: Array, default: () => [] },
+  analysisId: { type: Number, required: true },
+})
+</script>
+
+<template>
+  <section
+    class="flex flex-col gap-3 border border-border bg-surface px-4 py-4"
+    aria-live="polite"
+    data-section="evidence-panel"
+  >
+    <h3 class="m-0 flex flex-wrap items-baseline gap-2 text-base">
+      <span class="font-mono text-xs text-text-muted">{{ sentence.no }}번 문장</span>
+      <span class="min-w-0 wrap-anywhere">{{ sentence.claim }}</span>
+    </h3>
+    <EvidenceMark :kind="labelDef(sentence.label).kind" :label="labelDef(sentence.label).label" />
+
+    <p v-if="sentence.warning" class="m-0 text-sm text-warning wrap-anywhere" data-warning>
+      {{ warningText(sentence.warning) }}
+    </p>
+
+    <EvidenceLinks
+      v-if="sentence.evidence.length"
+      :evidence="sentence.evidence"
+      :analysis-id="analysisId"
+    />
+    <p v-else class="m-0 text-sm text-text-muted" data-message="no-evidence">
+      {{
+        sentence.label === 'NOT_CODE'
+          ? '코드로 확인할 수 없는 문장이에요.'
+          : '이 문장을 받쳐 주는 코드를 찾지 못했어요.'
+      }}
+    </p>
+
+    <div v-if="sentence.concepts.length" class="flex flex-wrap items-center gap-2">
+      <span class="text-sm text-text-muted">관련 카드</span>
+      <RouterLink
+        v-for="concept in sentence.concepts"
+        :key="concept.id"
+        :to="{ name: 'concept-detail', params: { id: concept.id } }"
+        class="rounded-sm border border-border px-2 py-0.5 text-xs font-semibold text-text no-underline hover:bg-primary-soft"
+        :data-concept="concept.id"
+        >{{ concept.name }}</RouterLink
+      >
+    </div>
+
+    <div v-if="questions.length" class="flex flex-col gap-1">
+      <span class="text-sm text-text-muted">이 문장에서 나올 질문</span>
+      <ul class="m-0 flex list-none flex-col gap-1 p-0">
+        <li
+          v-for="(q, index) in questions"
+          :key="index"
+          class="wrap-anywhere"
+          data-sentence-question
+        >
+          {{ q.question }}
+        </li>
+      </ul>
+    </div>
+  </section>
+</template>

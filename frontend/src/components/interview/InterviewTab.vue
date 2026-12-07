@@ -284,7 +284,12 @@ onMounted(reload)
               ><FilePath :path="path"
             /></span>
           </div>
-          <p v-else class="text-sm text-text-muted" data-message="no-ownership">
+          <!-- 팀 프로젝트 분석일 때만 담당을 고르라는 안내 (WP-9 AC27, T4. 개인 프로젝트에는 담당이 없다) -->
+          <p
+            v-else-if="interview.teamProject"
+            class="text-sm text-text-muted"
+            data-message="no-ownership"
+          >
             팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.
           </p>
           <section

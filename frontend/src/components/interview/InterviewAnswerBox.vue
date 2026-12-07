@@ -4,12 +4,15 @@
 // 최신 답이 DONE이면 피드백, FAILED면 "다시 시도", 이전 답은 접어 둔다. 답 수·진행 중 여부를 부모(탭)에 알린다.
 // 부모가 다시 조회해 answers를 바꾸면 반영하고(#323), 보내는 중 고친 초안은 지우지 않는다(#324).
 // 오늘 남은 피드백 횟수를 보이고 다 썼으면 "AI 피드백 받기"·"다시 시도"를 막는다. 202·429 뒤 사용량을 다시 부른다 (F-28a AC12).
-import { computed, onMounted, ref, watch } from 'vue'
+// WP-9: 답마다 "버전 n"·걸린 시간(AC39), 최신 피드백은 힌트 먼저·꼬리 질문에 답하기(AC41), 타이머 끔·60·120초(AC42,
+// localStorage `vibenote.interviewTimer`. 쓰기 시작하면 줄고 0이 돼도 보내기는 막지 않는다. 켰으면 걸린 초를 보낸다).
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, retryAnswer, submitAnswer } from '@/api/interviews'
 import { errorCode, errorMessage } from '@/api/http'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
+import { elapsedLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistory.vue'
@@ -52,6 +55,80 @@ const canSend = computed(
 )
 
 const latest = useLatestRequest()
+
+// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
+const followUp = ref(null)
+const textarea = ref(null)
+
+function focusInput() {
+  nextTick(() => textarea.value?.focus())
+}
+
+function answerAgain() {
+  followUp.value = null
+  focusInput()
+}
+
+function startFollowUp(text) {
+  followUp.value = { of: latestAnswer.value.id, question: text }
+  focusInput()
+}
+
+// 타이머 (AC42)
+const TIMER_KEY = 'vibenote.interviewTimer'
+const TIMER_OPTIONS = [
+  { value: 0, label: '끔' },
+  { value: 60, label: '60초' },
+  { value: 120, label: '120초' },
+]
+const MAX_ELAPSED = 3600
+
+function storedTimer() {
+  const value = Number(localStorage.getItem(TIMER_KEY))
+  return TIMER_OPTIONS.some((o) => o.value === value) ? value : 0
+}
+
+const timerLimit = ref(storedTimer())
+const startedAt = ref(null)
+const now = ref(Date.now())
+let ticker = null
+
+function stopTicker() {
+  clearInterval(ticker)
+  ticker = null
+}
+
+function startTicker() {
+  stopTicker()
+  if (!timerLimit.value || startedAt.value == null) return
+  ticker = setInterval(() => {
+    now.value = Date.now()
+  }, 1000)
+}
+
+watch(timerLimit, (value) => {
+  localStorage.setItem(TIMER_KEY, String(value))
+  startedAt.value = null
+  stopTicker()
+})
+
+// 답을 쓰기 시작하면 잰다
+watch(draft, (value) => {
+  if (!timerLimit.value || startedAt.value != null || !value.trim()) return
+  startedAt.value = Date.now()
+  now.value = startedAt.value
+  startTicker()
+})
+
+const elapsed = computed(() =>
+  startedAt.value == null ? 0 : Math.floor((now.value - startedAt.value) / 1000),
+)
+const remaining = computed(() => Math.max(0, timerLimit.value - elapsed.value))
+const remainingLabel = computed(
+  () => `${Math.floor(remaining.value / 60)}:${String(remaining.value % 60).padStart(2, '0')}`,
+)
+
+onBeforeUnmount(stopTicker)
 
 // 요청이 받아들여졌거나(202) 한도에 걸렸으면(429) 남은 횟수를 다시 부른다
 function refreshUsage(error) {
@@ -102,8 +179,18 @@ async function send() {
   sending.value = true
   sendError.value = ''
   const sent = draft.value
+  const options = {
+    followUpOf: followUp.value?.of ?? null,
+    elapsedSeconds:
+      timerLimit.value && startedAt.value != null
+        ? Math.min(MAX_ELAPSED, Math.floor((Date.now() - startedAt.value) / 1000))
+        : null,
+  }
   try {
-    const created = await submitAnswer(props.question.id, sent)
+    const created = await submitAnswer(props.question.id, sent, options)
+    followUp.value = null
+    startedAt.value = null
+    stopTicker()
     // 응답 전에 부모의 다시 조회가 이 답을 먼저 넣었으면 한 번만 둔다 (#323)
     answers.value = [created, ...answers.value.filter((a) => a.id !== created.id)]
     // 기다리는 사이 입력란을 고쳤으면 그 내용은 남긴다 (#324)
@@ -174,9 +261,53 @@ onMounted(() => {
 <template>
   <div class="flex flex-col gap-3 border-t border-border pt-3" data-section="answer">
     <div class="flex flex-col gap-1">
-      <label :for="inputId" class="text-sm font-semibold">내 답 쓰기</label>
+      <div
+        v-if="followUp"
+        class="flex flex-col items-start gap-1 rounded-sm border border-border px-3 py-2"
+        data-section="follow-up-question"
+      >
+        <span class="text-xs text-text-muted">꼬리 질문</span>
+        <p class="wrap-anywhere text-sm font-semibold">{{ followUp.question }}</p>
+        <BaseButton
+          variant="ghost"
+          size="sm"
+          data-action="cancel-follow-up"
+          @click="followUp = null"
+        >
+          원래 질문에 답하기
+        </BaseButton>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label :for="inputId" class="text-sm font-semibold">{{
+          followUp ? '꼬리 질문에 답하기' : '내 답 쓰기'
+        }}</label>
+        <div class="flex items-center gap-2 text-xs text-text-muted">
+          <label :for="`${inputId}-timer`">타이머</label>
+          <select
+            :id="`${inputId}-timer`"
+            v-model.number="timerLimit"
+            class="rounded-sm border border-border bg-bg px-1 py-0.5 text-xs"
+            data-input="timer"
+          >
+            <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
+              {{ o.label }}
+            </option>
+          </select>
+          <span v-if="timerLimit && startedAt != null && remaining > 0" role="timer" data-timer>{{
+            remainingLabel
+          }}</span>
+          <span
+            v-else-if="timerLimit && startedAt != null"
+            class="font-semibold text-warning"
+            role="status"
+            data-message="time-up"
+            >시간이 다 됐어요</span
+          >
+        </div>
+      </div>
       <textarea
         :id="inputId"
+        ref="textarea"
         v-model="draft"
         rows="4"
         :maxlength="ANSWER_MAX + 200"
@@ -216,6 +347,23 @@ onMounted(() => {
       data-latest
       :data-status="latestAnswer.status"
     >
+      <p class="flex flex-wrap gap-2 text-xs text-text-muted" data-answer-meta>
+        <span class="font-semibold" data-version>{{
+          latestAnswer.followUpOf
+            ? `꼬리 답 버전 ${latestAnswer.version}`
+            : `버전 ${latestAnswer.version}`
+        }}</span>
+        <span v-if="latestAnswer.elapsedSeconds != null" data-elapsed>{{
+          elapsedLabel(latestAnswer.elapsedSeconds)
+        }}</span>
+      </p>
+      <p
+        v-if="latestAnswer.followUpQuestion"
+        class="wrap-anywhere text-sm text-text-muted"
+        data-follow-up-of
+      >
+        꼬리 질문: {{ latestAnswer.followUpQuestion }}
+      </p>
       <p class="wrap-anywhere rounded-sm bg-bg px-3 py-2 text-sm" data-my-answer>
         {{ latestAnswer.answer }}
       </p>
@@ -243,6 +391,10 @@ onMounted(() => {
         v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
         :feedback="latestAnswer.feedback"
         :key-points="question.keyPoints"
+        summary-first
+        :can-follow-up="latestAnswer.followUpOf == null"
+        @answer-again="answerAgain"
+        @follow-up="startFollowUp"
       />
       <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-2">
         <p class="text-sm text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
@@ -260,6 +412,11 @@ onMounted(() => {
       </div>
     </div>
 
-    <InterviewAnswerHistory v-if="older.length" :answers="older" :key-points="question.keyPoints" />
+    <InterviewAnswerHistory
+      v-if="older.length"
+      :answers="older"
+      :all-answers="answers"
+      :key-points="question.keyPoints"
+    />
   </div>
 </template>
