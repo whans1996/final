@@ -284,7 +284,10 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         assertThat(requests().get(0).prompt())
                 .contains("1. " + CONTROLLER_PATH + " [controller] (내 담당)")
                 .contains("2. src/main/java/todo/TodoService.java [service] (팀원)")
-                .contains("담당 폴더:\n- " + CONTROLLER_PATH + "\n팀원이 만든 파일(코드 있음): 2");
+                .contains("담당 폴더:\n- " + CONTROLLER_PATH + "\n팀원이 만든 파일(코드 있음): 2")
+                // WP-9 AC19: 담당이 유효하면 절과 NOT_MINE 규칙이 지금처럼 있다
+                .contains("## 지원자의 담당 (팀 프로젝트)\n\n담당 폴더:")
+                .contains("(규칙) `NOT_MINE` 질문을 2~3개 만들고");
         Map<String, Object> row = interviewRow(analysisId);
         assertThat(row.get("status")).isEqualTo("DONE");
         assertThat(objectMapper.readTree((String) row.get("owned_paths")).get(0).asString())
@@ -296,7 +299,7 @@ class InterviewGeneratorTest extends InterviewTestSupport {
     }
 
     @Test
-    void T1b_AC5_담당이_없으면_담당_절이_없음이고_owned_paths는_NULL이다() {
+    void T1b_AC5_WP9_AC19_담당이_없으면_담당_절과_NOT_MINE_규칙이_통째로_없고_owned_paths는_NULL이다() {
         doReturn(response(withNotMine())).when(llmClient).complete(any());
         long userId = createUser("gen10");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
@@ -305,7 +308,9 @@ class InterviewGeneratorTest extends InterviewTestSupport {
         generator.generate(interviewId);
 
         assertThat(requests().get(0).prompt())
-                .contains("## 지원자의 담당 (팀 프로젝트)\n\n(없음)")
+                // WP-9 AC19(T5): "(없음)" 절을 넣던 것을 절째로 빼도록 바꿨다
+                .doesNotContain("## 지원자의 담당 (팀 프로젝트)")
+                .doesNotContain("팀원이 만든 파일")
                 .contains("1. src/main/java/todo/TodoController.java [controller]\n")
                 .doesNotContain("[controller] (내 담당)");
         Map<String, Object> row = interviewRow(analysisId);

@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 182개 · 스키마 278개
+> WayCode API v1 · 엔드포인트 198개 · 스키마 309개
 
 ## 공통 규칙
 
@@ -18,9 +18,10 @@
 |---|---|---|---|
 | `GET` | /api/review-plans | 복습 계획 조회 | 로그인 |
 | `POST` | /api/review-plans | 복습 계획 직접 추가 | 로그인 |
+| `POST` | /api/review-plans/bulk | 복습 여러 장 담기 | 로그인 |
 | `POST` | /api/review-plans/ncs-units/{code} | 능력단위로 복습 담기 | 로그인 |
 | `GET` | /api/review-plans/today | 오늘 복습 | 로그인 |
-| `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림 | 로그인 |
+| `PATCH` | /api/review-plans/{id} | 복습 완료·되돌림·날짜 바꾸기 | 로그인 |
 | `DELETE` | /api/review-plans/{id} | 복습 계획 삭제 | 로그인 |
 | `POST` | /api/review-plans/{id}/grade | 복습 평가 | 로그인 |
 | `DELETE` | /api/review-plans/{id}/grade | 복습 평가 되돌리기 | 로그인 |
@@ -78,12 +79,17 @@
 |---|---|---|---|
 | `GET` | /api/analyses | 내 분석 목록 | 로그인 |
 | `POST` | /api/analyses | 분석 요청 (ZIP·저장소 URL) | 로그인 |
+| `GET` | /api/analyses/estimate | 분석 예상 소요 시간 | 로그인 |
 | `GET` | /api/analyses/{id} | 분석 상세 | 공개 |
 | `PATCH` | /api/analyses/{id} | 분석 제목·메모 수정 | 로그인 |
 | `DELETE` | /api/analyses/{id} | 분석 삭제 | 로그인 |
 | `POST` | /api/analyses/{id}/cancel | 분석 취소 | 로그인 |
 | `GET` | /api/analyses/{id}/changes | 이번 버전에서 바뀐 부분 | 로그인 |
 | `GET` | /api/analyses/{id}/concepts | 분석의 개념 카드 | 공개 |
+| `POST` | /api/analyses/{id}/concepts | 카드 직접 연결 | 로그인 |
+| `PATCH` | /api/analyses/{id}/concepts/{conceptId} | 개념 연결 숨기기·되살리기 | 로그인 |
+| `GET` | /api/analyses/{id}/cover-letters | 자소서 확인 기록 | 로그인 |
+| `POST` | /api/analyses/{id}/cover-letters | 자소서 검증 요청 | 로그인 |
 | `PUT` | /api/analyses/{id}/explanation-notes | 설명 문단 고치기·메모 | 로그인 |
 | `DELETE` | /api/analyses/{id}/explanation-notes | 설명 문단 고친 글·메모 지우기 | 로그인 |
 | `POST` | /api/analyses/{id}/explanation-reports | 설명 문단 "틀렸어요" 신고 | 로그인 |
@@ -101,6 +107,8 @@
 | `DELETE` | /api/analyses/{id}/levels/{level} | 수준 설명 작업 취소 | 로그인 |
 | `GET` | /api/analyses/{id}/pitch | 프로젝트 소개 자료 조회 | 로그인 |
 | `POST` | /api/analyses/{id}/pitch | 프로젝트 소개 자료 요청 | 로그인 |
+| `PUT` | /api/analyses/{id}/pitch/script | 소개 스크립트 고치기 | 로그인 |
+| `DELETE` | /api/analyses/{id}/pitch/script | 고친 소개 스크립트 지우기 | 로그인 |
 | `GET` | /api/analyses/{id}/portfolio | 포트폴리오 Markdown 내보내기 | 로그인 |
 | `POST` | /api/analyses/{id}/rerun | 실패한 저장소 분석 재실행 | 로그인 |
 | `GET` | /api/analyses/{id}/share-links | 비밀 링크 목록 | 로그인 |
@@ -110,6 +118,10 @@
 | `GET` | /api/analyses/{id}/structure | 구조 그래프 | 공개 |
 | `PATCH` | /api/analyses/{id}/visibility | 분석 공개 설정 | 로그인 |
 | `GET` | /api/analyses/{id}/visibility/preview | 공개 전 미리보기 | 로그인 |
+| `GET` | /api/cover-letters/{id} | 자소서 검증 결과 | 로그인 |
+| `DELETE` | /api/cover-letters/{id} | 자소서 검증 지우기 | 로그인 |
+| `DELETE` | /api/cover-letters/{id}/original | 자소서 원문 지우기 | 로그인 |
+| `POST` | /api/cover-letters/{id}/review | 자소서 카드를 면접 전 복습에 추가 | 로그인 |
 | `GET` | /api/interview-answers/{answerId} | 면접 답·피드백 조회 | 로그인 |
 | `POST` | /api/interview-answers/{answerId}/retry | 면접 답 피드백 다시 시도 | 로그인 |
 | `POST` | /api/interview-questions/{questionId}/answers | 면접 답 보내기 | 로그인 |
@@ -162,6 +174,10 @@
 | `POST` | /api/concepts/{conceptId}/wish | 카드 찜 | 로그인 |
 | `DELETE` | /api/concepts/{conceptId}/wish | 카드 찜 해제 | 로그인 |
 | `GET` | /api/concepts/{id} | 개념 카드 상세 | 공개 |
+| `GET` | /api/concepts/{id}/my-questions | 내 문항 목록 | 로그인 |
+| `POST` | /api/concepts/{id}/my-questions | 내 문항 만들기 | 로그인 |
+| `PUT` | /api/concepts/{id}/my-questions/{qid} | 내 문항 고치기 | 로그인 |
+| `DELETE` | /api/concepts/{id}/my-questions/{qid} | 내 문항 지우기 | 로그인 |
 | `GET` | /api/ncs-units | NCS 능력단위 목록 | 공개 |
 | `GET` | /api/ncs-units/{code} | NCS 능력단위 상세 | 공개 |
 | `GET` | /api/users/{userId}/wishes | 회원의 찜 목록 | 공개 |
@@ -317,6 +333,22 @@
 | 404 | 없는 카드, 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
 | 409 | 그 카드의 TODO가 이미 있음, 같은 날짜의 계획이 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
 
+#### `POST` /api/review-plans/bulk
+
+**복습 여러 장 담기** · 권한: 로그인
+
+고른 카드들을 내일부터 빈 날의 TODO(MANUAL)로 담는다. 이미 TODO가 있으면 그 날짜, 공개 카드가 아니면 NOT_PUBLISHED (WP-7 AC29).
+
+**요청 본문** (`application/json`, 필수): [ReviewPlanBulkRequest](#reviewplanbulkrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 담기 결과 | [ReviewPlanBulkResponse](#reviewplanbulkresponse) |
+| 400 | conceptIds 없음·빈 배열·50개 초과 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+
 #### `POST` /api/review-plans/ncs-units/{code}
 
 **능력단위로 복습 담기** · 권한: 로그인
@@ -355,9 +387,9 @@ NCS 능력단위에 연결된 공개 카드 중 학습함이 아니고 계획(�
 
 #### `PATCH` /api/review-plans/{id}
 
-**복습 완료·되돌림** · 권한: 로그인
+**복습 완료·되돌림·날짜 바꾸기** · 권한: 로그인
 
-DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다.
+status: DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. 이미 그 상태면 바꾸지 않는다. planDate: TODO 계획의 날짜만 바꾼다 (WP-7 AC7). 둘 중 하나만 보낸다.
 
 **파라미터**
 
@@ -372,10 +404,10 @@ DONE이면 완료 시각을 지금으로, TODO면 완료 시각을 지운다. �
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 200 | 변경 성공 | [ReviewPlanItemResponse](#reviewplanitemresponse) |
-| 400 | status 없음, TODO·DONE이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 400 | status·planDate 둘 다 없음·둘 다 보냄, TODO·DONE이 아님, planDate가 오늘 이전·오늘+365일 뒤 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 계획, 다른 회원의 계획, 공개되지 않은 카드의 계획 (REVIEW_PLAN_404) | [ErrorResponse](#errorresponse) |
-| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음 (REVIEW_PLAN_409) | [ErrorResponse](#errorresponse) |
+| 409 | DONE→TODO인데 그 카드의 다른 TODO가 있음, 그 카드의 그날 계획이 이미 있음 (REVIEW_PLAN_409) / 완료한 계획의 날짜를 바꿈 (REVIEW_PLAN_002) | [ErrorResponse](#errorresponse) |
 
 #### `DELETE` /api/review-plans/{id}
 
@@ -1066,23 +1098,38 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `branch` | string | 선택 | 분석할 브랜치 (WP-4 AC22, 저장소 주소만). 영문·숫자·. _ / -, 100자 이하. 생략하면 기본 브랜치. 없는 브랜치면 분석이 FAILED ANALYSIS_022 (길이 ~100자) | `dev` |
 | `consent` | string: true | 선택 | SSAFY GMS를 거친 외부 AI 전송 고지 동의. true여야 한다 | - |
 | `file` | string(binary) | 선택 | 프로젝트 ZIP (.zip, 10MB 이하). sourceUrl과 둘 중 하나만 보낸다 | - |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 선택 | 분석 수준. 생략하면 내 프로필 수준 | - |
 | `projectId` | string | 선택 | 붙일 내 프로젝트 ID (P-1a). 없으면 저장소는 같은 주소의 내 프로젝트(없으면 새로), ZIP은 새 프로젝트에 붙는다. 저장소 프로젝트에는 같은 주소만, ZIP 프로젝트에는 ZIP만 보낼 수 있다 | `12` |
 | `sourceUrl` | string | 선택 | 공개 GitHub·GitLab(gitlab.com) 저장소 주소 (500자 이하, 브랜치·파일 경로 없이). file과 둘 중 하나만 보낸다 (길이 ~500자) | `https://github.com/octo/todo-app` |
+| `subdir` | string | 선택 | 이 폴더 아래만 분석 (WP-4 AC22). 저장소 안 상대 경로, 조각은 영문·숫자·. _ -, 200자 이하. 앞뒤 /는 뗀다. 생략하면 전체 (길이 ~200자) | `backend` |
 
 **응답**
 
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 202 | 접수됨 | [CreateAnalysisResponse](#createanalysisresponse) |
-| 400 | 검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId) | [ErrorResponse](#errorresponse) |
+| 400 | 검증 실패 (COMMON_400, details.file·sourceUrl·consent·level·projectId·branch·subdir) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | projectId가 없거나 남의 프로젝트 (PROJECT_404) | [ErrorResponse](#errorresponse) |
 | 413 | 업로드 10MB 초과 (COMMON_413) | [ErrorResponse](#errorresponse) |
 | 429 | 오늘 분석 요청 횟수를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/estimate
+
+**분석 예상 소요 시간** · 권한: 로그인
+
+최근 DONE 분석 20개(전체 회원, 재실행 포함)의 소요 시간(완료 시각 − 접수 시각) 중앙값 (WP-4 AC21). 요청 화면이 "보통 약 n분 걸려요"로 보인다. 표본이 3개 미만이면 typicalSeconds가 null이다.
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [AnalysisEstimateResponse](#analysisestimateresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}
 
@@ -1209,6 +1256,100 @@ ZIP 파일(file) 또는 공개 GitHub·GitLab(gitlab.com) 저장소 주소(sourc
 |---|---|---|
 | 200 | 조회 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
 | 404 | 없는 분석, 삭제된 분석, 볼 수 없는 남의 분석(비공개·미완료·주인 탈퇴) (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/concepts
+
+**카드 직접 연결** · 권한: 로그인
+
+끝난 내 분석에 공개 카드를 직접 연결한다(source MANUAL, WP-7 AC28). 응답은 바뀐 개념 탭이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ConceptLinkCreateRequest](#conceptlinkcreaterequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 연결 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
+| 400 | conceptId 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 미삭제 분석이 아님 (ANALYSIS_404), 공개 카드가 아님 (CONCEPT_404), 이 분석의 파일이 아님 (ANALYSIS_001) | [ErrorResponse](#errorresponse) |
+| 409 | 이미 연결된 카드, 숨긴 연결 포함 (ANALYSIS_023), 끝나지 않은 분석 (ANALYSIS_024) | [ErrorResponse](#errorresponse) |
+
+#### `PATCH` /api/analyses/{id}/concepts/{conceptId}
+
+**개념 연결 숨기기·되살리기** · 권한: 로그인
+
+내 분석의 개념 연결을 숨기거나(hidden true) 되살린다. 숨긴 연결은 개념 탭·카드 상세 등장 위치·직무 강조·NCS 만남에서 빠지고 주인만 hiddenConcepts로 본다 (WP-7 AC28). 응답은 바뀐 개념 탭이다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `conceptId` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [ConceptLinkHideRequest](#conceptlinkhiderequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 변경 성공 | [AnalysisConceptsResponse](#analysisconceptsresponse) |
+| 400 | hidden 없음 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 미삭제 분석이 아님 (ANALYSIS_404), 그 분석에 없는 연결 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/analyses/{id}/cover-letters
+
+**자소서 확인 기록** · 권한: 로그인
+
+그 분석의 내 자소서 확인 기록을 최근 요청 순으로 최대 20개 준다. 원문·주장 요약은 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [CoverLetterSummaryResponse](#coverlettersummaryresponse)[] |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/cover-letters
+
+**자소서 검증 요청** · 권한: 로그인
+
+내 DONE 분석의 코드로 자소서 문장마다 근거를 찾는다(CHECK) 또는 자소서 없이 쓸 거리를 찾는다(MATERIAL). 바로 202를 주고 백그라운드에서 처리하며 GET /api/cover-letters/{id}로 확인한다. 자소서를 고쳐 쓰거나 대신 쓰지 않는다. 원문은 saveOriginal이 true일 때만 남고, 아니면 처리가 끝날 때 지운다. 하루 5회(CHECK·MATERIAL 합, FAILED 제외).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [CoverLetterRequest](#coverletterrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 202 | 접수됨 (status PENDING) | [CoverLetterAcceptedResponse](#coverletteracceptedresponse) |
+| 400 | text 50~3000자 밖·문장 40개 초과·MATERIAL에 text, consent가 true 아님, mode 값 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님, 이 분석에 처리 중인 내 검증이 있음 (COVER_LETTER_409) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 자소서 확인 횟수 소진 (COVER_LETTER_429) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 상한 (LLM_001) | [ErrorResponse](#errorresponse) |
 
 #### `PUT` /api/analyses/{id}/explanation-notes
 
@@ -1594,6 +1735,51 @@ PENDING·RUNNING 작업을 CANCELED로 바꾼다. 이미 만든 단위는 남고
 | 429 | DONE 다시 만들기 횟수를 모두 씀 (PITCH_429), FAILED 다시 시도 3회를 모두 씀 (PITCH_002, WP-2) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한이라 FAILED 다시 시도를 잠시 받지 않음 (LLM_001, WP-2b) | [ErrorResponse](#errorresponse) |
 
+#### `PUT` /api/analyses/{id}/pitch/script
+
+**소개 스크립트 고치기** · 권한: 로그인
+
+내가 고친 30초·2분 소개를 저장한다. AI 원본(content)은 그대로 두고 editedScript로 따로 준다. 다시 만들어도 고친 글은 남는다. 포트폴리오 Markdown은 고친 글을 쓴다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [PitchScriptRequest](#pitchscriptrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 저장함 (소개 자료 조회와 같은 응답) | [PitchResponse](#pitchresponse) |
+| 400 | shortScript 1~600자·longScript 1~3,000자 밖 (COMMON_400, details.shortScript·longScript) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 소개 자료가 DONE이 아님 (PITCH_001) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/analyses/{id}/pitch/script
+
+**고친 소개 스크립트 지우기** · 권한: 로그인
+
+고친 글을 지워 AI 원본으로 되돌린다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 지움 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
+| 409 | 소개 자료가 DONE이 아님 (PITCH_001) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/analyses/{id}/portfolio
 
 **포트폴리오 Markdown 내보내기** · 권한: 로그인
@@ -1789,6 +1975,87 @@ FAILED로 끝난 내 저장소 URL 분석을 같은 주소·수준·제목·메�
 | 404 | 없는 분석, 다른 회원의 분석(공개여도), 삭제된 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | DONE이 아닌 분석 (ANALYSIS_006) | [ErrorResponse](#errorresponse) |
 
+#### `GET` /api/cover-letters/{id}
+
+**자소서 검증 결과** · 권한: 로그인
+
+문장별 라벨(CONFIRMED·PARTIAL·NOT_FOUND·NOT_CODE)·근거·관련 카드·과장 경고, 예상 면접 질문, 자소서에 없는 강점. MATERIAL이면 쓸 거리·빈칸 질문·STAR 뼈대. 원문을 저장하지 않았으면 문장 text는 null이고 claim만 있다. 화면은 PENDING이면 3초마다 다시 부른다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [CoverLetterResponse](#coverletterresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 검증, 다른 회원의 검증 (관리자도 같다) (COVER_LETTER_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/cover-letters/{id}
+
+**자소서 검증 지우기** · 권한: 로그인
+
+검증 기록을 완전히 지운다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 지움 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 검증, 다른 회원의 검증 (COVER_LETTER_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/cover-letters/{id}/original
+
+**자소서 원문 지우기** · 권한: 로그인
+
+저장한 원문만 지운다. 라벨·근거·주장 요약은 남는다. 원문이 이미 없어도 204.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 지움 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 검증, 다른 회원의 검증 (COVER_LETTER_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/cover-letters/{id}/review
+
+**자소서 카드를 면접 전 복습에 추가** · 권한: 로그인
+
+DONE CHECK 검증에서 코드로 확인된(CONFIRMED·PARTIAL) 문장의 카드와 자소서에 없는 강점의 카드를 내일부터 복습 계획(사유 INTERVIEW)에 넣는다. 숨긴 카드는 빼고, 이미 복습 중(TODO)인 카드는 건너뛴다. 요청 본문은 없다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 추가함 (카드가 없으면 added·skipped 0) | [CoverLetterReviewResponse](#coverletterreviewresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 검증, 다른 회원의 검증 (COVER_LETTER_404) | [ErrorResponse](#errorresponse) |
+| 409 | DONE인 자소서 확인(CHECK)이 아님 (COVER_LETTER_409) | [ErrorResponse](#errorresponse) |
+
 #### `GET` /api/interview-answers/{answerId}
 
 **면접 답·피드백 조회** · 권한: 로그인
@@ -1851,7 +2118,7 @@ FAILED 답의 피드백을 같은 답으로 다시 만든다. 202를 바로 주�
 | 상태 | 설명 | 스키마 |
 |---|---|---|
 | 202 | 접수됨 (status PENDING) | [InterviewAnswerResponse](#interviewanswerresponse) |
-| 400 | 답이 없거나 앞뒤 공백을 뗀 뒤 10자 미만·2,000자 초과 (COMMON_400, details.answer) | [ErrorResponse](#errorresponse) |
+| 400 | 답이 없거나 앞뒤 공백을 뗀 뒤 10자 미만·2,000자 초과 (details.answer), elapsedSeconds가 0~3600 밖 (details.elapsedSeconds), followUpOf가 꼬리 질문이 있는 이 질문의 내 원래 답이 아님 (details.followUpOf) (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
 | 404 | 없는 질문, 다른 회원 분석의 질문, 삭제된 분석의 질문 (INTERVIEW_404) | [ErrorResponse](#errorresponse) |
 | 409 | 질문을 다시 만드는 중이거나 그 질문에 피드백을 만드는 중인 답이 있음 (INTERVIEW_001) | [ErrorResponse](#errorresponse) |
@@ -1926,7 +2193,7 @@ FAILED 답의 피드백을 같은 답으로 다시 만든다. 202를 바로 주�
 
 **새 커밋 배지** · 권한: 로그인
 
-저장소 프로젝트의 기본 브랜치 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두 200이다.
+저장소 프로젝트의 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋을 분석한 최신 커밋과 비교한다. 조회 결과(실패 포함)는 5분 동안 다시 쓰고 외부 요청을 하지 않는다. 조회 실패·비공개로 바뀜·분석한 커밋 없음은 UNKNOWN, ZIP 프로젝트는 NOT_SUPPORTED이며 모두 200이다.
 
 **파라미터**
 
@@ -2453,6 +2720,91 @@ X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비�
 |---|---|---|
 | 200 | 조회 성공 | [ConceptDetailResponse](#conceptdetailresponse) |
 | 404 | 없는 카드이거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `GET` /api/concepts/{id}/my-questions
+
+**내 문항 목록** · 권한: 로그인
+
+그 카드에 내가 만든 문항 (만든 순, 정답 포함).
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 조회 성공 | [MyQuestionListResponse](#myquestionlistresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/concepts/{id}/my-questions
+
+**내 문항 만들기** · 권한: 로그인
+
+OX(선지 2)·MCQ(선지 4), 질문 5~300자, 카드마다 20개.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [MyQuestionRequest](#myquestionrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 201 | 만듦 | [MyQuestionItem](#myquestionitem) |
+| 400 | 유형·선지 수·정답 위치·질문 길이 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없거나 공개되지 않은 카드 (CONCEPT_404) | [ErrorResponse](#errorresponse) |
+| 409 | 그 카드의 내 문항이 20개 (CONCEPT_005) | [ErrorResponse](#errorresponse) |
+
+#### `PUT` /api/concepts/{id}/my-questions/{qid}
+
+**내 문항 고치기** · 권한: 로그인
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `qid` | path | 필수 | integer(int64) | - | - |
+
+**요청 본문** (`application/json`, 필수): [MyQuestionRequest](#myquestionrequest)
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 고침 | [MyQuestionItem](#myquestionitem) |
+| 400 | 유형·선지 수·정답 위치·질문 길이 (COMMON_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 문항이 아님, 남의 문항·다른 카드 (QUIZ_404) | [ErrorResponse](#errorresponse) |
+
+#### `DELETE` /api/concepts/{id}/my-questions/{qid}
+
+**내 문항 지우기** · 권한: 로그인
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `qid` | path | 필수 | integer(int64) | - | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 204 | 지움 | - |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 내 문항이 아님 (QUIZ_404) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/ncs-units
 
@@ -4212,6 +4564,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `fileId` | integer(int64) · null 가능 | 선택 | 개념이 쓰인 분석 파일 ID (없으면 null) | `102` |
 | `filePath` | string · null 가능 | 선택 | 그 파일 경로 (없으면 null) | `src/main/java/com/example/todo/TodoService.java` |
 | `lineHint` | string · null 가능 | 선택 | 줄 위치 L12 또는 L12-L30 (없으면 null) | `L8-L15` |
+| `source` | string: AI · MANUAL | 필수 | 연결 출처 (AI 분석이 찾음, MANUAL 주인이 직접 연결, WP-7 AC28) | `AI` |
 
 ### AnalysisConceptsResponse
 
@@ -4219,6 +4572,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `hiddenConcepts` | [HiddenConceptItem](#hiddenconceptitem)[] | 필수 | 주인이 숨긴 공개 카드 연결 (되살리기용, WP-7 AC28). 주인이 아니면 빈 배열 | - |
 | `items` | [AnalysisConceptItem](#analysisconceptitem)[] | 필수 | 공개(PUBLISHED) 카드. 파일이 있는 것 먼저 파일 ID 순, 그다음 카드 ID 순 | - |
 | `pendingCount` | integer(int32) | 필수 | 관리자 검수를 기다리는 새 개념(AI 초안) 수 | `1` |
 
@@ -4249,11 +4603,25 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `projectName` | string · null 가능 | 선택 | 프로젝트 이름 | `todo-app` |
 | `quizRegenerationsLeft` | integer(int32) | 필수 | 퀴즈 다시 만들기 남은 횟수 (분석당 3회 − 사용, 최소 0, L-1a) (범위 0~) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
+| `sameCommitAnalysisId` | integer(int64) · null 가능 | 선택 | 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 C6). 바뀐 파일이 없어 설명을 재사용했다는 안내용. 간이 모드로 끝난 분석은 세지 않는다. 수준이 다르거나 ZIP이거나 주인이 아니거나 없으면 null | `41` |
+| `sourceRef` | string · null 가능 | 선택 | 분석한 브랜치 (WP-4 D2). 기본 브랜치면 null | `dev` |
+| `sourceSubdir` | string · null 가능 | 선택 | 분석한 하위 폴더 (WP-4 D2). 전체면 null | `backend` |
 | `sourceType` | string: URL · ZIP | 필수 | 입력 종류 | `ZIP` |
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null (F-05b AC12) | `https://github.com/octo/todo-app` |
+| `stackSummary` | string · null 가능 | 선택 | 감지한 스택 (WP-4 D3). 프롬프트 첫 줄에 쓴다. 선별 전·이전 분석이면 null | `Spring Boot·MyBatis 백엔드와 React·TypeScript 프런트` |
 | `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `DONE` |
 | `title` | string · null 가능 | 선택 | 제목 | `todo-app` |
+| `unsupportedFiles` | [UnsupportedFilesResponse](#unsupportedfilesresponse) | 필수 | 읽지 않은 지원 밖 파일 (WP-4 C4). 다른 언어 코드·문서 등. 무시 폴더·생성물·비밀 파일·이미지는 세지 않는다. 없으면 count 0 | - |
 | `version` | (복합 스키마) | 선택 | 붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null | - |
+
+### AnalysisEstimateResponse
+
+분석 예상 소요 시간
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `sampleSize` | integer(int32) | 필수 | 중앙값을 낸 분석 수 (최대 20) | `20` |
+| `typicalSeconds` | integer(int32) · null 가능 | 선택 | 보통 걸리는 시간(초, 완료 시각 − 접수 시각의 중앙값). 표본이 3개 미만이면 null | `210` |
 
 ### AnalysisFileResponse
 
@@ -4261,6 +4629,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `aiReadChars` | integer(int32) · null 가능 | 선택 | AI가 읽은 앞부분 글자 수 (WP-4 C3). truncated가 아니면 null | `6000` |
 | `commonMisconception` | string · null 가능 | 선택 | 이 파일을 읽을 때 흔한 오해 한 가지 (F-27b). 근거가 없거나 V21 이전 분석이면 null | `@AuthenticationPrincipal이 붙은 매개변수가 항상 채워진다고 생각하기 쉽지만, 로그인하지 않은 요청이면 null이 들어옵니다.` |
 | `content` | string | 필수 | 코드 내용 | `package com.example.todo;` |
 | `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
@@ -4270,6 +4639,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `role` | string · null 가능 | 선택 | 한 줄 역할. 설명을 만들지 못했으면 null | - |
 | `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | - |
+| `truncated` | boolean | 필수 | AI가 앞부분만 읽고 설명했는지 (WP-4 C3). 선별 파일의 원문이 파일당 프롬프트 상한(6,000자)보다 길면 true. 선별 밖 파일은 항상 false | `false` |
 | `whyThisWay` | string · null 가능 | 선택 | 왜 이렇게 썼나 (수준별 난이도, F-27b). 설명을 만들지 못했거나 근거가 없거나 V21 이전 분석이면 null | `쓰기와 읽기를 서로 다른 서비스로 나눠 조회 쪽은 화면에 맞는 형태를 MyBatis로 바로 만들고, 쓰기 쪽은 도메인 규칙에 집중하게 했습니다.` |
 
 ### AnalysisFileSummaryResponse
@@ -4278,6 +4648,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
+| `aiReadChars` | integer(int32) · null 가능 | 선택 | AI가 읽은 앞부분 글자 수 (WP-4 C3). truncated가 아니면 null | `6000` |
 | `explainStatus` | string: PENDING · DONE · FAILED · null 가능 | 선택 | 요청 시 설명 상태 (F-28b). 요청한 적 없거나 분석 파이프라인이 만든 설명이면 null | - |
 | `id` | integer(int64) | 필수 | 파일 ID | `101` |
 | `layer` | string: controller · service · mapper · vue · js · config · domain · other · test · migration · doc | 필수 | 레이어 | `controller` |
@@ -4285,6 +4656,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `role` | string · null 가능 | 선택 | 한 줄 역할. 설명을 만들지 못했으면 null | `할 일 목록·등록·완료 API를 제공하는 컨트롤러` |
 | `selected` | boolean | 필수 | 분석 때 설명 대상으로 선별됨 (F-26a). false면 인덱스에만 있는 파일 (F-28b) | `true` |
 | `summary` | string · null 가능 | 선택 | 파일 설명. 설명을 만들지 못했으면 null | `@RestController가 붙어 있어 메서드의 반환값이 JSON으로 응답됩니다.` |
+| `truncated` | boolean | 필수 | AI가 앞부분만 읽고 설명했는지 (WP-4 C3). 선별 파일의 원문이 파일당 프롬프트 상한(6,000자)보다 길면 true. 선별 밖 파일은 항상 false | `false` |
 
 ### AnalysisOverview
 
@@ -4324,14 +4696,16 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `42` |
-| `errorCode` | string: ANALYSIS_004 · ANALYSIS_400 · ANALYSIS_413 · ANALYSIS_415 · ANALYSIS_021 · ANALYSIS_500 · ANALYSIS_502 · ANALYSIS_503 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다 | `ANALYSIS_413` |
+| `errorCode` | string: ANALYSIS_004 · ANALYSIS_400 · ANALYSIS_413 · ANALYSIS_415 · ANALYSIS_021 · ANALYSIS_022 · ANALYSIS_500 · ANALYSIS_502 · ANALYSIS_503 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null. ANALYSIS_021은 주인이 취소함 (WP-4 AC9), ANALYSIS_022는 저장소는 있는데 고른 브랜치가 없음 (WP-4 AC22). ANALYSIS_413은 저장소 아카이브 크기 초과(URL 분석)에서만 나오고, 코드 파일 수·합계로는 실패하지 않는다 | `ANALYSIS_413` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `저장소 아카이브가 30MB를 넘습니다. ZIP으로 필요한 코드만 올려 주세요.` |
+| `estimatedSecondsLeft` | integer(int32) · null 가능 | 선택 | 남은 예상 시간(초) = round(최근 DONE 20개 소요 시간 중앙값 × (100 − 진행률) / 100) (WP-4 AC21). 표본이 3개 미만이거나 대기 중·끝난 분석이면 null | `126` |
 | `explainedFileCount` | integer(int32) | 필수 | 설명이 저장된 선별 파일 수 (상세의 explainedFileCount와 같다). 진행 화면의 "파일 설명 n/m" | `6` |
 | `overviewReady` | boolean | 필수 | 개요가 저장되었는지. EXPLAINING 중 true가 되면 화면이 개요를 먼저 보여 준다 (F-28a, #113) | `true` |
 | `progress` | integer(int32) | 필수 | 진행률 (0~100). FAILED면 실패 직전 값 | `15` |
 | `queuePosition` | integer(int32) · null 가능 | 선택 | QUEUED일 때 대기 순번 (내 앞에서 기다리는 분석 수 + 1, 전체 회원 기준). 그 밖에는 null (WP-4 AC6) | `2` |
 | `quizStatus` | string: GENERATING · READY · FAILED · null 가능 | 선택 | 퀴즈 상태. GENERATING 재생성 중, READY 퀴즈 있음, FAILED 생성 실패(다시 만들 수 있음). QUIZ 단계를 끝내기 전이면 null (L-1a) | `READY` |
 | `recentFiles` | string[] | 필수 | 설명이 저장된 선별 파일 경로, 저장 순서로 최대 30개 (WP-4 AC7 진행 기록). 기준 분석에서 재사용한 설명 포함. EXPLAINING 전·대기 중·끝난 분석은 빈 배열 | - |
+| `sameCommitAnalysisId` | integer(int64) · null 가능 | 선택 | 같은 프로젝트·커밋·수준의 이전 DONE 분석 ID (WP-4 AC20). 바뀐 파일이 없어 설명을 재사용했다는 안내용. 간이 모드로 끝난 분석은 세지 않고, 주인이 아니거나 없으면 null | `41` |
 | `selectedFileCount` | integer(int32) | 필수 | 선별해 저장한 파일 수 (상세의 fileCount와 같다). SELECTING 전이면 0 | `30` |
 | `sourceUrl` | string · null 가능 | 선택 | 저장소 주소(정규화). ZIP 분석이면 null. FAILED 화면의 "저장소 보기" 링크 (F-19 AC12) | `https://github.com/octo/todo-app` |
 | `status` | string: QUEUED · FETCHING · FILTERING · SELECTING · EXPLAINING · EXTRACTING · QUIZ · DONE · FAILED | 필수 | 진행 상태 | `FILTERING` |
@@ -4412,6 +4786,13 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `committedAt` | string(date-time) · null 가능 | 선택 | 커밋 시각 | `2026-11-27T09:40:00+09:00` |
 | `versionId` | integer(int64) | 필수 | 기준 버전 ID | `30` |
 | `versionNumber` | integer(int32) | 필수 | 기준 버전 번호 | `1` |
+
+### Blank
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `materialNo` | integer(int32) | 선택 | - | - |
+| `question` | string | 선택 | - | - |
 
 ### ChallengeDetailResponse
 
@@ -4588,8 +4969,10 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `id` | integer(int64) | 필수 | 카드 ID | `57` |
 | `learningStatus` | string: WRONG · PLANNED · LEARNED · READ · null 가능 | 필수 | 내 학습 상태 (WP-13a G4, 카드 목록과 같은 규칙). 처음이거나 비로그인이면 null | `PLANNED` |
 | `levels` | [ConceptLevelResponse](#conceptlevelresponse)[] | 필수 | 수준별 요약·본문. 언제나 3개이고 BEGINNER·JUNIOR·SENIOR 순. 화면은 viewerLevel의 body가 있으면 그것을, 없으면 공통 body + 그 수준 summary를 보인다 (K-1) (항목 3~3개) | - |
+| `myLearning` | (복합 스키마) | 필수 | 내 학습 시각 (학습함이 된 때, 다음 복습 날짜, WP-7 AC8). 비로그인이면 null | - |
 | `name` | string | 필수 | 개념 이름 | `JWT 기반 인증` |
 | `ncsUnits` | [ConceptNcsUnitResponse](#conceptncsunitresponse)[] | 필수 | 이 카드가 연결된 NCS 능력단위 (코드 순, K-2a). 연결이 없으면 빈 배열. 출처는 한국산업인력공단 NCS, 공공데이터포털 | - |
+| `prerequisites` | [PrerequisiteItem](#prerequisiteitem)[] | 필수 | 선수 개념 (공개 카드, 이름순, WP-7 AC12). 비로그인이면 learned는 모두 false | - |
 | `referenceUrl` | string · null 가능 | 필수 | 공식 문서 출처 링크 | `https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html` |
 | `related` | [ConceptSummaryResponse](#conceptsummaryresponse)[] | 필수 | 관련 카드 최대 4개 (함께 등장한 횟수순, 모자라면 같은 카테고리 인기순) | - |
 | `summary` | string | 필수 | 한 줄 요약 | `JWT는 사용자 정보와 만료 시간을 담고 서명한 토큰이다.` |
@@ -4606,6 +4989,23 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `body` | string · null 가능 | 필수 | 그 수준의 본문 (Markdown 원문). 없으면 null이고 화면은 공통 body + 그 수준 summary를 보인다 | `## 핵심<br>- 빈은 타입으로 찾고, 같은 타입이 둘이면 @Qualifier로 고른다.` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `JUNIOR` |
 | `summary` | string · null 가능 | 필수 | 그 수준 독자에게 맞춘 한 줄 요약 (300자 이하). 없으면 null | `생성자 파라미터로 받은 빈을 컨테이너가 주입하고, @RequiredArgsConstructor가 그 생성자를 만들어 줍니다.` |
+
+### ConceptLinkCreateRequest
+
+분석에 카드 직접 연결
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 공개 카드 ID | `31` |
+| `fileId` | integer(int64) · null 가능 | 선택 | 그 개념이 쓰인 이 분석의 파일 ID (없으면 null) | `7` |
+
+### ConceptLinkHideRequest
+
+개념 연결 숨기기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `hidden` | boolean | 필수 | true면 숨기고 false면 되살린다 | `true` |
 
 ### ConceptNcsUnitResponse
 
@@ -4643,6 +5043,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `avgRating` | number(double) | 필수 | 평균 별점 (소수 1자리, 리뷰가 없으면 0.0) | `4.2` |
 | `reviewCount` | integer(int64) | 필수 | 리뷰 수 | `12` |
+
+### ConceptRef
+
+관련 개념 카드 (지금 숨김이 아닌 카드만)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 카드 ID | `7` |
+| `name` | string | 선택 | 카드 이름 | `트랜잭션` |
 
 ### ConceptReviewRequest
 
@@ -4723,6 +5132,73 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 |---|---|---|---|---|
 | `correct` | integer(int32) | 필수 | 맞힌 문항 수 | `1` |
 | `total` | integer(int32) | 필수 | 문항 수 | `2` |
+
+### CoverLetterAcceptedResponse
+
+자소서 검증 접수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 검증 ID | `31` |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 (접수 직후 PENDING) | `PENDING` |
+
+### CoverLetterRequest
+
+자소서 검증 요청
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `consent` | boolean | 선택 | 외부 LLM 전송 동의. true여야 보낼 수 있다 | `true` |
+| `mode` | string: CHECK · MATERIAL | 선택 | CHECK(자소서를 넣음) 또는 MATERIAL(자소서 없이 쓸 거리 찾기) | `CHECK` |
+| `saveOriginal` | boolean · null 가능 | 선택 | 원문 저장 (기본 false. 끄면 확인이 끝난 뒤 원문을 지운다) | `false` |
+| `text` | string · null 가능 | 선택 | 자소서 (CHECK만, 공백을 지운 뒤 50~3000자, 문장 40개 이하). MATERIAL이면 보내지 않는다 | `저는 게시판 프로젝트에서 댓글 기능을 맡았습니다. MyBatis 동적 SQL로 검색 조건을 조합했습니다.` |
+
+### CoverLetterResponse
+
+자소서 검증 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `analysisId` | integer(int64) | 선택 | 분석 ID | `12` |
+| `blanks` | [Blank](#blank)[] | 선택 | 소재별 빈칸 질문 (L7) | - |
+| `completedAt` | string(date-time) · null 가능 | 선택 | 끝난 시각 | `2026-12-08T10:12:40+09:00` |
+| `errorMessage` | string · null 가능 | 선택 | FAILED일 때 화면에 보일 문구 | `null` |
+| `id` | integer(int64) | 선택 | 검증 ID | `31` |
+| `jobMatch` | (복합 스키마) | 선택 | 희망 직무와 맞춰 보기 (L6). 희망 직무가 없거나 MATERIAL이면 null | - |
+| `materials` | [MaterialView](#materialview)[] | 선택 | 쓸 거리 (L7 MATERIAL만) | - |
+| `missingStrengths` | [StrengthView](#strengthview)[] | 선택 | 자소서에 없는 강점 0~3개 (L4) | - |
+| `mode` | string: CHECK · MATERIAL | 선택 | 종류 | `CHECK` |
+| `originalSaved` | boolean | 선택 | 원문을 저장했는지 | `false` |
+| `originalText` | string · null 가능 | 선택 | 저장한 원문 (저장 안 했거나 지웠으면 null) | - |
+| `ownedPaths` | string[] | 선택 | 판정에 쓴 담당 폴더 (개인 프로젝트·담당이 유효하지 않으면 빈 배열) | - |
+| `questions` | [Question](#question)[] | 선택 | 예상 면접 질문 3~5개 (L2) | - |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 | `2026-12-08T10:12:00+09:00` |
+| `sentences` | [SentenceView](#sentenceview)[] | 선택 | 문장별 판정 (CHECK DONE만, 그 밖에는 빈 배열) | - |
+| `star` | [StarView](#starview)[] | 선택 | STAR 뼈대 (L7). action·result는 늘 null | - |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
+
+### CoverLetterReviewResponse
+
+면접 전 복습에 추가한 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `added` | integer(int32) | 선택 | 새로 복습에 넣은 카드 수 | `2` |
+| `skipped` | integer(int32) | 선택 | 이미 복습 중이라 건너뛴 카드 수 | `1` |
+
+### CoverLetterSummaryResponse
+
+자소서 확인 기록 항목
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `id` | integer(int64) | 선택 | 검증 ID | `31` |
+| `labelCounts` | map<string, integer(int32)> | 선택 | 라벨별 문장 수 (CONFIRMED·PARTIAL·NOT_FOUND·NOT_CODE 키가 늘 있다) | `{"CONFIRMED":1,"NOT_CODE":1,"NOT_FOUND":0,"PARTIAL":1}` |
+| `mode` | string: CHECK · MATERIAL | 선택 | 종류 | `CHECK` |
+| `originalSaved` | boolean | 선택 | 원문을 저장했는지 | `false` |
+| `requestedAt` | string(date-time) | 선택 | 요청 시각 (Asia/Seoul) | `2026-12-08T10:12:00+09:00` |
+| `sentenceCount` | integer(int32) | 선택 | 나눈 문장 수 (MATERIAL은 0) | `3` |
+| `status` | string: PENDING · DONE · FAILED | 선택 | 처리 상태 | `DONE` |
 
 ### CreateAnalysisResponse
 
@@ -4854,6 +5330,15 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `SENIOR` |
 | `overview` | (복합 스키마) | 선택 | 개요. 이 수준에서 아직 만들지 않았으면 null | - |
 | `status` | string: ORIGINAL · NONE · PENDING · RUNNING · DONE · FAILED · CANCELED | 필수 | ORIGINAL(원래 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태 | `RUNNING` |
+
+### ExtensionCount
+
+확장자별 지원 밖 파일 수
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int32) | 필수 | 개수 | `12` |
+| `ext` | string | 필수 | 점 없는 소문자 확장자 | `py` |
 
 ### FeedActorResponse
 
@@ -4996,6 +5481,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `step` | integer(int32) | 필수 | 지금 간격 단계 0~4 | `2` |
 | `targetDate` | string(date) · null 가능 | 필수 | 목표일(면접일). 다음 날짜가 넘으면 그 전날로 당긴다 | `2026-12-15` |
 
+### HiddenConceptItem
+
+숨긴 개념 연결
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `31` |
+| `name` | string | 필수 | 카드 이름 | `JWT` |
+
 ### HiddenQuestionResponse
 
 숨긴 문항
@@ -5012,6 +5506,8 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answer` | string | 필수 | 내 답. 앞뒤 공백을 뗀 뒤 10~2,000자 | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
+| `elapsedSeconds` | integer(int32) · null 가능 | 선택 | 답을 쓰는 데 걸린 초 (0~3600, 타이머를 켰을 때) | `95` |
+| `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문에 답할 때 그 꼬리 질문을 낳은 내 답 ID (같은 질문의 DONE 답, 깊이 1) | `901` |
 
 ### InterviewAnswerResponse
 
@@ -5021,13 +5517,17 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `answer` | string | 필수 | 내 답 (앞뒤 공백을 뗀 값) | `ArticleService가 @Transactional로 글 저장과 태그 연결을 한 번에 처리합니다.` |
 | `createdAt` | string(date-time) | 필수 | 답을 보낸 시각 | `2026-12-03T10:12:00+09:00` |
+| `elapsedSeconds` | integer(int32) · null 가능 | 선택 | 답을 쓰는 데 걸린 초. 타이머를 끄고 보냈으면 null | `95` |
 | `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `피드백 생성이 중단되었습니다. 다시 시도해 주세요.` |
 | `feedback` | (복합 스키마) | 선택 | AI 피드백. DONE이 아니면 null | - |
 | `feedbackAt` | string(date-time) · null 가능 | 선택 | 피드백이 만들어진 시각. DONE이 아니면 null | `2026-12-03T10:12:18+09:00` |
+| `followUpOf` | integer(int64) · null 가능 | 선택 | 꼬리 질문 답이면 원래 답 ID | `900` |
+| `followUpQuestion` | string · null 가능 | 선택 | 꼬리 질문 답이면 그 꼬리 질문 글 | `중간에 실패하면 어떻게 되나요?` |
 | `id` | integer(int64) | 필수 | 답 ID | `901` |
 | `questionId` | integer(int64) | 필수 | 질문 ID | `301` |
 | `status` | string: PENDING · DONE · FAILED | 필수 | 피드백 생성 상태 | `DONE` |
+| `version` | integer(int32) | 필수 | 버전: 그 질문의 내 답 중 만든 순 번호(1부터). 꼬리 답은 같은 원래 답의 꼬리 답끼리 센다 | `2` |
 
 ### InterviewConceptError
 
@@ -5068,7 +5568,9 @@ API 하나 (개요 apis의 method·path 그대로)
 | `advice` | string | 필수 | 보완 방향 (600자 이내) | `ArticleMapper.xml이 SQL을 맡는다는 점을 더하면 레이어 책임까지 설명할 수 있습니다.` |
 | `conceptErrors` | [InterviewConceptError](#interviewconcepterror)[] | 필수 | 개념 오류 (0~3개) | - |
 | `coveredPoints` | integer(int32)[] | 필수 | 짚은 핵심 포인트 번호 (질문 keyPoints의 1부터 센 번호) | - |
+| `followUp` | string · null 가능 | 선택 | 꼬리 질문: 답에서 이어지는 질문 하나 (200자 이내). 없으면 null | `태그 연결이 실패하면 글 저장은 어떻게 되나요?` |
 | `grade` | string: GOOD · PARTIAL · WEAK | 필수 | 등급: GOOD 모든 포인트·개념 오류 없음, PARTIAL 일부, WEAK 짚은 포인트 없음 | `PARTIAL` |
+| `hint` | string · null 가능 | 선택 | 힌트: 핵심 포인트를 직접 말하지 않고 생각할 방향만 (150자 이내). 없으면 null | `글 저장과 태그 연결이 어떤 순서로 일어나는지 떠올려 보세요.` |
 | `missedPoints` | integer(int32)[] | 필수 | 빠진 핵심 포인트 번호 | - |
 | `review` | [InterviewReviewOutcome](#interviewreviewoutcome)[] | 필수 | 빠지거나 틀린 개념의 복습 추가 결과 (개념 id 오름차순) | - |
 
@@ -5102,6 +5604,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | `questions` | [InterviewQuestion](#interviewquestion)[] · null 가능 | 선택 | 질문 (no 오름차순, 5~12개). DONE이 아니면 null | - |
 | `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0) | `1` |
 | `status` | string: NONE · PENDING · DONE · FAILED | 필수 | 생성 상태. NONE은 요청한 적 없음 | `DONE` |
+| `teamProject` | boolean | 필수 | 팀 프로젝트 분석인지 (WP-9 T4: 내가 멤버인 팀이 같은 저장소 주소를 팀 프로젝트로 등록함). false면 화면이 담당 폴더 안내를 보이지 않는다 | `true` |
 
 ### InterviewReviewOutcome
 
@@ -5129,10 +5632,19 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · WRONG_EXPLANATION · RECOMMENDATION | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
+| `kind` | string: ANALYSIS · INTERVIEW_FEEDBACK · FILE_EXPLANATION · WRONG_EXPLANATION · RECOMMENDATION · COVER_LETTER | 필수 | 종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다 | `ANALYSIS` |
 | `limit` | integer(int32) | 필수 | 하루 한도 (시연 계정은 늘어난 값) | `5` |
 | `remaining` | integer(int64) | 필수 | 남은 횟수. max(0, limit − used) (범위 0~) | `2` |
 | `used` | integer(int64) | 필수 | 오늘 쓴 횟수 (실패한 요청 제외) | `3` |
+
+### Job
+
+직무
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `code` | string | 선택 | 코드 | `APP_SW` |
+| `name` | string | 선택 | 이름 | `응용SW 개발자` |
 
 ### JobFocusConceptResponse
 
@@ -5201,6 +5713,16 @@ API 하나 (개요 apis의 method·path 그대로)
 | `notStarted` | integer(int32) | 필수 | NOT_STARTED 역 수 | `9` |
 | `stationCount` | integer(int32) | 필수 | 역 수 (본선 + 환승역) | `16` |
 | `withCards` | integer(int32) | 필수 | 연결 카드가 있는 역 수 | `11` |
+
+### JobMatch
+
+희망 직무와 맞춰 보기 (L6)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `job` | [Job](#job) | 선택 | 희망 직무 | - |
+| `mentioned` | [Mentioned](#mentioned)[] | 선택 | 자소서에 나온 파일 | - |
+| `notMentioned` | [NotMentioned](#notmentioned)[] | 선택 | 자소서에 안 나온 직무 관련 파일 (최대 5개) | - |
 
 ### JobPostingResponse
 
@@ -5329,7 +5851,7 @@ API 하나 (개요 apis의 method·path 그대로)
 
 ### LatestCommit
 
-기본 브랜치 최신 커밋
+프로젝트 브랜치(없으면 기본 브랜치) 최신 커밋
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
@@ -5345,7 +5867,7 @@ API 하나 (개요 apis의 method·path 그대로)
 |---|---|---|---|---|
 | `analyzedSha` | string · null 가능 | 선택 | 분석한 최신 커밋 SHA. 없거나 ZIP이면 null | `9f2c4e1a7b3d5f60812c9e4a1b2c3d4e5f607182` |
 | `checkedAt` | string(date-time) · null 가능 | 선택 | 외부 조회 시각 (5분 동안 다시 쓴다). ZIP이면 null | `2026-11-29T10:00:00+09:00` |
-| `latest` | (복합 스키마) | 선택 | 기본 브랜치 최신 커밋. 조회하지 못했거나 ZIP이면 null | - |
+| `latest` | (복합 스키마) | 선택 | 프로젝트 브랜치(없으면 기본 브랜치, WP-4 AC23) 최신 커밋. 조회하지 못했거나 ZIP이면 null | - |
 | `status` | string: NEW_COMMIT · UP_TO_DATE · UNKNOWN · NOT_SUPPORTED | 필수 | NEW_COMMIT: 최신 커밋 ≠ 분석한 최신 커밋 · UP_TO_DATE: 같음 · UNKNOWN: 조회 실패·비공개로 바뀜·분석한 커밋 없음 · NOT_SUPPORTED: ZIP 프로젝트 | `NEW_COMMIT` |
 
 ### LayerRole
@@ -5477,6 +5999,18 @@ API 하나 (개요 apis의 method·path 그대로)
 | `nickname` | string | 필수 | 닉네임 | `코딩초보` |
 | `role` | string: USER · ADMIN | 필수 | 권한 | `USER` |
 
+### MaterialView
+
+쓸 거리 (L7)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concepts` | [ConceptRef](#conceptref)[] | 선택 | 관련 카드 | - |
+| `detail` | string | 선택 | 설명 | - |
+| `evidence` | [InterviewEvidence](#interviewevidence)[] | 선택 | 근거 코드 | - |
+| `no` | integer(int32) | 선택 | 소재 번호 | `1` |
+| `title` | string | 선택 | 제목 | `댓글 작성자 확인` |
+
 ### MemberModuleResponse
 
 멤버의 모듈별 결과
@@ -5520,6 +6054,15 @@ API 하나 (개요 apis의 method·path 그대로)
 | `to` | string(date) | 필수 | 주 끝(일요일) | `2026-11-22` |
 | `total` | integer(int32) | 필수 | 푼 문항 수 | `5` |
 
+### Mentioned
+
+자소서에 나온 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `path` | string | 선택 | 파일 경로 | - |
+| `sentenceNos` | integer(int32)[] | 선택 | 그 파일이 근거인 문장 번호 | - |
+
 ### Metaphor
 
 프로젝트를 관통하는 비유 하나 (WP-6 F2)
@@ -5557,6 +6100,16 @@ API 하나 (개요 apis의 method·path 그대로)
 | `status` | string: UPCOMING · ONGOING · ENDED | 필수 | 상태 (UPCOMING 예정, ONGOING 진행 중, ENDED 종료). 오늘(Asia/Seoul) 기준으로 계산 | `ONGOING` |
 | `title` | string | 필수 | 제목 | `12월 퀴즈 챌린지` |
 
+### MyLearningResponse
+
+내 학습 시각 (학습함이 된 때, 다음 복습)
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `learnedAt` | string(date-time) · null 가능 | 필수 | 학습함이 된 마지막 확인 시각. 퀴즈 필요 카드면 문항 마지막 답들 중 가장 늦은 풀이 시각, 아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 null (L-1c) | `2026-12-03T21:15:00+09:00` |
+| `nextPlanDate` | string(date) · null 가능 | 필수 | 그 카드의 TODO 복습 날짜 (없으면 null) | `2026-12-21` |
+| `nextPlanId` | integer(int64) · null 가능 | 필수 | 그 카드의 TODO 복습 계획 ID (날짜 바꾸기용, 없으면 null) | `88` |
+
 ### MyProfileResponse
 
 내 프로필
@@ -5586,6 +6139,26 @@ API 하나 (개요 apis의 method·path 그대로)
 | `id` | integer(int64) | 필수 | 문항 ID | `4` |
 | `question` | string | 필수 | 질문 | - |
 | `type` | string | 필수 | 유형 (OX·MCQ) | `OX` |
+
+### MyQuestionListResponse
+
+내 문항 목록
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `items` | [MyQuestionItem](#myquestionitem)[] | 필수 | 내 문항 (만든 순, 카드마다 20개까지) | - |
+
+### MyQuestionRequest
+
+내 문항
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `answerIndex` | integer(int32) | 필수 | 정답 위치 (0부터) | `1` |
+| `choices` | string[] | 필수 | 선지 (OX 2개, MCQ 4개) | - |
+| `explanation` | string · null 가능 | 선택 | 해설 (500자까지) (길이 0~500자) | `서명으로 검증하므로 저장하지 않는다.` |
+| `question` | string | 필수 | 질문 (5~300자) (길이 0~300자) | `JWT는 서버에 세션을 저장한다.` |
+| `type` | string: OX · MCQ | 필수 | 유형 (OX 선지 2, MCQ 선지 4) | `OX` |
 
 ### MyTeamResponse
 
@@ -5700,6 +6273,15 @@ NCS 능력단위 요약
 | `fileId` | integer(int64) · null 가능 | 선택 | 개념이 쓰인 파일 ID | `9012` |
 | `lineHint` | string · null 가능 | 선택 | 줄 범위 | `L12-L40` |
 | `name` | string | 필수 | 카드 이름 | `JWT` |
+
+### NotMentioned
+
+자소서에 안 나온 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concepts` | [ConceptRef](#conceptref)[] | 선택 | 관련 카드 | - |
+| `path` | string | 선택 | 파일 경로 | - |
 
 ### NotificationActorResponse
 
@@ -6021,6 +6603,16 @@ NCS 능력단위 요약
 | `shortScript` | string | 필수 | 30초 소개 (400자 이하) | `글을 쓰고 팔로우한 사람의 글을 모아 보는 블로그 서비스의 백엔드를 만들었습니다.` |
 | `techChoices` | [PitchTechChoice](#pitchtechchoice)[] | 필수 | 기술 선택 이유 (저장 순서, 2~6개) | - |
 
+### PitchEditedScript
+
+내가 고친 소개 스크립트. AI 원본(content)과 따로 둔다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `editedAt` | string(date-time) | 필수 | 고친 시각 | `2026-12-08T11:02:00+09:00` |
+| `longScript` | string | 필수 | 고친 2분 소개 | - |
+| `shortScript` | string | 필수 | 고친 30초 소개 | - |
+
 ### PitchResponse
 
 프로젝트 소개 자료 (30초·2분 소개, 기술 선택 이유)
@@ -6029,11 +6621,22 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `41` |
 | `content` | (복합 스키마) | 선택 | 소개 자료. DONE이 아니면 null | - |
+| `editedBeforeRegeneration` | boolean | 필수 | 고친 뒤에 AI 원본을 다시 만들었는지 (DONE이고 generatedAt > editedAt) | `false` |
+| `editedScript` | (복합 스키마) | 선택 | 내가 고친 30초·2분 소개 (I7). 고친 적이 없거나 되돌렸으면 null | - |
 | `errorCode` | string: ANALYSIS_500 · LLM_502 · LLM_503 · null 가능 | 선택 | 실패 사유 코드. FAILED가 아니면 null | `LLM_503` |
 | `errorMessage` | string · null 가능 | 선택 | 사용자에게 보여 줄 실패 사유. FAILED가 아니면 null | `AI 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.` |
 | `generatedAt` | string(date-time) · null 가능 | 선택 | 마지막으로 DONE이 된 시각. DONE이 아니면 null | `2026-12-04T15:20:00+09:00` |
 | `regenerationsLeft` | integer(int32) | 필수 | 남은 다시 만들기 횟수 (DONE 기준, 최소 0) | `1` |
 | `status` | string: NONE · PENDING · DONE · FAILED | 필수 | 생성 상태. NONE은 요청한 적 없음 | `DONE` |
+
+### PitchScriptRequest
+
+내가 고친 소개 스크립트
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `longScript` | string | 필수 | 2분 소개 (1~3,000자) | `할 일 앱은 Spring Boot로 만든 백엔드입니다. …` |
+| `shortScript` | string | 필수 | 30초 소개 (1~600자) | `할 일 앱의 등록·조회 API를 만들었습니다.` |
 
 ### PitchTechChoice
 
@@ -6161,6 +6764,8 @@ NCS 능력단위 요약
 | `createdAt` | string(date-time) | 필수 | 만든 시각 | `2026-11-27T10:00:00+09:00` |
 | `id` | integer(int64) | 필수 | 프로젝트 ID | `12` |
 | `name` | string | 필수 | 이름 | `todo-app` |
+| `sourceRef` | string · null 가능 | 선택 | 분석할 브랜치 (WP-4 AC23). 기본 브랜치·ZIP이면 null | `dev` |
+| `sourceSubdir` | string · null 가능 | 선택 | 분석할 하위 폴더 (WP-4 AC23). 전체·ZIP이면 null | `backend` |
 | `sourceType` | string: URL · ZIP | 필수 | 입력 종류 | `URL` |
 | `sourceUrl` | string · null 가능 | 선택 | 정규화한 저장소 주소. ZIP이면 null | `https://github.com/octo/todo-app` |
 | `versions` | [ProjectVersionResponse](#projectversionresponse)[] | 필수 | 버전 (번호 내림차순). 삭제하지 않은 분석이 없는 버전은 빠져 번호가 빌 수 있다 | - |
@@ -6217,6 +6822,14 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 회원 ID | `7` |
 | `nickname` | string | 필수 | 닉네임 | `vibecoder` |
+
+### Question
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `intent` | string | 선택 | - | - |
+| `question` | string | 선택 | - | - |
+| `sentenceNo` | integer(int32) | 선택 | - | - |
 
 ### QuestionHiddenRequest
 
@@ -6423,6 +7036,16 @@ NCS 능력단위 요약
 | `HARD_TO_UNDERSTAND` | integer(int64) | 필수 | 이해가 안 돼요 | `1` |
 | `LEVEL_MISMATCH` | integer(int64) | 필수 | 수준이 안 맞아요 | `3` |
 
+### Result
+
+카드 하나의 담기 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `action` | string: ADDED · ALREADY_PLANNED · NOT_PUBLISHED | 필수 | ADDED 새로 담음, ALREADY_PLANNED 이미 복습에 있음, NOT_PUBLISHED 공개 카드가 아님 | `ADDED` |
+| `conceptId` | integer(int64) | 필수 | 카드 ID | `31` |
+| `planDate` | string(date) · null 가능 | 필수 | 담은 날짜 또는 이미 있던 TODO 날짜. NOT_PUBLISHED면 null | `2026-12-08` |
+
 ### ReviewAddedItem
 
 새로 추가한 복습 계획
@@ -6474,6 +7097,22 @@ NCS 능력단위 요약
 | `nextPlanDate` | string(date) · null 가능 | 필수 | COMPLETED일 때 평가로 생긴 다음 복습 날짜 (WP-7 AC5). 아니면 null | `2026-11-23` |
 | `planDate` | string(date) · null 가능 | 필수 | 관련 복습 계획 날짜 (Asia/Seoul). NO_CARD면 null | `2026-11-20` |
 
+### ReviewPlanBulkRequest
+
+복습 여러 장 담기
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `conceptIds` | integer(int64)[] | 필수 | 담을 카드 ID (1~50개, 중복은 한 번만) (항목 1~50개) | - |
+
+### ReviewPlanBulkResponse
+
+복습 여러 장 담기 결과
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `results` | [Result](#result)[] | 필수 | 카드별 결과 (요청 순서) | - |
+
 ### ReviewPlanCreateRequest
 
 복습 계획 직접 추가
@@ -6494,6 +7133,7 @@ NCS 능력단위 요약
 | `doneVia` | string: CHECK · QUIZ · null 가능 | 필수 | 어떻게 완료했는지 (CHECK 체크, QUIZ 퀴즈로 학습함: 정답으로 자동 완료했거나 체크한 카드가 퀴즈로 학습함이 됨). TODO면 null (L-1c) | `CHECK` |
 | `grade` | string: AGAIN · HARD · GOOD · EASY · null 가능 | 필수 | 복습 평가 (평가로 완료했을 때만, WP-7). 체크·퀴즈 완료 전 계획이면 null | `GOOD` |
 | `id` | integer(int64) | 필수 | 계획 ID | `31` |
+| `myLearning` | [MyLearningResponse](#mylearningresponse) | 필수 | 그 카드의 내 학습 시각 (학습함이 된 때, TODO 복습 날짜, WP-7 AC8) | - |
 | `planDate` | string(date) | 필수 | 복습할 날짜 | `2026-11-21` |
 | `quizRequired` | boolean | 필수 | 그 카드의 문항이 지금 열 수 있는 퀴즈에 있는지. true면 체크만으로는 "읽음"이고 퀴즈를 맞혀야 학습함이다 (L-1c) | `true` |
 | `reason` | string: WRONG · WISH · MANUAL · INTERVIEW · NCS | 필수 | 추가된 이유 (WRONG 퀴즈 오답, WISH 찜, MANUAL 직접 추가, INTERVIEW 면접 피드백, NCS 능력단위로 담기) | `WRONG` |
@@ -6514,11 +7154,12 @@ NCS 능력단위 요약
 
 ### ReviewPlanStatusRequest
 
-복습 계획 상태 변경
+복습 계획 상태 변경 또는 날짜 바꾸기 (status·planDate 중 하나만)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `status` | string: TODO · DONE | 필수 | 바꿀 상태 (TODO 되돌림, DONE 완료) | `DONE` |
+| `planDate` | string(date) · null 가능 | 선택 | TODO 계획의 새 날짜 (오늘 ~ 오늘+365일, WP-7 AC7). status와 함께 보내지 않는다 | `2026-12-10` |
+| `status` | string: TODO · DONE · null 가능 | 선택 | 바꿀 상태 (TODO 되돌림, DONE 완료). planDate와 함께 보내지 않는다 | `DONE` |
 
 ### SampleQuizQuestion
 
@@ -6555,6 +7196,20 @@ NCS 능력단위 요약
 | `projectName` | string | 필수 | 프로젝트 이름 | `spring-boot-starter` |
 | `quizQuestionCount` | integer(int32) | 필수 | 퀴즈 문항 수 (퀴즈가 없으면 0) | `5` |
 | `title` | string | 필수 | 분석 제목 | `spring-boot-starter (MyBatis 샘플)` |
+
+### SentenceView
+
+문장 하나의 판정
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `claim` | string | 선택 | AI가 줄인 주장 요약 (40자 이내) | `게시판 댓글 기능 담당` |
+| `concepts` | [ConceptRef](#conceptref)[] | 선택 | 관련 카드 0~3개 | - |
+| `evidence` | [InterviewEvidence](#interviewevidence)[] | 선택 | 근거 코드 0~3곳 | - |
+| `label` | string: CONFIRMED · PARTIAL · NOT_FOUND · NOT_CODE | 선택 | 라벨 | `PARTIAL` |
+| `no` | integer(int32) | 선택 | 문장 번호 (1부터) | `1` |
+| `text` | string · null 가능 | 선택 | 나눈 문장 원문 (원문을 저장했을 때만) | - |
+| `warning` | (복합 스키마) | 선택 | 과장 경고 (L3) | - |
 
 ### ShareLevelRequest
 
@@ -6670,6 +7325,29 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 가입한 회원 ID | `1` |
+
+### StarView
+
+STAR 뼈대. 행동·결과는 직접 쓴다
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `action` | string · null 가능 | 선택 | 행동 (A). 늘 null | - |
+| `materialNo` | integer(int32) | 선택 | 소재 번호 | `1` |
+| `result` | string · null 가능 | 선택 | 결과 (R). 늘 null | - |
+| `situation` | string | 선택 | 상황 (S) | - |
+| `task` | string | 선택 | 과제 (T) | - |
+
+### StrengthView
+
+자소서에 없는 강점
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `concepts` | [ConceptRef](#conceptref)[] | 선택 | 관련 카드 | - |
+| `detail` | string | 선택 | 설명 | `작성자만 지울 수 있게 서비스에서 확인합니다.` |
+| `evidence` | [InterviewEvidence](#interviewevidence)[] | 선택 | 근거 코드 | - |
+| `title` | string | 선택 | 제목 | `댓글 삭제 권한 검사` |
 
 ### StructureEdge
 
@@ -7110,6 +7788,15 @@ NCS 능력단위 요약
 | `line` | integer(int32) | 필수 | 줄 번호 (1부터) | `5` |
 | `reason` | string: NOT_SELECTED · PARSE_ERROR · URL_UNKNOWN · BASE_URL_UNKNOWN · NO_MATCHING_API · AMBIGUOUS | 필수 | 사유 | `NOT_SELECTED` |
 
+### UnsupportedFilesResponse
+
+지원 밖 파일
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `count` | integer(int32) | 필수 | 전체 개수 | `15` |
+| `extensions` | [ExtensionCount](#extensioncount)[] | 필수 | 확장자별 개수. 많은 순 최대 5개 | - |
+
 ### UpdateAnalysisRequest
 
 분석 제목·메모 수정 요청
@@ -7233,6 +7920,13 @@ NCS 능력단위 요약
 |---|---|---|---|---|
 | `id` | integer(int64) | 필수 | 분석 ID | `42` |
 | `isPublic` | boolean | 필수 | 공개 여부 | `true` |
+
+### Warning
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `paths` | string[] | 선택 | - | - |
+| `type` | string | 선택 | - | - |
 
 ### WeakConceptResponse
 

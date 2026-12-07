@@ -35,6 +35,7 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
     @Autowired InterviewAnswerService answerService;
     @Autowired InterviewSaveService interviewSaveService;
     @Autowired AnalysisService analysisService;
+    @Autowired InterviewMapper interviewMapper;
 
     private ResultActions submit(long questionId, Long userId, String body) throws Exception {
         var request =
@@ -124,7 +125,10 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INTERVIEW_001"));
         assertThat(answerCount(g.questionId())).isZero();
-        verify(feedbackGenerator, never()).generate(anyLong());
+        // #404: 앞 테스트의 늦은 비동기 호출이 섞이지 않게 이 테스트의 답 id로만 본다
+        for (long user : new long[] {f.userId(), g.userId()}) {
+            answerIdsOf(user).forEach(id -> verify(feedbackGenerator, never()).generate(id));
+        }
     }
 
     @Test
@@ -183,7 +187,7 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
         assertThat(interviewRow(f.analysisId()).get("status")).isEqualTo("DONE");
         assertThat(((Number) interviewRow(f.analysisId()).get("regenerations")).intValue())
                 .isZero();
-        verify(interviewGenerator, never()).generate(anyLong());
+        verify(interviewGenerator, never()).generate(f.interviewId());
     }
 
     @Test
@@ -324,5 +328,229 @@ class InterviewAnswerControllerTest extends InterviewAnswerTestSupport {
         analysisService.delete(f.userId(), f.analysisId());
 
         assertThat(answerCount(f.questionId())).isZero();
+    }
+
+    // ── WP-9 나중: I6 버전·K4 꼬리 답·P10 힌트 (AC31·AC34·AC35) ──
+
+    private static final String FEEDBACK_WITH_FOLLOW_UP =
+            "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],\"advice\":\"보완\","
+                    + "\"review\":[],\"hint\":\"저장 순서를 떠올려 보세요\","
+                    + "\"followUp\":\"중간에 실패하면 어떻게 되나요?\"}";
+
+    private static final String FEEDBACK_WITHOUT_FOLLOW_UP =
+            "{\"coveredPoints\":[1],\"missedPoints\":[],\"conceptErrors\":[],\"advice\":\"보완\","
+                    + "\"review\":[]}";
+
+    private void markFollowUp(long answerId, long parentId) {
+        jdbc.update(
+                "UPDATE interview_answers SET follow_up_of = ?, follow_up_question = '꼬리' WHERE id"
+                        + " = ?",
+                parentId,
+                answerId);
+    }
+
+    @Test
+    void WP9_AC31_답마다_그_질문의_만든_순_버전이_있고_꼬리_답은_따로_센다() throws Exception {
+        Fixture f = done("an31");
+        long a1 =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+        long a2 = insertAnswer(f.questionId(), f.userId(), "FAILED", "LLM_502");
+        long a3 =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "GOOD",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+        long t1 =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "WEAK",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+        markFollowUp(t1, a1);
+
+        mockMvc.perform(
+                        get("/api/analyses/" + f.analysisId() + "/interview")
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[0].answers.length()").value(4))
+                .andExpect(jsonPath("$.questions[0].answers[0].id").value(t1))
+                .andExpect(jsonPath("$.questions[0].answers[0].version").value(1))
+                .andExpect(jsonPath("$.questions[0].answers[0].followUpOf").value(a1))
+                .andExpect(jsonPath("$.questions[0].answers[1].id").value(a3))
+                .andExpect(jsonPath("$.questions[0].answers[1].version").value(3))
+                .andExpect(jsonPath("$.questions[0].answers[1].followUpOf").value(nullValue()))
+                .andExpect(jsonPath("$.questions[0].answers[2].version").value(2))
+                .andExpect(jsonPath("$.questions[0].answers[3].id").value(a1))
+                .andExpect(jsonPath("$.questions[0].answers[3].version").value(1));
+        mockMvc.perform(
+                        get("/api/interview-answers/" + a2)
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.elapsedSeconds").value(nullValue()))
+                .andExpect(jsonPath("$.followUpQuestion").value(nullValue()));
+    }
+
+    @Test
+    void WP9_AC34_피드백에_hint와_followUp이_있고_옛_피드백은_null이다() throws Exception {
+        Fixture f = done("an34");
+        long withHint =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+        long old =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+
+        mockMvc.perform(
+                        get("/api/interview-answers/" + withHint)
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.feedback.hint").value("저장 순서를 떠올려 보세요"))
+                .andExpect(jsonPath("$.feedback.followUp").value("중간에 실패하면 어떻게 되나요?"));
+        mockMvc.perform(
+                        get("/api/interview-answers/" + old)
+                                .header("Authorization", bearer(f.userId())))
+                .andExpect(jsonPath("$.feedback.hint").value(nullValue()))
+                .andExpect(jsonPath("$.feedback.followUp").value(nullValue()));
+    }
+
+    private static String followUpBody(Long followUpOf, Integer elapsedSeconds) {
+        return "{\"answer\":\""
+                + VALID_ANSWER
+                + "\",\"followUpOf\":"
+                + followUpOf
+                + ",\"elapsedSeconds\":"
+                + elapsedSeconds
+                + "}";
+    }
+
+    @Test
+    void WP9_AC35_꼬리_답이_있어도_질문을_다시_만들면_원래_답과_꼬리_답이_함께_지워진다() {
+        Fixture f = done("an35d");
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+        long child =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "GOOD",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+        markFollowUp(child, parent);
+
+        // 다시 만들기가 질문을 지우는 경로 (V54 자기 참조 FK SET NULL과 질문 FK CASCADE가 함께 돈다, 리뷰 반영)
+        interviewMapper.deleteQuestions(f.interviewId());
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM interview_answers WHERE id IN (?, ?)",
+                                Integer.class,
+                                parent,
+                                child))
+                .isZero();
+    }
+
+    @Test
+    void WP9_AC35_꼬리_질문에_답하면_원래_답과_꼬리_질문_글과_걸린_시간을_남기고_틀린_원래_답은_400() throws Exception {
+        Fixture f = done("an35");
+        Fixture other = done("an35o");
+        long parent =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+        long noFollowUp =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "GOOD",
+                        FEEDBACK_WITHOUT_FOLLOW_UP);
+        long nested =
+                insertAnswer(
+                        f.questionId(),
+                        f.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+        markFollowUp(nested, parent);
+        insertQuestion(f.interviewId(), 2, fileIds(f.analysisId()).get(0), "[]");
+        long q2 =
+                jdbc.queryForObject(
+                        "SELECT id FROM interview_questions WHERE interview_id = ? AND no = 2",
+                        Long.class,
+                        f.interviewId());
+        long otherQuestion =
+                insertAnswer(q2, f.userId(), "DONE", null, "PARTIAL", FEEDBACK_WITH_FOLLOW_UP);
+        long othersAnswer =
+                insertAnswer(
+                        other.questionId(),
+                        other.userId(),
+                        "DONE",
+                        null,
+                        "PARTIAL",
+                        FEEDBACK_WITH_FOLLOW_UP);
+
+        for (long bad :
+                new long[] {noFollowUp, nested, otherQuestion, othersAnswer, 999_999_999L}) {
+            submit(f.questionId(), f.userId(), followUpBody(bad, 10))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("COMMON_400"))
+                    .andExpect(jsonPath("$.details.followUpOf").isNotEmpty());
+        }
+        for (int bad : new int[] {-1, 3601}) {
+            submit(f.questionId(), f.userId(), followUpBody(null, bad))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.details.elapsedSeconds").isNotEmpty());
+        }
+        assertThat(answerCount(f.questionId())).isEqualTo(3);
+
+        submit(f.questionId(), f.userId(), followUpBody(parent, 95))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.followUpOf").value(parent))
+                .andExpect(jsonPath("$.followUpQuestion").value("중간에 실패하면 어떻게 되나요?"))
+                .andExpect(jsonPath("$.elapsedSeconds").value(95))
+                .andExpect(jsonPath("$.version").value(2));
+        long created =
+                jdbc.queryForObject(
+                        "SELECT MAX(id) FROM interview_answers WHERE question_id = ?",
+                        Long.class,
+                        f.questionId());
+        assertThat(((Number) answerRow(created).get("follow_up_of")).longValue()).isEqualTo(parent);
+        assertThat(answerRow(created).get("follow_up_question")).isEqualTo("중간에 실패하면 어떻게 되나요?");
+        assertThat(((Number) answerRow(created).get("elapsed_seconds")).intValue()).isEqualTo(95);
+        verify(feedbackGenerator, timeout(2000)).generate(created);
     }
 }

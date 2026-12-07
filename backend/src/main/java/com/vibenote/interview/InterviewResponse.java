@@ -45,6 +45,13 @@ public record InterviewResponse(
                 List<String> ownedPaths,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "팀 프로젝트 분석인지 (WP-9 T4: 내가 멤버인 팀이 같은 저장소 주소를 팀 프로젝트로 등록함). false면"
+                                        + " 화면이 담당 폴더 안내를 보이지 않는다",
+                        example = "true")
+                boolean teamProject,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
                         example = "2")
                 int answeredQuestionCount,

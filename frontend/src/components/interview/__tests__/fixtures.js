@@ -26,6 +26,7 @@ export function interview(partial = {}) {
     regenerationsLeft: 2,
     generatedAt: null,
     ownedPaths: null,
+    teamProject: false, // WP-9 AC21
     answeredQuestionCount: 0,
     questions: null,
     ...partial,
@@ -64,6 +65,8 @@ export function feedback(partial = {}) {
       { conceptId: 12, conceptName: '계층형 아키텍처', action: 'ADDED', planDate: '2026-12-03' },
       { conceptId: 27, conceptName: null, action: 'NO_CARD', planDate: null },
     ],
+    hint: null,
+    followUp: null,
     ...partial,
   }
 }
@@ -79,6 +82,10 @@ export function answer(partial = {}) {
     createdAt: '2026-12-02T10:12:00+09:00',
     feedbackAt: '2026-12-02T10:12:18+09:00',
     feedback: feedback(),
+    version: 1,
+    followUpOf: null,
+    followUpQuestion: null,
+    elapsedSeconds: null,
     ...partial,
   }
 }

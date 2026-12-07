@@ -108,4 +108,7 @@ public interface TeamProjectMapper {
      * 겹치는 경로를 지우지 않는다.
      */
     List<String> findOwnedPathsForAnalysis(@Param("analysisId") long analysisId);
+
+    /** 분석 주인이 멤버인 팀의 같은 주소 팀 프로젝트 수 (WP-9 T4). */
+    int countTeamProjectsForAnalysis(@Param("analysisId") long analysisId);
 }

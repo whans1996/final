@@ -110,4 +110,33 @@ class PitchPromptsTest {
                     .contains("<<<FILE ...>>>");
         }
     }
+
+    @Test
+    void WP9_AC36_팀_프로젝트면_담당_절과_내_담당_팀원_표시와_팀이_만든_규칙이_있고_개인이면_없다() throws IOException {
+        PitchPrompts.Input team =
+                PitchPrompts.input(
+                        null,
+                        InterviewNotMineTest.files(),
+                        List.of(),
+                        PROPS,
+                        InterviewNotMineTest.OWNED);
+        assertThat(team.fileList()).contains("(내 담당)").contains("(팀원)");
+        assertThat(PitchPrompts.ownershipSection(team))
+                .startsWith("## 지원자의 담당 (팀 프로젝트)")
+                .contains("담당 폴더:")
+                .contains("담당 밖 기능은 '팀이 만든'으로 쓰고 '제가 만들었다'로 쓰지 않는다");
+
+        PitchPrompts.Input solo =
+                PitchPrompts.input(null, InterviewNotMineTest.files(), List.of(), PROPS);
+        assertThat(solo.fileList()).doesNotContain("(내 담당)").doesNotContain("(팀원)");
+        assertThat(PitchPrompts.ownershipSection(solo)).isEmpty();
+
+        for (String level : List.of("beginner", "junior", "senior")) {
+            String path = "/prompts/pitch/" + level + ".md";
+            try (InputStream in = PitchPromptsTest.class.getResourceAsStream(path)) {
+                assertThat(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                        .contains("{{ownershipSection}}");
+            }
+        }
+    }
 }

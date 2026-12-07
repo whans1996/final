@@ -268,8 +268,10 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(false)
   })
 
-  it('T-1b AC9 담당 없이 만들었으면 담당 폴더를 고르고 다시 만들라는 안내를 보인다', async () => {
-    interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ ownedPaths: null }))
+  it('T-1b AC9 WP-9 AC27 팀 프로젝트를 담당 없이 만들었으면 담당 폴더를 고르고 다시 만들라는 안내를 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({ ownedPaths: null, teamProject: true }),
+    )
 
     const wrapper = await mountTab()
 
@@ -277,6 +279,31 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(wrapper.find('[data-message="no-ownership"]').text()).toBe(
       "팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.",
     )
+  })
+
+  it.each([
+    ['담당 없음', null],
+    ['빈 담당', []],
+  ])(
+    'WP-9 AC27 개인 프로젝트(teamProject false)면 %s이어도 담당 안내가 없다',
+    async (_label, owned) => {
+      interviewsApi.fetchInterview.mockResolvedValue(
+        doneInterview({ ownedPaths: owned, teamProject: false }),
+      )
+      const wrapper = await mountTab()
+      expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(false)
+      expect(wrapper.find('[data-owned-paths]').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
+
+  it('WP-9 AC27 팀 프로젝트이고 ownedPaths가 비었으면 안내를 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({ ownedPaths: [], teamProject: true }),
+    )
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="no-ownership"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it.each([

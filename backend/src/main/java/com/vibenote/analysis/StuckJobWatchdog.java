@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.analysis.level.LevelRunService;
+import com.vibenote.coverletter.CoverLetterSaveService;
 import com.vibenote.interview.InterviewFeedbackSaveService;
 import com.vibenote.interview.InterviewSaveService;
 import com.vibenote.interview.PitchSaveService;
@@ -38,6 +39,7 @@ public class StuckJobWatchdog {
     private final PitchSaveService pitchSaveService;
     private final FileExplainRequestService fileExplainRequestService;
     private final LevelRunService levelRunService;
+    private final CoverLetterSaveService coverLetterSaveService;
     private final Clock clock;
 
     StuckJobWatchdog(
@@ -49,6 +51,7 @@ public class StuckJobWatchdog {
             PitchSaveService pitchSaveService,
             FileExplainRequestService fileExplainRequestService,
             LevelRunService levelRunService,
+            CoverLetterSaveService coverLetterSaveService,
             Clock clock) {
         this.properties = properties;
         this.analysisService = analysisService;
@@ -58,6 +61,7 @@ public class StuckJobWatchdog {
         this.pitchSaveService = pitchSaveService;
         this.fileExplainRequestService = fileExplainRequestService;
         this.levelRunService = levelRunService;
+        this.coverLetterSaveService = coverLetterSaveService;
         this.clock = clock;
     }
 
@@ -73,6 +77,7 @@ public class StuckJobWatchdog {
         fail("면접 답 피드백", () -> feedbackSaveService.failInterrupted(taskBefore));
         fail("소개 자료", () -> pitchSaveService.failInterrupted(taskBefore));
         fail("파일 설명", () -> fileExplainRequestService.failInterrupted(taskBefore));
+        fail("자소서 검증", () -> coverLetterSaveService.failInterrupted(taskBefore));
     }
 
     private void fail(String name, IntSupplier action) {

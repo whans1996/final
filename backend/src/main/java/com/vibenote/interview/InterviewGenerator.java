@@ -137,8 +137,8 @@ public class InterviewGenerator {
                                 input.files().isEmpty() ? InterviewPrompts.NONE : input.files(),
                                 "changedFiles",
                                 InterviewPrompts.changedFiles(changed),
-                                "ownership",
-                                input.ownership()));
+                                "ownershipSection",
+                                InterviewPrompts.ownershipSection(input)));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.INTERVIEW,

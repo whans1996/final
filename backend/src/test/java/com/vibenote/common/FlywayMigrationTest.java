@@ -74,6 +74,10 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "team_project_participants",
                         // WP-10 P13 피어 질문 (V49)
                         "team_peer_questions",
+                        // WP-9 자소서 검증 (V53)
+                        "cover_letter_checks",
+                        // WP-9 자소서 하루 한도 사용 기록 (V55)
+                        "cover_letter_usages",
                         // WP-1 P11 비밀 링크 (V32)
                         "analysis_share_links",
                         // WP-6 F3 수준 전환 (V33)

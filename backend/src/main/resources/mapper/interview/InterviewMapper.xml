@@ -118,8 +118,12 @@
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
+    <!-- WP-9 AC31: version = 그 질문에서 같은 원래 답(follow_up_of, 원래 답이면 NULL)을 가진 답 중 만든 순 번호 -->
     <sql id="answerColumns">
-        id, question_id, user_id, answer, status, error_code, grade, feedback, feedback_at, created_at, updated_at
+        ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade, ans.feedback,
+        ans.feedback_at, ans.created_at, ans.updated_at, ans.follow_up_of, ans.follow_up_question, ans.elapsed_seconds,
+        (SELECT COUNT(*) FROM interview_answers v
+         WHERE v.question_id = ans.question_id AND v.follow_up_of &lt;=&gt; ans.follow_up_of AND v.id &lt;= ans.id) AS version
     </sql>
 
     <select id="findQuestionTarget" resultMap="answerTarget">
@@ -146,12 +150,14 @@
 
     <!-- created_at·updated_at은 서비스 Clock 값(Asia/Seoul)으로 넣는다 (#17) -->
     <insert id="insertAnswer" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO interview_answers (question_id, user_id, answer, status, requested_at, created_at, updated_at)
-        VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{createdAt}, #{createdAt}, #{updatedAt})
+        INSERT INTO interview_answers (question_id, user_id, answer, status, follow_up_of, follow_up_question,
+                                       elapsed_seconds, requested_at, created_at, updated_at)
+        VALUES (#{questionId}, #{userId}, #{answer}, #{status}, #{followUpOf}, #{followUpQuestion},
+                #{elapsedSeconds}, #{createdAt}, #{createdAt}, #{updatedAt})
     </insert>
 
     <select id="findAnswer" resultMap="answer">
-        SELECT <include refid="answerColumns"/> FROM interview_answers WHERE id = #{answerId}
+        SELECT <include refid="answerColumns"/> FROM interview_answers ans WHERE ans.id = #{answerId}
     </select>
 
     <select id="lockPendingAnswer" resultType="long">
@@ -176,8 +182,7 @@
     </select>
 
     <select id="findAnswersOfInterview" resultMap="answer">
-        SELECT ans.id, ans.question_id, ans.user_id, ans.answer, ans.status, ans.error_code, ans.grade,
-               ans.feedback, ans.feedback_at, ans.created_at, ans.updated_at
+        SELECT <include refid="answerColumns"/>
         FROM interview_answers ans
         JOIN interview_questions q ON q.id = ans.question_id
         WHERE q.interview_id = #{interviewId}

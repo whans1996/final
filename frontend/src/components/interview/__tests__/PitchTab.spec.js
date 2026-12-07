@@ -212,3 +212,231 @@ describe('PitchTab AI 잠시 멈춤 (WP-2b #383)', () => {
     expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
   })
 })
+
+describe('PitchTab 소개 글 고치기 (WP-9 AC40)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  const card = (wrapper, kind) => wrapper.find(`[data-script-card="${kind}"]`)
+
+  it('AC40 고치기 → 글자 수·읽는 시간을 보이고, 저장하면 30초·2분 소개를 함께 보낸 뒤 "내가 고친 글"을 보인다', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    const edited = {
+      shortScript: '내가 고친 30초',
+      longScript: donePitch().content.longScript,
+      editedAt: '2026-12-08T10:00:00+09:00',
+    }
+    pitchesApi.saveScript.mockResolvedValue(donePitch({ editedScript: edited }))
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    const input = card(wrapper, 'short').find('textarea[data-input="script"]')
+    await input.setValue('내가 고친 30초')
+    expect(card(wrapper, 'short').find('[data-meta="draft"]').text()).toBe('9 / 600자 · 약 2초')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    await flushPromises()
+
+    expect(pitchesApi.saveScript).toHaveBeenCalledWith(42, {
+      shortScript: '내가 고친 30초',
+      longScript: donePitch().content.longScript,
+    })
+    expect(card(wrapper, 'short').find('[data-script]').text()).toBe('내가 고친 30초')
+    expect(card(wrapper, 'short').find('[data-badge="edited"]').text()).toBe('내가 고친 글')
+    expect(card(wrapper, 'short').find('textarea').exists()).toBe(false)
+    // 2분 소개는 AI 원본 그대로라 배지가 없다
+    expect(card(wrapper, 'long').find('[data-badge="edited"]').exists()).toBe(false)
+  })
+
+  it('AC40 한 카드를 저장하는 동안 다른 카드 저장을 막고, 다음 저장은 앞 저장 결과를 함께 보낸다 (Codex 리뷰)', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    let resolveFirst
+    const shortSaved = donePitch({
+      editedScript: {
+        shortScript: '고친 30초',
+        longScript: donePitch().content.longScript,
+        editedAt: '2026-12-08T10:00:00+09:00',
+      },
+    })
+    pitchesApi.saveScript
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)))
+      .mockResolvedValueOnce(
+        donePitch({
+          editedScript: {
+            shortScript: '고친 30초',
+            longScript: '고친 2분',
+            editedAt: '2026-12-08T10:01:00+09:00',
+          },
+        }),
+      )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'long').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('고친 30초')
+    await card(wrapper, 'long').find('textarea').setValue('고친 2분')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+
+    expect(card(wrapper, 'long').find('[data-action="save"]').attributes('disabled')).toBeDefined()
+    await card(wrapper, 'long').find('[data-action="save"]').trigger('click')
+    expect(pitchesApi.saveScript).toHaveBeenCalledTimes(1)
+
+    resolveFirst(shortSaved)
+    await flushPromises()
+    expect(card(wrapper, 'long').find('textarea').element.value).toBe('고친 2분')
+    await card(wrapper, 'long').find('[data-action="save"]').trigger('click')
+    await flushPromises()
+
+    expect(pitchesApi.saveScript).toHaveBeenLastCalledWith(42, {
+      shortScript: '고친 30초',
+      longScript: '고친 2분',
+    })
+  })
+
+  it('AC40 저장을 기다리는 동안 더 고친 초안은 저장 뒤에도 편집 칸에 남긴다 (Codex 리뷰)', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    let resolveSave
+    pitchesApi.saveScript.mockImplementation(
+      () => new Promise((resolve) => (resolveSave = resolve)),
+    )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('고친 30초')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('고친 30초에 더 덧붙임')
+    resolveSave(
+      donePitch({
+        editedScript: {
+          shortScript: '고친 30초',
+          longScript: donePitch().content.longScript,
+          editedAt: '2026-12-08T10:00:00+09:00',
+        },
+      }),
+    )
+    await flushPromises()
+
+    expect(card(wrapper, 'short').find('textarea').element.value).toBe('고친 30초에 더 덧붙임')
+  })
+
+  it('AC40 이미 고친 글을 그대로 다시 저장해도 성공하면 편집을 닫는다', async () => {
+    const edited = {
+      shortScript: '내가 고친 30초',
+      longScript: '내가 고친 2분',
+      editedAt: '2026-12-08T10:00:00+09:00',
+    }
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch({ editedScript: edited }))
+    pitchesApi.saveScript.mockResolvedValue(donePitch({ editedScript: edited }))
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    await flushPromises()
+
+    expect(pitchesApi.saveScript).toHaveBeenCalledTimes(1)
+    expect(card(wrapper, 'short').find('textarea').exists()).toBe(false)
+    expect(card(wrapper, 'short').find('[data-script]').text()).toBe('내가 고친 30초')
+  })
+
+  it('AC40 빈 글이면 저장을 끄고, 서버가 거절하면 그 문구를 보인다', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    pitchesApi.saveScript.mockRejectedValue(
+      apiError(409, { code: 'PITCH_001', message: '소개 자료를 다시 만드는 중이에요.' }),
+    )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'long').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'long').find('textarea').setValue('   ')
+    expect(card(wrapper, 'long').find('[data-action="save"]').attributes('disabled')).toBeDefined()
+    await card(wrapper, 'long').find('textarea').setValue('고친 2분 소개')
+    await card(wrapper, 'long').find('[data-action="save"]').trigger('click')
+    await flushPromises()
+    expect(card(wrapper, 'long').find('[data-error="save"]').text()).toBe(
+      '소개 자료를 다시 만드는 중이에요.',
+    )
+  })
+
+  it('AC40 저장 중에는 다른 카드의 되돌리기를, 되돌리기 중에는 저장을 막는다 (Codex 리뷰)', async () => {
+    const edited = {
+      shortScript: '내가 고친 30초',
+      longScript: '내가 고친 2분',
+      editedAt: '2026-12-08T10:00:00+09:00',
+    }
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch({ editedScript: edited }))
+    let resolveSave
+    pitchesApi.saveScript.mockImplementation(
+      () => new Promise((resolve) => (resolveSave = resolve)),
+    )
+    let resolveReset
+    pitchesApi.resetScript.mockImplementation(
+      () => new Promise((resolve) => (resolveReset = resolve)),
+    )
+    const wrapper = await mountTab()
+
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    await card(wrapper, 'short').find('textarea').setValue('또 고친 30초')
+    await card(wrapper, 'short').find('[data-action="save"]').trigger('click')
+    expect(card(wrapper, 'long').find('[data-action="reset"]').attributes('disabled')).toBeDefined()
+    resolveSave(donePitch({ editedScript: { ...edited, shortScript: '또 고친 30초' } }))
+    await flushPromises()
+
+    await card(wrapper, 'long').find('[data-action="reset"]').trigger('click')
+    await flushPromises()
+    const confirm = [...document.querySelectorAll('[role="dialog"] button')].find(
+      (b) => b.textContent.trim() === '되돌리기',
+    )
+    confirm.click()
+    await flushPromises()
+    await card(wrapper, 'short').find('[data-action="edit"]').trigger('click')
+    expect(card(wrapper, 'short').find('[data-action="save"]').attributes('disabled')).toBeDefined()
+    resolveReset(undefined)
+    await flushPromises()
+    expect(pitchesApi.saveScript).toHaveBeenCalledTimes(1)
+  })
+
+  it('AC40 고친 글이 있으면 AI 원본 보기와 되돌리기(확인창)가 있고, 확인하면 원본으로 돌아간다', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(
+      donePitch({
+        editedScript: {
+          shortScript: '내가 고친 30초',
+          longScript: '내가 고친 2분',
+          editedAt: '2026-12-08T10:00:00+09:00',
+        },
+      }),
+    )
+    pitchesApi.resetScript.mockResolvedValue(undefined)
+    const wrapper = await mountTab()
+
+    const short = card(wrapper, 'short')
+    expect(short.find('[data-script]').text()).toBe('내가 고친 30초')
+    await short.find('[data-disclosure="original"] button').trigger('click')
+    expect(short.find('[data-original]').text()).toBe(donePitch().content.shortScript)
+
+    await short.find('[data-action="reset"]').trigger('click')
+    await flushPromises()
+    const confirm = [...document.querySelectorAll('[role="dialog"] button')].find(
+      (b) => b.textContent.trim() === '되돌리기',
+    )
+    confirm.click()
+    await flushPromises()
+
+    expect(pitchesApi.resetScript).toHaveBeenCalledWith(42)
+    expect(card(wrapper, 'short').find('[data-script]').text()).toBe(
+      donePitch().content.shortScript,
+    )
+    expect(card(wrapper, 'short').find('[data-badge="edited"]').exists()).toBe(false)
+  })
+
+  it('AC40 고친 뒤 다시 만들었으면 "고친 글은 그대로" 안내를 보인다', async () => {
+    pitchesApi.fetchPitch.mockResolvedValue(
+      donePitch({
+        editedScript: { shortScript: 'a', longScript: 'b', editedAt: '2026-12-04T10:00:00+09:00' },
+        editedBeforeRegeneration: true,
+      }),
+    )
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="regenerated-after-edit"]').text()).toBe(
+      'AI 원본이 새로 만들어졌어요. 고친 글은 그대로예요.',
+    )
+  })
+})

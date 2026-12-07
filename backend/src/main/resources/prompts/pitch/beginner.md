@@ -40,7 +40,7 @@
   ]
 }
 
-## 프로젝트 개요
+{{ownershipSection}}## 프로젝트 개요
 
 {{overview}}
 
