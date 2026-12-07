@@ -2,7 +2,7 @@
 
 > 레인 `wp-4`(worktree `.claude/worktrees/wp-4`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-07 15:02 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request-pr2
+갱신: 2026-12-07 15:15 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-4-analysis-request-pr2
 
 ## 현재 기능
 
@@ -11,7 +11,7 @@
 ## 진행
 - ✅ BE·FE AC18~AC26, contract-checker 반영, 산출물 01·03·06, ui-verifier 통과(스크린샷 `docs/산출물/screens/SC-05-request-scope-*`·`SC-07-stack-unsupported-*`·`SC-07-files-truncated-*`)
 - ✅ reviewer 권장 반영 390c2836 (대소문자 구분 마이그레이션, ZIP 하위 폴더 무시 폴더 차단, sameCommitAnalysisId 주인만·간이 제외, 브랜치 점 조각), 후속 #419·#420
-- ✅ develop 합침 (#418 WP-7b, V48): 충돌 `QuizGenerator.java`(stack + extra 둘 다)·06 SC-04~08 행. 마이그레이션 번호를 `git mv`로 V46→V49, V47→V50, (대소문자) V49→V51로 바꿈 (내용 그대로, 문서 참조도 고침)
+- ✅ develop 두 번 합침 (#418 WP-7b V48, WP-10 V49): 충돌 `QuizGenerator.java`(stack + extra)·06 SC-04~08 행. 내 마이그레이션은 `git mv`로 V50(범위·스택·지원 밖)·V51(completed_at)·V52(대소문자) (내용 그대로, 문서 참조 고침. ERD의 WP-10 V49 줄은 그대로)
 - PR 설명 `.harness/pr-WP-4b.md` (SCREENS_PLACEHOLDER 남음)
 
 ## 바로 다음 할 일
@@ -23,8 +23,7 @@
 - 없음
 
 ## 주의
-- 메인 레인 `feature/WP-10-team-status`의 `V46__team_status_peer_questions.sql`은 develop V48·이 PR V49~V51보다 작다 → 그 세션이 머지 전에 `node scripts/next-migration.mjs`로 V52 이후로 `git mv` (이 세션은 그 작업 트리를 고치지 않는다)
-- V51 SQL 주석의 "V46"은 옛 번호(지금 V49)다. 커밋된 V 파일이라 내용은 고치지 않는다
-- 공통 파일 V49·V50·V51·ErrorCode·conventions·openapi → PR에서 @JoonseobKim 멘션
+- V52 SQL 주석의 "V46"은 옛 번호(지금 V50)다. 커밋된 V 파일이라 내용은 고치지 않는다
+- 공통 파일 V50·V51·V52·ErrorCode·conventions·openapi → PR에서 @JoonseobKim 멘션
 - 팀 테스트(`@Transactional`)는 같은 요청 두 번이면 MyBatis 세션 캐시가 앞 결과를 준다 → 시나리오를 나눈다
 - 레인 DB 권한은 이 PC에 부여됨(`vibenote\_%`). 레인 DB는 옛 번호 V46·V47을 적용했으니 다시 띄울 때 `vibenote_wp_4`를 지우고 새로 만든다. 레인에서 `npm install` 금지
