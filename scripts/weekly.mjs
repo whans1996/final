@@ -132,9 +132,9 @@ const out = [`# 주간 초안 (${sinceDay} ~ ${nowStamp(new Date(now))}, ${days}
 // ── spec ──
 const specDir = join(ROOT, 'docs', 'specs');
 const specs = readdirSync(specDir)
-  .filter((f) => /^F-.*\.md$/.test(f))
+  .filter((f) => /^[A-Z]+-\d.*\.md$/.test(f)) // F-xx와 로드맵 항목 spec(WP-4·K-3a 등) 모두, _TEMPLATE은 빠진다
   .sort()
-  .map((f) => ({ id: f.replace(/^(F-\d+[a-z]?).*$/, '$1'), ...specStatus(readText(join(specDir, f))) }));
+  .map((f) => ({ id: f.replace(/^([A-Z]+-\d+[a-z]?).*$/, '$1'), ...specStatus(readText(join(specDir, f))) }));
 const byStatus = specs.reduce((m, s) => ({ ...m, [s.status]: [...(m[s.status] || []), s] }), {});
 out.push('', `## spec (${specs.length}개)`, '| 상태 | 수 | spec (체크 비율) |', '|---|---|---|');
 for (const [status, list] of Object.entries(byStatus)) {
