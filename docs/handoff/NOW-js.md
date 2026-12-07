@@ -1,7 +1,7 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-07 11:13 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-learning-loop-later
+갱신: 2026-12-07 11:23 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-learning-loop-later
 
 ## 현재 기능
 
@@ -9,7 +9,7 @@
 
 ## 진행
 - ✅ 묶음 2.4 (AC22~AC25·AC27) BE·FE·산출물 커밋 (9803c5a·18df20d·49f574d). push는 pre-push 전체 검증 중이었음 (첫 시도는 내가 같은 build 폴더에서 gradle을 동시에 돌려 `in-progress-results-generic.bin` 충돌 → push 중엔 gradle 금지)
-- 🟡 묶음 2.3 (미커밋):
+- 🟡 묶음 2.3 일부 커밋 d491114 (AC16 BE·FE, AC17, AC21, #403 일부). BE `QuizPartialSubmitTest` 통과:
   - AC16 BE: `QuizAttemptRequest.partial`, `QuizService.selections(…, partial)`·답한 문항만 채점 / 테스트 `quiz/QuizPartialSubmitTest` **아직 안 돌림** (`QuizSubmitConcurrencyTest` 생성자 인자 맞춤)
   - AC16 FE: `QuizView` `?only=` 모드·partial 제출, `QuizNextActions` "틀린 n문항만 다시 풀기"(retryTo), `WrongNoteItem` "이 문항 다시 풀기"(`only=`) ✅ Vitest
   - AC17 FE: `QuizView` sessionStorage `vibenote.quiz.{quizId}` 보존·제출 시 삭제, `useLeaveGuard` "푼 답이 사라져요" ✅
@@ -17,9 +17,8 @@
   - #403 일부: `QuizNextActions`가 `fetchTodayReview` 대신 learning-summary `todayReviewCount` (ReviewPlanAddButton은 그대로)
 
 ## 바로 다음 할 일
-1. push 끝났는지 확인 → `cd backend && ./gradlew test --tests "*QuizPartialSubmitTest" --tests "*QuizSubmitConcurrencyTest" --tests "*QuizApiTest" --tests "*OpenApiExportTest"` → 2.3 일부 커밋·push
-2. spec 9절에 적기: 오답 노트 더 보기는 화면에서 자름(useMoreList 아님), partial 풀이도 퀴즈 챌린지 1회로 셈
-3. AC19 문항 숨김(새 세션 권장): `PATCH /api/analyses/{id}/quiz/questions/{qid}`, `hidden_at IS NULL`을 `QuizMapper.findQuestions`·wrongNotes, `LearningMapper` openableQuestions·unsolved question_count에. 주인이 다시 보이게 하려면 GET quiz에 `owner`·`hiddenQuestions` 필요(spec 밖 → 9절에 적고 진행) → AC20 문항 더 만들기 → AC18 G11
+1. push 결과 확인 (pre-push에서 `WithdrawalTransactionTest`가 Java heap space로 가끔 실패: 단독 재실행 통과하는 환경 문제. 다시 나면 push 재시도)
+2. AC19 문항 숨김(새 세션 권장): `PATCH /api/analyses/{id}/quiz/questions/{qid}`, `hidden_at IS NULL`을 `QuizMapper.findQuestions`·wrongNotes, `LearningMapper` openableQuestions·unsolved question_count에. 주인이 다시 보이게 하려면 GET quiz에 `owner`·`hiddenQuestions` 필요(spec 밖 → 9절에 적고 진행) → AC20 문항 더 만들기 → AC18 G11 → 2.3 끝나면 `/pr-review`로 PR① (`Roadmap: WP-7b (일부)`)
 
 ## 막힌 점 / 결정 필요
 - 없음 (spec 9절 WP-7b 항목은 A 확인 대기)
