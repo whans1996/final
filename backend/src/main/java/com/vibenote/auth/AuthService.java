@@ -52,6 +52,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final DemoProperties demoProperties;
 
+    /** 회원이 없을 때 비교할 해시. 같은 인코더로 만들어 BCrypt cost가 실제 회원 해시와 같다 (#405). */
+    private final String timingDummyHash;
+
     public AuthService(
             UserService userService,
             RefreshTokenMapper refreshTokenMapper,
@@ -65,6 +68,7 @@ public class AuthService {
         this.jwtProperties = jwtProperties;
         this.passwordEncoder = passwordEncoder;
         this.demoProperties = demoProperties;
+        this.timingDummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     /** 발급 결과. body는 응답 본문, refreshToken은 쿠키로 보낼 원문. */
@@ -85,14 +89,14 @@ public class AuthService {
      */
     @Transactional
     public IssuedTokens login(LoginRequest request) {
+        Optional<User> active = userService.findByEmail(request.email()).filter(User::isActive);
+        // 없는 이메일·탈퇴 회원도 같은 비용의 비교를 한 번 해서 응답 시간으로 가입 여부를 알 수 없게 한다 (#405)
+        boolean matched =
+                passwordEncoder.matches(
+                        request.password(),
+                        active.map(User::getPasswordHash).orElse(timingDummyHash));
         User checked =
-                userService
-                        .findByEmail(request.email())
-                        .filter(User::isActive)
-                        .filter(
-                                u ->
-                                        passwordEncoder.matches(
-                                                request.password(), u.getPasswordHash()))
+                active.filter(u -> matched)
                         .orElseThrow(() -> new BusinessException(ErrorCode.AUTH_001));
         User user =
                 userService
