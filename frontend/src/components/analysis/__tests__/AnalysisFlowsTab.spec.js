@@ -12,6 +12,7 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usage } from '@/components/usage/__tests__/fixtures'
 import { explanationsResponse, levelsResponse, showLevel } from './levelFixtures'
+import { webStepText } from '@/utils/webLayerTemplates'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/analysisExplanations')
@@ -433,6 +434,47 @@ describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
     await flushPromises()
     return wrapper
   }
+
+  // W-1 AC11: 웹 바깥 층 고정 글도 지금 보이는 수준으로 고른다
+  const webLayer = {
+    before: [
+      {
+        key: 'DISPATCHER',
+        evidence: [{ fileId: 101, path: 'src/TodoController.java', line: 1 }],
+        moreEvidence: 0,
+        concepts: [],
+      },
+    ],
+    after: [],
+  }
+
+  it('W1 AC11 보고 있는 수준(숙련)의 웹 단계 글을 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([{ ...done, webLayer }])
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2 }] } }),
+      explanations: explanationsResponse('SENIOR', { flows: [] }),
+    })
+
+    expect(wrapper.find('[data-web-step="DISPATCHER"] [data-web-text]').text()).toBe(
+      webStepText('DISPATCHER', 'SENIOR').description,
+    )
+  })
+
+  it('W1 AC11 수준 정보가 없으면 주니어 글을 보인다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([{ ...done, webLayer }])
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/analyses/42?tab=flows')
+    await router.isReady()
+    const wrapper = mount(AnalysisFlowsTab, {
+      props: { analysisId: 42, apis },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+
+    expect(wrapper.find('[data-web-step="DISPATCHER"] [data-web-text]').text()).toBe(
+      webStepText('DISPATCHER', 'JUNIOR').description,
+    )
+  })
 
   it('AC13 만든 수준이면 흐름 요약·단계 제목·설명을 그 수준 글로 바꾸고 단계 파일은 그대로다', async () => {
     const wrapper = await mountLeveled({
