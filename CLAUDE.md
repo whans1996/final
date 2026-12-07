@@ -101,6 +101,8 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 | 하네스·환경 점검 (읽기 전용) | `node scripts/doctor.mjs` (hook 권한, 남은 Gradle 잠금, CRLF, FE 의존성, NOW 파일 등) |
 | 주간 초안·지표 (`/progress` 전) | `node scripts/weekly.mjs [--days 7] [--no-record]` (실행한 PC의 가드·토큰 지표를 공개 지표 이슈 #349에 올리고 4대를 합친다, #181. 올리기만: `--record`, `/handoff`가 부른다) |
 | 화면 점검 | `node scripts/ui-check.mjs / /concepts` (FE dev 서버 실행 중일 때) |
+| 시연 6장면 E2E 스모크 (V-3) | `node scripts/demo.mjs --ci [--scene <1~6>] [--base <FE>] [--api <BE>]` (BE `local,demo` + demo 전용 DB, FE dev 서버. CI job `E2E 스모크`는 필수 아님. `--demo`는 WP-14) |
+| BE 커버리지 요약 (V-3) | `node scripts/coverage-summary.mjs [--markdown]` (BE 테스트 뒤. 줄 커버리지 하한은 `backend/build.gradle` `ext.minLineCoverage`, `verify.mjs be` 전체 검사가 확인) |
 | AI 없이 교대 | `node scripts/handoff.mjs [-m "메모"] [--no-push]` |
 | 기록 머리 줄·내 NOW 파일·내 이슈 영역 라벨 | `node scripts/stamp.mjs [--now\|--log\|--file\|--area]` |
 | 기록 초안·NOW 본문 교체·NOW 갱신 줄·작업로그 추가 | `node scripts/stamp.mjs --draft`, `--write-now <본문 파일>`, `--touch-now`, `--append-log --did … --next …` |

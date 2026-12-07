@@ -136,6 +136,11 @@
 - Tag 이름은 한국어 도메인 이름으로 통일한다: `인증`, `회원`, `팔로우`, `피드`, `분석`, `개념 카드`, `퀴즈`, `복습 계획`, `추천`, `커뮤니티`, `팀`, `챌린지`, `알림`, `관리자`, `공유 미리보기`(WP-12b, 분석·회원에 걸친 OG HTML 한 컨트롤러), `샘플 체험`(WP-4, 비회원 샘플 분석 목록·샘플 퀴즈).
 - 정본은 테스트가 추출하는 `docs/api/openapi.json`이다. 제출용 REST API 명세(`docs/산출물/07-REST-API-명세.md`)는 제출 단계에 이 파일에서 생성한다 (`node scripts/export-api-doc.mjs`, 주간 `/progress`·제출 전. HP-5).
 
+### E2E 스모크 선택자 (V-3)
+
+- 시연 6장면 E2E(`scripts/lib/demo/scenes.mjs`)는 역할·접근성 이름(`getByRole`·`getByLabel`)을 먼저 쓰고, 그것으로 안정적으로 못 고르는 곳은 화면이 이미 단 `data-*` 속성(`data-action`·`data-section`·`data-message` 등)을 쓴다. 그래서 **이 속성과 버튼·영역의 접근성 이름을 바꾸면 E2E가 깨질 수 있다**: 바꾼 PR은 `node scripts/demo.mjs --ci`(또는 CI `E2E 스모크` job)로 확인하고 `scenes.mjs`를 같이 고친다. 새로 달아야 하면 `data-e2e`를 쓴다.
+- 장면 안의 기다림은 화면 조건(요소·속성·글자·분석 DONE)으로만 한다. 고정 시간 기다림은 하네스 테스트가 막는다.
+
 ## 9. 병렬 개발 경계 (11-19)
 
 - **영역 정본은 `.github/CODEOWNERS`**다. 한 사람만 적힌 경로는 그 사람 영역, 두 사람이 적힌 경로는 공통이다. 새 도메인 패키지나 FE 폴더를 만들면 같은 PR에서 한 줄 추가한다. FE views·components는 도메인 폴더(`views/quiz/`, `components/community/` 등)에 둔다.

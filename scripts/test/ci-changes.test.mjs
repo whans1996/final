@@ -73,3 +73,13 @@ test('HP-4 AC8: ci.yml changes job이 ci-changes로 be·fe를 내보낸다', () 
   assert.match(yml, /be: \$\{\{ steps\.decide\.outputs\.be \}\}/);
   assert.match(yml, /fe: \$\{\{ steps\.decide\.outputs\.fe \}\}/);
 });
+
+test('V-3 AC14: e2e도 be·fe처럼 문서만 바뀐 synchronize면 false, 그 밖은 필터 그대로', () => {
+  const f = { be: false, fe: false, e2e: true };
+  assert.equal(decideChanges({ ...base, filter: f, compare: docs }).e2e, false);
+  assert.equal(decideChanges({ ...base, filter: f, compare: { status: 'ahead', files: ['scripts/lib/demo/scenes.mjs'] } }).e2e, true);
+  assert.equal(decideChanges({ ...base, event: 'pull_request', action: 'opened', filter: f, compare: docs }).e2e, true);
+  assert.equal(decideChanges({ ...base, filter: { be: true, fe: true }, compare: { status: 'ahead', files: ['backend/A.java'] } }).e2e, false);
+  const src = readFileSync(new URL('../ci-changes.mjs', import.meta.url), 'utf8');
+  assert.match(src, /e2e=\$\{r\.e2e\}/);
+});
