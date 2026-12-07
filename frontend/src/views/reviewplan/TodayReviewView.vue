@@ -16,6 +16,7 @@ import BaseKbd from '@/components/common/BaseKbd.vue'
 import CodeBlock from '@/components/concept/CodeBlock.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
+import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
 import ReviewDayComplete from '@/components/reward/ReviewDayComplete.vue'
@@ -43,6 +44,14 @@ onBeforeUnmount(() => clearTimeout(undoTimer))
 
 const total = computed(() => items.value.length)
 const current = computed(() => items.value[index.value] ?? null)
+/** 내 말로 설명하기가 제안한 평가 (WP-7 AC32). 카드가 바뀌면 지운다 */
+const suggestedGrade = ref(null)
+watch(
+  () => current.value?.plan.id,
+  () => {
+    suggestedGrade.value = null
+  },
+)
 const finished = computed(() => total.value > 0 && index.value >= total.value)
 
 /** planId 카드를 맨 앞으로 옮긴다 (없으면 그대로) */
@@ -247,6 +256,13 @@ load()
         <h2 class="mt-1 text-xl font-bold break-words text-text">{{ current.concept.name }}</h2>
         <p class="mt-2 break-words text-text">{{ current.concept.summary }}</p>
         <PrerequisiteLine class="mt-2" :prerequisites="current.prerequisites ?? []" />
+        <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 아래 버튼에 강조한다 -->
+        <SelfExplainPanel
+          :key="`self-explain-${current.plan.id}`"
+          :concept-id="current.concept.id"
+          compact
+          @suggest="suggestedGrade = $event"
+        />
 
         <div v-if="revealed" class="mt-4 border-t border-border pt-4" data-answer>
           <MarkdownBody v-if="current.concept.body" :source="current.concept.body" />
@@ -280,7 +296,13 @@ load()
 
         <div class="mt-4">
           <p class="mb-2 text-sm text-text-muted">얼마나 기억났나요? (1~4 키)</p>
-          <GradeButtons :dates="current.gradePreview" :disabled="busy" hotkeys @grade="grade" />
+          <GradeButtons
+            :dates="current.gradePreview"
+            :disabled="busy"
+            :suggested="suggestedGrade"
+            hotkeys
+            @grade="grade"
+          />
         </div>
       </article>
     </AsyncState>

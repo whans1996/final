@@ -9,6 +9,8 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   /** 1~4 단축키를 등록할지 (오늘 복습 화면만) */
   hotkeys: { type: Boolean, default: false },
+  /** 내 말로 설명하기가 제안한 평가 (WP-7 AC32). 그 버튼만 강조하고 누르지는 않는다 */
+  suggested: { type: String, default: null },
 })
 
 const emit = defineEmits(['grade'])
@@ -34,9 +36,11 @@ if (props.hotkeys) {
       v-for="g in GRADES"
       :key="g.value"
       type="button"
-      class="flex min-h-11 flex-col items-center justify-center rounded-sm border border-border bg-surface px-2 py-1 text-sm hover:bg-bg disabled:opacity-50"
+      class="flex min-h-11 flex-col items-center justify-center rounded-sm border bg-surface px-2 py-1 text-sm hover:bg-bg disabled:opacity-50"
+      :class="suggested === g.value ? 'border-2 border-primary' : 'border-border'"
       :disabled="disabled"
       :data-grade="g.value"
+      :data-suggested="suggested === g.value || undefined"
       :aria-keyshortcuts="hotkeys ? g.key : undefined"
       @click="press(g.value)"
     >
@@ -45,6 +49,7 @@ if (props.hotkeys) {
           g.label
         }}
       </span>
+      <span v-if="suggested === g.value" class="text-xs font-semibold text-primary">제안</span>
       <span v-if="dates[g.value]" class="text-xs text-text-muted">{{
         monthDayLabel(dates[g.value])
       }}</span>
