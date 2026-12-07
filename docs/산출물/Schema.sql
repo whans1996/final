@@ -1,6 +1,6 @@
 -- 바이브노트 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V54
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V55
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -386,6 +386,18 @@ CREATE TABLE `cover_letter_checks` (
   KEY `idx_clc_analysis_user` (`analysis_id`,`user_id`,`created_at`),
   CONSTRAINT `fk_clc_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_clc_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `cover_letter_usages` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `check_id` bigint DEFAULT NULL COMMENT '검증을 지우면 NULL (사용 횟수는 남김)',
+  `requested_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_clu_check` (`check_id`),
+  KEY `idx_clu_user_requested` (`user_id`,`requested_at`),
+  CONSTRAINT `fk_clu_check` FOREIGN KEY (`check_id`) REFERENCES `cover_letter_checks` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_clu_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `explanation_notes` (

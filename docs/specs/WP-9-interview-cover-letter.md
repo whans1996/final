@@ -244,6 +244,7 @@ MATERIAL이면 `sentences`·`questions`·`missingStrengths`는 빈 배열, `jobM
 - Flyway (번호는 구현 때 `node scripts/next-migration.mjs`로 정한다. 지금 develop V49, 레인 WP-4 PR②가 V49~V51을 쓰므로 V52부터 쓸 가능성이 크다):
   - `V{n}__cover_letter_checks.sql`
   - `V{n+1}__interview_answer_follow_up_pitch_edit.sql`
+  - (12-07 Codex 리뷰 P1로 추가) `V55__cover_letter_usages.sql`: 하루 한도(AC8) 사용 기록 `cover_letter_usages(user_id, check_id NULL·UNIQUE·FK SET NULL, requested_at)`. 원문·결과 없이 요청 시각만 둔다. 검증을 지워도(직접 삭제·분석 삭제) 사용 횟수는 남고, FAILED는 세지 않는다(살아 있는 FAILED는 상태로 거르고, FAILED 검증을 지울 때 사용 기록도 지운다). 확인·삭제를 되풀이해 한도를 넘기는 경로를 막는다
 
 ```sql
 CREATE TABLE cover_letter_checks (
@@ -375,7 +376,7 @@ EV-3(12/15~16)에서 함께 재려면 두 프롬프트와 fixture가 12/14까지
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-9-interview-cover-letter`
-- [x] Flyway 마이그레이션 2개 (`next-migration.mjs`로 번호 확인) — V53 `cover_letter_checks`(+ `llm_usage_logs.stage` VARCHAR(40): 단계 이름 `cover_letter_material` 21자), V54 (레인 WP-4 PR②가 V50~V52를 써서 12-07 번호 이동)
+- [x] Flyway 마이그레이션 3개 (`next-migration.mjs`로 번호 확인) — V55 `cover_letter_usages`(Codex 리뷰 P1), V53 `cover_letter_checks`(+ `llm_usage_logs.stage` VARCHAR(40): 단계 이름 `cover_letter_material` 21자), V54 (레인 WP-4 PR②가 V50~V52를 써서 12-07 번호 이동)
 - [x] AC별 실패 테스트 작성 (red 확인)
 - [x] BE 필수: 자소서 검증 AC1~AC18, 면접 AC19~AC21·AC43(#404) (green)
 - [x] FE 필수: AC22~AC27 (green)

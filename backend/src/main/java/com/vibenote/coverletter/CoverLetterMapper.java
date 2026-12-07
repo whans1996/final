@@ -12,6 +12,13 @@ public interface CoverLetterMapper {
 
     void insert(CoverLetterCheck check);
 
+    /** 하루 한도 사용 기록 (V55). 검증을 지워도 남는다. 검증 insert와 같은 트랜잭션에서 부른다. */
+    void insertUsage(CoverLetterCheck check);
+
+    int deleteFailedUsage(@Param("id") long id, @Param("userId") long userId);
+
+    int deleteFailedUsagesByAnalysis(@Param("analysisId") long analysisId);
+
     Optional<CoverLetterCheck> findById(@Param("id") long id);
 
     /** 본인 것만 (남의 것은 empty, AC10). */

@@ -47,10 +47,31 @@
         WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'PENDING'
     </select>
 
+    <!-- 지운 검증도 센다 (cover_letter_usages, V55). 살아 있는 FAILED만 뺀다. 지운 FAILED는 사용 기록도 함께 지웠다 -->
     <select id="countSince" resultType="long">
-        SELECT COUNT(*) FROM cover_letter_checks
-        WHERE user_id = #{userId} AND requested_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
+        SELECT COUNT(*) FROM cover_letter_usages u
+        LEFT JOIN cover_letter_checks c ON c.id = u.check_id
+        WHERE u.user_id = #{userId} AND u.requested_at &gt;= #{since}
+          AND (c.id IS NULL OR c.status &lt;&gt; 'FAILED')
     </select>
+
+    <insert id="insertUsage">
+        INSERT INTO cover_letter_usages (user_id, check_id, requested_at)
+        VALUES (#{userId}, #{id}, #{requestedAt})
+    </insert>
+
+    <!-- FAILED 검증을 지울 때는 사용 기록도 지운다 (실패는 하루 한도에 세지 않는다) -->
+    <delete id="deleteFailedUsage">
+        DELETE u FROM cover_letter_usages u
+        JOIN cover_letter_checks c ON c.id = u.check_id
+        WHERE c.id = #{id} AND c.user_id = #{userId} AND c.status = 'FAILED'
+    </delete>
+
+    <delete id="deleteFailedUsagesByAnalysis">
+        DELETE u FROM cover_letter_usages u
+        JOIN cover_letter_checks c ON c.id = u.check_id
+        WHERE c.analysis_id = #{analysisId} AND c.status = 'FAILED'
+    </delete>
 
     <update id="complete">
         UPDATE cover_letter_checks

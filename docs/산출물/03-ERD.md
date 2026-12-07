@@ -1,6 +1,6 @@
 # ER Diagram — 바이브노트
 
-> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53·V54(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> 작성 상태: 🟡 초안 (Flyway **V1~V28** 반영, 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
 > **최종본**은 구현이 끝난 뒤 실제 DB(Flyway 적용 후)에서 MySQL Workbench Reverse Engineer로 만든 이미지(`diagrams/erd.png`)를 아래 도메인별 다이어그램 앞에 붙인다 (W5).
 
 <!-- 최종: ![ERD](diagrams/erd.png) -->
@@ -165,6 +165,8 @@ erDiagram
     interview_answers |o--o{ interview_answers : "꼬리 질문 답 (SET NULL, WP-9 V54)"
     users ||--o{ cover_letter_checks : "자소서 검증 (CASCADE, WP-9)"
     analyses ||--o{ cover_letter_checks : "검증한 분석 (CASCADE, WP-9)"
+    users ||--o{ cover_letter_usages : "자소서 하루 사용 기록 (CASCADE, V55)"
+    cover_letter_checks |o--o| cover_letter_usages : "검증 (지우면 SET NULL, V55)"
     analyses ||--o{ analysis_concepts : "개념 연결"
     concepts ||--o{ analysis_concepts : "개념 연결"
     analysis_files |o--o{ analysis_concepts : "코드 위치 (SET NULL)"
@@ -398,6 +400,12 @@ erDiagram
         json result "문장 주장 요약·라벨·근거·질문·강점 또는 소재·빈칸·STAR (원문 문장 없음)"
         datetime requested_at
         datetime completed_at
+    }
+    cover_letter_usages {
+        bigint id PK
+        bigint user_id FK
+        bigint check_id FK "UK, 검증을 지우면 NULL"
+        datetime requested_at "하루 한도 집계"
     }
     concepts {
         bigint id PK
@@ -650,6 +658,7 @@ erDiagram
 | explanation_notes | 설명 문단 하나를 주인이 고친 글과 메모 (I3, V35). 문단 키는 `(level, target_type, target_id, field)`이고 흐름 단계는 `steps.{i}`(0부터). `edited_text`는 누구에게나 보이고("작성자 수정", AI 원문은 "원본 보기"), `memo`는 주인에게만 보인다. 고친 글·메모가 모두 비면 행을 지운다. 원래 수준 글도 같은 키로 고칠 수 있다 | analyses 1:N | WP-6 |
 | explanation_reports | 설명 문단 "틀렸어요" 신고 (C5, V35). 회원·문단마다 1행이라 다시 신고하면 이유만 바뀐다(코드와 달라요·이해가 안 돼요·수준이 안 맞아요). 본 회원 자신의 신고만 응답에 `myReport`로 실린다. 관리자 수준 지표(F4)가 기간 안 신고를 수준·이유별로 센다 | analyses 1:N, users 1:N | WP-6 |
 | cover_letter_checks | 자소서 검증·쓸 거리 찾기(V53, WP-9 L1~L7). 모드 CHECK(자소서 문장마다 코드 근거 라벨·면접 질문·빠진 강점)·MATERIAL(자소서 없이 소재·빈칸 질문·STAR 뼈대). 원문은 처리 중에만 두고 "원문 저장"을 끄면(기본) DONE·FAILED 저장 때 지운다. 결과 JSON에는 원문 문장 대신 AI가 요약한 주장만 둔다. 본인만 읽고, 분석을 지우면 서비스가 함께 지운다(분석은 soft delete) | users 1:N, analyses 1:N | WP-9 |
+| cover_letter_usages | 자소서 하루 한도(5회) 사용 기록(V55, WP-9 AC8). 원문·결과 없이 요청 시각만 둔다. 검증을 지워도 남아(`check_id` NULL) 확인·삭제를 되풀이해 한도를 넘기지 못한다. FAILED는 세지 않는다 | users 1:N, cover_letter_checks 1:0..1 | WP-9 |
 | interview_answers | 면접 질문에 쓴 내 답과 AI 피드백(V24, I-1b). 질문마다 여러 번 답할 수 있고(최신순으로 보인다), 질문마다 피드백을 만드는 중(PENDING) 답은 하나다. 피드백은 요청 시 비동기 생성이고 DONE이면 등급(GOOD·PARTIAL·WEAK, 짚은 포인트 수·개념 오류로 서버가 정함)과 `feedback` JSON(짚은·빠진 포인트 번호, 개념 오류 0~3개, 보완 방향, 복습 추가 결과)을 둔다. 개념 이름은 저장하지 않고 조회 때 지금 숨김이 아닌 카드만 채운다. 질문을 다시 만들거나 분석을 지우면 FK CASCADE로 함께 지워지고(이미 넣은 복습 계획은 남는다), F-28a 면접 피드백 하루 한도는 `user_id`·`requested_at`(보냄·다시 시도 때 지금 시각, V29)으로 FAILED가 아닌 답을 센다 . 꼬리 질문 답은 원래 답 id(`follow_up_of`, 깊이 1)와 꼬리 질문 글을 두고, 버전은 같은 질문·같은 원래 답 안의 순번으로 조회 때 센다. 타이머를 켜면 걸린 초(`elapsed_seconds`)를 둔다(V54, WP-9 K4·I6) | interview_questions 1:N, users 1:N, 자기 참조 | I-1b, WP-9 |
 | concepts | 개념 카드 (상태 DRAFT/PUBLISHED/HIDDEN, 출처 SEED/AI/ADMIN — ADMIN은 관리자가 직접 만든 카드, V7). AI 초안은 분석의 EXTRACTING 단계가 `DRAFT·AI`로 만들고 예제 코드·출처는 비워 둔다(관리자 검수 F-13에서 채움). `name` UNIQUE라 같은 이름이면 기존 카드를 쓴다. 관리자는 DRAFT만 삭제할 수 있고(연결은 FK CASCADE), 시드 재적용(`R__seed_concepts.sql`)은 내용만 덮어쓰고 상태·`wish_count`·`avg_rating`은 유지한다. 카테고리는 12종(`java·spring·web·security·mybatis·vue·database·javascript·tooling·typescript·react·cs`, K-1. 컬럼은 VARCHAR(50) 그대로이고 애플리케이션이 검사). 수준별 한 줄 요약 `summary_beginner/junior/senior`(VARCHAR(300))와 수준별 본문 `body_beginner/junior/senior`(TEXT)는 모두 NULL 가능(V16): AI 초안은 요약 3개만, 시드·관리자는 둘 다 채울 수 있다. 상세 API는 언제나 3개 `levels`로 준다 | - | F-08~13, K-1 |
 | analysis_concepts | 분석 ↔ 개념 연결과 코드 위치(파일 `file_id`, 줄 `line_hint` 예: L12-L30, 맥락 `context_note`). EXTRACTING 단계(F-08)가 채우고, PK `(analysis_id, concept_id)`라 한 분석에서 개념 하나는 위치 하나다. 분석당 최대 15개. 증분 재분석은 안 바뀐 파일의 기준 연결을 복사하고, 기준에 없던 개념은 `new_in_version` TRUE(V20) | analyses N:M concepts | F-08, F-10, P-1b |
@@ -731,6 +740,7 @@ erDiagram
 | V52 | `analyses`·`projects`의 `source_ref`·`source_subdir` 정렬을 `ascii_bin`으로 (git처럼 브랜치·폴더 대소문자 구분, AC23. 유니크 키 `uk_projects_user_scope` 유지) | WP-4 |
 | V53 | `cover_letter_checks`(인덱스 `(user_id, requested_at)`·`(analysis_id, user_id, created_at)`, 회원·분석 FK CASCADE), `llm_usage_logs.stage` VARCHAR(40) | WP-9 |
 | V54 | `interview_answers`에 `follow_up_of`(자기 FK SET NULL)·`follow_up_question`·`elapsed_seconds`, `analysis_pitches`에 `edited_short_script`·`edited_long_script`·`edited_at` | WP-9 |
+| V55 | `cover_letter_usages`(UK `check_id`·인덱스 `(user_id, requested_at)`, 회원 FK CASCADE·검증 FK SET NULL), 기존 검증으로 채움 (Codex 리뷰 P1) | WP-9 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 

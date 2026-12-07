@@ -125,6 +125,7 @@ public class CoverLetterService {
                         v.sentenceCount(),
                         now());
         mapper.insert(check);
+        mapper.insertUsage(check);
         events.publishEvent(new CoverLetterRequestedEvent(check.getId()));
         return new CoverLetterAcceptedResponse(check.getId(), CoverLetterStatus.PENDING);
     }
@@ -208,6 +209,7 @@ public class CoverLetterService {
 
     @Transactional
     public void delete(long userId, long checkId) {
+        mapper.deleteFailedUsage(checkId, userId);
         if (mapper.deleteOwned(checkId, userId) != 1) {
             throw new BusinessException(ErrorCode.COVER_LETTER_404);
         }
@@ -268,6 +270,7 @@ public class CoverLetterService {
     /** 분석 삭제·회원 탈퇴(분석을 모두 지움) 때 그 분석의 검증을 hard delete한다 (AC18). 삭제 트랜잭션 안에서 함께 처리된다. */
     @EventListener
     public void onAnalysisDeleted(AnalysisDeletedEvent event) {
+        mapper.deleteFailedUsagesByAnalysis(event.analysisId());
         mapper.deleteByAnalysis(event.analysisId());
     }
 

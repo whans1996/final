@@ -350,6 +350,40 @@ class CoverLetterControllerTest extends CoverLetterTestSupport {
     }
 
     @Test
+    void AC8_기록이나_분석을_지워도_오늘_쓴_횟수는_남고_지운_FAILED는_세지_않는다() throws Exception {
+        // Codex 리뷰(P1): 지운 기록을 세지 않으면 확인·삭제를 되풀이해 하루 한도를 넘길 수 있다
+        long userId = createUser("ac8del");
+        long analysisId = analysis(userId, "DONE");
+        long other = analysis(userId, "DONE");
+        java.util.List<Long> ids = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            long id = requestId(userId, analysisId, body("CHECK", TEXT, false, true));
+            awaitDone(id);
+            ids.add(id);
+        }
+        long failed = requestId(userId, other, body("CHECK", TEXT, false, true));
+        awaitDone(failed);
+        jdbc.update("UPDATE cover_letter_checks SET status = 'FAILED' WHERE id = ?", failed);
+        String auth = bearer(userId);
+
+        mockMvc.perform(delete("/api/cover-letters/" + ids.get(0)).header("Authorization", auth))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/cover-letters/" + failed).header("Authorization", auth))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/users/me/ai-usage").header("Authorization", auth))
+                .andExpect(jsonPath("$.items[?(@.kind == 'COVER_LETTER')].used").value(4));
+
+        long fifth = requestId(userId, other, body("MATERIAL", null, null, true));
+        awaitDone(fifth);
+        mockMvc.perform(delete("/api/analyses/" + other).header("Authorization", auth))
+                .andExpect(status().isNoContent());
+
+        request(userId, analysisId, body("CHECK", TEXT, false, true))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("COVER_LETTER_429"));
+    }
+
+    @Test
     void AC9_분석별_내_기록을_최근_순으로_라벨_개수와_함께_주고_원문은_없다() throws Exception {
         long userId = createUser("ac9");
         long a = analysis(userId, "DONE");

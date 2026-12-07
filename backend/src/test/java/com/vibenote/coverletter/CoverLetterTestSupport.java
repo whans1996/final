@@ -142,7 +142,15 @@ abstract class CoverLetterTestSupport extends IntegrationTestBase {
                 original,
                 resultJson,
                 requestedAt);
-        return jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        long id = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        // 서비스처럼 하루 한도 사용 기록도 남긴다 (V55)
+        jdbc.update(
+                "INSERT INTO cover_letter_usages (user_id, check_id, requested_at) VALUES (?, ?,"
+                        + " ?)",
+                userId,
+                id,
+                requestedAt);
+        return id;
     }
 
     Map<String, Object> row(long checkId) {
