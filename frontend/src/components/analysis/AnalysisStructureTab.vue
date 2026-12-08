@@ -13,23 +13,125 @@ import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
-import { fetchAnalysisFlows, fetchAnalysisStructure, fetchFileSymbols } from '@/api/analyses'
+import {
+  fetchAnalysisFlows,
+  fetchAnalysisStructure,
+  fetchFileSymbols,
+  requestAnalysisFlows,
+} from '@/api/analyses'
 import { errorMessage } from '@/api/http'
+import { usePolling } from '@/composables/usePolling'
+import MapNodeActions from '@/components/analysis/MapNodeActions.vue'
+import { reachingControllers, startApis } from '@/utils/flowStart'
 import { groupByLayer } from '@/utils/layers'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { flowOverlay } from '@/utils/structureGraph'
 import { commonDir, projectOverlay, symbolLines, zoomView } from '@/utils/structureZoom'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
-import { scenarioLabel, scenarioOf } from '@/utils/flowScenario'
+import { flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
   // 겹친 흐름 id (?flow=). null이면 겹치지 않음
   flowId: { type: Number, default: null },
+  // WP-5 AC29: 개요 apis (여기서 시작 후보). 주인(mine)에게만 노드 패널에 "여기서 시작"을 보인다
+  apis: { type: Array, default: () => [] },
+  mine: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['select-flow'])
+
+// WP-5 AC29 "여기서 시작": 고른 API·시나리오 흐름이 DONE이면 바로 겹치고, PENDING이면 끝나길 기다리고,
+// 없거나 FAILED면 만들기를 요청한 뒤 3초마다 흐름 목록을 다시 불러 DONE이 되면 겹친다
+const START_POLL_MS = 3000
+const starting = ref(false)
+const startMessage = ref('')
+const startError = ref('')
+let waitFlowId = null
+
+function startApisFor(fileId) {
+  return startApis(props.apis, reachingControllers(structure.value, fileId))
+}
+
+function showStarted(flow) {
+  waitFlowId = null
+  if (scenarioOf(flow) === 'FAILURE' && (flow.steps ?? []).length === 0) {
+    startMessage.value = '코드에서 실패 경로를 찾지 못했어요. 실행 흐름 탭에서 요약을 볼 수 있어요.'
+    return
+  }
+  startMessage.value = ''
+  emit('select-flow', flow.id)
+}
+
+// 기다리는 흐름 하나만 본다. DONE이면 겹치고, FAILED면 사유를 보이고 멈춘다
+function settleWaiting(list) {
+  const flow = list.find((f) => f.id === waitFlowId)
+  if (!flow) {
+    waitFlowId = null
+    startMessage.value = ''
+    return false
+  }
+  if (flow.status === 'DONE') {
+    showStarted(flow)
+    return false
+  }
+  if (flow.status === 'FAILED') {
+    waitFlowId = null
+    startMessage.value = ''
+    startError.value = flow.errorMessage ?? '실행 흐름을 만들지 못했어요.'
+    return false
+  }
+  return true
+}
+
+const startPolling = usePolling(
+  async (isCurrent) => {
+    if (waitFlowId == null) return false
+    try {
+      const result = await fetchAnalysisFlows(props.analysisId)
+      if (!isCurrent()) return false
+      flows.value = result
+      return settleWaiting(result)
+    } catch {
+      // 일시적인 조회 실패는 다음 주기에 다시 본다
+      return isCurrent()
+    }
+  },
+  { interval: START_POLL_MS },
+)
+
+async function startFlow(endpoint) {
+  startError.value = ''
+  startMessage.value = ''
+  const existing = (flows.value ?? []).find((f) => flowKey(f) === flowKey(endpoint))
+  if (existing?.status === 'DONE') {
+    showStarted(existing)
+    return
+  }
+  if (existing?.status === 'PENDING') {
+    waitFlowId = existing.id
+    startMessage.value = '실행 흐름을 만드는 중이에요. 다 되면 지도에 겹쳐 보여 줄게요.'
+    startPolling.start({ delay: START_POLL_MS })
+    return
+  }
+  starting.value = true
+  try {
+    const result = await requestAnalysisFlows(props.analysisId, [endpoint])
+    flows.value = result
+    const created = result.find((f) => flowKey(f) === flowKey(endpoint))
+    if (!created) return
+    waitFlowId = created.id
+    if (settleWaiting(result)) {
+      startMessage.value = '실행 흐름을 만드는 중이에요. 다 되면 지도에 겹쳐 보여 줄게요.'
+      startPolling.start({ delay: START_POLL_MS })
+    }
+  } catch (error) {
+    startError.value = errorMessage(error)
+  } finally {
+    starting.value = false
+  }
+}
 
 const flows = ref(null)
 const overlaySelectId = `flow-overlay-${useId()}`
@@ -222,6 +324,17 @@ function fileLink(fileId) {
             이 흐름의 파일이 지도에 없어요.
           </p>
         </div>
+        <p
+          v-if="startMessage"
+          class="m-0 text-sm text-text-muted"
+          role="status"
+          data-message="start-flow"
+        >
+          {{ startMessage }}
+        </p>
+        <p v-if="startError" class="m-0 text-sm text-danger" role="alert" data-error="start-flow">
+          {{ startError }}
+        </p>
         <p class="text-sm text-text-muted" data-role="legend">
           실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다 · 점선 테두리 =
           설명하지 않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
@@ -330,7 +443,17 @@ function fileLink(fileId) {
           zoomable
           @enter="enter"
           @up="up"
-        />
+        >
+          <template v-if="mine" #node-actions="{ node }">
+            <MapNodeActions
+              v-if="node.fileId != null"
+              :node="node"
+              :apis="startApisFor(node.fileId)"
+              :busy="starting"
+              @start="startFlow"
+            />
+          </template>
+        </StructureGraphLoader>
 
         <details v-if="hasEdges && isolatedNodes.length > 0" data-section="isolated">
           <summary class="cursor-pointer font-semibold">

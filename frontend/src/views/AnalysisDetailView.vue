@@ -721,6 +721,8 @@ watch(
                   v-else-if="activeTab === 'structure'"
                   :analysis-id="analysis.id"
                   :flow-id="selectedFlowId"
+                  :apis="analysis.overview?.apis ?? []"
+                  :mine="mine"
                   @select-flow="selectFlow"
                 />
                 <AnalysisFilesTab

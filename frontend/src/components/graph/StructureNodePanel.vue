@@ -115,6 +115,8 @@ function lineLink(item) {
           선택 해제
         </BaseButton>
       </div>
+      <!-- WP-5 AC29·AC31: 화면이 고른 파일의 동작(여기서 시작·분석에 넣기)을 덧붙인다 -->
+      <slot name="actions" :node="node" />
     </template>
     <p v-else class="m-0 text-text-muted" data-message="pick-node">
       파일을 고르면 직접 이어진 파일만 밝게 보여 줘요.
