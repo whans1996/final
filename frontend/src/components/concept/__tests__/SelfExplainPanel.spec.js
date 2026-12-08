@@ -112,6 +112,50 @@ describe('SelfExplainPanel (WP-7 AC32·AC33)', () => {
     expect(wrapper.emitted('suggest').at(-1)).toEqual([null])
   })
 
+  it('WP-7 AC32 오늘 복습(compact)은 오늘 쓴 설명만 불러오고 지난 결과·제안은 보이지 않는다', async () => {
+    const d = new Date()
+    const pad = (n) => String(n).padStart(2, '0')
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({
+      items: [{ ...done, requestedAt: '2020-01-01T10:00:00' }],
+    })
+    const old = await mountPanel({ compact: true })
+    expect(old.find('[data-self-explanation]').exists()).toBe(false)
+    expect(old.emitted('suggest')).toBeUndefined()
+
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({
+      items: [{ ...done, requestedAt: `${today}T00:30:00` }],
+    })
+    const fresh = await mountPanel({ compact: true })
+    expect(fresh.find('[data-self-explanation]').exists()).toBe(true)
+    expect(fresh.emitted('suggest').at(-1)).toEqual(['HARD'])
+  })
+
+  it('WP-7 AC32 접수 뒤 첫 조회가 실패해도 처리 중으로 두고 다시 불러 결과를 보인다', async () => {
+    vi.useFakeTimers()
+    conceptsApi.requestSelfExplanation.mockResolvedValue({ id: 9, status: 'PENDING' })
+    conceptsApi.fetchSelfExplanation
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+      .mockResolvedValueOnce(done)
+    const wrapper = await mountPanel()
+
+    await wrapper.find('textarea').setValue(TEXT)
+    await wrapper.find('[data-action="self-explain"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('PENDING')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+
+    // 폴링 중 오류 한 번은 다시 부른다
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('DONE')
+    expect(conceptsApi.fetchSelfExplanation).toHaveBeenCalledTimes(3)
+  })
+
   it('WP-7 AC33 하루 한도 429는 서버 문구를 보이고, 다 썼으면 버튼을 막는다', async () => {
     conceptsApi.requestSelfExplanation.mockRejectedValue(
       apiError(429, {

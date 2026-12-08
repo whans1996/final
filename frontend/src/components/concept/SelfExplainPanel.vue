@@ -20,10 +20,12 @@ import { GRADES } from '@/utils/reviewGrade'
 const MIN = 30
 const MAX = 1000
 const POLL_MS = 2000
+/** 폴링 중 오류를 몇 번까지 다시 부를지 (한 번 실패로 영영 멈추지 않게) */
+const POLL_RETRIES = 1
 
 const props = defineProps({
   conceptId: { type: Number, required: true },
-  /** 오늘 복습 안에서 쓰면 제목을 작게 */
+  /** 오늘 복습 안에서 쓰면 제목을 작게, 지난 설명은 오늘 쓴 것만 불러온다 */
   compact: { type: Boolean, default: false },
 })
 
@@ -38,6 +40,7 @@ const deleting = ref(false)
 const error = ref('')
 const fieldError = ref('')
 let disposed = false
+let pollErrors = 0
 
 const length = computed(() => [...draft.value.trim()].length)
 const tooShort = computed(() => length.value < MIN)
@@ -55,8 +58,16 @@ const FAILED_TEXT = {
   CONCEPT_404: '카드가 비공개로 바뀌어 피드백을 만들지 못했어요.',
 }
 
+/** 브라우저 기준 오늘(YYYY-MM-DD) */
+function today() {
+  const d = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 function show(explanation) {
   current.value = explanation
+  pollErrors = 0
   emit('suggest', explanation?.status === 'DONE' ? explanation.result?.suggestedGrade : null)
   if (explanation?.status === 'PENDING') {
     if (!disposed) polling.start({ delay: POLL_MS })
@@ -73,11 +84,17 @@ const polling = usePolling(
     try {
       const next = await fetchSelfExplanation(current.value.id)
       if (!isCurrent()) return false
+      pollErrors = 0
       current.value = next
       if (next.status === 'PENDING') return true
       show(next)
     } catch (e) {
-      if (isCurrent()) error.value = errorMessage(e)
+      if (!isCurrent()) return false
+      if (pollErrors < POLL_RETRIES) {
+        pollErrors += 1
+        return true
+      }
+      error.value = errorMessage(e)
     }
     return false
   },
@@ -87,7 +104,11 @@ const polling = usePolling(
 async function load() {
   try {
     const { items } = await fetchMySelfExplanations(props.conceptId)
-    if (items.length && !disposed) show(items[0])
+    // 오늘 복습은 답을 보기 전에 떠올려 쓰는 자리라, 지난날 결과(빠진 점·틀린 점)와 그때의 제안을 미리 보이지 않는다
+    const last = props.compact
+      ? items.find((item) => item.requestedAt?.startsWith(today()))
+      : items[0]
+    if (last && !disposed) show(last)
   } catch {
     // 지난 설명을 못 불러와도 새로 쓰는 데는 지장이 없다
   }
@@ -99,10 +120,18 @@ async function send() {
   error.value = ''
   fieldError.value = ''
   try {
-    const { id } = await requestSelfExplanation(props.conceptId, draft.value.trim())
+    const text = draft.value.trim()
+    const { id } = await requestSelfExplanation(props.conceptId, text)
     usage.refresh()
     draft.value = ''
-    show(await fetchSelfExplanation(id))
+    let first
+    try {
+      first = await fetchSelfExplanation(id)
+    } catch {
+      // 접수는 됐으니 처리 중으로 두고 폴링이 다시 부른다
+      first = { id, conceptId: props.conceptId, status: 'PENDING', text, result: null }
+    }
+    if (!disposed) show(first)
   } catch (e) {
     fieldError.value = errorDetails(e)?.text ?? ''
     error.value = fieldError.value ? '' : errorMessage(e)

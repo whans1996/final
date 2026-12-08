@@ -23,6 +23,8 @@ import org.springframework.test.web.servlet.ResultActions;
 class SelfExplanationTest extends SelfExplanationTestSupport {
 
     @Autowired AnalysisRecovery recovery;
+    @Autowired SelfExplanationService service;
+    @Autowired SelfExplanationGenerator generator;
 
     private ResultActions request(long userId, long conceptId, String json) throws Exception {
         return mockMvc.perform(
@@ -117,6 +119,49 @@ class SelfExplanationTest extends SelfExplanationTestSupport {
     }
 
     @Test
+    void WP7_AC32_실행기가_집기_전에_지운_요청은_결과_없는_DONE으로_끝나고_실행기는_건너뛰며_한도에는_센다() throws Exception {
+        long userId = createUser("se10");
+        long conceptId = insertConcept("pending-delete", "PUBLISHED");
+        long id = insertExplanation(userId, conceptId, "PENDING", now(), false);
+
+        mockMvc.perform(
+                        delete("/api/self-explanations/{id}", id)
+                                .header("Authorization", bearer(userId)))
+                .andExpect(status().isNoContent());
+        generator.generate(id);
+
+        Map<String, Object> row = row(id);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("completed_at")).isNotNull();
+        assertThat(row.get("result")).isNull();
+        assertThat(row.get("text")).isNull();
+        mockMvc.perform(get("/api/users/me/ai-usage").header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[3].kind").value("SELF_EXPLANATION"))
+                .andExpect(jsonPath("$.items[3].used").value(1));
+    }
+
+    @Test
+    void WP7_AC32_탈퇴하면_그_회원의_설명은_지운_것까지_모두_지우고_남의_설명은_남긴다() {
+        long leaving = createUser("se9a");
+        long staying = createUser("se9b");
+        long conceptId = insertConcept("withdraw", "PUBLISHED");
+        insertExplanation(leaving, conceptId, "DONE", now(), false);
+        insertExplanation(leaving, conceptId, "PENDING", now(), true);
+        long others = insertExplanation(staying, conceptId, "DONE", now(), false);
+
+        service.removeAllOf(leaving);
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM self_explanations WHERE user_id = ?",
+                                Integer.class,
+                                leaving))
+                .isZero();
+        assertThat(row(others).get("text")).isEqualTo(TEXT);
+    }
+
+    @Test
     void WP7_AC32_카드의_내_설명은_지운_것을_빼고_최근_순으로_5개까지_본다() throws Exception {
         long userId = createUser("se3");
         long other = createUser("se3b");
@@ -179,7 +224,8 @@ class SelfExplanationTest extends SelfExplanationTestSupport {
             throws Exception {
         long userId = createUser("se6");
         long conceptId = insertConcept("limit", "PUBLISHED");
-        LocalDateTime today = now().minusMinutes(5);
+        // 자정 직후에 돌려도 어제로 넘어가지 않게 오늘 0시로 둔다 (reviewer)
+        LocalDateTime today = now().toLocalDate().atStartOfDay();
         for (int i = 0; i < 18; i++) {
             insertExplanation(userId, conceptId, "DONE", today, false);
         }

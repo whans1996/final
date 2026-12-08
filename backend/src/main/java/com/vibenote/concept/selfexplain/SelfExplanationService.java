@@ -89,6 +89,15 @@ public class SelfExplanationService {
         }
     }
 
+    /**
+     * 회원 탈퇴 (WP-7b AC32): 내 말로 쓴 설명은 남에게 보이지 않는 개인 기록이라 지운 것까지 행을 모두 지운다. 탈퇴한 회원은 새로 요청하지 못하므로 하루
+     * 한도에 남길 이유가 없다. 처리 중인 요청은 실행기가 행을 찾지 못해 그냥 끝난다.
+     */
+    @Transactional
+    public void removeAllOf(long userId) {
+        mapper.deleteAllOf(userId);
+    }
+
     private SelfExplanation owned(long userId, long id) {
         return mapper.findOwned(id, userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.CONCEPT_006));

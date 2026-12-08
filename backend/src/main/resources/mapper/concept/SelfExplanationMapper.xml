@@ -63,7 +63,15 @@
 
     <update id="softDelete">
         UPDATE self_explanations
-        SET text = NULL, result = NULL, deleted_at = #{now}
+        <!-- PENDING이면 결과 없는 DONE으로 끝낸다: 실행기는 건너뛰고, 처리 중인 결과는 complete가 못 쓰며, 한도에는 센다.
+             MySQL은 SET을 왼쪽부터 적용하므로 completed_at을 status보다 먼저 쓴다 -->
+        SET text = NULL, result = NULL, deleted_at = #{now},
+            completed_at = IF(status = 'PENDING', #{now}, completed_at),
+            status = IF(status = 'PENDING', 'DONE', status)
         WHERE id = #{id} AND user_id = #{userId} AND deleted_at IS NULL
     </update>
+
+    <delete id="deleteAllOf">
+        DELETE FROM self_explanations WHERE user_id = #{userId}
+    </delete>
 </mapper>

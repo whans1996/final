@@ -212,10 +212,12 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 `POST /api/concepts/{id}/self-explanations` `{ "text": "…" }` → 202 `{ "id": 9, "status": "PENDING" }`, `GET /api/self-explanations/{id}` →
 
 ```json
-{ "id": 9, "conceptId": 57, "status": "DONE", "text": "…", "result": { "covered": ["서버가 상태를 저장하지 않는다"], "missing": ["서명 검증"], "incorrect": [], "suggestedGrade": "HARD", "feedback": "…" }, "requestedAt": "2026-12-07T10:01:00" }
+{ "id": 9, "conceptId": 57, "status": "DONE", "text": "…", "result": { "covered": ["서버가 상태를 저장하지 않는다"], "missing": ["서명 검증"], "incorrect": [], "suggestedGrade": "HARD", "feedback": "…" }, "errorCode": null, "requestedAt": "2026-12-07T10:01:00" }
 ```
 
-`DELETE /api/self-explanations/{id}` → 204. `GET /api/users/me/ai-usage` items에 `SELF_EXPLANATION` 추가.
+`result`는 `DONE`일 때만, `errorCode`는 `FAILED`일 때만 값이 있다(`LLM_502` 형식 오류 2회·`ANALYSIS_500` 재시작·멈춤 감시·`CONCEPT_404` 처리 전 카드 비공개). `GET /api/concepts/{id}/self-explanations` → 200 `{ "items": [ …위 형식… ] }` (그 카드의 내 설명, 지운 것 빼고 최근 5개, WP-7b 구현 중 추가, 공개 카드가 아니면 404 `CONCEPT_404`). 단건 `GET`·`DELETE`는 남의 것·지운 것·없는 것이면 404 `CONCEPT_006`. 글 앞뒤 공백을 뺀 30~1000자가 아니면 400 `COMMON_400` `details.text`.
+
+`DELETE /api/self-explanations/{id}` → 204 (soft delete, 하루 한도에는 센다). `GET /api/users/me/ai-usage` items에 `SELF_EXPLANATION` 추가.
 
 ### 새 에러 코드
 
@@ -225,6 +227,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 | 409 | `ANALYSIS_023` | 이미 연결된 카드입니다. (WP-7b 구현 중 번호 바꿈: `ANALYSIS_012`는 WP-1 비밀 링크 상한, `ANALYSIS_022`는 WP-4 브랜치 없음이 먼저 씀) |
 | 409 | `ANALYSIS_024` | 분석이 끝난 뒤에 카드를 연결할 수 있습니다. (WP-7b 구현 중 추가) |
 | 429 | `CONCEPT_004` | 오늘 설명 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요. |
+| 404 | `CONCEPT_006` | 설명 기록을 찾을 수 없습니다. (WP-7b 구현 중 추가) |
 
 ## 4. DB 변경
 
@@ -342,11 +345,11 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - 검수 결과 (12-07, 카테고리마다 다른 검수 에이전트, 20장 모두 고침): 원문 문장·구조를 거의 그대로 옮긴 곳 html 2·css 4·jpa 2·axios 1곳과 문서 예제와 같은 줄 axios 3곳을 새로 씀. 사실 오류 고침: html(header 랜드마크 조건, section 이름, charset 위치, X의 Open Graph 대체 범위, maxlength, `</body>` 앞 스크립트), css(`fr`과 box-sizing, `flex: 1` 같은 폭 조건, 예제 영역 순서, 대체값 조건), jpa(isNew와 `@Version`, Spring Data 3 인터페이스 계층, OSIV 단서, orphanRemoval은 플러시 때, fetch join은 `left join fetch`, 컬렉션 fetch join 페이지 경고), axios(왜이코드 `http.js`·`errorMessage` 설명, 대괄호 인코딩, 예제 도착 순서). 예제는 javac(누락 import 1곳 고침)·FE 검사·axios 1.21.1 실행으로 확인
 - (WP-7b 구현 중 정함, 12-08 김준섭 · 2.6 묶음 AC32·AC33) A에게 확인 요청:
   - 표 `self_explanations`는 V44가 이미 만들어 V56은 ALTER다: `level`(요청 때 회원 수준, 프롬프트·본문 수준)·`error_code`·`deleted_at`, `text` NULL 허용, 인덱스 `(concept_id, user_id, requested_at)`·`status`
-  - `DELETE`는 soft delete: 글·결과를 비우고 `deleted_at`만 남겨 하루 한도에는 센다 (행을 지우면 요청·삭제를 되풀이해 한도를 넘긴다. WP-9 `cover_letter_usages`와 같은 이유를 표 하나로). 처리 중에 지우면 끝나도 결과를 남기지 않는다
+  - `DELETE`는 soft delete: 글·결과를 비우고 `deleted_at`만 남겨 하루 한도에는 센다 (행을 지우면 요청·삭제를 되풀이해 한도를 넘긴다. WP-9 `cover_letter_usages`와 같은 이유를 표 하나로). 처리 중에 지우면 끝나도 결과를 남기지 않는다. PENDING을 지우면 그 자리에서 결과 없는 `DONE`으로 끝내 실행기가 건너뛰고 한도에는 센다(FAILED로 두면 한도에서 빠져 요청·삭제를 되풀이할 수 있다, PR 리뷰). 탈퇴하면 그 회원의 설명 행을 모두 지운다(카드 메모·내 문항과 같은 개인 기록, PR 리뷰)
   - 새 API `GET /api/concepts/{id}/self-explanations`(그 카드의 내 설명, 지운 것 빼고 최근 5개): 화면을 다시 열어도 지난 결과를 볼 수 있게. 남의 것·지운 것·없는 것은 404 `CONCEPT_006`(새 코드)
   - 실행기는 `quickExecutor`(면접 답 피드백과 같음), 재시작(`AnalysisRecovery`)·멈춤 감시(`StuckJobWatchdog`)가 PENDING을 FAILED·`ANALYSIS_500`으로. 처리 전에 카드가 비공개가 되면 FAILED·`CONCEPT_404`
   - 응답 검증: 세 목록은 배열이어야 하고 빈 항목은 버리며 5개·200자까지, 등급은 네 가지 중 하나(대소문자 무시), 피드백은 비지 않고 200자까지. 아니면 형식 오류로 1회 더 부르고 또 틀리면 FAILED·`LLM_502`
-  - 화면: 카드 상세는 "내 메모" 다음, 오늘 복습은 답 보기 전(먼저 떠올려 쓰게). 오늘 복습의 제안은 `GradeButtons` `suggested`로 그 버튼만 굵은 선·"제안" 글자(형광펜은 상태에 쓰지 않는다)
+  - 화면: 카드 상세는 "내 메모" 다음, 오늘 복습은 답 보기 전(먼저 떠올려 쓰게). 오늘 복습의 제안은 `GradeButtons` `suggested`로 그 버튼만 굵은 선·"제안" 글자(형광펜은 상태에 쓰지 않는다). 오늘 복습은 지난 설명 중 **오늘 쓴 것만** 불러온다(지난날 결과의 빠진 점·틀린 점과 제안을 답 보기 전에 보이지 않게, PR 리뷰). 카드 상세는 최근 것을 그대로 보인다
 
 ## 10. 구현 체크리스트
 

@@ -47,4 +47,7 @@ public interface SelfExplanationMapper {
     /** 글·결과를 비우고 지운 시각을 남긴다. 본인 것이고 아직 지우지 않았을 때만. */
     int softDelete(
             @Param("id") long id, @Param("userId") long userId, @Param("now") LocalDateTime now);
+
+    /** 회원 탈퇴: 그 회원의 설명 행을 모두 지운다. */
+    int deleteAllOf(@Param("userId") long userId);
 }
