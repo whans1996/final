@@ -266,6 +266,8 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 ## 9. 결정 필요
 
 - 없음 (12-08 사용자 결정 8개를 1.2절에 반영)
+- (12-08 PR② 구현 중 판단, PR 본문에서 확인 요청) #432(.tsx·.jsx 흐름 단계 줄 범위)는 PR②에 흡수하지 않는다: JSX 태그 안 `/`를 정규식으로 잘못 지우는 마스킹 위험이 있어 FE·BE 공용 fixture로 따로 검증해야 하고, AC16 메서드 목록도 지금 JS 규칙(.js·.mjs·.ts·.vue)만 쓴다. 기능 사이 `feature/issue-432`로 처리한다
+- (12-08 PR② 구현 중 판단) AC17 선별 밖 파일 패널의 "분석에 넣기"는 AC31(PR③) 기능이라 PR②는 "이 파일 설명 받기"만 보이고 PR③에서 버튼을 더한다
 
 ## 10. 구현 체크리스트
 
@@ -277,7 +279,12 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
   - [x] AC3·AC4 (12-08): `analysis/concept/ConceptLocationGrader`(lineHint `L12`·`L12-L30` 파싱, 파일 줄 수는 조회 SQL에서 `file_blobs` 원문으로 계산), 분석 개념 탭 `AnalysisConceptItem`·카드 상세 `ConceptAppearanceResponse`(B 공통 `ConceptMapper.xml`)에 `startLine`·`endLine`·`grade`. 구조 노드 `summary`·`tags: []`, 간선 `grade: CODE`
   - [x] FE AC5~AC13 (12-08): 상세 탭 BaseTabs·"코드 지도", 흐름 겹치기(`utils/structureGraph.js` `flowOverlay`, `?flow=`), 노드 패널 요약·"■ 코드로 확인", `GradeMark`·`utils/flowEvidence.js`, 재생 BE 범위, 줄 이동(`selectFile(fileId, lines)`, B `ConceptAppearances`), `AnalysisNextAction`, 쉬운 말 + `jargon.spec.js`, `utils/codeWindow.js`(CodeViewer·ShikiCode). 선별 밖 개념 등장 위치(fileId null)는 B 카드 상세에서 지금처럼 분석 상세로 간다(A 개념 탭은 이미 링크 없음)
   - [x] AC14 `scenes.mjs` (12-08): 장면 3 재생 ■□·코드 지도 흐름 겹치기(선택·`?flow=`·범례), 장면 4 개념 등장 위치 → `lines`·형광펜. mock 흐름 단계는 DS-02-01 파일을 가리켜 팀 저장소에서 `fileId`가 없으므로 **단계 배지 검사는 실제 LLM 시연(WP-14)으로 넘긴다**. 새 선택자는 conventions 8절대로 `data-e2e`
-- [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim) · 흡수 후보 #432(.tsx·.jsx 줄 범위, PR① 리뷰)
+- [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim) · #432는 흡수하지 않음(9절)
+  - [x] AC19·AC20 (12-08): `explain/JsApiRoutes`(Express `express()`·`Router()` 이름의 get·post·put·patch·delete·all, 같은 파일 `use('/p', router)` 접두(한 곳에 붙었을 때만, 중첩 이어 붙임), `:id`→`{id}` / Next pages `pages/api/**`(method는 `req.method ===` 분기·`switch(req.method)` case, 없으면 GET) / Next app `app/**/route.{js,ts}` export method), `FileSelector.layer`가 라우트 파일을 controller로. `ImportanceRanker` 주석 밖 `@Entity` domain 5. #121 6번 `ApiDetector` 클래스 위치는 문자열 밖에서만 찾음
+  - [x] AC15 (12-08): `scope=all`(주인만, 남은 선별 파일만, 그 밖 값 400 COMMON_400), `StructureScope.limit`(all-max-nodes 400·all-max-edges 600), 노드 `selected`·응답 `nodesTruncated`, `StructureCache` 키 (분석, 범위), context-path는 선별 파일에서만
+  - [x] AC16 (12-08): `GET …/files/{fileId}/symbols` (`flow/FileSymbols`: Java JavaParser 메서드·생성자, 실패·JS·TS·Vue는 `SymbolRangeScanner.list`), 권한은 `AnalysisService.findViewableFile`(파일 조회와 같음), `SecurityConfig` 공개 GET 경로 추가
+  - [x] FE AC17·AC18·AC22 (12-08): `utils/structureZoom.js`(폴더 묶기·한 갈래 줄이기·선 합치기·흐름 투영), `AnalysisStructureTab` 경로 표시줄·− 위로·메서드 목록, B `StructureGraph`·`StructureNode`·`StructureNodePanel`·`StructureGraphLoader`에 `keepIsolated`·`zoomable`·enter/up·선 굵기·선별 밖 점선·640px 미만 아래 시트
+  - [ ] AC21 #121 남은 5개(템플릿 `${}` 범위·Annex B·HEAD/끝 슬래시/axios(url,cfg)/postForm·여러 줄 토큰 끝 줄·config 별칭)
 - [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`) · #433(`file_blobs.line_count` 컬럼, PR① 리뷰) 함께
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (PR마다)
 - [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동, PR① 12-08 반영), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)
