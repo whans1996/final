@@ -704,13 +704,13 @@ describe('StructureGraph', () => {
       expect(w.emitted('enter')).toBeUndefined()
     })
 
-    it('WP5_AC22 640px 미만에서 고른 노드 패널은 아래 시트로 연다', async () => {
+    it('WP5_AC22 640px 미만에서 고른 노드 패널은 하단 탭(z-30) 위 아래 시트로 연다', async () => {
       setMedia({ wide: false })
       const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
       const panel = () => w.find('[data-role="node-panel"]')
       expect(panel().classes()).not.toContain('fixed')
       await nodeButton(w, 'f9').trigger('click')
-      expect(panel().classes()).toEqual(expect.arrayContaining(['fixed', 'bottom-0']))
+      expect(panel().classes()).toEqual(expect.arrayContaining(['fixed', 'bottom-0', 'z-40']))
     })
   })
 })
