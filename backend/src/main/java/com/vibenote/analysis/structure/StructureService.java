@@ -25,7 +25,10 @@ public class StructureService {
 
     private final AnalysisService analysisService;
     private final StructureAnalyzer analyzer;
+    private final StructureAnalyzer allAnalyzer;
     private final StructureCache cache;
+    private final int allMaxNodes;
+    private final int allMaxEdges;
 
     public StructureService(
             AnalysisService analysisService, StructureProperties properties, StructureCache cache) {
@@ -37,6 +40,15 @@ public class StructureService {
                         properties.maxUnresolved(),
                         properties.maxWorkSteps(),
                         properties.maxWorkTime());
+        // scope=all은 간선을 노드를 자른 뒤에 자르므로 계산 때는 자르지 않는다
+        this.allAnalyzer =
+                new StructureAnalyzer(
+                        Integer.MAX_VALUE,
+                        properties.maxUnresolved(),
+                        properties.maxWorkSteps(),
+                        properties.maxWorkTime());
+        this.allMaxNodes = properties.allMaxNodes();
+        this.allMaxEdges = properties.allMaxEdges();
     }
 
     /**
@@ -50,8 +62,24 @@ public class StructureService {
 
     /** 비회원도 받는 공개 GET (WP-1 AC4). 비회원은 공개·DONE 분석만 본다. */
     public AnalysisStructureResponse get(AnalysisViewer viewer, long analysisId) {
+        return get(viewer, analysisId, StructureScope.SELECTED);
+    }
+
+    /**
+     * 범위를 골라 본다 (WP-5 AC15). {@code ALL}은 주인에게만 인덱스 파일 전체를 주고, 남·비회원은 선별 파일만 준다 (WP-1 공개 범위: 선별 밖
+     * 파일은 남에게 보이지 않는다).
+     */
+    public AnalysisStructureResponse get(
+            AnalysisViewer viewer, long analysisId, StructureScope scope) {
         AnalysisDetail analysis = analysisService.checkViewableDetail(viewer, analysisId);
         AnalysisOverview overview = analysis.getOverview();
+        if (scope == StructureScope.ALL && viewer.isOwnerOf(analysis.getUserId())) {
+            if (analysis.getStatus() == AnalysisStatus.DONE) {
+                return cache.get(
+                        analysisId, StructureScope.ALL, () -> computeAll(analysisId, overview));
+            }
+            return cache.compute(() -> computeAll(analysisId, overview));
+        }
         if (analysis.getStatus() == AnalysisStatus.DONE) {
             return cache.get(analysisId, () -> compute(analysisId, overview));
         }
@@ -78,6 +106,29 @@ public class StructureService {
     }
 
     /**
+     * 인덱스 파일 전체의 구조 (WP-5 AC15). 간선은 전체 파일 사이에서 계산하고 노드·간선을 상한까지 자른다. context-path는 선별 파일에서만 읽는다
+     * (테스트 설정 파일이 섞이지 않게).
+     */
+    private Computed computeAll(long analysisId, AnalysisOverview overview) {
+        List<AnalysisFile> files = analysisService.findStructureFiles(analysisId);
+        List<ApiEndpoint> apis = overview == null ? null : overview.apis();
+        List<AnalysisFile> apiFiles =
+                apis == null ? List.of() : analysisService.findControllerFiles(analysisId);
+        WorkBudget budget = allAnalyzer.newBudget();
+        AnalysisStructureResponse full =
+                analyze(
+                        allAnalyzer,
+                        files,
+                        ContextPathReader.read(
+                                files.stream().filter(AnalysisFile::isSelected).toList()),
+                        apiFiles,
+                        apis,
+                        budget);
+        return new Computed(
+                StructureScope.limit(full, allMaxNodes, allMaxEdges), !budget.exhausted());
+    }
+
+    /**
      * 선별 파일과 개요의 API 목록으로 구조를 계산한다. 서비스와 평가 러너(SD-1 AC1, 보고서 {@code structure})가 같은 경로를 쓴다.
      *
      * @param files 선별 파일 (구조 노드)
@@ -88,6 +139,17 @@ public class StructureService {
     public static AnalysisStructureResponse analyze(
             StructureAnalyzer analyzer,
             List<AnalysisFile> files,
+            List<AnalysisFile> apiFiles,
+            List<ApiEndpoint> apis,
+            WorkBudget budget) {
+        return analyze(analyzer, files, ContextPathReader.read(files), apiFiles, apis, budget);
+    }
+
+    /** context-path를 따로 받는다 (scope=all). */
+    static AnalysisStructureResponse analyze(
+            StructureAnalyzer analyzer,
+            List<AnalysisFile> files,
+            String contextPath,
             List<AnalysisFile> apiFiles,
             List<ApiEndpoint> apis,
             WorkBudget budget) {
@@ -108,6 +170,6 @@ public class StructureService {
                 apis = merged;
             }
         }
-        return analyzer.analyze(files, apis, ContextPathReader.read(files), incomplete, budget);
+        return analyzer.analyze(files, apis, contextPath, incomplete, budget);
     }
 }

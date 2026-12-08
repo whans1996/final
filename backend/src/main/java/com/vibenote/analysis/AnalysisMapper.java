@@ -101,6 +101,11 @@ public interface AnalysisMapper {
     List<AnalysisFile> findControllerFiles(long analysisId);
 
     /**
+     * 구조 그래프 scope=all 입력 (WP-5 AC15): 인덱스 파일 전체(선별 여부와 상관없음, content·selected·역할·요약 포함), id 오름차순.
+     */
+    List<AnalysisFile> findStructureFiles(long analysisId);
+
+    /**
      * 분석의 파일 목록(content 제외, F-06 AC10). selected면 선별 파일 id 오름차순, 아니면 선별 밖 파일 경로 오름차순(열 콜레이션이라 대소문자
      * 무시, F-28b AC1).
      */

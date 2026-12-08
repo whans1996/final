@@ -188,6 +188,113 @@ class StructureControllerTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.edges[1].grade").value("CODE"));
     }
 
+    /** 선별 밖 파일 (인덱스에만 있다). */
+    private long insertUnselected(long analysisId, String path, String layer, String content) {
+        long fileId = insertFile(analysisId, path, layer, null, content);
+        jdbc.update("UPDATE analysis_files SET selected = FALSE WHERE id = ?", fileId);
+        return fileId;
+    }
+
+    private ResultActions getStructure(Long userId, long analysisId, String scope)
+            throws Exception {
+        var request = get("/api/analyses/{id}/structure", analysisId).param("scope", scope);
+        if (userId != null) {
+            request.header(
+                    "Authorization", "Bearer " + tokenProvider.createAccessToken(userId, "USER"));
+        }
+        return mockMvc.perform(request);
+    }
+
+    /** fullAnalysis + 선별 밖 테스트(TodoService를 씀)·화면(Gone.vue, 선별 화면이 import)·README. */
+    private long[] analysisWithIndex(long userId, boolean isPublic) {
+        long[] ids = fullAnalysis(userId, isPublic);
+        long test =
+                insertUnselected(
+                        ids[0],
+                        "src/test/java/com/example/todo/TodoServiceTest.java",
+                        "test",
+                        "package com.example.todo;\n"
+                                + "class TodoServiceTest {\n"
+                                + "  TodoService service;\n"
+                                + "}");
+        long gone =
+                insertUnselected(
+                        ids[0], "frontend/src/views/Gone.vue", "vue", "<template><p/></template>");
+        long readme = insertUnselected(ids[0], "README.md", "doc", "# todo");
+        return new long[] {ids[0], ids[1], ids[2], ids[3], test, gone, readme};
+    }
+
+    @Test
+    void WP5_AC15_scope_all이면_주인에게_인덱스_전체와_selected를_주고_간선을_전체에서_계산한다() throws Exception {
+        long owner = createUser("wp5ac15");
+        long[] ids = analysisWithIndex(owner, false);
+        long service = ids[2];
+        long view = ids[3];
+        long test = ids[4];
+        long gone = ids[5];
+
+        getStructure(owner, ids[0], "all")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes.length()").value(6))
+                .andExpect(jsonPath("$.nodes[0].selected").value(true))
+                .andExpect(jsonPath("$.nodes[3].fileId").value(test))
+                .andExpect(jsonPath("$.nodes[3].selected").value(false))
+                .andExpect(jsonPath("$.nodes[3].layer").value("test"))
+                .andExpect(jsonPath("$.nodes[5].name").value("README.md"))
+                .andExpect(jsonPath("$.nodesTruncated").value(false))
+                .andExpect(
+                        jsonPath("$.edges[?(@.from == " + test + " && @.to == " + service + ")]")
+                                .exists())
+                .andExpect(
+                        jsonPath("$.edges[?(@.from == " + view + " && @.to == " + gone + ")]")
+                                .exists())
+                // 선별 밖이라 확인하지 못했던 import가 이제 간선이다
+                .andExpect(jsonPath("$.unresolved.length()").value(0));
+        assertThat(cache.contains(ids[0], StructureScope.ALL)).isTrue();
+    }
+
+    @Test
+    void WP5_AC15_scope가_없거나_selected면_지금_응답에_selected_true만_더해진다() throws Exception {
+        long owner = createUser("wp5ac15b");
+        long[] ids = analysisWithIndex(owner, false);
+
+        String plain =
+                getStructure(owner, ids[0])
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.nodes.length()").value(3))
+                        .andExpect(jsonPath("$.nodes[0].selected").value(true))
+                        .andExpect(jsonPath("$.nodes[2].selected").value(true))
+                        .andExpect(jsonPath("$.nodesTruncated").value(false))
+                        .andExpect(jsonPath("$.unresolved[0].reason").value("NOT_SELECTED"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        assertThat(
+                        getStructure(owner, ids[0], "selected")
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString())
+                .isEqualTo(plain);
+    }
+
+    @Test
+    void WP5_AC15_남의_공개_분석은_scope_all이어도_선별_파일만_주고_잘못된_scope는_400() throws Exception {
+        long owner = createUser("wp5ac15c");
+        long viewer = createUser("wp5ac15d");
+        long[] ids = analysisWithIndex(owner, true);
+
+        getStructure(viewer, ids[0], "all")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes.length()").value(3))
+                .andExpect(jsonPath("$.nodes[?(@.selected == false)]").isEmpty());
+        getStructure(null, ids[0], "all")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes.length()").value(3));
+        getStructure(owner, ids[0], "every")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"));
+    }
+
     @Test
     void AC12_파일이_없는_진행_중_분석은_빈_배열로_200() throws Exception {
         long owner = createUser("owner");

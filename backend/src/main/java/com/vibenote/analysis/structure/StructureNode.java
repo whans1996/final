@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /** 구조 그래프의 파일 하나 (F-21a 3절). */
-@Schema(description = "선별 파일")
+@Schema(description = "분석 파일 (scope=all이면 선별 밖 파일도)")
 public record StructureNode(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "파일 ID", example = "101")
                 long fileId,
@@ -49,14 +49,19 @@ public record StructureNode(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "층 태그 자리 (WP-5 AC4, 학습설계 10.1절). 지금은 언제나 빈 배열",
                         example = "[]")
-                List<String> tags) {
+                List<String> tags,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "선별(설명 대상) 파일인가 (WP-5 AC15). scope=all에서만 false가 온다",
+                        example = "true")
+                boolean selected) {
 
     public StructureNode {
         tags = tags == null ? List.of() : List.copyOf(tags);
     }
 
-    /** 설명 요약·태그 없는 노드. */
+    /** 설명 요약·태그 없는 선별 노드. */
     public StructureNode(long fileId, String path, String name, String layer, String role) {
-        this(fileId, path, name, layer, role, null, List.of());
+        this(fileId, path, name, layer, role, null, List.of(), true);
     }
 }

@@ -149,7 +149,8 @@ public final class StructureAnalyzer {
                 file.getLayer(),
                 file.getRole(),
                 file.getSummary(),
-                List.of());
+                List.of(),
+                file.isSelected());
     }
 
     private static String extension(AnalysisFile file) {

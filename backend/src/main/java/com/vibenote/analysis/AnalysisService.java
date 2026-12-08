@@ -477,6 +477,11 @@ public class AnalysisService {
         return analysisMapper.findApiAndFlowFiles(analysisId);
     }
 
+    /** 인덱스 파일 전체(선별 밖 포함, content 포함, id 오름차순). 구조 그래프 scope=all 입력이다 (WP-5 AC15). */
+    public List<AnalysisFile> findStructureFiles(long analysisId) {
+        return analysisMapper.findStructureFiles(analysisId);
+    }
+
     /** controller 파일 전체(선별 밖 포함, content 포함). 구조 계산이 개요 API의 잘림·중복을 다시 훑는다 (F-26b AC10). */
     public List<AnalysisFile> findControllerFiles(long analysisId) {
         return analysisMapper.findControllerFiles(analysisId);

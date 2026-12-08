@@ -191,6 +191,9 @@ analysis:
     cache-size: 64
     max-concurrent: 2
     queue-timeout: 10s
+    # WP-5 AC15 scope=all (인덱스 전체) 노드·간선 상한
+    all-max-nodes: 400
+    all-max-edges: 600
 
 # NCS 능력단위 관리자 동기화 (docs/specs/K-2a-ncs-catalog.md AC10·AC11, concept.ncs.sync.NcsProperties).
 # 공공데이터포털 15150267 상세 API. 호스트는 여기서만 정한다(사용자 입력 주소 없음). 키가 없으면 동기화는 503 NCS_001

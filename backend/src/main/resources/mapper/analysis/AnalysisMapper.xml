@@ -175,6 +175,15 @@
         ORDER BY id
     </select>
 
+    <!-- WP-5 AC15: 구조 그래프 scope=all. 인덱스 파일 전체 -->
+    <select id="findStructureFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, role, summary, selected, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId}
+        ORDER BY id
+    </select>
+
     <!-- F-28b AC1: selected=false는 선별 밖 파일을 경로순으로 (열 콜레이션 utf8mb4_0900_ai_ci라 대소문자 무시) -->
     <select id="findFileSummaries" resultType="com.vibenote.analysis.domain.AnalysisFile">
         SELECT id, analysis_id, path, layer, role, summary, selected, explain_status

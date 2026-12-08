@@ -31,8 +31,11 @@ public class StructureCache {
     /** 계산 결과. cacheable이 거짓(작업 예산을 다 씀 등)이면 응답만 하고 캐시에 두지 않는다. */
     public record Computed(AnalysisStructureResponse response, boolean cacheable) {}
 
-    private final Map<Long, AnalysisStructureResponse> results;
-    private final Map<Long, CompletableFuture<AnalysisStructureResponse>> running =
+    /** 분석 id와 범위 (WP-5 AC15: 범위마다 따로 둔다). */
+    private record Key(long analysisId, StructureScope scope) {}
+
+    private final Map<Key, AnalysisStructureResponse> results;
+    private final Map<Key, CompletableFuture<AnalysisStructureResponse>> running =
             new ConcurrentHashMap<>();
     private final Semaphore permits;
     private final Duration queueTimeout;
@@ -43,7 +46,7 @@ public class StructureCache {
                 new LinkedHashMap<>(16, 0.75f, true) {
                     @Override
                     protected boolean removeEldestEntry(
-                            Map.Entry<Long, AnalysisStructureResponse> eldest) {
+                            Map.Entry<Key, AnalysisStructureResponse> eldest) {
                         return size() > size;
                     }
                 };
@@ -56,24 +59,31 @@ public class StructureCache {
      * 계산이 예외로 끝나면 기다리던 요청도 같은 예외다.
      */
     public AnalysisStructureResponse get(long analysisId, Supplier<Computed> compute) {
-        AnalysisStructureResponse cached = cached(analysisId);
+        return get(analysisId, StructureScope.SELECTED, compute);
+    }
+
+    /** 범위별 DONE 분석 결과 (WP-5 AC15). 범위마다 캐시·계산 중 표시를 따로 둔다. */
+    public AnalysisStructureResponse get(
+            long analysisId, StructureScope scope, Supplier<Computed> compute) {
+        Key key = new Key(analysisId, scope);
+        AnalysisStructureResponse cached = cached(key);
         if (cached != null) {
             return cached;
         }
         CompletableFuture<AnalysisStructureResponse> mine = new CompletableFuture<>();
-        CompletableFuture<AnalysisStructureResponse> other = running.putIfAbsent(analysisId, mine);
+        CompletableFuture<AnalysisStructureResponse> other = running.putIfAbsent(key, mine);
         if (other != null) {
             return await(other);
         }
         try {
             // 첫 확인과 등록 사이에 다른 요청이 계산을 마쳤을 수 있다
-            AnalysisStructureResponse response = cached(analysisId);
+            AnalysisStructureResponse response = cached(key);
             if (response == null) {
                 Computed computed = limited(compute);
                 response = computed.response();
                 if (computed.cacheable()) {
                     synchronized (results) {
-                        results.put(analysisId, response);
+                        results.put(key, response);
                     }
                 }
             }
@@ -84,7 +94,7 @@ public class StructureCache {
             throw e;
         } finally {
             // 결과를 넣은 뒤에 지운다: 새 요청은 계산 중 표시나 캐시 중 하나를 본다
-            running.remove(analysisId, mine);
+            running.remove(key, mine);
         }
     }
 
@@ -97,7 +107,7 @@ public class StructureCache {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisDeletedEvent event) {
         synchronized (results) {
-            results.remove(event.analysisId());
+            evictAll(event.analysisId());
         }
     }
 
@@ -105,19 +115,30 @@ public class StructureCache {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileExplainedEvent event) {
         synchronized (results) {
-            results.remove(event.analysisId());
+            evictAll(event.analysisId());
         }
     }
 
     boolean contains(long analysisId) {
+        return contains(analysisId, StructureScope.SELECTED);
+    }
+
+    boolean contains(long analysisId, StructureScope scope) {
         synchronized (results) {
-            return results.containsKey(analysisId);
+            return results.containsKey(new Key(analysisId, scope));
         }
     }
 
-    private AnalysisStructureResponse cached(long analysisId) {
+    /** 호출자가 results를 잡고 부른다. */
+    private void evictAll(long analysisId) {
+        for (StructureScope scope : StructureScope.values()) {
+            results.remove(new Key(analysisId, scope));
+        }
+    }
+
+    private AnalysisStructureResponse cached(Key key) {
         synchronized (results) {
-            return results.get(analysisId);
+            return results.get(key);
         }
     }
 
