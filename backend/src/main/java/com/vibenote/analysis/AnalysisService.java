@@ -584,12 +584,18 @@ public class AnalysisService {
      */
     @Transactional(readOnly = true)
     public AnalysisFileResponse getFile(AnalysisViewer viewer, long analysisId, long fileId) {
+        return AnalysisFileResponse.from(
+                findViewableFile(viewer, analysisId, fileId), explainProperties.maxFileChars());
+    }
+
+    /** 볼 수 있는 분석의 파일 행 (원문 포함). 권한·에러는 {@link #getFile}과 같다 (WP-5 AC16 메서드 목록이 쓴다). */
+    @Transactional(readOnly = true)
+    public AnalysisFile findViewableFile(AnalysisViewer viewer, long analysisId, long fileId) {
         Analysis analysis = checkViewable(viewer, analysisId);
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         return analysisMapper
                 .findFile(analysisId, fileId)
                 .filter(f -> owner || f.isSelected())
-                .map(f -> AnalysisFileResponse.from(f, explainProperties.maxFileChars()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
 

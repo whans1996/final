@@ -65,6 +65,7 @@ public class SecurityConfig {
         "/api/analyses/{id:\\d+}",
         "/api/analyses/{id:\\d+}/files",
         "/api/analyses/{id:\\d+}/files/{fileId:\\d+}",
+        "/api/analyses/{id:\\d+}/files/{fileId:\\d+}/symbols", // WP-5 AC16 메서드 목록 (파일 조회와 같은 범위)
         "/api/analyses/{id:\\d+}/concepts",
         "/api/analyses/{id:\\d+}/job-focus", // WP-8 H3 직무별 강조 (concepts와 같은 범위)
         "/api/analyses/{id:\\d+}/flows",

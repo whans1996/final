@@ -295,6 +295,73 @@ class StructureControllerTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.code").value("COMMON_400"));
     }
 
+    private ResultActions getSymbols(Long userId, long analysisId, long fileId) throws Exception {
+        var request = get("/api/analyses/{id}/files/{fileId}/symbols", analysisId, fileId);
+        if (userId != null) {
+            request.header(
+                    "Authorization", "Bearer " + tokenProvider.createAccessToken(userId, "USER"));
+        }
+        return mockMvc.perform(request);
+    }
+
+    @Test
+    void WP5_AC16_파일의_메서드_목록을_줄_범위와_함께_준다() throws Exception {
+        long owner = createUser("wp5ac16");
+        long id = analysis(owner, "DONE", false);
+        long service =
+                insertFile(
+                        id,
+                        "src/main/java/a/TodoService.java",
+                        "service",
+                        null,
+                        "package a;\n"
+                                + "public class TodoService {\n"
+                                + "  public Todo create(String t) {\n"
+                                + "    return null;\n"
+                                + "  }\n"
+                                + "}\n");
+        long mapper =
+                insertFile(id, "src/main/resources/mapper/TodoMapper.xml", "mapper", null, "<a/>");
+
+        getSymbols(owner, id, service)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.symbols.length()").value(1))
+                .andExpect(jsonPath("$.symbols[0].name").value("create"))
+                .andExpect(jsonPath("$.symbols[0].kind").value("METHOD"))
+                .andExpect(jsonPath("$.symbols[0].startLine").value(3))
+                .andExpect(jsonPath("$.symbols[0].endLine").value(5));
+        getSymbols(owner, id, mapper)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.symbols.length()").value(0));
+    }
+
+    @Test
+    void WP5_AC16_권한은_파일_조회와_같다() throws Exception {
+        long owner = createUser("wp5ac16b");
+        long viewer = createUser("wp5ac16c");
+        long[] ids = analysisWithIndex(owner, true);
+        long privateId = fullAnalysis(owner, false)[0];
+        long privateFile =
+                jdbc.queryForObject(
+                        "SELECT MIN(id) FROM analysis_files WHERE analysis_id = ?",
+                        Long.class,
+                        privateId);
+
+        getSymbols(viewer, ids[0], ids[1]).andExpect(status().isOk());
+        getSymbols(null, ids[0], ids[1]).andExpect(status().isOk());
+        // 선별 밖 파일은 주인만
+        getSymbols(owner, ids[0], ids[4]).andExpect(status().isOk());
+        getSymbols(viewer, ids[0], ids[4])
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
+        getSymbols(viewer, privateId, privateFile)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        getSymbols(owner, ids[0], privateFile)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_001"));
+    }
+
     @Test
     void AC12_파일이_없는_진행_중_분석은_빈_배열로_200() throws Exception {
         long owner = createUser("owner");

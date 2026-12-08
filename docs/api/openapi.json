@@ -3170,6 +3170,50 @@
         "required" : [ "fileId", "path", "summary" ],
         "type" : "object"
       },
+      "FileSymbol" : {
+        "description" : "파일 안 함수·메서드 선언",
+        "properties" : {
+          "endLine" : {
+            "description" : "본문 끝 줄 (본문이 없으면 startLine)",
+            "example" : 52,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "kind" : {
+            "description" : "종류",
+            "enum" : [ "METHOD", "CONSTRUCTOR", "FUNCTION" ],
+            "example" : "METHOD",
+            "type" : "string"
+          },
+          "name" : {
+            "description" : "이름",
+            "example" : "create",
+            "type" : "string"
+          },
+          "startLine" : {
+            "description" : "선언 이름 줄 (1부터)",
+            "example" : 40,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "endLine", "kind", "name", "startLine" ],
+        "type" : "object"
+      },
+      "FileSymbolsResponse" : {
+        "description" : "파일의 함수·메서드 선언 목록",
+        "properties" : {
+          "symbols" : {
+            "description" : "줄 순서, 최대 200개. 지원하지 않는 파일(XML·SQL 등)은 빈 배열",
+            "items" : {
+              "$ref" : "#/components/schemas/FileSymbol"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "symbols" ],
+        "type" : "object"
+      },
       "FlowEndpoint" : {
         "description" : "API 하나 (개요 apis의 method·path 그대로)",
         "properties" : {
@@ -13563,6 +13607,62 @@
           }
         },
         "summary" : "파일 설명 요청 (요청 시 설명)",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/files/{fileId}/symbols" : {
+      "get" : {
+        "description" : "파일의 함수·메서드 선언과 줄 범위 (코드 지도 메서드 단계). Java는 메서드·생성자, JS·TS·Vue <script>는 함수 선언·화살표 함수·클래스 메서드, 그 밖은 빈 배열. 줄 순서로 최대 200개. 권한은 파일 하나 조회와 같다 (선별 밖 파일은 주인만).",
+        "operationId" : "symbols",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "fileId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FileSymbolsResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·삭제된 분석·볼 수 없는 남의 분석 (ANALYSIS_404), 그 분석의 파일이 아님·남에게 선별 밖 파일 (ANALYSIS_001)"
+          }
+        },
+        "security" : [ ],
+        "summary" : "파일 메서드 목록",
         "tags" : [ "분석" ]
       }
     },
