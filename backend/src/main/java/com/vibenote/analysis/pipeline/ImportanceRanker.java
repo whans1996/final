@@ -65,6 +65,11 @@ public class ImportanceRanker {
     /** React 컴포넌트 파일. layer는 js 그대로이되 가중치는 Vue 컴포넌트와 같다 (F-26b AC6). */
     private static final Set<String> COMPONENT_EXTENSIONS = Set.of("tsx", "jsx");
 
+    /** JPA 엔티티 domain의 가중치: config와 같은 5 ({@code @Table}만 있으면 3 그대로, WP-5 AC20). */
+    private static final int ENTITY_WEIGHT = 5;
+
+    private static final Pattern ENTITY_ANNOTATION = Pattern.compile("@(?:\\w+\\.)*Entity\\b");
+
     /** 요청 경로 Java(필터·인터셉터)의 가중치 하한: service와 같다 (F-26b AC7, #283). */
     private static final int REQUEST_PATH_WEIGHT = 8;
 
@@ -231,7 +236,8 @@ public class ImportanceRanker {
 
     /**
      * layer 가중치. {@code .tsx}·{@code .jsx}는 Vue 컴포넌트와 같은 6, 요청 경로 Java(필터·인터셉터)는 service와 같은 8을
-     * 하한으로 둔다 (F-26b AC6·AC7). layer 값은 바꾸지 않으므로 config 상한에도 세지 않는다.
+     * 하한으로 둔다 (F-26b AC6·AC7). 주석 밖 {@code @Entity}가 있는 domain은 5다 (WP-5 AC20). layer 값은 바꾸지 않으므로
+     * config 상한에도 세지 않는다.
      */
     private static int weight(Scored s) {
         int weight = WEIGHTS.get(s.layer());
@@ -241,7 +247,18 @@ public class ImportanceRanker {
         if (FileSelector.isRequestPath(s.path(), s.file().content())) {
             weight = Math.max(weight, REQUEST_PATH_WEIGHT);
         }
+        if (s.layer() == Layer.DOMAIN && isEntity(s)) {
+            weight = Math.max(weight, ENTITY_WEIGHT);
+        }
         return weight;
+    }
+
+    /** 주석 밖에 {@code @Entity}가 있는 Java 파일 (WP-5 AC20). */
+    private static boolean isEntity(Scored s) {
+        String content = s.file().content();
+        return content != null
+                && s.path().toLowerCase(Locale.ROOT).endsWith(".java")
+                && ENTITY_ANNOTATION.matcher(JavaComments.strip(content)).find();
     }
 
     private static boolean isEntry(Scored s) {
