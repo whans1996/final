@@ -34,9 +34,11 @@ import java.util.stream.Collectors;
  * FE → API {@code HTTP} 간선 (F-21a AC7~AC11).
  *
  * <p>HTTP 호출은 받는 쪽 R의 {@code R.get/delete/head/options(url, config)}, {@code R.post/put/patch(url,
- * data, config)}, {@code R.request(config)}, {@code R(config)}와 {@code fetch(url, init)}뿐이다. R은
- * axios import 이름, 같은 파일의 {@code const X = axios.create(…)}, 선별 파일에서 import한 이름이 그 파일의 {@code
- * axios.create(…)} 내보내기에 이어질 때만이다. URL을 계산하지 못했고 그 이유가 이름 있는 함수의 매개변수면 그 함수를 부른 곳마다 한 단계 인라인한다.
+ * data, config)}·{@code R.postForm/putForm/patchForm(url, data, config)}, {@code
+ * R.request(config)}, {@code R(config)}·{@code R(url, config)}(첫 인자가 문자열일 때)와 {@code fetch(url,
+ * init)}뿐이다. R은 axios import 이름, 같은 파일의 {@code const X = axios.create(…)}, 선별 파일에서 import한 이름이 그
+ * 파일의 {@code axios.create(…)} 내보내기에 이어질 때만이다. URL을 계산하지 못했고 그 이유가 이름 있는 함수의 매개변수면 그 함수를 부른 곳마다 한 단계
+ * 인라인한다.
  *
  * <p>작업 예산을 다 쓰면 남은 HTTP 호출은 URL_UNKNOWN이다. 호출 하나를 계산하다 예상하지 못한 예외가 나도 그 호출만 URL_UNKNOWN이다.
  */
@@ -46,6 +48,13 @@ public final class HttpLinker {
 
     private static final Set<String> URL_CONFIG_SECOND = Set.of("get", "delete", "head", "options");
     private static final Set<String> URL_CONFIG_THIRD = Set.of("post", "put", "patch");
+
+    /**
+     * axios 1.x의 {@code R.postForm/putForm/patchForm(url, data, config)} → HTTP 메서드 (WP-5 AC21,
+     * #121).
+     */
+    private static final Map<String, String> FORM_METHODS =
+            Map.of("postForm", "POST", "putForm", "PUT", "patchForm", "PATCH");
 
     private static final int MAX_CONFIG_DEPTH = 16;
 
@@ -169,7 +178,7 @@ public final class HttpLinker {
         if (URL_CONFIG_SECOND.contains(member)) {
             shape = Shape.URL_THEN_CONFIG;
             configIndex = 1;
-        } else if (URL_CONFIG_THIRD.contains(member)) {
+        } else if (URL_CONFIG_THIRD.contains(member) || FORM_METHODS.containsKey(member)) {
             shape = Shape.URL_THEN_CONFIG;
             configIndex = 2;
         } else if (member.equals("request")) {
@@ -355,16 +364,24 @@ public final class HttpLinker {
         Config config = null;
         switch (http.shape()) {
             case URL_THEN_CONFIG -> {
-                method = call.member().toUpperCase(Locale.ROOT);
+                method =
+                        FORM_METHODS.getOrDefault(
+                                call.member(), call.member().toUpperCase(Locale.ROOT));
                 url = expr(call.arg(0), module, bindings);
                 config = config(call.arg(http.configIndex()), module, bindings, 0);
             }
             case CONFIG -> {
-                config = config(call.arg(0), module, bindings, 0);
-                if (config.props() == null) {
-                    return Outcome.failed(UnresolvedReason.URL_UNKNOWN, config.paramOf());
+                if (call.member() == null && stringArg(call.arg(0), module, bindings, 0)) {
+                    // R(url, config): 첫 인자가 문자열일 때만 url이고 둘째 인자가 config다 (WP-5 AC21, #121)
+                    url = expr(call.arg(0), module, bindings);
+                    config = config(call.arg(1), module, bindings, 0);
+                } else {
+                    config = config(call.arg(0), module, bindings, 0);
+                    if (config.props() == null) {
+                        return Outcome.failed(UnresolvedReason.URL_UNKNOWN, config.paramOf());
+                    }
+                    url = config.prop("url");
                 }
-                url = config.prop("url");
                 method = method(config.prop("method"), http.receiver());
             }
             default -> {
@@ -764,6 +781,97 @@ public final class HttpLinker {
         }
         UrlValue value = evaluator.eval(method.tokens(), method.module(), method.bindings());
         return value.known() ? value.text().toUpperCase(Locale.ROOT) : null;
+    }
+
+    /**
+     * 식이 문자열인지 확실한지: 문자열·템플릿 리터럴, 문자열 피연산자가 있는 {@code +} 연결, 그런 값의 const·인라인 중인 인자·선별 파일에서 import한
+     * const. axios는 첫 인자가 문자열일 때만 {@code R(url, config)}로 읽고 아니면 그 인자를 config로 본다 (WP-5 AC21,
+     * #121). 모르면 false(config로 본다: 객체 리터럴이 아니면 계산하지 못한 config다).
+     */
+    private boolean stringArg(List<JsToken> tokens, JsModule module, Bindings bindings, int depth) {
+        if (tokens == null
+                || tokens.isEmpty()
+                || depth > MAX_CONFIG_DEPTH
+                || tokens.size() > UrlEvaluator.MAX_TOKENS) {
+            return false;
+        }
+        budget.spend();
+        if (tokens.size() == 1) {
+            JsToken token = tokens.get(0);
+            return switch (token.kind()) {
+                case STRING, TEMPLATE -> true;
+                case IDENT -> stringName(token, module, bindings, depth);
+                default -> false;
+            };
+        }
+        List<List<JsToken>> operands = splitPlus(tokens);
+        if (operands.size() > 1) {
+            // 문자열 피연산자가 하나라도 있으면 + 는 문자열 연결이다
+            for (List<JsToken> operand : operands) {
+                if (operand.size() == 1 && stringArg(operand, module, bindings, depth + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return tokens.get(0).is("(")
+                && closingParen(tokens, 0) == tokens.size() - 1
+                && stringArg(tokens.subList(1, tokens.size() - 1), module, bindings, depth + 1);
+    }
+
+    private boolean stringName(JsToken name, JsModule module, Bindings bindings, int depth) {
+        Optional<JsDecl> decl = module.lookup(name.text(), name.start());
+        if (decl.isPresent()) {
+            JsDecl d = decl.get();
+            if (d.kind() == JsDecl.Kind.CONST) {
+                return stringArg(d.init(), module, bindings, depth + 1);
+            }
+            if (d.kind() == JsDecl.Kind.PARAM
+                    && d.function().equals(bindings.function())
+                    && !module.reassigned(d)) {
+                Arg arg = bindings.args().get(name.text());
+                return arg != null
+                        && stringArg(arg.tokens(), arg.module(), Bindings.NONE, depth + 1);
+            }
+            return false;
+        }
+        Optional<Map.Entry<JsImport, String>> imported = module.importOf(name.text());
+        if (imported.isEmpty() || imported.get().getKey().target() == null) {
+            return false;
+        }
+        JsModule target = modules.get(imported.get().getKey().target());
+        JsExport export = target == null ? null : target.exports().get(imported.get().getValue());
+        if (export == null) {
+            return false;
+        }
+        if (export.expr() != null) {
+            return stringArg(export.expr(), target, Bindings.NONE, depth + 1);
+        }
+        int next = depth + 1;
+        return target.lookupTopLevel(export.local())
+                .filter(d -> d.kind() == JsDecl.Kind.CONST)
+                .map(d -> stringArg(d.init(), target, Bindings.NONE, next))
+                .orElse(false);
+    }
+
+    /** 괄호 밖의 {@code +}로 나눈다. */
+    private static List<List<JsToken>> splitPlus(List<JsToken> tokens) {
+        List<List<JsToken>> parts = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < tokens.size(); i++) {
+            JsToken token = tokens.get(i);
+            if (token.is("(") || token.is("[") || token.is("{")) {
+                depth++;
+            } else if (token.is(")") || token.is("]") || token.is("}")) {
+                depth--;
+            } else if (token.is("+") && depth == 0) {
+                parts.add(tokens.subList(start, i));
+                start = i + 1;
+            }
+        }
+        parts.add(tokens.subList(start, tokens.size()));
+        return parts;
     }
 
     private static Expr expr(List<JsToken> tokens, JsModule module, Bindings bindings) {

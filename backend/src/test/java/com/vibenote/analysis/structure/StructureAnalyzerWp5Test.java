@@ -1,0 +1,219 @@
+package com.vibenote.analysis.structure;
+
+import static com.vibenote.analysis.structure.StructureFiles.file;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import com.vibenote.analysis.domain.AnalysisFile;
+import com.vibenote.analysis.explain.ApiEndpoint;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/**
+ * WP-5 AC21 (#121, docs/specs/WP-5-code-map.md 2.2절): F-21a 구조 그래프의 드문 경우. 경우마다 간선(또는 정확한 줄)이 생기는
+ * 예와 틀린 간선이 생기면 안 되는 예를 한 쌍으로 둔다. 입력은 테스트 안의 가짜 프로젝트다.
+ */
+class StructureAnalyzerWp5Test {
+
+    private final StructureAnalyzer analyzer = new StructureAnalyzer(150, 100);
+
+    private static AnalysisFile js(long id, String path, String content) {
+        return file(id, path, path.endsWith(".vue") ? "vue" : "js", content);
+    }
+
+    private static ApiEndpoint api(String method, String path, long fileId) {
+        return new ApiEndpoint(method, path, fileId);
+    }
+
+    private AnalysisStructureResponse run(List<ApiEndpoint> apis, AnalysisFile... files) {
+        return analyzer.analyze(List.of(files), apis, null);
+    }
+
+    private static List<StructureEdge> http(AnalysisStructureResponse response) {
+        return response.edges().stream().filter(e -> e.type() == EdgeType.HTTP).toList();
+    }
+
+    private static List<UnresolvedLink> httpUnresolved(AnalysisStructureResponse response) {
+        return response.unresolved().stream()
+                .filter(u -> u.kind() == UnresolvedKind.HTTP_CALL)
+                .toList();
+    }
+
+    private static StructureEdge edge(long from, long to, int line) {
+        return new StructureEdge(from, to, EdgeType.HTTP, line);
+    }
+
+    // ---- 3. 간선이 빠지는 쪽만인 HTTP 경우 ----
+
+    @Test
+    void WP5_AC21_3_HEAD_요청은_GET_매핑과_이어진다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("GET", "/api/items", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                axios.head('/api/todos')
+                                fetch('/api/items', { method: 'HEAD' })
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 2), edge(1, 101, 3));
+    }
+
+    @Test
+    void WP5_AC21_3_HEAD는_POST_매핑과_잇지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("POST", "/api/todos", 100)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                axios.head('/api/todos')
+                                """));
+
+        assertThat(http(response)).isEmpty();
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactly(tuple(2, UnresolvedReason.NO_MATCHING_API));
+    }
+
+    @Test
+    void WP5_AC21_3_끝_슬래시는_같은_경로의_매핑과_이어진다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos/", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                axios.get('/api/todos/')
+                                axios.post('/api/todos', {})
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 2), edge(1, 101, 3));
+    }
+
+    @Test
+    void WP5_AC21_3_끝_슬래시는_경로_변수_매핑과_잇지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos/{id}", 100)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                axios.get('/api/todos/')
+                                """));
+
+        assertThat(http(response)).isEmpty();
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactly(tuple(2, UnresolvedReason.NO_MATCHING_API));
+    }
+
+    @Test
+    void WP5_AC21_3_axios_url_config_직접_호출은_config의_method로_잇는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(
+                                api("GET", "/api/todos", 100),
+                                api("POST", "/api/todos", 101),
+                                api("GET", "/api/items", 102),
+                                api("POST", "/api/items", 103),
+                                api("GET", "/api/tags/{id}", 104)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const http = axios.create({ baseURL: '/api' })
+                                const ITEMS = '/api/items'
+                                axios('/api/todos', { method: 'post' })
+                                axios(ITEMS)
+                                http('/items', { method: 'POST' })
+                                axios(`/api/tags/${id}`)
+                                """));
+
+        assertThat(http(response))
+                .containsExactly(
+                        edge(1, 101, 4), edge(1, 102, 5), edge(1, 103, 6), edge(1, 104, 7));
+    }
+
+    @Test
+    void WP5_AC21_3_axios_url_config의_method를_모르면_확정하지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                import { opts } from './opts'
+                                axios('/api/todos', { method: pick() })
+                                axios({ url: '/api/todos', method: 'post' }, '/api/other')
+                                axios(getUrl(), { method: 'post' })
+                                axios('/api/todos', opts)
+                                """));
+
+        // config가 첫 인자면 둘째 인자는 무시된다 (axios는 첫 인자가 문자열일 때만 url로 본다)
+        assertThat(http(response)).containsExactly(edge(1, 101, 4));
+        // 계산하지 못한 config에는 baseURL이 있을 수 있다 (axios.get(url, opts)와 같다)
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactly(
+                        tuple(3, UnresolvedReason.AMBIGUOUS),
+                        tuple(5, UnresolvedReason.URL_UNKNOWN),
+                        tuple(6, UnresolvedReason.BASE_URL_UNKNOWN));
+    }
+
+    @Test
+    void WP5_AC21_3_postForm_putForm_patchForm은_POST_PUT_PATCH다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(
+                                api("GET", "/api/files", 100),
+                                api("POST", "/api/files", 101),
+                                api("PUT", "/api/files/{id}", 102),
+                                api("PATCH", "/api/files/{id}", 103)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const http = axios.create({ baseURL: '/api' })
+                                axios.postForm('/api/files', form)
+                                http.putForm('/files/1', form)
+                                http.patchForm('/files/1', form, { headers: {} })
+                                """));
+
+        assertThat(http(response))
+                .containsExactly(edge(1, 101, 3), edge(1, 102, 4), edge(1, 103, 5));
+    }
+
+    @Test
+    void WP5_AC21_3_postForm은_GET_매핑과_잇지_않고_없는_getForm은_HTTP_호출이_아니다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/files", 100)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                axios.postForm('/api/files', form)
+                                axios.getForm('/api/files')
+                                """));
+
+        assertThat(http(response)).isEmpty();
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactly(tuple(2, UnresolvedReason.NO_MATCHING_API));
+    }
+}
