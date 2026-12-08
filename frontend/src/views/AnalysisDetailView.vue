@@ -51,6 +51,7 @@ import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
+import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue'
 import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
@@ -162,6 +163,12 @@ const unselectedCount = computed(() => {
   const a = analysis.value
   if (!a || a.indexedFileCount == null) return null
   return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
+})
+// WP-5 AC36: 분석에 든 파일 중 설명을 만들지 못한 파일 수 (설명한 파일 = 요약이 있는 분석 파일)
+const failedFileCount = computed(() => {
+  const a = analysis.value
+  if (!a || a.fileCount == null || a.explainedFileCount == null) return 0
+  return Math.max(0, a.fileCount - a.explainedFileCount)
 })
 // 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
 const sampleMode = computed(() => route.query.sample === '1')
@@ -670,6 +677,10 @@ watch(
           </BaseButton>
         </div>
         <template v-else-if="analysis">
+          <!-- WP-5 AC32: 요청 때 적은 중점 -->
+          <p v-if="analysis.focus" class="m-0 text-sm wrap-anywhere" data-section="focus">
+            <span class="font-semibold">중점:</span> {{ analysis.focus }}
+          </p>
           <!-- F-27 AC11: GMS 대신 Ollama로 만든 결과가 있으면 알린다 -->
           <p
             v-if="analysis.liteMode"
@@ -701,6 +712,17 @@ watch(
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
               >
+                <!-- WP-5 AC35·AC36: 개요·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
+                <AnalysisConceptRerun
+                  v-if="mine && (activeTab === 'overview' || activeTab === 'concepts')"
+                  class="mb-4"
+                  :analysis-id="analysis.id"
+                  :concept-status="analysis.conceptStatus ?? null"
+                  :reruns-left="analysis.conceptRerunsLeft ?? 0"
+                  :failed-file-count="failedFileCount"
+                  @updated="onUpdated"
+                  @open-files="selectTab('files')"
+                />
                 <JobFocusNote
                   v-if="activeTab === 'overview'"
                   class="mb-4"
@@ -753,8 +775,10 @@ watch(
                   @flow-deleted="onFlowDeleted"
                   @flows-done="flowsDoneTick++"
                 />
+                <!-- WP-5 AC35: 다시 뽑기가 끝나 상태가 바뀌면 개념 목록을 새로 부른다 -->
                 <AnalysisConceptsTab
                   v-else-if="activeTab === 'concepts'"
+                  :key="analysis.conceptStatus ?? 'none'"
                   :analysis-id="analysis.id"
                   :job-concept-ids="jobConceptIds"
                   :owner="mine"

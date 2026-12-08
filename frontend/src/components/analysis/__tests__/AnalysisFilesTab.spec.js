@@ -821,6 +821,15 @@ describe('AnalysisFilesTab 분석에 넣기·빼기 (WP-5 AC30·AC31)', () => {
     expect(wrapper.find('[data-error="exclude"]').text()).toBe('분석 파일을 모두 뺄 수는 없어요.')
   })
 
+  it('WP5_AC36 내 분석의 설명 없는 파일에는 목록에 "설명 없음"을 단다', async () => {
+    const mineTab = await mountTab({ mine: true })
+    const others = await mountTab({ mine: false })
+
+    expect(mineTab.findAll('[data-badge="no-summary"]')).toHaveLength(1)
+    expect(mineTab.find('[data-file-id="108"] [data-badge="no-summary"]').text()).toBe('설명 없음')
+    expect(others.find('[data-badge="no-summary"]').exists()).toBe(false)
+  })
+
   it('WP5_AC31 남의 분석이거나 고르지 않은 파일에는 "분석에서 빼기"가 없다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ selected: true }))
     const others = await mountTab({ selectedFileId: 101, mine: false })

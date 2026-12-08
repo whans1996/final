@@ -1820,3 +1820,80 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
     expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
   })
 })
+
+describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파일 (WP-5 AC32·AC35·AC36)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [], pendingCount: 0 })
+    jobsApi.fetchJobFocus.mockResolvedValue(EMPTY_FOCUS)
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+  })
+
+  it('WP5_AC32 요청 때 적은 중점이 있으면 "중점: …"을 보이고, 없으면 줄이 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ focus: '로그인과 JWT 인증 흐름' }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-section="focus"]').text()).toBe('중점: 로그인과 JWT 인증 흐름')
+
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ focus: null }))
+    const { wrapper: plain } = await mountDetail()
+    expect(plain.find('[data-section="focus"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC36 개요와 개념 탭 위에 개념 추출 실패·다시 뽑기와 설명 못 만든 파일 수를 보이고, 파일 수를 누르면 파일 탭으로 간다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({
+        conceptStatus: 'FAILED',
+        conceptRerunsLeft: 2,
+        fileCount: 3,
+        explainedFileCount: 1,
+      }),
+    )
+    const { wrapper, router } = await mountDetail()
+
+    expect(wrapper.find('[data-message="concept-status"]').text()).toBe('개념 추출에 실패했어요')
+    expect(wrapper.find('[data-action="rerun-concepts"]').text()).toBe('다시 뽑기 (남은 2회)')
+    expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+      '설명을 만들지 못한 파일 2개',
+    )
+
+    await wrapper.find('[data-action="open-failed-files"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'files' })
+    expect(wrapper.find('[data-section="result-issues"]').exists()).toBe(false)
+
+    await router.push('/analyses/42?tab=concepts')
+    await flushPromises()
+    expect(wrapper.find('[data-action="rerun-concepts"]').exists()).toBe(true)
+  })
+
+  it('WP5_AC35 다시 뽑기를 누르면 RUNNING 안내로 바뀐다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ conceptStatus: 'EMPTY', conceptRerunsLeft: 1 }),
+    )
+    analysesApi.rerunConcepts.mockResolvedValue({ conceptStatus: 'RUNNING', conceptRerunsLeft: 0 })
+    const { wrapper } = await mountDetail()
+
+    await wrapper.find('[data-action="rerun-concepts"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.rerunConcepts).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-message="concept-running"]').text()).toBe(
+      '개념을 다시 뽑는 중이에요',
+    )
+    wrapper.unmount()
+  })
+
+  it('WP5_AC36 남의 분석이거나 conceptStatus가 null이고 실패 파일이 없으면 안내가 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ conceptStatus: null }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-section="result-issues"]').exists()).toBe(false)
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ mine: false, conceptStatus: 'FAILED', conceptRerunsLeft: 2 }),
+    )
+    const { wrapper: others } = await mountDetail()
+    expect(others.find('[data-section="result-issues"]').exists()).toBe(false)
+  })
+})
