@@ -253,7 +253,7 @@ async function remove() {
     <p v-if="!editing" class="text-sm text-text-muted" data-message="visibility-hint">
       {{
         isDone
-          ? '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 선별한 파일의 코드를 읽을 수 있어요.'
+          ? '공개하면 팔로워 피드와 게시글 첨부에서 보이고, 로그인하지 않은 사람도 주소로 이 분석의 설명과 고른 파일의 코드를 읽을 수 있어요.'
           : '분석이 끝난 뒤에 공개할 수 있습니다.'
       }}
     </p>
@@ -341,7 +341,7 @@ async function remove() {
           비밀번호·키처럼 보이는 값 {{ preview.redactedCount }}개는 [REDACTED]로 가려져 보여요.
         </p>
         <p v-if="preview.hiddenFileCount > 0" class="m-0 text-text-muted" data-preview="hidden">
-          선별 밖 {{ preview.hiddenFileCount }}개 파일은 남에게 보이지 않아요.
+          설명하지 않은 {{ preview.hiddenFileCount }}개 파일은 남에게 보이지 않아요.
         </p>
       </div>
     </ConfirmDialog>

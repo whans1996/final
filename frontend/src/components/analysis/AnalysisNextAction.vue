@@ -1,0 +1,81 @@
+<script setup>
+// "다음 행동" 한 줄 (WP-5 AC11, B6). DONE 분석 상세의 "분석이 끝났습니다" 아래에 둔다.
+// 내 분석: DONE 흐름이 없으면 흐름 만들기 → 퀴즈가 READY이고 아직 풀지 않았으면 퀴즈 → 그 밖은 오늘 복습.
+// 남의 공개 분석(비회원 포함)은 "코드 지도 보기"만. 흐름·퀴즈를 못 불러오면 그 조건은 건너뛴다(복습으로 떨어진다).
+// 판단 전에는 아무것도 그리지 않는다 (줄이 바뀌며 튀지 않게).
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { fetchAnalysisFlows } from '@/api/analyses'
+import { fetchAnalysisQuiz } from '@/api/quizzes'
+import { useLatestRequest } from '@/composables/useLatestRequest'
+
+const props = defineProps({
+  analysisId: { type: Number, required: true },
+  mine: { type: Boolean, default: false },
+  /** 분석 상세 quizStatus (READY·GENERATING·FAILED·null) */
+  quizStatus: { type: String, default: null },
+})
+
+// 'flow' | 'quiz' | 'review' | 'map' | null(판단 전)
+const kind = ref(props.mine ? null : 'map')
+const latest = useLatestRequest()
+
+const ACTIONS = {
+  flow: { label: '실행 흐름 하나 만들기 →', to: { query: { tab: 'flows' } } },
+  quiz: { label: '확인 퀴즈 풀기 →', to: { query: { tab: 'quiz' } } },
+  review: { label: '오늘 복습하기 →', to: '/review' },
+  map: { label: '코드 지도 보기 →', to: { query: { tab: 'structure' } } },
+}
+const action = computed(() => (kind.value ? ACTIONS[kind.value] : null))
+
+// 못 불러오면 그 조건을 건너뛴다: 흐름은 "있다", 퀴즈는 "풀었다"로 본다
+async function hasDoneFlow() {
+  try {
+    const flows = await fetchAnalysisFlows(props.analysisId)
+    return !Array.isArray(flows) || flows.some((f) => f.status === 'DONE')
+  } catch {
+    return true
+  }
+}
+
+async function quizUnsolved() {
+  try {
+    const quiz = await fetchAnalysisQuiz(props.analysisId)
+    return quiz != null && quiz.lastAttempt == null
+  } catch {
+    return false
+  }
+}
+
+async function decide() {
+  const req = latest.begin()
+  const flowDone = await hasDoneFlow()
+  if (!req.isCurrent()) return
+  if (!flowDone) {
+    kind.value = 'flow'
+    return
+  }
+  if (props.quizStatus === 'READY') {
+    const unsolved = await quizUnsolved()
+    if (!req.isCurrent()) return
+    if (unsolved) {
+      kind.value = 'quiz'
+      return
+    }
+  }
+  kind.value = 'review'
+}
+
+onMounted(() => {
+  if (props.mine) decide()
+})
+</script>
+
+<template>
+  <p v-if="action" class="m-0" data-section="next-action">
+    <span class="text-text-muted">다음 행동 · </span>
+    <RouterLink :to="action.to" class="font-semibold" :data-next="kind" data-e2e="next-action">{{
+      action.label
+    }}</RouterLink>
+  </p>
+</template>

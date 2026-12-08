@@ -45,6 +45,8 @@ import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import AnalysisNextAction from '@/components/analysis/AnalysisNextAction.vue'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
@@ -586,8 +588,8 @@ watch(
           <p class="font-semibold text-text-muted" data-message="done" role="status">
             분석이 끝났습니다.
             <template v-if="analysis && coverage">
-              {{ levelLabel(analysis.level) }} 수준 · 인덱스 {{ coverage.indexed }}개 중
-              {{ analysis.fileCount }}개 선별 · {{ analysis.explainedFileCount }}개 설명
+              {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
+              {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
             </template>
             <template v-else-if="analysis">
               {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
@@ -595,6 +597,21 @@ watch(
             </template>
           </p>
         </div>
+        <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말) -->
+        <BaseDisclosure v-if="coverage" label="어떻게 골랐나요?" data-section="how-selected">
+          <p class="m-0 text-sm text-text-muted">
+            컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이 이어진
+            파일일수록 앞에 두었어요. 고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.
+          </p>
+        </BaseDisclosure>
+        <!-- WP-5 AC11 다음 행동 (B6). 샘플 둘러보기(?sample=1)에서는 띠가 대신 안내한다 -->
+        <AnalysisNextAction
+          v-if="analysis && !sampleMode"
+          :key="analysis.id"
+          :analysis-id="analysis.id"
+          :mine="mine"
+          :quiz-status="analysis.quizStatus ?? null"
+        />
         <p
           v-if="coverage && coverage.dropped > 0"
           class="m-0 text-sm text-text-muted"

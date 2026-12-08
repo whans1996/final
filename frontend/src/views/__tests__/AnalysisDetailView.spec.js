@@ -118,7 +118,7 @@ describe('AnalysisDetailView (F-05a AC15)', () => {
 
     await advance(2000)
     expect(analysesApi.fetchAnalysisStatus).toHaveBeenCalledTimes(3)
-    expect(wrapper.text()).toContain('주요 파일 선별 중')
+    expect(wrapper.text()).toContain('중요한 파일 고르는 중')
     wrapper.unmount()
   })
 
@@ -1475,7 +1475,7 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
     const { wrapper } = await mountDetail()
 
     expect(wrapper.find('[data-message="done"]').text()).toContain(
-      '인덱스 120개 중 30개 선별 · 28개 설명',
+      '파일 120개 중 중요한 30개를 골라 28개를 설명했어요',
     )
     expect(wrapper.find('[data-message="dropped"]').text()).toBe(
       '상한을 넘어 15개 파일은 제외했어요',
@@ -1489,7 +1489,9 @@ describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (
       detail({ indexedFileCount: 40, droppedFileCount: 0, fileCount: 30, explainedFileCount: 30 }),
     )
     const first = await mountDetail()
-    expect(first.wrapper.find('[data-message="done"]').text()).toContain('인덱스 40개 중 30개 선별')
+    expect(first.wrapper.find('[data-message="done"]').text()).toContain(
+      '파일 40개 중 중요한 30개를 골라',
+    )
     expect(first.wrapper.find('[data-message="dropped"]').exists()).toBe(false)
     first.wrapper.unmount()
 
