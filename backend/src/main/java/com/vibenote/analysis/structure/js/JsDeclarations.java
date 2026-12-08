@@ -91,8 +91,16 @@ final class JsDeclarations {
     /** 토큰 위치마다 가장 안쪽 {@code {}}의 여는 위치. 없으면 -1. */
     private final int[] block;
 
-    /** 템플릿 {@code ${}} 안의 토큰이면 true. 호출·화살표 함수만 모은다 (선언은 범위를 알 수 없어 이름을 잘못 가린다). */
+    /**
+     * 템플릿 {@code ${}} 안의 토큰이면 true. 그 안도 바깥과 같이 선언·함수·호출을 모으되, {@code ${}}는 식이라 맨 앞은 문장 시작이 아니고 둘러싼
+     * 블록·함수가 없는 이름의 범위는 파일 전체가 아니라 그 식이다 (WP-5 AC21, #121).
+     */
     private final boolean inTemplate;
+
+    /** 둘러싼 블록·함수가 없을 때의 범위: 파일 전체, 템플릿 안이면 그 {@code ${}} 식. */
+    private final int outerStart;
+
+    private final int outerEnd;
 
     /** {@code X.defaults.baseURL =}의 X 위치 (X는 axios 이름). 템플릿 안 것까지 바깥 읽기가 모아 마지막에 본다. */
     private final List<Candidate> defaultsCandidates;
@@ -128,6 +136,9 @@ final class JsDeclarations {
         this.budget = module.budget();
         this.inTemplate = inTemplate;
         this.t = tokens;
+        this.outerStart = inTemplate && !tokens.isEmpty() ? tokens.getFirst().start() : -1;
+        this.outerEnd =
+                inTemplate && !tokens.isEmpty() ? tokens.getLast().end() : Integer.MAX_VALUE;
         this.match = new int[t.size()];
         this.block = new int[t.size()];
         this.endMemo = new int[t.size()];
@@ -171,39 +182,7 @@ final class JsDeclarations {
         }
     }
 
-    /** 템플릿 {@code ${}} 안에서 이름을 새로 만드는 토큰. */
-    private static final Set<String> TEMPLATE_DECLARING =
-            Set.of("const", "let", "var", "function", "class", "catch", "=>");
-
-    /**
-     * 템플릿 {@code ${}} 안에서 이름을 선언하면(함수 본문·화살표 매개변수 등) 그 범위를 따로 모델링하지 않고, 그 식 안의 이름을 모두 식 전체에서
-     * UNKNOWN으로 둔다 (5.3절 1 안전하게 실패). 바깥 HTTP 이름을 가렸으면 URL_UNKNOWN이 된다.
-     */
-    private void shadowTemplateNames() {
-        if (t.isEmpty()
-                || t.stream().noneMatch(token -> TEMPLATE_DECLARING.contains(token.text()))) {
-            return;
-        }
-        int from = t.getFirst().start();
-        int to = t.getLast().end();
-        Set<String> names = new HashSet<>();
-        for (int i = 0; i < t.size(); i++) {
-            budget.spend();
-            JsToken token = t.get(i);
-            if (token.kind() == JsToken.Kind.IDENT
-                    && !JsTokens.isPropertyName(t, i)
-                    && !KEYWORDS.contains(token.text())
-                    && names.add(token.text())) {
-                module.decls()
-                        .add(new JsDecl(token.text(), Kind.UNKNOWN, from, to, List.of(), null));
-            }
-        }
-    }
-
     private void readAll() {
-        if (inTemplate) {
-            shadowTemplateNames();
-        }
         for (int i = 0; i < t.size(); i++) {
             budget.spend();
             readAt(i);
@@ -248,9 +227,6 @@ final class JsDeclarations {
             return;
         }
         if (token.kind() != JsToken.Kind.IDENT || JsTokens.isMemberName(t, i)) {
-            return;
-        }
-        if (inTemplate && KEYWORDS.contains(token.text())) {
             return;
         }
         switch (token.text()) {
@@ -333,11 +309,11 @@ final class JsDeclarations {
                 && init.get(3).is(")");
     }
 
-    /** 위치 i를 감싼 가장 안쪽 블록 범위. 없으면 파일 전체. */
+    /** 위치 i를 감싼 가장 안쪽 블록 범위. 없으면 파일 전체(템플릿 안이면 그 식). */
     private int[] scopeOf(int i) {
         int open = block[i];
         if (open < 0) {
-            return new int[] {-1, Integer.MAX_VALUE};
+            return new int[] {outerStart, outerEnd};
         }
         int close = match[open];
         return new int[] {t.get(open).start(), close < 0 ? Integer.MAX_VALUE : t.get(close).end()};
@@ -471,8 +447,8 @@ final class JsDeclarations {
     }
 
     /**
-     * i를 둘러싼 가장 안쪽 함수의 범위. 없으면 파일 전체. 함수는 읽는 순서로 열리고 안쪽이 먼저 끝나므로 스택 위에서 끝난 것을 빼고, 아직 시작하지 않은 것(이름 뒤
-     * 괄호에서 시작)은 건너뛴다.
+     * i를 둘러싼 가장 안쪽 함수의 범위. 없으면 파일 전체(템플릿 안이면 그 식). 함수는 읽는 순서로 열리고 안쪽이 먼저 끝나므로 스택 위에서 끝난 것을 빼고, 아직
+     * 시작하지 않은 것(이름 뒤 괄호에서 시작)은 건너뛴다.
      */
     private int[] functionScopeOf(int i) {
         int offset = t.get(i).start();
@@ -485,7 +461,7 @@ final class JsDeclarations {
                 return new int[] {fn.start(), fn.end()};
             }
         }
-        return new int[] {-1, Integer.MAX_VALUE};
+        return new int[] {outerStart, outerEnd};
     }
 
     private void addFunctionToModule(JsFunction fn) {
@@ -527,7 +503,8 @@ final class JsDeclarations {
      */
     private boolean statementStart(int k) {
         if (k == 0) {
-            return true;
+            // 템플릿 ${} 는 식이다: 맨 앞의 function·class는 식이라 그 이름이 둘러싼 범위에 생기지 않는다
+            return !inTemplate;
         }
         JsToken prev = t.get(k - 1);
         if (prev.is(";")

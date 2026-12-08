@@ -328,4 +328,55 @@ class StructureAnalyzerWp5Test {
         assertThat(http(response)).containsExactly(edge(1, 100, 6), edge(1, 101, 5));
         assertThat(httpUnresolved(response)).isEmpty();
     }
+
+    // ---- 1. 템플릿 ${} 안의 함수·const 범위 ----
+
+    @Test
+    void WP5_AC21_1_템플릿_안_화살표_함수의_const와_래퍼는_제_범위에서_URL로_쓴다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(
+                                api("GET", "/api/todos", 100),
+                                api("GET", "/api/items", 101),
+                                api("GET", "/api/tags", 102)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const url = '/api/items'
+                                const a = `${(() => { const url = '/api/todos'; return axios.get(url) })()}`
+                                const b = `${(() => { const load = (p) => axios.get(p); return load('/api/tags') })()}`
+                                axios.get(url)
+                                """));
+
+        assertThat(http(response))
+                .containsExactlyInAnyOrder(edge(1, 100, 3), edge(1, 102, 4), edge(1, 101, 5));
+        assertThat(httpUnresolved(response)).isEmpty();
+    }
+
+    @Test
+    void WP5_AC21_1_템플릿_안_선언은_밖을_가리지_않고_안에서_바꾼_매개변수는_인라인하지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                function req(u) { return axios.post(u) }
+                                const s = `${function req(u) { return axios.get(u) }}`
+                                const k = `${class axios { get() {} }}`
+                                const t = `${(() => { const f = (u) => { u = '/api/other'; return axios.get(u) }; return f('/api/todos') })()}`
+                                req('/api/todos')
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 101, 6));
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactly(
+                        tuple(3, UnresolvedReason.URL_UNKNOWN),
+                        tuple(5, UnresolvedReason.URL_UNKNOWN));
+    }
 }
