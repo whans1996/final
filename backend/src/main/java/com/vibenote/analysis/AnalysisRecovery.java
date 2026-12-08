@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import com.vibenote.analysis.concept.ConceptRerunService;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.analysis.level.LevelRunService;
@@ -39,6 +40,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
     private final LevelRunService levelRunService;
     private final CoverLetterSaveService coverLetterSaveService;
     private final SelfExplanationSaveService selfExplanationSaveService;
+    private final ConceptRerunService conceptRerunService;
 
     public AnalysisRecovery(
             AnalysisService analysisService,
@@ -50,7 +52,8 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
             FileExplainRequestService fileExplainRequestService,
             LevelRunService levelRunService,
             CoverLetterSaveService coverLetterSaveService,
-            SelfExplanationSaveService selfExplanationSaveService) {
+            SelfExplanationSaveService selfExplanationSaveService,
+            ConceptRerunService conceptRerunService) {
         this.analysisService = analysisService;
         this.tempFiles = tempFiles;
         this.flowService = flowService;
@@ -61,6 +64,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         this.levelRunService = levelRunService;
         this.coverLetterSaveService = coverLetterSaveService;
         this.selfExplanationSaveService = selfExplanationSaveService;
+        this.conceptRerunService = conceptRerunService;
     }
 
     @Override
@@ -74,6 +78,10 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
             log.warn("재시작으로 중단된 분석 {}개를 FAILED로 표시함", failed);
         }
         tempFiles.deleteAll();
+        int reruns = conceptRerunService.failInterrupted();
+        if (reruns > 0) {
+            log.warn("재시작으로 중단된 개념 다시 뽑기 {}개를 FAILED로 표시함", reruns);
+        }
         int flows = flowService.failInterrupted();
         if (flows > 0) {
             log.warn("재시작으로 중단된 실행 흐름 {}개를 FAILED로 표시함", flows);

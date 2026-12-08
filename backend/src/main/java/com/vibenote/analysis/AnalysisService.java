@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import com.vibenote.analysis.concept.ConceptExtractProperties;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
@@ -90,6 +91,7 @@ public class AnalysisService {
     private final AiUsageService aiUsageService;
     private final LevelMapper levelMapper;
     private final ExplainProperties explainProperties;
+    private final ConceptExtractProperties conceptProperties;
     private final Clock clock;
 
     public AnalysisService(
@@ -104,6 +106,7 @@ public class AnalysisService {
             AiUsageService aiUsageService,
             LevelMapper levelMapper,
             ExplainProperties explainProperties,
+            ConceptExtractProperties conceptProperties,
             Clock clock) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -116,6 +119,7 @@ public class AnalysisService {
         this.aiUsageService = aiUsageService;
         this.levelMapper = levelMapper;
         this.explainProperties = explainProperties;
+        this.conceptProperties = conceptProperties;
         this.clock = clock;
     }
 
@@ -154,6 +158,7 @@ public class AnalysisService {
         }
         aiUsageService.checkAvailable(user, AiLimitKind.ANALYSIS);
 
+        analysis.setFocus(request.focus());
         analysisMapper.insert(analysis);
         if (request.file() != null) {
             tempFiles.save(analysis.getId(), request.file());
@@ -544,7 +549,10 @@ public class AnalysisService {
                 .map(
                         d ->
                                 AnalysisDetailResponse.from(
-                                        d, viewer.userId(), quizProperties.maxRegenerations()))
+                                        d,
+                                        viewer.userId(),
+                                        quizProperties.maxRegenerations(),
+                                        conceptProperties.maxReruns()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 

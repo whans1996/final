@@ -15,6 +15,7 @@ import com.vibenote.analysis.fetch.RepositoryArchiveFetcher;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.fetch.RepositoryUrl;
 import com.vibenote.analysis.pipeline.AnalysisFailedException;
+import com.vibenote.analysis.pipeline.FocusWords;
 import com.vibenote.analysis.pipeline.ImportanceRanker;
 import com.vibenote.analysis.pipeline.IndexResult;
 import com.vibenote.analysis.pipeline.SecretRedactor;
@@ -168,6 +169,7 @@ public class AnalysisPipeline {
         Analysis analysis = analysisService.findForPipeline(context.analysisId);
         IndexResult index = zipReader.read(context.archive, analysis.getSourceSubdir());
         context.files = index.files();
+        context.focusWords = FocusWords.of(analysis.getFocus());
         context.dropped = index.dropped();
         context.unsupported = index.unsupported();
     }
@@ -175,7 +177,9 @@ public class AnalysisPipeline {
     /** 인덱스 전체를 키를 가려 선별 여부·점수와 함께 저장한다 (F-26a 5.5절). 이후 단계는 저장된 analysis_files 중 선별 파일을 입력으로 쓴다. */
     private void select(Context context) {
         List<SelectedFile> index =
-                importanceRanker.rank(context.files, properties.maxSelectedFiles()).stream()
+                importanceRanker
+                        .rank(context.files, properties.maxSelectedFiles(), context.focusWords)
+                        .stream()
                         .map(
                                 f ->
                                         new SelectedFile(
@@ -253,12 +257,25 @@ public class AnalysisPipeline {
                 base.isPresent()
                         ? files.stream().filter(f -> !f.isExplanationReused()).toList()
                         : files;
-        List<ExtractedConcept> items =
-                explained.isEmpty() && !files.isEmpty()
-                        ? List.of()
-                        : conceptExtractor.extract(
+        boolean failed = false;
+        List<ExtractedConcept> items = List.of();
+        if (!(explained.isEmpty() && !files.isEmpty())) {
+            Optional<List<ExtractedConcept>> extracted;
+            try {
+                extracted =
+                        conceptExtractor.tryExtract(
                                 analysis, conceptDraftService.findAllForMatching(), explained);
+            } catch (RuntimeException e) {
+                // WP-5 AC34: 추출이 예외로 끝나도 분석은 계속하고 개념 상태로 알린다 (다시 뽑기로 고칠 수 있다)
+                log.error("분석 {} 개념 추출: 예기치 못한 오류로 연결 없이 계속", id, e);
+                extracted = Optional.empty();
+            }
+            failed = extracted.isEmpty();
+            items = extracted.orElseGet(List::of);
+        }
         conceptLinkService.save(id, items, base.orElse(null));
+        // WP-5 AC34: 실패(FAILED)·연결 0개(EMPTY)·연결 있음(READY)을 남긴다
+        conceptLinkService.markExtracted(id, failed);
     }
 
     /**
@@ -285,6 +302,7 @@ public class AnalysisPipeline {
         private List<SourceFile> files;
         private int dropped;
         private UnsupportedFiles unsupported = UnsupportedFiles.NONE;
+        private List<String> focusWords = List.of();
 
         private Context(long analysisId) {
             this.analysisId = analysisId;

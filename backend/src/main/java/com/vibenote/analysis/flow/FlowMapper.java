@@ -32,6 +32,12 @@ public interface FlowMapper {
     /** 생성된 id를 {@code flow.id}에 채운다. */
     void insert(AnalysisFlow flow);
 
+    /** 흐름의 다른 수준 설명 (WP-5 AC27). */
+    int deleteLevelExplanations(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
+
+    /** PENDING이 아닌 흐름 하나를 지운다 (WP-5 AC27). 지운 수. */
+    int deleteFinished(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
+
     /** FAILED 흐름을 PENDING으로 되돌리고 결과·실패 코드를 비운다 (AC6). */
     int resetFailed(@Param("id") long id, @Param("max") int max, @Param("now") LocalDateTime now);
 

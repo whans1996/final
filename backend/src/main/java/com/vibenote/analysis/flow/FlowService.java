@@ -12,7 +12,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class FlowService {
 
-    static final String DUPLICATE_ENDPOINT = "같은 API를 두 번 고를 수 없습니다.";
+    static final String DUPLICATE_ENDPOINT = "같은 API·시나리오를 두 번 고를 수 없습니다.";
 
     private final FlowMapper flowMapper;
     private final AnalysisService analysisService;
@@ -60,9 +60,10 @@ public class FlowService {
     @Transactional
     public List<FlowResponse> request(
             long userId, long analysisId, List<CreateFlowsRequest.Endpoint> endpoints) {
-        Set<String> keys = new LinkedHashSet<>();
+        // WP-5 AC23: (API, 시나리오)가 흐름 하나다. 같은 API의 NORMAL과 FAILURE는 따로 만든다
+        Map<String, CreateFlowsRequest.Endpoint> requested = new LinkedHashMap<>();
         for (CreateFlowsRequest.Endpoint e : endpoints) {
-            if (!keys.add(e.key())) {
+            if (requested.putIfAbsent(e.key(), e) != null) {
                 throw new BusinessException(
                         ErrorCode.COMMON_400, Map.of("endpoints", DUPLICATE_ENDPOINT));
             }
@@ -80,21 +81,23 @@ public class FlowService {
                         : analysis.getOverview().apis().stream()
                                 .map(FlowService::key)
                                 .collect(Collectors.toSet());
-        if (!apis.containsAll(keys)) {
+        if (!requested.values().stream()
+                .map(CreateFlowsRequest.Endpoint::endpoint)
+                .allMatch(apis::contains)) {
             throw new BusinessException(ErrorCode.ANALYSIS_002);
         }
 
         Map<String, AnalysisFlow> existing =
                 flowMapper.findByAnalysis(analysisId).stream()
-                        .collect(Collectors.toMap(AnalysisFlow::getEndpoint, Function.identity()));
+                        .collect(Collectors.toMap(AnalysisFlow::key, Function.identity()));
         long active =
                 existing.values().stream().filter(f -> f.getStatus() != FlowStatus.FAILED).count();
-        List<String> created = new ArrayList<>();
+        List<CreateFlowsRequest.Endpoint> created = new ArrayList<>();
         List<AnalysisFlow> retried = new ArrayList<>();
-        for (String key : keys) {
-            AnalysisFlow flow = existing.get(key);
+        for (Map.Entry<String, CreateFlowsRequest.Endpoint> e : requested.entrySet()) {
+            AnalysisFlow flow = existing.get(e.getKey());
             if (flow == null) {
-                created.add(key);
+                created.add(e.getValue());
             } else if (flow.getStatus() == FlowStatus.FAILED) {
                 retried.add(flow);
             }
@@ -123,8 +126,9 @@ public class FlowService {
             }
             started.add(flow.getId());
         }
-        for (String key : created) {
-            AnalysisFlow flow = AnalysisFlow.pending(analysisId, key, now);
+        for (CreateFlowsRequest.Endpoint e : created) {
+            AnalysisFlow flow =
+                    AnalysisFlow.pending(analysisId, e.endpoint(), e.scenarioOrNormal(), now);
             flowMapper.insert(flow);
             started.add(flow.getId());
         }
@@ -132,6 +136,27 @@ public class FlowService {
             events.publishEvent(new FlowRequestedEvent(started));
         }
         return responses(analysisId);
+    }
+
+    /**
+     * 끝난(DONE·FAILED) 흐름을 지운다 (WP-5 AC27). 그 흐름의 다른 수준 설명(WP-6)도 지워 상한 칸이 빈다. 분석 행을 잠가 같은 분석의 흐름
+     * 요청과 차례로 돈다.
+     */
+    @Transactional
+    public void delete(long userId, long analysisId, long flowId) {
+        flowMapper
+                .lockOwnedAnalysis(analysisId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
+        AnalysisFlow flow =
+                flowMapper
+                        .findById(flowId)
+                        .filter(f -> f.getAnalysisId() == analysisId)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_028));
+        if (flow.getStatus() == FlowStatus.PENDING
+                || flowMapper.deleteFinished(analysisId, flowId) == 0) {
+            throw new BusinessException(ErrorCode.ANALYSIS_027);
+        }
+        flowMapper.deleteLevelExplanations(analysisId, flowId);
     }
 
     /** 볼 수 있는 분석(내 것 또는 공개·완료된 남의 것, F-19)의 흐름 전체 (AC10). 분석이 진행 중이어도 조회는 된다. */

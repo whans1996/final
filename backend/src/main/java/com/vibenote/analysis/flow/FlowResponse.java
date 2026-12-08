@@ -24,6 +24,13 @@ public record FlowResponse(
                 String path,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "시나리오 (WP-5 AC23): NORMAL 정상 경로, FAILURE 검증 실패·예외 경로. FAILURE는 코드에서"
+                                        + " 그런 경로를 찾지 못하면 DONE이어도 steps가 빈 배열",
+                        example = "NORMAL")
+                FlowScenario scenario,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "생성 상태",
                         example = "DONE")
                 FlowStatus status,
@@ -62,6 +69,7 @@ public record FlowResponse(
                 id,
                 method,
                 path,
+                scenario,
                 status,
                 errorCode,
                 errorMessage,
@@ -77,6 +85,7 @@ public record FlowResponse(
                 id,
                 method,
                 path,
+                scenario,
                 status,
                 errorCode,
                 errorMessage,
@@ -97,6 +106,7 @@ public record FlowResponse(
                 flow.getId(),
                 endpoint.substring(0, space),
                 endpoint.substring(space + 1),
+                flow.getScenario(),
                 flow.getStatus(),
                 flow.getErrorCode(),
                 errorMessage(flow.getErrorCode()),

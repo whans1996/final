@@ -1,6 +1,7 @@
 package com.vibenote.analysis.flow.web;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
+import com.vibenote.analysis.AnalysisFileSelectionChangedEvent;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
@@ -284,6 +285,14 @@ public class FlowWebLayerService {
         } finally {
             // 결과를 넣은 뒤에 지운다: 새 요청은 계산 중 표시나 캐시 중 하나를 본다
             running.remove(analysisId, mine);
+        }
+    }
+
+    /** 파일을 분석에 넣거나 빼면 구조 간선(흐름 단계 등급, WP-5 AC2)이 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). 줄 범위는 원문이 같아 그대로 둔다. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void evict(AnalysisFileSelectionChangedEvent event) {
+        synchronized (cache) {
+            cache.remove(event.analysisId());
         }
     }
 

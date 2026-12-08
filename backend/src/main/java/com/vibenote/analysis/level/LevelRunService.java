@@ -199,7 +199,7 @@ public class LevelRunService {
                                         ErrorCode.COMMON_400, Map.of("level", LEVEL_INVALID)));
     }
 
-    /** 전체 단위(개요 1 + 설명 있는 파일 + DONE 흐름)와 그중 그 수준에서 이미 만든 수. */
+    /** 전체 단위(개요 1 + 설명 있는 파일 + 단계 있는 DONE 흐름)와 그중 그 수준에서 이미 만든 수. */
     private Units units(long analysisId, Level level) {
         Set<Long> fileIds =
                 levelMapper.findExplainedFileTexts(analysisId).stream()
@@ -207,6 +207,7 @@ public class LevelRunService {
                         .collect(Collectors.toSet());
         Set<Long> flowIds =
                 levelMapper.findDoneFlows(analysisId).stream()
+                        .filter(AnalysisFlow::hasSteps)
                         .map(AnalysisFlow::getId)
                         .collect(Collectors.toSet());
         Set<String> made = new HashSet<>();

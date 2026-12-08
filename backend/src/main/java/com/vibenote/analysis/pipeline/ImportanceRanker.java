@@ -34,6 +34,10 @@ public class ImportanceRanker {
 
     private static final int MAX_DEGREE = 20;
     private static final int ENTRY_BONUS = 5;
+
+    /** 경로에 중점 낱말이 든 파일 (WP-5 AC32). */
+    static final int FOCUS_BONUS = 5;
+
     private static final Map<Layer, Integer> WEIGHTS = new EnumMap<>(Layer.class);
 
     static {
@@ -87,6 +91,14 @@ public class ImportanceRanker {
      * (5.4절 7).
      */
     public List<RankedFile> rank(List<SourceFile> index, int limit) {
+        return rank(index, limit, List.of());
+    }
+
+    /**
+     * @param focusWords 중점 낱말 ({@link FocusWords#of}). 경로에 하나라도 들면 {@link #FOCUS_BONUS}점을 더한다 (WP-5
+     *     AC32)
+     */
+    public List<RankedFile> rank(List<SourceFile> index, int limit, List<String> focusWords) {
         List<SourceFile> sorted =
                 index.stream().sorted(Comparator.comparing(SourceFile::path)).toList();
         List<Scored> candidates = new ArrayList<>();
@@ -110,7 +122,10 @@ public class ImportanceRanker {
                                                 c.layer(),
                                                 weight(c)
                                                         + degrees.getOrDefault(c.path(), 0)
-                                                        + (isEntry(c) ? ENTRY_BONUS : 0)))
+                                                        + (isEntry(c) ? ENTRY_BONUS : 0)
+                                                        + (FocusWords.matches(c.path(), focusWords)
+                                                                ? FOCUS_BONUS
+                                                                : 0)))
                         .toList();
 
         Set<String> selected = choose(scored, limit);

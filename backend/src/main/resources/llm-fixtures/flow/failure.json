@@ -1,0 +1,8 @@
+{
+  "summary": "POST /articles 요청의 본문이 비었거나 같은 제목의 글이 이미 있으면 @Valid 검사가 실패하고, 메서드는 실행되지 않은 채 예외 처리기가 422 오류 응답을 만듭니다.",
+  "steps": [
+    { "path": "src/main/java/io/spring/api/ArticlesApi.java", "symbol": "ArticlesApi.createArticle", "title": "요청 받기", "description": "@PostMapping 메서드가 본문을 @Valid @RequestBody NewArticleParam으로 받습니다. 검사는 메서드 본문보다 먼저 돌기 때문에, 검사에 실패하면 이 메서드 안의 코드는 한 줄도 실행되지 않습니다." },
+    { "path": "src/main/java/io/spring/application/article/NewArticleParam.java", "symbol": null, "title": "입력 검사 실패", "description": "title·description·body에 붙은 @NotBlank와 제목 중복을 막는 @DuplicatedArticleConstraint가 값을 검사합니다. 하나라도 어기면 Spring이 MethodArgumentNotValidException을 던집니다." },
+    { "path": "src/main/java/io/spring/api/exception/CustomizeExceptionHandler.java", "symbol": "CustomizeExceptionHandler.handleMethodArgumentNotValid", "title": "오류 응답 만들기", "description": "@RestControllerAdvice 클래스가 예외를 받아 필드별 오류 메시지를 모은 뒤 {\"errors\": {...}} 형태의 본문과 422 상태 코드로 응답합니다." }
+  ]
+}

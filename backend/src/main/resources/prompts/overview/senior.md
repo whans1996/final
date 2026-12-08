@@ -18,6 +18,7 @@
 - `layers[].layer`: controller, service, mapper, vue, js, config, domain, other 중 **파일 목록에 있는 레이어만**. `role`은 300자 이내. 목록에 없는 레이어(예: controller가 없는데 "컨트롤러가 부른다")는 설명하거나 암시하지 않는다.
 - `layers`와 `readingOrder`는 객체의 배열이다. 배열 안에서 객체 앞에 키(`"mapper": {...}`)를 붙이지 않는다.
 - `readingOrder`: 처음 읽을 파일 순서 최대 5개. 아래 "파일 목록"에서 끝에 `*` 표시가 붙은 파일(설명 대상)만 고른다. `path`는 그 경로를 `[레이어]`·`*` 없이 그대로 쓰고, `reason`은 200자 이내.
+{{userFocus}}
 
 ## 출력 형식
 

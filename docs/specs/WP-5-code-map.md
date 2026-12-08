@@ -225,7 +225,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 | 파이프라인 단계 | 실행 흐름(요청 시), 개요·파일 설명(파이프라인), 개념 추출(다시 뽑기) |
 | 프롬프트 파일 | `prompts/flow/{beginner,junior,senior}.md`에 시나리오 줄 자리(`{{scenarioInstruction}}`, NORMAL이면 빈 문자열), `prompts/overview/*`·`prompts/file/*`에 `{{userFocus}}` 블록 자리(focus 없으면 빈 문자열). 개념 추출 프롬프트는 그대로 |
 | 출력 JSON 스키마 | 바꾸지 않는다 (`llm-schemas/flow.json`의 steps는 이미 빈 배열 허용인지 구현 때 확인하고, 아니면 `minItems`를 0으로 바꾼다) |
-| Mock fixture | `llm-fixtures/flow-failure.json`(실패 경로 단계 3개), `flow-failure-empty.json`(steps 빈 배열). 시연 데모가 FAILURE를 고르면 앞의 것을 쓴다. eval 데이터는 쓰지 않는다 (절대 규칙 11) |
+| Mock fixture | `llm-fixtures/flow/failure.json`(실패 경로 단계 3개), `flow/failure-empty.json`(steps 빈 배열. 12-08 구현 중 `flow/` 폴더로: 폴더 이름이 단계라 `LlmSchemasTest`가 흐름 스키마로 검사한다). Mock은 프롬프트에 실패 경로 줄(`FlowGenerator.FAILURE_INSTRUCTION`)이 있으면 앞의 것을 준다. 시연 데모가 FAILURE를 고르면 앞의 것을 쓴다. eval 데이터는 쓰지 않는다 (절대 규칙 11) |
 | 캐시·재사용 | 시나리오가 다르면 다른 흐름 행. 개념 다시 뽑기는 캐시하지 않는다 |
 | 품질 확인 | 실호출 평가는 사람이 요청할 때 `prompt-evaluator`로만 (FAILURE 시나리오 샘플 2개). 이 PR 머지 조건이 아니다 |
 
@@ -269,6 +269,10 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 - (12-08 PR② 구현 중 판단, PR 본문에서 확인 요청) #432(.tsx·.jsx 흐름 단계 줄 범위)는 PR②에 흡수하지 않는다: JSX 태그 안 `/`를 정규식으로 잘못 지우는 마스킹 위험이 있어 FE·BE 공용 fixture로 따로 검증해야 하고, AC16 메서드 목록도 지금 JS 규칙(.js·.mjs·.ts·.vue)만 쓴다. 기능 사이 `feature/issue-432`로 처리한다
 - (12-08 PR② reviewer 지적 6) AC19 Express 라우터는 같은 파일 `app.use` 접두만 붙인다(2.2절 그대로). 다른 파일에서 붙이는 라우터의 접두 찾기와 접두를 모르는 라우트를 HTTP 간선 후보에서 빼는 일은 follow-up #436
 - (12-08 PR② reviewer 지적 2) scope=all 계산이 예산을 다 쓰면 결과를 60초 동안 다시 쓴다(`StructureCache.BRIEF`): 주인이 탭을 열 때마다 큰 저장소 전체를 다시 계산해 동시 계산 자리를 잡지 않게
+- (12-08 PR③ 구현 중 판단) 실패 경로를 찾지 못해 단계 0개로 DONE인 흐름은 WP-6 수준 전환 단위에서 뺀다 (`AnalysisFlow.hasSteps`, 바꿀 단계가 없어 실패 단위로 세지 않게)
+- (12-08 PR③ 구현 중 판단) #433 `file_blobs.line_count`는 저장 SQL을 바꾸지 않도록 V57에서 STORED 생성 열로 둔다 (테스트 `TestBlobs`·`insertBlobs` 그대로)
+- (12-08 PR③ 구현 중 판단) AC35 다시 뽑기는 짧은 작업 실행기(`quickExecutor`)에서 돌고 하루 AI 한도는 세지 않는다 (분석당 2회가 상한). 남은 자리(`max-links` − 지금 연결 수)만큼만 AI 연결을 더한다
+- (12-08 PR③ 구현 중 판단) AC34 READY·EMPTY는 숨기지 않은 연결 수로 정한다. P-1b처럼 LLM을 부르지 않고 기준 분석 연결만 복사한 경우도 같은 기준
 - (12-08 PR② 구현 중 판단) AC17 선별 밖 파일 패널의 "분석에 넣기"는 AC31(PR③) 기능이라 PR②는 "이 파일 설명 받기"만 보이고 PR③에서 버튼을 더한다
 
 ## 10. 구현 체크리스트
@@ -288,6 +292,12 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
   - [x] FE AC17·AC18·AC22 (12-08): `utils/structureZoom.js`(폴더 묶기·한 갈래 줄이기·선 합치기·흐름 투영), `AnalysisStructureTab` 경로 표시줄·− 위로·메서드 목록, B `StructureGraph`·`StructureNode`·`StructureNodePanel`·`StructureGraphLoader`에 `keepIsolated`·`zoomable`·enter/up·선 굵기·선별 밖 점선·640px 미만 아래 시트
   - [x] AC21 #121 남은 5개 (12-08, 별도 worktree에서 구현해 합침): 템플릿 `${}` 안 선언을 제 범위로·비엄격 CommonJS 블록 함수(Annex B, 엄격 여부 모르는 `.js`는 UNKNOWN)·HEAD↔GET·`axios(url, cfg)`·`postForm`류·`JsToken.endLine`으로 줄바꿈 판단·config 별칭 묶음(union-find). 끝 슬래시는 이미 맞아 테스트만. 하지 않은 것: `switch case`·중괄호 없는 `if` 안 함수 선언, `o.c.url =` 중첩 변경·다른 함수가 config를 바꾸는 경우, Spring 6 끝 슬래시 불일치 구분 (F-21a 5.3절)
 - [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`) · #433(`file_blobs.line_count` 컬럼, PR① 리뷰) 함께
+  - [x] V57 (12-08): `analysis_flows.scenario`·유일 키 (analysis_id, endpoint, scenario), `analyses.focus`·`concept_status`·`concept_reruns`, `file_blobs.line_count` 생성 열(#433, 개념 위치 SQL 2곳이 읽음)
+  - [x] BE AC23·AC24·AC27 (12-08): `FlowScenario`, 요청 `scenario`(생략 NORMAL), 상한 6, `DELETE …/flows/{flowId}`(다른 수준 설명도 삭제), 실패 경로 프롬프트 줄·Mock fixture, 파서는 FAILURE만 단계 0개 허용
+  - [x] BE AC30·AC31 (12-08): `explain/FileSelectionService`, `PATCH …/files/{fileId}` → 파일 목록 항목, 구조·흐름 근거 캐시 비우기(`AnalysisFileSelectionChangedEvent`)
+  - [x] BE AC32·AC33 (12-08): 요청 `focus` 파트(200자), `FocusWords`(+5), `ExplainPrompts.userFocus` 블록(개요·파일 템플릿 6종 `{{userFocus}}`), 인젝션 fixture `fixtures/injection-focus.txt`
+  - [x] BE AC34·AC35 (12-08): `ConceptStatus`, `ConceptExtractor.tryExtract`, 파이프라인 `markExtracted`, `POST …/concepts/extract`(`ConceptRerunService`·`Launcher`·`Job`, `ConceptLinkService.saveRerun`), 재시작 복구
+  - [ ] FE AC23~AC36 (서브에이전트 worktree `feature/WP-5-flow-request-fe`에서 진행 → 합침)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (PR마다)
 - [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동, PR① 12-08 반영), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)
 - [ ] PR CI 초록·Codex COMPLETE (PR마다)

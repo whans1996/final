@@ -2,6 +2,7 @@ package com.vibenote.analysis.dto;
 
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.SourceType;
+import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.common.Level;
@@ -144,7 +145,24 @@ public record AnalysisDetailResponse(
         @Schema(description = "분석한 브랜치 (WP-4 D2). 기본 브랜치면 null", example = "dev", nullable = true)
                 String sourceRef,
         @Schema(description = "분석한 하위 폴더 (WP-4 D2). 전체면 null", example = "backend", nullable = true)
-                String sourceSubdir) {
+                String sourceSubdir,
+        @Schema(
+                        description = "요청 때 적은 중점 (WP-5 AC32). 없으면 null",
+                        example = "로그인과 JWT 인증 흐름",
+                        nullable = true)
+                String focus,
+        @Schema(
+                        description =
+                                "개념 추출 결과 (WP-5 AC34): READY 연결 있음, EMPTY 연결 0개, FAILED 추출 실패,"
+                                        + " RUNNING 다시 뽑는 중. 추출 전이거나 이전 분석이면 null",
+                        example = "READY",
+                        nullable = true)
+                ConceptStatus conceptStatus,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "남은 개념 다시 뽑기 횟수 (WP-5 AC35, 분석당 analysis.concept.max-reruns)",
+                        example = "2")
+                int conceptRerunsLeft) {
 
     /** 지원 밖 파일 수와 확장자별 개수 (WP-4 AC19). */
     @Schema(description = "지원 밖 파일")
@@ -173,9 +191,10 @@ public record AnalysisDetailResponse(
      * viewerId가 주인이 아니면 메모를 숨긴다 (F-19 AC9). 비회원이면 viewerId가 null이다 (WP-1 AC4).
      *
      * @param maxRegenerations 분석당 퀴즈 재생성 상한 ({@code quiz.max-regenerations})
+     * @param maxConceptReruns 분석당 개념 다시 뽑기 상한 ({@code analysis.concept.max-reruns})
      */
     public static AnalysisDetailResponse from(
-            AnalysisDetail a, Long viewerId, int maxRegenerations) {
+            AnalysisDetail a, Long viewerId, int maxRegenerations, int maxConceptReruns) {
         boolean mine = viewerId != null && viewerId.equals(a.getUserId());
         return new AnalysisDetailResponse(
                 a.getId(),
@@ -226,7 +245,10 @@ public record AnalysisDetailResponse(
                 mine ? a.getSameCommitAnalysisId() : null,
                 a.getStackSummary(),
                 emptyToNull(a.getSourceRef()),
-                emptyToNull(a.getSourceSubdir()));
+                emptyToNull(a.getSourceSubdir()),
+                a.getFocus(),
+                a.getConceptStatus(),
+                Math.max(0, maxConceptReruns - a.getConceptReruns()));
     }
 
     private static String emptyToNull(String value) {

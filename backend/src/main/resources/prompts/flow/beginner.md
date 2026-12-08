@@ -18,6 +18,7 @@
 - `steps[].symbol`: `클래스.메서드` 형태, 100자 이내. 특정할 수 없으면 null.
 - `steps[].title`: 단계 이름, 60자 이내.
 - `steps[].description`: 이 단계에서 일어나는 일, 600자 이내.
+{{scenarioInstruction}}
 
 ## 출력 형식
 

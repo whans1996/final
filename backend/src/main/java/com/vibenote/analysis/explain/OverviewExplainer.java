@@ -111,7 +111,9 @@ public class OverviewExplainer {
                                 "apis",
                                 input.apis(),
                                 "sources",
-                                input.sources()));
+                                input.sources(),
+                                "userFocus",
+                                ExplainPrompts.userFocus(analysis.getFocus())));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.OVERVIEW, level, prompt, analysis.getUserId(), analysis.getId());

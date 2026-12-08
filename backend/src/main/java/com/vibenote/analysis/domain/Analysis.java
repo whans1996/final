@@ -2,6 +2,7 @@ package com.vibenote.analysis.domain;
 
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.SourceType;
+import com.vibenote.analysis.concept.ConceptStatus;
 import com.vibenote.analysis.fetch.RepositoryUrl;
 import com.vibenote.analysis.fetch.SourceScope;
 import com.vibenote.common.Level;
@@ -49,6 +50,15 @@ public class Analysis {
 
     /** 퀴즈 재생성 요청 수 (L-1a AC5). */
     private int quizRegenerations;
+
+    /** 사용자가 적은 중점 (WP-5 AC32, 200자 이하). 없으면 null */
+    private String focus;
+
+    /** 개념 추출 결과 (WP-5 AC34): READY·EMPTY·FAILED·RUNNING. F-26a 이전·진행 중 분석은 null */
+    private ConceptStatus conceptStatus;
+
+    /** 개념 다시 뽑기 횟수 (WP-5 AC35) */
+    private int conceptReruns;
 
     /** 막 접수된 ZIP 분석 (QUEUED, progress 0, 비공개, WP-4 AC6). 제목은 프로젝트 이름으로 시작한다. */
     public static Analysis newZip(
@@ -98,9 +108,34 @@ public class Analysis {
         analysis.sourceSubdir = failed.sourceSubdir;
         analysis.title = failed.title;
         analysis.memo = failed.memo;
+        analysis.focus = failed.focus;
         // 같은 프로젝트에 붙고 버전은 FETCHING에서 다시 정한다 (P-1a AC12)
         analysis.projectId = failed.projectId;
         return analysis;
+    }
+
+    public String getFocus() {
+        return focus;
+    }
+
+    public void setFocus(String focus) {
+        this.focus = focus;
+    }
+
+    public ConceptStatus getConceptStatus() {
+        return conceptStatus;
+    }
+
+    public void setConceptStatus(ConceptStatus conceptStatus) {
+        this.conceptStatus = conceptStatus;
+    }
+
+    public int getConceptReruns() {
+        return conceptReruns;
+    }
+
+    public void setConceptReruns(int conceptReruns) {
+        this.conceptReruns = conceptReruns;
     }
 
     public Long getId() {

@@ -153,11 +153,18 @@ abstract class FlowTestSupport extends IntegrationTestBase {
     }
 
     long insertFlow(long analysisId, String endpoint, String status, String errorCode) {
+        return insertFlow(analysisId, endpoint, "NORMAL", status, errorCode);
+    }
+
+    /** 시나리오를 고른 흐름 (WP-5 AC23). */
+    long insertFlow(
+            long analysisId, String endpoint, String scenario, String status, String errorCode) {
         jdbc.update(
-                "INSERT INTO analysis_flows (analysis_id, endpoint, status, summary, steps,"
-                        + " error_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO analysis_flows (analysis_id, endpoint, scenario, status, summary,"
+                        + " steps, error_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 analysisId,
                 endpoint,
+                scenario,
                 status,
                 status.equals("DONE") ? "요약" : null,
                 status.equals("DONE")

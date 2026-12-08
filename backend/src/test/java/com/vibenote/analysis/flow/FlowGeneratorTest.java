@@ -94,6 +94,67 @@ class FlowGeneratorTest extends FlowTestSupport {
     }
 
     @Test
+    void WP5_AC23_FAILURE_흐름은_실패_경로_줄을_넣어_부르고_Mock은_실패_경로_fixture를_준다() {
+        long userId = createUser("gen23f");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "FAILURE", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt()).contains(FlowGenerator.FAILURE_INSTRUCTION);
+        Map<String, Object> row = flowRow(flowId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        JsonNode steps = objectMapper.readTree((String) row.get("steps"));
+        assertThat(steps.size()).isEqualTo(3);
+        assertThat(steps.get(1).get("title").asString()).isEqualTo("입력 검사 실패");
+    }
+
+    @Test
+    void WP5_AC23_NORMAL_흐름_프롬프트에는_실패_경로_줄이_없다() {
+        long userId = createUser("gen23n");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long flowId = insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+
+        generator.generate(flowId);
+
+        assertThat(requests().get(0).prompt())
+                .doesNotContain(FlowGenerator.FAILURE_INSTRUCTION)
+                .doesNotContain("{{scenarioInstruction}}");
+    }
+
+    @Test
+    void WP5_AC23_FAILURE_흐름은_steps가_비어도_DONE이고_NORMAL은_형식_오류로_FAILED다() {
+        String empty =
+                new String(
+                        readFixture("llm-fixtures/flow/failure-empty.json"),
+                        java.nio.charset.StandardCharsets.UTF_8);
+        doReturn(response(empty)).when(llmClient).complete(any());
+        long userId = createUser("gen23e");
+        long analysisId =
+                analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos", "GET /api/todos"));
+        long failure = insertFlow(analysisId, "POST /api/todos", "FAILURE", "PENDING", null);
+        long normal = insertFlow(analysisId, "GET /api/todos", "PENDING", null);
+
+        generator.generate(failure);
+        generator.generate(normal);
+
+        Map<String, Object> row = flowRow(failure);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat((String) row.get("summary")).contains("찾지 못했습니다");
+        assertThat(objectMapper.readTree((String) row.get("steps")).size()).isZero();
+        assertThat(flowRow(normal).get("status")).isEqualTo("FAILED");
+        assertThat(flowRow(normal).get("error_code")).isEqualTo("LLM_502");
+    }
+
+    private static byte[] readFixture(String path) {
+        try (var in = new org.springframework.core.io.ClassPathResource(path).getInputStream()) {
+            return in.readAllBytes();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    @Test
     void AC1_사용량에_user와_analysis가_기록된다() {
         long userId = createUser("gen2");
         long analysisId = analysis(userId, "DONE", "BEGINNER", List.of("POST /api/todos"));

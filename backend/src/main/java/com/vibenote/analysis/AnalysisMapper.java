@@ -159,6 +159,12 @@ public interface AnalysisMapper {
     List<PreviewFileRow> findPreviewFiles(
             @Param("analysisId") long analysisId, @Param("marker") String marker);
 
+    /** 선별 파일 수 (WP-5 AC30·AC31). */
+    int countSelectedFiles(@Param("analysisId") long analysisId);
+
+    /** 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31). */
+    void updateFileSelected(@Param("fileId") long fileId, @Param("selected") boolean selected);
+
     /** 선별 밖 파일 수 (WP-1 AC7). */
     int countUnselectedFiles(@Param("analysisId") long analysisId);
 

@@ -82,7 +82,9 @@ public class FileExplainer {
                                 "projectMetaphor",
                                 ExplainPrompts.metaphor(metaphor),
                                 "files",
-                                ExplainPrompts.files(batch, properties.maxFileChars())));
+                                ExplainPrompts.files(batch, properties.maxFileChars()),
+                                "userFocus",
+                                ExplainPrompts.userFocus(analysis.getFocus())));
         LlmRequest request =
                 new LlmRequest(
                         LlmStage.FILE, level, prompt, analysis.getUserId(), analysis.getId());

@@ -66,6 +66,49 @@ public class ConceptLinkService {
         if (!analysisService.lockInProgress(analysisId)) {
             return;
         }
+        int inserted = insertLinks(analysisId, items, Set.of(), properties.maxLinks());
+        // P-1b AC4: 기준 분석의 연결을 안 바뀐 파일로 복사해 남은 자리를 채우고 새 개념을 표시한다 (기준이 없으면 아무것도 하지 않는다)
+        versionCompareService.copyConceptLinks(analysisId, base, properties.maxLinks() - inserted);
+    }
+
+    /** 파이프라인 추출 결과 상태를 남긴다 (WP-5 AC34). 연결 저장 뒤에 부른다. */
+    @Transactional
+    public void markExtracted(long analysisId, boolean failed) {
+        mapper.markExtracted(analysisId, failed);
+    }
+
+    /**
+     * 다시 뽑기 결과를 저장하고 상태를 끝낸다 (WP-5 AC35). 이미 연결된 카드(숨긴 연결·손으로 단 연결 포함)는 건드리지 않고 새 카드의 AI 연결만 남은
+     * 자리({@code max-links} − 지금 연결 수)만큼 더한다. 그 사이 삭제·재시작 정리로 RUNNING이 아니면 아무것도 하지 않는다.
+     *
+     * @param items 추출 결과. 추출이 실패했으면 null
+     */
+    @Transactional
+    public void saveRerun(long analysisId, List<ExtractedConcept> items) {
+        if (mapper.lockRerunning(analysisId).isEmpty()) {
+            return;
+        }
+        if (items != null) {
+            List<Long> linked = mapper.findLinkedConceptIds(analysisId);
+            int cap = Math.max(0, properties.maxLinks() - linked.size());
+            // 남은 자리보다 많은 새 초안 카드를 만들지 않게 미리 자른다
+            List<ExtractedConcept> fresh =
+                    items.stream()
+                            .filter(i -> i.conceptId() == null || !linked.contains(i.conceptId()))
+                            .limit(cap)
+                            .toList();
+            insertLinks(analysisId, fresh, Set.copyOf(linked), cap);
+        }
+        mapper.finishRerun(analysisId, items == null);
+    }
+
+    /**
+     * 초안을 만들고 연결을 넣는다. {@code skip}에 든 카드와 {@code cap}을 넘는 연결은 넣지 않는다.
+     *
+     * @return 넣은 연결 수
+     */
+    private int insertLinks(
+            long analysisId, List<ExtractedConcept> items, Set<Long> skip, int cap) {
         // 동시에 도는 분석끼리 같은 이름들을 반대 순서로 INSERT하면 데드락이 나므로 초안은 이름 순으로 먼저 만든다
         Map<NewConcept, Long> created = new HashMap<>();
         items.stream()
@@ -78,11 +121,12 @@ public class ConceptLinkService {
         Set<Long> hidden = draftService.findHiddenIds(created.values());
         List<LinkRow> links = new ArrayList<>();
         Set<Long> seen = new HashSet<>(hidden);
+        seen.addAll(skip);
         for (ExtractedConcept item : items) {
             long conceptId =
                     item.conceptId() != null ? item.conceptId() : created.get(item.draft());
             // 초안이 UNIQUE 충돌로 이미 연결한 카드를 가리키면 PK가 겹치므로 첫 항목만 쓴다
-            if (seen.add(conceptId)) {
+            if (links.size() < cap && seen.add(conceptId)) {
                 links.add(
                         LinkRow.of(conceptId, item.fileId(), item.lineHint(), item.contextNote()));
             }
@@ -96,8 +140,7 @@ public class ConceptLinkService {
                     links.size() - inserted,
                     links.stream().map(LinkRow::conceptId).toList());
         }
-        // P-1b AC4: 기준 분석의 연결을 안 바뀐 파일로 복사해 남은 자리를 채우고 새 개념을 표시한다 (기준이 없으면 아무것도 하지 않는다)
-        versionCompareService.copyConceptLinks(analysisId, base, properties.maxLinks() - inserted);
+        return inserted;
     }
 
     private long create(NewConcept draft) {

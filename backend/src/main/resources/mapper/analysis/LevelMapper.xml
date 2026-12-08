@@ -117,7 +117,7 @@
     </select>
 
     <select id="findDoneFlows" resultMap="com.vibenote.analysis.flow.FlowMapper.flow">
-        SELECT id, analysis_id, endpoint, status, summary, steps, error_code, created_at, updated_at
+        SELECT id, analysis_id, endpoint, scenario, status, summary, steps, error_code, created_at, updated_at
         FROM analysis_flows
         WHERE analysis_id = #{analysisId} AND status = 'DONE'
         ORDER BY id
