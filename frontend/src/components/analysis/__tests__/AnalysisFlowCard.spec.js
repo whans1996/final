@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
+import { flowMarkdown } from '@/utils/flowMarkdown'
 
 vi.mock('@/api/analyses', () => ({
   fetchAnalysisFile: vi.fn(() =>
@@ -159,6 +160,113 @@ describe('AnalysisFlowCard (F-07)', () => {
     await wrapper.get('[data-action="open-replay"]').trigger('click')
     await flushPromises()
     expect(tokenize).toHaveBeenCalledWith('class A {}', 'java')
+  })
+})
+
+describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it.each([
+    [undefined, '(정상)'],
+    ['NORMAL', '(정상)'],
+    ['FAILURE', '(실패 경로)'],
+  ])('WP5_AC23 scenario %s 카드 머리에 %s를 붙인다', (scenario, label) => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ scenario }) } })
+
+    expect(wrapper.find('header [data-scenario]').text()).toBe(label)
+  })
+
+  it('WP5_AC25 실패 경로 흐름이 DONE이고 단계가 없으면 못 찾았다는 안내와 요약을 보이고 재생 버튼은 없다', () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: {
+        flow: flow({
+          scenario: 'FAILURE',
+          steps: [],
+          summary: '검증 실패 경로가 코드에 없습니다.',
+        }),
+        analysisId: 3,
+      },
+    })
+
+    expect(wrapper.find('[data-message="no-failure-path"]').text()).toBe(
+      '코드에서 실패 경로를 찾지 못했어요',
+    )
+    expect(wrapper.text()).toContain('검증 실패 경로가 코드에 없습니다.')
+    expect(wrapper.find('[data-action="open-replay"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['DONE', {}],
+    ['FAILED', { status: 'FAILED', errorMessage: 'x', summary: null, steps: null }],
+  ])('WP5_AC27 내 %s 흐름에는 "삭제"가 있고 누르면 delete를 보낸다', async (_, partial) => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow(partial) } })
+
+    await wrapper.get('[data-action="delete-flow"]').trigger('click')
+
+    expect(wrapper.emitted('delete')).toEqual([[expect.objectContaining({ id: 7 })]])
+  })
+
+  it('WP5_AC28 DONE 카드의 "글로 복사"는 Markdown을 클립보드에 넣고 "복사했어요"를 알린다', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const done = flow()
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: done, readonly: true } })
+
+    await wrapper.get('[data-action="copy-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledWith(flowMarkdown(done, 'JUNIOR'))
+    expect(wrapper.get('[data-message="copy"]').text()).toBe('복사했어요')
+  })
+
+  it('WP5_AC28 클립보드를 쓸 수 없으면 복사하지 못했다고 알리고, PENDING·FAILED에는 버튼이 없다', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })
+
+    await wrapper.get('[data-action="copy-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-message="copy"]').text()).toBe('복사하지 못했어요')
+    for (const partial of [
+      { status: 'PENDING', summary: null, steps: null },
+      { status: 'FAILED', errorMessage: 'x', summary: null, steps: null },
+    ]) {
+      const other = mount(AnalysisFlowCard, { props: { flow: flow(partial) } })
+      expect(other.find('[data-action="copy-flow"]').exists()).toBe(false)
+    }
+  })
+
+  it('WP5_AC27 PENDING 흐름과 남의 분석(readonly)에는 "삭제"가 없다', () => {
+    const pending = mount(AnalysisFlowCard, {
+      props: { flow: flow({ status: 'PENDING', summary: null, steps: null }) },
+    })
+    const others = mount(AnalysisFlowCard, { props: { flow: flow(), readonly: true } })
+
+    expect(pending.find('[data-action="delete-flow"]').exists()).toBe(false)
+    expect(others.find('[data-action="delete-flow"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC26 replayStep이 있으면 재생을 그 단계로 열고, 열기·옮기기·닫기를 replay로 올리며 null이면 닫는다', async () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: { flow: flow(), analysisId: 3, replayStep: 2 },
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-replay-progress]').text()).toBe('2 / 2')
+
+    await wrapper.get('[data-action="replay-prev"]').trigger('click')
+    expect(wrapper.emitted('replay')).toEqual([[1]])
+    await wrapper.setProps({ replayStep: null })
+    expect(wrapper.find('[data-replay]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await wrapper.get('[data-action="replay-close"]').trigger('click')
+    expect(wrapper.emitted('replay')).toEqual([[1], [1], [null]])
+  })
+
+  it('WP5_AC25 정상 흐름은 단계가 없어도 실패 경로 안내를 보이지 않는다', () => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ steps: [] }) } })
+
+    expect(wrapper.find('[data-message="no-failure-path"]').exists()).toBe(false)
   })
 })
 

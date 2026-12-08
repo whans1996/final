@@ -8,7 +8,7 @@
 // 흐름 재생·고치기·틀렸어요는 내 코드 단계만 다룬다 (결정 2).
 // WP-5 AC8·AC10: 단계 제목 옆에 근거 등급(■ 코드로 확인 / □ AI 해석, 이유는 마우스·포커스)을 붙이고, 줄 범위가 있으면
 // "파일:L40-52"를 누르면 파일 탭의 그 줄로 간다 (select-file에 lines 값을 함께 보낸다).
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -24,6 +24,8 @@ import GradeMark from '@/components/analysis/GradeMark.vue'
 import { linesQuery, shortLines, stepGradeReason } from '@/utils/flowEvidence'
 import { stepField } from '@/utils/explanationParagraphs'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
+import { scenarioLabel, scenarioOf } from '@/utils/flowScenario'
+import { flowMarkdown } from '@/utils/flowMarkdown'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -38,14 +40,29 @@ const props = defineProps({
   levelState: { type: String, default: 'original' },
   /** 웹 바깥 층 고정 글의 수준 (W-1 AC11). 지금 보이는 수준 */
   level: { type: String, default: 'JUNIOR' },
+  /** WP-5 AC26 주소의 재생 단계(?step=, 1부터). 있으면 재생을 그 단계로 열고, null이 되면 닫는다 */
+  replayStep: { type: Number, default: null },
 })
 
-defineEmits(['retry', 'select-file'])
+// delete: WP-5 AC27 "삭제"를 누름 (탭이 확인 창을 띄우고 지운다)
+// replay: WP-5 AC26 재생을 열거나(1) 단계를 옮기거나(n) 닫음(null). 탭이 주소(?flow=&step=)에 남긴다
+const emit = defineEmits(['retry', 'select-file', 'delete', 'replay'])
 
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
-const replaying = ref(false)
+const replaying = ref(props.replayStep != null)
+watch(
+  () => props.replayStep,
+  (step) => {
+    replaying.value = step != null
+  },
+)
+
+function openReplay() {
+  replaying.value = true
+  emit('replay', 1)
+}
 // 웹 바깥 층 펼침 (W-1 AC12, 카드마다 화면 상태)
 const webOpen = ref(true)
 const webBefore = computed(() => props.flow.webLayer?.before ?? [])
@@ -58,6 +75,7 @@ const openButton = ref(null)
 // 닫으면 "흐름 재생" 버튼으로 포커스를 돌려준다 (U-1a AC13)
 async function closeReplay() {
   replaying.value = false
+  emit('replay', null)
   await nextTick()
   openButton.value?.$el?.focus?.()
 }
@@ -67,6 +85,27 @@ const paragraphActive = computed(
 const canReplay = computed(
   () => props.analysisId != null && props.flow.status === 'DONE' && props.flow.steps?.length > 0,
 )
+// WP-5 AC23·AC25: 시나리오 표시, 실패 경로를 코드에서 못 찾은 흐름(DONE·단계 없음)은 안내 + 요약만
+const scenarioText = computed(() => scenarioLabel(scenarioOf(props.flow)))
+const canDelete = computed(() => !props.readonly && props.flow.status !== 'PENDING')
+
+// WP-5 AC28 글로 복사: 지금 보이는 수준의 글을 Markdown으로 클립보드에 넣는다 (서버를 부르지 않는다)
+const copyResult = ref('')
+async function copyMarkdown() {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+    await navigator.clipboard.writeText(flowMarkdown(props.flow, props.level))
+    copyResult.value = '복사했어요'
+  } catch {
+    copyResult.value = '복사하지 못했어요'
+  }
+}
+const noFailurePath = computed(
+  () =>
+    scenarioOf(props.flow) === 'FAILURE' &&
+    props.flow.status === 'DONE' &&
+    (props.flow.steps ?? []).length === 0,
+)
 </script>
 
 <template>
@@ -74,6 +113,7 @@ const canReplay = computed(
     <header class="flex flex-wrap items-center gap-2">
       <MethodBadge :method="flow.method" />
       <span class="min-w-0 font-semibold"><FilePath :path="flow.path" /></span>
+      <span class="text-sm text-text-muted" data-scenario>({{ scenarioText }})</span>
       <BaseBadge
         :tone="STATUS_TONES[flow.status] ?? 'neutral'"
         class="ms-auto"
@@ -88,7 +128,7 @@ const canReplay = computed(
         size="sm"
         data-action="open-replay"
         aria-label="흐름 재생 열기"
-        @click="replaying = true"
+        @click="openReplay"
       >
         <Play class="size-4" aria-hidden="true" />흐름 재생
       </BaseButton>
@@ -117,6 +157,9 @@ const canReplay = computed(
 
     <template v-else>
       <LevelMissingNote v-if="levelState === 'missing'" />
+      <p v-if="noFailurePath" class="m-0 font-semibold" data-message="no-failure-path">
+        코드에서 실패 경로를 찾지 못했어요
+      </p>
       <p v-if="levelState === 'pending'" class="sr-only" data-state="level-pending">
         이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
       </p>
@@ -133,6 +176,8 @@ const canReplay = computed(
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
         :flow="flow"
+        :step-no="replayStep ?? 1"
+        @update:step-no="(step) => emit('replay', step)"
         @close="closeReplay"
       />
       <div v-if="!replaying && hasWeb" class="flex">
@@ -221,5 +266,32 @@ const canReplay = computed(
         </template>
       </ol>
     </template>
+
+    <!-- WP-5 AC28: DONE 흐름은 누구나 글로 복사한다. AC27: 끝난 흐름(DONE·FAILED)은 주인이 지운다(확인 창은 탭이 띄운다) -->
+    <div
+      v-if="flow.status === 'DONE' || canDelete"
+      class="flex flex-wrap items-center gap-2 border-t border-border pt-3"
+      data-section="flow-actions"
+    >
+      <BaseButton
+        v-if="flow.status === 'DONE'"
+        variant="secondary"
+        size="sm"
+        data-action="copy-flow"
+        @click="copyMarkdown"
+      >
+        글로 복사
+      </BaseButton>
+      <BaseButton
+        v-if="canDelete"
+        variant="ghost"
+        size="sm"
+        data-action="delete-flow"
+        @click="$emit('delete', flow)"
+      >
+        삭제
+      </BaseButton>
+      <p class="m-0 text-sm text-text-muted" role="status" data-message="copy">{{ copyResult }}</p>
+    </div>
   </BaseCard>
 </template>

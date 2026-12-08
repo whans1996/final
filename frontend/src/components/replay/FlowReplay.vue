@@ -26,9 +26,11 @@ import ShikiCode from '@/components/replay/ShikiCode.vue'
 const props = defineProps({
   analysisId: { type: Number, required: true },
   flow: { type: Object, required: true },
+  // WP-5 AC26: 지금 단계(1부터, 주소 ?step=). 바뀌면 그 단계로 가고, 패널에서 옮기면 update:stepNo를 낸다
+  stepNo: { type: Number, default: 1 },
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'update:stepNo'])
 
 const reduced = useReducedMotion()
 const root = ref(null)
@@ -102,6 +104,16 @@ function clearTimer() {
 function go(next) {
   index.value = Math.min(Math.max(next, 0), Math.max(steps.value.length - 1, 0))
 }
+
+// WP-5 AC26: 주소의 단계로 시작·이동하고, 패널에서 옮긴 단계를 올린다 (같은 값이면 내지 않는다)
+go(props.stepNo - 1)
+watch(
+  () => props.stepNo,
+  (value) => go(value - 1),
+)
+watch(index, (value) => {
+  if (value + 1 !== props.stepNo) emit('update:stepNo', value + 1)
+})
 
 // 이전·다음 버튼은 자동 재생을 멈춘다. 칩·키는 멈추지 않고 그 단계부터 다시 센다
 function stepBy(delta) {

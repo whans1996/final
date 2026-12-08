@@ -13,6 +13,9 @@ import {
   fetchAnalysisConcepts,
   fetchAnalysisChanges,
   fetchAnalysisEstimate,
+  deleteFlow,
+  updateFileSelected,
+  rerunConcepts,
 } from '@/api/analyses'
 
 // API 계약(docs/specs/F-05a-analysis-request-zip.md 3절)과 URL·메서드·파트 이름이 같은지 확인한다
@@ -248,5 +251,57 @@ describe('api/analyses (WP-4 PR②)', () => {
 
     expect(calls[0].method).toBe('get')
     expect(calls[0].url).toBe('/analyses/estimate')
+  })
+})
+
+describe('api/analyses (WP-5 PR③)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('WP5_AC23 requestAnalysisFlows는 endpoints의 scenario를 그대로 보낸다', async () => {
+    const calls = capture([])
+    const endpoints = [{ method: 'POST', path: '/api/todos', scenario: 'FAILURE' }]
+
+    await requestAnalysisFlows(42, endpoints)
+
+    expect(JSON.parse(calls[0].data)).toEqual({ endpoints })
+  })
+
+  it('WP5_AC27 deleteFlow는 DELETE /api/analyses/{id}/flows/{flowId}', async () => {
+    const calls = capture('')
+
+    await expect(deleteFlow(42, 9)).resolves.toBeUndefined()
+
+    expect(`${calls[0].method} ${calls[0].url}`).toBe('delete /analyses/42/flows/9')
+  })
+
+  it('WP5_AC30 updateFileSelected는 PATCH /api/analyses/{id}/files/{fileId}에 selected를 보낸다', async () => {
+    const file = { id: 188, path: 'a.js', selected: true, explainStatus: 'PENDING' }
+    const calls = capture(file)
+
+    await expect(updateFileSelected(42, 188, true)).resolves.toEqual(file)
+
+    expect(`${calls[0].method} ${calls[0].url}`).toBe('patch /analyses/42/files/188')
+    expect(JSON.parse(calls[0].data)).toEqual({ selected: true })
+  })
+
+  it('WP5_AC35 rerunConcepts는 POST /api/analyses/{id}/concepts/extract', async () => {
+    const body = { conceptStatus: 'RUNNING', conceptRerunsLeft: 1 }
+    const calls = capture(body)
+
+    await expect(rerunConcepts(42)).resolves.toEqual(body)
+
+    expect(`${calls[0].method} ${calls[0].url}`).toBe('post /analyses/42/concepts/extract')
+  })
+
+  it('WP5_AC32 focus가 있으면 focus 파트를 보내고, 비었으면 보내지 않는다', async () => {
+    const calls = capture({ analysisId: 1, status: 'QUEUED' })
+
+    await createAnalysis({ file: new File(['PK'], 'a.zip'), consent: true, focus: '로그인 흐름' })
+    await createAnalysis({ file: new File(['PK'], 'a.zip'), consent: true, focus: '' })
+
+    expect(calls[0].data.get('focus')).toBe('로그인 흐름')
+    expect(calls[1].data.has('focus')).toBe(false)
   })
 })

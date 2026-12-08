@@ -77,6 +77,11 @@ async function retry() {
       @open-file="emit('open-file', $event)"
       @enter="emit('enter', $event)"
       @up="emit('up')"
-    />
+    >
+      <!-- WP-5 AC29·AC31: 노드 패널 동작 슬롯을 그래프에 그대로 넘긴다 -->
+      <template v-if="$slots['node-actions']" #node-actions="slotProps">
+        <slot name="node-actions" v-bind="slotProps" />
+      </template>
+    </component>
   </div>
 </template>

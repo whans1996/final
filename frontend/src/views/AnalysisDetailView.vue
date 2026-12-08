@@ -51,6 +51,7 @@ import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
+import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue'
 import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
@@ -163,6 +164,12 @@ const unselectedCount = computed(() => {
   if (!a || a.indexedFileCount == null) return null
   return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
 })
+// WP-5 AC36: 분석에 든 파일 중 설명을 만들지 못한 파일 수 (설명한 파일 = 요약이 있는 분석 파일)
+const failedFileCount = computed(() => {
+  const a = analysis.value
+  if (!a || a.fileCount == null || a.explainedFileCount == null) return 0
+  return Math.max(0, a.fileCount - a.explainedFileCount)
+})
 // 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
 const sampleMode = computed(() => route.query.sample === '1')
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
@@ -222,9 +229,14 @@ watch(
 )
 
 // WP-5 AC6: 코드 지도에 겹친 흐름 (?flow=). 새로고침·뒤로 가기에서 복원된다
+// WP-5 AC26: 실행 흐름 탭도 같은 ?flow=로 시나리오를 고르고, ?step=(1부터)이면 그 단계로 재생을 연다
 const selectedFlowId = computed(() => {
   const id = Number(route.query.flow)
   return Number.isInteger(id) && id > 0 ? id : null
+})
+const selectedStep = computed(() => {
+  const step = Number(route.query.step)
+  return selectedFlowId.value && Number.isInteger(step) && step > 0 ? step : null
 })
 
 const selectedFileId = computed(() => {
@@ -305,7 +317,8 @@ async function loadDetail() {
   }
 }
 
-// 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드만 조용히 다시 불러온다 (F-28b, Codex P2). 화면 전체 로딩은 띄우지 않는다
+// 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드만 조용히 다시 불러온다 (F-28b, Codex P2). 화면 전체 로딩은 띄우지 않는다.
+// WP-5 AC30·AC31: 분석에 넣거나 빼면 파일 수(고르지 않은 파일 수)도 다시 받는다
 const countsLatest = useLatestRequest()
 async function refreshCounts() {
   const request = countsLatest.begin()
@@ -314,6 +327,7 @@ async function refreshCounts() {
     if (!request.isCurrent() || analysis.value?.id !== result.id) return
     analysis.value = {
       ...analysis.value,
+      fileCount: result.fileCount,
       explainedFileCount: result.explainedFileCount,
       liteMode: result.liteMode,
     }
@@ -361,11 +375,22 @@ function selectTab(name, { replace = false } = {}) {
   else router.push(to)
 }
 
-function selectFlow(flowId) {
+// 흐름을 바꾸면 기록에 남겨(push) 뒤로 가기로 이전 시나리오·단계로 돌아간다. 재생 단계 이동·닫기는 replace (WP-5 AC26)
+function selectFlow(flowId, { step = null, replace = false } = {}) {
   const query = { ...route.query }
+  delete query.step
   if (flowId == null) delete query.flow
-  else query.flow = String(flowId)
-  router.push({ query })
+  else {
+    query.flow = String(flowId)
+    if (step != null) query.step = String(step)
+  }
+  if (replace) router.replace({ query })
+  else router.push({ query })
+}
+
+// 지운 흐름이 주소에 있으면 뺀다 (WP-5 AC27)
+function onFlowDeleted(flowId) {
+  if (selectedFlowId.value === flowId) selectFlow(null, { replace: true })
 }
 
 // lines(WP-5 AC10, `12-30`·`18`)가 있으면 파일 탭이 그 줄을 칠하고 가운데로 옮긴다. 없으면 파일만 연다
@@ -373,6 +398,7 @@ function selectFile(fileId, lines = null) {
   const query = { ...route.query, tab: 'files', file: String(fileId) }
   delete query.lines
   delete query.flow
+  delete query.step
   if (lines) query.lines = String(lines)
   router.push({ query })
 }
@@ -651,6 +677,10 @@ watch(
           </BaseButton>
         </div>
         <template v-else-if="analysis">
+          <!-- WP-5 AC32: 요청 때 적은 중점 -->
+          <p v-if="analysis.focus" class="m-0 text-sm wrap-anywhere" data-section="focus">
+            <span class="font-semibold">중점:</span> {{ analysis.focus }}
+          </p>
           <!-- F-27 AC11: GMS 대신 Ollama로 만든 결과가 있으면 알린다 -->
           <p
             v-if="analysis.liteMode"
@@ -682,6 +712,17 @@ watch(
                 class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
                 :data-panel="tab.name"
               >
+                <!-- WP-5 AC35·AC36: 개요·개념 탭 위에 개념 추출 실패·설명 못 만든 파일 안내 -->
+                <AnalysisConceptRerun
+                  v-if="mine && (activeTab === 'overview' || activeTab === 'concepts')"
+                  class="mb-4"
+                  :analysis-id="analysis.id"
+                  :concept-status="analysis.conceptStatus ?? null"
+                  :reruns-left="analysis.conceptRerunsLeft ?? 0"
+                  :failed-file-count="failedFileCount"
+                  @updated="onUpdated"
+                  @open-files="selectTab('files')"
+                />
                 <JobFocusNote
                   v-if="activeTab === 'overview'"
                   class="mb-4"
@@ -704,7 +745,10 @@ watch(
                   v-else-if="activeTab === 'structure'"
                   :analysis-id="analysis.id"
                   :flow-id="selectedFlowId"
+                  :apis="analysis.overview?.apis ?? []"
+                  :mine="mine"
                   @select-flow="selectFlow"
+                  @selection-changed="refreshCounts"
                 />
                 <AnalysisFilesTab
                   v-else-if="activeTab === 'files'"
@@ -717,17 +761,24 @@ watch(
                   :job-file-ids="jobFileIds"
                   @select="selectFile"
                   @explained="refreshCounts"
+                  @selection-changed="refreshCounts"
                 />
                 <AnalysisFlowsTab
                   v-else-if="activeTab === 'flows'"
                   :analysis-id="analysis.id"
                   :apis="analysis.overview?.apis ?? []"
                   :readonly="!mine"
+                  :flow-id="selectedFlowId"
+                  :step="selectedStep"
                   @select-file="selectFile"
+                  @select-flow="selectFlow"
+                  @flow-deleted="onFlowDeleted"
                   @flows-done="flowsDoneTick++"
                 />
+                <!-- WP-5 AC35: 다시 뽑기가 끝나 상태가 바뀌면 개념 목록을 새로 부른다 -->
                 <AnalysisConceptsTab
                   v-else-if="activeTab === 'concepts'"
+                  :key="analysis.conceptStatus ?? 'none'"
                   :analysis-id="analysis.id"
                   :job-concept-ids="jobConceptIds"
                   :owner="mine"

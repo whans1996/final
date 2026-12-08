@@ -5,8 +5,12 @@
 // 내 분석이면 AI 사용량을 불러와 AI를 잠시 멈췄을 때 FAILED 다시 만들기를 끄고, 접수가 503 LLM_001이면 다시 불러온다 (WP-2b #383).
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 // 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
-import { computed, onMounted, ref } from 'vue'
-import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
+// WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
+import { computed, onMounted, ref, watch } from 'vue'
+import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
+import { deleteFlow, fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import { SCENARIOS, apiKey, flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -18,7 +22,7 @@ import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { useAiUsageStore } from '@/stores/aiUsage'
 
 const POLL_INTERVAL_MS = 3000
-const MAX_FLOWS = 3
+const MAX_FLOWS = 6
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
@@ -26,10 +30,15 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   apis: { type: Array, required: true },
   readonly: { type: Boolean, default: false },
+  // WP-5 AC26 주소의 흐름(?flow=)과 재생 단계(?step=). 그 흐름의 시나리오를 보이고 step이 있으면 재생을 연다
+  flowId: { type: Number, default: null },
+  step: { type: Number, default: null },
 })
 
 // flows-done: 흐름이 새로 DONE이 됨 (분석 상세 "다음 행동"이 다시 판단한다, WP-5 Codex #434)
-const emit = defineEmits(['select-file', 'flows-done'])
+// flow-deleted: 흐름을 지움 (부모가 주소의 ?flow=가 그 흐름이면 지운다, WP-5 AC27)
+// select-flow(id, { step, replace }): 시나리오를 바꾸거나 재생 단계가 바뀜 (부모가 ?flow=&step=에 남긴다, WP-5 AC26)
+const emit = defineEmits(['select-file', 'flows-done', 'flow-deleted', 'select-flow'])
 const aiUsage = useAiUsageStore()
 
 const flows = ref(null)
@@ -39,9 +48,10 @@ const submitting = ref(false)
 const requestError = ref('')
 let lastRequest = []
 
-const key = (item) => `${item.method} ${item.path}`
+// 고른 것·흐름은 "메서드 경로 시나리오"로 가른다
+const key = (api, scenario) => flowKey({ ...api, scenario })
 
-const flowByKey = computed(() => new Map((flows.value ?? []).map((f) => [key(f), f])))
+const flowByKey = computed(() => new Map((flows.value ?? []).map((f) => [flowKey(f), f])))
 const remaining = computed(
   () => MAX_FLOWS - (flows.value ?? []).filter((f) => f.status !== 'FAILED').length,
 )
@@ -71,8 +81,59 @@ const shownFlows = computed(
     ),
 )
 
-function isDisabled(api) {
-  const k = key(api)
+// WP-5 AC26: 같은 API의 시나리오 흐름은 카드 하나로 묶고 시나리오 목록으로 바꾼다.
+// 보일 흐름은 고른 것(주소 ?flow= 포함) → 정상 → 첫 흐름 순
+const chosen = ref({})
+const groups = computed(() => {
+  const byApi = new Map()
+  for (const f of flows.value ?? []) {
+    const k = apiKey(f)
+    if (!byApi.has(k)) byApi.set(k, [])
+    byApi.get(k).push(f)
+  }
+  return [...byApi.entries()].map(([k, items]) => {
+    const shown =
+      items.find((f) => f.id === chosen.value[k]) ??
+      items.find((f) => scenarioOf(f) === 'NORMAL') ??
+      items[0]
+    const options = items
+      .slice()
+      .sort((a, b) => SCENARIOS.indexOf(scenarioOf(a)) - SCENARIOS.indexOf(scenarioOf(b)))
+      .map((f) => ({
+        value: String(f.id),
+        label: scenarioLabel(scenarioOf(f)),
+        meta: STATUS_LABELS[f.status],
+      }))
+    return { key: k, shown, options }
+  })
+})
+
+watch(
+  [() => props.flowId, flows],
+  ([id, list]) => {
+    const target = (list ?? []).find((f) => f.id === id)
+    if (target) chosen.value = { ...chosen.value, [apiKey(target)]: target.id }
+  },
+  { immediate: true },
+)
+
+function selectScenario(group, value) {
+  const id = Number(value)
+  if (id === group.shown.id) return
+  // 재생 중이던 흐름에서 바꾸면 새 흐름도 1단계부터 재생한다
+  const replaying = props.step != null && props.flowId === group.shown.id
+  chosen.value = { ...chosen.value, [group.key]: id }
+  emit('select-flow', id, { step: replaying ? 1 : null, replace: false })
+}
+
+// 재생을 열면 기록에 남기고(push), 단계를 옮기거나 닫으면 지금 기록을 바꾼다(replace)
+function onReplay(flow, step) {
+  const open = props.flowId === flow.id && props.step != null
+  emit('select-flow', flow.id, { step, replace: open || step == null })
+}
+
+function isDisabled(api, scenario) {
+  const k = key(api, scenario)
   if (flowByKey.value.has(k) || submitting.value) return true
   return !selected.value.includes(k) && selected.value.length >= remaining.value
 }
@@ -118,7 +179,7 @@ async function submit(endpoints) {
     if (hasNewDone(flows.value ?? [], result)) emit('flows-done')
     flows.value = result
     loadError.value = ''
-    const made = new Set(result.map(key))
+    const made = new Set(result.map(flowKey))
     selected.value = selected.value.filter((k) => !made.has(k))
     // 방금 받은 목록이 최신이므로 다음 조회는 한 주기 뒤에 한다
     if (hasPending(result)) polling.start({ delay: POLL_INTERVAL_MS })
@@ -141,19 +202,58 @@ async function submit(endpoints) {
 // 멈춘 동안 FAILED 흐름을 다시 보내는 "다시 시도"는 끈다 (WP-2b, 카드의 다시 만들기와 같은 규칙)
 function retryBlocked() {
   return (
-    aiUsage.isPaused() && lastRequest.some((e) => flowByKey.value.get(key(e))?.status === 'FAILED')
+    aiUsage.isPaused() &&
+    lastRequest.some((e) => flowByKey.value.get(flowKey(e))?.status === 'FAILED')
   )
 }
 
 function requestSelected() {
-  const endpoints = props.apis
-    .filter((api) => selected.value.includes(key(api)))
-    .map(({ method, path }) => ({ method, path }))
+  const endpoints = props.apis.flatMap(({ method, path }) =>
+    SCENARIOS.filter((scenario) => selected.value.includes(key({ method, path }, scenario))).map(
+      (scenario) => ({ method, path, scenario }),
+    ),
+  )
   submit(endpoints)
 }
 
 function retryFlow(flow) {
-  submit([{ method: flow.method, path: flow.path }])
+  submit([{ method: flow.method, path: flow.path, scenario: scenarioOf(flow) }])
+}
+
+// WP-5 AC27 흐름 삭제: 확인 창 한 번 → DELETE → 목록에서 뺀다 (상한 칸이 빈다).
+// 거절(만드는 중 409·없음 404)이면 서버 문구를 보이고 목록을 다시 불러 맞춘다
+const deleteTarget = ref(null)
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+const deleteTitle = computed(() =>
+  deleteTarget.value
+    ? `${apiKey(deleteTarget.value)} (${scenarioLabel(scenarioOf(deleteTarget.value))}) 흐름을 지울까요?`
+    : '',
+)
+
+function askDelete(flow) {
+  deleteTarget.value = flow
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+async function confirmDelete() {
+  const target = deleteTarget.value
+  if (!target) return
+  deleting.value = true
+  try {
+    await deleteFlow(props.analysisId, target.id)
+    flows.value = (flows.value ?? []).filter((f) => f.id !== target.id)
+    emit('flow-deleted', target.id)
+  } catch (error) {
+    deleteError.value = errorMessage(error)
+    polling.start()
+  } finally {
+    deleting.value = false
+    deleteOpen.value = false
+    deleteTarget.value = null
+  }
 }
 </script>
 
@@ -181,35 +281,50 @@ function retryFlow(flow) {
         </p>
         <template v-else>
           <p v-if="remaining <= 0" class="text-text-muted" data-message="limit">
-            실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.
+            실행 흐름은 분석 하나에 {{ MAX_FLOWS }}개까지 만들 수 있습니다.
           </p>
           <p v-else class="text-text-muted">
             요청이 들어와 응답이 나갈 때까지의 흐름을 설명합니다. 실행 흐름을 {{ remaining }}개 더
-            만들 수 있습니다.
+            만들 수 있습니다. 실패 경로는 검증 실패나 예외가 나는 길을 따라가요.
           </p>
 
-          <ul class="flex list-none flex-col gap-2 ps-0">
-            <li v-for="api in apis" :key="key(api)" :data-api-row="key(api)">
-              <label class="flex min-w-0 cursor-pointer items-center gap-2">
-                <input
-                  v-model="selected"
-                  type="checkbox"
-                  class="flex-none"
-                  :value="key(api)"
-                  :data-api="key(api)"
-                  :disabled="isDisabled(api)"
-                />
+          <ul class="flex list-none flex-col gap-3 ps-0">
+            <li
+              v-for="api in apis"
+              :key="apiKey(api)"
+              class="flex min-w-0 flex-col gap-1"
+              :data-api-row="apiKey(api)"
+            >
+              <p class="m-0 flex min-w-0 items-center gap-2">
                 <MethodBadge :method="api.method" />
                 <span class="min-w-0 text-sm"><FilePath :path="api.path" /></span>
-                <BaseBadge
-                  v-if="flowByKey.has(key(api))"
-                  :tone="STATUS_TONES[flowByKey.get(key(api)).status] ?? 'neutral'"
-                  class="ms-auto flex-none"
-                  :data-status="flowByKey.get(key(api)).status"
+              </p>
+              <div class="flex flex-wrap gap-x-4 gap-y-1 ps-1">
+                <label
+                  v-for="scenario in SCENARIOS"
+                  :key="scenario"
+                  class="flex cursor-pointer items-center gap-1.5 text-sm"
                 >
-                  {{ STATUS_LABELS[flowByKey.get(key(api)).status] }}
-                </BaseBadge>
-              </label>
+                  <input
+                    v-model="selected"
+                    type="checkbox"
+                    class="flex-none"
+                    :value="key(api, scenario)"
+                    :data-api="apiKey(api)"
+                    :data-scenario="scenario"
+                    :disabled="isDisabled(api, scenario)"
+                  />
+                  {{ scenarioLabel(scenario) }}
+                  <BaseBadge
+                    v-if="flowByKey.has(key(api, scenario))"
+                    :tone="STATUS_TONES[flowByKey.get(key(api, scenario)).status] ?? 'neutral'"
+                    class="flex-none"
+                    :data-status="flowByKey.get(key(api, scenario)).status"
+                  >
+                    {{ STATUS_LABELS[flowByKey.get(key(api, scenario)).status] }}
+                  </BaseBadge>
+                </label>
+              </div>
             </li>
           </ul>
 
@@ -238,21 +353,51 @@ function retryFlow(flow) {
       </section>
 
       <section class="flex min-w-0 flex-col gap-3" aria-label="실행 흐름">
+        <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
+          {{ deleteError }}
+        </p>
         <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없습니다.</p>
-        <AnalysisFlowCard
-          v-for="flow in flows"
-          :key="flow.id"
-          :flow="shownFlows.get(flow.id)?.flow ?? flow"
-          :level-state="shownFlows.get(flow.id)?.levelState ?? 'original'"
-          :level="levelStore.shownLevel ?? 'JUNIOR'"
-          :analysis-id="analysisId"
-          :busy="submitting || remaining <= 0"
-          :paused="aiUsage.isPaused()"
-          :readonly="readonly"
-          @retry="retryFlow"
-          @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
-        />
+        <div
+          v-for="group in groups"
+          :key="group.key"
+          class="flex min-w-0 flex-col gap-2"
+          :data-flow-group="group.key"
+        >
+          <ScenarioTabs
+            v-if="group.options.length > 1"
+            :model-value="String(group.shown.id)"
+            :items="group.options"
+            :label="`${group.key} 시나리오`"
+            @update:model-value="(value) => selectScenario(group, value)"
+          />
+          <AnalysisFlowCard
+            :key="group.shown.id"
+            :flow="shownFlows.get(group.shown.id)?.flow ?? group.shown"
+            :level-state="shownFlows.get(group.shown.id)?.levelState ?? 'original'"
+            :level="levelStore.shownLevel ?? 'JUNIOR'"
+            :analysis-id="analysisId"
+            :busy="submitting || remaining <= 0"
+            :paused="aiUsage.isPaused()"
+            :readonly="readonly"
+            :replay-step="group.shown.id === flowId ? step : null"
+            @retry="retryFlow"
+            @delete="askDelete"
+            @replay="(value) => onReplay(group.shown, value)"
+            @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
+          />
+        </div>
       </section>
     </div>
+
+    <ConfirmDialog
+      v-if="!readonly"
+      v-model:open="deleteOpen"
+      :title="deleteTitle"
+      message="지우면 이 흐름의 설명과 다른 수준 설명도 함께 사라져요. 같은 API로 다시 만들 수 있어요."
+      confirm-label="삭제"
+      danger
+      :loading="deleting"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>
