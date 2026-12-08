@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | DONE (PR #411) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #411, [나중]은 WP-7b PR #418·#424·#430) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-7 (로드맵 트랙 `5 확장`, 12/06~12/07. 처음 계획 12/07~12/08) |
 | 우선순위 | **필수**: R22, G2·P4, G3·U2, G5, B7, U20 (시연 4·6장면, 동결 전 필수) / **나중**: G1·P7, G7, G8·P9, G9, G10, G11, I4, I5, I9, U3, U9, U11, U14, U15, U18 (12-06 사용자 선택, 기획서 7.8절 1). PR 하나 |
 | 영역 오너 | A 김동환. 공통 파일 `ErrorCode`(블록 안 추가), `UpdateProfileRequest`·`MySettingsView`(목표량·면접일), `utils/conceptCategories.js`(카테고리 3종), `LicensesView.vue`(문구)를 고치므로 PR에서 @JoonseobKim 멘션 |
@@ -212,10 +212,12 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 `POST /api/concepts/{id}/self-explanations` `{ "text": "…" }` → 202 `{ "id": 9, "status": "PENDING" }`, `GET /api/self-explanations/{id}` →
 
 ```json
-{ "id": 9, "conceptId": 57, "status": "DONE", "text": "…", "result": { "covered": ["서버가 상태를 저장하지 않는다"], "missing": ["서명 검증"], "incorrect": [], "suggestedGrade": "HARD", "feedback": "…" }, "requestedAt": "2026-12-07T10:01:00" }
+{ "id": 9, "conceptId": 57, "status": "DONE", "text": "…", "result": { "covered": ["서버가 상태를 저장하지 않는다"], "missing": ["서명 검증"], "incorrect": [], "suggestedGrade": "HARD", "feedback": "…" }, "errorCode": null, "requestedAt": "2026-12-07T10:01:00" }
 ```
 
-`DELETE /api/self-explanations/{id}` → 204. `GET /api/users/me/ai-usage` items에 `SELF_EXPLANATION` 추가.
+`result`는 `DONE`일 때만, `errorCode`는 `FAILED`일 때만 값이 있다(`LLM_502` 형식 오류 2회·`ANALYSIS_500` 재시작·멈춤 감시·`CONCEPT_404` 처리 전 카드 비공개). `GET /api/concepts/{id}/self-explanations` → 200 `{ "items": [ …위 형식… ] }` (그 카드의 내 설명, 지운 것 빼고 최근 5개, WP-7b 구현 중 추가, 공개 카드가 아니면 404 `CONCEPT_404`). 단건 `GET`·`DELETE`는 남의 것·지운 것·없는 것이면 404 `CONCEPT_006`. 글 앞뒤 공백을 뺀 30~1000자가 아니면 400 `COMMON_400` `details.text`.
+
+`DELETE /api/self-explanations/{id}` → 204 (soft delete, 하루 한도에는 센다). `GET /api/users/me/ai-usage` items에 `SELF_EXPLANATION` 추가.
 
 ### 새 에러 코드
 
@@ -225,6 +227,7 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 | 409 | `ANALYSIS_023` | 이미 연결된 카드입니다. (WP-7b 구현 중 번호 바꿈: `ANALYSIS_012`는 WP-1 비밀 링크 상한, `ANALYSIS_022`는 WP-4 브랜치 없음이 먼저 씀) |
 | 409 | `ANALYSIS_024` | 분석이 끝난 뒤에 카드를 연결할 수 있습니다. (WP-7b 구현 중 추가) |
 | 429 | `CONCEPT_004` | 오늘 설명 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요. |
+| 404 | `CONCEPT_006` | 설명 기록을 찾을 수 없습니다. (WP-7b 구현 중 추가) |
 
 ## 4. DB 변경
 
@@ -332,6 +335,21 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
   - AC12 시드 형식: frontmatter `prereq:`는 쉼표로 나눈 **시드 카드 name**이다(`ncs:`와 같은 방식). `scripts/lib/seed/prereq.mjs`가 없는 이름·자기 자신·순환을 찾고, seed-build는 생성하지 않으며 seed-check ①이 오류로 보인다. 생성본은 `R__seed_prereqs.sql`(이름순으로 `R__seed_concepts`·`R__seed_ncs_units` 뒤에 실행, 시드 카드의 연결을 지우고 이름으로 다시 넣음). 위험군 60장 중 42장에 달았다 (새 카드 20장은 2.7에서). 카드 SQL·출처 대조 상태는 바뀌지 않는다
   - AC12 응답: 카드 상세·오늘 복습 `prerequisites`는 공개 카드만 이름순이고, 비회원은 `learned` 모두 false. 화면은 요약 아래 `PrerequisiteLine`("먼저 보면 좋은 카드" + 학습함이 아닌 카드 링크)
   - AC13 내 문항: 카드마다 20개 넘으면 409 `CONCEPT_005`(새 코드, `CONCEPT_004`는 2.6 설명 한도에 남김). 앞뒤 공백을 지운 뒤 질문 5~300자·선지 200자·해설 500자, 선지 수·정답 위치가 유형과 맞지 않으면 400 `details`. 다른 카드 경로로 남의 문항이나 내 문항을 부르면 404 `QUIZ_404`. `PrerequisiteItem`·`MyQuestionItem` DTO는 `concept.dto`로 옮겼다. 화면은 카드 상세 "내 문항" 절(회원만, `MyQuestionsPanel`)과 오늘 복습 펼침의 "내 문항 풀어 보기"(`MyQuestionTry`, 저장 없음)
+- (WP-7b 구현 중 정함, 12-07 김준섭 · 2.7 묶음 AC37) A에게 확인 요청:
+  - 카테고리 15종: `html`·`css`·`jpa`를 `ConceptCategories.ORDERED` 끝에 붙였다(FE 표시명 HTML·CSS·JPA). 별칭 `jpa`는 `database`가 아니라 `jpa`이고, `hibernate`·`springdatajpa`→jpa, `html5`→html, `css3`·`scss`·`sass`·`less`→css, `axios`→javascript를 더했다. 개념 추출 프롬프트 3종의 `database` 설명에서 JPA를 빼고 세 카테고리 설명 줄을 더했다
+  - 카탈로그 거르기(K-2a AC18): `.html`·`.htm`→html, `.css`·`.scss`·`.sass`·`.less`→css, 템플릿·스타일을 담는 `.vue`·`.jsx`·`.tsx`→html·css도, entity 폴더나 이름이 `Repository.java`로 끝나는 java→jpa도 (경로만 보므로 짐작). 안 넣으면 스택이 탐지된 분석에서 새 카드가 카탈로그에 들어가지 못한다
+  - NCS 기본 연결: html→화면 구현(2001020225_23v6), css→화면 구현·UI 제작(2001020712_25v4), jpa→데이터 입출력 구현(2001020205_23v6)·서버프로그램 구현(2001020211_23v6)
+  - 예제 언어: `html`·`css`를 허용하되 실행하지 않는다("검사 안 함"으로 보고, dockerfile과 같은 처리). css 카드 예제는 가능하면 `vue` SFC(`<style scoped>`)로 써서 컴파일 검사를 받는다
+  - 새 출처(DS-01): Spring Data JPA Reference(Apache-2.0 + 문서 고지)·Axios 문서(`axios.rest`, MIT. 옛 `axios-http.com`은 이리로 옮겨 감). html·css는 MDN(R22 위험군과 같은 조건: 글 각색 금지라 직접 쓰고 원문과 대조 검수)
+  - 카드 20장은 작성 에이전트 4개가 쓰고, 쓴 에이전트와 다른 에이전트가 reference 원문과 대조해 번역체·문단 순서·예제 옮김·사실 오류를 고쳤다. `SeedConceptsTest.K3d_AC1`은 220장(처음 12종은 그대로, 새 3종 5장씩, javascript 15 → 20)
+  - 검수 결과 (12-07, 카테고리마다 다른 검수 에이전트, 20장 모두 고침): 원문 문장·구조를 거의 그대로 옮긴 곳 html 2·css 4·jpa 2·axios 1곳과 문서 예제와 같은 줄 axios 3곳을 새로 씀. 사실 오류 고침: html(header 랜드마크 조건, section 이름, charset 위치, X의 Open Graph 대체 범위, maxlength, `</body>` 앞 스크립트), css(`fr`과 box-sizing, `flex: 1` 같은 폭 조건, 예제 영역 순서, 대체값 조건), jpa(isNew와 `@Version`, Spring Data 3 인터페이스 계층, OSIV 단서, orphanRemoval은 플러시 때, fetch join은 `left join fetch`, 컬렉션 fetch join 페이지 경고), axios(왜이코드 `http.js`·`errorMessage` 설명, 대괄호 인코딩, 예제 도착 순서). 예제는 javac(누락 import 1곳 고침)·FE 검사·axios 1.21.1 실행으로 확인
+- (WP-7b 구현 중 정함, 12-08 김준섭 · 2.6 묶음 AC32·AC33) A에게 확인 요청:
+  - 표 `self_explanations`는 V44가 이미 만들어 V56은 ALTER다: `level`(요청 때 회원 수준, 프롬프트·본문 수준)·`error_code`·`deleted_at`, `text` NULL 허용, 인덱스 `(concept_id, user_id, requested_at)`·`status`
+  - `DELETE`는 soft delete: 글·결과를 비우고 `deleted_at`만 남겨 하루 한도에는 센다 (행을 지우면 요청·삭제를 되풀이해 한도를 넘긴다. WP-9 `cover_letter_usages`와 같은 이유를 표 하나로). 처리 중에 지우면 끝나도 결과를 남기지 않는다. PENDING을 지우면 그 자리에서 결과 없는 `DONE`으로 끝내 실행기가 건너뛰고 한도에는 센다(FAILED로 두면 한도에서 빠져 요청·삭제를 되풀이할 수 있다, PR 리뷰). 탈퇴하면 그 회원의 설명 행을 모두 지운다(카드 메모·내 문항과 같은 개인 기록, PR 리뷰)
+  - 새 API `GET /api/concepts/{id}/self-explanations`(그 카드의 내 설명, 지운 것 빼고 최근 5개): 화면을 다시 열어도 지난 결과를 볼 수 있게. 남의 것·지운 것·없는 것은 404 `CONCEPT_006`(새 코드)
+  - 실행기는 `quickExecutor`(면접 답 피드백과 같음), 재시작(`AnalysisRecovery`)·멈춤 감시(`StuckJobWatchdog`)가 PENDING을 FAILED·`ANALYSIS_500`으로. 처리 전에 카드가 비공개가 되면 FAILED·`CONCEPT_404`
+  - 응답 검증: 세 목록은 배열이어야 하고 빈 항목은 버리며 5개·200자까지, 등급은 네 가지 중 하나(대소문자 무시), 피드백은 비지 않고 200자까지. 아니면 형식 오류로 1회 더 부르고 또 틀리면 FAILED·`LLM_502`
+  - 화면: 카드 상세는 "내 메모" 다음, 오늘 복습은 답 보기 전(먼저 떠올려 쓰게). 오늘 복습의 제안은 `GradeButtons` `suggested`로 그 버튼만 굵은 선·"제안" 글자(형광펜은 상태에 쓰지 않는다). 오늘 복습은 지난 설명 중 **오늘 쓴 것만** 불러온다(지난날 결과의 빠진 점·틀린 점과 제안을 답 보기 전에 보이지 않게, PR 리뷰). 카드 상세는 최근 것을 그대로 보인다. 폴링은 오류 1회를 다시 부르고, 또 실패하면 멈춘 채 "다시 불러오기"를 보인다. 처음 불러온 목록이 새로 보낸 뒤에 도착하면 버린다(Codex 리뷰)
 
 ## 10. 구현 체크리스트
 
@@ -342,11 +360,12 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 - [x] AC별 실패 테스트 작성 (red 확인) — 필수 BE·FE
 - [x] BE 구현 (green) — 필수 AC1~AC5·AC9·AC26
 - [x] FE 구현 (green) — 필수 AC10·AC11·AC14·AC15·AC26
-- [x] 시드 다시 쓰기 60장 + 위험군 밖 5장(`data/seed/rewrite-r22.json`), AI 전수 검수 65장 중 41장 고침(결정로그 12-06)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 [나중]
+- [x] 시드 다시 쓰기 60장 + 위험군 밖 5장(`data/seed/rewrite-r22.json`), AI 전수 검수 65장 중 41장 고침(결정로그 12-06)·검사기 ④·`/licenses` — 새 카드 20장(AC37)은 WP-7b에서 220장(12-07)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과 (불일치 0, 문서 낡음 5건 수정)
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — /review 빈 상태·카드 2장(Space·3 키·되돌리기·완료), /concepts 평가 버튼, 대시보드, 퀴즈 확신해요, 375px 가로 넘침 없음
 - [x] reviewer 지적 사항 반영 (reviewer 높음1·중간2·낮음11, Codex P2 3건)
 - [x] 산출물 반영 (화면 설계서 SC-04·08·10·11·새 오늘 복습, ERD, 요구사항 정의서, 데이터셋 09)
-- [ ] PR CI 초록
+- [x] PR CI 초록
 - [x] 상태 DONE (PR #411, 머지 전 완료 표시)
+- [x] WP-7b [나중] AC 23개 (B, `handoff` #412): PR① #418(2.3·2.4)·PR② #424(2.1·2.2·2.5)·PR③ #430(2.6 AC32·AC33·2.7 AC37, 12-08). PR③ reviewer 반드시 1(탈퇴 시 설명 삭제)·권장 7 반영, Codex P1 1(한도 잠금 순서)·P2 2 반영, P2 1 → #431, jpa reference → #429. Codex ✅ 9bbcf9c

@@ -22,9 +22,9 @@ export const LEVEL_SECTIONS = {
 export const DIFFICULTIES = ['BEGINNER', 'JUNIOR', 'SENIOR'];
 /** 예제 실행(②) 대상 언어. 아래 UNCHECKED_LANGS는 허용하되 "검사 안 함"으로 보고한다 */
 export const CHECKED_LANGS = ['java', 'sql', 'xml', 'yaml', 'js', 'jsx', 'ts', 'tsx', 'vue', 'json'];
-export const UNCHECKED_LANGS = ['http', 'text', 'bash', 'properties', 'gradle', 'kotlin', 'dockerfile'];
-/** 생성 순서 = BE ConceptCategories.ORDERED 12종 (K-1, seed-format.test.mjs가 같은지 본다). 여기 없는 카테고리는 이 뒤에 이름순 */
-export const CATEGORY_ORDER = ['java', 'spring', 'web', 'security', 'mybatis', 'vue', 'database', 'javascript', 'tooling', 'typescript', 'react', 'cs'];
+export const UNCHECKED_LANGS = ['http', 'text', 'bash', 'properties', 'gradle', 'kotlin', 'dockerfile', 'html', 'css'];
+/** 생성 순서 = BE ConceptCategories.ORDERED 15종 (K-1·WP-7b AC37, seed-format.test.mjs가 같은지 본다). 여기 없는 카테고리는 이 뒤에 이름순 */
+export const CATEGORY_ORDER = ['java', 'spring', 'web', 'security', 'mybatis', 'vue', 'database', 'javascript', 'tooling', 'typescript', 'react', 'cs', 'html', 'css', 'jpa'];
 
 const SECTION_RE = /^## ([a-z][a-z0-9-]*)\s*$/;
 const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;

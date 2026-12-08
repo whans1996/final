@@ -64,6 +64,9 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
       ['typescript', 'TypeScript'],
       ['react', 'React'],
       ['cs', 'CS'],
+      ['html', 'HTML'],
+      ['css', 'CSS'],
+      ['jpa', 'JPA'],
     ])
     expect(options(wrapper, 'difficulty')).toEqual([
       ['', '전체'],

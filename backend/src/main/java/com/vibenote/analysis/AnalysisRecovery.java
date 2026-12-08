@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.analysis.level.LevelRunService;
+import com.vibenote.concept.selfexplain.SelfExplanationSaveService;
 import com.vibenote.coverletter.CoverLetterSaveService;
 import com.vibenote.interview.InterviewFeedbackSaveService;
 import com.vibenote.interview.InterviewSaveService;
@@ -37,6 +38,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
     private final FileExplainRequestService fileExplainRequestService;
     private final LevelRunService levelRunService;
     private final CoverLetterSaveService coverLetterSaveService;
+    private final SelfExplanationSaveService selfExplanationSaveService;
 
     public AnalysisRecovery(
             AnalysisService analysisService,
@@ -47,7 +49,8 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
             PitchSaveService pitchSaveService,
             FileExplainRequestService fileExplainRequestService,
             LevelRunService levelRunService,
-            CoverLetterSaveService coverLetterSaveService) {
+            CoverLetterSaveService coverLetterSaveService,
+            SelfExplanationSaveService selfExplanationSaveService) {
         this.analysisService = analysisService;
         this.tempFiles = tempFiles;
         this.flowService = flowService;
@@ -57,6 +60,7 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         this.fileExplainRequestService = fileExplainRequestService;
         this.levelRunService = levelRunService;
         this.coverLetterSaveService = coverLetterSaveService;
+        this.selfExplanationSaveService = selfExplanationSaveService;
     }
 
     @Override
@@ -102,6 +106,11 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         int coverLetters = coverLetterSaveService.failInterrupted();
         if (coverLetters > 0) {
             log.warn("재시작으로 중단된 자소서 검증 {}개를 FAILED로 표시함", coverLetters);
+        }
+        // WP-7 AC33: 처리 중이던 설명 피드백은 FAILED로 (하루 한도에 세지 않는다)
+        int selfExplanations = selfExplanationSaveService.failInterrupted();
+        if (selfExplanations > 0) {
+            log.warn("재시작으로 중단된 설명 피드백 {}개를 FAILED로 표시함", selfExplanations);
         }
     }
 }

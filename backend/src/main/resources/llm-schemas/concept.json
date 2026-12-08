@@ -21,7 +21,7 @@
                   "name": { "type": "string" },
                   "category": {
                     "type": "string",
-                    "enum": ["java", "spring", "web", "security", "mybatis", "vue", "database", "javascript", "tooling", "typescript", "react", "cs"]
+                    "enum": ["java", "spring", "web", "security", "mybatis", "vue", "database", "javascript", "tooling", "typescript", "react", "cs", "html", "css", "jpa"]
                   },
                   "difficulty": { "type": "string", "enum": ["BEGINNER", "JUNIOR", "SENIOR"] },
                   "summary": { "type": "string" },

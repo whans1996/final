@@ -116,6 +116,8 @@ ai-limits:
   recommendation: 20
   # 자소서 검증·쓸 거리 찾기 (WP-9 AC8, 합해서 센다, FAILED 제외)
   cover-letter: 5
+  # 내 말로 설명하기 피드백 (WP-7 AC33, FAILED 제외·지운 것 포함)
+  self-explanation: 20
   # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
   # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
   exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}

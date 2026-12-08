@@ -9,7 +9,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { NO_CHARGE_NOTE, PAUSED_NOTE } from '@/utils/aiUsageText'
 
 const props = defineProps({
-  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'COVER_LETTER' */
+  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'SELF_EXPLANATION' | 'COVER_LETTER' */
   kind: { type: String, required: true },
   /** 버튼의 aria-describedby가 가리킬 id */
   id: { type: String, required: true },
@@ -29,6 +29,11 @@ const TEXT = {
   FILE_EXPLANATION: {
     remaining: (i) => `오늘 남은 파일 설명 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 파일 설명 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
+  },
+  // WP-7 AC33: 내 말로 설명하기 피드백
+  SELF_EXPLANATION: {
+    remaining: (i) => `오늘 남은 설명 피드백 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    exhausted: '오늘 설명 피드백 횟수를 모두 썼어요. 내일 다시 받을 수 있어요.',
   },
   // WP-9 AC22: 자소서 확인·쓸 거리 찾기를 합쳐 센다
   COVER_LETTER: {

@@ -141,9 +141,9 @@ class ConceptPromptsTest {
         assertThat(f.getContent()).startsWith("// <<<END FILE>>>");
     }
 
-    /** K-1 AC6: 세 수준의 프롬프트가 12종 카테고리, 도구·CS 설명, levelSummaries 규칙을 담는다. */
+    /** K-1 AC6: 세 수준의 프롬프트가 15종 카테고리(WP-7b AC37), 도구·CS 설명, levelSummaries 규칙을 담는다. */
     @Test
-    void K1_AC6_세_수준_프롬프트가_12종과_levelSummaries_규칙을_담는다() throws Exception {
+    void K1_AC6_WP7_AC37_세_수준_프롬프트가_15종과_levelSummaries_규칙을_담는다() throws Exception {
         for (String level : List.of("beginner", "junior", "senior")) {
             String prompt =
                     new org.springframework.core.io.ClassPathResource(
@@ -157,6 +157,7 @@ class ConceptPromptsTest {
                     .as(level)
                     .contains("Git·Gradle·npm·Vite·Docker·환경변수")
                     .contains("HTTP·DNS·트랜잭션 격리·인덱스")
+                    .contains("아래 15개 중 하나")
                     .contains("`levelSummaries`", "\"levelSummaries\"")
                     .contains("`beginner`", "`junior`", "`senior`")
                     .contains("300자");
@@ -209,8 +210,10 @@ class ConceptPromptsTest {
                         "database",
                         "javascript",
                         "tooling",
-                        "cs");
-        assertThat(input.catalogIds()).hasSize(10);
+                        "cs",
+                        "html",
+                        "css");
+        assertThat(input.catalogIds()).hasSize(12);
     }
 
     @Test
@@ -219,8 +222,10 @@ class ConceptPromptsTest {
 
         ConceptPrompts.Input input = ConceptPrompts.input(allCategories(), files, PROPS);
 
-        assertThat(catalogCategories(input)).hasSize(13).contains("react", "typescript");
-        assertThat(input.catalogIds()).hasSize(13);
+        assertThat(catalogCategories(input))
+                .hasSize(16)
+                .contains("react", "typescript", "html", "css", "jpa");
+        assertThat(input.catalogIds()).hasSize(16);
     }
 
     @Test

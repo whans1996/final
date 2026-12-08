@@ -12,6 +12,7 @@ import ConceptNoteSection from '@/components/concept/ConceptNoteSection.vue'
 import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
+import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
@@ -251,6 +252,11 @@ onScopeDispose(() => disposeEsc?.())
       <ConceptNoteSection
         v-if="auth.isLoggedIn"
         :key="`note-${concept.id}`"
+        :concept-id="concept.id"
+      />
+      <SelfExplainPanel
+        v-if="auth.isLoggedIn"
+        :key="`self-explain-${concept.id}`"
         :concept-id="concept.id"
       />
       <MyQuestionsPanel
