@@ -130,6 +130,43 @@ class JsApiRoutesTest {
     }
 
     @Test
+    void WP5_AC19_Next_pages_method_분기는_문자열_밖에서만_센다() {
+        // Codex #438: 문자열에 적힌 예제가 GET을 POST로 바꾸면 안 된다
+        String handler =
+                """
+                export default function handler(req, res) {
+                  const help = "req.method === 'POST'";
+                  const other = 'switch (req.method) { case "PUT": }';
+                  res.json({ help })
+                }
+                """;
+        assertThat(JsApiRoutes.detect("pages/api/todos.ts", handler))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/todos"));
+
+        String real =
+                """
+                export default function handler(req, res) {
+                  if (req.method === 'POST') return res.status(201).end()
+                  if ('DELETE' === req.method) return res.status(204).end()
+                  res.json([])
+                }
+                """;
+        assertThat(JsApiRoutes.detect("pages/api/todos.ts", real))
+                .containsExactly(
+                        new JsApiRoutes.Route("POST", "/api/todos"),
+                        new JsApiRoutes.Route("DELETE", "/api/todos"));
+    }
+
+    @Test
+    void WP5_AC19_Next_index는_pages_파일만_빼고_app_index_폴더는_URL_조각이다() {
+        assertThat(JsApiRoutes.detect("pages/api/index.ts", "export default function h() {}"))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api"));
+        // Codex #438: app 라우터 폴더는 URL 조각 그대로
+        assertThat(JsApiRoutes.detect("app/api/index/route.ts", "export function GET() {}"))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/index"));
+    }
+
+    @Test
     void WP5_AC19_라우트_파일은_controller_layer다() {
         assertThat(FileSelector.layer("server/app.js", EXPRESS_APP)).isEqualTo(Layer.CONTROLLER);
         assertThat(FileSelector.layer("pages/api/todos/[id].ts", "export default h"))

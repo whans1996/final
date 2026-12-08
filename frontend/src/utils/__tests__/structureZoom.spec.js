@@ -58,7 +58,7 @@ describe('zoomView', () => {
 
     // 1→2·1→3·4→2는 같은 폴더 안이라 빠지고, 6→1(HTTP)만 폴더 사이
     expect(view.edges).toEqual([
-      { from: fe, to: be, type: 'HTTP', line: 9, count: 1, grade: 'CODE' },
+      { from: fe, to: be, type: 'HTTP', line: null, count: 1, grade: 'CODE' },
     ])
   })
 
@@ -71,13 +71,13 @@ describe('zoomView', () => {
     ])
     const [main, test] = view.nodes.map((n) => n.fileId)
     expect(view.edges).toEqual([
-      { from: test, to: main, type: 'IMPORT', line: 6, count: 1, grade: 'CODE' },
+      { from: test, to: main, type: 'IMPORT', line: null, count: 1, grade: 'CODE' },
     ])
 
     const inner = zoomView(structure, 'backend/src/main/java/com/ex')
     const names = inner.nodes.map((n) => n.name)
     expect(names).toEqual(['todo', 'user'])
-    expect(inner.edges).toEqual([expect.objectContaining({ type: 'IMPORT', count: 1, line: 5 })])
+    expect(inner.edges).toEqual([expect.objectContaining({ type: 'IMPORT', count: 1, line: null })])
 
     const leaf = zoomView(structure, 'backend/src/main/java/com/ex/todo')
     expect(leaf.nodes.map((n) => [n.kind, n.fileId, n.selected])).toEqual([
@@ -106,6 +106,23 @@ describe('zoomView', () => {
         count: 2,
         grade: 'CODE',
       },
+    ])
+  })
+})
+
+describe('zoomView 간선 줄 (Codex #438)', () => {
+  it('WP5_AC17 보낸 파일이 그대로 노드면 줄을 두고, 폴더로 묶였으면 비운다', () => {
+    const view = zoomView(
+      {
+        nodes: [node(1, 'src/a.js'), node(2, 'main.js'), node(3, 'src/b.js')],
+        edges: [edge(1, 2, 'IMPORT', 12), edge(2, 3, 'IMPORT', 7)],
+      },
+      '',
+    )
+    const folder = view.nodes.find((n) => n.kind === 'folder').fileId
+    expect(view.edges).toEqual([
+      { from: folder, to: 2, type: 'IMPORT', line: null, count: 1, grade: 'CODE' },
+      { from: 2, to: folder, type: 'IMPORT', line: 7, count: 1, grade: 'CODE' },
     ])
   })
 })

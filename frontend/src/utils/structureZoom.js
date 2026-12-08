@@ -95,7 +95,8 @@ export function zoomView(structure, folder) {
         from,
         to,
         type: e.type,
-        line: e.line ?? null,
+        // 줄은 보낸 파일의 줄이다. 보낸 쪽이 폴더로 묶였으면 그 줄을 열 파일이 없어 비운다 (Codex #438: file=-1 링크)
+        line: from === e.from ? (e.line ?? null) : null,
         count: 1,
         grade: e.grade ?? 'CODE',
       })

@@ -209,19 +209,22 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(empty.find('details[data-section="unresolved"]').exists()).toBe(false)
   })
 
-  it('AC15 간선이 0개면 그림 대신 안내와 레이어별 파일 목록을 보여 주고 확인하지 못한 연결은 그대로 둔다', async () => {
+  it('AC15·WP5_AC17 간선이 0개여도 지도(경로 표시줄·확대)를 그리고 안내와 레이어별 파일 목록을 함께 두며 확인하지 못한 연결은 그대로 둔다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ edges: [] }))
 
     const wrapper = mountTab()
-    await flushPromises()
+    await vi.waitFor(() =>
+      expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
+    )
 
     expect(wrapper.find('[data-message="no-edges"]').text()).toBe(
       '파일 사이 연결을 찾지 못했습니다.',
     )
-    expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(false)
-    expect(wrapper.find('[data-message="graph-loading"]').exists()).toBe(false)
-    expect(wrapper.find('[data-role="legend"]').exists()).toBe(false)
+    // Codex #438 P1: 연결이 없는 분석도 폴더 → 파일 → 메서드로 들어갈 수 있다
+    expect(wrapper.find('[data-role="map-trail"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
     expect(wrapper.find('details[data-section="edges"]').exists()).toBe(false)
+    expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-layer-group]')
     expect(groups.map((g) => g.find('h3').text())).toEqual([
       '컨트롤러',

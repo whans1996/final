@@ -94,12 +94,16 @@ public final class JsApiRoutes {
         Matcher pages = NEXT_PAGES_API.matcher(path);
         Matcher app = NEXT_APP_ROUTE.matcher(path);
         if (pages.matches()) {
-            routes.addAll(nextPages(nextPath(pages.group(1)), strip(content, false)));
+            routes.addAll(
+                    nextPages(
+                            nextPath(pages.group(1), true),
+                            strip(content, false),
+                            strip(content, true)));
         } else if (app.matches()) {
             String masked = strip(content, true);
             Matcher m = NEXT_EXPORT.matcher(masked);
             while (m.find()) {
-                routes.add(new Route(m.group(1), nextPath(app.group(1))));
+                routes.add(new Route(m.group(1), nextPath(app.group(1), false)));
             }
         } else {
             routes.addAll(express(content));
@@ -107,18 +111,31 @@ public final class JsApiRoutes {
         return List.copyOf(routes);
     }
 
-    private static List<Route> nextPages(String path, String code) {
+    /**
+     * Next pages API의 method 분기. 비교하는 method 문자열은 code(문자열 보존)에서 읽고, {@code req.method}·비교
+     * 연산자·{@code case}는 masked(문자열을 지운 원문, 위치 같음)에서도 그대로인 코드일 때만 센다 (문자열에 적힌 예제는 분기가 아니다, Codex
+     * #438).
+     */
+    private static List<Route> nextPages(String path, String code, String masked) {
         Set<String> methods = new LinkedHashSet<>();
-        for (Pattern p : List.of(REQ_METHOD_LEFT, REQ_METHOD_RIGHT)) {
-            Matcher m = p.matcher(code);
-            while (m.find()) {
-                methods.add(m.group(1));
+        Matcher left = REQ_METHOD_LEFT.matcher(code);
+        while (left.find()) {
+            if (inCode(code, masked, left.start(), left.start(1) - 1)) {
+                methods.add(left.group(1));
             }
         }
-        if (SWITCH_METHOD.matcher(code).find()) {
+        Matcher right = REQ_METHOD_RIGHT.matcher(code);
+        while (right.find()) {
+            if (inCode(code, masked, right.end(1) + 1, right.end())) {
+                methods.add(right.group(1));
+            }
+        }
+        if (SWITCH_METHOD.matcher(masked).find()) {
             Matcher m = CASE_METHOD.matcher(code);
             while (m.find()) {
-                methods.add(m.group(1));
+                if (inCode(code, masked, m.start(), m.start(1) - 1)) {
+                    methods.add(m.group(1));
+                }
             }
         }
         if (methods.isEmpty()) {
@@ -127,11 +144,19 @@ public final class JsApiRoutes {
         return methods.stream().map(method -> new Route(method, path)).toList();
     }
 
+    /** code의 [from, to) 구간이 문자열 밖 코드다 (문자열을 지운 masked와 같다). 여는 따옴표는 masked에도 남는다. */
+    private static boolean inCode(String code, String masked, int from, int to) {
+        return from >= 0
+                && to <= code.length()
+                && code.regionMatches(from, masked, from, to - from);
+    }
+
     /**
-     * {@code api/todos/[id]} → {@code /api/todos/{id}}. 끝 {@code index}와 route group {@code (x)}는
-     * 뺀다.
+     * {@code api/todos/[id]} → {@code /api/todos/{id}}. route group {@code (x)}는 뺀다. 끝 {@code
+     * index}는 pages의 {@code index.ts} 파일일 때만 뺀다 (app 라우터의 {@code index} 폴더는 URL 조각 {@code /index}다,
+     * Codex #438).
      */
-    private static String nextPath(String dir) {
+    private static String nextPath(String dir, boolean pages) {
         List<String> segments = new ArrayList<>();
         for (String segment : dir.split("/")) {
             if (segment.isEmpty() || (segment.startsWith("(") && segment.endsWith(")"))) {
@@ -139,7 +164,7 @@ public final class JsApiRoutes {
             }
             segments.add(NEXT_PARAM.matcher(segment).replaceAll("{$1}"));
         }
-        if (!segments.isEmpty() && segments.getLast().equals("index")) {
+        if (pages && !segments.isEmpty() && segments.getLast().equals("index")) {
             segments.removeLast();
         }
         return "/" + String.join("/", segments);

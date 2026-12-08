@@ -82,6 +82,7 @@ onMounted(() => {
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
+const hasNodes = computed(() => (structure.value?.nodes.length ?? 0) > 0)
 // scope=all에는 선별 밖 파일(테스트·문서 등, 최대 400개)이 섞이므로 목록은 선별 파일만 (WP-5 리뷰)
 const selectedNodes = computed(() =>
   (structure.value?.nodes ?? []).filter((n) => n.selected !== false),
@@ -185,7 +186,8 @@ function fileLink(fileId) {
     </div>
 
     <template v-else-if="structure">
-      <template v-if="hasEdges">
+      <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
+      <template v-if="hasNodes">
         <div
           v-if="flows"
           class="flex flex-wrap items-center gap-2 text-sm"
@@ -219,6 +221,9 @@ function fileLink(fileId) {
           <template v-if="overlay">
             · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
           >
+        </p>
+        <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
+          파일 사이 연결을 찾지 못했습니다.
         </p>
         <p
           v-if="structure.edgesTruncated"
@@ -320,7 +325,7 @@ function fileLink(fileId) {
           @up="up"
         />
 
-        <details v-if="isolatedNodes.length > 0" data-section="isolated">
+        <details v-if="hasEdges && isolatedNodes.length > 0" data-section="isolated">
           <summary class="cursor-pointer font-semibold">
             연결 없는 파일 {{ isolatedNodes.length }}개
           </summary>
@@ -329,7 +334,7 @@ function fileLink(fileId) {
           </ul>
         </details>
 
-        <details data-section="edges">
+        <details v-if="hasEdges" data-section="edges">
           <summary class="cursor-pointer font-semibold">연결 목록</summary>
           <ul :class="ROWS">
             <li v-for="(edge, index) in structure.edges" :key="index">
@@ -342,17 +347,21 @@ function fileLink(fileId) {
             </li>
           </ul>
         </details>
+
+        <!-- 간선이 없으면 설명한 파일을 레이어별 글 목록으로도 둔다 (F-21a AC15) -->
+        <template v-if="!hasEdges">
+          <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
+            <h3 class="text-base">{{ group.label }}</h3>
+            <ul :class="ROWS">
+              <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
+            </ul>
+          </section>
+        </template>
       </template>
 
-      <template v-else>
-        <p class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했습니다.</p>
-        <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
-          <h3 class="text-base">{{ group.label }}</h3>
-          <ul :class="ROWS">
-            <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
-          </ul>
-        </section>
-      </template>
+      <p v-else class="text-text-muted" data-message="no-edges">
+        파일 사이 연결을 찾지 못했습니다.
+      </p>
 
       <details v-if="structure.unresolved.length > 0" data-section="unresolved">
         <summary class="cursor-pointer font-semibold">
