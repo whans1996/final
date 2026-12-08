@@ -255,7 +255,7 @@ describe('AnalysisFlowCard 웹 바깥 층 (W-1 AC11·AC12)', () => {
 
     await wrapper.find('[data-web-step="FE_CALL"] [data-action="open-evidence"]').trigger('click')
 
-    expect(wrapper.emitted('select-file')).toEqual([[131]])
+    expect(wrapper.emitted('select-file')).toEqual([[131, '42']])
   })
 
   it('AC12 "웹 흐름 접기"를 누르면 웹 단계가 숨고 다시 펼칠 수 있다', async () => {

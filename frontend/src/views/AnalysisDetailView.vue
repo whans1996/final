@@ -179,9 +179,15 @@ const tabsEl = ref(null)
 const tabItems = computed(() =>
   tabs.value.map((t) => ({ value: t.name, label: t.label, attrs: { 'data-tab': t.name } })),
 )
+// 화살표 키로 탭을 옮길 때는 방문 기록을 쌓지 않는다 (Reka 자동 활성화라 키 한 번마다 탭이 바뀐다, WP-5 리뷰).
+// 누른 탭은 지금처럼 기록에 남아 뒤로 가기로 돌아온다
+let tabKeyNav = false
 const tabModel = computed({
   get: () => activeTab.value,
-  set: (name) => selectTab(name),
+  set: (name) => {
+    selectTab(name, { replace: tabKeyNav })
+    tabKeyNav = false
+  },
 })
 // WP-8 AC24 직무 강조: 완료된 분석에서만 job-focus를 부른다. 개요 위 한 줄과 개념·파일 탭 "내 직무" 배지가 같은 응답을 쓰고,
 // 실패해도 다른 탭은 그대로다
@@ -345,9 +351,11 @@ function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
 }
 
-function selectTab(name) {
+function selectTab(name, { replace = false } = {}) {
   if (name === activeTab.value) return
-  router.push({ query: { ...route.query, tab: name } })
+  const to = { query: { ...route.query, tab: name } }
+  if (replace) router.replace(to)
+  else router.push(to)
 }
 
 function selectFlow(flowId) {
@@ -601,7 +609,8 @@ watch(
         <BaseDisclosure v-if="coverage" label="어떻게 골랐나요?" data-section="how-selected">
           <p class="m-0 text-sm text-text-muted">
             컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이 이어진
-            파일일수록 앞에 두었어요. 고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.
+            파일일수록 앞에 두었어요.
+            <template v-if="mine">고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template>
           </p>
         </BaseDisclosure>
         <!-- WP-5 AC11 다음 행동 (B6). 샘플 둘러보기(?sample=1)에서는 띠가 대신 안내한다 -->
@@ -659,6 +668,8 @@ watch(
             ref="tabsEl"
             v-model="tabModel"
             :items="tabItems"
+            @keydown.capture="tabKeyNav = true"
+            @pointerdown.capture="tabKeyNav = false"
             label="분석 결과"
             data-tabs="analysis"
           >

@@ -44,10 +44,16 @@ function highlighted(lineNo) {
   return range.value !== null && lineNo >= range.value.start && lineNo <= range.value.end
 }
 
+// 범위·내용이 실제로 바뀔 때만 스크롤·포커스한다. 부모가 같은 lines로 새 객체를 만들어도(다른 쿼리 변경) 다시 옮기지 않는다 (WP-5 리뷰)
+const rangeKey = computed(() => (range.value ? `${range.value.start}-${range.value.end}` : null))
+let moved = { key: null, content: null }
+
 watch(
-  [range, lines, () => props.scrollReady],
-  async () => {
-    if (!range.value || !props.scrollReady) return
+  [rangeKey, () => props.content, () => props.scrollReady],
+  async ([key, content, ready]) => {
+    if (!key || !ready) return
+    if (moved.key === key && moved.content === content) return
+    moved = { key, content }
     await nextTick()
     const first = root.value?.querySelector(`[data-line="${range.value.start}"]`)
     first?.scrollIntoView?.({ block: 'center' })
@@ -75,7 +81,7 @@ watch(
     <pre class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"><code><span
       v-for="line in shown"
       :key="line.no"
-      class="block pr-4"
+      class="block pr-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       :class="{
         'bg-highlight-line': highlighted(line.no),
         'border-l-[3px] border-text': highlighted(line.no),

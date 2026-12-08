@@ -269,6 +269,28 @@ describe('AnalysisStructureTab (F-21a)', () => {
       )
     })
 
+    it('WP5_AC6 고른 흐름의 단계 파일이 지도에 없으면 겹치지 않고(흐리지 않고) 안내한다', async () => {
+      analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+      analysesApi.fetchAnalysisFlows.mockResolvedValue([
+        {
+          id: 12,
+          method: 'GET',
+          path: '/x',
+          status: 'DONE',
+          steps: [
+            { no: 1, fileId: null, grade: 'AI' },
+            { no: 2, fileId: 999, grade: 'AI' },
+          ],
+        },
+      ])
+      const w = mountTab({ flowId: 12 })
+      await flushPromises()
+
+      expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('none')
+      expect(w.find('[data-message="flow-off-map"]').text()).toBe('이 흐름의 파일이 지도에 없어요.')
+      expect(w.find('[data-role="legend"]').text()).not.toContain('굵은 선')
+    })
+
     it('WP5_AC6 흐름 목록을 못 받아도 지도는 그대로다', async () => {
       analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
       analysesApi.fetchAnalysisFlows.mockRejectedValue(apiError(500, 'COMMON_500', '오류'))

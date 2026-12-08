@@ -13,6 +13,7 @@ import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.EvidenceGrade;
 import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.analysis.flow.FlowMapper;
@@ -207,6 +208,38 @@ class FlowWebLayerServiceTest {
         assertThat(service.attach(7, in).get(0).webLayer()).isNull();
         assertThat(service.attach(7, in).get(0).webLayer()).isNotNull();
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
+    }
+
+    @Test
+    void WP5_AC1_구조_계산이_실패해도_줄_범위는_캐시하고_원문은_한_번만_읽는다() {
+        when(structureService.forDoneAnalysis(anyLong(), any()))
+                .thenThrow(new BusinessException(ErrorCode.ANALYSIS_007));
+        AnalysisFile file = new AnalysisFile();
+        file.setId(101L);
+        file.setPath("C.java");
+        file.setContent("class C {\n    void run() {\n    }\n}\n");
+        when(analysisService.findFiles(7)).thenReturn(List.of(file));
+        FlowResponse in =
+                new FlowResponse(
+                        1,
+                        "POST",
+                        "/api/todos",
+                        FlowStatus.DONE,
+                        null,
+                        null,
+                        "요약",
+                        List.of(new FlowStep(1, "controller", 101L, "C.java", "C.run", "t", "d")),
+                        NOW,
+                        null);
+
+        FlowStep first = service.attach(7, List.of(in)).get(0).steps().get(0);
+        FlowStep again = service.attach(7, List.of(in)).get(0).steps().get(0);
+
+        assertThat(first.startLine()).isEqualTo(2);
+        assertThat(first.endLine()).isEqualTo(3);
+        assertThat(first.grade()).isEqualTo(EvidenceGrade.CODE);
+        assertThat(again.startLine()).isEqualTo(2);
+        verify(analysisService, times(1)).findFiles(7);
     }
 
     @Test

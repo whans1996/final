@@ -159,7 +159,7 @@ const canReplay = computed(
             :key="`before-${web.key}`"
             :step="web"
             :level="level"
-            @select-file="$emit('select-file', $event)"
+            @select-file="(fileId, lines) => $emit('select-file', fileId, lines)"
           />
         </template>
         <li v-for="(step, i) in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
@@ -216,7 +216,7 @@ const canReplay = computed(
             :key="`after-${web.key}`"
             :step="web"
             :level="level"
-            @select-file="$emit('select-file', $event)"
+            @select-file="(fileId, lines) => $emit('select-file', fileId, lines)"
           />
         </template>
       </ol>

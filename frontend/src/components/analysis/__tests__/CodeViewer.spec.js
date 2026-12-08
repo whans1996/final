@@ -120,4 +120,27 @@ describe('CodeViewer (F-06 6절, I-1a AC15)', () => {
     })
     expect(short.find('[data-message="code-window"]').exists()).toBe(false)
   })
+
+  it('WP5_AC10 같은 범위로 새 highlight 객체가 와도(다른 주소 변경) 스크롤·포커스를 다시 하지 않는다', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const wrapper = mount(CodeViewer, {
+      props: { content: CONTENT, highlight: { start: 12, end: 14 } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(scroll).toHaveBeenCalledTimes(1)
+    document.activeElement.blur()
+
+    await wrapper.setProps({ highlight: { start: 12, end: 14 } })
+    await flushPromises()
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).not.toBe(wrapper.get('[data-line="12"]').element)
+
+    await wrapper.setProps({ highlight: { start: 20, end: 20 } })
+    await flushPromises()
+    expect(scroll).toHaveBeenCalledTimes(2)
+    expect(document.activeElement).toBe(wrapper.get('[data-line="20"]').element)
+    wrapper.unmount()
+  })
 })

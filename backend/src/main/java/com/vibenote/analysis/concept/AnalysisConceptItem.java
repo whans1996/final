@@ -30,11 +30,13 @@ public record AnalysisConceptItem(
                         example = "AI")
                 String source,
         @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "lineHint 첫 줄 (WP-5 AC3). 줄 범위가 그 파일 안일 때만, 아니면 null",
                         example = "8",
                         nullable = true)
                 Integer startLine,
         @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "lineHint 끝 줄. startLine이 null이면 null",
                         example = "15",
                         nullable = true)

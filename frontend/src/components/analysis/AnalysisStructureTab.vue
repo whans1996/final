@@ -28,7 +28,14 @@ const doneFlows = computed(() =>
   (flows.value ?? []).filter((f) => f.status === 'DONE' && Array.isArray(f.steps)),
 )
 const overlayFlow = computed(() => doneFlows.value.find((f) => f.id === props.flowId) ?? null)
-const overlay = computed(() => flowOverlay(overlayFlow.value))
+// 단계 파일이 지도(간선 있는 파일)에 하나도 없으면 겹치지 않고 안내만 한다 (전부 흐려지지 않게, WP-5 리뷰)
+const overlay = computed(() => {
+  const result = flowOverlay(overlayFlow.value)
+  if (!result || !structure.value) return null
+  const onMap = new Set(structure.value.edges.flatMap((e) => [e.from, e.to]))
+  return [...result.steps.keys()].some((id) => onMap.has(id)) ? result : null
+})
+const overlayOffMap = computed(() => overlayFlow.value != null && overlay.value == null)
 
 async function loadFlows() {
   try {
@@ -120,6 +127,9 @@ function fileLink(fileId) {
           </template>
           <p v-else class="m-0 text-text-muted" data-message="no-flows">
             흐름을 만들면 지도 위에 겹쳐 볼 수 있어요.
+          </p>
+          <p v-if="overlayOffMap" class="m-0 text-text-muted" data-message="flow-off-map">
+            이 흐름의 파일이 지도에 없어요.
           </p>
         </div>
         <p class="text-sm text-text-muted" data-role="legend">

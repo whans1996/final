@@ -50,6 +50,13 @@ public class FlowWebLayerService {
     private final StructureService structureService;
     private final FlowMapper flowMapper;
     private final Map<Long, FlowFacts> cache;
+
+    /**
+     * 분석 id → ("fileId symbol" → 찾은 줄 범위, 못 찾으면 empty). DONE 분석의 파일은 바뀌지 않으므로 구조 계산 실패·예산 초과와 상관없이
+     * 캐시한다 (구조 캐시와 떼어 둔다, WP-5 리뷰: 실패 때마다 원문을 다시 읽고 파싱하지 않게).
+     */
+    private final Map<Long, Map<String, Optional<SymbolRange>>> rangeCache;
+
     private final Map<Long, CompletableFuture<FlowFacts>> running = new ConcurrentHashMap<>();
 
     /**
@@ -57,10 +64,8 @@ public class FlowWebLayerService {
      *
      * @param web 웹 바깥 층 근거. 개요에 API 목록이 없으면 null
      * @param links 구조 간선으로 이어진 파일. 작업 예산을 다 써 모르면 null
-     * @param ranges "fileId symbol" → 찾은 줄 범위 (못 찾으면 empty). 처음 보는 단계는 그때 계산해 넣는다
      */
-    private record FlowFacts(
-            WebFacts web, FileLinks links, Map<String, Optional<SymbolRange>> ranges) {}
+    private record FlowFacts(WebFacts web, FileLinks links) {}
 
     public FlowWebLayerService(
             AnalysisService analysisService,
@@ -78,6 +83,14 @@ public class FlowWebLayerService {
                         return size() > size;
                     }
                 };
+        this.rangeCache =
+                new LinkedHashMap<>(16, 0.75f, true) {
+                    @Override
+                    protected boolean removeEldestEntry(
+                            Map.Entry<Long, Map<String, Optional<SymbolRange>>> eldest) {
+                        return size() > size;
+                    }
+                };
     }
 
     /**
@@ -91,19 +104,20 @@ public class FlowWebLayerService {
         }
         AnalysisOverview overview = null;
         FlowFacts facts = null;
+        // 이 조회에서 선별 파일 원문은 한 번만 읽는다 (웹 근거와 줄 범위가 같이 쓴다)
+        SelectedFiles files = new SelectedFiles(analysisId);
         try {
             overview =
                     flowMapper
                             .findAnalysis(analysisId)
                             .map(AnalysisDetail::getOverview)
                             .orElse(null);
-            facts = facts(analysisId, overview);
+            facts = facts(analysisId, overview, files);
         } catch (RuntimeException e) {
             // AC9: 구조 계산 자리 없음(ANALYSIS_007)·예상하지 못한 오류여도 흐름 조회는 그대로 준다 (근거 등급은 이어짐을 모르는 AI)
             log.warn("실행 흐름 근거를 계산하지 못함 analysisId={}: {}", analysisId, e.toString());
         }
-        Ranges ranges =
-                new Ranges(analysisId, facts == null ? new ConcurrentHashMap<>() : facts.ranges());
+        Ranges ranges = new Ranges(rangeMemo(analysisId), files);
         FileLinks links = facts == null ? null : facts.links();
         WebFacts web = facts == null ? null : facts.web();
         Map<String, Long> controllers = new HashMap<>();
@@ -152,14 +166,14 @@ public class FlowWebLayerService {
      * 단계 symbol의 줄 범위 (WP-5 AC1). 캐시에 없는 것이 처음 나오면 선별 파일 원문을 한 번만 읽는다 (단계의 fileId는 선별 파일에만 붙는다,
      * FlowResponseParser).
      */
-    private final class Ranges {
-        private final long analysisId;
+    private static final class Ranges {
         private final Map<String, Optional<SymbolRange>> memo;
+        private final SelectedFiles source;
         private Map<Long, AnalysisFile> files;
 
-        Ranges(long analysisId, Map<String, Optional<SymbolRange>> memo) {
-            this.analysisId = analysisId;
+        Ranges(Map<String, Optional<SymbolRange>> memo, SelectedFiles source) {
             this.memo = memo;
+            this.source = source;
         }
 
         SymbolRange find(long fileId, String symbol) {
@@ -170,7 +184,7 @@ public class FlowWebLayerService {
             }
             if (files == null) {
                 files = new HashMap<>();
-                analysisService.findFiles(analysisId).forEach(f -> files.put(f.getId(), f));
+                source.get().forEach(f -> files.put(f.getId(), f));
             }
             AnalysisFile file = files.get(fileId);
             Optional<SymbolRange> range =
@@ -188,7 +202,30 @@ public class FlowWebLayerService {
         return response.status() == FlowStatus.DONE && response.steps() != null;
     }
 
-    private FlowFacts facts(long analysisId, AnalysisOverview overview) {
+    /** 한 조회 안에서 선별 파일 목록을 처음 필요할 때 한 번만 읽는다. */
+    private final class SelectedFiles {
+        private final long analysisId;
+        private List<AnalysisFile> list;
+
+        SelectedFiles(long analysisId) {
+            this.analysisId = analysisId;
+        }
+
+        List<AnalysisFile> get() {
+            if (list == null) {
+                list = analysisService.findFiles(analysisId);
+            }
+            return list;
+        }
+    }
+
+    private Map<String, Optional<SymbolRange>> rangeMemo(long analysisId) {
+        synchronized (rangeCache) {
+            return rangeCache.computeIfAbsent(analysisId, id -> new ConcurrentHashMap<>());
+        }
+    }
+
+    private FlowFacts facts(long analysisId, AnalysisOverview overview, SelectedFiles selected) {
         FlowFacts cached = cached(analysisId);
         if (cached != null) {
             return cached;
@@ -206,15 +243,14 @@ public class FlowWebLayerService {
                         structureService.forDoneAnalysis(analysisId, overview);
                 WebFacts web = null;
                 if (overview != null && overview.apis() != null) {
-                    List<AnalysisFile> files =
-                            new ArrayList<>(analysisService.findFiles(analysisId));
+                    List<AnalysisFile> files = new ArrayList<>(selected.get());
                     files.addAll(analysisService.findControllerFiles(analysisId));
                     web = WebFactsReader.read(files, structure.httpCalls());
                 }
                 // 작업 예산을 다 쓴 구조는 간선·FE 호출을 덜 찾았을 수 있어 이어짐을 모르는 것으로 본다 (WP-5 AC2)
                 FileLinks links =
                         structure.budgetExhausted() ? null : FileLinks.of(structure.edges());
-                facts = new FlowFacts(web, links, new ConcurrentHashMap<>());
+                facts = new FlowFacts(web, links);
                 // 그런 구조로 만든 근거는 시간에 따라 달라지므로 캐시하지 않는다 (구조 캐시와 같은 기준)
                 if (!structure.budgetExhausted()) {
                     synchronized (cache) {
@@ -238,6 +274,9 @@ public class FlowWebLayerService {
     public void evict(AnalysisDeletedEvent event) {
         synchronized (cache) {
             cache.remove(event.analysisId());
+        }
+        synchronized (rangeCache) {
+            rangeCache.remove(event.analysisId());
         }
     }
 

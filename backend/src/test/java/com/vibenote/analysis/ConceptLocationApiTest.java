@@ -101,4 +101,26 @@ class ConceptLocationApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.appearances[0].startLine").isEmpty())
                 .andExpect(jsonPath("$.appearances[0].grade").value("AI"));
     }
+
+    @Test
+    void WP5_AC3_파일_줄_수는_끝_줄바꿈과_상관없이_세고_빈_파일은_0줄이다() throws Exception {
+        long userId = createUser("wp5ac3b", "JUNIOR");
+        long id = insertAnalysis(userId, "DONE", null, false, "todo-app");
+        long noNewline = insertFile(id, "svc/A.java", "a\nb");
+        long newline = insertFile(id, "svc/B.java", "a\nb\n");
+        long empty = insertFile(id, "svc/C.java", "");
+        link(id, insertConcept("wp5-test-끝줄"), noNewline, "L2");
+        link(id, insertConcept("wp5-test-끝줄바꿈"), newline, "L2");
+        link(id, insertConcept("wp5-test-넘침"), newline, "L3");
+        link(id, insertConcept("wp5-test-빈파일"), empty, "L1");
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/concepts", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].grade").value("CODE"))
+                .andExpect(jsonPath("$.items[1].grade").value("CODE"))
+                .andExpect(jsonPath("$.items[2].grade").value("AI"))
+                .andExpect(jsonPath("$.items[3].grade").value("AI"));
+    }
 }

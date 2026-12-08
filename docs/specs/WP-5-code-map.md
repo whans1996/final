@@ -59,13 +59,13 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
 | AC5 | (FE 분석 상세) 탭 줄 | 화면을 열면 | 탭 줄이 WP-12a `BaseTabs`로 바뀌어 ← → Home End로 탭을 옮긴다(U19). "구조" 탭 이름이 **"코드 지도"**로 바뀌고 순서는 개요 다음 두 번째다. 주소는 지금처럼 `?tab=structure`를 쓴다 (예전 링크 유지) |
 | AC6 | 코드 지도 탭, DONE 흐름 2개 | 위 "흐름 겹치기" 선택에서 흐름 하나를 고르면 | 그 흐름 단계 파일 노드에 단계 번호 배지가 붙고, 이어진 단계 사이가 선로(진한 선)로 칠해진다. `grade: "CODE"` 연결은 실선, `"AI"`는 점선이다. 흐름에 들지 않은 노드는 흐리게(40%) 보이지만 누를 수 있다. "겹치지 않음"으로 돌아가면 지금 그래프 그대로다. 고른 흐름은 주소 `?flow=<id>`에 남아 새로고침·뒤로 가기에서 복원된다 |
 | AC7 | 코드 지도에서 노드를 누르면 | 옆 패널 (`StructureNodePanel`) | 역할·쓰는/쓰이는 파일 수(지금 그대로) 아래에 설명 요약(`summary`, 최대 3문장, 없으면 "설명 없음")과 "■ 코드로 확인" 목록(이 파일과 이어진 간선: 상대 파일·종류·줄 `L18`)이 나온다. 줄을 누르면 AC10 이동, "코드 보기"는 파일 탭으로 간다. Enter로도 연다 |
-| AC8 | 실행 흐름 단계·흐름 재생(U-1a) | 단계를 보면 | 단계 제목 옆에 `grade`에 따라 **"■ 코드로 확인"** 또는 **"□ AI 해석"** 표시가 붙고, 표시에 마우스를 올리거나 포커스하면 판정 이유 한 줄("TodoService.create 선언 L40-52 · 앞 단계와 IMPORT로 이어짐" / "코드에서 이 메서드를 찾지 못했어요")이 나온다. 파일 설명(파일 탭 요약)과 개요에는 **"□ AI 해석"** 표시를 붙인다. 색만으로 구분하지 않는다 (■□ 글자 + 문구) |
+| AC8 | 실행 흐름 단계·흐름 재생(U-1a) | 단계를 보면 | 단계 제목 옆에 `grade`에 따라 **"■ 코드로 확인"** 또는 **"□ AI 해석"** 표시가 붙고, 표시에 마우스를 올리거나 포커스하면 판정 이유 한 줄("TodoService.create L40-52 · 앞 단계 파일과 코드로 이어짐" / "코드에서 이 메서드를 찾지 못했어요". 12-08: BE가 간선 종류를 주지 않아 "IMPORT로" 대신 "코드로")이 나온다. 파일 설명(파일 탭 요약)과 개요에는 **"□ AI 해석"** 표시를 붙인다. 색만으로 구분하지 않는다 (■□ 글자 + 문구) |
 | AC9 | 흐름 재생에서 단계 코드 | 그 단계를 보면 | `startLine`이 있으면 BE 범위로 형광펜을 칠하고, 없을 때만 지금처럼 FE `findSymbolRange`로 찾는다 |
 | AC10 | 개념 탭·개념 카드 상세의 코드 등장 위치(`startLine` 있음) / 흐름 단계의 "파일:줄" / 코드 지도 패널의 간선 줄 | 누르면 | `?tab=files&file=<fileId>&lines=12-30`(한 줄이면 `lines=18`)로 이동해 파일 탭 코드 보기가 그 범위를 진한 형광펜과 왼쪽 3px 줄로 칠하고 첫 줄을 가운데로 스크롤하며 포커스를 그 줄로 옮긴다(C1·P2). `startLine`이 없는 위치는 지금처럼 파일만 연다. 선별 밖 파일(`fileId` null)은 링크 없이 경로만 보인다. `parseLines`는 `"L12-L30"` 형식도 받는다 |
 | AC11 | DONE 분석 상세 상단 | 열면 | "분석이 끝났습니다" 줄 아래 **"다음 행동"** 한 줄이 나온다(B6): 내 분석에서 DONE 흐름이 0개면 "실행 흐름 하나 만들기 →"(흐름 탭), 있으면 퀴즈 READY이고 내가 아직 제출하지 않았으면 "확인 퀴즈 풀기 →"(퀴즈 탭), 그 밖은 "오늘 복습하기 →"(`/review`). 남의 공개 분석에서는 "코드 지도 보기 →"만 나온다 |
 | AC12 | 분석 상세·요청·진행 화면 | 보면 | 내부 용어가 쉬운 말로 바뀐다(U10): "인덱스 n개 중 m개 선별 · k개 설명" → "파일 n개 중 중요한 m개를 골라 k개를 설명했어요", 진행 단계 "주요 파일 선별 중" → "중요한 파일 고르는 중", 공개 미리보기 "선별 밖 n개 파일" → "설명하지 않은 n개 파일". 고른 기준(레이어 가중치·연결 수)은 "어떻게 골랐나요?" 접힌 블록에 둔다. 화면 문구에 "GMS"·"인덱스"·"선별"이 남지 않는다 (A 영역 `views/Analysis*`·`components/analysis/*`·`utils/analysisStatus.js` 대상 문자열 테스트). B 영역 개념 화면의 "능력단위"는 범위 밖(8절) |
 | AC13 | 3,001줄 이상인 파일 / 1,501~3,000줄 파일 | 파일 탭 코드 보기·흐름 재생 코드 | 앞 3,000줄만 그리고 "앞 3,000줄만 보여요 (전체 n줄)" 한 줄을 보인다. `lines`가 3,000을 넘으면 그 줄 앞뒤 1,500줄 창을 그린다 / Shiki 문법 색을 생략하고 평문으로 그린다(N14). 1,500줄 이하는 지금 그대로 |
-| AC14 | (E2E) `scripts/lib/demo/scenes.mjs` | `node scripts/demo.mjs --ci` | 장면 3에 "재생 중 단계에 ■ 또는 □ 표시가 보인다" 검사, 장면 4에 "개념 탭 등장 위치를 누르면 파일 탭에 `lines`가 붙고 형광펜 줄이 보인다" 검사, 마무리용으로 "코드 지도 탭에서 흐름을 겹치면 단계 배지가 보인다" 검사가 더해지고 6장면이 통과한다. 선택자는 `docs/conventions.md` "E2E 스모크 선택자" 규칙(`data-demo`)을 따른다 |
+| AC14 | (E2E) `scripts/lib/demo/scenes.mjs` | `node scripts/demo.mjs --ci` | 장면 3에 "재생 중 단계에 ■ 또는 □ 표시가 보인다" 검사, 장면 4에 "개념 탭 등장 위치를 누르면 파일 탭에 `lines`가 붙고 형광펜 줄이 보인다" 검사, 마무리용으로 "코드 지도 탭에서 흐름을 겹치면 단계 배지가 보인다" 검사가 더해지고 6장면이 통과한다. 선택자는 `docs/conventions.md` "E2E 스모크 선택자" 규칙(새 속성은 `data-e2e`)을 따른다. **12-08 구현 중 바꿈**: CI(mock)에서는 겹치기의 선택·`?flow=`·범례까지 보고 단계 배지는 WP-14 실제 LLM 시연에서 본다(mock 흐름 단계에 `fileId`가 없음, 결정로그 12-08) |
 
 ### 2.2 PR② 지도 확장 (D1·E4, D4, #121)
 
@@ -277,8 +277,8 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
   - [x] AC3·AC4 (12-08): `analysis/concept/ConceptLocationGrader`(lineHint `L12`·`L12-L30` 파싱, 파일 줄 수는 조회 SQL에서 `file_blobs` 원문으로 계산), 분석 개념 탭 `AnalysisConceptItem`·카드 상세 `ConceptAppearanceResponse`(B 공통 `ConceptMapper.xml`)에 `startLine`·`endLine`·`grade`. 구조 노드 `summary`·`tags: []`, 간선 `grade: CODE`
   - [x] FE AC5~AC13 (12-08): 상세 탭 BaseTabs·"코드 지도", 흐름 겹치기(`utils/structureGraph.js` `flowOverlay`, `?flow=`), 노드 패널 요약·"■ 코드로 확인", `GradeMark`·`utils/flowEvidence.js`, 재생 BE 범위, 줄 이동(`selectFile(fileId, lines)`, B `ConceptAppearances`), `AnalysisNextAction`, 쉬운 말 + `jargon.spec.js`, `utils/codeWindow.js`(CodeViewer·ShikiCode). 선별 밖 개념 등장 위치(fileId null)는 B 카드 상세에서 지금처럼 분석 상세로 간다(A 개념 탭은 이미 링크 없음)
   - [x] AC14 `scenes.mjs` (12-08): 장면 3 재생 ■□·코드 지도 흐름 겹치기(선택·`?flow=`·범례), 장면 4 개념 등장 위치 → `lines`·형광펜. mock 흐름 단계는 DS-02-01 파일을 가리켜 팀 저장소에서 `fileId`가 없으므로 **단계 배지 검사는 실제 LLM 시연(WP-14)으로 넘긴다**. 새 선택자는 conventions 8절대로 `data-e2e`
-- [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim)
-- [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`)
+- [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim) · 흡수 후보 #432(.tsx·.jsx 줄 범위, PR① 리뷰)
+- [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`) · #433(`file_blobs.line_count` 컬럼, PR① 리뷰) 함께
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (PR마다)
 - [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동, PR① 12-08 반영), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)
 - [ ] PR CI 초록·Codex COMPLETE (PR마다)

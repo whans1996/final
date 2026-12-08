@@ -21,6 +21,20 @@ describe('GradeMark (WP-5 AC8)', () => {
   })
 })
 
+describe('GradeMark 툴팁 위치 (WP-5 ui-verifier)', () => {
+  it('WP5_AC8 화면 오른쪽 끝 근처면 툴팁을 오른쪽에 맞춰 화면 안으로 펼친다', async () => {
+    const w = mount(GradeMark, { props: { grade: 'AI', reason: '이유' } })
+    w.element.getBoundingClientRect = () => ({ left: window.innerWidth - 50 })
+    await w.trigger('mouseenter')
+    expect(w.get('[role="tooltip"]').attributes('data-align')).toBe('end')
+    expect(w.get('[role="tooltip"]').classes()).toContain('right-0')
+
+    w.element.getBoundingClientRect = () => ({ left: 10 })
+    await w.trigger('focusin')
+    expect(w.get('[role="tooltip"]').attributes('data-align')).toBe('start')
+  })
+})
+
 describe('stepGradeReason (WP-5 AC8)', () => {
   const step = { symbol: 'TodoService.create', fileId: 2, startLine: 40, endLine: 52 }
 

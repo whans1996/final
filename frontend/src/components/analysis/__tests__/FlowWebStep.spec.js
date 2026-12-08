@@ -50,7 +50,8 @@ describe('FlowWebStep (W-1 AC11)', () => {
     })
 
     await wrapper.find('[data-action="open-evidence"]').trigger('click')
-    expect(wrapper.emitted('select-file')).toEqual([[101]])
+    // WP-5 AC10: 근거 줄까지 간다
+    expect(wrapper.emitted('select-file')).toEqual([[101, '3']])
     expect(wrapper.findAll('[data-action="open-evidence"]')).toHaveLength(1)
     expect(wrapper.find('[data-evidence-outside]').text()).toContain('Outside.java:7')
     expect(wrapper.find('[data-more-evidence]').text()).toBe('외 2곳')
@@ -85,5 +86,11 @@ describe('FlowWebStep (W-1 AC11)', () => {
         .find('li')
         .exists(),
     ).toBe(false)
+  })
+
+  it('WP5_AC2 웹 단계는 언제나 ■ 코드로 확인이다', () => {
+    const mark = render().get('[data-e2e="grade-mark"]')
+    expect(mark.attributes('data-grade')).toBe('CODE')
+    expect(mark.text()).toContain('■')
   })
 })

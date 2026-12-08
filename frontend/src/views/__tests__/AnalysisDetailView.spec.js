@@ -410,6 +410,27 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('코드 지도')
   })
 
+  it('WP5_AC5 키보드로 옮긴 탭은 방문 기록을 쌓지 않고(replace), 누른 탭은 기록에 남긴다(push)', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    const { wrapper, router } = await mountDetail()
+    const replace = vi.spyOn(router, 'replace')
+    const push = vi.spyOn(router, 'push')
+    const tabs = () => wrapper.findAll('[data-tabs="analysis"] [role="tablist"] [role="tab"]')
+
+    await tabs()[0].trigger('keydown', { key: 'ArrowRight' })
+    await tabs()[1].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query.tab).toBe('structure')
+
+    await tabs()[2].trigger('pointerdown')
+    await tabs()[2].trigger('mousedown', { button: 0 })
+    await flushPromises()
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(replace).toHaveBeenCalledTimes(1)
+  })
+
   it('AC14 ?tab=files&file=101로 열면 파일 탭과 선택 파일을 복원하고, 뒤로 가기로 이전 선택으로 돌아간다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
