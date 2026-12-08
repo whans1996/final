@@ -487,6 +487,11 @@ public class AnalysisService {
         return analysisMapper.findStructureFiles(analysisId);
     }
 
+    /** id가 주어진 파일(선별 밖 포함, content 포함, id 오름차순). 실행 흐름 단계의 줄 범위 입력이다 (WP-5 AC1·AC31). */
+    public List<AnalysisFile> findFilesByIds(long analysisId, java.util.Collection<Long> ids) {
+        return ids.isEmpty() ? List.of() : analysisMapper.findFilesByIds(analysisId, ids);
+    }
+
     /** controller 파일 전체(선별 밖 포함, content 포함). 구조 계산이 개요 API의 잘림·중복을 다시 훑는다 (F-26b AC10). */
     public List<AnalysisFile> findControllerFiles(long analysisId) {
         return analysisMapper.findControllerFiles(analysisId);

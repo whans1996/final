@@ -63,10 +63,12 @@
     <!-- AC3·AC6: 안 바뀐 선별 파일에 기준 파일(같은 경로, 선별, 설명 있음)의 역할·설명을 복사한다. 기준이 그사이 삭제됐으면 복사하지 않는다.
          경로는 대소문자를 구분해 비교하고 해시도 같아야 한다 (열 콜레이션 utf8mb4_0900_ai_ci는 Foo.java와 foo.java를 같게 봐서
          다른 파일 설명을 복사하거나 연결 복사가 PK 충돌로 분석을 실패시킨다. compare()의 HashMap과 같은 기준. findReusableLinks도 같다) -->
+    <!-- WP-5 AC32: 요청 중점이 기준과 다르면(NULL끼리는 같음) 파일 설명이 중점을 반영해야 하므로 복사하지 않는다 (PR③ Codex) -->
     <update id="copyExplanations">
         UPDATE analysis_files f
         JOIN analyses a ON a.id = f.analysis_id
         JOIN analyses ba ON ba.id = a.base_analysis_id AND ba.deleted_at IS NULL
+                        AND ba.focus &lt;=&gt; a.focus
         JOIN analysis_files b ON b.analysis_id = ba.id AND b.path = f.path COLLATE utf8mb4_bin
                             AND b.content_hash = f.content_hash
         SET f.role = b.role, f.summary = b.summary,

@@ -147,4 +147,26 @@ class FlowEvidenceApiTest extends FlowTestSupport {
                 .andExpect(jsonPath("$[0].steps[0].startLine").value(6))
                 .andExpect(jsonPath("$[0].steps[0].grade").value("CODE"));
     }
+
+    @Test
+    void WP5_AC31_분석에서_뺀_파일도_흐름_단계_줄_범위는_그대로_보인다() throws Exception {
+        long userId = createUser("wp5c");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", List.of("POST /api/todos"));
+        long facade =
+                insertFile(analysisId, "src/main/java/todo/TodoFacade.java", "service", FACADE);
+        insertFile(analysisId, "src/main/java/todo/TodoStore.java", "service", STORE);
+        flow(
+                analysisId,
+                "["
+                        + step(1, facade, "src/main/java/todo/TodoFacade.java", "TodoFacade.create")
+                        + "]");
+        jdbc.update("UPDATE analysis_files SET selected = FALSE WHERE id = ?", facade);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/flows", analysisId)
+                                .header("Authorization", bearer(userId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].steps[0].startLine").value(6))
+                .andExpect(jsonPath("$[0].steps[0].endLine").value(8));
+    }
 }

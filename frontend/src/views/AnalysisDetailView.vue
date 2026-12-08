@@ -23,7 +23,12 @@
 // ?sample=1(샘플 체험 목록에서 옴)이면 탭 위에 "1 설명 → 2 개념 카드 → 3 퀴즈" 띠를 두고, 퀴즈 탭은 샘플 퀴즈(화면에서만 채점)다 (WP-4 AC16·AC17).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { fetchAnalysis, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
+import {
+  fetchAnalysis,
+  fetchAnalysisFiles,
+  fetchAnalysisStatus,
+  rerunAnalysis,
+} from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { shareTokenOf } from '@/api/shareToken'
 import { usePolling } from '@/composables/usePolling'
@@ -178,7 +183,34 @@ function trackExplaining(file, explaining) {
   if (explaining) next.add(file.id)
   else next.delete(file.id)
   explainingFileIds.value = next
+  if (next.size > 0) explainPolling.start({ delay: POLL_INTERVAL_MS })
+  else explainPolling.stop()
 }
+// 설명을 만드는 중인 파일은 어느 탭에 있든 파일 목록(본문 없음)으로 끝났는지 본다. 파일 탭의 요청 폴링은
+// 그 탭을 떠나면 멈추므로, 코드 지도에서 넣고 개요로 와도 실패한 파일이 "못 만든 파일"로 세지게 한다 (PR③ Codex)
+const explainPolling = usePolling(
+  async (isCurrent) => {
+    const id = currentId
+    if (explainingFileIds.value.size === 0) return false
+    try {
+      const files = await fetchAnalysisFiles(id)
+      if (!isCurrent() || id !== currentId) return false
+      const pending = new Set(
+        (files ?? []).filter((f) => f.explainStatus === 'PENDING').map((f) => f.id),
+      )
+      const next = new Set([...explainingFileIds.value].filter((fileId) => pending.has(fileId)))
+      if (next.size !== explainingFileIds.value.size) {
+        explainingFileIds.value = next
+        refreshCounts()
+      }
+      return next.size > 0
+    } catch {
+      // 일시적인 조회 실패는 다음 주기에 다시 본다
+      return isCurrent()
+    }
+  },
+  { interval: POLL_INTERVAL_MS },
+)
 function onSelectionChanged(file) {
   trackExplaining(file, file?.selected === true && file?.explainStatus === 'PENDING')
   refreshCounts()
@@ -321,6 +353,7 @@ function stageOf(s) {
 async function loadDetail() {
   const id = currentId
   explainingFileIds.value = new Set()
+  explainPolling.stop()
   const request = detailLatest.begin()
   detailStage = stageOf(status.value)
   detailLoading.value = true

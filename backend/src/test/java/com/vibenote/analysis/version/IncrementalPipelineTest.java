@@ -213,6 +213,20 @@ class IncrementalPipelineTest extends VersionTestSupport {
         assertThat(llmCalls(v2, "file")).isEqualTo(1);
     }
 
+    @Test
+    void WP5_AC32_요청_중점이_기준과_다르면_안_바뀐_파일도_설명을_복사하지_않고_새_중점으로_설명한다() throws IOException {
+        Versions v = analyzedV1("wp5ac32focus", project(3));
+        long same = v2(v, project(3));
+        jdbc.update("UPDATE analyses SET focus = '로그인 흐름' WHERE id = ?", same);
+
+        pipeline.run(same);
+
+        List<Map<String, Object>> files = files(same);
+        assertThat(files).allSatisfy(f -> assertThat(f.get("explanation_reused")).isEqualTo(false));
+        assertThat(llmCalls(same, "file")).isEqualTo(1);
+        assertThat(lastPrompt(same, LlmStage.FILE)).contains("로그인 흐름");
+    }
+
     /** F-19 삭제와 같게: 파일·개념 연결을 지우고 deleted_at을 채운다. */
     private void softDelete(long analysisId) {
         jdbc.update("DELETE FROM analysis_concepts WHERE analysis_id = ?", analysisId);

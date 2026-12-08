@@ -1902,6 +1902,41 @@ describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파
     )
   })
 
+  it('WP5_AC36 파일 탭 밖(코드 지도)에서 넣은 파일도 설명이 실패하면 화면이 알아채 "못 만든 파일"로 센다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      analysesApi.fetchAnalysis.mockResolvedValue(
+        detail({ conceptStatus: 'READY', fileCount: 4, explainedFileCount: 3 }),
+      )
+      const { wrapper, router } = await mountDetail('/analyses/42?tab=structure')
+      analysesApi.fetchAnalysis.mockResolvedValue(
+        detail({ conceptStatus: 'READY', fileCount: 5, explainedFileCount: 3 }),
+      )
+      wrapper
+        .findComponent({ name: 'AnalysisStructureTab' })
+        .vm.$emit('selection-changed', { id: 301, selected: true, explainStatus: 'PENDING' })
+      await flushPromises()
+      await router.push('/analyses/42?tab=overview')
+      await flushPromises()
+      expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+        '설명을 만들지 못한 파일 1개',
+      )
+
+      analysesApi.fetchAnalysisFiles.mockResolvedValue([
+        { id: 301, path: 'x/New.java', selected: true, summary: null, explainStatus: 'FAILED' },
+      ])
+      await advance(3000)
+
+      expect(analysesApi.fetchAnalysisFiles).toHaveBeenCalledWith(42)
+      expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+        '설명을 만들지 못한 파일 2개',
+      )
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('WP5_AC35 다시 뽑기를 누르면 RUNNING 안내로 바뀐다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(
       detail({ conceptStatus: 'EMPTY', conceptRerunsLeft: 1 }),

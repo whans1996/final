@@ -219,7 +219,7 @@ class FlowWebLayerServiceTest {
         file.setId(101L);
         file.setPath("C.java");
         file.setContent("class C {\n    void run() {\n    }\n}\n");
-        when(analysisService.findFiles(7)).thenReturn(List.of(file));
+        when(analysisService.findFilesByIds(7, java.util.Set.of(101L))).thenReturn(List.of(file));
         FlowResponse in =
                 new FlowResponse(
                         1,
@@ -241,17 +241,19 @@ class FlowWebLayerServiceTest {
         assertThat(first.endLine()).isEqualTo(3);
         assertThat(first.grade()).isEqualTo(EvidenceGrade.CODE);
         assertThat(again.startLine()).isEqualTo(2);
-        verify(analysisService, times(1)).findFiles(7);
+        verify(analysisService, times(1)).findFilesByIds(anyLong(), any());
     }
 
     @Test
-    void WP5_AC30_뺐던_파일을_다시_넣으면_못_찾음으로_남은_줄_범위를_다시_찾는다() {
+    void WP5_AC31_분석에서_뺀_파일도_단계_줄_범위를_찾고_선별이_바뀌어도_원문을_다시_읽지_않는다() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
         AnalysisFile file = new AnalysisFile();
         file.setId(101L);
         file.setPath("C.java");
         file.setContent("class C {\n    void run() {\n    }\n}\n");
-        when(analysisService.findFiles(7)).thenReturn(List.of()).thenReturn(List.of(file));
+        // 선별 파일에는 없다 (분석에서 뺌)
+        when(analysisService.findFiles(7)).thenReturn(List.of());
+        when(analysisService.findFilesByIds(7, java.util.Set.of(101L))).thenReturn(List.of(file));
         FlowResponse in =
                 new FlowResponse(
                         1,
@@ -268,11 +270,12 @@ class FlowWebLayerServiceTest {
 
         FlowStep excluded = service.attach(7, List.of(in)).get(0).steps().get(0);
         service.evict(new com.vibenote.analysis.AnalysisFileSelectionChangedEvent(7));
-        FlowStep included = service.attach(7, List.of(in)).get(0).steps().get(0);
+        FlowStep again = service.attach(7, List.of(in)).get(0).steps().get(0);
 
-        assertThat(excluded.startLine()).isNull();
-        assertThat(included.startLine()).isEqualTo(2);
-        assertThat(included.endLine()).isEqualTo(3);
+        assertThat(excluded.startLine()).isEqualTo(2);
+        assertThat(excluded.endLine()).isEqualTo(3);
+        assertThat(again.startLine()).isEqualTo(2);
+        verify(analysisService, times(1)).findFilesByIds(anyLong(), any());
     }
 
     @Test
