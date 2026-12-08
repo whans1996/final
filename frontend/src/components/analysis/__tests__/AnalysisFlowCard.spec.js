@@ -3,6 +3,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
 import { flowMarkdown } from '@/utils/flowMarkdown'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 
 vi.mock('@/api/analyses', () => ({
   fetchAnalysisFile: vi.fn(() =>
@@ -217,6 +218,28 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
 
     expect(writeText).toHaveBeenCalledWith(flowMarkdown(done, 'JUNIOR'))
     expect(wrapper.get('[data-message="copy"]').text()).toBe('복사했어요')
+  })
+
+  it('WP5_AC28 주인이 고친 요약·단계 설명은 화면처럼 고친 글로 복사한다', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const store = useAnalysisExplanationsStore()
+    const edited = { summary: '고친 요약', 'steps.0': '고친 단계 설명' }
+    vi.spyOn(store, 'paragraph').mockImplementation((id, target) =>
+      id === 3 && target.targetType === 'FLOW' && target.targetId === 7 && edited[target.field]
+        ? { text: edited[target.field], edited: true, aiText: '원문' }
+        : null,
+    )
+    const done = flow()
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: done, analysisId: 3 } })
+
+    await wrapper.get('[data-action="copy-flow"]').trigger('click')
+    await flushPromises()
+
+    const copied = writeText.mock.calls[0][0]
+    expect(copied).toContain('고친 요약')
+    expect(copied).toContain('고친 단계 설명')
+    expect(copied).not.toContain(done.summary)
   })
 
   it('WP5_AC28 클립보드를 쓸 수 없으면 복사하지 못했다고 알리고, PENDING·FAILED에는 버튼이 없다', async () => {

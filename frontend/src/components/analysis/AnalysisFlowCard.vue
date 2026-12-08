@@ -26,6 +26,7 @@ import { stepField } from '@/utils/explanationParagraphs'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 import { flowMarkdown } from '@/utils/flowMarkdown'
+import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -89,12 +90,30 @@ const canReplay = computed(
 const scenarioText = computed(() => scenarioLabel(scenarioOf(props.flow)))
 const canDelete = computed(() => !props.readonly && props.flow.status !== 'PENDING')
 
-// WP-5 AC28 글로 복사: 지금 보이는 수준의 글을 Markdown으로 클립보드에 넣는다 (서버를 부르지 않는다)
+// WP-5 AC28 글로 복사: 지금 보이는 수준의 글을 Markdown으로 클립보드에 넣는다 (서버를 부르지 않는다).
+// 요약·단계 설명은 문단 컴포넌트처럼 store의 문단 글(주인이 고친 글 포함)을 쓴다 (PR③ Codex)
+const explanations = useAnalysisExplanationsStore()
+function shownText(field, fallback) {
+  if (!paragraphActive.value) return fallback
+  const target = { targetType: 'FLOW', targetId: props.flow.id, field }
+  return explanations.paragraph(props.analysisId, target)?.text ?? fallback
+}
+function shownFlow() {
+  const flow = props.flow
+  return {
+    ...flow,
+    summary: shownText('summary', flow.summary),
+    steps: (flow.steps ?? []).map((step, i) => ({
+      ...step,
+      description: shownText(stepField(i), step.description),
+    })),
+  }
+}
 const copyResult = ref('')
 async function copyMarkdown() {
   try {
     if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
-    await navigator.clipboard.writeText(flowMarkdown(props.flow, props.level))
+    await navigator.clipboard.writeText(flowMarkdown(shownFlow(), props.level))
     copyResult.value = '복사했어요'
   } catch {
     copyResult.value = '복사하지 못했어요'

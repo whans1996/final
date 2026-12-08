@@ -152,6 +152,24 @@ describe('AnalysisFlowsTab (F-07)', () => {
     ).toBeDefined()
   })
 
+  it('WP5_AC24 남은 자리가 3개보다 많아도 한 번에 3개까지만 고른다 (요청 하나에 1~3개)', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.requestAnalysisFlows.mockResolvedValue([])
+    const wrapper = await mountTab()
+
+    await checkbox(wrapper, 'GET /api/todos').setValue(true)
+    await checkbox(wrapper, 'GET /api/todos', 'FAILURE').setValue(true)
+    await checkbox(wrapper, 'POST /api/todos').setValue(true)
+
+    expect(wrapper.text()).toContain('한 번에 3개까지 고를 수 있어요')
+    expect(checkbox(wrapper, 'POST /api/todos', 'FAILURE').attributes('disabled')).toBeDefined()
+    expect(checkbox(wrapper, 'GET /api/todos').attributes('disabled')).toBeUndefined()
+
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(analysesApi.requestAnalysisFlows.mock.calls[0][1]).toHaveLength(3)
+  })
+
   it('WP5_AC24 FAILED가 아닌 흐름이 5개면 하나 더 만들 수 있다 (FAILED는 세지 않는다)', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([
       ...doneFlows(5),

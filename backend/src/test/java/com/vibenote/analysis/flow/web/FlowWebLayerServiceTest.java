@@ -245,6 +245,37 @@ class FlowWebLayerServiceTest {
     }
 
     @Test
+    void WP5_AC30_뺐던_파일을_다시_넣으면_못_찾음으로_남은_줄_범위를_다시_찾는다() {
+        when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
+        AnalysisFile file = new AnalysisFile();
+        file.setId(101L);
+        file.setPath("C.java");
+        file.setContent("class C {\n    void run() {\n    }\n}\n");
+        when(analysisService.findFiles(7)).thenReturn(List.of()).thenReturn(List.of(file));
+        FlowResponse in =
+                new FlowResponse(
+                        1,
+                        "POST",
+                        "/api/todos",
+                        com.vibenote.analysis.flow.FlowScenario.NORMAL,
+                        FlowStatus.DONE,
+                        null,
+                        null,
+                        "요약",
+                        List.of(new FlowStep(1, "controller", 101L, "C.java", "C.run", "t", "d")),
+                        NOW,
+                        null);
+
+        FlowStep excluded = service.attach(7, List.of(in)).get(0).steps().get(0);
+        service.evict(new com.vibenote.analysis.AnalysisFileSelectionChangedEvent(7));
+        FlowStep included = service.attach(7, List.of(in)).get(0).steps().get(0);
+
+        assertThat(excluded.startLine()).isNull();
+        assertThat(included.startLine()).isEqualTo(2);
+        assertThat(included.endLine()).isEqualTo(3);
+    }
+
+    @Test
     void AC9_개념_카드_조회가_실패해도_흐름은_webLayer_없이_준다() {
         // Codex #434: 개념 조회가 구조 근거 계산 뒤로 옮겨져도 같은 예외 복구 범위를 지킨다
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));

@@ -288,11 +288,17 @@ public class FlowWebLayerService {
         }
     }
 
-    /** 파일을 분석에 넣거나 빼면 구조 간선(흐름 단계 등급, WP-5 AC2)이 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). 줄 범위는 원문이 같아 그대로 둔다. */
+    /**
+     * 파일을 분석에 넣거나 빼면 커밋 뒤 비운다 (WP-5 AC30). 구조 간선(흐름 단계 등급, AC2)이 바뀌고, 줄 범위도 선별 파일에서만 찾으므로 뺐던 파일을 다시
+     * 넣으면 "못 찾음"으로 남은 범위를 다시 찾아야 한다 (PR③ Codex).
+     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileSelectionChangedEvent event) {
         synchronized (cache) {
             cache.remove(event.analysisId());
+        }
+        synchronized (rangeCache) {
+            rangeCache.remove(event.analysisId());
         }
     }
 

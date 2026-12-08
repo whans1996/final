@@ -23,6 +23,8 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_FLOWS = 6
+// 요청 한 번에 보낼 수 있는 (API, 시나리오) 수 (BE CreateFlowsRequest @Size(max = 3), PR③ Codex)
+const MAX_PER_REQUEST = 3
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
@@ -137,7 +139,10 @@ function onReplay(flow, step) {
 function isDisabled(api, scenario) {
   const k = key(api, scenario)
   if (flowByKey.value.has(k) || submitting.value) return true
-  return !selected.value.includes(k) && selected.value.length >= remaining.value
+  return (
+    !selected.value.includes(k) &&
+    selected.value.length >= Math.min(remaining.value, MAX_PER_REQUEST)
+  )
 }
 
 function hasNewDone(before, after) {
@@ -287,7 +292,8 @@ async function confirmDelete() {
           </p>
           <p v-else class="text-text-muted">
             요청이 들어와 응답이 나갈 때까지의 흐름을 설명합니다. 실행 흐름을 {{ remaining }}개 더
-            만들 수 있습니다. 실패 경로는 검증 실패나 예외가 나는 길을 따라가요.
+            만들 수 있습니다. 한 번에 {{ MAX_PER_REQUEST }}개까지 고를 수 있어요. 실패 경로는 검증
+            실패나 예외가 나는 길을 따라가요.
           </p>
 
           <ul class="flex list-none flex-col gap-3 ps-0">
