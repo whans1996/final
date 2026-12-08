@@ -284,7 +284,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
   - [x] AC15 (12-08): `scope=all`(주인만, 남은 선별 파일만, 그 밖 값 400 COMMON_400), `StructureScope.limit`(all-max-nodes 400·all-max-edges 600), 노드 `selected`·응답 `nodesTruncated`, `StructureCache` 키 (분석, 범위), context-path는 선별 파일에서만
   - [x] AC16 (12-08): `GET …/files/{fileId}/symbols` (`flow/FileSymbols`: Java JavaParser 메서드·생성자, 실패·JS·TS·Vue는 `SymbolRangeScanner.list`), 권한은 `AnalysisService.findViewableFile`(파일 조회와 같음), `SecurityConfig` 공개 GET 경로 추가
   - [x] FE AC17·AC18·AC22 (12-08): `utils/structureZoom.js`(폴더 묶기·한 갈래 줄이기·선 합치기·흐름 투영), `AnalysisStructureTab` 경로 표시줄·− 위로·메서드 목록, B `StructureGraph`·`StructureNode`·`StructureNodePanel`·`StructureGraphLoader`에 `keepIsolated`·`zoomable`·enter/up·선 굵기·선별 밖 점선·640px 미만 아래 시트
-  - [ ] AC21 #121 남은 5개(템플릿 `${}` 범위·Annex B·HEAD/끝 슬래시/axios(url,cfg)/postForm·여러 줄 토큰 끝 줄·config 별칭)
+  - [x] AC21 #121 남은 5개 (12-08, 별도 worktree에서 구현해 합침): 템플릿 `${}` 안 선언을 제 범위로·비엄격 CommonJS 블록 함수(Annex B, 엄격 여부 모르는 `.js`는 UNKNOWN)·HEAD↔GET·`axios(url, cfg)`·`postForm`류·`JsToken.endLine`으로 줄바꿈 판단·config 별칭 묶음(union-find). 끝 슬래시는 이미 맞아 테스트만. 하지 않은 것: `switch case`·중괄호 없는 `if` 안 함수 선언, `o.c.url =` 중첩 변경·다른 함수가 config를 바꾸는 경우, Spring 6 끝 슬래시 불일치 구분 (F-21a 5.3절)
 - [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`) · #433(`file_blobs.line_count` 컬럼, PR① 리뷰) 함께
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (PR마다)
 - [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동, PR① 12-08 반영), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)
