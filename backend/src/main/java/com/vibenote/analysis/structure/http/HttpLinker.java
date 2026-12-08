@@ -972,7 +972,9 @@ public final class HttpLinker {
 
     /**
      * 파일에서 속성이 바뀌는 const 선언: {@code cfg.url|method|baseURL = …}, {@code cfg[k] = …}, {@code delete
-     * cfg.…}, {@code Object.assign(cfg, …)}. const라도 객체는 바뀔 수 있다. 파일마다 한 번 훑는다.
+     * cfg.…}, {@code Object.assign(cfg, …)}. const라도 객체는 바뀔 수 있다. 파일마다 한 번 훑는다. 같은 객체를 가리키는
+     * 별칭({@code const c2 = cfg}·{@code c2 = cfg}·{@code a || cfg})으로 바꿔도 원래 config가 바뀐다 (WP-5 AC21,
+     * #121): 별칭끼리 묶어 하나가 바뀌면 묶음 전체를 바뀐 것으로 본다.
      */
     private Set<JsDecl> mutatedConfigs(JsModule module) {
         return mutatedConfigs.computeIfAbsent(
@@ -980,8 +982,142 @@ public final class HttpLinker {
                 m -> {
                     Set<JsDecl> out = Collections.newSetFromMap(new IdentityHashMap<>());
                     readConfigWrites(m.tokens(), m, out);
+                    if (!out.isEmpty()) {
+                        Aliases aliases = new Aliases();
+                        for (JsDecl d : List.copyOf(m.decls())) {
+                            if (!d.init().isEmpty()) {
+                                for (JsToken name : aliasNames(d.init(), 0, d.init().size())) {
+                                    m.lookup(name.text(), name.start())
+                                            .ifPresent(e -> aliases.union(d, e));
+                                }
+                            }
+                        }
+                        readAliasAssignments(m.tokens(), m, aliases);
+                        out.addAll(aliases.groupsOf(out));
+                    }
                     return out;
                 });
+    }
+
+    /** 같은 객체를 가리킬 수 있는 선언 묶음 (union-find, 선언 객체 기준). */
+    private final class Aliases {
+        private final Map<JsDecl, JsDecl> parent = new IdentityHashMap<>();
+
+        private JsDecl find(JsDecl d) {
+            JsDecl root = d;
+            while (parent.containsKey(root) && parent.get(root) != root) {
+                budget.spend();
+                root = parent.get(root);
+            }
+            JsDecl x = d;
+            while (x != root) {
+                JsDecl next = parent.getOrDefault(x, root);
+                parent.put(x, root);
+                x = next;
+            }
+            return root;
+        }
+
+        void union(JsDecl a, JsDecl b) {
+            JsDecl ra = find(a);
+            JsDecl rb = find(b);
+            if (ra != rb) {
+                parent.put(ra, rb);
+                parent.putIfAbsent(rb, rb);
+            }
+        }
+
+        /** decls와 같은 묶음의 선언 모두. */
+        Set<JsDecl> groupsOf(Set<JsDecl> decls) {
+            Set<JsDecl> roots = Collections.newSetFromMap(new IdentityHashMap<>());
+            decls.forEach(d -> roots.add(find(d)));
+            Set<JsDecl> out = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (JsDecl d : List.copyOf(parent.keySet())) {
+                budget.spend();
+                if (roots.contains(find(d))) {
+                    out.add(d);
+                }
+            }
+            return out;
+        }
+    }
+
+    /** 값 자리의 이름 앞에 올 수 있는 토큰 (식 시작 포함). 이 사이의 이름은 식의 값 그 자체일 수 있다. */
+    private static final Set<String> ALIAS_BEFORE = Set.of("(", "||", "??", "&&", "?", ":", "=");
+
+    /** 값 자리의 이름 뒤에 올 수 있는 토큰 (식 끝 포함). {@code .}·{@code [}·{@code (}가 오면 다른 값이다. */
+    private static final Set<String> ALIAS_AFTER =
+            Set.of(")", "||", "??", "&&", "?", ":", ";", ",");
+
+    /**
+     * [from, to) 식에서 그 식의 값이 될 수 있는 이름: 식 전체({@code cfg}), 괄호·논리·조건 연산자의 피연산자({@code a || cfg},
+     * {@code c ? cfg : x}). 전개({@code ...cfg})·멤버({@code cfg.url})·호출은 다른 객체다. 조건 자리 이름까지 잡을 수 있지만
+     * config를 더 모르게 할 뿐 틀린 간선은 만들지 않는다.
+     */
+    private List<JsToken> aliasNames(List<JsToken> t, int from, int to) {
+        List<JsToken> names = new ArrayList<>();
+        for (int i = from; i < to; i++) {
+            budget.spend();
+            JsToken token = t.get(i);
+            if (token.kind() != JsToken.Kind.IDENT || JsTokens.isPropertyName(t, i)) {
+                continue;
+            }
+            boolean before = i == from || ALIAS_BEFORE.contains(t.get(i - 1).text());
+            boolean after = i + 1 == to || ALIAS_AFTER.contains(t.get(i + 1).text());
+            if (before && after) {
+                names.add(token);
+            }
+        }
+        return names;
+    }
+
+    /**
+     * {@code x = 식} 대입(선언 초기화가 아닌)의 별칭. 오른쪽은 같은 줄의 {@code ;}·최상위 {@code ,}·닫는 괄호까지만 본다 (여러 줄 식의 별칭은
+     * 놓칠 수 있다). 템플릿 ${} 안의 식도 훑는다.
+     */
+    private void readAliasAssignments(List<JsToken> t, JsModule m, Aliases aliases) {
+        for (int i = 0; i < t.size(); i++) {
+            budget.spend();
+            JsToken name = t.get(i);
+            if (name.kind() == JsToken.Kind.TEMPLATE) {
+                for (List<JsToken> part : name.parts()) {
+                    readAliasAssignments(part, m, aliases);
+                }
+                continue;
+            }
+            if (name.kind() != JsToken.Kind.IDENT
+                    || JsTokens.isPropertyName(t, i)
+                    || !is(t, i + 1, "=")) {
+                continue;
+            }
+            int end = i + 2;
+            int depth = 0;
+            while (end < t.size()) {
+                budget.spend();
+                JsToken token = t.get(end);
+                if (token.is("(") || token.is("[") || token.is("{")) {
+                    depth++;
+                } else if (token.is(")") || token.is("]") || token.is("}")) {
+                    if (--depth < 0) {
+                        break;
+                    }
+                } else if (depth == 0
+                        && (token.is(";")
+                                || token.is(",")
+                                || token.line() > t.get(end - 1).line())) {
+                    break;
+                }
+                end++;
+            }
+            Optional<JsDecl> target = m.lookup(name.text(), name.start());
+            if (target.isEmpty()) {
+                continue;
+            }
+            for (JsToken value : aliasNames(t, i + 2, end)) {
+                m.lookup(value.text(), value.start())
+                        .ifPresent(e -> aliases.union(target.get(), e));
+            }
+        }
     }
 
     /** 템플릿 ${} 안의 식도 실행되므로 그 토큰 목록도 훑는다 (#124, 요청을 바꾸는 쓰기를 모으는 readTaints와 같음). */

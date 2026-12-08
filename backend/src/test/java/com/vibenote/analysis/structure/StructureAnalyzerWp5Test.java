@@ -216,4 +216,71 @@ class StructureAnalyzerWp5Test {
                 .extracting(UnresolvedLink::line, UnresolvedLink::reason)
                 .containsExactly(tuple(2, UnresolvedReason.NO_MATCHING_API));
     }
+
+    // ---- 5. config 별칭 뒤 변경 추적 ----
+
+    @Test
+    void WP5_AC21_5_별칭으로_config_속성을_바꾸면_원래_config를_확정하지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("GET", "/api/other", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const cfg = { url: '/api/todos' }
+                                const c2 = cfg
+                                c2.url = '/api/other'
+                                axios(cfg)
+                                const base = { url: '/api/todos' }
+                                let c3
+                                c3 = base
+                                c3.method = 'POST'
+                                axios(base)
+                                const opts = { url: '/api/todos' }
+                                const pick = flag ? opts : null
+                                pick.url = '/api/other'
+                                axios(opts)
+                                function send(cfg) { const c = cfg; c.url = '/api/other'; return axios(cfg) }
+                                send({ url: '/api/todos' })
+                                """));
+
+        assertThat(http(response)).isEmpty();
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactly(
+                        tuple(5, UnresolvedReason.URL_UNKNOWN),
+                        tuple(10, UnresolvedReason.URL_UNKNOWN),
+                        tuple(14, UnresolvedReason.URL_UNKNOWN),
+                        tuple(15, UnresolvedReason.URL_UNKNOWN));
+    }
+
+    @Test
+    void WP5_AC21_5_바꾸지_않은_별칭과_전개_복사본의_변경은_config를_그대로_둔다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(
+                                api("GET", "/api/todos", 100),
+                                api("GET", "/api/items", 101),
+                                api("GET", "/api/other", 102)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const cfg = { url: '/api/todos' }
+                                const c2 = cfg
+                                axios(c2)
+                                const items = { url: '/api/items' }
+                                const copy = { ...items }
+                                copy.url = '/api/other'
+                                axios(items)
+                                const named = { url: c2.url }
+                                named.url = '/api/other'
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 4), edge(1, 101, 8));
+        assertThat(httpUnresolved(response)).isEmpty();
+    }
 }
