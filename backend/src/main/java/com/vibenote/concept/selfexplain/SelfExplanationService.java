@@ -56,8 +56,10 @@ public class SelfExplanationService {
     public SelfExplanationAcceptedResponse request(
             long userId, long conceptId, SelfExplanationRequest request) {
         String text = validText(request == null ? null : request.text());
-        conceptQueryService.getPublished(conceptId);
+        // 회원 잠금을 첫 조회로 둔다: REPEATABLE READ에서 일반 SELECT가 먼저 스냅샷을 잡으면 잠금을 기다린 뒤에도 앞 요청이 넣은 행을
+        // 한도 셈에서 보지 못한다 (Codex 리뷰 P1)
         User user = userService.lockActiveMember(userId);
+        conceptQueryService.getPublished(conceptId);
         aiUsageService.checkAvailable(user, AiLimitKind.SELF_EXPLANATION);
         SelfExplanation explanation =
                 SelfExplanation.pending(userId, conceptId, user.getLevel(), text, now());

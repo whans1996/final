@@ -41,6 +41,10 @@ const error = ref('')
 const fieldError = ref('')
 let disposed = false
 let pollErrors = 0
+/** 새로 보내기 시작했으면 늦게 온 지난 목록으로 덮어쓰지 않는다 (Codex 리뷰) */
+let sentHere = false
+/** 다시 시도까지 실패해 폴링이 멈췄다: 다시 불러오기를 보인다 (Codex 리뷰) */
+const stalled = ref(false)
 
 const length = computed(() => [...draft.value.trim()].length)
 const tooShort = computed(() => length.value < MIN)
@@ -68,6 +72,7 @@ function today() {
 function show(explanation) {
   current.value = explanation
   pollErrors = 0
+  stalled.value = false
   emit('suggest', explanation?.status === 'DONE' ? explanation.result?.suggestedGrade : null)
   if (explanation?.status === 'PENDING') {
     if (!disposed) polling.start({ delay: POLL_MS })
@@ -95,6 +100,7 @@ const polling = usePolling(
         return true
       }
       error.value = errorMessage(e)
+      stalled.value = true
     }
     return false
   },
@@ -108,7 +114,7 @@ async function load() {
     const last = props.compact
       ? items.find((item) => item.requestedAt?.startsWith(today()))
       : items[0]
-    if (last && !disposed) show(last)
+    if (last && !disposed && !sentHere) show(last)
   } catch {
     // 지난 설명을 못 불러와도 새로 쓰는 데는 지장이 없다
   }
@@ -116,6 +122,7 @@ async function load() {
 
 async function send() {
   if (!canSend.value) return
+  sentHere = true
   sending.value = true
   error.value = ''
   fieldError.value = ''
@@ -139,6 +146,14 @@ async function send() {
   } finally {
     sending.value = false
   }
+}
+
+/** 멈춘 폴링을 같은 설명으로 다시 시작한다 */
+function resume() {
+  error.value = ''
+  stalled.value = false
+  pollErrors = 0
+  polling.start()
 }
 
 async function remove() {
@@ -219,9 +234,19 @@ onBeforeUnmount(() => {
       <p class="m-0 text-xs text-text-muted">내가 쓴 설명</p>
       <p class="m-0 mt-1 break-words whitespace-pre-wrap text-text">{{ current.text }}</p>
 
-      <p v-if="pending" class="m-0 mt-3 text-sm text-text-muted" role="status">
-        AI가 설명을 읽는 중이에요…
-      </p>
+      <template v-if="pending">
+        <p class="m-0 mt-3 text-sm text-text-muted" role="status">AI가 설명을 읽는 중이에요…</p>
+        <BaseButton
+          v-if="stalled"
+          variant="secondary"
+          size="sm"
+          class="mt-2"
+          data-action="self-explain-resume"
+          @click="resume"
+        >
+          다시 불러오기
+        </BaseButton>
+      </template>
       <p
         v-else-if="current.status === 'FAILED'"
         class="m-0 mt-3 text-sm text-warning"

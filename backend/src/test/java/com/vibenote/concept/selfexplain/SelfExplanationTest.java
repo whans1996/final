@@ -1,6 +1,7 @@
 package com.vibenote.concept.selfexplain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.in;
 import static org.hamcrest.Matchers.nullValue;
@@ -11,13 +12,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.vibenote.analysis.AnalysisRecovery;
+import com.vibenote.common.exception.BusinessException;
+import com.vibenote.common.exception.ErrorCode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** WP-7b 내 말로 설명하기 (docs/specs/WP-7-learning-loop.md AC32·AC33, G10). Mock LLM으로 실제 실행기에서 처리한다. */
 class SelfExplanationTest extends SelfExplanationTestSupport {
@@ -25,6 +34,7 @@ class SelfExplanationTest extends SelfExplanationTestSupport {
     @Autowired AnalysisRecovery recovery;
     @Autowired SelfExplanationService service;
     @Autowired SelfExplanationGenerator generator;
+    @Autowired PlatformTransactionManager txManager;
 
     private ResultActions request(long userId, long conceptId, String json) throws Exception {
         return mockMvc.perform(
@@ -244,6 +254,80 @@ class SelfExplanationTest extends SelfExplanationTestSupport {
                 .andExpect(jsonPath("$.code").value("CONCEPT_004"))
                 .andExpect(
                         jsonPath("$.message").value("오늘 설명 피드백 횟수(20회)를 모두 썼습니다. 내일 다시 받을 수 있어요."));
+    }
+
+    /**
+     * Codex 리뷰 P1: REPEATABLE READ에서 회원을 잠그기 전에 일반 SELECT(카드 조회)로 스냅샷을 잡으면, 잠금을 기다리는 동안 다른 요청이 커밋한
+     * 행을 한도 셈에서 보지 못해 20회를 넘긴다. 회원 잠금을 첫 조회로 둔다.
+     */
+    @Test
+    void WP7_AC33_남은_1회에_동시에_요청해도_잠금을_기다린_요청은_앞_요청을_세어_429다() throws Exception {
+        long userId = createUser("se11");
+        long conceptId = insertConcept("race", "PUBLISHED");
+        LocalDateTime today = now().toLocalDate().atStartOfDay();
+        for (int i = 0; i < 19; i++) {
+            insertExplanation(userId, conceptId, "DONE", today, false);
+        }
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<?>[] waiting = new Future<?>[1];
+            new TransactionTemplate(txManager)
+                    .executeWithoutResult(
+                            tx -> {
+                                // 앞 요청이 회원을 잠근 상태
+                                jdbc.queryForObject(
+                                        "SELECT id FROM users WHERE id = ? FOR UPDATE",
+                                        Long.class,
+                                        userId);
+                                waiting[0] =
+                                        pool.submit(
+                                                () ->
+                                                        service.request(
+                                                                userId,
+                                                                conceptId,
+                                                                new SelfExplanationRequest(TEXT)));
+                                awaitLockWait();
+                                // 앞 요청이 20번째 행을 넣고 커밋한다
+                                insertExplanation(userId, conceptId, "PENDING", now(), false);
+                            });
+            assertThatCode(() -> waiting[0].get(10, TimeUnit.SECONDS))
+                    .hasCauseInstanceOf(BusinessException.class)
+                    .cause()
+                    .extracting(e -> ((BusinessException) e).getErrorCode())
+                    .isEqualTo(ErrorCode.CONCEPT_004);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM self_explanations WHERE user_id = ?",
+                                Integer.class,
+                                userId))
+                .isEqualTo(20);
+    }
+
+    /** 다른 스레드의 요청이 회원 잠금을 기다릴 때까지 (최대 5초). 잠금이 없으면 바로 끝나므로 실행 중으로 보이면 기다리는 중이다. */
+    private void awaitLockWait() {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            // innodb_trx는 PROCESS 권한이 필요해, 같은 계정 연결이 보이는 PROCESSLIST에서 다른 연결의 회원 잠금 SQL이 실행 중인지 본다
+            Integer waiting =
+                    jdbc.queryForObject(
+                            "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE ID <>"
+                                    + " CONNECTION_ID() AND INFO LIKE '%FROM users WHERE id = %FOR"
+                                    + " UPDATE%'",
+                            Integer.class);
+            if (waiting != null && waiting > 0) {
+                return;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(e);
+            }
+        }
+        throw new AssertionError("요청이 회원 잠금을 기다리지 않았다");
     }
 
     @Test

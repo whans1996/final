@@ -156,6 +156,52 @@ describe('SelfExplainPanel (WP-7 AC32·AC33)', () => {
     expect(conceptsApi.fetchSelfExplanation).toHaveBeenCalledTimes(3)
   })
 
+  it('WP-7 AC32 늦게 도착한 지난 목록이 방금 보낸 설명을 덮어쓰지 않는다 (Codex 리뷰)', async () => {
+    vi.useFakeTimers()
+    let resolveList
+    conceptsApi.fetchMySelfExplanations.mockReturnValue(
+      new Promise((resolve) => {
+        resolveList = resolve
+      }),
+    )
+    conceptsApi.requestSelfExplanation.mockResolvedValue({ id: 10, status: 'PENDING' })
+    conceptsApi.fetchSelfExplanation.mockResolvedValue({ ...pending, id: 10 })
+    const wrapper = await mountPanel()
+
+    await wrapper.find('textarea').setValue(TEXT)
+    await wrapper.find('[data-action="self-explain"]').trigger('click')
+    await flushPromises()
+    resolveList({ items: [done] })
+    await flushPromises()
+
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('PENDING')
+    expect(wrapper.emitted('suggest').flat()).not.toContain('HARD')
+  })
+
+  it('WP-7 AC32 다시 시도까지 실패해 멈춘 처리 중 설명은 다시 불러오기로 이어서 본다 (Codex 리뷰)', async () => {
+    vi.useFakeTimers()
+    const fail = apiError(500, { code: 'COMMON_500', message: '서버 오류' })
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [pending] })
+    conceptsApi.fetchSelfExplanation
+      .mockRejectedValueOnce(fail)
+      .mockRejectedValueOnce(fail)
+      .mockResolvedValueOnce(done)
+    const wrapper = await mountPanel()
+
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버 오류')
+
+    await wrapper.find('[data-action="self-explain-resume"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('DONE')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('WP-7 AC33 하루 한도 429는 서버 문구를 보이고, 다 썼으면 버튼을 막는다', async () => {
     conceptsApi.requestSelfExplanation.mockRejectedValue(
       apiError(429, {
