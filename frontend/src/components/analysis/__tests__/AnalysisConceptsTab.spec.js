@@ -83,7 +83,7 @@ describe('AnalysisConceptsTab (F-08)', () => {
     const wrapper = await mountTab()
     await wrapper.find('[data-action="open-file"]').trigger('click')
 
-    expect(wrapper.emitted('select-file')).toEqual([[102]])
+    expect(wrapper.emitted('select-file')).toEqual([[102, null]])
   })
 
   it('AC8 줄 위치가 없으면 경로만, 맥락이 없으면 맥락 줄을 건너뛴다', async () => {
@@ -375,5 +375,17 @@ describe('AnalysisConceptsTab 여러 장 복습에 담기 (WP-7b AC29)', () => {
       '입력값이 올바르지 않습니다.',
     )
     expect(wrapper.find('[data-action="bulk-review"]').text()).toBe('선택한 1개 복습에 담기')
+  })
+
+  it('WP5_AC10 코드로 확인한 줄(startLine)이 있으면 그 줄 범위와 함께 select-file을 낸다', async () => {
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item({ startLine: 8, endLine: 15, grade: 'CODE' })],
+      pendingCount: 0,
+    })
+
+    const wrapper = await mountTab()
+    await wrapper.find('[data-action="open-file"]').trigger('click')
+
+    expect(wrapper.emitted('select-file')).toEqual([[102, '8-15']])
   })
 })

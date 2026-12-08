@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.EvidenceGrade;
 import com.vibenote.analysis.domain.AnalysisDetail;
+import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.analysis.flow.FlowMapper;
@@ -189,8 +191,11 @@ class FlowWebLayerServiceTest {
 
         List<FlowResponse> out = service.attach(7, in);
 
-        assertThat(out).isSameAs(in);
+        // WP-5 AC2: 구조를 모르면 webLayer 없이, 단계 근거는 이어짐을 확인하지 못한 채로 준다
+        assertThat(out).hasSize(2);
         assertThat(out.get(0).webLayer()).isNull();
+        assertThat(out.get(0).steps().get(0).grade()).isEqualTo(EvidenceGrade.AI);
+        assertThat(out.get(1)).isSameAs(in.get(1));
     }
 
     @Test
@@ -200,9 +205,54 @@ class FlowWebLayerServiceTest {
                 .thenReturn(structure(false));
         List<FlowResponse> in = List.of(flow(1, FlowStatus.DONE));
 
-        assertThat(service.attach(7, in)).isSameAs(in);
+        assertThat(service.attach(7, in).get(0).webLayer()).isNull();
         assertThat(service.attach(7, in).get(0).webLayer()).isNotNull();
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
+    }
+
+    @Test
+    void WP5_AC1_구조_계산이_실패해도_줄_범위는_캐시하고_원문은_한_번만_읽는다() {
+        when(structureService.forDoneAnalysis(anyLong(), any()))
+                .thenThrow(new BusinessException(ErrorCode.ANALYSIS_007));
+        AnalysisFile file = new AnalysisFile();
+        file.setId(101L);
+        file.setPath("C.java");
+        file.setContent("class C {\n    void run() {\n    }\n}\n");
+        when(analysisService.findFiles(7)).thenReturn(List.of(file));
+        FlowResponse in =
+                new FlowResponse(
+                        1,
+                        "POST",
+                        "/api/todos",
+                        FlowStatus.DONE,
+                        null,
+                        null,
+                        "요약",
+                        List.of(new FlowStep(1, "controller", 101L, "C.java", "C.run", "t", "d")),
+                        NOW,
+                        null);
+
+        FlowStep first = service.attach(7, List.of(in)).get(0).steps().get(0);
+        FlowStep again = service.attach(7, List.of(in)).get(0).steps().get(0);
+
+        assertThat(first.startLine()).isEqualTo(2);
+        assertThat(first.endLine()).isEqualTo(3);
+        assertThat(first.grade()).isEqualTo(EvidenceGrade.CODE);
+        assertThat(again.startLine()).isEqualTo(2);
+        verify(analysisService, times(1)).findFiles(7);
+    }
+
+    @Test
+    void AC9_개념_카드_조회가_실패해도_흐름은_webLayer_없이_준다() {
+        // Codex #434: 개념 조회가 구조 근거 계산 뒤로 옮겨져도 같은 예외 복구 범위를 지킨다
+        when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
+        when(flowMapper.findPublishedConcepts(any())).thenThrow(new IllegalStateException("db"));
+
+        List<FlowResponse> out = service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+
+        assertThat(out).hasSize(1);
+        assertThat(out.get(0).webLayer()).isNull();
+        assertThat(out.get(0).steps()).hasSize(1);
     }
 
     @Test

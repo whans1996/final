@@ -94,6 +94,8 @@ describe('AnalysisFilesTab (F-06 AC14·AC15)', () => {
     const detail = wrapper.find('[data-section="file-detail"]')
     expect(detail.text()).toContain('src/TodoController.java')
     expect(detail.text()).toContain('@RestController가 붙어 있어')
+    // WP-5 AC8: 파일 설명은 □ AI 해석
+    expect(detail.get('[data-e2e="summary-grade"]').text()).toContain('□')
     const lines = detail.findAll('[data-line]')
     expect(lines.map((l) => l.attributes('data-line'))).toEqual(['1', '2', '3'])
     expect(lines[2].text()).toContain('class TodoController {}')

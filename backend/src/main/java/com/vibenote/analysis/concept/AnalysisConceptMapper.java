@@ -43,6 +43,7 @@ public interface AnalysisConceptMapper {
      * @param filePath 조회 때만 채운다
      * @param source 연결 출처 AI·MANUAL (조회 때만 채운다, WP-7 AC28)
      * @param hidden 주인이 숨긴 연결 (조회 때만 채운다, WP-7 AC28)
+     * @param lineCount 연결 파일의 줄 수 (조회 때만 채운다, 파일이 없으면 null, WP-5 AC3)
      */
     record LinkRow(
             long conceptId,
@@ -52,10 +53,12 @@ public interface AnalysisConceptMapper {
             String status,
             String filePath,
             String source,
-            boolean hidden) {
+            boolean hidden,
+            Integer lineCount) {
 
         static LinkRow of(long conceptId, Long fileId, String lineHint, String contextNote) {
-            return new LinkRow(conceptId, fileId, lineHint, contextNote, null, null, null, false);
+            return new LinkRow(
+                    conceptId, fileId, lineHint, contextNote, null, null, null, false, null);
         }
     }
 }

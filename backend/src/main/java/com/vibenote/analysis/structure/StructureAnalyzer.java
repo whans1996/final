@@ -147,7 +147,9 @@ public final class StructureAnalyzer {
                 path,
                 path.substring(path.lastIndexOf('/') + 1),
                 file.getLayer(),
-                file.getRole());
+                file.getRole(),
+                file.getSummary(),
+                List.of());
     }
 
     private static String extension(AnalysisFile file) {

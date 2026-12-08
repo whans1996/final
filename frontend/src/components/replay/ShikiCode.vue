@@ -12,10 +12,12 @@ let warned = false
 // animate가 true면 형광펜을 0.3초 동안 왼쪽에서 오른쪽으로 칠하고 smooth로 스크롤한다 (reduced-motion이면 부르는 쪽이 false).
 // foldLines가 N(>0)이면 1~N줄(라이선스 머리 주석)을 한 줄 버튼으로 접는다 (LP-1 AC5). 줄 번호는 원문 그대로이고,
 // 다른 내용으로 바뀌면 다시 접으며, 형광펜 범위가 접힌 줄과 겹치면 자동으로 펼친다. 원문 내용은 지우지 않는다.
+// WP-5 AC13(N14): 1,500줄을 넘으면 Shiki를 부르지 않고 평문으로, 3,000줄을 넘으면 앞 3,000줄(또는 형광펜 첫 줄 앞뒤 1,500줄)만 그린다.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useShiki } from '@/composables/useShiki'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { shikiLang } from '@/utils/shikiLang'
+import { codeWindow, plainOnly } from '@/utils/codeWindow'
 
 const props = defineProps({
   content: { type: String, default: '' },
@@ -71,10 +73,12 @@ watch(
   { immediate: true },
 )
 
+const view = computed(() => codeWindow(lines.value.length, range.value?.start ?? null))
+
 // 그릴 줄 (원문 줄 번호 no). 접혀 있으면 머리 주석 줄을 뺀다
 const shown = computed(() => {
-  const from = folded.value ? foldCount.value : 0
-  return lines.value.slice(from).map((text, i) => ({ no: from + i + 1, text }))
+  const from = Math.max(folded.value ? foldCount.value : 0, view.value.from - 1)
+  return lines.value.slice(from, view.value.to).map((text, i) => ({ no: from + i + 1, text }))
 })
 
 function highlighted(lineNo) {
@@ -86,7 +90,7 @@ watch(
   async ([content, path]) => {
     tokens.value = null
     const lang = shikiLang(path)
-    if (!lang || !content) {
+    if (!lang || !content || plainOnly(lines.value.length)) {
       latest.invalidate()
       return
     }
@@ -141,6 +145,13 @@ watch(
       <span aria-hidden="true">{{ folded ? '▸' : '▾' }}</span>
       <span>라이선스 머리 주석 {{ foldCount }}줄{{ folded ? '' : ' 접기' }}</span>
     </button>
+    <p
+      v-if="view.notice"
+      class="m-0 border-b border-border px-4 py-1.5 font-mono text-xs text-text-muted"
+      data-message="code-window"
+    >
+      {{ view.notice }}
+    </p>
     <pre
       :id="foldId"
       class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"

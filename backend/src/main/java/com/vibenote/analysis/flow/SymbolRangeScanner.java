@@ -1,0 +1,653 @@
+package com.vibenote.analysis.flow;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * FE {@code frontend/src/utils/symbolRange.js}(U-1a)의 규칙을 그대로 옮긴 symbol → 줄 범위 근사 (WP-5 AC1). 파서가
+ * 아니라 주석·문자열(JS 계열은 정규식 리터럴도)을 같은 길이의 공백으로 지운 뒤 정규식과 괄호 짝으로 찾는다. 두 구현이 같은 입력에 같은 범위를 내는지는 공용
+ * fixture ({@code src/test/resources/symbols/})로 본다. FE를 고치면 여기도 고친다.
+ *
+ * <p>Java는 {@link SymbolLocator}가 JavaParser로 먼저 찾고, 파싱에 실패할 때만 이 규칙을 쓴다.
+ */
+final class SymbolRangeScanner {
+
+    private static final Pattern IDENT = Pattern.compile("[A-Za-z_$][\\w$]*");
+    private static final Set<String> JS_EXT = Set.of("js", "mjs", "ts", "vue");
+    private static final String XML_TAGS = "select|insert|update|delete|sql|resultMap";
+    // Java에서 `키워드 create(`는 호출이다
+    private static final Set<String> JAVA_CALL_WORDS =
+            Set.of("new", "return", "throw", "else", "case", "yield", "await");
+    private static final Pattern JAVA_THROWS =
+            Pattern.compile("throws\\s+[\\w$.]+(?:\\s*,\\s*[\\w$.]+)*");
+    private static final int JS_PREFIX_MAX = 200;
+    private static final int REGEX_MAX = 200;
+    private static final int RETURN_TYPE_MAX = 2000;
+    private static final int RETURN_TYPE_DEPTH = 8;
+    private static final Set<String> REGEX_AFTER_WORDS =
+            Set.of(
+                    "return",
+                    "typeof",
+                    "instanceof",
+                    "in",
+                    "new",
+                    "delete",
+                    "void",
+                    "throw",
+                    "case",
+                    "do",
+                    "else",
+                    "yield");
+    private static final Pattern JS_METHOD_PREFIX =
+            Pattern.compile(
+                    "[ \\t]*(?:(?:async|static|public|private|protected|readonly|override|get|set)["
+                            + " \\t]+)*\\*?[ \\t]*");
+    private static final Pattern JS_SINGLE_ARROW = Pattern.compile("[A-Za-z_$][\\w$]*\\s*=>");
+    private static final Pattern SCRIPT_OPEN =
+            Pattern.compile("<script\\b[^<>]{0,2000}>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCRIPT_CLOSE =
+            Pattern.compile("</script\\s*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern XML_COMMENT = Pattern.compile("<!--[\\s\\S]*?(?:-->|\\z)");
+
+    /** symbol을 나눈 것. owner는 끝에서 두 번째 이름 (없으면 null). */
+    record Parts(String name, String owner, boolean single) {}
+
+    private SymbolRangeScanner() {}
+
+    /** FE {@code findSymbolRange}와 같다. 80줄 자르기는 {@link SymbolLocator}가 한다. */
+    static SymbolRange find(String content, Parts parts, String ext) {
+        if (ext.equals("xml")) {
+            return findXml(content, parts.name());
+        }
+        if (ext.equals("java") || JS_EXT.contains(ext)) {
+            return new Scan(content, ext).findCode(parts);
+        }
+        return null;
+    }
+
+    static boolean supports(String ext) {
+        return ext.equals("xml") || ext.equals("java") || JS_EXT.contains(ext);
+    }
+
+    static Parts split(String symbol) {
+        String trimmed = symbol.strip().replaceFirst("(?s)\\(.*\\)\\s*$", "");
+        List<String> parts = new ArrayList<>();
+        for (String p : trimmed.split("::|#|\\.")) {
+            if (!p.isEmpty()) {
+                parts.add(p);
+            }
+        }
+        if (parts.isEmpty()) {
+            return null;
+        }
+        String name = parts.getLast();
+        if (!IDENT.matcher(name).matches()) {
+            return null;
+        }
+        String owner =
+                parts.size() >= 2 && IDENT.matcher(parts.get(parts.size() - 2)).matches()
+                        ? parts.get(parts.size() - 2)
+                        : null;
+        return new Parts(name, owner, parts.size() == 1);
+    }
+
+    static String extension(String path) {
+        String base = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+        int dot = base.lastIndexOf('.');
+        return dot < 0 ? "" : base.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    // ---------- 글자 판별 (JS 정규식 \w·\s와 같게) ----------
+
+    static boolean isWordChar(char c) {
+        return (c >= 'a' && c <= 'z')
+                || (c >= 'A' && c <= 'Z')
+                || (c >= '0' && c <= '9')
+                || c == '_'
+                || c == '$';
+    }
+
+    static boolean isSpace(char c) {
+        return c == ' '
+                || c == '\t'
+                || c == '\n'
+                || c == '\r'
+                || c == '\u000b'
+                || c == '\f'
+                || c == '\u00a0'
+                || c == '\ufeff'
+                || c == '\u2028'
+                || c == '\u2029'
+                || Character.getType(c) == Character.SPACE_SEPARATOR;
+    }
+
+    /** 범위 밖이면 0 (JS의 undefined처럼 어떤 비교에도 맞지 않는다). */
+    private static char at(CharSequence s, int i) {
+        return i >= 0 && i < s.length() ? s.charAt(i) : '\0';
+    }
+
+    private static void blank(char[] chars, int from, int to) {
+        for (int k = Math.max(0, from); k < to && k < chars.length; k++) {
+            if (chars[k] != '\n' && chars[k] != '\r') {
+                chars[k] = ' ';
+            }
+        }
+    }
+
+    // ---------- 지우기 (주석·문자열 → 공백) ----------
+
+    static String maskCode(String src, boolean jsRegex) {
+        char[] out = src.toCharArray();
+        int n = src.length();
+        int i = 0;
+        boolean regexOk = true;
+        int noRegexBefore = -1;
+        boolean afterDot = false;
+        while (i < n) {
+            char c = src.charAt(i);
+            char d = at(src, i + 1);
+            if (c == '/' && d == '/') {
+                int j = src.indexOf('\n', i);
+                int stop = j < 0 ? n : j;
+                blank(out, i, stop);
+                i = stop;
+            } else if (c == '/' && d == '*') {
+                int j = src.indexOf("*/", i + 2);
+                int stop = j < 0 ? n : j + 2;
+                blank(out, i, stop);
+                i = stop;
+            } else if (src.startsWith("\"\"\"", i)) {
+                int j = src.indexOf("\"\"\"", i + 3);
+                int stop = j < 0 ? n : j + 3;
+                blank(out, i, stop);
+                i = stop;
+            } else if (c == '"' || c == '\'' || c == '`') {
+                int j = i + 1;
+                while (j < n) {
+                    char e = src.charAt(j);
+                    if (e == '\\') {
+                        j += 2;
+                    } else if (e == c) {
+                        j++;
+                        break;
+                    } else if (e == '\n' && c != '`') {
+                        break;
+                    } else {
+                        j++;
+                    }
+                }
+                blank(out, i, j);
+                i = j;
+                regexOk = false;
+            } else if (!jsRegex) {
+                i++;
+            } else if (isWordChar(c)) {
+                int j = i;
+                while (j < n && isWordChar(src.charAt(j))) {
+                    j++;
+                }
+                String word = src.substring(i, j);
+                // `o.in`·`o.delete`처럼 `.` 뒤 이름은 키워드가 아니라 속성이다
+                regexOk = !afterDot && REGEX_AFTER_WORDS.contains(word);
+                afterDot = false;
+                i = j;
+            } else if (c == '/' && regexOk && i >= noRegexBefore) {
+                int j = regexEnd(src, i);
+                if (j < 0) {
+                    noRegexBefore = -j;
+                    i++;
+                } else {
+                    blank(out, i, j);
+                    i = j;
+                    regexOk = false;
+                }
+            } else {
+                if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
+                    regexOk = !(c == ')' || c == ']' || c == '.');
+                    afterDot = c == '.';
+                }
+                i++;
+            }
+        }
+        return new String(out);
+    }
+
+    /** 정규식 리터럴의 끝(플래그 다음). 줄이 끝나거나 REGEX_MAX를 넘으면 멈춘 자리를 음수로. */
+    private static int regexEnd(String src, int i) {
+        boolean inClass = false;
+        int stop = Math.min(src.length(), i + REGEX_MAX);
+        for (int j = i + 1; j < stop; j++) {
+            char e = src.charAt(j);
+            if (e == '\n' || e == '\r') {
+                return -j;
+            }
+            if (e == '\\') {
+                j++;
+            } else if (inClass) {
+                inClass = e != ']';
+            } else if (e == '[') {
+                inClass = true;
+            } else if (e == '/') {
+                j++;
+                while (j < stop && Character.isLetter(src.charAt(j)) && src.charAt(j) < 128) {
+                    j++;
+                }
+                return j;
+            }
+        }
+        return -stop;
+    }
+
+    /** .vue는 {@code <script>} 블록 안만 남긴다. */
+    static String onlyScript(String src) {
+        char[] out = src.toCharArray();
+        Matcher open = SCRIPT_OPEN.matcher(src);
+        Matcher close = SCRIPT_CLOSE.matcher(src);
+        int kept = 0;
+        int from = 0;
+        while (from <= src.length() && open.find(from)) {
+            int bodyStart = open.end();
+            blank(out, kept, bodyStart);
+            if (!close.find(bodyStart)) {
+                return new String(out);
+            }
+            kept = close.start();
+            from = close.end();
+        }
+        blank(out, kept, src.length());
+        return new String(out);
+    }
+
+    // ---------- 위치 계산 ----------
+
+    /** 오프셋 → 줄 번호(1부터)와 n번째 줄 끝(다음 줄 시작) 오프셋. */
+    static final class Lines {
+        private final int[] starts;
+        private final int length;
+
+        Lines(String text) {
+            List<Integer> list = new ArrayList<>();
+            list.add(0);
+            for (int i = 0; i < text.length(); i++) {
+                if (text.charAt(i) == '\n') {
+                    list.add(i + 1);
+                }
+            }
+            starts = list.stream().mapToInt(Integer::intValue).toArray();
+            length = text.length();
+        }
+
+        int lineOf(int offset) {
+            int lo = 0;
+            int hi = starts.length - 1;
+            while (lo < hi) {
+                int mid = (lo + hi + 1) >> 1;
+                if (starts[mid] <= offset) {
+                    lo = mid;
+                } else {
+                    hi = mid - 1;
+                }
+            }
+            return lo + 1;
+        }
+
+        int endOf(int n) {
+            return n < starts.length ? starts[n] : length;
+        }
+
+        /** 선언 줄과 다음 3줄 (매개변수·본문 {@code {}를 찾는 범위). */
+        int nearEnd(int idx) {
+            return endOf(lineOf(idx) + 3);
+        }
+    }
+
+    static int matchPair(String text, int open, char openChar, char closeChar, int limit) {
+        int depth = 0;
+        for (int i = open; i < limit && i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == openChar) {
+                depth++;
+            } else if (c == closeChar && --depth == 0) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    static int skipSpace(String text, int i) {
+        while (i < text.length() && isSpace(text.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
+
+    /** 앞 토큰. {@code has}가 false면 앞에 아무것도 없다. */
+    record Prev(boolean has, char ch, int at, String word) {}
+
+    static Prev prevToken(String text, int idx) {
+        int i = idx - 1;
+        int floor = Math.max(-1, idx - 1000);
+        while (i > floor && isSpace(text.charAt(i))) {
+            i--;
+        }
+        if (i < 0) {
+            return new Prev(false, '\0', -1, "");
+        }
+        int j = i;
+        while (j >= 0 && isWordChar(text.charAt(j))) {
+            j--;
+        }
+        return new Prev(true, text.charAt(i), i, text.substring(j + 1, i + 1));
+    }
+
+    // ---------- Java·JS ----------
+
+    /** 파일 하나를 훑는 상태 (FE의 typeScan). */
+    private static final class Scan {
+        private final String src;
+        private final String masked;
+        private final Lines lines;
+        private final boolean isJava;
+        private int failedBefore = -1;
+
+        Scan(String content, String ext) {
+            this.src = ext.equals("vue") ? onlyScript(content) : content;
+            this.isJava = ext.equals("java");
+            this.masked = maskCode(src, !isJava);
+            this.lines = new Lines(masked);
+        }
+
+        SymbolRange findCode(Parts parts) {
+            if (parts.single()) {
+                SymbolRange type = typeLine(parts.name());
+                return type != null ? type : findDecl(parts.name(), 0, masked.length());
+            }
+            int from = 0;
+            int to = masked.length();
+            int ownerAt = parts.owner() == null ? -1 : findType(parts.owner());
+            if (ownerAt >= 0) {
+                from = ownerAt;
+                int open = masked.indexOf('{', ownerAt);
+                int close = open < 0 ? -1 : matchPair(masked, open, '{', '}', masked.length());
+                if (close >= 0) {
+                    to = close;
+                }
+            }
+            SymbolRange decl = findDecl(parts.name(), from, to);
+            return decl != null ? decl : typeLine(parts.name());
+        }
+
+        private SymbolRange typeLine(String name) {
+            int at = findType(name);
+            return at < 0 ? null : new SymbolRange(lines.lineOf(at), lines.lineOf(at));
+        }
+
+        private int findType(String name) {
+            Matcher m =
+                    Pattern.compile(
+                                    "(?<![\\w$.])(?:@interface|class|interface|enum|record)\\s+"
+                                            + Pattern.quote(name)
+                                            + "(?![\\w$])")
+                            .matcher(masked);
+            return m.find() ? m.start() : -1;
+        }
+
+        private SymbolRange findDecl(String name, int from, int to) {
+            Matcher m =
+                    Pattern.compile("(?<![\\w$])" + Pattern.quote(name) + "(?![\\w$])")
+                            .matcher(masked);
+            int pos = from;
+            while (pos <= masked.length() && m.find(pos) && m.start() < to) {
+                pos = m.end();
+                Integer bodyOpen = isJava ? javaBody(m.start(), name) : jsBody(m.start(), name);
+                if (bodyOpen == null) {
+                    continue;
+                }
+                int start = lines.lineOf(m.start());
+                int close =
+                        bodyOpen < 0 ? -1 : matchPair(masked, bodyOpen, '{', '}', masked.length());
+                return new SymbolRange(start, close < 0 ? start : lines.lineOf(close));
+            }
+            return null;
+        }
+
+        /** 선언이면 본문 {@code {} 위치, 선언이 아니면 null. */
+        private Integer javaBody(int idx, String name) {
+            int paren = skipSpace(masked, idx + name.length());
+            if (at(masked, paren) != '(') {
+                return null;
+            }
+            Prev prev = prevToken(masked, idx);
+            if (prev.has()) {
+                if (isWordChar(prev.ch())) {
+                    if (JAVA_CALL_WORDS.contains(prev.word())) {
+                        return null;
+                    }
+                } else if (prev.ch() == '>') {
+                    if (at(masked, prev.at() - 1) == '-') {
+                        return null; // 람다 `->`
+                    }
+                } else if ("{};]".indexOf(prev.ch()) < 0) {
+                    return null;
+                }
+            }
+            int limit = lines.nearEnd(idx);
+            int close = matchPair(masked, paren, '(', ')', limit);
+            if (close < 0) {
+                return null;
+            }
+            int i = skipSpace(masked, close + 1);
+            Matcher t = JAVA_THROWS.matcher(masked);
+            t.region(i, Math.min(masked.length(), i + 500));
+            if (t.lookingAt()) {
+                i = skipSpace(masked, t.end());
+            }
+            return i < limit && at(masked, i) == '{' ? i : null;
+        }
+
+        private Integer jsBody(int idx, String name) {
+            int after = skipSpace(masked, idx + name.length());
+            Prev prev = prevToken(masked, idx);
+
+            // function create( · async function* create(
+            if (prev.word().equals("function") || (prev.ch() == '*' && functionStar(idx))) {
+                return at(masked, after) == '(' ? afterParams(after) : null;
+            }
+
+            // 메서드 축약 create(…) {
+            if (at(masked, after) == '(') {
+                int lineStart = idx == 0 ? 0 : masked.lastIndexOf('\n', idx - 1) + 1;
+                if (idx - lineStart > JS_PREFIX_MAX) {
+                    return null;
+                }
+                if (!JS_METHOD_PREFIX.matcher(masked.substring(lineStart, idx)).matches()) {
+                    return null;
+                }
+                int close = matchPair(masked, after, '(', ')', lines.nearEnd(idx));
+                if (close < 0) {
+                    return null;
+                }
+                int next = skipSpace(masked, close + 1);
+                if (at(masked, next) != '{' && at(masked, next) != ':') {
+                    return null;
+                }
+                return bodyFrom(next, lines.lineOf(idx) + 3, false);
+            }
+
+            // create = (…) => · create = async (…) => · create: function (…) · create: (…) =>
+            char op = at(masked, after);
+            boolean isAssign =
+                    op == '=' && at(masked, after + 1) != '=' && at(masked, after + 1) != '>';
+            if (!isAssign && op != ':') {
+                return null;
+            }
+            if (op == ':' && prev.ch() == '?') {
+                return null;
+            }
+            int i = skipSpace(masked, after + 1);
+            if (masked.startsWith("async", i) && !isWordChar(at(masked, i + 5))) {
+                i = skipSpace(masked, i + 5);
+            }
+            if (masked.startsWith("function", i) && !isWordChar(at(masked, i + 8))) {
+                int paren = masked.indexOf('(', i);
+                return paren < 0 ? null : afterParams(paren);
+            }
+            if (at(masked, i) == '(') {
+                int close = matchPair(masked, i, '(', ')', lines.nearEnd(idx));
+                if (close < 0) {
+                    return null;
+                }
+                int arrow = skipSpace(masked, close + 1);
+                if (!masked.startsWith("=>", arrow) && at(masked, arrow) != ':') {
+                    return null;
+                }
+                return bodyFrom(arrow, lines.lineOf(idx) + 3, true);
+            }
+            // create = x => {
+            Matcher single = JS_SINGLE_ARROW.matcher(masked);
+            single.region(i, Math.min(masked.length(), i + 200));
+            return single.lookingAt()
+                    ? bodyFrom(single.end() - 2, lines.lineOf(idx) + 3, false)
+                    : null;
+        }
+
+        /** 이름 앞이 {@code function\s*\*\s*}로 끝나는가 (FE 정규식 {@code /function\s*\*\s*$/}). */
+        private boolean functionStar(int idx) {
+            int i = idx - 1;
+            while (i >= 0 && isSpace(masked.charAt(i))) {
+                i--;
+            }
+            if (i < 0 || masked.charAt(i) != '*') {
+                return false;
+            }
+            i--;
+            while (i >= 0 && isSpace(masked.charAt(i))) {
+                i--;
+            }
+            return i >= 7 && masked.startsWith("function", i - 7);
+        }
+
+        private Integer afterParams(int paren) {
+            int close = matchPair(masked, paren, '(', ')', lines.nearEnd(paren));
+            return close < 0 ? null : bodyFrom(close + 1, lines.lineOf(paren) + 3, false);
+        }
+
+        /** 매개변수 뒤 본문 {@code {}. 화살표 뒤가 {@code {}가 아니면(식 본문) -1. */
+        private Integer bodyFrom(int from, int lastLine, boolean arrow) {
+            int limit = lines.endOf(lastLine);
+            int i = skipSpace(masked, from);
+            if (at(masked, i) == ':') {
+                i = skipReturnType(i + 1, Math.min(masked.length(), i + RETURN_TYPE_MAX), arrow);
+                if (i < 0) {
+                    return null;
+                }
+                limit = Math.max(limit, i + 1);
+            }
+            for (; i < limit && i < masked.length(); i++) {
+                if (masked.startsWith("=>", i)) {
+                    int next = skipSpace(masked, i + 2);
+                    return at(masked, next) == '{' ? next : -1;
+                }
+                if (masked.charAt(i) == '{') {
+                    return i;
+                }
+                if (masked.charAt(i) == ';') {
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        private int skipReturnType(int from, int limit, boolean arrow) {
+            if (from < failedBefore) {
+                return -1;
+            }
+            int found = scanReturnType(from, limit, arrow);
+            if (found < 0) {
+                failedBefore = Math.max(failedBefore, -found);
+            }
+            return found < 0 ? -1 : found;
+        }
+
+        private int scanReturnType(int i, int limit, boolean arrow) {
+            int depth = 0;
+            boolean needType = true;
+            for (; i < limit; i++) {
+                char c = masked.charAt(i);
+                if (masked.startsWith("=>", i)) {
+                    if (depth == 0) {
+                        if (arrow) {
+                            return i;
+                        }
+                        needType = true;
+                    }
+                    i++;
+                } else if (c == '{' && depth == 0 && !needType) {
+                    return i;
+                } else if ("<({[".indexOf(c) >= 0) {
+                    if (++depth > RETURN_TYPE_DEPTH) {
+                        return -i;
+                    }
+                } else if (">)}]".indexOf(c) >= 0) {
+                    if (--depth < 0) {
+                        return -i;
+                    }
+                    if (depth == 0) {
+                        needType = false;
+                    }
+                } else if (depth == 0) {
+                    if (c == ';') {
+                        return -i;
+                    }
+                    if (c == '|' || c == '&') {
+                        needType = true;
+                    } else if (!isSpace(c) || "'\"`".indexOf(at(src, i)) >= 0) {
+                        needType = false;
+                    }
+                }
+            }
+            return -limit;
+        }
+    }
+
+    // ---------- MyBatis XML ----------
+
+    static SymbolRange findXml(String content, String name) {
+        Matcher comments = XML_COMMENT.matcher(content);
+        StringBuilder sb = new StringBuilder(content.length());
+        int last = 0;
+        while (comments.find()) {
+            sb.append(content, last, comments.start());
+            sb.append(comments.group().replaceAll("[^\\r\\n]", " "));
+            last = comments.end();
+        }
+        sb.append(content, last, content.length());
+        String masked = sb.toString();
+        Lines lines = new Lines(masked);
+        Matcher m =
+                Pattern.compile(
+                                "<("
+                                        + XML_TAGS
+                                        + ")\\b[^<>]{0,2000}?\\bid\\s*=\\s*([\"'])"
+                                        + Pattern.quote(name)
+                                        + "\\2")
+                        .matcher(masked);
+        if (!m.find()) {
+            return null;
+        }
+        int start = lines.lineOf(m.start());
+        int openEnd = masked.indexOf('>', m.end());
+        if (openEnd < 0) {
+            return new SymbolRange(start, start);
+        }
+        if (at(masked, openEnd - 1) == '/') {
+            return new SymbolRange(start, lines.lineOf(openEnd));
+        }
+        Matcher close = Pattern.compile("</" + m.group(1) + "\\s*>").matcher(masked);
+        return new SymbolRange(start, close.find(openEnd) ? lines.lineOf(close.start()) : start);
+    }
+}

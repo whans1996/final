@@ -429,4 +429,22 @@ describe('FlowReplay 접근성 (U-1a AC13)', () => {
       expect(el.attributes('aria-label')).toBeTruthy()
     }
   })
+
+  it('WP5_AC9 단계에 startLine이 있으면 BE 범위로 칠하고 ■□ 표시를 붙인다', async () => {
+    const steps = FLOW.steps.map((s, i) =>
+      i === 0 ? { ...s, startLine: 2, endLine: 3, grade: 'CODE' } : { ...s, grade: 'AI' },
+    )
+    const wrapper = mountReplay({ ...FLOW, steps })
+    await flushPromises()
+    // FE findSymbolRange는 3~5줄이지만 BE가 준 2~3줄을 쓴다
+    expect(highlightedLines(wrapper)).toEqual([2, 3])
+    const mark = wrapper.get('[data-e2e="grade-mark"]')
+    expect(mark.attributes('data-grade')).toBe('CODE')
+    expect(mark.text()).toContain('■')
+    expect(mark.text()).toContain('TodoController.create L2-3 · 코드에서 찾았어요')
+
+    await button(wrapper, 'replay-next').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-e2e="grade-mark"]').text()).toContain('□')
+  })
 })

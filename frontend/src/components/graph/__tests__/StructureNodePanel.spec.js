@@ -57,4 +57,37 @@ describe('StructureNodePanel', () => {
     expect(w.find('[data-action="open-code"]').exists()).toBe(false)
     expect(w.find('[data-action="clear-selection"]').exists()).toBe(true)
   })
+
+  it('WP5_AC7 설명 요약은 앞 3문장, 없으면 "설명 없음"이고 코드 보기는 파일 탭으로 간다', () => {
+    const w = mount(StructureNodePanel, {
+      props: { node: { ...NODE, summary: '하나. 둘. 셋. 넷.' } },
+      global: { stubs },
+    })
+    expect(w.find('[data-field="summary"]').text()).toBe('하나. 둘. 셋.')
+    expect(w.find('[data-action="open-file"]').text()).toBe('코드 보기')
+    const empty = mount(StructureNodePanel, { props: { node: NODE }, global: { stubs } })
+    expect(empty.find('[data-field="summary"]').text()).toBe('설명 없음')
+    expect(empty.find('[data-section="code-evidence"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC7 ■ 코드로 확인 목록: 랜딩 샘플(openableFileIds)에서는 줄을 링크 없이 보인다', () => {
+    const evidence = [
+      {
+        id: 'e',
+        direction: 'out',
+        otherName: 'B.java',
+        typeLabel: '코드 참조',
+        fileId: 7,
+        line: 18,
+      },
+    ]
+    const w = mount(StructureNodePanel, {
+      props: { node: NODE, evidence, openableFileIds: [7] },
+      global: { stubs },
+    })
+    expect(w.find('[data-section="code-evidence"]').text()).toContain('■')
+    expect(w.find('[data-section="code-evidence"]').text()).toContain('코드로 확인')
+    expect(w.find('[data-evidence-item]').text()).toContain('B.java · 코드 참조 · L18')
+    expect(w.find('[data-action="open-line"]').exists()).toBe(false)
+  })
 })

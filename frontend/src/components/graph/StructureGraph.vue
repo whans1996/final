@@ -14,12 +14,15 @@ import StructureNode from '@/components/graph/StructureNode.vue'
 import StructureNodePanel from '@/components/graph/StructureNodePanel.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { buildGraph, filterGraph, layerColorToken, neighborsOf } from '@/utils/structureGraph'
+import { edgeTypeLabel } from '@/utils/structure'
 
 const props = defineProps({
   // F-21a `GET /api/analyses/{id}/structure` 응답
   structure: { type: Object, required: true },
   // 코드를 열 수 있는 fileId 목록 (랜딩 샘플, LP-1 AC9). 패널에 그대로 넘긴다
   openableFileIds: { type: Array, default: null },
+  // WP-5 AC6 흐름 겹치기 (utils/structureGraph.js flowOverlay). null이면 겹치지 않음
+  overlay: { type: Object, default: null },
 })
 
 const emit = defineEmits(['open-file'])
@@ -115,6 +118,25 @@ const counts = computed(() => {
   }
   return { outgoing: out.size, incoming: inc.size }
 })
+// WP-5 AC7 패널의 "■ 코드로 확인": 고른 파일과 이어진 간선 (상대 파일·종류·근거 줄). 줄은 간선을 부르는 쪽(from) 파일의 줄이다
+const evidence = computed(() => {
+  const id = selectedId.value
+  if (!id) return []
+  const byId = new Map(base.value.nodes.map((n) => [n.id, n.data]))
+  return visible.value.edges
+    .filter((e) => (e.source === id || e.target === id) && e.source !== e.target)
+    .map((e) => {
+      const other = byId.get(e.source === id ? e.target : e.source)
+      return {
+        id: e.id,
+        direction: e.source === id ? 'out' : 'in',
+        otherName: other?.name ?? '',
+        typeLabel: edgeTypeLabel(e.data.type),
+        fileId: byId.get(e.source)?.fileId ?? null,
+        line: e.data.line ?? null,
+      }
+    })
+})
 
 // 끈 위치 (AC8). 끌기가 끝난 직후의 click은 선택으로 치지 않는다
 const dragged = ref({})
@@ -207,6 +229,41 @@ const orderedNodes = computed(() =>
 )
 const nameOf = computed(() => new Map(base.value.nodes.map((n) => [n.id, n.data.name])))
 
+// WP-5 AC6: 겹친 흐름의 단계 번호 (node id → [no])와 그래프에 있는 선로
+const overlaySteps = computed(() => {
+  const map = new Map()
+  for (const [fileId, nos] of props.overlay?.steps ?? []) map.set(`f${fileId}`, nos)
+  return map
+})
+const railEdges = computed(() => {
+  if (!props.overlay) return []
+  const shown = new Set(visible.value.nodes.map((n) => n.id))
+  return props.overlay.rails
+    .filter((r) => shown.has(`f${r.from}`) && shown.has(`f${r.to}`))
+    .map((r) => {
+      const code = r.grade === 'CODE'
+      return {
+        id: `rail-${r.no}`,
+        source: `f${r.from}`,
+        target: `f${r.to}`,
+        type: 'default',
+        animated: false,
+        selectable: false,
+        focusable: false,
+        updatable: false,
+        ariaLabel: `${nameOf.value.get(`f${r.from}`)} → ${nameOf.value.get(`f${r.to}`)} (흐름 ${r.no}단계, ${code ? '코드로 확인' : 'AI 해석'})`,
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: 'var(--color-text)',
+          width: 18,
+          height: 18,
+        },
+        class: ['structure-rail', code ? 'is-code' : 'is-ai'].join(' '),
+        data: { rail: true, grade: r.grade, no: r.no },
+      }
+    })
+})
+
 const flowNodes = computed(() =>
   orderedNodes.value.map((n) => ({
     id: n.id,
@@ -219,14 +276,20 @@ const flowNodes = computed(() =>
       ...n.data,
       colorToken: layerColorToken(n.data.layer),
       selected: n.id === selectedId.value,
-      dimmed: highlight.value ? !highlight.value.nodeIds.has(n.id) : false,
+      steps: overlaySteps.value.get(n.id) ?? [],
+      // 고른 파일이 있으면 그 이웃, 흐름을 겹쳤으면 흐름에 든 파일만 진하게 (흐린 노드도 누를 수 있다)
+      dimmed: highlight.value
+        ? !highlight.value.nodeIds.has(n.id)
+        : props.overlay
+          ? !overlaySteps.value.has(n.id)
+          : false,
       animate: !reducedMotion.value,
     },
   })),
 )
 
-const flowEdges = computed(() =>
-  visible.value.edges.map((e) => {
+const flowEdges = computed(() => [
+  ...visible.value.edges.map((e) => {
     const active = highlight.value?.edgeIds.has(e.id) ?? false
     const dimmed = highlight.value ? !active : false
     const api = e.kind === 'api'
@@ -257,7 +320,8 @@ const flowEdges = computed(() =>
       data: { ...e.data, kind: e.kind, dimmed },
     }
   }),
-)
+  ...railEdges.value,
+])
 
 const groupLabel = computed(
   () =>
@@ -442,6 +506,7 @@ const controlClass =
         :node="selectedNode"
         :outgoing="counts.outgoing"
         :incoming="counts.incoming"
+        :evidence="evidence"
         :openable-file-ids="openableFileIds"
         @clear="clearSelection"
         @open-file="emit('open-file', $event)"
@@ -478,6 +543,16 @@ const controlClass =
 
 .structure-graph-box :deep(.structure-edge.is-animated) {
   transition: opacity 300ms ease;
+}
+
+/* WP-5 AC6 흐름 선로: 진한 잉크 선. 코드로 확인(CODE)은 실선, AI 해석은 점선 (색이 아니라 선 모양으로 구분) */
+.structure-graph-box :deep(.structure-rail .vue-flow__edge-path) {
+  stroke: var(--color-text);
+  stroke-width: 4;
+}
+
+.structure-graph-box :deep(.structure-rail.is-ai .vue-flow__edge-path) {
+  stroke-dasharray: 8 6;
 }
 
 .structure-graph-box :deep(.vue-flow__background circle) {

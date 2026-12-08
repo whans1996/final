@@ -6,7 +6,8 @@ import { Handle, Position } from '@vue-flow/core'
 
 defineProps({
   id: { type: String, required: true },
-  // { fileId, name, path, layer, layerLabel, role, colorToken, selected, dimmed, animate }
+  // { fileId, name, path, layer, layerLabel, role, summary, colorToken, selected, dimmed, animate, steps }
+  // steps: 겹친 흐름에서 이 파일의 단계 번호 (WP-5 AC6, 없으면 배지 없음)
   data: { type: Object, required: true },
 })
 
@@ -23,7 +24,11 @@ const emit = defineEmits(['select', 'focus'])
       data.dimmed ? 'opacity-40' : 'opacity-100',
       data.animate ? 'transition-opacity duration-300' : '',
     ]"
-    :aria-label="`${data.name}, ${data.layerLabel}`"
+    :aria-label="
+      data.steps?.length
+        ? `${data.name}, ${data.layerLabel}, 흐름 ${data.steps.join('·')}단계`
+        : `${data.name}, ${data.layerLabel}`
+    "
     :aria-pressed="data.selected ? 'true' : 'false'"
     :title="data.path"
     :data-node-id="id"
@@ -37,6 +42,14 @@ const emit = defineEmits(['select', 'focus'])
       :style="{ backgroundColor: `var(--color-${data.colorToken})` }"
       aria-hidden="true"
     />
+    <span
+      v-if="data.steps?.length"
+      class="shrink-0 rounded-sm border border-text px-1 font-mono text-xs font-bold"
+      data-step-badge
+      data-e2e="step-badge"
+      aria-hidden="true"
+      >{{ data.steps.join('·') }}</span
+    >
     <span class="flex min-w-0 flex-col">
       <span class="truncate text-sm font-semibold">{{ data.name }}</span>
       <span class="truncate text-xs text-text-muted">{{ data.layerLabel }}</span>

@@ -6,6 +6,8 @@
 // paused(WP-2b #383)면 AI를 잠시 멈춘 것이라 FAILED의 "다시 만들기"를 끄고 안내를 보인다 (서버도 503 LLM_001로 거절).
 // webLayer(W-1 AC11·AC12)가 있으면 내 코드 단계 앞뒤에 웹 바깥 층 단계를 끼우고 "웹 흐름 접기"로 숨길 수 있다 (기본 펼침).
 // 흐름 재생·고치기·틀렸어요는 내 코드 단계만 다룬다 (결정 2).
+// WP-5 AC8·AC10: 단계 제목 옆에 근거 등급(■ 코드로 확인 / □ AI 해석, 이유는 마우스·포커스)을 붙이고, 줄 범위가 있으면
+// "파일:L40-52"를 누르면 파일 탭의 그 줄로 간다 (select-file에 lines 값을 함께 보낸다).
 import { computed, nextTick, ref } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
@@ -18,6 +20,8 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import GradeMark from '@/components/analysis/GradeMark.vue'
+import { linesQuery, shortLines, stepGradeReason } from '@/utils/flowEvidence'
 import { stepField } from '@/utils/explanationParagraphs'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
 
@@ -155,7 +159,7 @@ const canReplay = computed(
             :key="`before-${web.key}`"
             :step="web"
             :level="level"
-            @select-file="$emit('select-file', $event)"
+            @select-file="(fileId, lines) => $emit('select-file', fileId, lines)"
           />
         </template>
         <li v-for="(step, i) in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
@@ -171,6 +175,11 @@ const canReplay = computed(
               }}</span>
               <strong>{{ step.title }}</strong>
               <code v-if="step.symbol" class="text-sm wrap-anywhere">{{ step.symbol }}</code>
+              <GradeMark
+                v-if="step.grade"
+                :grade="step.grade"
+                :reason="stepGradeReason(step, i > 0 ? flow.steps[i - 1] : null)"
+              />
             </p>
             <p class="text-sm text-text-muted">
               <!-- 단계 안의 파일 경로 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
@@ -179,9 +188,14 @@ const canReplay = computed(
                 type="button"
                 class="cursor-pointer text-left text-primary underline"
                 data-action="open-file"
-                @click="$emit('select-file', step.fileId)"
+                @click="$emit('select-file', step.fileId, linesQuery(step.startLine, step.endLine))"
               >
-                <FilePath :path="step.path" />
+                <FilePath :path="step.path" /><span
+                  v-if="step.startLine != null"
+                  class="font-mono"
+                  data-step-lines
+                  >:{{ shortLines(step.startLine, step.endLine) }}</span
+                >
               </button>
               <FilePath v-else :path="step.path" />
             </p>
@@ -202,7 +216,7 @@ const canReplay = computed(
             :key="`after-${web.key}`"
             :step="web"
             :level="level"
-            @select-file="$emit('select-file', $event)"
+            @select-file="(fileId, lines) => $emit('select-file', fileId, lines)"
           />
         </template>
       </ol>

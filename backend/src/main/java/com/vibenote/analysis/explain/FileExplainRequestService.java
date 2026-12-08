@@ -1,5 +1,6 @@
 package com.vibenote.analysis.explain;
 
+import com.vibenote.analysis.AnalysisFileExplainedEvent;
 import com.vibenote.analysis.AnalysisMapper;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.domain.AnalysisDetail;
@@ -80,15 +81,16 @@ public class FileExplainRequestService {
         return AnalysisFileResponse.from(file, explainProperties.maxFileChars());
     }
 
-    /** PENDING이면 설명을 저장하고 DONE (AC3). */
+    /** PENDING이면 설명을 저장하고 DONE (AC3). 커밋 뒤 구조 캐시가 그 분석을 비운다 (WP-5 AC4 노드 요약, Codex #434). */
     @Transactional
-    public void markDone(FileExplanation explanation) {
+    public void markDone(long analysisId, FileExplanation explanation) {
         analysisMapper.finishFileExplain(
                 explanation.fileId(),
                 explanation.role(),
                 explanation.summary(),
                 explanation.whyThisWay(),
                 explanation.commonMisconception());
+        events.publishEvent(new AnalysisFileExplainedEvent(analysisId));
     }
 
     /**

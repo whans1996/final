@@ -66,14 +66,21 @@ public class AnalysisConceptService {
                 links.stream()
                         .filter(l -> !l.hidden() && published.containsKey(l.conceptId()))
                         .map(
-                                l ->
-                                        new AnalysisConceptItem(
-                                                published.get(l.conceptId()),
-                                                l.fileId(),
-                                                l.filePath(),
-                                                l.lineHint(),
-                                                l.contextNote(),
-                                                l.source()))
+                                l -> {
+                                    ConceptLocation at =
+                                            ConceptLocationGrader.grade(
+                                                    l.lineHint(), l.lineCount());
+                                    return new AnalysisConceptItem(
+                                            published.get(l.conceptId()),
+                                            l.fileId(),
+                                            l.filePath(),
+                                            l.lineHint(),
+                                            l.contextNote(),
+                                            l.source(),
+                                            at.startLine(),
+                                            at.endLine(),
+                                            at.grade());
+                                })
                         .toList();
         List<HiddenConceptItem> hidden =
                 owner

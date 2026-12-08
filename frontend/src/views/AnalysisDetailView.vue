@@ -1,7 +1,7 @@
 <script setup>
 // SC-07 분석 상세.
 // 진행 중: 상태를 바로 1회, 이후 2초마다 조회하고 DONE·FAILED·404이거나 화면을 떠나면 멈춘다 (F-05a AC15).
-// DONE: 상세를 1회 불러와 "개요"·"구조"·"파일"·"실행 흐름"·"개념"·"퀴즈" 탭을 보여 준다. 탭과 선택 파일은 쿼리(?tab=files&file=123)에 둔다
+// DONE: 상세를 1회 불러와 "개요"·"코드 지도"(WP-5 AC5, ?tab=structure)·"파일"·"실행 흐름"·"개념"·"퀴즈" 탭을 보여 준다. 탭과 선택 파일은 쿼리(?tab=files&file=123)에 둔다
 // (F-06 AC13~AC15, F-21a AC14, F-07 AC14, F-08 AC8, F-14 AC9).
 // FAILED도 상세를 1회 불러와 주인에게 관리 영역(삭제)을 보여 준다. 남의 공개 분석은 읽기 전용이다: 관리·메모·퀴즈 탭이 없고
 // 실행 흐름은 카드만 보인다 (F-19 AC13·AC14). 내 분석이 DONE이면 진행 중인 분석 챌린지 달성도를 보인다 (#211).
@@ -9,7 +9,7 @@
 // 제목 근처에 "프로젝트 이름 · v번호"를 보이고 주인에게만 프로젝트 상세 링크로 준다 (P-1a AC16).
 // 주인에게만 "면접 준비" 탭(?tab=interview)을 보인다. 면접 질문 근거는 ?tab=files&file=..&lines=12-30으로 들어와 그 줄들을 강조하고,
 // 다른 파일을 고르면 lines를 지운다 (I-1a AC12·AC13·AC15).
-// 증분 재분석한 내 분석(baseVersionNumber 있음)에는 "바뀐 부분" 탭(?tab=changes)을 개요 다음에 보인다 (P-1b AC12).
+// 증분 재분석한 내 분석(baseVersionNumber 있음)에는 "바뀐 부분" 탭(?tab=changes)을 개요·코드 지도 다음에 보인다 (P-1b AC12, WP-5 AC5).
 // 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
 // "개요 미리 보기"를 보인다. DONE이면 커버리지(인덱스 m개 중 선별·설명 수, 제외 수)를 보인다 (F-28a AC9·AC10, #113).
 // FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
@@ -45,6 +45,8 @@ import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import LevelSwitcher from '@/components/analysis/LevelSwitcher.vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import AnalysisNextAction from '@/components/analysis/AnalysisNextAction.vue'
 import AnalysisStructureTab from '@/components/analysis/AnalysisStructureTab.vue'
 import AnalysisFilesTab from '@/components/analysis/AnalysisFilesTab.vue'
 import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
@@ -57,15 +59,17 @@ import JobFocusNote from '@/components/job/JobFocusNote.vue'
 import { useJobFocus } from '@/components/job/useJobFocus'
 import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNotice.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BaseTabs from '@/components/common/BaseTabs.vue'
 import { LEVELS } from '@/utils/authValidation'
 
 const POLL_INTERVAL_MS = 2000
 // 알림을 켰을 때 숨긴 탭에서 확인하는 간격 (WP-4 AC12)
 const HIDDEN_POLL_INTERVAL_MS = 10000
+// WP-5 AC5: 구조 탭을 "코드 지도"로 부르고 개요 다음 두 번째에 둔다 (주소는 예전 링크대로 ?tab=structure)
 const TABS = [
   { name: 'overview', label: '개요' },
+  { name: 'structure', label: '코드 지도' },
   { name: 'changes', label: '바뀐 부분' },
-  { name: 'structure', label: '구조' },
   { name: 'files', label: '파일' },
   { name: 'flows', label: '실행 흐름' },
   { name: 'concepts', label: '개념' },
@@ -171,6 +175,20 @@ const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
 )
 const tabsEl = ref(null)
+// WP-5 AC5 (U19): 탭 줄은 BaseTabs가 맡는다 (← → Home End). 고르면 주소(?tab=)를 바꾼다
+const tabItems = computed(() =>
+  tabs.value.map((t) => ({ value: t.name, label: t.label, attrs: { 'data-tab': t.name } })),
+)
+// 화살표 키로 탭을 옮길 때는 방문 기록을 쌓지 않는다 (Reka 자동 활성화라 키 한 번마다 탭이 바뀐다, WP-5 리뷰).
+// 누른 탭은 지금처럼 기록에 남아 뒤로 가기로 돌아온다
+let tabKeyNav = false
+const tabModel = computed({
+  get: () => activeTab.value,
+  set: (name) => {
+    selectTab(name, { replace: tabKeyNav })
+    tabKeyNav = false
+  },
+})
 // WP-8 AC24 직무 강조: 완료된 분석에서만 job-focus를 부른다. 개요 위 한 줄과 개념·파일 탭 "내 직무" 배지가 같은 응답을 쓰고,
 // 실패해도 다른 탭은 그대로다
 const {
@@ -196,12 +214,18 @@ watch(
   [activeTab, analysis],
   async () => {
     await nextTick()
-    tabsEl.value
-      ?.querySelector('[aria-selected="true"]')
+    tabsEl.value?.$el
+      ?.querySelector?.('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   },
   { flush: 'post' },
 )
+
+// WP-5 AC6: 코드 지도에 겹친 흐름 (?flow=). 새로고침·뒤로 가기에서 복원된다
+const selectedFlowId = computed(() => {
+  const id = Number(route.query.flow)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
 
 const selectedFileId = computed(() => {
   const id = Number(route.query.file)
@@ -298,6 +322,9 @@ async function refreshCounts() {
   }
 }
 
+// 흐름 탭에서 흐름이 새로 끝나면 올려 "다음 행동"이 다시 판단하게 한다 (Codex #434)
+const flowsDoneTick = ref(0)
+
 function onUpdated(changes) {
   analysis.value = { ...analysis.value, ...changes }
 }
@@ -327,14 +354,26 @@ function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
 }
 
-function selectTab(name) {
+function selectTab(name, { replace = false } = {}) {
   if (name === activeTab.value) return
-  router.push({ query: { ...route.query, tab: name } })
+  const to = { query: { ...route.query, tab: name } }
+  if (replace) router.replace(to)
+  else router.push(to)
 }
 
-function selectFile(fileId) {
+function selectFlow(flowId) {
+  const query = { ...route.query }
+  if (flowId == null) delete query.flow
+  else query.flow = String(flowId)
+  router.push({ query })
+}
+
+// lines(WP-5 AC10, `12-30`·`18`)가 있으면 파일 탭이 그 줄을 칠하고 가운데로 옮긴다. 없으면 파일만 연다
+function selectFile(fileId, lines = null) {
   const query = { ...route.query, tab: 'files', file: String(fileId) }
   delete query.lines
+  delete query.flow
+  if (lines) query.lines = String(lines)
   router.push({ query })
 }
 
@@ -560,8 +599,8 @@ watch(
           <p class="font-semibold text-text-muted" data-message="done" role="status">
             분석이 끝났습니다.
             <template v-if="analysis && coverage">
-              {{ levelLabel(analysis.level) }} 수준 · 인덱스 {{ coverage.indexed }}개 중
-              {{ analysis.fileCount }}개 선별 · {{ analysis.explainedFileCount }}개 설명
+              {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
+              {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
             </template>
             <template v-else-if="analysis">
               {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
@@ -569,6 +608,23 @@ watch(
             </template>
           </p>
         </div>
+        <!-- WP-5 AC12: 고른 기준은 접어 둔다 (U10, 내부 용어 대신 쉬운 말) -->
+        <BaseDisclosure v-if="coverage" label="어떻게 골랐나요?" data-section="how-selected">
+          <p class="m-0 text-sm text-text-muted">
+            컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이 이어진
+            파일일수록 앞에 두었어요.
+            <template v-if="mine">고르지 않은 파일도 파일 탭에서 코드를 볼 수 있어요.</template>
+          </p>
+        </BaseDisclosure>
+        <!-- WP-5 AC11 다음 행동 (B6). 샘플 둘러보기(?sample=1)에서는 띠가 대신 안내한다 -->
+        <AnalysisNextAction
+          v-if="analysis && !sampleMode"
+          :key="analysis.id"
+          :analysis-id="analysis.id"
+          :mine="mine"
+          :quiz-status="analysis.quizStatus ?? null"
+          :refresh-key="flowsDoneTick"
+        />
         <p
           v-if="coverage && coverage.dropped > 0"
           class="m-0 text-sm text-text-muted"
@@ -612,105 +668,97 @@ watch(
             :focus-file-id="activeTab === 'files' ? selectedFileId : null"
             @update:model-value="selectLevel"
           />
-          <div
+          <BaseTabs
             ref="tabsEl"
-            class="flex gap-1 overflow-x-auto border-b border-border"
-            role="tablist"
-            aria-label="분석 결과"
+            v-model="tabModel"
+            :items="tabItems"
+            @keydown.capture="tabKeyNav = true"
+            @pointerdown.capture="tabKeyNav = false"
+            label="분석 결과"
+            data-tabs="analysis"
           >
-            <button
-              v-for="tab in tabs"
-              :id="`tab-${tab.name}`"
-              :key="tab.name"
-              type="button"
-              role="tab"
-              class="shrink-0 cursor-pointer border-b-2 border-transparent px-4 py-2 font-semibold whitespace-nowrap text-text-muted hover:text-text aria-selected:border-primary aria-selected:text-primary"
-              :aria-selected="activeTab === tab.name ? 'true' : 'false'"
-              :aria-controls="`panel-${tab.name}`"
-              @click="selectTab(tab.name)"
-            >
-              {{ tab.label }}
-            </button>
-          </div>
-
-          <div
-            :id="`panel-${activeTab}`"
-            class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
-            role="tabpanel"
-            :aria-labelledby="`tab-${activeTab}`"
-          >
-            <JobFocusNote
-              v-if="activeTab === 'overview'"
-              class="mb-4"
-              :focus="jobFocus"
-              :jobs="jobFocusJobs"
-              :selected-job="jobFocusSelected"
-              :error="jobFocusError"
-              @select-file="selectFile"
-              @select-job="selectFocusJob"
-              @retry="loadJobFocus"
-            />
-            <AnalysisOverviewTab
-              v-if="activeTab === 'overview'"
-              :overview="analysis.overview"
-              :analysis-id="analysis.id"
-              :stack-summary="analysis.stackSummary ?? null"
-              :unsupported-files="analysis.unsupportedFiles ?? null"
-            />
-            <AnalysisStructureTab
-              v-else-if="activeTab === 'structure'"
-              :analysis-id="analysis.id"
-            />
-            <AnalysisFilesTab
-              v-else-if="activeTab === 'files'"
-              :analysis-id="analysis.id"
-              :selected-file-id="selectedFileId"
-              :highlight="highlightLines"
-              :focus-layer="focusLayer"
-              :mine="mine"
-              :unselected-count="mine ? unselectedCount : null"
-              :job-file-ids="jobFileIds"
-              @select="selectFile"
-              @explained="refreshCounts"
-            />
-            <AnalysisFlowsTab
-              v-else-if="activeTab === 'flows'"
-              :analysis-id="analysis.id"
-              :apis="analysis.overview?.apis ?? []"
-              :readonly="!mine"
-              @select-file="selectFile"
-            />
-            <AnalysisConceptsTab
-              v-else-if="activeTab === 'concepts'"
-              :analysis-id="analysis.id"
-              :job-concept-ids="jobConceptIds"
-              :owner="mine"
-              :can-add-review="auth.isLoggedIn"
-              @links-changed="loadJobFocus"
-              @select-file="selectFile"
-            />
-            <AnalysisChangesTab
-              v-else-if="activeTab === 'changes' && mine"
-              :analysis-id="analysis.id"
-              @select-file="selectFile"
-            />
-            <InterviewTab
-              v-else-if="activeTab === 'interview' && mine"
-              :analysis-id="analysis.id"
-            />
-            <SampleQuiz
-              v-else-if="activeTab === 'quiz' && sampleMode"
-              :analysis-id="analysis.id"
-              :guest="guest"
-            />
-            <AnalysisQuizTab
-              v-else-if="mine"
-              :analysis-id="analysis.id"
-              :quiz-status="analysis.quizStatus ?? null"
-              :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
-              @updated="onUpdated"
-            />
-          </div>
+            <template v-for="tab in tabs" :key="tab.name" #[tab.name]>
+              <div
+                class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
+                :data-panel="tab.name"
+              >
+                <JobFocusNote
+                  v-if="activeTab === 'overview'"
+                  class="mb-4"
+                  :focus="jobFocus"
+                  :jobs="jobFocusJobs"
+                  :selected-job="jobFocusSelected"
+                  :error="jobFocusError"
+                  @select-file="selectFile"
+                  @select-job="selectFocusJob"
+                  @retry="loadJobFocus"
+                />
+                <AnalysisOverviewTab
+                  v-if="activeTab === 'overview'"
+                  :overview="analysis.overview"
+                  :analysis-id="analysis.id"
+                  :stack-summary="analysis.stackSummary ?? null"
+                  :unsupported-files="analysis.unsupportedFiles ?? null"
+                />
+                <AnalysisStructureTab
+                  v-else-if="activeTab === 'structure'"
+                  :analysis-id="analysis.id"
+                  :flow-id="selectedFlowId"
+                  @select-flow="selectFlow"
+                />
+                <AnalysisFilesTab
+                  v-else-if="activeTab === 'files'"
+                  :analysis-id="analysis.id"
+                  :selected-file-id="selectedFileId"
+                  :highlight="highlightLines"
+                  :focus-layer="focusLayer"
+                  :mine="mine"
+                  :unselected-count="mine ? unselectedCount : null"
+                  :job-file-ids="jobFileIds"
+                  @select="selectFile"
+                  @explained="refreshCounts"
+                />
+                <AnalysisFlowsTab
+                  v-else-if="activeTab === 'flows'"
+                  :analysis-id="analysis.id"
+                  :apis="analysis.overview?.apis ?? []"
+                  :readonly="!mine"
+                  @select-file="selectFile"
+                  @flows-done="flowsDoneTick++"
+                />
+                <AnalysisConceptsTab
+                  v-else-if="activeTab === 'concepts'"
+                  :analysis-id="analysis.id"
+                  :job-concept-ids="jobConceptIds"
+                  :owner="mine"
+                  :can-add-review="auth.isLoggedIn"
+                  @links-changed="loadJobFocus"
+                  @select-file="selectFile"
+                />
+                <AnalysisChangesTab
+                  v-else-if="activeTab === 'changes' && mine"
+                  :analysis-id="analysis.id"
+                  @select-file="selectFile"
+                />
+                <InterviewTab
+                  v-else-if="activeTab === 'interview' && mine"
+                  :analysis-id="analysis.id"
+                />
+                <SampleQuiz
+                  v-else-if="activeTab === 'quiz' && sampleMode"
+                  :analysis-id="analysis.id"
+                  :guest="guest"
+                />
+                <AnalysisQuizTab
+                  v-else-if="mine"
+                  :analysis-id="analysis.id"
+                  :quiz-status="analysis.quizStatus ?? null"
+                  :regenerations-left="analysis.quizRegenerationsLeft ?? 0"
+                  @updated="onUpdated"
+                />
+              </div>
+            </template>
+          </BaseTabs>
         </template>
       </div>
 

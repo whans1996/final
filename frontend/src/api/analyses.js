@@ -117,7 +117,8 @@ export function requestFileExplanation(id, fileId) {
 
 /**
  * 이 분석의 흐름 전체 (id 오름차순). DONE이 아니면 summary·steps가 null.
- * @returns {Promise<{ id: number, method: string, path: string, status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: object[]|null, createdAt: string }[]>}
+ * WP-5 AC1·AC2: 단계의 줄 범위(startLine·endLine, 못 찾으면 null)와 근거 등급(grade, 예전 응답에는 없을 수 있음)은 조회 때 붙는다.
+ * @returns {Promise<{ id: number, method: string, path: string, status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: string, startLine: number|null, endLine: number|null, grade: 'CODE'|'AI'|null }[]|null, createdAt: string }[]>}
  */
 export function fetchAnalysisFlows(id) {
   return http.get(`/analyses/${id}/flows`).then((res) => res.data)
@@ -137,7 +138,7 @@ export function requestAnalysisFlows(id, endpoints) {
 /**
  * 분석 코드에 쓰인 공개 카드와 위치. 검수 전 AI 초안은 수만 준다. 추출 전이면 빈 목록.
  * WP-7 AC28: 항목마다 source(AI·MANUAL), 주인에게만 hiddenConcepts(숨긴 연결, 아니면 빈 배열).
- * @returns {Promise<{ items: { concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null, source: 'AI'|'MANUAL' }[], pendingCount: number, hiddenConcepts: { conceptId: number, name: string }[] }>}
+ * @returns {Promise<{ items: { concept: object, fileId: number|null, filePath: string|null, lineHint: string|null, contextNote: string|null, source: 'AI'|'MANUAL', startLine: number|null, endLine: number|null, grade: 'CODE'|'AI' }[], pendingCount: number, hiddenConcepts: { conceptId: number, name: string }[] }>}
  */
 export function fetchAnalysisConcepts(id) {
   return http.get(`/analyses/${id}/concepts`).then((res) => res.data)
@@ -247,7 +248,7 @@ export function deleteAnalysis(id) {
 
 /**
  * 파일 의존 그래프. 간선은 코드에서 확정한 연결만 오고, 확정하지 못한 연결은 unresolved에 사유와 함께 온다.
- * @returns {Promise<{ nodes: { fileId: number, path: string, name: string, layer: string, role: string|null }[], edges: { from: number, to: number, type: 'IMPORT'|'MYBATIS'|'HTTP', line: number }[], unresolved: { fileId: number, line: number, kind: string, reason: string, detail: string }[], edgesTruncated: boolean, unresolvedTruncated: boolean }>}
+ * @returns {Promise<{ nodes: { fileId: number, path: string, name: string, layer: string, role: string|null, summary: string|null, tags: string[] }[], edges: { from: number, to: number, type: 'IMPORT'|'MYBATIS'|'HTTP', line: number, grade: 'CODE'|'AI' }[], unresolved: { fileId: number, line: number, kind: string, reason: string, detail: string }[], edgesTruncated: boolean, unresolvedTruncated: boolean }>}
  */
 export function fetchAnalysisStructure(id) {
   return http.get(`/analyses/${id}/structure`).then((res) => res.data)

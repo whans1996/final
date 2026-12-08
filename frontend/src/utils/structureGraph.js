@@ -127,6 +127,8 @@ export function buildGraph({ nodes = [], edges = [] } = {}) {
         layer: n.layer,
         layerLabel: layerLabel(n.layer),
         role: n.role ?? null,
+        // WP-5 AC4·AC7: 파일 설명 요약 (없으면 null, 랜딩 sample.json에는 없다)
+        summary: n.summary ?? null,
       },
     }))
   return layoutGraph({ nodes: graphNodes, edges: [...kept.values()] })
@@ -160,4 +162,47 @@ export function filterGraph(graph, { hiddenLayers = [], hiddenKinds = [] } = {})
     (e) => !kinds.has(e.kind) && visible.has(e.source) && visible.has(e.target),
   )
   return { nodes, edges }
+}
+
+/**
+ * WP-5 AC6 흐름 겹치기. 흐름 단계(fileId 있는 것)를 파일별 단계 번호와, 이어진 두 단계 사이 선로로 바꾼다.
+ * 선로 등급은 뒤 단계의 grade(앞 단계와 이어졌는지까지 본 판정, BE AC2)를 따른다. 같은 파일에 머무는 단계는 선로가 없다.
+ * 그래프에 없는 파일(연결 없는 파일)은 그리는 쪽이 건너뛴다.
+ * @param {{ steps?: Array<{ no: number, fileId: number|null, grade?: string }> } | null} flow
+ * @returns {{ steps: Map<number, number[]>, rails: Array<{ from: number, to: number, grade: 'CODE'|'AI', no: number }> } | null}
+ */
+export function flowOverlay(flow) {
+  if (!flow || !Array.isArray(flow.steps)) return null
+  const steps = new Map()
+  const rails = []
+  let previous = null
+  for (const step of flow.steps) {
+    if (step.fileId == null) {
+      previous = null
+      continue
+    }
+    if (!steps.has(step.fileId)) steps.set(step.fileId, [])
+    steps.get(step.fileId).push(step.no)
+    if (previous != null && previous !== step.fileId) {
+      rails.push({
+        from: previous,
+        to: step.fileId,
+        grade: step.grade === 'CODE' ? 'CODE' : 'AI',
+        no: step.no,
+      })
+    }
+    previous = step.fileId
+  }
+  return { steps, rails }
+}
+
+/** WP-5 AC7 설명 요약의 앞 n문장 (마침표·물음표·느낌표·줄바꿈 기준). 없으면 빈 문자열. */
+export function firstSentences(text, n = 3) {
+  if (typeof text !== 'string') return ''
+  const parts = text.trim().match(/[^.!?\n]+(?:[.!?]+|\n|$)/g) ?? []
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .slice(0, n)
+    .join(' ')
 }

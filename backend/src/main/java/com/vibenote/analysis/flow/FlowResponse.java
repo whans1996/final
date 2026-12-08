@@ -56,6 +56,21 @@ public record FlowResponse(
                         nullable = true)
                 FlowWebLayer webLayer) {
 
+    /** 단계를 바꾼 사본 (WP-5 AC1·AC2 근거를 붙인 단계). */
+    public FlowResponse withSteps(List<FlowStep> newSteps) {
+        return new FlowResponse(
+                id,
+                method,
+                path,
+                status,
+                errorCode,
+                errorMessage,
+                summary,
+                newSteps,
+                createdAt,
+                webLayer);
+    }
+
     /** 웹 바깥 층을 붙인 사본 (W-1 5.3절). */
     public FlowResponse withWebLayer(FlowWebLayer layer) {
         return new FlowResponse(

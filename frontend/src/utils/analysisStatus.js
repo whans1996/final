@@ -4,7 +4,7 @@ export const STATUS_LABELS = {
   QUEUED: '대기 중',
   FETCHING: '코드 수집 중',
   FILTERING: '파일 검사 중',
-  SELECTING: '주요 파일 선별 중',
+  SELECTING: '중요한 파일 고르는 중',
   EXPLAINING: '설명 생성 중',
   EXTRACTING: '개념 추출 중',
   QUIZ: '퀴즈 생성 중',
