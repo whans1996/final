@@ -5,6 +5,7 @@ import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.CallableDeclaration;
+import com.github.javaparser.ast.body.CompactConstructorDeclaration;
 import com.github.javaparser.ast.body.ConstructorDeclaration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -70,6 +71,17 @@ public final class FileSymbols {
                                         : FileSymbol.Kind.METHOD,
                                 range.start(),
                                 range.end()));
+            }
+        }
+        // record의 compact 생성자는 CallableDeclaration이 아니다 (Codex #438)
+        for (CompactConstructorDeclaration k :
+                result.getResult().get().findAll(CompactConstructorDeclaration.class)) {
+            int start = k.getName().getBegin().map(p -> p.line).orElse(-1);
+            if (start > 0) {
+                int end = k.getBody().getEnd().map(p -> p.line).orElse(start);
+                symbols.add(
+                        new FileSymbol(
+                                k.getNameAsString(), FileSymbol.Kind.CONSTRUCTOR, start, end));
             }
         }
         return symbols;

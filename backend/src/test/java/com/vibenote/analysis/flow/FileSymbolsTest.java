@@ -43,6 +43,30 @@ class FileSymbolsTest {
     }
 
     @Test
+    void WP5_AC16_Java_record_compact_생성자도_생성자다() {
+        // Codex #438: compact 생성자는 JavaParser에서 CallableDeclaration이 아니다
+        String code =
+                """
+                package a;
+
+                public record UpdateRequest(String name) {
+                    public UpdateRequest {
+                        name = name == null ? "" : name.strip();
+                    }
+
+                    String upper() {
+                        return name.toUpperCase();
+                    }
+                }
+                """;
+
+        assertThat(FileSymbols.list(code, "UpdateRequest.java"))
+                .containsExactly(
+                        new FileSymbol("UpdateRequest", Kind.CONSTRUCTOR, 4, 6),
+                        new FileSymbol("upper", Kind.METHOD, 8, 10));
+    }
+
+    @Test
     void WP5_AC16_Java_파싱이_실패하면_규칙으로_찾는다() {
         String code =
                 """

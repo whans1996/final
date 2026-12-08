@@ -29,8 +29,11 @@ public final class JsApiRoutes {
     // pages/api/ 아래 파일만 API 라우트다 (pages/api.js는 /api 페이지). 타입 선언(.d.ts)은 코드가 아니다
     private static final Pattern NEXT_PAGES_API =
             Pattern.compile("(?:^|.*/)pages/(?!.*\\.d\\.ts$)(api/.+)\\.(?:js|mjs|ts|tsx|jsx)");
+    // 라우터 루트는 맨 앞 src/app/, 없으면 맨 앞 app/ (Codex #438: 그 뒤의 app 폴더는 URL 조각이다. 앞쪽 접두는 가장 짧게)
+    private static final Pattern NEXT_SRC_APP_ROUTE =
+            Pattern.compile("(?:^|.*?/)src/app/((?:.+/)?)route\\.(?:js|mjs|ts)");
     private static final Pattern NEXT_APP_ROUTE =
-            Pattern.compile("(?:^|.*/)app/((?:.+/)?)route\\.(?:js|mjs|ts)");
+            Pattern.compile("(?:^|.*?/)app/((?:.+/)?)route\\.(?:js|mjs|ts)");
     private static final String METHODS = "GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS";
     private static final Pattern NEXT_EXPORT =
             Pattern.compile(
@@ -98,7 +101,10 @@ public final class JsApiRoutes {
         }
         Set<Route> routes = new LinkedHashSet<>();
         Matcher pages = NEXT_PAGES_API.matcher(path);
-        Matcher app = NEXT_APP_ROUTE.matcher(path);
+        Matcher app = NEXT_SRC_APP_ROUTE.matcher(path);
+        if (!app.matches()) {
+            app = NEXT_APP_ROUTE.matcher(path);
+        }
         if (pages.matches()) {
             routes.addAll(
                     nextPages(

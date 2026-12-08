@@ -205,6 +205,21 @@ class JsApiRoutesTest {
     }
 
     @Test
+    void WP5_AC19_Next_app_라우터_루트_뒤의_app_폴더는_URL_조각이다() {
+        // Codex #438: 라우터 루트(app/·src/app/)를 먼저 정하고 그 뒤 app 폴더는 그대로 둔다
+        String get = "export function GET() {}";
+        assertThat(JsApiRoutes.detect("src/app/api/app/users/route.ts", get))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/app/users"));
+        assertThat(JsApiRoutes.detect("app/api/app/route.ts", get))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/app"));
+        // 모노레포 패키지 이름이 app이어도 src/app이 라우터 루트다
+        assertThat(JsApiRoutes.detect("packages/app/src/app/api/todos/route.ts", get))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/todos"));
+        assertThat(JsApiRoutes.detect("apps/web/app/api/todos/route.ts", get))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/todos"));
+    }
+
+    @Test
     void WP5_AC19_라우트_파일은_controller_layer다() {
         assertThat(FileSelector.layer("server/app.js", EXPRESS_APP)).isEqualTo(Layer.CONTROLLER);
         assertThat(FileSelector.layer("pages/api/todos/[id].ts", "export default h"))
