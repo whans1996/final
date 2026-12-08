@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper namespace="demo.TodoMapper">
+  <!-- <select id="findAll"> 주석 -->
+  <select id="findAll" resultType="Todo">
+    SELECT id, title
+    FROM todos
+  </select>
+
+  <insert id="insert" parameterType="Todo"/>
+
+  <delete id="delete">
+    DELETE FROM todos WHERE id = #{id}
+  </delete>
+</mapper>

@@ -3251,11 +3251,23 @@
             "example" : "@PostMapping이 붙은 create 메서드가 JSON 본문을 @RequestBody로 받습니다.",
             "type" : "string"
           },
+          "endLine" : {
+            "description" : "symbol 선언 블록의 끝 줄 (최대 80줄 범위). startLine이 null이면 null",
+            "example" : 52,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "fileId" : {
             "description" : "파일 ID. 분석에 없는 경로면 null",
             "example" : 101,
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "grade" : {
+            "description" : "근거 등급 (WP-5 AC2). 코드에서 symbol을 찾았고 1단계이거나 앞 단계 파일과 구조 간선으로 이어지면 CODE, 그 밖은 AI. 저장된 값에는 없고 조회 때 붙는다",
+            "enum" : [ "CODE", "AI" ],
+            "example" : "CODE",
+            "type" : [ "string", "null" ]
           },
           "layer" : {
             "description" : "파일 layer. 분석에 없는 경로면 null",
@@ -3273,6 +3285,12 @@
             "description" : "파일 경로",
             "example" : "src/main/java/com/example/todo/TodoController.java",
             "type" : "string"
+          },
+          "startLine" : {
+            "description" : "symbol 선언 블록의 첫 줄 (1부터). symbol·fileId가 없거나 코드에서 찾지 못하면 null (WP-5)",
+            "example" : 40,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "symbol" : {
             "description" : "클래스.메서드 (100자 이내)",

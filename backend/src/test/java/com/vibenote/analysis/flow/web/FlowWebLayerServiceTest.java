@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.EvidenceGrade;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiEndpoint;
@@ -189,8 +190,11 @@ class FlowWebLayerServiceTest {
 
         List<FlowResponse> out = service.attach(7, in);
 
-        assertThat(out).isSameAs(in);
+        // WP-5 AC2: 구조를 모르면 webLayer 없이, 단계 근거는 이어짐을 확인하지 못한 채로 준다
+        assertThat(out).hasSize(2);
         assertThat(out.get(0).webLayer()).isNull();
+        assertThat(out.get(0).steps().get(0).grade()).isEqualTo(EvidenceGrade.AI);
+        assertThat(out.get(1)).isSameAs(in.get(1));
     }
 
     @Test
@@ -200,7 +204,7 @@ class FlowWebLayerServiceTest {
                 .thenReturn(structure(false));
         List<FlowResponse> in = List.of(flow(1, FlowStatus.DONE));
 
-        assertThat(service.attach(7, in)).isSameAs(in);
+        assertThat(service.attach(7, in).get(0).webLayer()).isNull();
         assertThat(service.attach(7, in).get(0).webLayer()).isNotNull();
         verify(structureService, times(2)).forDoneAnalysis(anyLong(), any());
     }

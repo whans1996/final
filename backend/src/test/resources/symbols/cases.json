@@ -1,0 +1,25 @@
+{
+  "description": "WP-5 AC1 흐름 단계 symbol → 줄 범위 공용 fixture. FE utils/symbolRange.js(symbolRange.spec.js)와 BE SymbolLocator(SymbolLocatorTest)가 같은 입력에 같은 범위를 내는지 본다. 코드는 직접 쓴 것이다 (eval 데이터 금지, 절대 규칙 11). expected null은 찾지 못함.",
+  "cases": [
+    { "file": "TodoService.java", "symbol": "TodoService.create", "expected": { "start": 13, "end": 19 } },
+    { "file": "TodoService.java", "symbol": "TodoService#create(TodoRequest)", "expected": { "start": 13, "end": 19 } },
+    { "file": "TodoService.java", "symbol": "TodoService.remove", "expected": { "start": 21, "end": 25 } },
+    { "file": "TodoService.java", "symbol": "Audit.log", "expected": { "start": 28, "end": 30 } },
+    { "file": "TodoService.java", "symbol": "TodoService", "expected": { "start": 5, "end": 5 } },
+    { "file": "TodoService.java", "symbol": "TodoService.missing", "expected": null },
+    { "file": "todoApi.js", "symbol": "fetchTodos", "expected": { "start": 6, "end": 8 } },
+    { "file": "todoApi.js", "symbol": "todoApi.createTodo", "expected": { "start": 10, "end": 13 } },
+    { "file": "todoApi.js", "symbol": "removeTodo", "expected": { "start": 15, "end": 17 } },
+    { "file": "todoApi.js", "symbol": "TodoClient.update", "expected": { "start": 20, "end": 22 } },
+    { "file": "todoApi.js", "symbol": "deleteAll", "expected": null },
+    { "file": "TodoList.vue", "symbol": "add", "expected": { "start": 8, "end": 10 } },
+    { "file": "TodoList.vue", "symbol": "TodoList.reset", "expected": { "start": 12, "end": 14 } },
+    { "file": "todoStore.ts", "symbol": "total", "expected": { "start": 8, "end": 10 } },
+    { "file": "todoStore.ts", "symbol": "findById", "expected": { "start": 12, "end": 14 } },
+    { "file": "todoStore.ts", "symbol": "TodoCache.add", "expected": { "start": 19, "end": 21 } },
+    { "file": "TodoMapper.xml", "symbol": "TodoMapper.findAll", "expected": { "start": 4, "end": 7 } },
+    { "file": "TodoMapper.xml", "symbol": "TodoMapper.insert", "expected": { "start": 9, "end": 9 } },
+    { "file": "TodoMapper.xml", "symbol": "TodoMapper.delete", "expected": { "start": 11, "end": 13 } },
+    { "file": "TodoMapper.xml", "symbol": "TodoMapper.update", "expected": null }
+  ]
+}
