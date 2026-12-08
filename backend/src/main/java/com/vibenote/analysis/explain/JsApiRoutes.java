@@ -130,18 +130,53 @@ public final class JsApiRoutes {
                 methods.add(right.group(1));
             }
         }
-        if (SWITCH_METHOD.matcher(masked).find()) {
-            Matcher m = CASE_METHOD.matcher(code);
-            while (m.find()) {
-                if (inCode(code, masked, m.start(), m.start(1) - 1)) {
-                    methods.add(m.group(1));
-                }
-            }
+        Matcher sw = SWITCH_METHOD.matcher(masked);
+        while (sw.find()) {
+            methods.addAll(switchCases(code, masked, sw.end()));
         }
         if (methods.isEmpty()) {
             methods.add("GET");
         }
         return methods.stream().map(method -> new Route(method, path)).toList();
+    }
+
+    /**
+     * {@code switch (req.method)} 바로 뒤 본문의 직속 {@code case 'X':}만 (Codex #438: 같은 파일의 다른 switch·안쪽
+     * switch의 case는 method가 아니다). 괄호 깊이는 문자열·주석을 지운 masked로 센다.
+     */
+    private static List<String> switchCases(String code, String masked, int afterParen) {
+        int open = afterParen;
+        while (open < masked.length() && Character.isWhitespace(masked.charAt(open))) {
+            open++;
+        }
+        if (open >= masked.length() || masked.charAt(open) != '{') {
+            return List.of();
+        }
+        List<String> methods = new ArrayList<>();
+        int depth = 0;
+        for (int i = open; i < masked.length(); i++) {
+            char c = masked.charAt(i);
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                if (--depth == 0) {
+                    break;
+                }
+            } else if (depth == 1
+                    && c == 'c'
+                    && (i == 0 || !isIdentPart(masked.charAt(i - 1)))
+                    && masked.startsWith("case", i)) {
+                Matcher m = CASE_METHOD.matcher(code).region(i, code.length());
+                if (m.lookingAt()) {
+                    methods.add(m.group(1));
+                }
+            }
+        }
+        return methods;
+    }
+
+    private static boolean isIdentPart(char c) {
+        return Character.isLetterOrDigit(c) || c == '_' || c == '$';
     }
 
     /** code의 [from, to) 구간이 문자열 밖 코드다 (문자열을 지운 masked와 같다). 여는 따옴표는 masked에도 남는다. */

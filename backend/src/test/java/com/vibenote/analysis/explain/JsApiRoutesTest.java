@@ -158,6 +158,31 @@ class JsApiRoutesTest {
     }
 
     @Test
+    void WP5_AC19_Next_pages_switch는_req_method_switch의_직속_case만_센다() {
+        // Codex #438: 다른 값을 가르는 switch·안쪽 switch의 case는 method가 아니다
+        String handler =
+                """
+                function act(action) {
+                  switch (action) { case 'DELETE': return 1 }
+                }
+                export default function handler(req, res) {
+                  switch (req.method) {
+                    case 'GET': {
+                      switch (req.query.kind) { case 'PUT': break }
+                      return res.json([])
+                    }
+                    case "POST":
+                      return res.status(201).end()
+                  }
+                }
+                """;
+        assertThat(JsApiRoutes.detect("pages/api/todos.ts", handler))
+                .containsExactly(
+                        new JsApiRoutes.Route("GET", "/api/todos"),
+                        new JsApiRoutes.Route("POST", "/api/todos"));
+    }
+
+    @Test
     void WP5_AC19_Next_index는_pages_파일만_빼고_app_index_폴더는_URL_조각이다() {
         assertThat(JsApiRoutes.detect("pages/api/index.ts", "export default function h() {}"))
                 .containsExactly(new JsApiRoutes.Route("GET", "/api"));
