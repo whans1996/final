@@ -6,7 +6,7 @@
 // - 파일: 분석에 든 파일 중 설명이 없는 파일 수 > 0이면 "설명을 만들지 못한 파일 n개" → open-files (파일 탭)
 import { computed, ref, watch } from 'vue'
 import { fetchAnalysis, rerunConcepts } from '@/api/analyses'
-import { errorMessage } from '@/api/http'
+import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import BaseButton from '@/components/common/BaseButton.vue'
 
@@ -74,6 +74,19 @@ async function rerun() {
     })
   } catch (e) {
     error.value = errorMessage(e)
+    // 다른 화면에서 이미 다시 뽑았으면(409 ANALYSIS_030·429 ANALYSIS_029) 지금 상태로 맞춘다
+    const code = errorCode(e)
+    if (code === 'ANALYSIS_030' || code === 'ANALYSIS_029') {
+      try {
+        const now = await fetchAnalysis(props.analysisId)
+        emit('updated', {
+          conceptStatus: now.conceptStatus ?? null,
+          conceptRerunsLeft: now.conceptRerunsLeft ?? 0,
+        })
+      } catch {
+        // 다시 불러오지 못하면 오류 문구만 둔다
+      }
+    }
   } finally {
     sending.value = false
   }

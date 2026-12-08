@@ -133,7 +133,7 @@ export function updateFileSelected(id, fileId, selected) {
  * 이 분석의 흐름 전체 (id 오름차순). DONE이 아니면 summary·steps가 null.
  * WP-5 AC1·AC2: 단계의 줄 범위(startLine·endLine, 못 찾으면 null)와 근거 등급(grade, 예전 응답에는 없을 수 있음)은 조회 때 붙는다.
  * WP-5 AC23: scenario는 NORMAL(정상)·FAILURE(실패 경로). 실패 경로를 코드에서 못 찾으면 DONE이고 steps가 빈 배열이다 (AC25).
- * @returns {Promise<{ id: number, method: string, path: string, scenario: 'NORMAL'|'FAILURE', status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: string, startLine: number|null, endLine: number|null, grade: 'CODE'|'AI'|null }[]|null, createdAt: string }[]>}
+ * @returns {Promise<{ id: number, method: string, path: string, scenario: 'NORMAL'|'FAILURE', status: 'PENDING'|'DONE'|'FAILED', errorCode: string|null, errorMessage: string|null, summary: string|null, steps: { no: number, layer: string|null, fileId: number|null, path: string, symbol: string|null, title: string, description: string, startLine: number|null, endLine: number|null, grade: 'CODE'|'AI'|null }[]|null, webLayer: object|null, createdAt: string }[]>}
  */
 export function fetchAnalysisFlows(id) {
   return http.get(`/analyses/${id}/flows`).then((res) => res.data)
@@ -142,7 +142,8 @@ export function fetchAnalysisFlows(id) {
 /**
  * 개요 apis에서 고른 API의 흐름 생성을 요청한다. 202로 흐름 전체를 돌려준다.
  * WP-5 AC23·AC24: scenario는 NORMAL(정상, 빼면 이것)·FAILURE(실패 경로)이고 흐름 항목에도 scenario가 붙는다. 분석당 6개(FAILED 제외).
- * 400 COMMON_400·ANALYSIS_002·ANALYSIS_003, 409 ANALYSIS_409, 404 ANALYSIS_404, 503 LLM_001.
+ * 400 COMMON_400·ANALYSIS_002·ANALYSIS_003, 409 ANALYSIS_409, 404 ANALYSIS_404, 429 ANALYSIS_019(FAILED 다시 시도 3회), 503 LLM_001.
+ * @returns {Promise<object[]>} 흐름 전체 (fetchAnalysisFlows와 같은 형식, webLayer 포함)
  * @param {{ method: string, path: string, scenario?: 'NORMAL'|'FAILURE' }[]} endpoints
  */
 export function requestAnalysisFlows(id, endpoints) {

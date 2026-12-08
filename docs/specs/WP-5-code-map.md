@@ -101,13 +101,12 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
 
 ## 3. API 계약
 
-> 구현 후 `docs/api/openapi.json`과 일치해야 한다 (contract-checker, CI). Swagger Tag: `분석`(파일·구조·개념), `실행 흐름` (`docs/conventions.md` 8절). 에러 코드 번호(`ANALYSIS_025~030`)는 구현 때 develop·B 브랜치(WP-7b)와 겹치지 않는지 다시 확인하고 겹치면 다음 번호로 바꾼다.
+> 구현 후 `docs/api/openapi.json`과 일치해야 한다 (contract-checker, CI). Swagger Tag: `분석` (흐름 API도 `FlowController`가 같은 Tag, `docs/conventions.md` 8절). 에러 코드 번호(`ANALYSIS_025~030`)는 구현 때 develop·B 브랜치(WP-7b)와 겹치지 않는지 다시 확인하고 겹치면 다음 번호로 바꾼다.
 
 ### `GET /api/analyses/{id}/flows` (바뀜, PR①·③)
 
 ```json
-{
-  "items": [{
+[{
     "id": 31, "method": "POST", "path": "/api/todos", "scenario": "NORMAL", "status": "DONE",
     "summary": "할 일을 저장하고 201을 돌려줍니다.",
     "steps": [
@@ -122,8 +121,7 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
         "startLine": null, "endLine": null, "grade": "AI" }
     ],
     "webLayer": { "before": [], "after": [] }
-  }]
-}
+}]
 ```
 
 (`scenario`는 PR③. `startLine`·`endLine`·`grade`는 PR①. 나머지는 지금 그대로.)
@@ -214,7 +212,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 | 화면/라우트 | `/analyses/:id` → `AnalysisDetailView.vue` (탭 `structure` 라벨 "코드 지도", query `flow`·`step`·`lines`). `/analyses/new` → `AnalysisRequestView.vue` (중점 입력) |
 | 컴포넌트 | `AnalysisStructureTab.vue`(흐름 겹치기 선택, PR① / 의미 줌·경로 표시줄, PR②), `graph/StructureGraph.vue`·`StructureNode.vue`(단계 배지·흐림·선 등급, 폴더 노드), `StructureNodePanel.vue`(요약·■ 근거·여기서 시작·넣기), 새 `GradeMark.vue`(■□ 표시 + 이유 툴팁), `AnalysisFlowCard.vue`·`replay/FlowReplay.vue`(등급·BE 줄 범위·글로 복사·삭제·시나리오), `CodeViewer.vue`·`replay/ShikiCode.vue`(N14), `concept/ConceptAppearances.vue`·`AnalysisConceptsTab.vue`(줄 이동, 개념 다시 뽑기), `UnselectedFileList.vue`(분석에 넣기), 새 `AnalysisNextAction.vue`(B6) |
 | 공통 부품 | `BaseTabs`(U19), `useConfirm`(흐름 삭제·빼기), `useHotkeys`(`+` `−` Enter), 알림 — WP-12a 것을 쓰고 새로 만들지 않는다. UI v2 토큰만 쓴다 (`frontend/CLAUDE.md` "v2 (UV-1)") |
-| API 함수 | `src/api/analysis.js`: `fetchStructure(id, {scope})`, `fetchFileSymbols(id, fileId)`, `updateFileSelected(id, fileId, selected)`, `rerunConcepts(id)`, `createAnalysis(…focus)` / `src/api/flow.js`(또는 지금 흐름 API 파일): `deleteFlow(id, flowId)`, `createFlows(id, endpoints[{method,path,scenario}])` |
+| API 함수 | `src/api/analyses.js`: `fetchAnalysisStructure(id, {scope})`, `fetchFileSymbols(id, fileId)`, `updateFileSelected(id, fileId, selected)`, `rerunConcepts(id)`, `createAnalysis(…focus)`, `deleteFlow(id, flowId)`, `requestAnalysisFlows(id, endpoints[{method,path,scenario}])` (12-08 실제 이름으로) |
 | 상태별 UI | 지도 로딩 "불러오는 중" 한 줄, 구조 실패 "구조를 불러오지 못했어요 · 다시 시도", 흐름 없음 "흐름을 만들면 지도 위에 겹쳐 볼 수 있어요", `nodesTruncated`면 "파일이 많아 n개만 보여요" |
 | 접근성 | ■□는 글자·문구로 구분, 지도 노드는 Tab·Enter, 탭은 화살표 키, 375px 패널은 아래 시트 |
 

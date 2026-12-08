@@ -74,6 +74,32 @@ describe('AnalysisConceptRerun (WP-5 AC35·AC36)', () => {
     expect(wrapper.get('[data-error="rerun-concepts"]').text()).toBe(
       '지금은 개념을 다시 뽑을 수 없습니다.',
     )
+  })
+
+  it('WP5_AC35 다른 화면에서 이미 바뀌어 409 ANALYSIS_030이면 분석을 다시 불러 지금 상태를 알린다', async () => {
+    analysesApi.rerunConcepts.mockRejectedValue(
+      apiError(409, { code: 'ANALYSIS_030', message: '지금은 개념을 다시 뽑을 수 없습니다.' }),
+    )
+    analysesApi.fetchAnalysis.mockResolvedValue({ conceptStatus: 'READY', conceptRerunsLeft: 1 })
+    const wrapper = mountRerun({ conceptStatus: 'EMPTY', rerunsLeft: 2 })
+
+    await wrapper.get('[data-action="rerun-concepts"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.emitted('updated')).toEqual([[{ conceptStatus: 'READY', conceptRerunsLeft: 1 }]])
+  })
+
+  it('WP5_AC35 다른 거절(503)이면 상태를 다시 불러오지 않는다', async () => {
+    analysesApi.rerunConcepts.mockRejectedValue(
+      apiError(503, { code: 'LLM_001', message: '잠시 뒤 다시 시도해 주세요.' }),
+    )
+    const wrapper = mountRerun({ conceptStatus: 'EMPTY', rerunsLeft: 2 })
+
+    await wrapper.get('[data-action="rerun-concepts"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-error="rerun-concepts"]').text()).toBe('잠시 뒤 다시 시도해 주세요.')
+    expect(analysesApi.fetchAnalysis).not.toHaveBeenCalled()
     expect(wrapper.emitted('updated')).toBeUndefined()
   })
 
