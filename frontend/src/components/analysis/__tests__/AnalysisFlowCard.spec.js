@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisFlowCard from '@/components/analysis/AnalysisFlowCard.vue'
+import { flowMarkdown } from '@/utils/flowMarkdown'
 
 vi.mock('@/api/analyses', () => ({
   fetchAnalysisFile: vi.fn(() =>
@@ -203,6 +204,36 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
     await wrapper.get('[data-action="delete-flow"]').trigger('click')
 
     expect(wrapper.emitted('delete')).toEqual([[expect.objectContaining({ id: 7 })]])
+  })
+
+  it('WP5_AC28 DONE 카드의 "글로 복사"는 Markdown을 클립보드에 넣고 "복사했어요"를 알린다', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const done = flow()
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: done, readonly: true } })
+
+    await wrapper.get('[data-action="copy-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(writeText).toHaveBeenCalledWith(flowMarkdown(done, 'JUNIOR'))
+    expect(wrapper.get('[data-message="copy"]').text()).toBe('복사했어요')
+  })
+
+  it('WP5_AC28 클립보드를 쓸 수 없으면 복사하지 못했다고 알리고, PENDING·FAILED에는 버튼이 없다', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })
+
+    await wrapper.get('[data-action="copy-flow"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('[data-message="copy"]').text()).toBe('복사하지 못했어요')
+    for (const partial of [
+      { status: 'PENDING', summary: null, steps: null },
+      { status: 'FAILED', errorMessage: 'x', summary: null, steps: null },
+    ]) {
+      const other = mount(AnalysisFlowCard, { props: { flow: flow(partial) } })
+      expect(other.find('[data-action="copy-flow"]').exists()).toBe(false)
+    }
   })
 
   it('WP5_AC27 PENDING 흐름과 남의 분석(readonly)에는 "삭제"가 없다', () => {

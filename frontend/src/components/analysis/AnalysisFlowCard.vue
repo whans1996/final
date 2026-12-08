@@ -25,6 +25,7 @@ import { linesQuery, shortLines, stepGradeReason } from '@/utils/flowEvidence'
 import { stepField } from '@/utils/explanationParagraphs'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { scenarioLabel, scenarioOf } from '@/utils/flowScenario'
+import { flowMarkdown } from '@/utils/flowMarkdown'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -71,6 +72,19 @@ const canReplay = computed(
 )
 // WP-5 AC23·AC25: 시나리오 표시, 실패 경로를 코드에서 못 찾은 흐름(DONE·단계 없음)은 안내 + 요약만
 const scenarioText = computed(() => scenarioLabel(scenarioOf(props.flow)))
+const canDelete = computed(() => !props.readonly && props.flow.status !== 'PENDING')
+
+// WP-5 AC28 글로 복사: 지금 보이는 수준의 글을 Markdown으로 클립보드에 넣는다 (서버를 부르지 않는다)
+const copyResult = ref('')
+async function copyMarkdown() {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+    await navigator.clipboard.writeText(flowMarkdown(props.flow, props.level))
+    copyResult.value = '복사했어요'
+  } catch {
+    copyResult.value = '복사하지 못했어요'
+  }
+}
 const noFailurePath = computed(
   () =>
     scenarioOf(props.flow) === 'FAILURE' &&
@@ -236,13 +250,23 @@ const noFailurePath = computed(
       </ol>
     </template>
 
-    <!-- WP-5 AC27: 끝난 흐름(DONE·FAILED)은 주인이 지운다. 확인 창은 탭이 띄운다 -->
+    <!-- WP-5 AC28: DONE 흐름은 누구나 글로 복사한다. AC27: 끝난 흐름(DONE·FAILED)은 주인이 지운다(확인 창은 탭이 띄운다) -->
     <div
-      v-if="!readonly && flow.status !== 'PENDING'"
+      v-if="flow.status === 'DONE' || canDelete"
       class="flex flex-wrap items-center gap-2 border-t border-border pt-3"
       data-section="flow-actions"
     >
       <BaseButton
+        v-if="flow.status === 'DONE'"
+        variant="secondary"
+        size="sm"
+        data-action="copy-flow"
+        @click="copyMarkdown"
+      >
+        글로 복사
+      </BaseButton>
+      <BaseButton
+        v-if="canDelete"
         variant="ghost"
         size="sm"
         data-action="delete-flow"
@@ -250,6 +274,7 @@ const noFailurePath = computed(
       >
         삭제
       </BaseButton>
+      <p class="m-0 text-sm text-text-muted" role="status" data-message="copy">{{ copyResult }}</p>
     </div>
   </BaseCard>
 </template>
