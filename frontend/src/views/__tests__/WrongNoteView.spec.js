@@ -30,6 +30,8 @@ function item(questionId, partial) {
     explanation: `해설 ${questionId}`,
     wrongCount: 2,
     lastAnsweredAt: '2026-11-30T21:14:03+09:00',
+    type: 'MCQ',
+    code: null,
     ...partial,
   }
 }
@@ -96,7 +98,7 @@ describe('WrongNoteView (L-1b SC-27)', () => {
     expect(router.resolve(retry.attributes('href')).name).toBe('analysis-quiz')
   })
 
-  it('#416 코드 빈칸 문항은 질문 아래 코드(빈칸 ____)를 보이고, 다른 유형은 코드 상자가 없다', async () => {
+  it('AC18 #416 코드 빈칸 문항은 질문 아래 코드(빈칸 ____)를 보이고, 다른 유형은 코드 상자가 없다', async () => {
     quizzesApi.fetchWrongNotes.mockResolvedValue({
       totalCount: 2,
       groups: [

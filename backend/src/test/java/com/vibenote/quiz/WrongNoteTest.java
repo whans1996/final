@@ -171,7 +171,7 @@ class WrongNoteTest extends QuizTestSupport {
     }
 
     @Test
-    void issue416_코드_빈칸_오답은_유형과_코드를_함께_보인다() throws Exception {
+    void AC18_issue416_코드_빈칸_오답은_유형과_코드를_함께_보인다() throws Exception {
         long u = createUser("l1b416");
         long quiz = insertQuiz(insertAnalysis(u, false));
         List<Long> q = insertQuestions(quiz, new int[] {0, 0});
