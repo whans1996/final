@@ -84,4 +84,18 @@ describe('CodeViewer (F-06 6절, I-1a AC15)', () => {
 
     expect(marked(wrapper)).toEqual(['5'])
   })
+
+  it('WP5_AC10 강조한 줄에 왼쪽 3px 줄을 긋고 포커스를 첫 줄로 옮긴다', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    const wrapper = mount(CodeViewer, {
+      props: { content: CONTENT, highlight: { start: 12, end: 14 } },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const first = wrapper.get('[data-line="12"]')
+    expect(first.classes()).toContain('border-l-[3px]')
+    expect(wrapper.get('[data-line="11"]').classes()).not.toContain('border-l-[3px]')
+    expect(document.activeElement).toBe(first.element)
+    wrapper.unmount()
+  })
 })

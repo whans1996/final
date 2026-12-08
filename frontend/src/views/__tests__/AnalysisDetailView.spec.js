@@ -464,6 +464,9 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
             symbol: 'TodoController.list',
             title: '요청 받기',
             description: '설명',
+            startLine: 12,
+            endLine: 30,
+            grade: 'CODE',
           },
         ],
         createdAt: '2026-12-09T10:00:00+09:00',
@@ -476,9 +479,10 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledWith(42)
     expect(wrapper.find('input[data-api="GET /api/todos"]').exists()).toBe(true)
 
+    // WP-5 AC10: 단계에 줄 범위가 있으면 lines가 붙는다
     await wrapper.find('[data-action="open-file"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101' })
+    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101', lines: '12-30' })
   })
 
   it('F-21a AC14 구조 탭은 개요 다음이고, ?tab=structure로 열면 복원하며 연결 목록의 파일을 누르면 파일 탭으로 간다', async () => {

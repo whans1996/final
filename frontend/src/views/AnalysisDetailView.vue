@@ -355,9 +355,12 @@ function selectFlow(flowId) {
   router.push({ query })
 }
 
-function selectFile(fileId) {
+// lines(WP-5 AC10, `12-30`·`18`)가 있으면 파일 탭이 그 줄을 칠하고 가운데로 옮긴다. 없으면 파일만 연다
+function selectFile(fileId, lines = null) {
   const query = { ...route.query, tab: 'files', file: String(fileId) }
   delete query.lines
+  delete query.flow
+  if (lines) query.lines = String(lines)
   router.push({ query })
 }
 

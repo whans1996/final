@@ -16,6 +16,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
+import { linesQuery } from '@/utils/flowEvidence'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -211,7 +212,7 @@ async function link(concept) {
             type="button"
             class="max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
             data-action="open-file"
-            @click="emit('select-file', item.fileId)"
+            @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
           >
             <FilePath v-if="item.filePath" :path="item.filePath" /><span v-if="item.lineHint">
               · {{ item.lineHint }}</span

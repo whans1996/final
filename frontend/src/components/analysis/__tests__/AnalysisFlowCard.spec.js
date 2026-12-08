@@ -76,7 +76,7 @@ describe('AnalysisFlowCard (F-07)', () => {
     expect(links).toHaveLength(1)
     await links[0].trigger('click')
 
-    expect(wrapper.emitted('select-file')).toEqual([[101]])
+    expect(wrapper.emitted('select-file')).toEqual([[101, null]])
     expect(wrapper.findAll('[data-step]')[1].text()).toContain('src/Unknown.java')
   })
 
@@ -294,5 +294,37 @@ describe('AnalysisFlowCard 웹 바깥 층 (W-1 AC11·AC12)', () => {
     expect(wrapper.find('[data-action="toggle-web"]').exists()).toBe(false)
     const replay = wrapper.findComponent({ name: 'FlowReplay' })
     expect(replay.props('flow').steps).toHaveLength(2)
+  })
+
+  it('WP5_AC8·AC10 단계에 ■□ 표시와 파일:줄을 붙이고, 누르면 줄 범위와 함께 select-file을 낸다', async () => {
+    const base = flow()
+    const steps = [
+      { ...base.steps[0], startLine: 40, endLine: 52, grade: 'CODE' },
+      { ...base.steps[1], grade: 'AI' },
+    ]
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: { ...base, steps } } })
+
+    const marks = wrapper.findAll('[data-e2e="grade-mark"]')
+    expect(marks.map((m) => m.attributes('data-grade'))).toEqual(['CODE', 'AI'])
+    expect(marks[0].text()).toContain('■')
+    expect(marks[0].text()).toContain('코드로 확인')
+    expect(marks[0].get('[role="tooltip"]').text()).toBe(
+      'TodoController.create L40-52 · 코드에서 찾았어요',
+    )
+    expect(marks[0].attributes('aria-describedby')).toBe(
+      marks[0].get('[role="tooltip"]').attributes('id'),
+    )
+    expect(marks[1].text()).toContain('□')
+    expect(marks[1].text()).toContain('분석에 포함되지 않은 파일이라')
+
+    expect(wrapper.get('[data-step-lines]').text()).toBe(':L40-52')
+    await wrapper.get('[data-action="open-file"]').trigger('click')
+    expect(wrapper.emitted('select-file')).toEqual([[101, '40-52']])
+  })
+
+  it('WP5_AC8 grade가 없는 예전 흐름은 표시를 붙이지 않는다', () => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow() } })
+    expect(wrapper.find('[data-e2e="grade-mark"]').exists()).toBe(false)
+    expect(wrapper.find('[data-step-lines]').exists()).toBe(false)
   })
 })

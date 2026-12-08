@@ -42,6 +42,8 @@ describe('AnalysisOverviewTab (F-06 AC13)', () => {
     const { wrapper } = await mountTab({ overview })
 
     expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 웹 서비스')
+    // WP-5 AC8: 개요는 □ AI 해석
+    expect(wrapper.get('[data-e2e="summary-grade"]').text()).toContain('□')
     const chips = wrapper.findAll('[data-section="tech-stack"] li').map((li) => li.text())
     expect(chips).toEqual(['Spring Boot', 'MyBatis', 'Vue 3'])
   })

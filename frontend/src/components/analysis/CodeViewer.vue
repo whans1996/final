@@ -3,6 +3,7 @@
 // 긴 줄은 이 상자 안에서만 가로 스크롤한다 (375px에서 페이지 가로 스크롤 없음, NF-02).
 // highlight({ start, end })가 파일 줄 수 안이면 그 줄들을 형광펜 색으로 칠하고 첫 줄을 화면 가운데로 스크롤한다.
 // 범위가 줄 수를 넘으면 강조하지 않는다 (I-1a AC15).
+// WP-5 AC10(C1·P2): 강조한 줄은 왼쪽 3px 잉크 줄을 긋고, 스크롤한 뒤 포커스를 첫 줄로 옮긴다 (키보드·화면 읽기 프로그램이 그 줄부터 읽는다).
 // scrollReady가 false면 스크롤을 미룬다: 위쪽 레이아웃(모바일에서 코드 위에 쌓이는 파일 목록)이 아직 그려지지 않았으면
 // 지금 스크롤해도 나중에 코드가 아래로 밀려나기 때문이다. true가 되는 순간 스크롤한다.
 import { computed, nextTick, ref, watch } from 'vue'
@@ -38,9 +39,9 @@ watch(
   async () => {
     if (!range.value || !props.scrollReady) return
     await nextTick()
-    root.value
-      ?.querySelector(`[data-line="${range.value.start}"]`)
-      ?.scrollIntoView?.({ block: 'center' })
+    const first = root.value?.querySelector(`[data-line="${range.value.start}"]`)
+    first?.scrollIntoView?.({ block: 'center' })
+    first?.focus?.({ preventScroll: true })
   },
   { immediate: true, flush: 'post' },
 )
@@ -58,8 +59,9 @@ watch(
       v-for="(text, index) in lines"
       :key="index"
       class="block pr-4"
-      :class="{ 'bg-highlight-line': highlighted(index + 1) }"
+      :class="{ 'border-l-[3px] border-text bg-highlight-line': highlighted(index + 1) }"
       :data-line="index + 1"
+      :tabindex="range && index + 1 === range.start ? -1 : undefined"
       :data-highlighted="highlighted(index + 1) ? 'true' : undefined"
     ><span
       class="mr-3 inline-block min-w-[3.5em] border-r border-border pr-2 text-right text-text-muted select-none"

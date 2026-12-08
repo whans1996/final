@@ -245,7 +245,7 @@ function retryFlow(flow) {
           :paused="aiUsage.isPaused()"
           :readonly="readonly"
           @retry="retryFlow"
-          @select-file="emit('select-file', $event)"
+          @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
         />
       </section>
     </div>
