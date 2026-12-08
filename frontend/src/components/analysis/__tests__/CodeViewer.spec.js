@@ -98,4 +98,26 @@ describe('CodeViewer (F-06 6절, I-1a AC15)', () => {
     expect(document.activeElement).toBe(first.element)
     wrapper.unmount()
   })
+
+  it('WP5_AC13 3,001줄 이상은 앞 3,000줄만 그리고 안내하며, 강조가 그 뒤면 앞뒤 1,500줄 창을 그린다', async () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    const content = Array.from({ length: 5000 }, (_, i) => `x${i + 1}`).join('\n')
+    const head = mount(CodeViewer, { props: { content } })
+    expect(head.findAll('[data-line]')).toHaveLength(3000)
+    expect(head.get('[data-message="code-window"]').text()).toBe(
+      '앞 3,000줄만 보여요 (전체 5,000줄)',
+    )
+
+    const tail = mount(CodeViewer, { props: { content, highlight: { start: 4000, end: 4002 } } })
+    await flushPromises()
+    const lines = tail.findAll('[data-line]')
+    expect(lines[0].attributes('data-line')).toBe('2500')
+    expect(lines.at(-1).attributes('data-line')).toBe('5000')
+    expect(marked(tail)).toEqual(['4000', '4001', '4002'])
+
+    const short = mount(CodeViewer, {
+      props: { content: 'a\nb' },
+    })
+    expect(short.find('[data-message="code-window"]').exists()).toBe(false)
+  })
 })

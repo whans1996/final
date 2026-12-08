@@ -6,7 +6,9 @@
 // WP-5 AC10(C1·P2): 강조한 줄은 왼쪽 3px 잉크 줄을 긋고, 스크롤한 뒤 포커스를 첫 줄로 옮긴다 (키보드·화면 읽기 프로그램이 그 줄부터 읽는다).
 // scrollReady가 false면 스크롤을 미룬다: 위쪽 레이아웃(모바일에서 코드 위에 쌓이는 파일 목록)이 아직 그려지지 않았으면
 // 지금 스크롤해도 나중에 코드가 아래로 밀려나기 때문이다. true가 되는 순간 스크롤한다.
+// WP-5 AC13: 3,000줄을 넘는 파일은 앞 3,000줄(강조 첫 줄이 그 뒤면 앞뒤 1,500줄 창)만 그리고 안내 한 줄을 보인다 (utils/codeWindow.js).
 import { computed, nextTick, ref, watch } from 'vue'
+import { codeWindow } from '@/utils/codeWindow'
 
 const props = defineProps({
   content: { type: String, default: '' },
@@ -29,6 +31,14 @@ const range = computed(() => {
   if (!h || !Number.isInteger(h.start) || !Number.isInteger(h.end)) return null
   return h.start >= 1 && h.start <= h.end && h.end <= lines.value.length ? h : null
 })
+
+const view = computed(() => codeWindow(lines.value.length, range.value?.start ?? null))
+const shown = computed(() =>
+  lines.value.slice(view.value.from - 1, view.value.to).map((text, i) => ({
+    no: view.value.from + i,
+    text,
+  })),
+)
 
 function highlighted(lineNo) {
   return range.value !== null && lineNo >= range.value.start && lineNo <= range.value.end
@@ -55,20 +65,27 @@ watch(
     :aria-label="label"
     tabindex="0"
   >
+    <p
+      v-if="view.notice"
+      class="m-0 border-b border-border px-4 py-1.5 font-mono text-xs text-text-muted"
+      data-message="code-window"
+    >
+      {{ view.notice }}
+    </p>
     <pre class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"><code><span
-      v-for="(text, index) in lines"
-      :key="index"
+      v-for="line in shown"
+      :key="line.no"
       class="block pr-4"
       :class="{
-        'bg-highlight-line': highlighted(index + 1),
-        'border-l-[3px] border-text': highlighted(index + 1),
+        'bg-highlight-line': highlighted(line.no),
+        'border-l-[3px] border-text': highlighted(line.no),
       }"
-      :data-line="index + 1"
-      :tabindex="range && index + 1 === range.start ? -1 : undefined"
-      :data-highlighted="highlighted(index + 1) ? 'true' : undefined"
+      :data-line="line.no"
+      :tabindex="range && line.no === range.start ? -1 : undefined"
+      :data-highlighted="highlighted(line.no) ? 'true' : undefined"
     ><span
       class="mr-3 inline-block min-w-[3.5em] border-r border-border pr-2 text-right text-text-muted select-none"
       aria-hidden="true"
-    >{{ index + 1 }}</span>{{ text || ' ' }}</span></code></pre>
+    >{{ line.no }}</span>{{ line.text || ' ' }}</span></code></pre>
   </div>
 </template>
