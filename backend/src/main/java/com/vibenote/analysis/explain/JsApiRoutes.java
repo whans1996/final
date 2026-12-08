@@ -64,8 +64,14 @@ public final class JsApiRoutes {
     private static final Pattern IDENT = Pattern.compile("[A-Za-z_$][\\w$]*");
     private static final Pattern EXPRESS_PARAM =
             Pattern.compile(":([A-Za-z_$][\\w$]*)(?:\\([^)/]*\\))?\\??");
-    private static final Pattern NEXT_PARAM =
-            Pattern.compile("\\[{1,2}(?:\\.\\.\\.)?([^\\]]+)\\]{1,2}");
+    private static final Pattern NEXT_PARAM = Pattern.compile("\\[([^\\].]+)\\]");
+
+    /**
+     * catch-all {@code [...slug]}·선택 catch-all {@code [[...slug]]}: 여러 세그먼트(0개 이상)라 {@code
+     * {*slug}}로 둔다.
+     */
+    private static final Pattern NEXT_CATCH_ALL =
+            Pattern.compile("\\[\\[?\\.\\.\\.([^\\]]+)\\]\\]?");
 
     private JsApiRoutes() {}
 
@@ -197,7 +203,9 @@ public final class JsApiRoutes {
             if (segment.isEmpty() || (segment.startsWith("(") && segment.endsWith(")"))) {
                 continue;
             }
-            segments.add(NEXT_PARAM.matcher(segment).replaceAll("{$1}"));
+            // catch-all은 여러 세그먼트를 받는다 (ApiPathMatcher {*name}, Codex #438)
+            String converted = NEXT_CATCH_ALL.matcher(segment).replaceAll("{*$1}");
+            segments.add(NEXT_PARAM.matcher(converted).replaceAll("{$1}"));
         }
         if (pages && !segments.isEmpty() && segments.getLast().equals("index")) {
             segments.removeLast();

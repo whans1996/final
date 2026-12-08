@@ -284,6 +284,48 @@ class StructureAnalyzerWp5Test {
         assertThat(httpUnresolved(response)).isEmpty();
     }
 
+    @Test
+    void WP5_AC21_5_함수에_넘긴_인자는_반환값의_별칭이_아니다() {
+        // Codex #438: structuredClone(cfg)의 반환값을 바꿔도 cfg는 그대로다
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("GET", "/other", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const cfg = { url: '/api/todos' }
+                                const copy = structuredClone(cfg)
+                                copy.url = '/other'
+                                axios(cfg)
+                                const kept = { url: '/api/todos' }
+                                const same = (kept)
+                                same.url = '/other'
+                                axios(kept)
+                                """));
+
+        // 괄호로 감싼 같은 객체((kept))는 여전히 별칭이라 확정하지 않는다
+        assertThat(http(response)).containsExactly(edge(1, 100, 5));
+        assertThat(httpUnresolved(response)).hasSize(1);
+    }
+
+    @Test
+    void WP5_AC19_Next_catch_all_라우트는_여러_세그먼트_호출과_이어진다() {
+        // Codex #438: {*slug}는 0개 이상 세그먼트 (ApiPathMatcher)
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/files/{*slug}", 100)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                fetch('/api/files/a/b')
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 1));
+    }
+
     // ---- 4. 여러 줄 토큰의 끝 줄 ----
 
     @Test

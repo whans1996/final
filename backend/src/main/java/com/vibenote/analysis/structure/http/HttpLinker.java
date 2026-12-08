@@ -1064,11 +1064,50 @@ public final class HttpLinker {
             }
             boolean before = i == from || ALIAS_BEFORE.contains(t.get(i - 1).text());
             boolean after = i + 1 == to || ALIAS_AFTER.contains(t.get(i + 1).text());
-            if (before && after) {
+            if (before && after && !callArgument(t, i)) {
                 names.add(token);
             }
         }
         return names;
+    }
+
+    /** 괄호 앞에 와도 호출이 아닌 키워드 ({@code return (cfg)}, {@code if (cfg)} 등). 이 뒤 괄호는 묶음 괄호다. */
+    private static final Set<String> GROUPING_KEYWORDS =
+            Set.of(
+                    "return",
+                    "typeof",
+                    "void",
+                    "await",
+                    "yield",
+                    "case",
+                    "in",
+                    "of",
+                    "delete",
+                    "throw",
+                    "else",
+                    "do",
+                    "if",
+                    "while",
+                    "for",
+                    "switch",
+                    "catch",
+                    "with",
+                    "new",
+                    "instanceof");
+
+    /**
+     * i의 이름이 호출 괄호의 인자다 ({@code f(cfg)}·{@code o.f(cfg)}·{@code f()(cfg)}): 호출의 반환값은 인자와 다른 값이다
+     * (Codex #438: {@code structuredClone(cfg)}). 묶음 괄호 {@code (cfg)}·{@code return (cfg)}는 같은 값이다.
+     */
+    private static boolean callArgument(List<JsToken> t, int i) {
+        if (i < 2 || !t.get(i - 1).is("(")) {
+            return false;
+        }
+        JsToken callee = t.get(i - 2);
+        if (callee.kind() == JsToken.Kind.IDENT) {
+            return !GROUPING_KEYWORDS.contains(callee.text());
+        }
+        return callee.is(")") || callee.is("]") || callee.is("?.");
     }
 
     /**

@@ -101,7 +101,7 @@ class JsApiRoutesTest {
                         new ApiEndpoint("GET", "/api/todos/{id}", 6L),
                         new ApiEndpoint("POST", "/api/todos", 7L),
                         new ApiEndpoint("DELETE", "/api/todos", 7L),
-                        new ApiEndpoint("GET", "/api/files/{slug}", 8L));
+                        new ApiEndpoint("GET", "/api/files/{*slug}", 8L));
     }
 
     @Test
@@ -180,6 +180,19 @@ class JsApiRoutesTest {
                 .containsExactly(
                         new JsApiRoutes.Route("GET", "/api/todos"),
                         new JsApiRoutes.Route("POST", "/api/todos"));
+    }
+
+    @Test
+    void WP5_AC19_Next_catch_all은_여러_세그먼트를_받는_경로다() {
+        // Codex #438: [...slug]·[[...slug]]는 한 세그먼트 {slug}가 아니다
+        assertThat(JsApiRoutes.detect("pages/api/files/[...slug].ts", "export default h"))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/files/{*slug}"));
+        assertThat(
+                        JsApiRoutes.detect(
+                                "app/api/docs/[[...path]]/route.ts", "export function GET() {}"))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/docs/{*path}"));
+        assertThat(JsApiRoutes.detect("pages/api/todos/[id].ts", "export default h"))
+                .containsExactly(new JsApiRoutes.Route("GET", "/api/todos/{id}"));
     }
 
     @Test
