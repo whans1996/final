@@ -175,7 +175,7 @@ async function remove() {
     current.value = null
     emit('suggest', null)
   } catch (e) {
-    error.value = errorMessage(e)
+    if (current.value?.id === id) error.value = errorMessage(e)
   } finally {
     deleting.value = false
   }
