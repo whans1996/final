@@ -14,12 +14,14 @@ vi.mock('@/components/graph/StructureGraph.vue', async () => {
     __esModule: true,
     default: defineComponent({
       name: 'StructureGraph',
-      props: { structure: Object, overlay: Object },
+      props: { structure: Object, overlay: Object, keepIsolated: Boolean, zoomable: Boolean },
+      emits: ['enter', 'up'],
       setup: (props) => () =>
         h(
           'div',
           {
             'data-role': 'structure-graph',
+            'data-nodes': props.structure.nodes.map((n) => n.name).join(','),
             'data-overlay': props.overlay
               ? props.overlay.rails.map((r) => `${r.from}-${r.to}-${r.grade}`).join(',')
               : 'none',
@@ -73,6 +75,11 @@ function mountTab(props = {}) {
   })
 }
 
+async function enterFolder(wrapper, folder) {
+  wrapper.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', { kind: 'folder', folder })
+  await flushPromises()
+}
+
 function fileLink(fileId) {
   return { query: { tab: 'files', file: String(fileId) } }
 }
@@ -90,7 +97,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
     const loader = wrapper.find('[data-role="graph-loader"]')
-    expect(loader.find('[data-role="structure-graph"]').text()).toBe('3')
+    // WP-5 AC17: 처음은 폴더 단계라 폴더 사이(frontend/src → src/main/…/todo) HTTP 선 하나만 그린다
+    expect(loader.find('[data-role="structure-graph"]').text()).toBe('1')
     for (const selector of [
       '[data-role="legend"]',
       'details[data-section="edges"]',
@@ -110,8 +118,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(wrapper.find('[data-role="structure-graph"]').exists()).toBe(true),
     )
 
-    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42)
-    expect(wrapper.find('[data-role="legend"]').text()).toBe(
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
+    expect(wrapper.find('[data-role="legend"]').text()).toContain(
       '실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다',
     )
 
@@ -124,14 +132,14 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(wrapper.find('[data-message="edges-truncated"]').exists()).toBe(false)
   })
 
-  it('AC14 간선이 잘렸으면 150개까지만 보여 준다고 알린다', async () => {
+  it('AC14 간선이 잘렸으면 일부만 보여 준다고 알린다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ edgesTruncated: true }))
 
     const wrapper = mountTab()
     await flushPromises()
 
     expect(wrapper.find('[data-message="edges-truncated"]').text()).toBe(
-      '연결이 많아 150개까지만 보여 줍니다.',
+      '연결이 많아 일부만 보여 줍니다.',
     )
   })
 
@@ -248,6 +256,9 @@ describe('AnalysisStructureTab (F-21a)', () => {
         'GET /api/todos',
       ])
       expect(select.element.value).toBe('9')
+      // 폴더 단계에서는 두 단계가 같은 폴더라 선로가 없고, 그 폴더로 들어가면 파일 사이 선로가 보인다 (WP-5 AC17)
+      expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('')
+      await enterFolder(w, 'src/main/java/com/example/todo')
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('101-102-AI')
       expect(w.find('[data-role="legend"]').text()).toContain('굵은 선 = 흐름')
 
@@ -300,5 +311,110 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(w.find('[data-section="flow-overlay"]').exists()).toBe(false)
       expect(w.find('[data-role="structure-graph"]').exists()).toBe(true)
     })
+  })
+})
+
+describe('AnalysisStructureTab 코드 지도 확대 (WP-5 AC17·AC18)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+  })
+
+  it('WP5_AC17 처음은 폴더 단계이고 폴더로 들어가면 파일, 경로 표시줄·− 위로로 돌아온다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    const w = mountTab()
+    await flushPromises()
+
+    const graph = () => w.find('[data-role="structure-graph"]')
+    expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
+    expect(w.findComponent({ name: 'StructureGraph' }).props()).toMatchObject({
+      keepIsolated: true,
+      zoomable: true,
+    })
+    expect(w.find('[data-action="zoom-up"]').exists()).toBe(false)
+
+    await enterFolder(w, 'src/main/java/com/example/todo')
+    expect(graph().attributes('data-nodes')).toBe(
+      'TodoController.java,TodoService.java,TodoDto.java',
+    )
+    const crumbs = w.findAll('[data-crumb]')
+    expect(crumbs.map((c) => c.text())).toEqual(['전체', 'src/main/java/com/example/todo'])
+    expect(crumbs[1].attributes('aria-current')).toBe('location')
+
+    await w.find('[data-action="zoom-up"]').trigger('click')
+    expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
+
+    await enterFolder(w, 'frontend/src')
+    await w.find('[data-crumb="0"]').trigger('click')
+    expect(graph().attributes('data-nodes')).toBe('frontend/src,src/main/java/com/example/todo')
+  })
+
+  it('WP5_AC17 선별 밖 파일이 잘렸으면 몇 개만 보이는지 알린다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ nodesTruncated: true }))
+    const w = mountTab()
+    await flushPromises()
+
+    expect(w.find('[data-message="nodes-truncated"]').text()).toBe('파일이 많아 5개만 보여요.')
+  })
+
+  it('WP5_AC18 파일에서 한 단계 더 들어가면 메서드 목록이고 메서드는 그 줄 범위로 파일 탭을 연다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchFileSymbols.mockResolvedValue({
+      symbols: [
+        { name: 'create', kind: 'METHOD', startLine: 40, endLine: 52 },
+        { name: 'TodoService', kind: 'CONSTRUCTOR', startLine: 12, endLine: 12 },
+      ],
+    })
+    const w = mountTab()
+    await flushPromises()
+    await enterFolder(w, 'src/main/java/com/example/todo')
+
+    w.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', {
+      kind: 'file',
+      fileId: 102,
+      name: 'TodoService.java',
+      path: 'src/main/java/com/example/todo/TodoService.java',
+    })
+    await flushPromises()
+
+    expect(analysesApi.fetchFileSymbols).toHaveBeenCalledWith(42, 102)
+    expect(w.find('[data-role="structure-graph"]').exists()).toBe(false)
+    const links = w
+      .findAll('[data-action="open-symbol"]')
+      .map((l) => l.findComponent(RouterLinkStub))
+    expect(links.map((l) => l.props('to'))).toEqual([
+      { query: { tab: 'files', file: '102', lines: '40-52' } },
+      { query: { tab: 'files', file: '102', lines: '12' } },
+    ])
+    expect(w.find('[data-section="methods"]').text()).toContain('메서드 · L40-52')
+
+    await w.find('[data-action="zoom-up"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-role="structure-graph"]').attributes('data-nodes')).toBe(
+      'TodoController.java,TodoService.java,TodoDto.java',
+    )
+  })
+
+  it('WP5_AC18 메서드가 없으면 안내, 실패하면 다시 시도', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+    analysesApi.fetchFileSymbols
+      .mockRejectedValueOnce(
+        apiError(404, { code: 'ANALYSIS_001', message: '파일을 찾을 수 없습니다.' }),
+      )
+      .mockResolvedValueOnce({ symbols: [] })
+    const w = mountTab()
+    await flushPromises()
+    w.findComponent({ name: 'StructureGraph' }).vm.$emit('enter', {
+      kind: 'file',
+      fileId: 105,
+      name: 'todoApi.js',
+      path: 'frontend/src/api/todoApi.js',
+    })
+    await flushPromises()
+
+    expect(w.find('[role="alert"]').text()).toBe('파일을 찾을 수 없습니다.')
+    await w.find('[data-action="retry-symbols"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-message="no-symbols"]').text()).toContain('메서드를 찾지 못했어요')
   })
 })

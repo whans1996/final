@@ -2,16 +2,38 @@
 // 구조 그래프의 파일 노드 (U-1b AC5·AC6·AC13). Vue Flow 커스텀 노드 슬롯에서 그린다.
 // 포커스는 이 버튼이 받는다(Vue Flow 노드 래퍼는 nodesFocusable=false). Enter·Space는 버튼 기본 동작으로 select를 낸다.
 // 연결선이 붙을 Handle은 보이지 않게 두고 연결 만들기는 끈다(nodesConnectable=false).
+// WP-5 AC17: 폴더 노드(kind 'folder')는 이름·파일 수·선별 수를 보이고, 선별 밖 파일은 흐린 점선 테두리 + "설명 없음"이다.
+// 더블클릭·`+`는 한 단계 안으로(enter), `-`는 한 단계 위로(up). 확대 단계가 없는 화면(랜딩)은 두 이벤트를 듣지 않는다.
+import { Folder } from 'lucide-vue-next'
 import { Handle, Position } from '@vue-flow/core'
 
-defineProps({
+const props = defineProps({
   id: { type: String, required: true },
-  // { fileId, name, path, layer, layerLabel, role, summary, colorToken, selected, dimmed, animate, steps }
+  // { fileId, name, path, layer, layerLabel, role, summary, colorToken, selected, dimmed, animate, steps,
+  //   kind, fileCount, selectedCount, unselected }
   // steps: 겹친 흐름에서 이 파일의 단계 번호 (WP-5 AC6, 없으면 배지 없음)
   data: { type: Object, required: true },
 })
 
-const emit = defineEmits(['select', 'focus'])
+const emit = defineEmits(['select', 'focus', 'enter', 'up'])
+
+function onKeydown(event) {
+  if (event.key === '+' || event.key === '=') {
+    event.preventDefault()
+    emit('enter', props.id)
+  } else if (event.key === '-') {
+    event.preventDefault()
+    emit('up')
+  }
+}
+
+function label(data) {
+  const base =
+    data.kind === 'folder'
+      ? `${data.name} 폴더, 파일 ${data.fileCount}개, 설명한 파일 ${data.selectedCount}개`
+      : `${data.name}, ${data.layerLabel}${data.unselected ? ', 설명 없음' : ''}`
+  return data.steps?.length ? `${base}, 흐름 ${data.steps.join('·')}단계` : base
+}
 </script>
 
 <template>
@@ -21,22 +43,25 @@ const emit = defineEmits(['select', 'focus'])
     class="flex w-[200px] items-center gap-2 rounded-md border bg-surface px-2 py-1.5 text-left text-text shadow-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     :class="[
       data.selected ? 'border-primary' : 'border-border',
-      data.dimmed ? 'opacity-40' : 'opacity-100',
+      data.unselected ? 'border-dashed' : '',
+      data.dimmed ? 'opacity-40' : data.unselected ? 'opacity-70' : 'opacity-100',
       data.animate ? 'transition-opacity duration-300' : '',
     ]"
-    :aria-label="
-      data.steps?.length
-        ? `${data.name}, ${data.layerLabel}, 흐름 ${data.steps.join('·')}단계`
-        : `${data.name}, ${data.layerLabel}`
-    "
+    :aria-label="label(data)"
     :aria-pressed="data.selected ? 'true' : 'false'"
     :title="data.path"
     :data-node-id="id"
+    :data-node-kind="data.kind ?? 'file'"
+    :data-unselected="data.unselected ? 'true' : undefined"
     :data-dimmed="data.dimmed ? 'true' : 'false'"
     @click="emit('select', id)"
+    @dblclick="emit('enter', id)"
+    @keydown="onKeydown"
     @focus="emit('focus', id)"
   >
+    <Folder v-if="data.kind === 'folder'" class="size-4 shrink-0" aria-hidden="true" />
     <span
+      v-else
       class="h-8 w-1 shrink-0 rounded-full"
       data-role="layer-stripe"
       :style="{ backgroundColor: `var(--color-${data.colorToken})` }"
@@ -52,7 +77,13 @@ const emit = defineEmits(['select', 'focus'])
     >
     <span class="flex min-w-0 flex-col">
       <span class="truncate text-sm font-semibold">{{ data.name }}</span>
-      <span class="truncate text-xs text-text-muted">{{ data.layerLabel }}</span>
+      <span class="truncate text-xs text-text-muted">
+        <template v-if="data.kind === 'folder'"
+          >파일 {{ data.fileCount }}개 · 설명 {{ data.selectedCount }}개</template
+        >
+        <template v-else-if="data.unselected">{{ data.layerLabel }} · 설명 없음</template>
+        <template v-else>{{ data.layerLabel }}</template>
+      </span>
     </span>
   </button>
   <Handle type="source" :position="Position.Bottom" :connectable="false" class="opacity-0" />

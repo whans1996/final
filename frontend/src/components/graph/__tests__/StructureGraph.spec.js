@@ -645,4 +645,72 @@ describe('StructureGraph', () => {
       query: { tab: 'files', file: '4', lines: '12' },
     })
   })
+
+  describe('WP-5 AC17·AC22 확대 단계', () => {
+    const ZOOM = {
+      nodes: [
+        {
+          fileId: -1,
+          path: 'src/api',
+          name: 'src/api',
+          layer: 'folder',
+          layerLabel: '폴더',
+          kind: 'folder',
+          folder: 'src/api',
+          fileCount: 3,
+          selectedCount: 2,
+        },
+        {
+          fileId: 9,
+          path: 'README.md',
+          name: 'README.md',
+          layer: 'other',
+          role: null,
+          selected: false,
+        },
+        { fileId: 10, path: 'Alone.md', name: 'Alone.md', layer: 'other', role: null },
+      ],
+      edges: [{ from: 9, to: -1, type: 'IMPORT', line: null, count: 4 }],
+      unresolved: [],
+    }
+
+    it('WP5_AC17 keepIsolated면 간선 없는 노드도 그리고, 합친 선은 수만큼 굵고 수를 라벨로 단다', () => {
+      const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
+      expect(nodeButton(w, 'f10').exists()).toBe(true)
+      const edge = flowEdge(w, 'e9--1-IMPORT')
+      expect(edge.label).toBe('4')
+      expect(edge.style.strokeWidth).toBeGreaterThan(1.5)
+      expect(edge.ariaLabel).toContain('4개')
+    })
+
+    it('WP5_AC17 폴더 노드를 누르면 enter(폴더 data), 파일 노드는 고르고 더블클릭이면 enter', async () => {
+      const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
+      await nodeButton(w, 'f-1').trigger('click')
+      expect(w.emitted('enter')[0][0]).toMatchObject({ kind: 'folder', folder: 'src/api' })
+      expect(w.find('[data-role="node-panel"] h3').exists()).toBe(false)
+
+      await nodeButton(w, 'f9').trigger('click')
+      expect(w.find('[data-role="node-panel"] h3').text()).toBe('README.md')
+      await nodeButton(w, 'f9').trigger('dblclick')
+      expect(w.emitted('enter')[1][0]).toMatchObject({ kind: 'file', fileId: 9, unselected: true })
+      await nodeButton(w, 'f9').trigger('keydown', { key: '-' })
+      expect(w.emitted('up')).toHaveLength(1)
+    })
+
+    it('WP5_AC17 zoomable이 아니면(랜딩) 폴더도 고르기만 하고 enter를 내지 않는다', async () => {
+      const w = mountGraph(ZOOM, { keepIsolated: true })
+      await nodeButton(w, 'f-1').trigger('click')
+      await nodeButton(w, 'f9').trigger('dblclick')
+      expect(w.emitted('enter')).toBeUndefined()
+    })
+
+    it('WP5_AC22 640px 미만에서 고른 노드 패널은 아래 시트로 연다', async () => {
+      setMedia({ wide: false })
+      const w = mountGraph(ZOOM, { keepIsolated: true, zoomable: true })
+      const panel = () => w.find('[data-role="node-panel"]')
+      expect(panel().classes()).not.toContain('fixed')
+      await nodeButton(w, 'f9').trigger('click')
+      expect(panel().classes()).toEqual(expect.arrayContaining(['fixed', 'bottom-0']))
+    })
+  })
 })

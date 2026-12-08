@@ -4,6 +4,7 @@
 // "이 파일 코드 보기" 버튼(open-file 이벤트)이고 나머지는 코드가 없다는 안내만 보인다.
 // WP-5 AC7: 설명 요약(앞 3문장, 없으면 "설명 없음")과 "■ 코드로 확인" 목록(이 파일과 이어진 간선: 상대 파일·종류·근거 줄)을 보인다.
 // SC-07에서는 근거 줄을 누르면 파일 탭의 그 줄로 간다(?tab=files&file=&lines=, AC10).
+// WP-5 AC17: 선별 밖 파일은 "설명 없음"과 "이 파일 설명 받기"(파일 탭의 F-28b 요청)를, 확대 단계가 있으면 "메서드 보기"(enter)를 보인다.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -20,9 +21,11 @@ const props = defineProps({
   evidence: { type: Array, default: () => [] },
   // 이 화면에서 코드를 열 수 있는 fileId 목록. null이면 파일 탭 링크 (LP-1 AC9)
   openableFileIds: { type: Array, default: null },
+  // 코드 지도 확대 단계가 있는 화면 (WP-5 AC17)
+  zoomable: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['clear', 'open-file'])
+const emit = defineEmits(['clear', 'open-file', 'enter'])
 
 const summary = computed(() => firstSentences(props.node?.summary, 3))
 
@@ -43,7 +46,9 @@ function lineLink(item) {
         {{ node.path }}
       </p>
       <p class="m-0" data-field="layer">{{ node.layerLabel }}</p>
-      <p class="m-0" data-field="role">{{ node.role ?? '역할 설명이 없어요.' }}</p>
+      <p v-if="!node.unselected" class="m-0" data-field="role">
+        {{ node.role ?? '역할 설명이 없어요.' }}
+      </p>
       <p class="m-0 text-text-muted" data-field="counts">
         이 파일이 쓰는 파일 {{ outgoing }}개 · 이 파일을 쓰는 파일 {{ incoming }}개
       </p>
@@ -90,6 +95,22 @@ function lineLink(item) {
         <p v-else class="m-0 text-text-muted" data-message="no-sample-code">
           샘플에는 이 파일 코드가 없어요
         </p>
+        <RouterLink
+          v-if="!openableFileIds && node.unselected"
+          :to="{ query: { tab: 'files', file: String(node.fileId) } }"
+          data-action="request-explain"
+        >
+          이 파일 설명 받기
+        </RouterLink>
+        <BaseButton
+          v-if="zoomable"
+          variant="secondary"
+          size="sm"
+          data-action="open-methods"
+          @click="emit('enter', node)"
+        >
+          메서드 보기
+        </BaseButton>
         <BaseButton variant="ghost" size="sm" data-action="clear-selection" @click="emit('clear')">
           선택 해제
         </BaseButton>
