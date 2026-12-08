@@ -14,9 +14,18 @@ vi.mock('@/components/graph/StructureGraph.vue', async () => {
     __esModule: true,
     default: defineComponent({
       name: 'StructureGraph',
-      props: { structure: Object },
+      props: { structure: Object, overlay: Object },
       setup: (props) => () =>
-        h('div', { 'data-role': 'structure-graph' }, String(props.structure.edges.length)),
+        h(
+          'div',
+          {
+            'data-role': 'structure-graph',
+            'data-overlay': props.overlay
+              ? props.overlay.rails.map((r) => `${r.from}-${r.to}-${r.grade}`).join(',')
+              : 'none',
+          },
+          String(props.structure.edges.length),
+        ),
     }),
   }
 })
@@ -57,9 +66,9 @@ function structure(partial) {
   }
 }
 
-function mountTab() {
+function mountTab(props = {}) {
   return mount(AnalysisStructureTab, {
-    props: { analysisId: 42 },
+    props: { analysisId: 42, ...props },
     global: { stubs: { RouterLink: RouterLinkStub } },
   })
 }
@@ -208,5 +217,66 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(wrapper.find('[data-role="legend"]').exists()).toBe(true)
+  })
+
+  describe('흐름 겹치기 (WP-5 AC6)', () => {
+    const FLOWS = [
+      {
+        id: 9,
+        method: 'POST',
+        path: '/api/todos',
+        status: 'DONE',
+        steps: [
+          { no: 1, fileId: 101, grade: 'CODE' },
+          { no: 2, fileId: 102, grade: 'AI' },
+        ],
+      },
+      { id: 10, method: 'GET', path: '/api/todos', status: 'DONE', steps: [] },
+      { id: 11, method: 'DELETE', path: '/api/todos/{id}', status: 'PENDING', steps: null },
+    ]
+
+    it('WP5_AC6 DONE 흐름만 고를 수 있고, 고른 흐름(flowId)을 지도에 겹치며 바꾸면 select-flow를 낸다', async () => {
+      analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+      analysesApi.fetchAnalysisFlows.mockResolvedValue(FLOWS)
+      const w = mountTab({ flowId: 9 })
+      await flushPromises()
+
+      const select = w.find('[data-e2e="flow-overlay"]')
+      expect(select.findAll('option').map((o) => o.text())).toEqual([
+        '겹치지 않음',
+        'POST /api/todos',
+        'GET /api/todos',
+      ])
+      expect(select.element.value).toBe('9')
+      expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('101-102-AI')
+      expect(w.find('[data-role="legend"]').text()).toContain('굵은 선 = 흐름')
+
+      await select.setValue('10')
+      expect(w.emitted('select-flow')).toEqual([[10]])
+      await select.setValue('')
+      expect(w.emitted('select-flow')[1]).toEqual([null])
+    })
+
+    it('WP5_AC6 겹치지 않음이면 지금 그래프 그대로이고, DONE 흐름이 없으면 안내만 보인다', async () => {
+      analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+      analysesApi.fetchAnalysisFlows.mockResolvedValue([FLOWS[2]])
+      const w = mountTab()
+      await flushPromises()
+
+      expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('none')
+      expect(w.find('[data-message="no-flows"]').text()).toBe(
+        '흐름을 만들면 지도 위에 겹쳐 볼 수 있어요.',
+      )
+    })
+
+    it('WP5_AC6 흐름 목록을 못 받아도 지도는 그대로다', async () => {
+      analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+      analysesApi.fetchAnalysisFlows.mockRejectedValue(apiError(500, 'COMMON_500', '오류'))
+      const w = mountTab({ flowId: 9 })
+      await flushPromises()
+
+      expect(w.find('[data-section="flow-overlay"]').exists()).toBe(false)
+      expect(w.find('[data-role="structure-graph"]').exists()).toBe(true)
+    })
   })
 })

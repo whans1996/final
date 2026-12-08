@@ -1,19 +1,47 @@
 <script setup>
-// SC-07 "구조" 탭 (F-21a AC14·AC15). 파일 의존 그래프를 1회 불러와 그래프, 연결 목록, 확인하지 못한 연결을 보여 준다.
+// SC-07 "코드 지도" 탭 (F-21a AC14·AC15, WP-5 AC5·AC6). 파일 의존 그래프를 1회 불러와 그래프, 연결 목록, 확인하지 못한 연결을 보여 준다.
+// WP-5 AC6: 흐름 목록도 불러와 "흐름 겹치기"에서 DONE 흐름 하나를 고르면 단계 파일에 번호 배지·이어진 단계 사이에 선로를 그린다.
+// 고른 흐름은 부모가 주소(?flow=)에 둔다 (flowId prop, select-flow 이벤트). 흐름 목록을 못 받으면 겹치기만 숨긴다.
 // 그래프는 U-1b Vue Flow(`components/graph/StructureGraphLoader.vue`, B)이고 이 탭을 열 때만 청크를 불러온다 (U-1b AC14·AC15).
 // 그림에는 간선이 있는 파일만 넣고, 나머지는 "연결 없는 파일"에 경로로 나열한다. 파일 이름은 파일 탭 링크다.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
-import { fetchAnalysisStructure } from '@/api/analyses'
+import { fetchAnalysisFlows, fetchAnalysisStructure } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { groupByLayer } from '@/utils/layers'
+import { flowOverlay } from '@/utils/structureGraph'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
+  // 겹친 흐름 id (?flow=). null이면 겹치지 않음
+  flowId: { type: Number, default: null },
 })
+
+const emit = defineEmits(['select-flow'])
+
+const flows = ref(null)
+const overlaySelectId = `flow-overlay-${useId()}`
+const doneFlows = computed(() =>
+  (flows.value ?? []).filter((f) => f.status === 'DONE' && Array.isArray(f.steps)),
+)
+const overlayFlow = computed(() => doneFlows.value.find((f) => f.id === props.flowId) ?? null)
+const overlay = computed(() => flowOverlay(overlayFlow.value))
+
+async function loadFlows() {
+  try {
+    flows.value = await fetchAnalysisFlows(props.analysisId)
+  } catch {
+    flows.value = null // 겹치기만 숨기고 지도는 그대로 보인다
+  }
+}
+
+function onFlowChange(event) {
+  const id = Number(event.target.value)
+  emit('select-flow', Number.isInteger(id) && id > 0 ? id : null)
+}
 
 const structure = ref(null)
 const loading = ref(true)
@@ -31,7 +59,10 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadFlows()
+})
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
@@ -67,8 +98,35 @@ function fileLink(fileId) {
 
     <template v-else-if="structure">
       <template v-if="hasEdges">
+        <div
+          v-if="flows"
+          class="flex flex-wrap items-center gap-2 text-sm"
+          data-section="flow-overlay"
+        >
+          <template v-if="doneFlows.length > 0">
+            <label :for="overlaySelectId" class="font-semibold">흐름 겹치기</label>
+            <select
+              :id="overlaySelectId"
+              class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
+              data-e2e="flow-overlay"
+              :value="overlayFlow ? String(overlayFlow.id) : ''"
+              @change="onFlowChange"
+            >
+              <option value="">겹치지 않음</option>
+              <option v-for="f in doneFlows" :key="f.id" :value="String(f.id)">
+                {{ f.method }} {{ f.path }}
+              </option>
+            </select>
+          </template>
+          <p v-else class="m-0 text-text-muted" data-message="no-flows">
+            흐름을 만들면 지도 위에 겹쳐 볼 수 있어요.
+          </p>
+        </div>
         <p class="text-sm text-text-muted" data-role="legend">
           실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다
+          <template v-if="overlay">
+            · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
+          >
         </p>
         <p
           v-if="structure.edgesTruncated"
@@ -78,7 +136,7 @@ function fileLink(fileId) {
         >
           연결이 많아 150개까지만 보여 줍니다.
         </p>
-        <StructureGraphLoader :structure="structure" />
+        <StructureGraphLoader :structure="structure" :overlay="overlay" />
 
         <details v-if="isolatedNodes.length > 0" data-section="isolated">
           <summary class="cursor-pointer font-semibold">

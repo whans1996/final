@@ -10,6 +10,8 @@ const props = defineProps({
   structure: { type: Object, required: true },
   // 코드를 열 수 있는 fileId 목록 (랜딩 샘플, LP-1 AC9). null이면 패널이 파일 탭 링크를 보인다
   openableFileIds: { type: Array, default: null },
+  // WP-5 AC6 흐름 겹치기 (utils/structureGraph.js flowOverlay). 그래프에 그대로 넘긴다
+  overlay: { type: Object, default: null },
   // 테스트에서 청크 불러오기를 바꿔 끼운다
   loader: { type: Function, default: () => import('@/components/graph/StructureGraph.vue') },
 })
@@ -66,6 +68,7 @@ async function retry() {
       v-else
       :structure="structure"
       :openable-file-ids="openableFileIds"
+      :overlay="overlay"
       @open-file="emit('open-file', $event)"
     />
   </div>
