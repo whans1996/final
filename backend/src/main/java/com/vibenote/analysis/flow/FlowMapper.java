@@ -35,6 +35,9 @@ public interface FlowMapper {
     /** 흐름의 다른 수준 설명 (WP-5 AC27). */
     int deleteLevelExplanations(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
 
+    /** 지운 흐름의 고친 글·메모 (WP-5 AC27). 신고는 지표용으로 남긴다. */
+    int deleteExplanationNotes(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
+
     /** PENDING이 아닌 흐름 하나를 지운다 (WP-5 AC27). 지운 수. */
     int deleteFinished(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
 

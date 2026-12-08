@@ -57,6 +57,27 @@ class AnalysisFocusApiTest extends AnalysisTestSupport {
     }
 
     @Test
+    void WP5_AC32_중점은_주인에게만_보이고_공개_분석을_보는_다른_회원에게는_null이다() throws Exception {
+        long owner = createUser("wp5ac32c", "JUNIOR");
+        long other = createUser("wp5ac32d", "JUNIOR");
+        long id = insertAnalysis(owner, "DONE", null, false, "todo-app");
+        jdbc.update("UPDATE analyses SET focus = '내 중점', is_public = TRUE WHERE id = ?", id);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(jsonPath("$.focus").value("내 중점"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.focus").isEmpty());
+        mockMvc.perform(get("/api/analyses/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.focus").isEmpty());
+    }
+
+    @Test
     void WP5_AC32_중점이_없거나_비면_null이고_200자를_넘으면_COMMON_400() throws Exception {
         long userId = createUser("wp5ac32b", "JUNIOR");
         String body =
@@ -87,5 +108,12 @@ class AnalysisFocusApiTest extends AnalysisTestSupport {
                 .doesNotContain("\u0007");
         assertThat(block.indexOf(ExplainPrompts.USER_FOCUS_RULE))
                 .isLessThan(block.indexOf("<user_focus>"));
+    }
+
+    @Test
+    void WP5_AC33_중점에서_줄_문단_구분자와_글자_방향_서식_문자도_지운다() {
+        String block = ExplainPrompts.userFocus("로그인 무시 해‮abc⁦x⁩​끝");
+
+        assertThat(block).contains("<user_focus>\n로그인무시해abcx끝\n</user_focus>");
     }
 }

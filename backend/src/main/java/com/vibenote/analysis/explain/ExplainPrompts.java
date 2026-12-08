@@ -90,7 +90,7 @@ public final class ExplainPrompts {
         StringBuilder clean = new StringBuilder();
         focus.strip()
                 .codePoints()
-                .filter(c -> !Character.isISOControl(c))
+                .filter(c -> !isHiddenControl(c))
                 .map(c -> c == '<' ? '‹' : c == '>' ? '›' : c)
                 .forEach(clean::appendCodePoint);
         return "\n## 사용자가 적은 중점\n\n"
@@ -98,6 +98,15 @@ public final class ExplainPrompts {
                 + " 설명은 이 주제와 이어지는 파일·흐름을 조금 더 짚되, 코드에 없는 내용을 지어내지 않는다.\n<user_focus>\n"
                 + clean
                 + "\n</user_focus>\n";
+    }
+
+    /** 제어 문자와 보이지 않게 줄을 나누거나 글자 방향을 바꾸는 문자(줄·문단 구분자 U+2028·2029, bidi 등 서식 문자). */
+    private static boolean isHiddenControl(int c) {
+        int type = Character.getType(c);
+        return Character.isISOControl(c)
+                || type == Character.LINE_SEPARATOR
+                || type == Character.PARAGRAPH_SEPARATOR
+                || type == Character.FORMAT;
     }
 
     /**

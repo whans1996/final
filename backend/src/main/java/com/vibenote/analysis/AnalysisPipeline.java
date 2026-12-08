@@ -273,9 +273,8 @@ public class AnalysisPipeline {
             failed = extracted.isEmpty();
             items = extracted.orElseGet(List::of);
         }
-        conceptLinkService.save(id, items, base.orElse(null));
-        // WP-5 AC34: 실패(FAILED)·연결 0개(EMPTY)·연결 있음(READY)을 남긴다
-        conceptLinkService.markExtracted(id, failed);
+        // WP-5 AC34: 연결과 함께 실패(FAILED)·연결 0개(EMPTY)·연결 있음(READY)을 남긴다
+        conceptLinkService.save(id, items, base.orElse(null), failed);
     }
 
     /**

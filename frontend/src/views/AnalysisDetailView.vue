@@ -164,12 +164,29 @@ const unselectedCount = computed(() => {
   if (!a || a.indexedFileCount == null) return null
   return Math.max(0, a.indexedFileCount - (a.fileCount ?? 0))
 })
-// WP-5 AC36: 분석에 든 파일 중 설명을 만들지 못한 파일 수 (설명한 파일 = 요약이 있는 분석 파일)
+// WP-5 AC36: 분석에 든 파일 중 설명을 만들지 못한 파일 수 (설명한 파일 = 요약이 있는 분석 파일).
+// 방금 넣어 설명을 만드는 중(PENDING)인 파일은 "못 만든" 파일이 아니라 뺀다
+const explainingFileIds = ref(new Set())
 const failedFileCount = computed(() => {
   const a = analysis.value
   if (!a || a.fileCount == null || a.explainedFileCount == null) return 0
-  return Math.max(0, a.fileCount - a.explainedFileCount)
+  return Math.max(0, a.fileCount - a.explainedFileCount - explainingFileIds.value.size)
 })
+function trackExplaining(file, explaining) {
+  if (file?.id == null) return
+  const next = new Set(explainingFileIds.value)
+  if (explaining) next.add(file.id)
+  else next.delete(file.id)
+  explainingFileIds.value = next
+}
+function onSelectionChanged(file) {
+  trackExplaining(file, file?.selected === true && file?.explainStatus === 'PENDING')
+  refreshCounts()
+}
+function onFileExplained(file) {
+  trackExplaining(file, false)
+  refreshCounts()
+}
 // 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
 const sampleMode = computed(() => route.query.sample === '1')
 // 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
@@ -303,6 +320,7 @@ function stageOf(s) {
 
 async function loadDetail() {
   const id = currentId
+  explainingFileIds.value = new Set()
   const request = detailLatest.begin()
   detailStage = stageOf(status.value)
   detailLoading.value = true
@@ -748,7 +766,7 @@ watch(
                   :apis="analysis.overview?.apis ?? []"
                   :mine="mine"
                   @select-flow="selectFlow"
-                  @selection-changed="refreshCounts"
+                  @selection-changed="onSelectionChanged"
                 />
                 <AnalysisFilesTab
                   v-else-if="activeTab === 'files'"
@@ -760,8 +778,8 @@ watch(
                   :unselected-count="mine ? unselectedCount : null"
                   :job-file-ids="jobFileIds"
                   @select="selectFile"
-                  @explained="refreshCounts"
-                  @selection-changed="refreshCounts"
+                  @explained="onFileExplained"
+                  @selection-changed="onSelectionChanged"
                 />
                 <AnalysisFlowsTab
                   v-else-if="activeTab === 'flows'"

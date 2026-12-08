@@ -1,6 +1,5 @@
 package com.vibenote.llm;
 
-import com.vibenote.analysis.flow.FlowGenerator;
 import com.vibenote.common.Level;
 import java.io.IOException;
 import java.io.InputStream;
@@ -85,7 +84,7 @@ public class MockLlmClient implements LlmClient {
         String content = fixture(request.stage(), request.level());
         if (request.stage() == LlmStage.FLOW
                 && request.prompt() != null
-                && request.prompt().contains(FlowGenerator.FAILURE_INSTRUCTION)) {
+                && request.prompt().contains(LlmMarkers.FLOW_FAILURE)) {
             // WP-5 AC23: 실패 경로 흐름 (수준 공통 fixture 하나, 없으면 정상 경로 fixture)
             content = Objects.requireNonNullElse(fixtures.apply(FLOW_FAILURE_FIXTURE), content);
         } else if (request.stage() == LlmStage.CONCEPT) {

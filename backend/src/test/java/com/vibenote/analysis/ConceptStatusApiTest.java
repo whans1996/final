@@ -39,6 +39,8 @@ class ConceptStatusApiTest extends AnalysisTestSupport {
 
     @Autowired ConceptRerunService rerunService;
 
+    @Autowired com.vibenote.analysis.concept.ConceptLinkService linkService;
+
     @MockitoSpyBean ConceptExtractor extractor;
 
     @MockitoBean LlmBudget llmBudget;
@@ -168,6 +170,16 @@ class ConceptStatusApiTest extends AnalysisTestSupport {
                                         bearer((Long) analysisRow(id).get("user_id"))))
                 .andExpect(jsonPath("$.conceptStatus").value("EMPTY"))
                 .andExpect(jsonPath("$.conceptRerunsLeft").value(2));
+    }
+
+    @Test
+    void WP5_AC34_저장_때_분석이_취소_삭제로_진행_중이_아니면_상태도_쓰지_않는다() {
+        long userId = createUser("wp5ac34e", "JUNIOR");
+        long canceled = insertAnalysis(userId, "FAILED", null, false, "todo-app");
+
+        linkService.save(canceled, List.of(), null, true);
+
+        assertThat(conceptStatus(canceled)).isNull();
     }
 
     // ───────────── AC35 ─────────────

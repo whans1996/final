@@ -830,6 +830,15 @@ describe('AnalysisFilesTab 분석에 넣기·빼기 (WP-5 AC30·AC31)', () => {
     expect(others.find('[data-badge="no-summary"]').exists()).toBe(false)
   })
 
+  it('WP5_AC36 방금 넣어 설명을 만드는 중(PENDING)인 파일에는 "설명 없음"을 달지 않는다', async () => {
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(
+      files.map((f) => (f.id === 108 ? { ...f, explainStatus: 'PENDING' } : f)),
+    )
+    const mineTab = await mountTab({ mine: true })
+
+    expect(mineTab.find('[data-badge="no-summary"]').exists()).toBe(false)
+  })
+
   it('WP5_AC31 남의 분석이거나 고르지 않은 파일에는 "분석에서 빼기"가 없다', async () => {
     analysesApi.fetchAnalysisFile.mockResolvedValue(file({ selected: true }))
     const others = await mountTab({ selectedFileId: 101, mine: false })

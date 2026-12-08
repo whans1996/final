@@ -63,7 +63,9 @@ const shownFlows = computed(
   () =>
     new Map(
       (flows.value ?? []).map((flow) => {
-        if (flow.status !== 'DONE') return [flow.id, { flow, levelState: 'original' }]
+        // 실패 경로를 찾지 못한 흐름(단계 0개, WP-5 AC25)은 수준 전환 단위가 아니라 늘 원래 글이다
+        if (flow.status !== 'DONE' || !(flow.steps ?? []).length)
+          return [flow.id, { flow, levelState: 'original' }]
         const view = levelStore.flowView(props.analysisId, flow.id)
         if (view.state !== 'level') return [flow.id, { flow, levelState: view.state }]
         const steps = (flow.steps ?? []).map((step, i) => {

@@ -13,6 +13,7 @@ import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
+import com.vibenote.llm.LlmMarkers;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import java.util.List;
@@ -39,9 +40,7 @@ public class FlowGenerator {
      * 실패 경로 흐름의 프롬프트 줄 (WP-5 AC23, 템플릿 {@code {{scenarioInstruction}}}). 정상 경로는 빈 문자열. Mock LLM은 이
      * 줄로 실패 경로 fixture를 고른다.
      */
-    public static final String FAILURE_INSTRUCTION =
-            "- **이번 흐름은 실패 경로다.** 검증 실패나 예외가 나는 경로를 따라간다 (예: 입력 검사 실패, 없는 데이터, 권한 없음 → 예외 처리 →"
-                    + " 오류 응답). 코드에 그런 경로가 없으면 steps를 비우고(`[]`) summary에 그렇게 적는다.";
+    public static final String FAILURE_INSTRUCTION = LlmMarkers.FLOW_FAILURE;
 
     private final FlowService flowService;
     private final AnalysisService analysisService;

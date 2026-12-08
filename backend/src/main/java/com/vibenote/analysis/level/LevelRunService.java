@@ -251,6 +251,11 @@ public class LevelRunService {
         if (levelMapper.addDone(run.getId(), run.getAttempt()) != 1) {
             return false;
         }
+        // WP-5 AC27: LLM을 기다리는 사이 주인이 흐름을 지웠으면 단위는 센 채 설명은 남기지 않는다 (흐름 삭제도 분석 행을 잠근다)
+        if (type == ExplanationTarget.FLOW
+                && !levelMapper.existsFlow(run.getAnalysisId(), targetId)) {
+            return true;
+        }
         levelMapper.upsertExplanation(
                 run.getAnalysisId(),
                 run.getLevel(),

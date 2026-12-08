@@ -569,6 +569,27 @@ describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
     })
     expect(missing.find('[data-flow="7"] [data-message="level-missing"]').exists()).toBe(true)
   })
+
+  it('WP5_AC25 실패 경로를 찾지 못한 흐름(단계 0개)은 다른 수준에서도 빠짐 안내 없이 원래 글이다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([
+      flow({
+        id: 9,
+        status: 'DONE',
+        scenario: 'FAILURE',
+        summary: '실패 경로 요약',
+        steps: [],
+      }),
+    ])
+    const wrapper = await mountLeveled({
+      levels: levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 3 }] } }),
+      explanations: explanationsResponse('SENIOR'),
+    })
+
+    const card = wrapper.find('[data-flow="9"]')
+    expect(card.text()).toContain('실패 경로 요약')
+    expect(card.find('[data-message="level-missing"]').exists()).toBe(false)
+    expect(card.find('[data-state="level-pending"]').exists()).toBe(false)
+  })
 })
 
 describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {

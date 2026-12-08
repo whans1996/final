@@ -157,6 +157,7 @@ public class FlowService {
             throw new BusinessException(ErrorCode.ANALYSIS_027);
         }
         flowMapper.deleteLevelExplanations(analysisId, flowId);
+        flowMapper.deleteExplanationNotes(analysisId, flowId);
     }
 
     /** 볼 수 있는 분석(내 것 또는 공개·완료된 남의 것, F-19)의 흐름 전체 (AC10). 분석이 진행 중이어도 조회는 된다. */

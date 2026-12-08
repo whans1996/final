@@ -53,7 +53,7 @@ public class ConceptLinkService {
      */
     @Transactional
     public void save(long analysisId, List<ExtractedConcept> items) {
-        save(analysisId, items, null);
+        save(analysisId, items, null, false);
     }
 
     /**
@@ -62,6 +62,18 @@ public class ConceptLinkService {
      */
     @Transactional
     public void save(long analysisId, List<ExtractedConcept> items, BaseLinks base) {
+        save(analysisId, items, base, false);
+    }
+
+    /**
+     * 연결을 저장하고 같은 트랜잭션에서 추출 결과 상태(READY·EMPTY·FAILED, WP-5 AC34)를 남긴다. 저장과 상태 사이에 끊겨 상태가 null로 남지
+     * 않게 한 번에 쓰고, 그 사이 취소·삭제됐으면 상태도 쓰지 않는다.
+     *
+     * @param failed 추출이 실패했는지 (실패면 FAILED, 아니면 숨기지 않은 연결 수로 READY·EMPTY)
+     */
+    @Transactional
+    public void save(
+            long analysisId, List<ExtractedConcept> items, BaseLinks base, boolean failed) {
         // LLM을 기다리는 동안 탈퇴로 중단·삭제됐으면 초안도 연결도 남기지 않는다 (#91)
         if (!analysisService.lockInProgress(analysisId)) {
             return;
@@ -69,11 +81,6 @@ public class ConceptLinkService {
         int inserted = insertLinks(analysisId, items, Set.of(), properties.maxLinks());
         // P-1b AC4: 기준 분석의 연결을 안 바뀐 파일로 복사해 남은 자리를 채우고 새 개념을 표시한다 (기준이 없으면 아무것도 하지 않는다)
         versionCompareService.copyConceptLinks(analysisId, base, properties.maxLinks() - inserted);
-    }
-
-    /** 파이프라인 추출 결과 상태를 남긴다 (WP-5 AC34). 연결 저장 뒤에 부른다. */
-    @Transactional
-    public void markExtracted(long analysisId, boolean failed) {
         mapper.markExtracted(analysisId, failed);
     }
 

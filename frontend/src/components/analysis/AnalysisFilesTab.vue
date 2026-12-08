@@ -279,7 +279,7 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
                 >
                 <!-- WP-5 AC36: 분석 때 설명을 만들지 못한 파일 (상세에서 "다시 설명 받기") -->
                 <BaseBadge
-                  v-if="mine && !item.summary"
+                  v-if="mine && !item.summary && item.explainStatus !== 'PENDING'"
                   class="mt-1 self-start"
                   data-badge="no-summary"
                   >설명 없음</BaseBadge

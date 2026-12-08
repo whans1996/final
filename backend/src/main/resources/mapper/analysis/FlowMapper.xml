@@ -65,6 +65,12 @@
         WHERE analysis_id = #{analysisId} AND target_type = 'FLOW' AND target_id = #{flowId}
     </delete>
 
+    <!-- WP-5 AC27: 지운 흐름에 주인이 단 고친 글·메모. 회원 신고(explanation_reports)는 지표용으로 남긴다 -->
+    <delete id="deleteExplanationNotes">
+        DELETE FROM explanation_notes
+        WHERE analysis_id = #{analysisId} AND target_type = 'FLOW' AND target_id = #{flowId}
+    </delete>
+
     <delete id="deleteFinished">
         DELETE FROM analysis_flows
         WHERE id = #{flowId} AND analysis_id = #{analysisId} AND status &lt;&gt; 'PENDING'

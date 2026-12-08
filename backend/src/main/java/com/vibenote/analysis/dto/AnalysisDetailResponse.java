@@ -147,7 +147,9 @@ public record AnalysisDetailResponse(
         @Schema(description = "분석한 하위 폴더 (WP-4 D2). 전체면 null", example = "backend", nullable = true)
                 String sourceSubdir,
         @Schema(
-                        description = "요청 때 적은 중점 (WP-5 AC32). 없으면 null",
+                        description =
+                                "요청 때 적은 중점 (WP-5 AC32). 없거나 주인이 아니면(mine = false) null (메모처럼 주인만"
+                                        + " 본다)",
                         example = "로그인과 JWT 인증 흐름",
                         nullable = true)
                 String focus,
@@ -246,7 +248,7 @@ public record AnalysisDetailResponse(
                 a.getStackSummary(),
                 emptyToNull(a.getSourceRef()),
                 emptyToNull(a.getSourceSubdir()),
-                a.getFocus(),
+                mine ? a.getFocus() : null,
                 a.getConceptStatus(),
                 Math.max(0, maxConceptReruns - a.getConceptReruns()));
     }

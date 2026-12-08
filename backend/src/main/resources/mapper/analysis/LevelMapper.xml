@@ -65,6 +65,10 @@
         SELECT id FROM analyses WHERE id = #{analysisId} FOR SHARE
     </select>
 
+    <select id="existsFlow" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM analysis_flows WHERE id = #{flowId} AND analysis_id = #{analysisId})
+    </select>
+
     <select id="isCurrent" resultType="boolean">
         SELECT COUNT(*) > 0 FROM analysis_level_runs
         WHERE id = #{id} AND attempt = #{attempt} AND status = 'RUNNING'

@@ -177,8 +177,25 @@ class FlowScenarioApiTest extends FlowTestSupport {
                     "{\"summary\":\"s\",\"steps\":[{\"title\":\"t\",\"description\":\"d\"}]}");
         }
 
+        for (long target : List.of(done, kept)) {
+            jdbc.update(
+                    "INSERT INTO explanation_notes (analysis_id, level, target_type, target_id,"
+                            + " field, edited_text, updated_at) VALUES (?, 'JUNIOR', 'FLOW', ?,"
+                            + " 'summary', '고친 글', NOW())",
+                    analysisId,
+                    target);
+        }
+
         deleteFlow(userId, analysisId, done).andExpect(status().isNoContent());
         deleteFlow(userId, analysisId, failed).andExpect(status().isNoContent());
+
+        assertThat(
+                        jdbc.queryForList(
+                                "SELECT target_id FROM explanation_notes WHERE analysis_id = ?",
+                                Long.class,
+                                analysisId))
+                .as("지운 흐름의 고친 글·메모도 지운다")
+                .containsExactly(kept);
 
         assertThat(flowRows(analysisId)).extracting(r -> r.get("id")).containsExactly(kept);
         assertThat(

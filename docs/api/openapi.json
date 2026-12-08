@@ -742,7 +742,7 @@
             "type" : "integer"
           },
           "focus" : {
-            "description" : "요청 때 적은 중점 (WP-5 AC32). 없으면 null",
+            "description" : "요청 때 적은 중점 (WP-5 AC32). 없거나 주인이 아니면(mine = false) null (메모처럼 주인만 본다)",
             "example" : "로그인과 JWT 인증 흐름",
             "type" : [ "string", "null" ]
           },
