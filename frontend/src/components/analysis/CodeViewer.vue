@@ -59,7 +59,10 @@ watch(
       v-for="(text, index) in lines"
       :key="index"
       class="block pr-4"
-      :class="{ 'border-l-[3px] border-text bg-highlight-line': highlighted(index + 1) }"
+      :class="{
+        'bg-highlight-line': highlighted(index + 1),
+        'border-l-[3px] border-text': highlighted(index + 1),
+      }"
       :data-line="index + 1"
       :tabindex="range && index + 1 === range.start ? -1 : undefined"
       :data-highlighted="highlighted(index + 1) ? 'true' : undefined"
