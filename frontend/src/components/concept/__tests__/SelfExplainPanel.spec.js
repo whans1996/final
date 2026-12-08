@@ -112,6 +112,89 @@ describe('SelfExplainPanel (WP-7 AC32·AC33)', () => {
     expect(wrapper.emitted('suggest').at(-1)).toEqual([null])
   })
 
+  it('WP-7 AC32 지난 설명을 지우는 동안에는 새로 보낼 수 없다 (#431)', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [done] })
+    conceptsApi.deleteSelfExplanation.mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountPanel()
+
+    await wrapper.find('textarea').setValue(TEXT)
+    await wrapper.find('[data-action="self-explain-delete"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-action="self-explain"]').attributes('disabled')).toBeDefined()
+    await wrapper.find('[data-action="self-explain"]').trigger('click')
+    expect(conceptsApi.requestSelfExplanation).not.toHaveBeenCalled()
+  })
+
+  it('WP-7 AC32 보내는 사이 늦게 끝난 지난 설명 삭제가 새 설명을 지우지 않는다 (#431)', async () => {
+    vi.useFakeTimers()
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [done] })
+    let resolveRequest
+    conceptsApi.requestSelfExplanation.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      }),
+    )
+    conceptsApi.fetchSelfExplanation.mockResolvedValue({ ...pending, id: 10 })
+    let resolveDelete
+    conceptsApi.deleteSelfExplanation.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDelete = resolve
+      }),
+    )
+    const wrapper = await mountPanel()
+
+    await wrapper.find('textarea').setValue(TEXT)
+    await wrapper.find('[data-action="self-explain"]').trigger('click')
+    await wrapper.find('[data-action="self-explain-delete"]').trigger('click')
+    resolveRequest({ id: 10, status: 'PENDING' })
+    await flushPromises()
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('PENDING')
+
+    resolveDelete(undefined)
+    await flushPromises()
+
+    expect(conceptsApi.deleteSelfExplanation).toHaveBeenCalledWith(9)
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('PENDING')
+    expect(wrapper.text()).toContain('AI가 설명을 읽는 중')
+
+    // 새 설명의 폴링도 멈추지 않는다
+    conceptsApi.fetchSelfExplanation.mockClear()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(conceptsApi.fetchSelfExplanation).toHaveBeenCalledWith(10)
+  })
+
+  it('WP-7 AC32 보내는 사이 지난 설명 삭제가 실패해도 새 설명 아래에 삭제 오류를 띄우지 않는다 (#431)', async () => {
+    conceptsApi.fetchMySelfExplanations.mockResolvedValue({ items: [done] })
+    let resolveRequest
+    conceptsApi.requestSelfExplanation.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRequest = resolve
+      }),
+    )
+    conceptsApi.fetchSelfExplanation.mockResolvedValue({ ...pending, id: 10 })
+    let rejectDelete
+    conceptsApi.deleteSelfExplanation.mockReturnValue(
+      new Promise((_, reject) => {
+        rejectDelete = reject
+      }),
+    )
+    const wrapper = await mountPanel()
+
+    await wrapper.find('textarea').setValue(TEXT)
+    await wrapper.find('[data-action="self-explain"]').trigger('click')
+    await wrapper.find('[data-action="self-explain-delete"]').trigger('click')
+    resolveRequest({ id: 10, status: 'PENDING' })
+    await flushPromises()
+
+    rejectDelete(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-self-explanation]').attributes('data-status')).toBe('PENDING')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
   it('WP-7 AC32 오늘 복습(compact)은 오늘 쓴 설명만 불러오고 지난 결과·제안은 보이지 않는다', async () => {
     const d = new Date()
     const pad = (n) => String(n).padStart(2, '0')
