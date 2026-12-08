@@ -21,6 +21,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { flowOverlay } from '@/utils/structureGraph'
 import { commonDir, projectOverlay, symbolLines, zoomView } from '@/utils/structureZoom'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
+import { scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -32,8 +33,14 @@ const emit = defineEmits(['select-flow'])
 
 const flows = ref(null)
 const overlaySelectId = `flow-overlay-${useId()}`
+// WP-5 AC26: 같은 API의 정상·실패 경로는 따로 고른다. 실패 경로를 못 찾은 흐름(단계 없음, AC25)은 겹칠 것이 없어 뺀다
 const doneFlows = computed(() =>
-  (flows.value ?? []).filter((f) => f.status === 'DONE' && Array.isArray(f.steps)),
+  (flows.value ?? []).filter(
+    (f) =>
+      f.status === 'DONE' &&
+      Array.isArray(f.steps) &&
+      !(scenarioOf(f) === 'FAILURE' && f.steps.length === 0),
+  ),
 )
 const overlayFlow = computed(() => doneFlows.value.find((f) => f.id === props.flowId) ?? null)
 // 단계 파일이 지금 단계 지도에 하나도 없으면 겹치지 않고 안내만 한다 (전부 흐려지지 않게, WP-5 리뷰)
@@ -204,7 +211,7 @@ function fileLink(fileId) {
             >
               <option value="">겹치지 않음</option>
               <option v-for="f in doneFlows" :key="f.id" :value="String(f.id)">
-                {{ f.method }} {{ f.path }}
+                {{ f.method }} {{ f.path }} ({{ scenarioLabel(scenarioOf(f)) }})
               </option>
             </select>
           </template>

@@ -6,7 +6,8 @@
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 // 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import ScenarioTabs from '@/components/common/ScenarioTabs.vue'
 import { deleteFlow, fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { SCENARIOS, apiKey, flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
@@ -29,11 +30,15 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   apis: { type: Array, required: true },
   readonly: { type: Boolean, default: false },
+  // WP-5 AC26 주소의 흐름(?flow=)과 재생 단계(?step=). 그 흐름의 시나리오를 보이고 step이 있으면 재생을 연다
+  flowId: { type: Number, default: null },
+  step: { type: Number, default: null },
 })
 
 // flows-done: 흐름이 새로 DONE이 됨 (분석 상세 "다음 행동"이 다시 판단한다, WP-5 Codex #434)
 // flow-deleted: 흐름을 지움 (부모가 주소의 ?flow=가 그 흐름이면 지운다, WP-5 AC27)
-const emit = defineEmits(['select-file', 'flows-done', 'flow-deleted'])
+// select-flow(id, { step, replace }): 시나리오를 바꾸거나 재생 단계가 바뀜 (부모가 ?flow=&step=에 남긴다, WP-5 AC26)
+const emit = defineEmits(['select-file', 'flows-done', 'flow-deleted', 'select-flow'])
 const aiUsage = useAiUsageStore()
 
 const flows = ref(null)
@@ -75,6 +80,57 @@ const shownFlows = computed(
       }),
     ),
 )
+
+// WP-5 AC26: 같은 API의 시나리오 흐름은 카드 하나로 묶고 시나리오 목록으로 바꾼다.
+// 보일 흐름은 고른 것(주소 ?flow= 포함) → 정상 → 첫 흐름 순
+const chosen = ref({})
+const groups = computed(() => {
+  const byApi = new Map()
+  for (const f of flows.value ?? []) {
+    const k = apiKey(f)
+    if (!byApi.has(k)) byApi.set(k, [])
+    byApi.get(k).push(f)
+  }
+  return [...byApi.entries()].map(([k, items]) => {
+    const shown =
+      items.find((f) => f.id === chosen.value[k]) ??
+      items.find((f) => scenarioOf(f) === 'NORMAL') ??
+      items[0]
+    const options = items
+      .slice()
+      .sort((a, b) => SCENARIOS.indexOf(scenarioOf(a)) - SCENARIOS.indexOf(scenarioOf(b)))
+      .map((f) => ({
+        value: String(f.id),
+        label: scenarioLabel(scenarioOf(f)),
+        meta: STATUS_LABELS[f.status],
+      }))
+    return { key: k, shown, options }
+  })
+})
+
+watch(
+  [() => props.flowId, flows],
+  ([id, list]) => {
+    const target = (list ?? []).find((f) => f.id === id)
+    if (target) chosen.value = { ...chosen.value, [apiKey(target)]: target.id }
+  },
+  { immediate: true },
+)
+
+function selectScenario(group, value) {
+  const id = Number(value)
+  if (id === group.shown.id) return
+  // 재생 중이던 흐름에서 바꾸면 새 흐름도 1단계부터 재생한다
+  const replaying = props.step != null && props.flowId === group.shown.id
+  chosen.value = { ...chosen.value, [group.key]: id }
+  emit('select-flow', id, { step: replaying ? 1 : null, replace: false })
+}
+
+// 재생을 열면 기록에 남기고(push), 단계를 옮기거나 닫으면 지금 기록을 바꾼다(replace)
+function onReplay(flow, step) {
+  const open = props.flowId === flow.id && props.step != null
+  emit('select-flow', flow.id, { step, replace: open || step == null })
+}
 
 function isDisabled(api, scenario) {
   const k = key(api, scenario)
@@ -301,20 +357,35 @@ async function confirmDelete() {
           {{ deleteError }}
         </p>
         <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없습니다.</p>
-        <AnalysisFlowCard
-          v-for="flow in flows"
-          :key="flow.id"
-          :flow="shownFlows.get(flow.id)?.flow ?? flow"
-          :level-state="shownFlows.get(flow.id)?.levelState ?? 'original'"
-          :level="levelStore.shownLevel ?? 'JUNIOR'"
-          :analysis-id="analysisId"
-          :busy="submitting || remaining <= 0"
-          :paused="aiUsage.isPaused()"
-          :readonly="readonly"
-          @retry="retryFlow"
-          @delete="askDelete"
-          @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
-        />
+        <div
+          v-for="group in groups"
+          :key="group.key"
+          class="flex min-w-0 flex-col gap-2"
+          :data-flow-group="group.key"
+        >
+          <ScenarioTabs
+            v-if="group.options.length > 1"
+            :model-value="String(group.shown.id)"
+            :items="group.options"
+            :label="`${group.key} 시나리오`"
+            @update:model-value="(value) => selectScenario(group, value)"
+          />
+          <AnalysisFlowCard
+            :key="group.shown.id"
+            :flow="shownFlows.get(group.shown.id)?.flow ?? group.shown"
+            :level-state="shownFlows.get(group.shown.id)?.levelState ?? 'original'"
+            :level="levelStore.shownLevel ?? 'JUNIOR'"
+            :analysis-id="analysisId"
+            :busy="submitting || remaining <= 0"
+            :paused="aiUsage.isPaused()"
+            :readonly="readonly"
+            :replay-step="group.shown.id === flowId ? step : null"
+            @retry="retryFlow"
+            @delete="askDelete"
+            @replay="(value) => onReplay(group.shown, value)"
+            @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
+          />
+        </div>
       </section>
     </div>
 

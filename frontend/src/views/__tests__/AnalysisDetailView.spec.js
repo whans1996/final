@@ -557,6 +557,33 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'structure', flow: '10' })
   })
 
+  it('WP5_AC26 실행 흐름 탭에 ?flow=&step=을 넘기고, 시나리오를 바꾸면 기록에 남겨 뒤로 가기로 이전 시나리오·단계로 돌아온다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=flows&flow=8&step=2')
+    const tab = wrapper.findComponent({ name: 'AnalysisFlowsTab' })
+    expect(tab.props('flowId')).toBe(8)
+    expect(tab.props('step')).toBe(2)
+
+    tab.vm.$emit('select-flow', 7, { step: 1, replace: false })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows', flow: '7', step: '1' })
+    tab.vm.$emit('select-flow', 7, { step: 3, replace: true })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows', flow: '7', step: '3' })
+
+    router.back()
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows', flow: '8', step: '2' })
+    expect(wrapper.findComponent({ name: 'AnalysisFlowsTab' }).props('step')).toBe(2)
+
+    tab.vm.$emit('flow-deleted', 8)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows' })
+  })
+
   it('F-21a AC14 남의 공개 분석에서도 구조 탭을 연다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(

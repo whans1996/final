@@ -8,7 +8,7 @@
 // 흐름 재생·고치기·틀렸어요는 내 코드 단계만 다룬다 (결정 2).
 // WP-5 AC8·AC10: 단계 제목 옆에 근거 등급(■ 코드로 확인 / □ AI 해석, 이유는 마우스·포커스)을 붙이고, 줄 범위가 있으면
 // "파일:L40-52"를 누르면 파일 탭의 그 줄로 간다 (select-file에 lines 값을 함께 보낸다).
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Play } from 'lucide-vue-next'
 import { layerLabel } from '@/utils/layers'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -40,15 +40,29 @@ const props = defineProps({
   levelState: { type: String, default: 'original' },
   /** 웹 바깥 층 고정 글의 수준 (W-1 AC11). 지금 보이는 수준 */
   level: { type: String, default: 'JUNIOR' },
+  /** WP-5 AC26 주소의 재생 단계(?step=, 1부터). 있으면 재생을 그 단계로 열고, null이 되면 닫는다 */
+  replayStep: { type: Number, default: null },
 })
 
 // delete: WP-5 AC27 "삭제"를 누름 (탭이 확인 창을 띄우고 지운다)
-defineEmits(['retry', 'select-file', 'delete'])
+// replay: WP-5 AC26 재생을 열거나(1) 단계를 옮기거나(n) 닫음(null). 탭이 주소(?flow=&step=)에 남긴다
+const emit = defineEmits(['retry', 'select-file', 'delete', 'replay'])
 
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
-const replaying = ref(false)
+const replaying = ref(props.replayStep != null)
+watch(
+  () => props.replayStep,
+  (step) => {
+    replaying.value = step != null
+  },
+)
+
+function openReplay() {
+  replaying.value = true
+  emit('replay', 1)
+}
 // 웹 바깥 층 펼침 (W-1 AC12, 카드마다 화면 상태)
 const webOpen = ref(true)
 const webBefore = computed(() => props.flow.webLayer?.before ?? [])
@@ -61,6 +75,7 @@ const openButton = ref(null)
 // 닫으면 "흐름 재생" 버튼으로 포커스를 돌려준다 (U-1a AC13)
 async function closeReplay() {
   replaying.value = false
+  emit('replay', null)
   await nextTick()
   openButton.value?.$el?.focus?.()
 }
@@ -113,7 +128,7 @@ const noFailurePath = computed(
         size="sm"
         data-action="open-replay"
         aria-label="흐름 재생 열기"
-        @click="replaying = true"
+        @click="openReplay"
       >
         <Play class="size-4" aria-hidden="true" />흐름 재생
       </BaseButton>
@@ -161,6 +176,8 @@ const noFailurePath = computed(
         v-if="canReplay && replaying"
         :analysis-id="analysisId"
         :flow="flow"
+        :step-no="replayStep ?? 1"
+        @update:step-no="(step) => emit('replay', step)"
         @close="closeReplay"
       />
       <div v-if="!replaying && hasWeb" class="flex">

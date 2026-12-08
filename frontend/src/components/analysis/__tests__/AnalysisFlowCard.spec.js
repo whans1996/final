@@ -246,6 +246,23 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
     expect(others.find('[data-action="delete-flow"]').exists()).toBe(false)
   })
 
+  it('WP5_AC26 replayStep이 있으면 재생을 그 단계로 열고, 열기·옮기기·닫기를 replay로 올리며 null이면 닫는다', async () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: { flow: flow(), analysisId: 3, replayStep: 2 },
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-replay-progress]').text()).toBe('2 / 2')
+
+    await wrapper.get('[data-action="replay-prev"]').trigger('click')
+    expect(wrapper.emitted('replay')).toEqual([[1]])
+    await wrapper.setProps({ replayStep: null })
+    expect(wrapper.find('[data-replay]').exists()).toBe(false)
+
+    await wrapper.get('[data-action="open-replay"]').trigger('click')
+    await wrapper.get('[data-action="replay-close"]').trigger('click')
+    expect(wrapper.emitted('replay')).toEqual([[1], [1], [null]])
+  })
+
   it('WP5_AC25 정상 흐름은 단계가 없어도 실패 경로 안내를 보이지 않는다', () => {
     const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ steps: [] }) } })
 

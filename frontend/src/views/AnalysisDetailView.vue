@@ -222,9 +222,14 @@ watch(
 )
 
 // WP-5 AC6: 코드 지도에 겹친 흐름 (?flow=). 새로고침·뒤로 가기에서 복원된다
+// WP-5 AC26: 실행 흐름 탭도 같은 ?flow=로 시나리오를 고르고, ?step=(1부터)이면 그 단계로 재생을 연다
 const selectedFlowId = computed(() => {
   const id = Number(route.query.flow)
   return Number.isInteger(id) && id > 0 ? id : null
+})
+const selectedStep = computed(() => {
+  const step = Number(route.query.step)
+  return selectedFlowId.value && Number.isInteger(step) && step > 0 ? step : null
 })
 
 const selectedFileId = computed(() => {
@@ -361,11 +366,22 @@ function selectTab(name, { replace = false } = {}) {
   else router.push(to)
 }
 
-function selectFlow(flowId) {
+// 흐름을 바꾸면 기록에 남겨(push) 뒤로 가기로 이전 시나리오·단계로 돌아간다. 재생 단계 이동·닫기는 replace (WP-5 AC26)
+function selectFlow(flowId, { step = null, replace = false } = {}) {
   const query = { ...route.query }
+  delete query.step
   if (flowId == null) delete query.flow
-  else query.flow = String(flowId)
-  router.push({ query })
+  else {
+    query.flow = String(flowId)
+    if (step != null) query.step = String(step)
+  }
+  if (replace) router.replace({ query })
+  else router.push({ query })
+}
+
+// 지운 흐름이 주소에 있으면 뺀다 (WP-5 AC27)
+function onFlowDeleted(flowId) {
+  if (selectedFlowId.value === flowId) selectFlow(null, { replace: true })
 }
 
 // lines(WP-5 AC10, `12-30`·`18`)가 있으면 파일 탭이 그 줄을 칠하고 가운데로 옮긴다. 없으면 파일만 연다
@@ -373,6 +389,7 @@ function selectFile(fileId, lines = null) {
   const query = { ...route.query, tab: 'files', file: String(fileId) }
   delete query.lines
   delete query.flow
+  delete query.step
   if (lines) query.lines = String(lines)
   router.push({ query })
 }
@@ -723,7 +740,11 @@ watch(
                   :analysis-id="analysis.id"
                   :apis="analysis.overview?.apis ?? []"
                   :readonly="!mine"
+                  :flow-id="selectedFlowId"
+                  :step="selectedStep"
                   @select-file="selectFile"
+                  @select-flow="selectFlow"
+                  @flow-deleted="onFlowDeleted"
                   @flows-done="flowsDoneTick++"
                 />
                 <AnalysisConceptsTab

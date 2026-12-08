@@ -16,6 +16,10 @@ import { webStepText } from '@/utils/webLayerTemplates'
 
 vi.mock('@/api/analyses')
 vi.mock('@/api/analysisExplanations')
+// WP-5 AC26: 흐름 재생(코드 상자)을 여는 테스트가 있어 Shiki를 부르지 않게 둔다
+vi.mock('@/composables/useShiki', () => ({
+  useShiki: () => ({ tokenize: () => Promise.resolve(null) }),
+}))
 // WP-2b: 탭이 AI 사용량(잠시 멈춤)을 불러온다. resetAllMocks 뒤에도 기본값을 주게 구현을 vi.fn에 둔다
 vi.mock('@/api/aiUsage', async () => {
   const { usage } = await import('@/components/usage/__tests__/fixtures')
@@ -202,8 +206,9 @@ describe('AnalysisFlowsTab (F-07)', () => {
       { method: 'GET', path: '/api/todos', scenario: 'FAILURE' },
       { method: 'POST', path: '/api/todos', scenario: 'NORMAL' },
     ])
-    expect(wrapper.find('[data-flow="7"] [data-scenario]').text()).toBe('(실패 경로)')
+    // 같은 API의 두 시나리오는 카드 하나로 묶이고 정상이 먼저 보인다 (AC26)
     expect(wrapper.find('[data-flow="8"] [data-scenario]').text()).toBe('(정상)')
+    expect(wrapper.find('[data-flow-group="POST /api/todos"]').text()).toContain('실패 경로')
   })
 
   it('AC15 요청 뒤 PENDING이 있으면 3초마다 다시 불러오고 모두 끝나면 멈춘다', async () => {
@@ -655,6 +660,80 @@ describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
   })
 })
 
+describe('AnalysisFlowsTab 시나리오 바꾸기 (WP-5 AC26)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 101, path: 'A.java', content: 'a' })
+  })
+
+  const step = (no) => ({
+    no,
+    layer: 'controller',
+    fileId: 101,
+    path: 'src/TodoController.java',
+    symbol: 'create',
+    title: `단계 ${no}`,
+    description: '설명',
+  })
+  const normal = flow({ id: 7, status: 'DONE', summary: '정상 요약', steps: [step(1), step(2)] })
+  const failure = flow({
+    id: 8,
+    scenario: 'FAILURE',
+    status: 'DONE',
+    summary: '실패 요약',
+    steps: [step(1), step(2), step(3)],
+  })
+
+  function scenarioOption(wrapper, label) {
+    return wrapper
+      .findAll('[data-flow-group="POST /api/todos"] [role="option"]')
+      .find((o) => o.text().includes(label))
+  }
+
+  it('WP5_AC26 같은 API의 시나리오는 카드 하나로 묶고, 정상이 먼저 보이며 바꾸면 그 흐름을 보이고 select-flow를 낸다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([normal, failure])
+    const wrapper = await mountTab()
+
+    expect(wrapper.findAll('[data-flow]')).toHaveLength(1)
+    expect(wrapper.find('[data-flow="7"]').exists()).toBe(true)
+
+    await scenarioOption(wrapper, '실패 경로').trigger('click')
+
+    expect(wrapper.find('[data-flow="8"]').exists()).toBe(true)
+    expect(wrapper.find('[data-flow="7"]').exists()).toBe(false)
+    expect(wrapper.emitted('select-flow')).toEqual([[8, { step: null, replace: false }]])
+  })
+
+  it('WP5_AC26 주소의 흐름·단계(flowId·step)로 그 시나리오 재생을 연다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([normal, failure])
+    const wrapper = await mountTab({ flowId: 8, step: 3 })
+
+    expect(wrapper.find('[data-flow="8"] [data-replay-progress]').text()).toBe('3 / 3')
+
+    await wrapper.setProps({ flowId: 7, step: 2 })
+    expect(wrapper.find('[data-flow="7"] [data-replay-progress]').text()).toBe('2 / 2')
+  })
+
+  it('WP5_AC26 재생 중에 시나리오를 바꾸면 1단계로, 재생을 열면 push·단계를 옮기면 replace·닫으면 단계를 지운다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([normal, failure])
+    const wrapper = await mountTab({ flowId: 7, step: 2 })
+
+    await scenarioOption(wrapper, '실패 경로').trigger('click')
+    expect(wrapper.emitted('select-flow').at(-1)).toEqual([8, { step: 1, replace: false }])
+
+    await wrapper.setProps({ flowId: 8, step: 1 })
+    await wrapper.find('[data-action="replay-next"]').trigger('click')
+    expect(wrapper.emitted('select-flow').at(-1)).toEqual([8, { step: 2, replace: true }])
+    await wrapper.find('[data-action="replay-close"]').trigger('click')
+    expect(wrapper.emitted('select-flow').at(-1)).toEqual([8, { step: null, replace: true }])
+
+    await wrapper.setProps({ flowId: 8, step: null })
+    await wrapper.find('[data-action="open-replay"]').trigger('click')
+    expect(wrapper.emitted('select-flow').at(-1)).toEqual([8, { step: 1, replace: false }])
+  })
+})
+
 describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -671,14 +750,15 @@ describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
     const wrapper = await mountTab()
     expect(wrapper.find('[data-message="limit"]').exists()).toBe(true)
 
-    await wrapper.find('[data-flow="2"] [data-action="delete-flow"]').trigger('click')
+    await wrapper.find('[data-flow="1"] [data-action="delete-flow"]').trigger('click')
     expect(confirmDialog(wrapper).props('open')).toBe(true)
     expect(analysesApi.deleteFlow).not.toHaveBeenCalled()
     confirmDialog(wrapper).vm.$emit('confirm')
     await flushPromises()
 
-    expect(analysesApi.deleteFlow).toHaveBeenCalledWith(42, 2)
-    expect(wrapper.find('[data-flow="2"]').exists()).toBe(false)
+    expect(analysesApi.deleteFlow).toHaveBeenCalledWith(42, 1)
+    expect(wrapper.find('[data-flow="1"]').exists()).toBe(false)
+    expect(wrapper.emitted('flow-deleted')).toEqual([[1]])
     expect(confirmDialog(wrapper).props('open')).toBe(false)
     expect(wrapper.text()).toContain('1개 더 만들 수 있습니다')
   })

@@ -282,8 +282,8 @@ describe('AnalysisStructureTab (F-21a)', () => {
       const select = w.find('[data-e2e="flow-overlay"]')
       expect(select.findAll('option').map((o) => o.text())).toEqual([
         '겹치지 않음',
-        'POST /api/todos',
-        'GET /api/todos',
+        'POST /api/todos (정상)',
+        'GET /api/todos (정상)',
       ])
       expect(select.element.value).toBe('9')
       // 폴더 단계에서는 두 단계가 같은 폴더라 선로가 없고, 그 폴더로 들어가면 파일 사이 선로가 보인다 (WP-5 AC17)
@@ -330,6 +330,33 @@ describe('AnalysisStructureTab (F-21a)', () => {
       expect(w.find('[data-role="structure-graph"]').attributes('data-overlay')).toBe('none')
       expect(w.find('[data-message="flow-off-map"]').text()).toBe('이 흐름의 파일이 지도에 없어요.')
       expect(w.find('[data-role="legend"]').text()).not.toContain('굵은 선')
+    })
+
+    it('WP5_AC26 같은 API의 실패 경로 흐름은 따로 고르고, 단계가 없는 실패 경로는 겹치기 목록에서 뺀다', async () => {
+      analysesApi.fetchAnalysisStructure.mockResolvedValue(structure())
+      analysesApi.fetchAnalysisFlows.mockResolvedValue([
+        FLOWS[0],
+        { ...FLOWS[0], id: 13, scenario: 'FAILURE' },
+        {
+          id: 14,
+          method: 'GET',
+          path: '/api/todos',
+          scenario: 'FAILURE',
+          status: 'DONE',
+          steps: [],
+        },
+      ])
+      const w = mountTab({ flowId: 9 })
+      await flushPromises()
+
+      const select = w.find('[data-e2e="flow-overlay"]')
+      expect(select.findAll('option').map((o) => o.text())).toEqual([
+        '겹치지 않음',
+        'POST /api/todos (정상)',
+        'POST /api/todos (실패 경로)',
+      ])
+      await select.setValue('13')
+      expect(w.emitted('select-flow')).toEqual([[13]])
     })
 
     it('WP5_AC6 흐름 목록을 못 받아도 지도는 그대로다', async () => {
