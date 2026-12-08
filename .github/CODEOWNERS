@@ -103,6 +103,8 @@
 /backend/src/test/resources/llm-fixtures/    @whans1996
 # V-3 프롬프트 인젝션 회귀 fixture (PromptInjectionRegressionTest, DS-06)
 /backend/src/test/resources/fixtures/injection/ @whans1996
+# WP-5 AC33 중점 인젝션 fixture (injection/ 아래는 통째로 분석 ZIP이 되므로 옆에 둔다)
+/backend/src/test/resources/fixtures/injection-focus.txt @whans1996
 /backend/src/test/resources/prompt-eval/     @whans1996
 # WP-5 AC1 symbol 줄 범위 공용 fixture (BE SymbolLocatorTest·FE symbolRange.spec.js가 함께 읽는다)
 /backend/src/test/resources/symbols/         @whans1996
@@ -141,6 +143,9 @@
 /frontend/src/utils/**/structureZoom.*        @whans1996
 /frontend/src/utils/**/codeWindow.*          @whans1996
 /frontend/src/utils/**/flowOverlay.*         @whans1996
+/frontend/src/utils/**/flowScenario.*        @whans1996
+/frontend/src/utils/**/flowMarkdown.*        @whans1996
+/frontend/src/utils/**/flowStart.*           @whans1996
 /frontend/src/utils/**/quizFormat.*          @whans1996
 /frontend/src/utils/**/quizShuffle.*         @whans1996
 /frontend/src/views/**/Analysis*             @whans1996
