@@ -27,9 +27,9 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
 
 | PR | 항목 | AC | 기간 | 이유 |
 |---|---|---|---|---|
-| ① 시연 화면 | E1·U19, E5·F-21b, C1·P2, B6·U10, N14, 데이터 자리 | AC1~AC14 | 12/08~12/10 | 시연 장면 3·4·마무리가 기대는 것. LLM·DB 변경 없음 |
-| ② 지도 확장 | D1·E4, D4, #121 | AC15~AC22 | 12/11~12/12 | 구조 계산만 바꾼다. LLM·DB 변경 없음 |
-| ③ 흐름·요청 조작 | E2, E3·I12, I1, I2, C2 | AC23~AC36 | 12/12~12/13 | 마이그레이션·프롬프트를 바꾼다. ②와 파일이 거의 겹치지 않아 레인으로 겹쳐 돌릴 수 있다 |
+| ① 시연 화면 | E1·U19, E5·F-21b, C1·P2, B6·U10, N14, 데이터 자리 | AC1~AC14 | 12/08~12/10 → **12/08 끝 (PR #434)** | 시연 장면 3·4·마무리가 기대는 것. LLM·DB 변경 없음 |
+| ② 지도 확장 | D1·E4, D4, #121 | AC15~AC22 | 12/11~12/12 → **12/09~12/10** (12-08 당김) | 구조 계산만 바꾼다. LLM·DB 변경 없음 |
+| ③ 흐름·요청 조작 | E2, E3·I12, I1, I2, C2 | AC23~AC36 | 12/12~12/13 → **12/10~12/11** (12-08 당김) | 마이그레이션·프롬프트를 바꾼다. ②와 파일이 거의 겹치지 않아 레인으로 겹쳐 돌릴 수 있다 |
 
 ### 1.2 12-08 사용자 결정
 
@@ -272,7 +272,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-5-code-map` (12-08, 일정 당김 커밋 9202a7f)
-- [ ] PR① AC1~AC14: 실패 테스트(red) → BE·FE(green) → openapi.json → scenes.mjs → contract-checker·ui-verifier·reviewer → PR(`Roadmap: WP-5 (일부)`, `Refs #364`, @JoonseobKim)
+- [x] PR① AC1~AC14 (PR #434, 12-08 머지): 실패 테스트(red) → BE·FE(green) → openapi.json → scenes.mjs → contract-checker·ui-verifier·reviewer → PR(`Roadmap: WP-5 (일부)`, `Refs #364`, @JoonseobKim)
   - [x] AC1·AC2 (12-08): `SymbolLocator`(Java JavaParser, 파싱 실패·JS·TS·Vue·XML은 FE 규칙을 옮긴 `SymbolRangeScanner`), 공용 fixture `backend/src/test/resources/symbols/`(Spotless 제외, FE `symbolRange.spec.js`도 읽음), `FlowEvidenceGrader`·`FileLinks`, `FlowWebLayerService`가 웹 근거와 같은 LRU 항목에 간선·줄 범위를 둠. Java 인터페이스 메서드(본문 없음)는 BE만 이름 줄을 준다(FE는 못 찾음, AC9에서 BE 범위를 먼저 쓴다)
   - [x] AC3·AC4 (12-08): `analysis/concept/ConceptLocationGrader`(lineHint `L12`·`L12-L30` 파싱, 파일 줄 수는 조회 SQL에서 `file_blobs` 원문으로 계산), 분석 개념 탭 `AnalysisConceptItem`·카드 상세 `ConceptAppearanceResponse`(B 공통 `ConceptMapper.xml`)에 `startLine`·`endLine`·`grade`. 구조 노드 `summary`·`tags: []`, 간선 `grade: CODE`
   - [x] FE AC5~AC13 (12-08): 상세 탭 BaseTabs·"코드 지도", 흐름 겹치기(`utils/structureGraph.js` `flowOverlay`, `?flow=`), 노드 패널 요약·"■ 코드로 확인", `GradeMark`·`utils/flowEvidence.js`, 재생 BE 범위, 줄 이동(`selectFile(fileId, lines)`, B `ConceptAppearances`), `AnalysisNextAction`, 쉬운 말 + `jargon.spec.js`, `utils/codeWindow.js`(CodeViewer·ShikiCode). 선별 밖 개념 등장 위치(fileId null)는 B 카드 상세에서 지금처럼 분석 상세로 간다(A 개념 탭은 이미 링크 없음)
