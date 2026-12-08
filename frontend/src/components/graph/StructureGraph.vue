@@ -545,7 +545,12 @@ const controlClass =
         @clear="clearSelection"
         @open-file="emit('open-file', $event)"
         @enter="emit('enter', $event)"
-      />
+      >
+        <!-- WP-5 AC29·AC31: 화면(코드 지도 탭)이 준 노드 동작을 패널에 넘긴다 -->
+        <template v-if="$slots['node-actions']" #actions="slotProps">
+          <slot name="node-actions" v-bind="slotProps" />
+        </template>
+      </StructureNodePanel>
     </div>
   </div>
 </template>

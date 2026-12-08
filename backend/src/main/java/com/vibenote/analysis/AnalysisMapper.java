@@ -101,6 +101,13 @@ public interface AnalysisMapper {
     List<AnalysisFile> findControllerFiles(long analysisId);
 
     /**
+     * 분석의 파일 중 id가 주어진 것(선별 여부와 상관없음, content 포함), id 오름차순. 실행 흐름 단계의 줄 범위를 찾는다 (WP-5 AC1·AC31:
+     * 분석에서 뺀 파일도 흐름 근거는 그대로).
+     */
+    List<AnalysisFile> findFilesByIds(
+            @Param("analysisId") long analysisId, @Param("ids") java.util.Collection<Long> ids);
+
+    /**
      * 구조 그래프 scope=all 입력 (WP-5 AC15): 인덱스 파일 전체(선별 여부와 상관없음, content·selected·역할·요약 포함), id 오름차순.
      */
     List<AnalysisFile> findStructureFiles(long analysisId);
@@ -158,6 +165,12 @@ public interface AnalysisMapper {
     /** 선별 파일과 각 파일 내용의 marker({@code [REDACTED]}) 수, id 순 (WP-1 AC7). */
     List<PreviewFileRow> findPreviewFiles(
             @Param("analysisId") long analysisId, @Param("marker") String marker);
+
+    /** 선별 파일 수 (WP-5 AC30·AC31). */
+    int countSelectedFiles(@Param("analysisId") long analysisId);
+
+    /** 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31). */
+    void updateFileSelected(@Param("fileId") long fileId, @Param("selected") boolean selected);
 
     /** 선별 밖 파일 수 (WP-1 AC7). */
     int countUnselectedFiles(@Param("analysisId") long analysisId);

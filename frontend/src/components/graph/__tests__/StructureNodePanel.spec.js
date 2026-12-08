@@ -106,4 +106,13 @@ describe('StructureNodePanel', () => {
     expect(plain.find('[data-action="request-explain"]').exists()).toBe(false)
     expect(plain.find('[data-action="open-methods"]').exists()).toBe(false)
   })
+
+  it('WP5_AC29 actions 슬롯은 고른 파일(node)을 받아 패널 아래에 그리고, 선택이 없으면 그리지 않는다', () => {
+    const slots = { actions: ({ node }) => `동작 ${node.fileId}` }
+    const w = mount(StructureNodePanel, { props: { node: NODE }, slots, global: { stubs } })
+    const empty = mount(StructureNodePanel, { props: { node: null }, slots, global: { stubs } })
+
+    expect(w.text()).toContain('동작 7')
+    expect(empty.text()).not.toContain('동작')
+  })
 })

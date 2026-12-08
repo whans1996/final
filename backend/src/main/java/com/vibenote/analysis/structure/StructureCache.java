@@ -2,6 +2,7 @@ package com.vibenote.analysis.structure;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
 import com.vibenote.analysis.AnalysisFileExplainedEvent;
+import com.vibenote.analysis.AnalysisFileSelectionChangedEvent;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import java.time.Duration;
@@ -148,6 +149,14 @@ public class StructureCache {
     /** 요청 시 파일 설명이 저장되면 그 분석의 노드 역할·요약이 바뀌므로 커밋 뒤 비운다 (WP-5 AC4, Codex #434). */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileExplainedEvent event) {
+        synchronized (results) {
+            evictAll(event.analysisId());
+        }
+    }
+
+    /** 파일을 분석에 넣거나 빼면 선별 파일 지도·scope=all 노드의 selected가 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void evict(AnalysisFileSelectionChangedEvent event) {
         synchronized (results) {
             evictAll(event.analysisId());
         }

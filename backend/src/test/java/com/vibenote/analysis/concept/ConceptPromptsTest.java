@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ConceptPromptsTest {
 
     static final ConceptExtractProperties PROPS =
-            new ConceptExtractProperties(6000, 6000, 3000, 24000, 15, 5);
+            new ConceptExtractProperties(6000, 6000, 3000, 24000, 15, 5, 2);
 
     static AnalysisFile file(long id, String path, String layer, String content) {
         AnalysisFile f = new AnalysisFile();

@@ -468,6 +468,26 @@ class LevelRunJobTest extends AnalysisTestSupport {
         assertThat(explanationKeys(f.analysisId())).isEmpty();
     }
 
+    @Test
+    void WP5_AC27_LLM을_기다리는_사이_지운_흐름의_단위는_세되_설명은_남기지_않는다() {
+        long userId = createUser("wp5lvl27", "JUNIOR");
+        Fixture f = analysis(userId);
+        long runId = pendingRun(f.analysisId(), userId, null, 0);
+        jdbc.update("UPDATE analysis_level_runs SET status = 'RUNNING' WHERE id = ?", runId);
+        LevelRun run = levelMapper.findRunById(runId).orElseThrow();
+
+        boolean counted =
+                levelRunService.saveUnit(
+                        run,
+                        ExplanationTarget.FLOW,
+                        987_654L,
+                        new LevelContent("지운 흐름", null, null, null, null, null, null, null));
+
+        assertThat(counted).isTrue();
+        assertThat(run(runId).get("done_units")).isEqualTo(1);
+        assertThat(explanationKeys(f.analysisId())).isEmpty();
+    }
+
     private static void awaitQuietly(CountDownLatch latch) {
         try {
             latch.await(10, TimeUnit.SECONDS);

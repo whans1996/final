@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V55
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V57
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -53,6 +53,9 @@ CREATE TABLE `analyses` (
   `unsupported_file_count` int NOT NULL DEFAULT '0' COMMENT 'WP-4 C4 지원하지 않는 파일 수',
   `unsupported_extensions` varchar(300) DEFAULT NULL COMMENT 'WP-4 C4 개수 순 최대 5개, JSON [{"ext","count"}]',
   `completed_at` datetime DEFAULT NULL COMMENT 'WP-4 C7 DONE이 된 시각',
+  `focus` varchar(200) DEFAULT NULL COMMENT '사용자가 적은 중점 (WP-5 I2)',
+  `concept_status` varchar(20) DEFAULT NULL COMMENT 'READY | EMPTY | FAILED | RUNNING. F-26a 이전 분석은 NULL',
+  `concept_reruns` tinyint NOT NULL DEFAULT '0' COMMENT '개념 다시 뽑기 횟수 (analysis.concept.max-reruns)',
   PRIMARY KEY (`id`),
   KEY `idx_analyses_user_created` (`user_id`,`created_at`),
   KEY `idx_analyses_project_created` (`project_id`,`created_at`),
@@ -114,6 +117,7 @@ CREATE TABLE `analysis_flows` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `analysis_id` bigint NOT NULL,
   `endpoint` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL COMMENT '예: POST /api/orders',
+  `scenario` varchar(20) NOT NULL DEFAULT 'NORMAL' COMMENT 'NORMAL | FAILURE',
   `status` varchar(20) NOT NULL DEFAULT 'PENDING',
   `summary` text,
   `steps` json DEFAULT NULL,
@@ -122,7 +126,7 @@ CREATE TABLE `analysis_flows` (
   `updated_at` datetime DEFAULT NULL,
   `retry_count` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_analysis_flows_endpoint` (`analysis_id`,`endpoint`),
+  UNIQUE KEY `uk_analysis_flows_endpoint_scenario` (`analysis_id`,`endpoint`,`scenario`),
   CONSTRAINT `fk_analysis_flows_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -438,6 +442,7 @@ CREATE TABLE `file_blobs` (
   `hash` char(64) NOT NULL COMMENT '원문(키 가림 뒤)의 SHA-256 hex',
   `content` mediumtext NOT NULL,
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `line_count` int GENERATED ALWAYS AS (((char_length(`content`) - char_length(replace(`content`,char(10),_utf8mb4''))) + ((char_length(`content`) > 0) and (right(`content`,1) <> char(10))))) STORED COMMENT '원문 줄 수 (WP-5 #433)',
   PRIMARY KEY (`hash`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='파일 원문 공유 저장 (N8). 어떤 analysis_files도 참조하지 않으면 분석 삭제 때 지운다 (AC29)';
 
@@ -749,14 +754,18 @@ CREATE TABLE `self_explanations` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` bigint NOT NULL,
   `concept_id` bigint NOT NULL,
-  `text` text NOT NULL,
+  `level` varchar(10) NOT NULL DEFAULT 'JUNIOR' COMMENT '요청 때 회원 수준 (카드 본문·프롬프트 수준)',
+  `text` text COMMENT '내 글 (30~1000자). 지우면 NULL',
   `status` enum('PENDING','DONE','FAILED') NOT NULL DEFAULT 'PENDING',
+  `error_code` varchar(40) DEFAULT NULL,
   `result` json DEFAULT NULL,
   `requested_at` datetime NOT NULL,
   `completed_at` datetime DEFAULT NULL,
+  `deleted_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_self_explanations_user_requested` (`user_id`,`requested_at`),
-  KEY `fk_self_explanations_concept` (`concept_id`),
+  KEY `idx_self_explanations_concept_user` (`concept_id`,`user_id`,`requested_at`),
+  KEY `idx_self_explanations_status` (`status`),
   CONSTRAINT `fk_self_explanations_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

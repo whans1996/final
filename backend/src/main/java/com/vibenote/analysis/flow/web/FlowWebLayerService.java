@@ -1,6 +1,7 @@
 package com.vibenote.analysis.flow.web;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
+import com.vibenote.analysis.AnalysisFileSelectionChangedEvent;
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.domain.AnalysisDetail;
 import com.vibenote.analysis.domain.AnalysisFile;
@@ -104,7 +105,7 @@ public class FlowWebLayerService {
         }
         AnalysisOverview overview = null;
         FlowFacts facts = null;
-        // 이 조회에서 선별 파일 원문은 한 번만 읽는다 (웹 근거와 줄 범위가 같이 쓴다)
+        // 이 조회에서 선별 파일 원문은 한 번만 읽는다 (웹 근거). 줄 범위는 단계 파일만 따로 읽는다 (AC31)
         SelectedFiles files = new SelectedFiles(analysisId);
         try {
             overview =
@@ -117,7 +118,7 @@ public class FlowWebLayerService {
             // AC9: 구조 계산 자리 없음(ANALYSIS_007)·예상하지 못한 오류여도 흐름 조회는 그대로 준다 (근거 등급은 이어짐을 모르는 AI)
             log.warn("실행 흐름 근거를 계산하지 못함 analysisId={}: {}", analysisId, e.toString());
         }
-        Ranges ranges = new Ranges(rangeMemo(analysisId), files);
+        Ranges ranges = new Ranges(rangeMemo(analysisId), () -> stepFiles(analysisId, responses));
         FileLinks links = facts == null ? null : facts.links();
         WebFacts web = facts == null ? null : facts.web();
         Map<String, Long> controllers = new HashMap<>();
@@ -180,16 +181,33 @@ public class FlowWebLayerService {
         }
     }
 
+    /** 이 조회의 DONE 흐름 단계가 가리키는 파일(선별 여부와 상관없음). 분석에서 뺀 파일도 흐름 근거는 그대로 보인다 (WP-5 AC31). */
+    private List<AnalysisFile> stepFiles(long analysisId, List<FlowResponse> responses) {
+        java.util.Set<Long> ids = new java.util.TreeSet<>();
+        for (FlowResponse response : responses) {
+            if (done(response)) {
+                for (FlowStep step : response.steps()) {
+                    if (step.fileId() != null) {
+                        ids.add(step.fileId());
+                    }
+                }
+            }
+        }
+        return analysisService.findFilesByIds(analysisId, ids);
+    }
+
     /**
-     * 단계 symbol의 줄 범위 (WP-5 AC1). 캐시에 없는 것이 처음 나오면 선별 파일 원문을 한 번만 읽는다 (단계의 fileId는 선별 파일에만 붙는다,
-     * FlowResponseParser).
+     * 단계 symbol의 줄 범위 (WP-5 AC1). 캐시에 없는 것이 처음 나오면 단계 파일 원문을 한 번만 읽는다 (단계의 fileId는 만들 때 선별 파일에만
+     * 붙지만(FlowResponseParser), 뒤에 분석에서 빼도 원문은 그대로라 선별 여부와 상관없이 읽는다, AC31).
      */
     private static final class Ranges {
         private final Map<String, Optional<SymbolRange>> memo;
-        private final SelectedFiles source;
+        private final java.util.function.Supplier<List<AnalysisFile>> source;
         private Map<Long, AnalysisFile> files;
 
-        Ranges(Map<String, Optional<SymbolRange>> memo, SelectedFiles source) {
+        Ranges(
+                Map<String, Optional<SymbolRange>> memo,
+                java.util.function.Supplier<List<AnalysisFile>> source) {
             this.memo = memo;
             this.source = source;
         }
@@ -284,6 +302,17 @@ public class FlowWebLayerService {
         } finally {
             // 결과를 넣은 뒤에 지운다: 새 요청은 계산 중 표시나 캐시 중 하나를 본다
             running.remove(analysisId, mine);
+        }
+    }
+
+    /**
+     * 파일을 분석에 넣거나 빼면 구조 간선(흐름 단계 등급, WP-5 AC2)이 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). 줄 범위는 선별 여부와 상관없이 원문으로
+     * 찾으므로 그대로 둔다 (AC31).
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void evict(AnalysisFileSelectionChangedEvent event) {
+        synchronized (cache) {
+            cache.remove(event.analysisId());
         }
     }
 

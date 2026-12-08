@@ -16,6 +16,47 @@
         JOIN concepts c ON c.id = l.concept_id
     </insert>
 
+    <!-- WP-5 AC34: 파이프라인 개념 추출 결과 -->
+    <update id="markExtracted">
+        UPDATE analyses
+        SET concept_status = CASE
+            WHEN #{failed} THEN 'FAILED'
+            WHEN EXISTS (SELECT 1 FROM analysis_concepts ac
+                         WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL) THEN 'READY'
+            ELSE 'EMPTY' END
+        WHERE id = #{analysisId}
+    </update>
+
+    <!-- WP-5 AC35: 개념 다시 뽑기 -->
+    <update id="startRerun">
+        UPDATE analyses SET concept_status = 'RUNNING', concept_reruns = concept_reruns + 1
+        WHERE id = #{analysisId}
+    </update>
+
+    <select id="lockRerunning" resultType="long">
+        SELECT id FROM analyses
+        WHERE id = #{analysisId} AND concept_status = 'RUNNING' AND deleted_at IS NULL
+        FOR UPDATE
+    </select>
+
+    <update id="finishRerun">
+        UPDATE analyses
+        SET concept_status = CASE
+            WHEN #{failed} THEN 'FAILED'
+            WHEN EXISTS (SELECT 1 FROM analysis_concepts ac
+                         WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL) THEN 'READY'
+            ELSE 'EMPTY' END
+        WHERE id = #{analysisId} AND concept_status = 'RUNNING'
+    </update>
+
+    <update id="failRunningReruns">
+        UPDATE analyses SET concept_status = 'FAILED' WHERE concept_status = 'RUNNING'
+    </update>
+
+    <select id="findLinkedConceptIds" resultType="long">
+        SELECT concept_id FROM analysis_concepts WHERE analysis_id = #{analysisId}
+    </select>
+
     <resultMap id="link" type="com.vibenote.analysis.concept.AnalysisConceptMapper$LinkRow">
         <constructor>
             <arg column="concept_id" javaType="_long"/>
@@ -33,9 +74,8 @@
     <select id="findByAnalysis" resultMap="link">
         SELECT ac.concept_id, ac.file_id, ac.line_hint, ac.context_note, c.status, f.path AS file_path,
                ac.source, ac.hidden_at IS NOT NULL AS hidden,
-               <!-- WP-5 AC3: 파일 줄 수 (끝 줄바꿈은 줄을 늘리지 않고 빈 원문은 0줄). 파일이 없으면 NULL -->
-               CHAR_LENGTH(b.content) - CHAR_LENGTH(REPLACE(b.content, CHAR(10 USING utf8mb4), ''))
-               + (CHAR_LENGTH(b.content) &gt; 0 AND RIGHT(b.content, 1) &lt;&gt; CHAR(10 USING utf8mb4)) AS line_count
+               <!-- WP-5 AC3: 파일 줄 수 (끝 줄바꿈은 줄을 늘리지 않고 빈 원문은 0줄). 파일이 없으면 NULL (#433: 저장 때 계산한 file_blobs.line_count) -->
+               b.line_count
         FROM analysis_concepts ac
         JOIN concepts c ON c.id = ac.concept_id
         LEFT JOIN analysis_files f ON f.id = ac.file_id

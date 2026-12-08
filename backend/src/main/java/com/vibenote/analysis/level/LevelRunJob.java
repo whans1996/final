@@ -136,6 +136,7 @@ public class LevelRunJob {
         // 3. 흐름
         List<AnalysisFlow> flows =
                 levelMapper.findDoneFlows(id).stream()
+                        .filter(AnalysisFlow::hasSteps)
                         .filter(f -> !made.get(ExplanationTarget.FLOW).containsKey(f.getId()))
                         .toList();
         if (!flows.isEmpty()) {

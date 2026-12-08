@@ -147,6 +147,44 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     })
   })
 
+  it('WP5_AC32 중점(선택)을 적으면 다듬어 focus로 보내고, 글자 수를 n/200으로 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    analysesApi.createAnalysis.mockResolvedValue({ analysisId: 42, status: 'FETCHING' })
+    const file = zipFile()
+    const input = wrapper.find('input[name="focus"]')
+
+    expect(input.attributes('maxlength')).toBe('200')
+    expect(wrapper.find('[data-role="focus-count"]').text()).toContain('0/200자')
+    await input.setValue('  로그인과 JWT 인증 흐름 ')
+    expect(wrapper.find('[data-role="focus-count"]').text()).toContain('17/200자')
+    await chooseFile(wrapper, file)
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+
+    expect(analysesApi.createAnalysis).toHaveBeenCalledWith(
+      { file, level: 'JUNIOR', consent: true, focus: '로그인과 JWT 인증 흐름' },
+      expect.any(Object),
+    )
+  })
+
+  it('WP5_AC32 중점이 비어 있으면 보내지 않고, 서버가 거절하면 칸 아래에 보인다', async () => {
+    const { wrapper } = await mountRequest()
+    analysesApi.createAnalysis.mockRejectedValue(
+      apiError(400, {
+        code: 'COMMON_400',
+        message: '입력값이 올바르지 않습니다.',
+        details: { focus: '중점은 200자 이하로 적어 주세요.' },
+      }),
+    )
+    await wrapper.find('input[name="focus"]').setValue('   ')
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+
+    expect(analysesApi.createAnalysis.mock.calls[0][0]).not.toHaveProperty('focus')
+    expect(wrapper.find('[data-error="focus"]').text()).toBe('중점은 200자 이하로 적어 주세요.')
+  })
+
   it('AC14 요청 중에는 버튼이 비활성화된다', async () => {
     const { wrapper } = await mountRequest()
     let resolve

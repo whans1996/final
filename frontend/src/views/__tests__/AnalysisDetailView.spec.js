@@ -557,6 +557,33 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(router.currentRoute.value.query).toEqual({ tab: 'structure', flow: '10' })
   })
 
+  it('WP5_AC26 실행 흐름 탭에 ?flow=&step=을 넘기고, 시나리오를 바꾸면 기록에 남겨 뒤로 가기로 이전 시나리오·단계로 돌아온다', async () => {
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=flows&flow=8&step=2')
+    const tab = wrapper.findComponent({ name: 'AnalysisFlowsTab' })
+    expect(tab.props('flowId')).toBe(8)
+    expect(tab.props('step')).toBe(2)
+
+    tab.vm.$emit('select-flow', 7, { step: 1, replace: false })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows', flow: '7', step: '1' })
+    tab.vm.$emit('select-flow', 7, { step: 3, replace: true })
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows', flow: '7', step: '3' })
+
+    router.back()
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows', flow: '8', step: '2' })
+    expect(wrapper.findComponent({ name: 'AnalysisFlowsTab' }).props('step')).toBe(2)
+
+    tab.vm.$emit('flow-deleted', 8)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'flows' })
+  })
+
   it('F-21a AC14 남의 공개 분석에서도 구조 탭을 연다', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(
@@ -1791,5 +1818,151 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
     await wrapper.find('[data-action="retry-job-focus"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-role="job-focus-line"]').exists()).toBe(true)
+  })
+})
+
+describe('AnalysisDetailView 중점·개념 다시 뽑기·설명 못 만든 파일 (WP-5 AC32·AC35·AC36)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [], pendingCount: 0 })
+    jobsApi.fetchJobFocus.mockResolvedValue(EMPTY_FOCUS)
+    jobsApi.fetchJobs.mockResolvedValue(jobs())
+  })
+
+  it('WP5_AC32 요청 때 적은 중점이 있으면 "중점: …"을 보이고, 없으면 줄이 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ focus: '로그인과 JWT 인증 흐름' }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-section="focus"]').text()).toBe('중점: 로그인과 JWT 인증 흐름')
+
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ focus: null }))
+    const { wrapper: plain } = await mountDetail()
+    expect(plain.find('[data-section="focus"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC36 개요와 개념 탭 위에 개념 추출 실패·다시 뽑기와 설명 못 만든 파일 수를 보이고, 파일 수를 누르면 파일 탭으로 간다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({
+        conceptStatus: 'FAILED',
+        conceptRerunsLeft: 2,
+        fileCount: 3,
+        explainedFileCount: 1,
+      }),
+    )
+    const { wrapper, router } = await mountDetail()
+
+    expect(wrapper.find('[data-message="concept-status"]').text()).toBe('개념 추출에 실패했어요')
+    expect(wrapper.find('[data-action="rerun-concepts"]').text()).toBe('다시 뽑기 (남은 2회)')
+    expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+      '설명을 만들지 못한 파일 2개',
+    )
+
+    await wrapper.find('[data-action="open-failed-files"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'files' })
+    expect(wrapper.find('[data-section="result-issues"]').exists()).toBe(false)
+
+    await router.push('/analyses/42?tab=concepts')
+    await flushPromises()
+    expect(wrapper.find('[data-action="rerun-concepts"]').exists()).toBe(true)
+  })
+
+  it('WP5_AC36 방금 넣어 설명을 만드는 중인 파일은 "설명을 만들지 못한 파일" 수에 넣지 않고, 설명이 끝나면 다시 센다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ conceptStatus: 'READY', fileCount: 3, explainedFileCount: 2 }),
+    )
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files')
+    expect(wrapper.find('[data-action="open-failed-files"]').exists()).toBe(false)
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ conceptStatus: 'READY', fileCount: 4, explainedFileCount: 2 }),
+    )
+    wrapper
+      .findComponent({ name: 'AnalysisFilesTab' })
+      .vm.$emit('selection-changed', { id: 301, selected: true, explainStatus: 'PENDING' })
+    await flushPromises()
+    await router.push('/analyses/42?tab=overview')
+    await flushPromises()
+    expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+      '설명을 만들지 못한 파일 1개',
+    )
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ conceptStatus: 'READY', fileCount: 4, explainedFileCount: 3 }),
+    )
+    await router.push('/analyses/42?tab=files')
+    await flushPromises()
+    wrapper.findComponent({ name: 'AnalysisFilesTab' }).vm.$emit('explained', { id: 301 })
+    await flushPromises()
+    await router.push('/analyses/42?tab=overview')
+    await flushPromises()
+    expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+      '설명을 만들지 못한 파일 1개',
+    )
+  })
+
+  it('WP5_AC36 파일 탭 밖(코드 지도)에서 넣은 파일도 설명이 실패하면 화면이 알아채 "못 만든 파일"로 센다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      analysesApi.fetchAnalysis.mockResolvedValue(
+        detail({ conceptStatus: 'READY', fileCount: 4, explainedFileCount: 3 }),
+      )
+      const { wrapper, router } = await mountDetail('/analyses/42?tab=structure')
+      analysesApi.fetchAnalysis.mockResolvedValue(
+        detail({ conceptStatus: 'READY', fileCount: 5, explainedFileCount: 3 }),
+      )
+      wrapper
+        .findComponent({ name: 'AnalysisStructureTab' })
+        .vm.$emit('selection-changed', { id: 301, selected: true, explainStatus: 'PENDING' })
+      await flushPromises()
+      await router.push('/analyses/42?tab=overview')
+      await flushPromises()
+      expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+        '설명을 만들지 못한 파일 1개',
+      )
+
+      analysesApi.fetchAnalysisFiles.mockResolvedValue([
+        { id: 301, path: 'x/New.java', selected: true, summary: null, explainStatus: 'FAILED' },
+      ])
+      await advance(3000)
+
+      expect(analysesApi.fetchAnalysisFiles).toHaveBeenCalledWith(42)
+      expect(wrapper.find('[data-action="open-failed-files"]').text()).toBe(
+        '설명을 만들지 못한 파일 2개',
+      )
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('WP5_AC35 다시 뽑기를 누르면 RUNNING 안내로 바뀐다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ conceptStatus: 'EMPTY', conceptRerunsLeft: 1 }),
+    )
+    analysesApi.rerunConcepts.mockResolvedValue({ conceptStatus: 'RUNNING', conceptRerunsLeft: 0 })
+    const { wrapper } = await mountDetail()
+
+    await wrapper.find('[data-action="rerun-concepts"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.rerunConcepts).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-message="concept-running"]').text()).toBe(
+      '개념을 다시 뽑는 중이에요',
+    )
+    wrapper.unmount()
+  })
+
+  it('WP5_AC36 남의 분석이거나 conceptStatus가 null이고 실패 파일이 없으면 안내가 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ conceptStatus: null }))
+    const { wrapper } = await mountDetail()
+    expect(wrapper.find('[data-section="result-issues"]').exists()).toBe(false)
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ mine: false, conceptStatus: 'FAILED', conceptRerunsLeft: 2 }),
+    )
+    const { wrapper: others } = await mountDetail()
+    expect(others.find('[data-section="result-issues"]').exists()).toBe(false)
   })
 })

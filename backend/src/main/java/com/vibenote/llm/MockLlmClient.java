@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -66,6 +67,9 @@ public class MockLlmClient implements LlmClient {
     /** fixture 경로({@code llm-fixtures/...json}) → 내용. 없으면 null. */
     private final Function<String, String> fixtures;
 
+    /** 실패 경로 흐름 fixture (WP-5 AC23). 단계 0개 응답은 테스트가 {@code flow/failure-empty.json}으로 바꿔 쓴다. */
+    static final String FLOW_FAILURE_FIXTURE = "llm-fixtures/flow/failure.json";
+
     public MockLlmClient() {
         this(MockLlmClient::read);
     }
@@ -78,7 +82,12 @@ public class MockLlmClient implements LlmClient {
     @Override
     public LlmResponse complete(LlmRequest request) {
         String content = fixture(request.stage(), request.level());
-        if (request.stage() == LlmStage.CONCEPT) {
+        if (request.stage() == LlmStage.FLOW
+                && request.prompt() != null
+                && request.prompt().contains(LlmMarkers.FLOW_FAILURE)) {
+            // WP-5 AC23: 실패 경로 흐름 (수준 공통 fixture 하나, 없으면 정상 경로 fixture)
+            content = Objects.requireNonNullElse(fixtures.apply(FLOW_FAILURE_FIXTURE), content);
+        } else if (request.stage() == LlmStage.CONCEPT) {
             content = linkConceptNames(content, request.prompt());
         } else if (request.stage() == LlmStage.QUIZ) {
             content = linkQuizConceptNames(content, request.prompt());

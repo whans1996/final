@@ -199,7 +199,7 @@ public class LevelRunService {
                                         ErrorCode.COMMON_400, Map.of("level", LEVEL_INVALID)));
     }
 
-    /** 전체 단위(개요 1 + 설명 있는 파일 + DONE 흐름)와 그중 그 수준에서 이미 만든 수. */
+    /** 전체 단위(개요 1 + 설명 있는 파일 + 단계 있는 DONE 흐름)와 그중 그 수준에서 이미 만든 수. */
     private Units units(long analysisId, Level level) {
         Set<Long> fileIds =
                 levelMapper.findExplainedFileTexts(analysisId).stream()
@@ -207,6 +207,7 @@ public class LevelRunService {
                         .collect(Collectors.toSet());
         Set<Long> flowIds =
                 levelMapper.findDoneFlows(analysisId).stream()
+                        .filter(AnalysisFlow::hasSteps)
                         .map(AnalysisFlow::getId)
                         .collect(Collectors.toSet());
         Set<String> made = new HashSet<>();
@@ -249,6 +250,11 @@ public class LevelRunService {
         levelMapper.lockAnalysisShared(run.getAnalysisId());
         if (levelMapper.addDone(run.getId(), run.getAttempt()) != 1) {
             return false;
+        }
+        // WP-5 AC27: LLM을 기다리는 사이 주인이 흐름을 지웠으면 단위는 센 채 설명은 남기지 않는다 (흐름 삭제도 분석 행을 잠근다)
+        if (type == ExplanationTarget.FLOW
+                && !levelMapper.existsFlow(run.getAnalysisId(), targetId)) {
+            return true;
         }
         levelMapper.upsertExplanation(
                 run.getAnalysisId(),

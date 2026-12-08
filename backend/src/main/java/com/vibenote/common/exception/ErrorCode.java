@@ -80,7 +80,7 @@ public enum ErrorCode {
     /** 실행 흐름을 요청한 API가 개요 apis에 없음 (F-07 AC8). */
     ANALYSIS_002(HttpStatus.BAD_REQUEST, "탐지된 API가 아닙니다. 개요의 API 목록에서 골라 주세요."),
     /** 요청 후 FAILED가 아닌 흐름이 분석당 상한(3개)을 넘음 (F-07 AC7). */
-    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 3개까지 만들 수 있습니다."),
+    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 6개까지 만들 수 있습니다."),
     /** 분석이 DONE이 아닐 때 실행 흐름 요청 (F-07 AC9). */
     ANALYSIS_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 실행 흐름을 요청할 수 있습니다."),
     /** 진행 중(FETCHING~QUIZ)인 분석 삭제 (F-19 AC7). */
@@ -126,6 +126,18 @@ public enum ErrorCode {
     ANALYSIS_023(HttpStatus.CONFLICT, "이미 연결된 카드입니다."),
     /** 끝나지 않은 분석에 카드를 직접 연결함 (WP-7 AC28. 파이프라인의 개념 저장과 겹치지 않게). */
     ANALYSIS_024(HttpStatus.CONFLICT, "분석이 끝난 뒤에 카드를 연결할 수 있습니다."),
+    /** 분석 파일 넣기인데 선별이 이미 상한 (WP-5 AC31) */
+    ANALYSIS_025(HttpStatus.CONFLICT, "분석 파일은 30개까지 고를 수 있어요. 다른 파일을 먼저 빼 주세요."),
+    /** 분석 파일 빼기인데 하나 남음 (WP-5 AC31) */
+    ANALYSIS_026(HttpStatus.CONFLICT, "분석 파일을 모두 뺄 수는 없어요."),
+    /** PENDING 흐름 삭제 (WP-5 AC27) */
+    ANALYSIS_027(HttpStatus.CONFLICT, "만드는 중인 실행 흐름은 지울 수 없습니다."),
+    /** 그 분석의 흐름이 아님 (WP-5 AC27) */
+    ANALYSIS_028(HttpStatus.NOT_FOUND, "실행 흐름을 찾을 수 없습니다."),
+    /** 개념 다시 뽑기 횟수 소진 (WP-5 AC35, analysis.concept.max-reruns) */
+    ANALYSIS_029(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 개념 다시 뽑기 횟수({limit}회)를 모두 썼습니다."),
+    /** 개념 상태가 READY·RUNNING·null이라 다시 뽑을 수 없음 (WP-5 AC35) */
+    ANALYSIS_030(HttpStatus.CONFLICT, "지금은 개념을 다시 뽑을 수 없습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */

@@ -140,36 +140,43 @@ class FlowServiceTest extends FlowTestSupport {
     }
 
     @Test
-    void AC7_FAILED가_아닌_흐름이_3개를_넘으면_ANALYSIS_003이고_아무것도_바꾸지_않는다() {
+    void AC7_FAILED가_아닌_흐름이_6개를_넘으면_ANALYSIS_003이고_아무것도_바꾸지_않는다() {
+        // WP-5 AC24: 상한 3 → 6 (시나리오가 따로 세진다)
         long userId = createUser("svc3");
         long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
         insertFlow(analysisId, "GET /api/todos", "DONE", null);
         insertFlow(analysisId, "POST /api/todos", "PENDING", null);
+        insertFlow(analysisId, "PATCH /api/todos/{id}", "DONE", null);
+        insertFlow(analysisId, "GET /api/todos", "FAILURE", "DONE", null);
+        insertFlow(analysisId, "POST /api/todos", "FAILURE", "DONE", null);
         long failed = insertFlow(analysisId, "ANY /api/todos/x", "FAILED", "LLM_502");
 
+        // 새 흐름 1 + FAILED 다시 시도 1 = 7
         assertThatThrownBy(
                         () ->
                                 flowService.request(
                                         userId,
                                         analysisId,
-                                        endpoints(
-                                                "PATCH /api/todos/{id}", "DELETE /api/todos/{id}")))
+                                        endpoints("DELETE /api/todos/{id}", "ANY /api/todos/x")))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.ANALYSIS_003);
-        assertThat(flowRows(analysisId)).hasSize(3);
+        assertThat(flowRows(analysisId)).hasSize(6);
         assertThat(flowRow(failed).get("status")).isEqualTo("FAILED");
 
         // FAILED는 세지 않으므로 하나는 더 만들 수 있다
-        assertThat(flowService.request(userId, analysisId, endpoints("PATCH /api/todos/{id}")))
-                .hasSize(4);
+        assertThat(flowService.request(userId, analysisId, endpoints("DELETE /api/todos/{id}")))
+                .hasSize(7);
     }
 
     @Test
-    void AC7_동시_요청도_합계_3개를_넘지_않는다() throws Exception {
+    void AC7_동시_요청도_합계_6개를_넘지_않는다() throws Exception {
         long userId = createUser("svc4");
         long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
         insertFlow(analysisId, "GET /api/todos", "DONE", null);
+        insertFlow(analysisId, "GET /api/todos", "FAILURE", "DONE", null);
+        insertFlow(analysisId, "POST /api/todos", "FAILURE", "DONE", null);
+        insertFlow(analysisId, "PATCH /api/todos/{id}", "FAILURE", "DONE", null);
 
         CountDownLatch start = new CountDownLatch(1);
         List<Callable<String>> calls =
@@ -202,7 +209,7 @@ class FlowServiceTest extends FlowTestSupport {
         } finally {
             pool.shutdownNow();
         }
-        assertThat(flowRows(analysisId)).hasSize(3);
+        assertThat(flowRows(analysisId)).hasSize(6);
     }
 
     private String call(long userId, long analysisId, String... apis) {

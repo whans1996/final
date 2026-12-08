@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param maxChars 프롬프트 입력(카드 목록 + 파일 목록 + 코드) 합계 상한
  * @param maxLinks 분석당 저장하는 연결 수 상한
  * @param maxDrafts 분석당 새로 만드는 AI 초안 카드 수 상한
+ * @param maxReruns 분석당 개념 다시 뽑기 횟수 (WP-5 AC35)
  */
 @ConfigurationProperties("analysis.concept")
 public record ConceptExtractProperties(
@@ -20,4 +21,5 @@ public record ConceptExtractProperties(
         @DefaultValue("3000") int maxFileChars,
         @DefaultValue("24000") int maxChars,
         @DefaultValue("15") int maxLinks,
-        @DefaultValue("5") int maxDrafts) {}
+        @DefaultValue("5") int maxDrafts,
+        @DefaultValue("2") int maxReruns) {}

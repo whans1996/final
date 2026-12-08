@@ -8,7 +8,8 @@
 // 다른 수준을 보고 있으면 선택 파일의 역할·요약·왜·흔한 오해를 그 수준 글로 바꾸고, 만드는 중이면 원래 글을 흐리게,
 // 그 수준에 빠졌으면 "이 수준 설명이 없어요"를 보인다 (WP-6 AC13·AC14). 코드는 수준과 무관하다.
 import { computed, nextTick, ref, watch } from 'vue'
-import { fetchAnalysisFile, fetchAnalysisFiles } from '@/api/analyses'
+import { fetchAnalysisFile, fetchAnalysisFiles, updateFileSelected } from '@/api/analyses'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { groupByLayer, layerLabel } from '@/utils/layers'
@@ -39,7 +40,8 @@ const props = defineProps({
 })
 
 // explained: 요청 설명이 끝남 (부모가 분석 상세의 설명 수·간이 모드를 다시 불러온다, Codex P2)
-const emit = defineEmits(['select', 'explained'])
+// selection-changed: 분석에 넣거나 뺌 (부모가 파일 수를 다시 불러온다, WP-5 AC30·AC31)
+const emit = defineEmits(['select', 'explained', 'selection-changed'])
 
 const files = ref([])
 const listLoading = ref(true)
@@ -99,6 +101,42 @@ function onExplained(updated) {
   emit('explained', updated)
 }
 
+// WP-5 AC30: 고르지 않은 파일을 분석에 넣으면 목록을 다시 불러 그 파일을 연다. 설명이 필요하면 PENDING이라
+// 열린 상세의 "AI 설명 받기"가 F-28b처럼 끝날 때까지 기다린다
+function onIncluded(updated) {
+  loadFiles()
+  emit('selection-changed', updated)
+  if (props.selectedFileId === updated.id) loadFile()
+  else emit('select', updated.id)
+}
+
+// WP-5 AC31 분석에서 빼기: 확인 창 한 번 → PATCH false. 설명·개념 연결·흐름은 그대로 남는다.
+// 마지막 1개(409 ANALYSIS_026) 같은 거절은 서버 문구를 보인다
+const excludeOpen = ref(false)
+const excluding = ref(false)
+const excludeError = ref('')
+// 빼면 고르지 않은 목록이 바뀌므로 다시 그려 처음 펼칠 때 새로 불러오게 한다
+const unselectedKey = ref(0)
+
+async function confirmExclude() {
+  const target = file.value
+  if (!target) return
+  excluding.value = true
+  excludeError.value = ''
+  try {
+    const updated = await updateFileSelected(props.analysisId, target.id, false)
+    if (file.value?.id === updated.id) file.value = { ...file.value, ...updated }
+    unselectedKey.value++
+    loadFiles()
+    emit('selection-changed', updated)
+  } catch (error) {
+    excludeError.value = errorMessage(error)
+  } finally {
+    excluding.value = false
+    excludeOpen.value = false
+  }
+}
+
 const listLatest = useLatestRequest()
 const fileLatest = useLatestRequest()
 
@@ -143,6 +181,7 @@ function selectFromList(id) {
 async function loadFile() {
   const fileId = props.selectedFileId
   explainNotice.value = ''
+  excludeError.value = ''
   const request = fileLatest.begin()
   file.value = null
   fileError.value = ''
@@ -238,6 +277,13 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
                 <BaseBadge v-if="item.truncated" class="mt-1 self-start" data-badge="truncated"
                   >앞부분만 읽음</BaseBadge
                 >
+                <!-- WP-5 AC36: 분석 때 설명을 만들지 못한 파일 (상세에서 "다시 설명 받기") -->
+                <BaseBadge
+                  v-if="mine && !item.summary && item.explainStatus !== 'PENDING'"
+                  class="mt-1 self-start"
+                  data-badge="no-summary"
+                  >설명 없음</BaseBadge
+                >
                 <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
               </button>
             </li>
@@ -247,10 +293,13 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
       <UnselectedFileList
         v-if="!listLoading && !listError && unselectedCount > 0"
         ref="unselectedList"
+        :key="unselectedKey"
         :analysis-id="analysisId"
         :count="unselectedCount"
         :selected-file-id="selectedFileId"
+        :mine="mine"
         @select="selectFromList"
+        @included="onIncluded"
       />
     </nav>
 
@@ -283,6 +332,20 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
             {{ layerLabel(file.layer) }}
           </span>
           <h3 class="text-base"><FilePath class="wrap-anywhere" :path="file.path" /></h3>
+          <!-- WP-5 AC31: 분석에 든 파일은 주인이 뺄 수 있다 -->
+          <BaseButton
+            v-if="mine && file.selected !== false"
+            variant="ghost"
+            size="sm"
+            class="self-start"
+            data-action="exclude-file"
+            @click="excludeOpen = true"
+          >
+            분석에서 빼기
+          </BaseButton>
+          <p v-if="excludeError" class="m-0 text-sm text-danger" role="alert" data-error="exclude">
+            {{ excludeError }}
+          </p>
           <p v-if="shown.role" class="text-sm text-text-muted" :class="{ 'opacity-60': dimmed }">
             {{ shown.role }}
           </p>
@@ -369,5 +432,15 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         />
       </template>
     </article>
+
+    <ConfirmDialog
+      v-if="mine"
+      v-model:open="excludeOpen"
+      title="이 파일을 분석에서 뺄까요?"
+      message="받은 설명과 개념 연결, 실행 흐름은 그대로 남아요. 나중에 다시 넣을 수 있어요."
+      confirm-label="빼기"
+      :loading="excluding"
+      @confirm="confirmExclude"
+    />
   </div>
 </template>

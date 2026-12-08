@@ -36,6 +36,9 @@ public interface LevelMapper {
     /** 분석 행 공유 잠금. 단위 저장이 취소·삭제와 같은 순서(분석 → 작업)로 잠그게 한다. */
     Optional<Long> lockAnalysisShared(long analysisId);
 
+    /** 그 분석에 흐름이 아직 있는가. 수준 전환 중 지운 흐름(WP-5 AC27)의 설명을 다시 넣지 않게 한다. */
+    boolean existsFlow(@Param("analysisId") long analysisId, @Param("flowId") long flowId);
+
     /** 그 attempt가 아직 RUNNING인가. 아니면 작업은 멈춘다 (AC8). */
     boolean isCurrent(@Param("id") long id, @Param("attempt") int attempt);
 

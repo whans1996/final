@@ -13,6 +13,7 @@ import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
+import com.vibenote.llm.LlmMarkers;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
 import java.util.List;
@@ -34,6 +35,12 @@ import org.springframework.stereotype.Component;
 public class FlowGenerator {
 
     private static final Logger log = LoggerFactory.getLogger(FlowGenerator.class);
+
+    /**
+     * 실패 경로 흐름의 프롬프트 줄 (WP-5 AC23, 템플릿 {@code {{scenarioInstruction}}}). 정상 경로는 빈 문자열. Mock LLM은 이
+     * 줄로 실패 경로 fixture를 고른다.
+     */
+    public static final String FAILURE_INSTRUCTION = LlmMarkers.FLOW_FAILURE;
 
     private final FlowService flowService;
     private final AnalysisService analysisService;
@@ -111,6 +118,7 @@ public class FlowGenerator {
                         analysis.getUserId(),
                         analysis.getId()),
                 api,
+                flow.getScenario(),
                 analysisService.findApiAndFlowFiles(analysis.getId()));
     }
 
@@ -124,6 +132,13 @@ public class FlowGenerator {
      */
     public Optional<FlowResult> create(
             FlowSource source, ApiEndpoint api, List<AnalysisFile> files) {
+        return create(source, api, FlowScenario.NORMAL, files);
+    }
+
+    /** 시나리오를 고른 흐름 (WP-5 AC23). FAILURE면 프롬프트에 {@link #FAILURE_INSTRUCTION}을 넣고 단계 0개를 받는다. */
+    public Optional<FlowResult> create(
+            FlowSource source, ApiEndpoint api, FlowScenario scenario, List<AnalysisFile> files) {
+        boolean failure = scenario == FlowScenario.FAILURE;
         List<AnalysisFile> input =
                 FlowContextBuilder.inputFiles(files, api.fileId(), properties.maxFiles());
         if (input.isEmpty()) {
@@ -145,6 +160,8 @@ public class FlowGenerator {
                                         Objects.requireNonNullElse(source.overviewSummary(), "")),
                                 "projectMetaphor",
                                 ExplainPrompts.metaphor(source.metaphor()),
+                                "scenarioInstruction",
+                                failure ? FAILURE_INSTRUCTION : "",
                                 "files",
                                 FlowContextBuilder.render(
                                         input,
@@ -161,7 +178,7 @@ public class FlowGenerator {
         return LlmJsonCall.call(
                 llm,
                 request,
-                root -> FlowResponseParser.parse(root, selected, properties.maxSteps()));
+                root -> FlowResponseParser.parse(root, selected, properties.maxSteps(), failure));
     }
 
     /**
