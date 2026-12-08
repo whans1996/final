@@ -589,6 +589,39 @@ describe('AnalysisStructureTab 여기서 시작 (WP-5 AC29)', () => {
     )
   })
 
+  it('WP5_AC30 지도에서 고르지 않은 파일을 분석에 넣으면 구조를 다시 받고 selection-changed를 낸다', async () => {
+    panel.node = { ...SERVICE, unselected: true }
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    const updated = { id: 102, selected: true, explainStatus: 'PENDING' }
+    analysesApi.updateFileSelected.mockResolvedValue(updated)
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await w.get('[data-action="include-file"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.updateFileSelected).toHaveBeenCalledWith(42, 102, true)
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledTimes(2)
+    expect(w.emitted('selection-changed')).toEqual([[updated]])
+    expect(w.get('[data-message="include"]').text()).toContain('파일 탭에서 만들어지고 있어요')
+  })
+
+  it('WP5_AC30 지도에서 넣기가 거절되면 서버 메시지를 보인다', async () => {
+    panel.node = { ...SERVICE, unselected: true }
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    analysesApi.updateFileSelected.mockRejectedValue(
+      apiError(429, { code: 'ANALYSIS_011', message: '오늘 받을 수 있는 설명을 다 썼어요.' }),
+    )
+    const w = mountTab({ mine: true, apis: APIS })
+    await flushPromises()
+
+    await w.get('[data-action="include-file"]').trigger('click')
+    await flushPromises()
+
+    expect(w.get('[data-error="include"]').text()).toBe('오늘 받을 수 있는 설명을 다 썼어요.')
+    expect(w.emitted('selection-changed')).toBeUndefined()
+  })
+
   it('WP5_AC29 남의 분석에서는 "여기서 시작"이 없다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([])
     const w = mountTab({ mine: false, apis: APIS })

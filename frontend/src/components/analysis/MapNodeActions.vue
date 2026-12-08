@@ -15,9 +15,12 @@ const props = defineProps({
   apis: { type: Array, default: () => [] },
   // 흐름을 만드는 중 (버튼을 끈다)
   busy: { type: Boolean, default: false },
+  // 분석에 넣는 중 (WP-5 AC30)
+  including: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['start'])
+// include: 고르지 않은 파일(node.unselected)을 분석에 넣기 (WP-5 AC30)
+const emit = defineEmits(['start', 'include'])
 
 const uid = useId()
 const open = ref(false)
@@ -49,6 +52,18 @@ function start() {
 
 <template>
   <div class="flex flex-col gap-2 border-t border-border pt-2" data-section="node-actions">
+    <BaseButton
+      v-if="node.unselected"
+      variant="secondary"
+      size="sm"
+      class="self-start"
+      data-action="include-file"
+      :loading="including"
+      loading-label="넣는 중…"
+      @click="emit('include', node)"
+    >
+      분석에 넣기
+    </BaseButton>
     <BaseButton
       variant="secondary"
       size="sm"

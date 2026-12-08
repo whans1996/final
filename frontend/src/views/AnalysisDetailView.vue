@@ -310,7 +310,8 @@ async function loadDetail() {
   }
 }
 
-// 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드만 조용히 다시 불러온다 (F-28b, Codex P2). 화면 전체 로딩은 띄우지 않는다
+// 파일 탭에서 요청 설명이 끝나면 설명 수·간이 모드만 조용히 다시 불러온다 (F-28b, Codex P2). 화면 전체 로딩은 띄우지 않는다.
+// WP-5 AC30·AC31: 분석에 넣거나 빼면 파일 수(고르지 않은 파일 수)도 다시 받는다
 const countsLatest = useLatestRequest()
 async function refreshCounts() {
   const request = countsLatest.begin()
@@ -319,6 +320,7 @@ async function refreshCounts() {
     if (!request.isCurrent() || analysis.value?.id !== result.id) return
     analysis.value = {
       ...analysis.value,
+      fileCount: result.fileCount,
       explainedFileCount: result.explainedFileCount,
       liteMode: result.liteMode,
     }
@@ -724,6 +726,7 @@ watch(
                   :apis="analysis.overview?.apis ?? []"
                   :mine="mine"
                   @select-flow="selectFlow"
+                  @selection-changed="refreshCounts"
                 />
                 <AnalysisFilesTab
                   v-else-if="activeTab === 'files'"
@@ -736,6 +739,7 @@ watch(
                   :job-file-ids="jobFileIds"
                   @select="selectFile"
                   @explained="refreshCounts"
+                  @selection-changed="refreshCounts"
                 />
                 <AnalysisFlowsTab
                   v-else-if="activeTab === 'flows'"

@@ -48,6 +48,16 @@ describe('MapNodeActions 여기서 시작 (WP-5 AC29)', () => {
     expect(w.find('[data-action="start-flow"]').exists()).toBe(false)
   })
 
+  it('WP5_AC30 고르지 않은 파일에만 "분석에 넣기"가 있고 누르면 include를 낸다', async () => {
+    const outside = { ...NODE, unselected: true }
+    const w = mount(MapNodeActions, { props: { node: outside, apis: APIS } })
+    const plain = mount(MapNodeActions, { props: { node: NODE, apis: APIS } })
+
+    await w.get('[data-action="include-file"]').trigger('click')
+    expect(w.emitted('include')).toEqual([[outside]])
+    expect(plain.find('[data-action="include-file"]').exists()).toBe(false)
+  })
+
   it('WP5_AC29 다른 파일을 고르면 펼침을 닫는다', async () => {
     const w = mount(MapNodeActions, { props: { node: NODE, apis: APIS } })
     await w.get('[data-action="start-here"]').trigger('click')

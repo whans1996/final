@@ -18,6 +18,7 @@ import {
   fetchAnalysisStructure,
   fetchFileSymbols,
   requestAnalysisFlows,
+  updateFileSelected,
 } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
@@ -40,7 +41,8 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select-flow'])
+// selection-changed: 지도에서 분석에 넣음 (부모가 파일 수를 다시 불러온다, WP-5 AC30)
+const emit = defineEmits(['select-flow', 'selection-changed'])
 
 // WP-5 AC29 "여기서 시작": 고른 API·시나리오 흐름이 DONE이면 바로 겹치고, PENDING이면 끝나길 기다리고,
 // 없거나 FAILED면 만들기를 요청한 뒤 3초마다 흐름 목록을 다시 불러 DONE이 되면 겹친다
@@ -189,6 +191,32 @@ onMounted(() => {
   loadFlows()
 })
 
+// WP-5 AC30: 지도에서 고르지 않은 파일을 분석에 넣는다. 들어온 폴더(trail)는 그대로 두고 구조만 다시 받는다.
+// 설명이 필요하면 PENDING이라 파일 탭에서 F-28b처럼 기다리는 표시를 본다
+const includingId = ref(null)
+const includeMessage = ref('')
+const includeError = ref('')
+
+async function includeFile(node) {
+  if (includingId.value != null) return
+  includingId.value = node.fileId
+  includeMessage.value = ''
+  includeError.value = ''
+  try {
+    const updated = await updateFileSelected(props.analysisId, node.fileId, true)
+    emit('selection-changed', updated)
+    includeMessage.value =
+      updated.explainStatus === 'PENDING'
+        ? `${node.name}을(를) 분석에 넣었어요. 설명은 파일 탭에서 만들어지고 있어요.`
+        : `${node.name}을(를) 분석에 넣었어요.`
+    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+  } catch (error) {
+    includeError.value = errorMessage(error)
+  } finally {
+    includingId.value = null
+  }
+}
+
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
 const hasNodes = computed(() => (structure.value?.nodes.length ?? 0) > 0)
@@ -335,6 +363,17 @@ function fileLink(fileId) {
         <p v-if="startError" class="m-0 text-sm text-danger" role="alert" data-error="start-flow">
           {{ startError }}
         </p>
+        <p
+          v-if="includeMessage"
+          class="m-0 text-sm text-text-muted"
+          role="status"
+          data-message="include"
+        >
+          {{ includeMessage }}
+        </p>
+        <p v-if="includeError" class="m-0 text-sm text-danger" role="alert" data-error="include">
+          {{ includeError }}
+        </p>
         <p class="text-sm text-text-muted" data-role="legend">
           실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다 · 점선 테두리 =
           설명하지 않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
@@ -450,7 +489,9 @@ function fileLink(fileId) {
               :node="node"
               :apis="startApisFor(node.fileId)"
               :busy="starting"
+              :including="includingId === node.fileId"
               @start="startFlow"
+              @include="includeFile"
             />
           </template>
         </StructureGraphLoader>
