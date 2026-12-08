@@ -93,6 +93,43 @@ class FileSymbolsTest {
     }
 
     @Test
+    void WP5_AC16_JSX_TSX도_함수를_찾고_JSX_태그의_슬래시가_뒤_선언을_가리지_않는다() {
+        // Codex #438 P1: React 파일도 메서드 단계에서 함수 목록이 나와야 한다
+        String code =
+                """
+                import { useState } from 'react';
+
+                export function TodoList({ items }) {
+                  const [open, setOpen] = useState(false);
+                  return (
+                    <ul className="list">
+                      {items.map((t) => <li key={t.id}>{t.title}</li>)}
+                      <br />
+                    </ul>
+                  );
+                }
+
+                const handleClick = (event) => {
+                  return <a href="/a/b">링크</a>;
+                };
+
+                export default function App() {
+                  return <TodoList items={[]} />;
+                }
+                """;
+
+        List<FileSymbol> expected =
+                List.of(
+                        new FileSymbol("TodoList", Kind.FUNCTION, 3, 11),
+                        new FileSymbol("handleClick", Kind.FUNCTION, 13, 15),
+                        new FileSymbol("App", Kind.FUNCTION, 17, 19));
+        assertThat(FileSymbols.list(code, "src/components/TodoList.jsx"))
+                .containsExactlyElementsOf(expected);
+        assertThat(FileSymbols.list(code, "src/components/TodoList.tsx"))
+                .containsExactlyElementsOf(expected);
+    }
+
+    @Test
     void WP5_AC16_Vue는_script_안만_보고_XML_SQL은_빈_목록() {
         String vue =
                 """

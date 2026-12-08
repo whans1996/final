@@ -103,10 +103,20 @@ final class SymbolRangeScanner {
                     "of",
                     "instanceof");
 
-    /** JS 계열·Java 파일의 함수·메서드 선언 목록 (WP-5 AC16). 그 밖의 확장자는 빈 목록이다. */
+    /**
+     * JS 계열·Java 파일의 함수·메서드 선언 목록 (WP-5 AC16). 그 밖의 확장자는 빈 목록이다. .jsx·.tsx도 목록만은 JS·TS 규칙으로 찾는다
+     * (Codex #438 P1: React 파일의 메서드 단계). 흐름 단계 줄 범위({@link #supports})는 JSX 마스킹을 FE와 같은 fixture로
+     * 검증하기 전까지(#432) 그대로 뺀다: 목록은 틀려도 이름 하나가 빠질 뿐이지만 줄 범위는 근거 등급(■)이 된다.
+     */
     static List<FileSymbol> list(String content, String ext, int max) {
-        if (ext.equals("java") || JS_EXT.contains(ext)) {
-            return new Scan(content, ext).list(max);
+        String scanExt =
+                switch (ext) {
+                    case "jsx" -> "js";
+                    case "tsx" -> "ts";
+                    default -> ext;
+                };
+        if (scanExt.equals("java") || JS_EXT.contains(scanExt)) {
+            return new Scan(content, scanExt).list(max);
         }
         return List.of();
     }
