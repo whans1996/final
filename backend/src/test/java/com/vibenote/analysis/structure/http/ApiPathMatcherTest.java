@@ -368,4 +368,45 @@ class ApiPathMatcherTest {
                 .isNull();
         assertThat(endpoint(req("GET", "/api/none"), api("GET", "/api/todos", 100))).isNull();
     }
+
+    @Test
+    void WP5_AC21_3_HEAD는_GET_매핑과_맞고_같은_구체성이면_명시한_HEAD_매핑이_이긴다() {
+        assertThat(match(req("HEAD", "/api/todos"), "", api("GET", "/api/todos", 100)))
+                .isEqualTo(ApiMatch.matched(100));
+        assertThat(
+                        match(
+                                req("HEAD", "/api/todos"),
+                                "",
+                                api("GET", "/api/todos", 100),
+                                api("HEAD", "/api/todos", 101)))
+                .isEqualTo(ApiMatch.matched(101));
+        // 더 구체적인 GET 경로가 덜 구체적인 HEAD 경로보다 먼저다
+        assertThat(
+                        match(
+                                req("HEAD", "/api/todos/stats"),
+                                "",
+                                api("GET", "/api/todos/stats", 100),
+                                api("HEAD", "/api/todos/{id}", 101)))
+                .isEqualTo(ApiMatch.matched(100));
+    }
+
+    @Test
+    void WP5_AC21_3_HEAD는_GET이_아닌_매핑과_맞지_않고_GET_요청은_HEAD_매핑과_맞지_않는다() {
+        assertThat(match(req("HEAD", "/api/todos"), "", api("POST", "/api/todos", 100)).status())
+                .isEqualTo(ApiMatch.Status.NONE);
+        assertThat(match(req("GET", "/api/todos"), "", api("HEAD", "/api/todos", 100)).status())
+                .isEqualTo(ApiMatch.Status.NONE);
+    }
+
+    @Test
+    void WP5_AC21_3_끝_슬래시는_같은_경로와_맞고_경로_변수_자리를_채우지_않는다() {
+        assertThat(match(req("GET", "/api/todos/"), "", api("GET", "/api/todos", 100)))
+                .isEqualTo(ApiMatch.matched(100));
+        assertThat(match(req("GET", "/api/todos"), "", api("GET", "/api/todos/", 100)))
+                .isEqualTo(ApiMatch.matched(100));
+        assertThat(
+                        match(req("GET", "/api/todos/"), "", api("GET", "/api/todos/{id}", 100))
+                                .status())
+                .isEqualTo(ApiMatch.Status.NONE);
+    }
 }
