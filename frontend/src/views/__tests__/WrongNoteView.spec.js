@@ -96,6 +96,29 @@ describe('WrongNoteView (L-1b SC-27)', () => {
     expect(router.resolve(retry.attributes('href')).name).toBe('analysis-quiz')
   })
 
+  it('#416 코드 빈칸 문항은 질문 아래 코드(빈칸 ____)를 보이고, 다른 유형은 코드 상자가 없다', async () => {
+    quizzesApi.fetchWrongNotes.mockResolvedValue({
+      totalCount: 2,
+      groups: [
+        {
+          concept: null,
+          items: [
+            item(50, { type: 'MCQ', code: null }),
+            item(51, { type: 'CODE_BLANK', code: '____\nclass TodoService {}' }),
+          ],
+        },
+      ],
+    })
+
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-wrong-note="50"] [data-part="code"]').exists()).toBe(false)
+    const code = wrapper.find('[data-wrong-note="51"] [data-part="code"]')
+    expect(code.exists()).toBe(true)
+    expect(code.text()).toContain('____')
+    expect(code.text()).toContain('class TodoService {}')
+  })
+
   it('AC12 200개를 넘으면 최근 200개를 보여 준다고 안내한다', async () => {
     const items = Array.from({ length: 200 }, (_, i) => item(i + 1))
     quizzesApi.fetchWrongNotes.mockResolvedValue({

@@ -55,7 +55,7 @@ export function fetchQuizAttempt(quizId, attemptId) {
 /**
  * 내 오답 노트: 지금 열 수 있는 분석에서 마지막 답이 틀린 문항을 개념별로 묶는다 (최근 200개, totalCount는 전체 수).
  * concept가 null인 묶음은 개념이 없거나 공개되지 않은 문항이고 맨 뒤에 온다.
- * @returns {Promise<{ totalCount: number, groups: { concept: object | null, items: { questionId: number, quizId: number, analysisId: number, analysisTitle: string, question: string, choices: string[], selectedIndex: number, answerIndex: number, explanation: string, wrongCount: number, lastAnsweredAt: string }[] }[] }>}
+ * @returns {Promise<{ totalCount: number, groups: { concept: object | null, items: { questionId: number, quizId: number, analysisId: number, analysisTitle: string, question: string, choices: string[], selectedIndex: number, answerIndex: number, explanation: string, wrongCount: number, lastAnsweredAt: string, type: 'MCQ' | 'OX' | 'CODE_BLANK', code: string | null }[] }[] }>}
  */
 export function fetchWrongNotes() {
   return http.get('/users/me/wrong-notes').then((res) => res.data)

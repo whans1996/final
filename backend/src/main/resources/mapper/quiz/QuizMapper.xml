@@ -140,7 +140,7 @@
         SELECT m.question_id, q.quiz_id, z.analysis_id,
                COALESCE(NULLIF(TRIM(a.title), ''), NULLIF(TRIM(p.name), '')) AS analysis_title,
                q.concept_id, q.question, q.choices, q.answer_index, q.explanation,
-               m.selected_index, m.wrong_count, m.created_at AS last_answered_at
+               m.selected_index, m.wrong_count, m.created_at AS last_answered_at, q.type, q.code
         FROM my_answers m
         JOIN quiz_questions q ON q.id = m.question_id AND q.hidden_at IS NULL
         JOIN quizzes z ON z.id = q.quiz_id
@@ -173,6 +173,8 @@
             <arg column="selected_index" javaType="_int"/>
             <arg column="wrong_count" javaType="_int"/>
             <arg column="last_answered_at" javaType="java.time.LocalDateTime"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="code" javaType="java.lang.String"/>
         </constructor>
     </resultMap>
 

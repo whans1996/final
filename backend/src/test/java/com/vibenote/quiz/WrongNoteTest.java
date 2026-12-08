@@ -171,6 +171,29 @@ class WrongNoteTest extends QuizTestSupport {
     }
 
     @Test
+    void issue416_코드_빈칸_오답은_유형과_코드를_함께_보인다() throws Exception {
+        long u = createUser("l1b416");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0});
+        jdbc.update(
+                "UPDATE quiz_questions SET type = 'CODE_BLANK', code = ? WHERE id = ?",
+                "____\nclass TodoService {}",
+                q.get(1));
+        insertAttempt(quiz, u, T, q, 1, 2);
+
+        wrongNotes(u)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.groups[0].items", hasSize(2)))
+                .andExpect(jsonPath("$.groups[0].items[0].questionId").value(q.get(0)))
+                .andExpect(jsonPath("$.groups[0].items[0].type").value("MCQ"))
+                .andExpect(jsonPath("$.groups[0].items[0].code").value(nullValue()))
+                .andExpect(jsonPath("$.groups[0].items[1].questionId").value(q.get(1)))
+                .andExpect(jsonPath("$.groups[0].items[1].type").value("CODE_BLANK"))
+                .andExpect(
+                        jsonPath("$.groups[0].items[1].code").value("____\nclass TodoService {}"));
+    }
+
+    @Test
     void AC8_오답이_없으면_빈_노트다() throws Exception {
         long u = createUser("l1b8a");
         long quiz = insertQuiz(insertAnalysis(u, false));
