@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | DONE (PR #411) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #411, [나중]은 WP-7b PR #418·#424·#430) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-7 (로드맵 트랙 `5 확장`, 12/06~12/07. 처음 계획 12/07~12/08) |
 | 우선순위 | **필수**: R22, G2·P4, G3·U2, G5, B7, U20 (시연 4·6장면, 동결 전 필수) / **나중**: G1·P7, G7, G8·P9, G9, G10, G11, I4, I5, I9, U3, U9, U11, U14, U15, U18 (12-06 사용자 선택, 기획서 7.8절 1). PR 하나 |
 | 영역 오너 | A 김동환. 공통 파일 `ErrorCode`(블록 안 추가), `UpdateProfileRequest`·`MySettingsView`(목표량·면접일), `utils/conceptCategories.js`(카테고리 3종), `LicensesView.vue`(문구)를 고치므로 PR에서 @JoonseobKim 멘션 |
@@ -366,5 +366,6 @@ WP-7은 **4버튼 간격 복습**(G2·P4)과 **오늘 복습 모드**(G3·U2)로
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일) — /review 빈 상태·카드 2장(Space·3 키·되돌리기·완료), /concepts 평가 버튼, 대시보드, 퀴즈 확신해요, 375px 가로 넘침 없음
 - [x] reviewer 지적 사항 반영 (reviewer 높음1·중간2·낮음11, Codex P2 3건)
 - [x] 산출물 반영 (화면 설계서 SC-04·08·10·11·새 오늘 복습, ERD, 요구사항 정의서, 데이터셋 09)
-- [ ] PR CI 초록
+- [x] PR CI 초록
 - [x] 상태 DONE (PR #411, 머지 전 완료 표시)
+- [x] WP-7b [나중] AC 23개 (B, `handoff` #412): PR① #418(2.3·2.4)·PR② #424(2.1·2.2·2.5)·PR③ #430(2.6 AC32·AC33·2.7 AC37, 12-08). PR③ reviewer 반드시 1(탈퇴 시 설명 삭제)·권장 7 반영, Codex P1 1(한도 잠금 순서)·P2 2 반영, P2 1 → #431, jpa reference → #429. Codex ✅ 9bbcf9c
