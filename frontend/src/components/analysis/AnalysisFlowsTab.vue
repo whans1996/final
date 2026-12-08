@@ -7,7 +7,8 @@
 // 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
 import { computed, onMounted, ref } from 'vue'
-import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
+import { deleteFlow, fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { SCENARIOS, apiKey, flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
@@ -31,7 +32,8 @@ const props = defineProps({
 })
 
 // flows-done: 흐름이 새로 DONE이 됨 (분석 상세 "다음 행동"이 다시 판단한다, WP-5 Codex #434)
-const emit = defineEmits(['select-file', 'flows-done'])
+// flow-deleted: 흐름을 지움 (부모가 주소의 ?flow=가 그 흐름이면 지운다, WP-5 AC27)
+const emit = defineEmits(['select-file', 'flows-done', 'flow-deleted'])
 const aiUsage = useAiUsageStore()
 
 const flows = ref(null)
@@ -161,6 +163,42 @@ function requestSelected() {
 function retryFlow(flow) {
   submit([{ method: flow.method, path: flow.path, scenario: scenarioOf(flow) }])
 }
+
+// WP-5 AC27 흐름 삭제: 확인 창 한 번 → DELETE → 목록에서 뺀다 (상한 칸이 빈다).
+// 거절(만드는 중 409·없음 404)이면 서버 문구를 보이고 목록을 다시 불러 맞춘다
+const deleteTarget = ref(null)
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+const deleteTitle = computed(() =>
+  deleteTarget.value
+    ? `${apiKey(deleteTarget.value)} (${scenarioLabel(scenarioOf(deleteTarget.value))}) 흐름을 지울까요?`
+    : '',
+)
+
+function askDelete(flow) {
+  deleteTarget.value = flow
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+
+async function confirmDelete() {
+  const target = deleteTarget.value
+  if (!target) return
+  deleting.value = true
+  try {
+    await deleteFlow(props.analysisId, target.id)
+    flows.value = (flows.value ?? []).filter((f) => f.id !== target.id)
+    emit('flow-deleted', target.id)
+  } catch (error) {
+    deleteError.value = errorMessage(error)
+    polling.start()
+  } finally {
+    deleting.value = false
+    deleteOpen.value = false
+    deleteTarget.value = null
+  }
+}
 </script>
 
 <template>
@@ -259,6 +297,9 @@ function retryFlow(flow) {
       </section>
 
       <section class="flex min-w-0 flex-col gap-3" aria-label="실행 흐름">
+        <p v-if="deleteError" class="text-danger" role="alert" data-error="delete">
+          {{ deleteError }}
+        </p>
         <p v-if="flows.length === 0" class="text-text-muted">아직 만든 실행 흐름이 없습니다.</p>
         <AnalysisFlowCard
           v-for="flow in flows"
@@ -271,9 +312,21 @@ function retryFlow(flow) {
           :paused="aiUsage.isPaused()"
           :readonly="readonly"
           @retry="retryFlow"
+          @delete="askDelete"
           @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
         />
       </section>
     </div>
+
+    <ConfirmDialog
+      v-if="!readonly"
+      v-model:open="deleteOpen"
+      :title="deleteTitle"
+      message="지우면 이 흐름의 설명과 다른 수준 설명도 함께 사라져요. 같은 API로 다시 만들 수 있어요."
+      confirm-label="삭제"
+      danger
+      :loading="deleting"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>

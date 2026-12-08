@@ -194,6 +194,27 @@ describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
     expect(wrapper.find('[data-action="open-replay"]').exists()).toBe(false)
   })
 
+  it.each([
+    ['DONE', {}],
+    ['FAILED', { status: 'FAILED', errorMessage: 'x', summary: null, steps: null }],
+  ])('WP5_AC27 내 %s 흐름에는 "삭제"가 있고 누르면 delete를 보낸다', async (_, partial) => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow(partial) } })
+
+    await wrapper.get('[data-action="delete-flow"]').trigger('click')
+
+    expect(wrapper.emitted('delete')).toEqual([[expect.objectContaining({ id: 7 })]])
+  })
+
+  it('WP5_AC27 PENDING 흐름과 남의 분석(readonly)에는 "삭제"가 없다', () => {
+    const pending = mount(AnalysisFlowCard, {
+      props: { flow: flow({ status: 'PENDING', summary: null, steps: null }) },
+    })
+    const others = mount(AnalysisFlowCard, { props: { flow: flow(), readonly: true } })
+
+    expect(pending.find('[data-action="delete-flow"]').exists()).toBe(false)
+    expect(others.find('[data-action="delete-flow"]').exists()).toBe(false)
+  })
+
   it('WP5_AC25 정상 흐름은 단계가 없어도 실패 경로 안내를 보이지 않는다', () => {
     const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ steps: [] }) } })
 

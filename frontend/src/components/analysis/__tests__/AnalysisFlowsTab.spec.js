@@ -654,3 +654,62 @@ describe('AnalysisFlowsTab AI 잠시 멈춤 (WP-2b #383)', () => {
     expect(aiUsageApi.fetchAiUsage).not.toHaveBeenCalled()
   })
 })
+
+describe('AnalysisFlowsTab 흐름 삭제 (WP-5 AC27)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+  })
+
+  function confirmDialog(wrapper) {
+    return wrapper.findComponent({ name: 'ConfirmDialog' })
+  }
+
+  it('WP5_AC27 "삭제"는 확인 창을 한 번 거쳐 지우고, 목록에서 빼며 상한 칸을 비운다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(6))
+    analysesApi.deleteFlow.mockResolvedValue()
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-message="limit"]').exists()).toBe(true)
+
+    await wrapper.find('[data-flow="2"] [data-action="delete-flow"]').trigger('click')
+    expect(confirmDialog(wrapper).props('open')).toBe(true)
+    expect(analysesApi.deleteFlow).not.toHaveBeenCalled()
+    confirmDialog(wrapper).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(analysesApi.deleteFlow).toHaveBeenCalledWith(42, 2)
+    expect(wrapper.find('[data-flow="2"]').exists()).toBe(false)
+    expect(confirmDialog(wrapper).props('open')).toBe(false)
+    expect(wrapper.text()).toContain('1개 더 만들 수 있습니다')
+  })
+
+  it('WP5_AC27 취소하면 지우지 않는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(1))
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="delete-flow"]').trigger('click')
+    confirmDialog(wrapper).vm.$emit('cancel')
+    confirmDialog(wrapper).vm.$emit('update:open', false)
+    await flushPromises()
+
+    expect(analysesApi.deleteFlow).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-flow="1"]').exists()).toBe(true)
+  })
+
+  it('WP5_AC27 서버가 거절하면(만드는 중 409) 메시지를 보이고 목록을 다시 불러온다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(1))
+    analysesApi.deleteFlow.mockRejectedValue(
+      apiError(409, { code: 'ANALYSIS_027', message: '만드는 중인 실행 흐름은 지울 수 없습니다.' }),
+    )
+    const wrapper = await mountTab()
+
+    await wrapper.find('[data-action="delete-flow"]').trigger('click')
+    confirmDialog(wrapper).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="delete"]').text()).toBe(
+      '만드는 중인 실행 흐름은 지울 수 없습니다.',
+    )
+    expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(2)
+  })
+})

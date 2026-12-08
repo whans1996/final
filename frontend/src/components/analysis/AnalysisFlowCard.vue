@@ -41,7 +41,8 @@ const props = defineProps({
   level: { type: String, default: 'JUNIOR' },
 })
 
-defineEmits(['retry', 'select-file'])
+// delete: WP-5 AC27 "삭제"를 누름 (탭이 확인 창을 띄우고 지운다)
+defineEmits(['retry', 'select-file', 'delete'])
 
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
@@ -234,5 +235,21 @@ const noFailurePath = computed(
         </template>
       </ol>
     </template>
+
+    <!-- WP-5 AC27: 끝난 흐름(DONE·FAILED)은 주인이 지운다. 확인 창은 탭이 띄운다 -->
+    <div
+      v-if="!readonly && flow.status !== 'PENDING'"
+      class="flex flex-wrap items-center gap-2 border-t border-border pt-3"
+      data-section="flow-actions"
+    >
+      <BaseButton
+        variant="ghost"
+        size="sm"
+        data-action="delete-flow"
+        @click="$emit('delete', flow)"
+      >
+        삭제
+      </BaseButton>
+    </div>
   </BaseCard>
 </template>
