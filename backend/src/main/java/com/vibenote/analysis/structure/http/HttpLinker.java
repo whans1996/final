@@ -1104,7 +1104,7 @@ public final class HttpLinker {
                 } else if (depth == 0
                         && (token.is(";")
                                 || token.is(",")
-                                || token.line() > t.get(end - 1).line())) {
+                                || token.line() > t.get(end - 1).endLine())) {
                     break;
                 }
                 end++;

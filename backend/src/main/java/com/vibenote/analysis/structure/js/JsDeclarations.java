@@ -542,7 +542,7 @@ final class JsDeclarations {
         boolean continues =
                 (prev.kind() == JsToken.Kind.PUNCT && !prev.is("]"))
                         || EXPRESSION_BEFORE.contains(prev.text());
-        return prev.line() < t.get(k).line() && !continues;
+        return prev.endLine() < t.get(k).line() && !continues;
     }
 
     private void arrow(int a) {
@@ -940,7 +940,7 @@ final class JsDeclarations {
                 break;
             }
             if (j > from
-                    && token.line() > t.get(j - 1).line()
+                    && token.line() > t.get(j - 1).endLine()
                     && !continuesAfter(t.get(j - 1))
                     && !continuesBefore(token)) {
                 end = j;

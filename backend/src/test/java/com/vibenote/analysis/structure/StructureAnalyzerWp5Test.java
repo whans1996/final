@@ -283,4 +283,49 @@ class StructureAnalyzerWp5Test {
         assertThat(http(response)).containsExactly(edge(1, 100, 4), edge(1, 101, 8));
         assertThat(httpUnresolved(response)).isEmpty();
     }
+
+    // ---- 4. 여러 줄 토큰의 끝 줄 ----
+
+    @Test
+    void WP5_AC21_4_여러_줄_템플릿_바로_뒤_TS_non_null은_지워_간선이_된다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos/{id}", 100), api("GET", "/api/items", 101)),
+                        js(
+                                1,
+                                "src/api.ts",
+                                """
+                                import axios from 'axios'
+                                export const get = (id: number) => axios.get(`/api/todos/${
+                                  id
+                                }`!)
+                                /* 여러 줄
+                                   주석 */ axios.get('/api/items')
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 2), edge(1, 101, 6));
+        assertThat(httpUnresolved(response)).isEmpty();
+    }
+
+    @Test
+    void WP5_AC21_4_여러_줄_템플릿_다음_줄은_앞_식에_이어_붙이지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("GET", "/api/items", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                import axios from 'axios'
+                                const url = `/api/${
+                                  'todos'
+                                }`
+                                function items() { return axios.get('/api/items') }
+                                axios.get(url)
+                                items()
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 6), edge(1, 101, 5));
+        assertThat(httpUnresolved(response)).isEmpty();
+    }
 }
