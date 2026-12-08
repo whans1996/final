@@ -52,7 +52,13 @@ const tooLong = computed(() => length.value > MAX)
 const pending = computed(() => current.value?.status === 'PENDING')
 const blocked = computed(() => usage.isBlocked('SELF_EXPLANATION'))
 const canSend = computed(
-  () => !sending.value && !pending.value && !blocked.value && !tooShort.value && !tooLong.value,
+  () =>
+    !sending.value &&
+    !deleting.value &&
+    !pending.value &&
+    !blocked.value &&
+    !tooShort.value &&
+    !tooLong.value,
 )
 const noteId = computed(() => `self-explain-remaining-${props.conceptId}`)
 const gradeLabel = (value) => GRADES.find((g) => g.value === value)?.label ?? value
@@ -158,10 +164,13 @@ function resume() {
 
 async function remove() {
   if (!current.value) return
+  // 지우는 사이 새 설명이 보이게 됐으면(보내기와 겹침) 늦게 끝난 삭제가 그것을 비우지 않는다 (#431)
+  const id = current.value.id
   deleting.value = true
   error.value = ''
   try {
-    await deleteSelfExplanation(current.value.id)
+    await deleteSelfExplanation(id)
+    if (current.value?.id !== id) return
     polling.stop()
     current.value = null
     emit('suggest', null)
