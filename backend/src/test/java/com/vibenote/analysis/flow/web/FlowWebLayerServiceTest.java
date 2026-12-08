@@ -243,6 +243,19 @@ class FlowWebLayerServiceTest {
     }
 
     @Test
+    void AC9_개념_카드_조회가_실패해도_흐름은_webLayer_없이_준다() {
+        // Codex #434: 개념 조회가 구조 근거 계산 뒤로 옮겨져도 같은 예외 복구 범위를 지킨다
+        when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
+        when(flowMapper.findPublishedConcepts(any())).thenThrow(new IllegalStateException("db"));
+
+        List<FlowResponse> out = service.attach(7, List.of(flow(1, FlowStatus.DONE)));
+
+        assertThat(out).hasSize(1);
+        assertThat(out.get(0).webLayer()).isNull();
+        assertThat(out.get(0).steps()).hasSize(1);
+    }
+
+    @Test
     void AC9_DONE이_아닌_흐름은_webLayer가_null() {
         when(structureService.forDoneAnalysis(anyLong(), any())).thenReturn(structure(false));
 

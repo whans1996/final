@@ -322,6 +322,9 @@ async function refreshCounts() {
   }
 }
 
+// 흐름 탭에서 흐름이 새로 끝나면 올려 "다음 행동"이 다시 판단하게 한다 (Codex #434)
+const flowsDoneTick = ref(0)
+
 function onUpdated(changes) {
   analysis.value = { ...analysis.value, ...changes }
 }
@@ -620,6 +623,7 @@ watch(
           :analysis-id="analysis.id"
           :mine="mine"
           :quiz-status="analysis.quizStatus ?? null"
+          :refresh-key="flowsDoneTick"
         />
         <p
           v-if="coverage && coverage.dropped > 0"
@@ -720,6 +724,7 @@ watch(
                   :apis="analysis.overview?.apis ?? []"
                   :readonly="!mine"
                   @select-file="selectFile"
+                  @flows-done="flowsDoneTick++"
                 />
                 <AnalysisConceptsTab
                   v-else-if="activeTab === 'concepts'"

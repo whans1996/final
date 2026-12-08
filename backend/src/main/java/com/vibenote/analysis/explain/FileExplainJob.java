@@ -57,7 +57,7 @@ public class FileExplainJob {
             if (result.isEmpty()) {
                 requestService.markFailed(fileId);
             } else {
-                requestService.markDone(result.get(0));
+                requestService.markDone(detail.getId(), result.get(0));
             }
         } catch (RuntimeException e) {
             log.warn("파일 {} 설명 요청 실패", fileId, e);

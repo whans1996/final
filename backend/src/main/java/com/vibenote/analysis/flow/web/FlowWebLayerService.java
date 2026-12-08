@@ -126,7 +126,16 @@ public class FlowWebLayerService {
                 controllers.putIfAbsent(api.method() + " " + api.path(), api.fileId());
             }
         }
-        Map<String, Long> conceptIds = web == null ? Map.of() : conceptIds();
+        Map<String, Long> conceptIds = Map.of();
+        if (web != null) {
+            try {
+                conceptIds = conceptIds();
+            } catch (RuntimeException e) {
+                // W-1 AC9: 개념 카드 조회가 실패해도 흐름 조회는 막지 않는다 (webLayer만 뺀다, Codex #434)
+                log.warn("웹 바깥 층 개념 카드를 읽지 못함 analysisId={}: {}", analysisId, e.toString());
+                web = null;
+            }
+        }
         List<FlowResponse> out = new ArrayList<>(responses.size());
         for (FlowResponse response : responses) {
             if (!done(response)) {
@@ -136,15 +145,24 @@ public class FlowWebLayerService {
             List<FlowStep> steps = gradeSafely(analysisId, response.steps(), ranges, links);
             FlowResponse graded = response.withSteps(steps);
             if (web != null) {
-                graded =
-                        graded.withWebLayer(
-                                WebLayerBuilder.build(
-                                        response.method(),
-                                        response.path(),
-                                        controllers.get(response.method() + " " + response.path()),
-                                        steps,
-                                        web,
-                                        conceptIds));
+                try {
+                    graded =
+                            graded.withWebLayer(
+                                    WebLayerBuilder.build(
+                                            response.method(),
+                                            response.path(),
+                                            controllers.get(
+                                                    response.method() + " " + response.path()),
+                                            steps,
+                                            web,
+                                            conceptIds));
+                } catch (RuntimeException e) {
+                    log.warn(
+                            "웹 바깥 층을 만들지 못함 analysisId={} flowId={}: {}",
+                            analysisId,
+                            response.id(),
+                            e.toString());
+                }
             }
             out.add(graded);
         }

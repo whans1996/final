@@ -139,14 +139,15 @@ export const SCENES = [
       const mark = ((await replay.locator('[data-e2e=grade-mark]').first().textContent()) || '').trim();
       if (!/[■□]/.test(mark)) throw new Error(`재생 단계에 ■□ 근거 표시가 없다: "${mark}"`);
 
-      // WP-5 AC6: 코드 지도 탭에서 흐름을 겹치면 주소에 flow가 붙고 범례가 흐름 선로를 설명한다
+      // WP-5 AC6: 코드 지도 탭에서 흐름을 겹치면 주소에 flow가 붙고 범례가 흐름 선로를 설명한다.
+      // mock 흐름은 이 저장소에 없는 파일을 가리켜(fileId null) "이 흐름의 파일이 지도에 없어요"가 뜬다. 둘 중 하나면 통과 (Codex #434)
       await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
       const overlay = page.locator('[data-e2e=flow-overlay]');
       await overlay.waitFor();
       const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
       await overlay.selectOption(flowValue);
       await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
-      await page.locator('[data-role=legend]', { hasText: '굵은 선 = 흐름' }).waitFor();
+      await page.locator('[data-role=legend]:has-text("굵은 선 = 흐름"), [data-message=flow-off-map]').first().waitFor();
 
       // 수준 전환 (WP-6 F3): 입문 → 주니어로 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다
       await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);

@@ -3,7 +3,8 @@
 // 내 분석: DONE 흐름이 없으면 흐름 만들기 → 퀴즈가 READY이고 아직 풀지 않았으면 퀴즈 → 그 밖은 오늘 복습.
 // 남의 공개 분석(비회원 포함)은 "코드 지도 보기"만. 흐름·퀴즈를 못 불러오면 그 조건은 건너뛴다(복습으로 떨어진다).
 // 판단 전에는 아무것도 그리지 않는다 (줄이 바뀌며 튀지 않게).
-import { computed, onMounted, ref } from 'vue'
+// 흐름이 새로 끝나거나(refreshKey) 퀴즈 상태가 바뀌면 다시 판단한다 (Codex #434: 방금 한 일을 계속 권하지 않게).
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisFlows } from '@/api/analyses'
 import { fetchAnalysisQuiz } from '@/api/quizzes'
@@ -14,6 +15,8 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
   /** 분석 상세 quizStatus (READY·GENERATING·FAILED·null) */
   quizStatus: { type: String, default: null },
+  /** 바뀌면 다시 판단한다 (부모가 흐름이 새로 DONE이 될 때 올린다) */
+  refreshKey: { type: Number, default: 0 },
 })
 
 // 'flow' | 'quiz' | 'review' | 'map' | null(판단 전)
@@ -69,6 +72,13 @@ async function decide() {
 onMounted(() => {
   if (props.mine) decide()
 })
+
+watch(
+  () => [props.quizStatus, props.refreshKey],
+  () => {
+    if (props.mine) decide()
+  },
+)
 </script>
 
 <template>

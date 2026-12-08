@@ -73,4 +73,20 @@ describe('AnalysisNextAction (WP-5 AC11)', () => {
     const failed = await mountAction({ mine: true, quizStatus: null })
     expect(link(failed).text()).toBe('오늘 복습하기 →')
   })
+
+  it('WP5_AC11 흐름이 새로 끝나거나(refreshKey) 퀴즈 상태가 바뀌면 다시 판단한다 (Codex #434)', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([])
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue({ quizId: 3, lastAttempt: null })
+    const w = await mountAction({ mine: true, quizStatus: 'FAILED' })
+    expect(link(w).text()).toBe('실행 흐름 하나 만들기 →')
+
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([{ id: 1, status: 'DONE' }])
+    await w.setProps({ refreshKey: 1 })
+    await flushPromises()
+    expect(link(w).text()).toBe('오늘 복습하기 →')
+
+    await w.setProps({ quizStatus: 'READY' })
+    await flushPromises()
+    expect(link(w).text()).toBe('확인 퀴즈 풀기 →')
+  })
 })

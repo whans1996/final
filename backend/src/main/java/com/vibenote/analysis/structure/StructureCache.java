@@ -1,6 +1,7 @@
 package com.vibenote.analysis.structure;
 
 import com.vibenote.analysis.AnalysisDeletedEvent;
+import com.vibenote.analysis.AnalysisFileExplainedEvent;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import java.time.Duration;
@@ -19,9 +20,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 /**
  * 구조 계산 결과 캐시와 동시 계산 상한 (F-21a 5.3절 4). 분석 id 단위로 메모리에만 둔다 (DB 저장 없음).
  *
- * <p>DONE 분석의 선별 파일·역할·개요는 바뀌지 않으므로(파일은 SELECTING, 역할·개요는 EXPLAINING 때 쓰고 그 뒤에는 삭제만 있다) 결과를 그대로 다시
- * 쓴다. 같은 분석을 동시에 요청하면 계산은 하나만 하고 나머지는 그 결과를 기다린다. 계산은 전체에서 {@code maxConcurrent}개까지만 하고, {@code
- * queueTimeout} 안에 자리가 나지 않으면 ANALYSIS_007이다. 열람 권한은 캐시와 상관없이 호출자가 매 요청 확인한다.
+ * <p>DONE 분석의 선별 파일·역할·개요는 바뀌지 않으므로(요청 시 파일 설명이 저장되면 그 분석만 비운다)(파일은 SELECTING, 역할·개요는 EXPLAINING 때
+ * 쓰고 그 뒤에는 삭제만 있다) 결과를 그대로 다시 쓴다. 같은 분석을 동시에 요청하면 계산은 하나만 하고 나머지는 그 결과를 기다린다. 계산은 전체에서 {@code
+ * maxConcurrent}개까지만 하고, {@code queueTimeout} 안에 자리가 나지 않으면 ANALYSIS_007이다. 열람 권한은 캐시와 상관없이 호출자가 매
+ * 요청 확인한다.
  */
 @Component
 public class StructureCache {
@@ -94,6 +96,14 @@ public class StructureCache {
     /** 삭제가 커밋되면 비운다. 그 전에 시작한 계산이 뒤늦게 넣어도 열람 확인이 404로 막고, 크기 상한이 결국 밀어낸다. */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisDeletedEvent event) {
+        synchronized (results) {
+            results.remove(event.analysisId());
+        }
+    }
+
+    /** 요청 시 파일 설명이 저장되면 그 분석의 노드 역할·요약이 바뀌므로 커밋 뒤 비운다 (WP-5 AC4, Codex #434). */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void evict(AnalysisFileExplainedEvent event) {
         synchronized (results) {
             results.remove(event.analysisId());
         }

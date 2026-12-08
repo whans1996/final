@@ -28,7 +28,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select-file'])
+// flows-done: 흐름이 새로 DONE이 됨 (분석 상세 "다음 행동"이 다시 판단한다, WP-5 Codex #434)
+const emit = defineEmits(['select-file', 'flows-done'])
 const aiUsage = useAiUsageStore()
 
 const flows = ref(null)
@@ -89,7 +90,10 @@ async function poll(isCurrent) {
     flows.value = result
     loadError.value = ''
     // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
-    if (before && hasNewDone(before, result)) levelStore.refreshOriginal(props.analysisId)
+    if (before && hasNewDone(before, result)) {
+      levelStore.refreshOriginal(props.analysisId)
+      emit('flows-done')
+    }
     return hasPending(result)
   } catch (error) {
     if (isCurrent()) loadError.value = errorMessage(error)
@@ -111,6 +115,7 @@ async function submit(endpoints) {
   requestError.value = ''
   try {
     const result = await requestAnalysisFlows(props.analysisId, endpoints)
+    if (hasNewDone(flows.value ?? [], result)) emit('flows-done')
     flows.value = result
     loadError.value = ''
     const made = new Set(result.map(key))
