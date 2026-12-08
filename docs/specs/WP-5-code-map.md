@@ -275,10 +275,11 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 - [ ] PR① AC1~AC14: 실패 테스트(red) → BE·FE(green) → openapi.json → scenes.mjs → contract-checker·ui-verifier·reviewer → PR(`Roadmap: WP-5 (일부)`, `Refs #364`, @JoonseobKim)
   - [x] AC1·AC2 (12-08): `SymbolLocator`(Java JavaParser, 파싱 실패·JS·TS·Vue·XML은 FE 규칙을 옮긴 `SymbolRangeScanner`), 공용 fixture `backend/src/test/resources/symbols/`(Spotless 제외, FE `symbolRange.spec.js`도 읽음), `FlowEvidenceGrader`·`FileLinks`, `FlowWebLayerService`가 웹 근거와 같은 LRU 항목에 간선·줄 범위를 둠. Java 인터페이스 메서드(본문 없음)는 BE만 이름 줄을 준다(FE는 못 찾음, AC9에서 BE 범위를 먼저 쓴다)
   - [x] AC3·AC4 (12-08): `analysis/concept/ConceptLocationGrader`(lineHint `L12`·`L12-L30` 파싱, 파일 줄 수는 조회 SQL에서 `file_blobs` 원문으로 계산), 분석 개념 탭 `AnalysisConceptItem`·카드 상세 `ConceptAppearanceResponse`(B 공통 `ConceptMapper.xml`)에 `startLine`·`endLine`·`grade`. 구조 노드 `summary`·`tags: []`, 간선 `grade: CODE`
-  - [ ] FE AC5~AC13 · AC14 `scenes.mjs`
+  - [x] FE AC5~AC13 (12-08): 상세 탭 BaseTabs·"코드 지도", 흐름 겹치기(`utils/structureGraph.js` `flowOverlay`, `?flow=`), 노드 패널 요약·"■ 코드로 확인", `GradeMark`·`utils/flowEvidence.js`, 재생 BE 범위, 줄 이동(`selectFile(fileId, lines)`, B `ConceptAppearances`), `AnalysisNextAction`, 쉬운 말 + `jargon.spec.js`, `utils/codeWindow.js`(CodeViewer·ShikiCode). 선별 밖 개념 등장 위치(fileId null)는 B 카드 상세에서 지금처럼 분석 상세로 간다(A 개념 탭은 이미 링크 없음)
+  - [x] AC14 `scenes.mjs` (12-08): 장면 3 재생 ■□·코드 지도 흐름 겹치기(선택·`?flow=`·범례), 장면 4 개념 등장 위치 → `lines`·형광펜. mock 흐름 단계는 DS-02-01 파일을 가리켜 팀 저장소에서 `fileId`가 없으므로 **단계 배지 검사는 실제 LLM 시연(WP-14)으로 넘긴다**. 새 선택자는 conventions 8절대로 `data-e2e`
 - [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim)
 - [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`)
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (PR마다)
-- [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)
+- [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동, PR① 12-08 반영), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)
 - [ ] PR CI 초록·Codex COMPLETE (PR마다)
 - [ ] 상태 DONE (PR③ 머지 후), 로드맵·WBS·간트 끝 날짜

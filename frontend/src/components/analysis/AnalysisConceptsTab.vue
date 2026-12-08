@@ -212,6 +212,7 @@ async function link(concept) {
             type="button"
             class="max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
             data-action="open-file"
+            :data-e2e="item.startLine != null ? 'concept-lines' : undefined"
             @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
           >
             <FilePath v-if="item.filePath" :path="item.filePath" /><span v-if="item.lineHint">

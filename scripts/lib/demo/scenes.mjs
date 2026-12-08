@@ -2,7 +2,8 @@
 // 규칙 (V-3 AC5): 기다림은 화면 조건(요소·속성·글자·분석 DONE)으로만 한다. 고정 시간 기다림 함수는 쓰지 않는다 (scripts/test/demo.test.mjs가 막는다).
 // 선택자는 역할·라벨을 먼저, 없으면 화면이 이미 단 data-* 속성을 쓴다.
 // CI는 mock LLM이라 장면 2는 URL 대신 DS-09 팀 저장소 ZIP으로 분석한다 (URL 분석과 사전 분석 전환은 WP-14).
-// WP-5(코드 지도)가 머지되면 장면 3에 "■ 코드로 확인 / □ AI 해석", 장면 4에 근거 → 코드 줄 이동 검사를 더한다 (V-3 spec 8절).
+// WP-5(코드 지도): 장면 3에 "■ 코드로 확인 / □ AI 해석" 표시와 코드 지도 흐름 겹치기, 장면 4에 개념 근거 → 코드 줄 이동 검사 (WP-5 AC14).
+// mock 흐름 단계는 DS-02-01 파일을 가리켜 팀 저장소에서는 fileId가 없다 → 겹치기는 선택·주소·범례까지 보고, 단계 배지는 실제 LLM 시연(WP-14)에서 본다.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -134,6 +135,18 @@ export const SCENES = [
       );
       const progress = (await replay.locator('[data-replay-progress]').textContent()).trim();
       if (!/^2\s*\/\s*\d+/.test(progress)) throw new Error(`재생 진행 표시가 2 / N이 아니다: ${progress}`);
+      // WP-5 AC8: 재생 중 단계에 ■ 또는 □ 표시
+      const mark = ((await replay.locator('[data-e2e=grade-mark]').first().textContent()) || '').trim();
+      if (!/[■□]/.test(mark)) throw new Error(`재생 단계에 ■□ 근거 표시가 없다: "${mark}"`);
+
+      // WP-5 AC6: 코드 지도 탭에서 흐름을 겹치면 주소에 flow가 붙고 범례가 흐름 선로를 설명한다
+      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=structure`);
+      const overlay = page.locator('[data-e2e=flow-overlay]');
+      await overlay.waitFor();
+      const flowValue = await overlay.locator('option:not([value=""])').first().getAttribute('value');
+      await overlay.selectOption(flowValue);
+      await page.waitForURL((url) => url.searchParams.get('flow') === flowValue);
+      await page.locator('[data-role=legend]', { hasText: '굵은 선 = 흐름' }).waitFor();
 
       // 수준 전환 (WP-6 F3): 입문 → 주니어로 바꾸면 같은 파일의 설명 글이 바뀐다. mock은 빨라 "만드는 중"은 요구하지 않는다
       await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=files`);
@@ -171,6 +184,12 @@ export const SCENES = [
       await page.locator('[data-action=submit]').click();
       await page.locator('[data-message=score]').waitFor();
       await page.locator('[data-part=explanation]').first().waitFor();
+
+      // WP-5 AC10: 개념 탭에서 코드로 확인한 등장 위치를 누르면 파일 탭 주소에 lines가 붙고 그 줄이 형광펜으로 칠해진다
+      await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=concepts`);
+      await page.locator('[data-e2e=concept-lines]').first().click();
+      await page.waitForURL((url) => url.searchParams.get('tab') === 'files' && /^\d+(-\d+)?$/.test(url.searchParams.get('lines') || ''));
+      await page.locator('[data-section=file-detail] [data-highlighted=true]').first().waitFor();
 
       // 개념 카드: 분석의 개념 탭에서 카드를 열고, 오늘 복습으로 잡으면 평가 버튼 4개에 다음 날짜가 보인다 (WP-7 P4)
       await page.goto(`${ctx.base}/analyses/${ctx.analysisId}?tab=concepts`);
