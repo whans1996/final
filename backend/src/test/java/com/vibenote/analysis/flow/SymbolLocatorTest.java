@@ -119,6 +119,32 @@ class SymbolLocatorTest {
     }
 
     @Test
+    void WP5_AC1_Java_클래스_부분이_있으면_그_타입이_직접_선언한_메서드만_본다() {
+        // Codex #434: 중첩·익명 클래스의 같은 이름 메서드를 잡으면 다른 줄을 "■ 코드로 확인"으로 보인다
+        String code =
+                """
+                class Outer {
+                    static class Helper {
+                        void run() {
+                        }
+                    }
+                    Runnable r = new Runnable() {
+                        public void run() {
+                        }
+                    };
+                    void run() {
+                        work();
+                    }
+                }
+                """;
+
+        assertThat(SymbolLocator.locate(code, "Outer.run", "Outer.java"))
+                .isEqualTo(new SymbolRange(10, 12));
+        assertThat(SymbolLocator.locate(code, "Helper.run", "Outer.java"))
+                .isEqualTo(new SymbolRange(3, 4));
+    }
+
+    @Test
     void WP5_AC1_Java_파싱에_실패해도_규칙으로_찾는다() {
         String code =
                 """

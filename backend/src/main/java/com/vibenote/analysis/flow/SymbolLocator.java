@@ -85,16 +85,19 @@ public final class SymbolLocator {
             SymbolRange type = typeLine(unit, name);
             return new Found(type != null ? type : callable(unit, name));
         }
-        Node scope = unit;
-        if (parts.owner() != null) {
-            Optional<TypeDeclaration> owner =
-                    unit.findFirst(
-                            TypeDeclaration.class, t -> t.getNameAsString().equals(parts.owner()));
-            if (owner.isPresent()) {
-                scope = owner.get();
-            }
+        SymbolRange decl;
+        Optional<TypeDeclaration> owner =
+                parts.owner() == null
+                        ? Optional.empty()
+                        : unit.findFirst(
+                                TypeDeclaration.class,
+                                t -> t.getNameAsString().equals(parts.owner()));
+        if (owner.isPresent()) {
+            // 그 타입이 직접 선언한 메서드·생성자만 본다. 중첩·익명 클래스의 같은 이름을 잡으면 다른 줄을 코드로 확인했다고 보인다 (Codex #434)
+            decl = owned((TypeDeclaration<?>) owner.get(), name);
+        } else {
+            decl = callable(unit, name);
         }
-        SymbolRange decl = callable(scope, name);
         return new Found(decl != null ? decl : typeLine(unit, name));
     }
 
@@ -105,14 +108,25 @@ public final class SymbolLocator {
                 .orElse(null);
     }
 
+    private static SymbolRange owned(TypeDeclaration<?> owner, String name) {
+        return owner.getMembers().stream()
+                .filter(
+                        m ->
+                                m instanceof CallableDeclaration<?> c
+                                        && c.getNameAsString().equals(name))
+                .findFirst()
+                .map(m -> range((CallableDeclaration<?>) m))
+                .orElse(null);
+    }
+
     @SuppressWarnings("rawtypes")
     private static SymbolRange callable(Node scope, String name) {
         Optional<CallableDeclaration> found =
                 scope.findFirst(CallableDeclaration.class, c -> c.getNameAsString().equals(name));
-        if (found.isEmpty()) {
-            return null;
-        }
-        CallableDeclaration<?> c = found.get();
+        return found.map(c -> range((CallableDeclaration<?>) c)).orElse(null);
+    }
+
+    private static SymbolRange range(CallableDeclaration<?> c) {
         int start = c.getName().getBegin().map(p -> p.line).orElse(-1);
         if (start < 0) {
             return null;
