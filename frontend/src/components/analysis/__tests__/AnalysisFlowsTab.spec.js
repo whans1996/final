@@ -44,14 +44,25 @@ function flow(partial) {
   }
 }
 
+// FAILED가 아닌 DONE 흐름 n개. API 4개 × 정상·실패 경로 순서(GET 정상, GET 실패, POST 정상 …)로 채운다 (WP-5 AC24 상한 6)
+function doneFlows(n) {
+  const slots = apis.flatMap((api) =>
+    ['NORMAL', 'FAILURE'].map((scenario) => ({ method: api.method, path: api.path, scenario })),
+  )
+  return slots
+    .slice(0, n)
+    .map((slot, i) => flow({ id: i + 1, ...slot, status: 'DONE', summary: 's', steps: [] }))
+}
+
 async function mountTab(props = {}) {
   const wrapper = mount(AnalysisFlowsTab, { props: { analysisId: 42, apis, ...props } })
   await flushPromises()
   return wrapper
 }
 
-function checkbox(wrapper, api) {
-  return wrapper.find(`input[data-api="${api}"]`)
+// WP-5 AC23: API마다 정상·실패 경로 체크박스가 있다. 시나리오를 빼면 정상
+function checkbox(wrapper, api, scenario = 'NORMAL') {
+  return wrapper.find(`input[data-api="${api}"][data-scenario="${scenario}"]`)
 }
 
 function submitButton(wrapper) {
@@ -90,7 +101,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     const wrapper = await mountTab()
 
     expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledWith(42)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(8)
     expect(checkbox(wrapper, 'GET /api/todos').attributes('disabled')).toBeDefined()
     expect(checkbox(wrapper, 'PATCH /api/todos/{id}').attributes('disabled')).toBeDefined()
     expect(checkbox(wrapper, 'POST /api/todos').attributes('disabled')).toBeUndefined()
@@ -102,23 +113,16 @@ describe('AnalysisFlowsTab (F-07)', () => {
   })
 
   it('AC14 남은 개수까지만 체크되고 버튼에 고른 개수를 보여 준다', async () => {
-    analysesApi.fetchAnalysisFlows.mockResolvedValue([
-      flow({
-        id: 7,
-        method: 'GET',
-        path: '/api/todos',
-        status: 'DONE',
-        summary: '요약',
-        steps: [],
-      }),
-    ])
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(4))
     const wrapper = await mountTab()
 
     expect(wrapper.text()).toContain('2개 더 만들 수 있습니다')
-    await checkbox(wrapper, 'POST /api/todos').setValue(true)
     await checkbox(wrapper, 'PATCH /api/todos/{id}').setValue(true)
+    await checkbox(wrapper, 'DELETE /api/todos/{id}').setValue(true)
 
-    expect(checkbox(wrapper, 'DELETE /api/todos/{id}').attributes('disabled')).toBeDefined()
+    expect(
+      checkbox(wrapper, 'PATCH /api/todos/{id}', 'FAILURE').attributes('disabled'),
+    ).toBeDefined()
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
     expect(submitButton(wrapper).text()).toBe('실행 흐름 만들기 (2개)')
   })
@@ -132,24 +136,74 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
   })
 
-  it('AC14 FAILED가 아닌 흐름이 3개면 한도 안내를 보여 주고 체크할 수 없다', async () => {
+  it('AC14·WP5_AC24 FAILED가 아닌 흐름이 6개면 한도 안내를 보여 주고 체크할 수 없다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(6))
+
+    const wrapper = await mountTab()
+
+    expect(wrapper.text()).toContain('실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.')
+    expect(checkbox(wrapper, 'DELETE /api/todos/{id}').attributes('disabled')).toBeDefined()
+    expect(
+      checkbox(wrapper, 'DELETE /api/todos/{id}', 'FAILURE').attributes('disabled'),
+    ).toBeDefined()
+  })
+
+  it('WP5_AC24 FAILED가 아닌 흐름이 5개면 하나 더 만들 수 있다 (FAILED는 세지 않는다)', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([
-      flow({ id: 1, method: 'GET', path: '/api/todos', status: 'DONE', summary: 's', steps: [] }),
-      flow({ id: 2, method: 'POST', path: '/api/todos', status: 'DONE', summary: 's', steps: [] }),
+      ...doneFlows(5),
       flow({
-        id: 3,
-        method: 'PATCH',
+        id: 9,
+        method: 'DELETE',
         path: '/api/todos/{id}',
-        status: 'DONE',
-        summary: 's',
-        steps: [],
+        status: 'FAILED',
+        errorMessage: 'x',
       }),
     ])
 
     const wrapper = await mountTab()
 
-    expect(wrapper.text()).toContain('실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.')
-    expect(checkbox(wrapper, 'DELETE /api/todos/{id}').attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain('1개 더 만들 수 있습니다')
+    expect(
+      checkbox(wrapper, 'PATCH /api/todos/{id}', 'FAILURE').attributes('disabled'),
+    ).toBeUndefined()
+  })
+
+  it('WP5_AC23 API마다 정상·실패 경로를 골라 시나리오와 함께 요청하고, 이미 있는 시나리오만 막는다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue([
+      flow({
+        id: 7,
+        method: 'POST',
+        path: '/api/todos',
+        scenario: 'FAILURE',
+        status: 'DONE',
+        summary: '요약',
+        steps: [],
+      }),
+    ])
+    analysesApi.requestAnalysisFlows.mockResolvedValue([
+      flow({ id: 7, scenario: 'FAILURE', status: 'DONE', summary: '요약', steps: [] }),
+      flow({ id: 8, method: 'POST', path: '/api/todos', scenario: 'NORMAL' }),
+      flow({ id: 9, method: 'GET', path: '/api/todos', scenario: 'FAILURE' }),
+    ])
+    const wrapper = await mountTab()
+
+    const row = wrapper.find('[data-api-row="POST /api/todos"]')
+    expect(row.text()).toContain('정상')
+    expect(row.text()).toContain('실패 경로')
+    expect(checkbox(wrapper, 'POST /api/todos', 'FAILURE').attributes('disabled')).toBeDefined()
+    expect(checkbox(wrapper, 'POST /api/todos', 'NORMAL').attributes('disabled')).toBeUndefined()
+
+    await checkbox(wrapper, 'POST /api/todos', 'NORMAL').setValue(true)
+    await checkbox(wrapper, 'GET /api/todos', 'FAILURE').setValue(true)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledWith(42, [
+      { method: 'GET', path: '/api/todos', scenario: 'FAILURE' },
+      { method: 'POST', path: '/api/todos', scenario: 'NORMAL' },
+    ])
+    expect(wrapper.find('[data-flow="7"] [data-scenario]').text()).toBe('(실패 경로)')
+    expect(wrapper.find('[data-flow="8"] [data-scenario]').text()).toBe('(정상)')
   })
 
   it('AC15 요청 뒤 PENDING이 있으면 3초마다 다시 불러오고 모두 끝나면 멈춘다', async () => {
@@ -166,7 +220,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     await flushPromises()
 
     expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledWith(42, [
-      { method: 'POST', path: '/api/todos' },
+      { method: 'POST', path: '/api/todos', scenario: 'NORMAL' },
     ])
     expect(wrapper.text()).toContain('실행 흐름을 만드는 중입니다…')
     const callsAfterRequest = analysesApi.fetchAnalysisFlows.mock.calls.length
@@ -243,7 +297,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     await flushPromises()
 
     expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledWith(42, [
-      { method: 'PATCH', path: '/api/todos/{id}' },
+      { method: 'PATCH', path: '/api/todos/{id}', scenario: 'NORMAL' },
     ])
   })
 
@@ -252,7 +306,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
       apiError(400, {
         code: 'ANALYSIS_003',
-        message: '실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
       }),
     )
     const wrapper = await mountTab()
@@ -262,7 +316,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     await flushPromises()
 
     expect(wrapper.find('[role="alert"]').text()).toBe(
-      '실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.',
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
     )
     expect(checkbox(wrapper, 'POST /api/todos').element.checked).toBe(true)
 
@@ -271,7 +325,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
     await flushPromises()
     expect(analysesApi.requestAnalysisFlows).toHaveBeenCalledTimes(2)
     expect(analysesApi.requestAnalysisFlows).toHaveBeenLastCalledWith(42, [
-      { method: 'POST', path: '/api/todos' },
+      { method: 'POST', path: '/api/todos', scenario: 'NORMAL' },
     ])
   })
 
@@ -280,30 +334,12 @@ describe('AnalysisFlowsTab (F-07)', () => {
     analysesApi.requestAnalysisFlows.mockRejectedValueOnce(
       apiError(400, {
         code: 'ANALYSIS_003',
-        message: '실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.',
+        message: '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
       }),
     )
     const wrapper = await mountTab()
     await checkbox(wrapper, 'POST /api/todos').setValue(true)
-    analysesApi.fetchAnalysisFlows.mockResolvedValueOnce([
-      flow({ id: 1, method: 'GET', path: '/api/todos', status: 'DONE', summary: 's', steps: [] }),
-      flow({
-        id: 2,
-        method: 'PATCH',
-        path: '/api/todos/{id}',
-        status: 'DONE',
-        summary: 's',
-        steps: [],
-      }),
-      flow({
-        id: 3,
-        method: 'DELETE',
-        path: '/api/todos/{id}',
-        status: 'DONE',
-        summary: 's',
-        steps: [],
-      }),
-    ])
+    analysesApi.fetchAnalysisFlows.mockResolvedValueOnce(doneFlows(6))
 
     await submitButton(wrapper).trigger('click')
     await flushPromises()
@@ -311,25 +347,16 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-message="limit"]').exists()).toBe(true)
     expect(wrapper.find('[role="alert"]').text()).toBe(
-      '실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.',
+      '실행 흐름은 분석 하나에 6개까지 만들 수 있습니다.',
     )
   })
 
   it('AC16 남은 개수가 0이면 FAILED 카드의 다시 만들기를 막는다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([
-      flow({ id: 1, method: 'GET', path: '/api/todos', status: 'DONE', summary: 's', steps: [] }),
-      flow({ id: 2, method: 'POST', path: '/api/todos', status: 'DONE', summary: 's', steps: [] }),
+      ...doneFlows(6),
       flow({
-        id: 3,
+        id: 9,
         method: 'DELETE',
-        path: '/api/todos/{id}',
-        status: 'DONE',
-        summary: 's',
-        steps: [],
-      }),
-      flow({
-        id: 4,
-        method: 'PATCH',
         path: '/api/todos/{id}',
         status: 'FAILED',
         errorMessage: 'x',
@@ -353,7 +380,7 @@ describe('AnalysisFlowsTab (F-07)', () => {
 
     expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(4)
+    expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(8)
   })
 })
 

@@ -5,8 +5,10 @@
 // 내 분석이면 AI 사용량을 불러와 AI를 잠시 멈췄을 때 FAILED 다시 만들기를 끄고, 접수가 503 LLM_001이면 다시 불러온다 (WP-2b #383).
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 // 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
+// WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
 import { computed, onMounted, ref } from 'vue'
 import { fetchAnalysisFlows, requestAnalysisFlows } from '@/api/analyses'
+import { SCENARIOS, apiKey, flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 import { errorCode, errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -18,7 +20,7 @@ import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { useAiUsageStore } from '@/stores/aiUsage'
 
 const POLL_INTERVAL_MS = 3000
-const MAX_FLOWS = 3
+const MAX_FLOWS = 6
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
 const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 
@@ -39,9 +41,10 @@ const submitting = ref(false)
 const requestError = ref('')
 let lastRequest = []
 
-const key = (item) => `${item.method} ${item.path}`
+// 고른 것·흐름은 "메서드 경로 시나리오"로 가른다
+const key = (api, scenario) => flowKey({ ...api, scenario })
 
-const flowByKey = computed(() => new Map((flows.value ?? []).map((f) => [key(f), f])))
+const flowByKey = computed(() => new Map((flows.value ?? []).map((f) => [flowKey(f), f])))
 const remaining = computed(
   () => MAX_FLOWS - (flows.value ?? []).filter((f) => f.status !== 'FAILED').length,
 )
@@ -71,8 +74,8 @@ const shownFlows = computed(
     ),
 )
 
-function isDisabled(api) {
-  const k = key(api)
+function isDisabled(api, scenario) {
+  const k = key(api, scenario)
   if (flowByKey.value.has(k) || submitting.value) return true
   return !selected.value.includes(k) && selected.value.length >= remaining.value
 }
@@ -118,7 +121,7 @@ async function submit(endpoints) {
     if (hasNewDone(flows.value ?? [], result)) emit('flows-done')
     flows.value = result
     loadError.value = ''
-    const made = new Set(result.map(key))
+    const made = new Set(result.map(flowKey))
     selected.value = selected.value.filter((k) => !made.has(k))
     // 방금 받은 목록이 최신이므로 다음 조회는 한 주기 뒤에 한다
     if (hasPending(result)) polling.start({ delay: POLL_INTERVAL_MS })
@@ -141,19 +144,22 @@ async function submit(endpoints) {
 // 멈춘 동안 FAILED 흐름을 다시 보내는 "다시 시도"는 끈다 (WP-2b, 카드의 다시 만들기와 같은 규칙)
 function retryBlocked() {
   return (
-    aiUsage.isPaused() && lastRequest.some((e) => flowByKey.value.get(key(e))?.status === 'FAILED')
+    aiUsage.isPaused() &&
+    lastRequest.some((e) => flowByKey.value.get(flowKey(e))?.status === 'FAILED')
   )
 }
 
 function requestSelected() {
-  const endpoints = props.apis
-    .filter((api) => selected.value.includes(key(api)))
-    .map(({ method, path }) => ({ method, path }))
+  const endpoints = props.apis.flatMap(({ method, path }) =>
+    SCENARIOS.filter((scenario) => selected.value.includes(key({ method, path }, scenario))).map(
+      (scenario) => ({ method, path, scenario }),
+    ),
+  )
   submit(endpoints)
 }
 
 function retryFlow(flow) {
-  submit([{ method: flow.method, path: flow.path }])
+  submit([{ method: flow.method, path: flow.path, scenario: scenarioOf(flow) }])
 }
 </script>
 
@@ -181,35 +187,50 @@ function retryFlow(flow) {
         </p>
         <template v-else>
           <p v-if="remaining <= 0" class="text-text-muted" data-message="limit">
-            실행 흐름은 분석 하나에 3개까지 만들 수 있습니다.
+            실행 흐름은 분석 하나에 {{ MAX_FLOWS }}개까지 만들 수 있습니다.
           </p>
           <p v-else class="text-text-muted">
             요청이 들어와 응답이 나갈 때까지의 흐름을 설명합니다. 실행 흐름을 {{ remaining }}개 더
-            만들 수 있습니다.
+            만들 수 있습니다. 실패 경로는 검증 실패나 예외가 나는 길을 따라가요.
           </p>
 
-          <ul class="flex list-none flex-col gap-2 ps-0">
-            <li v-for="api in apis" :key="key(api)" :data-api-row="key(api)">
-              <label class="flex min-w-0 cursor-pointer items-center gap-2">
-                <input
-                  v-model="selected"
-                  type="checkbox"
-                  class="flex-none"
-                  :value="key(api)"
-                  :data-api="key(api)"
-                  :disabled="isDisabled(api)"
-                />
+          <ul class="flex list-none flex-col gap-3 ps-0">
+            <li
+              v-for="api in apis"
+              :key="apiKey(api)"
+              class="flex min-w-0 flex-col gap-1"
+              :data-api-row="apiKey(api)"
+            >
+              <p class="m-0 flex min-w-0 items-center gap-2">
                 <MethodBadge :method="api.method" />
                 <span class="min-w-0 text-sm"><FilePath :path="api.path" /></span>
-                <BaseBadge
-                  v-if="flowByKey.has(key(api))"
-                  :tone="STATUS_TONES[flowByKey.get(key(api)).status] ?? 'neutral'"
-                  class="ms-auto flex-none"
-                  :data-status="flowByKey.get(key(api)).status"
+              </p>
+              <div class="flex flex-wrap gap-x-4 gap-y-1 ps-1">
+                <label
+                  v-for="scenario in SCENARIOS"
+                  :key="scenario"
+                  class="flex cursor-pointer items-center gap-1.5 text-sm"
                 >
-                  {{ STATUS_LABELS[flowByKey.get(key(api)).status] }}
-                </BaseBadge>
-              </label>
+                  <input
+                    v-model="selected"
+                    type="checkbox"
+                    class="flex-none"
+                    :value="key(api, scenario)"
+                    :data-api="apiKey(api)"
+                    :data-scenario="scenario"
+                    :disabled="isDisabled(api, scenario)"
+                  />
+                  {{ scenarioLabel(scenario) }}
+                  <BaseBadge
+                    v-if="flowByKey.has(key(api, scenario))"
+                    :tone="STATUS_TONES[flowByKey.get(key(api, scenario)).status] ?? 'neutral'"
+                    class="flex-none"
+                    :data-status="flowByKey.get(key(api, scenario)).status"
+                  >
+                    {{ STATUS_LABELS[flowByKey.get(key(api, scenario)).status] }}
+                  </BaseBadge>
+                </label>
+              </div>
             </li>
           </ul>
 

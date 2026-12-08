@@ -162,6 +162,45 @@ describe('AnalysisFlowCard (F-07)', () => {
   })
 })
 
+describe('AnalysisFlowCard 시나리오 (WP-5 AC23·AC25)', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it.each([
+    [undefined, '(정상)'],
+    ['NORMAL', '(정상)'],
+    ['FAILURE', '(실패 경로)'],
+  ])('WP5_AC23 scenario %s 카드 머리에 %s를 붙인다', (scenario, label) => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ scenario }) } })
+
+    expect(wrapper.find('header [data-scenario]').text()).toBe(label)
+  })
+
+  it('WP5_AC25 실패 경로 흐름이 DONE이고 단계가 없으면 못 찾았다는 안내와 요약을 보이고 재생 버튼은 없다', () => {
+    const wrapper = mount(AnalysisFlowCard, {
+      props: {
+        flow: flow({
+          scenario: 'FAILURE',
+          steps: [],
+          summary: '검증 실패 경로가 코드에 없습니다.',
+        }),
+        analysisId: 3,
+      },
+    })
+
+    expect(wrapper.find('[data-message="no-failure-path"]').text()).toBe(
+      '코드에서 실패 경로를 찾지 못했어요',
+    )
+    expect(wrapper.text()).toContain('검증 실패 경로가 코드에 없습니다.')
+    expect(wrapper.find('[data-action="open-replay"]').exists()).toBe(false)
+  })
+
+  it('WP5_AC25 정상 흐름은 단계가 없어도 실패 경로 안내를 보이지 않는다', () => {
+    const wrapper = mount(AnalysisFlowCard, { props: { flow: flow({ steps: [] }) } })
+
+    expect(wrapper.find('[data-message="no-failure-path"]').exists()).toBe(false)
+  })
+})
+
 describe('AnalysisFlowCard AI 잠시 멈춤 (WP-2b #383)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())

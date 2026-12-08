@@ -24,6 +24,7 @@ import GradeMark from '@/components/analysis/GradeMark.vue'
 import { linesQuery, shortLines, stepGradeReason } from '@/utils/flowEvidence'
 import { stepField } from '@/utils/explanationParagraphs'
 import { PAUSED_NOTE } from '@/utils/aiUsageText'
+import { scenarioLabel, scenarioOf } from '@/utils/flowScenario'
 
 const props = defineProps({
   flow: { type: Object, required: true },
@@ -67,6 +68,14 @@ const paragraphActive = computed(
 const canReplay = computed(
   () => props.analysisId != null && props.flow.status === 'DONE' && props.flow.steps?.length > 0,
 )
+// WP-5 AC23·AC25: 시나리오 표시, 실패 경로를 코드에서 못 찾은 흐름(DONE·단계 없음)은 안내 + 요약만
+const scenarioText = computed(() => scenarioLabel(scenarioOf(props.flow)))
+const noFailurePath = computed(
+  () =>
+    scenarioOf(props.flow) === 'FAILURE' &&
+    props.flow.status === 'DONE' &&
+    (props.flow.steps ?? []).length === 0,
+)
 </script>
 
 <template>
@@ -74,6 +83,7 @@ const canReplay = computed(
     <header class="flex flex-wrap items-center gap-2">
       <MethodBadge :method="flow.method" />
       <span class="min-w-0 font-semibold"><FilePath :path="flow.path" /></span>
+      <span class="text-sm text-text-muted" data-scenario>({{ scenarioText }})</span>
       <BaseBadge
         :tone="STATUS_TONES[flow.status] ?? 'neutral'"
         class="ms-auto"
@@ -117,6 +127,9 @@ const canReplay = computed(
 
     <template v-else>
       <LevelMissingNote v-if="levelState === 'missing'" />
+      <p v-if="noFailurePath" class="m-0 font-semibold" data-message="no-failure-path">
+        코드에서 실패 경로를 찾지 못했어요
+      </p>
       <p v-if="levelState === 'pending'" class="sr-only" data-state="level-pending">
         이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
       </p>
