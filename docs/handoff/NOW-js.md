@@ -1,21 +1,23 @@
 # NOW — 김준섭 현재 작업 스냅샷
 
 > 김준섭(B 영역: 카드·소셜) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
-갱신: 2026-12-08 11:14 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/WP-7b-seed-cards
+갱신: 2026-12-08 13:31 · 작업자: JoonseobKim · PC: js-home · 브랜치: feature/issue-431-selfexplain-delete-race
 
 ## 현재 기능
 
-**WP-7b 끝 — PR #430 머지 대기** (`feature/WP-7b-seed-cards`) · Codex ✅ 9bbcf9c (P2 1건 → #431) · 완료 표시 커밋(spec DONE·로드맵 12/07~12/08·WBS·간트·결정로그) · spec `docs/specs/WP-7-learning-loop.md`
+**#431 내 말로 설명하기 삭제 경쟁 — PR #435 Codex ✅ 1fbe132 · develop 합침 후 CI 대기** (`feature/issue-431-selfexplain-delete-race`, head 1fbe132) · 이슈 #431 · WP-7b(PR #430, 12/08 머지) 후속
 
 ## 진행
-- ✅ WP-7b [나중] AC 23개 모두: PR① #418·PR② #424·PR③ #430(AC32·AC33·AC37)
-- ✅ PR③ reviewer 반드시 1·권장 7 반영, Codex P1 1·P2 2 반영(9bbcf9c), P2 1 → #431, jpa reference → #429
-- CI: 1차 Backend는 Maven Central 429로 실패(일시적), 9bbcf9c push로 다시 돎. FE·하네스·E2E·Codex ✅
+- ✅ e70ea1e: `SelfExplainPanel.vue` `canSend`에 `!deleting`, `remove()`가 지울 id 보관 → 끝났을 때 `current.id`가 같을 때만 비우고 폴링 중지
+- ✅ 1fbe132 (reviewer 권장 2): 겹친 삭제 실패 오류도 같은 id일 때만, 늦은 삭제 뒤 폴링 유지 확인(가짜 타이머)
+- ✅ 테스트 3개 red→green, `SelfExplainPanel.spec.js` 14/14 · `verify.mjs all` 통과(e70ea1e) · reviewer 반드시 0
+- 🔀 PR #435 (Closes #431, @whans1996 멘션) · Codex ✅ 1fbe132 (지적 없음) · #434 머지로 develop 합침
 
 ## 바로 다음 할 일
-1. `gh pr checks 430` 모두 초록이면 사람이 GitHub에서 PR #430 머지 (상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 재확인)
-2. 머지 뒤 `/pickup`: #412 닫혔는지 확인, 다음 내 항목은 EV-3(12/15~, A 동결 뒤·새 GMS 키 필요). 그 사이 12/09~12/14는 내 이슈 #431(`SelfExplainPanel.remove` 삭제 대상 id 비교·`canSend`에 `!deleting`)·#429(jpa reference)·#416(오답 노트 코드 빈칸 코드 보이기)
-3. BE :8080은 이 세션이 띄운 bootRun(새 코드), 점검 계정 uicheck-js@example.com(로컬)
+1. PR #435 CI 모두 초록이면 사람이 GitHub에서 머지 (Codex ✅ 1fbe132, 이후 develop 합치기·문서만)
+2. 다음 #416: `QuizMapper.xml` wrongNotes SELECT에 `q.type, q.code` → `WrongNoteItemResponse` 두 필드 → openapi.json 재생성 → `WrongNoteItem.vue`에 `CodeBlock` (BE 테스트 먼저), 브랜치 `feature/issue-416-…` (develop에서)
+3. 그다음 #429: `data/seed/concepts/jpa/association-mapping.md`·`persistence-context.md` reference를 Jakarta Persistence 명세로 교체
+4. EV-3는 12/15~ (`origin/feature/EV-3-v3-eval`에 AC2·AC3 커밋 있음, 새 GMS 키 필요)
 
 ## 막힌 점 / 결정 필요
 - 없음
