@@ -9,6 +9,7 @@ import com.vibenote.auth.AuthService;
 import com.vibenote.common.Level;
 import com.vibenote.concept.myquestion.MyQuestionService;
 import com.vibenote.concept.note.ConceptNoteService;
+import com.vibenote.concept.selfexplain.SelfExplanationService;
 import com.vibenote.follow.FollowService;
 import com.vibenote.notification.NotificationService;
 import com.vibenote.team.TeamService;
@@ -39,6 +40,7 @@ class UserWithdrawalServiceTest {
         NotificationService notificationService = mock(NotificationService.class);
         ConceptNoteService conceptNoteService = mock(ConceptNoteService.class);
         MyQuestionService myQuestionService = mock(MyQuestionService.class);
+        SelfExplanationService selfExplanationService = mock(SelfExplanationService.class);
 
         new UserWithdrawalService(
                         userService,
@@ -50,6 +52,7 @@ class UserWithdrawalServiceTest {
                         notificationService,
                         conceptNoteService,
                         myQuestionService,
+                        selfExplanationService,
                         new DemoProperties(java.util.List.of(), null))
                 .withdraw(1L, "vibe1234");
 
@@ -62,7 +65,8 @@ class UserWithdrawalServiceTest {
                         analysisService,
                         notificationService,
                         conceptNoteService,
-                        myQuestionService);
+                        myQuestionService,
+                        selfExplanationService);
         order.verify(userService).lockActiveMember(1L);
         order.verify(userService).markWithdrawn(1L);
         order.verify(authService).revokeAll(1L);
@@ -76,5 +80,7 @@ class UserWithdrawalServiceTest {
         // WP-13a AC7: 카드 메모 삭제도 users 행을 잠근 뒤에 한다
         order.verify(conceptNoteService).removeAllOf(1L);
         order.verify(myQuestionService).removeAllOf(1L);
+        // WP-7b AC32: 내 말로 쓴 설명도 남에게 보이지 않는 개인 기록이라 지운다 (reviewer)
+        order.verify(selfExplanationService).removeAllOf(1L);
     }
 }

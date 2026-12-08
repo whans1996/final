@@ -175,10 +175,10 @@ test('AC6_요약의_문자_3-gram_Jaccard가_0.5_이상이면_두_카드와_점�
   assert.match(list[0].message, /0\.\d\d/);
 });
 
-test('K1_AC5_loadRules는 ConceptCategories.ORDERED 12종과 datasets.json DS-01 호스트를 읽고 CATEGORY_ORDER와 같다', () => {
+test('K1_AC5_loadRules는 ConceptCategories.ORDERED 15종(WP-7b AC37)과 datasets.json DS-01 호스트를 읽고 CATEGORY_ORDER와 같다', () => {
   const r = loadRules();
   assert.deepEqual([...r.categories], CATEGORY_ORDER);
-  assert.deepEqual(CATEGORY_ORDER, ['java', 'spring', 'web', 'security', 'mybatis', 'vue', 'database', 'javascript', 'tooling', 'typescript', 'react', 'cs']);
+  assert.deepEqual(CATEGORY_ORDER, ['java', 'spring', 'web', 'security', 'mybatis', 'vue', 'database', 'javascript', 'tooling', 'typescript', 'react', 'cs', 'html', 'css', 'jpa']);
   assert.ok(r.hosts.has('docs.spring.io'));
   assert.ok(r.hosts.has('ko.vuejs.org'));
   assert.equal(r.src, 'data/seed/concepts');

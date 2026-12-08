@@ -232,3 +232,33 @@ export function updateMyQuestion(id, questionId, body) {
 export function deleteMyQuestion(id, questionId) {
   return http.delete(`/concepts/${id}/my-questions/${questionId}`).then(() => undefined)
 }
+
+// ── 내 말로 설명하기 (WP-7 AC32·AC33, G10) ──
+
+/**
+ * 카드를 내 말로 설명한 글을 보내 피드백을 요청한다 (202, 하루 20회 CONCEPT_004, 글 30~1000자 COMMON_400).
+ * @returns {Promise<{ id: number, status: 'PENDING' }>}
+ */
+export function requestSelfExplanation(id, text) {
+  return http.post(`/concepts/${id}/self-explanations`, { text }).then((res) => res.data)
+}
+
+/**
+ * 내 설명 하나 (본인만). PENDING이면 2초마다 다시 부른다.
+ * @returns {Promise<{ id: number, conceptId: number, status: 'PENDING'|'DONE'|'FAILED', text: string,
+ *   result: { covered: string[], missing: string[], incorrect: string[], suggestedGrade: 'AGAIN'|'HARD'|'GOOD'|'EASY', feedback: string } | null,
+ *   errorCode: string | null, requestedAt: string }>}
+ */
+export function fetchSelfExplanation(explanationId) {
+  return http.get(`/self-explanations/${explanationId}`).then((res) => res.data)
+}
+
+/** 그 카드의 내 설명 (지운 것 빼고 최근 순 5개) → { items } */
+export function fetchMySelfExplanations(id) {
+  return http.get(`/concepts/${id}/self-explanations`).then((res) => res.data)
+}
+
+/** 내 설명 지우기 (글·결과를 지운다. 오늘 사용 횟수는 그대로) */
+export function deleteSelfExplanation(explanationId) {
+  return http.delete(`/self-explanations/${explanationId}`).then(() => undefined)
+}

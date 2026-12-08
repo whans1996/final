@@ -24,7 +24,7 @@ export const LIMITS = {
   similarSummary: 0.5,
 };
 
-/** 형식 규칙: 카테고리는 BE ConceptCategories.ORDERED(12종, K-1), 출처 호스트는 datasets.json DS-01 */
+/** 형식 규칙: 카테고리는 BE ConceptCategories.ORDERED(15종, K-1·WP-7b AC37), 출처 호스트는 datasets.json DS-01 */
 export function loadRules(root = ROOT) {
   const java = readFileSync(join(root, 'backend/src/main/java/com/vibenote/analysis/concept/ConceptCategories.java'), 'utf8');
   const set = /ORDERED\s*=\s*List\.of\(([^)]*)\)/.exec(java);

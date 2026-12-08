@@ -8,6 +8,11 @@ public enum AiLimitKind {
     INTERVIEW_FEEDBACK,
     /** 요청 시 파일 설명 (F-28b, {@code ai-limits.file-explanation}). */
     FILE_EXPLANATION,
+    /**
+     * 내 말로 설명하기 피드백 (WP-7 AC33, {@code ai-limits.self-explanation}, FAILED 제외·지운 것 포함). 사용량 API 네
+     * 번째.
+     */
+    SELF_EXPLANATION,
     /** 오답 해설 (F-31, {@code ai-limits.wrong-explanation}). F-31이 세는 쪽을 더할 때까지 사용량에 나오지 않는다. */
     WRONG_EXPLANATION,
     /** 추천 이유 LLM 호출 (WP-4 AC3, {@code ai-limits.recommendation}). 넘어도 429가 아니라 규칙 이유로 답한다. */

@@ -25,8 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 시드 개념 카드(DS-05, {@code R__seed_concepts.sql})가 데이터셋 규칙대로 들어갔는지 확인한다.
  *
- * <p>출처는 DS-01(split {@code content}) 도메인만 허용한다. 카테고리는 12종({@code ConceptCategories.ALL}, K-1) 안에
- * 있다.
+ * <p>출처는 DS-01(split {@code content}) 도메인만 허용한다. 카테고리는 15종({@code ConceptCategories.ALL}, K-1·WP-7b
+ * AC37) 안에 있다.
  */
 class SeedConceptsTest extends IntegrationTestBase {
 
@@ -89,7 +89,7 @@ class SeedConceptsTest extends IntegrationTestBase {
     }
 
     @Test
-    void K1_AC1_카테고리는_12종_안에_있고_난이도는_3단계가_모두_있다() {
+    void K1_AC1_카테고리는_15종_안에_있고_난이도는_3단계가_모두_있다() {
         List<String> categories =
                 jdbc.queryForList(
                         "SELECT DISTINCT category FROM concepts WHERE source = 'SEED'",
@@ -189,10 +189,10 @@ class SeedConceptsTest extends IntegrationTestBase {
 
     /**
      * K-3d AC1: 시드 2차 200장, 모든 카테고리 12장 이상 (K-3c AC7 145장에서 +55: 새 6종 각 +3 바닥 + 빈도·NCS 빈칸 37장, spec
-     * 부록 A).
+     * 부록 A). WP-7b AC37: 새 카드 20장(html·css·jpa 5장씩, javascript axios 5장)으로 220장. 새 3종은 5장이다.
      */
     @Test
-    void K3d_AC1_시드는_200장이고_카테고리마다_12장_이상이다() {
+    void K3d_AC1_WP7_AC37_시드는_220장이고_처음_12종은_12장_이상_새_3종은_5장이다() {
         Map<String, Integer> counts = new HashMap<>();
         jdbc.queryForList(
                         "SELECT category, COUNT(*) AS n FROM concepts WHERE source = 'SEED' GROUP"
@@ -213,13 +213,15 @@ class SeedConceptsTest extends IntegrationTestBase {
                                 Map.entry("mybatis", 15),
                                 Map.entry("security", 16),
                                 Map.entry("database", 14),
-                                Map.entry("javascript", 15),
+                                Map.entry("javascript", 20),
                                 Map.entry("tooling", 13),
                                 Map.entry("typescript", 13),
                                 Map.entry("react", 14),
-                                Map.entry("cs", 14)));
-        assertThat(counts.values()).allSatisfy(n -> assertThat(n).isGreaterThanOrEqualTo(12));
-        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(200);
+                                Map.entry("cs", 14),
+                                Map.entry("html", 5),
+                                Map.entry("css", 5),
+                                Map.entry("jpa", 5)));
+        assertThat(counts.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(220);
     }
 
     /** K-3c AC8: 시드 카드는 모두 수준별 요약 3개·본문 3개가 비어 있지 않다 (공통 summary·body는 그대로 있다). */

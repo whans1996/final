@@ -103,7 +103,7 @@ test('AC2_형식 검사는 ncs 키를 허용한다', () => {
   assert.ok(!results.some((r) => r.item === 'ncs'), JSON.stringify(results.filter((r) => r.item === 'ncs')));
 });
 
-test('AC2_카테고리 기본 연결은 12종 카테고리를 모두 덮는다', () => {
+test('AC2_카테고리 기본 연결은 15종 카테고리를 모두 덮는다', () => {
   const defaults = JSON.parse(readFileSync(join(ROOT, 'backend/src/main/resources/ncs/category-defaults.json'), 'utf8'));
   assert.deepEqual(Object.keys(defaults).sort(), [...CATEGORY_ORDER].sort());
   for (const codes of Object.values(defaults)) assert.ok(codes.length >= 1);

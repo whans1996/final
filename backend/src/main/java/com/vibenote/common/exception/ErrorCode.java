@@ -142,8 +142,12 @@ public enum ErrorCode {
     CONCEPT_002(HttpStatus.CONFLICT, "같은 이름의 개념 카드가 이미 있습니다."),
     /** PUBLISHED·HIDDEN 카드를 DRAFT로 되돌리거나 삭제 (F-13 AC8·AC10). 찜·리뷰 CASCADE 삭제를 막는다. */
     CONCEPT_003(HttpStatus.CONFLICT, "공개되었거나 숨긴 카드는 검수 대기로 되돌리거나 삭제할 수 없습니다."),
-    /** 카드마다 내 문항 상한 (WP-7 AC13. CONCEPT_004는 spec이 내 말로 설명 한도에 잡아 둠). */
+    /** 오늘(Asia/Seoul) 내 말로 설명하기 하루 한도 소진 (WP-7 AC33). {limit}은 AiUsageService가 채운다. */
+    CONCEPT_004(HttpStatus.TOO_MANY_REQUESTS, "오늘 설명 피드백 횟수({limit}회)를 모두 썼습니다. 내일 다시 받을 수 있어요."),
+    /** 카드마다 내 문항 상한 (WP-7 AC13). */
     CONCEPT_005(HttpStatus.CONFLICT, "카드마다 내 문항은 20개까지 만들 수 있어요."),
+    /** 내 설명이 없음·남의 것·지운 것 (WP-7 AC32, WP-7b 구현 중 추가). */
+    CONCEPT_006(HttpStatus.NOT_FOUND, "설명 기록을 찾을 수 없습니다."),
 
     // ── NCS (A K-2a) ──
     /** 없는 능력단위 코드 (K-2a AC6). */
