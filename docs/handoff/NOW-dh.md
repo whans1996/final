@@ -3,24 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-08 00:29 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/V-3-e2e-coverage-injection
+갱신: 2026-12-08 09:07 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-5-code-map
 
 ## 현재 기능
 
-**V-3 검증 안전망** · 브랜치 `feature/V-3-e2e-coverage-injection` · spec `docs/specs/V-3-e2e-coverage-injection.md` **DONE (PR #428)** · **사람 머지 대기**
+**WP-5 코드 지도** · 브랜치 `feature/WP-5-code-map` · spec `docs/specs/WP-5-code-map.md` **DRAFT · 사람 승인 대기** · 이슈 #364
 
 ## 진행
-- ✅ PR #428: CI 전부 초록 (Backend 7분 37초·Frontend·새 job `E2E 스모크` 첫 실행 3분 2초 통과), Codex ✅ b89565c (지적 없음, 재리뷰 1회)
-- ✅ 완료 표시 커밋: spec DONE, 로드맵 V-3 12/07~12/08, WBS ✅, 간트 done
+- ✅ 커밋 9202a7f: WP-5 시작 12/11 → 12/08 당김
+- ✅ spec DRAFT 작성 (AC1~AC36, 12-08 사용자 결정 8개 1.2절): 전부 필수, PR 3개 ① 시연 화면 AC1~14 (12/08~10) ② 지도 확장 AC15~22 (12/11~12) ③ 흐름·요청 조작 AC23~36 (12/12~13), 끝 12/13
+- ✅ (미커밋) 끝 12/13 반영: 로드맵·WBS·간트·기획서 7.8절 40·결정로그 새 행·V-3/WP-10 spec 언급, 이슈 #364 제목·본문 날짜
 
 ## 바로 다음 할 일
-1. 사람이 GitHub에서 PR #428 머지 (상대 PR이 먼저 머지됐으면 `git merge origin/develop` → push → CI 초록 재확인)
-2. 머지 뒤 `/pickup` → `node scripts/roadmap.mjs --next --after V-3`로 다음 A 항목 (WP-5 코드 지도 12/11~ 등). 실제 머지일이 12/08이 아니면 다음 브랜치 첫 커밋으로 로드맵·WBS·간트 V-3 끝 날짜 고침
-- 작업 트리의 `docs/점검/2026-12-07-학습설계-최종정리.md`는 이 세션 것이 아님 → 커밋하지 않는다
+1. 사용자 승인 → spec 헤더 `APPROVED`·`김동환 2026-12-08` → 커밋 `docs(WP-5): spec 승인` (spec + 로드맵·WBS·간트·기획서·결정로그·V-3/WP-10 spec) → `git push -u origin feature/WP-5-code-map`
+2. `/clear` 뒤 `/implement WP-5` PR①: AC1 `SymbolLocator`(Java JavaParser 선언 범위, JS·TS·Vue는 FE `utils/symbolRange.js` 규칙 이식, 공용 fixture `src/test/resources/symbols/*`) → AC2 `FlowEvidenceGrader` → AC3 개념 위치 `grade` → AC4 구조 노드 `summary`·`tags`·간선 `grade` → FE AC5~AC13 → AC14 `scripts/lib/demo/scenes.mjs`
 
 ## 막힌 점 / 결정 필요
-- E2E 스모크를 브랜치 보호 필수 체크로 올릴지: 며칠 안정적이면 사람이 정한다
+- 없음 (승인 대기만)
 
 ## 주의
-- WP-5·WP-14는 `scripts/lib/demo/scenes.mjs`에 검사를 더한다 (장면 `needs` 유지, 선택자 규칙 `docs/conventions.md` "E2E 스모크 선택자")
-- #115는 Refs만 (AI 생성 표시·데이터 정책 고지는 남음)
+- 작업 트리의 `docs/점검/2026-12-07-학습설계-최종정리.md`는 이 세션 것이 아님 → 커밋하지 않는다 (spec이 10.1절을 근거로 인용만)
+- 에러 코드 ANALYSIS_025~030은 B WP-7b 브랜치와 겹치는지 구현 때 다시 확인. 마이그레이션은 PR③에서 V57 예상 (B가 V56)
+- 개념 등장 위치 필드 추가(AC3)·랜딩 StructureGraph 공유·BaseTabs는 PR에서 @JoonseobKim 멘션
+- 12/11 재점검에서 동시 세션 3개 여부 (O-1a·WP-11과 겹침)
