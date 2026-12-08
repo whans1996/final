@@ -1,5 +1,6 @@
 package com.vibenote.analysis.concept;
 
+import com.vibenote.analysis.EvidenceGrade;
 import com.vibenote.concept.dto.ConceptSummaryResponse;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -27,4 +28,21 @@ public record AnalysisConceptItem(
                         description = "연결 출처 (AI 분석이 찾음, MANUAL 주인이 직접 연결, WP-7 AC28)",
                         allowableValues = {"AI", "MANUAL"},
                         example = "AI")
-                String source) {}
+                String source,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "lineHint 첫 줄 (WP-5 AC3). 줄 범위가 그 파일 안일 때만, 아니면 null",
+                        example = "8",
+                        nullable = true)
+                Integer startLine,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "lineHint 끝 줄. startLine이 null이면 null",
+                        example = "15",
+                        nullable = true)
+                Integer endLine,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "위치 근거 등급 (WP-5 AC3). 줄 범위가 파일 안이면 CODE, 그 밖은 AI",
+                        example = "CODE")
+                EvidenceGrade grade) {}

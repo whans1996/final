@@ -26,15 +26,20 @@
             <arg column="file_path" javaType="java.lang.String"/>
             <arg column="source" javaType="java.lang.String"/>
             <arg column="hidden" javaType="_boolean"/>
+            <arg column="line_count" javaType="java.lang.Integer"/>
         </constructor>
     </resultMap>
 
     <select id="findByAnalysis" resultMap="link">
         SELECT ac.concept_id, ac.file_id, ac.line_hint, ac.context_note, c.status, f.path AS file_path,
-               ac.source, ac.hidden_at IS NOT NULL AS hidden
+               ac.source, ac.hidden_at IS NOT NULL AS hidden,
+               <!-- WP-5 AC3: 파일 줄 수 (끝 줄바꿈은 줄을 늘리지 않고 빈 원문은 0줄). 파일이 없으면 NULL -->
+               CHAR_LENGTH(b.content) - CHAR_LENGTH(REPLACE(b.content, CHAR(10 USING utf8mb4), ''))
+               + (CHAR_LENGTH(b.content) &gt; 0 AND RIGHT(b.content, 1) &lt;&gt; CHAR(10 USING utf8mb4)) AS line_count
         FROM analysis_concepts ac
         JOIN concepts c ON c.id = ac.concept_id
         LEFT JOIN analysis_files f ON f.id = ac.file_id
+        LEFT JOIN file_blobs b ON b.hash = f.content_hash
         WHERE ac.analysis_id = #{analysisId}
         ORDER BY ac.file_id IS NULL, ac.file_id, ac.concept_id
     </select>

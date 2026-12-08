@@ -16,6 +16,8 @@ import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { findSymbolRange } from '@/utils/symbolRange'
+import { stepGradeReason } from '@/utils/flowEvidence'
+import GradeMark from '@/components/analysis/GradeMark.vue'
 import { layerLabel } from '@/utils/layers'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
@@ -50,8 +52,13 @@ const status = computed(() => {
 const range = computed(() => {
   if (status.value !== 'done') return null
   const { file } = entry.value
+  // WP-5 AC9: BE가 준 줄 범위가 있으면 그것을, 없을 때만 FE가 찾는다
+  if (step.value.startLine != null) {
+    return { start: step.value.startLine, end: step.value.endLine ?? step.value.startLine }
+  }
   return findSymbolRange(file.content, step.value.symbol, step.value.path || file.path)
 })
+const stepIndex = computed(() => (step.value ? steps.value.indexOf(step.value) : -1))
 
 function ensureFile(fileId) {
   if (fileId == null) return
@@ -220,6 +227,11 @@ onBeforeUnmount(clearTimer)
       <p class="m-0 flex flex-wrap items-baseline gap-2">
         <strong>{{ step.title }}</strong>
         <code v-if="step.symbol" class="text-sm [overflow-wrap:anywhere]">{{ step.symbol }}</code>
+        <GradeMark
+          v-if="step.grade"
+          :grade="step.grade"
+          :reason="stepGradeReason(step, stepIndex > 0 ? steps[stepIndex - 1] : null)"
+        />
       </p>
       <p class="m-0 [overflow-wrap:anywhere]">{{ step.description }}</p>
       <p class="m-0 text-sm text-text-muted"><FilePath :path="step.path" /></p>

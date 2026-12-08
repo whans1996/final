@@ -75,7 +75,7 @@ describe('AnalysisListView (F-05a AC16)', () => {
     expect(cards).toHaveLength(2)
     expect(cards[0].text()).toContain('shop-api')
     expect(cards[0].text()).toContain('숙련')
-    expect(cards[0].text()).toContain('주요 파일 선별 중')
+    expect(cards[0].text()).toContain('중요한 파일 고르는 중')
     expect(cards[0].find('[role="progressbar"]').attributes('aria-valuenow')).toBe('25')
     expect(cards[0].text()).toContain('2026.11.24')
     expect(cards[1].text()).toContain('todo-app')

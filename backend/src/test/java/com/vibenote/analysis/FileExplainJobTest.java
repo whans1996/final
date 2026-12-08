@@ -107,6 +107,27 @@ class FileExplainJobTest extends AnalysisTestSupport {
     }
 
     @Test
+    void WP5_AC4_요청_설명을_저장하면_캐시된_코드_지도_노드도_새_요약을_보인다() throws Exception {
+        // Codex #434: 구조 응답은 DONE 분석마다 캐시되므로 설명 저장 커밋 뒤 그 분석 캐시를 비워야 한다
+        long userId = createUser("wp5jobmap", "JUNIOR");
+        long id = doneAnalysis(userId);
+        long fileId = pendingFile(id, "src/util/Dates.java", true);
+        mockMvc.perform(
+                        get("/api/analyses/{id}/structure", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.nodes[0].fileId").value(fileId))
+                .andExpect(jsonPath("$.nodes[0].summary").isEmpty());
+
+        job.run(fileId);
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/structure", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(userId)))
+                .andExpect(jsonPath("$.nodes[0].summary").isNotEmpty())
+                .andExpect(jsonPath("$.nodes[0].role").value(FIXTURE_ROLE));
+    }
+
+    @Test
     void AC4_선별_파일의_설명이_채워지면_explainedFileCount가_1_늘어난다() throws Exception {
         long userId = createUser("f28bjob4", "JUNIOR");
         long id = doneAnalysis(userId);

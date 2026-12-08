@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { findSymbolRange } from '@/utils/symbolRange'
 
 // 테스트 조각은 직접 쓴 것이다 (eval 데이터를 쓰지 않는다, CLAUDE.md 절대 규칙 11)
@@ -461,5 +463,16 @@ describe('findSymbolRange JS 정규식 리터럴·TS 반환 타입 (U-1a AC1, #2
       '}', // 5
     )
     expect(findSymbolRange(code, 'S.create', 'src/s.ts')).toEqual({ start: 2, end: 4 })
+  })
+})
+
+// WP-5 AC1: BE SymbolLocator와 같은 입력에 같은 범위를 내는지 공용 fixture로 본다 (BE SymbolLocatorTest가 같은 파일을 읽는다)
+describe('findSymbolRange 공용 fixture (WP-5 AC1)', () => {
+  const dir = resolve('../backend/src/test/resources/symbols') // vitest root = frontend
+  const { cases } = JSON.parse(readFileSync(resolve(dir, 'cases.json'), 'utf8'))
+
+  it.each(cases)('WP5_AC1 $file $symbol', ({ file, symbol, expected }) => {
+    const content = readFileSync(resolve(dir, file), 'utf8')
+    expect(findSymbolRange(content, symbol, `src/${file}`)).toEqual(expected)
   })
 })

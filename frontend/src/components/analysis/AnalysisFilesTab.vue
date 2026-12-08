@@ -21,6 +21,7 @@ import UnselectedFileList from '@/components/analysis/UnselectedFileList.vue'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
 
 const props = defineProps({
@@ -300,6 +301,8 @@ watch(() => [props.analysisId, props.selectedFileId], loadFile, { immediate: tru
         <p v-if="dimmed" class="sr-only" data-state="level-pending">
           이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
         </p>
+        <!-- WP-5 AC8: 파일 설명은 코드로 확인하지 않은 AI 글이다 -->
+        <EvidenceMark v-if="shown.summary" kind="ai" class="text-sm" data-e2e="summary-grade" />
         <ExplanationParagraph
           v-if="shown.summary"
           :analysis-id="analysisId"

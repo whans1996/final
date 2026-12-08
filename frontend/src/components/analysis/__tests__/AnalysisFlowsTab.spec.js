@@ -183,6 +183,8 @@ describe('AnalysisFlowsTab (F-07)', () => {
     // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
     expect(refreshOriginal).toHaveBeenCalledTimes(1)
     expect(refreshOriginal).toHaveBeenCalledWith(42)
+    // WP-5 Codex #434: 분석 상세 "다음 행동"이 다시 판단하게 알린다
+    expect(wrapper.emitted('flows-done')).toHaveLength(1)
 
     await advance(9000)
     expect(analysesApi.fetchAnalysisFlows.mock.calls.length).toBe(callsAfterRequest + 2)

@@ -28,12 +28,12 @@ export function groupByCategory(questions) {
 }
 
 /**
- * 주소의 줄 범위(`12-30`·`7`)를 읽는다. 형식이 틀리거나 0·역순이면 null.
+ * 주소의 줄 범위(`12-30`·`7`, WP-5 AC10부터 `L12-L30`·`L7`도)를 읽는다. 형식이 틀리거나 0·역순이면 null.
  * @returns {{ start: number, end: number } | null}
  */
 export function parseLines(value) {
   if (typeof value !== 'string') return null
-  const match = /^(\d{1,9})(?:-(\d{1,9}))?$/.exec(value)
+  const match = /^L?(\d{1,9})(?:-L?(\d{1,9}))?$/.exec(value)
   if (!match) return null
   const start = Number(match[1])
   const end = match[2] === undefined ? start : Number(match[2])

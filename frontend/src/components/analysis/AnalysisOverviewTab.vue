@@ -14,6 +14,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
+import EvidenceMark from '@/components/common/EvidenceMark.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
@@ -77,7 +78,11 @@ function fileLink(fileId) {
       이 수준 설명을 만드는 중이라 원래 수준 글을 흐리게 보여요
     </p>
     <section data-section="summary" :class="{ 'opacity-60': dimmed }">
-      <h2 class="mb-2 text-base">프로젝트 요약</h2>
+      <h2 class="mb-2 flex flex-wrap items-baseline gap-2 text-base">
+        프로젝트 요약
+        <!-- WP-5 AC8: 개요는 코드로 확인하지 않은 AI 글이다 -->
+        <EvidenceMark kind="ai" class="text-sm font-normal" data-e2e="summary-grade" />
+      </h2>
       <ExplanationParagraph
         :analysis-id="analysisId"
         target-type="OVERVIEW"

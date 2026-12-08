@@ -587,4 +587,62 @@ describe('StructureGraph', () => {
     expect(inner.scrollLeft).toBe(0)
     w.unmount()
   })
+
+  it('WP5_AC6 흐름을 겹치면 단계 배지·선로(CODE 실선·AI 점선)가 붙고 흐름 밖 노드는 흐리지만 누를 수 있다', async () => {
+    const overlay = {
+      steps: new Map([
+        [1, [1]],
+        [2, [2]],
+        [3, [3]],
+      ]),
+      rails: [
+        { from: 1, to: 2, grade: 'CODE', no: 2 },
+        { from: 2, to: 3, grade: 'AI', no: 3 },
+        // 그래프에 없는 파일로 가는 선로는 그리지 않는다
+        { from: 3, to: 99, grade: 'AI', no: 4 },
+      ],
+    }
+    const w = mountGraph(STRUCTURE, { overlay })
+
+    expect(nodeButton(w, 'f1').find('[data-step-badge]').text()).toBe('1')
+    expect(nodeButton(w, 'f1').attributes('aria-label')).toContain('흐름 1단계')
+    expect(nodeButton(w, 'f4').find('[data-step-badge]').exists()).toBe(false)
+    expect(nodeButton(w, 'f4').attributes('data-dimmed')).toBe('true')
+    expect(nodeButton(w, 'f1').attributes('data-dimmed')).toBe('false')
+    expect(flowEdge(w, 'rail-2').class).toContain('structure-rail is-code')
+    expect(flowEdge(w, 'rail-3').class).toContain('structure-rail is-ai')
+    expect(flowEdge(w, 'rail-4')).toBeUndefined()
+
+    await nodeButton(w, 'f4').trigger('click')
+    expect(nodeButton(w, 'f4').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('WP5_AC6 겹치지 않으면 지금 그래프 그대로다', () => {
+    const w = mountGraph()
+    expect(w.find('[data-step-badge]').exists()).toBe(false)
+    expect(
+      flow(w)
+        .props('edges')
+        .some((e) => e.id.startsWith('rail-')),
+    ).toBe(false)
+    expect(nodeButton(w, 'f4').attributes('data-dimmed')).toBe('false')
+  })
+
+  it('WP5_AC7 고른 파일 패널에 이어진 간선의 근거 줄이 나오고 누르면 그 줄로 간다', async () => {
+    const w = mountGraph()
+    await nodeButton(w, 'f1').trigger('click')
+    const items = w.findAll('[data-evidence-item]')
+    expect(items.map((i) => i.text())).toEqual([
+      expect.stringContaining('TodoService.java'),
+      expect.stringContaining('TodoView.vue'),
+    ])
+    const links = w.findAll('[data-action="open-line"]')
+    // 1 → 2 IMPORT는 1번 파일 3줄, 4 → 1 HTTP는 4번 파일 12줄
+    expect(JSON.parse(links[0].attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '1', lines: '3' },
+    })
+    expect(JSON.parse(links[1].attributes('data-to'))).toEqual({
+      query: { tab: 'files', file: '4', lines: '12' },
+    })
+  })
 })

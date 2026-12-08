@@ -167,6 +167,28 @@ class StructureControllerTest extends IntegrationTestBase {
     }
 
     @Test
+    void WP5_AC4_노드에_설명_요약과_빈_태그_간선에_CODE_등급이_붙는다() throws Exception {
+        long owner = createUser("wp5ac4");
+        long[] ids = fullAnalysis(owner, false);
+        jdbc.update(
+                "UPDATE analysis_files SET summary = ? WHERE id = ?",
+                "할 일 API를 받습니다. 검증은 @Valid로 합니다.",
+                ids[1]);
+
+        getStructure(owner, ids[0])
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes[0].fileId").value(ids[1]))
+                .andExpect(jsonPath("$.nodes[0].summary").value("할 일 API를 받습니다. 검증은 @Valid로 합니다."))
+                .andExpect(jsonPath("$.nodes[0].tags").isArray())
+                .andExpect(jsonPath("$.nodes[0].tags.length()").value(0))
+                .andExpect(jsonPath("$.nodes[1].summary").value(nullValue()))
+                .andExpect(jsonPath("$.nodes[1].tags.length()").value(0))
+                .andExpect(jsonPath("$.edges.length()").value(2))
+                .andExpect(jsonPath("$.edges[0].grade").value("CODE"))
+                .andExpect(jsonPath("$.edges[1].grade").value("CODE"));
+    }
+
+    @Test
     void AC12_파일이_없는_진행_중_분석은_빈_배열로_200() throws Exception {
         long owner = createUser("owner");
         long id = analysis(owner, "SELECTING", false);

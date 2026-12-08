@@ -234,4 +234,30 @@ describe('ShikiCode 머리 주석 접기 (LP-1 AC5)', () => {
     expect(wrapper.get('[data-action="toggle-fold"]').attributes('aria-expanded')).toBe('false')
     expect(shownLines(wrapper)).toEqual(['3'])
   })
+
+  it('WP5_AC13 1,501~3,000줄은 Shiki 없이 평문, 3,001줄 이상은 앞 3,000줄과 안내 한 줄', async () => {
+    const big = (n) => Array.from({ length: n }, (_, i) => `l${i + 1}`).join('\n')
+    tokenize.mockResolvedValue(null)
+
+    const mid = mountCode({ content: big(1501), highlight: null })
+    await flushPromises()
+    expect(tokenize).not.toHaveBeenCalled()
+    expect(mid.findAll('[data-line]')).toHaveLength(1501)
+    expect(mid.find('[data-message="code-window"]').exists()).toBe(false)
+
+    const small = mountCode({ content: big(1500), highlight: null })
+    await flushPromises()
+    expect(tokenize).toHaveBeenCalledTimes(1)
+    expect(small.findAll('[data-line]')).toHaveLength(1500)
+
+    const huge = mountCode({ content: big(3500), highlight: { start: 3400, end: 3401 } })
+    await flushPromises()
+    const lines = huge.findAll('[data-line]')
+    expect(lines[0].attributes('data-line')).toBe('1900')
+    expect(lines.at(-1).attributes('data-line')).toBe('3500')
+    expect(huge.get('[data-line="3400"]').attributes('data-highlighted')).toBe('true')
+    expect(huge.get('[data-message="code-window"]').text()).toBe(
+      '1,900~3,500줄만 보여요 (전체 3,500줄)',
+    )
+  })
 })

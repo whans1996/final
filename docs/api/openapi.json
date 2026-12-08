@@ -616,6 +616,12 @@
             "example" : "생성자로 TodoMapper를 받아 필드에 저장합니다.",
             "type" : [ "string", "null" ]
           },
+          "endLine" : {
+            "description" : "lineHint 끝 줄. startLine이 null이면 null",
+            "example" : 15,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "fileId" : {
             "description" : "개념이 쓰인 분석 파일 ID (없으면 null)",
             "example" : 102,
@@ -627,6 +633,12 @@
             "example" : "src/main/java/com/example/todo/TodoService.java",
             "type" : [ "string", "null" ]
           },
+          "grade" : {
+            "description" : "위치 근거 등급 (WP-5 AC3). 줄 범위가 파일 안이면 CODE, 그 밖은 AI",
+            "enum" : [ "CODE", "AI" ],
+            "example" : "CODE",
+            "type" : "string"
+          },
           "lineHint" : {
             "description" : "줄 위치 L12 또는 L12-L30 (없으면 null)",
             "example" : "L8-L15",
@@ -637,9 +649,15 @@
             "enum" : [ "AI", "MANUAL" ],
             "example" : "AI",
             "type" : "string"
+          },
+          "startLine" : {
+            "description" : "lineHint 첫 줄 (WP-5 AC3). 줄 범위가 그 파일 안일 때만, 아니면 null",
+            "example" : 8,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "concept", "source" ],
+        "required" : [ "concept", "endLine", "grade", "source", "startLine" ],
         "type" : "object"
       },
       "AnalysisConceptsResponse" : {
@@ -1844,6 +1862,12 @@
             "example" : "로그인 성공 시 토큰을 만든다",
             "type" : [ "string", "null" ]
           },
+          "endLine" : {
+            "description" : "lineHint 끝 줄. startLine이 null이면 null",
+            "example" : 40,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "fileId" : {
             "description" : "등장한 파일 ID (파일을 특정하지 못했으면 null)",
             "example" : 412,
@@ -1855,13 +1879,25 @@
             "example" : "src/main/java/com/shop/security/JwtProvider.java",
             "type" : [ "string", "null" ]
           },
+          "grade" : {
+            "description" : "위치 근거 등급 (WP-5 AC3). 줄 범위가 파일 안이면 CODE, 그 밖은 AI",
+            "enum" : [ "CODE", "AI" ],
+            "example" : "CODE",
+            "type" : "string"
+          },
           "lineHint" : {
             "description" : "줄 위치 힌트",
             "example" : "L24-L40",
             "type" : [ "string", "null" ]
+          },
+          "startLine" : {
+            "description" : "lineHint 첫 줄 (WP-5 AC3). 줄 범위가 그 파일 안일 때만, 아니면 null",
+            "example" : 24,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "analysisId", "analysisTitle", "contextNote", "fileId", "filePath", "lineHint" ],
+        "required" : [ "analysisId", "analysisTitle", "contextNote", "endLine", "fileId", "filePath", "grade", "lineHint", "startLine" ],
         "type" : "object"
       },
       "ConceptCheckChoiceResponse" : {
@@ -3251,11 +3287,23 @@
             "example" : "@PostMapping이 붙은 create 메서드가 JSON 본문을 @RequestBody로 받습니다.",
             "type" : "string"
           },
+          "endLine" : {
+            "description" : "symbol 선언 블록의 끝 줄 (최대 80줄 범위). startLine이 null이면 null",
+            "example" : 52,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
           "fileId" : {
             "description" : "파일 ID. 분석에 없는 경로면 null",
             "example" : 101,
             "format" : "int64",
             "type" : [ "integer", "null" ]
+          },
+          "grade" : {
+            "description" : "근거 등급 (WP-5 AC2). 코드에서 symbol을 찾았고 1단계이거나 앞 단계 파일과 구조 간선으로 이어지면 CODE, 그 밖은 AI. 저장된 값에는 없고 조회 때 붙는다",
+            "enum" : [ "CODE", "AI" ],
+            "example" : "CODE",
+            "type" : [ "string", "null" ]
           },
           "layer" : {
             "description" : "파일 layer. 분석에 없는 경로면 null",
@@ -3273,6 +3321,12 @@
             "description" : "파일 경로",
             "example" : "src/main/java/com/example/todo/TodoController.java",
             "type" : "string"
+          },
+          "startLine" : {
+            "description" : "symbol 선언 블록의 첫 줄 (1부터). symbol·fileId가 없거나 코드에서 찾지 못하면 null (WP-5)",
+            "example" : 40,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
           },
           "symbol" : {
             "description" : "클래스.메서드 (100자 이내)",
@@ -8942,6 +8996,12 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "grade" : {
+            "description" : "근거 등급 (WP-5 AC4). 구조 간선은 모두 코드에서 확정해 언제나 CODE",
+            "enum" : [ "CODE", "AI" ],
+            "example" : "CODE",
+            "type" : "string"
+          },
           "line" : {
             "description" : "근거가 처음 나온 from 파일의 줄 번호 (1부터)",
             "example" : 18,
@@ -8961,7 +9021,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "from", "line", "to", "type" ],
+        "required" : [ "from", "grade", "line", "to", "type" ],
         "type" : "object"
       },
       "StructureNode" : {
@@ -8993,9 +9053,22 @@
             "description" : "한 줄 역할 (F-06). 없으면 null",
             "example" : "할 일 API 요청을 받아 서비스로 넘깁니다",
             "type" : [ "string", "null" ]
+          },
+          "summary" : {
+            "description" : "파일 설명 요약 (F-06 summary, WP-5 AC4). 설명이 없으면 null",
+            "example" : "할 일 목록·생성·삭제 API를 받습니다. 검증은 @Valid로 합니다.",
+            "type" : [ "string", "null" ]
+          },
+          "tags" : {
+            "description" : "층 태그 자리 (WP-5 AC4, 학습설계 10.1절). 지금은 언제나 빈 배열",
+            "example" : [ ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
-        "required" : [ "fileId", "layer", "name", "path" ],
+        "required" : [ "fileId", "layer", "name", "path", "tags" ],
         "type" : "object"
       },
       "Summary" : {
