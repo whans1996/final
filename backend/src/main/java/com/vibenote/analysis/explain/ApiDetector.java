@@ -62,14 +62,28 @@ public final class ApiDetector {
         List<ApiEndpoint> found = new ArrayList<>();
         boolean[] skipped = {false};
         for (AnalysisFile file : files) {
-            if (Layer.CONTROLLER.value().equals(file.getLayer())
-                    && file.getPath().toLowerCase(Locale.ROOT).endsWith(".java")) {
+            if (!Layer.CONTROLLER.value().equals(file.getLayer())) {
+                continue;
+            }
+            if (file.getPath().toLowerCase(Locale.ROOT).endsWith(".java")) {
                 found.addAll(
                         detect(
                                 file.getId(),
                                 file.isSelected(),
                                 JavaComments.strip(file.getContent()),
                                 skipped));
+            } else if (JsApiRoutes.supports(file.getPath())) {
+                // WP-5 AC19: Express·Next 라우트
+                for (JsApiRoutes.Route route :
+                        JsApiRoutes.detect(file.getPath(), file.getContent())) {
+                    String full = normalize(route.path());
+                    if (full.length() > MAX_PATH_LENGTH) {
+                        skipped[0] = true;
+                        continue;
+                    }
+                    found.add(
+                            new ApiEndpoint(route.method(), full, file.getId(), file.isSelected()));
+                }
             }
         }
         Map<String, ApiEndpoint> unique = new LinkedHashMap<>();
@@ -115,7 +129,8 @@ public final class ApiDetector {
     /** skipped[0]은 건너뛴 매핑이 있으면 true가 된다. */
     private static List<ApiEndpoint> detect(
             Long fileId, boolean selected, String code, boolean[] skipped) {
-        Matcher type = TYPE_DECLARATION.matcher(code);
+        // 문자열 안의 "class X"를 클래스 위치로 보지 않는다 (#121, WP-5 AC21)
+        Matcher type = TYPE_DECLARATION.matcher(blankStrings(code));
         int typeStart = type.find() ? type.start() : 0;
 
         List<String> classPaths = List.of("");
@@ -159,6 +174,29 @@ public final class ApiDetector {
             }
         }
         return apis;
+    }
+
+    /** 문자열·글자 리터럴 안을 공백으로 바꾼다 (길이 그대로). 텍스트 블록도 따옴표 쌍으로 지나간다. */
+    static String blankStrings(String code) {
+        char[] out = code.toCharArray();
+        for (int i = 0; i < out.length; i++) {
+            char quote = out[i];
+            if (quote != '"' && quote != '\'') {
+                continue;
+            }
+            int j = i + 1;
+            while (j < out.length && out[j] != quote && out[j] != '\n') {
+                if (out[j] == '\\') {
+                    out[j++] = ' ';
+                    if (j >= out.length) {
+                        break;
+                    }
+                }
+                out[j++] = ' ';
+            }
+            i = j;
+        }
+        return new String(out);
     }
 
     /** 어노테이션 바로 뒤 괄호 안 내용. 괄호가 없으면 빈 문자열. */
