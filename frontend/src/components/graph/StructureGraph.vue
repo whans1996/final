@@ -304,6 +304,8 @@ const flowNodes = computed(() =>
           ? !overlaySteps.value.has(n.id)
           : false,
       animate: !reducedMotion.value,
+      // WP-5 AC17: 확대 화면에서만 노드가 +·−를 받는다 (랜딩 샘플은 키를 막지 않는다)
+      zoomable: props.zoomable,
     },
   })),
 )
@@ -363,7 +365,8 @@ function chipClass(on) {
     on ? 'border-primary bg-primary-soft text-text' : 'border-border bg-surface text-text-muted',
   ]
 }
-// WP-5 AC22: 640px 미만에서 고른 노드 패널은 화면 아래 시트로 연다 (그래프를 밀어내지 않게).
+// WP-5 AC22: 640px 미만에서 고른 노드 패널은 화면 아래 시트로 연다 (그래프를 밀어내지 않게). 코드 지도 탭(zoomable)만:
+// 랜딩 샘플은 "이 파일 코드 보기"가 그래프 아래 코드를 바꾸므로 시트가 가리지 않게 그대로 그래프 밑에 둔다.
 // 회원 하단 탭(AppBottomTabs z-30) 위에 올라와야 버튼을 누를 수 있다 (BasePopover 시트처럼 탭 위, 대화상자 z-50 아래)
 const sheetClass =
   'fixed inset-x-0 bottom-0 z-40 max-h-[60vh] overflow-y-auto rounded-b-none shadow-2'
@@ -532,7 +535,7 @@ const controlClass =
 
       <StructureNodePanel
         class="lg:w-72 lg:shrink-0"
-        :class="selectedNode && !wide ? sheetClass : ''"
+        :class="selectedNode && !wide && zoomable ? sheetClass : ''"
         :node="selectedNode"
         :zoomable="zoomable"
         :outgoing="counts.outgoing"

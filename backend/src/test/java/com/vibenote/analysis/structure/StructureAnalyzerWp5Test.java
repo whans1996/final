@@ -406,6 +406,74 @@ class StructureAnalyzerWp5Test {
     }
 
     @Test
+    void WP5_AC21_2_같은_범위에_같은_이름_함수가_또_있으면_블록_뒤는_모름이고_틀린_간선을_만들지_않는다() {
+        // 리뷰 지적: 블록이 실행되지 않으면 바깥 get(POST)이 남는다. 블록 함수로 확정하면 GET 간선이 틀린다
+        AnalysisStructureResponse outer =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                const axios = require('axios')
+                                function get(u) { return axios.post(u) }
+                                if (x) { function get(u) { return axios.get(u) } }
+                                get('/api/todos')
+                                """));
+        assertThat(http(outer)).isEmpty();
+
+        // if/else 두 블록의 같은 이름 함수: 뒤 블록으로 확정하지 않는다
+        AnalysisStructureResponse branches =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/b.js",
+                                """
+                                const axios = require('axios')
+                                function load(a) {
+                                  if (a) { function g(u) { return axios.post(u) } }
+                                  else { function g(u) { return axios.get(u) } }
+                                  return g('/api/todos')
+                                }
+                                module.exports = { load }
+                                """));
+        assertThat(http(branches)).isEmpty();
+
+        // 블록 앞은 바깥 함수 그대로 (호이스팅), 블록 안은 블록 함수
+        AnalysisStructureResponse around =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/c.js",
+                                """
+                                const axios = require('axios')
+                                function get(u) { return axios.post(u) }
+                                get('/api/todos')
+                                if (x) {
+                                  function get(u) { return axios.get(u) }
+                                  get('/api/todos')
+                                }
+                                """));
+        assertThat(http(around)).containsExactlyInAnyOrder(edge(1, 101, 3), edge(1, 100, 6));
+
+        // 엄격 여부를 모르는 스크립트도 블록 뒤를 바깥 함수로 확정하지 않는다
+        AnalysisStructureResponse script =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/d.js",
+                                """
+                                function get(u) { return fetch(u, { method: 'POST' }) }
+                                if (x) { function get(u) { return fetch(u) } }
+                                get('/api/todos')
+                                """));
+        assertThat(http(script)).isEmpty();
+    }
+
+    @Test
     void WP5_AC21_2_use_strict와_ES_모듈의_블록_함수는_블록_밖에서_보이지_않는다() {
         AnalysisStructureResponse response =
                 run(

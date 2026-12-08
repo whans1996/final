@@ -235,15 +235,15 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 |---|---|---|
 | AC1·AC2 | `flow/FlowEvidenceGraderTest`, `flow/SymbolLocatorTest`(+ FE `symbolRange.spec.js`와 공용 fixture `src/test/resources/symbols/*`), `FlowControllerTest#WP5_AC1_…` | 단위 + MockMvc |
 | AC3 | `concept/ConceptLocationGraderTest`, `AnalysisConceptControllerTest#WP5_AC3_…` | 단위 + MockMvc |
-| AC4·AC15 | `structure/StructureServiceTest#WP5_AC4_…`, `StructureControllerTest#WP5_AC15_…` | 단위 + MockMvc |
+| AC4·AC15 | `structure/StructureServiceTest#WP5_AC4_…`, `StructureControllerTest#WP5_AC15_…`, `StructureScopeTest`(상한·간선 우선순위), `StructureCacheTest`(예산을 다 쓴 all 결과 60초) | 단위 + MockMvc |
 | AC5~AC10 | `AnalysisDetailView.spec.js`, `AnalysisStructureTab.spec.js`, `StructureNodePanel.spec.js`, `GradeMark.spec.js`, `ConceptAppearances.spec.js`, `interviewFormat.spec.js`(`L12-L30`) | Vitest |
 | AC11·AC12 | `AnalysisNextAction.spec.js`, `jargon.spec.js`(대상 파일 문자열 검사) | Vitest |
 | AC13 | `CodeViewer.spec.js`, `ShikiCode.spec.js` | Vitest |
 | AC14 | `scripts/lib/demo/scenes.mjs` + `node --test scripts/test/demo*.test.mjs`, CI `E2E 스모크` | 하네스·E2E |
-| AC16·AC18 | `structure/SymbolServiceTest`, `AnalysisControllerTest#WP5_AC16_…` | 단위 + MockMvc |
+| AC16·AC18 | `flow/FileSymbolsTest`, `StructureControllerTest#WP5_AC16_…`, FE `structureZoom.spec.js#WP5_AC18`·`AnalysisStructureTab.spec.js#WP5_AC18` | 단위 + MockMvc + Vitest |
 | AC17·AC22 | `structureZoom.spec.js`(폴더 묶기·선 합치기 순수 함수), `AnalysisStructureTab.spec.js`, ui-verifier | Vitest + 화면 |
-| AC19·AC20 | `explain/ApiDetectorTest#WP5_AC19_…`, `pipeline/ImportanceRankerTest#WP5_AC20_…` | 단위 |
-| AC21 | `structure/js/*Test`, `http/HttpLinkerTest` (경우마다 맞는 예·틀리면 안 되는 예) | 단위 |
+| AC19·AC20 | `explain/JsApiRoutesTest#WP5_AC19_…`, `pipeline/ImportanceRankerTest#WP5_AC20_…` | 단위 |
+| AC21 | `structure/StructureAnalyzerWp5Test`, `js/JsTokenizerTest`, `http/ApiPathMatcherTest` (경우마다 맞는 예·틀리면 안 되는 예) | 단위 |
 | AC23~AC27 | `FlowServiceTest`, `FlowControllerTest#WP5_AC23_…`~`AC27`, `FlowGeneratorTest`(시나리오 줄) | 단위 + MockMvc(Testcontainers) |
 | AC28·AC29 | `flowMarkdown.spec.js`, `StructureNodePanel.spec.js`(여기서 시작: 역방향 탐색 순수 함수 `reachingControllers`) | Vitest |
 | AC30·AC31 | `AnalysisFileSelectionServiceTest`, `AnalysisControllerTest#WP5_AC30_…` | 단위 + MockMvc |
@@ -267,6 +267,8 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 
 - 없음 (12-08 사용자 결정 8개를 1.2절에 반영)
 - (12-08 PR② 구현 중 판단, PR 본문에서 확인 요청) #432(.tsx·.jsx 흐름 단계 줄 범위)는 PR②에 흡수하지 않는다: JSX 태그 안 `/`를 정규식으로 잘못 지우는 마스킹 위험이 있어 FE·BE 공용 fixture로 따로 검증해야 하고, AC16 메서드 목록도 지금 JS 규칙(.js·.mjs·.ts·.vue)만 쓴다. 기능 사이 `feature/issue-432`로 처리한다
+- (12-08 PR② reviewer 지적 6) AC19 Express 라우터는 같은 파일 `app.use` 접두만 붙인다(2.2절 그대로). 다른 파일에서 붙이는 라우터의 접두 찾기와 접두를 모르는 라우트를 HTTP 간선 후보에서 빼는 일은 follow-up #436
+- (12-08 PR② reviewer 지적 2) scope=all 계산이 예산을 다 쓰면 결과를 60초 동안 다시 쓴다(`StructureCache.BRIEF`): 주인이 탭을 열 때마다 큰 저장소 전체를 다시 계산해 동시 계산 자리를 잡지 않게
 - (12-08 PR② 구현 중 판단) AC17 선별 밖 파일 패널의 "분석에 넣기"는 AC31(PR③) 기능이라 PR②는 "이 파일 설명 받기"만 보이고 PR③에서 버튼을 더한다
 
 ## 10. 구현 체크리스트

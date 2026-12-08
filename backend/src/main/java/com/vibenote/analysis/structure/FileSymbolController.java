@@ -1,10 +1,7 @@
 package com.vibenote.analysis.structure;
 
 import com.vibenote.analysis.AnalysisApiDocs;
-import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisViewer;
-import com.vibenote.analysis.domain.AnalysisFile;
-import com.vibenote.analysis.flow.FileSymbols;
 import com.vibenote.analysis.share.ShareTokens;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
@@ -27,10 +24,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class FileSymbolController {
 
-    private final AnalysisService analysisService;
+    private final StructureService structureService;
 
-    public FileSymbolController(AnalysisService analysisService) {
-        this.analysisService = analysisService;
+    public FileSymbolController(StructureService structureService) {
+        this.structureService = structureService;
     }
 
     @Operation(
@@ -57,8 +54,7 @@ public class FileSymbolController {
                     String shareToken,
             @PathVariable long id,
             @PathVariable long fileId) {
-        AnalysisFile file =
-                analysisService.findViewableFile(AnalysisViewer.of(user, shareToken), id, fileId);
-        return new FileSymbolsResponse(FileSymbols.list(file.getContent(), file.getPath()));
+        return new FileSymbolsResponse(
+                structureService.fileSymbols(AnalysisViewer.of(user, shareToken), id, fileId));
     }
 }

@@ -8,6 +8,8 @@ import com.vibenote.analysis.domain.AnalysisFile;
 import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ApiDetector;
 import com.vibenote.analysis.explain.ApiEndpoint;
+import com.vibenote.analysis.flow.FileSymbol;
+import com.vibenote.analysis.flow.FileSymbols;
 import com.vibenote.analysis.structure.StructureCache.Computed;
 import com.vibenote.analysis.structure.http.ContextPathReader;
 import java.util.ArrayList;
@@ -86,6 +88,12 @@ public class StructureService {
         return cache.compute(() -> compute(analysisId, overview));
     }
 
+    /** 코드 지도 메서드 단계의 파일 선언 목록 (WP-5 AC16). 권한은 파일 하나 조회와 같다 (선별 밖 파일은 주인만). */
+    public List<FileSymbol> fileSymbols(AnalysisViewer viewer, long analysisId, long fileId) {
+        AnalysisFile file = analysisService.findViewableFile(viewer, analysisId, fileId);
+        return FileSymbols.list(file.getContent(), file.getPath());
+    }
+
     /**
      * 실행 흐름 웹 바깥 층(W-1 5.3절)이 쓰는 DONE 분석의 구조. 열람 권한은 호출자가 이미 확인했다. 구조 탭과 같은 캐시·동시 계산 상한을 쓴다(자리가 나지
      * 않으면 ANALYSIS_007).
@@ -124,8 +132,9 @@ public class StructureService {
                         apiFiles,
                         apis,
                         budget);
+        // 예산을 다 쓴 결과도 잠깐은 다시 쓴다 (주인이 탭을 열 때마다 큰 저장소 전체를 다시 계산하지 않게)
         return new Computed(
-                StructureScope.limit(full, allMaxNodes, allMaxEdges), !budget.exhausted());
+                StructureScope.limit(full, allMaxNodes, allMaxEdges), !budget.exhausted(), true);
     }
 
     /**

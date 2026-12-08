@@ -85,4 +85,27 @@ class StructureScopeTest {
         assertThat(limited.edges()).containsExactly(edge(1, 2), edge(1, 3));
         assertThat(limited.edgesTruncated()).isTrue();
     }
+
+    @Test
+    void WP5_AC15_간선을_자를_때는_양끝_선별_한쪽_선별_나머지_순으로_남기고_원래_순서를_지킨다() {
+        AnalysisStructureResponse full =
+                new AnalysisStructureResponse(
+                        List.of(
+                                node(1, "a", true),
+                                node(2, "b", true),
+                                node(3, "c", false),
+                                node(4, "d", false)),
+                        List.of(edge(3, 4), edge(4, 1), edge(3, 4), edge(1, 2), edge(2, 3)),
+                        List.of(),
+                        false,
+                        false,
+                        List.of(),
+                        false);
+
+        AnalysisStructureResponse limited = StructureScope.limit(full, 400, 3);
+
+        // 1→2(양끝 선별), 4→1·2→3(한쪽 선별)이 남고 테스트 파일끼리 3→4는 잘린다. 응답 순서는 분석기 순서 그대로
+        assertThat(limited.edges()).containsExactly(edge(4, 1), edge(1, 2), edge(2, 3));
+        assertThat(limited.edgesTruncated()).isTrue();
+    }
 }

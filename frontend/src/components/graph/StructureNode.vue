@@ -10,7 +10,7 @@ import { Handle, Position } from '@vue-flow/core'
 const props = defineProps({
   id: { type: String, required: true },
   // { fileId, name, path, layer, layerLabel, role, summary, colorToken, selected, dimmed, animate, steps,
-  //   kind, fileCount, selectedCount, unselected }
+  //   kind, fileCount, selectedCount, unselected, zoomable }
   // steps: 겹친 흐름에서 이 파일의 단계 번호 (WP-5 AC6, 없으면 배지 없음)
   data: { type: Object, required: true },
 })
@@ -18,6 +18,7 @@ const props = defineProps({
 const emit = defineEmits(['select', 'focus', 'enter', 'up'])
 
 function onKeydown(event) {
+  if (!props.data.zoomable) return
   if (event.key === '+' || event.key === '=') {
     event.preventDefault()
     emit('enter', props.id)

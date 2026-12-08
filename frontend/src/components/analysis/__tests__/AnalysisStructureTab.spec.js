@@ -132,6 +132,33 @@ describe('AnalysisStructureTab (F-21a)', () => {
     expect(wrapper.find('[data-message="edges-truncated"]').exists()).toBe(false)
   })
 
+  it('WP5_AC15 연결 없는 파일 목록에는 선별 밖 파일(scope=all)을 넣지 않는다', async () => {
+    analysesApi.fetchAnalysisStructure.mockResolvedValue(
+      structure({
+        nodes: [
+          ...NODES,
+          {
+            fileId: 999,
+            path: 'src/test/java/com/example/todo/TodoTest.java',
+            name: 'TodoTest.java',
+            layer: 'test',
+            role: null,
+            selected: false,
+          },
+        ],
+      }),
+    )
+
+    const wrapper = mountTab()
+    await vi.waitFor(() =>
+      expect(wrapper.find('details[data-section="isolated"]').exists()).toBe(true),
+    )
+
+    expect(wrapper.find('details[data-section="isolated"] summary').text()).toBe(
+      '연결 없는 파일 1개',
+    )
+  })
+
   it('AC14 간선이 잘렸으면 일부만 보여 준다고 알린다', async () => {
     analysesApi.fetchAnalysisStructure.mockResolvedValue(structure({ edgesTruncated: true }))
 

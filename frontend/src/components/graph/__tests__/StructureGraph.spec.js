@@ -697,6 +697,13 @@ describe('StructureGraph', () => {
       expect(w.emitted('up')).toHaveLength(1)
     })
 
+    it('WP5_AC22 zoomable이 아니면(랜딩) 640px 미만에서도 패널을 시트로 띄우지 않는다', async () => {
+      setMedia({ wide: false })
+      const w = mountGraph(ZOOM, { keepIsolated: true })
+      await nodeButton(w, 'f9').trigger('click')
+      expect(w.find('[data-role="node-panel"]').classes()).not.toContain('fixed')
+    })
+
     it('WP5_AC17 zoomable이 아니면(랜딩) 폴더도 고르기만 하고 enter를 내지 않는다', async () => {
       const w = mountGraph(ZOOM, { keepIsolated: true })
       await nodeButton(w, 'f-1').trigger('click')

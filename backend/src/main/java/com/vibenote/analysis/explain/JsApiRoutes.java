@@ -26,8 +26,9 @@ public final class JsApiRoutes {
 
     private static final Pattern JS_FILE =
             Pattern.compile(".+\\.(?:js|mjs|cjs|ts|tsx|jsx)", Pattern.CASE_INSENSITIVE);
+    // pages/api/ 아래 파일만 API 라우트다 (pages/api.js는 /api 페이지). 타입 선언(.d.ts)은 코드가 아니다
     private static final Pattern NEXT_PAGES_API =
-            Pattern.compile("(?:^|.*/)pages/(api(?:/.+)?)\\.(?:js|mjs|ts|tsx|jsx)");
+            Pattern.compile("(?:^|.*/)pages/(?!.*\\.d\\.ts$)(api/.+)\\.(?:js|mjs|ts|tsx|jsx)");
     private static final Pattern NEXT_APP_ROUTE =
             Pattern.compile("(?:^|.*/)app/((?:.+/)?)route\\.(?:js|mjs|ts)");
     private static final String METHODS = "GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS";

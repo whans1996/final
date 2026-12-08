@@ -252,6 +252,19 @@ final class JsDeclarations {
                             b.scopeEnd(),
                             List.of(),
                             null));
+            if (rivalFunction(fn, b, byName.get(fn.name()))) {
+                // 같은 함수 범위에 같은 이름 함수(바깥 선언·다른 블록 함수)가 또 있으면 블록을 지났는지에 따라 값이 갈린다:
+                // 블록 앞은 그 함수(호이스팅) 그대로, 블록 뒤는 모름 (시작이 더 늦어 이긴다). 블록 함수로 확정하지 않는다
+                decls.add(
+                        new JsDecl(
+                                fn.name(),
+                                Kind.UNKNOWN,
+                                fn.scopeEnd(),
+                                b.scopeEnd(),
+                                List.of(),
+                                null));
+                continue;
+            }
             if (commonJs) {
                 decls.set(
                         b.declIndex(),
@@ -270,6 +283,24 @@ final class JsDeclarations {
         for (int[] range : shared.strictRanges) {
             budget.spend();
             if (range[0] <= offset && offset < range[1]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 둘러싼 함수 범위 안에 같은 이름의 다른 함수 선언(그 범위의 함수 선언·다른 블록 함수)이 있다. 안쪽 함수의 선언까지 넓게 잡아도 값을 모름으로 둘 뿐이라 틀린
+     * 간선은 생기지 않는다.
+     */
+    private boolean rivalFunction(JsDecl fn, BlockFunction b, List<Integer> sameName) {
+        for (int k : sameName) {
+            budget.spend();
+            JsDecl other = module.decls().get(k);
+            if (k != b.declIndex()
+                    && other.kind() == Kind.FUNCTION
+                    && other.scopeStart() >= b.scopeStart()
+                    && other.scopeStart() < b.scopeEnd()) {
                 return true;
             }
         }

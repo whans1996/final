@@ -87,8 +87,14 @@ describe('StructureNode', () => {
     expect(outside.text()).toContain('서비스 · 설명 없음')
   })
 
-  it('WP5_AC17 더블클릭·+는 enter, -는 up을 낸다', async () => {
-    const w = mount(StructureNode, { props: { id: 'f1', data: DATA } })
+  it('WP5_AC17 더블클릭·+는 enter, -는 up을 내고, 확대 화면이 아니면 +·-를 막지 않는다', async () => {
+    const plain = mount(StructureNode, { props: { id: 'f1', data: DATA } })
+    const keyEvent = new KeyboardEvent('keydown', { key: '-', cancelable: true })
+    plain.find('button').element.dispatchEvent(keyEvent)
+    expect(keyEvent.defaultPrevented).toBe(false)
+    expect(plain.emitted('up')).toBeUndefined()
+
+    const w = mount(StructureNode, { props: { id: 'f1', data: { ...DATA, zoomable: true } } })
     const button = w.find('button')
     await button.trigger('dblclick')
     await button.trigger('keydown', { key: '+' })

@@ -136,6 +136,12 @@ class JsApiRoutesTest {
                 .isEqualTo(Layer.CONTROLLER);
         assertThat(FileSelector.layer("app/api/todos/route.ts", "export function GET() {}"))
                 .isEqualTo(Layer.CONTROLLER);
+        // pages/api.js는 /api 페이지, pages/api 아래 .d.ts는 타입 선언이라 라우트가 아니다 (리뷰)
+        assertThat(JsApiRoutes.isRouteFile("pages/api.js", "export default function P() {}"))
+                .isFalse();
+        assertThat(JsApiRoutes.isRouteFile("pages/api/types.d.ts", "export type T = string"))
+                .isFalse();
+        assertThat(JsApiRoutes.isRouteFile("pages/api/index.ts", "export default h")).isTrue();
         // app 아래라도 route 파일이 아니거나 api 페이지가 아니면 그대로
         assertThat(FileSelector.layer("app/todos/page.tsx", "export default function P() {}"))
                 .isEqualTo(Layer.JS);

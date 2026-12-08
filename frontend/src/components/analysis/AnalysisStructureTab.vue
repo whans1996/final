@@ -3,7 +3,8 @@
 // WP-5 AC6: 흐름 목록도 불러와 "흐름 겹치기"에서 DONE 흐름 하나를 고르면 단계 파일에 번호 배지·이어진 단계 사이에 선로를 그린다.
 // 고른 흐름은 부모가 주소(?flow=)에 둔다 (flowId prop, select-flow 이벤트). 흐름 목록을 못 받으면 겹치기만 숨긴다.
 // 그래프는 U-1b Vue Flow(`components/graph/StructureGraphLoader.vue`, B)이고 이 탭을 열 때만 청크를 불러온다 (U-1b AC14·AC15).
-// 그림에는 간선이 있는 파일만 넣고, 나머지는 "연결 없는 파일"에 경로로 나열한다. 파일 이름은 파일 탭 링크다.
+// 아래 목록("연결 없는 파일", 간선이 없을 때 레이어별 목록)은 설명한(선별) 파일만 경로로 나열한다. 파일 이름은 파일 탭 링크다.
+// (확대 지도는 간선 없는 파일·선별 밖 파일도 그린다: keepIsolated)
 // WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
 // 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
 // 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
@@ -81,12 +82,16 @@ onMounted(() => {
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
+// scope=all에는 선별 밖 파일(테스트·문서 등, 최대 400개)이 섞이므로 목록은 선별 파일만 (WP-5 리뷰)
+const selectedNodes = computed(() =>
+  (structure.value?.nodes ?? []).filter((n) => n.selected !== false),
+)
 const isolatedNodes = computed(() => {
   if (!structure.value) return []
   const linked = new Set(structure.value.edges.flatMap((e) => [e.from, e.to]))
-  return structure.value.nodes.filter((n) => !linked.has(n.fileId))
+  return selectedNodes.value.filter((n) => !linked.has(n.fileId))
 })
-const layerGroups = computed(() => groupByLayer(structure.value?.nodes ?? []))
+const layerGroups = computed(() => groupByLayer(selectedNodes.value))
 
 // WP-5 AC17 확대 단계. trail은 들어온 폴더 경로들(맨 위 = 공통 폴더는 빼고), methodFile은 메서드 단계의 파일
 const trail = ref([])
