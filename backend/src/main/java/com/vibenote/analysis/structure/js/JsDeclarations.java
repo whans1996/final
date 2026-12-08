@@ -6,9 +6,11 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -102,10 +104,31 @@ final class JsDeclarations {
 
     private final int outerEnd;
 
-    /** {@code X.defaults.baseURL =}의 X 위치 (X는 axios 이름). 템플릿 안 것까지 바깥 읽기가 모아 마지막에 본다. */
-    private final List<Candidate> defaultsCandidates;
+    /** 바깥 읽기와 템플릿 안 읽기가 함께 모아 선언을 다 읽은 뒤에 보는 것. */
+    private final Shared shared;
+
+    private static final class Shared {
+        /** {@code X.defaults.baseURL =}의 X 위치 (X는 axios 이름). */
+        final List<Candidate> defaultsCandidates = new ArrayList<>();
+
+        /** 블록 안 함수 선언 (Annex B 후보, WP-5 AC21). */
+        final List<BlockFunction> blockFunctions = new ArrayList<>();
+
+        /** 엄격 모드 구간 [시작, 끝): {@code 'use strict'}로 시작하는 함수 본문의 함수, class 본문. */
+        final List<int[]> strictRanges = new ArrayList<>();
+    }
 
     private record Candidate(JsDeclarations reader, int at) {}
+
+    /**
+     * 블록 안 {@code function f(){}} 선언 하나.
+     *
+     * @param declIndex {@code module.decls()}에서 그 FUNCTION 선언의 위치
+     * @param blockStart 둘러싼 블록 시작
+     * @param scopeStart 둘러싼 함수(없으면 파일, 템플릿 안이면 그 식) 범위 시작
+     * @param scopeEnd 그 끝
+     */
+    private record BlockFunction(int declIndex, int blockStart, int scopeStart, int scopeEnd) {}
 
     /** 지금 읽는 위치를 둘러쌀 수 있는 함수들 (등록 순). 끝난 함수는 위에서부터 뺀다. */
     private final Deque<JsFunction> openFunctions = new ArrayDeque<>();
@@ -123,16 +146,13 @@ final class JsDeclarations {
     private int patternsReadUntil = -1;
 
     private JsDeclarations(JsModule module) {
-        this(module, module.tokens(), false, new ArrayList<>());
+        this(module, module.tokens(), false, new Shared());
     }
 
     private JsDeclarations(
-            JsModule module,
-            List<JsToken> tokens,
-            boolean inTemplate,
-            List<Candidate> defaultsCandidates) {
+            JsModule module, List<JsToken> tokens, boolean inTemplate, Shared shared) {
         this.module = module;
-        this.defaultsCandidates = defaultsCandidates;
+        this.shared = shared;
         this.budget = module.budget();
         this.inTemplate = inTemplate;
         this.t = tokens;
@@ -173,12 +193,189 @@ final class JsDeclarations {
         d.readImportsOfAxios();
         d.readAll();
         // 선언을 다 모은 뒤에야(템플릿 안 포함) 그 자리의 axios 이름이 가려졌는지 안다
-        for (Candidate c : d.defaultsCandidates) {
+        for (Candidate c : d.shared.defaultsCandidates) {
             List<JsToken> ct = c.reader().t;
             int i = c.at();
             if (module.axiosAt(ct.get(i).text(), ct.get(i).start())) {
                 module.defaultsBaseUrls().add(ct.subList(i + 6, c.reader().expressionEnd(i + 6)));
             }
+        }
+        d.annexB();
+    }
+
+    /** 엄격 모드로 읽는 확장자: ES 모듈(.mjs·.mts), Vue SFC(컴파일 결과가 ES 모듈), TS(alwaysStrict가 흔하고 모드를 모른다). */
+    private static final List<String> STRICT_EXTENSIONS =
+            List.of(".mjs", ".mts", ".cts", ".vue", ".ts", ".tsx");
+
+    /**
+     * 비엄격 모드의 블록 함수 선언 (ECMAScript Annex B.3.3, WP-5 AC21·#121). 비엄격 코드에서 블록 안 {@code function
+     * f(){}}는 둘러싼 함수(없으면 파일)에 {@code var f}도 만든다: 함수에 들어서면 undefined이고 블록의 선언을 지날 때 그 함수가 된다. ES
+     * 모듈·{@code 'use strict'}·class 본문은 엄격이라 블록 안에서만 보인다(지금과 같음).
+     *
+     * <ul>
+     *   <li>비엄격이 확실한 CommonJS 파일({@code require(…)}·{@code module.exports}·{@code exports.x}·.cjs):
+     *       f는 그 블록부터 둘러싼 함수 끝까지 그 함수이고, 둘러싼 함수의 블록 앞은 값을 모른다(UNKNOWN)
+     *   <li>엄격인지 모르는 스크립트(import·export·require 없는 .js, 번들러는 ES 모듈로 읽기도 한다): 블록 밖 둘러싼 함수 안의 f는 값을
+     *       모른다(UNKNOWN). 바깥 f를 가리킬 수도, 블록의 함수를 가리킬 수도 있어 어느 쪽으로도 잇지 않는다
+     *   <li>둘러싼 함수 안에 같은 이름의 매개변수·let·const·class·catch 이름이 있으면 Annex B가 적용되지 않는다 (var·함수 선언은 막지
+     *       않는다). 구분하지 못하는 var도 막는 쪽으로 본다: 그 이름은 그대로 값을 모르는 변수다
+     * </ul>
+     */
+    private void annexB() {
+        if (shared.blockFunctions.isEmpty()) {
+            return;
+        }
+        String lower = module.path().toLowerCase(Locale.ROOT);
+        if (STRICT_EXTENSIONS.stream().anyMatch(lower::endsWith)
+                || moduleSyntax()
+                || useStrict(0)) {
+            return;
+        }
+        boolean commonJs = lower.endsWith(".cjs") || commonJs();
+        List<JsDecl> decls = module.decls();
+        Map<String, List<Integer>> byName = new HashMap<>();
+        budget.spend(decls.size());
+        for (int k = 0; k < decls.size(); k++) {
+            byName.computeIfAbsent(decls.get(k).name(), n -> new ArrayList<>()).add(k);
+        }
+        for (BlockFunction b : shared.blockFunctions) {
+            budget.spend();
+            JsDecl fn = decls.get(b.declIndex());
+            if (strictAt(b.blockStart()) || lexicallyDeclared(fn, b, byName.get(fn.name()))) {
+                continue;
+            }
+            decls.add(
+                    new JsDecl(
+                            fn.name(),
+                            Kind.UNKNOWN,
+                            b.scopeStart(),
+                            b.scopeEnd(),
+                            List.of(),
+                            null));
+            if (commonJs) {
+                decls.set(
+                        b.declIndex(),
+                        new JsDecl(
+                                fn.name(),
+                                Kind.FUNCTION,
+                                b.blockStart(),
+                                b.scopeEnd(),
+                                fn.init(),
+                                fn.function()));
+            }
+        }
+    }
+
+    private boolean strictAt(int offset) {
+        for (int[] range : shared.strictRanges) {
+            budget.spend();
+            if (range[0] <= offset && offset < range[1]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 둘러싼 함수 안에서 블록을 감싸는 같은 이름의 함수 선언 아닌 선언(매개변수 포함)이 있다. */
+    private boolean lexicallyDeclared(JsDecl fn, BlockFunction b, List<Integer> sameName) {
+        for (int k : sameName) {
+            budget.spend();
+            JsDecl other = module.decls().get(k);
+            if (k != b.declIndex()
+                    && other.kind() != Kind.FUNCTION
+                    && other.scopeStart() >= b.scopeStart()
+                    && other.visibleAt(b.blockStart())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 최상위 {@code import …}(동적 {@code import(…)} 제외)·{@code import.meta}·{@code export …}가 있다. */
+    private boolean moduleSyntax() {
+        for (int i = 0; i < t.size(); i++) {
+            budget.spend();
+            JsToken token = t.get(i);
+            if (token.kind() != JsToken.Kind.IDENT || JsTokens.isPropertyName(t, i)) {
+                continue;
+            }
+            if (token.is("import") && i + 1 < t.size() && !t.get(i + 1).is("(")) {
+                return true;
+            }
+            if (token.is("export")
+                    && i + 1 < t.size()
+                    && !t.get(i + 1).is(":")
+                    && !t.get(i + 1).is("(")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * CommonJS 모듈 코드: {@code require(…)}, {@code module.exports}, {@code exports.x}·{@code
+     * exports[…]}·{@code exports =}.
+     */
+    private boolean commonJs() {
+        for (int i = 0; i < t.size(); i++) {
+            budget.spend();
+            JsToken token = t.get(i);
+            if (token.kind() != JsToken.Kind.IDENT || JsTokens.isPropertyName(t, i)) {
+                continue;
+            }
+            boolean require = token.is("require") && JsTokens.is(t, i + 1, "(");
+            boolean moduleExports =
+                    token.is("module")
+                            && JsTokens.is(t, i + 1, ".")
+                            && JsTokens.is(t, i + 2, "exports");
+            boolean exports =
+                    token.is("exports")
+                            && (JsTokens.is(t, i + 1, ".")
+                                    || JsTokens.is(t, i + 1, "[")
+                                    || JsTokens.is(t, i + 1, "="));
+            if (require || moduleExports || exports) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * from부터의 지시어 머리말(문자열 문장들)에 {@code 'use strict'}가 있는지. 이스케이프 없이 그대로 적힌 것만 지시어다. 문자열 뒤가 {@code
+     * ;}· {@code }}·다음 줄이 아니면 식의 일부라 머리말이 끝난다.
+     */
+    private boolean useStrict(int from) {
+        int j = from;
+        while (j < t.size() && t.get(j).kind() == JsToken.Kind.STRING) {
+            budget.spend();
+            String text = t.get(j).text();
+            if (text.equals("'use strict'") || text.equals("\"use strict\"")) {
+                return true;
+            }
+            j++;
+            if (JsTokens.is(t, j, ";")) {
+                j++;
+            } else if (j < t.size()
+                    && !t.get(j).is("}")
+                    && t.get(j).line() <= t.get(j - 1).endLine()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** 본문이 {@code 'use strict'}로 시작하는 함수는 엄격 모드 구간이다. */
+    private void strictBody(int bodyOpen, JsFunction fn) {
+        if (JsTokens.is(t, bodyOpen, "{") && useStrict(bodyOpen + 1)) {
+            shared.strictRanges.add(new int[] {fn.start(), fn.end()});
+        }
+    }
+
+    /** class 본문은 엄격 모드 구간이다. */
+    private void classBody(int i) {
+        int body = nextBrace(i + 1);
+        if (body < t.size() && match[body] > body) {
+            shared.strictRanges.add(new int[] {t.get(body).start(), t.get(match[body]).end()});
         }
     }
 
@@ -191,7 +388,7 @@ final class JsDeclarations {
         for (JsToken token : t) {
             if (token.kind() == JsToken.Kind.TEMPLATE) {
                 for (List<JsToken> part : token.parts()) {
-                    new JsDeclarations(module, part, true, defaultsCandidates).readAll();
+                    new JsDeclarations(module, part, true, shared).readAll();
                 }
             }
         }
@@ -233,7 +430,10 @@ final class JsDeclarations {
             case "const", "let", "var" -> declarators(i);
             case "function" -> function(i);
             case "catch" -> catchParam(i);
-            case "class" -> classDecl(i);
+            case "class" -> {
+                classBody(i);
+                classDecl(i);
+            }
             case "export" -> export(i);
             case "for" -> forHead(i);
             case "with" -> withBody(i);
@@ -490,9 +690,20 @@ final class JsDeclarations {
         }
         int bodyOpen = match[j] + 1;
         int end = bodyEnd(bodyOpen);
+        // 블록 안의 (async·생성기 아닌) 함수 선언은 비엄격 모드에서 둘러싼 함수에도 보일 수 있다 (Annex B, read 끝에서 본다)
+        int[] enclosing = functionScopeOf(i);
         addFunction(name, j, end);
         if (own != null) {
             int[] scope = declaration ? scopeOf(i) : new int[] {t.get(j).start(), end};
+            if (declaration
+                    && start == i
+                    && !JsTokens.is(t, i + 1, "*")
+                    && block[i] >= 0
+                    && scope[1] != enclosing[1]) {
+                shared.blockFunctions.add(
+                        new BlockFunction(
+                                module.decls().size(), scope[0], enclosing[0], enclosing[1]));
+            }
             module.decls().add(new JsDecl(own, Kind.FUNCTION, scope[0], scope[1], List.of(), null));
         }
     }
@@ -548,6 +759,7 @@ final class JsDeclarations {
         }
         JsFunction fn = new JsFunction(name, params, defaulted, t.get(paramsStart).start(), end);
         addFunctionToModule(fn);
+        strictBody(a + 1, fn);
         addParams(fn);
         if (t.get(paramsStart).is("(")) {
             addBindings(paramsStart, fn);
@@ -614,6 +826,9 @@ final class JsDeclarations {
                         t.get(paramsOpen).start(),
                         end);
         addFunctionToModule(fn);
+        if (match[paramsOpen] > paramsOpen) {
+            strictBody(match[paramsOpen] + 1, fn);
+        }
         addParams(fn);
         addBindings(paramsOpen, fn);
     }
@@ -865,7 +1080,7 @@ final class JsDeclarations {
                 && JsTokens.is(t, i + 3, ".")
                 && JsTokens.is(t, i + 4, "baseURL")
                 && JsTokens.is(t, i + 5, "=")) {
-            defaultsCandidates.add(new Candidate(this, i));
+            shared.defaultsCandidates.add(new Candidate(this, i));
         }
     }
 

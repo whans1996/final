@@ -379,4 +379,115 @@ class StructureAnalyzerWp5Test {
                         tuple(3, UnresolvedReason.URL_UNKNOWN),
                         tuple(5, UnresolvedReason.URL_UNKNOWN));
     }
+
+    // ---- 2. 비엄격 모드 블록 함수 선언 (Annex B) ----
+
+    @Test
+    void WP5_AC21_2_CommonJS_비엄격_스크립트의_블록_함수는_둘러싼_함수에서도_보인다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                const axios = require('axios')
+                                function load(ok) {
+                                  if (ok) {
+                                    function get(u) { return axios.get(u) }
+                                  }
+                                  return get('/api/todos')
+                                }
+                                module.exports = { load }
+                                """));
+
+        assertThat(http(response)).containsExactly(edge(1, 100, 6));
+        assertThat(httpUnresolved(response)).isEmpty();
+    }
+
+    @Test
+    void WP5_AC21_2_use_strict와_ES_모듈의_블록_함수는_블록_밖에서_보이지_않는다() {
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                'use strict'
+                                const axios = require('axios')
+                                function get(u) { return axios.post(u) }
+                                function load(ok) {
+                                  if (ok) {
+                                    function get(u) { return axios.get(u) }
+                                  }
+                                  return get('/api/todos')
+                                }
+                                """),
+                        js(
+                                2,
+                                "src/b.js",
+                                """
+                                import axios from 'axios'
+                                function get(u) { return axios.post(u) }
+                                export function load(ok) {
+                                  if (ok) {
+                                    function get(u) { return axios.get(u) }
+                                  }
+                                  return get('/api/todos')
+                                }
+                                """),
+                        js(
+                                3,
+                                "src/c.js",
+                                """
+                                const axios = require('axios')
+                                function get(u) { return axios.post(u) }
+                                function load(ok) {
+                                  'use strict'
+                                  if (ok) {
+                                    function get(u) { return axios.get(u) }
+                                  }
+                                  return get('/api/todos')
+                                }
+                                class A { m(ok) { if (ok) { function get(u) { return axios.get(u) } } return get('/api/todos') } }
+                                """));
+
+        assertThat(http(response))
+                .containsExactlyInAnyOrder(edge(1, 101, 8), edge(2, 101, 7), edge(3, 101, 8));
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::fileId, UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactlyInAnyOrder(
+                        tuple(1L, 6, UnresolvedReason.URL_UNKNOWN),
+                        tuple(2L, 5, UnresolvedReason.URL_UNKNOWN),
+                        tuple(3L, 6, UnresolvedReason.URL_UNKNOWN),
+                        tuple(3L, 10, UnresolvedReason.URL_UNKNOWN));
+    }
+
+    @Test
+    void WP5_AC21_2_엄격한지_모르는_스크립트는_블록_밖_이름을_모름으로_둔다() {
+        // import·export·require가 없는 .js는 번들러가 ES 모듈(엄격)로 읽을 수도, 고전 스크립트(비엄격)로 읽을 수도 있다
+        AnalysisStructureResponse response =
+                run(
+                        List.of(api("GET", "/api/todos", 100), api("POST", "/api/todos", 101)),
+                        js(
+                                1,
+                                "src/a.js",
+                                """
+                                function get(u) { return fetch(u, { method: 'POST' }) }
+                                function load(ok) {
+                                  if (ok) {
+                                    function get(u) { return fetch(u) }
+                                  }
+                                  return get('/api/todos')
+                                }
+                                """));
+
+        assertThat(http(response)).isEmpty();
+        assertThat(httpUnresolved(response))
+                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
+                .containsExactlyInAnyOrder(
+                        tuple(4, UnresolvedReason.URL_UNKNOWN),
+                        tuple(6, UnresolvedReason.URL_UNKNOWN));
+    }
 }
