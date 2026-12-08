@@ -274,7 +274,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 - [x] 브랜치 `feature/WP-5-code-map` (12-08, 일정 당김 커밋 9202a7f)
 - [ ] PR① AC1~AC14: 실패 테스트(red) → BE·FE(green) → openapi.json → scenes.mjs → contract-checker·ui-verifier·reviewer → PR(`Roadmap: WP-5 (일부)`, `Refs #364`, @JoonseobKim)
   - [x] AC1·AC2 (12-08): `SymbolLocator`(Java JavaParser, 파싱 실패·JS·TS·Vue·XML은 FE 규칙을 옮긴 `SymbolRangeScanner`), 공용 fixture `backend/src/test/resources/symbols/`(Spotless 제외, FE `symbolRange.spec.js`도 읽음), `FlowEvidenceGrader`·`FileLinks`, `FlowWebLayerService`가 웹 근거와 같은 LRU 항목에 간선·줄 범위를 둠. Java 인터페이스 메서드(본문 없음)는 BE만 이름 줄을 준다(FE는 못 찾음, AC9에서 BE 범위를 먼저 쓴다)
-  - [ ] AC3 개념 위치 `grade` · AC4 구조 노드 `summary`·`tags`, 간선 `grade`
+  - [x] AC3·AC4 (12-08): `analysis/concept/ConceptLocationGrader`(lineHint `L12`·`L12-L30` 파싱, 파일 줄 수는 조회 SQL에서 `file_blobs` 원문으로 계산), 분석 개념 탭 `AnalysisConceptItem`·카드 상세 `ConceptAppearanceResponse`(B 공통 `ConceptMapper.xml`)에 `startLine`·`endLine`·`grade`. 구조 노드 `summary`·`tags: []`, 간선 `grade: CODE`
   - [ ] FE AC5~AC13 · AC14 `scenes.mjs`
 - [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim)
 - [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`)
