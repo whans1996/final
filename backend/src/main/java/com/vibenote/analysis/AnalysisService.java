@@ -477,6 +477,11 @@ public class AnalysisService {
         return analysisMapper.findApiAndFlowFiles(analysisId);
     }
 
+    /** 인덱스 파일 전체(선별 밖 포함, content 포함, id 오름차순). 구조 그래프 scope=all 입력이다 (WP-5 AC15). */
+    public List<AnalysisFile> findStructureFiles(long analysisId) {
+        return analysisMapper.findStructureFiles(analysisId);
+    }
+
     /** controller 파일 전체(선별 밖 포함, content 포함). 구조 계산이 개요 API의 잘림·중복을 다시 훑는다 (F-26b AC10). */
     public List<AnalysisFile> findControllerFiles(long analysisId) {
         return analysisMapper.findControllerFiles(analysisId);
@@ -579,12 +584,18 @@ public class AnalysisService {
      */
     @Transactional(readOnly = true)
     public AnalysisFileResponse getFile(AnalysisViewer viewer, long analysisId, long fileId) {
+        return AnalysisFileResponse.from(
+                findViewableFile(viewer, analysisId, fileId), explainProperties.maxFileChars());
+    }
+
+    /** 볼 수 있는 분석의 파일 행 (원문 포함). 권한·에러는 {@link #getFile}과 같다 (WP-5 AC16 메서드 목록이 쓴다). */
+    @Transactional(readOnly = true)
+    public AnalysisFile findViewableFile(AnalysisViewer viewer, long analysisId, long fileId) {
         Analysis analysis = checkViewable(viewer, analysisId);
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         return analysisMapper
                 .findFile(analysisId, fileId)
                 .filter(f -> owner || f.isSelected())
-                .map(f -> AnalysisFileResponse.from(f, explainProperties.maxFileChars()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
 

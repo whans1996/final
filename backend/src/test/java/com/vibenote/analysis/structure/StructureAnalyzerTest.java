@@ -1362,11 +1362,8 @@ class StructureAnalyzerTest {
                                 """));
 
         assertThat(http(response)).containsExactly(edge(1, 101, 4));
-        assertThat(httpUnresolved(response))
-                .extracting(UnresolvedLink::line, UnresolvedLink::reason)
-                .containsExactly(
-                        tuple(2, UnresolvedReason.URL_UNKNOWN),
-                        tuple(3, UnresolvedReason.URL_UNKNOWN));
+        // WP-5 AC21 (#121): 템플릿 안도 범위를 모델링한다. 지역 const·매개변수가 가리면 템플릿 밖과 같이 조용히 HTTP가 아니다
+        assertThat(httpUnresolved(response)).isEmpty();
     }
 
     @Test

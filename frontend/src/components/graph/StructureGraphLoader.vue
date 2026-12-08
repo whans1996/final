@@ -12,11 +12,14 @@ const props = defineProps({
   openableFileIds: { type: Array, default: null },
   // WP-5 AC6 흐름 겹치기 (utils/structureGraph.js flowOverlay). 그래프에 그대로 넘긴다
   overlay: { type: Object, default: null },
+  // WP-5 AC17 코드 지도 확대 단계 (StructureGraph 그대로 넘김, enter·up 이벤트도 그대로 올린다)
+  keepIsolated: { type: Boolean, default: false },
+  zoomable: { type: Boolean, default: false },
   // 테스트에서 청크 불러오기를 바꿔 끼운다
   loader: { type: Function, default: () => import('@/components/graph/StructureGraph.vue') },
 })
 
-const emit = defineEmits(['open-file'])
+const emit = defineEmits(['open-file', 'enter', 'up'])
 
 const GraphPending = {
   inheritAttrs: false,
@@ -69,7 +72,11 @@ async function retry() {
       :structure="structure"
       :openable-file-ids="openableFileIds"
       :overlay="overlay"
+      :keep-isolated="keepIsolated"
+      :zoomable="zoomable"
       @open-file="emit('open-file', $event)"
+      @enter="emit('enter', $event)"
+      @up="emit('up')"
     />
   </div>
 </template>

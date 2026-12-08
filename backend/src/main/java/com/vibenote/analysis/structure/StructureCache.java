@@ -5,6 +5,7 @@ import com.vibenote.analysis.AnalysisFileExplainedEvent;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -28,23 +30,52 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 public class StructureCache {
 
-    /** 계산 결과. cacheable이 거짓(작업 예산을 다 씀 등)이면 응답만 하고 캐시에 두지 않는다. */
-    public record Computed(AnalysisStructureResponse response, boolean cacheable) {}
+    /**
+     * 계산 결과. cacheable이 거짓(작업 예산을 다 씀 등)이면 응답만 하고 캐시에 두지 않는다. keepBriefly면 캐시하지 않는 결과도 {@link
+     * #BRIEF} 동안은 다시 쓴다 (WP-5 AC15 scope=all: 큰 저장소에서 예산을 다 써도 탭을 열 때마다 최대 3초 계산·동시 계산 자리를 잡지 않게).
+     */
+    public record Computed(
+            AnalysisStructureResponse response, boolean cacheable, boolean keepBriefly) {
+        public Computed(AnalysisStructureResponse response, boolean cacheable) {
+            this(response, cacheable, false);
+        }
+    }
 
-    private final Map<Long, AnalysisStructureResponse> results;
-    private final Map<Long, CompletableFuture<AnalysisStructureResponse>> running =
+    /** 예산을 다 쓴 scope=all 결과를 다시 쓰는 시간. 지나면 다음 요청이 다시 계산한다(그때는 덜 바쁠 수 있다). */
+    static final Duration BRIEF = Duration.ofSeconds(60);
+
+    /** 분석 id와 범위 (WP-5 AC15: 범위마다 따로 둔다). */
+    private record Key(long analysisId, StructureScope scope) {}
+
+    private final Map<Key, AnalysisStructureResponse> results;
+
+    /** 잠깐만 두는 결과의 만료 시각(System.nanoTime). results를 잡고 다룬다. */
+    private final Map<Key, Long> briefUntil = new HashMap<>();
+
+    private final Duration brief;
+    private final Map<Key, CompletableFuture<AnalysisStructureResponse>> running =
             new ConcurrentHashMap<>();
     private final Semaphore permits;
     private final Duration queueTimeout;
 
+    @Autowired
     public StructureCache(StructureProperties properties) {
+        this(properties, BRIEF);
+    }
+
+    StructureCache(StructureProperties properties, Duration brief) {
+        this.brief = brief;
         int size = Math.max(0, properties.cacheSize());
         this.results =
                 new LinkedHashMap<>(16, 0.75f, true) {
                     @Override
                     protected boolean removeEldestEntry(
-                            Map.Entry<Long, AnalysisStructureResponse> eldest) {
-                        return size() > size;
+                            Map.Entry<Key, AnalysisStructureResponse> eldest) {
+                        if (size() > size) {
+                            briefUntil.remove(eldest.getKey());
+                            return true;
+                        }
+                        return false;
                     }
                 };
         this.permits = new Semaphore(Math.max(1, properties.maxConcurrent()), true);
@@ -56,24 +87,37 @@ public class StructureCache {
      * 계산이 예외로 끝나면 기다리던 요청도 같은 예외다.
      */
     public AnalysisStructureResponse get(long analysisId, Supplier<Computed> compute) {
-        AnalysisStructureResponse cached = cached(analysisId);
+        return get(analysisId, StructureScope.SELECTED, compute);
+    }
+
+    /** 범위별 DONE 분석 결과 (WP-5 AC15). 범위마다 캐시·계산 중 표시를 따로 둔다. */
+    public AnalysisStructureResponse get(
+            long analysisId, StructureScope scope, Supplier<Computed> compute) {
+        Key key = new Key(analysisId, scope);
+        AnalysisStructureResponse cached = cached(key);
         if (cached != null) {
             return cached;
         }
         CompletableFuture<AnalysisStructureResponse> mine = new CompletableFuture<>();
-        CompletableFuture<AnalysisStructureResponse> other = running.putIfAbsent(analysisId, mine);
+        CompletableFuture<AnalysisStructureResponse> other = running.putIfAbsent(key, mine);
         if (other != null) {
             return await(other);
         }
         try {
             // 첫 확인과 등록 사이에 다른 요청이 계산을 마쳤을 수 있다
-            AnalysisStructureResponse response = cached(analysisId);
+            AnalysisStructureResponse response = cached(key);
             if (response == null) {
                 Computed computed = limited(compute);
                 response = computed.response();
                 if (computed.cacheable()) {
                     synchronized (results) {
-                        results.put(analysisId, response);
+                        results.put(key, response);
+                        briefUntil.remove(key);
+                    }
+                } else if (computed.keepBriefly() && brief.isPositive()) {
+                    synchronized (results) {
+                        results.put(key, response);
+                        briefUntil.put(key, System.nanoTime() + brief.toNanos());
                     }
                 }
             }
@@ -84,7 +128,7 @@ public class StructureCache {
             throw e;
         } finally {
             // 결과를 넣은 뒤에 지운다: 새 요청은 계산 중 표시나 캐시 중 하나를 본다
-            running.remove(analysisId, mine);
+            running.remove(key, mine);
         }
     }
 
@@ -97,7 +141,7 @@ public class StructureCache {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisDeletedEvent event) {
         synchronized (results) {
-            results.remove(event.analysisId());
+            evictAll(event.analysisId());
         }
     }
 
@@ -105,19 +149,37 @@ public class StructureCache {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileExplainedEvent event) {
         synchronized (results) {
-            results.remove(event.analysisId());
+            evictAll(event.analysisId());
         }
     }
 
     boolean contains(long analysisId) {
+        return contains(analysisId, StructureScope.SELECTED);
+    }
+
+    boolean contains(long analysisId, StructureScope scope) {
         synchronized (results) {
-            return results.containsKey(analysisId);
+            return results.containsKey(new Key(analysisId, scope));
         }
     }
 
-    private AnalysisStructureResponse cached(long analysisId) {
+    /** 호출자가 results를 잡고 부른다. */
+    private void evictAll(long analysisId) {
+        for (StructureScope scope : StructureScope.values()) {
+            results.remove(new Key(analysisId, scope));
+            briefUntil.remove(new Key(analysisId, scope));
+        }
+    }
+
+    private AnalysisStructureResponse cached(Key key) {
         synchronized (results) {
-            return results.get(analysisId);
+            Long until = briefUntil.get(key);
+            if (until != null && System.nanoTime() - until >= 0) {
+                results.remove(key);
+                briefUntil.remove(key);
+                return null;
+            }
+            return results.get(key);
         }
     }
 

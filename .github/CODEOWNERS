@@ -138,6 +138,7 @@
 /frontend/src/utils/**/mermaid.*             @whans1996
 /frontend/src/utils/**/webLayerTemplates.*     @whans1996
 /frontend/src/utils/**/flowEvidence.*        @whans1996
+/frontend/src/utils/**/structureZoom.*        @whans1996
 /frontend/src/utils/**/codeWindow.*          @whans1996
 /frontend/src/utils/**/flowOverlay.*         @whans1996
 /frontend/src/utils/**/quizFormat.*          @whans1996

@@ -141,7 +141,10 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
       },
       expect.any(Object),
     )
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/analyses/42'))
+    // 이동할 화면 청크를 불러오는 동안 기다린다 (기본 1초는 부하가 큰 pre-push에서 모자랐다, 12-08)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/analyses/42'), {
+      timeout: 5000,
+    })
   })
 
   it('AC14 요청 중에는 버튼이 비활성화된다', async () => {

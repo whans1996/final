@@ -525,7 +525,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     const tabs = wrapper.findAll('[role="tab"]')
     expect(tabs[1].text()).toBe('코드 지도')
     expect(tabs[1].attributes('aria-selected')).toBe('true')
-    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42)
+    expect(analysesApi.fetchAnalysisStructure).toHaveBeenCalledWith(42, { scope: 'all' })
     await vi.waitFor(() => expect(wrapper.find('[data-role="structure-graph"]').text()).toBe('1'))
 
     await wrapper.find('details[data-section="edges"] li a').trigger('click')

@@ -69,6 +69,58 @@ final class SymbolRangeScanner {
         return null;
     }
 
+    /** 선언 목록에서 뺄 이름: 제어문·연산자 키워드 (메서드 축약 모양 {@code if (x) {}}을 선언으로 보지 않게). */
+    private static final Set<String> NOT_DECL_NAMES =
+            Set.of(
+                    "if",
+                    "for",
+                    "while",
+                    "switch",
+                    "catch",
+                    "with",
+                    "do",
+                    "else",
+                    "try",
+                    "finally",
+                    "return",
+                    "throw",
+                    "new",
+                    "typeof",
+                    "void",
+                    "delete",
+                    "await",
+                    "yield",
+                    "function",
+                    "class",
+                    "synchronized",
+                    "super",
+                    "this",
+                    "import",
+                    "export",
+                    "case",
+                    "default",
+                    "in",
+                    "of",
+                    "instanceof");
+
+    /**
+     * JS 계열·Java 파일의 함수·메서드 선언 목록 (WP-5 AC16). 그 밖의 확장자는 빈 목록이다. .jsx·.tsx도 목록만은 JS·TS 규칙으로 찾는다
+     * (Codex #438 P1: React 파일의 메서드 단계). 흐름 단계 줄 범위({@link #supports})는 JSX 마스킹을 FE와 같은 fixture로
+     * 검증하기 전까지(#432) 그대로 뺀다: 목록은 틀려도 이름 하나가 빠질 뿐이지만 줄 범위는 근거 등급(■)이 된다.
+     */
+    static List<FileSymbol> list(String content, String ext, int max) {
+        String scanExt =
+                switch (ext) {
+                    case "jsx" -> "js";
+                    case "tsx" -> "ts";
+                    default -> ext;
+                };
+        if (scanExt.equals("java") || JS_EXT.contains(scanExt)) {
+            return new Scan(content, scanExt).list(max);
+        }
+        return List.of();
+    }
+
     static boolean supports(String ext) {
         return ext.equals("xml") || ext.equals("java") || JS_EXT.contains(ext);
     }
@@ -379,6 +431,63 @@ final class SymbolRangeScanner {
             }
             SymbolRange decl = findDecl(parts.name(), from, to);
             return decl != null ? decl : typeLine(parts.name());
+        }
+
+        /**
+         * 파일의 함수·메서드 선언을 앞에서부터 max개까지 (WP-5 AC16). 이름마다 {@link #findDecl}과 같은 판정(javaBody·jsBody)을
+         * 쓰고 제어문 키워드는 뺀다.
+         */
+        List<FileSymbol> list(int max) {
+            List<FileSymbol> found = new ArrayList<>();
+            Set<String> types = new java.util.HashSet<>();
+            if (isJava) {
+                Matcher t =
+                        Pattern.compile("(?<![\\w$.])(?:class|enum|record)\\s+([A-Za-z_$][\\w$]*)")
+                                .matcher(masked);
+                while (t.find()) {
+                    types.add(t.group(1));
+                }
+            }
+            Matcher m = IDENT.matcher(masked);
+            int pos = 0;
+            while (found.size() < max && m.find(pos)) {
+                pos = m.end();
+                String name = m.group();
+                int idx = m.start();
+                if ((idx > 0
+                                && (isWordChar(masked.charAt(idx - 1))
+                                        || masked.charAt(idx - 1) == '.'))
+                        || NOT_DECL_NAMES.contains(name)) {
+                    continue;
+                }
+                Integer bodyOpen = isJava ? javaBody(idx, name) : jsBody(idx, name);
+                if (bodyOpen == null) {
+                    continue;
+                }
+                int start = lines.lineOf(idx);
+                int close =
+                        bodyOpen < 0 ? -1 : matchPair(masked, bodyOpen, '{', '}', masked.length());
+                found.add(
+                        new FileSymbol(
+                                name,
+                                kind(idx, name, types),
+                                start,
+                                close < 0 ? start : lines.lineOf(close)));
+            }
+            return found;
+        }
+
+        private FileSymbol.Kind kind(int idx, String name, Set<String> types) {
+            if (isJava) {
+                return types.contains(name) ? FileSymbol.Kind.CONSTRUCTOR : FileSymbol.Kind.METHOD;
+            }
+            if (name.equals("constructor")) {
+                return FileSymbol.Kind.CONSTRUCTOR;
+            }
+            Prev prev = prevToken(masked, idx);
+            boolean shorthand = at(masked, skipSpace(masked, idx + name.length())) == '(';
+            boolean function = prev.word().equals("function") || prev.ch() == '*';
+            return shorthand && !function ? FileSymbol.Kind.METHOD : FileSymbol.Kind.FUNCTION;
         }
 
         private SymbolRange typeLine(String name) {

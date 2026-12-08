@@ -3,15 +3,23 @@
 // WP-5 AC6: 흐름 목록도 불러와 "흐름 겹치기"에서 DONE 흐름 하나를 고르면 단계 파일에 번호 배지·이어진 단계 사이에 선로를 그린다.
 // 고른 흐름은 부모가 주소(?flow=)에 둔다 (flowId prop, select-flow 이벤트). 흐름 목록을 못 받으면 겹치기만 숨긴다.
 // 그래프는 U-1b Vue Flow(`components/graph/StructureGraphLoader.vue`, B)이고 이 탭을 열 때만 청크를 불러온다 (U-1b AC14·AC15).
-// 그림에는 간선이 있는 파일만 넣고, 나머지는 "연결 없는 파일"에 경로로 나열한다. 파일 이름은 파일 탭 링크다.
+// 아래 목록("연결 없는 파일", 간선이 없을 때 레이어별 목록)은 설명한(선별) 파일만 경로로 나열한다. 파일 이름은 파일 탭 링크다.
+// (확대 지도는 간선 없는 파일·선별 밖 파일도 그린다: keepIsolated)
+// WP-5 AC17·AC18: 구조는 scope=all(주인은 인덱스 전체, 남은 선별 파일만)로 받아 폴더 → 파일 → 메서드로 확대한다.
+// 처음은 공통 폴더 아래 1단계 폴더, 폴더를 누르면 안으로, 파일은 더블클릭·+·"메서드 보기"로 메서드 목록, −·경로 표시줄로 위로.
+// 메서드를 누르면 그 줄 범위로 파일 탭을 연다(?lines=). 흐름 겹치기는 단계가 든 폴더·파일을 칠한다.
 import { computed, onMounted, ref, useId } from 'vue'
+import { ChevronRight } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import StructureGraphLoader from '@/components/graph/StructureGraphLoader.vue'
-import { fetchAnalysisFlows, fetchAnalysisStructure } from '@/api/analyses'
+import { fetchAnalysisFlows, fetchAnalysisStructure, fetchFileSymbols } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { groupByLayer } from '@/utils/layers'
+import { useHotkeys } from '@/composables/useHotkeys'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import { flowOverlay } from '@/utils/structureGraph'
+import { commonDir, projectOverlay, symbolLines, zoomView } from '@/utils/structureZoom'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
 
 const props = defineProps({
@@ -28,12 +36,11 @@ const doneFlows = computed(() =>
   (flows.value ?? []).filter((f) => f.status === 'DONE' && Array.isArray(f.steps)),
 )
 const overlayFlow = computed(() => doneFlows.value.find((f) => f.id === props.flowId) ?? null)
-// 단계 파일이 지도(간선 있는 파일)에 하나도 없으면 겹치지 않고 안내만 한다 (전부 흐려지지 않게, WP-5 리뷰)
+// 단계 파일이 지금 단계 지도에 하나도 없으면 겹치지 않고 안내만 한다 (전부 흐려지지 않게, WP-5 리뷰)
 const overlay = computed(() => {
-  const result = flowOverlay(overlayFlow.value)
-  if (!result || !structure.value) return null
-  const onMap = new Set(structure.value.edges.flatMap((e) => [e.from, e.to]))
-  return [...result.steps.keys()].some((id) => onMap.has(id)) ? result : null
+  if (!structure.value || !view.value) return null
+  const result = projectOverlay(flowOverlay(overlayFlow.value), view.value, structure.value)
+  return result && result.steps.size > 0 ? result : null
 })
 const overlayOffMap = computed(() => overlayFlow.value != null && overlay.value == null)
 
@@ -58,7 +65,9 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    structure.value = await fetchAnalysisStructure(props.analysisId)
+    structure.value = await fetchAnalysisStructure(props.analysisId, { scope: 'all' })
+    trail.value = []
+    methodFile.value = null
   } catch (error) {
     loadError.value = errorMessage(error)
   } finally {
@@ -73,12 +82,85 @@ onMounted(() => {
 
 const nodesById = computed(() => new Map((structure.value?.nodes ?? []).map((n) => [n.fileId, n])))
 const hasEdges = computed(() => (structure.value?.edges.length ?? 0) > 0)
+const hasNodes = computed(() => (structure.value?.nodes.length ?? 0) > 0)
+// scope=all에는 선별 밖 파일(테스트·문서 등, 최대 400개)이 섞이므로 목록은 선별 파일만 (WP-5 리뷰)
+const selectedNodes = computed(() =>
+  (structure.value?.nodes ?? []).filter((n) => n.selected !== false),
+)
 const isolatedNodes = computed(() => {
   if (!structure.value) return []
   const linked = new Set(structure.value.edges.flatMap((e) => [e.from, e.to]))
-  return structure.value.nodes.filter((n) => !linked.has(n.fileId))
+  return selectedNodes.value.filter((n) => !linked.has(n.fileId))
 })
-const layerGroups = computed(() => groupByLayer(structure.value?.nodes ?? []))
+const layerGroups = computed(() => groupByLayer(selectedNodes.value))
+
+// WP-5 AC17 확대 단계. trail은 들어온 폴더 경로들(맨 위 = 공통 폴더는 빼고), methodFile은 메서드 단계의 파일
+const trail = ref([])
+const methodFile = ref(null)
+const rootFolder = computed(() => commonDir((structure.value?.nodes ?? []).map((n) => n.path)))
+const folder = computed(() => trail.value.at(-1) ?? rootFolder.value)
+const view = computed(() => (structure.value ? zoomView(structure.value, folder.value) : null))
+const crumbs = computed(() => [
+  { folder: rootFolder.value, label: rootFolder.value ? `${rootFolder.value}/` : '전체' },
+  ...trail.value.map((path, i) => ({
+    folder: path,
+    label: path.slice((i === 0 ? rootFolder.value : trail.value[i - 1]).length).replace(/^\//, ''),
+  })),
+])
+
+function enter(data) {
+  if (data.kind === 'folder') {
+    trail.value = [...trail.value, data.folder]
+    return
+  }
+  methodFile.value = { fileId: data.fileId, name: data.name, path: data.path }
+  loadSymbols()
+}
+
+function up() {
+  if (methodFile.value) {
+    methodFile.value = null
+    return
+  }
+  trail.value = trail.value.slice(0, -1)
+}
+
+function goTo(index) {
+  methodFile.value = null
+  trail.value = trail.value.slice(0, index)
+}
+
+useHotkeys({ '-': up }, { label: '코드 지도 한 단계 위로' })
+
+const symbols = ref(null)
+const symbolsLoading = ref(false)
+const symbolsError = ref('')
+const symbolsLatest = useLatestRequest()
+
+async function loadSymbols() {
+  const file = methodFile.value
+  if (!file) return
+  const request = symbolsLatest.begin()
+  symbols.value = null
+  symbolsLoading.value = true
+  symbolsError.value = ''
+  try {
+    const result = await fetchFileSymbols(props.analysisId, file.fileId)
+    if (request.isCurrent()) symbols.value = result.symbols
+  } catch (error) {
+    if (request.isCurrent()) symbolsError.value = errorMessage(error)
+  } finally {
+    if (request.isCurrent()) symbolsLoading.value = false
+  }
+}
+
+function symbolLink(symbol) {
+  return {
+    query: { tab: 'files', file: String(methodFile.value.fileId), lines: symbolLines(symbol) },
+  }
+}
+
+const KIND_LABELS = { METHOD: '메서드', CONSTRUCTOR: '생성자', FUNCTION: '함수' }
 
 // 접힌 목록 공통 모양 (연결 없는 파일·연결 목록·확인하지 못한 연결·레이어 묶음)
 const ROWS = 'mt-2 flex flex-col gap-1 ps-4 text-sm [&_li]:wrap-anywhere'
@@ -104,7 +186,8 @@ function fileLink(fileId) {
     </div>
 
     <template v-else-if="structure">
-      <template v-if="hasEdges">
+      <!-- WP-5 AC17: 간선이 없어도 파일이 있으면 지도(폴더·파일·메서드 확대)를 그린다 (Codex #438 P1) -->
+      <template v-if="hasNodes">
         <div
           v-if="flows"
           class="flex flex-wrap items-center gap-2 text-sm"
@@ -133,10 +216,14 @@ function fileLink(fileId) {
           </p>
         </div>
         <p class="text-sm text-text-muted" data-role="legend">
-          실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다
+          실선 = 코드 참조 · 점선 = API 호출 · 코드에서 확정한 연결만 그립니다 · 점선 테두리 =
+          설명하지 않은 파일 · 폴더를 누르면 안으로, 파일은 더블클릭·+로 메서드, −로 위로
           <template v-if="overlay">
             · 굵은 선 = 흐름 (실선 ■ 코드로 확인 · 점선 □ AI 해석), 숫자 = 단계</template
           >
+        </p>
+        <p v-if="!hasEdges" class="text-text-muted" data-message="no-edges">
+          파일 사이 연결을 찾지 못했습니다.
         </p>
         <p
           v-if="structure.edgesTruncated"
@@ -144,11 +231,101 @@ function fileLink(fileId) {
           role="status"
           data-message="edges-truncated"
         >
-          연결이 많아 150개까지만 보여 줍니다.
+          연결이 많아 일부만 보여 줍니다.
         </p>
-        <StructureGraphLoader :structure="structure" :overlay="overlay" />
+        <p
+          v-if="structure.nodesTruncated"
+          class="rounded-sm bg-bg px-3 py-2 text-sm"
+          role="status"
+          data-message="nodes-truncated"
+        >
+          파일이 많아 {{ structure.nodes.length }}개만 보여요.
+        </p>
 
-        <details v-if="isolatedNodes.length > 0" data-section="isolated">
+        <nav
+          aria-label="코드 지도 위치"
+          class="flex flex-wrap items-center gap-1 text-sm"
+          data-role="map-trail"
+        >
+          <template v-for="(crumb, index) in crumbs" :key="crumb.folder">
+            <ChevronRight v-if="index > 0" class="size-3 text-text-muted" aria-hidden="true" />
+            <button
+              type="button"
+              class="rounded-sm px-1 font-mono hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              :class="index === crumbs.length - 1 && !methodFile ? 'font-bold' : 'text-text-muted'"
+              :aria-current="index === crumbs.length - 1 && !methodFile ? 'location' : undefined"
+              :data-crumb="index"
+              @click="goTo(index)"
+            >
+              {{ crumb.label }}
+            </button>
+          </template>
+          <template v-if="methodFile">
+            <ChevronRight class="size-3 text-text-muted" aria-hidden="true" />
+            <span class="px-1 font-mono font-bold" aria-current="location">{{
+              methodFile.name
+            }}</span>
+          </template>
+          <BaseButton
+            v-if="trail.length > 0 || methodFile"
+            variant="ghost"
+            size="sm"
+            class="ms-auto"
+            data-action="zoom-up"
+            @click="up"
+          >
+            − 위로
+          </BaseButton>
+        </nav>
+
+        <section v-if="methodFile" class="flex flex-col gap-2" data-section="methods">
+          <h3 class="text-base">{{ methodFile.name }} 메서드</h3>
+          <p v-if="symbolsLoading" class="text-text-muted">불러오는 중</p>
+          <div v-else-if="symbolsError" class="flex flex-col items-start gap-2">
+            <p class="text-danger" role="alert">{{ symbolsError }}</p>
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              data-action="retry-symbols"
+              @click="loadSymbols"
+            >
+              다시 시도
+            </BaseButton>
+          </div>
+          <p
+            v-else-if="symbols && symbols.length === 0"
+            class="text-text-muted"
+            data-message="no-symbols"
+          >
+            이 파일에서 메서드를 찾지 못했어요.
+            <RouterLink :to="fileLink(methodFile.fileId)">코드 보기</RouterLink>
+          </p>
+          <ul v-else-if="symbols" class="m-0 flex list-none flex-col ps-0">
+            <li
+              v-for="symbol in symbols"
+              :key="`${symbol.name}-${symbol.startLine}`"
+              class="border-b border-border py-1 last:border-b-0"
+            >
+              <RouterLink :to="symbolLink(symbol)" class="font-mono" data-action="open-symbol">
+                {{ symbol.name }}
+              </RouterLink>
+              <span class="text-sm text-text-muted">
+                · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
+              >
+            </li>
+          </ul>
+        </section>
+        <StructureGraphLoader
+          v-else
+          :structure="view"
+          :overlay="overlay"
+          keep-isolated
+          zoomable
+          @enter="enter"
+          @up="up"
+        />
+
+        <details v-if="hasEdges && isolatedNodes.length > 0" data-section="isolated">
           <summary class="cursor-pointer font-semibold">
             연결 없는 파일 {{ isolatedNodes.length }}개
           </summary>
@@ -157,7 +334,7 @@ function fileLink(fileId) {
           </ul>
         </details>
 
-        <details data-section="edges">
+        <details v-if="hasEdges" data-section="edges">
           <summary class="cursor-pointer font-semibold">연결 목록</summary>
           <ul :class="ROWS">
             <li v-for="(edge, index) in structure.edges" :key="index">
@@ -170,17 +347,21 @@ function fileLink(fileId) {
             </li>
           </ul>
         </details>
+
+        <!-- 간선이 없으면 설명한 파일을 레이어별 글 목록으로도 둔다 (F-21a AC15) -->
+        <template v-if="!hasEdges">
+          <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
+            <h3 class="text-base">{{ group.label }}</h3>
+            <ul :class="ROWS">
+              <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
+            </ul>
+          </section>
+        </template>
       </template>
 
-      <template v-else>
-        <p class="text-text-muted" data-message="no-edges">파일 사이 연결을 찾지 못했습니다.</p>
-        <section v-for="group in layerGroups" :key="group.layer" data-layer-group>
-          <h3 class="text-base">{{ group.label }}</h3>
-          <ul :class="ROWS">
-            <li v-for="n in group.items" :key="n.fileId">{{ n.path }}</li>
-          </ul>
-        </section>
-      </template>
+      <p v-else class="text-text-muted" data-message="no-edges">
+        파일 사이 연결을 찾지 못했습니다.
+      </p>
 
       <details v-if="structure.unresolved.length > 0" data-section="unresolved">
         <summary class="cursor-pointer font-semibold">

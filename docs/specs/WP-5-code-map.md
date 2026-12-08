@@ -27,9 +27,9 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
 
 | PR | 항목 | AC | 기간 | 이유 |
 |---|---|---|---|---|
-| ① 시연 화면 | E1·U19, E5·F-21b, C1·P2, B6·U10, N14, 데이터 자리 | AC1~AC14 | 12/08~12/10 | 시연 장면 3·4·마무리가 기대는 것. LLM·DB 변경 없음 |
-| ② 지도 확장 | D1·E4, D4, #121 | AC15~AC22 | 12/11~12/12 | 구조 계산만 바꾼다. LLM·DB 변경 없음 |
-| ③ 흐름·요청 조작 | E2, E3·I12, I1, I2, C2 | AC23~AC36 | 12/12~12/13 | 마이그레이션·프롬프트를 바꾼다. ②와 파일이 거의 겹치지 않아 레인으로 겹쳐 돌릴 수 있다 |
+| ① 시연 화면 | E1·U19, E5·F-21b, C1·P2, B6·U10, N14, 데이터 자리 | AC1~AC14 | 12/08~12/10 → **12/08 끝 (PR #434)** | 시연 장면 3·4·마무리가 기대는 것. LLM·DB 변경 없음 |
+| ② 지도 확장 | D1·E4, D4, #121 | AC15~AC22 | 12/11~12/12 → 12/09~12/10 → **12/08 끝 (PR #438)** | 구조 계산만 바꾼다. LLM·DB 변경 없음 |
+| ③ 흐름·요청 조작 | E2, E3·I12, I1, I2, C2 | AC23~AC36 | 12/12~12/13 → 12/10~12/11 → **12/09~12/10** (12-08 PR② 끝으로 하루 더 당김) | 마이그레이션·프롬프트를 바꾼다. ②와 파일이 거의 겹치지 않아 레인으로 겹쳐 돌릴 수 있다 |
 
 ### 1.2 12-08 사용자 결정
 
@@ -235,15 +235,15 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 |---|---|---|
 | AC1·AC2 | `flow/FlowEvidenceGraderTest`, `flow/SymbolLocatorTest`(+ FE `symbolRange.spec.js`와 공용 fixture `src/test/resources/symbols/*`), `FlowControllerTest#WP5_AC1_…` | 단위 + MockMvc |
 | AC3 | `concept/ConceptLocationGraderTest`, `AnalysisConceptControllerTest#WP5_AC3_…` | 단위 + MockMvc |
-| AC4·AC15 | `structure/StructureServiceTest#WP5_AC4_…`, `StructureControllerTest#WP5_AC15_…` | 단위 + MockMvc |
+| AC4·AC15 | `structure/StructureServiceTest#WP5_AC4_…`, `StructureControllerTest#WP5_AC15_…`, `StructureScopeTest`(상한·간선 우선순위), `StructureCacheTest`(예산을 다 쓴 all 결과 60초) | 단위 + MockMvc |
 | AC5~AC10 | `AnalysisDetailView.spec.js`, `AnalysisStructureTab.spec.js`, `StructureNodePanel.spec.js`, `GradeMark.spec.js`, `ConceptAppearances.spec.js`, `interviewFormat.spec.js`(`L12-L30`) | Vitest |
 | AC11·AC12 | `AnalysisNextAction.spec.js`, `jargon.spec.js`(대상 파일 문자열 검사) | Vitest |
 | AC13 | `CodeViewer.spec.js`, `ShikiCode.spec.js` | Vitest |
 | AC14 | `scripts/lib/demo/scenes.mjs` + `node --test scripts/test/demo*.test.mjs`, CI `E2E 스모크` | 하네스·E2E |
-| AC16·AC18 | `structure/SymbolServiceTest`, `AnalysisControllerTest#WP5_AC16_…` | 단위 + MockMvc |
+| AC16·AC18 | `flow/FileSymbolsTest`, `StructureControllerTest#WP5_AC16_…`, FE `structureZoom.spec.js#WP5_AC18`·`AnalysisStructureTab.spec.js#WP5_AC18` | 단위 + MockMvc + Vitest |
 | AC17·AC22 | `structureZoom.spec.js`(폴더 묶기·선 합치기 순수 함수), `AnalysisStructureTab.spec.js`, ui-verifier | Vitest + 화면 |
-| AC19·AC20 | `explain/ApiDetectorTest#WP5_AC19_…`, `pipeline/ImportanceRankerTest#WP5_AC20_…` | 단위 |
-| AC21 | `structure/js/*Test`, `http/HttpLinkerTest` (경우마다 맞는 예·틀리면 안 되는 예) | 단위 |
+| AC19·AC20 | `explain/JsApiRoutesTest#WP5_AC19_…`, `pipeline/ImportanceRankerTest#WP5_AC20_…` | 단위 |
+| AC21 | `structure/StructureAnalyzerWp5Test`, `js/JsTokenizerTest`, `http/ApiPathMatcherTest` (경우마다 맞는 예·틀리면 안 되는 예) | 단위 |
 | AC23~AC27 | `FlowServiceTest`, `FlowControllerTest#WP5_AC23_…`~`AC27`, `FlowGeneratorTest`(시나리오 줄) | 단위 + MockMvc(Testcontainers) |
 | AC28·AC29 | `flowMarkdown.spec.js`, `StructureNodePanel.spec.js`(여기서 시작: 역방향 탐색 순수 함수 `reachingControllers`) | Vitest |
 | AC30·AC31 | `AnalysisFileSelectionServiceTest`, `AnalysisControllerTest#WP5_AC30_…` | 단위 + MockMvc |
@@ -266,18 +266,27 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
 ## 9. 결정 필요
 
 - 없음 (12-08 사용자 결정 8개를 1.2절에 반영)
+- (12-08 PR② 구현 중 판단, PR 본문에서 확인 요청) #432(.tsx·.jsx 흐름 단계 줄 범위)는 PR②에 흡수하지 않는다: JSX 태그 안 `/`를 정규식으로 잘못 지우는 마스킹 위험이 있어 FE·BE 공용 fixture로 따로 검증해야 하고, AC16 메서드 목록도 지금 JS 규칙(.js·.mjs·.ts·.vue)만 쓴다. 기능 사이 `feature/issue-432`로 처리한다
+- (12-08 PR② reviewer 지적 6) AC19 Express 라우터는 같은 파일 `app.use` 접두만 붙인다(2.2절 그대로). 다른 파일에서 붙이는 라우터의 접두 찾기와 접두를 모르는 라우트를 HTTP 간선 후보에서 빼는 일은 follow-up #436
+- (12-08 PR② reviewer 지적 2) scope=all 계산이 예산을 다 쓰면 결과를 60초 동안 다시 쓴다(`StructureCache.BRIEF`): 주인이 탭을 열 때마다 큰 저장소 전체를 다시 계산해 동시 계산 자리를 잡지 않게
+- (12-08 PR② 구현 중 판단) AC17 선별 밖 파일 패널의 "분석에 넣기"는 AC31(PR③) 기능이라 PR②는 "이 파일 설명 받기"만 보이고 PR③에서 버튼을 더한다
 
 ## 10. 구현 체크리스트
 
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-5-code-map` (12-08, 일정 당김 커밋 9202a7f)
-- [ ] PR① AC1~AC14: 실패 테스트(red) → BE·FE(green) → openapi.json → scenes.mjs → contract-checker·ui-verifier·reviewer → PR(`Roadmap: WP-5 (일부)`, `Refs #364`, @JoonseobKim)
+- [x] PR① AC1~AC14 (PR #434, 12-08 머지): 실패 테스트(red) → BE·FE(green) → openapi.json → scenes.mjs → contract-checker·ui-verifier·reviewer → PR(`Roadmap: WP-5 (일부)`, `Refs #364`, @JoonseobKim)
   - [x] AC1·AC2 (12-08): `SymbolLocator`(Java JavaParser, 파싱 실패·JS·TS·Vue·XML은 FE 규칙을 옮긴 `SymbolRangeScanner`), 공용 fixture `backend/src/test/resources/symbols/`(Spotless 제외, FE `symbolRange.spec.js`도 읽음), `FlowEvidenceGrader`·`FileLinks`, `FlowWebLayerService`가 웹 근거와 같은 LRU 항목에 간선·줄 범위를 둠. Java 인터페이스 메서드(본문 없음)는 BE만 이름 줄을 준다(FE는 못 찾음, AC9에서 BE 범위를 먼저 쓴다)
   - [x] AC3·AC4 (12-08): `analysis/concept/ConceptLocationGrader`(lineHint `L12`·`L12-L30` 파싱, 파일 줄 수는 조회 SQL에서 `file_blobs` 원문으로 계산), 분석 개념 탭 `AnalysisConceptItem`·카드 상세 `ConceptAppearanceResponse`(B 공통 `ConceptMapper.xml`)에 `startLine`·`endLine`·`grade`. 구조 노드 `summary`·`tags: []`, 간선 `grade: CODE`
   - [x] FE AC5~AC13 (12-08): 상세 탭 BaseTabs·"코드 지도", 흐름 겹치기(`utils/structureGraph.js` `flowOverlay`, `?flow=`), 노드 패널 요약·"■ 코드로 확인", `GradeMark`·`utils/flowEvidence.js`, 재생 BE 범위, 줄 이동(`selectFile(fileId, lines)`, B `ConceptAppearances`), `AnalysisNextAction`, 쉬운 말 + `jargon.spec.js`, `utils/codeWindow.js`(CodeViewer·ShikiCode). 선별 밖 개념 등장 위치(fileId null)는 B 카드 상세에서 지금처럼 분석 상세로 간다(A 개념 탭은 이미 링크 없음)
   - [x] AC14 `scenes.mjs` (12-08): 장면 3 재생 ■□·코드 지도 흐름 겹치기(선택·`?flow=`·범례), 장면 4 개념 등장 위치 → `lines`·형광펜. mock 흐름 단계는 DS-02-01 파일을 가리켜 팀 저장소에서 `fileId`가 없으므로 **단계 배지 검사는 실제 LLM 시연(WP-14)으로 넘긴다**. 새 선택자는 conventions 8절대로 `data-e2e`
-- [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim) · 흡수 후보 #432(.tsx·.jsx 줄 범위, PR① 리뷰)
+- [ ] PR② AC15~AC22: 새 브랜치 `feature/WP-5-map-zoom` → … → PR(`Roadmap: WP-5 (일부)`, `Closes #121`, `Refs #364`, @JoonseobKim) · #432는 흡수하지 않음(9절)
+  - [x] AC19·AC20 (12-08): `explain/JsApiRoutes`(Express `express()`·`Router()` 이름의 get·post·put·patch·delete·all, 같은 파일 `use('/p', router)` 접두(한 곳에 붙었을 때만, 중첩 이어 붙임), `:id`→`{id}` / Next pages `pages/api/**`(method는 `req.method ===` 분기·`switch(req.method)` case, 없으면 GET) / Next app `app/**/route.{js,ts}` export method), `FileSelector.layer`가 라우트 파일을 controller로. `ImportanceRanker` 주석 밖 `@Entity` domain 5. #121 6번 `ApiDetector` 클래스 위치는 문자열 밖에서만 찾음
+  - [x] AC15 (12-08): `scope=all`(주인만, 남은 선별 파일만, 그 밖 값 400 COMMON_400), `StructureScope.limit`(all-max-nodes 400·all-max-edges 600), 노드 `selected`·응답 `nodesTruncated`, `StructureCache` 키 (분석, 범위), context-path는 선별 파일에서만
+  - [x] AC16 (12-08): `GET …/files/{fileId}/symbols` (`flow/FileSymbols`: Java JavaParser 메서드·생성자, 실패·JS·TS·Vue는 `SymbolRangeScanner.list`), 권한은 `AnalysisService.findViewableFile`(파일 조회와 같음), `SecurityConfig` 공개 GET 경로 추가
+  - [x] FE AC17·AC18·AC22 (12-08): `utils/structureZoom.js`(폴더 묶기·한 갈래 줄이기·선 합치기·흐름 투영), `AnalysisStructureTab` 경로 표시줄·− 위로·메서드 목록, B `StructureGraph`·`StructureNode`·`StructureNodePanel`·`StructureGraphLoader`에 `keepIsolated`·`zoomable`·enter/up·선 굵기·선별 밖 점선·640px 미만 아래 시트
+  - [x] AC21 #121 남은 5개 (12-08, 별도 worktree에서 구현해 합침): 템플릿 `${}` 안 선언을 제 범위로·비엄격 CommonJS 블록 함수(Annex B, 엄격 여부 모르는 `.js`는 UNKNOWN)·HEAD↔GET·`axios(url, cfg)`·`postForm`류·`JsToken.endLine`으로 줄바꿈 판단·config 별칭 묶음(union-find). 끝 슬래시는 이미 맞아 테스트만. 하지 않은 것: `switch case`·중괄호 없는 `if` 안 함수 선언, `o.c.url =` 중첩 변경·다른 함수가 config를 바꾸는 경우, Spring 6 끝 슬래시 불일치 구분 (F-21a 5.3절)
 - [ ] PR③ AC23~AC36: 새 브랜치 `feature/WP-5-flow-request` → Flyway → … → PR(`Roadmap: WP-5`, `Closes #364`) · #433(`file_blobs.line_count` 컬럼, PR① 리뷰) 함께
 - [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (PR마다)
 - [ ] 산출물: 06 화면 설계서(코드 지도·■□·다음 행동, PR① 12-08 반영), 03 ERD·`Schema.sql`(PR③), 01 요구사항 정의서(파일 넣기·빼기·중점·흐름 삭제), 07 API 명세(`export-api-doc.mjs`), 08 AI 활용(근거 기계 검증·인젝션 방어)

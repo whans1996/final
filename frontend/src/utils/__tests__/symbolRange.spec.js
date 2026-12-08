@@ -182,8 +182,9 @@ describe('findSymbolRange 깨진 큰 입력 (U-1a AC4, reviewer)', () => {
     ['async 뒤 공백 5만 개', 'async' + ' '.repeat(50000) + 'create', 'a.js'],
     ['닫히지 않은 정규식 /[ 반복 한 줄 (#272)', '(/['.repeat(100000), 'a.js'],
     ['닫히지 않은 반환 타입 { 반복 한 줄 (#272)', 'function create(): {'.repeat(50000), 'a.ts'],
-  ])('AC4 %s 도 금방 끝난다 (1초 안)', (_, content, path) => {
-    expect(quick(content, 'A.create', path)).toBeLessThan(1000)
+  ])('AC4 %s 도 금방 끝난다 (3초 안)', (_, content, path) => {
+    // 이차 이상으로 늘어나면 수십 초가 걸린다. 1초는 같은 PC에서 BE 테스트가 함께 돌 때 1.1초로 흔들려(12-08 pre-push) 3초로 둔다
+    expect(quick(content, 'A.create', path)).toBeLessThan(3000)
   })
 })
 

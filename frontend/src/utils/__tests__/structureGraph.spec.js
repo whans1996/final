@@ -58,13 +58,57 @@ describe('buildGraph', () => {
       role: '요청을 받는다',
       // WP-5 AC4: 설명 요약이 없으면 null
       summary: null,
+      // WP-5 AC15·AC17: 선별 밖 여부·폴더 정보 (파일 노드는 kind 'file', 나머지 null)
+      unselected: false,
+      kind: 'file',
+      folder: null,
+      fileCount: null,
+      selectedCount: null,
     })
     expect(graph.nodes[1].data.role).toBeNull()
     expect(graph.edges[0].kind).toBe('code')
+    expect(graph.edges[0].data.count).toBe(1)
   })
 
   it('AC1 간선이 없으면 빈 그래프다', () => {
     expect(buildGraph({ nodes: [node(1, 'vue')], edges: [] })).toEqual({ nodes: [], edges: [] })
+  })
+
+  it('WP5_AC17 keepIsolated면 간선 없는 노드도 두고 폴더·선별 밖·합친 선 수를 싣는다', () => {
+    const graph = buildGraph(
+      {
+        nodes: [
+          {
+            fileId: -1,
+            path: 'src/a',
+            name: 'src/a',
+            layer: 'folder',
+            layerLabel: '폴더',
+            kind: 'folder',
+            folder: 'src/a',
+            fileCount: 4,
+            selectedCount: 1,
+          },
+          { ...node(3, 'other', 'Alone.txt'), selected: false },
+        ],
+        edges: [],
+      },
+      { keepIsolated: true },
+    )
+    expect(graph.nodes.map((n) => n.id)).toEqual(['f-1', 'f3'])
+    expect(graph.nodes[0].data).toMatchObject({
+      kind: 'folder',
+      layerLabel: '폴더',
+      fileCount: 4,
+      selectedCount: 1,
+    })
+    expect(graph.nodes[1].data.unselected).toBe(true)
+
+    const merged = buildGraph({
+      nodes: [node(1, 'vue'), node(2, 'js')],
+      edges: [{ ...edge(1, 2), count: 3 }],
+    })
+    expect(merged.edges[0].data.count).toBe(3)
   })
 })
 

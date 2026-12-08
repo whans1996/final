@@ -23,9 +23,13 @@ const props = defineProps({
   openableFileIds: { type: Array, default: null },
   // WP-5 AC6 흐름 겹치기 (utils/structureGraph.js flowOverlay). null이면 겹치지 않음
   overlay: { type: Object, default: null },
+  // WP-5 AC17 코드 지도 확대 단계: 간선 없는 노드도 그리고(keepIsolated), 폴더 노드를 누르거나 노드를 더블클릭·+ 하면
+  // enter(노드 data), - 면 up을 낸다(zoomable). 랜딩 샘플은 둘 다 끈다
+  keepIsolated: { type: Boolean, default: false },
+  zoomable: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['open-file'])
+const emit = defineEmits(['open-file', 'enter', 'up'])
 
 const FIT_PADDING = 0.2
 // 전체 보기는 1배까지만 키운다. 노드가 2~3개면 최대 확대(2배)까지 커져 상자를 채웠다 (#382)
@@ -52,7 +56,7 @@ const onWideChange = (event) => {
 wideQuery?.addEventListener?.('change', onWideChange)
 onScopeDispose(() => wideQuery?.removeEventListener?.('change', onWideChange))
 
-const base = computed(() => buildGraph(props.structure))
+const base = computed(() => buildGraph(props.structure, { keepIsolated: props.keepIsolated }))
 const layerChips = computed(() => {
   const seen = new Map()
   for (const n of base.value.nodes) {
@@ -158,7 +162,23 @@ watch(visible, (graph) => {
 
 function select(id) {
   if (suppressClick) return
+  const data = base.value.nodes.find((n) => n.id === id)?.data
+  if (props.zoomable && data?.kind === 'folder') {
+    emit('enter', data)
+    return
+  }
   selectedId.value = selectedId.value === id ? null : id
+}
+
+// WP-5 AC17 한 단계 안으로 (폴더 → 그 안, 파일 → 메서드 목록)
+function enter(id) {
+  if (!props.zoomable) return
+  const data = base.value.nodes.find((n) => n.id === id)?.data
+  if (data) emit('enter', data)
+}
+
+function up() {
+  if (props.zoomable) emit('up')
 }
 
 function clearSelection() {
@@ -284,6 +304,8 @@ const flowNodes = computed(() =>
           ? !overlaySteps.value.has(n.id)
           : false,
       animate: !reducedMotion.value,
+      // WP-5 AC17: 확대 화면에서만 노드가 +·−를 받는다 (랜딩 샘플은 키를 막지 않는다)
+      zoomable: props.zoomable,
     },
   })),
 )
@@ -294,6 +316,8 @@ const flowEdges = computed(() => [
     const dimmed = highlight.value ? !active : false
     const api = e.kind === 'api'
     const color = active ? 'var(--color-primary)' : 'var(--color-text-muted)'
+    // WP-5 AC17 폴더 사이 선은 합친 파일 간선 수만큼 굵게 (1개면 지금 그대로)
+    const count = e.data.count ?? 1
     return {
       id: e.id,
       source: e.source,
@@ -303,8 +327,9 @@ const flowEdges = computed(() => [
       selectable: false,
       focusable: false,
       updatable: false,
-      ariaLabel: `${nameOf.value.get(e.source)} → ${nameOf.value.get(e.target)} (${api ? 'API 호출' : '코드 참조'})`,
-      label: api ? 'HTTP' : undefined,
+      ariaLabel: `${nameOf.value.get(e.source)} → ${nameOf.value.get(e.target)} (${api ? 'API 호출' : '코드 참조'}${count > 1 ? `, ${count}개` : ''})`,
+      label: count > 1 ? `${api ? 'HTTP ' : ''}${count}` : api ? 'HTTP' : undefined,
+      style: count > 1 ? { strokeWidth: Math.min(8, 1.5 + Math.log2(count) * 1.5) } : undefined,
       labelStyle: { fill: 'var(--color-text-muted)', fontSize: '11px' },
       labelBgStyle: { fill: 'var(--color-surface)' },
       markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
@@ -340,6 +365,11 @@ function chipClass(on) {
     on ? 'border-primary bg-primary-soft text-text' : 'border-border bg-surface text-text-muted',
   ]
 }
+// WP-5 AC22: 640px 미만에서 고른 노드 패널은 화면 아래 시트로 연다 (그래프를 밀어내지 않게). 코드 지도 탭(zoomable)만:
+// 랜딩 샘플은 "이 파일 코드 보기"가 그래프 아래 코드를 바꾸므로 시트가 가리지 않게 그대로 그래프 밑에 둔다.
+// 회원 하단 탭(AppBottomTabs z-30) 위에 올라와야 버튼을 누를 수 있다 (BasePopover 시트처럼 탭 위, 대화상자 z-50 아래)
+const sheetClass =
+  'fixed inset-x-0 bottom-0 z-40 max-h-[60vh] overflow-y-auto rounded-b-none shadow-2'
 const controlClass =
   'inline-flex size-8 items-center justify-center rounded-md border border-border bg-surface text-text shadow-1 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 </script>
@@ -437,6 +467,8 @@ const controlClass =
               :data="nodeProps.data"
               @select="select"
               @focus="onNodeFocus"
+              @enter="enter"
+              @up="up"
             />
           </template>
           <Background variant="dots" :gap="20" :size="1" />
@@ -485,7 +517,7 @@ const controlClass =
         </div>
 
         <div
-          v-if="visible.edges.length === 0"
+          v-if="visible.edges.length === 0 && base.edges.length > 0"
           class="absolute inset-x-0 top-4 z-10 mx-auto flex w-fit flex-col items-center gap-2 rounded-md border border-border bg-surface px-4 py-3 text-sm shadow-2"
           data-message="filter-empty"
         >
@@ -503,13 +535,16 @@ const controlClass =
 
       <StructureNodePanel
         class="lg:w-72 lg:shrink-0"
+        :class="selectedNode && !wide && zoomable ? sheetClass : ''"
         :node="selectedNode"
+        :zoomable="zoomable"
         :outgoing="counts.outgoing"
         :incoming="counts.incoming"
         :evidence="evidence"
         :openable-file-ids="openableFileIds"
         @clear="clearSelection"
         @open-file="emit('open-file', $event)"
+        @enter="emit('enter', $event)"
       />
     </div>
   </div>

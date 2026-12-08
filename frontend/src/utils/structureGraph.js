@@ -98,8 +98,10 @@ export function layoutGraph(graph) {
 /**
  * AC1 F-21a 응답 `{ nodes, edges }` → `{ nodes, edges }` (Vue Flow 모양, AC2 위치 포함).
  * 양 끝이 없는 간선은 버리고 같은 (from, to, type)은 처음 것만 두며, 간선이 있는 파일만 노드로 만든다.
+ * WP-5 AC17: keepIsolated면 간선 없는 노드도 둔다(코드 지도 확대 단계). 폴더 노드(utils/structureZoom.js)의
+ * kind·fileCount·selectedCount·folder와 선별 밖 여부(unselected), 합친 선의 count를 data에 싣는다.
  */
-export function buildGraph({ nodes = [], edges = [] } = {}) {
+export function buildGraph({ nodes = [], edges = [] } = {}, { keepIsolated = false } = {}) {
   const files = new Map(nodes.map((n) => [n.fileId, n]))
   const kept = new Map()
   for (const e of edges) {
@@ -111,12 +113,12 @@ export function buildGraph({ nodes = [], edges = [] } = {}) {
       source: nodeId(e.from),
       target: nodeId(e.to),
       kind: edgeKind(e.type),
-      data: { type: e.type, line: e.line },
+      data: { type: e.type, line: e.line, count: e.count ?? 1 },
     })
   }
   const linked = new Set([...kept.values()].flatMap((e) => [e.source, e.target]))
   const graphNodes = [...files.values()]
-    .filter((n) => linked.has(nodeId(n.fileId)))
+    .filter((n) => keepIsolated || linked.has(nodeId(n.fileId)))
     .sort((a, b) => a.fileId - b.fileId)
     .map((n) => ({
       id: nodeId(n.fileId),
@@ -125,10 +127,16 @@ export function buildGraph({ nodes = [], edges = [] } = {}) {
         name: n.name,
         path: n.path,
         layer: n.layer,
-        layerLabel: layerLabel(n.layer),
+        layerLabel: n.layerLabel ?? layerLabel(n.layer),
         role: n.role ?? null,
         // WP-5 AC4·AC7: 파일 설명 요약 (없으면 null, 랜딩 sample.json에는 없다)
         summary: n.summary ?? null,
+        // WP-5 AC15·AC17: 선별 밖 파일·폴더 노드 (data.selected는 그래프에서 고른 노드 표시라 이름을 달리 한다)
+        unselected: n.selected === false,
+        kind: n.kind ?? 'file',
+        folder: n.folder ?? null,
+        fileCount: n.fileCount ?? null,
+        selectedCount: n.selectedCount ?? null,
       },
     }))
   return layoutGraph({ nodes: graphNodes, edges: [...kept.values()] })

@@ -2,6 +2,7 @@ package com.vibenote.analysis.structure.js;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.vibenote.analysis.structure.WorkBudget;
@@ -314,5 +315,49 @@ class JsTokenizerTest {
     void AC5_물음표_점_뒤_숫자는_조건_연산자와_소수다() {
         assertThat(texts(JsTokenizer.tokenize("a?.5:1"))).containsExactly("a", "?", ".5", ":", "1");
         assertThat(texts(JsTokenizer.tokenize("a?.b"))).containsExactly("a", "?.", "b");
+    }
+
+    // ---- WP-5 AC21 (#121) 4: 여러 줄 토큰의 끝 줄 ----
+
+    @Test
+    void WP5_AC21_4_여러_줄_템플릿_문자열_주석은_끝_줄을_갖고_뒤_토큰_줄이_맞다() {
+        List<JsToken> tokens =
+                JsTokenizer.tokenize(
+                        "const a = `x\n${\n  b\n}\ny`\n"
+                                + "/* c\n d */ const s = 'p\\\nq'; f(\n)\n"
+                                + "g()\n");
+
+        JsToken template = tokens.get(3);
+        assertThat(template.kind()).isEqualTo(Kind.TEMPLATE);
+        assertThat(template.line()).isEqualTo(1);
+        assertThat(template.endLine()).isEqualTo(5);
+        JsToken b = template.parts().get(0).get(0);
+        assertThat(b.line()).isEqualTo(3);
+        assertThat(b.endLine()).isEqualTo(3);
+        JsToken string = tokens.get(7);
+        assertThat(string.kind()).isEqualTo(Kind.STRING);
+        assertThat(string.line()).isEqualTo(7);
+        assertThat(string.endLine()).isEqualTo(8);
+        assertThat(tokens)
+                .filteredOn(t -> t.is("f") || t.is(")") || t.is("g"))
+                .extracting(JsToken::text, JsToken::line, JsToken::endLine)
+                .containsExactly(
+                        tuple("f", 8, 8), tuple(")", 9, 9), tuple("g", 10, 10), tuple(")", 10, 10));
+    }
+
+    @Test
+    void WP5_AC21_4_TS_여러_줄_템플릿_끝_줄의_느낌표는_non_null이고_다음_줄이면_정규식_앞_부정이다() {
+        List<JsToken> sameLine =
+                JsTokenizer.tokenize(
+                        "x = `a\nb`! / 2", WorkBudget.unlimited(), 1000, JsTokenizer.Mode.TS);
+        List<JsToken> nextLine =
+                JsTokenizer.tokenize(
+                        "x = `a\nb`\n!/re/.test(s)",
+                        WorkBudget.unlimited(),
+                        1000,
+                        JsTokenizer.Mode.TS);
+
+        assertThat(sameLine).extracting(JsToken::kind).doesNotContain(Kind.REGEX);
+        assertThat(nextLine).extracting(JsToken::kind).contains(Kind.REGEX);
     }
 }

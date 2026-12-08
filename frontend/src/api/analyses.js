@@ -248,10 +248,25 @@ export function deleteAnalysis(id) {
 
 /**
  * 파일 의존 그래프. 간선은 코드에서 확정한 연결만 오고, 확정하지 못한 연결은 unresolved에 사유와 함께 온다.
- * @returns {Promise<{ nodes: { fileId: number, path: string, name: string, layer: string, role: string|null, summary: string|null, tags: string[] }[], edges: { from: number, to: number, type: 'IMPORT'|'MYBATIS'|'HTTP', line: number, grade: 'CODE'|'AI' }[], unresolved: { fileId: number, line: number, kind: string, reason: string, detail: string }[], edgesTruncated: boolean, unresolvedTruncated: boolean }>}
+ * WP-5 AC15: scope 'all'이면 주인에게 인덱스 파일 전체(선별 밖은 selected=false)를 주고, 남의 분석은 선별 파일만 준다.
+ * 잘못된 scope는 400 COMMON_400.
+ * @param {number} id
+ * @param {{ scope?: 'selected'|'all' }} [options]
+ * @returns {Promise<{ nodes: { fileId: number, path: string, name: string, layer: string, role: string|null, summary: string|null, tags: string[], selected: boolean }[], edges: { from: number, to: number, type: 'IMPORT'|'MYBATIS'|'HTTP', line: number, grade: 'CODE'|'AI' }[], unresolved: { fileId: number, line: number, kind: string, reason: string, detail: string }[], edgesTruncated: boolean, unresolvedTruncated: boolean, nodesTruncated: boolean }>}
  */
-export function fetchAnalysisStructure(id) {
-  return http.get(`/analyses/${id}/structure`).then((res) => res.data)
+export function fetchAnalysisStructure(id, { scope } = {}) {
+  const url = `/analyses/${id}/structure`
+  const request = scope ? http.get(url, { params: { scope } }) : http.get(url)
+  return request.then((res) => res.data)
+}
+
+/**
+ * 파일의 함수·메서드 선언 목록 (WP-5 AC16, 코드 지도 메서드 단계). 권한은 파일 하나 조회와 같다
+ * (없거나 볼 수 없는 분석 404 ANALYSIS_404, 그 분석 파일이 아니거나 남에게 선별 밖 파일 404 ANALYSIS_001).
+ * @returns {Promise<{ symbols: { name: string, kind: 'METHOD'|'CONSTRUCTOR'|'FUNCTION', startLine: number, endLine: number }[] }>}
+ */
+export function fetchFileSymbols(id, fileId) {
+  return http.get(`/analyses/${id}/files/${fileId}/symbols`).then((res) => res.data)
 }
 
 // 실패 분석 재실행 (L-1a, docs/specs/L-1a-rerun-quiz-regenerate.md 3절). 주인만 되고, 남의 분석·삭제·없음은 404 ANALYSIS_404.
