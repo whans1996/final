@@ -182,10 +182,10 @@ TEAM_ANALYSIS_SHARED, TEAM_CHALLENGE_CREATED, TEAM_MEMBER_JOINED, TEAM_MEMBER_RE
 - [x] BE 구현 (green)
 - [x] FE 구현 (green)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (enum 허용값)
-- [ ] contract-checker 통과
-- [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 2-1절 문장·요구사항 정의서 NT-2 행 완료, A 알림 섞인 드롭다운 스크린샷 남음)
+- [x] contract-checker 통과 (0건)
+- [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일·다크. 알림 API 응답을 9종으로 바꿔 확인)
+- [x] reviewer 지적 사항 반영 (P3 5건: 재시작 복구 알림 테스트 추가, CODEOWNERS·NT-1 spec·로드맵 문구, 체크리스트, 스크린샷)
+- [x] 산출물 반영 (화면 설계서 2-1절 문장·스크린샷, 요구사항 정의서 NT-2 행)
 - [ ] PR 본문 "공통 코드 변경"에 @JoonseobKim (B 파일 4개)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 완료 표시)
