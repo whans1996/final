@@ -1,6 +1,7 @@
 package com.vibenote.user;
 
 import com.vibenote.analysis.AnalysisService;
+import com.vibenote.analysis.qa.CodeQuestionService;
 import com.vibenote.auth.AuthService;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
@@ -35,6 +36,7 @@ public class UserWithdrawalService {
     private final ConceptNoteService conceptNoteService;
     private final MyQuestionService myQuestionService;
     private final SelfExplanationService selfExplanationService;
+    private final CodeQuestionService codeQuestionService;
     private final DemoProperties demoProperties;
 
     public UserWithdrawalService(
@@ -48,6 +50,7 @@ public class UserWithdrawalService {
             ConceptNoteService conceptNoteService,
             MyQuestionService myQuestionService,
             SelfExplanationService selfExplanationService,
+            CodeQuestionService codeQuestionService,
             DemoProperties demoProperties) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
@@ -59,14 +62,16 @@ public class UserWithdrawalService {
         this.conceptNoteService = conceptNoteService;
         this.myQuestionService = myQuestionService;
         this.selfExplanationService = selfExplanationService;
+        this.codeQuestionService = codeQuestionService;
         this.demoProperties = demoProperties;
     }
 
     /**
      * 비밀번호가 맞으면 한 트랜잭션에서 마스킹, 모든 기기의 Refresh 토큰 폐기, 팔로우 양방향 삭제, 팀 정리(팀장인 팀은 다음 팀원에게 넘기고 혼자면 삭제, 멤버
      * 행 삭제, F-20a AC10·WP-3 AC14), 분석 삭제(#91), 받은 알림·알림 끄기 설정 삭제(NT-1 AC9, WP-3 AC28), 카드 메모
-     * 삭제(WP-13a AC7, 남에게 보이지 않는 개인 기록이라 남기지 않는다)와 내 문항 삭제(WP-7 AC13), 내 말로 쓴 설명 삭제(WP-7b AC32)를 한다.
-     * 틀리면 USER_001. demo 프로필의 데모 회원이면 비밀번호를 보기 전에 USER_003이다 (WP-2 AC14: 배포 서버의 시연 계정을 남이 지우지 못하게).
+     * 삭제(WP-13a AC7, 남에게 보이지 않는 개인 기록이라 남기지 않는다)와 내 문항 삭제(WP-7 AC13), 내 말로 쓴 설명 삭제(WP-7b AC32), 코드
+     * 질문·사용 기록 삭제(WP-11 K2, 남의 분석에 한 질문 포함)를 한다. 틀리면 USER_001. demo 프로필의 데모 회원이면 비밀번호를 보기 전에
+     * USER_003이다 (WP-2 AC14: 배포 서버의 시연 계정을 남이 지우지 못하게).
      */
     @Transactional
     public void withdraw(long userId, String password) {
@@ -89,5 +94,6 @@ public class UserWithdrawalService {
         conceptNoteService.removeAllOf(userId);
         myQuestionService.removeAllOf(userId);
         selfExplanationService.removeAllOf(userId);
+        codeQuestionService.removeAllOf(userId);
     }
 }

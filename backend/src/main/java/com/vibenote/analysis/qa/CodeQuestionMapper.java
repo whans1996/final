@@ -1,0 +1,59 @@
+package com.vibenote.analysis.qa;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** SQL: resources/mapper/analysis/CodeQuestionMapper.xml (WP-11 K2). */
+@Mapper
+public interface CodeQuestionMapper {
+
+    /**
+     * 경로나 원문에 낱말(LIKE 이스케이프한 값) 하나라도 든 파일의 원문. selectedOnly면 선정 파일만 (AC19·AC20). 맞는 파일만 메모리로 읽는다.
+     */
+    List<QaFile> findFiles(
+            @Param("analysisId") long analysisId,
+            @Param("selectedOnly") boolean selectedOnly,
+            @Param("terms") Collection<String> terms);
+
+    /** 분석의 파일 하나. selectedOnly면 선정 파일일 때만 (AC27). */
+    Optional<QaFile> findFile(
+            @Param("analysisId") long analysisId,
+            @Param("fileId") long fileId,
+            @Param("selectedOnly") boolean selectedOnly);
+
+    void insert(CodeQuestion question);
+
+    void insertUsage(
+            @Param("userId") long userId,
+            @Param("questionId") long questionId,
+            @Param("requestedAt") LocalDateTime requestedAt);
+
+    int complete(CodeQuestion question);
+
+    int markFailed(@Param("id") long id);
+
+    /** FAILED는 하루 한도에 세지 않는다 (AC25·AC28). */
+    void deleteUsage(@Param("questionId") long questionId);
+
+    long countUsageSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
+
+    List<CodeQuestion> findDone(
+            @Param("analysisId") long analysisId,
+            @Param("userId") long userId,
+            @Param("size") int size,
+            @Param("offset") long offset);
+
+    long countDone(@Param("analysisId") long analysisId, @Param("userId") long userId);
+
+    /** 분석 삭제 (AC29). 사용 기록은 남는다 (question_id가 NULL이 된다). */
+    void deleteByAnalysis(@Param("analysisId") long analysisId);
+
+    /** 회원 탈퇴: 그 회원의 질문·사용 기록을 모두 지운다. */
+    void deleteQuestionsOf(@Param("userId") long userId);
+
+    void deleteUsagesOf(@Param("userId") long userId);
+}

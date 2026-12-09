@@ -46,6 +46,37 @@ class LlmLiveTest {
                         LlmConfig.withTimeout(RestClient.builder(), gemini.timeout()), gemini));
     }
 
+    /** WP-11 AC23 Gemini 임베딩 실제 호출 (질문 1 + 조각 1, 사용량은 기록하지 않는다). */
+    @Test
+    void WP11_AC23_Gemini_임베딩_실제_호출() {
+        LlmProperties.Gemini gemini = properties.gemini();
+        assumeTrue(gemini.apiKey() != null && !gemini.apiKey().isBlank(), "GEMINI_API_KEY가 없어 건너뜀");
+        String model =
+                Binder.get(environment())
+                        .bind("llm.gemini.embedding-model", String.class)
+                        .orElse("gemini-embedding-001");
+        GeminiEmbeddingClient client =
+                new GeminiEmbeddingClient(
+                        LlmConfig.withTimeout(RestClient.builder(), EmbeddingConfig.TIMEOUT),
+                        gemini.baseUrl(),
+                        gemini.apiKey(),
+                        model,
+                        log -> {});
+
+        long start = System.nanoTime();
+        java.util.List<float[]> vectors =
+                client.embed(
+                        "주문은 어디서 저장하나요?",
+                        java.util.List.of("int add(int a, int b) { return a + b; }"),
+                        null,
+                        null);
+        System.out.printf(
+                "[live] Gemini embedding model=%s latency=%dms dims=%d%n",
+                model, (System.nanoTime() - start) / 1_000_000, vectors.get(0).length);
+        assertThat(vectors).hasSize(2);
+        assertThat(vectors.get(0)).hasSize(GeminiEmbeddingClient.DIMENSIONS);
+    }
+
     @Test
     void AC9_Ollama_실제_호출() throws Exception {
         LlmProperties.Ollama ollama = properties.ollama();
@@ -128,8 +159,12 @@ class LlmLiveTest {
 
     /** 앱과 같은 방식(application.yml + ~/.vibenote/.env)으로 {@code llm.*}을 읽는다. */
     private static LlmProperties loadProperties() {
+        return Binder.get(environment()).bindOrCreate("llm", LlmProperties.class);
+    }
+
+    private static StandardEnvironment environment() {
         StandardEnvironment environment = new StandardEnvironment();
         ConfigDataEnvironmentPostProcessor.applyTo(environment);
-        return Binder.get(environment).bindOrCreate("llm", LlmProperties.class);
+        return environment;
     }
 }

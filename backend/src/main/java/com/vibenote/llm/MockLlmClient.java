@@ -62,6 +62,10 @@ public class MockLlmClient implements LlmClient {
     private static final Pattern FEEDBACK_CONCEPT =
             Pattern.compile("## 관련 개념[^\\n]*\\n+(\\d+) \\| ");
 
+    /** QA 프롬프트 조각 머리 줄 ({@code <<<CHUNK 1 path=... lines=41-100>>>}, WP-11 K2). */
+    private static final Pattern QA_CHUNK =
+            Pattern.compile("<<<CHUNK (\\d+) path=[^\\n]*? lines=(\\d+)-(\\d+)>>>");
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** fixture 경로({@code llm-fixtures/...json}) → 내용. 없으면 null. */
@@ -101,6 +105,8 @@ public class MockLlmClient implements LlmClient {
             content = fillFlowLevelSteps(content, request.prompt());
         } else if (request.stage() == LlmStage.COVER_LETTER) {
             content = fillCoverLetterSentences(content, request.prompt());
+        } else if (request.stage() == LlmStage.QA) {
+            content = fillQaCitations(content, request.prompt());
         }
         return new LlmResponse(content, MODEL, 0, 0);
     }
@@ -169,6 +175,32 @@ public class MockLlmClient implements LlmClient {
             steps.add(step);
         }
         obj.set("steps", steps);
+        return JSON.writeValueAsString(obj);
+    }
+
+    /**
+     * qa fixture의 출처를 프롬프트 첫 조각의 줄 범위 안으로 맞춘다 (WP-11 K2): 조각 1번, 그 조각 첫 줄부터 5줄. 조각이 없으면 {@code
+     * found: false}. 고정 응답이어도 출처 검증(AC21)을 통과해 로컬에서 출처 이동까지 보이게 한다.
+     */
+    public static String fillQaCitations(String fixture, String prompt) {
+        JsonNode root = JSON.readTree(fixture);
+        if (!(root instanceof ObjectNode obj)) {
+            return fixture;
+        }
+        ArrayNode citations = JSON.createArrayNode();
+        Matcher m = QA_CHUNK.matcher(prompt == null ? "" : prompt);
+        if (m.find()) {
+            int start = Integer.parseInt(m.group(2));
+            int end = Integer.parseInt(m.group(3));
+            ObjectNode citation = citations.addObject();
+            citation.put("chunk", Integer.parseInt(m.group(1)));
+            citation.put("startLine", start);
+            citation.put("endLine", Math.min(end, start + 4));
+        } else {
+            obj.put("found", false);
+            obj.put("answer", "");
+        }
+        obj.set("citations", citations);
         return JSON.writeValueAsString(obj);
     }
 

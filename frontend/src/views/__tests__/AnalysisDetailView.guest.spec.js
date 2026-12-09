@@ -166,6 +166,8 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
     const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text())
     expect(tabs).not.toContain('퀴즈')
     expect(tabs).not.toContain('면접 준비')
+    // WP-11 AC30: 비회원은 묻지 못한다
+    expect(tabs).not.toContain('묻기')
     expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
 
     const banner = wrapper.find('[data-section="guest-banner"]')

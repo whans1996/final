@@ -9,7 +9,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { NO_CHARGE_NOTE, PAUSED_NOTE } from '@/utils/aiUsageText'
 
 const props = defineProps({
-  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'SELF_EXPLANATION' | 'COVER_LETTER' */
+  /** 'ANALYSIS' | 'INTERVIEW_FEEDBACK' | 'FILE_EXPLANATION' | 'SELF_EXPLANATION' | 'COVER_LETTER' | 'QA' */
   kind: { type: String, required: true },
   /** 버튼의 aria-describedby가 가리킬 id */
   id: { type: String, required: true },
@@ -39,6 +39,11 @@ const TEXT = {
   COVER_LETTER: {
     remaining: (i) => `오늘 남은 자소서 확인 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
     exhausted: '오늘 자소서 확인 횟수를 모두 썼어요. 내일 다시 확인할 수 있어요.',
+  },
+  // WP-11 AC30: 코드 질문
+  QA: {
+    remaining: (i) => `오늘 남은 질문 ${i.remaining}/${i.limit}회 · ${NO_CHARGE_NOTE}`,
+    exhausted: '오늘 코드 질문 횟수를 모두 썼어요. 내일 다시 물을 수 있어요.',
   },
 }
 

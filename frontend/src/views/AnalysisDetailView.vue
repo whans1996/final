@@ -12,6 +12,7 @@
 // 증분 재분석했거나(baseVersionNumber) 비교할 이전 분석이 있는(canCompare, WP-11) 내 분석에는 "바뀐 부분" 탭(?tab=changes)을 개요·코드 지도 다음에 보인다 (P-1b AC12, WP-5 AC5).
 // 버전 2 이상인 내 분석도 그 탭을 보이고, 비교할 이전 분석은 ?base=에 둔다 (WP-11 AC17). 파일 탭 위에 코드 검색(AC14),
 // 완료된 내 분석의 머리에 "Markdown으로 내보내기"(AC15)를 둔다.
+// 로그인한 회원에게 "묻기" 탭(?tab=qa, WP-11 K2)을 보인다. 파일 탭에서 줄을 칠했으면 "이 줄에 대해 묻기"로 그 파일·줄을 붙인 채 묻기 탭으로 간다 (AC30~AC32).
 // 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
 // "개요 미리 보기"를 보인다. DONE이면 커버리지(인덱스 m개 중 선별·설명 수, 제외 수)를 보인다 (F-28a AC9·AC10, #113).
 // FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
@@ -62,6 +63,7 @@ import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue
 import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
 import AnalysisExportButton from '@/components/analysis/AnalysisExportButton.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
+import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
@@ -85,11 +87,14 @@ const TABS = [
   { name: 'concepts', label: '개념' },
   { name: 'quiz', label: '퀴즈' },
   { name: 'interview', label: '면접 준비' },
+  { name: 'qa', label: '묻기' },
 ]
 // 설명 수준이 바꾸는 탭 (WP-6 AC13)
 const LEVEL_TABS = ['overview', 'files', 'flows']
 // 주인만 보는 탭: 퀴즈는 주인만 풀고(F-14, F-19 AC14), 면접 준비도 주인만 (I-1a AC12). 바뀐 부분도 주인만 (P-1b AC12)
 const OWNER_TABS = ['changes', 'quiz', 'interview']
+// 로그인한 회원만 보는 탭: 코드에 묻기 (WP-11 AC30, 비회원은 묻지 못한다)
+const MEMBER_TABS = ['qa']
 
 const route = useRoute()
 const router = useRouter()
@@ -233,7 +238,9 @@ const hasChanges = computed(
 const tabs = computed(() =>
   TABS.filter(
     (t) => mine.value || !OWNER_TABS.includes(t.name) || (sampleMode.value && t.name === 'quiz'),
-  ).filter((t) => t.name !== 'changes' || hasChanges.value),
+  )
+    .filter((t) => t.name !== 'changes' || hasChanges.value)
+    .filter((t) => !MEMBER_TABS.includes(t.name) || auth.isLoggedIn),
 )
 // 바뀐 부분에서 고른 이전 분석 (?base=, WP-11 AC17)
 const selectedBase = computed(() => {
@@ -314,6 +321,16 @@ const focusLayer = computed(() =>
 )
 // 형식이 틀리면 null(강조 없음). 파일 줄 수를 넘는지는 CodeViewer가 본다 (I-1a AC15)
 const highlightLines = computed(() => (selectedFileId.value ? parseLines(route.query.lines) : null))
+// "묻기" 탭에 붙인 파일·줄 범위 (WP-11 AC32): 파일 탭에서 칠한 줄을 그대로 ?tab=qa&file=&lines=로 가져온다
+const qaAttach = computed(() =>
+  activeTab.value === 'qa' && highlightLines.value
+    ? {
+        fileId: selectedFileId.value,
+        startLine: highlightLines.value.start,
+        endLine: highlightLines.value.end,
+      }
+    : null,
+)
 
 // 설명 수준 (WP-6 AC13). 이 분석의 수준 목록을 받은 뒤에만 정한다
 const levelStore = useAnalysisExplanationsStore()
@@ -468,6 +485,22 @@ function selectFile(fileId, lines = null) {
   delete query.step
   if (lines) query.lines = String(lines)
   router.push({ query })
+}
+
+// 파일 탭 "이 줄에 대해 묻기" (WP-11 AC32): 파일·줄은 그대로 두고 묻기 탭으로 간다
+function askAboutLines() {
+  const query = { ...route.query, tab: 'qa' }
+  delete query.flow
+  delete query.step
+  router.push({ query })
+}
+
+// 묻기 탭에서 붙인 줄 범위를 뺀다
+function clearQaAttach() {
+  const query = { ...route.query }
+  delete query.file
+  delete query.lines
+  router.replace({ query })
 }
 
 // 비회원은 /status(주인 전용, 401)를 부르지 않고 공개 상세를 1회만 불러온다 (WP-1 AC6). 공개 분석은 늘 DONE이라 폴링할 것이 없다.
@@ -824,6 +857,20 @@ watch(
                     :analysis-id="analysis.id"
                     @select="(fileId, line) => selectFile(fileId, line)"
                   />
+                  <div
+                    v-if="auth.isLoggedIn && highlightLines"
+                    class="mb-2 flex justify-end"
+                    data-section="ask-lines"
+                  >
+                    <BaseButton
+                      variant="secondary"
+                      size="sm"
+                      data-action="ask-lines"
+                      @click="askAboutLines"
+                    >
+                      이 줄에 대해 묻기
+                    </BaseButton>
+                  </div>
                   <AnalysisFilesTab
                     :analysis-id="analysis.id"
                     :selected-file-id="selectedFileId"
@@ -870,6 +917,14 @@ watch(
                 <InterviewTab
                   v-else-if="activeTab === 'interview' && mine"
                   :analysis-id="analysis.id"
+                />
+                <CodeQaPanel
+                  v-else-if="activeTab === 'qa' && auth.isLoggedIn"
+                  :analysis-id="analysis.id"
+                  :mine="mine"
+                  :attach="qaAttach"
+                  @select-file="selectFile"
+                  @clear-attach="clearQaAttach"
                 />
                 <SampleQuiz
                   v-else-if="activeTab === 'quiz' && sampleMode"

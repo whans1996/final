@@ -1418,6 +1418,41 @@
         "required" : [ "fileId", "method", "path" ],
         "type" : "object"
       },
+      "AskQuestionRequest" : {
+        "description" : "코드 질문 요청",
+        "properties" : {
+          "endLine" : {
+            "description" : "붙인 줄 범위 끝 (포함, startLine 이상)",
+            "example" : 60,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "fileId" : {
+            "description" : "질문에 붙인 파일 ID (AC27). 그 파일을 볼 수 있어야 한다",
+            "example" : 4120,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "presetKey" : {
+            "description" : "미리 정한 질문 버튼 (AC31)",
+            "enum" : [ "entry", "storage", "errors" ],
+            "type" : [ "string", "null" ]
+          },
+          "question" : {
+            "description" : "질문 (앞뒤 공백을 지운 뒤 1~500자)",
+            "example" : "주문 저장은 어디서 트랜잭션을 거나요?",
+            "type" : "string"
+          },
+          "startLine" : {
+            "description" : "붙인 줄 범위 시작 (fileId가 있을 때만, 1부터)",
+            "example" : 30,
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "required" : [ "question" ],
+        "type" : "object"
+      },
       "Base" : {
         "description" : "비교한 기준 버전",
         "properties" : {
@@ -1725,6 +1760,82 @@
           }
         },
         "required" : [ "change", "explanationReused", "fileId", "path", "selected" ],
+        "type" : "object"
+      },
+      "Citation" : {
+        "description" : "답의 출처 (파일:줄 범위)",
+        "properties" : {
+          "endLine" : {
+            "description" : "끝 줄 (포함)",
+            "example" : 55,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fileId" : {
+            "description" : "파일 ID",
+            "example" : 4120,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "path" : {
+            "description" : "경로 (파일을 넣고 빼도 남는 정본)",
+            "example" : "src/main/java/com/shop/order/OrderService.java",
+            "type" : "string"
+          },
+          "startLine" : {
+            "description" : "시작 줄 (1부터)",
+            "example" : 41,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "endLine", "fileId", "path", "startLine" ],
+        "type" : "object"
+      },
+      "CodeQuestionResponse" : {
+        "description" : "코드 질문과 답",
+        "properties" : {
+          "answer" : {
+            "description" : "답. 근거 문장 끝의 [k]는 citations의 k번째(1부터). found가 false면 안내 문구",
+            "example" : "OrderService.create에 붙은 @Transactional이 저장과 재고 차감을 한 트랜잭션으로 묶습니다 [1].",
+            "type" : "string"
+          },
+          "citations" : {
+            "description" : "출처 (파일:줄 범위, 최대 5개)",
+            "items" : {
+              "$ref" : "#/components/schemas/Citation"
+            },
+            "type" : "array"
+          },
+          "createdAt" : {
+            "description" : "질문한 시각",
+            "example" : "2026-12-10T14:03:11",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "found" : {
+            "description" : "코드에서 근거를 찾았는지. false면 citations가 비어 있다",
+            "example" : true,
+            "type" : "boolean"
+          },
+          "id" : {
+            "description" : "질문 ID",
+            "example" : 77,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "presetKey" : {
+            "description" : "미리 정한 질문 버튼",
+            "enum" : [ "entry", "storage", "errors" ],
+            "type" : [ "string", "null" ]
+          },
+          "question" : {
+            "description" : "질문",
+            "example" : "주문 저장은 어디서 트랜잭션을 거나요?",
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "citations", "createdAt", "found", "id", "question" ],
         "type" : "object"
       },
       "CodeSearchResponse" : {
@@ -4199,7 +4310,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -6323,6 +6434,29 @@
         "required" : [ "paths" ],
         "type" : "object"
       },
+      "PageQuery" : {
+        "description" : "페이지 요청",
+        "properties" : {
+          "page" : {
+            "default" : 1,
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "size" : {
+            "default" : 20,
+            "description" : "페이지 크기 (최대 100)",
+            "example" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseAdminChallengeSummaryResponse" : {
         "description" : "페이지 응답",
         "properties" : {
@@ -6423,6 +6557,37 @@
             "description" : "현재 페이지 항목",
             "items" : {
               "$ref" : "#/components/schemas/ChallengeSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "페이지 크기",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "전체 항목 수",
+            "example" : 134,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseCodeQuestionResponse" : {
+        "description" : "페이지 응답",
+        "properties" : {
+          "items" : {
+            "description" : "현재 페이지 항목",
+            "items" : {
+              "$ref" : "#/components/schemas/CodeQuestionResponse"
             },
             "type" : "array"
           },
@@ -11256,7 +11421,7 @@
     "/api/admin/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준으로 계산)로 거르고 시작일 최신순(같으면 id 역순)으로 페이지 조회한다. 항목마다 참여자 수가 있다.",
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "description" : "상태 (없으면 전체). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -11768,7 +11933,7 @@
     "/api/admin/concepts" : {
       "get" : {
         "description" : "상태와 상관없이 모든 카드를 상태·출처·키워드(이름·요약 부분 일치)로 거르고 수정일 최신순으로 페이지 조회한다.",
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "description" : "상태 (없으면 전체)",
           "example" : "DRAFT",
@@ -12328,7 +12493,7 @@
     "/api/admin/signup-invites" : {
       "get" : {
         "description" : "최근 만든 순. 원문 코드(code)는 null이다.",
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "content" : {
@@ -14308,7 +14473,7 @@
     "/api/analyses/{id}/flows" : {
       "get" : {
         "description" : "내 분석 또는 공개·완료된 남의 분석의 흐름 전체(id 오름차순). DONE이 아니면 summary·steps는 null. 화면은 PENDING이 있으면 3초마다 다시 부른다.",
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 공개 분석과 같은 범위로 본다",
           "in" : "header",
@@ -15246,6 +15411,185 @@
           }
         },
         "summary" : "포트폴리오 Markdown 내보내기",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/questions" : {
+      "get" : {
+        "description" : "그 분석에 내가 한 질문만 최신순으로 준다 (답을 만든 것만, WP-11 AC29).",
+        "operationId" : "list_5",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "query",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/PageQuery"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCodeQuestionResponse"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비회원 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·지운 분석·볼 수 없는 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "내 코드 질문 목록",
+        "tags" : [ "분석" ]
+      },
+      "post" : {
+        "description" : "DONE 분석의 코드에 대해 묻고 파일:줄 출처가 붙은 답을 받는다. 주인은 인덱스 전체(선정 밖 포함), 주인이 아닌 회원(공개 분석·비밀 링크)은 선정 파일만 근거로 쓴다. 근거가 없으면 found=false와 안내 문구. 하루 20회(LLM 실패 제외, WP-11 K2).",
+        "operationId" : "ask",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 선정 파일 안에서 묻는다",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskQuestionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CodeQuestionResponse"
+                }
+              }
+            },
+            "description" : "답 저장"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "질문 빈 값·500자 초과, 줄 범위 잘못, presetKey가 entry·storage·errors 밖 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비회원 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·지운 분석·볼 수 없는 분석, 볼 수 없는 fileId (ANALYSIS_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석이 끝나지 않음 (ANALYSIS_031)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 코드 질문 한도 소진 (QA_429)"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "LLM 실패. 질문은 FAILED로 남고 한도에 세지 않는다 (QA_502)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "AI 기능 비상 정지·서비스 하루 상한 (LLM_001)"
+          }
+        },
+        "summary" : "코드 질문하기",
         "tags" : [ "분석" ]
       }
     },
@@ -16457,7 +16801,7 @@
     "/api/challenges" : {
       "get" : {
         "description" : "상태(오늘 기준, 기본 진행 중)로 거른다. 진행 중은 종료일 오름차순, 예정은 시작일 오름차순, 종료는 종료일 내림차순이고 모두 다음 기준 id 역순이다. 비로그인도 쓸 수 있고, 로그인했으면 항목마다 참여 여부(joined)를 채운다.",
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "description" : "상태 (없으면 ONGOING). 오늘(Asia/Seoul)과 기간으로 계산한다",
           "example" : "ONGOING",
@@ -16694,7 +17038,7 @@
     "/api/concepts" : {
       "get" : {
         "description" : "공개(PUBLISHED) 카드를 키워드(이름·요약 부분 일치)·카테고리·난이도로 거르고 인기순(찜 수→평점) 또는 최신순으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "description" : "이름·요약 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
           "example" : "jwt",
@@ -18396,7 +18740,7 @@
     "/api/jobs" : {
       "get" : {
         "description" : "희망 직무로 고를 수 있는 6개 직무(NCS 세분류)를 고정 순서로 준다. 본선 능력단위 수, 환승역 수, 고용24 채용 검색 링크가 있다 (WP-8). 로그인하지 않아도 된다.",
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "responses" : {
           "200" : {
             "content" : {
@@ -18470,7 +18814,7 @@
     "/api/ncs-units" : {
       "get" : {
         "description" : "공공데이터포털 NCS(한국산업인력공단)의 개발 6종 세분류 능력단위를 코드 순(세분류별로 모임)으로 조회한다. 항목마다 연결된 공개 카드 수가 있다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "description" : "세분류로 거르기 (없으면 전체)",
           "example" : "응용SW엔지니어링",
@@ -18545,7 +18889,7 @@
     "/api/notifications" : {
       "get" : {
         "description" : "내가 받은 알림을 최신순(같으면 id 내림차순)으로 페이지 조회한다. actor는 일으킨 회원의 지금 닉네임이다. unread=true면 안 읽은 알림만, total도 안 읽은 수다 (WP-13b AC15).",
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -19524,7 +19868,7 @@
     "/api/projects" : {
       "get" : {
         "description" : "삭제하지 않은 분석이 하나 이상 있는 내 프로젝트를 마지막 분석 요청 최신순으로 준다.",
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
@@ -19888,7 +20232,7 @@
     "/api/public-analyses" : {
       "get" : {
         "description" : "공개로 바꾼 완료(DONE) 분석을 최신순으로 페이지 조회한다. 삭제한 분석과 탈퇴한 회원의 분석, 비밀 링크로만 볼 수 있는 비공개 분석은 나오지 않는다. 비로그인도 쓸 수 있다.",
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "description" : "이 회원의 공개 분석만. 탈퇴했거나 없는 회원이면 빈 목록",
           "example" : 7,
@@ -20783,7 +21127,7 @@
     "/api/samples" : {
       "get" : {
         "description" : "설정 app.samples.analysis-ids(SAMPLE_ANALYSIS_IDS)의 분석 중 공개·완료·미삭제·주인 활동 중인 것을 설정 순서로 준다. 설정이 비었으면 빈 배열. 비회원·회원 모두 같다.",
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "responses" : {
           "200" : {
             "content" : {

@@ -225,6 +225,12 @@ public enum ErrorCode {
     // WP-11 K3 고른 이전 버전과 비교 (AC16)
     CHANGES_400(HttpStatus.BAD_REQUEST, "비교할 수 없는 버전입니다."),
 
+    // ── QA (A WP-11 K2 코드 Q&A) ──
+    /** 오늘(Asia/Seoul) 코드 질문 하루 한도 소진 (WP-11 AC25). {limit}은 AiUsageService가 채운다. */
+    QA_429(HttpStatus.TOO_MANY_REQUESTS, "오늘 코드 질문 횟수({limit}회)를 모두 썼습니다"),
+    /** LLM 실패(시간 초과·형식 오류). 질문은 FAILED로 남고 한도에 세지 않는다 (WP-11 AC28). */
+    QA_502(HttpStatus.BAD_GATEWAY, "답을 만들지 못했어요. 횟수는 차감되지 않았어요"),
+
     // ── REVIEW_PLAN (A F-15) ──
     /** 없는 계획, 다른 회원의 계획, PUBLISHED가 아닌 카드의 계획 (F-15 AC7). */
     REVIEW_PLAN_404(HttpStatus.NOT_FOUND, "복습 계획을 찾을 수 없습니다."),

@@ -118,6 +118,8 @@ ai-limits:
   cover-letter: 5
   # 내 말로 설명하기 피드백 (WP-7 AC33, FAILED 제외·지운 것 포함)
   self-explanation: 20
+  # 코드 질문 (WP-11 AC25, LLM 실패 제외·지운 질문 포함)
+  qa: 20
   # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
   # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
   exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
@@ -279,13 +281,15 @@ llm:
     api-key: ${GMS_API_KEY:}
     base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
     model: ${GMS_MODEL:gpt-4.1-mini}
-    # 단계별 모델 (키는 overview|file|flow|concept|quiz|recommend|interview|seed_source, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
+    # 단계별 모델 (키는 LlmStage.key(): overview|file|flow|concept|quiz|recommend|interview|seed_source|qa 등, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
     stage-models: {}
     timeout: 60s
   gemini:
     api-key: ${GEMINI_API_KEY:}
     # 평가 비교·판정 전용 (김동환 결제 Tier 1, 12-01). 11월 무료 등급 때 고른 안정 모델 (gemini-2.5-flash는 deprecated)
     model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    # WP-11 K2 코드 Q&A 지연 임베딩 (서비스에서도 쓴다). 키가 없거나 provider=mock이면 임베딩 없이 키워드 순서로 답한다
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
     base-url: https://generativelanguage.googleapis.com
     timeout: 60s
   ollama:

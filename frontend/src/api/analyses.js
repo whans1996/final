@@ -1,5 +1,5 @@
 import http from '@/api/http'
-import { SHARE_TOKEN_HEADER } from '@/api/shareToken'
+import { SHARE_TOKEN_HEADER, shareTokenOf } from '@/api/shareToken'
 import { filenameFromDisposition } from '@/api/pitches'
 
 // 분석 요청(ZIP F-05a·저장소 URL F-05b)·목록·진행 상태 (docs/specs/F-05a-analysis-request-zip.md·F-05b 3절)
@@ -240,6 +240,33 @@ export function fetchFileDiff(id, { path, base }, { signal } = {}) {
  */
 export function searchAnalysisCode(id, q, { signal } = {}) {
   return http.get(`/analyses/${id}/search`, { params: { q }, signal }).then((res) => res.data)
+}
+
+/**
+ * 분석 코드에 묻는다 (WP-11 K2 AC18·AC27·AC31). 주인은 인덱스 전체, 주인이 아니면(공개·비밀 링크) 선정 파일만 근거로 쓴다.
+ * 비밀 링크로 연 분석이면 그 토큰을 헤더로 보낸다 (http 인터셉터는 GET에만 붙인다).
+ * 400 COMMON_400, 404 ANALYSIS_404, 409 ANALYSIS_031, 429 QA_429, 502 QA_502(횟수 차감 없음), 503 LLM_001.
+ * @param {{ question: string, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null }} body
+ * @returns {Promise<{ id: number, question: string, answer: string, found: boolean, citations: { fileId: number, path: string, startLine: number, endLine: number }[], presetKey: string|null, createdAt: string }>}
+ */
+export function askQuestion(id, body, { signal } = {}) {
+  const token = shareTokenOf(id)
+  return http
+    .post(`/analyses/${id}/questions`, body, {
+      signal,
+      headers: token ? { [SHARE_TOKEN_HEADER]: token } : undefined,
+    })
+    .then((res) => res.data)
+}
+
+/**
+ * 그 분석에 내가 한 질문 (WP-11 AC29, 최신순, 쪽당 20).
+ * @returns {Promise<{ items: object[], page: number, size: number, total: number }>}
+ */
+export function fetchQuestions(id, { page = 1, size = 20 } = {}, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/questions`, { params: { page, size }, signal })
+    .then((res) => res.data)
 }
 
 /**
