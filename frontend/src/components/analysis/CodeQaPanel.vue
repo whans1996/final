@@ -40,6 +40,9 @@ const ERROR_TEXT = {
   LLM_001: 'AI 기능을 잠시 멈췄어요. 잠시 뒤 다시 시도해 주세요.',
 }
 
+const LATE_TEXT =
+  '답이 늦어지고 있어요. 서버가 답을 만들면 아래 목록에 보여요. 목록에 없으면 잠시 뒤 다시 보내 주세요.'
+
 const usage = useAiUsageStore()
 const draft = ref('')
 const presetKey = ref(null)
@@ -118,6 +121,13 @@ async function send() {
     usage.refresh()
   } catch (e) {
     if (analysisId !== props.analysisId) return
+    if (!e?.response) {
+      // 응답 없이 끊김(시간 초과·연결): 서버는 답을 만들어 저장했을 수 있으니 목록과 남은 횟수를 다시 본다
+      sendError.value = LATE_TEXT
+      load()
+      usage.refresh()
+      return
+    }
     const code = errorCode(e)
     sendError.value = ERROR_TEXT[code] ?? errorMessage(e)
     if (code === 'QA_429' || code === 'QA_502' || code === 'LLM_001') usage.refresh()

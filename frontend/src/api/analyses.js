@@ -6,6 +6,8 @@ import { filenameFromDisposition } from '@/api/pitches'
 
 // 10MB 업로드는 느린 회선에서 기본 15초를 넘길 수 있다
 const UPLOAD_TIMEOUT_MS = 60000
+// 코드 질문은 서버가 임베딩·답 생성(LLM 60초, 형식 오류면 1회 더, GMS 실패면 폴백)을 기다린 뒤 답한다 (WP-11 AC30, PR #444 Codex P1)
+const QA_TIMEOUT_MS = 180_000
 
 /**
  * multipart로 `file` 또는 `sourceUrl` 파트 하나와 `level`·`consent` 파트를 보낸다. file이 있으면 file을,
@@ -254,6 +256,7 @@ export function askQuestion(id, body, { signal } = {}) {
   return http
     .post(`/analyses/${id}/questions`, body, {
       signal,
+      timeout: QA_TIMEOUT_MS,
       headers: token ? { [SHARE_TOKEN_HEADER]: token } : undefined,
     })
     .then((res) => res.data)

@@ -131,6 +131,22 @@ describe('CodeQaPanel (WP-11 AC30~AC32)', () => {
     expect(wrapper.find('[data-error="ask"]').text()).toContain('모두 썼어요')
   })
 
+  it('AC30 응답 없이 끊기면(시간 초과·연결) 늦어진다고 알리고 목록과 남은 횟수를 다시 불러온다', async () => {
+    const wrapper = await mountPanel()
+    expect(analysesApi.fetchQuestions).toHaveBeenCalledTimes(1)
+    analysesApi.askQuestion.mockRejectedValueOnce(
+      Object.assign(new Error('timeout of 180000ms exceeded'), { code: 'ECONNABORTED' }),
+    )
+
+    await type(wrapper, '질문')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="ask"]').text()).toContain('답이 늦어지고 있어요')
+    expect(analysesApi.fetchQuestions).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('textarea').element.value).toBe('질문')
+  })
+
   it('AC31 미리 정한 질문 버튼은 입력창만 채우고 보낼 때 presetKey가 간다', async () => {
     analysesApi.askQuestion.mockResolvedValue({ ...answered, presetKey: 'storage' })
     const wrapper = await mountPanel()
