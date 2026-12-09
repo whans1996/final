@@ -16,6 +16,7 @@ import {
   deleteFlow,
   updateFileSelected,
   rerunConcepts,
+  askQuestion,
 } from '@/api/analyses'
 
 // API 계약(docs/specs/F-05a-analysis-request-zip.md 3절)과 URL·메서드·파트 이름이 같은지 확인한다
@@ -303,5 +304,16 @@ describe('api/analyses (WP-5 PR③)', () => {
 
     expect(calls[0].data.get('focus')).toBe('로그인 흐름')
     expect(calls[1].data.has('focus')).toBe(false)
+  })
+
+  it('WP-11 AC30 askQuestion은 서버가 답을 만드는 시간(LLM 60초·형식 재시도·폴백)을 기다려 180초 동안 끊지 않는다', async () => {
+    const calls = capture({ id: 1 })
+
+    await askQuestion(42, { question: 'q' })
+
+    // 기본 15초에 끊으면 서버는 답을 저장하고 횟수를 쓰는데 화면은 실패로 보인다 (PR #444 Codex P1)
+    expect(calls[0].method).toBe('post')
+    expect(calls[0].url).toBe('/analyses/42/questions')
+    expect(calls[0].timeout).toBe(180_000)
   })
 })

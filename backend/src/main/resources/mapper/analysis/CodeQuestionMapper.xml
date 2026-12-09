@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-11 K2 코드 Q&A (docs/specs/WP-11-qa-search.md AC18~AC29) -->
+<mapper namespace="com.vibenote.analysis.qa.CodeQuestionMapper">
+
+    <resultMap id="qaFile" type="com.vibenote.analysis.qa.QaFile">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="selected" javaType="_boolean"/>
+            <arg column="content" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="question" type="com.vibenote.analysis.qa.CodeQuestion">
+        <id column="id" property="id"/>
+        <result column="citations" property="citations"
+                javaType="[Lcom.vibenote.analysis.qa.Citation;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <select id="findFiles" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+          <!-- 낱말이 하나라도 든 파일만 메모리로 읽는다 (인덱스 전체 30MB를 읽지 않게). 콜레이션(ci)으로 대소문자 무시 -->
+          AND (
+            <foreach collection="terms" item="term" separator=" OR ">
+                f.path LIKE CONCAT('%', #{term}, '%') ESCAPE '!'
+                OR b.content LIKE CONCAT('%', #{term}, '%') ESCAPE '!'
+            </foreach>
+          )
+        ORDER BY f.selected DESC, f.path, f.id
+    </select>
+
+    <select id="findFile" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.id = #{fileId}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO code_questions
+            (analysis_id, user_id, question, preset_key, file_id, start_line, end_line, status, created_at)
+        VALUES
+            (#{analysisId}, #{userId}, #{question}, #{presetKey}, #{fileId}, #{startLine}, #{endLine}, #{status},
+             #{createdAt})
+    </insert>
+
+    <insert id="insertUsage">
+        INSERT INTO code_question_usages (user_id, question_id, requested_at)
+        VALUES (#{userId}, #{questionId}, #{requestedAt})
+    </insert>
+
+    <update id="complete">
+        UPDATE code_questions
+        SET status = 'DONE', found = #{found}, answer = #{answer},
+            citations = #{citations, javaType=[Lcom.vibenote.analysis.qa.Citation;,
+                          typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markFailed">
+        UPDATE code_questions SET status = 'FAILED' WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <delete id="deleteUsage">
+        DELETE FROM code_question_usages WHERE question_id = #{questionId}
+    </delete>
+
+    <!-- 지운 질문(question_id NULL)도 센다. FAILED는 사용 기록을 지웠다 -->
+    <select id="countUsageSince" resultType="long">
+        SELECT COUNT(*) FROM code_question_usages
+        WHERE user_id = #{userId} AND requested_at &gt;= #{since}
+    </select>
+
+    <select id="findDone" resultMap="question">
+        SELECT id, analysis_id, user_id, question, preset_key, file_id, start_line, end_line, status, found,
+               answer, citations, created_at
+        FROM code_questions
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countDone" resultType="long">
+        SELECT COUNT(*) FROM code_questions
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+    </select>
+
+    <delete id="deleteByAnalysis">
+        DELETE FROM code_questions WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <delete id="deleteQuestionsOf">
+        DELETE FROM code_questions WHERE user_id = #{userId}
+    </delete>
+
+    <delete id="deleteUsagesOf">
+        DELETE FROM code_question_usages WHERE user_id = #{userId}
+    </delete>
+</mapper>

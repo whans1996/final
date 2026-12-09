@@ -279,6 +279,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       '개념',
       '퀴즈',
       '면접 준비',
+      '묻기',
     ])
     expect(tabs[0].attributes('aria-selected')).toBe('true')
     expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 서비스')
@@ -324,7 +325,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
 
     expect(analysesApi.fetchAnalysis).toHaveBeenCalledTimes(2)
     expect(wrapper.find('h1').text()).toBe('todo-app')
-    expect(wrapper.findAll('[role="tab"]')).toHaveLength(7)
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(8) // WP-11 AC30 묻기 탭 포함
   })
 
   it('AC13 FAILED면 결과 탭 없이 F-05a 실패 화면 그대로다', async () => {
@@ -663,6 +664,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       '개념',
       '퀴즈',
       '면접 준비',
+      '묻기',
     ])
     expect(tabs[4].attributes('aria-selected')).toBe('true')
     expect(analysesApi.fetchAnalysisConcepts).toHaveBeenCalledWith(42)
@@ -699,6 +701,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
       '개념',
       '퀴즈',
       '면접 준비',
+      '묻기',
     ])
     expect(tabs[5].attributes('aria-selected')).toBe('true')
     expect(quizzesApi.fetchAnalysisQuiz).toHaveBeenCalledWith(42)
@@ -973,6 +976,8 @@ describe('AnalysisDetailView 분석 관리·공개 분석 (F-19)', () => {
       '파일',
       '실행 흐름',
       '개념',
+      // WP-11 AC30: 로그인한 회원에게는 남의 분석에도 묻기 탭
+      '묻기',
     ])
     // ?tab=quiz로 들어와도 개요
     expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('개요')
@@ -1528,6 +1533,62 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
     const other = await mountDetail('/analyses/42')
     expect(other.wrapper.find('[data-action="export-markdown"]').exists()).toBe(false)
   })
+
+  it('AC30 로그인한 회원에게 묻기 탭이 있고 ?tab=qa로 열면 묻기 판을 보인다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchQuestions.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=qa')
+
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('묻기')
+    expect(wrapper.find('[data-section="code-qa"]').exists()).toBe(true)
+    expect(analysesApi.fetchQuestions).toHaveBeenCalledWith(42, { page: 1 }, expect.anything())
+  })
+
+  it('AC32 파일 탭에서 줄을 칠했으면 "이 줄에 대해 묻기"로 그 파일·줄을 붙인 채 묻기 탭으로 간다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchQuestions.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&file=101')
+    expect(wrapper.find('[data-action="ask-lines"]').exists()).toBe(false)
+    await router.push('/analyses/42?tab=files&file=101&lines=1-2')
+    await flushPromises()
+
+    await wrapper.find('[data-action="ask-lines"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'qa', file: '101', lines: '1-2' })
+    expect(wrapper.find('[data-attach]').text()).toContain('src/TodoController.java:L1-L2')
+
+    await wrapper.find('[data-action="clear-attach"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'qa' })
+    expect(wrapper.find('[data-attach]').exists()).toBe(false)
+  })
+
+  it('AC30 묻기 답의 출처를 누르면 파일 탭에서 그 줄을 칠한다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchQuestions.mockResolvedValue({
+      items: [
+        {
+          id: 1,
+          question: 'q',
+          answer: 'a [1]',
+          found: true,
+          citations: [{ fileId: 101, path: 'src/TodoController.java', startLine: 1, endLine: 2 }],
+          presetKey: null,
+          createdAt: '2026-12-10T10:00:00',
+        },
+      ],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=qa')
+    await wrapper.find('[data-action="open-citation"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101', lines: '1-2' })
+  })
 })
 
 describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (F-28a AC9~AC11)', () => {
@@ -1933,7 +1994,7 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
 
     expect(wrapper.find('[data-section="job-focus"] [role="alert"]').text()).toContain('서버 오류')
     expect(wrapper.find('[data-section="summary"]').text()).toContain('Todo 서비스')
-    expect(wrapper.findAll('[role="tab"]')).toHaveLength(7)
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(8) // WP-11 AC30 묻기 탭 포함
 
     jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
     await wrapper.find('[data-action="retry-job-focus"]').trigger('click')

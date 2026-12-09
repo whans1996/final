@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V57
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V58
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -246,6 +246,48 @@ CREATE TABLE `challenges` (
   CONSTRAINT `fk_challenges_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`),
   CONSTRAINT `ck_challenges_goal` CHECK ((`goal_value` > 0)),
   CONSTRAINT `ck_challenges_period` CHECK ((`end_date` >= `start_date`))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `code_chunk_embeddings` (
+  `chunk_hash` char(64) NOT NULL COMMENT '조각 원문 SHA-256',
+  `model` varchar(60) NOT NULL,
+  `dims` smallint NOT NULL,
+  `vector` mediumblob NOT NULL COMMENT 'float32 little-endian',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`chunk_hash`,`model`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `code_question_usages` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `question_id` bigint DEFAULT NULL COMMENT '질문을 지우면 NULL (사용 횟수는 남김)',
+  `requested_at` datetime(6) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_cqu_question` (`question_id`),
+  KEY `idx_cqu_user_requested` (`user_id`,`requested_at`),
+  CONSTRAINT `fk_cqu_question` FOREIGN KEY (`question_id`) REFERENCES `code_questions` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_cqu_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `code_questions` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `analysis_id` bigint NOT NULL,
+  `user_id` bigint NOT NULL,
+  `question` varchar(500) NOT NULL,
+  `preset_key` varchar(20) DEFAULT NULL COMMENT 'entry | storage | errors (AC31)',
+  `file_id` bigint DEFAULT NULL COMMENT '질문에 붙인 파일 (AC27). FK 없음: 출처의 path가 정본',
+  `start_line` int DEFAULT NULL,
+  `end_line` int DEFAULT NULL,
+  `status` varchar(10) NOT NULL COMMENT 'PENDING | DONE | FAILED',
+  `found` tinyint(1) NOT NULL DEFAULT '0',
+  `answer` text,
+  `citations` json DEFAULT NULL COMMENT '[{fileId,path,startLine,endLine}] 검증을 통과한 것만',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_code_questions_analysis_user` (`analysis_id`,`user_id`,`created_at`),
+  KEY `idx_code_questions_user_created` (`user_id`,`created_at`),
+  CONSTRAINT `fk_code_questions_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_code_questions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `comments` (

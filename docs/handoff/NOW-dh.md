@@ -3,26 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-09 19:25 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-11-qa-search
+갱신: 2026-12-09 21:54 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-11-code-qa
 
 ## 현재 기능
-WP-11 Q&A·검색 (spec `docs/specs/WP-11-qa-search.md`, APPROVED 12-09) · PR① #442 **CI 초록 + Codex COMPLETE(5c62a30) → 사람 머지 대기** · 다음 PR② K2 코드 Q&A (사용자 지시: 머지 전까지 진행)
+WP-11 Q&A·검색 **완료 표시까지 끝남** (spec DONE, PR① #442 머지, PR② **#444** CI ✅·Codex ✅ 4fdfe6d (P2 1건 → #446), 사람 머지 대기) · 다음 **O-1a 시험 배포 12/10~12/11** (12-09 사용자 선택으로 12/12~12/13에서 당김)
 
 ## 진행 상태
-- [x] PR① U6·U16·K3 AC1~AC17, reviewer·contract-checker·ui-verifier·산출물, Codex 1차 3건 반영(fa4e0ee) → 재리뷰 COMPLETE, CI 9개 통과
-- [ ] 사람이 GitHub에서 #442 머지 (Roadmap: WP-11 (일부)라 로드맵 완료 표시는 PR②에서)
-- [ ] PR② K2 AC18~AC32
+- [x] PR② K2 AC18~AC32, reviewer 반영(4278b90), Codex 1차 P1 반영(7773a16)·P2 → #445, Codex ✅ 7773a16 (재리뷰 2회)
+- [x] 완료 표시: spec DONE·10절, 로드맵 WP-11 끝 12/09·O-1a 12/10~12/11·넘겨주기 12/11·공통 일정 12/10, 04 WBS·05 간트, 기획서 224행, WP-2·WP-3 spec, `data/demo/README.md`, 점검 문서 1.8절, 결정로그
+- [ ] 사람이 GitHub에서 #444 머지 (상대 PR이 먼저 머지되면 `git merge origin/develop` → push → CI 재확인)
+- [ ] O-1a
 
 ## 바로 다음 할 일
-1. #442 머지됐으면 `git switch develop && git pull` → `git switch -c feature/WP-11b-code-qa` (머지 전이면 `feature/WP-11-qa-search`에서 이어 브랜치) 
-2. `node scripts/next-migration.mjs` → V58 `code_questions`·`code_chunk_embeddings` (spec 5절 DDL)
-3. `LlmStage.QA`·`prompts/qa/{beginner,junior,senior}.md`·`llm-schemas/qa.json`·`llm-fixtures/qa.json`(dev 데이터만, eval 금지) → AC18~ 실패 테스트(`analysis/qa/CodeQuestionControllerTest`)부터
-4. PR② 완료 커밋에서 로드맵·WBS(04)·간트(05) WP-11 끝 날짜, `Closes #366`·`Closes #111`
+1. #444 머지 확인 → `/clear` → `/pickup` → O-1a 시작: `git switch develop && git pull` 뒤 `feature/O-1a-deploy` 브랜치, spec 없으면 `/spec O-1a`(Opus/high). 범위는 `docs/로드맵.md` O-1a 행과 `docs/specs/WP-2-deploy-base.md` "받는 쪽"·`deploy/` 문서
+2. 사람 준비 확인(12/10 오전): GCP e2-medium·고정 IP·방화벽 80·443, DuckDNS 이름, 봇 계정 fine-grained 토큰, Gemini 예산 알림, 초대 코드 받을 사람 (`docs/점검/2026-12-04-확장계획.md` 1.8절)
+3. O-1a 안에서 #340 `Content-Disposition` 노출 헤더, #391 Ollama 폴백 여부, 분석 1회 실측(#443 후보 검색 응답 시간), #446 재시작 때 PENDING 질문 정리
+4. O-1a PR은 넘겨주기 주는 쪽: 시험 배포 주소·초대 코드 안내를 `handoff` 이슈로 @JoonseobKim에게 (12/11)
 
 ## 막힌 점
 없음
 
 ## 주의
-- `docs/점검/2026-12-07-학습설계-최종정리.md`는 커밋하지 않는다
-- 메모리가 부족하면 백그라운드 push가 멈춘다 (12-09 두 번) → push는 포그라운드로
-- PR #437(B) 리뷰 요청이 나에게 와 있음
+- `docs/점검/2026-12-04-확장계획.md`는 1.8절 마감일만 고쳤다. `docs/점검/2026-12-07-학습설계-최종정리.md`는 커밋하지 않는다
+- B 영역 spec `docs/specs/WP-13b-social-settings.md`의 "O-1a, 12/12~13" 문구는 고치지 않았다 (#444 본문에서 알림)
+- push는 포그라운드로

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["found", "answer", "citations"],
+  "properties": {
+    "found": { "type": "boolean" },
+    "answer": { "type": "string" },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chunk", "startLine", "endLine"],
+        "properties": {
+          "chunk": { "type": "integer" },
+          "startLine": { "type": "integer" },
+          "endLine": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

@@ -116,7 +116,12 @@ export function issueContext({ blockers = [], handoffs = [], mine, common, untri
 /** PR 본문에서 닫을 이슈 번호 (GitHub 키워드: close·closes·closed·fix·fixes·fixed·resolve·resolves·resolved) */
 export function closingRefs(body) {
   const refs = new Set();
+  // GitHub처럼 코드 블록·코드 표기·HTML 주석 안은 보지 않는다. "PR②에서 `Closes #366`" 같은 안내 문장이 이슈를 닫았다 (12-09 #442)
+  const text = String(body ?? '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[^\n]*$|(?![\s\S]))/gm, ' ')
+    .replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, ' ');
   // 키워드와 번호는 같은 줄에 있어야 한다 (줄 끝 "fix" + 다음 줄 "#5" 오탐 방지)
-  for (const m of String(body ?? '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[ \t]*:?[ \t]+#(\d+)(?![\w-])/gi)) refs.add(Number(m[1]));
+  for (const m of text.matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)[ \t]*:?[ \t]+#(\d+)(?![\w-])/gi)) refs.add(Number(m[1]));
   return [...refs].sort((a, b) => a - b);
 }

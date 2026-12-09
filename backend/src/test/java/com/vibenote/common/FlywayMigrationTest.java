@@ -78,6 +78,10 @@ class FlywayMigrationTest extends IntegrationTestBase {
                         "cover_letter_checks",
                         // WP-9 자소서 하루 한도 사용 기록 (V55)
                         "cover_letter_usages",
+                        // WP-11 K2 코드 Q&A (V58)
+                        "code_questions",
+                        "code_question_usages",
+                        "code_chunk_embeddings",
                         // WP-1 P11 비밀 링크 (V32)
                         "analysis_share_links",
                         // WP-6 F3 수준 전환 (V33)

@@ -31,7 +31,11 @@ public enum LlmStage {
     /** 분석 밖, 사용자 요청 시 자소서 쓸 거리 찾기 (WP-9 L7). */
     COVER_LETTER_MATERIAL,
     /** 분석 밖, 사용자 요청 시 카드를 내 말로 쓴 설명에 대한 피드백 (WP-7 AC32, G10). */
-    SELF_EXPLAIN;
+    SELF_EXPLAIN,
+    /**
+     * 분석 밖, 사용자 요청 시 분석 코드에 대한 질문에 답한다 (WP-11 K2). 키워드·임베딩으로 고른 코드 조각만 근거로 쓰고 출처는 조각 번호와 줄 범위로 받는다.
+     */
+    QA;
 
     /** 리소스 경로에 쓰는 소문자 이름 (예: {@code overview}). */
     public String key() {
