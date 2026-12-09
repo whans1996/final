@@ -117,11 +117,11 @@ TEAM_ANALYSIS_SHARED, TEAM_CHALLENGE_CREATED, TEAM_MEMBER_JOINED, TEAM_MEMBER_RE
 - Flyway: **없음** (`type`이 `VARCHAR(40)`, 가장 긴 `TEAM_CHALLENGE_CREATED`도 22자)
 - 사용 테이블: `notifications`·`notification_mutes`(읽기·쓰기, 기존 인덱스 `idx_notifications_recipient_created`로 "오늘·이번 주 이미 있음"을 본다), `analyses`, `review_plans`, `learning_days`, `teams`·`team_members`·`team_analyses`·`team_challenges`, `users`
 - 새 Mapper 메서드 (요지)
-  - `NotificationMapper` (B 파일, A가 메서드만 더함): `existsSince(recipientId, type, since)`, `markReadBefore(recipientId, type, before, now)` (AC6·AC7·AC10)
-  - `AnalysisMapper`: `failInterrupted`가 바꿀 분석을 `SELECT … FOR UPDATE`로 먼저 고르고(id·user_id·title) 같은 조건으로 바꾼다 (AC4)
+  - `NotificationMapper` (B 파일, A가 메서드만 더함): `existsSince(recipientId, type, since)`, `markReadBefore(recipientId, type, before, now)` (AC6·AC7·AC10). 둘을 쓰는 `NotificationService.notifyOnceSince(…, since, markOlderRead)` (B 파일, 일괄 작업 전용)
+  - `AnalysisMapper`: `findInterrupted(before)`로 바꿀 분석을 고르고(user_id·id 순) 분석마다 회원 행을 잠근 뒤 `failInterrupted(id, …, before)`로 같은 조건에서 한 행씩 바꾼다. 1행이면 알림 (AC4. 구현 때 `FOR UPDATE` 대신 이 방식으로 바꿨다: analyses를 먼저 잠그면 알림 INSERT의 users 공유 잠금과 `complete`·탈퇴의 users → analyses 순서가 엇갈린다)
   - `ReviewPlanMapper`: `findDueCounts(today)` — 활성 회원별 공개 카드 밀린·오늘 TODO 수(>0만), `countDue`와 같은 조건 (AC5)
   - 주간 집계: `learning_days` 합과 `analyses` DONE 수를 회원별로 (지난주 범위) 한 번에 (AC9)
-  - `TeamMapper`: 팀원 id 목록(`findMemberIds(teamId)`)
+  - `TeamMapper`: 알림 문장용 분석 제목 `findAnalysisTitle(analysisId)`. 팀원 목록은 기존 `findMembers` 사용
 
 ## 5. 프론트엔드
 
@@ -166,10 +166,11 @@ TEAM_ANALYSIS_SHARED, TEAM_CHALLENGE_CREATED, TEAM_MEMBER_JOINED, TEAM_MEMBER_RE
 
 ### 구현 주의
 
-- 잠금 순서: `complete`는 users → analyses 순으로 잠근 뒤 알림을 넣는다 (지금 순서 그대로). 팀 알림은 각 Service가 users·teams를 잠근 뒤, 같은 트랜잭션 끝에서 넣는다. `insertForActive`의 `INSERT … SELECT FROM users`는 받는 사람 users 행에 공유 잠금을 거므로, 탈퇴(users 잠금 → 팀 정리)와 겹치는 경로(AC15 탈퇴 넘김)는 같은 트랜잭션 안이라 문제가 없지만 다른 회원 행 잠금과 엇갈리지 않는지 테스트로 확인한다.
+- 잠금 순서: `complete`는 users → analyses 순으로 잠근 뒤 알림을 넣는다 (지금 순서 그대로). `markFailed`·`failInterrupted`도 회원 행을 먼저 잠근다(탈퇴했으면 건너뜀). 팀 알림은 **구현 때 커밋 뒤로 바꿨다** (`team.TeamNotifier`): 각 Service가 users·teams를 잠근 트랜잭션 안에서 받는 사람을 정하고, 커밋된 뒤(`@TransactionalEventListener` AFTER_COMMIT) 새 트랜잭션에서 넣는다. `insertForActive`가 받는 사람 users 행에 공유 잠금을 거는데, teams를 잡은 채 다른 회원 행을 기다리면 그 회원의 떠나기·가입(users → teams)과 엇갈려 교착이 날 수 있기 때문이다. 거절·롤백되면 커밋이 없으니 알림도 없다(AC11~AC15 그대로). 그래서 팀 알림 테스트(`TeamNotificationTest`)는 롤백하는 `TeamTestSupport` 대신 커밋되는 요청으로 확인한다.
 - `markFailed`는 `REQUIRES_NEW`라 알림도 그 새 트랜잭션 안에서 넣는다 (AFTER_COMMIT 콜백에서도 불린다).
 - 일괄 작업 두 개는 `NotificationPurgeJob`처럼 `@Scheduled(cron = "${…}", zone = "Asia/Seoul")`. `IntegrationTestBase`에서 두 cron을 `-`로 끈다 (감시 작업과 같은 방식).
-- A가 B 파일(`NotificationMapper`·XML, `notificationIcons.js`, `NotificationSettingsSection.vue`)에 줄을 더하므로 PR 본문 "공통 코드 변경"에 @JoonseobKim.
+- A가 B 파일(`NotificationMapper`·XML, `NotificationService.notifyOnceSince`, `notificationIcons.js`, `NotificationSettingsSection.vue`, 테스트 `NotificationItem.spec.js`·`NotificationSettingsSection.spec.js`의 '모르는 종류' 예시 `ANALYSIS_DONE` → `SOMETHING_NEW`)와 공통 파일(`IntegrationTestBase` cron 2줄, `application.yml` cron 2줄)에 줄을 더하므로 PR 본문 "공통 코드 변경"에 @JoonseobKim.
+- 팀 이름은 `VARCHAR(30)`이라 40자 줄임이 생기지 않는다 (AC13 테스트는 30자 그대로 확인).
 
 ## 10. 구현 체크리스트
 
@@ -177,14 +178,14 @@ TEAM_ANALYSIS_SHARED, TEAM_CHALLENGE_CREATED, TEAM_MEMBER_JOINED, TEAM_MEMBER_RE
 
 - [x] 브랜치 `feature/NT-2-a-notifications`
 - [x] Flyway 마이그레이션 (없음 확인)
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green)
-- [ ] FE 구현 (green)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (enum 허용값)
+- [x] AC별 실패 테스트 작성 (red 확인. AC5~AC10 일괄 작업 테스트는 구현과 함께 썼다)
+- [x] BE 구현 (green)
+- [x] FE 구현 (green)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신 (enum 허용값)
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영
-- [ ] 산출물 반영 (화면 설계서 2-1절, 요구사항 정의서 알림 행)
+- [ ] 산출물 반영 (화면 설계서 2-1절 문장·요구사항 정의서 NT-2 행 완료, A 알림 섞인 드롭다운 스크린샷 남음)
 - [ ] PR 본문 "공통 코드 변경"에 @JoonseobKim (B 파일 4개)
 - [ ] PR CI 초록
 - [ ] 상태 DONE (PR 머지 전 완료 표시)
