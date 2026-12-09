@@ -1,8 +1,9 @@
 <script setup>
 // SC-06 내 분석 목록 (F-05a AC16). 공개 배지와 메모 첫 줄을 보여 준다 (F-19 AC15). 수정·삭제·공개 설정은 SC-07에서만 한다.
 // 머리에 프로젝트별 보기(SC-25) 링크가 있다 (P-1a 5절).
-import { onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+// 검색어·상태·쪽은 주소(?keyword=&status=&page=)에 둔다: 상세에 갔다가 뒤로 오면 같은 조건·같은 쪽이 보인다 (WP-11 U6 AC4).
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { FolderGit2 } from 'lucide-vue-next'
 import { fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -16,6 +17,31 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 
 const PAGE_SIZE = 20
+/** 서버 검색어 최대 길이 (AnalysisSearchRequest) */
+const KEYWORD_MAX = 50
+const STATUS_OPTIONS = [
+  { value: '', label: '전체 상태' },
+  { value: 'DONE', label: '완료' },
+  { value: 'RUNNING', label: '진행 중' },
+  { value: 'FAILED', label: '실패·취소' },
+]
+
+const route = useRoute()
+const router = useRouter()
+/** 주소의 조건. 잘못된 값은 없는 것으로 본다 */
+const filters = computed(() => {
+  const status = String(route.query.status ?? '')
+  return {
+    keyword: String(route.query.keyword ?? '')
+      .trim()
+      .slice(0, KEYWORD_MAX),
+    status: STATUS_OPTIONS.some((o) => o.value === status) ? status : '',
+    page: Math.max(1, Number.parseInt(route.query.page, 10) || 1),
+  }
+})
+const filtered = computed(() => filters.value.keyword !== '' || filters.value.status !== '')
+const keywordInput = ref('')
+const statusInput = ref('')
 
 const items = ref([])
 const page = ref(1)
@@ -47,11 +73,11 @@ async function load(target) {
   requestedPage.value = target
   loading.value = true
   loadError.value = ''
+  const query = { page: target, size: PAGE_SIZE }
+  if (filters.value.keyword) query.keyword = filters.value.keyword
+  if (filters.value.status) query.status = filters.value.status
   try {
-    const result = await fetchAnalyses(
-      { page: target, size: PAGE_SIZE },
-      { signal: request.signal },
-    )
+    const result = await fetchAnalyses(query, { signal: request.signal })
     if (!request.isCurrent()) return
     items.value = result.items
     total.value = result.total
@@ -64,7 +90,36 @@ async function load(target) {
   }
 }
 
-onMounted(() => load(1))
+/** 조건을 주소에 쓴다. 조건이 바뀌면 1쪽으로 간다 */
+function applyFilters({ keyword, status }) {
+  const query = {}
+  const text = String(keyword ?? '')
+    .trim()
+    .slice(0, KEYWORD_MAX)
+  if (text) query.keyword = text
+  if (status) query.status = status
+  router.replace({ query })
+}
+
+function clearFilters() {
+  router.replace({ query: {} })
+}
+
+function changePage(target) {
+  router.push({ query: { ...route.query, page: target > 1 ? String(target) : undefined } })
+}
+
+// 주소가 바뀌면 (처음·뒤로 가기 포함) 그 조건으로 다시 부른다. 다른 화면으로 가는 중이면 부르지 않는다
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.name !== 'analyses') return
+    keywordInput.value = filters.value.keyword
+    statusInput.value = filters.value.status
+    load(filters.value.page)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -80,8 +135,54 @@ onMounted(() => load(1))
       </div>
     </div>
 
+    <form
+      class="flex flex-wrap items-end gap-2"
+      role="search"
+      aria-label="내 분석 검색"
+      data-section="analysis-filters"
+      @submit.prevent="applyFilters({ keyword: keywordInput, status: statusInput })"
+    >
+      <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm font-semibold">
+        검색어
+        <input
+          v-model="keywordInput"
+          name="keyword"
+          type="search"
+          :maxlength="KEYWORD_MAX"
+          placeholder="제목·메모·프로젝트 이름"
+          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+        />
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-semibold">
+        상태
+        <select
+          v-model="statusInput"
+          name="status"
+          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+          @change="applyFilters({ keyword: keywordInput, status: statusInput })"
+        >
+          <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">
+            {{ option.label }}
+          </option>
+        </select>
+      </label>
+      <BaseButton type="submit" variant="secondary" data-action="search">검색</BaseButton>
+    </form>
+
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <RowList v-else-if="loadError" :error="loadError" @retry="load(requestedPage)" />
+
+    <EmptyState
+      v-else-if="items.length === 0 && filtered"
+      message="조건에 맞는 분석이 없어요."
+      data-section="no-match"
+    >
+      <template #action>
+        <BaseButton variant="secondary" data-action="clear-filters" @click="clearFilters">
+          조건 지우기
+        </BaseButton>
+      </template>
+    </EmptyState>
 
     <EmptyState
       v-else-if="items.length === 0"
@@ -125,7 +226,7 @@ onMounted(() => load(1))
         </li>
       </ul>
 
-      <PageNav :page="page" :size="PAGE_SIZE" :total="total" @change="load" />
+      <PageNav :page="page" :size="PAGE_SIZE" :total="total" @change="changePage" />
     </template>
   </section>
 </template>
