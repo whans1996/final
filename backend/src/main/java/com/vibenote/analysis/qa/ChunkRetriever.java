@@ -116,9 +116,15 @@ public final class ChunkRetriever {
         return lines(file.content()).length;
     }
 
-    /** 질문에 붙인 파일·줄 범위를 담은 조각 (AC27). 줄 범위가 없으면 파일 첫 조각, 있으면 시작 줄부터 최대 60줄. 범위 검사는 호출부가 먼저 한다. */
+    /**
+     * 질문에 붙인 파일·줄 범위를 담은 조각 (AC27). 줄 범위가 없으면 파일 첫 조각, 있으면 시작 줄부터 최대 60줄. 빈 파일이면 null(붙일 조각 없음). 범위
+     * 검사는 호출부가 먼저 한다.
+     */
     public static CodeChunk pin(QaFile file, Integer startLine, Integer endLine) {
         String[] lines = lines(file.content());
+        if (lines.length == 0) {
+            return null;
+        }
         int start = startLine == null ? 1 : startLine;
         int end = endLine == null ? start + CHUNK_LINES - 1 : endLine;
         end = Math.min(Math.min(end, start + CHUNK_LINES - 1), lines.length);

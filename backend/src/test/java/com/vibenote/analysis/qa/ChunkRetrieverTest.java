@@ -124,6 +124,14 @@ class ChunkRetrieverTest {
     }
 
     @Test
+    void AC27_빈_파일은_붙일_조각이_없다() {
+        QaFile empty = new QaFile(1L, "src/Empty.java", true, "");
+
+        assertThat(ChunkRetriever.lineCount(empty)).isZero();
+        assertThat(ChunkRetriever.pin(empty, null, null)).isNull();
+    }
+
+    @Test
     void AC19_긴_질문도_낱말은_30개까지만_쓴다() {
         String question =
                 IntStream.range(0, 80).mapToObj(i -> "word" + i).collect(Collectors.joining(" "));

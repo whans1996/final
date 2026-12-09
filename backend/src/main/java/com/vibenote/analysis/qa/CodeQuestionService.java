@@ -13,6 +13,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
+import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
@@ -102,8 +103,6 @@ public class CodeQuestionService {
                         request.startLine(),
                         request.endLine());
 
-        List<CodeChunk> prompted;
-        Optional<QaAnswer> answer;
         try {
             List<CodeChunk> candidates =
                     candidates(userId, analysisId, selectedOnly, question, presetKey, pinned);
@@ -111,21 +110,22 @@ public class CodeQuestionService {
                 // AC22: 후보가 없으면 LLM을 부르지 않는다
                 return done(q, QaAnswer.notFound());
             }
-            prompted = ChunkRetriever.forPrompt(candidates);
-            answer = call(analysis, question, prompted, q);
+            List<CodeChunk> prompted = ChunkRetriever.forPrompt(candidates);
+            QaAnswer answer =
+                    call(analysis, question, prompted, q)
+                            .orElseThrow(() -> new BusinessException(ErrorCode.QA_502));
+            return done(q, answer.resolve(prompted));
         } catch (RuntimeException e) {
-            // 예상 밖 실패도 접수한 횟수를 돌려준다
+            // LLM 실패(QA_502·LLM_001)도, 답을 받은 뒤 검증·저장 실패도 접수한 횟수를 돌려준다 (AC25·AC28)
             saveService.fail(q.getId());
             throw e;
         }
-        if (answer.isEmpty()) {
-            saveService.fail(q.getId());
-            throw new BusinessException(ErrorCode.QA_502);
-        }
-        return done(q, answer.get().resolve(prompted));
     }
 
-    /** LLM 1회(형식 오류면 1회 더). 호출 실패(LLM_503 등)와 두 번의 형식 오류는 empty. */
+    /**
+     * LLM 1회(형식 오류면 1회 더). 호출 실패(LLM_503 등)와 두 번의 형식 오류는 empty. 접수 뒤 임베딩 등으로 비상 스위치·하루 상한에 걸려 공급자를
+     * 부르지 않았으면 접수 때와 같은 503 {@code LLM_001} (AC25).
+     */
     private Optional<QaAnswer> call(
             Analysis analysis, String question, List<CodeChunk> prompted, CodeQuestion q) {
         try {
@@ -138,6 +138,8 @@ public class CodeQuestionService {
                             q.getUserId(),
                             analysis.getId()),
                     QaAnswer::parse);
+        } catch (LlmBudgetExceededException e) {
+            throw new BusinessException(ErrorCode.LLM_001);
         } catch (BusinessException e) {
             log.warn("코드 질문 {}: LLM 실패 {}", q.getId(), e.getErrorCode().name());
             return Optional.empty();

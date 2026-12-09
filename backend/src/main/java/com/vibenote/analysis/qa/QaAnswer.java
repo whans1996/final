@@ -21,7 +21,12 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations) {
     static final int MAX_ANSWER = 4000;
     static final int MAX_CITATIONS = 5;
 
-    private static final Pattern MARK = Pattern.compile(" ?\\[(\\d+)]");
+    /**
+     * 코드 표기·코드 블록(그룹 1, 그대로 둔다)이거나 출처 표시 {@code [n]}(그룹 2). 식별자·{@code ]}·{@code )} 바로 뒤의 {@code
+     * [0]}은 코드 인덱스라 출처로 보지 않는다. 번호는 두 자리까지(조각은 최대 6개)라 큰 숫자도 예외 없이 지나간다.
+     */
+    private static final Pattern MARK =
+            Pattern.compile("(`+)[\\s\\S]*?\\1|(?: |(?<![\\w\\])]))\\[(\\d{1,2})]");
 
     record RawCitation(int chunk, int startLine, int endLine) {}
 
@@ -83,7 +88,11 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations) {
         Matcher m = MARK.matcher(answer);
         StringBuilder out = new StringBuilder();
         while (m.find()) {
-            Integer k = order.get(Integer.parseInt(m.group(1)));
+            if (m.group(1) != null) {
+                m.appendReplacement(out, Matcher.quoteReplacement(m.group()));
+                continue;
+            }
+            Integer k = order.get(Integer.parseInt(m.group(2)));
             String replacement = k == null ? "" : m.group().replaceFirst("\\d+", String.valueOf(k));
             m.appendReplacement(out, Matcher.quoteReplacement(replacement));
         }

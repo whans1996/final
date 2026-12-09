@@ -2,6 +2,8 @@ package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -13,9 +15,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.vibenote.analysis.qa.CodeQuestionSaveService;
 import com.vibenote.common.TestBlobs;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.llm.LlmBudgetExceededException;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmResponse;
@@ -37,6 +41,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class CodeQuestionControllerTest extends AnalysisTestSupport {
 
     @MockitoSpyBean LlmClient llmClient;
+    @MockitoSpyBean CodeQuestionSaveService saveService;
 
     static final String SERVICE =
             "package shop;\n"
@@ -375,6 +380,53 @@ class CodeQuestionControllerTest extends AnalysisTestSupport {
                 .andExpect(status().isBadRequest());
         ask(me, id, "{\"question\":\"order\",\"startLine\":1,\"endLine\":2}")
                 .andExpect(status().isBadRequest());
+    }
+
+    long usages(long userId) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM code_question_usages WHERE user_id = ?", Long.class, userId);
+    }
+
+    @Test
+    void AC25_답을_만드는_중_하루_상한에_걸리면_503_LLM_001이고_횟수를_세지_않는다() throws Exception {
+        long me = createUser("wp11qa20", "BEGINNER");
+        long id = sample(me);
+        doThrow(new LlmBudgetExceededException())
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.QA));
+
+        ask(me, id)
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("LLM_001"));
+        assertThat(usages(me)).isZero();
+    }
+
+    @Test
+    void AC28_답을_받은_뒤_저장이_실패해도_FAILED이고_횟수를_세지_않는다() throws Exception {
+        long me = createUser("wp11qa21", "BEGINNER");
+        long id = sample(me);
+        doThrow(new IllegalStateException("저장 실패"))
+                .when(saveService)
+                .complete(any(), anyBoolean(), any(), any());
+
+        ask(me, id).andExpect(status().isInternalServerError());
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT status FROM code_questions WHERE user_id = ?",
+                                String.class,
+                                me))
+                .isEqualTo("FAILED");
+        assertThat(usages(me)).isZero();
+    }
+
+    @Test
+    void AC27_줄_범위_없이_빈_파일을_붙여도_201이다() throws Exception {
+        long me = createUser("wp11qa22", "BEGINNER");
+        long id = sample(me);
+        long empty = file(id, "src/order/Empty.java", "", true);
+
+        ask(me, id, "{\"question\":\"order 저장\",\"fileId\":" + empty + "}")
+                .andExpect(status().isCreated());
     }
 
     @Test
