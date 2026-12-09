@@ -2,14 +2,14 @@
 // 분석 안 코드 검색 (WP-11 AC14). 파일 탭 위에서 경로·줄 내용을 찾고(대소문자 무시, 글자 그대로), 결과 줄을 누르면
 // select(fileId, line)로 알린다. 부모가 ?tab=files&file=&lines=로 그 줄을 칠한다 (WP-5 C1과 같은 이동).
 // 주인은 인덱스 전체, 남·공유 링크는 선정 파일만 검색된다 (서버가 거른다).
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { searchAnalysisCode } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 
-defineProps({
+const props = defineProps({
   analysisId: { type: Number, required: true },
 })
 const emit = defineEmits(['select'])
@@ -23,6 +23,17 @@ const result = ref(null)
 const searching = ref(false)
 const error = ref('')
 const latest = useLatestRequest()
+
+// 파일 탭에 머문 채 다른 분석으로 가면 이전 분석의 결과·요청을 버린다 (리뷰: 이전 결과의 fileId로 가지 않게)
+watch(
+  () => props.analysisId,
+  () => {
+    latest.invalidate()
+    result.value = null
+    error.value = ''
+    searching.value = false
+  },
+)
 
 async function search(analysisId) {
   const q = query.value.trim()

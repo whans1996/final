@@ -79,6 +79,12 @@ async function load(target) {
   try {
     const result = await fetchAnalyses(query, { signal: request.signal })
     if (!request.isCurrent()) return
+    // 주소의 쪽이 마지막 쪽을 넘으면(지운 뒤·옛 주소) 마지막 쪽으로 옮긴다. "아직 분석이 없습니다"로 보이지 않게 (리뷰)
+    if (result.items.length === 0 && result.total > 0 && target > 1) {
+      const last = Math.ceil(result.total / PAGE_SIZE)
+      router.replace({ query: { ...route.query, page: last > 1 ? String(last) : undefined } })
+      return
+    }
     items.value = result.items
     total.value = result.total
     page.value = result.page

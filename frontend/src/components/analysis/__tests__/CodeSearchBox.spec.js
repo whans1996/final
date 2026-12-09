@@ -66,4 +66,19 @@ describe('CodeSearchBox (WP-11 AC14)', () => {
       '분석이 끝난 뒤에 쓸 수 있습니다.',
     )
   })
+
+  it('AC14 다른 분석으로 바뀌면 이전 결과를 지운다 (리뷰)', async () => {
+    analysesApi.searchAnalysisCode.mockResolvedValue({
+      query: 'order',
+      hits: [{ fileId: 1, path: 'a.java', line: 1, preview: 'order' }],
+      truncated: false,
+    })
+    const wrapper = mount(CodeSearchBox, { props: { analysisId: 42 } })
+    await searchFor(wrapper, 'order')
+    expect(wrapper.findAll('[data-action="open-hit"]')).toHaveLength(1)
+
+    await wrapper.setProps({ analysisId: 43 })
+
+    expect(wrapper.findAll('[data-action="open-hit"]')).toHaveLength(0)
+  })
 })

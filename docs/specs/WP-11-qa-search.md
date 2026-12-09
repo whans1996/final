@@ -358,15 +358,16 @@ CREATE TABLE code_chunk_embeddings (
 ## 9. 결정 필요
 
 - 없음 (12-09 결정 4개 반영. 구현 중 생기면 여기에 적는다)
+- 구현 중 정함 (12-09, PR① 리뷰): ① 프로젝트 삭제는 안의 분석만 soft delete하고 `projects` 행은 남긴다. 행을 지우면 FK CASCADE로 soft delete한 분석까지 실제로 지워져 퀴즈 풀이·정답률·한도 집계(삭제해도 거르지 않음)가 사라지기 때문이다. 그래서 같은 저장소 주소를 다시 분석하면 그 프로젝트에 다시 붙고 버전 번호가 이어진다(v3 등). ② 목록 검색의 "프로젝트 이름"은 요청 때 이름(`analyses.project_name`)과 지금 프로젝트 이름(이름 바꾸기·합치기 뒤 `projects.name`)을 모두 본다. ③ 코드 검색의 `truncated`는 전체 50곳 상한만 뜻한다(파일당 5줄 상한으로 잘린 것은 알리지 않는다). ④ 내보내기의 수준 이름은 앱 표기(입문·주니어·숙련). ⑤ changes 응답의 `base`는 지금 모양 그대로, 수준은 `bases[]`에만
 
 ## 10. 구현 체크리스트
 
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-11-qa-search`
-- [ ] PR① U6·U16·K3: AC1~AC17 실패 테스트(red) → BE·FE 구현(green) → Swagger·`openapi.json` → contract-checker → ui-verifier(목록 검색·프로젝트 합치기·코드 검색·버전 비교, 데스크톱·모바일) → reviewer → PR(`Roadmap: WP-11 (일부)`, `Refs #366`, @JoonseobKim 멘션)
+- [ ] PR① U6·U16·K3: AC1~AC17 실패 테스트(red) → BE·FE 구현(green) → Swagger·`openapi.json` → contract-checker ✅ → reviewer ✅(P1 없음, P2·P3 반영) → ui-verifier(목록 검색·프로젝트 합치기·코드 검색·버전 비교, 데스크톱·모바일) → reviewer → PR(`Roadmap: WP-11 (일부)`, `Refs #366`, @JoonseobKim 멘션)
 - [ ] PR② K2: `node scripts/next-migration.mjs` → V58 → AC18~AC32 실패 테스트 → `LlmStage.QA`·프롬프트 3개·스키마·mock fixture(dev·demo split만, R14) → 임베딩 클라이언트·재정렬 → FE 묻기 탭 → Swagger·`openapi.json` → contract-checker → ui-verifier → reviewer → PR(`Roadmap: WP-11`, `Closes #366`, `Closes #111`)
-- [ ] `java-diff-utils` 의존성 라이선스를 `docs/산출물/08-외부API-생성형AI-활용.md`(또는 의존성 목록)에, Gemini 임베딩 사용을 08 외부 API 절에
+- [ ] `java-diff-utils` 의존성 라이선스를 의존성 목록(`/licenses`, `frontend/src/content/ossLicenses.js`)에 ✅ PR①, Gemini 임베딩 사용을 08 외부 API 절에 (PR②)
 - [ ] `.env.example`에 `GEMINI_EMBEDDING_MODEL` (값 없이)
 - [ ] 산출물 반영: 01 요구사항 정의서(K2·K3·U6·U16 행), 03 ERD·Schema.sql(PR②), 06 화면 설계서(목록 검색·프로젝트 관리·묻기 탭·코드 검색·버전 비교 스크린샷)
 - [ ] PR CI 초록, Codex COMPLETE

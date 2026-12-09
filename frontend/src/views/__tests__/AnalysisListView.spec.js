@@ -328,6 +328,21 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
       )
     })
 
+    it('AC4 주소의 쪽이 마지막 쪽을 넘으면 마지막 쪽으로 옮긴다 (리뷰)', async () => {
+      analysesApi.fetchAnalyses
+        .mockResolvedValueOnce(page([], { page: 5, total: 21 }))
+        .mockResolvedValue(page([item({ id: 80 })], { page: 2, total: 21 }))
+      const { wrapper, router } = await mountQuery('/analyses?status=DONE&page=5')
+      await flushPromises()
+
+      expect(router.currentRoute.value.query).toEqual({ status: 'DONE', page: '2' })
+      expect(analysesApi.fetchAnalyses).toHaveBeenLastCalledWith(
+        { page: 2, size: 20, status: 'DONE' },
+        { signal: expect.any(AbortSignal) },
+      )
+      expect(wrapper.findAll('[data-analysis-id]')).toHaveLength(1)
+    })
+
     it('AC4 조건에 맞는 분석이 없으면 안내와 조건 지우기를 보이고, 누르면 조건을 지운다', async () => {
       analysesApi.fetchAnalyses.mockResolvedValue(page([]))
       const { wrapper, router } = await mountQuery('/analyses?keyword=없음')

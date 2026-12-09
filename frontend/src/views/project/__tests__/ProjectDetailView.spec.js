@@ -342,4 +342,22 @@ describe('ProjectDetailView 삭제·합치기 (WP-11 U16 AC11)', () => {
     expect(projectsApi.mergeProject).toHaveBeenCalledWith(12, { targetProjectId: 20 })
     expect(router.currentRoute.value.fullPath).toBe('/projects/20')
   })
+
+  it('AC11 합칠 프로젝트를 고르지 않고 합치기를 누르면 안내하고 요청하지 않는다 (리뷰)', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [{ id: 20, name: 'todo.zip', sourceUrl: null }],
+      page: 1,
+      size: 100,
+      total: 1,
+    })
+    const { wrapper } = await mountManage()
+
+    await wrapper.find('[data-action="merge"]').trigger('click')
+    await settle()
+    confirmButton().click()
+    await settle()
+
+    expect(dialog().textContent).toContain('합칠 프로젝트를 고르세요.')
+    expect(projectsApi.mergeProject).not.toHaveBeenCalled()
+  })
 })

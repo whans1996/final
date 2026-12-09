@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { fetchProjects, mergeProject } from '@/api/projects'
 import { errorMessage } from '@/api/http'
+import { useLatestRequest } from '@/composables/useLatestRequest'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 
 const props = defineProps({
@@ -21,6 +22,8 @@ const loading = ref(false)
 const targetId = ref('')
 const merging = ref(false)
 const error = ref('')
+// 확인창을 닫거나 화면을 떠나면 늦게 온 목록은 버린다 (V-4)
+const latest = useLatestRequest()
 
 const target = computed(() => choices.value.find((p) => String(p.id) === targetId.value) ?? null)
 const differentSource = computed(
@@ -29,23 +32,34 @@ const differentSource = computed(
 )
 
 watch(open, async (isOpen) => {
-  if (!isOpen) return
+  if (!isOpen) {
+    latest.invalidate()
+    return
+  }
+  const request = latest.begin()
   targetId.value = ''
   error.value = ''
   loading.value = true
   try {
-    const page = await fetchProjects({ page: 1, size: MAX_CHOICES })
+    const page = await fetchProjects({ page: 1, size: MAX_CHOICES }, { signal: request.signal })
+    if (!request.isCurrent()) return
     choices.value = page.items.filter((p) => p.id !== props.project.id)
   } catch (e) {
+    if (!request.isCurrent()) return
     choices.value = []
     error.value = errorMessage(e)
   } finally {
-    loading.value = false
+    if (request.isCurrent()) loading.value = false
   }
 })
 
 async function onConfirm() {
-  if (!target.value || merging.value) return
+  if (merging.value) return
+  if (!target.value) {
+    // ConfirmDialog 확인 버튼은 비활성 prop이 없어, 고르지 않고 누르면 안내한다 (리뷰)
+    if (!loading.value && choices.value.length > 0) error.value = '합칠 프로젝트를 고르세요.'
+    return
+  }
   merging.value = true
   error.value = ''
   try {
@@ -71,7 +85,11 @@ async function onConfirm() {
     @confirm="onConfirm"
   >
     <div class="flex flex-col gap-2">
-      <label for="merge-target" class="text-sm font-semibold">합칠 프로젝트</label>
+      <label
+        :for="choices.length > 0 && !loading ? 'merge-target' : undefined"
+        class="text-sm font-semibold"
+        >합칠 프로젝트</label
+      >
       <p v-if="loading" class="text-sm text-text-muted">불러오는 중…</p>
       <p
         v-else-if="choices.length === 0 && !error"
