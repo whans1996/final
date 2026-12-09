@@ -115,4 +115,58 @@
             latest_committed_at = #{committedAt}, latest_checked_at = #{checkedAt}
         WHERE id = #{id}
     </update>
+
+    <!-- ── WP-11 U16 삭제·합치기 (AC6~AC10). 회원·프로젝트 행 잠금 뒤에 부른다 ── -->
+
+    <select id="findLiveAnalysisIds" resultType="long">
+        SELECT id FROM analyses WHERE project_id = #{projectId} AND deleted_at IS NULL ORDER BY id
+    </select>
+
+    <select id="countRunningAnalyses" resultType="long">
+        SELECT COUNT(*) FROM analyses
+        WHERE project_id = #{projectId} AND deleted_at IS NULL AND status NOT IN ('DONE', 'FAILED')
+    </select>
+
+    <select id="findAllVersions" resultType="com.vibenote.analysis.project.ProjectVersion">
+        SELECT id, project_id, number, commit_sha, commit_message, committed_at, created_at
+        FROM project_versions WHERE project_id = #{projectId} ORDER BY number
+    </select>
+
+    <update id="moveVersion">
+        UPDATE project_versions SET project_id = #{projectId}, number = number + #{offset} WHERE id = #{versionId}
+    </update>
+
+    <update id="repointVersion">
+        UPDATE analyses
+        SET project_version_id = IF(project_version_id = #{fromId}, #{toId}, project_version_id),
+            base_version_id = IF(base_version_id = #{fromId}, #{toId}, base_version_id)
+        WHERE project_version_id = #{fromId} OR base_version_id = #{fromId}
+    </update>
+
+    <delete id="deleteVersion">
+        DELETE FROM project_versions WHERE id = #{versionId}
+    </delete>
+
+    <update id="moveAnalyses">
+        UPDATE analyses SET project_id = #{toId} WHERE project_id = #{fromId}
+    </update>
+
+    <update id="offsetVersionNumbers">
+        UPDATE project_versions SET number = number + #{offset} WHERE project_id = #{projectId}
+    </update>
+
+    <update id="renumberVersions">
+        UPDATE project_versions v
+        JOIN (SELECT id, ROW_NUMBER() OVER (ORDER BY created_at, id) AS rn
+              FROM project_versions WHERE project_id = #{projectId}) r ON r.id = v.id
+        SET v.number = r.rn
+    </update>
+
+    <delete id="deleteProject">
+        DELETE FROM projects WHERE id = #{id}
+    </delete>
+
+    <update id="touch">
+        UPDATE projects SET updated_at = #{updatedAt} WHERE id = #{id}
+    </update>
 </mapper>

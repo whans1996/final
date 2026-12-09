@@ -69,13 +69,32 @@
                EXISTS(SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id) AS has_quiz
         FROM analyses a
         WHERE user_id = #{userId} AND deleted_at IS NULL
+        <include refid="searchMine"/>
         ORDER BY created_at DESC, id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
 
     <select id="countByUser" resultType="long">
-        SELECT COUNT(*) FROM analyses WHERE user_id = #{userId} AND deleted_at IS NULL
+        SELECT COUNT(*) FROM analyses a WHERE user_id = #{userId} AND deleted_at IS NULL
+        <include refid="searchMine"/>
     </select>
+
+    <!-- WP-11 U6: keyword는 AnalysisService가 LIKE 와일드카드를 '!'로 이스케이프해 넘긴다. 대소문자 무시는 열 콜레이션(ci)을 따른다.
+         프로젝트 이름은 요청 때 이름(a.project_name)과 지금 프로젝트 이름(이름 바꾸기·합치기 뒤, projects.name)을 모두 본다 (리뷰) -->
+    <sql id="searchMine">
+        <if test="keyword != null">
+            AND (a.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR a.memo LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR a.project_name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR EXISTS (SELECT 1 FROM projects p
+                            WHERE p.id = a.project_id
+                              AND p.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'))
+        </if>
+        <if test="statuses != null">
+            AND a.status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+    </sql>
 
     <select id="findOwned" resultType="com.vibenote.analysis.domain.Analysis">
         SELECT <include refid="columns"/> FROM analyses
@@ -336,7 +355,13 @@
                (SELECT v.commit_message FROM project_versions v WHERE v.id = a.project_version_id) AS version_commit_message,
                (SELECT v.committed_at FROM project_versions v WHERE v.id = a.project_version_id) AS version_committed_at,
                (SELECT bv.number FROM project_versions bv WHERE bv.id = a.base_version_id) AS base_version_number,
-               <include refid="sameCommitAnalysisId"/> AS same_commit_analysis_id
+               <include refid="sameCommitAnalysisId"/> AS same_commit_analysis_id,
+               <!-- WP-11 AC17: VersionCompareMapper.findBaseCandidates와 같은 조건 (바뀐 부분 탭을 보일지) -->
+               EXISTS (SELECT 1 FROM analyses b
+                       WHERE b.project_id = a.project_id AND b.user_id = a.user_id AND b.id &lt;&gt; a.id
+                         AND b.status = 'DONE' AND b.deleted_at IS NULL
+                         AND (b.created_at &lt; a.created_at OR (b.created_at = a.created_at AND b.id &lt; a.id)))
+                   AS has_earlier_analyses
         FROM analyses a
         WHERE <include refid="viewable"/>
     </select>

@@ -88,6 +88,13 @@ export const OSS_LICENSES = [
     url: 'https://github.com/flyway/flyway',
     group: 'backend',
   },
+  {
+    // WP-11 K3 바뀐 부분 줄 차이
+    name: 'java-diff-utils',
+    license: 'Apache License 2.0',
+    url: 'https://github.com/java-diff-utils/java-diff-utils',
+    group: 'backend',
+  },
 ]
 
 export const OSS_GROUP_LABELS = { frontend: '프런트엔드', font: '글꼴', backend: '백엔드' }

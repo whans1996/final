@@ -241,4 +241,67 @@
         ORDER BY f.importance IS NULL, f.importance DESC, f.id
         LIMIT #{limit}
     </select>
+
+    <!-- ── WP-11 K3 고른 기준과 비교 (AC16·AC17) ── -->
+    <resultMap id="baseCandidate" type="com.vibenote.analysis.version.BaseCandidate">
+        <constructor>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="version_number" javaType="java.lang.Integer"/>
+            <arg column="level" javaType="com.vibenote.common.Level"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findBaseCandidates" resultMap="baseCandidate">
+        SELECT b.id AS analysis_id, bv.number AS version_number, b.level, b.created_at
+        FROM analyses a
+        JOIN analyses b ON b.project_id = a.project_id AND b.user_id = a.user_id AND b.id &lt;&gt; a.id
+        LEFT JOIN project_versions bv ON bv.id = b.project_version_id
+        WHERE a.id = #{analysisId}
+          AND b.status = 'DONE' AND b.deleted_at IS NULL
+          AND (b.created_at &lt; a.created_at OR (b.created_at = a.created_at AND b.id &lt; a.id))
+        ORDER BY b.created_at DESC, b.id DESC
+    </select>
+
+    <select id="findVersionHeaderOf" resultMap="changesHeader">
+        SELECT b.id AS base_analysis_id, b.project_version_id AS base_version_id, v.number AS version_number,
+               v.commit_sha, v.commit_message, v.committed_at, NULL AS removed_files, NULL AS removed_paths
+        FROM analyses b
+        LEFT JOIN project_versions v ON v.id = b.project_version_id
+        WHERE b.id = #{baseAnalysisId}
+    </select>
+
+    <resultMap id="compareFile" type="com.vibenote.analysis.version.CompareFile">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="content_hash" javaType="java.lang.String"/>
+            <arg column="selected" javaType="_boolean"/>
+            <arg column="role" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findCompareFiles" resultMap="compareFile">
+        SELECT id, path, content_hash, selected, CASE WHEN selected THEN role END AS role
+        FROM analysis_files WHERE analysis_id = #{analysisId}
+        ORDER BY selected DESC, path, id
+    </select>
+
+    <select id="findNewConceptsAgainst" resultMap="newConcept">
+        SELECT ac.concept_id, c.name, c.category, ac.file_id, ac.line_hint, ac.context_note
+        FROM analysis_concepts ac
+        JOIN concepts c ON c.id = ac.concept_id AND c.status &lt;&gt; 'HIDDEN'
+        WHERE ac.analysis_id = #{analysisId}
+          AND NOT EXISTS (SELECT 1 FROM analysis_concepts bc
+                          WHERE bc.analysis_id = #{baseAnalysisId} AND bc.concept_id = ac.concept_id)
+        ORDER BY ac.file_id IS NULL, ac.file_id, ac.concept_id
+    </select>
+
+    <!-- 경로 열 정렬은 대소문자를 구분하지 않아 utf8mb4_bin으로 비교한다 (copyExplanations와 같은 기준) -->
+    <select id="findContentByPath" resultType="string">
+        SELECT b.content FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.path = #{path} COLLATE utf8mb4_bin
+        LIMIT 1
+    </select>
 </mapper>

@@ -14,6 +14,8 @@ import ThemeToggle from './ThemeToggle.vue'
 const props = defineProps({
   /** 검색 줄을 헤더 안에 펼치기 시작하는 폭: 'sm'(640) | 'lg'(1024) */
   inlineSearchFrom: { type: String, default: 'sm' },
+  /** 회원 셸(AppShell)이면 true: 헤더 검색에 "내 분석" 대상이 더해진다 (WP-11 U6 AC5) */
+  member: { type: Boolean, default: false },
 })
 
 const searchOpen = ref(false)
@@ -38,7 +40,7 @@ const iconButton =
       </RouterLink>
       <slot name="nav" />
       <div :class="[inlineClass, 'max-w-xl min-w-0 flex-1']">
-        <HeaderSearch />
+        <HeaderSearch :member="member" />
       </div>
       <div class="ml-auto flex shrink-0 items-center gap-1">
         <button
@@ -64,7 +66,7 @@ const iconButton =
       id="mobile-search"
       :class="['border-t border-border px-3 py-2', compactOnly]"
     >
-      <HeaderSearch stacked @searched="searchOpen = false" />
+      <HeaderSearch stacked :member="member" @searched="searchOpen = false" />
     </div>
   </header>
 </template>

@@ -46,6 +46,8 @@ dependencies {
     implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
     // 구조 시각화(F-21a): Java 소스 AST. Apache 2.0·LGPL 이중 라이선스 중 Apache 2.0으로 사용
     implementation 'com.github.javaparser:javaparser-core:3.28.2'
+    // 버전 비교 줄 차이(WP-11 AC17). Apache 2.0
+    implementation 'io.github.java-diff-utils:java-diff-utils:4.15'
     runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
     runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
     runtimeOnly 'com.mysql:mysql-connector-j'

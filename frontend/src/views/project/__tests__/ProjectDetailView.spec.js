@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import ProjectDetailView from '@/views/project/ProjectDetailView.vue'
 import * as projectsApi from '@/api/projects'
 import { useAuthStore } from '@/stores/auth'
@@ -236,5 +237,156 @@ describe('ProjectDetailView (P-1a AC15)', () => {
     await flushPromises()
 
     expect(wrapper.find('h1').text()).toBe('shop.zip')
+  })
+})
+
+describe('ProjectDetailView 삭제·합치기 (WP-11 U16 AC11)', () => {
+  let mounted
+  const dialog = () => document.querySelector('[role="dialog"]')
+  const confirmButton = () => dialog().querySelector('[data-action="confirm"]')
+
+  async function mountManage() {
+    mounted = await mountAt(ProjectDetailView, '/projects/12', {
+      beforeNavigate: login,
+      attachTo: document.body,
+    })
+    await flushPromises()
+    return mounted
+  }
+
+  async function settle() {
+    await flushPromises()
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    projectsApi.fetchLatestCommit.mockResolvedValue({
+      status: 'UNKNOWN',
+      latest: null,
+      analyzedSha: null,
+      checkedAt: null,
+    })
+    projectsApi.fetchProject.mockResolvedValue(projectDetail())
+  })
+
+  afterEach(() => {
+    mounted?.wrapper.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('AC11 프로젝트 삭제는 지워질 분석 수를 적은 확인창 뒤 지우고 프로젝트 목록으로 간다', async () => {
+    projectsApi.deleteProject.mockResolvedValue(undefined)
+    const { wrapper, router } = await mountManage()
+
+    await wrapper.find('[data-action="delete-project"]').trigger('click')
+    await settle()
+    expect(dialog().textContent).toContain(
+      `분석 ${projectDetail().analyses.length}개가 모두 지워집니다`,
+    )
+
+    confirmButton().click()
+    await settle()
+    expect(projectsApi.deleteProject).toHaveBeenCalledWith(12)
+    // 목록 화면은 lazy import라 이동이 끝날 때까지 기다린다
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('projects'))
+  })
+
+  it('AC11 진행 중인 분석이 있어 409면 서버 메시지를 보이고 머문다', async () => {
+    projectsApi.deleteProject.mockRejectedValue(
+      apiError(409, {
+        code: 'PROJECT_409',
+        message: '진행 중인 분석이 있어 지우거나 합칠 수 없습니다.',
+      }),
+    )
+    const { wrapper, router } = await mountManage()
+
+    await wrapper.find('[data-action="delete-project"]').trigger('click')
+    await settle()
+    confirmButton().click()
+    await settle()
+
+    expect(wrapper.find('[data-message="manage-error"]').text()).toContain('진행 중인 분석이 있어')
+    expect(router.currentRoute.value.name).toBe('project-detail')
+  })
+
+  it('AC11 합치기는 내 다른 프로젝트를 고르고, 주소가 다르면 경고한 뒤 합치면 대상 상세로 간다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [
+        { id: 12, name: 'todo-app', sourceUrl: 'https://github.com/octo/todo-app' },
+        { id: 20, name: 'todo.zip', sourceUrl: null },
+      ],
+      page: 1,
+      size: 100,
+      total: 2,
+    })
+    projectsApi.mergeProject.mockResolvedValue(projectDetail({ id: 20, name: 'todo.zip' }))
+    const { wrapper, router } = await mountManage()
+
+    await wrapper.find('[data-action="merge"]').trigger('click')
+    await settle()
+    const select = dialog().querySelector('select[name="targetProjectId"]')
+    expect([...select.options].map((o) => o.textContent.trim())).toEqual([
+      '프로젝트를 고르세요',
+      'todo.zip',
+    ])
+    select.value = '20'
+    select.dispatchEvent(new Event('change'))
+    await settle()
+    expect(dialog().querySelector('[data-message="different-source"]').textContent).toContain(
+      '주소가 다른 프로젝트입니다',
+    )
+
+    confirmButton().click()
+    await settle()
+    expect(projectsApi.mergeProject).toHaveBeenCalledWith(12, { targetProjectId: 20 })
+    expect(router.currentRoute.value.fullPath).toBe('/projects/20')
+  })
+
+  it('AC11 내 프로젝트가 100개를 넘으면 다음 쪽까지 불러와 모두 고를 수 있다 (Codex)', async () => {
+    const first = Array.from({ length: 100 }, (_, i) => ({
+      id: 100 + i,
+      name: `p${i}`,
+      sourceUrl: null,
+    }))
+    projectsApi.fetchProjects
+      .mockResolvedValueOnce({ items: first, page: 1, size: 100, total: 101 })
+      .mockResolvedValueOnce({
+        items: [{ id: 900, name: 'oldest', sourceUrl: null }],
+        page: 2,
+        size: 100,
+        total: 101,
+      })
+    const { wrapper } = await mountManage()
+
+    await wrapper.find('[data-action="merge"]').trigger('click')
+    await settle()
+
+    expect(projectsApi.fetchProjects).toHaveBeenCalledTimes(2)
+    expect(projectsApi.fetchProjects).toHaveBeenLastCalledWith(
+      { page: 2, size: 100 },
+      expect.anything(),
+    )
+    const options = [...dialog().querySelector('select[name="targetProjectId"]').options]
+    expect(options).toHaveLength(102)
+    expect(options.at(-1).textContent.trim()).toBe('oldest')
+  })
+
+  it('AC11 합칠 프로젝트를 고르지 않고 합치기를 누르면 안내하고 요청하지 않는다 (리뷰)', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [{ id: 20, name: 'todo.zip', sourceUrl: null }],
+      page: 1,
+      size: 100,
+      total: 1,
+    })
+    const { wrapper } = await mountManage()
+
+    await wrapper.find('[data-action="merge"]').trigger('click')
+    await settle()
+    confirmButton().click()
+    await settle()
+
+    expect(dialog().textContent).toContain('합칠 프로젝트를 고르세요.')
+    expect(projectsApi.mergeProject).not.toHaveBeenCalled()
   })
 })

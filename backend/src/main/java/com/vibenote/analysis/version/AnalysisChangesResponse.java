@@ -1,5 +1,6 @@
 package com.vibenote.analysis.version;
 
+import com.vibenote.common.Level;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -26,12 +27,37 @@ public record AnalysisChangesResponse(
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "이번 버전에서 새로 연결된 개념 카드 (숨긴 카드 제외)")
-                List<NewConcept> newConcepts) {
+                List<NewConcept> newConcepts,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "비교 기준으로 고를 수 있는 이전 분석: 같은 프로젝트에서 이 분석보다 먼저 요청한 내 DONE 분석, 최신순"
+                                        + " (WP-11 AC16)")
+                List<BaseOption> bases) {
 
-    static AnalysisChangesResponse empty() {
+    static AnalysisChangesResponse empty(List<BaseOption> bases) {
         return new AnalysisChangesResponse(
-                null, new Summary(0, 0, 0, 0, 0, 0), List.of(), List.of(), false, List.of());
+                null, new Summary(0, 0, 0, 0, 0, 0), List.of(), List.of(), false, List.of(), bases);
     }
+
+    @Schema(description = "고를 수 있는 이전 분석")
+    public record BaseOption(
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "분석 ID",
+                            example = "31")
+                    long analysisId,
+            @Schema(description = "버전 번호", example = "1", nullable = true) Integer versionNumber,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "수준",
+                            example = "JUNIOR")
+                    Level level,
+            @Schema(
+                            requiredMode = Schema.RequiredMode.REQUIRED,
+                            description = "요청 시각",
+                            example = "2026-12-05T09:30:00+09:00")
+                    OffsetDateTime createdAt) {}
 
     @Schema(description = "비교한 기준 버전")
     public record Base(

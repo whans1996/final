@@ -214,3 +214,76 @@ describe('AnalysisChangesTab (P-1b)', () => {
     expect(wrapper.findAll('[data-changed-file]')).toHaveLength(3)
   })
 })
+
+describe('AnalysisChangesTab 버전 고르기·줄 차이 (WP-11 AC17)', () => {
+  const bases = [
+    { analysisId: 120, versionNumber: 1, level: 'JUNIOR', createdAt: '2026-12-08T10:00:00+09:00' },
+    {
+      analysisId: 110,
+      versionNumber: 1,
+      level: 'BEGINNER',
+      createdAt: '2026-12-05T09:30:00+09:00',
+    },
+  ]
+
+  async function mountWith(props) {
+    const wrapper = mount(AnalysisChangesTab, {
+      props: { analysisId: 42, ...props },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    analysesApi.fetchFileDiff.mockResolvedValue({ path: 'x', hunks: [], truncated: false })
+  })
+
+  it('AC17 고른 base로 부르고, 다른 버전을 고르면 select-base로 알린다', async () => {
+    analysesApi.fetchAnalysisChanges.mockResolvedValue(changes({ bases }))
+    const wrapper = await mountWith({ selectedBase: 110 })
+
+    expect(analysesApi.fetchAnalysisChanges).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({ base: 110 }),
+    )
+    const select = wrapper.find('select[name="base"]')
+    expect(select.findAll('option').map((o) => o.text())).toEqual([
+      'v1 · 주니어 · 2026-12-08',
+      'v1 · 입문 · 2026-12-05',
+    ])
+    await select.setValue('120')
+    expect(wrapper.emitted('select-base')).toEqual([[120]])
+  })
+
+  it('AC17 저장한 기준이 없고 고를 이전 분석이 있으면 버전을 고르라고 안내한다', async () => {
+    analysesApi.fetchAnalysisChanges.mockResolvedValue(changes({ base: null, bases }))
+    const wrapper = await mountWith({})
+
+    expect(wrapper.find('[data-message="pick-base"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="no-base"]').exists()).toBe(false)
+    expect(wrapper.find('select[name="base"]').element.value).toBe('')
+  })
+
+  it('AC17 바뀐 파일의 "줄 차이 보기"를 누르면 그 경로·기준으로 줄 차이를 펼치고 다시 누르면 접는다', async () => {
+    analysesApi.fetchAnalysisChanges.mockResolvedValue(changes({ bases }))
+    const wrapper = await mountWith({})
+
+    const toggle = wrapper.findAll('[data-action="toggle-diff"]')[0]
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.fetchFileDiff).toHaveBeenCalledWith(
+      42,
+      { path: 'src/config/SecurityConfig.java', base: 120 },
+      expect.any(Object),
+    )
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.find('[data-section="file-diff"]').exists()).toBe(true)
+
+    await toggle.trigger('click')
+    expect(wrapper.find('[data-section="file-diff"]').exists()).toBe(false)
+  })
+})

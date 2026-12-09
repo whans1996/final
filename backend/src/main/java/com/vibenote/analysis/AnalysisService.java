@@ -8,6 +8,7 @@ import com.vibenote.analysis.dto.AnalysisDetailResponse;
 import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
+import com.vibenote.analysis.dto.AnalysisSearchRequest;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
 import com.vibenote.analysis.dto.AnalysisSummaryResponse;
 import com.vibenote.analysis.dto.CreateAnalysisRequest;
@@ -33,6 +34,7 @@ import com.vibenote.analysis.version.VersionCompareService;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.feed.ActivityService;
@@ -214,12 +216,17 @@ public class AnalysisService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<AnalysisSummaryResponse> listMine(long userId, PageQuery query) {
+    public PageResponse<AnalysisSummaryResponse> listMine(
+            long userId, AnalysisSearchRequest search, PageQuery query) {
+        String keyword = LikeEscape.escape(search.keyword());
+        List<String> statuses = search.statuses();
         var items =
-                analysisMapper.findByUser(userId, query.size(), query.offset()).stream()
+                analysisMapper
+                        .findByUser(userId, keyword, statuses, query.size(), query.offset())
+                        .stream()
                         .map(AnalysisSummaryResponse::from)
                         .toList();
-        return PageResponse.of(items, query, analysisMapper.countByUser(userId));
+        return PageResponse.of(items, query, analysisMapper.countByUser(userId, keyword, statuses));
     }
 
     /** 예상 시간 표본 수 (WP-4 AC21). */

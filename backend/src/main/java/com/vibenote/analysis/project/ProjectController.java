@@ -2,6 +2,7 @@ package com.vibenote.analysis.project;
 
 import com.vibenote.analysis.AnalysisApiDocs;
 import com.vibenote.analysis.project.dto.LatestCommitResponse;
+import com.vibenote.analysis.project.dto.MergeProjectRequest;
 import com.vibenote.analysis.project.dto.ProjectDetailResponse;
 import com.vibenote.analysis.project.dto.ProjectSummaryResponse;
 import com.vibenote.analysis.project.dto.UpdateProjectRequest;
@@ -17,12 +18,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -37,9 +42,12 @@ public class ProjectController {
     private static final String NOT_FOUND = "없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404)";
 
     private final ProjectService projectService;
+    private final ProjectManageService projectManageService;
 
-    public ProjectController(ProjectService projectService) {
+    public ProjectController(
+            ProjectService projectService, ProjectManageService projectManageService) {
         this.projectService = projectService;
+        this.projectManageService = projectManageService;
     }
 
     @Operation(
@@ -120,5 +128,59 @@ public class ProjectController {
     public LatestCommitResponse latestCommit(
             @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
         return projectService.latestCommit(user.id(), id);
+    }
+
+    @Operation(
+            summary = "프로젝트 삭제",
+            description =
+                    "프로젝트 안의 분석을 모두 분석 삭제(F-19)와 같이 지운다(soft delete + 파일·흐름·개념 연결·질문 삭제). 프로젝트는"
+                            + " 목록·상세에서 사라진다. 진행 중인 분석이 하나라도 있으면 아무것도 지우지 않는다 (WP-11 U16).")
+    @ApiResponse(responseCode = "204", description = "삭제 성공")
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = NOT_FOUND,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "진행 중인 분석이 있음 (PROJECT_409)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @DeleteMapping("/{id:\\d+}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal AuthUser user, @PathVariable long id) {
+        projectManageService.delete(user.id(), id);
+    }
+
+    @Operation(
+            summary = "프로젝트 합치기",
+            description =
+                    "이 프로젝트의 분석·버전을 대상 프로젝트로 옮기고 이 프로젝트를 없앤다. 같은 커밋 버전은 하나로 합치고, 대상의 버전 번호는 만든 시각"
+                            + " 순으로 1부터 다시 매긴다. 분석 제목은 그대로다 (WP-11 U16).")
+    @ApiResponse(responseCode = "200", description = "합친 뒤 대상 프로젝트 상세")
+    @ApiResponse(
+            responseCode = "400",
+            description = "targetProjectId 없음·같은 프로젝트 (COMMON_400)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "토큰 없음·만료 (AUTH_401)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "원본·대상 중 하나가 " + NOT_FOUND,
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "원본·대상 중 하나에 진행 중인 분석이 있음 (PROJECT_409)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @PostMapping("/{id:\\d+}/merge")
+    public ProjectDetailResponse merge(
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Valid @RequestBody MergeProjectRequest request) {
+        return projectManageService.merge(user.id(), id, request.targetProjectId());
     }
 }

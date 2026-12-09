@@ -1,9 +1,16 @@
 // 헤더 검색 대상 (F-29b AC9). 지금 keyword 검색 API가 있는 목록 화면만 둔다.
 // 챌린지·팀은 keyword API가 생기면 여기에 한 줄을 더한다. filters의 'category'는 개념 카드 카테고리 선택을 켠다.
+// auth: true인 대상은 회원에게만 보인다 (searchTargetsFor, WP-11 U6 AC5).
 export const SEARCH_TARGETS = [
   { key: 'concepts', label: '개념 카드', to: '/concepts', filters: ['category'] }, // GET /api/concepts
   { key: 'posts', label: '커뮤니티', to: '/community' }, // GET /api/posts
+  { key: 'analyses', label: '내 분석', to: '/analyses', auth: true }, // GET /api/analyses (WP-11 U6)
 ]
+
+/** 로그인 여부에 맞는 검색 대상. 비회원에게는 auth 대상(내 분석)을 숨긴다 */
+export function searchTargetsFor(isLoggedIn) {
+  return SEARCH_TARGETS.filter((t) => isLoggedIn || !t.auth)
+}
 
 /** 목록 검색 API(GET /api/concepts·/api/posts keyword)가 받는 검색어 최대 길이 */
 export const KEYWORD_MAX = 50

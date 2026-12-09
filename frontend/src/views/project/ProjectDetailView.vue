@@ -1,20 +1,30 @@
 <script setup>
 // SC-26 프로젝트 상세 (P-1a AC15). 버전별로 묶은 분석, 저장소 프로젝트의 새 커밋 배지(따로 불러온다),
-// 새 버전 분석(저장소 "최신 커밋 분석"·ZIP "ZIP 다시 올리기" → /analyses/new?projectId=), 이름 바꾸기.
+// 새 버전 분석(저장소 "최신 커밋 분석"·ZIP "ZIP 다시 올리기" → /analyses/new?projectId=), 이름 바꾸기,
+// 프로젝트 삭제·다른 프로젝트와 합치기 (WP-11 U16 AC11).
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ExternalLink, Pencil } from 'lucide-vue-next'
-import { PROJECT_NAME_MAX, fetchProject, updateProject } from '@/api/projects'
+import { PROJECT_NAME_MAX, deleteProject, fetchProject, updateProject } from '@/api/projects'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import ProjectMergeDialog from '@/components/project/ProjectMergeDialog.vue'
 import LatestCommitBadge from '@/components/project/LatestCommitBadge.vue'
 import ProjectVersionList from '@/components/project/ProjectVersionList.vue'
 import { SOURCE_LABELS, safeSourceLink } from '@/components/project/projectLabels'
 
 const route = useRoute()
+const router = useRouter()
+
+// 삭제·합치기 (WP-11 U16 AC11)
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const mergeOpen = ref(false)
+const manageError = ref('')
 
 const project = ref(null)
 const loading = ref(true)
@@ -68,6 +78,26 @@ watch(
   },
   { immediate: true },
 )
+
+async function onDelete() {
+  if (deleting.value) return
+  deleting.value = true
+  manageError.value = ''
+  try {
+    await deleteProject(project.value.id)
+    deleteOpen.value = false
+    await router.push({ name: 'projects' })
+  } catch (error) {
+    deleteOpen.value = false
+    manageError.value = errorMessage(error)
+  } finally {
+    deleting.value = false
+  }
+}
+
+function onMerged(detail) {
+  router.push({ name: 'project-detail', params: { id: detail.id } })
+}
 
 function startRename() {
   nameInput.value = project.value.name
@@ -197,7 +227,41 @@ async function onRename() {
               면접 준비
             </BaseButton>
           </div>
+
+          <div class="flex flex-wrap items-center gap-2" data-section="project-manage">
+            <BaseButton variant="ghost" size="sm" data-action="merge" @click="mergeOpen = true">
+              다른 프로젝트와 합치기
+            </BaseButton>
+            <BaseButton
+              variant="ghost"
+              size="sm"
+              data-action="delete-project"
+              @click="((manageError = ''), (deleteOpen = true))"
+            >
+              프로젝트 삭제
+            </BaseButton>
+          </div>
+          <p
+            v-if="manageError"
+            class="text-sm text-danger"
+            role="alert"
+            data-message="manage-error"
+          >
+            {{ manageError }}
+          </p>
         </header>
+
+        <ConfirmDialog
+          v-model:open="deleteOpen"
+          title="프로젝트를 지울까요?"
+          :message="`분석 ${project.analyses.length}개가 모두 지워집니다. 되돌릴 수 없어요.`"
+          confirm-label="삭제"
+          danger
+          :loading="deleting"
+          data-dialog="delete-project"
+          @confirm="onDelete"
+        />
+        <ProjectMergeDialog v-model:open="mergeOpen" :project="project" @merged="onMerged" />
 
         <div class="flex flex-col gap-3">
           <h2 class="text-lg">버전</h2>

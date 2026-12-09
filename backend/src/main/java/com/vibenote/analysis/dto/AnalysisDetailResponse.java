@@ -164,7 +164,14 @@ public record AnalysisDetailResponse(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "남은 개념 다시 뽑기 횟수 (WP-5 AC35, 분석당 analysis.concept.max-reruns)",
                         example = "2")
-                int conceptRerunsLeft) {
+                int conceptRerunsLeft,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "같은 프로젝트에 이 분석보다 먼저 끝낸 내 분석이 있어 \"바뀐 부분\"에서 비교할 수 있는지 (WP-11"
+                                        + " AC17). 수준·버전 번호와 관계없다. 주인이 아니면 false",
+                        example = "true")
+                boolean canCompare) {
 
     /** 지원 밖 파일 수와 확장자별 개수 (WP-4 AC19). */
     @Schema(description = "지원 밖 파일")
@@ -250,7 +257,9 @@ public record AnalysisDetailResponse(
                 emptyToNull(a.getSourceSubdir()),
                 mine ? a.getFocus() : null,
                 a.getConceptStatus(),
-                Math.max(0, maxConceptReruns - a.getConceptReruns()));
+                Math.max(0, maxConceptReruns - a.getConceptReruns()),
+                // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 알린다
+                mine && a.isHasEarlierAnalyses());
     }
 
     private static String emptyToNull(String value) {

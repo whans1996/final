@@ -31,7 +31,7 @@ const drawerOpen = ref(false)
 
 <template>
   <SkipLink />
-  <AppHeader>
+  <AppHeader member>
     <template #notifications>
       <NotificationBell />
     </template>
