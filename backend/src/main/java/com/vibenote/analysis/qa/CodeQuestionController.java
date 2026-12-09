@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -106,7 +107,7 @@ public class CodeQuestionController {
                     @RequestHeader(value = ShareTokens.HEADER, required = false)
                     String shareToken,
             @PathVariable long id,
-            @Valid PageQuery query) {
+            @Valid @ParameterObject PageQuery query) {
         return service.list(AnalysisViewer.of(user, shareToken), id, query);
     }
 }

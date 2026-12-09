@@ -6434,29 +6434,6 @@
         "required" : [ "paths" ],
         "type" : "object"
       },
-      "PageQuery" : {
-        "description" : "페이지 요청",
-        "properties" : {
-          "page" : {
-            "default" : 1,
-            "description" : "페이지 번호 (1부터)",
-            "example" : 1,
-            "format" : "int32",
-            "minimum" : 1,
-            "type" : "integer"
-          },
-          "size" : {
-            "default" : 20,
-            "description" : "페이지 크기 (최대 100)",
-            "example" : 20,
-            "format" : "int32",
-            "maximum" : 100,
-            "minimum" : 1,
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "PageResponseAdminChallengeSummaryResponse" : {
         "description" : "페이지 응답",
         "properties" : {
@@ -15435,11 +15412,33 @@
             "type" : "integer"
           }
         }, {
+          "description" : "페이지 번호 (1부터)",
+          "example" : 1,
           "in" : "query",
-          "name" : "query",
-          "required" : true,
+          "name" : "page",
+          "required" : false,
           "schema" : {
-            "$ref" : "#/components/schemas/PageQuery"
+            "default" : 1,
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "페이지 크기 (최대 100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "description" : "페이지 크기 (최대 100)",
+            "example" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
           }
         } ],
         "responses" : {

@@ -238,7 +238,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 
 ### `GET /api/analyses/{id}/questions?page=&size=` (새, AC29)
 
-- 권한: 로그인 필요, 그 분석을 볼 수 있어야 한다. 응답 `200`: `PageResponse<QuestionResponse>` (내 질문만, FAILED 빼고, 최신순). 볼 수 없으면 404
+- 권한: 로그인 필요, 그 분석을 볼 수 있어야 한다. 응답 `200`: `PageResponse<CodeQuestionResponse>` (내 질문만, FAILED 빼고, 최신순). 로그인 안 했으면 401, 볼 수 없으면 404
 
 ### `GET /api/users/me/ai-usage` (바뀜, AC30)
 
