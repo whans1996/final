@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR① #442, PR② #444) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | WP-11 (로드맵 트랙 `5 확장`, 12/10 → 12/10~12/11 → PR① #442 12/09 머지로 12/09~12/11, 1.1절) |
 | 우선순위 | **전부 필수** (12-09 사용자 선택): K2, K3, U6, U16. K1 GitHub App은 기획서 7.8절 35로 뺐다. PR 2개 (1.1절) |
 | 영역 오너 | A 김동환. 공통 FE 파일 `utils/searchTargets.js`·`utils/commandItems.js`(WP-12b 명령창, B)를 고치므로 PR① 본문에서 @JoonseobKim 멘션 |
@@ -368,10 +368,10 @@ CREATE TABLE code_chunk_embeddings (
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-11-qa-search`
-- [ ] PR① U6·U16·K3: AC1~AC17 실패 테스트(red) → BE·FE 구현(green) → Swagger·`openapi.json` → contract-checker ✅ → reviewer ✅(P1 없음, P2·P3 반영) → ui-verifier ✅(6화면 × 데스크톱·모바일, 문제 없음)(목록 검색·프로젝트 합치기·코드 검색·버전 비교, 데스크톱·모바일) → reviewer → PR(`Roadmap: WP-11 (일부)`, `Refs #366`, @JoonseobKim 멘션)
-- [ ] PR② K2: `node scripts/next-migration.mjs` ✅ → V58 ✅ → AC18~AC32 테스트 ✅(BE `CodeQuestionControllerTest` 11·`ChunkRetrieverTest` 8·`EmbeddingRerankTest` 4·`GeminiEmbeddingClientTest` 3, FE `CodeQaPanel.spec` 7·상세 3) → `LlmStage.QA`·프롬프트 3개·스키마·mock fixture(데이터셋 없이 일반 문구, R14) ✅ → 임베딩 클라이언트·재정렬 ✅ → FE 묻기 탭 ✅ → Swagger·`openapi.json` → contract-checker → ui-verifier → reviewer → PR(`Roadmap: WP-11`, `Closes #366`, `Closes #111`)
-- [ ] `java-diff-utils` 의존성 라이선스를 의존성 목록(`/licenses`, `frontend/src/content/ossLicenses.js`)에 ✅ PR①, Gemini 임베딩 사용을 08 외부 API 절에 (PR②)
-- [ ] `.env.example`에 `GEMINI_EMBEDDING_MODEL` (값 없이)
-- [ ] 산출물 반영: 01 요구사항 정의서(K2·K3·U6·U16 행), 03 ERD·Schema.sql(PR②), 06 화면 설계서(목록 검색·프로젝트 관리·묻기 탭·코드 검색·버전 비교 스크린샷)
-- [ ] PR CI 초록, Codex COMPLETE
-- [ ] 상태 DONE (PR② 머지 후), 로드맵·WBS·간트 끝 날짜
+- [x] PR① U6·U16·K3: AC1~AC17 실패 테스트(red) → BE·FE 구현(green) → Swagger·`openapi.json` → contract-checker ✅ → reviewer ✅(P1 없음, P2·P3 반영) → ui-verifier ✅(6화면 × 데스크톱·모바일, 문제 없음)(목록 검색·프로젝트 합치기·코드 검색·버전 비교, 데스크톱·모바일) → reviewer → PR(`Roadmap: WP-11 (일부)`, `Refs #366`, @JoonseobKim 멘션)
+- [x] PR② K2: `node scripts/next-migration.mjs` ✅ → V58 ✅ → AC18~AC32 테스트 ✅(BE `CodeQuestionControllerTest` 11·`ChunkRetrieverTest` 8·`EmbeddingRerankTest` 4·`GeminiEmbeddingClientTest` 3, FE `CodeQaPanel.spec` 7·상세 3) → `LlmStage.QA`·프롬프트 3개·스키마·mock fixture(데이터셋 없이 일반 문구, R14) ✅ → 임베딩 클라이언트·재정렬 ✅ → FE 묻기 탭 ✅ → Swagger·`openapi.json` → contract-checker → ui-verifier → reviewer → PR(`Roadmap: WP-11`, `Closes #366`, `Closes #111`)
+- [x] `java-diff-utils` 의존성 라이선스를 의존성 목록(`/licenses`, `frontend/src/content/ossLicenses.js`)에 ✅ PR①, Gemini 임베딩 사용을 08 외부 API 절에 (PR②)
+- [x] `.env.example`에 `GEMINI_EMBEDDING_MODEL` (값 없이)
+- [x] 산출물 반영: 01 요구사항 정의서(K2·K3·U6·U16 행), 03 ERD·Schema.sql(PR②), 06 화면 설계서(목록 검색·프로젝트 관리·묻기 탭·코드 검색·버전 비교 스크린샷)
+- [x] PR CI 초록, Codex COMPLETE (#444: reviewer 반드시 수정 2·권장 2 반영 4278b90, Codex 1차 P1 반영 7773a16·P2 → #445, 2차 COMPLETE)
+- [x] 상태 DONE (PR② 머지 후), 로드맵·WBS·간트 끝 날짜 12/09 (계획 12/11, 비게 된 12/10~12/11로 O-1a를 당김)
