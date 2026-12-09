@@ -213,7 +213,9 @@ export function linkConcept(id, { conceptId, fileId }) {
  *   summary: { added: number, modified: number, removed: number, unchanged: number, reusedExplanations: number, newExplanations: number },
  *   files: { fileId: number, path: string, change: 'ADDED'|'MODIFIED', selected: boolean, explanationReused: boolean, role: string|null }[],
  *   removedPaths: string[], removedPathsTruncated: boolean,
- *   newConcepts: { conceptId: number, name: string, category: string, fileId: number|null, lineHint: string|null, contextNote: string|null }[] }>}
+ *   newConcepts: { conceptId: number, name: string, category: string, fileId: number|null, lineHint: string|null, contextNote: string|null }[],
+ *   bases: { analysisId: number, versionNumber: number|null, level: 'BEGINNER'|'JUNIOR'|'SENIOR', createdAt: string }[] }>}
+ * base(WP-11 AC16)를 주면 그 이전 분석과 비교한다. 고를 수 없는 base면 400 CHANGES_400.
  */
 export function fetchAnalysisChanges(id, { base, signal } = {}) {
   const params = base != null ? { base } : undefined

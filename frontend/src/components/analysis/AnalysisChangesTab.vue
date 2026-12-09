@@ -67,7 +67,13 @@ const baseId = computed(() => props.selectedBase ?? result.value?.base?.analysis
 
 function baseOptionLabel(option) {
   const day = option.createdAt ? option.createdAt.slice(0, 10) : ''
-  return [`v${option.versionNumber}`, levelLabel(option.level), day].filter(Boolean).join(' · ')
+  return [
+    option.versionNumber != null ? `v${option.versionNumber}` : '버전 없음',
+    levelLabel(option.level),
+    day,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 function onSelectBase(event) {

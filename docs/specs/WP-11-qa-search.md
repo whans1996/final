@@ -47,7 +47,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC1 | 로그인한 회원이 제목·메모·프로젝트 이름이 다른 분석 여러 개를 가졌을 때 | `GET /api/analyses?keyword=결제`로 요청하면 | 제목·메모·프로젝트 이름 중 하나에 "결제"가 들어간(대소문자 무시) 내 분석만 최신순으로 받고 `totalElements`도 걸러진 수다. 남의 분석·지운 분석은 나오지 않는다 |
+| AC1 | 로그인한 회원이 제목·메모·프로젝트 이름이 다른 분석 여러 개를 가졌을 때 | `GET /api/analyses?keyword=결제`로 요청하면 | 제목·메모·프로젝트 이름 중 하나에 "결제"가 들어간(대소문자 무시) 내 분석만 최신순으로 받고 `total`도 걸러진 수다. 남의 분석·지운 분석은 나오지 않는다 |
 | AC2 | 같은 회원이 | `status=DONE`·`RUNNING`·`FAILED`로 요청하면 | DONE은 완료, FAILED는 실패·취소, RUNNING은 그 밖(QUEUED~QUIZ) 상태만 받는다. keyword와 함께 쓸 수 있다 |
 | AC3 | | keyword가 51자 이상이거나 status가 위 셋이 아니면 | 400 `COMMON_400` |
 | AC4 | 내 분석 목록 화면에서 | 검색어·상태를 바꾸거나 쪽을 옮기면 | 주소가 `/analyses?keyword=&status=&page=`로 바뀌고, 상세에 갔다가 뒤로 가면 같은 검색·같은 쪽이 다시 보인다. 검색어·상태를 바꾸면 1쪽으로 간다. 결과가 없으면 "조건에 맞는 분석이 없어요 · 조건 지우기"를 보인다 |
@@ -104,6 +104,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 - 권한: 로그인 필요
 - 요청: `?page=1&size=20&keyword=결제&status=DONE` (keyword·status 선택. keyword는 앞뒤 공백을 지우고 빈 값이면 없는 것으로 본다)
 - 응답 `200`: 지금과 같은 `PageResponse<AnalysisSummaryResponse>`
+- 에러: 400 `COMMON_400`(keyword 50자 초과, status가 DONE·RUNNING·FAILED 밖)
 
 ### `DELETE /api/projects/{id}` (새, AC6~AC8)
 
@@ -175,7 +176,8 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 }
 ```
 
-- 에러: 지금 것 + 400 `CHANGES_400`(새 코드, "비교할 수 없는 버전입니다.")
+- `bases[].versionNumber`는 버전이 없는 옛 분석이면 null이다 (FE는 "버전 없음")
+- 에러: 지금 것(404 `ANALYSIS_404`, 409 `CHANGES_409` 완료 전) + 400 `CHANGES_400`(새 코드, "비교할 수 없는 버전입니다.")
 
 ### `GET /api/analyses/{id}/changes/diff?path=&base=` (새, AC17)
 
@@ -196,6 +198,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 }
 ```
 
+- 에러: 400 `CHANGES_400`(기준 없음·고를 수 없는 base), 404 `ANALYSIS_404`(남의 분석·어느 쪽에도 없는 path), 409 `CHANGES_409`(완료 전)
 - 한쪽에만 있는 파일은 전부 ADDED 또는 REMOVED. 어느 쪽에도 없는 path는 404 `ANALYSIS_404`. 줄 차이 계산은 `io.github.java-diff-utils:java-diff-utils`(Apache-2.0, 새 의존성)를 쓴다
 
 ### `POST /api/analyses/{id}/questions` (새, AC18~AC28)
