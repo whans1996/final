@@ -365,7 +365,7 @@ CREATE TABLE code_chunk_embeddings (
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-11-qa-search`
-- [ ] PR① U6·U16·K3: AC1~AC17 실패 테스트(red) → BE·FE 구현(green) → Swagger·`openapi.json` → contract-checker ✅ → reviewer ✅(P1 없음, P2·P3 반영) → ui-verifier(목록 검색·프로젝트 합치기·코드 검색·버전 비교, 데스크톱·모바일) → reviewer → PR(`Roadmap: WP-11 (일부)`, `Refs #366`, @JoonseobKim 멘션)
+- [ ] PR① U6·U16·K3: AC1~AC17 실패 테스트(red) → BE·FE 구현(green) → Swagger·`openapi.json` → contract-checker ✅ → reviewer ✅(P1 없음, P2·P3 반영) → ui-verifier ✅(6화면 × 데스크톱·모바일, 문제 없음)(목록 검색·프로젝트 합치기·코드 검색·버전 비교, 데스크톱·모바일) → reviewer → PR(`Roadmap: WP-11 (일부)`, `Refs #366`, @JoonseobKim 멘션)
 - [ ] PR② K2: `node scripts/next-migration.mjs` → V58 → AC18~AC32 실패 테스트 → `LlmStage.QA`·프롬프트 3개·스키마·mock fixture(dev·demo split만, R14) → 임베딩 클라이언트·재정렬 → FE 묻기 탭 → Swagger·`openapi.json` → contract-checker → ui-verifier → reviewer → PR(`Roadmap: WP-11`, `Closes #366`, `Closes #111`)
 - [ ] `java-diff-utils` 의존성 라이선스를 의존성 목록(`/licenses`, `frontend/src/content/ossLicenses.js`)에 ✅ PR①, Gemini 임베딩 사용을 08 외부 API 절에 (PR②)
 - [ ] `.env.example`에 `GEMINI_EMBEDDING_MODEL` (값 없이)
