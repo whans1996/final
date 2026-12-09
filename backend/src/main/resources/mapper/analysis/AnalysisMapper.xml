@@ -69,13 +69,28 @@
                EXISTS(SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id) AS has_quiz
         FROM analyses a
         WHERE user_id = #{userId} AND deleted_at IS NULL
+        <include refid="searchMine"/>
         ORDER BY created_at DESC, id DESC
         LIMIT #{size} OFFSET #{offset}
     </select>
 
     <select id="countByUser" resultType="long">
-        SELECT COUNT(*) FROM analyses WHERE user_id = #{userId} AND deleted_at IS NULL
+        SELECT COUNT(*) FROM analyses a WHERE user_id = #{userId} AND deleted_at IS NULL
+        <include refid="searchMine"/>
     </select>
+
+    <!-- WP-11 U6: keyword는 AnalysisService가 LIKE 와일드카드를 '!'로 이스케이프해 넘긴다. 대소문자 무시는 열 콜레이션(ci)을 따른다 -->
+    <sql id="searchMine">
+        <if test="keyword != null">
+            AND (a.title LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR a.memo LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR a.project_name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+        </if>
+        <if test="statuses != null">
+            AND a.status IN
+            <foreach collection="statuses" item="s" open="(" separator="," close=")">#{s}</foreach>
+        </if>
+    </sql>
 
     <select id="findOwned" resultType="com.vibenote.analysis.domain.Analysis">
         SELECT <include refid="columns"/> FROM analyses

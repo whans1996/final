@@ -27,11 +27,21 @@ public interface AnalysisMapper {
     /** since 이후 만든 분석 중 FAILED가 아닌 것의 수. 일일 한도용이라 soft delete된 분석도 센다 (V2 규칙). */
     long countRequestedSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
 
-    /** 내 미삭제 분석, created_at 최신순(같으면 id 내림차순). 붙은 버전 번호를 함께 준다 (P-1a AC12). */
+    /**
+     * 내 미삭제 분석, created_at 최신순(같으면 id 내림차순). 붙은 버전 번호를 함께 준다 (P-1a AC12). keyword(LIKE 이스케이프됨)는
+     * 제목·메모·프로젝트 이름, statuses는 상태 목록 (둘 다 null이면 조건 없음, WP-11 U6).
+     */
     List<AnalysisListItem> findByUser(
-            @Param("userId") long userId, @Param("size") int size, @Param("offset") long offset);
+            @Param("userId") long userId,
+            @Param("keyword") String keyword,
+            @Param("statuses") List<String> statuses,
+            @Param("size") int size,
+            @Param("offset") long offset);
 
-    long countByUser(long userId);
+    long countByUser(
+            @Param("userId") long userId,
+            @Param("keyword") String keyword,
+            @Param("statuses") List<String> statuses);
 
     /** 본인의 미삭제 분석. 없거나 남의 것이거나 삭제됐으면 empty. */
     Optional<Analysis> findOwned(@Param("id") long id, @Param("userId") long userId);

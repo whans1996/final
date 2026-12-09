@@ -12305,9 +12305,35 @@
     },
     "/api/analyses" : {
       "get" : {
-        "description" : "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다.",
+        "description" : "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다. keyword는 제목·메모·프로젝트 이름 부분 일치(대소문자 무시), status는 DONE·RUNNING(QUEUED~QUIZ)·FAILED 묶음 (WP-11 U6).",
         "operationId" : "list_3",
         "parameters" : [ {
+          "description" : "제목·메모·프로젝트 이름 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
+          "example" : "결제",
+          "in" : "query",
+          "name" : "keyword",
+          "required" : false,
+          "schema" : {
+            "description" : "제목·메모·프로젝트 이름 부분 일치 검색어 (trim 후 50자 이하, 대소문자 무시)",
+            "example" : "결제",
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "description" : "상태 묶음. DONE 완료, FAILED 실패·취소, RUNNING 그 밖(QUEUED~QUIZ). 없으면 전체",
+          "example" : "DONE",
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "description" : "상태 묶음. DONE 완료, FAILED 실패·취소, RUNNING 그 밖(QUEUED~QUIZ). 없으면 전체",
+            "enum" : [ "DONE", "RUNNING", "FAILED" ],
+            "example" : "DONE",
+            "pattern" : "DONE|RUNNING|FAILED",
+            "type" : "string"
+          }
+        }, {
           "description" : "페이지 번호 (1부터)",
           "example" : 1,
           "in" : "query",
@@ -12356,7 +12382,7 @@
                 }
               }
             },
-            "description" : "page·size 범위 밖 (COMMON_400)"
+            "description" : "page·size 범위 밖, 검색어 50자 초과, 모르는 status (COMMON_400)"
           },
           "401" : {
             "content" : {
@@ -12369,7 +12395,7 @@
             "description" : "토큰 없음·만료 (AUTH_401)"
           }
         },
-        "summary" : "내 분석 목록",
+        "summary" : "내 분석 목록·검색",
         "tags" : [ "분석" ]
       },
       "post" : {

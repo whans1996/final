@@ -10,6 +10,7 @@ import com.vibenote.analysis.dto.AnalysisDetailResponse;
 import com.vibenote.analysis.dto.AnalysisEstimateResponse;
 import com.vibenote.analysis.dto.AnalysisFileResponse;
 import com.vibenote.analysis.dto.AnalysisFileSummaryResponse;
+import com.vibenote.analysis.dto.AnalysisSearchRequest;
 import com.vibenote.analysis.dto.AnalysisStatusResponse;
 import com.vibenote.analysis.dto.AnalysisSummaryResponse;
 import com.vibenote.analysis.dto.CreateAnalysisRequest;
@@ -224,11 +225,15 @@ public class AnalysisController {
         return analysisService.rerun(user.id(), id);
     }
 
-    @Operation(summary = "내 분석 목록", description = "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다.")
+    @Operation(
+            summary = "내 분석 목록·검색",
+            description =
+                    "삭제하지 않은 내 분석을 요청 시각 최신순으로 준다. keyword는 제목·메모·프로젝트 이름 부분 일치(대소문자 무시),"
+                            + " status는 DONE·RUNNING(QUEUED~QUIZ)·FAILED 묶음 (WP-11 U6).")
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
             responseCode = "400",
-            description = "page·size 범위 밖 (COMMON_400)",
+            description = "page·size 범위 밖, 검색어 50자 초과, 모르는 status (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -236,8 +241,10 @@ public class AnalysisController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping
     public PageResponse<AnalysisSummaryResponse> list(
-            @AuthenticationPrincipal AuthUser user, @Valid @ParameterObject PageQuery query) {
-        return analysisService.listMine(user.id(), query);
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @ParameterObject AnalysisSearchRequest search,
+            @Valid @ParameterObject PageQuery query) {
+        return analysisService.listMine(user.id(), search, query);
     }
 
     @Operation(
