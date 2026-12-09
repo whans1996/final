@@ -118,7 +118,7 @@ TEAM_ANALYSIS_SHARED, TEAM_CHALLENGE_CREATED, TEAM_MEMBER_JOINED, TEAM_MEMBER_RE
 - 사용 테이블: `notifications`·`notification_mutes`(읽기·쓰기, 기존 인덱스 `idx_notifications_recipient_created`로 "오늘·이번 주 이미 있음"을 본다), `analyses`, `review_plans`, `learning_days`, `teams`·`team_members`·`team_analyses`·`team_challenges`, `users`
 - 새 Mapper 메서드 (요지)
   - `NotificationMapper` (B 파일, A가 메서드만 더함): `existsSince(recipientId, type, since)`, `markReadBefore(recipientId, type, before, now)` (AC6·AC7·AC10). 둘을 쓰는 `NotificationService.notifyOnceSince(…, since, markOlderRead)` (B 파일, 일괄 작업 전용)
-  - `AnalysisMapper`: `findInterrupted(before)`로 바꿀 분석을 고르고(user_id·id 순) 분석마다 회원 행을 잠근 뒤 `failInterrupted(id, …, before)`로 같은 조건에서 한 행씩 바꾼다. 1행이면 알림 (AC4. 구현 때 `FOR UPDATE` 대신 이 방식으로 바꿨다: analyses를 먼저 잠그면 알림 INSERT의 users 공유 잠금과 `complete`·탈퇴의 users → analyses 순서가 엇갈린다)
+  - `AnalysisMapper`: `findInterrupted(before)`로 바꿀 분석을 고르고(user_id·id 순) 분석마다 회원 행을 잠근 뒤 `failInterrupted(id, …, before)`로 같은 조건에서 한 행씩 바꾼다. 1행이면 알림 (AC4. 구현 때 `FOR UPDATE` 대신 이 방식으로 바꿨다: analyses를 먼저 잠그면 알림 INSERT의 users 공유 잠금과 `complete`·탈퇴의 users → analyses 순서가 엇갈린다). 분석 한 건씩 새 트랜잭션(REQUIRES_NEW)으로 처리하고, 한 건이 실패하면(알림 INSERT 오류·잠금 대기 초과) 그 분석만 그대로 두고 로그를 남긴 뒤 계속한다. 재시작 복구가 기동을 막거나 감시 회차가 통째로 롤백되지 않게 하려는 것이다 (리뷰, `InterruptedAnalysisNotificationTest`)
   - `ReviewPlanMapper`: `findDueCounts(today)` — 활성 회원별 공개 카드 밀린·오늘 TODO 수(>0만), `countDue`와 같은 조건 (AC5)
   - 주간 집계: `learning_days` 합과 `analyses` DONE 수를 회원별로 (지난주 범위) 한 번에 (AC9)
   - `TeamMapper`: 알림 문장용 분석 제목 `findAnalysisTitle(analysisId)`. 팀원 목록은 기존 `findMembers` 사용
