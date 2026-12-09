@@ -40,3 +40,17 @@ export function fetchLatestCommit(id, { signal } = {}) {
 export function updateProject(id, { name }) {
   return http.patch(`/projects/${id}`, { name }).then((res) => res.data)
 }
+
+/** 프로젝트 삭제 (WP-11 U16): 안의 분석을 모두 지운다. 진행 중인 분석이 있으면 409 PROJECT_409. @returns {Promise<void>} */
+export function deleteProject(id) {
+  return http.delete(`/projects/${id}`).then(() => undefined)
+}
+
+/**
+ * 프로젝트 합치기 (WP-11 U16): 이 프로젝트의 분석·버전을 대상으로 옮기고 이 프로젝트를 없앤다.
+ * 같은 프로젝트면 400 COMMON_400, 진행 중인 분석이 있으면 409 PROJECT_409.
+ * @returns {Promise<ProjectDetail>} 합친 뒤 대상 프로젝트 상세
+ */
+export function mergeProject(id, { targetProjectId }) {
+  return http.post(`/projects/${id}/merge`, { targetProjectId }).then((res) => res.data)
+}

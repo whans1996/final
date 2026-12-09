@@ -1,0 +1,101 @@
+<script setup>
+// 프로젝트 합치기 확인창 (WP-11 U16 AC11). 내 다른 프로젝트를 고르고, 저장소 주소가 다르면 경고를 함께 보인다.
+// 합치면 이 프로젝트의 분석·버전이 고른 프로젝트로 옮겨지고 이 프로젝트는 없어진다. 성공하면 대상 상세를 merged로 넘긴다.
+import { computed, ref, watch } from 'vue'
+import { fetchProjects, mergeProject } from '@/api/projects'
+import { errorMessage } from '@/api/http'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+
+const props = defineProps({
+  /** 지금 프로젝트 상세 ({ id, name, sourceUrl }) */
+  project: { type: Object, required: true },
+})
+const open = defineModel('open', { type: Boolean, default: false })
+const emit = defineEmits(['merged'])
+
+/** 고를 수 있는 프로젝트를 한 번에 불러오는 수 (내 프로젝트 목록 API 최대 쪽 크기) */
+const MAX_CHOICES = 100
+
+const choices = ref([])
+const loading = ref(false)
+const targetId = ref('')
+const merging = ref(false)
+const error = ref('')
+
+const target = computed(() => choices.value.find((p) => String(p.id) === targetId.value) ?? null)
+const differentSource = computed(
+  () =>
+    target.value != null && (target.value.sourceUrl ?? null) !== (props.project.sourceUrl ?? null),
+)
+
+watch(open, async (isOpen) => {
+  if (!isOpen) return
+  targetId.value = ''
+  error.value = ''
+  loading.value = true
+  try {
+    const page = await fetchProjects({ page: 1, size: MAX_CHOICES })
+    choices.value = page.items.filter((p) => p.id !== props.project.id)
+  } catch (e) {
+    choices.value = []
+    error.value = errorMessage(e)
+  } finally {
+    loading.value = false
+  }
+})
+
+async function onConfirm() {
+  if (!target.value || merging.value) return
+  merging.value = true
+  error.value = ''
+  try {
+    const detail = await mergeProject(props.project.id, { targetProjectId: target.value.id })
+    open.value = false
+    emit('merged', detail)
+  } catch (e) {
+    error.value = errorMessage(e)
+  } finally {
+    merging.value = false
+  }
+}
+</script>
+
+<template>
+  <ConfirmDialog
+    v-model:open="open"
+    title="다른 프로젝트와 합치기"
+    :message="`'${project.name}'의 분석과 버전을 고른 프로젝트로 옮기고 이 프로젝트는 없앱니다.`"
+    confirm-label="합치기"
+    :loading="merging"
+    data-dialog="merge-project"
+    @confirm="onConfirm"
+  >
+    <div class="flex flex-col gap-2">
+      <label for="merge-target" class="text-sm font-semibold">합칠 프로젝트</label>
+      <p v-if="loading" class="text-sm text-text-muted">불러오는 중…</p>
+      <p
+        v-else-if="choices.length === 0 && !error"
+        class="text-sm text-text-muted"
+        data-message="no-choice"
+      >
+        합칠 수 있는 다른 프로젝트가 없어요.
+      </p>
+      <select
+        v-else-if="choices.length > 0"
+        id="merge-target"
+        v-model="targetId"
+        name="targetProjectId"
+        class="rounded-sm border border-border bg-surface px-3 py-2 text-text"
+      >
+        <option value="" disabled>프로젝트를 고르세요</option>
+        <option v-for="choice in choices" :key="choice.id" :value="String(choice.id)">
+          {{ choice.name }}
+        </option>
+      </select>
+      <p v-if="differentSource" class="text-sm text-text" data-message="different-source">
+        주소가 다른 프로젝트입니다. 바뀐 부분 비교가 맞지 않을 수 있어요.
+      </p>
+      <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
+    </div>
+  </ConfirmDialog>
+</template>
