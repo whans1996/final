@@ -181,3 +181,13 @@ test('PR 본문의 닫는 키워드에서 이슈 번호를 뽑는다', () => {
   assert.deepEqual(closingRefs('이번 PR은 버그를 fix\n#5 는 다음에'), []);
   assert.deepEqual(closingRefs(null), []);
 });
+
+test('코드 표기·코드 블록·HTML 주석 안의 닫는 키워드는 무시한다 (12-09 PR #442가 "PR②에서 `Closes #366`" 안내로 #366·#111을 닫음)', () => {
+  assert.deepEqual(closingRefs('- 없음 (PR②에서 K2 코드 Q&A, `Closes #366`·`Closes #111`)\nCloses #5'), [5]);
+  assert.deepEqual(closingRefs('``Closes #7`` 는 예시'), []);
+  assert.deepEqual(closingRefs('```\nCloses #8\n```\nfixes #9'), [9]);
+  assert.deepEqual(closingRefs('~~~md\nCloses #8\n~~~'), []);
+  assert.deepEqual(closingRefs('<!-- 예: Closes #12 -->\n<!--\nfixes #13\n-->'), []);
+  // 짝이 없는 백틱은 코드 표기가 아니다 (GitHub와 같게)
+  assert.deepEqual(closingRefs('`따옴표 하나 Closes #14'), [14]);
+});
