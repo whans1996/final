@@ -2,7 +2,7 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 상태 | DONE (PR #441) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
 | 기능 ID | NT-2 (로드맵 항목, 트랙 2 학습·팀·면접, 12/09~12/11) |
 | 우선순위 | T1 (12/14 기능 동결 전, 결정로그 11-27) |
 | 영역 오너 | A 김동환 (AI·분석·학습 루프·팀) |
@@ -186,6 +186,6 @@ TEAM_ANALYSIS_SHARED, TEAM_CHALLENGE_CREATED, TEAM_MEMBER_JOINED, TEAM_MEMBER_RE
 - [x] ui-verifier 통과 (FE 변경 시, 데스크톱·모바일·다크. 알림 API 응답을 9종으로 바꿔 확인)
 - [x] reviewer 지적 사항 반영 (P3 5건: 재시작 복구 알림 테스트 추가, CODEOWNERS·NT-1 spec·로드맵 문구, 체크리스트, 스크린샷)
 - [x] 산출물 반영 (화면 설계서 2-1절 문장·스크린샷, 요구사항 정의서 NT-2 행)
-- [ ] PR 본문 "공통 코드 변경"에 @JoonseobKim (B 파일 4개)
-- [ ] PR CI 초록
-- [ ] 상태 DONE (PR 머지 전 완료 표시)
+- [x] PR 본문 "공통 코드 변경"에 @JoonseobKim (B 파일 4개)
+- [x] PR CI 초록
+- [x] 상태 DONE (PR 머지 전 완료 표시)
