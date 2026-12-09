@@ -15,7 +15,8 @@ const TEXT = 'JWT는 서버가 세션을 저장하지 않고 토큰의 서명으
 function usage(remaining = 18) {
   return {
     date: '2026-12-08',
-    resetsAt: '2026-12-09T00:00:00+09:00',
+    // 지난 resetsAt이면 aiUsage 스토어가 값을 버려 남은 횟수가 숨는다. 실제 날짜가 지나도 깨지지 않게 먼 미래로 둔다
+    resetsAt: '2099-01-01T00:00:00+09:00',
     aiAvailable: true,
     items: [{ kind: 'SELF_EXPLANATION', limit: 20, used: 20 - remaining, remaining }],
   }
