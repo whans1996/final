@@ -71,9 +71,9 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 | AC12 | 완료된 내 분석에서 | `GET /api/analyses/{id}/search?q=transaction`으로 요청하면 | 인덱스 전체(선정 밖 포함)에서 경로나 줄 내용에 q가 들어간 곳(대소문자 무시, 글자 그대로 비교, 정규식 아님)을 `{fileId, path, line, preview}`로 받는다. 경로만 맞으면 `line`은 null. 파일마다 줄 5개, 전체 50개까지이고 넘으면 `truncated: true` |
 | AC13 | 남이 공개한 완료 분석(또는 공유 토큰)에서 | 같은 검색을 하면 | **선정 파일만** 검색한다. 비공개 남의 분석·지운 분석은 404 `ANALYSIS_404`, 진행 중이면 409 `ANALYSIS_031`, q가 2자 미만·51자 이상이면 400 |
 | AC14 | 분석 상세 파일 탭에서 | "코드 검색"에 입력하고 결과 줄을 누르면 | `?tab=files&file=<id>&lines=<줄>`로 그 파일의 그 줄을 칠한다(WP-5 C1과 같은 이동). 결과가 없으면 "찾은 곳이 없어요" |
-| AC15 | 완료된 내 분석에서 | `GET /api/analyses/{id}/export`로 요청하면 | `text/markdown` 첨부(`Content-Disposition` 파일 이름 `<분석 제목>-v<버전>.md`, 제목의 파일 이름에 못 쓰는 글자는 `_`). 본문은 제목·저장소·수준·만든 날, 개요, 선정 파일 설명(지금 수준), 실행 흐름 단계(시나리오별), 연결된 개념 카드 이름 목록 순서다. 남의 분석은 404, 진행 중이면 409 `ANALYSIS_031`. 분석 상세 머리에 "Markdown으로 내보내기" 버튼(주인만) |
+| AC15 | 완료된 내 분석에서 | `GET /api/analyses/{id}/export`로 요청하면 | `text/markdown` 첨부(`Content-Disposition` 파일 이름 `<분석 제목>-v<버전>.md`, 제목의 파일 이름에 못 쓰는 글자는 `_`). 본문은 제목·저장소·수준·만든 날, 개요, 선정 파일 설명(지금 수준), 실행 흐름 단계(시나리오별), 연결된 개념 카드 이름 목록 순서다. "지금 수준"은 `?level=`(화면에서 보던 수준, 없으면 원래 수준)이고, 개요·파일·흐름 단계 글을 그 수준 설명(주인이 고친 글 포함)으로 쓰되 그 수준에 아직 없는 단위는 원래 글로 채운다. 모르는 level은 400 `COMMON_400`. 남의 분석은 404, 진행 중이면 409 `ANALYSIS_031`. 분석 상세 머리에 "Markdown으로 내보내기" 버튼(주인만) |
 | AC16 | 같은 프로젝트에 완료된 이전 분석이 둘 이상인 내 분석에서 | `GET /api/analyses/{id}/changes?base=<이전 분석 id>`로 요청하면 | 지금 응답 모양 그대로 그 이전 분석과 비교한 결과를 받는다. 응답의 `base`가 고른 분석을 가리키고(모양은 지금 그대로) `bases`(같은 프로젝트에서 이 분석보다 먼저 만든 완료 분석 목록, 최신순)가 더해진다. base가 다른 프로젝트·남의 것·완료 전·이 분석보다 늦으면 400 `CHANGES_400`. base가 없으면 지금처럼 동작한다 |
-| AC17 | "바뀐 부분" 탭에서 | 비교할 버전을 고르면 / 바뀐 파일을 누르면 | 주소 `?tab=changes&base=<id>`로 다시 불러온다. 바뀐 파일 아래에 `GET /api/analyses/{id}/changes/diff?path=&base=`의 줄 단위 차이(앞뒤 3줄 문맥, 더한 줄·뺀 줄 색, 파일당 2,000줄 넘으면 "너무 길어 일부만") 를 펼친다. 이전 분석이 있는 내 분석(버전 2 이상)이면 증분 재분석이 아니어도 탭이 보인다 |
+| AC17 | "바뀐 부분" 탭에서 | 비교할 버전을 고르면 / 바뀐 파일을 누르면 | 주소 `?tab=changes&base=<id>`로 다시 불러온다. 바뀐 파일 아래에 `GET /api/analyses/{id}/changes/diff?path=&base=`의 줄 단위 차이(앞뒤 3줄 문맥, 더한 줄·뺀 줄 색, 파일당 2,000줄 넘으면 "너무 길어 일부만") 를 펼친다. 같은 프로젝트에 먼저 끝낸 내 분석이 있으면(상세 응답 `canCompare`, 수준·버전 번호와 관계없음. 같은 커밋을 다른 수준으로 분석하면 모두 버전 1일 수 있다) 증분 재분석이 아니어도 탭이 보인다 |
 
 ### PR② K2 코드 Q&A
 
@@ -141,7 +141,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 
 ### `GET /api/analyses/{id}/export` (새, AC15)
 
-- 권한: 로그인 필요(주인만). 응답 `200 text/markdown; charset=UTF-8`, `Content-Disposition: attachment; filename*=UTF-8''<제목>-v3.md`
+- 권한: 로그인 필요(주인만). 쿼리 `level`(선택, BEGINNER·JUNIOR·SENIOR, 없으면 원래 수준, 모르는 값 400 `COMMON_400` `details.level`). 응답 `200 text/markdown; charset=UTF-8`, `Content-Disposition: attachment; filename*=UTF-8''<제목>-v3.md`
 
 ```markdown
 # 쇼핑몰 주문 API (v3)
@@ -358,6 +358,7 @@ CREATE TABLE code_chunk_embeddings (
 ## 9. 결정 필요
 
 - 없음 (12-09 결정 4개 반영. 구현 중 생기면 여기에 적는다)
+- 구현 중 정함 (12-09, PR① Codex): ⑥ 바뀐 부분 탭은 "버전 2 이상"이 아니라 상세 응답 `canCompare`(비교 후보 `findBaseCandidates`와 같은 조건, 주인만 true)로 보인다. ⑦ 내보내기는 `GET …/export?level=`로 화면에서 보던 수준(`LevelExplanationService.explanations`)을 쓴다. ⑧ 합치기 확인창은 내 프로젝트를 100개씩 끝까지 불러 고른다.
 - 구현 중 정함 (12-09, PR① 리뷰): ① 프로젝트 삭제는 안의 분석만 soft delete하고 `projects` 행은 남긴다. 행을 지우면 FK CASCADE로 soft delete한 분석까지 실제로 지워져 퀴즈 풀이·정답률·한도 집계(삭제해도 거르지 않음)가 사라지기 때문이다. 그래서 같은 저장소 주소를 다시 분석하면 그 프로젝트에 다시 붙고 버전 번호가 이어진다(v3 등). ② 목록 검색의 "프로젝트 이름"은 요청 때 이름(`analyses.project_name`)과 지금 프로젝트 이름(이름 바꾸기·합치기 뒤 `projects.name`)을 모두 본다. ③ 코드 검색의 `truncated`는 전체 50곳 상한만 뜻한다(파일당 5줄 상한으로 잘린 것은 알리지 않는다). ④ 내보내기의 수준 이름은 앱 표기(입문·주니어·숙련). ⑤ changes 응답의 `base`는 지금 모양 그대로, 수준은 `bases[]`에만
 
 ## 10. 구현 체크리스트

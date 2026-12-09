@@ -9,7 +9,7 @@
 // 제목 근처에 "프로젝트 이름 · v번호"를 보이고 주인에게만 프로젝트 상세 링크로 준다 (P-1a AC16).
 // 주인에게만 "면접 준비" 탭(?tab=interview)을 보인다. 면접 질문 근거는 ?tab=files&file=..&lines=12-30으로 들어와 그 줄들을 강조하고,
 // 다른 파일을 고르면 lines를 지운다 (I-1a AC12·AC13·AC15).
-// 증분 재분석한 내 분석(baseVersionNumber 있음)에는 "바뀐 부분" 탭(?tab=changes)을 개요·코드 지도 다음에 보인다 (P-1b AC12, WP-5 AC5).
+// 증분 재분석했거나(baseVersionNumber) 비교할 이전 분석이 있는(canCompare, WP-11) 내 분석에는 "바뀐 부분" 탭(?tab=changes)을 개요·코드 지도 다음에 보인다 (P-1b AC12, WP-5 AC5).
 // 버전 2 이상인 내 분석도 그 탭을 보이고, 비교할 이전 분석은 ?base=에 둔다 (WP-11 AC17). 파일 탭 위에 코드 검색(AC14),
 // 완료된 내 분석의 머리에 "Markdown으로 내보내기"(AC15)를 둔다.
 // 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
@@ -225,9 +225,10 @@ function onFileExplained(file) {
 }
 // 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
 const sampleMode = computed(() => route.query.sample === '1')
-// 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석이나 버전 2 이상인 분석에만 있다 (P-1b AC12, WP-11 AC17)
+// 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석이나, 같은 프로젝트에 먼저 끝낸 내 분석이 있어 비교할 수 있는
+// 분석(canCompare, 수준·버전 번호와 관계없음)에만 있다 (P-1b AC12, WP-11 AC17)
 const hasChanges = computed(
-  () => analysis.value?.baseVersionNumber != null || (analysis.value?.version?.number ?? 0) >= 2,
+  () => analysis.value?.baseVersionNumber != null || analysis.value?.canCompare === true,
 )
 const tabs = computed(() =>
   TABS.filter(
@@ -639,7 +640,7 @@ watch(
         @updated="onUpdated"
         @deleted="onDeleted"
       />
-      <AnalysisExportButton v-if="isDone" :analysis-id="analysis.id" />
+      <AnalysisExportButton v-if="isDone" :analysis-id="analysis.id" :level="displayLevel" />
       <RouterLink
         v-if="isDone"
         :to="{ name: 'post-write', query: { analysisId: String(analysis.id) } }"

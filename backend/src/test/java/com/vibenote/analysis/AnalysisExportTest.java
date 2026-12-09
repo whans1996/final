@@ -87,6 +87,99 @@ class AnalysisExportTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AC15_level을_주면_화면에서_보던_그_수준_글로_내보내고_없는_단위는_원래_글로_채운다() throws Exception {
+        long me = createUser("wp11exp4", "BEGINNER");
+        long id = insertAnalysis(me, "DONE", null, false, "levels");
+        jdbc.update(
+                "UPDATE analyses SET overview = ? WHERE id = ?",
+                "{\"summary\":\"입문 개요\",\"techStack\":[],\"layers\":[],\"readingOrder\":[],"
+                        + "\"apis\":[]}",
+                id);
+        jdbc.update(
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, selected,"
+                        + " role, summary) VALUES (?, 'src/A.java', 'service', SHA2(?, 256), TRUE,"
+                        + " '입문 역할 A', '입문 A 설명')",
+                id,
+                TestBlobs.put(jdbc, "class A {}"));
+        long a =
+                jdbc.queryForObject(
+                        "SELECT id FROM analysis_files WHERE analysis_id = ? AND path ="
+                                + " 'src/A.java'",
+                        Long.class,
+                        id);
+        jdbc.update(
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, selected,"
+                        + " role, summary) VALUES (?, 'src/B.java', 'service', SHA2(?, 256), TRUE,"
+                        + " '입문 역할 B', '입문 B 설명')",
+                id,
+                TestBlobs.put(jdbc, "class B {}"));
+        jdbc.update(
+                "INSERT INTO analysis_flows (analysis_id, endpoint, status, summary, steps,"
+                        + " created_at, updated_at) VALUES (?, 'GET /api/a', 'DONE', '요약', ?,"
+                        + " NOW(), NOW())",
+                id,
+                "[{\"no\":1,\"layer\":\"controller\",\"fileId\":null,\"path\":\"A.java\",\"symbol\":\"A.get\",\"title\":\"입문"
+                    + " 입구\",\"description\":\"설명\"}]");
+        long flow =
+                jdbc.queryForObject(
+                        "SELECT id FROM analysis_flows WHERE analysis_id = ?", Long.class, id);
+        levelExplanation(
+                id, "OVERVIEW", id, "{\"summary\":\"주니어 개요\",\"layers\":[],\"readingOrder\":[]}");
+        levelExplanation(
+                id,
+                "FILE",
+                a,
+                "{\"role\":\"주니어 역할 A\",\"summary\":\"주니어 A 설명\",\"whyThisWay\":null,"
+                        + "\"commonMisconception\":null}");
+        levelExplanation(
+                id,
+                "FLOW",
+                flow,
+                "{\"summary\":\"주니어 흐름\",\"steps\":[{\"title\":\"주니어"
+                        + " 입구\",\"description\":\"d\"}]}");
+
+        String md =
+                mockMvc.perform(
+                                get("/api/analyses/{id}/export", id)
+                                        .param("level", "JUNIOR")
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(md).contains("수준: 주니어", "주니어 개요", "주니어 역할 A", "주니어 A 설명");
+        assertThat(md).contains("1. `A.get` — 주니어 입구");
+        assertThat(md).contains("입문 역할 B", "입문 B 설명");
+        assertThat(md).doesNotContain("입문 개요", "입문 A 설명", "입문 입구");
+
+        String original =
+                export(me, id)
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(original).contains("수준: 입문", "입문 개요", "입문 A 설명", "입문 입구");
+
+        mockMvc.perform(
+                        get("/api/analyses/{id}/export", id)
+                                .param("level", "EXPERT")
+                                .header(HttpHeaders.AUTHORIZATION, bearer(me)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMON_400"));
+    }
+
+    private void levelExplanation(long analysisId, String type, long targetId, String content) {
+        jdbc.update(
+                "INSERT INTO analysis_level_explanations (analysis_id, level, target_type,"
+                        + " target_id, content, created_at) VALUES (?, 'JUNIOR', ?, ?, ?, NOW())",
+                analysisId,
+                type,
+                targetId,
+                content);
+    }
+
+    @Test
     void AC15_파일_이름은_못_쓰는_글자를_밑줄로_바꾸고_버전을_붙인다() {
         assertThat(AnalysisExportService.filename("쇼핑몰: 주문/API", 3)).isEqualTo("쇼핑몰_주문_API-v3.md");
         assertThat(AnalysisExportService.filename("todo", null)).isEqualTo("todo.md");

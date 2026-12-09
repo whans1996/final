@@ -172,6 +172,25 @@ class AnalysisChangesBaseTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AC17_상세의_canCompare는_수준_버전과_관계없이_먼저_끝낸_내_분석이_있을_때만_참() throws Exception {
+        setUpVersions();
+        long other = createUser("wp11chg2", "BEGINNER");
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", a2);
+        // a2는 다른 수준(JUNIOR)의 a1만 앞에 있고 증분 기준(base_version_id)도 없다
+        call(me, "/api/analyses/{id}", a2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.baseVersionNumber").doesNotExist())
+                .andExpect(jsonPath("$.canCompare").value(true));
+        // 가장 먼저 끝낸 분석, 다른 프로젝트의 하나뿐인 분석은 비교할 것이 없다
+        call(me, "/api/analyses/{id}", a1).andExpect(jsonPath("$.canCompare").value(false));
+        call(me, "/api/analyses/{id}", elsewhere).andExpect(jsonPath("$.canCompare").value(false));
+        // 남에게는 알리지 않는다
+        call(other, "/api/analyses/{id}", a2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canCompare").value(false));
+    }
+
+    @Test
     void AC17_바뀐_파일의_줄_차이를_문맥과_함께_준다() throws Exception {
         setUpVersions();
 

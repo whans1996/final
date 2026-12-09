@@ -343,6 +343,35 @@ describe('ProjectDetailView 삭제·합치기 (WP-11 U16 AC11)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/projects/20')
   })
 
+  it('AC11 내 프로젝트가 100개를 넘으면 다음 쪽까지 불러와 모두 고를 수 있다 (Codex)', async () => {
+    const first = Array.from({ length: 100 }, (_, i) => ({
+      id: 100 + i,
+      name: `p${i}`,
+      sourceUrl: null,
+    }))
+    projectsApi.fetchProjects
+      .mockResolvedValueOnce({ items: first, page: 1, size: 100, total: 101 })
+      .mockResolvedValueOnce({
+        items: [{ id: 900, name: 'oldest', sourceUrl: null }],
+        page: 2,
+        size: 100,
+        total: 101,
+      })
+    const { wrapper } = await mountManage()
+
+    await wrapper.find('[data-action="merge"]').trigger('click')
+    await settle()
+
+    expect(projectsApi.fetchProjects).toHaveBeenCalledTimes(2)
+    expect(projectsApi.fetchProjects).toHaveBeenLastCalledWith(
+      { page: 2, size: 100 },
+      expect.anything(),
+    )
+    const options = [...dialog().querySelector('select[name="targetProjectId"]').options]
+    expect(options).toHaveLength(102)
+    expect(options.at(-1).textContent.trim()).toBe('oldest')
+  })
+
   it('AC11 합칠 프로젝트를 고르지 않고 합치기를 누르면 안내하고 요청하지 않는다 (리뷰)', async () => {
     projectsApi.fetchProjects.mockResolvedValue({
       items: [{ id: 20, name: 'todo.zip', sourceUrl: null }],

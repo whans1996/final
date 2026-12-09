@@ -703,6 +703,11 @@
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
+          "canCompare" : {
+            "description" : "같은 프로젝트에 이 분석보다 먼저 끝낸 내 분석이 있어 \"바뀐 부분\"에서 비교할 수 있는지 (WP-11 AC17). 수준·버전 번호와 관계없다. 주인이 아니면 false",
+            "example" : true,
+            "type" : "boolean"
+          },
           "conceptRerunsLeft" : {
             "description" : "남은 개념 다시 뽑기 횟수 (WP-5 AC35, 분석당 analysis.concept.max-reruns)",
             "example" : 2,
@@ -887,7 +892,7 @@
             "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null"
           }
         },
-        "required" : [ "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "project", "quizRegenerationsLeft", "sourceType", "status", "unsupportedFiles" ],
+        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "project", "quizRegenerationsLeft", "sourceType", "status", "unsupportedFiles" ],
         "type" : "object"
       },
       "AnalysisEstimateResponse" : {
@@ -13860,7 +13865,7 @@
     },
     "/api/analyses/{id}/export" : {
       "get" : {
-        "description" : "내 DONE 분석을 Markdown 파일로 준다. 제목·저장소·수준·만든 날, 개요, 선정 파일 설명, 실행 흐름 단계, 연결된 개념 카드 이름 순서 (WP-11 K3).",
+        "description" : "내 DONE 분석을 Markdown 파일로 준다. 제목·저장소·수준·만든 날, 개요, 선정 파일 설명, 실행 흐름 단계, 연결된 개념 카드 이름 순서 (WP-11 K3). level을 주면 화면에서 보던 그 수준 글(고친 글 포함)로, 그 수준에 없는 단위는 원래 글로 채운다.",
         "operationId" : "export",
         "parameters" : [ {
           "in" : "path",
@@ -13869,6 +13874,15 @@
           "schema" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        }, {
+          "description" : "내보낼 설명 수준 (BEGINNER·JUNIOR·SENIOR). 없으면 원래 수준",
+          "example" : "JUNIOR",
+          "in" : "query",
+          "name" : "level",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
           }
         } ],
         "responses" : {
@@ -13881,6 +13895,16 @@
               }
             },
             "description" : "Markdown 파일 (Content-Disposition attachment, filename*=UTF-8)"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "모르는 level (COMMON_400 details.level)"
           },
           "401" : {
             "content" : {

@@ -1458,8 +1458,10 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
     ],
   })
 
-  it('AC17 증분 재분석이 아니어도 버전 2 이상인 내 분석이면 바뀐 부분 탭이 있고, ?base=로 고른 이전 분석과 비교한다', async () => {
-    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: null, version: v2 }))
+  it('AC17 증분 재분석이 아니어도 먼저 끝낸 내 분석이 있으면(canCompare) 바뀐 부분 탭이 있고, ?base=로 고른 이전 분석과 비교한다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ baseVersionNumber: null, version: { ...v2, number: 1 }, canCompare: true }),
+    )
     analysesApi.fetchAnalysisChanges.mockImplementation(async (_, { base }) => changesFor(base))
 
     const { wrapper, router } = await mountDetail('/analyses/42?tab=changes&base=40')
@@ -1481,9 +1483,9 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
     )
   })
 
-  it('AC17 버전 1이고 기준 버전도 없으면 바뀐 부분 탭이 없다', async () => {
+  it('AC17 기준 버전도 비교할 이전 분석도 없으면 버전 2여도 바뀐 부분 탭이 없다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(
-      detail({ baseVersionNumber: null, version: { ...v2, number: 1 } }),
+      detail({ baseVersionNumber: null, version: v2, canCompare: false }),
     )
 
     const { wrapper } = await mountDetail('/analyses/42?tab=changes')

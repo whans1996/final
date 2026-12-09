@@ -14,8 +14,8 @@ const props = defineProps({
 const open = defineModel('open', { type: Boolean, default: false })
 const emit = defineEmits(['merged'])
 
-/** 고를 수 있는 프로젝트를 한 번에 불러오는 수 (내 프로젝트 목록 API 최대 쪽 크기) */
-const MAX_CHOICES = 100
+/** 한 번에 불러오는 수 (내 프로젝트 목록 API 최대 쪽 크기). 더 있으면 다음 쪽을 이어 불러 모두 고를 수 있게 한다 */
+const PAGE_SIZE = 100
 
 const choices = ref([])
 const loading = ref(false)
@@ -41,9 +41,14 @@ watch(open, async (isOpen) => {
   error.value = ''
   loading.value = true
   try {
-    const page = await fetchProjects({ page: 1, size: MAX_CHOICES }, { signal: request.signal })
-    if (!request.isCurrent()) return
-    choices.value = page.items.filter((p) => p.id !== props.project.id)
+    const all = []
+    for (let page = 1; ; page++) {
+      const res = await fetchProjects({ page, size: PAGE_SIZE }, { signal: request.signal })
+      if (!request.isCurrent()) return
+      all.push(...res.items)
+      if (res.items.length < PAGE_SIZE || all.length >= res.total) break
+    }
+    choices.value = all.filter((p) => p.id !== props.project.id)
   } catch (e) {
     if (!request.isCurrent()) return
     choices.value = []

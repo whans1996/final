@@ -84,11 +84,16 @@ public class AnalysisSearchController {
             summary = "분석 Markdown 내보내기",
             description =
                     "내 DONE 분석을 Markdown 파일로 준다. 제목·저장소·수준·만든 날, 개요, 선정 파일 설명, 실행 흐름 단계, 연결된 개념 카드"
-                            + " 이름 순서 (WP-11 K3).")
+                        + " 이름 순서 (WP-11 K3). level을 주면 화면에서 보던 그 수준 글(고친 글 포함)로, 그 수준에 없는 단위는 원래"
+                        + " 글로 채운다.")
     @ApiResponse(
             responseCode = "200",
             description = "Markdown 파일 (Content-Disposition attachment, filename*=UTF-8)",
             content = @Content(mediaType = "text/markdown", schema = @Schema(type = "string")))
+    @ApiResponse(
+            responseCode = "400",
+            description = "모르는 level (COMMON_400 details.level)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
             description = "토큰 없음·만료 (AUTH_401)",
@@ -103,8 +108,14 @@ public class AnalysisSearchController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/export")
     public ResponseEntity<String> export(
-            @AuthenticationPrincipal AuthUser user, @PathVariable long id) {
-        AnalysisExport export = exportService.export(user.id(), id);
+            @AuthenticationPrincipal AuthUser user,
+            @PathVariable long id,
+            @Parameter(
+                            description = "내보낼 설명 수준 (BEGINNER·JUNIOR·SENIOR). 없으면 원래 수준",
+                            example = "JUNIOR")
+                    @RequestParam(name = "level", required = false)
+                    String level) {
+        AnalysisExport export = exportService.export(user.id(), id, level);
         return ResponseEntity.ok()
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,

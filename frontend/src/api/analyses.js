@@ -247,8 +247,11 @@ export function searchAnalysisCode(id, q, { signal } = {}) {
  * 에러 본문(JSON)은 http.js 인터셉터가 객체로 바꿔 두므로 errorMessage가 서버 문구를 꺼낸다.
  * @returns {Promise<{ blob: Blob, filename: string }>}
  */
-export async function downloadAnalysisMarkdown(id) {
-  const res = await http.get(`/analyses/${id}/export`, { responseType: 'blob' })
+export async function downloadAnalysisMarkdown(id, { level } = {}) {
+  const res = await http.get(`/analyses/${id}/export`, {
+    params: level ? { level } : undefined,
+    responseType: 'blob',
+  })
   return {
     blob: res.data,
     filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? `analysis-${id}.md`,
