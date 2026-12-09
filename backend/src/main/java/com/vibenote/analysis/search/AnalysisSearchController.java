@@ -3,8 +3,6 @@ package com.vibenote.analysis.search;
 import com.vibenote.analysis.AnalysisApiDocs;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.share.ShareTokens;
-import com.vibenote.common.exception.BusinessException;
-import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.common.exception.ErrorResponse;
 import com.vibenote.common.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,7 +14,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,8 +34,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/analyses/{id:\\d+}")
 public class AnalysisSearchController {
 
-    static final int QUERY_MIN = 2;
-    static final int QUERY_MAX = 50;
     private static final MediaType MARKDOWN =
             new MediaType("text", "markdown", StandardCharsets.UTF_8);
 
@@ -82,12 +77,7 @@ public class AnalysisSearchController {
             @Parameter(description = "검색어 (trim 후 2~50자)", example = "transaction")
                     @RequestParam(name = "q", required = false)
                     String q) {
-        String query = q == null ? "" : q.strip();
-        if (query.length() < QUERY_MIN || query.length() > QUERY_MAX) {
-            throw new BusinessException(
-                    ErrorCode.COMMON_400, Map.of("q", "검색어는 2자 이상 50자 이하로 입력하세요."));
-        }
-        return searchService.search(AnalysisViewer.of(user, shareToken), id, query);
+        return searchService.search(AnalysisViewer.of(user, shareToken), id, q);
     }
 
     @Operation(

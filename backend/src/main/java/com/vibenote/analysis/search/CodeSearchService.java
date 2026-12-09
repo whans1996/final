@@ -6,9 +6,11 @@ import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.Analysis;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.common.mybatis.LikeEscape;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,8 +33,19 @@ public class CodeSearchService {
         this.mapper = mapper;
     }
 
+    /** 검색어 길이 (trim 후) */
+    static final int QUERY_MIN = 2;
+
+    static final int QUERY_MAX = 50;
+
+    /** q는 앞뒤 공백을 지운 뒤 2~50자여야 한다 (아니면 COMMON_400, 권한 확인보다 먼저). */
     @Transactional(readOnly = true)
-    public CodeSearchResponse search(AnalysisViewer viewer, long analysisId, String query) {
+    public CodeSearchResponse search(AnalysisViewer viewer, long analysisId, String q) {
+        String query = q == null ? "" : q.strip();
+        if (query.length() < QUERY_MIN || query.length() > QUERY_MAX) {
+            throw new BusinessException(
+                    ErrorCode.COMMON_400, Map.of("q", "검색어는 2자 이상 50자 이하로 입력하세요."));
+        }
         Analysis analysis = analysisService.checkViewable(viewer, analysisId);
         if (analysis.getStatus() != AnalysisStatus.DONE) {
             throw new BusinessException(ErrorCode.ANALYSIS_031);
@@ -40,7 +53,7 @@ public class CodeSearchService {
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         String needle = query.toLowerCase(Locale.ROOT);
         List<CodeSearchResponse.Hit> hits = new ArrayList<>();
-        for (SearchFile file : mapper.findFiles(analysisId, !owner)) {
+        for (SearchFile file : mapper.findFiles(analysisId, !owner, LikeEscape.escape(query))) {
             List<CodeSearchResponse.Hit> found = searchFile(file, needle);
             for (CodeSearchResponse.Hit hit : found) {
                 if (hits.size() == MAX_HITS) {

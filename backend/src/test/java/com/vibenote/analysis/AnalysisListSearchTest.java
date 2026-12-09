@@ -48,6 +48,29 @@ class AnalysisListSearchTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AC1_이름을_바꾼_프로젝트의_지금_이름으로도_찾는다() throws Exception {
+        long me = createUser("wp11list6", "BEGINNER");
+        long renamed = insertAnalysis(me, "DONE", at(1), false, "첫 분석");
+        insertAnalysis(me, "DONE", at(2), false, "다른 분석");
+        jdbc.update(
+                "INSERT INTO projects (user_id, source_type, source_url, name)"
+                        + " VALUES (?, 'ZIP', NULL, '정산-배치')",
+                me);
+        long projectId =
+                jdbc.queryForObject(
+                        "SELECT MAX(id) FROM projects WHERE user_id = ?", Long.class, me);
+        jdbc.update(
+                "UPDATE analyses SET project_id = ?, project_name = 'shop.zip' WHERE id = ?",
+                projectId,
+                renamed);
+
+        list(me, "keyword", "정산")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[*].id").value(contains((int) renamed)));
+    }
+
+    @Test
     void AC1_검색어는_대소문자를_무시하고_LIKE_와일드카드를_글자로_본다() throws Exception {
         long me = createUser("wp11list3", "BEGINNER");
         long shop = insertAnalysis(me, "DONE", at(1), false, "Shop API");

@@ -2,16 +2,17 @@ package com.vibenote.analysis;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.everyItem;
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.vibenote.common.TestBlobs;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -96,12 +97,45 @@ class AnalysisCodeSearchTest extends AnalysisTestSupport {
                 .andExpect(
                         jsonPath("$.hits[*].path").value(everyItem(is("src/OrderService.java"))));
         search(null, id, "transaction")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hits.length()").value(1))
                 .andExpect(
-                        jsonPath("$.hits[*].path")
-                                .value(not(hasItem("config/TransactionConfig.java"))))
+                        jsonPath("$.hits[*].path").value(everyItem(is("src/OrderService.java"))));
+    }
+
+    @Test
+    void AC13_비밀_링크_토큰으로는_비공개_분석의_선정_파일만_찾고_지운_분석은_404() throws Exception {
+        long me = createUser("wp11srch7", "BEGINNER");
+        long id = sample(me);
+        jdbc.update("UPDATE analyses SET is_public = FALSE WHERE id = ?", id);
+        String json =
+                mockMvc.perform(
+                                post("/api/analyses/{id}/share-links", id)
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(me))
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"expiresInDays\":7}"))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String token = JsonPath.read(json, "$.token");
+
+        search(null, id, "transaction")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/search", id)
+                                .param("q", "transaction")
+                                .header("X-Share-Token", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hits.length()").value(1))
                 .andExpect(
-                        jsonPath("$.hits[*].path")
-                                .value(not(hasItem("docs/transaction-notes.txt"))));
+                        jsonPath("$.hits[*].path").value(everyItem(is("src/OrderService.java"))));
+
+        jdbc.update("UPDATE analyses SET deleted_at = NOW() WHERE id = ?", id);
+        search(me, id, "transaction")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
 
     @Test

@@ -18,6 +18,9 @@
         JOIN file_blobs b ON b.hash = f.content_hash
         WHERE f.analysis_id = #{analysisId}
         <if test="selectedOnly">AND f.selected = TRUE</if>
+          <!-- 맞는 파일만 메모리로 읽는다 (리뷰: 인덱스 전체 30MB를 읽지 않게). 콜레이션(ci)으로 대소문자 무시, 줄은 Java가 다시 찾는다 -->
+          AND (f.path LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+               OR b.content LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
         ORDER BY f.selected DESC, f.path, f.id
     </select>
 </mapper>
