@@ -229,7 +229,7 @@
 /frontend/src/components/community/          @JoonseobKim
 /frontend/src/components/people/             @JoonseobKim
 /frontend/src/router/routes/community.js     @JoonseobKim
-# 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출만 더한다 (spec 3절)
+# 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출, 일괄 작업용 notifyOnceSince·Mapper 2개(existsSince·markReadBefore)를 더한다 (NT-1 spec 3절, NT-2 spec 4절)
 **/vibenote/notification/                    @JoonseobKim
 /backend/src/main/resources/mapper/notification/ @JoonseobKim
 /frontend/src/api/**/notifications.*         @JoonseobKim

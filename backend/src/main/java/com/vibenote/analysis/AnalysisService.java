@@ -37,6 +37,8 @@ import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.feed.ActivityService;
 import com.vibenote.feed.ActivityType;
+import com.vibenote.notification.NotificationService;
+import com.vibenote.notification.NotificationType;
 import com.vibenote.quiz.QuizProperties;
 import com.vibenote.quiz.QuizStatus;
 import com.vibenote.user.UserService;
@@ -49,10 +51,15 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 분석 요청 접수, 내 분석 목록, 진행 상태 (F-05a), 결과 조회 (F-06), 수정·공개·삭제와 공개 분석 열람 (F-19), 실패 분석 재실행과 퀴즈 상태
@@ -60,6 +67,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class AnalysisService {
+
+    private static final Logger log = LoggerFactory.getLogger(AnalysisService.class);
 
     /** 탈퇴로 중단한 분석의 error_message. 주인이 탈퇴해 화면에 나오지 않는다. */
     private static final String WITHDRAWN_MESSAGE = "회원 탈퇴로 분석을 중단했습니다.";
@@ -80,6 +89,9 @@ public class AnalysisService {
      */
     static final int INSERT_CHUNK_CHARS = 4_000_000;
 
+    /** 알림 문장에 끼우는 분석 제목 상한 (NT-2 1.2절). */
+    private static final int NOTIFY_TITLE_MAX = 40;
+
     private final AnalysisMapper analysisMapper;
     private final UserService userService;
     private final AnalysisTempFiles tempFiles;
@@ -93,6 +105,10 @@ public class AnalysisService {
     private final ExplainProperties explainProperties;
     private final ConceptExtractProperties conceptProperties;
     private final Clock clock;
+    private final NotificationService notificationService;
+
+    /** 중단된 분석을 한 건씩 실패 처리할 새 트랜잭션 (NT-2 AC4, 리뷰). */
+    private final TransactionTemplate perAnalysis;
 
     public AnalysisService(
             AnalysisMapper analysisMapper,
@@ -107,7 +123,9 @@ public class AnalysisService {
             LevelMapper levelMapper,
             ExplainProperties explainProperties,
             ConceptExtractProperties conceptProperties,
-            Clock clock) {
+            Clock clock,
+            NotificationService notificationService,
+            PlatformTransactionManager txManager) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
         this.tempFiles = tempFiles;
@@ -121,6 +139,9 @@ public class AnalysisService {
         this.explainProperties = explainProperties;
         this.conceptProperties = conceptProperties;
         this.clock = clock;
+        this.notificationService = notificationService;
+        this.perAnalysis = new TransactionTemplate(txManager);
+        perAnalysis.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /**
@@ -333,10 +354,20 @@ public class AnalysisService {
         }
     }
 
-    /** 진행 중인 분석을 FAILED로 바꾼다. 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 끝난 트랜잭션에 참여하지 않게 새 트랜잭션으로 쓴다. */
+    /**
+     * 진행 중인 분석을 FAILED로 바꾼다. 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 끝난 트랜잭션에 참여하지 않게 새 트랜잭션으로 쓴다. 실제로 바꿨으면
+     * 주인에게 실패 알림을 넣는다 (NT-2 AC2). 이미 끝났거나 사용자가 취소한 뒤면 0행이라 알림이 없다 (AC3).
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long analysisId, ErrorCode code, String message) {
-        analysisMapper.markFailed(analysisId, code.name(), message, now());
+        Analysis analysis = analysisMapper.findById(analysisId).orElse(null);
+        if (analysis == null) {
+            return;
+        }
+        lockOwner(analysis.getUserId());
+        if (analysisMapper.markFailed(analysisId, code.name(), message, now()) == 1) {
+            notifyFinished(analysis, NotificationType.ANALYSIS_FAILED, "분석이 실패했어요 · ");
+        }
     }
 
     /** 파이프라인이 다음 단계로 넘어간다. 분석이 없거나 이미 끝났으면(DONE·FAILED, 재시작 복구 등) false. */
@@ -727,6 +758,7 @@ public class AnalysisService {
             return;
         }
         activityService.record(analysis.getUserId(), ActivityType.ANALYSIS, analysisId);
+        notifyFinished(analysis, NotificationType.ANALYSIS_DONE, "분석이 끝났어요 · ");
         events.publishEvent(
                 new AnalysisCompletedEvent(
                         analysisId, analysis.getUserId(), analysis.getCreatedAt().toLocalDate()));
@@ -784,7 +816,6 @@ public class AnalysisService {
     }
 
     /** 진행 중이던 미삭제 분석을 모두 FAILED·ANALYSIS_500으로 바꾼다 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
-    @Transactional
     public int failInterrupted(String message) {
         return failInterrupted(message, null);
     }
@@ -792,11 +823,63 @@ public class AnalysisService {
     /**
      * {@code before}보다 오래 멈춘(updated_at) 미삭제 분석만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code
      * null}이면 모두.
+     *
+     * <p>분석마다 새 트랜잭션에서 상태와 실패 알림을 함께 바꾼다 (NT-2 AC4). 한 건이 실패하면(알림 INSERT 오류·잠금 대기 초과) 그 분석만 그대로 두고
+     * 로그를 남긴 뒤 나머지를 계속한다. 재시작 복구가 이 예외로 기동을 막거나 감시 한 회차가 통째로 롤백되지 않게 하려는 것이다 (리뷰). 남은 분석은 다음 감시 회차가
+     * 다시 고른다.
      */
-    @Transactional
     public int failInterrupted(String message, LocalDateTime before) {
-        return analysisMapper.failInterrupted(
-                ErrorCode.ANALYSIS_500.name(), message, now(), before);
+        LocalDateTime now = now();
+        int changed = 0;
+        for (Analysis analysis : analysisMapper.findInterrupted(before)) {
+            try {
+                if (Boolean.TRUE.equals(
+                        perAnalysis.execute(status -> failOne(analysis, message, now, before)))) {
+                    changed++;
+                }
+            } catch (RuntimeException e) {
+                log.warn("중단된 분석 {}을 실패로 바꾸지 못함", analysis.getId(), e);
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * 회원 행을 먼저 잠그고(complete·탈퇴와 같은 users → analyses 순서) 같은 조건으로 한 행을 바꾼다. 실제로 바꿨을 때만 실패 알림을 넣는다
+     * (NT-2 AC4).
+     */
+    private boolean failOne(
+            Analysis analysis, String message, LocalDateTime now, LocalDateTime before) {
+        lockOwner(analysis.getUserId());
+        if (analysisMapper.failInterrupted(
+                        analysis.getId(), ErrorCode.ANALYSIS_500.name(), message, now, before)
+                != 1) {
+            return false;
+        }
+        notifyFinished(analysis, NotificationType.ANALYSIS_FAILED, "분석이 실패했어요 · ");
+        return true;
+    }
+
+    /**
+     * 회원 행을 잠가 탈퇴(users → analyses)·{@link #complete}와 잠금 순서를 맞춘다. 알림 INSERT가 회원 행에 공유 잠금을 걸기 때문이다.
+     * 탈퇴한 회원이면 그냥 넘어간다 (알림은 {@code insertForActive}가 거른다).
+     */
+    private void lockOwner(long userId) {
+        try {
+            userService.lockActiveMember(userId);
+        } catch (BusinessException withdrawn) {
+            // 탈퇴 트랜잭션이 이미 분석을 FAILED·삭제로 바꿨다
+        }
+    }
+
+    /** 분석 완료·실패 알림 (NT-2 1.2절). 같은 트랜잭션에서 넣어 상태 변경이 롤백되면 알림도 없다. */
+    private void notifyFinished(Analysis analysis, NotificationType type, String prefix) {
+        notificationService.notify(
+                analysis.getUserId(),
+                type,
+                null,
+                prefix + NotificationService.clip(analysis.getTitle(), NOTIFY_TITLE_MAX),
+                "/analyses/" + analysis.getId());
     }
 
     /**

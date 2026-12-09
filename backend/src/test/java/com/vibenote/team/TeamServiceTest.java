@@ -26,6 +26,7 @@ class TeamServiceTest extends TeamTestSupport {
     @Autowired UserService userService;
     @Autowired Validator validator;
     @Autowired Clock clock;
+    @Autowired TeamNotifier notifier;
 
     /** 생성기가 아직 내주지 않은 코드. 테스트가 정확히 몇 번 뽑았는지 확인한다. */
     private Deque<String> queue;
@@ -39,7 +40,8 @@ class TeamServiceTest extends TeamTestSupport {
                         return queue.removeFirst();
                     }
                 };
-        return new TeamService(teamMapper, teamProjectMapper, userService, stub, validator, clock);
+        return new TeamService(
+                teamMapper, teamProjectMapper, userService, stub, validator, clock, notifier);
     }
 
     @Test

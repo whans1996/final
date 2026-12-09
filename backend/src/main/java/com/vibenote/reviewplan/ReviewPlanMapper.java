@@ -1,5 +1,6 @@
 package com.vibenote.reviewplan;
 
+import com.vibenote.reviewplan.domain.DueCount;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import java.time.LocalDate;
@@ -141,6 +142,9 @@ public interface ReviewPlanMapper {
 
     /** 공개 카드의 밀린·오늘 TODO 수 (WP-7 AC27, 오늘 복습 목록과 같은 범위). */
     int countDue(@Param("userId") long userId, @Param("today") LocalDate today);
+
+    /** 활성 회원별 {@link #countDue}가 0보다 큰 것만, 회원 id 순 (NT-2 AC5 복습 알림). */
+    List<DueCount> findDueCounts(@Param("today") LocalDate today);
 
     /** 공개 카드의 TODO 중 {@code before} 전날까지의 수 (WP-7 AC25 "그날까지 복습 n개"). */
     int countTodoBefore(@Param("userId") long userId, @Param("before") LocalDate before);

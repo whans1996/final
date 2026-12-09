@@ -182,6 +182,17 @@
         WHERE rp.user_id = #{userId} AND rp.plan_date &lt;= #{today} AND rp.status = 'TODO'
     </select>
 
+    <!-- NT-2 AC5: countDue와 같은 조건을 활성 회원별로 -->
+    <select id="findDueCounts" resultType="com.vibenote.reviewplan.domain.DueCount">
+        SELECT rp.user_id, COUNT(*) AS count
+        FROM review_plans rp
+        JOIN concepts c ON c.id = rp.concept_id AND c.status = 'PUBLISHED'
+        JOIN users u ON u.id = rp.user_id AND u.status = 'ACTIVE'
+        WHERE rp.plan_date &lt;= #{today} AND rp.status = 'TODO'
+        GROUP BY rp.user_id
+        ORDER BY rp.user_id
+    </select>
+
     <select id="countTodoBefore" resultType="int">
         SELECT COUNT(*)
         FROM review_plans rp

@@ -126,6 +126,11 @@
         </constructor>
     </resultMap>
 
+    <!-- NT-2 AC11·AC12 알림 문장 -->
+    <select id="findAnalysisTitle" resultType="java.lang.String">
+        SELECT title FROM analyses WHERE id = #{analysisId}
+    </select>
+
     <select id="findShareTarget" resultMap="shareTarget">
         SELECT a.user_id, a.status,
                EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id) AS has_quiz

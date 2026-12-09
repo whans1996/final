@@ -39,4 +39,24 @@
         VALUES (#{userId}, #{day}, 1)
         ON DUPLICATE KEY UPDATE read_count = read_count + 1
     </insert>
+    <!--
+      NT-2 AC9 주간 요약. 분석은 created_at이 [from 00:00, to+1 00:00) 안 (세션 시간대 +09:00)
+    -->
+    <select id="findWeeklySummaries" resultType="com.vibenote.learning.domain.WeeklySummaryRow">
+        SELECT s.user_id, s.analyses, s.quizzes, s.reviews
+        FROM (
+            SELECT u.id AS user_id,
+                   (SELECT COUNT(*) FROM analyses a
+                    WHERE a.user_id = u.id AND a.status = 'DONE' AND a.deleted_at IS NULL
+                      AND a.created_at &gt;= #{from} AND a.created_at &lt; DATE_ADD(#{to}, INTERVAL 1 DAY)) AS analyses,
+                   COALESCE((SELECT SUM(d.quiz_count) FROM learning_days d
+                             WHERE d.user_id = u.id AND d.day BETWEEN #{from} AND #{to}), 0) AS quizzes,
+                   COALESCE((SELECT SUM(d.review_count) FROM learning_days d
+                             WHERE d.user_id = u.id AND d.day BETWEEN #{from} AND #{to}), 0) AS reviews
+            FROM users u
+            WHERE u.status = 'ACTIVE'
+        ) s
+        WHERE s.analyses &gt; 0 OR s.quizzes &gt; 0 OR s.reviews &gt; 0
+        ORDER BY s.user_id
+    </select>
 </mapper>

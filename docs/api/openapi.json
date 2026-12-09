@@ -5986,7 +5986,7 @@
           },
           "type" : {
             "description" : "알림 종류 (FE는 모르는 종류도 기본 아이콘으로 그린다)",
-            "enum" : [ "COMMENT", "FOLLOW", "CHALLENGE_COMPLETE", "REPLY", "PEER_QUESTION", "PEER_ANSWER" ],
+            "enum" : [ "COMMENT", "FOLLOW", "CHALLENGE_COMPLETE", "REPLY", "PEER_QUESTION", "PEER_ANSWER", "ANALYSIS_DONE", "ANALYSIS_FAILED", "REVIEW_DUE", "WEEKLY_SUMMARY", "TEAM_ANALYSIS_SHARED", "TEAM_CHALLENGE_CREATED", "TEAM_MEMBER_JOINED", "TEAM_MEMBER_REMOVED", "TEAM_OWNER_CHANGED" ],
             "example" : "COMMENT",
             "type" : "string"
           }
@@ -6004,7 +6004,7 @@
           },
           "type" : {
             "description" : "알림 종류",
-            "enum" : [ "COMMENT", "FOLLOW", "CHALLENGE_COMPLETE", "REPLY", "PEER_QUESTION", "PEER_ANSWER" ],
+            "enum" : [ "COMMENT", "FOLLOW", "CHALLENGE_COMPLETE", "REPLY", "PEER_QUESTION", "PEER_ANSWER", "ANALYSIS_DONE", "ANALYSIS_FAILED", "REVIEW_DUE", "WEEKLY_SUMMARY", "TEAM_ANALYSIS_SHARED", "TEAM_CHALLENGE_CREATED", "TEAM_MEMBER_JOINED", "TEAM_MEMBER_REMOVED", "TEAM_OWNER_CHANGED" ],
             "example" : "FOLLOW",
             "type" : "string"
           }
