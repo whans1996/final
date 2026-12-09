@@ -159,6 +159,28 @@ class AnalysisNotificationTest extends AnalysisTestSupport {
     }
 
     @Test
+    void AC4_서버_재시작_복구는_before_없이_멈춘_분석마다_실패_알림을_넣는다() {
+        long u1 = createUser("nt2restart1", "JUNIOR");
+        long a1 = running(u1, "restart-one");
+        long done = insertAnalysis(u1, "DONE", null, false, "restart-done");
+
+        // 재시작 복구(AnalysisRecovery)와 같은 호출. 다른 테스트가 남긴 진행 중 분석도 바뀌므로 수는 하한만 본다
+        int changed = analysisService.failInterrupted("재시작");
+
+        assertThat(changed).isGreaterThanOrEqualTo(1);
+        assertThat(analysisRow(a1).get("status")).isEqualTo("FAILED");
+        assertThat(analysisRow(done).get("status")).isEqualTo("DONE");
+        assertThat(notifications(u1))
+                .singleElement()
+                .satisfies(
+                        n -> {
+                            assertThat(n.get("type")).isEqualTo("ANALYSIS_FAILED");
+                            assertThat(n.get("message")).isEqualTo("분석이 실패했어요 · restart-one");
+                            assertThat(n.get("link")).isEqualTo("/analyses/" + a1);
+                        });
+    }
+
+    @Test
     void AC4_바꾼_수는_실제로_FAILED가_된_분석_수와_같다() {
         LocalDateTime now = LocalDateTime.now(KST).withNano(0);
         long u1 = createUser("nt2stuck3", "JUNIOR");
