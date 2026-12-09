@@ -17,6 +17,7 @@ import com.vibenote.learning.LearningDayService;
 import com.vibenote.learning.LearningQueryService;
 import com.vibenote.learning.domain.ConceptLearningState;
 import com.vibenote.learning.dto.MyLearningResponse;
+import com.vibenote.reviewplan.domain.DueCount;
 import com.vibenote.reviewplan.domain.NcsCandidate;
 import com.vibenote.reviewplan.domain.ReviewPlan;
 import com.vibenote.reviewplan.dto.GradePreviewResponse;
@@ -849,6 +850,12 @@ public class ReviewPlanService {
     @Transactional(readOnly = true)
     public int countDue(long userId) {
         return mapper.countDue(userId, today());
+    }
+
+    /** 활성 회원별 오늘 복습할 공개 카드 수 (0보다 큰 것만, NT-2 AC5 복습 알림 작업). */
+    @Transactional(readOnly = true)
+    public List<DueCount> findDueCounts(LocalDate today) {
+        return mapper.findDueCounts(today);
     }
 
     /** 공개 카드의 TODO 중 {@code before} 전날까지 잡힌 수 (WP-7 AC25). */

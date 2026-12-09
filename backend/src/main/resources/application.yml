@@ -213,6 +213,9 @@ challenge:
 # 90일 지난 알림 정리 (NT-1 AC8, notification.NotificationPurgeJob). Asia/Seoul 기준, "-"면 끈다
 notification:
   purge-cron: "0 30 3 * * *"
+  # NT-2 AC5 오늘 복습할 카드 (매일 08:00), AC9 개인 주간 요약 (월요일 08:00). "-"이면 끈다
+  review-due-cron: "0 0 8 * * *"
+  weekly-summary-cron: "0 0 8 * * MON"
 
 # 멈춘 작업 감시 (WP-2 AC25, analysis.StuckJobWatchdog). Asia/Seoul 기준 5분마다, "-"면 끈다.
 # 분석·수준 전환은 analysis, 실행 흐름·면접 질문·소개 자료·면접 답 피드백·파일 설명은 task보다 오래 진행 중이면 FAILED

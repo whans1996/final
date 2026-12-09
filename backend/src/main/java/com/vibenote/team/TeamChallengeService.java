@@ -3,6 +3,7 @@ package com.vibenote.team;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.notification.NotificationType;
 import com.vibenote.team.TeamChallengeCalculator.Result;
 import com.vibenote.team.TeamUnderstandingCalculator.Member;
 import com.vibenote.team.domain.PeriodAttempt;
@@ -51,18 +52,21 @@ public class TeamChallengeService {
     private final UserService userService;
     private final Validator validator;
     private final Clock clock;
+    private final TeamNotifier notifier;
 
     public TeamChallengeService(
             TeamMapper teamMapper,
             TeamChallengeMapper challengeMapper,
             UserService userService,
             Validator validator,
-            Clock clock) {
+            Clock clock,
+            TeamNotifier notifier) {
         this.teamMapper = teamMapper;
         this.challengeMapper = challengeMapper;
         this.userService = userService;
         this.validator = validator;
         this.clock = clock;
+        this.notifier = notifier;
     }
 
     /**
@@ -97,6 +101,13 @@ public class TeamChallengeService {
                 userId,
                 LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
         long challengeId = challengeMapper.lastInsertId();
+        // NT-2 AC12: 만든 팀장을 뺀 팀원에게
+        notifier.toMembers(
+                teamId,
+                userId,
+                NotificationType.TEAM_CHALLENGE_CREATED,
+                "팀 목표를 만들었어요 · " + TeamNotifier.name(teamMapper.findAnalysisTitle(analysisId)),
+                "/teams/" + teamId);
         return load(teamId, null, challengeId, today).get(0);
     }
 

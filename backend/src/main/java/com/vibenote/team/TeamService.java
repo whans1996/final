@@ -3,6 +3,7 @@ package com.vibenote.team;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.notification.NotificationType;
 import com.vibenote.team.domain.Team;
 import com.vibenote.team.domain.TeamMember;
 import com.vibenote.team.dto.InviteCodeResponse;
@@ -62,6 +63,7 @@ public class TeamService {
     private final InviteCodeGenerator inviteCodeGenerator;
     private final Validator validator;
     private final Clock clock;
+    private final TeamNotifier notifier;
 
     public TeamService(
             TeamMapper teamMapper,
@@ -69,13 +71,15 @@ public class TeamService {
             UserService userService,
             InviteCodeGenerator inviteCodeGenerator,
             Validator validator,
-            Clock clock) {
+            Clock clock,
+            TeamNotifier notifier) {
         this.teamMapper = teamMapper;
         this.teamProjectMapper = teamProjectMapper;
         this.userService = userService;
         this.inviteCodeGenerator = inviteCodeGenerator;
         this.validator = validator;
         this.clock = clock;
+        this.notifier = notifier;
     }
 
     /** 본문 형식은 Controller의 {@code @Valid}가 이미 검증했다. 팀과 팀장 멤버 행을 같은 트랜잭션에서 만든다 (AC1·AC6). */
@@ -194,6 +198,13 @@ public class TeamService {
             throw new BusinessException(ErrorCode.TEAM_002);
         }
         teamMapper.insertMember(teamId, userId, TeamRole.MEMBER, now());
+        // NT-2 AC13: 팀장에게만
+        notifier.to(
+                team.getOwnerId(),
+                userId,
+                NotificationType.TEAM_MEMBER_JOINED,
+                "팀에 들어왔어요 · " + TeamNotifier.name(team.getName()),
+                "/teams/" + teamId);
         return new JoinTeamResponse(teamId);
     }
 
@@ -251,6 +262,13 @@ public class TeamService {
         teamMapper.deletePeerQuestionsOf(teamId, targetId);
         teamProjectMapper.deleteTeamOwnershipsOf(teamId, targetId);
         teamProjectMapper.deleteTeamParticipationsOf(teamId, targetId);
+        // NT-2 AC14: 스스로 떠나기(leave)는 알리지 않는다
+        notifier.to(
+                targetId,
+                ownerId,
+                NotificationType.TEAM_MEMBER_REMOVED,
+                "회원님을 팀에서 내보냈어요 · " + TeamNotifier.name(lockedTeamName(teamId)),
+                "/teams");
     }
 
     /**
@@ -299,7 +317,19 @@ public class TeamService {
         }
         teamMapper.updateRole(teamId, ownerId, TeamRole.MEMBER);
         teamMapper.updateOwner(teamId, nextOwnerId);
+        // NT-2 AC15: 고른 팀원·떠나기·탈퇴 모두 여기를 지난다. 혼자라 팀을 지우면 오지 않는다
+        notifier.to(
+                nextOwnerId,
+                ownerId,
+                NotificationType.TEAM_OWNER_CHANGED,
+                "회원님에게 팀장을 넘겼어요 · " + TeamNotifier.name(lockedTeamName(teamId)),
+                "/teams/" + teamId);
         return true;
+    }
+
+    /** 이미 잠근 팀의 이름 (잠금 읽기라 최신 커밋 값). */
+    private String lockedTeamName(long teamId) {
+        return teamMapper.findByIdForUpdate(teamId).getName();
     }
 
     /**

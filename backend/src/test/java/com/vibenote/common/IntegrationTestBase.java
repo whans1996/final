@@ -26,6 +26,8 @@ import tools.jackson.databind.ObjectMapper;
             // 고정 시각 테스트와 겹치지 않게 일괄 작업은 끄고 테스트가 직접 부른다 (#146)
             "challenge.recount-cron=-",
             "notification.purge-cron=-",
+            "notification.review-due-cron=-",
+            "notification.weekly-summary-cron=-",
             "jobs.stuck.cron=-",
             // WP-2 AC17: 테스트는 같은 IP(127.0.0.1)로 로그인을 많이 하므로 끄고 AuthRateLimitFilterTest만 켠다
             "rate-limit.auth.enabled=false",

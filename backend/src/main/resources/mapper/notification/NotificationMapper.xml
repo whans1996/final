@@ -43,6 +43,21 @@
         )
     </select>
 
+    <!-- A NT-2 AC6·AC10. idx_notifications_recipient_created (recipient_id, created_at, id) 범위 -->
+    <select id="existsSince" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM notifications
+            WHERE recipient_id = #{recipientId} AND created_at &gt;= #{since} AND type = #{type}
+        )
+    </select>
+
+    <!-- A NT-2 AC7 -->
+    <update id="markReadBefore">
+        UPDATE notifications SET read_at = #{readAt}
+        WHERE recipient_id = #{recipientId} AND type = #{type}
+          AND created_at &lt; #{before} AND read_at IS NULL
+    </update>
+
     <select id="countByRecipient" resultType="long">
         SELECT COUNT(*) FROM notifications WHERE recipient_id = #{recipientId}
     </select>

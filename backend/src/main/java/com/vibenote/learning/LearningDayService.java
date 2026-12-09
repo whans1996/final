@@ -1,7 +1,9 @@
 package com.vibenote.learning;
 
+import com.vibenote.learning.domain.WeeklySummaryRow;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +20,12 @@ public class LearningDayService {
     public LearningDayService(LearningDayMapper mapper, Clock clock) {
         this.mapper = mapper;
         this.clock = clock;
+    }
+
+    /** 활성 회원별 {@code from}~{@code to} 학습 요약 (세 값이 모두 0인 회원 제외, NT-2 AC9 주간 요약 작업). */
+    @Transactional(readOnly = true)
+    public List<WeeklySummaryRow> findWeeklySummaries(LocalDate from, LocalDate to) {
+        return mapper.findWeeklySummaries(from, to);
     }
 
     @Transactional

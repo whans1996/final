@@ -4,6 +4,7 @@ import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.notification.NotificationType;
 import com.vibenote.team.TeamUnderstandingCalculator.Member;
 import com.vibenote.team.TeamUnderstandingCalculator.Result;
 import com.vibenote.team.domain.MemberAnswer;
@@ -48,13 +49,19 @@ public class TeamAnalysisService {
     private final UserService userService;
     private final Validator validator;
     private final Clock clock;
+    private final TeamNotifier notifier;
 
     public TeamAnalysisService(
-            TeamMapper teamMapper, UserService userService, Validator validator, Clock clock) {
+            TeamMapper teamMapper,
+            UserService userService,
+            Validator validator,
+            Clock clock,
+            TeamNotifier notifier) {
         this.teamMapper = teamMapper;
         this.userService = userService;
         this.validator = validator;
         this.clock = clock;
+        this.notifier = notifier;
     }
 
     /**
@@ -85,6 +92,13 @@ public class TeamAnalysisService {
         }
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         teamMapper.insertTeamAnalysis(teamId, analysisId, now, request.contentOpen());
+        // NT-2 AC11: 공유한 사람을 뺀 팀원에게
+        notifier.toMembers(
+                teamId,
+                userId,
+                NotificationType.TEAM_ANALYSIS_SHARED,
+                "팀에 분석을 공유했어요 · " + TeamNotifier.name(teamMapper.findAnalysisTitle(analysisId)),
+                "/teams/" + teamId + "/analyses/" + analysisId);
         return new TeamAnalysisSharedResponse(
                 analysisId, now.atZone(ClockConfig.ZONE).toOffsetDateTime(), request.contentOpen());
     }
