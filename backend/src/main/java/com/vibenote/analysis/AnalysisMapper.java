@@ -288,10 +288,13 @@ public interface AnalysisMapper {
             @Param("now") LocalDateTime now);
 
     /**
-     * 진행 중인 미삭제 분석을 모두 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만
-     * (WP-2 AC25 감시).
+     * 진행 중인 미삭제 분석을 FAILED로 바꾼다 (progress는 그대로, 재시작 복구). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2
+     * AC25 감시). {@link #findInterrupted}로 고른 뒤 같은 조건으로 한 행씩 바꾼다 (NT-2 AC4: 바꾼 분석마다 알림).
      */
+    List<Analysis> findInterrupted(@Param("before") LocalDateTime before);
+
     int failInterrupted(
+            @Param("id") long id,
             @Param("errorCode") String errorCode,
             @Param("errorMessage") String errorMessage,
             @Param("now") LocalDateTime now,

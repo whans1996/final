@@ -12,6 +12,13 @@ import org.springframework.transaction.annotation.Transactional;
 class NotificationServiceTest extends NotificationTestSupport {
 
     @Test
+    void NT2_모든_종류_이름은_type_컬럼_VARCHAR_40에_들어간다() {
+        for (NotificationType type : NotificationType.values()) {
+            assertThat(type.name()).hasSizeLessThanOrEqualTo(40);
+        }
+    }
+
+    @Test
     void AC6_활성_회원에게_안_읽은_알림_하나를_넣는다() {
         long r = insertUser("ntr");
         long actor = insertUser("nta");

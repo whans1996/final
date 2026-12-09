@@ -501,10 +501,18 @@
     </update>
 
     <!-- 삭제된 분석은 그대로 둔다 (AC11). before가 있으면 그보다 오래 멈춘 것만 (WP-2 AC25 감시) -->
+    <select id="findInterrupted" resultType="com.vibenote.analysis.domain.Analysis">
+        SELECT <include refid="columns"/> FROM analyses
+        WHERE status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
+          <if test="before != null">AND updated_at &lt; #{before}</if>
+        ORDER BY user_id, id
+    </select>
+
+    <!-- NT-2 AC4: findInterrupted로 고른 행을 같은 조건으로 하나씩 (그사이 끝났거나 움직였으면 0행) -->
     <update id="failInterrupted">
         UPDATE analyses
         SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage}, updated_at = #{now}
-        WHERE status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
+        WHERE id = #{id} AND status NOT IN ('DONE', 'FAILED') AND deleted_at IS NULL
           <if test="before != null">AND updated_at &lt; #{before}</if>
     </update>
 </mapper>
