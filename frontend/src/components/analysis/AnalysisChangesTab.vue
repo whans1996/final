@@ -1,7 +1,9 @@
 <script setup>
 // SC-07 "바뀐 부분" 탭 (P-1b AC12). 같은 프로젝트·수준의 이전 분석(기준)과 비교한 결과를 1회 불러온다.
 // 새·바뀐 파일을 누르면 파일 탭으로, 새 개념 카드를 누르면 카드 상세(/concepts/{id})로 간다. 지워진 파일은 접어 둔다.
-import { computed, ref, watch } from 'vue'
+// WP-11 AC17: 같은 프로젝트의 이전 완료 분석(bases)에서 비교할 버전을 고르면 select-base로 알리고(주소 ?base=), 그 기준으로 다시 부른다.
+// 바뀐 파일마다 "줄 차이 보기"로 FileDiffView를 펼친다.
+import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { FileCode, Link2 } from 'lucide-vue-next'
 import { fetchAnalysisChanges } from '@/api/analyses'
@@ -10,13 +12,20 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import FileDiffView from '@/components/analysis/FileDiffView.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import { levelLabel } from '@/components/project/projectLabels'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
+  /** 주소의 ?base= (고른 이전 분석 id). null이면 서버가 저장한 기준과 비교한다 */
+  selectedBase: { type: Number, default: null },
 })
 
-const emit = defineEmits(['select-file'])
+const emit = defineEmits(['select-file', 'select-base'])
+
+/** 줄 차이를 펼친 경로 */
+const openDiffs = reactive(new Set())
 
 const result = ref(null)
 const loading = ref(true)
@@ -29,7 +38,10 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const value = await fetchAnalysisChanges(props.analysisId, { signal: request.signal })
+    const value = await fetchAnalysisChanges(props.analysisId, {
+      base: props.selectedBase,
+      signal: request.signal,
+    })
     if (!request.isCurrent()) return
     result.value = value
   } catch (error) {
@@ -40,7 +52,33 @@ async function load() {
   }
 }
 
-watch(() => props.analysisId, load, { immediate: true })
+watch(
+  () => [props.analysisId, props.selectedBase],
+  () => {
+    openDiffs.clear()
+    load()
+  },
+  { immediate: true },
+)
+
+const bases = computed(() => result.value?.bases ?? [])
+/** 지금 비교하는 이전 분석 id (줄 차이 요청에 쓴다). 기준 분석을 지웠으면 null */
+const baseId = computed(() => props.selectedBase ?? result.value?.base?.analysisId ?? null)
+
+function baseOptionLabel(option) {
+  const day = option.createdAt ? option.createdAt.slice(0, 10) : ''
+  return [`v${option.versionNumber}`, levelLabel(option.level), day].filter(Boolean).join(' · ')
+}
+
+function onSelectBase(event) {
+  const value = Number(event.target.value)
+  if (Number.isInteger(value) && value > 0) emit('select-base', value)
+}
+
+function toggleDiff(path) {
+  if (openDiffs.has(path)) openDiffs.delete(path)
+  else openDiffs.add(path)
+}
 
 const summary = computed(() => result.value?.summary)
 const base = computed(() => result.value?.base ?? null)
@@ -62,8 +100,31 @@ const nothingChanged = computed(
 
 <template>
   <AsyncState :loading="loading" :error="loadError" @retry="load">
+    <label
+      v-if="bases.length > 0"
+      class="mb-4 flex flex-wrap items-center gap-2 text-sm font-semibold"
+      data-section="base-picker"
+    >
+      비교할 버전
+      <select
+        name="base"
+        :value="baseId != null ? String(baseId) : ''"
+        class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+        @change="onSelectBase"
+      >
+        <option v-if="baseId == null" value="" disabled>버전을 고르세요</option>
+        <option v-for="option in bases" :key="option.analysisId" :value="String(option.analysisId)">
+          {{ baseOptionLabel(option) }}
+        </option>
+      </select>
+    </label>
     <EmptyState
-      v-if="result && !base"
+      v-if="result && !base && bases.length > 0"
+      data-message="pick-base"
+      message="비교할 버전을 고르면 바뀐 파일과 줄 차이를 볼 수 있어요."
+    />
+    <EmptyState
+      v-else-if="result && !base"
       data-message="no-base"
       message="비교할 이전 분석이 없어요. 같은 수준으로 다시 분석하면 바뀐 부분을 볼 수 있어요."
     />
@@ -123,6 +184,22 @@ const nothingChanged = computed(
               </template>
             </div>
             <p v-if="file.role" class="text-sm text-text-muted">{{ file.role }}</p>
+            <button
+              v-if="baseId != null"
+              type="button"
+              class="self-start text-sm text-primary hover:underline"
+              :aria-expanded="openDiffs.has(file.path)"
+              data-action="toggle-diff"
+              @click="toggleDiff(file.path)"
+            >
+              {{ openDiffs.has(file.path) ? '줄 차이 접기' : '줄 차이 보기' }}
+            </button>
+            <FileDiffView
+              v-if="baseId != null && openDiffs.has(file.path)"
+              :analysis-id="analysisId"
+              :path="file.path"
+              :base="baseId"
+            />
           </li>
         </ul>
       </section>

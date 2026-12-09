@@ -72,7 +72,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 | AC13 | 남이 공개한 완료 분석(또는 공유 토큰)에서 | 같은 검색을 하면 | **선정 파일만** 검색한다. 비공개 남의 분석·지운 분석은 404 `ANALYSIS_404`, 진행 중이면 409 `ANALYSIS_031`, q가 2자 미만·51자 이상이면 400 |
 | AC14 | 분석 상세 파일 탭에서 | "코드 검색"에 입력하고 결과 줄을 누르면 | `?tab=files&file=<id>&lines=<줄>`로 그 파일의 그 줄을 칠한다(WP-5 C1과 같은 이동). 결과가 없으면 "찾은 곳이 없어요" |
 | AC15 | 완료된 내 분석에서 | `GET /api/analyses/{id}/export`로 요청하면 | `text/markdown` 첨부(`Content-Disposition` 파일 이름 `<분석 제목>-v<버전>.md`, 제목의 파일 이름에 못 쓰는 글자는 `_`). 본문은 제목·저장소·수준·만든 날, 개요, 선정 파일 설명(지금 수준), 실행 흐름 단계(시나리오별), 연결된 개념 카드 이름 목록 순서다. 남의 분석은 404, 진행 중이면 409 `ANALYSIS_031`. 분석 상세 머리에 "Markdown으로 내보내기" 버튼(주인만) |
-| AC16 | 같은 프로젝트에 완료된 이전 분석이 둘 이상인 내 분석에서 | `GET /api/analyses/{id}/changes?base=<이전 분석 id>`로 요청하면 | 지금 응답 모양 그대로 그 이전 분석과 비교한 결과를 받는다. 응답에 `base`(고른 분석의 id·버전·수준)와 `bases`(같은 프로젝트에서 이 분석보다 먼저 만든 완료 분석 목록, 최신순)가 더해진다. base가 다른 프로젝트·남의 것·완료 전·이 분석보다 늦으면 400 `CHANGES_400`. base가 없으면 지금처럼 동작한다 |
+| AC16 | 같은 프로젝트에 완료된 이전 분석이 둘 이상인 내 분석에서 | `GET /api/analyses/{id}/changes?base=<이전 분석 id>`로 요청하면 | 지금 응답 모양 그대로 그 이전 분석과 비교한 결과를 받는다. 응답의 `base`가 고른 분석을 가리키고(모양은 지금 그대로) `bases`(같은 프로젝트에서 이 분석보다 먼저 만든 완료 분석 목록, 최신순)가 더해진다. base가 다른 프로젝트·남의 것·완료 전·이 분석보다 늦으면 400 `CHANGES_400`. base가 없으면 지금처럼 동작한다 |
 | AC17 | "바뀐 부분" 탭에서 | 비교할 버전을 고르면 / 바뀐 파일을 누르면 | 주소 `?tab=changes&base=<id>`로 다시 불러온다. 바뀐 파일 아래에 `GET /api/analyses/{id}/changes/diff?path=&base=`의 줄 단위 차이(앞뒤 3줄 문맥, 더한 줄·뺀 줄 색, 파일당 2,000줄 넘으면 "너무 길어 일부만") 를 펼친다. 이전 분석이 있는 내 분석(버전 2 이상)이면 증분 재분석이 아니어도 탭이 보인다 |
 
 ### PR② K2 코드 Q&A
@@ -145,7 +145,7 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 ```markdown
 # 쇼핑몰 주문 API (v3)
 
-- 저장소: https://github.com/example/shop · 수준: 중급 · 만든 날: 2026-12-10
+- 저장소: https://github.com/example/shop · 수준: 주니어 · 만든 날: 2026-12-10
 
 ## 개요
 ...
@@ -163,14 +163,14 @@ K2 누가 묻는가는 결정 26 그대로다: **주인은 인덱스 전체(최�
 
 ### `GET /api/analyses/{id}/changes?base=` (바뀜, AC16)
 
-- 응답 `200`: 지금 `AnalysisChangesResponse`에 아래 두 필드를 더한다
+- 응답 `200`: 지금 `AnalysisChangesResponse`에 `bases`를 더한다. `base`는 지금 모양(`analysisId·versionId·versionNumber·commitSha·commitMessage·committedAt`) 그대로 고른 분석을 가리키고, 수준은 `bases` 항목에 있다 (구현 중 정함)
 
 ```json
 {
-  "base": { "analysisId": 31, "versionNumber": 1, "level": "INTERMEDIATE" },
+  "base": { "analysisId": 31, "versionId": 30, "versionNumber": 1, "commitSha": null, "commitMessage": null, "committedAt": null },
   "bases": [
-    { "analysisId": 35, "versionNumber": 2, "level": "BEGINNER", "createdAt": "2026-12-08T10:00:00" },
-    { "analysisId": 31, "versionNumber": 1, "level": "INTERMEDIATE", "createdAt": "2026-12-05T09:30:00" }
+    { "analysisId": 35, "versionNumber": 2, "level": "BEGINNER", "createdAt": "2026-12-08T10:00:00+09:00" },
+    { "analysisId": 31, "versionNumber": 1, "level": "JUNIOR", "createdAt": "2026-12-05T09:30:00+09:00" }
   ]
 }
 ```
@@ -326,13 +326,13 @@ CREATE TABLE code_chunk_embeddings (
 |---|---|---|
 | AC1~AC3 | `analysis/AnalysisListSearchTest` | MockMvc 통합 |
 | AC4 | `views/__tests__/AnalysisListView.spec.js` | Vitest |
-| AC5 | `utils/__tests__/searchTargets.spec.js`, `utils/__tests__/commandItems.spec.js` | Vitest |
-| AC6~AC10 | `analysis/project/ProjectDeleteMergeTest` | MockMvc 통합 (합치기 번호 다시 매김·같은 커밋 합침 포함) |
-| AC11 | `views/__tests__/ProjectDetailView.spec.js` | Vitest |
+| AC5 | `components/shell/__tests__/HeaderSearch.spec.js`, `utils/__tests__/commandItems.spec.js` | Vitest |
+| AC6~AC10 | `analysis/ProjectDeleteMergeTest` (`AnalysisTestSupport`가 같은 패키지라 `analysis/`에 둠) | MockMvc 통합 (합치기 번호 다시 매김·같은 커밋 합침 포함) |
+| AC11 | `views/project/__tests__/ProjectDetailView.spec.js` | Vitest |
 | AC12·AC13 | `analysis/AnalysisCodeSearchTest` | MockMvc 통합 (주인·남 공개·공유 토큰 범위) |
-| AC14 | `components/analysis/__tests__/CodeSearchBox.spec.js` | Vitest |
-| AC15 | `analysis/AnalysisExportTest` | MockMvc 통합 |
-| AC16·AC17 | `analysis/version/AnalysisChangesBaseTest`, `components/analysis/__tests__/AnalysisChangesTab.spec.js`·`FileDiffView.spec.js` | MockMvc 통합, Vitest |
+| AC14 | `components/analysis/__tests__/CodeSearchBox.spec.js`, `views/__tests__/AnalysisDetailView.spec.js` | Vitest |
+| AC15 | `analysis/AnalysisExportTest`, `components/analysis/__tests__/AnalysisExportButton.spec.js` | MockMvc 통합, Vitest |
+| AC16·AC17 | `analysis/AnalysisChangesBaseTest`, `views/__tests__/AnalysisDetailView.spec.js`, `components/analysis/__tests__/AnalysisChangesTab.spec.js`·`FileDiffView.spec.js` | MockMvc 통합, Vitest |
 | AC18~AC22, AC26~AC29 | `analysis/qa/CodeQuestionControllerTest` | MockMvc 통합 (mock LLM, 테스트 fixture로 범위 밖 출처·found false) |
 | AC19·AC20 | `analysis/qa/ChunkRetrieverTest` | 단위 (조각 나누기·키워드 점수·범위 규칙) |
 | AC23·AC24 | `analysis/qa/EmbeddingRerankTest` | 단위 + 통합 (가짜 임베딩 빈, 해시 재사용, 실패 시 키워드 순서, 하루 상한 셈) |

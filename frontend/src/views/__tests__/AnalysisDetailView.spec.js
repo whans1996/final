@@ -1409,6 +1409,125 @@ describe('AnalysisDetailView 바뀐 부분 탭 (P-1b AC12)', () => {
   })
 })
 
+describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (WP-11 AC14·AC15·AC17)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
+    analysesApi.fetchAnalysisFiles.mockResolvedValue(files)
+    analysesApi.fetchAnalysisFile.mockImplementation(async (_, fileId) => ({
+      ...files.find((f) => f.id === fileId),
+      content: 'a\nb',
+    }))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const v2 = { id: 31, number: 2, commitSha: null, commitMessage: null, committedAt: null }
+  const changesFor = (baseId) => ({
+    base: {
+      analysisId: baseId,
+      versionId: 30,
+      versionNumber: 1,
+      commitSha: null,
+      commitMessage: null,
+      committedAt: null,
+    },
+    summary: {
+      added: 0,
+      modified: 0,
+      removed: 0,
+      unchanged: 2,
+      reusedExplanations: 0,
+      newExplanations: 0,
+    },
+    files: [],
+    removedPaths: [],
+    removedPathsTruncated: false,
+    newConcepts: [],
+    bases: [
+      { analysisId: 41, versionNumber: 1, level: 'SENIOR', createdAt: '2026-12-08T10:00:00+09:00' },
+      {
+        analysisId: 40,
+        versionNumber: 1,
+        level: 'BEGINNER',
+        createdAt: '2026-12-05T09:30:00+09:00',
+      },
+    ],
+  })
+
+  it('AC17 증분 재분석이 아니어도 버전 2 이상인 내 분석이면 바뀐 부분 탭이 있고, ?base=로 고른 이전 분석과 비교한다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail({ baseVersionNumber: null, version: v2 }))
+    analysesApi.fetchAnalysisChanges.mockImplementation(async (_, { base }) => changesFor(base))
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=changes&base=40')
+
+    expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('바뀐 부분')
+    expect(analysesApi.fetchAnalysisChanges).toHaveBeenLastCalledWith(
+      42,
+      expect.objectContaining({ base: 40 }),
+    )
+    const select = wrapper.find('select[name="base"]')
+    expect(select.element.value).toBe('40')
+
+    await select.setValue('41')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'changes', base: '41' })
+    expect(analysesApi.fetchAnalysisChanges).toHaveBeenLastCalledWith(
+      42,
+      expect.objectContaining({ base: 41 }),
+    )
+  })
+
+  it('AC17 버전 1이고 기준 버전도 없으면 바뀐 부분 탭이 없다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ baseVersionNumber: null, version: { ...v2, number: 1 } }),
+    )
+
+    const { wrapper } = await mountDetail('/analyses/42?tab=changes')
+
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).not.toContain('바뀐 부분')
+  })
+
+  it('AC14 파일 탭 코드 검색 결과 줄을 누르면 ?tab=files&file=&lines=로 그 줄을 연다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.searchAnalysisCode.mockResolvedValue({
+      query: 'Todo',
+      hits: [{ fileId: 102, path: 'src/TodoService.java', line: 2, preview: 'b' }],
+      truncated: false,
+    })
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=files&file=101')
+    await wrapper.find('[data-section="code-search"] input[name="q"]').setValue(' Todo ')
+    await wrapper.find('[data-section="code-search"] form').trigger('submit')
+    await flushPromises()
+
+    expect(analysesApi.searchAnalysisCode).toHaveBeenCalledWith(42, 'Todo', {
+      signal: expect.any(AbortSignal),
+    })
+    await wrapper.find('[data-action="open-hit"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '102', lines: '2' })
+  })
+
+  it('AC15 완료된 내 분석의 머리에만 "Markdown으로 내보내기"가 있다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    const { wrapper } = await mountDetail('/analyses/42')
+    expect(wrapper.find('[data-action="export-markdown"]').text()).toContain(
+      'Markdown으로 내보내기',
+    )
+    wrapper.unmount()
+
+    analysesApi.fetchAnalysis.mockResolvedValue(
+      detail({ mine: false, isPublic: true, owner: { id: 7, nickname: 'vibecoder' } }),
+    )
+    const other = await mountDetail('/analyses/42')
+    expect(other.wrapper.find('[data-action="export-markdown"]').exists()).toBe(false)
+  })
+})
+
 describe('AnalysisDetailView 단계 표시·개요 미리 보기·커버리지 (F-28a AC9~AC11)', () => {
   beforeEach(() => {
     vi.resetAllMocks()

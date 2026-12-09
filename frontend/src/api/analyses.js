@@ -1,5 +1,6 @@
 import http from '@/api/http'
 import { SHARE_TOKEN_HEADER } from '@/api/shareToken'
+import { filenameFromDisposition } from '@/api/pitches'
 
 // 분석 요청(ZIP F-05a·저장소 URL F-05b)·목록·진행 상태 (docs/specs/F-05a-analysis-request-zip.md·F-05b 3절)
 
@@ -47,9 +48,16 @@ export function fetchAnalysisEstimate() {
   return http.get('/analyses/estimate').then((res) => res.data)
 }
 
-/** 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다. @returns {Promise<{ items: object[], page: number, size: number, total: number }>} */
-export function fetchAnalyses({ page, size }, { signal } = {}) {
-  return http.get('/analyses', { params: { page, size }, signal }).then((res) => res.data)
+/**
+ * 내 분석 목록 (최신순). 항목에 memo(F-19)·hasQuiz(T-1a, 퀴즈 유무)가 있다.
+ * keyword(제목·메모·프로젝트 이름, 50자까지)·status(DONE·RUNNING·FAILED 묶음)는 있을 때만 보낸다 (WP-11 U6 AC1~AC3).
+ * @returns {Promise<{ items: object[], page: number, size: number, total: number }>}
+ */
+export function fetchAnalyses({ page, size, keyword, status }, { signal } = {}) {
+  const params = { page, size }
+  if (keyword) params.keyword = keyword
+  if (status) params.status = status
+  return http.get('/analyses', { params, signal }).then((res) => res.data)
 }
 
 /**
@@ -207,8 +215,42 @@ export function linkConcept(id, { conceptId, fileId }) {
  *   removedPaths: string[], removedPathsTruncated: boolean,
  *   newConcepts: { conceptId: number, name: string, category: string, fileId: number|null, lineHint: string|null, contextNote: string|null }[] }>}
  */
-export function fetchAnalysisChanges(id, { signal } = {}) {
-  return http.get(`/analyses/${id}/changes`, { signal }).then((res) => res.data)
+export function fetchAnalysisChanges(id, { base, signal } = {}) {
+  const params = base != null ? { base } : undefined
+  return http.get(`/analyses/${id}/changes`, { params, signal }).then((res) => res.data)
+}
+
+/**
+ * 바뀐 파일 하나의 줄 차이 (WP-11 AC17, 주인만). base가 없으면 저장한 기준 분석과 비교한다.
+ * 기준이 없거나 고를 수 없는 base면 400 CHANGES_400, 어느 쪽에도 없는 path면 404 ANALYSIS_404. 파일당 2,000줄까지(넘으면 truncated).
+ * @returns {Promise<{ path: string, hunks: { oldStart: number, newStart: number, lines: { type: 'CONTEXT'|'ADDED'|'REMOVED', text: string }[] }[], truncated: boolean }>}
+ */
+export function fetchFileDiff(id, { path, base }, { signal } = {}) {
+  const params = { path }
+  if (base != null) params.base = base
+  return http.get(`/analyses/${id}/changes/diff`, { params, signal }).then((res) => res.data)
+}
+
+/**
+ * 분석 안 코드 검색 (WP-11 AC12·AC13). 경로·줄 내용에 q가 들어간 곳(대소문자 무시, 글자 그대로). 주인은 인덱스 전체, 그 밖은 선정 파일만.
+ * q 2~50자가 아니면 400 COMMON_400, 진행 중이면 409 ANALYSIS_031. 파일당 5줄·전체 50곳까지(넘으면 truncated).
+ * @returns {Promise<{ query: string, hits: { fileId: number, path: string, line: number|null, preview: string|null }[], truncated: boolean }>}
+ */
+export function searchAnalysisCode(id, q, { signal } = {}) {
+  return http.get(`/analyses/${id}/search`, { params: { q }, signal }).then((res) => res.data)
+}
+
+/**
+ * 분석을 Markdown 파일로 받는다 (WP-11 AC15, 주인만). 진행 중이면 409 ANALYSIS_031.
+ * 에러 본문(JSON)은 http.js 인터셉터가 객체로 바꿔 두므로 errorMessage가 서버 문구를 꺼낸다.
+ * @returns {Promise<{ blob: Blob, filename: string }>}
+ */
+export async function downloadAnalysisMarkdown(id) {
+  const res = await http.get(`/analyses/${id}/export`, { responseType: 'blob' })
+  return {
+    blob: res.data,
+    filename: filenameFromDisposition(res.headers?.['content-disposition']) ?? `analysis-${id}.md`,
+  }
 }
 
 // 분석 관리 (F-19, docs/specs/F-19-analysis-manage.md 3절). 주인만 되고, 남의 분석·삭제·없음은 404 ANALYSIS_404.

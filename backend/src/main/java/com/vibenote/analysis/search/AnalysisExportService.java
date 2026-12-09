@@ -135,8 +135,8 @@ public class AnalysisExportService {
         if (level == null) return "-";
         return switch (level) {
             case BEGINNER -> "입문";
-            case JUNIOR -> "중급";
-            case SENIOR -> "실무";
+            case JUNIOR -> "주니어";
+            case SENIOR -> "숙련";
         };
     }
 }

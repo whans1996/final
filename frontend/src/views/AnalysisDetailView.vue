@@ -10,6 +10,8 @@
 // 주인에게만 "면접 준비" 탭(?tab=interview)을 보인다. 면접 질문 근거는 ?tab=files&file=..&lines=12-30으로 들어와 그 줄들을 강조하고,
 // 다른 파일을 고르면 lines를 지운다 (I-1a AC12·AC13·AC15).
 // 증분 재분석한 내 분석(baseVersionNumber 있음)에는 "바뀐 부분" 탭(?tab=changes)을 개요·코드 지도 다음에 보인다 (P-1b AC12, WP-5 AC5).
+// 버전 2 이상인 내 분석도 그 탭을 보이고, 비교할 이전 분석은 ?base=에 둔다 (WP-11 AC17). 파일 탭 위에 코드 검색(AC14),
+// 완료된 내 분석의 머리에 "Markdown으로 내보내기"(AC15)를 둔다.
 // 진행 중에는 단계 목록(받기 → … → 파일 설명 n/m → 개념 → 퀴즈)을 보이고, 개요가 저장되면(overviewReady) 상세를 한 번 더 불러
 // "개요 미리 보기"를 보인다. DONE이면 커버리지(인덱스 m개 중 선별·설명 수, 제외 수)를 보인다 (F-28a AC9·AC10, #113).
 // FAILED URL 분석의 "다시 실행"은 오늘 남은 분석 횟수를 보이고 다 썼으면 막는다 (F-28a AC11).
@@ -58,6 +60,8 @@ import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
 import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue'
 import AnalysisChangesTab from '@/components/analysis/AnalysisChangesTab.vue'
+import AnalysisExportButton from '@/components/analysis/AnalysisExportButton.vue'
+import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import AnalysisQuizTab from '@/components/analysis/AnalysisQuizTab.vue'
 import AnalysisManagePanel from '@/components/analysis/AnalysisManagePanel.vue'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
@@ -221,12 +225,23 @@ function onFileExplained(file) {
 }
 // 샘플 체험 (WP-4 AC16). 퀴즈 탭은 주인이 아니어도 샘플 퀴즈로 보인다
 const sampleMode = computed(() => route.query.sample === '1')
-// 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석에만 있다 (P-1b AC12)
+// 바뀐 부분은 기준 버전이 있는(증분 재분석한) 분석이나 버전 2 이상인 분석에만 있다 (P-1b AC12, WP-11 AC17)
+const hasChanges = computed(
+  () => analysis.value?.baseVersionNumber != null || (analysis.value?.version?.number ?? 0) >= 2,
+)
 const tabs = computed(() =>
   TABS.filter(
     (t) => mine.value || !OWNER_TABS.includes(t.name) || (sampleMode.value && t.name === 'quiz'),
-  ).filter((t) => t.name !== 'changes' || analysis.value?.baseVersionNumber != null),
+  ).filter((t) => t.name !== 'changes' || hasChanges.value),
 )
+// 바뀐 부분에서 고른 이전 분석 (?base=, WP-11 AC17)
+const selectedBase = computed(() => {
+  const value = Number.parseInt(route.query.base, 10)
+  return Number.isInteger(value) && value > 0 ? value : null
+})
+function selectBase(baseId) {
+  router.push({ query: { ...route.query, tab: 'changes', base: String(baseId) } })
+}
 const activeTab = computed(() =>
   tabs.value.some((t) => t.name === route.query.tab) ? route.query.tab : 'overview',
 )
@@ -624,6 +639,7 @@ watch(
         @updated="onUpdated"
         @deleted="onDeleted"
       />
+      <AnalysisExportButton v-if="isDone" :analysis-id="analysis.id" />
       <RouterLink
         v-if="isDone"
         :to="{ name: 'post-write', query: { analysisId: String(analysis.id) } }"
@@ -801,19 +817,25 @@ watch(
                   @select-flow="selectFlow"
                   @selection-changed="onSelectionChanged"
                 />
-                <AnalysisFilesTab
-                  v-else-if="activeTab === 'files'"
-                  :analysis-id="analysis.id"
-                  :selected-file-id="selectedFileId"
-                  :highlight="highlightLines"
-                  :focus-layer="focusLayer"
-                  :mine="mine"
-                  :unselected-count="mine ? unselectedCount : null"
-                  :job-file-ids="jobFileIds"
-                  @select="selectFile"
-                  @explained="onFileExplained"
-                  @selection-changed="onSelectionChanged"
-                />
+                <template v-else-if="activeTab === 'files'">
+                  <CodeSearchBox
+                    class="mb-4"
+                    :analysis-id="analysis.id"
+                    @select="(fileId, line) => selectFile(fileId, line)"
+                  />
+                  <AnalysisFilesTab
+                    :analysis-id="analysis.id"
+                    :selected-file-id="selectedFileId"
+                    :highlight="highlightLines"
+                    :focus-layer="focusLayer"
+                    :mine="mine"
+                    :unselected-count="mine ? unselectedCount : null"
+                    :job-file-ids="jobFileIds"
+                    @select="selectFile"
+                    @explained="onFileExplained"
+                    @selection-changed="onSelectionChanged"
+                  />
+                </template>
                 <AnalysisFlowsTab
                   v-else-if="activeTab === 'flows'"
                   :analysis-id="analysis.id"
@@ -840,7 +862,9 @@ watch(
                 <AnalysisChangesTab
                   v-else-if="activeTab === 'changes' && mine"
                   :analysis-id="analysis.id"
+                  :selected-base="selectedBase"
                   @select-file="selectFile"
+                  @select-base="selectBase"
                 />
                 <InterviewTab
                   v-else-if="activeTab === 'interview' && mine"
