@@ -52,7 +52,7 @@ describe('NotificationItem (NT-1 AC15)', () => {
     expect(notificationIcon('COMMENT')).toBe(MessageSquare)
     expect(notificationIcon('FOLLOW')).toBe(UserPlus)
     expect(notificationIcon('CHALLENGE_COMPLETE')).toBe(Trophy)
-    expect(notificationIcon('ANALYSIS_DONE')).toBe(Bell)
+    expect(notificationIcon('SOMETHING_NEW')).toBe(Bell)
   })
 
   it('AC16 누르면 select를 올린다', async () => {

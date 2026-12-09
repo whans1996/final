@@ -15,6 +15,15 @@ const LABELS = {
   CHALLENGE_COMPLETE: '챌린지 달성',
   PEER_QUESTION: '팀원이 보낸 질문', // A WP-10 P13
   PEER_ANSWER: '내 질문에 온 답', // A WP-10 P13
+  ANALYSIS_DONE: '분석 완료', // A NT-2
+  ANALYSIS_FAILED: '분석 실패', // A NT-2
+  REVIEW_DUE: '오늘 복습할 카드', // A NT-2 U4
+  WEEKLY_SUMMARY: '주간 학습 요약', // A NT-2 P8
+  TEAM_ANALYSIS_SHARED: '팀 분석 공유', // A NT-2
+  TEAM_CHALLENGE_CREATED: '새 팀 목표', // A NT-2
+  TEAM_MEMBER_JOINED: '새 팀원', // A NT-2
+  TEAM_MEMBER_REMOVED: '팀에서 내보냄', // A NT-2
+  TEAM_OWNER_CHANGED: '팀장 넘김', // A NT-2
 }
 const labelOf = (type) => LABELS[type] ?? '기타 알림'
 

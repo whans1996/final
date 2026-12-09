@@ -12,9 +12,21 @@ const SETTINGS = {
     { type: 'REPLY', enabled: true },
     { type: 'FOLLOW', enabled: false },
     { type: 'CHALLENGE_COMPLETE', enabled: true },
-    { type: 'ANALYSIS_DONE', enabled: true },
+    { type: 'SOMETHING_NEW', enabled: true },
   ],
 }
+
+const A_TYPES = [
+  ['ANALYSIS_DONE', '분석 완료'],
+  ['ANALYSIS_FAILED', '분석 실패'],
+  ['REVIEW_DUE', '오늘 복습할 카드'],
+  ['WEEKLY_SUMMARY', '주간 학습 요약'],
+  ['TEAM_ANALYSIS_SHARED', '팀 분석 공유'],
+  ['TEAM_CHALLENGE_CREATED', '새 팀 목표'],
+  ['TEAM_MEMBER_JOINED', '새 팀원'],
+  ['TEAM_MEMBER_REMOVED', '팀에서 내보냄'],
+  ['TEAM_OWNER_CHANGED', '팀장 넘김'],
+]
 
 async function mountSection() {
   const wrapper = mount(NotificationSettingsSection)
@@ -46,6 +58,16 @@ describe('NotificationSettingsSection (WP-13b AC5)', () => {
     expect(toggle(wrapper, 'COMMENT').attributes('aria-checked')).toBe('true')
     expect(toggle(wrapper, 'FOLLOW').attributes('aria-checked')).toBe('false')
     expect(toggle(wrapper, 'FOLLOW').element.checked).toBe(false)
+  })
+
+  it('NT-2 AC17 A 알림 9종은 "기타 알림" 대신 이름으로 보인다', async () => {
+    usersApi.fetchNotificationSettings.mockResolvedValue({
+      settings: A_TYPES.map(([type]) => ({ type, enabled: true })),
+    })
+    const wrapper = await mountSection()
+
+    const labels = wrapper.findAll('[data-setting]').map((row) => row.find('label').text())
+    expect(labels).toEqual(A_TYPES.map(([, label]) => label))
   })
 
   it('AC5 스위치를 바꾸면 바로 반영하고 요청하며, 응답의 전체 목록으로 다시 그린다', async () => {
