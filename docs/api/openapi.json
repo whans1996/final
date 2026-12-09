@@ -5267,6 +5267,19 @@
         },
         "type" : "object"
       },
+      "MergeProjectRequest" : {
+        "description" : "프로젝트 합치기 요청",
+        "properties" : {
+          "targetProjectId" : {
+            "description" : "합쳐 넣을 내 프로젝트 id",
+            "example" : 12,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "targetProjectId" ],
+        "type" : "object"
+      },
       "Metaphor" : {
         "description" : "프로젝트를 관통하는 비유 하나 (WP-6 F2)",
         "properties" : {
@@ -12565,7 +12578,7 @@
     "/api/analyses/{id}" : {
       "delete" : {
         "description" : "끝난(DONE·FAILED) 내 분석을 지운다. 파일·실행 흐름·개념 연결은 지우고 퀴즈 풀이 기록과 일일 한도 집계는 남긴다.",
-        "operationId" : "delete_6",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -14096,7 +14109,7 @@
     "/api/analyses/{id}/flows/{flowId}" : {
       "delete" : {
         "description" : "내 분석의 DONE·FAILED 흐름 하나와 그 흐름의 다른 수준 설명(WP-6)을 지운다 (WP-5 AC27). 지우면 분석당 흐름 상한 칸이 빈다. 만드는 중(PENDING)인 흐름은 지울 수 없다.",
-        "operationId" : "delete_7",
+        "operationId" : "delete_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -19152,6 +19165,56 @@
       }
     },
     "/api/projects/{id}" : {
+      "delete" : {
+        "description" : "프로젝트 안의 분석을 모두 분석 삭제(F-19)와 같이 지운다(soft delete + 파일·흐름·개념 연결·질문 삭제). 프로젝트는 목록·상세에서 사라진다. 진행 중인 분석이 하나라도 있으면 아무것도 지우지 않는다 (WP-11 U16).",
+        "operationId" : "delete_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "삭제 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "진행 중인 분석이 있음 (PROJECT_409)"
+          }
+        },
+        "summary" : "프로젝트 삭제",
+        "tags" : [ "분석" ]
+      },
       "get" : {
         "description" : "프로젝트 정보, 버전(번호 내림차순), 삭제하지 않은 분석(요청 최신순). 아직 버전이 없는 분석은 versionId가 null이다.",
         "operationId" : "getDetail",
@@ -19313,6 +19376,85 @@
           }
         },
         "summary" : "새 커밋 배지",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/projects/{id}/merge" : {
+      "post" : {
+        "description" : "이 프로젝트의 분석·버전을 대상 프로젝트로 옮기고 이 프로젝트를 없앤다. 같은 커밋 버전은 하나로 합치고, 대상의 버전 번호는 만든 시각 순으로 1부터 다시 매긴다. 분석 제목은 그대로다 (WP-11 U16).",
+        "operationId" : "merge",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MergeProjectRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProjectDetailResponse"
+                }
+              }
+            },
+            "description" : "합친 뒤 대상 프로젝트 상세"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "targetProjectId 없음·같은 프로젝트 (COMMON_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "원본·대상 중 하나가 없는 프로젝트, 남의 프로젝트, 분석을 모두 삭제한 프로젝트 (PROJECT_404)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "원본·대상 중 하나에 진행 중인 분석이 있음 (PROJECT_409)"
+          }
+        },
+        "summary" : "프로젝트 합치기",
         "tags" : [ "분석" ]
       }
     },

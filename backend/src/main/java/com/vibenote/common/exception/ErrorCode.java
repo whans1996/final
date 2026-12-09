@@ -142,6 +142,8 @@ public enum ErrorCode {
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
     PROJECT_404(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다."),
+    // WP-11 U16 프로젝트 삭제·합치기 (AC7)
+    PROJECT_409(HttpStatus.CONFLICT, "진행 중인 분석이 있어 지우거나 합칠 수 없습니다."),
 
     // ── CONCEPT (A F-08 · B F-09~13) ──
     /** 없는 카드, 또는 PUBLISHED가 아닌 카드(DRAFT·HIDDEN)를 일반 사용자가 조회 (F-00b, NF-04). */

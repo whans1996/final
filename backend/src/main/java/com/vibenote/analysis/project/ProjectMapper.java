@@ -68,4 +68,38 @@ public interface ProjectMapper {
             @Param("message") String message,
             @Param("committedAt") LocalDateTime committedAt,
             @Param("checkedAt") LocalDateTime checkedAt);
+
+    // ── WP-11 U16 삭제·합치기 (AC6~AC10) ──
+
+    /** 지우지 않은 분석 id. */
+    List<Long> findLiveAnalysisIds(@Param("projectId") long projectId);
+
+    /** 지우지 않았고 진행 중(QUEUED~QUIZ)인 분석 수. */
+    long countRunningAnalyses(@Param("projectId") long projectId);
+
+    /** 분석이 지워졌어도 남은 버전 전부, 번호 오름차순. */
+    List<ProjectVersion> findAllVersions(@Param("projectId") long projectId);
+
+    /** 버전을 다른 프로젝트로 옮긴다. 번호는 offset을 더해 대상 번호와 겹치지 않게 둔다. */
+    void moveVersion(
+            @Param("versionId") long versionId,
+            @Param("projectId") long projectId,
+            @Param("offset") int offset);
+
+    /** 이 버전을 쓰는 분석의 버전·비교 기준을 다른 버전으로 바꾼다. */
+    void repointVersion(@Param("fromId") long fromId, @Param("toId") long toId);
+
+    void deleteVersion(@Param("versionId") long versionId);
+
+    /** 지운 것을 포함해 분석 전부를 다른 프로젝트로 옮긴다. */
+    void moveAnalyses(@Param("fromId") long fromId, @Param("toId") long toId);
+
+    void offsetVersionNumbers(@Param("projectId") long projectId, @Param("offset") int offset);
+
+    /** 버전 번호를 만든 시각(같으면 id) 순으로 1부터 다시 매긴다. */
+    void renumberVersions(@Param("projectId") long projectId);
+
+    void deleteProject(@Param("id") long id);
+
+    void touch(@Param("id") long id, @Param("updatedAt") java.time.LocalDateTime updatedAt);
 }
