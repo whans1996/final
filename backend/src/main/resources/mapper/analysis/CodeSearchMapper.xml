@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-11 K3 분석 안 코드 검색 (docs/specs/WP-11-qa-search.md AC12·AC13) -->
+<mapper namespace="com.vibenote.analysis.search.CodeSearchMapper">
+
+    <resultMap id="searchFile" type="com.vibenote.analysis.search.SearchFile">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="selected" javaType="_boolean"/>
+            <arg column="content" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findFiles" resultMap="searchFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+        ORDER BY f.selected DESC, f.path, f.id
+    </select>
+</mapper>

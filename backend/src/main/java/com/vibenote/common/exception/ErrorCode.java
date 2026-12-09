@@ -138,6 +138,8 @@ public enum ErrorCode {
     ANALYSIS_029(HttpStatus.TOO_MANY_REQUESTS, "이 분석의 개념 다시 뽑기 횟수({limit}회)를 모두 썼습니다."),
     /** 개념 상태가 READY·RUNNING·null이라 다시 뽑을 수 없음 (WP-5 AC35) */
     ANALYSIS_030(HttpStatus.CONFLICT, "지금은 개념을 다시 뽑을 수 없습니다."),
+    // WP-11 코드 검색·내보내기·코드 질문 (AC13·AC15·AC26)
+    ANALYSIS_031(HttpStatus.CONFLICT, "분석이 끝난 뒤에 쓸 수 있습니다."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
@@ -220,6 +222,8 @@ public enum ErrorCode {
     // ── CHANGES (A P-1b) ──
     /** 분석이 DONE이 아닐 때 이번 버전에서 바뀐 부분 조회 (P-1b AC9). */
     CHANGES_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 바뀐 부분을 볼 수 있습니다."),
+    // WP-11 K3 고른 이전 버전과 비교 (AC16)
+    CHANGES_400(HttpStatus.BAD_REQUEST, "비교할 수 없는 버전입니다."),
 
     // ── REVIEW_PLAN (A F-15) ──
     /** 없는 계획, 다른 회원의 계획, PUBLISHED가 아닌 카드의 계획 (F-15 AC7). */
