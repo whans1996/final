@@ -117,7 +117,9 @@
           "answerIndex": 1,
           "explanation": "jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.",
           "wrongCount": 2,
-          "lastAnsweredAt": "2026-11-30T21:14:03+09:00"
+          "lastAnsweredAt": "2026-11-30T21:14:03+09:00",
+          "type": "MCQ",
+          "code": null
         }
       ]
     },
@@ -135,7 +137,9 @@
           "answerIndex": 0,
           "explanation": "작성자가 아니면 403을 던집니다.",
           "wrongCount": 1,
-          "lastAnsweredAt": "2026-11-29T10:02:41+09:00"
+          "lastAnsweredAt": "2026-11-29T10:02:41+09:00",
+          "type": "MCQ",
+          "code": null
         }
       ]
     }
@@ -143,6 +147,7 @@
 }
 ```
 
+- `type`·`code` (WP-7 AC18에서 더한 문항 유형, #416): `type`은 `MCQ`·`OX`·`CODE_BLANK`, `code`는 `CODE_BLANK`일 때 빈칸 `____` 1개가 든 코드 조각이고 그 밖에는 null이다
 - 에러: 401 `AUTH_401`
 
 ### 기존 API

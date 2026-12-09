@@ -10995,6 +10995,10 @@
             },
             "type" : "array"
           },
+          "code" : {
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "type" : [ "string", "null" ]
+          },
           "explanation" : {
             "description" : "해설",
             "example" : "jwtService.getSubFromToken()으로 사용자 id를 꺼내 SecurityContextHolder에 넣습니다.",
@@ -11029,6 +11033,12 @@
             "format" : "int32",
             "type" : "integer"
           },
+          "type" : {
+            "description" : "문항 유형 (WP-7 AC18, #416). OX는 선지 2개, CODE_BLANK는 code의 빈칸 ____에 들어갈 것",
+            "enum" : [ "MCQ", "OX", "CODE_BLANK" ],
+            "example" : "MCQ",
+            "type" : "string"
+          },
           "wrongCount" : {
             "description" : "내가 이 문항을 틀린 횟수",
             "example" : 2,
@@ -11036,7 +11046,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "analysisId", "analysisTitle", "answerIndex", "choices", "explanation", "lastAnsweredAt", "question", "questionId", "quizId", "selectedIndex", "wrongCount" ],
+        "required" : [ "analysisId", "analysisTitle", "answerIndex", "choices", "explanation", "lastAnsweredAt", "question", "questionId", "quizId", "selectedIndex", "type", "wrongCount" ],
         "type" : "object"
       },
       "WrongNoteResponse" : {
