@@ -142,7 +142,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 - O-1b 최종 배포(12/18~20): EV-3 최종 프롬프트 반영, 시연 사전 분석, mysqldump VM 밖 복사 확정, 시연 PC compose, 발표 청중 초대 코드
 - **사람이 할 남은 일** (코드 아님, README 체크리스트로만): GMS 키 발급 뒤 mock 해제(AC4)·샘플 분석 생성(`SAMPLE_ANALYSIS_IDS`), 발표 전 `DEMO_PASSWORD` 교체·**노출된 초대 코드 취소**·봇 토큰 만료 확인, 시연·발표 전날 사람 PC로 백업 복사와 복구 연습(WP-2 AC30), Gemini 예산 알림(GCP 예산 알림과 결제 계정이 다르면), **12월 비용 약 2만 원의 원인 확인**(VM 월 약 $35 예상과 대조, 예산 알림 월 7만 원). 한도 면제(`1,16`)·백업 crontab·참가자 초대 코드는 12-10에 끝냈다
 - Ollama 배포·더 작은 로컬 모델 (#391에서 뺌), 업타임 감시·Sentry (결정 35)
-- WP-15 Spring AI 전환 (12/12~13, 별도 spec). AC1 검사가 WP-15의 새 환경변수도 잡는다
+- WP-15 Spring AI 전환 (12/11~12, `docs/specs/WP-15-spring-ai-chat.md`). AC1 검사가 WP-15의 새 환경변수도 잡는다
 - K1 GitHub App, 정리 cron (결정 35)
 
 ## 9. 결정 필요
