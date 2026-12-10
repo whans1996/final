@@ -87,6 +87,24 @@ public class CodeQuestionSaveService {
         return q;
     }
 
+    /**
+     * 내 대화를 지운다 (WP-15 AC14). {@link #begin}과 같은 회원 잠금을 먼저 잡아, 지우는 사이 같은 대화에 새 턴이 접수되지 않는다. DONE 턴이
+     * 없으면 404, 답을 기다리는(PENDING) 턴이 있으면 409 QA_409: 지우면 그 턴의 LLM 실패 때 사용 기록을 되돌리지 못하고(question_id
+     * SET NULL) 성공한 답이 지운 대화 id로 돌아온다 (PR 리뷰). 하루 사용 기록은 남는다.
+     */
+    @Transactional
+    public void deleteThread(long userId, long analysisId, long conversationId) {
+        userService.lockActiveMember(userId);
+        ThreadState state = mapper.threadState(analysisId, userId, conversationId);
+        if (state.doneTurns() == 0) {
+            throw new BusinessException(ErrorCode.ANALYSIS_404);
+        }
+        if (state.pendingTurns() > 0) {
+            throw new BusinessException(ErrorCode.QA_409);
+        }
+        mapper.deleteThread(analysisId, userId, conversationId);
+    }
+
     /** 대화 하나의 최대 DONE 턴 (spec 1.2절 기본값). */
     static final int MAX_TURNS = 10;
 

@@ -228,6 +228,7 @@ UPDATE code_questions SET thread_id = id WHERE thread_id IS NULL;
 - RAG 문서 합치기는 순서를 지키는 joiner를 직접 둔다 (`ConcatenationDocumentJoiner`가 점수로 다시 정렬해 WP-11 조각 순서가 바뀜). 검색은 `SyncTaskExecutor`로 같은 스레드
 - 템플릿 자리 이름은 `{{history}}` (`PromptTemplates` 문법)
 - 기억 저장소 테스트는 `analysis/CodeQuestionChatMemoryRepositoryTest` (테스트 패키지 관례대로 `analysis` 아래)
+- PR 리뷰 반영: 대화 삭제는 답을 기다리는(PENDING) 턴이 있으면 409 `QA_409`로 막고(지우면 LLM 실패 때 사용 기록을 되돌리지 못하고 성공한 답이 지운 대화로 돌아온다), 접수와 같은 회원 잠금을 먼저 잡는다(`CodeQuestionSaveService.deleteThread`). 비밀 링크로 연 분석의 대화 삭제도 토큰 헤더를 붙인다. 대화 목록은 쪽당 20이라 "대화 더 보기"로 다음 쪽을 붙이고, 주소의 대화가 아직 받지 않은 쪽이면 선택 상자에 "고른 대화" 자리를 둔다
 - bootJar 45.6MB → 136.3MB (+90.6MB). 늘어난 것의 74.9MB가 `spring-ai-openai`가 쓰는 `com.openai:openai-java-core`이고 나머지는 Spring AI·kotlin·okhttp·jtokkit 등. azure 같은 쓰지 않는 무거운 의존성은 끌려오지 않아 뺄 것이 없다
 
 ## 10. 구현 체크리스트
@@ -243,9 +244,9 @@ UPDATE code_questions SET thread_id = id WHERE thread_id IS NULL;
 - [x] `ErrorCode.QA_409` + `docs/conventions.md` 에러 표 `QA` 줄
 - [x] `GMS_CLIENT` 환경변수: `application.yml`·`.env.example`·`deploy/` compose (O-1a AC1 검사 통과)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
-- [ ] contract-checker 통과
+- [x] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)
-- [ ] reviewer 지적 사항 반영
-- [ ] 산출물: 03 ERD·`Schema.sql`, 08 AI 활용(Spring AI 구조: `ChatClient` → advisor → `LlmChatModel` → 공급자 체인), 06 화면 설계서 묻기 탭, 01 요구사항 정의서(챗봇)
+- [x] reviewer 지적 사항 반영
+- [x] 산출물: 03 ERD·`Schema.sql`, 08 AI 활용(Spring AI 구조: `ChatClient` → advisor → `LlmChatModel` → 공급자 체인), 06 화면 설계서 묻기 탭, 01 요구사항 정의서(챗봇)
 - [ ] PR CI 초록 (본문 `Roadmap: WP-15`, `Closes #447`, @JoonseobKim 멘션)
 - [ ] 상태 DONE (PR 머지 후)

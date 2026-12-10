@@ -239,6 +239,69 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(analysesApi.fetchConversations).toHaveBeenCalledTimes(2)
   })
 
+  it('AC15 보내는 중 다른 대화로 옮기면 그 대화에는 "답을 찾는 중…" 자리가 없고 새로 쓴 글은 지우지 않는다', async () => {
+    let resolve
+    analysesApi.askQuestion.mockReturnValue(new Promise((r) => (resolve = r)))
+    const wrapper = await mountPanel({ conversationId: 70 })
+    await type(wrapper, '첫 대화 질문')
+    await submit(wrapper)
+    expect(wrapper.find('[data-pending]').exists()).toBe(true)
+
+    analysesApi.fetchConversation.mockResolvedValueOnce([])
+    await wrapper.setProps({ conversationId: null })
+    await flushPromises()
+    expect(wrapper.find('[data-pending]').exists()).toBe(false)
+    await type(wrapper, '새로 쓰는 중')
+
+    resolve({ ...answered, id: 79, conversationId: 70 })
+    await flushPromises()
+    expect(wrapper.find('textarea').element.value).toBe('새로 쓰는 중')
+    expect(wrapper.findAll('[data-question]')).toHaveLength(0)
+    expect(wrapper.find('[data-conversation="70"]').text()).toContain('3턴')
+  })
+
+  it('AC15 대화가 20개를 넘으면 "대화 더 보기"로 다음 쪽을 뒤에 붙인다', async () => {
+    analysesApi.fetchConversations
+      .mockResolvedValueOnce({ items: threads, page: 1, size: 20, total: 2 })
+      .mockResolvedValueOnce({
+        items: [
+          { conversationId: 60, title: '옛 대화', turns: 1, lastAskedAt: '2026-12-09T09:00:00' },
+        ],
+        page: 2,
+        size: 20,
+        total: 2,
+      })
+    const wrapper = await mountPanel()
+
+    await wrapper.find('[data-action="more-conversations"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.fetchConversations).toHaveBeenLastCalledWith(
+      42,
+      { page: 2 },
+      expect.anything(),
+    )
+    expect(
+      wrapper.findAll('[data-conversation]').map((r) => r.attributes('data-conversation')),
+    ).toEqual(['70', '60'])
+    expect(wrapper.find('[data-action="more-conversations"]').exists()).toBe(false)
+  })
+
+  it('AC14 답을 기다리는 대화는 지우지 않고 서버 문구를 보인다', async () => {
+    analysesApi.deleteConversation.mockRejectedValue(
+      apiError(409, { code: 'QA_409', message: '앞 질문의 답을 기다리는 중이에요' }),
+    )
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    await wrapper.find('[data-action="delete-conversation"]').trigger('click')
+    wrapper.findComponent({ name: 'ConfirmDialog' }).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(wrapper.find('[data-error="ask"]').text()).toBe('앞 질문의 답을 기다리는 중이에요')
+    expect(wrapper.find('[data-conversation="70"]').exists()).toBe(true)
+    expect(wrapper.emitted('select-conversation')).toBeUndefined()
+  })
+
   it('AC30 found false는 회색 안내, 남은 횟수와 주인이 아니면 선정 파일 안내를 보인다', async () => {
     const wrapper = await mountPanel({ mine: false, conversationId: 70 })
 

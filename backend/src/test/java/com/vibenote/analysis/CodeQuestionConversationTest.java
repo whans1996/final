@@ -2,6 +2,7 @@ package com.vibenote.analysis;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmStage;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -151,23 +154,34 @@ class CodeQuestionConversationTest extends QaTestSupport {
                 .doesNotContain("path=src/order/OrderService.java");
 
         long cid = askOk(me, id, "OrderService에서 주문 저장은 어디서 트랜잭션을 거나요?", null);
+        // 이번 턴 답이 1번 조각과, 이번 프롬프트에 없는 9번 조각(앞 턴 출처를 흉내)을 인용한다
+        doReturn(
+                        response(
+                                "{\"found\":true,\"answer\":\"여기서 [1] 앞에서 본 곳 [9]\","
+                                    + "\"citations\":[{\"chunk\":1,\"startLine\":1,\"endLine\":2},"
+                                    + "{\"chunk\":9,\"startLine\":1,\"endLine\":2}]}"))
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.QA));
         ask(me, id, "그럼 롤백은 언제 되나요?", cid)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.found").value(true))
-                .andExpect(jsonPath("$.citations[0].path").exists());
+                .andExpect(jsonPath("$.citations.length()").value(1));
 
         String prompt = lastQaPrompt();
         assertThat(prompt)
                 .contains("path=src/order/OrderService.java")
                 .contains("path=src/pay/RollbackNote.java");
-        // 출처 경로는 이번 프롬프트 조각 중 하나다
+        // 남은 출처는 이번 프롬프트의 1번 조각이고, 이번 조각 밖(9번)은 버렸다
+        Matcher first = Pattern.compile("path=(\\S+)").matcher(prompt);
+        assertThat(first.find()).isTrue();
         String saved =
                 jdbc.queryForObject(
                         "SELECT citations FROM code_questions WHERE thread_id = ? ORDER BY id DESC"
                                 + " LIMIT 1",
                         String.class,
                         cid);
-        assertThat(saved).containsAnyOf("src/order/OrderService.java", "src/pay/RollbackNote.java");
+        assertThat(saved).contains(first.group(1));
+        assertThat(saved.split("\"path\"", -1)).hasSize(2);
     }
 
     @Test

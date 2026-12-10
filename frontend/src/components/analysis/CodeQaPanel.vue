@@ -61,11 +61,17 @@ const draft = ref('')
 const presetKey = ref(null)
 const sending = ref(false)
 const pendingQuestion = ref('')
+/** 보내는 중인 질문이 어느 분석·대화 것인지. 그 대화를 보고 있을 때만 "답을 찾는 중…" 자리를 보인다 (PR 리뷰) */
+const sendingIn = ref(null)
+/** 화면 낭독기에 알릴 한 줄 (답을 받음). 턴 목록 전체를 aria-live로 두면 대화를 바꿀 때마다 모두 읽는다 (PR 리뷰) */
+const announce = ref('')
 const sendError = ref('')
 const tooLong = ref(false)
 const threads = ref([])
 const threadsLoading = ref(false)
 const threadsError = ref('')
+const threadsPage = ref(1)
+const threadsTotal = ref(0)
 const turns = ref([])
 const turnsLoading = ref(false)
 const turnsError = ref('')
@@ -83,6 +89,13 @@ const canSend = computed(
   () => !sending.value && !blocked.value && length.value > 0 && length.value <= MAX,
 )
 const noteId = computed(() => `qa-remaining-${props.analysisId}`)
+const showPending = computed(
+  () =>
+    sending.value &&
+    sendingIn.value?.analysisId === props.analysisId &&
+    sendingIn.value?.conversationId === props.conversationId,
+)
+const hasMoreThreads = computed(() => threads.value.length < threadsTotal.value)
 const deleteOpen = computed({
   get: () => deleting.value != null,
   set: (open) => {
@@ -90,14 +103,26 @@ const deleteOpen = computed({
   },
 })
 
-async function loadThreads() {
+/** 대화 목록 첫 쪽. more면 다음 쪽을 뒤에 붙인다 (쪽당 20, PR 리뷰: 21번째 대화부터 갈 길이 없었다) */
+async function loadThreads({ more = false } = {}) {
   const request = threadsRequest.begin()
+  const page = more ? threadsPage.value + 1 : 1
   threadsLoading.value = true
   threadsError.value = ''
   try {
-    const page = await fetchConversations(props.analysisId, { page: 1 }, { signal: request.signal })
+    const result = await fetchConversations(props.analysisId, { page }, { signal: request.signal })
     if (!request.isCurrent()) return
-    threads.value = page.items
+    if (more) {
+      const known = new Set(threads.value.map((t) => t.conversationId))
+      threads.value = [
+        ...threads.value,
+        ...result.items.filter((t) => !known.has(t.conversationId)),
+      ]
+    } else {
+      threads.value = result.items
+    }
+    threadsPage.value = page
+    threadsTotal.value = result.total
   } catch (e) {
     if (!request.isCurrent()) return
     threadsError.value = errorMessage(e)
@@ -192,6 +217,7 @@ function touchThread(answer) {
     },
     ...rest,
   ]
+  if (!old) threadsTotal.value += 1
 }
 
 async function send() {
@@ -201,6 +227,8 @@ async function send() {
   tooLong.value = false
   const question = draft.value.trim()
   pendingQuestion.value = question
+  sendingIn.value = { analysisId: props.analysisId, conversationId: props.conversationId }
+  announce.value = ''
   const body = { question, presetKey: presetKey.value }
   if (props.conversationId != null) body.conversationId = props.conversationId
   if (props.attach) {
@@ -215,12 +243,16 @@ async function send() {
     // 보내는 사이 다른 분석·다른 대화로 옮겼으면 지금 화면에 넣지 않는다 (목록만 고친다)
     if (analysisId !== props.analysisId) return
     touchThread(answer)
-    draft.value = ''
-    presetKey.value = null
+    // 보내는 사이 입력창에 새 글을 썼으면 지우지 않는다 (PR 리뷰)
+    if (draft.value.trim() === question) {
+      draft.value = ''
+      presetKey.value = null
+    }
     usage.refresh()
     if (conversationId !== props.conversationId) return
     turns.value = [...turns.value, answer]
     shown.value = answer.conversationId
+    announce.value = '답을 받았어요.'
     if (conversationId == null) emit('select-conversation', answer.conversationId)
   } catch (e) {
     if (analysisId !== props.analysisId) return
@@ -252,6 +284,7 @@ async function send() {
   } finally {
     sending.value = false
     pendingQuestion.value = ''
+    sendingIn.value = null
   }
 }
 
@@ -261,19 +294,24 @@ async function confirmDelete() {
   deleteBusy.value = true
   try {
     await deleteConversation(props.analysisId, id)
-    threads.value = threads.value.filter((t) => t.conversationId !== id)
-    if (props.conversationId === id) startNew()
+    removeThread(id)
   } catch (e) {
     if (errorCode(e) === 'ANALYSIS_404') {
-      threads.value = threads.value.filter((t) => t.conversationId !== id)
-      if (props.conversationId === id) startNew()
+      removeThread(id)
     } else {
+      // QA_409: 그 대화에 답을 기다리는 질문이 있으면 서버 문구 그대로
       sendError.value = errorMessage(e)
     }
   } finally {
     deleteBusy.value = false
     deleting.value = null
   }
+}
+
+function removeThread(id) {
+  if (threads.value.some((t) => t.conversationId === id)) threadsTotal.value -= 1
+  threads.value = threads.value.filter((t) => t.conversationId !== id)
+  if (props.conversationId === id) startNew()
 }
 
 function openCitation(citation) {
@@ -284,6 +322,7 @@ watch(
   () => props.analysisId,
   () => {
     threads.value = []
+    threadsTotal.value = 0
     turns.value = []
     shown.value = null
     loadThreads()
@@ -315,7 +354,9 @@ onMounted(() => {
       @select="select"
       @new="startNew"
       @delete="(id) => (deleting = id)"
-      @retry="loadThreads"
+      :has-more="hasMoreThreads"
+      @retry="loadThreads()"
+      @more="loadThreads({ more: true })"
     />
 
     <div class="flex min-w-0 flex-col gap-4">
@@ -329,14 +370,15 @@ onMounted(() => {
         <BaseButton size="sm" variant="secondary" @click="retryTurns"> 다시 시도 </BaseButton>
       </div>
       <p
-        v-else-if="turns.length === 0 && !sending"
+        v-else-if="turns.length === 0 && !showPending"
         class="m-0 text-sm text-text-muted"
         data-empty="turns"
       >
         코드에 대해 궁금한 것을 물어보세요. 이어서 물으면 앞 질문을 기억하고 답해요.
       </p>
 
-      <ol class="m-0 flex list-none flex-col gap-3 ps-0" data-list="turns" aria-live="polite">
+      <p class="sr-only" aria-live="polite">{{ announce }}</p>
+      <ol class="m-0 flex list-none flex-col gap-3 ps-0" data-list="turns">
         <li
           v-for="item in turns"
           :key="item.id"
@@ -374,7 +416,7 @@ onMounted(() => {
             </ul>
           </div>
         </li>
-        <li v-if="sending" class="flex flex-col gap-2" data-pending>
+        <li v-if="showPending" class="flex flex-col gap-2" data-pending>
           <p
             class="m-0 max-w-[85%] self-end rounded-md bg-primary-soft px-3 py-2 text-sm text-text"
           >

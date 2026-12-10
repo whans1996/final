@@ -296,11 +296,18 @@ export function fetchConversation(id, conversationId, { signal } = {}) {
 }
 
 /**
- * 내 대화를 지운다 (WP-15 AC14, 204). 오늘 쓴 질문 횟수는 돌아오지 않는다. 없는·남의 대화는 404 ANALYSIS_404.
+ * 내 대화를 지운다 (WP-15 AC14, 204). 오늘 쓴 질문 횟수는 돌아오지 않는다. 없는·남의 대화는 404 ANALYSIS_404,
+ * 답을 기다리는 질문이 있으면 409 QA_409.
  * @returns {Promise<void>}
  */
 export function deleteConversation(id, conversationId) {
-  return http.delete(`/analyses/${id}/conversations/${conversationId}`).then(() => undefined)
+  // 비밀 링크로 연 분석이면 토큰을 직접 붙인다 (http 인터셉터는 GET에만 붙인다, PR 리뷰)
+  const token = shareTokenOf(id)
+  return http
+    .delete(`/analyses/${id}/conversations/${conversationId}`, {
+      headers: token ? { [SHARE_TOKEN_HEADER]: token } : undefined,
+    })
+    .then(() => undefined)
 }
 
 /**

@@ -17,7 +17,11 @@ import {
   updateFileSelected,
   rerunConcepts,
   askQuestion,
+  deleteConversation,
+  fetchConversation,
+  fetchConversations,
 } from '@/api/analyses'
+import { saveShareToken } from '@/api/shareToken'
 
 // API 계약(docs/specs/F-05a-analysis-request-zip.md 3절)과 URL·메서드·파트 이름이 같은지 확인한다
 function capture(data = {}) {
@@ -315,5 +319,28 @@ describe('api/analyses (WP-5 PR③)', () => {
     expect(calls[0].method).toBe('post')
     expect(calls[0].url).toBe('/analyses/42/questions')
     expect(calls[0].timeout).toBe(180_000)
+  })
+
+  it('WP-15 AC13·AC14 대화 목록·조회·삭제는 계약 주소로, 비밀 링크면 삭제에도 토큰 헤더를 붙인다', async () => {
+    const calls = capture({ items: [], page: 1, size: 20, total: 0 })
+    sessionStorage.clear()
+
+    await fetchConversations(42, { page: 2 })
+    await fetchConversation(42, 70)
+    await deleteConversation(42, 70)
+    saveShareToken(43, 'secret-token')
+    await deleteConversation(43, 71)
+
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ['get', '/analyses/42/conversations'],
+      ['get', '/analyses/42/conversations/70'],
+      ['delete', '/analyses/42/conversations/70'],
+      ['delete', '/analyses/43/conversations/71'],
+    ])
+    expect(calls[0].params).toEqual({ page: 2, size: 20 })
+    expect(calls[2].headers['X-Share-Token']).toBeUndefined()
+    // http 인터셉터는 GET에만 토큰을 붙이므로 DELETE는 함수가 직접 붙인다 (PR 리뷰)
+    expect(calls[3].headers['X-Share-Token']).toBe('secret-token')
+    sessionStorage.clear()
   })
 })

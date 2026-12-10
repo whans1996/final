@@ -200,15 +200,10 @@ public class CodeQuestionService {
         return turns;
     }
 
-    /** 내 대화의 질문 전부(FAILED·PENDING 포함)를 지운다 (WP-15 AC14). 하루 사용 기록은 남는다. 없는·남의 대화는 404. */
-    @Transactional
+    /** 내 대화를 지운다 (WP-15 AC14). 잠금·검사·삭제는 {@link CodeQuestionSaveService#deleteThread}. */
     public void deleteConversation(AnalysisViewer viewer, long analysisId, long conversationId) {
         analysisService.checkViewable(viewer, analysisId);
-        long userId = viewer.userId();
-        if (mapper.threadState(analysisId, userId, conversationId).doneTurns() == 0) {
-            throw new BusinessException(ErrorCode.ANALYSIS_404);
-        }
-        mapper.deleteThread(analysisId, userId, conversationId);
+        saveService.deleteThread(viewer.userId(), analysisId, conversationId);
     }
 
     /** 분석 삭제·회원 탈퇴(분석을 모두 지움) 때 그 분석의 질문을 지운다 (AC29). 사용 기록은 남는다. 삭제 트랜잭션 안에서 처리된다. */

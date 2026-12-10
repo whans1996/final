@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** WP-15 대화 목록·조회·삭제 (docs/specs/WP-15-spring-ai-chat.md AC13·AC14, V59). */
@@ -171,5 +174,72 @@ class CodeConversationControllerTest extends QaTestSupport {
                                 Long.class,
                                 theirs))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void AC14_답을_기다리는_턴이_있으면_409로_지우지_않는다() throws Exception {
+        long me = createUser("wp15v10", "BEGINNER");
+        long id = sample(me);
+        long cid = askOk(me, id, "Order 하나", null);
+        jdbc.update(
+                "INSERT INTO code_questions (analysis_id, user_id, thread_id, question, status)"
+                        + " VALUES (?, ?, ?, '기다리는 턴', 'PENDING')",
+                id,
+                me,
+                cid);
+
+        remove(me, id, cid)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("QA_409"));
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM code_questions WHERE thread_id = ?",
+                                Long.class,
+                                cid))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void AC14_비밀_링크로_연_비공개_분석의_내_대화는_토큰으로_보고_지운다() throws Exception {
+        long owner = createUser("wp15v11", "BEGINNER");
+        long viewer = createUser("wp15v12", "BEGINNER");
+        long id = sample(owner);
+        jdbc.update("UPDATE analyses SET is_public = FALSE WHERE id = ?", id);
+        String token =
+                JsonPath.read(
+                        mockMvc.perform(
+                                        post("/api/analyses/{id}/share-links", id)
+                                                .header(HttpHeaders.AUTHORIZATION, bearer(owner))
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content("{\"expiresInDays\":7}"))
+                                .andExpect(status().isCreated())
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString(),
+                        "$.token");
+        String answer =
+                mockMvc.perform(
+                                post("/api/analyses/{id}/questions", id)
+                                        .header(HttpHeaders.AUTHORIZATION, bearer(viewer))
+                                        .header("X-Share-Token", token)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{\"question\":\"order 저장\"}"))
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long cid = ((Number) JsonPath.read(answer, "$.conversationId")).longValue();
+
+        remove(viewer, id, cid).andExpect(status().isNotFound());
+        mockMvc.perform(
+                        get("/api/analyses/{id}/conversations/{cid}", id, cid)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(viewer))
+                                .header("X-Share-Token", token))
+                .andExpect(status().isOk());
+        mockMvc.perform(
+                        delete("/api/analyses/{id}/conversations/{cid}", id, cid)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(viewer))
+                                .header("X-Share-Token", token))
+                .andExpect(status().isNoContent());
     }
 }

@@ -89,9 +89,15 @@ public class CodeConversationController {
 
     @Operation(
             summary = "코드 질문 대화 삭제",
-            description = "내 대화의 질문을 모두 지운다 (답을 못 만든 턴 포함). 오늘 쓴 질문 횟수는 돌아오지 않는다 (WP-15 AC14).")
+            description =
+                    "내 대화의 질문을 모두 지운다 (답을 못 만든 턴 포함). 오늘 쓴 질문 횟수는 돌아오지 않는다. 답을 기다리는 질문이 있으면 409"
+                            + " (WP-15 AC14).")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ApiResponse(responseCode = "204", description = "삭제")
+    @ApiResponse(
+            responseCode = "409",
+            description = "그 대화에 답을 기다리는 질문이 있음 (QA_409)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
             description = "비회원 (AUTH_401)",

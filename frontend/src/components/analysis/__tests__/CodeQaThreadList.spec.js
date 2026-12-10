@@ -81,4 +81,14 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
     await failed.find('[role="alert"] button').trigger('click')
     expect(failed.emitted('retry')).toHaveLength(1)
   })
+
+  it('AC15 다음 쪽이 있으면 "대화 더 보기", 주소의 대화가 아직 안 받은 쪽이면 선택 상자에 "고른 대화"', async () => {
+    const wrapper = mountList({ selectedId: 5, hasMore: true })
+
+    expect(wrapper.find('[data-control="thread-select"]').element.value).toBe('5')
+    expect(wrapper.findAll('[data-control="thread-select"] option').at(-1).text()).toBe('고른 대화')
+    await wrapper.find('[data-action="more-conversations"]').trigger('click')
+    expect(wrapper.emitted('more')).toHaveLength(1)
+    expect(mountList().find('[data-action="more-conversations"]').exists()).toBe(false)
+  })
 })

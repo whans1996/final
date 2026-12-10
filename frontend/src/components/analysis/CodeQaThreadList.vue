@@ -14,12 +14,18 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: String, default: '' },
   emphasizeNew: { type: Boolean, default: false },
+  /** 다음 쪽이 있으면 "대화 더 보기" (쪽당 20) */
+  hasMore: { type: Boolean, default: false },
 })
-const emit = defineEmits(['select', 'new', 'delete', 'retry'])
+const emit = defineEmits(['select', 'new', 'delete', 'retry', 'more'])
 
 const EMPTY = '아직 대화가 없어요. 아래에서 첫 질문을 해 보세요'
 
 const selectValue = computed(() => (props.selectedId == null ? '' : String(props.selectedId)))
+// 주소의 대화가 아직 받지 않은 쪽에 있으면 선택 상자가 빈 값으로 보이지 않게 그 자리를 둔다
+const selectedMissing = computed(
+  () => props.selectedId != null && !props.items.some((t) => t.conversationId === props.selectedId),
+)
 
 function onSelectChange(event) {
   const value = event.target.value
@@ -68,6 +74,7 @@ function when(at) {
         >
           {{ item.title }} ({{ item.turns }})
         </option>
+        <option v-if="selectedMissing" :value="String(selectedId)">고른 대화</option>
       </select>
       <button
         v-if="selectedId != null"
@@ -125,6 +132,16 @@ function when(at) {
         </li>
       </RowList>
     </div>
+    <button
+      v-if="hasMore"
+      type="button"
+      class="self-start text-sm text-text underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+      :disabled="loading"
+      data-action="more-conversations"
+      @click="emit('more')"
+    >
+      {{ loading ? '불러오는 중' : '대화 더 보기' }}
+    </button>
     <p v-if="error" class="m-0 text-sm text-danger lg:hidden" role="alert">{{ error }}</p>
   </nav>
 </template>
