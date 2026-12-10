@@ -70,7 +70,6 @@ const tooLong = ref(false)
 const threads = ref([])
 const threadsLoading = ref(false)
 const threadsError = ref('')
-const threadsPage = ref(1)
 const threadsTotal = ref(0)
 const turns = ref([])
 const turnsLoading = ref(false)
@@ -103,10 +102,16 @@ const deleteOpen = computed({
   },
 })
 
-/** 대화 목록 첫 쪽. more면 다음 쪽을 뒤에 붙인다 (쪽당 20, PR 리뷰: 21번째 대화부터 갈 길이 없었다) */
+/** 대화 목록 쪽 크기 (서버 기본값) */
+const THREAD_PAGE = 20
+
+/**
+ * 대화 목록 첫 쪽. more면 다음 쪽을 뒤에 붙인다 (PR 리뷰: 21번째 대화부터 갈 길이 없었다).
+ * 다음 쪽 번호는 지금 받은 개수로 정하고 겹치는 대화는 버린다: 지우거나 새로 만들어 서버 쪽 경계가 밀려도 건너뛰는 대화가 없다 (Codex 리뷰)
+ */
 async function loadThreads({ more = false } = {}) {
   const request = threadsRequest.begin()
-  const page = more ? threadsPage.value + 1 : 1
+  const page = more ? Math.floor(threads.value.length / THREAD_PAGE) + 1 : 1
   threadsLoading.value = true
   threadsError.value = ''
   try {
@@ -121,7 +126,6 @@ async function loadThreads({ more = false } = {}) {
     } else {
       threads.value = result.items
     }
-    threadsPage.value = page
     threadsTotal.value = result.total
   } catch (e) {
     if (!request.isCurrent()) return
@@ -133,9 +137,13 @@ async function loadThreads({ more = false } = {}) {
 
 async function loadTurns() {
   const id = props.conversationId
-  if (id === shown.value) return
+  // 먼저 begin: 다른 대화를 부르는 중에 이미 보이는 대화로 돌아오면 그 조회를 무효로 한다 (Codex 리뷰)
   const request = turnsRequest.begin()
   turnsError.value = ''
+  if (id === shown.value) {
+    turnsLoading.value = false
+    return
+  }
   if (id == null) {
     turns.value = []
     shown.value = null
@@ -204,10 +212,17 @@ function startNew() {
   emit('select-conversation', null)
 }
 
-/** 보낸 턴을 목록 맨 위로 올린다. 새 대화면 맨 위에 새로 만든다 (AC15) */
-function touchThread(answer) {
+/**
+ * 보낸 턴을 목록 맨 위로 올린다. 새 대화면 맨 위에 새로 만든다 (AC15).
+ * 이어 물은 대화가 아직 받지 않은 쪽에 있으면 제목·턴 수를 모르므로 지어내지 않고 첫 쪽을 다시 받는다 (Codex 리뷰)
+ */
+function touchThread(answer, isNew) {
   const rest = threads.value.filter((t) => t.conversationId !== answer.conversationId)
   const old = threads.value.find((t) => t.conversationId === answer.conversationId)
+  if (!old && !isNew) {
+    loadThreads()
+    return
+  }
   threads.value = [
     {
       conversationId: answer.conversationId,
@@ -242,7 +257,7 @@ async function send() {
     const answer = await askQuestion(analysisId, body)
     // 보내는 사이 다른 분석·다른 대화로 옮겼으면 지금 화면에 넣지 않는다 (목록만 고친다)
     if (analysisId !== props.analysisId) return
-    touchThread(answer)
+    touchThread(answer, conversationId == null)
     // 보내는 사이 입력창에 새 글을 썼으면 지우지 않는다 (PR 리뷰)
     if (draft.value.trim() === question) {
       draft.value = ''

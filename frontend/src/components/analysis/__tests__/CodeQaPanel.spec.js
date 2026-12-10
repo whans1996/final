@@ -261,15 +261,21 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
   })
 
   it('AC15 대화가 20개를 넘으면 "대화 더 보기"로 다음 쪽을 뒤에 붙인다', async () => {
+    const page1 = Array.from({ length: 20 }, (_, i) => ({
+      conversationId: 100 - i,
+      title: `대화 ${i}`,
+      turns: 1,
+      lastAskedAt: '2026-12-10T10:00:00',
+    }))
     analysesApi.fetchConversations
-      .mockResolvedValueOnce({ items: threads, page: 1, size: 20, total: 2 })
+      .mockResolvedValueOnce({ items: page1, page: 1, size: 20, total: 21 })
       .mockResolvedValueOnce({
         items: [
           { conversationId: 60, title: '옛 대화', turns: 1, lastAskedAt: '2026-12-09T09:00:00' },
         ],
         page: 2,
         size: 20,
-        total: 2,
+        total: 21,
       })
     const wrapper = await mountPanel()
 
@@ -281,9 +287,11 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
       { page: 2 },
       expect.anything(),
     )
-    expect(
-      wrapper.findAll('[data-conversation]').map((r) => r.attributes('data-conversation')),
-    ).toEqual(['70', '60'])
+    const rows = wrapper
+      .findAll('[data-conversation]')
+      .map((r) => r.attributes('data-conversation'))
+    expect(rows).toHaveLength(21)
+    expect(rows.at(-1)).toBe('60')
     expect(wrapper.find('[data-action="more-conversations"]').exists()).toBe(false)
   })
 
@@ -300,6 +308,74 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('[data-error="ask"]').text()).toBe('앞 질문의 답을 기다리는 중이에요')
     expect(wrapper.find('[data-conversation="70"]').exists()).toBe(true)
     expect(wrapper.emitted('select-conversation')).toBeUndefined()
+  })
+
+  it('AC15 다른 대화를 부르는 중에 보이던 대화로 돌아오면 늦게 온 응답이 바꾸지 않는다 (Codex 리뷰)', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    let resolveB
+    analysesApi.fetchConversation.mockReturnValueOnce(new Promise((r) => (resolveB = r)))
+
+    await wrapper.setProps({ conversationId: 80 })
+    await wrapper.setProps({ conversationId: 70 })
+    resolveB([{ ...answered, id: 81, conversationId: 80 }])
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
+      '70',
+      '78',
+    ])
+    expect(wrapper.text()).not.toContain('불러오는 중')
+  })
+
+  it('AC15 아직 받지 않은 쪽의 대화에 이어 물으면 요약을 지어내지 않고 목록을 다시 받는다 (Codex 리뷰)', async () => {
+    analysesApi.fetchConversation.mockResolvedValueOnce([
+      { ...answered, id: 90, conversationId: 90 },
+    ])
+    analysesApi.askQuestion.mockResolvedValue({ ...answered, id: 91, conversationId: 90 })
+    const wrapper = await mountPanel({ conversationId: 90 })
+
+    await type(wrapper, '이어서')
+    await submit(wrapper)
+
+    expect(analysesApi.fetchConversations).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-conversation="90"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-question]')).toHaveLength(2)
+  })
+
+  it('AC15 대화를 지운 뒤 더 보기는 받은 개수로 쪽을 정해 건너뛰는 대화가 없다 (Codex 리뷰)', async () => {
+    const page1 = Array.from({ length: 20 }, (_, i) => ({
+      conversationId: 100 - i,
+      title: `대화 ${i}`,
+      turns: 1,
+      lastAskedAt: '2026-12-10T10:00:00',
+    }))
+    analysesApi.fetchConversations
+      .mockResolvedValueOnce({ items: page1, page: 1, size: 20, total: 22 })
+      .mockResolvedValueOnce({
+        items: [
+          ...page1.slice(1),
+          { conversationId: 80, title: '스물한째', turns: 1, lastAskedAt: '2026-12-09T10:00:00' },
+        ],
+        page: 1,
+        size: 20,
+        total: 21,
+      })
+    analysesApi.deleteConversation.mockResolvedValue(undefined)
+    const wrapper = await mountPanel()
+
+    await wrapper.findAll('[data-action="delete-conversation"]')[0].trigger('click')
+    wrapper.findComponent({ name: 'ConfirmDialog' }).vm.$emit('confirm')
+    await flushPromises()
+    await wrapper.find('[data-action="more-conversations"]').trigger('click')
+    await flushPromises()
+
+    expect(analysesApi.fetchConversations).toHaveBeenLastCalledWith(
+      42,
+      { page: 1 },
+      expect.anything(),
+    )
+    expect(wrapper.findAll('[data-conversation]')).toHaveLength(20)
+    expect(wrapper.find('[data-conversation="80"]').exists()).toBe(true)
   })
 
   it('AC30 found false는 회색 안내, 남은 횟수와 주인이 아니면 선정 파일 안내를 보인다', async () => {
