@@ -495,6 +495,19 @@ function askAboutLines() {
   router.push({ query })
 }
 
+// 묻기 탭에서 고른 대화 (WP-15 AC15): ?conversation=<id>로 남겨 새로 고침 뒤에도 같은 대화를 연다
+const qaConversation = computed(() => {
+  const id = Number(route.query.conversation)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+
+function selectQaConversation(id) {
+  const query = { ...route.query, tab: 'qa' }
+  if (id == null) delete query.conversation
+  else query.conversation = String(id)
+  router.replace({ query })
+}
+
 // 묻기 탭에서 붙인 줄 범위를 뺀다
 function clearQaAttach() {
   const query = { ...route.query }
@@ -923,8 +936,10 @@ watch(
                   :analysis-id="analysis.id"
                   :mine="mine"
                   :attach="qaAttach"
+                  :conversation-id="qaConversation"
                   @select-file="selectFile"
                   @clear-attach="clearQaAttach"
+                  @select-conversation="selectQaConversation"
                 />
                 <SampleQuiz
                   v-else-if="activeTab === 'quiz' && sampleMode"

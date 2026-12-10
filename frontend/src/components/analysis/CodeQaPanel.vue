@@ -1,18 +1,27 @@
 <script setup>
-// 분석 상세 "묻기" 탭 (WP-11 K2 AC30~AC32). 이 분석의 코드에 묻고 파일:줄 출처가 붙은 답을 받는다.
-// 답은 위에 쌓이고(최신순), 출처 `path:L12-30`을 누르면 select-file(fileId, '12-30')로 알려 부모가 ?tab=files&file=&lines=로 그 줄을 칠한다.
+// 분석 상세 "묻기" 탭: 코드 Q&A 챗봇 (WP-11 K2 AC30~AC32, WP-15 AC15·AC16). 이 분석의 코드에 묻고 파일:줄 출처가 붙은 답을 받는다.
+// 대화 목록(CodeQaThreadList, 데스크톱 왼쪽·좁은 화면 위 선택 상자) + 고른 대화의 턴을 오래된 순 말풍선(질문 오른쪽·답 왼쪽)으로 보이고 입력창은 아래.
+// 고른 대화는 부모가 ?tab=qa&conversation=<id>로 주소에 남긴다(prop conversationId, 바꿀 때 select-conversation). null이면 새 대화.
+// 출처 `path:L12-30`을 누르면 select-file(fileId, '12-30')로 알려 부모가 ?tab=files&file=&lines=로 그 줄을 칠한다.
 // 미리 정한 질문 버튼은 입력창만 채우고(바로 보내지 않음) 보낼 때 presetKey를 함께 보낸다 (학습설계 10.1 "버튼 자리만").
 // 파일 탭 "이 줄에 대해 묻기"로 들어오면 attach(파일·줄 범위)가 입력창 위에 칩으로 붙고, ✕를 누르면 clear-attach로 알린다.
 // 주인이 아니면 서버가 선정 파일만 근거로 쓰므로 그 안내를 보인다.
 import { computed, onMounted, ref, watch } from 'vue'
-import { askQuestion, fetchAnalysisFile, fetchQuestions } from '@/api/analyses'
-import { errorCode, errorMessage } from '@/api/http'
+import {
+  askQuestion,
+  deleteConversation,
+  fetchAnalysisFile,
+  fetchConversation,
+  fetchConversations,
+} from '@/api/analyses'
+import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { formatLines, lineLabel } from '@/utils/interviewFormat'
-import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import CodeQaThreadList from '@/components/analysis/CodeQaThreadList.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 const props = defineProps({
@@ -21,8 +30,10 @@ const props = defineProps({
   mine: { type: Boolean, default: false },
   /** 붙인 파일·줄 범위 (AC32). { fileId, startLine, endLine } 또는 null */
   attach: { type: Object, default: null },
+  /** 고른 대화 id (?conversation=). null이면 새 대화 (WP-15 AC15) */
+  conversationId: { type: Number, default: null },
 })
-const emit = defineEmits(['select-file', 'clear-attach'])
+const emit = defineEmits(['select-file', 'clear-attach', 'select-conversation'])
 
 /** 서버 질문 길이 (CodeQuestionService.QUESTION_MAX) */
 const MAX = 500
@@ -41,18 +52,30 @@ const ERROR_TEXT = {
 }
 
 const LATE_TEXT =
-  '답이 늦어지고 있어요. 서버가 답을 만들면 아래 목록에 보여요. 목록에 없으면 잠시 뒤 다시 보내 주세요.'
+  '답이 늦어지고 있어요. 서버가 답을 만들면 대화에 보여요. 보이지 않으면 잠시 뒤 다시 보내 주세요.'
+const LONG_TEXT = '대화가 길어요. 위의 "새 대화"를 눌러 새로 시작해 주세요.'
+const GONE_TEXT = '이 대화가 지워졌어요. 새 대화로 시작해 주세요.'
 
 const usage = useAiUsageStore()
 const draft = ref('')
 const presetKey = ref(null)
 const sending = ref(false)
+const pendingQuestion = ref('')
 const sendError = ref('')
-const items = ref([])
-const loading = ref(false)
-const loadError = ref('')
+const tooLong = ref(false)
+const threads = ref([])
+const threadsLoading = ref(false)
+const threadsError = ref('')
+const turns = ref([])
+const turnsLoading = ref(false)
+const turnsError = ref('')
+/** 지금 turns가 어느 대화 것인지. 보낸 뒤 고른 대화를 바꿀 때 다시 불러오지 않으려고 둔다 */
+const shown = ref(null)
 const attachPath = ref('')
-const listRequest = useLatestRequest()
+const deleting = ref(null)
+const deleteBusy = ref(false)
+const threadsRequest = useLatestRequest()
+const turnsRequest = useLatestRequest()
 
 const length = computed(() => [...draft.value.trim()].length)
 const blocked = computed(() => usage.isBlocked('QA'))
@@ -60,21 +83,64 @@ const canSend = computed(
   () => !sending.value && !blocked.value && length.value > 0 && length.value <= MAX,
 )
 const noteId = computed(() => `qa-remaining-${props.analysisId}`)
+const deleteOpen = computed({
+  get: () => deleting.value != null,
+  set: (open) => {
+    if (!open) deleting.value = null
+  },
+})
 
-async function load() {
-  const request = listRequest.begin()
-  loading.value = true
-  loadError.value = ''
+async function loadThreads() {
+  const request = threadsRequest.begin()
+  threadsLoading.value = true
+  threadsError.value = ''
   try {
-    const page = await fetchQuestions(props.analysisId, { page: 1 }, { signal: request.signal })
+    const page = await fetchConversations(props.analysisId, { page: 1 }, { signal: request.signal })
     if (!request.isCurrent()) return
-    items.value = page.items
+    threads.value = page.items
   } catch (e) {
     if (!request.isCurrent()) return
-    loadError.value = errorMessage(e)
+    threadsError.value = errorMessage(e)
   } finally {
-    if (request.isCurrent()) loading.value = false
+    if (request.isCurrent()) threadsLoading.value = false
   }
+}
+
+async function loadTurns() {
+  const id = props.conversationId
+  if (id === shown.value) return
+  const request = turnsRequest.begin()
+  turnsError.value = ''
+  if (id == null) {
+    turns.value = []
+    shown.value = null
+    turnsLoading.value = false
+    return
+  }
+  turnsLoading.value = true
+  try {
+    const list = await fetchConversation(props.analysisId, id, { signal: request.signal })
+    if (!request.isCurrent()) return
+    turns.value = list
+    shown.value = id
+  } catch (e) {
+    if (!request.isCurrent()) return
+    if (errorCode(e) === 'ANALYSIS_404') {
+      // 다른 탭에서 지운 대화: 목록을 다시 받고 새 대화로 (AC16)
+      sendError.value = GONE_TEXT
+      startNew()
+      loadThreads()
+      return
+    }
+    turnsError.value = errorMessage(e)
+  } finally {
+    if (request.isCurrent()) turnsLoading.value = false
+  }
+}
+
+function retryTurns() {
+  shown.value = undefined
+  loadTurns()
 }
 
 // 붙인 파일의 경로를 칩에 보인다 (주소에는 id만 있다)
@@ -100,39 +166,113 @@ watch(draft, (value) => {
   if (value.trim() === '') presetKey.value = null
 })
 
+function select(id) {
+  tooLong.value = false
+  sendError.value = ''
+  emit('select-conversation', id)
+}
+
+function startNew() {
+  tooLong.value = false
+  turns.value = []
+  shown.value = null
+  emit('select-conversation', null)
+}
+
+/** 보낸 턴을 목록 맨 위로 올린다. 새 대화면 맨 위에 새로 만든다 (AC15) */
+function touchThread(answer) {
+  const rest = threads.value.filter((t) => t.conversationId !== answer.conversationId)
+  const old = threads.value.find((t) => t.conversationId === answer.conversationId)
+  threads.value = [
+    {
+      conversationId: answer.conversationId,
+      title: old?.title ?? answer.question,
+      turns: (old?.turns ?? 0) + 1,
+      lastAskedAt: answer.createdAt,
+    },
+    ...rest,
+  ]
+}
+
 async function send() {
   if (!canSend.value) return
   sending.value = true
   sendError.value = ''
-  const body = { question: draft.value.trim(), presetKey: presetKey.value }
+  tooLong.value = false
+  const question = draft.value.trim()
+  pendingQuestion.value = question
+  const body = { question, presetKey: presetKey.value }
+  if (props.conversationId != null) body.conversationId = props.conversationId
   if (props.attach) {
     body.fileId = props.attach.fileId
     body.startLine = props.attach.startLine
     body.endLine = props.attach.endLine
   }
   const analysisId = props.analysisId
+  const conversationId = props.conversationId
   try {
     const answer = await askQuestion(analysisId, body)
-    // 보내는 사이 다른 분석으로 옮겼으면 이 목록에 넣지 않는다 (다음 목록 불러오기가 보인다)
+    // 보내는 사이 다른 분석·다른 대화로 옮겼으면 지금 화면에 넣지 않는다 (목록만 고친다)
     if (analysisId !== props.analysisId) return
-    items.value = [answer, ...items.value]
+    touchThread(answer)
     draft.value = ''
     presetKey.value = null
     usage.refresh()
+    if (conversationId !== props.conversationId) return
+    turns.value = [...turns.value, answer]
+    shown.value = answer.conversationId
+    if (conversationId == null) emit('select-conversation', answer.conversationId)
   } catch (e) {
     if (analysisId !== props.analysisId) return
     if (!e?.response) {
-      // 응답 없이 끊김(시간 초과·연결): 서버는 답을 만들어 저장했을 수 있으니 목록과 남은 횟수를 다시 본다
+      // 응답 없이 끊김(시간 초과·연결): 서버는 답을 만들어 저장했을 수 있으니 목록·대화와 남은 횟수를 다시 본다
       sendError.value = LATE_TEXT
-      load()
+      loadThreads()
+      retryTurns()
       usage.refresh()
       return
     }
     const code = errorCode(e)
+    if (code === 'COMMON_400' && errorDetails(e)?.conversationId) {
+      // AC16: 대화가 10턴이면 "새 대화"를 강조한다
+      tooLong.value = true
+      sendError.value = LONG_TEXT
+      return
+    }
+    if (code === 'ANALYSIS_404' && conversationId != null) {
+      // AC16: 다른 탭에서 지운 대화. 목록을 다시 받고 새 대화로
+      sendError.value = GONE_TEXT
+      startNew()
+      loadThreads()
+      return
+    }
+    // QA_409는 서버 문구("앞 질문의 답을 기다리는 중이에요")를 그대로 (AC16)
     sendError.value = ERROR_TEXT[code] ?? errorMessage(e)
     if (code === 'QA_429' || code === 'QA_502' || code === 'LLM_001') usage.refresh()
   } finally {
     sending.value = false
+    pendingQuestion.value = ''
+  }
+}
+
+async function confirmDelete() {
+  const id = deleting.value
+  if (id == null) return
+  deleteBusy.value = true
+  try {
+    await deleteConversation(props.analysisId, id)
+    threads.value = threads.value.filter((t) => t.conversationId !== id)
+    if (props.conversationId === id) startNew()
+  } catch (e) {
+    if (errorCode(e) === 'ANALYSIS_404') {
+      threads.value = threads.value.filter((t) => t.conversationId !== id)
+      if (props.conversationId === id) startNew()
+    } else {
+      sendError.value = errorMessage(e)
+    }
+  } finally {
+    deleteBusy.value = false
+    deleting.value = null
   }
 }
 
@@ -143,119 +283,180 @@ function openCitation(citation) {
 watch(
   () => props.analysisId,
   () => {
-    items.value = []
-    load()
+    threads.value = []
+    turns.value = []
+    shown.value = null
+    loadThreads()
+    loadTurns()
   },
 )
+watch(() => props.conversationId, loadTurns)
 watch(() => props.attach, loadAttachPath, { deep: true })
 
 onMounted(() => {
-  load()
+  loadThreads()
+  loadTurns()
   loadAttachPath()
 })
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-4" data-section="code-qa" aria-label="코드에 묻기">
-    <form class="flex flex-col gap-2" @submit.prevent="send">
+  <section
+    class="grid min-w-0 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]"
+    data-section="code-qa"
+    aria-label="코드에 묻기"
+  >
+    <CodeQaThreadList
+      :items="threads"
+      :selected-id="conversationId"
+      :loading="threadsLoading"
+      :error="threadsError"
+      :emphasize-new="tooLong"
+      @select="select"
+      @new="startNew"
+      @delete="(id) => (deleting = id)"
+      @retry="loadThreads"
+    />
+
+    <div class="flex min-w-0 flex-col gap-4">
       <p v-if="!mine" class="m-0 text-sm text-text-muted" data-message="selected-only">
         공개된 선정 파일 안에서만 답해요.
       </p>
-      <div class="flex flex-wrap gap-2" role="group" aria-label="미리 정한 질문">
-        <button
-          v-for="preset in PRESETS"
-          :key="preset.key"
-          type="button"
-          class="rounded-sm border border-border px-3 py-1 text-xs text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
-          :data-preset="preset.key"
-          @click="usePreset(preset)"
-        >
-          {{ preset.text }}
-        </button>
+
+      <p v-if="turnsLoading" role="status" class="m-0 text-sm text-text-muted">불러오는 중</p>
+      <div v-else-if="turnsError" role="alert" class="flex flex-wrap items-center gap-3">
+        <p class="m-0 text-sm text-danger">{{ turnsError }}</p>
+        <BaseButton size="sm" variant="secondary" @click="retryTurns"> 다시 시도 </BaseButton>
       </div>
       <p
-        v-if="attach"
-        class="m-0 flex items-center gap-1 self-start rounded-sm bg-primary-soft px-2 py-1 font-mono text-xs"
-        data-attach
+        v-else-if="turns.length === 0 && !sending"
+        class="m-0 text-sm text-text-muted"
+        data-empty="turns"
       >
-        <span>{{ attachPath || `파일 ${attach.fileId}` }}:{{ lineLabel(attach) }}</span>
-        <button
-          type="button"
-          class="ms-1 rounded-sm px-1 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
-          aria-label="붙인 줄 범위 빼기"
-          data-action="clear-attach"
-          @click="emit('clear-attach')"
-        >
-          ✕
-        </button>
+        코드에 대해 궁금한 것을 물어보세요. 이어서 물으면 앞 질문을 기억하고 답해요.
       </p>
-      <label class="flex flex-col gap-1 text-sm font-semibold">
-        질문
-        <textarea
-          v-model="draft"
-          name="question"
-          rows="3"
-          :maxlength="MAX"
-          placeholder="예: 주문 저장은 어디서 트랜잭션을 거나요?"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
-          @keydown.ctrl.enter.prevent="send"
-        />
-      </label>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <AiRemainingNote :id="noteId" kind="QA" />
-        <BaseButton
-          type="submit"
-          size="sm"
-          :disabled="!canSend"
-          :loading="sending"
-          loading-label="답을 찾는 중…"
-          :aria-describedby="noteId"
-          data-action="ask-question"
-        >
-          보내기
-        </BaseButton>
-      </div>
-      <p v-if="sendError" class="m-0 text-sm text-danger" role="alert" data-error="ask">
-        {{ sendError }}
-      </p>
-    </form>
 
-    <AsyncState
-      :loading="loading && items.length === 0"
-      :error="loadError"
-      :empty="!loading && items.length === 0"
-      empty-message="아직 한 질문이 없어요. 코드에 대해 궁금한 것을 물어보세요."
-      @retry="load"
-    >
-      <ol class="flex list-none flex-col border-y border-border ps-0" data-list="questions">
+      <ol class="m-0 flex list-none flex-col gap-3 ps-0" data-list="turns" aria-live="polite">
         <li
-          v-for="item in items"
+          v-for="item in turns"
           :key="item.id"
-          class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0"
+          class="flex flex-col gap-2"
           :data-question="item.id"
         >
-          <p class="m-0 text-sm font-semibold text-text">Q. {{ item.question }}</p>
           <p
-            class="m-0 text-sm whitespace-pre-line"
-            :class="item.found ? 'text-text' : 'text-text-muted'"
-            :data-found="String(item.found)"
+            class="m-0 max-w-[85%] self-end rounded-md bg-primary-soft px-3 py-2 text-sm text-text"
+            data-bubble="question"
           >
-            {{ item.answer }}
+            {{ item.question }}
           </p>
-          <ul v-if="item.citations.length" class="flex list-none flex-wrap gap-2 ps-0">
-            <li v-for="(citation, i) in item.citations" :key="i">
-              <button
-                type="button"
-                class="rounded-sm border border-border px-2 py-0.5 text-start font-mono text-xs wrap-anywhere hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
-                data-action="open-citation"
-                @click="openCitation(citation)"
-              >
-                [{{ i + 1 }}] <FilePath :path="citation.path" />:{{ lineLabel(citation) }}
-              </button>
-            </li>
-          </ul>
+          <div
+            class="flex max-w-[85%] flex-col gap-2 self-start rounded-md border border-border px-3 py-2"
+            data-bubble="answer"
+          >
+            <p
+              class="m-0 text-sm whitespace-pre-line"
+              :class="item.found ? 'text-text' : 'text-text-muted'"
+              :data-found="String(item.found)"
+            >
+              {{ item.answer }}
+            </p>
+            <ul v-if="item.citations.length" class="m-0 flex list-none flex-wrap gap-2 ps-0">
+              <li v-for="(citation, i) in item.citations" :key="i">
+                <button
+                  type="button"
+                  class="rounded-sm border border-border px-2 py-0.5 text-start font-mono text-xs wrap-anywhere hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+                  data-action="open-citation"
+                  @click="openCitation(citation)"
+                >
+                  [{{ i + 1 }}] <FilePath :path="citation.path" />:{{ lineLabel(citation) }}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </li>
+        <li v-if="sending" class="flex flex-col gap-2" data-pending>
+          <p
+            class="m-0 max-w-[85%] self-end rounded-md bg-primary-soft px-3 py-2 text-sm text-text"
+          >
+            {{ pendingQuestion }}
+          </p>
+          <p class="m-0 self-start text-sm text-text-muted" role="status">답을 찾는 중…</p>
         </li>
       </ol>
-    </AsyncState>
+
+      <form class="flex flex-col gap-2" @submit.prevent="send">
+        <div class="flex flex-wrap gap-2" role="group" aria-label="미리 정한 질문">
+          <button
+            v-for="preset in PRESETS"
+            :key="preset.key"
+            type="button"
+            class="rounded-sm border border-border px-3 py-1 text-xs text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            :data-preset="preset.key"
+            @click="usePreset(preset)"
+          >
+            {{ preset.text }}
+          </button>
+        </div>
+        <p
+          v-if="attach"
+          class="m-0 flex items-center gap-1 self-start rounded-sm bg-primary-soft px-2 py-1 font-mono text-xs"
+          data-attach
+        >
+          <span>{{ attachPath || `파일 ${attach.fileId}` }}:{{ lineLabel(attach) }}</span>
+          <button
+            type="button"
+            class="ms-1 rounded-sm px-1 hover:bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+            aria-label="붙인 줄 범위 빼기"
+            data-action="clear-attach"
+            @click="emit('clear-attach')"
+          >
+            ✕
+          </button>
+        </p>
+        <label class="flex flex-col gap-1 text-sm font-semibold">
+          {{ conversationId == null ? '새 대화 질문' : '이어서 묻기' }}
+          <textarea
+            v-model="draft"
+            name="question"
+            rows="3"
+            :maxlength="MAX"
+            :placeholder="
+              conversationId == null
+                ? '예: 주문 저장은 어디서 트랜잭션을 거나요?'
+                : '예: 그럼 거기서 롤백은 언제 되나요?'
+            "
+            class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+            @keydown.ctrl.enter.prevent="send"
+          />
+        </label>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <AiRemainingNote :id="noteId" kind="QA" />
+          <BaseButton
+            type="submit"
+            size="sm"
+            :disabled="!canSend"
+            :loading="sending"
+            loading-label="답을 찾는 중…"
+            :aria-describedby="noteId"
+            data-action="ask-question"
+          >
+            보내기
+          </BaseButton>
+        </div>
+        <p v-if="sendError" class="m-0 text-sm text-danger" role="alert" data-error="ask">
+          {{ sendError }}
+        </p>
+      </form>
+    </div>
+
+    <ConfirmDialog
+      v-model:open="deleteOpen"
+      title="이 대화를 지울까요?"
+      message="대화의 질문과 답이 모두 지워져요. 오늘 쓴 질문 횟수는 돌아오지 않아요."
+      confirm-label="지우기"
+      danger
+      :loading="deleteBusy"
+      @confirm="confirmDelete"
+    />
   </section>
 </template>
