@@ -3,26 +3,26 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-10 09:29 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-15-spring-ai-chat
+갱신: 2026-12-10 16:58 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1a-deploy
 
 ## 현재 기능
-**WP-15 Spring AI·RAG 챗봇** (12-10 강사 필수 조건, 12/12~12/13, 브랜치 `feature/WP-15-spring-ai-chat`, 이슈 #447) — 로드맵·기획서 7.4b·7.8절 42·결정로그·WBS·간트·WP-11 spec 범위 밖 주석 반영 커밋. spec 없음
-병행: **O-1a 시험 배포** (12/10~12/11, 브랜치 `feature/O-1a-deploy`, spec 없음) — 사람이 GCP·DuckDNS·봇 토큰 준비 중 (절차는 `deploy/README.md` 1~6절)
+**O-1a 시험 배포** — **PR #450 머지 대기** (Codex ✅ 0262791, CI Backend 외 초록). spec DONE, 로드맵·WBS·간트 끝 12/10. Closes #391·#446·#443·#448·#449, Refs #340·#327
+다음 후보: **WP-15 Spring AI·RAG 챗봇** (#447, spec 없음, 로드맵 행 없음 — 일정은 사용자가 정함), A 로드맵 다음 항목 WP-14(12/14)
 
 ## 진행 상태
-- [x] Spring AI 호환 확인 (12-10 Maven Central): **2.0.3** = Boot 4.1.3·Framework 7.0.11 기준 ✅ (우리 Boot 4.1.2), 2.1.0 = Boot 4.2 ❌. 벡터 저장소에 MySQL 없음(MariaDB만)
-- [x] WP-15 로드맵 행·문서 반영 (이 브랜치 첫 커밋), 이슈 #447
-- [ ] `/spec WP-15`
-- [ ] O-1a spec·배포 (사람 준비 끝나면)
+- [x] /pr-review: contract 0건, reviewer 반드시 수정 1 + 권장 7 반영(95367ce), 하네스 `peer.test.mjs` SLOW 상한(0262791)
+- [x] PR #450, Codex COMPLETE 0262791 (재리뷰 0회), 완료 표시 커밋(spec DONE·로드맵·WBS·간트·NOW·작업로그)
+- [x] 넘겨주기 12/11 A→A·B 받는 쪽 이슈 `handoff` #451 (@JoonseobKim)
+- [ ] CI Backend 초록 확인 → 사람이 GitHub에서 머지 (develop에 새 머지가 있으면 먼저 `git merge origin/develop` → push → CI)
 
 ## 바로 다음 할 일
-1. `/spec WP-15` (Opus/high): 안 = ① `SpringAiLlmClient implements LlmClient`(`backend/src/main/java/com/vibenote/llm/`, `ChatClient` + OpenAI 모듈로 GMS `/chat/completions`, `GuardedLlmClient`·`UsageLoggingLlmClient`·`FallbackLlmClient`·`LlmBudget` 유지, mock 프로필 그대로) ② WP-11 K2 검색을 `DocumentRetriever`로 감싼 `RetrievalAugmentationAdvisor`(MySQL 임베딩 그대로, `파일:줄` 출처 필수) ③ 묻기를 대화형으로(대화 스레드 테이블 + `ChatMemory`, 하루 한도 유지). 근거 `docs/기획서.md` 7.8절 42, `docs/specs/WP-11-qa-search.md`
-2. O-1a: 사람 준비 결과를 받으면 `git switch feature/O-1a-deploy && git merge origin/develop` → `/spec O-1a` (#340·#391·#446·#443 실측, 첫 기동 순서는 "운영자 코드 1개 → 가입 → 승격 → 참가자 코드", 80·443은 인증서 때문에 처음부터 연다)
+1. `gh pr checks 450` 모두 초록이면 사람이 머지. 머지일이 12/10이 아니면 다음 `/pickup`에서 `docs/로드맵.md` O-1a 끝·WBS·간트를 머지일로
+2. 머지 뒤 develop에 태그 `deploy-1211` push → 이미지 워크플로 → VM `git pull`·`docker compose pull`·`up -d` (`deploy/README.md` 3절) → AC5(#340 내보내기 파일 이름)·AC11 7가지 확인 결과를 PR #450 "시험 배포 기록"에 덧붙이고 #340 닫기
+3. 김준섭에게 참가자 초대 코드를 저장소 밖으로 전달 (#451). GMS 키가 오면 AC4 전환·AC12 실측, 12/11까지 안 오면 AC12를 ST-1로
+4. NCS 키가 있으면 관리자 동기화 시간·쪽 수를 재서 #327·README 8절에 남기고 닫기
 
 ## 막힌 점
-없음
+없음 (GMS 키 대기: AC4·AC12만 영향). PC 메모리 부족으로 백그라운드 작업이 꺼질 수 있음
 
 ## 주의
-- WP-15는 `backend/build.gradle`(공통) 변경 → PR에서 @JoonseobKim 멘션. EV-3(12/15~)가 이 경로로 잰다
-- 이 브랜치 upstream은 없음: push는 `git push -u origin feature/WP-15-spring-ai-chat`
-- `docs/점검/2026-12-07-학습설계-최종정리.md`는 커밋하지 않는다 (미추적)
+- 초대 코드 원문·계정 비밀번호·GCP 프로젝트 ID는 저장소·이슈·PR에 쓰지 않는다. `docs/점검/2026-12-07-…최종정리.md`는 커밋 안 함

@@ -27,6 +27,13 @@ export default [
       ...challengeAdmin,
       ...analysisAdmin,
       ...communityAdmin,
+      {
+        // 가입 초대 코드 목록·만들기·취소 (O-1a AC13~AC15, #448). 승격은 웹에 두지 않는다 (deploy/admin.sh, 결정 ㉘)
+        path: 'signup-invites',
+        name: 'admin-signup-invites',
+        meta: { title: '가입 초대', adminNav: { label: '가입 초대', order: 50 } },
+        component: () => import('@/views/admin/AdminSignupInvitesView.vue'),
+      },
     ],
   },
 ]

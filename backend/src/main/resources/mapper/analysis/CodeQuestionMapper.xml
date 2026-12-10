@@ -19,19 +19,29 @@
                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
     </resultMap>
 
+    <!-- O-1a AC9 (#443): 원문을 읽는 파일은 #{limit}개까지. 고르는 순서는 경로 일치 → 선정 파일 → 일치 낱말 수 많은 순 → 경로순이고,
+         안쪽 쿼리는 id만 내므로 원문은 고른 파일만 메모리로 읽는다. 돌려주는 순서는 WP-11 그대로(선정 파일 → 경로순) -->
     <select id="findFiles" resultMap="qaFile">
         SELECT f.id, f.path, f.selected, b.content
         FROM analysis_files f
         JOIN file_blobs b ON b.hash = f.content_hash
-        WHERE f.analysis_id = #{analysisId}
-        <if test="selectedOnly">AND f.selected = TRUE</if>
-          <!-- 낱말이 하나라도 든 파일만 메모리로 읽는다 (인덱스 전체 30MB를 읽지 않게). 콜레이션(ci)으로 대소문자 무시 -->
-          AND (
-            <foreach collection="terms" item="term" separator=" OR ">
-                f.path LIKE CONCAT('%', #{term}, '%') ESCAPE '!'
-                OR b.content LIKE CONCAT('%', #{term}, '%') ESCAPE '!'
-            </foreach>
-          )
+        JOIN (
+            SELECT c.id
+            FROM (
+                SELECT cf.id, cf.path, cf.selected,
+                       (<foreach collection="terms" item="term" separator=" OR ">cf.path LIKE CONCAT('%', #{term}, '%') ESCAPE '!'</foreach>) AS path_hit,
+                       (<foreach collection="terms" item="term" separator=" + ">(cf.path LIKE CONCAT('%', #{term}, '%') ESCAPE '!'
+                            OR cb.content LIKE CONCAT('%', #{term}, '%') ESCAPE '!')</foreach>) AS hits
+                FROM analysis_files cf
+                JOIN file_blobs cb ON cb.hash = cf.content_hash
+                WHERE cf.analysis_id = #{analysisId}
+                <if test="selectedOnly">AND cf.selected = TRUE</if>
+            ) c
+            <!-- 낱말이 하나라도 든 파일만. 콜레이션(ci)으로 대소문자 무시 -->
+            WHERE c.hits &gt; 0
+            ORDER BY c.path_hit DESC, c.selected DESC, c.hits DESC, c.path, c.id
+            LIMIT #{limit}
+        ) top ON top.id = f.id
         ORDER BY f.selected DESC, f.path, f.id
     </select>
 
@@ -67,6 +77,21 @@
     <update id="markFailed">
         UPDATE code_questions SET status = 'FAILED' WHERE id = #{id} AND status = 'PENDING'
     </update>
+
+    <!-- O-1a AC7 (#446): 재시작·멈춤으로 남은 PENDING. before가 없으면(기동 복구) 모두. 늦은 complete와는 PENDING 조건으로 한쪽만 이긴다 -->
+    <update id="failPending">
+        UPDATE code_questions SET status = 'FAILED'
+        WHERE status = 'PENDING'
+        <if test="before != null">AND created_at &lt; #{before}</if>
+    </update>
+
+    <!-- FAILED 질문은 하루 한도에 세지 않는다. FAILED에는 사용 기록이 없어야 하므로 여러 번 돌아도 같다 -->
+    <delete id="deleteFailedUsages">
+        DELETE u FROM code_question_usages u
+        JOIN code_questions q ON q.id = u.question_id
+        WHERE q.status = 'FAILED'
+        <if test="before != null">AND q.created_at &lt; #{before}</if>
+    </delete>
 
     <delete id="deleteUsage">
         DELETE FROM code_question_usages WHERE question_id = #{questionId}

@@ -12,12 +12,14 @@ import org.apache.ibatis.annotations.Param;
 public interface CodeQuestionMapper {
 
     /**
-     * 경로나 원문에 낱말(LIKE 이스케이프한 값) 하나라도 든 파일의 원문. selectedOnly면 선정 파일만 (AC19·AC20). 맞는 파일만 메모리로 읽는다.
+     * 경로나 원문에 낱말(LIKE 이스케이프한 값) 하나라도 든 파일의 원문. selectedOnly면 선정 파일만 (AC19·AC20). 맞는 파일 중 limit개만
+     * 메모리로 읽는다 (O-1a AC9: 경로 일치 → 선정 파일 → 일치 낱말 수 → 경로순으로 고름).
      */
     List<QaFile> findFiles(
             @Param("analysisId") long analysisId,
             @Param("selectedOnly") boolean selectedOnly,
-            @Param("terms") Collection<String> terms);
+            @Param("terms") Collection<String> terms,
+            @Param("limit") int limit);
 
     /** 분석의 파일 하나. selectedOnly면 선정 파일일 때만 (AC27). */
     Optional<QaFile> findFile(
@@ -35,6 +37,12 @@ public interface CodeQuestionMapper {
     int complete(CodeQuestion question);
 
     int markFailed(@Param("id") long id);
+
+    /** 그 시각보다 오래된(before가 null이면 모든) PENDING을 FAILED로 (O-1a AC7, #446). */
+    int failPending(@Param("before") LocalDateTime before);
+
+    /** 그 시각보다 오래된(before가 null이면 모든) FAILED 질문의 사용 기록을 지운다 (O-1a AC7). */
+    void deleteFailedUsages(@Param("before") LocalDateTime before);
 
     /** FAILED는 하루 한도에 세지 않는다 (AC25·AC28). */
     void deleteUsage(@Param("questionId") long questionId);

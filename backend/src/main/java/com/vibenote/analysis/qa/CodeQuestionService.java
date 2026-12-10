@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,7 @@ public class CodeQuestionService {
     private final EmbeddingReranker reranker;
     private final LlmClient llm;
     private final PromptTemplates templates;
+    private final int candidateFiles;
 
     public CodeQuestionService(
             AnalysisService analysisService,
@@ -56,13 +58,15 @@ public class CodeQuestionService {
             CodeQuestionSaveService saveService,
             EmbeddingReranker reranker,
             LlmClient llm,
-            PromptTemplates templates) {
+            PromptTemplates templates,
+            @Value("${qa.candidate-files:200}") int candidateFiles) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.saveService = saveService;
         this.reranker = reranker;
         this.llm = llm;
         this.templates = templates;
+        this.candidateFiles = candidateFiles;
     }
 
     /**
@@ -187,7 +191,8 @@ public class CodeQuestionService {
                     mapper.findFiles(
                             analysisId,
                             selectedOnly,
-                            terms.stream().map(LikeEscape::escape).toList());
+                            terms.stream().map(LikeEscape::escape).toList(),
+                            candidateFiles);
             ranked =
                     reranker.rerank(
                             question,
@@ -217,6 +222,10 @@ public class CodeQuestionService {
                         "chunks", QaPrompts.chunks(chunks)));
     }
 
+    /**
+     * 멈춘 질문 정리(O-1a AC7·AC8)가 먼저 FAILED로 바꿨으면 {@code complete}는 0행이고 로그만 남긴다. 그래도 받은 답은 이번 응답으로
+     * 돌려준다 (저장되지 않아 목록에는 없고 하루 횟수는 이미 돌려받았다). 드문 경합이라 일부러 예외로 바꾸지 않는다.
+     */
     private CodeQuestionResponse done(CodeQuestion q, QaAnswer.Resolved resolved) {
         saveService.complete(q, resolved.found(), resolved.answer(), resolved.citations());
         return CodeQuestionResponse.from(q);
