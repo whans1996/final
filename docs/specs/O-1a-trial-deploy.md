@@ -19,7 +19,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 
 | 항목 | 값·내용 |
 |---|---|
-| 프로젝트 / VM | GCP 프로젝트 `gen-lang-client-0544127759` / VM `waycode` (`asia-northeast3-c`, e2-medium, Ubuntu 24.04, 디스크 30GB) |
+| 프로젝트 / VM | GCP 프로젝트 `<프로젝트 ID>` (공개 저장소라 적지 않는다) / VM `waycode` (`asia-northeast3-c`, e2-medium, Ubuntu 24.04, 디스크 30GB) |
 | 고정 IP / 공개 주소 | `34.158.192.64` / `https://waycode-app.duckdns.org` (DuckDNS `waycode`는 다른 사람 소유라 `waycode-app`) |
 | 방화벽 | TCP 80·443 공개. SSH 22는 IAP 범위 `35.235.240.0/20`만, 기본 rdp·icmp 규칙 삭제 |
 | SSH | 콘솔 브라우저 SSH가 앱 내장 브라우저에서 멈춰 `gcloud compute ssh waycode --zone asia-northeast3-c --tunnel-through-iap`로 접속 (gcloud는 `winget install Google.CloudSDK`) |

@@ -24,7 +24,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 가입 초대 코드 관리 (WP-3 AC6). 관리 화면은 없고 API와 {@code deploy/admin.sh invite}만 있다. */
+/**
+ * 가입 초대 코드 관리 (WP-3 AC6). 관리 화면 {@code /admin/signup-invites}(O-1a AC13~AC15, #448)와 {@code
+ * deploy/admin.sh invite}가 쓴다.
+ */
 @Tag(name = AdminApiDocs.TAG, description = AdminApiDocs.TAG_DESCRIPTION)
 @ApiResponse(
         responseCode = "401",

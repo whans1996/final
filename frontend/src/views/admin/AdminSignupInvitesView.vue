@@ -143,7 +143,7 @@ async function confirmRevoke() {
     await revokeSignupInvite(target.id)
     invites.value = invites.value.map((i) => (i.id === target.id ? { ...i, revoked: true } : i))
   } catch (e) {
-    if (e?.response?.status === 404) {
+    if (errorCode(e) === 'INVITE_404') {
       notice.value = GONE
       load()
     } else {

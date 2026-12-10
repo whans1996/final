@@ -70,7 +70,7 @@ class NcsSyncServiceTest {
     void AC10_전체_마감을_넘으면_NCS_002_DB_무변경() {
         StepClock clock = new StepClock();
         int[] fetched = {0};
-        // 쪽마다 40초 걸리고 전체 10쪽이다: 100초 마감이면 3쪽(120초)을 받은 뒤 멈춘다
+        // 쪽마다 40초 걸리고 전체 10쪽이다: 100초 마감이면 80초에 남은 20초가 한 쪽 상한(연결 5초 + 읽기 30초)보다 짧아 3쪽을 받지 않는다
         NcsClient slow =
                 (pageNo, rows) -> {
                     fetched[0]++;
@@ -86,7 +86,57 @@ class NcsSyncServiceTest {
                 .isInstanceOf(BusinessException.class)
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.NCS_002);
-        assertThat(fetched[0]).isEqualTo(3);
+        assertThat(fetched[0]).isEqualTo(2);
+        verifyNoInteractions(mapper, tx);
+    }
+
+    /** 마지막 쪽이 마감 뒤에 도착하면 그대로 커밋하지 않는다: 화면은 시간 초과인데 서버는 저장하는 어긋남을 막는다 (PR 리뷰) */
+    @Test
+    void AC10_마지막_쪽이_마감_뒤에_도착해도_NCS_002_DB_무변경() {
+        StepClock clock = new StepClock();
+        int[] fetched = {0};
+        // 전체 2쪽, 쪽마다 60초: 60초에 남은 40초는 한 쪽 상한 35초보다 길어 받기 시작하지만 120초에 도착한다
+        NcsClient slow =
+                (pageNo, rows) -> {
+                    fetched[0]++;
+                    clock.advance(Duration.ofSeconds(60));
+                    return new NcsPage(2, List.of(item(pageNo)));
+                };
+        NcsSyncMapper mapper = mock(NcsSyncMapper.class);
+        TransactionTemplate tx = mock(TransactionTemplate.class);
+        NcsSyncService service =
+                new NcsSyncService(props(Duration.ofSeconds(100)), slow, mapper, tx, clock);
+
+        assertThatThrownBy(service::sync)
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.NCS_002);
+        assertThat(fetched[0]).isEqualTo(2);
+        verifyNoInteractions(mapper, tx);
+    }
+
+    /** 남은 시간이 한 쪽 상한(연결 + 읽기)보다 짧으면 다음 쪽을 받기 시작하지 않는다: 서버가 마감을 한 쪽만큼 넘겨 끝나지 않게 (PR 리뷰) */
+    @Test
+    void AC10_남은_시간이_한_쪽_상한보다_짧으면_다음_쪽을_받지_않고_NCS_002() {
+        StepClock clock = new StepClock();
+        int[] fetched = {0};
+        // 쪽마다 10초, 전체 100쪽: 70초에 남은 30초 < 35초라 8쪽째를 받지 않는다
+        NcsClient steady =
+                (pageNo, rows) -> {
+                    fetched[0]++;
+                    clock.advance(Duration.ofSeconds(10));
+                    return new NcsPage(100, List.of(item(pageNo)));
+                };
+        NcsSyncMapper mapper = mock(NcsSyncMapper.class);
+        TransactionTemplate tx = mock(TransactionTemplate.class);
+        NcsSyncService service =
+                new NcsSyncService(props(Duration.ofSeconds(100)), steady, mapper, tx, clock);
+
+        assertThatThrownBy(service::sync)
+                .isInstanceOf(BusinessException.class)
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.NCS_002);
+        assertThat(fetched[0]).isEqualTo(7);
         verifyNoInteractions(mapper, tx);
     }
 

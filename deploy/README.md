@@ -139,7 +139,7 @@ deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backup
 ## 8. 남은 일 (사람, 체크리스트)
 
 - [ ] GMS 키를 받으면 3-2절 순서로 mock 해제 → 샘플 분석 → `SAMPLE_ANALYSIS_IDS` (O-1a AC4). 분석 1회 시간·GMS 호출 수·`docker stats` 메모리 최대, 1,000파일 이상 저장소 코드 질문 응답 시간을 잰다 (AC12)
-- [ ] NCS 동기화를 쓸 거면 `DATA_GO_KR_SERVICE_KEY`를 넣고 관리자 동기화 시간·쪽 수를 한 번 잰다 (전체 마감 `ncs.total-timeout` 기본 100초, 넘으면 502 `NCS_002`. 모자라면 실측 × 1.5로 올린다, #327)
+- [ ] NCS 동기화를 쓸 거면 `DATA_GO_KR_SERVICE_KEY`를 넣고 관리자 동기화 시간·쪽 수를 한 번 잰다 (전체 마감 `ncs.total-timeout` 기본 100초, 넘거나 남은 시간이 한 쪽 상한(연결 5초 + 읽기 30초)보다 짧으면 저장 없이 502 `NCS_002`. 모자라면 실측 × 1.5로 올리고, 100초를 넘기면 FE `NCS_SYNC_TIMEOUT_MS`(120초)도 마감보다 길게 같이 늘린다, #327)
 - [ ] 발표 전: `DEMO_PASSWORD` 교체, **노출된 초대 코드 취소**(관리자 → 가입 초대), 봇 토큰 만료(2027-01-09) 확인, 발표 청중 코드는 O-1b에서 만든다
 - [ ] 시연·발표 전날: 백업을 사람 PC로 복사(6절)하고 복구 연습(WP-2 AC30)
 - [ ] Gemini 예산 알림 (GCP 예산과 결제 계정이 다르면)

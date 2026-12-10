@@ -464,3 +464,31 @@ test('O1a AC2 backend가 GEMINI_API_KEY·WORK24_RECRUIT_AUTH_KEY를 받고 .env.
     assert.match(example[at - 1], /^# /, `${key} 바로 위에 설명 주석이 있어야 한다`);
   }
 });
+
+/** `100s`·`30s`·`500ms` 같은 Spring Duration 문자열을 초로. */
+function seconds(text) {
+  const m = String(text).match(/^(\d+)(ms|s|m)$/);
+  assert.ok(m, `알 수 없는 시간 형식: ${text}`);
+  return Number(m[1]) / { ms: 1000, s: 1, m: 1 / 60 }[m[2]];
+}
+
+test('O1a AC10 NCS 전체 마감은 FE 대기보다 짧고 한 쪽 상한(연결 + 읽기)보다 길다 (#327, PR 리뷰)', () => {
+  const props = read('backend/src/main/java/com/vibenote/concept/ncs/sync/NcsProperties.java');
+  const yml = read('backend/src/main/resources/application.yml').split(/^ncs:\s*$/m)[1].split(/^\S/m)[0];
+  const value = (key) => {
+    const fromYml = yml.match(new RegExp(`^ {2}${key}:\\s*(\\S+)\\s*$`, 'm'));
+    if (fromYml) return seconds(fromYml[1]);
+    const camel = key.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+    const fromDefault = props.match(new RegExp(`@DefaultValue\\("([^"]+)"\\) Duration ${camel}\\b`));
+    assert.ok(fromDefault, `ncs.${key}가 application.yml에도 NcsProperties 기본값에도 없다`);
+    return seconds(fromDefault[1]);
+  };
+  const total = value('total-timeout');
+  const onePage = value('connect-timeout') + value('read-timeout');
+  const fe = read('frontend/src/api/adminConcepts.js').match(/NCS_SYNC_TIMEOUT_MS = ([\d_]+)/);
+  assert.ok(fe, 'frontend/src/api/adminConcepts.js에 NCS_SYNC_TIMEOUT_MS가 없다');
+  const feSeconds = Number(fe[1].replaceAll('_', '')) / 1000;
+  // 서버는 남은 시간이 한 쪽 상한보다 짧으면 받지 않으므로 마감 안에 끝난다. 마감 + 저장 시간이 FE 대기 안에 들어와야 한다
+  assert.ok(total + 10 <= feSeconds, `NCS 마감 ${total}초 + 저장 여유 10초가 FE 대기 ${feSeconds}초를 넘는다`);
+  assert.ok(onePage < total, `한 쪽 상한 ${onePage}초가 마감 ${total}초보다 길면 한 쪽도 받지 못한다`);
+});

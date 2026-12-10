@@ -222,6 +222,10 @@ public class CodeQuestionService {
                         "chunks", QaPrompts.chunks(chunks)));
     }
 
+    /**
+     * 멈춘 질문 정리(O-1a AC7·AC8)가 먼저 FAILED로 바꿨으면 {@code complete}는 0행이고 로그만 남긴다. 그래도 받은 답은 이번 응답으로
+     * 돌려준다 (저장되지 않아 목록에는 없고 하루 횟수는 이미 돌려받았다). 드문 경합이라 일부러 예외로 바꾸지 않는다.
+     */
     private CodeQuestionResponse done(CodeQuestion q, QaAnswer.Resolved resolved) {
         saveService.complete(q, resolved.found(), resolved.answer(), resolved.citations());
         return CodeQuestionResponse.from(q);
