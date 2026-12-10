@@ -3,16 +3,16 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-10 11:11 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1a-deploy
+갱신: 2026-12-10 11:12 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1a-deploy
 
 ## 현재 기능
-**O-1a 시험 배포** (12/10~12/11, 브랜치 `feature/O-1a-deploy`, spec `docs/specs/O-1a-trial-deploy.md`) — AC1~AC12 승인 12-10, **#448 흡수 AC13~AC15는 다시 승인 대기 (상태 DRAFT)**. 흡수 #340·#391·#446·#443·#327·#448
+**O-1a 시험 배포** (12/10~12/11, 브랜치 `feature/O-1a-deploy`, spec `docs/specs/O-1a-trial-deploy.md`) — **APPROVED 12-10** (AC1~AC15). 흡수 #340·#391·#446·#443·#327·#448
 보류: **WP-15 Spring AI·RAG 챗봇** (12/12~12/13, 브랜치 `feature/WP-15-spring-ai-chat`, 로드맵 반영 커밋만 push됨, spec 없음, 이슈 #447)
 
 ## 진행 상태
 - [x] 사람 배포 (12-10): `https://waycode-app.duckdns.org` mock LLM 가동, `deploy-1210`=b4f0b699, V58, 운영자 16, 면제 1,16, 참가자 초대 코드 5명·7일(12/17), 백업 cron UTC 19:30·PC 복사 1회
 - [x] spec AC1~AC12 승인, 1.1절 실제 값·함정, 결정로그 2행, 로드맵 O-1a 행
-- [ ] #448 AC13~AC15 승인 → 상태 APPROVED·커밋 `docs(O-1a): #448 흡수 승인`
+- [x] #448 AC13~AC15 승인 (12-10)
 - [ ] `/implement O-1a`
 
 ## 바로 다음 할 일
