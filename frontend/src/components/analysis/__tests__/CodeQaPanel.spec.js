@@ -398,6 +398,51 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     ])
   })
 
+  it('AC15 보내는 사이 다른 대화에 갔다 돌아오면 답을 받은 뒤 그 대화를 새로 부른다 (Codex 리뷰)', async () => {
+    let resolveAsk
+    analysesApi.askQuestion.mockReturnValue(new Promise((r) => (resolveAsk = r)))
+    const wrapper = await mountPanel({ conversationId: 70 })
+    await type(wrapper, '그럼 롤백은요?')
+    await submit(wrapper)
+
+    analysesApi.fetchConversation.mockResolvedValueOnce([])
+    await wrapper.setProps({ conversationId: 80 })
+    await flushPromises()
+    let resolveA
+    analysesApi.fetchConversation.mockReturnValueOnce(new Promise((r) => (resolveA = r)))
+    await wrapper.setProps({ conversationId: 70 })
+    const saved = { ...answered, id: 79, conversationId: 70 }
+    analysesApi.fetchConversation.mockResolvedValueOnce([firstTurn, notFound, saved])
+
+    resolveAsk(saved)
+    await flushPromises()
+    resolveA([firstTurn, notFound])
+    await flushPromises()
+
+    expect(analysesApi.fetchConversation).toHaveBeenCalledTimes(4)
+    expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
+      '70',
+      '78',
+      '79',
+    ])
+  })
+
+  it('AC15 대화를 못 불러왔으면 이어 묻지 않고 다시 시도할 수 있다 (Codex 리뷰)', async () => {
+    analysesApi.fetchConversation.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    const wrapper = await mountPanel({ conversationId: 70 })
+    await type(wrapper, '이어서')
+
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('서버 오류')
+
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-action="ask-question"]').attributes('disabled')).toBeUndefined()
+  })
+
   it('AC30 found false는 회색 안내, 남은 횟수와 주인이 아니면 선정 파일 안내를 보인다', async () => {
     const wrapper = await mountPanel({ mine: false, conversationId: 70 })
 

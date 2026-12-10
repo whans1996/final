@@ -80,6 +80,9 @@ describe('CodeQaThreadList (WP-15 AC15·AC16)', () => {
     expect(failed.text()).toContain('서버 오류')
     await failed.find('[role="alert"] button').trigger('click')
     expect(failed.emitted('retry')).toHaveLength(1)
+    // 좁은 화면(행 목록이 숨음)에도 다시 시도가 있다 (Codex 리뷰)
+    await failed.find('[data-error="threads"] [data-action="retry-threads"]').trigger('click')
+    expect(failed.emitted('retry')).toHaveLength(2)
   })
 
   it('AC15 다음 쪽이 있으면 "대화 더 보기", 주소의 대화가 아직 안 받은 쪽이면 선택 상자에 "고른 대화"', async () => {

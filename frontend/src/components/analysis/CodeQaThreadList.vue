@@ -142,6 +142,22 @@ function when(at) {
     >
       {{ loading ? '불러오는 중' : '대화 더 보기' }}
     </button>
-    <p v-if="error" class="m-0 text-sm text-danger lg:hidden" role="alert">{{ error }}</p>
+    <!-- 좁은 화면은 행 목록이 숨으므로 에러와 다시 시도를 여기에 (Codex 리뷰) -->
+    <div
+      v-if="error"
+      class="flex flex-wrap items-center gap-2 lg:hidden"
+      role="alert"
+      data-error="threads"
+    >
+      <p class="m-0 text-sm text-danger">{{ error }}</p>
+      <button
+        type="button"
+        class="h-8 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        data-action="retry-threads"
+        @click="emit('retry')"
+      >
+        다시 시도
+      </button>
+    </div>
   </nav>
 </template>
