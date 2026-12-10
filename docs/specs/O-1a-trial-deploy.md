@@ -152,7 +152,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 ## 10. 구현 체크리스트
 
 - [x] 브랜치 `feature/O-1a-deploy`
-- [ ] AC1·AC2 compose·`.env.example`·검사 (red → green)
+- [x] AC1·AC2 compose·`.env.example`·검사 (red → green)
 - [ ] AC7~AC10 BE 실패 테스트 → 구현
 - [ ] AC3·AC6 README·결정로그·기획서 7.8절 28 비고·점검 문서 1.8절
 - [ ] AC13~AC15 FE 실패 테스트 → 화면, ui-verifier, 화면 설계서(산출물 06) 관리자 화면 행, PR에서 @JoonseobKim 멘션 (공통 라우트)
