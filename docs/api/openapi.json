@@ -1421,6 +1421,12 @@
       "AskQuestionRequest" : {
         "description" : "코드 질문 요청",
         "properties" : {
+          "conversationId" : {
+            "description" : "이어 물을 대화 ID (WP-15 AC8). 없으면 새 대화. 내 대화·이 분석·답을 받은 턴이 있어야 한다",
+            "example" : 77,
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
           "endLine" : {
             "description" : "붙인 줄 범위 끝 (포함, startLine 이상)",
             "example" : 60,
@@ -1792,6 +1798,36 @@
         "required" : [ "endLine", "fileId", "path", "startLine" ],
         "type" : "object"
       },
+      "CodeConversationSummary" : {
+        "description" : "코드 질문 대화 요약",
+        "properties" : {
+          "conversationId" : {
+            "description" : "대화 ID (= 그 대화 첫 질문 ID)",
+            "example" : 77,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lastAskedAt" : {
+            "description" : "마지막 질문 시각",
+            "example" : "2026-12-11T14:05:40",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "제목 (대화의 첫 질문)",
+            "example" : "주문 저장은 어디서 트랜잭션을 거나요?",
+            "type" : "string"
+          },
+          "turns" : {
+            "description" : "답을 받은 턴 수",
+            "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "conversationId", "lastAskedAt", "title", "turns" ],
+        "type" : "object"
+      },
       "CodeQuestionResponse" : {
         "description" : "코드 질문과 답",
         "properties" : {
@@ -1806,6 +1842,12 @@
               "$ref" : "#/components/schemas/Citation"
             },
             "type" : "array"
+          },
+          "conversationId" : {
+            "description" : "대화 ID (= 그 대화 첫 질문 ID). 이어 물을 때 요청의 conversationId로 보낸다 (WP-15)",
+            "example" : 77,
+            "format" : "int64",
+            "type" : "integer"
           },
           "createdAt" : {
             "description" : "질문한 시각",
@@ -1835,7 +1877,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "answer", "citations", "createdAt", "found", "id", "question" ],
+        "required" : [ "answer", "citations", "conversationId", "createdAt", "found", "id", "question" ],
         "type" : "object"
       },
       "CodeSearchResponse" : {
@@ -6534,6 +6576,37 @@
             "description" : "현재 페이지 항목",
             "items" : {
               "$ref" : "#/components/schemas/ChallengeSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "페이지 크기",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "전체 항목 수",
+            "example" : 134,
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseCodeConversationSummary" : {
+        "description" : "페이지 응답",
+        "properties" : {
+          "items" : {
+            "description" : "현재 페이지 항목",
+            "items" : {
+              "$ref" : "#/components/schemas/CodeConversationSummary"
             },
             "type" : "array"
           },
@@ -13553,6 +13626,216 @@
         "tags" : [ "분석" ]
       }
     },
+    "/api/analyses/{id}/conversations" : {
+      "get" : {
+        "description" : "그 분석에서 내가 한 대화만 마지막 질문 최신순으로 준다. 제목은 첫 질문, turns는 답을 받은 턴 수. 답을 받은 턴이 없는 대화는 빠진다 (WP-15 AC13).",
+        "operationId" : "list_18",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "페이지 번호 (1부터)",
+          "example" : 1,
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "description" : "페이지 번호 (1부터)",
+            "example" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "페이지 크기 (최대 100)",
+          "example" : 20,
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "description" : "페이지 크기 (최대 100)",
+            "example" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseCodeConversationSummary"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비회원 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·지운 분석·볼 수 없는 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "내 코드 질문 대화 목록",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/conversations/{conversationId}" : {
+      "delete" : {
+        "description" : "내 대화의 질문을 모두 지운다 (답을 못 만든 턴 포함). 오늘 쓴 질문 횟수는 돌아오지 않는다 (WP-15 AC14).",
+        "operationId" : "delete_8",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "삭제"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비회원 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석, 없는·남의 대화 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "코드 질문 대화 삭제",
+        "tags" : [ "분석" ]
+      },
+      "get" : {
+        "description" : "내 대화의 답을 받은 턴을 오래된 순으로 준다 (최대 10개, WP-15 AC14).",
+        "operationId" : "get_2",
+        "parameters" : [ {
+          "description" : "비밀 링크 토큰 (WP-1 P11)",
+          "in" : "header",
+          "name" : "X-Share-Token",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "conversationId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/CodeQuestionResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비회원 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "볼 수 없는 분석, 없는·남의 대화 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "코드 질문 대화 하나",
+        "tags" : [ "분석" ]
+      }
+    },
     "/api/analyses/{id}/cover-letters" : {
       "get" : {
         "description" : "그 분석의 내 자소서 확인 기록을 최근 요청 순으로 최대 20개 준다. 원문·주장 요약은 없다.",
@@ -14601,7 +14884,7 @@
     "/api/analyses/{id}/flows/{flowId}" : {
       "delete" : {
         "description" : "내 분석의 DONE·FAILED 흐름 하나와 그 흐름의 다른 수준 설명(WP-6)을 지운다 (WP-5 AC27). 지우면 분석당 흐름 상한 칸이 빈다. 만드는 중(PENDING)인 흐름은 지울 수 없다.",
-        "operationId" : "delete_8",
+        "operationId" : "delete_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -15477,7 +15760,7 @@
         "tags" : [ "분석" ]
       },
       "post" : {
-        "description" : "DONE 분석의 코드에 대해 묻고 파일:줄 출처가 붙은 답을 받는다. 주인은 인덱스 전체(선정 밖 포함), 주인이 아닌 회원(공개 분석·비밀 링크)은 선정 파일만 근거로 쓴다. 근거가 없으면 found=false와 안내 문구. 하루 20회(LLM 실패 제외, WP-11 K2).",
+        "description" : "DONE 분석의 코드에 대해 묻고 파일:줄 출처가 붙은 답을 받는다. 주인은 인덱스 전체(선정 밖 포함), 주인이 아닌 회원(공개 분석·비밀 링크)은 선정 파일만 근거로 쓴다. 근거가 없으면 found=false와 안내 문구. 하루 20회(LLM 실패 제외, WP-11 K2). conversationId를 주면 그 대화의 다음 턴으로 이어 묻고 직전 3턴을 기억한다 (WP-15, Spring AI ChatClient·RAG).",
         "operationId" : "ask",
         "parameters" : [ {
           "description" : "비밀 링크 토큰 (WP-1 P11). 활성 링크의 분석이면 비공개여도 선정 파일 안에서 묻는다",
@@ -15525,7 +15808,7 @@
                 }
               }
             },
-            "description" : "질문 빈 값·500자 초과, 줄 범위 잘못, presetKey가 entry·storage·errors 밖 (COMMON_400)"
+            "description" : "질문 빈 값·500자 초과, 줄 범위 잘못, presetKey가 entry·storage·errors 밖, 대화에 답을 받은 턴이 10개 (COMMON_400)"
           },
           "401" : {
             "content" : {
@@ -15545,7 +15828,7 @@
                 }
               }
             },
-            "description" : "없는 분석·지운 분석·볼 수 없는 분석, 볼 수 없는 fileId (ANALYSIS_404)"
+            "description" : "없는 분석·지운 분석·볼 수 없는 분석, 볼 수 없는 fileId, 없는·남의·다른 분석의 대화나 답을 받은 턴이 없는 대화 (ANALYSIS_404)"
           },
           "409" : {
             "content" : {
@@ -15555,7 +15838,7 @@
                 }
               }
             },
-            "description" : "분석이 끝나지 않음 (ANALYSIS_031)"
+            "description" : "분석이 끝나지 않음 (ANALYSIS_031), 같은 대화에 답을 기다리는 질문 (QA_409)"
           },
           "429" : {
             "content" : {

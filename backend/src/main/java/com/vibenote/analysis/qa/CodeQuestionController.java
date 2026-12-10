@@ -44,12 +44,15 @@ public class CodeQuestionController {
             description =
                     "DONE 분석의 코드에 대해 묻고 파일:줄 출처가 붙은 답을 받는다. 주인은 인덱스 전체(선정 밖 포함), 주인이 아닌 회원(공개 분석·비밀"
                         + " 링크)은 선정 파일만 근거로 쓴다. 근거가 없으면 found=false와 안내 문구. 하루 20회(LLM 실패 제외, WP-11"
-                        + " K2).")
+                        + " K2). conversationId를 주면 그 대화의 다음 턴으로 이어 묻고 직전 3턴을 기억한다 (WP-15, Spring"
+                        + " AI ChatClient·RAG).")
     @ResponseStatus(HttpStatus.CREATED)
     @ApiResponse(responseCode = "201", description = "답 저장")
     @ApiResponse(
             responseCode = "400",
-            description = "질문 빈 값·500자 초과, 줄 범위 잘못, presetKey가 entry·storage·errors 밖 (COMMON_400)",
+            description =
+                    "질문 빈 값·500자 초과, 줄 범위 잘못, presetKey가 entry·storage·errors 밖, 대화에 답을 받은 턴이 10개"
+                            + " (COMMON_400)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "401",
@@ -57,11 +60,13 @@ public class CodeQuestionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "404",
-            description = "없는 분석·지운 분석·볼 수 없는 분석, 볼 수 없는 fileId (ANALYSIS_404)",
+            description =
+                    "없는 분석·지운 분석·볼 수 없는 분석, 볼 수 없는 fileId, 없는·남의·다른 분석의 대화나 답을 받은 턴이 없는 대화"
+                            + " (ANALYSIS_404)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "분석이 끝나지 않음 (ANALYSIS_031)",
+            description = "분석이 끝나지 않음 (ANALYSIS_031), 같은 대화에 답을 기다리는 질문 (QA_409)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "429",

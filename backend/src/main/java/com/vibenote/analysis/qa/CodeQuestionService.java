@@ -173,6 +173,44 @@ public class CodeQuestionService {
         return PageResponse.of(items, query, mapper.countDone(analysisId, userId));
     }
 
+    /** 그 분석의 내 대화 (DONE 턴이 있는 것만, 마지막 질문 최신순, WP-15 AC13). 분석을 볼 수 없으면 404. */
+    @Transactional(readOnly = true)
+    public PageResponse<CodeConversationSummary> conversations(
+            AnalysisViewer viewer, long analysisId, PageQuery query) {
+        analysisService.checkViewable(viewer, analysisId);
+        long userId = viewer.userId();
+        return PageResponse.of(
+                mapper.findConversations(analysisId, userId, query.size(), query.offset()),
+                query,
+                mapper.countConversations(analysisId, userId));
+    }
+
+    /** 내 대화의 DONE 턴 전부, 오래된 순 (WP-15 AC14). 없는·남의 대화는 404. */
+    @Transactional(readOnly = true)
+    public List<CodeQuestionResponse> conversation(
+            AnalysisViewer viewer, long analysisId, long conversationId) {
+        analysisService.checkViewable(viewer, analysisId);
+        List<CodeQuestionResponse> turns =
+                mapper.findTurns(analysisId, viewer.userId(), conversationId).stream()
+                        .map(CodeQuestionResponse::from)
+                        .toList();
+        if (turns.isEmpty()) {
+            throw new BusinessException(ErrorCode.ANALYSIS_404);
+        }
+        return turns;
+    }
+
+    /** 내 대화의 질문 전부(FAILED·PENDING 포함)를 지운다 (WP-15 AC14). 하루 사용 기록은 남는다. 없는·남의 대화는 404. */
+    @Transactional
+    public void deleteConversation(AnalysisViewer viewer, long analysisId, long conversationId) {
+        analysisService.checkViewable(viewer, analysisId);
+        long userId = viewer.userId();
+        if (mapper.threadState(analysisId, userId, conversationId).doneTurns() == 0) {
+            throw new BusinessException(ErrorCode.ANALYSIS_404);
+        }
+        mapper.deleteThread(analysisId, userId, conversationId);
+    }
+
     /** 분석 삭제·회원 탈퇴(분석을 모두 지움) 때 그 분석의 질문을 지운다 (AC29). 사용 기록은 남는다. 삭제 트랜잭션 안에서 처리된다. */
     @EventListener
     public void onAnalysisDeleted(AnalysisDeletedEvent event) {
