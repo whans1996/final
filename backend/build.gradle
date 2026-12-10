@@ -30,6 +30,7 @@ ext {
     mybatisVersion = '4.1.0'
     springdocVersion = '3.2.0'
     jjwtVersion = '0.13.0'
+    springAiVersion = '2.0.3'
 }
 
 dependencies {
@@ -48,6 +49,12 @@ dependencies {
     implementation 'com.github.javaparser:javaparser-core:3.28.2'
     // 버전 비교 줄 차이(WP-11 AC17). Apache 2.0
     implementation 'io.github.java-diff-utils:java-diff-utils:4.15'
+    // Spring AI (WP-15, 강사 필수 12-10): GMS ChatModel·ChatClient·RAG advisor. starter·autoconfigure는 넣지 않는다
+    // (mock 기동에 자동 구성이 끼지 않게, 빈은 LlmConfig가 직접 만든다. docs/specs/WP-15-spring-ai-chat.md AC4)
+    implementation platform("org.springframework.ai:spring-ai-bom:${springAiVersion}")
+    implementation 'org.springframework.ai:spring-ai-openai'
+    implementation 'org.springframework.ai:spring-ai-client-chat'
+    implementation 'org.springframework.ai:spring-ai-rag'
     runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
     runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
     runtimeOnly 'com.mysql:mysql-connector-j'

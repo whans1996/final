@@ -289,6 +289,8 @@ llm:
     # 단계별 모델 (키는 LlmStage.key(): overview|file|flow|concept|quiz|recommend|interview|seed_source|qa 등, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
     stage-models: {}
     timeout: 60s
+    # GMS를 부르는 방식 (WP-15): spring-ai(기본, Spring AI OpenAiChatModel) | rest(되돌리기, RestClient 직접 호출). 다른 값이면 기동 실패
+    client: ${GMS_CLIENT:spring-ai}
   gemini:
     api-key: ${GEMINI_API_KEY:}
     # 평가 비교·판정 전용 (김동환 결제 Tier 1, 12-01). 11월 무료 등급 때 고른 안정 모델 (gemini-2.5-flash는 deprecated)

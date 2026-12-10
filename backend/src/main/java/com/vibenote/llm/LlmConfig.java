@@ -20,7 +20,8 @@ import org.springframework.web.client.RestClient;
  * <ul>
  *   <li>{@code mock}(기본): {@code Logging(Mock)}
  *   <li>{@code gms}: {@code Fallback(Logging(Gms), Logging(Ollama))} — GMS 실패 시 재시도 없이 Ollama(간이
- *       모드)
+ *       모드). GMS 자리는 {@code llm.gms.client}가 {@code spring-ai}(기본)면 {@link SpringAiGmsLlmClient},
+ *       {@code rest}면 {@link GmsLlmClient} (WP-15 AC1)
  *   <li>{@code ollama}: {@code Fallback(Logging(Ollama))} — 실패를 {@code LLM_503}으로 바꾸려고 감싼다
  *   <li>{@code gemini}: {@code Fallback(Logging(Gemini))} — 평가 비교용. 폴백 없음
  * </ul>
@@ -34,6 +35,8 @@ public class LlmConfig {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
     static final String PROVIDERS = "mock, gms, ollama, gemini";
+    static final String GMS_CLIENTS =
+            LlmProperties.Gms.CLIENT_SPRING_AI + ", " + LlmProperties.Gms.CLIENT_REST;
 
     /** 공급자별 클라이언트를 비상 스위치·서비스 하루 상한 가드로 감싼다 (WP-2 AC19·AC20). */
     @Bean
@@ -132,9 +135,24 @@ public class LlmConfig {
                             + blank
                             + ". 값을 넣거나 그 줄을 지우세요(기본 모델을 씁니다).");
         }
-        GmsLlmClient client =
-                new GmsLlmClient(withTimeout(builder, props.timeout()), props, schemas);
-        return new UsageLoggingLlmClient(client, "gms", client::modelFor, mapper);
+        String client = props.client().trim().toLowerCase(Locale.ROOT);
+        return switch (client) {
+            case LlmProperties.Gms.CLIENT_SPRING_AI -> {
+                SpringAiGmsLlmClient springAi = new SpringAiGmsLlmClient(props, schemas);
+                yield new UsageLoggingLlmClient(springAi, "gms", springAi::modelFor, mapper);
+            }
+            case LlmProperties.Gms.CLIENT_REST -> {
+                GmsLlmClient rest =
+                        new GmsLlmClient(withTimeout(builder, props.timeout()), props, schemas);
+                yield new UsageLoggingLlmClient(rest, "gms", rest::modelFor, mapper);
+            }
+            default ->
+                    throw new IllegalStateException(
+                            "llm.gms.client(GMS_CLIENT)는 "
+                                    + GMS_CLIENTS
+                                    + " 중 하나여야 합니다: "
+                                    + client);
+        };
     }
 
     static LlmClient gemini(

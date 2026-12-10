@@ -76,6 +76,7 @@ GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저
 2. `docker compose -f deploy/compose.yml up -d` → `logs -f backend`에서 기동 거부가 없는지
 3. 시연 계정으로 샘플 저장소를 분석해 **공개**로 바꾼 뒤 그 ID를 `SAMPLE_ANALYSIS_IDS`에 넣고 `up -d` (5절)
 4. mock 때 만든 분석은 fixture 결과라 시연에 쓰지 않는다 (필요하면 지운다)
+5. GMS 호출은 기본이 Spring AI(`GMS_CLIENT=spring-ai`, WP-15)다. GMS 응답이 이상하거나 기동이 거부되면 `deploy/.env`에 `GMS_CLIENT=rest`를 넣고 `up -d`로 예전 `RestClient` 호출로 되돌린다 (하루 상한·폴백·사용 기록은 같다)
 
 ## 4. 비상 스위치·비용 (A7)
 
