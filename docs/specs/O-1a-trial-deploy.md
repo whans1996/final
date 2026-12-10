@@ -19,15 +19,24 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 
 | 항목 | 값·내용 |
 |---|---|
-| VM | GCP `waycode`, `asia-northeast3-c`, e2-medium, 고정 외부 IP `34.158.192.64` |
-| 공개 주소 | `https://waycode-app.duckdns.org` (`waycode`는 다른 사용자가 써서 `waycode-app`) |
+| 프로젝트 / VM | GCP 프로젝트 `gen-lang-client-0544127759` / VM `waycode` (`asia-northeast3-c`, e2-medium, Ubuntu 24.04, 디스크 30GB) |
+| 고정 IP / 공개 주소 | `34.158.192.64` / `https://waycode-app.duckdns.org` (DuckDNS `waycode`는 다른 사람 소유라 `waycode-app`) |
 | 방화벽 | TCP 80·443 공개. SSH 22는 IAP 범위 `35.235.240.0/20`만, 기본 rdp·icmp 규칙 삭제 |
-| SSH | 콘솔 브라우저 SSH가 앱 내장 브라우저에서 멈춰 `gcloud compute ssh --tunnel-through-iap`로 접속 |
-| 저장소 | main에는 `deploy/`가 없어 VM clone을 **develop**으로 전환. 업데이트도 develop에서 `git pull` |
-| 이미지 | `deploy-1210` 태그 → Actions "배포 이미지" 성공 → `IMAGE_TAG=deploy-1210` |
-| GitHub 토큰 | 봇 계정 `KimDongHwan12` fine-grained(공개 저장소 읽기), **만료 2027-01-09** |
-| LLM | **임시 mock** (`LLM_PROVIDER=mock`, `ALLOW_MOCK_LLM=true`). GMS 키를 받으면 전환 (AC4) |
-| 첫 기동 순서 | **80·443을 처음부터 연 채** 초대 코드 1개(1회용)만 만들고 → 운영자 가입 → `admin.sh promote` (1.2절 ①) |
+| SSH | 콘솔 브라우저 SSH가 앱 내장 브라우저에서 멈춰 `gcloud compute ssh waycode --zone asia-northeast3-c --tunnel-through-iap`로 접속 (gcloud는 `winget install Google.CloudSDK`) |
+| 저장소 | clone 기본 브랜치 main에는 `deploy/`가 없어 VM은 **develop**을 쓴다. 배포 때도 develop에서 `git pull` |
+| 이미지 | `ghcr.io/whans1996/vibenote-backend`·`vibenote-web` `:deploy-1210` (둘 다 public 패키지, VM `docker login` 불필요) |
+| 비용 | VM 월 약 $35. GCP 예산 알림 월 ₩70,000 (50·90·100%, 크레딧 차감 전 총비용 기준) |
+| 운영자 / 한도 면제 | 운영자 회원 ID 16 (ADMIN 승격 끝). `AI_LIMITS_EXEMPT_USER_IDS=1,16` |
+| GitHub 토큰 | 봇 계정 `KimDongHwan12` fine-grained(공개 저장소 읽기 전용), **만료 2027-01-09** |
+| LLM | **임시 mock** (`LLM_PROVIDER=mock`, `ALLOW_MOCK_LLM=true`). GMS 키를 받으면 전환 (AC4). `SAMPLE_ANALYSIS_IDS`는 키를 넣은 뒤 만든다 |
+| 백업 | crontab 매일 KST 04:30 `backup.sh` → `~/vibenote-backups`, 최근 7개만. VM 시계가 UTC라 crontab에는 UTC로 바꿔 적는다(`30 19 * * *`). 시연·발표 전날 사람 PC로 복사 |
+| 첫 기동 순서 | **80·443을 처음부터 연 채** 초대 코드 1개(1회용)만 만들고 → 운영자 가입 → `admin.sh promote 16` (1.2절 ①) |
+
+겪은 함정 (README "함정"절과 작업로그 `AI 활용` 줄에 남긴다, 산출물 08 소재):
+
+- Windows PowerShell에서 SSH로 여러 줄 명령·stdin을 보내면 줄바꿈(CRLF)·BOM·잘림이 생겼다. **LF 스크립트 파일을 `gcloud compute scp`로 올려 VM에서 실행**하면 안정적이다
+- GitHub 토큰은 만들 때 한 번만 보인다. 복사 버튼이 아니라 터미널 글자를 드래그 복사하면 클립보드를 덮어써서 여러 번 실패했다 → 토큰은 복사 버튼으로 받아 바로 `.env`에 붙인다
+- crontab은 VM 시간대(UTC) 기준이다. KST 04:30 = UTC 19:30 (전날)
 
 ### 1.2 정한 것 (12-10 `/spec O-1a`, 사용자 선택)
 
@@ -41,7 +50,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 
 ## 2. 수용 기준 (Acceptance Criteria)
 
-> 테스트 이름에 AC 번호를 넣는다. "사람 확인"은 VM에서 사람이 돌린 결과를 PR 본문 "시험 배포 기록"에 붙인다 (이 PC에는 gcloud가 없다).
+> 테스트 이름에 AC 번호를 넣는다. "사람 확인"은 VM에서 사람이 돌린 결과를 PR 본문 "시험 배포 기록"에 붙인다 (VM 명령은 사람이 IAP SSH로 돌린다).
 
 **필수** = AC1~AC11 (12/11 넘겨주기 전), **나중** = AC12 (GMS 키가 늦으면 ST-1로 넘김).
 
@@ -51,7 +60,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 |---|---|---|---|
 | AC1 | `application.yml`·`application-prod.yml`이 쓰는 환경변수 `${KEY}` | `deploy.test.mjs`가 compose backend `environment:`와 대조하면 | 각 키는 compose에 있거나, 이유를 적은 "넘기지 않는 키" 목록(`DB_URL`·`OLLAMA_*`·`GEMINI_MODEL` 등)에 있어야 한다. 어느 쪽에도 없으면 실패한다 (WP-15처럼 새 키를 더할 때 같은 빈틈을 막는다) |
 | AC2 | compose·`.env.example` | 배포하면 | backend가 `GEMINI_API_KEY`·`WORK24_RECRUIT_AUTH_KEY`를 받고, `.env.example`에 두 키가 설명과 함께 있다 (값 없음, 기존 AC1 검사 유지). `LLM_PROVIDER=gms` + Gemini 키면 코드 Q&A가 `EmbeddingReranker`를 쓴다 (`EmbeddingConfig` 기존 동작) |
-| AC3 | `deploy/README.md` | 다른 사람이 처음부터 배포하면 | 1.1절 사실대로 따라 할 수 있다: ① VM clone 뒤 `git switch develop`, 업데이트도 develop ② IAP SSH 명령과 방화벽(22는 `35.235.240.0/20`) ③ **포트를 처음부터 연 채** 초대 코드 1개 → 가입 → 승격 → 참가자 코드 ④ 봇 토큰 만료 2027-01-09 전에 교체 ⑤ mock으로 먼저 띄웠다가 GMS로 바꾸는 절차(AC4) ⑥ 남은 일(1.1절 표 아래, 7절)의 체크리스트. 바뀐 순서는 결정로그 새 행·기획서 7.8절 28 비고·점검 문서 1.8절 링크 문구에 같이 반영한다 |
+| AC3 | `deploy/README.md` | 다른 사람이 처음부터 배포하면 | 1.1절 사실대로 따라 할 수 있다: ① VM clone 뒤 `git switch develop`, 업데이트도 develop(`deploy-*` 태그 push → VM `git pull` → `compose pull` → `up -d`) ② gcloud 설치(`winget install Google.CloudSDK`)·IAP SSH 명령과 방화벽(22는 `35.235.240.0/20`) ③ **포트를 처음부터 연 채** 초대 코드 1개 → 가입 → 승격 → 참가자 코드 (5절 순서 고침) ④ 봇 토큰 만료 2027-01-09 전에 교체 ⑤ mock으로 먼저 띄웠다가 GMS로 바꾸는 절차(AC4) ⑥ 백업 crontab을 UTC로(`30 19 * * *` = KST 04:30, 6절의 `30 4 * * *` 고침)·전날 PC로 복사 ⑦ 비용·예산 알림 ⑧ "함정"절(1.1절 세 가지) ⑨ 남은 일(8절)의 체크리스트. 바뀐 순서는 결정로그 새 행·기획서 7.8절 28 비고·점검 문서 1.8절 링크 문구에 같이 반영한다 |
 | AC4 | 서버가 mock으로 떠 있다 | 사람이 `.env`를 `LLM_PROVIDER=gms`·`ALLOW_MOCK_LLM=false`·`GMS_API_KEY`·`GEMINI_API_KEY`로 바꾸고 `up -d` 하면 | backend가 prod 가드를 통과해 GMS로 분석하고, `SAMPLE_ANALYSIS_IDS`는 이 뒤에 시연 계정으로 샘플을 분석·공개한 ID로 넣는다 (README 절차. 사람 확인) |
 | AC5 | #340 내보내기 파일 이름 | 배포 주소에서 포트폴리오를 내보내면 | Caddy가 FE·API를 한 출처로 내므로 CORS 노출 헤더 없이 파일 이름이 `{프로젝트}-v{n}.md`다. 사람 확인 뒤 #340을 닫는다 (코드 변경 없음) |
 | AC6 | #391 VM 메모리 4GB | 배포에서 GMS가 실패하면 | Ollama를 넣지 않는다(qwen2.5-coder:7b가 메모리에 못 들어감). `LLM_503`으로 끝나며, 분석 요청 화면·`/terms` 4절 문구("로컬 AI가 있으면 간이 분석, 없으면 실패")가 이 상태와 맞는지 확인하고, README "비상 스위치·비용" 절에 "배포에는 간이 분석 폴백이 없다"를 적는다. 화면 간이 모드 배지는 간이 결과가 없으면 나오지 않으므로 고치지 않는다 |
@@ -69,7 +78,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC11 | `https://waycode-app.duckdns.org` (mock이어도 된다) | 사람이 아래를 돌리면 | ① 인증서가 Let's Encrypt ② `curl -sI`로 보안 헤더 한 번씩, `/actuator/health` 404 ③ 초대 코드 없는 가입 거절 ④ 10MB ZIP 업로드 성공 ⑤ `/analyses/1` 등 SPA 주소 새로고침 정상 ⑥ `docker compose restart backend` 뒤 로그인 유지(Refresh)·데이터 유지 ⑦ `backup.sh` 한 번 → 파일 두 개 생성. 김준섭 초대 코드를 만들어 넘기면 12/11 넘겨주기(A→A·B)가 끝난다 |
+| AC11 | `https://waycode-app.duckdns.org` (mock이어도 된다) | 사람이 아래를 돌리면 | ① 인증서가 Let's Encrypt ② `curl -sI`로 보안 헤더 한 번씩, `/actuator/health` 404 ③ 초대 코드 없는 가입 거절 ④ 10MB ZIP 업로드 성공 ⑤ `/analyses/1` 등 SPA 주소 새로고침 정상 ⑥ `docker compose restart backend` 뒤 로그인 유지(Refresh)·데이터 유지 ⑦ `backup.sh` 한 번 → 파일 두 개 생성, `crontab -l`이 UTC 19:30. 김준섭 초대 코드를 만들어 넘기면 12/11 넘겨주기(A→A·B)가 끝난다 |
 | AC12 | GMS 키가 들어온 서버 | 시연 샘플 저장소(수백 파일)로 분석 1회, 1,000파일 이상 저장소로 코드 질문 1회 | 분석 시간·GMS 호출 수·`docker stats` 메모리 최대, 질문 응답 시간을 기록한다. 호출 수로 `LLM_DAILY_CALL_LIMIT`(지금 1500 = 분석 약 100회분) 기본값이 맞는지 보고, 다르면 `.env.example` 설명과 `application.yml` 기본값을 고친다. Q&A가 30초를 넘으면 AC9 상한을 줄인다 |
 
 ## 3. API 계약
@@ -107,7 +116,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 ## 8. 범위 밖
 
 - O-1b 최종 배포(12/18~20): EV-3 최종 프롬프트 반영, 시연 사전 분석, mysqldump VM 밖 복사 확정, 시연 PC compose, 발표 청중 초대 코드
-- **사람이 할 남은 일** (코드 아님, README 체크리스트로만): 한도 면제 계정 `AI_LIMITS_EXEMPT_USER_IDS`(시연 계정 가입 뒤), 백업 crontab과 VM 밖 백업(`gcloud compute scp` 또는 GCS), 발표 전 `DEMO_PASSWORD` 교체, Gemini 예산 알림, GMS 키 받으면 AC4
+- **사람이 할 남은 일** (코드 아님, README 체크리스트로만): GMS 키 발급 뒤 mock 해제(AC4)·샘플 분석 생성(`SAMPLE_ANALYSIS_IDS`), 발표 전 `DEMO_PASSWORD` 교체와 봇 토큰 만료 확인, 시연·발표 전날 사람 PC로 백업 복사와 복구 연습(WP-2 AC30), Gemini 예산 알림(GCP 예산 알림과 결제 계정이 다르면). 한도 면제(`1,16`)와 백업 crontab은 12-10에 끝냈다
 - Ollama 배포·더 작은 로컬 모델 (#391에서 뺌), 업타임 감시·Sentry (결정 35)
 - WP-15 Spring AI 전환 (12/12~13, 별도 spec). AC1 검사가 WP-15의 새 환경변수도 잡는다
 - K1 GitHub App, 정리 cron (결정 35)
