@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- WP-11 K2 코드 Q&A (docs/specs/WP-11-qa-search.md AC18~AC29) -->
+<!-- WP-11 K2 코드 Q&A (docs/specs/WP-11-qa-search.md AC18~AC29), WP-15 대화(thread_id = 대화 첫 질문 id, AC8~AC14) -->
 <mapper namespace="com.vibenote.analysis.qa.CodeQuestionMapper">
 
     <resultMap id="qaFile" type="com.vibenote.analysis.qa.QaFile">
@@ -9,6 +9,22 @@
             <arg column="path" javaType="java.lang.String"/>
             <arg column="selected" javaType="_boolean"/>
             <arg column="content" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="threadState" type="com.vibenote.analysis.qa.ThreadState">
+        <constructor>
+            <arg column="done_turns" javaType="_long"/>
+            <arg column="pending_turns" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="conversation" type="com.vibenote.analysis.qa.CodeConversationSummary">
+        <constructor>
+            <arg column="conversation_id" javaType="_long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="turns" javaType="_int"/>
+            <arg column="last_asked_at" javaType="java.time.LocalDateTime"/>
         </constructor>
     </resultMap>
 
@@ -55,11 +71,68 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO code_questions
-            (analysis_id, user_id, question, preset_key, file_id, start_line, end_line, status, created_at)
+            (analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, status, created_at)
         VALUES
-            (#{analysisId}, #{userId}, #{question}, #{presetKey}, #{fileId}, #{startLine}, #{endLine}, #{status},
-             #{createdAt})
+            (#{analysisId}, #{userId}, #{threadId}, #{question}, #{presetKey}, #{fileId}, #{startLine}, #{endLine},
+             #{status}, #{createdAt})
     </insert>
+
+    <!-- WP-15: 첫 질문은 자기 id가 대화 id다 (begin과 같은 트랜잭션) -->
+    <update id="startThread">
+        UPDATE code_questions SET thread_id = id WHERE id = #{id}
+    </update>
+
+    <!-- WP-15 AC11·AC12: 그 회원·그 분석의 대화 상태. 행이 없으면 둘 다 0 -->
+    <select id="threadState" resultMap="threadState">
+        SELECT COALESCE(SUM(status = 'DONE'), 0) AS done_turns,
+               COALESCE(SUM(status = 'PENDING'), 0) AS pending_turns
+        FROM code_questions
+        WHERE thread_id = #{threadId} AND analysis_id = #{analysisId} AND user_id = #{userId}
+    </select>
+
+    <!-- WP-15 AC9: ChatMemory가 읽는 직전 DONE 턴 (최신순으로 limit개, 호출부가 오래된 순으로 뒤집는다) -->
+    <select id="findRecentTurns" resultMap="question">
+        SELECT id, analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, status, found,
+               answer, citations, created_at
+        FROM code_questions
+        WHERE thread_id = #{threadId} AND status = 'DONE'
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- WP-15 AC14: 대화의 DONE 턴 전부 (오래된 순) -->
+    <select id="findTurns" resultMap="question">
+        SELECT id, analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, status, found,
+               answer, citations, created_at
+        FROM code_questions
+        WHERE thread_id = #{threadId} AND analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+        ORDER BY created_at, id
+    </select>
+
+    <!-- WP-15 AC13: DONE 턴이 있는 대화만. 제목 = 가장 이른 DONE 질문, 마지막 질문 시각 최신순 -->
+    <select id="findConversations" resultMap="conversation">
+        SELECT t.thread_id AS conversation_id, q.question AS title, t.turns, t.last_asked_at
+        FROM (
+            SELECT thread_id, COUNT(*) AS turns, MIN(id) AS first_id, MAX(created_at) AS last_asked_at
+            FROM code_questions
+            WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+            GROUP BY thread_id
+        ) t
+        JOIN code_questions q ON q.id = t.first_id
+        ORDER BY t.last_asked_at DESC, t.thread_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countConversations" resultType="long">
+        SELECT COUNT(DISTINCT thread_id) FROM code_questions
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+    </select>
+
+    <!-- WP-15 AC14: 대화의 질문 전부(FAILED·PENDING 포함). 사용 기록은 question_id가 NULL이 되어 남는다 -->
+    <delete id="deleteThread">
+        DELETE FROM code_questions
+        WHERE thread_id = #{threadId} AND analysis_id = #{analysisId} AND user_id = #{userId}
+    </delete>
 
     <insert id="insertUsage">
         INSERT INTO code_question_usages (user_id, question_id, requested_at)
@@ -104,7 +177,7 @@
     </select>
 
     <select id="findDone" resultMap="question">
-        SELECT id, analysis_id, user_id, question, preset_key, file_id, start_line, end_line, status, found,
+        SELECT id, analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, status, found,
                answer, citations, created_at
         FROM code_questions
         WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'

@@ -247,9 +247,11 @@ export function searchAnalysisCode(id, q, { signal } = {}) {
 /**
  * 분석 코드에 묻는다 (WP-11 K2 AC18·AC27·AC31). 주인은 인덱스 전체, 주인이 아니면(공개·비밀 링크) 선정 파일만 근거로 쓴다.
  * 비밀 링크로 연 분석이면 그 토큰을 헤더로 보낸다 (http 인터셉터는 GET에만 붙인다).
- * 400 COMMON_400, 404 ANALYSIS_404, 409 ANALYSIS_031, 429 QA_429, 502 QA_502(횟수 차감 없음), 503 LLM_001.
- * @param {{ question: string, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null }} body
- * @returns {Promise<{ id: number, question: string, answer: string, found: boolean, citations: { fileId: number, path: string, startLine: number, endLine: number }[], presetKey: string|null, createdAt: string }>}
+ * conversationId를 주면 그 대화의 다음 턴으로 이어 묻는다 (WP-15 AC8). 응답 conversationId는 새 대화면 이 질문 id.
+ * 400 COMMON_400(대화 DONE 턴 10개면 details.conversationId), 404 ANALYSIS_404(없는·남의 대화 포함), 409 ANALYSIS_031·QA_409(같은 대화에 답을 기다리는 질문),
+ * 429 QA_429, 502 QA_502(횟수 차감 없음), 503 LLM_001.
+ * @param {{ question: string, conversationId?: number|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null }} body
+ * @returns {Promise<{ id: number, conversationId: number, question: string, answer: string, found: boolean, citations: { fileId: number, path: string, startLine: number, endLine: number }[], presetKey: string|null, createdAt: string }>}
  */
 export function askQuestion(id, body, { signal } = {}) {
   const token = shareTokenOf(id)
@@ -270,6 +272,42 @@ export function fetchQuestions(id, { page = 1, size = 20 } = {}, { signal } = {}
   return http
     .get(`/analyses/${id}/questions`, { params: { page, size }, signal })
     .then((res) => res.data)
+}
+
+/**
+ * 그 분석의 내 코드 질문 대화 (WP-15 AC13, 마지막 질문 최신순, 쪽당 20). 답을 받은 턴이 없는 대화는 빠진다.
+ * 401 AUTH_401, 404 ANALYSIS_404.
+ * @returns {Promise<{ items: { conversationId: number, title: string, turns: number, lastAskedAt: string }[], page: number, size: number, total: number }>}
+ */
+export function fetchConversations(id, { page = 1, size = 20 } = {}, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/conversations`, { params: { page, size }, signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 내 대화 하나의 답을 받은 턴 전부, 오래된 순 (WP-15 AC14). 없는·남의 대화는 404 ANALYSIS_404.
+ * @returns {Promise<object[]>} askQuestion 응답과 같은 모양의 목록
+ */
+export function fetchConversation(id, conversationId, { signal } = {}) {
+  return http
+    .get(`/analyses/${id}/conversations/${conversationId}`, { signal })
+    .then((res) => res.data)
+}
+
+/**
+ * 내 대화를 지운다 (WP-15 AC14, 204). 오늘 쓴 질문 횟수는 돌아오지 않는다. 없는·남의 대화는 404 ANALYSIS_404,
+ * 답을 기다리는 질문이 있으면 409 QA_409.
+ * @returns {Promise<void>}
+ */
+export function deleteConversation(id, conversationId) {
+  // 비밀 링크로 연 분석이면 토큰을 직접 붙인다 (http 인터셉터는 GET에만 붙인다, PR 리뷰)
+  const token = shareTokenOf(id)
+  return http
+    .delete(`/analyses/${id}/conversations/${conversationId}`, {
+      headers: token ? { [SHARE_TOKEN_HEADER]: token } : undefined,
+    })
+    .then(() => undefined)
 }
 
 /**

@@ -3,12 +3,13 @@ package com.vibenote.analysis.qa;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** {@code code_questions} 한 행 (V58, WP-11 K2). */
+/** {@code code_questions} 한 행 (V58, WP-11 K2. V59 대화 id, WP-15). */
 public class CodeQuestion {
 
     private Long id;
     private long analysisId;
     private long userId;
+    private Long threadId;
     private String question;
     private String presetKey;
     private Long fileId;
@@ -31,10 +32,12 @@ public class CodeQuestion {
             Long fileId,
             Integer startLine,
             Integer endLine,
+            Long threadId,
             LocalDateTime now) {
         CodeQuestion q = new CodeQuestion();
         q.analysisId = analysisId;
         q.userId = userId;
+        q.threadId = threadId;
         q.question = question;
         q.presetKey = presetKey;
         q.fileId = fileId;
@@ -66,6 +69,15 @@ public class CodeQuestion {
 
     public long getUserId() {
         return userId;
+    }
+
+    /** 대화 id = 그 대화 첫 질문 id (V59, WP-15). 저장이 끝난 행은 모두 값이 있다. */
+    public Long getThreadId() {
+        return threadId;
+    }
+
+    void startThread() {
+        this.threadId = id;
     }
 
     public String getQuestion() {

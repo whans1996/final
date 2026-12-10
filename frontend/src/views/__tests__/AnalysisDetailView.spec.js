@@ -1536,18 +1536,40 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
 
   it('AC30 로그인한 회원에게 묻기 탭이 있고 ?tab=qa로 열면 묻기 판을 보인다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
-    analysesApi.fetchQuestions.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
 
     const { wrapper } = await mountDetail('/analyses/42?tab=qa')
 
     expect(wrapper.find('[role="tab"][aria-selected="true"]').text()).toBe('묻기')
     expect(wrapper.find('[data-section="code-qa"]').exists()).toBe(true)
-    expect(analysesApi.fetchQuestions).toHaveBeenCalledWith(42, { page: 1 }, expect.anything())
+    expect(analysesApi.fetchConversations).toHaveBeenCalledWith(42, { page: 1 }, expect.anything())
+  })
+
+  it('WP15 AC15 고른 대화는 ?conversation=으로 주소에 남고 새로 고침 뒤에도 그 대화를 연다', async () => {
+    analysesApi.fetchAnalysis.mockResolvedValue(detail())
+    analysesApi.fetchConversations.mockResolvedValue({
+      items: [{ conversationId: 70, title: 'q', turns: 1, lastAskedAt: '2026-12-10T10:00:00' }],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    analysesApi.fetchConversation.mockResolvedValue([])
+
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=qa&conversation=70')
+    expect(analysesApi.fetchConversation).toHaveBeenCalledWith(42, 70, expect.anything())
+
+    await wrapper.find('[data-action="new-conversation"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'qa' })
+
+    await wrapper.find('[data-action="select-conversation"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ tab: 'qa', conversation: '70' })
   })
 
   it('AC32 파일 탭에서 줄을 칠했으면 "이 줄에 대해 묻기"로 그 파일·줄을 붙인 채 묻기 탭으로 간다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
-    analysesApi.fetchQuestions.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
 
     const { wrapper, router } = await mountDetail('/analyses/42?tab=files&file=101')
     expect(wrapper.find('[data-action="ask-lines"]').exists()).toBe(false)
@@ -1567,27 +1589,34 @@ describe('AnalysisDetailView 코드 검색·내보내기·버전 골라 비교 (
 
   it('AC30 묻기 답의 출처를 누르면 파일 탭에서 그 줄을 칠한다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
-    analysesApi.fetchQuestions.mockResolvedValue({
-      items: [
-        {
-          id: 1,
-          question: 'q',
-          answer: 'a [1]',
-          found: true,
-          citations: [{ fileId: 101, path: 'src/TodoController.java', startLine: 1, endLine: 2 }],
-          presetKey: null,
-          createdAt: '2026-12-10T10:00:00',
-        },
-      ],
+    analysesApi.fetchConversations.mockResolvedValue({
+      items: [{ conversationId: 1, title: 'q', turns: 1, lastAskedAt: '2026-12-10T10:00:00' }],
       page: 1,
       size: 20,
       total: 1,
     })
+    analysesApi.fetchConversation.mockResolvedValue([
+      {
+        id: 1,
+        conversationId: 1,
+        question: 'q',
+        answer: 'a [1]',
+        found: true,
+        citations: [{ fileId: 101, path: 'src/TodoController.java', startLine: 1, endLine: 2 }],
+        presetKey: null,
+        createdAt: '2026-12-10T10:00:00',
+      },
+    ])
 
-    const { wrapper, router } = await mountDetail('/analyses/42?tab=qa')
+    const { wrapper, router } = await mountDetail('/analyses/42?tab=qa&conversation=1')
     await wrapper.find('[data-action="open-citation"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ tab: 'files', file: '101', lines: '1-2' })
+    expect(router.currentRoute.value.query).toEqual({
+      tab: 'files',
+      file: '101',
+      lines: '1-2',
+      conversation: '1',
+    })
   })
 })
 

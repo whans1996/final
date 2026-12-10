@@ -3,6 +3,7 @@ package com.vibenote.llm;
 import java.time.Duration;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
@@ -27,23 +28,41 @@ public record LlmProperties(
      * @param model 기본 모델 (예: {@code gpt-4.1-mini})
      * @param stageModels 단계별 모델 ({@link LlmStage#key()} → 모델). 없는 단계는 {@code model}을 쓴다 (AC4)
      * @param timeout 응답 대기 시간. 넘으면 Ollama로 폴백한다
+     * @param client GMS를 부르는 방식. {@code spring-ai}(기본, Spring AI {@code OpenAiChatModel}) | {@code
+     *     rest}(되돌리기용 {@code RestClient} 직접 호출). 환경변수 {@code GMS_CLIENT} (WP-15 AC1)
      */
     public record Gms(
             String apiKey,
             @DefaultValue("https://gms.ssafy.io/gmsapi/api.openai.com/v1") String baseUrl,
             String model,
             Map<String, String> stageModels,
-            @DefaultValue("60s") Duration timeout) {
+            @DefaultValue("60s") Duration timeout,
+            @DefaultValue(CLIENT_SPRING_AI) String client) {
 
+        public static final String CLIENT_SPRING_AI = "spring-ai";
+        public static final String CLIENT_REST = "rest";
+
+        @ConstructorBinding
         public Gms {
             stageModels = stageModels == null ? Map.of() : Map.copyOf(stageModels);
+            client = client == null ? CLIENT_SPRING_AI : client;
+        }
+
+        /** {@code client} 기본값(Spring AI)으로. 테스트·평가 러너용. */
+        public Gms(
+                String apiKey,
+                String baseUrl,
+                String model,
+                Map<String, String> stageModels,
+                Duration timeout) {
+            this(apiKey, baseUrl, model, stageModels, timeout, CLIENT_SPRING_AI);
         }
 
         /** 설정을 로그로 찍어도 키가 남지 않게 가린다 (AC2). */
         @Override
         public String toString() {
-            return "Gms[apiKey=***, baseUrl=%s, model=%s, stageModels=%s, timeout=%s]"
-                    .formatted(baseUrl, model, stageModels, timeout);
+            return "Gms[apiKey=***, baseUrl=%s, model=%s, stageModels=%s, timeout=%s, client=%s]"
+                    .formatted(baseUrl, model, stageModels, timeout, client);
         }
     }
 

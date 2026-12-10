@@ -3,26 +3,27 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-10 16:58 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/O-1a-deploy
+갱신: 2026-12-10 22:26 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/WP-15-spring-ai-chat
 
 ## 현재 기능
-**O-1a 시험 배포** — **PR #450 머지 대기** (Codex ✅ 0262791, CI Backend 외 초록). spec DONE, 로드맵·WBS·간트 끝 12/10. Closes #391·#446·#443·#448·#449, Refs #340·#327
-다음 후보: **WP-15 Spring AI·RAG 챗봇** (#447, spec 없음, 로드맵 행 없음 — 일정은 사용자가 정함), A 로드맵 다음 항목 WP-14(12/14)
+**WP-15 Spring AI·RAG 챗봇** — 완료 표시, 사람 머지 대기 (PR #452, `docs/specs/WP-15-spring-ai-chat.md` DONE, 이슈 #447)
 
 ## 진행 상태
-- [x] /pr-review: contract 0건, reviewer 반드시 수정 1 + 권장 7 반영(95367ce), 하네스 `peer.test.mjs` SLOW 상한(0262791)
-- [x] PR #450, Codex COMPLETE 0262791 (재리뷰 0회), 완료 표시 커밋(spec DONE·로드맵·WBS·간트·NOW·작업로그)
-- [x] 넘겨주기 12/11 A→A·B 받는 쪽 이슈 `handoff` #451 (@JoonseobKim)
-- [ ] CI Backend 초록 확인 → 사람이 GitHub에서 머지 (develop에 새 머지가 있으면 먼저 `git merge origin/develop` → push → CI)
+- [x] AC1~AC16 구현·테스트, contract-checker 불일치 0, reviewer 반드시 1·권장 5 반영
+- [x] Codex ✅ 2616b6f (재리뷰 4회, 1~3회차 P2 7건 고침, 4회차 P2 1건 → #453)
+- [x] CI 초록 (E2E 첫 실패는 Maven Central 429 일시 장애)
+- [x] 완료 표시: spec DONE, 로드맵·WBS·간트 WP-15 12/10, WP-14를 12/14 → 12/11로 당김
+- [ ] 사람이 GitHub에서 PR #452 머지 (머지 전 develop 새 커밋이 있으면 `git merge origin/develop` → push → CI)
+- [x] ui-verifier 통과·SC-07 스크린샷 (`SC-07-qa-chat-*.png`, BE는 local,demo로 다시 띄움)
 
 ## 바로 다음 할 일
-1. `gh pr checks 450` 모두 초록이면 사람이 머지. 머지일이 12/10이 아니면 다음 `/pickup`에서 `docs/로드맵.md` O-1a 끝·WBS·간트를 머지일로
-2. 머지 뒤 develop에 태그 `deploy-1211` push → 이미지 워크플로 → VM `git pull`·`docker compose pull`·`up -d` (`deploy/README.md` 3절) → AC5(#340 내보내기 파일 이름)·AC11 7가지 확인 결과를 PR #450 "시험 배포 기록"에 덧붙이고 #340 닫기
-3. 김준섭에게 참가자 초대 코드를 저장소 밖으로 전달 (#451). GMS 키가 오면 AC4 전환·AC12 실측, 12/11까지 안 오면 AC12를 ST-1로
-4. NCS 키가 있으면 관리자 동기화 시간·쪽 수를 재서 #327·README 8절에 남기고 닫기
+1. 머지 뒤 다음 항목 WP-14 시연 자동화(12/11): `/spec WP-14` (`scripts/demo.mjs --demo` headed·PageDown·영상, 장면 2 URL 분석·사전 분석 전환·마무리 장면)
+2. follow-up #453 (묻기 탭 전송 응답 중복 붙이기, `CodeQaPanel.vue` `send()`에서 `turns`에 같은 id면 붙이지 않기)
 
 ## 막힌 점
-없음 (GMS 키 대기: AC4·AC12만 영향). PC 메모리 부족으로 백그라운드 작업이 꺼질 수 있음
+- 없음
 
 ## 주의
-- 초대 코드 원문·계정 비밀번호·GCP 프로젝트 ID는 저장소·이슈·PR에 쓰지 않는다. `docs/점검/2026-12-07-…최종정리.md`는 커밋 안 함
+- `.harness/auth.json` 로그인 상태 만료(ui-verifier 중 refresh 회전) → 다음 화면 점검 전 다시 만들기. 데모 계정 상태는 `.harness/auth-wp15.json`
+- bootJar +90.6MB (`openai-java-core` 74.9MB) — 배포 이미지 커짐, PR 본문에 적음
+- 공통 파일 변경 → PR 본문 @JoonseobKim 멘션함

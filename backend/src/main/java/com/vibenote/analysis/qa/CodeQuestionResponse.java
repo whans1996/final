@@ -4,11 +4,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** 코드 질문과 답 (WP-11 AC18). */
+/** 코드 질문과 답 (WP-11 AC18, 대화 id는 WP-15 AC8). */
 @Schema(description = "코드 질문과 답")
 public record CodeQuestionResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "질문 ID", example = "77")
                 long id,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description =
+                                "대화 ID (= 그 대화 첫 질문 ID). 이어 물을 때 요청의 conversationId로 보낸다 (WP-15)",
+                        example = "77")
+                long conversationId,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
                         description = "질문",
@@ -42,6 +48,7 @@ public record CodeQuestionResponse(
     static CodeQuestionResponse from(CodeQuestion q) {
         return new CodeQuestionResponse(
                 q.getId(),
+                q.getThreadId() == null ? q.getId() : q.getThreadId(),
                 q.getQuestion(),
                 q.getAnswer(),
                 q.isFound(),
