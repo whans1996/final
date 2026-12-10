@@ -73,7 +73,7 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC7 | (#446) 10분 넘게 `PENDING`인 코드 질문과 그 사용 기록 | 기동 때 `AnalysisRecovery.recover()`나 5분마다 `StuckJobWatchdog.sweep()`이 돌면 | 그 질문은 `FAILED`가 되고 그 질문의 `code_question_usages` 행이 지워져 하루 횟수가 돌아온다. 10분이 안 된 `PENDING`은 그대로다. 갱신은 `status = 'PENDING'` 조건이라 늦게 끝난 정상 `complete`와 겹치면 한쪽만 이긴다 |
+| AC7 | (#446) 10분 넘게 `PENDING`인 코드 질문과 그 사용 기록 | 기동 때 `AnalysisRecovery.recover()`나 5분마다 `StuckJobWatchdog.sweep()`이 돌면 | 그 질문은 `FAILED`가 되고 그 질문의 `code_question_usages` 행이 지워져 하루 횟수가 돌아온다. sweep에서 10분(`jobs.stuck.question`)이 안 된 `PENDING`은 그대로다. 기동 복구는 이어 갈 요청 스레드가 없으므로 다른 작업의 재시작 복구와 같이 시각과 관계없이 모두 정리한다 (구현 때 명확히 함). `DONE` 질문의 사용 기록은 지우지 않는다. 갱신은 `status = 'PENDING'` 조건이라 늦게 끝난 정상 `complete`와 겹치면 한쪽만 이긴다 |
 | AC8 | (#446) 정리와 정상 완료가 겹친다 | sweep이 FAILED로 바꾼 뒤 늦은 `complete`가 오면 | `complete`는 0행 갱신으로 끝나고 예외 없이 로그만 남긴다 (반대 순서면 sweep이 0행) |
 | AC9 | (#443) 질문 낱말이 흔해 후보 파일이 수백 개 | 코드 질문 후보를 고르면 | `findFiles`가 원문을 읽는 파일을 **최대 200개**로 자른다. 순서는 경로 일치 → 선정 파일 → 일치 낱말 수 많은 순 → 경로순. 상한은 `qa.candidate-files`(기본 200) 설정이다. 200개 이하 저장소의 기존 WP-11 테스트 결과는 바뀌지 않는다 |
 | AC10 | (#327) 관리자 NCS 동기화 | 전체 받기가 `ncs.total-timeout`(기본 100초)을 넘으면 | 남은 쪽을 받지 않고 502 `NCS_002`, DB는 바뀌지 않는다. FE `NCS_SYNC_TIMEOUT_MS`(120초)는 마감보다 길다. 실측값(시간·쪽 수)은 배포 서버나 키 있는 PC에서 한 번 재서 #327과 README에 남기고, 100초가 모자라면 기본값을 실측 × 1.5로 고친다 |
@@ -153,8 +153,8 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 
 - [x] 브랜치 `feature/O-1a-deploy`
 - [x] AC1·AC2 compose·`.env.example`·검사 (red → green)
-- [ ] AC7~AC10 BE 실패 테스트 → 구현
-- [ ] AC3·AC6 README·결정로그·기획서 7.8절 28 비고·점검 문서 1.8절
+- [x] AC7~AC10 BE 실패 테스트 → 구현
+- [x] AC3·AC6 README·결정로그(12-10 행)·기획서 7.8절 28 비고·점검 문서 1.8절, `backup.sh` crontab 주석
 - [ ] AC13~AC15 FE 실패 테스트 → 화면, ui-verifier, 화면 설계서(산출물 06) 관리자 화면 행, PR에서 @JoonseobKim 멘션 (공통 라우트)
 - [ ] 새 이미지 태그(`deploy-1211` 등)로 VM 업데이트, AC5·AC11 사람 확인 → PR 본문 기록
 - [ ] 김준섭 초대 코드 전달 (넘겨주기 12/11)

@@ -226,6 +226,7 @@ jobs:
     cron: "0 */5 * * * *"
     analysis: 30m
     task: 15m
+    question: 10m
 
 # QUIZ 단계 (docs/specs/F-14-code-quiz.md 5절): 저장할 문항 수 범위, 프롬프트 입력 상한
 quiz:

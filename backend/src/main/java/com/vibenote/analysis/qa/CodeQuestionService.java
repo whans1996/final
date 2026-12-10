@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +50,7 @@ public class CodeQuestionService {
     private final EmbeddingReranker reranker;
     private final LlmClient llm;
     private final PromptTemplates templates;
+    private final int candidateFiles;
 
     public CodeQuestionService(
             AnalysisService analysisService,
@@ -56,13 +58,15 @@ public class CodeQuestionService {
             CodeQuestionSaveService saveService,
             EmbeddingReranker reranker,
             LlmClient llm,
-            PromptTemplates templates) {
+            PromptTemplates templates,
+            @Value("${qa.candidate-files:200}") int candidateFiles) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.saveService = saveService;
         this.reranker = reranker;
         this.llm = llm;
         this.templates = templates;
+        this.candidateFiles = candidateFiles;
     }
 
     /**
@@ -187,7 +191,8 @@ public class CodeQuestionService {
                     mapper.findFiles(
                             analysisId,
                             selectedOnly,
-                            terms.stream().map(LikeEscape::escape).toList());
+                            terms.stream().map(LikeEscape::escape).toList(),
+                            candidateFiles);
             ranked =
                     reranker.rerank(
                             question,

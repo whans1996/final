@@ -4,6 +4,7 @@ import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.concept.ncs.sync.dto.NcsSyncResponse;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
@@ -55,10 +56,11 @@ public class NcsSyncService {
         return result;
     }
 
-    /** 코드 순서를 지키며 같은 코드는 한 번만 */
+    /** 코드 순서를 지키며 같은 코드는 한 번만. 전체 마감({@code ncs.total-timeout})을 넘으면 남은 쪽을 받지 않는다 (O-1a AC10) */
     private Map<String, NcsApiItem> fetchKept() {
         Map<String, NcsApiItem> kept = new LinkedHashMap<>();
         int received = 0;
+        Instant deadline = clock.instant().plus(props.totalTimeout());
         try {
             for (int pageNo = 1; pageNo <= MAX_PAGES; pageNo++) {
                 NcsPage page = ncsClient.fetchPage(pageNo, props.pageSize());
@@ -67,6 +69,15 @@ public class NcsSyncService {
                         .filter(NcsApiItem::kept)
                         .forEach(i -> kept.putIfAbsent(i.code(), i));
                 if (page.items().isEmpty() || received >= page.totalCount()) return kept;
+                if (clock.instant().isAfter(deadline)) {
+                    log.warn(
+                            "NCS 동기화: 전체 마감 {}을 넘어 {}쪽에서 멈춤 (받은 {}/{}건)",
+                            props.totalTimeout(),
+                            pageNo,
+                            received,
+                            page.totalCount());
+                    throw new BusinessException(ErrorCode.NCS_002);
+                }
             }
         } catch (NcsApiException e) {
             throw new BusinessException(ErrorCode.NCS_002);
