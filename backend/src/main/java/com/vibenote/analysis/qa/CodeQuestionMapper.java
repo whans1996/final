@@ -29,6 +29,39 @@ public interface CodeQuestionMapper {
 
     void insert(CodeQuestion question);
 
+    /** 첫 질문은 자기 id를 대화 id로 (WP-15). */
+    void startThread(@Param("id") long id);
+
+    /** 그 회원·그 분석의 대화 상태 (WP-15 AC11·AC12). 없는 대화면 둘 다 0. */
+    ThreadState threadState(
+            @Param("analysisId") long analysisId,
+            @Param("userId") long userId,
+            @Param("threadId") long threadId);
+
+    /** 대화의 직전 DONE 턴 최신순 limit개 (WP-15 AC9, ChatMemory). */
+    List<CodeQuestion> findRecentTurns(@Param("threadId") long threadId, @Param("limit") int limit);
+
+    /** 대화의 DONE 턴 전부, 오래된 순 (WP-15 AC14). */
+    List<CodeQuestion> findTurns(
+            @Param("analysisId") long analysisId,
+            @Param("userId") long userId,
+            @Param("threadId") long threadId);
+
+    /** DONE 턴이 있는 내 대화, 마지막 질문 최신순 (WP-15 AC13). */
+    List<CodeConversationSummary> findConversations(
+            @Param("analysisId") long analysisId,
+            @Param("userId") long userId,
+            @Param("size") int size,
+            @Param("offset") long offset);
+
+    long countConversations(@Param("analysisId") long analysisId, @Param("userId") long userId);
+
+    /** 대화의 질문 전부 (WP-15 AC14). 사용 기록은 남는다. */
+    int deleteThread(
+            @Param("analysisId") long analysisId,
+            @Param("userId") long userId,
+            @Param("threadId") long threadId);
+
     void insertUsage(
             @Param("userId") long userId,
             @Param("questionId") long questionId,

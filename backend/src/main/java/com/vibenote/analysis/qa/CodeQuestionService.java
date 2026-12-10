@@ -5,34 +5,33 @@ import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.Analysis;
-import com.vibenote.analysis.explain.LlmJsonCall;
-import com.vibenote.analysis.explain.PromptTemplates;
 import com.vibenote.common.Level;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
-import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
 import com.vibenote.llm.LlmBudgetExceededException;
-import com.vibenote.llm.LlmClient;
-import com.vibenote.llm.LlmRequest;
+import com.vibenote.llm.LlmChatModel;
 import com.vibenote.llm.LlmStage;
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ChatClientResponse;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 분석에 묻는 코드 Q&A (docs/specs/WP-11-qa-search.md K2 AC18~AC29). 요청 때 동기로 답한다: 검증 → 접수(한도) → 키워드 후보 →
- * 임베딩 재정렬 → LLM 1회(형식 오류면 1회 더) → 출처 검증 → 저장. 주인은 인덱스 전체, 주인이 아닌 회원(공개·완료 또는 비밀 링크)은 선정 파일만 후보로 쓴다
- * (결정 9·26).
+ * 분석에 묻는 코드 Q&A 챗봇 (docs/specs/WP-11-qa-search.md K2 AC18~AC29, docs/specs/WP-15-spring-ai-chat.md
+ * AC5~AC14). 요청 때 동기로 답한다: 검증 → 접수(대화·한도) → Spring AI {@code ChatClient}(기억 → RAG 검색·프롬프트 → LLM 1회,
+ * 형식 오류면 1회 더) → 출처 검증 → 저장. 주인은 인덱스 전체, 주인이 아닌 회원(공개·완료 또는 비밀 링크)은 선정 파일만 후보로 쓴다 (결정 9·26). 조립은
+ * {@link QaChatConfig}.
  *
  * <p>이 클래스의 {@link #ask}는 트랜잭션 밖에서 돈다. 짧은 트랜잭션은 {@link CodeQuestionSaveService}가 맡는다.
  */
@@ -47,31 +46,23 @@ public class CodeQuestionService {
     private final AnalysisService analysisService;
     private final CodeQuestionMapper mapper;
     private final CodeQuestionSaveService saveService;
-    private final EmbeddingReranker reranker;
-    private final LlmClient llm;
-    private final PromptTemplates templates;
-    private final int candidateFiles;
+    private final ChatClient chatClient;
 
     public CodeQuestionService(
             AnalysisService analysisService,
             CodeQuestionMapper mapper,
             CodeQuestionSaveService saveService,
-            EmbeddingReranker reranker,
-            LlmClient llm,
-            PromptTemplates templates,
-            @Value("${qa.candidate-files:200}") int candidateFiles) {
+            @Qualifier("qaChatClient") ChatClient chatClient) {
         this.analysisService = analysisService;
         this.mapper = mapper;
         this.saveService = saveService;
-        this.reranker = reranker;
-        this.llm = llm;
-        this.templates = templates;
-        this.candidateFiles = candidateFiles;
+        this.chatClient = chatClient;
     }
 
     /**
-     * @throws BusinessException COMMON_400 질문·줄 범위·presetKey, ANALYSIS_404 볼 수 없는 분석·파일,
-     *     ANALYSIS_031 진행 중, LLM_001 비상 스위치·하루 상한, QA_429 하루 한도, QA_502 LLM 실패
+     * @throws BusinessException COMMON_400 질문·줄 범위·presetKey·대화 길이, ANALYSIS_404 볼 수 없는 분석·파일·대화,
+     *     ANALYSIS_031 진행 중, QA_409 같은 대화에 답을 기다리는 질문, LLM_001 비상 스위치·하루 상한, QA_429 하루 한도, QA_502
+     *     LLM 실패
      */
     public CodeQuestionResponse ask(
             AnalysisViewer viewer, long analysisId, AskQuestionRequest request) {
@@ -105,19 +96,20 @@ public class CodeQuestionService {
                         presetKey,
                         request.fileId(),
                         request.startLine(),
-                        request.endLine());
+                        request.endLine(),
+                        request.conversationId());
 
         try {
-            List<CodeChunk> candidates =
-                    candidates(userId, analysisId, selectedOnly, question, presetKey, pinned);
-            if (candidates.isEmpty()) {
-                // AC22: 후보가 없으면 LLM을 부르지 않는다
+            ChatClientResponse response = call(analysis, q, selectedOnly, presetKey, pinned);
+            List<CodeChunk> prompted = QaChat.prompted(response.context());
+            if (prompted.isEmpty()) {
+                // AC22·AC7: 후보가 없으면 advisor가 LLM을 부르지 않았다
                 return done(q, QaAnswer.notFound());
             }
-            List<CodeChunk> prompted = ChunkRetriever.forPrompt(candidates);
-            QaAnswer answer =
-                    call(analysis, question, prompted, q)
-                            .orElseThrow(() -> new BusinessException(ErrorCode.QA_502));
+            if (!(response.context().get(QaChat.ANSWER) instanceof QaAnswer answer)) {
+                throw new BusinessException(ErrorCode.QA_502);
+            }
+            // 출처는 이번 턴에 넣은 조각 기준 (AC10)
             return done(q, answer.resolve(prompted));
         } catch (RuntimeException e) {
             // LLM 실패(QA_502·LLM_001)도, 답을 받은 뒤 검증·저장 실패도 접수한 횟수를 돌려준다 (AC25·AC28)
@@ -127,26 +119,44 @@ public class CodeQuestionService {
     }
 
     /**
-     * LLM 1회(형식 오류면 1회 더). 호출 실패(LLM_503 등)와 두 번의 형식 오류는 empty. 접수 뒤 임베딩 등으로 비상 스위치·하루 상한에 걸려 공급자를
-     * 부르지 않았으면 접수 때와 같은 503 {@code LLM_001} (AC25).
+     * {@code ChatClient} 1회 (형식 오류 재시도는 {@link QaAnswerAdvisor}). 공급자 호출 실패(LLM_503 등)는 {@code
+     * QA_502}. 접수 뒤 임베딩 등으로 비상 스위치·하루 상한에 걸려 공급자를 부르지 않았으면 접수 때와 같은 503 {@code LLM_001} (AC25).
      */
-    private Optional<QaAnswer> call(
-            Analysis analysis, String question, List<CodeChunk> prompted, CodeQuestion q) {
+    private ChatClientResponse call(
+            Analysis analysis,
+            CodeQuestion q,
+            boolean selectedOnly,
+            String presetKey,
+            CodeChunk pinned) {
+        Map<String, Object> params = new HashMap<>();
+        params.put(ChatMemory.CONVERSATION_ID, String.valueOf(q.getThreadId()));
+        params.put(QaChat.ANALYSIS_ID, analysis.getId());
+        params.put(QaChat.USER_ID, q.getUserId());
+        params.put(QaChat.SELECTED_ONLY, selectedOnly);
+        params.put(QaChat.TITLE, title(analysis));
+        params.put(QaChat.LEVEL, level(analysis));
+        if (presetKey != null) params.put(QaChat.PRESET_KEY, presetKey);
+        if (pinned != null) params.put(QaChat.PINNED, pinned);
         try {
-            return LlmJsonCall.call(
-                    llm,
-                    new LlmRequest(
-                            LlmStage.QA,
-                            level(analysis),
-                            prompt(analysis, question, prompted),
-                            q.getUserId(),
-                            analysis.getId()),
-                    QaAnswer::parse);
+            return chatClient
+                    .prompt()
+                    .user(
+                            u ->
+                                    u.text(q.getQuestion())
+                                            .metadata(
+                                                    LlmChatModel.metadata(
+                                                            LlmStage.QA,
+                                                            level(analysis),
+                                                            q.getUserId(),
+                                                            analysis.getId())))
+                    .advisors(a -> a.params(params))
+                    .call()
+                    .chatClientResponse();
         } catch (LlmBudgetExceededException e) {
             throw new BusinessException(ErrorCode.LLM_001);
         } catch (BusinessException e) {
             log.warn("코드 질문 {}: LLM 실패 {}", q.getId(), e.getErrorCode().name());
-            return Optional.empty();
+            throw new BusinessException(ErrorCode.QA_502);
         }
     }
 
@@ -176,50 +186,12 @@ public class CodeQuestionService {
         mapper.deleteQuestionsOf(userId);
     }
 
-    /** 붙인 조각(AC27)을 맨 앞에, 나머지는 키워드 상위 40조각을 임베딩으로 다시 줄 세운 순서. */
-    private List<CodeChunk> candidates(
-            long userId,
-            long analysisId,
-            boolean selectedOnly,
-            String question,
-            String presetKey,
-            CodeChunk pinned) {
-        Set<String> terms = ChunkRetriever.terms(question, presetKey);
-        List<CodeChunk> ranked = List.of();
-        if (!terms.isEmpty()) {
-            List<QaFile> files =
-                    mapper.findFiles(
-                            analysisId,
-                            selectedOnly,
-                            terms.stream().map(LikeEscape::escape).toList(),
-                            candidateFiles);
-            ranked =
-                    reranker.rerank(
-                            question,
-                            ChunkRetriever.rank(files, terms, ChunkRetriever.CANDIDATES),
-                            userId,
-                            analysisId);
-        }
-        List<CodeChunk> out = new ArrayList<>();
-        if (pinned != null) out.add(pinned);
-        for (CodeChunk c : ranked) {
-            if (pinned == null || !c.sameRange(pinned)) out.add(c);
-        }
-        return out;
-    }
-
-    private String prompt(Analysis analysis, String question, List<CodeChunk> chunks) {
+    private static String title(Analysis analysis) {
         String title =
                 analysis.getTitle() != null && !analysis.getTitle().isBlank()
                         ? analysis.getTitle()
                         : analysis.getProjectName() == null ? "분석" : analysis.getProjectName();
-        return templates.render(
-                LlmStage.QA,
-                level(analysis),
-                Map.of(
-                        "title", QaPrompts.text(title.replace('\n', ' ')),
-                        "question", QaPrompts.text(question),
-                        "chunks", QaPrompts.chunks(chunks)));
+        return title.replace('\n', ' ');
     }
 
     /**

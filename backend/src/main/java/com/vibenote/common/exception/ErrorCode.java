@@ -230,6 +230,8 @@ public enum ErrorCode {
     QA_429(HttpStatus.TOO_MANY_REQUESTS, "오늘 코드 질문 횟수({limit}회)를 모두 썼습니다"),
     /** LLM 실패(시간 초과·형식 오류). 질문은 FAILED로 남고 한도에 세지 않는다 (WP-11 AC28). */
     QA_502(HttpStatus.BAD_GATEWAY, "답을 만들지 못했어요. 횟수는 차감되지 않았어요"),
+    /** 같은 대화에 답을 기다리는 질문이 있음 (WP-15 AC12). 하루 한도를 쓰지 않는다. */
+    QA_409(HttpStatus.CONFLICT, "앞 질문의 답을 기다리는 중이에요"),
 
     // ── REVIEW_PLAN (A F-15) ──
     /** 없는 계획, 다른 회원의 계획, PUBLISHED가 아닌 카드의 계획 (F-15 AC7). */

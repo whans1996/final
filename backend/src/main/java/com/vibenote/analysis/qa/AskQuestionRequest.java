@@ -23,4 +23,10 @@ public record AskQuestionRequest(
                         description = "미리 정한 질문 버튼 (AC31)",
                         allowableValues = {"entry", "storage", "errors"},
                         nullable = true)
-                String presetKey) {}
+                String presetKey,
+        @Schema(
+                        description =
+                                "이어 물을 대화 ID (WP-15 AC8). 없으면 새 대화. 내 대화·이 분석·답을 받은 턴이 있어야 한다",
+                        example = "77",
+                        nullable = true)
+                Long conversationId) {}

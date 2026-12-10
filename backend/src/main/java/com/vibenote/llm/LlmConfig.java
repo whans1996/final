@@ -49,6 +49,15 @@ public class LlmConfig {
                 providerClient(properties, restClientBuilder, usageLogMapper), budget);
     }
 
+    /**
+     * 공급자 체인을 감싼 Spring AI {@code ChatModel} (WP-15 AC5). 코드 Q&A {@code ChatClient}가 이 위에서 돈다. 공급자와
+     * 무관하게 (mock 포함) 같은 경로다.
+     */
+    @Bean
+    LlmChatModel llmChatModel(LlmClient llmClient) {
+        return new LlmChatModel(llmClient);
+    }
+
     static LlmClient providerClient(
             LlmProperties properties,
             RestClient.Builder restClientBuilder,
