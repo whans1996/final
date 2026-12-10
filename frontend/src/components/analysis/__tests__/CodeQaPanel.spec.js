@@ -378,6 +378,26 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.find('[data-conversation="80"]').exists()).toBe(true)
   })
 
+  it('AC15 대화를 불러오는 중에는 이전 대화를 숨기고 보내지 않는다 (Codex 리뷰)', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    let resolveB
+    analysesApi.fetchConversation.mockReturnValueOnce(new Promise((r) => (resolveB = r)))
+    await wrapper.setProps({ conversationId: 80 })
+    await type(wrapper, '이어서')
+
+    await submit(wrapper)
+    expect(analysesApi.askQuestion).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-action="ask-question"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.findAll('[data-question]')).toHaveLength(0)
+
+    resolveB([{ ...answered, id: 81, conversationId: 80 }])
+    await flushPromises()
+    expect(wrapper.find('[data-action="ask-question"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
+      '81',
+    ])
+  })
+
   it('AC30 found false는 회색 안내, 남은 횟수와 주인이 아니면 선정 파일 안내를 보인다', async () => {
     const wrapper = await mountPanel({ mine: false, conversationId: 70 })
 

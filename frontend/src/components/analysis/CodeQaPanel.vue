@@ -84,8 +84,14 @@ const turnsRequest = useLatestRequest()
 
 const length = computed(() => [...draft.value.trim()].length)
 const blocked = computed(() => usage.isBlocked('QA'))
+// 고른 대화를 불러오는 중에는 보내지 않는다: 답이 이전 대화 화면에 붙거나 조회 결과에 덮인다 (Codex 리뷰)
 const canSend = computed(
-  () => !sending.value && !blocked.value && length.value > 0 && length.value <= MAX,
+  () =>
+    !sending.value &&
+    !turnsLoading.value &&
+    !blocked.value &&
+    length.value > 0 &&
+    length.value <= MAX,
 )
 const noteId = computed(() => `qa-remaining-${props.analysisId}`)
 const showPending = computed(
@@ -393,7 +399,7 @@ onMounted(() => {
       </p>
 
       <p class="sr-only" aria-live="polite">{{ announce }}</p>
-      <ol class="m-0 flex list-none flex-col gap-3 ps-0" data-list="turns">
+      <ol v-if="!turnsLoading" class="m-0 flex list-none flex-col gap-3 ps-0" data-list="turns">
         <li
           v-for="item in turns"
           :key="item.id"
