@@ -196,12 +196,12 @@ UPDATE code_questions SET thread_id = id WHERE thread_id IS NULL;
 | AC | 테스트 위치 | 종류 |
 |---|---|---|
 | AC1 | `llm/LlmConfigTest` (기존에 추가) | 단위 (조립 결과 타입·기동 실패 메시지) |
-| AC2·AC3 | `llm/SpringAiGmsLlmClientTest` | 단위 + `MockWebServer` (요청 본문·헤더, 오류별 예외, 요청 1건) |
+| AC2·AC3 | `llm/SpringAiGmsLlmClientTest` | 단위 + 가짜 HTTP 서버(JDK `HttpServer`, 9.1절) (요청 본문·헤더, 오류별 예외, 요청 1건) |
 | AC4 | `llm/LlmConfigTest`, 기존 `@SpringBootTest` 전체 (mock 기동) | 통합 |
 | AC5 | `llm/LlmChatModelTest` (가짜 `LlmClient`로 프롬프트·요청 값 확인), `CodeQuestionControllerTest` 비상 스위치 | 단위 + MockMvc |
 | AC6·AC7 | 기존 `analysis/CodeQuestionControllerTest`·`CodeQuestionMapperTest`·`CodeQuestionSweepTest`·`analysis/qa/*Test` 그대로 통과 + `AC7_후보가_없으면_ChatClient가_LLM을_부르지_않는다` | MockMvc 통합 (mock LLM, spy) |
 | AC8~AC12 | `analysis/CodeQuestionConversationTest` (프롬프트 `{history}` 내용·검색 후보·409·400·404 spy 확인) | MockMvc 통합 |
-| AC9 | `analysis/qa/CodeQuestionChatMemoryRepositoryTest` | MyBatis + Testcontainers |
+| AC9 | `analysis/CodeQuestionChatMemoryRepositoryTest` | MyBatis + Testcontainers |
 | AC13·AC14 | `analysis/CodeConversationControllerTest` | MockMvc 통합 |
 | V59 | `CodeConversationControllerTest` "V59 전 질문은 1턴 대화" (thread_id를 채운 옛 행 모양으로) | 통합 |
 | AC15·AC16 | `components/analysis/__tests__/CodeQaPanel.spec.js`(기존 갱신), `__tests__/CodeQaThreadList.spec.js` | Vitest |
@@ -219,19 +219,30 @@ UPDATE code_questions SET thread_id = id WHERE thread_id IS NULL;
 
 - 없음 (1.2절에 반영)
 
+### 9.1 구현 메모 (12-10, spec과 다르게 한 점)
+
+- json_schema 이름: Spring AI `ResponseFormat`이 `"json_schema"`로 고정해 보낸다(단계 이름이 아님). strict·스키마 본문은 그대로라 GMS 동작은 같다 (AC2 테스트가 본문으로 확인)
+- 가짜 GMS 서버: `okhttp` `mockwebserver` 대신 JDK `com.sun.net.httpserver.HttpServer` (테스트 의존성을 늘리지 않음, `SpringAiGmsLlmClientTest`)
+- `LlmChatModel`은 단계·수준·회원·분석을 advisor 문맥이 아니라 **사용자 메시지 메타데이터**(`LlmChatModel.metadata(...)`)로 받는다. `ChatModel.call(Prompt)`에는 advisor 문맥이 오지 않고, RAG의 `UserMessage.mutate`가 메타데이터를 유지한다. 프롬프트는 system 메시지들 + 마지막 사용자 메시지를 빈 줄로 잇는다 (기억은 `QaQueryAugmenter`가 템플릿 `{{history}}`에 이미 넣으므로 앞 대화 메시지를 다시 붙이지 않는다)
+- JSON 파싱 실패 재시도 1회와 후보 없음(AC7)은 `QaAnswerAdvisor`(order 1000) 하나가 맡는다: 프롬프트에 넣은 조각이 없으면 모델을 부르지 않고 빈 `ChatResponse`, 있으면 최대 2번 불러 `QaAnswer`를 문맥에 둔다
+- RAG 문서 합치기는 순서를 지키는 joiner를 직접 둔다 (`ConcatenationDocumentJoiner`가 점수로 다시 정렬해 WP-11 조각 순서가 바뀜). 검색은 `SyncTaskExecutor`로 같은 스레드
+- 템플릿 자리 이름은 `{{history}}` (`PromptTemplates` 문법)
+- 기억 저장소 테스트는 `analysis/CodeQuestionChatMemoryRepositoryTest` (테스트 패키지 관례대로 `analysis` 아래)
+- bootJar 45.6MB → 136.3MB (+90.6MB). 늘어난 것의 74.9MB가 `spring-ai-openai`가 쓰는 `com.openai:openai-java-core`이고 나머지는 Spring AI·kotlin·okhttp·jtokkit 등. azure 같은 쓰지 않는 무거운 의존성은 끌려오지 않아 뺄 것이 없다
+
 ## 10. 구현 체크리스트
 
 `/implement`가 진행하며 체크한다.
 
 - [x] 브랜치 `feature/WP-15-spring-ai-chat`
-- [ ] 의존성 (`build.gradle`, starter 없이) + 기동 확인 (mock)
-- [ ] Flyway `V59__wp15_code_question_threads.sql`
-- [ ] AC별 실패 테스트 작성 (red 확인)
-- [ ] BE 구현 (green): `SpringAiGmsLlmClient`·`LlmChatModel`·`CodeChunkDocumentRetriever`·기억 저장소·대화 API
-- [ ] FE 구현 (green): `CodeQaPanel` 대화 화면·`CodeQaThreadList`
-- [ ] `ErrorCode.QA_409` + `docs/conventions.md` 에러 표 `QA` 줄
-- [ ] `GMS_CLIENT` 환경변수: `application.yml`·`.env.example`·`deploy/` compose (O-1a AC1 검사 통과)
-- [ ] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
+- [x] 의존성 (`build.gradle`, starter 없이) + 기동 확인 (mock)
+- [x] Flyway `V59__wp15_code_question_threads.sql`
+- [x] AC별 실패 테스트 작성 (red 확인)
+- [x] BE 구현 (green): `SpringAiGmsLlmClient`·`LlmChatModel`·`CodeChunkDocumentRetriever`·기억 저장소·대화 API
+- [x] FE 구현 (green): `CodeQaPanel` 대화 화면·`CodeQaThreadList`
+- [x] `ErrorCode.QA_409` + `docs/conventions.md` 에러 표 `QA` 줄
+- [x] `GMS_CLIENT` 환경변수: `application.yml`·`.env.example`·`deploy/` compose (O-1a AC1 검사 통과)
+- [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [ ] contract-checker 통과
 - [ ] ui-verifier 통과 (데스크톱·모바일)
 - [ ] reviewer 지적 사항 반영

@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V58
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V59
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -273,6 +273,7 @@ CREATE TABLE `code_questions` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `analysis_id` bigint NOT NULL,
   `user_id` bigint NOT NULL,
+  `thread_id` bigint DEFAULT NULL COMMENT '대화 id = 그 대화 첫 질문 id (WP-15). 첫 질문은 자기 id',
   `question` varchar(500) NOT NULL,
   `preset_key` varchar(20) DEFAULT NULL COMMENT 'entry | storage | errors (AC31)',
   `file_id` bigint DEFAULT NULL COMMENT '질문에 붙인 파일 (AC27). FK 없음: 출처의 path가 정본',
@@ -286,6 +287,7 @@ CREATE TABLE `code_questions` (
   PRIMARY KEY (`id`),
   KEY `idx_code_questions_analysis_user` (`analysis_id`,`user_id`,`created_at`),
   KEY `idx_code_questions_user_created` (`user_id`,`created_at`),
+  KEY `idx_code_questions_thread` (`thread_id`,`created_at`),
   CONSTRAINT `fk_code_questions_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_code_questions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
