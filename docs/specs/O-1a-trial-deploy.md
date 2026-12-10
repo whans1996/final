@@ -155,10 +155,10 @@ WP-2가 만든 배포 기반(compose·Caddy·가드·백업 스크립트)을 실
 - [x] AC1·AC2 compose·`.env.example`·검사 (red → green)
 - [x] AC7~AC10 BE 실패 테스트 → 구현
 - [x] AC3·AC6 README·결정로그(12-10 행)·기획서 7.8절 28 비고·점검 문서 1.8절, `backup.sh` crontab 주석
-- [x] AC13~AC15 FE 실패 테스트 → 화면, ui-verifier(로컬 ADMIN, 데스크톱·모바일 SC-42 스크린샷. 모바일 관리자 메뉴 현재 탭이 화면 밖 → #449), 화면 설계서(산출물 06) 관리자 화면 행, PR에서 @JoonseobKim 멘션 (공통 라우트)
+- [x] AC13~AC15 FE 실패 테스트 → 화면, ui-verifier(로컬 ADMIN, 데스크톱·모바일 SC-42 스크린샷. 모바일 관리자 메뉴가 가로 스크롤 줄이라 현재 탭이 화면 밖 → `AdminLayout.vue` 여러 줄 감기로 고침, #449), 화면 설계서(산출물 06) 관리자 화면 행, PR에서 @JoonseobKim 멘션 (공통 라우트)
 - [ ] 새 이미지 태그(`deploy-1211` 등)로 VM 업데이트, AC5·AC11 사람 확인 → PR 본문 기록
 - [ ] 김준섭 초대 코드 전달 (넘겨주기 12/11)
 - [ ] AC12 (GMS 키가 오면) 또는 ST-1로 넘김 표시
 - [ ] reviewer 지적 사항 반영
-- [ ] PR CI 초록, `Closes #340 #391 #446 #443 #327 #448`
+- [ ] PR CI 초록, `Closes #340 #391 #446 #443 #327 #448 #449`
 - [ ] 상태 DONE (PR 머지 후), 로드맵·WBS·간트 끝 날짜
