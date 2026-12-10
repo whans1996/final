@@ -44,6 +44,7 @@
 /frontend/src/api/**/adminConcepts.*         @whans1996 @JoonseobKim
 /frontend/src/api/**/ncsUnits.*              @whans1996 @JoonseobKim
 /frontend/src/api/**/feed.*                  @whans1996 @JoonseobKim
+/frontend/src/api/**/adminSignupInvites.*     @whans1996 @JoonseobKim
 /frontend/src/utils/**/conceptCategories.*   @whans1996 @JoonseobKim
 /frontend/src/utils/**/conceptLevels.*       @whans1996 @JoonseobKim
 /frontend/src/utils/**/authValidation.*      @whans1996 @JoonseobKim
