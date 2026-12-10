@@ -52,6 +52,8 @@ services:
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       LLM_PROVIDER: ${LLM_PROVIDER:-gms}
       GMS_API_KEY: ${GMS_API_KEY:-}
+      # 코드 Q&A(K2) 임베딩 재정렬. 없으면 키워드 순서로만 답한다 (O-1a AC2)
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ALLOW_MOCK_LLM: ${ALLOW_MOCK_LLM:-false}
       LLM_DISABLED: ${LLM_DISABLED:-false}
       LLM_DAILY_CALL_LIMIT: ${LLM_DAILY_CALL_LIMIT:-1500}

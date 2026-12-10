@@ -3,6 +3,7 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
 import com.vibenote.analysis.level.LevelRunService;
+import com.vibenote.analysis.qa.CodeQuestionSaveService;
 import com.vibenote.concept.selfexplain.SelfExplanationSaveService;
 import com.vibenote.coverletter.CoverLetterSaveService;
 import com.vibenote.interview.InterviewFeedbackSaveService;
@@ -42,6 +43,7 @@ public class StuckJobWatchdog {
     private final LevelRunService levelRunService;
     private final CoverLetterSaveService coverLetterSaveService;
     private final SelfExplanationSaveService selfExplanationSaveService;
+    private final CodeQuestionSaveService codeQuestionSaveService;
     private final Clock clock;
 
     StuckJobWatchdog(
@@ -55,6 +57,7 @@ public class StuckJobWatchdog {
             LevelRunService levelRunService,
             CoverLetterSaveService coverLetterSaveService,
             SelfExplanationSaveService selfExplanationSaveService,
+            CodeQuestionSaveService codeQuestionSaveService,
             Clock clock) {
         this.properties = properties;
         this.analysisService = analysisService;
@@ -66,6 +69,7 @@ public class StuckJobWatchdog {
         this.levelRunService = levelRunService;
         this.coverLetterSaveService = coverLetterSaveService;
         this.selfExplanationSaveService = selfExplanationSaveService;
+        this.codeQuestionSaveService = codeQuestionSaveService;
         this.clock = clock;
     }
 
@@ -74,6 +78,7 @@ public class StuckJobWatchdog {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDateTime longBefore = now.minus(properties.analysis());
         LocalDateTime taskBefore = now.minus(properties.task());
+        LocalDateTime questionBefore = now.minus(properties.question());
         fail("분석", () -> analysisService.failInterrupted(STUCK_MESSAGE, longBefore));
         fail("수준 전환", () -> levelRunService.failInterrupted(longBefore));
         fail("실행 흐름", () -> flowService.failInterrupted(taskBefore));
@@ -83,6 +88,8 @@ public class StuckJobWatchdog {
         fail("파일 설명", () -> fileExplainRequestService.failInterrupted(taskBefore));
         fail("자소서 검증", () -> coverLetterSaveService.failInterrupted(taskBefore));
         fail("설명 피드백", () -> selfExplanationSaveService.failInterrupted(taskBefore));
+        // O-1a AC7 (#446): 코드 질문은 FAILED로 바꾸고 사용 기록을 지워 하루 횟수를 돌려준다
+        fail("코드 질문", () -> codeQuestionSaveService.failInterrupted(questionBefore));
     }
 
     private void fail(String name, IntSupplier action) {

@@ -4,7 +4,7 @@
 # VM 밖 복사(사람 PC·GCS)는 deploy/README.md의 절차대로 한다. VM 디스크가 사라지면 VM 안 백업도 같이 사라진다.
 #
 # 사용: deploy/backup.sh [백업 폴더]   (기본 ~/vibenote-backups)
-# crontab 예: 30 4 * * * /home/<사용자>/final/deploy/backup.sh >> /home/<사용자>/vibenote-backups/backup.log 2>&1
+# crontab 예 (VM 시계는 UTC라 KST 04:30 = UTC 19:30): 30 19 * * * /home/<사용자>/final/deploy/backup.sh >> /home/<사용자>/vibenote-backups/backup.log 2>&1
 set -euo pipefail
 # Windows Git Bash(시연 PC)가 컨테이너 경로(/data)를 C:/Program Files/Git/data로 바꾸지 않게 한다. Linux에서는 영향 없음
 export MSYS_NO_PATHCONV=1
