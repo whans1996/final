@@ -2,8 +2,8 @@
 
 | 항목 | 값 |
 |---|---|
-| 상태 | APPROVED <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
-| 기능 ID | WP-15 (로드맵 트랙 `5 확장`, 12/12~12/13 → 12/11~12/12, 1.1절) |
+| 상태 | DONE (PR #452) <!-- DRAFT → APPROVED(사람 승인) → DONE(PR 머지) --> |
+| 기능 ID | WP-15 (로드맵 트랙 `5 확장`, 12/12~12/13 → 12/11~12/12, 1.1절 → 실제 12/10, PR #452) |
 | 우선순위 | **필수** (12-10 강사 필수 조건, T0). 기능 동결(12/14) 전에 머지 |
 | 영역 오너 | A 김동환. 공통 파일 `backend/build.gradle`(의존성)·`ErrorCode.java`·`docs/conventions.md`를 고치므로 PR 본문에서 @JoonseobKim 멘션 |
 | 관련 필수 요구사항 | ⑬ AI 활용(강사 필수: **Spring AI·챗봇·RAG**), 분석 관리(대화 목록·삭제) |
@@ -245,8 +245,8 @@ UPDATE code_questions SET thread_id = id WHERE thread_id IS NULL;
 - [x] `GMS_CLIENT` 환경변수: `application.yml`·`.env.example`·`deploy/` compose (O-1a AC1 검사 통과)
 - [x] Swagger 어노테이션 + `docs/api/openapi.json` 갱신
 - [x] contract-checker 통과
-- [ ] ui-verifier 통과 (데스크톱·모바일)
+- [x] ui-verifier 통과 (데스크톱·모바일·다크, 콘솔 에러·실패 API·가로 넘침 0)
 - [x] reviewer 지적 사항 반영
 - [x] 산출물: 03 ERD·`Schema.sql`, 08 AI 활용(Spring AI 구조: `ChatClient` → advisor → `LlmChatModel` → 공급자 체인), 06 화면 설계서 묻기 탭, 01 요구사항 정의서(챗봇)
-- [ ] PR CI 초록 (본문 `Roadmap: WP-15`, `Closes #447`, @JoonseobKim 멘션)
-- [ ] 상태 DONE (PR 머지 후)
+- [x] PR CI 초록 (본문 `Roadmap: WP-15`, `Closes #447`, @JoonseobKim 멘션)
+- [x] 상태 DONE (PR 머지 후)

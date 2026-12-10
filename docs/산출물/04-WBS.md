@@ -218,8 +218,8 @@
 | WP-5 | 코드 지도: B6, C1·P2, C2, D1, D4, E1~E5, F-21b, I1, I2, I12, N14, U10, U19 분석 탭 (E1은 B와 함께), #121 흡수 (12-08 spec: 전부 필수, PR 3개. 12-08 PR① #434·PR② #438·PR③ #440 모두 12/08에 끝남) | T0 | A | 12/08~12/08 | PL-1 | PR #434, #438, #440 | ✅ |
 | WP-9 | 면접·자소서: I6, I7, K4, L1~L7, T3~T5, P5, P10 | T0 | A | 12/07~12/07 | PL-1 | | ✅ |
 | WP-11 | Q&A·검색: K2(F-33) RAG, K3, U6, U16 (K1 뺌. 12-09 NT-2가 일찍 끝나 12/10으로 당김. 12-09 spec: 전부 필수, PR 2개, 끝 12/11. PR① #442 12/09 머지, PR② #444 12/09 완료로 이틀 일찍 끝남) | T1 | A | 12/09~12/09 | PL-1 | | ✅ |
-| WP-14 | 시연 자동화: `scripts/demo.mjs`(가칭) 6장면, V-3 E2E와 같은 스크립트 | T0 | A | 12/14~12/14 | - | | ⬜ |
-| WP-15 | Spring AI·RAG 챗봇 (12-10 강사 필수): Spring AI 2.0.3 `ChatClient` LLM 연결, WP-11 검색을 Spring AI RAG(`RetrievalAugmentationAdvisor`)로, 묻기를 대화형 챗봇(`ChatMemory`)으로 | T0 | A | 12/11~12/12 | WP-11 | | ⬜ |
+| WP-14 | 시연 자동화: `scripts/demo.mjs`(가칭) 6장면, V-3 E2E와 같은 스크립트 | T0 | A | 12/11~12/11 | - | | ⬜ |
+| WP-15 | Spring AI·RAG 챗봇 (12-10 강사 필수): Spring AI 2.0.3 `ChatClient` LLM 연결, WP-11 검색을 Spring AI RAG(`RetrievalAugmentationAdvisor`)로, 묻기를 대화형 챗봇(`ChatMemory`)으로 | T0 | A | 12/10~12/10 | WP-11 | PR #452 | ✅ |
 | UV-1 | UI v2 토큰 교체: 색 6개·IBM Plex 글꼴 2개, `main.css`·F-29a spec 5.2절, 다크 값 (12-04 B 합의) | T1 | B | 12/05~12/05 | PL-1 | PR #388 (12/05) | ✅ |
 | WP-12a | 공통 부품·확인창·떠나기 경고: 행 목록·선로·시나리오 탭·사실 한 줄·■□ 근거·키캡·팝오버·펼침, useHotkeys, B8 공통 탭·확인창·떠나기 경고, N16, 금지 목록 (12-05 WP-12를 나눔) | T1 | B | 12/05~12/05 | PL-1 | PR #390 | ✅ |
 | WP-12b | 셸·화면 개편: B2 메뉴 3묶음·Ctrl K, B4 지원 스택·랜딩 자동 투어, B8, B11 OG, N6, N15, U5, U7, U13, U19 게시판, U20 헤더 (12-05 WP-12를 나눔) | T1 | B | 12/06~12/06 | WP-12a | PR #398 | ✅ |
