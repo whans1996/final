@@ -730,6 +730,61 @@ class SecretRedactorTest {
     }
 
     @Test
+    void 이슈456_AC1_타입을_적은_선언도_가린다_TS_Kotlin_Python() {
+        assertThat(SecretRedactor.redact("src/a.ts", "const apiKey: string = 'abc123';"))
+                .isEqualTo("const apiKey: string = '[REDACTED]';");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/A.vue",
+                                "<script setup lang=\"ts\">\n"
+                                        + "let token: string | null = \"t0k3n\"\n"
+                                        + "</script>"))
+                .isEqualTo(
+                        "<script setup lang=\"ts\">\n"
+                                + "let token: string | null = \"[REDACTED]\"\n"
+                                + "</script>");
+        assertThat(SecretRedactor.redact("src/A.kt", "val password: String = \"pw1234\""))
+                .isEqualTo("val password: String = \"[REDACTED]\"");
+        assertThat(SecretRedactor.redact("app/settings.py", "API_KEY: str = \"k-999\""))
+                .isEqualTo("API_KEY: str = \"[REDACTED]\"");
+        assertThat(SecretRedactor.redact("src/a.js", "{ password: \"x1\" }"))
+                .isEqualTo("{ password: \"[REDACTED]\" }");
+    }
+
+    @Test
+    void 이슈456_환경변수_참조와_템플릿_자리표시는_그대로_둔다() {
+        String text =
+                String.join(
+                        "\n",
+                        "url = \"mysql://${DB_USER}:${DB_PASSWORD}@h/db?password=${DB_PASSWORD}\"",
+                        "<property name=\"password\" value=\"${db.password}\"/>",
+                        "const password = '${PW}';",
+                        "fetch(`/reset?token=${token}`)",
+                        "<secretKey>#{env.key}</secretKey>");
+
+        assertThat(SecretRedactor.redact("src/a.vue", text)).isEqualTo(text);
+        String yml = "spring:\n  datasource:\n    url: mysql://u:${DB_PASSWORD}@h/x\n";
+        assertThat(SecretRedactor.redact("application.yml", yml)).isEqualTo(yml);
+    }
+
+    @Test
+    void 이슈456_쿼리에_at이_든_URL은_계정_정보로_보지_않는다() {
+        String text = "http://localhost:5173?email=a@b.com";
+
+        assertThat(SecretRedactor.redact("src/a.js", text)).isEqualTo(text);
+    }
+
+    @Test
+    void 이슈456_가려지는_오탐_예시_안전한_쪽() {
+        // 영어 한 단어 값은 비밀과 구분할 수 없어 가린다 (화면 문구가 한 단어면 가려진다)
+        assertThat(SecretRedactor.redact("src/en.json", "{\"password\": \"Password\"}"))
+                .isEqualTo("{\"password\": \"[REDACTED]\"}");
+        // 마지막 단어가 key이고 앞 단어가 api·secret 등이 아니면 남긴다
+        assertThat(SecretRedactor.redact("src/a.js", "const TOKEN_KEY = 'vibenote.token'"))
+                .isEqualTo("const TOKEN_KEY = 'vibenote.token'");
+    }
+
+    @Test
     void 이슈456_AC2_URL_계정_정보와_password_쿼리_값을_가린다() {
         String text =
                 "url = \"jdbc:mysql://localhost:3306/db?user=root&password=rootpw&useSSL=false\"\n"
@@ -810,5 +865,25 @@ class SecretRedactorTest {
 
         assertTimeoutPreemptively(
                 LINEAR_LIMIT, () -> SecretRedactor.redact("src/A.java", longLine));
+    }
+
+    @Test
+    void 이슈456_XML_URL_규칙도_긴_줄에서_선형_시간에_끝난다() {
+        String xml =
+                "<property name=\"password\" " + "a".repeat(200_000) + "\n" + "<a>".repeat(50_000);
+        String url =
+                "x://"
+                        + "u".repeat(100_000)
+                        + ":"
+                        + "p".repeat(100_000)
+                        + "\n"
+                        + "?token=".repeat(50_000);
+
+        assertTimeoutPreemptively(
+                LINEAR_LIMIT,
+                () -> {
+                    SecretRedactor.redact("a.xml", xml);
+                    SecretRedactor.redact("a.js", url);
+                });
     }
 }

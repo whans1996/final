@@ -55,12 +55,14 @@ public final class SecretRedactor {
 
     /**
      * 설정 파일 밖 대입 (#456). group 1: 식별자, group 2: 여는 따옴표, group 3: 값. 식별자 뒤 따옴표({@code "password":
-     * "x"})와 {@code = : := =>}를 받는다. 소유 수량자와 앞 글자 검사로 긴 줄에서도 선형 시간이다. 비밀 식별자인지는 매칭 뒤 {@link
-     * #isSecretIdentifier}로 본다.
+     * "x"}), {@code = : := =>}와 타입 표기({@code apiKey: string = "x"}, {@code val password: String =
+     * "x"})를 받는다. 소유 수량자와 앞 글자 검사로 긴 줄에서도 선형 시간이다. 비밀 식별자인지는 매칭 뒤 {@link #isSecretIdentifier}로 본다.
      */
     private static final Pattern ASSIGNMENT =
             Pattern.compile(
-                    "(?<![\\w$])([A-Za-z_$][\\w$]{0,128}+)['\"]?[ \\t]*+(?:=>|:=|=|:)[ \\t]*+"
+                    "(?<![\\w$])([A-Za-z_$][\\w$]{0,128}+)['\"]?[ \\t]*+"
+                            // 타입 표기 (TS·Kotlin·Python). 안 맞으면 ':' 단독 대입으로 돌아간다
+                            + "(?::[ \\t]*+[\\w$.<>\\[\\]|? ]{1,64}+=|=>|:=|=|:)[ \\t]*+"
                             + "([\"'\u0060])([^\"'\u0060\\s]{1,4096}+)\\2");
 
     /** XML 속성 쌍 {@code name="password" value="x"} (한 태그 안). group 2: 이름, group 4: 값. */
@@ -78,12 +80,12 @@ public final class SecretRedactor {
     /** URL 안 계정 정보 {@code scheme://user:pass@host}. group 1: 비밀번호 앞까지. */
     private static final Pattern URL_USERINFO =
             Pattern.compile(
-                    "([A-Za-z][A-Za-z0-9+.-]{0,30}+://[^\\s/:@'\"<>\u0060]{1,256}+:)[^\\s@/'\"<>\u0060]{1,256}+(?=@)");
+                    "([A-Za-z][A-Za-z0-9+.-]{0,30}+://[^\\s/:@?#'\"<>\u0060]{1,256}+:)([^\\s@/?#'\"<>\u0060]{1,256}+)(?=@)");
 
     /** 비밀 쿼리 값 {@code ?password=x}, {@code &token=x}. group 1: 값 앞까지. */
     private static final Pattern URL_SECRET_QUERY =
             Pattern.compile(
-                    "([?&;](?i:password|passwd|pwd|secret|client_secret|token|access_token|api_key|apikey)=)[^&\\s'\"#;<>\u0060]{1,1024}+");
+                    "([?&;](?i:password|passwd|pwd|secret|client_secret|token|access_token|api_key|apikey)=)([^&\\s'\"#;<>\u0060]{1,1024}+)");
 
     /** 식별자 마지막 단어가 이것이면 비밀이다 (#456). */
     private static final Set<String> SECRET_LAST_WORDS =
@@ -109,6 +111,15 @@ public final class SecretRedactor {
                     "encryption",
                     "master",
                     "client");
+
+    /**
+     * 환경변수·템플릿 자리표시({@code ${NAME}}, {@code #{…}}, {@code {{…}}})로 시작하는 값. 비밀이 아니라 "밖으로 뺐다"는 근거라
+     * 그대로 둔다 (F-05a: 기본값 없는 환경변수 참조는 그대로).
+     */
+    private static final Pattern PLACEHOLDER = Pattern.compile("^(?:\\$\\{|#\\{|\\{\\{)");
+
+    private static final Pattern CAMEL_BOUNDARY = Pattern.compile("([a-z0-9])([A-Z])");
+    private static final Pattern WORD_SEPARATOR = Pattern.compile("[^a-z0-9]+");
 
     /** 화면 문구로 볼 값: ASCII 밖 글자가 있다. */
     private static final Pattern NON_ASCII = Pattern.compile("[^\\x00-\\x7F]");
@@ -239,6 +250,7 @@ public final class SecretRedactor {
                                 m ->
                                         Matcher.quoteReplacement(
                                                 isSecretIdentifier(m.group(2))
+                                                                && looksLikeSecretValue(m.group(4))
                                                         ? m.group(1)
                                                                 + m.group(2)
                                                                 + m.group(3)
@@ -268,14 +280,24 @@ public final class SecretRedactor {
             result =
                     URL_USERINFO
                             .matcher(result)
-                            .replaceAll(m -> Matcher.quoteReplacement(m.group(1) + REDACTED));
+                            .replaceAll(
+                                    m ->
+                                            Matcher.quoteReplacement(
+                                                    placeholder(m.group(2))
+                                                            ? m.group()
+                                                            : m.group(1) + REDACTED));
         }
         if (result.indexOf('=') < 0) {
             return result;
         }
         return URL_SECRET_QUERY
                 .matcher(result)
-                .replaceAll(m -> Matcher.quoteReplacement(m.group(1) + REDACTED));
+                .replaceAll(
+                        m ->
+                                Matcher.quoteReplacement(
+                                        placeholder(m.group(2))
+                                                ? m.group()
+                                                : m.group(1) + REDACTED));
     }
 
     /**
@@ -284,10 +306,11 @@ public final class SecretRedactor {
      */
     static boolean isSecretIdentifier(String identifier) {
         String[] words =
-                identifier
-                        .replaceAll("([a-z0-9])([A-Z])", "$1_$2")
-                        .toLowerCase(Locale.ROOT)
-                        .split("[^a-z0-9]+");
+                WORD_SEPARATOR.split(
+                        CAMEL_BOUNDARY
+                                .matcher(identifier)
+                                .replaceAll("$1_$2")
+                                .toLowerCase(Locale.ROOT));
         if (words.length == 0) {
             return false;
         }
@@ -300,9 +323,13 @@ public final class SecretRedactor {
                 && SECRET_KEY_QUALIFIERS.contains(words[words.length - 2]);
     }
 
-    /** 공백·ASCII 밖 글자가 없는 값만 비밀로 본다 (화면 문구 '비밀번호' 제외). */
+    /** 공백·ASCII 밖 글자가 없고 자리표시가 아닌 값만 비밀로 본다 (화면 문구 '비밀번호', {@code ${PW}} 제외). */
     private static boolean looksLikeSecretValue(String value) {
-        return !value.isEmpty() && !NON_ASCII.matcher(value).find();
+        return !value.isEmpty() && !NON_ASCII.matcher(value).find() && !placeholder(value);
+    }
+
+    private static boolean placeholder(String value) {
+        return PLACEHOLDER.matcher(value).find();
     }
 
     /**
