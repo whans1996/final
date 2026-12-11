@@ -117,7 +117,8 @@ public final class FlowContextBuilder {
                                 .thenComparing(AnalysisFile::getId));
     }
 
-    private static boolean isErrorAdvice(AnalysisFile file) {
+    /** 테스트 레이어가 아닌 .java 전역 예외 처리기인지 (#462). 저장할 때 {@code error_advice}도 이것으로 계산한다 (#470). */
+    public static boolean isErrorAdvice(AnalysisFile file) {
         return file.getContent() != null
                 && !"test".equals(file.getLayer())
                 && file.getPath() != null

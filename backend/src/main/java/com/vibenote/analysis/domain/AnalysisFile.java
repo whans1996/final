@@ -15,6 +15,10 @@ public class AnalysisFile {
     private String layer;
     private boolean selected = true;
     private Integer importance;
+
+    /** 전역 예외 처리기 후보 (#470). 저장할 때 {@code AnalysisService#saveFiles}가 채운다. */
+    private boolean errorAdvice;
+
     private String role;
     private String content;
     private String summary;
@@ -77,6 +81,14 @@ public class AnalysisFile {
 
     public void setSelected(boolean selected) {
         this.selected = selected;
+    }
+
+    public boolean isErrorAdvice() {
+        return errorAdvice;
+    }
+
+    public void setErrorAdvice(boolean errorAdvice) {
+        this.errorAdvice = errorAdvice;
     }
 
     public Integer getImportance() {

@@ -21,6 +21,7 @@ import com.vibenote.analysis.explain.AnalysisOverview;
 import com.vibenote.analysis.explain.ExplainProperties;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
+import com.vibenote.analysis.flow.FlowContextBuilder;
 import com.vibenote.analysis.level.LevelMapper;
 import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
@@ -411,11 +412,17 @@ public class AnalysisService {
                     chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
         }
         for (List<SelectedFile> chunk : chunks(files)) {
-            analysisMapper.insertFiles(
-                    chunk.stream().map(f -> AnalysisFile.of(analysisId, f)).toList());
+            analysisMapper.insertFiles(chunk.stream().map(f -> fileRow(analysisId, f)).toList());
         }
         analysisMapper.updateIndexCounts(analysisId, files.size(), droppedFiles);
         versionCompareService.compare(analysisId);
+    }
+
+    /** 저장할 행. 전역 예외 처리기 표시를 여기서 계산해 흐름·API 탐지 쿼리가 원문을 훑지 않게 한다 (#470). */
+    private static AnalysisFile fileRow(long analysisId, SelectedFile file) {
+        AnalysisFile row = AnalysisFile.of(analysisId, file);
+        row.setErrorAdvice(FlowContextBuilder.isErrorAdvice(row));
+        return row;
     }
 
     /** 감지한 스택(WP-4 AC25)과 지원 밖 파일(AC19)을 저장한다 (SELECTING). 그사이 중단·삭제됐으면 저장하지 않는다. */
