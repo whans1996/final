@@ -182,7 +182,8 @@
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId}
-          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper'))
+          AND (selected = TRUE OR layer IN ('controller', 'service', 'mapper')
+               OR (path LIKE '%.java' AND file_blobs.content LIKE '%ControllerAdvice%'))
         ORDER BY selected DESC, id
     </select>
 
@@ -202,6 +203,15 @@
         FROM analysis_files
         JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
         WHERE analysis_id = #{analysisId} AND layer = 'controller'
+        ORDER BY id
+    </select>
+
+    <!-- #462: 실패 흐름 입력·바깥 층의 전역 예외 처리기 후보 (어노테이션 확인은 코드가 주석을 지우고 다시 한다) -->
+    <select id="findAdviceFiles" resultType="com.vibenote.analysis.domain.AnalysisFile">
+        SELECT id, analysis_id, path, layer, selected, content
+        FROM analysis_files
+        JOIN file_blobs ON file_blobs.hash = analysis_files.content_hash
+        WHERE analysis_id = #{analysisId} AND path LIKE '%.java' AND file_blobs.content LIKE '%ControllerAdvice%'
         ORDER BY id
     </select>
 

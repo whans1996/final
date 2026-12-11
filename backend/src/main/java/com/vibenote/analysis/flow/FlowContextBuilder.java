@@ -34,6 +34,15 @@ public final class FlowContextBuilder {
      */
     public static List<AnalysisFile> inputFiles(
             List<AnalysisFile> files, long controllerFileId, int maxFiles) {
+        return inputFiles(files, controllerFileId, maxFiles, false);
+    }
+
+    /**
+     * 실패 흐름(#462)이면 {@code @RestControllerAdvice}·{@code @ControllerAdvice} 파일을 controller 바로 다음에
+     * 넣는다. 실패 지시가 요구하는 "예외 처리" 단계의 근거이고, 합계 길이 상한에 잘리지 않게 앞에 둔다.
+     */
+    public static List<AnalysisFile> inputFiles(
+            List<AnalysisFile> files, long controllerFileId, int maxFiles, boolean failure) {
         AnalysisFile controller =
                 files.stream()
                         .filter(f -> f.getId() != null && f.getId() == controllerFileId)
@@ -59,12 +68,34 @@ public final class FlowContextBuilder {
                 picked.addAll(referenced(f, candidates));
             }
         }
-        return picked.stream()
-                .sorted(
-                        Comparator.comparingInt((AnalysisFile f) -> LAYERS.indexOf(f.getLayer()))
-                                .thenComparing(AnalysisFile::getId))
-                .limit(maxFiles)
-                .toList();
+        List<AnalysisFile> ordered =
+                new ArrayList<>(
+                        picked.stream()
+                                .sorted(
+                                        Comparator.comparingInt(
+                                                        (AnalysisFile f) ->
+                                                                LAYERS.indexOf(f.getLayer()))
+                                                .thenComparing(AnalysisFile::getId))
+                                .toList());
+        if (failure) {
+            List<AnalysisFile> advices =
+                    files.stream()
+                            .filter(f -> !picked.contains(f) && isAdvice(f))
+                            .sorted(Comparator.comparing(AnalysisFile::getId))
+                            .toList();
+            ordered.addAll(1, advices);
+        }
+        return ordered.stream().limit(maxFiles).toList();
+    }
+
+    private static final Pattern ADVICE =
+            Pattern.compile("@(?:\\w+\\.)*(?:Rest)?ControllerAdvice\\b");
+
+    private static boolean isAdvice(AnalysisFile file) {
+        return file.getContent() != null
+                && file.getPath() != null
+                && file.getPath().endsWith(".java")
+                && ADVICE.matcher(JavaComments.strip(file.getContent())).find();
     }
 
     /**

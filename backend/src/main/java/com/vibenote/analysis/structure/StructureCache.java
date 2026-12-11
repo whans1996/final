@@ -57,6 +57,13 @@ public class StructureCache {
     private final Map<Key, CompletableFuture<AnalysisStructureResponse>> running =
             new ConcurrentHashMap<>();
     private final Semaphore permits;
+
+    /**
+     * 비우기 세대 (#439). 비울 때마다 1 늘린다. 계산 시작 때 읽은 값과 넣기 직전 값이 다르면 그 사이 비우기가 있었으므로 결과를 넣지 않는다(옛 선별·설명으로
+     * 계산했을 수 있다). 분석마다 두지 않고 하나로 두어 크기가 자라지 않는다. 다른 분석의 비우기와 겹쳐 한 번 덜 캐시될 뿐이다. results를 잡고 다룬다.
+     */
+    private long generation;
+
     private final Duration queueTimeout;
 
     @Autowired
@@ -108,15 +115,16 @@ public class StructureCache {
             // 첫 확인과 등록 사이에 다른 요청이 계산을 마쳤을 수 있다
             AnalysisStructureResponse response = cached(key);
             if (response == null) {
+                long started = generation();
                 Computed computed = limited(compute);
                 response = computed.response();
-                if (computed.cacheable()) {
-                    synchronized (results) {
+                synchronized (results) {
+                    if (generation != started) {
+                        // #439: 계산 중에 비우기가 있었다. 이 응답은 돌려주되 캐시에는 넣지 않는다
+                    } else if (computed.cacheable()) {
                         results.put(key, response);
                         briefUntil.remove(key);
-                    }
-                } else if (computed.keepBriefly() && brief.isPositive()) {
-                    synchronized (results) {
+                    } else if (computed.keepBriefly() && brief.isPositive()) {
                         results.put(key, response);
                         briefUntil.put(key, System.nanoTime() + brief.toNanos());
                     }
@@ -172,8 +180,16 @@ public class StructureCache {
         }
     }
 
-    /** 호출자가 results를 잡고 부른다. */
+    private long generation() {
+        synchronized (results) {
+            return generation;
+        }
+    }
+
+    /** 호출자가 results를 잡고 부른다. 진행 중 표시도 지워 새 요청이 옛 계산을 기다리지 않게 한다 (#439). */
     private void evictAll(long analysisId) {
+        generation++;
+        running.keySet().removeIf(k -> k.analysisId() == analysisId);
         for (StructureScope scope : StructureScope.values()) {
             results.remove(new Key(analysisId, scope));
             briefUntil.remove(new Key(analysisId, scope));

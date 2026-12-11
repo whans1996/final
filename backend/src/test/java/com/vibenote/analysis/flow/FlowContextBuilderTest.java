@@ -161,4 +161,30 @@ class FlowContextBuilderTest {
                     .contains("<<<FILE no=1>>>");
         }
     }
+
+    @Test
+    void 이슈462_AC3_실패_흐름_입력에는_예외_처리기_파일을_controller_다음에_넣는다() {
+        List<AnalysisFile> files = new java.util.ArrayList<>(project());
+        files.add(
+                file(
+                        9,
+                        "src/main/java/a/GlobalExceptionHandler.java",
+                        "other",
+                        "@RestControllerAdvice\npublic class GlobalExceptionHandler {}"));
+        files.add(
+                file(
+                        10,
+                        "src/main/java/a/Note.java",
+                        "other",
+                        "// @ControllerAdvice는 주석이라 아니다\nclass Note {}"));
+
+        List<AnalysisFile> failure = FlowContextBuilder.inputFiles(files, 1L, 8, true);
+        List<AnalysisFile> normal = FlowContextBuilder.inputFiles(files, 1L, 8, false);
+
+        assertThat(failure).extracting(AnalysisFile::getId).startsWith(1L, 9L).doesNotContain(10L);
+        assertThat(normal).extracting(AnalysisFile::getId).doesNotContain(9L, 10L);
+        assertThat(FlowContextBuilder.inputFiles(files, 1L, 2, true))
+                .extracting(AnalysisFile::getId)
+                .containsExactly(1L, 9L);
+    }
 }
