@@ -41,6 +41,10 @@
         ORDER BY tp.created_at DESC, tp.id DESC
     </select>
 
+    <select id="lockInTeam" resultType="boolean">
+        SELECT COUNT(*) &gt; 0 FROM team_projects WHERE id = #{id} AND team_id = #{teamId} FOR SHARE
+    </select>
+
     <select id="findInTeam" resultType="com.vibenote.team.domain.TeamProject">
         SELECT <include refid="columns"/>
         FROM team_projects tp

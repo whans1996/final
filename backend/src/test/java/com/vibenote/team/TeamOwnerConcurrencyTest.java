@@ -280,6 +280,44 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
                 .isEqualTo(10);
     }
 
+    @Test
+    void 이슈422_Codex_팀_잠금을_기다린_사이_프로젝트가_지워지면_TEAM_016이다() throws Exception {
+        long u = insertUser("wp3cru");
+        long v = insertUser("wp3crv");
+        long team = insertTeam(u, "wp3c-프로젝트", "WP3C0Q03", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+        jdbc.update(
+                "INSERT INTO team_projects (team_id, source_url, name, created_by, created_at)"
+                        + " VALUES (?, 'https://github.com/o/r', 'r', ?, ?)",
+                team,
+                u,
+                BASE);
+        long project = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+
+        // T1: 프로젝트 삭제처럼 팀 행을 잠그고, U의 요청이 기다리기 시작한 뒤 프로젝트를 지우고 커밋한다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM teams WHERE id = ? FOR UPDATE", team),
+                s -> jdbc.update("DELETE FROM team_projects WHERE id = ?", project),
+                () ->
+                        perform(
+                                        post("/api/teams/{id}/peer-questions", team),
+                                        u,
+                                        "{\"toUserId\":"
+                                                + v
+                                                + ",\"projectId\":"
+                                                + project
+                                                + ",\"question\":\"지워지는 중?\"}")
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.code").value("TEAM_016")));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?",
+                                Long.class,
+                                team))
+                .isZero();
+    }
+
     private void insertPending(long team, long from, long to) {
         jdbc.update(
                 "INSERT INTO team_peer_questions (team_id, from_user_id, to_user_id, question,"

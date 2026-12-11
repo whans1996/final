@@ -108,6 +108,11 @@ public class TeamPeerQuestionService {
         if (teamMapper.lockRole(teamId, toUserId) == null) {
             throw new BusinessException(ErrorCode.TEAM_005);
         }
+        // 팀 프로젝트 삭제도 팀 행을 잠그므로 잠근 뒤 다시 본다. 기다린 사이 지워졌으면 FK 오류(500) 대신 TEAM_016 (#422 Codex). 같은 인자의
+        // findInTeam은 1차 캐시에서 옛 결과가 오므로 잠금 조회로 본다
+        if (projectId != null && !teamProjectMapper.lockInTeam(teamId, projectId)) {
+            throw new BusinessException(ErrorCode.TEAM_016);
+        }
         if (questionMapper.countPending(teamId, userId) >= MAX_PENDING) {
             throw new BusinessException(ErrorCode.TEAM_019);
         }

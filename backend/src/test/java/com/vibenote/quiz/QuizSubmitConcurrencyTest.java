@@ -78,6 +78,25 @@ class QuizSubmitConcurrencyTest extends QuizTestSupport {
     }
 
     @Test
+    void 이슈464_AC1_Codex_같은_퀴즈를_동시에_두_번_제출해도_그날_퀴즈_수는_문항마다_한_번이다() throws Exception {
+        long u = createUser("l1c464c");
+        long c = insertConcept("f14-test-464-race", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0, 0}, c, c);
+
+        // T1이 그날 학습 기록을 갱신하고 커밋을 미루는 동안 T2가 같은 문항을 제출한다.
+        // T2가 T1의 답이 커밋되기 전에 "그날 처음 답한 문항"을 세면 같은 문항을 두 번 센다
+        race(u, quiz, correct(q), quiz, correct(q));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT quiz_count FROM learning_days WHERE user_id = ?",
+                                Integer.class,
+                                u))
+                .isEqualTo(2);
+    }
+
+    @Test
     void AC3_같은_개념의_다른_퀴즈를_동시에_맞혀도_TODO가_퀴즈로_완료된다() throws Exception {
         long u = createUser("l1cqsc");
         long c = insertConcept("f14-test-l1c-qsc", "PUBLISHED");

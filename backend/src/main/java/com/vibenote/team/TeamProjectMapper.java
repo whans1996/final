@@ -39,6 +39,12 @@ public interface TeamProjectMapper {
     /** 그 팀의 팀 프로젝트. 다른 팀의 것이거나 없으면 null. */
     TeamProject findInTeam(@Param("teamId") long teamId, @Param("id") long id);
 
+    /**
+     * 그 팀의 팀 프로젝트 행을 공유 잠금으로 다시 읽는다 (#422 Codex). 같은 트랜잭션의 {@link #findInTeam}은 MyBatis 1차 캐시에서 옛
+     * 결과가 올 수 있어 잠금 뒤 확인에는 이것을 쓴다. 있으면 true.
+     */
+    boolean lockInTeam(@Param("teamId") long teamId, @Param("id") long id);
+
     int delete(long id);
 
     /** 지금 멤버마다 기준 분석 (AC7·AC8). 기준 분석이 없는 멤버는 행이 없다. */
