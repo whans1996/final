@@ -122,8 +122,10 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                                 .value(LocalDate.now(KST).plusDays(1) + "T00:00:00+09:00"))
                 // F-28b AC9: 세 번째에 FILE_EXPLANATION (이 회원은 0회), WP-4 AC3: 네 번째에 RECOMMENDATION
                 // WP-9 AC8: COVER_LETTER (이 회원은 0회), WP-7b AC33: 네 번째에 SELF_EXPLANATION이 끼어 하나씩 밀린다
-                // WP-11 AC25: 맨 뒤에 QA (이 회원은 0회)
-                .andExpect(jsonPath("$.items.length()").value(7))
+                // WP-11 AC25: 일곱 번째에 QA (이 회원은 0회), #458: 맨 뒤에 FLOW
+                .andExpect(jsonPath("$.items.length()").value(8))
+                .andExpect(jsonPath("$.items[7].kind").value("FLOW"))
+                .andExpect(jsonPath("$.items[7].limit").value(20))
                 .andExpect(jsonPath("$.items[6].kind").value("QA"))
                 .andExpect(jsonPath("$.items[6].limit").value(20))
                 .andExpect(jsonPath("$.items[6].used").value(0))

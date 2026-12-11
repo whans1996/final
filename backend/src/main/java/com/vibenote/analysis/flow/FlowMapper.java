@@ -32,7 +32,7 @@ public interface FlowMapper {
     /** 생성된 id를 {@code flow.id}에 채운다. */
     void insert(AnalysisFlow flow);
 
-    /** #458 접수 기록. 다시 시도는 그 흐름의 기록이 없을 때만 남긴다 (V61 전에 만든 흐름). */
+    /** #458 접수 기록 (흐름마다 하나). 다시 시도면 기록 시각을 지금으로 옮긴다 (V62, 날짜를 넘긴 다시 시도도 오늘 센다). */
     void recordRequest(
             @Param("userId") long userId,
             @Param("analysisId") long analysisId,

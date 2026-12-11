@@ -91,7 +91,9 @@ public final class WebFactsReader {
                             firstLine(code, CONTROLLER),
                             rest != null ? rest : firstLine(code, RESPONSE_BODY),
                             tx.methodLines(),
-                            firstLine(code, ADVICE)));
+                            com.vibenote.analysis.flow.FlowContextBuilder.isErrorAdvice(code)
+                                    ? firstLine(code, ADVICE)
+                                    : null));
             if (file.isSelected()) {
                 filter(code)
                         .ifPresent(

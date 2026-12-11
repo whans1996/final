@@ -206,7 +206,7 @@ multipart 파트 `focus`(선택, 200자 이하). 상세 응답 `GET /api/analyse
   - `analyses`: `focus VARCHAR(200) NULL`, `concept_status VARCHAR(20) NULL`, `concept_reruns TINYINT NOT NULL DEFAULT 0`
 - 사용 테이블: `analyses`, `analysis_files`(selected), `file_blobs`, `analysis_flows`, `analysis_level_runs`(흐름 삭제 시), `analysis_concepts`
 - 산출물 03 ERD·`Schema.sql`을 PR③에서 고친다
-- #458 (12-11): `V61__flow_requests.sql` — `flow_requests(user_id FK CASCADE, analysis_id, flow_id FK 없음, created_at)`, 인덱스 `(user_id, created_at)`. 다시 시도는 그 흐름의 기록이 없을 때만 남긴다
+- #458 (12-11): `V61__flow_requests.sql` — `flow_requests(user_id FK CASCADE, analysis_id, flow_id FK 없음, created_at)`, 인덱스 `(user_id, created_at)`. V62(리뷰): `flow_id` 유일 키, 기록은 `INSERT … ON DUPLICATE KEY UPDATE created_at`이라 다시 시도하면 그 흐름의 기록 시각이 다시 시도한 때로 옮겨진다(어제 실패한 흐름을 오늘 다시 시도해도 오늘 센다). 유일 키가 없으면 존재 확인 하위 질의가 테이블 전체를 훑어 회원끼리 next-key 잠금으로 교착할 수 있었다
 - #439 (12-11): 구조·웹 근거 캐시는 비우기 세대 카운터를 두어, 계산 중에 선별 변경·삭제로 비워졌으면 그 결과를 캐시에 넣지 않는다 (`StructureCache`·`FlowWebLayerService`)
 
 ## 5. 프론트엔드

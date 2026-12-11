@@ -602,8 +602,16 @@ final class EvalPipeline {
                 Set.of(Layer.CONTROLLER.value(), Layer.SERVICE.value(), Layer.MAPPER.value());
         List<AnalysisFile> result =
                 new ArrayList<>(index.stream().filter(AnalysisFile::isSelected).toList());
+        // #462: 전역 예외 처리기 후보 (앱 쿼리의 content LIKE '%ControllerAdvice%'와 같다)
         index.stream()
-                .filter(f -> !f.isSelected() && layers.contains(f.getLayer()))
+                .filter(
+                        f ->
+                                !f.isSelected()
+                                        && (layers.contains(f.getLayer())
+                                                || (f.getPath().endsWith(".java")
+                                                        && f.getContent() != null
+                                                        && f.getContent()
+                                                                .contains("ControllerAdvice"))))
                 .forEach(result::add);
         return result;
     }

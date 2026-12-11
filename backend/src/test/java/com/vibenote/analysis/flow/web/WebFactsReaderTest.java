@@ -255,9 +255,16 @@ class WebFactsReaderTest {
                         23,
                         "src/main/java/a/GlobalExceptionHandler.java",
                         "other",
-                        "package a;\n\n@RestControllerAdvice\nclass GlobalExceptionHandler {}\n");
+                        "package a;\n\n@RestControllerAdvice\nclass GlobalExceptionHandler {\n"
+                                + "  @ExceptionHandler(Exception.class) void h() {}\n}\n");
+        AnalysisFile bodyAdvice =
+                file(
+                        24,
+                        "src/main/java/a/Wrap.java",
+                        "other",
+                        "@ControllerAdvice\nclass Wrap implements ResponseBodyAdvice<Object> {}\n");
 
-        WebFacts facts = read(List.of(methodOnly, classLevel, advice));
+        WebFacts facts = read(List.of(methodOnly, classLevel, advice, bodyAdvice));
 
         FileFacts todo = facts.files().get(21L);
         assertThat(todo.transactionalLine()).isNull();
@@ -268,5 +275,7 @@ class WebFactsReaderTest {
         assertThat(user.methodTransactionalLines()).containsExactly(java.util.Map.entry("join", 4));
         assertThat(facts.files().get(23L).adviceLine()).isEqualTo(3);
         assertThat(todo.adviceLine()).isNull();
+        // 오류 응답을 만들지 않는 advice는 예외 처리기 근거가 아니다 (리뷰 권장 2)
+        assertThat(facts.files().get(24L).adviceLine()).isNull();
     }
 }

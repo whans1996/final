@@ -322,6 +322,8 @@ public class FlowWebLayerService {
      * 파일을 분석에 넣거나 빼면 구조 간선(흐름 단계 등급, WP-5 AC2)이 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). 줄 범위는 선별 여부와 상관없이 원문으로
      * 찾으므로 그대로 둔다 (AC31).
      */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(10)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileSelectionChangedEvent event) {
         synchronized (cache) {
@@ -332,6 +334,8 @@ public class FlowWebLayerService {
     }
 
     /** 삭제가 커밋되면 비운다. 그 전에 시작한 계산이 뒤늦게 넣어도 열람 확인이 404로 막고, 크기 상한이 결국 밀어낸다. */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(10)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisDeletedEvent event) {
         synchronized (cache) {

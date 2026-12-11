@@ -78,24 +78,49 @@ public final class FlowContextBuilder {
                                                 .thenComparing(AnalysisFile::getId))
                                 .toList());
         if (failure) {
-            List<AnalysisFile> advices =
-                    files.stream()
-                            .filter(f -> !picked.contains(f) && isAdvice(f))
-                            .sorted(Comparator.comparing(AnalysisFile::getId))
-                            .toList();
-            ordered.addAll(1, advices);
+            // 하나만: 처리기가 여럿이면 글자 상한 때문에 실패가 실제로 나는 service·mapper가 빠진다 (리뷰 권장 2)
+            files.stream()
+                    .filter(f -> !picked.contains(f) && isErrorAdvice(f))
+                    .min(
+                            Comparator.comparing(
+                                            (AnalysisFile f) ->
+                                                    !REST_ADVICE
+                                                            .matcher(
+                                                                    JavaComments.strip(
+                                                                            f.getContent()))
+                                                            .find())
+                                    .thenComparing(AnalysisFile::getId))
+                    .ifPresent(advice -> ordered.add(Math.min(1, ordered.size()), advice));
         }
         return ordered.stream().limit(maxFiles).toList();
     }
 
     private static final Pattern ADVICE =
             Pattern.compile("@(?:\\w+\\.)*(?:Rest)?ControllerAdvice\\b");
+    private static final Pattern REST_ADVICE =
+            Pattern.compile("@(?:\\w+\\.)*RestControllerAdvice\\b");
 
-    private static boolean isAdvice(AnalysisFile file) {
+    /**
+     * 오류 응답을 만드는 처리기: {@code @ExceptionHandler} 메서드가 있거나 {@code ResponseEntityExceptionHandler}를
+     * 상속한다.
+     */
+    private static final Pattern ERROR_HANDLING =
+            Pattern.compile(
+                    "@(?:\\w+\\.)*ExceptionHandler\\b|\\bextends\\s+(?:\\w+\\.)*ResponseEntityExceptionHandler\\b");
+
+    private static boolean isErrorAdvice(AnalysisFile file) {
         return file.getContent() != null
                 && file.getPath() != null
                 && file.getPath().endsWith(".java")
-                && ADVICE.matcher(JavaComments.strip(file.getContent())).find();
+                && isErrorAdvice(JavaComments.strip(file.getContent()));
+    }
+
+    /**
+     * 전역 예외 처리기인지 (#462): {@code @RestControllerAdvice}·{@code @ControllerAdvice}가 있고 오류 응답을 만든다.
+     * {@code ResponseBodyAdvice}·{@code @InitBinder}만 있는 advice는 아니다 (리뷰 권장 2). 주석을 지운 코드를 받는다.
+     */
+    public static boolean isErrorAdvice(String code) {
+        return ADVICE.matcher(code).find() && ERROR_HANDLING.matcher(code).find();
     }
 
     /**

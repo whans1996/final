@@ -147,6 +147,8 @@ public class StructureCache {
     }
 
     /** 삭제가 커밋되면 비운다. 그 전에 시작한 계산이 뒤늦게 넣어도 열람 확인이 404로 막고, 크기 상한이 결국 밀어낸다. */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(0)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisDeletedEvent event) {
         synchronized (results) {
@@ -155,6 +157,8 @@ public class StructureCache {
     }
 
     /** 요청 시 파일 설명이 저장되면 그 분석의 노드 역할·요약이 바뀌므로 커밋 뒤 비운다 (WP-5 AC4, Codex #434). */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(0)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileExplainedEvent event) {
         synchronized (results) {
@@ -163,6 +167,8 @@ public class StructureCache {
     }
 
     /** 파일을 분석에 넣거나 빼면 선별 파일 지도·scope=all 노드의 selected가 바뀌므로 커밋 뒤 비운다 (WP-5 AC30). */
+    // #439 리뷰: 구조 캐시(0)를 웹 근거 캐시(10)보다 먼저 비워, 새 웹 근거 계산이 옛 구조를 받지 않게 한다
+    @org.springframework.core.annotation.Order(0)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void evict(AnalysisFileSelectionChangedEvent event) {
         synchronized (results) {

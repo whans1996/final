@@ -374,4 +374,14 @@ class WebLayerBuilderTest {
                                 .evidence())
                 .containsExactly(new WebEvidence(102L, SERVICE, 3));
     }
+
+    @Test
+    void 이슈462_리뷰_symbol_형식이_달라도_메서드_이름을_같게_본다() {
+        assertThat(WebLayerBuilder.methodOf("TodoService.create")).isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf("TodoService.create()")).isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf("TodoService#create(TodoRequest req)"))
+                .isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf("a.b.TodoService::create")).isEqualTo("create");
+        assertThat(WebLayerBuilder.methodOf(null)).isEmpty();
+    }
 }

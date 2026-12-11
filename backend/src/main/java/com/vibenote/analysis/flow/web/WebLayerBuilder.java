@@ -150,9 +150,17 @@ public final class WebLayerBuilder {
                 .toList();
     }
 
-    /** {@code Class.method} → method. 없으면 빈 글자. */
-    private static String methodOf(String symbol) {
-        return symbol == null ? "" : symbol.substring(symbol.lastIndexOf('.') + 1);
+    /**
+     * 단계 symbol의 메서드 이름. {@code Class.method}·{@code Class.method()}·{@code Class#method}·{@code
+     * Class::method}를 같게 본다 ({@code SymbolRangeScanner.split}과 같은 규칙, 리뷰 권장 1). 없으면 빈 글자.
+     */
+    static String methodOf(String symbol) {
+        if (symbol == null) {
+            return "";
+        }
+        String trimmed = symbol.strip().replaceFirst("(?s)\\(.*\\)\\s*$", "");
+        String[] parts = trimmed.split("::|#|\\.");
+        return parts.length == 0 ? "" : parts[parts.length - 1];
     }
 
     /** 전역 예외 처리기 파일 (#462). fileId 오름차순. */

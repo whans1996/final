@@ -257,7 +257,8 @@ class FlowControllerTest extends FlowTestSupport {
                             + " VALUES (?, ?, ?, NOW())",
                     userId,
                     analysisId,
-                    900_000L + i);
+                    // 흐름마다 한 행(V62 유일 키): 회원마다 겹치지 않는 가짜 id
+                    900_000_000L + userId * 1_000 + i);
         }
     }
 
@@ -353,5 +354,75 @@ class FlowControllerTest extends FlowTestSupport {
                                 Integer.class,
                                 userId))
                 .isZero();
+    }
+
+    @Test
+    void 이슈458_어제_만든_FAILED_흐름을_오늘_다시_시도하면_오늘_사용량에_든다() throws Exception {
+        long userId = createUser("lim458d");
+        long analysisId = analysis(userId, "DONE", "JUNIOR", APIS);
+        long failed = insertFlow(analysisId, "POST /api/todos", "FAILED", "LLM_503");
+        jdbc.update(
+                "INSERT INTO flow_requests (user_id, analysis_id, flow_id, created_at)"
+                        + " VALUES (?, ?, ?, NOW() - INTERVAL 1 DAY)",
+                userId,
+                analysisId,
+                failed);
+
+        postFlows(userId, analysisId, body("POST /api/todos")).andExpect(status().isAccepted());
+
+        mockMvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                                        "/api/users/me/ai-usage")
+                                .header("Authorization", bearer(userId)))
+                .andExpect(jsonPath("$.items[?(@.kind == 'FLOW')].used").value(1));
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM flow_requests WHERE flow_id = ?",
+                                Integer.class,
+                                failed))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void 이슈458_다른_회원_둘이_동시에_흐름을_만들어도_교착_없이_모두_접수된다() throws Exception {
+        long a = createUser("lim458e");
+        long b = createUser("lim458f");
+        long analysisA = analysis(a, "DONE", "JUNIOR", APIS);
+        long analysisB = analysis(b, "DONE", "JUNIOR", APIS);
+        java.util.concurrent.CyclicBarrier start = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.ExecutorService pool =
+                java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> results =
+                    new java.util.ArrayList<>();
+            for (long[] pair : new long[][] {{a, analysisA}, {b, analysisB}}) {
+                results.add(
+                        pool.submit(
+                                () -> {
+                                    start.await();
+                                    return postFlows(
+                                                    pair[0],
+                                                    pair[1],
+                                                    body("POST /api/todos", "ANY /api/todos/x"))
+                                            .andReturn()
+                                            .getResponse()
+                                            .getStatus();
+                                }));
+            }
+            for (java.util.concurrent.Future<Integer> r : results) {
+                org.assertj.core.api.Assertions.assertThat(
+                                r.get(30, java.util.concurrent.TimeUnit.SECONDS))
+                        .isEqualTo(202);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+        org.assertj.core.api.Assertions.assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM flow_requests WHERE user_id IN (?, ?)",
+                                Integer.class,
+                                a,
+                                b))
+                .isEqualTo(4);
     }
 }

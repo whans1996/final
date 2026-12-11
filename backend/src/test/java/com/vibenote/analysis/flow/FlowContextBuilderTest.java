@@ -170,19 +170,46 @@ class FlowContextBuilderTest {
                         9,
                         "src/main/java/a/GlobalExceptionHandler.java",
                         "other",
-                        "@RestControllerAdvice\npublic class GlobalExceptionHandler {}"));
+                        "@RestControllerAdvice\n"
+                                + "public class GlobalExceptionHandler {\n"
+                                + "  @ExceptionHandler(IllegalStateException.class) void h() {}\n"
+                                + "}"));
         files.add(
                 file(
                         10,
                         "src/main/java/a/Note.java",
                         "other",
-                        "// @ControllerAdvice는 주석이라 아니다\nclass Note {}"));
+                        "// @ControllerAdvice는 주석이라 아니다\n"
+                                + "class Note { @ExceptionHandler void h() {} }"));
+        // 오류 응답을 만들지 않는 advice(ResponseBodyAdvice)와 두 번째 처리기는 넣지 않는다 (하나만, @RestControllerAdvice
+        // 먼저)
+        files.add(
+                file(
+                        11,
+                        "src/main/java/a/Wrap.java",
+                        "other",
+                        "@ControllerAdvice\nclass Wrap implements ResponseBodyAdvice<Object> {}"));
+        files.add(
+                file(
+                        12,
+                        "src/main/java/a/OldHandler.java",
+                        "other",
+                        "@ControllerAdvice\n"
+                                + "class OldHandler extends ResponseEntityExceptionHandler {}"));
 
         List<AnalysisFile> failure = FlowContextBuilder.inputFiles(files, 1L, 8, true);
         List<AnalysisFile> normal = FlowContextBuilder.inputFiles(files, 1L, 8, false);
 
-        assertThat(failure).extracting(AnalysisFile::getId).startsWith(1L, 9L).doesNotContain(10L);
-        assertThat(normal).extracting(AnalysisFile::getId).doesNotContain(9L, 10L);
+        assertThat(failure)
+                .extracting(AnalysisFile::getId)
+                .startsWith(1L, 9L)
+                .doesNotContain(10L, 11L, 12L);
+        assertThat(normal).extracting(AnalysisFile::getId).doesNotContain(9L, 10L, 11L, 12L);
+        assertThat(
+                        FlowContextBuilder.isErrorAdvice(
+                                "@ControllerAdvice\n"
+                                    + "class OldHandler extends ResponseEntityExceptionHandler {}"))
+                .isTrue();
         assertThat(FlowContextBuilder.inputFiles(files, 1L, 2, true))
                 .extracting(AnalysisFile::getId)
                 .containsExactly(1L, 9L);
