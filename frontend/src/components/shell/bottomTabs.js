@@ -3,7 +3,8 @@
 export const BOTTOM_TABS = [
   { label: '대시보드', to: '/dashboard', icon: 'LayoutDashboard' },
   { label: '분석', to: '/analyses', icon: 'FileSearch' },
-  { label: '복습', to: '/review-plans', icon: 'RotateCcw' },
+  // 이슈 466: 실제로 복습하는 오늘 복습으로 바로 (계획 목록 /review-plans는 오늘 복습 화면 안 링크·더보기 드로어)
+  { label: '복습', to: '/review', icon: 'RotateCcw' },
   { label: '카드', to: '/concepts', icon: 'BookOpen' },
 ]
 
