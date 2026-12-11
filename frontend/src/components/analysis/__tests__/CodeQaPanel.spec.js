@@ -450,9 +450,18 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     })
     await wrapper.vm.$.setupState.loadThreads()
     await flushPromises()
+    // 보내는 사이 목록을 받았으므로 답을 받은 뒤 목록을 새로 받는다 (시각으로 짐작하지 않는다, Codex 리뷰)
+    analysesApi.fetchConversations.mockResolvedValueOnce({
+      items: [{ ...threads[0], turns: 3, lastAskedAt: saved.createdAt }],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    const listCalls = analysesApi.fetchConversations.mock.calls.length
 
     resolveAsk(saved)
     await flushPromises()
+    expect(analysesApi.fetchConversations.mock.calls.length).toBe(listCalls + 1)
 
     expect(wrapper.findAll('[data-question]').map((q) => q.attributes('data-question'))).toEqual([
       '70',
@@ -462,7 +471,28 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(wrapper.vm.$.setupState.threads[0].turns).toBe(3)
   })
 
-  it('이슈453 같은 대화에 같은 초로 두 번 물어도 턴 수를 둘 다 센다 (서버가 준 시각과만 비교)', async () => {
+  it('이슈453 보내기 전에 받은 목록에 같은 초의 앞 질문이 있어도 새 답은 센다 (Codex 리뷰)', async () => {
+    const at = '2026-12-10T14:10:00'
+    analysesApi.fetchConversations.mockResolvedValue({
+      items: [{ ...threads[0], turns: 2, lastAskedAt: at }],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    const wrapper = await mountPanel({ conversationId: 70 })
+    analysesApi.askQuestion.mockResolvedValueOnce({
+      ...answered,
+      id: 79,
+      conversationId: 70,
+      createdAt: at,
+    })
+    await type(wrapper, '같은 초 질문')
+    await submit(wrapper)
+
+    expect(wrapper.vm.$.setupState.threads[0].turns).toBe(3)
+  })
+
+  it('이슈453 같은 대화에 같은 초로 두 번 물어도 턴 수를 둘 다 센다', async () => {
     const wrapper = await mountPanel({ conversationId: 70 })
     const at = '2026-12-10T14:10:00'
     analysesApi.askQuestion.mockResolvedValueOnce({

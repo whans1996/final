@@ -80,8 +80,11 @@ const attachPath = ref('')
 const deleting = ref(null)
 const deleteBusy = ref(false)
 const threadsRequest = useLatestRequest()
-/** 대화마다 서버 목록이 준 마지막 질문 시각. 화면이 고친 값과 섞지 않아야 같은 초의 두 질문을 모두 센다 (이슈 453 리뷰) */
-const serverAskedAt = new Map()
+/**
+ * 대화 목록을 서버에서 받은 횟수. 보내는 동안 목록을 다시 받았으면 그 목록이 이 답을 담았는지 시각으로는 알 수 없어(같은 초)
+ * 턴 수를 더하지 않고 목록을 새로 받는다. 받지 않았으면 목록은 답 저장 전 것이라 1을 더한다 (이슈 453, Codex 리뷰)
+ */
+let threadsVersion = 0
 const turnsRequest = useLatestRequest()
 
 const length = computed(() => [...draft.value.trim()].length)
@@ -126,7 +129,7 @@ async function loadThreads({ more = false } = {}) {
   try {
     const result = await fetchConversations(props.analysisId, { page }, { signal: request.signal })
     if (!request.isCurrent()) return
-    for (const t of result.items) serverAskedAt.set(t.conversationId, t.lastAskedAt)
+    threadsVersion += 1
     if (more) {
       const known = new Set(threads.value.map((t) => t.conversationId))
       threads.value = [
@@ -226,23 +229,22 @@ function startNew() {
  * 보낸 턴을 목록 맨 위로 올린다. 새 대화면 맨 위에 새로 만든다 (AC15).
  * 이어 물은 대화가 아직 받지 않은 쪽에 있으면 제목·턴 수를 모르므로 지어내지 않고 첫 쪽을 다시 받는다 (Codex 리뷰)
  */
-function touchThread(answer, isNew) {
+function touchThread(answer, isNew, listVersion) {
+  if (listVersion !== threadsVersion) {
+    loadThreads()
+    return
+  }
   const rest = threads.value.filter((t) => t.conversationId !== answer.conversationId)
   const old = threads.value.find((t) => t.conversationId === answer.conversationId)
   if (!old && !isNew) {
     loadThreads()
     return
   }
-  // 목록을 이미 답 저장 뒤에 받았으면(서버가 준 마지막 질문 시각이 이 답 이후) 턴 수를 다시 더하지 않는다 (이슈 453)
-  const serverLast = serverAskedAt.get(answer.conversationId)
-  const counted = old != null && serverLast != null && serverLast >= answer.createdAt
-  // 한 번 센 답은 다음 비교에서 이미 센 것으로 본다
-  serverAskedAt.delete(answer.conversationId)
   threads.value = [
     {
       conversationId: answer.conversationId,
       title: old?.title ?? answer.question,
-      turns: (old?.turns ?? 0) + (counted ? 0 : 1),
+      turns: (old?.turns ?? 0) + 1,
       lastAskedAt: answer.createdAt,
     },
     ...rest,
@@ -268,11 +270,12 @@ async function send() {
   }
   const analysisId = props.analysisId
   const conversationId = props.conversationId
+  const listVersion = threadsVersion
   try {
     const answer = await askQuestion(analysisId, body)
     // 보내는 사이 다른 분석·다른 대화로 옮겼으면 지금 화면에 넣지 않는다 (목록만 고친다)
     if (analysisId !== props.analysisId) return
-    touchThread(answer, conversationId == null)
+    touchThread(answer, conversationId == null, listVersion)
     // 보내는 사이 입력창에 새 글을 썼으면 지우지 않는다 (PR 리뷰)
     if (draft.value.trim() === question) {
       draft.value = ''
