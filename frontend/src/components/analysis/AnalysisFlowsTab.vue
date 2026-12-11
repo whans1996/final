@@ -169,7 +169,7 @@ async function poll(isCurrent) {
       levelStore.refreshOriginal(props.analysisId)
       emit('flows-done')
     }
-    if (hasNewFailed(before ?? [], result)) aiUsage.refresh()
+    if (!props.readonly && hasNewFailed(before ?? [], result)) aiUsage.refresh()
     return hasPending(result)
   } catch (error) {
     if (isCurrent()) loadError.value = errorMessage(error)

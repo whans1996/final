@@ -102,6 +102,18 @@ describe('AnalysisFlowsTab (F-07)', () => {
     wrapper.unmount()
   })
 
+  it('#458 읽기 전용(남의 공개 분석)에서는 흐름이 FAILED로 끝나도 내 사용량을 부르지 않는다 (PR #471 Codex)', async () => {
+    analysesApi.fetchAnalysisFlows
+      .mockResolvedValueOnce([flow({ id: 7, status: 'PENDING' })])
+      .mockResolvedValue([flow({ id: 7, status: 'FAILED', errorCode: 'LLM_503' })])
+    const wrapper = await mountTab({ readonly: true })
+
+    await advance(3000)
+
+    expect(aiUsageApi.fetchAiUsage).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
   it('AC14 흐름 목록을 불러와 API를 체크박스로 보여 주고 이미 있는 API는 상태 배지와 함께 막는다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([
       flow({
