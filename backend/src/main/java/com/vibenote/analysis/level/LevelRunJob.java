@@ -89,7 +89,10 @@ public class LevelRunJob {
             if (!units(run, analysis.get(), progress)) {
                 return; // 취소됨 (AC8)
             }
-            boolean made = progress.made > 0 || progress.attempted == 0;
+            // 다시 연 작업(#465 DONE 마저 만들기, AC9 이어 만들기)은 이미 만든 단위가 있으면 이번에 모두 실패해도 DONE으로 닫는다.
+            // FAILED로 닫으면 다 만든 수준이 "만들지 못했어요"가 되고 같은 날 이어 간 차감이 사라진다 (PR 리뷰). 빠진 단위는 화면이
+            // "n개 없음 · 마저 만들기"로 보인다
+            boolean made = progress.made > 0 || progress.attempted == 0 || run.getDoneUnits() > 0;
             service.finish(
                     run,
                     made ? LevelRunStatus.DONE : LevelRunStatus.FAILED,

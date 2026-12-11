@@ -11,8 +11,13 @@ import java.util.stream.Collectors;
 /**
  * 저장·LLM 전송 전에 키로 보이는 값을 {@code [REDACTED]}로 바꾼다 (F-05a 5.2절, AC6).
  *
- * <p>모든 파일: 알려진 키 형식. 설정 파일(.yml·.yaml·.properties): 키 이름에 password·secret 등이 들어가거나 마지막 단어가 key인
- * 항목의 값. 값이 비어 있거나 기본값 없는 환경변수 참조({@code ${NAME}})면 그대로 두고, {@code ${NAME:기본값}}이면 기본값만 가린다.
+ * <p>모든 파일: 알려진 키 형식, URL 안 계정 비밀번호({@code scheme://user:pass@host})와 {@code password=} 같은 쿼리
+ * 값(#456). 설정 파일(.yml·.yaml·.properties): 키 이름에 password·secret 등이 들어가거나 마지막 단어가 key인 항목의 값. 값이 비어
+ * 있거나 기본값 없는 환경변수 참조({@code ${NAME}})면 그대로 두고, {@code ${NAME:기본값}}이면 기본값만 가린다.
+ *
+ * <p>설정 파일이 아닌 텍스트 파일(#456): 마지막 단어가 비밀 키워드인 식별자({@code password}, {@code API_KEY}, {@code
+ * clientSecret})에 대입한 문자열 리터럴, XML {@code <property name="password" value="…"/>}와 {@code
+ * <secretKey>…</secretKey>}. 공백·한글이 든 값은 화면 문구로 보고 그대로 둔다.
  *
  * <p>설정 파일은 두 번 가린다. 1차는 줄 단위(형식이 깨져도 동작), 2차는 실제 파서로 비밀 키 아래 값을 모아 본문 전체에서 가린다({@link
  * ConfigSecretValues}).
@@ -35,7 +40,146 @@ public final class SecretRedactor {
                     Pattern.compile("(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"),
                     Pattern.compile("gh[pousr]_[A-Za-z0-9]{36,}"),
                     Pattern.compile("github_pat_[A-Za-z0-9_]{22,}"),
-                    Pattern.compile("AKIA[0-9A-Z]{16}"));
+                    Pattern.compile("AKIA[0-9A-Z]{16}"),
+                    // #456 추가 형식 8종: Stripe(sk_·rk_), Slack, JWT, AWS 임시 키, Google OAuth 클라이언트 비밀,
+                    // GitLab, npm, SendGrid
+                    Pattern.compile("(?<![A-Za-z0-9])[rs]k_(?:live|test)_[A-Za-z0-9]{16,}"),
+                    Pattern.compile("(?<![A-Za-z0-9])xox[abposr]-[A-Za-z0-9-]{10,}"),
+                    Pattern.compile(
+                            "(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}+\\.eyJ[A-Za-z0-9_-]{8,}+\\.[A-Za-z0-9_-]{8,}+"),
+                    Pattern.compile("(?<![A-Z0-9])ASIA[0-9A-Z]{16}(?![0-9A-Z])"),
+                    Pattern.compile("GOCSPX-[A-Za-z0-9_-]{24,}"),
+                    Pattern.compile("(?<![A-Za-z0-9])glpat-[A-Za-z0-9_-]{20,}"),
+                    Pattern.compile("(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36,}"),
+                    Pattern.compile("(?<![A-Za-z0-9])SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}"),
+                    // HTTP 인증 헤더 값 (Bearer·Basic 뒤 토큰만, 접두어는 남긴다). 16자 이상만 봐 문장 속 단어는 건너뛴다
+                    Pattern.compile(
+                            "(?<=\\b(?:[Bb]earer|[Bb]asic)[ \\t]{1,4})[A-Za-z0-9._~+/-]{16,}+=*+"),
+                    // Basic은 짧은 base64(user:pass)도 있다: 8자 이상이고 숫자·+/=·소문자 뒤 대문자가 있으면
+                    // (Authentication 같은 단어 제외)
+                    Pattern.compile(
+                            "(?<=\\b[Bb]asic[ \\t]{1,4})"
+                                    + "(?=[A-Za-z0-9+/]{0,64}?(?:[0-9+/=]|[a-z][A-Z]))"
+                                    + "[A-Za-z0-9+/]{8,64}+={0,2}+(?![A-Za-z0-9+/=])"),
+                    // SQL 계정 비밀번호 (IDENTIFIED BY '…', PASSWORD '…'). 따옴표 안 값만
+                    Pattern.compile(
+                            "(?i)(?<=\\b(?:IDENTIFIED[ \\t]{1,8}BY|PASSWORD)[ \\t]{1,8}')"
+                                    // 따옴표 두 개와 역슬래시 이스케이프는 값의 일부 (PR #469 Codex)
+                                    + "(?:''|\\\\.|[^'\\\\\\r\\n]){1,4096}+(?=')"));
+
+    /** 따옴표 문자열 하나 (이스케이프 포함, 공백 없음). 이어 붙인 뒷부분을 가릴 때 쓴다. */
+    private static final String STRING_LITERAL =
+            "(?:\"(?:\\\\\\S|[^\"\\\\\\s]){0,4096}+\"|'(?:\\\\\\S|[^'\\\\\\s]){0,4096}+'"
+                    + "|\u0060(?:\\\\\\S|[^\u0060\\\\\\s]){0,4096}+\u0060)";
+
+    /**
+     * 설정 파일 밖 대입 (#456). group 1: 식별자, group 2: 여는 따옴표, group 3: 값. 식별자 뒤 따옴표({@code "password":
+     * "x"}), {@code = : := =>}와 타입 표기({@code apiKey: string = "x"}, {@code val password: String =
+     * "x"})를 받는다. 값은 연 따옴표와 같은 따옴표 전까지다(다른 종류 따옴표는 값의 일부, PR #469 Codex). 소유 수량자와 앞 글자 검사로 긴 줄에서도
+     * 선형 시간이다. 비밀 식별자인지는 매칭 뒤 {@link #isSecretIdentifier}로 본다.
+     */
+    private static final Pattern ASSIGNMENT =
+            Pattern.compile(
+                    // 키 이름은 하이픈·점으로 이어도 전체를 본다 ('api-key', this.db.password, PR #469 Codex)
+                    "(?<![\\w$])([A-Za-z_$][\\w$.-]{0,128}+)['\"]?[ \\t\\r\\n]{0,64}+"
+                            // 타입 표기 (TS·Kotlin·Python). 안 맞으면 ':' 단독 대입으로 돌아간다.
+                            // 연산자 앞뒤 줄바꿈도 받는다 (const password =\n  '…', PR #469 Codex)
+                            // 메서드 인자도 대입처럼 본다 (setPassword("…"), .apiKey("…"))
+                            // Groovy·Gradle의 괄호 없는 호출(password 'x')은 공백 뒤 빈 연산자로 본다
+                            + "(?::[ \\t]*+[\\w$.<>\\[\\]|? ]{1,64}+="
+                            + "|=>|:=|=|:|\\(|(?<=[ \\t]))[ \\t\\r"
+                            + "\\n"
+                            + "]{0,64}+"
+                            // 값: 역슬래시 이스케이프(\" 등)는 값의 일부, 연 따옴표와 같은 따옴표에서 끝난다
+                            // 빈 값도 받는다: "" + "비밀"처럼 빈 조각 뒤 연결식이 올 수 있다 (PR #469 Codex)
+                            + "([\"'\u0060])((?:\\\\\\S|(?!\\2)[^\\\\\\s]){0,4096}+)\\2"
+                            // group 4: + 로 이어 붙인 문자열들 (뒷부분도 값이다)
+                            + "((?:[ \\t\\r\\n]{0,64}+\\+[ \\t\\r\\n]{0,64}+"
+                            + STRING_LITERAL
+                            + "){0,16}+)");
+
+    private static final Pattern STRING_LITERAL_VALUE =
+            Pattern.compile("([\"'\u0060])((?:\\\\\\S|(?!\\1)[^\\\\\\s]){1,4096}+)\\1");
+
+    /** 태그 이름 뒤 속성 부분. 따옴표 안의 {@code >}는 태그 끝이 아니다 (PR #469 Codex 4차 뒤 점검). */
+    private static final String XML_ATTRIBUTES_BODY =
+            "(?:\"[^\"<]{0,4096}+\"|'[^'<]{0,4096}+'|[^<>\"']){0,8192}+";
+
+    /** XML 여는 태그 하나 (여러 줄 가능). 속성은 {@link #XML_ATTRIBUTE}로 나눈다. */
+    private static final Pattern XML_TAG =
+            Pattern.compile("<[A-Za-z_][\\w:.-]{0,128}+(?:\\s" + XML_ATTRIBUTES_BODY + ")?>");
+
+    /** 태그 안 속성 하나. group 1: 이름, group 2: 따옴표, group 3: 값(같은 따옴표 전까지). */
+    private static final Pattern XML_ATTRIBUTE =
+            Pattern.compile(
+                    "([A-Za-z_][\\w:.-]{0,128}+)[ \\t\\r"
+                            + "\\n"
+                            + "]{0,64}+=[ \\t\\r"
+                            + "\\n"
+                            + "]{0,64}+([\"'])((?:(?!\\2)[^<]){0,4096}+)\\2");
+
+    /** 값 속성의 이름을 담는 속성 ({@code name="password"}·{@code key="ApiKey"}). */
+    private static final Set<String> XML_NAME_ATTRIBUTES = Set.of("name", "key");
+
+    /**
+     * XML 요소 {@code <secretKey>x</secretKey>}. 속성·값 앞뒤 줄바꿈·CDATA를 받고, 요소 이름이나 {@code name}·{@code
+     * key} 속성이 비밀 식별자면 가린다({@code <entry key="password">x</entry>}). group 1: 이름, 2: 속성, 3: 앞 공백,
+     * 4: 값, 5: 뒤 공백.
+     */
+    private static final Pattern XML_ELEMENT =
+            Pattern.compile(
+                    "<([A-Za-z_][\\w:.-]{0,128}+)((?:\\s"
+                            + XML_ATTRIBUTES_BODY
+                            + ")?)>([ \\t\\r\\n]{0,64}+)"
+                            + "(<!\\[CDATA\\[(?:(?!]]>)[^\\s]){1,4096}+]]>|[^<\\s]{1,4096}+)"
+                            + "([ \\t\\r\\n]{0,64}+)</\\1>");
+
+    /** URL 안 계정 정보 {@code scheme://user:pass@host}. group 1: 비밀번호 앞까지. */
+    private static final Pattern URL_USERINFO =
+            Pattern.compile(
+                    "([A-Za-z][A-Za-z0-9+.-]{0,30}+://[^\\s/:@?#'\"<>\u0060]{1,256}+:)([^\\s@/?#'\"<>\u0060]{1,256}+)(?=@)");
+
+    /** 비밀 쿼리 값 {@code ?password=x}, {@code &token=x}. group 1: 값 앞까지. */
+    private static final Pattern URL_SECRET_QUERY =
+            Pattern.compile(
+                    "([?&;](?i:password|passwd|pwd|secret|client_secret|token|access_token|api_key|apikey)=)([^&\\s'\"#;<>\u0060]{1,1024}+)");
+
+    /** 식별자 마지막 단어가 이것이면 비밀이다 (#456). */
+    private static final Set<String> SECRET_LAST_WORDS =
+            Set.of(
+                    "password",
+                    "passwd",
+                    "pwd",
+                    "passphrase",
+                    "secret",
+                    "token",
+                    "credential",
+                    "credentials",
+                    "apikey");
+
+    /** 마지막 단어가 key이면 바로 앞 단어가 이것일 때만 비밀이다 (cacheKey·storageKey는 아님). */
+    private static final Set<String> SECRET_KEY_QUALIFIERS =
+            Set.of(
+                    "api",
+                    "secret",
+                    "private",
+                    "access",
+                    "signing",
+                    "encryption",
+                    "master",
+                    "client");
+
+    /**
+     * 환경변수·템플릿 자리표시({@code ${NAME}}, {@code #{…}}, {@code {{…}}})로 시작하는 값. 비밀이 아니라 "밖으로 뺐다"는 근거라
+     * 그대로 둔다 (F-05a: 기본값 없는 환경변수 참조는 그대로).
+     */
+    private static final Pattern PLACEHOLDER = Pattern.compile("^(?:\\$\\{|#\\{|\\{\\{)");
+
+    private static final Pattern CAMEL_BOUNDARY = Pattern.compile("([a-z0-9])([A-Z])");
+    private static final Pattern WORD_SEPARATOR = Pattern.compile("[^a-z0-9]+");
+
+    /** 화면 문구로 볼 값: ASCII 밖 글자가 있다. */
+    private static final Pattern NON_ASCII = Pattern.compile("[^\\x00-\\x7F]");
 
     /**
      * 한 줄 전체. group 1: 들여쓰기·키·구분자, group 2: 키, group 3: 값. 키에 '#'·'{'가 올 수 없으므로 주석 줄과 흐름 매핑 줄(- {a:
@@ -129,8 +273,169 @@ public final class SecretRedactor {
             if (!yaml && ConfigSecretValues.hasShortSuffixSecrets(result)) {
                 return REDACTED;
             }
+        } else {
+            result = redactCodeSecrets(result);
         }
-        return result;
+        return redactUrlSecrets(result);
+    }
+
+    /** 설정 파일 밖: 비밀 식별자 대입, XML 속성 쌍·요소 (#456). */
+    private static String redactCodeSecrets(String content) {
+        String result =
+                ASSIGNMENT
+                        .matcher(content)
+                        .replaceAll(m -> Matcher.quoteReplacement(redactAssignment(m)));
+        if (result.indexOf('<') < 0) {
+            return result;
+        }
+        result =
+                XML_TAG.matcher(result)
+                        .replaceAll(m -> Matcher.quoteReplacement(redactXmlTag(m.group())));
+        return XML_ELEMENT
+                .matcher(result)
+                .replaceAll(m -> Matcher.quoteReplacement(redactXmlElement(m)));
+    }
+
+    /** 모든 파일: URL 계정 비밀번호와 비밀 쿼리 값 (#456). */
+    private static String redactUrlSecrets(String content) {
+        String result = content;
+        if (result.contains("://")) {
+            result =
+                    URL_USERINFO
+                            .matcher(result)
+                            .replaceAll(
+                                    m ->
+                                            Matcher.quoteReplacement(
+                                                    placeholder(m.group(2))
+                                                            ? m.group()
+                                                            : m.group(1) + REDACTED));
+        }
+        if (result.indexOf('=') < 0) {
+            return result;
+        }
+        return URL_SECRET_QUERY
+                .matcher(result)
+                .replaceAll(
+                        m ->
+                                Matcher.quoteReplacement(
+                                        placeholder(m.group(2))
+                                                ? m.group()
+                                                : m.group(1) + REDACTED));
+    }
+
+    /**
+     * 식별자의 마지막 단어가 비밀 키워드다 (#456). camelCase·밑줄·하이픈·점으로 단어를 나눈다. {@code tokenType}·{@code
+     * passwordHint}·{@code cacheKey}는 아니다.
+     */
+    static boolean isSecretIdentifier(String identifier) {
+        String[] words =
+                WORD_SEPARATOR.split(
+                        CAMEL_BOUNDARY
+                                .matcher(identifier)
+                                .replaceAll("$1_$2")
+                                .toLowerCase(Locale.ROOT));
+        if (words.length == 0) {
+            return false;
+        }
+        String last = words[words.length - 1];
+        if (SECRET_LAST_WORDS.contains(last)) {
+            return true;
+        }
+        return "key".equals(last)
+                && words.length >= 2
+                && SECRET_KEY_QUALIFIERS.contains(words[words.length - 2]);
+    }
+
+    /** 공백·ASCII 밖 글자가 없고 자리표시가 아닌 값만 비밀로 본다 (화면 문구 '비밀번호', {@code ${PW}} 제외). */
+    /**
+     * 한 태그 안에서 {@code name}·{@code key} 속성이 비밀 식별자면 {@code value} 속성 값을 가린다 (#456). 속성 순서와 상관없다 (PR
+     * #469 Codex).
+     */
+    private static String redactXmlTag(String tag) {
+        if (!hasSecretNameAttribute(tag)) {
+            return tag;
+        }
+        return XML_ATTRIBUTE
+                .matcher(tag)
+                .replaceAll(
+                        a ->
+                                Matcher.quoteReplacement(
+                                        "value".equalsIgnoreCase(a.group(1))
+                                                        && looksLikeSecretValue(a.group(3))
+                                                ? tag.substring(a.start(), a.start(3))
+                                                        + REDACTED
+                                                        + a.group(2)
+                                                : a.group()));
+    }
+
+    private static String redactXmlElement(java.util.regex.MatchResult m) {
+        String value = m.group(4);
+        boolean cdata = value.startsWith("<![CDATA[");
+        String inner = cdata ? value.substring(9, value.length() - 3) : value;
+        boolean secret = isSecretIdentifier(m.group(1)) || hasSecretNameAttribute(m.group(2));
+        if (!secret || !looksLikeSecretValue(inner)) {
+            return m.group();
+        }
+        return "<"
+                + m.group(1)
+                + m.group(2)
+                + ">"
+                + m.group(3)
+                + (cdata ? "<![CDATA[" + REDACTED + "]]>" : REDACTED)
+                + m.group(5)
+                + "</"
+                + m.group(1)
+                + ">";
+    }
+
+    private static boolean hasSecretNameAttribute(String attributes) {
+        Matcher a = XML_ATTRIBUTE.matcher(attributes);
+        while (a.find()) {
+            if (XML_NAME_ATTRIBUTES.contains(a.group(1).toLowerCase(Locale.ROOT))
+                    && isSecretIdentifier(a.group(3))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 대입 하나: 비밀 식별자면 첫 값(비었으면 그대로)과 이어 붙인 문자열들을 가린다. */
+    private static String redactAssignment(java.util.regex.MatchResult m) {
+        if (!isSecretIdentifier(m.group(1))) {
+            return m.group();
+        }
+        String first = m.group(3);
+        String tail = redactStrings(m.group(4));
+        if (!looksLikeSecretValue(first)) {
+            // 빈 첫 조각("" + "비밀")은 그대로 두고 뒤만 본다. 자리표시·화면 문구는 첫 조각 그대로
+            return first.isEmpty()
+                    ? m.group().substring(0, m.start(4) - m.start()) + tail
+                    : m.group();
+        }
+        return m.group().substring(0, m.start(3) - m.start()) + REDACTED + m.group(2) + tail;
+    }
+
+    /** 이어 붙인 문자열 부분의 값만 가린다 (연산자·공백·빈 조각은 그대로). */
+    private static String redactStrings(String tail) {
+        if (tail.isEmpty()) {
+            return tail;
+        }
+        return STRING_LITERAL_VALUE
+                .matcher(tail)
+                .replaceAll(
+                        s ->
+                                Matcher.quoteReplacement(
+                                        looksLikeSecretValue(s.group(2))
+                                                ? s.group(1) + REDACTED + s.group(1)
+                                                : s.group()));
+    }
+
+    private static boolean looksLikeSecretValue(String value) {
+        return !value.isEmpty() && !NON_ASCII.matcher(value).find() && !placeholder(value);
+    }
+
+    private static boolean placeholder(String value) {
+        return PLACEHOLDER.matcher(value).find();
     }
 
     /**
