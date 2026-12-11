@@ -899,9 +899,9 @@ class SecretRedactorTest {
                                 "config/beans.xml",
                                 "<property name=\"password\" value=\"abc'def123\"/>"))
                 .isEqualTo("<property name=\"password\" value=\"[REDACTED]\"/>");
-        // 이어 붙인 문자열은 첫 문자열만 값이다
+        // 이어 붙인 문자열도 모두 값이다 (뒷부분이 새지 않게)
         assertThat(SecretRedactor.redact("src/a.js", "const apiKey = \"abc\" + \"def\";"))
-                .isEqualTo("const apiKey = \"[REDACTED]\" + \"def\";");
+                .isEqualTo("const apiKey = \"[REDACTED]\" + \"[REDACTED]\";");
     }
 
     @Test
@@ -933,5 +933,92 @@ class SecretRedactorTest {
         // 비밀 단어가 아닌 키는 그대로
         assertThat(SecretRedactor.redact("src/a.js", "const c = { 'cache-key': 'todos' };"))
                 .isEqualTo("const c = { 'cache-key': 'todos' };");
+    }
+
+    @Test
+    void 이슈456_연산자_앞뒤_줄바꿈이_있어도_가린다() {
+        // PR #469 Codex 3차 P1
+        assertThat(SecretRedactor.redact("src/a.js", "const password =\n  'realSecret123456';"))
+                .isEqualTo("const password =\n  '[REDACTED]';");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/a.js",
+                                "const c = {\n  apiKey:\n    \"realSecret123456\",\n};"))
+                .isEqualTo("const c = {\n  apiKey:\n    \"[REDACTED]\",\n};");
+        assertThat(SecretRedactor.redact("src/A.kt", "val token: String =\r\n    \"t0k3nValue\""))
+                .isEqualTo("val token: String =\r\n    \"[REDACTED]\"");
+    }
+
+    @Test
+    void 이슈456_XML은_속성_순서와_name_key_속성에_상관없이_가린다() {
+        // PR #469 Codex 3차 P1: value가 name보다 앞이면 그대로 남았다
+        assertThat(
+                        SecretRedactor.redact(
+                                "config/beans.xml",
+                                "<property value=\"realSecret123456\" name=\"password\"/>"))
+                .isEqualTo("<property value=\"[REDACTED]\" name=\"password\"/>");
+        // .NET appSettings·여러 줄 태그
+        assertThat(
+                        SecretRedactor.redact(
+                                "web.config",
+                                "<add key=\"ApiKey\"\n"
+                                        + "     value='realSecret123456' />\n"
+                                        + "<add key=\"Theme\" value=\"dark\" />"))
+                .isEqualTo(
+                        "<add key=\"ApiKey\"\n"
+                                + "     value='[REDACTED]' />\n"
+                                + "<add key=\"Theme\" value=\"dark\" />");
+        // 자리표시·화면 문구는 그대로
+        assertThat(
+                        SecretRedactor.redact(
+                                "config/beans.xml",
+                                "<property value=\"${DB_PASSWORD}\" name=\"password\"/>"))
+                .isEqualTo("<property value=\"${DB_PASSWORD}\" name=\"password\"/>");
+    }
+
+    @Test
+    void 이슈456_XML_태그_규칙도_긴_줄에서_선형_시간에_끝난다() {
+        String longTag = "<a " + "x=\"1\" ".repeat(20_000) + "name=\"password\" value=\"v\"/>";
+        String unclosed = "<a " + "b=\"".repeat(20_000);
+        long started = System.nanoTime();
+        SecretRedactor.redact("config/a.xml", longTag);
+        SecretRedactor.redact("config/b.xml", unclosed);
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - started))
+                .isLessThan(java.time.Duration.ofSeconds(2));
+    }
+
+    @Test
+    void 이슈456_메서드_인자_이어_붙인_문자열_Bearer_SQL_비밀번호도_가린다() {
+        // Codex 3차 뒤 자체 점검: 분석 대상(java·js·ts·vue·xml·sql·md)에서 흔한 우회
+        assertThat(SecretRedactor.redact("src/A.java", "ds.setPassword(\"realSecret123\");"))
+                .isEqualTo("ds.setPassword(\"[REDACTED]\");");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/A.java",
+                                "Client.builder()\n    .apiKey(\"realSecret123\")\n    .build();"))
+                .isEqualTo("Client.builder()\n    .apiKey(\"[REDACTED]\")\n    .build();");
+        assertThat(SecretRedactor.redact("src/A.java", "String token = \"abc\"\n    + \"def123\";"))
+                .isEqualTo("String token = \"[REDACTED]\"\n    + \"[REDACTED]\";");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/a.js",
+                                "headers: { Authorization: 'Bearer abcdef0123456789xyz' }"))
+                .isEqualTo("headers: { Authorization: 'Bearer [REDACTED]' }");
+        assertThat(
+                        SecretRedactor.redact(
+                                "db/init.sql",
+                                "CREATE USER 'app'@'%' IDENTIFIED BY 'realSecret123';\n"
+                                        + "CREATE ROLE web LOGIN PASSWORD 'pa55word';"))
+                .isEqualTo(
+                        "CREATE USER 'app'@'%' IDENTIFIED BY '[REDACTED]';\n"
+                                + "CREATE ROLE web LOGIN PASSWORD '[REDACTED]';");
+        // 비밀이 아닌 호출·문장은 그대로
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/A.java",
+                                "log.info(\"hello\"); findByEmail(\"a@b.c\"); s = \"a\" + \"b\";"))
+                .isEqualTo("log.info(\"hello\"); findByEmail(\"a@b.c\"); s = \"a\" + \"b\";");
+        assertThat(SecretRedactor.redact("README.md", "Bearer authentication uses tokens."))
+                .isEqualTo("Bearer authentication uses tokens.");
     }
 }

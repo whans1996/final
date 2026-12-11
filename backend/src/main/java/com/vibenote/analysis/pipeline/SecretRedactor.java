@@ -51,7 +51,20 @@ public final class SecretRedactor {
                     Pattern.compile("GOCSPX-[A-Za-z0-9_-]{24,}"),
                     Pattern.compile("(?<![A-Za-z0-9])glpat-[A-Za-z0-9_-]{20,}"),
                     Pattern.compile("(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36,}"),
-                    Pattern.compile("(?<![A-Za-z0-9])SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}"));
+                    Pattern.compile("(?<![A-Za-z0-9])SG\\.[A-Za-z0-9_-]{22}\\.[A-Za-z0-9_-]{43}"),
+                    // HTTP 인증 헤더 값 (Bearer·Basic 뒤 토큰만, 접두어는 남긴다). 16자 이상만 봐 문장 속 단어는 건너뛴다
+                    Pattern.compile(
+                            "(?<=\\b(?:[Bb]earer|[Bb]asic)[ \\t]{1,4})[A-Za-z0-9._~+/-]{16,}+=*+"),
+                    // SQL 계정 비밀번호 (IDENTIFIED BY '…', PASSWORD '…'). 따옴표 안 값만
+                    Pattern.compile(
+                            "(?i)(?<=\\b(?:IDENTIFIED[ \\t]{1,8}BY|PASSWORD)[ \\t]{1,8}')[^'\\r"
+                                    + "\\n"
+                                    + "]{1,4096}+(?=')"));
+
+    /** 따옴표 문자열 하나 (이스케이프 포함, 공백 없음). 이어 붙인 뒷부분을 가릴 때 쓴다. */
+    private static final String STRING_LITERAL =
+            "(?:\"(?:\\\\\\S|[^\"\\\\\\s]){1,4096}+\"|'(?:\\\\\\S|[^'\\\\\\s]){1,4096}+'"
+                    + "|\u0060(?:\\\\\\S|[^\u0060\\\\\\s]){1,4096}+\u0060)";
 
     /**
      * 설정 파일 밖 대입 (#456). group 1: 식별자, group 2: 여는 따옴표, group 3: 값. 식별자 뒤 따옴표({@code "password":
@@ -62,22 +75,38 @@ public final class SecretRedactor {
     private static final Pattern ASSIGNMENT =
             Pattern.compile(
                     // 키 이름은 하이픈·점으로 이어도 전체를 본다 ('api-key', this.db.password, PR #469 Codex)
-                    "(?<![\\w$.])([A-Za-z_$][\\w$.-]{0,128}+)['\"]?[ \\t]*+"
-                            // 타입 표기 (TS·Kotlin·Python). 안 맞으면 ':' 단독 대입으로 돌아간다
-                            + "(?::[ \\t]*+[\\w$.<>\\[\\]|? ]{1,64}+=|=>|:=|=|:)[ \\t]*+"
+                    "(?<![\\w$])([A-Za-z_$][\\w$.-]{0,128}+)['\"]?[ \\t\\r\\n]{0,64}+"
+                            // 타입 표기 (TS·Kotlin·Python). 안 맞으면 ':' 단독 대입으로 돌아간다.
+                            // 연산자 앞뒤 줄바꿈도 받는다 (const password =\n  '…', PR #469 Codex)
+                            // 메서드 인자도 대입처럼 본다 (setPassword("…"), .apiKey("…"))
+                            + "(?::[ \\t]*+[\\w$.<>\\[\\]|? ]{1,64}+=|=>|:=|=|:|\\()[ \\t\\r"
+                            + "\\n"
+                            + "]{0,64}+"
                             // 값: 역슬래시 이스케이프(\" 등)는 값의 일부, 연 따옴표와 같은 따옴표에서 끝난다
-                            + "([\"'\u0060])((?:\\\\\\S|(?!\\2)[^\\\\\\s]){1,4096}+)\\2");
+                            + "([\"'\u0060])((?:\\\\\\S|(?!\\2)[^\\\\\\s]){1,4096}+)\\2"
+                            // group 4: + 로 이어 붙인 문자열들 (뒷부분도 값이다)
+                            + "((?:[ \\t\\r\\n]{0,64}+\\+[ \\t\\r\\n]{0,64}+"
+                            + STRING_LITERAL
+                            + "){0,16}+)");
 
-    /**
-     * XML 속성 쌍 {@code name="password" value="x"} (한 태그 안). group 2: 이름, group 4: 값의 여는 따옴표, group
-     * 5: 값(같은 따옴표 전까지, PR #469 Codex).
-     */
-    private static final Pattern XML_NAME_VALUE =
+    private static final Pattern STRING_LITERAL_VALUE =
+            Pattern.compile("([\"'\u0060])((?:\\\\\\S|(?!\\1)[^\\\\\\s]){1,4096}+)\\1");
+
+    /** XML 여는 태그 하나 (여러 줄 가능). 속성은 {@link #XML_ATTRIBUTE}로 나눈다. */
+    private static final Pattern XML_TAG =
+            Pattern.compile("<[A-Za-z_][\\w:.-]{0,128}+(?:\\s[^<>]{0,8192}+)?>");
+
+    /** 태그 안 속성 하나. group 1: 이름, group 2: 따옴표, group 3: 값(같은 따옴표 전까지). */
+    private static final Pattern XML_ATTRIBUTE =
             Pattern.compile(
-                    "(\\bname[ \\t]*+=[ \\t]*+[\"'])([^\"'<>\\n"
-                            + "]{1,128}+)([\"'][^<>\\n"
-                            + "]{0,256}?\\bvalue[ \\t]*+=[ \\t]*+)([\"'])((?:(?!\\4)[^<>\\n"
-                            + "]){1,4096}+)(?=\\4)");
+                    "([A-Za-z_][\\w:.-]{0,128}+)[ \\t\\r"
+                            + "\\n"
+                            + "]{0,64}+=[ \\t\\r"
+                            + "\\n"
+                            + "]{0,64}+([\"'])((?:(?!\\2)[^<>]){0,4096}+)\\2");
+
+    /** 값 속성의 이름을 담는 속성 ({@code name="password"}·{@code key="ApiKey"}). */
+    private static final Set<String> XML_NAME_ATTRIBUTES = Set.of("name", "key");
 
     /** XML 요소 {@code <secretKey>x</secretKey>}. group 1: 요소 이름, group 2: 값. */
     private static final Pattern XML_ELEMENT =
@@ -245,24 +274,14 @@ public final class SecretRedactor {
                                                                                         - m.start())
                                                                 + REDACTED
                                                                 + m.group(2)
+                                                                + redactStrings(m.group(4))
                                                         : m.group()));
         if (result.indexOf('<') < 0) {
             return result;
         }
         result =
-                XML_NAME_VALUE
-                        .matcher(result)
-                        .replaceAll(
-                                m ->
-                                        Matcher.quoteReplacement(
-                                                isSecretIdentifier(m.group(2))
-                                                                && looksLikeSecretValue(m.group(5))
-                                                        ? m.group(1)
-                                                                + m.group(2)
-                                                                + m.group(3)
-                                                                + m.group(4)
-                                                                + REDACTED
-                                                        : m.group()));
+                XML_TAG.matcher(result)
+                        .replaceAll(m -> Matcher.quoteReplacement(redactXmlTag(m.group())));
         return XML_ELEMENT
                 .matcher(result)
                 .replaceAll(
@@ -331,6 +350,51 @@ public final class SecretRedactor {
     }
 
     /** 공백·ASCII 밖 글자가 없고 자리표시가 아닌 값만 비밀로 본다 (화면 문구 '비밀번호', {@code ${PW}} 제외). */
+    /**
+     * 한 태그 안에서 {@code name}·{@code key} 속성이 비밀 식별자면 {@code value} 속성 값을 가린다 (#456). 속성 순서와 상관없다 (PR
+     * #469 Codex).
+     */
+    private static String redactXmlTag(String tag) {
+        Matcher attributes = XML_ATTRIBUTE.matcher(tag);
+        boolean secret = false;
+        while (attributes.find()) {
+            if (XML_NAME_ATTRIBUTES.contains(attributes.group(1).toLowerCase(Locale.ROOT))
+                    && isSecretIdentifier(attributes.group(3))) {
+                secret = true;
+                break;
+            }
+        }
+        if (!secret) {
+            return tag;
+        }
+        return XML_ATTRIBUTE
+                .matcher(tag)
+                .replaceAll(
+                        a ->
+                                Matcher.quoteReplacement(
+                                        "value".equalsIgnoreCase(a.group(1))
+                                                        && looksLikeSecretValue(a.group(3))
+                                                ? tag.substring(a.start(), a.start(3))
+                                                        + REDACTED
+                                                        + a.group(2)
+                                                : a.group()));
+    }
+
+    /** 이어 붙인 문자열 부분의 값만 가린다 (연산자·공백은 그대로). */
+    private static String redactStrings(String tail) {
+        if (tail.isEmpty()) {
+            return tail;
+        }
+        return STRING_LITERAL_VALUE
+                .matcher(tail)
+                .replaceAll(
+                        s ->
+                                Matcher.quoteReplacement(
+                                        looksLikeSecretValue(s.group(2))
+                                                ? s.group(1) + REDACTED + s.group(1)
+                                                : s.group()));
+    }
+
     private static boolean looksLikeSecretValue(String value) {
         return !value.isEmpty() && !NON_ASCII.matcher(value).find() && !placeholder(value);
     }
