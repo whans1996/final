@@ -28,7 +28,9 @@ public record LevelRunResponse(
                 String status,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩)",
+                        description =
+                                "이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩). DONE이면 지금 기준이라 끝난 뒤 생긴 단위가 있으면"
+                                        + " totalUnits보다 작다 (#465)",
                         example = "3")
                 int doneUnits,
         @Schema(
@@ -38,7 +40,9 @@ public record LevelRunResponse(
                 int failedUnits,
         @Schema(
                         requiredMode = Schema.RequiredMode.REQUIRED,
-                        description = "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수",
+                        description =
+                                "전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수. DONE이면 지금 기준"
+                                        + " (#465)",
                         example = "12")
                 int totalUnits,
         @Schema(description = "FAILED일 때 오류 코드", example = "LLM_502", nullable = true)
@@ -64,6 +68,12 @@ public record LevelRunResponse(
                 run.getErrorCode(),
                 offset(run.getRequestedAt()),
                 offset(run.getFinishedAt()));
+    }
+
+    /** 만든 수·전체 수만 바꾼 사본 (#465 DONE 수준의 지금 단위 수). */
+    public LevelRunResponse withUnits(int done, int total) {
+        return new LevelRunResponse(
+                level, status, done, failedUnits, total, errorCode, requestedAt, finishedAt);
     }
 
     private static OffsetDateTime offset(LocalDateTime time) {

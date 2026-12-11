@@ -1898,7 +1898,7 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 
 **다른 수준 설명 요청 (수준 전환)** · 권한: 로그인
 
-내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준을 다시 요청하면 빠진 단위만 만든다.
+내 DONE 분석의 개요·파일·흐름 설명을 다른 수준으로 백그라운드에서 만든다. 개요 → focusFileId 파일 → 나머지 파일 → 흐름 순으로 만들고 단위마다 바로 저장한다. 오늘 분석 한도를 1회 쓰고, 만든 단위가 0으로 끝나면(실패·취소) 한도에서 빠진다. FAILED·CANCELED 수준이나 끝난 뒤 단위가 늘어 빠진 단위가 있는 DONE 수준을 다시 요청하면 빠진 단위만 만든다 (#465).
 
 **파라미터**
 
@@ -1917,7 +1917,7 @@ DONE인 내 분석에서 파일을 분석에 넣거나 뺀다 (WP-5 AC30·AC31).
 | 400 | level 값이 틀림, focusFileId가 이 분석의 설명 있는 파일이 아님 (COMMON_400) | [ErrorResponse](#errorresponse) |
 | 401 | 로그인 필요 | [ErrorResponse](#errorresponse) |
 | 404 | 없는 분석·삭제된 분석·남의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | 분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 이미 있거나 만드는 중 (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_014), 원래 수준이거나 만드는 중이거나 빠진 단위가 없는 DONE (ANALYSIS_015), 다른 수준이 진행 중 (ANALYSIS_016) | [ErrorResponse](#errorresponse) |
 | 429 | 오늘 분석 한도를 다 씀 (ANALYSIS_429) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·서비스 전체 하루 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
 
@@ -6566,14 +6566,14 @@ API 하나 (개요 apis의 method·path 그대로)
 
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
-| `doneUnits` | integer(int32) | 필수 | 이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩) | `3` |
+| `doneUnits` | integer(int32) | 필수 | 이 수준에서 만든 단위 수 (개요·파일·흐름 하나씩). DONE이면 지금 기준이라 끝난 뒤 생긴 단위가 있으면 totalUnits보다 작다 (#465) | `3` |
 | `errorCode` | string · null 가능 | 선택 | FAILED일 때 오류 코드 | `LLM_502` |
 | `failedUnits` | integer(int32) | 필수 | 이번 작업에서 실패한 단위 수 | `0` |
 | `finishedAt` | string(date-time) · null 가능 | 선택 | 끝난 시각 | - |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 수준 | `SENIOR` |
 | `requestedAt` | string(date-time) · null 가능 | 선택 | 요청 시각 | - |
 | `status` | string: ORIGINAL · NONE · PENDING · RUNNING · DONE · FAILED · CANCELED | 필수 | ORIGINAL(분석을 요청할 때 고른 수준), NONE(작업 없음), 그 밖은 수준 전환 작업 상태 | `RUNNING` |
-| `totalUnits` | integer(int32) | 필수 | 전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수 | `12` |
+| `totalUnits` | integer(int32) | 필수 | 전체 단위 수 = 1(개요) + 원래 수준 설명이 있는 파일 수 + DONE 흐름 수. DONE이면 지금 기준 (#465) | `12` |
 
 ### LevelStats
 
