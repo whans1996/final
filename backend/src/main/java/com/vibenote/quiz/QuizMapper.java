@@ -93,4 +93,11 @@ public interface QuizMapper {
             @Param("attemptId") long attemptId,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
+
+    /** #464 AC7: {@code conceptIds} 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념 id. */
+    List<Long> findConceptsAnsweredWrong(
+            @Param("userId") long userId,
+            @Param("conceptIds") java.util.Collection<Long> conceptIds,
+            @Param("from") LocalDateTime from,
+            @Param("to") LocalDateTime to);
 }

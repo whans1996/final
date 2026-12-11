@@ -80,6 +80,51 @@ class QuizAttemptReviewTest extends QuizTestSupport {
     }
 
     @Test
+    void 이슈464_AC7_같은_날_틀린_뒤_다시_맞히면_TODO를_끝내지_않고_내일_다시_확인으로_둔다() throws Exception {
+        long u = createUser("l1c464u");
+        long a = insertConcept("f14-test-464-a", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        long planId = plan(u, a, "2026-11-19", "TODO"); // 오늘 날짜 계획
+
+        submit(u, quiz, q.get(0), 1).andExpect(status().isCreated());
+        // 해설을 본 직후 같은 날 다시 맞힘: 인출 연습이 아니라 완료하지 않고 내일(빈 날)로 옮긴다
+        submit(u, quiz, q.get(0), 0)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review.action").value("RECHECK"))
+                .andExpect(jsonPath("$.results[0].review.planDate").value("2026-11-20"))
+                .andExpect(jsonPath("$.results[0].review.grade").value(nullValue()));
+
+        Map<String, Object> row = planRow(planId);
+        assertThat(row.get("status")).isEqualTo("TODO");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT DATE_FORMAT(plan_date, '%Y-%m-%d') FROM review_plans WHERE"
+                                        + " id = ?",
+                                String.class, planId))
+                .isEqualTo("2026-11-20");
+    }
+
+    @Test
+    void 이슈464_AC7_다른_날_틀린_것이면_지금처럼_완료한다() throws Exception {
+        long u = createUser("l1c464v");
+        long a = insertConcept("f14-test-464-b", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {0}, a);
+        long planId = plan(u, a, "2026-11-19", "TODO");
+        submit(u, quiz, q.get(0), 1).andExpect(status().isCreated());
+        jdbc.update(
+                "UPDATE quiz_attempts SET created_at = created_at - INTERVAL 1 DAY WHERE user_id ="
+                        + " ?",
+                u);
+
+        submit(u, quiz, q.get(0), 0)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.results[0].review.action").value("COMPLETED"));
+        assertThat(planRow(planId).get("status")).isEqualTo("DONE");
+    }
+
+    @Test
     void K2b_AC9_능력단위로_담은_NCS_TODO도_정답으로_학습함이_되면_퀴즈로_완료된다() throws Exception {
         long u = createUser("k2b9u");
         long a = insertConcept("f14-test-k2b9-a", "PUBLISHED");

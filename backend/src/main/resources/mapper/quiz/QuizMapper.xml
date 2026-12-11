@@ -194,6 +194,17 @@
         </foreach>
     </insert>
 
+    <!-- #464 AC7: 주어진 개념 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념 -->
+    <select id="findConceptsAnsweredWrong" resultType="long">
+        SELECT DISTINCT q.concept_id
+        FROM quiz_attempts t
+        JOIN quiz_answers a ON a.attempt_id = t.id AND NOT a.is_correct
+        JOIN quiz_questions q ON q.id = a.question_id
+        WHERE t.user_id = #{userId} AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to}
+          AND q.concept_id IN
+          <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <!--
       #464 AC1: 이 풀이의 답 가운데 그날(from 이상 to 미만) 같은 회원이 다른 풀이로 아직 답하지 않은 문항 수.
       학습한 날 퀴즈 수는 하루에 문항마다 한 번만 센다 (다시 풀기로 하루 목표를 채우지 않게)
