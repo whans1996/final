@@ -315,7 +315,12 @@ const flowEdges = computed(() => [
     const active = highlight.value?.edgeIds.has(e.id) ?? false
     const dimmed = highlight.value ? !active : false
     const api = e.kind === 'api'
-    const color = active ? 'var(--color-primary)' : 'var(--color-text-muted)'
+    // 이슈463: 간선 종류는 색·HTTP 라벨로, 확인 등급(코드 확정 실선 / AI 점선)은 선 모양으로만 나눈다
+    const color = active
+      ? 'var(--color-primary)'
+      : api
+        ? 'var(--color-accent)'
+        : 'var(--color-text-muted)'
     // WP-5 AC17 폴더 사이 선은 합친 파일 간선 수만큼 굵게 (1개면 지금 그대로)
     const count = e.data.count ?? 1
     return {
@@ -568,8 +573,9 @@ const controlClass =
   stroke-width: 1.5;
 }
 
+/* 이슈463: 코드로 확정한 HTTP 간선은 실선 + 강조색 (점선은 AI 해석 선로에만 쓴다) */
 .structure-graph-box :deep(.structure-edge.is-api .vue-flow__edge-path) {
-  stroke-dasharray: 6 4;
+  stroke: var(--color-accent);
 }
 
 .structure-graph-box :deep(.structure-edge.is-active .vue-flow__edge-path) {
