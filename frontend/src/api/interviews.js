@@ -14,6 +14,14 @@ export function fetchInterview(analysisId, { signal } = {}) {
 }
 
 /**
+ * 다시 만들기로 보관한 지난 질문 묶음과 그때 쓴 답·피드백 (이슈 460, 읽기 전용). 최근 묶음 먼저.
+ * @returns {Promise<Array<{generation: number, archivedAt: string, questions: Array}>>}
+ */
+export function fetchInterviewArchives(analysisId) {
+  return http.get(`/analyses/${analysisId}/interview/archives`).then((res) => res.data)
+}
+
+/**
  * 처음 만들기·FAILED 다시 시도·DONE 다시 만들기를 요청한다. 202로 PENDING 응답을 준다.
  * 409 INTERVIEW_409(분석 미완료·이미 만드는 중), 429 INTERVIEW_429(다시 만들기 횟수 소진).
  * @param {number} analysisId

@@ -373,12 +373,14 @@ erDiagram
     interview_questions {
         bigint id PK
         bigint interview_id FK
-        int no "(interview_id, no) UK"
+        int generation "묶음 번호 (면접마다 1부터, V63 #460)"
+        int no "(interview_id, generation, no) UK"
         varchar category "STRUCTURE|TECH_CHOICE|FLOW|LIMITATION|NOT_MINE"
         varchar question
         json key_points
         json evidence "fileId·path·startLine·endLine"
         json concept_ids
+        datetime archived_at "보관한 지난 묶음이면 보관 시각, 지금 묶음은 NULL (V63 #460)"
     }
     interview_answers {
         bigint id PK
@@ -393,6 +395,7 @@ erDiagram
         datetime feedback_at
         bigint follow_up_of FK "꼬리 질문을 낳은 답 (V54, 깊이 1)"
         varchar follow_up_question "그 답 피드백의 꼬리 질문 글 (V54)"
+        json follow_up_key_points "꼬리 답을 채점할 꼬리 질문 포인트 (V63 #460, 옛 꼬리 답은 NULL)"
         int elapsed_seconds "답을 쓰는 데 걸린 초 0~3600 (V54)"
     }
     cover_letter_checks {
@@ -687,7 +690,7 @@ erDiagram
 | analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 원문은 V37부터 `file_blobs`에 두고 `content_hash`로 참조). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조와 기본 파일 목록은 이 행만 본다 (선별 밖 목록 `selected=false`·파일 상세는 F-28b부터 인덱스 전체). 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256, V20 STORED 생성 열 → V37 앱이 계산하는 일반 열·`file_blobs` FK)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사). 분석 뒤 주인이 파일을 넣고 뺄 수 있다(`selected` 갱신, 30개 상한·하나는 남김, WP-5 AC30·AC31). 분석 주인이 설명 없는 파일(선별 밖·설명 실패)을 요청해 설명받으면 `explain_status`(PENDING·DONE·FAILED, 파이프라인 설명은 NULL)·`explain_requested_at`(하루 한도 세기, V30). 설명을 저장한 시각 `explained_at`(진행 화면 "읽은 파일" 순서, V45) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b, F-28b |
 | file_blobs | 파일 원문 공유 저장 (N8, V37). PK는 키를 가린 원문의 SHA-256 hex라 같은 원문은 여러 분석·버전이 한 행을 참조한다. 줄 수 `line_count`(V57 STORED 생성 열, 개념 위치 줄 판정, #433). 파일을 지울 때(분석 삭제·재실행·탈퇴) 어떤 `analysis_files`도 참조하지 않게 된 행을 같은 트랜잭션에서 지운다(결정 26 "원문은 분석이 있는 동안 유지") | analysis_files 1:N | WP-2 |
 | analysis_flows | API 실행 흐름(endpoint `"{METHOD} {path}"`·시나리오 `scenario` NORMAL·FAILURE(V57, WP-5)가 분석 안에서 UNIQUE, 분석당 FAILED 아닌 흐름 6개, 주인이 DONE·FAILED 흐름을 지울 수 있음, 상태 PENDING·DONE·FAILED, 요약·단계 JSON 캐시·실패 코드, V5). FAILED 다시 시도 수 `retry_count`(최대 3, V36) | analyses 1:N | F-07, WP-2 |
-| analysis_interviews, interview_questions | 분석 하나의 면접 예상 질문(V17). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각을 분석당 1행에 두고, 질문(5~12개, 번호·범주·질문·핵심 포인트·근거 `{fileId, path, startLine, endLine}`·관련 카드 id, 모두 JSON 열)은 별도 테이블이다(I-1b가 질문 id에 답을 붙인다). FAILED는 질문이 없고, 다시 만들기가 성공하면 질문을 통째로 바꾼다. 분석 삭제·재실행 때 서비스가 지우고(`AnalysisDeletedEvent`), 관련 카드는 조회 때 지금 숨김이 아닌 카드만 보인다. T-1b(V23): 범주에 "내가 안 만든 부분"(`NOT_MINE`, 담당 밖 파일만 근거, 최대 3개)을 더하고, 질문을 만들 때 쓴 담당 폴더(같은 주소 팀 프로젝트들의 내 담당 합집합)를 `owned_paths` JSON에 남긴다(담당 없이 만들었거나 DONE이 아니면 NULL) | analyses 1:0..1, analysis_interviews 1:N | I-1a, T-1b |
+| analysis_interviews, interview_questions | 분석 하나의 면접 예상 질문(V17). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각을 분석당 1행에 두고, 질문(5~12개, 번호·범주·질문·핵심 포인트·근거 `{fileId, path, startLine, endLine}`·관련 카드 id, 모두 JSON 열)은 별도 테이블이다(I-1b가 질문 id에 답을 붙인다). FAILED는 질문이 없고, 다시 만들기가 성공하면 질문을 통째로 바꾼다. **#460(V63)부터** 다시 만들기가 성공하면 이전 묶음을 지우지 않고 `archived_at`을 찍어 보관하고(`generation`으로 묶음 구분, 답·피드백이 남는다), 실패하면 이전 묶음을 그대로 둔다. 분석 삭제·재실행 때 서비스가 지우고(`AnalysisDeletedEvent`), 관련 카드는 조회 때 지금 숨김이 아닌 카드만 보인다. T-1b(V23): 범주에 "내가 안 만든 부분"(`NOT_MINE`, 담당 밖 파일만 근거, 최대 3개)을 더하고, 질문을 만들 때 쓴 담당 폴더(같은 주소 팀 프로젝트들의 내 담당 합집합)를 `owned_paths` JSON에 남긴다(담당 없이 만들었거나 DONE이 아니면 NULL) | analyses 1:0..1, analysis_interviews 1:N | I-1a, T-1b |
 | analysis_pitches | 분석 하나의 프로젝트 소개 자료(V28, I-2). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각과 내용 JSON(`shortScript` 30초 소개, `longScript` 2분 소개, `techChoices[]` 기술 이름·이 코드에서의 역할·대안·포기한 것·근거 `{fileId, path, startLine, endLine}`·관련 카드 id)을 분석당 1행에 둔다. 다시 만드는 동안(PENDING)은 이전 내용을 남기고 성공하면 바꾸며, FAILED는 내용이 없다. 분석 삭제·재실행 때 서비스가 지운다(`AnalysisDeletedEvent`). 포트폴리오 Markdown 내보내기는 이 내용과 개요·버전·면접 질문으로 만든다  내가 고친 30초·2분 소개(V54, WP-9 I7)는 AI 원본과 따로 두어 다시 만들어도 남고, 포트폴리오는 고친 글을 쓴다 | analyses 1:0..1 | I-2 |
 | analysis_share_links | 분석의 비밀 링크 (P11·R3). 토큰 원문은 만들 때 응답에만 주고 SHA-256 hex만 저장한다. 활성(취소 안 됐고 만료 전) 링크의 토큰을 `X-Share-Token` 헤더로 보내면 비공개 분석도 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 분석당 활성 5개, 기간 1·7·30일. 취소해도 행은 남기고(`revoked_at`), 분석 물리 삭제 시 CASCADE (V32) | analyses 1:N | WP-1 |
 | analysis_level_runs | 분석의 원래 수준이 아닌 수준(입문·주니어·숙련) 설명을 만드는 백그라운드 작업 (F3, V33). 분석·수준마다 1행(UNIQUE `(analysis_id, level)`)이고 다시 요청하면 같은 행을 다시 쓴다. 지금 보는 파일(`focus_file_id`)을 먼저, 개요 → 파일 묶음 → 흐름 순서로 만들며 단위 수(`total_units`·`done_units`·`failed_units`)로 진행을 보인다. 주인만 요청·취소하고, 분석 하루 한도에 `requested_at`으로 세되 이번 요청에서 만든 것이 없으면(`made_units` 0, 실패·만들기 전 취소) 세지 않는다. 다시 요청할 때마다 `attempt`를 늘리고 작업은 자기 `attempt`일 때만 행을 써, 취소 직후 다시 요청해도 옛 작업이 끼어들지 않는다(V34). 서버가 재시작되면 진행 중 행을 FAILED로 | analyses 1:N, users 1:N | WP-6 |
@@ -784,6 +787,7 @@ erDiagram
 | V56 | `self_explanations`(V44)에 `level`(요청 때 회원 수준)·`error_code`·`deleted_at`, `text` NULL 허용(지우면 글·결과를 비우고 행은 하루 한도용으로 남김), 인덱스 `(concept_id, user_id, requested_at)`·`status` | WP-7b AC32·AC33 |
 | V57 | `analysis_flows.scenario`(NORMAL 기본)·유일 키 `(analysis_id, endpoint, scenario)`, `analyses.focus`·`concept_status`·`concept_reruns`, `file_blobs.line_count` STORED 생성 열(#433) | WP-5 AC23·AC32·AC34·AC35 |
 | V58 | `code_questions`(인덱스 `(analysis_id, user_id, created_at)`·`(user_id, created_at)`, 분석·회원 FK CASCADE)·`code_question_usages`(UK `question_id`, 질문 FK SET NULL)·`code_chunk_embeddings`(PK `(chunk_hash, model)`) | WP-11 K2 |
+| V63 | `interview_questions.generation`·`archived_at`, 유일 키 `(interview_id, generation, no)`, `interview_answers.follow_up_key_points` (질문 묶음 보관·꼬리 답 포인트) | I-1a·I-1b (#460) |
 | V59 | `code_questions.thread_id`(NULL 허용, 인덱스 `(thread_id, created_at)`), 기존 행은 `thread_id = id` | WP-15 |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |

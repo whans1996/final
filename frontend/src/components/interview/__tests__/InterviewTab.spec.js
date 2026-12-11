@@ -341,7 +341,7 @@ describe('InterviewTab 답이 있을 때 다시 만들기 (I-1b AC14)', () => {
     return doneInterview({ questions, answeredQuestionCount: 1 })
   }
 
-  it('AC14 답이 있으면 바로 요청하지 않고 경고를 보이며 "지우고 다시 만들기"를 눌러야 요청한다', async () => {
+  it('AC14 답이 있으면 바로 요청하지 않고 "보관된다"는 안내를 보이며 "보관하고 다시 만들기"를 눌러야 요청한다 (이슈 460)', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(
       answered([
         question({ id: 301, answers: [answer({ id: 902 }), answer({ id: 901 })] }),
@@ -356,7 +356,7 @@ describe('InterviewTab 답이 있을 때 다시 만들기 (I-1b AC14)', () => {
 
     expect(interviewsApi.requestInterview).not.toHaveBeenCalled()
     expect(wrapper.find('[data-confirm="regenerate"]').text()).toContain(
-      '작성한 답 2개와 피드백이 지워집니다. 복습에 넣은 계획은 남아요.',
+      '작성한 답 2개와 피드백은 지우지 않고 "지난 질문 묶음"에 보관해요.',
     )
     await wrapper.find('[data-action="cancel-regenerate"]').trigger('click')
     expect(wrapper.find('[data-confirm="regenerate"]').exists()).toBe(false)
@@ -491,5 +491,68 @@ describe('InterviewTab AI 잠시 멈춤 (WP-2b #383)', () => {
     // 같은 안내를 두 번 보이지 않는다 (리뷰 권장 1)
     expect(wrapper.find('[data-error="request"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-message="paused"]')).toHaveLength(1)
+  })
+})
+
+describe('InterviewTab 이전 묶음·지난 묶음 (이슈 460)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+  })
+
+  it('다시 만들기가 실패해도 이전 질문과 내 답을 읽기 전용으로 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(
+      interview({
+        status: 'FAILED',
+        errorCode: 'LLM_502',
+        errorMessage: 'AI 응답 형식이 올바르지 않습니다.',
+        questions: [question({ id: 301, answers: [answer({ id: 901 })] })],
+        answeredQuestionCount: 1,
+      }),
+    )
+    const wrapper = await mountTab()
+
+    expect(wrapper.find('[data-state="failed"]').exists()).toBe(true)
+    expect(wrapper.find('[data-message="previous-set"]').text()).toContain('이전 질문과 내 답')
+    expect(wrapper.find('[data-previous] [data-my-answer]').text()).toBe(
+      '컨트롤러가 받고 서비스가 처리합니다.',
+    )
+    // 읽기 전용: 답 쓰기·꼬리 질문·다시 답하기 없음
+    expect(wrapper.find('[data-previous] [data-input="answer"]').exists()).toBe(false)
+    expect(wrapper.find('[data-previous] [data-action="answer-again"]').exists()).toBe(false)
+  })
+
+  it('지난 질문 묶음을 펼치면 한 번 불러와 묶음마다 질문과 답을 보인다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ archivedSetCount: 1 }))
+    interviewsApi.fetchInterviewArchives.mockResolvedValue([
+      {
+        generation: 1,
+        archivedAt: '2026-12-11T15:20:00+09:00',
+        questions: [
+          question({ id: 201, question: '지난 질문', answers: [answer({ id: 801 })] }),
+          question({ id: 202, no: 2, question: '답 안 한 질문' }),
+        ],
+      },
+    ])
+    const wrapper = await mountTab()
+
+    expect(interviewsApi.fetchInterviewArchives).not.toHaveBeenCalled()
+    const toggle = wrapper.find('[data-section="archives"] button')
+    expect(toggle.text()).toContain('지난 질문 묶음 (1)')
+    await toggle.trigger('click')
+    await flushPromises()
+
+    expect(interviewsApi.fetchInterviewArchives).toHaveBeenCalledWith(42)
+    const set = wrapper.find('[data-archive="1"]')
+    expect(set.text()).toContain('1번째 묶음')
+    expect(set.text()).toContain('지난 질문')
+    expect(set.find('[data-input="answer"]').exists()).toBe(false)
+    expect(set.find('[data-message="no-answer"]').exists()).toBe(true)
+  })
+
+  it('보관한 묶음이 없으면 지난 질문 묶음을 보이지 않는다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const wrapper = await mountTab()
+    expect(wrapper.find('[data-section="archives"]').exists()).toBe(false)
   })
 })

@@ -61,7 +61,8 @@ public record InterviewAnswerResponse(
                                         description =
                                                 "꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460,"
                                                     + " coveredPoints·missedPoints가 이 번호다). 비었으면"
-                                                    + " 포인트 없이 등급만 매겼다. 원래 답이면 null",
+                                                    + " 포인트 없이 등급만 매겼다. 원래 답과 #460 전에 만든 꼬리 답(원래 질문"
+                                                    + " 포인트로 채점)은 null",
                                         nullable = true),
                         schema = @Schema(example = "체크 예외는 기본으로 롤백하지 않는다"))
                 List<String> followUpKeyPoints,

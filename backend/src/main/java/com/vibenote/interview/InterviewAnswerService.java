@@ -265,11 +265,10 @@ public class InterviewAnswerService {
                 a.getVersion(),
                 a.getFollowUpOf(),
                 a.getFollowUpQuestion(),
-                a.getFollowUpOf() == null
+                // 옛 꼬리 답(#460 전, 원래 질문 포인트로 채점)은 null이라 화면이 원래 포인트를 쓴다
+                a.getFollowUpOf() == null || a.getFollowUpKeyPoints() == null
                         ? null
-                        : a.getFollowUpKeyPoints() == null
-                                ? List.of()
-                                : List.of(a.getFollowUpKeyPoints()),
+                        : List.of(a.getFollowUpKeyPoints()),
                 a.getElapsedSeconds());
     }
 

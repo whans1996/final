@@ -84,7 +84,11 @@ const points = computed(() => {
     </div>
 
     <template v-if="expanded">
-      <ul class="flex flex-col gap-1" data-section="points">
+      <!-- 이슈 460: 포인트가 없는 꼬리 질문의 답은 개념 오류로만 등급을 매긴다 -->
+      <p v-if="!points.length" class="text-sm text-text-muted" data-message="no-points">
+        이 꼬리 질문에는 핵심 포인트가 없어 바로잡을 부분으로만 평가했어요.
+      </p>
+      <ul v-else class="flex flex-col gap-1" data-section="points">
         <li
           v-for="(point, index) in points"
           :key="index"
@@ -112,7 +116,8 @@ const points = computed(() => {
           class="flex flex-col gap-1 rounded-sm border border-danger/30 bg-danger-soft px-3 py-2"
           data-concept-error
         >
-          <p class="wrap-anywhere text-sm">
+          <!-- 이슈 460: 인용은 내 답 원문에 있을 때만 온다 (없으면 바로잡기만) -->
+          <p v-if="error.quote" class="wrap-anywhere text-sm" data-quote>
             <span class="text-text-muted">내 답:</span> ‘{{ error.quote }}’
           </p>
           <p class="wrap-anywhere text-sm">→ {{ error.correction }}</p>
