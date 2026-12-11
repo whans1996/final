@@ -4352,7 +4352,7 @@
         "properties" : {
           "kind" : {
             "description" : "종류. 오답 해설(WRONG_EXPLANATION)은 F-31 뒤에 더해진다",
-            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA" ],
+            "enum" : [ "ANALYSIS", "INTERVIEW_FEEDBACK", "FILE_EXPLANATION", "SELF_EXPLANATION", "WRONG_EXPLANATION", "RECOMMENDATION", "COVER_LETTER", "QA", "FLOW" ],
             "example" : "ANALYSIS",
             "type" : "string"
           },
@@ -11311,7 +11311,7 @@
           },
           "key" : {
             "description" : "단계 종류. 화면이 이 값으로 고정 템플릿 글을 고른다",
-            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "JSON_SERIALIZE", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
+            "enum" : [ "BROWSER_EVENT", "FE_CALL", "HTTP_REQUEST", "FILTER", "DISPATCHER", "TX_COMMIT", "TX_ROLLBACK", "JSON_SERIALIZE", "ERROR_HANDLER", "HTTP_RESPONSE", "SCREEN_UPDATE" ],
             "example" : "DISPATCHER",
             "type" : "string"
           },
