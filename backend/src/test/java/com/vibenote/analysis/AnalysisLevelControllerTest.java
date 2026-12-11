@@ -655,6 +655,20 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
                 targetId);
     }
 
+    private static java.util.List<String> v60Statements() {
+        try (var in =
+                AnalysisLevelControllerTest.class.getResourceAsStream(
+                        "/db/migration/V60__cleanup_deleted_analysis_level_texts.sql")) {
+            String text = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            return java.util.Arrays.stream(text.replaceAll("(?m)^--.*$", "").split(";"))
+                    .map(String::strip)
+                    .filter(sql -> !sql.isEmpty())
+                    .toList();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     private long countOf(String table, long analysisId) {
         return jdbc.queryForObject(
                 "SELECT COUNT(*) FROM " + table + " WHERE analysis_id = ?", Long.class, analysisId);
@@ -773,5 +787,42 @@ class AnalysisLevelControllerTest extends AnalysisTestSupport {
         requestLevel(id, "SENIOR", userId, null)
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_429"));
+    }
+
+    @Test
+    void 이슈465_같은_날_DONE을_다시_열면_차감을_이어_가_한도가_더_줄지_않는다() throws Exception {
+        long userId = createUser("i465c", "JUNIOR");
+        long id = doneAnalysis(userId, false);
+        long a = insertFile(id, "src/A.java", true, "A 설명");
+        insertRun(id, userId, "SENIOR", "DONE", 2);
+        insertExplanation(id, "SENIOR", "OVERVIEW", id, "{\"summary\":\"숙련 개요\"}");
+        insertExplanation(id, "SENIOR", "FILE", a, "{\"summary\":\"숙련 A\"}");
+        insertFile(id, "src/util/B.java", false, "요청 시 설명");
+        long before = analysisUsed(userId);
+
+        requestLevel(id, "SENIOR", userId, null).andExpect(status().isAccepted());
+
+        assertThat(runRow(id, "SENIOR").get("made_units")).isEqualTo(2);
+        assertThat(analysisUsed(userId)).isEqualTo(before);
+    }
+
+    @Test
+    void 이슈457_V60이_지운_분석에_남은_수준_설명과_메모를_정리했다() {
+        // V60은 기동 때 이미 돌았다. 그 파일을 다시 돌려 지운 분석만 정리하는지 본다
+        long userId = createUser("i457v", "JUNIOR");
+        long deleted = doneAnalysis(userId, false);
+        long alive = doneAnalysis(userId, false);
+        insertExplanation(deleted, "SENIOR", "OVERVIEW", deleted, "{\"summary\":\"남은 개요\"}");
+        insertNote(deleted, "JUNIOR", "OVERVIEW", deleted);
+        insertExplanation(alive, "SENIOR", "OVERVIEW", alive, "{\"summary\":\"살아 있는 개요\"}");
+        jdbc.update("UPDATE analyses SET deleted_at = NOW() WHERE id = ?", deleted);
+
+        for (String sql : v60Statements()) {
+            jdbc.update(sql);
+        }
+
+        assertThat(countOf("analysis_level_explanations", deleted)).isZero();
+        assertThat(countOf("explanation_notes", deleted)).isZero();
+        assertThat(countOf("analysis_level_explanations", alive)).isEqualTo(1);
     }
 }

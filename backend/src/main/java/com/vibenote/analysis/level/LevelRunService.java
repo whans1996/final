@@ -5,8 +5,6 @@ import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.analysis.AnalysisViewer;
 import com.vibenote.analysis.domain.AnalysisDetail;
-import com.vibenote.analysis.domain.AnalysisFile;
-import com.vibenote.analysis.flow.AnalysisFlow;
 import com.vibenote.analysis.level.dto.LevelRunResponse;
 import com.vibenote.analysis.level.dto.LevelsResponse;
 import com.vibenote.analysis.usage.AiLimitKind;
@@ -25,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -178,6 +177,8 @@ public class LevelRunService {
         Map<Level, LevelRun> runs =
                 levelMapper.findRuns(analysisId).stream()
                         .collect(Collectors.toMap(LevelRun::getLevel, Function.identity()));
+        // DONE 수준이 있을 때만 한 번 센다 (수준 2개가 같이 쓴다)
+        Supplier<UnitIds> ids = memoize(() -> unitIds(analysisId));
         List<LevelRunResponse> levels =
                 Arrays.stream(Level.values())
                         .map(
@@ -185,7 +186,7 @@ public class LevelRunService {
                                         l == analysis.getLevel()
                                                 ? LevelRunResponse.original(l)
                                                 : Optional.ofNullable(runs.get(l))
-                                                        .map(r -> current(analysisId, r))
+                                                        .map(r -> current(analysisId, r, ids))
                                                         .orElseGet(() -> LevelRunResponse.none(l)))
                         .toList();
         boolean canRequest =
@@ -199,12 +200,24 @@ public class LevelRunService {
      * DONE 수준은 지금 단위 수로 답한다 (#465). 끝난 뒤 생긴 파일 설명·흐름이 있으면 doneUnits &lt; totalUnits라 화면이 "마저 만들기"를
      * 보인다. 진행 중·실패·취소는 작업 행 그대로다.
      */
-    private LevelRunResponse current(long analysisId, LevelRun run) {
+    private LevelRunResponse current(long analysisId, LevelRun run, Supplier<UnitIds> ids) {
         if (run.getStatus() != LevelRunStatus.DONE) {
             return LevelRunResponse.from(run);
         }
-        Units units = units(analysisId, run.getLevel());
+        Units units = ids.get().units(analysisId, run.getLevel());
         return LevelRunResponse.from(run).withUnits(units.done(), units.total());
+    }
+
+    private static <T> Supplier<T> memoize(Supplier<T> source) {
+        Object[] box = new Object[1];
+        return () -> {
+            if (box[0] == null) {
+                box[0] = source.get();
+            }
+            @SuppressWarnings("unchecked")
+            T value = (T) box[0];
+            return value;
+        };
     }
 
     /** 경로의 수준 글자. 틀리면 COMMON_400. */
@@ -220,28 +233,36 @@ public class LevelRunService {
 
     /** 전체 단위(개요 1 + 설명 있는 파일 + 단계 있는 DONE 흐름)와 그중 그 수준에서 이미 만든 수. */
     private Units units(long analysisId, Level level) {
-        Set<Long> fileIds =
-                levelMapper.findExplainedFileTexts(analysisId).stream()
-                        .map(AnalysisFile::getId)
-                        .collect(Collectors.toSet());
-        Set<Long> flowIds =
-                levelMapper.findDoneFlows(analysisId).stream()
-                        .filter(AnalysisFlow::hasSteps)
-                        .map(AnalysisFlow::getId)
-                        .collect(Collectors.toSet());
-        Set<String> made = new HashSet<>();
-        for (LevelExplanation e : levelMapper.findExplanations(analysisId, level)) {
-            boolean current =
-                    switch (e.targetType()) {
-                        case OVERVIEW -> e.targetId() == analysisId;
-                        case FILE -> fileIds.contains(e.targetId());
-                        case FLOW -> flowIds.contains(e.targetId());
-                    };
-            if (current) {
-                made.add(e.targetType() + ":" + e.targetId());
+        return unitIds(analysisId).units(analysisId, level);
+    }
+
+    /** 단위 id와 만든 설명 자리. 글·JSON을 읽지 않는 가벼운 쿼리 3개다 (수준 목록 폴링, #465 PR 리뷰). */
+    private UnitIds unitIds(long analysisId) {
+        return new UnitIds(
+                Set.copyOf(levelMapper.findExplainedFileIds(analysisId)),
+                Set.copyOf(levelMapper.findDoneFlowIdsWithSteps(analysisId)),
+                levelMapper.findExplanationKeys(analysisId));
+    }
+
+    private record UnitIds(Set<Long> fileIds, Set<Long> flowIds, List<ExplanationKey> made) {
+        Units units(long analysisId, Level level) {
+            Set<String> current = new HashSet<>();
+            for (ExplanationKey e : made) {
+                if (e.level() != level) {
+                    continue;
+                }
+                boolean live =
+                        switch (e.targetType()) {
+                            case OVERVIEW -> e.targetId() == analysisId;
+                            case FILE -> fileIds.contains(e.targetId());
+                            case FLOW -> flowIds.contains(e.targetId());
+                        };
+                if (live) {
+                    current.add(e.targetType() + ":" + e.targetId());
+                }
             }
+            return new Units(1 + fileIds.size() + flowIds.size(), current.size(), fileIds);
         }
-        return new Units(1 + fileIds.size() + flowIds.size(), made.size(), fileIds);
     }
 
     private record Units(int total, int done, Set<Long> fileIds) {}

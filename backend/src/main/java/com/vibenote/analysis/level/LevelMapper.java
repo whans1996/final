@@ -20,6 +20,15 @@ public interface LevelMapper {
 
     Optional<LevelRun> findRunById(long id);
 
+    /** 단위 수 세기용 (#465 PR 리뷰): 원래 수준 설명이 있는 파일 id (글은 읽지 않는다). */
+    List<Long> findExplainedFileIds(@Param("analysisId") long analysisId);
+
+    /** 단위 수 세기용: 단계가 있는 DONE 흐름 id (steps JSON을 파싱하지 않는다). */
+    List<Long> findDoneFlowIdsWithSteps(@Param("analysisId") long analysisId);
+
+    /** 단위 수 세기용: 모든 수준의 만든 단위 (content를 읽지 않는다). */
+    List<ExplanationKey> findExplanationKeys(@Param("analysisId") long analysisId);
+
     /** #457 분석 삭제: 그 분석의 수준별 설명 전부. */
     int deleteExplanationsOf(@Param("analysisId") long analysisId);
 
