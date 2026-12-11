@@ -3,19 +3,19 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-11 18:07 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-456-analysis-data-safety
+갱신: 2026-12-11 18:40 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/issue-456-analysis-data-safety
 
 ## 현재 기능
-**follow-up 이슈 처리 — 동결(12/14) 전 묶음** (12-11 사용자 결정: 동결 전 ③·④·#467·#460, 나머지는 ST-1 12/15~20, 미룬 15개 이슈에 댓글함). ③ PR #469 Codex 2차 P1 2건(이스케이프 따옴표·하이픈/점 키 이름) 반영 커밋 2a4bf76 push 중. ④ `feature/issue-462-flow-failure-limits`는 **git stash에 #458 작업이 있음** (stash@{0}).
+**follow-up 이슈 처리 — 동결(12/14) 전 묶음** (12-11 사용자 결정: 동결 전 ③·④·#467·#460, 나머지는 ST-1 12/15~20, 미룬 15개 이슈에 댓글함). ③ PR #469 Codex 3차 P1(줄바꿈·XML 속성 순서) + 자체 점검(메서드 인자·이어 붙인 문자열·Bearer·SQL) 반영 9b1b94f push 중. 사용자 결정: Codex COMPLETE까지 계속 고친다. ④ `feature/issue-462-flow-failure-limits`는 #458 BE wip 커밋됨(테스트 재실행 전).
 
 ## 진행 상태
-- [x] ③ 구현·reviewer·Codex 1차·2차 반영 (SecretRedactorTest 121개 통과)
+- [x] ③ 구현·reviewer·Codex 1·2·3차 반영 (SecretRedactorTest 등 pipeline 125개 통과)
 - [ ] ③ push → `node scripts/codex-review.mjs 469 --request --wait --status` → COMPLETE면 사람이 머지
 - [~] ④ #439·#462 wip 커밋 df99e26, #458 구현(stash): V61 `flow_requests`, `FlowUsageCounter`, `AiLimitKind.FLOW`·`ai-limits.flow` 20, `AiUsageService.checkAvailable(user, kind, needed)`, `ANALYSIS_032`, FlowService 회원→분석 잠금·새 흐름+다시 시도 합쳐 검사. 테스트 고친 뒤 재실행 전 (WP2b 옛 테스트 삭제, ai-usage 경로 `/api/users/me/ai-usage`, FlywayMigrationTest에 flow_requests)
 - [ ] #467 → #460
 
 ## 바로 다음 할 일
-1. push 끝나면 `git switch feature/issue-462-flow-failure-limits && git stash pop`
+1. push 끝나면 `git switch feature/issue-462-flow-failure-limits` (stash 없음, wip 커밋)
 2. `./gradlew test --tests "com.vibenote.analysis.flow.*" --tests "*StructureCacheTest" --tests "com.vibenote.analysis.usage.*" --tests "*FlywayMigrationTest" --tests "*OpenApiExportTest"` (openapi 재생성)
 3. FE: `AiUsagePanel` NAMES·`AiRemainingNote` TEXT에 FLOW, `AnalysisFlowsTab`에 `<AiRemainingNote kind="FLOW">`·버튼 비활성, `api/aiUsage.js` JSDoc
 4. 문서: W-1 spec AC5·5.2(#462), WP-5 spec(#439·#458), application.yml `ai-limits.flow`, 결정로그(#458이 #383 "처음 만들기는 막지 않음"을 바꿈, 동결 전 순서), 로드맵 ST-1 행, 산출물 07
