@@ -6479,13 +6479,13 @@
             "type" : "array"
           },
           "understoodCount" : {
-            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외)",
+            "description" : "이 폴더를 이해한 멤버 수: 참여를 켠 멤버의 기준 분석 퀴즈 최근 풀이에서 이 폴더 아래 문항 정답률이 60% 이상 (공개 수준 HIDDEN 제외). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이라 그 멤버가 이해했는지 알 수 있으면 null (#454)",
             "example" : 2,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           }
         },
-        "required" : [ "missing", "owners", "path", "understoodBy", "understoodCount" ],
+        "required" : [ "missing", "owners", "path", "understoodBy" ],
         "type" : "object"
       },
       "OwnershipMapResponse" : {
@@ -10339,9 +10339,14 @@
             "description" : "정규화한 저장소 주소",
             "example" : "https://github.com/demo/study-mate",
             "type" : "string"
+          },
+          "totalsHidden" : {
+            "description" : "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 레이어(modules)·능력단위(ncsUnits) 합계를 빈 배열로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl" ],
+        "required" : [ "analyzedMemberCount", "createdAt", "id", "jobs", "me", "memberCount", "members", "modules", "name", "ncsUnits", "solvedMemberCount", "sourceUrl", "totalsHidden" ],
         "type" : "object"
       },
       "TeamProjectMeResponse" : {
@@ -10695,10 +10700,10 @@
             "type" : "integer"
           },
           "analysisCount" : {
-            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수",
+            "description" : "기간 안에 만든 삭제하지 않은 완료 분석 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 1,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "countedMemberCount" : {
             "description" : "합계에 들어간 멤버 수 (공개 수준 HIDDEN 제외)",
@@ -10719,37 +10724,42 @@
             "type" : "integer"
           },
           "quizCount" : {
-            "description" : "기간 안 퀴즈 풀이 수 (learning_days)",
+            "description" : "기간 안 퀴즈 풀이 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 9,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewCount" : {
-            "description" : "기간 안 복습 수 (learning_days)",
+            "description" : "기간 안 복습 수 (learning_days). 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 3,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewDone" : {
-            "description" : "그 가운데 완료한 수",
+            "description" : "그 가운데 완료한 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 3,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
           },
           "reviewDoneRate" : {
-            "description" : "복습 완료율 % (반올림). 복습 계획이 없으면 null",
+            "description" : "복습 완료율 % (반올림). 복습 계획이 없거나 합계를 숨기면(#454) null",
             "example" : 60,
             "format" : "int32",
             "type" : [ "integer", "null" ]
           },
           "reviewDue" : {
-            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수",
+            "description" : "기간 안(오늘까지) 날짜의 복습 계획 수. 합계로 SUMMARY 멤버 한 명의 값을 알 수 있으면(#454) null",
             "example" : 5,
             "format" : "int32",
-            "type" : "integer"
+            "type" : [ "integer", "null" ]
+          },
+          "totalsHidden" : {
+            "description" : "합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계에서 그 멤버 값을 역산할 수 있어 분석·퀴즈·복습 합계와 완료율을 null로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "achievedChallengeCount", "analysisCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "quizCount", "reviewCount", "reviewDone", "reviewDue" ],
+        "required" : [ "achievedChallengeCount", "countedMemberCount", "memberCount", "ongoingChallengeCount", "totalsHidden" ],
         "type" : "object"
       },
       "TeamUnderstandingResponse" : {
@@ -10806,9 +10816,14 @@
             "description" : "분석 제목 (없으면 null)",
             "example" : "spring-realworld",
             "type" : "string"
+          },
+          "totalsHidden" : {
+            "description" : "팀 합계를 숨겼는지 (#454). 보는 사람과 DETAIL 멤버를 뺀 SUMMARY 멤버가 한 명이면 합계로 그 멤버 값을 역산할 수 있어 모듈 정답률(correctRate)을 null로 준다",
+            "example" : false,
+            "type" : "boolean"
           }
         },
-        "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount" ],
+        "required" : [ "analysisId", "memberCount", "members", "modules", "projectName", "questionCount", "sharedBy", "solvedMemberCount", "totalsHidden" ],
         "type" : "object"
       },
       "TodayReviewItem" : {

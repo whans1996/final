@@ -196,7 +196,8 @@ public class TeamProjectService {
                         mine == null ? null : mine.getAnalysisId(),
                         teamProjectMapper.isParticipating(teamProjectId, userId)),
                 result.ncsUnits(),
-                jobs);
+                jobs,
+                result.totalsHidden());
     }
 
     /**

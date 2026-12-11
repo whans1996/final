@@ -56,7 +56,8 @@ function onAsk({ toUserId, path }) {
 
 const noActivity = computed(() => {
   const s = data.value?.summary
-  return !!s && s.analysisCount + s.quizCount + s.reviewCount === 0
+  // 합계를 숨겼으면(#454) 활동이 없는지 알 수 없다
+  return !!s && !s.totalsHidden && s.analysisCount + s.quizCount + s.reviewCount === 0
 })
 
 const latest = useLatestRequest()

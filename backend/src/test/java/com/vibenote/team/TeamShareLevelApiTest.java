@@ -118,9 +118,17 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
         long[] s = ac13();
         long team = s[0], p = s[1], x = s[2], d = s[3], sm = s[4], h = s[5];
 
+        // #454: X가 보면 X·D를 뺀 SUMMARY가 S 하나라 합계를 숨긴다. D가 보면 SUMMARY가 X·S 둘이라 보인다
+        perform(get(PROJECT, team, p), x)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalsHidden").value(true))
+                .andExpect(jsonPath("$.modules", hasSize(0)))
+                .andExpect(jsonPath("$.ncsUnits", hasSize(0)))
+                .andExpect(jsonPath("$.analyzedMemberCount").value(2));
         ResultActions r =
-                perform(get(PROJECT, team, p), x)
+                perform(get(PROJECT, team, p), d)
                         .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.totalsHidden").value(false))
                         .andExpect(jsonPath("$.analyzedMemberCount").value(2))
                         .andExpect(jsonPath("$.solvedMemberCount").value(2))
                         .andExpect(jsonPath("$.modules[0].layer").value("controller"))
@@ -167,8 +175,14 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
         insertAttempt(quiz, sm, BASE.plusHours(3), answers(q, false));
         insertAttempt(quiz, h, BASE.plusHours(3), answers(q, false));
 
+        // #454: X가 보면 SUMMARY가 S 하나라 정답률을 숨기고, D가 보면 X·S 둘이라 보인다
         perform(get(UNDERSTANDING, team, da), x)
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalsHidden").value(true))
+                .andExpect(jsonPath("$.modules[0].correctRate", nullValue()));
+        perform(get(UNDERSTANDING, team, da), d)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalsHidden").value(false))
                 .andExpect(jsonPath("$.solvedMemberCount").value(2))
                 .andExpect(jsonPath("$.modules[0].layer").value("controller"))
                 .andExpect(jsonPath("$.modules[0].correctRate").value(50))

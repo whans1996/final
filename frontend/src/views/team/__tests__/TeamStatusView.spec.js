@@ -149,6 +149,30 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     expect(wrapper.find('[data-role="no-activity"]').text()).toBe('이번 기간에 학습 기록이 없어요')
   })
 
+  it('이슈454 합계를 숨겼으면 목표만 보이고 이유 한 줄, 빈 활동 문구는 보이지 않는다', async () => {
+    const hidden = {
+      ...status().summary,
+      analysisCount: null,
+      quizCount: null,
+      reviewCount: null,
+      reviewDue: null,
+      reviewDone: null,
+      reviewDoneRate: null,
+      totalsHidden: true,
+    }
+    teamsApi.fetchTeamStatus.mockResolvedValue(status({ summary: hidden, projects: [] }))
+    const { wrapper } = await mountView()
+
+    const summary = wrapper.find('[data-role="team-summary"]')
+    expect(summary.text()).toContain('진행 중 목표 달성')
+    expect(summary.text()).not.toContain('퀴즈 풀이')
+    expect(summary.text()).not.toContain('null')
+    expect(summary.find('[data-role="totals-hidden"]').text()).toContain(
+      '인원이 적어 팀 합계를 숨겼어요',
+    )
+    expect(wrapper.find('[data-role="no-activity"]').exists()).toBe(false)
+  })
+
   it('AC11 비공개 행은 개인 수치 대신 공개 범위 문구, 마지막 학습일이 없으면 "아직 없음", 본인 행에 "나"', async () => {
     teamsApi.fetchTeamStatus.mockResolvedValue(status({ projects: [] }))
     const { wrapper } = await mountView()

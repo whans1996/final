@@ -84,7 +84,8 @@ export const MAX_TEAM_ANALYSES = 10
  * @typedef {{ analysisId: number, title: string | null, projectName: string, sharedBy: SharedBy,
  *   questionCount: number,
  *   memberCount: number, solvedMemberCount: number, modules: ModuleUnderstanding[],
- *   members: MemberUnderstanding[] }} TeamUnderstanding
+ *   members: MemberUnderstanding[], totalsHidden: boolean }} TeamUnderstanding
+ *   (totalsHidden: #454 합계로 "합계만" 팀원 한 명의 값을 알 수 있어 모듈 정답률을 null로 줌)
  */
 
 /** 멤버. 공유 최신순, 최대 10개. 404 TEAM_404. @returns {Promise<TeamAnalysis[]>} */
@@ -173,8 +174,9 @@ export const MAX_OWNED_PATHS = 10
  *   memberCount: number, analyzedMemberCount: number, solvedMemberCount: number,
  *   modules: { layer: string, correct: number, total: number, correctRate: number }[],
  *   members: TeamProjectMember[], me: { userId: number, analysisId: number | null, participating: boolean },
- *   ncsUnits: { code: string, name: string, subClass: string, correct: number, total: number, correctRate: number }[] }} TeamProjectDetail
- *   (ncsUnits: K-2b 능력단위별 이해도, 정답률 낮은 순)
+ *   ncsUnits: { code: string, name: string, subClass: string, correct: number, total: number, correctRate: number }[],
+ *   totalsHidden: boolean }} TeamProjectDetail
+ *   (ncsUnits: K-2b 능력단위별 이해도, 정답률 낮은 순. totalsHidden: #454 참이면 modules·ncsUnits가 빈 배열)
  */
 
 /** 멤버. 등록 최신순, 최대 3개. 404 TEAM_404. @returns {Promise<TeamProjectSummary[]>} */
@@ -242,15 +244,17 @@ export const TEAM_STATUS_DAYS = [7, 30]
 
 /**
  * @typedef {{ userId: number, nickname: string }} TeamMemberRef
- * @typedef {{ memberCount: number, countedMemberCount: number, analysisCount: number,
- *   quizCount: number, reviewCount: number, reviewDue: number, reviewDone: number,
- *   reviewDoneRate: number | null, ongoingChallengeCount: number, achievedChallengeCount: number }} TeamStatusSummary
+ * @typedef {{ memberCount: number, countedMemberCount: number, analysisCount: number | null,
+ *   quizCount: number | null, reviewCount: number | null, reviewDue: number | null, reviewDone: number | null,
+ *   reviewDoneRate: number | null, ongoingChallengeCount: number, achievedChallengeCount: number,
+ *   totalsHidden: boolean }} TeamStatusSummary
+ *   (totalsHidden: #454 참이면 분석·퀴즈·복습 합계와 완료율이 null)
  * @typedef {{ userId: number, nickname: string, role: TeamRole, shareLevel: ShareLevel, me: boolean,
  *   ownedPaths: string[], lastStudyDate: string | null, quizCount: number | null,
  *   reviewCount: number | null, interviewAnswerCount: number | null,
  *   mine: CorrectCount | null, notMine: CorrectCount | null }} TeamMemberStatus
  *   (본인이 아니고 DETAIL이 아니면 개인 값이 null)
- * @typedef {{ path: string, owners: TeamMemberRef[], understoodCount: number,
+ * @typedef {{ path: string, owners: TeamMemberRef[], understoodCount: number | null,
  *   understoodBy: TeamMemberRef[], missing: boolean }} OwnershipFolder
  * @typedef {{ days: number, from: string, to: string, summary: TeamStatusSummary,
  *   projects: { id: number, name: string }[], projectId: number | null,

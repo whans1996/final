@@ -175,7 +175,8 @@ public class TeamAnalysisService {
                 members.size(),
                 result.solvedMemberCount(),
                 result.modules(),
-                result.members());
+                result.members(),
+                result.totalsHidden());
     }
 
     private static boolean canUnshare(TeamAnalysis row, TeamRole role, long userId) {

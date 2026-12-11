@@ -98,6 +98,22 @@ describe('TeamUnderstandingView SC-24 (F-20b AC12)', () => {
     expect(rows[1].findAll('[data-cell]').map((c) => c.text())).toEqual(['–', '–', '–'])
   })
 
+  it('이슈454 합계를 숨겼으면 이유 한 줄과 모듈마다 "합계 숨김"을 보인다', async () => {
+    teamsApi.fetchTeamUnderstanding.mockResolvedValue(
+      understanding({
+        totalsHidden: true,
+        modules: [{ layer: 'service', questionCount: 4, correctRate: null }],
+      }),
+    )
+    const { wrapper } = await mountView()
+
+    expect(wrapper.find('[data-role="totals-hidden"]').text()).toContain(
+      '인원이 적어 팀 합계를 숨겼어요',
+    )
+    expect(wrapper.find('[data-module]').text()).toContain('합계 숨김')
+    expect(wrapper.find('[data-module]').text()).not.toContain('풀이 없음')
+  })
+
   it('AC12 아무도 풀지 않았으면 막대 대신 풀이 없음, 표 대신 안내를 보여 준다', async () => {
     teamsApi.fetchTeamUnderstanding.mockResolvedValue(
       understanding({

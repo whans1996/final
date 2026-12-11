@@ -25,6 +25,9 @@ class TeamStatusCalculatorTest {
     private static final Member B = new Member(2, "b", TeamRole.MEMBER, ShareLevel.DETAIL);
     private static final Member C = new Member(3, "c", TeamRole.MEMBER, ShareLevel.SUMMARY);
 
+    /** 풀지 않은 SUMMARY 멤버. C와 함께 있으면 SUMMARY가 둘이라 이해한 수를 숨기지 않는다 (#454). */
+    private static final Member E = new Member(5, "e", TeamRole.MEMBER, ShareLevel.SUMMARY);
+
     private static BaseAnalysis base(long userId, Long quizId) {
         BaseAnalysis base = new BaseAnalysis();
         ReflectionTestUtils.setField(base, "userId", userId);
@@ -70,7 +73,7 @@ class TeamStatusCalculatorTest {
 
         List<OwnershipFolderResponse> folders =
                 TeamStatusCalculator.folders(
-                        List.of(A, B, C),
+                        List.of(A, B, C, E),
                         1L,
                         Map.of(1L, List.of("be/team"), 2L, List.of("be/team", "fe")),
                         Map.of(1L, base(1, 21L), 2L, base(2, 22L), 3L, base(3, 23L)),
@@ -88,6 +91,29 @@ class TeamStatusCalculatorTest {
         assertThat(team.understoodCount()).isEqualTo(2); // A 3/5, C 1/1 (B 1/2 아님)
         assertThat(team.understoodBy()).containsExactly(new TeamMemberRefResponse(1, "a"));
         assertThat(folders.get(1).understoodCount()).isZero();
+    }
+
+    @Test
+    void 이슈454_보는_사람과_DETAIL을_빼면_SUMMARY가_하나면_이해한_수를_숨긴다() {
+        List<QuestionFile> questions = new ArrayList<>();
+        List<MemberAnswer> answers = new ArrayList<>();
+        solve(1, 21, "be/team/A.java", 5, 3, questions, answers);
+        solve(3, 23, "be/team/sub/C.java", 1, 1, questions, answers);
+
+        List<OwnershipFolderResponse> folders =
+                TeamStatusCalculator.folders(
+                        List.of(A, B, C),
+                        1L,
+                        Map.of(1L, List.of("be/team")),
+                        Map.of(1L, base(1, 21L), 3L, base(3, 23L)),
+                        questions,
+                        answers,
+                        Map.of());
+
+        // 이해한 수 2 − 보이는 이름 A = C가 이해했음을 알 수 있어 숨긴다. 이름은 그대로 준다
+        assertThat(folders.get(0).understoodCount()).isNull();
+        assertThat(folders.get(0).understoodBy())
+                .containsExactly(new TeamMemberRefResponse(1, "a"));
     }
 
     @Test

@@ -100,12 +100,15 @@ class TeamUnderstandingCalculatorTest {
         Member d = new Member(1, "d", TeamRole.OWNER, ShareLevel.DETAIL);
         Member sm = new Member(2, "s", TeamRole.MEMBER, ShareLevel.SUMMARY);
         Member h = new Member(3, "h", TeamRole.MEMBER, ShareLevel.HIDDEN);
+        // #454: SUMMARY가 하나면 합계를 숨기므로 풀지 않은 SUMMARY 멤버를 하나 더 둔다
+        Member s2 = new Member(4, "s2", TeamRole.MEMBER, ShareLevel.SUMMARY);
         List<QuestionLayer> questions = List.of(new QuestionLayer(1, "service"));
         List<MemberAnswer> answers =
                 concat(concat(attempt(1, true), attempt(2, false)), attempt(3, true));
 
         Result asOther =
-                TeamUnderstandingCalculator.calculate(questions, List.of(d, sm, h), answers, 99L);
+                TeamUnderstandingCalculator.calculate(
+                        questions, List.of(d, sm, h, s2), answers, 99L);
         // D 1/1 + S 0/1 = 50, H는 빠진다
         assertThat(asOther.solvedMemberCount()).isEqualTo(2);
         assertThat(asOther.modules().get(0).correctRate()).isEqualTo(50);
@@ -116,9 +119,32 @@ class TeamUnderstandingCalculatorTest {
         assertThat(asOther.members().get(2).lastAttempt()).isNull();
 
         Result asHidden =
-                TeamUnderstandingCalculator.calculate(questions, List.of(d, sm, h), answers, 3L);
+                TeamUnderstandingCalculator.calculate(
+                        questions, List.of(d, sm, h, s2), answers, 3L);
         assertThat(asHidden.solvedMemberCount()).isEqualTo(2);
         assertThat(asHidden.modules().get(0).correctRate()).isEqualTo(50);
         assertThat(asHidden.members().get(2).lastAttempt().score()).isEqualTo(1);
+    }
+
+    @Test
+    void 이슈454_보는_사람과_DETAIL을_빼면_SUMMARY가_하나면_모듈_정답률을_숨긴다() {
+        Member d = new Member(1, "d", TeamRole.OWNER, ShareLevel.DETAIL);
+        Member sm = new Member(2, "s", TeamRole.MEMBER, ShareLevel.SUMMARY);
+        Member h = new Member(3, "h", TeamRole.MEMBER, ShareLevel.HIDDEN);
+        List<QuestionLayer> questions = List.of(new QuestionLayer(1, "service"));
+        List<MemberAnswer> answers = concat(attempt(1, true), attempt(2, false));
+
+        Result asDetail =
+                TeamUnderstandingCalculator.calculate(questions, List.of(d, sm, h), answers, 1L);
+        assertThat(asDetail.totalsHidden()).isTrue();
+        assertThat(asDetail.modules().get(0).questionCount()).isEqualTo(1);
+        assertThat(asDetail.modules().get(0).correctRate()).isNull();
+        assertThat(asDetail.members().get(0).lastAttempt()).isNotNull();
+
+        // 그 SUMMARY 본인이 보면 남은 SUMMARY가 없다
+        Result asSummary =
+                TeamUnderstandingCalculator.calculate(questions, List.of(d, sm, h), answers, 2L);
+        assertThat(asSummary.totalsHidden()).isFalse();
+        assertThat(asSummary.modules().get(0).correctRate()).isEqualTo(50);
     }
 }

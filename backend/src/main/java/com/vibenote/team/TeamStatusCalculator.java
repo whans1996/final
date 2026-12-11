@@ -18,7 +18,7 @@ import java.util.TreeSet;
  *
  * <p>폴더 = 모든 멤버 담당 폴더의 합집합(경로 순). 폴더를 이해한 멤버 = 공개 수준이 HIDDEN이 아니고, 기준 분석 퀴즈의 자기 최근 풀이에서 그 폴더 아래 파일
  * 문항이 1개 이상이고 그 정답률이 {@value #UNDERSTOOD_RATE}% 이상인 멤버. 담당자도 같은 기준으로만 센다. 이름(understoodBy)은 본인과
- * DETAIL만 준다.
+ * DETAIL만 준다. 그 수로 SUMMARY 멤버 한 명이 이해했는지 알 수 있으면 수를 null로 둔다 (#454).
  */
 final class TeamStatusCalculator {
 
@@ -46,6 +46,9 @@ final class TeamStatusCalculator {
         Set<String> paths = new TreeSet<>();
         ownedByUser.values().forEach(paths::addAll);
         if (paths.isEmpty()) return List.of();
+        // #454: 이해한 수에서 보이는 이름을 빼면 SUMMARY 한 명의 결과가 나오면 수를 숨긴다
+        boolean hidden =
+                TeamTotals.reversible(members, viewerId, Member::userId, Member::shareLevel);
 
         Map<Long, List<QuestionFile>> questionsByQuiz = new HashMap<>();
         for (QuestionFile q : questions) {
@@ -94,7 +97,7 @@ final class TeamStatusCalculator {
                     new OwnershipFolderResponse(
                             path,
                             List.copyOf(owners),
-                            understood,
+                            hidden ? null : understood,
                             List.copyOf(understoodBy),
                             anyOwnerWithBase && allMissing));
         }

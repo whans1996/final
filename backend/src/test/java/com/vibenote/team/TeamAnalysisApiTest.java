@@ -474,6 +474,28 @@ class TeamAnalysisApiTest extends TeamTestSupport {
                 .andExpect(jsonPath("$[0].questionCount").value(3));
     }
 
+    @Test
+    void 이슈454_보는_사람과_DETAIL을_빼면_SUMMARY가_한_명이면_모듈_정답률을_숨긴다() throws Exception {
+        Example e = example();
+        long quiz = quizOf(e.analysis());
+        insertAttempt(quiz, e.u(), BASE.plusHours(1), answers(e.q(), true, true, true, true));
+        insertAttempt(quiz, e.w(), BASE.plusHours(1), answers(e.q(), false, false, false, false));
+        jdbc.update(
+                "UPDATE team_members SET share_level = 'SUMMARY' WHERE team_id = ? AND user_id = ?",
+                e.team(),
+                e.w());
+
+        perform(get(UNDERSTANDING, e.team(), e.analysis()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalsHidden").value(true))
+                .andExpect(jsonPath("$.modules", hasSize(3)))
+                .andExpect(jsonPath("$.modules[0].questionCount").value(2))
+                .andExpect(jsonPath("$.modules[0].correctRate").value(nullValue()))
+                .andExpect(jsonPath("$.modules[2].correctRate").value(nullValue()))
+                // 내 행은 그대로 보인다
+                .andExpect(jsonPath("$.members[0].lastAttempt.score").value(4));
+    }
+
     // ── AC7 ──
 
     @Test
@@ -505,6 +527,8 @@ class TeamAnalysisApiTest extends TeamTestSupport {
         insertAttempt(quiz, v, BASE.plusHours(1), answers(q, true, false)); // 주인
         insertAttempt(quiz, u, BASE.plusHours(1), answers(q, true, true)); // 주인 아닌 멤버
         insertAttempt(quiz, left, BASE.plusHours(1), answers(q, false, false)); // 멤버 아님
+        // #454: 2인 팀에서 V가 SUMMARY면 합계로 V 값이 나와 숨기므로 DETAIL로 둔다
+        jdbc.update("UPDATE team_members SET share_level = 'DETAIL' WHERE team_id = ?", team);
 
         perform(get(UNDERSTANDING, team, a), u)
                 .andExpect(status().isOk())

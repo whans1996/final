@@ -38,7 +38,8 @@ final class TeamUnderstandingCalculator {
     record Result(
             int solvedMemberCount,
             List<ModuleUnderstandingResponse> modules,
-            List<MemberUnderstandingResponse> members) {}
+            List<MemberUnderstandingResponse> members,
+            boolean totalsHidden) {}
 
     private TeamUnderstandingCalculator() {}
 
@@ -49,7 +50,7 @@ final class TeamUnderstandingCalculator {
 
     /**
      * WP-1 T1 (AC13): {@code viewerId}가 아닌 멤버는 DETAIL일 때만 최근 풀이·레이어별 결과를 준다. 팀 합계(푼 멤버 수, 모듈 정답률)는
-     * 보는 사람과 관계없이 HIDDEN만 뺀다.
+     * 보는 사람과 관계없이 HIDDEN만 뺀다. 합계로 SUMMARY 멤버 한 명의 값을 역산할 수 있으면 모듈 정답률을 null로 둔다 (#454).
      */
     static Result calculate(
             List<QuestionLayer> questions,
@@ -134,16 +135,18 @@ final class TeamUnderstandingCalculator {
                             modules));
         }
 
+        boolean hidden =
+                TeamTotals.reversible(members, viewerId, Member::userId, Member::shareLevel);
         List<ModuleUnderstandingResponse> modules = new ArrayList<>(layers.size());
         for (String layer : layers) {
             int total = teamTotal.getOrDefault(layer, 0);
             Integer rate =
-                    total == 0
+                    hidden || total == 0
                             ? null
                             : (int) Math.round(teamCorrect.getOrDefault(layer, 0) * 100.0 / total);
             modules.add(new ModuleUnderstandingResponse(layer, questionCount.get(layer), rate));
         }
-        return new Result(solved, modules, memberResults);
+        return new Result(solved, modules, memberResults, hidden);
     }
 
     private static String normalize(String layer) {
