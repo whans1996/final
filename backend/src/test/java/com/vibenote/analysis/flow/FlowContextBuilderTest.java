@@ -197,13 +197,22 @@ class FlowContextBuilderTest {
                         "@ControllerAdvice\n"
                                 + "class OldHandler extends ResponseEntityExceptionHandler {}"));
 
+        // 테스트 레이어의 advice는 실제 오류 응답 근거가 아니다 (PR #471 Codex). id가 작아도 고르지 않는다
+        files.add(
+                file(
+                        5_000,
+                        "src/test/java/a/TestAdvice.java",
+                        "test",
+                        "@RestControllerAdvice\n"
+                                + "class TestAdvice { @ExceptionHandler void h() {} }"));
+
         List<AnalysisFile> failure = FlowContextBuilder.inputFiles(files, 1L, 8, true);
         List<AnalysisFile> normal = FlowContextBuilder.inputFiles(files, 1L, 8, false);
 
         assertThat(failure)
                 .extracting(AnalysisFile::getId)
                 .startsWith(1L, 9L)
-                .doesNotContain(10L, 11L, 12L);
+                .doesNotContain(10L, 11L, 12L, 5_000L);
         assertThat(normal).extracting(AnalysisFile::getId).doesNotContain(9L, 10L, 11L, 12L);
         assertThat(
                         FlowContextBuilder.isErrorAdvice(

@@ -110,6 +110,7 @@ public final class FlowContextBuilder {
 
     private static boolean isErrorAdvice(AnalysisFile file) {
         return file.getContent() != null
+                && !"test".equals(file.getLayer())
                 && file.getPath() != null
                 && file.getPath().endsWith(".java")
                 && isErrorAdvice(JavaComments.strip(file.getContent()));

@@ -608,7 +608,8 @@ final class EvalPipeline {
                         f ->
                                 !f.isSelected()
                                         && (layers.contains(f.getLayer())
-                                                || (f.getPath().endsWith(".java")
+                                                || (!Layer.TEST.value().equals(f.getLayer())
+                                                        && f.getPath().endsWith(".java")
                                                         && f.getContent() != null
                                                         && f.getContent()
                                                                 .contains("ControllerAdvice"))))

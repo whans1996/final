@@ -89,6 +89,19 @@ describe('AnalysisFlowsTab (F-07)', () => {
     vi.useRealTimers()
   })
 
+  it('#458 만들던 흐름이 FAILED로 끝나면 사용량을 다시 불러온다 (FAILED는 세지 않아 남은 횟수가 늘어난다, PR #471 Codex)', async () => {
+    analysesApi.fetchAnalysisFlows
+      .mockResolvedValueOnce([flow({ id: 7, status: 'PENDING' })])
+      .mockResolvedValue([flow({ id: 7, status: 'FAILED', errorCode: 'LLM_503' })])
+    const wrapper = await mountTab()
+    const before = aiUsageApi.fetchAiUsage.mock.calls.length
+
+    await advance(3000)
+
+    expect(aiUsageApi.fetchAiUsage.mock.calls.length).toBe(before + 1)
+    wrapper.unmount()
+  })
+
   it('AC14 흐름 목록을 불러와 API를 체크박스로 보여 주고 이미 있는 API는 상태 배지와 함께 막는다', async () => {
     analysesApi.fetchAnalysisFlows.mockResolvedValue([
       flow({

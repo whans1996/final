@@ -146,6 +146,12 @@ function isDisabled(api, scenario) {
   )
 }
 
+// 이슈 458: 만들던 흐름이 FAILED로 끝났다 (FAILED는 하루 한도에서 빠지므로 남은 횟수가 바뀐다)
+function hasNewFailed(before, after) {
+  const pending = new Set(before.filter((f) => f.status === 'PENDING').map((f) => f.id))
+  return after.some((f) => f.status === 'FAILED' && pending.has(f.id))
+}
+
 function hasNewDone(before, after) {
   const done = new Set(before.filter((f) => f.status === 'DONE').map((f) => f.id))
   return after.some((f) => f.status === 'DONE' && !done.has(f.id))
@@ -163,6 +169,7 @@ async function poll(isCurrent) {
       levelStore.refreshOriginal(props.analysisId)
       emit('flows-done')
     }
+    if (hasNewFailed(before ?? [], result)) aiUsage.refresh()
     return hasPending(result)
   } catch (error) {
     if (isCurrent()) loadError.value = errorMessage(error)
