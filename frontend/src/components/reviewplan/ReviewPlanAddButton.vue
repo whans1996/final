@@ -6,7 +6,12 @@
 // 오늘 복습이 아닌 TODO가 있으면(카드 상세 myLearning) "12월 10일 복습 예정 · 날짜 바꾸기"를 보이고 그 자리에서 날짜를 바꾼다 (WP-7 AC7).
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { addReviewPlan, changePlanDate, fetchTodayReview, gradeReviewPlan } from '@/api/reviewPlans'
+import {
+  addReviewPlan,
+  changePlanDate,
+  fetchGradePreview,
+  gradeReviewPlan,
+} from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import GradeButtons from '@/components/reviewplan/GradeButtons.vue'
@@ -26,7 +31,7 @@ const route = useRoute()
 const adding = ref(false)
 const addedDate = ref('')
 const error = ref('')
-/** 이 카드의 오늘·밀린 복습 항목 (WP-7 AC11). 없으면 null */
+/** 이 카드의 오늘·밀린 복습 항목 { plan: { id }, gradePreview } (WP-7 AC11). 없으면 null */
 const due = ref(null)
 const grading = ref(false)
 const nextDate = ref('')
@@ -57,15 +62,22 @@ async function loadDue() {
   planned.value = learning?.nextPlanId
     ? { id: learning.nextPlanId, date: learning.nextPlanDate }
     : null
-  if (!auth.isLoggedIn) return
+  if (!auth.isLoggedIn || !planned.value || planned.value.date > today) return
+  // TODO는 회원·카드마다 하나(V27)라 카드 상세의 다음 계획이 오늘·밀린 것이면 그것이 오늘 복습이다.
+  // 오늘 복습 전체(본문·예제 포함)를 받지 않고 그 계획의 평가 미리보기만 읽는다 (이슈 403)
   const req = latest.begin()
   try {
-    const today = await fetchTodayReview()
-    if (!req.isCurrent()) return
-    due.value = today.items.find((item) => item.concept.id === props.conceptId) ?? null
+    const found = await dueOf(planned.value.id)
+    if (req.isCurrent()) due.value = found
   } catch {
-    // 오늘 복습을 못 읽으면 "복습에 추가"로 둔다
+    // 미리보기를 못 읽으면 "복습 예정"으로 둔다
   }
+}
+
+/** 오늘·밀린 계획의 평가 버튼 자료 */
+async function dueOf(planId) {
+  const preview = await fetchGradePreview(planId)
+  return { plan: { id: preview.planId }, gradePreview: preview.dates }
 }
 
 watch(() => props.conceptId, loadDue, { immediate: true })
@@ -105,10 +117,10 @@ async function saveDate() {
     // 오늘로 옮겼으면 오늘 복습 항목(평가 미리보기 포함)을 다시 읽어 평가 버튼으로 바꾼다 (Codex 리뷰)
     if (plan.planDate <= today) {
       // 날짜는 이미 바뀌었으니 다시 읽기가 실패하면 "복습 예정"으로 둔다
-      const fresh = await fetchTodayReview().catch(() => null)
+      const fresh = await dueOf(plan.id).catch(() => null)
       if (!req.isCurrent() || !fresh) return
-      due.value = fresh.items.find((item) => item.concept.id === props.conceptId) ?? null
-      if (due.value) movedDate.value = ''
+      due.value = fresh
+      movedDate.value = ''
     }
   } catch (e) {
     if (req.isCurrent()) error.value = errorMessage(e)
