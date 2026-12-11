@@ -77,6 +77,7 @@ final class TeamUnderstandingCalculator {
         Map<String, Integer> teamTotal = new HashMap<>();
         List<MemberUnderstandingResponse> memberResults = new ArrayList<>(members.size());
         int solved = 0;
+        List<Member> summed = new ArrayList<>(); // 합계에 실제로 든 멤버 (#454 리뷰)
         for (Member member : members) {
             List<MemberAnswer> rows = answersByUser.get(member.userId());
             boolean counts = member.shareLevel().countsInTeam();
@@ -98,6 +99,7 @@ final class TeamUnderstandingCalculator {
             }
             if (counts) {
                 solved++;
+                summed.add(member);
             }
             Map<String, Integer> correct = new HashMap<>();
             for (MemberAnswer a : rows) {
@@ -136,7 +138,7 @@ final class TeamUnderstandingCalculator {
         }
 
         boolean hidden =
-                TeamTotals.reversible(members, viewerId, Member::userId, Member::shareLevel);
+                TeamTotals.reversible(summed, viewerId, Member::userId, Member::shareLevel);
         List<ModuleUnderstandingResponse> modules = new ArrayList<>(layers.size());
         for (String layer : layers) {
             int total = teamTotal.getOrDefault(layer, 0);

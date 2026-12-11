@@ -46,9 +46,6 @@ final class TeamStatusCalculator {
         Set<String> paths = new TreeSet<>();
         ownedByUser.values().forEach(paths::addAll);
         if (paths.isEmpty()) return List.of();
-        // #454: 이해한 수에서 보이는 이름을 빼면 SUMMARY 한 명의 결과가 나오면 수를 숨긴다
-        boolean hidden =
-                TeamTotals.reversible(members, viewerId, Member::userId, Member::shareLevel);
 
         Map<Long, List<QuestionFile>> questionsByQuiz = new HashMap<>();
         for (QuestionFile q : questions) {
@@ -62,6 +59,17 @@ final class TeamStatusCalculator {
                 byQuestion.put(a.questionId(), Boolean.TRUE.equals(a.correct()));
             }
         }
+
+        // #454: 이해한 수에서 보이는 이름을 빼면 SUMMARY 한 명의 결과가 나오면 수를 숨긴다. 기준 분석 퀴즈를 푼(합계에 든) 멤버만 센다 (리뷰)
+        List<Member> summed =
+                members.stream()
+                        .filter(
+                                m ->
+                                        baseByUser.containsKey(m.userId())
+                                                && correctByUser.containsKey(m.userId()))
+                        .toList();
+        boolean hidden =
+                TeamTotals.reversible(summed, viewerId, Member::userId, Member::shareLevel);
 
         List<OwnershipFolderResponse> result = new ArrayList<>(paths.size());
         for (String path : paths) {

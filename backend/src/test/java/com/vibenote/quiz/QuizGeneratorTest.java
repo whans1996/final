@@ -216,6 +216,23 @@ class QuizGeneratorTest {
     }
 
     @Test
+    void 이슈464_AC3_리뷰_범위_안_판정이_하나도_없으면_형식_오류로_다시_묻고_또_없으면_문항을_유지한다() {
+        FakeLlmClient llm =
+                new FakeLlmClient()
+                        .answer(ok())
+                        .answer("{\"checks\":[]}")
+                        .answer(checks("9:WRONG"));
+
+        QuizGenerator.Result result = generateChecked(llm);
+
+        assertThat(result.questions()).hasSize(5);
+        assertThat(result.checkFailed()).isTrue();
+        assertThat(llm.requests)
+                .extracting(r -> r.stage())
+                .containsExactly(LlmStage.QUIZ, LlmStage.QUIZ_CHECK, LlmStage.QUIZ_CHECK);
+    }
+
+    @Test
     void AC9_점검이_형식_오류를_두_번_내면_점검_없이_원래_문항이다() {
         FakeLlmClient llm =
                 new FakeLlmClient()

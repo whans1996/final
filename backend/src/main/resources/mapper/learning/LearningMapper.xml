@@ -49,14 +49,16 @@
       아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 NULL.
     -->
     <sql id="conceptStates">
-        WITH ls_quiz AS (
+        WITH ls_last AS (
+            <include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>
+        ),
+        ls_quiz AS (
             SELECT oq.concept_id,
                    SUM(la.question_id IS NOT NULL) AS answered,
                    SUM(la.question_id IS NOT NULL AND NOT la.is_correct) AS wrong,
                    MAX(la.answered_at) AS last_answered_at
             FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
-            LEFT JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) la
-                   ON la.question_id = oq.question_id
+            LEFT JOIN ls_last la ON la.question_id = oq.question_id
             GROUP BY oq.concept_id
         ),
         ls_checked AS (
@@ -77,8 +79,7 @@
             FROM quiz_questions hw_q
             JOIN quizzes hw_z ON hw_z.id = hw_q.quiz_id
             JOIN analyses hw_a ON hw_a.id = hw_z.analysis_id AND hw_a.deleted_at IS NULL
-            JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) hw_la
-                 ON hw_la.question_id = hw_q.id AND NOT hw_la.is_correct
+            JOIN ls_last hw_la ON hw_la.question_id = hw_q.id AND NOT hw_la.is_correct
             WHERE hw_q.concept_id IS NOT NULL AND hw_q.hidden_at IS NOT NULL
               AND (hw_a.user_id = #{userId}
                    OR EXISTS (SELECT 1

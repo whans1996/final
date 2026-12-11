@@ -165,6 +165,27 @@ class LearningDayRecordTest extends QuizTestSupport {
     }
 
     @Test
+    void 이슈464_AC2_리뷰_퀴즈로_학습한_카드를_복습에서_평가하고_되돌리면_복습_수가_돌아온다() throws Exception {
+        long u = createUser("learner");
+        long card = insertConcept("f14-test-day-qg", "PUBLISHED");
+        long quiz = insertQuiz(insertAnalysis(u, false));
+        List<Long> q = insertQuestions(quiz, new int[] {1}, card);
+        submit(u, quiz, q.get(0), 1, 1).andExpect(status().isCreated()); // TODO 없이 학습함
+        long plan = todo(u, card, TODAY);
+
+        // 학습함인 카드라 평가 완료 방식은 QUIZ지만, 복습 화면에서 한 평가라 복습 수에 든다
+        grade(u, plan).andExpect(status().isOk());
+        assertThat(days(u).getFirst()).containsEntry("review_count", 1);
+
+        mockMvc.perform(
+                        delete("/api/review-plans/{id}/grade", plan)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(u)))
+                .andExpect(status().isOk());
+
+        assertThat(days(u).getFirst()).containsEntry("review_count", 0);
+    }
+
+    @Test
     void WP7_AC22_비회원이_카드를_열면_기록하지_않는다() throws Exception {
         long card = insertConcept("f14-test-day-anon", "PUBLISHED");
 

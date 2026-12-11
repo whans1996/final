@@ -132,7 +132,8 @@ async function saveAnswer(item) {
     // 저장하는 사이 다른 질문의 "답하기"를 눌러 쓰기 시작했으면 그 초안은 두고 닫지 않는다 (#422)
     if (editingId.value === item.id) closeAnswer()
   } catch (error) {
-    answerError.value = errorMessage(error)
+    // 저장하는 사이 다른 질문으로 옮겼으면 이 오류를 그 질문 아래에 보이지 않는다 (#422 리뷰)
+    if (editingId.value === item.id) answerError.value = errorMessage(error)
   } finally {
     saving.value = false
   }

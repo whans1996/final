@@ -91,6 +91,11 @@ public final class QuizCheck {
                 duplicated.add(n);
             }
         }
+        // 범위 안 판정이 하나도 없으면 점검이 문항을 보지 못한 것이다. 모든 문항을 빼지 않고 형식 오류로 다뤄 재시도·실패(문항 유지) 경로를 탄다
+        // (#464 AC3 리뷰)
+        if (count > 0 && verdicts.isEmpty()) {
+            throw new InvalidResponseException("checks에 문항 판정이 없음");
+        }
         Map<Integer, String> rejected = new HashMap<>();
         for (int n = 1; n <= count; n++) {
             String line = verdicts.get(n);

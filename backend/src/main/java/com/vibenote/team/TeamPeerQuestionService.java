@@ -11,7 +11,6 @@ import com.vibenote.team.dto.AnswerPeerQuestionRequest;
 import com.vibenote.team.dto.CreatePeerQuestionRequest;
 import com.vibenote.team.dto.PeerQuestionCreatedResponse;
 import com.vibenote.team.dto.PeerQuestionResponse;
-import com.vibenote.user.UserMapper;
 import com.vibenote.user.UserService;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -24,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -43,7 +43,6 @@ public class TeamPeerQuestionService {
     private final TeamProjectMapper teamProjectMapper;
     private final TeamPeerQuestionMapper questionMapper;
     private final UserService userService;
-    private final UserMapper userMapper;
     private final NotificationService notificationService;
     private final Validator validator;
     private final Clock clock;
@@ -53,7 +52,6 @@ public class TeamPeerQuestionService {
             TeamProjectMapper teamProjectMapper,
             TeamPeerQuestionMapper questionMapper,
             UserService userService,
-            UserMapper userMapper,
             NotificationService notificationService,
             Validator validator,
             Clock clock) {
@@ -61,7 +59,6 @@ public class TeamPeerQuestionService {
         this.teamProjectMapper = teamProjectMapper;
         this.questionMapper = questionMapper;
         this.userService = userService;
-        this.userMapper = userMapper;
         this.notificationService = notificationService;
         this.validator = validator;
         this.clock = clock;
@@ -74,8 +71,12 @@ public class TeamPeerQuestionService {
      * <p>잠금 순서 (#422): 잠그지 않고 검증(TEAM_404 → 400 → TEAM_005 → TEAM_016)한 뒤 보낸 사람·받는 사람 회원 행을 id 순으로
      * 잠그고 팀 행을 잠근 다음, 두 사람이 아직 멤버인지 다시 본다. INSERT가 받는 사람 행에 FK 공유 락을 잡으므로, 받는 사람의 떠나기(자기 회원 행 → 팀
      * 행)와 순서가 엇갈리면 교착이 난다.
+     *
+     * <p>잠그기 전 일반 SELECT가 REPEATABLE READ 스냅샷을 잡으면 잠금을 기다린 사이 커밋된 같은 사람의 질문을 {@code countPending}이
+     * 못 봐 상한을 넘는다. 그래서 READ COMMITTED로 실행해 잠근 뒤의 조회가 최신 커밋을 보게 한다 (#422 리뷰, {@code
+     * QuizService.submit}과 같은 방식).
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PeerQuestionCreatedResponse create(
             long teamId, long userId, CreatePeerQuestionRequest request) {
         userService.getActiveMember(userId);
@@ -95,9 +96,9 @@ public class TeamPeerQuestionService {
         // 회원 행(작은 id → 큰 id) → 팀 행. 잠근 뒤의 조회는 잠금 읽기라 기다린 사이 떠난 것을 본다
         if (userId < toUserId) {
             userService.lockActiveMember(userId);
-            userMapper.findByIdForUpdate(toUserId);
+            userService.lockMember(toUserId);
         } else {
-            userMapper.findByIdForUpdate(toUserId);
+            userService.lockMember(toUserId);
             userService.lockActiveMember(userId);
         }
         if (teamMapper.findByIdForUpdate(teamId) == null

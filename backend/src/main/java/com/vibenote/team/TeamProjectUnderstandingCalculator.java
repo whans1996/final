@@ -101,6 +101,7 @@ final class TeamProjectUnderstandingCalculator {
         List<TeamProjectMemberResponse> results = new ArrayList<>(members.size());
         int analyzed = 0;
         int solved = 0;
+        List<Member> summed = new ArrayList<>(); // 합계에 실제로 든 멤버 (#454 리뷰)
         for (Member member : members) {
             BaseAnalysis base = baseByUser.get(member.userId());
             List<String> owned = ownedByUser.getOrDefault(member.userId(), List.of());
@@ -148,6 +149,7 @@ final class TeamProjectUnderstandingCalculator {
             }
             if (counts) {
                 solved++;
+                summed.add(member);
             }
             Map<Long, Boolean> correctByQuestion = new HashMap<>();
             for (MemberAnswer a : rows) {
@@ -217,7 +219,7 @@ final class TeamProjectUnderstandingCalculator {
         }
 
         boolean hidden =
-                TeamTotals.reversible(members, viewerId, Member::userId, Member::shareLevel);
+                TeamTotals.reversible(summed, viewerId, Member::userId, Member::shareLevel);
         if (hidden) {
             return new Result(analyzed, solved, List.of(), results, List.of(), true);
         }

@@ -217,7 +217,6 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
         void run() throws Exception;
     }
 
-    /** T1이 body를 실행하고 잠금을 쥔 채, T2(action)가 시작해 잠금을 기다릴 때까지 커밋을 미룬다. */
     @Test
     void 이슈422_받는_사람이_떠나는_중에_질문을_보내도_교착_없이_TEAM_005다() throws Exception {
         long u = insertUser("wp3cqu");
@@ -250,6 +249,47 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
                 .isZero();
     }
 
+    @Test
+    void 이슈422_리뷰_보낸_사람_잠금을_기다린_사이_10번째_질문이_커밋되면_TEAM_019다() throws Exception {
+        long u = insertUser("wp3cpu");
+        long v = insertUser("wp3cpv");
+        long team = insertTeam(u, "wp3c-상한", "WP3C0Q02", BASE);
+        addMember(team, v, BASE.plusMinutes(1));
+        for (int i = 0; i < 9; i++) {
+            insertPending(team, u, v);
+        }
+
+        // T1: 같은 사람의 다른 요청처럼 U 회원 행을 잠그고, U의 요청이 기다리기 시작한 뒤 10번째 질문을 넣고 커밋한다.
+        // 잠그기 전 일반 SELECT로 잡은 스냅샷에서 세면 9개로 보여 11개가 된다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", u),
+                s -> insertPending(team, u, v),
+                () ->
+                        perform(
+                                        post("/api/teams/{id}/peer-questions", team),
+                                        u,
+                                        "{\"toUserId\":" + v + ",\"question\":\"열한 번째?\"}")
+                                .andExpect(status().isConflict())
+                                .andExpect(jsonPath("$.code").value("TEAM_019")));
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?",
+                                Long.class,
+                                team))
+                .isEqualTo(10);
+    }
+
+    private void insertPending(long team, long from, long to) {
+        jdbc.update(
+                "INSERT INTO team_peer_questions (team_id, from_user_id, to_user_id, question,"
+                        + " created_at) VALUES (?, ?, ?, '질문', NOW())",
+                team,
+                from,
+                to);
+    }
+
+    /** T1이 body를 실행하고 잠금을 쥔 채, T2(action)가 시작해 잠금을 기다릴 때까지 커밋을 미룬다. */
     private void runWhileWaiting(TxBody body, Action action) throws Exception {
         runWhileWaitingThen(body, s -> {}, action);
     }

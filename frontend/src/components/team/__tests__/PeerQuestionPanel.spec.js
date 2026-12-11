@@ -138,6 +138,24 @@ describe('PeerQuestionPanel 피어 질문 (WP-10 AC26)', () => {
     )
   })
 
+  it('이슈422 리뷰 저장하는 사이 다른 질문으로 옮긴 뒤 앞 저장이 실패하면 그 오류를 옮긴 질문 아래에 보이지 않는다', async () => {
+    teamsApi.fetchPeerQuestions.mockResolvedValue([question(1), question(2)])
+    let rejectSave
+    teamsApi.answerPeerQuestion.mockReturnValue(new Promise((_, r) => (rejectSave = r)))
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    await wrapper.find('[data-question="1"] [data-action="write-answer"]').trigger('click')
+    await wrapper.find('[data-question="1"] textarea[name="answer"]').setValue('첫 답')
+    await wrapper.find('[data-question="1"] [data-action="save-answer"]').trigger('click')
+    await wrapper.find('[data-question="2"] [data-action="write-answer"]').trigger('click')
+
+    rejectSave(apiError(403, { code: 'TEAM_020', message: '받은 사람만 답할 수 있습니다.' }))
+    await flushPromises()
+
+    expect(wrapper.find('[data-question="2"] [role="alert"]').exists()).toBe(false)
+  })
+
   it('AC26 답 저장에 실패하면 서버 메시지를 보이고 쓴 글은 그대로다', async () => {
     teamsApi.fetchPeerQuestions.mockResolvedValue([question(1)])
     teamsApi.answerPeerQuestion.mockRejectedValue(

@@ -616,7 +616,8 @@ public class ReviewPlanService {
                 // WP-7 AC5: 확신하고 맞히면 알았음, 아니면 어려움으로 평가하고 다음 회차를 만든다
                 ReviewGrade grade = grades.getOrDefault(conceptId, ReviewGrade.HARD);
                 ReviewPlan plan = todo.get();
-                mapper.markGraded(userId, plan.getId(), grade, doneAt, ReviewPlanDoneVia.QUIZ);
+                mapper.markGraded(
+                        userId, plan.getId(), grade, doneAt, ReviewPlanDoneVia.QUIZ, false);
                 plan.setStatus(ReviewPlanStatus.DONE);
                 ReviewPlan next = scheduleNext(userId, plan, grade, doneAt);
                 completed.put(
@@ -758,7 +759,7 @@ public class ReviewPlanService {
         }
         LocalDateTime now = now();
         ReviewPlanDoneVia doneVia = doneVia(userId, plan.getConceptId());
-        if (mapper.markGraded(userId, planId, grade, now, doneVia) != 1) {
+        if (mapper.markGraded(userId, planId, grade, now, doneVia, true) != 1) {
             throw new BusinessException(ErrorCode.REVIEW_PLAN_002);
         }
         plan.setStatus(ReviewPlanStatus.DONE);
@@ -827,8 +828,9 @@ public class ReviewPlanService {
         LocalDateTime doneAt = plan.getDoneAt();
         mapper.revertGrade(userId, planId);
         refreshChallenges(userId, doneAt);
-        // WP-7 AC22. 퀴즈로 끝낸 계획은 복습 수에 더하지 않았으므로 빼지도 않는다 (#464 AC2)
-        if (plan.getDoneVia() != ReviewPlanDoneVia.QUIZ) {
+        // WP-7 AC22. 퀴즈 제출로 끝낸 계획은 복습 수에 더하지 않았으므로 빼지도 않는다 (#464 AC2). done_via QUIZ는 복습 화면 평가에도
+        // 붙으므로(퀴즈로 학습한 카드) 셌는지는 review_counted로 본다 (리뷰 반영)
+        if (plan.isReviewCounted()) {
             learningDayService.undoReview(userId, doneAt.toLocalDate());
         }
         plan.setStatus(ReviewPlanStatus.TODO);

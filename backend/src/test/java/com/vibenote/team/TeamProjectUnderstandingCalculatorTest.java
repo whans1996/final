@@ -173,26 +173,35 @@ class TeamProjectUnderstandingCalculatorTest {
         Member sm = new Member(2, "s", TeamRole.MEMBER, ShareLevel.SUMMARY);
         Member h = new Member(3, "h", TeamRole.MEMBER, ShareLevel.HIDDEN);
         Map<Long, BaseAnalysis> bases =
-                Map.of(1L, base(1, 11, 21L), 2L, base(2, 12, 22L), 3L, base(3, 13, 23L));
+                Map.of(
+                        1L, base(1, 11, 21L),
+                        2L, base(2, 12, 22L),
+                        3L, base(3, 13, 23L),
+                        4L, base(4, 14, 24L));
         List<QuestionFile> questions =
                 List.of(
                         question(21, 1, "service", "src/a/A.java"),
                         question(22, 2, "service", "src/a/A.java"),
-                        question(23, 3, "service", "src/a/A.java"));
+                        question(23, 3, "service", "src/a/A.java"),
+                        question(24, 4, "service", "src/a/A.java"));
         List<MemberAnswer> answers =
-                List.of(answer(1, 1, true), answer(2, 2, false), answer(3, 3, true));
+                List.of(
+                        answer(1, 1, true),
+                        answer(2, 2, false),
+                        answer(3, 3, true),
+                        answer(4, 4, false));
         Map<Long, List<String>> owned = Map.of(2L, List.of("src/a"), 3L, List.of("src/a"));
-        // #454: SUMMARY가 하나면 합계를 숨기므로 분석하지 않은 SUMMARY 멤버를 하나 더 둔다
+        // #454: 합계에 든 SUMMARY가 하나면 합계를 숨기므로 분석하고 푼 SUMMARY 멤버를 하나 더 둔다
         Member s2 = new Member(4, "s2", TeamRole.MEMBER, ShareLevel.SUMMARY);
 
         Result asOther =
                 TeamProjectUnderstandingCalculator.calculate(
                         List.of(d, sm, h, s2), bases, questions, answers, owned, List.of(), 99L);
         assertThat(asOther.totalsHidden()).isFalse();
-        assertThat(asOther.analyzedMemberCount()).isEqualTo(2);
-        assertThat(asOther.solvedMemberCount()).isEqualTo(2);
+        assertThat(asOther.analyzedMemberCount()).isEqualTo(3);
+        assertThat(asOther.solvedMemberCount()).isEqualTo(3);
         assertThat(asOther.modules().get(0).correct()).isEqualTo(1);
-        assertThat(asOther.modules().get(0).total()).isEqualTo(2);
+        assertThat(asOther.modules().get(0).total()).isEqualTo(3);
         assertThat(asOther.members().get(0).analysis()).isNotNull();
         for (int i : new int[] {1, 2}) {
             var row = asOther.members().get(i);

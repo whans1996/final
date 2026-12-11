@@ -5,6 +5,7 @@ import com.vibenote.quiz.domain.QuizAttempt;
 import com.vibenote.quiz.domain.QuizQuestion;
 import com.vibenote.quiz.domain.WrongNoteRow;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -97,7 +98,7 @@ public interface QuizMapper {
     /** #464 AC7: {@code conceptIds} 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념 id. */
     List<Long> findConceptsAnsweredWrong(
             @Param("userId") long userId,
-            @Param("conceptIds") java.util.Collection<Long> conceptIds,
+            @Param("conceptIds") Collection<Long> conceptIds,
             @Param("from") LocalDateTime from,
             @Param("to") LocalDateTime to);
 }

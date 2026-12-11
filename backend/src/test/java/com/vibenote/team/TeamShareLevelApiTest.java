@@ -70,7 +70,10 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
 
     // ── AC13 ──
 
-    /** [team, project, X, D, S, H, D의 분석]. D·S·H는 참여를 켜고 각자 기준 분석 퀴즈(controller 문항 1개)를 맞혔다. */
+    /**
+     * [team, project, X, D, S, H, D의 분석]. X(팀장, SUMMARY)·D·S·H는 참여를 켜고 각자 기준 분석 퀴즈(controller 문항
+     * 1개)를 맞혔다. 합계에 든 SUMMARY가 X·S 둘이라 D가 보면 합계가 보인다 (#454 리뷰: 합계에 든 멤버만 센다).
+     */
     private long[] ac13() {
         long x = insertUser("wp1sx", "JUNIOR");
         long d = insertUser("wp1sd", "JUNIOR");
@@ -84,7 +87,7 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
         shareLevel(team, h, "HIDDEN");
         long p = insertTeamProject(team, x, URL, BASE);
         long da = 0;
-        for (long u : new long[] {d, sm, h}) {
+        for (long u : new long[] {x, d, sm, h}) {
             long a = urlAnalysis(u, URL, "JUNIOR", "DONE", BASE);
             long file =
                     insertFile(
@@ -124,16 +127,16 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.totalsHidden").value(true))
                 .andExpect(jsonPath("$.modules", hasSize(0)))
                 .andExpect(jsonPath("$.ncsUnits", hasSize(0)))
-                .andExpect(jsonPath("$.analyzedMemberCount").value(2));
+                .andExpect(jsonPath("$.analyzedMemberCount").value(3));
         ResultActions r =
                 perform(get(PROJECT, team, p), d)
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.totalsHidden").value(false))
-                        .andExpect(jsonPath("$.analyzedMemberCount").value(2))
-                        .andExpect(jsonPath("$.solvedMemberCount").value(2))
+                        .andExpect(jsonPath("$.analyzedMemberCount").value(3))
+                        .andExpect(jsonPath("$.solvedMemberCount").value(3))
                         .andExpect(jsonPath("$.modules[0].layer").value("controller"))
-                        .andExpect(jsonPath("$.modules[0].correct").value(2))
-                        .andExpect(jsonPath("$.modules[0].total").value(2))
+                        .andExpect(jsonPath("$.modules[0].correct").value(3))
+                        .andExpect(jsonPath("$.modules[0].total").value(3))
                         .andExpect(jsonPath("$.members[1].userId").value(d))
                         .andExpect(jsonPath("$.members[1].shareLevel").value("DETAIL"))
                         .andExpect(jsonPath("$.members[1].analysis.level").value("JUNIOR"))
@@ -147,7 +150,7 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
 
         // 본인 행은 자기 공개 수준과 관계없이 전부 보인다. 합계는 보는 사람과 관계없이 같다
         perform(get(PROJECT, team, p), h)
-                .andExpect(jsonPath("$.analyzedMemberCount").value(2))
+                .andExpect(jsonPath("$.analyzedMemberCount").value(3))
                 .andExpect(jsonPath("$.members[3].analysis.level").value("JUNIOR"))
                 .andExpect(jsonPath("$.members[3].lastAttempt.score").value(1))
                 .andExpect(jsonPath("$.members[2].analysis", nullValue()));
@@ -155,7 +158,7 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.members[2].lastAttempt.score").value(1))
                 .andExpect(jsonPath("$.members[2].mine.total").value(1));
         // 목록의 분석한 멤버 수도 HIDDEN을 뺀다
-        perform(get(PROJECTS, team), x).andExpect(jsonPath("$[0].analyzedMemberCount").value(2));
+        perform(get(PROJECTS, team), x).andExpect(jsonPath("$[0].analyzedMemberCount").value(3));
     }
 
     @Test
@@ -174,6 +177,7 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
                         "SELECT MIN(id) FROM quiz_questions WHERE quiz_id = ?", Long.class, quiz);
         insertAttempt(quiz, sm, BASE.plusHours(3), answers(q, false));
         insertAttempt(quiz, h, BASE.plusHours(3), answers(q, false));
+        insertAttempt(quiz, x, BASE.plusHours(3), answers(q, false));
 
         // #454: X가 보면 SUMMARY가 S 하나라 정답률을 숨기고, D가 보면 X·S 둘이라 보인다
         perform(get(UNDERSTANDING, team, da), x)
@@ -183,9 +187,9 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
         perform(get(UNDERSTANDING, team, da), d)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalsHidden").value(false))
-                .andExpect(jsonPath("$.solvedMemberCount").value(2))
+                .andExpect(jsonPath("$.solvedMemberCount").value(3))
                 .andExpect(jsonPath("$.modules[0].layer").value("controller"))
-                .andExpect(jsonPath("$.modules[0].correctRate").value(50))
+                .andExpect(jsonPath("$.modules[0].correctRate").value(33))
                 .andExpect(jsonPath("$.members[1].userId").value(d))
                 .andExpect(jsonPath("$.members[1].shareLevel").value("DETAIL"))
                 .andExpect(jsonPath("$.members[1].lastAttempt.score").value(1))
@@ -196,12 +200,12 @@ class TeamShareLevelApiTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.members[3].shareLevel").value("HIDDEN"))
                 .andExpect(jsonPath("$.members[3].lastAttempt", nullValue()));
         perform(get(UNDERSTANDING, team, da), h)
-                .andExpect(jsonPath("$.solvedMemberCount").value(2))
+                .andExpect(jsonPath("$.solvedMemberCount").value(3))
                 .andExpect(jsonPath("$.members[3].lastAttempt.score").value(0));
         // 팀 공유 분석 목록 카드("n명 풀이")도 같은 합계 규칙: HIDDEN은 빠진다 (리뷰 지적)
         perform(get("/api/teams/{id}/analyses", team), x)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].analysisId").value(da))
-                .andExpect(jsonPath("$[0].solvedMemberCount").value(2));
+                .andExpect(jsonPath("$[0].solvedMemberCount").value(3));
     }
 }
