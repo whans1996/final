@@ -1,0 +1,70 @@
+{
+  "_comment": "WP-4 AC22·AC24 브랜치·하위 폴더 형식 공용 예시 (#420). BE CreateAnalysisRequestTest와 FE sourceScope.spec.js가 같은 파일을 읽는다. 직접 쓴 예시다",
+  "branch": {
+    "ok": [
+      "",
+      "dev",
+      "feature/login",
+      "release-1.2",
+      "v2_x",
+      " feature/login "
+    ],
+    "bad": [
+      "dev branch",
+      "a..b",
+      "/dev",
+      "-dev",
+      "dev.lock",
+      "a//b",
+      "dev/",
+      ".",
+      "./x",
+      "a/./b",
+      "a/.",
+      ".hidden",
+      "dev.",
+      "한글",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "subdir": {
+    "ok": [
+      [
+        "",
+        ""
+      ],
+      [
+        "backend",
+        "backend"
+      ],
+      [
+        "apps/api",
+        "apps/api"
+      ],
+      [
+        "/backend/",
+        "backend"
+      ],
+      [
+        " /apps/api/ ",
+        "apps/api"
+      ],
+      [
+        "web.v2/src_x",
+        "web.v2/src_x"
+      ],
+      [
+        "/",
+        ""
+      ]
+    ],
+    "bad": [
+      "../etc",
+      "a/../b",
+      "a//b",
+      "my app",
+      "폴더",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  }
+}
