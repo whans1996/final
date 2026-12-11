@@ -11,6 +11,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmStage;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -112,6 +113,9 @@ public class InterviewFeedbackGenerator {
                         conceptService.findForQuiz(analysisId),
                         answer.getAnswer(),
                         answer.getFollowUpQuestion(),
+                        answer.getFollowUpKeyPoints() == null
+                                ? null
+                                : List.of(answer.getFollowUpKeyPoints()),
                         properties);
         String prompt =
                 templates.render(

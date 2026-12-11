@@ -271,7 +271,7 @@ class InterviewFeedbackPromptsTest {
     }
 
     @Test
-    void WP9_AC35_꼬리_답이면_질문_칸이_꼬리_질문_글이고_포인트는_원래_질문_것이다() {
+    void 이슈460_꼬리_답이면_질문_칸이_꼬리_질문_글이고_포인트는_꼬리_질문_것이다() {
         InterviewQuestionRow question = new InterviewQuestionRow();
         question.setId(1L);
         question.setCategory(InterviewCategory.FLOW);
@@ -282,11 +282,26 @@ class InterviewFeedbackPromptsTest {
 
         InterviewFeedbackPrompts.Input input =
                 InterviewFeedbackPrompts.input(
-                        question, List.of(), List.of(), "답", "중간에 실패하면?", PROPS);
+                        question,
+                        List.of(),
+                        List.of(),
+                        "답",
+                        "중간에 실패하면?",
+                        List.of("롤백 범위", "체크 예외"),
+                        PROPS);
 
         assertThat(input.question()).contains("꼬리 질문").contains("중간에 실패하면?");
         assertThat(input.question()).doesNotContain("원래 질문");
-        assertThat(input.keyPoints()).isEqualTo("1. 포인트");
+        // 원래 질문 포인트("포인트")로 채점하지 않는다 (WP-9 AC35를 #460이 바꿈)
+        assertThat(input.keyPoints()).isEqualTo("1. 롤백 범위\n2. 체크 예외");
+        assertThat(input.keyPointCount()).isEqualTo(2);
+
+        // 포인트 없는 옛 꼬리 질문: 포인트 없이 등급만
+        InterviewFeedbackPrompts.Input legacy =
+                InterviewFeedbackPrompts.input(
+                        question, List.of(), List.of(), "답", "중간에 실패하면?", null, PROPS);
+        assertThat(legacy.keyPointCount()).isZero();
+        assertThat(legacy.keyPoints()).doesNotContain("포인트");
     }
 
     /** V-3 AC19: 근거 코드와 답에 가짜 끝 구분자·지시를 넣어도 근거·답 블록의 열기·닫기 수가 같고, 넣은 구분자는 바뀐 형태로만 남는다. */

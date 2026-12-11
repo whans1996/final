@@ -19,6 +19,10 @@ public class InterviewAnswer {
     private int version;
     private Long followUpOf;
     private String followUpQuestion;
+
+    /** 꼬리 답이면 채점할 꼬리 질문 포인트 (#460, 원래 답 피드백의 followUpKeyPoints를 복사). 옛 꼬리 답·원래 답은 null. */
+    private String[] followUpKeyPoints;
+
     private Integer elapsedSeconds;
 
     static InterviewAnswer pending(long questionId, long userId, String answer, LocalDateTime now) {
@@ -150,5 +154,13 @@ public class InterviewAnswer {
 
     public void setElapsedSeconds(Integer elapsedSeconds) {
         this.elapsedSeconds = elapsedSeconds;
+    }
+
+    public String[] getFollowUpKeyPoints() {
+        return followUpKeyPoints;
+    }
+
+    public void setFollowUpKeyPoints(String[] followUpKeyPoints) {
+        this.followUpKeyPoints = followUpKeyPoints;
     }
 }

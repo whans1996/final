@@ -54,11 +54,14 @@ class InterviewResponseParserTest {
         return Map.of("fileNo", fileNo, "lines", lines);
     }
 
-    /** 앞에 주어진 질문 + 5개를 채우는 정상 질문. */
+    /** 꼭 있어야 하는 네 범주를 돌아가며 쓴다 (#460 I-3). */
+    static final List<String> CORE = List.of("STRUCTURE", "TECH_CHOICE", "FLOW", "LIMITATION");
+
+    /** 앞에 주어진 질문 + 네 범주를 모두 담아 5개를 채우는 정상 질문. */
     static List<GeneratedQuestion> parse(List<Map<String, Object>> questions) {
         List<Object> all = new ArrayList<>(questions);
         for (int i = 0; i < 5; i++) {
-            all.add(q("FLOW", "채움" + i));
+            all.add(q(CORE.get(i % CORE.size()), "채움" + i));
         }
         return InterviewResponseParser.parse(tree(Map.of("questions", all)), INPUT, PROPS);
     }
@@ -167,7 +170,7 @@ class InterviewResponseParserTest {
         many.add(q("BAD", "버림"));
         many.add(q("LIMITATION", "y".repeat(350)));
         for (int i = 0; i < 14; i++) {
-            many.add(q("STRUCTURE", "질문" + i));
+            many.add(q(CORE.get(i % CORE.size()), "질문" + i));
         }
 
         List<GeneratedQuestion> result = parse(many);
@@ -191,6 +194,24 @@ class InterviewResponseParserTest {
                 .isInstanceOf(InvalidResponseException.class);
         assertThatThrownBy(() -> InterviewResponseParser.parse(tree(List.of()), INPUT, PROPS))
                 .isInstanceOf(InvalidResponseException.class);
+    }
+
+    @Test
+    void 이슈460_꼭_있어야_하는_범주가_빠지면_형식_오류다() {
+        // TECH_CHOICE(사다리 L3 "왜")가 없는 6개
+        List<Object> noWhy = new ArrayList<>();
+        for (String category :
+                List.of("STRUCTURE", "FLOW", "FLOW", "LIMITATION", "FLOW", "STRUCTURE")) {
+            noWhy.add(q(category, category + " 질문" + noWhy.size()));
+        }
+        assertThatThrownBy(
+                        () ->
+                                InterviewResponseParser.parse(
+                                        tree(Map.of("questions", noWhy)), INPUT, PROPS))
+                .isInstanceOf(InvalidResponseException.class)
+                .hasMessageContaining("TECH_CHOICE");
+        // NOT_MINE은 강제하지 않는다 (담당 밖 파일이 없는 이 입력에서 네 범주만으로 통과)
+        assertThat(parse(List.of())).hasSize(5);
     }
 
     @Test

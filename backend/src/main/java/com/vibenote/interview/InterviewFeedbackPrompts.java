@@ -47,6 +47,7 @@ public final class InterviewFeedbackPrompts {
      * @param answer 구분자를 바꿔 넣은 내 답
      * @param keyPointCount 핵심 포인트 수. 응답의 {@code coveredPoints}는 1..이 수 안에서만 받는다
      * @param conceptIds 개념 목록에 넣은 카드 id. 응답의 개념 번호는 이 안에서만 받는다
+     * @param answerText 구분자를 바꾸기 전 내 답 원문. 응답의 인용(quote)이 여기 있는지 본다 (#460 I-2)
      */
     public record Input(
             String question,
@@ -55,7 +56,28 @@ public final class InterviewFeedbackPrompts {
             String evidence,
             String answer,
             int keyPointCount,
-            Set<Long> conceptIds) {}
+            Set<Long> conceptIds,
+            String answerText) {
+
+        public Input(
+                String question,
+                String keyPoints,
+                String concepts,
+                String evidence,
+                String answer,
+                int keyPointCount,
+                Set<Long> conceptIds) {
+            this(
+                    question,
+                    keyPoints,
+                    concepts,
+                    evidence,
+                    answer,
+                    keyPointCount,
+                    conceptIds,
+                    answer);
+        }
+    }
 
     /**
      * @param question 피드백할 질문
@@ -69,12 +91,13 @@ public final class InterviewFeedbackPrompts {
             List<LinkedConcept> linked,
             String answer,
             InterviewFeedbackProperties props) {
-        return input(question, files, linked, answer, null, props);
+        return input(question, files, linked, answer, null, null, props);
     }
 
     /**
-     * @param followUpQuestion 꼬리 질문 답이면 그 꼬리 질문 글 (WP-9 AC35). 질문 칸만 이 글로 바꾸고 핵심 포인트·개념·근거는 원래 질문
-     *     것을 쓴다. 아니면 null
+     * @param followUpQuestion 꼬리 질문 답이면 그 꼬리 질문 글 (WP-9 AC35). 질문 칸을 이 글로 바꾼다. 아니면 null
+     * @param followUpKeyPoints 꼬리 답이면 꼬리 질문의 핵심 포인트 (#460 I-1). 원래 질문 포인트로 채점하지 않는다. 없으면(옛 꼬리 질문)
+     *     포인트 없이 등급만. 개념·근거는 원래 질문 것을 쓴다
      */
     public static Input input(
             InterviewQuestionRow question,
@@ -82,8 +105,12 @@ public final class InterviewFeedbackPrompts {
             List<LinkedConcept> linked,
             String answer,
             String followUpQuestion,
+            List<String> followUpKeyPoints,
             InterviewFeedbackProperties props) {
-        List<String> points = List.of(question.getKeyPoints());
+        List<String> points =
+                followUpQuestion == null
+                        ? List.of(question.getKeyPoints())
+                        : Objects.requireNonNullElse(followUpKeyPoints, List.of());
         StringBuilder keyPoints = new StringBuilder();
         for (int i = 0; i < points.size(); i++) {
             if (i > 0) {
@@ -137,12 +164,13 @@ public final class InterviewFeedbackPrompts {
                         : "[" + label + " · 꼬리 질문] " + oneLine(followUpQuestion);
         return new Input(
                 escapeDelimiters(questionText),
-                escapeDelimiters(keyPoints.toString()),
+                escapeDelimiters(points.isEmpty() ? NONE : keyPoints.toString()),
                 escapeDelimiters(concepts),
                 evidence(question.getEvidence(), files, props),
                 escapeDelimiters(answer),
                 points.size(),
-                Set.copyOf(conceptIds));
+                Set.copyOf(conceptIds),
+                answer);
     }
 
     /**

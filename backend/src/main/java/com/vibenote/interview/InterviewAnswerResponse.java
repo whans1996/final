@@ -55,6 +55,16 @@ public record InterviewAnswerResponse(
                 Long followUpOf,
         @Schema(description = "꼬리 질문 답이면 그 꼬리 질문 글", example = "중간에 실패하면 어떻게 되나요?", nullable = true)
                 String followUpQuestion,
+        @ArraySchema(
+                        arraySchema =
+                                @Schema(
+                                        description =
+                                                "꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460,"
+                                                    + " coveredPoints·missedPoints가 이 번호다). 비었으면"
+                                                    + " 포인트 없이 등급만 매겼다. 원래 답이면 null",
+                                        nullable = true),
+                        schema = @Schema(example = "체크 예외는 기본으로 롤백하지 않는다"))
+                List<String> followUpKeyPoints,
         @Schema(description = "답을 쓰는 데 걸린 초. 타이머를 끄고 보냈으면 null", example = "95", nullable = true)
                 Integer elapsedSeconds) {
 
@@ -110,9 +120,9 @@ public record InterviewAnswerResponse(
     @Schema(name = "InterviewConceptError", description = "답의 개념 오류")
     public record ConceptError(
             @Schema(
-                            requiredMode = Schema.RequiredMode.REQUIRED,
-                            description = "내 답에서 틀린 부분 (200자 이내)",
-                            example = "중간에 실패하면 둘 다 되돌아갑니다")
+                            description = "내 답에서 틀린 부분 (200자 이내). 답 원문에 그대로 있을 때만, 아니면 null (#460)",
+                            example = "중간에 실패하면 둘 다 되돌아갑니다",
+                            nullable = true)
                     String quote,
             @Schema(
                             requiredMode = Schema.RequiredMode.REQUIRED,

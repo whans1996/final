@@ -4000,6 +4000,14 @@
             "format" : "date-time",
             "type" : [ "string", "null" ]
           },
+          "followUpKeyPoints" : {
+            "description" : "꼬리 답이면 채점한 꼬리 질문의 핵심 포인트 (#460, coveredPoints·missedPoints가 이 번호다). 비었으면 포인트 없이 등급만 매겼다. 원래 답이면 null",
+            "items" : {
+              "example" : "체크 예외는 기본으로 롤백하지 않는다",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "followUpOf" : {
             "description" : "꼬리 질문 답이면 원래 답 ID",
             "example" : 900,
@@ -4039,6 +4047,32 @@
         "required" : [ "answer", "createdAt", "id", "questionId", "status", "version" ],
         "type" : "object"
       },
+      "InterviewArchivedSet" : {
+        "description" : "보관한 지난 질문 묶음 (#460)",
+        "properties" : {
+          "archivedAt" : {
+            "description" : "보관한 시각 (다음 묶음이 만들어진 때)",
+            "example" : "2026-12-11T15:20:00+09:00",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "generation" : {
+            "description" : "묶음 번호 (면접마다 1부터, 클수록 최근)",
+            "example" : 1,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "questions" : {
+            "description" : "그 묶음의 질문과 내 답 (no 오름차순, 읽기 전용)",
+            "items" : {
+              "$ref" : "#/components/schemas/InterviewQuestion"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "archivedAt", "generation", "questions" ],
+        "type" : "object"
+      },
       "InterviewConceptError" : {
         "description" : "답의 개념 오류",
         "properties" : {
@@ -4056,12 +4090,12 @@
             "type" : "string"
           },
           "quote" : {
-            "description" : "내 답에서 틀린 부분 (200자 이내)",
+            "description" : "내 답에서 틀린 부분 (200자 이내). 답 원문에 그대로 있을 때만, 아니면 null (#460)",
             "example" : "중간에 실패하면 둘 다 되돌아갑니다",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "correction", "quote" ],
+        "required" : [ "correction" ],
         "type" : "object"
       },
       "InterviewConceptRef" : {
@@ -4241,8 +4275,14 @@
             "type" : "integer"
           },
           "answeredQuestionCount" : {
-            "description" : "답이 1개 이상인 질문 수 (I-1b). DONE이 아니면 0",
+            "description" : "답이 1개 이상인 질문 수 (I-1b). questions가 null이면 0",
             "example" : 2,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "archivedSetCount" : {
+            "description" : "보관한 지난 묶음 수 (#460). 다시 만들기가 성공하면 이전 묶음을 지우지 않고 보관한다. GET .../interview/archives로 본다",
+            "example" : 1,
             "format" : "int32",
             "type" : "integer"
           },
@@ -4272,7 +4312,7 @@
             "type" : [ "array", "null" ]
           },
           "questions" : {
-            "description" : "질문 (no 오름차순, 5~12개). DONE이 아니면 null",
+            "description" : "지금 묶음 질문 (no 오름차순, 5~12개). DONE이면 지금 묶음이고, PENDING(다시 만드는 중)·FAILED(다시 만들기 실패)여도 이전 묶음이 남아 있으면 그 질문·답을 준다 (#460). 묶음이 없으면 null. 답은 DONE일 때만 보낼 수 있다",
             "items" : {
               "$ref" : "#/components/schemas/InterviewQuestion"
             },
@@ -4296,7 +4336,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "analysisId", "answeredQuestionCount", "regenerationsLeft", "status", "teamProject" ],
+        "required" : [ "analysisId", "answeredQuestionCount", "archivedSetCount", "regenerationsLeft", "status", "teamProject" ],
         "type" : "object"
       },
       "InterviewReviewOutcome" : {
@@ -14953,7 +14993,7 @@
     },
     "/api/analyses/{id}/interview" : {
       "get" : {
-        "description" : "내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이 아니면 questions는 null. 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.",
+        "description" : "내 분석의 면접 질문. 요청한 적이 없으면 status NONE. DONE이면 지금 묶음, PENDING·FAILED면 이전 묶음이 남아 있을 때만 그 질문·답을 주고 없으면 questions는 null (#460). 관련 카드는 지금 숨김이 아닌 카드만 준다. 화면은 PENDING이면 3초마다 다시 부른다.",
         "operationId" : "getInterview",
         "parameters" : [ {
           "in" : "path",
@@ -15074,6 +15114,58 @@
           }
         },
         "summary" : "면접 예상 질문 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/interview/archives" : {
+      "get" : {
+        "description" : "다시 만들기로 보관한 지난 질문 묶음과 그때 쓴 답·피드백 (#460, 읽기 전용). 최근 묶음 먼저. 보관한 묶음이 없거나 면접을 요청한 적이 없으면 빈 배열.",
+        "operationId" : "getInterviewArchives",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/InterviewArchivedSet"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "조회 성공"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석, 다른 회원의 분석, 삭제된 분석 (ANALYSIS_404)"
+          }
+        },
+        "summary" : "지난 면접 질문 묶음 조회",
         "tags" : [ "분석" ]
       }
     },

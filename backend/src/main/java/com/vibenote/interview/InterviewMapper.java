@@ -38,24 +38,32 @@ public interface InterviewMapper {
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now);
 
-    /** PENDING인 면접의 질문을 모두 지운다 (서버 재시작, AC10). {@link #failAllPending}보다 먼저 부른다. */
-    int deleteQuestionsOfPending(@Param("before") LocalDateTime before);
-
     /** PENDING을 모두 FAILED로 (서버 재시작, AC10). {@code before}가 있으면 그 시각보다 오래 멈춘 것만 (WP-2 AC25 감시). */
     int failAllPending(
             @Param("errorCode") String errorCode,
             @Param("now") LocalDateTime now,
             @Param("before") LocalDateTime before);
 
-    int deleteQuestions(long interviewId);
+    /** 지금 묶음을 보관한다 (#460, 지우지 않는다). */
+    int archiveQuestions(@Param("interviewId") long interviewId, @Param("now") LocalDateTime now);
+
+    /** 다음 묶음 번호 (면접 행을 잠근 트랜잭션 안에서 부른다). */
+    int nextGeneration(long interviewId);
 
     /** questions가 비면 부르지 않는다. */
     void insertQuestions(
             @Param("interviewId") long interviewId,
+            @Param("generation") int generation,
             @Param("questions") List<GeneratedQuestion> questions);
 
-    /** no 오름차순. */
+    /** 지금 묶음, no 오름차순. */
     List<InterviewQuestionRow> findQuestions(long interviewId);
+
+    /** 보관한 묶음 수 (#460). */
+    int countArchivedSets(long interviewId);
+
+    /** 보관한 묶음 (#460). 최근 묶음 먼저, 묶음 안은 no 순. */
+    List<InterviewQuestionRow> findArchivedQuestions(long interviewId);
 
     /** 분석의 면접 행을 지운다 (질문은 FK CASCADE, AC11). */
     int deleteByAnalysis(long analysisId);
@@ -92,8 +100,9 @@ public interface InterviewMapper {
     /** 그 면접의 PENDING 답 수 (AC8). */
     int countPendingAnswersOfInterview(long interviewId);
 
-    /** 그 면접 질문들의 답 (질문 id 오름차순, 답은 최신순). */
-    List<InterviewAnswer> findAnswersOfInterview(long interviewId);
+    /** 그 면접 질문들의 답 (질문 id 오름차순, 답은 최신순). archived면 보관한 묶음 질문의 답 (#460). */
+    List<InterviewAnswer> findAnswersOfInterview(
+            @Param("interviewId") long interviewId, @Param("archived") boolean archived);
 
     /** PENDING을 DONE으로 (피드백·등급·feedback_at). 이미 끝났거나 지워졌으면 0 (AC5). */
     int completeAnswer(
