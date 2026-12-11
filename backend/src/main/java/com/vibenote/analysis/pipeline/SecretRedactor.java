@@ -61,10 +61,12 @@ public final class SecretRedactor {
      */
     private static final Pattern ASSIGNMENT =
             Pattern.compile(
-                    "(?<![\\w$])([A-Za-z_$][\\w$]{0,128}+)['\"]?[ \\t]*+"
+                    // 키 이름은 하이픈·점으로 이어도 전체를 본다 ('api-key', this.db.password, PR #469 Codex)
+                    "(?<![\\w$.])([A-Za-z_$][\\w$.-]{0,128}+)['\"]?[ \\t]*+"
                             // 타입 표기 (TS·Kotlin·Python). 안 맞으면 ':' 단독 대입으로 돌아간다
                             + "(?::[ \\t]*+[\\w$.<>\\[\\]|? ]{1,64}+=|=>|:=|=|:)[ \\t]*+"
-                            + "([\"'\u0060])((?:(?!\\2)\\S){1,4096}+)\\2");
+                            // 값: 역슬래시 이스케이프(\" 등)는 값의 일부, 연 따옴표와 같은 따옴표에서 끝난다
+                            + "([\"'\u0060])((?:\\\\\\S|(?!\\2)[^\\\\\\s]){1,4096}+)\\2");
 
     /**
      * XML 속성 쌍 {@code name="password" value="x"} (한 태그 안). group 2: 이름, group 4: 값의 여는 따옴표, group

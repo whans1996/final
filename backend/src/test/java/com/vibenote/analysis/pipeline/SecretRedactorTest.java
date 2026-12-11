@@ -903,4 +903,35 @@ class SecretRedactorTest {
         assertThat(SecretRedactor.redact("src/a.js", "const apiKey = \"abc\" + \"def\";"))
                 .isEqualTo("const apiKey = \"[REDACTED]\" + \"def\";");
     }
+
+    @Test
+    void 이슈456_이스케이프된_따옴표는_값의_일부로_보고_끝까지_가린다() {
+        // PR #469 Codex 2차 P1
+        assertThat(SecretRedactor.redact("src/A.java", "String password = \"abc\\\"def123\";"))
+                .isEqualTo("String password = \"[REDACTED]\";");
+        assertThat(SecretRedactor.redact("src/a.js", "const token = 'abc\\'def123';"))
+                .isEqualTo("const token = '[REDACTED]';");
+        // 값 끝의 역슬래시 두 개는 닫는 따옴표를 이스케이프하지 않는다
+        assertThat(SecretRedactor.redact("src/a.js", "const apiKey = \"abc\\\\\"; f(\"x\");"))
+                .isEqualTo("const apiKey = \"[REDACTED]\"; f(\"x\");");
+    }
+
+    @Test
+    void 이슈456_하이픈_점으로_이은_키_이름도_단어로_나눠_본다() {
+        // PR #469 Codex 2차 P1: 'api-key'의 마지막 key만 보면 앞 단어 api가 빠져 비밀로 보지 않았다
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/a.js", "const config = { 'api-key': 'realSecret123456' };"))
+                .isEqualTo("const config = { 'api-key': '[REDACTED]' };");
+        assertThat(
+                        SecretRedactor.redact(
+                                "src/a.js",
+                                "const config = { \"api.key\": \"realSecret123456\" };"))
+                .isEqualTo("const config = { \"api.key\": \"[REDACTED]\" };");
+        assertThat(SecretRedactor.redact("src/a.ts", "this.db.password = 'pa55word';"))
+                .isEqualTo("this.db.password = '[REDACTED]';");
+        // 비밀 단어가 아닌 키는 그대로
+        assertThat(SecretRedactor.redact("src/a.js", "const c = { 'cache-key': 'todos' };"))
+                .isEqualTo("const c = { 'cache-key': 'todos' };");
+    }
 }
