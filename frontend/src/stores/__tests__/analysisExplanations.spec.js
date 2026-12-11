@@ -74,6 +74,28 @@ describe('analysisExplanations store (WP-6 AC13·AC14)', () => {
     expect(api.fetchExplanations.mock.calls.length).toBe(before + 1)
   })
 
+  it('#465 refreshOriginal은 수준 목록도 다시 읽어 새로 생긴 단위 수를 반영한다 (PR #469 Codex)', async () => {
+    api.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2, totalUnits: 2 }] } }),
+    )
+    api.fetchExplanations.mockResolvedValue(explanationsResponse('JUNIOR'))
+    const store = useAnalysisExplanationsStore()
+    await store.open(7)
+    await flushPromises()
+
+    api.fetchLevels.mockResolvedValue(
+      levelsResponse({ statuses: { SENIOR: ['DONE', { doneUnits: 2, totalUnits: 3 }] } }),
+    )
+    // 원래 수준 설명을 아직 읽지 않았어도 수준 목록은 다시 읽는다
+    await store.refreshOriginal(7)
+    await flushPromises()
+
+    expect(store.entry('SENIOR').totalUnits).toBe(3)
+    const calls = api.fetchLevels.mock.calls.length
+    await store.refreshOriginal(8)
+    expect(api.fetchLevels.mock.calls.length).toBe(calls)
+  })
+
   it('AC14 끝난 수준에 빠진 파일은 missing, 만드는 중이면 pending', async () => {
     api.fetchLevels.mockResolvedValue(
       levelsResponse({

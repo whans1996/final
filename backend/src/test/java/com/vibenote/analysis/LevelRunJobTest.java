@@ -542,6 +542,30 @@ class LevelRunJobTest extends AnalysisTestSupport {
                 .doesNotContain("TodoController.java");
     }
 
+    @Test
+    void 이슈465_이미_만든_단위가_있는_작업은_이번에_모두_실패해도_DONE과_실패_수로_닫는다() {
+        long userId = createUser("wp6job465", "JUNIOR");
+        Fixture f = analysis(userId);
+        jdbc.update(
+                "INSERT INTO analysis_level_explanations (analysis_id, level, target_type,"
+                        + " target_id, content, created_at) VALUES (?, 'SENIOR', 'OVERVIEW', ?,"
+                        + " '{\"summary\":\"저장된 숙련 개요\"}', NOW())",
+                f.analysisId(),
+                f.analysisId());
+        long runId = pendingRun(f.analysisId(), userId, null, 1);
+        doThrow(new BusinessException(ErrorCode.LLM_503))
+                .when(llmClient)
+                .complete(argThat(r -> r != null));
+
+        job.run(runId);
+
+        Map<String, Object> row = run(runId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("done_units")).isEqualTo(1);
+        assertThat(row.get("failed_units")).isEqualTo(4);
+        assertThat(row.get("error_code")).isNull();
+    }
+
     // ───────────── AC11 ─────────────
 
     @Test

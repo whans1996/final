@@ -735,6 +735,12 @@ public class AnalysisService {
     private void deleteChildren(long analysisId) {
         // 진행 중인 수준 전환 작업은 취소해 다음 단위부터 LLM을 부르지 않게 한다 (WP-6 AC8)
         levelMapper.cancelRunsOf(analysisId, now());
+        // #457: 수준별 설명과 주인이 고친 글·메모도 지운다 (soft delete라 V33·V35의 ON DELETE CASCADE가 돌지 않는다).
+        // 작업 행(analysis_level_runs)은 코드·글이 없고 하루 한도를 세므로 남긴다. 신고(explanation_reports)는 관리자 지표용으로
+        // 남긴다.
+        // 늦게 끝난 작업의 저장은 이 트랜잭션이 잡은 분석 행 잠금을 기다린 뒤 취소된 작업이라 버려진다 (LevelRunService.saveUnit)
+        levelMapper.deleteExplanationsOf(analysisId);
+        levelMapper.deleteNotesOf(analysisId);
         // analysis_concepts.file_id가 analysis_files를 참조하므로 개념 연결을 먼저 지운다
         analysisMapper.deleteConceptLinks(analysisId);
         analysisMapper.deleteFlows(analysisId);

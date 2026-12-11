@@ -103,7 +103,7 @@ public enum ErrorCode {
     ANALYSIS_013(HttpStatus.NOT_FOUND, "공유 링크를 찾을 수 없습니다."),
     /** 수준 전환은 DONE 분석만 (WP-6 AC10). */
     ANALYSIS_014(HttpStatus.CONFLICT, "분석이 끝난 뒤에 다른 수준 설명을 요청할 수 있습니다."),
-    /** 원래 수준이거나 이미 DONE·진행 중인 수준 (WP-6 AC10). */
+    /** 원래 수준이거나 진행 중인 수준, 또는 빠진 단위가 없는 DONE 수준 (WP-6 AC10, #465). */
     ANALYSIS_015(HttpStatus.CONFLICT, "이미 있거나 만드는 중인 수준입니다."),
     /** 같은 분석의 다른 수준이 진행 중 (WP-6 AC10). */
     ANALYSIS_016(HttpStatus.CONFLICT, "다른 수준 설명을 만드는 중입니다. 끝난 뒤 다시 요청해 주세요."),

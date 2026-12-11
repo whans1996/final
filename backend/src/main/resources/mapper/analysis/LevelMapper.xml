@@ -91,6 +91,37 @@
         WHERE analysis_id = #{analysisId} AND status IN ('PENDING', 'RUNNING')
     </update>
 
+    <!-- #465 단위 수 세기 (수준 목록 폴링·공개 조회에서도 불리므로 글·JSON을 읽지 않는다) -->
+    <select id="findExplainedFileIds" resultType="long">
+        SELECT id FROM analysis_files WHERE analysis_id = #{analysisId} AND summary IS NOT NULL
+    </select>
+
+    <select id="findDoneFlowIdsWithSteps" resultType="long">
+        SELECT id FROM analysis_flows
+        WHERE analysis_id = #{analysisId} AND status = 'DONE' AND steps IS NOT NULL AND JSON_LENGTH(steps) &gt; 0
+    </select>
+
+    <resultMap id="explanationKey" type="com.vibenote.analysis.level.ExplanationKey">
+        <constructor>
+            <arg column="level" javaType="com.vibenote.common.Level"/>
+            <arg column="target_type" javaType="com.vibenote.analysis.level.ExplanationTarget"/>
+            <arg column="target_id" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findExplanationKeys" resultMap="explanationKey">
+        SELECT level, target_type, target_id FROM analysis_level_explanations WHERE analysis_id = #{analysisId}
+    </select>
+
+    <!-- #457 분석 삭제 때 수준별 설명·고친 글·메모를 지운다 (작업 행은 한도용으로 남긴다) -->
+    <delete id="deleteExplanationsOf">
+        DELETE FROM analysis_level_explanations WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <delete id="deleteNotesOf">
+        DELETE FROM explanation_notes WHERE analysis_id = #{analysisId}
+    </delete>
+
     <update id="failInterrupted">
         UPDATE analysis_level_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
         WHERE status IN ('PENDING', 'RUNNING')

@@ -204,12 +204,16 @@ export const useAnalysisExplanationsStore = defineStore('analysisExplanations', 
   /**
    * 원래 수준에 문단이 새로 생겼을 때(요청한 파일 설명·실행 흐름이 끝남) 원래 수준 설명을 다시 읽어
    * 새 문단에도 고치기·신고가 붙게 한다 (PR② Codex). 아직 읽지 않았으면 다음 setCurrent가 읽는다.
+   * 수준 목록도 다시 읽는다: 다 만든 수준에 단위가 늘어 "마저 만들기"가 생길 수 있다 (#465, PR #469 Codex).
    */
   function refreshOriginal(id) {
+    if (id !== analysisId.value) return Promise.resolve()
+    const tasks = [refreshLevels()]
     const level = originalLevel.value
-    if (id !== analysisId.value || !level) return Promise.resolve()
-    if (!explanations.value[level] && current.value !== level) return Promise.resolve()
-    return loadExplanations(level, { force: true })
+    if (level && (explanations.value[level] || current.value === level)) {
+      tasks.push(loadExplanations(level, { force: true }))
+    }
+    return Promise.all(tasks).then(() => undefined)
   }
 
   /** 지금 보이는 수준의 문단 { text, edited, aiText, memo, myReport }. 아직 없으면 null. */
