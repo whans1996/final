@@ -43,6 +43,65 @@ class StructureAnalyzerWp5Test {
         return new StructureEdge(from, to, EdgeType.HTTP, line);
     }
 
+    // ---- #436 Express 라우터 접두 ----
+
+    private static final String TODOS_ROUTER =
+            """
+            const express = require('express');
+            const router = express.Router();
+            router.get('/:id', one);
+            module.exports = router;
+            """;
+
+    private static final String HEALTH_CALL =
+            """
+            import axios from 'axios'
+            axios.get('/health')
+            axios.get('/api/todos/7')
+            """;
+
+    @Test
+    void 이슈436_접두를_모르는_라우터의_라우트는_HTTP_간선_후보가_아니다() {
+        AnalysisFile router = file(4, "server/routes/todos.js", "controller", TODOS_ROUTER);
+        AnalysisFile fe = js(1, "src/a.js", HEALTH_CALL);
+        // 개요는 접두 없이 GET /{id}를 저장한다 (API 목록에는 남는다)
+        List<ApiEndpoint> apis = List.of(api("GET", "/{id}", 4));
+
+        AnalysisStructureResponse response =
+                StructureService.analyze(
+                        analyzer, List.of(fe, router), List.of(router), apis, analyzer.newBudget());
+
+        assertThat(http(response)).isEmpty();
+    }
+
+    @Test
+    void 이슈436_다른_파일에서_접두를_정한_라우터는_간선이_된다() {
+        AnalysisFile app =
+                file(
+                        3,
+                        "server/app.js",
+                        "controller",
+                        """
+                        const express = require('express');
+                        const todos = require('./routes/todos');
+                        const app = express();
+                        app.use('/api/todos', todos);
+                        """);
+        AnalysisFile router = file(4, "server/routes/todos.js", "controller", TODOS_ROUTER);
+        AnalysisFile fe = js(1, "src/a.js", HEALTH_CALL);
+        List<ApiEndpoint> apis = List.of(api("GET", "/api/todos/{id}", 4));
+
+        AnalysisStructureResponse response =
+                StructureService.analyze(
+                        analyzer,
+                        List.of(fe, app, router),
+                        List.of(app, router),
+                        apis,
+                        analyzer.newBudget());
+
+        assertThat(http(response)).containsExactly(edge(1, 4, 3));
+    }
+
     // ---- 3. 간선이 빠지는 쪽만인 HTTP 경우 ----
 
     @Test

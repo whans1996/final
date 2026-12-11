@@ -168,6 +168,8 @@ public class StructureService {
         if (apis != null) {
             ApiDetector.Detection detection = ApiDetector.scan(apiFiles);
             incomplete = detection.incomplete();
+            // #436: 접두를 정하지 못한 Express 라우터의 라우트는 실제 URL과 달라 HTTP 간선 후보로 쓰지 않는다 (목록에는 남는다)
+            apis = detection.withoutUnprefixed(apis);
             if (!detection.duplicates().isEmpty()) {
                 // 저장된 개요에 같은 method+path가 있을 때만 덧붙인다. 없으면 중복만 유일한 후보가 되어 틀린 간선을 확정한다
                 Set<String> keys = new HashSet<>();
